@@ -5,8 +5,9 @@
    place on the map is, for whoever wakes them.
    The outside is one of the court's two domed houses (`HOUSES`, coast-hill-court.js), its walls 0.6 m through; the door is to
    the south. The dome's foot is a ledge one can walk, for those who can leap to it. No words, no names, nobody */
-import { Round, P, TAU, HUE, lerp, drum, leaves, domeAt, domeProf, seaGlass, sconce, metal } from './coast-mages-rooms-kit.js';
+import { Round, P, TAU, HUE, lerp, drum, leaves, domeAt, domeProf, yawOf, seaGlass, sconce, metal } from './coast-mages-rooms-kit.js';
 import { RoomMesher, surface, finish, hour, SURF } from './ironhaven-rooms-light.js';
+import { Drawings, hanging, framed, panel, cup, stubs, chalk, chair } from './coast-mages-kept.js';
 
 export const HALL = { r: 7, eave: 9.7, ledge: 1.05, rise: 5.9, spring: 10.5, map: { r: 4.05, y: -0.84 }, sphere: { y: 3.9, r: 2.75 } };
 const { r: R0, eave: E, spring: SP, rise: RI, map: MAP, sphere: S } = HALL, PI = Math.PI, DOOR = PI / 2, EYE = 1.25;
@@ -54,6 +55,7 @@ function build(g, zone) {
   A.ink(0x9c7430, SURF.plain, 0.03); { const W = 36, n = 12, q = (t, o) => P(t / W * TAU, R0 - 0.06, 8.2 + 0.19 * Math.sin(t * TAU) + o); for (let i = 0; i < W * n; i++) A.K.Q(q(i / n, -0.022), q((i + 1) / n, -0.022), q((i + 1) / n, 0.022), q(i / n, 0.022), [-Math.cos(i / n / W * TAU), 0, -Math.sin(i / n / W * TAU)]); }
   A.ink(...trim); const L = R0 - HALL.ledge; A.skirt(L + 0.3, E - 0.5, E - 0.2, -1).ring(L + 0.3, R0, E - 0.5, 0, TAU, 48, -1, 0.8).ring(L, L + 0.3, E - 0.2, 0, TAU, 48, -1, 0.85).skirt(L, E - 0.2, E, -1).ink(HUE.gilt, SURF.plain, 0.03).skirt(L - 0.004, E - 0.15, E - 0.08, -1); A.ink(HUE.stone, SURF.slab, 0.05).ring(L, R0, E, 0, TAU, 48);
   A.plates(0, TAU, 24, L, R0 + 0.1, E).blocks(0, TAU, 24, L + 0.05, R0 + 0.1, E - 0.5, E - 0.06);
+  A.ink(HUE.blue, SURF.plain, 0.03).skirt(R0 - 0.03, E + 0.12, E + 0.68, -1, 0, TAU, 72); A.ink(0x9c7430, SURF.plain, 0.03); for (let i = 0; i < 48; i++) { const a = i / 48 * TAU, q = (t, y) => P(a + t, R0 - 0.045, E + 0.4 + y); A.K.Q(q(0, -0.17), q(0.026, 0), q(0, 0.17), q(-0.026, 0), [-Math.cos(a), 0, -Math.sin(a)]); }
   /* the dome: a night of enamel, its ribs gilt, and stars laid in it, thicker along one band; then the lantern's glass */
   const k1 = Math.acos(EYE / R0); A.ink(HUE.light).turn(0, 0, 0, [[R0 + 0.02, SP - 0.05], [R0 - 0.22, SP - 0.04], [R0 - 0.22, SP + 0.12], [R0 - 0.02, SP + 0.14]], 48, -1); A.ink(HUE.night, SURF.plain, 0).turn(0, 0, 0, domeProf(R0, RI, SP, 0, k1, 14), 48, -1);
   const top = SP + RI * Math.sin(k1), on = (a, k, d) => { const c = Math.cos(k) * (R0 - d), y = SP + Math.sin(k) * (RI - d); return [Math.cos(a) * c, y, Math.sin(a) * c]; };
@@ -85,10 +87,17 @@ function build(g, zone) {
       B.ink(0xd8c9a0, SURF.cloth, 0.05); K.B(-0.5, 0.35, 1.08, 1.088, 0.1, 0.55, 1); for (let r = 0; r < 3; r++) K.tube([-0.7 + r * 0.06, 1.13 + (r === 1 ? 0.07 : 0), 0.12], [-0.62 + r * 0.06, 1.13 + (r === 1 ? 0.07 : 0), 0.56], 0.045, 0.045, 7); B.ink(HUE.brass); K.tube([0.2, 1.1, 0.3], [0.45, 1.1, 0.42], 0.012, 0.012, 5); B.turn(0, 0, 0, [[0, 0]], 3); K.solid(-0.88, 0.88, 0, 1.06, 0, 0.64); K.floor(-0.88, 0.88, 0, 0.64, 1.08); } }); }
   for (let i = 0; i < 12; i++) sconce(B, DOOR + (i + 0.5) / 12 * TAU, R0 - 0.2, 2.5, lamps, 1);
 
-  const mat = surface('mages-hall'), Lk = { lamps, panes, occ: [], base: [0.06, 0.05] }, shell = finish(A.M, 'coast-mages-hall:shell', Lk, mat), body = finish(B.M, 'coast-mages-hall', Lk, mat), gm = metal('mages-gilt'), gold = finish(D.M, 'coast-mages-hall:gilt', Lk, gm), gl = seaGlass(panes, 'coast-mages-hall:glass'), mm = islands(g, Lk, zone);
+  /* on the walls: a hanging and a slate by turns on the piers, a shallow panel under each window and a narrow one at each side,
+     and what they have left about */
+  const dr = new Drawings(); for (let i = 0; i < 12; i++) { const a = DOOR + (i + 0.5) / 12 * TAU, w = DOOR + i / 12 * TAU, sp = R0 / Math.cos(PI / N); if (i % 2) hanging(B, dr, a, R0 - 0.2, 3.35, 7.3, 0.62, i >> 1); else { framed(B, dr, a, R0 - 0.2, 3.5, 4.32, 0.54, 'slate' + ((i >> 1) % 4)); panel(A, a, R0 - 0.2, 4.85, 7.25, 0.44); }
+    if (i) panel(A, w, R0, 0.62, 2.35, 1.3, 0xbccac8); for (const s of [-1, 1]) if (i || s) panel(A, a + s * 0.0955, sp * Math.cos(PI / N - 0.0955 + 0.0) - 0.005, 2.7, 7.4, 0.3); }
+  { const [x, , z] = P(DOOR + 1 / 12 * TAU, R0 - 0.28, 0); cup(B, x - 0.35, 0.53, z); B.K.in(...P(DOOR + 7 / 12 * TAU, R0, 0), yawOf(DOOR + 7 / 12 * TAU), (K) => { B.ink(0x5a4636, SURF.cloth, 0.06); K.B(0.35, 1.0, 0.53, 0.58, 0.08, 0.5, 1); K.B(0.4, 0.95, 0.58, 0.62, 0.12, 0.44, 1); K.B(0.42, 0.9, 0.16, 0.56, 0.5, 0.53, 0.8); }); const q = DOOR + 2 / 12 * TAU, y = 1.09; B.K.in(...P(q, R0, 0), yawOf(q), (K) => { B.ink(HUE.wood2, SURF.wood, 0.05); K.B(0.05, 0.78, 0.7, 0.82, 0.6, 0.86, 1); B.ink(0xd9cba4, SURF.cloth, 0.08); K.B(0.1, 0.6, 0.8, 0.835, 0.62, 0.83, 1); B.ink(HUE.gilt); K.B(0.36, 0.48, 0.745, 0.77, 0.86, 0.88, 1); }); const e = P(q + 0.09, R0 - 0.33, 0); stubs(B, e[0], y, e[2], 4); const f = P(DOOR + 6 / 12 * TAU - 0.07, R0 - 0.35, 0); stubs(B, f[0], y, f[2], 2); cup(B, f[0] + 0.24, y, f[2], 0x9a5a3c); }
+  { const [x, , z] = P(DOOR + 0.86, 6.02, 0); chalk(B, x, 0, z, 0.42, 5, 0.4); const [u, , v] = P(DOOR + 9.6 / 12 * TAU, 6.05, 0); chair(B, u, 0, v, -PI / 2 + 0.5, 0x5a3f34); }
+
+  const mat = surface('mages-hall'), Lk = { lamps, panes, occ: [], base: [0.06, 0.05] }, shell = finish(A.M, 'coast-mages-hall:shell', Lk, mat), body = finish(B.M, 'coast-mages-hall', Lk, mat), gm = metal('mages-gilt'), gold = finish(D.M, 'coast-mages-hall:gilt', Lk, gm), gl = seaGlass(panes, 'coast-mages-hall:glass'), mm = islands(g, Lk, zone), dm = dr.done('coast-mages-hall:drawn', Lk);
   const cg = clear.M.mesh('coast-mages-hall:lamps'); cg.material = new THREE.MeshPhongMaterial({ color: 0xdfeef0, transparent: true, opacity: 0.22, shininess: 90, specular: 0xffffff, depthWrite: false }); cg.castShadow = false;
-  shell.receiveShadow = body.receiveShadow = body.castShadow = gold.castShadow = true; g.add(shell, body, gold, gl, cg);
-  return { shell, tick() { for (const m of [mat, mm, gm]) hour(m, { lamp: [0.3, 1.5], col: [1, 0.7, 0.42], sky: 1.75 }); gl.userData.tick(); }, glows: lamps.filter((_, i) => i % 2).map((l) => ({ x: l.x, y: l.y, z: l.z, r: 0.06 })),
+  shell.receiveShadow = body.receiveShadow = body.castShadow = gold.castShadow = true; g.add(shell, body, gold, gl, cg, dm);
+  return { shell, tick() { for (const m of [mat, mm, gm, dm.material]) hour(m, { lamp: [0.3, 1.5], col: [1, 0.7, 0.42], sky: 1.75 }); gl.userData.tick(); }, glows: lamps.filter((_, i) => i % 2).map((l) => ({ x: l.x, y: l.y, z: l.z, r: 0.06 })),
     chests: [{ id: 'coast:mages:hall', x: 0, z: -(R0 - 0.52), up: 0, yaw: 0, reach: 1 }] };
 }
 

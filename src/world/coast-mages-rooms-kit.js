@@ -65,10 +65,10 @@ export function leaves(R, a, r, w, h, d, hue = 0x4a5f6b) {
 }
 /* gilt and brass: the room's surface, and over it what polished metal shows of the room: the bright windows in a band about
    the middle, the pale dome above, the dark floor below, all by the hour */
-export function metal(key) {
+export function metal(key, k = 1) {   /* `k` under 1: old brass, which shows less of it */
   const m = surface(key), own = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { own(sh, r); sh.fragmentShader = sh.fragmentShader.replace('outgoingLight += kEm', `{ vec3 v_ = normalize(cameraPosition - vWPos), n_ = normalize(vWN), r_ = reflect(-v_, n_); float a_ = atan(r_.z, r_.x), w_ = smoothstep(0.1, 0.95, 0.5 + 0.5 * cos(a_ * 3.0 + 0.6)) * smoothstep(-0.12, 0.08, r_.y) * smoothstep(0.75, 0.45, r_.y), f_ = pow(1.0 - clamp(dot(v_, n_), 0.0, 1.0), 4.0);
-    vec3 e_ = uSkyIn * (0.12 + 0.75 * w_ + 0.16 * smoothstep(0.3, 0.9, r_.y)) + uLampCol * (0.05 + 0.5 * pow(max(0.5 + 0.5 * cos(a_ * 3.0 + 1.5), 0.0), 5.0) * smoothstep(0.3, 0.0, abs(r_.y))); outgoingLight = outgoingLight * 0.38 + mix(diffuseColor.rgb * 1.15, vec3(1.0, 0.95, 0.85), 0.04 + f_ * 0.45) * e_; }\n outgoingLight += 0.4 * kEm`); };
-  m.customProgramCacheKey = () => 'ogmetal' + key; return m;
+    vec3 e_ = uSkyIn * (0.12 + 0.75 * w_ + 0.16 * smoothstep(0.3, 0.9, r_.y)) + uLampCol * (0.05 + 0.5 * pow(max(0.5 + 0.5 * cos(a_ * 3.0 + 1.5), 0.0), 5.0) * smoothstep(0.3, 0.0, abs(r_.y))); outgoingLight = outgoingLight * ${(1 - 0.62 * k).toFixed(3)} + ${k.toFixed(2)} * mix(diffuseColor.rgb * 1.15, vec3(1.0, 0.95, 0.85), 0.04 + f_ * 0.45) * e_; }\n outgoingLight += 0.4 * kEm`); };
+  m.customProgramCacheKey = () => 'ogmetal' + key + k; return m;
 }
 export const domeAt = (r, rise, y) => (x, z) => y + rise * Math.sqrt(Math.max(0, 1 - (x * x + z * z) / (r * r)));
 export const domeProf = (r, rise, y, k0 = 0, k1 = Math.PI / 2, n = 12) => Array.from({ length: n + 1 }, (_, i) => { const a = lerp(k0, k1, i / n); return [Math.cos(a) * r, y + Math.sin(a) * rise]; });
@@ -109,7 +109,7 @@ export function seaGlass(panes, name, { bar = [0.42, 0.62], gain = 0.8 } = {}) {
    in the water is as light as the room; only the corners' order is, to be seen from above */
 export function mirror(of, y, name) {
   const g = new THREE.Group(); g.name = name;
-  for (const m of of) { const q = m.geometry, b = new THREE.BufferGeometry(), I = q.index && q.index.array; for (const k in q.attributes) { const A = q.attributes[k], w = A.itemSize, n = I ? I.length : A.count, o = new Float32Array(n * w); for (let i = 0; i < n; i++) { const t = i % 3 ? i + (i % 3 === 1 ? 1 : -1) : i, s = I ? I[t] : t; for (let c = 0; c < w; c++) o[i * w + c] = A.array[s * w + c]; if (k === 'position') o[i * w + 1] = 2 * y - o[i * w + 1]; } b.setAttribute(k, new THREE.BufferAttribute(o, w)); }
+  for (const m of of) { const q = m.geometry, b = new THREE.BufferGeometry(), I = q.index && q.index.array; for (const k in q.attributes) { const A = q.attributes[k], w = A.itemSize, n = I ? I.length : A.count, o = new Float32Array(n * w); for (let i = 0; i < n; i++) { const t = i % 3 ? i + (i % 3 === 1 ? 1 : -1) : i, s = I ? I[t] : t; for (let c = 0; c < w; c++) o[i * w + c] = A.array[s * w + c]; if (k === 'position') o[i * w + 1] = Math.min(y - 0.25, 2 * y - o[i * w + 1]); /* and never over the water: the wall goes down behind the floor, and its copy stood up through it */ } b.setAttribute(k, new THREE.BufferAttribute(o, w)); }
     const r = new THREE.Mesh(b, m.material); r.name = name; r.castShadow = false; r.receiveShadow = false; r.matrixAutoUpdate = false; g.add(r); }
   return g;
 }

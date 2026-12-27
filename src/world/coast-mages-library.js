@@ -7,6 +7,7 @@
 import { Round, P, TAU, HUE, lerp, yawOf, drum, leaves, domeAt, domeProf, seaGlass, sconce, metal, mirror, still } from './coast-mages-rooms-kit.js';
 import { surface, finish, hour, isle, SURF } from './ironhaven-rooms-light.js';
 import { roll } from './ironhaven-garrison-kit.js';
+import { Drawings, framed, panel, chair, cup, stubs, book, chalk } from './coast-mages-kept.js';
 
 const PI = Math.PI, R0 = 7, DOOR = 0, EYE = 1.25, SP = 10.6, RI = 5.8, E = 9.9;
 export const LIB = { r: R0, pool: { r: 1.95, y: -0.07 }, gal: 8.05, rim: 5.5, stair: { a0: 0.42, slope: 0.53, r0: 5.55 } };
@@ -71,11 +72,15 @@ function build(g, zone) {
   for (const [a, r, y, n] of [[2.55, 3.3, 0.49, 3], [5.35, 3.25, 0.49, 2], [3.52, 5.6, 0, 6], [2.86, 5.55, 0, 4]]) { const p = P(a, r, y); for (let k = 0; k < n; k++) { B.ink(BOOKS[Math.floor(R() * BOOKS.length)], SURF.cloth, 0.1); B.M.box(p[0] + (R() - 0.5) * 0.05, y + 0.03 + k * 0.06, p[2] + (R() - 0.5) * 0.05, 0.16, 0.028, 0.12, R() * 1.2 + a, 1); } if (!y) B.K.circle(p[0], p[2], 0.17, 0, n * 0.06); }
   for (let i = 0; i < 12; i++) { const a = (i + 0.5) / 12 * TAU, h = a > ST.a0 && a < A1 ? rise(a) + 1.9 : a > A1 ? 5.55 : 2.6; if (a > A1 && a < TAU - 0.4) { sconce(B, a, R0 - 0.27, h, lamps, 1.5); continue; } sconce(B, a, R0, h, lamps, 1.1); }
 
+  /* papers in frames up the stair, over its lamps, and on the gallery where no shelf stands; a panel over each tall case */
+  const dr = new Drawings(); for (let i = 1; i < 6; i++) { const a = (i + 0.5) / 12 * TAU; if (a < A1) framed(B, dr, a, R0, rise(a) + 2.35, rise(a) + 3.5, 0.82, i % 2 ? 'paper' + (i % 4) : 'slate' + (i % 4)); } for (const [i, c] of [[15, 'paper0'], [21, 'slate1'], [7, 'paper3']]) framed(B, dr, i / N * TAU, R0, G1 + 0.95, G1 + 2.2, 0.9, c); for (let i = 1; i < N; i += 2) { const a = i / N * TAU; if (a > A1) panel(A, a, R0, 5.95, 7.35, 1.1, 0xc4d0ce); }
+  { const [x, , z] = P(PI + 0.08, 4.12, 0); chair(B, x, 0, z, -PI / 2 + 0.35, 0x6a4032); } cup(B, -4.72, 0.84, 0.78); stubs(B, -5.2, 0.84, 0.72, 4); book(B, -4.8, 0.85, -0.72, PI / 2 + 0.2); { const [x, , z] = P(2.3, 3.28, 0); cup(B, x, 0.49, z, 0x9a5a3c); } { const [x, , z] = P(5.55, 3.27, 0); book(B, x, 0.49, z, 1.0); } { const [x, , z] = P(5.35, 4.65, 0); chalk(B, x, 0, z, 0.5, 7, 0.2); }
+
   /* ---------------- the light, and the water ---------------- */
-  const mat = surface('mages-library'), gm = metal('mages-gilt'), Lk = { lamps, panes, occ: [], base: [0.06, 0.05] }, shell = finish(A.M, 'coast-mages-library:shell', Lk, mat), stair = finish(S.M, 'coast-mages-library:stair', Lk, mat), body = finish(B.M, 'coast-mages-library', Lk, mat), gold = finish(D.M, 'coast-mages-library:gilt', Lk, gm), gl = seaGlass(panes, 'coast-mages-library:glass');
-  for (const m of [shell, stair, body]) m.receiveShadow = true; stair.castShadow = body.castShadow = gold.castShadow = true; g.add(shell, stair, body, gold, gl, mirror([shell, stair, gold, gl], PL.y, 'coast-mages-library:mirror'), still(PL.r + 0.01, PL.y, 'coast-mages-library:water'));
+  const mat = surface('mages-library'), gm = metal('mages-gilt'), Lk = { lamps, panes, occ: [], base: [0.06, 0.05] }, shell = finish(A.M, 'coast-mages-library:shell', Lk, mat), stair = finish(S.M, 'coast-mages-library:stair', Lk, mat), body = finish(B.M, 'coast-mages-library', Lk, mat), gold = finish(D.M, 'coast-mages-library:gilt', Lk, gm), gl = seaGlass(panes, 'coast-mages-library:glass'), dm = dr.done('coast-mages-library:drawn', Lk);
+  for (const m of [shell, stair, body]) m.receiveShadow = true; stair.castShadow = body.castShadow = gold.castShadow = true; g.add(shell, stair, body, gold, gl, dm, mirror([shell, stair, gold, gl], PL.y, 'coast-mages-library:mirror'), still(PL.r + 0.01, PL.y, 'coast-mages-library:water'));
   const e = OPEN + TAU - 0.42, c = P(e, 6.45, 0);
-  return { shell, tick() { for (const m of [mat, gm]) hour(m, { lamp: [0.3, 1.5], col: [1, 0.7, 0.42], sky: 1.75 }); gl.userData.tick(); }, glows: lamps.filter((_, i) => i % 2).map((l) => ({ x: l.x, y: l.y, z: l.z, r: 0.06 })),
+  return { shell, tick() { for (const m of [mat, gm, dm.material]) hour(m, { lamp: [0.3, 1.5], col: [1, 0.7, 0.42], sky: 1.75 }); gl.userData.tick(); }, glows: lamps.filter((_, i) => i % 2).map((l) => ({ x: l.x, y: l.y, z: l.z, r: 0.06 })),
     chests: [{ id: 'coast:mages:library', x: c[0], z: c[2], yaw: yawOf(e), reach: 2 }] };
 }
 const look = (x, z, tx, tz) => Math.atan2(-(tx - x), -(tz - z));
