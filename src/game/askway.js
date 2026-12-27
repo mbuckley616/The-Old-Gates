@@ -42,14 +42,14 @@ export function doorOf(p) {
 /* where the asking is done from: where you stand, or the street door of the house you are in */
 export function standing() {
   const p = G.player, r = !(G.Zones[G.zone] && G.Zones[G.zone].open) && G.rooms && G.rooms[G.zone];
-  if (r) return r.at ? { x: r.at.x, z: r.at.z, within: true } : null;
+  if (r) return r.at ? { x: r.at.x, z: r.at.z, y: r.door && r.door.y, within: true } : null;
   const t = townAt(p.pos.x, p.pos.z), d = t && t.indoors && t.indoors(p.pos.x, p.pos.z);
-  return d ? { x: d[0], z: d[1], within: true } : { x: p.pos.x, z: p.pos.z, within: false };
+  return d ? { x: d[0], z: d[1], within: true } : { x: p.pos.x, z: p.pos.z, y: p.pos.y, within: false };
 }
 export function townHere() { const a = standing(); return a && !(G.burned && G.region === 'vale') /* a burned village sends nobody anywhere */ ? townAt(a.x, a.z) : null; }
 /* the list: what is there now, the nearest first */
 export function placesFrom(t, a) {
-  return t.places.filter((p) => (!p.when || p.when()) && !(p.is && onto(t.streets.find((s) => s.name === p.is).pts, a.x, a.z).d < 7)).map((p) => ({ p, d: doorOf(p) })).filter((q) => q.d).map((q) => ({ ...q, m: Math.hypot(q.d.x - a.x, q.d.z - a.z) })).filter((q) => q.m > 3).sort((q, w) => q.m - w.m).slice(0, ASK.most);
+  return t.places.filter((p) => (!p.when || p.when()) && !(p.is && onto(t.streets.find((s) => s.name === p.is).pts, a.x, a.z).d < 7)).map((p) => ({ p, d: doorOf(p) })).filter((q) => q.d).map((q) => ({ ...q, m: Math.hypot(q.d.x - a.x, q.d.z - a.z) })).filter((q) => q.m > 7).sort((q, w) => q.m - w.m).slice(0, ASK.most);
 }
 
 // ---- the way, from the streets
@@ -85,19 +85,21 @@ const last = (A, s0, e) => ((e.s > s0 ? e.len - e.s : e.s) < 10 ? 'end' : 'on');
    where it is a true one: one on a named street, to a door that stands on one, with no more than one turn, and no longer
    than half as far again as a bird goes. Anywhere else what is told is which way the place lies, and how far */
 export function wayTo(t, p, a = standing()) {
-  const d = doorOf(p), m = Math.hypot(d.x - a.x, d.z - a.z), wind = windTo(a.x, a.z, d.x, d.z), base = { town: t, place: p, x: d.x, z: d.z, m, wind, within: a.within, mins: minutes(a, d, m) };
+  const d = doorOf(p), m = Math.hypot(d.x - a.x, d.z - a.z), wind = windTo(a.x, a.z, d.x, d.z), level = (q) => (q.y === undefined ? G.Land.heightAt(q.x, q.z) : q.y);
+  /* up or down a cliff the way there is longer than anybody could say from the plan: the time is left out */
+  const base = { town: t, place: p, x: d.x, z: d.z, m, wind, within: a.within, mins: m < 400 && Math.abs(level(d) - level(a)) > m * 0.15 + 5 ? 0 : minutes(a, d, m) };
   if (m < ASK.just) return { ...base, kind: 'just' };
-  let best = null;
-  for (const A of t.streets) {
+  let best = null; const streets = t.streets;
+  for (const A of streets) {
     const s = onto(A.pts, a.x, a.z); if (s.d > A.wide / 2 + 5) continue;
-    for (const B of t.streets) {
+    for (const B of streets) {
       const e = onto(B.pts, d.x, d.z); if (e.d > B.wide / 2 + 11) continue;
       if (A === B) {
         const one = leg(A.pts, s.s, e.s); if (one.m < 9 || one.bends > 1.0) continue;
-        const w = { ...base, kind: 'street', street: A.name, wind: one.wind, side: e.d > 2.5 ? sideOf(one.in, one.b, d) : last(A, s.s, e), go: s.d + one.m + e.d }; if (!best || w.go < best.go) best = w; continue;
+        const w = { ...base, kind: 'street', street: A.name, wind: one.wind, side: e.d > 1 ? sideOf(one.in, one.b, d) : last(A, s.s, e), go: s.d + one.m + e.d }; if (!best || w.go < best.go) best = w; continue;
       }
       const x = meet(A, B); if (!x) continue; const one = leg(A.pts, s.s, x.a), two = leg(B.pts, x.b, e.s); if (one.m < 7 || two.m < 7 || one.bends > 1.0 || two.bends > 1.0) continue;
-      const by = angDelta(one.in, two.out), w = { ...base, kind: 'turn', street: A.name, wind: one.wind, then: B.name, turn: Math.abs(by) < 0.45 ? 'straight on' : by > 0 ? 'right' : 'left', side: e.d > 2.5 ? sideOf(two.in, two.b, d) : last(B, x.b, e), go: s.d + one.m + two.m + e.d + 15 };
+      const by = angDelta(one.in, two.out), w = { ...base, kind: 'turn', street: A.name, wind: one.wind, then: B.name, turn: Math.abs(by) < 0.45 ? 'straight on' : by > 0 ? 'right' : 'left', side: e.d > 1 ? sideOf(two.in, two.b, d) : last(B, x.b, e), go: s.d + one.m + two.m + e.d + 15 };
       if (Math.abs(by) < 2.6 && (!best || w.go < best.go)) best = w;
     }
   }
@@ -112,7 +114,7 @@ function minutes(a, d, m) {
 
 // ---- the words
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
-const long = (q) => (q < 0.75 ? 'not a minute’s walk' : q < 1.5 ? 'a minute’s walk' : `${NUMBER[Math.min(12, Math.round(q))]} minutes’ walk`);
+const long = (q) => (!q ? '' : q < 0.75 ? ', not a minute’s walk' : q < 1.5 ? ', a minute’s walk' : `, ${NUMBER[Math.min(12, Math.round(q))]} minutes’ walk`);
 let N = null, saw = null;   /* the way being told; and what an innkeeper is keeping */
 /* what the talk's lines ask, so that each line below is whole and can be read as it stands */
 const w = { get voice() { const t = N ? N.town : townHere(); return t ? t.voice : 0; }, get kind() { return N ? N.kind : 'off'; } };
@@ -126,7 +128,7 @@ const told = () => (!N ? '' : w.kind === 'just'
     ? (w.voice === 1 ? out(`${N.wind} along ${N.street}, and ${lies()}.`) : w.voice === 2 ? out(`go ${N.wind} on ${N.street}, and ${lies()}.`) : out(`follow ${N.street} ${N.wind}, and ${lies()}.`))
     : w.kind === 'turn'
       ? (w.voice === 1 ? out(`${N.wind} along ${N.street}, then ${turn()}, and ${lies()}.`) : w.voice === 2 ? out(`go ${N.wind} on ${N.street}, then ${turn()}, and ${lies()}.`) : out(`follow ${N.street} ${N.wind}, then ${turn()}, and ${lies()}.`))
-      : (w.voice === 1 ? out(`${N.wind} from here, ${N.place.near}, ${long(N.mins)}.`) : w.voice === 2 ? out(`${N.place.are ? 'they lie' : 'it lies'} ${N.wind} of here, ${N.place.near}, ${long(N.mins)}.`) : out(`${N.wind} of here, ${N.place.near}, ${long(N.mins)}.`)));
+      : (w.voice === 1 ? cap(`${N.wind} from here, ${N.place.near}${long(N.mins)}.`) : w.voice === 2 ? cap(`${N.place.are ? 'they lie' : 'it lies'} ${N.wind} of here, ${N.place.near}${long(N.mins)}.`) : cap(`${N.wind} of here, ${N.place.near}${long(N.mins)}.`)));
 export const sentence = (t, p, a) => { const was = N; N = wayTo(t, p, a); const s = told(); N = was; return s; };
 
 /* the list as answers: what is chosen is marked and told */

@@ -6,8 +6,8 @@ addTown({
   id: 'ironhaven', region: 'ironhaven', voice: 1, who: 'A soldier of the Crown', title: 'On watch',
   holds: (x, z) => (x > -260 && x < 270 && z > -520 && z < -50) || (Math.abs(x) < 14 && z >= -50 && z < 335),
   streets: [
-    { name: 'the causeway', pts: [[0, 330], [0, -72]], wide: 12 },
-    { name: 'the King’s Way', pts: [[0, -72], [0, -300]], wide: 17 },
+    { name: 'the causeway', pts: [[0, 330], [0, -66]], wide: 12 },
+    { name: 'the King’s Way', pts: [[0, -50], [0, -300]], wide: 17 },
     { name: 'the street under the wall', pts: [[-184, -98.5], [-112, -95.4], [-30, -96.6], [0, -97.6], [30, -96.6], [78, -95], [184, -98.5]], wide: 9 },
     { name: 'Smiths’ Street', pts: [[0, -300], [-80, -300], [-231, -300]], wide: 9.5 },
     { name: 'Hammer Lane', pts: [[-118, -198], [-118, -410]], wide: 8 },

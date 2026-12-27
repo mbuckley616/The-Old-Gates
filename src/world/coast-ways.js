@@ -4,13 +4,13 @@ import { addTown } from './ways.js';
 
 addTown({
   id: 'coeur', region: 'coast', voice: 2, who: 'A guard of the city', title: 'On watch',
-  holds: (x, z) => x > 100 && x < 690 && z > -690 && z < 300,
-  streets: [{ name: 'the Avenue', pts: [[112, -410], [430, -410]], wide: 27 }],
+  holds: (x, z) => x > 70 && x < 690 && z > -690 && z < 300,
+  streets: [{ name: 'the Avenue', pts: [[88, -410], [430, -410]], wide: 27 }],
   places: [
     { id: 'hotel', label: 'The Inn on the Avenue', the: 'the inn on the Avenue', room: 'coast-hotel', near: 'on the Avenue' },
     { id: 'shells', label: 'The Inn before the Church', the: 'the inn before the church', room: 'coast-shells', near: 'in the old town' },
     { id: 'canals', label: 'The Inn on the Canals', the: 'the inn on the canals', room: 'coast-inn', near: 'in the Basins, down by the water' },
-    { id: 'palace', label: 'The palace', the: 'the palace', at: [430, -391], near: 'on the south side of the Great Court' },
+    { id: 'palace', label: 'The palace', the: 'the palace', at: [430, -357], near: 'on the south side of the Great Court' },
     { id: 'church', label: 'The Great Church', the: 'the Great Church', room: 'coast-church', near: 'at the top of the old town' },
     { id: 'mages', label: 'The Mages’ Court', the: 'the Mages’ Court', at: [330, -600], near: 'at the top of the hill' },
     { id: 'physic', label: 'The Apothecary’s', the: 'the apothecary’s', room: 'coast-physic', near: 'on the Avenue' },
@@ -25,7 +25,7 @@ addTown({
 addTown({
   id: 'portclare', region: 'coast', voice: 2, who: 'A guard of the port', title: 'On watch',
   holds: (x, z) => x > 285 && x < 625 && z > 580 && z < 850,
-  streets: [{ name: 'the street from the gate', pts: [[341, 603], [446, 708.6]], wide: 7 }, { name: 'the quay', pts: [[443.6, 704], [443.6, 790]], wide: 8 }],
+  streets: [{ name: 'the street from the gate', pts: [[341, 603], [446, 708.6]], wide: 7 }, { name: 'the quay', pts: [[443.6, 704], [443.6, 778]], wide: 8 }],
   places: [
     { id: 'inn', label: 'The Inn at Portclare', the: 'the inn', room: 'coast-port-inn', near: 'at the foot of the street from the gate' },
     { id: 'fish', label: 'The Fish Shop', the: 'the fish shop', room: 'coast-fishshop', near: 'by the quay' },
