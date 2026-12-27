@@ -105,7 +105,7 @@ function build(g, zone) {
   { S.put(X0 + 0.03, F, nook.c - 0.62, PI / 2 + 0.95); S.ink(0x8fb0a6, P, 0.03).bx(-1.24, 0, 0.02, 2.3, -0.03, 0.03).ink(K.white, P).bx(-1.24, 0, 0.02, 0.95, 0.03, 0.055); S.solid(-0.62, 0, 0.62, 0.05, 0, 2.3, true); }
   S.put(0, 0, 0, 0); S.ink(K.wood, SURF.wood, 0.1); for (const [x, z, h] of [[2.8, -76, 0.4], [3.3, -75.95, 0.3]]) S.bx(x - 0.24, x + 0.24, F, F + h, z - 0.2, z + 0.2, true);
   const out = S.finish(g, ID, { up: 44, ways: WAYS, shafts: G4(12).map((i) => ({ x: 0, z: 0, hw: 0, y0: 0, y1: 0, len: 0, k: 0 })).slice(0, 0) }); g.add(pictures(pics)); sail = out.sail;
-  return { shell: out.shell, fires: [], chests: [{ id: 'coast:rooms-palace:gallery', x: 2.95, z: -77.9, y: F, yaw: PI / 2, tier: 3, reach: 2 }] };
+  return { shell: out.shell, fires: [], chests: [{ id: 'coast:rooms-palace:gallery', x: 3.7, z: -78.25, y: F, yaw: PI, tier: 3, reach: 2 }] };
 }
 let sail = null;
 /* the ships go under the great arch (the middle of the palace, z 0) and out past these windows; and others go by further out */
