@@ -6,6 +6,8 @@
 import * as P from './coast-plan.js';
 import { buildRoad, buildGate } from './coast-scarp-road.js';
 import { buildFalls, buildRoom, roomHoles } from './coast-scarp-falls.js';
+import { iceHoles } from './coast-scarp-ice.js';
+import { buildIce, tickIce, iceFoes, iceJumps } from './coast-scarp-ice-run.js';   /* the ice behind the falls, and what holds it (Session 3811) */
 
 /* the turf where everyone who comes this way walks out to look: a track off the road, and the edge itself worn thin */
 const EDGE = P.PLAN.lip;
@@ -16,8 +18,8 @@ function paint(T) {
 }
 
 const NOTE = { stone: 0xb3a684, cap: 0x9a8d6d };
-export const SCARP = { id: 'scarp', order: 11, replaces: ['gatehouse', 'falls'], paint, holes: roomHoles(),
-  *build(g, zone) { buildRoad(g, zone); yield; const gate = buildGate(g, zone), smokes = buildFalls(g), room = buildRoom(g, zone); return { ...room, smokes, lamps: gate.lamps, lit: gate.lit }; },
+export const SCARP = { id: 'scarp', order: 11, replaces: ['gatehouse', 'falls'], paint, holes: [...roomHoles(), ...iceHoles()], foes: iceFoes, tick: tickIce,
+  *build(g, zone) { buildRoad(g, zone); yield; const gate = buildGate(g, zone), smokes = buildFalls(g), room = buildRoom(g, zone); yield; buildIce(g, zone); return { ...room, smokes, lamps: gate.lamps, lit: gate.lit }; },
   clear: [{ x: P.PLAN.gate.x, z: P.PLAN.gate.z, r: 16 }, { x: P.FALLS.x + 16, z: P.FALLS.z, r: 40 }],
   shrines: [{ id: 'coast:shrine:down', name: 'The Wayshrine on the High Down', x: -662, z: -412, to: [-1, 0.2], ...NOTE, lichen: 0.35, lean: [0.02, 0], turn: 0.2, ribbon: 0x3f6f8a, gift: 'candles' }],
   names: [[P.FALLS.bowl.x, P.FALLS.z, 34, 'The Falls Ledge']],
@@ -25,4 +27,5 @@ export const SCARP = { id: 'scarp', order: 11, replaces: ['gatehouse', 'falls'],
   jumps: (kit) => ({
     'coast-scarp-road': { name: 'The Gilded Coast: the road down the cliff', what: 'at the gatehouse at the top of the cliff road, late in the afternoon. The road goes down the cliff in five legs, walled on the side you can fall from', hour: 16.3, zone: 'coast', say: 'Follow the road down the cliff.', at: kit.facing(-703, -396, -664, -456), setup() { kit.glider(200); } },
     'coast-falls': { name: 'The Gilded Coast: behind the falls', what: 'on the ledge half way down the great falls, by day. There is a room cut in the rock behind the water, with a chest in it', hour: 11, zone: 'coast', say: 'Go in behind the water.', at: kit.facing(-563, -90, -579, -74), setup() { kit.glider(200); } },
+    ...iceJumps(kit),
   }) };
