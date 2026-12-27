@@ -6,7 +6,7 @@
 //   the ramp's end      an arch begun in the air, and eleven metres to the next           the first leap, in plain sight
 //   P1, P2              the one arch that stands, whole, between them
 //   P2                  a rough way up it out of the water, on the side toward the isle: a fallen slab, the pier's own
-//                       foot, and five long stones that stick out of its face
+//                       foot, and four long stones that stick out of its face
 //   the great pier      a gate tower's stump on it, the road going in under. Low stones on its north side to come down on.
 //                       In the stump, up its own fallen corner, the chest. Two archers hold it
 //   the long arm        nine metres of arch with nothing under them
@@ -160,8 +160,9 @@ function fillTop(A, z) { if (A.whole) return D - 0.1; const sa = z - A.za, sb = 
 function archSolid(zone) {
   ARCH.forEach((A) => { const n = Math.ceil(A.r * 2 / 0.7), dz = A.r * 2 / n; for (let k = 0; k < n; k++) { const z = A.za + (k + 0.5) * dz, T = fillTop(A, z); if (T < 0) continue; const y0 = A.y + Math.sqrt(Math.max(0, A.r * A.r - (Math.abs(z - A.z) + dz * 0.3) ** 2)); if (T > y0 + 0.2) zone.box(X0, z, W, dz / 2, 0, y0, T); } });
   voussoirs((A, i, l, t0, t1) => { const x = X0 + (VL[l] + VL[l + 1]) / 2, hx = (VL[l + 1] - VL[l]) / 2, n = 4;
-    for (let k = 0; k < n; k++) { const t = lerp(t0, t1, (k + 0.5) / n), z = A.z - Math.cos(t) * (A.r + RING / 2), y = A.y + Math.sin(t) * A.r, hz = Math.max(0.2, Math.abs(Math.sin(t)) * (t1 - t0) * (A.r + 0.6) / n / 2 + Math.abs(Math.cos(t)) * RING / 2), y1 = A.y + Math.sin(t) * (A.r + RING) + Math.abs(Math.cos(t)) * 0.2;
-      zone.box(x, z, hx, hz, 0, y, y1); if (!A.whole) zone.floor(x, z, hx, hz, 0, y1 + 0.03); } });
+    for (let k = 0; k < n; k++) { const t = lerp(t0, t1, (k + 0.5) / n), z = A.z - Math.cos(t) * (A.r + RING / 2), y = A.y + Math.sin(t) * A.r, hz = Math.max(0.2, Math.abs(Math.sin(t)) * (t1 - t0) * (A.r + 0.6) / n / 2 + Math.abs(Math.cos(t)) * RING / 2), y1 = A.y + Math.sin(t) * (A.r + RING) ;
+      zone.box(x, z, hx, hz, 0, y, y1 - 0.1); if (A.whole) continue;
+      const O = A.r + RING + 0.06, za = A.z - Math.cos(lerp(t0, t1, k / n)) * O, zb = A.z - Math.cos(lerp(t0, t1, (k + 1) / n)) * O, ya = A.y + Math.sin(lerp(t0, t1, k / n)) * O, yb = A.y + Math.sin(lerp(t0, t1, (k + 1) / n)) * O; zone.floor(x, (za + zb) / 2, hx, (zb - za) / 2 + 0.02, 0, (lx, lz) => (ya + yb) / 2 + lz * (yb - ya) / (zb - za)); } });
 }
 
 /* ---- the piers' feet: a wedge against the stream and one down it, flat on top, each broken off where it is ---- */
@@ -183,10 +184,11 @@ function beakSolid(zone) { for (const B of BEAK) { zone.prism(beakPts(B, 0.05), 
 const LOOSE = (() => {
   const B = [], top = (x, t, z, hx, hy, hz, yaw = 0, tx = 0, tz = 0) => B.push([x, t - hy, z, hx, hy, hz, yaw, tx, tz]);
   /* the way up the second pier out of the water. A deck slab that came down whole and lies on the bed with its head out; two
-     blocks; the pier's foot; and five long stones that run through the wall and stick out of it, each two metres up */
+     blocks; the pier's foot, with a block on it; and four long stones that run through the wall and stick out of it, each two metres
+     up from the last and never one over another, so that there is always room to jump */
   B.push([13.4, -0.62, -86.4, 1.7, 0.55, 3.8, 0.2, 0.34, 0]);
   top(11.2, 2.35, -89.6, 1.5, 3.4, 1.35, 0.35); top(8.6, 4.35, -88.6, 1.45, 5, 1.3, -0.12);
-  const step = (D - CAP) / 5.3; for (let i = 0; i < 4; i++) top(6.4, CAP + step * (i + 1), -97.2 + i * 1.95, 1.35, 0.42, 0.86);
+  top(7.1, CAP + 1.3, -93.2, 1.05, 0.7, 0.8, 0.06); const step = (D - CAP - 1.3) / 5; for (let i = 0; i < 4; i++) top(6.6, CAP + 1.3 + step * (i + 1), -95.15 - i * 1.95, 1.7, 0.42, 0.86);
   /* the lintels over the road's way under the tower, and a sill to the window */
   for (const z of [-64.1, -53.9]) top(0, Y[cD + 5] + 0.05, z, 3.3, (Y[cD + 5] - Y[cD + 4]) / 2 + 0.05, 0.42);
   /* what is left of the parapet */
@@ -221,13 +223,13 @@ export function buildBridge(g, zone) {
   wallSolid(zone); archSolid(zone); beakSolid(zone); for (const b of LOOSE) solidBlock(zone, ...b);
 }
 
-/* ---- the ground at its north end: a green ramp up to the deck, as wide as the road and a little, its sides as steep as one
-   can walk; round under the first stones it falls away ---- */
+/* ---- the ground at its north end: a green ramp up to the deck, as wide as the road and a little, its sides to be walked;
+   round under the first stones it falls away ---- */
 /* it is kept green, steep as it is */
 export const GREEN = [[-166, -199], [-114, -199], [-113, -168], [-116, -146], [-128, -139], [-152, -139], [-164, -146], [-167, -168]];
 export const RAMP = [-168, -112, -199, -140];
 export function ramp(x, z, h) {
-  const top = lerp(h, D - 0.12, smooth(-199, -163, z) * 0.35 + 0.65 * sat((z + 199) / 37)), u = Math.max(0, Math.abs(x - X0) - 7), v = Math.max(0, z + 157), y = top - Math.hypot(u, v) * 0.92 - (u + v > 0 ? 0.1 : 0);
+  const top = lerp(h, D - 0.12, smooth(-199, -163, z) * 0.35 + 0.65 * sat((z + 199) / 37)), u = Math.max(0, Math.abs(x - X0) - 7), v = Math.max(0, z + 157), y = top - Math.hypot(u * 0.66, v * 1.25) - (u + v > 0 ? 0.1 : 0);
   return y > h ? y : h;
 }
 /* who holds it: one before the tower, one up in its broken corner, both with a bow and both looking north */

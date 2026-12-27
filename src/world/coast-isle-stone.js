@@ -47,9 +47,9 @@ export function solidBlock(zone, x, y, z, hx, hy, hz, yaw = 0, tx = 0, tz = 0) {
   const ox = -Math.sin(tz) * hy, oz = Math.sin(tx) * hy, cx = x + ox * c + oz * s, cz = z - ox * s + oz * c, tilt = Math.abs(tx) + Math.abs(tz);
   const H = tilt < 0.02 ? y + hy : (lx, lz) => top + (-ax) * (lx + ox) - az * (lz + oz);
   zone.floor(cx, cz, hx, hz, yaw, H);
-  const alongX = Math.abs(tz) * hx >= Math.abs(tx) * hz, n = tilt < 0.04 ? 1 : 5;
+  const alongX = Math.abs(tz) * hx >= Math.abs(tx) * hz, n = tilt < 0.04 ? 1 : 6;
   for (let i = 0; i < n; i++) {
-    const u = (i + 0.5) / n * 2 - 1, lx = alongX ? u * hx : 0, lz = alongX ? 0 : u * hz, t = typeof H === 'number' ? H : H(lx, lz);
+    const u = (i + 0.5) / n * 2 - 1, lx = alongX ? u * hx : 0, lz = alongX ? 0 : u * hz, e = 1 / n, t = typeof H === 'number' ? H : Math.min(H(lx - (alongX ? e * hx : 0), lz - (alongX ? 0 : e * hz)), H(lx + (alongX ? e * hx : 0), lz + (alongX ? 0 : e * hz))); /* its lower edge, so that one who walks up it is never stopped by the next */
     zone.box(cx + lx * c + lz * s, cz - lx * s + lz * c, alongX ? hx / n : hx, alongX ? hz : hz / n, yaw, t - hy * 2, t - 0.04);
   }
 }

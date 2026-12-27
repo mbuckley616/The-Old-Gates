@@ -15,7 +15,7 @@ const TAU = Math.PI * 2;
 export const RING = { x: AT.x, z: AT.z, rx: 15.5, rz: 13.5, tall: [6.6, 13.6], door: 4.1 };
 const C = RING, LAND = -Math.PI;                             // the landing's bearing: west
 /* the stones, by bearing round from the landing. `ya`: its broad face to the middle */
-const STONES = (() => { const R = rng('coast:isle:stones'); return Array.from({ length: 7 }, (_, i) => { const a = LAND + 0.36 + i * (TAU - 0.72) / 6, u = i / 6; return { x: C.x + Math.cos(a) * C.rx, z: C.z + Math.sin(a) * C.rz, ya: -a - Math.PI / 2 + R.range(-0.08, 0.08), h: lerp(C.tall[0], C.tall[1], u), w: lerp(1.35, 1.9, u) , d: lerp(0.7, 0.95, u), lean: [R.range(-0.05, 0.03), R.range(-0.045, 0.045)], ph: R() * 6 }; }); })();
+export const STONES = (() => { const R = rng('coast:isle:stones'); return Array.from({ length: 7 }, (_, i) => { const a = LAND + 0.36 + i * (TAU - 0.72) / 6, u = i / 6; return { x: C.x + Math.cos(a) * C.rx, z: C.z + Math.sin(a) * C.rz, ya: -a - Math.PI / 2 + R.range(-0.08, 0.08), h: lerp(C.tall[0], C.tall[1], u), w: lerp(1.35, 1.9, u) , d: lerp(0.7, 0.95, u), lean: [R.range(-0.05, 0.03), R.range(-0.045, 0.045)], ph: R() * 6 }; }); })();
 STONES[2].lean = [-0.11, 0.05]; STONES[5].lean = [0.03, -0.08];
 
 /* a stone's outline at a share `t` of its height: a slab with its corners cut, drawing in as it goes up to a blunt slant
@@ -28,7 +28,7 @@ function outline(s, t) {
 const world = (s, p) => { const c = Math.cos(s.ya), n = Math.sin(s.ya); return [s.x + p[0] * c + p[2] * n, s.z - p[0] * n + p[2] * c]; };
 function stone(M, zone, s, i) {
   const y0 = heightAt(s.x, s.z) - 0.05, L = T.map((t) => outline(s, t)); M.at(s.x, y0, s.z, s.ya); const hue = [0xa9a496, 0x9b978a, 0xa39d8d][i % 3];
-  for (let k = 0; k < T.length - 1; k++) for (let j = 0; j < NS; j++) { const n = (j + 1) % NS, a = L[k][j], b = L[k][n], c = L[k + 1][n], d = L[k + 1][j], f = lerp(0.62, 1, Math.min(1, k / 4)), e = lerp(0.62, 1, Math.min(1, (k + 1) / 4)), q = Math.sin(k * 5.1 + j * 3.7 + s.ph) * 0.5 + 0.5; M.ink(new THREE.Color(hue).lerp(new THREE.Color(q > 0.86 ? 0xb7ae8e : 0x7c8160), q > 0.86 ? 0.5 : q * Math.max(0.12, 0.8 - k * 0.2)), SURF.plaster, 0.1); M.quad(b, a, d, c, f, f, e, e); }
+  for (let k = 0; k < T.length - 1; k++) for (let j = 0; j < NS; j++) { const n = (j + 1) % NS, a = L[k][j], b = L[k][n], c = L[k + 1][n], d = L[k + 1][j], f = lerp(0.62, 1, Math.min(1, k / 4)), e = lerp(0.62, 1, Math.min(1, (k + 1) / 4)), q = Math.sin(k * 5.1 + j * 3.7 + s.ph) * 0.5 + 0.5; M.ink(new THREE.Color(hue).lerp(new THREE.Color(0x7c8160), Math.max(0, 0.75 - k * 0.2) * (0.5 + 0.5 * q)), SURF.plaster, 0.025); M.quad(b, a, d, c, f, f, e, e); }
   { const q = L[T.length - 1], m = q.reduce((r, p) => [r[0] + p[0] / NS, r[1] + p[1] / NS, r[2] + p[2] / NS], [0, 0, 0]); for (let j = 0; j < NS; j++) M.tri(q[(j + 1) % NS], q[j], m); }
   /* three cuts across the face it turns to the middle, and nothing else on it */
   M.ink(0x57544b, SURF.plaster, 0); for (const u of [0.3, 0.36, 0.42]) { const p = outline(s, u), z = Math.min(...p.map((q) => q[2])) - 0.03, a = p[0], b = p[2]; M.quad([b[0] - 0.15, a[1] - 0.07, z], [a[0] + 0.15, a[1] - 0.07, z], [a[0] + 0.15, a[1] + 0.07, z], [b[0] - 0.15, a[1] + 0.07, z]); }

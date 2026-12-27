@@ -47,7 +47,7 @@ export const ISLE = {
     const setup = () => { leaper(200); S.c.glide = true; };
     return {
       'coast-bridge': { name: 'The Gilded Coast: the broken bridge', what: 'at the north end of an old bridge over the river, on a clear morning, where its road stops in the air. The great jump and the glide are yours. Two archers hold the tower in the middle, and there is a chest up in it. There is one way up a pier out of the water. The isle of stones is on the left', hour: 9.2, zone: 'coast', say: 'Hold jump to leap. Hold it in the air to glide.', at: facing(-140, -152, -140, -60), y: SPAN.D, setup },
-      'coast-isle': { name: 'The Gilded Coast: the isle of stones by night', what: 'on the shore of the isle in the river, a little before midnight: seven standing stones round a shut door in the ground, and the dead walking round them. They are gone by day', hour: 23, zone: 'coast', say: 'The dead walk here until first light.', at: facing(-48, -139, -22, -140), setup },
+      'coast-isle': { name: 'The Gilded Coast: the isle of stones by night', what: 'on the shore of the isle in the river, a little before midnight: seven standing stones round a shut door in the ground, and the dead walking round them. They are gone by day', hour: 23, zone: 'coast', say: 'The dead walk here until first light.', at: facing(-42.5, -139.8, -22, -140), setup },
     };
   },
 };
