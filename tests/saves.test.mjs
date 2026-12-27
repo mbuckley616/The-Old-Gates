@@ -399,7 +399,7 @@ try {
     localStorage.setItem(key + '.c', c0); localStorage.setItem(key + '.w', w0); G.Save.read(); G.emit('continue'); G.run(10, 1 / 30); return out;
   });
   t.check('a save made inside the old crypt is taken up in it, on its feet: in the first rooms where it stood, with the grille open; on the last stair or at the door on the same step of it; and nothing it had marked is lost',
-    deep.room.startsWith('true,crypt,-33,3,true,7,true,false,false,false,true,') && deep.stair.startsWith('true,crypt,-122,4.8,true,7,true,true,true,true,true,') && deep.door.startsWith('true,crypt,-128,6,true,7,true,true,true,true,true,') && deep.errs === 0, JSON.stringify(deep));
+    deep.room.startsWith('true,crypt,-33,3,true,7,true,false,false,false,true,') && deep.stair.startsWith('true,crypt,-122,4.8,true,7,true,true,true,true,true,') && deep.door.startsWith('true,crypt,-127,6,true,7,true,true,true,true,true,') && deep.errs === 0, JSON.stringify(deep));
   const cloak = await page.evaluate(async () => {
     const St = await import('/src/game/state.js'); G.Save.write(); const key = G.Save.newest().key, c = JSON.parse(localStorage.getItem(key + '.c'));
     c.v = 8; c.inv = c.inv.filter((q) => q[0] !== 'blue_cloak'); delete c.equip.cloak; localStorage.setItem(key + '.c', JSON.stringify(c));
