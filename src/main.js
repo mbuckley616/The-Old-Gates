@@ -62,14 +62,13 @@ import { Venom } from './game/venom.js';   /* poison, as it runs (Session 3449),
 import { HotGround } from './world/hotground.js';   /* glowing metal underfoot (Session 3685) */
 import { Voices } from './game/voices.js';   /* whoever is about, heard talking (Session 3621), on a line of its own */
 import { Horses } from './actors/horse.js';
-import './game/sellers.js';   /* whoever stands behind goods sells them (Session 3798), on a line of its own */
-import './world/hearthwick-sellers.js';
 import { Feet } from './render/feet.js';
 import { Sail } from './game/sail.js';   /* a ship to steer, on its test links (Session 3698), on a line of its own */
 import { Ride } from './game/ride.js';   /* riding, on a test link (Session 3517), on a line of its own */   /* the horses (Session 3485), on a line of its own */
 import { Circle } from './world/circle.js';   /* the Standing Stones (Session 3483), on a line of its own */
 import { Nests } from './world/nests.js';   /* the spiders' nests (Session 3449), on a line of its own */
 import './dev.js';
+G.on('far', () => { import('./world/hearthwick-sellers.js').catch((e) => console.warn('sellers', e)); });   /* whoever stands behind goods sells them (Session 3798); the two cities' tables come with their files */
 import { Perf } from './perf.js';
 
 // shadows fade out toward the edge of the sun's box instead of ending on a line

@@ -126,7 +126,7 @@ try {
     onto(lying('jump:flask-full')); G.run(60, 1 / 30); o.full = [p.flasks, !!lying('jump:flask-full'), notes.filter((n) => n === 'Your flask is full.').length].join(' ');
     p.flasks--; G.run(45, 1 / 30); o.spent = [p.flasks, !!lying('jump:flask-full')].join(' ');
     p.flasks--; St.drop({ k: 'jump:two', id: 'draught', n: 2, x: p.pos.x, y: p.pos.y, z: p.pos.z, zone: 'vale', day: G.S.w.day }); G.Drops.sync(); G.run(60, 1 / 30); o.part = [p.flasks, lies().join(), St.count('draught')].join(' ');
-    const sells = () => SHOPS.mira.join(), q0 = G.S.c.quests.moonwort; o.shops = [Object.values(SHOPS).every((l) => l.length > 2 && !l.includes('draught')), sells().includes('moonwort')]; G.S.c.quests.moonwort = { s: 100, n: 0 }; o.shops.push(sells().includes('moonwort')); if (q0) G.S.c.quests.moonwort = q0; else delete G.S.c.quests.moonwort; o.shops = o.shops.join();
+    const sells = () => SHOPS.mira.join(), q0 = G.S.c.quests.moonwort; o.shops = [['bram', 'barnaby', 'mira', 'corwin'].every((id) => SHOPS[id].length > 2) && Object.values(SHOPS).every((l) => l.length > 0 && !l.includes('draught')), sells().includes('moonwort')]; G.S.c.quests.moonwort = { s: 100, n: 0 }; o.shops.push(sells().includes('moonwort')); if (q0) G.S.c.quests.moonwort = q0; else delete G.S.c.quests.moonwort; o.shops = o.shops.join();
     o.errs = G.errs.length; G.noDraw = was; return o;
   });
   t.check('healing: the flask heads the pack with its drinks and what one gives; a Healing Draught touched fills one empty drink in the middle of a fight and is never carried, stays lying by a full flask and is sold by nobody; three outlaws leave one between them whoever falls first; food gives nothing while the pack is open, its 26 over ten seconds after, and a blow ends it',
