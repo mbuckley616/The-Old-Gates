@@ -130,11 +130,11 @@ const RAISING = {};
 export function raiseAhead(id) { return RAISING[id] || (RAISING[id] = ahead(id)); }
 function* ahead(id) {
   const def = REGIONS[id], as = (fn) => Land.look(def, () => { const was = G.region; G.region = id; try { return fn(); } finally { G.region = was; } });
-  if (!G.builtOf[id] || !Zones[id].rooted) {
+  if ((def.build && !G.builtOf[id]) || !Zones[id].rooted) {
     for (const _ of Land.ahead(def)) yield 'land';
     for (const _ of G.terrain.ahead(def)) yield 'land';
-    as(() => 0); yield 'masks'; { const g = new THREE.Group(); g.add(G.terrain.taste(def)); g.name = 'ground'; yield g; }
-    as(() => { G.flora.grow(); root(id); }); G.flora.grow(); yield 'trees';
+    for (const _ of Land.masksAhead(def)) yield 'masks'; as(() => 0); yield 'masks'; if (def.build) { /* (the open sea has no ground to be seen) */ const g = new THREE.Group(); g.add(...G.terrain.taste(def)); const r = as(() => G.water.ahead(def)); if (r) g.add(r); g.name = 'ground'; yield g; if (r) g.remove(r); }
+    as(() => G.flora.grow()); G.flora.grow(); yield 'trees'; as(() => { G.flora.grow(); root(id); }); G.flora.grow(); yield 'trees';
     if (!G.builtOf[id] && def.build) {
       if (!def.steps) { const g = new THREE.Group(); g.name = id + '-built'; as(() => stood(id, g, def.build(g, Zones[id]) || {})); g.visible = false; yield 'built'; }
       else {

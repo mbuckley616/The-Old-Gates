@@ -21,10 +21,10 @@ function paint(T) {
   T.disc(TOWER.x, TOWER.z, 11, '#480000', 2.5); T.disc(BURN.x, BURN.z, 13, '#a00000', 3); T.disc(OLDBURN.x, OLDBURN.z, 7, '#a00000', 2); T.disc(DEN.x - 8, DEN.z + 9, 5, '#700000', 2); T.disc(POOL.x, POOL.z, POOL.r, '#700000', 1.5);
   for (const w of WALLOWS) T.disc(w.x, w.z, w.r, '#c80000', 1);
 }
-function build(g, zone) {
+function* build(g, zone) {
   const out = { chests: [], spots: [], smokes: [], fires: [] };
-  const list = oaks(inWood, (x, z) => Land.slopeAt(x, z) < 0.6); plantOaks(g, zone, list); buildFloor(g, list); plantFerns(g, inWood, free);
-  buildWorks(g, zone, out); buildTower(g, zone, out); for (const l of leavesOf()) g.add(l);
+  const list = oaks(inWood, (x, z) => Land.slopeAt(x, z) < 0.6); yield; plantOaks(g, zone, list); yield; yield* buildFloor(g, list); yield; yield* plantFerns(g, inWood, free); yield;
+  buildWorks(g, zone, out); yield; yield* buildTower(g, zone, out); for (const l of leavesOf()) g.add(l);
   /* a chest is stood on the topmost floor over its place (game/play.js, `addChest`), which in the tower is the roof: its `up` is from there, down */
   for (const c of out.chests) if (c.base !== undefined) { c.up += c.base - zone.groundAt(c.x, c.z, 1e9); delete c.base; }
   return out;

@@ -641,8 +641,8 @@ export class Terrain {
     while (!o.work.next().done) yield;
     if (!this.backs[def.id]) this.backs[def.id] = [o.geo, null];
   }
-  /* the ground's material for a region not loaded yet, on a mesh to draw it once by (render/post.js, `warm`; Session 3789) */
-  taste(def) { const m = this.mats[def.id] || (this.mats[def.id] = material(false, def)); return new THREE.Mesh(this.chunks[0].mesh.geometry, m); }
+  /* the ground's material for a region not loaded yet, and the windows' onto its neighbours, each on a mesh to draw it once by (render/post.js, `warm`; Session 3789) */
+  taste(def) { const m = this.mats[def.id] || (this.mats[def.id] = material(false, def)); return [m, this.winMat].map((q) => { const o = new THREE.Mesh(this.chunks[0].mesh.geometry, q); o.receiveShadow = true; return o; }); }
   /* the loaded region's windows onto its neighbours, made again from its ways (`winGeo`) */
   windows() {
     for (const m of [...this.wins, ...this.mended || []]) this.group.remove(m);
