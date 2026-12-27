@@ -213,6 +213,22 @@ function mark() {
   const m = K.mesh('coast:scarp:ice-mark', new THREE.MeshBasicMaterial({ color: 0x000000, fog: false, side: THREE.DoubleSide })); return m;
 }
 
+/* what is left of somebody's camp, by the side of the chamber, out of the way of what runs into it: a chair cut out of the ice, a cold pot, and on the
+   chair a loaf gone to stone (docs/story/the-sitters-lines.md). Nothing is said of it */
+export const CAMP = { x: I.room.x - 0.5, z: I.room.z + 2.62, yaw: 0.12 };
+function camp(g, zone) {
+  const K = new Skin(), c = Math.cos(CAMP.yaw), s = Math.sin(CAMP.yaw), at = (x, z) => [CAMP.x + x * c + z * s, CAMP.z - x * s + z * c];
+  const block = (x, y, z, hx, hy, hz, lean = 0) => { const V = [], w = (i) => 1 + fbm(x * 3 + i * 1.7, y * 5 + i, 2, 61) * 0.16; for (let i = 0; i < 8; i++) { const sx = i & 1 ? 1 : -1, sy = i & 2 ? 1 : -1, sz = i & 4 ? 1 : -1, q = at(x + sx * hx * w(i), z + sz * hz * w(i + 9) + (sy + 1) * lean); V.push([q[0], Y0 + y + sy * hy, q[1]]); }
+    const face = (a, b, d, e, nx, ny, nz) => { const n = [nx * c + nz * s, ny, -nx * s + nz * c], v = [a, b, d, e].map((i) => K.v(...V[i], 1, 0, 0.9)); K.tri(v[0], v[1], v[2], ...n); K.tri(v[0], v[2], v[3], ...n); };
+    face(0, 1, 3, 2, 0, 0, -1); face(4, 5, 7, 6, 0, 0, 1); face(0, 2, 6, 4, -1, 0, 0); face(1, 3, 7, 5, 1, 0, 0); face(2, 3, 7, 6, 0, 1, 0); };
+  block(0, 0.2, 0, 0.3, 0.24, 0.25); block(0, 0.72, 0.24, 0.29, 0.34, 0.07, 0.04); for (const e of [-1, 1]) block(e * 0.29, 0.5, -0.01, 0.06, 0.12, 0.22);
+  g.add(K.mesh('coast:scarp:ice-chair', cave()));
+  const M = new Mesher(3811), [px, pz] = at(0.78, -0.12), [lx, lz] = at(0.02, -0.04);
+  M.ink(0x2c2b2a, SURF.plain, 0.05).drum(px, Y0 + 0.02, pz, 0.15, 0.2, 0.2, 10, false).drum(px, Y0 + 0.06, pz, 0.165, 0.165, 0.015, 10).drum(px, Y0 + 0.2, pz, 0.215, 0.215, 0.03, 10, false);
+  M.ink(0x8a8478, SURF.stone, 0.08).drum(lx, Y0 + 0.43, lz, 0.13, 0.145, 0.06, 9).drum(lx, Y0 + 0.49, lz, 0.145, 0.075, 0.06, 9);
+  g.add(M.mesh('coast:scarp:ice-camp')); zone.box(CAMP.x, CAMP.z + 0.03, 0.36, 0.3, CAMP.yaw, Y0 - 1, Y0 + 1.05);
+}
+
 /* the cliff's skin taken away behind the ring of rock */
 export const iceHoles = () => [{ x: -579, z: I.z, hx: 1.6, hz: 2.0, yaw: 0, top: Y0 + 3.5 }];
 
@@ -224,7 +240,7 @@ export function buildIceCave(g, zone) {
   const wall = wallOf(); g.add(wall); g.add(lip());
   { const K = new Skin(); stoneShape(K, 0, [0.28, 0.1, 0]); g.add(K.mesh('coast:scarp:ice-stone', cave())); }
   const skin = (() => { const K = new Skin(); stoneShape(K, 1, [0.55, 0.05, 1]); return K.mesh('coast:scarp:ice-skin', plug()); })(); skin.renderOrder = 1; g.add(skin);
-  const marks = mark(); g.add(marks);
+  const marks = mark(); g.add(marks); camp(g, zone);
   /* what holds a body: walls on the outline, a roof in squares, and the floor, in pockets under the land */
   for (const L of lines(S)) for (let i = 0; i < L.length - 1; i++) { const [ax, az] = L[i], [bx, bz] = L[i + 1], dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz) || 1; let nx = dz / l, nz = -dx / l; if (field((ax + bx) / 2 + nx * 0.2, (az + bz) / 2 + nz * 0.2).d > field((ax + bx) / 2 - nx * 0.2, (az + bz) / 2 - nz * 0.2).d) { nx = -nx; nz = -nz; } const T = 0.45; zone.box((ax + bx) / 2 + nx * T, (az + bz) / 2 + nz * T, l / 2 + 0.05, T, Math.atan2(-dz, dx), Y0 - 3, Y0 + 7); }
   const C = 1.2; for (let x = X0; x < I.face; x += C) for (let z = Z0; z < Z1; z += C) { const mx = x + C / 2, mz = z + C / 2, f = field(mx, mz); if (f.d < -0.6 || clip(mx, mz) < 0) continue; zone.box(mx, mz, C / 2, C / 2, 0, floorY(mx) + Math.max(2.0, f.h - 0.08), Y0 + 7); }
