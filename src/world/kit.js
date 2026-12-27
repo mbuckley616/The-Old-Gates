@@ -7,8 +7,29 @@ export const SURF = { plain: 0, plaster: 1, stone: 2, thatch: 3, wood: 4, window
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _n = new THREE.Vector3(), _col = new THREE.Color();
 const _A = new THREE.Vector3(), _B = new THREE.Vector3(), _C = new THREE.Vector3(), _D = new THREE.Vector3(), POOL = 512;
 
+/* What is pushed lies in one run of numbers, `ROW` a corner (place, normal, colour, what it is made of and how much it sways),
+   until `mesh` parts it into the mesh's own arrays. The run is used again by the next mesher: four arrays grown by a push at a
+   time were eight tenths of all the building of a region, most of it the machine finding them room (Session 3759). The runs are
+   let go when whatever was being built is done */
+const ROW = 11, SPARE = []; let letting = false;
+const room = () => { let b = -1; for (let i = 0; i < SPARE.length; i++) if (b < 0 || SPARE[i].length > SPARE[b].length) b = i; return b < 0 ? new Float64Array(ROW * 256) : SPARE.splice(b, 1)[0]; };
+const giveBack = (R) => { SPARE.push(R); if (!letting) { letting = true; setTimeout(() => { letting = false; SPARE.length = 0; }, 0); } };
+const none = new Float64Array(0);
+
 export class Mesher {
-  constructor(seed = 1) { this.lit = null; this.p = []; this.n = []; this.c = []; this.s = []; this.m = new THREE.Matrix4(); this.col = new THREE.Color(1, 1, 1); this.surf = 0; this.jit = 0.07; this.seed = seed >>> 0; this.sway = 0; }
+  constructor(seed = 1) { this.lit = null; this._run = none; this._at = 0; this._own = null; this.m = new THREE.Matrix4(); this.col = new THREE.Color(1, 1, 1); this.surf = 0; this.jit = 0.07; this.seed = seed >>> 0; this.sway = 0; }
+  /* the four lists themselves (`p` places, `n` normals, `c` colours, `s` what it is made of and its sway), for a piece that reads
+     them or writes its own corners into them: from the first time any is asked for they are plain arrays, and are pushed to */
+  _lists() {
+    if (this._own) return this._own;
+    const o = this._own = { p: [], n: [], c: [], s: [] }, R = this._run, end = this._at;
+    for (let i = 0; i < end; i += ROW) { o.p.push(R[i], R[i + 1], R[i + 2]); o.n.push(R[i + 3], R[i + 4], R[i + 5]); o.c.push(R[i + 6], R[i + 7], R[i + 8]); o.s.push(R[i + 9], R[i + 10]); }
+    if (R !== none) giveBack(R); this._run = none; this._at = 0; return o;
+  }
+  get p() { return this._lists().p; } set p(v) { this._lists().p = v; }
+  get n() { return this._lists().n; } set n(v) { this._lists().n = v; }
+  get c() { return this._lists().c; } set c(v) { this._lists().c = v; }
+  get s() { return this._lists().s; } set s(v) { this._lists().s = v; }
   rnd() { this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0; return this.seed / 4294967296; }
   at(x, y, z, yaw = 0) { this.m.makeRotationY(yaw).setPosition(x, y, z); return this; }
   ink(hex, surf = 0, jit = 0.07) { this.col.set(hex); this.surf = surf; this.jit = jit; return this; }
@@ -17,7 +38,13 @@ export class Mesher {
   _push(v, k, sway) {
     let s = this.surfAt ? this.surfAt(v, this.surf) : this.surf; const L = this.lit; /* `surfAt(v, surf)`, while set, may add a fraction to what a corner is made of: the ruin's damp (the tall ruin, Session 3371) */
     if (L) { k *= this._pool(L, v.x, v.y, v.z); s += 16; }
-    this.p.push(v.x, v.y, v.z); this.n.push(_n.x, _n.y, _n.z); this.c.push(_col.r * k, _col.g * k, _col.b * k); this.s.push(s, sway);
+    const o = this._own; if (o) { o.p.push(v.x, v.y, v.z); o.n.push(_n.x, _n.y, _n.z); o.c.push(_col.r * k, _col.g * k, _col.b * k); o.s.push(s, sway); return; }
+    let R = this._run; const i = this._at; if (i + ROW > R.length) R = this._more();
+    R[i] = v.x; R[i + 1] = v.y; R[i + 2] = v.z; R[i + 3] = _n.x; R[i + 4] = _n.y; R[i + 5] = _n.z; R[i + 6] = _col.r * k; R[i + 7] = _col.g * k; R[i + 8] = _col.b * k; R[i + 9] = s; R[i + 10] = sway; this._at = i + ROW;
+  }
+  _more() {
+    const was = this._run; if (was === none) return (this._run = room());
+    const R = new Float64Array(was.length * 2); R.set(was); giveBack(was); return (this._run = R);
   }
   /* how light a corner is in a room lit in pools: the brightest of its lights, each falling off from where it stands. Asked
      for every corner of all that stands in a room, some thirty lights each, it was half the making of one (Session 3587): a
@@ -125,12 +152,18 @@ export class Mesher {
   // a sheet of cloth hung from its top edge; it sways more toward the foot
   cloth(a, b, c, d, w = 1) { const k = this.surf; this.surf = SURF.cloth; this.quad(a, b, c, d, 1, 1, 0.9, 0.9, 0, 0, w, w); this.quad(b, a, d, c, 0.8, 0.8, 0.7, 0.7, 0, 0, w, w); this.surf = k; return this; }
   mesh(name) {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('aSurf', new THREE.Float32BufferAttribute(this.s, 2));
+    const g = new THREE.BufferGeometry(), o = this._own, R = this._run, n = this._at / ROW;
+    const P = new Float32Array(o ? o.p : n * 3), N = new Float32Array(o ? o.n : n * 3), C = new Float32Array(o ? o.c : n * 3), S = new Float32Array(o ? o.s : n * 2);
+    if (!o) for (let i = 0, k = 0, q = 0; i < n; i++, k += 3, q += ROW) {
+      P[k] = R[q]; P[k + 1] = R[q + 1]; P[k + 2] = R[q + 2]; N[k] = R[q + 3]; N[k + 1] = R[q + 4]; N[k + 2] = R[q + 5];
+      C[k] = R[q + 6]; C[k + 1] = R[q + 7]; C[k + 2] = R[q + 8]; S[i * 2] = R[q + 9]; S[i * 2 + 1] = R[q + 10];
+    }
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('aSurf', new THREE.BufferAttribute(S, 2));
     g.computeBoundingSphere(); g.computeBoundingBox();
     const m = new THREE.Mesh(g, kitMaterial()); m.name = name || 'kit'; m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false;
-    this.p = this.n = this.c = this.s = null; return m;
+    if (!o && R !== none) giveBack(R); this._run = none; this._at = 0; this._own = { p: null, n: null, c: null, s: null };   /* (a mesher makes one mesh) */
+    return m;
   }
 }
 
