@@ -5,8 +5,8 @@
    People are `person` (actors/people.js) and nothing else: when everyone's body is changed there, these change with it.
    The dress is the north's: grey, brown, rust, undyed wool. The Crown's crimson is on nobody here */
 import { Builder, HUMAN_BONES } from '../actors/rig.js';
-import { person, HAT_DY } from '../actors/people.js';   /* which body a person has (Session 3610); what is worn here goes onto either (Session 3612) */
-import { kidOf, kidSize, kidTall, wideOf, wideBack } from '../actors/figure-child.js';
+import { person } from '../actors/people.js';   /* which body a person has (Session 3610); what is worn here goes onto either (Session 3612) */
+import { kidOf, kidSize, kidTall, wideOf } from '../actors/figure-child.js';
 import { lambert, RIM } from '../render/shared.js';
 import { rng } from '../core/util.js';
 
@@ -51,16 +51,15 @@ export function lookOf(id, name) {
   return { L, w, h, o };
 }
 
-/* the hollow of a hat, for the hair under it (actors/people.js, `tuck`): its middle at the brim, in the hat's own numbers */
+/* the hollow of a hat, for the hair under it (actors/figure-shape.js, `tuck`): its middle at the brim, in the hat's own numbers */
 const CROWN = { cap: [[0.012, 1.735, 0.014], [0.086, 0.076, 0.103]], felt: [[0, 1.744, 0.012], [0.091, 0.096, 0.107]], straw: [[0, 1.748, 0.012], [0.094, 0.072, 0.109]] };   /* (inside the hat's flat faces, not its round) */
 function crown(w, big = 1, kid = null) {
-  if (kid) { const u = crown(w, big), hug = !!(w.coif || w.kerchief); if (!u) return u; return (hs) => { const HS = hs * big, y0 = 1.548 + HAT_DY; return { ...u(hs), from: (p) => { const q = wideBack(kid, [p[0] / HS, 1.56 + (p[1] - y0) / HS, p[2] / HS], hug); return [q[0] * HS, y0 + (q[1] - 1.56) * HS, q[2] * HS]; }, to: (p) => { const q = wideOf(kid, [p[0] / HS, 1.56 + (p[1] - y0) / HS, p[2] / HS], hug); return [q[0] * HS, y0 + (q[1] - 1.56) * HS, q[2] * HS]; } }; }; }   /* (a child's: found on the grown head and carried over) */
+  if (kid) { const u = crown(w, big), hug = !!(w.coif || w.kerchief); return u && ((hs) => ({ ...u(hs), HS: hs * big, kid, hug })); }
   const k = ['cap', 'felt', 'straw'].find((n) => w[n]);
   if (k) { const [c, r] = CROWN[k]; return (hs) => { const HS = hs * big; return ({ c: [c[0] * HS, 1.548 + (c[1] - 1.56) * HS, c[2] * HS], r: r.map((v) => v * HS) }); }; }
   if (!w.coif && !w.kerchief) return undefined;
-  /* a coif or a kerchief wraps the whole head: hair is drawn in under it everywhere but in the opening for the face,
-     where a little shows at the temples, and below the ears in front (the jaw is not hair) */
-  return (hs) => { const HS = hs * big, c = [0, 1.548 + (1.71 - 1.56) * HS, 0.02 * HS]; return ({ c, r: [0.092 * HS, 0.111 * HS, 0.113 * HS], all: true, skip: (x, y, z) => { const hx = x / HS, hy = 1.56 + (y - 1.548) / HS, hz = z / HS; return (hz < -0.03 && hy < 1.768 - Math.abs(hx) * 0.12) || (hy < 1.665 && hz < 0.03); } }); };
+  /* a coif or a kerchief wraps the whole head (`wrap`, actors/figure-shape.js) */
+  return (hs) => { const HS = hs * big; return { c: [0, 1.548 + (1.71 - 1.56) * HS, 0.02 * HS], r: [0.092 * HS, 0.111 * HS, 0.113 * HS], HS, wrap: true }; };
 }
 
 /* ---------------- what is worn over it ----------------

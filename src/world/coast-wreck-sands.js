@@ -40,7 +40,7 @@ function lift() { for (const b of items) zone.remove(b); for (const f of floors)
 
 const fx = () => !G.noDraw && G.fx && G.fx.soft;
 export const Sands = {
-  masts: [],
+  masts: [], fore: null,   /* `fore`: the part of the ship it has broken off, as a solid */
   set(z) { zone = z; },
   bodyIs(b) { stillB = b; },
   still(on) { if (stillB) stillB.root.visible = on; },
@@ -75,17 +75,19 @@ export const Sands = {
   fell(m, to) { if (m.down) return; m.down = true; m.fallT = 0; m.fallTo = to; m.solid.dead = true; for (let i = 0; i < 5; i++) this.splinter(_a.set(m.x, heightAt(m.x, m.z) + 0.8 + i * 0.5, m.z), 6); m.drawn(); },
   ram(f, r = 5.2) { for (const m of this.masts) if (!m.down && Math.hypot(m.x - f.pos.x, m.z - f.pos.z) < r) { say('wk_mast', _a.set(m.x, 1, m.z), 1); this.fell(m, Math.atan2(m.x - f.pos.x, m.z - f.pos.z)); } },
   met(a, b) { for (const m of this.masts) if (!m.down) for (let i = 1; i <= 4; i++) if (Math.hypot(lerp(a.x, b.x, i / 4) - m.x, lerp(a.z, b.z, i / 4) - m.z) < 1.15) return m; return null; },
-  restore() { for (const m of this.masts) { m.down = false; m.lean = 0; m.fallT = 0; m.solid.dead = false; m.drawn(); } if (bowBox) { for (const b of bowBox) zone.remove(b); bowBox = null; } lift(); sleeping = false; },
-  bow(x, z, hy) { const c = Math.cos(hy), n = Math.sin(hy), g = heightAt(x, z); bowBox = []; for (let q = -3; q < 5; q += 1.6) { const w = half(18 + q + 0.8) * 0.8; if (w > 0.3) bowBox.push(zone.box(x + (q + 0.8) * n, z + (q + 0.8) * c, w, 0.8, hy, g - 2, g + 4.6)); } },
-  tick(dt) { if (heap) { heapK = sleeping ? 1 : Math.max(0, heapK - dt / 1.3); heap.visible = heapK > 0.01; heap.scale.y = Math.max(0.01, heapK * heapK * (3 - 2 * heapK)); } for (const m of this.masts) if (m.lean || m.down) { if (m.down) { if (m.fallT >= 1.4) continue; m.fallT += dt; } m.drawn(); if (m.down && m.fallT >= 1.4) { const x = m.x + Math.sin(m.fallTo) * m.h * 0.5, z = m.z + Math.cos(m.fallTo) * m.h * 0.5; for (let i = 0; i < 6; i++) this.spray(x + (Math.random() - 0.5) * 5, z + (Math.random() - 0.5) * 5, 4, 1); say('wk_slam', _a.set(x, 1, z), 0.6); } } },
+  restore() { for (const m of this.masts) { m.down = false; m.lean = 0; m.fallT = 0; m.solid.dead = false; m.drawn(); } if (this.fore) { this.fore.lift(); this.fore = null; } lift(); sleeping = false; },
+  /* a claw came down close by one and missed it: it rocks, and is heard. Whether one was near enough to */
+  brush(x, z, r) { for (const m of this.masts) if (!m.down && Math.hypot(m.x - x, m.z - z) < r) { m.rock = 1; m.to = Math.atan2(m.x - x, m.z - z); say('wk_knock', _a.set(m.x, m.y + 2, m.z), 1); this.splinter(_a, 5); return true; } return false; },
+  tick(dt) { if (heap) { heapK = sleeping ? 1 : Math.max(0, heapK - dt / 1.3); heap.visible = heapK > 0.01; heap.scale.y = Math.max(0.01, heapK * heapK * (3 - 2 * heapK)); } for (const m of this.masts) if (m.rock > 0) { m.rock = m.down ? 0 : Math.max(0, m.rock - dt / 1.3); m.lean = 0.075 * m.rock * Math.sin(m.rock * 17); } for (const m of this.masts) if (m.lean || m.down) { if (m.down) { if (m.fallT >= 1.4) continue; m.fallT += dt; } m.drawn(); if (m.down && m.fallT >= 1.4) { const x = m.x + Math.sin(m.fallTo) * m.h * 0.5, z = m.z + Math.cos(m.fallTo) * m.h * 0.5; for (let i = 0; i < 6; i++) this.spray(x + (Math.random() - 0.5) * 5, z + (Math.random() - 0.5) * 5, 4, 1); say('wk_slam', _a.set(x, 1, z), 0.6); } } },
   /* what flies */
   spray(x, z, n, up, wet = false) { const S = fx(); if (!S) return; const y = Math.max(heightAt(x, z), 0) + 0.05, w = wet || soft(x, z), c = w ? [0.24, 0.2, 0.14] : [0.52, 0.43, 0.3]; for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = Math.random() * 2.2 * up; S.emit(x + Math.cos(a) * 0.4, y, z + Math.sin(a) * 0.4, Math.cos(a) * v, (1.5 + Math.random() * 3.2) * up, Math.sin(a) * v, 0.7 + Math.random() * 0.6, 0.16 + Math.random() * 0.24, c[0], c[1], c[2], 0.6, w ? 9 : 5, 0.8, w ? 0.3 : 1.1); } },
   pour(f, dt, k) { const S = fx(); if (!S) return; const M = f.wk.body.at[J.hull]; for (let i = Math.floor(dt * 260 * k + Math.random()); i > 0; i--) { const z = Math.random() * 20, s = Math.random() < 0.5 ? 1 : -1; _a.set(s * half(z) * (0.9 + Math.random() * 0.12), lerp(3, deckY(z) + 0.8, Math.random()), z).applyMatrix4(M); S.emit(_a.x, _a.y, _a.z, (Math.random() - 0.5) * 0.8, -0.5, (Math.random() - 0.5) * 0.8, 1.1, 0.13 + Math.random() * 0.2, 0.55, 0.45, 0.31, 0.65, 7, 0.4, 0.7); } },
   gulp(f, dt) { const S = fx(); if (!S) return; const p = f.anim.face; for (let i = Math.floor(dt * 90 + Math.random()); i > 0; i--) { const a = f.yaw + (Math.random() - 0.5) * 1.6, r = 3 + Math.random() * 5, x = p.x - Math.sin(a) * r, z = p.z - Math.cos(a) * r, y = heightAt(x, z) + 0.1, T = 0.55; S.emit(x, y, z, (p.x - x) / T, (p.y - 0.8 - y) / T, (p.z - z) / T, T, 0.12 + Math.random() * 0.14, 0.45, 0.36, 0.24, 0.6, 0, 0, -0.1); } },
   wash(f, dt) { const S = fx(); if (!S) return; for (let i = Math.floor(dt * 70 + Math.random()); i > 0; i--) { const a = Math.random() * TAU, r = 3.5 + Math.random() * 3.5, x = f.pos.x + Math.cos(a) * r, z = f.pos.z + Math.sin(a) * r; S.emit(x, 0.1, z, Math.cos(a) * 0.8, 0.6 + Math.random() * 1.6, Math.sin(a) * 0.8, 1.0, 0.18 + Math.random() * 0.25, 0.8, 0.86, 0.88, 0.5, 3, 1, 0.7); } },
+  /* sand and chips running out of a leg that is giving, from a third of the way up its shin */
+  bleed(a, b, k, dt) { const S = fx(); if (!S) return; for (let i = Math.floor(dt * 85 * k + Math.random()); i > 0; i--) { const u = 0.35 + Math.random() * 0.5; S.emit(lerp(a.x, b.x, u) + (Math.random() - 0.5) * 0.3, lerp(a.y, b.y, u), lerp(a.z, b.z, u) + (Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.9, -0.3, (Math.random() - 0.5) * 0.9, 0.9, 0.1 + Math.random() * 0.13 + 0.08 * k, 0.62, 0.5, 0.33, 0.85, 8, 0.3, 0.5); } },
   splinter(p, n) { const S = fx(); if (!S) return; for (let i = 0; i < n; i++) S.emit(p.x + (Math.random() - 0.5) * 0.6, p.y + (Math.random() - 0.5) * 0.6, p.z + (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 7, 1 + Math.random() * 4, (Math.random() - 0.5) * 7, 0.8, 0.05 + Math.random() * 0.08, 0.3, 0.24, 0.17, 1, 10, 0.5, 0); },
 };
-let bowBox = null;
 
 // ---- how the beach is drawn
 /* a sheet of wet sand laid on the beach, its edge fading into the dry */
