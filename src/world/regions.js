@@ -13,13 +13,14 @@ import { Zones, landZone } from './collide.js';
 import { landTextures } from '../render/shared.js';
 import { DEEPWOOD } from './deepwood.js';
 import { IRONHAVEN, PLAN } from './ironhaven.js';   /* the third region, as land (Session 3530) */
+import { COAST } from './coast.js';   /* the fourth, as land (Session 3697) */
 import { FAR as CITY } from './far.js';   /* the city's pieces, which register themselves with the region when they come (Session 3669) */
 import { ironMusic } from '../game/ironmusic.js';   /* Ironhaven's music by where you stand and the hour (Session 3570) */
 import { smooth } from '../core/util.js';
 import { inSpareTime } from '../core/idle.js';
 import { TIERS, PACKS } from './layout.js';
 
-export const REGIONS = { vale: Land.VALE, deepwood: DEEPWOOD, ironhaven: IRONHAVEN };
+export const REGIONS = { vale: Land.VALE, deepwood: DEEPWOOD, ironhaven: IRONHAVEN, coast: COAST };
 ironMusic(IRONHAVEN, PLAN.wall);
 /* the zones that are rooms, and the region each is entered from */
 const ROOMS = { gate: 'vale', crypt: 'vale', gate2: 'deepwood' /* the lesser gate under the Greenmeadow (world/gate2.js; Session 3437) */ };
@@ -28,11 +29,12 @@ for (const id in REGIONS) landZone(id);
 for (const id in REGIONS) if (REGIONS[id].tier && !TIERS[id]) TIERS[id] = REGIONS[id].tier;
 /* and its packs that roam (world/layout.js, `PACKS`; actors/foes.js, `table`): its definition's `packs` (Session 3394) */
 for (const id in REGIONS) if (REGIONS[id].packs && !PACKS[id]) PACKS[id] = REGIONS[id].packs;
-G.on('far', () => { PACKS.ironhaven = IRONHAVEN.packs; if (G.builtAt) landAhead(); });   /* (Ironhaven's are its pieces': Session 3669) */
+G.on('far', () => { PACKS.ironhaven = IRONHAVEN.packs; PACKS.coast = COAST.packs; if (G.builtAt) landAhead(); });   /* (Ironhaven's are its pieces': Session 3669) */
 export const regionOf = (zone) => (REGIONS[zone] ? zone : ROOMS[zone] || (Zones[zone] && Zones[zone].region) /* a room that names its own (world/ironhaven-rooms.js; Session 3569) */ || 'vale');
 
 /* a zone the start knows without Ironhaven's files (world/far.js; Session 3669) */
-export const isNear = (zone) => !zone || (zone !== 'ironhaven' && !!(REGIONS[zone] || ROOMS[zone]));
+const late = (id) => id === 'ironhaven' || !!REGIONS[id].late;   /* one whose pieces come after the start */
+export const isNear = (zone) => !zone || (REGIONS[zone] ? !late(zone) : !!ROOMS[zone]);
 
 /* a trunk stops a body as high as a tall pine stands, and no higher: a glider passes over it. A region's trees and rocks
    grow the same each time it is loaded, so they are made solid in its zone once */
@@ -121,7 +123,7 @@ export function raise(id) {
    (game/play.js, `showZone`). Anyone with something of a region's own to put right listens for 'region' */
 export function loadRegion(id) {
   const def = REGIONS[id]; if (!def || G.region === id) return 0;
-  if (id === 'ironhaven' && !CITY.here) throw new Error('Ironhaven asked for before its files have come: ask through whenFar (world/far.js)');
+  if (late(id) && !CITY.here) throw new Error(def.name + ' asked for before its files have come: ask through whenFar (world/far.js)');
   const t0 = performance.now();
   const made = G.region === null && Land.region() === def;   /* the start's own: its ground, its trees and its rocks were cut from this land a moment ago (main.js; Session 3669) */
   G.region = id; if (!made) { Land.use(def); landTextures(); G.terrain.rebuild(); G.flora.grow(); } G.water.region(def); root(id); raise(id);
@@ -134,6 +136,6 @@ export function loadRegion(id) {
 const MEASURED = new URLSearchParams(location.search).has('perf');
 export function landAhead(first) {
   if (MEASURED) return;
-  const def = REGIONS[G.region], order = [first, ...(def.ways || []).map((w) => w.to), ...Object.keys(REGIONS)].filter((id) => REGIONS[id] && id !== G.region && (id !== 'ironhaven' || CITY.here) /* its streets are painted by its pieces */);
+  const def = REGIONS[G.region], order = [first, ...(def.ways || []).map((w) => w.to), ...Object.keys(REGIONS)].filter((id) => REGIONS[id] && id !== G.region && (!late(id) || CITY.here) /* its streets are painted by its pieces */);
   inSpareTime([G.terrain.windowsAhead(), ...[...new Set(order)].flatMap((id) => { const d = REGIONS[id]; return [Land.ahead(d), ...(d.ways || []).map((w) => Land.fields(REGIONS[w.to])) /* its backdrop asks its neighbours' land for its height: Ironhaven's lake was a quarter of a second in one piece, asked for cold */, G.terrain.ahead(d), ...(G.builtOf[id] ? [] : d.early || []).map((f) => f())]; })]);
 }

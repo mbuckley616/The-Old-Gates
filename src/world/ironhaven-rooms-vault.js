@@ -17,7 +17,7 @@
 import { G, say } from '../game/ctx.js';
 import { S } from '../game/state.js';
 import { VAULT } from './ironhaven-outside-vault.js';
-import { DAY } from './ironhaven-rooms.js';
+import { DAY } from './roomkit.js';
 import { T, wayY } from './ironhaven-vault-plan.js';
 import * as PLAN from './ironhaven-vault-plan.js';
 import * as TIDE from './ironhaven-vault-tide.js';

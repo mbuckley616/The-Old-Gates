@@ -63,8 +63,10 @@ function light(w, lit) {
 let given = false;
 export function give() {   /* (called by main.js too, for a start that does not make the vale: Session 3669) */
   if (given) return; given = true; giveBeds();
-  for (const w of allShrines()) addPoint(w.id, { region: w.region, zone: w.region, kind: 'shrine', name: w.name, travel: true, seat: SHRINE.seat, back: true, at: () => w, wake: wakeOf(w), light: (lit) => light(w, lit) });
+  for (const w of allShrines()) giveShrine(w);
 }
+/* one shrine made a rest point, with its `region` in its row (the Gilded Coast's pieces give their own: world/coast-parts.js) */
+export const giveShrine = (w) => addPoint(w.id, { region: w.region, zone: w.region, kind: 'shrine', name: w.name, travel: true, seat: SHRINE.seat, back: true, at: () => w, wake: wakeOf(w), light: (lit) => light(w, lit) });
 
 /* what somebody left on the foot, at (gx, gz) on its top (0.6 m up), in the shrine's own frame */
 const GIFTS = {
@@ -363,7 +365,10 @@ export function raiseShrine(g, zone, w, region, n, mine = true, y0) {
 /* a region's shrines, built into `g` and made solid in `zone`: what it returns is the region's to hand on (`spots`) */
 export function buildWayshrines(g, zone, region) {
   give();
-  const spots = (WAYSHRINES[region] || []).map((w, i) => raiseShrine(g, zone, w, region, i + (region === 'vale' ? 0 : 20)));
+  return raiseShrines(g, zone, WAYSHRINES[region] || [], region, region === 'vale' ? 0 : 20);
+}
+export function raiseShrines(g, zone, rows, region, n) {
+  const spots = rows.map((w, i) => raiseShrine(g, zone, w, region, i + n));
   g.add(beacon(region));   /* the light of every one of the region's, the crypt hill's with the vale's */
   return { spots };
 }
