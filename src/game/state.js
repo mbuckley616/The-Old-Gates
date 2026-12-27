@@ -265,6 +265,8 @@ const fresh = (make = {}) => {
          slept at, a fire you have sat by. Travel is between the wayshrines and inns among them. And what the last rest
          left you: `{ k: 'bed' | 'seat', until }`, `until` in hours of the world's clock (RESTED, below; Session 3459) */
       found: {}, rested: null,
+      /* the moves you have earned, each a school and an action ('uisce:sprint'), and which answers each action (game/earned.js, `earnMove`, `setMove`; Session 3809) */
+      moves: [], moveOn: {},
       /* the place you asked the way to, until you come to it: { town, place } (world/ways.js), or null (game/askway.js; Session 3787) */
       asked: null,
       /* the horse you own, by its key in `HORSES` (game/horses.js; Session 3578), or null: yours for good. Where it stands is the world's (`horse`, below) */
@@ -511,7 +513,8 @@ export function recalc(look) {
   /* and the wind's run (SWIFT) */
   p.canSwift = !!c.swift;
   /* and the schools' powers, with stamina for a staff's quick blows and its ward (game/schools.js): `G.schools` is null in any ordinary game */
-  G.schools = c.schools && G.schoolsOf ? G.schoolsOf : null; p.basics = G.schools ? G.schools.basics : null;
+  /* (and it is there for one who has earned a move of theirs, for that move alone: game/earned.js; Session 3809) */
+  G.schools = (c.schools || (c.moves && c.moves.length)) && G.schoolsOf ? G.schoolsOf : null; p.basics = G.schools && c.schools ? G.schools.basics : null;
   if (look) {
     /* the body's look first, then what is worn on head, hands and legs over it (dressed, above) */
     p.base = { ...p.plain, ...bodyOf(c.look) };
