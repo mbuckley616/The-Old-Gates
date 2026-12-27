@@ -17,6 +17,7 @@ import { DEEPWOOD } from './deepwood.js';
 import { mapMark, mapOf } from './mapmarks.js';
 import { Mesher } from './kit.js';
 import { layFooting } from './ironhaven-footing.js';
+import { hillY, hillGreen, hillEdge } from './ironhaven-greatgate-hill.js';   /* the crag water's great gate is cut in (Session 3788) */
 
 /* ---------------- where it lies ----------------
    Measured, as the paper asked ("to be measured when the land is made"). The Deepwood's road leaves its north edge at
@@ -194,6 +195,7 @@ function own(x, z) {
   // the Tidewater's bowl
   const ld = lakeD(x, z);
   if (ld < SHORE.reach) h = lerp(h, shoreY(ld), 1 - smooth(SHORE.full, SHORE.reach, ld));
+  if (ld < 0) h = hillY(x, z, h);
   // the causeway's two abutments: the land brought up to its deck's height at each shore
   if (Math.abs(x) < 16 && z > 290 && z < 400) h = lerp(h, Math.max(h, PLAN.causeway.y), smooth(15, 7, Math.abs(x)) * smooth(392, 340, z) * smooth(296, 312, z));
   // the city's ground, out to ten metres beyond the wall's line and the country's own by eighty; at the lake it ends in a bank, the quay's edge
@@ -284,7 +286,7 @@ function build(g, zone) {
    (the Deepwood's close wood is on the other side of it) and cleared about La Porte Grise and the road; a few small
    copses on the heath; none on the mountains, at the water, on the fields or within 60 m of the city's wall */
 function forest(x, z) {
-  const h = heightAt(x, z); if (h - H.lake > 235) return 0;
+  const h = heightAt(x, z); if (h - H.lake > 235) return 0; if (lakeD(x, z) < 0) return 0.85 * hillGreen(x, z);
   let f = smooth(-30, 70, z - along(WOODS, x) + fbm(x * 0.006, z * 0.006, 2, 341) * 50);
   f = Math.max(f, smooth(0.68, 0.86, fbm(x * 0.0045, z * 0.0045, 3, 343) * 0.5 + 0.5) * 0.5 * smooth(-200, -80, z - along(WOODS, x)));
   if (f <= 0) return 0;
@@ -355,6 +357,8 @@ export const IRONHAVEN = {
     const k = X(1) - X(0), bare = (list) => { g.fillStyle = g.strokeStyle = '#00c800'; for (const s of list) { if (s.box) { const [x0, x1, z0, z1] = s.box; g.fillRect(X(x0), Z(z0), (x1 - x0) * k, (z1 - z0) * k); continue; } g.lineWidth = s.wide * k; g.beginPath(); s.pts.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.stroke(); } };
     const crops = (P) => { g.save(); fill(P, '#0000ff', 1.2); g.restore(); };   /* a field, as the ones above are painted */
     g.save(); g.filter = 'none'; g.lineCap = 'butt'; g.lineJoin = 'round'; for (const p of PARTS) if (p.paint) p.paint(bare, stroke, crops); g.restore();
+    // the gate's crag stands up out of the lake: none of the bed's mud on it
+    g.globalCompositeOperation = 'source-over'; fill(hillEdge(), '#000000', 2); g.globalCompositeOperation = 'lighter';
   },
   /* the Tidewater: one ribbon along it at middle water (render/water.js draws it only where the land lies under
      it), cut to the lake's own shape and 50 m beyond its shore, where the beach stands over the highest water. The
@@ -377,7 +381,7 @@ export const IRONHAVEN = {
   /* where water lies: the lake's level at this hour, within 50 m of its middle-water shore, and none elsewhere */
   water(x, z) { return lakeD(x, z) < 50 ? tideNow() : -1e9; },
   flora: {
-    town: (x, z) => (lakeD(x, z) < 8 ? 0 : Math.max(0, wallD(x, z))),          // metres from the city's wall: no tree close in, none inside; and nothing in the lake
+    town: (x, z) => (lakeD(x, z) < 0 && hillGreen(x, z) > 0.5 ? 400 : lakeD(x, z) < 8 ? 0 : Math.max(0, wallD(x, z))),          // metres from the city's wall: no tree close in, none inside; and nothing in the lake
     swept: (x, z) => wallD(x, z) < 12 || lakeD(x, z) < 4 || slopeAt(x, z) > 0.95,   // no strewn rock in the city or in the water; nor on a face, where it is set by the ground at its middle and the rest of it hung in the air
     scree: (x, z) => { const m = mount(x, z); return m > -60 && m < 50 ? 0.22 : 0; },   // rock strewn at the wall's foot
     autumn: () => 0.1,

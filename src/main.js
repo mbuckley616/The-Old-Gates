@@ -25,6 +25,7 @@ import { sweep } from './game/combat.js';
 import { buildVale, tickDoors } from './world/build.js';
 import { buildHall } from './world/hall.js';
 import { buildCrypt } from './world/crypt.js';
+import { buildWays } from './world/cryptways.js';   /* what opens in it (Session 3785) */
 import { roomAt } from './world/layout.js';
 import { Shelter } from './world/shelter.js'; import './world/shelter-places.js';   /* under a roof it does not rain (Session 3519) */
 import { Burned } from './world/burned.js';   /* the village burned, where the world's flag says so (Session 3687), on a line of its own */
@@ -121,7 +122,7 @@ async function boot() {
   G.grass = new Grass(scene, 1);
   G.water = new Water(scene, G.sky);
   G.flora = new Flora(scene, 1);
-  const makeVale = () => { G.built = G.builtOf.vale = buildVale(scene); G.hall = buildHall(scene); G.crypt = buildCrypt(scene); for (const k of ['smokes', 'fires', 'lamps']) for (const f of G.built[k]) f.zone = 'vale'; };
+  const makeVale = () => { G.built = G.builtOf.vale = buildVale(scene); G.hall = buildHall(scene); G.crypt = buildCrypt(scene); buildWays(G.crypt); for (const k of ['smokes', 'fires', 'lamps']) for (const f of G.built[k]) f.zone = 'vale'; };
   if (first === 'vale') { root('vale'); makeVale(); }   /* its trees and rocks, solid, and what is built in it; another region's own is made when it is first loaded (world/regions.js, `raise`) */
   else { giveRests(); G.region = null; }   /* none is loaded yet: the jump-in loads its own, whose land is worked out already */
   Feet.init(scene, G); G.feet = Feet;   /* the soft dark under every foot (render/feet.js; Session 3654) */
@@ -238,10 +239,10 @@ async function boot() {
     U.uPlayer.value.copy(p.pos);
     G.sky.update(run ? dt : 0, focus);
     G.weather.update(dt, camera, G.sky, S.w.day || 1, G.sky.hour, isOpen(G.zone) && !G.sky.interior && !G.opening, false /* a roof stops the rain by where each drop is, not where the eye is (world/shelter.js; Session 3519) */);
-    Shelter.update(camera);
+    Shelter.update(camera); if (Sail.cross) G.crossing.light(dt);   /* the mist off a coast, and one country's light giving way to another's (game/crossing.js; Session 3789: its test links alone) */
     Burned.update(run ? dt : 0, camera);   /* after the sky and the weather, whose light it browns (world/burned.js; Session 3687) */
     Gloom.update(); CaveDark.update();   /* under rock the day does not reach (render/gloom.js, Session 3443) */
-    if (isOpen(G.zone)) { G.terrain.update(camera); G.grass.update(camera); G.flora.update(camera); }
+    if (isOpen(G.zone) && G.zone !== 'sea') { G.terrain.update(camera); G.grass.update(camera); G.flora.update(camera); }
     G.life.update(dt, camera, G.started ? p : null, G.zone, isOpen(G.zone) && !G.opening, G.sky.night || 0, G.fx);
     tickDoors(dt, p); if (G.zone === 'vale') G.builtOf.vale.boats.update(Sail.on ? 0 /* at anchor, out of the ship's way */ : G.sky.hour, G.t);   /* the boats on the bay, by the hour (world/hamlet.js) */
     if (G.zone === 'vale') G.builtOf.vale.redmouth.update(run ? dt : 0, G.sky.hour, G.t, p, run);   /* Redmouth: its lift's basket, its people and which of its two states it is in (world/redmouth.js) */
