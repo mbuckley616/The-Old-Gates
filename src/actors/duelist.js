@@ -170,6 +170,13 @@ export const DUELS = {
     { id: 'brook', x: 332, z: 740, yaw: -Math.PI / 2 },
     { id: 'upland', x: -532, z: -268, yaw: Math.PI },
   ],
+  /* the Gilded Coast (3, 4; Session 3755): by the King's road on the High Down, at the scarp's foot where the road comes
+     down, and by the road to Portclare */
+  coast: [
+    { id: 'highdown', x: -930, z: -258, yaw: 0 },
+    { id: 'scarpfoot', x: -372, z: -578, yaw: Math.PI },
+    { id: 'portroad', x: 398, z: 452, yaw: Math.PI / 2 },
+  ],
 };
 /* `odds`: the chance that one waits at a place on a day. With eight places that is two or three in the whole world on
    a day, one in the region you are in, and for one who wanders past a place or two a day a meeting every few days.

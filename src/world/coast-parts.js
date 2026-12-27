@@ -106,9 +106,10 @@ import { GUARDS } from './coast-guards.js';
 import { SOUNDS } from './coast-sounds.js';
 import { SKYLINE } from './coast-skyline.js';
 import { LAMPS } from './coast-lamps.js';
+import { DANGER } from './coast-danger.js';   /* the camps, the packs and the finds (Session 3755) */
 
 export const COAST_PARTS = [KIT, PALACE, AVENUE, GARDENS, HILL, OLDTOWN, BASINS, RIVER, PORTCLARE, SHIPS, SCARP, PLAIN, ISLE,
-  QUARRY, OAKWOOD, HEADLAND, WRECK, ROOMS_PALACE, ROOMS_CHURCH, ROOMS_CITY, ROOMS_PORT, FOLK, GUARDS, SOUNDS, SKYLINE, LAMPS];
+  QUARRY, OAKWOOD, HEADLAND, WRECK, ROOMS_PALACE, ROOMS_CHURCH, ROOMS_CITY, ROOMS_PORT, FOLK, GUARDS, SOUNDS, SKYLINE, LAMPS, DANGER];
 COAST_PARTS.forEach(part);
 const all = (k) => COAST_PARTS.flatMap((p) => p[k] || []), have = (k) => COAST_PARTS.filter((p) => p[k]);
 
