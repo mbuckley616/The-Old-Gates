@@ -115,7 +115,7 @@ export class HareAnim {
     this.nose += dt * (act === 'graze' ? 9 : 5); b.jaw.rotation.x = -(0.5 + 0.5 * Math.sin(this.nose * (act === 'graze' ? 2.4 : 2))) * (act === 'graze' || (act === 'stand' && Math.sin(t * 0.31) > 0.5) ? 0.09 : 0.02) - r * 0.06;
     // ---- the ears
     if (this.heard) { this.heard.t -= dt; if (this.heard.t <= 0) this.heard = null; }
-    const flat = lerp(c.ear * still + go * lerp(0.12, 1.12, this.r), 0.95, air * 0.8), acc = clamp(((rise - (this.y0 || 0)) / Math.max(dt, 1e-3)) * 0.16, -0.5, 0.5); this.y0 = rise; this.lagV += ((acc - this.lag) * 90 - this.lagV * 9) * Math.min(dt, 0.033); this.lag = clamp(this.lag + this.lagV * Math.min(dt, 0.033), -0.5, 0.5);
+    const flat = (this.led = damp(this.led ?? 1, s.ridden ? 0.55 : 1, 5, dt)) /* (with someone on her back they are not laid into them) */ * lerp(c.ear * still + go * lerp(0.12, 1.12, this.r), 0.95, air * 0.8), acc = clamp(((rise - (this.y0 || 0)) / Math.max(dt, 1e-3)) * 0.16, -0.5, 0.5); this.y0 = rise; this.lagV += ((acc - this.lag) * 90 - this.lagV * 9) * Math.min(dt, 0.033); this.lag = clamp(this.lag + this.lagV * Math.min(dt, 0.033), -0.5, 0.5);
     for (let i = 0; i < 2; i++) {
       const sx = i ? -1 : 1; this.earT[i] -= dt;
       if (this.heard && (i === (this.heard.first ??= angDelta(s.yaw, Math.atan2(-(this.heard.x - s.x), -(this.heard.z - s.z))) > 0 ? 0 : 1) || this.heard.t < 1.9)) { this.earTo[i] = clamp(angDelta(s.yaw + this.hy, Math.atan2(-(this.heard.x - s.x), -(this.heard.z - s.z))), -2.4, 2.4); this.earT[i] = 1.2 + this.rnd(); }

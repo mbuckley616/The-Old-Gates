@@ -37,7 +37,7 @@ export const HARE = { withers: 1.55, long: 2.7, wide: 0.72, radius: 0.55 };
 
 /* `back` along the top, `side`, `under`, `leg`, `ear` its outside, `in` its inside, `tip`, `tick` the dark hairs through it, `eye` */
 export const HARE_COATS = {
-  brown: { name: 'brown', back: 0x5e4128, side: 0x8f6a41, under: 0xe2d5bb, leg: 0x96683a, ear: 0x7a5936, in: 0xb58069, tip: 0x0f0c0a, tick: 0x2c1f14, cheek: 0xa98256, eye: 0xb8781e },
+  brown: { name: 'brown', back: 0x523b28, side: 0x7e6346, under: 0xe2d5bb, leg: 0x7d5f3f, ear: 0x6b523a, in: 0xb58069, tip: 0x0f0c0a, tick: 0x2c1f14, cheek: 0x977b5b, eye: 0xb8781e },
   slate: { name: 'slate', back: 0x474a4e, side: 0x73716c, under: 0xdcd8cf, leg: 0x7b7266, ear: 0x5b5a58, in: 0xa8867c, tip: 0x0d0c0c, tick: 0x222224, cheek: 0x8b8780, eye: 0xa87a34 },
   white: { name: 'white', back: 0xbdb3a2, side: 0xd9d2c4, under: 0xf0ebe0, leg: 0xcfc3ae, ear: 0xc9beac, in: 0xc79a8c, tip: 0x141110, tick: 0x8b7a63, cheek: 0xddd5c6, eye: 0x8a5a20 },
 };
