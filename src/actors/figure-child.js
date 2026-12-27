@@ -15,10 +15,12 @@ const sm = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (
 /* the grown head at a height, and a child's of six there: where that height goes, how much wider, how much deeper before
    the ears and behind them. An older child is part of the way back to the first column's own (`grown`) */
 const ROWS = [
-  [1.540, 1.5400, 0.92, 0.92, 0.98], [1.563, 1.5600, 0.92, 0.93, 0.98], [1.577, 1.5710, 1.0, 0.945, 1.0], [1.590, 1.5815, 1.055, 0.95, 1.0], [1.604, 1.5930, 1.085, 0.955, 1.01], [1.618, 1.6045, 1.11, 0.96, 1.03],
-  [1.640, 1.6225, 1.13, 0.975, 1.05], [1.662, 1.6420, 1.115, 0.985, 1.06], [1.684, 1.6620, 1.10, 1.0, 1.07], [1.702, 1.6815, 1.11, 1.02, 1.08], [1.725, 1.7090, 1.13, 1.065, 1.09],
-  [1.750, 1.7400, 1.13, 1.11, 1.10], [1.775, 1.7720, 1.12, 1.14, 1.11], [1.800, 1.8050, 1.08, 1.12, 1.10], [1.880, 1.8890, 1.08, 1.12, 1.10],
+  [1.540, 1.5400, 0.90, 0.90, 0.96], [1.563, 1.5610, 0.90, 0.92, 0.96], [1.577, 1.5710, 0.965, 0.94, 0.98], [1.590, 1.5795, 1.045, 0.95, 1.0], [1.604, 1.5885, 1.115, 0.96, 1.01], [1.618, 1.5975, 1.165, 0.965, 1.03],
+  [1.640, 1.6140, 1.185, 0.98, 1.05], [1.662, 1.6335, 1.155, 0.985, 1.06], [1.684, 1.6540, 1.115, 1.0, 1.07], [1.702, 1.6735, 1.11, 1.02, 1.08], [1.725, 1.7020, 1.13, 1.065, 1.09],
+  [1.750, 1.7340, 1.13, 1.11, 1.10], [1.775, 1.7670, 1.12, 1.14, 1.11], [1.800, 1.8010, 1.08, 1.12, 1.10], [1.880, 1.8850, 1.08, 1.12, 1.10],
 ];
+/* and all of it nearer the shoulders by this: a child's neck is short (it is the last thing `wide` does, so the face's bones and every hat come down with the skin) */
+const DOWN = 0.017;
 const EYE = [0.0318, 1.684, -0.0755], MOUTHY = 1.618;
 /* three children. eye, how far apart and how much larger; the rest are figure.js's numbers for a face, but `cheeks`, how
    full; `long`, the face a little longer and narrower; `point`, the chin drawn in; `ears`, how far they stand off; `tip`, the nose turned up */
@@ -53,7 +55,7 @@ export function kidRelief(K, x, y) {
 /* a child's colour: blood in the cheeks and the nose's tip, and nothing of a grown face's shade */
 export function kidTone(K, c, skin, x, y, z) {
   if (z > -0.03) return c;
-  const ax = Math.abs(x), k = 0.42 * gs(ax - 0.043, 0.0165) * gs(y - 1.64, 0.0135) + 0.3 * gs(ax, 0.009) * gs(y - 1.648, 0.007), up = 1 + 0.06 * sm(1.6, 1.62, y);
+  const ax = Math.abs(x), k = 0.42 * gs(ax - 0.043, 0.0165) * gs(y - 1.64, 0.0135) + 0.3 * gs(ax, 0.009) * gs(y - 1.648, 0.007), up = 1 + 0.06 * sm(1.6, 1.62, y) + 0.12 * gs(ax - 0.028, 0.013) * gs(y - 1.667, 0.0065) + 0.1 * gs(ax - 0.0205, 0.006) * gs(y - 1.645, 0.009);   /* (light where a grown face is hollow: under the eyes, and beside the nose) */
   return [lerp(c[0], skin[0] * 1.12, k) * up, lerp(c[1], skin[1] * 0.72, k) * up, lerp(c[2], skin[2] * 0.68, k) * up];
 }
 
@@ -70,7 +72,7 @@ function row(y) {
 /* the whole head's part of it: height by height */
 function wide(K, p) {
   const r = row(p[1]), g = K.g, L = K.f.long, y = lerp(r[0], p[1] - 0.012, g), n = 1 - 0.035 * L * sm(1.74, 1.68, p[1]) - 0.07 * K.f.point * sm(1.632, 1.58, p[1]);
-  return [p[0] * lerp(r[1], 1, g) * n, y - 0.003 * L * sm(1.66, 1.58, p[1]), p[2] * lerp(p[2] < 0 ? r[2] : r[3], 1, g)];
+  return [p[0] * lerp(r[1], 1, g) * n, y - 0.003 * L * sm(1.66, 1.58, p[1]) - DOWN, p[2] * lerp(p[2] < 0 ? r[2] : r[3], 1, g)];
 }
 /* where an eye's middle goes, and how much larger the eye is */
 export function kidEye(K, sx) { const q = wide(K, EYE); return { at: [sx * 0.0341 * K.f.apart * lerp(1, 0.97, K.g), q[1], q[2] + 0.0034], k: lerp(1.25, 1.14, K.g / 0.24) * K.f.eye }; }
@@ -89,11 +91,11 @@ export function bend(K, p, eye) {
 /* for what is drawn in under a hat (actors/people.js, `tuck`): the plain part there, and back */
 export const kidOf = (s) => ({ f: faceNo(s.kid), g: old(s.child), age: s.child });
 /* `hug`, a linen cap or a kerchief: cut closer to a child's cheeks and brow than a grown head's is */
-const hugX = (y, z) => lerp(0.97, 0.85 * (1 - 0.09 * sm(1.73, 1.65, y)), sm(0.01, -0.03, z)), hugZ = 0.93;
-export const wideOf = (K, p, hug) => wide(K, hug ? [p[0] * hugX(p[1], p[2]), p[1], p[2] < 0 ? p[2] * hugZ : p[2]] : p);
+const hugX = (y, z) => lerp(0.97, 0.85 * (1 - 0.09 * sm(1.73, 1.65, y)), sm(0.01, -0.03, z)), hugZ = 0.93, hugB = 0.8;   /* (hugB: how deep it is behind) */
+export const wideOf = (K, p, hug) => wide(K, hug ? [p[0] * hugX(p[1], p[2]), p[1], p[2] * (p[2] < 0 ? hugZ : hugB)] : p);
 export function wideBack(K, q, hug) {
   let a = 1.4, b = 2; for (let i = 0; i < 26; i++) { const m = (a + b) / 2; if (wide(K, [0, m, 0])[1] < q[1]) a = m; else b = m; }
-  const y = (a + b) / 2, f = wide(K, [1, y, q[2] < 0 ? -1 : 1]); const z = q[2] / Math.abs(f[2]) / (hug && q[2] < 0 ? hugZ : 1); return [q[0] / f[0] / (hug ? hugX(y, z) : 1), y, z];
+  const y = (a + b) / 2, f = wide(K, [1, y, q[2] < 0 ? -1 : 1]); const z = q[2] / Math.abs(f[2]) / (hug ? (q[2] < 0 ? hugZ : hugB) : 1); return [q[0] / f[0] / (hug ? hugX(y, z) : 1), y, z];
 }
 
 /* the trunk, as a factor on its breadth and what is added before it, at a height: a straight waist, a narrow chest, a little belly */

@@ -428,7 +428,7 @@ function head(M, s, Q) {
     if (z < -0.09 && y < 1.638 && gs(ax - 0.0068, 0.0032) * gs(y - 1.637, 0.003) > 0.55) c = mul(skin, fine ? 0.4 : 0.7);   /* the nostrils */
     k *= 1 - 0.06 * gs(ax - 0.0125, 0.004) * sm(1.64, 1.652, y) * sm(1.694, 1.68, y) - 0.06 * gs(ax - 0.0185, 0.003) * gs(y - 1.641, 0.006);   /* the nose's sides, and the fold by its wing */
     if (Q.face === 0 && z < -0.04) { k *= 1 - 0.6 * gs(ax - EYE.x, 0.012) * gs(y - EYE.y, 0.007); c = mixc(c, mul(hair, 0.8), 0.75 * gs(y - 1.7015, 0.005) * sm(0.006, 0.02, ax) * sm(0.06, 0.04, ax)); }   /* far off, the eyes and brows are paint */
-    if (FV.kid) return kidTone(FV.kid, mul(c, Math.min(1, lerp(1, k, 0.75))), skin, x, y, z);
+    if (FV.kid) return kidTone(FV.kid, mul(c, Math.min(1, lerp(1, k, 0.5))), skin, x, y, z);
     return mul(c, k);
   };
   const P = [], b0 = M.pos.length / 3;
@@ -497,7 +497,7 @@ function eyes(M, s, Q, skin) {
       if (j === 0) return { p: on(a, e - 0.03 - 0.022 * FV.fine, R + 0.0002), c: lash, w: wl(a, 1) };
       if (j === 1) return { p: on(a, e, RL + (s.woman ? 0.0007 : 0.0003)), c: lash, w: wl(a, 1) };
       const t = (j - 1) / 4, b = lerp(e, TOP, t);
-      return { p: on(a, b, R + [0.0015, 0.0019, 0.0015, 0.0009][j - 2]), c: mul(skin, (kid ? [0.95, 0.9, 0.84, 0.9] : [0.86, 0.8, 0.7, 0.74])[j - 2]), w: wl(a, 1 - t) };   /* it stands off the ball in its middle, where a blink draws it flat */   /* the skin's colour in the socket's shade, darkest in its crease */
+      return { p: on(a, b, R + [0.0015, 0.0019, 0.0015, 0.0009][j - 2]), c: mul(skin, (kid ? [0.99, 0.96, 0.92, 0.96] : [0.86, 0.8, 0.7, 0.74])[j - 2]), w: wl(a, 1 - t) };   /* it stands off the ball in its middle, where a blink draws it flat */   /* the skin's colour in the socket's shade, darkest in its crease */
     }, { inside: E });
     M.grid(na, 5, (i, j) => {
       const a = A(i), e = lo(a);
