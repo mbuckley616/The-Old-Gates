@@ -128,10 +128,12 @@ Found by playing it from waking to Aldwyn's desk (Sessions 3761 and 3762). None 
     - *Now:* "The road north is long."
     - *Wrong because:* it sets off west. The line under the quest's name now says west, then north.
     - *Perhaps:* "The road is long."
-30. **The last page of your journal.** It said "I have the name now — Aldred, the man he used to be, and Varek the man he is now" to everyone, and Aldwyn gives those names in only one of two answers. It says so now only
-    if you heard him. "And Aldwyn has told Captain Brynn to expect me back" and "Act Two begins at the gatehouse" are cut, because nothing waits there yet.
-    - *Ours, in their place:* "This is as far as the road goes, for now."
-    - *Must be true:* the act is over, and nothing is promised that is not there.
+30. **The last page of your journal.** Not changed: this is only a proposal.
+    - *Now:* "Royal Mage Corps commission. Full ink, full seal. I have the name now — Aldred, the man he used to be, and Varek the man he is now. Aldwyn was sitting on both of them. The academies must let
+      me in. The carriage-masters have routes I can take. And Aldwyn has told Captain Brynn to expect me back when I'm ready. Not tonight. Rest tonight. Act Two begins at the gatehouse."
+    - *Not true yet because:* Aldwyn says the names in only one of two answers, and nothing waits at the gatehouse.
+    - *Perhaps:* leave out the names for one who was not told them; leave out "And Aldwyn has told Captain Brynn to expect me back when I'm ready" and "Act Two begins at the gatehouse"; and close
+      with "This is as far as the road goes, for now."
 
 ## Words on the screen that are ours
 

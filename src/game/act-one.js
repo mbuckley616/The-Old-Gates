@@ -52,9 +52,7 @@ export function told(text) { if (!acting() || typeof text !== 'string') return t
 { const it = ITEMS.edna_account, was = it.desc; Object.defineProperty(it, 'desc', { enumerable: true, configurable: true, get: () => told(was) }); }
 
 /* ---- the three who are to be seen to, and the Mark: bits of the last quest's `n` */
-export const BIT = { bram: 1, oswin: 2, edna: 4, mark: 8, name: 16 }, THREE = 7;
-/* the names Aldwyn gives to one who asks him that way: the last page is written by whether he did */
-let named = false;
+export const BIT = { bram: 1, oswin: 2, edna: 4, mark: 8 }, THREE = 7;
 const rec = (q) => S.c.quests[q] || (S.c.quests[q] = { s: 0, n: 0 });
 export const has = (k) => !!(S.c.quests[SPINE.home] && S.c.quests[SPINE.home].n & BIT[k]);
 /* a stage moved on with its `n` kept (setStage empties it) */
@@ -88,8 +86,7 @@ Object.assign(QUESTS, {
     30: { get obj() { return left().map((q) => q[1]).join('. ') || 'Return to Edna for the rubbing'; }, mark: 'act_three', log: 'The thing in the square is dead. Wolf-shaped, near enough, but the proportions were wrong from the shoulders down — too much chest, the back arched like a horse rather than slung low like a wolf, and from the spine seam two arms grew where no arms should be. Almost human, knuckled and clawed. The seams along its back glowed red until I closed them.\n\nSomething is still on the body — bone, half-buried in the seam where the binding tried to close. I should look at that before I do anything else. Some of the buildings in the village are still standing. I should check for any survivors.' },
     40: { obj: 'Return to Edna for the rubbing', mark: 'act_edna' },
     50: { obj: 'Bring the rubbing to Aldwyn in Ironhaven', mark: 'act_aldwyn', log: 'Edna’s rubbing is in my bag. Thirty years old; the crease of long storage still in the paper. She made it when she was younger and she never knew what it said. Someone who CAN read it has been writing back to her cottage in the dark.\n\nShe wants this in Aldwyn’s hands. Says he’s been sitting on a name and will share it when he sees this. Says not to press him on the road — that’s a scholar’s conversation, not a market one.\n\nIronhaven, then. Aldwyn’s office. The door shut.' },
-    /* (his words, less what was not told: the names are in one of Aldwyn's two answers, and there is no second act yet to be sent to; its last line is ours. Session 3762) */
-    100: { log: () => 'Royal Mage Corps commission. Full ink, full seal. ' + (named ? 'I have the name now — Aldred, the man he used to be, and Varek the man he is now. Aldwyn was sitting on both of them. ' : '') + 'The academies must let me in. The carriage-masters have routes I can take.\n\nNot tonight. Rest tonight. This is as far as the road goes, for now.' } } },
+    100: { log: 'Royal Mage Corps commission. Full ink, full seal. I have the name now — Aldred, the man he used to be, and Varek the man he is now. Aldwyn was sitting on both of them. The academies must let me in. The carriage-masters have routes I can take. And Aldwyn has told Captain Brynn to expect me back when I’m ready.\n\nNot tonight. Rest tonight. Act Two begins at the gatehouse.' } } },
 });
 const LOGS = {
   mark: 'I took it off the seam. A disc of blackened bone, strung on a sinew cord. There’s a carving on the face — the strokes look like writing, but the order is wrong, as if the hand that made it didn’t know what shape it was making.\n\nAldwyn will likely want to see this.',
@@ -144,8 +141,7 @@ export const Steps = {
   toTwenty() { if (stage(SPINE.stone) < 10) setStage(SPINE.stone, 10); },
   sentHome() { if (stage(SPINE.stone) !== 20) return; setStage(SPINE.stone, 100); give('aldwyn_seal'); earn(150); burn(); setStage(SPINE.home, 10); },
   rubbing() { if (stage(SPINE.home) >= 50 || !has('bram') || !has('oswin')) return; saw('edna'); if (!count('rubbing')) give('rubbing'); on(SPINE.home, 50); },
-  heard() { if (stage(SPINE.home) === 50) rec(SPINE.home).n |= BIT.name; },
-  commission() { if (stage(SPINE.home) !== 50) return; named = has('name'); take('rubbing'); give('mage_commission'); setStage(SPINE.home, 100); },
+  commission() { if (stage(SPINE.home) !== 50) return; take('rubbing'); give('mage_commission'); setStage(SPINE.home, 100); },
   hammer() { if (flag('act_bram')) return; setFlag('act_bram'); give('forge_hammer'); },
 };
 
