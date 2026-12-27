@@ -36,6 +36,7 @@ import { columnsPaint } from './columns.js';   /* the basalt columns south of th
 import { towerPaint } from './roundtower.js';   /* the round tower at the foot of the south wood (Session 3637), on a line of its own */
 import { caravanPaint } from './caravan.js';   /* the broken caravan below the west road (Session 3692), on a line of its own */
 import { bouldersPaint } from './boulders.js';   /* the rockfall under the west mountain (Session 3695), on a line of its own */
+import { minePaint } from './minehead.js';   /* the old mine head in the south wood (Session 3713), on a line of its own */
 import { theatrePaint } from './theatre.js';   /* the old theatre south of the pasture (Session 3639), on a line of its own */
 import { climbWorld } from './layout.js';   /* the broken walk on the crypt hill (Session 3392), on a line of its own */
 import { BARROW, barrowAt } from './layout.js';   /* the barrow (Session 3389), on a line of its own */
@@ -461,6 +462,7 @@ function valePaint(g, { X, Z, stroke, disc, cut }) {
   towerPaint(g, { X, Z, stroke, disc });   /* the round tower at the foot of the south wood (world/roundtower.js; Session 3637): no tree or strewn rock round it or under its fallen cap, a path up the meadow to its door */
   caravanPaint(g, { X, Z, stroke, disc });   /* the broken caravan below the west road (world/caravan.js; Session 3692): no tree or strewn rock in or round its camp, the wagons' ruts down from the road */
   bouldersPaint(g, { X, Z, stroke, disc });   /* the rockfall under the west mountain (world/boulders.js; Session 3695): no tree or strewn rock in the field, earth worn round the blocks and along their furrows */
+  minePaint(g, { X, Z, stroke, disc });   /* the old mine head in the south wood (world/minehead.js; Session 3713): no tree or strewn rock in its clearing, bare earth round its works, a cart track grown to a trail */
   theatrePaint(g, { X, Z, stroke, disc });   /* the old theatre south of the pasture (world/theatre.js; Session 3639): no tree or strewn rock in it or round it, no grass through its stone, a path up the meadow to its middle door */
   whalePaint(g, { X, Z, stroke, disc });   /* the whale's bones on the south-east strand (world/whale.js; Session 3557): no tree or strewn rock on the bones or under the arch, a path down */
   woodcutPaint(g, { X, Z, stroke, disc });   /* the woodcutters' clearing south of the farm (world/woodcut.js; Session 3505): no tree in it or at the landing, its track trodden */

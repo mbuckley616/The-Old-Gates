@@ -32,6 +32,7 @@ import { buildTower } from './roundtower.js';   /* the round tower at the foot o
 import { buildTheatre } from './theatre.js';   /* the old theatre at the wood's edge south of the pasture (Session 3639), on a line of its own */
 import { buildCaravan } from './caravan.js';   /* the broken caravan below the west road (Session 3692), on a line of its own */
 import { buildBoulders } from './boulders.js';   /* the rockfall under the west mountain (Session 3695), on a line of its own */
+import { buildMinehead } from './minehead.js';   /* the old mine head in the south wood (Session 3713), on a line of its own */
 import { buildWayshrines, raiseShrine } from './wayshrines.js';   /* the vale's wayshrines (Session 3487), on a line of its own */
 import { under } from './under.js';   /* what is heard in the wolves' den (Session 3404, second follow-up), on a line of its own */
 import { buildStack } from './updraft.js';
@@ -2094,6 +2095,7 @@ export function buildVale(scene) {
   out.theatre = buildTheatre(g); out.chests.push(out.theatre.chest);   /* the old theatre at the wood's edge south of the pasture (world/theatre.js; Session 3639): its chest on the stage wall's tallest pier, after the tower's, for the same reason */
   out.caravan = buildCaravan(g); out.chests.push(out.caravan.chest);   /* the broken caravan on the shelf below the west road (world/caravan.js; Session 3692): its chest on the wool wain's load, after the theatre's, for the same reason */
   out.boulders = buildBoulders(g); out.chests.push(out.boulders.chest);   /* the rockfall in the meadow under the west mountain (world/boulders.js; Session 3695): its chest on the great block, after the caravan's, for the same reason */
+  out.minehead = buildMinehead(g); out.chests.push(out.minehead.chest);   /* the old mine head in the south wood (world/minehead.js; Session 3713): its chest on the deck under the wheel, after the rockfall's, for the same reason */
   dressStage(g, out);   /* the marks of the theatre's audience and its lamp, and the tower archer's bed and arrows (world/towerstage.js; Session 3666) */
   out.spots.push(...buildWayshrines(g, Z, 'vale').spots);   /* seven wayshrines to find, rest at and travel between (world/wayshrines.js; Session 3487) */
   return out;
