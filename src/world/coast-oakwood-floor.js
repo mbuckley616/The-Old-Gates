@@ -15,7 +15,7 @@ const crown = (t) => (t.big ? 10.5 : 7.5) * t.s;
 /* the grass worn off under each crown: painted where the roads are, half as strong, and never twice over */
 export function wear(T, list) {
   const { g, X, Z } = T; g.save(); g.filter = 'none'; g.globalCompositeOperation = 'lighten';
-  for (const t of list) { const x = X(t.x), z = Z(t.z), r = crown(t) * 1.05, k = g.createRadialGradient(x, z, 0, x, z, r); k.addColorStop(0, 'rgb(150,0,0)'); k.addColorStop(0.55, 'rgb(118,0,0)'); k.addColorStop(1, 'rgb(0,0,0)'); g.fillStyle = k; g.beginPath(); g.arc(x, z, r, 0, TAU); g.fill(); }
+  for (const t of list) { const x = X(t.x), z = Z(t.z), r = crown(t) * 1.05, k = g.createRadialGradient(x, z, 0, x, z, r); k.addColorStop(0, 'rgb(116,0,0)'); k.addColorStop(0.55, 'rgb(94,0,0)'); k.addColorStop(1, 'rgb(0,0,0)'); g.fillStyle = k; g.beginPath(); g.arc(x, z, r, 0, TAU); g.fill(); }
   g.restore();
 }
 

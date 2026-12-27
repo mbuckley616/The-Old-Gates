@@ -33,11 +33,12 @@ mapMark('coast', 'The oak wood', -170, 760, 'wood', { at: 'in the oak wood', nea
 
 export const OAKWOOD = { id: 'oakwood', order: 15, replaces: ['tower'], land: LAND, clear: [{ poly: WOOD }, { x: TOWER.x, z: TOWER.z, r: 24 }], paint, build, packs: PACKS,
   names: [[TOWER.x, TOWER.z, 40, 'The Hollow Tower'], [-170, 780, 200, 'The Oak Wood']],
-  /* the sea, a long way under the south edge, heard before it is seen */
-  mix(m) { const p = G.player.pos; if (p.x > -460 && p.x < 200 && p.z > 860) m.sea = Math.max(m.sea || 0, 0.4 * smooth(860, 1000, p.z)); return m; },
+  /* the stream where it runs, and the sea a long way under the south edge, heard before it is seen: the falls' broad rush held low, rising and drawing back as waves do (there is no bed of the sea's own yet) */
+  mix(m) { const p = G.player.pos; if (p.x < -460 || p.x > 90 || p.z < 480) return m; let d = 1e9; for (let i = 0; i < COURSE.length; i += 2) d = Math.min(d, Math.hypot(COURSE[i].x - p.x, COURSE[i].z - p.z)); m.river = Math.max(m.river || 0, 0.8 * smooth(34, 3, d));
+    const k = smooth(850, 1000, p.z); if (k > 0) m.falls = Math.max(m.falls || 0, k * (0.2 + 0.13 * Math.sin(G.t * 0.62) + 0.05 * Math.sin(G.t * 1.7))); return m; },
   tick(dt, p) { treesTick(); floorTick(); if (p.pos.x < -300 && p.pos.z > 600) towerTick(dt); },
   views: [{ jump: 'coast-oakwood', name: 'The oak wood' }],
   jumps: (kit) => ({
-    'coast-oakwood': { name: 'The Gilded Coast: the oak wood', what: 'at the edge of the old oaks in the south, late in the afternoon. Smoke from the charcoal burners’ clearing, a stream, wild boar, and somewhere south a bear', hour: 17, zone: 'coast', say: 'Follow the path into the wood.', at: kit.facing(-232, 640, -224, 726), setup() { kit.leaper(200); } },
+    'coast-oakwood': { name: 'The Gilded Coast: the oak wood', what: 'at the edge of the old oaks in the south, late in the afternoon. Smoke from the charcoal burners’ clearing, a stream, wild boar, and somewhere south a bear', hour: 16, zone: 'coast', say: 'Follow the path into the wood.', at: kit.facing(-232, 640, -224, 726), setup() { kit.leaper(200); } },
     'coast-tower': { name: 'The Gilded Coast: the hollow tower', what: 'before the door of a tall round tower whose stairs have fallen. Go in and look up: each floor has a hole in it, and only the great jump gets you from one to the next', hour: 9, zone: 'coast', say: 'Go in and look up. Hold jump to leap.', at: kit.facing(-374, 704, -400, 712), setup() { kit.leaper(140); } },
   }) };
