@@ -42,11 +42,11 @@ function leafTile() {
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
 }
 let sheet = null;
-export function buildFloor(g, list) {
+export function* buildFloor(g, list) {
   const n = REACH / CELL, pos = [], idx = []; for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) pos.push(i * CELL, 0, j * CELL);
   const w = 2 * n + 1; for (let j = 0; j < 2 * n; j++) for (let i = 0; i < 2 * n; i++) { if (Math.hypot(i - n + 0.5, j - n + 0.5) > n) continue; const a = j * w + i; idx.push(a, a + w, a + 1, a + 1, a + w, a + w + 1); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(pos.length), 3)); geo.setIndex(idx);
-  const u = { uFloorAt: { value: new THREE.Vector2() }, bedTex: { value: bed(list) }, leafTex: { value: leafTile() } };
+  yield; const bedTex = { value: bed(list) }; yield; const u = { uFloorAt: { value: new THREE.Vector2() }, bedTex, leafTex: { value: leafTile() } }; yield;
   const mat = lambert({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }, {
     key: 'oakfloor', uniforms: u,
     vpars: 'uniform sampler2D heightTex; uniform vec2 uFloorAt;',

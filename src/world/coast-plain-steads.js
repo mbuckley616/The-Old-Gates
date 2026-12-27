@@ -10,7 +10,7 @@ import { rng, smooth } from '../core/util.js';
 import { flag, setFlag } from '../game/state.js';
 import { fillChest } from '../game/loot.js';
 import { Drops } from '../game/drops.js';
-import { lay } from './coast-kit.js';
+import { laySteps } from './coast-kit.js';
 import { shelter } from './shelter.js';
 import { cone } from './coast-plain-mills.js';
 import { AT, STRIPS, CROP, kept, roadD } from './coast-plain-plan.js';
@@ -26,7 +26,7 @@ const STREETS = [
   { pts: [[154, 726], [180, 733], [206, 740]], wide: 12, storeys: [1, 2], width: [8, 12], depth: [7, 9], gap: 1, set: [0, 0.45] },
 ];
 const KEEP = [{ x: AT.thresh.x, z: AT.thresh.z, r: 10 }, { x: AT.pond.x, z: AT.pond.z, r: 13 }, { x: AT.press.x, z: AT.press.z, r: 11 }, { x: AT.dove.x, z: AT.dove.z, r: 6 }, { x: AT.well.x, z: AT.well.z, r: 9 }];
-export const houses = (g, zone) => lay(g, zone, { id: 'plain', look: 'farm', keep: KEEP, streets: STREETS, ok: (x, z) => roadD(x, z) > 0.9 });
+export const houses = (g, zone) => laySteps(g, zone, { id: 'plain', look: 'farm', keep: KEEP, streets: STREETS, ok: (x, z) => roadD(x, z) > 0.9 });
 /* the pond's hollow */
 export const HOLLOW = { box: [AT.pond.x - 13, AT.pond.x + 13, AT.pond.z - 13, AT.pond.z + 13], y: (x, z, h) => h - 1.05 * smooth(AT.pond.r + 1.6, AT.pond.r - 4.5, Math.hypot(x - AT.pond.x, z - AT.pond.z)) };
 export const POND_Y = -0.42;

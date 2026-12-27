@@ -51,7 +51,7 @@ export class Folk extends Actor {
     this.rig.root.visible = near; if (!near) return;
     if (this.sits) { this.sits(dt, d); return; }   /* one who does not get up (world/act-one-people.js; Session 3700) */
     const talking = Talk.id && Talk.npc === this; let gesture = this.gesture, look = null, sp = 0;
-    if (talking) { this.yaw = dampAngle(this.yaw, this.yawTo(p), 6, dt); gesture = 'talk'; look = p.headPos(_a); this.goal = null; }
+    if (talking) { this.yaw = dampAngle(this.yaw, this.yawTo(p), 6, dt); gesture = this.pointing /* (showing the way: game/askway.js) */ || 'talk'; look = p.headPos(_a); this.goal = null; }
     else if (this.wander) {
       this.goalT -= dt;
       if (this.day && this.day.soon()) { this.goalT = 1; if (Math.hypot(this.pos.x - this.home.x, this.pos.z - this.home.z) > 0.8) this.goal = this.home; }   /* called home (Session 3588) */
