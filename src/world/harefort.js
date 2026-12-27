@@ -25,7 +25,7 @@ import { Mesher, SURF } from './kit.js';
 import { RATH } from './rath.js';
 import { glowMesh, glowMesher } from './glow.js';
 import { answering, AWAKE } from '../fx/harelight.js';
-import { damp, lerp, rng } from '../core/util.js';
+import { clamp, damp, lerp, rng } from '../core/util.js';
 
 const C = RATH, TAU = Math.PI * 2, TALL = 1.95, STEP = 2.3, SKIN = 0.1;
 const pol = (r, a) => [C.x + r * Math.cos(a), C.z + r * Math.sin(a)];
@@ -153,14 +153,18 @@ function build(F) {
   const weak = WEAK.map((l) => { const s = [], [a, b] = l, y = (H(...a) + H(...b)) / 2, L = Math.hypot(b[0] - a[0], b[1] - a[1]); const inner = new THREE.Group(), g = new THREE.Group(), mm = new Mesher(38083); run(mm, l, s); const me = mm.mesh('harefort:weak'); me.position.set(-a[0], -y, -a[1]); inner.add(me); g.add(inner); g.position.set(a[0], y, a[1]); root.add(g);
     let axis = new THREE.Vector3((b[0] - a[0]) / L, 0, (b[1] - a[1]) / L); if ((a[1] < C.z) === (axis.x > 0)) axis = axis.negate(); return { m: inner, axis, solid: s, k: 0 }; });
   /* the old walls: long blocks in a course and a half, thick enough to stand on, worn at the edges; and the signs along them */
-  const GREY = [0x8d8a80, 0x7f7d75, 0x99958a, 0x76756e], MOSS = 0x56633a;
-  const block = (m, x, z, y, L, h, th, yaw, t = 0.9) => m.at(x, y, z, yaw).ink(R.pick(GREY), SURF.block, 0.1).box(0, h / 2, 0, L / 2, h / 2, th, 0, t);
+  const GREY = [0x7d7a70, 0x6f6e66, 0x86827a, 0x66655f, 0x74775f], tilt = new THREE.Matrix4();
+  const block = (m, x, z, y, L, h, th, yaw, t = 0.9) => m.at(x, y, z, yaw).ink(R.pick(GREY), SURF.block, 0.16).box(0, h / 2, 0, L / 2, h / 2, th, 0, t);
   const marks = (m, x, z, y, L, th, yaw, v0, v1) => { m.at(x, y, z, yaw).ink(0xffffff, SURF.plain, 0); for (const s of [-1, 1]) m.quad([-L / 2 * s, v0, th * s], [L / 2 * s, v0, th * s], [L / 2 * s, v1, th * s], [-L / 2 * s, v1, th * s]); };
   for (const l of OLD) for (let i = 0; i < l.length - 1; i++) { const a = l[i], b = l[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 2.4)), yaw = Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
     for (let k = 0; k < n; k++) { const x = lerp(a[0], b[0], (k + 0.5) / n), z = lerp(a[1], b[1], (k + 0.5) / n), w = L / n, dx = Math.cos(yaw) * w / 2, dz = -Math.sin(yaw) * w / 2, ya = H(x - dx, z - dz), yb = H(x + dx, z + dz), y = Math.min(ya, yb, H(x, z)), top = Math.max(ya, yb, H(x, z)) + WALL, h = top - y + 0.4;
-      block(M, x, z, y - 0.4, w + 0.06, h, THICK, yaw + R.range(-0.015, 0.015), 0.97); if (R() < 0.3) M.at(x, top - 0.02, z, yaw).ink(MOSS, SURF.thatch, 0.12).box(R.range(-0.4, 0.4), 0.02, 0, w * 0.3, 0.035, THICK * 0.85, 0, 0.8);
+      const low = h - 0.7, cut = R.range(0.3, 0.7), t1 = R.range(-0.05, 0.05), t2 = R.range(-0.05, 0.05), c = Math.cos(yaw), s = -Math.sin(yaw), u = (cut - 1) / 2 * w, v = cut / 2 * w;
+      block(M, x, z, y - 0.4, w + 0.05, low, THICK + R.range(0.05, 0.12), yaw, 0.95); block(M, x + c * u, z + s * u, y - 0.4 + low - 0.02, cut * w - 0.03, 0.72 + t1, THICK, yaw, 0.985); block(M, x + c * v, z + s * v, y - 0.4 + low - 0.02, (1 - cut) * w - 0.03, 0.72 + t2, THICK, yaw, 0.985);
       marks(E, x, z, 0, w - 0.12, THICK + 0.018, yaw, top - 0.62, top - 0.3); solid.push(Z.box(x, z, w / 2 + 0.05, THICK, yaw, y - 1, top)); } }
-  for (const [x, z, h] of UPRIGHTS) { const y = H(x, z), yaw = Math.atan2(-(z - C.z), x - C.x) + R.range(-0.12, 0.12); block(M, x, z, y - 0.5, 0.86, h + 0.5, 0.6, yaw, 0.74); marks(E, x, z, y, 0.42, 0.625, yaw, 0.5, h * 0.55); solid.push(Z.box(x, z, 0.44, 0.61, yaw, y - 1, y + h)); }
+  for (const [x, z, h] of UPRIGHTS) { const y = H(x, z), yaw = Math.atan2(-(z - C.z), x - C.x) + R.range(-0.12, 0.12); const a = R.range(-0.06, 0.06), b = R.range(-0.05, 0.05), lean = (m) => { m.m.multiply(tilt.makeRotationZ(a)).multiply(tilt.makeRotationX(b)); return m; };
+    lean(M.at(x, y, z, yaw)).ink(R.pick(GREY), SURF.block, 0.16).box(0, h * 0.42 - 0.3, 0, 0.46, h * 0.42 + 0.3, 0.44, 0, 0.84).box(R.range(-0.06, 0.06), h * 0.92, 0, 0.37, h * 0.09, 0.35, R.range(-0.08, 0.08), 0.7);
+    /* the signs run up the middle of all four faces, on a band let into the stone */
+    lean(E.at(x, y, z, yaw)).ink(0xffffff, SURF.plain, 0); { const k = (v) => lerp(1, 0.84, clamp((v + 0.6) / (h * 0.84 + 0.6), 0, 1)), v0 = 0.45, v1 = h * 0.76, w = 0.15; for (const s of [1, -1]) { const p = 0.445, q = 0.465, y0 = p * k(v0) + 0.012, y1 = p * k(v1) + 0.012, z0 = q * k(v0) + 0.012, z1 = q * k(v1) + 0.012; E.quad([-w * s, v0, y0 * s], [w * s, v0, y0 * s], [w * s, v1, y1 * s], [-w * s, v1, y1 * s]); E.quad([z0 * s, v0, w * s], [z0 * s, v0, -w * s], [z1 * s, v1, -w * s], [z1 * s, v1, w * s]); } } solid.push(Z.box(x, z, 0.46, 0.45, yaw, y - 1, y + h)); }
   /* the turning stones: slabs shoulder to shoulder, that go down until their heads are in the grass. A flat stone lies at each end to say where they are */
   for (const k in TURNS) { const T = TURNS[k], L = Math.hypot(T.b[0] - T.a[0], T.b[1] - T.a[1]), n = Math.max(3, Math.round(L / 1.05)), yaw = Math.atan2(-(T.b[1] - T.a[1]), T.b[0] - T.a[0]), g = new THREE.Group(), m = new Mesher(38272), e = new Mesher(38273), sol = [];
     for (let i = 0; i < n; i++) { const x = lerp(T.a[0], T.b[0], (i + 0.5) / n), z = lerp(T.a[1], T.b[1], (i + 0.5) / n), y = H(x, z), h = 2.05 + (i % 2) * 0.22 + R.range(0, 0.12), w = L / n; block(m, x, z, y - 0.3, w - 0.03, h + 0.3, 0.27, yaw, 0.93); marks(e, x, z, y, w * 0.6, 0.285, yaw, 0.6, h * 0.8); sol.push(Z.box(x, z, w / 2 + 0.02, 0.27, yaw, y - 1, y + h));

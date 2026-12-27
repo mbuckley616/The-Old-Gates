@@ -64,7 +64,7 @@ vec2 lean = uWind.xy * sway * 0.55 + vec2(-face.y, face.x) * (aCell.w - 0.5) * 0
 vec2 toP = wxz - uPlayer.xz; float pd = length(toP);
 lean += toP / max(pd, 0.05) * smoothstep(1.0, 0.25, pd) * step(abs(gh - uPlayer.y), 1.6) * 1.1;
 // where the ring fort's hare went by it lies down along her way, and stands again in a few seconds (fx/harelight.js; Session 3827)
-if (uHN > 0.5) { vec3 hr = hareAt(wxz, 1.15); lean = mix(lean, hr.yz * 1.7, hr.x * 0.9); hgt *= 1.0 - 0.5 * hr.x; }
+vec3 hr = vec3(0.0); if (uHN > 0.5) { hr = hareAt(wxz, 1.35); lean = mix(lean, hr.yz * 2.1, hr.x * 0.92); hgt *= 1.0 - 0.55 * hr.x; }
 // under a column of rising air the grass leans round the ring and lies lower, in a wave that goes round with the air, and
 // stands as it was at the still middle: what marks the place from the ground and from above (Session 3388)
 vec2 toL = wxz - uLift.xy; vec2 lring = liftRing(wxz);
@@ -80,6 +80,7 @@ objectNormal = gN; vGN = gN; vGT = t;
 vec3 gbase = grassTint(n1, n2, wxz) * (0.84 + 0.3 * n3);
 gbase = mix(gbase, vec3(0.045, 0.07, 0.03), mB.r * 0.5);
 vec3 gtip = gbase * vec3(1.3, 1.2, 0.95) + vec3(0.012, 0.012, 0.0);
+gtip += gtip * hr.x * vec3(0.55, 0.5, 0.6);   /* and shows its paler side */
 vec3 wheat = mix(vec3(0.4, 0.31, 0.09), vec3(0.8, 0.62, 0.21), t);
 vGCol = mix(mix(gbase * 0.6, gtip, t), wheat, crop);
 vGCol = mix(vGCol, vGCol * 1.3 + vec3(0.05, 0.052, 0.02), lring.y * 0.65 * (0.3 + 0.7 * t));

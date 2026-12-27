@@ -15,7 +15,7 @@ import { heightAt } from '../world/land.js';
 import { HT, HT_N as N, TRACK_GLSL } from '../render/track.js';
 import { clamp } from '../core/util.js';
 
-const STEP = 4.5, KEEP = 3.4, LIFE = 6.5, MAX = 150, C = GLOW.wind;
+const STEP = 4.5, KEEP = 3.4, LIFE = 6.5, MAX = 260, C = GLOW.wind;
 /* a sign in each square of a grid, as world/glow.js draws them */
 const SIGN = /* glsl */`float hsign(vec2 g) { vec2 c = floor(g), f = fract(g); float r = texture2D(noiseTex, c * 0.137).r, r2 = texture2D(noiseTex, c * 0.071 + 0.5).g;
   float s = step(0.2, f.x) * step(f.x, 0.8) * step(0.12, f.y) * step(f.y, 0.88) * step(0.25, r); return s * min(1.0, step(0.5, fract(r * 7.0 + f.y * (1.0 + floor(r2 * 3.0)))) + step(abs(f.x - 0.5), 0.07) * step(0.4, r2)); }`;
@@ -53,7 +53,7 @@ export function answering() {
   return (old ||= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...HT, uAwake: AWAKE, uTime: U.uTime, noiseTex: U.noiseTex },
     vertexShader: 'varying vec3 vP; varying vec3 vN; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: `uniform float uTime; uniform float uAwake; uniform sampler2D noiseTex; varying vec3 vP; varying vec3 vN; ${TRACK_GLSL} ${SIGN}
-      void main() { vec3 n = abs(normalize(vN)); vec2 uv = n.y > 0.6 ? vP.xz : vec2(dot(vP.xz, vec2(-normalize(vN).z, normalize(vN).x)), vP.y); float k = uHN > 0.5 ? hareAt(vP.xz, 7.0).x : 0.0; k = k * k * (0.8 + 0.2 * sin(uTime * 7.0 + vP.y * 3.0));
+      void main() { vec3 n = abs(normalize(vN)); vec2 uv = n.y > 0.6 ? vP.xz : vec2(dot(vP.xz, vec2(-normalize(vN).z, normalize(vN).x)), vP.y); float k = uHN > 0.5 ? hareAt(vP.xz, 7.0).x : 0.0; k = k * k * k * (0.8 + 0.2 * sin(uTime * 7.0 + vP.y * 3.0));
         float s = hsign(uv * 3.4), a = 0.035 + 1.7 * k + uAwake * (0.6 + 0.25 * sin(uTime * 1.3 + vP.x * 0.3)); gl_FragColor = vec4(vec3(${C.map((v) => v.toFixed(2)).join(', ')}) * a * (s + 0.12 * k), 1.0); }` }));
 }
 
@@ -73,7 +73,7 @@ export class Track {
   /* each frame she is about: where she is, which way, and how much light is in her */
   tick(dt, m, bright) {
     const P = this.p; for (const q of P) q.t -= dt / LIFE; while (P.length && P[P.length - 1].t <= 0) P.pop();
-    const x = m.pos.x, z = m.pos.z, h = P[0], far = h ? Math.hypot(h.x - x, h.z - z) : 9; if (far > 0.85 && m.v > 2.5) { this.run += Math.min(far, 3); P.unshift({ x, z, y: m.grounded ? heightAt(x, z) + 0.16 : m.pos.y + 0.1, t: clamp(bright, 0, 1), d: this.run, s: far > 6 ? 0 : 1 }); if (P.length > MAX - 1) P.length = MAX - 1; }
+    const x = m.pos.x, z = m.pos.z, h = P[0], far = h ? Math.hypot(h.x - x, h.z - z) : 9; if (far > 0.4 && m.v > 2.5) { this.run += Math.min(far, 3); P.unshift({ x, z, y: m.grounded ? heightAt(x, z) + 0.16 : m.pos.y + 0.1, t: clamp(bright, 0, 1), d: this.run, s: far > 6 ? 0 : 1 }); if (P.length > MAX - 1) P.length = MAX - 1; }
     /* eight of them, spread, for the grass and the stones: with her own place first */
     const T = HT.uHT.value; for (const v of T) v.w = 0; let k = 0, dd = -99; if (P.length) { T[0].set(x, z, 0, m.v > 2.5 ? 1 : P[0].t > 0.6 ? 0.6 : Math.max(0, P[0].t)); k = 1; dd = this.run; for (const q of P) if (k < N && dd - q.d >= STEP) { T[k++].set(q.x, q.z, 0, clamp((q.t - 1) * LIFE / KEEP + 1, 0.001, 1)); dd = q.d; } }
     HT.uHN.value = P.length ? 1 : 0; this.mesh.visible = P.length > 1; if (P.length < 2) return;

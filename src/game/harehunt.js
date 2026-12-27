@@ -30,8 +30,9 @@ import { angDelta, clamp, damp } from '../core/util.js';
 /* `near`: how close you come before she goes, metres: crept up on, walked up to, run at; `calm`: how much further off you must be
    for her to stay where she has got to; `pass`: the room she needs to go by you, and `gap`: in a lane; `lie`: how near you are when she
    lies down; `watch`: seconds she sits up and looks before she grazes; `turn`: how fast she comes round, radians a second; `have`: how near is caught;
-   `free`: once the wind is woken, how near she lets you before she is off again, and `blown`: what is left of her wind by then, of a whole one: she has been run all morning */
-export const WITS = { near: [7, 13, 17], calm: 7, pass: 2.3, gap: 3.4, lie: 11, watch: 5, turn: 11, have: 2.7, free: 24, blown: 0.56 };
+   `free`: once the wind is woken, how near she lets you before she is off again, and `blown`: what is left of her wind by then, of a whole one: she has been run all morning;
+   `home`: how long after a leap past you she is for the stone, seconds, and how much she would have it over anywhere else */
+export const WITS = { near: [7, 13, 17], calm: 7, pass: 2.3, gap: 3.4, lie: 11, watch: 5, turn: 11, have: 2.7, free: 24, blown: 0.56, home: [25, 48] };
 /* the rings: the gates that must be open for each, the places on it, and how many metres of distance from you it is worth to her */
 const on = (q) => q.split(' ');
 const RINGS = [{ gates: ['outer', 'A1'], on: on('o1 o2 o3 o4 o5 o6 o7 o8 o9 oa ob oc'), worth: 26 }, { gates: ['north', 'south', 'B1'], on: on('n1 n2 n3 n4 w s4 s3 s2 s1'), worth: 20 }, { gates: ['wall', 'foot'], on: on('g1 g2 g3 g4 b1'), worth: 13 }];
@@ -49,7 +50,7 @@ export const Hunt = {
   m: null, stage: null, at: 'p1', path: [], think: 0, still: 0, log: { flights: 0, passes: 0 },
   has(L) { return (!L.far || Fort.broken) && (!L.gate || Fort.open(L.gate)); },
   begin(m, kind) {
-    this.m = m; this.stage = kind === 'stone' ? 'lying' : 'loose'; this.at = kind === 'stone' ? POCKET : 'px'; this.path = []; this.still = 9; this.think = 0; this.lane = null; this.wind = 1; this.t0 = G.t; this.log = { flights: 0, passes: 0 };
+    this.m = m; this.stage = kind === 'stone' ? 'lying' : 'loose'; this.at = kind === 'stone' ? POCKET : 'px'; this.path = []; this.still = 9; this.think = 0; this.lane = null; this.wind = 1; this.t0 = G.t; this.home = 0; this.log = { flights: 0, passes: 0 };
     Fort.show(true, kind === 'stone' ? ['wall', 'green'] : []); this.dress(m); this.stone(); this.made.was = null; m.state = 'loose'; m.hunt = this; m.act = kind === 'stone' ? 'flat' : 'graze';
   },
   /* what is in her besides a hare (fx/harelight.js): the signs in her coat, the line she leaves; at the top of a leap she hangs; and she is a moment
@@ -89,12 +90,13 @@ export const Hunt = {
     if (!best || Math.hypot(xz(best)[0] - p.pos.x, xz(best)[1] - p.pos.z) < Math.min(here + 1.5, 20)) return null;
     const P = []; for (let k = best; k; k = D[k].from) P.unshift({ to: k, of: D[k].from, pts: D[k].pts, L: D[k].L, i: 1 }); return P;
   },
-  ring(k) { let w = 0; if (this.stage !== 'free') for (const q of RINGS) if (q.on.includes(k) && q.gates.every((g) => Fort.open(g))) w = Math.max(w, q.worth); return w; },
+  /* and once she has been shut in anywhere and has had to leap you to be out of it, she is for the stone: every dead end is a way to it */
+  ring(k) { let w = 0; if (k === POCKET && G.t < this.home) return WITS.home[1]; if (this.stage !== 'free') for (const q of RINGS) if (q.on.includes(k) && q.gates.every((g) => Fort.open(g))) w = Math.max(w, q.worth); return w; },
   go(P) {
     /* the first step's `of` is the end she would turn back to */
     const f = P[0]; if (!f.of) f.of = this.lane && this.path.length ? (f.to === this.path[0].to ? this.path[0].of : this.path[0].to) : this.at;
     if (f.L === this.lane && this.path.length && f.L) { const was = this.path[0], same = f.to === was.to; f.pts = same ? was.pts : was.pts.slice().reverse(); f.i = same ? was.i : f.pts.length - was.i; f.of = same ? was.of : was.to; if (!same) this.log.passes++; }
-    this.path = P; this.lane = f.L;
+    this.path = P; this.lane = f.L; this.past = false;
   },
   /* each frame, in place of what a mount left alone does (game/hares.js) */
   tick(dt, p) {
@@ -105,14 +107,14 @@ export const Hunt = {
     if ((this.think -= dt) <= 0 && !p.dead) {
       this.think = 0.12; const going = this.path.length > 0;
       if (going) { /* a way that has been shut, or that you have got into, is thought of again */
-        const ahead = this.path.slice(0, 3); if (ahead.some((s, i) => (s.L && !this.clear(s, i === 0 ? m.pos : null)) || (s.L && near(i ? s.pts : [[m.pos.x, m.pos.z], ...s.pts.slice(s.i)], p.pos.x, p.pos.z) < (s.L.strait ? WITS.gap : WITS.pass)))) { const P = this.choose(p); if (P) this.go(P); else if (!this.corner(p, d)) this.path.length = 0; }
+        const ahead = this.path.slice(0, 3); if (ahead.some((s, i) => (s.L && !this.clear(s, i === 0 ? m.pos : null)) || (!this.past && s.L && near(i ? s.pts : [[m.pos.x, m.pos.z], ...s.pts.slice(s.i)], p.pos.x, p.pos.z) < (s.L.strait ? WITS.gap : WITS.pass)))) { const P = this.choose(p); if (P) this.go(P); else if (!this.corner(p, d)) this.path.length = 0; }
       } else if (this.stage === 'lying') { if (d > WITS.lie + 2 || !this.corner(p, d)) { this.stage = 'loose'; m.act = 'watch'; } }
       else if (d < fear || (this.still < 0.5 && d < fear + WITS.calm)) { const P = this.choose(p); if (P) { this.go(P); this.log.flights++; if (this.still > 1) say('hare_thump', m.pos, 0.8); } else if (!this.corner(p, d) && d < 5) this.by(p); }
     }
     /* her wind: when she is free of the fort she runs on what a hare has, as she does with you up (game/hares.js) */
     const top = this.stage === 'free' ? (this.wind > 0 ? m.h.speed : m.pace[3]) : m.h.speed; if (this.stage === 'free') this.wind = this.path.length ? Math.max(0, this.wind - dt / m.h.stamina) : Math.min(1, this.wind + dt * 0.01);
     if (!this.path.length) {
-      this.steer(dt, 0, this.stage === 'lying' ? Math.atan2(m.pos.x - p.pos.x, m.pos.z - p.pos.z) : m.yaw); if (this.stage !== 'lying') m.act = d < fear + 9 ? 'stand' : this.still < WITS.watch ? 'up' : 'graze'; m.look = d < 34 && this.stage !== 'lying' ? p.pos : null; return true;
+      this.past = false; if (this.at === POCKET) this.home = 0; this.steer(dt, 0, this.stage === 'lying' ? Math.atan2(m.pos.x - p.pos.x, m.pos.z - p.pos.z) : m.yaw); if (this.stage !== 'lying') m.act = d < fear + 9 ? 'stand' : this.still < WITS.watch ? 'up' : 'graze'; m.look = d < 34 && this.stage !== 'lying' ? p.pos : null; return true;
     }
     this.still = 0; m.look = null; m.act = 'stand';
     let s = this.path[0], t = s.pts[s.i], dx = t[0] - m.pos.x, dz = t[1] - m.pos.z, l = Math.hypot(dx, dz);
@@ -143,7 +145,7 @@ export const Hunt = {
     const d0 = this.m.dist(p); let best = null, bd = 0; for (const [to, L, rev] of ways[this.at] || []) if (this.has(L)) { const n = xz(to), e = Math.hypot(n[0] - p.pos.x, n[1] - p.pos.z); if (e > bd) { bd = e; best = { to, of: this.at, pts: rev ? L.pts.slice().reverse() : L.pts, L, i: 1 }; } }
     /* a place beside you, on whichever side is the clearer, before the rest of the lane */
     if (best) { const m = this.m, dx = best.pts[1][0] - m.pos.x, dz = best.pts[1][1] - m.pos.z, l = Math.hypot(dx, dz) || 1, Z = G.Zones.vale; let side = null; for (const o of [2.5, -2.5, 1.9, -1.9]) { const x = p.pos.x - dz / l * o, z = p.pos.z + dx / l * o; if (!side && !Z.blocked(x, p.pos.y + 1, z, 0.8)) side = [x, z]; } const n = xz(best.to); best = { ...best, pts: [[m.pos.x, m.pos.z], ...(side ? [side] : []), ...best.pts.slice(1, -1).filter((q) => Math.hypot(q[0] - n[0], q[1] - n[1]) < Math.hypot(p.pos.x - n[0], p.pos.z - n[1])), n] }; }
-    if (best) { this.path = [best]; this.lane = best.L; this.log.passes++; this.think = 1.1; if (d0 < 6.5) { this.m.vel.y = Math.sqrt(2 * GRAV * WIND.over); this.m.grounded = false; this.m.airT = 0; say('gust', this.m.pos, 0.8); } }
+    if (best) { this.path = [best]; this.lane = best.L; this.past = true; /* once begun it is finished */ this.home = G.t + WITS.home[0]; this.log.passes++; this.think = 1.1; if (d0 < 6.5) { this.m.vel.y = Math.sqrt(2 * GRAV * WIND.over); this.m.grounded = false; this.m.airT = 0; say('gust', this.m.pos, 0.8); } }
   },
   /* the stone has given the sprint (game/earned.js): the wind it wakes opens everything, and she is off */
   woke() {
