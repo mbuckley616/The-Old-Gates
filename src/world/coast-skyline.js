@@ -1,5 +1,5 @@
 /* global THREE */
-/* The Gilded Coast, piece 25: the budget, and the skyline to come (Session 3753). Last, and alone; it may touch every piece, and only what is drawn.
+/* The Gilded Coast, piece 25: the budget (Session 3753) and the skyline (Session 3752). Last, and alone; it may touch every piece, and only what is drawn.
    It builds nothing. When the pieces are up it goes over what they made, so that no place one can stand in draws what one cannot see:
      cut      a great mesh is drawn by the patch: what is behind one's back, or further than the sun's shadows are drawn, is left
               out. The same triangles, sorted by where they lie
@@ -9,6 +9,12 @@
    What it does with the grass, the corn and the land is in their own modules: render/tiles.js, render/terrain.js */
 import { G } from '../game/ctx.js';
 import { FLEET } from './coast-river-raft.js';
+import { DAY } from '../render/sky.js';
+import { region } from './land.js';
+import { TREES } from './coast-plain-plan.js';
+import { U } from '../render/shared.js';
+import { rng, sat, smooth } from '../core/util.js';
+import { ORIGIN } from './coast-plan.js';
 
 const { hypot, floor } = Math;
 /* [the mesh's name, the patch's side in metres] */
@@ -46,6 +52,52 @@ function flock(g) {
   rest = (c) => { const far = hypot(c.x - MARKET[0], c.z - MARKET[1], c.y) > FAR; if (far !== on) { on = one.visible = far; for (const m of M) m.visible = !far; } };
 }
 
+/* ---------------- its own light (Session 3752) ----------------
+   "the warmest in the game: high white noons, long gold evenings, a haze over the sea, no violet" (docs/regions/gilded-coast.md): every region's
+   day (render/sky.js, `KEYS`, by the sun's height) with a deeper blue overhead, a warm sun against blue shade, gold low in the west at evening
+   while the east stays blue (`away`), a thinner air, or the city was a grey shape a kilometre off, and clouds in heaps as in the key frame (OG-077) */
+const OWN = { '-0.1': { zen: [0.035, 0.07, 0.19], hor: [0.42, 0.235, 0.14], away: [0.1, 0.14, 0.27], amb: [0.32, 0.32, 0.5], cl: [0.62, 0.34, 0.24], cd: [0.09, 0.085, 0.14] },
+  0.03: { zen: [0.03, 0.13, 0.4], hor: [1.05, 0.56, 0.2], away: [0.34, 0.4, 0.56], sun: [1, 0.52, 0.2], sunI: 3, amb: [0.42, 0.46, 0.68], cl: [1.35, 0.82, 0.46], cd: [0.23, 0.2, 0.28] },
+  0.2: { zen: [0.02, 0.15, 0.6], hor: [0.98, 0.74, 0.42], away: [0.4, 0.58, 0.82], sun: [1, 0.7, 0.36], sunI: 4.3, amb: [0.42, 0.55, 0.92], ambI: 1.3, cl: [1.3, 1.06, 0.78], cd: [0.33, 0.38, 0.52] },
+  0.55: { zen: [0.012, 0.14, 0.64], hor: [0.52, 0.74, 0.98], away: [0.46, 0.7, 0.97], sun: [1, 0.88, 0.66], sunI: 4.2, amb: [0.46, 0.61, 0.98], ambI: 1.45 }, 1: { zen: [0.01, 0.13, 0.64], hor: [0.5, 0.73, 0.98], sun: [1, 0.92, 0.76], sunI: 4.2, amb: [0.48, 0.63, 0.98], ambI: 1.5 } };
+const FAIR = { keys: DAY.map((k) => ({ ...k, ...OWN[k.e] })), fog: 0.6, bank: 1, sat: 0.1 };
+
+/* ---------------- the shade of a tree far off ----------------
+   The sun's own shadows are drawn to 62 m (render/sky.js). Past that a tree stood on the plain as if on glass. This is one mesh: under each of the
+   plain's trees a strip laid on the ground away from the sun, as long as the sun is low. None within 110 m, where one would see it was no shadow */
+const shadeU = { uDir: { value: new THREE.Vector3() }, uDark: { value: 0 }, heightTex: U.heightTex, uFogC: U.uFogColor };
+function shades(g) {
+  const n = TREES.length, L = 5, p = [], ix = []; for (let j = 0; j <= L; j++) for (const s of [-1, 1]) p.push(s, 0, j / L); for (let j = 0; j < L; j++) { const a = j * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  const q = new THREE.InstancedBufferGeometry(), T = new Float32Array(n * 4); q.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); q.setIndex(ix); q.instanceCount = n;
+  TREES.forEach((t, i) => { const tall = t[2] === 'poplar'; T.set([t[0], t[1], tall ? 1.5 * t[3] : t[2] === 'ash' ? 2.6 * t[3] : 3.9 * t[3], tall ? 13 * t[3] : 8.5 * t[3]], i * 4); }); q.setAttribute('aT', new THREE.InstancedBufferAttribute(T, 4));
+  const m = new THREE.Mesh(q, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: shadeU, vertexShader: `attribute vec4 aT; uniform vec3 uDir; uniform sampler2D heightTex; varying vec2 vQ; varying float vK;
+    void main(){ float len = min(aT.w * uDir.z, 70.0) + aT.z; vec2 at = aT.xy + uDir.xy * (position.z * len - aT.z * 0.4) + vec2(-uDir.y, uDir.x) * position.x * aT.z; float y = texture2D(heightTex, (at + 1025.0) / 2050.0).r + 1.1;
+      vQ = vec2(position.x, position.z * 2.0 - 1.0); float d = distance(cameraPosition, vec3(at.x, y, at.y)); vK = smoothstep(110.0, 150.0, d) * (1.0 - 0.75 * smoothstep(500.0, 2200.0, d)); gl_Position = vK > 0.0 ? projectionMatrix * viewMatrix * vec4(at.x, y, at.y, 1.0) : vec4(2.0, 2.0, 2.0, 1.0); }`,
+    fragmentShader: `uniform float uDark; varying vec2 vQ; varying float vK; void main(){ float r = length(vQ); float a = smoothstep(1.0, 0.55, r); if (a <= 0.0) discard; gl_FragColor = vec4(0.012, 0.03, 0.05, a * vK * uDark); }` }));
+  m.name = 'coast:skyline:shade'; m.frustumCulled = false; m.renderOrder = 1; m.matrixAutoUpdate = false; g.add(m); return m;
+}
+
+/* ---------------- land over the water ----------------
+   Aurenne, by the chart in docs/regions/the-sea.md: five kilometres out to the north-east, a line of hills. Not more than that: what stands on
+   it is not settled. One mesh with no light of its own, the haze's colour and a little darker, whatever the hour */
+let isle = null; const isleC = { value: new THREE.Color() }, isleF = { value: new THREE.Color() };
+function faraway(g) {
+  const p = [], h = [], ix = [], mid = [4125 - ORIGIN[0], -7540 - ORIGIN[1]], to = Math.atan2(mid[1], mid[0]), D = hypot(mid[0], mid[1]) * 0.86, R = rng('coast:aurenne'), ph = Array.from({ length: 6 }, () => R() * 6.283);
+  for (const [back, tall, wide, seed] of [[1, 1, 0.33, 0], [0.9, 0.5, 0.26, 2.4]]) { const o = p.length / 3, n = 90;
+    for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1, a = to + u * wide + (back < 1 ? 0.1 : 0), end = Math.pow(Math.max(0, 1 - u * u), 0.55), y = end * tall * (150 + 95 * Math.sin(u * 3.1 + ph[0] + seed) + 60 * Math.sin(u * 7.3 + ph[1] + seed) + 26 * Math.sin(u * 17 + ph[2]) + 11 * Math.sin(u * 41 + ph[3]));
+      const x = Math.cos(a) * D * back, z = Math.sin(a) * D * back; p.push(x, -4, z, x, Math.max(0, y), z); h.push(back, 0, back, 1); if (i < n) ix.push(o + i * 2, o + i * 2 + 1, o + i * 2 + 2, o + i * 2 + 1, o + i * 2 + 3, o + i * 2 + 2); } }
+  const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); q.setAttribute('aH', new THREE.Float32BufferAttribute(h, 2)); q.setIndex(ix); q.computeBoundingSphere();
+  isle = new THREE.Mesh(q, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uC: isleC, uF: isleF }, vertexShader: 'attribute vec2 aH; varying vec2 vH; void main(){ vH = aH; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform vec3 uC; uniform vec3 uF; varying vec2 vH; void main(){ gl_FragColor = vec4(mix(uF, uC, (vH.x < 0.95 ? 0.5 : 0.36) * (0.25 + 0.75 * vH.y)), 1.0); }' })); isle.name = 'coast:skyline:aurenne'; isle.matrixAutoUpdate = false; g.add(isle);
+}
+const sunward = new THREE.Vector3();
+function light() {
+  const s = G.sky; sunward.copy(s.sunDir); const f = hypot(sunward.x, sunward.z) || 1e-4; shadeU.uDir.value.set(-sunward.x / f, -sunward.z / f, f / Math.max(sunward.y, 0.09));
+  shadeU.uDark.value = 0.52 * smooth(0, 0.09, sunward.y) * (1 - (G.weather && G.weather.now ? sat(G.weather.now.cloud + G.weather.now.mist) : 0));
+  isleF.value.copy(U.uFogColor.value).multiplyScalar(1.04); isleC.value.copy(U.uFogColor.value).multiply(BLUE);
+}
+const BLUE = new THREE.Color(0.3, 0.42, 0.6);
+
 let done = false; const specks = [], at = new THREE.Vector3();
 function lean() {
   const g = G.builtOf.coast.group, by = new Map(CUT), L = []; g.traverse((o) => { if (o.isMesh && by.has(o.name)) L.push(o); }); for (const m of L) cut(m, by.get(m.name)); flock(g);
@@ -54,11 +106,11 @@ function lean() {
 }
 function tick() {
   if (!done && G.builtOf.coast) { done = true; lean(); }
-  const c = G.camera.position; if (rest) rest(c); for (const [m, far] of specks) m.visible = at.setFromMatrixPosition(m.matrixWorld).add(m.geometry.boundingSphere.center).distanceTo(c) < far; for (const q of G.chests || []) if (q.zone === 'coast') { const on = hypot(q.group.position.x - c.x, q.group.position.z - c.z) < 220; for (const m of q.group.children) m.visible = on; }
+  light(); const c = G.camera.position; if (rest) rest(c); for (const [m, far] of specks) m.visible = at.setFromMatrixPosition(m.matrixWorld).add(m.geometry.boundingSphere.center).distanceTo(c) < far; for (const q of G.chests || []) if (q.zone === 'coast') { const on = hypot(q.group.position.x - c.x, q.group.position.z - c.z) < 220; for (const m of q.group.children) m.visible = on; }
 }
 /* the two dearest places one can stand in, found by asking eight ways round at every 24 m of the city and every 32 m of the rest: the most
    triangles (3.4 M) and the most draws (just under 400). The `budget` suite counts both */
-export const SKYLINE = { id: 'skyline', order: 25, replaces: [], tick,
+export const SKYLINE = { id: 'skyline', order: 25, replaces: [], build(g) { region().fair = FAIR; shades(g); faraway(g); }, tick,
   jumps: (kit) => ({
     'coast-north': { name: 'The Gilded Coast: the city from the north fields', what: 'in the long grass of the fields north of the city at ten in the morning, with the mages’ hill standing over you: their school and its turning rings on top, the villas along its side, pines down to the corn', hour: 10, zone: 'coast', say: 'The mages’ hill, from the fields behind it.', at: kit.facing(96, -720, 396, -420), setup() { kit.glider(200); } },
     'coast-hillside': { name: 'The Gilded Coast: from the mages’ hill', what: 'on the grass between the villas of the mages’ hill at ten in the morning, looking down past the houses to the palace, its terraced garden and the river', hour: 10, zone: 'coast', say: 'Step off and glide down to the city.', at: kit.facing(504, -512, 304, -312), setup() { kit.glider(200); } },

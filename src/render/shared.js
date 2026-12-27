@@ -19,13 +19,13 @@ export const U = {
   uLift: { value: new THREE.Vector4(0, 0, 1, 0) },   // the column of rising air the grass leans round: x, z, radius, and 1 or 0 (game/lifts.js; Session 3388)
   uHigh: { value: 0 }, uNear: { value: 0 },   // how near the lens a body is seen through (NEAR below): 0, and none is
   uAir: { value: new THREE.Vector4(0, 0, 0, 1) }, uAirGlow: { value: new THREE.Vector4(0, 0, 1, 0) },   // the loaded region's `air` (Ironhaven's; Session 3555): haze that stands at the foot of its mountains, all 0 elsewhere (`applyFog`)
-  uRust: { value: 0 }, uHeath: { value: 0 }, uTown: { value: new THREE.Vector4(0, 0, 1, 1) },   // the loaded region's `rust` and `heath`: its rock red-brown with iron, its grass broken by heather (Ironhaven's; Session 3530); 0 changes nothing; uTown, its `lawn`: where there is none (Session 3555)   // the loaded region's `high` (world/land.js): how far up its scrub, bare flank and snow begin
+  uRust: { value: 0 }, uHeath: { value: 0 }, uMead: { value: 0 }, uTown: { value: new THREE.Vector4(0, 0, 1, 1) },   // the loaded region's `rust` and `heath`: its rock red-brown with iron, its grass broken by heather (Ironhaven's; Session 3530); 0 changes nothing; uTown, its `lawn`: where there is none (Session 3555)   // the loaded region's `high` (world/land.js): how far up its scrub, bare flank and snow begin
   uBurn: { value: new THREE.Vector4(0, 0, 1, 1) }, uBurnK: { value: 0 }, uSmoke: { value: new THREE.Vector4(0, 0, 1, 0) }, uSmokeB: { value: new THREE.Vector4(0, 0, 0, 1) },   // the burned village (world/burned.js; Session 3687): the ground it scorched, and the smoke that lies in it; 0, and nothing is asked
   heightTex: { value: null }, normalTex: { value: null }, maskA: { value: null }, maskB: { value: null }, noiseTex: { value: null },
 };
 
 export const HEAD = /* glsl */`
-uniform float uTime; uniform vec3 uSunDir; uniform vec3 uSunColor; uniform vec3 uSkyColor; uniform vec3 uWind; uniform float uCorrupt; uniform vec3 uPlayer; uniform vec4 uLift; uniform float uWet; uniform float uRain; uniform float uCloud; uniform float uHigh; uniform float uRust; uniform float uHeath; uniform vec4 uTown; uniform vec4 uBurn; uniform float uBurnK;
+uniform float uTime; uniform vec3 uSunDir; uniform vec3 uSunColor; uniform vec3 uSkyColor; uniform vec3 uWind; uniform float uCorrupt; uniform vec3 uPlayer; uniform vec4 uLift; uniform float uWet; uniform float uRain; uniform float uCloud; uniform float uHigh; uniform float uRust; uniform float uHeath; uniform float uMead; uniform vec4 uTown; uniform vec4 uBurn; uniform float uBurnK;
 /* how scorched a place is, 0 to 1: whole in the village's middle, broken into tongues toward its edge (Session 3687) */
 float burnAt(vec2 at, float a, float b){ if (uBurnK <= 0.0) return 0.0; float r = length((at - uBurn.xy) * uBurn.zw); return uBurnK * smoothstep(1.0, 0.5, r + (a - 0.5) * 0.7 + (b - 0.5) * 0.75); }
 vec2 landUV(vec2 xz){ return (xz + 1025.0) / 2050.0; }
@@ -95,6 +95,14 @@ vec3 grassTint(float n1, float n2, vec2 at){
   vec3 g = mix(vec3(0.046,0.088,0.027), vec3(0.078,0.112,0.034), smoothstep(0.3, 0.72, n1));
   g = mix(g, vec3(0.14,0.13,0.05), smoothstep(0.58, 0.86, n2) * 0.4);
   if (uHeath > 0.0) { g = mix(g, vec3(0.105,0.1,0.04), 0.35 * uHeath); g = mix(g, vec3(0.105,0.05,0.075), smoothstep(0.5, 0.8, n1 * 0.55 + n2 * 0.6) * 0.75 * uHeath * heathAt(at)); }   /* heath: the grass paler and drier, and heather in drifts */
+  /* a farmed country's pasture (the Gilded Coast's; Session 3752): warmer, and another green every hundred metres or so: cropped pale, clover, a drift of buttercups */
+  if (uMead > 0.0) {
+    float k = uMead * heathAt(at), a = texture2D(noiseTex, at * 0.0021 + 0.13).g, b = texture2D(noiseTex, at * 0.0047 + 0.57).r;
+    vec3 m = mix(vec3(0.088, 0.142, 0.026), vec3(0.128, 0.168, 0.034), smoothstep(0.3, 0.7, n1));
+    m = mix(m, vec3(0.062, 0.128, 0.034), smoothstep(0.52, 0.6, a) * 0.85); m = mix(m, vec3(0.185, 0.185, 0.066), smoothstep(0.42, 0.34, a) * 0.75);
+    m = mix(m, vec3(0.27, 0.225, 0.028), smoothstep(0.6, 0.72, b) * smoothstep(0.35, 0.65, n2) * 0.7);
+    g = mix(g, m, k);
+  }
   float c = uCorrupt;
   g *= 1.0 - 0.22 * uWet;
   if (uBurnK > 0.0) { float b = burnAt(at, n1, n2); g = mix(g, vec3(0.115, 0.088, 0.04), smoothstep(0.0, 0.3, b)); g = mix(g, mix(vec3(0.026, 0.0225, 0.0185), vec3(0.125, 0.117, 0.107), smoothstep(0.42, 0.72, n2 * 0.7 + n1 * 0.3)), smoothstep(0.25, 0.7, b)); }   /* singed, then black, with grey ash lying in it */
@@ -196,7 +204,7 @@ export function landTextures() {
   const N = Land.N, H = Land.heightGrid(), had = U.heightTex.value;
   const hd = had ? had.image.data : new Uint16Array(N * N), nd = had ? U.normalTex.value.image.data : new Uint8Array(N * N * 2);
   const toH = THREE.DataUtils.toHalfFloat;
-  U.uHigh.value = Land.region().high || 0; U.uRust.value = Land.region().rust || 0; U.uHeath.value = Land.region().heath || 0; { const t = Land.region().lawn; if (t) U.uTown.value.set(t.x, t.z, 1 / t.hx, 1 / t.hz); else U.uTown.value.set(0, 0, 1, 1); }
+  U.uHigh.value = Land.region().high || 0; U.uRust.value = Land.region().rust || 0; U.uHeath.value = Land.region().heath || 0; U.uMead.value = Land.region().mead || 0; { const t = Land.region().lawn; if (t) U.uTown.value.set(t.x, t.z, 1 / t.hx, 1 / t.hz); else U.uTown.value.set(0, 0, 1, 1); }
   { const a = Land.region().air; if (a) { U.uAir.value.set(a.thick, a.z, a.y, a.tall); U.uAirGlow.value.set(a.glow.x, 0, a.glow.wide, 0); } else { U.uAir.value.set(0, 0, 0, 1); U.uAirGlow.value.set(0, 0, 1, 0); } U.uAirGlow.value.y = Land.region().haze || 0; }
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const k = j * N + i;
