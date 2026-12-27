@@ -79,7 +79,7 @@ export const HUD = {
       + '<g class="e2"><path d="M2 10 Q17 -2.5 32 10 Q17 22.5 2 10 Z"/><circle cx="17" cy="10" r="4.2"/></g></svg>');
     this.hint = el('div', 'hint', h, '<b>W A S D</b> move · <b>Shift</b> run · <b>Space</b> jump · <b>Q</b> roll<br><b>Left mouse</b> strike — hold for a heavy blow · <b>Right mouse</b> guard — tap as a blow lands to turn it<br><b>Tab</b> lock on · <b>R</b> flask · <b>F</b> the old word · <b>E</b> use · <b>I J M K</b> the book · <b>H</b> these lines');
     // talk
-    const t = this.talk = el('div', 'talk', root); this.tName = el('div', 't-name', t); this.tTitle = el('div', 't-title', t); this.tTell = el('div', 't-tell', t); this.tText = el('div', 't-text', t); this.tOpts = el('div', 't-opts', t);
+    const t = this.talk = el('div', 'talk', root); const th = el('div', 't-head', t); this.tName = el('div', 't-name', th); this.tTitle = el('div', 't-title', th); this.tTell = el('div', 't-tell', t); this.tText = el('div', 't-text', t); this.tOpts = el('div', 't-opts', t);
     this.intro = el('div', 'intro', root);
     /* nothing is written over the fall itself: the one death screen is the panel that follows it (ui/panels.js, 'death').
        "You have fallen" stood here until Session 3204, and faded out under that panel as it came in (his verdict of 10 Dec) */
@@ -97,10 +97,11 @@ export const HUD = {
     G.on('nostam', () => { const b = this.bars.st.b; b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); say('deny'); });
     G.on('quest', () => { this.trackDirty = true; this.quiet = false; }); G.on('inv', () => (this.trackDirty = true));
     addEventListener('keydown', (e) => {
-      if (Talk.id && this.talk.classList.contains('on')) { const n = e.code.startsWith('Digit') ? +e.code.slice(5) : e.code.startsWith('Numpad') ? +e.code.slice(6) : e.code === 'KeyE' || e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space' ? (this.nOpts === 1 ? 1 : -1) : 0, up = e.code === 'ArrowUp', dn = e.code === 'ArrowDown';
+      if (Talk.id && this.talk.classList.contains('on')) { const n = e.code.startsWith('Digit') ? +e.code.slice(5) : e.code.startsWith('Numpad') ? +e.code.slice(6) : e.code === 'KeyE' || e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space' ? (this.nOpts === 1 ? 1 : -1) : 0, up = e.code === 'ArrowUp', dn = e.code === 'ArrowDown', side = e.code === 'ArrowRight' ? 1 : e.code === 'ArrowLeft' ? -1 : 0;
         /* the arrows move the light over the answers and Enter takes the lit one, as the pad's cross and A do (Session 3779). A key held down is one press: the one that began the talk, took an answer or ended the writing-out never also takes what it brought */
         if (e.repeat && !up && !dn) { if (n) e.preventDefault(); return; }
         if (up || dn) { e.preventDefault(); this.moveLight(dn ? 1 : -1); return; }
+        if (side) { e.preventDefault(); this.crossLight(side); return; }
         if (n < 0 && e.code.endsWith('Enter') && this.typed >= this.full.length) { e.preventDefault(); if (this.lit < 0) this.lightTo(0); else { this.pickAt = performance.now(); Talk.pick(this.lit); } return; }
         if (n > 0) { e.preventDefault(); this.pickAt = performance.now(); Talk.pick(n - 1); } else if (n < 0) this.endWriting(); return; }
       if (e.code === 'KeyH' && G.started) { this.hintT = this.hintT > 0 ? 0 : 20; }
@@ -112,11 +113,13 @@ export const HUD = {
     setTimeout(() => e.classList.add('out'), 4200); setTimeout(() => e.remove(), 5200);
   },
   showTalk(view) {
-    txt(this.tName, view.name); txt(this.tTitle, view.title || ''); this.full = view.text || ''; this.typed = 0; this.tText.textContent = '';
+    txt(this.tName, view.name); txt(this.tTitle, view.title || ''); this.full = view.text || ''; this.typed = 0; this.tText.textContent = ''; this.tText.dataset.rest = this.full; this.tText.scrollTop = 0;
     /* what is told, in italics over what is said (Talk.go); a node that only tells has no room kept for words */
     this.tTell.textContent = view.tell || ''; this.talk.classList.toggle('tells', !!view.tell); this.talk.classList.toggle('mute', !this.full); this.talk.classList.toggle('held', view.until > G.t);
     this.tOpts.innerHTML = ''; this.nOpts = view.options.length; this.lit = G.Input.usedPad && this.nOpts > 1 ? 0 : -1; this.shownAt = G.frame;
     view.options.forEach((o, i) => { const b = el('button', 't-opt', this.tOpts, `<i>${i + 1}</i>${o}`); b.onclick = () => Talk.pick(i); b.onmouseenter = () => say('ui_tick', null, 0.3); b.classList.toggle('is-on', i === this.lit); });
+    /* six answers or more, all short, stand in two columns: the page keeps low, and the face over it (Session 3806) */
+    const two = this.nOpts > 5 && view.options.every((o) => o.length < 30); this.tOpts.classList.toggle('two', two); this.rows = two ? Math.ceil(this.nOpts / 2) : 0; this.tOpts.style.setProperty('--rows', this.rows || 1); this.tOpts.scrollTop = 0;
     this.talk.classList.add('on'); this.tOpts.classList.remove('show');
   },
   // lines on black before the world: resolves when they have been read
@@ -146,12 +149,14 @@ export const HUD = {
   /* E, or the pad's A, while the words are still arriving: they are all there at once, and the answers with them. (It
      used to stop the writing-out where it stood: a line left half said and its answers left faint. Found and mended in
      Session 3211, for the keys as well as the pad) */
-  endWriting() { this.typed = this.full.length; this.tText.textContent = this.full; this.tOpts.classList.add('show'); },
+  endWriting() { this.typed = this.full.length; this.tText.textContent = this.full; this.tText.dataset.rest = ''; this.tOpts.classList.add('show'); },
   /* The pad where someone is speaking, and over the opening lines. A or X is what E is: it ends the writing-out, or takes
      the one answer. With more answers than one the pad's cross or its stick moves a light among them and A takes the lit
      one; the light shows at once only to one who has used a pad. The keys' arrows and Enter do the same, and a number
      still takes an answer by itself (Session 3779) */
-  lightTo(i) { this.lit = i; [...this.tOpts.children].forEach((b, j) => b.classList.toggle('is-on', j === i)); say('ui_tick', null, 0.3); },
+  lightTo(i) { this.lit = i; [...this.tOpts.children].forEach((b, j) => { b.classList.toggle('is-on', j === i); if (j === i) b.scrollIntoView({ block: 'nearest' }); }); say('ui_tick', null, 0.3); },
+  /* across, from one column of answers to the other */
+  crossLight(d) { if (!this.rows) return; const i = this.lit < 0 ? 0 : this.lit + d * this.rows; if (i >= 0) this.lightTo(Math.min(i, this.nOpts - 1)); },
   moveLight(d) { const n = this.nOpts; if (n > 1) this.lightTo(this.lit < 0 ? (d > 0 ? 0 : n - 1) : (this.lit + d + n) % n); },
   padTalk() {
     /* the press that began the talk, or took the answer before this one, is not also a press on what it brought */
@@ -159,6 +164,7 @@ export const HUD = {
     if (this.introPad) { if (took) { this.introPad(); I.eatPad(); } return; }
     if (!Talk.id || !this.talk.classList.contains('on')) { this.navWas = d; return; }
     if (d !== this.navWas) { this.navWas = d; if (d) this.moveLight(d); }
+    if (I.navX !== this.navXWas) { this.navXWas = I.navX; if (I.navX) this.crossLight(I.navX); }
     if (!took) return;
     I.eatPad();
     if (n === 1) { this.pickAt = performance.now(); Talk.pick(0); }
@@ -224,7 +230,7 @@ export const HUD = {
     // ---- talk: the words arrive as speech does
     /* (while something told is being shown in the world, the words and the answers wait for it: Talk.view.until) */
     const held = Talk.id && Talk.view && Talk.view.until > G.t; if (Talk.id) { this.talk.classList.toggle('held', !!held); if (!held && Talk.view && Talk.view.name !== this.tName.textContent) { txt(this.tName, Talk.view.name); txt(this.tTitle, Talk.view.title || ''); } }
-    if (Talk.id && !held && this.typed < this.full.length) { this.typed = Math.min(this.full.length, this.typed + dt * 90); this.tText.textContent = this.full.slice(0, Math.floor(this.typed)); if (this.typed >= this.full.length) this.tOpts.classList.add('show'); }
+    if (Talk.id && !held && this.typed < this.full.length) { this.typed = Math.min(this.full.length, this.typed + dt * 90); this.tText.textContent = this.full.slice(0, Math.floor(this.typed)); this.tText.dataset.rest = this.full.slice(Math.floor(this.typed)); if (this.typed >= this.full.length) this.tOpts.classList.add('show'); }
     else if (Talk.id && !held && !this.full.length) this.tOpts.classList.add('show');
     // ---- foes
     const w = innerWidth, hgt = innerHeight; let n = 0;
