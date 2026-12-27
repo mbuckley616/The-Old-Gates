@@ -237,6 +237,6 @@ export const BARRACKS = {
   light: { day: { amb: [0.6, 0.64, 0.7], ambI: 1.2 }, night: { ambI: 0.8 } },
   build,
   jumps: () => ({
-    'ironhaven-barracks': { name: 'Ironhaven: the barracks', what: 'inside Sergeant Mord’s Barracks: the mess, with the bunks through the arch on the left and the armoury and the cells on the right', hour: 9.5, zone: 'iron-barracks', say: 'The mess. The bunks are on the left, the armoury on the right.', at: [0, 0, 0], y: 0, setup() {} },
+    'ironhaven-barracks': { name: 'Ironhaven: the barracks', what: 'inside Sergeant Mord’s Barracks: the mess, with the bunks through the arch on the left and the armoury and the cells on the right', hour: 9.5, zone: 'iron-barracks', say: 'The mess. The bunks are on the left, the armoury on the right.', at: [0, -2.4, 0], y: 0, setup() {} },
   }),
 };

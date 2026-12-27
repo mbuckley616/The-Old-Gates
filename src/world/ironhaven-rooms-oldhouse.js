@@ -193,6 +193,6 @@ export const OLDHOUSE = {
   /* the way back in from the slates */
   outside() { const w = out(-1.25, 3.3), s = turn(0, 0, 3.7); G.emit('built', 'ironhaven', { spots: [{ id: 'iron-oldhouse:roof', zone: 'ironhaven', x: w[0], z: w[1], y: HOUSE.y + SLATES, r: 1.6, label: 'Climb in at the window', door: true, act: (q, play) => play.enterZone('iron-oldhouse', { x: s.x, z: s.z, yaw: HOUSE.yaw, y: O.ys[3], name: OLDHOUSE.name }) }] }); },
   jumps: () => ({
-    'ironhaven-oldhouse': { name: 'Ironhaven: the chandler’s house', what: 'inside a tall old house on Low Town’s market: a candle-maker’s shop, the family over it, and an attic whose window opens onto the roofs', hour: 9, zone: 'iron-oldhouse', say: 'The chandler’s house. The attic window opens onto the roofs.', at: [turn(-2.4, 0, 3.3).x, turn(-2.4, 0, 3.3).z, HOUSE.yaw], y: 0, setup() {} },
+    'ironhaven-oldhouse': { name: 'Ironhaven: the chandler’s house', what: 'inside a tall old house on Low Town’s market: a candle-maker’s shop, the family over it, and an attic whose window opens onto the roofs', hour: 9, zone: 'iron-oldhouse', say: 'The chandler’s house. The attic window opens onto the roofs.', at: [turn(-2.4, 0, 1.6).x, turn(-2.4, 0, 1.6).z, HOUSE.yaw], y: 0, setup() {} },
   }),
 };
