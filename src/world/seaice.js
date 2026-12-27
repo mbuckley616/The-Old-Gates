@@ -14,7 +14,7 @@ export const out = (x, z) => [x * CT + z * ST, -x * ST + z * CT], into = (X, Z) 
 /* the hall: its middle, half its length and depth, its floor, how high its vault is over that; the shelf's top; where a ship lies */
 export const HALL = { x: 0, z: -14, hx: 43, hz: 27, floor: 3, high: 37, shelf: 1.9, pool: 11, moor: [2, 78], reach: 128 };
 /* the way in: its middle line [x, z, the floor, half its width, its height] */
-export const WAY = [[-8, 56, 1.9, 4.6, 19], [-10, 44, 2.1, 3.6, 16], [-13, 36, 3.2, 2.7, 10], [-6, 28, 4.6, 2.4, 7], [3, 22, 5.6, 2.5, 6.4], [6, 13, 5.6, 3.4, 8], [4, 5, 4.2, 5, 12], [2, -2, 3, 6, 14]];
+export const WAY = [[-7, 74, 1.9, 8, 26], [-8, 56, 1.9, 4.6, 19], [-10, 44, 2.1, 3.6, 16], [-13, 36, 3.2, 2.7, 10], [-6, 28, 4.6, 2.4, 7], [3, 22, 5.6, 2.5, 6.4], [6, 13, 5.6, 3.4, 8], [4, 5, 4.2, 5, 12], [2, -2, 3, 6, 14]];
 /* the niche somebody dug in the far wall, and the ledges that go up at the hall's end to the chest */
 export const NICHE = { x: -3, z0: -46.5, z1: -36, hx: 2.3, high: 3.1 }, STEPS = { x: 23, step: 3.4, up: 1, n: 4 };
 export const CHEST = { x: 36.4, z: -13.5 };
@@ -48,7 +48,7 @@ export function floorOf(x, z) { const q = seg(x, z), h = hallFloor(x, z); if (ri
 export const PILLARS = [[-25, -6, 1.7], [20, -1.5, 1.5], [-31, -25, 1.3], [16, -31, 1.2]];
 /* metres within what is hollow; under 0 in the ice */
 export function hollow(x, y, z) {
-  if (z > 60 || x < -48 || x > 48 || z < -48) return -9; let c = -9; const r = rim(x, z);
+  if (z > 78 || x < -48 || x > 48 || z < -48) return -9; let c = -9; const r = rim(x, z);
   if (r < 1.12) {
     const s = 1 - clamp(r, 0, 1) ** 2.6, n = fbm(x * 0.07 + 9, z * 0.07, 3, 44), a = Math.atan2(z - HALL.z, x), fold = Math.abs(Math.sin(a * 11 + fbm(x * 0.05, z * 0.05 + y * 0.03, 2, 61) * 5)),   /* its walls stand in folds, as a curtain does */
       top = HALL.floor + HALL.high * Math.pow(Math.max(0, s), 0.62) * (1 + n * 0.3) + 2.5; c = Math.min((1 - r) * 24 + fbm(x * 0.12 + y * 0.09, z * 0.12 - y * 0.11, 2, 19) * 2 - 2.6 * fold * smooth(3, 9, y), (top - y - fold * 2.4) * 0.8);
@@ -68,7 +68,7 @@ const EDGE = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0
 /* seven ways, in the world: straight up, and six round it, low */
 export const LOW = 0.36, WAYS7 = [[0, 1, 0], ...[0, 1, 2, 3, 4, 5].map((i) => { const a = i * Math.PI / 3, r = Math.sqrt(1 - LOW * LOW), [x, z] = into(Math.cos(a) * r, Math.sin(a) * r); return [x, LOW, z]; })];
 /* `keep(x, y, z)`: whether a cell is of this skin at all; `thick`: the grid the ice is measured in */
-function* skin(g, keep, thick) {
+function* skin(g, keep, thick, depth) {
   const { D, nx, ny, nz, c } = g, V = new Int32Array(nx * ny * nz).fill(-1), P = [], I = [], X = nx, Y = nx * ny, O = [0, 1, X, X + 1, Y, Y + 1, Y + X, Y + X + 1], q = new Float32Array(8);
   for (let k = 0; k < nz - 1; k++) { for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
     const n = k * Y + j * X + i; let m = 0; for (let e = 0; e < 8; e++) { q[e] = D[n + O[e]]; if (q[e] > 0) m |= 1 << e; } if (m === 0 || m === 255) continue;
@@ -83,20 +83,21 @@ function* skin(g, keep, thick) {
     B[v * 4 + 3] = clamp(0.5 - (tap(g, x + a * 4, y + b * 4, z + e * 4) + 4) / 8, 0, 1);   /* how shut in it is: 0.5 on a flat face, less on an edge, more in a cleft */
     if (v % 260 === 0) yield;
   }
-  const G3 = new THREE.BufferGeometry(); G3.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G3.setAttribute('normal', new THREE.BufferAttribute(N, 3)); G3.setAttribute('aTa', new THREE.BufferAttribute(A, 4)); G3.setAttribute('aTb', new THREE.BufferAttribute(B, 4)); G3.setIndex(I); G3.computeBoundingSphere(); G3.computeBoundingBox(); return G3;
+  const M = new Float32Array(P.length / 3); for (let v = 0; v < M.length; v++) M[v] = depth ? mountain(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]) : 0;
+  const G3 = new THREE.BufferGeometry(); G3.setAttribute('aM', new THREE.BufferAttribute(M, 1)); G3.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G3.setAttribute('normal', new THREE.BufferAttribute(N, 3)); G3.setAttribute('aTa', new THREE.BufferAttribute(A, 4)); G3.setAttribute('aTb', new THREE.BufferAttribute(B, 4)); G3.setIndex(I); G3.computeBoundingSphere(); G3.computeBoundingBox(); return G3;
 }
 /* the two skins and the ground, worked out a little at a time: { shell, lip, inside, H, F } */
 export const MADE = { shell: null, lip: null, inside: null, H: null, F: null };
-const HC = 3, HX = -132, HZ = -84, FC = 0.75, FX = -46.5, FZ = -47.25, FN = 126, FM = 146;
+const HC = 3, HX = -132, HZ = -84, FC = 0.75, FX = -46.5, FZ = -47.25, FN = 126, FM = 163;
 export function* makeIce() {
-  const big = yield* gridOf(mountain, -132, -10, -84, 89, 42, 56, 3), near = yield* gridOf(ice, -51, -1.5, -51, 69, 35, 75, 1.5), thick = (x, y, z) => (x > -49 && x < 49 && z > -49 && z < 58 && y > -1 && y < 49 ? tap(near, x, y, z) : tap(big, x, y, z));
-  /* the outside is whole but for the mouth, where the inside's finer skin takes over */
-  const mouth = (x, y, z) => x > -19 && x < 1 && z > 38 && z < 61 && y > 1.2 && y < 25; MADE.shell = yield* skin(big, (x, y, z) => !mouth(x, y, z) || (z > 57.6 || x < -17.4 || x > -0.6 || y > 23.4), thick);
-  MADE.lip = yield* skin(near, (x, y, z) => mouth(x, y, z) && mountain(x, y, z) < 2.6, thick);
-  MADE.inside = yield* skin(near, (x, y, z) => z < 58 && (z < 34 ? mountain(x, y, z) > 0.8 : mouth(x, y, z) && mountain(x, y, z) > 1), thick);
+  const big = yield* gridOf(mountain, -132, -10, -84, 89, 42, 56, 3), near = yield* gridOf(ice, -51, -1.5, -51, 69, 35, 86, 1.5), thick = (x, y, z) => (x > -49 && x < 49 && z > -49 && z < 75 && y > -1 && y < 49 ? tap(near, x, y, z) : tap(big, x, y, z));
+  /* the outside is whole but for the face one lands at, where the inside's finer skin takes over */
+  const mouth = (x, y, z, e = 0) => x > -48 + e && x < 48 - e && z > 34 + e && y > -1.4 + e * 0.5 && y < 48 - e; MADE.shell = yield* skin(big, (x, y, z) => !mouth(x, y, z, 3), thick);
+  MADE.lip = yield* skin(near, (x, y, z) => mouth(x, y, z) && mountain(x, y, z) < 4.5, thick, true);
+  MADE.inside = yield* skin(near, (x, y, z) => mountain(x, y, z) > -0.4, thick, true);
   const { D, nx, ny, nz, c } = big; MADE.H = new Float32Array(nx * nz); for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) { let h = -26; for (let j = ny - 2; j >= 0; j--) { const a = D[(k * ny + j) * nx + i], b = D[(k * ny + j + 1) * nx + i]; if (a > 0) { h = -10 + (j + (b < 0 ? a / (a - b) : 1)) * c; break; } } MADE.H[k * nx + i] = h; }
   /* where one walks within: the floor, or -99 where it is wall */
-  const F = MADE.F = new Float32Array(FN * FM); for (let k = 0; k < FM; k++) { for (let i = 0; i < FN; i++) { const x = FX + i * FC, z = FZ + k * FC, f = floorOf(x, z); F[k * FN + i] = hollow(x, f + 1, z) > 0.25 ? f : -99; } yield; }
+  const F = MADE.F = new Float32Array(FN * FM); for (let k = 0; k < FM; k++) { for (let i = 0; i < FN; i++) { const x = FX + i * FC, z = FZ + k * FC, f = floorOf(x, z); F[k * FN + i] = hollow(x, f + 1, z) > 0.25 && mountain(x, f - 0.5, z) > 0 ? f : -99; } yield; }
 }
 const topAt = (x, z) => { const u = (x - HX) / HC, v = (z - HZ) / HC, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= 88 || j >= 55) return -26; const a = u - i, b = v - j, H = MADE.H, k = j * 89 + i; return lerp(lerp(H[k], H[k + 1], a), lerp(H[k + 89], H[k + 90], a), b); };
 /* on the shelf the sum itself is asked: its edge is what one steps from, and what a ship lies against */
@@ -106,7 +107,7 @@ export function iceAt(x, z) {
   if (!MADE.F || x < -131 || x > 131 || z < -83 || z > 82) return -26; const u = (x - FX) / FC, v = (z - FZ) / FC, i = Math.floor(u), j = Math.floor(v);
   const lie = z > 47 ? mountain(x, 3.4, z) > 0 : true, h = lie ? Math.max(topAt(x, z), z > 44 ? shelf(x, z) : -26) : shelf(x, z);
   if (i < 0 || j < 0 || i >= FN - 1 || j >= FM - 1) return h; const F = MADE.F, k = j * FN + i, a = u - i, b = v - j, q = [F[k], F[k + 1], F[k + FN], F[k + FN + 1]], w = [(1 - a) * (1 - b), a * (1 - b), (1 - a) * b, a * b]; let s = 0, g = 0; for (let n = 0; n < 4; n++) if (q[n] > -90) { s += w[n]; g += q[n] * w[n]; } if (s <= 0) return h; const fl = g / s;
-  return s > 0.5 ? fl : Math.max(h, fl + 14);
+  return s > 0.5 ? fl : lie ? Math.max(h, fl + 14) : h;
 }
 /* whether a place is within: under the vault, or in the way to it */
 export const within = (x, y, z) => x > -47 && x < 47 && z > -48 && z < 47 && y > 1 && y < 46 && MADE.F !== null && hollow(x, y + 1, z) > 0;

@@ -38,7 +38,7 @@ export const Ice = {
   *work() {
     yield* makeIce(); const m = this.mats = iceMaterials(), add = (g, mat, name, cast) => { const e = new THREE.Mesh(g, mat); e.name = name; e.castShadow = cast; e.receiveShadow = !cast; this.group.add(e); return e; };
     this.shell = add(MADE.shell, m.shell, 'ice:shell', true); add(MADE.lip, m.shell, 'ice:lip', true); this.inside = add(MADE.inside, m.inside, 'ice:inside', false); this.group.add(offerings()); this.edge(); this.growlers();
-    gloomMap({ zone: 'sea', x: 0, z: 0, hx: 58, hz: 58, dark: () => (this.pinned ? 0.5 : 0), mouth: out(-9, 46), ramp: [2, 26] }, (X, Z) => { const [x, z] = into(X, Z); if (z > 48) return null; for (let y = 47; y > 6; y -= 3) for (const [a, b] of [[0, 0], [1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]]) if (hollow(x + a, y, z + b) > 0) return y + 3; return null; });
+    gloomMap({ zone: 'sea', x: 0, z: 0, hx: 58, hz: 58, dark: () => (this.pinned ? 0.38 : 0), mouth: out(-9, 46), ramp: [2, 26] }, (X, Z) => { const [x, z] = into(X, Z); if (z > 48) return null; for (let y = 47; y > 6; y -= 3) for (const [a, b] of [[0, 0], [1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]]) if (hollow(x + a, y, z + b) > 0) return y + 3; return null; });
     this.done = true; this.pin(this.pinned, true);
   },
   ready() { if (!this.done) { for (const _ of this.job); this.done = true; } },
@@ -74,6 +74,8 @@ export const Ice = {
     if (!this.made || !this.done) return; const o = SEA.origin, p = G.player, e = G.camera.position, gx = Q.x - o[0], gz = Q.z - o[1], far = Math.hypot(e.x - gx, e.z - gz); this.group.position.set(gx, 0, gz); this.group.visible = far < 6500 && G.zone === 'sea'; this.inside.visible = far < 260; this.foam.visible = this.small.visible = far < 1500; if (this.chest) this.chest.group.visible = this.pinned && G.zone === 'sea'; if (!this.group.visible) return;
     { const [a, b] = into(e.x - gx, e.z - gz); _e.set(a, e.y, b); } const s = U.uSunDir.value, [sx, sz] = into(s.x, s.z); ICE_U.uSunL.value.set(sx, s.y, sz); lightIce(_e);
     const [px, pz] = into(p.pos.x - gx, p.pos.z - gz), inn = this.pinned && within(px, p.pos.y, pz); this.inn = inn;
+    /* the clear ice in the middle of the hall slides the feet a little: nothing is there to be slid into */
+    { const on = inn && p.grounded && Math.hypot(px, pz - HALL.z) < HALL.pool; if (on) p.slick = 0.22; else if (this.slid) p.slick = 0; this.slid = on; }
     /* the dark thing: nearly still, and when nobody has moved for a while, not quite */
     this.shut = inn && Math.hypot(p.vel.x, p.vel.z) < 0.3 ? this.shut + dt : 0; ICE_U.uStirs.value = smooth(9, 16, this.shut);
     if (far < 1500) this.float(dt, gx, gz);
