@@ -1291,7 +1291,7 @@ function oratory(scene) {
   { const q = P(0, -0.25); Z.floor(q[0], q[1], w, d + 0.25, s.yaw, gy + F); const c2 = P(0, (zc + iz) / 2); Z.floor(c2[0], c2[1], ix, (iz - zc) / 2, s.yaw, gy + Fc); }
   // the door, on a hinge of its own at the wall's inner face: swung in when you are near it
   { const D = new Mesher(37), lw = dw * 2 - 0.04, lh = dT - F - 0.03;
-    D.ink(C.door, SURF.wood, 0.1); for (let i = 0; i < 5; i++) D.box(0.02 + lw * (i + 0.5) / 5, lh / 2, 0, lw / 10 - 0.006, lh / 2, 0.03, 0, 0.85);
+    /* of stone, as his text has it: two slabs bound in iron (Session 3790; it was boards) */ D.ink(0x5f5b53, SURF.slab, 0.03).box(0.02 + lw / 2, lh / 2, 0, lw / 2 - 0.004, lh / 2, 0.03, 0, 0.9); D.ink(C.iron); for (const y of [0.4, lh - 0.4]) D.box(lw / 2, y, -0.036, lw / 2 - 0.04, 0.05, 0.008);
     D.ink(C.iron).box(lw / 2, 0.4, 0.045, lw / 2 - 0.04, 0.05, 0.012).box(lw / 2, lh - 0.4, 0.045, lw / 2 - 0.04, 0.05, 0.012).box(lw / 2, lh / 2, -0.045, lw / 2 - 0.04, 0.05, 0.012).box(lw * 0.86, lh * 0.5, 0.06, 0.05, 0.05, 0.015);
     const leaf = D.mesh('door:oratory'), hinge = P(-dw + 0.02, -iz - 0.05), mid = P(0, -d + T / 2);
     leaf.position.set(hinge[0], gy + F + 0.01, hinge[1]); leaf.rotation.y = s.yaw; leaf.matrixAutoUpdate = true; leaf.userData.k = 0;

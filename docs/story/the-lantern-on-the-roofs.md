@@ -1,6 +1,6 @@
 # The lantern on the roofs
 
-**A proposal. Not approved.** The writers' room, session 11, 26 Dec 2026, on his note of that day: a chase over
+**Turned down: his B, 26 Dec 2026, with a version of his own** ([the-fire-on-the-tower.md](the-fire-on-the-tower.md)). Kept as the record. The writers' room, session 11, 26 Dec 2026, on his note of that day: a chase over
 Ironhaven's roofs and through its empty streets by night, or a monster there to slay; who runs, and why? The argument is
 in [the minutes](sessions/011-minutes.md). All three writers ended on this one and the room's newcomer had already
 ranked it first. Every name and line is a draft.

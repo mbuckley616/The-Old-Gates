@@ -115,10 +115,12 @@ function upper(x, z, y) {
    the pieces in order, each in a group of its own; what one returns is what the game must know of it (the head of
    coast-parts.js). `finish` is the list's: the grey stand-ins, the footing, the shrines, the rooms' doors */
 let finish = null; export const setFinish = (f) => { finish = f; };
-function build(g, zone) {
+function build(g, zone) { const w = steps(g, zone); for (;;) { const r = w.next(); if (r.done) return r.value; } }
+/* the same, a piece at a time (world/regions.js, `raiseAhead`; Session 3789) */
+function* steps(g, zone) {
   const made = {}, out = { made };
-  for (const p of PARTS.slice().sort((a, b) => a.order - b.order)) if (p.build) { const q = new THREE.Group(), n = zone.floors.length; q.name = 'coast:' + p.id; g.add(q); made[p.id] = p.build(q, zone) || {}; made[p.id].group = q; made[p.id].floors = zone.floors.slice(n); G.post.soon(q, G.camera, G.scene); }
-  if (finish) Object.assign(out, finish(g, zone, made));
+  for (const p of PARTS.slice().sort((a, b) => a.order - b.order)) if (p.build) { const q = new THREE.Group(), n = zone.floors.length; q.name = 'coast:' + p.id; g.add(q); made[p.id] = p.build(q, zone) || {}; made[p.id].group = q; made[p.id].floors = zone.floors.slice(n); G.post.soon(q, G.camera, G.scene); yield q; }
+  if (finish) { const w = finish(g, zone, made); let r; while (!(r = w.next()).done) yield r.value; Object.assign(out, r.value); }
   BY = null;
   for (const k of ['chests', 'spots', 'herbs', 'smokes', 'fires', 'lamps']) out[k] = [...(out[k] || []), ...Object.values(made).flatMap((m) => m[k] || [])];
   return out;
@@ -153,7 +155,7 @@ export const COAST = {
   names: null, get foes() { return all('foes'); }, packs: [], early: [], life,
   music(x, z) { const h = G.sky ? G.sky.hour : 12; for (const p of live('music')) { const m = p.music(x, z, h); if (m) return m; } return 'vale'; },
   heard: (x, z) => ({ river: Math.max(near(P.riverD(x, z), 40) * 0.5, x < -560 && x > -790 ? near(upD(x, z) - P.upHalf(x), 40) : 0), falls: near(Math.hypot(x + 540, z + 74), 230) ** 2 }),
-  paint, rivers, water, build,
+  paint, rivers, water, build, steps,
   flora: { town: (x, z) => Math.max(0, Math.min(townD(x, z), P.riverD(x, z))), scree: () => 0, autumn: () => 0.12,
     swept: (x, z) => townD(x, z) < 8 || P.riverD(x, z) < 4 || Land.slopeAt(x, z) > 0.95 || inClear(x, z, 3) },
 };
