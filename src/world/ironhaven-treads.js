@@ -7,11 +7,13 @@
    drawn, and a strip of boards that lies a little under its floor is stood on where it is (Session 3675): `lows`. */
 const LEAST = 0.03, MOST = 0.13, STEP = 0.18, LOOK = 0.3;
 
-export function setTreads(group, zone) {
+/* (out of doors, where the ground is no one floor at 0: `low` false leaves the last out, `floors` are the ones to set, and
+   `only` the names of the meshes that are asked: world/coast-parts.js) */
+export function setTreads(group, zone, { low = true, floors = zone.floors, only = null } = {}) {
   const T = [], bins = new Map(), key = (i, j) => (j + 512) * 1024 + i + 512;
   group.updateMatrixWorld(true);
   group.traverse((m) => {
-    if (!m.isMesh || m.isInstancedMesh || m.material.transparent) return;
+    if (!m.isMesh || m.isInstancedMesh || m.material.transparent || (only && !only.test(m.name))) return;
     const A = m.geometry.attributes.position.array, I = m.geometry.index && m.geometry.index.array, n = I ? I.length : A.length / 3, e = m.matrixWorld.elements, q = new Float64Array(9);
     for (let i = 0; i < n; i += 3) {
       for (let k = 0; k < 3; k++) { const j = 3 * (I ? I[i + k] : i + k), x = A[j], y = A[j + 1], z = A[j + 2]; q[3 * k] = e[0] * x + e[4] * y + e[8] * z + e[12]; q[3 * k + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; q[3 * k + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; }
@@ -31,7 +33,7 @@ export function setTreads(group, zone) {
   };
   drawn.flat = []; for (let t = 0; t < T.length; t += 9) { const h = (k) => T[t + 6] * T[t + k] + T[t + 7] * T[t + k + 1] + T[t + 8], X = [T[t], T[t + 2], T[t + 4]], Z = [T[t + 1], T[t + 3], T[t + 5]], Y = [h(0), h(2), h(4)]; drawn.flat.push([Math.min(...X), Math.max(...X), Math.min(...Z), Math.max(...Z), Math.min(...Y), Math.max(...Y)]); }
   const done = [], box = drawn.box = [1e9, -1e9, 1e9, -1e9]; for (let t = 0; t < T.length; t += 9) for (let k = 0; k < 6; k += 2) { box[0] = Math.min(box[0], T[t + k]); box[1] = Math.max(box[1], T[t + k]); box[2] = Math.min(box[2], T[t + k + 1]); box[3] = Math.max(box[3], T[t + k + 1]); }
-  for (const f of [...zone.floors]) {
+  for (const f of [...floors]) {
     const y = f.y, slope = typeof y === 'function'; if (!slope && f.hx * f.hz < 0.5) continue;   /* (the top of a stool, a chest) */
     const nx = Math.min(48, 3 + Math.ceil(f.hx * 10)), nz = Math.min(48, 3 + Math.ceil(f.hz * 10)), D = []; let cap = -1e9;
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
@@ -46,7 +48,7 @@ export function setTreads(group, zone) {
     done.push([f, slope ? (lx, lz) => Math.min(cap, y(lx, lz) + d) : y + d, d]);
   }
   for (const [f, y] of done) f.y = y;   /* all at once: each was asked against the floors as they were laid */
-  lows(zone, drawn);
+  if (low) lows(zone, drawn);
   return done;
 }
 

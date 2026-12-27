@@ -1,7 +1,7 @@
 # The Gilded Coast, on paper
 
-**A drawing for Michael's yes (backlog 6.1, Session 3683). Nothing of it is built, and nothing is until he has answered
-the three questions at the foot.** The capital, Coeur de Vie; its harbour town, Portclare; and the road in from Ironhaven.
+**The drawing Michael said yes to (backlog 6.1, Session 3683; his answers, 27 Dec 2026, are at the foot). Its land and its
+list of pieces are built (Session 3697); the pieces are not.** The capital, Coeur de Vie; its harbour town, Portclare; and the road in from Ironhaven.
 
 | | |
 |---|---|
@@ -165,7 +165,7 @@ into the mast, and it tips; then the hull's hatches are open and one climbs in a
 
 **Where this leaves the pictures:** OG-070 calls the capital "Crownhaven", builds it in grey, and sets its castle and its
 cathedral on a hill beside a long arched bridge. The canon's name and its "pale stone and terracotta" win here, and the
-castle and the bridge are made one thing. No picture shows that. It is question 1.
+castle and the bridge are made one thing. No picture shows that. He said yes to it.
 
 ## What waits for Act II
 
@@ -194,7 +194,7 @@ view; and the lip, where nothing hides anything, so every piece needs a far shap
 - One session lays the region out first: the land, a file for each piece, whose ground is whose. Then nobody collides.
 - One row a piece (`build`, `foes`, `packs`, `life`, `paint`, `jumps`), and no piece edits another's file or a shared one.
 - The house kit is frozen before the first district is begun, and streets are painted from each piece's row.
-- Floors follow the drawn paving, stairs are measured against their treads, and `Mesher.shut` is on from the start.
+- Floors follow the drawn paving, stairs are measured against their treads, and every roof is drawn the right way out (Session 3670).
 - Far shapes load after the start. Rooms are a zone each, built on entering. Lamps are the one table.
 - Grey stand-ins for everything on day one, each replaced by its piece, so the skyline is judged from the first night.
 
@@ -211,12 +211,12 @@ Each is one session's. Ground in metres, this region's own x and z.
 | 0 | **The land, the river, the sea, the roads painted, grey stand-ins, the list of pieces;** the join to Ironhaven; load under 5 s | all | alone |
 | 1 | The house kit's coast look: shutters, cornices, balconies, arcades; then frozen | none | 0, alone |
 | 2 | The palace outside: arches, piers, roofs, the road through it | 400 to 460; −355 to 30 | 0 |
-| 3 | The Avenue, the arch and the Great Court | 100 to 480; −470 to −330 | 1 |
+| 3 | The Avenue, the arch and the Great Court | 100 to 480; −470 to −320 | 1 |
 | 4 | The garden terraces and their water | 480 to 670; −462 to −262 | 0 |
 | 5 | The mages' hill and court | 112 to 668; −676 to −470 | 1 |
 | 6 | The old town and the great church | 226 to 480; −30 to 290 | 1 |
 | 7 | The basins, the canals and their boats | 480 to 700; −30 to 290 | 1 |
-| 8 | The river's quays, the bluff's stairs, the floating market | 112 to 480, the banks only; −330 to −262, and 0 to −30 | 2 |
+| 8 | The river's quays, the bluff's stairs, the floating market | 112 to 480, the banks only; −320 to −262, and 0 to −30 | 2 |
 | 9 | Portclare: walls, arms, quays, houses | 270 to 620; 595 to 845 | 1 |
 | 10 | Your ship as a body to walk on, and four others | at 456, 716; and the river | 9 |
 | 11 | The lip, the scarp road, its gatehouse, the falls | −720 to −330; −640 to 20 | 0 |
@@ -228,19 +228,22 @@ Each is one session's. Ground in metres, this region's own x and z.
 | 17 | The wreck and its fight, on a test link first | 440 to 830; 300 to 595 | 0 |
 | 18 to 21 | Rooms: the palace; the church and mages; the city's shops, inns and houses; Portclare's | a zone each | 2 to 9 |
 | 22 to 24 | People and their day; guards; sounds and music | none | 3 to 9 |
+| 26 | The city by night: its lamps and windows as light that falls on things | all | 3 to 9 |
 | 25 | The skyline and the budget: the lip judged beside OG-077 | all | last, alone |
 
-About twenty-six sessions: 0, then 1, then 2 to 10 two or three at a time with 11 to 17 beside them, then the rest.
+About twenty-seven sessions: 0, then 1, then 2 to 10 two or three at a time with 11 to 17 beside them, then the rest.
 
 ---
 
-## Three questions for Michael
+## His answers (27 Dec 2026, tapped, with no note)
 
-**1. Does the capital stand on a palace that is also the bridge?** *A (pick):* yes, ships sail under it and you walk through
-it to cross town. *B:* no, the palace goes on a hill with an ordinary bridge below. ([road](gilded-coast-road.jpg))
+1. **The palace is the bridge** (#3203, A). Ships sail under it and you walk through it to cross town.
+2. **The city is open to the sea, with no wall** (#3204, A).
+3. **The first sight is on foot, at the cliff's edge** (#3205, A). The road in stays shut until Ironhaven's story opens it;
+   until then the Coast is seen by link.
+4. **The crab lives in the wreck, and is climbed** (#3206, A).
 
-**2. Does the road in stay shut until Ironhaven's story opens it?** *A (pick):* yes, as you said for Ironhaven's own road;
-until then you see it by link. *B:* no, anyone may walk in. ([map](gilded-coast.jpg))
-
-**3. Which part is built first?** *A (pick):* the clifftop view, the main street and the palace. *B:* the harbour town, with
-your ship lying at the dock. ([from above](gilded-coast-city.jpg))
+Piece 0 is built (Session 3697): the land, the list of pieces and grey stand-ins for all of it. **What a piece is and what it
+must not touch: [gilded-coast-pieces.md](gilded-coast-pieces.md).** The numbers are now `src/world/coast-plan.js`'s; the three
+`gilded-coast-*.mjs` files here are the drawing they came from and are not kept in step. Piece 26 was added to the table above:
+the city by night.

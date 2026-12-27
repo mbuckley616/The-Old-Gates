@@ -64,6 +64,15 @@ try {
   const bad = all.filter((r) => !(r.ok && r.started && !r.dead && r.zone && r.near && r.hour && r.grounded));
   t.check(`all ${all.length} jumps stand the player where they say, alive, at their hour`, all.length >= 10 && bad.length === 0, JSON.stringify(bad));
 
+  /* a moving deck carries who stands on it (world/deck.js; Session 3698): through a turn at full sail the player, given no
+     key, stays on the plank they stood on; and with the flag gone nothing of the ship is left in the vale */
+  const deck = await page.evaluate(() => {
+    G.jump('ship-deck'); G.S.w.shipGuests = true; const s = G.sail, p = G.player, at = () => p.pos.clone().applyMatrix4(s.ship.deck.inv); s.trim(2); s.lash = 1; G.run(60, 1 / 30);
+    const a = at(), yaw = s.yaw; G.run(300, 1 / 30); const b = at(), o = { slid: +Math.hypot(a.x - b.x, a.z - b.z).toFixed(3), v: +s.v.toFixed(1), turned: +Math.abs(s.yaw - yaw).toFixed(2), on: p.grounded };
+    G.S.w.flags.ship = undefined; G.run(2, 1 / 30); return { ...o, gone: !s.on && !s.ship.root.parent && !p.deck };
+  });
+  t.check('the test ship under way and turning carries the player on the plank they stand on, and leaves nothing behind when she goes', deck.on && deck.slid < 0.05 && deck.v > 8 && deck.turned > 0.8 && deck.gone, JSON.stringify(deck));
+
   /* a blow's step stops at a drop (BRINK, actors/player.js; Session 3507): on the watchtower's top a tap of attack and
      then of heavy leaves you on it, where it walked you off, eleven metres and 35 health; walking off still falls */
   const brink = await page.evaluate(() => {
@@ -701,6 +710,8 @@ try {
     hold('forward'); G.run(75, H); G.hold('jump', true); G.run(240, H); p.pos.y += 40; const y0 = p.yaw;
     const one = (k, i, sg) => { hold(k); G.run(100, H); const v = vel(), hd = at('chest'), ft = at('footR'), fl = at('footL'); return [p.gliding && Math.abs(v[i] * sg - 5.5) < 0.3 && Math.abs(v[1 - i]) < 0.4, hd[i] * sg > 0.08, (ft[i] + fl[i]) / 2 * sg < -0.2, Math.abs(p.yaw - y0) < 0.05, Math.abs(p.vel.y + 1.5) < 0.1].join(); };
     hold(); G.run(150, H); out.back = one('back', 1, -1); out.left = one('left', 0, -1); out.right = one('right', 0, 1);
+    /* the sprint held goes faster that way too, for the magicka the flight's costs (his note of 27 Dec 2026; Session 3711) */
+    out.fast = ['back', 'left'].map((k) => { p.pos.y += 40; hold(k); G.hold('sprint', true); G.run(100, H); const m = p.mp; G.run(30, H); const v = vel(); G.hold('sprint', false); return [Math.abs(k === 'back' ? v[1] + 7.7 : v[0] + 8.8) < 0.3, Math.abs(m - p.mp - 5.625) < 0.3].join(); }).join();
     hold(); G.run(90, H); const hangs = () => { const it = p.anim.item; return it.parent === p.rig.bones.hips ? new THREE.Vector3(0, 0, -1).applyQuaternion(it.quaternion).z : NaN; }, z0 = hangs();
     hold('forward'); G.run(150, H); out.sword = z0 > 0.3 && hangs() < z0 - 0.15;   /* the blade at the hip hangs, and in flight lies back along the leg (Session 3686) */
     hold('back'); G.run(20, H); const a = vel()[1]; G.run(100, H); out.brake = a > 4 && a < 11 && vel()[1] < -5;
@@ -709,7 +720,7 @@ try {
     out.wall = [p.gliding, Math.hypot(p.pos.x - T.x, p.pos.z - T.z) > 2, p.gone < 3 /* along the rock's uneven side */, in_('head'), in_('chest')].join(); out.pace = +p.gone.toFixed(2);
     G.hold('jump', false); hold(); G.jump('crypt'); G.run(30, 1 / 30); return out;
   });
-  t.check('a floating glider drifts back or to a side at about half the pace of flight, facing where it did, its chest ahead and its feet behind; back at full speed brakes first, a wall behind stops it, and the blade at the hip trails in flight', drift.back === 'true,true,true,true,true' && drift.left === drift.back && drift.right === drift.back
+  t.check('a floating glider drifts back or to a side at about half the pace of flight, facing where it did, its chest ahead and its feet behind; with the sprint held it goes faster, for more magicka; back at full speed brakes first, a wall behind stops it, and the blade at the hip trails in flight', drift.fast === 'true,true,true,true' && drift.back === 'true,true,true,true,true' && drift.left === drift.back && drift.right === drift.back
     && drift.brake && drift.sword && drift.wall === 'true,true,true,false,false', JSON.stringify(drift));
   // the great jump is a prototype that only a jump-in grants (Session 3325; his words of 20 Dec 2026): a tap is the plain
   // jump, a hold draws magicka and the magicka is the height, the leap is steered, and its own fall does no harm (his A

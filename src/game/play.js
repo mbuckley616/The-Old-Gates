@@ -75,7 +75,7 @@ export const after = (sec, fn) => timers.push({ t: sec, fn });
 G.enemyNear = () => fighting(32);
 /* the rest you stand at, or null: where the flask's page may be opened from the pack (ui/panels.js; Session 3458) */
 G.restNear = () => { const p = G.player; if (Rest.on) return Rest.place;   /* (one who is resting is at a rest point, a bed too: game/rest.js) */ return (p && spots.find((s) => s.act === 'rest' && s.zone === G.zone && Math.hypot(s.x - p.pos.x, s.z - p.pos.z) < s.r + 1)) || null; };
-const cityMix = (m) => (G.IronAlive ? G.IronAlive.mix(m) : m);   /* Ironhaven's own bed laid over the open air's (world/ironhaven-alive.js; Session 3568) */
+const cityMix = (m) => { const a = G.IronAlive ? G.IronAlive.mix(m) : m; return G.Coast ? G.Coast.mix(a) : a; };   /* Ironhaven's own bed laid over the open air's (world/ironhaven-alive.js; Session 3568) */
 const fighting = (r = 18) => { const p = G.player; return G.foes.some((f) => !f.dead && f.ai === 'fight' && f.zone === G.zone && f.dist(p) < r); };
 
 // ---- things in the world you can open or gather
@@ -154,7 +154,7 @@ function scan(saddle) {   /* (`saddle`: what is in reach of one on a horse, who 
     if (Math.abs(p.pos.y - f.pos.y) < STOREY) test(f.pos.x, f.pos.z, 3.6, { type: 'talk', npc: f, label: 'Talk to ' + f.name });
   }
   if (!fight && G.patrolTalk) for (const w of G.patrolTalk(p)) test(w.pos.x, w.pos.z, 3, { type: 'talk', npc: w, label: 'Talk to the soldier' });   /* the Crown's patrol on the road (world/patrol.js; Session 3532) */
-  for (const s of spots) { if (s.zone !== G.zone || (G.burned && G.burned.off(s)) /* the village is burned (world/burned.js; Session 3687) */ || (fight && s.act !== 'leave' && s.act !== 'enter' && !s.door /* `door`: a room's own way in or out (world/gate2.js; Session 3437) */) || (s.when && !s.when()) /* `when`: a spot that is there only some of the time (the same) */ || (s.y !== undefined && Math.abs(p.pos.y - s.y) > CHEST_REACH) /* a spot with a height is offered only to one who stands level with it: the old road's milestone, 58 m over the bay */) continue; test(s.x, s.z, s.r, { type: 'spot', s, label: s.label }); }
+  for (const s of spots) { if (s.zone !== G.zone || (G.burned && !s.ruin && G.burned.off(s)) /* the village is burned (world/burned.js; Session 3687) */ || (fight && s.act !== 'leave' && s.act !== 'enter' && !s.door /* `door`: a room's own way in or out (world/gate2.js; Session 3437) */) || (s.when && !s.when()) /* `when`: a spot that is there only some of the time (the same) */ || (s.y !== undefined && Math.abs(p.pos.y - s.y) > CHEST_REACH) /* a spot with a height is offered only to one who stands level with it: the old road's milestone, 58 m over the bay */) continue; test(s.x, s.z, s.r, { type: 'spot', s, label: s.label }); }
   /* a chest is offered only to one who stands about level with it (Session 3338): the scan measured across the ground
      alone, so one on the roof of the outlaws' store was offered the chest on the loft overhead */
   for (const c of chests) if (!c.open && c.zone === G.zone && Math.abs(p.pos.y - c.group.position.y) < CHEST_REACH) test(c.def.x, c.def.z, 2.1, { type: 'chest', c, label: lockOf(c.def) ? 'Pick the lock' : c.def.small ? 'Open the box' : 'Open the chest' });
@@ -543,7 +543,7 @@ export const Play = {
     const later = (fn) => Promise.resolve().then(fn);
     G.on('shop', (id) => later(() => { Talk.close(); G.Panels?.open('shop', id); }));
     G.on('rest', (where) => later(() => { Talk.close(); rest(where); }));
-    G.on('ending', () => later(() => { Talk.close(); Save.write(); if (G.Panels) G.Panels.open('ending'); else G.emit('banner', 'North, to Ironhaven', 'Here this telling ends, for now.'); }));
+    G.on('ending', () => later(() => { Talk.close(); Save.write(); if (G.act && G.act.on) return; /* the road goes on (game/act-one.js) */ if (G.Panels) G.Panels.open('ending'); else G.emit('banner', 'North, to Ironhaven', 'Here this telling ends, for now.'); }));
     G.on('read', (it) => G.Panels?.open('book', it));
     G.on('respawn', respawn);
     G.on('newGame', (make) => startNew(make));
@@ -595,17 +595,17 @@ export const Play = {
     }
     for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= dt; if (timers[i].t <= 0) { const f = timers[i].fn; timers.splice(i, 1); f(); } }
     // the clock, and what your choice did to the light
-    const h = G.sky.hour; if (h < lastHour - 12) S.w.day++; lastHour = h; S.w.hour = h; Market.tick(); Lodgings.tick(p, dt);
+    const h = G.sky.hour; if (h < lastHour - 12) S.w.day++; lastHour = h; S.w.hour = h; Market.tick(); Lodgings.tick(p, dt); if (G.act) G.act.tick(dt);   /* the first act joined (Session 3700) */
     cor = damp(cor, S.w.corrupt / 3, 0.35, dt); U.uCorrupt.value = cor; G.sky.cover = 0.5 - 0.17 * cor;
     // the way out of a region, walked
     if (!busy && !p.dead && G.control && !G.opening && isOpen(G.zone)) { const q = G.ride && G.ride.phase ? G.ride.lead() : p.pos /* (a horse is taken through a little sooner, by its pace: Session 3578) */, w = wayAt(q.x, q.z); if (w) travel(w); }
     /* and an edge that is no way: the wind off it turns you back (world/regions.js, `edgeWind`), and says so once each
        time you come into it */
-    edge = !p.dead && !G.opening && isOpen(G.zone) ? edgeWind(p.pos.x, p.pos.z, WIND) : 0; p.blow = edge > 0 ? WIND : Zones[G.zone].tide ? Zones[G.zone].tide.flow(p) : Zones[G.zone].air ? Zones[G.zone].air(p, dt) : null /* what moving water carries (Session 3619), and the Wind gate's wisps (3667, on its test links alone) */;
+    edge = !p.dead && !G.opening && isOpen(G.zone) && !Zones[G.zone].wide ? edgeWind(p.pos.x, p.pos.z, WIND) : 0; p.blow = edge > 0 ? WIND : Zones[G.zone].tide ? Zones[G.zone].tide.flow(p) : Zones[G.zone].air ? Zones[G.zone].air(p, dt) : null /* what moving water carries (Session 3619), and the Wind gate's wisps (3667, on its test links alone) */;
     if (edge > 0.3 && !edgeSaid) { edgeSaid = true; G.emit('note', EDGE_LINE); } else if (edge < 0.05) edgeSaid = false;
     // reach
     Rest.update(dt, real);   /* one who rests: the way down, the leaf, the hours passing (game/rest.js) */
-    const it = Rest.on ? null : (G.ride && G.ride.prompt(scan)) || scan(); G.prompt = it;   /* (a horse to get up on or down from: game/ride.js, Session 3517) */
+    const it = Rest.on ? null : (G.sail && G.sail.prompt()) || (G.ride && G.ride.prompt(scan)) || scan(); G.prompt = it;   /* (a horse to get up on or down from: game/ride.js, Session 3517) */
     if (it && Input.pressed('interact')) { if (it.go) it.go(); else use(it); }
     for (const c of chests) if (c.open && c.k < 1) { c.k = Math.min(1, c.k + dt * 2.2); c.lid.rotation.x = (1 - (1 - c.k) ** 3) * 1.9; }
     if (stage('out_of_dark') === 10 && Math.hypot(p.pos.x + 40, p.pos.z - 150) < 64) setStage('out_of_dark', 100);

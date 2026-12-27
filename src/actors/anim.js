@@ -478,17 +478,17 @@ export class HumanAnim {
       this.landK = Math.max(0, this.landK - dt / 0.55);
     }
     if (mode === 'glide') {
-      // lying on the air: the arms out to hold the cloak wide, the legs trailing, the head up to see the way. Nothing
+      // lying on the air: the arms out to steer by, the hands open, the legs trailing, the head up to see the way. Nothing
       // of it is held dead still (his note of 9 Dec): the legs and the arms drift a little on the air, each at a slow
       // pace of its own, and in a bank the inside knee is drawn up and the inside elbow bent
       const T = this.t, a = this.air ? this.air.roll : 0, kr = Math.max(0, a) / 0.6, kl = Math.max(0, -a) / 0.6;
       fw = 1; this.fspace = 1;
       this.f0.set(0.11 + a * 0.07 + Math.sin(T * 1.1) * 0.014, -0.84 + kr * 0.09 + Math.sin(T * 0.9 + 0.7) * 0.02, 0.04 + Math.sin(T * 1.7) * 0.04 - kr * 0.05);
       this.f1.set(-0.11 + a * 0.07 + Math.sin(T * 1.3 + 2) * 0.014, -0.8 + kl * 0.09 + Math.sin(T * 0.8 + 2.6) * 0.02, -0.05 - Math.sin(T * 1.7 + 0.5) * 0.04 - kl * 0.05);
-      P.rw = 0; P.lw = 0; P.ab = 1.36; P.aR = 0.2 + Math.sin(T * 1.3 + 1) * 0.07; P.aL = 0.2 + Math.sin(T * 1.1 + 3.4) * 0.07;
-      P.eR = 0.16 + Math.sin(T * 0.9 + 0.3) * 0.07 + kr * 0.22; P.eL = 0.16 + Math.sin(T * 1.0 + 2.2) * 0.07 + kl * 0.22; P.lean = 0; P.crouch = 0; P.head = 0.9; P.twist = 0; snap = 9;
-      /* standing on the air, going nowhere (Session 3664): upright under the cloak, which the arms hold wide and a little up, the
-         legs hanging loose under it and swinging a hair, one knee a little bent, the head level */
+      P.rw = 0; P.lw = 0; /* the arms are glide-pose.js's */
+      P.lean = 0; P.crouch = 0; P.head = 0.9; P.twist = 0; snap = 9;
+      /* standing on the air, going nowhere (Session 3664): upright, the legs
+         hanging loose and swinging a hair, one knee a little bent, the head level */
       const V = s.hover || 0; if (V > 0.001) {
         P.head = lerp(P.head, 0.05, V);   /* the arms and the legs are actors/glide-pose.js's: the arms scull */
         this.f0.set(lerp(this.f0.x, 0.1 + Math.sin(T * 0.9) * 0.02, V), lerp(this.f0.y, -0.8 + Math.sin(T * 1.1) * 0.025, V), lerp(this.f0.z, -0.05 + Math.sin(T * 1.25) * 0.08, V)); this.f1.set(lerp(this.f1.x, -0.1 + Math.sin(T * 1.0 + 2) * 0.02, V), lerp(this.f1.y, -0.7 + Math.sin(T * 1.25 + 3.4) * 0.03, V), lerp(this.f1.z, 0.1 + Math.sin(T * 1.25 + 2.4) * 0.08, V));

@@ -245,6 +245,7 @@ export const HUD = {
     const out = [], a = active();
     for (let i = a.length - 1; i >= 0 && out.length < 4; i--) {
       const st = QUESTS[a[i]].stages[stage(a[i])], m = st && st.mark && MARKS[st.mark]; if (!m) continue;
+      const to = G.act && G.act.toward(st.mark, m); if (to === false) continue; if (to) { out.push({ x: to.x, z: to.z, main: out.length === 0 }); continue; }   /* across three regions and into rooms (game/act-one.js; Session 3700) */
       const here = (m.zone || 'vale') === G.zone;
       // from the vale, a mark inside the gate points at its door; from inside, a mark outside points at the way out
       /* and from another region, at the way back to the vale */

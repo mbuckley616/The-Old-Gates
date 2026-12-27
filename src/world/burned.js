@@ -259,7 +259,7 @@ function oratory(C, M, R) {
 }
 
 /* ------- putting one village by and standing the other in its place */
-let made = null, on = false, settleT = 9;
+let made = null, on = false, settleT = 9, hers = null;
 const kept = { fires: [], folk: [] };
 const STANDS = (id) => id === 'oratory' || (STATE[id] && STATE[id].stands);
 function make() {
@@ -267,7 +267,7 @@ function make() {
   for (const h of HOUSES) if (STATE[h.id]) house(C, M, E, h, src, R);
   about(C, M, E, src, R); oratory(C, M, R);
   /* the doors of the two that stand and are not let into: Edna's is shut, and hers alone */
-  { const h = HOUSES.find((q) => q.id === 'edna'), q = frameOf(h).out(doorX(h), -h.d / 2 + 0.1); Z.box(q[0], q[1], 0.6, 0.12, h.yaw, H(h.x, h.z) - 1, H(h.x, h.z) + 3); }
+  { const h = HOUSES.find((q) => q.id === 'edna'), q = frameOf(h).out(doorX(h), -h.d / 2 + 0.1); hers = Z.box(q[0], q[1], 0.6, 0.12, h.yaw, H(h.x, h.z) - 1, H(h.x, h.z) + 3); }
   g.add(C.mesh('burned:houses'), M.mesh('burned:about')); made = { g, floors: Z.floors.slice(f0), solids: [], old: [], oldFloors: [], air: new Air(E) }; g.add(made.air.group); G.scene.add(g);
   for (const s of SMOKES) s.y = H(s.x, s.z) + 1.2;
   /* whose each solid is, by its number: the new ones, and the old ones that are put by */
@@ -286,7 +286,7 @@ function set(want) {
     for (const k of ['fires', 'lamps', 'smokes']) for (const f of G.fx[k]) if (f.zone === 'vale' && inVillage(f.x, f.z)) { if (Math.hypot(f.x - ORATORY.x, f.z - ORATORY.z) < 8 || (Math.hypot(f.x + 80, f.z - 141) < 5 && k !== 'lamps')) continue; f.zone = ''; kept.fires.push(f); }
     for (const [k, L] of [['fires', FIRES]]) for (const f of L) { f.zone = 'vale'; if (!G.fx[k].includes(f)) G.fx[k].push(f); }
     /* its people: gone, or not to be seen, but for one, whom the canon puts at the oratory's altar */
-    for (const f of [...G.folk, ...G.town]) { if (/^(captain|guard)/.test(f.id)) continue; const o = { f, zone: f.zone, day: f.day, x: f.pos.x, y: f.pos.y, z: f.pos.z, yaw: f.yaw, mute: f.mute }; kept.folk.push(o); if (f.id === 'oswin') { const q = frameOf(ORATORY).out(0.2, 1.6); f.day = null; f.mute = true; f.pos.set(q[0], H(ORATORY.x, ORATORY.z) + 0.5, q[1]); f.pos.y = Z.groundAt(q[0], q[1], f.pos.y + 0.3); f.yaw = ORATORY.yaw + PI; } else { f.zone = ''; f.rig.root.visible = false; } }
+    for (const f of [...G.folk, ...G.town]) { if (f.apart || /^(captain|guard)/.test(f.id)) continue; const o = { f, zone: f.zone, day: f.day, x: f.pos.x, y: f.pos.y, z: f.pos.z, yaw: f.yaw, mute: f.mute }; kept.folk.push(o); if (f.id === 'oswin') { const q = frameOf(ORATORY).out(0.2, 1.6); f.day = null; f.mute = true; f.pos.set(q[0], H(ORATORY.x, ORATORY.z) + 0.5, q[1]); f.pos.y = Z.groundAt(q[0], q[1], f.pos.y + 0.3); f.yaw = ORATORY.yaw + PI; } else { f.zone = ''; f.rig.root.visible = false; } }
     kept.patrol = G.patrolOff; G.patrolOff = true; G.burned = Burned;
   } else {
     for (const f of kept.fires) f.zone = 'vale'; for (const f of FIRES) f.zone = '';
@@ -303,6 +303,8 @@ export const Burned = {
   over: 0, birdT: 9,   /* how far the morning has cleared, and when the bird is next heard */
   k: 0,   /* how near the village the eye is, 0 to 1 */
   get on() { return on; },
+  /* Edna's door, for those who may go in to her (world/act-one-people.js; Session 3700) */
+  letIn(k) { if (hers) hers.dead = !!k; for (const o of G.builtOf.vale.doors) if (o.id.startsWith('edna')) o.barred = !k; },
   /* a spot of the village's that is not there to use: all of them, but the oratory's own */
   off: (s) => inVillage(s.x, s.z) && Math.hypot(s.x - ORATORY.x, s.z - ORATORY.z) > 8,
   update(dt, camera) {
