@@ -11,6 +11,7 @@
 // changes": add it to the tables below. It opens the game in headless Chromium, as the suites do, and only reads.
 import fs from 'node:fs';
 import { open } from '../../tests/lib/kit.mjs';
+import { ACT, WHEN, DOES } from './act-talk.mjs';   /* the first act's, put into words by hand */
 
 // ---- reading a small expression: strings, templates, +, ?: and brackets. Anything else is kept as code
 const OPEN = '([{', CLOSE = ')]}';
@@ -62,11 +63,13 @@ const FLAGS = { torn: 'after you broke the ring', sealed: 'after you locked the 
 /* when a soldier of the Crown's patrol says each of his lines (PATROL_WHEN in src/game/quests.js; Session 3532) */
 const PATROL = { fought: 'just after a fight they helped you in', rain: 'in rain', bridge: 'on a bridge', night: 'at night', outlaws: 'on the forest road below Greywatch', gate: 'by the camp at the gate', town: 'near a town', bed: 'after two in the afternoon', wood: 'in the Deepwood' };
 const REMEMBER = { corwin_lied: 'Corwin remembers that you lied to him', corwin_trust: 'Corwin remembers it kindly', finn_tip: 'You now know of the box behind the waterfall', flask4: 'Your flask holds one more drink' };
+let acting = false;   /* while the first act's lines are being put into words */
 function words(K) {
   const job = (q) => '“' + ((K.quests[q] || {}).name || q) + '”', obj = (q, n) => ((K.quests[q] || {}).stages || {})[n] || '', item = (id) => K.items[id] || id;
   const at = (q, n, lead) => (obj(q, n) ? `${lead} the step “${obj(q, n)}” of the job ${job(q)}` : `${lead} a step of the job ${job(q)}`);
   const atom = (a) => {
     let m;
+    if (acting) for (const [re, w] of WHEN) if ((m = re.exec(a))) return typeof w === 'function' ? w(m) : w;
     if ((m = /^!S\.c\.met\.\w+$/.exec(a))) return 'the first time you speak';
     if ((m = /^S\.c\.met\.\w+$/.exec(a))) return 'once you have met';
     if ((m = /^q\('(\w+)'\) === 0$/.exec(a))) return `before you take the job ${job(m[1])}`;
@@ -88,18 +91,24 @@ function words(K) {
     if (a === '!!townHere()') return '';   /* the way is told only in a town, and that is where they are (game/askway.js; Session 3787) */
     unknown.add('when: ' + a); return 'in some cases';
   };
-  const when = (src) => src.split('&&').map((a) => atom(a.trim())).join(', and ');
+  const when = (src) => src.split('&&').map((a) => atom(a.trim())).filter(Boolean).join(', and ');
   // a tree of ?: over strings, as the versions of one line: [{ when, text }]. What is joined with + is one text, a
   // part that comes and goes shown in square brackets with its reason
   const hole = (code) => (/\.bed\b/.test(code) ? '[where they sleep tonight]' : /S\.c\.name/.test(code) ? (/toUpperCase/.test(code) ? '[YOUR NAME]' : '[your name]') : /\.n\b/.test(code) ? '[how many so far]' : '[…]');
   const inline = (t) => (t.s !== undefined ? t.s : t.code !== undefined ? hole(t.code) : t.cat ? t.cat.map(inline).join('') : (() => { const a = inline(t.a), b = inline(t.b); return (a ? `[${cap(when(t.if))}: ${a.trim()}] ` : '') + (b ? `[Otherwise: ${b.trim()}] ` : ''); })());
   const versions = (t, conds = []) => (t.if !== undefined && !t.cat ? [...versions(t.a, [...conds, when(t.if)]), ...versions(t.b, [...conds, null])] : [{ when: conds.filter(Boolean).join(', and '), text: inline(t), last: conds.length > 0 && conds[conds.length - 1] === null }]);
   const label = (x) => (x.last ? (x.when ? x.when + ', otherwise' : 'any other time') : x.when);
-  const say = (v) => (typeof v === 'string' ? [{ when: '', text: v }] : versions(parse(body(v.fn).expr || '\'\'')).map((x) => ({ when: label(x), text: x.text })));
+  /* a line that changes with what is in your hand (src/game/act-one-talk.js): a table of four, asked by `inHand` */
+  const HAND = /^\((\{[\s\S]*\})\)\[inHand\(\)\]$/;
+  const byHand = (v) => { const m = HAND.exec(body(v.fn).expr || ''); return m && Object.entries(new Function('return ' + m[1])()).map(([h, text]) => ({ when: `fighting with the ${h}`, text })); };
+  const say = (v) => (v && v.ways ? v.ways : v && v.fn && byHand(v)) || (typeof v === 'string' ? [{ when: '', text: v }] : versions(parse(body(v.fn).expr || '\'\'')).map((x) => ({ when: label(x), text: x.text })));
   const one = (st) => {
     let s = st.trim(), once = ''; if (!s) return null;
     if (s.startsWith('if')) { const p = s.indexOf('('); let d = 0, j = p; for (; j < s.length; j++) { if (s[j] === '(') d++; else if (s[j] === ')' && !--d) break; } s = s.slice(j + 1).trim(); once = ' (the first time only)'; }
     let m;
+    if ((m = /^Steps\.(\w+)(?:\(\))?$/.exec(s)) && DOES[m[1]]) return DOES[m[1]];
+    if (/^(heard\('[\w:]+'\)|saw\('\w+'\))$/.test(s)) return null;   /* only that it was said */
+    if (s === 'give_()') return 'The bars go up, and you may go in';
     if ((m = /^setStage\('(\w+)', (.+)\)$/.exec(s))) {
       const q = m[1], n = /^\d+$/.test(m[2]) ? +m[2] : null, first = Math.min(...Object.keys((K.quests[q] || {}).stages || { 0: 1 }).map(Number).filter((x) => x > 0));
       if (n === null) return `Moves the job ${job(q)} on`;
@@ -122,11 +131,11 @@ function words(K) {
     if (/p\.hp = p\.hpMax/.test(s)) return 'Heals you';
     if (/p\.stam = p\.stamMax/.test(s)) return 'Restores your stamina';
     if (/\.flasks = /.test(s)) return 'Refills your flasks';
-    if (/^(const p = G\.player|recalc\(\)|G\.fx\?\.heal\(p\)|say\('heal'\))$/.test(s)) return null;
+    if (/^(const p = G\.player|recalc\(\)|G\.fx\??\.heal\(p\)|say\('heal'\))$/.test(s)) return null;
     if (/^rentPage\('[\w-]+'\)$/.test(s)) return 'Opens the page for renting the room';
     unknown.add('does: ' + s); return 'Something else changes';
   };
-  const does = (fn) => { if (!fn) return []; const b = body(fn), src = b.stmts !== undefined ? b.stmts : b.expr, out = []; let at = 0; const cut = []; scan(src, (i, c) => { if (c === ';') cut.push(i); return false; }); for (const c of [...cut, src.length]) { const w = one(src.slice(at, c)); if (w && !out.includes(w)) out.push(w); at = c + 1; } return out; };
+  const does = (fn) => { if (!fn) return []; const b = body(fn), src = b.stmts !== undefined ? b.stmts : b.expr, out = []; let at = 0; const cut = []; scan(src, (i, c) => { if (c === ';') cut.push(i); return false; }); for (const c of [...cut, src.length]) { for (const w of [one(src.slice(at, c))].flat()) if (w && !out.includes(w)) out.push(w); at = c + 1; } return out; };
   const starts = (fn) => versions(parse(body(fn).expr || '\'\'')).map((x) => ({ when: label(x), to: x.text }));
   return { when, say, does, starts };
 }
@@ -150,7 +159,15 @@ async function read() {
       const items = {}; for (const i in St.ITEMS) items[i] = St.ITEMS[i].name || i;
       const O = await import('./src/game/opening.js');
       const b = document.getElementById('build');
-      return { talk, quests, items, opening: { says: O.SAYS, wants: O.WANTS }, build: b ? b.textContent.replace(/^build\s+/, '') : '' };
+      /* the first act's trees (src/game/act-one-talk.js), read with the act begun: whose they are is `ACT` in act-talk.mjs */
+      G.noDraw = true; G.jump('act-one'); for (let i = 0; i < 600 && !(G.S.w.flags && G.S.w.flags.act); i++) { G.run(1, 1 / 30); await new Promise((r) => setTimeout(r, 20)); }
+      const A = await import('./src/game/act-one-talk.js'), { Steps } = await import('./src/game/act-one.js'), step = new Map(Object.entries(Steps).map(([k, v]) => [v, k]));
+      const run = (v) => (v ? step.has(v) ? `() => Steps.${step.get(v)}()` : v.toString() : null), flags = G.S.w.flags, act = {};
+      /* a line worked out by a function is given its words as they come out too, for one whose source cannot be read */
+      const line = (v) => { if (typeof v !== 'function') return v; const say = () => { try { return String(v()); } catch (e) { return ''; } }, now = say(), had = flags.torn; flags.torn = true; const torn = say(); flags.torn = had; return { fn: v.toString(), now, torn: torn === now ? '' : torn }; };
+      const trees = { bram: A.talkFor('bram').nodes, edna: A.talkFor('edna').nodes, corwin: A.talkFor('corwin').nodes, street: A.STREET, thurstan: A.TALKS.thurstan.nodes, ronan: A.TALKS.captain.nodes, after: A.TALKS.oswin.nodes, brynn: A.TALKS.brynn.nodes };
+      for (const id in trees) { act[id] = {}; for (const n in trees[id]) { const x = trees[id][n]; act[id][n] = { text: line(x[0]), enter: run(x[2]), seen: x[3] ? line(x[3]) : null, opts: (x[1] || []).map((o) => ({ label: line(o[0]), to: f(o[1]), when: src(o[2]), does: run(o[3]) })) }; } }
+      return { talk, act, quests, items, opening: { says: O.SAYS, wants: O.WANTS }, build: b ? b.textContent.replace(/^build\s+/, '') : '' };
     });
   } finally { await game.close(); }
 }
@@ -170,6 +187,31 @@ for (const id in K.talk) {
   }
   docs['talk/' + id] = { name: t.name, title: t.title, kind: 'game', order: order++, build: K.build, at: now, src: 'src/game/quests.js', starts: W.starts(t.root), nodes };
 }
+// The first act's: the same trees, spoken instead of the ordinary ones while it runs. Only what can be come to from the lines
+// that open a talk is shown (Corwin's holds his ordinary lines as well), and the answers in brackets are things you do.
+acting = true;
+{
+  let at = 0;
+  for (const id in ACT) {
+    const t = ACT[id], tree = K.act[id], nodes = {}, todo = t.starts.map(([to]) => to);
+    if (!tree) { console.error('the act has no talk called ' + id); continue; }
+    /* its words: put into plain ones as any other's, and where the source cannot be read, as they came out */
+    const text = (v) => { if (!v || !v.fn) return W.say(v || ''); if (v.torn) return [{ when: 'After you took from the ring', text: v.torn }, { when: 'any other time', text: v.now }]; const w = W.say(v); return w.some((x) => !x.text || x.text.includes('[…]')) ? [{ when: '', text: v.now }] : w; };
+    while (todo.length) {
+      const n = todo.shift(); if (nodes[n]) continue; const x = tree[n]; if (!x) { console.error(`the act: ${id} has no line called ${n}`); continue; }
+      const say = text(x.text), opts = x.opts.map((o) => {
+        const label = text(o.label).map((v) => v.text).join(' / '), to = o.to && o.to.fn ? null : o.to || null;
+        if (to) todo.push(to);
+        return { label, to, when: o.when ? W.when(body(o.when).expr || '') : '', does: W.does(o.does), act: label[0] === '(' };
+      });
+      nodes[n] = { ...(x.seen ? { tell: text(x.seen) } : {}), say, does: W.does(x.enter), opts };
+      lines += say.length; choices += opts.length;
+    }
+    docs['talk/act-' + id] = { name: t.name, title: t.title, kind: 'game', order: 60 + at++, build: K.build, at: now, src: 'src/game/act-one-talk.js', starts: t.starts.map(([to, when]) => ({ to, when })), nodes };
+    for (const n in tree) if (!nodes[n] && id !== 'corwin') console.error(`the act: nothing leads to ${id}'s line ${n}`);
+  }
+}
+acting = false;
 // The opening is not a conversation the game keeps as a tree: one voice says its lines (SAYS and WANTS in
 // src/game/opening.js), and what you do between them (type a name, take a weapon, say what you want) moves it on. It is
 // laid out as one all the same, so that its words can be read and changed in the same place.
