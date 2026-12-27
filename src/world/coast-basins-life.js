@@ -107,6 +107,19 @@ function yardLitter(M) {
   /* the wall */
   let a = 495; for (const [b, c] of [...GATES, [655, 655]]) { const n = Math.round((b - a) / 5); for (let i = 0; i < n; i++) { const w = (b - a) / n, u = a + w * (i + 0.5), h = 0.43 + R() * 0.05; M.at(u, TOP, 287.2).ink(pick(R, [C.stone, 0xd0be96, 0xdccca6]), S.stone, 0.05).box(0, h - 0.1, 0, w / 2, h + 0.1, 0.24, 0, 0.88); M.ink(C.cope, S.slab, 0.05).box(0, h * 2 + 0.05, 0, w / 2 + 0.01, 0.06, 0.3); M.sol(0, h, 0, w / 2, h + 0.1, 0.27); } for (const x of c > b ? [b, c] : [b]) M.at(x, TOP, 287.2).ink(C.stone, S.plain, 0.05).blk(0, 0.7, 0, 0.32, 0.8, 0.32).ink(C.cope).box(0, 1.56, 0, 0.4, 0.09, 0.4); a = c; }
 }
+/* the trees on the quays: a clipped plane in a ring of stone, its leaves turned out from a dark middle */
+const TREES = [[553, 50.8], [597, 50.8], [640, 50.6], [560, 73.4], [622, 124.4], [595, 124.4], [556, 147.4], [648, 147.6], [642, 199], [600, 199], [582, 170.4], [622, 170.4], [500.6, 66], [500.6, 130], [500.6, 200], [524, 114], [524, 158], [516, 48], [524, 238], [560, 246], [604, 246]];
+function tree(M, x, z) {
+  const R = M.R, h = 2.5 + R() * 0.5, r = 1.75 + R() * 0.45, y = h + r * 0.8; M.at(x, TOP, z, R() * 6); M.ink(C.cope, S.plain, 0.04); for (let i = 0; i < 8; i++) { const a = (i * P) / 4; M.box(Math.sin(a) * 0.72, 0.09, Math.cos(a) * 0.72, 0.29, 0.1, 0.1, a); }
+  M.ink(0x7d6a52, S.plain, 0.1).drum(0, 0, 0, 0.19, 0.14, h, 7, false); M.post(0, 0, 0, 0.22, h); for (let i = 0; i < 4; i++) { const a = i * 1.6 + R(); M.bar([0, h - 0.2, 0], [Math.sin(a) * r * 0.6, y, Math.cos(a) * r * 0.6], 0.08, 0.04); }
+  M.ink(0x33421f, S.cloth, 0.1).lump(0, y, 0, r * 0.76, r * 0.6, r * 0.76, 8, 5, 0.12);
+  for (let i = 0, n = 150; i < n; i++) { const v = 1 - (2 * (i + 0.5)) / n, a = i * 2.39996, w = Math.sqrt(1 - v * v), k = 0.78 + R() * 0.28, X = [w * Math.sin(a), v, w * Math.cos(a)], c = [X[0] * r * k, y + v * r * 0.8 * k, X[2] * r * k], T0 = [Math.cos(a), 0, -Math.sin(a)], B = [X[1] * T0[2] - X[2] * T0[1], X[2] * T0[0] - X[0] * T0[2], X[0] * T0[1] - X[1] * T0[0]], g = 0.24 + R() * 0.16, q = R() * 6, cs = Math.cos(q) * g, sn = Math.sin(q) * g, V = (e, f, o) => [0, 1, 2].map((j) => c[j] + T0[j] * e + B[j] * f + X[j] * o), l = 0.62 + 0.38 * (v * 0.5 + 0.5);
+    M.ink(pick(R, [C.leaf, C.leaf2, 0x6d7d3c, 0x5c7034]), S.cloth, 0.2).quad(V(-cs - sn, cs - sn, 0.1), V(-cs + sn, -cs - sn, -0.05), V(cs + sn, sn - cs, 0.1), V(cs - sn, cs + sn, -0.05), l, l, l, l); }
+}
+/* what climbs the houses: from the paving to over the first windows, at a corner */
+function climbers(M, houses) {
+  const R = M.R; let k = 0; for (const h of houses) { if (h.arcade || h.di === undefined || R() > 0.3 || k > 13) continue; k++; const s = h.di * 2 > h.w / h.bw ? -1 : 1, H = 4 + R() * 3; M.at(h.x, h.F, h.z, h.yaw); vine(M, R, s * (h.w / 2 - 0.55), H, H, h.zf + 0.02); vine(M, R, s * (h.w / 2 - 1.1), H * 0.8, H * 0.45, h.zf + 0.02); M.ink(0x5f4d38, S.plain).bar([s * (h.w / 2 - 0.5), 0, h.zf + 0.05], [s * (h.w / 2 - 0.6), H * 0.8, h.zf + 0.04], 0.045, 0.02); }
+}
 /* ---------------- everywhere ---------------- */
 export function life(M, houses) {
   const R = rng('coast:basins:life'), lit = []; M.R = R;
@@ -117,7 +130,7 @@ export function life(M, houses) {
   nets(M, 584, 201, P, 3.2); nets(M, 663, 206 - 12, P / 2, 5); nets(M, 502.2, 142, P / 2, 5); nets(M, 636, 24, 0.4, 5); nets(M, 640, 256, 0, 6); nets(M, 664 - 1.6, 246, P / 2, 5);
   baskets(M, 660.6, 200.5, 0.4, true); baskets(M, 503.4, 146.6, 1, true); handcart(M, 572, 98, 1.4); handcart(M, 610, 174, -1.7); handcart(M, 634, 262, 2.6); handcart(M, 508, 24, 1.1); anchor(M, 505, 44, 0.5); anchor(M, 655, 262, 1.9); anchor(M, 562, 24.6, 1.3);
   sheet(M, 510, 268, 0.12, 4.4, C.sail); sheet(M, 521, 274, 0.12, 4.4, 0xb8674a); sheet(M, 509, 279.5, 0.12, 4.4, 0xe0cfa4);
-  timbers(M, 583, 263.5, 0.05, 3.2); timbers(M, 575, 268, 0.1, 2.6); timbers(M, 636, 281, 0, 3.4); shipyard(M); ropewalk(M); yardLitter(M); M.at(0, 0, 0);
+  timbers(M, 583, 263.5, 0.05, 3.2); timbers(M, 575, 268, 0.1, 2.6); timbers(M, 636, 281, 0, 3.4); shipyard(M); ropewalk(M); yardLitter(M); for (const [x, z] of TREES) tree(M, x, z); climbers(M, houses); M.at(0, 0, 0);
   /* washing over the terraces' arches and between the poles of the high one */
   for (const [z0, z1, x, y] of [[46, 56, 490.4, 15.2], [66, 77, 490.4, 15.2], [146, 158, 490.2, 15.2], [176, 187, 484.6, 25.2], [70, 82, 484.6, 25.2], [204, 214, 490.4, 15.2]]) { for (const z of [z0, z1]) M.at(x, y - 3.2, z).ink(C.grey, S.wood).cyl(0, 0, 0, 0.07, 0.05, 3.3, 6, true, false); washing(M, [x, y, z0], [x, y, z1], 0.45); }
   /* pots of green and benches on the terraces; a trellis with a vine over a table on the bastion */
