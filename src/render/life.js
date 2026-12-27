@@ -9,6 +9,7 @@
 //   fewer in rain.
 // - Fish hold against the current in the river, a shadow under the water, and now and then one leaps. One draw, drawn
 //   after the water, so a fish is dimmed by the water over it.
+import { tickPerched } from './perched.js';
 import * as Land from '../world/land.js';
 import { HOUSES } from '../world/layout.js';
 import { U, HEAD, FOG, lambert, mergeGeos, paint } from './shared.js';
@@ -404,6 +405,7 @@ export class Lives {
   graze() { if (this.now) this.now.graze(); }
   /* zone: where the eye is; open: under the sky there, and no glass */
   update(dt, camera, p, zone, open, night, fx) {
+    tickPerched(dt, camera, p, zone, open);   /* the birds that sit about a place (render/perched.js; Session 3795) */
     for (const id in this.of) { const L = this.of[id]; L.update(dt, camera, p, open && L === this.now && zone === id, night, fx); }
   }
 }

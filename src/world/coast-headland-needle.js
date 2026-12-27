@@ -6,6 +6,7 @@
    out here and gone there, with ledges, and only the first hangs out over the sea, and on one side. Solid as it is drawn:
    each course a ring of wedges. A ledge is stood on, and the next is three metres
    up at the least, which nothing climbs */
+import { perch } from '../render/perched.js';
 import { material } from '../render/terrain.js';
 import { Mesher, SURF } from './kit.js';
 import { rng, hash2 } from '../core/util.js';
@@ -68,13 +69,14 @@ export function buildNeedle(g, zone, N, def) {
   /* what lives on it: grass and thrift on the heads and wherever a course stands out; gulls sitting; blocks awash at its foot */
   const M = new Mesher(3714), R = rng('coast:headland:needle:green'), S = SURF.cloth, inside = (q, x, z, k) => { const dx = x - q.P.x, dz = z - q.P.z, a = Math.atan2(dz, dx); return Math.hypot(dx, dz) < q.rad(a, q.P.top - 0.1, q.last) * k; };
   const tuft = (x, y, z, s, pink) => { M.at(N.x + x, y, N.z + z, R() * 3).ink(pink ? 0xcf90a6 : [0x66793f, 0x73844a, 0x5a7038][Math.floor(R() * 3)], S, 0.2); for (let i = 0; i < 5; i++) { const a = i * 1.26 + R(), l = s * R.range(0.6, 1.2), dx = Math.cos(a), dz = Math.sin(a), A = [dx * 0.1 - dz * 0.06, 0, dz * 0.1 + dx * 0.06], B = [dx * 0.1 + dz * 0.06, 0, dz * 0.1 - dx * 0.06], T = [dx * l * 0.5, l, dz * l * 0.5]; M.tri(A, B, T, 0.6, 0.6, 1.1).tri(B, A, T, 0.6, 0.6, 1.1); } };
-  const gull = (x, y, z, yaw) => { M.at(N.x + x, y, N.z + z, yaw).ink(0xe9e8e2, SURF.plaster, 0.04).box(0, 0.16, 0, 0.09, 0.09, 0.2).box(0, 0.32, 0.16, 0.055, 0.06, 0.07).ink(0x9aa0a6, SURF.plaster, 0.04).box(0, 0.22, -0.06, 0.1, 0.06, 0.22).ink(0xd9a13a, SURF.plaster, 0).box(0, 0.31, 0.26, 0.02, 0.02, 0.05); };
+  const gulls = [], gull = (x, y, z, yaw) => { gulls.push([N.x + x, y, N.z + z, yaw]); };
   Q.forEach((q, i) => {
     for (let k = 0, n = [130, 45, 50][i]; k < n; k++) { const a = R() * TAU, r = Math.sqrt(R()) * 0.94, p = q.rim(a, r); if (i === 0 && inside(Q[1], p[0], p[1], 1.05)) continue; tuft(p[0], q.P.top, p[1], R.range(0.2, 0.55), k % 4 === 0); }
     for (let c = 4; c < q.last; c++) for (let j = 0; j < 40; j++) { const a = R() * TAU, y = q.C[c + 1], lo = q.rad(a, y - 0.2, c), hi = q.rad(a, y + 0.2, c + 1); if (y < 7 || lo - hi < 0.4) continue; const r = (lo + hi) / 2, x = q.P.x + Math.cos(a) * r, z = q.P.z + Math.sin(a) * r; if (Q.some((o) => o !== q && o.P.top > y && inside(o, x, z, 1.02))) continue; if (R() < 0.13) gull(x, y, z, R() * TAU); else tuft(x, y, z, R.range(0.3, 0.8), R() < 0.2); }
   });
   for (let k = 0; k < 4; k++) { const p = Q[1].rim(k * 1.7 + 0.4, 0.8); gull(p[0], Q[1].P.top, p[1], k * 2); }
   const GREY = [0x6f6b61, 0x77736a, 0x67645c]; for (let i = 0; i < 8; i++) { const a = i * 0.8 + R.range(-0.2, 0.2), r = R.range(20.5, 25), s = R.range(1.1, 2.4), x = N.x + Math.cos(a) * r, z = N.z + Math.sin(a) * r, yaw = R.range(0, 3), t = R.range(0.2, 1.3), hx = s * R.range(1, 1.4); M.at(x, 0, z, yaw).ink(GREY[i % 3], SURF.block, 0.1).box(0, t - 4, 0, hx, 4, s, 0, 0.5); zone.box(x, z, hx, s, yaw, -8, t - 0.02); zone.floor(x, z, hx, s, yaw, t); }
+  perch({ region: 'coast', id: 'coast:headland:needle:gulls', kind: 'gull', at: gulls });   /* they go up as you come in to land (render/perched.js; Session 3795) */
   const G = M.mesh('coast:headland:needle:green'); g.add(G);
   return { id: 'coast:headland:needle', x: N.x - 3.2, z: N.z + 3.4, yaw: 1.05, reach: 3 };
 }
