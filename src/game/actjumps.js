@@ -7,7 +7,7 @@ import { Steps, SPINE, looked, saw, begin, LEAVE, LIT, PAPER } from './act-one.j
 import { GATE2 } from '../world/gate2.js';
 import { SITES, TALL, tallAt } from '../world/layout.js';
 
-const N = 0, W = Math.PI / 2;
+const N = 0, W = Math.PI / 2, beside = ([x, z, yaw], d = 1.1) => [x + Math.cos(yaw) * d, z - Math.sin(yaw) * d, yaw];
 export const actJumps = ({ before, facing, arrived, seasoned, wake, carry, hand, met, grise }) => {
   /* Bram's errand in hand and nothing done of it: the village walked down to, his forge hammer in the pack */
   const sent = () => { begin(); arrived(); met('bram'); setStage('first_blood', 10); give('smith_hammer', 1, true); };
@@ -28,7 +28,7 @@ export const actJumps = ({ before, facing, arrived, seasoned, wake, carry, hand,
     'act-warden': { name: 'The first act: turned away', what: 'A test: before the great north door at the head of the vale, early in the act. It is barred, and Captain Ronan stands in front of it. Try to go in. (Strike him three times and he fights. He is far too strong for you here.)', hour: 9.5, quest: true, say: 'Try the door.', at: [SITES.gate.x, -449, N], setup: sent },
     'act-ring': { name: 'The first act: the first ring', what: 'A test: the last room of the small gate in the Deepwood, its keeper beaten. The ring of marks is in the floor before you: mend it or take from it.', quest: true, say: 'Examine the ring of marks.', zone: 'gate2', at: [GATE2.forge.x, GATE2.forge.z - 9, Math.PI], setup: small },
     'act-one': { name: 'The first act, from Corwin', what: 'A test: the first act’s second half as one story. You are beside Corwin, at Ashenmoor’s east edge, with Edna’s account. Give it to him, take the north road through the Deepwood to Ironhaven, and follow the quests: one dungeon, home to the great gate, the second dungeon, and home again. Open this link again and you go on from your last save. With &fresh=1 after it, it begins over.', hour: 10, quest: true, lives: 'act.one',
-      say: 'Talk to Corwin. The road north is open.', at: before('corwin'), setup() { vale(); S.w.restAt = 'inn'; } },
+      say: 'Talk to Corwin. The road north is open.', at: beside(before('corwin', 2.4)) /* (straight before him, your own head hid him) */, setup() { vale(); S.w.restAt = 'inn'; } },
     'act-road': { name: 'The first act: the road north', what: 'A test: the Deepwood’s north road, before the Crown’s post on it, with Corwin’s word to carry to Ironhaven. The post’s gate, shut until now, is open. Walk through it and on north, into the city’s country.', hour: 10, quest: true,
       say: 'Go north through the gate.', zone: 'deepwood', at: grise, setup: road },
     'act-herald': { ...desk, name: 'The first act: Aldwyn', what: 'A test: the room over the Royal Herald’s hall in Ironhaven. Aldwyn is before you. Tell him what Edna saw. He sends you to the Crypt of Embers.', say: 'Talk to Aldwyn.', setup: road },
