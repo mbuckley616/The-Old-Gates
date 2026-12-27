@@ -177,16 +177,18 @@ export const Sail = {
   vault(dt) {
     const p = G.player, d = this.ship.deck; let q = this.leap;
     if (q) {
-      if (p.dead || p.down || p.mode !== 'move' || p.grounded || G.t > q.end + 1) { if (p.grounded && q.t > 0.1) say('step_wood', p.pos, 1); this.leap = null; return; }
+      if (p.dead || p.down || p.mode !== 'move' || p.grounded || G.t > q.end + 1) { if (p.grounded && q.t > 0.1) { say('step_wood', p.pos, 1); p.vel.x *= 0.2; p.vel.z *= 0.2; } this.leap = null; return; }
       q.t += dt; const left = Math.max(q.end - G.t, 0.08); d.world(q.x, q.y, q.z, _a); p.vel.x = clamp((_a.x - p.pos.x) / left, -16, 16); p.vel.z = clamp((_a.z - p.pos.z) / left, -16, 16); return;
     }
     if (!p.icy || !p.grounded || p.deck === d || p.mode !== 'move' || p.act || p.dead || !G.control || G.paused) return;
-    const v = Math.hypot(p.vel.x, p.vel.z), l = d.local(p.pos, _a), out = outside(l.x, l.z); if (v < 2 || out < 0.2 || out > clamp(v * 0.42, 1.6, 7)) return;
+    const v = Math.hypot(p.vel.x, p.vel.z), l = d.local(p.pos, _a), out = outside(l.x, l.z); if (out > clamp(v * 0.42, 1.6, 7)) { this.press = 0; return; }
+    /* stopped against her, and still holding on at her: a moment of that will do as well */
+    if (v < 2) { this.press = p.skate && p.skate.has ? (this.press || 0) + dt : 0; if (this.press < 0.3) return; } else this.press = 0;
     /* where her side will be met, going on as they are */
-    const c = Math.cos(this.yaw), n = Math.sin(this.yaw), vx = p.vel.x * c - p.vel.z * n, vz = p.vel.x * n + p.vel.z * c, s = Math.sign(l.x) || 1; if (vx * -s < v * 0.35) return;
-    const z1 = l.z + vz / Math.abs(vx) * Math.max(0, Math.abs(l.x) - SHIP.beam / 2); if (Math.abs(z1) > L * 0.86) return;
+    const c = Math.cos(this.yaw), n = Math.sin(this.yaw), s = Math.sign(l.x) || 1, end = Math.abs(l.z) > L * 0.8; let vx = p.vel.x * c - p.vel.z * n, vz = p.vel.x * n + p.vel.z * c; if (v < 2) { vx = end ? 0 : -s; vz = end ? -Math.sign(l.z) : 0; } const w = Math.hypot(vx, vz);
+    let z1 = l.z; if (end) { if (vz * -Math.sign(l.z) < w * 0.5) return; z1 = Math.sign(l.z) * L * 0.72; } else { if (vx * -s < w * 0.35) return; z1 += vz / Math.abs(vx) * Math.max(0, Math.abs(l.x) - SHIP.beam / 2); z1 = clamp(z1, -L * 0.8, L * 0.8); }
     const z = z1 > 1.6 && z1 < 6 ? 1.6 : z1 > -10.5 && z1 < -7 ? -7 : z1, t = z / L, x = s * Math.max(0.5, half(t) - 1.35), y = d.body.groundAt(x, z, 8); if (y < 1 || y > 6) return;
-    const run = Math.hypot(l.x - x, l.z - z), over = 1 - Math.abs(half(t) - Math.abs(x)) / Math.max(1.5, Math.abs(l.x - x)); let T = 0.7, vy = 0;
+    const run = Math.hypot(l.x - x, l.z - z), over = end ? 1 - Math.abs(L - Math.abs(z)) / Math.max(1.5, Math.abs(l.z - z)) : 1 - Math.abs(half(t) - Math.abs(x)) / Math.max(1.5, Math.abs(l.x - x)); let T = 0.7, vy = 0;
     for (; T < 1.5; T += 0.05) { vy = (y - l.y + 12 * T * T) / T; const at = T * Math.min(over + 0.06, 1), to = T * Math.max(over - 0.08, 0); if (Math.min(l.y + vy * at - 12 * at * at, l.y + vy * to - 12 * to * to) > railY(t) + 0.3) break; }
     if (run / T > 15) return; if (G.schools) G.schools.icy(false); this.leap = { x, y, z, t: 0, end: G.t + T }; p.vel.y = vy; p.grounded = false; p.airT = 0; p.leaping = true; p.leapK = 0.35; p.stilled = false; p.softFall = true; p.yaw = Math.atan2(-p.vel.x, -p.vel.z); say('jump', p.pos, 1); this.dash(p.pos.x, p.pos.z, 0.25);
   },
