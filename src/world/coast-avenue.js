@@ -146,7 +146,7 @@ function laidOver() { if (over) return over; const k = kitMaterial(); over = k.c
 function build(g, zone) {
   const t0 = performance.now(), m = new Builder(zone), out = { chests: [], lamps: [] }; m.water = new WaterWork(); const root = new THREE.Object3D(), near = new THREE.Group(); root.name = 'coast:avenue'; near.name = 'coast:avenue:near';
   const D = houses(g, zone); walls(m); arch(m); fountain(m); furnish(m, out, near); doors(m, D); hang(m, D); dry(D); ground(g, zone); inlay(m);
-  for (const l of m.lamps) { out.lamps.push({ ...l, zone: 'coast', size: 1.2 }); m.water.glow(l.x, zone.groundAt(l.x, l.z, l.y - 2) + (l.low ? 0.04 : 0.13), l.z, l.low ? 2.4 : 6); }
+  for (const l of m.lamps) { out.lamps.push({ ...l, zone: 'coast', size: 1.2 }); }
   const q = m.meshes('coast:avenue'); for (const k of ['s', 't', 'p', 'v']) if (q[k].geometry.attributes.position.count) root.add(q[k]); q.p.castShadow = false; q.p.name = 'coast:avenue:inlay'; q.p.material = laidOver(); near.add(q.d); root.add(q.f); q.f.castShadow = false; q.f.visible = false; root.add(m.water.mesh('coast:avenue:water')); root.add(near); g.add(root);
   root.isLOD = true; root.autoUpdate = true; let is = null; root.update = (cam) => { const p = cam.position, d = Math.hypot(Math.max(100 - p.x, 0, p.x - 480), Math.max(-470 - p.z, 0, p.z + 326), Math.max(0, p.y - 70)), on = d < (is ? 105 : 95); if (on !== is) { is = on; near.visible = on; q.f.visible = !on; } };
   out.chests.push({ id: 'coast:avenue:arch', x: A.x1 - 1.6, y: Y + A.top, z: Z + 7, yaw: Math.PI / 2, reach: 3 });
