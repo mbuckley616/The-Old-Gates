@@ -89,6 +89,8 @@ function cutUp() {
       }
     }
   }
+  /* along the road to the city it is standing corn, but for a strip in four, so that corn is what one walks between */
+  { const road = ROADS.plain; let i = 0; for (const s of out) if (Math.min(...outline(s).map(([x, z]) => seg(x, z, road))) < 15 && i++ % 4 !== 3) { s.name = i % 3 ? 'wheat' : 'barley'; s.kind = CROP[s.name]; } }
   /* the corn the chapel stands in, the stubble the hollow rick stands on and the field that needs its scarecrow are what they must be */
   for (const [q, k] of [[AT.chapel, 'wheat'], [AT.rick, 'stubble'], [AT.crow, 'barley']]) for (const s of out) if (polyD(q.x, q.z, outline(s)) < 11) { s.kind = CROP[k]; s.name = k; }
   return out;

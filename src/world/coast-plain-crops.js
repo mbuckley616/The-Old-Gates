@@ -103,8 +103,8 @@ if (k > 2.5 && k < 3.5 || k > 8.5) { float a = cm.b * 3.14159; vec2 ac = vec2(-s
 float gh = texture2D(heightTex, landUV(wxz)).r; vec2 nq = texture2D(normalTex, landUV(wxz)).rg * 2.0 - 1.0; float ny = sqrt(max(1.0 - dot(nq, nq), 0.0));
 float n1 = texture2D(noiseTex, wxz * 0.012).r * 0.6 + texture2D(noiseTex, wxz * 0.06).g * 0.4, n3 = texture2D(noiseTex, wxz * 0.11).b, dist = length(rel);
 float ok = step(0.5, cm.g) * step(0.5, k) * step(0.5, abs(k - 5.0)) * smoothstep(0.5 * uGS, 0.4 * uGS, dist) * smoothstep(uGInner * 0.7, uGInner, dist + 0.001) * smoothstep(74.0, 52.0, distance(cameraPosition, vec3(wxz.x, gh, wxz.y)));
-float head = smoothstep(0.66, 0.78, t), poppy = k < 2.5 ? step(0.988, aCell.w) : 0.0, tall = k < 1.5 ? 1.02 : k < 2.5 ? 0.86 : k < 3.5 ? 0.56 : k < 4.5 ? 0.62 : k < 6.5 ? 0.2 : k < 8.5 ? 0.42 : 0.68;
-float wd = poppy > 0.5 ? (t > 0.7 ? 2.6 : 0.3) : k < 2.5 ? mix(0.42, t > 0.85 ? 0.95 : 1.2, head) : k < 3.5 ? 1.5 - 0.9 * t : k < 4.5 ? (t > 0.8 ? 1.7 : 0.36) : k < 6.5 ? 0.5 : k < 8.5 ? (t > 0.8 ? 1.5 : 0.26) : (t < 0.1 ? 0.5 : 2.9 - 1.3 * t);
+float head = smoothstep(0.66, 0.78, t), poppy = k < 2.5 ? step(0.992, aCell.w) : 0.0, tall = k < 1.5 ? 1.02 : k < 2.5 ? 0.86 : k < 3.5 ? 0.56 : k < 4.5 ? 0.62 : k < 6.5 ? 0.2 : k < 8.5 ? 0.42 : 0.68;
+float wd = poppy > 0.5 ? (t > 0.86 ? 2.1 * sqrt(max(1.0 - pow(abs(t - 0.93) / 0.07, 2.0), 0.0)) + 0.2 : 0.22) : k < 2.5 ? mix(0.42, t > 0.85 ? 0.95 : 1.2, head) : k < 3.5 ? 1.5 - 0.9 * t : k < 4.5 ? (t > 0.8 ? 1.7 : 0.36) : k < 6.5 ? 0.5 : k < 8.5 ? (t > 0.8 ? 1.5 : 0.26) : (t < 0.1 ? 0.5 : 2.9 - 1.3 * t);
 if (k > 7.5 && k < 8.5) ok *= step(aCell.z, 0.08);
 if (k > 5.5 && k < 6.5) ok *= step(aCell.z, 0.55);
 float hgt = tall * mix(1.0, 0.9, poppy) * (0.78 + 0.36 * aCell.z) * (0.86 + 0.28 * n3) * ok, ang = aCell.z * 43.0 + aCell.w * 17.0; vec2 face = vec2(cos(ang), sin(ang));
@@ -116,7 +116,7 @@ float bend = t * t; vec3 gp = vec3(wxz.x, gh - 0.02, wxz.y); gp.xz += face * pos
 vec3 gN = normalize(vec3(nq.x, ny, nq.y) + vec3(lean.x, 0.0, lean.y) * 0.35 * t); objectNormal = gN; vGN = gN; vGT = t;
 vGCol = cropCol(k, k > 2.5 && k < 3.5 || k > 8.5 ? t : head * 0.85 + t * 0.15, vec3(n1), aCell.w) * (0.88 + 0.3 * gust);
 if (k > 7.5 && k < 8.5 && t > 0.7) vGCol = aCell.w < 0.4 ? vec3(0.75, 0.6, 0.08) : aCell.w < 0.75 ? vec3(0.72, 0.72, 0.66) : vec3(0.62, 0.05, 0.03);
-if (poppy > 0.5) vGCol = mix(vec3(0.06, 0.12, 0.03), vec3(0.5, 0.03, 0.015), smoothstep(0.7, 0.79, t));`,
+if (poppy > 0.5) vGCol = mix(vec3(0.06, 0.12, 0.03), vec3(0.5, 0.03, 0.015), smoothstep(0.85, 0.87, t));`,
     vmain: 'transformed = gp;', fpars: 'varying vec3 vGCol; varying vec3 vGN; varying float vGT;', fcolor: 'diffuseColor.rgb = vGCol * (1.0 - 0.2 * uWet);', fnormal: 'normal = normalize((viewMatrix * vec4(vGN, 0.0)).xyz);',
     flight: '{ vec3 Vd = normalize(vWPos - cameraPosition); float tr = pow(max(dot(Vd, uSunDir), 0.0), 3.0); outgoingLight += vGCol * uSunColor * tr * 0.22 * vGT; }' });
   const m = new THREE.Mesh(geo, mat); m.name = 'coast:plain:stalks'; m.frustumCulled = false; m.receiveShadow = true; m.matrixAutoUpdate = false; m.visible = false; m.userData = { u, count }; return m;

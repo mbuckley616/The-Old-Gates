@@ -119,7 +119,10 @@ function chapel(M, zone) {
 function rick(M, zone) {
   const { x, z, yaw } = AT.rick, y = H(x, z), n = 12; M.at(x, y, z, yaw);
   for (let i = 0; i < n; i++) { const a = i / n * 6.2832, gap = i === 0, cx = Math.sin(a) * 2.75, cz = Math.cos(a) * 2.75, w = 2.75 * Math.tan(Math.PI / n) + 0.16; M.ink([STRAW2, STRAW, 0xc29c46][i % 3], SURF.thatch, 0.08); if (gap) M.box(cx, 2.55, cz, w, 0.45, 0.62, a); else { M.box(cx, 1.3, cz, w, 1.7, 0.62, a, 0.7); const c = Math.cos(yaw), s = Math.sin(yaw); zone.box(x + cx * c + cz * s, z - cx * s + cz * c, w - 0.05, 0.62, yaw + a, y - 1, y + 3); } }
-  M.ink(STRAW, SURF.thatch, 0.06).drum(0, 2.9, 0, 3.75, 3.5, 0.35, 14, false, 0.75).drum(0, 3.25, 0, 3.5, 2.2, 1.2, 14, false, 0.95).drum(0, 4.45, 0, 2.2, 0.2, 1.1, 14, true).ink(0x5a4320, SURF.thatch, 0.05).drum(0, 2.88, 0, 3.6, 3.6, 0.02, 14, false, 0.6, true); M.ink(OAK, SURF.wood).box(0, 5.6, 0, 0.05, 0.5, 0.05);
+  /* its skin: a rick swells to its eaves and is topped off round, in one skin, but for the hole */
+  const SKIN = [[3.4, -0.3], [3.62, 1.1], [3.8, 2.2], [3.92, 2.8], [3.7, 3.25], [3.0, 4.05], [1.9, 4.85], [0.75, 5.35], [0.02, 5.5]], N = 24, at = (i, [r, h]) => { const a = i / N * 6.28319, rag = 1 + 0.018 * Math.sin(i % N * 2.6 + h * 3); return [Math.cos(a) * r * rag, h, Math.sin(a) * r * rag]; };
+  for (let k = 0; k < SKIN.length - 1; k++) { M.ink(k < 3 ? [STRAW2, STRAW, 0xc29c46][k] : STRAW, SURF.thatch, 0.06); for (let i = 0; i < N; i++) if (k > 1 || (i !== 5 && i !== 6)) M.quad(at(i + 1, SKIN[k]), at(i, SKIN[k]), at(i, SKIN[k + 1]), at(i + 1, SKIN[k + 1]), k === 0 ? 0.62 : 0.94, k === 0 ? 0.62 : 0.94, k === 2 ? 0.86 : 1, k === 2 ? 0.86 : 1); }
+  M.ink(0x5a4320, SURF.thatch, 0.05).drum(0, 2.9, 0, 3.4, 3.4, 0.02, 14, false, 0.6, true); M.ink(OAK, SURF.wood).box(0, 5.7, 0, 0.05, 0.5, 0.05);
   cone(zone, x, z, y + 3, 3.65, 0.2, 2.5); shelter({ id: 'coast:plain:rick', zone: 'coast', kind: 'thatch', x, z, yaw, hx: 2.4, hz: 2.4, top: y + 2.9 });
   M.ink(STRAW2, SURF.thatch, 0.12).drum(0.9, 0, -1.2, 1.0, 0.3, 0.3, 8, true); 
 }
