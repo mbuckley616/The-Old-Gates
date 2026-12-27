@@ -1108,6 +1108,14 @@ AMB_KEYS.splice(AMB_KEYS.indexOf('lift'), 0, 'embers', 'shutwind'); ambWant.embe
 AMB_KEYS.splice(AMB_KEYS.indexOf('lift'), 0, 'furnace'); ambWant.furnace = 0;
 AMB_KEYS.splice(AMB_KEYS.indexOf('lift'), 0, 'roof'); ambWant.roof = 0;   /* (and rain on a roof, on its own line likewise) */   /* (a line of its own: the two lists above are one line each, and everyone's) */
 
+/* a bed that comes after the start, from a file that is fetched later (Session 3733; core/coastsounds.js): the same row as those above,
+   with `open` if it is of the open air. Its `build` is handed the parts as theirs are */
+KIT.bed = (key, { open, ...row }) => {
+  if (AMB[key]) return; AMB[key] = { ...row, build: (root) => row.build(root, { ctx, biq, gainTo, loopSrc, lfo, NOISE }) };
+  AMB_KEYS.splice(AMB_KEYS.indexOf('lift'), 0, key); ambWant[key] = 0; if (open) OUTSIDE.push(key); if (ctx) seatBed(key);
+};
+function seatBed(k) { const L = AMB[k], out = OUTSIDE.includes(k); L.cur = 0; L.sent = 0; L.in = gainTo(0, out ? walls : bus.ambience.in); L.in.connect(gainTo(L.wet, out ? outSend : bus.ambience.rev)); }
+
 function applyAmbience() {
   const now = ctx.currentTime;
   for (const k of AMB_KEYS) {
@@ -1552,7 +1560,7 @@ function buildGraph() {
   /* the voices of whoever is about (core/chatter.js; Session 3621): the effects' volume, and answered by the room only as much as they ask to be */
   { const g = vol.sfx * TRIM.sfx; talk = { in: gainTo(g, master), room: gainTo(g, answer), rev: gainTo(g, reverb) }; Chatter.join(ctx, { out: talk.in, room: talk.room, hall: talk.rev }); }
   keptG = gainTo(0, bus.ambience.in); keptIn = biq('lowpass', KEPT.tone, KEPT.q, keptG); keptFrom = null;
-  for (const k of AMB_KEYS) { const L = AMB[k], out = OUTSIDE.includes(k); L.cur = 0; L.sent = 0; L.in = gainTo(0, out ? walls : bus.ambience.in); L.in.connect(gainTo(L.wet, out ? outSend : bus.ambience.rev)); }
+  for (const k of AMB_KEYS) seatBed(k);
   for (const k of HELD_KEYS) { const L = HELD[k]; L.in = gainTo(0, bus.sfx.in); L.in.connect(gainTo(L.wet, bus.sfx.rev)); L.srcs = L.root = null; L.sent = 0; L.cur = 0; }
   place.sent = '';
 }
