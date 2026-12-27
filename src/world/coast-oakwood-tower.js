@@ -19,7 +19,7 @@ import { TOWER as P, holeAt, towerAt } from './coast-oakwood-plan.js';
 import { rng, lerp, sat, hash2, fbm, angDelta } from '../core/util.js';
 
 const TAU = Math.PI * 2, N = P.seg, dA = TAU / N, Y = P.y, A0 = P.a0 - dA / 2;   /* piece 0 is the door's */
-const STONE = [0xb0a588, 0xa89d82, 0xb8ad92, 0xa0967c, 0xb3a68a], DARK = [0xc9bfa4, 0xc2b79a, 0xd2c8ae], LIME = [0xe6dcc2, 0xe0d5ba, 0xebe2ca], TIMBER = [0x6e5536, 0x644c30, 0x785e3e], OLD = [0x54422e, 0x4a3a28], TILE = [0x8a4f36, 0x945a3e, 0x7d4732, 0x9a6448];
+const STONE = [0xb0a588, 0xa89d82, 0xb8ad92, 0xa0967c, 0xb3a68a], DARK = [0xc9bfa4, 0xc2b79a, 0xd2c8ae], LIME = [0xf4e9cf], TIMBER = [0x6e5536, 0x644c30, 0x785e3e], OLD = [0x54422e, 0x4a3a28], TILE = [0x8a4f36, 0x945a3e, 0x7d4732, 0x9a6448];
 export const outer = (y) => lerp(P.ro[0], P.ro[1], sat(y / P.top)), inner = (y) => outer(y) - lerp(P.th[0], P.th[1], sat(y / P.top));
 const W = (a, r, y) => { const [x, z] = towerAt(a, r); return [x, Y + y, z]; };
 const piece = (b) => ((Math.round((b - P.a0) / dA) % N) + N) % N;
@@ -61,11 +61,30 @@ function drawFloor(M, R, k) {
   for (const u of [-3.1, 1.9]) { const e = Math.sqrt(ri * ri - u * u); if (u < 0 || k === 4) M.ink(OLD[0], SURF.wood, 0.08).box(u, -0.62, 0, 0.17, 0.2, e, 0, 0.75); }
 }
 
+/* what is left of the limewash: one skin a finger proud of the stone, its edge wandering, gone at the foot of each storey, and
+   stained down from every window where the rain has come in */
+function limewash(M) {
+  const n = 96, dy = 0.45, m = Math.ceil((P.top - 0.4) / dy), da = TAU / n;
+  const f = (a, y) => {
+    const c = Math.cos(a), s = Math.sin(a), k = P.F.findIndex((v, i) => y >= v && y < (P.F[i + 1] || 99)), up = y - P.F[Math.max(0, k)];
+    let v = 0.17 + fbm(c * 1.5 + 7, y * 0.17 + s * 1.5, 3, 373) + 0.3 * fbm(c * 6 + 3, y * 0.9 + s * 6, 3, 374) - 0.3 * sat(1 - up / 1.6);
+    for (const o of OPEN) { const e = Math.max(Math.abs(angDelta(a, midOf(o))) - o.w * dA / 2, 0) * 6, h = Math.max(o.y0 - y, y - o.y1, 0), d = Math.hypot(e, h); if (d < 0.9) v -= (0.9 - d) * 1.1; } v += 0.8 * sat(1.6 - Math.hypot((angDelta(a, midOf(OPEN[3])) - 0.71) * 6, y - P.F[2] - 1.7)); return v; };
+  const stain = (a, y) => { let k = 1; for (const o of OPEN) { const e = Math.abs(angDelta(a, midOf(o))) - o.w * dA / 2, d = o.y0 - y; if (e < 0.05 && d > 0 && d < 7) k = Math.min(k, 1 - 0.72 * (1 - d / 7) * sat(0.35 + 1.4 * fbm(a * 22, y * 0.12, 2, 375))); } return k * (0.9 + 0.12 * fbm(Math.cos(a) * 3, y * 0.4 + Math.sin(a) * 3, 2, 376)); };
+  const V = []; for (let j = 0; j <= m; j++) for (let i = 0; i < n; i++) V.push(f(i * da, 0.25 + j * dy)); const at = (i, j) => V[j * n + (i % n)];
+  M.at(0, 0, 0, 0).ink(LIME[0], SURF.plaster, 0);
+  for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
+    const C = [[i + 1, j], [i + 1, j + 1], [i, j + 1], [i, j]], v = C.map(([a, b]) => at(a, b)), poly = [];
+    for (let q = 0; q < 4; q++) { const w = (q + 1) % 4, A = C[q], B = C[w]; if (v[q] > 0) poly.push(A); if (v[q] > 0 !== v[w] > 0) { const t = v[q] / (v[q] - v[w]); poly.push([lerp(A[0], B[0], t), lerp(A[1], B[1], t)]); } }
+    if (poly.length < 3) continue; const p = poly.map(([a, b]) => { const y = 0.25 + b * dy; return [W(a * da, inner(y) * Math.cos(Math.PI / N) - 0.012, y), stain(a * da, y)]; });
+    for (let q = 1; q + 1 < p.length; q++) M.tri(p[0][0], p[q][0], p[q + 1][0], p[0][1], p[q][1], p[q + 1][1]);
+  }
+}
+
 export function buildTower(g, zone, out) {
   const M = new Mesher(3728), R = rng('coast:oakwood:tower'), I = () => M.at(0, 0, 0, 0);
   const wallSpans = Array.from({ length: N }, (_, j) => spans(-2, P.top, cutsAt(j)));
   /* ---- the wall: courses, each its own shade, outside and in; ledges round it at two floors */
-  const face = (a, b, y0, y1, out1) => { for (let y = y0; y < y1 - 1e-3;) { const t = Math.min(y1, Math.floor(y / 0.62 + 1.001) * 0.62), r = out1 ? outer : inner; const lime = !out1 && fbm(Math.cos(a) * 2.3 + 7, y * 0.21 + Math.sin(a) * 2.3, 3, 373) > -0.06; M.ink(R.pick(out1 ? STONE : lime ? LIME : DARK), lime ? SURF.plaster : SURF.stone, lime ? 0.04 : 0.1);
+  const face = (a, b, y0, y1, out1) => { for (let y = y0; y < y1 - 1e-3;) { const t = Math.min(y1, Math.floor(y / 0.62 + 1.001) * 0.62), r = out1 ? outer : inner; M.ink(R.pick(out1 ? STONE : DARK), SURF.stone, 0.1);
     const p = W(a, r(y), y), q = W(b, r(y), y), u = W(b, r(t), t), v = W(a, r(t), t), k = out1 ? 1 : 0.86; if (out1) M.quad(p, v, u, q, k, k, k, k); else M.quad(q, u, v, p, k, k, k, k); y = t; } };
   const cap = (a, b, y, up) => { M.ink(R.pick(STONE), SURF.stone, 0.08); const p = W(a, inner(y), y), q = W(b, inner(y), y), u = W(b, outer(y), y), v = W(a, outer(y), y); if (up) M.quad(p, q, u, v); else M.quad(p, v, u, q, 0.6, 0.6, 0.6, 0.6); };
   const jamb = (a, y0, y1, f) => { M.ink(R.pick(STONE), SURF.stone, 0.08); const p = W(a, inner(y0), y0), q = W(a, outer(y0), y0), u = W(a, outer(y1), y1), v = W(a, inner(y1), y1); if (f > 0) M.quad(p, q, u, v, 0.85, 0.85, 0.85, 0.85); else M.quad(p, v, u, q, 0.85, 0.85, 0.85, 0.85); };
@@ -89,6 +108,7 @@ export function buildTower(g, zone, out) {
       for (let i = 1; i < n; i++) { const [ux, uz] = X((i / n - 0.5) * w); M.at(ux, Y + o.y0, uz, yaw).ink(0x3d3a35, SURF.plain, 0.05).box(0, tall, 0, 0.022, tall, 0.022); zone.circle(ux, uz, 0.06, Y + o.y0, Y + o.y1); }
       if (o.w > 1) { for (const u of o.w === 4 ? [0] : [-w / 6, w / 6]) { const [ux, uz] = X(u); M.at(ux, Y + o.y0, uz, yaw).ink(0xc4b99c, SURF.block, 0.05).box(0, tall, 0, 0.1, tall, 0.14); zone.circle(ux, uz, 0.13, Y + o.y0, Y + o.y1); } const [ux, uz] = X(0); M.at(ux, Y + lerp(o.y0, o.y1, 0.68), uz, yaw).box(0, 0, 0, w / 2, 0.09, 0.13); } }
   }
+  limewash(M);
   /* ---- the ground inside, and the floors */
   M.at(P.x, Y, P.z, 0).ink(0x8d836c, SURF.slab, 0.08).drum(0, -0.6, 0, inner(0) + 0.2, inner(0) + 0.2, 0.6 + P.F[0], 24); { const [x, z] = towerAt(P.a0, (inner(0) + outer(0)) / 2 + 0.2); M.at(x, Y + P.F[0] - 0.3, z, -P.a0).box(0, 0, 0, 1.05, 0.3, 1.6); zone.floor(x, z, 1.05, 1.6, -P.a0, Y + P.F[0]); }
   zone.floor(P.x, P.z, inner(0), inner(0), 0, (x, z) => (Math.hypot(x, z) < inner(0) + 0.2 ? Y + P.F[0] : -1e9));
@@ -129,18 +149,29 @@ function furnish(M, R, zone, out) {
   /* ---- the first floor: its hearth, a table, a bed */
   { const y = P.F[1], a = P.a0 + Math.PI / 2 + 0.25, r = inner(y); at(a, r - 0.45, y); M.ink(0xb9ae91, SURF.block, 0.07); for (const s of [-1, 1]) M.box(0, 0.85, s * 1.25, 0.5, 0.85, 0.26); M.box(-0.06, 1.86, 0, 0.62, 0.17, 1.72); M.ink(DARK[1], SURF.stone, 0.08); { const q = (f, x, z) => [x, f, z]; for (const s of [-1, 1]) M.quad(...(s > 0 ? [q(2.03, -0.55, 1.5), q(2.03, 0.55, 1.5), q(4.6, 0.55, 0.6), q(4.6, 0.1, 0.6)] : [q(2.03, 0.55, -1.5), q(2.03, -0.55, -1.5), q(4.6, 0.1, -0.6), q(4.6, 0.55, -0.6)])); M.quad(q(2.03, -0.55, -1.5), q(2.03, -0.55, 1.5), q(4.6, 0.1, 0.6), q(4.6, 0.1, -0.6)); }
     M.ink(0x1d1915, SURF.plain, 0.1).box(0.36, 0.85, 0, 0.05, 0.85, 1).box(-0.1, 0.05, 0, 0.55, 0.05, 1.2); M.ink(0x3a322a, SURF.wood, 0.2); for (let i = 0; i < 4; i++) M.box(0.05, 0.16 + i * 0.05, -0.4 + i * 0.24, 0.3, 0.06, 0.07, 0.5 * i); box(a, r - 0.45, 0.6, 1.6, y, y + 4.4);
+    /* somebody cooked here after the stair went: a pot on its hook, and ash */
+    at(a, r - 0.75, y); M.ink(0x2b2a29, SURF.plain, 0.05).box(0, 1.05, 0, 0.012, 0.4, 0.012).drum(0, 0.34, 0, 0.17, 0.24, 0.16, 10, false).drum(0, 0.5, 0, 0.24, 0.19, 0.16, 10).ink(0x8b857a, SURF.plain, 0.1).drum(0, 0.1, 0, 0.5, 0.2, 0.07, 9);
     at(a - 0.75, 3.6, y, 0.7); M.ink(TIMBER[0], SURF.wood, 0.1).box(0, 0.74, 0, 0.95, 0.05, 0.48); for (const s of [-1, 1]) for (const t of [-1, 1]) M.box(s * 0.8, 0.36, t * 0.36, 0.05, 0.36, 0.05); M.ink(0x8a8273, SURF.plain).drum(0.3, 0.79, 0.1, 0.1, 0.13, 0.16, 8); M.ink(0xb09a6a, SURF.plain).drum(-0.35, 0.79, -0.1, 0.05, 0.05, 0.2, 7); { const [x, z] = towerAt(a - 0.75, 3.6); zone.box(x, z, 0.95, 0.48, 0.7, Y + y, Y + y + 0.79); }
     const b = a + 0.95; at(b, r - 0.75, y); M.ink(TIMBER[2], SURF.wood, 0.1).box(0, 0.3, 0, 0.55, 0.08, 1.05).box(0, 0.45, 1.05, 0.55, 0.45, 0.05).box(0, 0.32, -1.05, 0.55, 0.32, 0.05); M.ink(0x9a8f6d, SURF.cloth, 0.12).box(0, 0.44, 0, 0.5, 0.08, 0.98).ink(0x7a4a3c, SURF.cloth, 0.1).box(-0.02, 0.53, -0.3, 0.53, 0.03, 0.66); box(b, r - 0.75, 0.56, 1.08, y, y + 0.56); }
   /* ---- the second: a seat in the great window, and what a watcher had by it */
   { const y = P.F[2], a = midOf(OPEN[3]), r = inner(y); for (const s of [-1, 1]) { const b = a + s * 0.44; at(b, r - 0.36, y); M.ink(0xb9ae91, SURF.block, 0.06).box(0, 0.24, 0, 0.4, 0.24, 0.62).ink(0x7d3f34, SURF.cloth, 0.1).box(-0.02, 0.52, 0, 0.36, 0.05, 0.56); box(b, r - 0.36, 0.4, 0.62, y, y + 0.57); }
     at(a, r - 0.2, y); M.ink(0xb9ae91, SURF.block, 0.05).box(0.05, 0.12, 0, 0.4, 0.12, 0.6); { const [x, z] = towerAt(a, r - 0.15); zone.floor(x, z, 0.4, 0.6, -a, Y + y + 0.24); }
     const b = a - 1.3; at(b, r - 0.3, y); M.ink(OLD[0], SURF.wood, 0.1); for (const s of [-1, 1]) M.box(0, 1, s * 0.85, 0.24, 1, 0.04); for (let i = 0; i < 4; i++) { M.ink(OLD[1], SURF.wood).box(0, 0.15 + i * 0.55, 0, 0.24, 0.03, 0.85); let u = -0.75; while (u < 0.7) { const w = R.range(0.04, 0.09), h = R.range(0.14, 0.2); if (R() < 0.62) M.ink(R.pick([0x6b3a2c, 0x3f4a3a, 0x7a6236, 0x4a3a4a]), SURF.plain, 0.1).box(-0.02, 0.19 + i * 0.55 + h, u, 0.15, h, w / 2); u += w + 0.02; } } box(b, r - 0.3, 0.26, 0.9, y, y + 2);
+    /* days counted on the plaster beside it, in fives; the last five not finished */
+    for (let i = 0; i < 43; i++) { const g5 = Math.floor(i / 5), row = Math.floor(g5 / 3), c = a + 0.62 + (g5 % 3) * 0.085 + (i % 5 < 4 ? (i % 5) * 0.0145 : 0.022), yy = y + 1.95 - row * 0.34; M.at(0, 0, 0, 0).ink(0x3a3026, SURF.plain, 0.1); const w = 0.0028, h = 0.11 + 0.02 * R(), sl = i % 5 === 4 ? 0.03 : 0.001, rr = inner(yy) - 0.07; M.quad(W(c + w + sl, rr, yy - h), W(c + w - sl, rr, yy + h), W(c - w - sl, rr, yy + h), W(c - w + sl, rr, yy - h)); }
     at(a - 0.75, r - 1.7, y, 0.4); M.ink(TIMBER[1], SURF.wood, 0.1).drum(0, 0, 0, 0.3, 0.26, 0.46, 9); }
   /* ---- the third: the last of the stair, up to the window over it */
   { const y = P.F[3], a = midOf(OPEN[5]), n = 13; stair(a - (n - 3) * STAIR.step, y, n, 4); const b = a + 1.9; at(b, inner(y) - 0.6, y, -b + 0.3); M.ink(TIMBER[0], SURF.wood, 0.1).box(0, 0.38, 0, 0.4, 0.38, 0.55).ink(0x5a5f62, SURF.plain).box(-0.41, 0.42, 0, 0.02, 0.09, 0.08); { const [x, z] = towerAt(b, inner(y) - 0.6); zone.box(x, z, 0.4, 0.55, -b + 0.3, Y + y, Y + y + 0.76); } }
+  /* a bed made of sails: folded canvas on boards, a sail hung over it from the wall, a lamp and a cup by it */
+  { const y = P.F[3], b = P.a0 + 1.35, r = inner(y), [x, z] = at(b, r - 1, y); M.ink(TIMBER[1], SURF.wood, 0.1).box(0, 0.08, 0, 0.62, 0.08, 1.15); M.ink(0xc8bb98, SURF.cloth, 0.06).box(0, 0.24, 0, 0.58, 0.09, 1.1).box(0.05, 0.38, 0.75, 0.42, 0.08, 0.3).ink(0xb5a47c, SURF.cloth, 0.08).box(-0.03, 0.36, -0.35, 0.6, 0.04, 0.68); zone.box(x, z, 0.62, 1.15, -b, Y + y, Y + y + 0.4);
+    M.ink(0xd0c4a2, SURF.cloth, 0.05); for (let i = 0; i < 6; i++) { const u0 = -1.5 + i * 0.5, u1 = u0 + 0.5, sag = (u) => 0.22 * (1 - (u / 1.5) ** 2), hi = (u) => [0.93 - 0.1 * (u / 1.5) ** 2, 2.5 - sag(u) * 0.6, u], lo = (u) => [-0.95, 1.65 - sag(u) * 1.2, u * 0.92]; M.quad(hi(u0), hi(u1), lo(u1), lo(u0), 1, 1, 0.92, 0.92); M.quad(hi(u0), lo(u0), lo(u1), hi(u1), 0.7, 0.62, 0.62, 0.7); }
+    M.ink(OLD[0], SURF.wood, 0.1); for (const s of [-1, 1]) M.box(-0.95, 0.83, s * 1.36, 0.04, 0.83, 0.04); M.ink(0x6d6a60, SURF.plain, 0.05).drum(-0.85, 0, 1.75, 0.09, 0.07, 0.2, 8).ink(0x9a7b46, SURF.plain, 0.05).drum(-0.6, 0, 1.6, 0.045, 0.05, 0.09, 7); }
   /* ---- the top: the winding wheel and its rope, the beam out of the door, and what was wound up last */
   { const y = P.F[4], a = P.a0; at(a, -0.4, y); M.ink(TIMBER[1], SURF.wood, 0.08); for (const s of [-1, 1]) { M.box(-3.0, 0.95, s * 1.05, 0.12, 0.95, 0.12).box(-3.0, 0.1, s * 1.05, 0.7, 0.1, 0.12); } { const [x, z] = towerAt(a, -3.4); zone.box(x, z, 0.5, 1.2, -a, Y + y, Y + y + 1.6); }
     { const [x, z] = towerAt(a, -3.4); M.at(x, Y + y + 1.35, z, -a + Math.PI / 2).ink(OLD[0], SURF.wood).log(0, 0, 0, 0.12, 1.35, 8).ink(0xa58e5e, SURF.cloth, 0.12).log(0, 0, 0, 0.24, 0.62, 10); for (let i = 0; i < 6; i++) { const t = i / 6 * TAU; M.ink(TIMBER[0], SURF.wood).box(1.32, Math.sin(t) * 0.4, Math.cos(t) * 0.4, 0.04, 0.4 * Math.abs(Math.sin(t)) + 0.04, 0.4 * Math.abs(Math.cos(t)) + 0.04); } }
+    /* its rope, over a block under the roof and down through the middle of two floors to a frayed end: too high for anyone below */
+    { const h = holeAt(0), px = P.x - Math.sin(h) * 0.5, pz = P.z + Math.cos(h) * 0.5, [wx, wz] = towerAt(a, -3.4), top = Y + y + 3.4, end = Y + 25.2, cord = (p, q, w) => { const dx = q[0] - p[0], dz = q[2] - p[2], l = Math.hypot(dx, dz), s = l > 0.1 ? [-dz / l * w, 0, dx / l * w] : [w, 0, 0], o = l > 0.1 ? [0, w, 0] : [0, 0, w]; for (const v of [s, o]) for (const g of [1, -1]) M.quad([p[0] - v[0] * g, p[1] - v[1] * g, p[2] - v[2] * g], [p[0] + v[0] * g, p[1] + v[1] * g, p[2] + v[2] * g], [q[0] + v[0] * g, q[1] + v[1] * g, q[2] + v[2] * g], [q[0] - v[0] * g, q[1] - v[1] * g, q[2] - v[2] * g]); };
+      M.at(px, top, pz, 0).ink(OLD[0], SURF.wood, 0.05).box(0, 0.35, 0, 0.09, 0.42, 0.09).ink(0x4a4c4e, SURF.plain).drum(0, -0.12, 0, 0.13, 0.13, 0.1, 10); M.at(0, 0, 0, 0).ink(0xa58e5e, SURF.cloth, 0.12); cord([wx, Y + y + 1.55, wz], [px, top - 0.05, pz], 0.028); for (let v = top; v > end; v -= 1.5) cord([px, v, pz], [px, Math.max(end, v - 1.5), pz], 0.03); for (let i = 0; i < 5; i++) cord([px, end, pz], [px + (hash2(i, 1, 9) - 0.5) * 0.1, end - 0.3 - 0.2 * hash2(i, 2, 9), pz + (hash2(i, 3, 9) - 0.5) * 0.1], 0.008); }
     /* the beam, planked on its top: walked out on to its end */
     const L = (BEAM.r1 - BEAM.r0) / 2, mid = (BEAM.r1 + BEAM.r0) / 2, [bx, bz] = at(a, mid, y); M.ink(OLD[1], SURF.wood, 0.08); for (const s of [-1, 1]) M.box(0, -0.2, s * 0.34, L, 0.17, 0.12); M.ink(TIMBER[2], SURF.wood, 0.14); for (let u = -L + 0.14; u < L; u += 0.3) M.box(u, -0.02, R.range(-0.03, 0.03), 0.14, 0.025, BEAM.half + R.range(-0.06, 0.06)); zone.floor(bx, bz, L, BEAM.half, -a, Y + y + 0.005);
     M.ink(0x4a4c4e, SURF.plain).drum(L - 0.4, -0.62, 0, 0.14, 0.14, 0.12, 10).ink(0xa58e5e, SURF.cloth).box(L - 0.4, -2.2, 0, 0.025, 1.6, 0.025); for (const s of [-1, 1]) { at(a, outer(y) + 1.4, y); M.ink(OLD[0], SURF.wood).quad([0.9, -0.36, s * 0.28], [-1.5, -2.2, s * 0.28], [-1.5, -1.9, s * 0.28], [1.2, -0.36, s * 0.28]).quad([1.2, -0.36, s * 0.28], [-1.5, -1.9, s * 0.28], [-1.5, -2.2, s * 0.28], [0.9, -0.36, s * 0.28]); }

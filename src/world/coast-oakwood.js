@@ -9,11 +9,13 @@ import { G } from '../game/ctx.js';
 import { smooth } from '../core/util.js';
 import { TOWER, LAND, WOOD, WAYS, WALLOWS, BURN, OLDBURN, POOL, DEN, COURSE, PACKS, free, oaks } from './coast-oakwood-plan.js';
 import { plantOaks, plantFerns, treesTick } from './coast-oakwood-trees.js';
+import { wear, buildFloor, floorTick } from './coast-oakwood-floor.js';
 import { buildTower, towerTick, leavesOf } from './coast-oakwood-tower.js';
 import { buildWorks } from './coast-oakwood-works.js';
 
 const inWood = (x, z) => polyD(x, z, WOOD) < -2;
 function paint(T) {
+  wear(T, oaks(inWood, () => true));
   T.stroke(T.pts(COURSE.map((c) => [c.x, c.z])), 3.6, '#700000', 1);
   for (const w of WAYS) T.stroke(T.pts(w), 1.7, '#560000', 1);
   T.disc(TOWER.x, TOWER.z, 11, '#480000', 2.5); T.disc(BURN.x, BURN.z, 13, '#a00000', 3); T.disc(OLDBURN.x, OLDBURN.z, 7, '#a00000', 2); T.disc(DEN.x - 8, DEN.z + 9, 5, '#700000', 2); T.disc(POOL.x, POOL.z, POOL.r, '#700000', 1.5);
@@ -21,7 +23,7 @@ function paint(T) {
 }
 function build(g, zone) {
   const out = { chests: [], spots: [], smokes: [], fires: [] };
-  plantOaks(g, zone, oaks(inWood, (x, z) => Land.slopeAt(x, z) < 0.6)); plantFerns(g, inWood, free);
+  const list = oaks(inWood, (x, z) => Land.slopeAt(x, z) < 0.6); plantOaks(g, zone, list); buildFloor(g, list); plantFerns(g, inWood, free);
   buildWorks(g, zone, out); buildTower(g, zone, out); for (const l of leavesOf()) g.add(l);
   /* a chest on a floor is given how far over the land it stands */
   for (const c of out.chests) if (c.base !== undefined) { c.up += c.base - Land.heightAt(c.x, c.z); delete c.base; }
@@ -33,9 +35,9 @@ export const OAKWOOD = { id: 'oakwood', order: 15, replaces: ['tower'], land: LA
   names: [[TOWER.x, TOWER.z, 40, 'The Hollow Tower'], [-170, 780, 200, 'The Oak Wood']],
   /* the sea, a long way under the south edge, heard before it is seen */
   mix(m) { const p = G.player.pos; if (p.x > -460 && p.x < 200 && p.z > 860) m.sea = Math.max(m.sea || 0, 0.4 * smooth(860, 1000, p.z)); return m; },
-  tick(dt, p) { treesTick(); if (p.pos.x < -300 && p.pos.z > 600) towerTick(dt); },
+  tick(dt, p) { treesTick(); floorTick(); if (p.pos.x < -300 && p.pos.z > 600) towerTick(dt); },
   views: [{ jump: 'coast-oakwood', name: 'The oak wood' }],
   jumps: (kit) => ({
     'coast-oakwood': { name: 'The Gilded Coast: the oak wood', what: 'at the edge of the old oaks in the south, late in the afternoon. Smoke from the charcoal burners’ clearing, a stream, wild boar, and somewhere south a bear', hour: 17, zone: 'coast', say: 'Follow the path into the wood.', at: kit.facing(-232, 640, -224, 726), setup() { kit.leaper(200); } },
-    'coast-tower': { name: 'The Gilded Coast: the hollow tower', what: 'before the door of a tall round tower whose stairs have fallen. Go in and look up: each floor has a hole in it, and only the great jump gets you from one to the next', hour: 15.5, zone: 'coast', say: 'Go in and look up. Hold jump to leap.', at: kit.facing(-374, 704, -400, 712), setup() { kit.leaper(140); } },
+    'coast-tower': { name: 'The Gilded Coast: the hollow tower', what: 'before the door of a tall round tower whose stairs have fallen. Go in and look up: each floor has a hole in it, and only the great jump gets you from one to the next', hour: 9, zone: 'coast', say: 'Go in and look up. Hold jump to leap.', at: kit.facing(-374, 704, -400, 712), setup() { kit.leaper(140); } },
   }) };

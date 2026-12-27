@@ -10,7 +10,7 @@ import { mergeGeos } from '../render/shared.js';
 import { TAU, lerp, sat, smooth, rng, fbm, hash2 } from '../core/util.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0);
-const BARK = new THREE.Color(0x5a4a38), PALE = new THREE.Color(0x7a6d58), MOSS = new THREE.Color(0x5c6a2a);
+const BARK = new THREE.Color(0x5a4a38), PALE = new THREE.Color(0x7a6d58), MOSS = new THREE.Color(0x53602f);
 
 /* a limb or a trunk: a skin round a bent line of points, each with its radius; `lobes` flutes it at the foot */
 export function skin(line, seg, o = {}) {
@@ -44,10 +44,10 @@ function makeOak(r) {
     const e1 = L[2].p.clone().add(V3((r() - 0.5) * 1.6, 2.2 + r(), (r() - 0.5) * 1.6)), e2 = L[3].p.clone().addScaledVector(across, (r() < 0.5 ? -1 : 1) * (1.7 + r())).add(V3(0, 0.5, 0));
     timber.push(skin([{ p: L[2].p, r: r0 * 0.36 }, { p: e1, r: 0.05 }], 5, { moss: 0.4 }), skin([{ p: L[3].p, r: r0 * 0.28 }, { p: e2, r: 0.04 }], 5, { moss: 0.3 }));
     puff(L[4].p.clone().add(V3(0, 0.5, 0)), 2.3 + r() * 0.6); puff(e1.add(V3(0, 0.6, 0)), 2.3 + r() * 0.5); puff(e2, 1.6 + r() * 0.4);
-    if (i % 2 === 0) lo.push(puffs[puffs.length - 3]); if (i % 3 === 1) lo.push(puffs[puffs.length - 2]);
+    if (i === 0 || i === 3) { const c = at(0.72, up + 0.9, 0); lo.push({ c, r: V3(5, 2.6, 5) }); }
   }
   for (let i = 0; i < 3; i++) { const a = a0 + i * 2.1, e = head.clone().add(V3(Math.cos(a) * 1.9, 4.9 + r() * 1.1, Math.sin(a) * 1.9)); timber.push(skin([{ p: head, r: R * 0.36 }, { p: head.clone().lerp(e, 0.55).add(V3(r() - 0.5, 0, r() - 0.5)), r: R * 0.22 }, { p: e, r: 0.06 }], 6, { moss: 0.4 })); puff(e, 2.7 + r() * 0.4, 0.58); }
-  lo.push({ c: head.clone().add(V3(0, 4.3, 0)), r: V3(6.6, 2.5, 6.6) });
+  lo.push({ c: head.clone().add(V3(0, 4.3, 0)), r: V3(7.4, 3.1, 7.4) });
   return { trunk: mergeGeos(timber), leaf: crownGeo(puffs, r, [[1, 1, 1], [0.86, 0.9, 0.8], [1.12, 1.06, 0.88]], 0.36), lo: mergeGeos([strip(skin([{ p: V3(0, -1, 0), r: R * 1.35 }, { p: V3(0, 0.6, 0), r: R }, { p: head.clone().add(V3(0, 1.4, 0)), r: R * 0.9 }], 6)), ...blobs(lo)]), rad: R * 1.02 };
 }
 /* the far trunk takes the leaf's colour as well as its own, so its own is set the other way */
@@ -88,19 +88,20 @@ class Stand {
   put(m, i, t) { t.m.toArray(m.instanceMatrix.array, i * 16); if (m.instanceColor) m.instanceColor.array.set(t.col, i * 3); }
   update(x, z, step) {
     if (Math.hypot(x - this.x, z - this.z) < step) return; this.x = x; this.z = z; let a = 0, b = 0; const R2 = this.reach * this.reach;
-    for (const t of this.list) { const d = (t.x - x) ** 2 + (t.z - z) ** 2; if (d < R2 && a < this.cap) { for (const m of this.near) this.put(m, a, t); a++; } else if (this.far) this.put(this.far, b++, t); }
+    for (const t of this.list) { const d = (t.x - x) ** 2 + (t.z - z) ** 2; if (d < R2 && a < this.cap) { for (const m of this.near) this.put(m, a, t); a++; } else if (this.far) { t.m.toArray(this.far.instanceMatrix.array, b * 16); this.far.instanceColor.array.set(t.off, b++ * 3); } }
     const done = (m, n) => { m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; };
     for (const m of this.near) done(m, a); if (this.far) done(this.far, b);
   }
 }
 /* leaf colours, linear: an old wood in late summer, the light through it gold */
-const GREENS = [[0.135, 0.19, 0.05], [0.115, 0.175, 0.048], [0.155, 0.2, 0.05], [0.125, 0.18, 0.055], [0.175, 0.2, 0.05], [0.21, 0.205, 0.05], [0.27, 0.205, 0.05]], FERN = [[0.13, 0.17, 0.045], [0.2, 0.17, 0.05], [0.27, 0.16, 0.05], [0.12, 0.16, 0.045]];
-const STANDS = [];
+const GREENS = [[0.135, 0.19, 0.05], [0.115, 0.175, 0.048], [0.155, 0.2, 0.05], [0.125, 0.18, 0.055], [0.175, 0.2, 0.05], [0.36, 0.215, 0.045], [0.3, 0.13, 0.04]], FERN = [[0.13, 0.17, 0.045], [0.2, 0.17, 0.05], [0.27, 0.16, 0.05], [0.12, 0.16, 0.045]];
+/* and from far off only two greens, in drifts, and the few that have turned */
+const FAR = [[0.105, 0.155, 0.042], [0.145, 0.175, 0.045], [0.25, 0.175, 0.045]], STANDS = [];
 export function plantOaks(g, zone, list) {
   const made = G.flora.made, r = rng('coast:oakwood:shapes'), S = [makeOak(r), makeOak(r), makeOak(r)], q = new THREE.Quaternion(), out = [[], [], []];
   for (const t of list) {
-    const y = Land.heightAt(t.x, t.z), sy = t.big ? 0.92 + 0.16 * hash2(t.x, t.z, 9) : 1.25, c = GREENS[Math.min(6, Math.floor(t.tint * 7))], j = 0.85 + 0.3 * hash2(t.x, t.z, 8);
-    q.setFromAxisAngle(UP, t.rot); out[t.v].push({ x: t.x, z: t.z, m: new THREE.Matrix4().compose(V3(t.x, y - 0.05, t.z), q, V3(t.s, t.s * sy, t.s)), col: [c[0] * j, c[1] * j, c[2] * j] });
+    const y = Land.heightAt(t.x, t.z), sy = t.big ? 0.92 + 0.16 * hash2(t.x, t.z, 9) : 1.25, c = GREENS[t.tint < 0.78 ? Math.floor(t.tint * 6.4) : t.tint < 0.93 ? 5 : 6], j = 0.85 + 0.3 * hash2(t.x, t.z, 8);
+    q.setFromAxisAngle(UP, t.rot); out[t.v].push({ x: t.x, z: t.z, m: new THREE.Matrix4().compose(V3(t.x, y - 0.05, t.z), q, V3(t.s, t.s * sy, t.s)), col: [c[0] * j, c[1] * j, c[2] * j], off: FAR[t.tint >= 0.78 ? 2 : fbm(t.x * 0.02, t.z * 0.02, 2, 381) > 0 ? 1 : 0] });
     zone.circle(t.x, t.z, S[t.v].rad * t.s, y - 2, y + 3.4 * t.s * sy);
   }
   STANDS.length = 0;

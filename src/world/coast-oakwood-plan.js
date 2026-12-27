@@ -74,12 +74,15 @@ export const LAND = [
 /* ---------------- where a tree may stand ---------------- */
 /* the wood's outline: its own oaks stand in it, and the region's common trees keep out of it */
 export const WOOD = [[-432, 1012], [-434, 600], [-404, 560], [-352, 588], [-300, 566], [-236, 574], [-170, 560], [-116, 584], [-66, 590], [-34, 632], [10, 660], [34, 716], [46, 780], [30, 850], [44, 920], [30, 1012]];
+/* from the road's last bend the wood stands back on both sides, so that the tower is seen whole over it from there on */
+const AVENUE = [[-262, 664], [-330, 690], [-352, 700], [-391, 709]];
 const roadD = (x, z) => pathD(ROADS.park, x, z);
 /* how near (x, z) is to something that wants no trunk: under 0, none may stand */
 export function free(x, z) {
   let d = Math.min(roadD(x, z) - 6, Math.hypot(x - TOWER.x, z - TOWER.z) - 27, Math.hypot(x - BURN.x, z - BURN.z) - BURN.r, Math.hypot(x - OLDBURN.x, z - OLDBURN.z) - OLDBURN.r, Math.hypot(x - DEN.x, z - DEN.z) - DEN.r, Math.hypot(x - POOL.x, z - POOL.z) - POOL.r - 3);
   for (const w of WALLOWS) d = Math.min(d, Math.hypot(x - w.x, z - w.z) - w.r - 3);
   for (const w of WAYS) d = Math.min(d, pathD(w, x, z) - 3);
+  d = Math.min(d, pathD(AVENUE, x, z) - 15);
   if (d < 4) return d;
   for (const c of COURSE) d = Math.min(d, Math.hypot(x - c.x, z - c.z) - 4);
   for (const l of LOGS) d = Math.min(d, seg(x, z, l.a, l.b)[0] - 2.5);
