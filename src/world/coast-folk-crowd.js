@@ -48,7 +48,7 @@ export class Coastfolk extends Townsfolk {
   watch(dt, p) { super.watch(dt, p); for (const c of this.stayers) if (c.scared > 0 && (c.stay.raft || c.stay.edge || c.stay.seat)) c.bx = c.bz = 0; }
   place(c, hour) {
     if (c.rough && c.d < 180) { c.rough = false; c.fresh = true; }
-    const s = c.stay; if (!s) { const q = super.place(c, hour); if (q && c.o.sway && !q.there && !q.hide && q.left > 2 && q.m > 2) { const k = 0.4 * Math.sin(this.t * 0.8); q.x += q.dz * k; q.z -= q.dx * k; } return q; }
+    const s = c.stay; if (!s) { const q = super.place(c, hour); /* past midnight whoever is still on a long way home is in, unless you are there to see them vanish */ if (q && !c.o.lantern && !c.o.sway) { if (within(hour, [0.4, 5])) c.abed = c.abed || this.leap || !(c.d < SEEN); else c.abed = false; if (c.abed) q.hide = true; } if (q && c.o.sway && !q.there && !q.hide && q.left > 2 && q.m > 2) { const k = 0.4 * Math.sin(this.t * 0.8); q.x += q.dz * k; q.z -= q.dx * k; } return q; }
     const want = within(hour, s.at), q = c.slot || (c.slot = { k: 0, raw: 0, dx: 0, dz: 0, m: 99, left: 0, r: REST, there: true }), S = c.place;
     if (c.in === null || this.leap || !(c.d < SEEN)) c.in = want;
     if (s.deck) { const D = s.deck.deck; D.world(s.x, s.deck.top, s.z, _a); S.x = _a.x; S.y = _a.y; S.z = _a.z; S.yaw = s.deck.yaw + s.yaw; }
