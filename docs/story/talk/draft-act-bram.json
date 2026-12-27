@@ -20,6 +20,10 @@
    "to": "wait"
   },
   {
+   "when": "The four are dead, but the tongs are still lying there",
+   "to": "tools"
+  },
+  {
    "when": "All four are dead",
    "to": "done"
   },
@@ -203,7 +207,7 @@
    "say": [
     {
      "when": "",
-     "text": "There’s four men at the burnt farm, south-west over the fields. One gable and a chimney; you’ll see their smoke. It was a hen, and then it was a sack, and last week they had the iron off my own step, and I stood indoors and let them.\n\nI’m not asking. I’m telling you where they are."
+     "text": "There’s four men at the burnt farm, south-west over the fields. One gable and a chimney; you’ll see their smoke. It was a hen, and then it was a sack, and last week they had my grandfather’s tongs off that wall, and I stood here and let them.\n\nI’m not asking. I’m telling you where they are."
     }
    ],
    "does": [],
@@ -282,7 +286,7 @@
    "say": [
     {
      "when": "",
-     "text": "They’re still at the burnt farm. So is my iron."
+     "text": "They’re still at the burnt farm. So are the tongs."
     }
    ],
    "does": [],
@@ -339,7 +343,62 @@
     }
    ]
   },
+  "tools": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He looks at your hands first."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "You didn’t see a pair of tongs."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ll go back for them.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "They’re only tongs.",
+     "to": "only",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "only": {
+   "say": [
+    {
+     "when": "",
+     "text": "They are."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ll go back for them.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
   "done": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He takes the tongs and hangs them on the wall, and stands with his back to you until they stop swinging."
+    }
+   ],
    "say": [
     {
      "when": "you fight with the sword",

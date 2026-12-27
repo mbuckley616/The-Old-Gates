@@ -35,7 +35,7 @@ Nobody speaks. The hints on the screen are Session 3785’s, and the journal’s
 
 ## 2. Bram, and the four at the burnt farm
 
-Which line opens: The first time → `first`; You put him off → `offer`; The four are not all dead → `wait`; All four are dead → `done`; The great gate is burning → `street`; Corwin has given you the road → `parting`; Any other time → `after`.
+Which line opens: The first time → `first`; You put him off → `offer`; The four are not all dead → `wait`; The four are dead, but the tongs are still lying there → `tools`; All four are dead → `done`; The great gate is burning → `street`; Corwin has given you the road → `parting`; Any other time → `after`.
 
 **`first`** · The first word anybody says to you. You have walked in at the forge.
 
@@ -113,7 +113,7 @@ Which line opens: The first time → `first`; You put him off → `offer`; The f
 
 *new*
 
-> There’s four men at the burnt farm, south-west over the fields. One gable and a chimney; you’ll see their smoke. It was a hen, and then it was a sack, and last week they had the iron off my own step, and I stood indoors and let them.
+> There’s four men at the burnt farm, south-west over the fields. One gable and a chimney; you’ll see their smoke. It was a hen, and then it was a sack, and last week they had my grandfather’s tongs off that wall, and I stood here and let them.
 >
 > I’m not asking. I’m telling you where they are.
 
@@ -144,7 +144,7 @@ Which line opens: The first time → `first`; You put him off → `offer`; The f
 
 *new*
 
-> They’re still at the burnt farm. So is my iron.
+> They’re still at the burnt farm. So are the tongs.
 
 - “I’ll see to them.” → `go` (The errand begins)
 - “Isn’t there a guard for that?” → `crown`
@@ -161,7 +161,28 @@ Which line opens: The first time → `first`; You put him off → `offer`; The f
 - “I need better steel.” → ends (his; His shop opens)
 - “Farewell.” → ends
 
-**`done`** · The outlaws are dead, and you are back.
+**`tools`** · The four are dead and you have come back without the tongs.
+
+*Seen, in italics (new):* *He looks at your hands first.*
+
+*new*
+
+> You didn’t see a pair of tongs.
+
+- “I’ll go back for them.” → ends
+- “They’re only tongs.” → `only`
+
+**`only`** · You said they are only tongs.
+
+*new*
+
+> They are.
+
+- “I’ll go back for them.” → ends
+
+**`done`** · You are back, with the tongs. He says less than he might.
+
+*Seen, in italics (new):* *He takes the tongs and hangs them on the wall, and stands with his back to you until they stop swinging.*
 
 *his, mended* · if you fight with the sword
 
@@ -215,12 +236,12 @@ Which line opens: The first time → `first`; You put him off → `offer`; The f
 - **10**, Bram has told you. Tracker (*new*): “Clear the outlaws from the burnt farm, south-west of the village (0/4)”
 
   *new*
-  > Bram the smith asked me if I was cold before he asked me anything else. There are four men at the burnt farm, south-west over the fields, and the village has been feeding them. He says he is not asking.
+  > Bram the smith asked me if I was cold before he asked me anything else. There are four men at the burnt farm, south-west over the fields, and the village has been feeding them. They have his grandfather’s tongs. He says he is not asking.
 
-- **20**, the fourth is dead. Tracker (*his*): “Return to Bram”
+- **20**, the fourth is dead (if the tongs are still there, the tracker says “Find the tongs at the burnt farm”; once you have them, this). Tracker (*his*): “Return to Bram”
 
   *new*
-  > Four of them, and a lean-to full of other people’s things. Back to Bram.
+  > Four of them, and a lean-to full of other people’s things. I have the tongs. Back to Bram.
 
 - **100**, he has paid you.
 
@@ -409,6 +430,7 @@ Which line opens: The first time → `look`; You have not finished with Bram →
 
 ### On the screen
 
+- “Bram’s Tongs”, in your pack: *new*, “A smith’s tongs, older than Bram. The grips are worn to somebody’s hand.”
 - Looking at the marks in the ring fort’s floor (the prompt: “Look at the marks”): *new*, “Marks, cut in the floor. They are not letters. The edges are still white.”
 - The gate, as you come up the stair: the line across the screen: *new*, “The great gate is burning.”
 - “Edna’s Account”, in your pack: *his, mended*, “Four close-written pages, for a man named Thurstan in Ironhaven.”
@@ -2055,3 +2077,25 @@ Nothing is thrown away; they are where they were in his book and in the game’s
 - The gate goes on burning from the ring fort until you leave for Ironhaven. No line says when it stops.
 - One who beat Captain Ronan early and has already climbed goes from `thirty` straight to `name`.
 - The street lines replace each person’s usual one until you leave the vale; their shops and errands stay as they are.
+
+**The keys Session 3799 builds by**, and where each is on this page. Step 2 is Bram, and so on; a key with no line needs none.
+
+| Key | Here |
+|---|---|
+| `bram.first` `.offer` `.go` `.wait` `.done` | 2: `first` to `errand`; `offer`; `go`; `wait`; `done` and `hammer` |
+| `bram.wait.tools` | 2: `tools`, `only` |
+| `bram.stirs` | 4: `street`, `edna` |
+| `edna.early` `.sheep` `.why` `.wait` | 3: `early`; `send` and `go`; `what` and `you`; `wait` |
+| `edna.marks` `.lesser` `.after` | 4: `back` to `account`; `ring` and `arent`; `after` |
+| `edna.rubbing` | 7: `both` to `name` |
+| `stir.sera` and the six others | 4: the street, by name |
+| `corwin.account` `.road` | 4: `account` to `go`; `later` |
+| `ronan.barred` `.stirs` | 8: `turned`; 4: `ronan` |
+| `ronan.paper` `.struck` `.fight` `.beaten` `.aside` | 8: `paper` to `goin`; `strike1` and `strike2`; `fight`; `beaten`; `open`, `openfought` and `out` |
+| `herald.hello` `.edna` `.proof` `.smoke` | 6: `hello`; `pages` to `q4c`; `back` to `inside`; `rider` to `q6rd` |
+| `herald.notyet` `.end` `.rest` | 6: `notyet`; 9: `shut` to `desk`; `rest` to `names` |
+| `log.farm` `.farm.done` | First Blood 10, 20 |
+| `log.rath` `.rath.marks` `.stirs` `.account` | Strange Markings 10, 15, 20, 100 |
+| `log.lesser` | As She Drew It 10 and 20, and 100 for each choice |
+| `log.road` `.proof` `.leave` | The Merchant Knows 20; The Crypt of Embers 20, 100 |
+| `log.climbed` `.end` | The Wind Gate 100; The Rubbing 100 |
