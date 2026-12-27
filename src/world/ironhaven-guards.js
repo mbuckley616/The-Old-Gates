@@ -24,6 +24,7 @@ import { Zones } from './collide.js';
 import { PLAN, streetY } from './ironhaven.js';
 import { topY, GATES } from './ironhaven-wall.js';
 import { addRound, Patrol, PATROL, speaks } from './patrol.js';
+import './ironhaven-ways.js';   /* the places one may ask the way to (Session 3787), on a line of its own */
 import { guardLook, body, cloak, hang, bearing, items, crownShield, Distant, SEEN, FAR, SPARK } from './ironhaven-guards-kit.js';
 import { rng, dampAngle, angDelta } from '../core/util.js';
 
