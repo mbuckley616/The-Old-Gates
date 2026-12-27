@@ -17,23 +17,27 @@ import { Joiner, W, SURF, roll } from './ironhaven-rooms-joinery.js';
 import { faces } from './ironhaven-lowtown-draw.js';
 import { RoomMesher, light, hour, Motes, DAY, isle } from './ironhaven-rooms-light.js';
 import { portSurface, setLeaves, outlook, PITCH } from './coast-rooms-light.js';
+import { GLOWS } from './cavedark.js';
 import { openings, spot } from './coast-rooms-houses.js';
 export { SURF, W, roll, DAY };
 
 /* the port's own colours; and what each oak of the northern rooms is here, by how well off the house is */
-export const C = { lime: 0xd9ccb0, lime2: 0xcbbb9b, blush: 0xd3a98a, sea: 0x3f6f86, sea2: 0x2f5a70, sage: 0x6f8a72, terra: [0xa8593a, 0x9a5236, 0xb4653f, 0x8f4b33], tile: 0xe2dccb, tileblue: 0x2e5688, lemon: 0xe0b52c, net: 0x8b7a58, sail: 0xd8ccb0, tar: 0x2a2420, stone: 0xb8a684, stone2: 0xa08e70, wet: 0x5c574b, rope: 0xa88f60, clay: 0xb0673f, glass: 0x4f8f86, fish: 0x8fa0a6, salt: 0xe8e4da };
+export const C = { lime: 0xd9ccb0, lime2: 0xcbbb9b, blush: 0xd3a98a, sea: 0x4d7180, sea2: 0x3b5a69, sage: 0x74866f, terra: [0x96644c, 0x8a5b46, 0xa06f55, 0x80533f], tile: 0xd6cfbd, tileblue: 0x3f5b78, lemon: 0xe0b52c, net: 0x8b7a58, sail: 0xd8ccb0, tar: 0x2a2420, stone: 0xb8a684, stone2: 0xa08e70, wet: 0x5c574b, rope: 0xa88f60, clay: 0xa06a4a, glass: 0x5f8d83, fish: 0x8fa0a6, salt: 0xe8e4da };
 const WOODS = {
-  sun: { oak: 0x86704f, oak2: 0x6d593d, oak3: 0x9c8460, board: 0xa58c66, board2: 0x957c57, board3: 0xb39a72, dark: 0x3c3022, leather: 0x6b442a },
+  sun: { oak: 0x786650, oak2: 0x62533f, oak3: 0x8b7960, board: 0x958267, board2: 0x877459, board3: 0xa28f73, dark: 0x3c3022, leather: 0x6b442a },
   tar: { oak: 0x5a4833, oak2: 0x463725, oak3: 0x6f5a40, board: 0x7b6547, board2: 0x6b573c, board3: 0x8a7250, dark: 0x231b13, leather: 0x4f3322 },
 };
 
 export class Port extends Joiner {
   constructor(zone, h, seed, wood = 'sun') {
     super(zone, seed); this.h = h; this.seed = seed; this.swap = new Map(Object.entries(WOODS[wood]).map(([k, v]) => [W[k], v]));
-    this.L = { lamps: [], panes: [], occ: [], base: [0.05, 0.1] }; this.leaves = []; this.outs = []; this.ticks = [];
+    this.L = { lamps: [], panes: [], occ: [], base: [0.03, 0.055] }; this.leaves = []; this.outs = []; this.ticks = [];
     this.M = this.mesher(seed); this.S = this.mesher(seed + 40); this.V = this.mesher(seed + 80); this.take(this.M); this.home();
   }
-  mesher(seed) { const M = new RoomMesher(seed, 0), ink = M.ink.bind(M), swap = this.swap; M.ink = (hex, s, j) => ink(swap.has(hex) ? swap.get(hex) : hex, s, j); return M; }
+  mesher(seed) { const M = new RoomMesher(seed, 0), ink = M.ink.bind(M), swap = this.swap; M.ink = (hex, s, j) => ink(swap.has(hex) ? swap.get(hex) : hex, s, j);
+    /* a board's grain runs along it: the kit's surface has it upright on a wall and along x on a floor, and 4.2 (coast-rooms-light.js) is the other way */
+    const quad = M.quad.bind(M), l2 = (p, q) => [Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1]), Math.abs(p[2] - q[2])]; M.quad = (a, b, c, d, ...k) => { if (M.surf !== SURF.wood) return quad(a, b, c, d, ...k); const u = l2(a, b), v = l2(b, c), w = Math.hypot(...u) > Math.hypot(...v) ? u : v, e = M.m.elements, x = Math.abs(e[0]) * w[0] + Math.abs(e[8]) * w[2], z = Math.abs(e[2]) * w[0] + Math.abs(e[10]) * w[2], up = u[1] + v[1] < 0.6 * Math.max(u[0] + u[2], v[0] + v[2], 0.001) && Math.max(u[1], v[1]) < 0.5 * Math.min(Math.hypot(...u), Math.hypot(...v)); M.surf = (up ? z > x : w[1] < Math.max(x, z)) ? 4.2 : 4; quad(a, b, c, d, ...k); M.surf = SURF.wood; return M; };
+    return M; }
   take(M) { const F = faces(M); this.M = M; this.Q = F.Q; this.T = F.T; this.whole(); if (this.o) this.at(...this.o); return this; }
   home() { return this.at(0, 0, 0, this.h.yaw); }
   /* what `fn` draws goes into the shell (which throws the sun's shadow) or into what throws none, in the frame it is called in */
@@ -115,7 +119,7 @@ export class Port extends Joiner {
     const { M } = this, n = Math.max(1, Math.round((u1 - u0) / size)), m = Math.max(1, Math.round((y1 - y0) / size)), w = (u1 - u0) / n, h = (y1 - y0) / m, e = 0.004;
     for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const x = u0 + i * w, y = y0 + j * h, c = x + w / 2, d = y + h / 2; if (skip.some((s) => c > s[0] && c < s[1] && d > s[2] && d < s[3])) continue; M.ink(a, SURF.plain, 0.07); this.Q([x + e, y + e, z], [x + w - e, y + e, z], [x + w - e, y + h - e, z], [x + e, y + h - e, z], [0, 0, 1]); M.ink(b, SURF.plain, 0.15); const r = w * 0.36, f = z + 0.0015;
       if ((i + j) % 2) this.Q([c - r, d, f], [c, d - r, f], [c + r, d, f], [c, d + r, f], [0, 0, 1]); else for (const [p, q] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) this.T([c + p * w * 0.47, d + q * h * 0.47, f], [c + p * w * 0.47, d + q * h * 0.1, f], [c + p * w * 0.1, d + q * h * 0.47, f], [0, 0, 1]); }
-    M.ink(b, SURF.plain, 0.04); this.b(u0, u1, y1, y1 + 0.04, 0, z + 0.012, 1); return this;
+    M.ink(b, SURF.plain, 0.04); let p = u0; for (const q of [...skip].filter((q) => q[2] < y1 && q[3] > y1).sort((q, r) => q[0] - r[0]).concat([[u1, u1]])) { if (q[0] > p + 0.01) this.b(p, Math.min(q[0], u1), y1, y1 + 0.04, 0, z + 0.012, 1); p = Math.max(p, q[1]); } return this;
   }
   /* the inside of the street door: its two leaves shut behind you, painted */
   leafDoor(o, { ink = this.paint || C.sea, arch = false } = {}) { this.sub(o.u, 0, 0, 0, () => { const hw = o.w / 2; this.door(0, 0, -0.16, hw - 0.02, o.head - 0.02, { leaves: o.w > 1.3 ? 2 : 1, ink, frame: W.oak }); }); return this; }
@@ -141,7 +145,7 @@ export class Port extends Joiner {
     this.sub(x, y + 0.13, z, 0.6, () => { this.ball(0, 0.045, 0, 0.032, bird, SURF.cloth, 7).ball(0.026, 0.085, 0, 0.021, bird, SURF.cloth, 7); this.M.ink(0x5a4020, SURF.plain, 0).box(0.052, 0.084, 0, 0.01, 0.005, 0.005); this.M.ink(0x7a5a1a, SURF.cloth, 0.05).box(-0.055, 0.03, 0, 0.034, 0.006, 0.012); }); return this; }
   /* a chart pinned to a wall (its frame): the three islands and the sea, with its fold lines */
   chart(x, y, z, hx, hy, { frame = true, lon = 0, lat = 3, span = 58 } = {}) { const { M } = this, n = Math.max(10, Math.round(hx * 34)), m = Math.max(8, Math.round(hy * 34)), pale = new THREE.Color(0xd8c79c); if (frame) { this.ink(W.oak, SURF.wood, 0.05); for (const e of [-1, 1]) { this.b(x - hx - 0.04, x + hx + 0.04, y + e * (hy + 0.02) - 0.02, y + e * (hy + 0.02) + 0.02, 0, z + 0.015); this.b(x + e * (hx + 0.02) - 0.02, x + e * (hx + 0.02) + 0.02, y - hy, y + hy, 0, z + 0.015); } }
-    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const u = (i + 0.5) / n * 2 - 1, v = (j + 0.5) / m * 2 - 1, land = isle(lon + u * span / 2, lat + v * span / 2 * hy / hx); M.ink(land, SURF.plain, 0.03); M.col.lerp(pale, 0.62); if (i % 8 === 0 || j % 8 === 0) M.col.multiplyScalar(0.88); const a = x + (i / n * 2 - 1) * hx, b = x + ((i + 1) / n * 2 - 1) * hx, c = y + (j / m * 2 - 1) * hy, d = y + ((j + 1) / m * 2 - 1) * hy; this.Q([a, c, z], [b, c, z], [b, d, z], [a, d, z], [0, 0, 1]); } return this; }
+    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const u = (i + 0.5) / n * 2 - 1, v = (j + 0.5) / m * 2 - 1, land = isle(lon + u * span / 2, lat + v * span / 2 * hy / hx); M.ink(land, SURF.plain, 0.03); M.col.lerp(pale, 0.42); if (i % 8 === 0 || j % 8 === 0) M.col.multiplyScalar(0.88); const a = x + (i / n * 2 - 1) * hx, b = x + ((i + 1) / n * 2 - 1) * hx, c = y + (j / m * 2 - 1) * hy, d = y + ((j + 1) / m * 2 - 1) * hy; this.Q([a, c, z], [b, c, z], [b, d, z], [a, d, z], [0, 0, 1]); } return this; }
   /* a jar with two handles, `h` high; `lean` to lay it against its neighbour */
   amphora(x, y, z, h = 0.9, ink = C.clay, solid = true) { const { M } = this, r = h * 0.21; M.ink(ink, SURF.plain, 0.07).drum(x, y, z, r * 0.22, r * 0.8, h * 0.3, 11, false, 0.75).drum(x, y + h * 0.3, z, r * 0.8, r, h * 0.2, 11, false).drum(x, y + h * 0.5, z, r, r * 0.85, h * 0.15, 11, false).drum(x, y + h * 0.65, z, r * 0.85, r * 0.3, h * 0.13, 11, false, 1).drum(x, y + h * 0.78, z, r * 0.3, r * 0.3, h * 0.17, 9, false).drum(x, y + h * 0.95, z, r * 0.42, r * 0.42, h * 0.05, 9, true); for (const e of [-1, 1]) this.bend([[x + e * r * 0.28, y + h * 0.92, z], [x + e * r * 0.85, y + h * 0.88, z], [x + e * r * 0.85, y + h * 0.7, z], [x + e * r * 0.7, y + h * 0.62, z]], 0.022, 0.03); return solid ? this.round(x, z, r, y, y + h) : this; }
   /* a crate of slats, stood on; `ink` its paint, `y` what it stands on */
@@ -177,12 +181,12 @@ export class Port extends Joiner {
 
   /* ---- everything into the group. `sea`: { side, k, reach } the wall a canal lies beyond, how strong its light on the ceilings is.
      `sun`, `sky`, `lamps`: how strong each is */
-  close(g, name, { sea = null, sky = 2.0, lamp = [0.5, 2.3], col, motes = 700, tick } = {}) {
-    const mat = portSurface(), { L } = this; setLeaves(mat, this.leaves.filter((l) => l.sun).sort((a, b) => b.sun - a.sun).slice(0, 24)); if (sea) { const s = this.w(0, 0), u = mat.userData.u.uSeaA.value; this.face(sea.side, this.hx, this.hz, () => { const a = this.w(0, 0), n = this.w(0, 1); u.set(a[0], a[1], n[0] - a[0], n[1] - a[1]); }); mat.userData.u.uSeaR.value = sea.reach || 3; }
+  close(g, name, { sea = null, sky = 2.0, lamp = [0.22, 2.4], col, motes = 700, tick } = {}) {
+    const mat = portSurface(), { L } = this; const leaves = this.leaves.filter((l) => l.sun); let level = 1e9, lit3 = null; const near = (y) => { if (Math.abs(y - level) < 1) return; level = y; setLeaves(mat, [...leaves].sort((a, b) => Math.abs((a.y0 + a.y1) / 2 - y - 1.5) - Math.abs((b.y0 + b.y1) / 2 - y - 1.5)).slice(0, 24)); }; near(0); if (sea) { const u = mat.userData.u.uSeaA.value; this.face(sea.side, this.hx, this.hz, () => { const a = this.w(0, 0), n = this.w(0, 1); u.set(a[0], a[1], n[0] - a[0], n[1] - a[1]); }); mat.userData.u.uSeaR.value = sea.reach || 3; }
     for (const M of [this.M, this.S, this.V]) { const raw = M.mesh.bind(M); M.mesh = (nm) => { const a = light(M, L), m = raw(nm); m.geometry.setAttribute('aLamp', new THREE.BufferAttribute(a, 2)); m.material = mat; m.updateMatrix(); return m; }; }
     const out = this.done(g, name); if (this.V.p && this.V.p.length) { const v = this.V.mesh(name + ':thin'); v.castShadow = false; g.add(v); }
     const view = outlook(this.outs, name + ':view'); g.add(view); const lit = L.panes.filter((w) => this.sunny(w.nm)), c = [this.w(-this.hx, -this.hz), this.w(this.hx, this.hz)], dust = lit.length && motes ? new Motes(lit.map((w) => ({ ...w })), motes, [Math.min(c[0][0], c[1][0]), Math.min(c[0][1], c[1][1]), Math.max(c[0][0], c[1][0]), Math.max(c[0][1], c[1][1])], { seed: this.seed }) : null; if (dust) g.add(dust.mesh);
-    out.tick = (p, dt) => { hour(mat, { lamp, col, sky }); mat.userData.u.uSeaK.value = sea ? sea.k * DAY.k * (0.18 + 0.82 * DAY.sun) : 0; view.userData.tick(); if (dust) dust.tick(G.renderer.domElement.height); if (tick) tick(p, dt); };
+    out.tick = (p, dt) => { near(p.pos.y); if (!lit3) lit3 = GLOWS.filter((l) => l.zone === name).map((l) => [l, l.r]); for (const [l, r] of lit3) l.r = r * (1 - 0.8 * DAY.k); hour(mat, { lamp, col, sky }); mat.userData.u.uSeaK.value = sea ? sea.k * DAY.k * (0.18 + 0.82 * DAY.sun) : 0; view.userData.tick(); if (dust) dust.tick(G.renderer.domElement.height); if (tick) tick(p, dt); };
     out.mat = mat; return out;
   }
 }
@@ -193,4 +197,4 @@ export function rowOf(h, { door = [0.15], stand, leave, at = h.at, y = 3.06, ...
 }
 /* a rectangle of a house's metres as a room's small map has it */
 export const planOf = (h, x0, z0, x1, z1) => { const a = spot(h, x0, z0), b = spot(h, x1, z1); return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]; };
-export const LIGHT = { day: { amb: [0.72, 0.7, 0.66], ambI: 0.75, gnd: [0.5, 0.4, 0.28], fog: [0.1, 0.09, 0.075], fogD: 0.004, keyI: 0.25, sunI: 9, fill: 0.2 }, night: { amb: [0.5, 0.42, 0.36], ambI: 0.38, gnd: [0.26, 0.17, 0.1], fog: [0.02, 0.018, 0.018], fogD: 0.006, keyI: 0.22, fill: 0.4 } };
+export const LIGHT = { day: { amb: [0.72, 0.7, 0.66], ambI: 0.34, gnd: [0.5, 0.4, 0.28], fog: [0.09, 0.08, 0.065], fogD: 0.004, keyI: 0.2, sunI: 15, fill: 0.2 }, night: { amb: [0.5, 0.42, 0.36], ambI: 0.38, gnd: [0.26, 0.17, 0.1], fog: [0.02, 0.018, 0.018], fogD: 0.006, keyI: 0.22, fill: 0.4 } };

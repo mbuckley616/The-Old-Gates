@@ -37,7 +37,7 @@ vec3 seaLight(vec3 at, vec3 n){
   c = pow(clamp(c * 0.11, 0.0, 1.6), 1.7);
   return vec3(1.0, 0.95, 0.8) * c * face * uSeaK * exp(-max(far, 0.0) / uSeaR);
 }`, more);
-  const was = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { was(sh, r); sh.fragmentShader = sh.fragmentShader.replace('uSkyIn * vLamp.y);', 'uSkyIn * vLamp.y + seaLight(vWPos, normalize(vWN)));'); };
+  const was = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { was(sh, r); sh.fragmentShader = sh.fragmentShader.replace('uSkyIn * vLamp.y);', 'uSkyIn * vLamp.y + seaLight(vWPos, normalize(vWN)));').replace('else if (id < 4.5) { float gr = ', 'else if (id < 4.5) { float gr = id > 4.1 ? (abs(nn.y) > 0.6 ? texture2D(noiseTex, vec2(uv.y * 0.2, uv.x * 2.2)).g : texture2D(noiseTex, vec2(uv.y * 2.2, uv.x * 0.16)).g) : '); };
   m.side = THREE.DoubleSide; return m;
 }
 /* `leaves`: [{ o: [x, z], ax: [x, z], u0, u1, y0, y1, k }] in the room's metres; `k` 0 louvres, 1 a casement's bars */
@@ -59,13 +59,13 @@ export function outlook(panes, name) {
       vec3 sky = uSky * mix(vec3(0.95, 0.97, 0.98), vec3(0.42, 0.62, 0.9), clamp(r.y * 1.8, 0.0, 1.0)); float cell = floor(u / 8.3), a = h1(cell + 3.0), top = 8.5 + 6.0 * h1(cell + 17.0), x = fract(u / 8.3);
       if (q.y > top) c = sky;
       else {
-        vec3 wall = mix(mix(vec3(0.86, 0.76, 0.58), vec3(0.84, 0.6, 0.42), step(0.5, a)), vec3(0.8, 0.74, 0.66), step(0.75, a)); float lit = 0.42 + 0.75 * uSun * max(-dot(vN, uDir), 0.0);
+        vec3 wall = mix(mix(vec3(0.62, 0.5, 0.33), vec3(0.6, 0.36, 0.22), step(0.4, a)), vec3(0.55, 0.47, 0.37), step(0.75, a)); float lit = 0.42 + 0.75 * uSun * max(-dot(vN, uDir), 0.0);
         vec2 b = vec2(x * 4.0, (q.y - vW.y) / 3.1), f = abs(fract(b) - 0.5); float in_ = step(f.x, 0.14) * step(f.y, 0.24), leaf = step(f.x, 0.3) * step(f.y, 0.24) - in_, night = step(0.72, h1(dot(floor(b), vec2(7.0, 31.0)) + cell));
         wall *= 0.92 + 0.08 * step(0.04, x); wall = mix(wall, vec3(0.12, 0.11, 0.1), in_); wall = mix(wall, mix(vec3(0.2, 0.34, 0.42), vec3(0.3, 0.4, 0.3), a), leaf); if (q.y > top - 0.35) wall = vec3(0.5, 0.26, 0.16);
         c = wall * uSky * lit + vec3(1.0, 0.55, 0.2) * in_ * night * 0.7 * (1.0 - uK);
         if (q.y < vW.y) { float s = (vW.y - vP.y) / min(r.y, -0.001); vec3 g = vP + r * s; vec2 w = g.xz; float rip = sin(w.x * 3.1 + uTime * 1.1) * sin(w.y * 2.3 - uTime * 0.8 + w.x) + 0.6 * sin(w.x * 7.0 - w.y * 5.0 + uTime * 1.9);
           c = mix(vec3(0.62, 0.54, 0.42) * uSky * (0.5 + 0.5 * uSun), uSky * (vec3(0.08, 0.26, 0.27) + 0.22 * smoothstep(0.35, 1.3, rip) * (0.3 + uSun)), vW.z); }
       }
-      gl_FragColor = vec4(c * 1.05 + vec3(0.002), 1.0); }` });
+      gl_FragColor = vec4(c * 0.9 + vec3(0.002), 1.0); }` });
   const m = new THREE.Mesh(g, mat); m.name = name; m.castShadow = m.receiveShadow = false; m.matrixAutoUpdate = false; m.userData.tick = () => { mat.uniforms.uK.value = DAY.k; mat.uniforms.uSun.value = DAY.sun; }; return m;
 }

@@ -11,7 +11,7 @@ import { shelter } from './shelter.js';
 import { U } from '../render/shared.js';
 
 const full = HOUSES.fish, H = { ...full, sy: [0], E: full.sy[1] }, F1 = H.E, hx = 4.45, hz = 3.93;
-const WAT = -H.F, LEDGE = WAT + 0.62, BED = WAT - 2.2, CEIL = -0.42, LX = -1.55, SHELF = { x0: 3.15, z1: -2.35, y: WAT + 0.42 };
+const WAT = -H.F, LEDGE = WAT + 0.62, BED = WAT - 2.2, CEIL = -0.42, LX = -1.55, SHELF = { x0: 3.15, z1: -1.2, y: WAT + 0.42 };
 const T = { x0: 0.35, x1: 2.75, end: 11.05, spring: WAT + 1.15, crown: WAT + 2.05 };   /* the tunnel under the quay: its end is the quay's face */
 const TRAP = { x0: -4.4, x1: -3.4, z0: 1.7, z1: -2.5, open: 0.55 }, PORT = { x0: 0.75, x1: 2.55, z0: -1.55, z1: 0.25 };   /* the stair's trap, and the hatch over the boat */
 export const PLACES = [{ id: 'keeper', x: 2.9, z: 1.6, y: 0, yaw: Math.PI / 2 }, { id: 'nets', x: -2.2, z: 2.9, y: 0, yaw: 0.8, sit: 0.46 }, { id: 'salter', x: -1.2, z: -2.6, y: 0, yaw: Math.PI }];
@@ -54,7 +54,7 @@ function below(K) {
   K.pavers(SHELF.x0, hx, -hz, SHELF.z1, SHELF.y, 0.55, [C.wet, 0x666052], SURF.plaster); M.ink(0x4a5044, SURF.stone, 0); K.sheet([SHELF.x0, BED, -hz], [0, 0, SHELF.z1 + hz], [0, SHELF.y - BED, 0], [-1, 0, 0], 0.8); K.sheet([SHELF.x0, BED, SHELF.z1], [hx - SHELF.x0, 0, 0], [0, SHELF.y - BED, 0], [0, 0, 1], 0.8);
   /* its ceiling: the floor above on three round ribs of stone and two of wood */
   { const cut = [[-hx, TRAP.x0, -hz, hz], [TRAP.x0, TRAP.x1, TRAP.open, hz], [TRAP.x0, TRAP.x1, -hz, TRAP.z1], [TRAP.x1, PORT.x0, -hz, hz], [PORT.x0, PORT.x1, -hz, PORT.z0], [PORT.x0, PORT.x1, PORT.z1, hz], [PORT.x1, hx, -hz, hz]]; for (const [a, b, c, d] of cut) S(() => { K.M.ink(0x8c8168, SURF.plaster, 0); K.sheet([a, CEIL, c], [b - a, 0, 0], [0, 0, d - c], [0, -1, 0], 0.7); }); }
-  M.ink(C.stone2, SURF.slab, 0.05); for (const z of [-2.75, 0.75, 2.6]) { const n = 12, x0 = LX, x1 = hx, y0 = WAT + 0.9, y1 = CEIL - 0.02; K.bend(Array.from({ length: n + 1 }, (_, i) => { const t = Math.sin((i / n - 0.5) * Math.PI), c = (x0 + x1) / 2, h = (x1 - x0) / 2; return [c + h * t, y0 + (y1 - y0 - 0.12) * Math.sqrt(Math.max(0, 1 - t * t)), z]; }), 0.3, 0.26); K.b(LX - 0.16, LX + 0.16, LEDGE, y0 + 0.05, z - 0.17, z + 0.17); K.beam([LX, y0, z], [LX, CEIL, z], 0.26, 0.26); K.solid(LX - 0.16, LX + 0.16, LEDGE, CEIL, z - 0.17, z + 0.17); }
+  M.ink(C.stone2, SURF.slab, 0.05); for (const z of [-2.75, 0.75, 2.6]) { const n = 12, x0 = LX, x1 = hx, y0 = WAT + 0.9, y1 = CEIL - 0.02; K.bend(Array.from({ length: n + 1 }, (_, i) => { const t = Math.sin((i / n - 0.5) * Math.PI), c = (x0 + x1) / 2, h = (x1 - x0) / 2; return [c + h * t, y0 + (y1 - y0 - 0.12) * Math.sqrt(Math.max(0, 1 - t * t)), z]; }), 0.3, 0.26); K.b(LX - 0.16, LX + 0.16, LEDGE, y0 + 0.05, z - 0.17, z + 0.17); K.beam([LX, y0, z], [LX, CEIL, z], 0.26, 0.26); K.solid(LX - 0.16, LX + 0.16, LEDGE, CEIL, z - 0.17, z + 0.17); K.b(hx - 0.34, hx, y0 - 0.34, y0 - 0.02, z - 0.2, z + 0.2); K.b(hx - 0.2, hx, y0 - 0.6, y0 - 0.34, z - 0.15, z + 0.15); }
   /* the stair down */
   K.flight(TRAP.x0, TRAP.x1, TRAP.z0 - 0.0, TRAP.z1, 0, LEDGE, 14, { ink: C.stone2, riser: C.stone, string: C.stone2 });
   /* the tunnel: its sides, its round head, its bed, and a grating stood open at the far end */
@@ -85,7 +85,7 @@ function water(g) {
       vec2 wave(vec2 p){ float t = uTime; return vec2(cos(p.x * 3.1 + t * 0.9 + sin(p.y * 1.7 + t * 0.4)) * 0.5 + cos(p.x * 7.3 - p.y * 4.1 + t * 1.6) * 0.3, cos(p.y * 2.7 - t * 0.8 + sin(p.x * 2.1 - t * 0.5)) * 0.5 + cos(p.y * 8.1 + p.x * 3.3 - t * 1.4) * 0.3); }
       void main(){ vec3 v = normalize(cameraPosition - vP), n = normalize(vec3(wave(vP.xz) * 0.045, 1.0).xzy), r = reflect(-v, n); float f = 0.05 + 0.95 * pow(clamp(1.0 - v.y, 0.0, 1.0), 4.0), far = length(vP.xz - uMouth), day = 1.0 / (1.0 + far * far * 0.03);
         vec2 to = normalize(uMouth - vP.xz); float look = smoothstep(0.8, 0.995, dot(normalize(r.xz + 1e-4), to)) * smoothstep(0.5, 0.0, abs(r.y)); vec3 l = normalize(uLamp - vP); float lamp = pow(max(dot(r, l), 0.0), 90.0);
-        vec3 c = vec3(0.012, 0.035, 0.034) + uSky * vec3(0.05, 0.16, 0.14) * day + uSky * look * f * 1.6 + vec3(1.0, 0.6, 0.28) * lamp * (0.5 + 1.2 * uNight) + uSky * vec3(0.1, 0.15, 0.13) * 0.35 / (1.0 + dot(vP.xz - uHatch, vP.xz - uHatch) * 0.8);
+        vec3 c = vec3(0.012, 0.035, 0.034) + uSky * vec3(0.03, 0.1, 0.09) * day + uSky * look * f * 0.55 + vec3(1.0, 0.6, 0.28) * lamp * (0.5 + 1.2 * uNight) + uSky * vec3(0.1, 0.15, 0.13) * 0.35 / (1.0 + dot(vP.xz - uHatch, vP.xz - uHatch) * 0.8);
         gl_FragColor = vec4(c, 0.9); }` });
   const m = new THREE.Mesh(geo, mat); m.name = 'coast-fish:water'; m.castShadow = m.receiveShadow = false; m.matrixAutoUpdate = false; m.renderOrder = 2; g.add(m); return () => { mat.uniforms.uNight.value = 1 - DAY.k; };
 }
@@ -93,7 +93,7 @@ function water(g) {
 let tick = null, boat = null, wave = null;
 const CHEST = spot(H, 3.95, -3.2), MOUTH = spot(H, (T.x0 + T.x1) / 2, T.end - 0.9), STEP = { x: H.x + spot(H, (T.x0 + T.x1) / 2, 0)[0], z: 202.95, y: 0.26 };
 export const FISH = rowOf(H, {
-  id: 'coast-fish', name: 'The Fish Store', within: 'Within the fish store on the canals', stand: [0, 3.0], leave: [0, 3.3], light: { day: { ...LIGHT.day, ambI: 0.6 }, night: LIGHT.night },
+  id: 'coast-fish', name: 'The Fish Store', within: 'Within the fish store on the canals', stand: [0, 3.0], leave: [0, 3.3], light: { day: { ...LIGHT.day, ambI: 0.22 }, night: LIGHT.night },
   roof: () => F1 - 0.13, step: 'step_stone', plan: [planOf(H, -hx, -hz, hx, hz), planOf(H, T.x0, hz, T.x1, T.end)],
   zone(Z) { Z.ground = (x, z) => { const [a, b] = spot(H, x, z); return wet(a, b) ? BED : LEDGE - 0.02; }; Z.water = (x, z) => { const [a, b] = spot(H, x, z); return wet(a, b) ? WAT : -1e6; }; },
   build(g, zone) {

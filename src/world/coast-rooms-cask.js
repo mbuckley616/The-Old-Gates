@@ -30,7 +30,7 @@ function ground(K) {
 function load(K, q, top) {
   const { M } = K, { x, z, r, y, kind } = q, h = kind === 1 ? 0.7 : 0.8, y0 = y - h; K.ink(W.oak3, SURF.wood, 0.1); for (let i = 0; i < 5; i++) K.b(x - r, x + r, y0 - 0.06, y0, z - r + 2 * r * i / 5 + 0.01, z - r + 2 * r * (i + 1) / 5 - 0.01, 1);
   if (kind === 0) K.sub(0, y0, 0, 0, () => { for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) K.barrel(x + a * r * 0.48, z + b * r * 0.48, r * 0.47, h - 0.05); K.ink(W.board3, SURF.wood, 0.1); for (let i = 0; i < 4; i++) K.b(x - r * 0.95, x + r * 0.95, h - 0.05, h, z - r * 0.95 + r * 1.9 * i / 4 + 0.01, z - r * 0.95 + r * 1.9 * (i + 1) / 4 - 0.01, 1); }); else if (kind === 1) K.bale(x, z, r * 0.95, r * 0.9, h, { y: y0, yaw: 0.05 }); else K.crate(x, z, r * 0.92, r * 0.92, h, { y: y0, ink: 0xa98f66 });
-  K.top(x - r * 0.95, x + r * 0.95, y, z - r * 0.95, z + r * 0.95, y0 - 0.06); M.ink(C.rope, SURF.thatch, 0.06); for (const a of [-1, 1]) for (const b of [-1, 1]) { K.beam([x + a * r, y0 - 0.05, z + b * r], [x + a * r * 0.98, y, z + b * r * 0.98], 0.03, 0.03); K.beam([x + a * r * 0.98, y, z + b * r * 0.98], [x, y + 2.05, z], 0.03, 0.03); } K.block(x, y + 2.2, z, 1.4); K.beam([x, y + 2.35, z], [x, top, z], 0.035, 0.035);
+  K.top(x - r * 0.95, x + r * 0.95, y, z - r * 0.95, z + r * 0.95, y0 - 0.06); M.ink(C.rope, SURF.thatch, 0.06); for (const a of [-1, 1]) for (const b of [-1, 1]) { K.beam([x + a * r, y0 - 0.05, z + b * r], [x + a * r * 0.98, y, z + b * r * 0.98], 0.03, 0.03); K.beam([x + a * r * 0.98, y, z + b * r * 0.98], [x, y + 2.05, z], 0.03, 0.03); } K.block(x, y + 2.2, z, 1.4); M.ink(C.rope, SURF.thatch, 0.06); K.beam([x, y + 2.35, z], [x, top, z], 0.035, 0.035);
 }
 function galleries(K) {
   const { M } = K;
@@ -68,7 +68,7 @@ function rafters(K) {
 let tick = null;
 const CHEST = spot(H, 0.5, 2.62);
 export const CASK = rowOf(H, {
-  id: 'coast-cask', name: 'The Wine Warehouse', within: 'Within the wine warehouse on the canals', stand: [0, 3.2], leave: [0, 3.35], light: { day: { ...LIGHT.day, ambI: 0.6 }, night: LIGHT.night },
+  id: 'coast-cask', name: 'The Wine Warehouse', within: 'Within the wine warehouse on the canals', stand: [0, 3.2], leave: [0, 3.35], light: { day: { ...LIGHT.day, ambI: 0.3 }, night: LIGHT.night },
   roof: (x) => under(x), step: (x, z, y) => (y < 0.2 ? 'step_stone' : 'step_wood'), plan: [planOf(H, -hx, -hz, hx, hz)],
   build(g, zone) {
     const K = new Port(zone, H, 37342, 'sun'); K.paint = C.sage; K.shell({ hx, hz, ink: (side, k) => [k ? C.lime2 : 0xc9b48e, SURF.plaster], out: (side) => ({ out: side === 'F_' ? 24 : 15, low: -0.24, wet: side === 'F_' }), mode: (side, o, i) => ['half', 'low', 'open', 'half', 'shut'][(i + o.k) % 5] });
