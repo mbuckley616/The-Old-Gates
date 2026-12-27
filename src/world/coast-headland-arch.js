@@ -77,7 +77,7 @@ const GAP = 6;                                               // the flight a pie
 function stair(M, zone) {
   STAIR.forEach((s, i) => { const X = s.dir && s.dir[0] === 'w', sg = s.dir && s.dir[1] === '-' ? -1 : 1, len = s.dir ? 2 * (X ? s.hw : s.hu) : 0, n = s.dir ? Math.round((s.b - s.a) / 0.4) : 1;
     for (let j = 0; j < n; j++) { const t = (j + 0.5) / n; if (i === GAP && t > 0.36 && t < 0.56) continue; const o = s.dir ? sg * (t - 0.5) * len : 0, w = s.w + (X ? o : 0), u = s.u + (X ? 0 : o), hw = X ? len / n / 2 : s.hw, hu = !s.dir || X ? s.hu : len / n / 2, y = s.dir ? s.a + (s.b - s.a) * (j + 1) / n : s.a;
-      M.tone(i * 3 + j).box(w, y - 0.28, u, hw - 0.015, 0.28, hu - 0.015, 0, 0.7); floor(zone, F, w, u, hw + 0.01, hu + 0.01, y); solid(zone, F, w, u, hw, hu, y - 0.56, y - 0.36); }
+      M.tone(i * 3 + j).box(w, y - 0.28, u, hw, 0.28, hu, 0, 0.7); floor(zone, F, w, u, hw - (X ? 0 : 0.02), hu - (X ? 0.02 : 0), y); solid(zone, F, w, u, hw, hu, y - 0.56, y - 0.36); }
   });
   /* the floor it starts from; the ledge it ends on, half across the shaft */
   M.tone(2).box(0, DOOR - 0.3, (U0 + U1) / 2, SW, 0.3, (U1 - U0) / 2); floor(zone, F, 0, (U0 + U1) / 2, SW, (U1 - U0) / 2, DOOR); solid(zone, F, 0, (U0 + U1) / 2, SW, (U1 - U0) / 2, -4, DOOR - 0.05);
@@ -112,6 +112,15 @@ function bands(M) {
   for (const s of [-1, 1]) for (const f of [-1, 1]) { const x = f * (DEEP + g), u = s * (IN + 1.7), v0 = s < 0 ? 8 : 2.4, v1 = s < 0 ? 41 : f < 0 ? 38 : 34, h = 0.62, n = 6; for (let i = 0; i < n; i++) { const a = lerp(v0, v1, i / n), b = lerp(v0, v1, (i + 1) / n), q = [[x, a, u - h], [x, a, u + h], [x, b, u + h], [x, b, u - h]]; if (f < 0) M.quad(q[0], q[1], q[2], q[3]); else M.quad(q[1], q[0], q[3], q[2]); } }
 }
 
+/* a thorn tree past the last ring, bent inland by the wind off the sea: a trunk in lengths, three boughs, and its leaf swept one way */
+const THORN = [-5, 41.5];
+function thorn(M, bush, R) {
+  const [x, z] = world(F, ...THORN), v = heightAt(x, z) - F.y - 0.3, limb = (P, r0, r1) => { for (let i = 0; i + 1 < P.length; i++) { const a = P[i], b = P[i + 1], ra = r0 + (r1 - r0) * i / (P.length - 1), rb = r0 + (r1 - r0) * (i + 1) / (P.length - 1); const ring = (p, r) => [0, 1, 2, 3, 4, 5].map((k) => [p[0] + Math.cos(k * 1.047) * r, p[1], p[2] + Math.sin(k * 1.047) * r]), A = ring(a, ra), B = ring(b, rb); M.ink(0x4b4136, SURF.block, 0.12); for (let k = 0; k < 6; k++) { const l = (k + 1) % 6; M.quad(A[k], B[k], B[l], A[l], 0.8, 0.8, 1, 1); } } };
+  const at = (w, y, u) => [THORN[0] + w, v + y, THORN[1] + u];
+  limb([at(0, 0, 0), at(-0.2, 1.2, 0.1), at(-0.9, 2.3, 0.1), at(-2.0, 3.2, 0.3), at(-3.4, 3.8, 0.4)], 0.34, 0.12); limb([at(-0.9, 2.3, 0.1), at(-1.6, 3.4, -0.8), at(-3.0, 4.3, -1.3)], 0.17, 0.06); limb([at(-0.6, 1.9, 0.1), at(-1.4, 2.6, 1.2), at(-2.7, 3.1, 1.9)], 0.15, 0.05);
+  for (const [w, y, u, s] of [[-1.7, 3.5, 0.2, 1.1], [-2.7, 4.0, -1.0, 1.35], [-3.6, 4.0, 0.3, 1.45], [-4.7, 4.1, -0.4, 1.0], [-2.6, 3.2, 1.7, 1.15], [-4.0, 3.5, 1.5, 0.95]]) { const p = at(w, y, u); bush(p[0], p[1] - s * 0.3, p[2], s, 1); bush(p[0], p[1] - s * 0.3, p[2], s * 0.8, 2); }
+}
+
 /* what grows on it */
 function growth(M) {
   const R = rng('coast:headland:green'), S = SURF.cloth; M.home();
@@ -119,9 +128,19 @@ function growth(M) {
   const pink = (w, v, u) => { M.ink(0xc98aa0, S, 0.2); const h = R.range(0.2, 0.36), r = 0.07; for (const [a, b] of [[r, 0], [0, r]]) { M.quad([w - a, v + h - r, u - b], [w + a, v + h - r, u + b], [w + a, v + h + r, u + b], [w - a, v + h + r, u - b]); M.quad([w + a, v + h - r, u + b], [w - a, v + h - r, u - b], [w - a, v + h + r, u - b], [w + a, v + h + r, u + b]); } };
   for (const o of RIBS) for (let i = 0; i < 26; i++) { const a = lerp(0.35, o.end, R()); if (a > o.end) continue; const r = o.r + o.t + 0.04, w = o.w + R.range(-1, 1) * (o.d - 0.2), v = C + Math.sin(a) * r, u = o.s * Math.cos(a) * r; tuft(w, v, u, R.range(0.35, 0.8)); if (R() < 0.4) pink(w, v, u); }
   for (let i = 0; i < 22; i++) { const w = R.range(-2.5, 2.5), u = R.range(-IN, 1); tuft(w, HEAD.top + 0.04, u, R.range(0.3, 0.6)); if (i % 2) pink(w, HEAD.top + 0.04, u + 0.2); }
+  /* where the rings go into the ground they are half overgrown: long grass and low bushes along their backs, and ivy over their sides */
+  const bush = (w, v, u, s, tone = 0) => { const n = Math.round(34 * s); for (let i = 0; i < n; i++) { const a = R() * 6.283, e = R() * 1.35, r = s * (0.55 + 0.45 * R()), x = w + Math.cos(a) * Math.cos(e) * r, y = v + Math.sin(e) * r * 0.8, z = u + Math.sin(a) * Math.cos(e) * r, q = R.range(0.13, 0.26) * (0.7 + 0.5 * s), b = R() * 6.283, cx = Math.cos(b) * q, cz = Math.sin(b) * q, t = R.range(-0.6, 0.6) * q; M.ink([0x3f5426, 0x4d6430, 0x35481f, 0x5f7238][(i + tone) % 4], S, 0.2); const A = [x - cx, y - t, z - cz], B = [x + cz * 0.6, y - q * 0.7, z - cx * 0.6], D = [x + cx, y + t, z + cz], T = [x - cz * 0.6, y + q * 0.8, z + cx * 0.6]; M.quad(A, B, D, T, 0.7, 0.7, 1, 1).quad(T, D, B, A, 1, 1, 0.7, 0.7); } };
   const ivy = (w, v, u, along, s, wide, long) => { const n = Math.round(wide * long * 7); for (let i = 0; i < n; i++) { const y = R() ** 1.25, x = (R() - 0.5) * wide * (1 - y * 0.6) + Math.sin(y * 7 + u) * 0.4, q = R.range(0.17, 0.33), o = 0.24 + R() * 0.12, yy = v - y * long; M.ink([0x36491f, 0x445a2b, 0x2d401d, 0x55683a][i % 4], S, 0.2);
     const p = along ? (a, b, k = 0) => [w + s * (o + k), yy + b, u + x + a] : (a, b, k = 0) => [w + x + a, yy + b, u + s * (o + k)], A = p(-q, 0.04), B = p(0, -q * 1.2, 0.07), D = p(q, 0.05), T0 = p(0, q, 0.02); if (along ? s < 0 : s > 0) M.quad(A, B, D, T0); else M.quad(D, B, A, T0); } };
-  ivy(-DEEP, 48.6, -11.4, true, -1, 4, 17); ivy(-DEEP, 40, 11.4, true, -1, 4, 14); ivy(DEEP, 44, -11.6, true, 1, 3.4, 16); ivy(DEEP, 33, 9, true, 1, 6, 12); ivy(0, 43, -OUT, false, -1, 5, 5); ivy(1, 29, OUT, false, 1, 6, 7); ivy(-HEAD.d + 0.3, 42.6, -2.2, true, -1, 4, 5); ivy(DEEP - 2, 22, -IN, false, 1, 3, 12); ivy(-3, 26, IN, false, -1, 4, 15);
+  for (const o of RIBS) { const top = Math.min(o.end - 0.05, 0.95), low = o.s < 0 ? 0.42 : 0.04, r = o.r + o.t + 0.04, on = (a, w) => [o.w + w, C + Math.sin(a) * r, o.s * Math.cos(a) * r];
+    for (let i = 0; i < 46; i++) tuft(...on(low + (top - low) * R() ** 1.7, R.range(-1, 1) * (o.d - 0.3)), R.range(0.6, 1.15));
+    /* the bushes root at its two edges and hang over them; one ring is the way up, and is left clear along its middle */
+    for (let i = 0; i < 15; i++) { const e = i % 2 ? 1 : -1; bush(...on(low + (top - low) * R() ** 1.9, e * (o.d - (o.id === 'n1' ? 0.05 : 0.35))), R.range(0.5, o.id === 'n1' ? 0.7 : 1.15), i); }
+    for (let i = 0; i < 5; i++) { const a = low + 0.12 + (top - low) * R() * 0.8, e = i % 2 ? 1 : -1, p = on(a, 0); ivy(o.w + e * o.d, p[1] - 0.2, p[2] - o.s * 0.8, true, e, R.range(1.8, 3), R.range(2.4, 5)); } }
+  /* and at the foot of the towers and the fallen stones */
+  for (let i = 0; i < 26; i++) { const u = R.pick([IN + 0.4 + R() * 8, OUT + 0.3, 21, 28, 35]) + R.range(-0.5, 0.5), w = u > 20 ? R.pick([-1, 1]) * R.range(2.6, 4.2) : R.pick([-1, 1]) * (DEEP + R.range(0.3, 0.9)), [x, z] = world(F, w, u); if (u > IN + 0.8 && u < IN + 2.8) continue; bush(w, heightAt(x, z) - F.y - 0.1, u, R.range(0.4, 0.9), i); }
+  thorn(M, bush, R);
+  ivy(-DEEP, 48.6, -11.4, true, -1, 4, 17); ivy(-DEEP, 40, 11.4, true, -1, 4, 14); ivy(DEEP, 44, -11.6, true, 1, 3.4, 16); ivy(DEEP, 34, 10.7, true, 1, 4.4, 19); ivy(DEEP, 47, -10.6, true, 1, 4.2, 24); ivy(0, 43, -OUT, false, -1, 5, 5); ivy(1, 29, OUT, false, 1, 6, 7); ivy(-HEAD.d + 0.3, 42.6, -2.2, true, -1, 4, 5); ivy(DEEP - 2, 22, -IN, false, 1, 3, 12); ivy(-3, 26, IN, false, -1, 4, 15);
 }
 
 export function buildArch(g, zone) {
@@ -132,7 +151,7 @@ export function buildArch(g, zone) {
   const parts = [...tower(-1), ...tower(1), over(), ...RIBS.map(rib)], near = new Great(3714, true, F), far = new Great(3714, false, F), steps = new Great(3715, true, F), sign = new Great(3716, true, F); sign.surfAt = null;
   for (const M of [near, far]) { for (const p of parts) p.draw(M); head(M); LOOSE.forEach((b, i) => M.loose(b, i * 5)); }
   for (const p of parts) p.solid(zone, F); headSolid(zone); for (const b of LOOSE) looseSolid(zone, F, b);
-  stair(steps, zone); growth(near); bands(sign); near.home();
+  solid(zone, F, THORN[0] - 0.1, THORN[1], 0.3, 0.3, -9, heightAt(...world(F, ...THORN)) - F.y + 1.7); stair(steps, zone); growth(near); bands(sign); near.home();
   const a = near.mesh('coast:headland:near'); nearFar(g, 'coast:headland:arch', [F.x, F.y + 22, F.z], a, far.mesh('coast:headland:far'), 170);
   g.add(steps.mesh('coast:headland:steps')); const s = sign.mesh('coast:headland:signs'); s.material = writing(); g.add(s);
 }

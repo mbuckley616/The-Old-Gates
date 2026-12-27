@@ -100,7 +100,7 @@ export function rib(o) {
     },
     solid(zone, F) {
       const tan = Math.tan(o.end), a0 = Math.cos(o.end) * ri, k = Math.ceil((ro - a0) / 0.7), h = (ro - a0) / k, top = (a) => Math.min(o.c + Math.sqrt(Math.max(0, ro * ro - a * a)), o.c + a * tan) + 0.05;
-      for (let i = 0; i < k; i++) { const a = a0 + (i + 0.5) * h, lo = a + h / 2 < ri ? o.c + Math.sqrt(ri * ri - (a + h / 2) ** 2) : o.low, hi = Math.min(top(a - h / 2), top(a + h / 2 + 0.45)); /* lower than the floor on it, by what a body's own width would meet as it climbs */ if (hi - lo > 0.15) solid(zone, F, o.w, o.s * a, o.d, h / 2, lo, hi); if (top(a) > lo) floor(zone, F, o.w, o.s * a, o.d, h / 2 + 0.02, (lx, lz) => top(a + o.s * lz)); }
+      for (let i = 0; i < k; i++) { const a = a0 + (i + 0.5) * h, lo = a + h / 2 < ri ? o.c + Math.sqrt(ri * ri - (a + h / 2) ** 2) : o.low, hi = Math.min(top(a - h / 2), top(a + h / 2 + 0.45)); /* lower than the floor on it, by what a body's own width would meet as it climbs */ if (hi - lo > 0.15) solid(zone, F, o.w, o.s * a, o.d, h / 2, lo, hi); if (top(a) > lo) { const lean = a > ro * 0.83 ? 0.12 : 0;   /* where it is near sheer its floor is a hand lower, for the stones there stand a hand in or out */ floor(zone, F, o.w, o.s * a, o.d - 0.12, h / 2 + 0.02, (lx, lz) => top(a + o.s * lz + lean)); } }
     },
   };
 }
