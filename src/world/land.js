@@ -376,14 +376,16 @@ function buildMasks() {
      may draw on, so each small disc cost as much as the whole map (65 ms here, 114 of them): five places added in one
      night took the vale's load from 4 s to 8.5 s. The window is whole pixels and wider than the blur reaches. Drawn so,
      111 of the vale's 114 come out the same to the bit; three differ by a level in a few pixels (the canvas rounds a
-     layer by where it lies), and those three are still drawn whole, so that the masks, and the trees scattered from
-     them, are what they were (the `saves` suite hashes them). `WHOLE` names them by where they are, in quarter pixels:
-     the crypt hill's tor and two discs of the hollow; and one of the Deepwood's 24, by its road. A shape added later
-     needs no entry */
-  const WHOLE = R === VALE ? ['4056,6508,80', '7584,3820,48', '7622,3772,29'] : R.id === 'deepwood' ? ['2956,3124,80'] : [];
+     layer by where it lies), and the masks, and the trees scattered from them, must be what they were (the `saves` suite
+     hashes them). It is how far the layer lies across that counts, so those have a window that begins at the map's west edge
+     and is as short as any (Session 3759; until then they were drawn whole, and four shapes and the theatre's and the columns'
+     were 0.75 s of the vale's 0.85). `WEST` names them by where they are, in quarter pixels: the crypt hill's tor and two
+     discs of the hollow; and one of the Deepwood's 24, by its road. A shape added later needs no entry, but must be drawn
+     through `cut`, `disc` or `stroke` */
+  const WEST = R === VALE ? ['4056,6508,80', '7584,3820,48', '7622,3772,29'] : R.id === 'deepwood' ? ['2956,3124,80'] : [];
   const cut = (x0, z0, x1, z1, pad, draw) => {
-    if (WHOLE.includes(Math.round((x0 + x1) * 2) + ',' + Math.round((z0 + z1) * 2) + ',' + Math.round(pad * 4))) return draw();
-    g.save(); g.beginPath(); const a = Math.floor(x0 - pad), b = Math.floor(z0 - pad); g.rect(a, b, Math.ceil(x1 + pad) - a, Math.ceil(z1 + pad) - b); g.clip(); draw(); g.restore();
+    const west = WEST.includes(Math.round((x0 + x1) * 2) + ',' + Math.round((z0 + z1) * 2) + ',' + Math.round(pad * 4));
+    g.save(); g.beginPath(); const a = west ? 0 : Math.floor(x0 - pad), b = Math.floor(z0 - pad); g.rect(a, b, Math.ceil(x1 + pad) - a, Math.ceil(z1 + pad) - b); g.clip(); draw(); g.restore();
   };
   const stroke = (path, w, col, blur) => {
     let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const p of path) { const x = X(p.x), z = Z(p.z); x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
@@ -461,12 +463,12 @@ function valePaint(g, { X, Z, stroke, disc, cut }) {
   oakPaint(g, { X, Z, stroke, disc });   /* the old oak in the south-west wood (world/oldoak.js; Session 3560): no other tree or strewn rock under its crown, a deer's trail past it */
   chapelPaint(g, { X, Z, stroke, disc });   /* the chapel in the wood south of the bay (world/chapel.js; Session 3581): no tree or strewn rock in its churchyard, a path worn to its door */
   enginePaint(g, { X, Z, stroke, disc });   /* the old war engine north of the west road (world/engine.js; Session 3608): no tree or strewn rock in its clearing, the cart's old way in grown to a trail */
-  columnsPaint(g, { X, Z, stroke, disc });   /* the basalt columns south of the crypt hill (world/columns.js; Session 3631): no tree or strewn rock in its clearing, no grass through its pavement */
+  columnsPaint(g, { X, Z, stroke, disc, cut });   /* the basalt columns south of the crypt hill (world/columns.js; Session 3631): no tree or strewn rock in its clearing, no grass through its pavement */
   towerPaint(g, { X, Z, stroke, disc });   /* the round tower at the foot of the south wood (world/roundtower.js; Session 3637): no tree or strewn rock round it or under its fallen cap, a path up the meadow to its door */
   caravanPaint(g, { X, Z, stroke, disc });   /* the broken caravan below the west road (world/caravan.js; Session 3692): no tree or strewn rock in or round its camp, the wagons' ruts down from the road */
   bouldersPaint(g, { X, Z, stroke, disc });   /* the rockfall under the west mountain (world/boulders.js; Session 3695): no tree or strewn rock in the field, earth worn round the blocks and along their furrows */
   minePaint(g, { X, Z, stroke, disc });   /* the old mine head in the south wood (world/minehead.js; Session 3713): no tree or strewn rock in its clearing, bare earth round its works, a cart track grown to a trail */
-  theatrePaint(g, { X, Z, stroke, disc });   /* the old theatre south of the pasture (world/theatre.js; Session 3639): no tree or strewn rock in it or round it, no grass through its stone, a path up the meadow to its middle door */
+  theatrePaint(g, { X, Z, stroke, disc, cut });   /* the old theatre south of the pasture (world/theatre.js; Session 3639): no tree or strewn rock in it or round it, no grass through its stone, a path up the meadow to its middle door */
   whalePaint(g, { X, Z, stroke, disc });   /* the whale's bones on the south-east strand (world/whale.js; Session 3557): no tree or strewn rock on the bones or under the arch, a path down */
   woodcutPaint(g, { X, Z, stroke, disc });   /* the woodcutters' clearing south of the farm (world/woodcut.js; Session 3505): no tree in it or at the landing, its track trodden */
   hollowPaint(g, { X, Z, stroke, disc });   /* the hollow, the boars' cave over the bay (world/hollow.js; Session 3391) */
