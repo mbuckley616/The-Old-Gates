@@ -60,7 +60,7 @@ const MANTLE = { reach: 1.4, step: 1.35, probe: 0.7, secs: 0.5, stam: 8, fast: 1
    out of one and is not to be had with none. Afloat there is no roll. Still, or busy with a blow or a guard, you
    tread water upright, and fight there as before. Water `soft` deep or more breaks a fall altogether: no hurt, and
    no roll to ask for. Swum hard, it teaches Athletics as running hard does. First guesses, all of them */
-const SWIM = { deep: 1.2, speed: 2.6, fast: 3.8, stam: 6, soft: 2, stroke: 1.15 };
+const SWIM = { deep: 1.2, speed: 2.6, fast: 3.8, stam: 6, soft: 2, stroke: 1.15, out: 0.35 /* how far over the water's top a swimmer still climbs out on to */ };
 let _held = null, _colour = true, _depth = true;
 function holdBack(r, s, c, g, m) { _held = m; _colour = m.colorWrite; _depth = m.depthWrite; m.colorWrite = false; m.depthWrite = false; }
 function giveBack() { if (_held) { _held.colorWrite = _colour; _held.depthWrite = _depth; _held = null; } }
@@ -371,6 +371,9 @@ export class Player extends Actor {
     if (this.charge >= 0 && (this.mode !== 'move' || !ctl || this.coyote <= 0 || this.wet >= 0.6)) this.charge = -1;
     /* in the air and pressed toward a ledge within reach: its edge is taken (MANTLE) */
     if (this.mode === 'move' && ctl && has && !this.grounded && !this.gliding && this.vel.y > -MANTLE.fast && this.stam >= MANTLE.stam && this.wet < 0.1) { const L = this.ledge(wantYaw); if (L) this.mantle(L, wantYaw); }
+    /* and out of the water, under the sky: what lies level with the water, or a hand over it, is a step of a metre and a quarter to one who
+       swims, so a paving just awash was a wall (the Vault's landing at half tide; Session 3761). Swum at, it is climbed out on to */
+    if (this.wet > SWIM.deep && this.mode === 'move' && ctl && has && !this.act && !this.block && Zones[this.zone].open) { const L = this.ledge(wantYaw); if (L && L.y < this.waterY + SWIM.out) this.mantle(L, wantYaw); }
     const afloat = this.wet > SWIM.deep; this.afloat = afloat;
     if (G.diving) G.diving.ask(this, dt, ctl, afloat);   /* under the water, on its test links alone (game/diving.js; Session 3614) */
     /* the wind's run is lost to anything but running (SWIFT), and a pool run dry is forgiven when the key is let go */

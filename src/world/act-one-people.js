@@ -87,8 +87,15 @@ function downTo({ x, y, z }) {
   if (z < -6 || y < -2) return { x: 50.4, z: -42 };         /* the long stair */
   return x > 44 ? { x: 50.4, z: -8 } : { x: 45, z: -0.6 };  /* the chimney, and the halls before it */
 }
-const alive = () => { let b = null, bd = 1e9; const p = G.player.pos; for (const f of G.foes) if (!f.dead && !f.gone && f.zone === 'iron-vault') { const d = Math.hypot(f.pos.x - p.x, f.pos.z - p.z); if (d < bd) { bd = d; b = f.pos; } } return b || false; };
+/* the nearest enemy still up in the room you stand in, one on your own floor before one under it */
+const living = (room) => G.foes.some((f) => !f.dead && !f.gone && f.zone === room);
+const alive = () => { let b = null, bd = 1e9; const p = G.player.pos; for (const f of G.foes) if (!f.dead && !f.gone && f.zone === G.zone) { const d = Math.hypot(f.pos.x - p.x, f.pos.z - p.z) + 4 * Math.abs(f.pos.y - p.y); if (d < bd) { bd = d; b = f.pos; } } return b || false; };
 markAt('act_vault', city('iron-vault', -400, 60), 'iron-vault', alive);
+/* The twenty may be had in either dungeon. The mark stood at the Vault, most of which the eight before them had emptied (Session 3761):
+   it is at whichever has enemies up, the nearer first, and in one that has none left it is the way out */
+const DUNGEONS = { 'iron-vault': city('iron-vault', -400, 60), 'iron-embers': city('iron-embers', ...DOOR.embers) };
+const hunt = () => { const p = G.player.pos, near = (q) => (G.zone === 'ironhaven' ? Math.hypot(q.x - p.x, q.z - p.z) : 0), up = Object.keys(DUNGEONS).filter(living); return (up.length ? up : Object.keys(DUNGEONS)).map((k) => DUNGEONS[k]).sort((a, b) => near(a) - near(b))[0]; };
+markAt('act_dungeons', { zone: 'ironhaven', get x() { return hunt().x; }, get z() { return hunt().z; } }, () => (DUNGEONS[G.zone] && living(G.zone) ? G.zone : null), alive);
 markAt('act_edna', { x: -80, z: 145.4 });
 markAt('act_three', { get x() { return nearest().x; }, get z() { return nearest().z; } });
 

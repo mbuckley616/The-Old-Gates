@@ -76,7 +76,7 @@ Object.assign(QUESTS, {
     100: { log: 'Heavy cuirass from the gatehouse stores. Brynn said it belonged to one of Caldric’s sworn men, who no longer needs it. Survey team deploys tomorrow. Aldwyn wants to see me — Royal Herald’s office, same as always. He has something bigger than this. Don’t keep him waiting, she said.' } } },
   binding_stone: { name: 'The Binding Stone', story: true, stages: {
     5: { obj: 'Speak with Aldwyn in Ironhaven', mark: 'act_aldwyn' },
-    10: { obj: 'Kill enemies in Ironhaven dungeons', mark: 'act_vault', count: 20 },
+    10: { obj: 'Kill enemies in Ironhaven dungeons', mark: 'act_dungeons', count: 20 },
     20: { obj: 'Return to Aldwyn', mark: 'act_aldwyn', log: 'Twenty across the Ironhaven dungeons. Aldwyn said the pressure had to drop while he put the next move together. Done. Back to the Royal Herald’s.' },
     100: { log: 'The three sites are one binding. Shadows, Embers, Tide — fragments of a single inscription, split between three anchor points. Someone has been working at it for a long time. Aldwyn pressed a wax seal into my hand without explanation. Royal Mage corps. Carry it always, he said.\n\nAnd — a rider came in from the South Road an hour ago. Smoke on the horizon. Ashenmoor direction. More than a hearth fire. Aldwyn says probably a stubble burn run late. He told me to go home first. Before anything else.' } } },
   the_rubbing: { name: 'The Rubbing', story: true, stages: {
@@ -171,7 +171,7 @@ const SMALL = { x: 458, z: 170, ring: { x: -30, z: 14 } };   /* the small gate's
 export function toward(key, m) {
   if (!acting()) return null;
   if (key === 'gate' || key === 'sigil') return G.zone === 'gate2' ? (key === 'sigil' ? SMALL.ring : false) : G.zone === 'deepwood' ? SMALL : REGIONS[G.zone] ? gateTo(G.zone, 'deepwood') : false;
-  const s = spots[key], to = regionOf((m && m.zone) || 'vale'); if (s && s.room && G.zone === s.room) return s.at ? s.at() : false;
+  const s = spots[key], to = regionOf((m && m.zone) || 'vale'), room = s && (typeof s.room === 'function' ? s.room() : s.room); if (room && G.zone === room) return s.at ? s.at() : false;
   if (REGIONS[G.zone]) return G.zone === to ? null : gateTo(G.zone, to);
   return null;
 }
