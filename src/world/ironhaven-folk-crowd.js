@@ -70,7 +70,7 @@ export const IRON = { pre: 'iron', where: 'ironhaven', name: 'ironhaven:folk', W
 class Citizen {
   constructor(i, [home, look, day, more = {}], pre) {
     this.i = i; this.id = pre + ':' + i; this.home = home; this.name = look; this.o = more; this.day = day; this.R = rng(pre + ':walk:' + i);
-    this.look = lookOf(this.id, look); this.ink = inks(this.look); this.pace = (more.old ? CROWD.slow : CROWD.pace * (0.94 + this.R() * 0.12)) * (more.child ? 0.98 : 1) * (more.quick || 1); this.side = 0.35 + this.R() * 0.5; if (more.dwell !== undefined) this.side = more.side ?? 0.12 + (this.side - 0.35) * 1.7;   /* (the added ones use the whole of a street's width) */
+    this.look = lookOf(this.id, look); this.ink = inks(this.look); this.pace = (more.old ? CROWD.slow : CROWD.pace * (0.94 + this.R() * 0.12)) * (more.child ? 0.98 : 1) * (more.quick || 1); this.side = 0.35 + this.R() * 0.5; if (more.dwell !== undefined) this.side = more.side ?? 0.12 + (this.side - 0.35) * 1.46;   /* (the added ones use the whole of a street's width) */
     this.pos = new THREE.Vector3(); this.yaw = 0; this.late = 0; this.ox = 0; this.oz = 0; this.gone = 0; this.phase = this.R() * TAU; this.stride = 0; this.fresh = true; this.near = false; this.there = false; this.hide = true; this.scared = 0; this.calm = 0; this.nod = 0; this.pair = 0; this.turn = i % 2 ? 1 : -1; this.vx = 0; this.vz = 0;
     this.st = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, vy: 0, mode: 'move', u: 0, armed: false, block: false, action: null, gesture: null, look: null, rest: null, fall: 0 };
   }
@@ -103,7 +103,7 @@ export class Townsfolk {
     const shut = (x, z, own) => { for (const id in this.at) { const q = this.at[id]; if (id !== own && !q.hide && Math.hypot(q.x - x, q.z - z) < 0.7) return true; } const v = { x, z }; this.zone.resolve(v, CROWD.r, this.stand(x, z, this.at[own]), 1.6); return Math.hypot(v.x - x, v.z - z) > 0.05; };
     for (const id in by) { const L = by[id].sort((a, b) => a.a - b.a); L.forEach((q, i) => {
       if (!L.some((o, j) => j < i && o.b > q.a - 0.05)) return; const A = this.at[id], y = A.yaw || 0, n = id + '+' + q.c.i;
-      for (const o of this.plan.aside || [0.85, -0.85, 1.7, -1.7]) { const x = A.x + Math.cos(y) * o, z = A.z - Math.sin(y) * o; if (shut(x, z, id)) continue; this.at[n] = { ...A, id: n, x, z }; this.net.at[n] = this.net.at[id]; q.g.to = n; q.g.r = null; const next = q.c.legs[(q.k + 1) % q.c.legs.length]; next.from = n; next.r = null; break; }
+      for (const o of this.plan.aside || (q.c.o.dwell !== undefined ? [1.55, -1.55, 3, -3] : [0.85, -0.85, 1.7, -1.7])) { const x = A.x + Math.cos(y) * o, z = A.z - Math.sin(y) * o; if (shut(x, z, id)) continue; this.at[n] = { ...A, id: n, x, z }; this.net.at[n] = this.net.at[id]; q.g.to = n; q.g.r = null; const next = q.c.legs[(q.k + 1) % q.c.legs.length]; next.from = n; next.r = null; break; }
     }); }
   }
   key(c, to) { return to === 'home' ? 'home:' + c.home : to; }
@@ -246,7 +246,7 @@ export class Townsfolk {
   /* giving way. A walker waits for you to cross, goes round whoever stands in the way, keeps to the right of one coming, and
      falls in behind one going the same way slower. One who stands or works stays where they are */
   mind(dt, p) {
-    const P = this.people, pv = Math.hypot(p.vel.x, p.vel.z), pd = !p.dead && p.mode !== 'roll';
+    const P = this.people, by = P.filter((c) => !c.hide && c.d < 66) /* (who can be in anybody's way: asked of the whole crowd, each of the near ones went through hundreds; Session 3768) */, pv = Math.hypot(p.vel.x, p.vel.z), pd = !p.dead && p.mode !== 'roll';
     for (const c of P) {
       c.wait = false; c.sx = c.sx || 0; c.sz = c.sz || 0; if (c.hide) continue; let tx = 0, tz = 0; const near = c.d < 60;
       if (c.scared > 0.25) { tx = c.bx; tz = c.bz; if (!c.there) { c.wait = true; } }
@@ -260,7 +260,7 @@ export class Townsfolk {
           if (pv > 0.6 && a > 0 && a < 3.4 && Math.abs(across) > pv * 0.55 && s * across < 0.2 && Math.abs(s) < 1 + pv * 1.1) c.wait = true;
           else meet(p.pos.x, p.pos.z, 0.95, 3, p.vel.x, p.vel.z);
         }
-        for (const o of P) if (o !== c && !o.hide && o !== c.lead && o.lead !== c && Math.abs(o.gx - x) < 4.2 && Math.abs(o.gz - z) < 4.2) meet(o.pos.x, o.pos.z, 0.72, 2.6, o.vx, o.vz);
+        for (const o of by) if (o !== c && o !== c.lead && o.lead !== c && Math.abs(o.gx - x) < 4.2 && Math.abs(o.gz - z) < 4.2) meet(o.pos.x, o.pos.z, 0.72, 2.6, o.vx, o.vz);
         for (const o of this.others) if (Math.abs(o.pos.x - x) < 3 && Math.abs(o.pos.z - z) < 3) meet(o.pos.x, o.pos.z, 0.8, 2.6, o.vel ? o.vel.x : 0, o.vel ? o.vel.z : 0);
         for (let i = 0; i < this.crownN; i++) { const o = this.crown[i]; if (Math.abs(o.x - x) < 4.5 && Math.abs(o.z - z) < 4.5) meet(o.x, o.z, 0.85, 2.6, o.vx, o.vz); }
         side = clamp(side, -1.1, 1.1) * sat((Math.min(c.left, c.m) - 0.8) / 1.6); tx = rx * side; tz = rz * side;
@@ -275,7 +275,7 @@ export class Townsfolk {
       const k = dt > 0 ? 1 / dt : 0; c.sx = damp(c.sx, clamp((c.ox - bx) * k, -1.5, 1.5), 10, dt); c.sz = damp(c.sz, clamp((c.oz - bz) * k, -1.5, 1.5), 10, dt);
     }
     /* two bodies that have come together all the same are eased apart */
-    for (let i = 0; i < P.length; i++) { const a = P[i]; if (a.hide || a.d > 60 || Math.min(a.left, a.m) < 1 && !a.there) continue; for (let j = i + 1; j < P.length; j++) { const b = P[j]; if (b.hide || (a.there && b.there)) continue; const ex = b.gx + b.ox - a.gx - a.ox, ez = b.gz + b.oz - a.gz - a.oz, d = Math.hypot(ex, ez); if (d >= 0.56) continue; const k = (0.56 - d) / (d || 1) * Math.min(1, dt * 8), s = a.there ? 0 : b.there ? 1 : 0.5; a.ox -= ex * k * s; a.oz -= ez * k * s; b.ox += ex * k * (1 - s); b.oz += ez * k * (1 - s); } }
+    for (let i = 0; i < by.length; i++) { const a = by[i]; if (a.d > 60 || Math.min(a.left, a.m) < 1 && !a.there) continue; for (let j = i + 1; j < by.length; j++) { const b = by[j]; if (a.there && b.there) continue; const ex = b.gx + b.ox - a.gx - a.ox, ez = b.gz + b.oz - a.gz - a.oz; if (ex > 0.56 || ex < -0.56 || ez > 0.56 || ez < -0.56) continue; const d = Math.hypot(ex, ez); if (d >= 0.56) continue; const k = (0.56 - d) / (d || 1) * Math.min(1, dt * 8), s = a.there ? 0 : b.there ? 1 : 0.5; a.ox -= ex * k * s; a.oz -= ez * k * s; b.ox += ex * k * (1 - s); b.oz += ez * k * (1 - s); } }
   }
 
   make(c) {

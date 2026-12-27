@@ -5,6 +5,8 @@
      THE NIGHT. Past half past midnight one still on a long way home is in, but for those with a reason to be out
      A FILE. Those of one walk where its first man walked, a stride and a half apart */
 import { G } from '../game/ctx.js';
+import { S } from '../game/state.js';
+import { weatherAt } from '../render/weather.js';
 import { Townsfolk, IRON } from './ironhaven-folk-crowd.js';
 import { fill } from './ironhaven-folk-more.js';
 
@@ -18,7 +20,8 @@ export class Ironfolk extends Townsfolk {
     /* the far figures of those behind the camera, and past 260 m where one is two pixels tall, are not drawn */
     const F = this.far, put = F.put, d = new THREE.Vector3(); F.put = (x, y, z, ...r) => { const c = G.camera.position; G.camera.getWorldDirection(d); const dx = x - c.x, dz = z - c.z; if (dx * d.x + dz * d.z > -6 && dx * dx + dz * dz < 67600) put.call(F, x, y, z, ...r); };
   }
-  get rain() { return G.weather ? G.weather.now.rain : 0; }
+  /* (for a few frames after the clock has been moved the sky has not caught up with it: the hour's own weather is asked) */
+  get rain() { const w = G.weather; return !w ? 0 : this.leap && !w.force ? weatherAt(S.w.day, G.sky.hour).rain : this.leap && w.force ? w.force.rain || 0 : w.now.rain; }
   /* fewer of the added ones on a slower machine: three in four on Medium, half on Low. One who goes with another goes or stays with them */
   spare(c) { const q = G.quality ?? 2; return q < 2 && c.o.dwell !== undefined && !c.o.late && !c.boss && !c.o.tag && ((c.i * 7) % 12) >= (q ? 9 : 6); }
   place(c, hour) {
@@ -33,7 +36,7 @@ export class Ironfolk extends Townsfolk {
     return q;
   }
   update(dt) {
-    const h = G.sky.hour, Q = G.quality ?? 2, r = this.rain; if (Q !== this.qual) { this.qual = Q; this.hour = -1; } this.leap = this.hour < 0 || Math.abs(((h - this.hour + 36) % 24) - 12) > 0.05; this.raining = this.raining ? r > 0.12 : r > 0.2;
+    const h = G.sky.hour, Q = G.quality ?? 2, jump = this.hour < 0 || Math.abs(((h - this.hour + 36) % 24) - 12) > 0.05; if (Q !== this.qual) { this.qual = Q; this.hour = -1; } this.settle = jump ? 4 : Math.max(0, (this.settle || 0) - 1); this.leap = this.settle > 0; const r = this.rain; this.raining = this.raining ? r > 0.12 : r > 0.2;
     /* the pace of the rain: up to sixty metres ahead of their hour, given back while they stand */
     if (dt > 0) for (const c of this.people) { if (c.hide || c.lead || c.boss || c.feet) continue; if (c.there) { if (c.late < 0) c.late = Math.min(0, c.late + c.pace * dt); } else if (this.raining && !c.wait && c.left > 1 && c.d < 300) c.late = Math.max(-60, c.late - c.pace * 0.5 * dt); }
     super.update(dt); this.finery();
@@ -41,5 +44,7 @@ export class Ironfolk extends Townsfolk {
   body(c, dt, p, night) {
     if (this.raining && !c.there && c.scared <= 0 && !c.o.carry) { const d = c.does; c.does = 'wet'; super.body(c, dt, p, night); c.does = d; return; }
     super.body(c, dt, p, night);
+    /* a barrow's wheel runs on the ground before it, up a hill or down */
+    if (c.o.carry === 'barrow' && (this.frame + c.i) % 3 === 0) { const x = c.pos.x - Math.sin(c.yaw) * 1.5, z = c.pos.z - Math.cos(c.yaw) * 1.5, y = this.lend(x, z, () => this.zone.groundAt(x, z, c.y)); c.tilt = Math.abs(y - c.y) < 0.4 ? Math.atan2(y - c.y, 1.5) : 0; const m = c.things[0].m; m.rotation.x += (c.tilt - m.rotation.x) * 0.4; }
   }
 }
