@@ -145,7 +145,7 @@ function openChest(c) {
 const STOREY = 2;                                      /* and a person or their door, who may stand on a step or a bank and never on another floor: m */
 export const CHEST_REACH = 1.6;                        /* how far over or under your feet a chest's foot may be, and still be opened: m. A first guess */
 function scan(saddle) {   /* (`saddle`: what is in reach of one on a horse, who is asked down to it first; game/ride.js, Session 3578) */
-  const p = G.player; if (!G.started || p.dead || G.paused || Talk.id || !G.control || ((p.mode !== 'move' || !p.grounded) && !saddle && p.mode !== 'dive' /* (a chest is opened under water too: game/diving.js) */) || busy || G.opening) return null;
+  const p = G.player; if (!G.started || p.dead || p.rapt || G.paused || Talk.id || !G.control || ((p.mode !== 'move' || !p.grounded) && !saddle && p.mode !== 'dive' /* (a chest is opened under water too: game/diving.js) */) || busy || G.opening) return null;
   let best = null, bd = 1e9; const fight = fighting();
   const test = (x, z, r, it) => { const d = Math.hypot(x - p.pos.x, z - p.pos.z); if (d < r && d < bd) { bd = d; best = it; it.d = d; } };
   /* one is spoken to on the floor they are on (his note of 26 Dec 2026: "I am prompted to press E after walking in the Inn to
