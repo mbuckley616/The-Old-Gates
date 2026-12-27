@@ -11,11 +11,12 @@
 import { mapMark } from './mapmarks.js';
 import { buildCrypt, CRYPT } from './ironhaven-outside-crypt.js';
 import { buildVault, VAULT } from './ironhaven-outside-vault.js';
+import { lakeSide } from './ironhaven-greatgate.js';   /* the Vault's rock as it is, unless a test link asks for a draft of its gate (Session 3712) */
 import { buildWorks, WORKS, STRAIGHTS } from './ironhaven-outside-works.js';
 
 export const OUTSIDE = {
   id: 'outside', order: 9,
-  build(g, zone) { return { crypt: buildCrypt(g, zone), vault: buildVault(g, zone), works: buildWorks(g, zone) }; },
+  build(g, zone) { return { crypt: buildCrypt(g, zone), vault: lakeSide(g, zone, () => buildVault(g, zone)), works: buildWorks(g, zone) }; },
   jumps({ facing, leaper, S }) {
     const both = () => { leaper(200); S.c.glide = true; }, e0 = STRAIGHTS[0], top = [e0.a[0] + e0.d[0] * 2, e0.a[1] + e0.d[1] * 2], down = e0.b;   /* (on the trestle's own line and facing down it: held forward from beside it, one walked off its side in the third second; Session 3638) */
     return {
