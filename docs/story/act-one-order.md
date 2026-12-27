@@ -1,7 +1,7 @@
 # The first act, in his new order
 
-**A proposal, with him** (27 Dec 2026). From Michael's eight notes after playing the first act that day (`docs/decisions.md`, "The first act played").
-What plays on the links today is `act-one-spine.md`; nothing of this page is built until he says yes.
+**Approved (his A on #3328, 27 Dec 2026): this order, and the act ends after the Wind gate.** From Michael's eight notes after playing the first act that day
+(`docs/decisions.md`, "The first act played"). What plays on the links until Session 3799 lands is `act-one-spine.md`.
 
 ![The nine steps](act-one-order.jpg)
 
@@ -20,7 +20,7 @@ What plays on the links today is `act-one-spine.md`; nothing of this page is bui
 ## What goes
 - **"Twenty more"** in Ironhaven's dungeons. It was only there to fill the days until the fire.
 - **A second walk home before the fire.** You leave a whole village and come back to a burned one.
-- **The Vault of the Tide**, if he says A below: Captain Brynn's order then opens the second act. It is built and nothing in it changes.
+- **The Vault of the Tide** goes to the second act: Captain Brynn's order then opens the second act. It is built and nothing in it changes.
 
 ## The man in marble
 Corwin says the name *Aldred* as if nobody may hear it, and then you walk into Ironhaven and there he stands, five metres tall. So: everybody knows the
@@ -31,6 +31,6 @@ The two names, Aldred and Varek, still belong together only at the end, in step 
 His A on #3264: we draft, he mends on the Dialog tab. The thirty of `act-one-lines-owed.md` are drafted for this order and not the old one, so some fall away.
 Every sentence of his that still fits is kept as he wrote it.
 
-## What is asked
-1. The order, and where the act ends (**A**, after the Wind gate; **B**, the Vault stays in, before the end).
-2. Aldwyn's new name.
+## Answered
+1. The order: yes. The act ends after the Wind gate; the Vault of the Tide opens the second act.
+2. Aldwyn's new name: **Thurstan** (#3329).

@@ -10,14 +10,10 @@
      ironhaven-greatgate-build.js   the gate itself, by its numbers */
 import { G } from '../game/ctx.js';
 import { flag } from '../game/state.js';
-import { Mesher, SURF } from './kit.js';
-import { tideAt } from './ironhaven.js';
-import { VAULT } from './ironhaven-outside-vault.js';
-import { portal, mass, ring as outline } from './ironhaven-outside-kit.js';
-import { rng, clamp } from '../core/util.js';
+import { rng } from '../core/util.js';
 import { T, ground, wayY, at as round } from './ironhaven-vault-plan.js';
 import { frame, Stone, Script, gateStone, LAKE_U, BELL_U } from './ironhaven-greatgate-stone.js';
-import { greatGate, hill, without } from './ironhaven-greatgate-build.js';
+import { greatGate, without } from './ironhaven-greatgate-build.js';
 
 const PI = Math.PI, TAU = PI * 2;
 export const draft = () => (flag('vault_gate_a') ? 'a' : flag('vault_gate_b') ? 'b' : null);
@@ -25,99 +21,6 @@ export const COST = {};   /* what each part came to, for the page: metres of wri
 const tell = (id, ...ms) => { COST[id] = { metres: ms.reduce((s, m) => s + ((m && m.userData.metres) || 0), 0), tris: ms.reduce((s, m) => s + ((m && m.userData.tris) || 0), 0), draws: ms.filter(Boolean).length }; };
 
 /* ------------------------------------------------------------------ out in the lake */
-export const LAKE = { x: 474, z: 80, n: [-0.75, -0.66], water: 215, sill: VAULT.sill, foot: 204, door: 5.2 };
-const lake = { g: null, zone: null, old: null, on: null, a: null, b: null, items: null, floors: null, in: null, way: null };
-export function lakeSide(g, zone, make) {
-  const n0 = zone.n, f0 = zone.floors.length, made = make(); Object.assign(lake, { g, zone, old: made.lod, floors: [...zone.floors].slice(f0).map((f) => [f, f.in]), items: [] });
-  const seen = new Set(); for (const a of zone.grid.values()) for (const it of a) if (it.id >= n0 && !seen.has(it)) { seen.add(it); lake.items.push(it); }
-  wear(); return made;
-}
-/* what of the old place is the way out, which both drafts keep */
-const isWay = (o) => o.z < 68 || (o.z < 69.5 && o.hx < 3);
-function solidity(which) {
-  const mine = which && lake[which]; for (const it of lake.items) it.dead = which === 'a' && !isWay(it);
-  for (const [f, was] of lake.floors) f.in = which === 'a' && !isWay(f) ? () => false : was;
-  for (const w of ['a', 'b']) if (lake[w]) { for (const it of lake[w].solid) it.dead = lake[w] !== mine; for (const f of lake[w].floors) f.in = lake[w] === mine ? f.was : () => false; }
-}
-export function wear() {
-  if (!lake.g) return; const w = draft(); if (w === lake.on && (!w || lake[w])) return;
-  if (w && !lake[w]) { const n0 = lake.zone.n, f0 = lake.zone.floors.length; const group = new THREE.Group(); group.name = 'greatgate:' + w; group.matrixAutoUpdate = false; lake.g.add(group); (w === 'a' ? gateInLake : mended)(group, lake.zone); group.updateMatrixWorld(true);
-    const solid = [], seen = new Set(); for (const a of lake.zone.grid.values()) for (const it of a) if (it.id >= n0 && !seen.has(it)) { seen.add(it); solid.push(it); } const floors = [...lake.zone.floors].slice(f0); for (const f of floors) f.was = f.in; lake[w] = { group, solid, floors }; }
-  for (const k of ['a', 'b']) if (lake[k]) lake[k].group.visible = k === w; lake.old.visible = !w; lake.on = w; solidity(w); door(w);
-}
-/* the way in: the same door, where each draft has it */
-let spot = null, home = null;
-function door(w) {
-  if (!spot) { spot = (G.builtOf.ironhaven && G.builtOf.ironhaven.out && G.builtOf.ironhaven.out.spots || []).concat(G.spots || []).find((s) => s.id === 'iron-vault:in') || null; if (spot) home = [spot.x, spot.z]; }
-  if (!spot) return; const F = frame(LAKE.x, LAKE.z, ...LAKE.n), p = F(0, 0, LAKE.door); [spot.x, spot.z] = w === 'a' ? [p[0], p[2]] : home;
-}
-G.on('built', (id, o) => { if (id === 'ironhaven' && o && o.spots) { const s = o.spots.find((q) => q.id === 'iron-vault:in'); if (s) { spot = s; home = [s.x, s.z]; door(lake.on); } } });
-G.on('foes', wear);
-const breathe = (m) => { m.onBeforeRender = () => { LAKE_U.uTide.value = tideAt(G.sky && isFinite(G.sky.hour) ? G.sky.hour : 9); }; return m; };
-/* the bank, its slabs and its marker stones as they are: cut out of the mesh that holds them all */
-const wayOnly = (level, name) => without(level, (x, y, z) => z < 68.9 && x < 474 && y < 219, name);
-
-/* A. The rings go down into the lake at both ends, a hill of the country's red rock behind them */
-function gateInLake(group, zone) {
-  const F = frame(LAKE.x, LAKE.z, ...LAKE.n), W0 = LAKE.water, foot = LAKE.foot;
-  const o = { cy: W0 + 9, glyph: 0.62, power: 1.15, seed: 37121, fade: [1.25, 0.9, 0.55, 0.03, 0.26],
-    rings: [[13, 18.4, 3, 9, -0.75, PI + 0.75], [21.4, 28, 6.5, 10, -0.6, PI + 0.6], [31.4, 39, 11, 12, -0.42, PI + 0.42, [[2.33, 2.6]]], [43, 51.6, 17, 14, -0.34, PI + 0.34], [56, 66, 25, 18, -0.27, PI + 0.27, [[0.92, 1.14], [2.05, 2.11]]]],
-    slabs: [[1.7, 8.2, 0, 15, foot, W0 + 101, 1], [1.7, 7.6, 0, 15, foot, W0 + 87, -1], [8.6, 12.6, 1.6, 14, foot, W0 + 60, 1], [8.0, 12.2, 1.6, 14, foot, W0 + 69, -1]],
-    slit: { hw: 1.7, y0: LAKE.sill, y1: W0 + 29, deep: 14, shaft: true }, sign: { y: W0 + 37, r: 4.6 } };
-  const { S, W, solid } = greatGate(F, o);
-  /* a hill the gate was cut out of: over it, and round both its ends with a shoulder that comes forward to the water */
-  S.ink(0x9c8877, 1); const top = (u) => (Math.abs(u) < 64 ? o.cy + Math.sqrt(66 * 66 - Math.min(u * u, 4200)) : foot), ease = (v) => { const t = clamp(v, 0, 1); return t * t * (3 - 2 * t); };
-  hill(S, F, { hu: 104, d0: 4, d1: 100, top: W0 + 82, foot: foot - 6, brow: (u, d) => (Math.abs(u) > 60 ? 0.12 + 0.88 * ease((d - 4) / 46) : 1), roof: (u, d) => (Math.abs(u) > 67 ? 1e9 : d < 26 ? foot - 6 : d < 46 ? top(u) - 4 - Math.max(0, 40 - d) * 0.5 : 1e9) });
-  /* the court before the slit: half rounds of steps, five of them down to the old way, and more that go on down under the water */
-  const steps = [[7.4, 216.6]]; for (let i = 0; i < 4; i++) steps.push([8.5 + i * 1.1, 216.16 - i * 0.44]); steps.push([15.5, VAULT.way]); for (let i = 0; i < 5; i++) steps.push([17 + i * 1.6, 213.75 - i * 0.7]);
-  const D = (a, r, y) => F(Math.cos(a) * r, y, -Math.sin(a) * r + 2); S.ink(0x8f9287);
-  steps.forEach(([r, y], i) => { const r0 = i ? steps[i - 1][0] : 0, below = i + 1 < steps.length ? steps[i + 1][1] : y - 4, n = 30; for (let k = 0; k < n; k++) { const a = PI * k / n, b = PI * (k + 1) / n; S.quad(D(a, r0, y), D(b, r0, y), D(b, r, y), D(a, r, y), [a * r, r0], [b * r, r0], [b * r, r], [a * r, r], 1); S.quad(D(a, r, y), D(b, r, y), D(b, r, below), D(a, r, below), [a * r, 0], [b * r, 0], [b * r, 0.5], [a * r, 0.5], 0.8); }
-    /* a line of the writing along each step's edge: which of them are dry is what the hour is */
-    if (i) W.strip((s, w) => D(PI - s / r, r - 0.34 + w * 0.15, y + 0.03), 0, PI * r, 0.15, 0.3, 1.25, { step: 1.2 }); });
-  /* the ring the tide covers: broken, lying round the court, its crest a hand under middle water */
-  { const at = (s, r, d) => { const a = PI - s / 27; return F(Math.cos(a) * (27 + r), 215.05 - d, 2 - Math.sin(a) * (27 + r)); }; S.ink(0x8a8d82);
-    S.sweep(at, 0.1 * 27, 3.04 * 27, 3.4, [[-1.6, 7, 0.5], [-1.6, 0.3, 0.7], [-1.3, 0], [1.3, 0], [1.6, 0.3], [1.6, 7, 0.8]], { jit: 0.3, fine: 2, skip: (s) => { const a = s / 27; return (a > 0.98 && a < 1.32) || (a > 2.2 && a < 2.36); }, each(i, a, b, jr, jd) { W.lane = 80; W.strip((s, w) => at(s, w * 0.72 + jr, jd - 0.04), a, b, 0.72, 0.5, 1.5, { step: 1.5 }); } }); }
-  /* boulders at the rings' feet */
-  const R = rng('greatgate:lake'), M = new Mesher(3712); for (const [u, d, r, h] of [[-50, 8, 4, 2.4], [54, 9, 5, 3], [-33, 4, 3, 1.4], [38, 1, 3.4, 1.6]]) { const p = F(u, 0, d); M.ink(0x9c8877, SURF.plaster, 0.2); mass(M, R, outline(R, p[0], p[2], r, r * 0.86, 9, 0.12), foot - 1, W0 + h, { bands: 3, wet: 216.4, foot: 1, rough: 0.5, cap: 0x59602f }); zone.circle(p[0], p[2], r, -1e9, W0 + h - 0.4); zone.floor(p[0], p[2], r * 0.7, r * 0.7, 0, W0 + h); }
-  const stone = S.mesh('greatgate:a', gateStone('lake')), light = breathe(W.mesh('greatgate:a:script', 'lake', 1)); group.add(stone, light, M.mesh('greatgate:a:rock'), wayOnly(lake.old.levels[0].object, 'greatgate:a:way')); tell('a:outside', stone, light);
-  /* what of it is solid: every slab, and every block of the rings, as an upright box of its own height; the hill in rounds */
-  for (const [u, y, d, hu, hy, hd] of solid) { const p = F(u, 0, d); zone.box(p[0], p[2], hu, hd, F.yaw, y - hy, y + hy); }
-  for (const [u, d, r, y] of [[0, 52, 24, 270], [-34, 50, 20, 250], [34, 50, 20, 250], [0, 74, 18, 245], [-52, 46, 14, 230], [52, 46, 14, 230], [-84, 46, 18, 250], [84, 46, 18, 250], [-80, 22, 12, 226], [80, 22, 12, 226]]) { const p = F(u, 0, d); zone.circle(p[0], p[2], r, -1e9, y); }
-  { const c = F(0, 0, 2 - 12), f = zone.floor(c[0], c[2], 26, 13, F.yaw, (x, z) => { const r = Math.hypot(x, z + 12), s = steps.find((q) => r <= q[0]); return s ? s[1] : -50; }); void f; const p = F(0, 0, 9); zone.floor(p[0], p[2], 1.8, 8, F.yaw, LAKE.sill); }
-}
-/* B. Its outside mended: the block the door is in is old pale stonework, and some of its stones are another place's: long curved
-   blocks with a sunk channel, still faintly lit, built in by whoever found them handy */
-function mended(group, zone) {
-  const V = VAULT, zf = V.face, half = 9.5, old = lake.old.levels[0].object, inBlock = (x, y, z) => x > 459.8 && x < 480.2 && z > 70.6 && z < 94 && y > 214.6 && y < 236;
-  const keep = without(old, (x, y, z, s) => !inBlock(x, y, z) || z < 69 || (z > 84 && Math.floor(s) === SURF.plaster), 'greatgate:b:rock'); group.add(keep);
-  const M = new Mesher(37122), S = new Stone(37123), W = new Script(), F = frame(470, zf, 0, -1), n = 4, da = 0.65, dd = 0.6, a0 = 5.4, spring = 6.6, sill = V.sill, y0 = 203.5, stone = [0xb9b5a4, 0xaeaa99, 0xc0bcab];
-  const box = (u, y, d, hu, hy, hd, ink = 0, surf = SURF.ruin) => { const p = F(u, y, d); M.ink(stone[ink], surf, 0.12).box(p[0], p[1], p[2], hu, hy, hd, 0, 0.8); };
-  M.surfAt = (v, s) => (s >= 14 && s < 16 ? s + 0.88 * clamp((219 - v.y) / 4, 0, 1) * (s < 15 ? 1 : 0.5) : s);
-  /* its courses no longer meet: each lift of the wall was built by other hands, and stands a little in or out of the one under it */
-  const lifts = [[y0, 220.4, 0.5, 1], [220.4, 226.2, 0.1, 0], [226.2, 231.4, -0.25, 2], [231.4, 233.4, -0.5, 1]];
-  const headY = sill + spring + a0;
-  for (const [a, b, out, ink] of lifts) for (const s of [-1, 1]) { const w = half + out, in0 = b <= headY + 0.5 || a < headY ? a0 + 1.5 : 0; box(s * (w + in0) / 2, (a + b) / 2, 7, (w - in0) / 2, (b - a) / 2, 8.6, ink); }
-  box(0, (headY + 234.4) / 2 + 0.7, 8, a0 + 1.6, (234.4 - headY) / 2 - 0.7, 7.9, 0);
-  /* the stone between the arch and the wall's own courses */
-  for (let i = 0; i < 12; i++) { const t0 = PI * i / 12, t1 = PI * (i + 1) / 12, e = (t) => F(Math.cos(t) * a0, sill + spring + Math.sin(t) * a0, 0), v = (t) => F(Math.cos(t) * (a0 + 1.7), Math.min(235, sill + spring + Math.max(Math.sin(t) * 20, 0)), 0); M.ink(stone[0], SURF.ruin, 0.06); M.quad(v(t1), v(t0), e(t0), e(t1)); M.quad(v(t0), v(t1), e(t1), e(t0)); }
-  for (const s of [-1, 1]) box(s * (a0 + 0.8), (y0 + sill + spring) / 2, 1.3, 0.8, (sill + spring - y0) / 2, 1.3, 0); box(0, (headY + 234) / 2 + 0.1, 5, a0 + 1.7, (234 - headY) / 2 - 0.1, 4.95, 0);
-  /* the head of the wall, broken: some of its top course stands and some is gone */
-  const R = rng('greatgate:mended'); for (let i = 0; i < 9; i++) { const u = -8 + i * 2, h = [1.6, 0.9, 0.3, 0, 0, 0.7, 1.9, 2.6, 1.4][i]; if (h) box(u, 233.6 + h / 2, 3 + R() * 1.5, 0.98, h / 2 + 0.3, 3, i % 3, SURF.block); }
-  /* four orders of arches and the bronze leaves, as they were, in the pale stone */
-  portal(M, null, { at: [470, sill, zf], yaw: 0, a0, spring, n, da, dd, half: a0 + 1.6, top: 234, stone, surf: SURF.ruin, leaf: 0x3f7a69, leafSurf: SURF.plain, band: 0x16201f, bands: [0.12, 0.42, 0.72, 1.0], bandH: 0.28, ringY: 3.2, ringR: 0.55 });
-  for (let i = 0; i < 5; i++) { const y = V.way + (sill - V.way) * (i + 1) / 5; box(0, (V.way + y) / 2 - 0.5, -4.5 + i * 0.9 + 3, 7.2 - i * 0.15, (y - V.way) / 2 + 0.5, 3, i % 3, SURF.block); }
-  { const p = F(0, 0, 1.2); M.ink(stone[1], SURF.block, 0.1).box(p[0], sill - 0.2, p[2], a0, 0.2, 1.3, 0, 0.9); }
-  /* the gate's own stones: `c`: where the middle of the ring they were cut for would be, and how far round it they come from */
-  const piece = (u, y, turn, len, d0, str, R0 = 27) => { const w = 2.2, c = Math.cos(turn), s = Math.sin(turn), at = (q, r, d) => { const a = (q - len / 2) / R0, x = Math.sin(a) * (R0 + r), v = Math.cos(a) * (R0 + r) - R0; return F(u + x * c - v * s, y + x * s + v * c, d0 + d); };
-    S.ink(0xd0ccba); S.sweep(at, 0, len, 3.4, [[-w / 2, 3, 0.6], [-w / 2, 0.15, 0.7], [-w / 2 + 0.2, 0], [-0.62, 0], [-0.55, 0.28, 0.6], [0.55, 0.28, 0.7], [0.62, 0, 0.7], [w / 2 - 0.2, 0], [w / 2, 0.15], [w / 2, 3, 0.9]], { jit: 0.12, fine: 2 });
-    W.strip((q, k) => at(q, k * 0.5, 0.24), 0, len, 0.5, 0.42, str, { step: 1 }); for (const e of [-0.84, 0.84]) W.strip((q, k) => at(q, e + k * 0.035, -0.03), 0, len, 0.035, 0, str * 0.8, { step: 1 }); };
-  /* one over the door for a lintel, cut for a far greater round than the door's; a jamb; a corner; one laid on its side low in the wall; one upside down */
-  piece(-0.6, 230.6, 0.05, 15.5, -0.75, 0.8, 34); piece(-8.4, 221.2, PI / 2 + 0.06, 9.4, -0.95, 0.6); piece(8.3, 224.6, -PI / 2 + 0.03, 7, -0.7, 0.45); piece(8.2, 217.4, 0.02, 4.4, -0.9, 0.7); piece(-7.8, 228.4, PI + 0.1, 5, -0.55, 0.35);
-  /* and one that was never lifted: it lies in the shallows by the way, half of it dry when the lake is low */
-  { const Q = frame(459, 66, 0.35, -1), at = (q, r, d) => { const a = (q - 5) / 20, x = Math.sin(a) * (20 + r), v = Math.cos(a) * (20 + r) - 20; return Q(x, 215.5 - d + x * 0.17, -v); }; S.ink(0xc6c2b0); S.sweep(at, 0, 11, 3.6, [[-1.3, 6, 0.5], [-1.3, 0.2, 0.7], [-1.1, 0], [1.1, 0], [1.3, 0.2], [1.3, 6, 0.8]], { jit: 0.2, fine: 2 }); W.strip((q, k) => at(q, k * 0.62, -0.05), 0, 11, 0.62, 0.45, 0.9, { step: 1 }); }
-  const st = S.mesh('greatgate:b:stones', gateStone('lake')), li = breathe(W.mesh('greatgate:b:script', 'lake', 1)); group.add(M.mesh('greatgate:b:wall'), st, li); tell('b:outside', st, li);
-}
-
 /* ------------------------------------------------------------------ within */
 const hall = { k: null, a: null, b: null, on: null };
 /* a ring of each gate has gone dead, and the light is strongest at the slit: nobody has opened it for an age */
@@ -207,13 +110,10 @@ export const GREATGATE = {
   ask() { wearHall(); },
   jumps({ seasoned, leaper, facing, S }) {
     const on = (w, into) => () => { seasoned(); leaper(200); S.c.glide = true; S.w.flags['vault_gate_' + w] = true; if (into !== undefined) S.w.tide = { in: into, at: -1e9 }; }, out = (w, into) => () => { on(w, into)(); S.w.flags.vault_deep = true; S.w.dead['vault:ice'] = true; };
-    const D = T.deep, wake = { open: wear };
+    const D = T.deep, wake = null; void wake;
     return {
-      'vault-gate-a': { name: 'Draft A: the gate is in the lake', what: 'a draft of two, to choose between: the rock in Ironhaven’s lake is water’s great gate, rings of carved stone going down into the water with its writing alight on them. You stand on the old paved way at low water. Walk to the slit and go in (E): the writing runs all through the Vault', hour: 17, zone: 'ironhaven', say: 'Walk up to it, and go in.', at: facing(457, 14, LAKE.x, LAKE.z), setup: on('a'), ...wake },
-      'vault-gate-a-night': { name: 'Draft A: from the city’s bridge, by night', what: 'the same gate from the causeway into Ironhaven, half a kilometre off over the water, after dark', hour: 22.5, zone: 'ironhaven', say: 'Look east, over the water.', at: facing(3.6, 100, LAKE.x, LAKE.z), y: 218.7, setup: on('a'), ...wake },
       'vault-gate-a-hall': { name: 'Draft A: the hall', what: 'the first bell, in draft A. Strike it: the light runs out from it along every line of the writing as the water goes', hour: 12, zone: 'iron-vault', say: 'Strike the bell.', at: [2.4, -58.6, -2.35], y: 60, setup: on('a', true) },
       'vault-gate-b': { name: 'Draft B: the gate is at the bottom', what: 'a draft of two, to choose between: at the bottom of the last pool, the water gone. A great gate stands in the rock before you, up through the floor over your head, and the last carving is at its foot. The Vault was built over it', hour: 12, zone: 'iron-vault', say: 'Walk up to it, and look up.', at: [D.x - 14, D.z, -PI / 2], y: D.y, setup: out('b', false) },
-      'vault-gate-b-outside': { name: 'Draft B: the outside', what: 'the Vault’s outside in draft B: old mended stonework, with a few stones of some greater thing built into it, still faintly lit', hour: 17, zone: 'ironhaven', say: 'Look at the stones round the door.', at: facing(465, 44, 470, 76), setup: on('b'), ...wake },
       'vault-gate-b-hall': { name: 'Draft B: the hall', what: 'the first bell, in draft B. Strike it: as the water goes, the head of something stands up out of it', hour: 12, zone: 'iron-vault', say: 'Strike the bell, and watch the far side.', at: [2.4, -58.6, -2.35], y: 60, setup: on('b', true) },
     };
   },
