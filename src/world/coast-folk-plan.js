@@ -244,7 +244,7 @@ export const KEEPERS = ['stall1', 'stall2', 'stall3', 'stall4', 'stall5', 'stall
    every third one more who only looks on */
 for (let n = 0; n < 23; n++) {
   if (n === 10) continue; const r = Math.floor(n / 7), i = n % 7, way = n > 20 ? -1 : r === 1 ? 1 : r === 2 ? -1 : i % 2 ? 1 : -1, hz = n > 20 ? 5.4 : r ? 4 : 3.5, z = -way * hz * 0.36, to = way > 0 ? S : N, fro = way > 0 ? N : S, x = (n % 3 - 1) * 0.7, raft = 'raft-' + n, B = (k) => BUYERS[(n * 3 + k) % 10], half = way > 0 ? 1 : -1;
-  stay(KEEPERS[(n * 5) % 6], n % 4 === 3 ? 'arms' : 'sell', [6.4 + (n % 5) * 0.2, 18.6 + (n % 4) * 0.3], { raft, x, z: z - way * 0.98, yaw: to });
+  stay(KEEPERS[(n * 5) % 6], n % 4 === 3 ? 'arms' : 'sell', [6.4 + (n % 5) * 0.2, 18.6 + (n % 4) * 0.3], n % 9 === 3 ? { raft, x: n === 3 ? 0.25 : -0.35, z: z - way * 0.86, yaw: to } /* (a cask stands behind these three) */ : { raft, x, z: z - way * 0.98, yaw: to });
   stay(B(0), 'sell', [7.4 + (n % 3) * 0.5, 17.4 + (n % 5) * 0.3], { nap: true, raft, x: x + 0.3, z: z + way * 0.95, yaw: fro }, n % 2 ? { carry: 'basket' } : {});
   stay(B(4), n % 2 ? 'look' : 'sell', [8 + (n % 4) * 0.3, 16.8 + (n % 3) * 0.3], { nap: true, raft, x: x - 0.62, z: z + way * 1.02, yaw: fro - 0.25 * half }, n % 3 ? {} : { carry: 'basket' });
   if (n % 3 !== 2) stay(B(7), 'look', [8.4 + (n % 5) * 0.2, 16.4], { nap: true, raft, x: x + (n % 2 ? 1.15 : -0.1), z: z + way * 1.85, yaw: fro + 0.3 * half }, n % 2 ? { carry: 'jar' } : { carry: 'basket' });

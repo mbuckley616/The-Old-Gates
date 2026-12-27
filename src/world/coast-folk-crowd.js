@@ -59,7 +59,7 @@ function doors() {
 }
 /* fewer whole bodies at once than Ironhaven's thirty: the Avenue's own view is already nine tenths of what a region may draw */
 /* (`aside`: how far the later of two at one spot stands from it. Many here go by twos, and the second stands 0.72 m to the side) */
-const PLAN = { aside: [1.5, -1.5, 3, -3], most: [8, 12, 16], pre: 'coast', where: 'coast', name: 'coast:folk', WAYS, PLACES, PEOPLE: PEOPLE.map(([h, look, ...r]) => [h, lookName(look), ...r]), DECKS: [[406, 454, -214, -116, 44.7], [577, 583, 50, 74, 5.2], [577, 583, 124, 148, 5.2], [537.5, 543, 50, 74, 5.2], [537.5, 543, 124, 148, 5.2], [414, 446, -360, 22, 36.5], [406, 454, -270, -248, 36.5], [406, 454, -82, -60, 36.5], [110, 480, -325, -278, 3.7], [628, 648, -450, -350, 3.7], [500, 666, 14, 290, 4.1], [430, 460, 690, 776, 3.2]], rounds: 'coast-', guards: false, doors };
+const PLAN = { aside: [1.5, -1.5, 3, -3], most: [8, 12, 16], pre: 'coast', where: 'coast', name: 'coast:folk', WAYS, PLACES, PEOPLE: PEOPLE.map(([h, look, ...r]) => [h, lookName(look), ...r]), DECKS: [[406, 454, -236, -94, 44.7], [577, 583, 50, 74, 5.2], [577, 583, 124, 148, 5.2], [537.5, 543, 50, 74, 5.2], [537.5, 543, 124, 148, 5.2], [414, 446, -360, 22, 36.5], [406, 454, -270, -248, 36.5], [406, 454, -82, -60, 36.5], [110, 480, -325, -278, 3.7], [628, 648, -450, -350, 3.7], [500, 666, 14, 290, 4.1], [430, 460, 690, 776, 3.2]], rounds: 'coast-', guards: false, doors };
 
 /* the doves at the old mage's feet: they walk about pecking, and scatter from whoever comes too near and come back. Drawn within 90 m */
 class Doves {
@@ -88,11 +88,11 @@ export class Coastfolk extends Townsfolk {
     /* the small figures of those far off: only the ones before the camera, and none past 240 m, where one is two pixels tall */
     const F = this.far, put = F.put; F.put = (x, y, z, ...r) => { const c = G.camera.position; G.camera.getWorldDirection(_d); const dx = x - c.x, dz = z - c.z; if (dx * _d.x + dz * _d.z > -6 && dx * dx + dz * dz < 57600) put.call(F, x, y, z, ...r); };
     for (const c of this.people) {
-      const s = c.o.stay; if (!s) continue; c.stay = s; c.in = null; const id = 'stay:' + c.i, spot = c.place = { id, x: s.x, z: s.z, yaw: s.yaw, seat: s.seat, edge: s.edge }; if (s.y !== undefined) spot.y = s.y;
+      const s = c.o.stay; if (!s) continue; c.stay = s; c.in = null; const id = 'stay:' + c.i, spot = c.place = { id, x: s.x, z: s.z, yaw: s.yaw, seat: s.seat, edge: s.edge }; if (s.y !== undefined) spot.y = s.y; else if (s.edge !== undefined && !s.raft) spot.y = zone.groundAt(s.x, s.z, 1e9);   /* (on a step: the flight's own tread, not the land under it) */
       if (s.raft) { s.deck = FLEET.find((f) => f.id === s.raft); if (!s.deck) throw new Error('no raft ' + s.raft); }
-      this.at[id] = spot; c.leg = { from: id, to: id, does: s.does, r: REST }; this.stayers.push(c);
+      if (s.raft) spot.raft = s.raft; this.at[id] = spot; c.leg = { from: id, to: id, does: s.does, r: REST }; this.stayers.push(c);
     }
-    this.doves = new Doves(this.root, zone);
+    this.clear(); this.doves = new Doves(this.root, zone);
   }
   way(c, g) { if (g.r) return g.r; const r = super.way(c, g); if (!r.lost) round(r, this.flights || (this.flights = flights()), this.at[g.from], this.at[g.to]); return r; }
   /* as Ironhaven's, but nobody but the watchman and his like sets out before it is light, however far they have to go */
