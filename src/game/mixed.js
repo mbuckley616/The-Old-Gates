@@ -22,24 +22,25 @@ import { Looks } from '../fx/schoolfx.js';
 import { drawBurst, drawSpout, noSpout } from '../fx/spoutfx.js';
 import { Course, COURSE } from '../world/mixcourse.js';
 import { MixPage } from '../ui/mixpage.js';
+import { Four } from './mixfour.js';   /* shadow's and light's jump, wind's and water's dodge (Session 3699) */
 
 const V3 = THREE.Vector3;
 export const ACTIONS = ['sprint', 'jump', 'dodge', 'air'];
 /* which school has something for which action. The rest of the table is empty, and the page says why */
-export const HAS = { sprint: ['uisce', 'cloch', 'gaoth'], jump: ['uisce', 'cloch'], dodge: ['tine', 'scath'], air: ['tine', 'gaoth', 'solas'] };
+export const HAS = { sprint: ['uisce', 'cloch', 'gaoth'], jump: ['uisce', 'cloch', 'scath', 'solas'], dodge: ['tine', 'uisce', 'gaoth', 'scath'], air: ['tine', 'gaoth', 'solas'] };
 /* sets to begin from. The first is his own example, and no more than he named */
 export const SETS = [
   { name: 'Water, stone, fire', set: { sprint: 'uisce', jump: 'cloch', dodge: null, air: 'tine' } },
   { name: 'Run, leap and glide', set: { sprint: 'gaoth', jump: 'cloch', dodge: null, air: 'gaoth' } },
-  { name: 'Four different schools', set: { sprint: 'gaoth', jump: 'uisce', dodge: 'tine', air: 'solas' } },
+  { name: 'Slip away', set: { sprint: 'gaoth', jump: 'scath', dodge: 'uisce', air: 'gaoth' } },
 ];
 export const SPOUT = { high: 9, start: 8.5, end: 4.5, cost: 13, least: 4 };
 export const BURST = { secs: 0.25, speed: 32, out: 9, cost: 14, wait: 0.4, dmg: 0.6, patch: 1.1 };
 export const HOLD = { secs: 0.5, show: 0.15 };
 
 export const Mixed = {
-  S: null, page: false, on: false, set: { ...SETS[0].set }, prev: null, chosen: false, spout: null, burstT: -9, lifted: false, fresh: false, key: null, run: null,
-  init(schools, ui) { this.S = schools; MixPage.init(this, ui); },
+  S: null, four: Four, page: false, on: false, set: { ...SETS[0].set }, prev: null, chosen: false, spout: null, burstT: -9, lifted: false, fresh: false, key: null, run: null,
+  init(schools, ui) { this.S = schools; Four.init(schools, this); MixPage.init(this, ui); },
   /* the link is opened, or left. What was chosen on the page is kept until the page is loaded again, through a death too */
   begin(b) {
     this.page = !!(b && b.mix); this.on = this.page; this.prev = null; this.key = null; this.spout = null; this.lifted = false; this.run = null; Course.show(this.page); MixPage.close(); MixPage.marks(this.page);
@@ -55,9 +56,9 @@ export const Mixed = {
     ACTIONS.forEach((a, i) => {
       const o = was[i]; if (o === c.way(a)) return;
       if (a === 'sprint') { if (o === 'uisce') c.icy(false); c.stoneway.runK = 0; }
-      if (a === 'jump') { p.charge = -1; this.spout = null; }
+      if (a === 'jump') { p.charge = -1; this.spout = null; Four.let(a); }
       if (a === 'air') { if (o === 'tine' && c.pw && c.pw.kind === 'fly') c.ended(p); if (o === 'gaoth') p.gliding = false; if (o === 'solas') c.unpane(); }
-      if (a === 'dodge' && o === 'tine' && c.pw && c.pw.kind === 'burst') c.ended(p);
+      if (a === 'dodge' && c.pw && c.pw.kind === { tine: 'burst', gaoth: 'gale', uisce: 'flow' }[o]) c.ended(p);
     });
     c.ways(p);
   },
@@ -79,7 +80,7 @@ export const Mixed = {
     const I = Input, c = this.S;
     if (c.way('jump') === 'uisce' && this.jet(p, z)) return true;
     if (c.way('dodge') === 'tine' && (c.free || p.mp >= BURST.cost) && p.wet <= 1 && G.t - this.burstT > BURST.wait && !(!p.grounded && this.aired) && I.buffered('dodge', 0.2)) { this.burst(p, has ? Math.atan2(-wx, -wz) : p.yaw); return true; }
-    return false;
+    return Four.asked(p, wx, wz, has);
   },
   /* water's jump: a spout under your feet, up for as long as jump is held */
   jet(p, z) {
@@ -114,7 +115,7 @@ export const Mixed = {
   /* out of fire's flight by the dodge, whichever school has it */
   fromFlight(p) {
     const c = this.S, d = c.way('dodge'); if (!d || !Input.buffered('dodge', 0.2)) return false; const mv = [0, 0], has = Input.move(mv), yaw = has ? G.cam.yaw + Math.atan2(-mv[0], mv[1]) : G.cam.yaw;
-    if (d === 'scath') { c.ended(p); c.shadowStep(p, yaw, has); } else if (d === 'tine' && (c.free || p.mp >= BURST.cost)) { c.ended(p); this.aired = false; this.burst(p, yaw); this.aired = true; } else return false; return true;
+    if (d === 'scath') { c.ended(p); c.shadowStep(p, yaw, has); } else if (d === 'tine' && (c.free || p.mp >= BURST.cost)) { c.ended(p); this.aired = false; this.burst(p, yaw); this.aired = true; } else if (d === 'gaoth' && (c.free || p.mp >= 14)) { c.ended(p); Four.gale(p, yaw, true); } else if (d === 'uisce' && (c.free || p.mp >= 9)) { c.ended(p); Four.flow(p); } else return false; return true;
   },
 
   /* ---- every step, after the bodies have moved */
@@ -125,13 +126,15 @@ export const Mixed = {
     /* stone's jump still being gathered as you run off an edge is let go there, with what it has: on this link you run at jumps twice as fast, and it was lost and you dropped */
     if (this.on && p.charge >= 0 && !p.grounded && p.mode === 'move' && p.coyote > 0 && p.coyote <= 0.05 && Input.down('jump')) { const down = Input.down; Input.down = () => false; try { p.leapStep(dt, 0, 0, false); } finally { Input.down = down; } }
     /* where a power has put you, the fall from it does you no harm: one power's height is not another's death. It is over when you stand on anything that is not itself a power */
-    const pane = c.pane && p.grounded && Math.abs(p.pos.y - c.pane.y) < 0.12; if (p.leaping || this.spout || pane || (c.pw && c.pw.kind !== 'burst')) this.lifted = true; else if (p.grounded || p.wet > 0.3) this.lifted = false; if (this.lifted && !p.grounded) p.softFall = true;
+    const pane = c.pane && p.grounded && Math.abs(p.pos.y - c.pane.y) < 0.12; if (p.leaping || this.spout || pane || (c.pw && (c.pw.kind === 'fly' || c.pw.kind === 'crash'))) this.lifted = true; else if (p.grounded || p.wet > 0.3) this.lifted = false; if (this.lifted && !p.grounded) p.softFall = true;
+    Four.tick(p);
     /* the crossing, timed from the first slope to the round stage */
     const C = COURSE, r = this.run, x = p.pos.x, zz = p.pos.z; if (!r || r.done) { if (p.grounded && Math.abs(x - C.x) < C.w && zz < C.up[0] && zz > C.deck.z1 && !p.dead) { if (!r) this.run = { t: G.t, mp: 0, last: p.mp }; } else if (r && zz > C.up[0]) this.run = null; } else { if (p.mp < r.last) r.mp += r.last - p.mp; r.last = p.mp; if (p.dead || zz > C.up[0] + 1) this.run = null; else if (p.grounded && Math.hypot(x - C.x, zz - C.goal.z) < C.goal.r && p.pos.y < C.goal.y + 0.3) { r.done = true; r.secs = G.t - r.t; G.emit('note', 'Across in ' + Math.round(r.secs) + ' seconds, for ' + Math.round(r.mp) + ' magicka. N takes you back to the start', 'gain'); say('ui_tick'); } }
   },
   /* what is being used of each action, for the marks */
-  using(a) { const p = G.player, c = this.S; return a === 'sprint' ? p.icy || p.swift > 0.05 || c.stoneway.runK > 0 : a === 'jump' ? p.charge > 0 || p.leaping || !!this.spout : a === 'dodge' ? G.t - this.burstT < 0.4 || G.t - c.stepAt < 0.4 : p.gliding || (!!c.pw && c.pw.kind === 'fly') || !!c.pane; },
-  frame(dt, real) { if (!this.page) return; this.held(Input, real); Course.update(); drawSpout(this.spout, dt); MixPage.update(real); },
-  clear() { this.spout = null; this.lifted = false; noSpout(); },
+  using(a) { const p = G.player, c = this.S; return a === 'sprint' ? p.icy || p.swift > 0.05 || c.stoneway.runK > 0 : a === 'jump' ? p.charge > 0 || p.leaping || !!this.spout || Four.using(c.way(a), a) : a === 'dodge' ? G.t - this.burstT < 0.4 || G.t - c.stepAt < 0.4 || Four.using(c.way(a), a) : p.gliding || (!!c.pw && c.pw.kind === 'fly') || !!c.pane; },
+  get hid() { return this.page && Four.hid; }, mark(e) { return this.page ? Four.mark(e) : undefined; }, unseen(e) { return this.page && (Four.unseen(e) || (!!Four.lure && Four.lure.of.has(e))); },
+  frame(dt, real) { if (!this.page) return; this.held(Input, real); Course.update(); drawSpout(this.spout, dt); Four.frame(G.player, dt); MixPage.update(real); },
+  clear() { this.spout = null; this.lifted = false; noSpout(); Four.clear(); },
   leave() { this.page = this.on = false; this.clear(); Course.show(false); MixPage.close(); MixPage.marks(false); },
 };

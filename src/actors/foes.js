@@ -75,6 +75,7 @@ const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _s = new V3(), _roam = {
 export const MARK = { yours: 3, his: 6, draw: 4, keep: 2.5 };
 export const targetOf = (e) => {
   if (e.team === 'ally') return e.markOf();
+  if (G.schools && G.schools.mix.page) { const m = G.schools.mix.mark(e); if (m !== undefined) return m; }   /* a double left in your place, on `schools-mix` alone (game/mixfour.js; Session 3699) */
   if (G.schools && G.schools.unseen(e)) return null;   /* shadow's dark (game/schools.js; its test links alone) */
   const p = G.player, a = G.ally;
   if (!p || p.dead || p.zone !== e.zone) return null;
