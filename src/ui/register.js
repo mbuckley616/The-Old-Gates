@@ -129,7 +129,7 @@ export function registerLeaf(h, calls) {
     say('ui_tick'); draw();
   };
   return {
-    el, draw() { read(); draw(); },
+    el, draw() { read(); draw(); }, words() { draw(); },
     /* `as`: 'save' opens with the new save lit, 'load' with the newest */
     show(as) {
       mode = as === 'save' ? 'save' : 'load'; quiet(); if (G.started) Picture.hold(); read();

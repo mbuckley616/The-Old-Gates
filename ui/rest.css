@@ -1,6 +1,6 @@
 /* The leaf beside one who rests (src/ui/restmenu.js; Session 3459): parchment, narrow, on the left; the body is on the right */
-.rm{position:absolute;left:clamp(18px,5.5vw,96px);top:50%;z-index:40;width:min(21.5em,40vw);transform:translate(-14px,-50%);opacity:0;pointer-events:none;
-  transition:opacity .35s ease,transform .35s ease;font:clamp(14px,min(2.3vh,1.45vw),18px)/1.35 var(--body);color:var(--ink);text-align:left;cursor:default}
+.rm{position:absolute;left:clamp(18px,5.5vw,calc(96px*var(--z)));top:50%;z-index:40;width:min(21.5em,40vw);transform:translate(-14px,-50%);opacity:0;pointer-events:none;
+  transition:opacity .35s ease,transform .35s ease;font:clamp(14px,min(2.3vh,1.45vw),calc(18px*var(--z)))/1.35 var(--body);color:var(--ink);text-align:left;cursor:default}
 .rm.on{opacity:1;transform:translate(0,-50%);pointer-events:auto}
 .rm-leaf{position:relative;padding:1.25em 1.3em 1em;border-radius:3px;
   background:
@@ -30,11 +30,11 @@
 .rm-row .rm-note{margin-left:auto}
 .rm-row.turns .rm-label{flex:0 1 auto}
 .rm-row.turns .rm-note{margin-left:auto}
-.rm-note{flex:none;font:italic .74em var(--fell);color:var(--ink-faint);white-space:nowrap}
+.rm-note{flex:none;font:italic .78em var(--fell);color:var(--ink-small);white-space:nowrap}
 .rm-arrow{font-style:normal;color:var(--gilt);padding:0 .15em}
 .rm-row.is-on{color:var(--rubric);background:rgba(122,31,16,.09);border-left-color:var(--rubric)}
 .rm-row.is-off{color:var(--ink-faint);cursor:default;opacity:.65}
-.rm-foot{margin-top:.75em;padding-top:.5em;border-top:1px solid rgba(90,65,40,.3);font:italic .8em/1.2 var(--fell);color:var(--ink-faint)}
+.rm-foot{margin-top:.75em;padding-top:.5em;border-top:1px solid rgba(90,65,40,.3);font:italic .84em/1.2 var(--fell);color:var(--ink-small)}
 /* what a rest left you, under the bars */
 .rested{display:none;align-items:center;gap:7px;margin-top:4px;padding-left:2px;font:italic 14px var(--fell);color:#e9dcb4}
 .rested.on{display:flex}
@@ -42,3 +42,5 @@
 .rested.seat{color:#cfc4a4}.rested.seat svg{fill:#c9bd96;filter:drop-shadow(0 1px 1px #000)}
 /* while the leaf is up the log of what was said sits under it, clear of its foot (the leaf is centred, the log grows upward) */
 body:has(.rm.on) .notes{bottom:38px}
+/* and what the leaf says itself, or lies over half of, is not said under it as well: the points to place, what a rest leaves, the word (Session 3776) */
+body:has(.rm.on) .vitals>:is(.spell,.lvl,.rested){visibility:hidden}

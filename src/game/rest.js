@@ -78,7 +78,7 @@ const far = (m) => (m < 950 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixe
 
 /* how far under the bed's marked top the body's own floor is put: the tick gives under a sleeper */
 const BED_SINK = 0.05;
-const st = { on: false, id: null, place: null, phase: '', t: 0, page: 'main', hidden: false, pass: null, stand: null, up: null, hour: 12, padT: 0, padHeld: false };
+const st = { on: false, id: null, place: null, phase: '', t: 0, page: 'main', hidden: false, pass: null, last: null, stand: null, up: null, hour: 12, padT: 0, padHeld: false };
 const placeOf = (id) => { const q = POINTS[id]; return { id, kind: q.kind, name: q.name, bed: q.kind === 'bed' }; };
 const pointAt = (id) => { const q = POINTS[id].at(); return q; };
 /* TRAVEL BETWEEN REGIONS (Session 3518). Travel is between every point you have found, in whatever region: the leaf
@@ -144,7 +144,7 @@ function rows() {
     R.push({ id: 'hour', label: 'Until ' + hourName(st.hour), note: 'in ' + span(until(st.hour, h)), turn: (d) => { st.hour = (st.hour + d + 24) % 24; draw(true); }, act: () => passTo(st.hour) });
     R.push({ id: 'back', label: 'Back', act: () => page('main') });
     R.push({ id: 'leave', label: 'Leave', act: () => Rest.leave() });   /* a way out by a click from every page (Session 3472) */
-    return { title: 'Pass time', sub: 'It is ' + hourName(h) + '.', rows: R, hint: 'hour' };
+    return { title: 'Pass time', sub: 'It is ' + (h % 1 >= 0.5 ? 'nearly ' : '') + hourName(h) + '.', rows: R, hint: 'hour' };
   }
   if (st.page === 'travel') {
     /* each region's name over its own points (`head`: a line that is not a row); the two ways out stay under the list
@@ -161,7 +161,7 @@ function rows() {
   }
   const r = rested(), left = r ? r.until - clockHours() : 0;
   return { title: pl.name, sub: dateLine(S.w.day, h), lines: r ? [RESTED[r.k].name + ': skills grow ' + Math.round(RESTED[r.k].gain * 100) + '% faster, for ' + span(Math.max(left, 1 / 60)) + ' after you rise.'] : [],
-    rows: options(pl).map((o) => ({ id: o.id, label: text(o.label, pl), note: text(o.note, pl), act: () => o.open(pl) })) };
+    rows: options(pl).map((o) => ({ id: o.id, label: text(o.label, pl), note: text(o.note, pl), act: () => { st.last = o.id; o.open(pl); } })), at: st.last };   /* (come back to from one of its own pages, the light is on the row that led there; Session 3776) */
 }
 function draw(keep) { if (st.on && st.phase === 'in' && !st.hidden) RestMenu.show(rows(), keep); }
 function page(k) { st.page = k; if (k === 'time') st.hour = (Math.floor(G.sky.hour) + 1) % 24; say('ui_page'); draw(); }
@@ -222,7 +222,7 @@ function begin(id, opts = {}) {
   const q = POINTS[id], p = G.player; if (!q || !p || p.dead) return false;
   if (st.on) end(true);
   if (afar(id)) { opts = { ...opts, arrive: true, settled: true }; if (G.zone !== q.zone) showZone(q.zone); if (q.kind !== 'bed') { const w = WAKE[id]; p.pos.set(w[0], Zones[q.zone].groundAt(w[0], w[1], 1e9), w[1]); p.yaw = w[2]; p.anim.started = false; } }
-  st.on = true; st.id = id; st.place = placeOf(id); st.page = 'main'; st.pass = null; st.hidden = false; st.t = 0; st.phase = 'down'; st.up = null;
+  st.on = true; st.id = id; st.place = placeOf(id); st.page = 'main'; st.last = null; st.pass = null; st.hidden = false; st.t = 0; st.phase = 'down'; st.up = null;
   G.control = false; G.prompt = null; G.mouseFree = true; Input.release();
   settle(q, q.kind === 'bed' ? bedOf(id) : seatOf(id, opts.arrive ? null : p.pos));
   if (opts.settled) { p.restK = 1; slide(1); st.phase = 'in'; st.t = 9; }
@@ -351,6 +351,7 @@ export const Rest = {
     if (!st.hidden && !G.panelOpen) {
       const y = Input.navY, x = Input.navX, lean = y || x;
       if (!lean) { st.padHeld = false; st.padT = 0; } else { st.padT -= real; if (!st.padHeld || st.padT <= 0) { st.padT = st.padHeld ? 0.14 : 0.4; st.padHeld = true; if (y) RestMenu.step(y); else RestMenu.turn(x); } }
+      if (RestMenu.says !== !!Input.pad) RestMenu.words();
       if (Input.navTake) RestMenu.take(); else if (Input.navBack) Rest.back();
     }
   },

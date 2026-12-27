@@ -260,6 +260,8 @@ export const HUD = {
   drawMini(marks) {
     const g = this.mctx, n = 168, r = n / 2, p = G.player, R = G.rooms && G.rooms[G.zone], span = R && R.plan ? 44 : 150;
     const open = !!G.Zones[G.zone].open; this.miniBox.classList.toggle('inside', !open);
+    /* (drawn finer where a large screen shows it larger: `--z`, ui/hud.css; Session 3776) */
+    const fine = Math.max(1, Math.min(3, Math.ceil(Math.min(innerWidth / 1920, innerHeight / 1000) - 0.1))); if (this.mini.width !== n * fine) this.mini.width = this.mini.height = n * fine; g.setTransform(fine, 0, 0, fine, 0, 0);
     g.clearRect(0, 0, n, n); g.save(); g.beginPath(); g.arc(r, r, r - 2, 0, 7); g.clip();
     const k = n / span, P = (x, z) => [r + (x - p.pos.x) * k, r + (z - p.pos.z) * k];
     if (open) { const s = this.map.width / Land.SIZE; g.drawImage(this.map, (p.pos.x + Land.HALF - span / 2) * s, (p.pos.z + Land.HALF - span / 2) * s, span * s, span * s, 0, 0, n, n); }

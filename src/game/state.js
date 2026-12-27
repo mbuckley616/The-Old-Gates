@@ -106,7 +106,7 @@ export const ITEMS = {
   apple: { name: 'Vale Apple', type: 'food', heal: 7, value: 1, desc: 'Sharp and small.' },
   /* the one new ingredient (Session 3458): for the flask's two magic effects. Its name and its line are plain drafts.
      Sold by Mira until a places session plants it */
-  bluecap: { name: 'Bluecap', type: 'herb', into: 'the flask, at a rest: the magic effects (Modify potions)', value: 7, desc: 'A small blue mushroom from damp stone where the light is poor. It makes the tongue tingle.' },
+  bluecap: { name: 'Bluecap', type: 'herb', into: 'the flask, at a rest: the magicka effects (Modify potions)', value: 7, desc: 'A small blue mushroom from damp stone where the light is poor. It makes the tongue tingle.' },
   moonwort: { name: 'Moonwort', type: 'herb', value: 4, desc: 'Grows where the grass is long and the ground stays wet. Mira will want it.' },
   venison: { name: 'Venison', type: 'food', heal: 22, value: 5, desc: 'A haunch, cut in the wood and wrapped in dock leaves.' },
   deer_hide: { name: 'Deer Hide', type: 'misc', value: 12, desc: 'Soft, and worth more than a wolf’s to anyone who makes gloves.' },

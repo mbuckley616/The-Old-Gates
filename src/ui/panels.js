@@ -3,7 +3,7 @@
 // Every leaf is built once, on its first opening; after that only its words are changed.
 import { G, say } from '../game/ctx.js';
 import { Input } from '../core/input.js';
-import { ATTRS, ORDER, gives, harmOf } from '../game/attrs.js';
+import { ATTRS, ORDER, gives, harmOf, attrK } from '../game/attrs.js';
 const HARM_OF = { might: 'swords, axes, maces', fin: 'bows, daggers', will: 'staff, wand' };
 import { S, ITEMS, CARVED, SKILLS, LAID, START, majorsFor, FIST, need, levelCost, levelDue, harmK, armourK, skill, count, give, take, earn, pay, equip, useItem, cannot, FLASK, MEND, price, flag, dateLine, gain, WORN, HEAVY, slotOf, dressed, dmgOf, blowsLeft, warmth, fedBy, setFoot } from '../game/state.js';
 import { QUESTS, stage, active, objective, SPELLS, SHOPS } from '../game/quests.js';
@@ -45,7 +45,7 @@ const KIND = { ammo: 'Arrow', weapon: 'Weapon', shield: 'Shield', torch: 'Torch'
 const CONTROLS = [
   ['W A S D', 'move'], ['Mouse', 'look'], ['Shift', 'sprint'], ['Ctrl', 'sneak'], ['Space', 'jump'], ['Q or Left Alt', 'roll (backstep when standing)'],
   ['Left click', 'strike (three in a chain)'], ['Hold left click', 'heavy blow (hold longer for more)'],
-  ['Right click', 'guard; raise it just as a blow lands to turn it aside'], ['Tab or middle click', 'lock on to a foe'], ['X', 'put your weapon away, or draw it'],
+  ['Right click', 'guard; raise it just as a blow lands to turn it aside'], ['Tab or middle click', 'lock on to an enemy'], ['X', 'put your weapon away, or draw it'],
   ['E', 'speak, take, use'], ['Hold E', 'whistle for your horse, with nothing in reach'], ['R', 'drink from the flask'], ['F', 'speak the word of power'], ['I K J M', 'pack, character, journal, map'], ['Esc', 'pause'],
 ];
 /* The same list for a pad: shown from the press of a pad's button until a key or the mouse is pressed (Input.pad). One
@@ -53,12 +53,12 @@ const CONTROLS = [
 const PAD_CONTROLS = [
   ['Left stick', 'move'], ['Right stick', 'look'], ['Press the left stick', 'sprint'], ['Up on the cross', 'sneak'], ['A', 'jump'], ['B', 'roll (backstep when standing)'],
   ['RB', 'strike (three in a chain)'], ['Hold RB, or RT', 'heavy blow (hold longer for more)'],
-  ['LB', 'guard; raise it just as a blow lands to turn it aside'], ['Press the right stick', 'lock on to a foe'], ['Down on the cross', 'put your weapon away, or draw it'],
+  ['LB', 'guard; raise it just as a blow lands to turn it aside'], ['Press the right stick', 'lock on to an enemy'], ['Down on the cross', 'put your weapon away, or draw it'],
   ['X', 'speak, take, use'], ['Hold X', 'whistle for your horse, with nothing in reach'], ['Y', 'drink from the flask'], ['LT', 'speak the word of power'], ['View', 'pack; left and right turn to the character, the journal and the map'], ['Menu', 'pause'],
 ];
 // name, x, z, how it sits by its point, and the turn of a name that follows a road or a river
 const LABELS = [
-  ['Ashenmoor', -40, 150, 'lb-town lb-nw'], ['The North Door', 60, -436, 'lb-n'], ['The Greywood', 240, -230, 'lb-wood'], ['The Old Watchtower', 540, -130, 'lb-e'],
+  ['Ashenmoor', -40, 150, 'lb-town lb-nw'], ['The North Door', 60, -436, 'lb-n'], ['The Greywood', 240, -230, 'lb-wood'], ['The Old Watchtower', 540, -130, 'lb-s'],
   ['Crypt of First Light', 4, 566, 'lb-s'], ['An Dearg', 40, -110, 'lb-water', 55], ['Tom’s Farm', 110, 250, 'lb-s lb-small'], ['An Bealach Mór', 130, -250, 'lb-road', 72],
 ];
 const NEAR = [['in Ashenmoor', -40, 150, 125], ['before the North Door', 60, -420, 80], ['in the Greywood', 240, -230, 170], ['by the Old Watchtower', 540, -130, 75],
@@ -152,7 +152,7 @@ function stats(id) {
     const dmg = dmgOf(id);
     out.push(['Damage', dmg, mine('weapon') || !alike ? 0 : dmg - (o ? dmgOf(q.weapon) : FIST)]);
     /* the weapon's number is what it does at skill 50: this is what it does at yours */
-    out.push(['In your hand', Math.round(dmg * harmK(lv)) + ' (' + SKILLS[sk].name + ' ' + lv + ')']);
+    out.push(['In your hand', Math.round(dmg * harmK(lv) * attrK(S.c.attrs, it)) /* (and the attribute that feeds it, as the blow has it: `recalc`, state.js; Session 3776) */ + ' (' + SKILLS[sk].name + ' ' + lv + ')']);
     /* and how much of the charge is left, as a bar and as blows of the whole: "There is no way to tell how much charge is
        left, even in the inventory menu" (his note of 16 Dec 2026 on Session 3253's card; Session 3319) */
     if (it.charge) out.push([it.charge.row, blowsLeft(id) > 0 ? 'warm' : 'cold', 0, '', { left: blowsLeft(id), full: it.charge.full }]);
@@ -201,7 +201,7 @@ const FADE = 0.25;
 function invSpread() {
   const el = h('section', 'pn-spread'), L = h('div', 'pn-page pn-l'), R = h('div', 'pn-page pn-r'), list = h('div', 'pn-scroll pn-list');
   const dName = h('div', 'pn-h'), dType = h('div', 'pn-meta'), dDesc = h('p', 'pn-desc'), dStats = h('div', 'pn-stats'), dActs = h('div', 'pn-acts'), dTell = h('p', 'pn-tell');
-  const wornEl = h('div', 'pn-worn'), slots = {}, gold = h('span', 'pn-num'), figure = makeFigure(), stand = makeThing(), withEl = h('div', 'pn-with');
+  const foot = h('p', 'pn-foot'), wornEl = h('div', 'pn-worn'), slots = {}, gold = h('span', 'pn-num'), figure = makeFigure(), stand = makeThing(), withEl = h('div', 'pn-with');
   let alone = false, since = 9;   /* whether the thing by itself is on the stand, and how long since that changed */
   let order = [], sel = null, at = 0, acts = [];
 
@@ -304,12 +304,12 @@ function invSpread() {
     row.addEventListener('click', () => { const id = S.c.equip[slot]; if (id) { choose(id, true); intoView(list, id); } });
     add(wornEl, add(row, h('b', null, label), v)); slots[slot] = [row, v];
   }
-  add(L, add(h('div', 'pn-head'), h('span', 'pn-h', 'The Pack'), h('span', 'pn-colh', 'worth')), rule(), list, h('p', 'pn-foot', 'Enter, or a second click, uses, wears or reads what is chosen.'));
+  add(L, add(h('div', 'pn-head'), h('span', 'pn-h', 'The Pack'), h('span', 'pn-colh', 'worth')), rule(), list, foot);
   add(R, add(h('div', 'pn-detail'), dName, dType, rule(), dDesc, add(withEl, add(h('div', 'pn-what'), add(h('div', 'pn-scroll'), dStats), dTell), figure.el, stand.el, dActs)), h('div', 'pn-h2', 'Worn'), wornEl,
     add(h('div', 'pn-purse'), h('b', null, 'Purse'), add(h('span', 'pn-gold'), ico('coin'), gold)));
   add(el, L, R);
   return {
-    el, draw, figure, stand,
+    el, draw, figure, stand, words: () => { foot.textContent = (Input.pad ? 'A' : 'Enter, or a second click,') + ' uses, wears or reads what is chosen.'; if (sel === FLASK.id) detail(); },
     /* the one that has gone is turned a moment longer, while it fades (ui/panels.css, .pn-with), and then is still */
     tick(dt) { since += dt; if (!alone || since < FADE) figure.tick(dt); if (alone || since < FADE) stand.tick(dt); else if (stand.state.on) stand.rest(); Thumbs.tick(); },
     key(e) {
@@ -327,7 +327,7 @@ function invSpread() {
 function charSpread() {
   const el = h('section', 'pn-spread'), L = h('div', 'pn-page pn-l'), R = h('div', 'pn-page pn-r'), skills = h('div', 'pn-scroll');
   const name = h('div', 'pn-name'), sub = h('div', 'pn-meta pn-c'), vitals = h('div', 'pn-vitals'), vit = {}, harm = h('span', 'pn-num'), arm = h('span', 'pn-num');
-  const grow = h('div', 'pn-grow'), more = h('small'), word = h('div', 'pn-word'), sk = {};
+  const page = h('div', 'pn-scroll pn-list'), wkey = h('span'), grow = h('div', 'pn-grow'), more = h('small'), word = h('div', 'pn-word'), sk = {};
   /* the list is laid out as this character's book has it: the majors, the minors, and whatever is neither */
   const heads = [h('div', 'pn-gh', 'Major skills'), h('div', 'pn-gh', 'Minor skills'), h('div', 'pn-gh', 'Other skills')]; let laid = null;
   /* the five attributes and what each has given (game/attrs.js; Session 3457), and the way to the level's leaf while points are owed */
@@ -345,7 +345,7 @@ function charSpread() {
     const row = add(h('div', 'pn-skill'), add(h('div', 'pn-skhead'), h('span', 'pn-skname', d.name), xp, lv), add(h('div', 'pn-skbar'), bar), h('p', 'pn-skdesc', d.desc), ...perks.map((p) => p.row));
     row.dataset.id = id; sk[id] = { row, lv, bar, xp, perks };
   }
-  add(L, add(h('div', 'pn-scroll'), name, sub, orn('❦'), vitals, dv('Harm', harm), dv('Armour', arm), grow, h('div', 'pn-h2', 'Attributes'), attrs, word));
+  add(L, add(page, name, sub, orn('❦'), vitals, dv('Damage', harm), dv('Armour', arm), grow, h('div', 'pn-h2', 'Attributes'), attrs, word));
   add(R, add(h('div', 'pn-head'), h('span', 'pn-h', 'Skills'), h('span', 'pn-colh', 'raised by use')), rule(), skills);
   add(el, L, R);
   function lay(c) {
@@ -367,7 +367,7 @@ function charSpread() {
     for (const k of ORDER) { const n = (c.attrs && c.attrs[k]) | 0, A = ATTRS[k], bits = []; if (A.hp) bits.push('+' + n * A.hp + ' health'); if (A.stam) bits.push('+' + n * A.stam + ' stamina'); if (A.mp) bits.push('+' + n * A.mp + ' magicka'); if (A.harm) bits.push(HARM_OF[k] + ' +' + Math.round((harmOf(n) - 1) * 100) + '%'); if (A.regen && n) bits.push('magicka back ' + Math.round((g.regenK - 1) * 100) + '% faster'); if (A.heavy && n) bits.push('heavy armour ' + Math.round((1 - g.heavyK) * 100) + '% lighter on a roll'); at[k][0].textContent = n; at[k][1].textContent = bits.join(', '); }
     const sp = c.spell && SPELLS[c.spell];
     word.hidden = !sp;
-    if (sp) add(clear(word), h('div', 'pn-h2', 'Word of Power'), add(h('div', 'pn-wname'), h('b', null, sp.name), h('i', null, '“' + sp.gloss + '”'), h('span', null, '(F)')), h('p', 'pn-desc', sp.desc), dv('Cost', sp.cost + ' magicka'));
+    if (sp) add(clear(word), h('div', 'pn-h2', 'Word of Power'), add(h('div', 'pn-wname'), h('b', null, sp.name), h('i', null, '“' + sp.gloss + '”'), wkey), h('p', 'pn-desc', sp.desc), dv('Cost', sp.cost + ' magicka'));
     for (const id in sk) {
       const s = (c.skills && c.skills[id]) || [0, 0], o = sk[id], full = s[0] >= 100;
       o.lv.textContent = s[0]; o.bar.style.width = (full ? 100 : sat(s[1] / need(s[0])) * 100).toFixed(1) + '%';
@@ -375,7 +375,13 @@ function charSpread() {
       for (const q of o.perks) { const got = s[0] >= q.lvl; q.row.classList.toggle('is-got', got); q.when.textContent = got ? '❦' : 'at ' + q.lvl; }
     }
   }
-  return { el, draw, key(e) { if (e.code === 'ArrowDown' || e.code === 'ArrowUp') { skills.scrollTop += e.code === 'ArrowDown' ? 56 : -56; return true; } return false; } };
+  /* the arrows roll both pages: the left one, which on a low screen holds more than is seen, goes with the right. And Enter
+     (a pad's A) is the one button there is, while points are owed: nothing but the mouse could press it (Session 3776) */
+  return { el, draw, words() { wkey.textContent = Input.pad ? '(LT)' : '(F)'; place.textContent = 'Place your points' + (Input.pad ? ' (A)' : ' (Enter)'); }, key(e) {
+    if (e.code === 'ArrowDown' || e.code === 'ArrowUp') { const d = e.code === 'ArrowDown' ? 56 : -56; skills.scrollTop += d; page.scrollTop += d; return true; }
+    if (isEnter(e) && !e.repeat && S.c.points > 0) { place.click(); return true; }
+    return false;
+  } };
 }
 
 // ---------------------------------------------------------------- the map
@@ -422,8 +428,9 @@ function showOnMap(at) { aim = at; openPanel('map'); }
 function mapSpread() {
   const el = h('section', 'pn-spread pn-mapsp'), map = h('div', 'pn-map'), marks = h('div', 'pn-marks');
   const you = h('div', 'pn-you'), inside = h('span', 'pn-lab lb-s lb-inside'), wait = h('p', 'pn-wait', 'The ink is drying…');
-  const where = h('p', 'pn-where'), errands = h('div', 'pn-scroll pn-errands'), keyEl = h('div', 'pn-key'), title = h('div', 'pn-h'), sub = h('div', 'pn-meta'), turn = h('div', 'pn-regs');
+  const where = h('p', 'pn-where'), errands = h('div', 'pn-scroll pn-list pn-errands'), keyEl = h('div', 'pn-key'), title = h('div', 'pn-h'), sub = h('div', 'pn-meta'), turn = h('div', 'pn-regs');
   const sheets = {};
+  const turnKey = h('span', 'pn-regkey');
   let page = null, queued = false, lx = null, lz = null, lyaw = null, lroom = null;
   you.innerHTML = '<svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0-8.5 6 6.5 0 3.2-6 6.5Z"/></svg>';
   const arrow = you.firstChild;
@@ -456,7 +463,7 @@ function mapSpread() {
     title.textContent = nameOfMap(id); sub.textContent = mapOf(id).sub || '';
     map.classList.toggle('is-inked', s.tried); wait.hidden = s.tried;
     clear(turn); turn.hidden = all.length < 2;
-    if (all.length > 1) { for (const k of all) add(turn, btn('pn-reg' + (k === id ? ' is-on' : ''), nameOfMap(k), () => { if (k !== page) { say('ui_tick'); show(k); draw(); } })); add(turn, h('span', 'pn-regkey', Input.pad ? 'up and down turn the map' : '↑ ↓ turn the map')); }
+    if (all.length > 1) { for (const k of all) add(turn, btn('pn-reg' + (k === id ? ' is-on' : ''), nameOfMap(k), () => { if (k !== page) { say('ui_tick'); show(k); draw(); } })); add(turn, turnKey); }
     clear(keyEl);
     for (const [c, text] of [['you', 'You'], ['mark', 'An errand'], ['road', 'A road'], ['wood', 'Woodland'], ['water', 'Water'], ...(def.fields && def.fields.length ? [['crop', 'Tilled ground']] : []), ...(def.close ? [['deep', 'Deep wood']] : []), ['shrine', 'A wayshrine you have lit'], ['bed', 'A bed you have slept in'], ...(S.c.horse ? [['horse', 'Your horse']] : [])]) { const i = h('i', 'pn-k-' + c, c === 'mark' ? '✦' : ''); if (REST_SIGN[c]) i.innerHTML = REST_SIGN[c]; add(keyEl, i, h('span', null, text)); }
     lx = lz = lyaw = lroom = null;
@@ -525,7 +532,7 @@ function mapSpread() {
     say('ui_tick'); show(all[(all.indexOf(page) + (e.code === 'ArrowDown' ? 1 : all.length - 1)) % all.length]); draw();
     return true;
   }
-  return { el, draw, tick, open, key, get page() { return page; } };
+  return { el, draw, tick, open, key, words() { turnKey.textContent = Input.pad ? 'up and down turn the map' : '↑ ↓ turn the map'; }, get page() { return page; } };
 }
 
 // ---------------------------------------------------------------- the book that holds those four
@@ -539,11 +546,12 @@ BUILD.book = () => {
   const seal = btn('pn-seal', '✕', closePanel); seal.title = 'Close';
   add(el, h('div', 'pn-cover'), tabs, h('div', 'pn-paper'), h('div', 'pn-gutter'));
   for (const t of TABS) { spreads[t].el.hidden = true; add(el, spreads[t].el); }
-  add(el, h('p', 'pn-hint', 'I · K · J · M turn the pages — Esc closes the book'), seal);
+  const hint = h('p', 'pn-hint'); add(el, hint, seal);
   return {
     el,
     show(t) { for (const k of TABS) { spreads[k].el.hidden = k !== t; tabEl[k].classList.toggle('is-on', k === t); } el.dataset.tab = t; if (spreads[t].open) spreads[t].open(); spreads[t].draw(); },
     draw() { if (spreads[cur]) spreads[cur].draw(); },
+    words() { hint.textContent = Input.pad ? 'Left and right turn the pages — B closes the book' : 'I · K · J · M turn the pages — Esc closes the book'; const s = spreads[cur]; if (s && s.words) s.words(); },
     tick(dt) { const s = spreads[cur]; if (s && s.tick) s.tick(dt); },
     /* the pack's figure, and letting its body go when the pack is not the open page */
     figure: spreads.inventory.figure, stand: spreads.inventory.stand,
@@ -562,6 +570,7 @@ BUILD.shop = () => {
   const el = h('div', 'pn-view pn-bookwrap pn-shop'), L = h('div', 'pn-page pn-l'), R = h('div', 'pn-page pn-r');
   const who = h('span', 'pn-h'), trade = h('span', 'pn-meta'), gold = h('span', 'pn-num'), purse = add(h('span', 'pn-gold'), ico('coin'), gold);
   const lists = { buy: [], sell: [] }, box = { buy: h('div', 'pn-scroll pn-list'), sell: h('div', 'pn-scroll pn-list') };
+  const foot = h('p', 'pn-foot');
   let id = null, side = 'buy', sel = null, at = 0;
 
   const cost = (k) => { const p = price(k, false); return id !== 'corwin' ? p : flag('corwin_lied') ? Math.ceil(p * 1.25) : flag('corwin_trust') ? Math.ceil(p * 0.9) : p; };
@@ -628,13 +637,12 @@ BUILD.shop = () => {
     box[sd].addEventListener('dblclick', (e) => { const r = e.target.closest('.pn-row'); if (r) { choose(sd, r.dataset.id); deal(); } });
   }
   const seal = btn('pn-seal', '✕', closePanel); seal.title = 'Leave';
-  add(L, add(h('div', 'pn-head'), add(h('span', 'pn-who'), who, trade), h('span', 'pn-colh', 'price')), rule(), h('div', 'pn-h2', 'For sale'), box.buy, det.buy.el,
-    h('p', 'pn-foot', 'Enter, or a second click, buys or sells one.'));
+  add(L, add(h('div', 'pn-head'), add(h('span', 'pn-who'), who, trade), h('span', 'pn-colh', 'price')), rule(), h('div', 'pn-h2', 'For sale'), box.buy, det.buy.el, foot);
   add(R, add(h('div', 'pn-head'), h('span', 'pn-h', 'Your Pack'), h('span', 'pn-colh', 'offer')), rule(), h('div', 'pn-h2', 'What you carry'), box.sell, det.sell.el,
     add(h('div', 'pn-purse'), add(h('span', 'pn-pursel'), h('b', null, 'Purse'), purse), btn('pn-btn', 'Leave', closePanel)));
   add(el, h('div', 'pn-cover'), h('div', 'pn-paper'), h('div', 'pn-gutter'), add(h('section', 'pn-spread'), L, R), seal);
   return {
-    el, draw, thing,
+    el, draw, thing, words() { foot.textContent = Input.pad ? 'A buys or sells one · left and right change pages · B leaves' : 'Enter, or a second click, buys or sells one · ← → change pages'; },
     tick(dt) { thing.tick(dt); Thumbs.tick(); },
     show(arg) { id = arg; side = 'buy'; sel = null; at = 0; draw(); box.buy.scrollTop = 0; box.sell.scrollTop = 0; },
     key(e) {
@@ -813,11 +821,18 @@ BUILD.title = () => {
 // index.html?jumps: every jump-in as a link (game/jumps.js). Each opens the game at one moment, on a save of its own.
 BUILD.jumps = () => {
   const el = h('div', 'pn-view pn-title pn-jumps'), list = h('nav', 'pn-jlist'), miss = h('p', 'pn-tlost'), here = location.pathname;
-  for (const id in JUMPS) { const a = h('a', 'pn-jump'); a.href = here + '?jump=' + id; add(list, add(a, h('span', 'pn-jname', JUMPS[id].name), h('span', 'pn-jwhat', JUMPS[id].what))); }
+  const links = [];
+  for (const id in JUMPS) { const a = h('a', 'pn-jump'); links.push(a); a.href = here + '?jump=' + id; add(list, add(a, h('span', 'pn-jname', JUMPS[id].name), h('span', 'pn-jwhat', JUMPS[id].what))); }
   const home = h('a', 'pn-link', 'To the title'); home.href = here;
   add(el, add(h('div', 'pn-tbox'), h('h1', null, 'Jump-ins'), orn('✦'), h('p', 'pn-epi', 'Each opens the game at one moment, on a save of its own. Yours is not touched.'), miss, list, home),
     h('p', 'pn-tfoot', buildTag()));
-  return { el, show(bad) { miss.hidden = !bad; miss.textContent = bad ? 'There is no jump-in called “' + bad + '”. These are the ones there are.' : ''; }, key: () => false };
+  return { el, show(bad) { miss.hidden = !bad; miss.textContent = bad ? 'There is no jump-in called “' + bad + '”. These are the ones there are.' : ''; },
+    /* the arrows walk the list as it is laid, in columns, and Enter opens the one that is lit: a pad could do nothing here (Session 3776) */
+    key(e) {
+      const all = [...links, home], i = all.findIndex((a) => a.classList.contains('is-on')); if (isEnter(e) && !e.repeat) { if (i >= 0) all[i].click(); return i >= 0; }
+      const cols = getComputedStyle(list).gridTemplateColumns.split(' ').length || 1, d = { ArrowDown: cols, ArrowUp: -cols, ArrowRight: 1, ArrowLeft: -1 }[e.code]; if (!d) return false;
+      const to = i < 0 ? 0 : Math.max(0, Math.min(all.length - 1, i + d)); light(all, all[to]); all[to].scrollIntoView({ block: 'nearest' }); if (to !== i) say('ui_tick'); return true;
+    } };
 };
 
 /* The character you make (backlog 1.1): the sheet between New Game and the waking. A name, what is laid on you, and
@@ -898,7 +913,7 @@ BUILD.ending = () => {
     show() {
       const c = S.c, w = S.w;
       clear(ledger);
-      for (const [k, v] of [['Days passed', w.day], ['Foes felled', c.kills], ['Deaths', c.deaths], ['Level', c.level]]) add(ledger, dv(k, v == null ? 0 : v));
+      for (const [k, v] of [['Days passed', w.day], ['Enemies killed', c.kills], ['Deaths', c.deaths], ['Level', c.level]]) add(ledger, dv(k, v == null ? 0 : v));
       add(ledger, h('p', 'pn-fate', w.sigil === 'seal' ? 'The ring was mended.' : w.sigil === 'tear' ? 'The ring was opened.' : 'The ring was left as it was.'));
     },
     key(e) { if (isEnter(e) && !e.repeat) { closePanel(); return true; } return false; },
@@ -936,7 +951,7 @@ function openPanel(name, arg) {
   cur = name;
   root.className = 'pn is-open' + (name === 'title' || name === 'make' || name === 'jumps' || (name === 'settings' && setRet === 'title') || (name === 'register' && regRet === 'title') || (name === 'book' && bookRet === 'title') ? ' is-dark' : '') + (name === 'death' ? ' is-dead' : '');
   root.setAttribute('data-panel', name);
-  v.show(isTab(name) ? name : arg);
+  v.show(isTab(name) ? name : arg); words();
   G.paused = true; Input.release();
   if (prev === null) say('ui_open'); else if (prev !== name) say('ui_page');
   if (prev !== name) G.emit('panel', name);
@@ -964,6 +979,11 @@ function goBack() {
 
 // what is carried, practised or written changed: redraw the open leaf once, after whatever changed it has finished
 function refresh() { dirty = false; const v = cur && V[leafOf(cur)]; if (v && v.draw) v.draw(); }
+/* what a page says of the keys follows what was last used, on the frame it changes and while the page lies open: a hand that
+   picks up the pad is told the pad's buttons, and one that goes back to the keys the keys (his A of 15 Dec 2026, for the
+   pause's list; every leaf with such a line since Session 3776). `words` of a leaf writes those lines and nothing else */
+let saysPad = false;
+function words() { saysPad = Input.pad; floor.classList.toggle('is-pad', saysPad); const v = cur && V[leafOf(cur)]; if (v && v.words) v.words(); }
 function poke() { if (!cur || dirty) return; dirty = true; Promise.resolve().then(refresh); }
 
 function onKey(e) {
@@ -1034,6 +1054,10 @@ export const Panels = {
     root.addEventListener('click', () => { const a = document.activeElement; if (a && a.tagName === 'BUTTON') a.blur(); });
     root.addEventListener('contextmenu', (e) => { if (!e.target || e.target.tagName !== 'INPUT') e.preventDefault(); });
     loadSettings(); applySettings(false);
+    /* `--z`, how much larger the pages and the HUD are drawn than their own size, for a window larger than 1920 by 1000: on
+       a 4K screen they were a quarter of it in each direction and could not be read. One on any window up to that (Session 3776) */
+    const size = () => document.documentElement.style.setProperty('--z', Math.max(1, Math.min(3, innerWidth / 1920, innerHeight / 1000)).toFixed(3));
+    size(); addEventListener('resize', size);
   },
   open: openPanel,
   close: closePanel,
@@ -1048,6 +1072,7 @@ export const Panels = {
       if (Input.locked) Input.release();
     }
     const esc = Input.pressed('pause') && performance.now() - autoAt > 350, open = !!cur;
+    if (cur && Input.pad !== saysPad) words();
     if (cur) { padStep(dt); folds(root); } else padWait = padLean() !== '';
     if (cur) {
       if (esc || Input.navBack) goBack();

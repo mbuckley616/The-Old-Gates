@@ -178,7 +178,7 @@ try {
     brew.start === '2 0 0 true 1 1 4,8,6' && brew.tonic === 'false herb' && brew.button === 'Modify potions true' && brew.page === 'potions 4' && brew.dim === true && brew.ticked === '0 4,8,6 true Confirming uses 1 Yarrow, 2 Moonwort.' && brew.chose === 'stam_fast stam_fast 3,6,6 1 true true'
     && brew.second === 'stam_fast 3,6,6 Your flask takes one effect: untick the other first. A second at Alchemy 50.' && brew.out === 'Done (Esc) | Back (Esc)' && brew.again === 'stam_fast 3,6,6' && brew.shut === 'null' && brew.kept === 'stam_fast stam_fast true'
     && brew.rested === 'stam_fast true 3,6,6 2,4,6' && brew.long === '1.5 stam true flasks st true' && brew.over === '' && brew.lack === 'stam_fast 0 1'
-    && brew.two === '2 | 1 Yarrow, 1 Bluecap, 2 Moonwort |  | stam_now,mp_fast | 5,8,7 | Your flask takes 2 effects. Another at Alchemy 75. | both | Heals, restores 60 stamina, magic refills twice as fast' && brew.drank === '65 mp true true flasks both' && brew.rest2 === 'stam_now,mp_fast 5,8,7'
+    && brew.two === '2 | 1 Yarrow, 1 Bluecap, 2 Moonwort |  | stam_now,mp_fast | 5,8,7 | Your flask takes 2 effects. Another at Alchemy 75. | both | Heals, restores 60 stamina, magicka refills twice as fast' && brew.drank === '65 mp true true flasks both' && brew.rest2 === 'stam_now,mp_fast 5,8,7'
     && brew.menu === 'Modify potions' && brew.errs === 0, JSON.stringify(brew));
   /* the three herbs (world/herbs.js; Session 3495), on their jump-in: yarrow stands in the vale's four patches and
      bluecap in its two, each on the land; the moonwort is where it was; at the jump-in all three are within fifty
