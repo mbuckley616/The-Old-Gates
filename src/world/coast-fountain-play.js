@@ -9,6 +9,7 @@ import { G, say } from '../game/ctx.js';
 import { flag, setFlag } from '../game/state.js';
 import { addSpot } from '../game/play.js';
 import { Mesher, SURF as S } from './kit.js';
+import { glowMesher, glowMesh } from './glow.js';
 import { limb } from './coast-trees.js';
 import { HumanAnim } from '../actors/anim.js';
 import { dressed } from './ironhaven-folk-body.js';
@@ -49,12 +50,15 @@ function works(g) {
 
 /* ---------------- the stone ---------------- */
 function stoneOf(g) {
-  const M = new Mesher(38130), E = new Mesher(38131), t = F.thick / 2, r = F.stone, o = new THREE.Group(); M.at(0, 0, 0).ink(0x8f8a7c, S.slab, 0.06).drum(0, -t, 0, r - 0.03, r, 0.06, 30, false, 0.8).drum(0, -t + 0.06, 0, r, r, F.thick - 0.12, 30, false).drum(0, t - 0.06, 0, r, r - 0.04, 0.06, 30, true, 1);
+  const M = new Mesher(38130), E = glowMesher(38131), t = F.thick / 2, r = F.stone, o = new THREE.Group(); M.at(0, 0, 0).ink(0x8f8a7c, S.slab, 0.06).drum(0, -t, 0, r - 0.03, r, 0.06, 30, false, 0.8).drum(0, -t + 0.06, 0, r, r, F.thick - 0.12, 30, false).drum(0, t - 0.06, 0, r, r - 0.04, 0.06, 30, true, 1);
   /* its plain back is up. What is cut on the other side runs over the edge, all round, a finger's breadth: that is all that shows */
-  M.ink(0x7a7568, S.slab, 0.05); for (let i = 0; i < 30; i++) { const a = (i + 0.5) / 30 * TAU, b = i / 30 * TAU, c = (i + 1) / 30 * TAU; void a; M.tri([Math.cos(b) * (r - 0.03), -t, Math.sin(b) * (r - 0.03)], [Math.cos(c) * (r - 0.03), -t, Math.sin(c) * (r - 0.03)], [0, -t, 0], 0.8, 0.8, 0.8); }
-  E.at(0, 0, 0).ink(0x77736a, S.script, 0); const face = (r0, r1, n = 30) => { for (let i = 0; i < n; i++) { const b = i / n * TAU, c = (i + 1) / n * TAU, p = (q, a) => [Math.cos(a) * q, -t - 0.004, Math.sin(a) * q]; E.quad(p(r0, b), p(r1, b), p(r1, c), p(r0, c), 1, 1, 1, 1); } }; face(0.86, 1.18); face(0.0, 0.5);
+  M.ink(0x6f6b60, S.plain, 0.05); for (let i = 0; i < 30; i++) { const b = i / 30 * TAU, c = (i + 1) / 30 * TAU; M.tri([Math.cos(b) * (r - 0.03), -t, Math.sin(b) * (r - 0.03)], [Math.cos(c) * (r - 0.03), -t, Math.sin(c) * (r - 0.03)], [0, -t, 0], 0.8, 0.8, 0.8); }
+  /* the writing on it, alight in the water's own colour: two rings of signs, each a few strokes, and in the middle what it does: a column that
+     stands up out of rings. Cut on the under face, so it is drawn on y = -t and is seen when that is up */
+  const R = rng(ID + 'signs'), y0 = -t - 0.004, bar = (q, c, l, w, turn) => E.glow(0.95).box(Math.cos(c) * q, y0, Math.sin(c) * q, l, 0.006, w, -c + turn); for (const [q, n, h] of [[1.03, 34, 0.085], [0.74, 24, 0.075]]) for (let i = 0; i < n; i++) { const c = i / n * TAU, w = 0.012, d = 0.062 / q; bar(q, c - d * 0.5, h, w, 0); if (R() < 0.6) bar(q + h * R.pick([-0.8, 0, 0.8]), c, 0.012, 0.05, 0); if (R() < 0.5) bar(q, c + d * 0.55, h * R.range(0.4, 0.9), w, 0); if (R() < 0.45) bar(q + h * R.range(-0.4, 0.4), c, 0.012, 0.045, R.pick([0, 0.7])); }
+  for (const q of [0.24, 0.38, 0.5]) for (let i = 0; i < 26; i++) if (q < 0.3 || i % 13 > 2) bar(q, i / 26 * TAU, 0.011, q * 0.122, 0); E.glow(1.1).box(0, y0, 0, 0.05, 0.006, 0.05, 0.78);
   const cut = new Mesher(38132).at(0, 0, 0).ink(0x3f3a30, S.plain, 0); for (let i = 0; i < 60; i++) if (i % 5) { const a = i / 60 * TAU, w = 0.012 + 0.012 * (i % 3), h = 0.03 + 0.025 * ((i * 7) % 4); cut.box(Math.cos(a) * (r + 0.001), -t + 0.03 + h / 2, Math.sin(a) * (r + 0.001), 0.006, h / 2 + 0.01, w, -a); }
-  const body = M.mesh(ID + 'stone'), lit = E.mesh(ID + 'script'), edge = cut.mesh(ID + 'cut'); lit.castShadow = edge.castShadow = false; o.add(body, lit, edge); o.position.set(F.x, MID, F.z); g.add(o); return { o, lit, k: on('turned') ? 1 : 0, up: 0 };
+  const body = M.mesh(ID + 'stone'), lit = glowMesh(E, ID + 'script', 'water'), edge = cut.mesh(ID + 'cut'); lit.castShadow = edge.castShadow = false; o.add(body, lit, edge); o.position.set(F.x, MID, F.z); g.add(o); return { o, lit, k: on('turned') ? 1 : 0, up: 0 };
 }
 
 /* ---------------- who is there ---------------- */
@@ -101,6 +105,8 @@ export const Ride = {
       p.vel.x = damp(p.vel.x, clamp((F.x - p.pos.x) * 4, -2, 2), 20, dt); p.vel.z = damp(p.vel.z, clamp((F.z - p.pos.z) * 4, -2, 2), 20, dt); if (Math.random() < dt * 9) G.cam.shake(0.05); if (u < K.wait) return;
       this.phase = 'up'; this.y0 = p.pos.y; setFlag(ID + 'runs'); G.emit('save'); G.cam.shake(0.35); play('ftn_rush', F.x, Y + 1, F.z, 1.6, 0.8); play('step_water', F.x, Y + 1, F.z, 1.5, 0.6); }
     const a = u - K.wait, k = clamp(a / K.up, 0, 1), e = 1 - Math.pow(1 - k, 2.2), top = this.y0 + (K.high - this.y0) * e, [lx, lz] = DINE.land;
+    /* moved off it by something else: it has lost you */
+    if (this.phase === 'up' ? Math.hypot(p.pos.x - F.x, p.pos.z - F.z) > 2.5 : Math.hypot(p.pos.x - lx, p.pos.z - lz) > 14) { this.end(p); return; }
     if (this.phase === 'up') { this.carry(p, F.x, top, F.z, dt); if (G.t - (this.hiss || -9) > 0.2) { this.hiss = G.t; play('step_water', p.pos.x, p.pos.y, p.pos.z, 0.7, 0.6 + Math.random() * 0.2); } if (k >= 1 || (a > 1 && Math.abs(p.pos.y - top) > 2.5)) { this.phase = 'over'; this.t1 = u; this.sx = p.pos.x; this.sy = p.pos.y; this.sz = p.pos.z; } }
     else if (this.phase === 'over') { const q = clamp((u - this.t1) / K.over, 0, 1), s = smooth(0, 1, q); this.carry(p, this.sx + (lx - this.sx) * s, this.sy + 0.9 * Math.sin(Math.PI * q) * (1 - q) - (this.sy - DINE.y - 0.15) * q * q, this.sz + (lz - this.sz) * s, dt); if (q >= 1) { this.done = true; this.end(p); p.vel.set(0, -1, 0); G.emit('fountain'); return; } }
     this.at = { x: F.x, z: F.z, base: REST + F.thick, top: this.phase === 'up' ? p.pos.y : Math.max(REST + 2.4, K.high - 9 * (u - this.t1)) }; drawSpout(this.at, dt);
