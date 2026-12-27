@@ -47,7 +47,7 @@ const _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3(), _m = new M4(),
    most, and how much of that wait is already behind it when it has just got up. `open`: how long it lies on its side, the first time, the second, and after. `sea`: how much
    it must have lost since it last mended to go for the water; how far into it it goes; what it mends there, of the whole,
    each time it gets there; how near and how squarely one must stand to stop it */
-export const CRAB = { hp: 1050, half: 0.5, need: 5, ease: 16, wet: { dry: 9, pace: 4.2, most: 7, after: 5 }, open: [14, 12.5, 11.5], walk: 2.2, quick: 3.6, room: 26, stand: 2.3,
+export const CRAB = { hp: 1050, half: 0.5, need: 5, ease: 16, wet: { dry: 6, pace: 4.4, most: 9, after: 3, again: 3, far: 20 }, open: [14, 12.5, 11.5], walk: 2.2, quick: 3.6, room: 26, stand: 2.3,
   sea: { lost: 0.2, deep: -13, mend: [0.12, 0.08, 0.05], rate: 0.022, pace: 3.7, near: 10, wide: 0.8, wait: 24 },
   gap: [0.55, 1.05], cd: { sweep: 5, slam: 4.2, snap: 6, nip: 2.6, rush: 9, jet: 10, squat: 4.5, leap: 8 } };
 /* its row, as KINDS holds them (actors/foes.js), carried by the foe itself (`own`), since it is in no table there */
@@ -267,7 +267,7 @@ function wetward(f, dt, tg) {
     for (const P of POOLS) for (const s of [1, -1]) { const [x, z] = berth(f, P, s); if (Math.hypot(x - AT.x, z - AT.z) > CRAB.room || inland(x, z) < 8 || Sands.masts.some((m) => !m.down && Math.hypot(m.x - x, m.z - z) < 7)) continue; const d = Math.hypot(x - f.pos.x, z - f.pos.z); if (d < best) { best = d; at = { P, s, t: 0 }; } }
     if (!at) return false; e.wet = at; say('wk_groan', f.pos, 0.6);
   }
-  const w = e.wet, [x, z] = berth(f, w.P, w.s), dx = x - f.pos.x, dz = z - f.pos.z, l = Math.hypot(dx, dz); w.t += dt; if (e.sunk > 2 || l < 0.7 || w.t > Q.most) { e.wet = null; e.dry = 0; e.cool = Math.min(e.cool, 0.3); return false; }
+  const w = e.wet, [x, z] = berth(f, w.P, w.s), dx = x - f.pos.x, dz = z - f.pos.z, l = Math.hypot(dx, dz); w.t += dt; if (e.sunk > 2 || l < 0.7 || w.t > Q.most) { e.wet = null; e.dry = e.sunk > 1 ? 0 : Q.dry - Q.again;   /* not there yet: a blow or two, and on again */ e.cool = Math.min(e.cool, 0.3); return false; }
   turnTo(f, Math.atan2(f.pos.x - tg.pos.x, f.pos.z - tg.pos.z), 0.5, dt); const v = Q.pace * Math.min(1, 0.35 + l * 0.3) * (e.half ? 1.2 : 1); steer(f, dx / l * v, dz / l * v, dt, 3); return true;
 }
 function go(f, k, o) { const e = f.wk; e.mv = Object.assign({ k, t: 0, n: ++f.swingN, hits: new Set(), did: false }, o); e.last = k; e.cd[k] = G.t + (CRAB.cd[k] || 0) * (e.half ? 0.75 : 1) + (MOVES[k].dur < 50 ? MOVES[k].dur : 0); return e.mv; }
@@ -285,7 +285,7 @@ export function mind(f, dt, tg, d) {
   if (!e.awake) { if (G.player && G.player.target === f && !e.mv) G.player.target = null; /* until it stirs it is a wreck, and nothing marks it as more */ f.vel.set(0, 0, 0); if (e.mv && e.mv.k === 'wake') { wake(f, dt); return true; } f.ai = 'idle'; if (tg && !tg.dead && (e.lit || stirs(f, tg))) { f.aggro(true); f.ai = 'fight'; rouse(f); } return true; }
   if (!tg || Math.hypot(tg.pos.x - AT.x, tg.pos.z - AT.z) > 105) { f.vel.set(0, 0, 0); if (!tg || G.t - (e.lostT || (e.lostT = G.t)) > 3) f.reset(); return true; } e.lostT = 0;
   if (!G.boss) G.boss = f; e.cool -= dt; spot(f, tg); for (const o of targets(f)) if (o.down && !o.dead && f.dist0(o) < 20) f.shove(o);
-  if (G.t - e.footT > CRAB.ease && (sideSum(e, 1) || sideSum(e, -1))) steady(f); { let n = 0; for (const q of f.anim.feet) if (q.sunk > 0.45) n++; e.sunk = n; e.dry = n > 1 ? 0 : e.dry + dt; }
+  if (G.t - e.footT > CRAB.ease && (sideSum(e, 1) || sideSum(e, -1))) steady(f); { let n = 0; for (const q of f.anim.feet) if (q.sunk > 0.45) n++; e.sunk = n; e.dry = n > 1 ? 0 : e.dry + dt * (Math.hypot(f.pos.x - AT.x, f.pos.z - AT.z) > CRAB.wet.far ? 2.5 : 1);   /* led off along the beach it soon turns back */ }
   if (e.mv) { act(f, dt, tg); trail(f, dt); return true; }
   if (!e.half && f.hp <= f.hpMax * CRAB.half) { go(f, 'rend'); say('wk_groan', f.pos, 1); return true; }
   /* somebody is walking about on its back */
