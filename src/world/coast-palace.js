@@ -14,12 +14,13 @@
      the public gallery   (437, -178) y 44, the court's north-east corner, looks west into the court
      the great hall       (437, -152) y 44.9, up five steps at the court's south-east corner, looks west into the court
      a guardroom          (422 and 438, -334.5) y 36, the north gate's yard, one each side of it; either will do
-     the kitchens         (437, -64.7) y 36, the south pavilion's crossing, looks west over the road
-     the private wing     (423, -258.2) and (411, -149.5), shells: shut for good. And (437, -255...) none
+     the kitchens         (437, -61.7) y 36, the south pavilion's crossing, looks west over the road
+     the private wing     (437, -268.3) and (423, -80.3) y 36, one in each pavilion's crossing, and (411, -149.5) y 44,
+                          under the court's west arches: shells, shut for good
      the door at the water (430, -145) y 1.1, in the south centre pier, looks north under the great arch: a hiding place
      the south gate's yard has two more, for whoever wants them: (422 and 438, 4.5) */
 import { Pal, OX, OZ } from './coast-palace-draw.js';
-import { great, run, turrets, pier2 } from './coast-palace-bridge.js';
+import { great, run, turrets, buttress, pier2 } from './coast-palace-bridge.js';
 import { gallery, outer, pavilion } from './coast-palace-wings.js';
 import { heart, LANTERN } from './coast-palace-heart.js';
 import { gate } from './coast-palace-ends.js';
@@ -30,9 +31,9 @@ import { shelter } from './shelter.js';
 const PARTS = [
   ['heart', [0, 50, 0], 150, (B) => { great(B); heart(B); }],
   ...[-1, 1].flatMap((s) => { const k = s < 0 ? 'n' : 's'; return [
-    ['gallery-' + k, [0, 45, s * 54], 130, (B) => { run(B, s, 27.5, 94, 0, 2, [1]); gallery(B, s); turrets(B, s, 60, 2.7, 13, 68, { cone: s < 0 ? 9 : 11, rings: [63.4], wins: [[42, 3, 1], [56, 4, 1], [65, 1.8, 0.9]] }); }],
+    ['gallery-' + k, [0, 45, s * 54], 130, (B) => { run(B, s, 27.5, 94, 0, 2, [1]); gallery(B, s); buttress(B, s, 60); turrets(B, s, 63.17, 2.2, 54, 69, { only: [-1], corbel: 6, cone: s < 0 ? 9 : 11, rings: [63.4], wins: [[56, 4, 1], [65.6, 2, 0.9]] }); }],
     ['pavilion-' + k, [0, 45, s * 94], 125, (B) => { pier2(B, s); pavilion(B, s); }],
-    ['outer-' + k, [0, 45, s * 129], 125, (B) => { run(B, s, 94, 152, 2, 4, [3]); outer(B, s); turrets(B, s, 126, 2.7, 13, s < 0 ? 54 : 66, s < 0 ? { rings: [53.4] } : { rings: [63.4], cone: 9 }); }],
+    ['outer-' + k, [0, 45, s * 129], 125, (B) => { run(B, s, 94, 152, 2, 4, [3]); outer(B, s); turrets(B, s, 125, 1.9, 13, s < 0 ? 54 : 66, s < 0 ? { rings: [53.4] } : { rings: [63.4], cone: 9 }); }],
     ['gate-' + k, [0, 45, s * 171], 130, (B) => gate(B, s)],
   ]; }),
 ];
@@ -58,6 +59,6 @@ export const PALACE = {
     'coast-palace-street': { name: 'The Gilded Coast: the palace’s street', what: 'inside the palace that is also the city’s bridge, on the public road that runs through it, late in the afternoon. The river is on one side and the sea on the other. Walk on to the open court in the middle, and out at the far end', hour: 16.4, zone: 'coast', say: 'Follow the road through the palace.', at: kit.facing(430, -309, 430, -250), y: 36, setup() { kit.glider(200); } },
     'coast-palace-court': { name: 'The Gilded Coast: the palace’s court', what: 'in the open court in the middle of the palace, under the tower with the gold dome. There is a way up to the roofs and to the top of the tower on foot, for whoever finds it', hour: 15.6, zone: 'coast', say: 'Find the way up to the gold dome.', at: kit.facing(423, -180, 444, -163), y: 44, pitch: -0.2, setup() { kit.glider(200); } },
     'coast-palace-roof': { name: 'The Gilded Coast: the palace’s roof', what: 'on the roofs of the palace over the river, with the whole city round you. Run the length of them, or jump off and glide', hour: 16.8, zone: 'coast', say: 'Run along the roofs, or glide off them.', at: kit.facing(443.6, -314, 443.6, -200), y: 64, setup() { kit.glider(400); } },
-    'coast-palace-water': { name: 'The Gilded Coast: under the palace', what: 'on the stone ledge at the foot of the bridge’s middle, at dusk, with the great arch over you. Swim under the arches, and look for a door at the water', hour: 19.1, zone: 'coast', say: 'Look up. Then swim under the arches.', at: kit.facing(434, -148.2, 410, -170), y: 1.1, pitch: -0.3, setup() { kit.glider(200); } },
+    'coast-palace-water': { name: 'The Gilded Coast: under the palace', what: 'on the stone ledge at the foot of the bridge’s middle, at the end of the day, with the great arch over you. Swim under the arches, and look for a door at the water', hour: 17.7, zone: 'coast', say: 'Look up. Then swim under the arches.', at: kit.facing(434, -148.2, 410, -170), y: 1.1, pitch: -0.3, setup() { kit.glider(200); } },
   }),
 };

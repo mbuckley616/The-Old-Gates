@@ -8,7 +8,7 @@ import { PLAN } from './coast-plan.js';
 
 export const AT = PLAN.palace, OX = AT.x, OZ = AT.z;
 /* pale stone, red tile, and gilt where the sun finds it (matt gold: the kit's own gilt is lit from inside, for magic) */
-export const C = { stone: 0xe2d2ae, pale: 0xf0e4c8, dress: 0xf1e3c2, dark: 0xb7a37f, wet: 0x7d7460, tile: 0xb65a36, tile2: 0xa34d2d, lead: 0x8f9694, gilt: 0xf2b53a, glass: 0x4a5a68, wood: 0x6b4527, iron: 0x33312f, pave: 0xd8c9a6, pave2: 0xb9a680, crimson: 0x9a1f22, green: 0x46632f, vault: 0xf2e9dc, sky: 0xa9c0de };
+export const C = { stone: 0xe2d2ae, pale: 0xf5e3bd, dress: 0xf1e3c2, dark: 0xb7a37f, wet: 0x7d7460, tile: 0xb65a36, tile2: 0xa34d2d, lead: 0x8f9694, gilt: 0xf2b53a, glass: 0x4a5a68, wood: 0x6b4527, iron: 0x33312f, pave: 0xd8c9a6, pave2: 0xb9a680, crimson: 0x9a1f22, green: 0x46632f, vault: 0xf2e9dc, sky: 0xb4cdf0 };
 const S = SURF, PI = Math.PI, val = (f, a) => (typeof f === 'function' ? f(a) : f);
 export const G4 = (n) => Array.from({ length: n }, (_, i) => i);
 
@@ -131,13 +131,13 @@ export class Pal {
     if (o.one !== 2) this.front(F1, a0, a1, y0, y1, hs.map((h) => ({ ...h, kind: 'open', dep: hi - lo })), o);
     if (o.one !== 1) this.front(F2, a0, a1, y0, y1, hs.map((h) => ({ ...h, kind: 'open', dep: o.one === 2 ? hi - lo : 0 })), o);
     if (o.one === undefined) for (const h of hs) if (h.ring) this.ring(F2, h, n, h.ring);
-    if (!this.zone) return this; const H = (a, b, ya, yb) => (ax === 'x' ? this.hard(lo, hi, ya, yb, a, b) : this.hard(a, b, ya, yb, lo, hi)), top = val(y1, a0); let a = a0;
+    if (!this.zone) return this; const H = (a, b, ya, yb) => (ax === 'x' ? this.hard(lo, hi, ya, yb, a, b) : this.hard(a, b, ya, yb, lo, hi)), top = val(y1, a0); let a = a0 - (o.wide || 0);   /* `wide`: its ends run on into the masses beside it, so that nobody is caught between two solids */
     for (const h of hs) {
       const l = h.c - h.w / 2, r = h.c + h.w / 2, rise = h.rise === undefined ? h.w / 2 : h.rise; H(a, l, y0, top); a = r;
       const b0 = val(h.y0, l), b1 = val(h.y0, r); if (Math.abs(b0 - b1) < 0.01) H(l, r, y0, b0); else for (let i = 0; i < 4; i++) H(l + (h.w * i) / 4, l + (h.w * (i + 1)) / 4, y0, Math.min(b0, b1) + Math.abs(b1 - b0) * (b1 > b0 ? i : 3 - i) / 4);
       if (!rise) H(l, r, h.y1, top); else { const p = this.curve(h, 10); for (let i = 0; i < 10; i++) H(p[i][0], p[i + 1][0], (p[i][1] + p[i + 1][1]) / 2, top); }
     }
-    H(a, a1, y0, top); return this;
+    H(a, a1 + (o.wide || 0), y0, top); return this;
   }
   /* a barrel over a way: ax 'z' runs along z. Seen from under; solid above */
   vault(ax, c, w, spring, rise, a0, a1, top, o = {}) {

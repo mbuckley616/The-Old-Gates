@@ -68,5 +68,7 @@ export function run(B, s, a0, a1, from, to, pierN) {
   for (const i of pierN) pier(B, PIERS[i], s, false);
 }
 /* a half-round turret up a pier from its cutwater, on both faces: `y1` its top, with a cone or a gallery */
-export function turrets(B, s, z, r, y0, y1, o = {}) { for (const e of o.only || [-1, 1]) B.drum(e * (W + 0.6), s * z, r, y0, y1, { foot: 0.95, rings: [y0 + 0.2, DECK - 1, ...(o.rings || [])], wins: o.wins, at: e > 0 ? [0] : [Math.PI], ...o }); }
+export function turrets(B, s, z, r, y0, y1, o = {}) { for (const e of o.only || [-1, 1]) B.drum(e * (W + 0.6), s * z, r, y0, y1, { foot: 0.95, ...o, rings: [y0 + 0.2, ...(y0 < DECK ? [DECK - 1] : []), ...(o.rings || [])], at: e > 0 ? [0] : [Math.PI] }); }
 export const pier2 = (B, s) => pier(B, PIERS[2], s, false);
+/* or a flat one, up to the road's cornice */
+export function buttress(B, s, z) { for (const f of ['w', 'e']) { const F = B.face(f, f === 'w' ? -W : W); B.pil(F, s * z, 13.5, DECK - 1.4, 3.6, 0.5); } }

@@ -9,7 +9,7 @@ import { C, G4 } from './coast-palace-draw.js';
 import { W, DECK, roadY, ZM } from './coast-palace-bridge.js';
 
 export const WALK = 64, WX = [11.4, 15.9];            // the roof walks' height, and where they run across
-const T = 2.6, IN = W - T, NAVE = 6.6;                 // the outer wall's thickness, the street inside it, the nave between its pillars
+const T = 1.7, IN = W - T, NAVE = 6.6;                 // the outer wall's thickness, the street inside it, the nave between its pillars
 const PI = Math.PI;
 
 /* the street: `a0` to `a1` (as they run, low to high z), `n` bays, `crown` the height of its vault */
@@ -18,9 +18,9 @@ function street(B, a0, a1, n, crown, rise) {
   /* the two outer walls: an arch a bay, open to the river and to the sea */
   for (const e of [-1, 1]) {
     const lo = e < 0 ? -W : IN, hi = e < 0 ? -IN : W, top = crown + 0.6; B.k = 1;
-    B.screen('x', lo, hi, a0, a1, DECK, top, bays.map((i) => ({ c: C0(i), w: 6.3, y0: roadY, y1: crown - 1.0, ring: 0.45, nojamb: false })), { seg: B.fine ? 12 : 6 });
+    B.screen('x', lo, hi, a0, a1, DECK, top, bays.map((i) => ({ c: C0(i), w: 7.1, y0: roadY, y1: crown - 1.0, ring: 0.45, nojamb: false })), { seg: B.fine ? 12 : 6, smooth: true });
     const F = B.face(e < 0 ? 'w' : 'e', e * W); for (let i = 0; i <= n; i++) B.pil(F, Math.min(a1 - 0.7, Math.max(a0 + 0.7, a0 + i * p)), DECK, top - 0.2, 1.4, 0.45);
-    for (const i of bays) { const l = C0(i) - 3.15, r = C0(i) + 3.15, x = e * (W - 0.45); B.rail([x, roadY(l), l], [x, roadY(r), r], 1.1, { bay: 3.2 }); }
+    for (const i of bays) { const l = C0(i) - 3.55, r = C0(i) + 3.55, x = e * (W - 0.45); B.rail([x, roadY(l), l], [x, roadY(r), r], 1.1, { bay: 3.2 }); }
   }
   /* within: pillars, the arches between them, the vault over the way and the flat bays over its sides */
   B.k = 0.9; const at = crown - 0.9;
@@ -102,6 +102,8 @@ export function pavilion(B, s) {
   /* four masses round the crossing, each a corner of it */
   for (const e of [-1, 1]) for (const f of [-1, 1]) { const x0 = e < 0 ? -X : way, x1 = e < 0 ? -way : X, z0 = f < 0 ? a0 : c + cross, z1 = f < 0 ? c - cross : a1; B.hard(x0, x1, DECK - 4, crown, z0, z1); B.k = 0.92; const door = s < 0 ? (e > 0 && f > 0 ? 1 : e < 0 && f < 0 ? 1 : 0) : e > 0 && f < 0 ? 1 : 0;
     B.front(B.face(e < 0 ? 'e' : 'w', e * way), z0, z1, DECK, crown, [{ c: (z0 + z1) / 2, w: door ? 3 : 2.4, y0: door ? DECK : DECK + 1, y1: door ? DECK + 5.4 : DECK + 5, kind: door ? 'door' : 'blind', dep: 0.7, ring: 0.4, hood: door ? 2 : 0 }], { hex: C.pale, smooth: true }); B.front(B.face(f < 0 ? 's' : 'n', c + f * cross), x0, x1, DECK, crown, [{ c: (x0 + x1) / 2, w: 3.2, y0: DECK + 1, y1: DECK + 6, kind: 'blind', dep: 0.6, ring: 0.35 }], { hex: C.pale, smooth: true }); B.k = 1; }
+  /* the crossing dressed: a flat pillar at every corner, a cornice under the ceiling, and the Crown's banners over the road */
+  if (B.fine) { B.k = 0.94; for (const e of [-1, 1]) for (const f of [-1, 1]) { const V = B.face(e < 0 ? 'e' : 'w', e * way), H = B.face(f < 0 ? 's' : 'n', c + f * cross), zi = c + f * (cross + 0.75), zo = c + f * 12.25; for (const z of [zi, zo]) B.pil(V, z, DECK, crown - 1, 1.2, 0.3); B.pil(H, e * (way + 0.75), DECK, crown - 1, 1.2, 0.3); B.pil(H, e * (X - 2.5), DECK, crown - 1, 1.2, 0.3); B.cornice(V, Math.min(zi, zo) - 0.6, Math.max(zi, zo) + 0.6, crown - 0.1, 1.3, 0.8, 0); B.cornice(H, Math.min(e * way, e * X), Math.max(e * way, e * X), crown - 0.1, 1.3, 0.8, 0); B.banner(H, e * 13.4, crown - 1.6, 2.2, 5.4, 0.35); B.crest(V, (zi + zo) / 2, DECK + 9.6, 1.1, 0.25); } B.k = 1; }
   /* its ceiling, in panels, and the arch at each of its four ways */
   B.k = 0.9; B.ink(C.sky, SURF.plain, 0.02).bx(-X, X, crown, crown + 0.4, c - cross, c + cross, 'wenst').bx(-way, way, crown, crown + 0.4, a0, a1, 'wenst'); B.hard(-X, X, crown, WALK - 0.05, a0, a1); if (B.fine) { B.dress(); for (const z of [c - cross, c, c + cross]) B.bx(-way, way, crown - 0.5, crown, z - 0.4, z + 0.4, 't'); for (const x of [-way, -way / 3, way / 3, way]) B.bx(x - 0.35, x + 0.35, crown - 0.4, crown, c - cross, c + cross, 't'); B.ink(C.gilt); B.M.drum(0, crown - 0.9, c, 0.2, 0.9, 0.9, 8, false, 1, true); }
   B.k = 1; for (const e of [-1, 1]) { B.screen('x', e < 0 ? -X : X - 1.6, e < 0 ? -X + 1.6 : X, c - cross, c + cross, DECK, crown, [{ c, w: 8.4, y0: DECK, y1: crown - 1.4, ring: 0.7, nosill: true }], { seg: B.fine ? 14 : 7 });

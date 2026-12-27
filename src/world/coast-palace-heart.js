@@ -32,7 +32,7 @@ export function heart(B) {
   for (const s of [-1, 1]) {
     const lo = Math.min(s * CZ, s * ZM), hi = Math.max(s * CZ, s * ZM), arch = { c: 0, w: 12, y0: TOP, y1: 54.2, rise: 5, ring: 0.7, nosill: true };
     B.screen('z', lo, hi, x0, x1, TOP, WALK, [arch], { seg: B.fine ? 14 : 7 }); const F = B.face(s < 0 ? 's' : 'n', s * CZ), out = B.face(s < 0 ? 'n' : 's', s * ZM);
-    if (B.fine) { B.k = 0.9; B.wall(C.pale); for (const e of [-1, 1]) B.front(out, e < 0 ? -14.4 : x1, e < 0 ? x0 : 14.4, TOP, 53.6, []); B.k = 1; }
+    if (B.fine) { B.k = 0.9; B.wall(C.pale); for (const e of [-1, 1]) B.front(out, e < 0 ? -15.3 : x1, e < 0 ? x0 : 15.3, TOP, 53.6, []); B.k = 1; }
     for (const e of [-1, 1]) { B.pil(F, e < 0 ? x0 + 0.8 : x1 - 0.8, TOP, WALK - 1.2, 1.2, 0.35); } for (const c of [-10.6, -5.2, 0, 4.6]) B.inset(B.face(s < 0 ? 's' : 'n', s * (CZ - 0.5 * 0)), { c, w: 1.7, y0: 57.4, y1: 61.6, rise: 0, dep: -0.04, bare: !B.fine }, 8, () => B.wall());
     B.band(F, x0, x1, 55.6, 0.5, 0.3); B.cornice(F, x0, x1, WALK, 1.3, 0.8, 0); B.wall(C.pave); B.qn([x0, WALK, lo], [x1, WALK, lo], [x1, WALK, hi], [x0, WALK, hi], [0, 1, 0]); B.floor(x0, x1, lo, hi, WALK); B.rail([x0 + 0.2, WALK, s * (CZ + 0.2)], [x1 - 0.2, WALK, s * (CZ + 0.2)]);
     B.lamp(0, TOP + 6.2, s * 22, 3.6, 1.6); for (const e of [-1, 1]) tub(B, e < 0 ? x0 + 1.6 : x1 - 1.6, TOP, s * (CZ - 1.5));
@@ -114,6 +114,6 @@ function lantern(B) {
   B.k = 0.85; lathe([[7.2, Y + 8.3], [7.2, Y + 10], [6.2, Y + 12.6], [3.6, Y + 14.8], [0, Y + 15.6]], true); B.k = 1;
   B.ink(C.gilt, SURF.plain, 0.05); lathe([[8.8, Y + 10], [8.9, Y + 11.2], [8.3, Y + 13], [6.9, Y + 14.9], [4.6, Y + 16.4], [2, Y + 17.1]]); B.dress(C.pale); lathe([[2, Y + 17.1], [1.7, Y + 17.3], [1.7, Y + 18.7], [2.2, Y + 18.9]]); B.ink(C.gilt); lathe([[2.2, Y + 18.9], [1.3, Y + 19.9], [0.3, Y + 20.6], [0.16, Y + 22], [0, Y + 22]]);
   if (B.fine) { B.ink(0xd99b28); for (const i of G4(16)) { const a = (i / 16) * PI * 2, prof = [[8.95, Y + 10], [9.05, Y + 11.2], [8.45, Y + 13], [7.05, Y + 15], [4.7, Y + 16.6], [2, Y + 17.3]], c = Math.cos(a), s = Math.sin(a); for (let k = 0; k + 1 < prof.length; k++) { const [r0, y0] = prof[k], [r1, y1] = prof[k + 1], t = 0.16, f = (r, y, u) => [cx + c * r - s * u, y, s * r + c * u]; B.qn(f(r0, y0, -t), f(r0, y0, t), f(r1, y1, t), f(r1, y1, -t), [c, 0.6, s]); } } }
-  if (B.zone) { B.zone.circle(OX + cx, OZ, 9.3, Y + 8.4, Y + 10); [[8.6, 10, 13], [7, 13, 15], [4.2, 15, 17], [2, 17, 19], [0.5, 19, 22]].forEach(([r, a, b]) => B.zone.circle(OX + cx, OZ, r, Y + a, Y + b)); B.zone.floor(OX + cx, OZ, 9.6, 9.6, 0, (x, z) => { const r = Math.hypot(x, z); return r > 9.6 ? -99 : r > 8.8 ? Y + 10 : r > 6.9 ? Y + 14.9 - ((r - 6.9) / 1.9) * 4 : r > 4.6 ? Y + 16.4 - ((r - 4.6) / 2.3) * 1.5 : r > 2 ? Y + 17.1 - ((r - 2) / 2.6) * 0.7 : Y + 19; }); }
+  if (B.zone) { B.zone.circle(OX + cx, OZ, 9.3, Y + 8.4, Y + 10); [[8.6, 10, 13], [7, 13, 15], [4.2, 15, 17], [2, 17, 19], [0.5, 19, 22]].forEach(([r, a, b]) => B.zone.circle(OX + cx, OZ, r, Y + a, Y + b)); B.zone.floor(OX + cx, OZ, 9.6, 9.6, 0, (x, z) => { const r = Math.hypot(x, z); return r > 9.6 ? -99 : r > 8.8 ? Y + 10 : r > 6.9 ? Y + 14.9 - ((r - 6.9) / 1.9) * 4 : r > 4.6 ? Y + 16.4 - ((r - 4.6) / 2.3) * 1.5 : r > 2.2 ? Y + 17.1 - ((r - 2) / 2.6) * 0.7 : Y + 18.9 + (2.2 - r) * 0.85; }); }
   B.lamp(cx, Y + 9.6, 0, 5.4, 4.5);
 }
