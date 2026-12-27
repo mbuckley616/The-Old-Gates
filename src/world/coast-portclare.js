@@ -23,7 +23,7 @@ export const PORTCLARE = {
   names: [[FORT.x, FORT.z, 24, 'The Old Fort'], [602, 720, 42, 'The Harbour Mouth']],
   /* grass where nobody walks now: the fort's yard and green, and patches behind the quays */
   paint(T) {
-    T.grass(TOWN); T.bare([ROAD, ...WAYS, { pts: APRON, wide: 9.5 }, ...YARDS]);
+    T.grass([[334, 586], [350, 586], [350, 602], [338, 598]]); T.grass(TOWN); T.bare([ROAD, ...WAYS, { pts: APRON, wide: 9.5 }, ...YARDS]);
     const P = off(EDGE, 9.6); for (const [i, t, r] of [[0, 0.2, 2.2], [0, 0.5, 2.8], [0, 0.8, 2], [1, 0.4, 2], [2, 0.86, 2.4], [3, 0.35, 2.6], [3, 0.7, 3]]) { const x = P[i][0] + (P[i + 1][0] - P[i][0]) * t, z = P[i][1] + (P[i + 1][1] - P[i][1]) * t; T.grass(Array.from({ length: 9 }, (_, k) => [x + Math.cos(k / 9 * 6.283) * r * (k % 2 ? 1.2 : 0.8), z + Math.sin(k / 9 * 6.283) * r * (k % 3 ? 1.1 : 0.7)])); }
   },
   life: () => ({ flocks: [{ x: 470, z: 700, y: 24, r: 34, n: 8, kind: 1 }, { x: 602, z: 720, y: 30, r: 22, n: 5, kind: 1 }] }),

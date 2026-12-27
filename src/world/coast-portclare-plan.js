@@ -39,6 +39,10 @@ const LINE = [[491, 813.4], [470, 837], [339, 843], [280, 800], [276, 640], [318
 export const wallD = (x, z) => L.seg(x, z, LINE);
 /* the ground handed over: the pool is dredged for ships, the quays' ground made level behind them, and the fort's */
 export const LAND = [
+  /* and the slope the coast road comes down before the gate. The plan's own ground falls there by six metres at one step (its
+     `inland` jumps where the nearest shore changes), right across the road: nobody could walk back up it. It lies between the
+     boxes, on nobody's ground */
+  { box: [262, 436, 534, 598], y: (x, z, h) => lerp(h, lerp(L.own(x, 534), L.own(x, 598), smooth(0, 1, (z - 534) / 64)), smooth(262, 290, x) * smooth(436, 412, x)) },
   { box: [436, 612, 636, 812], y: (x, z, h) => { const d = poolD(x, z); if (d > 16) return h; if (L.polyD(x, z, TOWN) < 0.5) h = Math.max(h, lerp(2.6, h, smooth(11, 16, d))); return d < 4.2 ? Math.min(h, lerp(-6.6, h, smooth(0.6, 4.2, d))) : h; } },
   { box: [287, 339, 630, 682], y: (x, z, h) => { const q = Math.max(Math.abs(x - FORT.x), Math.abs(z - FORT.z)) - FORT.half; return lerp(FORT.y, h, smooth(1.5, 7.5, q)); } }];
 
