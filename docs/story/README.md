@@ -5,7 +5,7 @@ The story bible is still `docs/lore_canon.md` and the written lines are still `d
 and text moves into them only at his word.
 
 - [story-so-far.md](story-so-far.md): what is fixed, what is open and what is gone, on one page.
-- [act-one-order.md](act-one-order.md): the first act in the order his notes of 27 Dec 2026 ask for, on one page with a picture. **A proposal, with him.**
+- [act-one-order.md](act-one-order.md): the first act in the order his notes of 27 Dec 2026 ask for, on one page with a picture. **Approved (his A, 27 Dec 2026).**
 - [the-opening.md](the-opening.md): how a new game begins, as he chose it (16 Dec 2026).
 - [the-crypt.md](the-crypt.md): where you wake after it, and a five-room tutorial there. His plan of record (approved 16 Dec 2026); being built.
 - [the-ten-beats.md](the-ten-beats.md): the whole story in ten beats, fitted to the eight regions. **Its shape approved

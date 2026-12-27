@@ -37,6 +37,20 @@ export class Deck {
   /* put into its zone, and taken out of it: whoever was aboard is let go */
   lay() { const z = Zones[this.zone]; if (!this.on) { (z.decks || (z.decks = [])).push(this); this.on = true; } }
   lift() { const z = Zones[this.zone]; if (this.on) { z.decks.splice(z.decks.indexOf(this), 1); if (!z.decks.length) z.decks = null; this.on = false; } for (const a of everybody()) if (a.deck === this) { a.deck = null; a.deckK = 0; } }
+  /* out of one zone and into another with all who are aboard, nobody let go (game/crossing.js; Session 3789) */
+  move(zone) {
+    const a = Zones[this.zone], b = Zones[zone]; if (a === b) return; if (this.on) { a.decks.splice(a.decks.indexOf(this), 1); if (!a.decks.length) a.decks = null; (b.decks || (b.decks = [])).push(this); }
+    for (const q of everybody()) if (q.deck === this) q.zone = zone; for (const e of Drops.live) if (e.deck === this) e.d.zone = zone; this.zone = zone;
+  }
+  /* the whole of its zone's numbers moved by a distance, the deck and everybody and everything in it alike: nothing has gone anywhere */
+  shift(x, z) {
+    this.d.makeTranslation(x, 0, z); this.turn = 0; this.dq.identity(); for (const a of everybody()) if (a.zone === this.zone) { this.take(a, 1); if (a.homeDeck === this && a.home) { a.home.x += x; a.home.z += z; } }
+    const c = G.cam; if (c) { for (const v of [c.piv, c.pos, c.at]) { v.x += x; v.z += z; } if (c.out && c.out.isVector3) { c.out.x += x; c.out.z += z; } c.c.position.x += x; c.c.position.z += z; }
+    for (const e of Drops.live) if (e.d.zone === this.zone) { this.at2(e.d, 1); this.at2(e, 1); if (e.from) this.at2(e.from, 1); e.g.position.set(e.d.x, e.d.y, e.d.z); }
+    for (const s of Shots.flying) { this.at3(s.p, 1); s.x += x; s.z += z; } for (const s of Shots.stuck) if (s.deck === this) this.at3(s.p, 1);
+    if (G.fx) for (const cloud of [G.fx.glow, G.fx.soft]) { const P = cloud.pos; for (let i = 0; i < cloud.life.length; i++) if (cloud.life[i] > 0) { P[i * 3] += x; P[i * 3 + 2] += z; } }
+    this.pos.x += x; this.pos.z += z; this.m.setPosition(this.pos); this.inv.copy(this.m).invert(); this.was.copy(this.inv);
+  }
   /* where it stands. `jump`: put there, with nobody carried */
   set(x, y, z, yaw, pitch = 0, roll = 0, jump = false) {
     this.was.copy(this.inv); this.turn = jump ? 0 : yaw - this.yaw; this.yaw = yaw; this.pos.set(x, y, z);

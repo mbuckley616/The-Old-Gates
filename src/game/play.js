@@ -20,6 +20,7 @@ import { asleep, abedLabel, knock } from '../actors/folk-day.js';   /* one who i
 import { HALL, SITES, tierAt, roomAt } from '../world/layout.js';
 import { GATE_CHESTS } from '../world/oldgate.js';
 import { CRYPT, cryptRise } from '../world/crypt.js';
+import { FIRST } from '../world/wayshrines.js';   /* the crypt's own wayshrine (Session 3785) */
 import { Tutor } from './tutor.js';
 import { Market } from '../world/market.js'; import { lookAbout } from './journal.js';   /* the places you find (Session 3594) */
 import { Rest } from './rest.js';   /* the rest as a place you are in: its body, its view, its menu (Session 3459) */
@@ -288,7 +289,7 @@ export function leaveCrypt() {
   const tint = G.post.final.uniforms.uFadeTo.value; tint.setRGB(1.15, 1.08, 0.94);
   fadeTo(1, 1.5, () => {
     const p = G.player; showZone('vale'); place(p, Land.PLACES.spawn.x, Land.PLACES.spawn.z, 0);
-    G.hud.lastPlace = ''; setFlag('crypt_left'); Save.write();
+    S.w.restAt = 'crypt'; /* the hill's wayshrine, as for every new game: the one inside is behind you (Session 3785) */ G.hud.lastPlace = ''; setFlag('crypt_left'); Save.write();
     after(1.6, () => G.emit('banner', 'The Old Gates', 'Ashenmoor Vale'));
     if (!stage('out_of_dark')) after(6.5, () => setStage('out_of_dark', 10));
     fadeTo(0, 2.8, () => { tint.setRGB(0, 0, 0); G.control = true; busy = false; });
@@ -344,7 +345,7 @@ export function restNow(where) {
   const p = G.player;
   p.hp = p.hpMax; p.stam = p.stamMax; p.mp = p.mpMax; p.flasks = p.flaskMax; p.post = 0; p.mend = null; p.boosts = null; /* (what the flask holds is filled by its own row of `G.restOptions` as each rest begins: game/brew.js, Session 3458) */ S.w.restAt = where;
   cure();   /* a rest ends poison (game/state.js; Session 3449) */
-  if (/^act-/.test(G.jumped || '')) again = null;   /* the first act gone on with from one of its links: once you have rested, a death wakes you there and does not begin the link again (Session 3761) */
+  if (/^act-/.test(G.jumped || '') || where === FIRST.id /* and in the crypt, whose links show just that (Session 3785) */) again = null;   /* the first act gone on with from one of its links: once you have rested, a death wakes you there and does not begin the link again (Session 3761) */
   setWait(null);   /* and whoever was told to wait somewhere is with you again (Session 3769) */
   spawnFoes(); syncProps(); say('bell');
 }
@@ -355,14 +356,14 @@ export function respawn() {
   if (busy) return; busy = true;
   darkFar(0.6, () => {
     if (again) { again(); Input.capture(); return; }
-    /* one who dies in the crypt has rested nowhere yet, and wakes beside the slab again (docs/story/the-crypt.md) */
+    /* one who dies in the crypt wakes at its wayshrine, or beside the slab again if they have not rested there yet (docs/story/the-crypt.md; Session 3785) */
     /* (and one who dies in a room that has a `wake` of its own begins again there: the lesser gate, just inside its door; world/gate2.js, Session 3437) */
-    const p = G.player, room = G.rooms && G.rooms[G.zone] && G.rooms[G.zone].wake ? G.zone : null, under = G.zone === 'crypt', r = room ? G.rooms[room].wake : under ? CRYPT.wake : REST[S.w.restAt] || REST.crypt;
+    const p = G.player, room = G.rooms && G.rooms[G.zone] && G.rooms[G.zone].wake ? G.zone : null, under = G.zone === 'crypt', r = room ? G.rooms[room].wake : under ? (S.w.restAt === FIRST.id && REST[FIRST.id]) || CRYPT.wake : REST[S.w.restAt] || REST.crypt;
     /* (one who last rested in a bed wakes beside it, on its floor: the rest says where, with the height; Session 3497) */
     const bed = !room && !under && Rest.wake ? Rest.wake(S.w.restAt) : null;
     showZone(room || (under ? 'crypt' : bed ? bed.zone : r[3] /* a rest point of another region's names its zone (`addPoint`, game/rest.js; Session 3487) */ || 'vale'));
     if (bed && floorAt(bed.zone, bed.x, bed.z, bed.y) !== null) { p.revive(bed.x, bed.z, bed.yaw); place(p, bed.x, bed.z, bed.yaw, bed.y); } else { p.revive(r[0], r[1], r[2]); place(p, r[0], r[1], r[2], room ? r[3] : undefined /* (a room’s own waking place may say its height: Session 3619) */); }
-    setWait(null); Save.stand(null); spawnFoes(); askedDeath = false; G.paused = false; Input.capture();
+    setWait(null); Save.stand(null); spawnFoes(); askedDeath = false; G.paused = false; Input.capture(); if (under) G.crypt.sheaf();   /* an archer's arrows (world/cryptways.js; Session 3785) */
     Save.write(); G.emit('banner', '', dateLine(S.w.day, G.sky.hour));
     fadeTo(0, 1.3, () => { G.control = true; busy = false; });
   });
@@ -585,7 +586,7 @@ export const Play = {
     post.uExposure.value = damp(post.uExposure.value, isOpen(G.zone) ? 1.0 : 1.22, 2, real);
     /* the crypt runs from dark to light: its own light is dimmest at the slab and fullest at the door (CRYPT_LIGHT, first guesses) */
     { const R = G.rooms && G.rooms[G.zone]; if (R && R.tick) R.tick(p, real); }   /* a room whose light differs from place to place sets its own (world/gate2.js) */
-    if (G.zone === 'crypt') { const k = cryptRise(p.pos.z), L = G.crypt.light; L.ambI = CRYPT_LIGHT.amb[0] + (CRYPT_LIGHT.amb[1] - CRYPT_LIGHT.amb[0]) * k; L.keyI = CRYPT_LIGHT.key[0] + (CRYPT_LIGHT.key[1] - CRYPT_LIGHT.key[0]) * k; }
+    if (G.zone === 'crypt') { const k = cryptRise(p.pos.z), L = G.crypt.light; L.ambI = CRYPT_LIGHT.amb[0] + (CRYPT_LIGHT.amb[1] - CRYPT_LIGHT.amb[0]) * k; L.keyI = CRYPT_LIGHT.key[0] + (CRYPT_LIGHT.key[1] - CRYPT_LIGHT.key[0]) * k; if (G.crypt.tick) G.crypt.tick(p, dt); }
     if (!G.started) { G.prompt = null; mixT -= real; if (mixT <= 0 && G.sound && G.sound.ready) { mixT = 0.5; G.sound.music('title'); G.sound.ambience({ wind: 0.5, birds: 0.4, river: 0, night: 0, cave: 0, fire: 0 }); } return; }
     Shots.update(dt); Tutor.update(dt);
     /* the staff: light gathers at its head while a cast is held, and the ward stands before the body while it is up */

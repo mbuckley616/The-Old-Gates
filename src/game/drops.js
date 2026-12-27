@@ -95,6 +95,8 @@ const SHAPES = {
   /* a charm on its cord */
   charm(M) { for (const m of edge) { M.m.copy(m); M.ink(0x8f6a3a, SURF.gilt, 0.04).drum(0, 0, 0, 0.075, 0.075, 0.012, 10, true); M.ink(0x4a9a8a, SURF.plain, 0.03).drum(0, 0.012, 0, 0.03, 0.018, 0.012, 6, true); } M.m.identity(); M.ink(0x8f6a3a, SURF.gilt, 0.04).box(0, 0.095, 0, 0.022, 0.022, 0.008); M.ink(0x3a2a1a, SURF.plain, 0.03).box(0, 0.16, 0, 0.006, 0.05, 0.006); },
   /* a paper rolled and sealed: something a quest wants */
+  /* the crypt's iron key, stood on its bit: a ring, a shank and two teeth */
+  key(M) { M.ink(0x5a5550, SURF.plain, 0.05); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.2832; M.box(Math.cos(a) * 0.075, 0.13 + Math.sin(a) * 0.075, 0, 0.018, 0.026, 0.016); } M.box(0, -0.05, 0, 0.018, 0.11, 0.018).box(0, 0.045, 0, 0.03, 0.014, 0.026).box(0.045, -0.1, 0, 0.032, 0.015, 0.014).box(0.04, -0.145, 0, 0.027, 0.015, 0.014); },
   scroll(M) { M.ink(0xe6dcc0, SURF.plain, 0.04).log(0, 0, 0, 0.045, 0.15, 8); M.ink(0x6a4a2c, SURF.wood, 0.05).log(-0.165, 0, 0, 0.055, 0.018, 8).log(0.165, 0, 0, 0.055, 0.018, 8); M.ink(0xa02a22, SURF.plain, 0.03).box(0, 0, 0.046, 0.03, 0.03, 0.008); },
   /* a strongbox: a small iron-bound box of its own */
   casket(M) { M.ink(0x4a3524, SURF.wood, 0.06).box(0, -0.02, 0, 0.15, 0.08, 0.1); M.ink(0x56402b, SURF.wood, 0.06).box(0, 0.075, 0, 0.155, 0.018, 0.105); M.ink(0x2c2c30, SURF.plain, 0.04).box(-0.09, 0, 0, 0.018, 0.1, 0.108).box(0.09, 0, 0, 0.018, 0.1, 0.108); M.ink(0xb38d30, SURF.gilt, 0.02).box(0, 0.02, -0.104, 0.025, 0.03, 0.008); },
@@ -125,7 +127,7 @@ const SHAPES = {
   quills(M) { for (let i = 0; i < 5; i++) { const x = (i - 2) * 0.03, z = (i % 2) * 0.03 - 0.015, top = 0.2 - Math.abs(i - 2) * 0.03; M.ink(0x2a2420, SURF.plain, 0.04).drum(x, -0.2, z, 0.012, 0.014, 0.12, 5, false); M.ink(0xe9e2cf, SURF.plain, 0.03).drum(x, -0.08, z, 0.014, 0.012, 0.1, 5, false); M.ink(0x2a2420, SURF.plain, 0.04).drum(x, 0.02, z, 0.012, 0.009, 0.08, 5, false); M.ink(0xe9e2cf, SURF.plain, 0.03).drum(x, 0.1, z, 0.009, 0, top - 0.1 + 0.06, 5, false); } M.ink(0x6a4a2c, SURF.plain, 0.04).drum(0, -0.1, 0, 0.085, 0.085, 0.022, 8, false); },
 };
 /* which of them an item is, when it is not a thing for the hand or to wear */
-const BY_ID = { keeper_coal: 'coal', troll_shard: 'shard', warm_cinder: 'cinder', light_seed: 'seed', faolchu_mark: 'mark', hanging_stone: 'hanging', sail_rib: 'spine', stone_heart: 'heart', bear_pelt: 'pelt', duelist_clasp: 'clasp', mimic_tooth: 'tooth', stalker_quills: 'quills',
+const BY_ID = { crypt_key: 'key', keeper_coal: 'coal', troll_shard: 'shard', warm_cinder: 'cinder', light_seed: 'seed', faolchu_mark: 'mark', hanging_stone: 'hanging', sail_rib: 'spine', stone_heart: 'heart', bear_pelt: 'pelt', duelist_clasp: 'clasp', mimic_tooth: 'tooth', stalker_quills: 'quills',
   draught: 'flask', yarrow: 'yarrow', bluecap: 'bluecap', bread: 'loaf', venison: 'haunch', boar_meat: 'haunch', wolf_pelt: 'hide', deer_hide: 'hide', goat_meat: 'haunch', goat_hide: 'hide', boar_tusk: 'tusk', ember: 'ember', strongbox: 'casket' };
 /* half the height of the taller ones, so that each hangs clear of the ground */
 const TALL = { coal: 0.14, shard: 0.2, seed: 0.13, hanging: 0.17, spine: 0.21, heart: 0.14, pelt: 0.16, tooth: 0.17, quills: 0.22, clasp: 0.11, mark: 0.14 };

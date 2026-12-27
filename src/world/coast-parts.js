@@ -132,11 +132,11 @@ G.on('far', () => { shrines.forEach(giveShrine); all('beds').forEach(giveBed); S
 
 /* what is done once every piece is up, as the region is first made (coast.js, `build`) */
 const PAVED = /^coast:[\w:-]*:paving$/, STAIR = /^coast:[\w:-]*:stair$/;
-setFinish((g, zone, made) => {
+setFinish(function* (g, zone, made) {
   const grey = new THREE.Group(), t0 = performance.now(); grey.name = 'coast:grey'; g.add(grey);
-  const took = raiseGrey(grey, zone, all('replaces')), t1 = performance.now();
-  for (const id in made) if (made[id].floors.length) setTreads(made[id].group, zone, { low: false, floors: made[id].floors, only: STAIR });
-  layFooting(g, zone, PAVED);
+  const took = raiseGrey(grey, zone, all('replaces')), t1 = performance.now(); yield grey;
+  for (const id in made) if (made[id].floors.length) { setTreads(made[id].group, zone, { low: false, floors: made[id].floors, only: STAIR }); yield 'stairs'; }
+  layFooting(g, zone, PAVED); yield 'footing';
   const out = { spots: [], took, ms: { grey: Math.round(t1 - t0), footing: Math.round(performance.now() - t1) } };
   if (shrines.length) out.spots.push(...raiseShrines(g, zone, shrines, 'coast', 60).spots);
   for (const r of rooms) if (r.outside) r.outside(g, zone);
