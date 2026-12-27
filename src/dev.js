@@ -1,12 +1,13 @@
 // For looking at the game without playing it: a sheet of frames in one picture, and a way to hold an action down.
 import { G } from './game/ctx.js';
 import { Input } from './core/input.js';
-import { JUMPS, runJump } from './game/jumps.js';
+import { LATE, whenLate } from './game/late.js';
 import { setBeside } from './game/state.js';
 
 G.manual = false;
 // one of the named moments, from the console: G.jump('warden'). G.jumps is their ids.
-G.jump = runJump; G.jumps = Object.keys(JUMPS); G.on('far', () => { G.jumps = Object.keys(JUMPS); });   /* (with Ironhaven's, when they have come: world/far.js) */
+G.jump = (id) => { if (LATE.here) return LATE.all.runJump(id); whenLate((all) => all.runJump(id)); return true; };
+G.jumps = []; for (const e of ['late', 'far']) G.on(e, () => { G.jumps = Object.keys(LATE.all.JUMPS); });   /* (empty until they have come: game/late.js; and with Ironhaven's: world/far.js) */
 // run fn(i) for each of n cells, drawing the view into a grid after each
 G.sheet = (n, cols, fn, crop) => {
   let cv = document.getElementById('sheet');

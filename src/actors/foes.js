@@ -22,14 +22,10 @@ import { DUELIST, duelistRow, duelRows } from './duelist.js';
 import { fightRows } from './people.js';   /* the new figure's test fight (Session 3536), on a line of its own */
 import { gangs } from './band.js';   /* groups (Session 3529), on a line of its own */
 import { CHIEFTAIN } from './chief.js';   /* the Outlaw Chief of Greywatch (Session 3511), on a line of its own */
-import { COLOSSUS, attachColossus, colossusRow } from './colossus.js';   /* the stone giant, whole in files of its own (Session 3593) */
 import { EMBER, attachEmber, emberRow } from './ember.js';   /* the fire elemental, whole in a file of its own (Session 3412) */
-import { FAOLCHU, TORN, attachFaolchu, attachTorn, faolchuRow } from './faolchu.js';   /* the Faolchú, whole in files of its own (Session 3681) */
-import { ICE, attachIce, iceRow } from './ice.js';   /* the creature of ice, whole in files of its own (Session 3592) */
 import { MIMIC, attachMimic, mimicRow } from './mimic.js';   /* the mimic, whole in a file of its own (Session 3411) */
 import { mimicRows } from '../game/mimics.js';   /* and where one may be in the world (Session 3435) */
 import { GARGOYLE, gargoyleRow, attachGargoyle } from './gargoyle.js';   /* the gargoyle, whole in a file of its own (Session 3410) */
-import { LEVIATHAN, LEVIATHAN_ROW, attachLeviathan } from './leviathan.js';   /* the Wind gate's keeper, on its test links alone (Session 3671), on a line of its own */
 import { WISP, attachWisp } from './wisp.js'; import { keep } from '../world/gatekeepers.js';   /* the Wind gate's own guard, on its test links alone (Session 3667), on a line of its own */
 import { SPIDER, SPIDER_AT, attachSpider } from './spider.js';   /* the giant spider, whole in files of its own (Session 3449) */
 import { GOAT_KIND, attachGoat, goatRows } from './goat.js';   /* the old road's goats, whole in a file of their own (Session 3452) */
@@ -353,6 +349,8 @@ const toHit = (a, rate) => { const h = a.hold; let s = a.def.hit[0] - a.t; if (h
 const TELL = 0.15, GOLD = [2.6, 1.75, 0.45], RED = [2.9, 0.13, 0.06];
 const BLADE = [[0, 0.027, -0.12, 0, 0, -0.88, 0.075], [0, -0.027, -0.12, 0, 0, -0.88, 0.075]];
 const EDGES = { sword: BLADE, rusty: BLADE, axe: [[0, -0.23, -0.59, 0, -0.23, -0.77, 0.085], [0, -0.1, -0.6, 0, -0.1, -0.76, 0.075]], greatclub: [[0.1, 0.1, -0.9, 0.1, 0.1, -1.5, 0.16], [-0.1, -0.1, -0.9, -0.1, -0.1, -1.5, 0.16]] };
+/* the fights on test links alone whose files come after the start (game/late-all.js lays them here, and their rows in KINDS; Session 3800) */
+export const GUESTS = {};
 export const KINDS = {
   wolf: { hp: 30, power: 8, posture: 30, radius: 0.42, height: 0.95, nose: 0.97, mass: 0.7, walk: 1.5, run: 6.4, fight: 3.2, turn: 9, sight: 22, leash: 60, keep: 3.4, gap: [0.7, 1.7], moves: [BITE], gold: [0, 0], loot: [['wolf_pelt', 0.45]], idle: 'wander', voice: 'wolf_growl', cry: 'wolf_yelp', name: 'Wolf' },
   alpha: { hp: 96, power: 11, posture: 60, radius: 0.55, height: 1.25, nose: 0.97, mass: 1.3, scale: 1.36, walk: 1.6, run: 6.9, fight: 3.4, turn: 9, sight: 26, leash: 70, keep: 3.8, gap: [0.6, 1.4], moves: [BITE, LEAP], loot: [['wolf_pelt', 1]], idle: 'wander', voice: 'wolf_growl', cry: 'wolf_yelp', name: 'The Old Wolf', unique: true },
@@ -398,11 +396,7 @@ export const KINDS = {
   sentinel: SENTINEL,
   /* the fire elemental (Session 3412; a draft name): its row, its body, the fire it leaves on the ground and its mind
      (`think`, as the Clearing Light's is) are all in actors/ember.js. Made only where the jump-in `ember` sets its flag */
-  colossus: COLOSSUS,
   ember: EMBER,
-  /* the creature of ice (Session 3592; a draft name): all of it is in actors/ice.js. Made only where the jump-in `ice` sets its flag */
-  faolchu: FAOLCHU, 'faolchu-torn': TORN,
-  ice: ICE,
   /* the mimic (Session 3411): a chest until it is opened. Its row, its body, its cellar and its mind (`think`, as the
      Clearing Light's) are actors/mimic.js. Made only where the jump-in `mimic` sets its flag */
   mimic: MIMIC,
@@ -411,8 +405,6 @@ export const KINDS = {
   gargoyle: GARGOYLE,
   /* the wisp of the Wind gate (Session 3667): its row, its body and its mind (`think`) are actors/wisp.js. Made only where a test link sets its flag */
   wisp: WISP,
-  /* the Sky Leviathan (Session 3671): its row, body and mind are actors/leviathan.js. Made only where a test link sets its flag */
-  leviathan: LEVIATHAN,
   /* the giant spider of the Deepwood's nests (Session 3449): its row, its body and its mind (`think`) are actors/spider.js */
   spider: SPIDER,
   /* one who fights beside you (actors/ally.js): a stand-in soldier, a test of the thing (his yes of 21 Dec 2026). The
@@ -482,6 +474,7 @@ export class Foe extends Actor {
     this.heavyTell = Math.max(1, Math.max(0, ...this.moves.filter((m) => !m.heavy && !m.minRange).map((m) => m.tell || 0)) + 0.35);
     const R = rng('look:' + o.id);
     if (o.own) o.own.attach(this, T);
+    else if (GUESTS[o.kind]) GUESTS[o.kind].attach(this, T, o);
     else if (this.kind === 'wolf') {
       this.rig = buildWolf(o.kind === 'alpha' ? { fur: 0x4c4a48, dark: 0x2a2928, eye: 0xe8c040 } : R.pick([{ fur: 0x77746e, dark: 0x4a4844 }, { fur: 0x6a665e, dark: 0x3e3c38 }, { fur: 0x8a857a, dark: 0x55524c }]));
       this.anim = new WolfAnim(this.rig, this.scale * R.range(0.95, 1.06), T);
@@ -497,24 +490,14 @@ export class Foe extends Actor {
       this.rig = buildTroll(); this.anim = new TrollAnim(this.rig, T); this.mind = new TrollMind(this);
     } else if (o.kind === 'sentinel') {
       attachSentinel(this, T);
-    } else if (o.kind === 'colossus') {
-      attachColossus(this, T, o);
     } else if (o.kind === 'ember') {
       attachEmber(this, T);
-    } else if (o.kind === 'faolchu') {
-      attachFaolchu(this, T);
-    } else if (o.kind === 'faolchu-torn') {
-      attachTorn(this, T);
-    } else if (o.kind === 'ice') {
-      attachIce(this, T);
     } else if (o.kind === 'mimic') {
       attachMimic(this, T, o, targetOf);
     } else if (o.kind === 'gargoyle') {
       attachGargoyle(this, T);
     } else if (o.kind === 'wisp') {
       attachWisp(this, T, o);
-    } else if (o.kind === 'leviathan') {
-      attachLeviathan(this);
     } else if (o.kind === 'spider') {
       attachSpider(this, T, o);
     } else if (o.kind === 'goat') {
@@ -1000,14 +983,10 @@ function table() {
   /* the Clearing Light, on the keeper's ground and on its jump-in alone (Session 3399). It looks north, at one who
      stands with the ring at their back: seen from there it hangs against the dark of the nave, and not against the
      lit script of the end wall, where it was lost */
-  if (flag('leviathan')) T.push({ ...LEVIATHAN_ROW });
+  for (const k in GUESTS) if (GUESTS[k].flag && flag(GUESTS[k].flag)) T.push(GUESTS[k].row());   /* the giant, the Faolchú, the creature of ice, the Sky Leviathan */
   if (flag('sentinel')) T.push({ id: 'sentinel:0', kind: 'sentinel', zone: 'gate', x: 0, z: HALL.wardenZ + 4, y: 0, yaw: 0 });
   /* the fire elemental, on a stone floor of its own and on its jump-in alone (Session 3412; actors/ember.js lays the floor) */
-  if (flag('colossus')) T.push(colossusRow(flag('colossus_late')));
   if (flag('ember')) T.push(emberRow());
-  /* the creature of ice, the same way (Session 3592; actors/ice.js lays the floor) */
-  if (flag('faolchu')) T.push(faolchuRow());
-  if (flag('ice')) T.push(iceRow());
   /* the mimic, one of three chests in a cellar put up for its jump-in alone (Session 3411; actors/mimic.js) */
   if (flag('mimic')) T.push(mimicRow());
   /* and in the world: the one or two of the caves' and the nave's suspect places that hold one in this telling (game/mimics.js; Session 3435) */

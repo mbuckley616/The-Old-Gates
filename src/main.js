@@ -27,23 +27,18 @@ import { buildHall } from './world/hall.js';
 import { buildCrypt } from './world/crypt.js';
 import { roomAt } from './world/layout.js';
 import { Shelter } from './world/shelter.js'; import './world/shelter-places.js';   /* under a roof it does not rain (Session 3519) */
-import { Burned } from './world/burned.js';   /* the village burned, where the world's flag says so (Session 3687), on a line of its own */
-import './world/act-one-people.js';   /* the first act joined, on its test links alone (Session 3700), on a line of its own */
 import { FX } from './fx/fx.js';
 import { spawnFolk } from './actors/folk.js';
 import { wireAlly } from './actors/ally.js';
 import { pieceSwitch } from './actors/figure-piece.js';   /* a worn thing off the body is cut from the body the player has (Session 3611), on a line of its own */
 import { wirePeople, People, figureLevel } from './actors/people.js';   /* the new figure on its two test links (Session 3536), on a line of its own */
-import { wireVarek } from './actors/varek.js';   /* Varek, where a flag stands him (Session 3430), on a line of its own */
 import { Level } from './ui/levelup.js';
 import { HUD } from './ui/hud.js';
 import { Play, startNew, continueGame, fadeTo } from './game/play.js';
-import { Schools } from './game/schools.js';   /* the schools' powers, on their test links alone (Session 3601) */
 import { Save } from './game/save.js';
 import { Picture } from './game/picture.js';   /* the picture a save keeps (Session 3598), on a line of its own */
 import { S } from './game/state.js';
-import { asked, JUMPS, isFar, runJump } from './game/jumps.js';
-import { Opening } from './game/opening.js';
+import { LATE, asked, query, comeLate } from './game/late.js';   /* what a start never uses, after it (Session 3800) */
 import { Lifts } from './game/lifts.js';
 import { GateWind } from './world/gatewind.js';
 import { Haunt } from './world/shrine.js';
@@ -63,8 +58,6 @@ import { HotGround } from './world/hotground.js';   /* glowing metal underfoot (
 import { Voices } from './game/voices.js';   /* whoever is about, heard talking (Session 3621), on a line of its own */
 import { Horses } from './actors/horse.js';
 import { Feet } from './render/feet.js';
-import { Sail } from './game/sail.js';   /* a ship to steer, on its test links (Session 3698), on a line of its own */
-import { Ride } from './game/ride.js';   /* riding, on a test link (Session 3517), on a line of its own */   /* the horses (Session 3485), on a line of its own */
 import { Circle } from './world/circle.js';   /* the Standing Stones (Session 3483), on a line of its own */
 import { Nests } from './world/nests.js';   /* the spiders' nests (Session 3449), on a line of its own */
 import './dev.js';
@@ -104,13 +97,16 @@ async function boot() {
      readout, a save that wakes there. And in a browser a script drives, whose checks ask for anything at once; `&far=late`
      in the address leaves it to be tried there as it is played */
   let begun = null;
-  if (asked === '' || (asked && isFar(asked)) || Perf.wanted === 'run' || (asked === null && Save.register().some((q) => q.saves.some((e) => !isNear(e.zone)))) || (navigator.webdriver && !/[?&]far=late/.test(location.search))) {
+  /* What a start does without is waited for first by all of those, by any link and by the fighter of `?curve` (game/late.js; Session 3800) */
+  const drove = navigator.webdriver && !/[?&]far=late/.test(location.search);
+  if (asked !== null || Perf.wanted === 'run' || query.has('curve') || drove) { try { await comeLate().catch(() => comeLate()); } catch (e) { console.error('late', e); window.notArrived(); return; } }
+  if (asked === '' || (asked && LATE.all.isFar(asked)) || Perf.wanted === 'run' || (asked === null && Save.register().some((q) => q.saves.some((e) => !isNear(e.zone)))) || drove) {
     /* and what needs none of them is begun while they are on the way, for the region the link's name says: its shaders, then its land (Session 3771) */
     const come = comeFar().catch(() => comeFar()), to = asked && !FAR.here ? asked.split('-')[0] : null;
     if (to === 'coast' || to === 'ironhaven') { G.sky = new Sky(scene); G.post = new Post(renderer); begun = { id: to, ground: prime(G, REGIONS[to], true) }; begun.aside = layLand(REGIONS[to], () => FAR.here); }
     try { await come; if (begun) await begun.aside; } catch (e) { console.error('far', e); window.notArrived(); return; }
   }
-  const link = asked && JUMPS[asked] ? asked : Perf.wanted === 'run' ? Perf.spots[0].jump : null, first = link ? regionOf(JUMPS[link].zone || 'vale') : 'vale';
+  const JUMPS = LATE.here ? LATE.all.JUMPS : {}, link = asked && JUMPS[asked] ? asked : Perf.wanted === 'run' ? Perf.spots[0].jump : null, first = link ? regionOf(JUMPS[link].zone || 'vale') : 'vale';
   const aside = first === 'ironhaven' ? FAR.all.statueAside() : null;   /* its statue is carved on a thread of its own meanwhile (world/aldredstatue.js) */
   const laid = begun ? null : layLand(REGIONS[first]);   /* its land, on threads of its own as well (world/aside.js; Session 3774) */
   if (!begun) { G.sky = new Sky(scene); G.post = new Post(renderer); }
@@ -139,13 +135,12 @@ async function boot() {
   G.actors.push(G.player);
   if (G.built) spawnFolk(); wireAlly();
   wireCrown();   /* the Crown's posts and who stands in for their soldiers in a fight (actors/crown.js) */
-  wireVarek();   /* Varek, where a flag stands him (Session 3430) */
   pieceSwitch(() => !!figureLevel());
   wirePeople();   /* the new figure's row of bodies, on its test link alone (Session 3536) */
   HUD.init(ui); G.hud = HUD; Level.init(ui);
-  Play.init(); Schools.init(scene, ui);
+  Play.init();
   /* New Game is the glass (his A, 16 Dec 2026): a name, a thing taken up and a want, then the crypt */
-  G.on('glass', () => Opening.start());
+  if (LATE.here) LATE.all.wire(scene, ui); else G.on('late', (all) => all.wire(scene, ui));   /* (game/late.js) */
   /* another region has been loaded (world/regions.js): its life is made if it has none yet, and what its hares have cropped is written into its land again */
   G.on('region', (id) => G.life.use(id));
   // what is underfoot, for the sound of a step
@@ -198,7 +193,7 @@ async function boot() {
   fadeTo(0, 2.4);
   // the address may ask for one moment of the game, or for the list of them (game/jumps.js), or for the numbers (perf.js)
   if (aside) await aside;
-  if (link) runJump(link);
+  if (link) LATE.all.runJump(link);
   else if (Panels) Panels.open(asked === null ? 'title' : 'jumps', asked || undefined);
   else if (!continueGame()) startNew('Wanderer');
   if (new URLSearchParams(location.search).has('music')) import('./musicpage.js').then((m) => m.open());   /* index.html?music: every piece of music, to listen to (Session 3450) */
@@ -215,8 +210,8 @@ async function boot() {
     G.dt = dt; G.t += dt; U.uTime.value = G.t;
     const p = G.player;
     if (run) {
-      Sail.update(dt);   /* a ship, and all who are aboard her carried with her, before any of them is stepped (game/sail.js; Session 3698: its test links alone) */
-      Ride.update(dt);   /* the ridden horse, and you on it, before the bodies are stepped (game/ride.js; Session 3517) */
+      if (LATE.here) LATE.all.Sail.update(dt);   /* a ship, and all who are aboard her carried with her, before any of them is stepped (game/sail.js; Session 3698: its test links alone) */
+      if (LATE.here) LATE.all.Ride.update(dt);   /* the ridden horse, and you on it, before the bodies are stepped (game/ride.js; Session 3517) */
       if (!G.schools) for (const a of G.actors) a.update(dt); else G.schools.step(dt);   /* (a body that is chilled, frozen or thrown is stepped by what holds it: game/schools.js) */
       for (const a of G.actors) if (a.act && a.hitting()) sweep(a, a.act);
       // the living do not share ground: foes shoulder each other and you apart (a roll slips through)
@@ -239,11 +234,11 @@ async function boot() {
     G.sky.update(run ? dt : 0, focus);
     G.weather.update(dt, camera, G.sky, S.w.day || 1, G.sky.hour, isOpen(G.zone) && !G.sky.interior && !G.opening, false /* a roof stops the rain by where each drop is, not where the eye is (world/shelter.js; Session 3519) */);
     Shelter.update(camera);
-    Burned.update(run ? dt : 0, camera);   /* after the sky and the weather, whose light it browns (world/burned.js; Session 3687) */
+    if (LATE.here) LATE.all.Burned.update(run ? dt : 0, camera);   /* after the sky and the weather, whose light it browns (world/burned.js; Session 3687) */
     Gloom.update(); CaveDark.update();   /* under rock the day does not reach (render/gloom.js, Session 3443) */
     if (isOpen(G.zone)) { G.terrain.update(camera); G.grass.update(camera); G.flora.update(camera); }
     G.life.update(dt, camera, G.started ? p : null, G.zone, isOpen(G.zone) && !G.opening, G.sky.night || 0, G.fx);
-    tickDoors(dt, p); if (G.zone === 'vale') G.builtOf.vale.boats.update(Sail.on ? 0 /* at anchor, out of the ship's way */ : G.sky.hour, G.t);   /* the boats on the bay, by the hour (world/hamlet.js) */
+    tickDoors(dt, p); if (G.zone === 'vale') G.builtOf.vale.boats.update(LATE.here && LATE.all.Sail.on ? 0 /* at anchor, out of the ship's way */ : G.sky.hour, G.t);   /* the boats on the bay, by the hour (world/hamlet.js) */
     if (G.zone === 'vale') G.builtOf.vale.redmouth.update(run ? dt : 0, G.sky.hour, G.t, p, run);   /* Redmouth: its lift's basket, its people and which of its two states it is in (world/redmouth.js) */
     People.update(dt, camera);   /* who wears the new body, near and far; nothing while its switch is off (actors/people.js; Session 3610) */
     if (run) Duels.update(dt, spawnFoes);   /* the Duelists, when the day turns (actors/duelist.js; Session 3423) */
@@ -251,7 +246,7 @@ async function boot() {
     if (G.zone === 'deepwood') Garrison.update(run ? dt : 0, G.sky.hour, p);
     Patrol.update(run ? dt : 0, G.sky.hour, p);   /* the two who walk the loaded region's road, by the day and the hour (world/patrol.js) */
     if (run) Crown.update(dt);   /* the watch of each post, and its soldiers into a fight and out of it (actors/crown.js) */   /* Thorngate's four at their posts, by the hour (world/thorngate.js) */
-    if (run) Ride.after(dt);   /* people out of a ridden horse's way, after all of them have moved (game/makeway.js; Session 3661) */
+    if (run && LATE.here) LATE.all.Ride.after(dt);   /* people out of a ridden horse's way, after all of them have moved (game/makeway.js; Session 3661) */
     if (G.zone === 'deepwood') FallsHint.update(dt, G.t, G.sky.hour, G.sky.night || 0, G.weather ? G.weather.now.rain : 0);   /* what gives the cave behind the fall away (world/fallshint.js) */
     if (run) Venom.update(dt);   /* poison in the blood (game/venom.js; Session 3449) */
     if (run) HotGround.update(dt);   /* glowing metal underfoot (world/hotground.js; Session 3685) */
@@ -283,6 +278,8 @@ async function boot() {
     Picture.frame();   /* while the last pass still holds the frame (game/picture.js; Session 3598) */
     Input.end();
   };
+  /* what any game needs, and then Ironhaven's and the Coast's. (If it fails now, whoever needs it asks again) */
+  const restAhead = () => comeLate().then(farAhead, (e) => console.warn('late', e));
   const loop = (now) => {
     /* never less than nothing (Session 3393): the first frame's time can be from before `last` was read, by as long as the
        game took to build, and a step of minus three seconds ran the clock back and left the wind's run at nine times full */
@@ -300,7 +297,7 @@ async function boot() {
     requestAnimationFrame(loop);
   };
   G.builtAt = performance.now();
-  requestAnimationFrame((now) => { loop(now); setTimeout(farAhead, 60); });   /* the first frame is out: now the rest (world/far.js) */
+  requestAnimationFrame((now) => { loop(now); setTimeout(restAhead, 60); });   /* the first frame is out: now the rest (game/late.js, world/far.js) */
   Perf.init();
   landAhead(regionOf(Save.zone()));   /* the next region's land, in the time a frame leaves over */
 }

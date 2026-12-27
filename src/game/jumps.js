@@ -3,6 +3,7 @@
 // quests are walked stage by stage, its things given and worn), on save rows of its own, so the player's save is never
 // touched. Dying in a jump begins it again (game/play.js).
 import { G } from './ctx.js';
+import { asked, query } from './late.js';
 import { PATCHES } from '../world/herbs.js';
 import { S, ITEMS, give, equip, setFlag, setBeside, earn, need, levelCost, majorsFor, drop, cool } from './state.js';
 import { foundRest } from './state.js';   /* the rest's two jump-ins (Session 3459), on a line of its own */
@@ -113,8 +114,6 @@ import { clothesJump } from '../actors/figure-show.js';   /* the new figure in e
 import { STATUE_AT } from '../world/aldred-at.js';   /* where Aldred's statue stands on its jump-in (Session 3526), on a line of its own */
 
 // what the address asked for: a jump's id, '' for the list, or null for the game as it is
-const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
-export const asked = query.has('jump') ? query.get('jump') || '' : query.has('jumps') ? '' : null;
 
 // ---- where to stand
 // before one of the folk, facing them
