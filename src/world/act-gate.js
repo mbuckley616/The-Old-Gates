@@ -120,7 +120,7 @@ const talk = { root: () => 'hub', nodes: { hub: [() => (barred() ? 'The Crown ho
 
 // ---- the first ring, in the small gate
 function circle() {
-  const M = new Mesher(3711), { x, y, z } = RING;
+  const M = new Mesher(3711), { x, z } = RING, y = RING.y + 0.038;   /* (over the forge's own worn floor) */
   /* cut in the floor and not raised on it, so the room's fight is on the floor it always had */
   M.ink(0x2c2622, SURF.slab, 0.06).drum(x, y, z, 3.9, 3.9, 0.016, 40, true);
   M.ink(0xffffff, SURF.script, 0).drum(x, y + 0.016, z, 3.3, 3.3, 0.006, 40, true, 1);
