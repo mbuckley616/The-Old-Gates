@@ -3,7 +3,7 @@
    is all worked out of the tables here, so the picture from the cliff and the hedge one walks into are the same field.
    Every number is a first guess and every name a draft */
 import { rng, lerp, sat, spline } from '../core/util.js';
-import { ROADS, MILLS, HAMLETS, FIELDS, seg, polyD } from './coast-plan.js';
+import { ROADS, MILLS, HAMLETS, FIELDS, seg, polyD, riverD, NORTH, SOUTH, PORT } from './coast-plan.js';
 
 /* ---------------- the crops ----------------
    `k`: how often, against the others. `tall` metres. What each looks like is in coast-plain-crops.js, by the same number */
@@ -150,5 +150,20 @@ function planted() {
   for (const h of BOUNDS) if (h.kind === 'hedge') for (let i = 1; i < h.pts.length - 1; i++) if (R() < 0.2) put(h.pts[i][0], h.pts[i][1], R() < 0.62 ? 'oak' : 'ash', R.range(0.62, 1.02));
   return out;
 }
-export const TREES = planted();
+/* ---------------- the woods and the great trees ----------------
+   What the land between the fields had none of, and the key frame (OG-077) is full of: copses of ten to thirty, thick in the middle and open at
+   the edge, and one great oak by itself here and there. An eighth of them have turned gold. `t[6]`: turned. They keep off the fields, the ways,
+   the yards, the pastures' beasts, the river, the towns, and every place `KEEPOFF` names (Session 3758) */
+const COPSES = 74, ALONE = 96, KEEPOFF = [[-284, -662, 34], [-20, -712, 34], [-48, -262, 34], [-60, -380, 20], [96, -720, 26]];
+function woods() {
+  const out = [], R = rng('coast:plain:woods'), rings = [...BLOCKS.map((B) => ring(B)), ...VINES.map((v) => v.poly), TERRACE.poly], walled = PASTURES.map((p) => p.poly), has = [];
+  const free = (x, z, m) => x > -455 && x < 236 && z > -755 && z < 640 && riverD(x, z) > 16 + m && !kept(x, z, 3 + m) && polyD(x, z, NORTH) > 34 + m && polyD(x, z, SOUTH) > 34 + m && polyD(x, z, PORT) > 40 + m && !KEEPOFF.some(([a, b, r]) => Math.hypot(x - a, z - b) < r + m)
+    && !rings.some((p) => polyD(x, z, p) < 3.5 + m) && !walled.some((p) => polyD(x, z, p) < 2 + m), put = (x, z, kind, k, gold) => { if (has.some((h) => Math.hypot(h[0] - x, h[1] - z) < 3.4 * (k + h[2]) / 1.6)) return; has.push([x, z, k]); out.push([x, z, kind, k, R() * 6.283, undefined, gold]); };
+  let left = COPSES, tries = 0; while (left && tries++ < 4000) { const x = R.range(-450, 230), z = R.range(-750, 635); if (!free(x, z, 6) || out.some((t) => t.mid && Math.hypot(t.mid[0] - x, t.mid[1] - z) < 38)) continue; left--; const n = Math.round(R.range(9, 26)), r = 4 + Math.sqrt(n) * 3.1, yaw = R() * 3.14, birch = R() < 0.3, gold = R() < 0.3; const n0 = out.length;
+    for (let i = 0; i < n; i++) { const a = R() * 6.283, d = Math.sqrt(R()) * r, u = Math.cos(a) * d * 1.45, v = Math.sin(a) * d * 0.72, X = x + u * Math.cos(yaw) - v * Math.sin(yaw), Z = z + u * Math.sin(yaw) + v * Math.cos(yaw); if (free(X, Z, 0)) put(X, Z, R() < (birch ? 0.75 : 0.15) ? 'ash' : 'oak', R.range(0.7, 1.05) * (1.22 - 0.45 * d / r), R() < (gold ? 0.4 : 0.07)); }
+    if (out.length > n0) out[n0].mid = [x, z]; }
+  left = ALONE; tries = 0; while (left && tries++ < 4000) { const x = R.range(-450, 230), z = R.range(-750, 635); if (!free(x, z, 2) || has.some((h) => Math.hypot(h[0] - x, h[1] - z) < 22)) continue; left--; put(x, z, R() < 0.8 ? 'oak' : 'ash', R.range(1.05, 1.5), R() < 0.14); }
+  return out;
+}
+export const TREES = [...planted(), ...woods()];
 export const OLD = FIELDS;
