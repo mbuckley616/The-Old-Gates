@@ -32,9 +32,12 @@ export function setTreads(group, zone, { low = true, floors = zone.floors, only 
     return top - y;
   };
   drawn.flat = []; for (let t = 0; t < T.length; t += 9) { const h = (k) => T[t + 6] * T[t + k] + T[t + 7] * T[t + k + 1] + T[t + 8], X = [T[t], T[t + 2], T[t + 4]], Z = [T[t + 1], T[t + 3], T[t + 5]], Y = [h(0), h(2), h(4)]; drawn.flat.push([Math.min(...X), Math.max(...X), Math.min(...Z), Math.max(...Z), Math.min(...Y), Math.max(...Y)]); }
+  /* is anything drawn in the squares a floor lies in? A town has ten thousand floors, and stairs under a few of them (Session 3745) */
+  const near = (f) => { for (let j = Math.floor(f.z - f.r - E); j <= Math.floor(f.z + f.r + E); j++) for (let i = Math.floor(f.x - f.r - E); i <= Math.floor(f.x + f.r + E); i++) if (bins.has(key(i, j))) return true; return false; };
   const done = [], box = drawn.box = [1e9, -1e9, 1e9, -1e9]; for (let t = 0; t < T.length; t += 9) for (let k = 0; k < 6; k += 2) { box[0] = Math.min(box[0], T[t + k]); box[1] = Math.max(box[1], T[t + k]); box[2] = Math.min(box[2], T[t + k + 1]); box[3] = Math.max(box[3], T[t + k + 1]); }
   for (const f of [...floors]) {
     const y = f.y, slope = typeof y === 'function'; if (!slope && f.hx * f.hz < 0.5) continue;   /* (the top of a stool, a chest) */
+    if (!near(f)) continue;
     const nx = Math.min(48, 3 + Math.ceil(f.hx * 10)), nz = Math.min(48, 3 + Math.ceil(f.hz * 10)), D = []; let cap = -1e9;
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
       const lx = f.hx * 0.998 * (2 * i / (nx - 1) - 1), lz = f.hz * 0.998 * (2 * j / (nz - 1) - 1); if (f.in && !f.in(lx, lz)) continue;
