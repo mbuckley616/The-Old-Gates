@@ -50,12 +50,27 @@ Walking is 4.3 m a second and running 6.9 while the breath lasts. Lengths are of
 | Walk | Length | Time | After the first time |
 |---|---|---|---|
 | Ashenmoor to Aldwyn | 5.4 km | 16 min | new country all the way, and travel from any rest covers it after |
-| Aldwyn to the Crypt of Embers | about 1.3 km | 4 min | **not covered.** The only rest in Ironhaven's country is the inn in Low Town, so the way back is walked too, and both again for the twenty if they are taken there |
+| Aldwyn to the Crypt of Embers | about 1.3 km | 4 min on foot | covered, both ways, from the wayshrine by the Crypt (Session 3708) to the inn in Low Town, once each has been found |
 | the Lake Gate to the Vault | 0.5 km straight | 2 min | short |
 | Home for the fire | 5.4 km | 16 min | covered at once: from the inn in Low Town to any wayshrine found in the vale. One who has found none but Ashenmoor's inn walks it, since that bed is gone |
 | Back to Aldwyn | 5.4 km | 16 min | covered, from a wayshrine to Low Town |
 
-**The dull one is the way back from the Crypt.** One wayshrine by its door would mend it. It is not built here.
+**The dull one was the way back from the Crypt.** A wayshrine now stands where the cart track leaves the last good grass for the grey fields: straight
+ahead of one who comes out of the iron door, 91 m down the track, and beside one who climbs out of the chimney. No nearer, because the dead
+walk about the court by night. It is in the ordinary game too, on the city's country, which only the test links reach.
+
+## The wolf in the square, measured
+The hardest fight of the act, by a fighter in code that knows what is coming and answers it late, by a roll or the shield, and drinks when low. It had what the act gives by then: 160
+health, level 9, the steel sword, the sworn man's mail, the round shield, three drinks. *With care* answers 78 blows in a hundred and strikes at openings;
+*carelessly* answers 45 and swings whenever it is near. Five tries each.
+
+| | won | seconds | health left | drinks used |
+|---|---|---|---|---|
+| With care | 5 of 5 | 184 to 209 | 92 to 145 | 2 or 3 |
+| Carelessly | 4 of 5 | 88 to 106 | 123 to 143 | 2 or 3 |
+
+**What it shows.** It is fair to one who arrives with what the act gives, and it takes most of the flask. Going at it is quicker than waiting for openings and riskier: the one loss came
+in its last part, with the flask untouched. The sworn man's mail matters: the same careless fighter in Session 3681's lighter coat won one of five, a careful one four. Nothing in the fight was changed. A person has to learn what the fighter knew, and these runs cannot say how often they fall while learning it.
 
 ## Stage by stage
 
