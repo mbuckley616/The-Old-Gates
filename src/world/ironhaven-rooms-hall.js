@@ -359,7 +359,7 @@ function build(g, zone) {
 /* the region's own map, inked as the book inks it, lying on the council's table */
 function chart(g, at) {
   const cv = document.createElement('canvas'); cv.width = cv.height = 640; cv.getContext('2d').fillText = () => {};   /* no words on it */ const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-  const geo = new THREE.PlaneGeometry(2 * at.m, 2 * at.m); geo.rotateX(-Math.PI / 2); const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex })); m.position.set(at.x, at.y, at.z); m.name = 'iron-keep:map'; m.receiveShadow = true; g.add(m);
+  const geo = new THREE.PlaneGeometry(2 * at.m, 2 * at.m); geo.rotateX(-Math.PI / 2); const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide })); m.position.set(at.x, at.y, at.z); m.name = 'iron-keep:map'; m.receiveShadow = true; g.add(m);
   Promise.all([import('../ui/mapink.js'), import('./regions.js')]).then(([K, W]) => { if (Land.region().id === 'ironhaven') { K.inkRegion(cv, W.REGIONS.ironhaven, {}); tex.needsUpdate = true; } });
 }
 const WOODEN = [R.council, R.papers, R.study];

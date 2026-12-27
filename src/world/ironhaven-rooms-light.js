@@ -14,7 +14,7 @@
 import { Mesher, kitMaterial, SURF } from './kit.js';
 import { G } from '../game/ctx.js';
 import { corners } from '../core/corners.js';
-import { U } from '../render/shared.js';
+import { U, bothSides } from '../render/shared.js';
 import { DAY } from './roomkit.js';
 
 const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), mid3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -110,7 +110,7 @@ export function light(M, L) {
 /* a room's surface: the kit's, and the two lights over it. `tint`, if the room has one, is GLSL: `vec3 paneTint(vec3 at)`, the
    colour the sun has where it falls, from the glass it came by; it reads uSunDir. Uniforms: lamp and sky, set by `hour` */
 export function surface(key, tint = '', more = {}) {
-  const base = kitMaterial(), m = new THREE.MeshLambertMaterial({ vertexColors: true }), u = { uLampCol: { value: new THREE.Vector3() }, uSkyIn: { value: new THREE.Vector3() }, ...more };
+  const base = kitMaterial(), m = bothSides(new THREE.MeshLambertMaterial({ vertexColors: true })), u = { uLampCol: { value: new THREE.Vector3() }, uSkyIn: { value: new THREE.Vector3() }, ...more };
   m.customProgramCacheKey = () => 'ogroom' + key; m.userData.u = u;
   m.onBeforeCompile = (sh, r) => {
     base.onBeforeCompile(sh, r); Object.assign(sh.uniforms, u);

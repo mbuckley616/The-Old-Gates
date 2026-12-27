@@ -1,8 +1,36 @@
 /* global THREE, G */
 // The part of tools/backs.mjs that runs in the page (its head says what is looked for). The `budget` suite borrows `Probe`.
 const url = new URL('../', import.meta.url).href, V3 = THREE.Vector3, { U: SHARED } = await import(url + 'src/render/shared.js');
-// what is meant to be seen through from behind, and why
-export const MEANT = [];
+/* what is drawn from its front alone though it is not closed, and why that is right. The `links` suite fails anything else */
+export const MEANT = [
+  [':glass', 'a room’s window panes: a view that has backed into a window’s recess looks in through them, not at their backs'],
+  ['iron-chapel:rose', 'the same'], ['dive:skin', 'the sea’s own top seen from under it: from over it, it is the sea’s'],
+  ['iron-room:view', 'the city beyond the rented room’s window, a picture stood outside it that is seen from the room alone'],
+  [':mirror', 'the great library’s own picture upside down under its still water'],
+  [':water', 'water that nobody goes under'], [':pond', 'the same'],
+  ['ice-', 'the ice giant’s clear shell: its far side seen through its near one is a muddle'],
+];
+/* is it closed on every side: does each edge of its faces have another face on its other side (corners in one place are one) */
+function closed(g) {
+  const P = g.attributes.position, I = g.index, n = I ? I.count : P.count; if (n > 60000) return false; const at = new Map(), who = [], open = new Map();
+  for (let i = 0; i < P.count; i++) { const k = Math.round(P.getX(i) * 5e3) + ',' + Math.round(P.getY(i) * 5e3) + ',' + Math.round(P.getZ(i) * 5e3); if (!at.has(k)) at.set(k, at.size); who.push(at.get(k)); }
+  for (let i = 0; i < n; i += 3) { const t = [0, 1, 2].map((j) => who[I ? I.getX(i + j) : i + j]); if (t[0] === t[1] || t[1] === t[2] || t[2] === t[0]) continue; for (let j = 0; j < 3; j++) { const a = t[j], b = t[(j + 1) % 3], k = a < b ? a + ',' + b : b + ',' + a; open.set(k, (open.get(k) || 0) + (a < b ? 1 : -1)); } }
+  for (const v of open.values()) if (v) return false; return true;
+}
+const known = new WeakMap();
+/* everything under `root` that is drawn from one side and is not closed: what somebody could see through (Session 3784) */
+export function oneSided(root) {
+  const out = new Set();
+  root.traverse((o) => {
+    if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
+    for (const m of [].concat(o.material)) {
+      if (!m || m.side !== THREE.FrontSide || m.colorWrite === false || m.transparent && !m.depthWrite || !m.depthWrite) continue;
+      const n = [], g = o.geometry; for (let q = o; q && q !== root; q = q.parent) if (q.name) n.unshift(q.name); const name = n.join('/') || 'no name (' + g.type + ')';
+      if (MEANT.some(([k]) => (name + ' ' + m.customProgramCacheKey()).includes(k))) continue; if (!known.has(g)) known.set(g, closed(g)); if (!known.get(g)) out.add(name + ' [' + m.type + ', ' + g.type + ']');
+    }
+  });
+  return [...out];
+}
 
 /* of two faces back to back in one plane (a cloth is often made so) the one that faces the eye is the one seen */
 const TIE = '#ifndef TIED\n#ifndef FLAT_SHADED\n if (dot(transformedNormal, mvPosition.xyz) > 0.0) gl_Position.z -= projectionMatrix[3][2] * 0.0005;\n#endif\n#endif\n';
@@ -50,7 +78,7 @@ function reach(Z, p, step, gap, cap, seen, spread) {
   while (q.length && out.length < cap && been.size < 60000) {
     const [x, y, z] = q.shift(), k = key(x, y, z, step); if (been.has(k)) continue; been.add(k);
     const kk = key(x, y, z, gap); if (!seen.has(kk)) { seen.add(kk); out.push([x, y, z]); }
-    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, X = x + Math.cos(a) * step, Zz = z + Math.sin(a) * step; if (Math.hypot(X - p.x, Zz - p.z) > spread) continue; const g = Z.groundAt(X, Zz, y + 0.6); if (!(g > y - 1.2 && g < y + 0.9) || (Z.open && g < -0.5) || !Z.clearAt(X, Zz, g, 1.6, null, 0.35)) continue; q.push([X, g, Zz]); }
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, X = x + Math.cos(a) * step, Zz = z + Math.sin(a) * step; if (Math.hypot(X - p.x, Zz - p.z) > spread) continue; const g = Z.groundAt(X, Zz, y + 0.6); if (!(g > y - 1.2 && g < y + 0.9) || (Z.open && g < -0.5) || !Z.clearAt(X, Zz, g, 1.6, null, 0.35) || [0.25, 0.5, 0.75].some((k) => !Z.clearAt(x + (X - x) * k, z + (Zz - z) * k, Math.max(y, g), 1.6, null, 0.2))) continue; q.push([X, g, Zz]); }
   }
   return out;
 }
@@ -94,4 +122,24 @@ export function picture(e, w = 640, h = 400) {
   const P = new Probe(w / 2, h / 2), b = P.look(G.scene, c); x.fillStyle = 'rgba(255,0,30,.75)'; for (let k = 0; k < P.w * P.h; k++) if (b[k * 4 + 2] && b[k * 4 + 3] === 7) x.fillRect(w + (k % P.w) * 2, h - 2 - ((k / P.w) | 0) * 2, 2, 2);
   P.rt.dispose(); return cv.toDataURL('image/jpeg', 0.85);
 }
-export async function bodies() { return []; }
+/* one thing by itself, turned in the hand: looked at from fourteen sides, how much of it is seen through */
+function turn(P, root) {
+  const hid = [], cam = new THREE.PerspectiveCamera(40, P.w / P.h, 0.02, 200), box = new THREE.Box3(), mid = new V3(), size = new V3(), by = new Map(); let px = 0, hit = 0;
+  for (let o = root; o.parent; o = o.parent) for (const q of o.parent.children) if (q !== o && q.visible && !q.isLight) { q.visible = false; hid.push(q); }
+  root.updateWorldMatrix(true, true); root.traverseVisible((o) => { if (o.isSkinnedMesh) { o.computeBoundingBox(); box.union(o.boundingBox.clone().applyMatrix4(o.matrixWorld)); } else if (o.isMesh) box.expandByObject(o); }); box.getCenter(mid); box.getSize(size); const far = Math.max(0.05, size.length() / 2) / Math.sin(0.33);
+  for (let i = 0; i < 14; i++) {
+    const a = i * 0.9, up = i < 6 ? 0.25 : i < 10 ? -0.75 : 0.95; cam.position.set(Math.sin(a) * Math.cos(up), Math.sin(up), Math.cos(a) * Math.cos(up)).multiplyScalar(far).add(mid); cam.lookAt(mid); cam.updateMatrixWorld();
+    const b = P.look(G.scene, cam); for (let k = 0; k < P.w * P.h; k++) if (b[k * 4 + 3] === 7 && b[k * 4 + 1]) { px++; if (b[k * 4 + 2]) { hit++; const n = nameOf(P.of[b[k * 4 + 1]].o); by.set(n, (by.get(n) || 0) + 1); } }
+  }
+  for (const q of hid) q.visible = true; return { share: +(100 * hit / Math.max(1, px)).toFixed(2), px, mesh: [...by].sort((a, b) => b[1] - a[1]).slice(0, 2).map((e) => e.join(' ')).join(', ') };
+}
+export async function bodies(some = 0) {
+  const { THINGS, thing } = await import(url + 'src/actors/things.js'), P = new Probe(96, 96), out = [], met = new Set();
+  const ids = Object.keys(THINGS); for (const id of ids) { const m = thing(id); G.scene.add(m); out.push({ what: 'thing ' + id, ...turn(P, m) }); G.scene.remove(m); }
+  await breath(); for (const id of Object.keys((await import(url + 'src/game/jumps.js')).JUMPS)) {
+    if (some && out.length > ids.length + some) break; try { if (!G.jump(id)) continue; } catch (e) { continue; } G.run(4, 1 / 30);
+    for (const f of [...G.foes, ...(G.folk || []), G.player]) { const k = f === G.player ? 'player ' + JSON.stringify(G.S.c.equip) : f.kindId || f.kind && (f.kind.id || f.kind.name) || f.type || f.name || f.id; if (met.has(k) || !f.rig || !f.rig.root || !f.rig.root.parent) continue; met.add(k); if (f.rig.root.visible) out.push({ what: 'body ' + k + ' at ' + id, ...turn(P, f.rig.root) }); }
+    await breath();
+  }
+  return out.filter((r) => r.share > 0.05).sort((a, b) => b.share - a.share).concat({ what: 'all looked at: ' + out.length + ', with a hole: ' + out.filter((r) => r.share > 0.05).length, share: 0, mesh: '' });
+}

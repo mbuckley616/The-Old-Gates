@@ -139,14 +139,17 @@ if (uNear > 0.0) { float nd_ = length(vViewPosition); if (nd_ < uNear && fract(5
      two-thousandth of its distance further off, or the two would flicker in one another;
    - a shadow is cast by the faces it always was (`shadowSide`), and one that falls on a back is asked for on the side looked at;
    - what is closed on every side says so (kit.js, `box`), and its backs are thrown away before they are drawn: nobody sees them, and
-     a view that has no room and stands inside a post is not shown the inside of the post */
+     a view that has no room and stands inside a post is not shown the inside of the post;
+   - where the view itself has gone through a wall or a banner, by a step, and the player is on its other side, that one face is
+     let through as it always was: a face's own plane, asked at its corners, so nothing is worked out for a pixel */
 const BOTH = /* glsl */`
 #ifdef DOUBLE_SIDED
-{ float back_ = dot(transformedNormal, mvPosition.xyz);
+{ vec3 face_ = normalize(transformedNormal); float back_ = dot(face_, mvPosition.xyz);
   if (back_ > 0.0) gl_Position.z -= projectionMatrix[3][2] * 0.0005;
 #ifdef USE_SKINNING
-  if (back_ > 0.2 * length(transformedNormal) * length(mvPosition.xyz))
+  if (back_ > 0.2 * length(mvPosition.xyz))
 #else
+  if (back_ > 0.0 && back_ < 0.7 && dot(face_, (viewMatrix * vec4(uPlayer + vec3(0.0, 1.2, 0.0), 1.0)).xyz - mvPosition.xyz) > 0.0) gl_Position.z = gl_Position.w * 2.0;
   if (back_ > 0.0)
 #endif
     transformedNormal = -transformedNormal; }
@@ -160,6 +163,7 @@ let keyN = 0;
 //   fpars/fcolor/fnormal/flight/ffinal: fragment declarations; albedo; normal; after lighting (outgoingLight); last
 export function patch(mat, o = {}) {
   const both = mat.side === THREE.DoubleSide && mat.shadowSide === THREE.BackSide, key = 'og' + (o.key || keyN++) + (both ? ':2' : '');
+  const turned = (t) => (both && t ? t.replace(/normalize\(vWN\)(?! \* \(gl_FrontFacing)/g, '(gl_FrontFacing ? normalize(vWN) : -normalize(vWN))') : t || '');   /* what a surface is drawn by is the side looked at */
   mat.customProgramCacheKey = () => key; const near = NEAR.has(o.key);
   mat.onBeforeCompile = (sh) => {
     for (const k in U) sh.uniforms[k] = U[k];
@@ -174,10 +178,10 @@ export function patch(mat, o = {}) {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\n' + HEAD + 'varying vec3 vWPos;\n' + GLOOM_HEAD + LAMP_HEAD + FOG + (near ? NEAR_HEAD : '') + (o.fpars || ''))
       .replace('#include <lights_fragment_begin>', gloomLights(THREE.ShaderChunk.lights_fragment_begin) + LAMP_ADD)
-      .replace('#include <color_fragment>', '#include <color_fragment>\n' + (near ? NEAR_CUT : '') + (o.fcolor || ''))
-      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n' + (o.fnormal || ''))
-      .replace('#include <opaque_fragment>', (o.flight || '') + '\n#include <opaque_fragment>')
-      .replace('#include <fog_fragment>', (o.ffinal || '') + '\ngl_FragColor.rgb = mix(applyFog(gl_FragColor.rgb, vWPos), gl_FragColor.rgb, gloomAt(vWPos, 0.0));');   /* no haze of the day's colour on what lies in the dark (Session 3464) */
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + (near ? NEAR_CUT : '') + turned(o.fcolor))
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n' + turned(o.fnormal))
+      .replace('#include <opaque_fragment>', turned(o.flight) + '\n#include <opaque_fragment>')
+      .replace('#include <fog_fragment>', turned(o.ffinal) + '\ngl_FragColor.rgb = mix(applyFog(gl_FragColor.rgb, vWPos), gl_FragColor.rgb, gloomAt(vWPos, 0.0));');   /* no haze of the day's colour on what lies in the dark (Session 3464) */
   };
   return mat;
 }
