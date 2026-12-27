@@ -57,8 +57,8 @@ function flock(g) {
    day (render/sky.js, `KEYS`, by the sun's height) with a deeper blue overhead, a warm sun against blue shade, gold low in the west at evening
    while the east stays blue (`away`), a thinner air, or the city was a grey shape a kilometre off, and clouds in heaps as in the key frame (OG-077) */
 const OWN = { '-0.1': { zen: [0.035, 0.07, 0.19], hor: [0.42, 0.235, 0.14], away: [0.1, 0.14, 0.27], amb: [0.32, 0.32, 0.5], cl: [0.62, 0.34, 0.24], cd: [0.09, 0.085, 0.14] },
-  0.03: { zen: [0.03, 0.13, 0.4], hor: [1.05, 0.56, 0.2], away: [0.34, 0.4, 0.56], sun: [1, 0.52, 0.2], sunI: 3, amb: [0.42, 0.46, 0.68], cl: [1.35, 0.82, 0.46], cd: [0.23, 0.2, 0.28] },
-  0.2: { zen: [0.02, 0.15, 0.6], hor: [0.98, 0.74, 0.42], away: [0.4, 0.58, 0.82], sun: [1, 0.7, 0.36], sunI: 4.3, amb: [0.42, 0.55, 0.92], ambI: 1.3, cl: [1.3, 1.06, 0.78], cd: [0.33, 0.38, 0.52] },
+  0.03: { zen: [0.03, 0.13, 0.4], hor: [1.05, 0.56, 0.2], away: [0.34, 0.4, 0.56], sun: [1, 0.5, 0.18], sunI: 4, amb: [0.42, 0.46, 0.68], cl: [1.35, 0.82, 0.46], cd: [0.23, 0.2, 0.28] },
+  0.2: { zen: [0.02, 0.15, 0.6], hor: [0.98, 0.74, 0.42], away: [0.4, 0.58, 0.82], sun: [1, 0.7, 0.36], sunI: 5.6, amb: [0.44, 0.56, 0.9], ambI: 1.45, cl: [1.3, 1.06, 0.78], cd: [0.33, 0.38, 0.52] },
   0.55: { zen: [0.012, 0.14, 0.64], hor: [0.52, 0.74, 0.98], away: [0.46, 0.7, 0.97], sun: [1, 0.88, 0.66], sunI: 4.2, amb: [0.46, 0.61, 0.98], ambI: 1.45 }, 1: { zen: [0.01, 0.13, 0.64], hor: [0.5, 0.73, 0.98], sun: [1, 0.92, 0.76], sunI: 4.2, amb: [0.48, 0.63, 0.98], ambI: 1.5 } };
 const FAIR = { keys: DAY.map((k) => ({ ...k, ...OWN[k.e] })), fog: 0.6, bank: 1, sat: 0.1 };
 
@@ -93,20 +93,22 @@ function faraway(g) {
 const sunward = new THREE.Vector3();
 function light() {
   const s = G.sky; sunward.copy(s.sunDir); const f = hypot(sunward.x, sunward.z) || 1e-4; shadeU.uDir.value.set(-sunward.x / f, -sunward.z / f, f / Math.max(sunward.y, 0.09));
-  shadeU.uDark.value = 0.52 * smooth(0, 0.09, sunward.y) * (1 - (G.weather && G.weather.now ? sat(G.weather.now.cloud + G.weather.now.mist) : 0));
+  shadeU.uDark.value = 0.6 * smooth(0, 0.09, sunward.y) * (1 - (G.weather && G.weather.now ? sat(G.weather.now.cloud + G.weather.now.mist) : 0));
   isleF.value.copy(U.uFogColor.value).multiplyScalar(1.04); isleC.value.copy(U.uFogColor.value).multiply(BLUE);
 }
 const BLUE = new THREE.Color(0.3, 0.42, 0.6);
 
-let done = false; const specks = [], at = new THREE.Vector3();
+let done = false; const FAINT = { 'coast:portclare:tufts': 420, 'coast:portclare:harbour:things': 800, 'coast:portclare:town:things': 800 }, faint = [], specks = [], at = new THREE.Vector3();
 function lean() {
   const g = G.builtOf.coast.group, by = new Map(CUT), L = []; g.traverse((o) => { if (o.isMesh && by.has(o.name)) L.push(o); }); for (const m of L) cut(m, by.get(m.name)); flock(g);
+  /* the harbour town's barrels, nets and tufts, from where a barrel is under a pixel */
+  g.traverse((o) => { const d = FAINT[o.name]; if (d && o.isMesh) faint.push([o, d]); });
   /* what is small and by itself, and is shown or hidden by nobody else: each by the size it has across the eye */
   g.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && !o.children.length && /^coast:(plain:duck|ships:barge:part)$/.test(o.name)) { o.geometry.boundingSphere || o.geometry.computeBoundingSphere(); specks.push([o, o.geometry.boundingSphere.radius * 900]); } });
 }
 function tick() {
   if (!done && G.builtOf.coast) { done = true; lean(); }
-  light(); const c = G.camera.position; if (rest) rest(c); for (const [m, far] of specks) m.visible = at.setFromMatrixPosition(m.matrixWorld).add(m.geometry.boundingSphere.center).distanceTo(c) < far; for (const q of G.chests || []) if (q.zone === 'coast') { const on = hypot(q.group.position.x - c.x, q.group.position.z - c.z) < 220; for (const m of q.group.children) m.visible = on; }
+  light(); const c = G.camera.position; if (faint.length) { const d = hypot(c.x - 420, c.z - 715); for (const [m, far] of faint) m.visible = d < far; } if (rest) rest(c); for (const [m, far] of specks) m.visible = at.setFromMatrixPosition(m.matrixWorld).add(m.geometry.boundingSphere.center).distanceTo(c) < far; for (const q of G.chests || []) if (q.zone === 'coast') { const on = hypot(q.group.position.x - c.x, q.group.position.z - c.z) < 220; for (const m of q.group.children) m.visible = on; }
 }
 /* the two dearest places one can stand in, found by asking eight ways round at every 24 m of the city and every 32 m of the rest: the most
    triangles (3.4 M) and the most draws (just under 400). The `budget` suite counts both */

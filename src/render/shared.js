@@ -99,8 +99,8 @@ vec3 grassTint(float n1, float n2, vec2 at){
   if (uMead > 0.0) {
     float k = uMead * heathAt(at), a = texture2D(noiseTex, at * 0.0021 + 0.13).g, b = texture2D(noiseTex, at * 0.0047 + 0.57).r;
     vec3 m = mix(vec3(0.088, 0.142, 0.026), vec3(0.128, 0.168, 0.034), smoothstep(0.3, 0.7, n1));
-    m = mix(m, vec3(0.062, 0.128, 0.034), smoothstep(0.52, 0.6, a) * 0.85); m = mix(m, vec3(0.185, 0.185, 0.066), smoothstep(0.42, 0.34, a) * 0.75);
-    m = mix(m, vec3(0.27, 0.225, 0.028), smoothstep(0.6, 0.72, b) * smoothstep(0.35, 0.65, n2) * 0.7);
+    m = mix(m, vec3(0.04, 0.112, 0.024), smoothstep(0.54, 0.6, a) * 0.85); m = mix(m, vec3(0.225, 0.22, 0.075), smoothstep(0.42, 0.36, a) * 0.8);
+    m = mix(m, vec3(0.27, 0.225, 0.028), smoothstep(0.58, 0.68, b) * (0.35 + 0.65 * smoothstep(0.35, 0.6, n2)) * 0.8);
     g = mix(g, m, k);
   }
   float c = uCorrupt;

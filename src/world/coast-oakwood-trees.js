@@ -83,7 +83,7 @@ function fernGeo(r) {
 class Stand {
   constructor(g, name, list, near, far, reach, cap) {
     this.list = list; this.reach = reach; this.m = []; const n = list.length, make = (geo, mat, c, shadow, tint, k) => { const m = new THREE.InstancedMesh(geo, mat, c); m.name = name + k; m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = true; m.count = 0; m.visible = false; m.matrixAutoUpdate = false; if (tint) m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(c * 3), 3); g.add(m); return m; };
-    this.cap = Math.min(n, cap); this.near = near.map((q, i) => make(q.geo, q.mat, this.cap, q.shadow, q.tint, ':near' + i)); this.far = far ? make(far.geo, far.mat, n, false, true, ':far') : null; this.x = 1e9; this.z = 1e9;
+    this.cap = Math.min(n, cap); this.near = near.map((q, i) => make(q.geo, q.mat, this.cap, q.shadow, q.tint, ':near' + i)); this.far = far ? make(far.geo, far.mat, n, false, true, ':far') : null; if (this.far && n) { const b = new THREE.Box3(), v = new THREE.Vector3(); for (const t of list) b.expandByPoint(v.setFromMatrixPosition(t.m)); this.far.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); this.far.boundingSphere.radius += 16; this.far.frustumCulled = true; } /* the whole wood's round: it was drawn with one's back to it (Session 3752) */ this.x = 1e9; this.z = 1e9;
   }
   put(m, i, t) { t.m.toArray(m.instanceMatrix.array, i * 16); if (m.instanceColor) m.instanceColor.array.set(t.col, i * 3); }
   update(x, z, step) {

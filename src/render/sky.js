@@ -32,8 +32,8 @@ vec2 heap(float az, float el, float s, float foot, float top, float seed){
   float a = az * s, id = mod(floor(a), s), f = fract(a) - 0.5; vec3 r = fract(sin(vec3(id * 1.3 + seed, id * 2.7 + seed * 3.1, id * 4.1 + seed * 7.7)) * 43758.5453);
   if (r.x < 0.26) return vec2(-1.0, 0.0);
   float w = 0.27 + 0.17 * r.y, x = (f - (r.z - 0.5) * (0.96 - 2.0 * w)) / w, M = s * 3.0; vec2 p = vec2(az, el * 0.159) * M;
-  float big = texture2D(noiseTex, p * 0.5 + seed * 0.13).r, billow = abs(texture2D(noiseTex, p).g - 0.5) * 1.15 + abs(texture2D(noiseTex, p * 2.0 + 0.21).b - 0.5) * 0.7 + abs(texture2D(noiseTex, p * 4.0 + 0.6).a - 0.5) * 0.4;
-  float h = pow(max(1.0 - x * x, 0.0), 0.8) * (0.5 + 0.5 * fract(r.x * 7.3)) * (0.3 + 1.15 * big) * (0.72 + 0.9 * billow);
+  float big = texture2D(noiseTex, p * 0.5 + seed * 0.13).r, billow = abs(texture2D(noiseTex, p).r - 0.5) * 1.5 + abs(texture2D(noiseTex, p * 1.0 + 0.21).g - 0.5) * 0.62 + abs(texture2D(noiseTex, p * 2.0 + 0.6).g - 0.5) * 0.2;
+  float h = pow(max(1.0 - x * x, 0.0), 0.8) * (0.5 + 0.5 * fract(r.x * 7.3)) * (0.3 + 1.15 * big) * (0.72 + 0.9 * billow) - 0.45 * max(up - 0.5, 0.0);
   return vec2((h - max(up, 0.0)) * top, up);
 }
 void main(){
@@ -64,10 +64,10 @@ void main(){
     for (int i = 0; i < 4; i++) {
       float s = i == 0 ? 26.0 : i == 1 ? 15.0 : i == 2 ? 9.0 : 7.0, foot = i == 0 ? 0.014 : i == 1 ? 0.038 : i == 2 ? 0.078 : 0.17, top = i == 0 ? 0.05 : i == 1 ? 0.12 : i == 2 ? 0.22 : 0.2, sd2 = float(i) * 3.7 + 1.3, k = uBank * (i == 3 ? 0.9 : 1.0);
       float z = az + uTime * 0.00003 * float(i + 1); vec2 d = heap(z, up, s, foot, top, sd2);
-      float a = smoothstep(0.0, top * 0.055, d.x) * smoothstep(-0.02, 0.05, d.y); if (a <= 0.0) continue;
+      float a = smoothstep(0.0, top * 0.07, d.x) * smoothstep(-0.02, 0.05, d.y); if (a <= 0.0) continue;
       float e = top * 0.12; vec2 d2 = heap(z + sw * e * 0.1, up + e, s, foot, top, sd2);
-      float lit = clamp((d.x - max(d2.x, -e) - e * 0.4) / e * 0.75 + 0.5, 0.0, 1.0); lit = mix(lit, 1.0, 0.4 * smoothstep(top * 0.14, 0.0, d.x)); lit *= 0.3 + 0.7 * smoothstep(0.0, 0.42, d.y);
-      vec3 cc = mix(mix(uCloudDark, hor, 0.3) * 1.25, uCloudLit * 1.12, lit); cc += uGlow * pow(sd, 6.0) * 0.35; cc = mix(cc, hor, (i == 0 ? 0.5 : i == 1 ? 0.26 : 0.1) + 0.3 * smoothstep(0.06, 0.0, up));
+      float lit = clamp((d.x - max(d2.x, -e) - e * 0.4) / e * 0.75 + 0.5, 0.0, 1.0); lit = mix(lit, 1.0, 0.4 * smoothstep(top * 0.14, 0.0, d.x)); lit *= 0.12 + 0.88 * smoothstep(0.0, 0.5, d.y);
+      vec3 cc = mix(mix(uCloudDark, hor, 0.3) * 1.06, uCloudLit * 1.16, lit); cc += uGlow * pow(sd, 6.0) * 0.35; cc = mix(cc, hor, (i == 0 ? 0.5 : i == 1 ? 0.26 : 0.1) + 0.3 * smoothstep(0.06, 0.0, up));
       a *= k; col = mix(col, cc, a); cov = max(cov, a);
     }
   }
