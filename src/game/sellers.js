@@ -1,0 +1,54 @@
+/* WHO SELLS (Session 3798). Michael, 27 Dec 2026, of a fruit seller on the Gilded Coast's great street: "They also could not be
+   interacted with, half expected them to sell fruit." So whoever stands behind goods can be bought from, and what they sell is what is
+   on their stall or their shelves.
+   A seller is a row, { id, name, title, sells, buys, look }: `name` and `title` head the shop's page; `sells` is item ids; `buys` is what
+   they will take off you, by kind or by item, and with none they take anything; `look` is the end of the prompt over a stall ("Look over the
+   stall: fruit"), and without it the prompt is a shop's. A price is an item's own everywhere (`price`, game/state.js): nothing bought in one
+   town sells at a profit in another, because no town has prices of its own. Keep it so.
+   Each town keeps its table beside its own files (`world/hearthwick-sellers.js`, `ironhaven-sellers.js`, `coast-sellers.js`) and hands it to
+   `addSellers` with `here(add)`, which says who is at their goods this moment: `add(id, pos, reach)`. A seller is known by id and found where
+   their own day has them, so moving one moves their shop. One who is not there sells nothing, and nor does one who has been frightened.
+   Nobody here has a line of talk: the page opens at once. The four of Ashenmoor who talk keep their talk (`SHOPS`, game/quests.js) */
+import { G } from './ctx.js';
+import { SHOPS } from './quests.js';
+
+const STOREY = 2, TOWNS = [];
+/* what a kind of trade will buy */
+export const TAKES = { food: ['food', 'herb'], arms: ['weapon', 'shield', 'body', 'head', 'hands', 'legs', 'ammo', 'arrows'], cloth: ['cloak', 'cloth', 'wolf_pelt', 'goat_hide', 'deer_hide', 'bear_pelt'], physic: ['herb', 'potion', 'spice', 'venom_sac'] };
+export const SELLERS = {};
+export function addSellers(town, rows, here) {
+  for (const r of rows) {
+    if (SHOPS[r.id] && !SELLERS[r.id]) throw new Error('two shops called ' + r.id);
+    SELLERS[r.id] = r; const l = r.sells.slice(); l.who = { name: r.name, title: r.title }; l.buys = r.buys || null; SHOPS[r.id] = l;
+    r.spot = { act: () => G.Panels.open('shop', r.id), label: r.look ? 'Look over the stall: ' + r.look : 'See what is for sale' };
+  }
+  const k = TOWNS.findIndex((t) => t.town === town); if (k >= 0) TOWNS.splice(k, 1); TOWNS.push({ town, here });
+}
+/* whether a shop will take a thing off you: every shop of the game takes anything but one that has said what it buys */
+export const takes = (id, it) => { const b = (SHOPS[id] || {}).buys; return !b || b.includes(it.type) || b.includes(it.id); };
+/* every seller at their goods now: [id, pos, reach] */
+export function selling() { const out = []; for (const t of TOWNS) t.here((id, pos, reach) => out.push([id, pos, reach])); return out; }
+G.sellers = {
+  SELLERS, takes, selling,
+  /* what the interact scan asks (game/play.js) */
+  near(p, test) { for (const t of TOWNS) t.here((id, pos, reach) => { if (Math.abs(p.pos.y - pos.y) < STOREY) test(pos.x, pos.z, reach, { type: 'spot', s: SELLERS[id].spot, label: SELLERS[id].spot.label }); }); },
+};
+
+/* one behind a stall is asked across it: the point is the middle of their counter, a stride before them (a body faces (-sin yaw, -cos yaw)) */
+export function across(c) { const q = c.stallAt || (c.stallAt = { x: 0, y: 0, z: 0 }); q.x = c.pos.x - Math.sin(c.yaw) * 1.2; q.y = c.pos.y; q.z = c.pos.z - Math.cos(c.yaw) * 1.2; return q; }
+
+/* one who keeps a counter in a room (`G.roomfolk`, world/ironhaven-roomfolk.js): the row's `room`, the look of whoever it is, and `at`, the
+   places that are the counter, the first of them the middle of it (`roams`: there is no counter, and they are asked wherever they stand). It is open while their day has them there and they have come to it.
+   Both cities' rooms ask this; every room not entered costs nothing */
+const within = (h, a, b) => (a < b ? h >= a && h < b : h >= a || h < b);
+const plain = (look) => look.replace(/^.*:/, '').replace('~', '');   /* (the Coast's rooms write a look 'woman:~woman2') */
+export function atCounter(row) {
+  const F = G.roomfolk; if (!F || !F.on || F.in !== row.room || G.zone !== row.room) return null;
+  const s = F.spots[row.at[0]], p = G.player.pos, far = (q) => Math.hypot(p.x - q.x, p.z - q.z); let best = null;
+  for (const c of F.people) {
+    if (!row.who.includes(plain(c.look)) || c.gone || c.scared > 0 || !works(c, row.at, G.sky.hour) || Math.abs(c.pos.y - s.y) > STOREY || (!row.roams && Math.hypot(c.pos.x - s.x, c.pos.z - s.z) > 5)) continue;
+    const q = !row.roams && far(s) < far(c.pos) ? s : c.pos; if (!best || far(q) < far(best)) best = q;
+  }
+  return best;
+}
+const works = (c, at, hour) => { for (const [a, b, to] of c.day) if (within(hour, a, b)) return typeof to === 'string' ? at.includes(to) : to.some((q) => at.includes(q)); return false; };

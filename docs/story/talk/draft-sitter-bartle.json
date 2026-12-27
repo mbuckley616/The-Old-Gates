@@ -1,0 +1,666 @@
+{
+ "name": "Bartle, at the mages’ tower",
+ "title": "Draft, 27 Dec. The tall tower in Ironhaven’s quiet north-west corner. It is the mages’ guild’s house, and he keeps the door. In the hall there is a book you may read.",
+ "kind": "draft",
+ "order": 123,
+ "build": "",
+ "at": "2026-12-27T22:00:00.000Z",
+ "src": "docs/story/talk/draft-sitter-bartle.json",
+ "starts": [
+  {
+   "when": "The first time",
+   "to": "first"
+  },
+  {
+   "when": "You have his things and have not taken them to Orla",
+   "to": "carrying"
+  },
+  {
+   "when": "You have taken them",
+   "to": "back"
+  },
+  {
+   "when": "You said nothing to Orla",
+   "to": "more"
+  },
+  {
+   "when": "You told Orla",
+   "to": "one"
+  },
+  {
+   "when": "Any other time",
+   "to": "after"
+  }
+ ],
+ "nodes": {
+  "first": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He opens the door as far as his foot."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Everyone’s out. Since my grandfather."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Out where?",
+     "to": "out",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I can wait.",
+     "to": "wait",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "wait": {
+   "say": [
+    {
+     "when": "New",
+     "text": "That’s what they said."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Out where?",
+     "to": "out",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "May I come in?",
+     "to": "in",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "out": {
+   "say": [
+    {
+     "when": "New",
+     "text": "With their stones. They’ve one each, and they sit with it. They’ll want the beds aired when they come in, so I air the beds."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What are the stones for?",
+     "to": "for",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "May I come in?",
+     "to": "in",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "for": {
+   "say": [
+    {
+     "when": "New",
+     "text": "You’d have to ask one of them. They’re out."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "May I come in?",
+     "to": "in",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "in": {
+   "tell": [
+    {
+     "when": "",
+     "text": "There are forty pegs along the wall, each with a name over it, and nothing hanging on any."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Wipe your feet. I’ve that floor ready for them."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What’s the book?",
+     "to": "book",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Is there anything you need?",
+     "to": "need",
+     "when": "you have not taken his things to Orla, and she is still at the lake",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I touched a stone. It woke.",
+     "to": "warm",
+     "when": "a stone has woken for you",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "book": {
+   "say": [
+    {
+     "when": "New",
+     "text": "It’s what they put down, after. You can read it. You don’t write in it. I don’t write in it."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You read it.)",
+     "to": "read",
+     "when": "",
+     "does": [],
+     "act": true
+    },
+    {
+     "label": "Is there anything you need?",
+     "to": "need",
+     "when": "you have not taken his things to Orla, and she is still at the lake",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I touched a stone. It woke.",
+     "to": "warm",
+     "when": "a stone has woken for you",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "read": {
+   "say": [
+    {
+     "when": "New",
+     "text": "It’s not a long read, is it?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "One of them has been scraped out.",
+     "to": "scraped",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Is there anything you need?",
+     "to": "need",
+     "when": "you have not taken his things to Orla, and she is still at the lake",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I touched a stone. It woke.",
+     "to": "warm",
+     "when": "a stone has woken for you",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "scraped": {
+   "say": [
+    {
+     "when": "New",
+     "text": "It was like that when my grandfather had it. He said to leave it. So I dust round it."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Is there anything you need?",
+     "to": "need",
+     "when": "you have not taken his things to Orla, and she is still at the lake",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I touched a stone. It woke.",
+     "to": "warm",
+     "when": "a stone has woken for you",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "need": {
+   "say": [
+    {
+     "when": "New",
+     "text": "There’s Orla, on the lake shore. I’ve had her blankets here since spring, and her oil. I can’t take them myself. If one of them came home, and the door was shut—"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ll take them.",
+     "to": "carry",
+     "when": "",
+     "does": [
+      "The errand begins"
+     ],
+     "act": false
+    },
+    {
+     "label": "Not today.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "carry": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Say her bed’s aired. Say it as if I’d only just thought of it."
+    }
+   ],
+   "does": [
+    "You have two Wool Blankets and the Lamp Oil"
+   ],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "carrying": {
+   "say": [
+    {
+     "when": "New",
+     "text": "She’ll be cold, you know. She won’t say so."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "back": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Did she say anything about coming in?"
+    }
+   ],
+   "does": [
+    "Everyone’s Out ends"
+   ],
+   "opts": [
+    {
+     "label": "She says you’ll have cleaned the floor.",
+     "to": "floor",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "No.",
+     "to": "no",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "floor": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He looks at it."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "She always did notice a floor."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What’s the book?",
+     "to": "book",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Is there anything you need?",
+     "to": "need",
+     "when": "you have not taken his things to Orla, and she is still at the lake",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I touched a stone. It woke.",
+     "to": "warm",
+     "when": "a stone has woken for you",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "no": {
+   "say": [
+    {
+     "when": "New",
+     "text": "No. I’ll air it again."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What’s the book?",
+     "to": "book",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Is there anything you need?",
+     "to": "need",
+     "when": "you have not taken his things to Orla, and she is still at the lake",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I touched a stone. It woke.",
+     "to": "warm",
+     "when": "a stone has woken for you",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "warm": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He looks at the book. He does not open it."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "I’d have to ask what they put down for that. There’s nobody in to ask."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What’s the book?",
+     "to": "book",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "more": {
+   "say": [
+    {
+     "when": "New",
+     "text": "She’s sent for more blankets. You don’t send for blankets if you’re coming in."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ll take her one.",
+     "to": "take",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What’s the book?",
+     "to": "book",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "take": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Take the thick one. It’s off her bed."
+    }
+   ],
+   "does": [
+    "You have a Wool Blanket"
+   ],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "one": {
+   "tell": [
+    {
+     "when": "",
+     "text": "There is a blue coat on one of the pegs."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "One’s been in. She came to shout at me. But she hung her coat up first."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Where is she now?",
+     "to": "where",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What’s the book?",
+     "to": "book",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "where": {
+   "say": [
+    {
+     "when": "New",
+     "text": "At her daughter’s. She went off without the coat. So I’ve put her down as in."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "after": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Still out. Mind the floor."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What’s the book?",
+     "to": "book",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Is there anything you need?",
+     "to": "need",
+     "when": "you have not taken his things to Orla, and she is still at the lake",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I touched a stone. It woke.",
+     "to": "warm",
+     "when": "a stone has woken for you",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  }
+ }
+}

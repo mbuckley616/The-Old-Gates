@@ -10,7 +10,7 @@ import * as Land from '../world/land.js';
 import { Zones } from '../world/collide.js';
 import { G, say } from '../game/ctx.js';
 import { rng, clamp, damp, angDelta, TAU } from '../core/util.js';
-import { STOCK, HerdMesh, boneRows, boneSent, ROWS, isMade, shapeOf, skeletonOf } from './herdmesh.js';
+import { STOCK, HerdMesh, boneRows, boneSent, ROWS, isMade, shapeSoon, skeletonOf } from './herdmesh.js';
 import { Pose, write, ROW, familyOf } from '../actors/farmposes.js';
 import { COATS, offLimits } from '../world/livestock.js';
 
@@ -190,8 +190,8 @@ export class Livestock {
     camera.getWorldDirection(_f);
     for (const f of this.flocks) {
       const d = Math.hypot(eye.x - f.row.x, eye.z - f.row.z) - f.size; if (d > FLOCK.wake || (G.burned && G.burned.off(f.row))) continue;
-      /* its shapes, one a frame, before it is first drawn */
-      let ready = true; for (const k of f.kinds) for (const far of [true, false]) if (!isMade(k, far)) { if (budget-- > 0) shapeOf(k, far); else ready = false; } if (!ready) continue;
+      /* its shapes, one a frame, before it is first drawn (made beside the game while it is still well off) */
+      let ready = true; for (const k of f.kinds) for (const far of [true, false]) if (!isMade(k, far)) { if (budget <= 0) ready = false; else if (shapeSoon(k, far, d)) budget--; else ready = false; } if (!ready) continue;
       if (!f.made) f.make(night); if (d > FLOCK.far[f.fam]) continue; f.update(dt, p, night);
       for (const e of f.animals) {
         const dx = e.x - eye.x, dy = e.y - eye.y, dz = e.z - eye.z, r = Math.hypot(dx, dy, dz); if (r > FLOCK.far[f.fam] || row >= ROWS) continue; if (r > 14 && (dx * _f.x + dy * _f.y + dz * _f.z) / r < 0.35) continue;
