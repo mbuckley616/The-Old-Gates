@@ -47,7 +47,12 @@ export const HAUNTS = [
   /* the Vault of the Tide's hall of pillars, in the far corner by a lamp: the hall already has its chest, by the other lamp (Session 3655) */
   { id: 'vault-pillars', zone: 'iron-vault', region: 'ironhaven', own: true /* its slab is its room's to draw */, why: 'a hall that already had its chest', at: () => ({ x: 17.4, z: 110.6, yaw: 0 }) },
 ];
-export const hauntOf = (id) => HAUNTS.find((h) => h.id === id) || null;
+/* and where one always is, in every world: outside the roll, so that none of these takes another place's turn. Its slab is its
+   place's to draw (Session 3727) */
+export const FIXED = [
+  { id: 'coast-tunnel', zone: 'coast-tunnel', region: 'coast', own: true, why: 'a chest before the last length', at: () => ({ x: 4.5, z: -157, yaw: Math.PI / 2 }) },
+];
+export const hauntOf = (id) => HAUNTS.find((h) => h.id === id) || FIXED.find((h) => h.id === id) || null;
 
 /* which places hold a mimic in the world of this number: each place's own roll off the number and its id, the lowest
    one or two of them. Adding a place tomorrow moves no other place's roll, though it may take another's turn */
@@ -80,7 +85,7 @@ export function lairSolid(place) {
 export function mimicRows(region) {
   dress(region);
   const has = mimicsIn(S.w.seed);
-  return HAUNTS.filter((h) => h.region === region && has.includes(h.id)).map((h) => { const p = h.at(); return { id: mimicId(h.id), kind: 'mimic', zone: h.zone, x: p.x, z: p.z, yaw: p.yaw + SKEW, wild: h.id, unique: true }; });
+  return [...HAUNTS.filter((h) => has.includes(h.id)), ...FIXED].filter((h) => h.region === region).map((h) => { const p = h.at(); return { id: mimicId(h.id), kind: 'mimic', zone: h.zone, x: p.x, z: p.z, yaw: p.yaw + SKEW, wild: h.id, unique: true }; });
 }
 
 /* what every place has, mimic or none: a worn slab let into the floor, a little paler than what is round it, with the

@@ -245,7 +245,7 @@ function build(g, zone) {
   /* the ride's gravel lies on the land's own slope, so it is laid in short lengths */
   for (let x = 482; x < 636; x += 2) { const a = rideY(x) + 0.05, b = rideY(x + 2) + 0.05; m.p.ink(C.gravel, SURF.plain, 0.02).quad([x, a, Z.ride0], [x, a, Z.ride1], [x + 2, b, Z.ride1], [x + 2, b, Z.ride0]); }
   walls(m); grotto(m, out); waters(m); crossings(m); terraces(m, near); landing(m);
-  for (const l of m.lamps) { out.lamps.push({ ...l, zone: 'coast', size: 1.1 }); const f = zone.groundAt(l.x, l.z, l.y - 1); m.water.glow(l.x, f + 0.13, l.z, 5.2); }
+  for (const l of m.lamps) { out.lamps.push({ ...l, zone: 'coast', size: 1.1 }); }
   const q = m.meshes('coast:gardens'); for (const k of ['s', 't', 'p', 'v']) root.add(q[k]); q.p.castShadow = false; near.add(q.d); root.add(q.f); q.f.castShadow = false; q.f.visible = false;
   const water = m.water.mesh('coast:gardens:water'); root.add(water);
   const at = [[650.6, AX + 20.6], [656.4, AX + 27.4]];
