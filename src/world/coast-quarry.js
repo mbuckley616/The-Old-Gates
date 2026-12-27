@@ -2,11 +2,11 @@
    hold: the head of world/coast-parts.js. Its ground (x; z): -620 to -330; 20 to 490. The numbers are coast-quarry-plan.js, the
    cut stone coast-quarry-pit.js, the giant, the cranes and the pool coast-quarry-works.js. Names are drafts */
 import { G } from '../game/ctx.js';
-import { S } from '../game/state.js';
+import { S, flag } from '../game/state.js';
 import { mapMark } from './mapmarks.js';
 import { buildPit } from './coast-quarry-pit.js';
-import { buildWorks, DECK } from './coast-quarry-works.js';
-import { TUNNEL } from './coast-quarry-tunnel.js';
+import { buildWorks, DECK, Mouth } from './coast-quarry-works.js';
+import { TUNNEL, OPEN } from './coast-quarry-tunnel.js';
 import { GARGS, TOP, sifting } from './coast-quarry-garg.js';
 import { mimicRows } from '../game/mimics.js';
 import { BOX, BANK, MOUTH, DOOR, POOL, land, bank, wet, inPool, top } from './coast-quarry-plan.js';
@@ -26,7 +26,7 @@ export const QUARRY = {
   },
   rooms: [TUNNEL],
   foes: () => [...GARGS, ...mimicRows('coast')],
-  tick(dt, p) { if (G.zone === 'coast' && Math.hypot(p.pos.x + 530, p.pos.z - 392) < 130) { sifting(dt); plunge(p); } },
+  tick(dt, p) { if (G.zone === 'coast') Mouth.set(!!flag(OPEN)); if (G.zone === 'coast' && Math.hypot(p.pos.x + 530, p.pos.z - 392) < 130) { sifting(dt); plunge(p); } },
   views: [{ jump: 'coast-quarry', name: 'The white quarry' }],
   jumps({ facing, seasoned }) {
     const swift = () => { seasoned(); S.c.swift = true; S.c.bonus.mp = 20; };

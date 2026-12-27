@@ -459,7 +459,7 @@ try {
      through and has the edge's wind across it; every region loads, with land you can stand on; and the vale loaded
      again after all of them is the land it was. Nothing here names a region or counts them */
   const joins = await page.evaluate(async (LAND) => {
-    const { REGIONS, loadRegion, wayAt, edgeWind } = await import('/src/world/regions.js'), H = G.Land.HALF, out = { was: (loadRegion('vale'), eval(LAND)), ways: 0, lone: 0, n: 0, worst: 0, shut: 0, taken: 0, calm: 0, loaded: [], bad: [] };
+    const { REGIONS, loadRegion, wayAt, edgeWind } = await import('/src/world/regions.js'), H = G.Land.HALF, out = { was: (loadRegion('vale'), eval(LAND)), ways: 0, lone: 0, n: 0, worst: 0, shut: 0, taken: 0, calm: 0, loaded: [], bad: [], road: [] };
     for (const id in REGIONS) for (const w of REGIONS[id].ways || []) {
       const A = REGIONS[id], B = REGIONS[w.to]; out.ways++; if (!B || !(B.ways || []).some((q) => q.to === id && !q.shut === !w.shut)) { out.lone++; continue; }
       const side = w.edge === 'w' || w.edge === 'e', sd = w.edge === 'w' || w.edge === 'n' ? -1 : 1;
@@ -471,6 +471,9 @@ try {
     for (const id in REGIONS) {
       G.Land.forget(); /* worked out again, not put back (Session 3587) */ loadRegion(id); const def = REGIONS[id], g = G.Land.heightGrid(); let ok = true; for (let i = 0; i < g.length; i += 97) if (!isFinite(g[i])) ok = false;
       if (!ok || G.region !== id || !(G.flora.trees.length >= 0)) out.bad.push(id); out.loaded.push(id);
+      /* nothing the wild sows stands on a road of its region's: no tree, no bush, no strewn rock (his note, 27 Dec 2026; Session 3795) */
+      { const R = Object.values(def.roads || {}).map((P) => P.map((q) => (Array.isArray(q) ? q : [q.x, q.z]))), hit = (x, z, r) => R.some((P) => { for (let i = 1; i < P.length; i++) { const [a, b] = P[i - 1], u = P[i][0] - a, v = P[i][1] - b, t = Math.max(0, Math.min(1, ((x - a) * u + (z - b) * v) / (u * u + v * v || 1))); if (Math.hypot(x - a - t * u, z - b - t * v) < r) return true; } return false; });
+        for (const k of G.flora.kinds) for (const t of k.list) if (hit(t.x, t.z, 1.6)) out.road.push([id, t.sp, Math.round(t.x), Math.round(t.z)].join()); for (const t of G.flora.rockList) if (hit(t.x, t.z, 1.6 + t.r * 0.5)) out.road.push([id, 'rock', Math.round(t.x), Math.round(t.z)].join()); }
       for (const w of def.ways || []) if (w.shut) {
         const side = w.edge === 'w' || w.edge === 'e', sd = w.edge === 'w' || w.edge === 'n' ? -1 : 1, x = side ? sd * (H - 10) : w.at, z = side ? w.at : sd * (H - 10), wind = { x: 0, z: 0 };
         out.shut++; if (wayAt(x, z)) out.taken++; if (edgeWind(x, z, wind) < 0.9) out.calm++;
@@ -483,8 +486,8 @@ try {
     out.errs = G.errs.length;
     return out;
   }, LAND);
-  t.check('every region joins its neighbours: each way has its way back, the land in the strip two regions share is the same land asked of either, a shut way takes nobody through and the wind blows across it; every region loads; and the vale after all of them is the land it was; a neighbour’s land worked out in pieces ahead of time is the same land',
-    joins.ways > 0 && joins.lone === 0 && joins.n > 0 && joins.worst < 1e-6 && joins.taken === 0 && joins.calm === 0 && joins.all && joins.bad.length === 0 && joins.vale === joins.was && joins.pieces && joins.errs === 0, JSON.stringify(joins));
+  t.check('every region joins its neighbours: each way has its way back, the land in the strip two regions share is the same land asked of either, a shut way takes nobody through and the wind blows across it; every region loads; and the vale after all of them is the land it was; a neighbour’s land worked out in pieces ahead of time is the same land; and no tree, bush or rock of the wild’s stands on a road',
+    joins.ways > 0 && joins.lone === 0 && joins.n > 0 && joins.worst < 1e-6 && joins.taken === 0 && joins.calm === 0 && joins.all && joins.bad.length === 0 && joins.road.length === 0 && joins.vale === joins.was && joins.pieces && joins.errs === 0, JSON.stringify(joins));
 
   /* the burned village (Session 3687): one flag puts the ordinary one by, and without it everything of it is back as it was */
   const burned = await page.evaluate((LAND) => {
