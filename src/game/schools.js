@@ -431,7 +431,7 @@ export const Schools = {
     if (page && !p.grounded && I.pressed('jump')) this.mix.fresh = true; else if (p.grounded || !I.down('jump')) this.mix.fresh = false;
     if (sprint === 'uisce') { const go = I.down('sprint') && has; if (go) { this.iceAt = G.t; if (!p.icy && (p.grounded || p.wet > 0.2 || (page && !p.gliding && p.vel.y < 0 && p.pos.y - waterTop(z, p.pos.x, p.pos.z) < 1.2 && waterTop(z, p.pos.x, p.pos.z) > z.ground(p.pos.x, p.pos.z) + 0.3)) && (this.free || p.mp > 4)) this.icy(true); } else if (p.icy && G.t - (this.iceAt || 0) > 0.6 && waterTop(z, p.pos.x, p.pos.z) < z.ground(p.pos.x, p.pos.z) + 0.3) this.icy(false); }
     if (page && this.mix.asked(p, wx, wz, has, z)) return true;
-    if (air === 'tine') { if (!I.down('jump') || p.grounded) this.noFly = false; if (I.down('jump') && !p.grounded && !this.noFly && !this.mix.spout && ((p.airT > 0.18 && p.vel.y < 2.5) || this.mix.fresh /* a second press is plain asking */) && (this.free || p.mp >= TINE.fly.start)) { this.noFly = true; this.fly(p); return true; } }
+    if (air === 'tine') { if (!I.down('jump') || p.grounded) this.noFly = false; if (I.down('jump') && !p.grounded && !this.noFly && !this.mix.spout && !this.mix.four.from /* a jump held for its own power first */ && ((p.airT > 0.18 && p.vel.y < 2.5) || this.mix.fresh /* a second press is plain asking */) && (this.free || p.mp >= TINE.fly.start)) { this.noFly = true; this.fly(p); return true; } }
     if (this.way('dodge') === 'scath' && I.buffered('dodge', 0.2)) { this.shadowStep(p, has ? Math.atan2(-wx, -wz) : G.cam.yaw, has); return true; }
     if (air === 'solas') { if (p.grounded || p.airT < 0.14 || !I.pressed('jump')) return false; I.clear('jump'); this.putPane(p, z); return true; }
     return false;
