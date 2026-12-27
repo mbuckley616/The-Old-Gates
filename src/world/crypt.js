@@ -1,31 +1,46 @@
 /* global THREE */
 // Inside the Crypt of First Light (docs/story/the-crypt.md; Michael's "Build the crypt as written", 16 Dec 2026): where
-// a new character wakes, and five small rooms that climb from the dark to the door. It has its own ground (zone
-// 'crypt'): x across, north is -z as everywhere, the slab at the origin and the door 77 m north and 6 m up.
+// a new character wakes, and the rooms that climb from the dark to the door. It has its own ground (zone
+// 'crypt'): x across, north is -z as everywhere, the slab at the origin and the door 129 m north and 6 m up.
+// Eight rooms since Session 3785 (his word, 27 Dec 2026: "The tutorial start in the crypt is pretty quick … opening
+// chests isn't really forced/encouraged … We also do not explain or teach the Wayshrines / resting at all"): [5] to [7]
+// are new and the last stair and its door stand 52 m further north for them (`SHIFT`). The first four are where they
+// were, to the centimetre, so that a save made in them stands where it stood. What opens and what is lit there (the
+// grille, the stone door, the shrine) is world/cryptways.js.
 //
 // The rock is the ground. `cryptGround` gives the floor's height inside the rooms and ROCK everywhere else, and the
 // zone keeps the land's rules (collide.js, `land`): a rise too steep to walk is a wall, to a body and to the camera
 // alike. So no wall here has a collider of its own; only what stands on a floor does.
 //
-//   [5] the door      z -77 .. -66   up the last stair into daylight
-//   [4] the long hall z -66 .. -42   the one fight; a low wall across it; a side passage nothing points at
-//   [3] the offering  z -37 .. -29   a chest, a small box
+//   [8] the door      z -129 .. -118  up the last stair into daylight
+//   [7] the last room z -118 .. -104  the last fight: two together, one of them stronger
+//   [6] the sleepers  z -101 .. -83   two of the dead at prayer, to be crept past; a ledge with a box on it
+//   [5] the shrine    z -80 .. -70    a wayshrine; the stone door beyond it opens when you have rested
+//   [4] the long hall z -66 .. -42    the first fight; a low wall across it; a side passage nothing points at
+//   [3] the offering  z -37 .. -29    a chest, a small box; a grille across the way on, whose key is in the chest
 //   [2] the stair     z -26 ..  -8   a gap to jump, a ledge to climb
 //   [1] the slab      round the origin
 import { Zones } from './collide.js';
 import { Mesher, SURF } from './kit.js';
 
-const ROCK = 40;
+const ROCK = 40, SHIFT = 52;                     // how far north of where it first stood the last stair is
 export const CRYPT = {
   slab: { x: 0, z: 0, yaw: 0 },                 // the slab you wake on, and which way you face when you stand: north
   wake: [1.15, 0.2, 0],                         // where you stand when you have got up: beside it
-  door: { x: 0, z: -76.2, y: 6 },
+  door: { x: 0, z: -76.2 - SHIFT, y: 6 },
+  grille: { z: -37.25, w: 1.1, y: 3 }, slabDoor: { z: -80.3, w: 1.1, y: 3.6 }, shrine: { x: 0, z: -75.6, y: 3.6 },   // world/cryptways.js
   /* where each room begins for one coming up through it, facing north: the jump-ins stand there */
-  stair: [0, -6.5, 0], offering: [0, -28, 0], hall: [0, -43.5, 0], last: [0, -64, 0],
+  stair: [0, -6.5, 0], offering: [0, -28, 0], hall: [0, -43.5, 0], last: [0, -116, 0], rest: [0, -67.6, 0], quiet: [0, -81, 0], fight: [0, -102.5, 0],
   wallZ: -52, gapX: 2.2,                        // the low wall across the hall (0.8 m: a shot at a man's middle clears it), and where it stops short of the east side
-  /* the three dead (actors/foes.js): one kneeling beyond the low wall, and two who come down the last stair when it has fallen */
-  dead: [[-1.5, -57.5], [-0.7, -67.2], [0.7, -68.6]],
-  chest: { x: 3.4, z: -33, yaw: Math.PI / 2 }, box: { x: -3.5, z: -31.6, yaw: -Math.PI / 2 }, niche: { x: 9.1, z: -57.3, yaw: Math.PI / 2 },   // a chest's front is its -z: these look into the room
+  /* the dead (actors/foes.js), by their number: one kneeling beyond the low wall, and two who come in at the hall's far door
+     when it has fallen. Then two at prayer in the gallery, each facing its own wall (the first the west, the second the
+     east), so that one who crouches and keeps to the side it has its back to is not seen; and the two of the last room,
+     the second of them stronger, who do not see as far as the gallery's
+     end, so that a fight gone wrong there is a fight with two and not with four. `row`: what is not as the first three's. First guesses, all */
+  dead: [[-1.5, -57.5], [-0.7, -67.2], [0.7, -68.6],
+    [-1.7, -92.4, { yaw: Math.PI / 2, sight: 5 }], [1.7, -96.6, { yaw: -Math.PI / 2, sight: 5 }],
+    [-1.6, -112.8, { hp: 45, power: 7, sight: 9 }], [1.6, -113.8, { hp: 70, power: 11, sight: 9 }]],
+  chest: { x: 3.4, z: -33, yaw: Math.PI / 2 }, box: { x: -3.5, z: -31.6, yaw: -Math.PI / 2 }, niche: { x: 9.1, z: -57.3, yaw: Math.PI / 2 }, ledge: { x: 5.35, z: -92.5, yaw: Math.PI / 2 },   // a chest's front is its -z: these look into the room
 };
 const ramp = (z, z0, y0, z1, y1) => y0 + (y1 - y0) * (z0 - z) / (z0 - z1), sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export function cryptGround(x, z) {
@@ -50,10 +65,17 @@ export function cryptGround(x, z) {
     if (ax <= 4.5) return z < CRYPT.wallZ + 0.4 && z > CRYPT.wallZ - 0.4 && x < CRYPT.gapX ? 4.4 : 3.6;
     return x > 4.5 && x <= 9.6 && z <= -56.6 && z >= -58 ? 3.6 : ROCK;
   }
-  if (z > -74) return ax <= 1.6 ? ramp(z, -66, 3.6, -74, 6) : ROCK;
-  if (z > -77) return ax <= 2.2 ? 6 : ROCK;
+  if (z > -70) return ax <= 1.6 ? 3.6 : ROCK;
+  if (z > -80) return ax <= SHRINE_W - Math.max(0, CUT - Math.min(-70 - z, z + 80)) ? 3.6 : ROCK;   // its corners cut across
+  if (z > -83) return ax <= 1.1 ? 3.6 : ROCK;
+  if (z > -101) return ax <= 3.2 ? 3.6 : x > 0 && x <= 6 && z <= -91 && z >= -94 ? 4.6 : ROCK;    // the gallery, and the ledge in its east wall
+  if (z > -104) return ax <= 1.1 ? 3.6 : ROCK;
+  if (z > -118) return ax <= 5.2 ? 3.6 : ROCK;
+  if (z > -126) return ax <= 1.6 ? ramp(z, -118, 3.6, -126, 6) : ROCK;
+  if (z > -129) return ax <= 2.2 ? 6 : ROCK;
   return ROCK;
 }
+const SHRINE_W = 4.2, CUT = 1.6;
 /* the ceiling's height over each floor, as it is drawn below: the camera's arm stops under it (collide.js, `roof`) */
 export function cryptRoof(x, z) {
   if (z > -4.75) return 4.2;
@@ -63,21 +85,42 @@ export function cryptRoof(x, z) {
   if (z > -37) return 6.6;
   if (z > -42) return ramp(z, -37, 6, -42, 6.6);
   if (z > -66) return x > 4.5 ? 5.8 : 8.2;
-  if (z > -74) return ramp(z, -66, 6.5, -74, 9.2);
+  if (z > -70) return 6.5;
+  if (z > -80) return 10;
+  if (z > -83) return 6.6;
+  if (z > -101) return x > 3.2 ? 7 : 7.4;
+  if (z > -104) return 6.6;
+  if (z > -118) return 8.4;
+  if (z > -126) return ramp(z, -118, 6.5, -126, 9.2);
   return 9.2;
 }
 /* The one thing in the crypt that must be walked round: the low wall across the long hall. For one on one side of it
    making for something on the other, the way is the wall's broken east end: first to stand before the gap, then through
    it. A foe asks its zone for this (collide.js, `via`; actors/foes.js); null where the way is straight */
 const _via = { x: 0, z: 0 };
+/* the doorways north of the hall, each [z, half its width]: one who makes for something in another room makes for the
+   middle of the way there first, unless the straight line already goes through it (Session 3785) */
+const DOORS = [[-66, 1.6], [-70, 1.6], [-80, 1.1], [-83, 1.1], [-101, 1.1], [-104, 1.1], [-118, 1.6]];
+function doorway(a, b) {
+  const s = Math.sign(b.z - a.z); if (!s) return null;
+  let q = null; for (const d of DOORS) if ((d[0] - a.z) * s > -0.4 && (b.z - d[0]) * s > 0 && (!q || (d[0] - q[0]) * s < 0)) q = d;
+  if (!q) return null;
+  const k = b.z === a.z ? 0 : (q[0] - a.z) / (b.z - a.z), x = a.x + (b.x - a.x) * Math.max(0, k); if (Math.abs(x) < q[1] - 0.45 && Math.abs(a.x) < q[1] - 0.4 + Math.abs(q[0] - a.z)) return null;
+  _via.x = Math.max(0.5 - q[1], Math.min(q[1] - 0.5, a.x)); _via.z = q[0] + s * (Math.abs(a.x) < q[1] - 0.4 ? 0.9 : -0.35); return _via;
+}
 export function cryptVia(a, b) {
+  if (Math.min(a.z, b.z) < -66) return doorway(a, b);
   const W = CRYPT.wallZ, sa = a.z - W, sb = b.z - W;
   if (a.z > -42 || a.z < -66 || Math.abs(a.x) > 4.5 || sa * sb >= 0) return null;
   const side = Math.sign(sa), through = a.x > CRYPT.gapX + 0.5 && Math.abs(sa) < 1.4;
   _via.x = CRYPT.gapX + 1.15; _via.z = W + (through ? -side * 1.5 : side * 1.0); return _via;
 }
 /* how far up out of the dark you are, 0 on the slab to 1 at the door: the light follows it (play.js) */
-export const cryptRise = (z) => Math.min(1, Math.max(0, -z / 77));
+/* since Session 3785 the climb is not one even slope of light: the first four rooms are as they were; then it falls away
+   again, so that what lights the shrine's room is the shrine, and the sleepers' is the darkest but the passage; and it
+   grows through the last room to the door */
+const RISE = [[-66, 66 / 77], [-71, 0.42], [-80, 0.42], [-84, 0.3], [-101, 0.3], [-105, 0.5], [-117, 0.66], [-126, 1]];
+export const cryptRise = (z) => { if (z > -66) return Math.max(0, -z / 77); for (let i = 1; i < RISE.length; i++) if (z > RISE[i][0]) return ramp(z, RISE[i - 1][0], RISE[i - 1][1], RISE[i][0], RISE[i][1]); return 1; };
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _n = new THREE.Vector3();
 
@@ -222,7 +265,7 @@ export function buildCrypt(scene) {
     /* a low stone table against the east wall for what was left here, and two lights by it */
     M.ink(stone(-33, 1.3), SURF.stone, 0.1).box(3.45, y + 0.12, -33, 0.5, 0.12, 1.5, 0, 0.8); Z.box(3.45, -33, 0.5, 1.5, 0, -1, y + 0.3);
     /* what was left: on the table a chest of gifts, and by the west wall a smaller box with a torch in it (play.js builds them) */
-    out.chests.push({ id: 'crypt-gifts', ...CRYPT.chest, up: 0.24, loot: [['leather_cap', 1], ['bread', 2]], gold: 12 }, { id: 'crypt-box', small: true, ...CRYPT.box, loot: [['torch', 1]] });
+    out.chests.push({ id: 'crypt-gifts', ...CRYPT.chest, up: 0.24, loot: [['crypt_key', 1] /* the grille's (Session 3785) */, ['leather_cap', 1], ['bread', 2]], gold: 12 }, { id: 'crypt-box', small: true, ...CRYPT.box, loot: [['torch', 1]] });
     for (const z of [-31.1, -34.9]) { M.ink(stone(-33, 1.2), SURF.stone, 0.1).drum(3.3, y, z, 0.16, 0.12, 0.95, 6, true); M.ink(0xff8a30, SURF.ember, 0).drum(3.3, y + 0.95, z, 0.13, 0.13, 0.02, 6, true); out.fires.push({ x: 3.3, y: y + 1.05, z, r: 0.45, amber: true, zone: 'crypt' }); Z.circle(3.3, z, 0.2, -1, y + 1.2); }
     for (const z of [-30.6, -35.4]) NICHE(-w, y + 0.9, z, -1);
   }
@@ -246,21 +289,68 @@ export function buildCrypt(scene) {
       WX(z0, w, x1, y, y + 2.2, q); WX(z1, w, x1, y, y + 2.2, q); WZ(x1, z0, z1, y, y + 2.2, q); M.ink(stone(-57, 0.5), SURF.slab, 0.1); Q([w, y + 2.2, z0], [x1, y + 2.2, z0], [x1, y + 2.2, z1], [w, y + 2.2, z1], [7, y, -57.3], 0.3, 0.3, 0.3, 0.3); }
   }
 
-  // ---- [5] the last stair and the door
+  // ---- [5] the shrine's room: the way to it, and eight walls round a high vault. The shrine and the door beyond it are
+  // world/cryptways.js; here is what holds them
+  PASSAGE(1.6, -66, -70, 3.6, 3.6, 2.9);
   {
-    const w = 1.6, y0 = 3.6, y1 = 6, p = [0, 6.5, -72];
-    WZ(-w, -66, -74, y0, y1 + 3.2, p); WZ(w, -66, -74, y0, y1 + 3.2, p); STEPS(w, -66, -74, y0, y1, 12);
-    M.ink(stone(-70, 0.6), SURF.slab, 0.1); Q([-w, y0 + 2.9, -66], [w, y0 + 2.9, -66], [w, y1 + 3.2, -74], [-w, y1 + 3.2, -74], [0, y0, -70], 0.6, 0.6, 0.8, 0.8);
-    const W2 = 2.2, h = 3.2, q = [0, y1 + 1.5, -75.5];
-    FLOOR(-W2, W2, -74, -77, y1); CEIL(-W2, W2, -74, -77, y1 + h); WZ(-W2, -74, -77, y1, y1 + h, q); WZ(W2, -74, -77, y1, y1 + h, q);
-    WX(-74, -W2, -w, y1, y1 + h, q); WX(-74, w, W2, y1, y1 + h, q);
+    const w = SHRINE_W, y = 3.6, h = 6.4, c = CUT, z0 = -70, z1 = -80, p = [0, y + 2, -75], v = w - c;
+    FLOOR(-w, w, z0, z1, y); CEIL(-w, w, z0, z1, y + h);
+    WZ(-w, z0 - c, z1 + c, y, y + h, p); WZ(w, z0 - c, z1 + c, y, y + h, p);
+    DOORWALL(z0, -v, v, y, y + h, p, 1.6, 2.9); DOORWALL(z1, -v, v, y, y + h, p);
+    for (const sx of [-1, 1]) for (const [za, zb] of [[z0, z0 - c], [z1, z1 + c]]) { M.ink(stone(-75, 1.05), SURF.stone, 0.12); Q([sx * v, y, za], [sx * w, y, zb], [sx * w, y + h, zb], [sx * v, y + h, za], p, 0.85, 0.85, 0.32, 0.32); }
+    /* a band of worked stone at the height of a man's reach, and benches of stone down the two sides, where those who
+       carried the dead sat down */
+    for (const sx of [-1, 1]) {
+      M.ink(stone(-75, 1.7), SURF.carved, 0.08).box(sx * (w - 0.05), y + 2.5, -75, 0.06, 0.14, (z0 - z1) / 2 - c, 0, 0.9);
+      M.ink(stone(-75, 1.45), SURF.slab, 0.08).box(sx * (w - 0.3), y + 0.42, -75, 0.3, 0.06, 2.4, 0, 0.85); for (const dz of [-2, 0, 2]) M.ink(stone(-75, 1.2), SURF.stone, 0.1).box(sx * (w - 0.3), y + 0.18, -75 + dz, 0.24, 0.18, 0.2, 0, 0.7);
+      Z.box(sx * (w - 0.3), -75, 0.3, 2.4, 0, y - 1, y + 0.48); Z.floor(sx * (w - 0.3), -75, 0.3, 2.4, 0, y + 0.48);
+    }
+  }
+  PASSAGE(1.1, -80, -83, 3.6, 3.6);
+
+  // ---- [6] the sleepers: a gallery of the dead in their niches, two of them out of theirs and at prayer
+  {
+    const w = 3.2, y = 3.6, h = 3.8, p = [0, y + 1.6, -92], x1 = 6, za = -91, zb = -94;
+    FLOOR(-w, w, -83, -101, y); CEIL(-w, w, -83, -101, y + h); WZ(-w, -83, -101, y, y + h, p);
+    WZ(w, -83, za, y, y + h, p); WZ(w, zb, -101, y, y + h, p); WZ(w, za, zb, y, y + 1, p); WZ(w, za, zb, y + 3.4, y + h, p);
+    DOORWALL(-83, -w, w, y, y + h, p); DOORWALL(-101, -w, w, y, y + h, p);
+    for (const z of [-86, -89.4, -96.2, -99]) { NICHE(-w, y + 0.8, z, -1); NICHE(w, y + 0.8, z - (z < -95 ? 0.6 : 0), 1); }
+    /* the ledge in the east wall, a metre up: a place where one was laid, and a box beside where they lay */
+    { const q = [4.6, y + 2, -92.5]; M.ink(stone(-92, 1.2), SURF.slab, 0.08); Q([w, y + 1, za], [x1, y + 1, za], [x1, y + 1, zb], [w, y + 1, zb], [4.6, y + 5, -92.5], 0.85, 0.85, 0.85, 0.85);
+      WX(za, w, x1, y + 1, y + 3.4, q); WX(zb, w, x1, y + 1, y + 3.4, q); WZ(x1, za, zb, y + 1, y + 3.4, q); M.ink(stone(-92, 0.6), SURF.slab, 0.1); Q([w, y + 3.4, za], [x1, y + 3.4, za], [x1, y + 3.4, zb], [w, y + 3.4, zb], [4.6, y, -92.5], 0.35, 0.35, 0.35, 0.35);
+      /* the lip, worn pale by hands, which is what says it can be climbed; and one candle by the box, to be seen from the way in */
+      M.ink(stone(-92, 2.1), SURF.slab, 0.08).box(w + 0.02, y + 0.97, (za + zb) / 2, 0.1, 0.05, (za - zb) / 2, 0, 0.9);
+      M.ink(0xd8cfae, SURF.plain, 0.03).box(5.6, y + 1.09, -91.45, 0.04, 0.09, 0.04, 0.3, 1).box(5.45, y + 1.06, -91.3, 0.035, 0.06, 0.035, 0.7, 1); M.ink(0xffb050, SURF.ember, 0).drum(5.6, y + 1.18, -91.45, 0.02, 0, 0.07, 5, false, 0.85, true); out.fires.push({ x: 5.6, y: y + 1.3, z: -91.45, r: 0.28, amber: true, zone: 'crypt' }); }
+    out.chests.push({ id: 'crypt-ledge', small: true, y: y + 1, ...CRYPT.ledge, loot: [['hide_gauntlets', 1], ['arrow', 8]], gold: 9 });
+  }
+  PASSAGE(1.1, -101, -104, 3.6, 3.6);
+
+  // ---- [7] the last room: wide enough to fight two at once, a brazier to each side of the way on
+  {
+    const w = 5.2, y = 3.6, h = 4.8, p = [0, y + 2, -111];
+    FLOOR(-w, w, -104, -118, y); CEIL(-w, w, -104, -118, y + h); WZ(-w, -104, -118, y, y + h, p); WZ(w, -104, -118, y, y + h, p);
+    DOORWALL(-104, -w, w, y, y + h, p); DOORWALL(-118, -w, w, y, y + h, p, 1.6, 2.9);
+    for (const sx of [-1, 1]) { const x = sx * 4, z = -116.6; M.ink(0x2c2a30, SURF.slab, 0.1).drum(x, y, z, 0.26, 0.18, 0.95, 6, false).drum(x, y + 0.95, z, 0.3, 0.46, 0.3, 8, false, 0.85, true); M.ink(0xff8a30, SURF.ember, 0).drum(x, y + 1.24, z, 0.4, 0.4, 0.02, 8, true); out.fires.push({ x, y: y + 1.4, z, r: 0.8, amber: true, zone: 'crypt' }); Z.circle(x, z, 0.5, -1, y + 1.5); }
+    for (const z of [-106.4, -110.2, -114]) { NICHE(-w, y + 0.8, z, -1); NICHE(w, y + 0.8, z, 1); }
+    /* two empty slabs against the side walls, their lids off: whose they were is plain */
+    for (const sx of [-1, 1]) { const x = sx * 4.4, z = -108.3; M.ink(stone(z, 1.3), SURF.stone, 0.1).box(x, y + 0.3, z, 0.48, 0.3, 1.05, 0, 0.75); M.ink(0x09090a, 0, 0).box(x, y + 0.605, z, 0.38, 0.004, 0.95, 0, 1); M.ink(stone(z, 1.5), SURF.slab, 0.08).box(x - sx * 0.95, y + 0.07, z + 0.5 * sx, 0.34, 0.07, 0.7, 0.3 * sx, 0.9); Z.box(x, z, 0.5, 1.07, 0, y - 1, y + 0.62); Z.floor(x, z, 0.5, 1.07, 0, y + 0.62); }
+  }
+
+  // ---- [8] the last stair and the door
+  {
+    const w = 1.6, y0 = 3.6, y1 = 6, p = [0, 6.5, -124];
+    WZ(-w, -118, -126, y0, y1 + 3.2, p); WZ(w, -118, -126, y0, y1 + 3.2, p); STEPS(w, -118, -126, y0, y1, 12);
+    M.ink(stone(-122, 0.6), SURF.slab, 0.1); Q([-w, y0 + 2.9, -118], [w, y0 + 2.9, -118], [w, y1 + 3.2, -126], [-w, y1 + 3.2, -126], [0, y0, -122], 0.6, 0.6, 0.8, 0.8);
+    const W2 = 2.2, h = 3.2, q = [0, y1 + 1.5, -127.5];
+    FLOOR(-W2, W2, -126, -129, y1); CEIL(-W2, W2, -126, -129, y1 + h); WZ(-W2, -126, -129, y1, y1 + h, q); WZ(W2, -126, -129, y1, y1 + h, q);
+    WX(-126, -W2, -w, y1, y1 + h, q); WX(-126, w, W2, y1, y1 + h, q);
     // the end wall, the door in it, and the day round the door's edges
-    WX(-77, -W2, -0.95, y1, y1 + h, q); WX(-77, 0.95, W2, y1, y1 + h, q); WX(-77, -0.95, 0.95, y1 + 2.5, y1 + h, q);
-    M.ink(0xfff0d0, SURF.ember, 0); Q([-0.95, y1, -76.98], [0.95, y1, -76.98], [0.95, y1 + 2.5, -76.98], [-0.95, y1 + 2.5, -76.98], q);
-    M.ink(stone(-77, 1.1), SURF.slab, 0.08).box(0, y1 + 1.24, -76.9, 0.87, 1.22, 0.09, 0, 0.8);
+    WX(-129, -W2, -0.95, y1, y1 + h, q); WX(-129, 0.95, W2, y1, y1 + h, q); WX(-129, -0.95, 0.95, y1 + 2.5, y1 + h, q);
+    M.ink(0xfff0d0, SURF.ember, 0); Q([-0.95, y1, -128.98], [0.95, y1, -128.98], [0.95, y1 + 2.5, -128.98], [-0.95, y1 + 2.5, -128.98], q);
+    M.ink(stone(-129, 1.1), SURF.slab, 0.08).box(0, y1 + 1.24, -128.9, 0.87, 1.22, 0.09, 0, 0.8);
     /* the day itself, as one of the game's lamps: a ring has no flame, and `color` is its own (play.js) */
-    out.fires.push({ x: 0, y: y1 + 1.7, z: -75.9, r: 0.9, ring: true, color: [0.95, 0.93, 0.86], zone: 'crypt' });
-    out.spots.push({ id: 'crypt-door', x: 0, z: -76.2, r: 1.9, label: 'Push the door open', act: 'out', zone: 'crypt' });
+    out.fires.push({ x: 0, y: y1 + 1.7, z: -127.9, r: 0.9, ring: true, color: [0.95, 0.93, 0.86], zone: 'crypt' });
+    out.spots.push({ id: 'crypt-door', x: 0, z: -128.2, r: 1.9, label: 'Push the door open', act: 'out', zone: 'crypt' });
   }
 
   const mesh = M.mesh('crypt'); mesh.castShadow = false;
