@@ -7,6 +7,8 @@
 //                                           and the old battle music; a table of levels, and a .wav of each
 //   node tools/music.mjs --only=duel,dread  some of them
 //   node tools/music.mjs --coded            on the stand-in orchestra, as if the recorded notes never came
+//   node tools/music.mjs --only=coast-day-a --staves=17,18    only those staves of a Gilded Coast piece (`--but=17,18`: all the others), to
+//                                           measure a tune against what is under it (Session 3794)
 //   node tools/music.mjs --out=tests/out/music   where the .wav files go (tests/out is not committed)
 //
 // Not a suite: it checks nothing and never runs in CI. What it prints for each: the peak (dBFS; over −1 is too near
@@ -71,6 +73,7 @@ const server = await serve(0), base = `http://127.0.0.1:${server.address().port}
 const db = (x) => (x > 0 ? 20 * Math.log10(x) : -120).toFixed(1).padStart(6);
 console.log((coded ? 'the stand-in orchestra' : 'the recorded orchestra') + '\n' + 'piece'.padEnd(16) + '  peak  level loudest   bass    mid    top   L/R   seams (largest step, dB; the run of the fight’s is the first)');
 for (const run of runs) {
+  run.staves = arg('staves', ''); run.but = arg('but', '');
   if (only && !only.includes(run.id)) continue;
   const page = await browser.newPage(); page.on('pageerror', (e) => console.log('  page error:', e.message)); page.on('console', (m) => { if (m.type() === 'warning' || m.type() === 'error') console.log('  ' + m.text()); });
   await page.goto(base + '/ui.css');
@@ -80,7 +83,7 @@ for (const run of runs) {
     globalThis.AudioContext = function () { return off; };
     if (coded) { const f = globalThis.fetch; globalThis.fetch = (u, ...a) => (String(u).includes('/sounds/orchestra/') ? Promise.reject(new Error('not served')) : f(u, ...a)); }
     const { Sound } = await import('/src/core/audio.js'), O = await import('/src/core/orchestra.js');
-    await O.record(off).done; await O.record(off, 'winds').done; if (/^coast/.test(run.id)) { const C = await import('/src/core/coast-scores.js'), W = await import('/src/core/wood.js'); W.Wood.add(C.COASTS); W.Wood.add((await import('/src/core/coast-grand.js')).GRAND); await O.record(off, 'coast').done; await O.record(off, 'big').done; var cue = W.Wood.cue; }
+    await O.record(off).done; await O.record(off, 'winds').done; if (/^coast/.test(run.id)) { const C = await import('/src/core/coast-scores.js'), W = await import('/src/core/wood.js'); W.Wood.add(C.COASTS); const G = (await import('/src/core/coast-grand.js')).GRAND; if (run.staves || run.but) { const l = String(run.staves || run.but).split(',').map(Number); for (const P of Object.values(G)) P.staves = P.staves.filter((_, i) => l.includes(i) === !!run.staves); } W.Wood.add(G); await O.record(off, 'coast').done; await O.record(off, 'big').done; var cue = W.Wood.cue; }
     Sound.init(); Sound.setVolume({ master: 0.8, music: 0.6, sfx: 0.9, ambience: 0.8 }); Sound.hour(...(run.hour || [11, 0])); if (run.lap) { const W = await import('/src/core/wood.js'); W.Wood.round(run.script[0][2], run.lap); }
     let last = null, since = 9, at = 0; const states = [];
     const tick = (t) => {

@@ -54,8 +54,8 @@ for (const k of WOOD_KEYS) st[k] = still();
 
 function build() {
   top = ctx.createGain(); top.gain.value = LEVEL; top.connect(out); door = hallOn(ctx, top);
-  WOOD_KEYS.forEach(wire);
 }
+/* a piece's own stage, made the first time it is wanted: all of them at once was a third of a second in one frame (Session 3794) */
 function wire(k) {
     const s = st[k], P = WOOD[k]; s.g = ctx.createGain(); s.send = ctx.createGain(); s.g.gain.value = 0; s.send.gain.value = 0;
     let dry = top, wet = P.room ? room() : door;
@@ -101,7 +101,7 @@ export const Wood = {
   round(id, lap) { if (st[id]) st[id].lap = lap; },
   has(id) { return !!WOOD[id]; },
   /* more pieces, in the scores' own form, from files that come after the start (world/coast-parts.js, `scores`; Session 3697) */
-  add(more) { for (const k in more) { if (WOOD[k]) continue; WOOD[k] = more[k]; WOOD_KEYS.push(k); st[k] = still(); if (top) wire(k); } },
+  add(more) { for (const k in more) { if (WOOD[k]) continue; WOOD[k] = more[k]; WOOD_KEYS.push(k); st[k] = still(); } },
   cue(id) { if (st[id]) st[id].cue = true; },
   fetch(set) { if (!ctx) return; if (!rec) rec = record(ctx); if (!winds) winds = record(ctx, 'winds'); if (set === 'coast' && !coast) coast = record(ctx, 'coast'); if (set === 'big' && !big) big = record(ctx, 'big'); },
   clock(id, fn) { clocks[id] = fn; },
@@ -120,7 +120,7 @@ export const Wood = {
     if (id === wanted) return;
     wanted = id;
     if (id) { if (!top) build(); if (!rec) rec = record(ctx); if (!winds) winds = record(ctx, 'winds'); if (WOOD[id].town && !town) town = record(ctx, 'town'); if (WOOD[id].coast && !coast) coast = record(ctx, 'coast'); if (WOOD[id].big && !big) big = record(ctx, 'big'); }
-    if (!top) return;
+    if (!top) return; if (id && !st[id].g) wire(id);
     for (const k of WOOD_KEYS) {
       const s = st[k];
       if (k === id) { fade(s, WOOD[k].gain || 1, now, twinOn(k) ? TWIN : IN); s.offAt = -1; if (!s.on && s.pending < 0) s.pending = now; }

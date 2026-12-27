@@ -50,9 +50,9 @@ export const SEATS = {
   sq:    { pan: -0.06, wet: 0.22, level: 0.95 },
   hp:    { pan: -0.2,  wet: 0.75, level: 0.9 },
   /* the rest of a full orchestra (Session 3794): trumpets, a tuba, basses, violas, the cellos plucked, a snare, a great drum, cymbals */
-  tr:    { pan: 0.12,  wet: 0.7,  level: 0.85, div: 0.16 },
+  tr:    { pan: 0.12,  wet: 0.7,  level: 1, div: 0.16 },
   tu:    { pan: 0.26,  wet: 0.5,  level: 0.8 },
-  cb:    { pan: 0.42,  wet: 0.36, level: 0.9 },
+  cb:    { pan: 0.42,  wet: 0.36, level: 0.75 },
   va:    { pan: 0.12,  wet: 0.45, level: 0.85, div: 0.18 },
   cp:    { pan: 0.32,  wet: 0.4,  level: 0.85 },
   sn:    { pan: -0.2,  wet: 0.55, level: 0.5 },
@@ -99,7 +99,7 @@ function hallBuf(ctx) {
 }
 
 /* A stage on a context, playing into `out`: the hall, and a way in for each seat. Made once for a context and kept */
-const stages = new WeakMap(), halls = new WeakMap();
+const stages = new WeakMap(), halls = new WeakMap(), noises = new WeakMap();
 /* the hall on a context, answering into `out`: its way in. The buffer is worked out once a context */
 export function hallOn(ctx, out) {
   const hall = ctx.createConvolver(), back = ctx.createGain(), door = ctx.createBiquadFilter();
@@ -123,7 +123,8 @@ export function stage(ctx, out, key = 'battle', into = null) {
     const side = (dx) => { if (!ctx.createStereoPanner) return g; const p = ctx.createStereoPanner(), gg = ctx.createGain(); gg.gain.value = s.level; p.pan.value = clamp(s.pan + dx, -1, 1); gg.connect(p); p.connect(out); gg.connect(send); return gg; };
     S.seat[k] = { in: g, left: s.div ? side(-s.div) : g, right: s.div ? side(s.div) : g };
   }
-  const n = Math.floor(ctx.sampleRate * 2), nb = ctx.createBuffer(1, n, ctx.sampleRate), d = nb.getChannelData(0); let s = 99; for (let i = 0; i < n; i++) { s = (s * 16807) % 2147483647; d[i] = (s / 2147483647) * 2 - 1; }
+  let nb = noises.get(ctx); if (nb) { S.noise = nb; all.set(key, S); return S; }   /* one noise a context */
+  const n = Math.floor(ctx.sampleRate * 2); noises.set(ctx, nb = ctx.createBuffer(1, n, ctx.sampleRate)); const d = nb.getChannelData(0); let s = 99; for (let i = 0; i < n; i++) { s = (s * 16807) % 2147483647; d[i] = (s / 2147483647) * 2 - 1; }
   S.noise = nb;
   all.set(key, S);
   return S;

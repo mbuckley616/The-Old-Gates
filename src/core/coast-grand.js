@@ -50,37 +50,37 @@ const RISE = line('Gb Gb Ab Ab Bb Bb F F'), RISE_T = 'gb4:1 eb5:1.5 db5:.5 bb4:1
 // tune with the high line over it (16); and twelve bars in which the city is let be heard
 const LULL = line('Bb Eb Ab F Bb Gm Cm F Bb Bb Bb Bb');
 const dayA = {
-  name: 'The capital by day: brass and drums', where: 'Trumpets and horns over marching drums. A tune with a great leap in it.', key: 'B flat', bpm: 104, bar: 4, gain: 0.8, beats: 368, cycle: 2, coast: true, big: true, marks: [0, 32, 96, 160, 224, 256, 320],
+  name: 'The capital by day: brass and drums', where: 'Trumpets and horns over marching drums. A tune with a great leap in it.', key: 'B flat', bpm: 104, bar: 4, gain: 0.56, beats: 368, cycle: 2, coast: true, big: true, marks: [0, 32, 96, 160, 224, 256, 320],
   staves: [
     /* the ground */
-    ['gd', 0.62, seq(rep(WALK, 8), rep(WALK, 16), rep(WALK, 16), 64, rep(WALK, 8), rep(WALK, 16), "c2:4", rep("c2':4", 11))],
-    ['sn', 0.5, seq(16, rep(SIDE, 4), rep(SIDE, 16), rep(SIDE2, 16), 64, rep(SIDE, 4), rep("c4':.25", 64), rep(SIDE2, 16), 48)],
-    ['vcs', 0.6, seq(rep(run(CH[0]), 6), rep(run(CH[3]), 2), each(CH, run), each(CH, run), each(SHADE_CH, (c) => `${bass(c, 36)}:1.5 ${bass(c, 36)}':.5 ${bass(c, 36)}:1 -:1`), each(RISE, run), each(CH, run), 48)],
-    ['cb', 0.6, seq(16, hold([...line('Bb Bb F F'), ...CH, ...CH], 4, (c) => bass(c, 29)), hold(SHADE_CH, 4, (c) => bass(c, 29)), hold([...RISE, ...CH], 4, (c) => bass(c, 29)), hold(LULL, 4, (c) => bass(c, 29))), { a: 0.09 }],
-    ['hc', 0.4, seq(32, each(CH, quill), 64, each(SHADE_CH, quill), 144)],
+    ['gd', 0.5, seq(rep(WALK, 8), rep(WALK, 16), rep(WALK, 16), 64, rep(WALK, 8), rep(WALK, 16), "c2:4", rep("c2':4", 11))],
+    ['sn', 0.4, seq(16, rep(SIDE, 4), rep(SIDE, 16), rep(SIDE2, 16), 64, rep(SIDE, 4), rep("c4':.25", 64), rep(SIDE2, 16), 48)],
+    ['vcs', 0.48, seq(rep(run(CH[0]), 6), rep(run(CH[3]), 2), each(CH, run), each(CH, run), each(SHADE_CH, (c) => `${bass(c, 36)}:1.5 ${bass(c, 36)}':.5 ${bass(c, 36)}:1 -:1`), each(RISE, run), each(CH, run), 48)],
+    ['cb', 0.48, seq(16, hold([...line('Bb Bb F F'), ...CH, ...CH], 4, (c) => bass(c, 29)), hold(SHADE_CH, 4, (c) => bass(c, 29)), hold([...RISE, ...CH], 4, (c) => bass(c, 29)), hold(LULL, 4, (c) => bass(c, 29))), { a: 0.09 }],
+    ['hc', 0.26, seq(32, each(CH, quill), 64, each(SHADE_CH, quill), 144)],
     /* the calls that begin it */
-    ['hn', 0.72, seq(8, 'bb3:1 g4:3 | f4:4 | -:4 | -:4 | f3+c4:4 | f3+a3+c4:3.5 -:.5', 336), {}],
-    ['tr', 0.62, seq(16, 'd5:1 bb5:2 a5:.5 f5:.5 | g5:3 -:1', 344), {}],
-    ['cw', 0.55, seq(24, 'c4:8', 56, 'c4:8', 120, 32, 'c4:8', 112)],
+    ['hn', 0.81, seq(8, 'bb3:1 g4:3 | f4:4 | -:4 | -:4 | f3+c4:4 | f3+a3+c4:3.5 -:.5', 336), {}],
+    ['tr', 0.69, seq(16, 'd5:1 bb5:2 a5:.5 f5:.5 | g5:3 -:1', 344), {}],
+    ['cw', 0.44, seq(24, 'c4:8', 56, 'c4:8', 120, 32, 'c4:8', 112)],
     /* the tune low, and then in the light */
-    ['hn', 0.8, seq(32, tr(TUNE, -12), 272), { on: [0], a: 0.05 }], ['vc', 0.42, seq(32, hold(CH, 4, (c) => up(c, 46, 2)), 272), { on: [0], a: 0.15 }],
-    ['va', 0.78, seq(32, tr(TUNE, -12), 272), { on: [1] }], ['tb', 0.6, seq(32, 32, each(CH2, (c) => punch(c, 46, 2)), 272), { on: [1] }],
-    ['vns', 0.42, seq(32, each(CH, stab), 272)],
-    ['tr', 0.8, seq(96, TUNE, 208), { a: 0.03, r: 0.14 }], ['vn', 0.66, seq(96, TUNE, 208), { a: 0.05, r: 0.18 }],
-    ['hn', 0.66, seq(96, hold(CH, 4, (c) => up(c, 53, 2)), 208)], ['tb', 0.66, seq(96, each(CH, (c) => punch(c, 46, 2)), 208), { a: 0.03, r: 0.12 }],
-    ['tu', 0.6, seq(96, hold(CH, 4, (c) => bass(c, 34)), 208)], ['va', 0.5, seq(96, each(CH, (c) => { const x = up(c, 58, 2); return `${x}:2 ${x}:2`; }), 208)],
-    ['tp', 0.66, seq(96, each(CH, kettle), 64, 32, each(CH, kettle), 48)], ['cy', 0.6, seq(96, 'c4:32 c4:32', 64, 32, 'c4:32 c4:24 c4:8', 48)],
+    ['hn', 0.9, seq(32, tr(TUNE, -12), 272), { on: [0], a: 0.05 }], ['vc', 0.34, seq(32, hold(CH, 4, (c) => up(c, 46, 2)), 272), { on: [0], a: 0.15 }],
+    ['va', 0.87, seq(32, tr(TUNE, -12), 272), { on: [1] }], ['tb', 0.48, seq(32, 32, each(CH2, (c) => punch(c, 46, 2)), 272), { on: [1] }],
+    ['vns', 0.34, seq(32, each(CH, stab), 272)],
+    ['tr', 0.9, seq(96, TUNE, 208), { a: 0.03, r: 0.14 }], ['vn', 0.74, seq(96, TUNE, 208), { a: 0.05, r: 0.18 }],
+    ['hn', 0.53, seq(96, hold(CH, 4, (c) => up(c, 53, 2)), 208)], ['tb', 0.53, seq(96, each(CH, (c) => punch(c, 46, 2)), 208), { a: 0.03, r: 0.12 }],
+    ['tu', 0.48, seq(96, hold(CH, 4, (c) => bass(c, 34)), 208)], ['va', 0.4, seq(96, each(CH, (c) => { const x = up(c, 58, 2); return `${x}:2 ${x}:2`; }), 208)],
+    ['tp', 0.53, seq(96, each(CH, kettle), 64, 32, each(CH, kettle), 48)], ['cy', 0.48, seq(96, 'c4:32 c4:32', 64, 32, 'c4:32 c4:24 c4:8', 48)],
     /* the shady side */
-    ['vn', 0.6, seq(160, SHADE, 144), { on: [0], a: 0.08 }], ['va', 0.74, seq(160, tr(SHADE, -12), 144), { on: [1], a: 0.08 }], ['ob', 0.5, seq(192, SHADE.split('|').slice(8).join('|'), 144), { on: [1] }],
-    ['va', 0.44, seq(160, hold(SHADE_CH, 4, (c) => up(c, 53, 2)), 144), { on: [0], a: 0.2 }], ['vc', 0.46, seq(160, hold(SHADE_CH, 4, (c) => up(c, 46, 2)), 144), { a: 0.2 }],
-    ['hn', 0.42, seq(192, hold(SHADE_CH.slice(8), 4, (c) => up(c, 55, 2)), 144), { a: 0.2 }], ['gd', 0.4, seq(192, rep("c2':4", 8), 144)],
+    ['vn', 0.67, seq(160, SHADE, 144), { on: [0], a: 0.08 }], ['va', 0.83, seq(160, tr(SHADE, -12), 144), { on: [1], a: 0.08 }], ['ob', 0.4, seq(192, SHADE.split('|').slice(8).join('|'), 144), { on: [1] }],
+    ['va', 0.31, seq(160, hold(SHADE_CH, 4, (c) => up(c, 53, 2)), 144), { on: [0], a: 0.2 }], ['vc', 0.37, seq(160, hold(SHADE_CH, 4, (c) => up(c, 46, 2)), 144), { a: 0.2 }],
+    ['hn', 0.34, seq(192, hold(SHADE_CH.slice(8), 4, (c) => up(c, 55, 2)), 144), { a: 0.2 }], ['gd', 0.32, seq(192, rep("c2':4", 8), 144)],
     /* the climb, and the whole of it */
-    ['hn', 0.72, seq(224, tr(RISE_T, -12), 112)], ['tr', 0.7, seq(240, RISE_T.split('|').slice(4).join('|'), 112), { a: 0.04 }], ['va', 0.6, seq(224, hold(RISE, 4, (c) => up(c, 60, 2)), 112), { swell: 1.3 }], ['tb', 0.6, seq(224, hold(RISE, 4, (c) => up(c, 46, 2)), 112)], ['roll', 0.6, seq(248, 'f2:8', 112)],
-    ['tr', 0.86, seq(256, TUNE, 48), { a: 0.03, r: 0.14 }], ['hn', 0.84, seq(256, tr(TUNE, -12), 48), { a: 0.04 }], ['vn', 0.7, seq(256, HIGH, 48), { a: 0.07 }],
-    ['va', 0.6, seq(256, each(CH, (c) => { const x = up(c, 58, 2); return `${x}:1.5 ${x}:.5 ${x}:2`; }), 48)], ['tb', 0.74, seq(256, each(CH, (c) => punch(c, 46, 2)), 48), { a: 0.03, r: 0.12 }], ['tu', 0.7, seq(256, hold(CH, 4, (c) => bass(c, 34)), 48)],
+    ['hn', 0.81, seq(224, tr(RISE_T, -12), 112)], ['tr', 0.78, seq(240, RISE_T.split('|').slice(4).join('|'), 112), { a: 0.04 }], ['va', 0.48, seq(224, hold(RISE, 4, (c) => up(c, 60, 2)), 112), { swell: 1.3 }], ['tb', 0.48, seq(224, hold(RISE, 4, (c) => up(c, 46, 2)), 112)], ['roll', 0.48, seq(248, 'f2:8', 112)],
+    ['tr', 0.95, seq(256, TUNE, 48), { a: 0.03, r: 0.14 }], ['hn', 0.94, seq(256, tr(TUNE, -12), 48), { a: 0.04 }], ['vn', 0.62, seq(256, HIGH, 48), { a: 0.07 }],
+    ['va', 0.48, seq(256, each(CH, (c) => { const x = up(c, 58, 2); return `${x}:1.5 ${x}:.5 ${x}:2`; }), 48)], ['tb', 0.59, seq(256, each(CH, (c) => punch(c, 46, 2)), 48), { a: 0.03, r: 0.12 }], ['tu', 0.56, seq(256, hold(CH, 4, (c) => bass(c, 34)), 48)],
     /* and it lets go */
-    ['va', 0.42, seq(320, hold(LULL, 4, (c) => up(c, 55, 2))), { a: 0.4, r: 0.6 }], ['hn', 0.46, seq(328, 'bb3:1 g4:1.5 f4:.5 d4:1 | f4:4 | -:8 | -:4 | bb3:1 g4:1.5 f4:.5 d4:1 | d4:4 | -:12'), { a: 0.1, r: 0.4 }],
-    ['hp', 0.5, seq(320, each(LULL, (c) => { const t = tones(c, 46, 4).map(nm); return `${t[0]}:.5 ${t[1]} ${t[2]} ${t[3]}:2.5`; }))],
+    ['va', 0.34, seq(320, hold(LULL, 4, (c) => up(c, 55, 2))), { a: 0.4, r: 0.6 }], ['hn', 0.52, seq(328, 'bb3:1 g4:1.5 f4:.5 d4:1 | f4:4 | -:8 | -:4 | bb3:1 g4:1.5 f4:.5 d4:1 | d4:4 | -:12'), { a: 0.1, r: 0.4 }],
+    ['hp', 0.4, seq(320, each(LULL, (c) => { const t = tones(c, 46, 4).map(nm); return `${t[0]}:.5 ${t[1]} ${t[2]} ${t[3]}:2.5`; }))],
   ],
 };
 
@@ -94,24 +94,24 @@ const BEAT = "c2!:2 c2':1", TAP = "-:1 c4':.5 -:.5 c4':.5 c4':.5", B_IN = line('
 // 176, three in a bar and one to a stride, 152 bars, 2:35: eight bars to find the step; the tune (32) in the violins; again with horns answering (32); a darker turn
 // (32), the cellos and then the violins; the tune with all of them (32); and sixteen bars that thin out
 const dayB = {
-  name: 'The capital by day: strings in three', where: 'Fast strings in a swinging three, horns answering. More dance than march.', key: 'D', bpm: 176, bar: 3, gain: 0.95, beats: 456, cycle: 2, coast: true, big: true, marks: [0, 24, 120, 216, 312, 408],
+  name: 'The capital by day: strings in three', where: 'Fast strings in a swinging three, horns answering. More dance than march.', key: 'D', bpm: 176, bar: 3, gain: 0.55, beats: 456, cycle: 2, coast: true, big: true, marks: [0, 24, 120, 216, 312, 408],
   staves: [
-    ['cp', 0.8, seq(each([...B_IN, ...SW, ...SW, ...LI, ...LI, ...SW, ...B_OUT], step))], ['cb', 0.5, seq(24, hold([...SW, ...SW], 3, (c) => bass(c, 29)), 96, hold(SW, 3, (c) => bass(c, 29)), 48), { a: 0.07 }],
-    ['vcs', 0.5, seq(12, each(B_IN.slice(4), whirl), each(SW, whirl), each(SW, whirl), 48, each(LI, whirl), each(SW, whirl), 48)],
-    ['vns', 0.5, seq(12, each(B_IN.slice(4), hop), each(SW, hop), 96, each(LI, hop), each(LI, hop), 96, 48)],
-    ['gd', 0.42, seq(12, rep(BEAT, 4), rep(BEAT, 32), rep(BEAT, 32), rep("c2':3", 32), rep(BEAT, 32), 48)], ['sn', 0.44, seq(24, 48, rep(TAP, 16), rep(TAP, 32), 48, rep(TAP, 16), rep(TAP, 32), 48)],
-    ['hc', 0.44, seq(each(B_IN, spin), 96, 96, each(LI, spin), each(LI, spin), 96, each(B_OUT, spin)), { on: [0] }], ['hp', 0.5, seq(each(B_IN, spin), 96, 96, each(LI, spin), each(LI, spin), 96, each(B_OUT, spin)), { on: [1] }],
-    ['vn', 0.72, seq(24, SWING, 336), { a: 0.045, r: 0.14 }], ['va', 0.46, seq(24, each(SW, (c) => `${up(c, 55, 2)}:3`), 336), { a: 0.1 }],
-    ['vn', 0.74, seq(120, SWING, 240), { a: 0.045, r: 0.14 }], ['va', 0.7, seq(120, tr(SWING, -12), 240), { a: 0.05, r: 0.14 }],
+    ['cp', 0.67, seq(each([...B_IN, ...SW, ...SW, ...LI, ...LI, ...SW, ...B_OUT], step))], ['cb', 0.42, seq(24, hold([...SW, ...SW], 3, (c) => bass(c, 29)), 96, hold(SW, 3, (c) => bass(c, 29)), 48), { a: 0.07 }],
+    ['vcs', 0.42, seq(12, each(B_IN.slice(4), whirl), each(SW, whirl), each(SW, whirl), 48, each(LI, whirl), each(SW, whirl), 48)],
+    ['vns', 0.42, seq(12, each(B_IN.slice(4), hop), each(SW, hop), 96, each(LI, hop), each(LI, hop), 96, 48)],
+    ['gd', 0.35, seq(12, rep(BEAT, 4), rep(BEAT, 32), rep(BEAT, 32), rep("c2':3", 32), rep(BEAT, 32), 48)], ['sn', 0.37, seq(24, 48, rep(TAP, 16), rep(TAP, 32), 48, rep(TAP, 16), rep(TAP, 32), 48)],
+    ['hc', 0.31, seq(each(B_IN, spin), 96, 96, each(LI, spin), each(LI, spin), 96, each(B_OUT, spin)), { on: [0] }], ['hp', 0.35, seq(each(B_IN, spin), 96, 96, each(LI, spin), each(LI, spin), 96, each(B_OUT, spin)), { on: [1] }],
+    ['vn', 0.9, seq(24, SWING, 336), { a: 0.045, r: 0.14 }], ['va', 0.3, seq(24, each(SW, (c) => `${up(c, 55, 2)}:3`), 336), { a: 0.1 }],
+    ['vn', 0.75, seq(120, SWING, 240), { a: 0.045, r: 0.14 }], ['va', 0.7, seq(120, tr(SWING, -12), 240), { a: 0.05, r: 0.14 }],
     /* what the horns answer: into the bars where the tune holds its breath, and then under it */
-    ['hn', 0.72, seq(120, '-:3 | -:1 d4:1 f#4:1 | b3:3 | -:1 e4:1 c#4:1 | d4:3 | -:1 d4:1 g4:1 | g4:2 e4:1 | e4:1 c#4:1 a3:1 | f#4:3 | -:1 d4:1 f#4:1 | e4:3 | d4:3 | g4:3 | -:1 g4:1 d4:1 | e4:3 | f#4:2 -:1 | d4:2 f4:1 | f4:1 d4:1 bb3:1 | e4:3 | e4:1 c4:1 g3:1 | f4:3 | f4:1 c4:1 a3:1 | d4:3 | e4:1 c#4:1 a3:1 | f4:3 | g4:3 | f#4:3 | d4:1 f#4:1 a3:1 | g4:3 | d4:3 | e4:3 | d4:2 -:1', 240)],
-    ['cw', 0.5, seq(108, 'c4:12', 180, 'c4:12', 144)], ['cy', 0.5, seq(120, 'c4:48 c4:48', 96, 'c4:48 c4:24 c4:24', 48)],
+    ['hn', 0.68, seq(120, '-:3 | -:1 d4:1 f#4:1 | b3:3 | -:1 e4:1 c#4:1 | d4:3 | -:1 d4:1 g4:1 | g4:2 e4:1 | e4:1 c#4:1 a3:1 | f#4:3 | -:1 d4:1 f#4:1 | e4:3 | d4:3 | g4:3 | -:1 g4:1 d4:1 | e4:3 | f#4:2 -:1 | d4:2 f4:1 | f4:1 d4:1 bb3:1 | e4:3 | e4:1 c4:1 g3:1 | f4:3 | f4:1 c4:1 a3:1 | d4:3 | e4:1 c#4:1 a3:1 | f4:3 | g4:3 | f#4:3 | d4:1 f#4:1 a3:1 | g4:3 | d4:3 | e4:3 | d4:2 -:1', 240)],
+    ['cw', 0.42, seq(108, 'c4:12', 180, 'c4:12', 144)], ['cy', 0.42, seq(120, 'c4:48 c4:48', 96, 'c4:48 c4:24 c4:24', 48)],
     /* the darker turn */
-    ['vc', 0.74, seq(216, LILT, 192), { a: 0.07 }], ['vn', 0.66, seq(264, tr(LILT, 12), 144), { a: 0.06 }], ['va', 0.5, seq(264, hold(LI, 3, (c) => up(c, 57, 2)), 144), { a: 0.15 }], ['hn', 0.44, seq(264, hold(LI, 3, (c) => up(c, 54, 1)), 144), { a: 0.15 }], ['ob', 0.46, seq(240, tr(LILT.split('|').slice(8).join('|'), 12), 192), { on: [1] }], ['roll', 0.5, seq(300, 'a2:12', 144)],
+    ['vc', 0.95, seq(216, LILT, 192), { a: 0.07 }], ['vn', 0.81, seq(264, tr(LILT, 12), 144), { a: 0.06 }], ['va', 0.36, seq(264, hold(LI, 3, (c) => up(c, 57, 2)), 144), { a: 0.15 }], ['hn', 0.35, seq(264, hold(LI, 3, (c) => up(c, 54, 1)), 144), { a: 0.15 }], ['ob', 0.39, seq(240, tr(LILT.split('|').slice(8).join('|'), 12), 192), { on: [1] }], ['roll', 0.42, seq(300, 'a2:12', 144)],
     /* everybody */
-    ['vn', 0.8, seq(312, SWING, 48), { a: 0.04, r: 0.14 }], ['va', 0.72, seq(312, tr(SWING, -12), 48), { a: 0.05, r: 0.14 }], ['tr', 0.68, seq(312, 48, tr(seq(B3, B4), -12), 48), { a: 0.03, r: 0.12 }], ['tr', 0.58, seq(312, each(SW1, (c) => `${up(c, 66, 1)}!:1 -:2`), 48, 48), { a: 0.02, r: 0.12 }],
-    ['hn', 0.72, seq(312, hold(SW, 3, (c) => up(c, 54, 2)), 48), { a: 0.05 }], ['tb', 0.62, seq(312, each(SW, (c) => `${up(c, 45, 2)}!:1 -:1 ${up(c, 45, 2)}':1`), 48), { a: 0.03, r: 0.1 }], ['tu', 0.58, seq(312, hold(SW, 3, (c) => bass(c, 34)), 48)], ['tp', 0.6, seq(312, each(SW, (c) => `${nm(from(c.bass, 40))}!:2 ${nm(from(c.bass, 40))}':1`), 48)],
-    ['vn', 0.4, seq(408, 'd5:1 b5:2 | a5:2 f#5:1 | g5:6 | f#5:6 | e5:6 | d5:1 b5:2 | a5:2 f#5:1 | g5:6 | f#5:9 -:3'), { a: 0.12, r: 0.4 }], ['va', 0.4, seq(408, hold(B_OUT, 3, (c) => up(c, 54, 2))), { a: 0.3, r: 0.5 }],
+    ['vn', 0.9, seq(312, SWING, 48), { a: 0.04, r: 0.14 }], ['va', 0.76, seq(312, tr(SWING, -12), 48), { a: 0.05, r: 0.14 }], ['tr', 0.76, seq(312, 48, tr(seq(B3, B4), -12), 48), { a: 0.03, r: 0.12 }], ['tr', 0.49, seq(312, each(SW1, (c) => `${up(c, 66, 1)}!:1 -:2`), 48, 48), { a: 0.02, r: 0.12 }],
+    ['hn', 0.6, seq(312, hold(SW, 3, (c) => up(c, 54, 2)), 48), { a: 0.05 }], ['tb', 0.52, seq(312, each(SW, (c) => `${up(c, 45, 2)}!:1 -:1 ${up(c, 45, 2)}':1`), 48), { a: 0.03, r: 0.1 }], ['tu', 0.49, seq(312, hold(SW, 3, (c) => bass(c, 34)), 48)], ['tp', 0.5, seq(312, each(SW, (c) => `${nm(from(c.bass, 40))}!:2 ${nm(from(c.bass, 40))}':1`), 48)],
+    ['vn', 0.36, seq(408, 'd5:1 b5:2 | a5:2 f#5:1 | g5:6 | f#5:6 | e5:6 | d5:1 b5:2 | a5:2 f#5:1 | g5:6 | f#5:9 -:3'), { a: 0.12, r: 0.4 }], ['va', 0.32, seq(408, hold(B_OUT, 3, (c) => up(c, 54, 2))), { a: 0.3, r: 0.5 }],
   ],
 };
 
@@ -125,18 +125,18 @@ const drip = (c) => { const t = tones(c, 67, 3).map(nm); return `-:.5 ${t[2]}':.
 // 88, four in a bar, 76 bars, 3:27: the pulse (4); the tune from one horn (16); from the violas and violins, low, with the brass breathing under them (16); the shady side from a cello and a clarinet, over water (16); the
 // tune's second half, all of them (8), and its first (8); and eight bars of the pulse going away
 const nightA = {
-  name: 'The capital after dark', where: 'The brass tune over a dark, limping pulse: horns, violas, drums a long way down.', key: 'G minor', bpm: 88, bar: 4, gain: 0.95, beats: 304, cycle: 2, coast: true, big: true, marks: [0, 16, 80, 144, 208, 272],
+  name: 'The capital after dark', where: 'The brass tune over a dark, limping pulse: horns, violas, drums a long way down.', key: 'G minor', bpm: 88, bar: 4, gain: 0.62, beats: 304, cycle: 2, coast: true, big: true, marks: [0, 16, 80, 144, 208, 272],
   staves: [
     ['vcs', 0.5, seq(rep(limp(GM), 4), each(NC, limp), each(NC, limp), each(SHADE_CH, limp), each([...NC2, ...NC1], limp), each(N_END.slice(0, 4), limp), 16)], ['cp', 0.62, seq(rep(limp(GM), 2), 8, 128, each(SHADE_CH, limp), 64, each(N_END, limp))],
     ['gd', 0.46, rep(HEART, 76)], ['cb', 0.56, seq(hold([GM, GM, GM, GM, ...NC, ...NC, ...SHADE_CH, ...NC2, ...NC1, ...N_END], 4, (c) => bass(c, 29))), { a: 0.14, r: 0.4 }],
     ['hc', 0.42, seq(8, each([GM, GM, ...NC], drip), 64, each(SHADE_CH, drip), 64, each(N_END, drip))],
     ['hn', 0.72, seq(16, tr(seq(N1, N2), -12), 224), { on: [0], a: 0.08, r: 0.3 }], ['vc', 0.7, seq(16, tr(N1, -12).replace('bb4:2', 'eb4:2').replace('bb4:1.5 a4:.5', 'd4:1.5 a3:.5'), 32, 224), { on: [1], solo: true, a: 0.1 }], ['hn', 0.72, seq(48, tr(N2, -12), 224), { on: [1], a: 0.08 }],
     ['va', 0.42, seq(16, hold(NC, 4, (c) => up(c, 50, 2)), 224), { a: 0.35, r: 0.5 }],
-    ['va', 0.74, seq(80, tr(seq(N1, N2), -12), 160), { a: 0.08, r: 0.24 }], ['vn', 0.6, seq(80, 32, N2, 160), { a: 0.08, r: 0.24 }], ['vn', 0.5, seq(80, tr(N1, -12), 192), { a: 0.1 }], ['tb', 0.46, seq(80, hold(NC, 4, (c) => up(c, 45, 2)), 160), { a: 0.2, swell: 1.25 }], ['hn', 0.46, seq(80, hold(NC, 4, (c) => up(c, 55, 1)), 160), { a: 0.2 }],
-    ['vc', 0.66, seq(144, tr(SHADE.split('|').slice(0, 8).join('|'), -12), 128), { solo: true, a: 0.1, r: 0.35 }], ['cl', 0.6, seq(176, SHADE.split('|').slice(8).join('|'), 96), { a: 0.09, r: 0.3 }], ['va', 0.36, seq(144, hold(SHADE_CH, 4, (c) => up(c, 53, 2)), 96), { a: 0.4, r: 0.5 }], ['hp', 0.5, seq(144, each(SHADE_CH, quill), 96)],
-    ['cw', 0.4, seq(196, 'c4:12', 96)], ['cy', 0.34, seq(208, 'c4:32 c4:32', 32)], ['roll', 0.45, seq(200, 'd3:8', 96)],
-    ['vn', 0.72, seq(208, N2, N1, 32), { a: 0.06, r: 0.22 }], ['hn', 0.74, seq(208, tr(seq(N2, N1), -12), 32), { a: 0.06 }], ['va', 0.56, seq(208, each([...NC2, ...NC1], (c) => { const x = up(c, 56, 2); return `${x}:1.5 ${x}:.5 ${x}:2`; }), 32)], ['tb', 0.56, seq(208, hold([...NC2, ...NC1], 4, (c) => up(c, 45, 2)), 32)], ['tu', 0.56, seq(208, hold([...NC2, ...NC1], 4, (c) => bass(c, 34)), 32)],
-    ['tp', 0.5, seq(208, each([...NC2, ...NC1], (c) => `${nm(from(c.bass, 40))}:.75 ${nm(from(c.bass, 40))}':3.25`), 32)],
+    ['va', 0.8, seq(80, tr(seq(N1, N2), -12), 160), { a: 0.08, r: 0.24 }], ['vn', 0.67, seq(80, 32, N2, 160), { a: 0.08, r: 0.24 }], ['vn', 0.5, seq(80, tr(N1, -12), 192), { a: 0.1 }], ['tb', 0.39, seq(80, hold(NC, 4, (c) => up(c, 45, 2)), 160), { a: 0.2, swell: 1.25 }], ['hn', 0.39, seq(80, hold(NC, 4, (c) => up(c, 55, 1)), 160), { a: 0.2 }],
+    ['vc', 0.86, seq(144, tr(SHADE.split('|').slice(0, 8).join('|'), -12), 128), { solo: true, a: 0.1, r: 0.35 }], ['cl', 0.72, seq(176, SHADE.split('|').slice(8).join('|'), 96), { a: 0.09, r: 0.3 }], ['va', 0.29, seq(144, hold(SHADE_CH, 4, (c) => up(c, 53, 2)), 96), { a: 0.4, r: 0.5 }], ['hp', 0.34, seq(144, each(SHADE_CH, quill), 96)],
+    ['cw', 0.4, seq(196, 'c4:12', 96)], ['cy', 0.34, seq(208, 'c4:32 c4:32', 32)], ['roll', 0.38, seq(200, 'd3:8', 96)],
+    ['vn', 0.83, seq(208, N2, N1, 32), { a: 0.06, r: 0.22 }], ['hn', 0.8, seq(208, tr(seq(N2, N1), -12), 32), { a: 0.06 }], ['va', 0.48, seq(208, each([...NC2, ...NC1], (c) => { const x = up(c, 56, 2); return `${x}:1.5 ${x}:.5 ${x}:2`; }), 32)], ['tb', 0.48, seq(208, hold([...NC2, ...NC1], 4, (c) => up(c, 45, 2)), 32)], ['tu', 0.48, seq(208, hold([...NC2, ...NC1], 4, (c) => bass(c, 34)), 32)],
+    ['tp', 0.42, seq(208, each([...NC2, ...NC1], (c) => `${nm(from(c.bass, 40))}:.75 ${nm(from(c.bass, 40))}':3.25`), 32)],
     ['vn', 0.34, seq(272, 'bb4:1 g5:1.5 f5:.5 d5:1 | eb5:4 | -:8 | d5:8 | -:8'), { solo: true, a: 0.2, r: 0.8 }],
   ],
 };
@@ -147,31 +147,31 @@ const nightA = {
 const OP = 12, SET = line('Bb Eb Bb F Gm Eb Bb Bb'), REST = line('Bb Bb Eb Eb Bb Bb F F Gm Gm Eb Eb Bb Bb Ab Ab Eb Eb F F Bb Bb Bb Bb');
 const wave = (c) => { const t = tones(c, 46, 5).map(nm); return `${t[0]}:.5 ${t[1]} ${t[2]} ${t[3]} ${t[4]} ${t[3]} ${t[2]} ${t[1]}`; };
 const lipA = {
-  name: 'Where the country opens: brass', where: 'One low note at the cliff top, eight seconds of climbing, and then the whole orchestra. It settles after a minute.', key: 'B flat', bpm: 92, bar: 4, gain: 0.8, beats: 204, back: 108, cycle: 2, coast: true, big: true, marks: [0, 12, 44, 76, 108, 156],
+  name: 'Where the country opens: brass', where: 'One low note at the cliff top, eight seconds of climbing, and then the whole orchestra. It settles after a minute.', key: 'B flat', bpm: 92, bar: 4, gain: 0.6, beats: 204, back: 108, cycle: 2, coast: true, big: true, marks: [0, 12, 44, 76, 108, 156],
   staves: [
-    ['cb', 0.3, seq('bb1:12', 192), { a: 1.2, swell: 2.6 }], ['tu', 0.26, seq(4, 'bb1:4 f2:4', 192), { a: 0.8, swell: 2 }], ['roll', 0.62, seq(2, 'bb2:10', 192)], ['cw', 0.7, seq('c4:12', 192)],
-    ['va', 0.3, seq(4, 'f4+bb4:4 f4+c5:4', 192), { a: 0.6, swell: 2.4 }], ['hn', 0.6, seq(2, 'bb3:2 f4:4 c4:1 f4:3', 192), { a: 0.12, swell: 1.4 }], ['vn', 0.44, seq(6, 'f4:.5 g4 a4 bb4 c5 d5 eb5 f5 g5! a5! bb5! c6!', 192), { a: 0.03, r: 0.1, swell: 1.2 }], ['hp', 0.6, seq(8, 'f3:.25 a3 c4 eb4 f4 a4 c5 eb5 f5 a5 c5 eb5 f5 a5 c6:.5', 192)],
-    ['gd', 0.72, seq(8, "c2':1 c2:1 c2:.5 c2:.5 c2!:.5 c2!:.5", rep(WALK, 16), 'c2:4', rep("c2':4", 7), 96)], ['sn', 0.5, seq(12, rep(SIDE2, 16), 32, 96)], ['cy', 0.72, seq(12, 'c4:32 c4:16 c4:16', 'c4:4', 28, 96)],
-    ['tr', 0.88, seq(12, TUNE, 128), { a: 0.03, r: 0.14 }], ['hn', 0.86, seq(12, tr(TUNE, -12), 128), { a: 0.04 }], ['vn', 0.76, seq(12, HIGH, 128), { a: 0.06 }], ['va', 0.62, seq(12, each(CH, (c) => { const x = up(c, 58, 2); return `${x}:1.5 ${x}:.5 ${x}:2`; }), 128)],
-    ['tb', 0.76, seq(12, each(CH, (c) => punch(c, 46, 2)), 128), { a: 0.03, r: 0.12 }], ['tu', 0.72, seq(12, hold(CH, 4, (c) => bass(c, 34)), 128)], ['cb', 0.66, seq(12, hold(CH, 4, (c) => bass(c, 29)), 128)], ['vcs', 0.62, seq(12, each(CH, run), 128)], ['tp', 0.72, seq(12, each(CH, kettle), 128)],
+    ['cb', 0.34, seq('bb1:12', 192), { a: 1.2, swell: 2.6 }], ['tu', 0.3, seq(4, 'bb1:4 f2:4', 192), { a: 0.8, swell: 2 }], ['roll', 0.71, seq(2, 'bb2:10', 192)], ['cw', 0.8, seq('c4:12', 192)],
+    ['va', 0.34, seq(4, 'f4+bb4:4 f4+c5:4', 192), { a: 0.6, swell: 2.4 }], ['hn', 0.69, seq(2, 'bb3:2 f4:4 c4:1 f4:3', 192), { a: 0.12, swell: 1.4 }], ['vn', 0.51, seq(6, 'f4:.5 g4 a4 bb4 c5 d5 eb5 f5 g5! a5! bb5! c6!', 192), { a: 0.03, r: 0.1, swell: 1.2 }], ['hp', 0.69, seq(8, 'f3:.25 a3 c4 eb4 f4 a4 c5 eb5 f5 a5 c5 eb5 f5 a5 c6:.5', 192)],
+    ['gd', 0.58, seq(8, "c2':1 c2:1 c2:.5 c2:.5 c2!:.5 c2!:.5", rep(WALK, 16), 'c2:4', rep("c2':4", 7), 96)], ['sn', 0.4, seq(12, rep(SIDE2, 16), 32, 96)], ['cy', 0.58, seq(12, 'c4:32 c4:16 c4:16', 'c4:4', 28, 96)],
+    ['tr', 0.95, seq(12, TUNE, 128), { a: 0.03, r: 0.14 }], ['hn', 0.93, seq(12, tr(TUNE, -12), 128), { a: 0.04 }], ['vn', 0.64, seq(12, HIGH, 128), { a: 0.06 }], ['va', 0.5, seq(12, each(CH, (c) => { const x = up(c, 58, 2); return `${x}:1.5 ${x}:.5 ${x}:2`; }), 128)],
+    ['tb', 0.61, seq(12, each(CH, (c) => punch(c, 46, 2)), 128), { a: 0.03, r: 0.12 }], ['tu', 0.58, seq(12, hold(CH, 4, (c) => bass(c, 34)), 128)], ['cb', 0.53, seq(12, hold(CH, 4, (c) => bass(c, 29)), 128)], ['vcs', 0.5, seq(12, each(CH, run), 128)], ['tp', 0.58, seq(12, each(CH, kettle), 128)],
     ['vn', 0.5, seq(76, 'd5:4 | eb5:4 | d5:4 | c5:4 | bb4:4 | g4:4 | f4:8', 96), { a: 0.2, r: 0.6 }], ['va', 0.5, seq(76, hold(SET, 4, (c) => up(c, 55, 2)), 96), { a: 0.25, r: 0.6 }], ['hn', 0.5, seq(76, 8, 'bb3:1 g4:1.5 f4:.5 d4:1 | c4:4 | -:4 | -:4 | bb3:8', 96), { a: 0.12, r: 0.5 }], ['cb', 0.44, seq(76, hold(SET, 4, (c) => bass(c, 29)), 96), { a: 0.2, r: 0.6 }], ['hp', 0.5, seq(76, each(SET, wave), 96)],
     /* the quiet */
-    ['cb', 0.36, seq(108, hold(REST, 4, (c) => bass(c, 29))), { a: 0.8, r: 1.4 }], ['vn', 0.26, seq(108, 'f5:16 d5:16', 8, 'bb4:8 eb5:16 c5:8 d5:16', 8), { solo: true, a: 1.8, r: 2.6 }], ['va', 0.26, seq(108, hold(REST, 4, (c) => up(c, 53, 2))), { a: 1.4, r: 2 }],
-    ['hp', 0.5, seq(108, 8, 'bb3:1 g4:1.5 f4:.5 d4:5', 8, 'f3:1 c4:1 f4:6', 8, 'eb4:1 g4:1 bb4:6', 8, 'ab3:1 eb4:1 c5:6', 8, 'f4:1 c5:7', 'bb3:1 g4:1.5 f4:.5 d4:5', 8), { on: [0] }], ['hp', 0.5, seq(108, 'bb2:1 f3:1 d4:6', 8, 'eb3:1 bb3:1 g4:6', 8, 'g3:1 d4:1 bb4:6', 24, 'eb3:1 bb3:1 g4:6', 8, 'bb3:1 g4:1.5 f4:.5 d4:13'), { on: [1] }],
-    ['hn', 0.34, seq(108, 40, 'bb3:1 g4:1.5 f4:.5 d4:5', 48), { on: [1], a: 0.25, r: 0.9 }],
+    ['cb', 0.47, seq(108, hold(REST, 4, (c) => bass(c, 29))), { a: 0.8, r: 1.4 }], ['vn', 0.34, seq(108, 'f5:16 d5:16', 8, 'bb4:8 eb5:16 c5:8 d5:16', 8), { solo: true, a: 1.8, r: 2.6 }], ['va', 0.34, seq(108, hold(REST, 4, (c) => up(c, 53, 2))), { a: 1.4, r: 2 }],
+    ['hp', 0.65, seq(108, 8, 'bb3:1 g4:1.5 f4:.5 d4:5', 8, 'f3:1 c4:1 f4:6', 8, 'eb4:1 g4:1 bb4:6', 8, 'ab3:1 eb4:1 c5:6', 8, 'f4:1 c5:7', 'bb3:1 g4:1.5 f4:.5 d4:5', 8), { on: [0] }], ['hp', 0.65, seq(108, 'bb2:1 f3:1 d4:6', 8, 'eb3:1 bb3:1 g4:6', 8, 'g3:1 d4:1 bb4:6', 24, 'eb3:1 bb3:1 g4:6', 8, 'bb3:1 g4:1.5 f4:.5 d4:13'), { on: [1] }],
+    ['hn', 0.44, seq(108, 40, 'bb3:1 g4:1.5 f4:.5 d4:5', 48), { on: [1], a: 0.25, r: 0.9 }],
   ],
 };
 // 150, three in a bar: 21 beats to open, the tune (96), twelve bars down (36), and 96 that go round
 const SB = line('D D G G D D A A G G D D'), RB = line('D D D D G G G G D D D D A A A A Bm Bm Bm Bm G G G G C C G G D D D D');
 const lipB = {
-  name: 'Where the country opens: strings', where: 'The same moment, led by strings in three: harp and violins lift off, and the horns come in under them. It settles after a minute.', key: 'D', bpm: 150, bar: 3, gain: 0.9, beats: 249, back: 153, cycle: 2, coast: true, big: true, marks: [0, 21, 69, 117, 153, 201],
+  name: 'Where the country opens: strings', where: 'The same moment, led by strings in three: harp and violins lift off, and the horns come in under them. It settles after a minute.', key: 'D', bpm: 150, bar: 3, gain: 0.68, beats: 249, back: 153, cycle: 2, coast: true, big: true, marks: [0, 21, 69, 117, 153, 201],
   staves: [
-    ['cb', 0.3, seq('d2:21', 228), { a: 1.4, swell: 2.4 }], ['va', 0.26, seq(3, 'a3+d4:6 b3+e4:6 c#4+e4:6', 228), { a: 0.7, swell: 2 }], ['vn', 0.3, seq(6, 'a4:3 b4:3 c#5:3 d5:1 e5:1 f#5:1 g5:.5 a5 b5! c#6! d6! c#6!', 228), { a: 0.08, r: 0.14, swell: 1.4 }], ['hp', 0.66, seq(3, each(line('D G A'), (c) => { const t = tones(c, 50, 6).map(nm); return `${t.join(':.5 ')}:.5 ${t.slice().reverse().join(':.5 ')}:.5`; }), 228)], ['cw', 0.6, seq(3, 'c4:18', 228)], ['hn', 0.5, seq(9, 'd4:6 e4:6', 228), { a: 0.3, swell: 1.5 }], ['roll', 0.5, seq(12, 'a2:9', 228)],
-    ['vn', 0.84, seq(21, SWING, 132), { a: 0.045, r: 0.16 }], ['va', 0.76, seq(21, tr(SWING, -12), 132), { a: 0.05, r: 0.16 }], ['hn', 0.76, seq(21, hold(SW, 3, (c) => up(c, 54, 2)), 132), { a: 0.07 }], ['tr', 0.62, seq(21, 48, tr(seq(B3, B4), -12), 132), { a: 0.04 }],
-    ['vcs', 0.62, seq(21, each(SW, whirl), 132)], ['cb', 0.64, seq(21, hold(SW, 3, (c) => bass(c, 29)), 132)], ['tb', 0.54, seq(21, hold(SW, 3, (c) => up(c, 45, 2)), 132)], ['hp', 0.56, seq(21, each(SW, spin), 132)], ['gd', 0.56, seq(21, rep(BEAT, 32), 132)], ['tp', 0.56, seq(21, each(SW, (c) => `${nm(from(c.bass, 40))}!:3`), 132)], ['cy', 0.62, seq(21, 'c4:48 c4:24 c4:24', 132)], ['tu', 0.52, seq(21, 48, hold(SW2, 3, (c) => bass(c, 34)), 132)],
+    ['cb', 0.28, seq('d2:21', 228), { a: 1.4, swell: 2.4 }], ['va', 0.3, seq(3, 'a3+d4:6 b3+e4:6 c#4+e4:6', 228), { a: 0.7, swell: 2 }], ['vn', 0.34, seq(6, 'a4:3 b4:3 c#5:3 d5:1 e5:1 f#5:1 g5:.5 a5 b5! c#6! d6! c#6!', 228), { a: 0.08, r: 0.14, swell: 1.4 }], ['hp', 0.42, seq(3, each(line('D G A'), (c) => { const t = tones(c, 50, 6).map(nm); return `${t.join(':.5 ')}:.5 ${t.slice().reverse().join(':.5 ')}:.5`; }), 228)], ['cw', 0.69, seq(3, 'c4:18', 228)], ['hn', 0.57, seq(9, 'd4:6 e4:6', 228), { a: 0.3, swell: 1.5 }], ['roll', 0.44, seq(12, 'a2:9', 228)],
+    ['vn', 0.94, seq(21, SWING, 132), { a: 0.045, r: 0.16 }], ['va', 0.85, seq(21, tr(SWING, -12), 132), { a: 0.05, r: 0.16 }], ['hn', 0.61, seq(21, hold(SW, 3, (c) => up(c, 54, 2)), 132), { a: 0.07 }], ['tr', 0.69, seq(21, 48, tr(seq(B3, B4), -12), 132), { a: 0.04 }],
+    ['vcs', 0.5, seq(21, each(SW, whirl), 132)], ['cb', 0.51, seq(21, hold(SW, 3, (c) => bass(c, 29)), 132)], ['tb', 0.43, seq(21, hold(SW, 3, (c) => up(c, 45, 2)), 132)], ['hp', 0.45, seq(21, each(SW, spin), 132)], ['gd', 0.45, seq(21, rep(BEAT, 32), 132)], ['tp', 0.45, seq(21, each(SW, (c) => `${nm(from(c.bass, 40))}!:3`), 132)], ['cy', 0.5, seq(21, 'c4:48 c4:24 c4:24', 132)], ['tu', 0.42, seq(21, 48, hold(SW2, 3, (c) => bass(c, 34)), 132)],
     ['vn', 0.46, seq(117, 'f#5:6 | d5:6 | a4:1 f#5:2 | e5:3 | c#5:6 | b4:6 | a4:6', 96), { a: 0.2, r: 0.6 }], ['va', 0.46, seq(117, hold(SB, 3, (c) => up(c, 54, 2)), 96), { a: 0.25, r: 0.6 }], ['cb', 0.44, seq(117, hold(SB, 3, (c) => bass(c, 29)), 96), { a: 0.2, r: 0.6 }], ['hp', 0.5, seq(117, each(SB, spin), 96)],
-    ['cb', 0.34, seq(153, hold(RB, 3, (c) => bass(c, 29))), { a: 0.8, r: 1.4 }], ['vn', 0.26, seq(153, 'a5:24', 6, 'f#5:18 d5:24', 6, 'e5:12 d5:6'), { solo: true, a: 1.8, r: 2.4 }], ['va', 0.26, seq(153, hold(RB, 3, (c) => up(c, 54, 2))), { a: 1.4, r: 2 }],
-    ['hp', 0.52, seq(153, 6, 'd4:1 b4:2 a4:3', 'g3:1 d4:1 b4:10', 6, 'a3:1 f#4:5', 'a3:1 e4:1 c#5:10 b3:1 f#4:1 d5:10', 'g3:1 b3:1 g4:10 c4:1 g4:5 b3:1 g4:5', 'd4:1 b4:2 a4:2 f#4:7')], ['hn', 0.32, seq(153, 66, 'd4:3 b3:3', 24), { on: [1], a: 0.4, r: 1 }],
+    ['cb', 0.44, seq(153, hold(RB, 3, (c) => bass(c, 29))), { a: 0.8, r: 1.4 }], ['vn', 0.34, seq(153, 'a5:24', 6, 'f#5:18 d5:24', 6, 'e5:12 d5:6'), { solo: true, a: 1.8, r: 2.4 }], ['va', 0.34, seq(153, hold(RB, 3, (c) => up(c, 54, 2))), { a: 1.4, r: 2 }],
+    ['hp', 0.68, seq(153, 6, 'd4:1 b4:2 a4:3', 'g3:1 d4:1 b4:10', 6, 'a3:1 f#4:5', 'a3:1 e4:1 c#5:10 b3:1 f#4:1 d5:10', 'g3:1 b3:1 g4:10 c4:1 g4:5 b3:1 g4:5', 'd4:1 b4:2 a4:2 f#4:7')], ['hn', 0.42, seq(153, 66, 'd4:3 b3:3', 24), { on: [1], a: 0.4, r: 1 }],
   ],
 };
 
