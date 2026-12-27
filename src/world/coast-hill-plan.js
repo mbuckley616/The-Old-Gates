@@ -74,7 +74,7 @@ const seg = (x, z, a, b) => { const dx = b.x - a.x, dz = b.z - a.z, l = dx * dx 
 function pin(x, z) {
   if (x <= BOX[0] || x >= 634 || z <= BOX[2] || z >= BOX[3]) return P.own(x, z);
   /* the Court’s north side */
-  if (x < 494 && x > 112 && z > -476) return 36; if (x > 384 && x < 492 && z > -487) return 36;
+  if (x < 494 && z > (x < 372 ? -471 : -476)) return 36; if (x > 384 && x < 492 && z > -487) return 36;
   /* the walls: what is under one, then what is over it. It leans for two metres behind the face, where a slab covers it */
   let lo = null, hi = null;
   for (const w of WALLS) if (!off(x, z, w.box, 8)) for (let i = 1; i < w.pts.length; i++) { const a = w.pts[i - 1], b = w.pts[i]; if (Math.min(a.x, b.x) > x + 8 || Math.max(a.x, b.x) < x - 8 || Math.min(a.z, b.z) > z + 8 || Math.max(a.z, b.z) < z - 8) continue; const q = seg(x, z, a, b); if (q.out > 0.6) continue; const y = lerp(a.y, b.y, q.t), f = lerp(a.f, b.f, q.t); if (y - f < 0.5) continue; if (q.o >= -3 && q.o <= 2.1) lo = lo === null ? f : Math.min(lo, f); else if (q.o > 2.1 && q.o < 5.2) hi = y; }

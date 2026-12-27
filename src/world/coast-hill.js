@@ -17,17 +17,18 @@ import { S as SAVE } from '../game/state.js';
 
 const { RIDE, CROWN, SHORE, DOWN, UPPATH, LEG, spanX, line, near } = H;
 const crossing = (x, z) => near(DOWN, x, z).d < 3 || near(UPPATH, x, z).d < 3;
-const row = (L, i, step, side) => ({ pts: line(L, i[0], i[1], step), wide: L.half * 2 + 0.6, sides: side });
+const row = (L, i, step, side) => ({ width: [11, 15.5], yard: [2.2, 3.4], storeys: [2, 4], pts: line(L, i[0], i[1], step), wide: L.half * 2 + 0.6, sides: side });
 function houses(g, zone) {
   return lay(g, zone, { id: 'hill', look: 'hill', bounds: [116, 566, -674, -474], keep: [{ x: H.M.x, z: H.M.z, r: 47 }, [408, 452, -536, -474]],
     ok: (x, z) => !crossing(x, z), open: (x, z) => x > 556 || (x > 482 && z < -600) || z > -470,
     streets: [{ pts: [[372, -470], [488, -470]], wide: 12, sides: 'left', look: 'avenue', depth: [10.4, 11.4], shops: 0.4, arcade: false },
-      row(RIDE, spanX('a', 188, 338), 12, 'right'), row(RIDE, spanX('b', 184, 282), 11, 'left'), row(RIDE, spanX('b', 390, 464), 12, 'left'), row(CROWN, [5, CROWN.length - 1], 11, 'both'), row(SHORE, [15, SHORE.length - 1], 12, 'right')] });
+      row(RIDE, spanX('a', 188, 338), 17, 'right'), row(RIDE, spanX('b', 184, 282), 17, 'left'), row(RIDE, spanX('b', 390, 464), 25, 'left'), row(CROWN, [4, CROWN.length - 1], 33, 'both'), row(SHORE, [15, SHORE.length - 1], 18, 'right')] });
 }
 /* the hill is grass but for its lanes, the Court’s north side and what stands about the top */
 function paint(T) {
   T.grass([[104, -477], [494, -477], [648, -477], [648, -690], [104, -690]]);
-  for (const L of H.LANES) T.stroke(T.pts(L.map((q) => [q.x, q.z])), L.half * 2 + 1, '#700000', 0.8);
+  for (const L of H.LANES) T.stroke(T.pts(L.map((q) => [q.x, q.z])), L.half * 2 + 0.6, '#00c800', 0.4);
+  for (const w of H.WALLS) if (w.walk) T.stroke(T.pts(w.pts.map((q) => [q.x + q.nx * 2.4, q.z + q.nz * 2.4])), 4.6, '#00c800', 0.4);   /* and the way along each wall’s top */
   T.disc(H.M.x, H.M.z, 40, '#00c000', 0.5); T.bare([{ box: [386, 490, -490, -474] }]);
 }
 function build(g, zone) {
