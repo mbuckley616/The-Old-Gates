@@ -447,7 +447,7 @@ export const Ride = {
     if (m.own && this.phase === 'on') { const dx = p.pos.x - m.pos.x, dz = p.pos.z - m.pos.z, l = Math.hypot(dx, dz); if (l > 0.004 && l < 1 && !G.foes.some((f) => !f.dead && f.zone === m.zone && f.dist(m) < 3)) { const a = dx * m.fx + dz * m.fz; if (m.v < 2.6) /* at any more than a walk it is not put off its line: they are off it (game/makeway.js) */ { m.pos.x += dx; m.pos.z += dz; if (a < 0) m.v = Math.min(m.v, 0.5); } } }
     if (this.whinny > 0 && G.t >= this.whinny) { this.whinny = -1; say('horse_whinny', (this.mine || m).pos, 0.8); }
     for (const o of this.all) if (o !== m || !this.phase) o.alone(dt, G.started ? p : null);
-    if (!this.phase) { if (ctl && !m.own && p.mode === 'move' && !p.spell && !G.schools && I.pressed('spell')) this.whistle(); this.show(null); return; }
+    if (!this.phase) { if (ctl && !m.own && p.mode === 'move' && !p.spell && !S.c.schools && I.pressed('spell')) this.whistle(); this.show(null); return; }
     /* whatever takes you off your feet takes you off its back */
     if (p.dead || p.down || p.zone !== m.zone || (p.mode !== 'ride' && p.mode !== 'hurt' && p.mode !== 'stagger')) { this.off(); m.alone(dt, p); this.show(null); return; }
     p.mode = 'ride'; p.act = null; p.block = false; p.armed = false; p.keepOut = false; p.target = null; p.sneak = false; I.clear('lock');

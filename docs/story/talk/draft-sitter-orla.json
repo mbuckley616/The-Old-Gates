@@ -1,0 +1,1471 @@
+{
+ "name": "Orla, by the lake",
+ "title": "Draft, 27 Dec. The shore of Ironhaven’s lake, facing a drowned spire. One tent, one pot, one chair. She has waited thirty years for the stone on top of it to wake. After you have been to the bottom of the Vault, it will wake for you.",
+ "kind": "draft",
+ "order": 121,
+ "build": "",
+ "at": "2026-12-27T22:00:00.000Z",
+ "src": "docs/story/talk/draft-sitter-orla.json",
+ "starts": [
+  {
+   "when": "The first time",
+   "to": "first"
+  },
+  {
+   "when": "You come back, and the stone has not woken",
+   "to": "back"
+  },
+  {
+   "when": "You have just touched the stone, too early, and it was cold",
+   "to": "cold"
+  },
+  {
+   "when": "The stone has woken for you, and you come back to her camp",
+   "to": "asleep"
+  },
+  {
+   "when": "You said nothing: your next visit",
+   "to": "chair"
+  },
+  {
+   "when": "You said nothing: later visits",
+   "to": "tar"
+  },
+  {
+   "when": "You said nothing, and have found the fountain’s stone: once",
+   "to": "falls"
+  }
+ ],
+ "nodes": {
+  "first": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She has on a blue coat that was once a very good one. The one chair faces the water."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "You’re stood in front of it."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "In front of what?",
+     "to": "what",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You step aside.)",
+     "to": "aside",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "aside": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She looks past you a while longer."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "There. Sit on something. Not the chair."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What are you looking at?",
+     "to": "what",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "what": {
+   "say": [
+    {
+     "when": "New",
+     "text": "The spire. The top of it’s a stone. The rest is a church, under the lake, and I’m the only one who still turns up."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What are you waiting for?",
+     "to": "wake",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Wen says there’s a room for you.",
+     "to": "wen",
+     "when": "Wen has asked you, and you have not said it yet",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Hodge gave me this for you.",
+     "to": "letter",
+     "when": "you have the letter",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Bartle sent you these.",
+     "to": "things",
+     "when": "you have his blankets and oil",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "One woke for me. In the vale.",
+     "to": "whose",
+     "when": "the ring fort’s stone has woken, and you have not told her",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "How long have you been here?",
+     "to": "thirty",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll go up.",
+     "to": "climb",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "wake": {
+   "say": [
+    {
+     "when": "New",
+     "text": "For it to wake."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "And then?",
+     "to": "then",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "How long have you been here?",
+     "to": "thirty",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll go up.",
+     "to": "climb",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "then": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Then I’ll know, won’t I?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Wen says there’s a room for you.",
+     "to": "wen",
+     "when": "Wen has asked you, and you have not said it yet",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Hodge gave me this for you.",
+     "to": "letter",
+     "when": "you have the letter",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Bartle sent you these.",
+     "to": "things",
+     "when": "you have his blankets and oil",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "One woke for me. In the vale.",
+     "to": "whose",
+     "when": "the ring fort’s stone has woken, and you have not told her",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "How long have you been here?",
+     "to": "thirty",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll go up.",
+     "to": "climb",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "thirty": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Thirty years at the thaw. Everybody pulls that face. Have some soup, it helps with the face."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Wen says there’s a room for you.",
+     "to": "wen",
+     "when": "Wen has asked you, and you have not said it yet",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Hodge gave me this for you.",
+     "to": "letter",
+     "when": "you have the letter",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Bartle sent you these.",
+     "to": "things",
+     "when": "you have his blankets and oil",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "One woke for me. In the vale.",
+     "to": "whose",
+     "when": "the ring fort’s stone has woken, and you have not told her",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll go up.",
+     "to": "climb",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "wen": {
+   "say": [
+    {
+     "when": "New",
+     "text": "There’s always a room. Tell her one more winter. When it’s woken I’ll be glad of a bed."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "She can’t keep it much longer.",
+     "to": "longer",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "She has children now.",
+     "to": "children",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll tell her.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "longer": {
+   "say": [
+    {
+     "when": "New",
+     "text": "I’d look a fool, wouldn’t I, if I went home and it woke the week after?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "And if it doesn’t wake?",
+     "to": "if",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll tell her.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "if": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She takes the lid off the pot, and looks, and puts it back."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Does that smell as if it’s catching, to you?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Hodge gave me this for you.",
+     "to": "letter",
+     "when": "you have the letter",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Bartle sent you these.",
+     "to": "things",
+     "when": "you have his blankets and oil",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "One woke for me. In the vale.",
+     "to": "whose",
+     "when": "the ring fort’s stone has woken, and you have not told her",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "How long have you been here?",
+     "to": "thirty",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll go up.",
+     "to": "climb",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "children": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Has she? She was eight when I looked last. She wouldn’t touch a crust. Does she eat her crusts now?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "She eats the children’s.",
+     "to": "crusts",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "She’d like to see you.",
+     "to": "longer",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "crusts": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She stirs a pot that does not need it."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Does she?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ll tell her you asked.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll go up.",
+     "to": "climb",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "letter": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She looks at the writing, and puts it in a tin with the others. None of them has been opened."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "That’s Wen. She presses harder every year."
+    }
+   ],
+   "does": [
+    "The letter goes into her tin"
+   ],
+   "opts": [
+    {
+     "label": "Aren’t you going to read it?",
+     "to": "read",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Wen says there’s a room for you.",
+     "to": "wen",
+     "when": "Wen has asked you, and you have not said it yet",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Bartle sent you these.",
+     "to": "things",
+     "when": "you have his blankets and oil",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "One woke for me. In the vale.",
+     "to": "whose",
+     "when": "the ring fort’s stone has woken, and you have not told her",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "How long have you been here?",
+     "to": "thirty",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll go up.",
+     "to": "climb",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "read": {
+   "say": [
+    {
+     "when": "New",
+     "text": "I’m saving them. You don’t eat your stores in the autumn."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Wen says there’s a room for you.",
+     "to": "wen",
+     "when": "Wen has asked you, and you have not said it yet",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Bartle sent you these.",
+     "to": "things",
+     "when": "you have his blankets and oil",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "One woke for me. In the vale.",
+     "to": "whose",
+     "when": "the ring fort’s stone has woken, and you have not told her",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "How long have you been here?",
+     "to": "thirty",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll go up.",
+     "to": "climb",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "things": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She counts the oil first."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "How’s Bartle? No, don’t tell me, he’s cleaned the floor.\n\nIf you come again, bring onions. I’ve been describing them to the pot."
+    }
+   ],
+   "does": [
+    "You give her two Wool Blankets and the Lamp Oil"
+   ],
+   "opts": [
+    {
+     "label": "Wen says there’s a room for you.",
+     "to": "wen",
+     "when": "Wen has asked you, and you have not said it yet",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Hodge gave me this for you.",
+     "to": "letter",
+     "when": "you have the letter",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "One woke for me. In the vale.",
+     "to": "whose",
+     "when": "the ring fort’s stone has woken, and you have not told her",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "How long have you been here?",
+     "to": "thirty",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll go up.",
+     "to": "climb",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "whose": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Where? Whose?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Hodge’s.",
+     "to": "hodge",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "The one in the ring fort.",
+     "to": "hodge",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "hodge": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She laughs until she has to hold on to the tent pole. Then she looks at the spire."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Hodge! He eats his dinner off it.\n\nSo they’ve started. One more winter, then."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Wen says there’s a room for you.",
+     "to": "wen",
+     "when": "Wen has asked you, and you have not said it yet",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Hodge gave me this for you.",
+     "to": "letter",
+     "when": "you have the letter",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Bartle sent you these.",
+     "to": "things",
+     "when": "you have his blankets and oil",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "How long have you been here?",
+     "to": "thirty",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll go up.",
+     "to": "climb",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "climb": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Swim it by day. There are drowned men in there, and they’re worse after dark.\n\nYou can’t have the boat."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Why can’t I have the boat?",
+     "to": "boat",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "boat": {
+   "say": [
+    {
+     "when": "New",
+     "text": "It’s for when it wakes. I’m not turning up to it wet."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "back": {
+   "say": [
+    {
+     "when": "New · you have not been up",
+     "text": "Go on, then. It won’t come to you. I’ve tried that."
+    },
+    {
+     "when": "New · you have, and it was cold",
+     "text": "You can try it again. I’d give it a year."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Wen says there’s a room for you.",
+     "to": "wen",
+     "when": "Wen has asked you, and you have not said it yet",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Hodge gave me this for you.",
+     "to": "letter",
+     "when": "you have the letter",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Bartle sent you these.",
+     "to": "things",
+     "when": "you have his blankets and oil",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "One woke for me. In the vale.",
+     "to": "whose",
+     "when": "the ring fort’s stone has woken, and you have not told her",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "How long have you been here?",
+     "to": "thirty",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll go up.",
+     "to": "climb",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "cold": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She is holding out a bowl before you have sat down."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Cold? Join the queue."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Who else is in it?",
+     "to": "queue",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You take the soup.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "queue": {
+   "say": [
+    {
+     "when": "New",
+     "text": "You’re behind me."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You take the soup.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "asleep": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She is asleep in the chair, facing the spire, with the lamp lit. As you come up she opens one eye, and looks at your boots."
+    }
+   ],
+   "say": [
+    {
+     "when": "New · you have met her",
+     "text": "You’re dry. Didn’t you go?"
+    },
+    {
+     "when": "New · you have never met her",
+     "text": "You’re dry. Nobody comes off that dry."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I went up. It was cold.",
+     "to": "soup",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You hold out your hands to the fire.)",
+     "to": "soup",
+     "when": "",
+     "does": [],
+     "act": true
+    },
+    {
+     "label": "I went up. It woke.",
+     "to": "told",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "soup": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She gives you the big bowl."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Cold? Join the queue."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You eat the soup.)",
+     "to": "mark",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "mark": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Give me that map. There’s one on the Coast, in the capital. They built it into a fountain, and the fountain’s never run. You can’t put a tent up in a square."
+    }
+   ],
+   "does": [
+    "The fountain is marked on your map"
+   ],
+   "opts": [
+    {
+     "label": "What happens, when one wakes?",
+     "to": "knew",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Thank you for the soup.",
+     "to": "thanks",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "knew": {
+   "say": [
+    {
+     "when": "New",
+     "text": "If I knew that, I’d be at home."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Thank you for the soup.",
+     "to": "thanks",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "thanks": {
+   "say": [
+    {
+     "when": "New",
+     "text": "One more winter. You’ll see. You want to be here for it."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "told": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She does not get up."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "How long had you your hand on it?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Not long.",
+     "to": "row",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I only touched it.",
+     "to": "row",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "row": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She takes the oars down and does not ask you to come. You watch her lamp go up the spire, and stay there, and a long time after come down."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "It’s cold."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’m sorry.",
+     "to": "sorry",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You begin to take down the tent.)",
+     "to": "tent",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "sorry": {
+   "say": [
+    {
+     "when": "New",
+     "text": "What for? You were only passing."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You begin to take down the tent.)",
+     "to": "tent",
+     "when": "",
+     "does": [],
+     "act": true
+    },
+    {
+     "label": "(You wait.)",
+     "to": "tin",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "tent": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Leave that. I put it up."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You leave it.)",
+     "to": "tin",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "tin": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She has turned the chair round. She opens the tin of letters and begins with the oldest."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Wen says the room looks on the lake. She says so in the first one."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "There’s this one, too.",
+     "to": "last",
+     "when": "you still have the letter",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I could walk with you.",
+     "to": "walk",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You leave her to read.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "last": {
+   "say": [
+    {
+     "when": "New",
+     "text": "That goes at the back."
+    }
+   ],
+   "does": [
+    "The letter goes into her tin"
+   ],
+   "opts": [
+    {
+     "label": "I could walk with you.",
+     "to": "walk",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You leave her to read.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "walk": {
+   "say": [
+    {
+     "when": "New",
+     "text": "I know where Ironhaven is. I’ve been looking at it for thirty years."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You leave her to read.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "chair": {
+   "tell": [
+    {
+     "when": "",
+     "text": "There are more blankets than there were, and a second chair beside hers, facing the same way."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "That’s yours, for when it wakes. You’ll want to be sat down."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ve onions.",
+     "to": "onions",
+     "when": "you have onions",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ve another blanket.",
+     "to": "blanket",
+     "when": "you have one",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Wen has let the room.",
+     "to": "let",
+     "when": "you have seen it, and have not told her",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "How are you keeping?",
+     "to": "keep",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "onions": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Look at that. I’d been telling it they were red."
+    }
+   ],
+   "does": [
+    "You give her the onions"
+   ],
+   "opts": [
+    {
+     "label": "How are you keeping?",
+     "to": "keep",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "blanket": {
+   "say": [
+    {
+     "when": "New",
+     "text": "On the pile. That’s the draught from the north seen to. There’s only the other three."
+    }
+   ],
+   "does": [
+    "You give her a Wool Blanket"
+   ],
+   "opts": [
+    {
+     "label": "How are you keeping?",
+     "to": "keep",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "keep": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Two herons on the spire this morning. That’s a good sign. I’ve a list of them."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "let": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She moves the second chair a little nearer the fire."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Good. A room wants using."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "How are you keeping?",
+     "to": "keep",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "tar": {
+   "tell": [
+    {
+     "when": "",
+     "text": "There are more blankets again. The boat is black with new tar."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Don’t lean on the boat, it’s wet. I do it every year. I want it ready."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ve onions.",
+     "to": "onions",
+     "when": "you have onions",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ve another blanket.",
+     "to": "blanket",
+     "when": "you have one",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Wen has let the room.",
+     "to": "let",
+     "when": "you have seen it, and have not told her",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "How are you keeping?",
+     "to": "keep",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "falls": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Cold? Don’t say, it’s all over your face.\n\nGive me the map. There was a man of ours behind the great falls, on the Coast, who wrote that his bread was never dry."
+    }
+   ],
+   "does": [
+    "The place behind the great falls is marked on your map"
+   ],
+   "opts": [
+    {
+     "label": "Is he still there?",
+     "to": "wrote",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You take the soup.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "wrote": {
+   "say": [
+    {
+     "when": "New",
+     "text": "He’s stopped writing."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You take the soup.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  }
+ }
+}

@@ -1,8 +1,9 @@
 # The sitters: where you earn the moves, and what the mages' guild is
 
-**A proposal. Not approved.** The writers' room, session 12, 27 Dec 2026, on Michael's words of that morning: you still have to earn the skills, and
-the mages' guild might help you find where. The argument is in [the minutes](sessions/012-minutes.md). All three writers ended here. Every name and
-line is a draft.
+**Approved: Michael's A, 27 Dec 2026,** on the control room (the writers' room's session 12), with one note: "Choosing A, but also dropping a small note that actually the Hares were
+meant to be mounts like Horses". So the hare below is somebody's mount, saddled. It came from his words of that morning: you still have to earn the skills, and the mages'
+guild might help you find where. The argument is in [the minutes](sessions/012-minutes.md). Every name and line is a draft; the lines are in
+[the-sitters-lines.md](the-sitters-lines.md) (Session 3812).
 
 ## In one sentence
 > The mages' guild is the people who have sat beside the old stones for years, waiting for one to wake; and then one wakes for you.
@@ -10,7 +11,7 @@ line is a draft.
 ## The four places, in the order you reach them
 | | The move | Where | What you do | Why there |
 |---|---|---|---|---|
-| 1 | **The magic sprint** | The ring fort, in the vale, after the Wind gate | A hare as big as a horse has bolted from the burned village. Chase her on foot: shut gates, cut corners, corner her against the stone | You cannot outrun her. Touch the stone and you can |
+| 1 | **The magic sprint** | The ring fort, in the vale, after the Wind gate | A saddled hare as big as a horse has bolted from the burned village. Chase her on foot: shut gates, cut corners, corner her against the stone | You cannot outrun her. Touch the stone and you can |
 | 2 | **Skating over water** | A drowned spire in Ironhaven's lake, after the Vault | Swim out, climb it. The drowned dead gather in the water below. Touch the stone and leave over their heads | The only dry way off is the way you make |
 | 3 | **The water spout** | A fountain in the Coast's capital that has never run | Its stone was laid face down. Open three sluices on the roofs, turn it over, touch it, and be thrown up onto a balcony, into somebody's dinner | It does to you what you will do |
 | 4 | **Turning to water** | Behind the Coast's great falls | A creature of ice holds a narrow passage. Get past it to the stone, touch it, then stand still and let its charge go through you | Nowhere to step aside |

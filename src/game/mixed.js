@@ -22,6 +22,7 @@ import { Looks } from '../fx/schoolfx.js';
 import { drawBurst, drawSpout, noSpout } from '../fx/spoutfx.js';
 import { Course, COURSE } from '../world/mixcourse.js';
 import { MixPage } from '../ui/mixpage.js';
+import { moveSet, setMove } from './earned.js';   /* and in the game itself, what has been earned (Session 3809) */
 import { Four } from './mixfour.js';   /* shadow's and light's jump, wind's and water's dodge (Session 3699) */
 
 const V3 = THREE.Vector3;
@@ -39,14 +40,17 @@ export const BURST = { secs: 0.25, speed: 32, out: 9, cost: 14, wait: 0.4, dmg: 
 export const HOLD = { secs: 0.5, show: 0.15 };
 
 export const Mixed = {
-  S: null, four: Four, page: false, on: false, set: { ...SETS[0].set }, prev: null, chosen: false, spout: null, burstT: -9, lifted: false, fresh: false, key: null, run: null,
+  S: null, four: Four, earned: false, page: false, on: false, set: { ...SETS[0].set }, prev: null, chosen: false, spout: null, burstT: -9, lifted: false, fresh: false, key: null, run: null,
   init(schools, ui) { this.S = schools; Four.init(schools, this); MixPage.init(this, ui); },
   /* the link is opened, or left. What was chosen on the page is kept until the page is loaded again, through a death too */
-  begin(b) {
-    this.page = !!(b && b.mix); this.on = this.page; this.prev = null; this.key = null; this.spout = null; this.lifted = false; this.run = null; Course.show(this.page); MixPage.close(); MixPage.marks(this.page);
+  begin(b, earned = false) {
+    this.earned = earned; this.page = earned || !!(b && b.mix); this.on = this.page; this.prev = null; this.key = null; this.spout = null; this.lifted = false; this.run = null; Course.show(this.page && !earned); MixPage.close(); MixPage.marks(this.page);
+    if (earned) { this.set = moveSet(); return; }
     if (this.page && !this.chosen) this.set = { ...SETS[0].set };
-    if (this.page && !this.spot) { this.spot = true; import('./play.js').then((m) => m.addSpot({ id: 'mix:slab', zone: 'vale', x: COURSE.slab.x, z: COURSE.slab.z, r: 2.6, label: 'Choose your powers', when: () => Mixed.page, act: () => MixPage.open() })); }
+    if (this.page && !this.spot) { this.spot = true; import('./play.js').then((m) => m.addSpot({ id: 'mix:slab', zone: 'vale', x: COURSE.slab.x, z: COURSE.slab.z, r: 2.6, label: 'Choose your powers', when: () => Mixed.page && !Mixed.earned, act: () => MixPage.open() })); }
   },
+  /* another move has been earned, or one put on its action: what is had is asked again (game/schools.js, `renew`) */
+  taught() { const s = moveSet(); if (!this.same(s, this.set)) this.change(() => { this.set = s; }); },
   all(id) { const o = {}; for (const a of ACTIONS) o[a] = HAS[a].includes(id) ? id : null; return o; },
   same(a, b) { return ACTIONS.every((k) => a[k] === b[k]); },
 
@@ -62,7 +66,7 @@ export const Mixed = {
     });
     c.ways(p);
   },
-  choose(a, id) { this.chosen = true; this.prev = null; this.change(() => { this.set = { ...this.set, [a]: this.set[a] === id ? null : id }; }); },
+  choose(a, id) { if (this.earned) { if (setMove(a, this.set[a] === id ? null : id)) this.taught(); return; } this.chosen = true; this.prev = null; this.change(() => { this.set = { ...this.set, [a]: this.set[a] === id ? null : id }; }); },
   take(set) { this.chosen = true; this.prev = null; this.change(() => { this.set = { ...set }; }); },
 
   /* ---- the keys (game/schoolfield.js). A number lights the weapon at the press, as it did. Held on, it gives everything to its school */
@@ -124,17 +128,17 @@ export const Mixed = {
     /* ice is let go of by whatever takes you off it for good; a plain jump keeps it */
     if (p.icy && !p.grounded && (p.gliding || this.spout || p.missile && c.pw && c.pw.kind === 'fly' || (p.leaping && p.vel.y > 2))) c.icy(false);
     /* stone's jump still being gathered as you run off an edge is let go there, with what it has: on this link you run at jumps twice as fast, and it was lost and you dropped */
-    if (this.on && p.charge >= 0 && !p.grounded && p.mode === 'move' && p.coyote > 0 && p.coyote <= 0.05 && Input.down('jump')) { const down = Input.down; Input.down = () => false; try { p.leapStep(dt, 0, 0, false); } finally { Input.down = down; } if (p.leaping) c.noFly = true; /* let go for you, with jump still held: flight wants a fresh press (Session 3717) */ }
+    if (this.on && !this.earned && p.charge >= 0 && !p.grounded && p.mode === 'move' && p.coyote > 0 && p.coyote <= 0.05 && Input.down('jump')) { const down = Input.down; Input.down = () => false; try { p.leapStep(dt, 0, 0, false); } finally { Input.down = down; } if (p.leaping) c.noFly = true; /* let go for you, with jump still held: flight wants a fresh press (Session 3717) */ }
     /* where a power has put you, the fall from it does you no harm: one power's height is not another's death. It is over when you stand on anything that is not itself a power */
-    const pane = c.pane && p.grounded && Math.abs(p.pos.y - c.pane.y) < 0.12; if (p.leaping || this.spout || pane || (c.pw && (c.pw.kind === 'fly' || c.pw.kind === 'crash'))) this.lifted = true; else if (p.grounded || p.wet > 0.3) this.lifted = false; if (this.lifted && !p.grounded) p.softFall = true;
-    Four.tick(p);
+    const pane = c.pane && p.grounded && Math.abs(p.pos.y - c.pane.y) < 0.12; if ((p.leaping && !this.earned /* (a leap's own fall is player.js's to say, as it is for everybody) */) || this.spout || pane || (c.pw && (c.pw.kind === 'fly' || c.pw.kind === 'crash'))) this.lifted = true; else if (p.grounded || p.wet > 0.3) this.lifted = false; if (this.lifted && !p.grounded) p.softFall = true;
+    Four.tick(p); if (this.earned) return;
     /* the crossing, timed from the first slope to the round stage */
     const C = COURSE, r = this.run, x = p.pos.x, zz = p.pos.z; if (!r || r.done) { if (p.grounded && Math.abs(x - C.x) < C.w && zz < C.up[0] && zz > C.deck.z1 && !p.dead) { if (!r) this.run = { t: G.t, mp: 0, last: p.mp }; } else if (r && zz > C.up[0]) this.run = null; } else { if (p.mp < r.last) r.mp += r.last - p.mp; r.last = p.mp; if (p.dead || zz > C.up[0] + 1) this.run = null; else if (p.grounded && Math.hypot(x - C.x, zz - C.goal.z) < C.goal.r && p.pos.y < C.goal.y + 0.3) { r.done = true; r.secs = G.t - r.t; G.emit('note', 'Across in ' + Math.round(r.secs) + ' seconds, for ' + Math.round(r.mp) + ' magicka. N takes you back to the start', 'gain'); say('ui_tick'); } }
   },
   /* what is being used of each action, for the marks */
   using(a) { const p = G.player, c = this.S; return a === 'sprint' ? p.icy || p.swift > 0.05 || c.stoneway.runK > 0 : a === 'jump' ? p.charge > 0 || p.leaping || !!this.spout || Four.using(c.way(a), a) : a === 'dodge' ? G.t - this.burstT < 0.4 || G.t - c.stepAt < 0.4 || Four.using(c.way(a), a) : p.gliding || (!!c.pw && c.pw.kind === 'fly') || !!c.pane; },
   get hid() { return this.page && Four.hid; }, mark(e) { return this.page ? Four.mark(e) : undefined; }, unseen(e) { return this.page && (Four.unseen(e) || (!!Four.lure && Four.lure.of.has(e))); },
-  frame(dt, real) { if (!this.page) return; this.held(Input, real); Course.update(); drawSpout(this.spout, dt); Four.frame(G.player, dt); MixPage.update(real); },
+  frame(dt, real) { if (!this.page) return; if (!this.earned) { this.held(Input, real); Course.update(); } drawSpout(this.spout, dt); Four.frame(G.player, dt); MixPage.update(real); },
   clear() { this.spout = null; this.lifted = false; noSpout(); Four.clear(); },
-  leave() { this.page = this.on = false; this.clear(); Course.show(false); MixPage.close(); MixPage.marks(false); },
+  leave() { this.page = this.on = this.earned = false; this.clear(); Course.show(false); MixPage.close(); MixPage.marks(false); },
 };
