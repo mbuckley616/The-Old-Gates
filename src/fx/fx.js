@@ -3,7 +3,7 @@
 import { G } from '../game/ctx.js';
 import { U } from '../render/shared.js';
 import { warmScript } from '../actors/rig.js';
-import { World } from '../world/collide.js';
+import { World, isOpen } from '../world/collide.js';
 
 const N = 2600, V3 = THREE.Vector3;
 const _a = new V3(), _b = new V3(), _v = new V3();
@@ -71,6 +71,8 @@ export class FX {
     else if (kind === 'dust') { for (let i = 0; i < n; i++) S.emit(p.x, p.y, p.z, kx * 2 + rnd(1.6), rnd(1.4) + 0.8, kz * 2 + rnd(1.6), 0.5 + Math.random() * 0.5, 0.14, 0.62, 0.6, 0.55, 0.7, 2, 2, 0.7); for (let i = 0; i < 4; i++) G_.emit(p.x, p.y, p.z, rnd(3), rnd(3) + 1, rnd(3), 0.3, 0.05, 2, 1.2, 0.5, 1, 9, 1); }
     else { for (let i = 0; i < n; i++) S.emit(p.x, p.y, p.z, kx * 3 + rnd(2), rnd(1.5) + 1.3, kz * 3 + rnd(2), 0.35 + Math.random() * 0.35, 0.07, 0.42, 0.03, 0.03, 0.95, 11, 1); for (let i = 0; i < 3; i++) G_.emit(p.x, p.y, p.z, rnd(2), rnd(2), rnd(2), 0.14, 0.3, 2.2, 1.6, 1.0, 0.7); }
   }
+  /* the dust of one's own feet: none off ground the rain has wet (Session 3765: pale puffs behind a runner in the rain) */
+  footDust(p, n) { if (!(isOpen(G.zone) && G.weather && G.weather.now.wet > 0.3)) this.dust(p, n); }
   dust(p, n = 4) { for (let i = 0; i < n; i++) this.soft.emit(p.x + rnd(0.2), p.y + 0.06, p.z + rnd(0.2), rnd(0.8), 0.3 + Math.random() * 0.5, rnd(0.8), 0.6 + Math.random() * 0.5, 0.16, 0.6, 0.55, 0.45, 0.4, 0.2, 1.5, 0.9); }
   heal(a) { for (let i = 0; i < 26; i++) { const an = Math.random() * 6.283, r = 0.3 + Math.random() * 0.4; this.glow.emit(a.pos.x + Math.cos(an) * r, a.pos.y + Math.random() * 0.6, a.pos.z + Math.sin(an) * r, 0, 0.9 + Math.random() * 1.2, 0, 0.8 + Math.random() * 0.6, 0.07, 0.9, 2.2, 0.9, 1, 0, 0.6); } }
   /* the blade of an answer leaves its light where it has been. Cosmetic, so by the frame */
