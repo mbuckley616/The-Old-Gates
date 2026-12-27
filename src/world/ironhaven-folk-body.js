@@ -182,13 +182,14 @@ export class FarFolk {
     const tube = (rings, seg, col, part) => { const f = V.length / 3; rings.forEach(([x, y, z, a, b, c]) => { for (let k = 0; k < seg; k++) { const t = k / seg * Math.PI * 2; V.push(x + Math.cos(t) * a, y, z + Math.sin(t) * b); N.push(Math.cos(t), 0.15, Math.sin(t)); P.push(c === undefined ? col : c, part); } });
       for (let r = 0; r < rings.length - 1; r++) for (let k = 0; k < seg; k++) { const a = f + r * seg + k, b = f + r * seg + (k + 1) % seg, c = a + seg, d = b + seg; I.push(a, c, b, b, c, d); }
       for (const [r, up] of [[0, -1], [rings.length - 1, 1]]) { const c = V.length / 3; V.push(rings[r][0], rings[r][1], rings[r][2]); N.push(0, up, 0); P.push(rings[r][5] === undefined ? col : rings[r][5], part); for (let k = 0; k < seg; k++) { const a = f + r * seg + k, b = f + r * seg + (k + 1) % seg; if (up > 0) I.push(c, b, a); else I.push(c, a, b); } } };
-    for (const s of [1, -1]) { tube([[0.1 * s, 0, -0.04, 0.05, 0.12, 5], [0.1 * s, 0.09, 0, 0.05, 0.07, 5], [0.1 * s, 0.42, 0, 0.066, 0.07, 5], [0.1 * s, 0.9, 0, 0.09, 0.095, 4]], 5, 4, s > 0 ? 1 : 2);
+    for (const s of [1, -1]) { tube([[0.1 * s, 0, -0.04, 0.05, 0.12, 5], [0.1 * s, 0.09, 0, 0.05, 0.07, 5], [0.1 * s, 0.42, 0, 0.066, 0.07, 5], [0.1 * s, 0.45, 0, 0.066, 0.072, 4], [0.1 * s, 0.9, 0, 0.09, 0.095, 4]], 5, 4, s > 0 ? 1 : 2);
       tube([[0.25 * s, 0.76, -0.03, 0.03, 0.045, 0], [0.25 * s, 0.9, -0.015, 0.04, 0.045, 3], [0.245 * s, 1.18, 0, 0.055, 0.055, 3], [0.2 * s, 1.46, 0, 0.066, 0.066, 3]], 5, 3, s > 0 ? 3 : 4); }
     tube([[0, 0.72, 0, 0.21, 0.158, 2], [0, 0.98, 0, 0.172, 0.125, 2], [0, 1.1, 0, 0.15, 0.11, 2], [0, 1.36, 0, 0.19, 0.13, 2], [0, 1.47, 0, 0.13, 0.095, 2]], 7, 2, 0);
+    tube([[0, 0.985, 0, 0.182, 0.136, 7], [0, 1.075, 0, 0.17, 0.126, 7]], 7, 7, 0);   /* the belt or the sash (Session 3797) */
     tube([[0, 0.14, 0, 0.285, 0.25, 2], [0, 0.55, 0, 0.245, 0.205, 2], [0, 1.0, 0, 0.176, 0.13, 2]], 7, 2, 5);
     tube([[0, 1.47, 0, 0.055, 0.056, 0], [0, 1.58, -0.01, 0.07, 0.085, 0], [0, 1.72, -0.01, 0.088, 0.104, 0]], 6, 0, 0);
     tube([[0, 1.62, 0.035, 0.09, 0.09, 1], [0, 1.735, 0.016, 0.108, 0.122, 1], [0, 1.82, 0.012, 0.075, 0.085, 1]], 6, 1, 0);
-    tube([[0, 1.75, 0.01, 0.2, 0.21, 1], [0, 1.765, 0.01, 0.12, 0.13, 1]], 8, 1, 6);
+    tube([[0, 1.745, 0.01, 0.23, 0.24, 1], [0, 1.78, 0.01, 0.15, 0.16, 1]], 8, 1, 6);
     { const f = V.length / 3; for (const [x, y, z] of [[-0.12, 1.3, -0.15], [0.12, 1.3, -0.15], [-0.15, 1.0, -0.15], [0.15, 1.0, -0.15], [-0.19, 0.66, -0.2], [0.19, 0.66, -0.2]]) { V.push(x, y, z); N.push(0, 0.1, -1); P.push(6, 7); } I.push(f, f + 1, f + 2, f + 1, f + 3, f + 2, f + 2, f + 3, f + 4, f + 3, f + 5, f + 4); }
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aP', new THREE.Float32BufferAttribute(P, 2)); g.setIndex(I);
     this.max = max; this.tris = I.length / 3; const at = (n, s) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * s), s); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a.array; };
@@ -199,7 +200,7 @@ export class FarFolk {
 vec3 folkInk(float n) { vec3 c = vec3(floor(n / 65536.0), mod(floor(n / 256.0), 256.0), mod(n, 256.0)) / 255.0; return pow(c, vec3(2.2)); }`,
       vnormal: 'objectNormal = vec3(objectNormal.x * cos(iAt.w) + objectNormal.z * sin(iAt.w), objectNormal.y, objectNormal.z * cos(iAt.w) - objectNormal.x * sin(iAt.w));',
       vmain: `{ float f = iGo.w, kid = step(16.0, f); f -= kid * 16.0; float sit = step(8.0, f); f -= sit * 8.0; float apr = step(4.0, f); f -= apr * 4.0; float brim = step(2.0, f); f -= brim * 2.0; float sk = f;
-  float c = aP.x, q = aP.y; vFolk = folkInk(c < 0.5 ? iC0.x : c < 1.5 ? iC0.y : c < 2.5 ? iC0.z : c < 3.5 ? iC0.w : c < 4.5 ? iC1.x : c < 5.5 ? iC1.y : iC1.z);
+  float c = aP.x, q = aP.y; vFolk = folkInk(c < 0.5 ? iC0.x : c < 1.5 ? iC0.y : c < 2.5 ? iC0.z : c < 3.5 ? iC0.w : c < 4.5 ? iC1.x : c < 5.5 ? iC1.y : c < 6.5 ? iC1.z : iC1.w) * (c < 0.5 ? 0.9 : 0.78);   /* (a body's cloth lies partly in its own shade, and this has no folds: Session 3797, so that the two are of one tone where one becomes the other) */
   vec3 p = transformed; float s = sin(iGo.x) * iGo.y;
   if (kid > 0.5) { if (p.y > 1.5) p = vec3(p.x * 1.42, 1.5 + (p.y - 1.5) * 1.38, p.z * 1.36); else if (q < 5.5) p.x *= 0.88; }   /* a child: a large head on narrow shoulders (Session 3707) */
   if (q > 0.5 && q < 2.5) { float a = (q < 1.5 ? s : -s) * 0.55 * smoothstep(0.95, 0.2, p.y); a += sit * 1.35 * smoothstep(0.95, 0.75, p.y); float y = p.y - 0.92; p.z -= sin(a) * -y; p.y = 0.92 + y * cos(a); if (sit > 0.5 && position.y < 0.5) { p.z = -0.5 + position.z; p.y = position.y + 0.72; } }
@@ -217,7 +218,7 @@ vec3 folkInk(float n) { vec3 c = vec3(floor(n / 65536.0), mod(floor(n / 256.0), 
 export function inks({ L, w, h }, v) {
   /* (`v`, what `newLook` answered: the far figure of one in the new body takes its head-cloth, hair and sleeves; Session 3626) */
   if (v) { const W = v.wf, A = v.also, top = W.cap || W.felt || W.straw || W.coif || W.kerchief || A.hood || W.hood || L.hair, bald = (A.hairStyle || L.hairStyle) === 'bald';
-    return { h, f: (L.skirt === 'long' ? 1 : 0) + (W.felt || W.straw ? 2 : 0) + (w.bib ? 4 : 0) + (L.child ? 16 : 0), c0: [L.skin, bald && top === L.hair ? L.skin : top, L.dress || L.tunic, A.sleeve || L.sleeve], c1: [L.trousers, L.boots, w.bib || 0, 0] }; }
+    return { h, f: (L.skirt === 'long' ? 1 : 0) + (W.felt || W.straw ? 2 : 0) + (w.bib ? 4 : 0) + (L.child ? 16 : 0), c0: [L.skin, bald && top === L.hair ? L.skin : top, L.dress || L.tunic, W.puff || A.sleeve || L.sleeve || L.tunic], c1: [W.breech || L.trousers, L.boots, w.bib || 0, W.sash || L.leather || 0x4a3524] }; }
   const top = w.cap || w.felt || w.straw || w.coif || w.kerchief || w.hood || L.hair;
-  return { h, f: (L.skirt === 'long' ? 1 : 0) + (w.felt || w.straw ? 2 : 0) + (w.bib ? 4 : 0) + (L.child ? 16 : 0), c0: [L.skin, L.hairStyle === 'bald' && top === L.hair ? L.skin : top, L.dress || L.tunic, L.mantle || L.sleeve], c1: [L.trousers, L.boots, w.bib || 0, 0] };
+  return { h, f: (L.skirt === 'long' ? 1 : 0) + (w.felt || w.straw ? 2 : 0) + (w.bib ? 4 : 0) + (L.child ? 16 : 0), c0: [L.skin, L.hairStyle === 'bald' && top === L.hair ? L.skin : top, L.dress || L.tunic, L.mantle || L.sleeve || L.tunic], c1: [L.trousers, L.boots, w.bib || 0, w.sash || L.leather || 0x4a3524] };
 }

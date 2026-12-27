@@ -226,7 +226,7 @@ export const People = {
       const f = e.fig; f.far.frustumCulled = e.rig.mesh.frustumCulled; if (e.near) e.near.frustumCulled = f.far.frustumCulled; if (e.mid) e.mid.frustumCulled = f.far.frustumCulled;
       const most = fights || e.rig.detail === undefined ? 2 : e.rig.detail, close = d < (e.isNear || e.isMid ? NEAR + MARGIN : NEAR - MARGIN), want = most === 2 && (fights || close);
       if (e.rig.soon > most) { if (e.rig.soon === 2) { if (!e.near) shaped(e, 'near', d + 20); } else if (!e.mid) shaped(e, 'mid', d + 20); }
-      if (most === 1 && close) {   /* (until theirs is made, they wear what they had on) */
+      if (most === 1 && d < NEAR + 10) {   /* (until theirs is made, they wear what they had on) */
         if (!e.isMid) showMid(e, d, now);
         if (e.near && (e.away += dt) > KEEP) dropNear(e); if (e.isNear) { e.d = d; FACES.push(e); } continue;
       }
