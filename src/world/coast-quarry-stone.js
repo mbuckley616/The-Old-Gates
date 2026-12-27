@@ -2,13 +2,14 @@
    by height, the rain has run down its faces, and a lift near to shows the saw's fine scores. Wood and iron are here too, so that
    the works are one draw */
 import { lambert } from '../render/shared.js';
-let mat = null;
-export function quarryStone() {
-  if (mat) return mat;
-  mat = lambert({ vertexColors: true }, {
-    key: 'coast-quarry', vpars: 'attribute vec2 aSurf; varying float vS; varying vec3 vWN;', vnormal: 'vS = aSurf.x; vWN = normal;',
+const mats = [];
+/* `thin`: stone that is not drawn where it stands between the eye and the player, along z (the tunnel's arches) */
+export function quarryStone(thin = false) {
+  if (mats[+thin]) return mats[+thin];
+  return (mats[+thin] = lambert({ vertexColors: true }, {
+    key: 'coast-quarry' + (thin ? '-thin' : ''), vpars: 'attribute vec2 aSurf; varying float vS; varying vec3 vWN;', vnormal: 'vS = aSurf.x; vWN = normal;',
     fpars: 'varying float vS; varying vec3 vWN; uniform sampler2D noiseTex;',
-    fcolor: /* glsl */`{
+    fcolor: (thin ? '{ float way = sign(cameraPosition.z - uPlayer.z), in_ = (vWPos.z - uPlayer.z) * way, to = (cameraPosition.z - vWPos.z) * way; if (to > -1.0 && smoothstep(0.0, 1.0, in_) > fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) + 0.001) discard; }' : '') + /* glsl */`{
       vec3 nn = normalize(vWN), wp = vWPos; float id = floor(vS + 0.5), lie = smoothstep(0.7, 0.85, abs(nn.y));
       vec2 tg = length(nn.xz) > 0.02 ? normalize(vec2(-nn.z, nn.x)) : vec2(1.0, 0.0); float u = dot(wp.xz, tg);
       vec2 uv = mix(vec2(u, wp.y), wp.xz, step(0.5, lie)); float far = clamp(max(fwidth(uv.x), fwidth(uv.y)) * 9.0, 0.0, 1.0);
@@ -33,7 +34,6 @@ export function quarryStone() {
       } else if (id == 4.0) { float g = texture2D(noiseTex, vec2((u + wp.x * 0.3) * 0.5, (wp.y + wp.z) * 3.1)).r; c *= 0.72 + 0.42 * g + 0.16 * n3; }
       else c *= 0.9 + 0.2 * n2;
       diffuseColor.rgb = c;
-    }` });
-  return mat;
+    }` }));
 }
 export function stoneMesh(M, name) { const m = M.mesh(name); if (m) m.material = quarryStone(); return m; }

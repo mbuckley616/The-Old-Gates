@@ -19,7 +19,7 @@ import { Mesher, SURF } from './kit.js';
 import { Zone } from './collide.js';
 import { rng, lerp, clamp, smooth, TAU } from '../core/util.js';
 import { lambert } from '../render/shared.js';
-import { stoneMesh } from './coast-quarry-stone.js';
+import { stoneMesh, quarryStone } from './coast-quarry-stone.js';
 import { WHITE } from './coast-quarry-pit.js';
 import { beam } from './coast-quarry-works.js';
 import { STILLS } from '../actors/player.js';
@@ -48,17 +48,15 @@ const roofAt = (x, z) => (z > -4 ? ground(0, z) + 4.4 : z < -250 ? ground(0, z) 
 /* no great jump in here: there is no sky to jump into, and a head into this roof at a leap's speed kills */
 if (!STILLS.some((q) => q.id === ID)) STILLS.push({ id: ID, zone: ID, x: 0, z: -126, r: 160 });
 
-/* The view in a length stands lower than anywhere else, and stays there: under the arches' crowns, coming down to that along the slip. With only the
-   arches in its way it ducked at each of them, nine times in three seconds */
-function eyeRay(ox, oy, oz, dx, dy, dz, max, step) {
-  if (dy > 0.01) { let e = -99; for (let i = 0; i < RUN.length; i++) { const u = alongOf(i, oz); e = Math.max(e, Math.min(u, LONG - u)); } if (e > -7) max = lerp(max, Math.min(max, Math.max(0.9, (LOW - 1.8) / dy)), smooth(-7, SLIP - 0.5, e)); }
-  return Zone.prototype.ray.call(this, ox, oy, oz, dx, dy, dz, max, step);
-}
+/* The view is the hand's, and no arch may move it (Session 3684): what the camera asks passes through them, and one that stands between the
+   eye and you is not drawn (`quarryStone(true)`) */
+const arches = [];
+function eyeRay(...a) { for (const q of arches) q.dead = true; const d = Zone.prototype.ray.apply(this, a); for (const q of arches) q.dead = false; return d; }
 
 /* ---- drawn ---- */
 const wheels = []; let water = [], foam = 0, taken = false;
 function build(g, zone) {
-  const M = new Mesher(37280), R = rng('coast:tunnel'), tone = () => WHITE[Math.floor(R() * 6)], out = { spots: [], glows: [], chests: [] }, WET = 0x908d7e;
+  const M = new Mesher(37280), A = new Mesher(37281), R = rng('coast:tunnel'), tone = () => WHITE[Math.floor(R() * 6)], out = { spots: [], glows: [], chests: [] }, WET = 0x908d7e;
   const two = (a, b, c, d, k0 = 1, k1 = 1) => M.quad(a, b, c, d, k0, k0, k1, k1);
   /* a wall along z at x, seen from the middle, dark to where the water stands */
   const wall = (x, z0, z1, y0, y1) => { const n = Math.max(1, Math.round(Math.abs(z1 - z0) / 4)), mid = FULL + 0.15, bands = y0 < mid && y1 > mid ? [[y0, mid, 1], [mid, y1, 0]] : [[y0, y1, y1 <= mid ? 1 : 0]]; for (let i = 0; i < n; i++) { const a = lerp(z0, z1, i / n), b = lerp(z0, z1, (i + 1) / n); for (const [ya, yb, wet] of bands) { M.ink(wet ? WET : tone(), SURF.stone, 0.06); x > 0 ? two([x, ya, b], [x, ya, a], [x, yb, a], [x, yb, b], 0.75) : two([x, ya, a], [x, ya, b], [x, yb, b], [x, yb, a], 0.75); } } };
@@ -79,9 +77,9 @@ function build(g, zone) {
     for (const [z, s] of [[a - 1.2, 1], [b + 1.2, -1]]) { const c = new THREE.CircleGeometry(2.6, 28); if (s > 0) c.rotateY(Math.PI); const m = new THREE.Mesh(c, rayMat(2)); m.position.set(0, -1.7, z); m.name = 'coast:tunnel:mouth'; g.add(m); const q = new THREE.CircleGeometry(1, 28); q.scale(2.5, 4.2, 1); q.rotateX(-Math.PI / 2 + s * Math.atan(FLOOR / -SLIP)); const n = new THREE.Mesh(q, rayMat(1)); n.position.set(0, FLOOR * 0.45 + 0.08, z + (s > 0 ? -2.4 : 2.4)); n.name = 'coast:tunnel:slip'; g.add(n); }
     /* low arches, `LOW` over the floor: a runner goes under them and does not notice. One who comes gliding, or hopping from glide to glide, meets the stone and
        drops into it */
-    for (const u of ARCH) { const z = a - u, h = FLOOR + LOW, n = 8, y = (x) => h - 0.22 * (x / HW) ** 2; for (let k = 0; k < n; k++) { const x0 = lerp(-HW, HW, k / n), x1 = lerp(-HW, HW, (k + 1) / n), tp = -1.1, t = k % 2 ? 0x9d998a : 0x8b8778; M.ink(t, SURF.stone, 0.05);
-        M.quad([x0, y(x0), z + 0.45], [x1, y(x1), z + 0.45], [x1, tp + 0.7, z + 0.45], [x0, tp + 0.7, z + 0.45]); M.quad([x1, y(x1), z - 0.45], [x0, y(x0), z - 0.45], [x0, tp + 0.7, z - 0.45], [x1, tp + 0.7, z - 0.45]); M.quad([x0, y(x0), z - 0.45], [x1, y(x1), z - 0.45], [x1, y(x1), z + 0.45], [x0, y(x0), z + 0.45], 0.7, 0.7, 0.7, 0.7); }
-      for (const e of [-1, 1]) M.ink(0x8b8778, SURF.stone, 0.05).box(e * (HW - 0.12), (FLOOR + h - 0.2) / 2, z, 0.14, (h - 0.2 - FLOOR) / 2, 0.45, 0, 0.8); zone.box(0, z, HW, 0.45, 0, h - 0.1, CROWN + 0.4); }
+    for (const u of ARCH) { const z = a - u, h = FLOOR + LOW, n = 8, y = (x) => h - 0.22 * (x / HW) ** 2; for (let k = 0; k < n; k++) { const x0 = lerp(-HW, HW, k / n), x1 = lerp(-HW, HW, (k + 1) / n), tp = -1.1, t = k % 2 ? 0x9d998a : 0x8b8778; A.ink(t, SURF.stone, 0.05);
+        A.quad([x0, y(x0), z + 0.45], [x1, y(x1), z + 0.45], [x1, tp + 0.7, z + 0.45], [x0, tp + 0.7, z + 0.45]); A.quad([x1, y(x1), z - 0.45], [x0, y(x0), z - 0.45], [x0, tp + 0.7, z - 0.45], [x1, tp + 0.7, z - 0.45]); A.quad([x0, y(x0), z - 0.45], [x1, y(x1), z - 0.45], [x1, y(x1), z + 0.45], [x0, y(x0), z + 0.45], 0.7, 0.7, 0.7, 0.7); }
+      for (const e of [-1, 1]) A.ink(0x8b8778, SURF.stone, 0.05).box(e * (HW - 0.12), (FLOOR + h - 0.2) / 2, z, 0.14, (h - 0.2 - FLOOR) / 2, 0.45, 0, 0.8); arches.push(zone.box(0, z, HW, 0.45, 0, h - 0.1, CROWN + 0.4)); }
     /* a gutter down its middle, and what the barges left */
     M.ink(0x35352f, SURF.plain, 0.05).box(0, FLOOR + 0.012, (za + zb) / 2, 0.16, 0.012, (za - zb) / 2, 0, 1); for (let j = 0; j < 14; j++) { const s = 0.08 + R() * 0.16; M.ink(j % 3 ? WET : 0x4a4336, SURF.stone, 0.1).at((R() < 0.5 ? -1 : 1) * (1.5 + R() * 0.8), FLOOR + s * 0.4, lerp(za, zb, R()), R() * 3).box(0, 0, 0, s * 1.4, s, s); } M.at(0, 0, 0);
     for (let e = -1; e <= 1; e += 2) for (let z = za - 3; z > zb; z -= 6) { M.ink(0x3a3733, SURF.plain, 0.05).box(e * (HW - 0.05), -2.7, z, 0.06, 0.12, 0.12); }
@@ -117,6 +115,7 @@ function build(g, zone) {
     out.spots.push({ id: `coast:tunnel:wheel:${i}:${dir > 0 ? 's' : 'n'}`, x, z: z + dir * 1.1, y: 0, r: 1.7, label: 'Turn the wheel', when: () => clock - runs[i].at > 11, act: () => { if (turn(i, dir)) heard('qt_wheel', { x, y: 1.5, z }); } }); } });
   /* what lies about: rope, a stack of stone that never left, planks */
   for (const [x, z, h] of [[-4.6, -8, 2], [4.7, -88, 1], [-4.6, -166, 2], [4.7, -238, 1], [-4.7, -241, 1]]) for (let j = 0; j < h; j++) { const w = 0.75 - j * 0.08; M.ink(tone(), SURF.stone, 0.05).at(x, j * 0.95, z, 0.08 * (j ? -1 : 1)).box(0, 0.47, 0, w, 0.47, 1.1); zone.box(x, z, w, 1.1, 0, j * 0.95 - (j ? 0 : 1), j * 0.95 + 0.9); zone.floor(x, z, w, 1.1, 0, j * 0.95 + 0.94); } M.at(0, 0, 0);
+  const low = stoneMesh(A, 'coast:tunnel:arches'); low.material = quarryStone(true); low.castShadow = false; g.add(low);
   const shell = stoneMesh(M, 'coast:tunnel:shell'); shell.castShadow = false; g.add(shell);
   out.chests.push({ id: 'coast:tunnel:prize', x: 0, z: -245.5, yaw: Math.PI, reach: 3 }); return out;
 }
