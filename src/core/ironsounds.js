@@ -86,7 +86,7 @@ export function ironSounds(def, { tone, hiss, trem, filt }) {
 
 /* ---------------- the bed's own buffers ---------------- */
 /* small water on stone: a lap is a breath of noise whose top closes as it falls back, and one in four leaves a bubble */
-function laps(ctx) {
+export function laps(ctx) {
   const sr = 22050, n = Math.floor(sr * 7.3), fold = Math.floor(sr * 0.6), raw = new Float32Array(n + fold);
   for (let i = 0, at = 0; at < raw.length - 100; i++) {
     const len = Math.floor(rnd(0.28, 0.75) * sr), k = rnd(0.25, 1) ** 1.4, up = rnd(0.12, 0.3); let l1 = 0, l2 = 0;
@@ -96,7 +96,7 @@ function laps(ctx) {
   }
   return folded(ctx, raw, n, fold, sr, 0.6);
 }
-function folded(ctx, raw, n, fold, sr, peak) {
+export function folded(ctx, raw, n, fold, sr, peak) {
   const buf = ctx.createBuffer(1, n, sr), d = buf.getChannelData(0); let top = 0;
   d.set(raw.subarray(0, n)); for (let i = 0; i < fold; i++) { const k = i / fold; d[i] = raw[i] * k + raw[n + i] * (1 - k); }
   for (let i = 0; i < n; i++) top = Math.max(top, Math.abs(d[i])); for (let i = 0; i < n; i++) d[i] *= peak / (top || 1);
