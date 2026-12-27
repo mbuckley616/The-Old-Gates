@@ -12,7 +12,64 @@
 <link rel="stylesheet" href="ui/levelup.css">
 <link rel="stylesheet" href="ui/register.css">
 <script>if (performance.setResourceTimingBufferSize) performance.setResourceTimingBufferSize(2000);   /* it keeps 250 by itself, and the readout counts what was fetched from it (src/perf.js; Session 3669) */</script>
+<script>
+/* The land, worked out on threads beside the game (world/landworker.js, world/aside.js; Session 3774). It is here in the page so that the vale's,
+   which the title looks out over, and most links open on, is begun before the game's own code has come, and the Coast's for its own links. (The names below are
+   the Deepwood's links, or most of them, and Ironhaven's, which have no threads. One that is missing is only a tenth of a second slower: its threads
+   are stopped when the code is here and says where it opens.) What the threads send is
+   kept until the game listens, and each hears of the others' */
+function beginLand(id) {
+  var L = window.landBy; if (L && L.id === id && !L.over) return L; if (L) L.end();
+  var n = Math.min({ vale: 2, coast: 3 }[id] || 0, (navigator.hardwareConcurrency || 2) - 1), W = [], kept = [], hear = null; if (n < 1 || !window.Worker) return null;
+  L = window.landBy = { id: id, over: false, listen: function (f) { hear = f; kept.forEach(f); kept = []; }, end: function () { L.over = true; W.forEach(function (w) { w.terminate(); }); } };
+  try { for (var k = 0; k < n; k++) (function (w) {
+    W.push(w); w.onerror = function (e) { e.preventDefault(); };
+    w.onmessage = function (e) { if (L.over) return; if (e.data.key) W.forEach(function (o) { if (o !== w) o.postMessage(e.data); }); if (hear) hear(e.data); else kept.push(e.data); };
+  })(new Worker('src/world/landworker.js?' + id + ',' + k, { type: 'module' })); } catch (e) { /* no threads: the game does it all */ }
+  return L;
+}
+if (/[?&]jump=coast/.test(location.search)) beginLand('coast'); else if (!/[?&](jump=(ironhaven|aldred|people-town|horse|ride|deepwood|wood|hearthwick|wick|thorngate|greywatch|gate2|porte|standing|falls-cave|scarp|spider|droichead|mere|dearg|pool)|music)/.test(location.search)) beginLand('vale');
+</script>
 <!-- preload: made by tools/preload.mjs, never by hand -->
+<link rel="modulepreload" href="src/core/roofrain.js">
+<link rel="modulepreload" href="src/core/util.js">
+<link rel="modulepreload" href="src/game/ctx.js">
+<link rel="modulepreload" href="src/render/bounds.js">
+<link rel="modulepreload" href="src/render/flora.js">
+<link rel="modulepreload" href="src/render/gloom.js">
+<link rel="modulepreload" href="src/render/greattree.js">
+<link rel="modulepreload" href="src/render/lamplight.js">
+<link rel="modulepreload" href="src/render/shared.js">
+<link rel="modulepreload" href="src/world/barn.js">
+<link rel="modulepreload" href="src/world/boulders.js">
+<link rel="modulepreload" href="src/world/caravan.js">
+<link rel="modulepreload" href="src/world/chapel.js">
+<link rel="modulepreload" href="src/world/collide.js">
+<link rel="modulepreload" href="src/world/columns.js">
+<link rel="modulepreload" href="src/world/crannog.js">
+<link rel="modulepreload" href="src/world/engine.js">
+<link rel="modulepreload" href="src/world/farmstead.js">
+<link rel="modulepreload" href="src/world/hermitage.js">
+<link rel="modulepreload" href="src/world/hollow.js">
+<link rel="modulepreload" href="src/world/kit.js">
+<link rel="modulepreload" href="src/world/land.js">
+<link rel="modulepreload" href="src/world/landworker.js">
+<link rel="modulepreload" href="src/world/layout.js">
+<link rel="modulepreload" href="src/world/mill.js">
+<link rel="modulepreload" href="src/world/minehead.js">
+<link rel="modulepreload" href="src/world/oldoak.js">
+<link rel="modulepreload" href="src/world/pass.js">
+<link rel="modulepreload" href="src/world/quarry.js">
+<link rel="modulepreload" href="src/world/rath.js">
+<link rel="modulepreload" href="src/world/roundtower.js">
+<link rel="modulepreload" href="src/world/sheet.js">
+<link rel="modulepreload" href="src/world/shelter.js">
+<link rel="modulepreload" href="src/world/sinkhole.js">
+<link rel="modulepreload" href="src/world/theatre.js">
+<link rel="modulepreload" href="src/world/under.js">
+<link rel="modulepreload" href="src/world/valecave.js">
+<link rel="modulepreload" href="src/world/whale.js">
+<link rel="modulepreload" href="src/world/woodcut.js">
 <link rel="modulepreload" href="src/actors/actor.js">
 <link rel="modulepreload" href="src/actors/ally-way.js">
 <link rel="modulepreload" href="src/actors/ally.js">
@@ -107,12 +164,10 @@
 <link rel="modulepreload" href="src/core/orchestra.js">
 <link rel="modulepreload" href="src/core/piano.js">
 <link rel="modulepreload" href="src/core/ridesounds.js">
-<link rel="modulepreload" href="src/core/roofrain.js">
 <link rel="modulepreload" href="src/core/schoolsounds.js">
 <link rel="modulepreload" href="src/core/scores.js">
 <link rel="modulepreload" href="src/core/shipsounds.js">
 <link rel="modulepreload" href="src/core/town-scores.js">
-<link rel="modulepreload" href="src/core/util.js">
 <link rel="modulepreload" href="src/core/vault-scores.js">
 <link rel="modulepreload" href="src/core/vaultsounds.js">
 <link rel="modulepreload" href="src/core/wood-scores.js">
@@ -143,7 +198,6 @@
 <link rel="modulepreload" href="src/game/calendar.js">
 <link rel="modulepreload" href="src/game/challenge.js">
 <link rel="modulepreload" href="src/game/combat.js">
-<link rel="modulepreload" href="src/game/ctx.js">
 <link rel="modulepreload" href="src/game/diving.js">
 <link rel="modulepreload" href="src/game/drops.js">
 <link rel="modulepreload" href="src/game/feast.js">
@@ -185,20 +239,14 @@
 <link rel="modulepreload" href="src/game/woodmusic.js">
 <link rel="modulepreload" href="src/main.js">
 <link rel="modulepreload" href="src/perf.js">
-<link rel="modulepreload" href="src/render/bounds.js">
 <link rel="modulepreload" href="src/render/feet.js">
-<link rel="modulepreload" href="src/render/flora.js">
 <link rel="modulepreload" href="src/render/fowl.js">
-<link rel="modulepreload" href="src/render/gloom.js">
 <link rel="modulepreload" href="src/render/grass.js">
-<link rel="modulepreload" href="src/render/greattree.js">
 <link rel="modulepreload" href="src/render/herdmesh.js">
-<link rel="modulepreload" href="src/render/lamplight.js">
 <link rel="modulepreload" href="src/render/life.js">
 <link rel="modulepreload" href="src/render/livestock.js">
 <link rel="modulepreload" href="src/render/post.js">
 <link rel="modulepreload" href="src/render/primer.js">
-<link rel="modulepreload" href="src/render/shared.js">
 <link rel="modulepreload" href="src/render/sky.js">
 <link rel="modulepreload" href="src/render/terrain.js">
 <link rel="modulepreload" href="src/render/tiles.js">
@@ -227,36 +275,28 @@
 <link rel="modulepreload" href="src/world/act-one-people.js">
 <link rel="modulepreload" href="src/world/aldred-at.js">
 <link rel="modulepreload" href="src/world/aqueduct.js">
-<link rel="modulepreload" href="src/world/barn.js">
+<link rel="modulepreload" href="src/world/aside.js">
 <link rel="modulepreload" href="src/world/barrow.js">
 <link rel="modulepreload" href="src/world/beds.js">
-<link rel="modulepreload" href="src/world/boulders.js">
 <link rel="modulepreload" href="src/world/build.js">
 <link rel="modulepreload" href="src/world/burned.js">
-<link rel="modulepreload" href="src/world/caravan.js">
 <link rel="modulepreload" href="src/world/cascade.js">
 <link rel="modulepreload" href="src/world/cavedark.js">
-<link rel="modulepreload" href="src/world/chapel.js">
 <link rel="modulepreload" href="src/world/chapelkeep.js">
 <link rel="modulepreload" href="src/world/chests.js">
 <link rel="modulepreload" href="src/world/circle.js">
 <link rel="modulepreload" href="src/world/climb.js">
 <link rel="modulepreload" href="src/world/coast-plan.js">
 <link rel="modulepreload" href="src/world/coast.js">
-<link rel="modulepreload" href="src/world/collide.js">
-<link rel="modulepreload" href="src/world/columns.js">
-<link rel="modulepreload" href="src/world/crannog.js">
 <link rel="modulepreload" href="src/world/crypt.js">
 <link rel="modulepreload" href="src/world/cryptclimb.js">
 <link rel="modulepreload" href="src/world/deck.js">
 <link rel="modulepreload" href="src/world/deepwood.js">
 <link rel="modulepreload" href="src/world/divesite.js">
 <link rel="modulepreload" href="src/world/droichead.js">
-<link rel="modulepreload" href="src/world/engine.js">
 <link rel="modulepreload" href="src/world/fallscave.js">
 <link rel="modulepreload" href="src/world/fallshint.js">
 <link rel="modulepreload" href="src/world/far.js">
-<link rel="modulepreload" href="src/world/farmstead.js">
 <link rel="modulepreload" href="src/world/fieldkeep.js">
 <link rel="modulepreload" href="src/world/gate2.js">
 <link rel="modulepreload" href="src/world/gate2ruin.js">
@@ -273,8 +313,6 @@
 <link rel="modulepreload" href="src/world/hearthwick-ground.js">
 <link rel="modulepreload" href="src/world/hearthwick.js">
 <link rel="modulepreload" href="src/world/herbs.js">
-<link rel="modulepreload" href="src/world/hermitage.js">
-<link rel="modulepreload" href="src/world/hollow.js">
 <link rel="modulepreload" href="src/world/hotground.js">
 <link rel="modulepreload" href="src/world/ironhaven-footing.js">
 <link rel="modulepreload" href="src/world/ironhaven-guards-kit.js">
@@ -284,55 +322,38 @@
 <link rel="modulepreload" href="src/world/ironhaven-rooms-loft-kept.js">
 <link rel="modulepreload" href="src/world/ironhaven-vault-plan.js">
 <link rel="modulepreload" href="src/world/ironhaven.js">
-<link rel="modulepreload" href="src/world/kit.js">
 <link rel="modulepreload" href="src/world/lair.js">
-<link rel="modulepreload" href="src/world/land.js">
-<link rel="modulepreload" href="src/world/layout.js">
 <link rel="modulepreload" href="src/world/livestock.js">
 <link rel="modulepreload" href="src/world/lodgings.js">
 <link rel="modulepreload" href="src/world/lookout.js">
 <link rel="modulepreload" href="src/world/mapmarks.js">
 <link rel="modulepreload" href="src/world/market.js">
 <link rel="modulepreload" href="src/world/mere.js">
-<link rel="modulepreload" href="src/world/mill.js">
-<link rel="modulepreload" href="src/world/minehead.js">
 <link rel="modulepreload" href="src/world/mixcourse.js">
 <link rel="modulepreload" href="src/world/nests.js">
 <link rel="modulepreload" href="src/world/oldgate.js">
-<link rel="modulepreload" href="src/world/oldoak.js">
 <link rel="modulepreload" href="src/world/oldroad.js">
 <link rel="modulepreload" href="src/world/paddock.js">
-<link rel="modulepreload" href="src/world/pass.js">
 <link rel="modulepreload" href="src/world/patrol.js">
 <link rel="modulepreload" href="src/world/portegrise.js">
-<link rel="modulepreload" href="src/world/quarry.js">
-<link rel="modulepreload" href="src/world/rath.js">
 <link rel="modulepreload" href="src/world/redmouth.js">
 <link rel="modulepreload" href="src/world/regions.js">
 <link rel="modulepreload" href="src/world/ridecourse.js">
-<link rel="modulepreload" href="src/world/roundtower.js">
 <link rel="modulepreload" href="src/world/searock.js">
 <link rel="modulepreload" href="src/world/shelter-places.js">
-<link rel="modulepreload" href="src/world/shelter.js">
 <link rel="modulepreload" href="src/world/ship.js">
 <link rel="modulepreload" href="src/world/shrine.js">
 <link rel="modulepreload" href="src/world/shutters.js">
-<link rel="modulepreload" href="src/world/sinkhole.js">
 <link rel="modulepreload" href="src/world/stones.js">
-<link rel="modulepreload" href="src/world/theatre.js">
 <link rel="modulepreload" href="src/world/thorngate.js">
 <link rel="modulepreload" href="src/world/towerstage.js">
 <link rel="modulepreload" href="src/world/trunks.js">
-<link rel="modulepreload" href="src/world/under.js">
 <link rel="modulepreload" href="src/world/updraft.js">
-<link rel="modulepreload" href="src/world/valecave.js">
 <link rel="modulepreload" href="src/world/valefour.js">
 <link rel="modulepreload" href="src/world/wayshrines.js">
-<link rel="modulepreload" href="src/world/whale.js">
 <link rel="modulepreload" href="src/world/wickstable.js">
 <link rel="modulepreload" href="src/world/wild.js">
 <link rel="modulepreload" href="src/world/woodcamps.js">
-<link rel="modulepreload" href="src/world/woodcut.js">
 <link rel="modulepreload" href="src/world/woodden.js">
 <link rel="modulepreload" href="src/world/woodlife.js">
 <link rel="modulepreload" href="src/world/wreck.js">
@@ -648,7 +669,7 @@ if (/[?&](jumps\b|perf(=|=short)?(&|$)|jump=(&|$|aldred|people-town|horse-town))
 <body>
 <canvas id="view"></canvas>
 <div id="ui"></div>
-<span id="build" hidden>build s3082</span>
+<span id="build" hidden>build s3083</span>
 <script src="vendor/three.r170.min.js"></script>
 <script type="module" src="src/main.js"></script>
 </body>
