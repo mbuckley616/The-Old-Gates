@@ -45,7 +45,7 @@ function lampRows(made) {
     rows.push({ x, y, z, eye: y - 0.4, t: h < K.out && !big ? t + 2 : t, warm: K.warm, big, reach: big ? Math.min(60, r * 1.1) : K.reach * k, power: big ? 5 : K.power * k, open: r > 30, of: id });
   }
   /* where they hang close together each lights only what is near it: a square of the table holds eight */
-  for (const l of rows) if (!l.big) { let n = 0; for (const o of rows) if (Math.abs(o.x - l.x) < 9 && Math.abs(o.z - l.z) < 9) n++; if (n > 4) l.reach *= n > 14 ? 0.5 : n > 8 ? 0.6 : 0.74; }
+  for (const l of rows) if (!l.big) { let n = 0; for (const o of rows) if (Math.abs(o.x - l.x) < 9 && Math.abs(o.z - l.z) < 9) n++; if (n > 4) { l.reach *= n > 14 ? 0.62 : n > 8 ? 0.66 : 0.76; l.power *= n > 8 ? 1.5 : 1.15; } }
   return { rows, far };
 }
 /* a row for what of a house's front is lit near the street, at the middle of it. The one that sleeps last is its hour */
@@ -87,7 +87,7 @@ function build(g, zone) {
   G.on('built', (id, out) => {
     if (id !== 'coast' || made || !out || !out.made) return; const t0 = performance.now(), L = lampRows(out.made), W = windowRows(g.parent, L.rows), wet = [], rows = [...L.rows, ...W.rows];
     const table = lampTable(rows, solidIn(zone), false, LAY); made = { ...table, rows, lamps: L.rows.length, windows: W.rows.length, houses: W.houses, lit: W.lit };
-    for (const l of [...L.rows, ...L.far]) { const d = Math.min(P.riverD(l.x, l.z), P.inland(l.x, l.z)); if (l.y < 45 && d < 60) { let n = -1; for (const o of L.rows) if (Math.abs(o.x - l.x) < 9 && Math.abs(o.z - l.z) < 9) n++; wet.push({ x: l.x, y: l.y, z: l.z, k: 0.66 / (1 + Math.max(0, n) * 0.4) * (1 - 0.5 * Math.max(0, d) / 60), w: l.big ? 1.4 : 0.8, red: 0, t: l.t >= 2 ? l.t - 2 : l.t }); } }
+    for (const l of [...L.rows, ...L.far]) { const d = Math.min(P.riverD(l.x, l.z), P.inland(l.x, l.z)); if (l.y < 26 && d < 60 && !wet.some((o) => Math.abs(o.x - l.x) + Math.abs(o.z - l.z) < 7)) { let n = -1; for (const o of L.rows) if (Math.abs(o.x - l.x) < 9 && Math.abs(o.z - l.z) < 9) n++; wet.push({ x: l.x, y: l.y, z: l.z, k: 0.66 / (1 + Math.max(0, n) * 0.4) * (1 - 0.5 * Math.max(0, d) / 60), w: l.big ? 1.4 : 0.8, red: 0, t: l.t >= 2 ? l.t - 2 : l.t }); } }
     made.water = lake(wet, null, 0, 2.2); made.water.name = 'coast:lamps:water'; made.sparks = sparks([...L.rows, ...L.far]); g.add(made.water, made.sparks); made.wet = wet.length; made.ms = Math.round(performance.now() - t0); LAMPS.made = made;
   });
   const o = new THREE.Object3D(); o.name = 'coast:lamps:watch'; o.updateMatrixWorld = () => {
