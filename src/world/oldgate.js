@@ -165,7 +165,7 @@ export const GATE_CHESTS = [
   { id: 'gate-pier', zone: 'gate', x: 21.5, z: -145, yaw: Math.PI / 2, reach: 2 },                   // for the glide: the lone pier
   ...SECRET_CHESTS,                                                                                  // for the one who reads the wind (world/gatesecret.js)
   { id: 'gate-spur', zone: 'gate', x: 46, z: -78.2, yaw: 0, reach: 2 },                       // for the wind's sprint: beyond the spur's gap
-  { id: 'gate-vault', zone: 'gate', x: -65.8, z: -135, yaw: -Math.PI / 2, reach: 3 },                  // behind the lock
+  { id: 'gate-vault', zone: 'gate', x: -65.5, z: -135, yaw: -Math.PI / 2, reach: 3 },                  // behind the lock
   { id: 'gate-well', zone: 'gate', small: true, x: 71.5, z: -103, yaw: Math.PI / 2, reach: 1 },      // the wind shaft
 ];
 
@@ -450,7 +450,7 @@ function dress(M, out, Q) {
   strip(0, -134, 0.3, 36, FL + 0.01, FL + 0.03);
   // ---- the vault's door and the vault; the wind shaft
   { const V = OLDGATE.vaultDoor; strip(-CX + 0.03, V.z - 2, 0.02, 0.3, FL, FL + 4); strip(-CX + 0.03, V.z + 2, 0.02, 0.3, FL, FL + 4); strip(-CX + 0.03, V.z, 0.02, 2.3, FL + 3.5, FL + 4);
-    M.ink(0x8a7a58, SURF.slab, 0.08).box(-61.5, FL + 0.2, V.z, 4.5, 0.2, 3.5, 0, 0.9); strip(-67.96, V.z, 0.02, 4.5, FL + 1.4, FL + 4.6);
+    M.ink(0x8a7a58, SURF.slab, 0.08).box(-61.5, FL + 0.2, V.z, 4.5, 0.2, 3.5, 0, 0.9); Z.floor(-61.5, V.z, 4.5, 3.5, 0, FL + 0.4); /* (a floor: the chest stood sunk in it to its lid, and one walked in it to the shins; Session 3786) */ strip(-67.96, V.z, 0.02, 4.5, FL + 1.4, FL + 4.6);
     for (const z of [V.z - 5.4, V.z + 5.4]) fire(-57, FL, z, 0.9); }
   { const cx = 65, cz = -103;
     M.ink(0x6f7780, SURF.slab, 0.08).drum(cx, V1, cz, 3.2, 3.0, 0.5, 12, true, 0.8); Z.floor(cx, cz, 2.6, 2.6, 0, V1 + 0.5);

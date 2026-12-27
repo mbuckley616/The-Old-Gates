@@ -68,7 +68,7 @@ function rafters(K) {
   for (const q of LOADS) load(K, q, under(q.x) - 0.1);
 }
 let tick = null;
-const CHEST = spot(H, 0.5, 2.62);
+const CHEST = spot(H, 0.62, 2.62);
 export const CASK = rowOf(H, {
   id: 'coast-cask', name: 'The Wine Warehouse', within: 'Within the wine warehouse on the canals', stand: [0, 3.2], leave: [0, 3.35], light: { day: { ...LIGHT.day, ambI: 0.3 }, night: LIGHT.night },
   roof: (x) => under(x), step: (x, z, y) => (y < 0.2 ? 'step_stone' : 'step_wood'), plan: [planOf(H, -hx, -hz, hx, hz)],

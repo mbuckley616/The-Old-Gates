@@ -184,7 +184,7 @@ export class Day {
     if (this.slip && this.slip.m > 0 && !due.post) this.lag += dt * 1.25;   /* back out from under the roof first */
     if (q.there && due.there && q.leg === due.leg) this.lag = 0; q = this.now(); this.q = q; this.wait = false;
     if (Shutters.has(this.id) && G.zone === 'vale') Shutters.set(this.id, !q.post, fresh, dt);   /* the shop shut behind them, and opened when they are back */
-    if (f.put) { if (fresh || !this.wasPut) { f.pos.x = f.put.x; f.pos.z = f.put.z; f.yaw = f.home.yaw = f.put.yaw; this.wasPut = true; } return true; }
+    if (f.put) { if (fresh || !this.wasPut) { this.tidy(); f.pos.x = f.put.x; f.pos.z = f.put.z; f.yaw = f.home.yaw = f.put.yaw; this.wasPut = true; } return true; } this.wasPut = false;
     /* the rain, at work: under the roof by them */
     const dry = this.slip && (q.post || this.slip.m > 0) ? this.slip.go(due.post && wet(fresh), fresh, dt) : null;
     if (q.post && !q.leg.does && !dry) {
