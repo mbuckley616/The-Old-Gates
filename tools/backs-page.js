@@ -56,11 +56,11 @@ export class Probe {
   look(scene, cam) {
     /* one's own body close against the lens is woven thin on purpose (render/shared.js, NEAR): it is left out while it is */
     const p = G.player, own = this.U.uNear.value > 0 && p && p.rig ? [p.rig.root, p.cape && p.cape.mesh].filter((o) => o && o.visible) : [], near = this.U.uNear.value; for (const o of own) o.visible = false; this.U.uNear.value = 0;
-    const was = [], r = G.renderer;
-    scene.traverseVisible((o) => { if (o.material) { was.push(o, o.material); o.material = Array.isArray(o.material) ? o.material.map((m) => this.like(o, m)) : this.like(o, o.material); } });
+    const was = [], still = [], r = G.renderer;
+    scene.traverseVisible((o) => { if (o.material) { was.push(o, o.material); o.material = Array.isArray(o.material) ? o.material.map((m) => this.like(o, m)) : this.like(o, o.material); if (o.material === this.none && Object.hasOwn(o, 'onBeforeRender')) { still.push(o, o.onBeforeRender); o.onBeforeRender = () => {}; } /* it may set something of the material it is without */ } });
     const sh = r.shadowMap.autoUpdate, bg = scene.background; r.shadowMap.autoUpdate = false; scene.background = null; r.setRenderTarget(this.rt); r.setClearColor(0, 0); r.clear(); r.render(scene, cam);
     r.readRenderTargetPixels(this.rt, 0, 0, this.w, this.h, this.buf); r.setRenderTarget(null); r.shadowMap.autoUpdate = sh; scene.background = bg;
-    for (let i = 0; i < was.length; i += 2) was[i].material = was[i + 1]; for (const o of own) o.visible = true; this.U.uNear.value = near; return this.buf;
+    for (let i = 0; i < was.length; i += 2) was[i].material = was[i + 1]; for (let i = 0; i < still.length; i += 2) still[i].onBeforeRender = still[i + 1]; for (const o of own) o.visible = true; this.U.uNear.value = near; return this.buf;
   }
 }
 const nameOf = (o) => { const n = []; for (let q = o; q && q !== G.scene; q = q.parent) if (q.name) n.unshift(q.name); return (n.slice(-3).join('/') || o.type) + ' [' + ([].concat(o.material)[0].userData.key || '') + ([].concat(o.material)[0].customProgramCacheKey?.().slice(0, 24).replace(/\s+/g, ' ') || '') + ']'; };
@@ -138,7 +138,7 @@ export async function bodies(some = 0) {
   const ids = Object.keys(THINGS); for (const id of ids) { const m = thing(id); G.scene.add(m); out.push({ what: 'thing ' + id, ...turn(P, m) }); G.scene.remove(m); }
   await breath(); for (const id of Object.keys((await import(url + 'src/game/jumps.js')).JUMPS)) {
     if (some && out.length > ids.length + some) break; try { if (!G.jump(id)) continue; } catch (e) { continue; } G.run(4, 1 / 30);
-    for (const f of [...G.foes, ...(G.folk || []), G.player]) { const k = f === G.player ? 'player ' + JSON.stringify(G.S.c.equip) : f.kindId || f.kind && (f.kind.id || f.kind.name) || f.type || f.name || f.id; if (met.has(k) || !f.rig || !f.rig.root || !f.rig.root.parent) continue; met.add(k); if (f.rig.root.visible) out.push({ what: 'body ' + k + ' at ' + id, ...turn(P, f.rig.root) }); }
+    for (const f of [...G.foes, ...(G.folk || []), G.player]) { const k = f === G.player ? 'player in ' + G.S.c.equip.body + ', ' + G.S.c.equip.head + ', ' + G.S.c.equip.cloak : String((typeof f.kind === 'string' && f.kind) || f.k?.name || f.id || f.name).replace(/[\d:]+/g, ' '); if (met.has(k) || !f.rig || !f.rig.root || !f.rig.root.parent || !f.rig.root.visible) continue; met.add(k); out.push({ what: 'body ' + k + ' at ' + id, ...turn(P, f.rig.root) }); }
     await breath();
   }
   return out.filter((r) => r.share > 0.05).sort((a, b) => b.share - a.share).concat({ what: 'all looked at: ' + out.length + ', with a hole: ' + out.filter((r) => r.share > 0.05).length, share: 0, mesh: '' });

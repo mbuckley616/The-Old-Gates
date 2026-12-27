@@ -178,7 +178,7 @@ export function patch(mat, o = {}) {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\n' + HEAD + 'varying vec3 vWPos;\n' + GLOOM_HEAD + LAMP_HEAD + FOG + (near ? NEAR_HEAD : '') + (o.fpars || ''))
       .replace('#include <lights_fragment_begin>', gloomLights(THREE.ShaderChunk.lights_fragment_begin) + LAMP_ADD)
-      .replace('#include <color_fragment>', '#include <color_fragment>\n' + (near ? NEAR_CUT : '') + turned(o.fcolor))
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + (near ? (both ? 'if (uNear > 0.0 && !gl_FrontFacing && length(vViewPosition) < uNear) discard;   /* and never the inside of its far half (Session 3784) */\n' : '') + NEAR_CUT : '') + turned(o.fcolor))
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n' + turned(o.fnormal))
       .replace('#include <opaque_fragment>', turned(o.flight) + '\n#include <opaque_fragment>')
       .replace('#include <fog_fragment>', turned(o.ffinal) + '\ngl_FragColor.rgb = mix(applyFog(gl_FragColor.rgb, vWPos), gl_FragColor.rgb, gloomAt(vWPos, 0.0));');   /* no haze of the day's colour on what lies in the dark (Session 3464) */
