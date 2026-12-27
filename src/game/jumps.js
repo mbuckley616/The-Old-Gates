@@ -69,6 +69,7 @@ import { COLUMNS, columnsAt } from '../world/columns.js';   /* the basalt column
 import { TOWER, towerAt, towerTreads, towerBase } from '../world/roundtower.js';   /* the round tower (Session 3637), on a line of its own */
 import { THEATRE, theatreAt } from '../world/theatre.js';   /* the old theatre (Session 3639), on a line of its own */
 import { CARAVAN, caravanAt, thingAt } from '../world/caravan.js';   /* the broken caravan (Session 3692), on a line of its own */
+import { BOULDERS, bouldersAt } from '../world/boulders.js';   /* the rockfall (Session 3695), on a line of its own */
 import { HAMLET, jettyAt } from '../world/layout.js';
 import { ROPE as RM_ROPE, FLAG as RM_FLAG, TAKEN as RM_TAKEN, JOB as RM_JOB } from '../world/redmouth.js';   /* Redmouth's rope and its two states (Session 3486), on a line of its own */
 import { SKERRY } from '../world/harbour.js';
@@ -768,6 +769,11 @@ export const JUMPS = {
     at: facing(...caravanAt(...CARAVAN.from), ...caravanAt(-1, -2)), setup() { seasoned(); } },
   'caravan-top': { name: 'The broken caravan, on the wool', what: 'On top of the wool wain’s load, four metres up, the chest in front of you and the house wagon’s roof across the gap behind you. Jump back over, or glide down: you have the glide here (hold jump in the air).', hour: 10,
     at: facing(...thingAt(CARAVAN.wain.at, CARAVAN.chest - 1.15, 0.1), ...thingAt(CARAVAN.wain.at, CARAVAN.chest, 0)), setup() { seasoned(); S.c.glide = true; } },
+  /* the rockfall (Session 3695; world/boulders.js): in the meadow to the north-east of the field; and on the great block by the chest */
+  boulders: { name: 'The rockfall', what: 'A new place in the open meadow under the bare mountain of the far west: long ago a piece of the mountain came down, and its blocks rolled out across the sheep’s grazing and lie where they stopped, from stones you could sit on to one the size of a house. The biggest came to rest on the end of a shepherd’s stone hut and crushed it; another broke through the field wall; a pine they carried down lies pinned under a third. The way up: hop from the low block nearest you to the next two, walk up the slab that leans against the bigger block, jump the crack, then two more blocks and the great block, where the chest is.', hour: 10,
+    at: facing(...bouldersAt(...BOULDERS.from), ...bouldersAt(0, -8)), setup() { seasoned(); } },
+  'boulders-top': { name: 'The rockfall, on the great block', what: 'On top of the great block, about seven metres over the meadow, the chest in front of you and the crushed hut below on your right. Glide down: you have the glide here (hold jump in the air).', hour: 10,
+    at: facing(...bouldersAt(BOULDERS.chest[0], BOULDERS.chest[1] - 1.6), ...bouldersAt(...BOULDERS.chest)), setup() { seasoned(); S.c.glide = true; } },
   /* the stone giant (Session 3593; actors/colossus.js): a heap of masonry on a wide stone floor laid for it in open grass
      in the vale's north-west, and the same at half its health. Sword and shield in hand, a bow and a staff in the pack */
   colossus: { name: 'A stone giant', what: 'A wide stone floor in open grass, a clear morning. Ahead lies a heap of broken masonry. Walk at it and it gets up: a giant nearly eight metres tall, of stones that do not touch. A blade does almost nothing to its stone; what you want is the light that holds it up. Let its fist come down beside you, run up its arm to the back of its neck and strike the light there, and jump off when it starts to tremble. When a stamp misses you its knee stands open: strike that until it kneels. A bow or a staff can hit the light from the ground whenever it shows. Jump the long arm as it sweeps round, or stand behind a slab it has thrown. When its arms and shoulders fly out from it, stand in a gap between them: they come back the way they went. A bow and a staff are in your pack. It is nowhere in the game but here, and its name is a plain draft.', hour: 9,
