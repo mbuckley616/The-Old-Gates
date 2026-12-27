@@ -6,7 +6,7 @@
    of its own:
      looks   a person's look is a name of coast-folk-body.js, or of `OWN` here; `~` before it, and their hat is off
      door    is found, where a row has none: the wall behind the place one stands on coming in
-     hands   `cards`, `gut`, `crank`, `squeeze` (the squeezebox) and, at prayers, `rail` and `office`, beside those of ironhaven-roomfolk-poses.js
+     hands   `cards`, `gut`, `crank`, `squeeze` (the squeezebox) and, at prayers, `pew` and `office`, beside those of ironhaven-roomfolk-poses.js
      guard   a man of the palace's guard with his partisan ('palace'), or of the quays' ('quay')
      talk    how the room sounds (`PLACE`, game/voices.js)
    Nobody has a line, nobody sells, nothing is saved. Loaded by `coast-guards.js` after the region is up, because a person is an
@@ -51,9 +51,9 @@ POSES.cards = (P, t, c) => { const u = (t / 11 + c.ph * 0.31) % 1, k = smooth(0.
 POSES.gut = (P, t, c) => { const u = (t / 3.2 + c.ph) % 1, k = smooth(0.1, 0.5, u) * (1 - smooth(0.7, 0.95, u)); hand(P, -1, -0.16, c.T + 0.05, -0.42); hand(P, 1, 0.18 - 0.22 * k, c.T + 0.07 + 0.05 * smooth(0.6, 0.75, u) * (1 - smooth(0.8, 0.98, u)), -0.42); P.rd.set(-0.8, -0.2, -0.4); P.lean = 0.2; P.head = -0.42; };
 /* a wheel's handle, round and round */
 POSES.crank = (P, t) => { const a = t * 2.1; hand(P, 1, 0.14, 1.06 + 0.17 * Math.sin(a), -0.42 + 0.13 * Math.cos(a)); hand(P, -1, -0.12, 1.0, -0.36); P.lw = 0.7; P.rd.set(-1, 0, 0); P.lean = 0.12 + 0.05 * Math.sin(a); P.head = -0.12; };
-/* prayers. The Church has rites of its own and none of ours: one sits with a hand on the pew in front, or stands with both on the altar's edge */
-POSES.rail = (P, t, c) => { hand(P, 1, 0.16, 1.2 + c.dy, -0.46); hand(P, -1, -0.12, 1.165 + c.dy - 0.12, -0.27); P.rd.set(-1, 0, -0.1); P.lean = 0.07; P.head = -0.2 + Math.sin(t * 0.27 + c.ph) * 0.04; };
-POSES.office = (P, t, c) => { hand(P, 1, 0.24, 1.02, -0.4); hand(P, -1, -0.24, 1.02, -0.4); P.rd.set(-0.6, -0.2, -0.5); P.lean = 0.06; P.head = -0.08 + Math.sin(t * 0.3 + c.ph) * 0.05; };
+/* prayers. The Church has rites of its own and none of ours: one sits with a hand on each knee, or stands with both on the altar's edge */
+POSES.pew = (P, t, c) => { hand(P, 1, 0.13, 1.13 + c.dy, -0.4); hand(P, -1, -0.13, 1.13 + c.dy, -0.38); P.rd.set(-0.6, 0.3, -0.5); P.lean = 0.09; P.head = -0.24 + Math.sin(t * 0.27 + c.ph) * 0.04; };
+POSES.office = (P, t, c) => { hand(P, 1, 0.24, 1.1, -0.44); hand(P, -1, -0.24, 1.1, -0.44); P.rd.set(-0.6, -0.2, -0.5); P.lean = 0.06; P.head = -0.08 + Math.sin(t * 0.3 + c.ph) * 0.05; };
 /* the squeezebox: its two ends drawn apart and pushed together, and he sways to it */
 const wide = (t) => 0.5 + 0.5 * Math.sin(t * 1.9), open = (t) => 0.13 + 0.13 * wide(t);
 POSES.squeeze = (P, t) => { const w = open(t); hand(P, 1, w, 1.12, -0.33); hand(P, -1, -w, 1.12 + 0.03 * wide(t), -0.33); P.rd.set(0, 0.2, -1); P.lean = 0.02 + 0.03 * Math.sin(t * 0.95); P.head = -0.12 + 0.05 * Math.sin(t * 0.95); };
