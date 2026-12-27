@@ -6,7 +6,7 @@
 //     stair of treads, one with an axe goes round to the foot of the spoil heap, which is the way down, and one with a bow
 //     to the horse gin. They have not seen anybody. Whoever is up there may be gone first, wait and shoot from above, glide off over
 //     their heads, or climb down behind their backs. Met on the track before that, they are three outlaws on a track.
-//   the rockfall: four wolves that go up and down the field's open side in a file, from the way up to the far end behind the
+//   the rockfall: four wolves that go up and down the field's open side in a loose pack, from the way up to the far end behind the
 //     great block and back, with a rest at each end. Let them go by, and there is most of a minute. The blocks are the
 //     refuge: a wolf cannot come up on one, and they do not stand under whoever is up there, but go on with their round.
 // Nothing is saved of either: the outlaws are out again whenever the vale's bodies are made anew (a rest, a load), and
@@ -68,23 +68,41 @@ export function mineFoes() {
   return STASH.men.map(({ weapon }, i) => { const q = wayOf(i)[0], [x, z] = mineAt(...q), bow = weapon === 'bow'; return { id: 'mine:' + i, kind: bow ? 'archer' : 'bandit', x, z, yaw: facing(...q, [90, -48]), shield: !i, weapon: bow ? undefined : weapon, sight: STASH.sight, lead: !i, stay: true, route: [[x, z]], slot: [0, 0], at: stashAt, band: 'mine' }; });
 }
 
-/* the rockfall's four, in its own frame: `line` their round, up and back; `pace`; `rest` seconds at each end; `apart`
-   seconds one behind another, and `gap` metres where they rest; `sight`; `high`: this far over the grass is up on a block */
-export const FILE = { n: 4, line: [[8, -20], [15, -14], [20, -4], [33, 6], [30, 26], [16, 47], [-4, 47]], pace: 1.5, rest: 9, apart: 1.9, gap: 1.5, sight: 14, high: 1.5 };
+/* the rockfall's four, in its own frame. They go as a loose pack, no two alike (his note, 27 Dec 2026: "They're all walking
+   in a straight line / are phasing into one another. They should spread out a bit more, and move more organically";
+   Session 3781). `line`: the way the pack's middle goes, up and back; `pace`; `rest` seconds at each end. `keep`: each
+   one's own place about that middle: metres on along the line, metres to its side, and how many seconds after the first
+   it sets off. Whoever is furthest along goes first and, coming back, last: so nobody has to come through the others at a turn, as
+   all four did in the file they went in. `drift`: how far each strays from its place, forward or back and to either
+   side, slowly and each in its own time. The places are far enough apart that no two drifts meet. `strays`: how far one ambles while they rest. `end`: how short of the line's ends
+   the middle turns. `sight`; `high`: this far over the grass is up on a block */
+export const FILE = { n: 4, line: [[4, -26], [8, -20], [15, -14], [20, -4], [33, 6], [30, 26], [16, 47], [-4, 47]], pace: 1.5, rest: 9, end: 5,
+  keep: [[4.6, 0.7, 0], [0.9, -2.4, 0.8], [-1.6, 2.2, 1.7], [-5.2, -0.8, 2.9]], drift: [0.9, 0.9], strays: 1.6, sight: 14, high: 1.5 };
 const FLEN = FILE.line.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - FILE.line[i][0], q[1] - FILE.line[i][1]), 0);
 const upOnRock = (p) => p && Math.hypot(p.pos.x - BOULDERS.x, p.pos.z - BOULDERS.z - 6) < 44 && p.pos.y > Land.heightAt(p.pos.x, p.pos.z) + FILE.high;
+/* where the line is `s` metres along, and its way there: taken over eight metres, so that it comes round a corner and does not snap */
+function bend(s) { const q = along(FILE.line, s), a = along(FILE.line, Math.max(0, s - 4)), b = along(FILE.line, Math.min(FLEN - 0.01, s + 4)), dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1; return { x: q.x, z: q.z, dx: dx / l, dz: dz / l }; }
+/* one's own place in the pack at `T` seconds of the clock, and whether it is on the move */
+function filed(i, T, out) {
+  const F = FILE, len = FLEN - 2 * F.end, leg = len / F.pace, all = 2 * (leg + F.rest), t = ((T % all) + all) % all, back = t >= leg + F.rest;
+  const u = (back ? t - leg - F.rest : t) - F.keep[back ? F.n - 1 - i : i][2], w = Math.max(0, Math.min(1, u / leg));
+  const sway = (a, b, c) => 0.6 * Math.sin(T * a + i * 2.1 + c) + 0.4 * Math.sin(T * b + i * 3.7 + c);
+  const s = F.end + (back ? 1 - w : w) * len + F.keep[i][0] + F.drift[0] * sway(0.43 - i * 0.03, 0.71 + i * 0.05, 0), side = F.keep[i][1] + F.drift[1] * sway(0.31 + i * 0.04, 0.83 - i * 0.05, 1.3);
+  const q = bend(Math.max(0, Math.min(FLEN - 0.01, s))); out.x = q.x - q.dz * side; out.z = q.z + q.dx * side; out.on = u > 0 && u < leg; return out;
+}
+const _q = {}, _r = {};
 export function fileAt(f, hour, out = {}, dl, tg) {
-  const F = FILE, i = f.fileN ?? (f.fileN = +f.id.split(':').pop()), leg = FLEN / F.pace, all = 2 * (leg + F.rest);
-  const t = (((hour / 24 * dl - i * F.apart) % all) + all) % all, back = t >= leg + F.rest, u = back ? t - leg - F.rest : t, on = u < leg;
-  const w = Math.min(1, u / leg), s = i * F.gap + (back ? 1 - w : w) * (FLEN - 2 * i * F.gap), q = along(F.line, s), k = back ? -1 : 1;
-  [out.x, out.z] = bouldersAt(q.x, q.z); out.pace = on ? F.pace : 0; out.yaw = Math.atan2(-q.dx * k, -q.dz * k) + (on ? 0 : Math.PI);   /* at rest it has turned to look back the way it came */
+  const F = FILE, i = f.fileN ?? (f.fileN = +f.id.split(':').pop()), T = hour / 24 * dl, q = filed(i, T, _q), n = filed(i, T + 0.25, _r), vx = (n.x - q.x) * 4, vz = (n.z - q.z) * 4;
+  [out.x, out.z] = bouldersAt(q.x, q.z); out.yaw = Math.atan2(-vx, -vz);
+  /* as fast as its place goes, and by how far it is from it: it trails a little over a metre behind, and does not stop and start */
+  out.pace = q.on ? Math.hypot(vx, vz) * (0.5 + 0.4 * Math.min(4, Math.hypot(f.pos.x - out.x, f.pos.z - out.z))) : 0;
   if (!f.kept) f.sight = upOnRock(tg) ? 0 : F.sight;
   return out;
 }
 band('boulders', { zone: 'vale', at: bouldersAt(10, 12), far: 60, horn: null, gap: 0.5, lost: (p) => p.grounded && upOnRock(p) });
 export function fileFoes() {
   const [x, z] = bouldersAt(...FILE.line[0]);
-  return Array.from({ length: FILE.n }, (_, i) => ({ id: 'boulders:' + i, kind: 'wolf', x, z, route: [[x, z]], slot: [0, 0], at: fileAt, sight: FILE.sight, stay: true, lead: !i, band: 'boulders' }));
+  return Array.from({ length: FILE.n }, (_, i) => ({ id: 'boulders:' + i, kind: 'wolf', x, z, route: [[x, z]], slot: [0, 0], at: fileAt, sight: FILE.sight, strays: FILE.strays, lead: !i, band: 'boulders' }));
 }
 
 /* the way about the mine for one with its timber or its spoil between it and its mark (world/valefour.js, `via`): round

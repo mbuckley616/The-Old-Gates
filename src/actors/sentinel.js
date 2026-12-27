@@ -49,15 +49,15 @@ const LIGHT = [2.9, 2.3, 1.05], PALE = [3.2, 3.0, 2.3];
 
 /* its row in KINDS (actors/foes.js). Two thirds of the keeper's health and none of its mail; it is hard to come at
    instead. `sight` is short of the jump-in's twenty metres, so that it is looked at before it wakes */
-export const KIND = { hp: 320, power: 14, posture: 140, armor: 0, radius: 0.7, height: 3.6, mass: 3, walk: 1.2, run: 3.2, fight: 2.6, turn: 5, sight: 17, leash: 44, keep: 12, gap: [0.6, 1.1], moves: [], staggerDur: 2.4, parked: { within: 2.4, swung: 1.6, secs: 9, cools: 1, knock: 0.6, keeps: 1, earned: 1, missed: 0.8, steady: 0, trade: 1.8, shots: true, far: false }, idle: 'stand', voice: 'sn_wake', dies: 'sn_die', bloodless: true, metal: true, name: 'The Clearing Light', unique: true, loot: [['ember', 1, 2]], gold: [0, 0], think: null };
+export const KIND = { hp: 320, power: 14, posture: 140, armor: 0, radius: 0.7, height: 3.6, mass: 3, walk: 1.2, run: 3.2, fight: 2.6, turn: 5, sight: 17, leash: 44, keep: 12, gap: [0.6, 1.1], moves: [], staggerDur: 2.4, parked: { within: 2.4, swung: 1.6, secs: 9, cools: 1, knock: 0.6, keeps: 0.5, earned: 1, missed: 0.8, steady: 0, trade: 1.8, far: false } /* `keeps` was 1 and the trade asked of shooters only: one who walked up and then clicked won every time (Session 3780) */, idle: 'stand', voice: 'sn_wake', dies: 'sn_die', bloodless: true, metal: true, name: 'The Clearing Light', unique: true, loot: [['ember', 1, 2]], gold: [0, 0], think: null };
 
 /* where it stands and when it does what. `ring` to `far`: where it likes its mark; inside `shy` it gives ground.
    `arena`: how far from its post it will go by any means. `close`: a mark this near is blinked away from; `press`:
    or one that has struck it this many times by hand since it last blinked, an arrow or a dart counting `pressFar` of a blow. `still`: a mark that has kept within
    `stillR` metres of one place this long is swept (`stillK` of it under half health). The four clocks are how long
-   each thing is spent after it is used; `slack` is how long it hangs open after each */
+   each thing is spent after it is used; `held` is how many blows by hand stop it before it has its footing; `slack` is how long it hangs open after each */
 export const SEN = {
-  ring: 11, far: 15.5, shy: 8.5, back: 2.8, side: 1.1, arena: 16, close: 4.6, press: 2, pressFar: 0.34, still: 2.4, stillR: 3, stillK: 0.8,
+  ring: 11, far: 15.5, shy: 8.5, back: 2.8, side: 1.1, arena: 16, close: 4.6, press: 2, pressFar: 0.34, still: 2.4, stillR: 3, stillK: 0.8, held: 2,
   blinkCd: 4.8, novaCd: 4.5, beamCd: 8, brandCd: 4.2,
   slack: { blink: 0.9, nova: 1.3, beam: 1.5 }, hop: [9, 13], hopLeast: 6.5, again: 0.35, half: 0.5, quick: 0.75,
 };
@@ -584,8 +584,10 @@ export function attachSentinel(f, T) {
   f.rig = buildSentinel(); f.anim = new SentinelAnim(f.rig, f, T); f.heavies = false;
   /* a blow by hand is counted: two since its last blink and it is gone again, if the blink is not spent. And only a
      blow by hand stops what it is doing: an arrow or a dart is felt and no more, unless it is a heavy one (twenty
-     darts a minute held it helpless otherwise). Reaching it is what is paid for */
-  const hurt = f.onHurt.bind(f); f.onHurt = (from, def, kx, kz) => { const far = !!(def.shot || def.spell || def.word); f.sn.pressed += far && !def.big ? SEN.pressFar : 1; f.poise = far ? 1 : 0; hurt(from, def, kx, kz); f.poise = 0; };
+     darts a minute held it helpless otherwise). Reaching it is what is paid for: the first `held` blows since its last
+     blink stop it, and after those only while it hangs open. Without that end to it, quick blows clicked one after another
+     stunned it afresh each time from its blink's spending to its death, and it never answered (Session 3780) */
+  const hurt = f.onHurt.bind(f); f.onHurt = (from, def, kx, kz) => { const far = !!(def.shot || def.spell || def.word); f.sn.pressed += far && !def.big ? SEN.pressFar : 1; f.poise = far || (f.sn.pressed > SEN.held && G.t >= f.sn.slackT) ? 1 : 0; hurt(from, def, kx, kz); f.poise = 0; };
   const die = f.onDie.bind(f); f.onDie = (from, kx, kz) => { clearMarks(f); die(from, kx, kz); };
   const reset = f.reset.bind(f); f.reset = () => { calm(f); reset(); };
   const dispose = f.dispose.bind(f); f.dispose = () => { clearMarks(f); f.anim.dispose(); dispose(); };
