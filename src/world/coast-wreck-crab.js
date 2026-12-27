@@ -47,7 +47,7 @@ const _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3(), _m = new M4(),
    most, and how much of that wait is already behind it when it has just got up. `open`: how long it lies on its side, the first time, the second, and after. `sea`: how much
    it must have lost since it last mended to go for the water; how far into it it goes; what it mends there, of the whole,
    each time it gets there; how near and how squarely one must stand to stop it */
-export const CRAB = { hp: 1050, half: 0.5, need: 5, ease: 16, wet: { dry: 6, pace: 4.4, most: 9, after: 3, again: 3, far: 20 }, open: [14, 12.5, 11.5], walk: 2.2, quick: 3.6, room: 26, stand: 2.3,
+export const CRAB = { hp: 1050, half: 0.5, need: 5, ease: 16, wet: { dry: 6, pace: 4.4, most: 9, after: 3, again: 3, far: 20 }, open: [14, 11, 9.5], walk: 2.2, quick: 3.6, room: 26, stand: 2.3,
   sea: { lost: 0.2, deep: -13, mend: [0.12, 0.08, 0.05], rate: 0.022, pace: 3.7, near: 10, wide: 0.8, wait: 24 },
   gap: [0.55, 1.05], cd: { sweep: 5, slam: 4.2, snap: 6, nip: 2.6, rush: 9, jet: 10, squat: 4.5, leap: 8 } };
 /* its row, as KINDS holds them (actors/foes.js), carried by the foe itself (`own`), since it is in no table there */
