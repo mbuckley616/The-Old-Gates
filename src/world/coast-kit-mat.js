@@ -27,15 +27,17 @@ export class Pen extends Buf {
 /* A corner's flag: 1 sways in the wind. 2 and over is a shutter's leaf that is there for half the day only: an even one by
    night and an odd one by day, eight households (2-3, 4-5, ... 16-17) each closing at its own moment of dusk. The leaf not
    wanted is drawn back into the wall behind it. So half the unlit windows of the city are closed at night and it costs
-   nothing to do */
+   nothing to do. A lit window's is 32 and over: at what point of the night it goes dark (`sleeps`, 0 to 223; Session 3735), which
+   the wall from afar works out for itself from the same two numbers */
+export const sleeps = (mask, idx) => ((mask % 1021) * 37 + idx * 89) % 224;
 let near = null;
 export function wallMaterial() {
   if (near) return near;
   near = lambert({ vertexColors: true }, {
     key: 'coastkit',
     vpars: 'attribute vec2 aSurf; varying float vS; varying vec3 vWN; uniform sampler2D noiseTex; uniform float uNight;',
-    vnormal: 'vS = aSurf.x; vWN = normal;',
-    vmain: `if (aSurf.y > 1.5) { float who = floor(aSurf.y * 0.5 + 0.01), odd = aSurf.y - who * 2.0, shut = step(0.12 + 0.09 * who, uNight + 0.001); if (abs(shut - odd) < 0.5) transformed -= normal * 0.4; }
+    vnormal: 'vS = aSurf.x + max(0.0, aSurf.y - 32.0) * 0.002; vWN = normal;',
+    vmain: `if (aSurf.y > 1.5 && aSurf.y < 31.5) { float who = floor(aSurf.y * 0.5 + 0.01), odd = aSurf.y - who * 2.0, shut = step(0.12 + 0.09 * who, uNight + 0.001); if (abs(shut - odd) < 0.5) transformed -= normal * 0.4; }
       else if (aSurf.y > 0.5) { float ph = uTime * 2.4 + position.x * 0.9 + position.z * 0.7 + position.y * 1.1, g = texture2D(noiseTex, position.xz * 0.02 - uTime * 0.04 * uWind.xy).r; transformed.xz += uWind.xy * (sin(ph) * 0.1 + (g - 0.3) * 0.4) * uWind.z; }`,
     fpars: 'varying float vS; varying vec3 vWN; uniform float uNight; uniform sampler2D noiseTex; vec3 kEm;',
     fcolor: /* glsl */`{
@@ -60,7 +62,7 @@ export function wallMaterial() {
         c = mix(c, vec3(0.42, 0.29, 0.18) * (0.7 + 0.6 * tone) * mix(0.6, 1.0, m), off * 0.7);
       }
       else if (id == 4.0) { float gr = texture2D(noiseTex, flat_ > 0.5 ? vec2(uv.x * 0.2, uv.y * 2.2) : vec2(uv.x * 2.2, uv.y * 0.16)).g; c *= 0.74 + 0.42 * gr; }
-      else if (id == 5.0) { kEm = vec3(1.0, 0.56, 0.2) * (0.75 + 0.35 * n1) * paneLit(wp, uNight) * 2.2; c *= 0.5; }
+      else if (id == 5.0) { kEm = vec3(1.0, 0.56, 0.2) * (0.75 + 0.35 * n1) * paneLit(wp, uNight) * awake(wp, (vS - 5.0) * 2.2321) * 2.2; c *= 0.5; }
       else if (id == 6.0) c *= 0.88 + 0.2 * n2;
       else if (id == 7.0) {
         /* clay tile: round rolls running down the slope, each course lapping the one under it, no two quite one red */
@@ -101,10 +103,10 @@ export function farMaterial() {
         float m = ex * mix(0.15, win, melt), l = ex * mix(0.12, leaf, melt) * step(0.5, hue);
         vec3 shade = hue < 1.5 ? vec3(${SHADE[1]}) : hue < 2.5 ? vec3(${SHADE[2]}) : hue < 3.5 ? vec3(${SHADE[3]}) : hue < 4.5 ? vec3(${SHADE[4]}) : hue < 5.5 ? vec3(${SHADE[5]}) : hue < 6.5 ? vec3(${SHADE[6]}) : vec3(${SHADE[7]});
         diffuseColor.rgb = mix(mix(diffuseColor.rgb, shade, l * 0.85), vec3(0.06, 0.07, 0.08), m);
-        fEm = vec3(1.0, 0.56, 0.2) * (2.0 + 4.5 * smoothstep(260.0, 900.0, length(vWPos - cameraPosition))) * smoothstep(0.0, 0.5, uNight) * lit * m;
+        fEm = vec3(1.0, 0.56, 0.2) * (2.0 + 4.5 * smoothstep(260.0, 900.0, length(vWPos - cameraPosition))) * smoothstep(0.0, 0.5, uNight) * lit * awake(vWPos, mod(mod(floor(vWin.z + 0.5), 1021.0) * 37.0 + idx * 89.0, 224.0) / 224.0) * m;
       }
       vec3 fn = normalize(cross(dFdx(vWPos), dFdy(vWPos)));
-      fEm += vec3(1.0, 0.45, 0.16) * diffuseColor.rgb * 0.13 * smoothstep(0.35, 0.15, abs(fn.y)) * smoothstep(0.0, 0.6, uNight) * smoothstep(300.0, 800.0, length(vWPos - cameraPosition));
+      fEm += vec3(1.0, 0.45, 0.16) * diffuseColor.rgb * 0.13 * smoothstep(0.35, 0.15, abs(fn.y)) * smoothstep(0.0, 0.6, uNight) * (uLampOn.z > 0.0 ? 0.12 + 0.88 * awake(vWPos, 0.16) : 1.0) * smoothstep(300.0, 800.0, length(vWPos - cameraPosition));
     }`,
     flight: 'outgoingLight += fEm;',
   });

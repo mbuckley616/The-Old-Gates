@@ -82,7 +82,7 @@ export class Pal {
   /* the glass of one window: rooms run to about three windows, and a room is dark, lit, or lit low. By day all are alike */
   pane(o, along, y) {
     const r = Math.sin(Math.round(o) * 12.9 + Math.floor((along + 400) / 8.2) * 78.2 + Math.round(y / 3) * 37.7) * 43758.5, q = r - Math.floor(r);
-    if (q < 0.5) this.ink(0x36424c, S.plain, 0.06); else this.ink(C.glass, q < 0.66 ? 5 : q < 0.85 ? 5.2 : 5.38, 0.06); return this;
+    if (q < 0.5) this.ink(0x36424c, S.plain, 0.06); else { const s = r * 7.31 - Math.floor(r * 7.31); this.ink(C.glass, (q < 0.66 ? 5 : q < 0.85 ? 5.2 : 5.38) + 0.0005 + s * 0.018 /* when the room goes dark (world/kit.js; Session 3735) */, 0.06); } return this;
   }
   front(F, a0, a1, y0, y1, holes = [], o = {}) {
     const hs = [...holes].sort((p, q) => p.c - q.c), n = o.seg || (this.fine ? 10 : 5), foot = o.foot || 1, cut = (h) => this.fine || h.kind === 'open'; let a = a0; const hex = o.hex, surf = o.surf !== undefined ? o.surf : typeof y0 === 'number' && (y0 >= 44 || o.smooth) ? S.plain : S.slab   /* cut in great blocks at the foot, smooth above */, ink = () => this.ink(hex === undefined ? C.stone : hex, surf, 0.02), k0 = this.k * foot, k1 = this.k;
