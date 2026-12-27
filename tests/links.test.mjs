@@ -13,17 +13,24 @@ try {
   await page.goto(game.url + '?jump=warden');
   await page.waitForFunction(() => window.G && G.step && G.started, null, { timeout: 120000 });
   await page.evaluate(() => { G.manual = G.testing = G.noDraw = true; G.run(10, 1 / 30); });
-  const all = await page.evaluate(async () => {
+  /* ten at a time, with a breath after each: all of them in one call left the browser no moment to let go of what the last one had
+     made, and the page climbed to 9.4 GB, near all a runner has (Session 3747) */
+  const all = [], every = await page.evaluate(() => G.jumps);
+  for (let at = 0; at < every.length; at += 10) all.push(...await page.evaluate(async (ids) => {
     const { JUMPS } = await import('/src/game/jumps.js'), out = [];
-    for (const id of G.jumps) {
-      const j = JUMPS[id], ok = G.jump(id); G.run(45, 1 / 30); const p = G.player;
-      out.push({ id, ok, started: G.started, dead: p.dead, zone: G.zone === (j.zone || 'vale'), near: Math.hypot(p.pos.x - j.at[0], p.pos.z - j.at[1]) < 4,
+    for (const id of ids) {
+      const j = JUMPS[id], ok = G.jump(id), y = G.player.pos.y, hp = G.player.hp; G.run(45, 1 / 30); const p = G.player;
+      out.push({ id, ok, fell: y - p.pos.y > 2 ? +(y - p.pos.y).toFixed(1) : 0, hurt: Math.round(hp - p.hp), started: G.started, dead: p.dead, zone: G.zone === (j.zone || 'vale'), near: Math.hypot(p.pos.x - j.at[0], p.pos.z - j.at[1]) < 4,
         hour: j.zone ? true : Math.abs(G.sky.hour - j.hour) < 0.2, grounded: p.grounded || !!p.down /* a jump-in may begin in something's hold (spider-web; Session 3449) */ || p.mode === 'dive' /* or under water (dive-deep; Session 3614) */ });
+      await new Promise((r) => setTimeout(r, 0));
     }
     return out;
-  });
+  }, every.slice(at, at + 10)));
   const bad = all.filter((r) => !(r.ok && r.started && !r.dead && r.zone && r.near && r.hour && r.grounded));
-  t.check(`all ${all.length} jumps stand the player where they say, alive, at their hour`, all.length >= 10 && bad.length === 0, JSON.stringify(bad));
+  t.check(`all ${all.length} jumps stand the player where they say, alive, at their hour`, all.length >= 10 && all.length === every.length && bad.length === 0, JSON.stringify(bad));
+  /* a start laid where there is no floor, or on the line between two (Session 3751: 8.5 m from the great church's bells down its stair) */
+  const fell = all.filter((r) => r.fell && r.hurt > 0);
+  t.check('not one of them drops the player from where it stood them to their hurt', fell.length === 0, JSON.stringify(fell.map((r) => [r.id, r.fell, r.hurt])));
 
   const left = await page.evaluate(() => ({ c: localStorage.getItem('og2.save.c'), w: localStorage.getItem('og2.save.w'), errs: G.errs }));
   t.check('not one of them touched the player’s own save, and nothing was thrown', left.c === MINE[0] && left.w === MINE[1] && left.errs.length === 0, JSON.stringify(left).slice(0, 400));

@@ -49,9 +49,9 @@ export class Port extends Joiner {
   lamp(x, y, z, p = 1, reach = 7, glow = true) { const q = this.w(x, z), l = { x: q[0], y: this.o[1] + y, z: q[1], p, reach }; this.L.lamps.push(l); if (glow) this.glows.push({ x: l.x, y: l.y, z: l.z, reach: 7, color: [1.0, 0.62, 0.3] }); return this; }
 
   /* ---- walls. In a wall's own frame `fn(K, side)` has u to the right along it from its middle, y up, and the room at +z */
-  face(side, hx, hz, fn) { return side === 'F_' ? this.sub(0, 0, hz, Math.PI, fn) : side === 'B' ? this.sub(0, 0, -hz, 0, fn) : side === 'R' ? this.sub(hx, 0, 0, -Math.PI / 2, fn) : this.sub(-hx, 0, 0, Math.PI / 2, fn); }
+  face(side, hx, hz, fn) { this.side = side; return side === 'F_' ? this.sub(0, 0, hz, Math.PI, fn) : side === 'B' ? this.sub(0, 0, -hz, 0, fn) : side === 'R' ? this.sub(hx, 0, 0, -Math.PI / 2, fn) : this.sub(-hx, 0, 0, Math.PI / 2, fn); }
   /* `ink(side, k)` a storey's wall: [colour, surface]; `mode(side, o, i)`: how that window's shutters stand ('half', 'shut', 'open', 'low', 'bars', 'none');
-     `out(side)`: { out, low, wet } what lies outside it; `skip(side, o)`: walled up inside */
+     `out(side, o)`: { out, low, wet, roofs } what lies outside it (coast-rooms-light.js, `outlook`); `skip(side, o)`: walled up inside */
   shell({ hx, hz, th = 0.3, top = this.h.E, y0 = 0, ink, mode = () => 'half', out = () => ({}), skip = () => false, sills = true, front0 = null }) {
     this.hx = hx; this.hz = hz; const { h } = this, ys = [...h.sy, top]; this.openings = [];
     for (const side of ['F_', 'B', 'L', 'R']) {
@@ -63,7 +63,7 @@ export class Port extends Joiner {
         /* solid: the piers, and over and under each window */
         const cuts = [-half - th, half + th]; for (const o of mine) cuts.push(o.u - o.w / 2, o.u + o.w / 2); cuts.sort((a, b) => a - b);
         for (let i = 0; i + 1 < cuts.length; i++) this.solid(cuts[i], cuts[i + 1], lo - 0.3, k1 === ys.length - 1 ? top + 0.4 : hi, -th - 0.4, 0);
-        mine.forEach((o, i) => { const q = { ...o, side, i, mode: o.door ? 'door' : mode(side, o, i) }; this.openings.push(q); if (o.door) return; if (o.arch) this.shellOf(() => { this.M.ink(...ink(side, o.k), 0); this.head(o.u, o.w / 2, o.head, o.head + o.w / 2, 0, 1, th); }); this.light1(q, th, out(side) || {}, sills); });
+        mine.forEach((o, i) => { const q = { ...o, side, i, mode: o.door ? 'door' : mode(side, o, i) }; this.openings.push(q); if (o.door) return; if (o.arch) this.shellOf(() => { this.M.ink(...ink(side, o.k), 0); this.head(o.u, o.w / 2, o.head, o.head + o.w / 2, 0, 1, th); }); this.light1(q, th, out(side, q) || {}, sills); });
       });
     }
     return this;
@@ -203,7 +203,7 @@ export class Port extends Joiner {
 /* a room's row from its house: where one stands outside and in, turned as the house is. `y` the height of the street before its door */
 export function rowOf(h, { door = [0.15], stand, leave, at = h.at, y = 3.06, ...row }) {
   const s = spot(h, stand[0], stand[1]), l = leave ? spot(h, leave[0], leave[1]) : s;
-  return { sun: true, air: 0.4, step: 'step_wood', door: { x: at[0], z: at[1], y, yaw: h.yaw + Math.PI }, stand: [s[0], s[1], h.yaw + (stand[2] || 0), stand[3] || 0], leave: { x: l[0], z: l[1], r: 1.5 }, ...row };
+  return { sun: true, air: 0.4, step: 'step_wood', door: { x: at[0], z: at[1], y, yaw: (h.turn ?? h.yaw) + Math.PI }, stand: [s[0], s[1], h.yaw + (stand[2] || 0), stand[3] || 0], leave: { x: l[0], z: l[1], r: 1.5 }, ...row };
 }
 /* a rectangle of a house's metres as a room's small map has it */
 export const planOf = (h, x0, z0, x1, z1) => { const a = spot(h, x0, z0), b = spot(h, x1, z1); return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]; };

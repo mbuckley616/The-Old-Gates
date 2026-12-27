@@ -131,6 +131,15 @@ const withOver = (e, g) => (e.o.over ? laid(e.o.under ? tuck(g, hollow(e.o.under
 /* the near body's geometry for a look, made once whoever asks */
 function nearGeo(e) { const g = geoOf(e.key); if (!g.near) { const f = buildFigure(specOf(e), { level: RECOMMENDED }); f.mesh.material.dispose(); g.near = withOver(e, f.mesh.geometry); People.built.near++; } g.job = null; return g.near; }
 
+/* The middle body (level A, under half the near one's triangles and its shadow's; Session 3736), for a crowd. Whoever has many people about
+   says of each, as `rig.detail`, the finest body they may wear: 0 the far one, 1 this, 2 or nothing said the near one. One who fights
+   wears the near one whatever is said. It has no moving face and no fingers, so it is for those a few metres off */
+function showMid(e) {
+  if (!e.mid) { const f = buildFigure(specOf(e), { level: 'A' }); f.mesh.material.dispose(); const m = new THREE.SkinnedMesh(withOver(e, f.mesh.geometry), e.rig.mesh.material); m.bind(e.fig.sk, e.fig.F.mesh.bindMatrix); m.castShadow = m.receiveShadow = true; m.boundingSphere = SPHERE; m.userData.person = 'mid'; e.rig.root.add(m); e.mid = m; }
+  if (e.near) e.near.visible = false; e.fig.far.visible = false; e.mid.visible = true; e.isNear = false; e.isMid = true; e.fig.F.tick(1, {});
+}
+function dropMid(e) { if (!e.mid) return; if (e.isMid) showFar(e); e.mid.parent?.remove(e.mid); e.mid.geometry.dispose(); e.mid = null; }
+
 export function person(look = {}, o = {}) {
   const rig = buildHuman(look);
   if (o.old || !fits(rig.spec)) { const why = o.old ? 'old' : NEVER.concat(NOT_YET).filter((k) => rig.spec[k]).concat(rig.spec.skirt === 'long' ? ['long'] : []).join('+'); People.kept[why] = (People.kept[why] || 0) + 1; return rig; }
@@ -169,15 +178,15 @@ function dress(e) {
 function showNear(e) {
   const f = e.fig, g = geoOf(e.key);
   if (!e.near) { const m = new THREE.SkinnedMesh(nearGeo(e), e.rig.mesh.material); m.bind(f.sk, f.F.mesh.bindMatrix); m.castShadow = true; m.receiveShadow = true; m.boundingSphere = SPHERE; m.userData.person = 'near'; e.rig.root.add(m); e.near = m; g.nearN++; }
-  e.near.visible = true; f.far.visible = false; e.isNear = true; f.F.tick(1, {});   /* (the fingers close at once on what is held) */
+  if (e.mid) e.mid.visible = false; e.isMid = false; e.near.visible = true; f.far.visible = false; e.isNear = true; f.F.tick(1, {});   /* (the fingers close at once on what is held) */
 }
-function showFar(e) { if (e.near) e.near.visible = false; e.fig.far.visible = true; e.isNear = false; }
+function showFar(e) { if (e.near) e.near.visible = false; if (e.mid) e.mid.visible = false; e.isMid = false; e.fig.far.visible = true; e.isNear = false; }
 function dropNear(e) {
   if (!e.near) return; const g = geoOf(e.key); if (e.isNear) showFar(e);
   e.near.parent?.remove(e.near); e.near = null; if (--g.nearN <= 0 && g.near) { g.near.dispose(); g.near = null; g.nearN = 0; }
 }
 function strip(e) {
-  if (!e.fig) return; dropNear(e); const f = e.fig, g = geoOf(e.key);
+  if (!e.fig) return; dropMid(e); dropNear(e); const f = e.fig, g = geoOf(e.key);
   f.far.parent?.remove(f.far); for (const b of f.added) b.parent?.remove(b); f.sk.dispose();
   if (--g.farN <= 0) { if (g.far) g.far.dispose(); GEO.delete(e.key); }
   if (e.inX) { e.rig.bones.armR.position.x -= e.inX; e.rig.bones.armL.position.x += e.inX; e.inX = 0; }
@@ -202,7 +211,7 @@ export const People = {
     for (let i = 0; i < ALL.length; i++) {
       const e = ALL[i]; if (e.misfit) continue;
       const root = e.rig.root, see = shown(root);
-      if (!see) { e.seen = false; if (e.fig && (e.hid += dt) > KEEP) { if (e.near) dropNear(e); if (e.hid > GONE) strip(e); } continue; }
+      if (!see) { e.seen = false; if (e.fig && (e.hid += dt) > KEEP) { if (e.near) dropNear(e); if (e.mid) dropMid(e); if (e.hid > GONE) strip(e); } continue; }
       e.hid = 0;
       root.getWorldPosition(_w); const d = _w.distanceTo(_c), who = e.o.who, fights = !!who && !who.dead && who.ai !== undefined && who.ai !== 'idle' && who.ai !== 'home';
       const first = !e.seen; e.seen = true;
@@ -212,14 +221,19 @@ export const People = {
         if (!(first && d < FIRST) && !fights && spent > 4) continue;
         if (!dress(e)) continue; spent = performance.now() - t0;
       }
-      const f = e.fig; f.far.frustumCulled = e.rig.mesh.frustumCulled; if (e.near) e.near.frustumCulled = f.far.frustumCulled;
-      const want = fights || d < (e.isNear ? NEAR + MARGIN : NEAR - MARGIN);
+      const f = e.fig; f.far.frustumCulled = e.rig.mesh.frustumCulled; if (e.near) e.near.frustumCulled = f.far.frustumCulled; if (e.mid) e.mid.frustumCulled = f.far.frustumCulled;
+      const most = fights || e.rig.detail === undefined ? 2 : e.rig.detail, close = d < (e.isNear || e.isMid ? NEAR + MARGIN : NEAR - MARGIN), want = most === 2 && (fights || close);
+      if (most === 1 && close) {   /* (one made a frame: until theirs is, they wear what they had on) */
+        if (!e.isMid) { if (e.mid || first) showMid(e); else if (!direct) { direct = 1; showMid(e); } }
+        if (e.near && (e.away += dt) > KEEP) dropNear(e); if (e.isNear) { e.d = d; FACES.push(e); } continue;
+      }
+      if (e.isMid && !want) showFar(e);
       if (want && !e.isNear) {
         const g = geoOf(e.key);
         if (g.near || first || fights || d < NEAR * 0.5) showNear(e);
         else { if (g.wanted < 0) g.wanted = frame; ahead(e); if (frame - g.wanted > 20 && !direct) { direct = 1; g.wanted = -1; showNear(e); } }
       } else if (!want && e.isNear) showFar(e);
-      else if (!want && d < NEAR + 10) ahead(e);   /* (coming: its near body is begun before it is wanted) */
+      else if (!want && most === 2 && d < NEAR + 10) ahead(e);   /* (coming: its near body is begun before it is wanted) */
       if (e.near) { if (d > AWAY && !fights) { if ((e.away += dt) > KEEP) dropNear(e); } else e.away = 0; }
       if (e.isNear) { e.d = d; FACES.push(e); }   /* (ticked by `faces`, when everyone's animation has run) */
     }

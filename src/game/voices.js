@@ -76,7 +76,7 @@ function room(id) {
   for (const c of F.people) { if (c.gone || c.o.guard) continue; const does = c.path || !c.at ? null : c.at.does; put(c.id, WOMAN.test(c.look), c.look === 'boy', c.pos.x, c.pos.y + (c.at && c.at.on && c.k > 0.5 ? 1.1 : 1.5), c.pos.z, does, { room: id, still: !c.path, on: (does === 'talk' || does === 'chat') && c.with ? turnOf(c, 0.37) : null, deep: c.at && c.at.on === 'lie' }); }
 }
 function city(p) {
-  const T = G.ironfolk; if (T && T.on) for (const c of T.people) {
+  for (const T of [G.ironfolk, G.coastfolk]) if (T && T.on && T.plan.where === G.zone) for (const c of T.people) {
     if (c.hide || c.pos.y === 0 || c.d > REACH || (c.feet && c.feet.away)) continue; const w = c.lead;
     put(c.id, WOMAN.test(c.name), !!c.o.child, c.pos.x, c.pos.y + 1.45, c.pos.z, c.there ? c.does : w || T.people.some((q) => q.lead === c && !q.hide) ? 'chat' : null, { still: c.there });
   }
