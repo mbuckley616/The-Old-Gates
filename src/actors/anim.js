@@ -173,13 +173,13 @@ export class HumanAnim {
       /* its strap, laid on the body the first time it is carried, by when the cloak is on; and the case turned on it as the blade is pulled */
       if (!this.strap && u.sling) { const yoke = (this.rig.mesh.parent || this.root).children.find((c) => c.name === 'cloak-yoke'); this.cloaked = !!yoke; this.strap = strapFor(this.rig, yoke, C, GREAT_BACK.at, GREAT_BACK.dir); if (this.strap) this.b.chest.add(this.strap); else u.sling = null; }
       /* it lies on a cloak's shoulders, not under them */
-      if (this.strap) this.strap.visible = C.visible;
+      if (this.strap) this.strap.visible = C.visible && !(s.rest && s.rest.kind === 'lie' && s.rest.k > 0.5) /* abed the weapon is out of sight in the bed, and its strap with it */;
       const r = u.slit && this.inHand ? smooth(ROLL[0], ROLL[1], this.draw) * (1 - smooth(ROLL[2], ROLL[3], this.draw)) : 0;
       _cp.z += OFF * (this.cloaked ? 1 : this.inHand ? Math.max(u.slit ? 0 : this.turn, r) : 0); if (r > 0) _cq.multiply(_qa.setFromAxisAngle(_x.set(0, 0, 1), -1.45 * r));
     }
     C.position.copy(_cp); C.quaternion.copy(_cq);
     const free = q ? 1 : this.inHand ? smooth(TURN[0], 1, this.turn) : 1 - smooth(0, GRIP[0], this.draw);
-    (this.hangC || (this.hangC = new Hang())).step(this, dt, s, C, bone, _cp, _cq, free * (1 - (this.spole || 0))); if (u.great && s.rest) this._lift(C, bone, s.y + 0.04);
+    (this.hangC || (this.hangC = new Hang())).step(this, dt, s, C, bone, _cp, _cq, free * (1 - (this.spole || 0))); if (u.great && s.rest && s.rest.kind !== 'lie') this._lift(C, bone, s.y + 0.04);
     if (this.strap) tie(this.strap, C); return !q;
   }
   /* a bow is carried in the left hand, where _bow turns it to what the hand is doing; all else in the right */
