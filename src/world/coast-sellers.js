@@ -9,6 +9,7 @@ const avenue = 'The Avenue', market = 'The floating market', south = 'The south 
 const STALLS = [
   { id: 'coast-flowers', name: 'Flowers', title: avenue, look: 'flowers', sells: ['flowers', 'clay_pot'], buys: ['flowers', 'clay_pot', 'herb'] },
   { id: 'coast-fruit', name: 'Fruit', title: avenue, look: 'fruit', sells: ['orange', 'apple'], buys: TAKES.food },
+  { id: 'court-fruit', name: 'Fruit', title: 'The Great Court', look: 'fruit', sells: ['orange', 'apple'], buys: TAKES.food },   /* (it was the Avenue's page, and said so; Session 3815) */
   { id: 'coast-lengths', name: 'Cloth by the Length', title: avenue, look: 'cloth', sells: ['cloth', 'striped_cloak'], buys: TAKES.cloth },
   { id: 'coast-buns', name: 'Bread and Pies', title: avenue, look: 'bread and pies', sells: ['bread', 'pie'], buys: TAKES.food },
   { id: 'raft-fish', name: 'Fish', title: market, look: 'fish', sells: ['fish'], buys: TAKES.food },
