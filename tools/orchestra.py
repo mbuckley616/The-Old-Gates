@@ -78,7 +78,7 @@ def main(src, out, which=SET):
         if np.abs(y).max() > 0.95: y *= 0.95 / np.abs(y).max()
         if kind == 'reed': y = turn(y, name); n = len(y)
         dst = os.path.join(out, name + '.mp3')
-        subprocess.run(['ffmpeg', '-v', 'quiet', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-q:a', '8' if kind in ('wind', 'fiddle', 'reed') else '6' if kind in ('sus', 'brass', 'roll') else '5', dst], input=y.astype(np.float32).tobytes(), check=True)
+        subprocess.run(['ffmpeg', '-v', 'quiet', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-q:a', '8' if kind in ('wind', 'fiddle') else '4' if kind == 'reed' else '6' if kind in ('sus', 'brass', 'roll') else '5', dst], input=y.astype(np.float32).tobytes(), check=True)
         total += os.path.getsize(dst); print(f'{name:8s} {n / SR:4.1f}s peak {np.abs(y).max():.2f} {os.path.getsize(dst):6d}')
     print(len(which), 'files', total, 'bytes')
 

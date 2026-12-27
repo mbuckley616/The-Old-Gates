@@ -43,7 +43,7 @@ const TUNE = seq(ASK, ANSWER), TUNE_CH = [...ASK_CH, ...ANSWER_CH];
 // the cello under it all (16); the answer once more, quietly (8); and twelve bars nearly empty. 96 bars, 3:16. The tune changes
 // hands, so it is three times before it is the same
 const day = {
-  name: 'The capital by day', where: 'In the great city by day. Strings and a harpsichord, a shade too polished.', key: 'G', bpm: 88, bar: 3, gain: 1, beats: 288, cycle: 3, coast: true, marks: [0, 12, 60, 108, 156, 180, 228],
+  name: 'The capital by day', where: 'In the great city by day. Strings and a harpsichord, a shade too polished.', key: 'G', bpm: 88, bar: 3, gain: 0.88, beats: 288, cycle: 3, coast: true, marks: [0, 12, 60, 108, 156, 180, 228],
   staves: [
     ['hc', 0.5, seq(each([G, C, D7, G], ripple), each(TUNE_CH, ripple), each(MIDDLE_CH, ripple), each(TUNE_CH, ripple), each(RUN_CH, running), each(UNDER_CH, (c) => `-:1 ${c[1]}+${c[2]}+${c[3]}:2`), 24, each(ANSWER_CH, ripple), 'g3:.25 b3:.25 d4:.25 g4:2.25', 9, 'g3:.5 e4:.75 d4:.25 b3:1.5', 21)],
     ['hc', 0.46, seq(each([G, C, D7, G], low), each(TUNE_CH, low), each(MIDDLE_CH, low), each(TUNE_CH, low), each(RUN_CH, low), each(UNDER_CH, low), 24, each(ANSWER_CH, low), 'g2:3', 33)],

@@ -65,7 +65,7 @@ const isWind = (k) => k in WINDS;
    their own again (`record(ctx, 'town')`), asked for only by a town's music */
 export const TOWN = { fid: [55, 64, 72, 81] };
 const TOWN_ONE = ['taba', 'tabb'];
-/* the Gilded Coast's players (seventeen files, 233 KB; Session 3733): a harpsichord and a harp, plucked, and a button accordion,
+/* the Gilded Coast's players (seventeen files, 284 KB; Session 3733): a harpsichord and a harp, plucked, and a button accordion,
    held. A set of their own (`record(ctx, 'coast')`), asked for only by that region's music. A reed is held by going round a
    piece of its note (`ROUND`: from how far in, and how long, in seconds, as tools/orchestra.py cut them), never by bowing it again */
 export const COAST = { hc: [38, 46, 54, 62, 70, 78], sq: [47, 55, 62, 67, 72, 76], hp: [45, 55, 62, 69, 76] };

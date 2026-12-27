@@ -53,7 +53,7 @@ function taps(ctx) {
 
 /* ---------------- the bed ---------------- */
 /* each part's level at 1, against the others: set by the meter */
-export const PART = { sea: 1.5, lap: 1.5, fount: 1.05, roar: 3, rig: 1.15, down: 1.5, murmur: 2.4 };
+export const PART = { sea: 1.15, lap: 1.5, fount: 1.05, roar: 1.7, rig: 2.4, down: 0.85, murmur: 2.4 };
 const KEYS = Object.keys(PART), none = () => Object.fromEntries(KEYS.map((k) => [k, 0]));
 let N = null, B = null, want = none();
 /* what each part is made of; put up the first time it is wanted, and all of it taken down with the bed */
@@ -100,11 +100,11 @@ export function join(KIT) { if (known) return; known = true; oneOffs(KIT); KIT.b
 
 /* what index.html?music offers of it, each by itself, in a place where it would be heard: [name, what, the bed's parts, the open air's, what sounds now and then: [name, how loud, how far off to the side, seconds between]] */
 export const LISTEN = {
-  'air-bell': ['The great church’s bell', 'From the street under it, then from across the city, then from the old port: the same bell.', {}, { wind: 0.15 }, [['coast_bell', 0.5, 3, 0, 1], ['coast_bell', 0.24, -4, 4, 1], ['coast_bell_far', 0.2, 6, 8, 1]]],
+  'air-bell': ['The great church’s bell', 'From the street under it, then from across the city, then from the old port: the same bell.', {}, { wind: 0.15 }, [['coast_bell', 0.3, 3, 0, 1], ['coast_bell', 0.15, -4, 4, 1], ['coast_bell_far', 0.12, 6, 8, 1]]],
   'air-sea': ['The sea and the gulls', 'On the shore below the city.', { sea: 1 }, { wind: 0.2 }, [['gull', 0.8, 20, 1.5, 6], ['gull', 0.5, -30, 4, 9]]],
   'air-quay': ['The port', 'Ropes, rigging, small water and a crane.', { lap: 0.9, rig: 1, sea: 0.2 }, { wind: 0.15 }, [['rope_creak', 0.7, 5, 1, 4.5], ['halyard', 0.6, -7, 2.2, 5], ['iron_pawl', 0.7, 9, 5, 0.42, 5], ['timber_groan', 0.4, -6, 7.4, 8]]],
   'air-fount': ['A fountain', 'Beside the great one in the Court.', { fount: 1 }, { wind: 0.1, birds: 0.3 }, []],
   'air-canal': ['A canal', 'Under one of its bridges.', { lap: 1 }, { wind: 0.05 }, []],
   'air-falls': ['The great falls, coming nearer', 'From half a mile off to the foot of them, in twelve seconds.', { roar: 0.12 }, { wind: 0.2 }, [], (s) => ({ parts: { roar: 0.08 + 0.92 * s ** 1.6 }, open: { falls: s < 0.55 ? 0 : ((s - 0.55) / 0.45) ** 2 } })],
-  'air-down': ['The open hill', 'Wind in long grass at the top of the cliff, and larks.', { down: 1 }, { wind: 0.4 }, [['lark', 0.7, 14, 0.8, 6.5], ['lark', 0.35, -34, 4, 8]]],
+  'air-down': ['The open hill', 'Wind in long grass at the top of the cliff, and larks.', { down: 1 }, { wind: 0.4 }, [['lark', 1, 14, 0.8, 6.5], ['lark', 0.8, -34, 4, 8]]],
 };

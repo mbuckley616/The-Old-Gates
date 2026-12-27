@@ -23,7 +23,7 @@ const between = (h, [a, b]) => h >= a && h < b;
 /* metres from each piece's place, under 0 inside it */
 const PLACES = {
   capital: (x, z) => Math.min(P.polyD(x, z, P.NORTH), P.polyD(x, z, P.SOUTH), Math.max(Math.abs(x - P.PALACE.x) - 30, Math.abs(z - P.PALACE.z) - P.PALACE.half)),
-  port: (x, z) => P.polyD(x, z, P.PORT),
+  port: (x, z) => P.polyD(x, z, P.PORT) - 34 /* and its harbour, which its line goes round */,
   lip: (x, z) => { const s = x - P.lipX(z); return Math.max(s - 24, -90 - s, z - 230, -700 - z); },
 };
 const IN = 6, OUT = 18; let at = null;
@@ -43,11 +43,11 @@ const FALL = [P.FALLS.x, 120, P.FALLS.z];
 
 export const AIR = { people: null, last: SILENT(), rang: 0 };
 const fall = (d, r, p = 1.5) => (d >= r ? 0 : Math.pow(1 - Math.max(0, d) / r, p));
-const DOWNS = (x, z) => Math.max(smooth(10, -14, x - P.lipX(z)) * smooth(-780, -700, x), smooth(-585, -660, z) * smooth(560, 500, x) * smooth(-420, -380, x) * smooth(4, 40, P.polyD(x, z, P.NORTH)), smooth(850, 900, z));
+const DOWNS = (x, z) => Math.max(smooth(26, 2, x - P.lipX(z)) * smooth(-780, -700, x), smooth(-585, -660, z) * smooth(560, 500, x) * smooth(-420, -380, x) * smooth(4, 40, P.polyD(x, z, P.NORTH)), smooth(850, 900, z));
 /* how much of each part of the bed is heard at a place, 0 to 1 */
 export function heardAt(x, y, z, h, wet = 0, fight = false) {
   const q = fight ? 0.42 : 1, e = P.inland(x, z), low = 1 / (1 + Math.max(0, y - 6) / 22), o = SILENT(), inCity = PLACES.capital(x, z) < 0;
-  o.sea = (e > 0 ? fall(e, 230, 1.8) : 0.55 + 0.45 * fall(-e, 90)) * low;
+  o.sea = (e > 0 ? fall(e, 230, 1.8) : 0.55 + 0.45 * fall(-e, 90)) * low * (PLACES.port(x, z) < 0 ? 0.4 : 1) /* a harbour is out of the swell */;
   const cd = z > 20 && z < 260 && x > 470 ? Math.min(...P.CANALS.map((c) => P.seg(x, z, c))) - 8 : 99, rd = x > 100 ? Math.abs(P.riverD(x, z)) : 99, pd = P.polyD(x, z, P.PORT) < 40 ? Math.abs(e) : 99;
   o.lap = fall(Math.min(cd, rd, pd), 26, 1.2) * smooth(16, 7, y);
   for (const [a, b, c, k] of FOUNTS) o.fount = Math.max(o.fount, k * fall(Math.hypot(x - a, (y - b) * 1.3, z - c) - 8 * k, 46 * Math.sqrt(k), 1.7));
@@ -72,7 +72,7 @@ const play = (name, x, y, z, vol, pitch) => { if (G.sound && G.sound.ready) G.so
 export function bellAt(c) { const dx = BELL[0] - c.x, dy = BELL[1] - c.y, dz = BELL[2] - c.z, d = Math.hypot(dx, dy, dz) || 1; return { name: d > CARRY.far ? 'coast_bell_far' : 'coast_bell', d, dir: [dx / d, dy / d, dz / d], k: d > CARRY.end ? 0 : 1 / (1 + (d / CARRY.half) ** 1.25) * (1 - (d / CARRY.end) ** 2) * (d > CARRY.far ? 1.5 : 1) }; }
 /* the hour as it is lived through, never one slept past; softer in the small hours */
 function bells(dt, h, c) {
-  const last = was; was = h; if (last !== null) { const d = ((h - last) + 24) % 24; if (d > 0 && d < 0.06) { if (Math.floor(last) !== Math.floor(h)) { const n = ((Math.floor(h) + 11) % 12) + 1; toll = Array.from({ length: n }, (_, i) => [0.3 + i * 3.1, h > 21.5 || h < 5 ? 0.3 : 0.5]); } } else if (d) toll = []; }
+  const last = was; was = h; if (last !== null) { const d = ((h - last) + 24) % 24; if (d > 0 && d < 0.06) { if (Math.floor(last) !== Math.floor(h)) { const n = ((Math.floor(h) + 11) % 12) + 1; toll = Array.from({ length: n }, (_, i) => [0.3 + i * 3.1, h > 21.5 || h < 5 ? 0.18 : 0.3]); } } else if (d) toll = []; }
   if (!toll.length) return; for (const q of toll) q[0] -= dt; while (toll.length && toll[0][0] <= 0) { const [, vol] = toll.shift(), b = bellAt(c), k = vol * b.k * (G.under ? 0.25 : 1); AIR.rang++; if (k > 0.004) play(b.name, c.x + b.dir[0] * 2, c.y + b.dir[1] * 2, c.z + b.dir[2] * 2, k); }
 }
 function tick(dt, p, h) {
@@ -80,12 +80,12 @@ function tick(dt, p, h) {
   if (!(dt > 0)) return; const c = G.camera.position; bells(dt, h, c); if (G.under) return;
   const o = AIR.last, wet = rain(), out = (lo, hi) => { const a = Math.random() * 6.283, r = lo + Math.random() * (hi - lo); return [c.x + Math.cos(a) * r, c.z + Math.sin(a) * r]; };
   if (o.sea + o.lap * 0.7 > 0.12 && between(h, HOURS.gulls) && due('gull', dt, 6 + 9 * wet, 19 + 20 * wet)) { const [x, z] = out(25, 65); play('gull', x, Math.max(14, c.y + 6) + Math.random() * 12, z, 1.1, 0.92 + Math.random() * 0.16); }
-  if (o.down > 0.3 && wet < 0.4 && between(h, HOURS.larks) && due('lark', dt, 7, 19)) { const [x, z] = out(18, 60); play('lark', x, c.y + 22 + Math.random() * 14, z, 1.3, 0.94 + Math.random() * 0.12); }
+  if (o.down > 0.3 && wet < 0.4 && between(h, HOURS.larks) && due('lark', dt, 7, 19)) { const [x, z] = out(18, 60); play('lark', x, c.y + 22 + Math.random() * 14, z, 1.8, 0.94 + Math.random() * 0.12); }
   if (o.rig > 0.05) {
     let s = null, b = 60; for (const q of SHIPS) { const d = Math.hypot(q[0] - c.x, q[1] - c.z); if (d < b) { b = d; s = q; } }
     if (s && due('rope', dt, 4, 10)) play(Math.random() < 0.6 ? 'rope_creak' : 'timber_groan', s[0], 2, s[1], 0.7, 0.85 + Math.random() * 0.3);
     if (s && due('halyard', dt, 3, 9)) play('halyard', s[0], 9, s[1], 0.8, 0.9 + Math.random() * 0.25);
-    if (s && due('sail', dt, 11, 26)) play('ship_canvas', s[0], 8, s[1], 0.5, 0.9 + Math.random() * 0.2);
+    if (s && due('sail', dt, 11, 26)) play('ship_canvas', s[0], 8, s[1], 0.2, 0.9 + Math.random() * 0.2);
   }
   if (between(h, HOURS.cranes) && wet < 0.7 && c.x < 480 && c.x > 100) for (const [i, [x, y, z]] of craneAt().entries()) {
     if (Math.hypot(x - c.x, z - c.z) > 55) continue; const k = 'crane' + i; next[k + 't'] = (next[k + 't'] ?? 2) - dt;   /* a load goes up for some seconds, the post groans round, and there is a wait */
@@ -104,7 +104,7 @@ export const SOUNDS = {
       'coast-hear-court': row('the fountain after dark', 'in the Great Court, late in the evening, beside its fountain. The city’s night music is the day’s tune, slower and lower', 21.2, 'Walk round the fountain, then away from it.', facing(430, -376, 430, -400)),
       'coast-hear-port': row('the old port', 'on the quay of the old port at mid-morning, by the ships: ropes, rigging, small water and gulls. The music is one tired squeezebox', 10.4, 'One squeezebox, which keeps losing its place.', facing(436, 716, 460, 716)),
       'coast-hear-hill': row('where the country opens', 'at the top of the great cliff on a clear morning: wind in the grass and larks. The music is one held note and a few plucked ones', 9, 'Stand still a while. The music is almost nothing, on purpose.', facing(-668, -345, -600, -345)),
-      'coast-hear-falls': row('the great falls, from a way off', 'on the plain below the cliff, with the great falls ahead: a low sound that grows as you walk to it', 11, 'Walk towards the falls. They should grow the whole way.', facing(-330, -60, -540, -74)),
+      'coast-hear-falls': row('the great falls, from a way off', 'on the plain below the cliff, with the great falls ahead: a low sound that grows as you walk to it', 11, 'Walk towards the falls. They should grow the whole way.', facing(-300, -190, -540, -74)),
     };
   },
 };
