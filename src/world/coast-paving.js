@@ -75,11 +75,15 @@ const reach = (H, d) => { const E = H.slice(); for (let i = 1; i < E.length; i++
 /* ---------------- a way as a field: under 0 inside, in metres from its edge ---------------- */
 const inside = (x, z, Q) => { let c = false; for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) { const a = Q[i], b = Q[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
 const seg = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1), 0, 1); return hyp(x - a[0] - t * dx, z - a[1] - t * dz); };
+const FAR = 4 * C;
 function field(w) {
   if (w.pts) { /* butt ends: a street stops square where its line stops */
     const Q = w.pts, h = w.wide / 2, n = Q.length, e = (a, b) => { const l = hyp(b[0] - a[0], b[1] - a[1]) || 1; return [a[0], a[1], (b[0] - a[0]) / l, (b[1] - a[1]) / l]; }, A = e(Q[0], Q[1]), B = e(Q[n - 1], Q[n - 2]);
     const xs = Q.map((p) => p[0]), zs = Q.map((p) => p[1]);
-    return { box: [Math.min(...xs) - h, Math.max(...xs) + h, Math.min(...zs) - h, Math.max(...zs) + h], f: (x, z) => { let d = 1e9; for (let i = 0; i < n - 1; i++) d = Math.min(d, seg(x, z, Q[i], Q[i + 1])); let cap = -1e9; if (hyp(x - A[0], z - A[1]) < h * 1.5 + 2) cap = Math.max(cap, -((x - A[0]) * A[2] + (z - A[1]) * A[3])); if (hyp(x - B[0], z - B[1]) < h * 1.5 + 2) cap = Math.max(cap, -((x - B[0]) * B[2] + (z - B[1]) * B[3])); return Math.max(d - h, cap); } };
+    /* (each length's box, let out by half the way's width and FAR more: a place outside it is not measured from that length, so a
+       distance is right to the bit up to FAR from the edge, and past that it is only known to be more; nothing here asks more; Session 3745) */
+    const N = Q.slice(1).map((b, i) => { const a = Q[i], m = h + FAR; return [Math.min(a[0], b[0]) - m, Math.max(a[0], b[0]) + m, Math.min(a[1], b[1]) - m, Math.max(a[1], b[1]) + m]; });
+    return { box: [Math.min(...xs) - h, Math.max(...xs) + h, Math.min(...zs) - h, Math.max(...zs) + h], f: (x, z) => { let d = 1e9; for (let i = 0; i < n - 1; i++) { const B = N[i]; if (x >= B[0] && x <= B[1] && z >= B[2] && z <= B[3]) d = Math.min(d, seg(x, z, Q[i], Q[i + 1])); } let cap = -1e9; if (hyp(x - A[0], z - A[1]) < h * 1.5 + 2) cap = Math.max(cap, -((x - A[0]) * A[2] + (z - A[1]) * A[3])); if (hyp(x - B[0], z - B[1]) < h * 1.5 + 2) cap = Math.max(cap, -((x - B[0]) * B[2] + (z - B[1]) * B[3])); return Math.max(d - h, cap); } };
   }
   if (w.r) return { box: [w.x - w.r, w.x + w.r, w.z - w.r, w.z + w.r], f: (x, z) => hyp(x - w.x, z - w.z) - w.r };
   if (w.box) { const [a, b, c, d] = w.box; return { box: w.box, f: (x, z) => Math.max(a - x, x - b, c - z, z - d) }; }
