@@ -24,11 +24,11 @@ const PI = Math.PI, TAU = PI * 2, D = PI / 180, clamp = (x, a = 0, b = 1) => Mat
    `off`: pieces broken off an end, [ring, which end, how far, how long] in degrees; `open`: how far the rings stand apart awake, a ring; `rock`: how they
    move awake, degrees and how often; `run`: how the light goes: + outward, − inward; `flow`: the stripe's length and pace; `ink`: the stone, dark and pale; `worn`: how round */
 export const KIN = {
-  wind: { light: GLOW.wind, ink: [0x8f8b80, 0xb7b1a2], worn: 0.05, open: 0.02, rock: [1.0, 0.9], run: 1, flow: [1.7, 0.62], seed: 5, damp: 0,
+  wind: { torn: 0.47, light: GLOW.wind, ink: [0x8f8b80, 0xb7b1a2], worn: 0.05, open: 0.02, rock: [1.0, 0.9], run: 1, flow: [1.7, 0.62], seed: 5, damp: 0,
     spine: [[-0.175, -0.012, -0.36, 1.02, 0.62, 0], [0.012, 0.165, -0.36, 0.74, 0.6, 0.015], [0.016, 0.16, 0.8, 0.98, 0.56, -0.05]],
     rings: [[0.24, 0.37, -26, 52, 0.4, -9], [0.39, 0.54, -8, 60, 0.38, 8], [0.56, 0.72, 14, 66, 0.35, -7], [0.74, 0.9, 32, 70, 0.32, 6], [0.92, 1.1, 46, 73, 0.29, -5]],
     off: [[4, 0, 5, 6], [4, 0, 15, 3], [3, 0, 6, 5], [2, 0, 7, 5], [1, 0, 9, 5]], far: [[0.39, 0.54, 128, 158, 0.36, 10], [0.74, 0.9, 112, 126, 0.3, -8]] },
-  water: { light: GLOW.water, ink: [0x6f7a74, 0xa3aa9e], worn: 0.11, open: 0.028, rock: [2.4, 0.42], run: -1, flow: [2.6, 0.34], seed: 9, damp: 1,
+  water: { torn: 0.0, light: GLOW.water, ink: [0x6f7a74, 0xa3aa9e], worn: 0.11, open: 0.028, rock: [2.4, 0.42], run: -1, flow: [2.6, 0.34], seed: 9, damp: 1,
     spine: [[-0.15, -0.012, -0.36, 0.33, 0.62, 0.05], [0.012, 0.15, -0.36, 0.46, 0.62, 0.02]],
     rings: [[0.21, 0.35, -34, 206, 0.52, 6], [0.37, 0.54, 4, 198, 0.52, 8], [0.56, 0.76, 34, 193, 0.5, 10], [0.79, 1.06, 58, 190, 0.48, 11]],
     off: [[3, 0, 4, 6], [3, 0, 13, 3.5], [3, 0, 21, 2], [2, 0, 6, 6], [2, 0, 17, 3], [1, 0, 9, 7]], far: [] },

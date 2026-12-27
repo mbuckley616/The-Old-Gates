@@ -101,6 +101,9 @@ export class Post {
        frame (fx/hush.js does it for a scene). It costs a depth picture, which the frame only keeps while k is over 0 */
     this.hush = { k: 0, a: new THREE.Vector4(), b: new THREE.Vector4(), dim: 0.13, lift: 1.3, tall: 1.9 };
     Object.assign(this.final.uniforms, { tDepth: { value: null }, uInvVP: { value: new THREE.Matrix4() }, uHush: { value: 0 }, uHushA: { value: this.hush.a }, uHushB: { value: this.hush.b }, uHushK: { value: new THREE.Vector3() } });
+    /* what is drawn over the finished picture (`over(post, camera)`, which may ask the depth where things are), and how much brighter the frame is for a breath
+       (an old stone's moment: fx/awaken.js; Session 3826). Null and 0, and nothing is asked */
+    this.over = null; this.flash = 0;
     this.rt = null; this.mips = []; this.ups = []; this.deep = false;
     this.resize();
   }
@@ -154,7 +157,7 @@ export class Post {
   }
   pass(mat, target) { this.quad.material = mat; this.r.setRenderTarget(target); this.r.render(this.qscene, this.cam); }
   render(scene, camera) {
-    const r = this.r, H = this.hush, f0 = this.final.uniforms, W = this.water && this.water.on ? this.water : null /* the eye is under water (fx/underwater.js; Session 3614) */, deep = H.k > 0.001 || !!W;
+    const r = this.r, H = this.hush, f0 = this.final.uniforms, W = this.water && this.water.on ? this.water : null /* the eye is under water (fx/underwater.js; Session 3614) */, deep = H.k > 0.001 || !!W || !!this.over;
     if (deep !== this.deep) { this.deep = deep; this.resize(); }
     f0.uHush.value = deep && H.k > 0.001 ? Math.min(1, H.k) : 0; f0.tDepth.value = deep ? this.rt.depthTexture : null;
     if (deep) { f0.uHushK.value.set(H.dim, H.lift, H.tall); f0.uInvVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).invert(); }
@@ -174,6 +177,8 @@ export class Post {
     }
     const f = this.final.uniforms;
     f.tScene.value = seen.texture; f.tBloom.value = src.texture;
-    this.pass(this.final, null);
+    const e = f.uExposure.value; f.uExposure.value = e * (1 + this.flash);
+    this.pass(this.final, null); f.uExposure.value = e;
+    if (this.over) { const a = r.autoClear; r.autoClear = false; r.setRenderTarget(null); this.over(this, camera); r.autoClear = a; }
   }
 }

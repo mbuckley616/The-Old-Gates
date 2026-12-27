@@ -23,8 +23,9 @@ import { burnedSounds } from '../core/burnedsounds.js';
 import { diveSounds } from '../core/divesounds.js';
 import { hareSounds } from '../core/haresounds.js';
 import { schoolSounds } from '../core/schoolsounds.js';
+import { stoneSounds } from '../core/stonesounds.js';
 
-for (const lay of [burnedSounds, diveSounds, hareSounds, schoolSounds]) lay(KIT.def, KIT);
+for (const lay of [burnedSounds, diveSounds, hareSounds, schoolSounds, stoneSounds]) lay(KIT.def, KIT);
 
 /* fights on test links alone (actors/foes.js, `GUESTS`): `k` the kind's row, `attach` its body and mind, `row` who stands where when the world's `flag` is set */
 Object.assign(GUESTS, {
