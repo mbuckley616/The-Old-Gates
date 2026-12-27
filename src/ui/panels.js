@@ -235,7 +235,7 @@ function invSpread() {
     /* whether it is on is asked of the place it is worn in, which for a torch is the shield's (state.js, SLOT): asked of its
        own kind, a torch in the hand was never on, and its button said Equip and put it away */
     if (isSlot(it.type)) { const on = S.c.equip[slotOf(it)] === id; out.push(on && it.type === 'weapon' ? ['In hand', null] : [on ? 'Unequip' : 'Equip', () => equip(id)]); }
-    else if (it.type === 'potion' || it.type === 'food') { if (it.heal || it.stam) out.push([it.type === 'potion' ? 'Drink' : 'Eat', () => consume(id)]); }
+    else if (it.type === 'potion' || it.type === 'food') { if (it.heal || it.stam) out.push([it.type === 'potion' || it.drink ? 'Drink' : 'Eat', () => consume(id)]); }
     else if (it.type === 'book') out.push(['Read', () => { (S.c.read || (S.c.read = {}))[id] = true; openPanel('book', it); }]);
     /* an ember names what it would feed, and the button is dead while that thing is full; with nothing to feed there is none */
     else if (it.feeds) { const t = fedBy(); if (t) out.push([ITEMS[t].charge.feed, warmth(t) < 1 ? () => useItem(id) : null]); }
@@ -580,7 +580,7 @@ BUILD.shop = () => {
   const foot = h('p', 'pn-foot');
   let id = null, side = 'buy', sel = null, at = 0;
 
-  const cost = (k) => { const p = price(k, false); return id !== 'corwin' ? p : flag('corwin_lied') ? Math.ceil(p * 1.25) : flag('corwin_trust') ? Math.ceil(p * 0.9) : p; };
+  const cost = (k) => { const p = price(k, false); return id !== 'corwin' ? p : flag('corwin_lied') ? Math.ceil(p * 1.25) : flag('corwin_trust') ? Math.max(price(k, true), Math.ceil(p * 0.9)) /* (never under what the next shop gives for it: Session 3798) */ : p; };
   function deal() {
     if (!sel) return;
     if (side === 'buy') {
@@ -622,7 +622,7 @@ BUILD.shop = () => {
   }
   function fill(sd) {
     const b = clear(box[sd]), ids = lists[sd];
-    if (!ids.length) add(b, h('p', 'pn-none', sd === 'buy' ? 'Nothing is for sale.' : 'You carry nothing to sell.'));
+    if (!ids.length) add(b, h('p', 'pn-none', sd === 'buy' ? 'Nothing is for sale.' : SHOPS[id] && SHOPS[id].buys ? 'You carry nothing they would buy.' : 'You carry nothing to sell.'));
     for (const k of ids) {
       const it = ITEMS[k], n = count(k), p = sd === 'buy' ? cost(k) : price(k, true), r = h('div', 'pn-row' + (sd === 'buy' && p > S.c.gold ? ' is-dear' : '')); r.dataset.id = k;
       add(b, add(r, h('span', 'pn-mk', sd === 'sell' && worn(k) ? '❦' : ''), Thumbs.pic(h, k, G.player && G.player.base), nameCell(it.name, sd === 'sell' ? (n > 1 ? '×' + n : '') : n ? 'you have ' + n : ''), h('span', 'pn-val', String(p))));
@@ -632,7 +632,7 @@ BUILD.shop = () => {
     const f = FOLK[id] || (SHOPS[id] || {}).who;   /* a market stall has no keeper of a name (world/market.js; Session 3594) */
     who.textContent = f ? f.name : cap(id); trade.textContent = f && f.title ? ' — ' + f.title : '';
     lists.buy = (SHOPS[id] || []).filter((k) => ITEMS[k]);
-    lists.sell = S.c.inv.map((q) => q[0]).filter((k) => ITEMS[k] && ITEMS[k].type !== 'quest').sort(byName);
+    lists.sell = S.c.inv.map((q) => q[0]).filter((k) => ITEMS[k] && ITEMS[k].type !== 'quest' && (!G.sellers || G.sellers.takes(id, ITEMS[k]))).sort(byName);   /* (and what this one buys: game/sellers.js; Session 3798) */
     fill('buy'); fill('sell');
     const here = lists[side];
     if (!here.includes(sel)) sel = here.length ? here[Math.min(at, here.length - 1)] : null;

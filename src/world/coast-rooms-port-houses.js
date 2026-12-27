@@ -21,6 +21,8 @@ export const LAMPS = row(L, Math.PI / 2, {
   build(K) {
     lit(K, L); house(K, { ...L, damp: 1.25, win: { s: [[0.5, 2.5, 0.9, 2.3, 'open']], w: [[-0.5, 0.5, 1.2, 2.2, 'shut']] }, winUp: { s: [[-0.5, 0.5, 4.0, 5.0, 'open']], n: [[-0.4, 0.4, 4.0, 4.9, 'open']] }, ink: P.green });
     counter(K, -2.2, 1.3, -1.1, 0.6, 1.0); K.candle(-1.7, 1.0, -1.2, 0.12); lantern(K, -0.3, 1.0, -1.1, 1.5, W.brass); K.M.ink(P.tan, SURF.cloth, 0.05).box(0.7, 1.03, -1.1, 0.2, 0.03, 0.14, 0.2);
+    /* and arrows, stood in a jar at the counter's end (Session 3798) */
+    K.M.ink(W.clay, SURF.plain, 0.05).drum(-1.2, 1.0, -1.05, 0.1, 0.13, 0.26, 8, false); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.025 + 0.025 * (i % 3), x = -1.2 + Math.sin(a) * r, z = -1.05 + Math.cos(a) * r; K.M.ink(0xa98452, SURF.wood, 0.08).box(x, 1.36, z, 0.007, 0.32, 0.007); K.M.ink(i % 3 ? 0xe9e4d8 : 0xb23a2a, SURF.plain, 0.05).box(x, 1.6, z, 0.028, 0.07, 0.004).box(x, 1.6, z, 0.004, 0.07, 0.028); }
     /* lamps over the counter and the window, one in six lit */
     let n = 0; for (const z of [-2.4, -1.1, 0.4, 1.7]) for (const x of [-2.5, -1.7, -0.9, 0.2, 1.0, 1.8]) { if (z < 0 && x > 1.4) continue; n++; const y = 2.2 - 0.22 * ((n * 5) % 3); K.strand([x, 2.78, z], [x, y + 0.3, z], 0.008); if (n % 6 === 2) K.lamp(x, y, z, 0.3, 5); else lantern(K, x, y, z, 1 + 0.3 * ((n * 7) % 3), [W.iron2, W.brass, P.green, 0x6a4a34][n % 4]); }
     K.side('n', -L.Z).shelves(-2.0, 2.4, 0, 0.3, [0.4, 0.9, 1.4, 1.9], 0.36, (x, y, z, i) => { if (i % 4 === 0) lantern(K, x, y, z, 0.9, W.iron2); else if (i % 7 === 1) K.jug(x, y, z, W.clay); else if (i % 7 === 3) K.bottle(x, y, z); });
