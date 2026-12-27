@@ -44,6 +44,11 @@ export const HUNT = { night: [19, 5.5], r: 70, leash: 100, sight: 45, find: 12, 
     { id: 'eastwood', x: 158, z: -580, route: [[148, -584], [142, -536], [184, -620]], phase: 0.3, from: [183.1, -551.3] },
     { id: 'westwater', x: -456, z: -256, route: [[-468, -244], [-420, -232], [-480, -292]], phase: 1.6, from: [-466.4, -244.3] },
     { id: 'northwood', x: -184, z: -698, route: [[-168, -684], [-186, -720], [-198, -690]], phase: 2.9, from: [-208.1, -736.9] },
+  ],
+  /* the Gilded Coast's (Session 3755): one, under the great falls, on one bank of the river or the other, by a roll of its own */
+  coast: [
+    { id: 'fallsnorth', x: -430, z: -146, route: [[-430, -146], [-466, -150], [-396, -140]], phase: 0.3, from: [-390, -122] },
+    { id: 'fallssouth', x: -404, z: 26, route: [[-404, 26], [-436, 30], [-372, 24]], phase: 1.6, from: [-356, 20] },
   ] };
 
 export const isNight = (hour) => hour >= HUNT.night[0] || hour < HUNT.night[1];
@@ -51,6 +56,8 @@ export const isNight = (hour) => hour >= HUNT.night[0] || hour < HUNT.night[1];
 export const nightOf = (day, hour) => (hour < HUNT.night[1] ? day - 1 : day);
 /* which stretch it hunts on a night: one roll a night, keyed by the night alone, so everyone is told the same */
 export const huntAt = (night) => HUNT.grounds[rng('wild:stalker:' + night).int(0, HUNT.grounds.length - 1)];
+export const coastHunt = (night) => HUNT.coast[rng('wild:stalker:coast:' + night).int(0, HUNT.coast.length - 1)];
+const groundOf = (id) => [...HUNT.grounds, ...HUNT.coast].find((g) => 'wild:stalker:' + g.id === id);
 /* is a bear on its round on this day: yes, unless one fell there and the days it stays empty are not yet up */
 export function bearHere(b, day) {
   const fell = flag('wild:bear:' + b.id); if (typeof fell !== 'number') return true;
@@ -61,12 +68,12 @@ export const roundAt = (o, hour, out = {}) => roamAt(o.route, hour, o.phase, out
 
 const day = () => S.w.day || 1;
 const bearRow = (b) => ({ id: 'wild:bear:' + b.id, kind: 'bear', zone: 'vale', x: b.route[0][0], z: b.route[0][1], route: b.route, phase: b.phase, slot: [0, 0] });
-const stalkerRow = (g) => ({ id: 'wild:stalker:' + g.id, kind: 'stalker', zone: 'deepwood', x: g.route[0][0], z: g.route[0][1], route: g.route, phase: g.phase, slot: [0, 0] });
+const stalkerRow = (g, zone) => ({ id: 'wild:stalker:' + g.id, kind: 'stalker', zone, x: g.route[0][0], z: g.route[0][1], route: g.route, phase: g.phase, slot: [0, 0] });
 /* the rows they are made from (actors/foes.js, `table`): the bears that are in their woods today, and by night the
    stalker in tonight's stretch unless it fell there tonight */
 export function wildRows(region, hour) {
   if (region === 'vale') return BEARS.filter((b) => bearHere(b, day())).map(bearRow);
-  if (region === 'deepwood' && isNight(hour)) { const n = nightOf(day(), hour), g = huntAt(n); return flag('wild:stalker:' + g.id) === n ? [] : [stalkerRow(g)]; }
+  if ((region === 'deepwood' || region === 'coast') && isNight(hour)) { const n = nightOf(day(), hour), g = region === 'coast' ? coastHunt(n) : huntAt(n); return flag('wild:stalker:' + g.id) === n ? [] : [stalkerRow(g, region)]; }
   return [];
 }
 /* the world remembers by place: the day a bear fell, the night the stalker did (a named change, on the world's row) */
@@ -147,7 +154,7 @@ export const Wild = {
   t: 0,
   update(dt, hour, spawn, targetOf) {
     const region = G.region, p = G.player;
-    if (!G.started || G.opening || !p || G.zone !== region || (region !== 'vale' && region !== 'deepwood')) return;
+    if (!G.started || G.opening || !p || G.zone !== region || (region !== 'vale' && region !== 'deepwood' && region !== 'coast')) return;
     this.t -= dt;
     if (this.t <= 0) {
       this.t = 0.5;
@@ -168,7 +175,7 @@ export const Wild = {
     for (const f of G.foes) {
       if (!mine(f) || f.dead || f.zone !== region) continue;
       if (f.type === 'bear') bear(f, dt, targetOf(f));
-      else if (f.type === 'stalker') { if (f.leaving) leave(f, p); else stalker(f, dt, targetOf(f), HUNT.grounds.find((g) => 'wild:stalker:' + g.id === f.id)); }
+      else if (f.type === 'stalker') { if (f.leaving) leave(f, p); else stalker(f, dt, targetOf(f), groundOf(f.id)); }
     }
   },
 };
