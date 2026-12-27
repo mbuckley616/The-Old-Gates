@@ -155,7 +155,9 @@ const BOTH = /* glsl */`
     transformedNormal = -transformedNormal; }
 #endif
 `;
-export const bothSides = (mat) => { mat.side = THREE.DoubleSide; mat.shadowSide = THREE.BackSide; mat.forceSinglePass = true; return mat; };
+/* `&sides=one` on a link draws them from the front alone, as it was before Session 3784, to feel on a graphics card what the backs cost. To turn it down for good: `ONE = true` */
+const ONE = new URLSearchParams(location.search).get('sides') === 'one';
+export const bothSides = (mat) => { if (ONE) return mat; mat.side = THREE.DoubleSide; mat.shadowSide = THREE.BackSide; mat.forceSinglePass = true; return mat; };
 let keyN = 0;
 // Adds the shared uniforms, a world position and the fog to one of three's lit materials, with hooks for more.
 //   vpars/vnormal/vmain: vertex declarations; after the normal is begun; after `transformed` is begun
