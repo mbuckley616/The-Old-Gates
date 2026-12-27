@@ -195,9 +195,9 @@ function page() {
   field.addEventListener('keydown', (e) => { if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); if (st.stage === 'name') named(field.value); } else if (e.code === 'Tab') e.preventDefault(); });
   addEventListener('keydown', (e) => {
     if (st.on && st.stage === 'look' && !G.paused) {
-      const c = e.code, n = CHOICES.length;
-      if (c === 'ArrowUp' || c === 'KeyW') st.row = (st.row + n - 1) % n;
-      else if (c === 'ArrowDown' || c === 'KeyS') st.row = (st.row + 1) % n;
+      const c = e.code;
+      if (c === 'ArrowUp' || c === 'KeyW') move('row', -1);
+      else if (c === 'ArrowDown' || c === 'KeyS') move('row', 1);
       else if (c === 'ArrowLeft' || c === 'KeyA') Opening.step(-1);
       else if (c === 'ArrowRight' || c === 'KeyD') Opening.step(1);
       else if (c === 'Enter' || c === 'NumpadEnter' || c === 'KeyE') looked();
@@ -207,8 +207,8 @@ function page() {
     if (!st.on || st.stage !== 'want' || G.paused || st.typed < st.full.length) return;
     const n = /^(Digit|Numpad)([1-4])$/.exec(e.code);
     if (n) wanted(Number(n[2]) - 1);
-    else if (e.code === 'ArrowUp' || e.code === 'KeyW') st.lit = (st.lit + WANTS.length - 1) % WANTS.length;
-    else if (e.code === 'ArrowDown' || e.code === 'KeyS') st.lit = (st.lit + 1) % WANTS.length;
+    else if (e.code === 'ArrowUp' || e.code === 'KeyW') move('lit', -1);
+    else if (e.code === 'ArrowDown' || e.code === 'KeyS') move('lit', 1);
     else if (e.code === 'Enter' || e.code === 'KeyE' || e.code === 'Space') wanted(st.lit);
   });
   return (ui = { root, says, ask, hint, skip, field, list, opts, look, rows, told, done, turnTip, card, cardName, cardDoes, cardMeans });
@@ -221,6 +221,8 @@ function next() { st.hold = 0; const l = st.lines.shift(); if (typeof l === 'num
 function tell(lines, then) { st.lines = lines.slice(); st.then = then || null; next(); }
 function hush() { st.lines = []; st.then = null; st.hold = st.gap = 0; speak(''); }
 const writes = () => say('pen');
+/* the light moved over the look's rows or the four answers, with the tick every other list has (Session 3779) */
+function move(k, d) { const n = (k === 'row' ? CHOICES : WANTS).length; st[k] = (st[k] + (d > 0 ? 1 : n - 1)) % n; say('ui_tick', null, 0.3); }
 const go = (stage) => { st.stage = stage; st.t = 0; };
 
 /* the look is chosen: the view comes round behind you again, and only then does he notice you */
@@ -378,9 +380,9 @@ export const Opening = {
       if (st.t >= 2.6) { fadeTo(0, 3.2); u.look.classList.add('on'); G.mouseFree = true; Input.release(); go('look'); }
     } else if (st.stage === 'look') {
       /* a pad's cross or stick walks the rows and changes one, its right stick turns the view, and A is done with it */
-      const ly = Math.abs(Input.navY) > 0.5 ? Math.sign(Input.navY) : 0, lx = Math.abs(Input.navX) > 0.5 ? Math.sign(Input.navX) : 0, n = CHOICES.length;
+      const ly = Math.abs(Input.navY) > 0.5 ? Math.sign(Input.navY) : 0, lx = Math.abs(Input.navX) > 0.5 ? Math.sign(Input.navX) : 0;
       if (!G.paused) {
-        if (ly !== st.navWas) { st.navWas = ly; if (ly) st.row = (st.row + (ly > 0 ? 1 : n - 1)) % n; }
+        if (ly !== st.navWas) { st.navWas = ly; if (ly) move('row', ly); }
         if (lx !== st.navXWas) { st.navXWas = lx; if (lx) this.step(lx); }
         st.turn -= Input.padLook[0] * 2.6 * real;
       }
@@ -435,7 +437,7 @@ export const Opening = {
     } else if (st.stage === 'want') {
       u.list.classList.toggle('show', said);
       const lean = Math.abs(Input.navY) > 0.5 ? Math.sign(Input.navY) : 0;
-      if (lean !== st.navWas) { st.navWas = lean; if (lean && said) st.lit = (st.lit + (lean > 0 ? 1 : WANTS.length - 1)) % WANTS.length; }
+      if (lean !== st.navWas) { st.navWas = lean; if (lean && said) move('lit', lean); }
       u.opts.forEach((o, i) => o.classList.toggle('lit', i === st.lit));
       if (said && Input.navTake) wanted(st.lit);
     } else if (st.stage === 'wanted') {
