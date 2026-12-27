@@ -122,6 +122,8 @@ function blobGeo(puffs, max, kmul = 0.86) {
 /* the leaf cards of a crown that is built somewhere else (the great trees of the hunters' lookout, world/lookout.js;
    Session 3403): the same cards on the same puffs as an oak's, with the leaf's colour in the corners, since such a
    tree is one mesh and has no colour of its own as an instance has. `cols` are linear, one picked a card */
+/* (a leaf made so sways with the square of its height in its own mesh (`hh`, below): lay the puffs about the mesh’s own origin and set
+   the mesh at its place, or on high ground they blow metres from where they were put; Session 3720) */
 export function crownGeo(puffs, r, cols, size = 0.6) {
   const g = cardGeo(puffCards(puffs, r, size)), c = g.attributes.color.array;
   for (let i = 0; i < c.length; i += 12) { const q = cols[Math.floor(r() * cols.length)]; for (let j = 0; j < 12; j += 3) { c[i + j] *= q[0]; c[i + j + 1] *= q[1]; c[i + j + 2] *= q[2]; } }
