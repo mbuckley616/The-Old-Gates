@@ -35,7 +35,7 @@ export const Doubles = {
   make(p, from, lag, until) {
     let d = this.list.find((q) => !q.on && q.src === this.src); if (!d) { if (this.list.length >= MOST) { d = this.list.reduce((a, b) => (a.end < b.end ? a : b)); this.drop(d); } else { d = this.build(p); this.list.push(d); } }
     if (d.item !== p.anim.item) { d.it?.parent?.remove(d.it); d.it = null; d.item = p.anim.item; if (d.item) { d.it = d.item.clone(); d.it.traverse((o) => { if (o.isMesh) { o.material = d.mat; o.onBeforeRender = () => {}; o.castShadow = false; } }); d.it.matrixAutoUpdate = false; this.scene.add(d.it); } }
-    Object.assign(d, { on: true, from, lag, until, last: null, end: G.t + 9, done: false }); return d;
+    Object.assign(d, { on: true, from, lag, until, last: null, end: G.t + 9, done: false, still: null }); return d;
   },
   build(p) {
     const src = p.rig.mesh, bones = src.skeleton.bones.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = false; b.matrixWorldAutoUpdate = false; return b; }), sk = new THREE.Skeleton(bones, src.skeleton.boneInverses), mat = matter(), m = new THREE.SkinnedMesh(src.geometry, mat);
@@ -50,7 +50,7 @@ export const Doubles = {
       /* what it does again ends where the blow ended; then it stands a moment as it finished, and goes */
       if (!d.done && now >= stop) { d.done = true; d.end = G.t + LINGER; }
       if (G.t > d.end) { this.drop(d); continue; }
-      const q = now < d.from ? null : this.at(Math.min(now, stop)); const show = !!q && q.b.length === d.bones.length * 16; d.m.visible = show; if (d.it) d.it.visible = show && q.it === d.item; if (!show) continue;
+      const q = now < d.from ? null : d.still || this.at(Math.min(now, stop)); /* `still`: one frame kept (game/mixfour.js) */ const show = !!q && q.b.length === d.bones.length * 16; d.m.visible = show; if (d.it) d.it.visible = show && q.it === d.item; if (!show) continue;
       if (!d.last) { d.last = true; const e = q.b; puff(e[12], e[13], e[14], 10); }
       for (let i = 0; i < d.bones.length; i++) d.bones[i].matrixWorld.fromArray(q.b, i * 16);
       if (d.it) { d.it.matrix.copy(q.i); d.it.matrixWorldNeedsUpdate = true; }

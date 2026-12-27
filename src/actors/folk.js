@@ -49,6 +49,7 @@ export class Folk extends Actor {
     if (this.away) { this.rig.root.visible = false; return; }   /* a fighting body stands in for him (actors/crown.js; Session 3515) */
     if (this.day && !this.day.step(dt)) return;   /* at anything but their own work, the day has them (actors/folk-day.js; Session 3588) */
     this.rig.root.visible = near; if (!near) return;
+    if (this.sits) { this.sits(dt, d); return; }   /* one who does not get up (world/act-one-people.js; Session 3700) */
     const talking = Talk.id && Talk.npc === this; let gesture = this.gesture, look = null, sp = 0;
     if (talking) { this.yaw = dampAngle(this.yaw, this.yawTo(p), 6, dt); gesture = 'talk'; look = p.headPos(_a); this.goal = null; }
     else if (this.wander) {
