@@ -12,21 +12,22 @@ Lanes are in brackets: [places], [systems], [bodies], [interface], [quests], [QA
 
 ## 1. Where the game stands
 
-As of Session 3676 (26 Dec 2026). Three regions of two kilometres, joined by a pass and a road, in third person; about 2.6 MB
-sent before the first frame, the third region's files after it.
+As of Session 3773 (27 Dec 2026). Four regions of two kilometres, joined by a pass and two roads, in third person; the third's and
+fourth's files come after the first frame.
 
 - **In it:** a look chosen on the glass and the crypt you climb out of. **The vale:** Ashenmoor with rooms, beds, a market and ten people
   who keep a day; the hamlet of Redmouth, the farms, camps, towers, theatre, caves and climbs; the Old Gate and its great hall.
   **The Deepwood:** Hearthwick, Thorngate, the forts, the great trees, the lesser gate. **Ironhaven:** the walled city with
-  its guards, seventy townsfolk and rooms behind doors, and its two dungeons, the Crypt of Embers and the Vault of the Tide, whole;
-  the road into it stays shut until the story opens it. Three ways to fight, armour by piece, cloaks, sneaking, swimming, climbing,
+  its guards, a crowd of 250 by day, rooms behind doors, and two dungeons, the Crypt of Embers and the Vault of the Tide.
+  **The Gilded Coast:** the capital Coeur de Vie, Portclare, farms, a quarry and a wood, some thirty rooms and 460 people.
+  The road into Ironhaven stays shut until he has played the first act, and the one on to the Coast behind it. Three ways to fight, armour by piece, cloaks, sneaking, swimming, climbing,
   the great jump, the glide, the magic sprint, horses, alchemy in the flask, a rented room, locks. Skills raised by use, five
-  attributes. Day, night, weather, a calendar. Several characters with several saves. The main line Q0 to Q3 and a few side jobs.
-- **On test links only:** the six schools' powers, a companion, diving, a chase over roofs, the Wind gate's own guard, some
-  great fights with no home yet, and the more realistic people, who wait for his word (C4).
-- **Not in it, that the old game had:** theft and the law; companions; ships, guilds, a house.
-- **Not yet true of it:** nobody has tried a real gamepad; Hearthwick's and Ironhaven's people have no lines; frames a second
-  in the second and third regions have not been measured on his machines.
+  attributes. Day, night, weather, a calendar. Several characters with several saves. The realistic people, on everybody.
+- **On test links only:** the first act as one road from waking to its end, the six schools' powers, a companion, a ship to steer and four to board,
+  diving, a chase over roofs, the Wind gate's own guard and its boss, some great fights with no home yet.
+- **Not in it, that the old game had:** theft and the law; guilds; a house.
+- **Not yet true of it:** the people of Hearthwick, Ironhaven and the Coast have no lines; frames a second outside the vale have not
+  been measured on his machine (`?perf=short` does it in a minute; Session 3777).
 
 ## 2. What we are making
 
@@ -289,7 +290,7 @@ learnt there is reused by every later region.
   `the-road-between-towns.md`.
 - **4.8 A companion.** [bodies] [systems] [quests] The first of three, one from each nation, one at your side at a time (his
   10B): a named person who travels and fights beside you, speaks for their nation's leaning, and can be told to wait. One
-  who falls is down until the fight ends, and dies only by a story choice (11A). Who they are is put to him first (C9). **His note, 21 Dec 2026:** he is unsure of companions until he has fought beside one, and of how one keeps up with the glide and the great jump ("we can just teleport / reappear them as needed"; `docs/story/the-companions.md`): a plain stand-in to fight beside comes before anything is written round them. **The stand-in is in, Session 3346** (his "Yes, build the test companion", 21 Dec): a soldier with no name and no lines, on the jump `companion` and nowhere else (`src/actors/ally.js`). He follows, fights what fights you, draws it onto himself, kneels until the fight is over if he falls, and is set beside you again when you land far from him. What his verdict decides: whether companions stay in the plan, and then telling one to wait, a companion of the story's, and whether one can die. **His verdict, 21 Dec: *Looks right*** (no note): companions stay. Next here, a local session's: telling him to wait, then the first of the story's three in his place.
+  who falls is down until the fight ends, and dies only by a story choice (11A). Who they are is put to him first (C9). **His note, 21 Dec 2026:** he is unsure of companions until he has fought beside one, and of how one keeps up with the glide and the great jump ("we can just teleport / reappear them as needed"; `docs/story/the-companions.md`): a plain stand-in to fight beside comes before anything is written round them. **The stand-in is in, Session 3346** (his "Yes, build the test companion", 21 Dec): a soldier with no name and no lines, on the jump `companion` and nowhere else (`src/actors/ally.js`). He follows, fights what fights you, draws it onto himself, kneels until the fight is over if he falls, and is set beside you again when you land far from him. What his verdict decides: whether companions stay in the plan, and then telling one to wait, a companion of the story's, and whether one can die. **His verdict, 21 Dec: *Looks right*** (no note): companions stay. ~~Telling him to wait, and his keeping up in all four regions, in rooms and aboard a ship~~ — done, Session 3769 (jumps `companion-wait`, `companion-town`, `companion-ship`). Next here, a local session's: the first of the story's three in his place.
 
 ### Stage 5 — Ironhaven
 - **5.1 Ironhaven on paper,** shown first (Session 3527): a walled city, grand beside the towns built so far (his word, 24 Dec 2026; "of the middling size" before that; about fifteen named people and twenty-five

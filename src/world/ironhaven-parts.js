@@ -3,6 +3,7 @@
    are laid here before any is built, because a list that every session appends to is where sessions collide.
    Loaded by `world/regions.js` (so the rows are registered before the region is first built) and by `game/jumps.js`
    (for the pieces' jump-ins) */
+import { G } from '../game/ctx.js';
 import { part } from './ironhaven.js';
 import { KIT } from './ironhaven-kit.js';
 import { WALL } from './ironhaven-wall.js';
@@ -27,4 +28,7 @@ export const IRON_PARTS = [KIT, WALL, CAUSEWAY, KEEP, KINGSWAY, LOWTOWN, HAMMERS
   GUARDS, FARMS, FOLK, LAMPS, ALIVE, ROOMS, HEATH];
 IRON_PARTS.forEach(part);
 /* every piece's jump-ins as one table; a piece names its own ids, each beginning `ironhaven-` */
-export const ironJumps = (kit) => Object.assign({}, ...IRON_PARTS.map((p) => (p.jumps ? p.jumps(kit) : {})));
+export const ironJumps = (kit) => {
+  const out = {}; for (const p of IRON_PARTS) { const J = p.jumps ? p.jumps(kit) : {}; for (const id in J) { if (out[id]) G.errs.push(`ironhaven: ${p.id}'s jump-in ${id} is taken`); out[id] = J[id]; } }   /* (the second of a name hid the first; Session 3773) */
+  return out;
+};

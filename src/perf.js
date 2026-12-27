@@ -1,5 +1,6 @@
 // The numbers on this machine (backlog 0.3).
-//   index.html?perf        measures: ten views at each quality, a few seconds each, then a report to copy (about two minutes)
+//   index.html?perf        measures: every view of SPOTS and of the Coast's pieces at each quality, then a report to copy (over ten minutes now)
+//   index.html?perf=short  the same for eight views, the heaviest of their kind in each region, at High alone: about a minute (Session 3777)
 //   index.html?perf=live   a line in the corner as you play: frames a second, the longest frame, the page's and the
 //                          graphics card's milliseconds, draw calls, triangles, the quality. It goes with ?jump=<id>.
 // From the console: G.perf.run(), G.perf.live(), G.perf.count() (no clock: what a machine with no graphics card can check).
@@ -9,7 +10,7 @@ import { runJump } from './game/jumps.js';
 import { REGIONS } from './world/regions.js';
 
 const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
-const wanted = query.has('perf') ? (query.get('perf') === 'live' ? 'live' : 'run') : null;
+const wanted = query.has('perf') ? (query.get('perf') === 'live' ? 'live' : 'run') : null, short = query.get('perf') === 'short';
 
 // tris is the session's own ceiling (3161), for what CI cannot time: a count that most decides the frame rate
 export const BUDGET = { fps: 45, quality: 1, draws: 1000, tris: 4e6, loadMB: 40 };
@@ -51,6 +52,14 @@ export const SPOTS = [
   { jump: 'wood-pack', name: 'The Deepwood’s close wood' },   /* the most triangles of any view found (3.1 M: trees 1.9 M, grass 1.0 M, the land 0.2 M; Session 3413's audit) */
   { jump: 'standing-stones', name: 'The Standing Stones' },   /* the ring from its edge, the great trees close round it (Session 3483) */
   { jump: 'wood-giants', name: 'The Deepwood’s great trees' },   /* among the great trees: the most triangles of any view since they were stood (3.2 M; Session 3426) */
+];
+// the eight of the short measure: a village, the most draw calls, the most triangles, the largest room, and in each city its widest view and its
+// fullest street (a crowd is the page's work and not the card's). In the regions' order, so that each is loaded once
+export const SHORT = [
+  { jump: 'forge', name: 'Ashenmoor by day' }, { jump: 'pass', yaw: -Math.PI / 2, name: 'The vale from its pass' }, { jump: 'gate-ledge', name: 'The Old Gate from its ledge' },
+  { jump: 'wood-giants', name: 'The Deepwood’s great trees' },
+  { jump: 'ironhaven', name: 'Ironhaven from the Brow' }, { jump: 'ironhaven-noon', name: 'Ironhaven’s great street at midday' },
+  { jump: 'coast-lip', name: 'The Gilded Coast from the cliff' }, { jump: 'coast-people', name: 'The capital’s street, its people out' },
 ];
 // the settings sheet's own words
 const QUALITY = ['Low', 'Medium', 'High'];
@@ -119,7 +128,8 @@ const frames = (secs) => new Promise((done) => {
 
 // ---- the measure: every view at every quality, at the full render scale, then the report
 async function run(opt = {}) {
-  const secs = opt.secs === undefined ? 4 : opt.secs, warm = opt.warm === undefined ? 1.2 : opt.warm, total = SPOTS.length * 3;
+  const views = opt.short ? SHORT : SPOTS, at = opt.short ? [2] : [0, 1, 2], total = views.length * at.length;
+  const secs = opt.secs === undefined ? 4 : opt.secs, warm = opt.warm === undefined ? (opt.short ? 3 : 1.2) : opt.warm;   /* (one quality to a view: the wait is all the time its shaders have) */
   wrap(); live(false);
   const testing = G.testing, manual = G.manual; G.testing = true; G.manual = false; G.holdScale(true);
   // a curtain that takes the clicks, so the view is not turned while it is being measured
@@ -127,9 +137,9 @@ async function run(opt = {}) {
   veil.appendChild(say); document.body.appendChild(veil);
   const rows = []; loads.length = 0;
   try {
-    for (const s of SPOTS) {
+    for (const s of views) {
       stand(s);
-      for (let q = 0; q < 3; q++) {
+      for (const q of at) {
         setQ(q);
         say.textContent = `Measuring ${rows.length + 1} of ${total}: ${s.name}, ${QUALITY[q]}.\nLeave the mouse and the keys alone, and keep this window in front.`;
         await frames(warm);
@@ -188,11 +198,11 @@ export function text(res) {
   L.push('Against the budgets (docs/backlog.md, section 8):');
   if (res.timed) {
     // the busiest view: the slowest at the budget's quality, and among views as slow as each other the one the card worked longest on
-    const mid = rows.filter((r) => r.q === BUDGET.quality), least = Math.min(...mid.map((r) => r.fps)), top = Math.max(...rows.map((r) => r.fps));
+    const own = rows.filter((r) => r.q === BUDGET.quality), mid = own.length ? own : rows, least = Math.min(...mid.map((r) => r.fps)), top = Math.max(...rows.map((r) => r.fps));
     const at = mid.filter((r) => r.fps <= least * 1.03).sort((a, b) => ((b.card || 0) - (a.card || 0)) || (b.tris - a.tris))[0];
     // a window held to fewer frames than the budget asks cannot say whether it is met: the card's time is the guide then
     const held = at.fps < BUDGET.fps && rows.every((r) => r.fps > top * 0.9), room = (1000 / BUDGET.fps).toFixed(1);
-    L.push(`- ${BUDGET.fps} frames a second or better at ${QUALITY[BUDGET.quality]} in the busiest view: ${n0(at.fps)}, in "${at.spot}". ${at.fps >= BUDGET.fps ? 'Met.' : held ? 'CANNOT BE TOLD HERE.' : 'NOT MET.'}`);
+    L.push(`- ${BUDGET.fps} frames a second or better at ${QUALITY[at.q]} in the busiest view: ${n0(at.fps)}, in "${at.spot}". ${at.fps >= BUDGET.fps ? 'Met.' : held ? 'CANNOT BE TOLD HERE.' : 'NOT MET.'}`);
     if (held) L.push(`  (Every view ran at about ${n0(top)}, so this window is held to that. The card took ${n1(at.card)} ms of the ${room} ms that ${BUDGET.fps} a second allows.)`);
     else L.push(`  (A browser draws no faster than the screen refreshes. The fastest here was ${n0(top)}, which is most likely the screen's own limit.)`);
   }
@@ -260,7 +270,7 @@ function live(on = true) {
 function init() {
   // this runs after the loop's own first call in the same frame: the frame's start, and when its work was done
   requestAnimationFrame((at) => { slot = at; first = performance.now(); });
-  if (wanted === 'live') live(); else if (wanted === 'run') run().catch((e) => console.error('perf', e));
+  if (wanted === 'live') live(); else if (wanted === 'run') run({ short }).catch((e) => console.error('perf', e));
 }
 
 export const Perf = { wanted, spots: SPOTS, budget: BUDGET, regions: Object.keys(REGIONS), last: null, init, run, live, count, load, text };

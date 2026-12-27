@@ -74,9 +74,10 @@ already MILES better. How can we pivot to this instead?" Session 3150 made it th
   is in them: two suites since Session 3744, because the slowest one is what every pull request waits for). A failed suite is run once more and called FLAKY
   if the retry passes; a FLAKY suite is still a bug. `--no-retry` turns that off. A worktree with no `node_modules` of its own
   borrows a neighbour's: start the runner from a folder that has Playwright installed.
-- `index.html?perf` measures this machine: a view for each row of `SPOTS` (`src/perf.js`; ten or so since the night of
-  22 Dec 2026, in the vale and the Deepwood) at each quality, a few minutes, then a report to copy. `?perf=live`
-  shows the same numbers as you play. `G.perf.count()` is the count without a clock that the `budget` suite checks against
+- `index.html?perf=short` measures this machine in about a minute: eight views at High (`SHORT`, `src/perf.js`; Session 3777), then a
+  report to copy. `?perf` is every view there is (`SPOTS`, and the Coast's pieces') at each quality, over ten minutes. `?perf=live`
+  shows the same numbers as you play. `node tools/hitch.mjs <jump-in>` finds stutter: it runs on from a
+  jump-in and says every step of the game's own work that took too long, and in what (Session 3777). `G.perf.count()` is the count without a clock that the `budget` suite checks against
   section 8 of the backlog (`src/perf.js`, Session 3159). Frames a second mean nothing on software GL.
 - From the browser's console (`src/dev.js`): `G.quick()` starts a new game past the title with the loop in your hands,
   `G.jump('<id>')` opens a jump-in (`G.jumps` is their ids),
@@ -383,6 +384,14 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   (`rig.detail`, `actors/people.js`; Session 3736). What grows round the eye is drawn in tiles, only where something grows and somebody looks
   (`render/tiles.js`; Session 3753), in every region. The kit's door steps are solid from the side (Session 3748), and the crowd's ways are bent
   round them as they are worked out (Session 3757): lay houses and nobody need be told. What is dangerous there is `coast-danger*.js` (Session 3755).
+- **The thirteenth round: four who had built none of it** (Sessions 3759 to 3773, 27 Dec 2026; Session 3773's entry tells it). Each walked one region, and one the
+  first act, as a stranger would, and mended what was wrong. A link of the first act may say `lives` (`game/actjumps.js`; Session 3761): it goes on from its own save, a
+  death wakes you where you rested, and `&fresh=1` begins it again. `G.act.row()` is what the tracker says when no quest does. Coming in at a door you are
+  brought far enough in to be seen whole (`comeIn`, `world/roomkit.js`; a row with `climb` up its stair; Sessions 3763 and 3770): a new room needs nothing written.
+  Smoke is one ribbon to a fire, all in one draw (`fx/smoke.js`; a row of `G.fx.smokes`; Session 3767). Boulders keep off ground steeper than 0.95 in every region
+  (`render/flora.js`). Ironhaven's crowd and the Coast's are one engine, `ironhaven-folk-crowd.js`; the people who fill Ironhaven's streets are
+  `ironhaven-folk-more.js` (Session 3768). A mesh's corner is added with `M.corner(x, y, z, nx, ny, nz, r, g, b)`: reaching into `M.p`, `n`, `c` or `s` still works
+  and is four times slower from then on for that mesher (`world/kit.js`; Session 3759).
 - `render/` — `terrain.js`, `grass.js`, `flora.js`, `water.js`, `sky.js`, `post.js` (HDR, bloom, the grade), `weather.js`
   (`G.weather`: each day's cloud, rain and mist rolled from its number, the first day clear, laid over the sky's light
   each frame; `weatherAt`, `findDay`; Session 3311), `life.js` (`G.life`: hares, birds and fish, drawn only, never
@@ -390,7 +399,7 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   patch, `mergeGeos`).
 - `actors/` — `rig.js` and `anim.js` (people built and animated in code), `actor.js`, `player.js` (`Player`, `Cam`),
   `foes.js` (`Foe`, `KINDS`, `spawnFoes`, `targetOf`; a kind with `ranged` shoots, one with `prey` runs), `folk.js`, `cape.js`,
-  `ally.js` (`Ally`, `ALLY`, `syncAlly`: one who fights beside you, a foe's body and mind on a side of its own, `'ally'`, never `'player'`; kept in `G.ally`, never in `G.foes`, and named by `S.c.beside`, which `setBeside` changes. A test with a stand-in soldier, reached only by the jump `companion` or `G.beside('soldier')`; with nobody beside you every fight is what it was; Session 3346).
+  `ally.js` (`Ally`, `ALLY`, `syncAlly`: one who fights beside you, a foe's body and mind on a side of its own, `'ally'`, never `'player'`; kept in `G.ally`, never in `G.foes`, and named by `S.c.beside`, which `setBeside` changes. A test with a stand-in soldier, reached only by the jump `companion` or `G.beside('soldier')`; with nobody beside you every fight is what it was; Session 3346. Told to wait and to come by a prompt that is asked last of all, `setWait` and `S.w.waits`; how he keeps up, by your own trail, and is set down only where you do not look, is `ally-way.js`; Session 3769).
 - `game/` — `combat.js` (`sweep`, `strike`, `PARRY_WINDOW`), `moves.js` (`MOVES`, and `HANDS`: what each button begins, by what is in the hand; `AIR`: the two blows made off a jump, Session 3370), `drops.js` (`Drops`, `DROP`, `TIER`: what a chest held or an enemy carried is thrown onto the ground and is yours when you walk near it, never put straight in your pack; each thing lying is a row of `S.w.drops`, its shape by what it is and its light by `rarity`; his note of 17 Dec 2026; Session 3294), `lifts.js` (`LIFTS`, `liftAt`, `Lifts`: columns of rising air, each standing in one region's outdoors, that carry a glider up and nobody else; the only way a glide gains height; where they stand is the places builder's to change; Session 3360), `shots.js` (`Shots`: arrows and a staff's or a wand's darts in flight, each a blow through `strike` where it lands, and the arrows left stuck), `state.js` (`ITEMS`, `SKILLS`, the state
   `S`, and the named changes: `give`, `take`, `earn`, `pay`, `equip`, `setFlag`, `gain`, `mark`, `takeLevel`), `quests.js` (`QUESTS`, `stage`,
   `setStage`, `TALK` and every line of talk, `SHOPS`, `SPELLS`), `play.js` (the flow: doors, rests, death, the interact scan,
@@ -681,8 +690,8 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
   such a list one entry a line, in an order (the `jumps` suite's chest `KINDS` is alphabetical for this). And a session
   number handed out in advance can be taken by a routine first: check `docs/devlog/` before the first push.
 - A place that paints the ground's masks adds to the vale's load. Each blurred shape was a pass over the whole grid,
-  65 ms whatever its size, and five places in a night doubled the load; each is now drawn in a window cut to fit it,
-  but for the four listed in `WHOLE` (`world/land.js`), which would differ by one level in a few pixels (Session 3413).
+  65 ms whatever its size, and five places in a night doubled the load; each is now drawn in a window cut to fit it (Session 3413),
+  the four listed in `WEST` (`world/land.js`) in one that begins at the map's west edge, the same to the bit (Session 3759).
   Count the load (`showZone`'s seconds, the first frame) when a place is added.
 - A chest that faces a wall throws what it holds into the wall: face it to where a player stands (Session 3413: the
   barrow's and the den's). And a pack's round must not cross anything built: the `jumps` suite checks the vale's.
@@ -768,6 +777,14 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
   and never on software GL: `pow(1.0 - v, k)` is then not a number, and the bloom makes one such pixel a black box with a
   white glow (his note, 26 Dec 2026; Session 3651). Write `pow(max(1.0 - v, 0.0), k)`, and hold what goes under a root the
   same way. The picture's last pass now fills such a pixel in, so a fault of this kind shows as nothing or as a speck.
+
+- A link is opened in a page of its own, and `links` opened the vale's first: five links of the first act stood on a hall not yet built and never
+  started for anybody who clicked them, while every suite was green (Session 3766). The suite opens the other regions' first now, with the vale not raised. Try a new
+  link in a fresh page, and whatever a flag or a link builds asks whether the place it stands in is there.
+- A jump-in's name may be taken: two rows of one table with one name, and the later hides the earlier without a word (`ironhaven-night`, Session 3773). Search `src/` for
+  the id before you use it; in both cities a doubled one is an error now.
+- A fight that a scripted fighter loses ten times of ten may be a fair one: it swung and never drank or stepped back, and one that read the enemy's moves won ten of
+  ten (Session 3762). Say which of the two was measured before a fight is called too hard.
 
 ## Co-op rules (Michael's A on DECISION #119, `docs/design/online-play.md`)
 Nothing is networked and nothing is built for a second player. These rules keep the door open, so that a later co-op build
