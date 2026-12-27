@@ -40,9 +40,15 @@ const TILE = 64, TN = 20, T1 = TILE * TN;   /* the pieces' ground by squares: a 
 export function settle() { LAID = all('land'); TILES = Array.from({ length: 4 * TN * TN }, (_, k) => { const x = (k % (2 * TN) - TN) * TILE, z = (Math.floor(k / (2 * TN)) - TN) * TILE; return LAID.filter(({ box: b }) => b[0] <= x + TILE && b[1] >= x && b[2] <= z + TILE && b[3] >= z); }); WET = PARTS.filter((p) => p.water).map((p) => p.water); COAST.holes = all('holes'); COAST.names = [...NAMES, ...all('names')]; COAST.packs = all('packs'); COAST.early = all('early'); }
 
 /* ---------------- what grows ---------------- */
-const inClear = (x, z, c, wide) => (c.box ? x > c.box[0] - wide && x < c.box[1] + wide && z > c.box[2] - wide && z < c.box[3] + wide : c.poly ? P.polyD(x, z, c.poly) < wide : Math.hypot(x - c.x, z - c.z) < c.r + wide);
-let CLEAR = null; const clears = () => CLEAR || (CLEAR = all('clear'));
-function forest(x, z) { const f = P.forest(x, z); if (f > 0) for (const c of clears()) if (inClear(x, z, c, 4)) return 0; return f; }
+const clearIn = (x, z, c, wide) => (c.box ? x > c.box[0] - wide && x < c.box[1] + wide && z > c.box[2] - wide && z < c.box[3] + wide : c.poly ? P.polyD(x, z, c.poly, wide + 0.01) < wide : Math.hypot(x - c.x, z - c.z) < c.r + wide);
+/* the clearings by squares, as the ground is: those that may lie within 4 m of a place in one (Session 3771) */
+const CLEAR = new Map(); let cleared = false;
+function clears(x, z) {
+  if (!cleared) { cleared = true; for (const c of all('clear')) { const X = c.poly && c.poly.map((p) => p[0]), Z = c.poly && c.poly.map((p) => p[1]), b = c.box || (X ? [Math.min(...X), Math.max(...X), Math.min(...Z), Math.max(...Z)] : [c.x - c.r, c.x + c.r, c.z - c.r, c.z + c.r]); for (let j = Math.floor((b[2] - 4.01) / TILE); j <= Math.floor((b[3] + 4.01) / TILE); j++) for (let i = Math.floor((b[0] - 4.01) / TILE); i <= Math.floor((b[1] + 4.01) / TILE); i++) { const k = (j + 512) * 1024 + i + 512; const L = CLEAR.get(k); if (L) L.push(c); else CLEAR.set(k, [c]); } } }
+  return CLEAR.get((Math.floor(z / TILE) + 512) * 1024 + Math.floor(x / TILE) + 512) || NONE;
+}
+const NONE = [], inClear = (x, z, wide) => { const L = clears(x, z); for (let i = 0; i < L.length; i++) if (clearIn(x, z, L[i], wide)) return true; return false; };
+function forest(x, z) { const f = P.forest(x, z); return f > 0 && inClear(x, z, 4) ? 0 : f; }
 const townD = (x, z) => Math.min(P.polyD(x, z, P.NORTH), P.polyD(x, z, P.SOUTH), P.polyD(x, z, P.PORT));
 
 /* ---------------- the ground's paint ----------------
@@ -100,7 +106,7 @@ function upper(x, z, y) {
 let finish = null; export const setFinish = (f) => { finish = f; };
 function build(g, zone) {
   const made = {}, out = { made };
-  for (const p of PARTS.slice().sort((a, b) => a.order - b.order)) if (p.build) { const q = new THREE.Group(), n = zone.floors.length; q.name = 'coast:' + p.id; g.add(q); made[p.id] = p.build(q, zone) || {}; made[p.id].group = q; made[p.id].floors = zone.floors.slice(n); }
+  for (const p of PARTS.slice().sort((a, b) => a.order - b.order)) if (p.build) { const q = new THREE.Group(), n = zone.floors.length; q.name = 'coast:' + p.id; g.add(q); made[p.id] = p.build(q, zone) || {}; made[p.id].group = q; made[p.id].floors = zone.floors.slice(n); G.post.soon(q, G.camera, G.scene); }
   if (finish) Object.assign(out, finish(g, zone, made));
   for (const k of ['chests', 'spots', 'herbs', 'smokes', 'fires', 'lamps']) out[k] = [...(out[k] || []), ...Object.values(made).flatMap((m) => m[k] || [])];
   return out;
@@ -137,7 +143,7 @@ export const COAST = {
   heard: (x, z) => ({ river: Math.max(near(P.riverD(x, z), 40) * 0.5, x < -560 && x > -790 ? near(upD(x, z) - P.upHalf(x), 40) : 0), falls: near(Math.hypot(x + 540, z + 74), 230) ** 2 }),
   paint, rivers, water, build,
   flora: { town: (x, z) => Math.max(0, Math.min(townD(x, z), P.riverD(x, z))), scree: () => 0, autumn: () => 0.12,
-    swept: (x, z) => townD(x, z) < 8 || P.riverD(x, z) < 4 || Land.slopeAt(x, z) > 0.95 || clears().some((c) => inClear(x, z, c, 3)) },
+    swept: (x, z) => townD(x, z) < 8 || P.riverD(x, z) < 4 || Land.slopeAt(x, z) > 0.95 || inClear(x, z, 3) },
 };
 
 /* the names on screen and the map's own marks: the canon's where it has one, the rest drafts. A piece adds its own

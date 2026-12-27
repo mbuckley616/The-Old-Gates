@@ -124,6 +124,9 @@ export class Post {
      once the card's driver works on several side by side, and the frame waits for the longest and not for the sum. What
      stands behind the view is readied too, so turning round is no hitch. It draws nothing. (`compile` walks a whole scene,
      hidden regions and all: it is handed one that shows only what is visible, and the real one for its lights) */
+  /* the shaders of what has just been built, asked for while the next is being built: the card works on them beside the game, and
+     the first frame that shows them all has them ready (Session 3771). One that is never asked for here is asked for by `ready` */
+  soon(group, camera, scene) { const was = this.r.getRenderTarget(); this.r.setRenderTarget(this.rt); this.r.compile({ traverse: (fn) => group.traverseVisible(fn), traverseVisible() {} }, camera, scene); this.r.setRenderTarget(was); }
   ready(scene, camera) {
     this.r.setRenderTarget(this.rt);
     this.r.compile({ traverse: (fn) => scene.traverseVisible(fn), traverseVisible() {} }, camera, scene);
