@@ -12,6 +12,7 @@ import { VAULT } from './core/vault-scores.js';   /* the Vault of the Tide's two
 import { COASTS } from './core/coast-scores.js';   /* the Gilded Coast's four, and what is heard there (Session 3733) */
 import { LISTEN, SILENT, join, tuneCoast } from './core/coastsounds.js';
 import { KIT } from './core/audio.js';
+import { cry } from './actors/leviathan-sounds.js';   /* the Sky Leviathan's own, each on a button (Session 3793) */
 import { Wood } from './core/wood.js';
 const WALKED = { ...WOOD, ...TOWNS, ...IRON, ...VAULT, ...COASTS };
 
@@ -25,6 +26,9 @@ const OTHERS = [
   ['combat', 'Old battle music', 'What every fight had until now. Still in Settings: Battle music, Old.'],
   ['boss', 'Old boss music', 'What the dungeon boss had until now.'],
 ];
+/* what the Sky Leviathan is heard to do: [the sound, its button, how far off it is, a second one after it and how long after] */
+const HERE = { x: 0, y: 0, z: 0 };
+const VOICE = [['lv_far', 'Far down the hall', 70], ['lv_song', 'It wakes', 30], ['lv_rumble', 'Its rumble, coming at you (6 s)', 0], ['lv_draw', 'About to dive', 14, 'lv_dive', 1.15], ['lv_pass', 'Going by you', 3], ['lv_fill', 'Its breath, and the wind', 11, 'lv_gust', 1], ['lv_coil', 'Its tail', 6, 'lv_lash', 0.95], ['lv_wrath', 'Its scream when shot', 25], ['lv_tear', 'First wing hit', 5, 'lv_wince', 0], ['lv_pain', 'Second wing hit', 8], ['lv_crash', 'It lands', 7], ['lv_growl', 'On the ground: growl and bite', 4, 'lv_bite', 0.85], ['lv_heave', 'It rolls on you', 4], ['lv_rise', 'It gets up', 7], ['lv_end', 'It dies', 9]];
 const CSS = `
 #music-page{position:fixed;inset:0;z-index:9999;overflow-y:auto;background:#14110d;color:#e9dfc8;font:17px/1.45 Georgia,'Times New Roman',serif;-webkit-text-size-adjust:100%}
 #music-page .mp-in{max-width:760px;margin:0 auto;padding:22px 16px 60px}
@@ -81,6 +85,11 @@ export function open() {
   };
   box.append(h('h2', null, 'New battle music'));
   for (const [id, P] of Object.entries(PIECES)) box.append(row(id, P.name, P.where, true));
+  { /* each alone, or over the boss music if that is playing: the music steps back for it, as it does in the fight */
+    const el = h('div', 'mp-row'), btns = h('div', 'mp-btns'); el.append(h('div', 'mp-name', 'Its voice, one sound at a time'), btns);
+    for (const [name, label, d, then, wait] of VOICE) { const b = h('button', null, label); b.addEventListener('click', () => { const s = snd(); if (!s) return; s.listener(0, 0, 0, 0); const at = { x: 0, y: 2, z: -d }; if (name === 'lv_rumble') { const t0 = performance.now(), go = setInterval(() => { const u = (performance.now() - t0) / 6000; if (u >= 1) return clearInterval(go); s.hold('lv_rumble', 0.15 + 0.85 * Math.sin(Math.PI * Math.min(1, u * 0.6)) ** 2, Math.min(1, u * 1.2)); }, 50); return; } cry(name, at, 1, HERE); if (then) setTimeout(() => cry(then, at, 1, HERE), wait * 1000); }); btns.append(b); }
+    box.append(h('h2', null, 'The Sky Leviathan: what you hear (new)'), h('p', 'mp-what', 'Remade lower, louder and heavier. Good speakers or headphones will show the most of it. Press Play on The Keeper above first to hear them over the fight’s music.'), el);
+  }
   box.append(h('h2', null, 'The Gilded Coast: its music (new)'), h('p', 'mp-what', 'Four pieces that share four notes: G, up to E, down to D, down to B. The harpsichord, the squeezebox and the harp are recordings of real ones.'));
   for (const [id, P] of Object.entries(COASTS)) box.append(row(id, P.name, P.where, 'town'));
   box.append(h('h2', null, 'The Gilded Coast: what you hear there (new)'), h('p', 'mp-what', 'Each place by itself, with no music. Ten seconds of each is enough.'));

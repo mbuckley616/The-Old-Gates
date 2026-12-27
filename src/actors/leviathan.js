@@ -10,7 +10,7 @@
 // travel further around the area. Also, if it knocks you off or if you get blown out of the way / off the platform, it
 // should pursue you ... if it's being hit by ranged attacks a good bit, it should prioritize diving at you"). It goes about
 // you wide and fast, and every third time away: down the hall, under the bridges, out of sight, and back (`round`). How it
-// finds its way is leviathan-nav.js. Every coming-in is one line past or through you (`e.pass`), wherever you stand:
+// finds its way is the foot of this file. Every coming-in is one line past or through you (`e.pass`), wherever you stand:
 //   DIVE   stops short, folds its sails, rattles from head to tail, and goes straight through where you stand. Step or
 //          roll off the line. Then it is slow, and its sails go by at a sword's height.
 //   TAIL   passes at arm's length, draws its tail away from you with a crackle, and lashes it back at head height: roll,
@@ -31,14 +31,15 @@
 // Shot at, it comes: what it has lately taken from afar is counted (`sting`), and past a measure it screams, leaves what it was
 // about and dives at whoever did it, its mouth wide before you for as long as its warning lasts, and what goes into it is a telling blow, the best an archer has.
 // Six sails. A sail has its own health; two of them gone and it falls (`fall`) along the stone nearest you that will take it, and lies there with
-// its skull and the light in its ribs open, which is when it is really hurt. It rises quicker. After the third fall it has
+// its skull and the light in its ribs open, which is when it is really hurt; but it answers you from there, whichever side of it you are on
+// (leviathan-body.js; Session 3793), and before it falls it is seen to be about to. It rises quicker. After the third fall it has
 // no sail left, swims at your own height, and is brought down by whatever strikes it.
 //
 // What keeps it fair: nothing it does can put one who cannot glide over a rail (`keep`); the wind does not move one who is in the air
 // by the edge; round the apron the air rises for as long as it fights, so one who leaps off and can glide comes back up.
 // Rolls are off a stream keyed by its id, a count and the day. All times are the game's own. Every number is a first guess
 // but where the entry says it was measured.
-import { G, say } from '../game/ctx.js';
+import { G } from '../game/ctx.js';
 import { strike, targets } from '../game/combat.js';
 import { LIFTS } from '../game/lifts.js';
 import { Zones } from '../world/collide.js';
@@ -46,14 +47,13 @@ import { S } from '../game/state.js';
 import { clamp, damp, dampAngle, angDelta, lerp, rng, sat, smooth, TAU } from '../core/util.js';
 import { throwDown } from './clearing.js';
 import { loose } from './taken.js';
-import { clear, forget, room, route, straight } from './leviathan-nav.js';
-import { Body, NODES, STEP, SAILS, thick } from './leviathan-body.js';
-import './leviathan-sounds.js';
+import { cry } from './leviathan-sounds.js';
+import { Body, Floor, GR, NODES, SAILS, STEP, bounce, fold, laid, layDown, lying as fightDown, pain, reeling, still, thick } from './leviathan-body.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3(), _e = new V3();
 export const GROUND = { x0: -16, x1: 16, z0: -196, z1: -172, y: 0 };
 export const LV = {
-  hp: 1400, sail: 57, bone: 0.72, web: 0.55, low: 0.35, falls: 3, down: [8, 7.5, 7], more: 0.13 /* of its health, struck low, brings it down again */, lowDown: 5.5, quick: 0.13,
+  hp: 1400, sail: 57, bone: 0.72, web: 0.55, low: 0.35, falls: 3, down: [10.5, 10.5, 10] /* (8, 7.5 and 7 until it bit back; Session 3793) */, more: 0.13 /* of its health, struck low, brings it down again */, lowDown: 8.5, quick: 0.13,
   lap: { x: 0, z: -166, r: [19, 26], y: [6, 13], v: 17, arc: [0.55, 1.1] }, run: { v: 24, every: 3 /* rounds from one long run to the next */, legs: [2, 3], by: 0.55 /* how likely it is to come back low over your head */ }, bend: 60 /* how hard it can turn: metres a second a second */,
   come: { v: 18, last: 6 }, again: 0.28 /* for each fall it has had, how likely it is to turn and come in again at once */,
   dive: { from: 18, tell: 1.15, v: 24, acc: 70, track: 6, lock: 5.6, r: 1.15, slow: 5.6 }, tail: { off: 3.2, h: 2.15, at: -5.8, tell: 1.0, swing: 0.34, v: 4.5, reach: 5.2 },
@@ -221,16 +221,16 @@ function hush(f) { const e = f.lv; for (const l of [...(e.rim || []), ...(e.up ?
 function windUp(f, on) { const e = f.lv; if (on && !e.up) { e.up = { id: 'leviathan:up', zone: 'gate', room: true, air: true, x: 0, z: -180, r: 13, base: -4, tall: 17, rise: 13, core: 0.85, hold: 20 }; LIFTS.push(e.up); } else if (!on && e.up) { const i = LIFTS.indexOf(e.up); if (i >= 0) LIFTS.splice(i, 1); e.up = null; } }
 
 // ---- its mind
-const fresh = () => ({ state: 'idle', t: 0, did: false, said: false, n: 0, laps: 0, v: 5, rest: 0, last: null, falls: 0, lowAt: 0, sail: new Array(SAILS).fill(LV.sail), torn: new Array(SAILS).fill(0), pass: null, way: null, s: 0, blow: 0, pressed: 0, felt: 0, windT: 0, windA: 0, callT: 0, away: 0, inPass: 0, shrugT: 0, bend: 0, u0: 0, part: 'bone', partT: -1, pick: -1, pickT: -9, hx: 0, hy: 0, hz: 0, held: null, over: null, al: false, offT: -9, landT: -9, nextAir: 0, airK: 'stoop', airHit: false, plan: 0, balls: [], gout: null, goutT: 0, sting: 0, stung: false, stungT: -99, strip: null, fallS: 1 });
+const fresh = () => ({ state: 'idle', t: 0, did: false, said: false, n: 0, laps: 0, v: 5, rest: 0, last: null, falls: 0, lowAt: 0, sail: new Array(SAILS).fill(LV.sail), torn: new Array(SAILS).fill(0), pass: null, way: null, s: 0, blow: 0, pressed: 0, felt: 0, windT: 0, windA: 0, callT: 0, away: 0, inPass: 0, shrugT: 0, bend: 0, u0: 0, part: 'bone', partT: -1, pick: -1, pickT: -9, hx: 0, hy: 0, hz: 0, held: null, over: null, al: false, offT: -9, landT: -9, nextAir: 0, airK: 'stoop', airHit: false, plan: 0, balls: [], gout: null, goutT: 0, sting: 0, stung: false, stungT: -99, strip: null, fallS: 1, lie: still(), push: Array.from({ length: NODES }, () => new V3()), ga: null, nextGa: undefined, lastGap: 0, gaCount: 0, laid: -9, wince: null, lurch: 0, thudT: -9, slid: true, nearD: 1e9, passT: -9, farT: 0, ranFar: false });
 const open = (f) => { const s = f.lv.state; return s === 'down' || (s === 'fall' && f.lv.landed); };
 /* it has come for whoever was shooting at it, and hangs before them with its mouth wide: its skull is laid bare for so long */
 const gaping = (f) => { const e = f.lv, P = e.pass; return e.state === 'dive' && !e.did && !!P && P.sting; };
 const spent = (f) => f.lv.falls >= LV.falls || !sails(f.lv);   /* no sail left: it swims low */
-const busy = (e) => ['fall', 'down', 'rise'].includes(e.state);
+const busy = (e) => ['reel', 'fall', 'down', 'rise'].includes(e.state);
 function choose(f, tg) {
   const e = f.lv, R = roll(f, 'pick'); if (!tg || (!inHall(tg) && (gone(tg) || aloft(tg)))) return round(f, tg); if (!inHall(tg)) { e.stung = false; e.sting = 0; return spit(f, tg); } if (aloft(tg)) return hunt(f);
   const low = spent(f), home = onGround(tg), wide = home || broad(tg);
-  if (e.stung) { e.stung = false; e.sting = 0; e.inPass = 0; if (comeIn(f, tg, 'dive', true)) { e.last = 'dive'; e.firstDive = true; say('lv_wrath', e.head, 1); return; } return spit(f, tg); }
+  if (e.stung) { e.stung = false; e.sting = 0; e.inPass = 0; if (comeIn(f, tg, 'dive', true)) { e.last = 'dive'; e.firstDive = true; cry('lv_wrath', e.head, 1); return; } return spit(f, tg); }
   const bag = low ? ['dive', 'glide', 'tail', 'glide'] : home ? ['dive', 'glide', 'tail', 'gust', 'dive'] : wide ? ['dive', 'glide', 'tail', 'gust', 'ball', 'dive'] : ['dive', 'glide', 'ball', 'tail', 'dive']; let k = e.n < 3 && !e.falls ? 'glide' : !e.firstDive ? 'dive' : R.pick(bag.filter((q) => q !== e.last));
   if (!low && home && e.falls && G.t - e.callT > LV.call.every) k = 'call';
   if (k === 'call') { e.callT = G.t; e.last = k; swim(e, way(e, (() => { const C = { x: 0, z: -176 }, a0 = Math.atan2(e.head.z - C.z, e.head.x - C.x), s = -Math.sin(a0) * e.dir.x + Math.cos(a0) * e.dir.z >= 0 ? 1 : -1; return [0.5, 1, 1.5, 2].map((u) => [C.x + Math.cos(a0 + s * u) * 13, 7 + u * 3.2, C.z + Math.sin(a0 + s * u) * 13]); })())); return to(e, 'call'); }
@@ -253,7 +253,7 @@ function gout(f, x, y, z) { const e = f.lv, C = LV.gout; ungout(f); e.gout = { i
 function ungout(f) { const e = f.lv; if (!e.gout) return; const i = LIFTS.indexOf(e.gout); if (i >= 0) LIFTS.splice(i, 1); e.gout = null; }
 function loose1(f, tg, air) {
   const e = f.lv, h = e.body.nose, v = LV.ball.v, t = tg.pos.distanceTo(h) / v; _a.copy(tg.pos); if (air) _a.addScaledVector(tg.vel, Math.min(t, 1.4)).setY(Math.max(_a.y - 3, -44)); else _a.y += 0.9; _a.sub(h); const l = _a.length() || 1;
-  e.balls.push({ p: h.clone(), d: _a.clone().multiplyScalar(1 / l), left: air ? l : 46, air, to: tg }); say('lv_gust', h, 0.9);
+  e.balls.push({ p: h.clone(), d: _a.clone().multiplyScalar(1 / l), left: air ? l : 46, air, to: tg }); cry('lv_gust', h, 0.9);
 }
 /* what it has let go: straight on until it meets somebody or stone; under a glider it opens, and the air there goes up */
 function balls(f, dt) {
@@ -262,7 +262,7 @@ function balls(f, dt) {
     const b = e.balls[i], step = LV.ball.v * dt; b.p.addScaledVector(b.d, step); b.left -= step; let end = b.left <= 0, met = null;
     if (!b.air) { for (const o of marks(f)) if (Math.hypot(o.pos.x - b.p.x, o.pos.z - b.p.z) < LV.ball.r + o.radius && b.p.y > o.pos.y - 0.6 && b.p.y < o.pos.y + o.height + 0.6) { met = o; hits(f, o, BALL, b.p.x, b.p.y, b.p.z, b.p.x - b.d.x * 3, b.p.z - b.d.z * 3, AWAY); end = true; }
       if (!end && !clear(b.p.x, b.p.y, b.p.z, 0.2)) { end = true; for (const o of marks(f)) if (o !== met && Math.hypot(o.pos.x - b.p.x, o.pos.y + 1 - b.p.y, o.pos.z - b.p.z) < LV.ball.burst) hits(f, o, BALL, b.p.x, b.p.y, b.p.z, b.p.x - b.d.x * 3, b.p.z - b.d.z * 3, AWAY); } }
-    if (end) { e.balls.splice(i, 1); if (b.air && !f.dead) gout(f, b.p.x, b.p.y, b.p.z); say('lv_lash', b.p, 0.8); if (G.fx && !G.noDraw) { G.fx.burst(b.p, [0.5, 0.9, 1.5], 22, 8, 0.08); for (let k = 0; k < 40; k++) G.fx.soft.emit(b.p.x, b.p.y, b.p.z, (Math.random() - 0.5) * 14, (Math.random() - 0.3) * 9, (Math.random() - 0.5) * 14, 0.8, 0.12, 0.86, 0.9, 0.95, 0.6, 0, 1); } }
+    if (end) { e.balls.splice(i, 1); if (b.air && !f.dead) gout(f, b.p.x, b.p.y, b.p.z); cry('lv_lash', b.p, 0.8); if (G.fx && !G.noDraw) { G.fx.burst(b.p, [0.5, 0.9, 1.5], 22, 8, 0.08); for (let k = 0; k < 40; k++) G.fx.soft.emit(b.p.x, b.p.y, b.p.z, (Math.random() - 0.5) * 14, (Math.random() - 0.3) * 9, (Math.random() - 0.5) * 14, 0.8, 0.12, 0.86, 0.9, 0.95, 0.6, 0, 1); } }
   }
 }
 /* level enough stone near you to come down on, 21 m of it in a line: a stair will do. null if there is none */
@@ -289,13 +289,19 @@ function fall(f, tg = G.player) {
     for (const s of [1, -1]) for (const z of [-186, -183]) for (const wide of [0, 6]) { const w = way(w0 ? { head: e.head, trail: w0.slice(-20).flatMap((q) => [q.x, q.y, q.z]) } : e, [...(wide ? [[-s * 15, 6, z + 9]] : []), [-s * 20.5, 5.2, z + 2.5], [-s * 15.5, 3.1, z], [-s * 9, 1.15, z], [s * 6.5, 0.95, z]]), c = w.length + (wayClear(w, 0.4) ? 0 : 400) + (s * e.dir.x < 0 ? 40 : 0); if (!best || c < best[0]) best = [c, w, s]; }
     if (w0) { e.head.copy(h0); e.dir.copy(d0); } swim(e, w0 ? [...w0, ...best[1].slice(1)] : best[1]); e.fallS = best[2];
   }
-  e.landed = false; e.v = Math.max(e.v, 8); e.falls++; to(e, 'fall'); say('lv_moan', e.head, 1);
+  e.landed = false; e.v = Math.max(e.v, 8); e.falls++; to(e, 'fall'); cry('lv_moan', e.head, 1);
 }
+/* its last sail that could be spared is gone, or it has been hurt enough: it is seen to be hurt, and drops, before it falls (leviathan-body.js) */
+function reel(f) {
+  const e = f.lv; e.pass = null; e.blow = 0; e.bend = 0; e.u0 = 0; e.ox = undefined; e.shrugT = 0; e.stung = false; e.balls.length = 0; e.way = null; windUp(f, false); e.windT = Math.min(e.windT, 0.5);
+  const w = e.wince && G.t - e.wince.at < 0.5 ? e.wince : (e.wince = { side: roll(f, 'side')() < 0.5 ? 1 : -1, i: -1, at_: 5 }); w.at = G.t; w.big = true; e.lurch = 0; to(e, 'reel'); cry('lv_pain', e.head, 1); G.cam?.shake(0.3 * sat(1.5 - e.head.distanceTo(G.player.pos) / 30));
+}
+const LENT = { hits: (...a) => hits(...a), marks: (f) => marks(f), roll: (f, k) => roll(f, k), clear, under, moveTo };
 const COLD = [0.4, 0.8, 1.5], lying = (e) => (e.strip ? under(e.head.x, e.head.y, e.head.z) : 0);
 /* down onto the stone and along it to a stop; true once it lies still */
 function settle(e, dt, k) {
-  const left = e.way ? (e.way.length - e.s) * 0.25 : 0; pace(e, left > 30 ? held(e, 18) : Math.min(13, Math.sqrt(Math.max(0.3, left) * 2 * k)), dt, 26); if (!e.landed && left < 17 && e.head.y < lying(e) + 1.7) { e.landed = true; say('lv_crash', e.head, 1); G.cam?.shake(0.6); grit(e, 60); }
-  if (e.landed) grit(e, dt * 60 * e.v / 8); if (!along(e, dt)) return false; e.landed = true; return true;
+  const left = e.way ? (e.way.length - e.s) * 0.25 : 0; pace(e, left > 30 ? held(e, 18) : Math.min(13, Math.sqrt(Math.max(0.3, left) * 2 * k)), dt, 26); if (!e.landed && left < 17 && e.head.y < lying(e) + 1.7) { e.landed = true; e.thudT = G.t; e.slid = false; cry('lv_crash', e.body.p[4], 1); G.cam?.shake(0.72 * sat(1.45 - e.head.distanceTo(G.player.pos) / 34)); e.floor.thud(e, under); grit(e, 60); }
+  if (e.landed) { grit(e, dt * 60 * e.v / 8); if (!e.slid && G.t - e.thudT > 0.55) { e.slid = true; if (e.v > 3) cry('lv_slide', e.head, sat(e.v / 9)); } } if (!along(e, dt)) return false; e.landed = true; return true;
 }
 export function mind(f, dt, tg) {
   const e = f.lv; e.t += dt; if (e.windT > 0) { e.windT -= dt; e.windA += dt * 0.35; if (e.windT <= 0) windUp(f, false); }
@@ -304,11 +310,11 @@ export function mind(f, dt, tg) {
   /* the fight is over when you are dead or out of its hall, and not before */
   if (tg && gone(tg)) { e.away += dt; if (e.away > LV.gone) { f.reset(); return true; } } else if (tg && inHall(tg)) e.away = 0;
   const q = quick(f), P = e.pass, air = !!tg && aloft(tg);
-  if (e.state === 'idle') { say('lv_song', e.head, 1); e.rest = 0; e.laps = 2; round(f, tg); e.callT = G.t; }
+  if (e.state === 'idle') { cry('lv_song', e.head, 1); e.rest = 0; e.laps = 2; round(f, tg); e.callT = G.t; }
   if (air && !e.al) { e.al = true; e.offT = G.t; e.airHit = false; e.airK = 'stoop'; e.nextAir = Math.max(e.nextAir, G.t + LV.air.wait); } else if (!air && e.al && (!tg || tg.grounded)) { e.al = false; e.landT = G.t; }
-  if (air && inHall(tg) && G.t - e.offT > 0.5 && (['round', 'run', 'near', 'aim', 'call', 'tail', 'gust', 'glide', 'rush'].includes(e.state) || (e.state === 'dive' && (!e.did || e.pass.D < -4)))) { if (e.state === 'near' || e.state === 'aim') say('lv_moan', e.head, 0.6); hunt(f); }
+  if (air && inHall(tg) && G.t - e.offT > 0.5 && (['round', 'run', 'near', 'aim', 'call', 'tail', 'gust', 'glide', 'rush'].includes(e.state) || (e.state === 'dive' && (!e.did || e.pass.D < -4)))) { if (e.state === 'near' || e.state === 'aim') cry('lv_moan', e.head, 0.6); hunt(f); }
   /* shot at, and shot at: it leaves whatever it was about and comes for them */
-  e.sting = Math.max(0, e.sting - LV.sting.ebb * dt); if (e.sting > LV.sting.at && G.t - e.stungT > LV.sting.gap && !e.stung && !busy(e) && !(e.state === 'dive' && !e.did) && !(P && P.sting)) { e.stung = true; say('lv_wrath', e.head, 1); }
+  e.sting = Math.max(0, e.sting - LV.sting.ebb * dt); if (e.sting > LV.sting.at && G.t - e.stungT > LV.sting.gap && !e.stung && !busy(e) && !(e.state === 'dive' && !e.did) && !(P && P.sting)) { e.stung = true; cry('lv_wrath', e.head, 1); }
   if (e.stung && tg && inHall(tg) && !air && (['round', 'run', 'rush', 'aim'].includes(e.state) || (e.state === 'near' && P.k !== 'dive'))) { choose(f, tg); return true; }
   if (e.state === 'round') { pace(e, held(e, LV.lap.v * Math.min(q, 1.25) * (0.75 + 0.25 * sails(e) / SAILS)), dt, 22); if (along(e, dt)) { e.rest = 0; choose(f, tg); } }
   else if (e.state === 'run') { pace(e, held(e, LV.run.v * Math.min(q, 1.2) * (0.8 + 0.2 * sails(e) / SAILS)), dt, 22); if (along(e, dt)) { e.rest = 0; if (!tg || !inHall(tg) || roll(f, 'by')() > LV.run.by || !comeIn(f, tg, 'rush')) choose(f, tg); } }
@@ -316,30 +322,30 @@ export function mind(f, dt, tg) {
     const left = e.way ? (e.way.length - e.s) * 0.25 : 0, end = P.k === 'dive' ? 1.6 : P.k === 'rush' ? LV.rush.v : P.k === 'gust' ? 4 : LV.come.last + 2; pace(e, Math.min(held(e, (P.sting ? LV.sting.v : P.k === 'rush' ? 22 : LV.come.v) * Math.min(q, 1.25)), Math.sqrt(end * end + 2 * 24 * left)), dt, 30);
     if (along(e, dt)) { to(e, P.k); if (tg) { const D = (tg.pos.x - e.head.x) * P.dx + (tg.pos.z - e.head.z) * P.dz, lat = Math.abs((tg.pos.x - e.head.x) * -P.dz + (tg.pos.z - e.head.z) * P.dx); if ((D < P.from * 0.55 || D > P.from * 1.7 || lat > 7 || Math.abs(base(tg) - P.gy) > 5) && (e.tries = (e.tries || 0) + 1) < 3) { e.stung = P.sting; choose(f, tg); } else e.tries = 0; } }
   } else if (e.state === 'rush') { /* low over you at its full pace, and gone: it does nothing, but you feel it go by */
-    pace(e, LV.rush.v, dt, 20); const D0 = P.D ?? 9; ride(f, tg, dt); if (D0 > 9 && P.D <= 9) say('lv_dive', e.head, 1); if (D0 > 0 && P.D <= 0 && tg && !air) { G.cam?.shake(0.45); if (tg.grounded && !tg.down) { tg.vel.x += P.dx * 3; tg.vel.z += P.dz * 3; } } if (P.D < P.end) after(f, tg);
+    pace(e, LV.rush.v, dt, 20); const D0 = P.D ?? 9; ride(f, tg, dt); if (D0 > 9 && P.D <= 9) cry('lv_dive', e.head, 1); if (D0 > 0 && P.D <= 0 && tg && !air) { G.cam?.shake(0.45); if (tg.grounded && !tg.down) { tg.vel.x += P.dx * 3; tg.vel.z += P.dz * 3; } } if (P.D < P.end) after(f, tg);
   } else if (e.state === 'dive') {
-    const T = LV.dive.tell / (P.sting ? 1 : q) /* one who shot it is always given the same time, long enough to draw */; if (!e.said) { e.said = true; say('lv_draw', e.head, 1); if (P.sting) { e.sting = 0; e.stungT = G.t; } }
-    if (e.t < T) pace(e, 0.9, dt, 34); else { if (!e.did) { e.did = true; say('lv_dive', e.head, 1); e.hit = new Set(); } pace(e, P.D > -2.5 ? LV.dive.v * q : P.D > -13 ? LV.dive.slow : 8, dt, P.D > -2.5 ? LV.dive.acc : 60); }
+    const T = LV.dive.tell / (P.sting ? 1 : q) /* one who shot it is always given the same time, long enough to draw */; if (!e.said) { e.said = true; cry('lv_draw', e.head, 1); if (P.sting) { e.sting = 0; e.stungT = G.t; } }
+    if (e.t < T) pace(e, 0.9, dt, 34); else { if (!e.did) { e.did = true; cry('lv_dive', e.head, 1); e.hit = new Set(); } pace(e, P.D > -2.5 ? LV.dive.v * q : P.D > -13 ? LV.dive.slow : 8, dt, P.D > -2.5 ? LV.dive.acc : 60); }
     ride(f, tg, dt); if (e.did && e.v > 9) for (const o of marks(f)) { if (e.hit.has(o)) continue; const h = e.body.nose; const d = Math.min(Math.hypot(o.pos.x - h.x, o.pos.z - h.z), Math.hypot(o.pos.x - e.head.x, o.pos.z - e.head.z)); if (d < LV.dive.r && o.pos.y < e.head.y + 0.9 && o.pos.y + o.height > e.head.y - 0.95) { e.hit.add(o); hits(f, o, DIVE, o.pos.x, o.pos.y + 1.1, o.pos.z, o.pos.x - P.dx * 2 - (o.pos.x - e.head.x) * 0.5, o.pos.z - P.dz * 2 - (o.pos.z - e.head.z) * 0.5, OVER, true); } }
     if (P.D < P.end) after(f, tg);
   } else if (e.state === 'tail') {
     const T = LV.tail, sd = -P.side; pace(e, P.D > 3 ? 8 : P.D > -14 ? T.v : 12, dt, 18); ride(f, tg, dt);
-    if (P.D < T.at && !e.u0) { e.u0 = G.t; say('lv_coil', e.body.p[16], 1); }
+    if (P.D < T.at && !e.u0) { e.u0 = G.t; cry('lv_coil', e.body.p[16], 1); }
     if (e.u0) { const u = (G.t - e.u0) * q; e.bend = u < T.tell ? -0.55 * smooth(0, T.tell * 0.7, u) * sd : u < T.tell + T.swing ? lerp(-0.55, 1, smooth(0, 1, (u - T.tell) / T.swing)) * sd : e.bend;
-      if (u >= T.tell && !e.did) { e.did = true; e.hit = new Set(); say('lv_lash', e.body.p[17], 1); }
+      if (u >= T.tell && !e.did) { e.did = true; e.hit = new Set(); cry('lv_lash', e.body.p[17], 1); }
       if (e.did && u < T.tell + T.swing + 0.08) for (const o of marks(f)) { if (e.hit.has(o)) continue; for (let j = 11; j < NODES; j++) { const w = e.body.p[j]; if (Math.hypot(w.x - o.pos.x, w.z - o.pos.z) < 0.5 + o.radius + thick(j * STEP) && w.y > o.pos.y + 0.2 && w.y < o.pos.y + o.height + 0.5) { e.hit.add(o); hits(f, o, TAIL, w.x, w.y, w.z, o.pos.x + P.dz * sd * 2, o.pos.z - P.dx * sd * 2, AWAY, true); break; } } }
       if (u > T.tell + T.swing + 0.5) e.bend = damp(e.bend, 0, 3, dt); }
     if (P.D < P.end && (!e.u0 || (G.t - e.u0) * q > T.tell + T.swing + 0.3)) { e.u0 = 0; e.bend = 0; after(f, tg); }
   } else if (e.state === 'gust') {
-    const T = LV.gust, tl = T.tell / q; if (!e.said) { e.said = true; say('lv_fill', e.head, 1); P.want = 0; }
-    if (e.t < tl) pace(e, 0.7, dt, 20); else if (e.t < tl + T.secs) { pace(e, 0.7, dt, 14); if (!e.did) { e.did = true; e.pressed = 0; e.paid = false; say('lv_gust', e.head, 1); } e.blow = smooth(0, 0.25, e.t - tl) * (1 - smooth(T.secs - 0.3, T.secs, e.t - tl));
+    const T = LV.gust, tl = T.tell / q; if (!e.said) { e.said = true; cry('lv_fill', e.head, 1); P.want = 0; }
+    if (e.t < tl) pace(e, 0.7, dt, 20); else if (e.t < tl + T.secs) { pace(e, 0.7, dt, 14); if (!e.did) { e.did = true; e.pressed = 0; e.paid = false; cry('lv_gust', e.head, 1); } e.blow = smooth(0, 0.25, e.t - tl) * (1 - smooth(T.secs - 0.3, T.secs, e.t - tl));
       const o = tg; if (o && e.felt === 1 && !o.down && o.grounded && e.blow > 0.6) { const vx = (o.pos.x - (e.ox ?? o.pos.x)) / Math.max(dt, 1e-3), vz = (o.pos.z - (e.oz ?? o.pos.z)) / Math.max(dt, 1e-3), h = e.body.head, dx = o.pos.x - h.x, dz = o.pos.z - h.z, l = Math.hypot(dx, dz) || 1; if (e.ox !== undefined && (vx * dx + vz * dz) / l < 1.2) e.pressed += dt; if (e.pressed > T.stone && !e.paid) { e.paid = true; hits(f, o, GUST, o.pos.x, o.pos.y + 1, o.pos.z, h.x, h.z, null); } } if (o) { e.ox = o.pos.x; e.oz = o.pos.z; }
     } else { e.blow = 0; P.want = LV.glide.off; P.h = LV.glide.h; pace(e, P.D > 5 ? 11 : P.D > -11 ? LV.glide.v : 14, dt, 18); }
     ride(f, tg, dt); if (P.D < P.end) { e.ox = undefined; e.blow = 0; after(f, tg); }
   } else if (e.state === 'glide') { pace(e, P.D > 4 ? 10 : P.D > -11 ? LV.glide.v * (0.85 + 0.15 * q) : 14, dt, 16); ride(f, tg, dt); if (P.D < P.end) after(f, tg); }
   else if (e.state === 'aim') { const left = e.way ? (e.way.length - e.s) * 0.25 : 0; pace(e, Math.min(held(e, LV.come.v), Math.sqrt(9 + 48 * left)), dt, 30); if (along(e, dt)) { if (tg && !air && !gone(tg) && tg.pos.distanceTo(e.head) < 26) { to(e, 'ball'); e.pass = null; } else choose(f, tg); } }
   else if (e.state === 'ball') { /* it hangs where it is, turning to you as a snake does, and lets go */
-    const T = LV.ball.tell / q; if (!e.said) { e.said = true; say('lv_fill', e.head, 1); } if (tg) { const l = tg.pos.distanceTo(e.head) || 1; pace(e, 0.8, dt, 24); _a.set((tg.pos.x - e.head.x) / l, clamp((tg.pos.y + 1 - e.head.y) / l, -0.5, 0.5), (tg.pos.z - e.head.z) / l); const st = e.v * dt; if (clear(e.head.x + _a.x, e.head.y + _a.y, e.head.z + _a.z, 0.6)) moveTo(e, e.head.x + _a.x * st, e.head.y + _a.y * st, e.head.z + _a.z * st); e.dir.lerp(_a, 1 - Math.exp(-5 * dt)).normalize(); }
+    const T = LV.ball.tell / q; if (!e.said) { e.said = true; cry('lv_fill', e.head, 1); } if (tg) { const l = tg.pos.distanceTo(e.head) || 1; pace(e, 0.8, dt, 24); _a.set((tg.pos.x - e.head.x) / l, clamp((tg.pos.y + 1 - e.head.y) / l, -0.5, 0.5), (tg.pos.z - e.head.z) / l); const st = e.v * dt; if (clear(e.head.x + _a.x, e.head.y + _a.y, e.head.z + _a.z, 0.6)) moveTo(e, e.head.x + _a.x * st, e.head.y + _a.y * st, e.head.z + _a.z * st); e.dir.lerp(_a, 1 - Math.exp(-5 * dt)).normalize(); }
     if (e.t > T && !e.did) { e.did = true; if (tg) loose1(f, tg, air); } if (e.t > T + 0.45) { if (air) { e.nextAir = G.t + LV.air.gap; e.airHit = false; e.airK = 'stoop'; hunt(f); } else after(f, tg); }
   } else if (e.state === 'chase' || e.state === 'stoop') {
     const A = LV.air, st = e.state === 'stoop', d = tg ? tg.pos.distanceTo(e.head) : 0;
@@ -352,25 +358,31 @@ export function mind(f, dt, tg) {
     if (tg && (e.t > e.plan || !e.way)) { e.plan = e.t + (st ? 0.35 : 0.5); fly(e, [beside(e, tg, st)]); }
     pace(e, held(e, clamp(d * 1.3, ...A.v)), dt, 34); if (along(e, dt)) e.plan = 0;
     if (!air) return true;
-    if (!st && G.t > e.nextAir && d < 26) { if (e.airK === 'stoop' && !e.airHit) { to(e, 'stoop'); e.plan = 0; say('lv_draw', e.head, 1); } else if (Zones.gate.sight(e.head.x, e.head.y, e.head.z, tg.pos.x, tg.pos.y + 1, tg.pos.z)) { to(e, 'ball'); } }
+    if (!st && G.t > e.nextAir && d < 26) { if (e.airK === 'stoop' && !e.airHit) { to(e, 'stoop'); e.plan = 0; cry('lv_draw', e.head, 1); } else if (Zones.gate.sight(e.head.x, e.head.y, e.head.z, tg.pos.x, tg.pos.y + 1, tg.pos.z)) { to(e, 'ball'); } }
     else if (st && e.t > A.tell) { /* where you will be if you go on as you are */
       const t = clamp(d / A.stoop + 0.1, 0.45, 1.3), p = new V3(tg.pos.x + tg.vel.x * t, tg.pos.y + 0.9 + (tg.gliding ? tg.vel.y * t : Math.max(-20, tg.vel.y * t - 12 * t * t)), tg.pos.z + tg.vel.z * t), u = p.clone().sub(e.head).normalize(); if (d > 30 || !straight(e.head, p, 0.7)) { e.nextAir = G.t + 1; e.airK = 'ball'; return hunt(f), true; }
-      const on = p.clone(); for (let l = 2; l <= 14; l += 2) { const z = p.clone().addScaledVector(u, l); if (!clear(z.x, z.y, z.z, 0.9)) break; on.copy(z); } const w = []; for (let l = 0, L = on.distanceTo(e.head); l <= L; l += 0.25) w.push(e.head.clone().addScaledVector(u, l)); swim(e, w); e.did = true; e.hit = new Set(); say('lv_dive', e.head, 1);
+      const on = p.clone(); for (let l = 2; l <= 14; l += 2) { const z = p.clone().addScaledVector(u, l); if (!clear(z.x, z.y, z.z, 0.9)) break; on.copy(z); } const w = []; for (let l = 0, L = on.distanceTo(e.head); l <= L; l += 0.25) w.push(e.head.clone().addScaledVector(u, l)); swim(e, w); e.did = true; e.hit = new Set(); cry('lv_dive', e.head, 1);
     }
   } else if (e.state === 'call') {
-    pace(e, 6, dt, 14); if (!e.said) { e.said = true; say('lv_song', e.head, 1); } if (e.t > LV.call.sing && !e.did) { e.did = true; e.windT = LV.call.secs; e.windA = tg ? Math.atan2(-184 - tg.pos.z, -tg.pos.x) : 0; windUp(f, true); say('lv_gust', e.head, 0.8); }
+    pace(e, 6, dt, 14); if (!e.said) { e.said = true; cry('lv_song', e.head, 1); } if (e.t > LV.call.sing && !e.did) { e.did = true; e.windT = LV.call.secs; e.windA = tg ? Math.atan2(-184 - tg.pos.z, -tg.pos.x) : 0; windUp(f, true); cry('lv_gust', e.head, 0.8); }
     if (along(e, dt)) { e.rest = 1; round(f, tg); }
   } else if (e.state === 'fall') { if (settle(e, dt, 6.5)) { to(e, 'down'); e.v = 0; e.lowAt = f.hp; } }
+  else if (e.state === 'reel') { if (reeling(f, dt, LENT)) fall(f, tg); }
   else if (e.state === 'down') {
-    if (e.t > (spent(f) && e.falls > LV.falls ? LV.lowDown : LV.down[Math.min(e.falls, 3) - 1])) { to(e, 'rise'); say('lv_rise', e.body.p[4], 1); e.lowAt = f.hp; }
+    const left = (spent(f) && e.falls > LV.falls ? LV.lowDown : LV.down[Math.min(e.falls, 3) - 1]) - e.t, about = fightDown(f, dt, tg && inHall(tg) ? tg : null, left, q, LENT);
+    if (left < 0 && !about) { e.ga = null; e.nextGa = undefined; e.lie = still(); to(e, 'rise'); cry('lv_rise', e.body.p[4], 1); e.lowAt = f.hp; }
   } else if (e.state === 'rise') {
-    const T = LV.rise.tell; if (e.t > T && !e.did) { e.did = true; burst(f, RISE, LV.rise.r); say('lv_lash', e.head, 1); const s = e.fallS, h = e.head, S_ = e.strip; if (S_) fly(e, [new V3(h.x + S_.dx * 4, h.y + 3, h.z + S_.dz * 4), new V3(h.x + S_.dx * 9, h.y + 8, h.z + S_.dz * 9)]); else swim(e, way(e, [[h.x + s * 4, 3.4, h.z + 0.6], [h.x + s * 9, 5.6, h.z + 3.5], [h.x + s * 11, 6.6, h.z + 10], [h.x + s * 6, 6.6, h.z + 18]])); }
+    const T = LV.rise.tell; if (e.t > T && !e.did) { e.did = true; burst(f, RISE, LV.rise.r); cry('lv_lash', e.head, 1); const s = e.fallS, h = e.head, S_ = e.strip; if (S_) fly(e, [new V3(h.x + S_.dx * 4, h.y + 3, h.z + S_.dz * 4), new V3(h.x + S_.dx * 9, h.y + 8, h.z + S_.dz * 9)]); else swim(e, way(e, [[h.x + s * 4, 3.4, h.z + 0.6], [h.x + s * 9, 5.6, h.z + 3.5], [h.x + s * 11, 6.6, h.z + 10], [h.x + s * 6, 6.6, h.z + 18]])); }
     if (e.did) { pace(e, 12, dt, 20); if (along(e, dt)) { e.rest = 1; round(f, tg); } }
   }
   /* struck again and again as it goes by, it shrugs: a light runs down it, its sails close, and they open */
-  if (e.shrugT) { const u = G.t - e.shrugT; if (open(f) || e.state === 'fall') e.shrugT = 0; else if (u > LV.shrug.tell) { e.shrugT = 0; e.inPass = 0; burst(f, SHRUG, LV.shrug.r); say('lv_lash', e.body.p[4], 1); e.shrugged = G.t; } }
+  if (e.shrugT) { const u = G.t - e.shrugT; if (open(f) || busy(e)) e.shrugT = 0; else if (u > LV.shrug.tell) { e.shrugT = 0; e.inPass = 0; burst(f, SHRUG, LV.shrug.r); cry('lv_lash', e.body.p[4], 1); e.shrugged = G.t; } }
   /* two more sails gone, or enough taken from it with none left */
-  if (!busy(e)) { if (6 - sails(e) >= 2 * (e.falls + 1)) fall(f, tg); else if (!sails(e) && f.hp < e.lowAt - f.hpMax * LV.more) fall(f, tg); }
+  if (!busy(e)) { if (6 - sails(e) >= 2 * (e.falls + 1)) reel(f); else if (!sails(e) && f.hp < e.lowAt - f.hpMax * LV.more) reel(f); }
+  /* what is felt of it as it goes by, near and at a pace, whatever it is about: the air shaken (a shake, and nothing turned) */
+  if (tg) { const d = e.head.distanceTo(tg.pos); if (d > e.nearD && e.nearD < 9.5 && e.v > 7 && !busy(e) && G.t - e.passT > 1.4) { const k = sat(1.25 - e.nearD / 11) * sat(e.v / 20); e.passT = G.t; cry('lv_pass', e.body.p[4], 0.5 + 0.5 * k); if (e.state !== 'rush') G.cam?.shake(0.34 * k); } e.nearD = d; }
+  /* off down the hall and out of sight, it is heard */
+  if (e.state !== 'run') e.ranFar = false; else if (!e.ranFar && e.t > 1.4) { e.ranFar = true; cry('lv_far', e.head, 1); }
   return true;
 }
 LEVIATHAN.think = mind;
@@ -385,6 +397,7 @@ class Swim {
   hand(s, o) { return o.copy(this.f.lv.body.heart); }
   update(dt) {
     const f = this.f, e = f.lv, B = e.body, t = G.t, dead = f.dead, down = open(f) || (dead && e.landed), P = e.pass, st = dead ? 'dead' : e.state;
+    const K = this.pain = pain(e), w0 = e.wince, big = K > 0 && w0 && w0.big; if (K) this.shake = Math.max(this.shake, K * 0.7);
     /* the chain: where the head has been, with a slow wave down it that grows to the tail; and the tail's own lash */
     this.amp = damp(this.amp, down ? 0.12 : st === 'dive' && e.did ? 0.25 : st === 'gust' ? 0.7 : 1, 3, dt); this.shake = Math.max(0, this.shake - dt * 5); this.wt = (this.wt || 0) + dt * (0.9 + e.v * 0.24);
     this.arch = damp(this.arch, down ? 0.25 : st === 'dive' && e.did ? 0.3 : (st === 'dive' || st === 'gust' || st === 'ball') && !e.did ? 1.25 : 1, 5, dt);
@@ -395,25 +408,34 @@ class Swim {
       q.x += lx * w; q.z += lz * w; q.y += this.amp * 0.22 * k * Math.sin(this.wt * 1.3 - j * 0.3) + rise * 0.12 * Math.sin(t * 34 + j * 1.7);
       /* the neck arches: up from the shoulders, over, and down to a head carried low */
       if (j < 6) q.y += ARCH[j] * this.arch;
+      if (K) fold(e, K, j, q, lx, lz); if (down) q.y += bounce(e, j);
       if (down) q.y = Math.max(q.y, (e.strip ? under(q.x, q.y + 0.6, q.z) : 0) + 0.1 + thick(j * STEP) * 0.8); if (dead) q.y -= f.sink || 0;
     }
+    if (st === 'down') layDown(e, under);
     /* it leans into its turns */
-    _a.subVectors(B.p[0], B.p[3]); _b.subVectors(B.p[4], B.p[9]); const bend = (_a.x * _b.z - _a.z * _b.x) / ((Math.hypot(_a.x, _a.z) * Math.hypot(_b.x, _b.z)) || 1); let bank = clamp(bend * 0.9, -0.6, 0.6); if (down) bank = 0.16 * (e.fallS || 1); if (st === 'glide' || st === 'gust' || (st === 'tail' && !e.u0)) if (P && P.D < 5) bank = -P.side * 0.12; this.bank = damp(this.bank, bank, 3, dt);
+    _a.subVectors(B.p[0], B.p[3]); _b.subVectors(B.p[4], B.p[9]); const bend = (_a.x * _b.z - _a.z * _b.x) / ((Math.hypot(_a.x, _a.z) * Math.hypot(_b.x, _b.z)) || 1); let bank = clamp(bend * 0.9, -0.6, 0.6); if (down) bank = 0.16 * (e.fallS || 1); if (st === 'glide' || st === 'gust' || (st === 'tail' && !e.u0)) if (P && P.D < 5) bank = -P.side * 0.12; let br = 3; if (K) { bank = -w0.side * K * (big ? 0.75 + 0.55 * Math.sin((t - w0.at) * 9) : 0.8); br = 11; } if (st === 'down') { const u = t - e.thudT; bank += 0.34 * Math.exp(-2.4 * u) * Math.sin(u * 8) - e.lie.over * 0.95; br = 14; } this.bank = damp(this.bank, bank, br, dt);
     /* the skull looks where you are, as far as its neck lets it */
-    const tg = !dead && f.ai === 'fight' && !down ? G.player : null; let tu = 0, no = down ? 0.05 : 0; if (tg) { const yaw = Math.atan2(-e.dir.x, -e.dir.z), dx = tg.pos.x - e.head.x, dz = tg.pos.z - e.head.z; tu = clamp(angDelta(yaw, Math.atan2(-dx, -dz)), -0.55, 0.55); no = clamp(Math.atan2(tg.pos.y + 1.4 - e.head.y, Math.hypot(dx, dz)), -0.5, 0.3); if (st === 'dive' && e.did) { tu *= 0.2; no *= 0.3; } } this.turn = damp(this.turn, tu, 4, dt); this.nod = damp(this.nod, no, 4, dt);
-    const tell = (st === 'dive' && !e.did) || (st === 'ball' && !e.did) || (st === 'stoop' && !e.did) || st === 'call' || (st === 'gust' && !e.blow && e.t < 1.2); this.gape = damp(this.gape, dead ? 0.42 : st === 'dive' ? (P && P.sting && !e.did ? 0.95 : 0.55) : tell ? 0.5 : e.blow ? 0.6 : down ? 0.18 + 0.1 * Math.sin(t * 3) : 0.02 + 0.02 * Math.sin(t * 1.3), 6, dt);
+    const tg = !dead && f.ai === 'fight' && !down ? G.player : null; let tu = 0, no = down ? 0.05 + 0.22 * e.lie.lift : 0; if (tg) { const yaw = Math.atan2(-e.dir.x, -e.dir.z), dx = tg.pos.x - e.head.x, dz = tg.pos.z - e.head.z; tu = clamp(angDelta(yaw, Math.atan2(-dx, -dz)), -0.55, 0.55); no = clamp(Math.atan2(tg.pos.y + 1.4 - e.head.y, Math.hypot(dx, dz)), -0.5, 0.3); if (st === 'dive' && e.did) { tu *= 0.2; no *= 0.3; } } this.turn = damp(this.turn, tu, 4, dt); this.nod = damp(this.nod, no, 4, dt);
+    const tell = (st === 'dive' && !e.did) || (st === 'ball' && !e.did) || (st === 'stoop' && !e.did) || st === 'call' || (st === 'gust' && !e.blow && e.t < 1.2); const ga = e.ga, jaw = ga && ga.k === 'bite' ? (ga.t < ga.tell ? 0.9 * smooth(0, ga.tell * 0.7, ga.t) : ga.t < ga.tell + ga.swing * 0.72 ? 0.95 : ga.out === 'miss' && ga.t > ga.tell + ga.swing + 0.3 ? 0.45 : 0.02) : ga ? 0.6 : 0; this.gape = damp(this.gape, dead ? 0.42 : big ? 0.95 : K ? 0.75 : st === 'down' && ga ? jaw : st === 'dive' ? (P && P.sting && !e.did ? 0.95 : 0.55) : tell ? 0.5 : e.blow ? 0.6 : down ? 0.18 + 0.1 * Math.sin(t * 3) : 0.02 + 0.02 * Math.sin(t * 1.3), ga || K ? 20 : 6, dt);
     /* the sails */
     for (let i = 0; i < SAILS; i++) {
       const sd = i < 3 ? 1 : -1, r = i % 3, near = P && P.side && Math.sign(P.side) === -sd; let fl = 0.34 + 0.3 * Math.sin(this.wt * 1.7 - r * 0.7), fo = 0, k = 4; const come = P && P.D < 8 && ['glide', 'tail', 'gust', 'dive'].includes(st) && !(st === 'dive' && P.D > -1) && !(st === 'gust' && e.t < 3);
       if (come) { fl = (st === 'dive' ? -0.36 : near ? -0.34 : 0.3) + 0.1 * Math.sin(this.wt * 1.7 - r * 0.7); fo = 0.05; }
       if ((st === 'dive' && P.D > -1) || (st === 'stoop' && e.did)) { fo = 0.78; fl = 0.12; k = 7; } if ((st === 'near' || st === 'run' || st === 'rush' || st === 'chase' || st === 'round') && e.v > 13) { fo = 0.3; fl = 0.16 + 0.3 * Math.sin(this.wt * 1.1 - r * 0.7); } if (P && P.sting && (st === 'near' || (st === 'dive' && !e.did))) { fo = -0.15; fl = 0.6 + 0.16 * Math.sin(t * 22 - r); k = 10; } if ((st === 'gust' || st === 'ball') && !e.did) { fl = 0.85; fo = -0.25; k = 5; } if (e.blow) { fl = -0.1 + 0.55 * Math.sin(t * 9 - r * 0.5); fo = -0.3; k = 12; } if (e.shrugT) { fo = 0.85; fl = 0.3; k = 9; } if (e.shrugged && t - e.shrugged < 0.5) { fo = -0.3; fl = -0.3; k = 16; }
-      if (down) { fl = (i < 3) === ((e.fallS || 1) > 0) ? 0.5 + 0.05 * Math.sin(t * 2 + r) : -0.2; fo = 0.25; k = 5; } if (rise) { fo = 0.7 * rise; fl = 0.4; } if (e.sail[i] <= 0) { fl = (down ? -0.1 : -0.55) + 0.12 * Math.sin(this.wt * 2.4 - r); fo = 0.55; }
+      if (down) { fl = (i < 3) === ((e.fallS || 1) > 0) ? 0.5 + 0.05 * Math.sin(t * 2 + r) : -0.2; fo = 0.25; k = 5; } if (rise) { fo = 0.7 * rise; fl = 0.4; } if (down && ga && ga.k === 'roll') { if (sd === ga.at) { fl = ga.t < ga.tell ? 0.95 : -0.42; k = ga.t < ga.tell ? 7 : 20; } else { fl = ga.t < ga.tell ? -0.1 : 0.7; } } if (down && t - e.thudT < 0.5) { fl = t - e.thudT < 0.14 ? 0.95 : -0.25; k = 22; }
+      if (K) { if (sd === w0.side) { fl = 0.15 + 0.75 * Math.sin(t * 27 - r * 1.3) * K; fo = 0.3; k = 30; } else if (big) { const c = Math.sin((t - w0.at) * 7.4 - r * 0.4); fl = 0.25 + 0.75 * c; fo = c > 0 ? 0.05 : 0.5; k = 14; } }
+      if (e.sail[i] <= 0 && !(K && sd === w0.side)) { fl = (down ? -0.1 : -0.55) + 0.12 * Math.sin(this.wt * 2.4 - r); fo = 0.55; }
       const o = this.flap[i]; this.flap[i] = damp(o, fl, k, dt); this.fold[i] = damp(this.fold[i], fo, k, dt); this.lag[i] = damp(this.lag[i], clamp((o - this.flap[i]) / Math.max(dt, 1e-3) * 0.1, -0.5, 0.5) + (down ? 0.05 : 0.12), 8, dt);
-      e.torn[i] = damp(e.torn[i], e.sail[i] <= 0 ? 1 : 0, 3.5, dt); B.u.torn.value[i] = e.torn[i] > 0.96 ? 1 : e.torn[i]; B.u.sore.value[i] = e.sail[i] > 0 ? 1 - e.sail[i] / LV.sail : 0;
+      e.torn[i] = damp(e.torn[i], e.sail[i] <= 0 ? 1 : 0, K && w0.i === i ? 1.5 : 3.5, dt); B.u.torn.value[i] = e.torn[i] > 0.96 ? 1 : e.torn[i]; B.u.sore.value[i] = e.sail[i] > 0 ? 1 - e.sail[i] / LV.sail : 0;
     }
-    const L = dead ? 0 : down ? 1.5 + 0.35 * Math.sin(t * 6) : P && P.sting && P.D > 0 ? 1.7 + 0.4 * Math.sin(t * 26) : tell || e.shrugT ? 1.35 : rise ? 1 + rise : f.ai === 'fight' ? 0.6 : 0.45; this.lit = damp(this.lit, L, dead ? 0.8 : 5, dt); B.u.lit.value = this.lit;
-    const p = this.pose; p.turn = this.turn; p.nod = this.nod + this.arch * 0.5; p.gape = this.gape; p.t = t; B.set(p); B.root.visible = f.rig.root.visible; f.pos.x = B.p[4].x; f.pos.z = B.p[4].z; f.pos.y = dead ? under(f.pos.x, B.p[4].y, f.pos.z) : B.p[4].y - 1.1; f.yaw = Math.atan2(-e.dir.x, -e.dir.z); f.rig.mesh.material.userData.flash.value = f.flash * 0.75; aim(f, dt);
-    if (!G.noDraw && G.fx) this.air(dt);
+    const L = dead ? 0 : K ? 0.5 + 1.5 * Math.abs(Math.sin(t * 19)) : laid(e) ? 2.5 + 0.4 * Math.sin(t * 14) : down ? 1.5 + 0.35 * Math.sin(t * 6) : P && P.sting && P.D > 0 ? 1.7 + 0.4 * Math.sin(t * 26) : tell || e.shrugT ? 1.35 : rise ? 1 + rise : f.ai === 'fight' ? 0.6 : 0.45; this.lit = damp(this.lit, L, dead ? 0.8 : 5, dt); B.u.lit.value = this.lit;
+    const p = this.pose; p.turn = this.turn; p.nod = this.nod + this.arch * 0.5; p.gape = this.gape; p.t = t; B.set(p); B.root.visible = f.rig.root.visible; f.pos.x = B.p[4].x; f.pos.z = B.p[4].z; f.pos.y = dead ? under(f.pos.x, B.p[4].y, f.pos.z) : B.p[4].y - 1.1; f.yaw = Math.atan2(-e.dir.x, -e.dir.z); f.rig.mesh.material.userData.flash.value = f.flash * 0.75; aim(f, dt); this.hum(dt);
+    if (!G.noDraw && G.fx) { this.air(dt); e.floor.update(dt); }
+  }
+  /* what is always heard of it: a rumble, more the nearer it is, and rising as it comes at you */
+  hum(dt) {
+    const f = this.f, e = f.lv, c = G.cam && G.cam.pos; if (!G.sound || !c || f.dead || f.zone !== G.zone) return; const d = Math.min(c.distanceTo(e.body.head), c.distanceTo(e.body.heart)), v = dt > 0 ? (this.wasD ?? d) - d : 0; this.wasD = d; this.coming = damp(this.coming || 0, dt > 0 ? clamp(v / dt / 20, 0, 1) : 0, 5, dt);
+    const near = 1 / (1 + (d / 15) ** 1.7), k = open(f) ? 0.12 * near : sat(this.coming * (0.35 + near)); G.sound.hold('lv_rumble', sat((f.ai === 'fight' ? 0.13 : 0.08) * sat(1.6 - d / 110) + (open(f) ? 0.5 : 0.72) * near + 0.3 * k), k);
   }
   /* what is seen of the wind it makes */
   air(dt) {
@@ -455,13 +477,14 @@ function touch(f, p, pad) {
 
 /* its body and its mind, onto a foe just made (actors/foes.js, where bodies are picked) */
 export function attachLeviathan(f) {
-  const body = new Body(), e = f.lv = Object.assign(fresh(), { body, head: new V3(), dir: new V3(0, 0, -1), trail: [], rim: null, up: null });
+  const body = new Body(), floor = new Floor(body.root), e = f.lv = Object.assign(fresh(), { body, floor, head: new V3(), dir: new V3(0, 0, -1), trail: [], rim: null, up: null });
   f.rig = { root: body.root, mesh: body.mesh }; f.anim = new Swim(f); f.heavies = false; f.noPush = true; f.hpMax = f.hp = LV.hp; f.unique = true; f.farLock = 130;
   const begin = () => { lay(e, 14, 13, -176, 0, 1); f.pos.set(14, 12, -172); }; begin(); f.anim.update(1e-3);
   f.physics = (dt) => { if (!f.dead) return; if (e.state !== 'end') { e.state = 'end'; e.end = e.landed && e.falls ? 1 : 0; } if (e.way) settle(e, dt, 6.5); };
   f.onStagger = () => { f.post = 0; }; f.onParried = () => {};
   Object.defineProperty(f, 'armor', { get: () => { const k = e.partT === G.t ? e.part : open(f) ? 'open' : 'bone'; return k === 'open' || k === 'gape' ? 0 : k[0] === 's' ? LV.web : spent(f) ? LV.low : LV.bone; }, set() {}, configurable: true });
   f.centre = (o) => o.copy(f.aimAt || body.heart); f.headPos = (o) => o.copy(body.head);
+  f.soft = () => (laid(e) && open(f) ? GR.more : 1);   /* stretched out after a miss, it takes more (asked in `strike`) */
   const felt = (k, p) => { e.part = k; e.partT = G.t; e.hx = p.x; e.hy = p.y; e.hz = p.z; if (gaping(f)) f.mode = k === 'gape' ? 'stagger' : 'move'; /* into its open mouth is a telling blow, as into one that reels, and nowhere else on it is */ };
   f.within = (x, y, z, pad = 0) => { _e.set(x, y, z); const k = touch(f, _e, pad); if (k) felt(k, _e); return !!k; };
   /* a blade goes for a sail, or for what is laid bare, before the bone it meets on the way */
@@ -470,18 +493,63 @@ export function attachLeviathan(f) {
   /* the view of one who has it marked: turned by its body more than by the sail that is marked, tipped up to it, and not
      swung about as it goes over */
   f.eye = (cam, p, dt) => {
-    const q = body.p[3]; _c.copy(q).lerp(f.aimAt, open(f) ? 0.8 : 0.35); if (!e.look || e.look.distanceTo(_c) > 14) e.look = _c.clone(); else e.look.lerp(_c, 1 - Math.exp(-9 * dt)); const dx = e.look.x - p.pos.x, dz = e.look.z - p.pos.z, d = Math.hypot(dx, dz);
+    const q = body.p[3]; _c.copy(q).lerp(f.aimAt, e.ga ? 0.3 : open(f) ? 0.8 : 0.35);   /* (and not whipped about with its head) */ if (!e.look || e.look.distanceTo(_c) > 14) e.look = _c.clone(); else e.look.lerp(_c, 1 - Math.exp(-9 * dt)); const dx = e.look.x - p.pos.x, dz = e.look.z - p.pos.z, d = Math.hypot(dx, dz);
     if (d > 1) { const go = angDelta(cam.yaw, dampAngle(cam.yaw, Math.atan2(-dx, -dz), 4.6 * sat((d - 1) / 3), dt)); if (!p.gliding) cam.yaw += clamp(go, -3.4 * dt, 3.4 * dt); } if (p.gliding) return; const want = open(f) ? 0.2 : clamp(0.2 - Math.atan2(e.look.y - p.pos.y - 1.2, d + 5) * 0.75, -0.3, 0.22); cam.pitch = damp(cam.pitch, want, 3, dt); cam.eyeFar = damp(cam.eyeFar || 0, open(f) ? 1.6 : 2.6, 2.5, dt);
   };
   const hurt = f.onHurt.bind(f); let last = f.hp; f.onHurt = (from, def, kx, kz) => {
     const lost = Math.max(0, last - f.hp), m = f.mode, k = e.partT === G.t ? e.part : open(f) ? 'open' : 'bone'; hurt(from, def, kx, kz); f.act = null; f.mode = m === 'hurt' ? 'move' : m; f.vel.set(0, 0, 0); f.post = 0; body.u.hit.value.set(e.hx, e.hy, e.hz); last = f.hp;
     if (f.ai !== 'fight') f.aggro(true);
-    if (k[0] === 's') { const i = +k.slice(4); e.sail[i] -= lost / (1 - LV.web); if (e.sail[i] <= 0) { e.sail[i] = 0; say('lv_tear', body.sailMid[i], 1); G.fx?.burst(body.sailMid[i], COLD, 26, 5, 0.09); G.hitstop = Math.max(G.hitstop, 0.1); e.shrugT = 0; e.inPass = 0; } else say('lv_web', body.sailMid[i], 1); } else if (k === 'open' || k === 'gape') say('lv_heart', _a.set(e.hx, e.hy, e.hz), 1);
+    if (k[0] === 's') { const i = +k.slice(4); e.sail[i] -= lost / (1 - LV.web); if (e.sail[i] <= 0) { e.sail[i] = 0; cry('lv_tear', body.sailMid[i], 1); e.wince = { at: G.t, side: i < 3 ? 1 : -1, i, at_: 3 + (i % 3) * 3, big: false }; if (6 - sails(e) < 2 * (e.falls + 1)) { cry('lv_wince', body.head, 1); G.cam?.shake(0.12); } G.fx?.burst(body.sailMid[i], COLD, 26, 5, 0.09); G.hitstop = Math.max(G.hitstop, 0.1); e.shrugT = 0; e.inPass = 0; } else cry('lv_web', body.sailMid[i], 1); } else if (k === 'open' || k === 'gape') cry('lv_heart', _a.set(e.hx, e.hy, e.hz), 1);
     if ((def.shot || def.spell || def.word || from && from.pos && from.pos.distanceTo(body.p[4]) > 13) && !open(f) && !busy(e) && !gaping(f)) e.sting += lost;
-    if (!def.shot && !open(f) && e.state !== 'rise' && !e.shrugT && ++e.inPass >= LV.glide.hits) { e.shrugT = G.t; say('lv_coil', body.p[4], 1); }
+    if (!def.shot && !open(f) && e.state !== 'rise' && !e.shrugT && ++e.inPass >= LV.glide.hits) { e.shrugT = G.t; cry('lv_coil', body.p[4], 1); }
   };
   const tick = f.anim.update.bind(f.anim); f.anim.update = (dt, s) => { last = f.hp; tick(dt, s); };
-  const die = f.onDie.bind(f); f.onDie = (from, kx, kz) => { const d = open(f) || e.state === 'rise'; if (!d) fall(f); e.shrugT = 0; e.blow = 0; e.windT = 0; hush(f); if (e.strip) { const m = e.strip.mid; f.pos.set(m[0], m[1] - 0.95, m[2]); } else { f.pos.set(clamp(body.p[4].x, -12, 12), 0, clamp(body.p[4].z, -193, -176)); if (Math.hypot(f.pos.x - 8, f.pos.z + 178) < 3) f.pos.z = -183; } die(from, kx, kz); };
-  const reset = f.reset.bind(f); f.reset = () => { hush(f); if (G.boss === f) G.boss = null; const keepB = { body, head: e.head, dir: e.dir, trail: e.trail }; reset(); Object.assign(e, fresh(), keepB, { rim: null, up: null }); begin(); last = f.hp; };
-  const dispose = f.dispose.bind(f); f.dispose = () => { hush(f); if (G.boss === f) G.boss = null; dispose(); body.dispose(); };
+  /* as it is just after its first fall, for the link that shows it (game/jumps.js): two sails gone, along the apron before whoever is there */
+  e.fell = () => { f.aggro(true); e.sail[3] = e.sail[4] = 0; e.torn[3] = e.torn[4] = 1; lay(e, 4, 0.95, -184.5, 1, 0); e.falls = 1; e.fallS = 1; e.strip = null; e.way = null; e.v = 0; e.landed = true; e.thudT = G.t; e.lowAt = f.hp; to(e, 'down'); e.t = -1.5; e.wince = null; f.anim.update(1e-3); };
+  const die = f.onDie.bind(f); f.onDie = (from, kx, kz) => { const d = open(f) || e.state === 'rise'; if (!d) fall(f); e.shrugT = 0; e.blow = 0; e.windT = 0; e.ga = null; e.wince = null; hush(f); if (e.strip) { const m = e.strip.mid; f.pos.set(m[0], m[1] - 0.95, m[2]); } else { f.pos.set(clamp(body.p[4].x, -12, 12), 0, clamp(body.p[4].z, -193, -176)); if (Math.hypot(f.pos.x - 8, f.pos.z + 178) < 3) f.pos.z = -183; } die(from, kx, kz); };
+  const reset = f.reset.bind(f); f.reset = () => { hush(f); if (G.boss === f) G.boss = null; const keepB = { body, floor, head: e.head, dir: e.dir, trail: e.trail }; reset(); Object.assign(e, fresh(), keepB, { rim: null, up: null }); begin(); last = f.hp; };
+  const dispose = f.dispose.bind(f); f.dispose = () => { hush(f); if (G.boss === f) G.boss = null; dispose(); floor.dispose(); body.dispose(); };
+}
+
+// ---- its way about the hall ----
+// How the Sky Leviathan finds its way about the Old Gate's hall (Session 3709): from anywhere in it to anywhere in it, round
+// the piers and the hanging stone, under the bridges and over them. The hall's air is cut into cubes of `C` metres, each
+// one open or not (what is solid there is asked of the zone the first time a way comes to it, never all at once), and a
+// way is the shortest through the open ones, then pulled straight wherever nothing stands between two of its points.
+const C = 4, X0 = -50, Y0 = -43, Z0 = -194, NX = 26, NY = 27, NZ = 35, N = NX * NY * NZ;
+const known = new Int8Array(N), cost = new Float32Array(N), from = new Int32Array(N), mark = new Uint32Array(N), shut = new Uint32Array(N); let turn = 0;
+/* what stands in the hall can change (the bridge that is let down): asked afresh when it wakes */
+function forget() { known.fill(0); }
+function clear(x, y, z, r) { return !Zones.gate.blocked(x, y, z, r); }
+const at = (i, j, k) => i + NX * (j + NY * k), xOf = (n) => X0 + (n % NX) * C, yOf = (n) => Y0 + (Math.floor(n / NX) % NY) * C, zOf = (n) => Z0 + Math.floor(n / (NX * NY)) * C;
+/* a cube is open if a body as thick as its ribs could be anywhere up or down the middle of it: no floor is thinner than the gaps */
+function openAt(n) { let v = known[n]; if (!v) { const x = xOf(n), y = yOf(n), z = zOf(n); v = 1; for (const d of [-2, -1.2, -0.4, 0.4, 1.2, 2]) if (!clear(x, y + d, z, 1.4)) { v = -1; break; } known[n] = v; } return v > 0; }
+function straight(a, b, r = 1) { const l = a.distanceTo(b), n = Math.max(1, Math.ceil(l / 0.7)); for (let i = 1; i <= n; i++) { const u = i / n; if (!clear(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, a.z + (b.z - a.z) * u, r)) return false; } return true; }
+/* the open cube nearest a point, or -1 */
+function near(p) {
+  const i = Math.round((p.x - X0) / C), j = Math.round((p.y - Y0) / C), k = Math.round((p.z - Z0) / C); let best = -1, bd = 1e9;
+  for (let r = 0; r <= 3 && best < 0; r++) for (let c = Math.max(0, k - r); c <= Math.min(NZ - 1, k + r); c++) for (let b = Math.max(0, j - r); b <= Math.min(NY - 1, j + r); b++) for (let a = Math.max(0, i - r); a <= Math.min(NX - 1, i + r); a++) {
+    if (Math.max(Math.abs(a - i), Math.abs(b - j), Math.abs(c - k)) !== r) continue; const n = at(a, b, c), d = (xOf(n) - p.x) ** 2 + (yOf(n) - p.y) ** 2 + (zOf(n) - p.z) ** 2; if (d < bd && openAt(n)) { bd = d; best = n; }
+  }
+  return best;
+}
+/* the nearest place to a point that it could be */
+function room(p) { if (clear(p.x, p.y, p.z, 1.4)) return p; const n = near(p); return n < 0 ? null : new V3(xOf(n), yOf(n), zOf(n)); }
+const heap = [], keys = [];
+const push = (n, k) => { let i = heap.length; heap.push(n); keys.push(k); while (i) { const p = (i - 1) >> 1; if (keys[p] <= k) break; heap[i] = heap[p]; keys[i] = keys[p]; i = p; } heap[i] = n; keys[i] = k; };
+const pop = () => { const top = heap[0], n = heap.pop(), k = keys.pop(), l = heap.length; if (l) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= l) break; if (c + 1 < l && keys[c + 1] < keys[c]) c++; if (keys[c] >= k) break; heap[i] = heap[c]; keys[i] = keys[c]; i = c; } heap[i] = n; keys[i] = k; } return top; };
+/* the points of a way from a to b, b the last of them and a not among them; null if there is none */
+function route(a, b) {
+  if (straight(a, b)) return [b.clone()]; const s = near(a), g = near(b); if (s < 0 || g < 0) return null;
+  turn++; heap.length = keys.length = 0; const gx = g % NX, gy = Math.floor(g / NX) % NY, gz = Math.floor(g / (NX * NY)); let left = 9000, found = s === g;
+  cost[s] = 0; mark[s] = turn; from[s] = -1; push(s, 0);
+  while (heap.length && left-- > 0) {
+    const n = pop(); if (shut[n] === turn) continue; shut[n] = turn; if (n === g) { found = true; break; } const i = n % NX, j = Math.floor(n / NX) % NY, k = Math.floor(n / (NX * NY));
+    for (let c = -1; c <= 1; c++) for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) {
+      if (!u && !v && !c) continue; const p = i + u, q = j + v, w = k + c; if (p < 0 || q < 0 || w < 0 || p >= NX || q >= NY || w >= NZ) continue; const m = at(p, q, w); if (shut[m] === turn || !openAt(m)) continue;
+      const d = cost[n] + Math.sqrt(u * u + v * v + c * c); if (mark[m] === turn && cost[m] <= d) continue; mark[m] = turn; cost[m] = d; from[m] = n; push(m, d + Math.hypot(p - gx, q - gy, w - gz));
+    }
+  }
+  if (!found) return null; const back = []; for (let n = g; n >= 0; n = from[n]) back.push(new V3(xOf(n), yOf(n), zOf(n))); back.reverse(); back.push(b.clone());
+  const out = []; let p = a, i = 0; while (i < back.length) { let j = Math.min(back.length - 1, i + 14); while (j > i && !straight(p, back[j])) j--; out.push(back[j]); p = back[j]; i = j + 1; } return out;
 }
