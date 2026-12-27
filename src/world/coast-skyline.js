@@ -8,6 +8,8 @@
    What it does with the grass, the corn and the land is in their own modules: render/tiles.js, render/terrain.js */
 import { G } from '../game/ctx.js';
 import { FLEET } from './coast-river-raft.js';
+import { DAY } from '../render/sky.js';
+import { region } from './land.js';
 
 const { hypot, floor } = Math;
 /* [the mesh's name, the patch's side in metres] */
@@ -45,6 +47,15 @@ function flock(g) {
   rest = (c) => { const far = hypot(c.x - MARKET[0], c.z - MARKET[1], c.y) > FAR; if (far !== on) { on = one.visible = far; for (const m of M) m.visible = !far; } };
 }
 
+/* ---------------- its own light ----------------
+   "the warmest in the game: high white noons, long gold evenings, a haze over the sea, no violet" (docs/regions/gilded-coast.md): the day of
+   every region (render/sky.js, `KEYS`, by the sun's height), with a deeper blue overhead and gold where that one is violet; a thinner air, or the
+   city was a grey shape a kilometre off; and clouds heaped round the horizon, as in the key frame (OG-077) */
+const OWN = { '-0.1': { zen: [0.045, 0.075, 0.17], hor: [0.42, 0.235, 0.14], amb: [0.34, 0.31, 0.44], cl: [0.62, 0.34, 0.24], cd: [0.09, 0.075, 0.12] },
+  0.03: { zen: [0.07, 0.19, 0.46], hor: [1.02, 0.6, 0.29], amb: [0.55, 0.48, 0.5], cl: [1.35, 0.82, 0.48], cd: [0.27, 0.19, 0.22] },
+  0.2: { zen: [0.045, 0.21, 0.66], hor: [0.8, 0.68, 0.5] }, 0.55: { zen: [0.055, 0.22, 0.69], hor: [0.41, 0.62, 0.87] }, 1: { zen: [0.05, 0.2, 0.7], hor: [0.4, 0.62, 0.89] } };
+const FAIR = { keys: DAY.map((k) => ({ ...k, ...OWN[k.e] })), fog: 0.62, bank: 1 };
+
 let done = false;
 function lean() {
   const g = G.builtOf.coast.group, by = new Map(CUT), L = []; g.traverse((o) => { if (o.isMesh && by.has(o.name)) L.push(o); }); for (const m of L) cut(m, by.get(m.name)); flock(g);
@@ -53,4 +64,4 @@ function tick() {
   if (!done && G.builtOf.coast) { done = true; lean(); }
   const c = G.camera.position; if (rest) rest(c); for (const q of G.chests || []) if (q.zone === 'coast') { const on = hypot(q.group.position.x - c.x, q.group.position.z - c.z) < 220; for (const m of q.group.children) m.visible = on; }
 }
-export const SKYLINE = { id: 'skyline', order: 25, replaces: [], tick };
+export const SKYLINE = { id: 'skyline', order: 25, replaces: [], build: () => { region().fair = FAIR; }, tick };

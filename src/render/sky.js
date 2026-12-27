@@ -2,6 +2,7 @@
 // The sky and the light: one clock drives the sun, the dome's colours, the fog and the two lights.
 import { U } from './shared.js';
 import { clamp, lerp, smooth } from '../core/util.js';
+import { region } from '../world/land.js';   // a region's own light, `fair`: { keys, fog, bank } (the Gilded Coast's, world/coast-skyline.js; Session 3747)
 
 // Keyed by the sun's height (sin of its elevation). Colours are linear.
 const KEYS = [
@@ -12,6 +13,7 @@ const KEYS = [
   { e: 0.55, zen: [0.11, 0.3, 0.74], hor: [0.5, 0.68, 0.9], sun: [1.0, 0.93, 0.8], sunI: 3.7, amb: [0.56, 0.68, 0.96], ambI: 1.6, gnd: [0.27, 0.24, 0.13], glow: [0.75, 0.7, 0.6], cl: [1.15, 1.12, 1.08], cd: [0.4, 0.47, 0.64] },
   { e: 1.0, zen: [0.1, 0.29, 0.76], hor: [0.48, 0.68, 0.92], sun: [1.0, 0.95, 0.86], sunI: 3.8, amb: [0.56, 0.68, 0.96], ambI: 1.65, gnd: [0.27, 0.25, 0.14], glow: [0.7, 0.68, 0.62], cl: [1.15, 1.13, 1.1], cd: [0.42, 0.5, 0.66] },
 ];
+export const DAY = KEYS;
 const KEYSN = ['zen', 'hor', 'sun', 'amb', 'gnd', 'glow', 'cl', 'cd'];
 
 const VERT = /* glsl */`
@@ -20,9 +22,17 @@ void main(){ vDir = position; vec4 p = projectionMatrix * viewMatrix * vec4(posi
 `;
 const FRAG = /* glsl */`
 uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uSunDir; uniform vec3 uMoonDir; uniform vec3 uGlow; uniform vec3 uCloudLit; uniform vec3 uCloudDark;
-uniform float uNight; uniform float uCover; uniform float uTime; uniform float uCorrupt; uniform float uSunDisc; uniform sampler2D noiseTex;
+uniform float uNight; uniform float uCover; uniform float uTime; uniform float uCorrupt; uniform float uSunDisc; uniform float uBank; uniform sampler2D noiseTex;
 varying vec3 vDir;
 float cloudD(vec2 uv){ return texture2D(noiseTex, uv).r * 0.6 + texture2D(noiseTex, uv * 2.9 + 0.31).g * 0.28 + texture2D(noiseTex, uv * 7.3 + 0.7).b * 0.12; }
+/* clouds piled up in a bank round the horizon, flat below and heaped above: x how thick, y how lit. q: the way round (0 to 1) and how high; s: how
+   many heaps go round, always a whole number, or the sky has a seam; top: how high the highest stand */
+float heap(vec2 q, float s, float top){
+  float w = texture2D(noiseTex, vec2(q.x * s * 0.25, 0.37)).r, h = top * (0.1 + 0.9 * smoothstep(0.42, 0.78, w));
+  vec2 p = vec2(q.x * s, q.y * s * 0.16);
+  float puff = abs(texture2D(noiseTex, p).g - 0.5) * 1.1 + abs(texture2D(noiseTex, p * 2.0 + 0.21).b - 0.5) * 0.62 + abs(texture2D(noiseTex, p * 4.0 + 0.6).a - 0.5) * 0.34;
+  return h * (1.18 - 0.95 * puff) - q.y;
+}
 void main(){
   vec3 dir = normalize(vDir);
   float up = dir.y;
@@ -43,6 +53,16 @@ void main(){
     cc += uGlow * pow(sd, 10.0) * 0.55;
     cov *= smoothstep(-0.03, 0.14, up) * 0.95;
     col = mix(col, cc, cov);
+  }
+  if (uBank > 0.0 && up > -0.01 && up < 0.5) {
+    float az = atan(dir.z, dir.x) / 6.2831853, el = up, sw = dot(normalize(vec2(-dir.z, dir.x)), uSunDir.xz) > 0.0 ? 1.0 : -1.0;
+    for (int i = 0; i < 2; i++) {
+      float s = i == 0 ? 8.0 : 4.0, top = i == 0 ? 0.13 : 0.36, foot = i == 0 ? 0.012 : 0.034; vec2 q = vec2(az + uTime * (i == 0 ? 0.00004 : 0.00009) + (i == 0 ? 0.4 : 0.07), el - foot);
+      float d = heap(q, s, top); float a = smoothstep(0.0, i == 0 ? 0.006 : 0.011, d) * smoothstep(-0.004, 0.012, q.y); if (a <= 0.0) continue;
+      float e = i == 0 ? 0.011 : 0.02, d2 = heap(q + vec2(sw * e * 0.16, e), s, top), lit = clamp((d - d2 - e * 0.35) / e * 0.55 + 0.42, 0.0, 1.0); lit = mix(lit, 1.0, 0.45 * smoothstep(0.035, 0.0, d)); lit *= 0.35 + 0.65 * smoothstep(0.0, top * 0.62, q.y);
+      vec3 cc = mix(mix(uCloudDark, uHorizon, 0.45), uCloudLit * 1.04, lit); cc += uGlow * pow(sd, 6.0) * 0.4; cc = mix(cc, uHorizon, (i == 0 ? 0.42 : 0.2) + 0.45 * smoothstep(0.07, 0.0, el));
+      a *= uBank; col = mix(col, cc, a); cov = max(cov, a);
+    }
   }
   col += vec3(1.0, 0.9, 0.75) * uSunDisc * smoothstep(0.99955, 0.99985, sd) * (1.0 - cov);
   if (uNight > 0.01) {
@@ -69,7 +89,7 @@ export class Sky {
         uZenith: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() },
         uCloudLit: { value: new THREE.Color() }, uCloudDark: { value: new THREE.Color() },
         uSunDir: { value: new THREE.Vector3() }, uMoonDir: { value: new THREE.Vector3() },
-        uNight: { value: 0 }, uCover: { value: 0.5 }, uSunDisc: { value: 30 }, uTime: U.uTime, uCorrupt: U.uCorrupt, noiseTex: U.noiseTex,
+        uNight: { value: 0 }, uCover: { value: 0.5 }, uSunDisc: { value: 30 }, uBank: { value: 0 }, uTime: U.uTime, uCorrupt: U.uCorrupt, noiseTex: U.noiseTex,
       },
     });
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), this.mat);
@@ -98,8 +118,9 @@ export class Sky {
     const a = ((this.hour - 6) / 12) * Math.PI;
     this.sunDir.set(Math.cos(a), Math.sin(a) * 1.15, Math.sin(a) * 0.62 + 0.12).normalize();
     const e = this.sunDir.y;
-    let i = 0; while (i < KEYS.length - 2 && e > KEYS[i + 1].e) i++;
-    const A = KEYS[i], B = KEYS[i + 1], t = clamp((e - A.e) / (B.e - A.e), 0, 1);
+    const fair = region().fair || null, keys = fair ? fair.keys : KEYS;
+    let i = 0; while (i < keys.length - 2 && e > keys[i + 1].e) i++;
+    const A = keys[i], B = keys[i + 1], t = clamp((e - A.e) / (B.e - A.e), 0, 1);
     for (const n of KEYSN) for (let c = 0; c < 3; c++) this.k[n][c] = lerp(A[n][c], B[n][c], t);
     const sunI = lerp(A.sunI, B.sunI, t), ambI = lerp(A.ambI, B.ambI, t);
     const night = smooth(0.02, -0.16, e);
@@ -108,7 +129,7 @@ export class Sky {
     m.uCloudLit.value.fromArray(k.cl); m.uCloudDark.value.fromArray(k.cd);
     m.uSunDir.value.copy(this.sunDir); m.uMoonDir.value.set(-this.sunDir.x * 0.8, Math.max(0.35, -this.sunDir.y), -this.sunDir.z * 0.6 + 0.3).normalize();
     if (this.moonAt) m.uMoonDir.value.copy(this.moonAt);   /* one night's own moon, and how full it is (`moon`): game/chase.js sets both and clears them; Session 3652 */
-    m.uNight.value = night; m.uCover.value = this.cover; m.uSunDisc.value = 34 * smooth(-0.03, 0.05, e);
+    m.uNight.value = night; m.uCover.value = this.cover; m.uBank.value = fair ? fair.bank : 0; m.uSunDisc.value = 34 * smooth(-0.03, 0.05, e);
 
     // by day the sun lights the land; by night the moon does, from the other side
     this.lightDir.copy(e > -0.04 ? this.sunDir : m.uMoonDir.value);
@@ -126,7 +147,7 @@ export class Sky {
       U.uFogColor.value.setRGB(lerp(k.hor[0], k.zen[0], 0.22), lerp(k.hor[1], k.zen[1], 0.22), lerp(k.hor[2], k.zen[2], 0.22));
       if (c > 0) { const g = U.uFogColor.value; const l = g.r * 0.3 + g.g * 0.55 + g.b * 0.15; g.lerp(new THREE.Color(l * 0.95, l * 0.85, l * 1.05), c * 0.8); }
       U.uFogSun.value.setRGB(k.glow[0] * 0.8 + k.hor[0] * 0.4, k.glow[1] * 0.8 + k.hor[1] * 0.4, k.glow[2] * 0.8 + k.hor[2] * 0.4);
-      U.uFogDensity.value = lerp(0.00042, 0.0007, night) * (1 + c * 1.2); U.uFogHeight.value.set(0, 0.011);
+      U.uFogDensity.value = lerp(0.00042, 0.0007, night) * (1 + c * 1.2) * (fair ? fair.fog : 1); U.uFogHeight.value.set(0, 0.011);
       U.uSkyColor.value.setRGB(k.amb[0] * ambI * 0.5, k.amb[1] * ambI * 0.5, k.amb[2] * ambI * 0.5);
     }
     U.uSunDir.value.copy(this.lightDir); U.uNight.value = it ? 1 : smooth(0.12, -0.08, e); this.night = night; this.elev = e;
