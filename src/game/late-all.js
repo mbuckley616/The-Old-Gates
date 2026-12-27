@@ -10,6 +10,7 @@ import './earned.js';   /* the moves earned at places, and the stones that give 
 import { Diving } from './diving.js';   /* under the water, on its test links (Session 3614) */
 import { Opening } from './opening.js';
 import './hares.js';   /* a giant hare to ride, on its test links (Session 3808) */
+import './harehunt.js';   /* and to run down at the ring fort, on links of its own (Session 3808) */
 import { Ride } from './ride.js';   /* riding (Session 3517) */
 import { Sail } from './sail.js';   /* a ship to steer, on its test links (Session 3698) */
 import { Schools } from './schools.js';   /* the schools' powers, on their test links alone (Session 3601) */

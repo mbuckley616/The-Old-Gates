@@ -15,6 +15,7 @@
 //                  an ear goes round to whatever moves. Called, she thumps the ground with a hind foot and comes.
 // Co-op: a rider and a mount, asked for through `Ride`, as a horse is. Every number is a first guess.
 import { G, say } from './ctx.js';
+import { flag } from './state.js';
 import { Input } from '../core/input.js';
 import { buildHare } from '../actors/hare-body.js';
 import { HareAnim } from '../actors/hare.js';
@@ -98,4 +99,4 @@ export class HareMount extends Mount {
 }
 for (const k in HARES) MOUNTS[k] = HareMount;
 /* where the test hares stand is a thing to try them on (world/harecourse.js): there while the link is, and put by with it */
-const sync = Ride.sync; Ride.sync = function () { sync.call(this); hareCourse(G.zone === 'vale' && this.all.some((m) => m instanceof HareMount && m.zone === 'vale')); };
+const sync = Ride.sync; Ride.sync = function () { sync.call(this); hareCourse(G.zone === 'vale' && !flag('harehunt') && this.all.some((m) => m instanceof HareMount && m.zone === 'vale')); };
