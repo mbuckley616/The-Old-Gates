@@ -23,6 +23,7 @@ import { gangs } from './band.js';   /* groups (Session 3529), on a line of its 
 import { CHIEFTAIN } from './chief.js';   /* the Outlaw Chief of Greywatch (Session 3511), on a line of its own */
 import { COLOSSUS, attachColossus, colossusRow } from './colossus.js';   /* the stone giant, whole in files of its own (Session 3593) */
 import { EMBER, attachEmber, emberRow } from './ember.js';   /* the fire elemental, whole in a file of its own (Session 3412) */
+import { FAOLCHU, TORN, attachFaolchu, attachTorn, faolchuRow } from './faolchu.js';   /* the Faolchú, whole in files of its own (Session 3681) */
 import { ICE, attachIce, iceRow } from './ice.js';   /* the creature of ice, whole in files of its own (Session 3592) */
 import { MIMIC, attachMimic, mimicRow } from './mimic.js';   /* the mimic, whole in a file of its own (Session 3411) */
 import { mimicRows } from '../game/mimics.js';   /* and where one may be in the world (Session 3435) */
@@ -388,6 +389,7 @@ const KINDS = {
   colossus: COLOSSUS,
   ember: EMBER,
   /* the creature of ice (Session 3592; a draft name): all of it is in actors/ice.js. Made only where the jump-in `ice` sets its flag */
+  faolchu: FAOLCHU, 'faolchu-torn': TORN,
   ice: ICE,
   /* the mimic (Session 3411): a chest until it is opened. Its row, its body, its cellar and its mind (`think`, as the
      Clearing Light's) are actors/mimic.js. Made only where the jump-in `mimic` sets its flag */
@@ -447,7 +449,7 @@ function spoils(f, R, loot) {
 const fromEye = (p) => { const c = G.camera; if (!c) return 0; const e = c.matrixWorld.elements, dx = p.x - e[12], dy = p.y + 1 - e[13], dz = p.z - e[14]; return dx * e[8] + dy * e[9] + dz * e[10] > 4 ? 1e9 : Math.hypot(dx, dy, dz); };
 export class Foe extends Actor {
   constructor(o) {
-    const k = KINDS[o.kind];
+    const k = o.own || KINDS[o.kind];   /* `own`: a kind that is in no table here and brings its row with it (actors/gate-wisps.js; Session 3680) */
     super({ ...k, ...o, team: o.team || 'foe', kind: o.kind === 'alpha' ? 'wolf' : o.kind === 'chief' || o.kind === 'archer' ? 'bandit' : o.kind });
     /* how far its head stands out before its middle, in metres at its own scale: a blow through the head counts (combat.js, `sweep`) */
     this.nose = k.nose || 0;
@@ -467,7 +469,8 @@ export class Foe extends Actor {
     this.heavies = !k.ranged && !k.prey; this.lastHeavy = false; this.stuck = 0; this.asked = -9; this.tellN = 0; this.edge = null;
     this.heavyTell = Math.max(1, Math.max(0, ...this.moves.filter((m) => !m.heavy && !m.minRange).map((m) => m.tell || 0)) + 0.35);
     const R = rng('look:' + o.id);
-    if (this.kind === 'wolf') {
+    if (o.own) o.own.attach(this, T);
+    else if (this.kind === 'wolf') {
       this.rig = buildWolf(o.kind === 'alpha' ? { fur: 0x4c4a48, dark: 0x2a2928, eye: 0xe8c040 } : R.pick([{ fur: 0x77746e, dark: 0x4a4844 }, { fur: 0x6a665e, dark: 0x3e3c38 }, { fur: 0x8a857a, dark: 0x55524c }]));
       this.anim = new WolfAnim(this.rig, this.scale * R.range(0.95, 1.06), T);
     } else if (o.kind === 'boar') {
@@ -486,6 +489,10 @@ export class Foe extends Actor {
       attachColossus(this, T, o);
     } else if (o.kind === 'ember') {
       attachEmber(this, T);
+    } else if (o.kind === 'faolchu') {
+      attachFaolchu(this, T);
+    } else if (o.kind === 'faolchu-torn') {
+      attachTorn(this, T);
     } else if (o.kind === 'ice') {
       attachIce(this, T);
     } else if (o.kind === 'mimic') {
@@ -949,6 +956,7 @@ function table() {
   if (flag('colossus')) T.push(colossusRow(flag('colossus_late')));
   if (flag('ember')) T.push(emberRow());
   /* the creature of ice, the same way (Session 3592; actors/ice.js lays the floor) */
+  if (flag('faolchu')) T.push(faolchuRow());
   if (flag('ice')) T.push(iceRow());
   /* the mimic, one of three chests in a cellar put up for its jump-in alone (Session 3411; actors/mimic.js) */
   if (flag('mimic')) T.push(mimicRow());

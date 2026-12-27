@@ -117,16 +117,18 @@ const SHAPES = {
   pelt(M) { M.ink(0x2a2019, SURF.plain, 0.14).log(0, 0, 0, 0.105, 0.2, 10); M.ink(0x9a8468, SURF.plain, 0.05).log(0, 0, 0, 0.07, 0.207, 8); M.ink(0x5a4630, SURF.plain, 0.03).log(-0.1, 0, 0, 0.11, 0.012, 10).log(0.1, 0, 0, 0.11, 0.012, 10); M.ink(0x2a2019, SURF.plain, 0.1).box(0.2, -0.09, 0.04, 0.035, 0.05, 0.05); for (let i = 0; i < 4; i++) M.ink(0xe6dcc2, SURF.plain, 0.03).box(0.2, -0.15, 0.005 + i * 0.024, 0.008, 0.022, 0.006); },
   /* the duelist's clasp: a silver ring stood on edge, a small blade across it */
   clasp(M) { for (const m of edge) { M.m.copy(m); M.ink(0xc9ced6, SURF.gilt, 0.03).drum(0, 0, 0, 0.1, 0.1, 0.012, 12, true); M.ink(0x7a1c1c, SURF.plain, 0.03).drum(0, 0.012, 0, 0.07, 0.06, 0.006, 12, true); } M.m.identity(); M.ink(0xe8ecf2, SURF.gilt, 0.02).box(0, 0, 0, 0.135, 0.014, 0.022).box(-0.08, 0, 0, 0.008, 0.04, 0.024); },
+  /* the Faolchú's Mark (Session 3681): a black disc on edge, a cut or two across it, and its cord */
+  mark(M) { for (const m of edge) { M.m.copy(m); M.ink(0x1d1815, SURF.plain, 0.05).drum(0, 0, 0, 0.11, 0.105, 0.016, 12, true); } M.m.identity(); M.ink(0xb8ab92, SURF.plain, 0.03).box(0, 0, 0, 0.012, 0.13, 0.02).box(0.035, 0.03, 0, 0.05, 0.01, 0.02).box(-0.03, -0.02, 0, 0.045, 0.01, 0.02).box(0.03, -0.05, 0, 0.035, 0.01, 0.02); M.ink(0x6e5238, SURF.plain, 0.05).drum(0, 0.11, 0, 0.03, 0.03, 0.03, 6, false).box(0.05, -0.1, 0.03, 0.09, 0.012, 0.012); },
   /* the mimic's tooth: a long hooked fang with a splinter of oak at its root */
   tooth(M) { M.ink(0xefe6cc, SURF.plain, 0.04).drum(0, -0.1, 0, 0.05, 0.036, 0.1, 6, false).drum(0.014, 0, 0, 0.036, 0.016, 0.09, 6, false).drum(0.04, 0.085, 0, 0.016, 0, 0.07, 6, false); M.ink(0x5a3f26, SURF.wood, 0.08).drum(0, -0.15, 0, 0.06, 0.055, 0.05, 6, false); M.m.copy(flip); M.ink(0x4a3320, SURF.wood, 0.06).drum(0, 0.15, 0, 0.06, 0.06, 0.001, 6, true); },
   /* the stalker's quills: five long banded spines, tied in a sheaf */
   quills(M) { for (let i = 0; i < 5; i++) { const x = (i - 2) * 0.03, z = (i % 2) * 0.03 - 0.015, top = 0.2 - Math.abs(i - 2) * 0.03; M.ink(0x2a2420, SURF.plain, 0.04).drum(x, -0.2, z, 0.012, 0.014, 0.12, 5, false); M.ink(0xe9e2cf, SURF.plain, 0.03).drum(x, -0.08, z, 0.014, 0.012, 0.1, 5, false); M.ink(0x2a2420, SURF.plain, 0.04).drum(x, 0.02, z, 0.012, 0.009, 0.08, 5, false); M.ink(0xe9e2cf, SURF.plain, 0.03).drum(x, 0.1, z, 0.009, 0, top - 0.1 + 0.06, 5, false); } M.ink(0x6a4a2c, SURF.plain, 0.04).drum(0, -0.1, 0, 0.085, 0.085, 0.022, 8, false); },
 };
 /* which of them an item is, when it is not a thing for the hand or to wear */
-const BY_ID = { keeper_coal: 'coal', troll_shard: 'shard', warm_cinder: 'cinder', light_seed: 'seed', hanging_stone: 'hanging', sail_rib: 'spine', stone_heart: 'heart', bear_pelt: 'pelt', duelist_clasp: 'clasp', mimic_tooth: 'tooth', stalker_quills: 'quills',
+const BY_ID = { keeper_coal: 'coal', troll_shard: 'shard', warm_cinder: 'cinder', light_seed: 'seed', faolchu_mark: 'mark', hanging_stone: 'hanging', sail_rib: 'spine', stone_heart: 'heart', bear_pelt: 'pelt', duelist_clasp: 'clasp', mimic_tooth: 'tooth', stalker_quills: 'quills',
   draught: 'flask', yarrow: 'yarrow', bluecap: 'bluecap', bread: 'loaf', venison: 'haunch', boar_meat: 'haunch', wolf_pelt: 'hide', deer_hide: 'hide', goat_meat: 'haunch', goat_hide: 'hide', boar_tusk: 'tusk', ember: 'ember', strongbox: 'casket' };
 /* half the height of the taller ones, so that each hangs clear of the ground */
-const TALL = { coal: 0.14, shard: 0.2, seed: 0.13, hanging: 0.17, spine: 0.21, heart: 0.14, pelt: 0.16, tooth: 0.17, quills: 0.22, clasp: 0.11 };
+const TALL = { coal: 0.14, shard: 0.2, seed: 0.13, hanging: 0.17, spine: 0.21, heart: 0.14, pelt: 0.16, tooth: 0.17, quills: 0.22, clasp: 0.11, mark: 0.14 };
 const BY_TYPE = { potion: 'flask', food: 'bundle', herb: 'herb', book: 'book', charm: 'charm', quest: 'scroll', misc: 'pouch', ammo: 'pouch' };
 function small(kind) {
   if (!protos[kind]) { const M = new Mesher(31); M.at(0, 0, 0); SHAPES[kind](M); const m = M.mesh('drop-' + kind); m.castShadow = false; m.receiveShadow = false; protos[kind] = m; }

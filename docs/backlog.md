@@ -303,8 +303,8 @@ learnt there is reused by every later region.
 - **5.6 Q4 to Q7.** [quests] [places] The Crypt of Embers, Lord Caldric's Commission and the Vault of the Tide, the Binding
   Stone, the Rubbing. The Vault is water's great gate (1A), built as a realm; the last carving on its lowest floor is what
   brings Varek to the Ashfeld (7A), for every character. On paper, his five questions answered: `docs/regions/ironhaven-dungeons.md` (Session 3600). *Both whole, 26 Dec 2026 (the Crypt of Embers to its last rooms, Session 3659; the Vault, Sessions 3646 to 3663), each piece played and passed on its link.*
-- **5.7 The Faolchú.** [bodies] [systems] The first great fight, in three phases. *On a test link, in hand: a local session's, 3681.*
-- **5.8 Ashenmoor burned.** [places] The vale's second state, and what its people say.
+- **5.7 The Faolchú.** [bodies] [systems] The first great fight, in three phases. *Built as a fight on test links alone, Session 3681 (jumps `faolchu`, `faolchu-arms`, `faolchu-fire`); its place in the story and its quest are still to come.*
+- **5.8 Ashenmoor burned.** [places] The vale's second state, and what its people say. *The place is built on test links alone, Session 3687 (jumps `burned`, `burned-square`, `burned-night`); nobody speaks in it yet.*
 - **5.9 The first of the Makers' tools.** [systems] Old page: `unique-artifacts.md`.
 - **5.10 Act I, whole.** [QA] A suite walks its spine; the build is offered to Michael.
 

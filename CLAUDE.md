@@ -343,7 +343,22 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   (`world/ironhaven-footing.js`, read once as the city is built; the rooms' stairs by `ironhaven-treads.js`): lay paving and it is found.
   A **Healing Draught** is a pickup that refills one drink where it lies, never carried, sold or in a chest (`refill`,
   `game/state.js`; `REFILL`, `actors/foes.js`). A new face's jaw is `deep` (`figure.js`), and a mouth has seven bones: move them
-  through `MOODS`, never one by one. **The Sky Leviathan** (`actors/leviathan.js`), the Wind gate's boss, is on its links only.
+  through `MOODS`, never one by one. **A start builds only the region its link
+  opens in** (Session 3669): the vale is raised when somebody first goes there (`raiseVale`; `G.built` is null until then), and
+  Ironhaven's files come after the first frame (`world/far.js`, whose head is the rule): nothing outside Ironhaven may
+  `import … from` one of its pieces, rooms or dungeons, or `budget` goes red and names the file. `tools/start.mjs` measures a start;
+  `&far=late` tries it in a script as a player gets it. **The Sky Leviathan** (`actors/leviathan.js`), the Wind gate's boss, is on its links only.
+- **The rest of 26 Dec 2026** (Sessions 3673 to 3690, the same helpers; each entry lists its jump-ins). **The view is the hand's**
+  (Session 3684; his note: "somewhat annoying"): nothing but a lock-on, a glider's turn, the saddle or a creature that has hold of you may
+  turn, tilt or raise it. In a tight place the body is drawn through, never the camera moved. **Weapons hang:** `actors/scabbard.js` is what each is
+  carried in, cut to its blade and worn whether it is out or not, and `actors/hang.js` its sway; both are the look only, and what
+  a blow does is read from the weapon at rest. **Hot ground:** `world/hotground.js`; whatever is drawn glowing says so as it is drawn (`coals`,
+  `hotBed`, `Hot.lay`) and burns with nothing more to write; the first touch is free, and it never kills. The ribs of the Old Gate's
+  hall are solid as drawn, and a gargoyle's body is kept out of what is solid (`standOff`). **On test links only:** a power chosen for each action
+  (`game/mixed.js`; `way(action)` in `game/schools.js` says which school an action answers to), a wisp for each of the other five gates
+  (`actors/gate-wisps.js`; a foe's row may carry `own`, a kind in no table), the Faolchú (`actors/faolchu*.js`, the flag `faolchu`) and Ashenmoor
+  burned (`world/burned.js`, the flag `burned`: the village's own meshes cut down, put by and brought back whole). On paper: `docs/regions/gilded-coast.md`
+  and `docs/regions/the-sea.md`, whose questions are his to answer before any of either is built.
 - `render/` — `terrain.js`, `grass.js`, `flora.js`, `water.js`, `sky.js`, `post.js` (HDR, bloom, the grade), `weather.js`
   (`G.weather`: each day's cloud, rain and mist rolled from its number, the first day clear, laid over the sky's light
   each frame; `weatherAt`, `findDay`; Session 3311), `life.js` (`G.life`: hares, birds and fish, drawn only, never

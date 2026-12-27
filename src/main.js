@@ -26,6 +26,7 @@ import { buildHall } from './world/hall.js';
 import { buildCrypt } from './world/crypt.js';
 import { roomAt } from './world/layout.js';
 import { Shelter } from './world/shelter.js'; import './world/shelter-places.js';   /* under a roof it does not rain (Session 3519) */
+import { Burned } from './world/burned.js';   /* the village burned, where the world's flag says so (Session 3687), on a line of its own */
 import { FX } from './fx/fx.js';
 import { spawnFolk } from './actors/folk.js';
 import { wireAlly } from './actors/ally.js';
@@ -228,6 +229,7 @@ async function boot() {
     G.sky.update(run ? dt : 0, focus);
     G.weather.update(dt, camera, G.sky, S.w.day || 1, G.sky.hour, isOpen(G.zone) && !G.sky.interior && !G.opening, false /* a roof stops the rain by where each drop is, not where the eye is (world/shelter.js; Session 3519) */);
     Shelter.update(camera);
+    Burned.update(run ? dt : 0, camera);   /* after the sky and the weather, whose light it browns (world/burned.js; Session 3687) */
     Gloom.update(); CaveDark.update();   /* under rock the day does not reach (render/gloom.js, Session 3443) */
     if (isOpen(G.zone)) { G.terrain.update(camera); G.grass.update(camera); G.flora.update(camera); }
     G.life.update(dt, camera, G.started ? p : null, G.zone, isOpen(G.zone) && !G.opening, G.sky.night || 0, G.fx);

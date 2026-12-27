@@ -26,6 +26,7 @@ try {
   /* (and until the sound has arrived: main.js asks for it without waiting, and since the glass's piano, Session 3284, it comes later
      than the game does. A check that read it at once was flaky: the critic, 17 Dec 2026) */
   await page.waitForFunction(() => window.G && G.step && G.started && G.sound, null, { timeout: 120000 });
+  const wispsBefore = await page.evaluate(() => performance.getEntriesByType('resource').some((e) => /gate-wisps/.test(e.name)));   /* asked before every jump-in is run, two of which fetch it (Session 3680) */
   const w = await page.evaluate(() => {
     G.manual = true; G.testing = true; G.noDraw = true; G.run(60, 1 / 30);
     const p = G.player, f = G.foes.find((x) => x.id === 'warden');
@@ -266,6 +267,37 @@ try {
   });
   t.check('the stone giant: on its jump-ins alone; its fist in the ground is run up to its back, where a sword finds its light; it throws off whoever stays, and leaves no floor behind', gnt.none && gnt.woke && gnt.move === 'sg_fist' && gnt.top > 3 && gnt.near && gnt.light > 8 && gnt.down && gnt.stone === 0.8 && !gnt.left && gnt.gone && !gnt.errs, JSON.stringify(gnt));
 
+  /* a wisp for each of the other gates (actors/gate-wisps.js; Session 3680): fetched by their two links and by nothing else;
+     each does what it is for, and what a strong blow, a turned back or a raised guard is the answer to is so answered */
+  {
+    const come = async (id) => { await page.evaluate((id) => { G.jump(id); G.noDraw = true; }, id); await page.waitForFunction(() => G.foes.some((f) => f.id === 'wisps:light'), null, { timeout: 30000 }); };
+    await come('wisps');
+    const o = await page.evaluate(async () => {
+      const { stats, Veil } = await import('/src/actors/gate-wisps.js'), was = G.noDraw, e0 = G.errs.length, p = G.player, W = (k) => G.foes.find((f) => f.id === 'wisps:' + k), out = {}; G.noDraw = true; G.run(60, 1 / 60);
+      const five = ['fire', 'water', 'stone', 'shadow', 'light'].map(W); out.five = five.filter(Boolean).length; out.asleep = five.every((f) => f.ai === 'idle');
+      const off = five.map((f) => f.update), only = (f) => five.forEach((x, i) => { x.update = x === f ? off[i] : () => {}; });
+      const begin = (f, st, d = 5) => { only(f); G.go(f.home.x, f.home.z + d, 0); p.hp = p.hpMax; p.target = null; f.pos.x = f.home.x; f.pos.z = f.home.z; f.ai = 'fight'; Object.assign(f.w, { state: st, st: 0, cool: 9 }); };
+      let f = W('fire'); begin(f, 'about', 6); G.run(120, 1 / 60); out.burns = f.em.fires.length; begin(f, 'swell'); G.run(150, 1 / 60); out.ring = stats.ring;
+      f = W('water'); begin(f, 'gather', 9); G.run(30, 1 / 60); f.onHurt(p, { dmg: 1, post: 1 }, 0, -1); out.light = f.w.state; f.onHurt(p, { dmg: 1, post: 1, big: true }, 0, -1); out.strong = f.w.state; f.onHurt(p, { dmg: 1, post: 1 }, 0, -1); out.broke = f.dead;
+      f = W('stone'); begin(f, 'wind', 7); G.run(30, 1 / 60); out.shell = f.armor; for (let i = 0; i < 480 && f.w.state !== 'bare'; i++) G.run(1, 1 / 60); G.run(6, 1 / 60); out.bare = f.w.state === 'bare' && f.armor === 0; out.thrown = f.w.stones.every((s) => s.at !== 'round');
+      f = W('shadow'); begin(f, 'breath', 4); G.run(40, 1 / 60); out.seen = f.w.state; const lamps = () => G.fx.fires.filter((q) => !q.torch && Math.hypot(q.x - f.home.x, q.z - f.home.z) < 6).length; out.lamps = lamps();
+      const h0 = stats.cloak; begin(f, 'breath', 4); G.cam.yaw = p.yaw = Math.PI; for (let i = 0; i < 120 && f.w.state !== 'away'; i++) { G.cam.yaw = Math.PI; G.run(1, 1 / 60); } out.behind = stats.cloak - h0; f.onDie(p, 0, 1); G.run(5, 1 / 60); out.relit = lamps();
+      f = W('light'); begin(f, 'draw', 7); for (let i = 0; i < 100; i++) { G.cam.yaw = Math.PI; G.run(1, 1 / 60); } out.away = Veil.white > G.t; begin(f, 'draw', 7); for (let i = 0; i < 100; i++) { G.cam.yaw = 0; G.run(1, 1 / 60); } out.white = Veil.white > G.t; G.run(150, 1 / 60); out.clears = Veil.white < G.t && !p.dead;
+      out.errs = G.errs.slice(e0); G.noDraw = was; return out;
+    });
+    await come('wisps-dead');
+    const d = await page.evaluate(() => {
+      const was = G.noDraw, p = G.player, l = G.foes.find((f) => f.id === 'wisps:light'), a = G.foes.find((f) => f.id === 'wisps:dead:0'), b = G.foes.find((f) => f.id === 'wisps:dead:1'), out = {}; G.noDraw = true; b.update = () => {}; l.aggro(); a.hp = 0; a.onDie(p, 0, -1); G.go(a.pos.x - 3, a.pos.z + 5, 0);
+      for (let i = 0; i < 600 && a.dead; i++) { p.hp = p.hpMax; G.run(1, 1 / 60); } out.up = !a.dead && a.hp > 0 && a.hp < a.hpMax; a.hp = 0; a.onDie(p, 0, -1); for (let i = 0; i < 600 && l.w.state !== 'raise'; i++) { p.hp = p.hpMax; G.run(1, 1 / 60); } l.onHurt(p, { dmg: 1, post: 1 }, 0, -1); out.stopped = l.w.state === 'spent' && a.dead;
+      G.jump('bridge'); G.run(10, 1 / 30); out.gone = !G.foes.some((f) => f.id.startsWith('wisps:')); G.noDraw = was; return out;
+    });
+    t.check(`the five gate wisps are made on their two links and fetched by nothing else (${o.five} made, fetched before ${wispsBefore}, errors ${o.errs.join(' | ') || 'none'})`, !wispsBefore && o.five === 5 && o.asleep && d.gone && !o.errs.length);
+    t.check(`the fire one burns the ground behind it (${o.burns}) and spits its ring; the water one is frozen by a strong blow alone (${o.light}, ${o.strong}) and then breaks`, o.burns > 0 && o.ring === 1 && o.light === 'gather' && o.strong === 'ice' && o.broke);
+    t.check(`the stone one is bare when its stones are thrown (armour ${o.shell} before)`, o.shell > 0.5 && o.bare && o.thrown);
+    t.check(`the shadow one shrinks from a look (${o.seen}) and strikes a turned back (${o.behind}); the lamps it puts out are lit again when it dies (${o.lamps}, ${o.relit})`, o.seen === 'shy' && o.behind === 1 && o.lamps < 4 && o.relit === 4);
+    t.check(`the light one whitens the view of one who looks at it and not of one who looks away, and it clears; it gets the dead up (${d.up}), and a blow stops that (${d.stopped})`, !o.away && o.white && o.clears && d.up && d.stopped);
+  }
+
   /* the Sky Leviathan (actors/leviathan.js; Session 3671): made on its jump-ins and nowhere else; a sail struck is lost by
      itself, two of them gone bring it down onto the apron with what it is laid open, and it gets up; the air about the
      apron and the hall's wind are its own, and gone with it */
@@ -310,6 +342,31 @@ try {
   });
   t.check('the fire elemental is made on its jump-in alone, lays fire that burns one who stands, and leaves none behind', emb.none && emb.made && emb.laid > 0 && emb.ids && emb.hurt && !emb.saved && emb.left === 0 && emb.gone && !emb.errs, JSON.stringify(emb));
 
+  /* the Faolchú (actors/faolchu.js; Session 3681): made on its jump-ins and nowhere else; it keeps off for eight seconds and
+     has come by thirteen; each third lost is another of its ways of fighting and one more lesser one out of its side; a hand
+     on a raised shield puts it aside for a moment; and beaten, it leaves its Mark and nothing else of it stands */
+  const fao = await page.evaluate(async () => {
+    G.jump('bridge'); G.run(10, 1 / 30); const none = !G.foes.some((f) => f.type.startsWith('faolchu')), e0 = G.errs.length;
+    G.jump('faolchu'); const was = G.noDraw; G.noDraw = true; const F = (await import('/src/actors/faolchu.js')).Faolchu, f = G.foes.find((x) => x.id === 'faolchu:0'), p = G.player; if (!f) { G.noDraw = was; return { none, made: false }; }
+    const on = (secs, fn) => { for (let i = 0; i < 60 * secs && !fn(); i++) { p.hp = p.hpMax; G.step(1 / 60); } return fn(); }, small = () => G.foes.filter((x) => x.type === 'faolchu-torn' && !x.dead).length;
+    on(8, () => false); const quiet = f.ai !== 'fight', came = on(5, () => f.ai === 'fight');
+    f.hp = f.hpMax * 0.6; const stands = on(12, () => f.fa.phase === 2 && f.fa.up && !f.act), one = small();
+    G.hold('block', true); p.stam = p.stamMax || 100; const held = on(1, () => p.block); f.act = null; f.fa.gape = null; f.mode = 'move'; f.pos.x = p.pos.x + p.fx * 3; f.pos.z = p.pos.z + p.fz * 3; f.yaw = p.yaw + Math.PI; F.start(f, 'grasp'); const aside = on(1.2, () => p.guardOff > G.t && !p.block); G.hold('block', false);
+    f.hp = f.hpMax * 0.3; const burns = on(12, () => f.fa.phase === 3 && !f.act && f.grounded), two = small();
+    f.hp = 0; f.onDie(p, 0, 0); on(6, () => f.gone); const mark = G.S.w.drops.filter((d) => d.id === 'faolchu_mark').length, bare = f.gone && small() === 0;
+    G.jump('bridge'); G.run(10, 1 / 30); G.noDraw = was; return { none, made: true, quiet, came, stands, one, held, aside, burns, two, mark, bare, off: !G.foes.some((x) => x.type.startsWith('faolchu')), errs: G.errs.length - e0 };
+  });
+  t.check('the Faolchú is made on its jump-ins alone, comes when it should, has its three parts, and leaves its Mark and nothing else', fao.none && fao.made && fao.quiet && fao.came && fao.stands && fao.one === 1 && fao.held && fao.aside && fao.burns && fao.two === 2 && fao.mark === 1 && fao.bare && fao.off && !fao.errs, JSON.stringify(fao));
+  /* and where his text has it, the burned village (actors/faolchu-square.js; Session 3690): it keeps off one who stays on the road, is
+     upon whoever has come to the square, and with it dead the smoke is thinner */
+  const sq = await page.evaluate(async () => {
+    const e0 = G.errs.length, was = G.noDraw; G.jump('burned-wolf'); G.noDraw = true; const p = G.player, f = G.foes.find((x) => x.id === 'faolchu:0'), smoke = (await import('/src/render/shared.js')).U.uSmoke.value; if (!f) { G.noDraw = was; return { made: false }; }
+    const on = (secs, fn) => { for (let i = 0; i < 60 * secs && !fn(); i++) { p.hp = p.hpMax; G.step(1 / 60); } return fn(); };
+    on(12, () => false); const waits = f.ai !== 'fight', thick = smoke.w; G.go(-41, 150, 0); const came = on(9, () => f.ai === 'fight' && !f.air), near = Math.hypot(f.pos.x + 41, f.pos.z - 152) < 16;
+    f.hp = 0; f.onDie(p, 0, 0); on(30, () => false); const out = { made: true, waits, came, near, gone: f.gone, clears: smoke.w < thick * 0.5 };
+    G.jump('bridge'); G.run(10, 1 / 30); G.noDraw = was; return { ...out, off: !G.foes.some((x) => x.type.startsWith('faolchu')) && !G.burned && smoke.w === 0, errs: G.errs.length - e0 };
+  });
+  t.check('the Faolchú waits in the burned village until you reach its square, and with it dead the smoke thins', sq.made && sq.waits && sq.came && sq.near && sq.gone && sq.clears && sq.off && !sq.errs, JSON.stringify(sq));
   /* the creature of ice (actors/ice.js; Session 3592): made on its jump-ins and nowhere else; a piece struck enough comes
      off and lies in shards; at half its health it is the other shape; the ice it leaves takes the feet of one who
      stands on it, and lets them go; and when the fight is left nothing of it lies anywhere, nor in the save */
