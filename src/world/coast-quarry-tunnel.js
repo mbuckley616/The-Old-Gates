@@ -14,6 +14,7 @@
 import { G } from '../game/ctx.js';
 import { flag, setFlag } from '../game/state.js';
 import { KIT } from '../core/audio.js';
+import { Input } from '../core/input.js';
 import { fadeTo } from '../game/play.js';
 import { Mesher, SURF } from './kit.js';
 import { rng, lerp, clamp, smooth, TAU } from '../core/util.js';
@@ -21,18 +22,19 @@ import { lambert } from '../render/shared.js';
 import { stoneMesh } from './coast-quarry-stone.js';
 import { WHITE } from './coast-quarry-pit.js';
 import { beam } from './coast-quarry-works.js';
+import { STILLS } from '../actors/player.js';
 import { DOOR, MOUTH, F } from './coast-quarry-plan.js';
 
 export const ID = 'coast-tunnel', OPEN = 'coast:tunnel:open';
 export const RUN = [[-18, -82], [-94, -158], [-170, -234]], SLIP = 8, LONG = 64, FLOOR = -4.4, FULL = -0.7, CROWN = -0.55, HW = 2.5, LW = 6, HIGH = 6.4;
-export const T = { drain: 2.4, back: 4.9, pace: 18.5, lose: 0.12, trickle: 5 };
+export const T = { drain: 2.4, back: 4.7, pace: 18.5, lose: 0.12, trickle: 5 };
 /* a length by itself: when its wheel was turned (of `clock`) and from which end (1: the quarry's) */
 export const runs = RUN.map(() => ({ at: -1e9, dir: 1 })); let clock = 0;
 const lenOf = (z) => RUN.findIndex(([a, b]) => z <= a && z >= b), alongOf = (i, z) => RUN[i][0] - z;
 export const roofed = (z) => { const i = lenOf(z); if (i < 0) return false; const s = alongOf(i, z); return s > SLIP && s < LONG - SLIP; };
 export function level(i, s) {
   const r = runs[i], t = clock - r.at; if (t > 12) return FULL; if (t < T.drain) return lerp(FULL, FLOOR - 0.4, smooth(0, T.drain, t));
-  const u = r.dir > 0 ? s : LONG - s, f = (t - T.back) * T.pace; return u > f ? FLOOR - 0.4 : Math.min(FULL, FLOOR + 0.9 + (f - u) * 0.16);
+  const u = r.dir > 0 ? s : LONG - s, f = (t - T.back) * T.pace; return u > f ? FLOOR - 0.4 : Math.min(FULL, FLOOR + 0.9 + (f - u) * 0.45);
 }
 export function turn(i, dir) { const r = runs[i]; if (clock - r.at < 11) return false; r.at = clock; r.dir = dir; return true; }
 /* the ground of it: slips, floors, and the stairs at its two ends */
@@ -41,6 +43,9 @@ export function ground(x, z) {
   const i = lenOf(z); if (i < 0 || Math.abs(x) > HW) return 0; const s = alongOf(i, z), e = Math.min(s, LONG - s); return FLOOR * clamp(e / SLIP, 0, 1);
 }
 const roofAt = (x, z) => (z > -4 ? ground(0, z) + 4.4 : z < -250 ? ground(0, z) + 4.4 : roofed(z) ? CROWN : HIGH);
+
+/* no great jump in here: there is no sky to jump into, and a head into this roof at a leap's speed kills */
+if (!STILLS.some((q) => q.id === ID)) STILLS.push({ id: ID, zone: ID, x: 0, z: -126, r: 160 });
 
 /* ---- drawn ---- */
 const wheels = []; let water = [], foam = 0, taken = false;
@@ -127,6 +132,8 @@ function tick(p, dt) {
     for (const s of skies) { const k = G.sky ? clamp(Math.sin((G.sky.hour - 6) / 12 * Math.PI) * 1.6, 0.03, 1) : 1; s.material.color.setRGB(1.5 * k, 1.7 * k, 1.9 * k); RAY.uDay.value = k; } }
   /* on the dry, what it cost comes back */
   const i = lenOf(p.pos.z); if (i < 0 && p.grounded && !p.dead && !(p.swift > 0) && p.mp < p.mpMax) p.mp = Math.min(p.mpMax, p.mp + T.trickle * dt);
+  /* the low roof has no air under it to lie on: a glide goes out there, or it would skim over the water and be through */
+  if (i >= 0 && !p.grounded && (p.gliding || Input.down('jump'))) { if (p.gliding && !p.glideOut) { heard('still'); G.emit('note', 'There is no air to glide on in here.'); } p.glideOut = true; }
   if (i >= 0 && !taken && !p.dead && roofed(p.pos.z) && level(i, alongOf(i, p.pos.z)) > p.pos.y + 0.75) carry(p, i);
 }
 /* the water has you: back to the landing you set out from, wet and a little worse for it */
