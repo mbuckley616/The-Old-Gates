@@ -92,7 +92,6 @@ export class WaterWork {
   /* the skirt that falls all round a fountain's bowl */
   skirt(x, z, r0, r1, y1, y0, seg = 18) { for (let i = 0; i < seg; i++) for (let k = 0; k < 3; k++) { const q = (s, t) => { const a = s / seg * Math.PI * 2, r = r0 + (r1 - r0) * t; return [x + Math.cos(a) * r, y1 - (y1 - y0) * t * t, z + Math.sin(a) * r, [1, 0.25 + 0.5 * t, 0.3], [(y1 - y0) * t * t, 0], [s * r0 * 6.28 / seg, 0.5]]; }; this.quad(q(i, k / 3), q(i + 1, k / 3), q(i + 1, (k + 1) / 3), q(i, (k + 1) / 3)); } return this; }
   /* lantern light on level ground */
-  glow(x, y, z, r) { const q = (a, b) => [x + a * r, y, z + b * r, [2, 0, 0], [0, 0], [a, b]]; return this.quad(q(-1, -1), q(-1, 1), q(1, 1), q(1, -1)); }
   mesh(name) {
     const g = new THREE.BufferGeometry(), f = (a, n) => new THREE.Float32BufferAttribute(a, n);
     g.setAttribute('position', f(this.p, 3)); g.setAttribute('aHow', f(this.h, 3)); g.setAttribute('aRun', f(this.r, 2)); g.setAttribute('uv', f(this.u, 2)); g.computeBoundingSphere();

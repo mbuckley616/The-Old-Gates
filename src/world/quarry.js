@@ -214,6 +214,8 @@ export function buildQuarry(scene, P = QUARRY) {
       const a = R.range(0, Math.PI * 2), d = i ? S.r * R.range(0.3, 0.8) : 0, x = sx + Math.cos(a) * d, z = sz + Math.sin(a) * d * 0.7, r = S.r * R.range(0.45, 0.7), h = S.h * R.range(0.45, 0.8) * (r / S.r), y = H(x, z) - 0.25;
       M.ink(R.pick(CHIP), SURF.block, 0.14).at(x, y, z, R.range(0, 6)).drum(0, 0, 0, r, r * 0.45, h * 0.75, 9, false, 0.9).drum(0, h * 0.75, 0, r * 0.45, r * 0.08, h * 0.25, 9, true, 0.95);
       Z.circle(x, z, r * 0.55, y - 1, y + h * 0.55);
+      /* the bank falls away under it, and its lower side hung in the air like a plate: its slope goes on down to the land, and is solid there (Session 3770) */
+      { let low = y; for (let k = 0; k < 12; k++) low = Math.min(low, H(x + Math.cos(k * 0.5236) * r * 1.15, z + Math.sin(k * 0.5236) * r * 1.15)); const d = y - low + 0.4, was = M.seed; if (d > 0.45) { M.drum(0, -d, 0, r + d * 0.45, r, d, 9, false, 0.85); Z.circle(x, z, r * 0.98, y - d, y - 0.05); } M.seed = was; }
       /* and a heap is stood on as it is drawn, a cone: one walked into it to the waist (Session 3520) */
       Z.floor(x, z, r, r, 0, (lx, lz) => { const q = Math.hypot(lx, lz) / r; return q > 1 ? y - 9 : q > 0.45 ? y + h * 0.75 * (1 - q) / 0.55 : y + h * (0.75 + 0.25 * Math.min(1, (0.45 - q) / 0.37)); }, true);
     }

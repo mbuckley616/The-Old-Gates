@@ -24,6 +24,7 @@ import { GLOWS } from './cavedark.js';
 import { mergeGeos } from '../render/shared.js';
 import { Keep } from './chapelkeep.js';
 import { Zones } from './collide.js';
+import { heightAt } from './land.js';
 import { band } from '../actors/band.js';
 import { TOWER, towerAt, towerTreads, towerBase } from './roundtower.js';
 import { THEATRE, theatreAt, theatreBase, rowTop, rowsIn } from './theatre.js';
@@ -42,6 +43,9 @@ export const LOOKOUT = { bow: [0.12, 2.75], hp: 64, foot: [[-0.5, 8, 'sword'], [
    the gate's ember is left in them, to be made out by. `light`: how strong each lamp's is, and how far
    it reaches. `lamp`: how far along the row from each its clay lamp stands, and how far down it */
 export const HOUSE = { seats: [[0.12, 1], [-0.62, 3], [0.5, 4], [-0.2, 6], [0.72, 1]], hp: 34, power: 10, sight: 17, stage: [-3.5, 0], night: [20, 5], by: 50, glow: 0.4, light: [0.065, 7], lamp: [0.5, -0.3] };
+
+/* where its two baskets of coals stand, as u and v (Session 3770) */
+const COALS = [[THEATRE.wall.uw - 1.1, 1.9], [-2.0, -11.5]];
 
 band('roundtower', { zone: 'vale', at: [TOWER.x, TOWER.z], far: 55, horn: null });
 /* nobody in the house can come at one who is up on the stage wall, or out over the slab: they let them go */
@@ -73,13 +77,14 @@ export function theatreFoes(hour) {
 }
 
 /* dusk seats them and the hour before dawn takes them (each frame, main.js). `spawn` is `spawnFoes` (actors/foes.js) */
-let FLAMES = null, LAMPS = [];
+let FLAMES = null, LAMPS = [], DOOR = null;
 export const Audience = {
   on: null,
   update(hour, spawn) {
     if (!G.started || G.region !== 'vale') { this.on = null; return; }
     const h = theatreNight(hour), p = G.player; if (this.on === null) this.on = h;
     if (FLAMES && FLAMES.visible !== this.on) { FLAMES.visible = this.on; for (const l of LAMPS) l.zone = this.on ? 'vale' : ''; }
+    if (DOOR && p) DOOR.zone = this.on && p.pos.x < THEATRE.x + THEATRE.wall.ue ? 'vale' : '';   /* the coals before the door light nothing through the wall */
     if (h === this.on || (p && Math.hypot(p.pos.x - THEATRE.x, p.pos.z - THEATRE.z) < HOUSE.by)) return;
     this.on = h; if (h) spawn(true); else Keep.clear('theatre:');
   },
@@ -106,7 +111,18 @@ export function dressStage(scene, out) {
   });
   { const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.0, 0.42) }), one = new THREE.Mesh(flames[0], mat); FLAMES = new THREE.Mesh(mergeGeos(flames.slice(1)), mat); one.name = FLAMES.name = 'theatre lamps'; FLAMES.visible = false; scene.add(one, FLAMES);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pool, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(shade, 3));
-    const lit = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); lit.name = 'theatre lamplight'; FLAMES.add(lit); }
+    const lit = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); lit.name = 'theatre lamplight'; FLAMES.add(lit);
+    /* two iron baskets of coals, kept by whoever keeps the lamps and lit with them: one before the middle door, on the side one comes
+       from, and one at the stage's dark end. The place was so black by night that one saw neither the doors nor the stage (Session 3770) */
+    const coals = []; for (const [u, v] of COALS) {
+      const [x, z] = theatreAt(u, v), y = u > THEATRE.stage.u0 && u < THEATRE.stage.u1 ? F + THEATRE.stage.h : heightAt(x, z);
+      M.at(x, y, z, v).ink(0x2c2a2a, SURF.plain, 0.06); for (let i = 0; i < 3; i++) { const a = i * 2.094, c = Math.cos(a), s = Math.sin(a); M.box(c * 0.2, 0.38, s * 0.2, 0.022, 0.4, 0.022); }
+      M.drum(0, 0.36, 0, 0.21, 0.21, 0.03, 9, false).drum(0, 0.7, 0, 0.2, 0.33, 0.2, 9, false).drum(0, 0.7, 0, 0.2, 0.2, 0.02, 9, true).ink(0x1d1a19, SURF.stone, 0.2).drum(0, 0.72, 0, 0.2, 0.27, 0.13, 9, true);
+      for (let i = 0; i < 9; i++) { const a = i * 2.4, d = 0.02 + 0.024 * i, c = new THREE.DodecahedronGeometry(0.05 + 0.012 * (i % 3), 0); c.scale(1, 0.7, 1); c.translate(x + Math.cos(a) * d, y + 0.875 + (i % 2) * 0.02, z + Math.sin(a) * d); coals.push(c); }
+      Zones.vale.circle(x, z, 0.3, y - 1, y + 0.9);
+      const l = { x, y: y + 1.05, z, lit: 0.5, size: 1.1, zone: '' }, o = { zone: '', x, y: y + 0.75, z, glow: true, r: 0.42, reach: 15, color: [1.0, 0.46, 0.16] }; out.lamps.push(l); GLOWS.push(o); LAMPS.push(o, l); if (u < THEATRE.wall.uw) DOOR = o;
+    }
+    const bed = new THREE.Mesh(mergeGeos(coals), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 0.42, 0.09) })); bed.name = 'theatre coals'; FLAMES.add(bed); }
   { const y = towerBase() + towerTreads().at(-1).y, on = (da, r, up = 0) => { const a = TOWER.a0 + da, [x, z] = towerAt(a, r); return M.at(x, y + up, z, -a + Math.PI / 2); };
     /* the bed: a hide on straw along the wall, a blanket thrown back off it, a rolled one at its head */
     on(1.2, 1.95); M.ink(0x8f7b4c, SURF.cloth, 0.14).box(0, 0.03, 0, 0.84, 0.035, 0.34, 0, 0.94); M.ink(0x6b4f34, SURF.cloth, 0.1).box(0.05, 0.075, 0, 0.74, 0.014, 0.28, 0.03, 0.98); M.ink(0x59624a, SURF.cloth, 0.08).box(0.36, 0.1, 0.03, 0.4, 0.022, 0.31, 0.12, 0.96);

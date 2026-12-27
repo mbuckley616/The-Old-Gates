@@ -189,7 +189,7 @@ const inIt = { x: -5.15, z: -4.55, yaw: Math.PI / 2, y: R.low, name: 'Your Room 
 export const LOFT = {
   id: ID, name: 'Your Room at the Inn', within: 'Within the inn in Low Town, in the room you rent',
   get door() { return { x: 60.2, z: -100.55, y: Y(), yaw: Math.PI }; },   /* the inn's own door on the street (the map, and roads) */
-  stand: [inIt.x, inIt.z, inIt.yaw, inIt.y], sun: true, air: 0.4, step: 'step_wood',
+  stand: [inIt.x, inIt.z, inIt.yaw, inIt.y], sun: true, climb: true, air: 0.4, step: 'step_wood',
   roof: (x, z) => (z > R.z ? R.bay[3] : Math.min(R.collar, R.eaves + Math.max(0, R.z - Math.abs(z)) * R.slope)),
   plan: [[R.x0, WZ, R.x1, R.z], [R.x0, -R.z, WX, WZ], [WX, -R.z, R.x1, WZ], [R.bay[0], R.z, R.bay[1], R.bay[2]]],
   light: { day: { ambI: 2.5, sunI: 7, keyI: 0.9 }, night: { ambI: 0.8 } },

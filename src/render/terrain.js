@@ -286,7 +286,11 @@ vec3 terrainAlbedo(vec3 P, vec3 N, vec4 mA, vec4 mB, Face F, Iron R){
   c = mix(c, dirt, smoothstep(0.22, 0.62, mA.r + (n3 - 0.5) * 0.35) * worn);
   float cob = texture2D(noiseTex, P.xz * 0.93).g;
   vec3 stone = mix(vec3(0.23, 0.215, 0.2), vec3(0.4, 0.385, 0.35), smoothstep(0.3, 0.7, cob)) * (0.85 + 0.3 * n4);
-  if (uHeath > 0.0) stone = mix(vec3(0.075, 0.074, 0.072), stone * 0.86, heathAt(P.xz));   /* the ground a city's paving is laid on (Ironhaven's, inside its wall): as dark as the paving, which is not drawn from far off, and white streets showed wherever it was not (Session 3555) */
+  if (uHeath > 0.0) {   /* and where it is seen, under the Long Stair's arches and in the yards, it is old setts trodden into earth, no flat grey: the same dark as before on the whole (Session 3770) */
+    vec2 q = P.xz / vec2(0.62, 0.4); q.x += 0.5 * mod(floor(q.y), 2.0); vec2 cell = floor(q), e = abs(fract(q) - 0.5); float nigh = smoothstep(60.0, 22.0, length(P - cameraPosition)), one = fract(sin(dot(cell, vec2(12.99, 78.23))) * 43758.5);
+    float joint = smoothstep(0.40, 0.47, max(e.x, e.y)), gone = smoothstep(0.42, 0.62, n2 * 0.55 + n3 * 0.45);
+    vec3 sett = vec3(0.079, 0.078, 0.077) * (1.0 + nigh * ((one - 0.5) * 0.42 - joint * 0.5 * (1.0 - gone))) * (0.72 + 0.56 * cob), soil = vec3(0.088, 0.072, 0.052) * (0.75 + 0.5 * n4);
+    stone = mix(mix(sett, soil, gone * 0.75), stone * 0.86, heathAt(P.xz)); }   /* the ground a city's paving is laid on (Ironhaven's, inside its wall): as dark as the paving, which is not drawn from far off, and white streets showed wherever it was not (Session 3555) */
   c = mix(c, mix(dirt, stone, 0.75 + 0.25 * uHeath), smoothstep(0.3, 0.62, mA.g + (n3 - 0.5) * 0.25) * worn);
   if (uBurnK > 0.0) {   /* soot on the paving, and ash blown over it; stone where water was carried and feet went; and three long scorches that lead back to one place in the square (Session 3687) */
     float bp = burnAt(P.xz, n1, n2) * worn * smoothstep(0.12, 0.4, mA.r + mA.g);
@@ -333,13 +337,14 @@ ${HOLE}
 #else
   vec2 nq = texture2D(normalTex, landUV(vWPos.xz)).rg * 2.0 - 1.0;
   vec3 nrmW = vec3(nq.x, sqrt(max(1.0 - dot(nq, nq), 0.0)), nq.y);
-  vec4 mA = texture2D(maskA, maskUV(vWPos.xz)); vec4 mB = texture2D(maskB, maskUV(vWPos.xz));
+  vec4 mA = texture2D(maskA, maskUV(vWPos.xz)); vec4 mB = texture2D(maskB, maskUV(vWPos.xz)); mA.r = max(mA.r, trodAt(vWPos.xz));
   /* a wall that stands up inside one cell of the 2 m grid (the falls track's bank, the upper tier's foot over the track's
      top) has its normal read between a flat point and a steep one, so across the cell it goes from level to sheer, and each
      band of the ground (grass, bare earth, a path's dirt, rock) drew as a stripe up the whole face: one pale, smooth, smeared
      face (Session 3316's note, his of 18 Dec: "the whole cliffside does not feel organic"). Where the surface itself is far
      steeper than the normal read says, it is the surface's slope that counts, near, where the grid is full */
   vec3 nFlat = normalize(cross(dFdx(vWPos), dFdy(vWPos))); nFlat *= sign(nFlat.y + 1e-5);
+  if (vWN.y > 1.0005) nFlat = nrmW;   /* the strip hung under a square's edge (chunkGeo) is no cliff: drawn as rock, a pixel here and there of it was a dotted line across the grass from high up (Session 3770) */
 #ifdef SCARP   /* and from as far as the city: a brink's turf ran down the drop in green panels where the land is drawn coarsely */
   float sheer = smoothstep(0.45, 0.62, 1.0 - nFlat.y) * smoothstep(0.08, 0.28, nrmW.y - nFlat.y) * smoothstep(1800.0, 1400.0, length(vWPos - cameraPosition));
 #else
@@ -450,7 +455,7 @@ function chunkGeo(cx, cz, lod) {
     const k = gj * GN + gi;
     if (drop && (gi === 0 || gj === 0 || gi === GN - 1 || gj === GN - 1)) drop = 110;
     pos[p] = gi * Land.RES - Land.HALF; pos[p + 1] = H[k] - drop; pos[p + 2] = gj * Land.RES - Land.HALF;
-    nor[p] = 0; nor[p + 1] = 1; nor[p + 2] = 0; p += 3;
+    nor[p] = 0; nor[p + 1] = drop && drop < 110 ? 9 : 1; nor[p + 2] = 0; p += 3;   /* 9 tells the shader it is a hung strip's foot; at the region's own rim it is a face to be seen */
   };
   for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) put(i0 + i * step, j0 + j * step, 0);
   const drop = step * Land.RES * 1.6 + 1;
