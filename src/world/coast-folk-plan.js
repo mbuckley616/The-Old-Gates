@@ -1,0 +1,197 @@
+/* The Gilded Coast's people, who they are and where they go (Session 3736): the same kind of table as Ironhaven's
+   (ironhaven-folk-plan.js), which says what a row holds. Two kinds of person are here:
+     WALKERS  have a house and a day, and go from one place to the next of it along `WAYS`
+     STAYERS  are at one spot for some hours of the day: behind a stall, in a boat, in a field. They come and go only while
+              nobody is near enough to see it (`stays`, coast-folk-crowd.js)
+   A house is named by a place near its door, 'x,z', and is whichever house of the kit's has its door nearest to that: the
+   houses may be laid again and nobody loses a home. Nobody here has a name or a line; none is a real person's likeness */
+import { rng } from '../core/util.js';
+
+const PI = Math.PI, N = 0, S = PI, E = -PI / 2, W = PI / 2;   /* which way one faces */
+
+/* ---------------- the streets: [name, its line, its width] ---------------- */
+const mirror = (pts) => pts.map(([x, z]) => [x, -804 - z]);   /* the gardens are the same on both sides of their water, but for the maze */
+const TOP = [[500, -429.5], [500, -411.5], [502.6, -410.6], [503.6, -415], [504, -423.4], [521, -423], [525.4, -418], [526, -406.8], [533, -410], [543, -414.6], [549, -415.6], [550, -428.4]];
+export const WAYS = [
+  /* the Avenue, the walk before the houses on each side, and the ways between the trees */
+  ['avenue', [[114, -410], [416, -410]], 11], ['north walk', [[122, -421.8], [380, -421.8]], 1.7], ['south walk', [[122, -398.2], [380, -398.2]], 1.7],
+  ...[162.25, 225.25, 279.25, 342.25, 378].flatMap((x) => [['over ' + x, [[x, -422.2], [x, -397.8]], 1.6]]),
+  /* behind the houses on both sides, the street behind that, and the walk up to the villas and round by the mages' stair */
+  ['back north', [[118, -412], [116, -416], [114, -423.5], [112, -425.5], [111.7, -434], [117.5, -437], [134, -438], [376, -438], [392.5, -437], [400.5, -430], [414.4, -421.4]], 1.6], ['back south', [[118, -408], [116, -404], [114, -396.5], [112, -394.5], [111.5, -384], [117.5, -379.6], [134, -378.5], [374, -378.5], [389.5, -380.5], [401.5, -391.5], [414.4, -398.6]], 1.6],
+  ['third street', [[371, -378.5], [370.5, -363], [358, -359.5], [347.5, -359], [330.5, -343], [274, -342], [241, -339.5], [223.5, -337.5], [140.5, -337.5], [111.2, -344.5]], 1], ['villas', [[376, -438], [371, -444], [370.5, -452.5], [340.5, -483.5], [285, -484.5], [280.5, -486.5], [240, -488], [222.5, -504.5], [192, -507], [191.5, -523], [190, -526], [193.5, -530.5], [194, -540.5], [200.5, -542.5], [208, -548], [228, -548]], 0.8],
+  ['mages', [[416, -420.4], [409.5, -434], [409.5, -468], [408, -471], [474, -471], [478.5, -474.5], [488.5, -475], [489.5, -486.5], [494, -493], [493.5, -554], [492, -557.5], [491.5, -574], [472.5, -616.5], [471, -631.5], [409, -631]], 1],
+  /* the Great Court, round its fountain, and on to the palace and the gardens */
+  ['court', Array.from({ length: 13 }, (_, i) => [430 + Math.cos(i / 6 * PI) * 15.6, -410 + Math.sin(i / 6 * PI) * 15.6]), 2.6], ['to the palace', [[430, -394], [430, -350]], 6], ['to the gardens', [[445.6, -410], [462, -411], [476.5, -421.5], [485, -429], [500, -429.5]], 2.4],
+  ['to the ride', [[446, -411], [490, -453], [520, -456], [606, -454.5], [632, -452.5], [634, -440], [639, -430]], 2.4],
+  /* the palace's road, from one end to the other, and its four balconies over the river */
+  ['palace', [[430, -350], [430, 18]], 9], ...[[-259, 1], [-259, -1], [-71, 1], [-71, -1]].map(([z, s]) => ['balcony' + z + s, [[430, z], [430 + s * 20, z]], 3]),
+  /* down through the gardens, north of the water and south of it, by the maze's gate */
+  ['terraces n', TOP, 0.7], ['terraces s', mirror(TOP), 0.7], ['terraces', [[500, -411.5], [500, -392.5]], 1.4],
+  ['maze n', [[550, -428.4], [553.5, -430.5], [556.4, -432], [557, -435.5], [560.5, -438.3], [561.6, -434.5]], 0.3], ['maze s', [[550, -375.5], [553.5, -373.5], [556.5, -374.5], [557, -377.8], [561, -376]], 0.3],
+  ['past the maze', [[561, -376], [567, -378.4], [574.4, -379], [575.4, -384], [576, -392.4], [592, -393], [594.4, -394], [595.4, -389], [596, -380.6], [611, -381], [618, -384], [622.5, -387.4], [634.5, -387], [638, -392]], 0.7],
+  ['garden sea walk', [[640.5, -440], [640.5, -375]], 3.4],
+  /* the north quay under the bluff, and the two ways out to the market */
+  ['quay', [[128, -291.5], [163, -290.5], [181, -291], [200, -299.4], [232, -299.4], [262, -299.6], [300, -300.6], [316, -304], [348, -307.6], [360, -312], [398, -312.4], [421, -312.4]], 1.2], ['down to the quay', [[111.5, -384], [111, -330], [98, -315.5], [97, -310.5], [85.5, -300], [78.5, -299], [72.5, -296], [76, -294], [128, -291.5]], 1.2],
+  /* the south end of the palace's road, the mages' hill, and the stair to the basins */
+  ['south court', [[430, 18], [459, 49], [471.5, 63], [471, 126], [467.4, 131], [467.5, 233]], 2], ['up the hill', [[430, 18], [418, 31], [386, 61.8], [382.6, 64], [378, 71.5], [378, 95]], 1.8], ['the hill', [[378, 95], [401, 119], [403, 130], [402.5, 143], [400, 151], [390.5, 159], [344.5, 179.5]], 1.4],
+  ['to the basins', [[471, 126], [487, 124], [488.5, 121.6], [492.5, 119.4], [494, 112], [494.6, 103], [500.5, 102.4], [505, 99.5], [524, 99.5]], 0.8],
+  /* the basins: four streets, three lanes over the canals, the sea walk */
+  ['basin street 1', [[526, 25.2], [644, 25.2]], 2.4], ['basin street 2', [[524, 99.5], [644, 99.5]], 2.4], ['basin street 3', [[526, 173.2], [644, 173.2]], 2.4], ['basin street 4', [[530, 239], [541, 226], [544, 229], [557, 229.6], [566.5, 233], [576, 233.5], [583, 228.8], [600.5, 230], [607, 232.4], [617, 233], [621.5, 239], [646, 240]], 0.8],
+  ['lane a', [[540.2, 25.2], [540.2, 173.2]], 0.7], ['lane b', [[577, 25.2], [577.4, 48], [580, 52], [580, 73], [577.4, 78], [577.4, 120], [580, 125], [580, 173.2], [580.8, 220], [582, 228], [582, 240]], 0.7], ['lane c', [[624, 99.5], [624, 173.2], [622, 220], [622, 240]], 0.7],
+  /* Portclare: its one straight street and the quay it comes to */
+  ['port street', [[341, 603], [446, 708.6]], 3], ['port quay', [[443.6, 704], [443.6, 768]], 1.6], ['port square', [[372, 740], [371.4, 721], [368.4, 717], [368, 702.6], [352, 686], [350.4, 633], [343.4, 624.6], [343.4, 610.5], [341, 603]], 1.2],
+];
+
+/* ---------------- the places ---------------- */
+export const PLACES = {};
+const put = (id, x, z, yaw, more) => { PLACES[id] = { x, z, yaw, ...more }; };
+const Y = 36.07, SEAT = 0.49;
+/* the seats under the limes, two to a bench, looking out on the Avenue; and where one stops to talk between the trees */
+for (const s of [-1, 1]) for (let i = 1; i < 26; i += 2) { const x = 128.5 + i * 9, z = -410 + s * 7.3, k = s < 0 ? 'n' : 's'; if ((s < 0 && i === 5) || (s > 0 && i === 25)) continue; for (const [e, q] of [['a', -0.42], ['b', 0.42]]) put(k + i + e, x + q, z, s < 0 ? S : N, { y: Y, seat: SEAT, via: [[x + q, z - s * 0.9], [x + q, z - s * 1.8]] }); }
+for (const [i, x] of [146.5, 191, 218, 254, 300, 327, 362].entries()) { put('t' + i + 'a', x, -412.4 + (i % 3) * 2.4, E, {}); put('t' + i + 'b', x + 1.25, -412.2 + (i % 3) * 2.4, W, {}); }
+/* the two ends of the Avenue, so that a good part of them are walking the length of it under the sky */
+for (let i = 0; i < 7; i++) { put('west' + i, 119 + (i * 5) % 17, -414 + i * 1.3, W, {}); put('east' + i, 386 + (i * 3) % 11, -413.6 + i * 1.2, E, {}); }
+/* the kiosks' counters */
+for (const [k, x, s] of [['flowers', 173.5, -1], ['ices', 236.5, 1], ['pies', 290.5, -1], ['papers', 353.5, 1]]) put(k, x, -410 + s * 6.75, s < 0 ? N : S, { via: [[x, -410 + s * 5.4]] });
+/* shop doors along the walks; the fountain; the palace's gate */
+for (const [i, x] of [139, 183, 231, 263, 319, 365].entries()) { put('wn' + i, x, -422.7, N, {}); put('ws' + i, x + 4, -397.3, S, {}); }
+for (let i = 0; i < 12; i++) { const a = i / 12 * 2 * PI + 0.26, r = 10.9; put('f' + i, 430 + Math.cos(a) * r, -410 + Math.sin(a) * r, 0, { to: [430, -410] }); }
+put('gate a', 421.6, -357, S, {}); put('gate b', 438.4, -358, S, {}); put('gate c', 426.6, -368, E, {}); put('gate d', 427.9, -368, W, {});
+/* the palace's road: its balconies' rails, and where people stop */
+for (const [k, z] of [['e', -259], ['g', -71]]) for (const s of [-1, 1]) for (const [q, o] of [['a', -1.3], ['b', 1.3], ['c', 3.2]]) put('rail ' + k + (s > 0 ? 'e' : 'w') + q, 430 + s * 22.1, z + o, s > 0 ? E : W, { via: [[430 + s * 20, z + o * 0.8]] });
+put('road a', 425.4, -300, E, {}); put('road b', 426.7, -300, W, {}); put('road c', 434.6, -40, W, {}); put('road d', 433.2, -40, E, {});
+/* the gardens: the hedge garden, the hearts of the mazes, the sea walk's edge */
+put('terrace a', 499.6, -420, E, {}); put('terrace b', 499.6, -383, E, {}); put('terrace c', 499.6, -388.6, E, {}); put('long pool a', 536, -412.6, S, {}); put('long pool b', 537.4, -391, N, {});
+put('heart na', 561, -432.6, E, {}); put('heart nb', 562.2, -432.6, W, {}); put('heart sa', 560.3, -372, E, {}); put('heart sb', 561.5, -372, W, {});
+for (const [i, z] of [-434, -424, -409, -396, -383].entries()) put('sea ' + 'abcde'[i], 645.2, z, E, {});
+/* the north quay: rods over its edge, the net, the casks, the gangways */
+put('rod a', 330, -303.75, S, { y: 3.24, edge: true, via: [[330, -305]] }); put('rod b', 336.5, -304.4, S, { y: 3.24, edge: true, via: [[336.5, -305.6]] }); put('rod c', 232, -281.35, S, { y: 3.24, edge: true, via: [[232, -283]] });
+put('quay a', 325, -306, E, {}); put('quay b', 326.3, -306, W, {}); put('quay c', 404, -309.2, S, {}); put('quay d', 419, -309.2, S, {}); put('quay e', 262, -297.4, N, {}); put('quay f', 311, -302.8, N, {}); put('quay g', 415, -310, W, {}); put('quay h', 413.7, -310, E, {});
+/* the hill: before the University's doors; the south end of the palace's road */
+put('hill a', 405, 131, W, {}); put('hill b', 403.7, 131, E, {}); put('hill c', 403, 146, W, {}); put('hill d', 388, 160.4, N, {}); put('south a', 440, 27, E, {}); put('south b', 441.3, 27, W, {});
+/* the basins: the broad steps where the washing is done, the bridges' rails, the streets, the net loft's wall */
+for (const [i, x] of [598.6, 600.2, 603.4, 605].entries()) put('wash ' + 'abcd'[i], x, 162.4, N, { y: 0.6, kneel: true, via: [[x, 163.2], [x, 167.6]] });
+put('span a', 541.05, 61, E, {}); put('span b', 541.05, 63, E, {}); put('span c', 581.2, 136, E, { y: 5.01, via: [[580, 136]] }); put('span d', 625, 135, E, {}); put('basin a', 556, 98.6, E, {}); put('basin b', 557.3, 98.6, W, {}); put('basin c', 610, 174.4, E, {}); put('basin d', 611.3, 174.4, W, {}); put('basin e', 596, 26.4, E, {}); put('basin f', 597.3, 26.4, W, {}); put('basin g', 566, 231.4, N, {}); put('basin h', 634, 100.6, N, {}); put('basin i', 598, 229.4, E, {}); put('basin j', 599.3, 229.4, W, {});
+/* Portclare */
+put('port a', 445.4, 727, E, {}); put('port b', 438.6, 706.4, S, {}); put('port gate', 344.6, 611, W, {}); put('port c', 373, 737, E, {});
+
+/* ---------------- who ---------------- */
+export const PEOPLE = [];
+/* a day of stops, each as long after the last as the hours allow: [place, what they do there], from one hour to another, and home */
+const go = (home, look, from, to, stops, more) => { const n = stops.length; PEOPLE.push([home, look, [...stops.map(([p, d], i) => [from + (to - from) * i / n, p, d || null]), [to, 'home']], more || {}]); };
+const son = (home, look, lead, more) => PEOPLE.push([home, look, [], { with: lead, ...(more || {}) }]);
+
+/* the Avenue and the Court: the well-to-do taking the air, and those who work for them */
+go('158,-422', 'lady1', 8.6, 21, [['f2', 'look'], ['n9a', 'bench'], ['t2a', 'chat'], ['terrace a', 'look'], ['s7a', 'bench']], { carry: 'parasol' });
+go('198,-422', 'gent1', 8.6, 21, [['t0a', 'chat'], ['n9b', 'bench'], ['t2b', 'chat'], ['gate a', 'look'], ['s7b', 'bench']]);
+go('239,-422', 'lady2', 9.2, 20.4, [['wn2', 'look'], ['f5', 'look'], ['t4a', 'chat'], ['s15a', 'bench'], ['ws1', 'look']], { carry: 'parasol2' });
+go('283,-422', 'gent2', 9.4, 22.6, [['t4b', 'chat'], ['papers', 'talk'], ['n21a', 'read'], ['t5a', 'chat'], ['f8', 'look']]);
+go('326,-422', 'lady3', 7.9, 20.8, [['flowers', 'talk'], ['n15a', 'bench'], ['f1', 'look'], ['sea b', 'look'], ['t5b', 'chat']], { carry: 'parasol3' });
+go('367,-422', 'nurse1', 8.4, 18.5, [['f3', 'look'], ['s23a', 'bench'], ['ices', 'talk'], ['f6', 'look'], ['n19a', 'bench'], ['f10', 'look']]);
+son('367,-422', 'girl1', '367,-422');
+go('141,-397', 'mother1', 8.2, 19.2, [['pies', 'talk'], ['f9', 'look'], ['s11a', 'bench'], ['t1a', 'chat'], ['flowers', 'talk']], { carry: 'basket' });
+son('141,-397', 'boy1', '141,-397');
+go('185,-397', 'gent3', 7.6, 23.2, [['n3a', 'read'], ['t1b', 'chat'], ['gate c', 'chat'], ['rail ewa', 'rail'], ['t3a', 'chat']]);
+go('228,-397', 'maid1', 6.3, 19.5, [['flowers', 'talk'], ['ws2', 'sweep'], ['pies', 'talk'], ['wn3', 'look'], ['t6a', 'talk'], ['ws2', 'sweep']], { carry: 'basket', broom: true });
+go('272,-397', 'maid2', 6.5, 19.7, [['quay c', 'look'], ['ws4', 'sweep'], ['t6b', 'talk'], ['ices', 'talk'], ['ws4', 'sweep']], { carry: 'basket', broom: true });
+go('314,-397', 'footman1', 6.8, 22, [['gate b', 'arms'], ['t3b', 'talk'], ['wn4', 'arms'], ['gate d', 'chat'], ['wn1', 'arms']]);
+go('354,-397', 'lady4', 9, 20.2, [['terrace b', 'look'], ['long pool a', 'look'], ['f11', 'look'], ['s19a', 'bench'], ['ws5', 'look']], { carry: 'parasol2' });
+go('148,-375', 'porter1', 5.9, 18.4, [['ws0', 'lift'], ['quay e', 'lift'], ['ws3', 'lift'], ['wn0', 'lift'], ['t5a', 'talk']], { carry: 'sack' });
+go('199,-375', 'porter2', 6.1, 18.8, [['wn5', 'lift'], ['ws1', 'lift'], ['quay f', 'lift'], ['wn2', 'lift']], { carry: 'sack' });
+go('243,-375', 'watergirl', 5.8, 18.1, [['f0', 'fill'], ['wn1', 'talk'], ['f4', 'fill'], ['ws2', 'talk'], ['f7', 'fill'], ['wn3', 'talk'], ['f2', 'fill']], { carry: 'jar' });
+go('284,-375', 'watergirl2', 6.4, 18.6, [['f7', 'fill'], ['ws4', 'talk'], ['f5', 'fill'], ['wn4', 'talk'], ['f9', 'fill'], ['ws3', 'talk']], { carry: 'jar' });
+go('330,-375', 'old1', 8.8, 18.2, [['n23a', 'bench'], ['f6', 'look'], ['n23b', 'bench'], ['s21b', 'doze']], { old: true, carry: 'stick' });
+go('365,-375', 'old2', 9, 18, [['n23b', 'bench'], ['s21a', 'bench'], ['f8', 'look'], ['n21b', 'bench']], { old: true, carry: 'stick' });
+go('408,-475', 'gent4', 8, 22.4, [['f4', 'look'], ['rail eea', 'rail'], ['n17a', 'read'], ['t3b', 'chat'], ['terrace c', 'look']]);
+go('474,-475', 'lady5', 9.1, 20.6, [['long pool b', 'look'], ['heart sa', 'chat'], ['f3', 'look'], ['n17b', 'bench'], ['t6a', 'chat']], { carry: 'parasol' });
+go('153,-440', 'suitor', 9.1, 21.6, [['terrace c', 'look'], ['heart sb', 'chat'], ['s13a', 'bench'], ['t6b', 'chat'], ['f10', 'look']]);
+go('197,-440', 'baker1', 5.4, 17, [['pies', 'talk'], ['ws5', 'talk'], ['wn0', 'talk'], ['flowers', 'talk'], ['ws1', 'talk'], ['s9b', 'bench']], { carry: 'basket' });
+go('243,-440', 'sweeper', 5.2, 17.4, [['t0b', 'sweep'], ['t1a', 'sweep'], ['t2b', 'sweep'], ['t4a', 'sweep'], ['t5b', 'sweep'], ['f1', 'sweep'], ['gate a', 'sweep']], { broom: true });
+go('281,-440', 'gardener1', 6, 18, [['terrace a', 'hoe'], ['long pool a', 'hoe'], ['terrace b', 'hoe'], ['long pool b', 'hoe'], ['n5a', 'bench']].filter(([p]) => PLACES[p]), { tool: 'hoe' });
+go('328,-440', 'student1', 7.8, 23, [['hill a', 'chat'], ['s5a', 'read'], ['t0a', 'chat'], ['f5', 'look']], { carry: 'book' });
+go('149,-341', 'woman1', 6.6, 19, [['quay d', 'look'], ['wn3', 'talk'], ['t2a', 'talk'], ['ices', 'talk'], ['s3a', 'bench']], { carry: 'basket' });
+go('188,-339', 'woman2', 7, 19.4, [['quay g', 'talk'], ['flowers', 'talk'], ['n13a', 'bench'], ['ws0', 'talk'], ['t4b', 'talk']], { carry: 'basket' });
+go('226,-338', 'man1', 6.7, 21.8, [['t3a', 'talk'], ['quay h', 'talk'], ['pies', 'talk'], ['n11a', 'bench'], ['wn5', 'talk']]);
+go('268,-344', 'man2', 7.1, 22.2, [['wn2', 'talk'], ['f9', 'look'], ['t1b', 'talk'], ['quay c', 'look'], ['s17a', 'bench']]);
+go('137,-334', 'mother2', 8.5, 18.8, [['f0', 'look'], ['ices', 'talk'], ['n7a', 'bench'], ['f11', 'look'], ['pies', 'talk']]); son('137,-334', 'girl2', '137,-334');
+go('171,-333', 'priest', 7.4, 20, [['t2b', 'talk'], ['gate d', 'talk'], ['s25b', 'bench'], ['hill d', 'look'], ['wn4', 'talk']].filter(([p]) => PLACES[p]));
+/* and the rest of the Avenue's day: two by two, and one by one. Who stops where is rolled once, from a stream of its own */
+{
+  const R = rng('coast:folk:avenue'), H = [[118, -422], [128, -422], [148, -422], [168, -422], [188, -422], [208, -422], [218, -422], [228, -422], [250, -422], [262, -422], [295, -422], [306, -422], [316, -422], [336, -422], [346, -422], [356, -422], [131, -397], [151, -397], [161, -397], [175, -397], [195, -397], [207, -397], [218, -397], [238, -397], [250, -397], [261, -397], [283, -397], [293, -397], [304, -397], [325, -397], [335, -397], [345, -397], [364, -397], [160, -375], [210, -375], [255, -375], [296, -375], [346, -375]];
+  const seats = Object.keys(PLACES).filter((k) => /^[ns]\d+a$/.test(k)), halts = [0, 1, 2, 3, 4, 5, 6].map((i) => 't' + i), doors = [0, 1, 2, 3, 4, 5].flatMap((i) => ['wn' + i, 'ws' + i]), pick = (a) => a[Math.floor(R() * a.length)];
+  H.forEach(([x, z], i) => {
+    const home = x + ',' + z, two = i % 5 < 3, she = R() < 0.55, from = 7.8 + R() * 1.6, to = 18.4 + R() * 4, stops = []; let was = '';
+    for (let k = 0; k < 6; k++) { if (i % 3 && k % 2 === i % 2) { stops.push([(k + (i >> 1)) % 4 < 2 ? 'west' + i % 7 : 'east' + i % 7, 'look']); was = ''; continue; } const q = R(); let p, d; if (q < 0.3) { p = pick(seats); d = 'bench'; } else if (q < 0.62) { p = pick(halts) + (two ? 'a' : pick(['a', 'b'])); d = two ? 'chat' : 'look'; } else if (q < 0.8) { p = pick(doors); d = 'look'; } else if (q < 0.9) { p = pick(['flowers', 'ices', 'pies', 'papers']); d = 'sell'; } else { p = 'f' + Math.floor(R() * 12); d = 'look'; } if (p === was) continue; was = p; stops.push([p, d]); }
+    go(home, (she ? 'walkw' : 'walkm') + (i % 8), from, to, stops, she && i % 3 === 0 ? { carry: pick(['parasol', 'parasol2', 'parasol3']) } : !she && i % 7 === 2 ? { carry: 'stick' } : {});
+    if (two) son(home, (R() < 0.5 ? 'walkw' : 'walkm') + ((i * 3 + 5) % 8), home, i % 10 === 1 ? { carry: 'basket' } : {});
+  });
+}
+/* children by themselves: round and round the fountain */
+for (const [i, look] of ['boy2', 'girl3', 'boy3', 'girl4'].entries()) go(['243,-375', '330,-375', '268,-344', '408,-475'][i], look, 8.7 + i * 0.1, 18.6, Array.from({ length: 22 }, (_, k) => ['f' + ((k * (i % 2 ? 7 : 5) + i * 3) % 12), k % 3 ? 'play' : 'splash']), { child: true, quick: 1.75 });
+/* the palace's road: clerks, footmen, those come to look, and a few at the balconies' rails when a ship goes under */
+go('377,-475', 'clerk1', 7.2, 18.6, [['gate c', 'talk'], ['road a', 'talk'], ['south a', 'talk'], ['rail gwa', 'rail']], { carry: 'book' });
+go('377,-475', 'clerk2', 7.4, 18.9, [['gate d', 'talk'], ['road b', 'talk'], ['south b', 'talk'], ['rail gwb', 'rail']], { carry: 'book' });
+go('474,-475', 'envoy', 8.4, 20.5, [['road d', 'chat'], ['rail eeb', 'rail'], ['gate b', 'arms'], ['rail gea', 'rail']]);
+go('408,-475', 'lady6', 8.6, 20.3, [['road c', 'chat'], ['rail eec', 'rail'], ['f4', 'look'], ['rail geb', 'rail']], { carry: 'parasol3' });
+go('377,-475', 'footman2', 6.6, 21.3, [['road b', 'talk'], ['south b', 'arms'], ['gate a', 'arms'], ['road d', 'talk']]);
+go('340,-488', 'gent5', 8.2, 21.7, [['rail ewb', 'rail'], ['road c', 'chat'], ['t5a', 'chat'], ['rail ewc', 'rail']]);
+go('340,-488', 'lady7', 8.3, 21.4, [['rail ewa', 'rail'], ['road d', 'chat'], ['t5b', 'chat'], ['rail eea', 'rail']], { carry: 'parasol2' });
+go('354,-397', 'merchant1', 7.3, 20.1, [['road a', 'talk'], ['quay g', 'talk'], ['rail gec', 'rail'], ['gate b', 'arms']]);
+go('407,94', 'student2', 7.9, 22.8, [['hill b', 'chat'], ['rail gwc', 'rail'], ['south a', 'chat'], ['hill c', 'look']], { carry: 'book' });
+go('424,117', 'scholar1', 8, 21.5, [['hill c', 'look'], ['south b', 'chat'], ['hill b', 'chat'], ['road c', 'talk']], { carry: 'book' });
+go('424,147', 'student3', 8.3, 23.4, [['south a', 'chat'], ['hill a', 'chat'], ['rail geb', 'rail'], ['hill d', 'look']]);
+/* the gardens, and down to the sea */
+go('440,-475', 'lady8', 9, 19.8, [['sea a', 'look'], ['terrace a', 'look'], ['heart na', 'chat'], ['sea d', 'look']], { carry: 'parasol' });
+go('440,-475', 'gent6', 8.9, 20, [['sea c', 'look'], ['long pool b', 'look'], ['heart nb', 'chat'], ['sea e', 'look']]);
+go('473,-475', 'gardener2', 6.2, 18.3, [['long pool b', 'hoe'], ['terrace c', 'hoe'], ['long pool a', 'hoe'], ['terrace a', 'hoe']], { tool: 'hoe' });
+/* the north quay */
+go('272,-397', 'sailor1', 5.6, 22.5, [['quay a', 'talk'], ['quay e', 'lift'], ['quay g', 'talk'], ['quay b', 'talk'], ['quay d', 'look']]);
+go('314,-397', 'sailor2', 5.7, 22.7, [['quay b', 'talk'], ['quay f', 'lift'], ['quay h', 'talk'], ['quay a', 'talk']]);
+/* the basins: sailors, washerwomen, carriers, two on a bridge's rail, children */
+go('530,48', 'washer1', 6.2, 18, [['wash a', 'wash'], ['basin a', 'talk'], ['wash b', 'wash'], ['basin h', 'hang']], { carry: 'basket' });
+go('585,48', 'washer2', 6.3, 18.1, [['wash b', 'wash'], ['basin b', 'talk'], ['wash c', 'wash'], ['basin h', 'hang']], { carry: 'basket' });
+go('558,76', 'washer3', 6.8, 17.6, [['wash d', 'wash'], ['basin g', 'hang'], ['wash a', 'wash']], { carry: 'basket' });
+go('596,76', 'sailor3', 6.6, 23.4, [['span a', 'rail'], ['basin e', 'talk'], ['span c', 'rail'], ['basin c', 'talk']]);
+go('641,76', 'sailor4', 6.9, 23.6, [['span b', 'rail'], ['basin f', 'talk'], ['basin i', 'talk'], ['basin d', 'talk']]);
+go('556,122', 'docker1', 5.7, 18.2, [['basin g', 'lift'], ['basin a', 'talk'], ['basin c', 'talk'], ['basin h', 'lift']], { carry: 'sack' });
+go('597,122', 'docker2', 5.8, 18.4, [['basin h', 'lift'], ['basin b', 'talk'], ['basin g', 'lift'], ['basin d', 'talk']], { carry: 'sack' });
+go('641,122', 'fishwife1', 5.5, 17.8, [['basin c', 'talk'], ['basin e', 'talk'], ['basin i', 'talk'], ['basin a', 'talk']], { carry: 'basket' });
+go('560,150', 'woman3', 6.9, 19.3, [['basin d', 'talk'], ['span d', 'rail'], ['basin f', 'talk'], ['basin j', 'talk']], { carry: 'jar' });
+go('637,150', 'oldsailor1', 8, 19, [['span d', 'rail'], ['basin j', 'talk'], ['span c', 'rail']], { old: true, carry: 'stick' });
+go('558,196', 'mother3', 7.8, 18.7, [['basin i', 'talk'], ['wash c', 'wash'], ['basin b', 'talk']]); son('558,196', 'boy4', '558,196');
+go('596,196', 'sailor5', 7, 23.8, [['basin f', 'talk'], ['basin j', 'talk'], ['span a', 'rail'], ['basin e', 'talk']]);
+/* Portclare, nearly empty: a woman with a jar, a fisherman, one who looks at the sea */
+go('434,711', 'woman4', 7.2, 18.4, [['port c', 'fill'], ['port b', 'talk'], ['port c', 'fill']], { carry: 'jar' });
+go('434,747', 'oldsailor2', 7.6, 19.4, [['port b', 'talk'], ['port a', 'look'], ['port gate', 'look']], { old: true, carry: 'stick' });
+/* after midnight: a watchman with his lantern, and one who has had enough */
+PEOPLE.push(['341,-440', 'watchman', [[1.2, 'f3', 'arms'], [2.6, 't1a', 'arms'], [4, 'gate a', 'arms'], [5.6, 'home'], [21.4, 't4b', 'arms'], [22.9, 'f8', 'arms']], { lantern: true }]);
+PEOPLE.push(['183,-397', 'drunk', [[2.4, 't2a', 'sway'], [3.6, 's7b', 'doze'], [8.2, 'home'], [21.2, 'n15b', 'doze'], [23.4, 't4a', 'sway']], { sway: true, old: true }]);
+
+/* ---------------- those who keep to one spot ----------------
+   `stay`: { x, z, yaw } in the region or, with `raft`, on one of the market's rafts in its own frame; `seat` how high they sit;
+   `at` the hours, [from, to] */
+const stay = (look, does, at, spot, more) => PEOPLE.push(['-', look, [], { stay: { at, does, ...spot }, ...(more || {}) }]);
+export const KEEPERS = ['stall1', 'stall2', 'stall3', 'stall4', 'stall5', 'stall6'], BUYERS = ['maid2', 'man1', 'woman1', 'merchant1', 'woman2', 'sailor2', 'fishwife1', 'lady2', 'woman3', 'man2'];
+for (let n = 0; n < 23; n++) {
+  if (n === 10) continue; const r = Math.floor(n / 7), i = n % 7, way = n > 20 ? -1 : r === 1 ? 1 : r === 2 ? -1 : i % 2 ? 1 : -1, hz = n > 20 ? 5.4 : r ? 4 : 3.5, z = -way * hz * 0.36, to = way > 0 ? S : N, fro = way > 0 ? N : S;
+  stay(KEEPERS[(n * 5) % 6], n % 4 === 3 ? 'arms' : 'sell', [6.4 + (n % 5) * 0.2, 18.6 + (n % 4) * 0.3], { raft: 'raft-' + n, x: (n % 3 - 1) * 0.7, z: z - way * 0.98, yaw: to });
+  if (n % 4 !== 3) stay(BUYERS[(n * 3) % 10], 'sell', [7.4 + (n % 3) * 0.5, 17.4 + (n % 5) * 0.3], { raft: 'raft-' + n, x: (n % 3 - 1) * 0.7 + 0.25, z: z + way * 0.95, yaw: fro }, n % 2 ? { carry: 'basket' } : {});
+  if (n % 5 === 1) stay(BUYERS[(n * 7 + 4) % 10], 'look', [8 + (n % 3) * 0.4, 16.6], { raft: 'raft-' + n, x: (n % 3 - 1) * 0.7 - 1.15, z: z + way * 1.05, yaw: fro });
+}
+/* the open raft's tables, and three in boats */
+for (const [i, [x, z, yaw, look]] of [[-3.45, -0.6, E, 'sailor1'], [-1.55, -0.5, W, 'man2'], [-3.45, 0.5, E, 'docker1'], [1.55, 0.2, E, 'merchant1'], [3.45, 0.3, W, 'woman2'], [3.45, -0.7, W, 'sailor3']].entries()) stay(look, 'meal', i < 3 ? [7, 21] : [11, 22], { raft: 'raft-10', x, z, yaw, seat: 0.48 });
+stay('boatman1', 'bench', [6, 19], { raft: 'boat-0', x: 0, z: 1.2, yaw: N, seat: 0.34 }); stay('boatman2', 'doze', [10, 17], { raft: 'boat-3', x: 0, z: 1.2, yaw: N, seat: 0.34 }); stay('docker2', 'lift', [6.5, 16.5], { raft: 'barge-0', x: 0, z: 3.9, yaw: E });
+/* the kiosks' keepers, inside their counters */
+for (const [i, [x, s]] of [[173.5, -1], [236.5, 1], [290.5, -1], [353.5, 1]].entries()) stay(KEEPERS[(i * 2 + 1) % 6], 'sell', [7, 20.5], { x, z: -410 + s * 8.45, yaw: s < 0 ? S : N, y: Y });
+/* rods over the quay's edge */
+stay('angler1', 'fish', [5.6, 11.8], { x: 330, z: -303.75, yaw: S, y: 3.24, edge: 0.02 }); stay('angler2', 'fish', [6.4, 19.2], { x: 336.6, z: -304.45, yaw: S, y: 3.24, edge: 0.02 }); stay('boyfish', 'fish', [8, 18], { x: 337.7, z: -304.5, yaw: S, y: 3.24, edge: 0.02 }, { child: true });
+stay('angler1', 'fish', [5.4, 19], { x: 646.0, z: -416, yaw: E, y: 3.07, edge: 0.02 });
+/* in the fields: at the hoe and the reaping, at the threshing floor, the press and the well; one at each mill; a shepherd */
+const FIELD = [6, 18.6], hand = (look, x, z, yaw) => stay(look, 'hoe', FIELD, { x, z, yaw }, { tool: 'hoe' });
+hand('hand1', -91, 214, 1.2); hand('hand2', -89.4, 218, 1.2); hand('hand3', -88, 222.5, 1.3); hand('hand4', -128, -484, 0.6); hand('hand2', -205, 158, 2.4); hand('hand5', -207, 154, 2.3); hand('hand1', -274, 322, 0.2); hand('hand4', -271, 325, 0.3); hand('hand3', -226, -254, 1.9); hand('hand5', -229, -250, 2);
+stay('hand6', 'talk', FIELD, { x: -181.5, z: 275.6, yaw: 0.6 }); stay('hand5', 'talk', FIELD, { x: -182.2, z: 274.5, yaw: 0.6 + PI }); stay('woman1', 'talk', [6, 12], { x: 112.4, z: 437.6, yaw: 0.8 }, { carry: 'jar' }); stay('woman3', 'talk', [6, 12], { x: 111.6, z: 438.6, yaw: 0.8 + PI });
+for (const [i, [x, z]] of [[-60, -650], [40, -690], [140, -730], [170, 470], [-230, 430]].entries()) stay(['miller1', 'miller2'][i % 2], i % 2 ? 'arms' : 'lift', [6, 18.4], { x: x + 6.2, z: z + 4.2, yaw: 2.3 });
+stay('shepherd', 'arms', [5.6, 19.6], { x: -446, z: -368, yaw: 1.2 + PI }, { carry: 'crook' });
+/* the old men of Portclare, on their bench by the water */
+export const BENCH = { x: 440.6, z: 722, yaw: E, y: 2.75 };
+for (const [i, o] of [-0.62, 0.04, 0.7].entries()) stay(['old3', 'oldsailor1', 'old4'][i], i === 1 ? 'doze' : 'bench', [7.6 + i * 0.3, 20 - i * 0.6], { x: BENCH.x, z: BENCH.z + o, yaw: E, y: BENCH.y, seat: 0.47 }, { old: true });

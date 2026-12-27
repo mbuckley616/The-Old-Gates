@@ -1,0 +1,77 @@
+/* The Gilded Coast's people as they go about (Session 3736): Ironhaven's crowd (ironhaven-folk-crowd.js, whose head says how it
+   works) with a plan of its own, and one thing more, those who keep to one spot. A stayer has no way to walk: they are there for
+   some hours, and come and go only when nobody is within `SEEN` of them or the hour itself has been moved. One on a raft is
+   carried by it, so they rise and lean with the water as you do */
+import { G } from '../game/ctx.js';
+import { Townsfolk } from './ironhaven-folk-crowd.js';
+import { along } from './ironhaven-folk-ways.js';
+import { thing } from './ironhaven-folk-body.js';
+import { WAYS, PLACES, PEOPLE } from './coast-folk-plan.js';
+import { lookName, PROPS, SEATED } from './coast-folk-body.js';
+import { FLEET } from './coast-river-raft.js';
+
+const SEEN = 110, _a = new THREE.Vector3(), _d = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), _w = {}, REST = { eased: true, total: 0, way: [[0, 0]] };
+const within = (h, [a, b]) => (a <= b ? h >= a && h < b : h >= a || h < b);
+
+/* every house the kit has laid in the region */
+function houses() { const H = []; G.scene.traverse((o) => { if (o.name === 'coast:kit:watch' && o.quarters) for (const D of o.quarters) for (const h of D.houses) if (h.stoop) H.push(h); }); return H; }
+/* its door: a house over an arcade has it at the back of the arcade (the kit's `zs[0]`) */
+function doorOf(h) {
+  const f = (lx, lz) => [h.x + lx * h.cs + lz * h.sn, h.z - lx * h.sn + lz * h.cs], s = h.stoop, z = h.zf + (h.zs ? h.zs[0] : 0), a = f(s.x, z - 0.95), b = f(s.x, z), c = f(s.x, z + s.tread * s.n + 0.6), m = f(s.x, z - 0.17);
+  return { x: a[0], z: a[1], y: h.F, hide: true, via: [b, c], yaw: h.yaw, leaf: { x: m[0], z: m[1], y: h.F, yaw: h.yaw, w: h.dw, h: h.dh, paint: h.cDoor || h.cPaint } };
+}
+/* a home is the house whose door is nearest to where the plan says it is */
+function doors() {
+  const H = houses().map((h) => ({ h, x: h.x + h.stoop.x * h.cs + h.zf * h.sn, z: h.z - h.stoop.x * h.sn + h.zf * h.cs })), out = { '-': { x: 430, z: -410, y: 36, hide: true } };
+  for (const [home] of PEOPLE) { if (out[home]) continue; const [x, z] = home.split(',').map(Number); let b = null, bd = 1e9; for (const q of H) { const d = Math.hypot(q.x - x, q.z - z); if (d < bd) { bd = d; b = q; } } out[home] = b ? doorOf(b.h) : { x, z, hide: true }; }
+  return out;
+}
+const PLAN = { pre: 'coast', where: 'coast', name: 'coast:folk', WAYS, PLACES, PEOPLE: PEOPLE.map(([h, look, ...r]) => [h, lookName(look), ...r]), DECKS: [[406, 454, -214, -116, 44.7], [577, 583, 50, 74, 5.2], [577, 583, 124, 148, 5.2], [537.5, 543, 50, 74, 5.2], [537.5, 543, 124, 148, 5.2], [414, 446, -360, 22, 36.5], [406, 454, -270, -248, 36.5], [406, 454, -82, -60, 36.5], [110, 480, -325, -278, 3.7], [628, 648, -450, -350, 3.7], [500, 666, 14, 290, 4.1], [430, 460, 690, 776, 3.2]], rounds: 'coast-', guards: false, doors };
+
+export class Coastfolk extends Townsfolk {
+  constructor(B, zone) {
+    super(B, zone, PLAN); this.stayers = [];
+    for (const c of this.people) {
+      const s = c.o.stay; if (!s) continue; c.stay = s; c.in = null; const id = 'stay:' + c.i, spot = c.place = { id, x: s.x, z: s.z, yaw: s.yaw, seat: s.seat, edge: s.edge }; if (s.y !== undefined) spot.y = s.y;
+      if (s.raft) { s.deck = FLEET.find((f) => f.id === s.raft); if (!s.deck) throw new Error('no raft ' + s.raft); }
+      this.at[id] = spot; c.leg = { from: id, to: id, does: s.does, r: REST }; this.stayers.push(c);
+    }
+  }
+  /* as Ironhaven's, but nobody but the watchman and his like sets out before it is light, however far they have to go */
+  times() {
+    for (const c of this.people) { const L = c.legs; if (!L.length) continue; let was = c.o.lantern || c.o.sway ? -9 : 5.1 + (c.i % 12) * 0.09; for (const g of L) { const t = this.way(c, g).total / c.pace / 100; g.at = Math.max(g.due - t, was); was = g.at + t + (c.o.child ? 0.06 : 0.2); } c.over = was - 24 - L[0].at; }
+  }
+  place(c, hour) {
+    const s = c.stay; if (!s) { const q = super.place(c, hour); if (q && c.o.sway && !q.there && !q.hide && q.left > 2 && q.m > 2) { const k = 0.4 * Math.sin(this.t * 0.8); q.x += q.dz * k; q.z -= q.dx * k; } return q; }
+    const want = within(hour, s.at), q = c.slot || (c.slot = { k: 0, raw: 0, dx: 0, dz: 0, m: 99, left: 0, r: REST, there: true }), S = c.place;
+    if (c.in === null || this.leap || !(c.d < SEEN)) c.in = want;
+    if (s.deck) { const D = s.deck.deck; D.world(s.x, s.deck.top, s.z, _a); S.x = _a.x; S.y = _a.y; S.z = _a.z; S.yaw = s.deck.yaw + s.yaw; }
+    q.leg = c.leg; q.A = q.B = S; q.x = S.x; q.z = S.z; q.hide = !c.in; return q;
+  }
+  update(dt) { const h = G.sky.hour; this.leap = this.hour < 0 || Math.abs(((h - this.hour + 36) % 24) - 12) > 0.05; super.update(dt); }
+  /* the floor under one who is seen on their way for the first time: found by going over it from where they set out, since much here is built
+     over other ground, and a stair, a bridge or the palace's road is not to be told from what lies under it by the land's height */
+  footing(c, x, z, y) {
+    if (y !== null || c.stay || !c.leg || c.m < 1.2 || c.left < 1.2) return super.footing(c, x, z, y); const r = c.leg.r, A = this.at[c.leg.from]; along(r, 0, _w); let h = this.stand(_w.x, _w.z, A);
+    for (let m = 0.4; m < c.m; m += 0.4) { along(r, m, _w); h = this.lend(_w.x, _w.z, () => this.zone.groundAt(_w.x, _w.z, h)); } return this.zone.groundAt(x, z, h);
+  }
+  seat(c) { if (!c.there || !c.spot) return null; return c.spot.kneel ? 0 : c.spot.edge !== undefined ? c.spot.edge : c.spot.seat !== undefined ? c.spot.seat : super.seat(c); }
+  rest(c) {
+    const S = c.spot; if (S.seat === undefined && S.edge === undefined && !S.kneel) return super.rest(c); const r = c.sat2 || (c.sat2 = { kind: 'sit', k: 1, h: 0, pose: null }), how = S.kneel ? SEATED.kneel : S.edge !== undefined ? SEATED.edge : SEATED.chair;
+    r.h = S.kneel ? 0 : S.edge !== undefined ? S.edge : S.seat; if (r.how !== how) { r.how = how; r.pose = (P, A, e, h, hy) => { const y = how(P, A, e, h, hy); c.dy = y - 0.98; return y; }; } return r;
+  }
+  make(c) {
+    super.make(c); c.props = []; const does = new Set(c.stay ? [c.stay.does] : c.day.map((d) => d[2]));
+    for (const k in PROPS) if (does.has(k)) { const m = thing(PROPS[k]); m.visible = false; c.rig.root.add(m); c.props.push({ k, m }); } return c;
+  }
+  body(c, dt, p, night) {
+    super.body(c, dt, p, night); if (!c.props.length) return; const on = c.there && c.scared <= 0 ? c.does : null, H = c.anim.cur;
+    for (const { k, m } of c.props) {
+      m.visible = k === on; if (!m.visible) continue; const r = H.rh, l = H.lh;
+      if (k === 'fish') { m.position.copy(r); m.rotation.set(0, 0, 0); } else if (k === 'sweep') { m.position.copy(r); _d.copy(r).sub(l).normalize(); m.quaternion.setFromUnitVectors(UP, _d); }
+      else { m.position.copy(r).add(l).multiplyScalar(0.5); if (k === 'read') m.rotation.set(-0.9, 0, 0); else { m.position.y += 0.02; m.rotation.set(-0.35, 0, 0); } }
+      /* a jar being filled is the one that is carried: it is not on the shoulder as well */
+      if (k === 'fill') for (const q of c.things) if (q.kind === 'jar') q.m.visible = false;
+    }
+  }
+}
