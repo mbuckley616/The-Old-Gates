@@ -31,6 +31,7 @@ export class Wake {
       fnormal: 'normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);', fcolor: /* glsl */`{ vec2 q_ = vec2(vFoam.x * 0.9, vFoam.y * 14.0 - uRun); float n_ = texture2D(noiseTex, q_ * vec2(0.35, 0.085)).r * 0.6 + texture2D(noiseTex, q_ * vec2(0.9, 0.31)).g * 0.4; float bow_ = exp(-pow((vFoam.y + 0.9) / 0.22, 2.0)), k_ = (1.0 - vFoam.x) * (0.62 + 0.6 * bow_) * uWay; diffuseColor.a = clamp(smoothstep(0.8 - 0.7 * k_, 1.02 - 0.5 * k_, n_ + 0.2) * min(1.0, k_ * 2.0), 0.0, 1.0) * 0.9; if (diffuseColor.a < 0.01) discard; }` });
     this.side = new THREE.Mesh(h, m); this.side.renderOrder = 6; this.side.name = 'ship:side'; this.group.add(this.back, this.side);
   }
+  shift(x, z) { for (const q of this.trail) { q.x += x; q.z += z; } }   /* (game/crossing.js; Session 3789) */
   clear() { this.trail.length = 0; this.g.setDrawRange(0, 0); }
   /* x, z, yaw: where she is; `sx`, `sz` her stern; `v` her speed */
   update(dt, x, z, yaw, sx, sz, v) {
