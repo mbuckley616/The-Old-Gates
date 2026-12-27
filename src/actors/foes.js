@@ -47,6 +47,7 @@ import { HERMITAGE, hermitAt } from '../world/hermitage.js';   /* the hermit's g
 import { MILL, millRound } from '../world/mill.js';   /* the old windmill, on a line of its own (Session 3504) */
 import { QUARRY, at as quarryAt } from '../world/quarry.js';   /* the old quarry, on a line of its own (Session 3550) */
 import { parking, pressed } from './clearing.js';
+import { chainPick, chainActing } from './wardenchain.js';   /* the Warden's runs of two and three swings (Session 3807), on a line of its own */
 import { cornered, struck, footing } from './cornered.js';   /* an archer at arm's length (Session 3666), on a line of its own */
 import { ENGINE, engineAt } from '../world/engine.js';   /* the old war engine and the basalt columns, on a line of its own (Session 3634) */
 import { columnsAt } from '../world/columns.js';
@@ -414,7 +415,7 @@ export const KINDS = {
   /* the cave troll (Session 3400): its body, its blows and its mind are its own, in actors/troll.js. Made only where
      the jump-in `troll` sets its flag */
   troll: TROLL,
-  warden: { hp: 480, power: 15, posture: 150, armor: 0.18, radius: 0.74, height: 3.0, mass: 4, scale: 1.66, walk: 1.5, run: 3.7, fight: 2.0, turn: 3.4, sight: 27, leash: 48, keep: 4.6, gap: [0.9, 1.7], moves: ['w_sweep', 'w_back', 'w_slam', 'w_charge'], poise: 1, staggerDur: 3.2, idle: 'stand', voice: 'boss_roar', bloodless: true, metal: true, name: 'The Warden of the North Door', unique: true, boss: true, parked: { within: 3.6, swung: 1.6, secs: 9, cools: 1, knocks: 3, knock: 1.2, keeps: 0.5, earned: 1, missed: 1.5, steady: 5, trade: 1.8, shot: 2.2 } /* (against one who only clicks: Michael's A on #3105; Session 3613. `keeps` 1 to 0.5 and `trade` 1.5 to 1.8 in Session 3791: one who stopped at arm's length before clicking broke his footing and won every time) */, loot: [['warden_brand', 1], ['ember', 1, 3]], gold: [120, 120] },
+  warden: { acting: chainActing /* (his chains: actors/wardenchain.js; Session 3807) */, hp: 480, power: 15, posture: 150, armor: 0.18, radius: 0.74, height: 3.0, mass: 4, scale: 1.66, walk: 1.5, run: 3.7, fight: 2.0, turn: 3.4, sight: 27, leash: 48, keep: 4.6, gap: [0.9, 1.7], moves: ['w_sweep', 'w_back', 'w_slam', 'w_charge'], poise: 1, staggerDur: 3.2, idle: 'stand', voice: 'boss_roar', bloodless: true, metal: true, name: 'The Warden of the North Door', unique: true, boss: true, parked: { within: 3.6, swung: 1.6, secs: 9, cools: 1, knocks: 3, knock: 1.2, keeps: 0.5, earned: 1, missed: 1.5, steady: 5, trade: 1.8, shot: 2.2 } /* (against one who only clicks: Michael's A on #3105; Session 3613. `keeps` 1 to 0.5 and `trade` 1.5 to 1.8 in Session 3791: one who stopped at arm's length before clicking broke his footing and won every time) */, loot: [['warden_brand', 1], ['ember', 1, 3]], gold: [120, 120] },
 };
 
 /* What the one that leads a roaming pack carries besides its kind's own, by the tier of the place it roams (backlog
@@ -633,6 +634,7 @@ export class Foe extends Actor {
        is shut still; or it has pressed on something solid a while. And it has a blow that reaches from where it stands */
     const st = this.stood;
     if (this.balk > BALK.soon || (this.whiffs && st && Math.hypot(tg.pos.x - st.x, tg.pos.z - st.z) < BALK.stood && this.shut(tg))) { const far = this.reaching(d, tg); if (far) return far; }
+    const run = this.type === 'warden' && chainPick(this, d, tg); if (run) return run;   /* (Session 3807) */
     /* a kind with a mind of its own orders its own blows (the bear, actors/bear.js) */
     if (this.k.beast) return this.k.beast.pick(this, d, tg);
     const R = rng('ai:' + this.id + ':' + this.swingN), reach = d - tg.radius;
