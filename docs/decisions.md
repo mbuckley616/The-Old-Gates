@@ -6,6 +6,11 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Falls hurt enemies (systems, 2026-12-26, 19:30 UTC; the control room)
+**Should falls hurt enemies?** (DECISION #3163; Session 3653.) A, yes, the same as for you: short drops cost nothing, long ones can
+kill, and knocking someone off a ledge can win a fight; B, only outlaws and undead; C, no.
+**Michael:** A (a tap, no note). *Built:* Session 3693.
+
 ### Everyone in the new look, and a camera that stays put (local, 2026-12-26, 21:58 to 22:04 UTC; the control room)
 **Should I switch everyone over now?** (Session 3676: men's longer, deeper jaws and the rounder smile.)
 **Michael:** Yes (a tap, no note). *Built:* Session 3674.

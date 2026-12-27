@@ -17,7 +17,7 @@
 // THE EDGE. One who keeps a post is on a wall, a gallery, a roof. He does not walk off it, back off it or let himself be
 // leaned off it, and a light blow only brings him to it (`footing`, asked each frame before he is moved). A heavy one
 // (a move's `big`: a held blow, the last of a run) carries him over, and so does his own shove when nobody is there to stop it.
-// What a fall costs him is not here: he goes over and he lands.
+// What a fall costs him is the rule everyone has (`onLand`, actors/foes.js; Session 3693).
 //
 // LOOKING OUT. One at a post does not notice one who stands below the level of his feet, behind him and near: so he is come
 // up on over the edge, and is not found already waiting.
