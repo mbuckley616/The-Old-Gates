@@ -153,6 +153,7 @@ export const THINGS = {
   'vault-floor': { drain: 1, jump: 'ironhaven-vault-bridge', thick: 3, x: -5, z: 39, r: 16, under: 20 },
   'vault-pillars': { drain: 1, jump: 'ironhaven-vault-well', thick: 3, x: 8, z: 94, r: 17, under: 12 },
   'vault-well': { drain: 1, jump: 'ironhaven-vault-well', thick: 3, x: -13.5, z: 105.5, r: 8, under: 12 },
+  'vault-heart': { drain: 1, jump: 'vault-gate-b', thick: 3, x: 49, z: 25, r: 19, under: 24, top: 30 },
   'vault-ledge': { drain: 1, jump: 'ironhaven-vault-well', thick: 3, x: -13.5, z: 112, r: 8, under: 35, top: 12 },
   /* its round wall, foot to roof, at eight places round it (Session 3649) */
   'vault-wall-e': { drain: 1, jump: 'ironhaven-vault', thick: 3, x: 62, z: 8, r: 12, under: 24 },
