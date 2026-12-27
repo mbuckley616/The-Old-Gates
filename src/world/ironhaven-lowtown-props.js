@@ -52,7 +52,7 @@ function draw(M, fine, zone, lamps, D, L) {
     for (let k = 0; k < nst; k++) { const x0 = x - S.hx - 0.25 + (2 * S.hx + 0.5) * k / nst, x1 = x - S.hx - 0.25 + (2 * S.hx + 0.5) * (k + 1) / nst; M.ink(k % 2 ? a : b, SURF.plain, 0.06);
       Q([x0, front, zf + look * 0.45], [x1, front, zf + look * 0.45], [x1, hi, zb], [x0, hi, zb], [0, 1, look], 0.95, 0.95, 1, 1); Q([x0, front - 0.02, zf + look * 0.45], [x1, front - 0.02, zf + look * 0.45], [x1, hi - 0.02, zb], [x0, hi - 0.02, zb], [0, -1, -look], 0.7, 0.7, 0.75, 0.75);
       if (fine) { M.ink(k % 2 ? a : b, SURF.cloth, 0.06).cloth([x0, front, zf + look * 0.45], [x1, front, zf + look * 0.45], [x1, front - 0.3, zf + look * 0.45], [x0, front - 0.3, zf + look * 0.45], 0.25); } }
-    if (!fine) { M.ink(C.oak2, SURF.plain, 0.05).box(x, (lo + cy) / 2, z, S.hx, (cy - lo) / 2, S.hz * 0.6); continue; }
+    if (!fine) { M.ink(C.oak2, SURF.plain, 0.05).box(x, (lo + cy) / 2, z + look * 0.35, S.hx, (cy - lo) / 2, 0.55); continue; }
     /* four posts, two rails, the counter on trestles, a back shelf */
     M.ink(C.oak2, SURF.wood, 0.06); for (const ex of [-1, 1]) { M.box(x + ex * S.hx, (lo + front) / 2, zf, 0.05, (front - lo) / 2, 0.05, 0, 1, 2).box(x + ex * S.hx, (lo + hi) / 2, zb, 0.05, (hi - lo) / 2, 0.05, 0, 1, 2); }
     M.box(x, front - 0.04, zf, S.hx, 0.04, 0.04).box(x, hi - 0.04, zb, S.hx, 0.04, 0.04);

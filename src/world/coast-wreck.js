@@ -4,6 +4,7 @@
      coast-wreck-sands.js   the beach: other ships' bones, wet sand, three masts, and what is solid
      coast-wreck-body.js    the ship and the crab, as one mesh on joints
      coast-wreck-crab.js    how it stands, and how it fights
+     coast-wreck-deck.js    what of it is stood on, and how it carries who is (Session 3796)
      coast-wreck-sounds.js  how it is heard
    On an ordinary day the wreck lies on the sands and is a wreck: nothing wakes it. The world's flag `coast_wreck`, set by the
    jump-ins alone, puts the fight there; `coast_wreck_tipped` finds it already on its side. */
