@@ -25,6 +25,7 @@ import { sweep } from './game/combat.js';
 import { buildVale, tickDoors } from './world/build.js';
 import { buildHall } from './world/hall.js';
 import { buildCrypt } from './world/crypt.js';
+import { buildWays } from './world/cryptways.js';   /* what opens in it (Session 3785) */
 import { roomAt } from './world/layout.js';
 import { Shelter } from './world/shelter.js'; import './world/shelter-places.js';   /* under a roof it does not rain (Session 3519) */
 import { Burned } from './world/burned.js';   /* the village burned, where the world's flag says so (Session 3687), on a line of its own */
@@ -122,7 +123,7 @@ async function boot() {
   G.grass = new Grass(scene, 1);
   G.water = new Water(scene, G.sky);
   G.flora = new Flora(scene, 1);
-  const makeVale = () => { G.built = G.builtOf.vale = buildVale(scene); G.hall = buildHall(scene); G.crypt = buildCrypt(scene); for (const k of ['smokes', 'fires', 'lamps']) for (const f of G.built[k]) f.zone = 'vale'; };
+  const makeVale = () => { G.built = G.builtOf.vale = buildVale(scene); G.hall = buildHall(scene); G.crypt = buildCrypt(scene); buildWays(G.crypt); for (const k of ['smokes', 'fires', 'lamps']) for (const f of G.built[k]) f.zone = 'vale'; };
   if (first === 'vale') { root('vale'); makeVale(); }   /* its trees and rocks, solid, and what is built in it; another region's own is made when it is first loaded (world/regions.js, `raise`) */
   else { giveRests(); G.region = null; }   /* none is loaded yet: the jump-in loads its own, whose land is worked out already */
   Feet.init(scene, G); G.feet = Feet;   /* the soft dark under every foot (render/feet.js; Session 3654) */

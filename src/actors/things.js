@@ -583,6 +583,14 @@ export const THINGS = {
     M.tube([[0, -0.14, 0], [0, 0.1, 0], [0, 0.34, 0], [0.002, 0.42, 0], [0.022, 0.48, 0], [0.066, 0.5, 0], [0.098, 0.468, 0]], (t) => 0.026 - 0.011 * t, { seg: 8, n: 30, flat: 0.8 });
     M.ink(0x5a2f1c, { jit: 0.1 }); for (let i = 0; i < 6; i++) M.tube(Array.from({ length: 10 }, (_, k) => { const a = k / 10 * TAU; return [Math.sin(a) * 0.066, -0.33 + i * 0.026 + 0.01 * Math.sin(a), Math.cos(a) * 0.036]; }), 0.0125, { shut: true, n: 18, seg: 5 });
   } },
+  /* the crypt's (Session 3785): black iron, a round bow, a collar, and two wards of unequal length */
+  crypt_key: { size: 0.17, lean: true, up: 0.1, draw(M) {
+    M.metal(0x57524d); const c = (r, y, n = 20) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU; return [Math.sin(a) * r, y + Math.cos(a) * r]; });
+    M.plate(c(0.17, 0.32, 26), 0.05, [0, 0, 0], 0.012, [c(0.095, 0.32)]);
+    M.tube([[0, 0.16, 0], [0, -0.1, 0], [0, -0.48, 0]], 0.032, { seg: 9, n: 20 });
+    M.tube([[0, 0.135, 0], [0, 0.1, 0]], 0.052, { seg: 10, n: 6 });
+    M.plate([[0.02, -0.29], [0.17, -0.29], [0.17, -0.35], [0.1, -0.35], [0.1, -0.375], [0.14, -0.375], [0.14, -0.44], [0.02, -0.44]], 0.04, [0, 0, 0], 0.008);
+  } },
   /* one of ten: an ash shaft, three goose feathers, a leaf of iron. Thicker than a true one, or the card shows a hair */
   arrow: { size: 0.75, lean: true, up: 0.08, draw(M) { arrow(M); } },
   /* the ten, tied with twine */
