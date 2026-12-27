@@ -19,7 +19,7 @@ function quay(M, R, p, q, o = {}) {
     M.ink(C.weed, S.stone, 0.12); F(Math.max(lo, y0), Math.max(-0.12, lo), 0.55, 0.8); M.ink(C.wet, S.stone, 0.1); F(Math.max(-0.12, lo), Math.max(wet, lo), 0.8, 0.9); M.ink(pick(R, [C.stone, 0xcab68e, 0xd8c8a4]), S.stone, 0.05); F(Math.max(wet, lo), TOP - 0.34, 0.92, 1);
   }
   M.ink(C.cope, S.slab, 0.05); const k = Math.max(1, Math.round(l / 2.2)); for (let i = 0; i < k; i++) M.box((l * (i + 0.5)) / k, TOP - 0.19, 0.05 - deep / 2, l / k / 2 - 0.012, 0.19, deep / 2 + 0.05, 0, 0.92, 2);
-  if (deep < N.FLAG) M.ink(C.pave, S.slab, 0).quad([0, TOP, -deep], [l, TOP, -deep], [l, TOP, -N.FLAG], [0, TOP, -N.FLAG]);
+  if (deep < N.FLAG) M.ink(C.cope, S.slab, 0).quad([0, TOP, -deep], [l, TOP, -deep], [l, TOP, -N.FLAG], [0, TOP, -N.FLAG]);
   let a = 0; for (const g of [...gaps, [l, l, 0]]) { if (g[0] - a > 0.05) M.sol((a + g[0]) / 2, (TOP - 0.14 + y0) / 2, -deep / 2, (g[0] - a) / 2, (TOP - 0.14 - y0) / 2, deep / 2, 0, false); if (g[1] > g[0]) M.sol((g[0] + g[1]) / 2, (TOP + g[2]) / 2, -deep / 2, (g[1] - g[0]) / 2, (TOP - g[2]) / 2, deep / 2, 0, false); a = g[1]; }
   const D = Math.max(deep, N.FLAG); M.floor(l / 2, TOP, 0.05 - D / 2, l / 2 + (o.over || 0), D / 2 + 0.05);
   return l;
