@@ -2273,6 +2273,16 @@ try {
   });
   t.check('the drowned spire: the stone is cold until the dead have gathered, then gives the skate, and the run ends ashore with the dead gone for good', spire.cold && spire.up && spire.given && spire.ran && spire.alive && spire.dry && spire.gone && spire.secs > 15 && spire.secs < 45, JSON.stringify(spire));
 
+  /* skating on the open sea (game/schools.js, `surf`; Session 3825): on the water exactly as it is drawn, whatever the step; faster than her sails; the view left alone; and aboard her dry */
+  const surf = await page.evaluate(async () => {
+    const was = G.noDraw, mini = G.hud.drawMini, out = {}; G.noDraw = true; G.hud.drawMini = () => {}; G.jump('sea-skate'); const { Swell } = await import('/src/world/swell.js'), p = G.player, s = G.sail, d = s.ship.deck, v = p.pos.clone();
+    G.run(30, 1 / 60); G.hold('forward', true); G.hold('sprint', true);
+    for (const hz of [30, 144]) { G.cam.yaw = 0.5; const tilt = G.cam.pitch, r = out[hz] = { off: 0, fast: 0, slow: 99, mean: 0 }; let n = 0; G.run(hz * 3, 1 / hz); for (let i = 0; i < hz * 14; i++) { G.step(1 / hz); const q = Math.hypot(p.vel.x, p.vel.z); if (p.grounded) r.off = Math.max(r.off, Math.abs(p.pos.y - Swell.at(p.pos.x, p.pos.z) - 0.03)); r.fast = Math.max(r.fast, q); r.slow = Math.min(r.slow, q); r.mean += q; n++; } r.mean /= n; r.view = Math.abs(G.cam.yaw - 0.5) + Math.abs(G.cam.pitch - tilt); for (const k in r) r[k] = +r[k].toFixed(3); }
+    G.schools.icy(false); d.world(-60, 0, 0, v); p.pos.set(v.x, Swell.at(v.x, v.z) + 0.1, v.z); p.vel.set(0, 0, 0); p.wet = 0; p.mp = p.mpMax; let t = 0, wet = 0; for (; t < 12 && !(p.deck === d && p.grounded); t += 1 / 60) { d.world(0, 0, 0, v); G.cam.yaw = Math.atan2(-(v.x - p.pos.x), -(v.z - p.pos.z)); G.step(1 / 60); wet = Math.max(wet, p.wet); }
+    G.hold('forward', false); G.hold('sprint', false); out.aboard = p.deck === d; out.wet = +wet.toFixed(2); out.whole = p.hp === p.hpMax; G.noDraw = was; G.hud.drawMini = mini; return out;
+  });
+  t.check('skating at sea: on the swell to a hand at 30 and at 144 steps a second, slower up it and faster down, the view untouched, and a leap aboard her dry', [30, 144].every((k) => surf[k].off < 0.05 && surf[k].mean > 14.5 && surf[k].fast - surf[k].slow > 2 && surf[k].view < 0.001) && surf.aboard && surf.wet < 0.2 && surf.whole, JSON.stringify(surf));
+
   const errs = await page.evaluate(() => G.errs);
   t.check('nothing was thrown', errs.length === 0 && w.errs.length === 0, errs.concat(w.errs).join(' | ').slice(0, 400));
 } catch (e) {

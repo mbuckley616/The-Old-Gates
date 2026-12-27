@@ -126,7 +126,7 @@ class Drowned {
       if (b.wait > 0) { b.wait -= dt; if (b.wait > 0) { b.up = 0; place(b, true, dt); continue; } spray(b.x, b.z, 18, 4.6); say('step_water', _v.set(b.x, 0, b.z), 0.6); }
       if (b.want === 1 && b.up >= 1 && !swims && sp > 4) { b.stay -= dt; if (b.stay <= 0) b.want = 0; }
       b.up = clamp(b.up + dt * (b.want ? b.pace : -2.4), 0, 1);
-      if ((swims || sp < 4) && low) { const m = Math.min(off, 3.4 * dt); if (off > 0.8) { b.x -= ox / off * m; b.z -= oz / off * m; } }
+      if ((swims || sp < 4) && low) { const a = b.i * 2.39996, tx = p.pos.x + Math.cos(a) * (0.95 + (b.i % 3) * 0.55) - b.x, tz = p.pos.z + Math.sin(a) * (0.95 + (b.i % 3) * 0.55) - b.z, l = Math.hypot(tx, tz), m = Math.min(l, 3.4 * dt); if (l > 0.05) { b.x += tx / l * m; b.z += tz / l * m; } /* all round, not on one spot */ }
       else if (b.stay < 2 && b.up > 0.3) { b.x += fx * 3.2 * dt; b.z += fz * 3.2 * dt; }   /* they throw themselves after you */
       if (b.up > 0.55 && low && off < HANDS.reach && G.t - this.had > RUN.grace && this.ran > 1) { this.grip(p, swims ? HANDS.harm : RUN.harm, swims && d > HANDS.wall ? 0 : RUN.leaves, b); if (!p.dead) { p.vel.x *= RUN.slow; p.vel.z *= RUN.slow; } }
       pose(b, dt, p.pos, true); place(b, true, dt);
