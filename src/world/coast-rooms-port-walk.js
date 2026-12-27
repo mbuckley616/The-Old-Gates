@@ -6,11 +6,11 @@ import { SURF, W, P, Port, room, inside } from './coast-rooms-port-kit.js';
 
 const X = 3, Z = 27.9, EAVE = 3.35, RIDGE = 5.35, TIE = 2.5, GAP = 3.5, Z0 = 24.5, tie = (i) => Z0 - GAP * i;
 /* the bays of the ties that are planked, by the ties each runs between, and how far each lies off the middle */
-export const PLANKED = [[1, 3, 0], [4, 5, 0.25], [6, 8, -0.2], [9, 10, 0.2], [11, 14.9, 0]];
+export const PLANKED = [[0.62, 3, 0], [4, 5, 0.25], [6, 8, -0.2], [9, 10, 0.2], [11, 14.9, 0]];
 const wins = (e) => Array.from({ length: 14 }, (_, k) => { const z = Z - (k + 0.5) * Z / 7; return [z - 0.75, z + 0.75, 1.15, 2.35, (k * 3 + e) % 7 === 1 ? 'board' : (k * 5 + e * 2) % 4 === 0 ? 'shut' : 'open']; });
 
-function horse(K, z) {   /* what the ropes lie on: a post each side, a bar with pegs for four of them */
-  K.on(0, 0, z); K.ink(P.grey, SURF.wood, 0.1); for (const x of [-1.15, 1.15]) { K.b(x - 0.06, x + 0.06, 0, 0.92, -0.06, 0.06); K.beam([x, 0.5, 0], [x * 0.85, 0.02, 0.4], 0.06, 0.06); } K.b(-1.3, 1.3, 0.84, 0.93, -0.05, 0.05); for (const x of [-1.05, -0.45, 0.45, 1.05]) for (const e of [-0.09, 0.09]) K.b(x + e - 0.015, x + e + 0.015, 0.93, 1.08, -0.02, 0.02); K.solid(-1.3, 1.3, 0, 0.98, -0.09, 0.09);
+function horse(K, z) {   /* what the ropes lie on: a post each side, a bar with pegs for three of them */
+  K.on(0, 0, z); K.ink(P.grey, SURF.wood, 0.1); for (const x of [-1.15, 0.25]) { K.b(x - 0.06, x + 0.06, 0, 0.92, -0.06, 0.06); K.beam([x, 0.5, 0], [x, 0.02, 0.4], 0.06, 0.06); } K.b(-1.3, 0.4, 0.84, 0.93, -0.05, 0.05); for (const x of [-1.05, -0.45, 0.15]) for (const e of [-0.09, 0.09]) K.b(x + e - 0.015, x + e + 0.015, 0.93, 1.08, -0.02, 0.02); K.solid(-1.3, 0.4, 0, 0.98, -0.09, 0.09);
 }
 function spinner(K, z, x, live) {   /* a wheel in its frame, and the head of hooks it turns */
   K.on(x, 0, z); K.ink(live ? W.oak3 : P.grey2, SURF.wood, 0.08); for (const e of [-1, 1]) { K.b(e * 0.42 - 0.07, e * 0.42 + 0.07, 0, 1.35, -0.09, 0.09); K.b(e * 0.42 - 0.07, e * 0.42 + 0.07, 0, 0.1, -0.5, 0.5); } K.b(-0.49, 0.49, 1.3, 1.42, -0.1, 0.1); K.b(-0.49, 0.49, 1.95, 2.05, -0.06, 0.06); for (const e of [-1, 1]) K.b(e * 0.42 - 0.05, e * 0.42 + 0.05, 1.4, 2.05, -0.06, 0.06);
@@ -25,9 +25,9 @@ function build(K, g, zone) {
   K.on(0, 0, 0); for (let i = 0; i < 15; i++) { const z = tie(i); K.ink(P.grey2, SURF.wood, 0.1); K.beam([-X, TIE - 0.14, z], [X, TIE - 0.14, z], 0.26, 0.26); K.ink(P.grey, SURF.wood, 0.08); for (const e of [-1, 1]) K.beam([e * (X - 0.02), 1.75, z], [e * (X - 0.75), TIE - 0.2, z], 0.13, 0.13); K.b(-0.09, 0.09, TIE, RIDGE - 0.2, z - 0.09, z + 0.09); K.deck(-X, X, z - 0.14, z + 0.14, TIE, 0.26); }
   for (const [a, b, off] of PLANKED) { const z1 = tie(a) + 0.14, z0 = Math.max(-Z, tie(b) - 0.14), w = b > 14 ? 2.1 : 0.95; K.deckBoards(off - w, off + w, z0, z1, TIE + 0.05, 'z', 0.24); K.on(0, 0, 0); K.ink(P.grey2, SURF.wood, 0); K.b(off - w, off + w, TIE - 0.01, TIE + 0.03, z0, z1, 0.8); K.deck(off - w, off + w, z0, z1, TIE + 0.05, 0.2); }
   /* the way up: three bales of hemp, all there is, stacked where a cart left them */
-  K.bale(-1.72, 21.9, 0, 0.62, 0.5, 0.82); K.bale(-1.72, 20.75, 0, 0.62, 0.5, 0.82); K.bale(-1.7, 20.7, 0.82, 0.6, 0.48, 0.8, 0.05);
+  K.bale(-1.65, 23.35, 0, 0.62, 0.45, 0.82); K.bale(-1.65, 22.3, 0, 0.62, 0.5, 0.82); K.bale(-1.63, 22.28, 0.82, 0.6, 0.46, 0.8, 0.05);
   /* the one rope, from its wheel to the sledge that is drawn in as it twists shorter, a man's walk behind it */
-  spinner(K, 25.2, -0.45, true); for (const x of [-1.75, 1.05, 2.15]) spinner(K, 25.2 + (x > 2 ? -0.3 : 0), x, false); for (let z = 17.5; z > -17; z -= 7) horse(K, z);
+  spinner(K, 25.2, -0.45, true); for (const [x, z] of [[-2.2, 25.6], [2.2, 24.9], [2.2, 23.4]]) spinner(K, z, x, false); for (let z = 17.5; z > -17; z -= 7) horse(K, z);
   { const at = [], n = 40; for (let i = 0; i <= n; i++) { const z = 24.9 - 41.6 * i / n, u = ((17.5 - z) / 7) % 1; at.push([-0.45, 1.0 - (z < 17.5 ? 0.16 * 4 * u * (1 - u) : 0) + (z >= 17.5 ? 0.68 * (z - 17.5) / 7.4 : 0), z]); } K.on(0, 0, 0).rope(at, 0.045, 0xa09070); }
   K.on(-0.45, 0, -17.6); K.ink(P.grey, SURF.wood, 0.1); for (const e of [-1, 1]) { K.b(e * 0.38 - 0.06, e * 0.38 + 0.06, 0, 0.12, -1, 1); K.b(e * 0.38 - 0.05, e * 0.38 + 0.05, 0.12, 1.15, 0.5, 0.6); } K.b(-0.5, 0.5, 0.12, 0.2, -1, 1); K.b(-0.48, 0.48, 1.0, 1.15, 0.48, 0.62); K.solid(-0.48, 0.48, 0, 1.15, 0.45, 0.65); K.top(-0.5, 0.5, 0.2, -1, 1); for (const [x, z] of [[-0.2, -0.5], [0.22, -0.55], [0, -0.15]]) { K.M.ink(P.stone, SURF.stone, 0.12).drum(x, 0.2, z, 0.2, 0.16, 0.24, 8); } 
   /* what is left along the walls: pegs for forty coils and three on them, the kettle the tar was heated in, a comb for the hemp */

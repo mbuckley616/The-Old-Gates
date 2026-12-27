@@ -31,6 +31,9 @@ export class Port extends Joiner {
   /* a floor in the room's metres that comes and goes: `y()` its height, or null while it is not there */
   loose(x, z, hx, hz, y) { const q = this.pt(x, z); return this.zone.floor(q[0], q[1], hx, hz, this.turn, () => { const v = y(); return v === null ? -999 : v; }); }
 
+  /* a stair, or a step out of a wall, is come at from below: its floor is not an upper storey's, which holds only what is on it already */
+  flight(...a) { const n = this.zone.floors.length, r = super.flight(...a); this.zone.floors[n].high = false; return r; }
+  tread(x0, x1, z0, z1, y, under) { const n = this.zone.floors.length; this.deck(x0, x1, z0, z1, y, under); this.zone.floors[n].high = false; return this; }
   /* the frame of one wall: 'n' the back, 's' the front, 'w', 'e'. In it x runs along the wall, z into the room; `u` gives the room's
      own coordinate along the wall (x, or z) as the frame's */
   side(s, at) { return s === 'n' ? this.on(0, 0, at) : s === 's' ? this.on(0, 0, at, Math.PI) : s === 'w' ? this.on(at, 0, 0, Q4) : this.on(at, 0, 0, -Q4); }

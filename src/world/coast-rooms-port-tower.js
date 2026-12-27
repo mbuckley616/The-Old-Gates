@@ -17,8 +17,8 @@ function ring(K, y0, y1, holes = []) {   /* the wall, in courses; `holes`: slits
 /* a stretch of the way round: blocks of stone out of the wall, `n` of them, from angle a to b, rising y0 to y1. `wood`: planks on brackets */
 function round(K, a, b, y0, y1, n, r0, wood) {
   for (let i = 0; i < n; i++) { const m = a + (b - a) * (i + 0.5) / n, h = (b - a) / n / 2, y = y0 + (y1 - y0) * (i + 1) / n, half = Math.tan(h) * R + 0.02, mid = (R + r0) / 2, hr = (R - r0) / 2; K.on(Math.cos(m) * mid, 0, Math.sin(m) * mid, -Math.PI / 2 - m); /* here +z is in toward the middle */
-    if (wood) { K.ink([P.grey, P.grey2, P.grey3, P.patch][i % 4], SURF.wood, 0.08); K.b(-half, half, y - 0.1, y, -hr, hr); K.ink(P.grey2, SURF.wood, 0.05); if (i % 2) K.beam([0, y - 1.1, -hr + 0.05], [0, y - 0.12, hr - 0.15], 0.14, 0.14); K.deck(-half, half, -hr, hr, y, 0.16); }
-    else { K.M.ink(i % 5 === 3 ? P.stone2 : 0x958c7c, SURF.stone, 0.12); K.b(-half, half, y - 0.42, y, -hr, hr, 0.8); K.deck(-half, half, -hr, hr, y, 0.42); } }
+    if (wood) { K.ink([P.grey, P.grey2, P.grey3, P.patch][i % 4], SURF.wood, 0.08); K.b(-half, half, y - 0.1, y, -hr, hr); K.ink(P.grey2, SURF.wood, 0.05); if (i % 2) K.beam([0, y - 1.1, -hr + 0.05], [0, y - 0.12, hr - 0.15], 0.14, 0.14); K.tread(-half, half, -hr, hr, y, 0.16); }
+    else { K.M.ink(i % 5 === 3 ? P.stone2 : 0x958c7c, SURF.stone, 0.12); K.b(-half, half, y - 0.42, y, -hr, hr, 0.8); K.tread(-half, half, -hr, hr, y, 0.42); } }
 }
 function links(M, a, b, n, sag) {   /* the great chain: links turned crosswise by turns */
   const q = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t]; for (let i = 0; i < n; i++) M.link(q(i / n), q((i + 1) / n), i % 2);
