@@ -3,10 +3,10 @@
 const url = new URL('../', import.meta.url).href, V3 = THREE.Vector3, { U: SHARED } = await import(url + 'src/render/shared.js');
 /* what is drawn from its front alone though it is not closed, and why that is right. The `links` suite fails anything else */
 export const MEANT = [
+  ['iron-supplies:glass', 'a shop’s panes seen from outside its walls, where nobody can stand'], ['iron-herald:glass', 'the same'],
   ['dive:skin', 'the sea’s own top seen from under it: from over it, it is the sea’s'],
   ['iron-room:view', 'the city beyond the rented room’s window, a picture stood outside it that is seen from the room alone'],
   [':mirror', 'the great library’s own picture upside down under its still water'],
-  [':water', 'water that nobody goes under'], [':pond', 'the same'],
   ['ice-', 'the ice giant’s clear shell: its far side seen through its near one is a muddle'],
 ];
 /* is it closed on every side: does each edge of its faces have another face on its other side (corners in one place are one) */
