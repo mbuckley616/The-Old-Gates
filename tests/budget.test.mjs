@@ -36,8 +36,8 @@ try {
   const mods = reached(), html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'), rest = ['index.html', 'vendor/three.r170.min.js', ...[...html.matchAll(/rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1])];
   const sent = [...mods, ...rest].reduce((n, f) => n + START_PACK(f), 0) / 1e6, n = mods.length + rest.length;
   t.check(`a start is under ${START.mb} MB sent and ${START.files} files`, sent < START.mb && n < START.files, `${sent.toFixed(2)} MB in ${n} files`);
-  const city = mods.filter((f) => /\/(ironhaven-(all|parts|rooms|heath|kingsway|vault-parts)|embers|embers-pieces|aldredstatue)\.js$/.test(f));
-  t.check('the start does not wait for Ironhaven’s pieces, rooms and dungeons', !city.length, city.join(' ') + (city.length ? ': something outside them imports them; world/far.js says how to ask' : ''));
+  const city = mods.filter((f) => /\/(ironhaven-(all|parts|rooms|heath|kingsway|vault-parts)|embers|embers-pieces|aldredstatue|coast-(?!plan\.)[\w-]+)\.js$/.test(f));
+  t.check('the start does not wait for Ironhaven’s pieces, rooms and dungeons, nor the Gilded Coast’s pieces', !city.length, city.join(' ') + (city.length ? ': something outside them imports them; world/far.js says how to ask' : ''));
 
   /* in a browser of its own: the views above leave frames by the dozen for software GL to draw, and on a slow runner the next
      page's load waited behind them past its two minutes (red twice in CI on Session 3669's own pull request) */

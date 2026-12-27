@@ -440,13 +440,13 @@ function notArrived() {
 addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') notArrived(); }, true);
 /* the files for after the start (`rel="later"`, above) asked for all at once: now, for a link that opens among them */
 function fetchLater() { document.querySelectorAll('link[rel=later]').forEach(function (l) { var n = document.createElement('link'); n.rel = 'modulepreload'; n.href = l.getAttribute('href'); l.replaceWith(n); }); }
-if (/[?&](jumps\b|perf=?(&|$)|jump=(&|$|ironhaven|aldred|people-town|horse-town))/.test(location.search)) fetchLater();
+if (/[?&](jumps\b|perf=?(&|$)|jump=(&|$|ironhaven|coast|aldred|people-town|horse-town))/.test(location.search)) fetchLater();
 </script>
 </head>
 <body>
 <canvas id="view"></canvas>
 <div id="ui"></div>
-<span id="build" hidden>build s3009</span>
+<span id="build" hidden>build s3010</span>
 <script src="vendor/three.r170.min.js"></script>
 <script type="module" src="src/main.js"></script>
 </body>
