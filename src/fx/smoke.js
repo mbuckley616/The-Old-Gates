@@ -15,7 +15,7 @@ attribute vec4 aBase; attribute vec4 aSize; uniform float uOpen;
 varying vec2 vUV; varying float vSeed; varying vec3 vW; varying float vDark; varying float vFire; varying float vH; varying float vWide; varying float vK; varying float vSun;
 vec3 centre(float s, float tall) {
   float h = s * tall; vec2 w = uWind.xy * (0.35 + 0.65 * uWind.z) * uOpen; float drift = pow(s, 1.45) * tall * 0.6;
-  vec3 P = aBase.xyz + vec3(w.x * drift, h * (1.0 - 0.18 * s), w.y * drift); float ph = uTime * 0.45 + aBase.w * 6.283, k = aSize.y * 0.55;
+  vec3 P = aBase.xyz + vec3(w.x * drift, h * (1.0 - 0.18 * s), w.y * drift); float ph = uTime * (0.36 + 0.18 * aBase.w) + aBase.w * 6.283, k = aSize.y * 0.55;
   P.x += sin(h * 0.55 / aSize.y - ph) * k * s; P.z += cos(h * 0.43 / aSize.y - ph * 0.8) * k * s; return P;
 }
 void main() {
@@ -65,7 +65,7 @@ export class Smoke {
     L.sort((a, b) => a[0] - b[0]); if (L.length > SMOKE.most) L.length = SMOKE.most; L.reverse();
     L.forEach(([, s], i) => {
       const r = Math.sqrt(s.k || 1), fire = fires.some((f) => !f.torch && !f.ring && f.zone === s.zone && Math.abs(f.x - s.x) < 1.6 && Math.abs(f.z - s.z) < 1.6 && s.y - f.y > -0.6 && s.y - f.y < 2.5);
-      this.base.setXYZW(i, s.x, s.y - (fire ? 0 : 0.25), s.z, Math.abs(s.x * 0.137 + s.z * 0.311) % 1);
+      this.base.setXYZW(i, s.x, s.y - (fire ? 0 : 0.25), s.z, Math.abs(Math.sin(s.x * 12.9898 + s.z * 78.233) * 43758.5453) % 1 /* (no two alike, however near) */);
       this.size.setXYZW(i, s.tall || SMOKE.tall * r * (fire ? 0.6 : 1), s.wide || SMOKE.wide * r, s.dark || 0, fire ? 1 : 0);
     });
     this.base.needsUpdate = this.size.needsUpdate = true; this.geo.instanceCount = L.length; this.mesh.visible = L.length > 0; this.open.value = G.Zones[G.zone].open ? 1 : 0;
