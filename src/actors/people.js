@@ -101,7 +101,7 @@ const keyOf = (look, o) => { const ks = Object.keys(look).sort(); let k = (o.cow
 const specOf = (e) => ({ ...e.look, ...(e.o.cowl ? { cowl: e.o.cowl } : null), ...e.o.also, fair: fairOf(e.look) /* everyone but you has a place on the scale of faces: their own, or one off their look (Session 3647) */ });   /* (`o.also`: what the new body alone is told of a look) */
 /* the shapes made for one look: `far`, `mid` and `near`, each { geo, n (how many wear it), q (what is asked of the thread) } */
 const LV = { far: 'far', mid: 'A', near: RECOMMENDED }, LATE = 90;
-const SOON = 700;   /* and at the least this many milliseconds: a check steps the game faster than a thread can answer */
+const SOON = 2000;  /* and at the least this many milliseconds: a check steps the game faster than a thread can answer */
 const slot = () => ({ geo: null, n: 0, q: {}, since: -1, from: 0, asked: 0 });
 function geoOf(key) { let g = GEO.get(key); if (!g) GEO.set(key, g = { far: slot(), mid: slot(), near: slot() }); return g; }
 /* behind the fade, where a second's work is a second's wait and not a stutter */
@@ -202,12 +202,13 @@ export const People = {
   dark,   /* (whoever makes many people at once makes them all behind the fade, and one a frame in front of it) */
   /* One who is about to be shown, by whoever keeps them out of sight until then (a crowd's body, for which a small figure stands): asked
      each frame, it says when they are dressed, so that nobody is ever seen changing (Session 3778) */
+  get laid() { return laying > 0; }, took() { laying++; },   /* (a person made by a crowd counts as one of the frame's too) */
   ready(rig, d) { const e = rig.person; if (!e || e.misfit || !peopleOn()) return true; e.hid = 0; if (!e.fig) dress(e, d, dark()); return !!e.fig || e.misfit; },
   update(dt, cam) {
     const on = peopleOn();
     FACES.length = 0;
     if (!on) { if (worn) for (const e of ALL) strip(e); if (ALL.length && Math.abs(G.t - sweepAt) > 1.5) this.sweep(); return; }
-    frame++; laying = 0; cam.getWorldPosition(_c);
+    frame++; cam.getWorldPosition(_c);
     const t0 = performance.now(), hush = dark(); let spent = 0;
     for (let i = 0; i < ALL.length; i++) {
       const e = ALL[i]; if (e.misfit) continue;
@@ -236,7 +237,7 @@ export const People = {
       if (e.near) { if (d > AWAY && !fights) { if ((e.away += dt) > KEEP) dropNear(e); } else e.away = 0; }
       if (e.isNear) { e.d = d; FACES.push(e); }   /* (ticked by `faces`, when everyone's animation has run) */
     }
-    Bodies.send();
+    Bodies.send(); laying = 0;   /* (here and not as it begins: the crowd has asked before this, in the same frame) */
     if (Math.abs(G.t - sweepAt) > 1.5) this.sweep();
   },
   /* The near bodies' eyes, lids, jaws and fingers, and what each is looking at (actors/gaze.js; Session 3617). Called

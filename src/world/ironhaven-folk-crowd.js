@@ -195,7 +195,7 @@ export class Townsfolk {
     /* what they are seen as */
     const most = (this.plan.most || CROWD.most)[G.quality ?? 2], row = P.filter((c) => !c.hide && c.d < CROWD.make).sort((a, b) => a.d - b.d); let made = 0, n = 0; const dark = People.dark();
     for (const c of P) c.want = false;
-    for (const c of row) { if (n >= most) break; if (!c.rig && (!made || dark)) { this.make(c); made = 1; } if (!c.rig) continue; const ready = c.near || People.ready(c.rig, c.d); if (c.d < (c.near ? CROWD.keep : CROWD.near)) { c.want = ready; n++; } }
+    for (const c of row) { if (n >= most) break; if (!c.rig && ((!made && !People.laid) || dark)) { this.make(c); made = 1; People.took(); } if (!c.rig) continue; const ready = c.near || People.ready(c.rig, c.d); if (c.d < (c.near ? CROWD.keep : CROWD.near)) { c.want = ready; n++; } }
     this.far.begin(); let shown = 0; const newOn = this.farNew = peopleOn();   /* (the far figure agrees with the near body it becomes) */
     for (const c of P) {
       if (c.hide) { this.stow(c); c.fresh = true; continue; } if (c.idle) { shown++; continue; }
