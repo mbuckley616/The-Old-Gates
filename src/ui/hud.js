@@ -242,15 +242,16 @@ export const HUD = {
   },
   // where the compass and the map should point: each active quest's mark, the newest first
   marks() {
-    const out = [], a = active();
+    /* the gold one is the newest quest's or nobody's: with that quest's place here and unmarked, an older one is not raised to it (Session 3761) */
+    const out = [], a = active(); let hushed = false; const lead = () => out.length === 0 && !hushed;
     for (let i = a.length - 1; i >= 0 && out.length < 4; i--) {
       const st = QUESTS[a[i]].stages[stage(a[i])], m = st && st.mark && MARKS[st.mark]; if (!m) continue;
-      const to = G.act && G.act.toward(st.mark, m); if (to === false) continue; if (to) { out.push({ x: to.x, z: to.z, main: out.length === 0 }); continue; }   /* across three regions and into rooms (game/act-one.js; Session 3700) */
+      const to = G.act && G.act.toward(st.mark, m); if (to === false) { hushed = true; continue; } if (to) { out.push({ x: to.x, z: to.z, main: lead() }); continue; }   /* across three regions and into rooms (game/act-one.js; Session 3700) */
       const here = (m.zone || 'vale') === G.zone;
       // from the vale, a mark inside the gate points at its door; from inside, a mark outside points at the way out
       /* and from another region, at the way back to the vale */
-      const room = G.rooms && G.rooms[G.zone] && G.rooms[G.zone].door ? G.rooms[G.zone].stand : null, way = room ? { x: room[0], z: room[1] } /* its door */ : G.region !== 'vale' && Land.region().places.pass;
-      out.push(here ? { x: m.x, z: m.z, main: out.length === 0 } : G.zone === 'vale' ? { x: MARKS.gate.x, z: MARKS.gate.z - 26, main: out.length === 0 } : way ? { x: way.x, z: way.z, main: out.length === 0 } : { x: 0, z: 0, main: out.length === 0 });
+      const room = G.rooms && G.rooms[G.zone] && G.rooms[G.zone].door ? G.rooms[G.zone].stand : null, way = room ? { x: room[0], z: room[1] } /* its door */ : G.region !== 'vale' && !!G.Zones[G.zone].open /* (in a closed place without a door of its own, the Deepwood's small gate, the way out is its origin: the pass is a place of the region's, not of the room's; Session 3761) */ && Land.region().places.pass;
+      out.push(here ? { x: m.x, z: m.z, main: lead() } : G.zone === 'vale' ? { x: MARKS.gate.x, z: MARKS.gate.z - 26, main: lead() } : way ? { x: way.x, z: way.z, main: lead() } : { x: 0, z: 0, main: lead() });
     }
     return out;
   },

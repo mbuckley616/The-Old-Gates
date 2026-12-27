@@ -77,7 +77,16 @@ const door = (id) => { const r = G.rooms && G.rooms[id]; return r && r.door; };
 const city = (id, x, z) => ({ zone: 'ironhaven', get x() { const d = door(id); return d ? d.x : x; }, get z() { const d = door(id); return d ? d.z : z; } });
 markAt('act_aldwyn', city('iron-herald', ...DOOR.herald), 'iron-herald', () => (G.player.pos.y < 4 ? AT.aldwyn.stair : AT.aldwyn));
 markAt('act_brynn', city('iron-lakegate', -400, 40), 'iron-lakegate', () => AT.brynn);
-markAt('act_embers', city('iron-embers', ...DOOR.embers), 'iron-embers', () => AT.stone);
+markAt('act_embers', city('iron-embers', ...DOOR.embers), 'iron-embers', () => downTo(G.player.pos));
+/* The oldest stone lies thirty-four metres under the ash hall, and a mark on it from up there turned you round at the chimney and sent you
+   back the way you came (Session 3761). So the mark is the next place on the one way down, until you stand on the stone's own floor */
+function downTo({ x, y, z }) {
+  if (y < -32) return x > 90.8 || z < -30 ? (z < -34 ? { x: 97.2, z: -34 } : { x: 92.4, z: -0.9 }) /* the long dark, and its door */ : AT.stone;
+  if (x > 66 && z < -30) return { x: 97.2, z: -46 };        /* the stair to the lower floor */
+  if (y < -15.5) return { x: 67.5, z: -51 };                /* the dripping room */
+  if (z < -6 || y < -2) return { x: 50.4, z: -42 };         /* the long stair */
+  return x > 44 ? { x: 50.4, z: -8 } : { x: 45, z: -0.6 };  /* the chimney, and the halls before it */
+}
 const alive = () => { let b = null, bd = 1e9; const p = G.player.pos; for (const f of G.foes) if (!f.dead && !f.gone && f.zone === 'iron-vault') { const d = Math.hypot(f.pos.x - p.x, f.pos.z - p.z); if (d < bd) { bd = d; b = f.pos; } } return b || false; };
 markAt('act_vault', city('iron-vault', -400, 60), 'iron-vault', alive);
 markAt('act_edna', { x: -80, z: 145.4 });

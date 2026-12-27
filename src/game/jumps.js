@@ -9,7 +9,7 @@ import { foundRest } from './state.js';   /* the rest's two jump-ins (Session 34
 import { setFoot, ownHorse, standHorse } from './state.js'; import { after } from './play.js';   /* the map's jump-in (Session 3492), and a horse of your own (Session 3578), on a line of its own */
 import { WAYSHRINES, wakeOf } from '../world/wayshrines.js';   /* the wayshrines' two jump-ins (Session 3487), on a line of its own */
 import { QUESTS, setStage, chooseSigil } from './quests.js';
-import { startJump, wakeInCrypt, LOCKS } from './play.js';
+import { startJump, wakeInCrypt, LOCKS, continueGame } from './play.js';
 import { Save } from './save.js';
 import { BEACH, FIELD, FOOT as LIFT_FOOT, COLUMNS as AIR } from '../world/updraft.js';
 import { OLDGATE, GATE_FOES, GATE_MATES } from '../world/oldgate.js';
@@ -1317,7 +1317,13 @@ export function runJump(id) {
   if (isFar(id)) { chaseFade(1, 0.2); whenFar(() => { if (!runJump(id)) chaseFade(0, 0.6); }); return true; }
   const j = JUMPS[id]; if (!j) return false;
   // from here to the next page load this telling keeps rows of its own
-  Save.rows('og2.jump');
+  /* One that `lives` (the first act whole; Session 3761) is played over hours: its rows are its own and are kept, so the link opened
+     again goes on from its last save. `anew` is the row that begins it over. From the console or a check it always begins */
+  if (j.lives) {
+    Save.rows('og2.' + j.lives, true); const e = !j.anew && id === asked && !G.started && Save.newest();
+    if (e) { if (!FAR.here && !isNear(e.zone)) { chaseFade(1, 0.2); whenFar(() => runJump(id)); return true; } G.jumped = id; if (continueGame()) { G.hud.quiet = false; G.cinematic = false; return true; } }
+    Save.rows('og2.' + j.lives);
+  } else Save.rows('og2.jump');
   /* one of the hall's dead that a jump-in puts down takes the one who stands with it (world/oldgate.js; Session 3529) */
   /* whoever is past the crypt has found the cloak in its last box and put it on (Session 3640): every jump-in's character
      but one that wakes there, or one whose row says `bare` */
