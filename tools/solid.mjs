@@ -5,7 +5,9 @@
 //   node tools/solid.mjs skerry mere       those
 //   node tools/solid.mjs skerry --maps     and a map of each level, to read where
 //   node tools/solid.mjs --table           one line a thing: the audit's table (Session 3489)
-//   node tools/solid.mjs --at=vale,411,336,12   a place given outright: zone (or a jump-in's id), x, z, radius
+//   node tools/solid.mjs mill --runs --just   the runs alone (below)
+//   node tools/solid.mjs --only=coast-  those whose names begin so
+//   node tools/solid.mjs --at=vale,411,336,12   a place given outright: zone (or a jump-in's id), x, z, radius; several with ; between
 //
 // For a thing given by its place and size, a body of the player's own size is tried against it four ways, and each is
 // compared with what is drawn there (the triangles of everything built within its ring, and the land):
@@ -174,6 +176,102 @@ export const THINGS = {
   'ih-shieling': { jump: 'ironhaven-drift', mod: 'world/ironhaven-heath-finds.js', key: 'SHIELING', r: 17 },
   'ih-hide': { jump: 'ironhaven-drift', mod: 'world/ironhaven-heath-finds.js', key: 'HIDE', r: 6 },
   'ih-cairn': { jump: 'ironhaven-drift', mod: 'world/ironhaven-heath-finds.js', key: 'CAIRN', r: 5 },
+  /* the Gilded Coast (Session 3748). `go`: the player is stood beside the place first, or its far shapes are what is up */
+  'coast-arch': { jump: 'coast', go: 1, x: 112, z: -410, r: 22 },
+  'coast-avenue': { jump: 'coast', go: 1, x: 200, z: -410, r: 22 },
+  'coast-avenue-end': { jump: 'coast', go: 1, x: 330, z: -410, r: 22 },
+  'coast-court': { jump: 'coast', go: 1, x: 430, z: -402, r: 24 },
+  'coast-gate-n': { jump: 'coast', go: 1, x: 430, z: -336, r: 26 },
+  'coast-outer-n': { jump: 'coast', go: 1, x: 430, z: -288, r: 24 },
+  'coast-pavilion-n': { jump: 'coast', go: 1, x: 430, z: -259, r: 22 },
+  'coast-gallery-n': { jump: 'coast', go: 1, x: 430, z: -226, r: 24 },
+  'coast-heart': { jump: 'coast', go: 1, x: 430, z: -165, r: 28 },
+  'coast-gallery-s': { jump: 'coast', go: 1, x: 430, z: -105, r: 24 },
+  'coast-pavilion-s': { jump: 'coast', go: 1, x: 430, z: -71, r: 22 },
+  'coast-outer-s': { jump: 'coast', go: 1, x: 430, z: -41, r: 24 },
+  'coast-gate-s': { jump: 'coast', go: 1, x: 430, z: 6, r: 26 },
+  'coast-arches-n': { jump: 'coast', go: 1, x: 430, z: -288, r: 24, under: 30 },
+  'coast-arches-s': { jump: 'coast', go: 1, x: 430, z: -105, r: 24, under: 30 },
+  'coast-stair-grand': { jump: 'coast', go: 1, x: 345, z: -328, r: 24 },
+  'coast-stair-broken': { jump: 'coast', go: 1, x: 152, z: -299, r: 24 },
+  'coast-stair-crooked': { jump: 'coast', go: 1, x: 248, z: -318, r: 20 },
+  'coast-stair-rock': { jump: 'coast', go: 1, x: 191, z: -313, r: 14 },
+  'coast-stair-long': { jump: 'coast', go: 1, x: 269, z: -10, r: 28 },
+  'coast-stair-tower': { jump: 'coast', go: 1, x: 339, z: 3, r: 14 },
+  'coast-rafts-w': { jump: 'coast', go: 1, x: 408, z: -290, r: 20 },
+  'coast-rafts-e': { jump: 'coast', go: 1, x: 452, z: -290, r: 20 },
+  'coast-rafts-s': { jump: 'coast', go: 1, x: 430, z: -272, r: 20 },
+  'coast-church-w': { jump: 'coast', go: 1, x: 334, z: 134, r: 24 },
+  'coast-church-e': { jump: 'coast', go: 1, x: 380, z: 134, r: 24 },
+  'coast-church-tower': { jump: 'coast', go: 1, x: 410, z: 134, r: 20 },
+  'coast-aisle-bridge': { jump: 'coast', go: 1, x: 336, z: 111, r: 14 },
+  'coast-old-west': { jump: 'coast', go: 1, x: 262, z: 90, r: 24 },
+  'coast-old-north': { jump: 'coast', go: 1, x: 310, z: 45, r: 24 },
+  'coast-old-fountain': { jump: 'coast', go: 1, x: 350, z: 60, r: 24 },
+  'coast-old-mid': { jump: 'coast', go: 1, x: 300, z: 180, r: 24 },
+  'coast-old-south': { jump: 'coast', go: 1, x: 385, z: 200, r: 24 },
+  'coast-old-east': { jump: 'coast', go: 1, x: 440, z: 100, r: 24 },
+  'coast-old-terraces': { jump: 'coast', go: 1, x: 400, z: 85, r: 24 },
+  'coast-old-corner': { jump: 'coast', go: 1, x: 440, z: 235, r: 24 },
+  'coast-bluff': { jump: 'coast', go: 1, x: 478, z: 137, r: 16 },
+  'coast-basins-nw': { jump: 'coast', go: 1, x: 540, z: 40, r: 22 },
+  'coast-basins-ne': { jump: 'coast', go: 1, x: 620, z: 40, r: 22 },
+  'coast-basins-bridge-w': { jump: 'coast', go: 1, x: 540, z: 62, r: 14 },
+  'coast-basins-bridge-m': { jump: 'coast', go: 1, x: 580, z: 136, r: 14 },
+  'coast-basins-bridge-e': { jump: 'coast', go: 1, x: 624, z: 210, r: 14 },
+  'coast-basins-mid': { jump: 'coast', go: 1, x: 580, z: 99, r: 22 },
+  'coast-basins-s': { jump: 'coast', go: 1, x: 580, z: 230, r: 22 },
+  'coast-basins-ramp': { jump: 'coast', go: 1, x: 500, z: 25, r: 22 },
+  'coast-gardens-top': { jump: 'coast', go: 1, x: 505, z: -402, r: 24 },
+  'coast-gardens-mid': { jump: 'coast', go: 1, x: 560, z: -402, r: 24 },
+  'coast-gardens-low': { jump: 'coast', go: 1, x: 620, z: -402, r: 24 },
+  'coast-gardens-quay': { jump: 'coast', go: 1, x: 650, z: -380, r: 16 },
+  'coast-hill-villas': { jump: 'coast', go: 1, x: 262, z: -510, r: 24 },
+  'coast-hill-steps': { jump: 'coast', go: 1, x: 415, z: -500, r: 24 },
+  'coast-hill-east': { jump: 'coast', go: 1, x: 480, z: -560, r: 24 },
+  'coast-hill-lanes': { jump: 'coast', go: 1, x: 540, z: -600, r: 24 },
+  'coast-mages': { jump: 'coast', go: 1, x: 330, z: -616, r: 24 },
+  'coast-mages-dial': { jump: 'coast', go: 1, x: 485, z: -638, r: 14 },
+  'coast-bridge-n': { jump: 'coast', go: 1, x: -140, z: -140, r: 24 },
+  'coast-bridge-s': { jump: 'coast', go: 1, x: -140, z: -20, r: 24 },
+  'coast-isle': { jump: 'coast', go: 1, x: -22, z: -140, r: 24 },
+  'coast-isle-stones': { jump: 'coast', go: 1, x: -48, z: -140, r: 12 },
+  'coast-headland': { jump: 'coast', go: 1, x: 690, z: -885, r: 26 },
+  'coast-headland-foot': { jump: 'coast', go: 1, x: 690, z: -850, r: 22 },
+  'coast-needle': { jump: 'coast', go: 1, x: 846, z: -800, r: 26 },
+  'coast-wreck': { jump: 'coast', go: 1, x: 780, z: 460, r: 26 },
+  'coast-wreck-tide': { jump: 'coast', go: 1, x: 800, z: 500, r: 26 },
+  'coast-fort': { jump: 'coast', go: 1, x: 313, z: 656, r: 26 },
+  'coast-port-gate': { jump: 'coast', go: 1, x: 340, z: 603, r: 16 },
+  'coast-port-town': { jump: 'coast', go: 1, x: 380, z: 660, r: 24 },
+  'coast-port-north': { jump: 'coast', go: 1, x: 440, z: 640, r: 24 },
+  'coast-port-quay': { jump: 'coast', go: 1, x: 470, z: 690, r: 22 },
+  'coast-port-south': { jump: 'coast', go: 1, x: 400, z: 770, r: 24 },
+  'coast-port-east': { jump: 'coast', go: 1, x: 480, z: 780, r: 24 },
+  'coast-port-mouth-n': { jump: 'coast', go: 1, x: 602, z: 692, r: 16 },
+  'coast-port-mouth-s': { jump: 'coast', go: 1, x: 602, z: 748, r: 16 },
+  'coast-trader': { jump: 'coast', go: 1, x: 476, z: 748, r: 20 },
+  'coast-smack': { jump: 'coast', go: 1, x: 510, z: 672, r: 10 },
+  'coast-barge': { jump: 'coast', go: 1, x: -296, z: -68, r: 14 },
+  'coast-patrol': { jump: 'coast', go: 1, x: 771, z: -338, r: 24 },
+  'coast-quarry-w': { jump: 'coast', go: 1, x: -585, z: 390, r: 24 },
+  'coast-quarry-mid': { jump: 'coast', go: 1, x: -545, z: 350, r: 24 },
+  'coast-quarry-e': { jump: 'coast', go: 1, x: -505, z: 420, r: 24 },
+  'coast-quarry-foot': { jump: 'coast', go: 1, x: -497, z: 358, r: 20 },
+  'coast-tunnel': { jump: 'coast', go: 1, x: -372, z: 27, r: 14 },
+  'coast-hollow-tower': { jump: 'coast', go: 1, x: -399, z: 712, r: 14 },
+  'coast-mill-n': { jump: 'coast', go: 1, x: -60, z: -650, r: 16 },
+  'coast-mill-ne': { jump: 'coast', go: 1, x: 40, z: -690, r: 16 },
+  'coast-mill-e': { jump: 'coast', go: 1, x: 139, z: -730, r: 16 },
+  'coast-mill-s': { jump: 'coast', go: 1, x: 170, z: 470, r: 16 },
+  'coast-mill-w': { jump: 'coast', go: 1, x: -230, z: 430, r: 16 },
+  'coast-farm-n': { jump: 'coast', go: 1, x: -210, z: -590, r: 20 },
+  'coast-chapel': { jump: 'coast', go: 1, x: -88, z: 240, r: 20 },
+  'coast-plain-well': { jump: 'coast', go: 1, x: 104, z: 445, r: 16 },
+  'coast-milestone-gate': { jump: 'coast', go: 1, x: -133, z: -490, r: 14 },
+  'coast-falls-ledge': { jump: 'coast', go: 1, x: -563, z: -75, r: 24 },
+  'coast-scarp-road': { jump: 'coast', go: 1, x: -664, z: -456, r: 20 },
+  'coast-shrine-down': { jump: 'coast', go: 1, x: -662, z: -412, r: 10 },
 };
 
 /* in the page: everything about one thing. `T`: { jump, mod, key, x, z, r, top, maps } */
@@ -184,6 +282,7 @@ async function probe(T) {
   let cx = T.x, cz = T.z;
   if (T.fwd !== undefined) { const q = G.player; cx = q.pos.x - Math.sin(q.yaw) * T.fwd; cz = q.pos.z - Math.cos(q.yaw) * T.fwd; }   /* so far ahead of where the jump-in stands you */
   if (T.mod) { const m = await import('./src/' + T.mod); let o = m; for (const k of T.key.split('.')) o = o && o[k]; if (!o) return { err: T.mod + ' has no ' + T.key }; if (typeof o === 'function') { o = o(...(T.args || [])); if (Array.isArray(o)) o = { x: o[0], z: o[1] }; } cx = o.x + (T.dx || 0) + (T.s ? o.ax * T.s : 0); cz = o.z + (T.dz || 0) + (T.s ? o.az * T.s : 0); }
+  if (T.go) { G.go(cx, cz, 0); G.run(20, 1 / 30); }
   const zone = G.Zones[G.zone], R = T.r, pl = G.player, rad = pl.radius, tall = pl.height, land = (x, z) => zone.ground(x, z), water = zone.open ? Land.waterAt(cx, cz) : -1e9;
   out.zone = G.zone; out.at = [cx, cz].map((v) => +v.toFixed(1)); out.water = +water.toFixed(2);
   /* move everyone off, so that no body pushes the probe's */
@@ -208,7 +307,7 @@ async function probe(T) {
       if (Math.max(t[0], t[3], t[6]) < cx - R - 1 || Math.min(t[0], t[3], t[6]) > cx + R + 1 || Math.max(t[2], t[5], t[8]) < cz - R - 1 || Math.min(t[2], t[5], t[8]) > cz + R + 1) continue;
       if (Math.max(t[0], t[3], t[6]) - Math.min(t[0], t[3], t[6]) > 150 || Math.max(t[2], t[5], t[8]) - Math.min(t[2], t[5], t[8]) > 150) continue;   /* a sheet of sea or sky */
       const ux = t[3] - t[0], uy = t[4] - t[1], uz = t[5] - t[2], wx = t[6] - t[0], wy = t[7] - t[1], wz = t[8] - t[2];
-      t.push(uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx); tris.push(t); got++;
+      t.push(uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx); t.push(o.name || '?'); tris.push(t); got++;
     }
     if (got) names[o.name || '?'] = (names[o.name || '?'] || 0) + got;
   });
@@ -254,7 +353,7 @@ async function probe(T) {
   const rel = (x, y, z) => [+(x - cx).toFixed(1), +(y - (wet ? water : 0)).toFixed(1), +(z - cz).toFixed(1)];
 
   /* the scan */
-  { const S = 0.5, levels = [], lo = Math.max(base, yBot); let through = 0, unseen = 0, both = 0; const worstT = [], worstU = [], maps = [];
+  if (T.runs !== 2) { const S = 0.5, levels = [], lo = Math.max(base, yBot); let through = 0, unseen = 0, both = 0; const worstT = [], worstU = [], maps = [];
     for (let y = lo; y <= yTop + 0.3; y += 0.5) levels.push(y);
     for (const y of levels) {
       const rows = [];
@@ -274,6 +373,23 @@ async function probe(T) {
 
   /* a body of the player's size, moved by the game's own step */
   const ghost = () => new Actor({ id: 'probe', x: cx, z: cz, zone: G.zone, radius: rad, height: tall }), dt = 1 / 60, SP = 3;
+  /* the runs (`--runs`, Session 3748): from every place a body can stand, on the land or on anything drawn with room over it, a body is
+     run eight ways by the game's own step. What counts is what a player would see: its middle going through the front of a face
+     that is drawn (at the knee, the waist and the chest), and a place it can leave by none of the eight, nor by a jump */
+  if (T.runs) { const S = T.step || 1.5, cross = {}, caught = [], spots = []; let n = 0;
+    const UP = (x, z) => { const o = [land(x, z)], a = cells.get(key(Math.floor(x), Math.floor(z))); if (a) for (const n of a) { const t = tris[n]; if (t[10] <= 0 || t[10] < 0.6 * Math.hypot(t[9], t[10], t[11])) continue; const d = hit(t, x, 1000, z, 0, -1, 0); if (d < Infinity) o.push(1000 - d); } return o.sort((p, q) => p - q).filter((y, i, a) => !i || y - a[i - 1] > 0.5); };
+    const through = (x0, y, z0, x1, z1) => { const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz); if (L < 1e-6) return null; const seen = new Set([key(Math.floor(x0), Math.floor(z0)), key(Math.floor(x1), Math.floor(z1))]); for (const k of seen) { const a = cells.get(k); if (a) for (const n of a) { const t = tris[n], nl = Math.hypot(t[9], t[10], t[11]); if ((t[9] * dx + t[11] * dz) / L > -0.35 * nl) continue; const d = hit(t, x0, y, z0, dx / L, 0, dz / L); if (d <= L) return t; } } return null; };
+    for (let z = cz - R; z <= cz + R; z += S) for (let x = cx - R; x <= cx + R; x += S) { if (Math.hypot(x - cx, z - cz) > R) continue;
+      for (const y of UP(x, z)) { if (y < water - 1.2 || y < land(x, z) - 0.05 || solid(x, z, y + 0.05)) continue; const over = vert(x, y + 0.1, z, 1); if (over.d < 1.7 || (over.d < Infinity && !over.facing)) continue;
+        const g = ghost(), p = g.pos; p.set(x, y + 0.1, z); g.grounded = false; for (let i = 0; i < 30; i++) g.physics(dt); if (Math.abs(p.y - y) > 0.6 || Math.hypot(p.x - x, p.z - z) > 0.4) continue; const s = [p.x, p.y, p.z]; spots.push(s); let best = 0;
+        for (let k = 0; k < 16; k++) { const jump = k > 7; if (jump && best > 1.2) break; const w = k * Math.PI / 4 + 0.2, dx = Math.cos(w), dz = Math.sin(w), q = ghost(); q.pos.set(...s); q.grounded = true; n++; if (jump) { q.vel.y = 6.2; q.grounded = false; }
+          for (let i = 0; i < 50; i++) { const X = q.pos.x, Z = q.pos.z; q.vel.x = dx * 5; q.vel.z = dz * 5; q.physics(dt); if (Math.hypot(q.pos.x - cx, q.pos.z - cz) > R) { best = 9; break; }
+            let t = null; for (const h of [0.55, 1.0, 1.4]) { const u = through(X, q.pos.y + h, Z, q.pos.x, q.pos.z); if (u) t = u; else { t = null; break; } } if (t && !/far$/.test(t[12])) { const c = (cross[t[12]] = cross[t[12]] || { n: 0, at: {} }), k2 = [Math.round(q.pos.x), Math.round(q.pos.y), Math.round(q.pos.z)].join(' '); c.n++; c.at[k2] = (c.at[k2] || 0) + 1; break; } }
+          best = Math.max(best, Math.hypot(q.pos.x - s[0], q.pos.z - s[2])); }
+        if (best < 0.8) caught.push([...s.map((v) => +v.toFixed(1)), +best.toFixed(2)]); } }
+    for (const k in cross) cross[k].at = Object.entries(cross[k].at).sort((a, b) => b[1] - a[1]).slice(0, 14).map((e) => e.join(' x'));
+    out.runs = { spots: spots.length, runs: n, cross, caught: caught.length, caughtAt: caught.slice(0, 20) }; if (T.runs === 2) return out; }
+
   const walk = (a, feet, swim) => {
     const g = ghost(), dx = -Math.cos(a), dz = -Math.sin(a), sx = cx - dx * (R + 1), sz = cz - dz * (R + 1), p = g.pos; p.set(sx, feet, sz);
     if (!swim && solid(sx, sz, feet)) return null;
@@ -325,9 +441,9 @@ async function probe(T) {
   return out;
 }
 
-const args = process.argv.slice(2), maps = args.includes('--maps'), json = args.includes('--json'), table = args.includes('--table'), at = (args.find((a) => a.startsWith('--at=')) || '').slice(5);
+const args = process.argv.slice(2), maps = args.includes('--maps'), json = args.includes('--json'), table = args.includes('--table'), at = (args.find((a) => a.startsWith('--at=')) || '').slice(5), only = (args.find((a) => a.startsWith('--only=')) || '').slice(7);
 const ids = args.filter((a) => !a.startsWith('--'));
-const list = at ? [['at', (([zone, x, z, r]) => ({ jump: zone === 'vale' ? null : zone, x: +x, z: +z, r: +r || 10 }))(at.split(','))]] : (ids.length ? ids : Object.keys(THINGS)).map((id) => [id, THINGS[id]]);
+const list = at ? at.split(';').map((a) => [at.includes(';') ? 'at ' + a : 'at', (([zone, x, z, r]) => ({ jump: zone === 'vale' ? null : zone, go: at.includes(';'), x: +x, z: +z, r: +r || 10 }))(a.split(','))]) : (ids.length ? ids : Object.keys(THINGS).filter((id) => id.startsWith(only))).map((id) => [id, THINGS[id]]);
 if (list.some(([, t]) => !t)) { console.log('known: ' + Object.keys(THINGS).join(' ')); process.exit(1); }
 if (process.argv[1] && process.argv[1].endsWith('solid.mjs')) {
   const game = await open(); let bad = 0;
@@ -335,8 +451,9 @@ if (process.argv[1] && process.argv[1].endsWith('solid.mjs')) {
     await game.title(); await game.page.evaluate(() => { G.noDraw = true; G.quick(); });
     if (table) console.log('thing           \tthrough\tunseen\twalks\tswims\tair\tsunk\tshoved\tjitter\tdrops');
     for (const [id, T] of list) {
-      const r = await game.page.evaluate(probe, { ...T, maps });
+      const r = await game.page.evaluate(probe, { ...T, maps, runs: args.includes('--runs') ? (args.includes('--just') ? 2 : 1) : 0 });
       if (json) { console.log(JSON.stringify({ id, ...r })); continue; }
+      if (r.runs && !table) { const q = r.runs; console.log(`\n== ${id}: runs ${q.runs} from ${q.spots} places; caught in ${q.caught}` + (q.caught ? ': ' + q.caughtAt.map((p) => p.join(' ')).join(' | ') : '')); for (const [k, c] of Object.entries(q.cross)) console.log(`       through ${k} ${c.n}: ${c.at.join(' | ')}`); if (!r.scan) continue; }
       if (table) { console.log(r.err ? `${id}: ${r.err}` : [id.padEnd(16), r.scan.through, r.scan.unseen, r.walkFaults.length + '/' + r.walks.length, r.swims ? r.swimFaults.length + '/' + r.swims.length : '-', r.drops.air, r.drops.sunk, r.drops.shoved, r.drops.jitter, r.drops.n].join('\t') + (r.drops.roof ? '\troof: ' + JSON.stringify({ ...r.drops.roof, at: undefined }) : '')); continue; }
       if (r.err) { console.log(`\n== ${id}: ${r.err}`); bad++; continue; }
       const s = r.scan, d = r.drops, wf = r.walkFaults.length, sf = (r.swimFaults || []).length;
