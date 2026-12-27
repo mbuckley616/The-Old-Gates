@@ -223,7 +223,7 @@ vec3 rubble(vec2 at, float px){
   return vec3(smoothstep(1.0 + px * 2.0, 0.85, best.x), best.y, clamp(best.z, -1.0, 1.0));   /* whether a stone, whose, and how far round it toward the sun */
 }
 /* the stones of a paved street, close to: x, how far inside its stone a point is (0 at the joint); y, the stone's own number;
-   z, how far from its middle. Cells of a jittered grid, the nearest two of nine (Session 3799) */
+   z, how far from its middle. Cells of a jittered grid, the nearest two of nine (Session 3803) */
 vec3 cobble(vec2 p){
   vec2 i = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0, id = 0.0;
   for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
