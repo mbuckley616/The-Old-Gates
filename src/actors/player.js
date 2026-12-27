@@ -115,12 +115,12 @@ export const STILLS = [{ id: 'tall', zone: 'vale', x: TALL.x, z: TALL.z, r: TALL
 G.stills = STILLS; /* for the console and the suites */
 export function stillAt(zone, x, z) { for (const s of STILLS) if (s.zone === zone && Math.hypot(x - s.x, z - s.z) < s.r) return s; return null; }
 const JUMP = 7.7, GRAV = 24; /* the jump's speed off the ground and the fall's pull (Actor.physics has the same 24) */
-/* With the sprint held it goes `fast` times as quick for `burn` times the magicka (his note of 21 Dec 2026: "hold sprint
+/* With the sprint held it goes `fast` times as quick, whichever way (`aft` times straight back: one going where they cannot see), for `burn` times the magicka (his note of 21 Dec 2026: "hold sprint
    while gliding to fly faster, at a higher mana burn rate"; Session 3348): further in a second and less far on a pool,
    and it sinks no faster. First guesses, both. `drift` is the pace a floating body is carried backwards or to a side
    (his note of 26 Dec 2026; Session 3677), gathered at up to `push` metres a second a second, and at `brake` while there
    is still a flight's way to lose */
-export const GLIDE = { speed: 11.5, sink: 1.5, turn: 1.9, bank: 1.25, cost: 4.5, start: 3, aim: 0.5, dead: 0.12, fast: 1.6, burn: 2.5, drift: 5.5, push: 13, brake: 9 };
+export const GLIDE = { speed: 11.5, sink: 1.5, turn: 1.9, bank: 1.25, cost: 4.5, start: 3, aim: 0.5, dead: 0.12, fast: 1.6, aft: 1.4, burn: 2.5, drift: 5.5, push: 13, brake: 9 };
 
 export class Player extends Actor {
   constructor(x, z) {
@@ -416,7 +416,8 @@ export class Player extends Actor {
         // side alone goes on being the bank it was for as long as there is a flight's way on, less of it as that dies,
         // and is the drift to that side by the time it has.
         const onward = this.onward = has && mv[1] > (this.onward ? 0.25 : 0.4) * Math.hypot(mv[0], mv[1]), adrift = has && !onward;
-        const quick = I.down('sprint') && onward, gsp = onward ? GLIDE.speed * (quick ? GLIDE.fast : 1) : 0;
+        /* the sprint in any direction (his note of 27 Dec 2026: "I'd like to still be able to 'sprint' in each direction") */
+        const quick = I.down('sprint') && has, aftK = Math.max(0, -mv[1] / (Math.hypot(mv[0], mv[1]) || 1)), dsp = GLIDE.drift * (quick ? lerp(GLIDE.fast, GLIDE.aft, aftK * aftK) : 1), gsp = onward ? GLIDE.speed * (quick ? GLIDE.fast : 1) : 0;
         this.mp = Math.max(0, this.mp - GLIDE.cost * (quick ? GLIDE.burn : 1) * dt); if (this.mp <= 0) this.glideOut = true;
         const way = smooth(6, 10, this.vel.x * this.fx + this.vel.z * this.fz), side = has && Math.abs(mv[0]) > 0.2 ? clamp(mv[0] * 1.42, -1, 1) * (onward ? 1 : way) : 0;
         this.hover = damp(this.hover || 0, onward ? 0 : 1, onward ? 5 : 2.6, dt); if (!onward) this.glideAim = 0;
@@ -427,7 +428,7 @@ export class Player extends Actor {
         if (!onward) { const q = adrift ? 1 : 0.7; this.yaw += clamp(angDelta(this.yaw, G.cam.yaw) * (adrift ? 3 : 2), -GLIDE.turn * q * dt, GLIDE.turn * q * dt); }
         if (onward) this.coasting = true; else if (adrift) this.coasting = false;
         if (adrift) {
-          const gx = wx * GLIDE.drift - this.vel.x, gz = wz * GLIDE.drift - this.vel.z, d = Math.hypot(gx, gz), most = lerp(GLIDE.push, GLIDE.brake, smooth(5.5, 8, Math.hypot(this.vel.x, this.vel.z)));
+          const gx = wx * dsp - this.vel.x, gz = wz * dsp - this.vel.z, d = Math.hypot(gx, gz), most = lerp(GLIDE.push, GLIDE.brake, smooth(dsp, dsp + 2.5, Math.hypot(this.vel.x, this.vel.z)));
           if (d > 1e-5) { const k = Math.min(d * (1 - Math.exp(-5 * dt)), most * dt) / d; this.vel.x += gx * k; this.vel.z += gz * k; }
         } else { const k = onward ? 2.4 : this.coasting ? 1.7 : 3.4; this.vel.x = damp(this.vel.x, this.fx * gsp, k, dt); this.vel.z = damp(this.vel.z, this.fz * gsp, k, dt); }
         /* which way the body is asked to lean, in its own space (right, and forward), for actors/anim.js */
@@ -623,16 +624,16 @@ export class Player extends Actor {
        (Michael, 23 Dec 2026: "Player's cape floats above them, not anchored to the players back while seated") */
     if (this.settle) { this.settle(this.rig, dt); this.rig.root.updateMatrixWorld(true); }
     /* the glide is a power and needs no cloak (his word of 26 Dec 2026: "I don't think the cloak is what you glide on").
-       With none on, or one too short to hold out, the air itself shows off the hands: a thin pale thread from each, quiet */
-    if (this.gliding && (!this.cape || this.cape.reach <= 0.75) && G.fx && !G.noDraw) {
+       The air itself shows off the hands: a thin pale thread from each, quiet */
+    if (this.gliding && G.fx && !G.noDraw) {
       this.airAcc = (this.airAcc || 0) + dt * 26; const B = this.rig.bones;
       while (this.airAcc >= 1) { this.airAcc -= 1; for (const h of [B.handL, B.handR]) { _air.setFromMatrixPosition(h.matrixWorld); G.fx.soft.emit(_air.x, _air.y, _air.z, this.vel.x * 0.25, this.vel.y * 0.25 + 0.2, this.vel.z * 0.25, 0.45, 0.035, 0.86, 0.9, 0.95, 0.11, 0, 1.2, 0.1); } }
     }
     /* a warm cloak of hush runs down as you creep: a charge for every few metres crouched and moving */
     if (this.sneak && this.quiet < 1 && this.grounded) { this.crept3640 = (this.crept3640 || 0) + Math.hypot(this.vel.x, this.vel.z) * dt; if (this.crept3640 >= WARD.hush) { this.crept3640 -= WARD.hush; spendWard('hush'); } }
     if (!this.cape) return;
-    this.cape.floor = this.mode === 'dive' || this.breach || this.drowned ? this.pos.y - 3 : this.pos.y; this.cape.spread = damp(this.cape.spread, this.gliding ? 1 - 0.75 * (this.hover || 0) /* upright on the air it hangs from the shoulders and trails (Session 3677) */ : 0, 5, dt);
-    this.cape.held = 1 - (this.gliding ? this.hover || 0 : 0); this.cape.low = damp(this.cape.low, this.gliding ? 1 : 0, 6, dt);   /* and the hands, which scull, let go of its hem */
+    this.cape.floor = this.mode === 'dive' || this.breach || this.drowned ? this.pos.y - 3 : this.pos.y; 
+    this.cape.low = damp(this.cape.low, this.gliding ? 1 : 0, 6, dt); this.cape.air = damp(this.cape.air, this.gliding ? (this.gone || 0) / GLIDE.speed : 0, 5, dt);   /* a glider's cloak flaps in the wind of the way (cape.js) */
     /* a two-hander on the back lies over the cloak and holds it down, from before it is laid there until it has been lifted clear */
     if (this.cape.warmth) { const ck = S3640.c.equip.cloak; this.cape.warmth(ck && ITEMS3640[ck] && ITEMS3640[ck].charge ? warmth3640(ck) : 1); }
     /* a blade that hangs at the hip, for the cloth to lie off: four points down it from the hilt */
