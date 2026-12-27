@@ -9,15 +9,15 @@
 //
 // - WHERE THE CAMERA STANDS: `places()` below, tried in order: either side of the hero, then nearer the speaker, then
 //   at the hero's shoulder. A place is taken when nothing solid is at it, nothing solid and nobody stands between it
-//   and the speaker's head and chest. With none clear the talk keeps the camera it had (`V.how === 'old'`).
-// - WHERE THE SPEAKER IS ON THE SCREEN: read off the page's real box (`.talk`), never a guess: over the page where there
-//   is the height for a head and shoulders, else in the wider margin beside it. The page only ever pushes the view one
-//   way in a talk (its highest top so far), so the picture does not bob as lines grow and shrink.
+//   and the speaker's head and chest. With none clear it stands where `startTalk` put it (`V.how === 'old'`).
+// - WHERE THE SPEAKER IS ON THE SCREEN: near the middle, over the page, read off the page's real box (`.talk`), never a
+//   guess (Session 3806). The page only ever pushes the view one way in a talk (its highest top so far), so the picture
+//   does not bob as lines grow and shrink.
 // - The hero's answers move nothing: the view stays on the other person.
 import { G } from './ctx.js';
 import { Zones } from '../world/collide.js';
 
-export const VIEW = { ease: 0.5, out: 0.5, side: 0.45, fwd: 0.4, eye: 1.62, head: 0.4 /* of the screen's height */, tall: 0.28 /* a head, in metres (12% larger since Session 3647) */, fovMin: 12, fovMax: 56, min: 0.95 /* never nearer the head than this */, lead: 0.17 /* how far to one side of the middle the head is put, of the screen's width */ };
+export const VIEW = { ease: 0.5, out: 0.5, side: 0.45, fwd: 0.4, eye: 1.62, head: 0.3 /* of the screen's height, at most */, tall: 0.28 /* a head, in metres (12% larger since Session 3647) */, fovMin: 12, fovMax: 56, min: 0.95 /* never nearer the head than this */, lead: 0.05 /* how far to one side of the middle the head is put, of the screen's width: they look across the picture at you */ };
 const V3 = THREE.Vector3;
 const V = { on: false, how: '', e: null, npc: null, zone: '', cut: null, pos: new V3(), head: new V3(), at: new V3(), fov: 21, top: 1, boxT: 0, sign: 1, n: 0 };
 const _h = new V3(), _d = new V3(), _r = new V3(), _u = new V3(), _c = new V3(), UP = new V3(0, 1, 0);
@@ -87,20 +87,16 @@ function box() {
     W = window.innerWidth || W; H = window.innerHeight || H;
     const el = document.querySelector('.talk'), r = el && el.getBoundingClientRect();
     if (r && r.height > 40 && r.width > 40) { top = r.top / H; left = r.left / W; right = 1 - r.right / W; }
-    else { const w = Math.min(760, 0.84 * W) + 62; left = right = (1 - w / W) / 2; top = 1 - 0.05 - 300 / H; }
+    else { top = 0.6; }
   } catch (err) { /* no page */ }
   return { W, H, top: clamp(top, 0.05, 0.95), left, right };
 }
-/* the head's place and size on the screen, by the room the page leaves: [x, y] from the top left as parts of the
-   screen, and the head's height as a part of the screen's height */
+/* the head's place and size on the screen, by the room the page leaves over it: [x, y] from the top left as parts of the
+   screen, and the head's height as a part of the screen's height. Near the middle, and always over the page: the page is
+   the one that gives way (ui/hud.css holds it under half the height). Until Session 3806 a long list sent the head to
+   the margin beside it, and on a laptop that was the edge of the screen (his note, 27 Dec 2026) */
 export function layout(b, heroSide) {
-  /* to one side of the page: the speaker looks toward the hero, so the head goes to the other side and the room is
-     left where they look. On a narrow screen there is less of a side to go to */
-  const lead = -heroSide * Math.min(VIEW.lead, Math.max(0.06, Math.max(b.left, b.right) + 0.02));
-  if (b.top >= 0.42) { const h = Math.min(VIEW.head, b.top * 0.6); return { x: 0.5 + lead, y: b.top * 0.4, h, where: 'over' }; }
-  const col = Math.max(b.left, b.right);
-  if (col >= 0.12) { const h = Math.min(VIEW.head, col * b.W / b.H * 0.6); return { x: b.left >= b.right ? b.left / 2 : 1 - b.right / 2, y: 0.4, h, where: 'beside' }; }
-  return { x: 0.5 + lead, y: b.top * 0.5, h: Math.max(0.08, b.top * 0.7), where: 'over, small' };
+  return { x: 0.5 - heroSide * VIEW.lead, y: b.top * 0.47, h: Math.min(VIEW.head, b.top * 0.5), where: 'over' };
 }
 function aim(dt, first) {
   const p = G.player, head = headOf(V.e, _h);
@@ -123,8 +119,8 @@ function begin(t) {
   const p = G.player, npc = t && t.npc;
   if (!npc || !p || p.mode !== 'talk' || G.cinematic || !G.cam.cut || t.id === 'draft') return;
   const e = bodyOf(npc); if (!e) { V.how = 'old body'; return; }
-  const how = choose(e, npc); V.n++;
-  if (!how) { V.how = 'old'; return; }
+  let how = choose(e, npc); V.n++;
+  if (!how) { how = 'old'; V.sign = 1; V.pos.copy(G.cam.cut.pos); if (V.pos.distanceTo(headOf(e, _h)) < VIEW.min) { V.how = 'old'; return; } }   /* nowhere better to stand: from behind the hero as it opened, but turned so that the face is over the page (Session 3806) */
   V.e = e; V.npc = npc; V.zone = G.zone; V.how = how; V.top = 1; aim(0, true);
   G.cam.frame(V.pos, V.at, V.fov, VIEW.ease); V.cut = G.cam.cut; V.on = true;
 }
