@@ -18,7 +18,8 @@ stand were written for two stones in the other order and are the room's to fit a
 
 **Made the rule for all six gates, 27 Dec 2026** (his yes, in chat: "you still have to earn the skills"): a gate gives its element, and
 each move is earned at a place of its own. The great jump's stone is the tall tower's (his tap on #2816), the glide's the old sky
-road's; the sprint's place, and the guild's part in finding such places, are the writers' room's next question.
+road's; the sprint's place, and the guild's part in finding such places, are proposed in
+[the-sitters.md](the-sitters.md) (session 12; with him).
 
 ## In one sentence
 > A gate lights you, and three old stones teach you: the ring in the vale's dungeon leaves its light in your feet,

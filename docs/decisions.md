@@ -6,6 +6,27 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Who runs over Ironhaven's roofs (writers, 2026-12-26, 19:59 UTC; a tap with a note on `decisions/writers-11`; recorded 27 Dec, session 12)
+**The question.** The rooftop chase by night in Ironhaven: who runs? A, he is bait for a monster (recommended); B, she lights a fire to guide her missing
+husband home, and it draws a monster; C, she is a decoy while her brother steals food for the survivors of the burnt village.
+**Michael:** B. "I feel like B is a more compelling story honestly. A just feels like any reasonable person would have alerted the town to a monster. I also
+don't want to make the monsters sympathetic - they're not misunderstood creatures and gentle giants, they are forces of nature.
+
+Having a potential widower longing for her (very likely) dead husband and doing something irrational because she's in denial / stricken with grief. I like
+the idea that you discovering her there actually forces a choice - you can ask her to put it out, or tell her you'll keep the secret, but the gargoyle comes
+immediately afterwards regardless. You slay it, and the town afterwards is okay with lighting the fire again, but the widow maybe has a moment of clarity
+after you defeat the gargoyle, and either thanks you for formerly agreeing to keep her secret (even though its a moot point now) or thanks you for helping
+her confront the reality of her circumstance - her husband is gone, and her denial was actively putting other people in danger."
+*Made from it:* `docs/story/the-fire-on-the-tower.md`, his version and not the room's, approved. The page for A is kept as turned down. For every later
+session: the monsters are forces of nature, never misunderstood.
+
+### The first act's new order, and the Herald's name (local, 2026-12-27, 19:06 and 19:07 UTC; taps)
+**The nine steps, and where the act ends** (issue #3328; `docs/story/act-one-order.md`): A, this order, ending after the Wind gate, so that the water dungeon opens the
+second act (recommended); B, this order with the water dungeon kept in; C, not quite. **Michael:** A. *In hand:* the building, Session 3799; the words, Session 3801, for his Dialog tab.
+**A new name for Aldwyn** (issue #3329): A, Ambrose (recommended); B, Thurstan; C, Silas; D, Matthias. **Michael:** B, Thurstan. *In hand:* Session 3799, wherever a player can read it.
+His own two books (`lore_canon.md`, `quest_writing.md`) still say Aldwyn until he asks for them to be changed.
+**Four new powers for jump and dodge** (`looks/3699-powers`, 19:03 UTC). **Michael:** yes, no note.
+
 ### The mine's owners, and the wolves by the rockfall (systems, 2026-12-27, 18:17 and 18:18 UTC; taps on their cards)
 **Did you notice them coming, and is being caught up there fun?** (`looks/3742-mine`: the old mine's three outlaws.) **Michael:** yes, no note.
 *So:* the mine stands as it is.

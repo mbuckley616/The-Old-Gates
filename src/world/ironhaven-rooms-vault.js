@@ -108,7 +108,7 @@ const FOES = [
 const wading = (hold) => { S.w.tide = { in: hold, at: -1e9 }; };
 export const VAULTROOM = {
   id: ID, name: 'The Vault of the Tide', within: 'Within the Vault of the Tide',
-  get door() { return { x: VAULT.x, z: VAULT.z - 15.6, y: VAULT.sill, yaw: 0 }; }, get spot() { return { x: VAULT.x, z: VAULT.z - 15.2, r: 3.2 }; }, enter: 'Go in: the Vault of the Tide', exit: 'Go out to the lake', street: 'The Vault’s door',
+  get door() { const o = VAULT.out; return { x: o[0], z: o[1], y: VAULT.sill, yaw: o[2] }; }, get spot() { return { x: VAULT.spot[0], z: VAULT.spot[1], r: 4.2 }; }, enter: 'Go in: the Vault of the Tide', exit: 'Go out to the lake', street: 'The Vault’s door',
   stand: [0, -154.6, Math.PI, 106], leave: { x: 0, z: -156, r: 1.8 }, wake: T.wake, air: 0, step: (x, z, y) => (G.Zones[ID].tide.top(x, z) > y + 0.05 ? 'step_water' : 'step_stone'),
   music: (fight) => (going() ? 'vault-drain' : fight ? null : 'vault-still'),
   zone: wireZone, build, tick, roof: PLAN.roof,
