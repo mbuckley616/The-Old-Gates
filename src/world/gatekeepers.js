@@ -45,6 +45,7 @@ const ALONE = [wisp('one', 14, 12, -110.6, [30, -110.6, 4, -110.6]), wisp('two:0
 export const keepers = () => flag('wind_keepers') || null;
 /* the table of foes, as it is or with this guard in place of the hall's dead (actors/foes.js, `table`) */
 export function keep(rows) {
+  if (G.act) rows = G.act.keep(rows);   /* the first act's links: no Warden within, and nothing let out at a barred door (world/act-gate.js; Session 3710) */
   const k = keepers(); if (!k) return rows;
   rows = rows.filter((o) => o.zone !== 'gate' || (o.kind !== 'dead' && o.kind !== 'wraith')); if (k === 'wisp') return [...rows.filter((o) => o.zone !== 'gate'), ...ALONE];
   courts(); return [...rows, ...SLEEP.map((q) => ({ id: q.id, kind: 'gargoyle', zone: 'gate', x: q.x, z: q.z, y: q.y, yaw: q.yaw, hp: q.hp || HIT.hp, power: HIT.power })), ...WISPS];

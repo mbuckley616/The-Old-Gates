@@ -75,15 +75,15 @@ const ROADS = Object.fromEntries(Object.entries(P.ROADS).map(([k, v]) => [k, spl
 /* ---------------- the water that is not at the sea's level ---------------- */
 const U = P.UP, L = U.ledge, upD = (x, z) => P.seg(x, z, P.UPPER);
 function rivers() {
-  const line = spline([[U.from, P.UPPER[0][1] + 3], ...P.UPPER], 6).filter((p) => p.x < U.to).map((p) => ({ x: p.x, z: p.z, y: U.river, half: U.half + 6 * smooth(-735, -765, p.x) })), pool = [];
-  for (let x = -20; x <= 20; x += 4) pool.push({ x: L.x + x, z: L.z, y: L.y, half: 24 });
+  const line = spline([[U.from, P.UPPER[0][1] + 3], ...P.UPPER], 6).filter((p) => p.x < U.to).map((p) => ({ x: p.x, z: p.z, y: U.river, half: P.upHalf(p.x) + 1 })), pool = [];
+  for (let x = -20; x <= 23; x += 2) pool.push({ x: L.x + x, z: L.z, y: L.y, half: x > 11 ? 9 - (x - 11) * 0.25 : 18 });
   return [{ line, half: U.half, speed: 1.5, shallow: 0x6a8478, deep: 0x16302c }, { line: pool, half: 24, speed: 0.8, shallow: 0x7d9a92, deep: 0x1c3a38 }];
 }
 /* the level where the upper river or the ledge's pool lies; the sea's (0) everywhere else */
-function water(x, z) {
+function water(x, z, y) {
   if (x > -500 || x < -800 || z < -110 || z > -20) return -1e9;
-  if (x < U.to && upD(x, z) < U.half + 5) return U.river;
-  return Math.hypot(x - L.x, (z - L.z) * 0.8) < L.r ? L.y : -1e9;
+  if (x < U.to && upD(x, z) < P.upHalf(x) + 1.5) return y < 130 ? -1e9 : U.river;   /* (the room in the rock is under it) */
+  return Math.hypot(x - L.x, (z - L.z) * 0.92) < L.r || (x > L.x && x < P.FALLS.edge && Math.abs(z - L.z) < 8) ? L.y : -1e9;
 }
 
 /* ---------------- what is built ----------------
@@ -120,11 +120,12 @@ export const COAST = {
   raw, begin: P.begin, river: null, roads: ROADS, fields: [], places: { arrive: { x: -800, z: -315 }, lip: P.PLAN.lip, court: { x: P.COURT.x, z: P.COURT.z }, port: { x: 430, z: 700 } },
   forest, holes: [], high: 60, lawn: { x: 430, z: -200, hx: 330, hz: 500 },
   /* the road and the farmed plain are the third tier, what lies off them the fourth; nobody fights in the streets */
+  scarp: true,   /* its cliffs are drawn as great ones (render/terrain.js, `cliffFace`) */
   haze: 0.96,   /* a breath of haze where the sea meets the sky, low down and far off (render/shared.js, `applyFog`) */
   tier: (x, z) => (P.seg(x, z, P.ROADS.royale) < 70 || (x > -430 && x < 280 && z > -640 && z < 480) || townD(x, z) < 60 ? 3 : 4),
   names: null, get foes() { return all('foes'); }, packs: [], early: [], life,
   music(x, z) { const h = G.sky ? G.sky.hour : 12; for (const p of live('music')) { const m = p.music(x, z, h); if (m) return m; } return 'vale'; },
-  heard: (x, z) => ({ river: Math.max(near(P.riverD(x, z), 40) * 0.5, x < -560 && x > -790 ? near(upD(x, z) - U.half, 40) : 0), falls: near(Math.hypot(x + 540, z + 74), 230) ** 2 }),
+  heard: (x, z) => ({ river: Math.max(near(P.riverD(x, z), 40) * 0.5, x < -560 && x > -790 ? near(upD(x, z) - P.upHalf(x), 40) : 0), falls: near(Math.hypot(x + 540, z + 74), 230) ** 2 }),
   paint, rivers, water, build,
   flora: { town: (x, z) => Math.max(0, Math.min(townD(x, z), P.riverD(x, z))), scree: () => 0, autumn: () => 0.12,
     swept: (x, z) => townD(x, z) < 8 || P.riverD(x, z) < 4 || Land.slopeAt(x, z) > 0.95 || clears().some((c) => inClear(x, z, c, 3)) },

@@ -179,7 +179,7 @@ export const FIVE = [
     day: [[7.0, 'doors', null], [11.6, 'shed', 'talk'], [13.0, 'doors', null], [18.8, 'home']] },
   { id: 'netkeeper', scale: 0.99, home: DOOR.hob, look: { woman: true, skin: 0xc09272, hair: 0x4a4038, hood: 0x7a2e26, tunic: 0x4c4638, dress: 0x4c4638, sleeve: 0x9a8f78, trousers: 0x2a2a26, boots: 0x2a1c12, leather: 0x2a1c12, trim: 0x39342a, apron: 0x2e2a22, skirt: 'long', bulk: 1.1, shoulders: 1.0 },
     day: [[6.5, 'nets', 'mend'], [19.5, 'home']] },
-  { id: 'boy', scale: 0.64, home: DOOR.pip, run: true, look: { skin: 0xd2a684, hair: 0xd0aa58, hairStyle: 'short', tunic: 0xb05a26, sleeve: 0xb05a26, trousers: 0x4a3c2a, boots: 0xc49a78, leather: 0x3a2a1a, trim: 0x7a3c18, headScale: 1.34, bulk: 0.9, skirt: 'tunic' },
+  { id: 'boy', scale: 0.64, home: DOOR.pip, run: true, look: { skin: 0xd2a684, hair: 0xd0aa58, hairStyle: 'short', tunic: 0xb05a26, sleeve: 0xb05a26, trousers: 0x4a3c2a, boots: 0xc49a78, leather: 0x3a2a1a, trim: 0x7a3c18, headScale: 1.34, child: 8, kid: 2, bulk: 0.9, skirt: 'tunic' },
     day: [[7.4, 'run'], [12.4, 'home'], [13.3, 'run'], [18.6, 'home']] },
 ];
 /* the boy's round: along the jetty to its head, a look up at the road, back, and round the shore to the lift. [x, z,
