@@ -303,14 +303,14 @@ learnt there is reused by every later region.
 - **5.6 Q4 to Q7.** [quests] [places] The Crypt of Embers, Lord Caldric's Commission and the Vault of the Tide, the Binding
   Stone, the Rubbing. The Vault is water's great gate (1A), built as a realm; the last carving on its lowest floor is what
   brings Varek to the Ashfeld (7A), for every character. On paper, his five questions answered: `docs/regions/ironhaven-dungeons.md` (Session 3600). *Both whole, 26 Dec 2026 (the Crypt of Embers to its last rooms, Session 3659; the Vault, Sessions 3646 to 3663), each piece played and passed on its link.*
-- **5.7 The Faolchú.** [bodies] [systems] The first great fight, in three phases. *Built as a fight on test links alone, Session 3681 (jumps `faolchu`, `faolchu-arms`, `faolchu-fire`); its place in the story and its quest are still to come.*
-- **5.8 Ashenmoor burned.** [places] The vale's second state, and what its people say. *The place is built on test links alone, Session 3687 (jumps `burned`, `burned-square`, `burned-night`); nobody speaks in it yet.*
+- **5.7 The Faolchú.** [bodies] [systems] The first great fight, in three phases. *Built as a fight on test links alone, Session 3681 (jumps `faolchu`, `faolchu-arms`, `faolchu-fire`); his yes, 27 Dec 2026, to the fight in the burned square (Session 3690, `burned-wolf`) as the act's end; its quest is Session 3700's, on a link.*
+- **5.8 Ashenmoor burned.** [places] The vale's second state, and what its people say. *The place is built on test links alone, Session 3687 (jumps `burned`, `burned-square`, `burned-night`); his yes, 27 Dec 2026; nobody speaks in it yet: Session 3700.*
 - **5.9 The first of the Makers' tools.** [systems] Old page: `unique-artifacts.md`.
 - **5.10 Act I, whole.** [QA] A suite walks its spine; the build is offered to Michael.
 
 ### Stage 6 — The capital
 Michael's P1 A. It comes before the sea because the ship is got at its harbour. Act II opens here, so that is written first.
-- **6.1 The Gilded Coast on paper,** shown first: the road in from Ironhaven, the capital, Portclare and its quay. [places] *Drawn, Session 3683: `docs/regions/gilded-coast.md` (map, city, approach, pieces, cost). Waits on his answers to four questions (#3203 to #3206); nothing of 6.2 or 6.3 is built before them.*
+- **6.1 The Gilded Coast on paper,** shown first: the road in from Ironhaven, the capital, Portclare and its quay. [places] *Drawn, Session 3683: `docs/regions/gilded-coast.md` (map, city, approach, pieces, cost). A on all four, 27 Dec 2026 (the palace is the bridge; open to the sea; arrived at on foot; the crab in the wreck). The land and its list of pieces is Session 3697's, alone; the pieces follow it.*
 - **6.2 Coeur de Vie built,** to the bar: the Crown's seat, about twenty-five named people and fifty townsfolk, in the
   French register the canon gives it. The first place that tests a crowd against the budgets. [places] [bodies] [quests]
 - **6.3 Portclare built:** the fortified harbour, with the ship that will be yours lying at the quay. [places] [bodies]
@@ -324,7 +324,7 @@ until he has answered its three questions.
   wind, swell and weather, landfall at a harbour. Old pages: `sailing.md`, `the-sea-that-pushes-back.md`.
 - **7.2 A ship of your own.** [systems] [bodies] Won or bought at Portclare. The helm in your hands; a cabin with your bed
   and your chests, so it is home and it moves; your companion aboard. Old pages: `the-ship-in-hand.md`,
-  `making-a-ship-yours.md`.
+  `making-a-ship-yours.md`. *A first ship to steer on the vale's bay, on a link: Session 3698 (his A, 27 Dec 2026).*
 - **7.3 Other ships.** [bodies] [systems] A few, each with a purpose you can read from its sail: a trader, a patrol, a raider.
 - **7.4 Fights at sea, made anew.** [systems] Closing, grappling and boarding put the fight on a deck, where the game's own
   fighting takes over. Whether ships carry guns is call C10. The design is put to Michael first. Old page: `naval-combat.md`.
@@ -383,7 +383,7 @@ sprint, I want the Water, but for Jump, I want the Stone, and for flying, I want
 Maybe we keep the 1-6 hotkeys." The six schools' powers are prototypes behind `?jump=schools` (Sessions 3601 and 3602), where the
 lit school changes the sprint, the jump and the dodge ("better", the same day), and L gives the wind's run, the great jump and the
 glide all at once, which "work very well". To be drawn as a page and put to him before it is built: which actions take a power,
-what the number keys then do, and whether every school has something for each action. *A test link to try it by hand is in hand: a local session's, 3682.*
+what the number keys then do, and whether every school has something for each action. *Tried on a link (Session 3682, `schools-mix`) and passed, 27 Dec 2026: a power is chosen for each action, and the number keys light the weapon. The empty boxes that matter: Session 3699.*
 
 **C10. Firearms, and guns on ships.** Not asked until the bow and the staff have been played (stage 1) and the fight at sea
 is drawn (7.4).
