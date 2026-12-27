@@ -55,14 +55,18 @@ begins again. The three places may be seen before the Mark is picked up, but not
 | "Corwin and the children" (arrival) | fits: Edna says he drove them east | stands |
 | "the kind of things that come out of the Shadows. More than I'd ever seen" (Edna) against the wolf alone | what came is not shown | **stands** |
 | "Edna watched him fall. I saw what she saw" (Bram) | you may not have met her yet | **stands** |
-| Oswin sits, in the text | he stands before the altar | a pose is owed |
+| Oswin sits, in the text | he does now, on the floor before the altar | none owed |
 | Edna's "garden wall", "floorboard … next to the hearth" | both can be there | stands |
 | "He went out the south side of the forge" | the forge's yard is on its west | **stands**; he lies in the yard |
 | The Vault's last carving turns Varek to you (7A, backlog 5.6) | no line of his marks it in Q4 to Q7 | the flag is kept; nothing said |
 | The Mark "around your neck" (Aldwyn's other opening) | here it is a thing in the pack, not worn | only "in your bag" is used |
 
 ## Missing altogether, and left silent
-- A line for Aldwyn and for Brynn while a task is unfinished, and before you are sent to them.
+- A line for Aldwyn and for Brynn while a task is unfinished: they say the brief again. Between the wolf and the rubbing Aldwyn has
+  nothing to say and cannot be asked; Brynn the same, once you are past the order.
+- “Her name belongs to her mother to speak first.” (QW) has no moment that calls for it, and is not used.
+- *Of Binding Stones* has no description. The prompts “Look at the sigils”, “See to Bram”, “Loot” and “Open your chest” are
+  labels of the interface, not lines of his.
 - What Aldwyn does with Edna's account. It leaves your pack as you tell him.
 - Anyone at La Porte Grise, or on the road, remarking that it is open.
 - A word for Tom's, Mira's and Corwin's errands ended by the fire, and for the chest in the inn.
@@ -70,3 +74,7 @@ begins again. The three places may be seen before the Mark is picked up, but not
 - Which Brynn is: she is given a guard's kit and a face of nobody's.
 - Any line where the Forge-Man's Hammer is taken, and its description (the canon's words are used).
 - Lord Caldric is only spoken of. His first scene (QW, the safehouse) comes after this.
+
+## The links
+`act-one` (from Corwin, the whole of it), then one at each quest's start: `act-road`, `act-herald`, `act-embers`, `act-brynn`,
+`act-binding`, `act-home`, `act-survivors`, `act-last`. `node tests/run.mjs act` walks it once.
