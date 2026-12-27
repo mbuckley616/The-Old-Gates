@@ -6,6 +6,21 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Leave for the big gate, the Leviathan, the scabbard, and a question of his (local, 2026-12-27, 06:54 to 07:01 UTC; the control room and chat)
+**When does the big gate open to you?** (Issue #3233.) A, when Aldwyn sends you home: the seal he gives then is your leave
+(recommended); B, at the very end of the act; C, after Ironhaven's first dungeon.
+**Michael:** A (a tap, no note). *In hand:* Session 3710, on the act's test links.
+**Is the Sky Leviathan the boss you want for the Wind gate?** (Session 3671.)
+**Michael:** Not right. "It should move a good bit faster and travel further around the area. Also, if it knocks you off or if you get
+blown out of the way / off the platform, it should pursue you. I saved myself from dying when I got knocked off, but I had to restart
+the fight once I got back to the top. Also, if it's being hit by ranged attacks a good bit, it should prioritize diving at you." *In
+hand:* Session 3709.
+**Does the two-handed scabbard look right now?** (Session 3696.)
+**Michael:** Yes (a tap, no note).
+**Michael** asks, in chat: "are we thinking of the Vault of the Tides as a gate? Or just as a dungeon? What is its function?" *Told him:*
+it is water's great gate by his 1A of 7 Dec 2026, its last carving draws Varek (7A), and it teaches nothing yet; what it should
+give is put to him in chat.
+
 ### Children's faces, and the glide (local, 2026-12-27, 06:38 to 06:44 UTC; the control room)
 **Does the busy square still run smoothly with everyone in the new look?** (Session 3674.)
 **Michael:** Not right. "Everything looks fine and runs smoothly - but children's faces look too adult. They need to be more round and
