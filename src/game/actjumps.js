@@ -41,6 +41,6 @@ export const actJumps = ({ before, facing, arrived, seasoned, wake, carry, hand,
     'act-binding': { ...desk, name: 'The first act: twenty more', what: 'A test: Aldwyn again, with Captain Brynn’s order done. He asks for twenty enemies put down in either of Ironhaven’s dungeons, and then sends you home.', say: 'Talk to Aldwyn.', setup: cleared },
     'act-home': { name: 'The first act: coming home', what: 'A test: the road home from Ironhaven, above Ashenmoor. Aldwyn heard of smoke. Go down into the village. Something is there.', hour: 7, quest: true, say: 'Go down into the village.', at: [-190, 153.4, -W - 0.04], setup: smoke },
     'act-survivors': { name: 'The first act: who is left', what: 'A test: the square of Ashenmoor, burned, with the wolf-thing dead. See to Bram at the forge, Brother Oswin in the oratory and Edna in her cottage, in any order. Then go back to Edna.', hour: 7.2, quest: true, say: 'See who is left alive.', at: [-41, 149, Math.PI - 0.15], setup: down },
-    'act-last': { ...desk, name: 'The first act: its last talk', what: 'A test: Aldwyn once more, with Edna’s rubbing and what you took off the wolf-thing. The end of the first act.', say: 'Talk to Aldwyn.', setup: last },
+    'act-last': { ...desk, name: 'The first act: its last talk', what: 'A test: Aldwyn once more, with Edna’s rubbing and what the wolf-thing left. The end of the first act.', say: 'Talk to Aldwyn.', setup: last },
   };
 };
