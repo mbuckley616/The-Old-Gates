@@ -100,7 +100,7 @@ export class Coastfolk extends Townsfolk {
     const h = G.sky.hour, Q = G.quality ?? 2; if (Q !== this.was) { this.was = Q; this.hour = -1; } this.leap = this.hour < 0 || Math.abs(((h - this.hour + 36) % 24) - 12) > 0.05; super.update(dt); this.doves.update(dt, this.root.visible && G.sky.hour > 6.2 && G.sky.hour < 19.4);
     /* What each may wear (`rig.detail`, actors/people.js). A body whole costs forty thousand triangles with its shadow, and the middle one eighteen:
        the nearest few are whole, a few more the middle one, and the rest plain. One keeps what they have until another is clearly nearer */
-    const [whole, mid] = [[1, 3], [2, 4], [3, 4]][Q], L = this.people.filter((c) => c.near && c.rig).sort((a, b) => a.d * (1 - 0.1 * (a.rig.detail || 0)) - b.d * (1 - 0.1 * (b.rig.detail || 0)));
+    const [whole, mid] = [[1, 3], [2, 4], [2, 5]][Q], L = this.people.filter((c) => c.near && c.rig).sort((a, b) => a.d * (1 - 0.1 * (a.rig.detail || 0)) - b.d * (1 - 0.1 * (b.rig.detail || 0)));
     for (let i = 0; i < L.length; i++) { const c = L[i]; c.rig.detail = i < whole && c.d < 12 ? 2 : i < whole + mid && c.d < 24 ? 1 : 0; }
   }
   /* the floor under one who is seen on their way for the first time: found by going over it from where they set out, since much here is built
