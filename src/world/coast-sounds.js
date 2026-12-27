@@ -14,11 +14,12 @@ import { clamp, smooth } from '../core/util.js';
 import { COASTS } from '../core/coast-scores.js';
 import { join, tuneCoast, coastLevels, SILENT } from '../core/coastsounds.js';
 import * as P from './coast-plan.js';
+import { craneWork, SHIFT } from './coast-crane-work.js';
 
 join(KIT);
 
 /* ---------------- the music ---------------- */
-export const HOURS = { dawn: 5.5, dusk: 18.5, gulls: [5.4, 18.6], cranes: [6.6, 18.2], larks: [5, 18.2] };
+export const HOURS = { dawn: 5.5, dusk: 18.5, gulls: [5.4, 18.6], cranes: SHIFT, larks: [5, 18.2] };
 const between = (h, [a, b]) => h >= a && h < b;
 /* metres from each piece's place, under 0 inside it */
 const PLACES = {
@@ -88,9 +89,9 @@ function tick(dt, p, h) {
     if (s && due('sail', dt, 11, 26)) play('ship_canvas', s[0], 8, s[1], 0.2, 0.9 + Math.random() * 0.2);
   }
   if (between(h, HOURS.cranes) && wet < 0.7 && c.x < 480 && c.x > 100) for (const [i, [x, y, z]] of craneAt().entries()) {
-    if (Math.hypot(x - c.x, z - c.z) > 55) continue; const k = 'crane' + i; next[k + 't'] = (next[k + 't'] ?? 2) - dt;   /* a load goes up for some seconds, the post groans round, and there is a wait */
-    if (next[k + 't'] <= 0) { next[k + 't'] = 14 + Math.random() * 16; next[k + 'n'] = 9 + Math.floor(Math.random() * 10); }
-    if (next[k + 'n'] > 0 && due(k, dt, 0.4, 0.46)) { play('iron_pawl', x, y, z, 0.9, 0.85); if (--next[k + 'n'] === 0) play('timber_groan', x, y + 2, z, 0.6, 0.9); }
+    if (Math.hypot(x - c.x, z - c.z) > 55) continue; const k = 'crane' + i, w = craneWork(i, h);   /* a load goes up, the post groans round, and there is a wait: what the arm is seen to do (Session 3770) */
+    if (w.rising && due(k, dt, 0.4, 0.46)) play('iron_pawl', x, y, z, 0.9, 0.85);
+    if (w.turning && !next[k + 'g']) play('timber_groan', x, y + 2, z, 0.6, 0.9); next[k + 'g'] = w.turning;
   }
 }
 AIR.music = music; AIR.heardAt = heardAt; AIR.levels = coastLevels; AIR.bellAt = bellAt; G.CoastAir = AIR;   /* for a check, and for whoever has people to put there */

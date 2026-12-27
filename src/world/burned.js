@@ -32,6 +32,16 @@ const MORNING = 7.4;
 export const inVillage = (x, z) => Math.hypot((x + 62) / 100, (z - 160) / 82) < 1;
 
 /* ------- a noise that is the same for ever */
+/* ash as the wind lays it: a low heap drawn out along the wind, its rim uneven and run down into the ground, steeper on its lee side.
+   It was a drum's lid, and read as a plate from close by (Session 3770) */
+function drift(M, x, z, r, h, R) {
+  const N = 16, wind = 0.7, c = Math.cos(wind), s = Math.sin(wind), q = R.range(0, 6.28), hue = R.pick([INK.ash, INK.ashD, INK.ashD]), RING = [[1, -0.03, 0.55], [0.8, 0.2, 0.7], [0.55, 0.62, 0.9], [0.26, 0.93, 1.02]]; M.at(0, 0, 0).ink(hue, SURF.plain, 0.05);
+  const at = (i, k, up) => { const a = -i / N * 2 * PI, w = r * k * (1 + (0.1 * Math.sin(a * 2 + q) + 0.07 * Math.sin(a * 3 - q * 2) + 0.05 * Math.sin(a * 7 + q)) * k), u = Math.cos(a) * w * 1.4 - r * 0.22 * (1 - k), v = Math.sin(a) * w * 0.78, X = x + u * c - v * s, W = z + u * s + v * c; return [X, H(X, W) + h * up * (1 + 0.1 * Math.sin(a * 3 + q)), W]; };
+  for (let k = 0; k < 3; k++) { const [r0, y0, k0] = RING[k], [r1, y1, k1] = RING[k + 1]; for (let i = 0; i < N; i++) M.quad(at(i, r0, y0), at(i + 1, r0, y0), at(i + 1, r1, y1), at(i, r1, y1), k0, k0, k1, k1); }
+  const [r3, y3, k3] = RING[3], top = at(0, 0, 1); for (let i = 0; i < N; i++) M.tri(at(i, r3, y3), at(i + 1, r3, y3), top, k3, k3, 1.05);
+  /* and what has blown off it, lying about its lee end */
+  for (let i = 0; i < 5; i++) { const a = R.range(0, 6.28), d = r * R.range(1.15, 1.7), e = R.range(0.03, 0.09), X = x + Math.cos(a) * d, W = z + Math.sin(a) * d; M.at(X, H(X, W) - 0.01, W, a).drum(0, 0, 0, e, e * 0.4, e * 0.5, 5, true, 0.8); }
+}
 const hash = (i, j) => { let v = Math.imul(i, 374761393) ^ Math.imul(j, 668265263); v = Math.imul(v ^ (v >>> 13), 1274126177); return ((v ^ (v >>> 16)) >>> 0) / 4294967296; };
 function noise(x, y) { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v), p = hash(i, j), q = hash(i + 1, j), r = hash(i, j + 1), s = hash(i + 1, j + 1); return p + (q - p) * a + (r - p) * b + (p - q - r + s) * a * b; }
 const rag = (x, z, s = 0) => (noise(x * 0.9 + s, z * 0.9 + s) - 0.5) * 1.3 + (noise(x * 3.1 + s, z * 3.1) - 0.5) * 0.6;
@@ -227,7 +237,7 @@ function about(C, M, E, src, R) {
   for (let i = 0; i < 420; i++) {
     const a = R.range(0, 6.283), q = 6 + 58 * Math.sqrt(R.range(0, 1)), x = -44 + Math.cos(a) * q, z = 160 + Math.sin(a) * q * 0.85, in0 = Math.hypot(x - SQUARE.x, z - SQUARE.z) < SQUARE.r; if (HOUSES.some((h) => { const [u, v] = frameOf(h).to(x, z); return Math.abs(u) < h.w / 2 + 0.5 && Math.abs(v) < h.d / 2 + 0.5; })) continue;
     const y = H(x, z), y2 = H(x + 0.6, z), y3 = H(x, z + 0.6); M.at(x, y, z, R.range(0, 6.28));
-    if (!in0 && i % 3 === 0) { const r = R.range(0.4, 1.2); if (Math.abs(y2 - y) + Math.abs(y3 - y) < 0.12) M.ink(R.pick([INK.ash, INK.ashD, INK.ashD]), SURF.plain, 0.2).drum(0, -0.05, 0, r, r * 0.3, R.range(0.09, 0.16), 8, true, 0.7); }
+    if (!in0 && i % 3 === 0) { const r = R.range(0.4, 1.2); if (Math.abs(y2 - y) + Math.abs(y3 - y) < 0.12) drift(M, x, z, r, R.range(0.16, 0.26) * (0.5 + 0.6 * r), R); }
     else { const l = R.range(0.08, in0 ? 0.16 : 0.42), t = R.range(0.012, 0.03); M.ink(R.pick([INK.coal, INK.char, INK.char, INK.wood]), SURF.wood, 0.2).box(0, t, 0, l, t, t * 1.6, 0); if (!in0 && i % 11 === 0) E.on(M.m, [-l, t, 0], [l, t, 0], t * 1.7, R, 3); }
   }
   /* a line of buckets from the well to the inn's door, as they were put down */

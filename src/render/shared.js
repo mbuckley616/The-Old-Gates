@@ -21,11 +21,12 @@ export const U = {
   uAir: { value: new THREE.Vector4(0, 0, 0, 1) }, uAirGlow: { value: new THREE.Vector4(0, 0, 1, 0) },   // the loaded region's `air` (Ironhaven's; Session 3555): haze that stands at the foot of its mountains, all 0 elsewhere (`applyFog`)
   uRust: { value: 0 }, uHeath: { value: 0 }, uMead: { value: 0 }, uTown: { value: new THREE.Vector4(0, 0, 1, 1) },   // the loaded region's `rust` and `heath`: its rock red-brown with iron, its grass broken by heather (Ironhaven's; Session 3530); 0 changes nothing; uTown, its `lawn`: where there is none (Session 3555)   // the loaded region's `high` (world/land.js): how far up its scrub, bare flank and snow begin
   uBurn: { value: new THREE.Vector4(0, 0, 1, 1) }, uBurnK: { value: 0 }, uSmoke: { value: new THREE.Vector4(0, 0, 1, 0) }, uSmokeB: { value: new THREE.Vector4(0, 0, 0, 1) },   // the burned village (world/burned.js; Session 3687): the ground it scorched, and the smoke that lies in it; 0, and nothing is asked
+  uTrod: { value: new THREE.Vector4(0, 0, 0, 0) },   // the loaded region's `trod` (trodAt below; Session 3770)
   heightTex: { value: null }, normalTex: { value: null }, maskA: { value: null }, maskB: { value: null }, noiseTex: { value: null },
 };
 
 export const HEAD = /* glsl */`
-uniform float uTime; uniform vec3 uSunDir; uniform vec3 uSunColor; uniform vec3 uSkyColor; uniform vec3 uWind; uniform float uCorrupt; uniform vec3 uPlayer; uniform vec4 uLift; uniform float uWet; uniform float uRain; uniform float uCloud; uniform float uHigh; uniform float uRust; uniform float uHeath; uniform float uMead; uniform vec4 uTown; uniform vec4 uBurn; uniform float uBurnK;
+uniform float uTime; uniform vec3 uSunDir; uniform vec3 uSunColor; uniform vec3 uSkyColor; uniform vec3 uWind; uniform float uCorrupt; uniform vec3 uPlayer; uniform vec4 uLift; uniform float uWet; uniform float uRain; uniform float uCloud; uniform float uHigh; uniform float uRust; uniform float uHeath; uniform float uMead; uniform vec4 uTown; uniform vec4 uTrod; uniform vec4 uBurn; uniform float uBurnK;
 /* how scorched a place is, 0 to 1: whole in the village's middle, broken into tongues toward its edge (Session 3687) */
 float burnAt(vec2 at, float a, float b){ if (uBurnK <= 0.0) return 0.0; float r = length((at - uBurn.xy) * uBurn.zw); return uBurnK * smoothstep(1.0, 0.5, r + (a - 0.5) * 0.7 + (b - 0.5) * 0.75); }
 vec2 landUV(vec2 xz){ return (xz + 1025.0) / 2050.0; }
@@ -90,6 +91,8 @@ vec3 applyFog(vec3 col, vec3 wpos){
 // The grass's colour at a place, shared by the ground and the blades so they meet without a seam.
 export const GRASS_TINT = /* glsl */`
 // no heather in a town's grass: 0 inside the rounded box uTown names (its middle, and one over its half sides), 1 outside
+/* 1 on the one floor of a region that feet keep bare though its paint has it as grass (the region's trod: a middle and half sides): Bram's porch; Session 3770 */
+float trodAt(vec2 at){ vec2 q = abs(at - uTrod.xy) * uTrod.zw; return uTrod.z > 0.0 ? 1.0 - smoothstep(0.86, 1.08, max(q.x, q.y)) : 0.0; }
 float heathAt(vec2 at){ vec2 q = (at - uTown.xy) * uTown.zw; q *= q; return smoothstep(0.96, 1.0, dot(q, q)); }
 vec3 grassTint(float n1, float n2, vec2 at){
   vec3 g = mix(vec3(0.046,0.088,0.027), vec3(0.078,0.112,0.034), smoothstep(0.3, 0.72, n1));
@@ -204,7 +207,7 @@ export function landTextures() {
   const N = Land.N, H = Land.heightGrid(), had = U.heightTex.value;
   const hd = had ? had.image.data : new Uint16Array(N * N), nd = had ? U.normalTex.value.image.data : new Uint8Array(N * N * 2);
   const toH = THREE.DataUtils.toHalfFloat;
-  U.uHigh.value = Land.region().high || 0; U.uRust.value = Land.region().rust || 0; U.uHeath.value = Land.region().heath || 0; U.uMead.value = Land.region().mead || 0; { const t = Land.region().lawn; if (t) U.uTown.value.set(t.x, t.z, 1 / t.hx, 1 / t.hz); else U.uTown.value.set(0, 0, 1, 1); }
+  U.uHigh.value = Land.region().high || 0; U.uRust.value = Land.region().rust || 0; U.uHeath.value = Land.region().heath || 0; U.uMead.value = Land.region().mead || 0; { const t = Land.region().lawn; if (t) U.uTown.value.set(t.x, t.z, 1 / t.hx, 1 / t.hz); else U.uTown.value.set(0, 0, 1, 1); const f = Land.region().trod; if (f) U.uTrod.value.set(f.x, f.z, 1 / f.hx, 1 / f.hz); else U.uTrod.value.set(0, 0, 0, 0); }
   { const a = Land.region().air; if (a) { U.uAir.value.set(a.thick, a.z, a.y, a.tall); U.uAirGlow.value.set(a.glow.x, 0, a.glow.wide, 0); } else { U.uAir.value.set(0, 0, 0, 1); U.uAirGlow.value.set(0, 0, 1, 0); } U.uAirGlow.value.y = Land.region().haze || 0; }
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const k = j * N + i;
