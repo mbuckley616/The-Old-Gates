@@ -7,7 +7,7 @@ import { setBeside } from './game/state.js';
 G.manual = false;
 // one of the named moments, from the console: G.jump('warden'). G.jumps is their ids.
 G.jump = (id) => { if (LATE.here) return LATE.all.runJump(id); whenLate((all) => all.runJump(id)); return true; };
-G.jumps = []; for (const e of ['late', 'far']) G.on(e, () => { G.jumps = Object.keys(LATE.all.JUMPS); });   /* (empty until they have come: game/late.js; and with Ironhaven's: world/far.js) */
+Object.defineProperty(G, 'jumps', { get: () => (LATE.here ? Object.keys(LATE.all.JUMPS) : []) });   /* (none until they have come: game/late.js; and Ironhaven's after them: world/far.js) */
 // run fn(i) for each of n cells, drawing the view into a grid after each
 G.sheet = (n, cols, fn, crop) => {
   let cv = document.getElementById('sheet');

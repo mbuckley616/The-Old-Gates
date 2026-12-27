@@ -278,8 +278,9 @@ async function boot() {
     Picture.frame();   /* while the last pass still holds the frame (game/picture.js; Session 3598) */
     Input.end();
   };
-  /* what any game needs, and then Ironhaven's and the Coast's. (If it fails now, whoever needs it asks again) */
-  const restAhead = () => comeLate().then(farAhead, (e) => console.warn('late', e));
+  /* what any game needs, and then Ironhaven's and the Coast's. (If it fails now, whoever needs it asks again.) The next region's land is worked
+     out in the time a frame leaves over, and not before then: the Deepwood's great trees keep off the jump-ins' stands (world/greatwood.js) */
+  const restAhead = () => comeLate().then(() => { landAhead(regionOf(Save.zone())); farAhead(); }, (e) => console.warn('late', e));
   const loop = (now) => {
     /* never less than nothing (Session 3393): the first frame's time can be from before `last` was read, by as long as the
        game took to build, and a step of minus three seconds ran the clock back and left the wind's run at nine times full */
@@ -299,6 +300,5 @@ async function boot() {
   G.builtAt = performance.now();
   requestAnimationFrame((now) => { loop(now); setTimeout(restAhead, 60); });   /* the first frame is out: now the rest (game/late.js, world/far.js) */
   Perf.init();
-  landAhead(regionOf(Save.zone()));   /* the next region's land, in the time a frame leaves over */
 }
 boot().catch((e) => { console.error(e); document.body.insertAdjacentHTML('beforeend', `<pre style="position:fixed;inset:20px;color:#f88;white-space:pre-wrap;z-index:999">${e.stack}</pre>`); });
