@@ -24,5 +24,5 @@ export const SCARP = { id: 'scarp', order: 11, replaces: ['gatehouse', 'falls'],
   views: [{ jump: 'coast-scarp-road', name: 'The scarp road' }],
   jumps: (kit) => ({
     'coast-scarp-road': { name: 'The Gilded Coast: the road down the cliff', what: 'at the gatehouse at the top of the cliff road, late in the afternoon. The road goes down the cliff in five legs, walled on the side you can fall from', hour: 16.3, zone: 'coast', say: 'Follow the road down the cliff.', at: kit.facing(-703, -396, -664, -456), setup() { kit.glider(200); } },
-    'coast-falls': { name: 'The Gilded Coast: behind the falls', what: 'on the ledge half way down the great falls, by day. There is a room cut in the rock behind the water, with a chest in it', hour: 11, zone: 'coast', say: 'Go in behind the water.', at: kit.facing(-573, -101, -575.5, -74), setup() { kit.glider(200); } },
+    'coast-falls': { name: 'The Gilded Coast: behind the falls', what: 'on the ledge half way down the great falls, by day. There is a room cut in the rock behind the water, with a chest in it', hour: 11, zone: 'coast', say: 'Go in behind the water.', at: kit.facing(-563, -90, -579, -74), setup() { kit.glider(200); } },
   }) };
