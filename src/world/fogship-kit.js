@@ -63,14 +63,15 @@ export function hulk(M, D, s) {
   /* a stern that is cut off, and a bow that is */
   for (const t of [-1, 1]) { const w = half(t); if (w < 0.3) continue; const N = 5, y = (k) => lerp(-0.6, railY(t, 1), k / N), z = t * L + rake(t, 2) * (t < 0 ? 1 : 0); for (let k = 0; k < N; k++) { M.ink(k === 0 ? C.wet : k === N - 1 ? C.band : C.castle || C.hull, SURF.wood, 0.08); const a = X(t, y(k)), c = X(t, y(k + 1)); if (t > 0) M.quad([ox - a, y(k), z], [ox + a, y(k), z], [ox + c, y(k + 1), z], [ox - c, y(k + 1), z]); else M.quad([ox + a, y(k), z], [ox - a, y(k), z], [ox - c, y(k + 1), z], [ox + c, y(k + 1), z]); } M.ink(C.cap, SURF.wood).box(ox, railY(t, 1), z, w, 0.06, 0.13); }
 
-  /* ---- what is solid of her */
-  const ring = (t0, t1) => { const o = [], N = 10; for (let i = 0; i <= N; i++) { const t = lerp(t0, t1, i / N); o.push([ox + half(t), t * L]); } for (let i = N; i >= 0; i--) { const t = lerp(t0, t1, i / N); o.push([ox - half(t), t * L]); } return o.filter((q, i) => !i || Math.hypot(q[0] - o[i - 1][0], q[1] - o[i - 1][1]) > 0.03); };
-  const floor = (t0, t1, y) => { const N = Math.max(1, Math.round((t1 - t0) * L / 0.8)); for (let i = 0; i < N; i++) { const a = lerp(t0, t1, i / N), c = lerp(t0, t1, (i + 1) / N); b.floor(ox, (a + c) / 2 * L, Math.max(half(a), half(c)) + 0.04, (c - a) / 2 * L + 0.02, 0, y); } };
-  let from = -1; for (const [, e, y] of s.decks) { const cuts = hol ? [[from, Math.min(e, hol[0])], [Math.max(from, hol[1]), e]] : [[from, e]]; for (const [p, q] of cuts) if (q - p > 0.01) { b.prism(ring(Math.max(-0.99, p), q), -3, y); floor(Math.max(-0.985, p), q, y); } from = e; }
-  if (hol) { b.prism(ring(hol[0], hol[1]), -3, hol[2]); floor(hol[0], hol[1], hol[2]); }
+  /* ---- what is solid of her, as long as she is drawn: a bow that leans out takes her deck and her sides out with it (`Z`) */
+  const Z = (t, y) => t * L + rake(t, y);
+  const ring = (t0, t1, y) => { const o = [], N = 10; for (let i = 0; i <= N; i++) { const t = lerp(t0, t1, i / N); o.push([ox + half(t), Z(t, y)]); } for (let i = N; i >= 0; i--) { const t = lerp(t0, t1, i / N); o.push([ox - half(t), Z(t, y)]); } return o.filter((q, i) => !i || Math.hypot(q[0] - o[i - 1][0], q[1] - o[i - 1][1]) > 0.03); };
+  const floor = (t0, t1, y) => { const N = Math.max(1, Math.round((Z(t1, y) - Z(t0, y)) / 0.6)); for (let i = 0; i < N; i++) { const a = lerp(t0, t1, i / N), c = lerp(t0, t1, (i + 1) / N); const p = Z(a, y), q = Z(c, y); b.floor(ox, (p + q) / 2, Math.max(half(a), half(c)) + 0.04, (q - p) / 2 + 0.02, 0, y); } };
+  let from = -1; for (const [, e, y] of s.decks) { const cuts = hol ? [[from, Math.min(e, hol[0])], [Math.max(from, hol[1]), e]] : [[from, e]]; for (const [p, q] of cuts) if (q - p > 0.01) { b.prism(ring(Math.max(-0.99, p), q, y), -3, y); floor(Math.max(-0.985, p), q, y); } from = e; }
+  if (hol) { b.prism(ring(hol[0], hol[1], hol[2]), -3, hol[2]); floor(hol[0], hol[1], hol[2]); }
   const thick = 0.7; for (let i = 1; i < T.length; i++) {
     const a = T[i - 1], c = T[i], m = (a + c) / 2; if (c - a < 0.006) continue; for (const e of [-1, 1]) {
-      if (open(m, e)) continue; const p = [ox + e * half(a), a * L], q = [ox + e * half(c), c * L], dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz); if (l < 0.02) continue; const nx = e * dz / l, nz = -e * dx / l, yaw = Math.atan2(-dz, dx), mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2, y = Math.min(railY(a + E, e), railY(c - E, e)), u = inHold(m) ? hol[2] : deckY(m);
+      if (open(m, e)) continue; const p = [ox + e * half(a), Z(a, deckY(m))], q = [ox + e * half(c), Z(c, deckY(m))], dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz); if (l < 0.02) continue; const nx = e * dz / l, nz = -e * dx / l, yaw = Math.atan2(-dz, dx), mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2, y = Math.min(railY(a + E, e), railY(c - E, e)), u = inHold(m) ? hol[2] : deckY(m);
       const w = b.box(mx + nx * (thick / 2 - 0.1), mz + nz * (thick / 2 - 0.1), l / 2 + 0.04, thick / 2, yaw, torn(m, e) ? br[3] : u - 0.4, y); if (!inHold(m)) w.soft = true; b.floor(mx, mz, l / 2 + 0.03, 0.15, yaw, y, true);
     }
   }
