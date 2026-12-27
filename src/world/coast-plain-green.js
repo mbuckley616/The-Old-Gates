@@ -7,7 +7,9 @@ import { G } from '../game/ctx.js';
 import { lambert, mergeGeos } from '../render/shared.js';
 import { rng, lerp } from '../core/util.js';
 import { Mesher, SURF } from './kit.js';
-import { polyD } from './coast-plan.js';
+import { polyD, seg } from './coast-plan.js';
+import { region } from './land.js';
+import { JUMPS } from '../game/jumps.js';
 import { BOUNDS, TREES, VINES, kept } from './coast-plain-plan.js';
 
 /* ---------------- a ridge of leaves, laid along a line ----------------
@@ -85,21 +87,24 @@ const GOLD = [[0.5, 0.3, 0.035], [0.52, 0.2, 0.03], [0.42, 0.33, 0.05]];
 export function plant(g, zone, more = []) {
   const F = G.flora.made, of = { oak: 'oak', ash: 'birch', apple: 'oak', poplar: 'birch', p1: 'birch', p2: 'birch', bush: 'bush' }, R = rng('coast:plain:planted'), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), ax = new THREE.Vector3(1, 0, 0), q2 = new THREE.Quaternion(), pop = spindle(); SETS = [];
   const inst = (geo, mat, n, col, shadow) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = true; m.count = 0; m.matrixAutoUpdate = false; m.name = 'coast:plain:trees'; if (col) m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); g.add(m); return m; };
+  /* the woods (`t.length` over five) keep off whoever lives here, wherever a jump-in stands and whatever another piece has cleared, by asking: nothing needs a line here (Session 3758) */
+  { const D = region(), off = [...(D.foes || []).map((f) => [f.x, f.z, 6]), ...Object.values(JUMPS).filter((j) => j.zone === 'coast' && j.at).map((j) => [j.at[0], j.at[1], 7])], ways = (D.packs || []).flatMap((p) => p.route.map((a, i) => [a, p.route[(i + 1) % p.route.length]]));
+    for (let i = TREES.length; i--;) { const t = TREES[i]; if (t.length > 5 && (off.some(([x, z, r]) => Math.hypot(t[0] - x, t[1] - z) < r) || ways.some((w) => seg(t[0], t[1], w) < 5) || Land.heightAt(t[0], t[1]) < 1.5 || D.flora.swept(t[0], t[1]))) TREES.splice(i, 1); } }
   const ALL = [...TREES, ...more]; let pi = 0; for (const t of ALL) t[5] = t[2] === 'poplar' ? ['poplar', 'p1', 'p2'][pi++ % 3] : t[2];
   for (const kind of ['oak', 'ash', 'apple', 'poplar', 'p1', 'p2', 'bush']) {
-    const pl = kind === 'poplar' || kind[0] === 'p', bush = kind === 'bush', list = ALL.filter((t) => t[5] === kind), shapes = F.shapes[of[kind]], sh = shapes[kind === 'apple' ? 1 : 0], k = { list, n: list.length, m: new Float32Array(list.length * 16), c: new Float32Array(list.length * 3) };
+    const pl = kind === 'poplar' || kind[0] === 'p', bush = kind === 'bush', list = ALL.filter((t) => t[5] === kind), shapes = F.shapes[of[kind]], sh = shapes[kind === 'apple' ? 1 : 0], k = { list, wide: !pl && !bush, n: list.length, m: new Float32Array(list.length * 16), c: new Float32Array(list.length * 3) };
     list.forEach(([x, z, , s, turn, , gold], i) => { const y = Land.heightAt(x, z) - 0.12, tall = pl; q.setFromAxisAngle(up, tall ? turn * 0.16 - 0.5 : turn); if (tall) q.premultiply(q2.setFromAxisAngle(ax, R.range(-0.035, 0.035))); m4.compose(new THREE.Vector3(x, y, z), q, tall ? new THREE.Vector3(s * R.range(0.84, 1.2), s * R.range(0.9, 1.18), s * R.range(0.84, 1.2)) : new THREE.Vector3(s, s * R.range(0.92, 1.08), s)); m4.toArray(k.m, i * 16); k.c.set(gold ? GOLD[i % 3] : R.pick(COLS[pl ? 'poplar' : kind]), i * 3); if (!bush) zone.circle(x, z, tall ? 0.42 : Math.max(0.2, sh.rad * s), y - 1, y + 9); });
     let leaf = sh.leaf, trunk = sh.trunk, lo = sh.lo; if (pl) { leaf = plume(F.shapes.bush, kind === 'poplar' ? 0 : +kind[1]); trunk = pole(); lo = pop; } if (bush) trunk = null;
-    k.leaf = inst(leaf, F.leafMats[pl ? 'small' : sh.tex], Math.min(260, k.n), true, true); k.trunk = trunk ? inst(trunk, F.trunkMat, Math.min(260, k.n), false, true) : null; k.lo = inst(lo, F.loMat, k.n, true, false); SETS.push(k);
+    k.leaf = inst(leaf, F.leafMats[pl ? 'small' : sh.tex], Math.min(520, k.n), true, true); k.trunk = trunk ? inst(trunk, F.trunkMat, Math.min(520, k.n), false, true) : null; k.lo = inst(lo, F.loMat, k.n, true, false); SETS.push(k);
   }
   const b = F.shapes.bush[0]; leaves = inst(b.leaf, F.leafMats[b.tex], 1500, true, false); b.leaf.computeBoundingBox(); leaves.userData.r = (b.leaf.boundingBox.max.x - b.leaf.boundingBox.min.x) / 2; last = [1e9, 1e9];
 }
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _u = new THREE.Vector3(0, 1, 0), _p = new THREE.Vector3(), _s = new THREE.Vector3();
 /* which are near: asked again once the eye has gone nine metres */
 export function greening() {
-  if (!SETS.length) return; const c = G.camera.position; if (Math.abs(c.x - last[0]) + Math.abs(c.z - last[1]) < 9) return; last = [c.x, c.z]; const reach = G.quality === 0 ? 60 : 105;
-  for (const k of SETS) { let nh = 0, nl = 0; const cap = k.leaf.instanceMatrix.count, a = k.leaf.instanceMatrix.array, t = k.trunk && k.trunk.instanceMatrix.array, o = k.lo.instanceMatrix.array, ac = k.leaf.instanceColor.array, oc = k.lo.instanceColor.array;
-    for (let i = 0; i < k.n; i++) { const L = k.list[i], near = Math.hypot(L[0] - c.x, L[1] - c.z) < reach && nh < cap, d = near ? nh : nl; (near ? a : o).set(k.m.subarray(i * 16, i * 16 + 16), d * 16); (near ? ac : oc).set(k.c.subarray(i * 3, i * 3 + 3), d * 3); if (near) { if (t) t.set(k.m.subarray(i * 16, i * 16 + 16), d * 16); nh++; } else nl++; }
+  if (!SETS.length) return; const c = G.camera.position; if (Math.abs(c.x - last[0]) + Math.abs(c.z - last[1]) < 9) return; last = [c.x, c.z]; const reach = G.quality === 0 ? 60 : 105, wide = G.quality === 0 ? 60 : G.quality === 1 ? 140 : 210;   /* a broad tree's own leaves are few, and reach further than a poplar's: past them it is a smooth lump (Session 3758) */
+  for (const k of SETS) { let nh = 0, nl = 0; const cap = k.leaf.instanceMatrix.count, a = k.leaf.instanceMatrix.array, far = k.wide ? wide : reach, t = k.trunk && k.trunk.instanceMatrix.array, o = k.lo.instanceMatrix.array, ac = k.leaf.instanceColor.array, oc = k.lo.instanceColor.array;
+    for (let i = 0; i < k.n; i++) { const L = k.list[i], near = Math.hypot(L[0] - c.x, L[1] - c.z) < (k.wide ? far * Math.min(1.6, Math.max(1, L[3])) : far) && nh < cap, d = near ? nh : nl; (near ? a : o).set(k.m.subarray(i * 16, i * 16 + 16), d * 16); (near ? ac : oc).set(k.c.subarray(i * 3, i * 3 + 3), d * 3); if (near) { if (t) t.set(k.m.subarray(i * 16, i * 16 + 16), d * 16); nh++; } else nl++; }
     k.leaf.count = nh; k.lo.count = nl; k.leaf.visible = nh > 0; k.lo.visible = nl > 0; if (k.trunk) { k.trunk.count = nh; k.trunk.visible = nh > 0; } for (const m of [k.leaf, k.trunk, k.lo]) if (m) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } }
   let n = 0; const R = reach * 0.52, r0 = leaves.userData.r; for (let i = 0; i < CLUMPS.length && n < 1500; i++) { const [x, z, s, v] = CLUMPS[i]; if (Math.abs(x - c.x) > R || Math.abs(z - c.z) > R || Math.hypot(x - c.x, z - c.z) > R) continue; const k = s / r0; _p.set(x, Land.heightAt(x, z) + (v ? 0.55 : 0.4), z); _q.setFromAxisAngle(_u, i * 2.4); _s.set(k, k * (v ? 1.15 : 1.25), k); _m.compose(_p, _q, _s); _m.toArray(leaves.instanceMatrix.array, n * 16); const q = (v ? VINE : LEAF)[i % 3]; leaves.instanceColor.array.set([q[0] * 1.25, q[1] * 1.25, q[2] * 1.25], n * 3); n++; }
   leaves.count = n; leaves.visible = n > 0; leaves.instanceMatrix.needsUpdate = true; leaves.instanceColor.needsUpdate = true;

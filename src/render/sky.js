@@ -2,7 +2,7 @@
 // The sky and the light: one clock drives the sun, the dome's colours, the fog and the two lights.
 import { U } from './shared.js';
 import { clamp, lerp, smooth } from '../core/util.js';
-import { region } from '../world/land.js';   // a region's own light, `fair`: { keys, fog, bank, sat } (the Gilded Coast's, world/coast-skyline.js; Session 3752)
+import { region } from '../world/land.js';   // a region's own light, `fair`: { keys, fog, bank, sat } (the Gilded Coast's, world/coast-skyline.js; Session 3758)
 
 // Keyed by the sun's height (sin of its elevation). Colours are linear.
 const KEYS = [
@@ -25,7 +25,7 @@ uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uSunDir; uniform vec3 
 uniform float uNight; uniform float uCover; uniform float uTime; uniform float uCorrupt; uniform float uSunDisc; uniform float uBank; uniform vec3 uAway; uniform sampler2D noiseTex;
 varying vec3 vDir;
 float cloudD(vec2 uv){ return texture2D(noiseTex, uv).r * 0.6 + texture2D(noiseTex, uv * 2.9 + 0.31).g * 0.28 + texture2D(noiseTex, uv * 7.3 + 0.7).b * 0.12; }
-/* one of a ring of clouds that stand round the horizon (Session 3752), each flat at its foot and heaped above: x how deep in it this is, y how far
+/* one of a ring of clouds that stand round the horizon (Session 3758), each flat at its foot and heaped above: x how deep in it this is, y how far
    up it. s stand in the ring, a whole number, or the sky has a seam; the foot at foot, the highest top over it */
 vec2 heap(float az, float el, float s, float foot, float top, float seed){
   float up = (el - foot) / top; if (up < -0.1 || up > 1.35) return vec2(-1.0, 0.0);
@@ -64,10 +64,10 @@ void main(){
     for (int i = 0; i < 4; i++) {
       float s = i == 0 ? 26.0 : i == 1 ? 15.0 : i == 2 ? 9.0 : 7.0, foot = i == 0 ? 0.014 : i == 1 ? 0.038 : i == 2 ? 0.078 : 0.17, top = i == 0 ? 0.05 : i == 1 ? 0.12 : i == 2 ? 0.22 : 0.2, sd2 = float(i) * 3.7 + 1.3, k = uBank * (i == 3 ? 0.9 : 1.0);
       float z = az + uTime * 0.00003 * float(i + 1); vec2 d = heap(z, up, s, foot, top, sd2);
-      float a = smoothstep(0.0, top * 0.07, d.x) * smoothstep(-0.02, 0.05, d.y); if (a <= 0.0) continue;
+      float a = smoothstep(0.0, top * (i > 1 ? 0.12 : 0.07), d.x) * smoothstep(-0.02, 0.03, d.y); if (a <= 0.0) continue;
       float e = top * 0.12; vec2 d2 = heap(z + sw * e * 0.1, up + e, s, foot, top, sd2);
-      float lit = clamp((d.x - max(d2.x, -e) - e * 0.4) / e * 0.75 + 0.5, 0.0, 1.0); lit = mix(lit, 1.0, 0.4 * smoothstep(top * 0.14, 0.0, d.x)); lit *= 0.12 + 0.88 * smoothstep(0.0, 0.5, d.y);
-      vec3 cc = mix(mix(uCloudDark, hor, 0.3) * 1.06, uCloudLit * 1.16, lit); cc += uGlow * pow(sd, 6.0) * 0.35; cc = mix(cc, hor, (i == 0 ? 0.5 : i == 1 ? 0.26 : 0.1) + 0.3 * smoothstep(0.06, 0.0, up));
+      float lit = clamp((d.x - max(d2.x, -e) - e * 0.4) / e * 0.75 + 0.5, 0.0, 1.0); lit = mix(lit, 1.0, 0.4 * smoothstep(top * 0.14, 0.0, d.x)); lit *= smoothstep(0.03, 0.42, d.y);
+      vec3 cc = mix(mix(uCloudDark, hor, 0.22) * mix(0.8, 1.02, smoothstep(0.0, 0.3, d.y)), uCloudLit * 1.16, lit); cc += uGlow * pow(sd, 6.0) * 0.35; cc = mix(cc, hor, (i == 0 ? 0.5 : i == 1 ? 0.26 : 0.1) + 0.3 * smoothstep(0.06, 0.0, up));
       a *= k; col = mix(col, cc, a); cov = max(cov, a);
     }
   }

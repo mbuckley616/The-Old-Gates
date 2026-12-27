@@ -127,7 +127,7 @@ export const COAST = {
   forest, holes: [], high: 60, lawn: { x: 430, z: -200, hx: 330, hz: 500 },
   /* the road and the farmed plain are the third tier, what lies off them the fourth; nobody fights in the streets */
   scarp: true,   /* its cliffs are drawn as great ones (render/terrain.js, `cliffFace`) */
-  mead: 1,      /* its pasture is warm, and of many greens (render/shared.js, `grassTint`; Session 3752) */
+  mead: 1,      /* its pasture is warm, and of many greens (render/shared.js, `grassTint`; Session 3758) */
   haze: 0.96,   /* a breath of haze where the sea meets the sky, low down and far off (render/shared.js, `applyFog`) */
   tier: (x, z) => (P.seg(x, z, P.ROADS.royale) < 70 || (x > -430 && x < 280 && z > -640 && z < 480) || townD(x, z) < 60 ? 3 : 4),
   names: null, get foes() { return all('foes'); }, packs: [], early: [], life,

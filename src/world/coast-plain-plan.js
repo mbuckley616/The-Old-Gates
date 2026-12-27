@@ -153,7 +153,7 @@ function planted() {
 /* ---------------- the woods and the great trees ----------------
    What the land between the fields had none of, and the key frame (OG-077) is full of: copses of ten to thirty, thick in the middle and open at
    the edge, and one great oak by itself here and there. An eighth of them have turned gold. `t[6]`: turned. They keep off the fields, the ways,
-   the yards, the pastures' beasts, the river, the towns, and every place `KEEPOFF` names (Session 3752) */
+   the yards, the pastures' beasts, the river, the towns, and every place `KEEPOFF` names (Session 3758) */
 const COPSES = 74, ALONE = 96, KEEPOFF = [[-284, -662, 34], [-20, -712, 34], [-48, -262, 34], [-60, -380, 20], [96, -720, 26]];
 function woods() {
   const out = [], R = rng('coast:plain:woods'), rings = [...BLOCKS.map((B) => ring(B)), ...VINES.map((v) => v.poly), TERRACE.poly], walled = PASTURES.map((p) => p.poly), has = [];

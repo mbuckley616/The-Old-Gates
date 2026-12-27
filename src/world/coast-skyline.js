@@ -1,5 +1,5 @@
 /* global THREE */
-/* The Gilded Coast, piece 25: the budget (Session 3753) and the skyline (Session 3752). Last, and alone; it may touch every piece, and only what is drawn.
+/* The Gilded Coast, piece 25: the budget (Session 3753) and the skyline (Session 3758). Last, and alone; it may touch every piece, and only what is drawn.
    It builds nothing. When the pieces are up it goes over what they made, so that no place one can stand in draws what one cannot see:
      cut      a great mesh is drawn by the patch: what is behind one's back, or further than the sun's shadows are drawn, is left
               out. The same triangles, sorted by where they lie
@@ -14,11 +14,11 @@ import { region } from './land.js';
 import { TREES } from './coast-plain-plan.js';
 import { U } from '../render/shared.js';
 import { rng, sat, smooth } from '../core/util.js';
-import { ORIGIN } from './coast-plan.js';
+import { ORIGIN, HAMLETS } from './coast-plan.js';
 
 const { hypot, floor } = Math;
 /* [the mesh's name, the patch's side in metres] */
-const CUT = [['coast:hill:pine', 170], ['coast:hill:olive', 240], ['coast:hill:fine', 240], ['coast:gardens:fine', 90], ['coast:gardens:green', 100],
+const CUT = [['coast:hill:pine', 170], ['coast:hill:olive', 240], ['coast:hill:fine', 240], ['coast:gardens:fine', 130], ['coast:gardens:green', 140],
   ['coast:basins:life', 90], ['coast:basins:stone', 120], ['coast:basins:boats', 90], ['coast:avenue:paving', 260], ['coast:river:gear:near', 120], ['coast:river:banks:near', 160]];
 const like = (m, q) => { q.name = m.name; q.castShadow = m.castShadow; q.receiveShadow = m.receiveShadow; q.renderOrder = m.renderOrder; q.customDepthMaterial = m.customDepthMaterial; q.matrixAutoUpdate = false; m.add(q); return q; };
 /* the first patch stays the mesh's own and the others hang under it, so whoever shows or hides it shows or hides them all */
@@ -52,7 +52,7 @@ function flock(g) {
   rest = (c) => { const far = hypot(c.x - MARKET[0], c.z - MARKET[1], c.y) > FAR; if (far !== on) { on = one.visible = far; for (const m of M) m.visible = !far; } };
 }
 
-/* ---------------- its own light (Session 3752) ----------------
+/* ---------------- its own light (Session 3758) ----------------
    "the warmest in the game: high white noons, long gold evenings, a haze over the sea, no violet" (docs/regions/gilded-coast.md): every region's
    day (render/sky.js, `KEYS`, by the sun's height) with a deeper blue overhead, a warm sun against blue shade, gold low in the west at evening
    while the east stays blue (`away`), a thinner air, or the city was a grey shape a kilometre off, and clouds in heaps as in the key frame (OG-077) */
@@ -64,16 +64,16 @@ const FAIR = { keys: DAY.map((k) => ({ ...k, ...OWN[k.e] })), fog: 0.6, bank: 1,
 
 /* ---------------- the shade of a tree far off ----------------
    The sun's own shadows are drawn to 62 m (render/sky.js). Past that a tree stood on the plain as if on glass. This is one mesh: under each of the
-   plain's trees a strip laid on the ground away from the sun, as long as the sun is low. None within 110 m, where one would see it was no shadow */
-const shadeU = { uDir: { value: new THREE.Vector3() }, uDark: { value: 0 }, heightTex: U.heightTex, uFogC: U.uFogColor };
+   plain's trees a strip laid on the ground away from the sun, as long as the sun is low. None inside the square the sun’s own are drawn in */
+const shadeU = { uDir: { value: new THREE.Vector3() }, uDark: { value: 0 }, uR: { value: new THREE.Vector3() }, uUp: { value: new THREE.Vector3() }, uAt: { value: new THREE.Vector3() }, uBox: { value: 62 }, heightTex: U.heightTex, uFogC: U.uFogColor };
 function shades(g) {
   const n = TREES.length, L = 5, p = [], ix = []; for (let j = 0; j <= L; j++) for (const s of [-1, 1]) p.push(s, 0, j / L); for (let j = 0; j < L; j++) { const a = j * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   const q = new THREE.InstancedBufferGeometry(), T = new Float32Array(n * 4); q.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); q.setIndex(ix); q.instanceCount = n;
   TREES.forEach((t, i) => { const tall = t[2] === 'poplar'; T.set([t[0], t[1], tall ? 1.5 * t[3] : t[2] === 'ash' ? 2.6 * t[3] : 3.9 * t[3], tall ? 13 * t[3] : 8.5 * t[3]], i * 4); }); q.setAttribute('aT', new THREE.InstancedBufferAttribute(T, 4));
-  const m = new THREE.Mesh(q, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: shadeU, vertexShader: `attribute vec4 aT; uniform vec3 uDir; uniform sampler2D heightTex; varying vec2 vQ; varying float vK;
+  const m = new THREE.Mesh(q, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: shadeU, vertexShader: `attribute vec4 aT; uniform vec3 uDir, uR, uUp, uAt; uniform sampler2D heightTex; varying vec2 vQ, vB; varying float vK;
     void main(){ float len = min(aT.w * uDir.z, 70.0) + aT.z; vec2 at = aT.xy + uDir.xy * (position.z * len - aT.z * 0.4) + vec2(-uDir.y, uDir.x) * position.x * aT.z; float y = texture2D(heightTex, (at + 1025.0) / 2050.0).r + 1.1;
-      vQ = vec2(position.x, position.z * 2.0 - 1.0); float d = distance(cameraPosition, vec3(at.x, y, at.y)); vK = smoothstep(110.0, 150.0, d) * (1.0 - 0.75 * smoothstep(500.0, 2200.0, d)); gl_Position = vK > 0.0 ? projectionMatrix * viewMatrix * vec4(at.x, y, at.y, 1.0) : vec4(2.0, 2.0, 2.0, 1.0); }`,
-    fragmentShader: `uniform float uDark; varying vec2 vQ; varying float vK; void main(){ float r = length(vQ); float a = smoothstep(1.0, 0.55, r); if (a <= 0.0) discard; gl_FragColor = vec4(0.012, 0.03, 0.05, a * vK * uDark); }` }));
+      vQ = vec2(position.x, position.z * 2.0 - 1.0); float d = distance(cameraPosition, vec3(at.x, y, at.y)); vB = vec2(dot(vec3(at.x, y, at.y) - uAt, uR), dot(vec3(at.x, y, at.y) - uAt, uUp)); vK = (1.0 - 0.75 * smoothstep(500.0, 2200.0, d)); gl_Position = vK > 0.0 ? projectionMatrix * viewMatrix * vec4(at.x, y, at.y, 1.0) : vec4(2.0, 2.0, 2.0, 1.0); }`,
+    fragmentShader: `uniform float uDark, uBox; varying vec2 vQ, vB; varying float vK; void main(){ if (max(abs(vB.x), abs(vB.y)) < uBox) discard; float r = length(vQ); float a = smoothstep(1.0, 0.55, r); if (a <= 0.0) discard; gl_FragColor = vec4(0.012, 0.03, 0.05, a * vK * uDark); }` }));
   m.name = 'coast:skyline:shade'; m.frustumCulled = false; m.renderOrder = 1; m.matrixAutoUpdate = false; g.add(m); return m;
 }
 
@@ -90,10 +90,26 @@ function faraway(g) {
   isle = new THREE.Mesh(q, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uC: isleC, uF: isleF }, vertexShader: 'attribute vec2 aH; varying vec2 vH; void main(){ vH = aH; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: 'uniform vec3 uC; uniform vec3 uF; varying vec2 vH; void main(){ gl_FragColor = vec4(mix(uF, uC, (vH.x < 0.95 ? 0.5 : 0.36) * (0.25 + 0.75 * vH.y)), 1.0); }' })); isle.name = 'coast:skyline:aurenne'; isle.matrixAutoUpdate = false; g.add(isle);
 }
+/* ---------------- smoke over the roofs ----------------
+   a thread of it from a hearth here and there in the city, the harbour town and the hamlets, seen from 160 m and further: near by the chimneys
+   that smoke are the pieces' own. One mesh, each a strip that turns to the eye and leans on the wind; [x, z, over the ground, how much] */
+const HEARTHS = [[322, -545, 15, 1], [372, -612, 13, 0.8], [250, -452, 17, 0.9], [184, -372, 17, 1], [306, -300, 15, 0.7], [300, 60, 15, 1], [352, 178, 14, 0.9], [420, 150, 14, 1], [268, 128, 14, 0.7], [470, 220, 14, 0.8], [372, 700, 13, 1], [430, 672, 13, 0.8], [330, 716, 13, 0.7], [560, 160, 15, 0.8], ...HAMLETS.map(([x, z]) => [x + 6, z - 5, 8, 0.75])];
+const smokeU = { uTime: U.uTime, uWind: U.uWind, heightTex: U.heightTex, noiseTex: U.noiseTex, uC: { value: new THREE.Color() }, uK: { value: 0 } };
+function smoke(g) {
+  const p = [], ix = [], L = 8, q = new THREE.InstancedBufferGeometry(); for (let j = 0; j <= L; j++) for (const s of [-1, 1]) p.push(s, j / L, 0); for (let j = 0; j < L; j++) { const a = j * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  q.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); q.setIndex(ix); q.instanceCount = HEARTHS.length; q.setAttribute('aS', new THREE.InstancedBufferAttribute(new Float32Array(HEARTHS.flat()), 4));
+  const m = new THREE.Mesh(q, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: smokeU, vertexShader: `attribute vec4 aS; uniform float uTime; uniform vec3 uWind; uniform sampler2D heightTex; varying vec3 vS;
+    void main(){ float t = position.y, h = 46.0 * aS.w * t; vec3 b = vec3(aS.x, texture2D(heightTex, (aS.xy + 1025.0) / 2050.0).r + aS.z, aS.y); b.y += h; b.xz += uWind.xy * (t * t * 26.0 + sin(uTime * 0.25 - t * 4.0 + aS.x) * t * 1.6);
+      vec3 to = cameraPosition - b; float d = length(to); vec2 s = normalize(vec2(to.z, -to.x) + 1e-5); b.xz += s * position.x * (0.7 + 6.0 * t) * aS.w; vS = vec3(position.x, t, smoothstep(160.0, 230.0, d) * (1.0 - 0.55 * smoothstep(700.0, 2400.0, d))); gl_Position = projectionMatrix * viewMatrix * vec4(b, 1.0); }`,
+    fragmentShader: `uniform vec3 uC; uniform float uK, uTime; uniform sampler2D noiseTex; varying vec3 vS; void main(){ float n = texture2D(noiseTex, vec2(vS.x * 0.09 + 0.3, vS.y * 0.55 - uTime * 0.012)).g; float a = pow(max(1.0 - vS.x * vS.x, 0.0), 1.4) * smoothstep(0.0, 0.05, vS.y) * pow(max(1.0 - vS.y, 0.0), 1.2) * (0.35 + 0.95 * n) * vS.z * uK; gl_FragColor = vec4(uC, a); }` }));
+  m.name = 'coast:skyline:smoke'; m.frustumCulled = false; m.renderOrder = 3; m.matrixAutoUpdate = false; g.add(m);
+}
 const sunward = new THREE.Vector3();
 function light() {
   const s = G.sky; sunward.copy(s.sunDir); const f = hypot(sunward.x, sunward.z) || 1e-4; shadeU.uDir.value.set(-sunward.x / f, -sunward.z / f, f / Math.max(sunward.y, 0.09));
+  shadeU.uR.value.copy(s._r); shadeU.uUp.value.copy(s._u); shadeU.uAt.value.copy(s.sun.target.position); shadeU.uBox.value = s.sun.castShadow ? s.range : 0;   /* the sun's own shadows are drawn inside this square, and these from its edge */
   shadeU.uDark.value = 0.6 * smooth(0, 0.09, sunward.y) * (1 - (G.weather && G.weather.now ? sat(G.weather.now.cloud + G.weather.now.mist) : 0));
+  smokeU.uC.value.copy(U.uFogColor.value).lerp(U.uSunColor.value, 0.12).multiplyScalar(1.05); smokeU.uK.value = 0.45;
   isleF.value.copy(U.uFogColor.value).multiplyScalar(1.04); isleC.value.copy(U.uFogColor.value).multiply(BLUE);
 }
 const BLUE = new THREE.Color(0.3, 0.42, 0.6);
@@ -112,7 +128,7 @@ function tick() {
 }
 /* the two dearest places one can stand in, found by asking eight ways round at every 24 m of the city and every 32 m of the rest: the most
    triangles (3.4 M) and the most draws (just under 400). The `budget` suite counts both */
-export const SKYLINE = { id: 'skyline', order: 25, replaces: [], build(g) { region().fair = FAIR; shades(g); faraway(g); }, tick,
+export const SKYLINE = { id: 'skyline', order: 25, replaces: [], build(g) { region().fair = FAIR; shades(g); faraway(g); smoke(g); }, tick,
   jumps: (kit) => ({
     'coast-north': { name: 'The Gilded Coast: the city from the north fields', what: 'in the long grass of the fields north of the city at ten in the morning, with the mages’ hill standing over you: their school and its turning rings on top, the villas along its side, pines down to the corn', hour: 10, zone: 'coast', say: 'The mages’ hill, from the fields behind it.', at: kit.facing(96, -720, 396, -420), setup() { kit.glider(200); } },
     'coast-hillside': { name: 'The Gilded Coast: from the mages’ hill', what: 'on the grass between the villas of the mages’ hill at ten in the morning, looking down past the houses to the palace, its terraced garden and the river', hour: 10, zone: 'coast', say: 'Step off and glide down to the city.', at: kit.facing(504, -512, 304, -312), setup() { kit.glider(200); } },

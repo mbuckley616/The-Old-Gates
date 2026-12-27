@@ -95,7 +95,7 @@ vec3 grassTint(float n1, float n2, vec2 at){
   vec3 g = mix(vec3(0.046,0.088,0.027), vec3(0.078,0.112,0.034), smoothstep(0.3, 0.72, n1));
   g = mix(g, vec3(0.14,0.13,0.05), smoothstep(0.58, 0.86, n2) * 0.4);
   if (uHeath > 0.0) { g = mix(g, vec3(0.105,0.1,0.04), 0.35 * uHeath); g = mix(g, vec3(0.105,0.05,0.075), smoothstep(0.5, 0.8, n1 * 0.55 + n2 * 0.6) * 0.75 * uHeath * heathAt(at)); }   /* heath: the grass paler and drier, and heather in drifts */
-  /* a farmed country's pasture (the Gilded Coast's; Session 3752): warmer, and another green every hundred metres or so: cropped pale, clover, a drift of buttercups */
+  /* a farmed country's pasture (the Gilded Coast's; Session 3758): warmer, and another green every hundred metres or so: cropped pale, clover, a drift of buttercups */
   if (uMead > 0.0) {
     float k = uMead * heathAt(at), a = texture2D(noiseTex, at * 0.0021 + 0.13).g, b = texture2D(noiseTex, at * 0.0047 + 0.57).r;
     vec3 m = mix(vec3(0.088, 0.142, 0.026), vec3(0.128, 0.168, 0.034), smoothstep(0.3, 0.7, n1));
