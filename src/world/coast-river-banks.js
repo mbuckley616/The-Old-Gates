@@ -6,10 +6,10 @@ import { SURF as S } from './kit.js';
 import * as L from './coast-plan.js';
 import { C, G4, Pal, OX, OZ } from './coast-palace-draw.js';
 import { near } from './coast-river-raft.js';
-import { STAIRS, WELL, Q, T, flight, net } from './coast-river-stairs.js';
+import { STAIRS, WELL, Q, T, flight, net, ivy } from './coast-river-stairs.js';
 
 const { hypot, atan2, cos, sin, min, max, abs, PI, round } = Math, UP = [0, 1, 0], sat = (v) => min(1, max(0, v)), smooth = (a, b, v) => { const t = sat((v - a) / (b - a)); return t * t * (3 - 2 * t); };
-export const WALL = 33.6, KNOTS = { '-1': [112, 124, 172, 180, 204, 228, 272, 288, 304, 320, 370, 384, 397], 1: [230, 236, 306, 316, 326, 350, 361, 372] };
+export const WALL = 33.6, KNOTS = { '-1': [120, 174, 180, 204, 228, 272, 288, 304, 320, 370, 384, 400], 1: [236, 306, 316, 326, 350, 366, 380, 394.4] };
 /* the z where the bank at x is `d` metres from the river's edge; `dir` -1 the north bank, 1 the south */
 const kept = new Map();
 export function zAt(x, dir, d) { const k = x + ',' + dir + ',' + d; if (kept.has(k)) return kept.get(k); let a = -165, b = a; while (L.riverD(x, b) < d && abs(b) < 600) { a = b; b += dir * 2; } for (let i = 0; i < 14; i++) { const m = (a + b) / 2; if (L.riverD(x, m) < d) a = m; else b = m; } kept.set(k, b); return b; }
@@ -18,12 +18,13 @@ export function chord(x0, x1, dir, d = WALL) { const z0 = zAt(x0, dir, d), z1 = 
 const into = (F, x, z) => { const c = cos(F.yaw), s = sin(F.yaw), dx = x - F.x, dz = z - F.z; return [dx * c - dz * s, dx * s + dz * c]; };
 
 /* the bluff drawn up: level behind the quay to 35 m from the water, up in 4 m to a little under the walk, and level with the city by 46 */
+const SIDE = 394, RISE = [[-14, 3.4], [-9, 5], [-6, 8], [-2, 15], [2, 24], [6, 32], [10, 36], [15, 36]];   /* where the palace's own rock comes down to the south quay, walled off beside it */
 let well = null;
 export function ground(x, z, h) {
-  const dir = z < -165 ? -1 : 1, w = dir < 0 ? smooth(114, 124, x) * smooth(396, 384, x) : smooth(228, 238, x) * smooth(372, 362, x); if (w <= 0) return h;
-  const d = L.riverD(x, z); if (d < 29 || d > 52) return h;
+  const dir = z < -165 ? -1 : 1, d = L.riverD(x, z); if (d > -8 && d < 4.5) return min(h, 2.9 - 7 * smooth(4.4, 2.2, d));   /* the quay's own wall stands here, over the water */
+  const w = dir < 0 ? smooth(112, 119, x) : smooth(228, 235, x); if (w <= 0) return h; if (d < 29 || d > 52) return h;
   if (dir < 0 && x > 176 && x < 208) { if (!well) well = chord(...STAIRS.rock.x, -1); const q = into(well, x, z); if (abs(q[0]) < 8.6 && q[1] > WELL.z0 - 2.2) return 2.9; }
-  if (d > 46) return h; const y = L.H.quay + 32.4 * smooth(35, 39, d) + 0.6 * smooth(41, 46, d); return h + (y - h) * w;
+  if (dir > 0 && x > SIDE + 0.5) return h; if (d < 33) return min(h, 3); if (d > 46) return h; const y = L.H.quay + 32.4 * smooth(35, 39, d) + 0.6 * smooth(41, 46, d); return h + (y - h) * w;
 }
 
 /* a `Pal` that is moved from one frame to the next, all into one mesh */
@@ -35,7 +36,7 @@ export class Bank extends Pal {
 
 /* the quay: its paving, the wall it ends in, and the walk at the bluff's foot */
 export function paving(B) {
-  B.place(0, 0, 0); for (const [dir, x0, x1] of [[-1, 112, 480], [1, 230, 392]]) { const n = Math.ceil((x1 - x0) / 8), X = (i) => x0 + ((x1 - x0) * i) / n, y = Q; B.ink(C.pave, S.slab, 0.03); for (const i of G4(n)) { const a = X(i), b = X(i + 1), e = (x) => (dir < 0 && x > 397 ? 26 : dir > 0 && x > 372 ? 27 : WALL + 0.4); B.qn([a, y, zAt(a, dir, 1.4)], [b, y, zAt(b, dir, 1.4)], [b, y, zAt(b, dir, e(b))], [a, y, zAt(a, dir, e(a))], UP); } }
+  B.place(0, 0, 0); for (const [dir, x0, x1] of [[-1, 112, 480], [1, 230, 392]]) { const n = Math.ceil((x1 - x0) / 8), X = (i) => x0 + ((x1 - x0) * i) / n, y = Q; B.ink(C.pave, S.slab, 0.03); for (const i of G4(n)) { const a = X(i), b = X(i + 1), e = (x) => (x > 400 ? 26 : dir > 0 && x > 393 ? 20 : WALL + 0.4); B.qn([a, y, zAt(a, dir, 1.4)], [b, y, zAt(b, dir, 1.4)], [b, y, zAt(b, dir, e(b))], [a, y, zAt(a, dir, e(a))], UP); } }
 }
 export function quays(B) {
   for (const [dir, x0, x1] of [[-1, 112, 480], [1, 230, 392]]) { const n = Math.ceil((x1 - x0) / 16); for (const i of G4(n)) { const a = x0 + ((x1 - x0) * i) / n, b = x0 + ((x1 - x0) * (i + 1)) / n, F = chord(a, b, dir, 0.6), h = F.half; B.place(F.x, F.z, F.yaw); const W = B.face('s', 0); B.k = 1;
@@ -63,6 +64,11 @@ export function bluff(B) {
     if (B.fine && !st) { const n = max(1, round(h / 6)); for (const j of G4(n)) { const x = -h + ((j + 0.5) * 2 * h) / n; B.lamp(x, T + 2.9, -1.2, 0, 1.0); B.ink(C.iron).bx(x - 0.06, x + 0.06, T, T + 2.5, -1.26, -1.14); B.post(x, -1.2, 0.12, T, T + 2.8); } }
   } }
 }
+/* the wall across the end of the south quay, up beside the palace: its top climbs with the rock behind it */
+export function side(B) {
+  B.place(SIDE, 0, 0); B.k = 0.9; for (let i = 0; i + 1 < RISE.length; i++) { const [z0, y0] = RISE[i], [z1, y1] = RISE[i + 1], n = 4; B.wall(C.stone); B.qn([0, 2.6, z0], [0, 2.6, z1], [0, y1, z1], [0, y0, z0], [-1, 0, 0]); B.dress(); B.qn([-0.3, y0 + 0.3, z0], [-0.3, y1 + 0.3, z1], [1.2, y1 + 0.3, z1], [1.2, y0 + 0.3, z0], [0, 1, 0]); B.qn([-0.3, y0 - 0.3, z0], [-0.3, y1 - 0.3, z1], [-0.3, y1 + 0.3, z1], [-0.3, y0 + 0.3, z0], [-1, 0, 0]); for (const j of G4(n)) { const a = z0 + ((z1 - z0) * j) / n, b = z0 + ((z1 - z0) * (j + 1)) / n, y = y0 + ((y1 - y0) * (j + 0.5)) / n; B.hard(0, 1.2, 0, y + 0.3, a, b); B.floor(-0.3, 1.2, a, b, y + 0.3); } } B.wall(C.stone); B.qn([0, 2.6, -14], [1.2, 2.6, -14], [1.2, 3.7, -14], [0, 3.7, -14], [0, 0, -1]);
+  B.k = 1;
+}
 function buttress(B, x) { for (const [y0, y1, d, w] of [[2.6, 13, 2.0, 1.5], [13, 25.4, 1.4, 1.3], [25.4, 33.4, 0.8, 1.1]]) { B.wall(C.stone).bx(x - w, x + w, y0, y1, 0, d, 'ntb', false); B.dress(); B.qn([x - w, y1, d], [x + w, y1, d], [x + w, y1 + 1.2, 0.1], [x - w, y1 + 1.2, 0.1], [0, 1, 0.6]); B.hard(x - w, x + w, y0, y1 + 0.4, 0, d); B.floor(x - w, x + w, 0, d, y1 + 0.4); } }
 /* a stretch with no stair: buttresses, and between them the doors of old storehouses under great blind arches; a few windows of
    rooms in the rock above, and what grows out of the joints */
@@ -71,7 +77,7 @@ function dressed(B, W, h, seed) {
   for (const j of G4(n)) { const c = -h + (j + 0.5) * p, w = min(5.4, p - 4), H = { c, w, y0: Q, y1: Q + 7.2 }; if (w < 2.4) continue; B.k = 0.7; B.ink(C.dark, S.slab, 0.03); B.shape(W, [[c - w / 2, Q], [c + w / 2, Q], [c + w / 2, H.y1 - w / 2], ...B.curve(H, 8).slice(1, -1).reverse(), [c - w / 2, H.y1 - w / 2]], 0.03, 0.62); B.k = 1; B.ring(W, H, 8, 0.45, 0.3); if (!B.fine) continue;
     B.ink([0x6a4a2e, 0x3f5f56, 0x6d2a24][(seed + j) % 3], S.wood, 0.08); B.fq(W, c - w * 0.32, c + w * 0.32, Q, Q + 3.3, 0.08); B.ink(C.iron); for (const y of [0.6, 1.7, 2.8]) B.out(W, c - w * 0.32, c + w * 0.32, Q + y, Q + y + 0.12, 0.13, 0.06, false); B.lamp(c, Q + 4.4, 0.5, 0, 0.8); B.ink(C.iron).bx(c - 0.04, c + 0.04, Q + 4.75, Q + 4.85, 0, 0.55);
     if ((seed + j) % 2) B.front(W, c - 1.6, c + 1.6, 15, 21.6, [{ c, w: 1.5, y0: 16.4, y1: 19.6, dep: 0.4 }], { hex: C.stone, surf: S.slab }); }
-  if (B.fine) { B.ink(0x55702f, 0, 0.28); for (const i of G4(round(h * 1.2))) { const r = sin((i + 1) * 57.3 + seed * 11.9) * 43758.5, q = r - Math.floor(r); B.M.drum(-h + 0.6 + q * (2 * h - 1.2), 13 + ((i * 5.7 + seed) % 21), 0.1, 0.55, 0.24, 0.5 + (i % 3) * 0.45, 5, true, 0.8, true); } }
+  for (const i of G4(round(h * 0.45))) { const r = sin((i + 1) * 57.3 + seed * 11.9) * 43758.5, q = r - Math.floor(r); ivy(B, -h + 1.2 + q * (2 * h - 2.4), [35, 24.6, 12, 30][i % 4], 0.02, 1.6 + (i % 3), 2.5 + ((i * 5) % 7), i + seed * 9); }
 }
 
 /* what stands on the quays: cranes, nets drying, casks and bales */

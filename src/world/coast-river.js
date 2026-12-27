@@ -10,7 +10,7 @@
    one (piece 22) are given its `deck.world(x, y, z)` each frame; stalls’ counters face the way their awnings are low */
 import { nearFar } from './ironhaven-outside-kit.js';
 import { shelter } from './shelter.js';
-import { Bank, chord, ground, paving, quays, bluff, gear, crane, nets, goods, gangway } from './coast-river-banks.js';
+import { Bank, chord, zAt, ground, paving, quays, bluff, side, gear, crane, nets, goods, gangway } from './coast-river-banks.js';
 import { STAIRS } from './coast-river-stairs.js';
 import { market, strung, plain } from './coast-river-market.js';
 import { tick } from './coast-river-raft.js';
@@ -18,24 +18,23 @@ import { tick } from './coast-river-raft.js';
 function build(g, zone) {
   const lit = [], pair = (id, c, dist, draw, far = draw) => { const a = new Bank(true, zone), b = new Bank(false, null); draw(a); far(b); lit.push(...a.lit); nearFar(g, 'coast:river:' + id, c, a.mesh('coast:river:' + id + ':near'), b.mesh('coast:river:' + id + ':far'), dist); };
   const P = new Bank(true, zone); paving(P); g.add(P.mesh('coast:river:paving'));
-  pair('banks', [270, 18, -165], 330, (B) => { quays(B); bluff(B); });
+  pair('banks', [270, 18, -165], 330, (B) => { quays(B); bluff(B); side(B); });
   for (const [id, s] of Object.entries(STAIRS)) { const F = chord(...s.x, s.dir); pair('stair-' + id, [F.x, 18, F.z], 130, (B) => { B.place(F.x, F.z, F.yaw); s.draw(B); }); }
   pair('gear', [270, 5, -165], 260, (B) => { for (const [x, dir] of [[226, -1], [306, -1], [328, 1]]) gear(B, x, 3.2, dir, crane); if (!B.fine) return; for (const [x, d, dir] of [[238, 12, -1], [262, 16, -1], [168, 9, -1], [290, 10, 1]]) gear(B, x, d, dir, nets); for (const [x, d, dir] of [[218, 5, -1], [298, 6, -1], [318, 7, 1], [156, 14, -1], [386, 9, -1], [472, 7, -1], [362, 10, 1]]) gear(B, x, d, dir, (q) => goods(q, x)); gangway(B, 392, -307.6); gangway(B, 467, -307.6); });
   pair('strung', [430, 5, -287], 150, (B) => strung(B.place(430, -165, 0)), (B) => plain(B.place(430, -165, 0)));
-  lit.push(...market(g, zone));
-  return { lit };
+  const m = market(g, zone); lit.push(...m.lit); return { lit, fires: m.fires };
 }
 
 export const RIVER = {
   id: 'river', order: 8, replaces: ['banks', 'market'], build, tick,
-  land: [{ box: [112, 398, -366, -286], y: ground }, { box: [228, 374, -34, 46], y: ground }],
-  clear: [{ box: [112, 480, -352, -262] }, { box: [228, 392, -60, 26] }],
-  paint(T) { T.bare([{ box: [112, 480, -340, -262] }, { box: [228, 392, -40, 14] }]); },
+  land: [{ box: [112, 398, -366, -240], y: ground }, { box: [398, 480, -330, -290], y: ground }, { box: [228, 398, -90, 46], y: ground }],
+  clear: [{ box: [112, 480, -352, -262] }, { box: [228, 396, -60, 26] }],
+  paint(T) { const n = []; for (const [dir, x0, x1] of [[-1, 112, 480], [1, 230, 398]]) for (let x = x0; x < x1; x += 12) { const a = zAt(x + 6, dir, 0), b = zAt(x + 6, dir, 42); n.push({ box: [x, Math.min(x + 12.5, x1), Math.min(a, b), Math.max(a, b)] }); } T.bare(n); },
   views: [{ jump: 'coast-market', name: 'In the floating market' }],
   jumps: (kit) => ({
     'coast-market': { name: 'The Gilded Coast: the floating market', what: 'on the rafts of the floating market, under the palace’s arches, in the late afternoon. The floor moves. Hop from boat to boat, and if you fall in, swim at any edge to climb out', hour: 16.4, zone: 'coast', say: 'Hop from raft to raft.', at: kit.facing(396.6, -303, 430, -282), y: 0.8, setup() { kit.glider(200); } },
     'coast-market-night': { name: 'The Gilded Coast: the market by lamplight', what: 'on the quay above the floating market after dark, its lamps lit. The gangway in front of you goes down to it', hour: 20.6, zone: 'coast', say: 'Go down to the market.', at: kit.facing(388, -318, 420, -285), y: 3.2, setup() { kit.glider(200); } },
-    'coast-stairs': { name: 'The Gilded Coast: the way up to the Court', what: 'on the quay at the foot of the grand stair, one of six ways up the bluff, each of them different', hour: 15.5, zone: 'coast', say: 'Climb to the top.', at: kit.facing(338, -300, 345, -340), y: 3.2, setup() { kit.glider(200); } },
-    'coast-stairs-broken': { name: 'The Gilded Coast: the broken stair', what: 'part way up an old stair with a flight of it gone. Run and jump the gap', hour: 15.5, zone: 'coast', say: 'Jump the gap.', at: kit.facing(156, -300, 140, -299), y: 9.6, setup() { kit.glider(200); } },
+    'coast-stairs': { name: 'The Gilded Coast: the way up to the Court', what: 'on the quay at the foot of the grand stair, one of six ways up the bluff, each of them different', hour: 15.5, zone: 'coast', say: 'Climb to the top.', at: kit.facing(338, -318, 345, -340), y: 3.2, setup() { kit.glider(200); } },
+    'coast-stairs-broken': { name: 'The Gilded Coast: the broken stair', what: 'part way up an old stair with a flight of it gone. Run and jump the gap', hour: 15.5, zone: 'coast', say: 'Jump the gap.', at: kit.facing(155.8, -301.4, 140, -299), y: 9.6, setup() { kit.glider(200); } },
   }),
 };

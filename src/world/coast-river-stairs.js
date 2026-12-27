@@ -33,7 +33,9 @@ export function pad(B, x0, x1, z0, z1, y, { base = null, rails = '', hex = C.pav
   const o = low ? { solid: true, t: 0.22, bay: 40 } : { bay: 3.6 }, h = low ? 0.75 : 1.05; for (const r of rails) { const e = 0.16; if (r === 'w' || r === 'e') { const x = r === 'w' ? x0 + e : x1 - e; B.rail([x, y, z0], [x, y, z1], h, o); } else { const z = r === 'n' ? z0 + e : z1 - e; B.rail([x0, y, z], [x1, y, z], h, o); } }
 }
 /* a tree in a stone tub */
-export function tree(B, x, y, z, k = 1) { B.dress(C.pale).bx(x - 0.8, x + 0.8, y, y + 0.6, z - 0.8, z + 0.8, 'b', true); B.ink(C.wood, S.wood); B.M.drum(x, y + 0.5, z, 0.16 * k, 0.11 * k, 2.1 * k, 6, false); B.post(x, z, 0.2, y, y + 2.4 * k); B.ink(0x55702f, 0, 0.24); B.M.drum(x, y + 2.2 * k, z, 0.5 * k, 1.5 * k, 0.8 * k, 8, false, 0.7, true).drum(x, y + 3.0 * k, z, 1.5 * k, 1.35 * k, 0.8 * k, 8, false).drum(x, y + 3.8 * k, z, 1.35 * k, 0.4 * k, 0.8 * k, 8, true); }
+export function tree(B, x, y, z, k = 1) { B.dress(C.pale).bx(x - 0.8, x + 0.8, y, y + 0.6, z - 0.8, z + 0.8, 'b', true); B.ink(C.wood, S.wood); B.M.drum(x, y + 0.5, z, 0.16 * k, 0.11 * k, 2.1 * k, 6, false); B.post(x, z, 0.2, y, y + 2.4 * k); for (const i of G4(B.fine ? 7 : 3)) { const a = i * 2.4 + x, r = i ? 0.95 * k : 0, q = (i ? 0.8 + ((i * 7) % 4) * 0.13 : 1.25) * k, v = y + (2.5 + (i ? ((i * 5) % 7) * 0.22 : 0.5)) * k; B.ink([0x55702f, 0x4a662c, 0x647f38][i % 3], 0, 0.2); B.M.drum(x + Math.cos(a) * r, v, z + sin(a) * r, q * 0.5, q, q * 0.55, 7, false, 0.72, true).drum(x + Math.cos(a) * r, v + q * 0.55, z + sin(a) * r, q, q * 0.45, q * 0.6, 7, true); } }
+/* what grows down a wall from a joint in it: leaves, each a small sheet a little off the stone. `z` its face, `w` wide, `h` long */
+export function ivy(B, x, y, z, w, h, seed = 1) { if (!B.fine) return; const n = round(6 + w * h * 3.2); for (const i of G4(n)) { const r = (k) => { const q = sin((i + 1) * 12.9 * k + seed * 7.7) * 43758.5; return q - Math.floor(q); }, t = Math.pow(r(1), 1.4), u = x + (r(2) - 0.5) * w * (1.1 - t * 0.75), v = y - t * h, a = 0.17 + r(3) * 0.2, zz = z + 0.05 + r(4) * 0.12; B.ink([0x4f6a2f, 0x5f7a36, 0x405a28][i % 3], 0, 0.25); B.qn([u - a, v - a * 0.7, zz], [u + a * 0.8, v - a, zz + 0.05], [u + a, v + a * 0.8, zz], [u - a * 0.7, v + a, zz + 0.03], [0, 0.25, 1]); } }
 const bench = (B, x, y, z, w = 1.1) => { B.wall(C.dress).bx(x - w, x + w, y + 0.34, y + 0.48, z - 0.28, z + 0.28); for (const s of [-1, 1]) B.bx(x + s * w * 0.7 - 0.14, x + s * w * 0.7 + 0.14, y, y + 0.34, z - 0.22, z + 0.22, 'tb'); B.hard(x - w, x + w, y, y + 0.46, z - 0.28, z + 0.28); B.floor(x - w, x + w, z - 0.28, z + 0.28, y + 0.48); };
 
 /* ---- the Court's: two arms that part and meet twice ---- */
@@ -61,11 +63,11 @@ function grand(B) {
 }
 /* ---- the fishermen's: two lanes against the face, in short unequal flights ---- */
 function crooked(B) {
-  const base = 2.8, o = { base, hex: OLD, side: ROCK, surf: S.stone, low: true };
+  const base = 2.8, o = { base, hex: OLD, side: 0xb3a080, surf: S.ruin, low: true };
   /* the front lane, going east: [x, y] where each landing begins and ends */
   const front = [[-14.4, -13, Q], [-9, -7.4, 6.6], [-2.6, 1.2, 11.4], [6, 7.4, 15.2], [11, 14, 18.2]], back = [[14, 11, 18.2], [6.6, 5, 21.8], [0.6, -3.2, 25.2], [-7.6, -9, 28.8], [-12.6, -14.4, 32], [-18.4, -20, T]];
-  const lane = (L, z0, z1, rail) => L.forEach(([a, b, y], i) => { const x0 = min(a, b), x1 = max(a, b); if (i) pad(B, x0, x1, z0, z1, y, { ...o, rails: rail > 0 ? 's' : '' }); if (i + 1 < L.length) flight(B, 'x', b, L[i + 1][0], y, L[i + 1][2], z0, z1, { ...o, rail: [rail] }); });
-  lane(front, 2.7, 4.8, 1); lane(back, 0, 2.3, 1); pad(B, 14, 16.4, 0, 4.8, 18.2, { ...o, rails: 'es' }); pad(B, 11, 14, 2.2, 2.8, 18.2, o); pad(B, -20, -18.4, -1.4, 0.2, T, o); B.rail([-19.84, T, 0], [-19.84, T, 2.3], 0.75, { solid: true, t: 0.22, bay: 40 });
+  const lane = (L, z0, z1, rail) => L.forEach(([a, b, y], i) => { const x0 = min(a, b), x1 = max(a, b); if (i || rail) pad(B, x0, x1, z0, z1, y, { ...o, rails: i === 2 && z0 > 2 ? '' : 's' }); if (i + 1 < L.length) flight(B, 'x', b, L[i + 1][0], y, L[i + 1][2], z0, z1, { ...o, rail: [rail] }); });
+  lane(front, 2.7, 4.8, 1); lane(back, 0, 2.3, 1); pad(B, 14, 16.4, 0, 4.8, 18.2, { ...o, rails: 'es' }); pad(B, 11, 14, 0, 2.8, 18.2, o); pad(B, -20, -18.4, -1.4, 0.2, T, o); B.rail([-19.84, T, 0], [-19.84, T, 2.3], 0.75, { solid: true, t: 0.22, bay: 40 });
   /* the net loft on the third landing: a lean-to hung with nets, floats and a lamp */
   pad(B, -2.6, 1.2, 4.8, 9, 11.4, { ...o, rails: 'wes' }); B.ink(C.wood, S.wood, 0.1); for (const x of [-2.3, 0.9]) for (const z of [5.2, 8.6]) { B.bx(x - 0.09, x + 0.09, 11.4, 14, z - 0.09, z + 0.09, 'b'); B.post(x, z, 0.14, 11.4, 14); } B.ink(C.tile2, S.stone, 0.08); B.qn([-2.9, 14.6, 4.7], [1.5, 14.6, 4.7], [1.5, 13.7, 9.2], [-2.9, 13.7, 9.2], UP); B.qn([-2.9, 14.5, 4.7], [1.5, 14.5, 4.7], [1.5, 13.6, 9.2], [-2.9, 13.6, 9.2], [0, -1, 0], 0.6); B.floor(-2.9, 1.5, 4.7, 9.2, (x, z) => 14.6 - ((z - 4.7) / 4.5) * 0.9); net(B, [-2.35, 13.6, 5.3], [-2.35, 13.4, 8.5], 1.7); B.lamp(-0.7, 13.0, 6.9, 0.9, 0.8); B.ink(0xb59b6b, S.thatch); B.M.drum(0.3, 11.44, 7.9, 0.42, 0.36, 0.4, 10, true);
 }
@@ -81,7 +83,7 @@ function broken(B) {
   flight(B, 'x', -4.2, -13.2, 9.4, 15.6, 1, 6, { ...o, rail: [1] }); pad(B, -17.6, -13.2, 0, 6, 15.6, { ...o, rails: 'ws' }); tree(B, -16.4, 15.64, 4.8, 1.0);
   /* it turns, and goes up behind on arches of its own, the old way: 5 m of it to the face */
   flight(B, 'x', -13.2, -3, 15.6, 22.4, 0, 1 + 1.9, { ...o, rail: [1] }); pad(B, -3, 1, 0, 2.9, 22.4, { ...o, rails: 's' }); flight(B, 'x', 1, 10, 22.4, 28.6, 0, 2.9, { ...o, rail: [1] }); pad(B, 10, 13, 0, 2.9, 28.6, { ...o, rails: 's' }); flight(B, 'x', 13, 23.4, 28.6, T, 0, 2.9, { ...o, rail: [1] }); pad(B, 23.4, 26.4, -1.2, 2.9, T, { ...o, rails: 'es' });
-  if (B.fine) { B.ink(0x4f6a2f, 0, 0.3); for (const i of G4(26)) { const x = -17 + ((i * 7.13) % 34), y = 5 + ((i * 3.7) % 13); B.M.drum(x, y, x > -4 && x < 4 ? 0.12 : 6.04, 0.7, 0.35, 0.5 + (i % 3) * 0.5, 5, true, 0.8, true); } }
+  for (const i of G4(9)) { const x = -16.5 + ((i * 7.13) % 12.6); ivy(B, x, 6 + ((i * 3.7) % 4.4) + max(0, (-4.2 - x) * 0.55), 6.02, 1.6 + (i % 3) * 0.5, 2.2 + (i % 4) * 0.9, i); } ivy(B, -7, 19, 2.94, 3, 5, 31); ivy(B, 11, 26, 2.94, 3.4, 8, 32); ivy(B, 5.5, 8.6, 6.02, 2, 4, 33); ivy(B, 18, 28, 2.94, 2.4, 6, 34);
 }
 /* ---- the stair in the rock: a square well cut in the bluff behind its wall, open to the sky ---- */
 export const WELL = { x0: -6, x1: 6, z0: -12.4, z1: -1.2 };
@@ -95,7 +97,7 @@ function rock(B) {
   B.wall(C.pave); B.k = 0.7; B.qn([x0, Q, z0], [x1, Q, z0], [x1, Q, 0.4], [x0, Q, 0.4], UP); B.floor(x0, x1, z0, 0.6, Q); B.k = 0.95;
   /* a pool in the well's foot, under the drip */
   B.dress(OLD); B.M.drum(0, Q, -6.8, 1.6, 1.7, 0.45, 12, false); B.ink(0x5f9aa6, S.plain, 0.02); B.M.drum(0, Q + 0.3, -6.8, 1.55, 1.55, 0.06, 12, true); B.post(0, -6.8, 1.65, Q, Q + 0.45);
-  B.stairs(x0, x1, z0, z1, w, 3, 13, Q, T); if (B.fine) for (const i of G4(5)) { const c = [[x0 + 0.35, z1 - 0.4], [x1 - 0.35, z0 + 0.4], [x0 + 0.35, z0 + 0.4], [x1 - 0.35, z1 - 0.4], [x0 + 0.35, z0 + 0.4]][i]; B.lamp(c[0], Q + 4.4 + i * 6.4, c[1], 0, 0.9); }
+  B.stairs(x0, x1, z0, z1, w, 3, 12, Q, T); if (B.fine) for (const i of G4(5)) { const c = [[x0 + 0.35, z1 - 0.4], [x1 - 0.35, z0 + 0.4], [x0 + 0.35, z0 + 0.4], [x1 - 0.35, z1 - 0.4], [x0 + 0.35, z0 + 0.4]][i]; B.lamp(c[0], Q + 4.4 + i * 6.4, c[1], 0, 0.9); }
   /* its mouth, railed but where one steps out (the south side of its last corner) */
   B.k = 1; B.rail([x0 - 0.2, T, z0 - 0.2], [x1 + 0.2, T, z0 - 0.2]); B.rail([x1 + 0.2, T, z0], [x1 + 0.2, T, z1]); B.rail([x0 + w, T, z1 + 0.2], [x1, T, z1 + 0.2]); B.rail([x0 - 0.2, T, z0], [x0 - 0.2, T, z1 - w]);
   { const F = B.face('s', 0.02); B.ring(F, { c: 0, w: 2.6, y0: Q, y1: Q + 3.4 }, 10, 0.5); B.lamp(-2.2, Q + 2.9, 0.45, 0.3, 0.9); }
@@ -103,9 +105,9 @@ function rock(B) {
 /* ---- the long stair: one line up the face over arches ---- */
 function long(B) {
   const base = 2.8, z0 = 0.2, z1 = 4, L = [[-29, -27, Q], [-15.6, -11.8, 11.2], [-0.4, 3.4, 19.4], [14.8, 18.6, 27.6], [29.8, 33, T]];
-  L.forEach(([a, b, y], i) => { if (i) pad(B, a, b, z0, i < 4 ? z1 + 2.6 : z1, y, { base: i < 4 ? base : null, rails: i < 4 ? 'wes' : 'es' }); if (i > 0 && i < 4) { tree(B, (a + b) / 2, y + 0.04, z1 + 1.5, 0.95); } if (i < 4) flight(B, 'x', b, L[i + 1][0], y, L[i + 1][2], z0, z1, { base, rail: [1] }); });
+  L.forEach(([a, b, y], i) => { if (i) pad(B, a, b, z0, i < 4 ? z1 + 2.6 : z1, y, { base: i < 4 ? base : null, rails: i < 4 ? 's' : 'es' }); if (i > 0 && i < 4) { for (const x of [a + 0.16, b - 0.16]) B.rail([x, y, z1], [x, y, z1 + 2.6]); tree(B, (a + b) / 2, y + 0.04, z1 + 1.5, 0.95); } if (i < 4) flight(B, 'x', b, L[i + 1][0], y, L[i + 1][2], z0, z1, { base, rail: [1] }); });
   /* the rails of a landing stop where the stair comes in and goes on: only the bay that stands out is railed at its sides */
-  B.k = 0.8; for (const [c, w, h] of [[-5.8, 5, 8.6], [9.2, 6, 15], [24.2, 6.4, 21.6], [-21.4, 3, 3.6]]) { const F = B.face('s', z1); B.dress(C.pale); const H = { c, w, y0: Q, y1: Q + h, dep: 0.02, kind: 'blind' }; B.ink(0x3a3026, S.plain, 0.02); B.shape(F, [[c - w / 2, Q], [c + w / 2, Q], [c + w / 2, Q + h - w / 2], ...B.curve(H, 10).slice(1, -1).reverse(), [c - w / 2, Q + h - w / 2]], 0.02, 0.8); B.ring(F, H, 10, 0.45); if (B.fine) { B.ink(C.wood, S.wood, 0.08); B.fq(F, c - w / 2 + 0.1, c + w / 2 - 0.1, Q, Q + 3.2, 0.06); B.ink(C.iron); for (const y of [0.6, 2.4]) B.out(F, c - w / 2 + 0.1, c + w / 2 - 0.1, Q + y, Q + y + 0.12, 0.1, 0.05, false); } } B.k = 1;
+  B.k = 0.8; for (const [c, w, h] of [[-5.8, 5, 8.6], [9.2, 6, 15], [24.2, 6.4, 21.6], [-21.4, 3, 3.6]]) { const F = B.face('s', z1); B.dress(C.pale); const H = { c, w, y0: Q, y1: Q + h, dep: 0.02, kind: 'blind' }; B.ink(0x6b5a44, S.slab, 0.04); B.shape(F, [[c - w / 2, Q], [c + w / 2, Q], [c + w / 2, Q + h - w / 2], ...B.curve(H, 10).slice(1, -1).reverse(), [c - w / 2, Q + h - w / 2]], 0.02, 0.5); B.ring(F, H, 10, 0.45); if (B.fine) { B.ink(C.wood, S.wood, 0.08); B.fq(F, c - w / 2 + 0.1, c + w / 2 - 0.1, Q, Q + 3.2, 0.06); B.ink(C.iron); for (const y of [0.6, 2.4]) B.out(F, c - w / 2 + 0.1, c + w / 2 - 0.1, Q + y, Q + y + 0.12, 0.1, 0.05, false); } } B.k = 1;
 }
 /* ---- the stair tower: four sides of open arches round a well ---- */
 function tower(B) {
@@ -123,6 +125,6 @@ function tower(B) {
 }
 /* [side, the chord of the bluff's wall it stands on by x, where the parapet opens for it (its own x)] */
 export const STAIRS = {
-  broken: { dir: -1, x: [124, 172], draw: broken, gap: [[23.4, 26.4]] }, rock: { dir: -1, x: [180, 204], draw: rock, gap: [] }, crooked: { dir: -1, x: [228, 272], draw: crooked, gap: [[-20, -18.4]] }, grand: { dir: -1, x: [320, 370], draw: grand, gap: [[-9.5, 9.5]] },
+  broken: { dir: -1, x: [120, 174], draw: broken, gap: [[23.4, 26.4]] }, rock: { dir: -1, x: [180, 204], draw: rock, gap: [] }, crooked: { dir: -1, x: [228, 272], draw: crooked, gap: [[-20, -18.4]] }, grand: { dir: -1, x: [320, 370], draw: grand, gap: [[-9.5, 9.5]] },
   long: { dir: 1, x: [236, 306], draw: long, gap: [[29.8, 33]] }, tower: { dir: 1, x: [326, 350], draw: tower, gap: [[-6.5, -3]] },
 };
