@@ -82,13 +82,13 @@ class People {
       if (o.dines) { q.stare = near ? Math.min(1, q.stare + dt * 5) : Math.max(0, q.stare - dt * 0.15); if (q.stare > 0.3) does = 'stop'; if (q.stare > 0.9 && q.i === 1 && !this.dropped) { this.dropped = true; this.spoonT = G.t; play('ftn_spoon', o.x, DINE.y, o.z, 0.9); } if (!near && q.stare <= 0 && q.i === 1 && d > 25) this.dropped = false; }
       q.yaw = dampAngle(q.yaw, turn, 4, dt); s.x = o.x; s.y = o.y; s.z = o.z; s.yaw = q.yaw; s.look = near || o.dines && q.stare > 0 || Ride.on && d < 26 ? p.headPos(q.eye || (q.eye = new THREE.Vector3())) : null;
       s.rest = o.h ? q.rest || (q.rest = { kind: 'sit', k: 1, h: o.h, pose: (P, A, e, h, hy) => { const y = SEATED.chair(P, A, e, h, hy); q.dy = y - 0.98; return y; } }) : null;
-      s.gesture = does === 'scrub' ? 'scrub' : (P, t) => { if (does === 'stop') STOP(P, q); else if (POSE[does]) POSE[does](P, t, q.c); if (q.dy) { P.rh.y += q.dy; P.lh.y += q.dy; } }; q.anim.update(dt, s);
+      s.gesture = does === 'scrub' ? 'scrub' : (P, t) => { if (does === 'stop') STOP(P, q); else if (POSE[does]) POSE[does](P, t, q.c); if (q.dy) { P.rh.y += q.dy; P.lh.y += q.dy; } }; { const z = q.rig.person?.fig?.F?.gz; if (z && o.dines && q.stare > 0.3) { if (z.kind === 'you') z.until = G.t + 0.6; else z.youAt = 0; } } /* a stare: nobody looks away for as long as you stand there */ q.anim.update(dt, s);
       if (!o.h && d < 0.72 && !p.dead && Math.abs(p.pos.y - o.y) < 1.5) { const k = (0.72 - d) / (d || 1); p.pos.x += (p.pos.x - o.x) * k; p.pos.z += (p.pos.z - o.z) * k; }
     }
   }
 }
 /* a mouthful that has stopped half way */
-const STOP = (P, q) => { P.rw = P.lw = 1; const drop = q.i === 1; P.rh.set(0.12, drop ? 1.3 : 1.4, -0.33); P.rd.set(-0.6, 0.6, -0.1); P.lh.set(-0.18, 1.28, -0.38); P.lean = -0.04; P.crouch = 0; };
+const STOP = (P, q) => { P.rw = P.lw = 1; const drop = q.i === 1; P.rh.set(0.12, drop ? 1.3 : 1.4, -0.33); P.rd.set(-0.6, 0.6, -0.1); P.lh.set(-0.18, 1.28, -0.38); P.lean = -0.04; P.crouch = 0; P.head = 0; const p = G.player, a = Math.atan2(-(p.pos.x - q.o.x), -(p.pos.z - q.o.z)) - q.yaw; P.twist = clamp(Math.atan2(Math.sin(a), Math.cos(a)), -0.65, 0.65) * q.stare; };
 
 /* ---------------- the ride ---------------- */
 export const Ride = {
@@ -116,7 +116,7 @@ export const Ride = {
 /* ---------------- all of it, by the step ---------------- */
 export class Fountain {
   constructor(g, zone, water, line) {
-    this.water = water; this.line = line; this.gates = works(g); this.stone = stoneOf(g); this.top = zone.prism(Array.from({ length: 16 }, (_, i) => [F.x + Math.cos(i / 16 * TAU) * (F.stone - 0.02), F.z + Math.sin(i / 16 * TAU) * (F.stone - 0.02)]), 0, 0, REST + F.thick); this.folk = new People(g, zone); this.hold = null; this.fresh = true; this.snd = 0;
+    this.water = water; this.line = line; this.gates = works(g); this.stone = stoneOf(g); this.top = zone.prism(Array.from({ length: 16 }, (_, i) => [F.x + Math.cos(i / 16 * TAU) * (F.stone - 0.02), F.z + Math.sin(i / 16 * TAU) * (F.stone - 0.02)]), 0, 0, REST + F.thick); this.folk = Ride.folk = new People(g, zone); this.hold = null; this.fresh = true; this.snd = 0;
     const L = new Mesher(38140); L.at(0, 0, 0).ink(0x6b4f34, S.wood, 0.1); for (let i = 0; i < 5; i++) L.box(0, 1.25, 0.12 + i * 0.235, 0.04, 1.22, 0.112); L.ink(0x3a3d3f, S.plain, 0.04); for (const y of [0.5, 2.0]) L.box(0, y, 0.6, 0.05, 0.05, 0.58); this.leaf = new THREE.Group(); this.leaf.add(L.mesh(ID + 'leaf')); this.leaf.children[0].matrixAutoUpdate = false; this.leaf.position.set(GATE.x, Y, GATE.z - GATE.hz); g.add(this.leaf); this.bar = zone.box(GATE.x, GATE.z, 0.08, GATE.hz, 0, Y - 0.2, Y + GATE.h); this.swing = 0;
     const sp = new Mesher(38141); sp.at(0, 0, 0).ink(0xd8d8d4, S.plain, 0).box(0, 0, 0.05, 0.007, 0.004, 0.07).drum(0, -0.004, -0.045, 0.022, 0.025, 0.007, 8); this.spoon = sp.mesh(ID + 'spoon'); this.spoon.matrixAutoUpdate = true; this.spoon.visible = false; g.add(this.spoon);
     for (const q of this.gates) addSpot({ id: ID + 'gate:' + q.id, zone: 'coast', x: q.x, z: q.z, y: q.y, r: 1.9, label: q.label, when: () => !on(q.id) && !this.hold, act: () => this.wind(q) });
