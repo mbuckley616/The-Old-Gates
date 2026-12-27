@@ -201,6 +201,7 @@ export const Schools = {
   },
   blind(f) { const q = of(f); if (q.ice > G.t) return; q.blind = G.t + (heavyKind(f) ? 1.2 : SOLAS.blind); f.release?.(); f.act = null; f.block = false; f.mode = 'hurt'; f.mt = q.blind - G.t; f.reelT = q.blind; },
   lose(f) { f.release?.(); f.ai = 'idle'; f.act = null; f.mode = 'move'; f.notice = 0; f.heardAt = null; f.sees = false; f.woke = true; if (G.boss === f) G.boss = null; },
+  undead: (f) => UNDEAD.has(f.type),
   unseen(e) { return this.dark && !(e.sch && e.sch.know > G.t) && e.dist(G.player) > SCATH.dark.near * (e.ai === 'fight' ? 1.3 : 1) + (e.radius || 0.4); },
   cloak(on) {
     if (this.dark === on) return; const p = G.player; this.dark = on; if (!p) return; Looks.murk(p.centre(_a), on ? 34 : 18, on ? 1.4 : 1); G.sound?.play('shade', { vol: 0.9, pitch: on ? 0.8 : 1.25 }); if (on) for (const f of G.foes) if (alive(f)) of(f).know = -9;
@@ -430,7 +431,7 @@ export const Schools = {
     if (page && !p.grounded && I.pressed('jump')) this.mix.fresh = true; else if (p.grounded || !I.down('jump')) this.mix.fresh = false;
     if (sprint === 'uisce') { const go = I.down('sprint') && has; if (go) { this.iceAt = G.t; if (!p.icy && (p.grounded || p.wet > 0.2 || (page && !p.gliding && p.vel.y < 0 && p.pos.y - waterTop(z, p.pos.x, p.pos.z) < 1.2 && waterTop(z, p.pos.x, p.pos.z) > z.ground(p.pos.x, p.pos.z) + 0.3)) && (this.free || p.mp > 4)) this.icy(true); } else if (p.icy && G.t - (this.iceAt || 0) > 0.6 && waterTop(z, p.pos.x, p.pos.z) < z.ground(p.pos.x, p.pos.z) + 0.3) this.icy(false); }
     if (page && this.mix.asked(p, wx, wz, has, z)) return true;
-    if (air === 'tine') { if (!I.down('jump') || p.grounded) this.noFly = false; if (I.down('jump') && !p.grounded && !this.noFly && !this.mix.spout && ((p.airT > 0.18 && p.vel.y < 2.5) || this.mix.fresh /* a second press is plain asking */) && (this.free || p.mp >= TINE.fly.start)) { this.noFly = true; this.fly(p); return true; } }
+    if (air === 'tine') { if (!I.down('jump') || p.grounded) this.noFly = false; if (I.down('jump') && !p.grounded && !this.noFly && !this.mix.spout && !this.mix.four.from /* a jump held for its own power first */ && ((p.airT > 0.18 && p.vel.y < 2.5) || this.mix.fresh /* a second press is plain asking */) && (this.free || p.mp >= TINE.fly.start)) { this.noFly = true; this.fly(p); return true; } }
     if (this.way('dodge') === 'scath' && I.buffered('dodge', 0.2)) { this.shadowStep(p, has ? Math.atan2(-wx, -wz) : G.cam.yaw, has); return true; }
     if (air === 'solas') { if (p.grounded || p.airT < 0.14 || !I.pressed('jump')) return false; I.clear('jump'); this.putPane(p, z); return true; }
     return false;
@@ -456,7 +457,7 @@ export const Schools = {
   fly(p) { this.pw = { kind: 'fly', t: 0, sp: Math.max(12, p.vel.length()), dir: p.vel.clone().normalize(), px: p.pos.x, pz: p.pos.z }; p.mode = 'power'; p.missile = true; p.gliding = false; p.leaping = false; p.softFall = false; p.armed = false; p.target = null; Looks.ignite(p); G.sound?.play('spell_cast', { vol: 1, pitch: 0.6 }); G.cam?.shake(0.25); },
   ended(p) { this.pw = null; p.missile = false; p.borne = false; p.dive = 0; if (p.mode === 'power') p.mode = 'move'; p.rig.root.visible = true; Looks.unball(); },
   powered(p, dt, ctl) {
-    const w = this.pw; if (!w) return false; if (!(dt > 0)) return true; w.t += dt; if (w.kind === 'burst') return this.mix.bursting(p, w, dt); return w.kind === 'crash' ? this.falling(p, w, dt) : this.flying(p, w, dt, ctl);
+    const w = this.pw; if (!w) return false; if (!(dt > 0)) return true; w.t += dt; if (w.kind === 'burst') return this.mix.bursting(p, w, dt); if (w.kind === 'gale') return this.mix.four.blown(p, w, dt); if (w.kind === 'flow') return this.mix.four.flowing(p, w, dt); return w.kind === 'crash' ? this.falling(p, w, dt) : this.flying(p, w, dt, ctl);
   },
   flying(p, w, dt, ctl) {
     const I = Input, F = TINE.fly, z = Zones[p.zone], cp = Math.cos(G.cam.pitch); _a.set(-Math.sin(G.cam.yaw) * cp, -Math.sin(G.cam.pitch), -Math.cos(G.cam.yaw) * cp);

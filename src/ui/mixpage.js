@@ -13,14 +13,14 @@ const ROW = { sprint: ['Sprint', 'Shift'], jump: ['Jump', 'Space'], dodge: ['Dod
 /* what each is: its name, and what it does with what it costs */
 const WHAT = {
   sprint: { uisce: ['Skate', 'Hold sprint. Ice under your feet, over water and down slopes. 3 magicka a second, 5 on water.'], cloch: ['Charge', 'Hold sprint. You knock enemies flying. 5 magicka a second, 3 an enemy.'], gaoth: ['Wind’s run', 'Hold sprint. More than twice as fast. 8 magicka a second.'] },
-  jump: { uisce: ['Spout', 'Hold jump. Water carries you up, nine metres at most, out of the bay too. 13 magicka a second.'], cloch: ['Great leap', 'Hold jump, then let go. A metre up for each magicka, 80 at most.'] },
-  dodge: { tine: ['Burst', 'Dodge. Thrown eight metres, burning what you pass. In the air too, once a jump. 14 magicka.'], scath: ['Step', 'Dodge. Twelve metres through the dark, behind an enemy if one is near. 20 magicka by day, 8 in the dark.'] },
+  jump: { uisce: ['Spout', 'Hold jump. Water carries you up, nine metres at most, out of the bay too. 13 magicka a second.'], cloch: ['Great leap', 'Hold jump, then let go. A metre up for each magicka, 80 at most.'], scath: ['Left behind', 'Hold jump. You go up unseen, and your double stays: enemies go for it. 20 magicka by day, 8 in the dark, where you stay hidden longer.'], solas: ['Daybreak', 'Hold jump. Light goes off under your feet: everyone near is blinded, and the undead are burnt and thrown. 20 magicka.'] },
+  dodge: { tine: ['Burst', 'Dodge. Thrown eight metres, burning what you pass. In the air too, once a jump. 14 magicka.'], uisce: ['Turn to water', 'Dodge. You stay where you are, and for half a second blows go through you. Whoever struck is chilled. A fall that ends in it does no harm. 9 magicka.'], gaoth: ['Blown apart', 'Dodge. The wind throws you one way and enemies behind you the other. In the air too, once a jump. 14 magicka.'], scath: ['Step', 'Dodge. Twelve metres through the dark, behind an enemy if one is near. 20 magicka by day, 8 in the dark.'] },
   air: { tine: ['Flight', 'Hold jump in the air. Fly where you look. 25 magicka a second, more going up.'], gaoth: ['Glide', 'Hold jump in the air. Sink slowly and go far. 4.5 magicka a second.'], solas: ['Pane', 'Press jump in the air. A pane of light to stand on for four seconds. 15 magicka.'] },
 };
 /* and why a cell is empty */
 const WHY = {
-  sprint: { tine: 'It flies', scath: 'It steps', solas: 'Not made' }, jump: { tine: 'It flies', gaoth: 'It glides', scath: 'Not made', solas: 'It has the pane' },
-  dodge: { uisce: 'Not made', cloch: 'It stands firm', gaoth: 'Not made', solas: 'Not made' }, air: { uisce: 'Not made', cloch: 'Too heavy', scath: 'Not made' },
+  sprint: { tine: 'It flies', scath: 'It steps', solas: 'Not made' }, jump: { tine: 'It flies', gaoth: 'It glides' },
+  dodge: { cloch: 'It stands firm', solas: 'Not made' }, air: { uisce: 'Not made', cloch: 'Too heavy', scath: 'Not made' },
 };
 const PLAIN = { sprint: 'An ordinary sprint.', jump: 'An ordinary jump.', dodge: 'An ordinary roll.', air: 'Nothing: you fall as anybody does.' };
 const D = { tine: 'M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 2-5 1-9z', uisce: 'M12 2.5C15 8 18.5 11 18.5 15a6.5 6.5 0 0 1-13 0C5.5 11 9 8 12 2.5zM8.6 15.2c0 2 1.4 3.4 3.2 3.4', cloch: 'M4 18l2.5-9L12 5l6 3.5L20.5 18zM6.5 9l6 3.5L18 8.5M12.5 12.5l-1 5.5', gaoth: 'M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7a2.2 2.2 0 1 1-2 3', scath: 'M16.5 3.5A9 9 0 1 0 20.5 16 7.5 7.5 0 0 1 16.5 3.5z', solas: 'M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1', none: 'M7 12h10' };
