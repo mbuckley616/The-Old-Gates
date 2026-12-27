@@ -42,7 +42,7 @@ try {
      goes no further. Of every room it has opened, everywhere a body can come to from the door is somewhere it can come back from, a nook behind a
      stair (a jump gets one out) allowed for. It is asked of the floors and walls (`tools/wayout.js`), and the cellar's stair is then walked, at low water,
      at half tide and at high. The two dungeons and the biggest halls are left out for their size: that file's `survey` does them too */
-  const BIG = ['iron-embers', 'iron-vault', 'coast-church', 'coast-great-hall', 'coast-gallery', 'iron-keep', 'iron-supplies', 'coast-tunnel' /* (its water is a race against a wheel, and carries whoever loses it back) */], ways = []; await page.evaluate(() => G.jump('coast-warehouse'));
+  const BIG = ['iron-embers', 'iron-vault', 'coast-church', 'coast-great-hall', 'coast-gallery', 'iron-keep', 'iron-supplies', 'iron-herald', 'iron-lakegate', 'coast-tunnel' /* (its water is a race against a wheel, and carries whoever loses it back) */], ways = []; await page.evaluate(() => G.jump('coast-warehouse'));
   const rooms = await page.evaluate((big) => Object.keys(G.rooms).filter((id) => G.rooms[id].out && G.rooms[id].stand && !big.includes(id)), BIG), t0 = Date.now();
   for (const id of rooms) ways.push(await page.evaluate(async (id) => {
     const W = await import('/tools/wayout.js'), bad = [], wet = id === 'coast-warehouse', p = G.player; let cells = 0;

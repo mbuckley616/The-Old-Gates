@@ -75,7 +75,7 @@ class Flock {
 /* The dog, nobody's. It has somewhere to be at each hour: asleep in the sun, under the counter for what is dropped, round the children, by the
    music, beside the fire; and now and then in the quiet hours it gets up, trots off, and lies down again elsewhere. One unit ball, drawn once for each part of it */
 const COAT = 0x9a6f45, PALE = 0xc9a87c, DARK = 0x4a3526;
-const DOG = [[0, 0, 0.02, 0.105, 0.12, 0.25, COAT], [0, 0.01, -0.17, 0.115, 0.135, 0.15, COAT], [0, -0.05, -0.02, 0.085, 0.08, 0.22, PALE], ['n', 0.085, 0.07, COAT], ['h', 0, 0, 0, 0.08, 0.075, 0.095, COAT], ['h', 0, -0.022, -0.115, 0.04, 0.036, 0.075, PALE], ['h', 0, -0.006, -0.18, 0.017, 0.015, 0.015, DARK], ['h', 0.068, 0.035, 0.025, 0.018, 0.055, 0.036, DARK], ['h', -0.068, 0.035, 0.025, 0.018, 0.055, 0.036, DARK],
+const DOG = [[0, 0, 0.02, 0.105, 0.12, 0.25, COAT], [0, 0.01, -0.17, 0.115, 0.135, 0.15, COAT], [0, 0.0, -0.08, 0.11, 0.125, 0.19, COAT], [0, 0.0, 0.16, 0.1, 0.115, 0.13, COAT], [0, -0.05, -0.02, 0.085, 0.08, 0.22, PALE], ['n', 0.085, 0.07, COAT], ['h', 0, 0, 0, 0.08, 0.075, 0.095, COAT], ['h', 0, -0.022, -0.115, 0.04, 0.036, 0.075, PALE], ['h', 0, -0.006, -0.18, 0.017, 0.015, 0.015, DARK], ['h', 0.068, 0.035, 0.025, 0.018, 0.055, 0.036, DARK], ['h', -0.068, 0.035, 0.025, 0.018, 0.055, 0.036, DARK],
   ...[[1, -1], [-1, -1], [1, 1], [-1, 1]].flatMap(([s, f]) => [['l', s, f, 0], ['l', s, f, 1]]), ['t', 0], ['t', 1]];
 const day = [[6, 9.6, 'nap', PLANES[8][0] + 2.9, PLANES[8][1] - 1.5], [9.6, 10.9, 'roam'], [10.9, 13.1, 'beg', STAND.x + 1.75, STAND.z - 0.75], [13.1, 15.4, 'nap', PLANES[3][0] - 2.7, PLANES[3][1] - 1.2], [15.4, 17.5, 'play'], [17.5, 21.5, 'sit', RING.x + 3.9, RING.z + 2.2], [21.5, 6, 'nap', BRAZIER.x - 0.35, BRAZIER.z - 1.15]];
 const HAUNTS = [[STAND.x + 1.75, STAND.z - 0.8, 'beg'], [437.6, 46.4, 'nap'], [STALLS[3][0] + 2.3, STALLS[3][1] + 0.4, 'beg'], [420.6, 52.2, 'nap']];
@@ -109,8 +109,8 @@ class Dog {
       else if (q[0] === 'l') {
         const [, e, f, low] = q, front = f < 0, a = go * 0.62 * Math.sin(this.ph + (e * f > 0 ? 0 : Math.PI)), fold = front ? lie : Math.max(lie, sit), top = front ? sh - 0.05 : bk(0.17, -0.04)[0], zt = front ? -0.2 : bk(0.17, -0.04)[1], h = Math.max(0.05, top), len = h / 2;
         if (fold > 0.5) { if (low) put(e * (front ? 0.07 : 0.105), 0.03, front ? zt - 0.2 : zt - 0.16, 0.026, 0.026, 0.11); else put(e * (front ? 0.08 : 0.1), front ? 0.09 : 0.1, front ? zt - 0.04 : zt - 0.02, front ? 0.035 : 0.05, front ? 0.05 : 0.085, front ? 0.07 : 0.11); }
-        else { const k = low ? 1.45 : 0.5, bend = low ? a - go * 0.4 * Math.max(0, Math.cos(this.ph + (e * f > 0 ? 0 : Math.PI))) : a; put(e * 0.07, top - len * k * Math.cos(a), zt - len * k * Math.sin(a) * 1.1, low ? 0.023 : front ? 0.034 : 0.044, len * 0.66, low ? 0.026 : front ? 0.042 : 0.06, -bend); }
-      } else { const n = q[1], [y, z] = bk(0.25, 0.05), w = wag * 0.75 * Math.sin(G.t * 13) * (0.6 + 0.5 * n), up = 0.55 * (1 - Math.max(sit, lie)) + 0.12, r = 0.09 + 0.12 * n; put(Math.sin(w) * r, Math.max(0.025, y + up * r), z + Math.cos(w) * r, 0.021 - n * 0.005, 0.021 - n * 0.005, 0.08, up, w); }
+        else { const k = low ? 1.45 : 0.5, bend = low ? a - go * 0.4 * Math.max(0, Math.cos(this.ph + (e * f > 0 ? 0 : Math.PI))) : a; put(e * 0.07, top - len * k * Math.cos(a), zt - len * k * Math.sin(a) * 1.1, low ? 0.03 : front ? 0.048 : 0.055, len * (low ? 0.7 : 0.85), low ? 0.034 : front ? 0.06 : 0.08, -bend); }
+      } else { const n = q[1], [y, z] = bk(0.25, 0.05), w = wag * 0.75 * Math.sin(G.t * 13) * (0.6 + 0.5 * n), up = 0.55 * (1 - Math.max(sit, lie)) + 0.12, r = 0.05 + 0.12 * n; put(Math.sin(w) * r, Math.max(0.025, y + up * r), z + Math.cos(w) * r, 0.021 - n * 0.005, 0.021 - n * 0.005, 0.08, up, w); }
     }
     this.m.instanceMatrix.needsUpdate = true;
   }
