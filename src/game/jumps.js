@@ -213,7 +213,7 @@ function schooled(school, weapon = 'iron_sword', foes = true) {
 const SCHOOL_KEYS = ' The panel at the bottom right says what is on each key: 1 to 6 choose a school, which changes your sprint, your jump or your dodge; F is its big act, Z changes your weapon, N brings the enemies back, B makes magicka endless, L gives you the wind’s sprint, the great jump and the glide all at once instead, with V for the lit school’s own way of moving.';
 const SCHOOL_SAY = '1 to 6 choose a school. F is the big act, Z changes weapon, N brings enemies back, L changes how you move.';
 const schoolOn = (name, school, what, weapon) => ({ name, what: what + SCHOOL_KEYS, hour: 10.5, say: SCHOOL_SAY, at: FIELD_AT, setup() { schooled(school, weapon); } });
-const GLIDE_SAY = 'Hold jump in the air to glide. With forward held, hold left or right, or turn the view to one side and leave it there, to bank into a turn. Hold sprint to fly faster, for more magicka. Press no direction and you float straight down; press back, left or right alone and you drift that way, still facing where you look. Let go of jump to drop, hold again to be caught. Spent, you fall.';
+const GLIDE_SAY = 'Hold jump in the air to glide. With forward held, hold left or right, or turn the view to one side and leave it there, to bank into a turn. Hold sprint to go faster whichever way you are going, for more magicka. Press no direction and you float straight down; press back, left or right alone and you drift that way, still facing where you look. Let go of jump to drop, hold again to be caught. Spent, you fall.';
 
 /* one who wakes in the crypt has what was laid on them and the clothes they lie in: the loaves and the coins a new
    character begins with on the hill are in the crypt's chest instead (`wake` in game/state.js) */
@@ -827,6 +827,8 @@ export const JUMPS = {
      everyone (Session 3674). The player at level B; everyone else B within thirty metres and the light body beyond */
   'people-town': { name: 'The new bodies: Ironhaven’s square by day', what: 'Late morning at the south side of the King’s Square in Ironhaven, facing the statue. Everyone here is in the new body: the townsfolk in their hats, hoods, dresses and aprons, and the watch.', hour: 11, zone: 'ironhaven',
     at: [PLAN.square.x0 + 45, PLAN.square.z1 - 5, 0], setup() { blooded(); setFlag('people-all'); } },
+  'people-children': { name: 'The children of Ironhaven', what: 'Late morning in the King’s Square in Ironhaven, before two children who stand looking at the statue: a girl of nine and a boy of ten. A small boy of seven is across the square with his father. Children have heads, faces and bodies of their own.', hour: 10.8, zone: 'ironhaven',
+    at: facing(-10.6, -353.8, -11.9, -350.9), setup() { blooded(); setFlag('people-all'); } },   /* (Session 3707) */
   'people-village': { name: 'The new bodies: Ashenmoor in the afternoon', what: 'Three in the afternoon in the village square. Everyone is in the new body: walk up to them and away again, and watch for the moment a body changes at about thirty metres (you should not see it).', hour: 15,
     at: facing(-42.5, 157, -35, 163), setup() { arrived(); setFlag('people-all'); } },
   'people-fight': { name: 'The new bodies: three outlaws', what: 'The west road on a clear morning. You have a sword and a shield, and three outlaws stand on the road twelve metres ahead, all in the new body, as you are. Fight them: watch how they swing, stagger and fall.', hour: 8.5,
