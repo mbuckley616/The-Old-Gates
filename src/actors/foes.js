@@ -968,10 +968,10 @@ function table() {
   [[14, -164, 0.3, -46], [45, -103, -0.3, 12]].forEach((q, i) => T.push({ id: 'wraith:' + i, kind: 'wraith', zone: 'gate', x: q[0], z: q[1], y: q[3], yaw: Math.PI + q[2] }));
   T.push({ id: 'warden', kind: 'warden', zone: 'gate', x: 0, z: HALL.wardenZ, y: 0, yaw: Math.PI });
   T.push(...GATE_FOES);   /* the dead and the Wraiths off the way through the great hall (world/oldgate.js; Session 3446) */
-  /* the crypt's three (docs/story/the-crypt.md): half the health and half the harm of the nave's, and each down for good
+  /* the crypt's own (docs/story/the-crypt.md): half the health and half the harm of the nave's, and each down for good
      (`unique`), so that one who dies there wakes to the rooms they cleared. The first kneels beyond the low wall; the
      other two are let in when it has fallen, and come down the last stair together (game/play.js) */
-  CRYPT.dead.forEach((q, i) => { if (!i || S.w.dead['crypt:0']) T.push({ id: 'crypt:' + i, kind: 'dead', zone: 'crypt', x: q[0], z: q[1], yaw: Math.PI, hp: 31, power: 5.5, unique: true }); });
+  CRYPT.dead.forEach((q, i) => { if ((i !== 1 && i !== 2) || S.w.dead['crypt:0']) T.push({ id: 'crypt:' + i, kind: 'dead', zone: 'crypt', x: q[0], z: q[1], yaw: Math.PI, hp: 31, power: 5.5, unique: true, ...q[2] }); });
   /* the duelist, on its jump-in alone until Michael has fought it and said where it lives (Session 3401) */
   if (flag('duelist')) T.push(duelistRow());
   /* and the Duelists who wait in the vale today, by each place's roll for the day (actors/duelist.js; Session 3423) */

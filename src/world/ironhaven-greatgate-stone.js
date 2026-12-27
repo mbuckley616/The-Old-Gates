@@ -46,6 +46,8 @@ export class Stone {
   block(f, u0, u1, y0, y1, d0, d1, k = 1) {
     const P = (u, y, d) => f(u, y, d), q = (a, b, c, d, ua, ub, uc, ud, s) => this.quad(a, b, c, d, ua, ub, uc, ud, s * k);
     q(P(u0, y0, d0), P(u1, y0, d0), P(u1, y1, d0), P(u0, y1, d0), [u0, y0], [u1, y0], [u1, y1], [u0, y1], 1);
+    q(P(u0, y0, d1), P(u1, y0, d1), P(u1, y1, d1), P(u0, y1, d1), [u0, y0], [u1, y0], [u1, y1], [u0, y1], 0.8);
+    q(P(u0, y0, d0), P(u1, y0, d0), P(u1, y0, d1), P(u0, y0, d1), [u0, d0], [u1, d0], [u1, d1], [u0, d1], 0.6);
     for (const [u, s] of [[u0, 0.9], [u1, 0.9]]) q(P(u, y0, d0), P(u, y0, d1), P(u, y1, d1), P(u, y1, d0), [d0, y0], [d1, y0], [d1, y1], [d0, y1], s);
     q(P(u0, y1, d0), P(u1, y1, d0), P(u1, y1, d1), P(u0, y1, d1), [u0, d0], [u1, d0], [u1, d1], [u0, d1], 1); return this;
   }
