@@ -35,7 +35,7 @@ export const inVillage = (x, z) => Math.hypot((x + 62) / 100, (z - 160) / 82) < 
 /* ash as the wind lays it: a low heap drawn out along the wind, its rim uneven and run down into the ground, steeper on its lee side.
    It was a drum's lid, and read as a plate from close by (Session 3770) */
 function drift(M, x, z, r, h, R) {
-  const N = 16, wind = 0.7, c = Math.cos(wind), s = Math.sin(wind), q = R.range(0, 6.28), hue = R.pick([INK.ash, INK.ashD, INK.ashD]), RING = [[1, -0.03, 0.8], [0.8, 0.2, 0.86], [0.55, 0.62, 0.94], [0.26, 0.93, 1.02]]; M.at(0, 0, 0).ink(hue, SURF.plain, 0.05);
+  const N = 16, wind = 0.7, c = Math.cos(wind), s = Math.sin(wind), q = R.range(0, 6.28), hue = R.pick([INK.ash, INK.ashD, INK.ashD]), RING = [[1, -0.03, 0.55], [0.8, 0.2, 0.7], [0.55, 0.62, 0.9], [0.26, 0.93, 1.02]]; M.at(0, 0, 0).ink(hue, SURF.plain, 0.05);
   const at = (i, k, up) => { const a = -i / N * 2 * PI, w = r * k * (1 + (0.1 * Math.sin(a * 2 + q) + 0.07 * Math.sin(a * 3 - q * 2) + 0.05 * Math.sin(a * 7 + q)) * k), u = Math.cos(a) * w * 1.4 - r * 0.22 * (1 - k), v = Math.sin(a) * w * 0.78, X = x + u * c - v * s, W = z + u * s + v * c; return [X, H(X, W) + h * up * (1 + 0.1 * Math.sin(a * 3 + q)), W]; };
   for (let k = 0; k < 3; k++) { const [r0, y0, k0] = RING[k], [r1, y1, k1] = RING[k + 1]; for (let i = 0; i < N; i++) M.quad(at(i, r0, y0), at(i + 1, r0, y0), at(i + 1, r1, y1), at(i, r1, y1), k0, k0, k1, k1); }
   const [r3, y3, k3] = RING[3], top = at(0, 0, 1); for (let i = 0; i < N; i++) M.tri(at(i, r3, y3), at(i + 1, r3, y3), top, k3, k3, 1.05);
