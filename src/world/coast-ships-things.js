@@ -7,7 +7,11 @@ import { WD, CL } from './coast-ships-hull.js';
 import { lerp } from '../core/util.js';
 
 const PI2 = Math.PI * 2;
-const coil = (m, x, y, z, rx, rz, rows, hex) => { m.ink(hex, 0, 0.12); for (let i = 0; i < rows; i++) for (let r = 0; r < 3; r++) { const k = 1 - r * 0.27, h = y + 0.045 + i * 0.075; for (let j = 0; j < 14; j++) { const P = (q) => [x + Math.cos(q / 14 * PI2) * rx * k, h, z + Math.sin(q / 14 * PI2) * rz * k]; m.spar(P(j), P(j + 1), 0.045, 0.045, 5); } } };
+/* one round rope laid on itself: a wall of turns touching, the top one wound in to the middle, its end left lying */
+const coil = (m, x, y, z, rx, rz, rows, hex) => {
+  const R = 0.052, N = 22, turn = (k, h) => { for (let j = 0; j < N; j++) { const P = (q) => [x + Math.cos(q / N * PI2) * (rx - k * R * 1.9), h, z + Math.sin(q / N * PI2) * (rz - k * R * 1.9)]; m.ink(hex, 0, 0.05).spar(P(j), P(j + 1.15), R, R, 6); } };
+  const top = y + R + (rows - 1) * R * 1.62; m.ink(0x6f5c39, 0, 0.04).drum(x, y, z, rx - R, rx - R, top - y - 0.02, 16); for (let i = 0; i < rows - 1; i++) turn(0, y + R + i * R * 1.62); for (let k = 0; k < 4; k++) turn(k, top - k * 0.006);
+};
 /* a full sack lying down: a pillow, tied at one end */
 const sack = (m, x, y, z, yaw, hex) => {
   const c = Math.cos(yaw), n = Math.sin(yaw), K = [[-0.42, 0.45], [-0.36, 0.86], [-0.15, 1], [0.12, 0.98], [0.32, 0.84], [0.41, 0.4], [0.47, 0.2], [0.52, 0.42]], P = (i, j) => { const [l, r] = K[i], a = j / 9 * PI2, u = Math.cos(a), v = Math.sin(a), h = 0.13 + 0.135 * r * (v < 0 ? Math.max(v, -0.96) : v), w = 0.27 * r * Math.sign(u) * Math.pow(Math.abs(u), 0.7); return [x + l * 0.84 * c + w * n, y + h, z - l * 0.84 * n + w * c]; };

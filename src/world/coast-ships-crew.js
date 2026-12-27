@@ -27,7 +27,7 @@ const over = (t, o) => { const f = (((t + o) % 1) + 1) % 1; return f < 0.62 ? sm
 const DO = {
   /* both hands on the rim, a spoke given and taken back */
   helm(P, t) { const a = 0.3 * Math.sin(t * 0.55) + 0.12 * Math.sin(t * 1.3); P.rw = P.lw = 1; P.rh.set(0.46 * Math.cos(a), 1.06 - 0.46 * Math.sin(a), -0.5); P.lh.set(-0.46 * Math.cos(a), 1.06 + 0.46 * Math.sin(a), -0.5); P.rd.set(0, 0.6, -0.8); P.lean = 0.05; P.twist = -a * 0.15; P.head = 0.04; },
-  tiller(P, t) { const k = Math.sin(t * 0.4) * 0.05; P.rw = 0; P.lw = 1; P.lh.set(-0.4 + k, 0.99, -0.12); P.rd.set(0, 0, -1); P.lean = 0.03; P.head = 0.03 + Math.sin(t * 0.23) * 0.05; },
+  tiller(P, t) { const k = Math.sin(t * 0.4) * 0.05; P.rw = 0; P.lw = 1; P.lh.set(-0.4 + k, 0.99, -0.12); P.rd.set(0, 0, -1); P.lean = 0; P.head = 0.24 + Math.sin(t * 0.23) * 0.05; },
   /* a hand over the eyes */
   shade(P, t) { const k = smooth(-0.2, 0.3, Math.sin(t * 0.21)); P.rw = k; P.rh.set(0.1, 1.72, -0.2); P.rd.set(-1, 0.1, -0.2); P.lw = 1; P.lh.set(-0.3, 1.12, 0.1); P.head = 0.05; P.twist = 0.45 * Math.sin(t * 0.17); },
   point(P, t, c) { const u = c.up || 0; P.rw = 1; P.rh.set(0.14, 1.46 + Math.sin(u) * 0.62, -Math.cos(u) * 0.62); P.rd.set(0, Math.sin(u), -Math.cos(u)); P.head = u * 0.4; P.lean = -0.05; },
