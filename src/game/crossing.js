@@ -21,14 +21,14 @@ import { SeaMist } from '../render/seamist.js';
 import { Zones } from '../world/collide.js';
 import { REGIONS, raiseAhead } from '../world/regions.js';
 import * as Land from '../world/land.js';
-import { HARBOURS, THINGS, landAt, ISLES, wayBetween } from '../world/seachart.js';
+import { GATES, HARBOURS, THINGS, landAt, ISLES, wayBetween } from '../world/seachart.js';
 import { SEA, Seas } from '../world/sea.js';
+import { Swell } from '../world/swell.js';
 import { spawnFoes } from '../actors/foes.js';
+import { Drops } from './drops.js';
 import { fadeTo, after, showZone } from './play.js';
 
 const V3 = THREE.Vector3, _a = new V3();
-/* each coast a ship can come in to, and how far out its mist lies: metres from the middle of its square, to every side */
-export const GATES = { vale: 1300, coast: 1250 };
 /* metres: from where the mist begins to where it is whole; how far from the line she must be before that mist can take her again.
    Seconds: at the most how fast it thickens, and how long it is in lifting. `thick`: how much of what is a metre further off it hides */
 export const MIST = { deep: 90, clear: 150, up: 2.6, down: 5, thick: 0.0165 };
@@ -47,19 +47,23 @@ export const Crossing = {
     this.sail = sail; this.on = true; this.m = 0; this.just = null; this.ease = 0; this.held = null; this.work = null; this.log = []; this.white = this.looked = 0; this.shut();
     Seas.build(); Zones.vale.wide = GATES.vale + 2400; Zones.coast.wide = GATES.coast + 2400;
     if (!this.banks) this.banks = Object.keys(GATES).map((id) => { const [ox, oz] = REGIONS[id].origin, L = GATES[id], at = []; for (let q = -L; q < L; q += 44) for (const [x, z] of [[q, -L], [q, L], [-L, q], [L, q]]) for (const e of [-26, 26]) { const X = ox + x * (1 + e / L), Z = oz + z * (1 + e / L); if (landAt(X, Z, ISLES[0], Object.values(REGIONS).filter((r) => r !== SEA)) < -8 && !Object.keys(GATES).some((k) => k !== id && past(k, X, Z) < 40)) at.push([X, Z]); } const b = new SeaMist(at, id); G.scene.add(b.mesh); return b; });
-    this.seat();
+    G.water.rough(G.post, G.camera, G.scene); this.seat();
   },
-  end() { this.on = false; this.shut(); Seas.show(null); for (const b of this.banks || []) b.mesh.visible = false; if (G.region !== 'sea') { G.terrain.far.visible = true; G.terrain.group.visible = !!Zones[G.zone].open; } G.water.u.uSea.value.set(0, 0); G.water.mesh.position.x = G.water.mesh.position.z = 0; Zones.vale.wide = Zones.coast.wide = undefined; U.uAirGlow.value.y = Land.region().haze || 0; if (G.weather) G.weather.force = null; if (G.hud.miniBox) G.hud.miniBox.style.visibility = ''; },
+  end() { this.on = false; Swell.still(); G.water.swell(false); this.shut(); Seas.show(null); for (const b of this.banks || []) b.mesh.visible = false; if (G.region !== 'sea') { G.terrain.far.visible = true; G.terrain.group.visible = !!Zones[G.zone].open; } G.water.u.uSea.value.set(0, 0); G.water.mesh.position.x = G.water.mesh.position.z = 0; Zones.vale.wide = Zones.coast.wide = undefined; U.uAirGlow.value.y = Land.region().haze || 0; if (G.weather) G.weather.force = null; if (G.hud.miniBox) G.hud.miniBox.style.visibility = ''; },
   get o() { return REGIONS[G.region].origin; },
   at() { return [this.sail.x + this.o[0], this.sail.z + this.o[1]]; },
   /* everything that is drawn by where the loaded numbers begin */
   seat() {
     const o = this.o, sea = G.zone === 'sea'; Seas.show(G.zone); for (const b of this.banks) { b.mesh.position.set(-o[0], 0, -o[1]); b.mesh.visible = this.how === 'mist'; } G.water.u.uSea.value.set(o[0], o[1]);
-    this.sheet();
+    this.swell(0); this.sheet();
     G.terrain.far.visible = false;   /* its own backdrop knows no sea beyond it: the rough islands stand there instead */ if (sea) G.terrain.group.visible = false; if (G.hud.miniBox) G.hud.miniBox.style.visibility = sea ? 'hidden' : '';
   },
   /* the sheet of the sea goes along with her out there, or it ends 8 km from the middle (and its ripples jump when the numbers are moved) */
-  sheet() { const sea = G.zone === 'sea', q = G.water.mesh.position; q.x = sea ? Math.round(this.sail.x / 64) * 64 : 0; q.z = sea ? Math.round(this.sail.z / 64) * 64 : 0; },
+  sheet() { const sea = G.zone === 'sea', q = G.water.mesh.position, c = G.camera.position; G.water.swell(sea); q.x = sea ? c.x : 0; q.z = sea ? c.z : 0; if (sea) G.water.hull(this.sail); },   /* (its middle is under the eye: the nearer the water, the finer it is) */
+  /* the waves, before she is set on them (game/sail.js): out on the open sea and nowhere else */
+  swell(dt) { if (G.zone === 'sea') { Swell.update(dt, ...this.at(), SEA.origin, REGIONS); this.float(); } else if (Swell.k || !Swell.fresh) Swell.still(); },
+  /* what lies in the water goes up and down with it */
+  float() { for (const e of Drops.live) { const d = e.d; if (e.deck || d.zone !== 'sea') continue; if (e.floats === undefined) e.floats = Zones.sea.groundAt(d.x, d.z, d.y + 1) < -5; if (e.floats) { d.y = Swell.at(d.x, d.z); e.g.position.y = d.y; } } },
   /* the ship and all aboard, and every number near her, moved by (x, z): nothing has gone anywhere */
   shift(x, z) { const s = this.sail; if (!x && !z) return; s.ship.deck.shift(x, z); s.x += x; s.z += z; s.wake.shift(x, z); s.ship.root.matrix.copy(s.ship.deck.m); s.ship.root.matrixWorldNeedsUpdate = true; },
   /* what is round her is changed for another country, in one frame */

@@ -19,7 +19,7 @@ import { net, route, along, ease } from './ironhaven-folk-ways.js';
 import { dressed, FarFolk, inks, lookOf, newLook, thing } from './ironhaven-folk-body.js';
 import { People, peopleOn } from '../actors/people.js';
 
-export const CROWD = { near: 44, keep: 50, make: 80, far: 300, most: [12, 20, 30], pace: 1.25, slow: 0.85, r: 0.27, start: 7, land: 6, flee: 24, safe: 34, run: 2.4, heard: 13 };
+export const CROWD = { near: 50, keep: 55, make: 85, far: 300, most: [14, 28, 48], pace: 1.25, slow: 0.85, r: 0.27, start: 7, land: 6, flee: 24, safe: 34, run: 2.4, heard: 13 };
 const HOUR = 100;   /* seconds to an hour of the game's day (render/sky.js) */
 const _v = new THREE.Vector3(), _d = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), _o = {}, _q = { x: 0, z: 0 }, _w = {}, _s = { x: 0, z: 0 };
 const faceTo = (x, z, tx, tz) => Math.atan2(-(tx - x), -(tz - z));
@@ -66,6 +66,9 @@ export const SEATED = {
 /* Whose crowd it is (Session 3736): Ironhaven's, unless another region's piece hands over a plan of its own with the same fields
    (world/coast-folk-crowd.js). `pre` begins every id and seeds every roll; `rounds`, the walking guards they give way to */
 export const IRON = { pre: 'iron', where: 'ironhaven', name: 'ironhaven:folk', WAYS, PLACES, PEOPLE, DECKS, rounds: 'iron-way', guards: true, doors: (T, B) => T.findDoors({ l: B.lowtown.district, k: B.kingsway.district, h: B.hammers.district, g: B.garrison.districts[0], c: B.garrison.districts[1] }) };
+
+/* how many are whole and how many wear the middle body, at Low, Medium and High, and how far off each reaches (`finery`) */
+const FINE = [[1, 4], [3, 7], [5, 14]], WHOLE = 14.5, MID = 34;
 
 class Citizen {
   constructor(i, [home, look, day, more = {}], pre) {
@@ -212,7 +215,7 @@ export class Townsfolk {
       c.y = c.fresh ? c.ty : damp(c.y, c.ty, 12, dt); c.pos.set(x, c.y, z);
       c.yaw = c.fresh ? c.yaw : dampAngle(c.yaw, this.heading(c, x, z), c.there ? 3 : 7, dt); c.fresh = false; shown++;
       if (c.o.lantern && night > 0.05) this.carryLamp(c);
-      if (c.want) this.lend(x, z, () => this.body(c, dt, p, night)); else { this.stow(c); if (c.d < CROWD.far) { const h = this.seat(c); this.far.put(x, c.y + (h || 0), z, c.yaw, c.phase, c.stride, newOn ? c.inkNew || (c.inkNew = inks(c.look, newLook(c.id, c.look))) : c.ink, h !== null); } }
+      if (c.want) this.lend(x, z, () => this.slow(c, dt, p, night)); else { this.stow(c); if (c.d < CROWD.far) { const h = this.seat(c); this.far.put(x, c.y + (h || 0), z, c.yaw, c.phase, c.stride, newOn ? c.inkNew || (c.inkNew = inks(c.look, newLook(c.id, c.look))) : c.ink, h !== null); } }
     }
     this.far.end(); this.shown = shown; this.bodies = n; if (this.lamp && !this.lit) this.lamp.y = -999;
     for (const a of this.ajar) { if (!a.d) continue; a.k = damp(a.k, a.want, a.want > a.k ? 5 : 3.5, dt); if (!a.want && a.k < 0.02) { a.d = null; a.g.visible = false; continue; } a.g.visible = true; const t = a.k * 1.35; a.leaf.scale.set(a.d.w * Math.max(0.04, Math.cos(t)), a.d.h, 1); a.leaf.material.color.multiplyScalar(1); a.want = 0; }
@@ -303,14 +306,27 @@ export class Townsfolk {
     const S = c.spot; if (S.seat === undefined && S.edge === undefined && !S.kneel) return c.sat || (c.sat = { kind: 'sit', k: 1, h: 0 }); const r = c.sat2 || (c.sat2 = { kind: 'sit', k: 1, h: 0, pose: null }), how = SEATED[S.how] || (S.kneel ? SEATED.kneel : S.edge !== undefined ? SEATED.edge : SEATED.chair);
     r.h = S.kneel ? 0 : S.edge !== undefined ? S.edge : S.seat; if (r.how !== how) { r.how = how; r.pose = (P, A, e, h, hy) => { const y = how(P, A, e, h, hy); c.dy = y - 0.98; return y; }; } return r;
   }
-  /* What each may wear (`rig.detail`, actors/people.js; the Coast's rule, everybody's since Session 3768). A body whole costs forty thousand
-     triangles with its shadow, and the middle one eighteen: the nearest few are whole, a few more the middle one, and the rest plain. One
-     keeps what they have until another is clearly nearer */
+  /* What each may wear (`rig.detail`, actors/people.js; the Coast's rule, everybody's since Session 3768). Whole within `WHOLE` metres, the middle
+     body within `MID`, the plain one beyond, and of each kind no more than the quality allows, the nearest first. Michael, 27 Dec 2026: "I am maybe
+     20 feet from them before they start changing from vague shapes to defined people". Side by side at the size they are drawn, the plain body and
+     the whole one are one person from about fifteen metres; what changed before him was the far figure, which only the nearest sixteen were not. So the bodies
+     go out to `near` now (`most`), and near by nobody changes for the worse while they are looked at: behind you, or further off (Session 3797) */
   finery() {
-    const [whole, mid] = [[1, 3], [2, 4], [2, 5]][G.quality ?? 2], L = this.people.filter((c) => c.near && c.rig).sort((a, b) => a.d * (1 - 0.1 * (a.rig.detail || 0)) - b.d * (1 - 0.1 * (b.rig.detail || 0)));
-    for (let i = 0; i < L.length; i++) { const c = L[i]; c.rig.detail = i < whole && c.d < 12 ? 2 : i < whole + mid && c.d < 24 ? 1 : 0; c.rig.soon = i <= whole && c.d < 18 ? 2 : i < whole + mid + 3 && c.d < 34 ? 1 : 0; }
+    const Q = G.quality ?? 2, [whole, mid] = FINE[Q], L = this.people.filter((c) => c.near && c.rig).sort((a, b) => a.d * (1 - 0.1 * (a.rig.detail || 0)) - b.d * (1 - 0.1 * (b.rig.detail || 0))), cam = G.cam && G.cam.c; let spare = 2;
+    if (cam) { cam.getWorldDirection(_d); cam.getWorldPosition(_v); }
+    for (let i = 0; i < L.length; i++) {
+      const c = L[i], was = c.rig.detail || 0; let to = i < whole && c.d < WHOLE + (was === 2 ? 1.5 : 0) ? 2 : i < whole + mid && c.d < MID + (was ? 2 : 0) ? 1 : 0;
+      if (to < was && c.d < WHOLE && spare > 0 && cam) { const x = c.pos.x - _v.x, z = c.pos.z - _v.z; if (x * _d.x + z * _d.z > 0.45 * Math.hypot(x, z)) { to = was; spare--; } }
+      c.rig.detail = to; c.rig.soon = i <= whole && c.d < WHOLE + 6 ? 2 : i < whole + mid + 3 && c.d < MID + 10 ? 1 : 0;
+    }
   }
 
+  /* one further off is moved every frame and posed every second or third: at thirty metres a stride is a few points on the screen (Session 3797) */
+  slow(c, dt, p, night) {
+    const n = c.d < 20 || !c.rig.root.visible || c.scared > 0 ? 1 : c.d < 32 ? 2 : 3; c.owed = (c.owed || 0) + dt;
+    if (n > 1 && (this.frame + c.i) % n) { const r = c.rig.root; r.position.copy(c.pos); r.rotation.y = c.yaw; c.near = true; return; }
+    const t = c.owed; c.owed = 0; this.body(c, Math.min(t, 0.1), p, night);
+  }
   body(c, dt, p, night) {
     const s = c.st, root = c.rig.root, first = !root.visible; root.visible = true; c.near = true;
     let does = c.scared > 0 ? 'start' : c.does, sit = c.scared <= 0 && this.seat(c) !== null, look = null; const tool = does === 'hoe' || does === 'hammer', d = Math.hypot(c.pos.x - p.pos.x, c.pos.z - p.pos.z);
@@ -329,7 +345,7 @@ export class Townsfolk {
     if (!c.props.length) return; const on = c.there && c.scared <= 0 ? c.does : null, H = c.anim.cur;
     for (const { k, m } of c.props) {
       m.visible = k === on; if (!m.visible) continue; const r = H.rh, l = H.lh;
-      if (k === 'fish') { m.position.copy(r); m.rotation.set(0, 0, 0); } else if (k === 'sweep' || k === 'reap') { m.position.copy(r); _d.copy(r).sub(l).normalize(); m.quaternion.setFromUnitVectors(UP, _d); }
+      if (k === 'fish' || k === 'ladle') { m.position.copy(r); m.rotation.set(0, 0, 0); } else if (k === 'pipe') { m.position.copy(l); m.rotation.set(0, 0, 0); } else if (k === 'sweep' || k === 'reap') { m.position.copy(r); _d.copy(r).sub(l).normalize(); m.quaternion.setFromUnitVectors(UP, _d); }
       else { m.position.copy(r).add(l).multiplyScalar(0.5); if (k === 'read') m.rotation.set(-0.9, 0, 0); else { m.position.y += 0.02; m.rotation.set(-0.35, 0, 0); } }
       /* a jar being filled is the one that is carried: it is not on the shoulder as well */
       if (k === 'fill') for (const q of c.things) if (q.kind === 'jar') q.m.visible = false;

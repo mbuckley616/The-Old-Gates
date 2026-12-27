@@ -106,7 +106,7 @@ const look = (x, z, tx, tz) => Math.atan2(-(tx - x), -(tz - z));
 export const PLACES = [
   { id: 'hall:north', x: 0, z: -5.9, y: 0, yaw: look(0, -5.9, 0, 0), what: 'at the head of the map, facing the door' },
   { id: 'hall:step', x: 3.4, z: 3.1, y: -0.56, yaw: look(3.4, 3.1, 0, 0), what: 'on the second step, looking at the home island' },
-  { id: 'hall:charts', x: -5.5, z: 1.5, y: 0, yaw: look(-5.5, 1.5, -7, 1.9), what: 'at a chest of charts' },
+  { id: 'hall:charts', x: -5.24, z: 3.02, y: 0, yaw: look(-5.24, 3.02, -6.06, 3.5), what: 'at a chest of charts' },
 ];
 export const HALLROOM = {
   id: 'coast-mages-hall', name: 'The Mages’ Round Hall', within: 'Within the mages’ round hall', enter: 'Go in: the round hall', exit: 'Go out to the court', street: 'The Mages’ Court',

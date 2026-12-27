@@ -32,7 +32,9 @@ const PLACES = {
 };
 const IN = 6, OUT = 18; let at = null;
 export function placeOf(x, z) { if (at && PLACES[at](x, z) > OUT) at = null; if (!at) for (const k in PLACES) if (PLACES[k](x, z) < -IN) { at = k; break; } return at; }
-export function music(x, z, hour) { const h = ((hour % 24) + 24) % 24, k = placeOf(x, z); return k === 'capital' ? (h >= HOURS.dawn && h < HOURS.dusk ? PICK.day : PICK.night) : k === 'lip' ? PICK.lip : k ? 'coast-' + k : null; }
+/* (where somebody plays in the street, the street's music is his: the city's own waits; Session 3786) */
+let his = false; const played = (x, z) => { const q = G.coastfolk && G.coastfolk.court; his = !!q && q.playing && Math.hypot(x - q.at[0], z - q.at[1]) < (his ? 42 : 32); return his; };
+export function music(x, z, hour) { if (played(x, z)) return 'none'; const h = ((hour % 24) + 24) % 24, k = placeOf(x, z); return k === 'capital' ? (h >= HOURS.dawn && h < HOURS.dusk ? PICK.day : PICK.night) : k === 'lip' ? PICK.lip : k ? 'coast-' + k : null; }
 /* how near the edge it opens, in metres, and at what part of it: far enough back that at a run the tune arrives as the view does. A visit is over when the region is left */
 export const EDGE = { from: -34, to: 12 }; let opened = false; G.on('region', (id) => { if (id !== 'coast') opened = false; else Wood.fetch('big'); });
 function edge(p) {

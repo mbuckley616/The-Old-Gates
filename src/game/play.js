@@ -196,7 +196,7 @@ export function startTalk(id, npc, at) {
   let side = 1; _a.set(p.pos.x - fx * 1.6 - fz * 1.15, p.pos.y + 1.66, p.pos.z - fz * 1.6 + fx * 1.15);
   if (zn.blocked(_a.x, _a.y, _a.z, 0.3)) { side = -1; _a.set(p.pos.x - fx * 1.6 + fz * 1.15, p.pos.y + 1.66, p.pos.z - fz * 1.6 - fx * 1.15); }
   G.cam.frame(_a, _b.set(to.x - fz * 0.25 * side, ty, to.z + fx * 0.25 * side), 38, 0.9);
-  G.cam.yaw = Math.atan2(-dx, -dz); G.cam.pitch = 0.12;
+  /* (the hand's own view, `yaw` and `pitch`, is left as it is: when the talk ends it is given back as it was; Session 3806) */
   Input.release(); Talk.open(id, npc);
 }
 
@@ -550,7 +550,7 @@ export const Play = {
     const later = (fn) => Promise.resolve().then(fn);
     G.on('shop', (id) => later(() => { Talk.close(); G.Panels?.open('shop', id); }));
     G.on('rest', (where) => later(() => { Talk.close(); rest(where); }));
-    G.on('ending', () => later(() => { Talk.close(); Save.write(); if (G.act && G.act.on) return; /* the road goes on (game/act-one.js) */ if (G.Panels) G.Panels.open('ending'); else G.emit('banner', 'North, to Ironhaven', 'Here this telling ends, for now.'); }));
+    G.on('ending', () => later(() => { Talk.close(); Save.write(); if (G.act && G.act.on && !G.act.done) return; /* the road goes on, until the act is over (game/act-one.js) */ if (G.Panels) G.Panels.open('ending'); else G.emit('banner', 'North, to Ironhaven', 'Here this telling ends, for now.'); }));
     G.on('read', (it) => G.Panels?.open('book', it));
     G.on('respawn', respawn);
     /* (no game begins before what a start does without has come: game/late.js; Session 3800) */
