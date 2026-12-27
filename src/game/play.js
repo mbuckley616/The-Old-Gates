@@ -7,7 +7,7 @@ import * as Land from '../world/land.js';
 import { U } from '../render/shared.js';
 import { Zones, setZone, isOpen } from '../world/collide.js';
 import { REGIONS, loadRegion, regionOf, wayAt, landing, edgeWind } from '../world/regions.js';
-import { whenFar } from '../world/far.js';
+import { whenFar } from '../world/far.js'; import { LATE, whenLate } from './late.js';
 import { Mesher, SURF } from '../world/kit.js';
 import { S, ITEMS, CARVED, newGame, recalc, give, take, count, earn, rarity, flag, setFlag, perk, gain, takeLevel, dateLine, cool, rekindle, cure, setWait } from './state.js';
 import { Talk, SPELLS, setStage, stage, wireQuests } from './quests.js';
@@ -37,7 +37,6 @@ import { touch as touchMilestone } from '../world/oldroad.js';   /* the old road
 import { REDMOUTH } from '../world/redmouth.js';   /* the hamlet's name (Session 3486) */
 import { warMood } from './war.js';
 import { Lodgings } from '../world/lodgings.js';   /* the lids and the door of the rooms let by the week (Session 3603), on a line of its own */
-import { Diving } from './diving.js';   /* under the water, on its test links (Session 3614), on a line of its own */
 import { GLOWS } from '../world/cavedark.js';   /* a cave's lights that are not fires (Session 3488) */
 import { clamp, damp, lerp } from '../core/util.js';
 
@@ -386,7 +385,7 @@ function apply() {
   /* a telling that begins while the glass still hangs (game/opening.js) takes it down first */
   if (G.opening) G.opening.stop();
   if (G.feast) G.feast.stop();   /* and the stage of a draft's jump-in (game/feast.js) */
-  Diving.sync();   /* the diving test's place, there on its links alone (game/diving.js; Session 3614) */
+  if (LATE.here) LATE.all.Diving.sync();   /* the diving test's place, there on its links alone (game/diving.js; Session 3614) */
   Rest.sync();   /* nobody is resting in a telling just taken up, and its wayshrines are lit as it found them (game/rest.js) */
   p.dead = false; p.mode = 'move'; p.act = null; p.target = null; p.zone = Zones[S.w.zone] ? S.w.zone : 'vale';
   recalc(true);
@@ -553,8 +552,10 @@ export const Play = {
     G.on('ending', () => later(() => { Talk.close(); Save.write(); if (G.act && G.act.on) return; /* the road goes on (game/act-one.js) */ if (G.Panels) G.Panels.open('ending'); else G.emit('banner', 'North, to Ironhaven', 'Here this telling ends, for now.'); }));
     G.on('read', (it) => G.Panels?.open('book', it));
     G.on('respawn', respawn);
-    G.on('newGame', (make) => startNew(make));
-    G.on('continue', (took) => (took ? takeUp(took) : continueGame()));
+    /* (no game begins before what a start does without has come: game/late.js; Session 3800) */
+    G.on('newGame', (make) => whenLate(() => startNew(make)));
+    G.on('glass', () => whenLate((all) => all.Opening.start()));
+    G.on('continue', (took) => whenLate(() => (took ? takeUp(took) : continueGame())));
     G.on('save', (manual) => { saveT = manual ? 0.01 : 0.6; saveNote = saveNote || !!manual; });
     G.on('playerHurt', () => { hurt = 1; });
     /* your own death is a fall and a break in the music (backlog 1.9): it stops where it is, and is not asked for
