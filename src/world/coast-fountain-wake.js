@@ -27,10 +27,10 @@ export class Wake {
     for (let i = 0; i < 20; i++) {
       const w = (i + 0.5) / 20 * TAU, c = Math.cos(w), s = Math.sin(w), end = R.range(6.4, 8.8), at = (r, y, l) => [F.x + c * r - s * l, Y + y, F.z + s * r + c * l]; let way = 0; const line = Math.abs(w - Math.PI / 2) < 0.26 ? low : out;
       for (let k = 1; k < line.length; k++) {
-        const [r0, y0] = line[k - 1], [r1q, y1] = line[k], r1 = Math.min(r1q, end), L = Math.hypot(r1 - r0, y1 - y0), h = 0.014; if (L < 0.03) continue;
+        const [r0, y0] = line[k - 1], [r1q, y1] = line[k], r1 = Math.min(r1q, end), L = Math.hypot(r1 - r0, y1 - y0), h = 0.02; if (L < 0.03) continue;
         quad(at(r0, y0, -h), at(r0, y0, h), at(r1, y1, h), at(r1, y1, -h), way, way + L, w);
         /* the script: strokes off the line, to one side or the other, in words */
-        if (Math.abs(y1 - y0) < 0.02) for (let q = 0.1; q < L - 0.12; q += 0.105) { if (R() < 0.22) { q += 0.16; continue; } const r = r0 + (r1 - r0) * q / L, n = R(), l0 = n < 0.4 ? 0.02 : n < 0.8 ? -0.15 : -0.13, l1 = n < 0.4 ? 0.15 : n < 0.8 ? -0.02 : 0.13, y = y0 + 0.001; quad(at(r, y, l0), at(r, y, l1), at(r + 0.022, y, l1), at(r + 0.022, y, l0), way + q, way + q + 0.02, w); if (R() < 0.45) { const l = l0 + (l1 - l0) * R(); quad(at(r - 0.04, y, l - 0.011), at(r - 0.04, y, l + 0.011), at(r + 0.06, y, l + 0.011), at(r + 0.06, y, l - 0.011), way + q, way + q + 0.08, w); } }
+        if (Math.abs(y1 - y0) < 0.02) for (let q = 0.1; q < L - 0.12; q += 0.105) { if (R() < 0.22) { q += 0.16; continue; } const r = r0 + (r1 - r0) * q / L, n = R(), l0 = n < 0.4 ? 0.02 : n < 0.8 ? -0.15 : -0.13, l1 = n < 0.4 ? 0.15 : n < 0.8 ? -0.02 : 0.13, y = y0 + 0.001; quad(at(r, y, l0), at(r, y, l1), at(r + 0.03, y, l1), at(r + 0.03, y, l0), way + q, way + q + 0.02, w); if (R() < 0.45) { const l = l0 + (l1 - l0) * R(); quad(at(r - 0.04, y, l - 0.011), at(r - 0.04, y, l + 0.011), at(r + 0.06, y, l + 0.011), at(r + 0.06, y, l - 0.011), way + q, way + q + 0.08, w); } }
         way += L;
       }
     }

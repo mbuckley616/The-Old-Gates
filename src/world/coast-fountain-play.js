@@ -65,7 +65,9 @@ function stoneOf(g) {
 /* ---------------- who is there ---------------- */
 /* the four at dinner, the one who washes, and those who sit by the fountain once it runs: [look, x, y, z, yaw, seat, what the hands do] */
 const E = -Math.PI / 2, WST = Math.PI / 2, faces = (x, z, tx, tz) => Math.atan2(-(tx - x), -(tz - z));
-const DINERS = SEATS.map(([s, o], i) => ({ look: ['gent5', 'lady2', 'lady6', 'gent1'][i], x: DINE.table[0] + s * 0.98, y: DINE.y, z: DINE.table[1] + o, yaw: s < 0 ? E : WST, h: 0.47, does: 'meal', dines: true }));
+/* when the stone is uncovered two of them get up and come to the rail to see: past the chairs, then up to it. The other two turn in their seats */
+const RAIL = [[[210.52, -472.3], [210.18, -472.3]], null, [[212.48, -473.62], [210.6, -473.62], [210.18, -473.35]], null], BADE = 0.98, GETUP = 0.7;
+const DINERS = SEATS.map(([s, o], i) => ({ look: ['gent5', 'lady2', 'lady6', 'gent1'][i], x: DINE.table[0] + s * 0.98, y: DINE.y, z: DINE.table[1] + o, yaw: s < 0 ? E : WST, h: 0.47, does: 'meal', dines: true, rail: RAIL[i] }));
 const rimSeat = (a, more) => { const r = F.r - 0.18, x = F.x + Math.cos(a) * r, z = F.z + Math.sin(a) * r; return { x, y: Y, z, yaw: Math.atan2(-Math.cos(a), -Math.sin(a)), h: F.rim, after: true, ...more }; };
 const CROWD = [...DINERS, { look: 'washer1', x: 217.3, y: WASH.f0, z: -461.35, yaw: Math.PI, does: 'scrub', from: 6, to: 21 },
   rimSeat(0.42, { look: 'walkw3', does: 'chat', pair: 1, from: 8, to: 22 }), rimSeat(0.62, { look: 'walkm4', does: 'chat', pair: 1, turn: -1, from: 8, to: 22 }), rimSeat(2.75, { look: 'old1', does: 'bench', old: true, from: 7, to: 21 }), rimSeat(-1.0, { look: 'mother2', does: 'bench', from: 9, to: 20 }),
@@ -73,6 +75,7 @@ const CROWD = [...DINERS, { look: 'washer1', x: 217.3, y: WASH.f0, z: -461.35, y
 class People {
   constructor(g, zone) { this.g = g; this.list = CROWD.map((o, i) => ({ o, i, c: { i, pair: o.pair || i, turn: o.turn || 1 }, rig: null, stare: 0 })); this.zone = zone; }
   make(q) { const { rig } = dressed(ID + 'folk:' + q.i, lookName(q.o.look)); q.rig = rig; q.anim = new HumanAnim(rig, { scale: 1, r: rng(ID + 'breath:' + q.i) }); q.yaw = q.o.yaw; rig.root.visible = false; this.g.add(rig.root); q.st = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, vy: 0, mode: 'move', u: 0, armed: false, block: false, action: null, look: null, rest: null, gesture: null, fall: 0 }; }
+  legs(q) { if (q.L) return q.L; const o = q.o, L = [[o.x, o.z, 0]]; for (const [x, z] of o.rail) { const a = L[L.length - 1]; L.push([x, z, a[2] + Math.hypot(x - a[0], z - a[1])]); } return (q.L = L); }
   update(dt, p, hour) {
     let made = false; const runs = on('runs');
     for (const q of this.list) {
@@ -80,10 +83,11 @@ class People {
       if (want && !q.rig) { if (made) want = false; else { this.make(q); made = true; } } q.here = want; if (!q.rig) continue; q.rig.root.visible = want; if (!want) continue; q.rig.detail = d < 9 ? 2 : d < 22 ? 1 : 0;
       const s = q.st, near = d < (o.dines ? 9 : 3.2) && !p.dead && Math.abs(p.pos.y - o.y) < 3; let does = o.does, turn = o.yaw;
       /* at dinner: whoever comes up over their rail is looked at. Nobody says anything */
-      if (o.dines) { q.stare = near ? Math.min(1, q.stare + dt * 5) : Math.max(0, q.stare - dt * 0.15); if (q.stare > 0.3) does = 'stop'; if (q.stare > 0.9 && q.i === 1 && !this.dropped) { this.dropped = true; this.spoonT = G.t; play('ftn_spoon', o.x, DINE.y, o.z, 0.9); } if (!near && q.stare <= 0 && q.i === 1 && d > 25) this.dropped = false; }
-      q.yaw = dampAngle(q.yaw, turn, 4, dt); s.x = o.x; s.y = o.y; s.z = o.z; s.yaw = q.yaw; s.look = near || o.dines && q.stare > 0 || Ride.on && d < 26 ? p.headPos(q.eye || (q.eye = new THREE.Vector3())) : null;
+      if (o.dines) { q.stare = near ? Math.min(1, q.stare + dt * 5) : Math.max(0, q.stare - dt * 0.15); if (q.stare > 0.3 && !(q.way > 0)) does = 'stop'; if (q.stare > 0.9 && q.i === 1 && !this.dropped) { this.dropped = true; this.spoonT = G.t; play('ftn_spoon', o.x, DINE.y, o.z, 0.9); } if (!near && q.stare <= 0 && q.i === 1 && d > 25) this.dropped = false; }
+      let px = o.x, pz = o.z, vx = 0, vz = 0; if (o.rail) { const L = this.legs(q), end = L[L.length - 1][2]; q.way = clamp((q.way || 0) + (G.fountain.woken || q.way > GETUP && Ride.on ? dt : -dt), 0, GETUP + end / BADE); if (q.way > 0) { const w = (q.way - GETUP) * BADE; let i = 1; while (i < L.length - 1 && w > L[i][2]) i++; const [ax, az, a0] = L[i - 1], [bx, bz, a1] = L[i], u = clamp((w - a0) / (a1 - a0), 0, 1); px = ax + (bx - ax) * u; pz = az + (bz - az) * u; does = 'up'; const go = w > 0 && w < end - 0.01; turn = go ? faces(ax, az, bx, bz) + (G.fountain.woken ? 0 : PI) : !go && w > 0 ? Ride.done && near ? faces(px, pz, p.pos.x, p.pos.z) : faces(px, pz, F.x, F.z) : o.yaw; if (go) { const k = BADE / (a1 - a0) * (G.fountain.woken ? 1 : -1); vx = (bx - ax) * k; vz = (bz - az) * k; } if (!go && w > 0 && !(Ride.done && near)) does = 'rail'; } }
+      s.vx = vx; s.vz = vz; q.yaw = dampAngle(q.yaw, turn, 4, dt); s.x = px; s.y = o.y; s.z = pz; s.yaw = q.yaw; if (o.h && q.rest) q.rest.k = o.rail ? 1 - smooth(0, GETUP, q.way) : 1; s.look = G.fountain.woken && o.dines && !Ride.on ? SEEN : near || o.dines && q.stare > 0 || Ride.on && d < 26 ? p.headPos(q.eye || (q.eye = new THREE.Vector3())) : null;
       s.rest = o.h ? q.rest || (q.rest = { kind: 'sit', k: 1, h: o.h, pose: (P, A, e, h, hy) => { const y = SEATED.chair(P, A, e, h, hy); q.dy = y - 0.98; return y; } }) : null;
-      s.gesture = does === 'scrub' ? 'scrub' : (P, t) => { if (does === 'stop') STOP(P, q); else if (POSE[does]) POSE[does](P, t, q.c); if (q.dy) { P.rh.y += q.dy; P.lh.y += q.dy; } }; { const z = q.rig.person?.fig?.F?.gz; if (z && o.dines && q.stare > 0.3) { if (z.kind === 'you') z.until = G.t + 0.6; else z.youAt = 0; } } /* a stare: nobody looks away for as long as you stand there */ q.anim.update(dt, s);
+      s.gesture = does === 'scrub' ? 'scrub' : (P, t) => { if (does === 'up') { /* on their feet */ } else if (does === 'rail') { P.rw = P.lw = 1; P.rh.set(0.24, 0.98, -0.3); P.lh.set(-0.24, 0.98, -0.3); P.rd.set(0, -0.2, -1); P.lean = 0.2; P.head = -0.15; } else if (does === 'stop') STOP(P, q); else if (POSE[does]) POSE[does](P, t, q.c); if (q.dy && q.rest && q.rest.k > 0.5) { P.rh.y += q.dy; P.lh.y += q.dy; } }; { const z = q.rig.person?.fig?.F?.gz; if (z && o.dines && q.stare > 0.3) { if (z.kind === 'you') z.until = G.t + 0.6; else z.youAt = 0; } } /* a stare: nobody looks away for as long as you stand there */ q.anim.update(dt, s);
       if (!o.h && d < 0.72 && !p.dead && Math.abs(p.pos.y - o.y) < 1.5) { const k = (0.72 - d) / (d || 1); p.pos.x += (p.pos.x - o.x) * k; p.pos.z += (p.pos.z - o.z) * k; }
     }
   }
@@ -92,6 +96,7 @@ class People {
 const STOP = (P, q) => { P.rw = P.lw = 1; const drop = q.i === 1; P.rh.set(0.12, drop ? 1.3 : 1.4, -0.33); P.rd.set(-0.6, 0.6, -0.1); P.lh.set(-0.18, 1.28, -0.38); P.lean = -0.04; P.crouch = 0; P.head = 0; const p = G.player, a = Math.atan2(-(p.pos.x - q.o.x), -(p.pos.z - q.o.z)) - q.yaw; P.twist = clamp(Math.atan2(Math.sin(a), Math.cos(a)), -0.65, 0.65) * q.stare; };
 
 /* ---------------- the ride ---------------- */
+const SEEN = new THREE.Vector3(F.x, Y + 1.6, F.z);
 export const Ride = {
   on: false, done: false, t: 0, phase: null, at: null, from: null,
   begin(p) { this.on = true; this.done = false; this.t = 0; this.phase = 'wait'; this.from = { x: p.pos.x, z: p.pos.z }; this.fall = G.t; },
@@ -128,7 +133,7 @@ export class Fountain {
     const lies = () => on('turned') && !this.turning.busy && !this.hold && !Ride.on && !this.owed, y = REST + F.thick, had = () => hasMove('uisce', 'jump'), rides = () => Ride.begin(G.player);
     /* one of the old stones, and all that is theirs: how it wakes, the moment, the touch (game/earned.js). It lies in the dish, and goes over with it */
     this.old = earnStone({ id: 'stone:fountain', zone: 'coast', x: F.x, z: F.z, y, r: 2.7, move: 'uisce:jump', form: 'flat', size: this.stone.r, thick: F.thick - BED - 0.012, parent: g, grown: 0, reveal: false, heart: [F.x, y + 0.1, F.z], off: () => !lies() || had(), when: () => on('turned') && !(this.turning.phase === 'two' && this.turning.t < TWO.down), then: rides });
-    { const q = this.old.g; this.stone.o.add(q); q.position.set(0, -(BED + 0.012) / 2, 0); q.rotation.set(PI, 0, 0); }
+    { const q = this.old.g; let R = 0.1; q.updateMatrixWorld(true); q.traverse((m) => { if (m.isMesh) { const b = new THREE.Box3().setFromObject(m); R = Math.max(R, b.max.x - F.x); } }); const k = this.stone.r / R; q.scale.set(k, 1, k); /* it fills its bed, whatever its rings come to */ this.stone.o.add(q); q.position.set(0, -(BED + 0.012) / 2, 0); q.rotation.set(PI, 0, 0); }
     addSpot({ id: ID + 'again', zone: 'coast', x: F.x, z: F.z, y, r: 2.7, label: 'Touch the stone', when: () => lies() && had(), act: () => { say('heal', G.player.pos); rides(); } });
     addSpot({ id: ID + 'latch', zone: 'coast', x: GATE.x, z: GATE.z, y: Y, r: 1.9, label: 'Open the gate', when: () => !on('gate') && G.player.pos.x > 223.5, act: () => { if (G.player.pos.x > GATE.x) { G.emit('note', 'It is latched on the other side.'); say('deny'); } else { setFlag(ID + 'gate'); say('door', G.player.pos); } } });
   }
@@ -149,7 +154,7 @@ export class Fountain {
     for (const q of this.gates) { const o = on(q.id) ? 1 : 0; q.k = first ? o : q.k + clamp(o - q.k, -dt / WIND, dt / WIND); q.wheel.rotation.y = q.k * TAU * 1.05; q.paddle.position.y = q.sill + 0.5 * smooth(0, 1, q.k); q.wheel.visible = q.paddle.visible = d < 120; }
     const turned0 = on('turned'), W = this.water, g = this.gates, s = first ? -1 : dt, A = g[0].k > 0.5, B = A && W.a.k > 0.97 && g[1].k > 0.5, D = B && W.b.k > 0.97 && g[2].k > 0.5, all3 = first ? all() : D && W.c.k > 0.97; W.a.set(first ? on('a') : A, s, 4); W.b.set(first ? on('a') && on('b') : B, s, 4); W.c.set(first ? all() : D, s, 1.6); const runs = on('runs');
     /* uncovered, and not yet touched: everything stops where it is, and the light goes out from it */
-    const still = turned0 && !runs && !(V.phase === 'two' && V.t < TWO.down); flow.rate = still ? Math.max(0, flow.rate - dt * 5) : Math.min(1, flow.rate + dt * 1.5); if (first) flow.rate = still ? 0 : 1; flow.tick(dt); if (still !== this.wake.on) { if (still) this.wake.begin(p, first); else this.wake.end(); } this.wake.tick(dt);
+    const still = turned0 && !runs && !(V.phase === 'two' && V.t < TWO.down); flow.rate = still ? Math.max(0, flow.rate - dt * 5) : Math.min(1, flow.rate + dt * 1.5); if (first) flow.rate = still ? 0 : 1; flow.tick(dt); if (still !== this.wake.on) { if (still) this.wake.begin(p, first); else this.wake.end(); } this.woken = still && !first && d < 60 || Ride.on || Ride.done && Math.hypot(p.pos.x - DINE.x, p.pos.z - DINE.z) < 14 && p.pos.y > DINE.y - 2; this.wake.tick(dt);
     if (this.owed && (G.t > this.owed || p.dead)) { this.owed = 0; if (!p.dead) this.old.reveal(); }
     W.run.set(runs, s, 1.4); this.line.visible = !runs;
     if (this.rushT && G.t > this.rushT) { this.rushT = 0; const q = this.rushAt; if (q.id === 'a' || (q.id === 'b' && on('a')) || (q.id === 'c' && all())) play('ftn_rush', q.x, q.y, q.z, 0.9); }

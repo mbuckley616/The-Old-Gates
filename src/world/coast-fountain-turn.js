@@ -78,13 +78,15 @@ export class Turning {
   /* by the step: the clock, what happens on it, and the body brought where it should be by the next frame. After the player has moved */
   tick(dt, p) {
     this.jolt = Math.max(0, (this.jolt || 0) - dt * 2.4); if (!this.phase) return;
-    if (this.held && (p.dead || p.mode !== 'move' || p.act || p.seize || p.pose !== this.pose || this.away())) this.loose(p);
+    if (this.held && (p.dead || p.mode !== 'move' || p.act || p.seize || p.pose !== this.pose || this.phase !== 'come' && !p.grounded || this.away())) this.loose(p);
     if (!this.phase) return; this.t += dt; const ph = this.phase, t = this.t; let s = 1.6;
     if (ph === 'come') { const d = Math.hypot(this.F.x + this.ux * 1.6 - p.pos.x, this.F.z + this.uz * 1.6 - p.pos.z); if (t > 0.2 && d < 0.08 || t > 1.4) this.go('down'); }
     else if (ph === 'down') { if (t > 0.6) { this.go('one'); this.say('ftn_heave', 0.8, 1.05); } }
     else if (ph === 'one') { this.th = ONE.th(t); if (this.once('lost', ONE.lost)) this.at('lost'); if (t > ONE.secs) this.go('wait'); }
     else if (ph === 'wait') this.th = 0;
     else { this.th = TWO.th(t); s = TWO.s(t); if (this.once('up', 1.75)) this.say('ftn_heave', 0.9, 0.8); if (this.once('over', TWO.lost)) this.at('over'); if (this.once('down', TWO.down)) { this.jolt = 1; this.at('down'); } if (t > TWO.secs) { this.loose(p); this.phase = null; this.th = PI; return; } }
+    /* nobody it does not know stays under it */
+    if (!this.held && !p.dead) { const dx = p.pos.x - this.F.x, dz = p.pos.z - this.F.z, d = Math.hypot(dx, dz) || 1; if (d < 1.6 && p.pos.y < this.rest + 1) { p.pos.x += dx / d * 3 * dt; p.pos.z += dz / d * 3 * dt; } }
     if (this.held) { const x = this.F.x + this.ux * s, z = this.F.z + this.uz * s, k = ph === 'come' ? 7 : 1 / Math.max(dt, 1 / 120), m = ph === 'come' ? 2.2 : 3; p.vel.x = clamp((x - p.pos.x) * k, -m, m); p.vel.z = clamp((z - p.pos.z) * k, -m, m); p.yaw = this.yaw; }
   }
 }
