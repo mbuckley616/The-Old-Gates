@@ -7,7 +7,7 @@ import { house, raise } from './coast-kit.js';
 import { limb } from './coast-trees.js';
 import { nearFar } from './ironhaven-outside-kit.js';
 import { shelter } from './shelter.js';
-import { rng, TAU } from '../core/util.js';
+import { clamp, rng, TAU } from '../core/util.js';
 import { Y, TOP, F, LIP, TANK, HW, WEST, SOUTH, WASH, DINE, GATES, HOPPER } from './coast-fountain-plan.js';
 
 const PALE = 0xe9dcbc, WARM = 0xd9c9a4, LIME = 0xead7b2, LEAD = 0x6d7478, OLD = 0x8a7a62, TILE = 0xb5603c, DARK = 0x1c1712;
@@ -59,19 +59,31 @@ export function washing(M, a, b, R, drop = 0.9, many = 5) {
 const ring = (x, z, r, n = 20) => Array.from({ length: n }, (_, i) => [x + Math.cos(i / n * TAU) * r, z + Math.sin(i / n * TAU) * r]);
 
 /* ---------------- the fountain ---------------- */
+/* a body along a line of [u, y, r] in the plane it lies in, round and smoothly lit; `flat` how thin it is from side to side */
+function tube(M, P, L, seg = 12, flat = 0.86) {
+  const n = L.length, c = M.col, T = L.map((q, i) => { const a = L[Math.max(0, i - 1)], b = L[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; }), O = P(0, 0, 0), dir = (u, h, v) => { const q = P(u, h, v); return [q[0] - O[0], q[1] - O[1], q[2] - O[2]]; };
+  const at = (i, j) => { const a = j / seg * TAU, [tu, th] = T[i], [u, h, r] = L[i], k = Math.cos(a), w = Math.sin(a); return [P(u - th * k * r, h + tu * k * r, w * r * flat), dir(-th * k, tu * k, w / flat)]; };
+  const put = ([q, d]) => { const l = Math.hypot(...d) || 1, f = 0.72 + 0.28 * clamp(q[1] - Y, 0, 1); M.corner(q[0], q[1], q[2], d[0] / l, d[1] / l, d[2] / l, c.r * f, c.g * f, c.b * f); };
+  /* (which way round the corners go depends on the frame: asked of the first face) */
+  const A = at(0, 0), B = at(1, 0), D = at(0, 1), e = (p, q) => [q[0] - p[0], q[1] - p[1], q[2] - p[2]], u = e(A[0], B[0]), v = e(A[0], D[0]), s = (u[1] * v[2] - u[2] * v[1]) * A[1][0] + (u[2] * v[0] - u[0] * v[2]) * A[1][1] + (u[0] * v[1] - u[1] * v[0]) * A[1][2];
+  for (let i = 0; i < n - 1; i++) for (let k = 0; k < seg; k++) { const a = at(i, k), b = at(i + 1, k), d = at(i + 1, k + 1), f = at(i, k + 1); for (const q of s > 0 ? [a, b, d, a, d, f] : [a, d, b, a, f, d]) put(q); }
+}
 /* a dolphin as masons have always made them, who had never seen one: a great head, lips, a brow, the body going up into a curl. `a` the way it looks */
 function dolphin(M, x, y, z, a) {
   const c = Math.cos(a), s = Math.sin(a), P = (u, h, v = 0) => [x + c * u - s * v, y + h, z + s * u + c * v]; M.at(0, 0, 0).ink(PALE, S.plain, 0.05);
-  const L = [[0.34, 0.52, 0.29], [0.05, 0.5, 0.34], [-0.25, 0.62, 0.33], [-0.46, 0.92, 0.28], [-0.46, 1.3, 0.22], [-0.26, 1.62, 0.17], [0.02, 1.8, 0.125], [0.27, 1.76, 0.09]]; for (let i = 1; i < L.length; i++) limb(M, P(L[i - 1][0], L[i - 1][1]), P(L[i][0], L[i][1]), L[i - 1][2], L[i][2]);
-  /* the jaws, wide open, and the dark between them */
-  limb(M, P(0.3, 0.66), P(0.78, 0.8), 0.2, 0.09); limb(M, P(0.3, 0.38), P(0.66, 0.2), 0.17, 0.08); M.ink(DARK, S.plain, 0); limb(M, P(0.4, 0.5), P(0.56, 0.5), 0.15, 0.13);
-  M.ink(PALE, S.plain, 0.04); for (const v of [-1, 1]) { limb(M, P(0.36, 0.78, v * 0.16), P(0.4, 0.8, v * 0.22), 0.09, 0.06); look(M, P(-0.1, 0.42, v * 0.3), P(-0.45, 0.2, v * 0.62), P(-0.55, 0.36, v * 0.6), P(-0.3, 0.6, v * 0.28), -s * v, 0.4, c * v); look(M, P(-0.3, 0.6, v * 0.28), P(-0.55, 0.36, v * 0.6), P(-0.45, 0.2, v * 0.62), P(-0.1, 0.42, v * 0.3), s * v, -0.4, -c * v); }
-  /* the tail's two leaves */
-  for (const v of [-1, 1]) for (const f of [1, -1]) look(M, P(0.24, 1.78), P(0.5, 1.96, v * 0.12), P(0.62, 1.72, v * 0.46), P(0.36, 1.64, v * 0.2), 0, f, 0);
+  tube(M, P, [[0.5, 0.52, 0.17], [0.42, 0.53, 0.25], [0.24, 0.54, 0.33], [0, 0.55, 0.36], [-0.24, 0.63, 0.345], [-0.42, 0.82, 0.3], [-0.5, 1.08, 0.25], [-0.46, 1.36, 0.2], [-0.3, 1.59, 0.155], [-0.08, 1.71, 0.115], [0.14, 1.72, 0.08], [0.3, 1.65, 0.05]]);
+  /* the jaws, wide open, their lips rolled, and the dark between them */
+  tube(M, P, [[0.18, 0.72, 0.2], [0.42, 0.78, 0.17], [0.64, 0.86, 0.115], [0.8, 0.96, 0.08], [0.86, 1.03, 0.05], [0.87, 1.06, 0.001]], 10, 1.15); tube(M, P, [[0.18, 0.36, 0.2], [0.42, 0.3, 0.15], [0.62, 0.22, 0.105], [0.72, 0.17, 0.075], [0.76, 0.15, 0.001]], 10, 1.25); M.ink(0x3a3128, S.plain, 0); tube(M, P, [[0.4, 0.54, 0.24], [0.535, 0.54, 0.17], [0.54, 0.54, 0.001]], 10, 0.95);
+  M.ink(PALE, S.plain, 0.03); for (const v of [-1, 1]) {
+    /* brow, eye, gill, fin */
+    limb(M, P(0.2, 0.84, v * 0.2), P(0.42, 0.88, v * 0.2), 0.075, 0.05); lathe(M, ...P(0.32, 0.72, v * 0.245), [[0, -0.05], [0.05, 0], [0, 0.05]], 8, 0.7); for (const h of [0.35, 0.52]) limb(M, P(0.02, h, v * 0.31), P(-0.04, h + 0.16, v * 0.31), 0.035, 0.02);
+    for (const f of [1, -1]) { look(M, P(-0.02, 0.44, v * 0.29), P(-0.2, 0.26, v * 0.56), P(-0.42, 0.24, v * 0.66), P(-0.28, 0.56, v * 0.29), -s * v * f, 0.5 * f, c * v * f); look(M, P(0.26, 1.67), P(0.4, 1.86, v * 0.08), P(0.62, 1.86, v * 0.34), P(0.44, 1.68, v * 0.2), 0, f, 0); look(M, P(0.26, 1.67), P(0.44, 1.68, v * 0.2), P(0.6, 1.52, v * 0.3), P(0.36, 1.52, v * 0.06), 0, f, 0); }
+  }
+  /* the crest down its back */
+  for (const [u, h, k] of [[-0.38, 0.98, 0.9], [-0.62, 1.1, 0.4], [-0.68, 1.38, 0.1]]) for (const v of [-1, 1]) { void k; look(M, P(u - 0.02, h - 0.12, 0), P(u - 0.02, h + 0.14, 0), P(u - 0.17, h + 0.12, 0), P(u - 0.14, h, 0), -s * v, 0, c * v); }
   /* what it lies on: waves, as a mason has them */
-  M.ink(WARM, S.plain, 0.05); M.at(x, y, z, -a).box(0, 0.12, 0, 0.62, 0.14, 0.42); M.at(0, 0, 0); m_curl(M, P);
+  M.ink(WARM, S.plain, 0.05).at(x, y, z, -a).box(-0.05, 0.1, 0, 0.6, 0.13, 0.42); M.at(0, 0, 0); for (const v of [-1, 1]) for (let i = 0; i < 3; i++) { const u = -0.45 + i * 0.4; limb(M, P(u, 0.14, v * 0.4), P(u + 0.16, 0.32, v * 0.4), 0.11, 0.07); limb(M, P(u + 0.16, 0.32, v * 0.4), P(u + 0.27, 0.24, v * 0.42), 0.07, 0.03); }
 }
-function m_curl(M, P) { for (const [u, v] of [[0.5, 0.34], [0.5, -0.34], [-0.5, 0.3], [-0.5, -0.3]]) limb(M, P(u, 0.2, v), P(u * 0.6, 0.34, v * 0.7), 0.13, 0.07); }
 
 export const HEADS = [0.25, 0.75, 1.25, 1.75].map((k) => k * Math.PI);
 function fountain(m, R) {
@@ -79,7 +91,7 @@ function fountain(m, R) {
   /* its rim: a kerb of twenty stones, a lip over them; one at the south is broken low */
   const n = 24; for (let i = 0; i < n; i++) {
     const a = (i + 0.5) / n * TAU, low = i === 5 || i === 6, h = low ? 0.3 : F.rim, r = F.r - 0.25, hw = Math.tan(Math.PI / n) * F.r * 0.99, cx = x + Math.cos(a) * r, cz = z + Math.sin(a) * r, yaw = -a;
-    M.ink(i % 3 ? PALE : 0xe0d2b0, S.plain, 0.06).box(cx, Y + h / 2 - 0.05, cz, 0.2, h / 2 + 0.05, hw, yaw, 0.8, 2); if (!low) M.ink(PALE, S.plain, 0.05).box(cx, Y + h - 0.05, cz, 0.27, 0.05, hw + 0.01, yaw);
+    M.ink(i % 3 ? 0xdfd0ac : 0xd2c19a, S.block, 0.1).box(cx, Y + h / 2 - 0.05, cz, 0.2, h / 2 + 0.05, hw, yaw, 0.8, 2); if (!low) M.ink(PALE, S.plain, 0.05).box(cx, Y + h - 0.05, cz, 0.27, 0.05, hw + 0.01, yaw);
     m.zone.box(cx, cz, 0.25, hw, yaw, Y - 0.5, Y + h); m.zone.floor(cx, cz, 0.25, hw, yaw, Y + h);
   }
   lathe(M.ink(0xbfae88, S.slab, 0.04), x, Y + 0.03, z, [[F.r - 0.4, 0], [0, 0.001]], 24, 1);
@@ -94,7 +106,8 @@ function fountain(m, R) {
     const a = i * Math.PI / 2 + (i % 2 ? 0 : 0), px = x + Math.cos(a) * (F.r + 0.3), pz = z + Math.sin(a) * (F.r + 0.3); if (i === 1) continue;   /* the south is left open: it is the way in */
     M.ink(PALE, S.plain, 0.05).box(px, Y + 0.5, pz, 0.5, 0.52, 0.5, 0, 0.8, 2).box(px, Y + 1.07, pz, 0.58, 0.06, 0.58); m.zone.box(px, pz, 0.52, 0.52, 0, Y - 0.5, Y + 1.13); m.zone.floor(px, pz, 0.55, 0.55, 0, Y + 1.13);
     { const q = (h, y) => [[px - h, y, pz - h], [px + h, y, pz - h], [px + h, y, pz + h], [px - h, y, pz + h]], A = q(0.36, Y + 1.13), B = q(0.17, Y + 4.7), T = [px, Y + 5.05, pz]; for (let k = 0; k < 4; k++) { const j = (k + 1) % 4; look(M, A[k], A[j], B[j], B[k], [0, 1, 0, -1][k], 0.05, [-1, 0, 1, 0][k], 0.9, 1); M.tri(B[j], B[k], T); } m.zone.box(px, pz, 0.32, 0.32, 0, Y + 1.1, Y + 4.8); }
-    lathe(D.ink(0xffffff, S.gilt, 0), px, Y + 4.98, pz, [[0, 0], [0.12, 0.06], [0.17, 0.18], [0.12, 0.3], [0, 0.36]], 10, 0.9);
+    M.ink(WARM, S.plain, 0.04); for (const [h, w] of [[1.5, 0.37], [3.9, 0.235]]) M.box(px, Y + h, pz, w, 0.05, w); D.ink(WARM, S.plain, 0.05); for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = 0.51; lathe(D, px + ox * k, Y + 0.42, pz + oz * k, [[0, 0], [0.12, 0.05], [0.17, 0.17], [0.12, 0.29], [0, 0.34]], 9, 0.8); }
+    lathe(D.ink(0xe0b45a, S.gilt, 0), px, Y + 4.98, pz, [[0, 0], [0.12, 0.06], [0.17, 0.18], [0.12, 0.3], [0, 0.36]], 10, 0.9);
   }
   /* the leaves of all the autumns there have been */
   const G = m.d.ink(0xa58a48, S.plain, 0.4); for (let i = 0; i < 150; i++) { const a = R() * TAU, r = i % 3 ? R.range(3.0, 4.1) : R.range(3.7, 4.12), w = R.range(0.05, 0.1), h = Y + 0.04 + R() * (r > 3.8 ? 0.09 : 0.02), t = R() * TAU, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, u = Math.cos(t) * w, v = Math.sin(t) * w; G.ink([0xa58a48, 0x8a6a3a, 0xb0703a, 0x6f7a44][i % 4], S.plain, 0.2); look(G, [px - u, h, pz - v], [px + v * 0.6, h + 0.015, pz - u * 0.6], [px + u, h + 0.01, pz + v], [px - v * 0.6, h, pz + u * 0.6], 0, 1, 0); }
@@ -139,8 +152,8 @@ function* works(m) {
 function woodshed(m) {
   const M = m.d; M.ink(OLD, S.wood, 0.1); /* a lean-to against the end house's gable, logs in it, and a water butt upon a box */
   const box = (x0, x1, y0, y1, z0, z1, hex, surf) => { m.s.ink(hex, surf, 0.08); m.block(x0, x1, y0, y1, z0, z1); };
-  box(180.2, 184.4, TOP - 0.5, 41.55, -484.4, -482.1, OLD, S.wood); m.s.ink(TILE, S.plain, 0.1); m.block(180.0, 184.6, 41.55, 41.68, -484.6, -482.05); M.ink(0x6b4f34, S.wood, 0.2); for (let i = 0; i < 9; i++) for (let k = 0; k < 4; k++) M.at(180.5 + i * 0.44, TOP + 0.2 + k * 0.36, -484.41).drum(0, 0, 0, 0.001, 0.001, 0.001, 3).box(0, 0, 0, 0.17, 0.15, 0.03); M.at(0, 0, 0);
-  box(181.2, 182.9, 41.68, 43.0, -483.3, -482.05, 0xcdbb94, S.slab); m.s.ink(PALE, S.plain, 0.05); m.block(181.1, 183, 43, 43.12, -483.4, -482.02);
+  box(183.4, 187.6, TOP - 0.5, 41.55, -484.4, -482.1, OLD, S.wood); m.s.ink(TILE, S.plain, 0.1); m.block(183.2, 187.8, 41.55, 41.68, -484.6, -482.05); M.ink(0x6b4f34, S.wood, 0.2); for (let i = 0; i < 9; i++) for (let k = 0; k < 4; k++) M.at(183.7 + i * 0.44, TOP + 0.2 + k * 0.36, -484.41).drum(0, 0, 0, 0.001, 0.001, 0.001, 3).box(0, 0, 0, 0.17, 0.15, 0.03); M.at(0, 0, 0);
+  box(185.8, 187.5, 41.68, 43.0, -483.3, -482.05, 0xcdbb94, S.slab); m.s.ink(PALE, S.plain, 0.05); m.block(185.7, 187.6, 43, 43.12, -483.4, -482.02);
 }
 
 /* ---------------- the laundry: a real house, all its floors ---------------- */
@@ -149,7 +162,7 @@ function* laundry(m, R) {
   /* a wall along x or z with openings [from, to, sill, head] in it */
   const pierced = (ax, at, a0, a1, holes) => { const B = (u0, u1, y0, y1) => (u1 - u0 > 0.01 && y1 - y0 > 0.01 ? (ax === 'x' ? wall(u0, u1, y0, y1, at, at + t) : wall(at, at + t, y0, y1, u0, u1)) : 0), us = [...new Set([a0, a1, ...holes.flatMap((h) => [h[0], h[1]])])].sort((p, q) => p - q); for (let i = 1; i < us.length; i++) { const u0 = us[i - 1], u1 = us[i], H = holes.filter((h) => h[0] < u1 - 0.01 && h[1] > u0 + 0.01).sort((p, q) => p[2] - q[2]); let y = 35.4; for (const h of H) { B(u0, u1, y, h[2]); y = h[3]; } B(u0, u1, y, P); }
     for (const h of holes) { if (h[2] > L.f0 + 0.3) { const y = h[2] - 0.05; M.ink(PALE, S.plain, 0.04); if (ax === 'x') M.box((h[0] + h[1]) / 2, y, at + t / 2, (h[1] - h[0]) / 2 + 0.12, 0.05, t / 2 + 0.08); else M.box(at + t / 2, y, (h[0] + h[1]) / 2, t / 2 + 0.08, 0.05, (h[1] - h[0]) / 2 + 0.12); } const out = ax === 'x' ? (at > -460 ? 1 : -1) : (at < 216 ? -1 : 1), o = at + (out > 0 ? t + 0.03 : -0.03); if (h[2] > L.f0 + 0.3) for (const e of [-1, 1]) { const c = e < 0 ? h[0] - 0.3 : h[1] + 0.3; D.ink(0x93a08b, S.wood, 0.06); if (ax === 'x') D.box(c, (h[2] + h[3]) / 2, o, 0.28, (h[3] - h[2]) / 2, 0.03); else D.box(o, (h[2] + h[3]) / 2, c, 0.03, (h[3] - h[2]) / 2, 0.28); } } };
-  const f0 = L.f0, f1 = L.f1; pierced('x', L.z1 - t, L.x0, L.x1, [[219.4, 220.7, f0, f0 + 2.25], [215.6, 216.9, f0 + 1, f0 + 2.3], [218, 219.1, f1 + 0.9, f1 + 2.3]]); pierced('z', L.x0, L.z0 + t, L.z1 - t, [[-462.0, -460.95, f1 + 0.8, f1 + 2.2], [L.z0 + 1.0 + 0.9, L.z0 + 3.0, f0 + 1.1, f0 + 2.3]].filter((h) => h[1] - h[0] > 0.9)); yield;
+  const f0 = L.f0, f1 = L.f1; pierced('x', L.z1 - t, L.x0, L.x1, [[219.4, 220.7, f0, f0 + 2.25], [215.6, 216.9, f0 + 1, f0 + 2.3], [218, 219.1, f1 + 0.9, f1 + 2.3]]); pierced('z', L.x0, L.z0 + t, L.z1 - t, [[-460.55, -459.45, L.top, P], [-462.0, -460.95, f1 + 0.8, f1 + 2.2], [L.z0 + 1.0 + 0.9, L.z0 + 3.0, f0 + 1.1, f0 + 2.3]].filter((h) => h[1] - h[0] > 0.9)); yield;
   pierced('z', L.x1 - t, L.z0 + t, L.z1 - t, [[-460.9, -459.7, f0 + 1, f0 + 2.3], [-460.9, -459.7, f1 + 0.9, f1 + 2.3]]); wall(L.x0, L.x1, 35.4, P, L.z0, L.z0 + t);
   /* the terrace's edge: open to the west, where the water comes in over the arches */
   /* floors: the ground, the garret's, the terrace, each with its hole for the stair */
