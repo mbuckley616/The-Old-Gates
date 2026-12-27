@@ -22,10 +22,14 @@
 // WHEN: he is asked as he chooses a blow (`pickMove`, actors/foes.js). With his mark close, or having struck him by hand a
 // moment ago, it is a chain by a seeded roll (`WC.share`: the first half of the fight, and the second; `WC.pressed`: hurried by three blows nobody earned,
 // actors/clearing.js, it nearly always is); otherwise a single blow
-// as it always was. Never the same chain twice running.
+// as it always was. Never the same chain twice running. One
+// who shoots is given single blows, as before, until they have stood at arm's length and put three shots into him: then it is the
+// march, since they back off to shoot, and their opening has no answer in it. (With chains for any shot loosed close in, a bow beat
+// him a fifth sooner than it had: he stands still for a chain, and an archer needs no opening.)
 // It is the Warden's alone, by his kind: the captain who has his row of numbers in the first act (world/act-gate.js) fights
 // as he did. Co-op rules: rolls by his id and his count of blows, the mark is the one `targetOf` gave, all on the game's clock.
 import { G, say } from '../game/ctx.js';
+import { MOVES } from '../game/moves.js';
 import { rng, clamp } from '../core/util.js';
 import { pressed } from './clearing.js';
 
@@ -85,13 +89,16 @@ export const CHAINS = { mill: MILL, log: LOG, march: MARCH };
    chain on the chest is most of a health bar at the level the vale brings you here, and never all of a full one */
 export const WC = { near: 2.6, touched: 1.6, from: 3.6, share: [0.5, 0.75], pressed: 0.9, more: 0.5, cap: 1.25, quit: 9, step: 0.6 };
 
+/* one with a bow, a staff or a wand in the hand, who will be backing off to use it: he marches after them */
+const shoots = (o) => { const m = o.hand && MOVES[o.hand.quick]; return !!(m && m.shot); };
 /* asked as he chooses a blow: a chain's first swing, or nothing */
 export function chainPick(f, d, tg) {
   if (f.type !== 'warden') return null;
   const gap = d - f.radius - tg.radius, p = f.parked;
   if (gap > WC.near && !(p && G.t - p.struck < WC.touched && gap < WC.from)) return null;
-  const R = rng('chain:' + f.id + ':' + f.swingN); if (!R.chance(p && p.P && pressed(f, p.P) ? WC.pressed : WC.share[f.hp < f.hpMax * 0.5 ? 1 : 0])) return null;
-  const k = R.pick(Object.keys(CHAINS).filter((q) => q !== f.lastChain)); return CHAINS[k][0];
+  const R = rng('chain:' + f.id + ':' + f.swingN), hard = !!(p && p.P && pressed(f, p.P)); if (shoots(tg) && !hard) return null;
+  if (!R.chance(hard ? WC.pressed : WC.share[f.hp < f.hpMax * 0.5 ? 1 : 0])) return null;
+  const k = shoots(tg) ? 'march' : R.pick(Object.keys(CHAINS).filter((q) => q !== f.lastChain)); return CHAINS[k][0];
 }
 const nameOf = (mv) => Object.keys(CHAINS).find((k) => CHAINS[k].includes(mv));
 /* what a swing of a chain does beside its blow: worth more to one who took the last, and never more than CAP for a trade */
@@ -120,7 +127,7 @@ export function chainActing(f, a, dt, tg) {
     if (a.t < df.link || !tg || tg.dead || tg.down || f.dist(tg) > WC.quit) return;
     const o = s.on; if (a.landed) for (const q of a.landed) o.set(q, (o.get(q) || 0) + 1);
     f.begin(next, tg, f.dist(tg)); f.act.string = { k: s.k, i: s.i + 1, on: o }; f.act.next = !!CHAINS[s.k][s.i + 2];
-  } else if (!a.spent && a.t > df.hit[1] + 0.08 && !(p && p.fed)) { a.spent = true; f.openT = G.t + (df.rest - a.t) / (a.rate || 1); f.riposted = false; if (p) { p.openT = f.openT; p.knocks = 0; } }
+  } else if (!a.spent && a.t > df.hit[1] + 0.08 && !(p && p.fed)) { a.spent = true; const till = G.t + (df.rest - a.t) / (a.rate || 1); if (tg && !shoots(tg)) { f.openT = till; f.riposted = false; } if (p) { p.openT = till; p.knocks = 0; } }
 }
 /* who took a swing of a chain, kept on the swing until the next begins */
 G.on('hit', (att, tgt, dmg, def) => { if (att && att.type === 'warden' && att.act && att.act.string && att.act.def === def) (att.act.landed || (att.act.landed = [])).push(tgt); });
