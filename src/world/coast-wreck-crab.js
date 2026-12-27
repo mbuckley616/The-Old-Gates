@@ -8,7 +8,7 @@
 //   the sand     where the beach is wet its legs go in to the shin, and a leg that is in is a leg that can be broken from
 //                under it. Strike one often enough and it goes over on that side
 //   the mast     its great claw, once shut, does not open again quickly. Stand with a mast between you, and what it shuts
-//                on is the mast: it hauls, the mast comes away, and it goes over backward
+//                on (or sweeps into) is the mast: it hauls, the mast comes away, and it goes over backward
 // On its side the ship's hatches face the beach and their gratings fall out as gangways. In the hold is its tail, soft, and
 // everything that is ever done to it is done there. It heaves twice before it comes up again: be out, or be thrown out.
 // What it does, each told by its body: the great claw drawn back along the sand and swept round; lifted over its head and
@@ -42,19 +42,19 @@ const _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3(), _m = new M4(),
    takes to be steady again. `open`: how long it lies on its side, the first time, the second, and after. `sea`: how much
    it must have lost since it last mended to go for the water; how far into it it goes; what it mends there, of the whole,
    each time it gets there; how near and how squarely one must stand to stop it */
-export const CRAB = { hp: 1500, half: 0.5, need: 5, more: 1, ease: 9, open: [14, 12.5, 11.5], walk: 2.2, quick: 3.6, room: 26, stand: 2.3,
-  sea: { lost: 0.2, deep: -13, mend: [0.12, 0.08, 0.05], rate: 0.022, pace: 3.7, near: 10, wide: 0.8, wait: 16 },
+export const CRAB = { hp: 1250, half: 0.5, need: 5, more: 0.5, ease: 16, open: [14, 12.5, 11.5], walk: 2.2, quick: 3.6, room: 26, stand: 2.3,
+  sea: { lost: 0.2, deep: -13, mend: [0.12, 0.08, 0.05], rate: 0.022, pace: 3.7, near: 10, wide: 0.8, wait: 24 },
   gap: [0.55, 1.05], cd: { sweep: 5, slam: 4.2, snap: 6, nip: 2.6, rush: 9, jet: 10, squat: 4.5, leap: 8 } };
 /* its row, as KINDS holds them (actors/foes.js), carried by the foe itself (`own`), since it is in no table there */
 export const HULK = { hp: CRAB.hp, power: 21, posture: 1e9, armor: 0.8, poise: 1, radius: 3.2, height: 6, mass: 90, walk: 2, run: 3, fight: 2, turn: 1, sight: 1, leash: 1e9, keep: 4, gap: [1, 1], moves: [], staggerDur: 2, idle: 'stand', voice: null, dies: 'wk_end', bloodless: false, metal: false, name: 'The Wreck', unique: true, loot: [['ember', 1, 5]], gold: [120, 160], think: mind, attach };
 
 const no = { unblockable: true, parry: false, big: true, heavy: true };
-const SWEEP = { ...no, name: 'wk_sweep', dmg: 1.6, post: 2, stop: 0.1 }, SLAM = { ...no, name: 'wk_slam', dmg: 2.0, post: 3, stop: 0.14 }, SNAP = { ...no, name: 'wk_snap', dmg: 1.8, post: 3, stop: 0.12 }, NIP = { name: 'wk_nip', dmg: 1.05, post: 1.6, big: true, stop: 0.08 }, RUSH = { ...no, name: 'wk_rush', dmg: 1.6, post: 2.5, stop: 0.12 }, JET = { ...no, heavy: false, name: 'wk_jet', dmg: 0.95, post: 1, stop: 0.05 }, SQUAT = { ...no, name: 'wk_squat', dmg: 2.0, post: 3, stop: 0.14 }, LEAP = { ...no, name: 'wk_leap', dmg: 1.9, post: 3, stop: 0.14 }, HEAVE = { ...no, name: 'wk_heave', dmg: 0.6, post: 0, stop: 0.04 };
+const SWEEP = { ...no, name: 'wk_sweep', dmg: 1.6, post: 2, stop: 0.1 }, SLAM = { ...no, name: 'wk_slam', dmg: 2.0, post: 3, stop: 0.14 }, SNAP = { ...no, name: 'wk_snap', dmg: 1.8, post: 3, stop: 0.12 }, NIP = { name: 'wk_nip', dmg: 1.05, post: 1.6, big: true, stop: 0.08 }, RUSH = { ...no, name: 'wk_rush', dmg: 1.6, post: 2.5, stop: 0.12 }, JET = { ...no, heavy: false, unblockable: false, name: 'wk_jet', dmg: 0.95, post: 1, stop: 0.05 }, SQUAT = { ...no, name: 'wk_squat', dmg: 2.0, post: 3, stop: 0.14 }, LEAP = { ...no, name: 'wk_leap', dmg: 1.9, post: 3, stop: 0.14 }, HEAVE = { ...no, name: 'wk_heave', dmg: 0.6, post: 0, stop: 0.04 };
 const KNOCK = { fling: 7.5, up: 5, lie: 0.7, rise: 0.9 }, LIGHT = { fling: 5, up: 3.6, lie: 0.4, rise: 0.8 };
 /* the moves: `at`, when it lands; `lock`, how long before that it stops following you; `dur`, all of it */
 export const MOVES = {
   wake: { dur: 4.6, at: 2.6 },
-  sweep: { dur: 2.7, at: 1.3, end: 1.85, lock: 0.45, back: [2.35, 2.85], dur2: 3.6 },
+  sweep: { dur: 2.85, at: 1.3, end: 2.0, lock: 0.45, back: [2.5, 3.1], dur2: 3.9 },
   slam: { dur: 3.2, at: 1.45, lock: 0.4, near: 5.5, far: 12, r: 1.9 },
   snap: { dur: 2.7, at: 1.25, out: 0.2, lock: 0.42, far: 14.2 },
   nip: { dur: 1.5, at: 0.75, end: 0.95, lock: 0.25 },
@@ -266,15 +266,17 @@ export function mind(f, dt, tg, d) {
   if (e.cool <= 0 && !tg.floored) {
     const L = [], add = (k, w) => { if (w > 0 && can(k)) L.push([k, k === e.last ? w * 0.2 : w]); }, below = under(f, tg);
     if (below) add('squat', 10); else if (tg.pos.y - f.pos.y < 5) {
-      if (off < 0.75) { if (r < 7.6) add('nip', 5); if (r > 4 && r < 11.6) { add('sweep', 4); add('slam', 3.4); } if (r > 5.5 && r < 13.5) add('snap', 3.6); if (r > 6) add('jet', 1.8); if (r > 8) add('rush', 2.6); if (e.half && r > 6 && r < 19) add('leap', 4); }
+      if (off < 0.75) { if (r < 7.6) add('nip', 5); if (r > 4 && r < 11.6) { add('sweep', 4); add('slam', 3.4); } if (r > 5.5 && r < 13.5) add('snap', 3.6); if (r > 6) add('jet', 1.8); if (r > 8 && clear(f, want, 21)) add('rush', 2.6); if (e.half && r > 6 && r < 19) add('leap', 4); }
       else if (off < 1.5 && r < 11) add('sweep', dx > 0 ? 3 : 0.5); if (e.half && off > 1.2) add('leap', 1.5);
     }
+    /* a mast between them: it does not see it, and reaches (which is how it is had) */
+    if (Sands.caught(f.pos, tg.pos.x, tg.pos.z, 1.2)) for (const l of L) l[1] *= l[0] === 'snap' || l[0] === 'slam' ? 3.5 : 0.4;
     let sum = 0; for (const l of L) sum += l[1]; const R = rng('ai:' + f.id + ':' + f.swingN + ':' + S.w.day); let x = R() * sum, mv = null; for (const l of L) { x -= l[1]; if (x <= 0) { mv = l[0]; break; } }
     if (mv) { begin(f, mv, tg, R); return true; }
   }
   /* between blows it comes on, drawing the ship after it, or backs from one at its mouth */
   const sp = e.half ? CRAB.quick : CRAB.walk, on = r > 9 ? 1 : r < 4.2 ? -0.7 : 0; turnTo(f, want, e.half ? 1.35 : 0.85, dt); let vx = -Math.sin(f.yaw) * sp * on, vz = -Math.cos(f.yaw) * sp * on; if (!on && e.cool > 0) { const s = Math.sin(G.t * 0.35) > 0 ? 1 : -1; vx = Math.cos(f.yaw) * s * sp * 0.6; vz = -Math.sin(f.yaw) * s * sp * 0.6; }
-  if (off > 1.2) { vx *= 0.3; vz *= 0.3; } steer(f, vx, vz, dt, 3); trail(f, dt); return true;
+  if (off > 1.2) { vx *= 0.3; vz *= 0.3; } if (r < 13 && Sands.caught(f.pos, tg.pos.x, tg.pos.z, 1.2)) { f.vel.x = damp(f.vel.x, 0, 4, dt); f.vel.z = damp(f.vel.z, 0, 4, dt); } else steer(f, vx, vz, dt, 3); trail(f, dt); return true;
 }
 /* it keeps to its own stretch of the beach, and goes round what stands on it */
 function steer(f, vx, vz, dt, k, free = false) {
@@ -282,6 +284,8 @@ function steer(f, vx, vz, dt, k, free = false) {
   for (const m of Sands.masts) { if (m.down) continue; const dx = f.pos.x - m.x, dz = f.pos.z - m.z, l = Math.hypot(dx, dz); if (l < 7.5) { const w = (7.5 - l) * 0.9; vx += dx / l * w; vz += dz / l * w; } }
   if (soft(f.pos.x, f.pos.z)) { vx *= 0.75; vz *= 0.75; } f.vel.x = damp(f.vel.x, vx, k, dt); f.vel.z = damp(f.vel.z, vz, k, dt); void e;
 }
+/* no mast stands where a rush would take it: they are the player's to use, and it does not clear them away */
+const clear = (f, yaw, d) => !Sands.caught(f.pos, f.pos.x - Math.sin(yaw) * d, f.pos.z - Math.cos(yaw) * d, 5.4);
 /* does one who comes near wake it: before the claw that shuts the ship, a little further; along its side, near */
 const stirs = (f, o) => { if (o.mode === 'dive') return false; const q = inHull(f, o.pos.x, o.pos.z); return q.z < 1 ? Math.hypot(q.x, q.z + 1) < 8.5 : q.z < 12 ? Math.abs(q.x) < 8 : Math.hypot(q.x, q.z - 12) < 7; };
 function rouse(f) { go(f, 'wake'); G.boss = f; Sands.rise(); say('wk_wake', f.pos, 1); G.cam?.shake(0.3); }
@@ -297,7 +301,7 @@ function seaward(f, dt, tg) {
   const e = f.wk, Q = CRAB.sea; if (!e.sea) { if (e.mends >= Q.mend.length || !e.tips || G.t < e.seaT || e.lowAt - f.hp < f.hpMax * Q.lost || f.hp > f.hpMax * 0.86) return false; e.sea = { t: 0 }; say('wk_roar', f.anim.face, 0.8); mark(f, null); }
   const s = e.sea; s.t += dt; const g = 4, x = f.pos.x, z = f.pos.z; let nx = inland(x - g, z) - inland(x + g, z), nz = inland(x, z - g) - inland(x, z + g); const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l; const want = Math.atan2(-nx, -nz), deep = inland(x, z);
   /* stood in its way, it stops for you */
-  for (const o of foes(f)) { const dx = o.pos.x - x, dz = o.pos.z - z, r = Math.hypot(dx, dz); if (r < Q.near && s.t > 0.8 && Math.abs(angDelta(want, Math.atan2(-dx, -dz))) < Q.wide && o.pos.y < f.pos.y + 3) { e.sea = null; e.seaT = G.t + Q.wait; f.vel.multiplyScalar(0.2); go(f, 'bar'); say('wk_roar', f.anim.face, 1); return true; } }
+  for (const o of foes(f)) { const dx = o.pos.x - x, dz = o.pos.z - z, r = Math.hypot(dx, dz); if (r < Q.near && s.t > 0.8 && Math.abs(angDelta(want, Math.atan2(-dx, -dz))) < Q.wide && o.pos.y < f.pos.y + 3) { e.sea = null; e.seaT = G.t + Q.wait; e.lowAt = f.hp; f.vel.multiplyScalar(0.2); go(f, 'bar'); say('wk_roar', f.anim.face, 1); return true; } }
   if (deep < Q.deep || s.t > 40) { e.sea = null; if (deep < Q.deep) { go(f, 'mend', { from: f.hp, most: f.hpMax * Q.mend[e.mends], hurt: 0 }); e.mends++; say('wk_plash', f.pos, 1); } else e.seaT = G.t + Q.wait; return true; }
   turnTo(f, want, 1.3, dt); const slow = Math.abs(angDelta(f.yaw, want)) > 0.9 ? 0.45 : 1, v = Q.pace * slow * (e.half ? 1.15 : 1); steer(f, nx * v, nz * v, dt, 2.5, true); return true;
 }
@@ -311,7 +315,7 @@ export function over(f, side) { const e = f.wk; e.side = side || 1; e.tips++; e.
 function act(f, dt, tg) {
   const e = f.wk, m = e.mv, k = m.k, df = MOVES[k], t0 = m.t; m.t += dt; const t = m.t, at = (x) => t0 < x && t >= x, an = f.anim, want = Math.atan2(f.pos.x - tg.pos.x, f.pos.z - tg.pos.z), still = () => { f.vel.x = damp(f.vel.x, 0, 7, dt); f.vel.z = damp(f.vel.z, 0, 7, dt); }; e.turnV = 0; let dur = df.dur;
   if (k !== 'rush' && k !== 'leap') still();
-  if (k === 'sweep') { if (t < df.at - df.lock) turnTo(f, want, 1.1, dt); if (e.half) dur = df.dur2; if (at(df.at)) { say('wk_sweep', an.tipAt[0], 1); m.hits.clear(); } if (e.half && at(df.back[0])) { say('wk_sweep', an.tipAt[0], 1); m.hits.clear(); m.n = ++f.swingN; } if ((t > df.at && t0 < df.end + 0.03) || (e.half && t > df.back[0] && t0 < df.back[1] + 0.03)) { claw(f, 0, SWEEP, KNOCK, m, 1.25); const p = an.tipAt[0]; Sands.spray(p.x, p.z, 3, 0.8, soft(p.x, p.z)); Sands.knock(an.wrist[0], p, f); } }
+  if (k === 'sweep') { if (t < df.at - df.lock) turnTo(f, want, 1.1, dt); if (e.half) dur = df.dur2; if (at(df.at)) { say('wk_sweep', an.tipAt[0], 1); m.hits.clear(); } if (e.half && at(df.back[0])) { say('wk_sweep', an.tipAt[0], 1); m.hits.clear(); m.n = ++f.swingN; } if ((t > df.at && t0 < df.end + 0.03) || (e.half && t > df.back[0] && t0 < df.back[1] + 0.03)) { claw(f, 0, SWEEP, KNOCK, m, 1.25); const p = an.tipAt[0]; Sands.spray(p.x, p.z, 3, 0.8, soft(p.x, p.z)); const M = Sands.met(an.wrist[0], p); if (M && t < df.end + 0.03) { stick(f, M); return; } } }
   else if (k === 'slam') {
     if (t < df.at - df.lock) { turnTo(f, want, 1.2, dt); aimAt(f, tg, m, df); } mark(f, m.x, m.z, df.r, sat(t / df.at)); if (t < df.at + 0.02) { an.pin.p.set(m.x, heightAt(m.x, m.z) + 0.75, m.z); _a.set(m.x - f.pos.x, 0, m.z - f.pos.z).normalize(); an.pin.d.set(_a.x, -0.42, _a.z).normalize(); }
     if (at(df.at)) { mark(f, null); const M = Sands.caught(f.pos, m.x, m.z, 1.5); if (M) { stick(f, M); return; } boom(f, m.x, m.z, df.r + 0.6, 0.8); for (const o of foes(f)) { if (Math.hypot(o.pos.x - m.x, o.pos.z - m.z) < df.r + o.radius * 0.5 && o.pos.y - f.pos.y < 2.2) { land(f, o, SLAM, KNOCK, m.n, m.x, m.z); m.hits.add(o); } } claw(f, 0, SLAM, KNOCK, m, 0.9); }
@@ -333,7 +337,7 @@ function act(f, dt, tg) {
   else if (k === 'leap') {
     const l = df.at + df.air; if (t < df.at) { still(); turnTo(f, want, 1.4, dt); m.x0 = f.pos.x; m.z0 = f.pos.z; let dx = tg.pos.x + tg.vel.x * 0.5 - f.pos.x, dz = tg.pos.z + tg.vel.z * 0.5 - f.pos.z; const r = Math.hypot(dx, dz) || 1, q = Math.min(r, df.far) / r; m.x = f.pos.x + dx * q; m.z = f.pos.z + dz * q; const hx = m.x - AT.x, hz = m.z - AT.z, h = Math.hypot(hx, hz); if (h > CRAB.room + 6) { m.x = AT.x + hx / h * (CRAB.room + 6); m.z = AT.z + hz / h * (CRAB.room + 6); } }
     if (at(df.at)) { say('wk_leap', f.pos, 1); boom(f, f.pos.x, f.pos.z, 5, 0.4); m.n = ++f.swingN; } if (t >= df.at && t0 < l) { const u = sat((t - df.at) / df.air), px = lerp(m.x0, m.x, smooth(0, 1, u)), pz = lerp(m.z0, m.z, smooth(0, 1, u)); f.vel.x = (px - f.pos.x) / Math.max(dt, 1e-3); f.vel.z = (pz - f.pos.z) / Math.max(dt, 1e-3); e.air = 5.6 * 4 * u * (1 - u); mark(f, m.x, m.z, df.r, 0.4 + 0.6 * u); shade(f, m, u); }
-    if (at(l)) { e.air = 0; mark(f, null); f.vel.set(0, 0, 0); for (const q of an.feet) { const R = FOOT[q.k]; an.world(q.s * R[0], 0, R[1], _a); q.x = _a.x; q.z = _a.z; q.t = 1; q.hurt = 0; } e.deep = G.t + df.stay - l; boom(f, f.pos.x, f.pos.z, 7, 1); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; Sands.spray(f.pos.x + Math.cos(a) * 5.5, f.pos.z + Math.sin(a) * 5.5, 5, 1.6); } for (const o of foes(f)) if (Math.hypot(o.pos.x - f.pos.x, o.pos.z - f.pos.z) < df.r + o.radius * 0.5 && o.pos.y - f.pos.y < 2.2) land(f, o, LEAP, KNOCK, m.n, f.pos.x, f.pos.z); Sands.ram(f, 6); }
+    if (at(l)) { e.air = 0; mark(f, null); f.vel.set(0, 0, 0); for (const q of an.feet) { const R = FOOT[q.k]; an.world(q.s * R[0], 0, R[1], _a); q.x = _a.x; q.z = _a.z; q.t = 1; q.hurt = 0; } e.deep = G.t + df.stay - l; boom(f, f.pos.x, f.pos.z, 7, 1); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; Sands.spray(f.pos.x + Math.cos(a) * 5.5, f.pos.z + Math.sin(a) * 5.5, 5, 1.6); } for (const o of foes(f)) if (Math.hypot(o.pos.x - f.pos.x, o.pos.z - f.pos.z) < df.r + o.radius * 0.5 && o.pos.y - f.pos.y < 2.2) land(f, o, LEAP, KNOCK, m.n, f.pos.x, f.pos.z); Sands.ram(f, 3.6); }
     if (t > l) still();
   }
   else if (k === 'tip') tipped(f, m, t0, t, dt);
@@ -389,7 +393,7 @@ function touch(f, p, pad) {
 }
 /* where one who has it marked is turned, and an arrow goes: a leg that is in the sand and near, or the soft of it, or its face */
 function spot(f, tg) {
-  const m = f.aimAt || (f.aimAt = new V3()), an = f.anim; if (open(f)) { let b = 1e9, k = 2; for (let i = 1; i < 5; i++) { const q = Math.hypot(an.soft[i].x - tg.pos.x, an.soft[i].z - tg.pos.z); if (q < b) { b = q; k = i; } } m.lerp(an.soft[k], 0.3); return; }
+  const m = f.aimAt || (f.aimAt = new V3()), an = f.anim; if (open(f)) { let b = 1e9, k = 2; if (inside(f, tg)) for (let i = 1; i < 5; i++) { const q = Math.hypot(an.soft[i].x - tg.pos.x, an.soft[i].z - tg.pos.z); if (q < b) { b = q; k = i; } } else k = 3; /* from outside, what the great hatch shows of it */ _a.copy(an.soft[k]); if (b > 9) _a.y += TAIL.r[k] * 0.55; m.lerp(_a, 0.3); return; }
   let b = 8, k = -1; for (let i = 0; i < LEGS; i++) if (an.feet[i].sunk > 0.45) { const q = Math.hypot(an.ankle[i].x - tg.pos.x, an.ankle[i].z - tg.pos.z) - (i === f.wk.pick ? 0.7 : 0); if (q < b) { b = q; k = i; } } f.wk.pick = k; if (k >= 0) { _a.lerpVectors(an.ankle[k], an.knee[k], 0.3); m.lerp(_a, 0.4); } else m.lerp(an.face, 0.4);
 }
 
@@ -401,13 +405,13 @@ export function attach(f) {
   const home = () => { f.pos.set(AT.x, heightAt(AT.x, AT.z), AT.z); f.yaw = AT.yaw; e.hy = AT.yaw; };
   home(); Sands.still(false); Sands.asleep(); f.anim.update(1e-3); f.anim.update(2);
   /* for a look at it already down (the jump-in's flag `coast_wreck_tipped`): over as it is made, and it stays so longer */
-  const down = () => { e.awake = true; e.lowAt = f.hp; Sands.rise(); for (const q of f.anim.feet) { q.out = 1; q.set = false; } f.anim.lift = CRAB.stand; f.anim.inn = 0; f.anim.sand = 0.1; f.anim.drag = 0.03; over(f, -1); e.mv.t = MOVES.tip.at - 0.001; e.mv.y0 = 0; e.mv.open = 60; e.tip = 0.99; f.ai = 'fight'; };
+  const down = () => { e.awake = true; e.lowAt = f.hp; Sands.rise(); for (const q of f.anim.feet) { q.out = 1; q.set = false; } f.anim.lift = CRAB.stand; f.anim.inn = 0; f.anim.sand = 0.1; f.anim.drag = 0.03; over(f, -1); e.mv.t = MOVES.tip.at - 0.001; e.mv.y0 = 0; e.mv.open = 45; e.tip = 0.99; f.ai = 'fight'; };
   if (o && o.down) down();
   f.physics = (dt) => { f.pos.x += f.vel.x * dt; f.pos.z += f.vel.z * dt; f.pos.y = Math.max(heightAt(f.pos.x, f.pos.z), -1); f.grounded = true; if (e.awake && !e.tip && !f.dead) deckFloor(f); else noDeck(f); };
   f.onStagger = () => { f.post = 0; }; f.onParried = () => {};
   const part = () => (e.partT === G.t ? e.part : open(f) ? 'soft' : 'shell');
   Object.defineProperty(f, 'armor', { get: () => { const k = part(); return k === 'soft' ? 0 : k[0] === 'l' && k !== 'limb' ? 0.55 : k === 'face' ? (e.tip ? 0.35 : 0.72) : 0.8; }, set() {}, configurable: true });
-  f.centre = (q) => q.copy(open(f) ? f.anim.soft[2] : f.anim.face); f.headPos = (q) => q.copy(f.anim.face);
+  f.centre = (q) => q.copy(f.aimAt || (open(f) ? f.anim.soft[2] : f.anim.face)); f.headPos = (q) => q.copy(f.anim.face);
   const felt = (k, p) => { e.part = k; e.partT = G.t; e.hx = p.x; e.hy_ = p.y; e.hz = p.z; };
   f.within = (x, y, z, pad = 0) => { _d.set(x, y, z); const k = touch(f, _d, pad); if (k) felt(k, _d); return !!k; };
   const rank = (k) => (k === 'soft' ? 4 : k === 'face' ? 2 : k === 'limb' ? 1 : k === 'shell' ? 0 : 3);
