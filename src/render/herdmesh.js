@@ -4,6 +4,7 @@
 // of thirty is two draws, each sheep in a pose of its own. The bodies are actors/farmstock.js, the poses farmposes.js.
 import { lambert, RIM } from './shared.js';
 import { STOCK, buildStock } from '../actors/farmstock.js';
+import { Bodies } from '../actors/bodies.js';
 import { skeleton, MAX_BONES, ROW } from '../actors/farmposes.js';
 
 export const ROWS = 96;
@@ -36,8 +37,15 @@ function materials() {
 }
 export const boneRows = data;
 export const boneSent = () => { bones.value.needsUpdate = true; };
-/* a kind's shape, made the first time it is asked for (some 40 ms the near one): never as a region loads */
+/* a kind's shape, made the first time it is asked for (some 40 ms the near one): never as a region loads. `shapeSoon` has it cut on a thread
+   beside the game (actors/bodies.js; Session 3778), and says whether it has come; where there is no thread it is made here */
 export function shapeOf(kind, far) { const k = kind + (far ? ':far' : ''); if (!made[k]) { const b = buildStock(kind, far); made[k] = b.geo; sk[kind] = sk[kind] || skeleton(b.bones); } return made[k]; }
+const asked = {};
+export function shapeSoon(kind, far, d) {
+  const k = kind + (far ? ':far' : ''); if (made[k]) return true; const q = asked[k] || (asked[k] = { t: performance.now() });
+  if (Bodies.askStock(q, kind, far, d)) { made[k] = q.geo; sk[kind] = sk[kind] || skeleton(q.bones); delete asked[k]; return true; }
+  if (Bodies.dead || q.bad || performance.now() - q.t > 4000) { shapeOf(kind, far); return true; } return false;
+}
 export const isMade = (kind, far) => !!made[kind + (far ? ':far' : '')];
 export function skeletonOf(kind) { if (!sk[kind]) shapeOf(kind, true); return sk[kind]; }
 

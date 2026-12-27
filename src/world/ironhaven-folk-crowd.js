@@ -5,7 +5,7 @@
    for having waited, and `ox, oz`, how far they have stepped aside. Neither lasts, so the day is the same whoever watches.
    Three ways to be seen, by the distance from the eye: a body within `NEAR`, the far figure to `FAR` (`FarFolk`,
    ironhaven-folk-body.js, one instanced mesh for all), and beyond that nothing. A body is made the first time one is wanted, one a
-   frame, and the far figure stands for them until it is ready. Indoors is the only place anyone is put away: a door is a dark opening
+   frame (all at once behind a fade), and the far figure stands for them until it is made and dressed (`People.ready`; Session 3778). Indoors is the only place anyone is put away: a door is a dark opening
    that they walk into, and they are gone behind it */
 import { G, say } from '../game/ctx.js';
 import { heldItem } from '../actors/rig.js';
@@ -17,7 +17,7 @@ import { Guards } from './ironhaven-guards.js';
 import { WAYS, PLACES, PEOPLE, DECKS } from './ironhaven-folk-plan.js';
 import { net, route, along, ease } from './ironhaven-folk-ways.js';
 import { dressed, FarFolk, inks, lookOf, newLook, thing } from './ironhaven-folk-body.js';
-import { peopleOn } from '../actors/people.js';
+import { People, peopleOn } from '../actors/people.js';
 
 export const CROWD = { near: 44, keep: 50, make: 80, far: 300, most: [12, 20, 30], pace: 1.25, slow: 0.85, r: 0.27, start: 7, land: 6, flee: 24, safe: 34, run: 2.4, heard: 13 };
 const HOUR = 100;   /* seconds to an hour of the game's day (render/sky.js) */
@@ -180,6 +180,8 @@ export class Townsfolk {
     this.soldiers();
     /* where each is */
     for (const c of P) {
+      /* one indoors well away, or out and further off than anybody is drawn, is asked where they are eight times a second and not sixty: most of a city is one or the other (Session 3778) */
+      c.idle = !jump && !c.feet && (this.frame + c.i) % 8 !== 0 && (c.hide ? c.d > 90 : !c.fresh && c.d > CROWD.far + 10); if (c.idle) continue;
       const w = c.lead, q = this.place(w || c, hour); if (!q || (w && w.hide)) { c.hide = true; c.near = false; continue; }
       if (jump) { c.late = 0; c.ox = c.oz = 0; c.fresh = true; }
       const bx = c.gx, bz = c.gz; let x = q.x, z = q.z;
@@ -198,32 +200,26 @@ export class Townsfolk {
     let want = null; for (const c of P) if (!c.hide && !c.lead) { const r = c.leg.r; if (!r.eased && (!want || c.d < want.d)) want = c; }
     if (want) { const g = want.leg, A = this.at[g.from]; const r = g.r, y = r.easing ? 0 : this.stand(r.way[0][0], r.way[0][1], A); for (let k = 0; k < 5; k++) { along(r, r.easing ? r.easing.m : 0, _w); if (this.lend(_w.x, _w.z, () => ease(r, zone, y, 0.3, 12))) break; } }
     /* what they are seen as */
-    const most = (this.plan.most || CROWD.most)[G.quality ?? 2], row = P.filter((c) => !c.hide && c.d < CROWD.make).sort((a, b) => a.d - b.d); let made = 0, n = 0;
+    const most = (this.plan.most || CROWD.most)[G.quality ?? 2], row = P.filter((c) => !c.hide && c.d < CROWD.make).sort((a, b) => a.d - b.d); let made = 0, n = 0; const dark = People.dark();
     for (const c of P) c.want = false;
-    for (const c of row) { if (n >= most) break; if (!c.rig && !made) { this.make(c); made = 1; } if (c.d < (c.near ? CROWD.keep : CROWD.near) && c.rig) { c.want = true; n++; } }
+    for (const c of row) { if (n >= most) break; if (!c.rig && ((!made && !People.laid) || dark)) { this.make(c); made = 1; People.took(); } if (!c.rig) continue; const ready = c.near || People.ready(c.rig, c.d); if (c.d < (c.near ? CROWD.keep : CROWD.near)) { c.want = ready; n++; } }
     this.far.begin(); let shown = 0; const newOn = this.farNew = peopleOn();   /* (the far figure agrees with the near body it becomes) */
     for (const c of P) {
-      if (c.hide) { this.stow(c); c.fresh = true; continue; }
+      if (c.hide) { this.stow(c); c.fresh = true; continue; } if (c.idle) { shown++; continue; }
       const x = c.gx + c.ox, z = c.gz + c.oz;
       if (c.fresh) { c.y = this.footing(c, x, z, null); c.ty = c.y; c.yaw = this.heading(c, x, z); }
       else if ((this.frame + c.i) % (c.d < 14 ? 1 : c.want ? 3 : 8) === 0) c.ty = this.lend(x, z, () => this.footing(c, x, z, c.y));
       c.y = c.fresh ? c.ty : damp(c.y, c.ty, 12, dt); c.pos.set(x, c.y, z);
       c.yaw = c.fresh ? c.yaw : dampAngle(c.yaw, this.heading(c, x, z), c.there ? 3 : 7, dt); c.fresh = false; shown++;
       if (c.o.lantern && night > 0.05) this.carryLamp(c);
-      if (c.want) this.lend(x, z, () => this.body(c, dt, p, night)); else { this.stow(c); if (c.d < CROWD.far) this.far.put(x, c.y + (this.seat(c) || 0), z, c.yaw, c.phase, c.stride, newOn ? c.inkNew || (c.inkNew = inks(c.look, newLook(c.id, c.look))) : c.ink, this.seat(c) !== null); }
+      if (c.want) this.lend(x, z, () => this.body(c, dt, p, night)); else { this.stow(c); if (c.d < CROWD.far) { const h = this.seat(c); this.far.put(x, c.y + (h || 0), z, c.yaw, c.phase, c.stride, newOn ? c.inkNew || (c.inkNew = inks(c.look, newLook(c.id, c.look))) : c.ink, h !== null); } }
     }
     this.far.end(); this.shown = shown; this.bodies = n; if (this.lamp && !this.lit) this.lamp.y = -999;
     for (const a of this.ajar) { if (!a.d) continue; a.k = damp(a.k, a.want, a.want > a.k ? 5 : 3.5, dt); if (!a.want && a.k < 0.02) { a.d = null; a.g.visible = false; continue; } a.g.visible = true; const t = a.k * 1.35; a.leaf.scale.set(a.d.w * Math.max(0.04, Math.cos(t)), a.d.h, 1); a.leaf.material.color.multiplyScalar(1); a.want = 0; }
   }
-  /* `Zone.groundAt` looks through every floor of the city, nearly three thousand of them, each time a foot is set down: with thirty bodies that
-     was two thirds of what the crowd cost. So while one of them is stepped the zone is lent only the floors about them, found
-     for a square of ground at a time and looked for again every few seconds (a floor may move), and has its own back after */
-  about(x, z) {
-    const all = this.zone.floors, k = Math.floor(x / 8) + ',' + Math.floor(z / 8), S = this.squares || (this.squares = new Map()); let q = S.get(k);
-    if (!q || q.n !== all.length || Math.abs(this.t - q.t) > q.keep) { const cx = Math.floor(x / 8) * 8 + 4, cz = Math.floor(z / 8) * 8 + 4; q = { n: all.length, t: this.t, keep: 3 + (S.size % 7) * 0.4, list: all.filter((f) => Math.abs(cx - f.x) <= f.r + 7 && Math.abs(cz - f.z) <= f.r + 7) }; S.set(k, q); }
-    return q.list;
-  }
-  lend(x, z, fn) { const Z = this.zone, all = Z.floors, few = this.about(x, z); Z.floors = few; try { return fn(); } finally { Z.floors = all; } }
+  /* (A zone was lent the floors about one place while something was asked of it there, when `groundAt` looked through every floor of the
+     city. It has known its floors by their squares since Session 3580, and finding the ones to lend was by then the dearer: Session 3778) */
+  lend(x, z, fn) { return fn(); }
   /* the floor under a place, for one who has not walked to it: a doorway's own, a deck's, or the land's and what lies just over it */
   stand(x, z, A) { if (A && A.y !== undefined) return A.y; for (const d of this.plan.DECKS) if (x > d[0] && x < d[1] && z > d[2] && z < d[3]) return this.zone.groundAt(x, z, d[4]);
     const y = this.zone.groundAt(x, z, heightAt(x, z) + 1.4), v = _s; v.x = x; v.z = z; this.zone.resolve(v, 0.2, y, 1.5); if (Math.hypot(v.x - x, v.z - z) < 0.2) return y;
@@ -312,7 +308,7 @@ export class Townsfolk {
      keeps what they have until another is clearly nearer */
   finery() {
     const [whole, mid] = [[1, 3], [2, 4], [2, 5]][G.quality ?? 2], L = this.people.filter((c) => c.near && c.rig).sort((a, b) => a.d * (1 - 0.1 * (a.rig.detail || 0)) - b.d * (1 - 0.1 * (b.rig.detail || 0)));
-    for (let i = 0; i < L.length; i++) { const c = L[i]; c.rig.detail = i < whole && c.d < 12 ? 2 : i < whole + mid && c.d < 24 ? 1 : 0; }
+    for (let i = 0; i < L.length; i++) { const c = L[i]; c.rig.detail = i < whole && c.d < 12 ? 2 : i < whole + mid && c.d < 24 ? 1 : 0; c.rig.soon = i <= whole && c.d < 18 ? 2 : i < whole + mid + 3 && c.d < 34 ? 1 : 0; }
   }
 
   body(c, dt, p, night) {

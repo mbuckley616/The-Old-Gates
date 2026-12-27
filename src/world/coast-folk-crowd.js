@@ -109,7 +109,7 @@ export class Coastfolk extends Townsfolk {
   }
   place(c, hour) {
     if (this.spare(c)) return null;
-    if (c.rough && c.d < 180) { c.rough = false; c.fresh = true; }
+    if (c.rough && c.d < 180 && (!this.found || this.leap)) { this.found = true; c.rough = false; c.fresh = true; }   /* (their way is gone over for its floors: one of them a frame; Session 3778) */
     const s = c.stay; if (!s) { const q = super.place(c, hour); /* past midnight whoever is still on a long way home is in, unless you are there to see them vanish */ if (q && !c.o.lantern && !c.o.sway) { if (within(hour, [0.4, 5])) c.abed = c.abed || this.leap || !(c.d < SEEN); else c.abed = false; if (c.abed) q.hide = true; } if (q && c.o.sway && !q.there && !q.hide && q.left > 2 && q.m > 2) { const k = 0.4 * Math.sin(this.t * 0.8); q.x += q.dz * k; q.z -= q.dx * k; } return q; }
     const want = within(hour, s.at) && !(s.nap && within(hour, [13, 15])), q = c.slot || (c.slot = { k: 0, raw: 0, dx: 0, dz: 0, m: 99, left: 0, r: REST, there: true }), S = c.place;
     if (c.in === null || this.leap || !(c.d < SEEN)) c.in = want;
@@ -125,7 +125,7 @@ export class Coastfolk extends Townsfolk {
      and one who goes with another goes or stays with them */
   spare(c) { const q = G.quality ?? 2; return q < 2 && !(c.stay && !c.stay.nap) && !c.o.lantern && !c.o.sway && ((c.i * 7) % 12) >= (q ? 9 : 6); }
   update(dt) {
-    const h = G.sky.hour, Q = G.quality ?? 2; if (Q !== this.was) { this.was = Q; this.hour = -1; } this.leap = this.hour < 0 || Math.abs(((h - this.hour + 36) % 24) - 12) > 0.05; super.update(dt); this.doves.update(dt, this.root.visible && G.sky.hour > 6.2 && G.sky.hour < 19.4);
+    this.found = false; const h = G.sky.hour, Q = G.quality ?? 2; if (Q !== this.was) { this.was = Q; this.hour = -1; } this.leap = this.hour < 0 || Math.abs(((h - this.hour + 36) % 24) - 12) > 0.05; super.update(dt); this.doves.update(dt, this.root.visible && G.sky.hour > 6.2 && G.sky.hour < 19.4);
     this.finery();
   }
   /* the floor under one who is seen on their way for the first time: found by going over it from where they set out, since much here is built
