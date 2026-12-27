@@ -134,5 +134,7 @@ export function growing() {
 /* its ground: bare earth under all that stands (the game's own grass keeps off that), grass left in the hay meadows */
 export function tilled(T) {
   T.g.save(); T.g.globalCompositeOperation = 'multiply'; T.fill([[-446, -760], [240, -760], [240, 770], [-446, 770]], '#ffff00', 0); T.g.restore();
+  /* late summer: a little of a crop's gold in all the plain's own grass, near and far alike */
+  T.fill([[-306, -738], [216, -738], [216, 742], [70, 742], [66, 480], [-306, 474]], '#000038', 9);
   for (const s of STRIPS) if (s.kind !== CROP.meadow) T.fill(outline(s), s.kind === CROP.plough ? '#a00000' : '#780000', 0);
 }
