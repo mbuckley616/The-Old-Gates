@@ -2,14 +2,14 @@
    land its height. Metres, [x, z], north -z. What the plain is drawn from (its crops, hedges, trees, paint and solids)
    is all worked out of the tables here, so the picture from the cliff and the hedge one walks into are the same field.
    Every number is a first guess and every name a draft */
-import { rng, lerp, sat } from '../core/util.js';
+import { rng, lerp, sat, spline } from '../core/util.js';
 import { ROADS, MILLS, HAMLETS, FIELDS, seg, polyD } from './coast-plan.js';
 
 /* ---------------- the crops ----------------
    `k`: how often, against the others. `tall` metres. What each looks like is in coast-plain-crops.js, by the same number */
 export const CROP = { none: 0, wheat: 1, barley: 2, green: 3, flax: 4, plough: 5, stubble: 6, lavender: 7, meadow: 8, beans: 9 };
 export const TALL = [0, 0.95, 0.8, 0.55, 0.6, 0.07, 0.1, 0.55, 0.12, 0.65];
-const MIX = [['wheat', 7.4], ['barley', 3.4], ['green', 1.9], ['flax', 1.1], ['plough', 1.5], ['stubble', 1.5], ['beans', 1.3], ['meadow', 1.2]];
+const MIX = [['wheat', 7.4], ['barley', 3.4], ['green', 1.9], ['plough', 1.5], ['stubble', 1.5], ['beans', 1.3], ['meadow', 1.2]];
 
 /* ---------------- the fields ----------------
    Each block of ploughland lies between two lines: `a`, along a road or a track, and `b`, the far side. It is cut into
@@ -28,7 +28,7 @@ export const BLOCKS = [
   { id: 'd5', a: [[-104, -592], [-50, -612], [22, -608]], b: [[-106, -738], [-40, -742], [20, -744]], only: 'meadow', w: 60, edge: '', open: true },
   { id: 'd7', a: [[62, -590], [140, -668], [200, -718]], b: [[44, -660], [90, -706], [140, -744]], w: 18, edge: 'hedge' },
   /* south of it: the water meadows, then the long fields down to the oak wood */
-  { id: 'e1', a: [[26, -24], [90, 0], [150, 26], [212, 64]], b: [[26, -50], [90, -56], [150, -54], [212, -44]], w: 23, edge: '', mix: ['meadow', 'flax', 'green', 'meadow', 'barley'], open: true },
+  { id: 'e1', a: [[26, -24], [90, 0], [150, 26], [212, 64]], b: [[26, -50], [90, -56], [150, -54], [212, -44]], w: 23, edge: '', mix: ['meadow', 'beans', 'green', 'meadow', 'barley'], open: true },
   { id: 'e2', a: [[-122, 36], [-40, 21], [24, 9], [82, 28]], b: [[-118, 166], [-40, 162], [12, 162], [78, 172]], w: 22, edge: 'wall' },
   { id: 'e3', a: [[98, 34], [150, 59], [212, 97]], b: [[94, 175], [150, 184], [210, 192]], w: 19, edge: 'wall' },
   { id: 'e4', a: [[-114, 184], [-36, 181], [12, 181], [76, 191]], b: [[-104, 320], [-36, 366], [4, 392], [52, 410]], w: 21, edge: '' },
@@ -40,10 +40,18 @@ export const BLOCKS = [
   { id: 'e11', a: [[-138, 348], [-62, 397], [10, 446]], b: [[-150, 458], [-70, 462], [-18, 464]], w: 20, edge: 'hedge' },
   { id: 'e12', a: [[-318, 396], [-240, 372], [-158, 354]], b: [[-318, 460], [-250, 462], [-168, 460]], w: 19, edge: '' },
 ];
-export const VINES = [   /* the first three on the slopes at the scarp's foot, the last behind the press-house hamlet */
+export const VINES = [   /* the first two on the slopes at the scarp's foot, the last behind the press-house hamlet */
   { id: 'v0', poly: [[-418, -470], [-342, -482], [-334, -332], [-410, -322]], yaw: 0.08 }, { id: 'v1', poly: [[-420, 60], [-342, 100], [-380, 190], [-440, 170]], yaw: 0.5 },
-  { id: 'v2', poly: [[-420, -250], [-324, -262], [-316, -170], [-410, -160]], yaw: 1.35 }, { id: 'v3', poly: [[-318, 262], [-226, 246], [-222, 352], [-318, 376]], yaw: 0.05 },
+  { id: 'v3', poly: [[-318, 262], [-226, 246], [-222, 352], [-318, 376]], yaw: 0.05 },
 ];
+/* the ground between the cliff's foot and the ploughland (its box came to this piece with Session 3702 done): pastures
+   walled and grazed, and an orchard in terraces on the slope down to the river */
+export const PASTURES = [
+  { id: 'coast:plain:fold', poly: [[-486, -424], [-430, -432], [-426, -300], [-484, -312]] }, { id: 'coast:plain:upper', poly: [[-464, -738], [-392, -742], [-386, -650], [-452, -640]] },
+  { id: 'coast:plain:water', poly: [[-418, -314], [-332, -322], [-328, -274], [-416, -268]] }, { id: 'coast:plain:south', poly: [[-396, 250], [-338, 184], [-326, 250], [-330, 380], [-406, 372], [-428, 302]] },
+];
+export const TERRACE = { poly: [[-452, -254], [-330, -264], [-322, -178], [-440, -168]], step: 1.6 };
+export const HUT = { x: -438, z: -380, yaw: -2.36 };
 /* the farms' own ways: carts, not coaches */
 export const TRACKS = [
   { pts: [[-131, 176], [-40, 172], [14, 172], [86, 183], [150, 194], [222, 204]], w: 3 },
@@ -59,7 +67,10 @@ export const TRACKS = [
 export const AT = { chapel: { x: -62, z: 266, yaw: 0.34 }, rick: { x: 150, z: 296, yaw: 2.5 }, crow: { x: -214, z: 150, yaw: 0.5 }, shrine: { x: -104, z: -452 },
   thresh: { x: -133, z: -490, r: 7.5 }, pond: { x: -52, z: -574, r: 9.5 }, well: { x: 110, z: 436, yaw: 0.17 }, press: { x: -188, z: 272, yaw: 0.06 }, dove: { x: 196, z: 752 } };
 const KEEP = [...MILLS.map(([x, z]) => ({ x, z, r: 13 })), { ...AT.chapel, r: 13 }, { ...AT.rick, r: 7 }, { ...AT.crow, r: 2.4 }, { ...AT.shrine, r: 7 }, { ...AT.thresh, r: 9.5 }, { ...AT.pond, r: 12.5 }, { ...AT.press, r: 9.5 }, { ...AT.dove, r: 5 }];
-export const RD = [...['plain', 'north', 'bridge', 'bank', 'farms', 'park'].map((k) => ({ pts: ROADS[k], w: k === 'plain' ? 8 : 5 })), ...TRACKS];
+/* a road as the land has it: rounded through its corners */
+export const curve = (pts, step) => spline(pts, step).map((p) => [p.x, p.z]);
+export const RD = [...['plain', 'north', 'bridge', 'bank', 'farms', 'park']
+  .map((k) => ({ pts: curve(ROADS[k], 9), w: k === 'plain' ? 8 : 5 })), ...TRACKS];
 const bounds = RD.map((r) => [Math.min(...r.pts.map((p) => p[0])), Math.max(...r.pts.map((p) => p[0])), Math.min(...r.pts.map((p) => p[1])), Math.max(...r.pts.map((p) => p[1]))]);
 /* metres from the nearest road's or track's edge */
 export const roadD = (x, z) => { let d = 99; for (let i = 0; i < RD.length; i++) { const b = bounds[i]; if (x < b[0] - 30 || x > b[1] + 30 || z < b[2] - 30 || z > b[3] + 30) continue; d = Math.min(d, seg(x, z, RD[i].pts) - RD[i].w / 2); } return d; };
@@ -91,6 +102,8 @@ function cutUp() {
   }
   /* along the road to the city it is standing corn, but for a strip in four, so that corn is what one walks between */
   { const road = ROADS.plain; let i = 0; for (const s of out) if (Math.min(...outline(s).map(([x, z]) => seg(x, z, road))) < 15 && i++ % 4 !== 3) { s.name = i % 3 ? 'wheat' : 'barley'; s.kind = CROP[s.name]; } }
+  /* flax in flower is two narrow strips in the whole plain: more, and from the cliff they were taken for ponds */
+  for (const id of ['c1', 'e3']) { const s = out.filter((q) => q.block === id && q.s1 === 1 && Math.min(...outline(q).map(([x, z]) => seg(x, z, ROADS.plain))) > 30).sort((a, b) => a.wide - b.wide)[0]; if (s) { s.kind = CROP.flax; s.name = 'flax'; } }
   /* the corn the chapel stands in, the stubble the hollow rick stands on and the field that needs its scarecrow are what they must be */
   for (const [q, k] of [[AT.chapel, 'wheat'], [AT.rick, 'stubble'], [AT.crow, 'barley']]) for (const s of out) if (polyD(q.x, q.z, outline(s)) < 11) { s.kind = CROP[k]; s.name = k; }
   return out;
@@ -113,6 +126,8 @@ function bounded() {
     /* and between some of its strips */
     for (const s of STRIPS) if (s.block === B.id && s.s0 === 0 && s.t0 > 0.05 && R() < 0.42) { const t = s.t0 - 1.1 / ((P.a.len + P.b.len) / 2); run(P.at(0, t), P.at(1, t), 'hedge', R, (u) => P.at(u, t)); }
   }
+  /* the pastures under the cliff: a wall round each, with a way in on two of its sides */
+  for (const p of PASTURES) for (let i = 0; i < p.poly.length; i++) { const a = p.poly[i], b = p.poly[(i + 1) % p.poly.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), R = rng(p.id + i), at = (t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)]; const g = i % 2 ? [0.5 - 2.6 / l, 0.5 + 2.6 / l] : null; const go = (t0, t1) => { const n = Math.max(1, Math.round((t1 - t0) * l / 6)), pts = []; for (let k = 0; k <= n; k++) { const q = at(lerp(t0, t1, k / n)), w = k && k < n ? R.range(-0.4, 0.4) : 0; pts.push([q[0] + w * (b[1] - a[1]) / l, q[1] - w * (b[0] - a[0]) / l]); } out.push({ kind: 'wall', pts }); }; if (g) { go(0, g[0]); go(g[1], 1); } else go(0, 1); }
   return out.filter((r) => r.pts.length > 1);
 }
 export const BOUNDS = bounded();
@@ -121,7 +136,7 @@ export const BOUNDS = bounded();
    [x, z, kind, size, turn]: poplars along the road to the city, the orchards in rows, and one here and there in a hedge */
 function planted() {
   const out = [], R = rng('coast:plain:trees'), put = (x, z, kind, k) => out.push([x, z, kind, k, R() * 6.283]);
-  { const road = along(ROADS.plain), n = Math.floor(road.len / 11.5); for (let i = 1; i < n; i++) { const a = road.at(i / n), b = road.at((i + 0.05) / n), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; for (const s of [-1, 1]) { const x = a[0] - (b[1] - a[1]) / l * s * 8.4, z = a[1] + (b[0] - a[0]) / l * s * 8.4; if (x < 100 && roadD(x, z) > 2.2) put(x, z, 'poplar', R.range(0.86, 1.14)); } } }
+  { const road = along(curve(ROADS.plain, 3)), n = Math.floor(road.len / 11.5); for (let i = 1; i < n; i++) { const a = road.at(i / n), b = road.at((i + 0.05) / n), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; for (const s of [-1, 1]) { const x = a[0] - (b[1] - a[1]) / l * s * 8.4, z = a[1] + (b[0] - a[0]) / l * s * 8.4; if (x < 44 && roadD(x, z) > 2.2) put(x, z, 'poplar', R.range(0.84, 1.16)); } } put(56, -424.5, 'poplar', 1.14); put(56, -395.5, 'poplar', 1.1); }   /* none within 45 m of the arch, and the last pair stand wide, to frame it */
   /* two short lines of them where a lane leaves the farms' road, and round the last hamlet from the sea's wind */
   for (const [a, b, n] of [[[-149, 60], [-141, 176], 11], [[84, 182 - 6], [214, 198 - 5], 12], [[142, 754], [212, 758], 9], [[-134, -318], [-126, -412], 9]]) for (let i = 0; i <= n; i++) { const x = lerp(a[0], b[0], i / n), z = lerp(a[1], b[1], i / n); if (roadD(x, z) > 1.4) put(x, z, 'poplar', R.range(0.7, 0.95)); }
   for (const B of BLOCKS) if (B.only === 'orchard') { const P = patch(B), long = Math.hypot(P.at(0, 0.5)[0] - P.at(1, 0.5)[0], P.at(0, 0.5)[1] - P.at(1, 0.5)[1]), n = Math.round(P.a.len / 7), m = Math.round(long / 7); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const p = P.at((j + 0.5) / m, (i + 0.5) / n); if (!kept(p[0], p[1], 2) && R() > 0.06) put(p[0] + R.range(-0.5, 0.5), p[1] + R.range(-0.5, 0.5), 'apple', R.range(0.4, 0.52)); } }

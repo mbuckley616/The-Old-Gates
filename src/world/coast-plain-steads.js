@@ -34,7 +34,7 @@ export const POND_Y = -0.42;
 /* ---------------- small things of a farm, each at a place, turned ----------------
    (M, zone, x, z, yaw): drawn standing on the land and solid as drawn */
 const box = (zone, x, z, yaw, u, w, hx, hz, lo, hi) => { const c = Math.cos(yaw), s = Math.sin(yaw), y = H(x, z); zone.box(x + u * c + w * s, z - u * s + w * c, hx, hz, yaw, y + lo, y + hi); };
-const THINGS = {
+export const THINGS = {
   hay(M, zone, x, z, yaw, k = 1) { const y = H(x, z); M.at(x, y - 0.1, z, yaw).ink(k === 2 ? STRAW : HAY, SURF.thatch, 0.1); M.drum(0, 0, 0, 1.15, 1.35, 0.7, 9, false, 0.7).drum(0, 0.7, 0, 1.35, 0.95, 0.75, 9, false, 0.95).drum(0, 1.45, 0, 0.95, 0.12, 0.6, 9, true, 1).ink(OAK, SURF.wood, 0.1).box(0, 2.1, 0, 0.035, 0.35, 0.035); zone.circle(x, z, 1.15, y - 1, y + 1.55); },
   stook(M, zone, x, z, yaw) { const y = H(x, z); M.at(x, y - 0.05, z, yaw).ink(STRAW, SURF.thatch, 0.14); M.drum(0, 0, 0, 0.62, 0.2, 0.75, 7, false, 0.6).ink(STRAW2, SURF.thatch, 0.1).drum(0, 0.72, 0, 0.2, 0.24, 0.1, 7, false).ink(STRAW, SURF.thatch, 0.14).drum(0, 0.8, 0, 0.2, 0.46, 0.32, 7, true, 1); zone.circle(x, z, 0.4, y - 1, y + 1); },
   cart(M, zone, x, z, yaw, load) { const y = H(x, z); M.at(x, y, z, yaw).ink(OAK, SURF.wood, 0.12).box(0, 0.86, 0, 0.72, 0.05, 1.35).box(-0.72, 1.12, 0, 0.04, 0.24, 1.35).box(0.72, 1.12, 0, 0.04, 0.24, 1.35).box(0, 1.12, -1.35, 0.72, 0.24, 0.04).box(-0.45, 0.8, 2.1, 0.045, 0.045, 1.0).box(0.45, 0.8, 2.1, 0.045, 0.045, 1.0).ink(OLD, SURF.wood, 0.1).box(0, 0.62, -0.1, 0.92, 0.06, 0.06);

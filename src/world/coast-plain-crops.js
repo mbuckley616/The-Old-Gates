@@ -40,7 +40,7 @@ vec3 cropCol(float k, float t, vec3 n, float r){
   if (k < 1.5) { top = mix(vec3(0.6, 0.39, 0.075), vec3(0.74, 0.52, 0.13), n.x); low = vec3(0.3, 0.23, 0.06); }
   else if (k < 2.5) { top = mix(vec3(0.62, 0.5, 0.19), vec3(0.74, 0.63, 0.29), n.x); low = vec3(0.3, 0.27, 0.09); }
   else if (k < 3.5) { top = mix(vec3(0.1, 0.19, 0.035), vec3(0.17, 0.25, 0.05), n.x); low = vec3(0.05, 0.11, 0.02); }
-  else if (k < 4.5) { top = mix(vec3(0.15, 0.19, 0.27), vec3(0.22, 0.26, 0.35), n.x); low = vec3(0.09, 0.17, 0.06); }
+  else if (k < 4.5) { top = mix(vec3(0.13, 0.2, 0.1), vec3(0.27, 0.3, 0.34), smoothstep(0.3, 0.62, n.x)); low = vec3(0.09, 0.17, 0.06); }
   else if (k < 5.5) { top = mix(vec3(0.15, 0.085, 0.045), vec3(0.23, 0.135, 0.075), n.x); low = top * 0.6; }
   else if (k < 6.5) { top = mix(vec3(0.46, 0.34, 0.13), vec3(0.58, 0.45, 0.19), n.x); low = vec3(0.3, 0.22, 0.09); }
   else if (k < 7.5) { top = vec3(0.26, 0.16, 0.42); low = vec3(0.12, 0.17, 0.08); }
@@ -133,8 +133,5 @@ export function growing() {
 }
 /* its ground: bare earth under all that stands (the game's own grass keeps off that), grass left in the hay meadows */
 export function tilled(T) {
-  T.g.save(); T.g.globalCompositeOperation = 'multiply'; T.fill([[-446, -760], [240, -760], [240, 770], [-446, 770]], '#ffff00', 0); T.g.restore();
-  /* late summer: a little of a crop's gold in all the plain's own grass, near and far alike */
-  T.fill([[-306, -738], [216, -738], [216, 742], [70, 742], [66, 480], [-306, 474]], '#000038', 9);
   for (const s of STRIPS) if (s.kind !== CROP.meadow) T.fill(outline(s), s.kind === CROP.plough ? '#a00000' : '#780000', 0);
 }
