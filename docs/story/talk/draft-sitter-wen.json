@@ -1,0 +1,648 @@
+{
+ "name": "Wen, Orla’s daughter",
+ "title": "Draft, 27 Dec. A narrow house in Ironhaven’s Low Town, with a room at the top that looks over the city wall to the lake. You can meet her before Orla or after.",
+ "kind": "draft",
+ "order": 122,
+ "build": "",
+ "at": "2026-12-27T22:00:00.000Z",
+ "src": "docs/story/talk/draft-sitter-wen.json",
+ "starts": [
+  {
+   "when": "The first time, before you have said it woke or eaten the soup",
+   "to": "first"
+  },
+  {
+   "when": "She has asked you, and Orla has not come",
+   "to": "back"
+  },
+  {
+   "when": "You said nothing to Orla",
+   "to": "gone"
+  },
+  {
+   "when": "You said nothing to Orla: later visits",
+   "to": "lodger"
+  },
+  {
+   "when": "You told Orla",
+   "to": "boots"
+  },
+  {
+   "when": "You told Orla: later visits",
+   "to": "table"
+  }
+ ],
+ "nodes": {
+  "first": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She is cutting the crusts off a child’s bread, and eating them herself."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "If it’s about the room, it isn’t to let. It’s my mother’s."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Where is your mother?",
+     "to": "mother",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Orla? By the lake?",
+     "to": "know",
+     "when": "you have met Orla",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "mother": {
+   "say": [
+    {
+     "when": "New",
+     "text": "On the lake shore, minding a stone. She went when I was eight, and said it wouldn’t be long.\n\nMy youngest thinks his grandmother is a lake. I say Gran, and he points."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Have you been to see her?",
+     "to": "been",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What do you want done?",
+     "to": "ask",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "know": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Then you’ve had the soup."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Have you been to see her?",
+     "to": "been",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What do you want done?",
+     "to": "ask",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "been": {
+   "say": [
+    {
+     "when": "New",
+     "text": "I went every week. Then I went every month. She gives you soup, and you come home."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What do you want done?",
+     "to": "ask",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "ask": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Bring her home. I’ve kept that room eleven years. There’s a man has asked for it twice, and he’d pay, and I’ve three to feed. I can’t say no to him much longer."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ll ask her.",
+     "to": "go",
+     "when": "",
+     "does": [
+      "The errand begins"
+     ],
+     "act": false
+    },
+    {
+     "label": "What if she won’t come?",
+     "to": "wont",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Not today.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "wont": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Then come and tell me so. She never does."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ll ask her.",
+     "to": "go",
+     "when": "",
+     "does": [
+      "The errand begins"
+     ],
+     "act": false
+    },
+    {
+     "label": "Not today.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "go": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Say I’ve had the chimney swept. No. Don’t say that. Just ask her."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "back": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She looks behind you first."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Did she say one more winter?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Yes.",
+     "to": "said",
+     "when": "you asked Orla",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I haven’t asked her yet.",
+     "to": "notyet",
+     "when": "you have not",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll go back to her.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "said": {
+   "say": [
+    {
+     "when": "New",
+     "text": "She said it when I was married. She said it when each of these was born.\n\nThe man’s been again. I told him I’d tell him."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ll go back to her.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "notyet": {
+   "say": [
+    {
+     "when": "New",
+     "text": "No. It’s a long way to walk to be told no."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "gone": {
+   "say": [
+    {
+     "when": "New · you have met her",
+     "text": "If it’s about the room, it’s gone.\n\nOh. It’s you. Did she say when?"
+    },
+    {
+     "when": "New · you have never met her",
+     "text": "If it’s about the room, it’s gone."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "One more winter.",
+     "to": "let",
+     "when": "you have met her",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You shake your head.)",
+     "to": "let",
+     "when": "you have met her",
+     "does": [],
+     "act": true
+    },
+    {
+     "label": "Whose was it?",
+     "to": "whose",
+     "when": "you have never met her",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "whose": {
+   "say": [
+    {
+     "when": "New",
+     "text": "My mother’s. She never saw it."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "let": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Yes.\n\nHe pays on Hearthday. He’s very quiet. He keeps the shutter closed; he says the light off the water wakes him."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "She’s well.",
+     "to": "well",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "well": {
+   "say": [
+    {
+     "when": "New",
+     "text": "She always is."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "lodger": {
+   "tell": [
+    {
+     "when": "",
+     "text": "A man you don’t know goes up the stair with a candle, and shuts the door at the top."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "That’s him. He’s no trouble."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "boots": {
+   "tell": [
+    {
+     "when": "",
+     "text": "Orla is at the table with a small boy on her knee. She has her back to the window. She does not look round."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "You’re the one with the dry boots."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "How is she?",
+     "to": "how",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "She told you, then.",
+     "to": "told",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You say something to Orla.)",
+     "to": "orla",
+     "when": "",
+     "does": [],
+     "act": true
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "told": {
+   "say": [
+    {
+     "when": "New",
+     "text": "She told me about the boots. I’ve had nothing else."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "How is she?",
+     "to": "how",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’m glad she’s home.",
+     "to": "glad",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You say something to Orla.)",
+     "to": "orla",
+     "when": "",
+     "does": [],
+     "act": true
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "how": {
+   "say": [
+    {
+     "when": "New",
+     "text": "She’s been all through my kitchen. It seems I’ve never made a soup in my life."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’m glad she’s home.",
+     "to": "glad",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You say something to Orla.)",
+     "to": "orla",
+     "when": "",
+     "does": [],
+     "act": true
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "glad": {
+   "say": [
+    {
+     "when": "New · she asked you to bring her",
+     "text": "I asked you to bring her. I didn’t ask you how."
+    },
+    {
+     "when": "New · she never asked you",
+     "text": "She came in at that door with a tin under her arm and asked me where the salt was."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You say something to Orla.)",
+     "to": "orla",
+     "when": "",
+     "does": [],
+     "act": true
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "orla": {
+   "tell": [
+    {
+     "when": "",
+     "text": "The boy looks at you, and points at the window. “That’s a lake,” Orla tells him. “Eat your egg.”"
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Leave her a while."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "table": {
+   "tell": [
+    {
+     "when": "",
+     "text": "Orla is showing the boy how to fold a blanket. She sees you, and goes on folding."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "She went up to that window the first night, and turned the bed round."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You say something to Orla.)",
+     "to": "orla2",
+     "when": "",
+     "does": [],
+     "act": true
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "orla2": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She folds the blanket in half, and in half again."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "She heard you."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  }
+ }
+}
