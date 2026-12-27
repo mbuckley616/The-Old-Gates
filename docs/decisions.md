@@ -6,6 +6,29 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The mine's owners, and the wolves by the rockfall (systems, 2026-12-27, 18:17 and 18:18 UTC; taps on their cards)
+**Did you notice them coming, and is being caught up there fun?** (`looks/3742-mine`: the old mine's three outlaws.) **Michael:** yes, no note.
+*So:* the mine stands as it is.
+**Is waiting for them to pass fun, and is it clear that the rocks are safe?** (`looks/3743-wolves`.) **Michael:** Not right. "They're all
+walking in a straight line / are phasing into one another. They should spread out a bit more, and move  more organically." *Done:* Session 3792.
+### What he passed and sent back on the evening of 27 Dec (local; taps between 18:29 and 18:58 UTC)
+**Passed, no note:** the cliff road and the falls (`3702`), the palace gardens (`3705`), the broken bridge and its island (`3706`), the children (`3707`), the loose cloak
+and the sprint every way in a glide (`3711`), the capital's four quarters (`3719`), the farms and Portclare (`3724`).
+**The palace on the bridge** (`3704`). **Michael:** not yet: "The Guardroom(s?) have some holes in the walls/floors near the doorways to exit them". *In hand:* Session 3795.
+**The Sky Leviathan** (`3709`). **Michael:** not yet: "Feels good, like the fact that it can chase you anywhere now. I think it would be cool if we could add more of a rumble / more volume / more bass and lower pitch to the leviathan's sounds to make it more frightening.
+Also, while it's grounded, it should try to whip it's head back at you and bite you every 3-5 seconds, depending on which side you're on. It should also be more obvious when it's about to be grounded - when the second wing is hit, the whole leviathan should react with a flinch/wobble that shows it's in pain, and there should be more of a 'thud' as it lands." *In hand:* Session 3793.
+**The broken gate and the sea rock** (`3714`). **Michael:** not yet: "There is a stone at the top of the climb that blocks you from climbing the last stair. You can jump through it, but it looks like it would obstruct you. Also - for the sea rock, the gulls should scatter as you approach/land." *In hand:* Session 3795.
+**The wreck that gets up** (`3715`). **Michael:** not yet: "I like the difficulty of this, but a few thoughts:
+1. I tipped it over once, could not figure out how to do it again. (I don't know that that's a bad thing).
+2. The top deck was a little finnicky, especially as the fight started. I jumped on top as it was rising, and I fell straight through the deck." *In hand:* Session 3796.
+**Ships you can land on** (`3726`). **Michael:** not yet: "There is an invisible ceiling here - I smashed my head against it when trying to superjump." *In hand:* Session 3795, with every other such ceiling.
+**The white quarry and its tunnel** (`3727`). **Michael:** not yet: "Door to the barge tunnel looks wrong. Only one door is showing." *In hand:* Session 3795.
+**The hollow tower** (`3728`). **Michael:** not yet: "I jumped to the outstretched plank at the top, but it was impossible to enter there." *In hand:* Session 3795.
+**The Coast's music** (`3733`). **Michael:** not yet: "I think the music needs to be a bit more epic and bold. It should feel exciting to be there - this feels a bit too prim and proper. I don't mind the music for the Poor Port though. The capital by day / by night, and where the country opens need to be revisited." *In hand:* Session 3794.
+**The city by night** (`3735`). **Michael:** not yet: "The vendor i spawned near for the great street at night was completely stuck inside of a white block. They also could not be interacted with, half expected them to sell fruit. Also, the cutoff distance of what people to fully render vs not fully render feels to short - I am maybe 20 feet from them before they start changing from vague shapes to defined people. Could we spread more of the traffic to the large plaza at the end of the great street? That feels oddly empty of people - only do that if it would improve performance though!
+
+Also - when approaching from the cliff, there are a few trees on top of the road/path." *In hand:* the people, Session 3797; selling, Session 3798, for every seller in the game; the trees, Session 3795.
+
 ### The first act played (local, 2026-12-27, 18:06 UTC; *Not right*, with eight notes, on `looks/3700-act-one`)
 **Does it hold together well enough to open in the real game?** **Michael:** "Adding notes here from playtest:
 1. Corwin acts like Aldric is some cryptic figure, but in Ironhaven, he's the centerpiece of the city. I think we need to account for that.
