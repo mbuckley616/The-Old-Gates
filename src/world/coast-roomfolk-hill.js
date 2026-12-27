@@ -26,10 +26,13 @@ export const HILL = {
     places: {
       spit: [10.35, 88.85, N, 'crank', { y: K }], oven: [-0.75, 91.9, W, 'tongs', { y: K }], oven2: [-0.75, 94.3, W, 'tongs', { y: K }], cut: [6.2, 94.0, N, 'gut', { y: K, T: 0.92 }], cut2: [7.8, 91.5, S, 'gut', { y: K, T: 0.92 }], knead: [4.6, 94.0, N, 'wipe', { y: K, T: 0.92 }], pot: [14.6, 88.25, N, 'stir', { y: K }],
       up: [16.6, 97.8, E, 'heave', { y: K, gives: 1 }], down: [11.6, 95.4, S, 'heave', { y: K, takes: 1 }], sweep: [0.8, 98.6, E, 'sweep', { y: K }], sink: [1.6, 100.1, S, 'wipe', { y: K, T: 0.95 }], sit0: [7.47, 98.4, N, 'eat', { y: K, h: 0.46, T: 0.76 }], sit1: [9.62, 98.5, N, 'talk', { y: K, h: 0.46, T: 0.76 }],
+      dish: [9.3, 92.8, W, 'tray', { y: K }], out: [18.8, 100.4, S, 'tray', { y: K }], dish2: [5.4, 91.4, S, 'tray', { y: K }], range: [13.4, 88.5, N, 'tray', { y: K }],
     },
     people: [
       ['cook', [[5, 13.8, ['spit', 44, 'pot', 16]], [16, 22, ['spit', 44, 'pot', 16]]]], ['baker1', [[3, 14, ['oven', 18, 'knead', 30, 'oven2', 14]]]], ['cook2', [[6, 14, ['cut', 40, 'pot', 14]], [16.4, 21, ['cut', 40, 'pot', 14]]]], ['maid2', [[7, 13.6, 'cut2'], [16.8, 20.6, 'cut2']]],
       ['porter1', [[6, 12.6, ['up', 6, 'down', 6]], [16.6, 19, ['up', 6, 'down', 6]]]], ['scullion', [[6.6, 14.8, ['sink', 34, 'sweep', 18]], [17, 22.8, ['sink', 34, 'sweep', 18]]]], ['footman1', [[11, 11.9, 'sit1'], [22, 23.2, 'sit1']]], ['nurse1', [[11, 11.8, 'sit0'], [21.8, 23, 'sit0']]],
+      /* and somebody always crossing with a dish */
+      ['footman2', [[6.8, 14.4, ['dish', 5, 'out', 5]], [16.8, 22.2, ['dish', 5, 'out', 5]]], { carry: 'tray' }], ['washer1', [[7.4, 14, ['range', 6, 'dish2', 6]], [17, 21.8, ['range', 6, 'dish2', 6]]], { carry: 'tray' }], ['scullion', [[6.2, 13, ['out', 6, 'range', 7]], [18, 21.4, ['out', 6, 'range', 7]]], { carry: 'tray' }],
     ],
   },
   'coast-guardroom': {
@@ -60,12 +63,12 @@ export const HILL = {
     places: { bench: [0, 5.55, S, 'oil', { T: 0.92 }], bench2: [-1.1, 5.55, S, 'tally'], sweep: [-3.6, -1.6, N, 'sweep'], stand: [3.2, 2.6, look(3.2, 2.6, 0, 0), 'back'] },
     people: [['mage3', [[8, 13.2, ['bench', 50, 'stand', 20]], [17, 24, ['bench', 50, 'stand', 20]], [0, 3, ['stand', 34, 'bench', 40]]]], ['novice', [[7, 8.6, 'sweep'], [18, 20, 'bench2']]]],
   },
-  /* Mass is at seven and at six; the rest of the day it belongs to whoever comes in */
+  /* Prayers are at seven and at six (the morning and the evening office); the rest of the day it belongs to whoever comes in */
   'coast-church': {
-    talk: { half: 20, room: 0.05, hall: 0.7, vol: 0.45, only: 'prayer', at: new Set(['pray', 'lap']), share: 0.45, near: 99 },
+    talk: { half: 20, room: 0.05, hall: 0.7, vol: 0.45, only: 'prayer', at: new Set(['rail', 'lap', 'office']), share: 0.45, near: 99 },
     places: {
-      altar: [27.6, 0, E, 'pray', { y: 0.51 }], steps: [18.2, 1.8, W, 'back'], lamps: [17.6, -4.6, E, 'taper', { reach: 1.6 }], broom: [-20, 0.6, E, 'sweep'], broom2: [-2, -0.6, E, 'sweep'], broom3: [10, 0.4, W, 'sweep'], porch: [-29, 2.8, W, 'stand'],
-      ...Object.fromEntries([[-9.5, 2.8], [-9.5, 3.7], [-9.5, 5], [-9.5, -3], [-9.5, -4.6], [-14.7, 3], [-14.7, -3.4], [-14.7, -4.6]].map(([x, z], i) => ['p' + i, [x, z, E, i === 4 || i === 7 ? 'lap' : 'pray', { h: 0.45 }]])),
+      altar: [27.6, 0, E, 'office', { y: 0.51 }], steps: [18.2, 1.8, W, 'back'], lamps: [17.6, -4.6, E, 'taper', { reach: 1.6 }], broom: [-20, 0.6, E, 'sweep'], broom2: [-2, -0.6, E, 'sweep'], broom3: [10, 0.4, W, 'sweep'], porch: [-29, 2.8, W, 'stand'],
+      ...Object.fromEntries([[-9.5, 2.8], [-9.5, 3.7], [-9.5, 5], [-9.5, -3], [-9.5, -4.6], [-14.7, 3], [-14.7, -3.4], [-14.7, -4.6]].map(([x, z], i) => ['p' + i, [x, z, E, i === 4 || i === 7 ? 'lap' : 'rail', { h: 0.45 }]])),
     },
     people: [
       ['father', [[6.6, 8.2, 'altar'], [8.2, 13, ['steps', 52, 'lamps', 18]], [16.6, 17.6, 'steps'], [17.6, 19.2, 'altar'], [19.2, 21, 'steps']]], ['novice', [[5.6, 6.6, 'lamps'], [8.4, 13.2, ['broom', 26, 'broom2', 26, 'broom3', 24]], [15.6, 17.4, ['broom', 26, 'broom2', 26]], [19.4, 21.6, 'lamps']]], ['old1', [[7, 20, 'porch']], { old: 1 }],

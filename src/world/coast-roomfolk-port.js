@@ -10,7 +10,7 @@ export const PORT = {
     talk: { half: 6, room: 0.25, vol: 0.8, floors: 1, table: 1 },
     places: {
       bar: [3.1, -0.6, W, 'wipe', { T: 1.05 }], bar2: [3.1, -1.5, W, 'stand'], sweep: [0.6, 0.9, W, 'sweep'], sweep2: [-2.6, 0.3, E, 'sweep'],
-      a0: [-3.5, -1.05, E, 'game', { h: 0.46, T: 0.76 }], a1: [-2.2, -1.95, W, 'game', { h: 0.46, T: 0.76 }], b0: [-1.25, 0.75, E, 'drink', { h: 0.46, T: 0.76 }], fire: [0.92, -1.52, 4.24, 'doze', { h: 0.46, on: 'deep' }],
+      a0: [-3.5, -1.05, E, 'game', { h: 0.46, T: 0.76 }], a1: [-2.2, -1.95, W, 'game', { h: 0.46, T: 0.76 }], b0: [-1.25, 0.75, E, 'drink', { h: 0.46, T: 0.76 }], fire: [1.23, -1.35, 0.71, 'doze', { h: 0.46, on: 'deep' }],
     },
     people: [
       ['gammer2', [[7, 9.5, ['sweep', 15, 'sweep2', 13, 'bar', 20]], [9.5, 13.5, ['bar', 38, 'bar2', 21]], [16.5, 23.5, ['bar', 38, 'bar2', 21]]]],
@@ -48,8 +48,8 @@ export const PORT = {
     people: [['clerk2', [[8, 13.4, 'scales'], [16.6, 19.2, 'scales']]], ['porter2', [[8.3, 11.8, ['crate', 6, 'haul', 6, 'crate', 6, 'haul', 6, 'lean', 28]], [17, 19, ['crate', 6, 'haul', 6, 'lean', 40]]]]],
   },
   'coast-harbour-chapel': {
-    talk: { half: 7, room: 0.05, hall: 0.35, vol: 0.4, only: 'prayer', at: new Set(['pray', 'lap']), share: 0.5, near: 99 },
-    places: { lamp: [-6.3, -1.5, 2.17, 'taper', { y: 0.2, reach: 1.5 }], sweep: [5.2, -1.4, W, 'sweep'], sweep2: [0.8, -0.2, E, 'sweep'], b0: [-2.4, 1.6, W, 'pray', { h: 0.46 }], b1: [-4.2, 2.2, W, 'pray', { h: 0.46 }], b2: [-0.65, -2.0, W, 'lap', { h: 0.46 }] },
+    talk: { half: 7, room: 0.05, hall: 0.35, vol: 0.4, only: 'prayer', at: new Set(['rail', 'lap']), share: 0.5, near: 99 },
+    places: { lamp: [-6.3, -1.5, 2.17, 'taper', { y: 0.2, reach: 1.5 }], sweep: [5.2, -1.4, W, 'sweep'], sweep2: [0.8, -0.2, E, 'sweep'], b0: [-2.4, 1.6, W, 'rail', { h: 0.46 }], b1: [-4.2, 2.2, W, 'rail', { h: 0.46 }], b2: [-0.65, -2.0, W, 'lap', { h: 0.46 }] },
     people: [
       ['gammer1', [[5.8, 7.4, 'lamp'], [7.4, 9.4, ['sweep', 20, 'sweep2', 22]], [9.4, 13, 'b2'], [17.4, 18.4, 'lamp'], [18.4, 20.6, 'b2']], { old: 1 }],
       ['fishwife1', [[6.4, 7.8, 'b0'], [19, 20.3, 'b0']]], ['gaffer2', [[18.6, 20.2, 'b1']], { old: 1 }],

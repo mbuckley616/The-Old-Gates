@@ -6,7 +6,7 @@
    of its own:
      looks   a person's look is a name of coast-folk-body.js, or of `OWN` here; `~` before it, and their hat is off
      door    is found, where a row has none: the wall behind the place one stands on coming in
-     hands   `cards`, `gut` and `crank`, beside those of ironhaven-roomfolk-poses.js
+     hands   `cards`, `gut`, `crank`, `squeeze` (the squeezebox) and, at prayers, `rail` and `office`, beside those of ironhaven-roomfolk-poses.js
      guard   a man of the palace's guard with his partisan ('palace'), or of the quays' ('quay')
      talk    how the room sounds (`PLACE`, game/voices.js)
    Nobody has a line, nobody sells, nothing is saved. Loaded by `coast-guards.js` after the region is up, because a person is an
@@ -51,17 +51,33 @@ POSES.cards = (P, t, c) => { const u = (t / 11 + c.ph * 0.31) % 1, k = smooth(0.
 POSES.gut = (P, t, c) => { const u = (t / 3.2 + c.ph) % 1, k = smooth(0.1, 0.5, u) * (1 - smooth(0.7, 0.95, u)); hand(P, -1, -0.16, c.T + 0.05, -0.42); hand(P, 1, 0.18 - 0.22 * k, c.T + 0.07 + 0.05 * smooth(0.6, 0.75, u) * (1 - smooth(0.8, 0.98, u)), -0.42); P.rd.set(-0.8, -0.2, -0.4); P.lean = 0.2; P.head = -0.42; };
 /* a wheel's handle, round and round */
 POSES.crank = (P, t) => { const a = t * 2.1; hand(P, 1, 0.14, 1.06 + 0.17 * Math.sin(a), -0.42 + 0.13 * Math.cos(a)); hand(P, -1, -0.12, 1.0, -0.36); P.lw = 0.7; P.rd.set(-1, 0, 0); P.lean = 0.12 + 0.05 * Math.sin(a); P.head = -0.12; };
+/* prayers. The Church has rites of its own and none of ours: one sits with a hand on the pew in front, or stands with both on the altar's edge */
+POSES.rail = (P, t, c) => { hand(P, 1, 0.16, 1.2 + c.dy, -0.46); hand(P, -1, -0.12, 1.165 + c.dy - 0.12, -0.27); P.rd.set(-1, 0, -0.1); P.lean = 0.07; P.head = -0.2 + Math.sin(t * 0.27 + c.ph) * 0.04; };
+POSES.office = (P, t, c) => { hand(P, 1, 0.24, 1.02, -0.4); hand(P, -1, -0.24, 1.02, -0.4); P.rd.set(-0.6, -0.2, -0.5); P.lean = 0.06; P.head = -0.08 + Math.sin(t * 0.3 + c.ph) * 0.05; };
+/* the squeezebox: its two ends drawn apart and pushed together, and he sways to it */
+const wide = (t) => 0.5 + 0.5 * Math.sin(t * 1.9), open = (t) => 0.13 + 0.13 * wide(t);
+POSES.squeeze = (P, t) => { const w = open(t); hand(P, 1, w, 1.12, -0.33); hand(P, -1, -w, 1.12 + 0.03 * wide(t), -0.33); P.rd.set(0, 0.2, -1); P.lean = 0.02 + 0.03 * Math.sin(t * 0.95); P.head = -0.12 + 0.05 * Math.sin(t * 0.95); };
 let MAT = null; const GEO = {};
 const solid = (parts) => { const p = [], n = [], q = [], col = new THREE.Color(); for (const [g0, hex] of parts) { const g = g0.index ? g0.toNonIndexed() : g0; col.set(hex); p.push(...g.attributes.position.array); n.push(...g.attributes.normal.array); for (let i = 0; i < g.attributes.position.count; i++) q.push(col.r, col.g, col.b); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(q, 3)); return g; };
 const THINGS = {
   cards: () => solid([-0.36, -0.12, 0.12, 0.36].map((a, i) => [new THREE.BoxGeometry(0.052, 0.082, 0.0025).translate(0, 0.052, i * 0.003).rotateZ(-a), i % 2 ? 0xcfc4a6 : 0xc4b896])),
   gut: () => solid([[new THREE.BoxGeometry(0.018, 0.024, 0.1), 0x4a3222], [new THREE.BoxGeometry(0.004, 0.026, 0.15).translate(0, 0, -0.12), 0x9aa0a4]]),
 };
-const _a = new THREE.Vector3();
+/* one end of it in each hand, and the folds between: a mesh a metre long along x that is drawn as wide as the hands are apart */
+const end = (s) => solid([[new THREE.CylinderGeometry(0.095, 0.095, 0.05, 6).rotateZ(Math.PI / 2), 0x5a2f1c], [new THREE.CylinderGeometry(0.06, 0.06, 0.012, 6).rotateZ(Math.PI / 2).translate(0.03 * s, 0, 0), 0xb8913c]]);
+const folds = () => solid(Array.from({ length: 12 }, (_, i) => [new THREE.CylinderGeometry(i % 2 ? 0.088 : 0.07, i % 2 ? 0.07 : 0.088, 1 / 12, 6, 1, true).rotateZ(Math.PI / 2).translate((i + 0.5) / 12 - 0.5, 0, 0), i % 2 ? 0x7a2f28 : 0x8a3a30]));
+const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+const thing = (k, make) => new THREE.Mesh(GEO[k] || (GEO[k] = make()), MAT || (MAT = lambert({ vertexColors: true, side: THREE.DoubleSide }, { key: 'coast:roomfolk', fpars: '#define RIM_K 0.3', flight: RIM })));
+function box(c) {
+  const on = c.doing === 'squeeze' && c.settled > 0.5; let m = c.mine && c.mine.box; if (!on) { if (m) m.visible = false; return; }
+  if (!m) { m = (c.mine || (c.mine = {})).box = new THREE.Group(); m.add(thing('boxL', () => end(-1)), thing('boxR', () => end(1)), thing('boxM', folds)); c.rig.root.add(m); }
+  m.visible = true; c.rig.bones.handL.getWorldPosition(_a); c.rig.bones.handR.getWorldPosition(_b); c.rig.root.worldToLocal(_a); c.rig.root.worldToLocal(_b); const w = Math.max(0.12, _a.distanceTo(_b) - 0.09);
+  m.position.copy(_a).add(_b).multiplyScalar(0.5); m.position.z -= 0.04; m.rotation.z = Math.atan2(_b.y - _a.y, _b.x - _a.x); if (_b.x < _a.x) m.rotation.z += Math.PI; m.children[0].position.x = -w / 2; m.children[1].position.x = w / 2; m.children[2].scale.x = w;
+}
 function holds(c) {
-  if (!c.rig) return; for (const k in THINGS) {
+  if (!c.rig) return; box(c); for (const k in THINGS) {
     const on = c.doing === k && c.settled > 0.5; let m = c.mine && c.mine[k]; if (!on) { if (m) m.visible = false; continue; }
-    if (!m) { m = (c.mine || (c.mine = {}))[k] = new THREE.Mesh(GEO[k] || (GEO[k] = THINGS[k]()), MAT || (MAT = lambert({ vertexColors: true, side: THREE.DoubleSide }, { key: 'coast:roomfolk', fpars: '#define RIM_K 0.3', flight: RIM }))); c.rig.root.add(m); }
+    if (!m) { m = (c.mine || (c.mine = {}))[k] = thing(k, THINGS[k]); c.rig.root.add(m); }
     m.visible = true; (k === 'cards' ? c.rig.bones.handL : c.rig.bones.handR).getWorldPosition(_a); c.rig.root.worldToLocal(_a); if (k === 'cards') { m.position.set(_a.x + 0.03, _a.y + 0.02, _a.z - 0.05); m.rotation.set(0.5, 0, 0); m.scale.setScalar(1.35); } else { m.position.set(_a.x - 0.02, _a.y - 0.05, _a.z - 0.06); m.rotation.set(-0.2, 0.9, 0); }
   }
 }
@@ -80,7 +96,10 @@ for (const id in COAST) {
   if (row.talk) Voices.PLACE[id] = row.talk; CAST[id] = row;
 }
 const F = G.roomfolk, P0 = RoomFolk.prototype;
-F.enter = function (id) { const row = COAST[id]; if (row && !(row.door && row.door.w)) row.door = doorOf(id, ...(row.gap || [])); P0.enter.call(this, id); };
+/* where somebody plays the squeezebox, the room's music is what he plays (the old port's tune, core/coast-scores.js), and any other time it is the street's */
+const plays = () => F.people.some((c) => !c.gone && c.doing === 'squeeze');
+const tune = (id) => { const row = G.rooms[id] && G.rooms[id].row; if (row && !row.music) row.music = (fight) => (!fight && G.zone === id && plays() ? 'coast-port' : null); };
+F.enter = function (id) { const row = COAST[id]; if (row && !(row.door && row.door.w)) row.door = doorOf(id, ...(row.gap || [])); P0.enter.call(this, id); if (row && row.tune) tune(id); };
 F.make = function (c) {
   const kind = COAST[c.room.id] && c.o.guard; if (!kind) { P0.make.call(this, c); return; } if (c.rig) return;
   const { look, scale } = guardLook(kind, c.id), g = new THREE.Group(); c.kind = kind; c.scale = scale; const w = { kind, look, scale, id: c.id }; body(w, g); c.rig = w.rig; c.rig.root.visible = true; c.sc = scale; c.anim = new HumanAnim(c.rig, { scale, r: rng('coast:room:breath:' + c.id) }); this.root.add(c.rig.root);
