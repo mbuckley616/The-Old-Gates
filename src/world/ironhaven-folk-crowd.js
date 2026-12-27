@@ -178,7 +178,7 @@ export class Townsfolk {
     let want = null; for (const c of P) if (!c.hide && !c.lead) { const r = c.leg.r; if (!r.eased && (!want || c.d < want.d)) want = c; }
     if (want) { const g = want.leg, A = this.at[g.from]; const r = g.r, y = r.easing ? 0 : this.stand(r.way[0][0], r.way[0][1], A); for (let k = 0; k < 5; k++) { along(r, r.easing ? r.easing.m : 0, _w); if (this.lend(_w.x, _w.z, () => ease(r, zone, y, 0.3, 12))) break; } }
     /* what they are seen as */
-    const most = CROWD.most[G.quality ?? 2], row = P.filter((c) => !c.hide && c.d < CROWD.make).sort((a, b) => a.d - b.d); let made = 0, n = 0;
+    const most = (this.plan.most || CROWD.most)[G.quality ?? 2], row = P.filter((c) => !c.hide && c.d < CROWD.make).sort((a, b) => a.d - b.d); let made = 0, n = 0;
     for (const c of P) c.want = false;
     for (const c of row) { if (n >= most) break; if (!c.rig && !made) { this.make(c); made = 1; } if (c.d < (c.near ? CROWD.keep : CROWD.near) && c.rig) { c.want = true; n++; } }
     this.far.begin(); let shown = 0; const newOn = this.farNew = peopleOn();   /* (the far figure agrees with the near body it becomes) */

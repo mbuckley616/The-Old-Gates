@@ -26,11 +26,14 @@ function doors() {
   for (const [home] of PEOPLE) { if (out[home]) continue; const [x, z] = home.split(',').map(Number); let b = null, bd = 1e9; for (const q of H) { const d = Math.hypot(q.x - x, q.z - z); if (d < bd) { bd = d; b = q; } } out[home] = b ? doorOf(b.h) : { x, z, hide: true }; }
   return out;
 }
-const PLAN = { pre: 'coast', where: 'coast', name: 'coast:folk', WAYS, PLACES, PEOPLE: PEOPLE.map(([h, look, ...r]) => [h, lookName(look), ...r]), DECKS: [[406, 454, -214, -116, 44.7], [577, 583, 50, 74, 5.2], [577, 583, 124, 148, 5.2], [537.5, 543, 50, 74, 5.2], [537.5, 543, 124, 148, 5.2], [414, 446, -360, 22, 36.5], [406, 454, -270, -248, 36.5], [406, 454, -82, -60, 36.5], [110, 480, -325, -278, 3.7], [628, 648, -450, -350, 3.7], [500, 666, 14, 290, 4.1], [430, 460, 690, 776, 3.2]], rounds: 'coast-', guards: false, doors };
+/* fewer whole bodies at once than Ironhaven's thirty: the Avenue's own view is already nine tenths of what a region may draw */
+const PLAN = { most: [8, 12, 16], pre: 'coast', where: 'coast', name: 'coast:folk', WAYS, PLACES, PEOPLE: PEOPLE.map(([h, look, ...r]) => [h, lookName(look), ...r]), DECKS: [[406, 454, -214, -116, 44.7], [577, 583, 50, 74, 5.2], [577, 583, 124, 148, 5.2], [537.5, 543, 50, 74, 5.2], [537.5, 543, 124, 148, 5.2], [414, 446, -360, 22, 36.5], [406, 454, -270, -248, 36.5], [406, 454, -82, -60, 36.5], [110, 480, -325, -278, 3.7], [628, 648, -450, -350, 3.7], [500, 666, 14, 290, 4.1], [430, 460, 690, 776, 3.2]], rounds: 'coast-', guards: false, doors };
 
 export class Coastfolk extends Townsfolk {
   constructor(B, zone) {
     super(B, zone, PLAN); this.stayers = [];
+    /* the small figures of those far off: only the ones before the camera, and none past 240 m, where one is two pixels tall */
+    const F = this.far, put = F.put; F.put = (x, y, z, ...r) => { const c = G.camera.position; G.camera.getWorldDirection(_d); const dx = x - c.x, dz = z - c.z; if (dx * _d.x + dz * _d.z > -6 && dx * dx + dz * dz < 57600) put.call(F, x, y, z, ...r); };
     for (const c of this.people) {
       const s = c.o.stay; if (!s) continue; c.stay = s; c.in = null; const id = 'stay:' + c.i, spot = c.place = { id, x: s.x, z: s.z, yaw: s.yaw, seat: s.seat, edge: s.edge }; if (s.y !== undefined) spot.y = s.y;
       if (s.raft) { s.deck = FLEET.find((f) => f.id === s.raft); if (!s.deck) throw new Error('no raft ' + s.raft); }
@@ -73,7 +76,8 @@ export class Coastfolk extends Townsfolk {
     for (const k in PROPS) if (does.has(k)) { const m = thing(PROPS[k]); m.visible = false; c.rig.root.add(m); c.props.push({ k, m }); } return c;
   }
   body(c, dt, p, night) {
-    super.body(c, dt, p, night); if (!c.props.length) return; const on = c.there && c.scared <= 0 ? c.does : null, H = c.anim.cur;
+    super.body(c, dt, p, night);
+    if (!c.props.length) return; const on = c.there && c.scared <= 0 ? c.does : null, H = c.anim.cur;
     for (const { k, m } of c.props) {
       m.visible = k === on; if (!m.visible) continue; const r = H.rh, l = H.lh;
       if (k === 'fish') { m.position.copy(r); m.rotation.set(0, 0, 0); } else if (k === 'sweep') { m.position.copy(r); _d.copy(r).sub(l).normalize(); m.quaternion.setFromUnitVectors(UP, _d); }

@@ -50,7 +50,8 @@ const Y = 36.07, SEAT = 0.49;
 for (const s of [-1, 1]) for (let i = 1; i < 26; i += 2) { const x = 128.5 + i * 9, z = -410 + s * 7.3, k = s < 0 ? 'n' : 's'; if ((s < 0 && i === 5) || (s > 0 && i === 25)) continue; for (const [e, q] of [['a', -0.42], ['b', 0.42]]) put(k + i + e, x + q, z, s < 0 ? S : N, { y: Y, seat: SEAT, via: [[x + q, z - s * 0.9], [x + q, z - s * 1.8]] }); }
 for (const [i, x] of [146.5, 191, 218, 254, 300, 327, 362].entries()) { put('t' + i + 'a', x, -412.4 + (i % 3) * 2.4, E, {}); put('t' + i + 'b', x + 1.25, -412.2 + (i % 3) * 2.4, W, {}); }
 /* the two ends of the Avenue, so that a good part of them are walking the length of it under the sky */
-for (let i = 0; i < 7; i++) { put('west' + i, 119 + (i * 5) % 17, -414 + i * 1.3, W, {}); put('east' + i, 386 + (i * 3) % 11, -413.6 + i * 1.2, E, {}); }
+const ENDS = 14;
+for (let i = 0; i < ENDS; i++) { put('west' + i, 118 + (i * 5) % 19, -414.6 + (i % 7) * 1.5, W, {}); put('east' + i, 384 + (i * 5) % 17, -414.4 + (i % 7) * 1.45, E, {}); }
 /* the kiosks' counters */
 for (const [k, x, s] of [['flowers', 173.5, -1], ['ices', 236.5, 1], ['pies', 290.5, -1], ['papers', 353.5, 1]]) put(k, x, -410 + s * 6.75, s < 0 ? N : S, { via: [[x, -410 + s * 5.4]] });
 /* shop doors along the walks; the fountain; the palace's gate */
@@ -77,8 +78,10 @@ put('port a', 445.4, 727, E, {}); put('port b', 438.6, 706.4, S, {}); put('port 
 
 /* ---------------- who ---------------- */
 export const PEOPLE = [];
+/* who has which place from when to when, so that a stranger is not sat down on one who is there: a bench is one party's, a pair's halt the two who meet at it */
+const HELD = new Map(), spotOf = (p) => (/^[ns]\d+[ab]$/.test(p) ? p.slice(0, -1) : p), hold = (p, a, b) => { const k = spotOf(p); if (!HELD.has(k)) HELD.set(k, []); HELD.get(k).push([a, b]); }, isFree = (p, a, b) => !(HELD.get(spotOf(p)) || []).some(([c, d]) => a < d + 0.15 && b > c - 0.15);
 /* a day of stops, each as long after the last as the hours allow: [place, what they do there], from one hour to another, and home */
-const go = (home, look, from, to, stops, more) => { const n = stops.length; PEOPLE.push([home, look, [...stops.map(([p, d], i) => [from + (to - from) * i / n, p, d || null]), [to, 'home']], more || {}]); };
+const go = (home, look, from, to, stops, more) => { const n = stops.length; stops.forEach(([p], i) => hold(p, from + (to - from) * i / n, from + (to - from) * (i + 1) / n)); PEOPLE.push([home, look, [...stops.map(([p, d], i) => [from + (to - from) * i / n, p, d || null]), [to, 'home']], more || {}]); };
 const son = (home, look, lead, more) => PEOPLE.push([home, look, [], { with: lead, ...(more || {}) }]);
 
 /* the Avenue and the Court: the well-to-do taking the air, and those who work for them */
@@ -121,7 +124,15 @@ go('171,-333', 'priest', 7.4, 20, [['t2b', 'talk'], ['gate d', 'talk'], ['s25b',
   const seats = Object.keys(PLACES).filter((k) => /^[ns]\d+a$/.test(k)), halts = [0, 1, 2, 3, 4, 5, 6].map((i) => 't' + i), doors = [0, 1, 2, 3, 4, 5].flatMap((i) => ['wn' + i, 'ws' + i]), pick = (a) => a[Math.floor(R() * a.length)];
   H.forEach(([x, z], i) => {
     const home = x + ',' + z, two = i % 5 < 3, she = R() < 0.55, from = 7.8 + R() * 1.6, to = 18.4 + R() * 4, stops = []; let was = '';
-    for (let k = 0; k < 6; k++) { if (i % 3 && k % 2 === i % 2) { stops.push([(k + (i >> 1)) % 4 < 2 ? 'west' + i % 7 : 'east' + i % 7, 'look']); was = ''; continue; } const q = R(); let p, d; if (q < 0.3) { p = pick(seats); d = 'bench'; } else if (q < 0.62) { p = pick(halts) + (two ? 'a' : pick(['a', 'b'])); d = two ? 'chat' : 'look'; } else if (q < 0.8) { p = pick(doors); d = 'look'; } else if (q < 0.9) { p = pick(['flowers', 'ices', 'pies', 'papers']); d = 'sell'; } else { p = 'f' + Math.floor(R() * 12); d = 'look'; } if (p === was) continue; was = p; stops.push([p, d]); }
+    for (let k = 0; k < 6; k++) {
+      const a = from + (to - from) * k / 6, b = from + (to - from) * (k + 1) / 6; let p, d;
+      for (let tries = 0; tries < 24; tries++) {
+        if (i % 3 && k % 2 === i % 2) { p = ((k + (i >> 1)) % 4 < 2 ? 'west' : 'east') + (i + tries) % ENDS; d = 'look'; }
+        else { const q = R(); if (q < 0.3) { p = pick(seats); d = 'bench'; } else if (q < 0.62) { p = pick(halts) + (two ? 'a' : pick(['a', 'b'])); d = two ? 'chat' : 'look'; } else if (q < 0.8) { p = pick(doors); d = 'look'; } else if (q < 0.9) { p = pick(['flowers', 'ices', 'pies', 'papers']); d = 'sell'; } else { p = 'f' + Math.floor(R() * 12); d = 'look'; } }
+        if (p !== was && isFree(p, a, b) && !(two && /^t/.test(p) && !isFree(p.slice(0, -1) + 'b', a, b))) break;
+      }
+      was = p; stops.push([p, d]); if (two && /^t/.test(p)) hold(p.slice(0, -1) + 'b', a, b);
+    }
     go(home, (she ? 'walkw' : 'walkm') + (i % 8), from, to, stops, she && i % 3 === 0 ? { carry: pick(['parasol', 'parasol2', 'parasol3']) } : !she && i % 7 === 2 ? { carry: 'stick' } : {});
     if (two) son(home, (R() < 0.5 ? 'walkw' : 'walkm') + ((i * 3 + 5) % 8), home, i % 10 === 1 ? { carry: 'basket' } : {});
   });
@@ -164,7 +175,7 @@ go('596,196', 'sailor5', 7, 23.8, [['basin f', 'talk'], ['basin j', 'talk'], ['s
 go('434,711', 'woman4', 7.2, 18.4, [['port c', 'fill'], ['port b', 'talk'], ['port c', 'fill']], { carry: 'jar' });
 go('434,747', 'oldsailor2', 7.6, 19.4, [['port b', 'talk'], ['port a', 'look'], ['port gate', 'look']], { old: true, carry: 'stick' });
 /* after midnight: a watchman with his lantern, and one who has had enough */
-PEOPLE.push(['341,-440', 'watchman', [[1.2, 'f3', 'arms'], [2.6, 't1a', 'arms'], [4, 'gate a', 'arms'], [5.6, 'home'], [21.4, 't4b', 'arms'], [22.9, 'f8', 'arms']], { lantern: true }]);
+PEOPLE.push(['306,-422', 'watchman', [[1.2, 'f8', 'arms'], [2.6, 't4b', 'arms'], [4, 't1a', 'arms'], [5.8, 'home'], [21.4, 't4b', 'arms'], [23.2, 'f8', 'arms']], { lantern: true }]);
 PEOPLE.push(['183,-397', 'drunk', [[2.4, 't2a', 'sway'], [3.6, 's7b', 'doze'], [8.2, 'home'], [21.2, 'n15b', 'doze'], [23.4, 't4a', 'sway']], { sway: true, old: true }]);
 
 /* ---------------- those who keep to one spot ----------------
