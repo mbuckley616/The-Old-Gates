@@ -28,6 +28,7 @@ import { IRON } from './iron-scores.js';   /* Ironhaven's three (Session 3570; g
 //   town   it wants the fiddle and the small drum, fetched the first time such a piece is wanted and never before
 //   tone   it is heard from outside: nothing much above `tone` Hz of it, as through a door and a wall
 //   room   it is played in a room: none of it goes to the hall, a little to a short close echo instead
+//   coast  it wants the harpsichord, the squeezebox or the harp of the Gilded Coast (Session 3733), fetched likewise
 //   twin   another piece that is the same players at the same moment (the evening's tune from the street, and from
 //          inside the inn). One begun while its twin plays is begun where the twin is, to the note, and the two
 //          change places in TWIN seconds: walking in at the door the tune does not start again, it comes nearer.
@@ -36,8 +37,8 @@ import { stage, hallOn, record, sound, release, sweep } from './orchestra.js';
 
 /* LEVEL: set by the meter (tools/music.mjs) so that the three sit where the vale's own music does; nobody has heard it */
 const LOOK = 0.25, WAIT = 2.5, LEVEL = 1, IN = 1.1, CROSS = 2.6, AWAY = 0.55, GONE = 4.2, TWIN = 0.45, ROOM = { secs: 0.5, wet: 0.22 };   /* ROOM.secs is audio.js's own room's */
-const HELD = ['vn', 'vc', 'hn', 'fl', 'ob', 'cl', 'bn', 'fid', 'tb'];
-let ctx = null, out = null, top = null, door = null, rec = null, winds = null, town = null, snug = null, wanted = null, night = 0;
+const HELD = ['vn', 'vc', 'hn', 'fl', 'ob', 'cl', 'bn', 'fid', 'tb', 'sq'];
+let ctx = null, out = null, top = null, door = null, rec = null, winds = null, town = null, coast = null, snug = null, wanted = null, night = 0;
 //   clock  it is laid against a clock that is not its own (the Vault's water going; Session 3649): `Wood.clock(id, fn)`, where `fn` is how
 //          many seconds in it should be, or null for its own time. It is begun there, with whatever should already be sounding, is
 //          put right whenever the two part (a pause, a death, a save taken up), and is played once: at its end it is over.
@@ -89,7 +90,7 @@ function begin(k, when) {
 function halt(k, now, secs) { const s = st[k], P = WOOD[k]; if (s.on) { s.pos = ((now - s.t0) * P.bpm / 60) % P.beats; release(s.S, now, secs); } s.on = false; s.pending = -1; s.offAt = -1; }
 
 export const Wood = {
-  join(c, dest) { ctx = c; out = dest; top = door = rec = winds = town = snug = null; wanted = null; for (const k of WOOD_KEYS) Object.assign(st[k], { S: null, g: null, send: null, on: false, pending: -1, pos: -1, lap: 0, offAt: -1 }); },
+  join(c, dest) { ctx = c; out = dest; top = door = rec = winds = town = coast = snug = null; wanted = null; for (const k of WOOD_KEYS) Object.assign(st[k], { S: null, g: null, send: null, on: false, pending: -1, pos: -1, lap: 0, offAt: -1 }); },
   hour(n) { night = Number.isFinite(n) ? n : 0; },
   /* which time round a piece is on, set for tools/music.mjs, which renders each of them */
   round(id, lap) { if (st[id]) st[id].lap = lap; },
@@ -100,7 +101,7 @@ export const Wood = {
   get busy() { return WOOD_KEYS.some((k) => st[k].on || st[k].pending >= 0); },
   /* what is playing, for a check that has no ears and for the page that lists the music */
   state() {
-    const o = { want: wanted, night, recorded: !!(rec && rec.ready && winds && winds.ready && (!town || town.ready)), failed: !!((rec && rec.failed) || (winds && winds.failed) || (town && town.failed)), bytes: (rec ? rec.bytes : 0) + (winds ? winds.bytes : 0) + (town ? town.bytes : 0), asked: !!winds, town: !!town, pieces: {} };
+    const o = { want: wanted, night, recorded: !!(rec && rec.ready && winds && winds.ready && (!town || town.ready) && (!coast || coast.ready)), failed: !!((rec && rec.failed) || (winds && winds.failed) || (town && town.failed) || (coast && coast.failed)), bytes: (rec ? rec.bytes : 0) + (winds ? winds.bytes : 0) + (town ? town.bytes : 0) + (coast ? coast.bytes : 0), asked: !!winds, town: !!town, pieces: {} };
     for (const k of WOOD_KEYS) { const s = st[k], P = WOOD[k]; o.pieces[k] = { on: s.on, waiting: s.pending >= 0, lap: s.lap, beat: s.on && ctx ? +(((ctx.currentTime - s.t0) * P.bpm / 60) % P.beats).toFixed(2) : -1, level: s.g ? +s.g.gain.value.toFixed(3) : 0, begun: s.begun }; }
     return o;
   },
@@ -111,7 +112,7 @@ export const Wood = {
     if (cut) { for (const k of WOOD_KEYS) if (st[k].g) { halt(k, now, 0.1); fade(st[k], 0, now, 0.03); } wanted = null; }
     if (id === wanted) return;
     wanted = id;
-    if (id) { if (!top) build(); if (!rec) rec = record(ctx); if (!winds) winds = record(ctx, 'winds'); if (WOOD[id].town && !town) town = record(ctx, 'town'); }
+    if (id) { if (!top) build(); if (!rec) rec = record(ctx); if (!winds) winds = record(ctx, 'winds'); if (WOOD[id].town && !town) town = record(ctx, 'town'); if (WOOD[id].coast && !coast) coast = record(ctx, 'coast'); }
     if (!top) return;
     for (const k of WOOD_KEYS) {
       const s = st[k];
@@ -124,7 +125,7 @@ export const Wood = {
     for (const k of WOOD_KEYS) {
       const s = st[k], P = WOOD[k];
       if (s.pending >= 0 && !s.on) {
-        const ready = (rec.ready || rec.failed) && (winds.ready || winds.failed) && (!P.town || !town || town.ready || town.failed);
+        const ready = (rec.ready || rec.failed) && (winds.ready || winds.failed) && (!P.town || !town || town.ready || town.failed) && (!P.coast || !coast || coast.ready || coast.failed);
         if (!(ready || now - s.pending > WAIT)) continue;
         begin(k, now + 0.08);
       }
