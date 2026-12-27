@@ -15,7 +15,8 @@
 // Which way each stands is read from the two flags every frame, so a save, a death or a jump-in needs to tell it nothing: one
 // taken up is as it was left, and one that changes before you is seen to move. Every number is a first guess.
 import { G, say } from '../game/ctx.js';
-import { S, count, take, setFlag, flag } from '../game/state.js';
+import { S, ITEMS, count, take, setFlag, flag, drop } from '../game/state.js';
+import { Drops } from '../game/drops.js';
 import { Zones } from './collide.js';
 import { Mesher, SURF } from './kit.js';
 import { CRYPT } from './crypt.js';
@@ -83,7 +84,11 @@ export function buildWays(out) {
   out.spots.push({ id: 'crypt-grille', zone: 'crypt', x: 0, z: R.z + 0.5, y: R.y, r: 1.7, label: LABEL.locked,
     when() { this.label = count('crypt_key') ? LABEL.key : LABEL.locked; return !flag('crypt_grille'); },
     act() { const at = { x: 0, y: R.y + 1.3, z: R.z }; if (!count('crypt_key')) { G.emit('note', LABEL.no); say('deny'); return; } take('crypt_key'); setFlag('crypt_grille'); say('crypt_grille', at); G.emit('save'); } });
-  G.on('resting', (id) => { if (id === FIRST.id && !flag('crypt_shrine')) { setFlag('crypt_shrine'); G.emit('save'); } });
+  /* the first rest: the door; and for one whose weapon is a bow, a sheaf of arrows on the floor by the bench to the right, because the twenty that were
+     laid on them are partly in the hall's three by now and there is nobody down here to sell more */
+  G.on('resting', (id) => { if (id !== FIRST.id || flag('crypt_shrine')) return; setFlag('crypt_shrine');
+    if ((ITEMS[S.c.equip.weapon] || {}).hand === 'bow') { drop({ k: 'chest:crypt-quiver:0', id: 'arrow', n: 15, x: 3.0, y: CRYPT.shrine.y, z: CRYPT.shrine.z + 2.2, zone: 'crypt', day: S.w.day }); Drops.sync(); }
+    G.emit('save'); });
 
   let of = null, a = 0, b = 0, wait = 0, going = false;
   const ease = (k) => k * k * (3 - 2 * k);

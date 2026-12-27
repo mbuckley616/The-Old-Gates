@@ -388,6 +388,18 @@ try {
   t.check('a save that holds Healing Draughts has 18 gold for each, carried or kept in a rented room, paid once; one on the ground still lies there', drau.ok && drau.first === '140 yarrow:2 [["bread",3]] draught1 false' && drau.again === drau.first && drau.wrote, JSON.stringify(drau));
   /* a cloak is a thing worn (Session 3640; the character's step 8 to 9): a character saved before it wore the blue cloak
      as part of the body, and now carries it, worn, and has it on the back; a new character has none, and nothing on the back */
+  /* the crypt grew three rooms between its hall and its last stair (Session 3785): an older save made in it is where it was, or on the
+     same step of the stair 52 m further north, with nothing shut before it that it had no way to open */
+  const deep = await page.evaluate(() => {
+    const key = G.Save.newest().key, c0 = localStorage.getItem(key + '.c'), w0 = localStorage.getItem(key + '.w');
+    const old = (z, y, dead) => { const c = JSON.parse(c0), w = JSON.parse(w0); c.v = 10; w.v = 3; w.zone = 'crypt'; w.x = 0; w.z = z; w.y = y; w.restAt = 'crypt'; w.flags = { kept_flag: 7 }; w.dead = dead; w.taken = { 'chest:crypt-gifts': true }; w.drops = [];
+      localStorage.setItem(key + '.c', JSON.stringify(c)); localStorage.setItem(key + '.w', JSON.stringify(w)); const ok = G.Save.read(); if (ok) G.emit('continue'); G.run(10, 1 / 30); const p = G.player, s = G.S.w;
+      return [ok, G.zone, Math.round(p.pos.z), +p.pos.y.toFixed(1), p.grounded, s.flags.kept_flag, !!s.flags.crypt_grille, !!s.flags.crypt_shrine, !!s.dead['crypt:0'], !!s.dead['crypt:6'], !!s.taken['chest:crypt-gifts'], s.v].join(); };
+    const out = { room: old(-33, 3, {}), stair: old(-70, 4.8, { 'crypt:0': true }), door: old(-75.5, 6, { 'crypt:0': true }), errs: G.errs.length };
+    localStorage.setItem(key + '.c', c0); localStorage.setItem(key + '.w', w0); G.Save.read(); G.emit('continue'); G.run(10, 1 / 30); return out;
+  });
+  t.check('a save made inside the old crypt is taken up in it, on its feet: in the first rooms where it stood, with the grille open; on the last stair or at the door on the same step of it; and nothing it had marked is lost',
+    deep.room.startsWith('true,crypt,-33,3,true,7,true,false,false,false,true,') && deep.stair.startsWith('true,crypt,-122,4.8,true,7,true,true,true,true,true,') && deep.door.startsWith('true,crypt,-128,6,true,7,true,true,true,true,true,') && deep.errs === 0, JSON.stringify(deep));
   const cloak = await page.evaluate(async () => {
     const St = await import('/src/game/state.js'); G.Save.write(); const key = G.Save.newest().key, c = JSON.parse(localStorage.getItem(key + '.c'));
     c.v = 8; c.inv = c.inv.filter((q) => q[0] !== 'blue_cloak'); delete c.equip.cloak; localStorage.setItem(key + '.c', JSON.stringify(c));

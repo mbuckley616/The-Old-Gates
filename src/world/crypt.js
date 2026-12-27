@@ -35,10 +35,11 @@ export const CRYPT = {
   /* the dead (actors/foes.js), by their number: one kneeling beyond the low wall, and two who come in at the hall's far door
      when it has fallen. Then two at prayer in the gallery, each facing its own wall (the first the west, the second the
      east), so that one who crouches and keeps to the side it has its back to is not seen; and the two of the last room,
-     the second of them stronger. `row`: what is not as the first three's. First guesses, all */
+     the second of them stronger, who do not see as far as the gallery's
+     end, so that a fight gone wrong there is a fight with two and not with four. `row`: what is not as the first three's. First guesses, all */
   dead: [[-1.5, -57.5], [-0.7, -67.2], [0.7, -68.6],
-    [-1.7, -92.4, { yaw: Math.PI / 2, sight: 7 }], [1.7, -97.4, { yaw: -Math.PI / 2, sight: 7 }],
-    [-1.6, -112.8, {}], [1.6, -113.8, { hp: 50, power: 8 }]],
+    [-1.7, -92.4, { yaw: Math.PI / 2, sight: 5 }], [1.7, -96.6, { yaw: -Math.PI / 2, sight: 5 }],
+    [-1.6, -112.8, { hp: 45, power: 7, sight: 9 }], [1.6, -113.8, { hp: 70, power: 11, sight: 9 }]],
   chest: { x: 3.4, z: -33, yaw: Math.PI / 2 }, box: { x: -3.5, z: -31.6, yaw: -Math.PI / 2 }, niche: { x: 9.1, z: -57.3, yaw: Math.PI / 2 }, ledge: { x: 5.35, z: -92.5, yaw: Math.PI / 2 },   // a chest's front is its -z: these look into the room
 };
 const ramp = (z, z0, y0, z1, y1) => y0 + (y1 - y0) * (z0 - z) / (z0 - z1), sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
