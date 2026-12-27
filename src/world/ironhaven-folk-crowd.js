@@ -323,7 +323,7 @@ export class Townsfolk {
     if (!c.props.length) return; const on = c.there && c.scared <= 0 ? c.does : null, H = c.anim.cur;
     for (const { k, m } of c.props) {
       m.visible = k === on; if (!m.visible) continue; const r = H.rh, l = H.lh;
-      if (k === 'fish') { m.position.copy(r); m.rotation.set(0, 0, 0); } else if (k === 'sweep' || k === 'reap') { m.position.copy(r); _d.copy(r).sub(l).normalize(); m.quaternion.setFromUnitVectors(UP, _d); }
+      if (k === 'fish' || k === 'ladle') { m.position.copy(r); m.rotation.set(0, 0, 0); } else if (k === 'pipe') { m.position.copy(l); m.rotation.set(0, 0, 0); } else if (k === 'sweep' || k === 'reap') { m.position.copy(r); _d.copy(r).sub(l).normalize(); m.quaternion.setFromUnitVectors(UP, _d); }
       else { m.position.copy(r).add(l).multiplyScalar(0.5); if (k === 'read') m.rotation.set(-0.9, 0, 0); else { m.position.y += 0.02; m.rotation.set(-0.35, 0, 0); } }
       /* a jar being filled is the one that is carried: it is not on the shoulder as well */
       if (k === 'fill') for (const q of c.things) if (q.kind === 'jar') q.m.visible = false;

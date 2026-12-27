@@ -7,7 +7,7 @@
    houses may be laid again and nobody loses a home. Nobody here has a name or a line; none is a real person's likeness */
 import { rng } from '../core/util.js';
 import { LANES } from './coast-oldtown-plan.js';
-import { Y as COURT, PLANES, STALLS, TROUGH, BENCHES } from './coast-southcourt-plan.js';
+import { Y as COURT, PLANES, STALLS, TROUGH, BENCHES, STAND, LINE, BRAZIER, RING, CHASE, strip, PIGEONS } from './coast-southcourt-plan.js';
 
 const PI = Math.PI, N = 0, S = PI, E = -PI / 2, W = PI / 2;   /* which way one faces */
 
@@ -298,10 +298,38 @@ for (const [i, o] of [-0.62, 0.04, 0.7].entries()) stay(['old3', 'oldsailor1', '
   stay('mother2', 'sell', [8.8, 17.2], { nap: true, ...at(2, 0.1, 1.75) }); stay('girl2', 'look', [8.8, 17.2], { nap: true, ...at(2, 0.85, 1.8, -0.3) }, { child: true }); stay('washer3', 'look', [15.4, 18], at(3, 0.2, 1.7), { carry: 'basket' });
   /* bowls: one looks where his lies, two wait with their arms folded, one has an opinion */
   const bowl = (u, v, yaw) => { const t = -0.63; return { x: 443.6 + u * Math.cos(t) + v * Math.sin(t), z: 52.9 - u * Math.sin(t) + v * Math.cos(t), yaw }; };
-  for (const [look, does, u, v, yaw, a, b] of [['oldsailor2', 'look', -3.6, 0.1, -0.63 - PI / 2, 9.2, 19.4], ['old1', 'arms', -2.6, 1.9, -0.63 - PI / 2 + 0.6, 9.2, 19.4], ['hand6', 'talk', 1.9, 1.95, -0.63 + 0.2, 9.6, 19.2], ['old2', 'talk', 3.1, 1.95, -0.63 + 1.2, 9.6, 19.2]]) stay(look, does, [a, b], { nap: true, ...bowl(u, v, yaw) });
+  for (const [look, does, u, v, yaw, a, b] of [['oldsailor2', 'bowl', -3.6, 0.1, -0.63 - PI / 2, 9.2, 20.4], ['old1', 'watch', -2.2, 1.9, -0.63 - PI / 2 + 0.6, 9.2, 20.4], ['hand6', 'watch', 1.9, 1.95, -0.63 + 0.2, 9.6, 20.4], ['old2', 'watch', 3.1, 1.95, -0.63 + 0.5, 9.6, 20.4]]) stay(look, does, [a, b], { nap: true, ...bowl(u, v, yaw) });
   /* in the shade; at the siesta those who sleep where they sat down */
   stay('old3', 'bench', [7.4, 20.4], ring(0, 2.3), { old: true }); stay('old2', 'doze', [8, 9.1], ring(0, 1.75), { old: true }); stay('woman2', 'bench', [9.4, 18.8], { nap: true, ...ring(0, 3.3) }, { carry: 'basket' }); stay('porter2', 'doze', NAP, ring(3, 2.6)); stay('washer1', 'bench', [16, 20.6], ring(3, 0.9)); stay('washer2', 'bench', [16, 20.6], ring(3, 0.35));
   stay('student3', 'read', [8.6, 12.7], ring(9, 0.4)); stay('lady8', 'bench', [17.4, 20.8], slab(2, -0.4)); stay('gent6', 'bench', [17.4, 20.8], slab(2, 0.4)); stay('sailor4', 'bench', [7.8, 19.6], { nap: true, ...slab(3, 0.2) }); stay('mother1', 'bench', [9, 18.4], { nap: true, ...slab(4, 0.45) });
   /* at the trough */
   stay('hand1', 'arms', [6.4, 18.8], { x: TROUGH.x + 2.1, z: TROUGH.z - 1.9, yaw: W }); stay('watergirl2', 'fill', [7, 11.6], { x: TROUGH.x - 1.7, z: TROUGH.z + 1.05, yaw: N }, { carry: 'jar' }); stay('woman1', 'talk', [7.2, 11.4], { x: TROUGH.x - 0.7, z: TROUGH.z + 1.25, yaw: W });
+  /* and what makes a day of it (Session 3786). These have homes, and are seen to come and go: a day is [hour, place, what they do there]. A place with
+     `roam` is one whose holder moves about it (coast-court-life.js) */
+  const F = (x, z, tx, tz) => Math.atan2(-(tx - x), -(tz - z)), spot = (id, x, z, yaw, more) => put('court ' + id, x, z, yaw, { y: COURT, ...more }), day = (home, look, legs, more) => PEOPLE.push([home, look, legs.map(([h, p, d]) => [h, p === 'home' ? p : 'court ' + p, d || null]), { stays: true, ...(more || {}) }]);
+  spot('cook', STAND.x - 0.2, STAND.z + 0.78, N); for (const [i, u] of [-0.55, 0.4].entries()) spot('buy ' + i, STAND.x + u, STAND.z - 0.82, S); spot('buy 2', STAND.x - 1.05, STAND.z - 1.75, F(-1.05, -1.75, 0, 0));
+  for (const [i, a] of [4.0, 4.65, 5.3].entries()) { const q = ring(0, a); put('court eat ' + i, q.x, q.z, q.yaw, { y: COURT, seat: q.seat }); } for (const [i, [n, a]] of [[3, 3.5], [3, 4.4], [6, 3.4]].entries()) { const q = ring(n, a); put('court nap ' + i, q.x, q.z, q.yaw, { y: COURT, seat: q.seat }); }
+  for (let i = 0; i < 3; i++) spot('chase ' + i, CHASE.x + CHASE.r, CHASE.z + 0.1 * i, S, { roam: 'chase', n: i });
+  spot('quarrel 0', 412.6, 42.3, F(412.6, 42.3, 413.7, 41.4)); spot('quarrel 1', 413.7, 41.4, F(413.7, 41.4, 412.6, 42.3), { roam: 'huff' }); spot('unload', 412.9, 45.3, W);
+  spot('line', LINE.a[0] + 0.5, LINE.a[1] - 0.75, S, { roam: 'line' }); spot('crumbs', PIGEONS[0][0] - 1.5, PIGEONS[0][1] - 1.1, F(-1.5, -1.1, 0, 0)); spot('sweep', 427.6, 38.6, E, { roam: 'sweep' });
+  for (const [i, [x, z, tx, tz]] of [[437.2, 33.4, 430, 36], [441.8, 45.9, 444, 44], [427.6, 41.4, 431, 43], [436.4, 51.3, 434.4, 49.8], [417, 45.4, 412, 42], [446.9, 49.4, 444, 53]].entries()) spot('flowers ' + i, x, z, F(x, z, tx, tz));
+  spot('piper', RING.piper[0], RING.piper[1], N); for (let i = 0; i < 8; i++) { const a = Math.PI * (1.02 + 0.96 * i / 7) + (i % 3) * 0.03, r = RING.r - (i % 2) * 0.35, x = RING.x + Math.cos(a) * r, z = RING.z + 0.4 + Math.sin(a) * r; spot('ring ' + i, x, z, F(x, z, RING.x, RING.z + 1.4)); }
+  for (let i = 0; i < 4; i++) spot('dance ' + i, RING.x + (i < 2 ? -0.9 : 0.9), RING.z + (i % 2 ? 0.5 : -0.5), i % 2 ? N : S, { roam: 'dance', n: i });
+  for (const [i, [u, v]] of [[-0.6, 2.1], [0.6, 2.2], [-0.4, -2.0]].entries()) { const [x, z] = strip(u, v); spot('bowls ' + i, x, z, F(x, z, ...strip(u + 0.8, 0))); }
+  for (const [i, a] of [0.5, 2.5].entries()) { const x = BRAZIER.x + Math.cos(a) * 0.85, z = BRAZIER.z - Math.sin(a) * 0.85; spot('fire ' + i, x, z, F(x, z, BRAZIER.x, BRAZIER.z)); }
+  const H = ['300,60', '312,80', '340,72', '352,92', '372,86', '330,100', '296,96', '380,104'], h = (i) => H[i % H.length];
+  day(h(0), 'baker1', [[8.2, 'cook', 'ladle'], [20.8, 'home']]); day(h(1), 'sweeper', [[5.7, 'sweep', 'sweep'], [7.6, 'home']]); day(h(2), 'old1', [[6.8, 'crumbs', 'feed'], [12.9, 'home']], { old: true });
+  day(h(3), 'washer2', [[7.6, 'line', 'hang'], [10.3, 'home'], [16.8, 'line', 'hang'], [17.9, 'home']]); day(h(4), 'porter1', [[7, 'unload', 'lift'], [12.8, 'home'], [15.3, 'unload', 'lift'], [17.8, 'home']]);
+  day(h(5), 'woman1', [[8.8, 'flowers 0', 'sell'], [9.5, 'flowers 1', 'sell'], [10.2, 'flowers 2', 'sell'], [10.9, 'flowers 3', 'look'], [11.6, 'flowers 4', 'sell'], [12.3, 'flowers 5', 'look'], [13, 'home'], [15.6, 'flowers 1', 'sell'], [16.3, 'flowers 5', 'look'], [17, 'flowers 3', 'look'], [17.7, 'flowers 0', 'sell'], [18.6, 'flowers 2', 'sell'], [19.6, 'home']], { carry: 'basket' });
+  /* the quarrel, those who buy and eat, and what they do with their evening */
+  day(h(6), 'porter2', [[9, 'quarrel 0', 'argue'], [12.9, 'home'], [17.8, 'ring 0', 'clap'], [21.5, 'home']]); day(h(7), 'fishwife1', [[9, 'quarrel 1', 'argue'], [12.9, 'home'], [18, 'ring 1', 'clap'], [21.4, 'home']]);
+  day(h(1), 'man1', [[10.6, 'buy 0', 'sell'], [11.4, 'eat 0', 'meal'], [13, 'nap 0', 'doze'], [15, 'home'], [17.6, 'ring 2', 'clap'], [21.5, 'home']]); day(h(2), 'docker1', [[11.3, 'buy 0', 'sell'], [12.4, 'eat 1', 'meal'], [13.2, 'nap 1', 'doze'], [14.9, 'home'], [17.9, 'ring 3', 'clap'], [21.6, 'home']]);
+  day(h(3), 'woman3', [[10.9, 'buy 1', 'look'], [12.2, 'eat 2', 'meal'], [13.1, 'home'], [18.1, 'dance 0', 'dance'], [21.3, 'home']]); day(h(4), 'hand3', [[12, 'buy 1', 'sell'], [12.9, 'nap 2', 'doze'], [14.8, 'home'], [18.1, 'dance 1', 'dance'], [21.3, 'home']]);
+  day(h(5), 'hand1', [[11, 'buy 2', 'arms'], [12.5, 'buy 0', 'sell'], [13.2, 'home'], [17.7, 'buy 0', 'sell'], [18.7, 'bowls 0', 'watch'], [20.6, 'home']]); day(h(6), 'maid1', [[17.4, 'buy 1', 'look'], [18.4, 'ring 4', 'clap'], [21.4, 'home']], { carry: null });
+  for (const [i, k] of ['boy2', 'girl3', 'boy4'].entries()) day(h(i * 2), k, [[9.3 + i * 0.05, 'chase ' + i, 'run'], [13, 'home'], [15.4 + i * 0.05, 'chase ' + i, 'run'], ...(i < 2 ? [[18.2, 'dance ' + (i + 2), 'dance'], [20.6, 'home']] : [[18.2, 'home']])], { child: true });
+  day(h(7), 'old4', [[17.4, 'piper', 'pipe'], [21.6, 'home']], { carry: 'tabor' }); for (const [i, k] of ['woman4', 'man2', 'mother3'].entries()) day(h(i + 1), k, [[17.6 + i * 0.2, 'ring ' + (5 + i), 'clap'], [21.3 + i * 0.1, 'home']]);
+  day(h(4), 'sailor1', [[16, 'bowls 1', 'watch'], [20.4, 'home']]); day(h(5), 'oldsailor1', [[15.8, 'bowls 2', 'watch'], [20.4, 'home']], { old: true });
+  day(h(0), 'angler1', [[21.4, 'fire 0', 'warm'], [23.7, 'home']]); day(h(3), 'boatman1', [[21.5, 'fire 1', 'warm'], [23.7, 'home']]);
+  /* deep in the night one is still there, asleep where he sat down */
+  stay('drunk', 'doze', [23.6, 5.2], slab(0, 0.1));
 }

@@ -33,6 +33,20 @@ export function oneOffs({ def, tone, hiss, trem, filt }) {
       at += rnd(0.01, 0.05);
     }
   });
+  /* The south court (Session 3786). A jig on a small pipe with a drum under it, one player's: four phrases of two bars of six, [semitones over D, how many eighths]. The
+     drum has the one and the four, and ticks before each */
+  const JIG = [[[7, 2], [5, 1], [3, 2], [5, 1], [7, 1], [9, 1], [10, 1], [7, 3]], [[5, 2], [3, 1], [2, 2], [3, 1], [5, 1], [3, 1], [2, 1], [0, 3]], [[12, 2], [10, 1], [9, 2], [7, 1], [9, 1], [10, 1], [9, 1], [7, 3]], [[10, 1], [9, 1], [7, 1], [5, 1], [7, 1], [3, 1], [5, 2], [2, 1], [0, 3]]], E8 = 0.536 / 3;
+  JIG.forEach((L, n) => def('court_jig' + n, 2.5, 0.12, (v, t) => {
+    let at = 0; for (const [s, e] of L) { const f = 587.3 * 2 ** (s / 12), d = e * E8; tone(v, t + at, { type: 'triangle', f, dur: d * 1.02, a: 0.018, hump: 0, vol: 0.13 }); tone(v, t + at, { f: f * 2, dur: d * 0.9, a: 0.02, vol: 0.035 }); tone(v, t + at, { f: f * 1.122, to: f, dur: 0.045, a: 0.004, vol: 0.05 }); hiss(v, t + at, { f: f * 2.2, q: 1.5, dur: Math.min(d, 0.16), a: 0.012, vol: 0.05 }); at += d; }
+    for (let i = 0; i < 12; i++) if (i % 3 === 0) { tone(v, t + i * E8, { f: 132, to: 88, dur: 0.17, a: 0.002, vol: 0.2 }); hiss(v, t + i * E8, { f: 900, q: 0.8, dur: 0.04, a: 0.001, vol: 0.13 }); } else if (i % 3 === 2) hiss(v, t + i * E8, { f: 1500, q: 1.1, dur: 0.03, a: 0.001, vol: 0.08 });
+  }, true));
+  /* a ring of people clapping, no two quite together; a cheer at a game; a child running; an iron bowl's worth of wood on earth; a pan; a dog that is pleased */
+  def('court_clap', 0.3, 0.14, (v, t, p) => { for (let i = 0; i < 6; i++) hiss(v, t + rnd(0, 0.045), { f: rnd(950, 1900) * p, q: 1.3, dur: 0.05, a: 0.001, vol: rnd(0.1, 0.22) }); });
+  def('court_cheer', 1.7, 0.2, (v, t, p) => { for (let i = 0; i < 6; i++) { const f = (i % 3 ? rnd(135, 210) : rnd(250, 330)) * p, at = rnd(0, 0.22), d = rnd(0.6, 1.2), a = filt(v, 'bandpass', rnd(560, 760), 3), b = filt(v, 'bandpass', rnd(1100, 1600), 5); for (const [dest, vol] of [[a, 0.2], [b, 0.12]]) { tone(v, t + at, { type: 'sawtooth', f: f * 0.9, to: f * 1.22, dur: 0.24, a: 0.05, hump: 1, vol, dest }); tone(v, t + at + 0.18, { type: 'sawtooth', f: f * 1.2, to: f * 0.92, dur: d, a: 0.08, hump: 1, vol, dest }); } } });
+  def('court_child', 0.9, 0.16, (v, t, p) => { const n = 1 + Math.floor(Math.random() * 3), f = rnd(430, 560) * p, a = filt(v, 'bandpass', 980, 3), b = filt(v, 'bandpass', 2500, 5); for (let i = 0, at = 0; i < n; i++) { const d = rnd(0.1, 0.24), up = rnd(1.1, 1.5); for (const [dest, vol] of [[a, 0.26], [b, 0.12]]) tone(v, t + at, { type: 'sawtooth', f, to: f * up, dur: d, a: 0.03, hump: 1, vol, dest }); at += d + rnd(0.02, 0.09); } });
+  def('court_bowl', 1.6, 0.06, (v, t, p) => { tone(v, t, { f: 150 * p, to: 90, dur: 0.09, a: 0.002, vol: 0.3 }); hiss(v, t, { buf: 'brown', f: 330 * p, to: 150, q: 0.9, dur: 1.5, a: 0.05, hump: 1, vol: 0.55 }); });
+  def('court_pan', 2.4, 0.04, (v, t, p) => { hiss(v, t, { f: 5200 * p, q: 0.7, dur: 2.3, a: 0.3, hump: 1, vol: 0.09 }); for (let i = 0; i < 9; i++) hiss(v, t + rnd(0, 2), { f: rnd(2500, 6500), q: 3, dur: 0.02, a: 0.001, vol: rnd(0.06, 0.2) }); });
+  def('court_dog', 0.7, 0.14, (v, t, p) => { const n = 1 + Math.floor(Math.random() * 2); for (let i = 0; i < n; i++) { const at = i * rnd(0.22, 0.3), a = filt(v, 'bandpass', 900, 1.6); tone(v, t + at, { type: 'sawtooth', f: 330 * p, to: 210 * p, dur: 0.13, a: 0.008, hump: 1, vol: 0.5, dest: a }); hiss(v, t + at, { f: 1300 * p, q: 1.2, dur: 0.09, a: 0.006, hump: 1, vol: 0.22 }); } });
   /* a rope's end on a mast: a wooden tick or three, the last softer */
   def('halyard', 0.7, 0.1, (v, t, p) => { const n = 1 + Math.floor(Math.random() * 3); for (let i = 0, at = 0; i < n; i++) { tone(v, t + at, { type: 'triangle', f: 760 * p, to: 520 * p, dur: 0.05, a: 0.001, vol: 0.16 * (1 - i * 0.25) }); hiss(v, t + at, { f: 2300 * p, q: 2.4, dur: 0.025, a: 0.001, vol: 0.4 * (1 - i * 0.25) }); at += rnd(0.12, 0.24); } });
 }
