@@ -29,9 +29,11 @@ const live = (k) => PARTS.filter((p) => p[k]);
 const N = Land.N, WN = Land.MASKB_N, OWN = [null, null], SPLIT = N >> 1; let WOOD = null;
 const own = (x, z) => { const i = (x + Land.HALF) / 2, j = (z + Land.HALF) / 2, A = OWN[j < SPLIT ? 0 : 1]; return A && i >= 0 && j >= 0 && i < N && j < N && Number.isInteger(i) && Number.isInteger(j) ? A[(j < SPLIT ? j : j - SPLIT) * N + i] : P.own(x, z); };
 const wood = (x, z) => { const i = (x + Land.HALF) / 4 - 0.5, j = (z + Land.HALF) / 4 - 0.5; return WOOD && i >= 0 && j >= 0 && i < WN && j < WN && Number.isInteger(i) && Number.isInteger(j) ? WOOD[j * WN + i] : P.forest(x, z); };
+/* (a thread fetches the plan's file for itself, and for ten minutes after a new build that may be another copy than this page's: some hundreds of its numbers are asked again here, and all must agree) */
+const right = (what, a, A) => { for (let k = 0; k < A.length; k += 1999) { const i = k % (what === 'own' ? N : WN), j = a + Math.floor(k / (what === 'own' ? N : WN)); if (A[k] !== (what === 'own' ? P.own(i * 2 - Land.HALF, j * 2 - Land.HALF) : P.forest((i + 0.5) * 4 - Land.HALF, (j + 0.5) * 4 - Land.HALF))) return false; } return true; };
 export const aside = () => Promise.all([['own', 0, SPLIT], ['own', SPLIT, N], ['wood', 0, WN]].map(([what, a, b]) => new Promise((done) => {
   let w; const over = () => { clearTimeout(late); if (w) w.terminate(); done(); }, late = setTimeout(over, 4000);
-  try { w = new Worker(new URL(`./coastworker.js?${what},${a},${b},${what === 'own' ? N : WN}`, import.meta.url), { type: 'module' }); w.onmessage = ({ data: d }) => { if (what === 'own') OWN[a ? 1 : 0] = d.A; else { WOOD = d.A; P.take(d.grids); } over(); }; w.onerror = over; } catch (e) { over(); }
+  try { w = new Worker(new URL(`./coastworker.js?${what},${a},${b},${what === 'own' ? N : WN}`, import.meta.url), { type: 'module' }); w.onmessage = ({ data: d }) => { if (!right(what, a, d.A)) console.warn('coast', what, a, 'not taken'); else if (what === 'own') OWN[a ? 1 : 0] = d.A; else { WOOD = d.A; P.take(d.grids); } over(); }; w.onerror = over; } catch (e) { over(); }
 })));
 
 /* ---------------- the height ----------------
