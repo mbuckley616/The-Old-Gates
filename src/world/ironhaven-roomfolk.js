@@ -18,7 +18,7 @@ import { HumanAnim } from '../actors/anim.js';
 import { angDelta, clamp, damp, dampAngle, rng, sat, smooth } from '../core/util.js';
 import { dressed } from './ironhaven-folk-body.js';
 import { bearing, crownShield, guardLook, halberd } from './ironhaven-guards-kit.js';
-import { DAY } from './ironhaven-rooms.js';
+import { DAY } from './roomkit.js';
 import { CAST } from './ironhaven-roomfolk-cast.js';
 import { hold, NEEDS, POSES, prop, REST } from './ironhaven-roomfolk-poses.js';
 
