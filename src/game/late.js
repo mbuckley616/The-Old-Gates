@@ -7,7 +7,7 @@
      A link, the list of links and the readout wait for them as they start (main.js), and ask for the files at once (index.html).
    - So a module that only does something once a game is on belongs in `late-all.js`, and is given its moment there: `wire`, `tick`,
      or a listener of its own. One the title draws, or that lays the vale's land, belongs to the start.
-   - Nothing of the start's own may import one of them by `import … from`: `LATE.all` is how it is reached. The `budget` suite
+   - Nothing of the start's own may import one of them by `import … from`: `LATE.all` is how it is reached. The `start` suite
      reads the list in late-all.js and names the file that does.
    - To put one back in the start, the first act when it is the game's own, say: move its line from late-all.js to main.js. It need
      not go back for the game to have it, since no game begins before these are here */
