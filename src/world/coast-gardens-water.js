@@ -63,7 +63,7 @@ let mat = null;
 function material() {
   if (mat) return mat;
   const s = G.sky.mat.uniforms, u = { uZenith: s.uZenith, uHorizon: s.uHorizon }; for (const k in U) u[k] = U[k];
-  return (mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation }));
+  return (mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 }));   /* (over the coast's paving, which pulls itself toward the eye a little) */
 }
 
 export class WaterWork {
