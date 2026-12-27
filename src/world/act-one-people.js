@@ -37,7 +37,7 @@ const house = (id, x, z) => { const h = id === 'oratory' ? ORATORY : HOUSES.find
 const named = (id) => G.folk.find((f) => f.id === id);
 const ruined = () => acting() && flag('burned'), clear = () => ruined() && !!S.w.dead['faolchu:0'];
 
-function stand(id, name, title, at) { const f = new Folk(id, { x: at.x, z: at.z, yaw: at.yaw, name, title }); f.zone = at.room; f.pos.y = at.y; f.act = true; G.folk.push(f); G.actors.push(f); return f; }
+function stand(id, name, title, at) { const f = new Folk(id, { x: at.x, z: at.z, yaw: at.yaw, name, title }); f.zone = at.room; f.pos.y = at.y; f.apart = true; G.folk.push(f); G.actors.push(f); return f; }
 /* one who does not get up: on a chair (`h` its height) or on the ground, turned as they sit, looking at you when you are near */
 function seat(f, x, z, y, yaw, h) {
   const rest = { kind: 'sit', k: 1, h: h || 0, pose: h ? (P, A, e, hh, hy) => REST.chair(P, A, e, hh, hy) : null, feet: 0 };

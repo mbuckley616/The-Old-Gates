@@ -286,7 +286,7 @@ function set(want) {
     for (const k of ['fires', 'lamps', 'smokes']) for (const f of G.fx[k]) if (f.zone === 'vale' && inVillage(f.x, f.z)) { if (Math.hypot(f.x - ORATORY.x, f.z - ORATORY.z) < 8 || (Math.hypot(f.x + 80, f.z - 141) < 5 && k !== 'lamps')) continue; f.zone = ''; kept.fires.push(f); }
     for (const [k, L] of [['fires', FIRES]]) for (const f of L) { f.zone = 'vale'; if (!G.fx[k].includes(f)) G.fx[k].push(f); }
     /* its people: gone, or not to be seen, but for one, whom the canon puts at the oratory's altar */
-    for (const f of [...G.folk, ...G.town]) { if (f.act || /^(captain|guard)/.test(f.id)) continue; const o = { f, zone: f.zone, day: f.day, x: f.pos.x, y: f.pos.y, z: f.pos.z, yaw: f.yaw, mute: f.mute }; kept.folk.push(o); if (f.id === 'oswin') { const q = frameOf(ORATORY).out(0.2, 1.6); f.day = null; f.mute = true; f.pos.set(q[0], H(ORATORY.x, ORATORY.z) + 0.5, q[1]); f.pos.y = Z.groundAt(q[0], q[1], f.pos.y + 0.3); f.yaw = ORATORY.yaw + PI; } else { f.zone = ''; f.rig.root.visible = false; } }
+    for (const f of [...G.folk, ...G.town]) { if (f.apart || /^(captain|guard)/.test(f.id)) continue; const o = { f, zone: f.zone, day: f.day, x: f.pos.x, y: f.pos.y, z: f.pos.z, yaw: f.yaw, mute: f.mute }; kept.folk.push(o); if (f.id === 'oswin') { const q = frameOf(ORATORY).out(0.2, 1.6); f.day = null; f.mute = true; f.pos.set(q[0], H(ORATORY.x, ORATORY.z) + 0.5, q[1]); f.pos.y = Z.groundAt(q[0], q[1], f.pos.y + 0.3); f.yaw = ORATORY.yaw + PI; } else { f.zone = ''; f.rig.root.visible = false; } }
     kept.patrol = G.patrolOff; G.patrolOff = true; G.burned = Burned;
   } else {
     for (const f of kept.fires) f.zone = 'vale'; for (const f of FIRES) f.zone = '';
