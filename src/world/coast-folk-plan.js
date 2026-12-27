@@ -7,6 +7,7 @@
    houses may be laid again and nobody loses a home. Nobody here has a name or a line; none is a real person's likeness */
 import { rng } from '../core/util.js';
 import { LANES } from './coast-oldtown-plan.js';
+import { Y as COURT, PLANES, STALLS, TROUGH, BENCHES } from './coast-southcourt-plan.js';
 
 const PI = Math.PI, N = 0, S = PI, E = -PI / 2, W = PI / 2;   /* which way one faces */
 
@@ -285,3 +286,22 @@ stay('shepherd', 'arms', [5.6, 19.6], { x: -446, z: -368, yaw: 1.2 + PI }, { car
 /* the old men of Portclare, on their bench by the water */
 export const BENCH = { x: 440.6, z: 722, yaw: E, y: 2.75 };
 for (const [i, o] of [-0.62, 0.04, 0.7].entries()) stay(['old3', 'oldsailor1', 'old4'][i], i === 1 ? 'doze' : 'bench', [7.6 + i * 0.3, 20 - i * 0.6], { x: BENCH.x, z: BENCH.z + o, yaw: E, y: BENCH.y, seat: 0.47 }, { old: true });
+/* the south court (Session 3763): its four stalls and who is at them, the bowls, the seats round the planes, the carter and his horse, a woman
+   filling her jar. Those who cross it are the old town's own, on their way between the gate and the stair */
+{
+  const ring = (n, a, more) => { const [x, z] = PLANES[n]; return { x: x + Math.cos(a) * 1.72, z: z + Math.sin(a) * 1.72, yaw: Math.atan2(-Math.cos(a), -Math.sin(a)), y: COURT, seat: 0.46, ...more }; };
+  const slab = (n, o, more) => { const [x, z, t] = BENCHES[n], k = n === 2 || n === 3 ? E : n === 4 ? E : t + PI; return { x: x + o * Math.cos(t), z: z - o * Math.sin(t), yaw: k, y: COURT, seat: 0.49, ...more }; };
+  const at = (n, u, v, turn = 0) => { const [x, z, t] = STALLS[n]; return { x: x + u * Math.cos(t) + v * Math.sin(t), z: z - u * Math.sin(t) + v * Math.cos(t), yaw: v > 0 ? t + turn : t + PI + turn }; };
+  /* behind the stalls, and before them */
+  for (const [n, look, does, u] of [[0, 'old4', 'arms', 0.9], [1, 'hand5', 'sell', 0.1], [2, 'woman4', 'sell', -0.3], [3, 'hand3', 'arms', -0.5]]) stay(look, does, [6.7 + n * 0.2, 18.2 + n * 0.2], at(n, u, -0.95 - (n === 0 ? 0.3 : 0)));
+  stay('maid2', 'look', [8.6, 12.4], at(0, -0.4, 1.7), { carry: 'basket' }); stay('woman3', 'sell', [8.1, 17.6], { nap: true, ...at(1, 0.25, 1.5) }, { carry: 'basket' }); stay('hand2', 'look', [9.2, 16.8], { nap: true, ...at(1, -0.75, 1.55, 0.3) });
+  stay('mother2', 'sell', [8.8, 17.2], { nap: true, ...at(2, 0.1, 1.75) }); stay('girl2', 'look', [8.8, 17.2], { nap: true, ...at(2, 0.85, 1.8, -0.3) }, { child: true }); stay('washer3', 'look', [15.4, 18], at(3, 0.2, 1.7), { carry: 'basket' });
+  /* bowls: one looks where his lies, two wait with their arms folded, one has an opinion */
+  const bowl = (u, v, yaw) => { const t = -0.63; return { x: 443.6 + u * Math.cos(t) + v * Math.sin(t), z: 52.9 - u * Math.sin(t) + v * Math.cos(t), yaw }; };
+  for (const [look, does, u, v, yaw, a, b] of [['oldsailor2', 'look', -3.6, 0.1, -0.63 - PI / 2, 9.2, 19.4], ['old1', 'arms', -2.6, 1.9, -0.63 - PI / 2 + 0.6, 9.2, 19.4], ['hand6', 'talk', 1.9, 1.95, -0.63 + 0.2, 9.6, 19.2], ['old2', 'talk', 3.1, 1.95, -0.63 + 1.2, 9.6, 19.2]]) stay(look, does, [a, b], { nap: true, ...bowl(u, v, yaw) });
+  /* in the shade; at the siesta those who sleep where they sat down */
+  stay('old3', 'bench', [7.4, 20.4], ring(0, 2.3), { old: true }); stay('old2', 'doze', [8, 9.1], ring(0, 1.75), { old: true }); stay('woman2', 'bench', [9.4, 18.8], { nap: true, ...ring(0, 3.3) }, { carry: 'basket' }); stay('porter2', 'doze', NAP, ring(3, 2.6)); stay('washer1', 'bench', [16, 20.6], ring(3, 0.9)); stay('washer2', 'bench', [16, 20.6], ring(3, 0.35));
+  stay('student3', 'read', [8.6, 12.7], ring(9, 0.4)); stay('lady8', 'bench', [17.4, 20.8], slab(2, -0.4)); stay('gent6', 'bench', [17.4, 20.8], slab(2, 0.4)); stay('sailor4', 'bench', [7.8, 19.6], { nap: true, ...slab(3, 0.2) }); stay('mother1', 'bench', [9, 18.4], { nap: true, ...slab(4, 0.45) });
+  /* at the trough */
+  stay('hand1', 'arms', [6.4, 18.8], { x: TROUGH.x + 2.1, z: TROUGH.z - 1.9, yaw: W }); stay('watergirl2', 'fill', [7, 11.6], { x: TROUGH.x - 1.7, z: TROUGH.z + 1.05, yaw: N }, { carry: 'jar' }); stay('woman1', 'talk', [7.2, 11.4], { x: TROUGH.x - 0.7, z: TROUGH.z + 1.25, yaw: W });
+}
