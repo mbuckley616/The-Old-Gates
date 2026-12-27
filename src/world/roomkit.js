@@ -31,6 +31,7 @@ function outside() {
 }
 const mix = (a, b, k) => a + (b - a) * k;
 const TREADS_OWN = new Set(['iron-embers', 'iron-vault']);   /* the two dungeons keep the floors they were laid with */
+const BACK = 2.3, TURNS = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2];   /* what one is brought in for, and how far aside one may be turned for it, straight first (radians) */
 /* the room as the game holds it (`G.rooms`; game/play.js, `showZone`) */
 class Room {
   constructor(row, region) {
@@ -60,6 +61,23 @@ class Room {
     if (sun) { L.dir.copy(DAY.dir); const low = 1 - smooth(0.05, 0.4, DAY.dir.y); L.key[0] = 1; L.key[1] = 0.93 - 0.3 * low; L.key[2] = 0.8 - 0.45 * low; L.keyI = (D.sunI ?? 3.2) * DAY.sun; }
     else { L.dir.fromArray(k > 0.5 ? D.dir : N.dir).normalize(); for (let i = 0; i < 3; i++) L.key[i] = mix(N.key[i], D.key[i], k); L.keyI = mix(N.keyI, D.keyI, k) * (this.row.sun ? 1 - smooth(0.0, 0.02, DAY.sun) : 1); }
     if (this.out && this.out.shell) this.out.shell.castShadow = sun;
+  }
+  /* How far in one is stood on coming through any of its doors (game/play.js, `enterZone`; Session 3763). A door's own place has the wall at its back,
+     where the view is inside your head and you are drawn see-through (`CLOSE`, actors/player.js); and the view is never moved for want of
+     room (Session 3684). So it is the body that is brought in: straight on, over level floor one could have walked, to the first place with
+     `BACK` metres clear behind it. Where there is none, to the best there is, turned a little aside if that is what finds the room */
+  comeIn(p) {
+    const Z = Zones[this.row.id], x0 = p.pos.x, y = p.pos.y, z0 = p.pos.z, yaw0 = p.yaw, sx = -Math.sin(yaw0), sz = -Math.cos(yaw0), pitch = G.cam.pitch, cp = Math.cos(pitch), up = Math.sin(pitch), eye = y + 1.5 * p.scale;
+    const behind = (x, z, yaw) => { const s = Math.min(0.48, BACK * 0.16), a = x + Math.cos(yaw) * s, b = z - Math.sin(yaw) * s; return Z.blocked(a, eye, b, 0.12) ? 0 : Z.ray(a, eye, b, Math.sin(yaw) * cp, up, Math.cos(yaw) * cp, BACK + 0.3, 0.15) - 0.3; };
+    const ahead = (x, z, yaw) => Z.ray(x, eye, z, -Math.sin(yaw), 0, -Math.cos(yaw), 1.6, 0.2) >= 1.5;
+    let best = null, first = 0; const q = { x: 0, z: 0 };
+    for (let d = 0; d < 3.4; d += 0.15) {
+      q.x = x0 + sx * d; q.z = z0 + sz * d; const x = q.x, z = q.z; if (d && (Z.resolve(q, 0.32, y, 1.7) || Math.abs(Z.groundAt(x, z, y + 0.3) - y) > 0.06)) break;
+      for (const t of TURNS) { const yaw = yaw0 + t, b = behind(x, z, yaw); if (!d && !t) first = b; if (t && !ahead(x, z, yaw)) continue; const k = Math.min(b, BACK) - Math.abs(t) * 0.55 - d * 0.02; if (!best || k > best.k) best = { k, x, z, yaw, b }; }
+      if (best.b >= BACK && best.yaw === yaw0) break;
+    }
+    if (first >= BACK || best.k <= first + 0.1) return;
+    p.pos.x = best.x; p.pos.z = best.z; p.yaw = G.cam.yaw = best.yaw; G.cam.init = false;
   }
   tick(p, dt) { this.set(); if (this.row.tick) this.row.tick(p, dt, this); }
 }
