@@ -1,6 +1,41 @@
-/* The Gilded Coast, piece 8: the river’s quays, the bluff’s stairs and the floating market.
-   Not built yet: laid out empty by Session 3697. What a piece is and what its row may hold: the head of world/coast-parts.js,
-   and docs/regions/gilded-coast-pieces.md.
-   Its ground (x; z): 112 to 480, the banks (-320 to -262, -30 to 0) and the water between.
-   The grey stand-ins that are its to replace: banks, market */
-export const RIVER = { id: 'river', order: 8, replaces: [] };
+/* The Gilded Coast, piece 8: the river’s quays, the bluff’s stairs and the floating market (Session 3725). It is four files more:
+     coast-river-banks.js   the two quays, the bluff’s wall and the walk along its top, cranes, nets
+     coast-river-stairs.js  the six ways up, each with a list of what it is
+     coast-river-market.js  the market’s rafts and boats, and the lamps strung over them
+     coast-river-raft.js    how a raft floats, and how one who fell in climbs out
+   Its ground (x; z): 112 to 480, the banks and the water between. The bluff itself is 34 to 46 m in from the river, so the wall
+   and the stairs stand to z -350 in the north and z 20 in the south. The palace has its own strip, x 398 to 462, whole.
+   HEIGHTS. The quays 3.1, the rafts’ planks 0.55 to 0.7, the walk along the bluff 36.
+   EACH RAFT is a floor that goes somewhere (world/deck.js), its id `coast:river:raft-<n>`, `barge-<n>` or `boat-<n>`. People to stand on
+   one (piece 22) are given its `deck.world(x, y, z)` each frame; stalls’ counters face the way their awnings are low */
+import { nearFar } from './ironhaven-outside-kit.js';
+import { shelter } from './shelter.js';
+import { Bank, chord, ground, paving, quays, bluff, gear, crane, nets, goods, gangway } from './coast-river-banks.js';
+import { STAIRS } from './coast-river-stairs.js';
+import { market, strung, plain } from './coast-river-market.js';
+import { tick } from './coast-river-raft.js';
+
+function build(g, zone) {
+  const lit = [], pair = (id, c, dist, draw, far = draw) => { const a = new Bank(true, zone), b = new Bank(false, null); draw(a); far(b); lit.push(...a.lit); nearFar(g, 'coast:river:' + id, c, a.mesh('coast:river:' + id + ':near'), b.mesh('coast:river:' + id + ':far'), dist); };
+  const P = new Bank(true, zone); paving(P); g.add(P.mesh('coast:river:paving'));
+  pair('banks', [270, 18, -165], 330, (B) => { quays(B); bluff(B); });
+  for (const [id, s] of Object.entries(STAIRS)) { const F = chord(...s.x, s.dir); pair('stair-' + id, [F.x, 18, F.z], 130, (B) => { B.place(F.x, F.z, F.yaw); s.draw(B); }); }
+  pair('gear', [270, 5, -165], 260, (B) => { for (const [x, dir] of [[226, -1], [306, -1], [328, 1]]) gear(B, x, 3.2, dir, crane); if (!B.fine) return; for (const [x, d, dir] of [[238, 12, -1], [262, 16, -1], [168, 9, -1], [290, 10, 1]]) gear(B, x, d, dir, nets); for (const [x, d, dir] of [[218, 5, -1], [298, 6, -1], [318, 7, 1], [156, 14, -1], [386, 9, -1], [472, 7, -1], [362, 10, 1]]) gear(B, x, d, dir, (q) => goods(q, x)); gangway(B, 392, -307.6); gangway(B, 467, -307.6); });
+  pair('strung', [430, 5, -287], 150, (B) => strung(B.place(430, -165, 0)), (B) => plain(B.place(430, -165, 0)));
+  lit.push(...market(g, zone));
+  return { lit };
+}
+
+export const RIVER = {
+  id: 'river', order: 8, replaces: ['banks', 'market'], build, tick,
+  land: [{ box: [112, 398, -366, -286], y: ground }, { box: [228, 374, -34, 46], y: ground }],
+  clear: [{ box: [112, 480, -352, -262] }, { box: [228, 392, -60, 26] }],
+  paint(T) { T.bare([{ box: [112, 480, -340, -262] }, { box: [228, 392, -40, 14] }]); },
+  views: [{ jump: 'coast-market', name: 'In the floating market' }],
+  jumps: (kit) => ({
+    'coast-market': { name: 'The Gilded Coast: the floating market', what: 'on the rafts of the floating market, under the palace’s arches, in the late afternoon. The floor moves. Hop from boat to boat, and if you fall in, swim at any edge to climb out', hour: 16.4, zone: 'coast', say: 'Hop from raft to raft.', at: kit.facing(396.6, -303, 430, -282), y: 0.8, setup() { kit.glider(200); } },
+    'coast-market-night': { name: 'The Gilded Coast: the market by lamplight', what: 'on the quay above the floating market after dark, its lamps lit. The gangway in front of you goes down to it', hour: 20.6, zone: 'coast', say: 'Go down to the market.', at: kit.facing(388, -318, 420, -285), y: 3.2, setup() { kit.glider(200); } },
+    'coast-stairs': { name: 'The Gilded Coast: the way up to the Court', what: 'on the quay at the foot of the grand stair, one of six ways up the bluff, each of them different', hour: 15.5, zone: 'coast', say: 'Climb to the top.', at: kit.facing(338, -300, 345, -340), y: 3.2, setup() { kit.glider(200); } },
+    'coast-stairs-broken': { name: 'The Gilded Coast: the broken stair', what: 'part way up an old stair with a flight of it gone. Run and jump the gap', hour: 15.5, zone: 'coast', say: 'Jump the gap.', at: kit.facing(156, -300, 140, -299), y: 9.6, setup() { kit.glider(200); } },
+  }),
+};

@@ -1,0 +1,95 @@
+/* The Gilded Coast, piece 8: the two quays and the bluff behind them (Session 3725). Everything is laid to two lines sought on the
+   river's own edge: the quay's, 1 m in from the water, and the bluff's wall, 33.6 m in, straight between `KNOTS` so that a stair
+   stands square to it. The land behind the wall is drawn up steep (`ground`), so that it never leans out through it, and
+   the walk along the bluff's top is a floor over it */
+import { SURF as S } from './kit.js';
+import * as L from './coast-plan.js';
+import { C, G4, Pal, OX, OZ } from './coast-palace-draw.js';
+import { near } from './coast-river-raft.js';
+import { STAIRS, WELL, Q, T, flight, net } from './coast-river-stairs.js';
+
+const { hypot, atan2, cos, sin, min, max, abs, PI, round } = Math, UP = [0, 1, 0], sat = (v) => min(1, max(0, v)), smooth = (a, b, v) => { const t = sat((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+export const WALL = 33.6, KNOTS = { '-1': [112, 124, 172, 180, 204, 228, 272, 288, 304, 320, 370, 384, 397], 1: [230, 236, 306, 316, 326, 350, 361, 372] };
+/* the z where the bank at x is `d` metres from the river's edge; `dir` -1 the north bank, 1 the south */
+const kept = new Map();
+export function zAt(x, dir, d) { const k = x + ',' + dir + ',' + d; if (kept.has(k)) return kept.get(k); let a = -165, b = a; while (L.riverD(x, b) < d && abs(b) < 600) { a = b; b += dir * 2; } for (let i = 0; i < 14; i++) { const m = (a + b) / 2; if (L.riverD(x, m) < d) a = m; else b = m; } kept.set(k, b); return b; }
+/* the frame of a stretch of wall: its middle, its turn (its own +z looks at the river) and half its length */
+export function chord(x0, x1, dir, d = WALL) { const z0 = zAt(x0, dir, d), z1 = zAt(x1, dir, d), t = Math.atan((z1 - z0) / (x1 - x0)); return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, yaw: dir < 0 ? -t : PI - t, half: hypot(x1 - x0, z1 - z0) / 2, dir }; }
+const into = (F, x, z) => { const c = cos(F.yaw), s = sin(F.yaw), dx = x - F.x, dz = z - F.z; return [dx * c - dz * s, dx * s + dz * c]; };
+
+/* the bluff drawn up: level behind the quay to 35 m from the water, up in 4 m to a little under the walk, and level with the city by 46 */
+let well = null;
+export function ground(x, z, h) {
+  const dir = z < -165 ? -1 : 1, w = dir < 0 ? smooth(114, 124, x) * smooth(396, 384, x) : smooth(228, 238, x) * smooth(372, 362, x); if (w <= 0) return h;
+  const d = L.riverD(x, z); if (d < 29 || d > 52) return h;
+  if (dir < 0 && x > 176 && x < 208) { if (!well) well = chord(...STAIRS.rock.x, -1); const q = into(well, x, z); if (abs(q[0]) < 8.6 && q[1] > WELL.z0 - 2.2) return 2.9; }
+  if (d > 46) return h; const y = L.H.quay + 32.4 * smooth(35, 39, d) + 0.6 * smooth(41, 46, d); return h + (y - h) * w;
+}
+
+/* a `Pal` that is moved from one frame to the next, all into one mesh */
+export class Bank extends Pal {
+  constructor(fine, zone) { super(fine, zone, 3725); this.real = this.zone; this.F = { x: OX, z: OZ, yaw: 0 }; this.place(OX, OZ, 0); }
+  place(x, z, yaw) { this.F = { x, z, yaw }; this.M.at(x, 0, z, yaw); if (this.real) this.zone = near(this.real, x, z, yaw); return this; }
+  lamp(...a) { const n = this.lit.length; super.lamp(...a); for (const l of this.lit.slice(n)) { const { x, z, yaw } = this.F, c = cos(yaw), s = sin(yaw), u = l[0] - OX, v = l[2] - OZ; l[0] = x + u * c + v * s; l[2] = z - u * s + v * c; } return this; }
+}
+
+/* the quay: its paving, the wall it ends in, and the walk at the bluff's foot */
+export function paving(B) {
+  B.place(0, 0, 0); for (const [dir, x0, x1] of [[-1, 112, 480], [1, 230, 392]]) { const n = Math.ceil((x1 - x0) / 8), X = (i) => x0 + ((x1 - x0) * i) / n, y = Q; B.ink(C.pave, S.slab, 0.03); for (const i of G4(n)) { const a = X(i), b = X(i + 1), e = (x) => (dir < 0 && x > 397 ? 26 : dir > 0 && x > 372 ? 27 : WALL + 0.4); B.qn([a, y, zAt(a, dir, 1.4)], [b, y, zAt(b, dir, 1.4)], [b, y, zAt(b, dir, e(b))], [a, y, zAt(a, dir, e(a))], UP); } }
+}
+export function quays(B) {
+  for (const [dir, x0, x1] of [[-1, 112, 480], [1, 230, 392]]) { const n = Math.ceil((x1 - x0) / 16); for (const i of G4(n)) { const a = x0 + ((x1 - x0) * i) / n, b = x0 + ((x1 - x0) * (i + 1)) / n, F = chord(a, b, dir, 0.6), h = F.half; B.place(F.x, F.z, F.yaw); const W = B.face('s', 0); B.k = 1;
+    B.wall(C.dark); B.fq(W, -h, h, -5, 0.5, 0, 0.55, 0.7); B.fq(W, -h, h, 0.5, 2.7, 0, 0.75, 1); B.dress(); B.out(W, -h - 0.1, h + 0.1, 2.7, 3.24, 0.16, -1.1, false); B.hard(-h, h, -6, 3.2, -1.1, 0); B.floor(-h, h, -5, -1, Q); B.floor(-h - 0.1, h + 0.1, -1.1, 0.16, 3.24);
+    if (!B.fine) continue; for (const t of [-0.5, 0.5]) { B.ink(C.iron).M.drum(t * h * 1.5, 3.2, -0.6, 0.16, 0.13, 0.5, 8, false).drum(t * h * 1.5, 3.7, -0.6, 0.13, 0.24, 0.16, 8, true); B.post(t * h * 1.5, -0.6, 0.22, 3.2, 3.9); }   /* bollards */
+    for (const t of [-0.8, -0.27, 0.27, 0.8]) ringAt(B, t * h, 1.7, 0.02); B.ink(0x57402a, S.wood, 0.1); for (const t of [-0.65, 0, 0.65]) B.bx(t * h - 0.14, t * h + 0.14, -1, 2.9, 0, 0.22, 'nb'); } }
+  /* steps down into the water, alongside: whoever fell in walks out */
+  for (const [x, dir, s] of [[142, -1, 1], [212, -1, 1], [282, -1, -1], [368, -1, 1], [250, 1, 1], [316, 1, -1], [380, 1, 1]]) { const F = chord(x - 6, x + 6, dir, 0.6); B.place(F.x, F.z, F.yaw); flight(B, 'x', -s * 4.4, s * 5.4, Q + 0.1, -2.1, 0, 2, { base: -5, side: C.dark }); B.wall(C.dark).bx(min(-s * 4.4, -s * 6), max(-s * 4.4, -s * 6), -5, Q + 0.1, 0, 2, 'nb', true); }
+}
+function ringAt(B, x, y, z) { B.ink(C.iron); const r = 0.2, N = 8; for (const i of G4(N)) { const a = (i / N) * 2 * PI, b = ((i + 1) / N) * 2 * PI, P = (t, k) => [x + sin(t) * (r + k), y - 0.2 + cos(t) * (r + k), z + 0.06]; B.qn(P(a, -0.03), P(b, -0.03), P(b, 0.03), P(a, 0.03), [0, 0, 1]); } B.bx(x - 0.05, x + 0.05, y - 0.02, y + 0.08, z, z + 0.1, 'n'); }
+
+/* the bluff's wall, and the walk along its top */
+export function bluff(B) {
+  for (const dir of [-1, 1]) { const K = KNOTS[dir]; for (let i = 0; i + 1 < K.length; i++) {
+    const F = chord(K[i], K[i + 1], dir), h = F.half + 0.12, st = Object.values(STAIRS).find((s) => s.dir === dir && s.x[0] === K[i]), isRock = st === STAIRS.rock; B.place(F.x, F.z, F.yaw); const W = B.face('s', 0), base = 2.6; B.k = 0.96;
+    const door = isRock ? [{ c: 0, w: 2.6, y0: base, y1: Q + 3.4, kind: 'open', dep: 0 }, { c: 0, w: 2.4, y0: 21, y1: 25.6, kind: 'win', dep: 0.6 }].slice(0, 1) : [];
+    B.front(W, -h, h, base, 12.4, door, { hex: C.dark }); B.front(W, -h, h, 12.4, 25, [], { hex: C.stone, surf: S.slab }); B.front(W, -h, h, 25, T, [], { hex: C.stone, surf: S.slab }); B.band(W, -h, h, 12.2, 0.6, 0.3); B.band(W, -h, h, 24.8, 0.5, 0.25);
+    if (!isRock) B.hard(-h, h, 0, T - 0.05, -1.4, 0);
+    if (!st) dressed(B, W, h, i + (dir > 0 ? 20 : 0)); else if (isRock) for (const s of [-1, 1]) { B.wall(C.stone); buttress(B, s * 9.6); } else for (const s of [-1, 1]) { if (st === STAIRS.crooked || st === STAIRS.tower) buttress(B, s * (h - 1.6)); }
+    /* the parapet, open where a stair comes up; and the walk */
+    let a = -h; for (const [g0, g1] of [...(st ? st.gap : []), [h, h]]) { if (g0 - a > 0.6) B.rail([a, T, 0], [g0, T, 0], 1.05, { bay: 3.4 }); a = g1; }
+    B.dress(); B.k = 1; B.out(W, -h, h, T - 0.7, T, 0.45, 0, false);
+    const strip = (x0, x1, z0, z1) => { B.wall(C.pave); B.qn([x0, T + 0.03, z0], [x1, T + 0.03, z0], [x1, T + 0.03, z1], [x0, T + 0.03, z1], UP); B.floor(x0, x1, z0, z1, T + 0.03); };
+    if (isRock) { const { x0, x1, z0, z1 } = WELL; strip(-h, x0, -18.5, 0); strip(x1, h, -18.5, 0); strip(x0, x1, -18.5, z0); strip(x0, x1, z1, 0); } else strip(-h, h, -13.4, 0);
+    if (B.fine && !st) { const n = max(1, round(h / 6)); for (const j of G4(n)) { const x = -h + ((j + 0.5) * 2 * h) / n; B.lamp(x, T + 2.9, -1.2, 0, 1.0); B.ink(C.iron).bx(x - 0.06, x + 0.06, T, T + 2.5, -1.26, -1.14); B.post(x, -1.2, 0.12, T, T + 2.8); } }
+  } }
+}
+function buttress(B, x) { for (const [y0, y1, d, w] of [[2.6, 13, 2.0, 1.5], [13, 25.4, 1.4, 1.3], [25.4, 33.4, 0.8, 1.1]]) { B.wall(C.stone).bx(x - w, x + w, y0, y1, 0, d, 'ntb', false); B.dress(); B.qn([x - w, y1, d], [x + w, y1, d], [x + w, y1 + 1.2, 0.1], [x - w, y1 + 1.2, 0.1], [0, 1, 0.6]); B.hard(x - w, x + w, y0, y1 + 0.4, 0, d); B.floor(x - w, x + w, 0, d, y1 + 0.4); } }
+/* a stretch with no stair: buttresses, and between them the doors of old storehouses under great blind arches; a few windows of
+   rooms in the rock above, and what grows out of the joints */
+function dressed(B, W, h, seed) {
+  const n = max(1, round(h / 5.2)), p = (2 * h) / n; for (const j of G4(n + 1)) if (j && j < n || h > 6) buttress(B, max(-h + 1.5, min(h - 1.5, -h + j * p)));
+  for (const j of G4(n)) { const c = -h + (j + 0.5) * p, w = min(5.4, p - 4), H = { c, w, y0: Q, y1: Q + 7.2 }; if (w < 2.4) continue; B.k = 0.7; B.ink(C.dark, S.slab, 0.03); B.shape(W, [[c - w / 2, Q], [c + w / 2, Q], [c + w / 2, H.y1 - w / 2], ...B.curve(H, 8).slice(1, -1).reverse(), [c - w / 2, H.y1 - w / 2]], 0.03, 0.62); B.k = 1; B.ring(W, H, 8, 0.45, 0.3); if (!B.fine) continue;
+    B.ink([0x6a4a2e, 0x3f5f56, 0x6d2a24][(seed + j) % 3], S.wood, 0.08); B.fq(W, c - w * 0.32, c + w * 0.32, Q, Q + 3.3, 0.08); B.ink(C.iron); for (const y of [0.6, 1.7, 2.8]) B.out(W, c - w * 0.32, c + w * 0.32, Q + y, Q + y + 0.12, 0.13, 0.06, false); B.lamp(c, Q + 4.4, 0.5, 0, 0.8); B.ink(C.iron).bx(c - 0.04, c + 0.04, Q + 4.75, Q + 4.85, 0, 0.55);
+    if ((seed + j) % 2) B.front(W, c - 1.6, c + 1.6, 15, 21.6, [{ c, w: 1.5, y0: 16.4, y1: 19.6, dep: 0.4 }], { hex: C.stone, surf: S.slab }); }
+  if (B.fine) { B.ink(0x55702f, 0, 0.28); for (const i of G4(round(h * 1.2))) { const r = sin((i + 1) * 57.3 + seed * 11.9) * 43758.5, q = r - Math.floor(r); B.M.drum(-h + 0.6 + q * (2 * h - 1.2), 13 + ((i * 5.7 + seed) % 21), 0.1, 0.55, 0.24, 0.5 + (i % 3) * 0.45, 5, true, 0.8, true); } }
+}
+
+/* what stands on the quays: cranes, nets drying, casks and bales */
+export function gear(B, x, d, dir, draw) { const F = chord(x - 4, x + 4, dir, d); B.place(F.x, F.z, F.yaw); draw(B); }
+export function crane(B) {   /* its own +z is the water: a post, a great wheel to walk in, and an arm out over the edge */
+  B.wall(C.stone).bx(-1.9, 1.9, 2.9, Q + 1, -3, 1.2, 'b', true); B.ink(C.wood, S.wood, 0.1); const y = Q + 1; B.bx(-0.28, 0.28, y, y + 7, -0.9, -0.34, 'b'); B.hard(-0.28, 0.28, y, y + 7, -0.9, -0.34);
+  const beam = (a, b, w) => { const l = hypot(b[1] - a[1], b[2] - a[2]), ny = -(b[2] - a[2]) / l * w, nz = (b[1] - a[1]) / l * w; for (const s of [-1, 1]) B.qn([s * w, a[1] - ny, a[2] - nz], [s * w, b[1] - ny, b[2] - nz], [s * w, b[1] + ny, b[2] + nz], [s * w, a[1] + ny, a[2] + nz], [s, 0, 0]); for (const s of [-1, 1]) B.qn([-w, a[1] + s * ny, a[2] + s * nz], [w, a[1] + s * ny, a[2] + s * nz], [w, b[1] + s * ny, b[2] + s * nz], [-w, b[1] + s * ny, b[2] + s * nz], [0, s * ny, s * nz]); };
+  beam([0, y + 6.4, -3.4], [0, y + 8.6, 6.6], 0.17); beam([0, y + 3.2, -0.5], [0, y + 7.6, 2.6], 0.13); B.ink(0xb59b6b, S.cloth); B.bx(-0.03, 0.03, Q + 2.0, y + 8.4, 6.32, 6.38, 'tb'); B.ink(0xcdbb94, S.cloth, 0.05).bx(-0.6, 0.6, Q + 0.9, Q + 2.0, 5.8, 6.9); B.hard(-0.6, 0.6, Q + 0.9, Q + 2.0, 5.8, 6.9); B.floor(-0.6, 0.6, 5.8, 6.9, Q + 2.0);
+  B.ink(C.wood, S.wood, 0.1); const N = 16, r = 1.9, cy = y + 2.1, cz = -2.4; for (const i of G4(N)) { const a = (i / N) * 2 * PI, b = ((i + 1) / N) * 2 * PI, P = (t, x, k) => [x, cy + cos(t) * k, cz + sin(t) * k]; for (const s of [-1, 1]) { B.qn(P(a, s * 0.75, r), P(b, s * 0.75, r), P(b, s * 0.75, r - 0.25), P(a, s * 0.75, r - 0.25), [s, 0, 0]); } B.qn(P(a, -0.75, r), P(b, -0.75, r), P(b, 0.75, r), P(a, 0.75, r), [0, cos(a), sin(a)]); B.qn(P(a, -0.75, r - 0.06), P(b, -0.75, r - 0.06), P(b, 0.75, r - 0.06), P(a, 0.75, r - 0.06), [0, -cos(a), -sin(a)], 0.6); } B.hard(-0.8, 0.8, y, y + 4, -4.2, -0.9);
+}
+export function nets(B) { B.ink(C.wood, S.wood, 0.1); for (const x of [-3.4, 0, 3.4]) { B.M.drum(x, Q, 0, 0.09, 0.07, 2.5, 6, true); B.post(x, 0, 0.12, Q, Q + 2.5); } B.bx(-3.4, 3.4, Q + 2.34, Q + 2.42, -0.04, 0.04); net(B, [-3.2, Q + 2.35, 0.08], [-0.2, Q + 2.35, 0.08], 1.9); net(B, [0.3, Q + 2.35, -0.08], [3.2, Q + 2.35, -0.08], 1.7); }
+export function goods(B, seed = 0) {   /* casks, bales and crates, stacked as they came off a boat */
+  for (const i of G4(5)) { const x = -2.4 + i * 0.86, z = i % 2 ? 0.5 : -0.1; B.ink([0x8a6540, 0x7a5636][i % 2], S.wood, 0.08); B.M.drum(x, Q, z, 0.32, 0.4, 0.48, 9, false).drum(x, Q + 0.48, z, 0.4, 0.32, 0.48, 9, true); B.post(x, z, 0.39, Q, Q + 0.96); B.floor(x - 0.28, x + 0.28, z - 0.28, z + 0.28, Q + 0.96); }
+  for (const [x, z, a, h] of [[2.6, 0, 0.75, 1.1], [4.1, 0.2, 0.65, 0.9], [2.9, 0.1, 0.5, 1.9]]) { const y0 = h > 1.5 ? Q + 1.1 : Q; B.ink([0x94704a, 0xcdbb94][(seed + round(x)) % 2], S.wood, 0.08).bx(x - a, x + a, y0, Q + h, z - a, z + a, 'b', true); }
+}
+/* a gangway from the quay down to the market */
+export function gangway(B, x, to) {
+  const z0 = zAt(x, -1, 0.6), L0 = to - z0; B.place(x, z0, 0); const n = 14; for (const i of G4(n)) { const t0 = i / n, t1 = (i + 0.94) / n, y = (t) => 3.2 - 2.5 * t; B.ink([0x8a6540, 0x7a5636, 0x94704a][i % 3], S.wood, 0.1); B.qn([-1.1, y(t0), t0 * L0], [1.1, y(t0), t0 * L0], [1.1, y(t1), t1 * L0], [-1.1, y(t1), t1 * L0], UP); B.qn([-1.1, y(t0) - 0.08, t0 * L0], [1.1, y(t0) - 0.08, t0 * L0], [1.1, y(t1) - 0.08, t1 * L0], [-1.1, y(t1) - 0.08, t1 * L0], [0, -1, 0], 0.6); }
+  B.floor(-1.15, 1.15, -0.3, L0, (_, z) => 3.24 - 2.5 * sat(z / L0)); for (const s of [-1, 1]) for (const t of [0.05, 0.5, 0.96]) { const y = 3.2 - 2.5 * t; B.ink(0x5a4229, S.wood, 0.1); B.M.drum(s * 1.2, -4, t * L0, 0.13, 0.11, y + 5.1, 6, true); B.post(s * 1.25, t * L0, 0.14, -4, y + 1.1); }
+  B.ink(0xb59b6b, S.cloth); for (const s of [-1, 1]) for (const [a, b] of [[0.05, 0.5], [0.5, 0.96]]) { const P = (t, e) => [s * 1.2, 3.2 - 2.5 * t + 0.95 + e, t * L0]; for (const q of [-1, 1]) B.qn(P(a, -0.03), P(b, -0.03), P(b, 0.03), P(a, 0.03), [q, 0, 0]); }
+}
