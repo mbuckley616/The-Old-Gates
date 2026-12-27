@@ -1023,6 +1023,7 @@ try {
   const KINDS = [
     'aqueduct:gilt',
     'barrow:bound',
+    'caravan:bound',
     'chapel:bound',
     'climb:bound',
     'columns:bound',

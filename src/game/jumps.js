@@ -68,6 +68,7 @@ import { ENGINE, engineAt } from '../world/engine.js';   /* the old war engine (
 import { COLUMNS, columnsAt } from '../world/columns.js';   /* the basalt columns (Session 3631), on a line of its own */
 import { TOWER, towerAt, towerTreads, towerBase } from '../world/roundtower.js';   /* the round tower (Session 3637), on a line of its own */
 import { THEATRE, theatreAt } from '../world/theatre.js';   /* the old theatre (Session 3639), on a line of its own */
+import { CARAVAN, caravanAt, thingAt } from '../world/caravan.js';   /* the broken caravan (Session 3692), on a line of its own */
 import { HAMLET, jettyAt } from '../world/layout.js';
 import { ROPE as RM_ROPE, FLAG as RM_FLAG, TAKEN as RM_TAKEN, JOB as RM_JOB } from '../world/redmouth.js';   /* Redmouth's rope and its two states (Session 3486), on a line of its own */
 import { SKERRY } from '../world/harbour.js';
@@ -762,6 +763,11 @@ export const JUMPS = {
     at: facing(...theatreAt(-3.2, 2.5), ...theatreAt(8, 1)), setup() { seasoned(); } },
   'theatre-top': { name: 'The old theatre, on the stage wall', what: 'On the tallest piece of the old theatre’s stage wall, nine metres over the stage, the chest in front of you, the tiers below on one side and the meadow on the other. Glide down: you have the glide here (hold jump in the air).', hour: 10,
     at: facing(...theatreAt(-6.7, 4.0), ...theatreAt(-6.7, 6.7)), setup() { seasoned(); S.c.glide = true; for (let i = 0; i < 5; i++) S.w.dead['theatre:' + i] = true; } },
+  /* the broken caravan (Session 3692; world/caravan.js): on the west road's edge over its camp; and on the wool by the chest */
+  caravan: { name: 'The broken caravan', what: 'A new place on a shelf of grass below the west road’s last stretch: a merchants’ train that camped here for the night, its wagons drawn round a fire, and was set on and left. A covered house wagon with arrows in its side, a cart thrown over on its side, a tall wain still loaded with wool, a fourth wagon burnt to its frame. The way up is a run of short hops: the crate by the cart, the cart’s upturned side, the stacked crates, the house wagon’s roof, and over a gap the top of the wool, where the chest is.', hour: 10,
+    at: facing(...caravanAt(...CARAVAN.from), ...caravanAt(-1, -2)), setup() { seasoned(); } },
+  'caravan-top': { name: 'The broken caravan, on the wool', what: 'On top of the wool wain’s load, four metres up, the chest in front of you and the house wagon’s roof across the gap behind you. Jump back over, or glide down: you have the glide here (hold jump in the air).', hour: 10,
+    at: facing(...thingAt(CARAVAN.wain.at, CARAVAN.chest - 1.15, 0.1), ...thingAt(CARAVAN.wain.at, CARAVAN.chest, 0)), setup() { seasoned(); S.c.glide = true; } },
   /* the stone giant (Session 3593; actors/colossus.js): a heap of masonry on a wide stone floor laid for it in open grass
      in the vale's north-west, and the same at half its health. Sword and shield in hand, a bow and a staff in the pack */
   colossus: { name: 'A stone giant', what: 'A wide stone floor in open grass, a clear morning. Ahead lies a heap of broken masonry. Walk at it and it gets up: a giant nearly eight metres tall, of stones that do not touch. A blade does almost nothing to its stone; what you want is the light that holds it up. Let its fist come down beside you, run up its arm to the back of its neck and strike the light there, and jump off when it starts to tremble. When a stamp misses you its knee stands open: strike that until it kneels. A bow or a staff can hit the light from the ground whenever it shows. Jump the long arm as it sweeps round, or stand behind a slab it has thrown. When its arms and shoulders fly out from it, stand in a gap between them: they come back the way they went. A bow and a staff are in your pack. It is nowhere in the game but here, and its name is a plain draft.', hour: 9,
