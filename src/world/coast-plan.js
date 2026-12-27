@@ -8,6 +8,7 @@
    the two halves of the city and the harbour town are inside).
    Names are drafts but those of the canon. Every number is a first guess */
 import { lerp, smooth, gauss, fbm, ridged, spline, sat } from '../core/util.js';
+import { sheet, fill } from './sheet.js';
 
 /* where it lies: Ironhaven's Route Royale leaves that region's east edge at its own (1024, -150). Here that is
    (-984, -300), 40 m inside this square: the strip two neighbours share */
@@ -50,9 +51,9 @@ const SG = grid(inlandAt, 128, 1064, -1120, 1120), RG = grid(riverAt, -672, 1064
 const empty = (G) => (G.d = new Float32Array(G.nx * G.nz).fill(NaN));
 function* rows(G) { if (G.whole) return; const D = G.d || empty(G); for (let j = 0; j < G.nz; j++) { for (let i = 0, o = j * G.nx; i < G.nx; i++, o++) D[o] = G.fn(G.x0 + i * G.cell, G.z0 + j * G.cell); yield; } G.whole = true; }
 export function* begin() { yield* rows(SG); yield* rows(RG); }
-/* the two grids whole, handed over by the thread that made them (world/coastworker.js; Session 3771) */
+/* the two grids whole, handed over by the thread that made them (`hands`, below; Session 3771), if a hundred of each are what this copy of the plan makes them */
 export const grids = () => { for (const _ of begin()); return [SG.d, RG.d]; };
-export const take = (D) => { [SG, RG].forEach((G, i) => { G.d = D[i]; G.whole = true; }); };
+export const take = (D) => { if (SG.whole && RG.whole) return true; for (const [G, d] of [[SG, D[0]], [RG, D[1]]]) for (let k = 0; k < d.length; k += 997) { const j = Math.floor(k / G.nx); if (d[k] !== Math.fround(G.fn(G.x0 + (k - j * G.nx) * G.cell, G.z0 + j * G.cell))) return false; } [SG, RG].forEach((G, i) => { G.d = D[i]; G.whole = true; }); return true; };
 const corner = (G, D, k) => { if (D[k] !== D[k]) { const j = Math.floor(k / G.nx); D[k] = G.fn(G.x0 + (k - j * G.nx) * G.cell, G.z0 + j * G.cell); } };
 const read = (G, x, z) => {
   const D = G.d || empty(G), fx = (x - G.x0) / G.cell, fz = (z - G.z0) / G.cell, i = Math.min(G.nx - 2, Math.floor(fx)), j = Math.min(G.nz - 2, Math.floor(fz)), u = fx - i, v = fz - j, k = j * G.nx + i, l = k + G.nx;
@@ -289,3 +290,14 @@ export const PLAN = {
   gate: { x: -688, z: -420, yaw: 2.55 }, falls: FALLS, isle: ISLE, broken: BROKEN, quarry: QUARRY, tower: TOWER, needle: NEEDLE, ruin: RUIN, wreck: WRECK, port: { x: 430, z: 720, gate: 341 /* the x of its north gate, in the wall at z 603 */, mouth: [[602, 692], [602, 748]] }, ship: { x: 456, z: 716, yaw: Math.PI / 2 },
   quay: H.quay, lip: { x: +(lipX(-345) - 2.5).toFixed(1), z: -345 } /* where the country opens */,
 };
+
+/* ---- the plan's own part of the land, for several hands (world/aside.js, world/landworker.js; Session 3774) ----
+   `own`: the height at every corner of the land, 2 m apart; `wood`: the woods in the middle of every square of the mask, 4 m wide.
+   Both ask the plan alone, so they are done while the pieces' files are on the way. The first two threads begin at the two ends of
+   the heights, and the third makes the grids and then the woods, which ask them most */
+export const LN = 1025, WN = 512;
+export function hands() {
+  const O = new Float64Array(LN * LN), W = new Float64Array(WN * WN);
+  const sheets = { own: sheet(O, LN, 16, 1, (j, a, b) => { for (let i = a; i < b; i++) O[j * LN + i] = own(i * 2 - 1024, j * 2 - 1024); }), wood: sheet(W, WN, 8, 1, (j, a, b) => { for (let i = a; i < b; i++) W[j * WN + i] = forest((i + 0.5) * 4 - 1024, (j + 0.5) * 4 - 1024); }) };
+  return { sheets, take: (d) => take(d.grids), lean: (k) => (k === 2 ? { grids: grids() } : null), work: function* (k) { if (k === 2) yield* fill(sheets.wood); yield* fill(sheets.own); yield* fill(sheets.wood); } };
+}

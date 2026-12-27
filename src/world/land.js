@@ -19,6 +19,7 @@
    what this file baked before there were regions. The named lists below (`PLACES`, `RIVER`, `ROADS`, `FIELDS`,
    `TRACK`, `HOLES`) are the vale's, whatever is loaded; `region()` is the definition that is. The others are listed in
    world/regions.js */
+import { sheet, fill } from './sheet.js';
 import { clamp, lerp, sat, smooth, smax, gauss, fbm, ridged, hash2, spline, distToPath, pathNear } from '../core/util.js';
 import { HOUSES, ORATORY, TORS, CELLAR, SITES, denLine, DEN, TALL, SHRINE, HAMLET, jettyAt } from './layout.js';
 import { farmPaint } from './farmstead.js';
@@ -97,7 +98,7 @@ function* riverRows(def) {
   let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9;
   for (const p of RIVER) { minx = Math.min(minx, p.x); maxx = Math.max(maxx, p.x); minz = Math.min(minz, p.z); maxz = Math.max(maxz, p.z); }
   const near = pathNear(RIVER), at = [0, 0];
-  for (let j = 0; j < DFN; j++) { if (j % 8 === 7) yield; for (let i = 0; i < DFN; i++) {
+  for (let j = 0; j < DFN; j++) { if (j % 8 === 7) { yield; if (def.field) return; } for (let i = 0; i < DFN; i++) {
     const x = i * DFS - HALF, z = j * DFS - HALF;
     const k = j * DFN + i;
     if (x < minx - 90 || x > maxx + 90 || z < minz - 90 || z > maxz + 90) { riverDF[k] = 99; riverDT[k] = 0; continue; }
@@ -514,9 +515,9 @@ function valeForest(x, z, h = heightAt(x, z)) {
   return sat(f);
 }
 
-function maskBRow(j) {
+function maskBRow(j, from = 0, to = MASKB_N) {
   const n = MASKB_N, cell = SIZE / n, high = R.high || 0;
-  for (let i = 0; i < n; i++) {
+  for (let i = from; i < to; i++) {
     const x = (i + 0.5) * cell - HALF, z = (j + 0.5) * cell - HALF, k = (j * n + i) * 4;
     const f = forestAt(x, z);
     const h = heightAt(x, z);
@@ -550,20 +551,29 @@ export const region = () => R;
 const KEPT = {};
 const hold = (o) => { R = o.def; heights = o.heights; riverDF = o.field.df; riverDT = o.field.dt; maskData = o.mask && o.mask.data; maskB = o.maskB; };
 const held = () => ({ def: R, heights, field: { df: riverDF, dt: riverDT }, mask: maskData && { data: maskData }, maskB });
-const kept = (def) => { let o = KEPT[def.id]; if (!o) { o = KEPT[def.id] = { def, heights: null, field: null, mask: null, maskB: null, work: null, ahead: false }; o.work = grids(o); } return o; };
+const kept = (def) => { let o = KEPT[def.id]; if (!o) {
+  o = KEPT[def.id] = { def, heights: new Float32Array(N * N), field: null, mask: null, maskB: new Uint8Array(MASKB_N * MASKB_N * 4), work: null, ahead: false }; o.work = grids(o);
+  /* the two sheets it is worked out in, by this thread and any that helps (world/sheet.js, world/aside.js; Session 3774) */
+  o.H = sheet(o.heights, N, 16, 1, (j, a, b) => { for (let i = a; i < b; i++) o.heights[j * N + i] = def.raw(i * RES - HALF, j * RES - HALF); });
+  o.B = sheet(o.maskB, MASKB_N * 4, 8, 4, (j, a, b) => { const was = held(); try { o.field = def.field || riverField(def); hold(o); maskBRow(j, a, b); } finally { hold(was); } }, o.H);
+} return o; };
+/* the same for whoever helps, and for the start that has help: the sheets, what they lean on (its river's field) and the work. One whose pieces
+   lay its woods bare (`unlaid`) can have its heights and no more before they have come */
+export const hands = (def) => {
+  const o = kept(def), line = () => JSON.stringify(def.river);
+  return { sheets: def.unlaid ? { h: o.H } : { h: o.H, b: o.B }, work: () => (def.unlaid ? early(def) : ahead(def)),
+    lean: (k) => { for (const _ of fields(def)); return k ? null : { field: def.field, line: line() }; },
+    take: (d) => { if (d.line !== line()) return false; if (!def.field) def.field = d.field; return true; } };
+};
 /* what a region's `raw` leans on, which is worked out once and first: its river's distances, and what its definition says it has
    besides (`begin`, a generator) */
 export function* fields(def) { yield* riverRows(def); if (def.begin) yield* def.begin(); }
-const heightRow = (H, raw, j) => { for (let i = 0; i < N; i++) H[j * N + i] = raw(i * RES - HALF, j * RES - HALF); };
 /* a region's grids but for its painted mask, a row at a time: how far each point lies from its river, its heights, and what
    is worked out from its heights and its woods. Another region may be the one that is loaded meanwhile. `raw` answers for its
    own region whichever that is; what asks the loaded land is asked with this one's in place, for the length of a row */
 function* grids(o) {
   yield* fields(o.def); o.field = o.def.field;
-  const H = new Float32Array(N * N), raw = o.def.raw, B = new Uint8Array(MASKB_N * MASKB_N * 4);
-  for (let j = 0; j < N; j++) { heightRow(H, raw, j); yield; }
-  if (!o.rows) { o.rows = true; yield; } o.heights = H; o.maskB = B;
-  for (let j = 0; j < MASKB_N; j++) { const was = held(); try { hold(o); maskBRow(j); } finally { hold(was); } yield; }
+  do { yield* fill(o.H); if (!o.rows) { o.rows = true; yield; } yield* fill(o.B); } while (o.H.left || o.B.left);   /* (again, if what a thread gave was refused) */
   o.ahead = true;
 }
 function bake(def) {
