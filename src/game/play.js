@@ -9,7 +9,7 @@ import { Zones, setZone, isOpen } from '../world/collide.js';
 import { REGIONS, loadRegion, regionOf, wayAt, landing, edgeWind } from '../world/regions.js';
 import { whenFar } from '../world/far.js';
 import { Mesher, SURF } from '../world/kit.js';
-import { S, ITEMS, CARVED, newGame, recalc, give, take, count, earn, rarity, flag, setFlag, perk, gain, takeLevel, dateLine, cool, rekindle, cure } from './state.js';
+import { S, ITEMS, CARVED, newGame, recalc, give, take, count, earn, rarity, flag, setFlag, perk, gain, takeLevel, dateLine, cool, rekindle, cure, setWait } from './state.js';
 import { Talk, SPELLS, setStage, stage, wireQuests } from './quests.js';
 import { strike } from './combat.js';
 import { HELD } from './moves.js';
@@ -70,6 +70,7 @@ const PLACE_NAMES = [[-40, 150, 92, 'Ashenmoor'], [60, -396, 34, 'The Crown’s 
 
 G.valeNames = PLACE_NAMES;   /* the journal's places are these too (game/journal.js; Session 3594) */
 export const fadeTo = (v, dur, then) => { fade.to = v; fade.rate = 1 / Math.max(dur, 0.01); fade.then = then || null; };
+G.dark = () => fade.v > 0.97;   /* nothing can be seen: one who walks with you may be put anywhere (actors/ally.js; Session 3769) */
 export const after = (sec, fn) => timers.push({ t: sec, fn });
 /* the one meaning of "with enemies near": a rest's (and the flask page's button, ui/panels.js) */
 G.enemyNear = () => fighting(32);
@@ -343,6 +344,7 @@ export function restNow(where) {
   p.hp = p.hpMax; p.stam = p.stamMax; p.mp = p.mpMax; p.flasks = p.flaskMax; p.post = 0; p.mend = null; p.boosts = null; /* (what the flask holds is filled by its own row of `G.restOptions` as each rest begins: game/brew.js, Session 3458) */ S.w.restAt = where;
   cure();   /* a rest ends poison (game/state.js; Session 3449) */
   if (/^act-/.test(G.jumped || '')) again = null;   /* the first act gone on with from one of its links: once you have rested, a death wakes you there and does not begin the link again (Session 3761) */
+  setWait(null);   /* and whoever was told to wait somewhere is with you again (Session 3769) */
   spawnFoes(); syncProps(); say('bell');
 }
 /* a place's spot as the scan holds it, by its id, and one added after the places were built (game/rest.js) */
@@ -359,7 +361,7 @@ export function respawn() {
     const bed = !room && !under && Rest.wake ? Rest.wake(S.w.restAt) : null;
     showZone(room || (under ? 'crypt' : bed ? bed.zone : r[3] /* a rest point of another region's names its zone (`addPoint`, game/rest.js; Session 3487) */ || 'vale'));
     if (bed && floorAt(bed.zone, bed.x, bed.z, bed.y) !== null) { p.revive(bed.x, bed.z, bed.yaw); place(p, bed.x, bed.z, bed.yaw, bed.y); } else { p.revive(r[0], r[1], r[2]); place(p, r[0], r[1], r[2], room ? r[3] : undefined /* (a room’s own waking place may say its height: Session 3619) */); }
-    Save.stand(null); spawnFoes(); askedDeath = false; G.paused = false; Input.capture();
+    setWait(null); Save.stand(null); spawnFoes(); askedDeath = false; G.paused = false; Input.capture();
     Save.write(); G.emit('banner', '', dateLine(S.w.day, G.sky.hour));
     fadeTo(0, 1.3, () => { G.control = true; busy = false; });
   });
@@ -608,7 +610,7 @@ export const Play = {
     if (edge > 0.3 && !edgeSaid) { edgeSaid = true; G.emit('note', EDGE_LINE); } else if (edge < 0.05) edgeSaid = false;
     // reach
     Rest.update(dt, real);   /* one who rests: the way down, the leaf, the hours passing (game/rest.js) */
-    const it = Rest.on ? null : (G.sail && G.sail.prompt()) || (G.ride && G.ride.prompt(scan)) || scan(); G.prompt = it;   /* (a horse to get up on or down from: game/ride.js, Session 3517) */
+    const it = Rest.on ? null : (G.sail && G.sail.prompt()) || (G.ride && G.ride.prompt(scan)) || scan() || (G.ally && G.ally.prompt()) /* last of all, one who walks with you: to wait, or to come (actors/ally.js; Session 3769) */; G.prompt = it;   /* (a horse to get up on or down from: game/ride.js, Session 3517) */
     if (it && Input.pressed('interact')) { if (it.go) it.go(); else use(it); }
     for (const c of chests) if (c.open && c.k < 1) { c.k = Math.min(1, c.k + dt * 2.2); c.lid.rotation.x = (1 - (1 - c.k) ** 3) * 1.9; }
     if (stage('out_of_dark') === 10 && Math.hypot(p.pos.x + 40, p.pos.z - 150) < 64) setStage('out_of_dark', 100);
