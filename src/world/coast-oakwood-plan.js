@@ -7,8 +7,8 @@ import { hash2, lerp, sat, smooth, fbm } from '../core/util.js';
 /* the hollow tower: `a0` is the bearing of its door (x = cos, z = sin), toward the end of the wood's road; `F` the heights
    of its floors over its foot, each a leap over the last; a floor's hole is on the other side of the tower from the hole
    under it, so that no one leap goes past a floor. `ro`: the wall's outer radius at the foot and at `top`; `th` its thickness */
-export const TOWER = { x: T0.x, z: T0.z, y: 58.9, a0: -0.305, ro: [8, 7], th: [1.5, 1.05], top: 42, cone: 9, seg: 32, F: [0.2, 10, 20.3, 30.3, 40], hole: 0.72, eye: 1.5 };
-export const holeAt = (k) => TOWER.a0 + (k % 2 ? Math.PI : 0);
+export const TOWER = { x: T0.x, z: T0.z, y: 58.9, a0: -0.305, ro: [8, 7], th: [1.5, 1.05], top: 42, cone: 9, seg: 32, F: [0.2, 10, 20.3, 30.3, 40], hole: 0.86, eye: 1.5 };
+export const holeAt = (k) => TOWER.a0 + 1.35 + (k % 2 ? Math.PI : 0);
 export const towerAt = (a, r) => [TOWER.x + Math.cos(a) * r, TOWER.z + Math.sin(a) * r];
 
 /* the stream: out of a spring under the tower's hill, down through the wood, and lost in a pool among stones */
@@ -77,9 +77,9 @@ export const WOOD = [[-432, 1012], [-434, 600], [-404, 560], [-352, 588], [-300,
 const roadD = (x, z) => pathD(ROADS.park, x, z);
 /* how near (x, z) is to something that wants no trunk: under 0, none may stand */
 export function free(x, z) {
-  let d = Math.min(roadD(x, z) - 5, Math.hypot(x - TOWER.x, z - TOWER.z) - 19, Math.hypot(x - BURN.x, z - BURN.z) - BURN.r, Math.hypot(x - OLDBURN.x, z - OLDBURN.z) - OLDBURN.r, Math.hypot(x - DEN.x, z - DEN.z) - DEN.r, Math.hypot(x - POOL.x, z - POOL.z) - POOL.r - 3);
+  let d = Math.min(roadD(x, z) - 6, Math.hypot(x - TOWER.x, z - TOWER.z) - 27, Math.hypot(x - BURN.x, z - BURN.z) - BURN.r, Math.hypot(x - OLDBURN.x, z - OLDBURN.z) - OLDBURN.r, Math.hypot(x - DEN.x, z - DEN.z) - DEN.r, Math.hypot(x - POOL.x, z - POOL.z) - POOL.r - 3);
   for (const w of WALLOWS) d = Math.min(d, Math.hypot(x - w.x, z - w.z) - w.r - 3);
-  for (const w of WAYS) d = Math.min(d, pathD(w, x, z) - 2.4);
+  for (const w of WAYS) d = Math.min(d, pathD(w, x, z) - 3);
   if (d < 4) return d;
   for (const c of COURSE) d = Math.min(d, Math.hypot(x - c.x, z - c.z) - 4);
   for (const l of LOGS) d = Math.min(d, seg(x, z, l.a, l.b)[0] - 2.5);
@@ -93,8 +93,8 @@ export function oaks(inWood, okay) {
     const x = (i + 0.15 + 0.7 * hash2(i, j, salt)) * cell, z = (j + 0.15 + 0.7 * hash2(i, j, salt + 1)) * cell; if (!inWood(x, z) || z > 1010) continue;
     const open = fbm(x * 0.011, z * 0.011, 2, 377); if (hash2(i, j, salt + 2) > (big ? 0.93 : 0.4) - Math.max(0, open) * (big ? 0.9 : 0.2)) continue;
     const s = big ? 0.85 + 0.45 * hash2(i, j, salt + 3) : 0.38 + 0.22 * hash2(i, j, salt + 3); if (free(x, z) < s * 1.4 || !okay(x, z)) continue;
-    let near = false; for (const o of out) if (Math.hypot(o.x - x, o.z - z) < (big ? 12 : 4 + o.s * 5.5)) { near = true; break; } if (near) continue;
+    let near = false; for (const o of out) if (Math.hypot(o.x - x, o.z - z) < (big ? 10.5 : 4 + o.s * 5)) { near = true; break; } if (near) continue;
     out.push({ x, z, s, v: Math.floor(hash2(i, j, salt + 4) * 3), rot: hash2(i, j, salt + 5) * 6.283, tint: hash2(i, j, salt + 6), big });
   } };
-  lay(20, 3728, true); lay(13, 3828, false); return out;
+  lay(17.5, 3728, true); lay(12, 3828, false); return out;
 }

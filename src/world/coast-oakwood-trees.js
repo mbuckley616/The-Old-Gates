@@ -34,7 +34,7 @@ export function skin(line, seg, o = {}) {
 function makeOak(r) {
   const R = 0.95 + r() * 0.25, H = 2.7 + r() * 0.8, ph = r() * TAU, lean = V3((r() - 0.5) * 0.9, 0, (r() - 0.5) * 0.9), head = V3(lean.x, H, lean.z);
   const timber = [skin([{ p: V3(0, -1.2, 0), r: R * 1.5 }, { p: V3(0, 0, 0), r: R * 1.3 }, { p: V3(lean.x * 0.1, 0.55, lean.z * 0.1), r: R * 1.08 }, { p: V3(lean.x * 0.4, H * 0.5, lean.z * 0.4), r: R * 0.94 }, { p: V3(lean.x * 0.85, H * 0.88, lean.z * 0.85), r: R * 1.04 }, { p: head.clone().add(V3(0, 0.55, 0)), r: R * 0.6 }], 14, { lobes: 6, flare: 0.5, ph })], puffs = [], lo = [];
-  const n = 6 + Math.floor(r() * 2), a0 = r() * TAU, puff = (p, pr, k = 0.62) => puffs.push({ c: p, r: V3(pr, pr * k, pr), dense: 5.2 });
+  const n = 6 + Math.floor(r() * 2), a0 = r() * TAU, puff = (p, pr, k = 0.62) => puffs.push({ c: p, r: V3(pr, pr * k, pr), dense: 8.5 });
   for (let i = 0; i < n; i++) {
     const a = a0 + i / n * TAU + (r() - 0.5) * 0.5, len = 6.2 + r() * 2.8, up = 2.4 + r() * 2.2, out = V3(Math.cos(a), 0, Math.sin(a)), across = V3(-out.z, 0, out.x), w = (r() - 0.5) * 1.6;
     const at = (t, y, s) => head.clone().addScaledVector(out, len * t).addScaledVector(across, w * s).add(V3(0, y, 0)), r0 = R * (0.42 + r() * 0.12);
@@ -47,8 +47,8 @@ function makeOak(r) {
     if (i % 2 === 0) lo.push(puffs[puffs.length - 3]); if (i % 3 === 1) lo.push(puffs[puffs.length - 2]);
   }
   for (let i = 0; i < 3; i++) { const a = a0 + i * 2.1, e = head.clone().add(V3(Math.cos(a) * 1.9, 4.9 + r() * 1.1, Math.sin(a) * 1.9)); timber.push(skin([{ p: head, r: R * 0.36 }, { p: head.clone().lerp(e, 0.55).add(V3(r() - 0.5, 0, r() - 0.5)), r: R * 0.22 }, { p: e, r: 0.06 }], 6, { moss: 0.4 })); puff(e, 2.7 + r() * 0.4, 0.58); }
-  lo.push({ c: head.clone().add(V3(0, 4.3, 0)), r: V3(5.2, 2.7, 5.2) });
-  return { trunk: mergeGeos(timber), leaf: crownGeo(puffs, r, [[1, 1, 1], [0.86, 0.9, 0.8], [1.1, 1.04, 0.86]], 0.5), lo: mergeGeos([strip(skin([{ p: V3(0, -1, 0), r: R * 1.35 }, { p: V3(0, 0.6, 0), r: R }, { p: head.clone().add(V3(0, 1.4, 0)), r: R * 0.9 }], 6)), ...blobs(lo)]), rad: R * 1.02 };
+  lo.push({ c: head.clone().add(V3(0, 4.3, 0)), r: V3(6.6, 2.5, 6.6) });
+  return { trunk: mergeGeos(timber), leaf: crownGeo(puffs, r, [[1, 1, 1], [0.86, 0.9, 0.8], [1.12, 1.06, 0.88]], 0.36), lo: mergeGeos([strip(skin([{ p: V3(0, -1, 0), r: R * 1.35 }, { p: V3(0, 0.6, 0), r: R }, { p: head.clone().add(V3(0, 1.4, 0)), r: R * 0.9 }], 6)), ...blobs(lo)]), rad: R * 1.02 };
 }
 /* the far trunk takes the leaf's colour as well as its own, so its own is set the other way */
 const strip = (g) => { const c = g.attributes.color.array; for (let i = 0; i < c.length; i += 3) { const k = c[i] * 2.4; c[i] = k * 1.6; c[i + 1] = k; c[i + 2] = k * 2.6; } return g; };
@@ -57,7 +57,7 @@ function blobs(list) {
   const cen = V3(); let y0 = 1e9, y1 = -1e9; for (const p of list) { cen.add(p.c); y0 = Math.min(y0, p.c.y - p.r.y); y1 = Math.max(y1, p.c.y + p.r.y); } cen.divideScalar(list.length);
   return list.map((p) => {
     const g = new THREE.IcosahedronGeometry(1, 1); g.deleteAttribute('uv'); const P = g.attributes.position, N = g.attributes.normal, C = new Float32Array(P.count * 3);
-    for (let i = 0; i < P.count; i++) { const v = V3(P.getX(i), P.getY(i), P.getZ(i)), j = 1.06 + 0.2 * fbm(v.x * 2 + p.c.x, v.y * 2 + v.z * 2.3 + p.c.z, 2, 5); v.multiplyScalar(j).multiply(p.r).add(p.c); P.setXYZ(i, v.x, v.y, v.z); const s = v.clone().sub(cen); s.y *= 1.5; s.normalize(); N.setXYZ(i, s.x, s.y, s.z); C[i * 3] = C[i * 3 + 1] = C[i * 3 + 2] = (0.4 + 0.6 * sat((v.y - y0) / (y1 - y0))) * 0.84; }
+    for (let i = 0; i < P.count; i++) { const v = V3(P.getX(i), P.getY(i), P.getZ(i)), j = 1.06 + 0.2 * fbm(v.x * 2 + p.c.x, v.y * 2 + v.z * 2.3 + p.c.z, 2, 5); v.multiplyScalar(j).multiply(p.r).add(p.c); P.setXYZ(i, v.x, v.y, v.z); const s = v.clone().sub(cen); s.y *= 1.5; s.normalize(); N.setXYZ(i, s.x, s.y, s.z); C[i * 3] = C[i * 3 + 1] = C[i * 3 + 2] = (0.4 + 0.6 * sat((v.y - y0) / (y1 - y0))) * 0.7; }
     g.setAttribute('color', new THREE.BufferAttribute(C, 3)); return g;
   });
 }
@@ -94,12 +94,12 @@ class Stand {
   }
 }
 /* leaf colours, linear: an old wood in late summer, the light through it gold */
-const GREENS = [[0.2, 0.27, 0.05], [0.16, 0.24, 0.05], [0.25, 0.28, 0.045], [0.32, 0.29, 0.045], [0.42, 0.31, 0.04]], FERN = [[0.2, 0.27, 0.05], [0.3, 0.28, 0.06], [0.4, 0.26, 0.06], [0.17, 0.25, 0.05]];
+const GREENS = [[0.135, 0.19, 0.05], [0.115, 0.175, 0.048], [0.155, 0.2, 0.05], [0.125, 0.18, 0.055], [0.175, 0.2, 0.05], [0.21, 0.205, 0.05], [0.27, 0.205, 0.05]], FERN = [[0.13, 0.17, 0.045], [0.2, 0.17, 0.05], [0.27, 0.16, 0.05], [0.12, 0.16, 0.045]];
 const STANDS = [];
 export function plantOaks(g, zone, list) {
   const made = G.flora.made, r = rng('coast:oakwood:shapes'), S = [makeOak(r), makeOak(r), makeOak(r)], q = new THREE.Quaternion(), out = [[], [], []];
   for (const t of list) {
-    const y = Land.heightAt(t.x, t.z), sy = t.big ? 0.92 + 0.16 * hash2(t.x, t.z, 9) : 1.25, c = GREENS[Math.min(4, Math.floor(t.tint * 5))], j = 0.85 + 0.3 * hash2(t.x, t.z, 8);
+    const y = Land.heightAt(t.x, t.z), sy = t.big ? 0.92 + 0.16 * hash2(t.x, t.z, 9) : 1.25, c = GREENS[Math.min(6, Math.floor(t.tint * 7))], j = 0.85 + 0.3 * hash2(t.x, t.z, 8);
     q.setFromAxisAngle(UP, t.rot); out[t.v].push({ x: t.x, z: t.z, m: new THREE.Matrix4().compose(V3(t.x, y - 0.05, t.z), q, V3(t.s, t.s * sy, t.s)), col: [c[0] * j, c[1] * j, c[2] * j] });
     zone.circle(t.x, t.z, S[t.v].rad * t.s, y - 2, y + 3.4 * t.s * sy);
   }

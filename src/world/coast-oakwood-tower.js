@@ -16,10 +16,10 @@ import { Mesher, SURF } from './kit.js';
 import { shelter } from './shelter.js';
 import { nearFar } from './ironhaven-outside-kit.js';
 import { TOWER as P, holeAt, towerAt } from './coast-oakwood-plan.js';
-import { rng, lerp, sat, hash2, angDelta } from '../core/util.js';
+import { rng, lerp, sat, hash2, fbm, angDelta } from '../core/util.js';
 
 const TAU = Math.PI * 2, N = P.seg, dA = TAU / N, Y = P.y, A0 = P.a0 - dA / 2;   /* piece 0 is the door's */
-const STONE = [0xb0a588, 0xa89d82, 0xb8ad92, 0xa0967c, 0xb3a68a], DARK = [0x8f866f, 0x877e68, 0x968c74], TIMBER = [0x6e5536, 0x644c30, 0x785e3e], OLD = [0x54422e, 0x4a3a28], TILE = [0x8a4f36, 0x945a3e, 0x7d4732, 0x9a6448];
+const STONE = [0xb0a588, 0xa89d82, 0xb8ad92, 0xa0967c, 0xb3a68a], DARK = [0xc9bfa4, 0xc2b79a, 0xd2c8ae], LIME = [0xe6dcc2, 0xe0d5ba, 0xebe2ca], TIMBER = [0x6e5536, 0x644c30, 0x785e3e], OLD = [0x54422e, 0x4a3a28], TILE = [0x8a4f36, 0x945a3e, 0x7d4732, 0x9a6448];
 export const outer = (y) => lerp(P.ro[0], P.ro[1], sat(y / P.top)), inner = (y) => outer(y) - lerp(P.th[0], P.th[1], sat(y / P.top));
 const W = (a, r, y) => { const [x, z] = towerAt(a, r); return [x, Y + y, z]; };
 const piece = (b) => ((Math.round((b - P.a0) / dA) % N) + N) % N;
@@ -29,15 +29,16 @@ const piece = (b) => ((Math.round((b - P.a0) / dA) % N) + N) % N;
 export const LOOK = { road: 0.72, city: -0.86, falls: -1.79 };   /* where the three great windows look, as bearings: the wood's crowns, the capital, the falls */
 const OPEN = [
   { b: P.a0, w: 2, y0: P.F[0], y1: P.F[0] + 3.1 },
-  { b: LOOK.road, w: 2, y0: P.F[1] + 0.9, y1: P.F[1] + 3.1, bar: true }, { b: LOOK.road + 2.3, w: 1, y0: P.F[1] + 1.2, y1: P.F[1] + 2.7, bar: true },
-  { b: LOOK.city, w: 3, y0: P.F[2] + 0.75, y1: P.F[2] + 3.5, bar: true }, { b: LOOK.city + 2.7, w: 1, y0: P.F[2] + 1.2, y1: P.F[2] + 2.8, bar: true },
-  { b: LOOK.falls, w: 2, y0: P.F[3] + 2.9, y1: P.F[3] + 5.2, bar: true }, { b: LOOK.falls + 2.9, w: 1, y0: P.F[3] + 1.2, y1: P.F[3] + 2.8, bar: true },
+  { b: LOOK.road, w: 3, y0: P.F[1] + 0.8, y1: P.F[1] + 4, bar: true }, { b: LOOK.road + 2.3, w: 1, y0: P.F[1] + 1.2, y1: P.F[1] + 2.7, bar: true },
+  { b: LOOK.city, w: 4, y0: P.F[2] + 0.7, y1: P.F[2] + 4.9, bar: true }, { b: LOOK.city + 2.7, w: 1, y0: P.F[2] + 1.2, y1: P.F[2] + 2.8, bar: true },
+  { b: LOOK.falls, w: 3, y0: P.F[3] + 2.9, y1: P.F[3] + 6.2, bar: true }, { b: LOOK.falls + 2.9, w: 1, y0: P.F[3] + 1.2, y1: P.F[3] + 2.8, bar: true },
   { b: 0.9, w: 1, y0: 5.2, y1: 7.2, bar: true }, { b: 3.4, w: 1, y0: 4.6, y1: 6.6, bar: true }, { b: 2.2, w: 1, y0: 15, y1: 17, bar: true }, { b: 0.1, w: 1, y0: 25.4, y1: 27.4, bar: true }, { b: 3.9, w: 1, y0: 26.2, y1: 28, bar: true }, { b: 2.4, w: 1, y0: 35.6, y1: 37.6, bar: true },
   { b: P.a0, w: 2, y0: P.F[4], y1: P.top, door: true },
   ...[1.1, 2.1, 3.1, 4.1, 5.1].map((d) => ({ b: P.a0 + d, w: 1, y0: P.F[4] + 0.7, y1: P.F[4] + 1.7, bar: true })),
 ];
-const cutsAt = (j) => OPEN.filter((o) => { const p = piece(o.b), s = p - Math.floor((o.w - 1) / 2) - (o.w === 2 ? 1 : 0) + (o.w === 2 ? 1 : 0); for (let k = 0; k < o.w; k++) if (((s + k) % N + N) % N === j) return true; return false; }).map((o) => [o.y0, o.y1]);
-const midOf = (o) => { const p = piece(o.b) - Math.floor((o.w - 1) / 2); return A0 + (p + o.w / 2) * dA; };
+const first = (o) => piece(o.b) - Math.floor((o.w - 1) / 2);
+const cutsAt = (j) => OPEN.filter((o) => (((j - first(o)) % N) + N) % N < o.w).map((o) => [o.y0, o.y1]);
+const midOf = (o) => { const p = first(o); return A0 + (p + o.w / 2) * dA; };
 const spans = (lo, hi, cuts) => { let out = [[lo, hi]]; for (const [a, b] of cuts) { const nx = []; for (const [s, e] of out) { if (b <= s || a >= e) { nx.push([s, e]); continue; } if (a > s) nx.push([s, a]); if (b < e) nx.push([b, e]); } out = nx; } return out.filter(([s, e]) => e - s > 0.02); };
 
 /* ---------------- the floors ----------------
@@ -64,7 +65,7 @@ export function buildTower(g, zone, out) {
   const M = new Mesher(3728), R = rng('coast:oakwood:tower'), I = () => M.at(0, 0, 0, 0);
   const wallSpans = Array.from({ length: N }, (_, j) => spans(-2, P.top, cutsAt(j)));
   /* ---- the wall: courses, each its own shade, outside and in; ledges round it at two floors */
-  const face = (a, b, y0, y1, out1) => { for (let y = y0; y < y1 - 1e-3;) { const t = Math.min(y1, Math.floor(y / 0.62 + 1.001) * 0.62), r = out1 ? outer : inner; M.ink(R.pick(out1 ? STONE : DARK), SURF.stone, 0.1);
+  const face = (a, b, y0, y1, out1) => { for (let y = y0; y < y1 - 1e-3;) { const t = Math.min(y1, Math.floor(y / 0.62 + 1.001) * 0.62), r = out1 ? outer : inner; const lime = !out1 && fbm(Math.cos(a) * 2.3 + 7, y * 0.21 + Math.sin(a) * 2.3, 3, 373) > -0.06; M.ink(R.pick(out1 ? STONE : lime ? LIME : DARK), lime ? SURF.plaster : SURF.stone, lime ? 0.04 : 0.1);
     const p = W(a, r(y), y), q = W(b, r(y), y), u = W(b, r(t), t), v = W(a, r(t), t), k = out1 ? 1 : 0.86; if (out1) M.quad(p, v, u, q, k, k, k, k); else M.quad(q, u, v, p, k, k, k, k); y = t; } };
   const cap = (a, b, y, up) => { M.ink(R.pick(STONE), SURF.stone, 0.08); const p = W(a, inner(y), y), q = W(b, inner(y), y), u = W(b, outer(y), y), v = W(a, outer(y), y); if (up) M.quad(p, q, u, v); else M.quad(p, v, u, q, 0.6, 0.6, 0.6, 0.6); };
   const jamb = (a, y0, y1, f) => { M.ink(R.pick(STONE), SURF.stone, 0.08); const p = W(a, inner(y0), y0), q = W(a, outer(y0), y0), u = W(a, outer(y1), y1), v = W(a, inner(y1), y1); if (f > 0) M.quad(p, q, u, v, 0.85, 0.85, 0.85, 0.85); else M.quad(p, v, u, q, 0.85, 0.85, 0.85, 0.85); };
@@ -84,7 +85,9 @@ export function buildTower(g, zone, out) {
   /* ---- windows: dressed heads and sills, and a stone bar up the middle; solid, so nobody comes in by them */
   for (const o of OPEN) { const a = midOf(o), half = Math.sin(o.w * dA / 2), r = outer((o.y0 + o.y1) / 2), [x, , z] = W(a, r + 0.02, 0), yaw = -a + Math.PI / 2;
     M.at(x, Y + o.y1, z, yaw).ink(0xc4b99c, SURF.block, 0.05).box(0, 0.2, 0, half * r + 0.3, 0.2, 0.14); if (!o.door) M.at(x, Y + o.y0, z, yaw).box(0, -0.1, 0, half * r + 0.22, 0.1, 0.2); for (const s of [-1, 1]) M.at(x, Y + (o.y0 + o.y1) / 2, z, yaw).box(s * (half * r + 0.1), 0, 0, 0.14, (o.y1 - o.y0) / 2, 0.12);
-    if (o.bar) { const n = o.w, q = inner(o.y0) + 0.45, [bx, , bz] = W(a, q, 0); for (let i = 0; i < n; i++) { const u = (i - (n - 1) / 2) * 2 * half * q / n, X = bx + Math.cos(yaw) * u, Z = bz - Math.sin(yaw) * u; M.at(X, Y + o.y0, Z, yaw).ink(0xb9ae91, SURF.block, 0.05).box(0, (o.y1 - o.y0) / 2, 0, 0.09, (o.y1 - o.y0) / 2, 0.11); zone.circle(X, Z, 0.12, Y + o.y0, Y + o.y1); if (n > 1 && i) { const v = (i - n / 2) * 2 * half * q / n, X2 = bx + Math.cos(yaw) * v, Z2 = bz - Math.sin(yaw) * v; M.at(X2, Y + o.y0, Z2, yaw).box(0, (o.y1 - o.y0) / 2, 0, 0.12, (o.y1 - o.y0) / 2, 0.14); zone.circle(X2, Z2, 0.15, Y + o.y0, Y + o.y1); } } }
+    if (o.bar) { const q = inner(o.y0) + 0.45, w = 2 * half * q, n = Math.ceil(w / 0.62), [bx, , bz] = W(a, q, 0), X = (u) => [bx + Math.cos(yaw) * u, bz - Math.sin(yaw) * u], tall = (o.y1 - o.y0) / 2;   /* iron bars, and stone posts and a cross-piece in a great one */
+      for (let i = 1; i < n; i++) { const [ux, uz] = X((i / n - 0.5) * w); M.at(ux, Y + o.y0, uz, yaw).ink(0x3d3a35, SURF.plain, 0.05).box(0, tall, 0, 0.022, tall, 0.022); zone.circle(ux, uz, 0.06, Y + o.y0, Y + o.y1); }
+      if (o.w > 1) { for (const u of o.w === 4 ? [0] : [-w / 6, w / 6]) { const [ux, uz] = X(u); M.at(ux, Y + o.y0, uz, yaw).ink(0xc4b99c, SURF.block, 0.05).box(0, tall, 0, 0.1, tall, 0.14); zone.circle(ux, uz, 0.13, Y + o.y0, Y + o.y1); } const [ux, uz] = X(0); M.at(ux, Y + lerp(o.y0, o.y1, 0.68), uz, yaw).box(0, 0, 0, w / 2, 0.09, 0.13); } }
   }
   /* ---- the ground inside, and the floors */
   M.at(P.x, Y, P.z, 0).ink(0x8d836c, SURF.slab, 0.08).drum(0, -0.6, 0, inner(0) + 0.2, inner(0) + 0.2, 0.6 + P.F[0], 24); { const [x, z] = towerAt(P.a0, (inner(0) + outer(0)) / 2 + 0.2); M.at(x, Y + P.F[0] - 0.3, z, -P.a0).box(0, 0, 0, 1.05, 0.3, 1.6); zone.floor(x, z, 1.05, 1.6, -P.a0, Y + P.F[0]); }
@@ -94,7 +97,7 @@ export function buildTower(g, zone, out) {
   /* ---- the roof: tiles in bands over rafters one sees from the top floor */
   const rr = P.ro[1] + 0.75; I();
   for (let b = 0; b < 12; b++) for (let j = 0; j < N; j++) { const t0 = b / 12, t1 = (b + 1) / 12, a = A0 + j * dA, q = (an, t, lift) => W(an, rr * (1 - t), P.top - 0.35 + P.cone * t + 0.12 * Math.sin(t * Math.PI) * -4 + lift); if (b === 6 && (j === 9 || j === 10)) continue;   /* two tiles' breadth gone, where the light falls in */
-    M.ink(TILE[(j * 7 + b * 3) % 4], SURF.thatch, 0.14).quad(q(a + dA, t0, 0.1), q(a, t0, 0.1), q(a, t1, 0), q(a + dA, t1, 0), 0.86, 0.86, 1, 1); if (b < 11) M.ink(0x5e4a34, SURF.wood, 0.1).quad(q(a, t0, -0.02), q(a + dA, t0, -0.02), q(a + dA, t1, -0.1), q(a, t1, -0.1), 0.6, 0.6, 0.6, 0.6); }
+    M.ink(TILE[(j * 7 + b * 3) % 4], SURF.thatch, 0.14).quad(q(a + dA, t0, 0.1 / 3), q(a, t0, 0.1 / 3), q(a, t1, 0), q(a + dA, t1, 0), 0.86, 0.86, 1, 1); if (b < 11) M.ink(0x8d7350, SURF.wood, 0.1).quad(q(a, t0, -0.07), q(a + dA, t0, -0.07), q(a + dA, t1, -0.07), q(a, t1, -0.07), 0.6, 0.6, 0.6, 0.6); }
   for (let j = 0; j < 16; j++) { const a = A0 + j * TAU / 16, p = W(a, P.ro[1] - 0.5, P.top - 0.1), q = W(a, 0.25, P.top + P.cone - 1.4), l = Math.hypot(q[0] - p[0], q[2] - p[2]); M.ink(OLD[j % 2], SURF.wood, 0.1); const s = [-Math.sin(a) * 0.08, 0, Math.cos(a) * 0.08], lo = (v, d) => [v[0] + s[0], v[1] - d, v[2] + s[2]], hi = (v, d) => [v[0] - s[0], v[1] - d, v[2] - s[2]]; M.quad(lo(p, 0.3), hi(p, 0.3), hi(q, 0.3), lo(q, 0.3), 0.7, 0.7, 0.7, 0.7); M.quad(lo(p, 0), lo(p, 0.3), lo(q, 0.3), lo(q, 0)); M.quad(hi(p, 0.3), hi(p, 0), hi(q, 0), hi(q, 0.3)); }
   M.at(P.x, Y + P.top + P.cone - 0.8, P.z, 0).ink(0x5d6a60, SURF.plain, 0.05).drum(0, 0, 0, 0.42, 0.1, 1.3, 8).drum(0, 1.3, 0, 0.16, 0.16, 0.2, 8).box(0, 2.3, 0, 0.03, 0.9, 0.03).box(0.35, 2.8, 0, 0.45, 0.2, 0.02);
   zone.floor(P.x, P.z, rr, rr, 0, (x, z) => { const r = Math.hypot(x, z); return r > rr ? -1e9 : Y + P.top - 0.35 + P.cone * (1 - r / rr); });
@@ -131,17 +134,17 @@ function furnish(M, R, zone, out) {
   /* ---- the second: a seat in the great window, and what a watcher had by it */
   { const y = P.F[2], a = midOf(OPEN[3]), r = inner(y); for (const s of [-1, 1]) { const b = a + s * 0.44; at(b, r - 0.36, y); M.ink(0xb9ae91, SURF.block, 0.06).box(0, 0.24, 0, 0.4, 0.24, 0.62).ink(0x7d3f34, SURF.cloth, 0.1).box(-0.02, 0.52, 0, 0.36, 0.05, 0.56); box(b, r - 0.36, 0.4, 0.62, y, y + 0.57); }
     at(a, r - 0.2, y); M.ink(0xb9ae91, SURF.block, 0.05).box(0.05, 0.12, 0, 0.4, 0.12, 0.6); { const [x, z] = towerAt(a, r - 0.15); zone.floor(x, z, 0.4, 0.6, -a, Y + y + 0.24); }
-    const b = a + 1.35; at(b, r - 0.3, y); M.ink(OLD[0], SURF.wood, 0.1); for (const s of [-1, 1]) M.box(0, 1, s * 0.85, 0.24, 1, 0.04); for (let i = 0; i < 4; i++) { M.ink(OLD[1], SURF.wood).box(0, 0.15 + i * 0.55, 0, 0.24, 0.03, 0.85); let u = -0.75; while (u < 0.7) { const w = R.range(0.04, 0.09), h = R.range(0.14, 0.2); if (R() < 0.62) M.ink(R.pick([0x6b3a2c, 0x3f4a3a, 0x7a6236, 0x4a3a4a]), SURF.plain, 0.1).box(-0.02, 0.19 + i * 0.55 + h, u, 0.15, h, w / 2); u += w + 0.02; } } box(b, r - 0.3, 0.26, 0.9, y, y + 2);
-    at(a + 0.9, r - 1.7, y, 0.4); M.ink(TIMBER[1], SURF.wood, 0.1).drum(0, 0, 0, 0.3, 0.26, 0.46, 9); }
+    const b = a - 1.3; at(b, r - 0.3, y); M.ink(OLD[0], SURF.wood, 0.1); for (const s of [-1, 1]) M.box(0, 1, s * 0.85, 0.24, 1, 0.04); for (let i = 0; i < 4; i++) { M.ink(OLD[1], SURF.wood).box(0, 0.15 + i * 0.55, 0, 0.24, 0.03, 0.85); let u = -0.75; while (u < 0.7) { const w = R.range(0.04, 0.09), h = R.range(0.14, 0.2); if (R() < 0.62) M.ink(R.pick([0x6b3a2c, 0x3f4a3a, 0x7a6236, 0x4a3a4a]), SURF.plain, 0.1).box(-0.02, 0.19 + i * 0.55 + h, u, 0.15, h, w / 2); u += w + 0.02; } } box(b, r - 0.3, 0.26, 0.9, y, y + 2);
+    at(a - 0.75, r - 1.7, y, 0.4); M.ink(TIMBER[1], SURF.wood, 0.1).drum(0, 0, 0, 0.3, 0.26, 0.46, 9); }
   /* ---- the third: the last of the stair, up to the window over it */
   { const y = P.F[3], a = midOf(OPEN[5]), n = 13; stair(a - (n - 3) * STAIR.step, y, n, 4); const b = a + 1.9; at(b, inner(y) - 0.6, y, -b + 0.3); M.ink(TIMBER[0], SURF.wood, 0.1).box(0, 0.38, 0, 0.4, 0.38, 0.55).ink(0x5a5f62, SURF.plain).box(-0.41, 0.42, 0, 0.02, 0.09, 0.08); { const [x, z] = towerAt(b, inner(y) - 0.6); zone.box(x, z, 0.4, 0.55, -b + 0.3, Y + y, Y + y + 0.76); } }
   /* ---- the top: the winding wheel and its rope, the beam out of the door, and what was wound up last */
-  { const y = P.F[4], a = P.a0; at(a, 1.4, y); M.ink(TIMBER[1], SURF.wood, 0.08); for (const s of [-1, 1]) { M.box(-3.0, 0.95, s * 1.05, 0.12, 0.95, 0.12).box(-3.0, 0.1, s * 1.05, 0.7, 0.1, 0.12); } { const [x, z] = towerAt(a, -1.6); zone.box(x, z, 0.5, 1.2, -a, Y + y, Y + y + 1.6); }
-    { const [x, z] = towerAt(a, -1.6); M.at(x, Y + y + 1.35, z, -a + Math.PI / 2).ink(OLD[0], SURF.wood).log(0, 0, 0, 0.12, 1.35, 8).ink(0xa58e5e, SURF.cloth, 0.12).log(0, 0, 0, 0.24, 0.62, 10); for (let i = 0; i < 6; i++) { const t = i / 6 * TAU; M.ink(TIMBER[0], SURF.wood).box(1.32, Math.sin(t) * 0.4, Math.cos(t) * 0.4, 0.04, 0.4 * Math.abs(Math.sin(t)) + 0.04, 0.4 * Math.abs(Math.cos(t)) + 0.04); } }
+  { const y = P.F[4], a = P.a0; at(a, -0.4, y); M.ink(TIMBER[1], SURF.wood, 0.08); for (const s of [-1, 1]) { M.box(-3.0, 0.95, s * 1.05, 0.12, 0.95, 0.12).box(-3.0, 0.1, s * 1.05, 0.7, 0.1, 0.12); } { const [x, z] = towerAt(a, -3.4); zone.box(x, z, 0.5, 1.2, -a, Y + y, Y + y + 1.6); }
+    { const [x, z] = towerAt(a, -3.4); M.at(x, Y + y + 1.35, z, -a + Math.PI / 2).ink(OLD[0], SURF.wood).log(0, 0, 0, 0.12, 1.35, 8).ink(0xa58e5e, SURF.cloth, 0.12).log(0, 0, 0, 0.24, 0.62, 10); for (let i = 0; i < 6; i++) { const t = i / 6 * TAU; M.ink(TIMBER[0], SURF.wood).box(1.32, Math.sin(t) * 0.4, Math.cos(t) * 0.4, 0.04, 0.4 * Math.abs(Math.sin(t)) + 0.04, 0.4 * Math.abs(Math.cos(t)) + 0.04); } }
     /* the beam, planked on its top: walked out on to its end */
     const L = (BEAM.r1 - BEAM.r0) / 2, mid = (BEAM.r1 + BEAM.r0) / 2, [bx, bz] = at(a, mid, y); M.ink(OLD[1], SURF.wood, 0.08); for (const s of [-1, 1]) M.box(0, -0.2, s * 0.34, L, 0.17, 0.12); M.ink(TIMBER[2], SURF.wood, 0.14); for (let u = -L + 0.14; u < L; u += 0.3) M.box(u, -0.02, R.range(-0.03, 0.03), 0.14, 0.025, BEAM.half + R.range(-0.06, 0.06)); zone.floor(bx, bz, L, BEAM.half, -a, Y + y + 0.005);
     M.ink(0x4a4c4e, SURF.plain).drum(L - 0.4, -0.62, 0, 0.14, 0.14, 0.12, 10).ink(0xa58e5e, SURF.cloth).box(L - 0.4, -2.2, 0, 0.025, 1.6, 0.025); for (const s of [-1, 1]) { at(a, outer(y) + 1.4, y); M.ink(OLD[0], SURF.wood).quad([0.9, -0.36, s * 0.28], [-1.5, -2.2, s * 0.28], [-1.5, -1.9, s * 0.28], [1.2, -0.36, s * 0.28]).quad([1.2, -0.36, s * 0.28], [-1.5, -1.9, s * 0.28], [-1.5, -2.2, s * 0.28], [0.9, -0.36, s * 0.28]); }
-    const [cx, cz] = towerAt(a + 2.0, inner(y) - 1.0); out.chests.push({ id: 'coast:oakwood:tower', zone: 'coast', x: cx, z: cz, yaw: Math.atan2(-(P.x - cx), -(P.z - cz)), up: y, base: Y, reach: 3 }); }
+    const [cx, cz] = towerAt(a - 2.0, inner(y) - 1.0); out.chests.push({ id: 'coast:oakwood:tower', zone: 'coast', x: cx, z: cz, yaw: Math.atan2(-(P.x - cx), -(P.z - cz)), up: y, base: Y, reach: 3 }); }
   door(zone, out);
 }
 
