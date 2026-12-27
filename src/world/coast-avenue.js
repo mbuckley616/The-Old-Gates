@@ -8,13 +8,14 @@
    THE AVENUE, wall to wall 27 m: the middle 12 for whoever is in a hurry; on each side a row of clipped limes with lamps and
    seats between; then a walk before the houses, and the houses' own arcade, dry in any weather.
    THE DOORS are shut until piece 20 opens them: `DOORS` holds where each is, and its sign hangs over it */
-import { G } from '../game/ctx.js';
-import { SURF, Mesher } from './kit.js';
+import { lerp, smooth, rng } from '../core/util.js';
+import * as Land from './land.js';
+import { SURF } from './kit.js';
 import { mapMark } from './mapmarks.js';
 import { shelter } from './shelter.js';
 import { H, NORTH, STREETS, MAGES, COURT, cityN, inPoly, riverD } from './coast-plan.js';
 import { lay } from './coast-kit.js';
-import { C, lathe, dome, greenMaterial } from './coast-gardens-kit.js';
+import { C, lathe } from './coast-gardens-kit.js';
 import { WaterWork } from './coast-gardens-water.js';
 import { Builder } from './coast-avenue-kit.js';
 import { arch, A } from './coast-avenue-arch.js';
@@ -30,7 +31,8 @@ const RIM = [[254, -331.4], [278, -338.9], [290, -342.3], [302, -344.7], [320, -
    through the paving. It is level now up to a wall that carries on the gardens' own (its face at z -352), each side of the
    palace's gate. Its points are 2 m apart, on even numbers */
 const cut = (x, z, h) => (z <= -353 ? Y : Math.min(h, 3));
-const LAND = [{ box: [378, 480, -406, -346], y: (x, z, h) => (x < 379 || (z > -353 && x > 405 && x < 455) ? h : cut(x, z, h)) }];
+const LAND = [{ box: [378, 480, -406, -346], y: (x, z, h) => (x < 379 || (z > -353 && x > 405 && x < 455) ? h : cut(x, z, h)) },
+  { box: [100, 116, -426, -394], y: (x, z, h) => (z < -425 || z > -395 ? h : lerp(h, Y, smooth(100, 104, x))) }];   /* and the road comes up to the arch's own level before it, with no step in it */
 function walls(m) {
   for (const [x0, x1] of [[378, 407], [453, 480.1]]) {
     const n = Math.round((x1 - x0) / 5.4), p = (x1 - x0) / n, L = Array.from({ length: n }, (_, i) => x0 + (i + 0.5) * p);
@@ -46,10 +48,12 @@ function walls(m) {
 
 /* ---------------- what is underfoot ----------------
    (until world/coast-paving.js is there to lay it: Session 3718) */
+/* the road's last thirty metres before the arch are paved, and widen toward it (the plain's road meets them at x 72) */
+const WAY = 72, half = (x) => (x > 98 ? 14 : 2 * Math.round(lerp(3, 5.6, (x - WAY) / 26)));
 const PALE = 0xd8caa6, WARM = 0xc4a878, DARK = 0x9b8a6c;
 function paving(m) {
   const P = (x0, x1, z0, z1, hex, surf = SURF.slab, y = Y + UP) => m.pave(x0, x1, z0, z1, y, hex, surf), W = 13.5;
-  P(100, 112, Z - W, Z + W, PALE); P(112, 380, Z - 6, Z + 6, PALE);
+  P(104, 112, Z - W, Z + W, PALE); for (let x = WAY; x < 104; x += 2) for (let z = Z - 14; z < Z + 14; z += 2) { if (z < Z - half(x + 1) || z + 2 > Z + half(x + 1)) continue; const h = (a, b) => [a, Land.heightAt(a, b) + UP, b]; m.p.ink(Math.abs(z + 1 - Z) > half(x + 1) - 2 ? DARK : PALE, x < 100 ? SURF.stone : SURF.slab, 0.03).quad(h(x, z), h(x, z + 2), h(x + 2, z + 2), h(x + 2, z)); } P(112, 380, Z - 6, Z + 6, PALE);
   for (const s of SIDES) { const b = (a, c, hex, surf) => P(112, 380, Math.min(Z + s * a, Z + s * c), Math.max(Z + s * a, Z + s * c), hex, surf); b(6, 6.6, DARK, SURF.stone); b(6.6, 10.6, WARM, SURF.stone); b(10.6, 11, DARK, SURF.stone); b(11, W, PALE, SURF.slab); }
   /* the Court: a border, a field, and two ways across it that meet at the fountain */
   const { x, z, hx, hz } = COURT, x0 = x - hx, x1 = x + hx, z0 = z - hz - 10, z1 = z + hz - 1.4, B = 2, y = Y + UP;
@@ -60,7 +64,13 @@ function paving(m) {
   for (const s of SIDES) { P(x + s * lane - 0.3, x + s * lane + 0.3, z0 + B, z1 - B, DARK, SURF.stone, y + 0.012); P(x0 + B, x1 - B, Z + s * lane - 0.3, Z + s * lane + 0.3, DARK, SURF.stone, y + 0.012); }
   const ring = (r0, r1, hex, dy) => { const N = 48, M = m.p.ink(hex, SURF.stone, 0.03); for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, b = (i + 1) / N * Math.PI * 2, q = (r, t) => [x + Math.cos(t) * r, y + dy, Z + Math.sin(t) * r]; M.quad(q(r0, a), q(r0, b), q(r1, b), q(r1, a)); } };
   ring(8, F, PALE, 0.02); ring(F, F + 0.7, DARK, 0.024); ring(11.5, 12, DARK, 0.026);
-  for (let i = 0; i < 32; i++) { const a = (i + 0.5) / 32 * Math.PI * 2, d = 0.075, q = (r, t) => [x + Math.cos(t) * r, y + 0.03, Z + Math.sin(t) * r]; m.p.ink(i % 2 ? 0xa9573c : WARM, SURF.stone, 0.03).quad(q(12.6, a), q(14.5, a + d), q(16.5, a), q(14.5, a - d)); }
+  /* a ring of diamonds in coloured stone, red and yellow by turns: each cut from sixteen pieces, no two of a colour, and worn
+     nearly as pale as the rest where the two ways cross it */
+  const R = rng('coast:avenue:stones'), col = new THREE.Color(), pale = new THREE.Color(PALE), RED = [0x8a5a48, 0x7c5244, 0x966755, 0x84604f], GOLD = [0xa8926a, 0xb09a70, 0x9c875f, 0xb5a27c], n = 4;
+  for (let i = 0; i < 32; i++) {
+    const a = (i + 0.5) / 32 * Math.PI * 2, d = 0.075, q = (t, k) => [x + Math.cos(t) * k, y + 0.03, Z + Math.sin(t) * k], A4 = [q(a, 12.6), q(a + d, 14.5), q(a, 16.5), q(a - d, 14.5)], at = (u, v) => [0, 1, 2].map((c) => (1 - u) * (1 - v) * A4[0][c] + u * (1 - v) * A4[1][c] + u * v * A4[2][c] + (1 - u) * v * A4[3][c]), way = Math.min(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))) < 0.42 ? 0.5 : 0.14;
+    for (let u = 0; u < n; u++) for (let v = 0; v < n; v++) { col.set((i % 2 ? RED : GOLD)[Math.floor(R() * 4)]).lerp(pale, way * (0.4 + R())); m.p.ink(col.getHex(), SURF.stone, 0.08).quad(at(u / n, v / n), at((u + 1) / n, v / n), at((u + 1) / n, (v + 1) / n), at(u / n, (v + 1) / n)); }
+  }
 }
 
 /* ---------------- the fountain ---------------- */
@@ -93,7 +103,8 @@ function furnish(m, out, near) {
   for (let i = 0; i < 12; i++) { const a = (i + 0.5) / 12 * Math.PI * 2; m.lantern(FOUNT.x + Math.cos(a) * 21, Y + UP, Z + Math.sin(a) * 21, 4.1); } for (const sx of SIDES) for (const sz of SIDES) { m.bench(FOUNT.x + sx * 13, Y + UP, Z + sz * 15, 0, -sz); m.bench(FOUNT.x + sx * 19.6, Y + UP, Z + sz * 9.5, -sx, 0); }
   for (const s of SIDES) for (const z of [-386, -375, -364]) banner(m, FOUNT.x + s * 9.5, Y + UP, z, 11);
   /* two columns at the Avenue's mouth */
-  for (const s of SIDES) { const x = 383.5, z = Z + s * 11.4; m.s.ink(C.stone, SURF.slab, 0.04); m.block(x - 1.3, x + 1.3, Y - 0.5, Y + 1.7, z - 1.3, z + 1.3, { foot: 0.8 }); m.band(x - 1.3, x + 1.3, z - 1.3, z + 1.3, Y + 1.6, 0.22, 0.15); m.column(x, Y + 1.8, z, 0.75, 12); lathe(m.s.ink(C.gilt, SURF.plain, 0.04), x, Y + 13.8, z, [[0.5, 0], [0.3, 0.3], [0.8, 0.9], [0.9, 1.4], [0.6, 2.0], [0.15, 2.4], [0, 3.2]], 12); }
+  for (const s of SIDES) { const x = 383.5, z = Z + s * 11.4; m.s.ink(C.stone, SURF.slab, 0.04); m.block(x - 1.3, x + 1.3, Y - 0.5, Y + 1.7, z - 1.3, z + 1.3, { foot: 0.8 }); m.band(x - 1.3, x + 1.3, z - 1.3, z + 1.3, Y + 1.6, 0.22, 0.15); m.column(x, Y + 1.8, z, 0.75, 12); lathe(m.s.ink(C.gilt, SURF.plain, 0.04), x, Y + 13.8, z, [[0.5, 0], [0.3, 0.3], [0.8, 0.9], [0.9, 1.4], [0.6, 2.0], [0.15, 2.4], [0, 3.2]], 12); m.zone.circle(x, z, 0.75, Y + 13.7, Y + 16.2); }
+  for (let x = WAY + 1; x < 100; x += 3.4) for (const s of SIDES) { const z = Z + s * (half(x) + 0.35), y = Land.heightAt(x, z); lathe(m.s.ink(C.light, SURF.plain, 0.05), x, y - 0.2, z, [[0.26, 0], [0.24, 0.3], [0.19, 0.4], [0.17, 1.0], [0.23, 1.06], [0.2, 1.2], [0, 1.32]], 9); m.zone.circle(x, z, 0.22, y - 0.4, y + 1.05); }
   for (const x of [266, 296, 326, 350, 370]) { const i = RIM.findIndex((p) => p[0] > x), [a, b] = [RIM[i - 1], RIM[i]], z = a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); m.lantern(x, Y, z - 1.2, 3.2); }
 }
 
@@ -103,13 +114,17 @@ const KEEP = [[COURT.x - 50, COURT.x + 50, COURT.z - 52, COURT.z + 56], { x: MAG
 const onCourt = (x, z) => x > 379 && x < 481 && z > -465 && z < -352;
 function houses(g, zone) {
   return lay(g, zone, { id: 'avenue', look: 'avenue', ok: (x, z) => inPoly(x, z, NORTH) && riverD(x, z) > 40 && cityN(x, z) > 35.5, keep: KEEP, open: onCourt,
-    streets: STREETS.avenue.map((s, i) => ({ ...s, ...[{ ...big, shops: 0.6 }, { sides: 'right', storeys: [3, 4] }, { ...big, sides: 'left' }, { storeys: [3, 5], width: [8, 12] }, { sides: 'left', storeys: [3, 4] }][i] })) });
+    streets: STREETS.avenue.map((s, i) => ({ ...s, ...[{ ...big, shops: 0.85 }, { sides: 'right', storeys: [3, 4] }, { ...big, sides: 'left' }, { storeys: [3, 5], width: [8, 12] }, { sides: 'left', storeys: [3, 4] }][i] })) });
 }
 /* each by the place it is wanted: the nearest house of that side takes it */
 const WANT = [{ id: 'inn', what: 'an inn', x: 330, s: -1 }, { id: 'draper', what: 'a draper’s', x: 190, s: 1 }, { id: 'physic', what: 'an apothecary’s', x: 262, s: -1 }, { id: 'baker', what: 'a baker’s', x: 290, s: 1 }, { id: 'herald', what: 'the Herald’s house', x: 376, s: -1 }];
 export const DOORS = [];
 function doors(m, D) {
   DOORS.length = 0; for (const w of WANT) { let h = null, d = 1e9; for (const q of D.houses) if (Math.abs(q.z - (Z + w.s * 19)) < 3 && Math.abs(q.x - w.x) < d) { d = Math.abs(q.x - w.x); h = q; } if (!h) continue; const z = Z + w.s * 13.5; DOORS.push({ ...w, x: h.x, z, house: h.id, door: h.dx }); sign(m, w.id, h.x, h.F, z, w.s, h.w); }
+}
+/* a lamp on a chain in every third bay of the arcades */
+function hang(m, D) {
+  for (const s of SIDES) { let k = 0; for (const h of D.houses.filter((q) => q.A && Math.abs(q.z - (Z + s * 19)) < 3).sort((a, b) => a.x - b.x)) for (let i = 0; i < h.nb; i++) if (k++ % 3 === 1) { const x = h.x - h.w / 2 + (i + 0.5) * h.bw, z = Z + s * (13.5 + 1.45), t = h.F + h.st[0], y = t - 1.35, M = m.d; M.ink(C.iron, SURF.plain, 0.02).box(x, t - 0.35, z, 0.018, 0.35, 0.018).drum(x, y + 0.42, z, 0.2, 0.03, 0.2, 6, false).drum(x, y - 0.04, z, 0.12, 0.12, 0.04, 6); M.ink(0xffd9a0, SURF.window, 0.02).drum(x, y, z, 0.1, 0.16, 0.42, 6, false); m.lamps.push({ x, y: y + 0.2, z, low: true }); } }
 }
 /* the arcades keep the rain off: one roof for each unbroken row */
 function dry(D) {
@@ -119,8 +134,8 @@ function dry(D) {
 /* ---------------- the piece ---------------- */
 function build(g, zone) {
   const t0 = performance.now(), m = new Builder(zone), out = { chests: [], lamps: [] }; m.water = new WaterWork(); const root = new THREE.Object3D(), near = new THREE.Group(); root.name = 'coast:avenue'; near.name = 'coast:avenue:near';
-  const D = houses(g, zone); walls(m); arch(m); fountain(m); furnish(m, out, near); doors(m, D); dry(D); paving(m);
-  for (const l of m.lamps) { out.lamps.push({ ...l, zone: 'coast', size: 1.2 }); m.water.glow(l.x, zone.groundAt(l.x, l.z, l.y - 2) + 0.13, l.z, 6); }
+  const D = houses(g, zone); walls(m); arch(m); fountain(m); furnish(m, out, near); doors(m, D); hang(m, D); dry(D); paving(m);
+  for (const l of m.lamps) { out.lamps.push({ ...l, zone: 'coast', size: 1.2 }); m.water.glow(l.x, zone.groundAt(l.x, l.z, l.y - 2) + (l.low ? 0.04 : 0.13), l.z, l.low ? 2.4 : 6); }
   const q = m.meshes('coast:avenue'); for (const k of ['s', 't', 'p', 'v']) if (q[k].geometry.attributes.position.count) root.add(q[k]); q.p.castShadow = false; near.add(q.d); root.add(q.f); q.f.castShadow = false; q.f.visible = false; root.add(m.water.mesh('coast:avenue:water')); root.add(near); g.add(root);
   root.isLOD = true; root.autoUpdate = true; let is = null; root.update = (cam) => { const p = cam.position, d = Math.hypot(Math.max(100 - p.x, 0, p.x - 480), Math.max(-470 - p.z, 0, p.z + 326), Math.max(0, p.y - 70)), on = d < (is ? 105 : 95); if (on !== is) { is = on; near.visible = on; q.f.visible = !on; } };
   out.chests.push({ id: 'coast:avenue:arch', x: A.x1 - 1.6, y: Y + A.top, z: Z + 7, yaw: Math.PI / 2, reach: 3 });
@@ -130,8 +145,8 @@ mapMark('coast', 'The Avenue', 246, Z, 'land', { small: true, at: 'on the Avenue
 mapMark('coast', 'The Great Court', 430, Z, 'land', { small: true, at: 'in the Great Court', near: 50 });
 
 export const AVENUE = {
-  id: 'avenue', order: 3, replaces: ['avenue-houses', 'arch', 'court'], land: LAND, clear: [{ box: [100, 480, -470, -326] }], build,
-  paint(T) { T.bare([{ box: [100, 114, Z - 13.5, Z + 13.5] }]); },
+  id: 'avenue', order: 3, replaces: ['avenue-houses', 'arch', 'court'], land: LAND, clear: [{ box: [100, 480, -470, -326] }, { box: [WAY, 100, Z - 9, Z + 9] }], build,
+  paint(T) { T.bare([{ box: [98, 114, Z - 13.5, Z + 13.5] }, { pts: [[WAY, Z], [100, Z]], wide: 14 }]); },
   names: [[112, Z, 26, 'The Avenue'], [430, Z, 46, 'The Great Court']], views: [{ jump: 'coast-avenue', name: 'Through the arch, down the Avenue' }],
   jumps: (kit) => ({ 'coast-avenue': { name: 'The Gilded Coast: the Avenue', what: 'before the great arch at the city’s west gate, late in the afternoon. Walk through it and down the Avenue between the trees, or under the houses, to the fountain in the Great Court and the palace', hour: 16.6, zone: 'coast', say: 'Through the arch, and down the Avenue to the palace.', at: kit.facing(84, -410, 112, -410), setup() { kit.leaper(200); kit.S.c.glide = true; } } }),
 };
