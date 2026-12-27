@@ -55,7 +55,7 @@ function chamber(K) {
     K.sub(-1.6, 0, -hz, 0, () => { K.ink(A.walnut, SURF.wood, 0.04); K.b(-0.7, 0.7, 0.06, 2.1, 0.02, 0.56); K.sub(0, 0.12, 0.56, 0, () => { for (const s of [-1, 1]) dado(K, s > 0 ? 0.02 : -0.68, s > 0 ? 0.68 : -0.02, 1.85, A.walnut, A.gilt); }); K.solid(-0.72, 0.72, 0, 2.15, 0, 0.6); }); K.face('L', hx, hz, () => K.picture(-3.2, 1.7, 0.02, 0.5, 0.36, [0x3b5a69, 0x7f9fa0, 0xe0cfa0])); for (const [x, z] of [[-1.2, 1.6], [2.4, -1.0]]) { K.lantern(x, h - 1.1, z, 0.85, 1); K.lamp(x, h - 1.1, z, 1.1, 6.5); } K.candle(1.4, 0.755, 3.05, 0.14); K.lamp(1.4, 1.1, 3.05, 0.6, 4); });
 }
 function rolls(K) {
-  const h = E - F3; K.storey(F3, strip(-2.1, 0.2), { along: 'x' }); K.ceiling(-hx, hx, -hz, hz, E - 0.13); K.solid(-hx, hx, E - 0.13, E + 0.3, -hz, hz); K.rail([SB, F3, 0.2], [SB, F3, -2.05], { ends: 3 }); K.rail([-hx + 0.05, F3, 0.2], [SB, F3, 0.2], { ends: 0 });
+  const h = E - F3; K.storey(F3, strip(-2.1, 0.45), { along: 'x' }); K.ceiling(-hx, hx, -hz, hz, E - 0.13); K.solid(-hx, hx, E - 0.13, E + 0.3, -hz, hz); K.rail([SB, F3, 0.45], [SB, F3, -2.05], { ends: 3 }); K.rail([-hx + 0.05, F3, 0.45], [SB, F3, 0.45], { ends: 0 });
   K.sub(0, F3, 0, 0, () => { const { M } = K, rack = (x, z, hw) => K.sub(x, 0, z, 0, () => { K.ink(W.oak3, SURF.wood, 0.05); K.b(-hw, hw, 0, 1.75, -0.02, 0.02); for (const y of [0.1, 0.5, 0.9, 1.3, 1.7]) K.b(-hw, hw, y, y + 0.035, -0.32, 0.32); for (const e of [-1, 1]) K.b(e * hw - 0.03, e * hw + 0.03, 0, 1.78, -0.32, 0.32); for (const s of [-1, 1]) for (let j = 0; j < 4; j++) for (let i = 0; i < Math.round(hw * 14); i++) { if (roll(i, j, s + 5) > 0.8) continue; const px = -hw + 0.09 + i / Math.round(hw * 14) * (2 * hw - 0.12), two = roll(j, i, 8) > 0.5; for (let k = 0; k <= (two ? 1 : 0); k++) { K.sub(px, 0.135 + j * 0.4 + 0.055 + k * 0.1, s * 0.18, Math.PI / 2, () => { M.ink([0xd3c296, 0xc4b183, 0xdccfa8][(i + j) % 3], SURF.plain, 0.05); M.log(0, 0, 0, 0.046, 0.15, 7, 0); if ((i + j) % 4 === 0) { M.ink(0x9a1f1a, SURF.plain, 0); M.log(s * -0.05, 0, 0, 0.049, 0.012, 7, 0); } }); } } K.solid(-hw, hw, 0, 1.78, -0.32, 0.32); K.dark(-hw, hw, 0, 1.6, -0.1, 0.1); });
     rack(0.6, -3.9, 1.7); rack(0.6, -2.3, 1.7); rack(0.6, -0.7, 1.7); K.table(-1.4, 3.6, 0.8, 0.4, 0.78); K.candle(-1.9, 0.78, 3.6, 0.12); K.lamp(-1.9, 1.15, 3.6, 0.9, 5); for (let i = 0; i < 4; i++) { M.ink(0xd3c296, SURF.plain, 0.05); M.log(-1.2 + 0.1 * i, 0.825, 3.45 + i * 0.09, 0.04, 0.28, 8, 0.2 * i); }
     /* the ladder to the lookout, through a hatch that lets the day down */
@@ -70,8 +70,8 @@ export const HERALD = rowOf(H, {
     const K = new Port(zone, H, 3739, 'sun'); K.paint = 0x4a6a80; K.sash = 0xb9b09a;
     K.shell({ hx, hz, front0: G0, ink: (side, k) => [k === 0 ? 0xcdbfa2 : k === 1 ? BLUE : k === 2 ? 0xc7b08a : C.lime, SURF.plaster], out: (side) => ({ out: side === 'B' ? 16 : 34, low: 0 }), mode: (side, o, i) => (o.shop ? 'glass' : o.k === 1 ? 'open' : ['half', 'open', 'low'][(i + o.k) % 3]) });
     hall(K); charts(K); chamber(K); rolls(K); shelter({ id: 'coast-herald', zone: 'coast-herald', kind: 'slate', x: 0, z: 0, yaw: H.yaw, hx, hz, top: E, rise: 1, floor: F3 });
-    const [bx, bz] = spot(H, 3.5, -4.85), out = K.close(g, 'coast-herald', { sky: 2.3 }); tick = out.tick;
-    return { ...out, chests: [{ id: 'coast-herald:closet', x: bx, z: bz, yaw: H.yaw + Math.PI, y: F1, reach: 2, small: true }] };
+    const [bx, bz] = spot(H, 3.62, -4.5), out = K.close(g, 'coast-herald', { sky: 2.3 }); tick = out.tick;
+    return { ...out, chests: [{ id: 'coast-herald:closet', x: bx, z: bz, yaw: H.yaw + Math.PI / 2, y: F1, reach: 2, small: true }] };
   },
   tick: (p, dt) => tick && tick(p, dt),
 });

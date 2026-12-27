@@ -105,13 +105,15 @@ export class Port extends Joiner {
   storey(y, rects, { along = 'x', wide = 0.24, joist = 'z', under = 0.3, paint = C.lime, beams = W.oak3, gap = 0.62, floor = true, ceil = true, inks } = {}) {
     for (const [x0, x1, z0, z1] of rects) {
       if (floor) { this.boards(x0, x1, z0, z1, y, wide, along, inks); this.deck(x0, x1, z0, z1, y, under); this.dark(x0, x1, y - 0.12, y - 0.04, z0, z1); }
-      if (ceil) this.ceiling(x0, x1, z0, z1, y - 0.13, { joist, paint, beams, gap });
+      if (ceil) this.ceiling(x0, x1, z0, z1, y - 0.13, { joist, paint, beams, gap, lid: !floor });
       this.ink(W.oak, SURF.wood, 0.05); if (floor) for (const [a, b, c, d] of [[x0, x1, z0, z0], [x0, x1, z1, z1], [x0, x0, z0, z1], [x1, x1, z0, z1]]) { const inn = (p, q) => Math.abs(p) < q - 0.05; if (a === b ? inn(a, this.hx) : inn(c, this.hz)) this.b(a - 0.025, b + 0.025, y - under, y - 0.004, c - 0.025, d + 0.025, 1); }
     }
     return this;
   }
-  ceiling(x0, x1, z0, z1, y, { joist = 'z', paint = C.lime, beams = W.oak3, gap = 0.62 } = {}) {
-    this.shellOf(() => { this.M.ink(paint, SURF.plaster, 0); this.sheet([x0, y, z0], [x1 - x0, 0, 0], [0, 0, z1 - z0], [0, -1, 0], 0.7); }); const X = joist === 'x', a = X ? z0 : x0, b = X ? z1 : x1, n = Math.max(1, Math.round((b - a) / gap));
+  /* a lantern hangs from the ceiling over it, and its hook does not come up through the floor above */
+  lantern(x, y, z, drop = 0.6, s = 1) { const at = this.o[1] + y + 0.44 * s, over = [...this.h.sy, this.h.E].map((v) => v - 0.13).find((v) => v > at); return super.lantern(x, y, z, over != null && (at + drop > over || at + drop > over - 0.5) ? over - at : drop, s); }
+  ceiling(x0, x1, z0, z1, y, { joist = 'z', paint = C.lime, beams = W.oak3, gap = 0.62, lid = true } = {}) {   /* `lid`: nothing is over it, so a sheet nobody sees keeps the sun off the joists' tops */
+    this.shellOf(() => { this.M.ink(paint, SURF.plaster, 0); this.sheet([x0, y, z0], [x1 - x0, 0, 0], [0, 0, z1 - z0], [0, -1, 0], 0.7); if (lid) { const e = (v, h) => (Math.abs(v) > h - 0.05 ? Math.sign(v) * 0.25 : 0), a = x0 + e(x0, this.hx), b = x1 + e(x1, this.hx), c = z0 + e(z0, this.hz), d = z1 + e(z1, this.hz); this.sheet([a, y + 0.32, c], [b - a, 0, 0], [0, 0, d - c], [0, -1, 0], 2); } }); const X = joist === 'x', a = X ? z0 : x0, b = X ? z1 : x1, n = Math.max(1, Math.round((b - a) / gap));
     for (let i = 0; i < n; i++) { const q = a + (b - a) * (i + 0.5) / n; this.ink(beams, SURF.wood, 0.08); if (X) this.beam([x0, y - 0.075, q], [x1, y - 0.075, q], 0.1, 0.15); else this.beam([q, y - 0.075, z0], [q, y - 0.075, z1], 0.1, 0.15); } return this;
   }
   /* square clay tiles, each its own shade, on a floor at y */
