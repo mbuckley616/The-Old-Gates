@@ -56,18 +56,25 @@ export const UPPER = [[-760, -52], [-690, -66], [-590, -78]];
 export const UP = { river: 165.2, half: 17, from: -782, to: -589, ledge: { x: -536, z: -74, r: 18, y: 82.9 } };
 const seg = (x, z, P) => { let b = 1e9; for (let i = 1; i < P.length; i++) { const a = P[i - 1], q = P[i], dx = q[0] - a[0], dz = q[1] - a[1], t = sat(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)); b = Math.min(b, Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz)); } return b; };
 
+/* the bare shoulder, where the country opens (Session 3697; `gilded-coast-road.jpg` is the view he said yes to). The road
+   bends north here behind a low brow; whoever goes on over the brow comes out on a grass edge with nothing in front of them
+   and a face that falls straight at first and eases to its foot, so the ground below is seen from the edge itself.
+   `at(z)`: how much of a point is the shoulder's, 0 to 1. Piece 11: keep the brow, the edge and the drop as they are */
+export const SHOULDER = { z: -345, half: 48, out: 14, face: 116, brow: 4.6, back: 24 };
+const shoulder = (z) => smooth(SHOULDER.half + 42, SHOULDER.half, Math.abs(z - SHOULDER.z));
+
 /* ---- the great scarp: the lip's x at z; its face is FACE wide, lip to foot ---- */
-const lipAt = (z) => -636 + 34 * Math.sin(z * 0.0051 + 0.6) + fbm(z * 0.011, 4.4, 3, 921) * 26;
+const lipAt = (z) => -636 + 34 * Math.sin(z * 0.0051 + 0.6) + fbm(z * 0.011, 4.4, 3, 921) * 26 + SHOULDER.out * shoulder(z);
 /* (kept every 2 m: it is asked at every point of the land) */
 const LIP = Float64Array.from({ length: 1201 }, (_, i) => lipAt(-1200 + i * 2));
 export const lipX = (z) => { const f = Math.max(0, Math.min(1199.999, (z + 1200) / 2)), i = Math.floor(f); return z < -1200 || z > 1200 ? lipAt(z) : LIP[i] + (LIP[i + 1] - LIP[i]) * (f - i); };
 export const FACE = 196;
 
-/* ---- the roads; the zigzag has its heights, [x, z, y]. It drops away at once under the lip at z -372, or its outer bank
-   hides the country from whoever walks up to the edge ---- */
-export const ZIG = [[-690, -318, 189], [-640, -334, 183], [-622, -384, 170], [-600, -610, 143], [-574, -622, 139], [-548, -350, 97], [-520, -340, 93], [-462, -596, 54], [-420, -610, 48], [-330, -545, 36]];
+/* ---- the roads; the zigzag has its heights, [x, z, y]. It bends north behind the shoulder's brow and goes over the lip
+   beyond it, and its turns keep north of z -440, so that nothing of it lies under the shoulder ---- */
+export const ZIG = [[-728, -314, 189.5], [-716, -334, 189.5], [-708, -390, 188], [-664, -456, 181], [-614, -612, 155], [-592, -624, 151], [-568, -458, 122], [-551, -447, 118], [-529, -610, 92], [-511, -616, 88], [-491, -472, 64], [-468, -460, 60], [-330, -545, 36]];
 export const ROADS = {
-  royale: [[-1024, -300], [-900, -296], [-780, -316], [-690, -318]],
+  royale: [[-1024, -300], [-900, -296], [-780, -316], [-728, -314]],
   plain: [[-330, -545], [-220, -470], [-80, -424], [60, -410], [112, -410]],
   south: [[398, 262], [390, 330], [350, 430], [336, 520], [341, 598]],
   bank: [[262, 110], [150, 40], [20, -10], [-140, 20], [-250, 60], [-330, 150], [-420, 260], [-470, 330]],
@@ -123,13 +130,16 @@ export function own(x, z) {
   h += 22 * smooth(-640, -900, z) * smooth(-120, 520, x) + 16 * smooth(-560, -900, z);                    // the north downs, up to the cliffs
   h += 26 * smooth(480, 860, z) * smooth(140, -260, x);                                                    // the oak wood's hills
   h += 14 * smooth(840, 960, z) * smooth(120, 520, x);                                                     // the south cliffs
+  const h0 = h;
   // the great scarp
   if (s < -8) { h = H.down + fbm(x * 0.0026, z * 0.0026, 4, 905) * 8 + fbm(x * 0.012, z * 0.012, 2, 907) * 1.4 - 9 * smooth(-60, -400, s) * 0.5; }
   else if (s < FACE + 60) {
     const down = H.down + fbm(x * 0.0026, z * 0.0026, 4, 905) * 8 + fbm(x * 0.012, z * 0.012, 2, 907) * 1.4 - 9 * smooth(-60, -400, s) * 0.5;
     const rib = (ridged(x * 0.012, z * 0.02, 3, 909) - 0.5) * 34 + fbm(x * 0.05, z * 0.05, 2, 910) * 7, t = sat((FACE - s + rib * smooth(FACE + 40, FACE - 30, s) * smooth(-8, 40, s)) / FACE);
     h = lerp(h, down, lerp(smooth(0, 1, t), steps(t, 3, 0.45), 0.55));
+    const w = shoulder(z); if (w > 0) { const u = sat((s + 1) / SHOULDER.face + (ridged(x * 0.03, z * 0.04, 2, 911) - 0.5) * 0.09 * smooth(4, 20, s)), foot = h0; h = lerp(h, lerp(foot, down, Math.pow(1 - u, 2.1)), w); }
   }
+  { const w = shoulder(z); if (w > 0 && s < 4 && s > -110) h += w * SHOULDER.brow * (s < -SHOULDER.back ? smooth(-78, -SHOULDER.back, s) : smooth(0, -SHOULDER.back, s)); }   /* the brow: up to it, and down to the edge */
   // the quarry: steps cut into the scarp's face
   { const q = Math.hypot(x - QUARRY.x, z - QUARRY.z); if (q < QUARRY.r + 30 && h > QUARRY.floor) { const k = steps((q - 34) / (QUARRY.r - 34), 5, 0.12); h = Math.min(h, lerp(QUARRY.floor + k * 90, h + 1, smooth(QUARRY.r - 6, QUARRY.r + 14, q))); } }
   { const q = x < -400 && x > -560 && z > 240 && z < 400 ? seg(x, z, [[-420, 260], [-470, 330], [-505, 376]]) : 99; if (q < 16) h = Math.min(h, lerp(QUARRY.floor + 1, h, smooth(5, 16, q))); }   /* the bank road's way in */
@@ -137,7 +147,7 @@ export function own(x, z) {
   if (x < -420) { const g = seg(x, z, UPPER) - 13; if (g < 60 && s < 40) h = Math.min(h, lerp(FALLS.top - 3 * smooth(4, -6, g), h, smooth(0, 44, g)));
     const l = Math.hypot(x + 536, (z + 74) * 0.8); if (l < 46) h = lerp(h, Math.min(h, FALLS.ledge - 4 * smooth(20, 6, l)), smooth(46, 22, l)); }
   // the zigzag, benched into the face
-  if (x < -300 && x > -720 && z < -280 && z > -680) { let b = 1e9, y = 0; for (let i = 1; i < ZIG.length; i++) { const a = ZIG[i - 1], q = ZIG[i], dx = q[0] - a[0], dz = q[1] - a[1], t = sat(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)), d = Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz); if (d < b) { b = d; y = lerp(a[2], q[2], t); } } if (b < 22) h = lerp(y, h, smooth(5, 22, b)); }
+  if (x < -300 && x > -740 && z < -280 && z > -680) { let b = 1e9, y = 0; for (let i = 1; i < ZIG.length; i++) { const a = ZIG[i - 1], q = ZIG[i], dx = q[0] - a[0], dz = q[1] - a[1], t = sat(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)), d = Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz); if (d < b) { b = d; y = lerp(a[2], q[2], t); } } if (b < 22) h = lerp(y, h, smooth(5, 22, b)); }
   // the shore: cliffs in the north and far south, sand between the city and the port
   const cliff = Math.max(smooth(-600, -680, z), smooth(850, 890, z) * 0.9);
   if (e < 260) {
@@ -201,6 +211,6 @@ export const PLAN = {
   /* the palace that is the bridge: along x = 430 from z0 to z1, its deck the road, the river's arches under it */
   palace: { x: 430, z: -165, z0: -355, z1: 25, deck: H.deck, wide: 34, road: 12, spire: H.spire, arch: { span: 40, clear: 13 } },
   church: { ...CHURCH, y: H.church }, mages: { ...MAGES, y: H.mages },
-  gate: { x: -665, z: -326, yaw: 1.88 }, falls: FALLS, isle: ISLE, broken: BROKEN, quarry: QUARRY, tower: TOWER, needle: NEEDLE, ruin: RUIN, wreck: WRECK, port: { x: 430, z: 720, gate: 341 /* the x of its north gate, in the wall at z 603 */, mouth: [[602, 692], [602, 748]] }, ship: { x: 456, z: 716, yaw: Math.PI / 2 },
-  quay: H.quay, lip: { x: -656, z: -372 } /* where the country opens */,
+  gate: { x: -688, z: -420, yaw: 2.55 }, falls: FALLS, isle: ISLE, broken: BROKEN, quarry: QUARRY, tower: TOWER, needle: NEEDLE, ruin: RUIN, wreck: WRECK, port: { x: 430, z: 720, gate: 341 /* the x of its north gate, in the wall at z 603 */, mouth: [[602, 692], [602, 748]] }, ship: { x: 456, z: 716, yaw: Math.PI / 2 },
+  quay: H.quay, lip: { x: +(lipX(-345) - 3).toFixed(1), z: -345 } /* where the country opens */,
 };

@@ -13,7 +13,7 @@ import { lay } from './coast-kit.js';
 
 const P = Math.PI, K = L.H.deck, C = { stone: 0xdccaa2, light: 0xeadcba, dark: 0xb09c78, tile: 0xb4623c, tile2: 0xa2522f, gilt: 0xe0a83a, grey: 0x9a968c, wood: 0x6b4a2e, sail: 0xe9dfc6, glass: 0x2b3440, green: 0x4f6b38, pave: 0xcdbd99, red: 0x8f2620, vine: 0x6d7f3a, water: 0x6fa3a8 };
 const ground = (x, z) => Land.heightAt(x, z);
-let both = null; const twoSided = () => { if (!both) { both = makeKitMaterial(); both.side = THREE.DoubleSide; } return both; };
+let both = null; const twoSided = () => { if (!both) { both = makeKitMaterial(); both.side = THREE.DoubleSide; both.shadowSide = THREE.BackSide /* or a face drawn from both sides shades itself in fine ribs */; } return both; };
 
 /* the mesh builder, whose boxes and drums are solid too while `hard` is set to a zone */
 const _v = new THREE.Vector3();

@@ -120,6 +120,7 @@ export const COAST = {
   raw, begin: P.begin, river: null, roads: ROADS, fields: [], places: { arrive: { x: -800, z: -315 }, lip: P.PLAN.lip, court: { x: P.COURT.x, z: P.COURT.z }, port: { x: 430, z: 700 } },
   forest, holes: [], high: 60, lawn: { x: 430, z: -200, hx: 330, hz: 500 },
   /* the road and the farmed plain are the third tier, what lies off them the fourth; nobody fights in the streets */
+  haze: 0.96,   /* a breath of haze where the sea meets the sky, low down and far off (render/shared.js, `applyFog`) */
   tier: (x, z) => (P.seg(x, z, P.ROADS.royale) < 70 || (x > -430 && x < 280 && z > -640 && z < 480) || townD(x, z) < 60 ? 3 : 4),
   names: null, get foes() { return all('foes'); }, packs: [], early: [], life,
   music(x, z) { const h = G.sky ? G.sky.hour : 12; for (const p of live('music')) { const m = p.music(x, z, h); if (m) return m; } return 'vale'; },

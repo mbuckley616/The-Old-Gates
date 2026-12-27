@@ -44,13 +44,17 @@ changes `render/lamplight.js`; only piece 25 may reach into everything. Nothing 
   steeply stops a walker dead, as on a cliff.
 - **Far shapes:** draw finely within about 90 m and plainly beyond (`nearFar`, `world/ironhaven-outside-kit.js`).
   `greyMesh('<stand-in>')` from `coast-grey.js` is a far shape ready made.
+- **The shoulder** (`SHOULDER`, `coast-plan.js`) is the view the region is for: nothing taller than grass on it, its brow and
+  its edge left as they are. Piece 11 works round it.
+- **Ribs or a net crawling over a flat face** are a mesh shading itself. Close your shapes and use `Mesher`'s own material; one drawn
+  from both sides needs `shadowSide = THREE.BackSide`. The Court's grey paving is clean; piece 3 lays the real one.
 - **Ids are for ever:** `coast:<piece>:<what>`; a room's is `coast-<what>`. A jump-in's `at` is written in numbers.
 - **Words** on screen are drafts unless the canon has them. No history, no named people, no lines of talk.
 
 ## Done means measured
 
 1. **Walked:** every street and stair of yours, both ways, by a script holding *forward*; the main road from `coast` to the Court
-   still walks (262 s at a sprint in Session 3697).
+   still walks.
 2. **Solid as drawn:** `node tools/solid.mjs` on what you built; nothing passed through, nobody on air.
 3. **Counted:** draws and triangles at High from `coast`, `coast-over` and your own jump-in, before and after. A piece may add
    about 40 draws and 150,000 triangles to the view from the lip. The budget is 1,000 draws and 4 million triangles.
