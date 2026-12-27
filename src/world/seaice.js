@@ -15,7 +15,7 @@ export const out = (x, z) => [x * CT + z * ST, -x * ST + z * CT], into = (X, Z) 
 export const HALL = { x: 0, z: -14, hx: 43, hz: 27, floor: 3, high: 37, shelf: 1.9, pool: 11, moor: [2, 78], reach: 128 };
 /* the way in: its middle line [x, z, the floor, half its width, its height] */
 export const WAY = [[-7, 74, 1.9, 8, 26], [-8, 56, 1.9, 4.6, 19], [-10, 44, 2.1, 3.6, 16], [-13, 36, 3.2, 2.7, 10], [-6, 28, 4.6, 2.4, 7], [3, 22, 5.6, 2.5, 6.4], [6, 13, 5.6, 3.4, 8], [4, 5, 4.2, 5, 12], [2, -2, 3, 6, 14]];
-/* the niche somebody dug in the far wall, and the ledges that go up at the hall's end to the chest */
+/* the niche somebody dug in the far wall, and the banks that go up at the hall's end to the chest */
 export const NICHE = { x: -3, z0: -46.5, z1: -36, hx: 2.3, high: 3.1 }, STEPS = { x: 23, step: 3.4, up: 1, n: 4 };
 export const CHEST = { x: 36.4, z: -13.5 };
 
@@ -42,7 +42,7 @@ export function mountain(x, y, z) {
 /* the floor of what is hollow */
 const seg = (x, z) => { let b = 1e9, o = null; for (let i = 1; i < WAY.length; i++) { const p = WAY[i - 1], q = WAY[i], dx = q[0] - p[0], dz = q[1] - p[1], t = clamp(((x - p[0]) * dx + (z - p[1]) * dz) / (dx * dx + dz * dz), 0, 1), d = Math.hypot(x - p[0] - dx * t, z - p[1] - dz * t), w = lerp(p[3], q[3], t); if (d - w < b) { b = d - w; o = [d, w, lerp(p[2], q[2], t), lerp(p[4], q[4], t)]; } } return o; };
 const rim = (x, z) => { const u = (x - HALL.x) / HALL.hx, v = (z - HALL.z) / HALL.hz; return Math.pow(Math.abs(u) ** 2.4 + Math.abs(v) ** 2.4, 1 / 2.4) * (1 - 0.09 * fbm(x * 0.05, z * 0.05, 2, 33)); };
-const hallFloor = (x, z) => { const r = Math.hypot(x, z - HALL.z), s = clamp(Math.floor((x - STEPS.x) / STEPS.step) + 1, 0, STEPS.n) * STEPS.up * (z < -3 ? 1 : 0); return HALL.floor + smooth(HALL.pool, HALL.pool + 9, r) * (0.35 + 0.35 * fbm(x * 0.13, z * 0.13, 3, 12)) + s; };
+const hallFloor = (x, z) => { const r = Math.hypot(x, z - HALL.z), u = clamp((x - STEPS.x) / STEPS.step + 1, 0, STEPS.n), s = (Math.floor(u) + smooth(0.5, 1, u - Math.floor(u))) * STEPS.up * smooth(-2, -5, z); return HALL.floor + smooth(HALL.pool, HALL.pool + 9, r) * (0.35 + 0.35 * fbm(x * 0.13, z * 0.13, 3, 12)) + s; };
 export function floorOf(x, z) { const q = seg(x, z), h = hallFloor(x, z); if (rim(x, z) > 1) return z < -30 ? HALL.floor + 0.35 : q[2]; const k = smooth(1.5, -1.5, q[0] - q[1]) * smooth(-6, 1, z); return Math.max(h, lerp(h, q[2], k)); }
 /* the pillars that hold the vault: [x, z, how thick at the waist] */
 export const PILLARS = [[-25, -6, 1.7], [20, -1.5, 1.5], [-31, -25, 1.3], [16, -31, 1.2]];
@@ -96,8 +96,10 @@ export function* makeIce() {
   MADE.lip = yield* skin(near, (x, y, z) => mouth(x, y, z) && mountain(x, y, z) < 4.5, thick, true);
   MADE.inside = yield* skin(near, (x, y, z) => mountain(x, y, z) > -0.4, thick, true);
   const { D, nx, ny, nz, c } = big; MADE.H = new Float32Array(nx * nz); for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) { let h = -26; for (let j = ny - 2; j >= 0; j--) { const a = D[(k * ny + j) * nx + i], b = D[(k * ny + j + 1) * nx + i]; if (a > 0) { h = -10 + (j + (b < 0 ? a / (a - b) : 1)) * c; break; } } MADE.H[k * nx + i] = h; }
+  /* the floor's height as it is drawn: a mesh of a metre and a half takes the edge off a ledge, and the feet go by what is seen */
+  const drawn = (x, z, f) => { let a = tap(near, x, f - 1.5, z); for (let y = f - 1.5; y < f + 1.6; y += 0.25) { const b = tap(near, x, y + 0.25, z); if (a > 0 && b <= 0) return y + 0.25 * a / (a - b); a = b; } return f; };
   /* where one walks within: the floor, or -99 where it is wall */
-  const F = MADE.F = new Float32Array(FN * FM); for (let k = 0; k < FM; k++) { for (let i = 0; i < FN; i++) { const x = FX + i * FC, z = FZ + k * FC, f = floorOf(x, z); F[k * FN + i] = hollow(x, f + 1, z) > 0.25 && mountain(x, f - 0.5, z) > 0 ? f : -99; } yield; }
+  const F = MADE.F = new Float32Array(FN * FM); for (let k = 0; k < FM; k++) { for (let i = 0; i < FN; i++) { const x = FX + i * FC, z = FZ + k * FC, f = floorOf(x, z); F[k * FN + i] = hollow(x, f + 1, z) > 0.25 && mountain(x, f - 0.5, z) > 0 ? drawn(x, z, f) : -99; } yield; }
 }
 const topAt = (x, z) => { const u = (x - HX) / HC, v = (z - HZ) / HC, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= 88 || j >= 55) return -26; const a = u - i, b = v - j, H = MADE.H, k = j * 89 + i; return lerp(lerp(H[k], H[k + 1], a), lerp(H[k + 89], H[k + 90], a), b); };
 /* on the shelf the sum itself is asked: its edge is what one steps from, and what a ship lies against */

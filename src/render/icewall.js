@@ -45,10 +45,11 @@ export function iceMaterials() {
     fcolor: EDGE + 'if (e_ <= 0.0) discard;' + THRU + 'float floor_ = smoothstep(0.7, 0.95, nl_.y); diffuseColor.rgb = mix(vec3(0.05, 0.09, 0.11), vec3(0.10, 0.14, 0.16), floor_);',
     flight: /* glsl */`{
       float shade_ = 1.0, near_ = 0.0;
-      if (vL.z < -29.0 && nl_.z > 0.05 && eye_.z < -0.05) {   /* the far wall, looked into */
+      float far_ = smoothstep(-27.0, -33.0, vL.z) * smoothstep(-0.1, 0.55, nl_.z);
+      if (far_ > 0.0 && eye_.z < -0.05) {   /* the far wall, looked into */
         vec3 r_ = normalize(eye_ + vec3(eye_.xy * -0.35, 0.0)); vec2 a_ = vL.xy + r_.xy * (vL.z + ${(41 + DEEP.far).toFixed(1)}) / max(-r_.z, 0.3), b_ = vL.xy + r_.xy * (vL.z + ${(41 + DEEP.near).toFixed(1)}) / max(-r_.z, 0.3); a_.y -= 0.12 * sin(uTime * 0.11) * uStirs; vec2 w_ = (texture2D(noiseTex, vL.xy * 0.04).rg - 0.5) * 1.8;
-        near_ = (1.0 - smoothstep(-0.35, 0.75, reach(b_ + w_ * 0.4))) * smoothstep(17.0, 12.5, b_.y); shade_ = 1.0 - 0.82 * (1.0 - smoothstep(-3.2, 2.6, bulk(a_ + w_))); shade_ *= 1.0 - 0.6 * near_;
-        float back_ = 1.0 - smoothstep(0.0, 26.0, length((vL.xy - vec2(1.0, 14.0)) * vec2(0.8, 1.0))); sun_ += vec3(0.10, 0.30, 0.42) * back_; sky_ += vec3(0.03, 0.16, 0.24) * back_;   /* the ice is clearer there than anywhere */ }
+        near_ = (1.0 - smoothstep(-0.35, 0.75, reach(b_ + w_ * 0.4))) * smoothstep(17.0, 12.5, b_.y); shade_ = 1.0 - 0.82 * (1.0 - smoothstep(-3.2, 2.6, bulk(a_ + w_))); shade_ = mix(1.0, shade_ * (1.0 - 0.6 * near_), far_);
+        float back_ = 1.0 - smoothstep(0.0, 26.0, length((vL.xy - vec2(1.0, 14.0)) * vec2(0.8, 1.0))); back_ *= far_; sun_ += vec3(0.10, 0.30, 0.42) * back_; sky_ += vec3(0.03, 0.16, 0.24) * back_;   /* the ice is clearer there than anywhere */ }
       vec3 in_ = uThru * sun_ * (0.75 + 0.5 * open_) + uOver * sky_; in_ *= shade_; in_ *= (0.7 + 0.5 * cloud_) * (0.55 + 0.45 * smoothstep(0.75, 0.3, vTb.w)) * (0.8 + 0.3 * dot(nl_, vec3(0.45, 0.6, 0.66)));   /* (its folds: the hollows of them darker, the edges lit) */ in_ += in_ * (v1_ * 0.3 + v2_ * 0.2) * (1.0 - floor_ * 0.6);
       float rim_ = pow(1.0 - abs(dot(eye_, nl_)), 3.0); in_ += (uThru * 0.10 + uOver * 0.22) * vec3(0.55, 0.85, 1.0) * rim_ * shade_;
       /* underfoot, and the pool above all, it gives back the vault: a smear of what is over it */

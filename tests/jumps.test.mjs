@@ -102,15 +102,15 @@ try {
   });
   t.check('the lighthouse at sea is climbed from its quay to its lamp on foot and by jumps, unhurt; the lamp is lit once by hand and for good; the leap from the top is into deep water; and the ship is brought to whoever wakes there', !light.stuck.length && light.high > 36 && light.hurt <= 0 && light.leap && light.dark && light.ask === 'Light the lamp' && light.lit && light.once && light.ship < 60, JSON.stringify(light));
   /* the blue ice (Session 3819): from the ship's deck to the far wall of its hall and up to its chest, by somebody with no power; and it moves, with the ship and whoever is in it */
-  const ice = await page.evaluate(async () => {
+  const blue = await page.evaluate(async () => {
     const m = await import('/src/world/seaice.js'); G.jump('sea-ice-hall'); G.run(5, 1 / 30); const p = G.player, s = G.sail, o = { stuck: [] }; p.pos.copy(s.ship.deck.world(0, 2.3, 1, p.pos.clone())); p.vel.set(0, 0, 0); G.run(30, 1 / 60); o.aboard = p.deck === s.ship.deck;
-    for (const [lx, lz, leap] of [[2, 68, 2.7], [-8, 62], [-8, 56], [-10, 44], [-13, 36], [-6, 28], [3, 22], [6, 13], [4, 5], [-3, -34], [-3, -41], [0, -26], [20, -12], [24.6, -12, 1], [28, -12.5, 1], [31.4, -13, 1], [34.9, -13.4, 1]]) { const [x, z] = m.out(lx, lz), sx = p.pos.x, sz = p.pos.z; let ok = false, up = false; G.hold('forward', true);
+    for (const [lx, lz, leap] of [[2, 68, 2.7], [-8, 62], [-8, 56], [-10, 44], [-13, 36], [-6, 28], [3, 22], [6, 13], [4, 5], [-3, -34], [-3, -41], [0, -26], [20, -12], [28, -12.5], [34.9, -13.4]]) { const [x, z] = m.out(lx, lz), sx = p.pos.x, sz = p.pos.z; let ok = false, up = false; G.hold('forward', true);
       for (let i = 0; i < 600 && !ok; i++) { const dx = x - p.pos.x, dz = z - p.pos.z; if (Math.hypot(dx, dz) < 0.5 && p.grounded) { ok = true; break; } G.cam.yaw = Math.atan2(-dx, -dz); if (leap && !up && p.grounded && Math.hypot(p.pos.x - sx, p.pos.z - sz) > leap) { G.tap('jump'); up = true; } G.step(1 / 60); }
       G.hold('forward', false); if (!ok) { o.stuck.push([lx, lz, ...m.into(p.pos.x, p.pos.z), p.pos.y].map((v) => +v.toFixed(1))); break; } }
     G.run(80, 1 / 60); o.ask = G.prompt && G.prompt.label; o.hurt = p.hpMax - p.hp; o.under = G.under;
     const at = G.Seas.region.origin.slice(), was = [p.pos.x, p.pos.z, s.x, s.z]; G.run(300, 1 / 30); const now = G.Seas.region.origin; o.went = Math.hypot(now[0] - at[0], now[1] - at[1]); o.still = Math.max(...[p.pos.x, p.pos.z, s.x, s.z].map((v, i) => Math.abs(v - was[i]))); for (const f of ['ship', 'sea']) G.S.w.flags[f] = undefined; G.run(2, 1 / 30); return o;
   });
-  t.check('the blue ice is walked into from a ship, to the far wall of its hall and up to its chest, with no power and unhurt; and it goes on its way with the ship beside it', ice.aboard && !ice.stuck.length && ice.ask === 'Open the chest' && ice.hurt <= 0 && ice.under === 'sea-ice' && ice.went > 1 && ice.went < 10 && ice.still < 0.5, JSON.stringify(ice));
+  t.check('the blue ice is walked into from a ship, to the far wall of its hall and up to its chest, with no power and unhurt; and it goes on its way with the ship beside it', blue.aboard && !blue.stuck.length && blue.ask === 'Open the chest' && blue.hurt <= 0 && blue.under === 'sea-ice' && blue.went > 1 && blue.went < 10 && blue.still < 0.5, JSON.stringify(blue));
 
   /* the Coast, built above: three rules of his walk through it (27 Dec 2026; Session 3795). No tree a piece has planted stands on a road's paving or its bare
      earth; paving overhead is a ceiling only where it is laid (it stopped every great jump from a quay); and birds that sit go up from whoever comes, cry, and
