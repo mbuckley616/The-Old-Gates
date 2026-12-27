@@ -6,6 +6,22 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### How powers are got, the mages' guild, and wind before water (local, 2026-12-27, about 07:08 to 07:18 UTC; in chat)
+**The question.** The local session had asked what power the Vault of the Tide should hand over. **Michael:** "I thought we were landing
+on something with the Gates themselves granting the power of that magic, but that you had to unlock the actual abilities elsewhere,
+through various challenges or as part of quests? Like climbing that massive tower, or getting to that giant sky bridge? I'm open to
+new ideas on how best to manage this, but unsure now." He was right: it is his A of 21 Dec 2026 ("after the dungeon, two stones"). Put to
+him as one rule for all six gates: *the gate gives you its element (your weapon can use it at once, and that element's stones wake
+around the world); each move is earned at a place of its own; each place suits its move.*
+**Michael:** "Yeah I think that rule is good - you still have to earn the skills. Maybe the mages' guild can assist with identifying those
+or something? Also, I feel like the wind gate should be completed before the water one. Idk how we have it in the quest order, but
+that feels right to me."
+*Read as:* the rule holds for every gate. The guild points at the places and is never the only way to them (his word of 18 Oct 2026:
+"one path but it should also be an option to unlock them yourself"). The act's order is changed, and with it his A on #3233 of the same
+hour: Aldwyn gives leave for the big gate after the Crypt of Embers, so that the Wind gate is done, with the village still standing,
+before Captain Brynn sends you to the Vault. *In hand:* the order, Session 3710; the places and the guild, the writers' room
+(`docs/team/writers-room.md`).
+
 ### Leave for the big gate, the Leviathan, the scabbard, and a question of his (local, 2026-12-27, 06:54 to 07:01 UTC; the control room and chat)
 **When does the big gate open to you?** (Issue #3233.) A, when Aldwyn sends you home: the seal he gives then is your leave
 (recommended); B, at the very end of the act; C, after Ironhaven's first dungeon.
