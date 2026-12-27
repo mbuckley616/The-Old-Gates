@@ -1487,11 +1487,13 @@ try {
         for (const o of t.places) { const a = o !== q && A.doorOf(o); if (a && !/^[A-Z].*\.$/.test(A.sentence(t, q, { ...a, within: false })) || a && /undefined|NaN/.test(A.sentence(t, q, { ...a, within: false }))) bad.push(t.id + ':' + o.id + '>' + q.id); }
       }
     }
-    const marks = () => G.hud.marks().length, n0 = marks(); out.prompt = G.prompt && G.prompt.label; G.tap('interact'); G.run(4, 1 / 30); out.list = Talk.view ? Talk.view.options.length : 0;
-    Talk.pick(1); G.run(2, 1 / 30); const one = S.c.asked && S.c.asked.place; Talk.pick(0); Talk.pick(2); G.run(2, 1 / 30); out.one = !!one && S.c.asked.place !== one && marks() === n0 + 1; Talk.close();
+    const marks = () => G.hud.marks().length, n0 = marks(); out.prompt = G.prompt && G.prompt.label; G.cam.pitch = 0.3; G.run(5, 1 / 30); const had = [G.cam.yaw, G.cam.pitch]; G.tap('interact'); G.run(4, 1 / 30); out.first = Talk.view ? Talk.view.options.join('|') : ''; Talk.pick(0); G.run(40, 1 / 30); out.list = Talk.view ? Talk.view.options.length : 0;
+    /* who speaks is the picture: the head near the middle and wholly over the page (game/talkview.js; Session 3806) */
+    { const V = G.talkView.V, H = V.head.clone().project(G.camera), top = document.querySelector('.talk').getBoundingClientRect().top / innerHeight, half = 0.17 / (V.head.distanceTo(G.camera.position) * 2 * Math.tan(G.camera.fov * Math.PI / 360)); out.face = [H.x / 2 + 0.5, 0.5 - H.y / 2 + half, top].map((v) => +v.toFixed(2)); }
+    Talk.pick(1); G.run(2, 1 / 30); const one = S.c.asked && S.c.asked.place; Talk.pick(0); Talk.pick(2); G.run(2, 1 / 30); out.one = !!one && S.c.asked.place !== one && marks() === n0 + 1; Talk.close(); out.back = Math.abs(G.cam.yaw - had[0]) < 1e-6 && G.cam.pitch === had[1];
     const m = A.asked(); G.go(m.x, m.z + 3); G.run(5, 1 / 30); out.gone = S.c.asked === null && marks() === n0; G.noDraw = was; out.bad = bad.join(' '); out.errs = G.errs.length; return out;
   });
-  t.check('the way, asked of a guard: every place on every town’s list is one a body can stand at and has a sentence; the guard inside the Lake Gate lists eight and an end; the one asked for last is the one marked, and the mark goes at its door', !ways.bad && ways.prompt === 'Talk to the soldier' && ways.list === 9 && ways.one && ways.gone && ways.errs === 0, JSON.stringify(ways));
+  t.check('the way, asked of a guard: every place on every town’s list is one a body can stand at and has a sentence; the guard inside the Lake Gate asks first and then lists eight and an end, his face near the middle and over the page, and the view is given back as it was; the one asked for last is the one marked, and the mark goes at its door', !ways.bad && ways.prompt === 'Talk to the soldier' && ways.first === 'I’m looking for a place.|Nothing.' && ways.list === 9 && ways.face[0] > 0.4 && ways.face[0] < 0.6 && ways.face[1] < ways.face[2] && ways.back && ways.one && ways.gone && ways.errs === 0, JSON.stringify(ways));
 
   /* everyone's body (actors/people.js; Session 3610): the game's own until the switch is thrown; on `people-fight` you
      and its three outlaws wear the new one, each on its own nineteen bones with its weapon still drawn in its hand; the
