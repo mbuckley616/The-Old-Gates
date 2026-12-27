@@ -43,7 +43,7 @@ class Floors extends Array {
   }
   by(x, z, k) { if (!this.fresh || this.n !== this.length) this.place(); return k ? this.rest : this.squares.get(at(Math.floor(x / CELL), Math.floor(z / CELL))) || NONE; }
 }
-class Zone {
+export class Zone {
   constructor(name, ground) { this.name = name; this.grid = new Map(); this.floors = new Floors(); this.pits = []; this.ground = ground; this.n = 0; }
   _put(it, x0, z0, x1, z1) {
     it.id = this.n++;
@@ -106,6 +106,7 @@ class Zone {
       if (y > g && y <= feet + 0.65) g = y;
     }
     if (this.rock) g = this.rock.ground(x, z, feet, g);   /* a rock that is a field, on the diving test's links alone (world/searock.js; Session 3614) */
+    if (this.decks) for (const d of this.decks) g = d.ground(x, z, feet, g);   /* a floor that goes somewhere: a ship's (world/deck.js; Session 3698) */
     return g;
   }
   // push a standing body of radius r out of whatever it overlaps; returns true if it touched anything
@@ -148,6 +149,7 @@ class Zone {
       }
     }
     if (this.rock && this.rock.push(p, r, feet, height)) hit = true;
+    if (this.decks) for (const d of this.decks) if (d.push(p, r, feet, height)) hit = true;
     return hit;
   }
   // whether the middle of a standing body moved from x0, z0 to x1, z1 keeps clear of every wall (what stands from under
@@ -175,6 +177,7 @@ class Zone {
     if (y < this.groundAt(x, z, y + 0.2) - 0.02) return true;
     if (this.roof && y > this.roof(x, z) - 0.15) return true;
     if (this.rock && this.rock.blocked(x, y, z)) return true;
+    if (this.decks) for (const d of this.decks) if (d.blocked(x, y, z, r)) return true;
     const a = this.grid.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL)); if (!a) return false;
     for (const it of a) {
       if (it.dead || y < it.y0 || y > it.y1 || it.soft) continue;
