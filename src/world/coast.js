@@ -22,19 +22,14 @@ const live = (k) => PARTS.filter((p) => p[k]);
 
 /* ---------------- worked out beside the game ----------------
    For a start that is made here (main.js; Session 3771) the plan's own height at every corner of the land, its woods at every square of
-   the mask and its two grids are asked of three threads (world/coastworker.js) while the pieces' files are on the way: a second's
-   work, and it needs the plan alone. They are kept by where they were asked, so whoever asks there is told, and anywhere else, or
-   where a thread has not answered, it is worked out as it always was: the same code, and the same number to the bit. Let go when the
-   region is up. `aside` resolves when they are in, or as soon as it is known that they will not be */
-const N = Land.N, WN = Land.MASKB_N, OWN = [null, null], SPLIT = N >> 1; let WOOD = null;
-const own = (x, z) => { const i = (x + Land.HALF) / 2, j = (z + Land.HALF) / 2, A = OWN[j < SPLIT ? 0 : 1]; return A && i >= 0 && j >= 0 && i < N && j < N && Number.isInteger(i) && Number.isInteger(j) ? A[(j < SPLIT ? j : j - SPLIT) * N + i] : P.own(x, z); };
-const wood = (x, z) => { const i = (x + Land.HALF) / 4 - 0.5, j = (z + Land.HALF) / 4 - 0.5; return WOOD && i >= 0 && j >= 0 && i < WN && j < WN && Number.isInteger(i) && Number.isInteger(j) ? WOOD[j * WN + i] : P.forest(x, z); };
-/* (a thread fetches the plan's file for itself, and for ten minutes after a new build that may be another copy than this page's: some hundreds of its numbers are asked again here, and all must agree) */
-const right = (what, a, A) => { for (let k = 0; k < A.length; k += 1999) { const i = k % (what === 'own' ? N : WN), j = a + Math.floor(k / (what === 'own' ? N : WN)); if (A[k] !== (what === 'own' ? P.own(i * 2 - Land.HALF, j * 2 - Land.HALF) : P.forest((i + 0.5) * 4 - Land.HALF, (j + 0.5) * 4 - Land.HALF))) return false; } return true; };
-export const aside = () => Promise.all([['own', 0, SPLIT], ['own', SPLIT, N], ['wood', 0, WN]].map(([what, a, b]) => new Promise((done) => {
-  let w; const over = () => { clearTimeout(late); if (w) w.terminate(); done(); }, late = setTimeout(over, 4000);
-  try { w = new Worker(new URL(`./coastworker.js?${what},${a},${b},${what === 'own' ? N : WN}`, import.meta.url), { type: 'module' }); w.onmessage = ({ data: d }) => { if (!right(what, a, d.A)) console.warn('coast', what, a, 'not taken'); else if (what === 'own') OWN[a ? 1 : 0] = d.A; else { WOOD = d.A; P.take(d.grids); } over(); }; w.onerror = over; } catch (e) { over(); }
-})));
+   the mask and its two grids are worked out while the pieces' files are on the way, by threads and by the game as it waits
+   (`P.hands`, world/coast-plan.js; world/aside.js). They are kept by where they were asked, so whoever asks there is told, and anywhere
+   else it is worked out as it always was: the same code, and the same number to the bit. Let go when the region is up */
+const N = P.LN, WN = P.WN; let BY = null;
+const given = (S, i, j) => i >= 0 && j >= 0 && i < S.w && j < S.n && Number.isInteger(i) && Number.isInteger(j) && S.have[Math.floor(j / S.by)] === 1;
+const own = (x, z) => { if (BY) { const i = (x + Land.HALF) / 2, j = (z + Land.HALF) / 2; if (given(BY.own, i, j)) return BY.own.A[j * N + i]; } return P.own(x, z); };
+const wood = (x, z) => { if (BY) { const i = (x + Land.HALF) / 4 - 0.5, j = (z + Land.HALF) / 4 - 0.5; if (given(BY.wood, i, j)) return BY.wood.A[j * WN + i]; } return P.forest(x, z); };
+const hands = () => { const H = P.hands(); BY = H.sheets; return H; };
 
 /* ---------------- the height ----------------
    In the strip the two regions share, and 40 m on, it is Ironhaven's own land asked at the same place; by 200 m in it is
@@ -124,7 +119,7 @@ function build(g, zone) {
   const made = {}, out = { made };
   for (const p of PARTS.slice().sort((a, b) => a.order - b.order)) if (p.build) { const q = new THREE.Group(), n = zone.floors.length; q.name = 'coast:' + p.id; g.add(q); made[p.id] = p.build(q, zone) || {}; made[p.id].group = q; made[p.id].floors = zone.floors.slice(n); G.post.soon(q, G.camera, G.scene); }
   if (finish) Object.assign(out, finish(g, zone, made));
-  OWN.fill(null); WOOD = null;
+  BY = null;
   for (const k of ['chests', 'spots', 'herbs', 'smokes', 'fires', 'lamps']) out[k] = [...(out[k] || []), ...Object.values(made).flatMap((m) => m[k] || [])];
   return out;
 }
@@ -148,7 +143,7 @@ const near = (d, reach) => clamp(1 - d / reach, 0, 1);
 export const COAST = {
   id: 'coast', name: 'The Gilded Coast', late: true /* its pieces come after the start (world/far.js) */, origin: P.ORIGIN,
   ways: [{ id: 'royale', to: 'ironhaven', edge: 'w', at: -300, half: 100, shut: true }],
-  raw, begin: P.begin, river: null, roads: ROADS, fields: [], places: { arrive: { x: -800, z: -315 }, lip: P.PLAN.lip, court: { x: P.COURT.x, z: P.COURT.z }, port: { x: 430, z: 700 } },
+  raw, hands, begin: P.begin, river: null, roads: ROADS, fields: [], places: { arrive: { x: -800, z: -315 }, lip: P.PLAN.lip, court: { x: P.COURT.x, z: P.COURT.z }, port: { x: 430, z: 700 } },
   forest, holes: [], high: 60, lawn: { x: 430, z: -200, hx: 330, hz: 500 },
   /* the road and the farmed plain are the third tier, what lies off them the fourth; nobody fights in the streets */
   scarp: true,   /* its cliffs are drawn as great ones (render/terrain.js, `cliffFace`) */

@@ -111,7 +111,7 @@ function key(code, repeat) {
   if (up || down) { row = (row + (down ? 1 : BACK)) % (BACK + 1); if (row === CONFIRM && !placed(spend)) row = down ? BACK : CONFIRM - 1; say('ui_tick'); draw(); return true; }
   const less = code === 'ArrowLeft' || code === 'KeyA' || code === 'Minus' || code === 'NumpadSubtract', more = code === 'ArrowRight' || code === 'KeyD' || code === 'Equal' || code === 'NumpadAdd';
   if (less || more) {
-    if (row < CONFIRM) step(ORDER[row], more ? 1 : -1); else { row = row === CONFIRM ? BACK : placed(spend) ? CONFIRM : BACK; draw(); }
+    if (row < CONFIRM) step(ORDER[row], more ? 1 : -1); else { const to = row === CONFIRM ? BACK : placed(spend) ? CONFIRM : BACK; if (to !== row) { row = to; say('ui_tick'); draw(); } }
     return true;
   }
   if ((code === 'Enter' || code === 'NumpadEnter') && !repeat) { if (row < CONFIRM) step(ORDER[row], 1); else if (row === CONFIRM) confirm(); else shut('back'); return true; }

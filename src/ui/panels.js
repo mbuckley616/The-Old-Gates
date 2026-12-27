@@ -115,7 +115,7 @@ function folds(root) {
   for (const el of root.querySelectorAll('.pn-list')) { const h = el.clientHeight; if (!h) continue; const top = el.scrollTop; el.classList.toggle('is-below', el.scrollHeight - top - h > 3); el.classList.toggle('is-above', top > 3); }
 }
 const intoView = (box, id) => { const r = rowOf(box, id); if (r && r.scrollIntoView) r.scrollIntoView({ block: 'nearest' }); };
-const place = (el, x, z) => { el.style.left = ((x + HALF) / SIZE * 100).toFixed(2) + '%'; el.style.top = ((z + HALF) / SIZE * 100).toFixed(2) + '%'; };
+const place = (el, x, z) => { el.style.left = ((x + HALF) / SIZE * 100).toFixed(2) + '%'; el.style.top = ((z + HALF) / SIZE * 100).toFixed(2) + '%'; el.classList.toggle('is-east', x > HALF * 0.35); /* a sign's name goes to its left there, or the sheet's edge cuts it */ };
 
 // a list of inked links with one of them lit: the mouse lights what it is over, the arrows move the light, Enter takes it
 const light = (items, b) => { for (const o of items) o.classList.toggle('is-on', o === b); };
@@ -331,7 +331,7 @@ function charSpread() {
   /* the list is laid out as this character's book has it: the majors, the minors, and whatever is neither */
   const heads = [h('div', 'pn-gh', 'Major skills'), h('div', 'pn-gh', 'Minor skills'), h('div', 'pn-gh', 'Other skills')]; let laid = null;
   /* the five attributes and what each has given (game/attrs.js; Session 3457), and the way to the level's leaf while points are owed */
-  const attrs = h('div', 'pn-attrs'), at = {}, place = btn('pn-btn pn-hot', 'Place your points', () => { if (G.player && S.c.points > 0 && G.levelUp) { closePanel(); G.levelUp.open('sheet'); } else say('deny'); });
+  const attrs = h('div', 'pn-attrs'), at = {}, place = btn('pn-btn pn-hot', 'Place your points', () => { if (G.player && S.c.points > 0 && G.levelUp) { closePanel(true); G.levelUp.open('sheet'); } else say('deny'); });
   for (const k of ORDER) { const num = h('span', 'pn-num'), gave = h('i'); add(attrs, add(h('div', 'pn-attr'), h('b', null, ATTRS[k].name), num, gave)); at[k] = [num, gave]; }
 
   for (const [k, label] of [['hp', 'Health'], ['st', 'Stamina'], ['mp', 'Magicka']]) {
@@ -431,6 +431,9 @@ function mapSpread() {
   const where = h('p', 'pn-where'), errands = h('div', 'pn-scroll pn-list pn-errands'), keyEl = h('div', 'pn-key'), title = h('div', 'pn-h'), sub = h('div', 'pn-meta'), turn = h('div', 'pn-regs');
   const sheets = {};
   const turnKey = h('span', 'pn-regkey');
+  /* what is written on this sheet that Enter, or A, points to one after another: an errand's row and its star, then each sign with its name. The mouse has only to point (Session 3779) */
+  let named = [], at = -1;
+  function pointTo(i) { if (named[at]) for (const e of named[at]) e.classList.remove('is-hot'); at = i; if (!named[at]) return; for (const e of named[at]) e.classList.add('is-hot'); const r = named[at][0]; if (r.parentNode === errands) r.scrollIntoView({ block: 'nearest' }); }
   let page = null, queued = false, lx = null, lz = null, lyaw = null, lroom = null;
   you.innerHTML = '<svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0-8.5 6 6.5 0 3.2-6 6.5Z"/></svg>';
   const arrow = you.firstChild;
@@ -462,8 +465,9 @@ function mapSpread() {
     for (const k in sheets) { const on = k === id; sheets[k].lay.style.display = on ? '' : 'none'; if (sheets[k].cv) sheets[k].cv.style.display = on ? '' : 'none'; }
     title.textContent = nameOfMap(id); sub.textContent = mapOf(id).sub || '';
     map.classList.toggle('is-inked', s.tried); wait.hidden = s.tried;
-    clear(turn); turn.hidden = all.length < 2;
-    if (all.length > 1) { for (const k of all) add(turn, btn('pn-reg' + (k === id ? ' is-on' : ''), nameOfMap(k), () => { if (k !== page) { say('ui_tick'); show(k); draw(); } })); add(turn, turnKey); }
+    clear(turn); turn.hidden = false;
+    if (all.length > 1) { for (const k of all) add(turn, btn('pn-reg' + (k === id ? ' is-on' : ''), nameOfMap(k), () => { if (k !== page) { say('ui_tick'); show(k); draw(); } })); }
+    add(turn, turnKey); words();
     clear(keyEl);
     for (const [c, text] of [['you', 'You'], ['mark', 'An errand'], ['road', 'A road'], ['wood', 'Woodland'], ['water', 'Water'], ...(def.fields && def.fields.length ? [['crop', 'Tilled ground']] : []), ...(def.close ? [['deep', 'Deep wood']] : []), ['shrine', 'A wayshrine you have lit'], ['bed', 'A bed you have slept in'], ...(S.c.horse ? [['horse', 'Your horse']] : [])]) { const i = h('i', 'pn-k-' + c, c === 'mark' ? '✦' : ''); if (REST_SIGN[c]) i.innerHTML = REST_SIGN[c]; add(keyEl, i, h('span', null, text)); }
     lx = lz = lyaw = lroom = null;
@@ -499,7 +503,7 @@ function mapSpread() {
   function draw() {
     if (!page || !pages().includes(page)) show(here());
     if (!sheets[page].tried && !queued) { queued = true; setTimeout(paint, 40); }
-    clear(marks); clear(errands);
+    clear(marks); clear(errands); named = []; at = -1; errands.scrollTop = 0;
     const seen = {}, act = active();
     if (!act.length) add(errands, h('p', 'pn-none', 'No errand is marked.'));
     for (const q of act) {
@@ -508,17 +512,18 @@ function mapSpread() {
       const mz = m ? m.zone || 'vale' : '', mr = m ? regionOf(mz) : '', room = m && mz !== mr ? roomOf(mr, mz) : null, on = !!m && mr === page && (mz === mr || !!room);
       const row = add(h('div', 'pn-errand' + (on ? '' : ' is-far')), h('span', 'pn-star', on ? '✦' : '·'), add(h('div'), h('b', null, QUESTS[q].name), h('span', null, objective(q))));
       add(errands, row);
+      const both = [row]; named.push(both);
       if (!on) continue;
       const x = room ? room[0] : m.x, z = room ? room[1] : m.z, key = Math.round(x / 8) + ',' + Math.round(z / 8);
       let mk = seen[key];
       if (!mk) { mk = seen[key] = add(h('div', 'pn-mark'), h('b', null, '✦'), h('span')); place(mk, x, z); add(marks, mk); }
-      mk.lastChild.textContent += (mk.lastChild.textContent ? ' · ' : '') + QUESTS[q].name;
+      both.push(mk); mk.lastChild.textContent += (mk.lastChild.textContent ? ' · ' : '') + QUESTS[q].name;
       row.addEventListener('mouseenter', () => mk.classList.add('is-hot')); row.addEventListener('mouseleave', () => mk.classList.remove('is-hot'));
     }
     /* the wayshrines and the beds of this sheet that you have found, each with its own small sign and its name when pointed at; one not found is not drawn (Session 3518). Nothing is chosen from here: travel is at a rest */
-    for (const r of G.rest ? G.rest.marks(page) : []) { const mk = add(h('div', 'pn-mark pn-rest pn-rest-' + r.kind), h('b'), h('span', null, r.name)); mk.dataset.rest = r.id; mk.firstChild.innerHTML = REST_SIGN[r.kind] || ''; place(mk, r.x, r.z); add(marks, mk); }
-    { const o = G.ride && G.ride.onMap(page); if (o) { const mk = add(h('div', 'pn-mark pn-rest pn-rest-horse'), h('b'), h('span', null, o.name)); mk.firstChild.innerHTML = REST_SIGN.horse; place(mk, o.x, o.z); add(marks, mk); } }   /* where your horse stands (game/ride.js; Session 3578) */
-    { const o = G.askway && G.askway.asked(page); if (o) { const mk = add(h('div', 'pn-mark'), h('b', null, '✦'), h('span', null, o.name)); mk.dataset.asked = '1'; place(mk, o.x, o.z); add(marks, mk); } }   /* the place you asked the way to (game/askway.js; Session 3787) */
+    for (const r of G.rest ? G.rest.marks(page) : []) { const mk = add(h('div', 'pn-mark pn-rest pn-rest-' + r.kind), h('b'), h('span', null, r.name)); mk.dataset.rest = r.id; mk.firstChild.innerHTML = REST_SIGN[r.kind] || ''; place(mk, r.x, r.z); add(marks, mk); named.push([mk]); }
+    { const o = G.ride && G.ride.onMap(page); if (o) { const mk = add(h('div', 'pn-mark pn-rest pn-rest-horse'), h('b'), h('span', null, o.name)); mk.firstChild.innerHTML = REST_SIGN.horse; place(mk, o.x, o.z); add(marks, mk); named.push([mk]); } }   /* where your horse stands (game/ride.js; Session 3578) */
+    { const o = G.askway && G.askway.asked(page); if (o) { const mk = add(h('div', 'pn-mark'), h('b', null, '✦'), h('span', null, o.name)); mk.dataset.asked = '1'; place(mk, o.x, o.z); add(marks, mk); named.push([mk]); } }   /* the place you asked the way to (game/askway.js; Session 3787) */
     if (aim && regionOf(aim.zone) === page) { const rm = aim.zone === page ? null : roomOf(page, aim.zone), mk = add(h('div', 'pn-mark is-hot pn-jaim'), h('b', null, '✦'), h('span', null, aim.name)); place(mk, rm ? rm[0] : aim.x, rm ? rm[1] : aim.z); add(marks, mk); }
     tick();
     const p = G.player;
@@ -528,12 +533,14 @@ function mapSpread() {
   function open() { setFoot(here()); show(aim ? regionOf(aim.zone) : here()); }
   /* up and down turn the sheet (the pad's cross and stick are the arrows, as on every leaf) */
   function key(e) {
+    if (isEnter(e)) { if (!e.repeat && named.length) { say('ui_tick'); pointTo((at + 1) % named.length); } return true; }
     if (e.code !== 'ArrowUp' && e.code !== 'ArrowDown') return false;
     const all = pages(); if (all.length < 2) return false;
     say('ui_tick'); show(all[(all.indexOf(page) + (e.code === 'ArrowDown' ? 1 : all.length - 1)) % all.length]); draw();
     return true;
   }
-  return { el, draw, tick, open, key, words() { turnKey.textContent = Input.pad ? 'up and down turn the map' : '↑ ↓ turn the map'; }, get page() { return page; } };
+  function words() { turnKey.textContent = (pages().length < 2 ? '' : Input.pad ? 'up and down turn the map · ' : '↑ ↓ turn the map · ') + (Input.pad ? 'A' : 'Enter') + ' points to each thing marked'; }
+  return { el, draw, tick, open, key, words, get page() { return page; } };
 }
 
 // ---------------------------------------------------------------- the book that holds those four
@@ -744,14 +751,14 @@ BUILD.settings = () => {
     const r = h('input', 'pn-range'), v = h('span', 'pn-setv');
     r.type = 'range'; r.min = String(lo); r.max = String(hi); r.step = '0.05';
     r.addEventListener('input', () => { const x = parseFloat(r.value); settings[key] = Math.min(hi, Math.max(lo, isFinite(x) ? x : DEF[key])); v.textContent = fmt(settings[key]); applySettings(true); });
-    add(grid, row(label, (d) => { settings[key] = Math.min(hi, Math.max(lo, Math.round((settings[key] + d * 0.05) * 100) / 100)); applySettings(true); }), r, v);
+    r.addEventListener('change', () => say('ui_tick'));
+    add(grid, row(label, (d) => { const x = Math.min(hi, Math.max(lo, Math.round((settings[key] + d * 0.05) * 100) / 100)); if (x === settings[key]) return; settings[key] = x; applySettings(true); say('ui_tick'); }), r, v);
     sync.push(() => { r.value = String(settings[key]); v.textContent = fmt(settings[key]); });
   };
   range('Mouse sensitivity', 'sens', 0.3, 2.5, (x) => x.toFixed(2) + '×');
-  const ck = h('input', 'pn-check'), turn = () => { settings.invertY = !settings.invertY; applySettings(true); say('ui_tick'); }; ck.type = 'checkbox';
-  ck.addEventListener('change', () => { settings.invertY = !!ck.checked; applySettings(true); say('ui_tick'); });
-  add(grid, row('Invert Y', turn, turn), add(h('div', 'pn-seg'), ck));
-  sync.push(() => { ck.checked = settings.invertY; });
+  const iy = ['Off', 'On'].map((t, i) => btn(null, t, () => { settings.invertY = !!i; applySettings(true); say('ui_tick'); all(); })), iflip = () => { settings.invertY = !settings.invertY; applySettings(true); say('ui_tick'); };
+  add(grid, row('Invert Y', iflip, iflip), add(h('div', 'pn-seg'), ...iy));
+  sync.push(() => iy.forEach((b, i) => b.classList.toggle('is-on', settings.invertY === !!i)));
   /* an enemy's blow drawn on the ground before it lands: off unless asked for (his note, 26 Dec 2026; `groundMarks`, game/ctx.js) */
   const mk = ['Off', 'On'].map((t, i) => btn(null, t, () => { settings.marks = !!i; applySettings(true); say('ui_tick'); all(); })), mflip = () => { settings.marks = !settings.marks; applySettings(true); say('ui_tick'); };
   add(grid, row('Attack warnings', mflip, mflip), add(h('div', 'pn-seg'), ...mk));
@@ -957,12 +964,13 @@ function openPanel(name, arg) {
   if (prev === null) say('ui_open'); else if (prev !== name) say('ui_page');
   if (prev !== name) G.emit('panel', name);
 }
-function closePanel() {
+/* `into`: another leaf opens in its place and makes the one sound */
+function closePanel(into) {
   if (!root || !cur || cur === 'title' || cur === 'make' || cur === 'death' || cur === 'jumps') return;
   if (cur === 'settings' && setRet === 'title' || cur === 'register' && regRet === 'title') { openPanel('title'); return; }
   if (cur === 'book' && bookRet === 'title') { openPanel('title'); return; }
   const was = cur; hideAll(); aim = null;
-  G.paused = false; if (!G.mouseFree) Input.capture(); say('ui_close'); G.emit('panel', null);
+  G.paused = false; if (!G.mouseFree) Input.capture(); if (into !== true) say('ui_close'); G.emit('panel', null);
   if (was === 'lock' && V.lock) V.lock.leave();
 }
 // Esc, and every Back and Close: one step out of wherever this is
