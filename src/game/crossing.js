@@ -98,7 +98,7 @@ export const Crossing = {
   },
   /* near the lighthouse the numbers begin at its tower's middle, so that what is kept by its place there stands still (world/lighthouse-live.js; Session 3814) */
   pin(x, z) {
-    const o = SEA.origin, p = G.player.pos, is = (q) => o[0] === q.x && o[1] === q.z; for (const q of [THINGS.light, THINGS.town /* and the drowned town's (Session 3818) */]) if (!is(q) && Math.min(Math.hypot(x - q.x, z - q.z), Math.hypot(p.x + o[0] - q.x, p.z + o[1] - q.z)) < 600) { const dx = q.x - o[0], dz = q.z - o[1]; this.shift(-dx, -dz); o[0] = q.x; o[1] = q.z; this.seat(); break; }
+    const o = SEA.origin, p = G.player.pos, is = (q) => o[0] === q.x && o[1] === q.z; for (const q of [THINGS.light, THINGS.town /* and the drowned town's (Session 3818) */]) if (!is(q) && Math.min(Math.hypot(x - q.x, z - q.z), Math.hypot(p.x + o[0] - q.x, p.z + o[1] - q.z)) < (q === THINGS.town ? 520 : 600)) { const dx = q.x - o[0], dz = q.z - o[1]; this.shift(-dx, -dz); o[0] = q.x; o[1] = q.z; this.seat(); break; }
     Light.pin(is(THINGS.light)); Town.pin(is(THINGS.town));
   },
   /* one who last lay down in the lighthouse wakes there (game/play.js, `respawn`), wherever the ship had got to: she lies off its quay */

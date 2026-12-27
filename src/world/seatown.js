@@ -10,6 +10,7 @@
 // and the stones, in to the ringers' floor, up a fallen beam and the last of the stair, and out beside the bell.
 //   What is under the water is drawn apart from what stands over it (`buildTown` gives both), because from the air water looks shallower than it is. Every size is a first guess.
 import { Mesher, SURF } from './kit.js';
+import { WAY as CLIMB, buildSpire } from './seaspire.js';
 import { clamp, fbm, lerp, rng, smooth } from '../core/util.js';
 
 const UX = 0.6, UZ = 0.8;
@@ -18,8 +19,8 @@ export const YAW = Math.atan2(-UZ, UX);
 export const at = (u, v) => [u * UX - v * UZ, u * UZ + v * UX];
 const back = (x, z) => [x * UX + z * UZ, -x * UZ + z * UX];
 /* metres. `TOP`: no ridge or chimney stands higher; the tower's foot and its floors; the middle of the town and how far its ground is drawn */
-export const TOP = -3.5, FOOT = -9.5, LAND = 0.9, RING = 9, TOPS = 15.6, MID = 28, HALF = 120;
-const C = at(MID, 0), CELL = 1.6, N = Math.round(HALF * 2 / CELL), OUT = 4.2, IN = 3.2;
+export const TOP = -3.5, FOOT = -9.5, LAND = 1.45, MID = 28, HALF = 120;
+const C = at(MID, 0), CELL = 1.6, N = Math.round(HALF * 2 / CELL), OUT = 5.5;
 export const MIDDLE = { x: C[0], z: C[1] };
 
 /* ---------------- the ground ---------------- */
@@ -116,61 +117,17 @@ function house(M, Z, R, [u, v, ha, hb, h, rise, turn, gone]) {
 /* ---------------- the church ---------------- */
 const PALE = [0xb9ae98, 0xb1a690, 0xc0b6a1, 0xa99e8a];
 function church(up, low, Z, R) {
-  const A = new Put(up, Z, 0, 0, 0), B = new Put(low, Z, 0, 0, 0), T = 0.5, off = OUT - T;
-  /* the tower's four walls. Each course of storeys is a piece, and what is under the sea is the other mesh's */
-  const face = (along, side, holes) => { for (const [lo, hi, P] of [[FOOT - 1.5, 0, B], [0, 5, A], [5, 10, A], [10, TOPS, A]]) P.wall(along, side * off, along === 'a' ? -OUT : -OUT + 2 * T, along === 'a' ? OUT : OUT - 2 * T, lo, hi, T, PALE[(side > 0 ? 1 : 0) + (along === 'a' ? 2 : 0)], SURF.stone, holes); };
-  face('b', -1, [[-1, 1, LAND, 3.4], [0.6, 2, RING, 11.2], [-2.2, -1.4, 12, 13.6]]);            /* toward the quay ships lie at: the way in, and the ringers' window */
-  face('b', 1, [[-1.7, 1.7, FOOT, -4.4], [-1.9, -0.5, 5.4, 7.6], [0.9, 1.7, 11.5, 13.2]]);      /* the church's side: its arch, under water, and the window out */
-  face('a', -1, [[-0.5, 0.4, 1.6, 3.2], [0.9, 1.7, 10.6, 12.2]]); face('a', 1, [[-1.2, -0.3, 6.6, 8.4], [0.4, 1.3, 12.6, 14.2], [-0.6, 0.6, -5, -2.6]]);
-  /* its corners, stepped; a band at each storey; the green line where the sea has been */
-  for (const a of [-1, 1]) for (const b of [-1, 1]) { B.box(a * OUT, (FOOT - 1.5) / 2, b * OUT, 0.55, (1.5 - FOOT) / 2, 0.55, 0xa1967f, SURF.block); A.box(a * OUT, 1.9, b * OUT, 0.42, 1.9, 0.42, 0xa1967f, SURF.block); A.box(a * OUT, 7.2, b * OUT, 0.24, 3.6, 0.24, 0xa1967f, SURF.block, { solid: false }); }
-  for (const y of [8.3, 14.9]) for (const s of [-1, 1]) { A.box(0, y, s * (OUT + 0.08), OUT + 0.2, 0.16, 0.1, 0xc0b59e, SURF.block, { solid: false }); A.box(s * (OUT + 0.08), y, 0, 0.1, 0.16, OUT + 0.2, 0xc0b59e, SURF.block, { solid: false }); }
-  for (const s of [-1, 1]) { A.box(0, 0.12, s * (OUT + 0.02), OUT + 0.04, 0.17, 0.05, 0x4a5636, SURF.plain, { solid: false }); if (s > 0) A.box(s * (OUT + 0.02), 0.12, 0, 0.05, 0.17, OUT + 0.04, 0x4a5636, SURF.plain, { solid: false }); }
-  B.box(0, FOOT - 0.4, 0, IN, 0.4, IN, 0x8d8473, SURF.slab, { stand: true });
+  const A = new Put(up, Z, 0, 0, 0), B = new Put(low, Z, 0, 0, 0); buildSpire(up, low, Z);   /* the tower: world/seaspire.js */
 
-  /* what one stands on in its three doorways: the wall's own top */
-  for (const [a, b, hb, y] of [[-1, 0, 1, LAND], [-1, 1.3, 0.7, RING], [1, -1.2, 0.7, 5.4]]) { const [x, z] = A.w(a * off, b); Z.floor(x, z, T + 0.05, hb, YAW, y); }
-
-  /* ---- the porch: its roof is a landing now, with steps up to it out of the water, and rings in the wall */
-  B.box(-OUT - 1.1, (FOOT - 1) / 2, 0, 1.1, (1 - FOOT) / 2, 3.6, 0xa89d87, SURF.stone); A.box(-OUT - 1.1, LAND / 2, 0, 1.1, LAND / 2, 3.6, 0xa89d87, SURF.stone, { stand: true }); A.box(-OUT - 1.1, LAND - 0.08, 0, 1.2, 0.09, 3.7, 0xbab09a, SURF.slab, { solid: false });
-  [0.6, 0.3, 0, -0.3, -0.6, -0.9].forEach((y, i) => { const b = 3.6 + 0.4 + i * 0.7; if (y > 0) A.box(-OUT - 1.1, y / 2, b, 1, y / 2, 0.42, 0x9c927d, SURF.block, { stand: true }); B.box(-OUT - 1.1, (FOOT + Math.min(y, 0)) / 2, b, 1, (Math.min(y, 0) - FOOT) / 2, 0.42, 0x9c927d, SURF.block, { stand: y <= 0 }); });
-  A.box(-OUT - 1.75, LAND + 0.36, -2.6, 0.38, 0.36, 0.42, STONE[2], SURF.block, { stand: true });   /* a stone to step up to a ship's side by */
-  for (const b of [-2.7, 2.7]) { A.box(-OUT - 0.06, 1.75, b, 0.05, 0.12, 0.12, IRON, SURF.plain, { solid: false }); A.draw((M) => { M.ink(IRON); for (let i = 0; i < 8; i++) { const t = i / 8 * 6.283; M.box(-OUT - 0.16, 1.55 + Math.cos(t) * 0.2, b + Math.sin(t) * 0.2, 0.035, 0.05, 0.05); } }); }
-
-  /* ---- inside: a strip of floor, and past its edge the sea, in a room */
-  A.box(-1.9, LAND - 0.15, 0, 1.3, 0.15, IN, OAK2, SURF.wood, { stand: true }); for (const b of [-2.4, -0.9, 0.6, 2.1]) A.box(-0.1, LAND - 0.2, b, R.range(0.6, 1.1), 0.1, 0.12, OAK, SURF.wood, { solid: false, yaw: R.range(-0.05, 0.05) });
-  for (const [a, b, y, k] of [[0.1, -2.5, 0.3, 0.55], [1.2, -2.4, -0.35, 0.6]]) { B.box(a, (FOOT + Math.min(y, 0)) / 2, b, k, (Math.min(y, 0) - FOOT) / 2, 0.65, R.pick(STONE), SURF.block, { stand: y <= 0 }); if (y > 0) A.box(a, y / 2, b, k, y / 2, 0.65, R.pick(STONE), SURF.block, { stand: true }); }   /* fallen stones, to climb out by */
-  const tread = (a, b, y, ha, hb, o) => A.box(a, y - 0.16, b, ha, 0.16, hb, R.pick(STONE), SURF.block, { stand: true, ...o });
-  for (let i = 0; i < 9; i++) tread(-2.2 + i * 0.56, IN - 0.55, LAND + 0.3 * (i + 1), 0.3, 0.55); tread(IN - 0.55, IN - 0.55, 3.6, 0.55, 0.55);
-  for (let i = 0; i < 6; i++) tread(IN - 0.55, IN - 1.4 - i * 0.56, 3.6 + 0.3 * (i + 1), 0.55, 0.3); tread(IN - 0.55, -1.7, 5.4, 0.55, 0.55);
-  for (let i = 0; i < 9; i++) A.box(IN - 1.2 - i * 0.56, 5.7 + i * 0.3, -IN + 0.02, 0.2, 0.1, 0.03, 0x3f3a32, SURF.plain, { solid: false });   /* where the rest of it stood in the wall */
-  /* ---- out at that window: the ledge round the corner, a gap in it, and the stones up the face */
-  A.box(OUT + 0.5, 5.2, -2.4, 0.5, 0.2, 2.3, R.pick(STONE), SURF.block, { stand: true }); A.box(2.95, 5.2, -OUT - 0.5, 1.95, 0.2, 0.5, R.pick(STONE), SURF.block, { stand: true });
-  for (const [a, y] of [[-0.9, 5.7], [-2.5, 6.7], [-4.1, 7.7]]) A.box(a, y - 0.2, -OUT - 0.48, 0.52, 0.2, 0.48, R.pick(STONE), SURF.block, { stand: true });
-  A.box(-OUT - 0.5, 8.5, -3.2, 0.5, 0.2, 1.05, R.pick(STONE), SURF.block, { stand: true }); A.box(-OUT - 0.5, 8.8, 0.4, 0.5, 0.2, 1.7, R.pick(STONE), SURF.block, { stand: true });
-  /* ---- the ringers' floor: the ropes, a bench, pegs with nothing on them but one */
-  A.box(0, RING - 0.15, 0, IN, 0.15, IN, 0x73593d, SURF.wood, { stand: true }); for (const a of [-2, 0, 2]) A.box(a, RING - 0.42, 0, 0.13, 0.13, IN, OAK, SURF.wood, { solid: false });
-  A.box(0.3, RING + 0.42, IN - 0.32, 1.3, 0.05, 0.26, OAK2, SURF.wood, { stand: true }); for (const a of [-0.8, 1.4]) A.box(a, RING + 0.2, IN - 0.32, 0.05, 0.2, 0.22, OAK, SURF.wood, { solid: false });
-  for (const [a, b, l] of [[-0.6, -0.3, 4.6], [0.7, 0.5, 3.2], [0.1, -1.2, 5]]) { const [x, z] = A.w(a, b); up.ink(0xb39f74, SURF.cloth, 0.05).drum(x, TOPS - 0.5 - l, z, 0.035, 0.035, l, 5); up.ink(0x8d3b2c, SURF.cloth).drum(x, TOPS - 0.4 - l, z, 0.07, 0.07, 0.7, 6); }
-  /* the beam that fell across it, and the ledge it leans on */
-  { const y0 = RING, y1 = 12, a0 = -2.3, a1 = 2.1, b = -IN + 0.75, l = a1 - a0, [x, z] = A.w((a0 + a1) / 2, b); A.draw((M) => { M.ink(OAK2, SURF.wood, 0.1); const e = (a, y, d) => [[a, y - 0.32, b - d], [a, y - 0.32, b + d], [a, y, b + d], [a, y, b - d]], p = e(a0 - 0.2, y0 - 0.02, 0.32), q = e(a1 + 0.2, y1, 0.32); for (let i = 0; i < 4; i++) M.quad(p[i], p[(i + 1) % 4], q[(i + 1) % 4], q[i]); M.quad(p[0], p[1], p[2], p[3]); M.quad(q[3], q[2], q[1], q[0]); }); Z.floor(x, z, l / 2 + 0.15, 0.4, YAW, (k) => y0 + clamp((k + l / 2) / l, 0, 1) * (y1 - y0)); }
-  tread(IN - 0.55, -IN + 0.7, 12, 0.55, 0.7); for (let i = 0; i < 9; i++) tread(IN - 0.55, -1.58 + i * 0.433, 12 + 0.32 * (i + 1), 0.55, 0.23); tread(IN - 0.55, IN - 0.55, 14.88, 0.55, 0.55); for (let i = 0; i < 2; i++) tread(IN - 1.4 - i * 0.6, IN - 0.55, 14.88 + 0.24 * (i + 1), 0.32, 0.55);
-
-  /* ---- the top: a stone floor with the stair's hole in it, four piers, and what is left of the arches between them. The spire went with the rest */
-  const top = (a0, a1, b0, b1) => A.box((a0 + a1) / 2, TOPS - 0.2, (b0 + b1) / 2, (a1 - a0) / 2, 0.2, (b1 - b0) / 2, 0xaaa08b, SURF.slab, { stand: true, jit: 0.04 }); top(-IN, IN, -IN, 0.4); top(-IN, 0.9, 0.4, IN);
-  A.box(IN - 0.55, TOPS - 0.05, 0.3, 0.55, 0.05, 0.12, 0x8f8675, SURF.block, { solid: false });
-  for (const [a, b, h] of [[-1, -1, 4.6], [-1, 1, 4.6], [1, -1, 3.4], [1, 1, 1.7]]) { A.box(a * (OUT - 0.55), TOPS + h / 2, b * (OUT - 0.55), 0.6, h / 2, 0.6, R.pick(PALE), SURF.stone); A.box(a * (OUT - 0.55), TOPS + h, b * (OUT - 0.55), 0.68, 0.12, 0.68, 0xc0b59e, SURF.block, { solid: false }); }
-  for (const s of [-1, 1]) { A.box(s * (OUT - 0.3), TOPS + 0.09, 0, 0.26, 0.09, OUT - 1.1, 0xaaa08b, SURF.stone, { stand: true }); A.box(0, TOPS + 0.09, s * (OUT - 0.3), OUT - 1.1, 0.09, 0.26, 0xaaa08b, SURF.stone, { stand: true }); }
-  /* what is left of the wall round it: whole on the side ships come to and the next, a stump or two over the town, and open on the fourth, over deep water */
-  for (const [a, b, ha, hb, h] of [[-OUT + 0.3, 0, 0.26, OUT - 1.1, 0.6], [0, -OUT + 0.3, OUT - 1.1, 0.26, 0.6], [OUT - 0.3, -2.45, 0.26, 0.65, 0.5], [OUT - 0.3, -1.4, 0.26, 0.4, 0.24], [OUT - 0.3, 2.7, 0.26, 0.4, 0.36], [2.5, OUT - 0.3, 0.6, 0.26, 0.5], [-2.7, OUT - 0.3, 0.4, 0.26, 0.3]]) A.box(a, TOPS + 0.18 + h / 2, b, ha, h / 2, hb, R.pick(PALE), SURF.stone, { stand: true });
-  /* one arch whole, over the side ships come to, and the springing of the next */
-  A.draw((M) => { const arch = (fix, along, n0, n1) => { const n = 10; for (let i = n0; i < n1; i++) { const a = i / n * Math.PI, c = (i + 1) / n * Math.PI, p = (t, r) => [-Math.cos(t) * r, TOPS + 3.1 + Math.sin(t) * r * 0.62], f = (q, d) => (along ? [q[0], q[1], fix + d] : [fix + d, q[1], q[0]]); M.ink(R.pick(PALE), SURF.block, 0.08); const o = [p(a, 3), p(c, 3), p(c, 3.75), p(a, 3.75)]; M.quad(...o.map((q) => f(q, -0.3))); M.quad(...o.map((q) => f(q, 0.3)).reverse()); M.quad(f(o[3], -0.3), f(o[2], -0.3), f(o[2], 0.3), f(o[3], 0.3)); M.quad(f(o[0], 0.3), f(o[1], 0.3), f(o[1], -0.3), f(o[0], -0.3)); } }; arch(-OUT + 0.55, false, 0, 10); arch(-OUT + 0.55, true, 0, 4); });
-  /* the frame the bell hangs in */
-  for (const b of [-1.15, 1.15]) { A.box(0, TOPS + 1.35, b, 0.13, 1.35, 0.13, OAK, SURF.wood); for (const s of [-1, 1]) A.draw((M) => M.ink(OAK, SURF.wood).quad([s * 1.1, TOPS, b - 0.09], [s * 1.1, TOPS, b + 0.09], [0, TOPS + 1.9, b + 0.09], [0, TOPS + 1.9, b - 0.09])); } A.box(0, TOPS + 2.78, 0, 0.15, 0.13, 1.5, OAK2, SURF.wood, { solid: false });
+  /* ---- the porch: its roof is a landing now, with steps up to it out of the water, and iron rings in its edge */
+  B.box(-OUT - 1.6, (FOOT - 1) / 2, 0, 1.6, (1 - FOOT) / 2, 3.9, 0xa89d87, SURF.stone); A.box(-OUT - 1.6, LAND / 2, 0, 1.6, LAND / 2, 3.9, 0xa89d87, SURF.stone, { stand: true }); A.box(-OUT - 1.6, LAND - 0.08, 0, 1.68, 0.09, 3.98, 0xbab09a, SURF.slab, { solid: false });
+  [1.15, 0.85, 0.55, 0.25, -0.05, -0.35, -0.65, -0.95].forEach((y, i) => { const b = 3.9 + 0.4 + i * 0.7; if (y > 0) A.box(-OUT - 2.2, y / 2, b, 1, y / 2, 0.42, 0x9c927d, SURF.block, { stand: true }); B.box(-OUT - 2.2, (FOOT + Math.min(y, 0)) / 2, b, 1, (Math.min(y, 0) - FOOT) / 2, 0.42, 0x9c927d, SURF.block, { stand: y <= 0 }); });
+  A.box(-OUT - 2.85, LAND + 0.36, -2.6, 0.38, 0.36, 0.42, STONE[2], SURF.block, { stand: true });   /* a stone to step up to a ship's side by */
+  for (const b of [-2.7, 2.7]) { A.box(-OUT - 3.12, 1.2, b, 0.05, 0.12, 0.12, IRON, SURF.plain, { solid: false }); A.draw((M) => { M.ink(IRON); for (let i = 0; i < 8; i++) { const t = i / 8 * 6.283; M.box(-OUT - 3.22, 1.0 + Math.cos(t) * 0.2, b + Math.sin(t) * 0.2, 0.035, 0.05, 0.05); } }); }
 
   /* ---- the church's own half that stayed: its walls and a piece of its roof, against the tower */
-  const wall = 0xb4a98f, h = 3.3, hb = 5.2; for (const s of [-1, 1]) B.wall('a', s * hb, OUT, 11, FOOT - 1, FOOT + h, 0.4, wall, SURF.stone, [[6, 7.2, FOOT + 1, FOOT + 2.7], [8.6, 9.8, FOOT + 1, FOOT + 2.7]]); for (const s of [-1, 1]) B.wall('b', OUT + 0.3, s > 0 ? 1.7 : -hb, s > 0 ? hb : -1.7, FOOT - 1, FOOT + h, 0.4, wall, SURF.stone);
-  { const P = new Put(low, Z, ...(() => { const [x, z] = at(7.7, 0); return [x, FOOT, z]; })()); roof(P, R, 3.2, hb, h, 2.35, SLATE[0], 0, 0.3, false); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const k = (i + 0.5) / 4; P.box(0, h + 2.35 * k, s * hb * (1 - k), 3.2, 0.32, hb / 8 + 0.1, 0, 0, { draw: false }); } }
+  const wall = 0xb4a98f, h = 3.3, hb = 5.2; for (const s of [-1, 1]) B.wall('a', s * hb, OUT - 0.2, 11, FOOT - 1, FOOT + h, 0.4, wall, SURF.stone, [[6, 7.2, FOOT + 1, FOOT + 2.7], [8.6, 9.8, FOOT + 1, FOOT + 2.7]]); for (const s of [-1, 1]) B.wall('b', OUT + 0.3, s > 0 ? 1.7 : -hb, s > 0 ? hb : -1.7, FOOT - 1, FOOT + h, 0.4, wall, SURF.stone);
+  { const P = new Put(low, Z, ...(() => { const [x, z] = at(8.3, 0); return [x, FOOT, z]; })()); roof(P, R, 2.6, hb, h, 2.35, SLATE[0], 0, 0.3, false); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const k = (i + 0.5) / 4; P.box(0, h + 2.35 * k, s * hb * (1 - k), 2.6, 0.32, hb / 8 + 0.1, 0, 0, { draw: false }); } }
   /* and the half that went: a storey lower and leaning, its roof's ribs bare */
   const y = bedAt(...at(21, 0)) - 0.35, G = (() => { const [x, z] = at(21, 0.7); return new Put(low, Z, x, y, z, 0.07, 0.07); })();
   for (const s of [-1, 1]) G.wall('a', s * hb, -7, 6.5, -0.4, s > 0 ? 3.4 : 2.7, 0.4, wall, SURF.stone, [[-5.4, -4.2, 0.8, 2.6], [-2.4, -1.2, 0.8, 2.6], [0.6, 1.8, 0.8, 2.6], [3.6, 4.8, 0.8, 2.6]]); G.wall('b', 6.8, -hb, hb, -0.4, 4.3, 0.4, wall, SURF.stone, [[-1.5, 1.5, 1.3, 4.3]]);
@@ -247,11 +204,25 @@ function rest(M, Z, R) {
 }
 
 /* all of it: `M` draws what stands over the water, `Z` holds what is solid; what is under it is handed back as a mesher of its own (`low`) */
+/* a flat rock within sight of the tower, dry, 9 m across, with a slip to draw a rowing boat up: somebody is to camp on it (docs/story/the-sitters-lines.md, 2). Empty as yet */
+export const CAMP = (() => { const [x, z] = at(-34, -58); return { x, z, y: 1.2, r: 5, slip: -Math.PI * 0.5 }; })();
+function camp(up, low, Z) {
+  /* its outline at a height, broken and stepped: `n` corners, each its own way out */
+  const { x, z, y } = CAMP, n = 30, R = rng('sea:town:camp'), out = Array.from({ length: n + 1 }, (_, k) => 1 + 0.16 * Math.sin(k * 0.62 + 1) + R.range(-0.07, 0.07)), P = (k, q, h) => { k = (k % n + n) % n; const a = k / n * 6.28319, w = q * out[k] * (h < 0.9 && h > -20 ? 1 + 0.12 * fbm(k * 0.9, h * 0.55, 2, 61) : 1); return [x + Math.cos(a) * w, h + (h < -0.5 && h > -20 ? fbm(k * 0.7, q, 2, 63) * 0.9 : 0), z + Math.sin(a) * w]; };
+  const T = [[17, -23, low], [13, -15, low], [11.6, -14, low], [9.4, -7.5, low], [8.6, -6.8, low], [7.4, -1.6, low], [6.6, -1.1, low], [6.1, 0.1, low], [5.7, 0.45, up], [5.3, y, up]];
+  for (let i = 1; i < T.length; i++) for (let k = 0; k < n; k++) { const [q0, h0] = T[i - 1], [q1, h1, M] = T[i]; M.ink(h1 < 0.3 ? (R() < 0.4 ? 0x3c4634 : 0x4e5148) : R() < 0.3 ? 0x7f796b : 0x8e8778, SURF.plain, 0.2); const a = P(k, q0, h0), b = P(k + 1, q0, h0), c = P(k + 1, q1, h1), d = P(k, q1, h1); M.tri(a, d, c, 0.85, 1, 1); M.tri(a, c, b, 0.85, 1, 0.85); }
+  for (let k = 0; k < n; k++) { up.ink(0x8f8878, SURF.plaster, 0.02); const a = P(k, 5.3, y), b = P(k + 1, 5.3, y), c = P(k, 2.8, y), d = P(k + 1, 2.8, y); up.tri(a, c, d); up.tri(a, d, b); up.tri(c, [x, y, z], d); }
+  const f = Z.floor(x, z, 6.8, 6.8, 0, y); f.in = (a, b) => { const i = Math.floor(((Math.atan2(b, a) / 6.28319) % 1 + 1) % 1 * n), p = P(i, 5.3, y), q = P(i + 1, 5.3, y); return (q[0] - p[0]) * (z + b - p[2]) - (q[2] - p[2]) * (x + a - p[0]) >= -0.01; };
+  for (let k = 0; k < n; k += 2) { const a = P(k, 4.3, y), b = P(k, 5.6, y); Z.circle(a[0], a[2], 0.9, -22, y); Z.circle(b[0], b[2], 0.9, -22, -0.9); } Z.circle(x, z, 3.9, -22, y);
+  /* the slip: worn flat, from its edge down under the water, toward the tower */
+  const d = Math.hypot(x, z), cx = -x / d, cz = -z / d, yaw = Math.atan2(-cz, cx), hx = 3.6, mid = 7.6, sx = x + cx * mid, sz = z + cz * mid, top = (l) => y - 0.03 - (l + hx) * 0.42; Z.floor(sx, sz, hx, 1.5, yaw, (l) => top(l));
+  for (let i = 0; i < 9; i++) { const l = -hx + (i + 0.5) * hx * 2 / 9, q = [sx + cx * l, sz + cz * l], h = top(l), M = h > 0.35 ? up : low; M.ink(h > 0.3 ? 0x7d7667 : 0x4b5143, SURF.plain, 0.08); const e = hx / 9 + 0.005, c8 = [[-e, -1], [e, -1], [e, 1], [-e, 1]].map(([a, b]) => [q[0] + cx * a - cz * b * 1.5, q[1] + cz * a + cx * b * 1.5, top(l + a)]), v = (i2, dn) => [c8[i2][0], c8[i2][2] - dn, c8[i2][1]]; M.quad(v(0, 0), v(3, 0), v(2, 0), v(1, 0)); for (const [a, b] of [[0, 1], [2, 3], [1, 2]]) M.quad(v(a, 0), v(b, 0), v(b, 2.6), v(a, 2.6), 1, 1, 0.7, 0.7); }
+}
 export function buildTown(M, Z) {
-  const R = rng('sea:town'), low = new Mesher(3818); ground(low); for (const h of HOUSES) house(low, Z, R, h); church(M, low, Z, R); airHouse(low, Z, R); customs(low, Z, R); rest(low, Z, R); M.m.identity(); low.m.identity();
+  const R = rng('sea:town'), low = new Mesher(3818); ground(low); for (const h of HOUSES) house(low, Z, R, h); church(M, low, Z, R); airHouse(low, Z, R); customs(low, Z, R); rest(low, Z, R); camp(M, low, Z); M.m.identity(); low.m.identity();
   SPOTS.low = low; return 160;
 }
-/* the way up for a check, down the slide and across: [u, v, height, by a jump] */
-export const WAY = [[-5.3, 0, 0.9], [-2.6, 0, 0.9], [-2.55, 2.65, 0.9], [2.65, 2.65, 3.6], [2.65, -1.2, 5.4], [4.7, -1.2, 5.4], [4.75, -4.7, 5.4], [1.5, -4.7, 5.4], [-0.9, -4.7, 5.7, 1], [-2.5, -4.7, 6.7, 1], [-4.1, -4.7, 7.7, 1], [-4.7, -3, 8.7, 1], [-4.7, 1.2, 9, 1], [-2.5, 1.2, 9], [-2.6, -2.45, 9], [2.6, -2.45, 12], [2.65, 2.65, 14.88], [1.3, 2.65, 15.6], [-1.2, 2.4, 15.6]];
+/* the way up for a check, down the slide and across: [u, v, height, by a jump]: from the steps in the water, by the porch, to the top */
+export const WAY = [[-OUT - 2.2, 4.3, 1.15], [-OUT - 1.8, 3.1, LAND], ...CLIMB];
 /* where there might be weed: tops and corners of houses, for the live half */
 export const roofsAt = () => HOUSES.map(([u, v, ha, hb, h, rise]) => { const y = Math.min(lowest(u, v, Math.min(ha, hb)) - 0.15, TOP - 0.75 - h - rise); return [...at(u, v), y + h, y + h + rise, ha, hb]; });
