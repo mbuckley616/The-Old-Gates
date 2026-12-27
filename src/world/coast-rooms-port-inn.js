@@ -9,7 +9,7 @@ import { LET, paid, lapsed, daysLine, payRent, stow } from '../game/lodging.js';
 import { buildChest, HINGE } from './chests.js';
 import { lying } from './beds.js';
 
-const ID = 'coast-inn', RID = 'coast-room', LID = 'coast-lodging', X = 2.9, Z = 4.2, H = 2.96, TOP = 5.4, IN = 1.82, FOOT = 2.5, HEAD = -2.55, DOOR = [2.3, -3.4];
+const ID = 'coast-port-inn', RID = 'coast-room', LID = 'coast-lodging', X = 2.9, Z = 4.2, H = 2.96, TOP = 5.4, IN = 1.82, FOOT = 2.5, HEAD = -2.55, DOOR = [2.3, -3.4];
 LET[LID] = { name: 'Your Room at Portclare', where: 'the inn at Portclare', short: 'Room at the inn, Portclare', week: 20, most: 12, up: 'Up the stair.',
   has: 'A bed, a window on the harbour, and a chest that keeps whatever you put in it. You can travel here once you have slept here.', shut: 'the door is locked, and your things stay in the chest' };
 
@@ -33,7 +33,7 @@ function build(K) {
 export const INN = room(-Math.PI / 2, {
   id: ID, name: 'The Inn at Portclare', within: 'Within the inn at Portclare', seed: 37306, door: { x: 418.7, z: 680.6, y: 2.67, yaw: -0.8 + Math.PI }, stand: [1.1, 3.5, 0, 0], leave: { x: 1.1, z: 3.6, r: 1.3 }, sun: true, air: 0.5, step: 'step_wood', plan: [[-X, -Z, X, Z]], build,
   roof: () => TOP - 0.2, keep: [{ id: 'bar', x: -0.6, z: -3.1, yaw: Math.PI, does: 'stand' }, { id: 'fire', x: -1.5, z: -1.1, yaw: Math.PI * 0.85 + Math.PI, does: 'sit' }, { id: 'table', x: -1.95, z: 2.2, yaw: Math.PI, does: 'sit' }],
-  jumps: () => ({ 'coast-inn': { name: 'Portclare: the inn', what: 'inside the inn at the old harbour, in the evening, with 200 gold. The paper on the back wall rents you the room upstairs by the week: twenty gold, the cheapest there is. Its door is at the top of the stair on the right', hour: 18.6, zone: ID, say: 'Read the paper on the back wall, then go up the stair.', at: inside(INN, 1.1, 2.6, 0.1), y: 0, setup() { earn(200, true); } } }),
+  jumps: () => ({ 'coast-port-inn': { name: 'Portclare: the inn', what: 'inside the inn at the old harbour, in the evening, with 200 gold. The paper on the back wall rents you the room upstairs by the week: twenty gold, the cheapest there is. Its door is at the top of the stair on the right', hour: 18.6, zone: ID, say: 'Read the paper on the back wall, then go up the stair.', at: inside(INN, 1.1, 2.6, 0.1), y: 0, setup() { earn(200, true); } } }),
 });
 
 /* ---- the room to rent: from the stair's wall to the far side of the house, under the roof */
