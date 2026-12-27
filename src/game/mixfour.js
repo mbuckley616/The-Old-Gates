@@ -50,7 +50,7 @@ export const Four = {
     return false;
   },
   /* `high` over where a tap would have taken you at 0.16, whatever of the plain jump is done */
-  rise(p, high, from) { p.vel.y = Math.max(p.vel.y, Math.sqrt(2 * GRAV * Math.max(1, high + 0.92 - Math.max(0, p.pos.y - from.y)))); p.grounded = false; p.coyote = 0; this.M.lifted = true; this.S.noFly = true; /* and flight wants a fresh press of jump: the hold that asked for this one is not asking for fire at the top of it (Session 3713) */ },
+  rise(p, high, from) { p.vel.y = Math.max(p.vel.y, Math.sqrt(2 * GRAV * Math.max(1, high + 0.92 - Math.max(0, p.pos.y - from.y)))); p.grounded = false; p.coyote = 0; this.M.lifted = true; this.S.noFly = true; /* and flight wants a fresh press of jump: the hold that asked for this one is not asking for fire at the top of it (Session 3717) */ },
 
   /* ---- shadow's jump */
   leave(p, f) {
