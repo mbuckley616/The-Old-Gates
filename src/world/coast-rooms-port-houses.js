@@ -30,7 +30,7 @@ export const LAMPS = row(L, Math.PI / 2, {
     cot(K, -2.55, -2.8, L.h, 0, P.green, 0.42); K.on(0, L.h, 0).crate(2.5, 2.9, 0, 0.4, 0.45, 0.1); K.crate(-2.6, 3.4, 0, 0.35, 0.4, 0.3); K.lamp(-0.8, L.h + 2.45, -1.6, 0.3, 6);
     return { chests: [K.chest('chandler', -2.55, 1.3, L.h, -Math.PI / 2, {})] };
   },
-  jumps: () => ({ 'coast-chandler': { name: 'Portclare: the lamp shop', what: 'inside the ship chandler’s at dusk, under twenty lamps of which four are lit. Upstairs stands a lighthouse’s lamp that nobody ever sent for', hour: 18.4, zone: 'coast-chandler', say: 'The stair is behind the counter, on the right.', at: inside(LAMPS, -0.9, 2.6, 0), y: 0, setup() {} } }),
+  jumps: () => ({ 'coast-chandler': { name: 'Portclare: the lamp shop', what: 'inside the ship chandler’s at dusk, under twenty lamps of which four are lit. Upstairs stands a lighthouse’s lamp that nobody ever sent for', hour: 18.4, zone: 'coast-chandler', say: 'The stair is behind the counter, on the right.', at: inside(LAMPS, -0.9, 1.4, 0), y: 0, setup() {} } }),
 });
 
 /* ---- the fish shop */
@@ -47,7 +47,7 @@ export const FISH = row(F, -Math.PI / 2, {
     K.on(1.3, F.h, -1.1); K.M.ink(P.stone2, SURF.stone, 0.08); K.b(-0.8, 0.8, 0, 0.18, -0.5, 0.5); K.M.ink(0x2c2420, SURF.stone, 0.1); K.b(-0.7, 0.7, 0.18, 0.24, -0.4, 0.4); K.solid(-0.8, 0.8, 0, 0.24, -0.5, 0.5); K.on(0, 0, 0).glow(1.3, F.h + 0.5, -1.1, 0.7, 5); K.M.ink(0xff7a30, SURF.glow ?? SURF.plain, 0.1); for (let i = 0; i < 9; i++) K.M.box(0.8 + (i % 5) * 0.24, F.h + 0.25, -1.35 + (i % 3) * 0.24, 0.05, 0.02, 0.04, i); K.crate(2.8, 3.1, F.h, 0.4, 0.45, 0.1); K.lamp(0.2, F.h + 2.9, 2.3, 0.5, 6);
     return { chests: [K.chest('smokeloft', 1.4, 3.1, F.h, 0, {})] };
   },
-  jumps: () => ({ 'coast-fishshop': { name: 'Portclare: the fish shop', what: 'inside the fish shop at noon: a slab and the morning’s catch below, and the loft over it hung with fish smoking', hour: 12.2, zone: 'coast-fishshop', say: 'The stair on the left goes up to the smoke loft.', at: inside(FISH, 0.6, 2.4, 0.1), y: 0, setup() {} } }),
+  jumps: () => ({ 'coast-fishshop': { name: 'Portclare: the fish shop', what: 'inside the fish shop at noon: a slab and the morning’s catch below, and the loft over it hung with fish smoking', hour: 12.2, zone: 'coast-fishshop', say: 'The stair on the left goes up to the smoke loft.', at: inside(FISH, 0.5, 1.2, 0.1), y: 0, setup() {} } }),
 });
 
 /* ---- the house of stars */

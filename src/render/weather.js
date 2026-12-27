@@ -128,13 +128,13 @@ export class Weather {
     const w = this.now = this.force ? { rain: 0, cloud: 0, mist: 0, wet: 0, ...this.force } : weatherAt(day, hour);
     U.uWet.value = w.wet; U.uRain.value = outdoors ? w.rain : 0; U.uCloud.value = outdoors ? w.cloud : 0; U.uFogFlat.value = 0.22;
     // the colour goes out of a grey day (the grade's saturation is the weather's alone)
-    if (this.post) this.post.final.uniforms.uSat.value = 1.12 - (outdoors ? w.cloud * 0.24 + w.mist * 0.1 : 0);
+    if (this.post) this.post.final.uniforms.uSat.value = 1.12 + (outdoors && sky.fair ? sky.fair.sat : 0) - (outdoors ? w.cloud * 0.24 + w.mist * 0.1 : 0);
     this.rain.visible = outdoors && !roofed && w.rain > 0.01;
     if (!outdoors) return;
     const cl = w.cloud, mi = w.mist, m = sky.mat.uniforms, c = this._c;
     const grey = (col, k, dim) => { const l = col.r * 0.3 + col.g * 0.55 + col.b * 0.15; col.lerp(c.setRGB(l * 0.95, l * 0.98, l * 1.04), k).multiplyScalar(dim); };
     // the clouds close over, low and grey; the sun goes behind them and the light comes from all the sky
-    m.uCover.value = lerp(sky.cover, -0.12, cl);
+    m.uCover.value = lerp(sky.cover, -0.12, cl); m.uBank.value *= 1 - Math.max(cl, mi);
     grey(m.uCloudLit.value, cl * 0.75, 1 - cl * 0.45); grey(m.uCloudDark.value, cl * 0.5, 1 - cl * 0.2);
     grey(m.uZenith.value, cl * 0.8, 1 - cl * 0.35); grey(m.uHorizon.value, cl * 0.7 + mi * 0.3, 1 - cl * 0.25);
     m.uGlow.value.multiplyScalar(1 - cl * 0.85); m.uSunDisc.value *= 1 - cl;

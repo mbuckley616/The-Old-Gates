@@ -85,6 +85,11 @@ export class Pal {
     if (q < 0.5) this.ink(0x36424c, S.plain, 0.06); else { const s = r * 7.31 - Math.floor(r * 7.31); this.ink(C.glass, (q < 0.66 ? 5 : q < 0.85 ? 5.2 : 5.38) + 0.0005 + s * 0.018 /* when the room goes dark (world/kit.js; Session 3735) */, 0.06); } return this;
   }
   front(F, a0, a1, y0, y1, holes = [], o = {}) {
+    /* an opening that lies partly under another was walled up by the other's own strip of wall: such a wall is laid in two courses, at a height no opening
+       crosses (Session 3758: three doorways on the roof walks were drawn half filled) */
+    { const H = holes.filter((h) => (this.fine || h.kind === 'open') && typeof h.y0 === 'number' && typeof h.y1 === 'number' && h.y1 > h.y0);
+      for (const p of H) for (const q of H) if (p.y1 < q.y0 && Math.abs(p.c - q.c) < (p.w + q.w) / 2) { const Y = (p.y1 + q.y0) / 2; if (holes.some((h) => h.y0 < Y && h.y1 > Y)) continue;
+        this.front(F, a0, a1, y0, Y, holes.filter((h) => h.y1 <= Y), o); return this.front(F, a0, a1, Y, y1, holes.filter((h) => h.y1 > Y), o); } }
     const hs = [...holes].sort((p, q) => p.c - q.c), n = o.seg || (this.fine ? 10 : 5), foot = o.foot || 1, cut = (h) => this.fine || h.kind === 'open'; let a = a0; const hex = o.hex, surf = o.surf !== undefined ? o.surf : typeof y0 === 'number' && (y0 >= 44 || o.smooth) ? S.plain : S.slab   /* cut in great blocks at the foot, smooth above */, ink = () => this.ink(hex === undefined ? C.stone : hex, surf, 0.02), k0 = this.k * foot, k1 = this.k;
     ink();
     for (const h of hs) {

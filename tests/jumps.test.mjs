@@ -1068,6 +1068,7 @@ try {
     'chapel:bound',
     'climb:bound',
     'columns:bound',
+    'crannog:bound',
     'crypt-box:plain',
     'crypt-gifts:bound',
     'crypt-niche:plain',
@@ -1183,7 +1184,7 @@ try {
      a piece of gear, the world remembers it by place and day, and it is not back that day but another is on a later one */
   const duel = await page.evaluate(async () => {
     const D = await import('/src/actors/duelist.js'), { S } = await import('/src/game/state.js'), { spawnFoes } = await import('/src/actors/foes.js'), was = G.noDraw;
-    const all = () => G.foes.filter((f) => String(f.id).startsWith('duel:')), o = { places: D.DUELS.vale.length + D.DUELS.deepwood.length, sight: 0, n: 0 };
+    const all = () => G.foes.filter((f) => String(f.id).startsWith('duel:')), o = { places: Object.values(D.DUELS).map((q) => q.length).join(), sight: 0, n: 0, regions: Object.keys(D.DUELS).length };   /* (by the region: a new one has places of its own; Session 3755) */
     for (let d = 1; d <= 1000; d++) for (const r in D.DUELS) { const w = D.DUELS[r].filter((q) => D.waits(q.id, d)); o.n += w.length; if (d === 1 && w.length) o.sight = -1; for (const a of w) for (const b of w) if (a !== b && Math.hypot(a.x - b.x, a.z - b.z) < D.DUELING.apart) o.sight++; }
     o.same = JSON.stringify(D.duelRows('vale', 14)) === JSON.stringify(D.duelRows('vale', 14)) && JSON.stringify(D.duelRows('deepwood', 9)) === JSON.stringify(D.duelRows('deepwood', 9));
     G.jump('duelist-road'); G.noDraw = true; G.run(60, 1 / 30);
@@ -1201,8 +1202,8 @@ try {
     o.errs = G.errs.length; G.noDraw = was; return o;
   });
   t.check('a Duelist bows before it fights, once and harmless, and a blow struck at it then is turned from any side and answered (Session 3650)', duel.bow === 'true,true' && duel.once && duel.turned === 'true,parry,true,false' && duel.answers, JSON.stringify(duel));
-  t.check('the Duelists: eight places, nobody on the first day and never two in sight on a thousand, the same roll whenever it is asked; in their jump one waits forty metres off and lets you pass; beaten it leaves gold, a draught, one piece of gear and its clasp (Session 3433), is not back that day, and another waits on a later one',
-    duel.places === 8 && duel.sight === 0 && duel.n > 1500 && duel.n < 3000 && duel.same && duel.met === '1,true,Duelist,40,true,idle,true,true' && duel.passed === 'idle' && duel.left === 'true,true,1,true' && duel.dead && duel.back === 0 && duel.later && duel.errs === 0, JSON.stringify(duel));
+  t.check('the Duelists: three places or more in each region, nobody on the first day and never two in sight on a thousand, the same roll whenever it is asked; in their jump one waits forty metres off and lets you pass; beaten it leaves gold, a draught, one piece of gear and its clasp (Session 3433), is not back that day, and another waits on a later one',
+    duel.places.split(',').every((n) => +n >= 3) && duel.sight === 0 && duel.n > 750 * duel.regions && duel.n < 1500 * duel.regions && duel.same && duel.met === '1,true,Duelist,40,true,idle,true,true' && duel.passed === 'idle' && duel.left === 'true,true,1,true' && duel.dead && duel.back === 0 && duel.later && duel.errs === 0, JSON.stringify(duel));
 
   /* the Deepwood's own (Session 3394): twelve, made only there; at four hours of the day nobody of them stands in water,
      on a face, inside a trunk or a rock, or within 60 m of where a traveller from the pass arrives; in their jump the

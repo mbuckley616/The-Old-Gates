@@ -27,7 +27,7 @@ export class Pen extends Buf {
 /* A corner's flag: 1 sways in the wind. 2 and over is a shutter's leaf that is there for half the day only: an even one by
    night and an odd one by day, eight households (2-3, 4-5, ... 16-17) each closing at its own moment of dusk. The leaf not
    wanted is drawn back into the wall behind it. So half the unlit windows of the city are closed at night and it costs
-   nothing to do. A lit window's is 32 and over: at what point of the night it goes dark (`sleeps`, 0 to 223; Session 3735), which
+   nothing to do. A lit window's is 32 and over (and stands still: until Session 3760 it swayed too, out of its own frame): at what point of the night it goes dark (`sleeps`, 0 to 223; Session 3735), which
    the wall from afar works out for itself from the same two numbers */
 export const sleeps = (mask, idx) => ((mask % 1021) * 37 + idx * 89) % 224;
 let near = null;
@@ -38,7 +38,7 @@ export function wallMaterial() {
     vpars: 'attribute vec2 aSurf; varying float vS; varying vec3 vWN; uniform sampler2D noiseTex; uniform float uNight;',
     vnormal: 'vS = aSurf.x + max(0.0, aSurf.y - 32.0) * 0.002; vWN = normal;',
     vmain: `if (aSurf.y > 1.5 && aSurf.y < 31.5) { float who = floor(aSurf.y * 0.5 + 0.01), odd = aSurf.y - who * 2.0, shut = step(0.12 + 0.09 * who, uNight + 0.001); if (abs(shut - odd) < 0.5) transformed -= normal * 0.4; }
-      else if (aSurf.y > 0.5) { float ph = uTime * 2.4 + position.x * 0.9 + position.z * 0.7 + position.y * 1.1, g = texture2D(noiseTex, position.xz * 0.02 - uTime * 0.04 * uWind.xy).r; transformed.xz += uWind.xy * (sin(ph) * 0.1 + (g - 0.3) * 0.4) * uWind.z; }`,
+      else if (aSurf.y > 0.5 && aSurf.y < 1.5) { float ph = uTime * 2.4 + position.x * 0.9 + position.z * 0.7 + position.y * 1.1, g = texture2D(noiseTex, position.xz * 0.02 - uTime * 0.04 * uWind.xy).r; transformed.xz += uWind.xy * (sin(ph) * 0.1 + (g - 0.3) * 0.4) * uWind.z; }`,
     fpars: 'varying float vS; varying vec3 vWN; uniform float uNight; uniform sampler2D noiseTex; vec3 kEm;',
     fcolor: /* glsl */`{
       vec3 nn = normalize(vWN), wp = vWPos; float id = floor(vS + 0.5), flat_ = step(0.75, abs(nn.y)); kEm = vec3(0.0);
