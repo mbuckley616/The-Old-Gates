@@ -6,7 +6,7 @@ import { C, G4 } from './coast-palace-draw.js';
 import { DECK, W } from './coast-palace-bridge.js';
 import { WALK, paving, post, tub } from './coast-palace-wings.js';
 
-const X = 24, Y = 8, A = 152, B1 = 163, F0 = 176, E = 190;      // half its width, half the yard's; the four lines it is laid to
+const X = 24, Y = 8, A = 152, B1 = 163, F0 = 176, E = 188;      // half its width, half the yard's; the four lines it is laid to
 const row = (list, w, y0, y1, o = {}) => list.map((c) => ({ c, w, y0, y1, dep: 0.55, ...o }));
 
 export function gate(B, s) {
@@ -26,18 +26,18 @@ export function gate(B, s) {
   /* the front: the gate, and what stands over it */
   const [a, b] = Z(F0, E), F = B.face(out, s * E), R = B.face(inn, s * F0), hole = { c: 0, w: 10, y0: DECK, y1: 47, rise: 5, ring: 0.9, nosill: true };
   B.screen('z', a, b, -Y, Y, DECK, 55.4, [hole], { seg: B.fine ? 16 : 8 }); B.hard(-X, X, 55, EV, a, b); for (const e of [-1, 1]) B.hard(e < 0 ? -X : Y, e < 0 ? -Y : X, DECK, 55.4, a, b);
-  if (B.fine) { B.ink(C.iron); for (let x = -4.6; x <= 4.7; x += 0.92) { const y = 42 + 5 * Math.sqrt(Math.max(0, 1 - (x / 5) ** 2)); B.bx(x - 0.07, x + 0.07, y - 1.5, y + 0.1, s * 187 - 0.07, s * 187 + 0.07, 't'); } B.bx(-4.3, 4.3, 44.7, 44.86, s * 187 - 0.05, s * 187 + 0.05); } B.lamp(0, DECK + 7, s * 182, 3.6, 1.7);
+  if (B.fine) { B.ink(C.iron); for (let x = -4.6; x <= 4.7; x += 0.92) { const y = 42 + 5 * Math.sqrt(Math.max(0, 1 - (x / 5) ** 2)); B.bx(x - 0.07, x + 0.07, y - 1.5, y + 0.1, s * 185 - 0.07, s * 185 + 0.07, 't'); } B.bx(-4.3, 4.3, 44.7, 44.86, s * 185 - 0.05, s * 185 + 0.05); } B.lamp(0, DECK + 7, s * 182, 3.6, 1.7);
   for (const e of [-1, 1]) { B.front(F, e < 0 ? -X : Y, e < 0 ? -Y : X, DECK, 46.2, row([e * 20.4], 2, DECK + 2.6, DECK + 7.8, { hood: 1 })); B.front(F, e < 0 ? -X : Y, e < 0 ? -Y : X, 46.2, 55.4, row([e * 20.4], 2, 48.2, 53.2, { rise: 0, hood: 2 })); }
   const cs = north ? [-20.4, -4.6, 0, 4.6, 20.4] : [-20.4, -14, -5.6, 0, 5.6, 14, 20.4]; B.front(F, -X, X, 55.4, WALK, row(cs, 1.8, 57, 61.8, { rise: north ? undefined : 0 })); for (const y of [46, 55.2]) B.band(F, -X, X, y, 0.5, 0.35); B.band(F, -X, X, WALK - 0.3, 0.6, 0.4);
   B.front(R, -X, X, WALK, EV, row([-16, -5, 5, 16], 1.7, 65.2, EV - 2.4, { rise: 0 })); B.cornice(R, -X, X, EV, 1.7, 1.1); B.cornice(F, -X, X, EV, 1.7, 1.1); for (const f of ['w', 'e']) B.cornice(B.face(f, f === 'w' ? -X : X), a, b, EV, 1.7, 1.1);
   if (north) {
-    B.front(F, -X, X, WALK, EV, row(cs, 1.8, 66, 71.2, { rise: 0 })); for (const e of [-1, 1]) B.drum(e * 11.6, s * 185.6, 4.3, DECK - 0.5, 80, { rings: [46, 55.2, 63.7, 79.2], cone: 17, eave: 0.7, n: B.fine ? 18 : 9, at: [-Math.PI / 2, -Math.PI / 2 + 0.7 * e, Math.PI / 2 - Math.PI / 2 * (1 - e)].slice(0, 2), wins: [[39, 3, 0.8], [49, 4, 1.1], [58, 4, 1.1], [67, 4, 1.1], [75, 3, 1.1]] });
-    B.dress(); B.out(F, -6.4, 6.4, 55.2, 55.9, 2.2); B.rail([-6.4, 55.9, s * (E + 1.95)], [6.4, 55.9, s * (E + 1.95)], 1.0, { bay: 3 }); B.floor(-6.4, 6.4, ...Z(E, E + 2.2), 55.9); B.hard(-6.4, 6.4, 55.2, 55.85, ...Z(E, E + 2.2)); B.ink(C.gilt); B.out(F, -1.1, 1.1, 50, 52.6, 0.3); for (const e of [-1, 1]) B.banner(F, e * 6.3, 54.4, 1.9, 9, 0.7);
+    B.front(F, -X, X, WALK, EV, row(cs, 1.8, 66, 71.2, { rise: 0 })); for (const e of [-1, 1]) B.drum(e * 11.6, s * 188.4, 4.4, DECK - 0.5, 80, { rings: [46, 55.2, 63.7, 79.2], cone: 17, eave: 0.7, n: B.fine ? 18 : 9, at: [-Math.PI / 2, -Math.PI / 2 + 0.7 * e, Math.PI / 2 - Math.PI / 2 * (1 - e)].slice(0, 2), wins: [[39, 3, 0.8], [49, 4, 1.1], [58, 4, 1.1], [67, 4, 1.1], [75, 3, 1.1]] });
+    B.dress(); B.out(F, -6.4, 6.4, 55.2, 55.9, 2.2); B.rail([-6.4, 55.9, s * (E + 1.95)], [6.4, 55.9, s * (E + 1.95)], 1.0, { bay: 3 }); B.floor(-6.4, 6.4, ...Z(E, E + 2.2), 55.9); B.hard(-6.4, 6.4, 55.2, 55.85, ...Z(E, E + 2.2)); B.crest(F, 0, 51.4, 1.7); for (const e of [-1, 1]) B.banner(F, e * 6.3, 54.4, 1.9, 9, 0.7);
     B.hip(-X - 0.8, X + 0.8, a - 0.8, b + 0.8, EV, 17, 14, 6.6); for (const x of [-9, 0, 9]) B.point(x, s * 183, EV + 17, 3.4); for (const x of [-15, -6, 6, 15]) B.dormer(R, x, EV + 0.9, 2, 2.6, 4); B.dormer(F, 0, EV + 0.9, 2.8, 3.2, 4); for (const e of [-1, 1]) { B.dormer(F, e * 18.6, EV + 0.9, 2, 2.6, 4); B.chimney(e * 15, s * 180, EV + 9, 10, 'x'); }
   } else {
     B.front(F, -X, X, WALK, EV, []); const T = 90, tz = [a + 0.8, b + 0.7]; for (const f of ['w', 'e', 'n', 's']) { const side = f === 'w' || f === 'e', G = B.face(f, f === 'w' ? -9.4 : f === 'e' ? 9.4 : f === 'n' ? tz[0] : tz[1]), p = side ? tz[0] : -9.4, q = side ? tz[1] : 9.4, m = (p + q) / 2; B.front(G, p, q, EV - 0.5, 77, row([m - 5, m, m + 5], 1.7, 69.6, 74.6, { rise: 0 })); B.front(G, p, q, 77, T, row([m - 4.6, m, m + 4.6], 2.4, 79.4, 86.4)); B.band(G, p, q, 76.8, 0.6, 0.35); B.cornice(G, p, q, T, 1.8, 1.2); for (const x of [p + 0.9, q - 0.9]) B.pil(G, x, EV, T - 1.7, 1.6, 0.4); }
     B.wall(); const out2 = B.face(out, tz[1]); B.front(out2, -9.4, 9.4, 55.4, EV - 0.5, row([-5.6, 0, 5.6], 1.8, 57, 61.8, { rise: 0 })); for (const e of [-1, 1]) { const G = B.face(e < 0 ? 'w' : 'e', e * 9.4); B.fq(G, b, tz[1], 55.4, EV); B.banner(F, e * 7.2, 54.6, 1.9, 9, 0.7); } B.dress(); B.out(F, -9.6, 9.6, 54.6, 55.4, 0.8); B.hard(-9.4, 9.4, 55, T, ...tz);
-    B.hip(-10.2, 10.2, tz[0] - 0.8, tz[1] + 0.8, T, 14, 8.4, 7.4); for (const x of [-1.6, 1.6]) B.point(x, (tz[0] + tz[1]) / 2, T + 14, 3.6); B.ink(C.gilt); B.out(out2, -1.1, 1.1, 64, 66.4, 0.3);
+    B.hip(-10.2, 10.2, tz[0] - 0.8, tz[1] + 0.8, T, 14, 8.4, 7.4); for (const x of [-1.6, 1.6]) B.point(x, (tz[0] + tz[1]) / 2, T + 14, 3.6); B.crest(out2, 0, 65, 1.5);
     for (const e of [-1, 1]) { B.hip(e < 0 ? -X - 0.8 : 9.4, e < 0 ? -9.4 : X + 0.8, a - 0.8, b + 0.8, EV, 11, 6.4, 6.4); B.dormer(F, e * 16.6, EV + 0.9, 2, 2.6, 4); B.dormer(R, e * 16.6, EV + 0.9, 2, 2.6, 4); B.chimney(e * 12, s * 180, EV + 6, 8, 'x'); }
   }
   /* small round turrets on the outer corners */

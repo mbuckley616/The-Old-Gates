@@ -8,7 +8,7 @@ import { PLAN } from './coast-plan.js';
 
 export const AT = PLAN.palace, OX = AT.x, OZ = AT.z;
 /* pale stone, red tile, and gilt where the sun finds it (matt gold: the kit's own gilt is lit from inside, for magic) */
-export const C = { stone: 0xe2d2ae, pale: 0xf0e4c8, dress: 0xf6ecd4, dark: 0xb7a37f, wet: 0x7d7460, tile: 0xb65a36, tile2: 0xa34d2d, lead: 0x8f9694, gilt: 0xf2b53a, glass: 0x4a5a68, wood: 0x6b4527, iron: 0x33312f, pave: 0xd8c9a6, pave2: 0xb9a680, crimson: 0x9a1f22, green: 0x46632f, vault: 0xeadfc6 };
+export const C = { stone: 0xe2d2ae, pale: 0xf0e4c8, dress: 0xf1e3c2, dark: 0xb7a37f, wet: 0x7d7460, tile: 0xb65a36, tile2: 0xa34d2d, lead: 0x8f9694, gilt: 0xf2b53a, glass: 0x4a5a68, wood: 0x6b4527, iron: 0x33312f, pave: 0xd8c9a6, pave2: 0xb9a680, crimson: 0x9a1f22, green: 0x46632f, vault: 0xf2e9dc, sky: 0xa9c0de };
 const S = SURF, PI = Math.PI, val = (f, a) => (typeof f === 'function' ? f(a) : f);
 export const G4 = (n) => Array.from({ length: n }, (_, i) => i);
 
@@ -64,7 +64,9 @@ export class Pal {
   /* a cornice: three steps out (one, far off) */
   cornice(F, a0, a1, y, h = 1.1, d = 0.9, e = d) {
     this.dress(); if (!this.fine) return this.out(F, a0 - e, a1 + e, y - h * 0.7, y, d);
-    this.out(F, a0 - e * 0.35, a1 + e * 0.35, y - h, y - h * 0.62, d * 0.35); this.out(F, a0 - e * 0.7, a1 + e * 0.7, y - h * 0.62, y - h * 0.3, d * 0.7); return this.out(F, a0 - e, a1 + e, y - h * 0.3, y, d);
+    this.out(F, a0 - e * 0.35, a1 + e * 0.35, y - h, y - h * 0.62, d * 0.35); this.out(F, a0 - e * 0.7, a1 + e * 0.7, y - h * 0.62, y - h * 0.3, d * 0.7);
+    if (h >= 1.3) { const n = Math.round((a1 - a0) / 1.25), q = (a1 - a0) / n; for (let i = 0; i < n; i++) { const c = a0 + (i + 0.5) * q; this.fq(F, c - 0.24, c + 0.24, y - h * 0.62 - 0.34, y - h * 0.62, d * 0.66); for (const s of [-1, 1]) this.qn(F.P(c + s * 0.24, y - h * 0.62 - 0.34, d * 0.35), F.P(c + s * 0.24, y - h * 0.62 - 0.34, d * 0.66), F.P(c + s * 0.24, y - h * 0.62, d * 0.66), F.P(c + s * 0.24, y - h * 0.62, d * 0.35), F.along.map((v) => v * s)); this.qn(F.P(c - 0.24, y - h * 0.62 - 0.34, d * 0.35), F.P(c + 0.24, y - h * 0.62 - 0.34, d * 0.35), F.P(c + 0.24, y - h * 0.62 - 0.34, d * 0.66), F.P(c - 0.24, y - h * 0.62 - 0.34, d * 0.66), [0, -1, 0], this.k * 0.6); } }   /* the little blocks under it */
+    return this.out(F, a0 - e, a1 + e, y - h * 0.3, y, d);
   }
   band(F, a0, a1, y, h = 0.4, d = 0.18) { this.dress(); return this.fine ? this.out(F, a0, a1, y, y + h, d, 0, false) : this; }
   /* a flat pillar on a face, with its foot and head */
@@ -78,7 +80,7 @@ export class Pal {
   /* a face with openings in it. holes: { c, w, y0, y1, rise (0: square-headed; left out: half round), kind: 'win' | 'open' |
      'blind' | 'door', dep }. A window is a pane at the back of its depth, and far off a painted one */
   front(F, a0, a1, y0, y1, holes = [], o = {}) {
-    const hs = [...holes].sort((p, q) => p.c - q.c), n = o.seg || (this.fine ? 10 : 5), foot = o.foot || 1, cut = (h) => this.fine || h.kind === 'open'; let a = a0; const hex = o.hex, surf = o.surf === undefined ? S.slab : o.surf, ink = () => this.ink(hex === undefined ? C.stone : hex, surf, 0.02), k0 = this.k * foot, k1 = this.k;
+    const hs = [...holes].sort((p, q) => p.c - q.c), n = o.seg || (this.fine ? 10 : 5), foot = o.foot || 1, cut = (h) => this.fine || h.kind === 'open'; let a = a0; const hex = o.hex, surf = o.surf !== undefined ? o.surf : typeof y0 === 'number' && (y0 >= 44 || o.smooth) ? S.plain : S.slab   /* cut in great blocks at the foot, smooth above */, ink = () => this.ink(hex === undefined ? C.stone : hex, surf, 0.02), k0 = this.k * foot, k1 = this.k;
     ink();
     for (const h of hs) {
       if (!cut(h)) continue; const l = h.c - h.w / 2, r = h.c + h.w / 2; this.fq(F, a, l, y0, y1, 0, k0, k1); a = r;
@@ -140,8 +142,7 @@ export class Pal {
   /* a barrel over a way: ax 'z' runs along z. Seen from under; solid above */
   vault(ax, c, w, spring, rise, a0, a1, top, o = {}) {
     const n = this.fine ? 12 : 6, p = this.curve({ c, w, y1: spring + rise, rise }, n), Q = ax === 'z' ? (u, y, a) => [u, y, a] : (u, y, a) => [a, y, u];
-    this.ink(o.hex || C.vault, S.plaster, 0.02);
-    for (let i = 0; i < n; i++) { const u = p[i], v = p[i + 1], m = (u[0] + v[0]) / 2 - c; this.qn(Q(u[0], u[1], a0), Q(v[0], v[1], a0), Q(v[0], v[1], a1), Q(u[0], u[1], a1), ax === 'z' ? [-m, -Math.max(0.3, (u[1] + v[1]) / 2 - spring), 0] : [0, -Math.max(0.3, (u[1] + v[1]) / 2 - spring), -m], this.k * 0.92); if (this.zone) { const y = (u[1] + v[1]) / 2; if (ax === 'z') this.hard(u[0], v[0], y, top, a0, a1); else this.hard(a0, a1, y, top, u[0], v[0]); } }
+    for (let i = 0; i < n; i++) { this.ink(o.sky && Math.abs(i + 0.5 - n / 2) < n / 4 ? C.sky : o.hex || C.vault, S.plain, 0.02); const u = p[i], v = p[i + 1], m = (u[0] + v[0]) / 2 - c; this.qn(Q(u[0], u[1], a0), Q(v[0], v[1], a0), Q(v[0], v[1], a1), Q(u[0], u[1], a1), ax === 'z' ? [-m, -Math.max(0.3, (u[1] + v[1]) / 2 - spring), 0] : [0, -Math.max(0.3, (u[1] + v[1]) / 2 - spring), -m], this.k * 0.92); if (this.zone) { const y = (u[1] + v[1]) / 2; if (ax === 'z') this.hard(u[0], v[0], y, top, a0, a1); else this.hard(a0, a1, y, top, u[0], v[0]); } }
     /* its ribs */
     if (this.fine) { this.dress(); const rw = o.rib || 0.5, rd = 0.35, q = this.curve({ c, w: w - 2 * rd, y1: spring + rise - rd, rise: rise - rd * 0.5 }, n); for (const a of o.ribs || []) for (let i = 0; i < n; i++) { const u = q[i], v = q[i + 1], U = p[i], V = p[i + 1], m = (u[0] + v[0]) / 2 - c, dn = ax === 'z' ? [-m, -3, 0] : [0, -3, -m]; this.qn(Q(u[0], u[1], a - rw), Q(v[0], v[1], a - rw), Q(v[0], v[1], a + rw), Q(u[0], u[1], a + rw), dn, this.k * 0.95); for (const s of [-1, 1]) this.qn(Q(u[0], u[1], a + s * rw), Q(v[0], v[1], a + s * rw), Q(V[0], V[1], a + s * rw), Q(U[0], U[1], a + s * rw), ax === 'z' ? [0, 0, s] : [s, 0, 0], this.k * 0.85); } }
     return this;
@@ -205,9 +206,14 @@ export class Pal {
     L(P(a - w / 2, y, d), P(a + w / 2, y, d), P(a + w / 2, y - h, d), P(a - w / 2, y - h, d), 0.5); const mid = P(a, y - h - 0.05, d); if (this.fine) for (const s of [-1, 1]) for (const f of [1, -1]) this.qn(P(a + s * w / 2, y - h, d), mid, P(a + s * w / 2, y - h - w * 0.5, d), null, F.n.map((q) => q * f));
     this.ink(C.gilt); this.out(F, a - w / 2 - 0.2, a + w / 2 + 0.2, y - 0.08, y + 0.1, d + 0.08, d - 0.1); if (this.fine) { this.ink(C.gilt, S.cloth, 0.03); for (const s of [-1, 1]) this.fq(F, a + s * (w / 2 - 0.16) - 0.07, a + s * (w / 2 - 0.16) + 0.07, y - h, y - 0.1, d + 0.03); this.shape(F, [[a, y - h * 0.3], [a - w * 0.24, y - h * 0.42], [a, y - h * 0.54], [a + w * 0.24, y - h * 0.42]].reverse(), d + 0.03); } return this;
   }
+  /* the Crown's crown, in gilt, on a round of crimson: `r` how big */
+  crest(F, a, y, r, d = 0.3) {
+    const n = this.fine ? 16 : 8, round = (R) => G4(n).map((i) => [a + Math.cos((i / n) * PI * 2) * R, y + Math.sin((i / n) * PI * 2) * R]); this.ink(C.gilt); this.shape(F, round(r), d); const e = round(r); for (let i = 0; i < n; i++) { const p = e[i], q = e[(i + 1) % n], N = F.along.map((v) => v * ((p[0] + q[0]) / 2 - a)); N[1] = (p[1] + q[1]) / 2 - y; this.qn(F.P(...p, 0), F.P(...q, 0), F.P(...q, d), F.P(...p, d), N); }
+    this.ink(C.crimson); this.shape(F, round(r * 0.86), d + 0.03); this.ink(C.gilt); const w = r * 0.56, b = y - r * 0.36, t = r * 0.3; this.fq(F, a - w, a + w, b, b + t * 0.7, d + 0.07); for (const i of [-1, 0, 1]) this.shape(F, [[a + i * w * 0.66 - w * 0.34, b + t * 0.7], [a + i * w * 0.66 + w * 0.34, b + t * 0.7], [a + i * w * (i ? 0.95 : 0), b + t * (i ? 2.7 : 3.2)]], d + 0.07); return this;
+  }
   /* a lantern hung on a chain or stood on a bracket: dark by day, lit by night */
   lamp(x, y, z, chain = 0, s = 1) {
-    if (this.fine) { const r = 0.24 * s; this.ink(C.iron); if (chain) this.bx(x - 0.025, x + 0.025, y + 0.5 * s, y + chain, z - 0.025, z + 0.025, 'tb'); this.M.drum(x, y + 0.35 * s, z, r * 1.5, 0.05, 0.3 * s, 6, false, 1, true).drum(x, y - 0.42 * s, z, 0.06, r * 1.15, 0.12 * s, 6); this.ink(0xffdf9a, S.window, 0); this.M.drum(x, y - 0.3 * s, z, r * 0.85, r * 1.15, 0.65 * s, 6, false, 1); this.lit.push([OX + x, y, OZ + z, 1.0, 0.72, 0.4, 11 * s]); }
+    if (this.fine) { const r = 0.24 * s; this.ink(C.iron); if (chain) this.bx(x - 0.025, x + 0.025, y + 0.5 * s, y + chain, z - 0.025, z + 0.025, 'tb'); this.M.drum(x, y + 0.35 * s, z, r * 1.5, 0.05, 0.3 * s, 6, false, 1, true).drum(x, y - 0.42 * s, z, 0.06, r * 1.15, 0.12 * s, 6); this.ink(0x98938a, S.window, 0); this.M.drum(x, y - 0.3 * s, z, r * 0.85, r * 1.15, 0.65 * s, 6, false, 1); this.lit.push([OX + x, y, OZ + z, 1.0, 0.72, 0.4, 11 * s]); }
     return this;
   }
   /* flights of steps round the inside of a square well, `w` wide, from the corner `c0` (0 the north-west, then with the sun:

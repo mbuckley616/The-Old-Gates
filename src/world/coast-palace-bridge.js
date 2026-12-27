@@ -42,7 +42,7 @@ function pier(B, p, s, landing) {
 function waterDoor(B) {
   const F = B.face('n', 20), w = 2.6; B.wall(C.dark).bx(-6, 6, FOOT, LEDGE, 14.5, 18.6, 'b'); B.hard(-6, 6, FOOT, LEDGE - 0.02, 14.5, 18.6); B.floor(-6, 6, 14.5, 18.6, LEDGE);
   for (const s of [-1, 1]) { const n = 10; for (const i of G4(n)) { const y = LEDGE - (2.8 * (i + 0.5)) / n, u = 6 + i * 0.55; B.ink(y < 0.2 ? C.wet : C.dark, SURF.slab, 0.05).bx(s > 0 ? u : -u - 0.57, s > 0 ? u + 0.57 : -u, -2.2, y, 14.5, 18.4, 'b'); } B.floor(s > 0 ? 6 : -11.5, s > 0 ? 11.5 : -6, 14.5, 18.4, (x) => LEDGE - (2.8 * (Math.abs(x) - 6)) / 5.5); }
-  B.dress(); for (const s of [-1, 1]) { B.out(F, s * 2.2 - 0.45, s * 2.2 + 0.45, LEDGE, 6.2, 0.5); B.out(F, s * 2.2 - 0.6, s * 2.2 + 0.6, LEDGE, LEDGE + 0.6, 0.65); } B.out(F, -3, 3, 6.2, 6.9, 0.7); B.ink(C.gilt); B.out(F, -0.5, 0.5, 7.0, 8.0, 0.3);
+  B.dress(); for (const s of [-1, 1]) { B.out(F, s * 2.2 - 0.45, s * 2.2 + 0.45, LEDGE, 6.2, 0.5); B.out(F, s * 2.2 - 0.6, s * 2.2 + 0.6, LEDGE, LEDGE + 0.6, 0.65); } B.out(F, -3, 3, 6.2, 6.9, 0.7); B.crest(F, 0, 8.1, 1.0);
   B.wall(C.pale); B.out(F, -1.75, 1.75, LEDGE, 6.2, 0.02); const D = B.face('n', 19.98); B.dress(); B.ring(D, { c: 0, w, y0: LEDGE, y1: 5.4 }, 8, 0.35, 0.2); B.inset(B.face('n', 19.9), { c: 0, w, y0: LEDGE, y1: 5.4, kind: 'door', dep: 0.02, bare: true }, 8, () => B.wall());
   for (const s of [-1, 1]) { B.lamp(s * 3.3, 4.2, 19.2, 0.5, 1.2); if (B.fine) { B.ink(C.iron); B.bx(s * 3.3 - 0.04, s * 3.3 + 0.04, 4.7, 4.8, 19.1, 20); } }
 }
@@ -55,7 +55,7 @@ export function great(B) {
   /* ribs under it, springing from corbels */
   if (B.fine) { B.dress(C.pale); const h = { c: 0, w: 40, y1: 41.5 }, p = B.curve(h, n), q = B.curve({ c: 0, w: 38.4, y1: 40.7 }, n); for (const x of [-16, -8, 0, 8, 16]) for (const i of G4(n)) { const u = q[i], v = q[i + 1], U = p[i], V = p[i + 1], m = (u[0] + v[0]) / 2; B.qn([x - 0.8, u[1], u[0]], [x - 0.8, v[1], v[0]], [x + 0.8, v[1], v[0]], [x + 0.8, u[1], u[0]], [0, -4, -m], 0.86); for (const s of [-1, 1]) B.qn([x + s * 0.8, u[1], u[0]], [x + s * 0.8, v[1], v[0]], [x + s * 0.8, V[1], V[0]], [x + s * 0.8, U[1], U[0]], [s, 0, 0], 0.76); }
     for (const x of [-16, -8, 0, 8, 16]) for (const s of [-1, 1]) { B.bx(x - 1.1, x + 1.1, 20.6, 21.5, s > 0 ? 18.9 : -20, s > 0 ? 20 : -18.9); B.bx(x - 0.8, x + 0.8, 19.8, 20.6, s > 0 ? 19.3 : -20, s > 0 ? 20 : -19.3); } }
-  for (const f of ['w', 'e']) { const F = B.face(f, f === 'w' ? -HX : HX); B.cornice(F, -ZM, ZM, TOP - 0.1, 1.5, 1.1); for (const s of [-1, 1]) { B.pil(F, s * 23.75, 13.5, TOP - 1.6, 4.6, 0.6); if (B.fine) { B.dress(); B.ring(F, { c: s * 23.75, w: 2.4, y0: 34, y1: 36.4, rise: 1.2, nojamb: true }, 8, 0.3, 0.75); } } B.dress(); B.out(F, -1.5, 1.5, 41.2, 43.2, 1.0); B.ink(C.gilt); B.out(F, -0.9, 0.9, 41.5, 42.9, 1.15); }
+  for (const f of ['w', 'e']) { const F = B.face(f, f === 'w' ? -HX : HX); B.cornice(F, -ZM, ZM, TOP - 0.1, 1.5, 1.1); for (const s of [-1, 1]) { B.pil(F, s * 23.75, 13.5, TOP - 1.6, 4.6, 0.6); if (B.fine) { B.dress(); B.ring(F, { c: s * 23.75, w: 2.4, y0: 34, y1: 36.4, rise: 1.2, nojamb: true }, 8, 0.3, 0.75); } } B.dress(); B.out(F, -1.5, 1.5, 41.2, 43.2, 1.0);  }
   for (const s of [-1, 1]) pier(B, PIERS[0], s, s > 0); waterDoor(B);
 }
 

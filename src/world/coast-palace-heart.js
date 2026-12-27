@@ -25,7 +25,8 @@ const turret = (B, x, z) => B.drum(x, z, 1.9, 60, EAVE + 5, { corbel: 6, rings: 
 export function heart(B) {
   const { x0, x1, z: CZ } = COURT; B.k = 1; paving(B, -ZM, ZM, -HX, HX);
   /* the star in the court's paving, under the lantern's face: laid flat on the flags */
-  if (B.fine) { const cx = (x0 + x1) / 2, y = TOP + 0.02, R = 7.4; for (const i of G4(16)) { const a = (i / 16) * PI * 2, d = PI / 16, r = i % 2 ? 4.4 : R; for (const e of [-1, 1]) { B.ink(e < 0 ? (i % 2 ? C.dark : 0xb8583a) : (i % 2 ? C.pave2 : 0xcf7a50), SURF.plain, 0.03); B.qn([cx, y + (i % 2 ? 0 : 0.008), 0], [cx + Math.cos(a) * r, y + (i % 2 ? 0 : 0.008), Math.sin(a) * r], [cx + Math.cos(a + e * d) * 2.6, y + (i % 2 ? 0 : 0.008), Math.sin(a + e * d) * 2.6], null, [0, 1, 0]); } } B.ink(C.dark); for (const i of G4(32)) { const a = (i / 32) * PI * 2, b = ((i + 1) / 32) * PI * 2, q = (t, r) => [cx + Math.cos(t) * r, y, Math.sin(t) * r]; B.qn(q(a, 7.8), q(b, 7.8), q(b, 8.3), q(a, 8.3), [0, 1, 0]); } }
+  if (B.fine) { const cx = (x0 + x1) / 2, q = (a, r, y) => [cx + Math.cos(a) * r, y, Math.sin(a) * r], up = [0, 1, 0], d = PI / 8; B.ink(C.dress, SURF.plain, 0.02); for (const i of G4(32)) { const a = (i / 32) * PI * 2, b = a + PI / 16; B.qn(q(a, 0, TOP + 0.02), q(a, 7.6, TOP + 0.02), q(b, 7.6, TOP + 0.02), null, up); B.ink(i % 2 ? 0xc06a48 : C.pave2, SURF.plain, 0.02); B.qn(q(a, 7.6, TOP + 0.02), q(b, 7.6, TOP + 0.02), q(b, 8.4, TOP + 0.02), q(a, 8.4, TOP + 0.02), up); B.ink(C.dress, SURF.plain, 0.02); }
+    for (const [off, R, r, y, c1, c2] of [[d, 5.2, 2.6, 0.012, 0xb9a680, 0xd3c199], [0, 7.4, 2.9, 0.024, 0xb45c3c, 0xd08a64]]) for (const i of G4(8)) { const a = off + i * 2 * d; for (const e of [-1, 1]) { B.ink(e < 0 ? c1 : c2, SURF.plain, 0.02); B.qn(q(0, 0, TOP + 0.02 + y), q(a, R, TOP + 0.02 + y), q(a + e * d, r, TOP + 0.02 + y), null, up); } } }
 
   /* the two ranges the road goes under */
   for (const s of [-1, 1]) {
@@ -34,7 +35,7 @@ export function heart(B) {
     if (B.fine) { B.k = 0.9; B.wall(C.pale); for (const e of [-1, 1]) B.front(out, e < 0 ? -14.4 : x1, e < 0 ? x0 : 14.4, TOP, 53.6, []); B.k = 1; }
     for (const e of [-1, 1]) { B.pil(F, e < 0 ? x0 + 0.8 : x1 - 0.8, TOP, WALK - 1.2, 1.2, 0.35); } for (const c of [-10.6, -5.2, 0, 4.6]) B.inset(B.face(s < 0 ? 's' : 'n', s * (CZ - 0.5 * 0)), { c, w: 1.7, y0: 57.4, y1: 61.6, rise: 0, dep: -0.04, bare: !B.fine }, 8, () => B.wall());
     B.band(F, x0, x1, 55.6, 0.5, 0.3); B.cornice(F, x0, x1, WALK, 1.3, 0.8, 0); B.wall(C.pave); B.qn([x0, WALK, lo], [x1, WALK, lo], [x1, WALK, hi], [x0, WALK, hi], [0, 1, 0]); B.floor(x0, x1, lo, hi, WALK); B.rail([x0 + 0.2, WALK, s * (CZ + 0.2)], [x1 - 0.2, WALK, s * (CZ + 0.2)]);
-    if (B.fine) { B.dress(); B.fq(B.face('w', 0), 0, 0, 0, 0); } B.lamp(0, TOP + 6.2, s * 22, 3.6, 1.6); for (const e of [-1, 1]) tub(B, e < 0 ? x0 + 1.6 : x1 - 1.6, TOP, s * (CZ - 1.5));
+    B.lamp(0, TOP + 6.2, s * 22, 3.6, 1.6); for (const e of [-1, 1]) tub(B, e < 0 ? x0 + 1.6 : x1 - 1.6, TOP, s * (CZ - 1.5));
   }
   /* the west arches: a deep porch between two rows of three */
   { const arcs = [-10, 0, 10].map((c) => ({ c, w: 7.6, y0: TOP, y1: 56.4, ring: 0.55, nosill: true })), z = 15.5; for (const [lo, hi] of [[-HX, -HX + 1.8], [-15.8, x0]]) B.screen('x', lo, hi, -z, z, TOP, WALK, arcs, { seg: B.fine ? 14 : 7 });
@@ -83,7 +84,7 @@ export function heart(B) {
 /* the lantern tower: an arch at its foot, a hollow shaft with a stair round it, and the lantern */
 function lantern(B) {
   const cx = LANTERN.x, Y = LANTERN.y, X0 = TX + 1.4, X1 = HX - 1.4, Z0 = -TZ + 1.4, Z1 = TZ - 1.4, w = 2.4, [p0, p1] = WX, pc = (p0 + p1) / 2; B.k = 1;
-  B.screen('x', TX, HX, -TZ, TZ, TOP, WALK, [{ c: 0, w: 10, y0: TOP, y1: 58, ring: 0.8, nosill: true }], { seg: B.fine ? 16 : 8 }); for (const side of ['w', 'e']) { const F = B.face(side, side === 'w' ? TX : HX); B.cornice(F, -TZ, TZ, WALK, 1.5, 0.7, 0); B.ink(C.gilt); B.out(F, -1, 1, 59.4, 61.4, 0.5); for (const s of [-1, 1]) { B.pil(F, s * 8, TOP, WALK - 1.4, 1.8, 0.45); B.banner(F, s * 7.95, 57, 1.5, 8, 0.85); } }
+  B.screen('x', TX, HX, -TZ, TZ, TOP, WALK, [{ c: 0, w: 10, y0: TOP, y1: 58, ring: 0.8, nosill: true }], { seg: B.fine ? 16 : 8 }); for (const side of ['w', 'e']) { const F = B.face(side, side === 'w' ? TX : HX); B.cornice(F, -TZ, TZ, WALK, 1.5, 0.7, 0); B.crest(F, 0, 60.8, 1.35, 0.4); for (const s of [-1, 1]) { B.pil(F, s * 8, TOP, WALK - 1.4, 1.8, 0.45); B.banner(F, s * 7.95, 57, 1.5, 8, 0.85); } }
   if (B.fine) { B.dress(); for (const x of [11, 15.5, 20]) { const p = B.curve({ c: 0, w: 10, y1: 58 }, 16), q = B.curve({ c: 0, w: 9.2, y1: 57.6 }, 16); for (const i of G4(16)) { const u = q[i], v = q[i + 1], m = (u[0] + v[0]) / 2; B.qn([x - 0.5, u[1], u[0]], [x - 0.5, v[1], v[0]], [x + 0.5, v[1], v[0]], [x + 0.5, u[1], u[0]], [0, -3, -m], 0.9); for (const e of [-1, 1]) B.qn([x + e * 0.5, u[1], u[0]], [x + e * 0.5, v[1], v[0]], [x + e * 0.5, p[i + 1][1], p[i + 1][0]], [x + e * 0.5, p[i][1], p[i][0]], [e, 0, 0], 0.8); } } } B.lamp(cx, TOP + 8, 0, 5.4, 1.8);
   /* the balcony over the great arch */
   { const F = B.face('e', HX); B.dress(); B.out(F, -6.4, 6.4, TOP - 0.5, TOP, 3.6); B.floor(HX, HX + 3.6, -6.4, 6.4, TOP); B.hard(HX, HX + 3.6, TOP - 0.5, TOP - 0.05, -6.4, 6.4); B.rail([HX + 3.35, TOP, -6.2], [HX + 3.35, TOP, 6.2]); for (const s of [-1, 1]) B.rail([HX + 0.1, TOP, s * 6.2], [HX + 3.35, TOP, s * 6.2], 1.05, { bay: 3 }); }
@@ -91,7 +92,6 @@ function lantern(B) {
   const TOPW = 106.4; for (const side of ['w', 'e', 'n', 's']) {
     const X = side === 'w' || side === 'e', F = B.face(side, side === 'w' ? TX : side === 'e' ? HX : side === 'n' ? -TZ : TZ), a0 = X ? -TZ : TX, a1 = X ? TZ : HX, c = (a0 + a1) / 2, low = X ? WALK : EAVE;
     B.front(F, a0, a1, low, 85, X ? row([c - 4.4, c, c + 4.4], 2.2, 67, 81, { hood: 0 }) : []); B.front(F, a0, a1, 85, TOPW, row([c - 4.2, c, c + 4.2], 2.4, 88.4, 102, { hood: 0 })); B.band(F, a0, a1, 84.8, 0.9, 0.45); for (const a of [a0 + 1, a1 - 1]) B.pil(F, a, low, TOPW, 2, 0.6); for (const a of [c - 2.2, c + 2.2]) B.pil(F, a, 85.7, TOPW, 0.7, 0.3); B.ink(C.gilt); B.out(F, a0 - 0.5, a1 + 0.5, TOPW, TOPW + 0.8, 0.62); B.cornice(F, a0, a1, Y, 2.6, 1.2); B.wall(); B.fq(F, a0, a1, TOPW, Y - 0.1);
-    if (side === 'w' || side === 'e') B.banner(F, c, 0, 0.001, 0.001);
   }
   /* solid: four walls, the doors of the roof walk through two */
   B.hard(TX, X0, WALK, Y - 0.05, -TZ, TZ); B.hard(X1, HX, WALK, Y - 0.05, -TZ, TZ); for (const [a, b] of [[-TZ, Z0], [Z1, TZ]]) { B.hard(TX, p0, WALK, Y - 0.05, a, b); B.hard(p1, HX, WALK, Y - 0.05, a, b); B.hard(p0, p1, WALK + 5, Y - 0.05, a, b); }
