@@ -1,4 +1,4 @@
-// Who is at the old mine head and at the rockfall (Sessions 3738 and 3739; backlog 1.14, owed since Sessions 3713 and 3695):
+// Who is at the old mine head and at the rockfall (Sessions 3742 and 3743; backlog 1.14, owed since Sessions 3713 and 3695):
 // enemies the game already has, and each place played in its own way.
 //   the mine: the chest under the wheel is somebody's, and they are out. Three outlaws rest on the old cart track in the
 //     wood, out of sight of the yard. When somebody is up on the works (the bin's roof, the trestle, the frame) they come

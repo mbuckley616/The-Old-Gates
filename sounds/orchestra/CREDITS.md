@@ -28,6 +28,9 @@ for the fifteen woodwind notes (`python3 tools/orchestra.py <folder> sounds/orch
 | `bn41`, `bn48`, `bn55`, `bn63` | a bassoon, held | Woodwinds/Bassoon/sus, soft |
 | `ob65`, `ob70`, `ob77` | an oboe, held | Woodwinds/Oboe/Vib, soft |
 | `fid55`, `fid64`, `fid72`, `fid81` | one violin, bowed and held: the town's fiddle | Strings/Solo Violin/Arco Vib, loud |
+| `hc38` … `hc78` (6) | a harpsichord, plucked | VCSL: Harpsichord, French/Sustains |
+| `hp45` … `hp76` (5) | a concert harp, plucked | VCSL: Concert Harp, middling loud |
+| `sq47` … `sq76` (6) | a button accordion, held | FreePats: Button Accordion HN |
 | `taba`, `tabb` | a tenor drum struck once, two takes: the town's small drum | Percussion/Tenor Drum (lower) |
 
 The number in a name is the note's MIDI number as measured (the library's own names run an octave under it). The game
@@ -42,3 +45,15 @@ game too (`src/core/wood-scores.js`, Session 3494).
 The fiddle and the small drum are a third set (six files, 81 KB): asked for the first time Hearthwick's music is
 wanted and never before. The solo violin's names in the library are its true pitches, as measured. That music was
 written for this game as well (`src/core/town-scores.js`, Session 3523).
+
+The harpsichord, the harp and the accordion are a fourth set (seventeen files, 284 KB): asked for the first time the
+Gilded Coast's music is wanted and never before. They come from two other libraries, both given to the public domain under the same
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/):
+
+- The harpsichord and the harp: the **Versilian Community Sample Library**, <https://github.com/sgossner/VCSL>.
+- The accordion: a **Hohner button accordion recorded by Jeff Stauffer** in November 2023, published by FreePats,
+  <https://github.com/freepats/button-accordion-HN>. It stands about a fifth of a semitone sharp and is put right here, and each
+  of its notes is given a stretch that can be gone round without a join (`tools/orchestra.py`, `turn`).
+
+`python3 tools/orchestra.py <folder> sounds/orchestra coast` makes those alone. The music they play was written for this
+game (`src/core/coast-scores.js`, Session 3733).

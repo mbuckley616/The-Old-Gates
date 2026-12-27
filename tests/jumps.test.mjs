@@ -860,7 +860,7 @@ try {
   t.check('three outlaws wait behind the broken caravan’s wagons: none is in sight from the road or on the way down to it, and all three come when one climbs into view',
     amb.wait === 'idle,idle,idle' && amb.seen === 0 && amb.sprung === 3 && amb.top === 0 && !amb.errs, JSON.stringify(amb));
 
-  // the old mine head's outlaws come home when somebody climbs it, and have not seen them; the rockfall's wolves go by the way up and leave one on a block alone (Sessions 3738 and 3739; world/fieldkeep.js)
+  // the old mine head's outlaws come home when somebody climbs it, and have not seen them; the rockfall's wolves go by the way up and leave one on a block alone (Sessions 3742 and 3743; world/fieldkeep.js)
   const field = await page.evaluate(async () => {
     const { MINEHEAD: M } = await import('/src/world/minehead.js'), { BOULDERS: B, bouldersAt, topOf } = await import('/src/world/boulders.js'), was = G.noDraw, out = {}, p = () => G.player, of = (id) => G.foes.filter((f) => f.id.startsWith(id + ':') && !f.dead), near = () => of('mine').filter((f) => Math.hypot(f.pos.x - M.x, f.pos.z - M.z) < 30).length; G.noDraw = true;
     G.jump('minehead'); G.noDraw = true; G.run(600, 1 / 30); out.out = [of('mine').length, near()].join();
