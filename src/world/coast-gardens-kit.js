@@ -10,7 +10,7 @@ export const C = { stone: 0xd9c9a4, light: 0xe9dcbc, dark: 0xa89673, wet: 0x7d7a
 /* a turned thing (an urn, a baluster, a clipped cone): `prof` is [radius, height] from its foot up; rounded to the light */
 export function lathe(M, x, y, z, prof, seg = 8, ka = 0.75) {
   const n = prof.length, top = prof[n - 1][1] - prof[0][1] || 1, N = prof.map((p, i) => { const a = prof[Math.max(0, i - 1)], b = prof[Math.min(n - 1, i + 1)], dr = b[0] - a[0], dh = b[1] - a[1], l = Math.hypot(dr, dh) || 1; return [dh / l, -dr / l]; });
-  const c = M.col, put = (i, j) => { const a = (j % seg) / seg * Math.PI * 2, C0 = Math.cos(a), S0 = Math.sin(a), [r, h] = prof[i], [nr, ny] = N[i], k = ka + (1 - ka) * (h - prof[0][1]) / top; M.p.push(x + C0 * r, y + h, z + S0 * r); M.n.push(C0 * nr, ny, S0 * nr); M.c.push(c.r * k, c.g * k, c.b * k); M.s.push(M.surf, 0); };
+  const c = M.col, put = (i, j) => { const a = (j % seg) / seg * Math.PI * 2, C0 = Math.cos(a), S0 = Math.sin(a), [r, h] = prof[i], [nr, ny] = N[i], k = ka + (1 - ka) * (h - prof[0][1]) / top; M.corner(x + C0 * r, y + h, z + S0 * r, C0 * nr, ny, S0 * nr, c.r * k, c.g * k, c.b * k); };
   for (let i = 1; i < n; i++) for (let j = 0; j < seg; j++) { if (prof[i][0] > 1e-3) { put(i - 1, j); put(i, j); put(i, j + 1); } if (prof[i - 1][0] > 1e-3) { put(i - 1, j); put(i, j + 1); put(i - 1, j + 1); } }
   return M;
 }

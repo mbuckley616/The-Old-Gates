@@ -90,7 +90,7 @@ function lay(M, rows, cols, { closed = false, up = [0, 1, 0], surf = SURF.plain 
   });
   const sg = turn < 0 ? -1 : 1;
   for (const r of N) for (const n of r) { const l = (Math.hypot(n[0], n[1], n[2]) || 1) * sg; n[0] /= l; n[1] /= l; n[2] /= l; }
-  const put = (i, j) => { M.p.push(...rows[i][j]); M.n.push(...N[i][j]); M.c.push(...cols[i][j]); M.s.push(surf, 0); };
+  const put = (i, j) => { const p = rows[i][j], n = N[i][j], c = cols[i][j]; M.corner(p[0], p[1], p[2], n[0], n[1], n[2], c[0], c[1], c[2], surf); };
   each((a, b, c, d, e, f) => { put(a, b); if (sg > 0) { put(c, d); put(e, f); } else { put(e, f); put(c, d); } });
 }
 

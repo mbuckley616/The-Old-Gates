@@ -123,6 +123,8 @@ export const waterAt = (x, z, y) => (R.water ? Math.max(WATER, R.water(x, z, y))
 
 // The height of the land at any point, on or off the playable square. Analytic, so the far backdrop uses it too.
 export function rawHeight(x, z) { return R.raw(x, z); }
+/* (Noise lies between -1 and 1, so where a term is nothing whatever its noise says, the noise is not asked: every such line below
+   begins with the farthest it could reach. The same land to the bit in half the sums; Session 3759) */
 function valeRaw(x, z) {
   let h = 11 + fbm(x * 0.0023, z * 0.0023, 4, 11) * 15 + fbm(x * 0.0063 + 50, z * 0.0063, 3, 31) * 11 + fbm(x * 0.014, z * 0.014, 3, 23) * 2.8 + fbm(x * 0.05, z * 0.05, 2, 29) * 0.6;
   h = smax(h, 1.7, 4);
@@ -132,19 +134,19 @@ function valeRaw(x, z) {
   h += gauss(Math.hypot(x - 540, z + 130), 62) * 15;
 
   // southern hills behind the start, and the western range with the road's pass through it
-  const sz = z + fbm(x * 0.004, 1.7, 2, 3) * 60;
-  const south = smooth(700, 1050, sz);
+  const south = z + 60 <= 700 ? 0 : smooth(700, 1050, z + fbm(x * 0.004, 1.7, 2, 3) * 60);
   if (south > 0) h += south * (24 + ridged(x * 0.003 + 5, z * 0.003, 5, 44) * 190);
-  const wx = x + fbm(z * 0.004, 7.7, 2, 6) * 60;
-  const west = smooth(-640, -1000, wx) * (1 - 0.8 * gauss(z - 44, 80));
+  const west = x - 60 >= -640 ? 0 : smooth(-640, -1000, x + fbm(z * 0.004, 7.7, 2, 6) * 60) * (1 - 0.8 * gauss(z - 44, 80));
   if (west > 0) h += west * (30 + ridged(x * 0.003 + 9, z * 0.003, 5, 42) * 260);
 
   // the lake, and the sea it opens to in the south-east
-  const ld = Math.hypot(x - 540, (z - 370) * 1.15) + fbm(x * 0.01, z * 0.01, 2, 8) * 46;
-  h = lerp(h, 0.7, smooth(330, 250, ld) * 0.85);
-  h = lerp(h, -9, smooth(246, 150, ld));
-  const sea = smooth(640, 940, x) * smooth(-120, 160, z + fbm(x * 0.003, 2.2, 2, 12) * 90);
-  h = lerp(h, -22, sea);
+  let ld = Math.hypot(x - 540, (z - 370) * 1.15);
+  if (ld - 46 < 330) {
+    ld += fbm(x * 0.01, z * 0.01, 2, 8) * 46;
+    h = lerp(h, 0.7, smooth(330, 250, ld) * 0.85);
+    h = lerp(h, -9, smooth(246, 150, ld));
+  }
+  if (x > 640 && z + 90 > -120) h = lerp(h, -22, smooth(640, 940, x) * smooth(-120, 160, z + fbm(x * 0.003, 2.2, 2, 12) * 90));
 
   // the river: a floodplain, then the channel
   let wet = 0;
@@ -170,7 +172,7 @@ function valeRaw(x, z) {
 
   // the northern wall: a cliff the gate is cut into, and the mountains behind it
   const calm = smooth(70, 230, Math.abs(x - 60));
-  const nz = z + fbm(x * 0.0045, 3.3, 2, 5) * 46 * calm;
+  const nz = z - 46 >= -330 ? 0 : z + fbm(x * 0.0045, 3.3, 2, 5) * 46 * calm;
   let mont = smooth(-440, -1010, nz);
   h += smooth(-330, -420, nz) * 9 * (1 - pad) * (1 - wet);
   if (nz < -415) {
@@ -375,14 +377,16 @@ function buildMasks() {
      may draw on, so each small disc cost as much as the whole map (65 ms here, 114 of them): five places added in one
      night took the vale's load from 4 s to 8.5 s. The window is whole pixels and wider than the blur reaches. Drawn so,
      111 of the vale's 114 come out the same to the bit; three differ by a level in a few pixels (the canvas rounds a
-     layer by where it lies), and those three are still drawn whole, so that the masks, and the trees scattered from
-     them, are what they were (the `saves` suite hashes them). `WHOLE` names them by where they are, in quarter pixels:
-     the crypt hill's tor and two discs of the hollow; and one of the Deepwood's 24, by its road. A shape added later
-     needs no entry */
-  const WHOLE = R === VALE ? ['4056,6508,80', '7584,3820,48', '7622,3772,29'] : R.id === 'deepwood' ? ['2956,3124,80'] : [];
+     layer by where it lies), and the masks, and the trees scattered from them, must be what they were (the `saves` suite
+     hashes them). It is how far the layer lies across that counts, so those have a window that begins at the map's west edge
+     and is as short as any (Session 3759; until then they were drawn whole, and four shapes and the theatre's and the columns'
+     were 0.75 s of the vale's 0.85). `WEST` names them by where they are, in quarter pixels: the crypt hill's tor and two
+     discs of the hollow; and one of the Deepwood's 24, by its road. A shape added later needs no entry, but must be drawn
+     through `cut`, `disc` or `stroke` */
+  const WEST = R === VALE ? ['4056,6508,80', '7584,3820,48', '7622,3772,29'] : R.id === 'deepwood' ? ['2956,3124,80'] : [];
   const cut = (x0, z0, x1, z1, pad, draw) => {
-    if (WHOLE.includes(Math.round((x0 + x1) * 2) + ',' + Math.round((z0 + z1) * 2) + ',' + Math.round(pad * 4))) return draw();
-    g.save(); g.beginPath(); const a = Math.floor(x0 - pad), b = Math.floor(z0 - pad); g.rect(a, b, Math.ceil(x1 + pad) - a, Math.ceil(z1 + pad) - b); g.clip(); draw(); g.restore();
+    const west = WEST.includes(Math.round((x0 + x1) * 2) + ',' + Math.round((z0 + z1) * 2) + ',' + Math.round(pad * 4));
+    g.save(); g.beginPath(); const a = west ? 0 : Math.floor(x0 - pad), b = Math.floor(z0 - pad); g.rect(a, b, Math.ceil(x1 + pad) - a, Math.ceil(z1 + pad) - b); g.clip(); draw(); g.restore();
   };
   const stroke = (path, w, col, blur) => {
     let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const p of path) { const x = X(p.x), z = Z(p.z); x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
@@ -460,13 +464,13 @@ function valePaint(g, { X, Z, stroke, disc, cut }) {
   oakPaint(g, { X, Z, stroke, disc });   /* the old oak in the south-west wood (world/oldoak.js; Session 3560): no other tree or strewn rock under its crown, a deer's trail past it */
   chapelPaint(g, { X, Z, stroke, disc });   /* the chapel in the wood south of the bay (world/chapel.js; Session 3581): no tree or strewn rock in its churchyard, a path worn to its door */
   enginePaint(g, { X, Z, stroke, disc });   /* the old war engine north of the west road (world/engine.js; Session 3608): no tree or strewn rock in its clearing, the cart's old way in grown to a trail */
-  columnsPaint(g, { X, Z, stroke, disc });   /* the basalt columns south of the crypt hill (world/columns.js; Session 3631): no tree or strewn rock in its clearing, no grass through its pavement */
+  columnsPaint(g, { X, Z, stroke, disc, cut });   /* the basalt columns south of the crypt hill (world/columns.js; Session 3631): no tree or strewn rock in its clearing, no grass through its pavement */
   towerPaint(g, { X, Z, stroke, disc });   /* the round tower at the foot of the south wood (world/roundtower.js; Session 3637): no tree or strewn rock round it or under its fallen cap, a path up the meadow to its door */
   caravanPaint(g, { X, Z, stroke, disc });   /* the broken caravan below the west road (world/caravan.js; Session 3692): no tree or strewn rock in or round its camp, the wagons' ruts down from the road */
   bouldersPaint(g, { X, Z, stroke, disc });   /* the rockfall under the west mountain (world/boulders.js; Session 3695): no tree or strewn rock in the field, earth worn round the blocks and along their furrows */
   minePaint(g, { X, Z, stroke, disc });   /* the old mine head in the south wood (world/minehead.js; Session 3713): no tree or strewn rock in its clearing, bare earth round its works, a cart track grown to a trail */
   crannogPaint(g, { X, Z, stroke, disc });   /* the crannog off the south-east shore (world/crannog.js; Session 3752): no tree or strewn rock where its causeway comes ashore, a trail in through the wood */
-  theatrePaint(g, { X, Z, stroke, disc });   /* the old theatre south of the pasture (world/theatre.js; Session 3639): no tree or strewn rock in it or round it, no grass through its stone, a path up the meadow to its middle door */
+  theatrePaint(g, { X, Z, stroke, disc, cut });   /* the old theatre south of the pasture (world/theatre.js; Session 3639): no tree or strewn rock in it or round it, no grass through its stone, a path up the meadow to its middle door */
   whalePaint(g, { X, Z, stroke, disc });   /* the whale's bones on the south-east strand (world/whale.js; Session 3557): no tree or strewn rock on the bones or under the arch, a path down */
   woodcutPaint(g, { X, Z, stroke, disc });   /* the woodcutters' clearing south of the farm (world/woodcut.js; Session 3505): no tree in it or at the landing, its track trodden */
   hollowPaint(g, { X, Z, stroke, disc });   /* the hollow, the boars' cave over the bay (world/hollow.js; Session 3391) */
@@ -482,6 +486,7 @@ export function maskAt(x, z, ch) {
 
 // Where woods grow, 0..1. Trees are scattered from it, and the ground under them is shaded by it.
 export function forestAt(x, z) { return R.forest(x, z); }
+const TURN = FIELDS.flatMap((fd) => [Math.cos(-fd.rot), Math.sin(-fd.rot)]);
 /* (`h`, the ground's height there, is handed in by a neighbour that asks while its own land is the one loaded) */
 function valeForest(x, z, h = heightAt(x, z)) {
   if (h < 0.9 || h > 235) return 0;
@@ -499,8 +504,8 @@ function valeForest(x, z, h = heightAt(x, z)) {
   f *= 1 - Quarry.bare(x, z);                                                     // the old quarry (Session 3506)
   f *= 1 - Rath.bare(x, z);                                                       // the ring fort (Session 3551)
   f *= 1 - Swallow.bare(x, z);                                                    // the swallow hole (Session 3559)
-  for (const fd of FIELDS) {
-    const c = Math.cos(-fd.rot), s = Math.sin(-fd.rot), dx = x - fd.x, dz = z - fd.z;
+  if (f > 0) for (let i = 0; i < FIELDS.length; i++) {
+    const fd = FIELDS[i], c = TURN[i * 2], s = TURN[i * 2 + 1], dx = x - fd.x, dz = z - fd.z;
     const lx = dx * c - dz * s, lz = dx * s + dz * c;
     f *= 1 - smooth(8, 0, Math.max(Math.abs(lx) - fd.hx, Math.abs(lz) - fd.hz));
   }
@@ -513,7 +518,7 @@ function maskBRow(j) {
     const x = (i + 0.5) * cell - HALF, z = (j + 0.5) * cell - HALF, k = (j * n + i) * 4;
     const f = forestAt(x, z);
     const h = heightAt(x, z);
-    const meadow = smooth(0.5, 0.75, fbm(x * 0.009 + 40, z * 0.009, 3, 91) * 0.5 + 0.5) * (1 - f) * smooth(1.5, 4, h) * smooth(140, 90, h - high);
+    const meadow = f === 1 || h <= 1.5 || h - high >= 140 ? 0 : smooth(0.5, 0.75, fbm(x * 0.009 + 40, z * 0.009, 3, 91) * 0.5 + 0.5) * (1 - f) * smooth(1.5, 4, h) * smooth(140, 90, h - high);
     maskB[k] = f * 255; maskB[k + 1] = meadow * 255; maskB[k + 2] = smooth(2.2, 0.4, h) * 255; maskB[k + 3] = 255;
   }
 }

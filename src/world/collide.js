@@ -68,6 +68,14 @@ export class Zone {
   floor(x, z, hx, hz, yaw, y, high = false) { const c = Math.cos(yaw), s = Math.sin(yaw); const f = new Floor(x, z, hx, hz, c, s, y, high); this.floors.push(f); return f; }
   /* the floors a point may be over, in two lists: `k` 0 and 1 (a zone lent a plain list for a moment has the one: world/ironhaven-folk-crowd.js) */
   floorsBy(x, z, k) { const a = this.floors; return a.by ? a.by(x, z, k) : k ? NONE : a; }
+  /* the pits that reach into the square a place is in, in the order they were dug: a town's stairs are hundreds of them (Session 3759) */
+  pitsBy(x, z) {
+    if (this.pits.length < 9) return this.pits; if (this.dug !== this.pits.length) {
+      this.dug = this.pits.length; this.pitSquares = new Map();
+      for (const p of this.pits) for (let j = Math.floor((p.z - p.r) / CELL - 0.01); j <= Math.floor((p.z + p.r) / CELL + 0.01); j++) for (let i = Math.floor((p.x - p.r) / CELL - 0.01); i <= Math.floor((p.x + p.r) / CELL + 0.01); i++) { const k = j * 65536 + i, a = this.pitSquares.get(k); if (a) a.push(p); else this.pitSquares.set(k, [p]); }
+    }
+    return this.pitSquares.get(Math.floor(z / CELL) * 65536 + Math.floor(x / CELL)) || NONE;
+  }
   // a pit: a turned box in which the land lies at y, lower than the land drawn over it (the cellar under the inn: Session
   // 3304). Floors are still laid over it; a body in it is held by walls of its own
   /* a pit with a `top` is a pocket under the land (a cave cut into a cliff; world/fallscave.js, Session 3387): it holds
@@ -97,7 +105,7 @@ export class Zone {
 
   groundAt(x, z, feet = 1e9) {
     let g = this.ground(x, z);
-    for (const p of this.pits) { if (p.top !== undefined && feet >= p.top) continue; const dx = x - p.x, dz = z - p.z; if (Math.abs(dx) > p.r || Math.abs(dz) > p.r) continue; if (Math.abs(dx * p.c - dz * p.s) <= p.hx && Math.abs(dx * p.s + dz * p.c) <= p.hz) g = p.y; }
+    for (const p of this.pitsBy(x, z)) { if (p.top !== undefined && feet >= p.top) continue; const dx = x - p.x, dz = z - p.z; if (Math.abs(dx) > p.r || Math.abs(dz) > p.r) continue; if (Math.abs(dx * p.c - dz * p.s) <= p.hx && Math.abs(dx * p.s + dz * p.c) <= p.hz) g = p.y; }
     for (let k = 0; k < 2; k++) for (const f of this.floorsBy(x, z, k)) {
       const dx = x - f.x, dz = z - f.z; if (Math.abs(dx) > f.r || Math.abs(dz) > f.r) continue;
       const lx = dx * f.c - dz * f.s, lz = dx * f.s + dz * f.c;

@@ -23,7 +23,9 @@ export const UPPATH = run([[536, -626, 32], [519, -612, 39], [513, -582, 48], [5
 export const LANES = [RIDE, CROWN, SHORE, DOWN, UPPATH];
 /* the nearest point of a lane between two of its places: { d, y, q, side }: side over 0 on the right hand of its way */
 export function near(L, x, z, i0 = 0, i1 = L.length - 1) {
-  let b = 1e9, k = i0; for (let i = i0; i <= i1; i++) { const d = (x - L[i].x) ** 2 + (z - L[i].z) ** 2; if (d < b) { b = d; k = i; } }
+  /* (one far off says how many of those after it are too far to be nearer than the best: no two that follow are more than `gap` apart. They are passed over; Session 3759) */
+  const gap = L.gap || (L.gap = L.reduce((g, q, i) => (i ? Math.max(g, Math.hypot(q.x - L[i - 1].x, q.z - L[i - 1].z)) : g), 1) * 1.0001);
+  let b = 1e9, r = 1e9, k = i0; for (let i = i0; i <= i1; i++) { const d = (x - L[i].x) ** 2 + (z - L[i].z) ** 2; if (d < b) { b = d; r = Math.sqrt(d); k = i; } else { const far = Math.sqrt(d) - r; if (far > gap) i += Math.floor(far / gap - 1e-6) - 1; } }
   const q = L[k], dx = x - q.x, dz = z - q.z, u = dx * q.tx + dz * q.tz, n = u > 0 ? L[Math.min(i1, k + 1)] : L[Math.max(i0, k - 1)], g = Math.hypot(n.x - q.x, n.z - q.z) || 1; return { d: Math.abs(dz * q.tx - dx * q.tz) + Math.max(0, Math.abs(u) - 3), side: dz * q.tx - dx * q.tz, y: lerp(q.y, n.y, sat(Math.abs(u) / g)), q, k };
 }
 /* the ride’s legs, by index: where it turns west and where it turns east */
@@ -38,6 +40,7 @@ export const PLOTS = [
   [RIDE, ...spanX('a', 186, 340), 0, 21], [RIDE, ...spanX('b', 182, 284), -21, 0], [RIDE, ...spanX('b', 388, 466), -21, 0], [RIDE, ...spanX('c', 392, 458), 0, 9],
   [CROWN, 4, CROWN.length - 1, -23, 21], [SHORE, 14, SHORE.length - 1, 0, 21],
 ];
+for (const p of PLOTS) { const Q = p[0].slice(p[1], p[2] + 1), X = Q.map((q) => q.x), Z = Q.map((q) => q.z); p[5] = [Math.min(...X), Math.max(...X), Math.min(...Z), Math.max(...Z)]; }
 
 /* ---------------- the great stair and the hanging terraces ----------------
    on the fountain’s own line. Four flights, three terraces, and the promenade beside the ride at the top */
@@ -86,13 +89,14 @@ function pin(x, z) {
   if (x > 168.6 && x < 177 && Math.abs(z - FOUNT.z) < 4.2) return FOUNT.y;
   { const dx = x - M.x, dz = z - M.z, r = Math.hypot(dx, dz), f = footOf(Math.atan2(dz, dx)); if (r < 41.6) return TOP; if (r < 48.5) return f > 65.9 ? TOP : f; }
   let y = null, b = 1e9; for (const L of LANES) if (!off(x, z, L.box, L.half + 2)) { const n = near(L, x, z); if (n.d < L.half + 1.6 && n.d < b) { b = n.d; y = n.y; } } if (y !== null) return y;
-  for (const [L, i0, i1, l, r] of PLOTS) if (!off(x, z, L.box, 24)) { const n = near(L, x, z, i0, i1); if (n.d === Math.abs(n.side) && n.side >= l && n.side <= r && n.d < b) { b = n.d; y = n.y; } }
+  for (const [L, i0, i1, l, r, box] of PLOTS) if (!off(x, z, box, 24)) {   /* (the box of its own stretch, not of the whole lane; Session 3759) */ const n = near(L, x, z, i0, i1); if (n.d === Math.abs(n.side) && n.side >= l && n.side <= r && n.d < b) { b = n.d; y = n.y; } }
   return y;
 }
 function make() {
   const h = new Float32Array(NX * NZ), held = new Uint8Array(NX * NZ);
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = BOX[0] + i * 2, z = BOX[2] + j * 2, y = pin(x, z), k = j * NX + i; held[k] = y === null ? 0 : 1; h[k] = y === null ? (h[k - 1] + h[k - NX]) / 2 : y; }
-  for (let n = 0; n < 160; n++) for (let j = 1; j < NZ - 1; j++) for (let i = 1, k = j * NX + 1; i < NX - 1; i++, k++) if (!held[k]) h[k] += 1.88 * ((h[k - 1] + h[k + 1] + h[k - NX] + h[k + NX]) / 4 - h[k]);
+  const free = []; for (let j = 1; j < NZ - 1; j++) for (let i = 1, k = j * NX + 1; i < NX - 1; i++, k++) if (!held[k]) free.push(k);
+  for (let n = 0; n < 160; n++) for (const k of free) h[k] += 1.88 * ((h[k - 1] + h[k + 1] + h[k - NX] + h[k + NX]) / 4 - h[k]);
   G2 = h; HELD = held;
 }
 /* the ground’s height by this plan, anywhere in the box */
