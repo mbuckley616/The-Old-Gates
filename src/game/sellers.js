@@ -34,15 +34,19 @@ G.sellers = {
   near(p, test) { for (const t of TOWNS) t.here((id, pos, reach) => { if (Math.abs(p.pos.y - pos.y) < STOREY) test(pos.x, pos.z, reach, { type: 'spot', s: SELLERS[id].spot, label: SELLERS[id].spot.label }); }); },
 };
 
+/* one behind a stall is asked across it: the point is the middle of their counter, a stride before them (a body faces (-sin yaw, -cos yaw)) */
+export function across(c) { const q = c.stallAt || (c.stallAt = { x: 0, y: 0, z: 0 }); q.x = c.pos.x - Math.sin(c.yaw) * 1.2; q.y = c.pos.y; q.z = c.pos.z - Math.cos(c.yaw) * 1.2; return q; }
+
 /* one who keeps a counter in a room (`G.roomfolk`, world/ironhaven-roomfolk.js): the row's `room`, the look of whoever it is, and `at`, the
    places that are the counter, the first of them the middle of it (`roams`: there is no counter, and they are asked wherever they stand). It is open while their day has them there and they have come to it.
    Both cities' rooms ask this; every room not entered costs nothing */
 const within = (h, a, b) => (a < b ? h >= a && h < b : h >= a || h < b);
+const plain = (look) => look.replace(/^.*:/, '').replace('~', '');   /* (the Coast's rooms write a look 'woman:~woman2') */
 export function atCounter(row) {
   const F = G.roomfolk; if (!F || !F.on || F.in !== row.room || G.zone !== row.room) return null;
   const s = F.spots[row.at[0]], p = G.player.pos, far = (q) => Math.hypot(p.x - q.x, p.z - q.z); let best = null;
   for (const c of F.people) {
-    if (!row.who.includes(c.look) || c.gone || c.scared > 0 || !works(c, row.at, G.sky.hour) || Math.abs(c.pos.y - s.y) > STOREY || (!row.roams && Math.hypot(c.pos.x - s.x, c.pos.z - s.z) > 5)) continue;
+    if (!row.who.includes(plain(c.look)) || c.gone || c.scared > 0 || !works(c, row.at, G.sky.hour) || Math.abs(c.pos.y - s.y) > STOREY || (!row.roams && Math.hypot(c.pos.x - s.x, c.pos.z - s.z) > 5)) continue;
     const q = !row.roams && far(s) < far(c.pos) ? s : c.pos; if (!best || far(q) < far(best)) best = q;
   }
   return best;

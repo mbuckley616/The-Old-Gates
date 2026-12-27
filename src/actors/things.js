@@ -469,10 +469,11 @@ export const THINGS = {
   } },
   /* a bream: deep in the body and silver, darker along the back, its fins and the fork of its tail */
   fish: { size: 0.34, up: 0.12, yaw: 0.2, sway: 0.9, draw(M) {
-    const H = (u) => 0.215 * Math.pow(Math.sin(PI * Math.pow(mix(0.03, 0.93, u), 0.72)), 0.75) + 0.02;
+    const H = (u) => 0.215 * Math.pow(Math.sin(PI * Math.pow(mix(0.006, 0.93, u), 0.8)), 0.8) + 0.02 * sat(u * 12);
     M.put([0.06, 0, 0], [0, 0, 0.08], 1, () => {
       M.ink(0xc3ccd2, { gloss: 0.75, jit: 0.02, tint: (c, x, y) => { blend(c, 0x3c5866, 0.9 * ease(0.03, 0.17, y)); blend(c, 0xf1efe6, 0.8 * ease(-0.05, -0.16, y)); blend(c, 0x6d8088, 0.45 * ease(0.3, 0.9, Math.sin(x * 78 + Math.floor(y * 26) * PI) * Math.sin(y * 82))); blend(c, 0xd8a83c, 0.8 * bump(x + 0.35, 0.03) * bump(y - 0.03, 0.09)); blend(c, 0x4c5a60, 0.8 * bump(x + 0.27 - y * y * 2, 0.012) * ease(0.17, 0.12, Math.abs(y))); } }).sheet((u, v) => { const a = (u === 1 ? 0 : u) * TAU, h = H(v), w = h * 0.4, x = -0.5 + v * 0.8; return [x, Math.cos(a) * h * (v < 0.02 ? 0.4 : 1) + 0.02 * Math.sin(v * PI), Math.sin(a) * w * (v < 0.02 ? 0.4 : 1)]; }, 30, 40);
-      for (const s of [1, -1]) M.ink(0xe8c64a, { gloss: 0.8 }).ball(0.034, [-0.38, 0.05, s * 0.05], { seg: 12, k: [1, 1, 0.45] }).ink(0x101214, { gloss: 1 }).ball(0.02, [-0.381, 0.05, s * 0.062], { seg: 10, k: [1, 1, 0.5] });
+      for (const s of [1, -1]) M.ink(0xe8c64a, { gloss: 0.8 }).ball(0.034, [-0.38, 0.05, s * 0.062], { seg: 12, k: [1, 1, 0.45] }).ink(0x101214, { gloss: 1 }).ball(0.02, [-0.381, 0.05, s * 0.073], { seg: 10, k: [1, 1, 0.5] });
+      M.ink(0x39474e, { gloss: 0.4 }); for (const s of [1, -1]) M.tube([[-0.497, -0.012, 0.0], [-0.47, -0.03, s * 0.026], [-0.43, -0.045, s * 0.048]], 0.006, { seg: 5, n: 8 });
       const fin = (line, z, t) => M.ink(0x7f949c, { gloss: 0.5, jit: 0.05, tint: (c, x, y) => blend(c, 0x4a5d66, 0.6 * ease(0, 0.6, Math.sin(x * 130 + y * 30))) }).plate(line, t || 0.014, [0, 0, z || 0], 0.003);
       fin([[0.27, 0.02], [0.4, 0.2], [0.5, 0.25], [0.44, 0.04], [0.43, 0], [0.44, -0.04], [0.5, -0.25], [0.4, -0.2], [0.27, -0.02]]); fin([[-0.26, 0.18], [-0.18, 0.29], [-0.06, 0.28], [0.08, 0.22], [0.2, 0.13], [0.16, 0.08], [-0.05, 0.16]]); fin([[0.02, -0.17], [0.05, -0.27], [0.13, -0.22], [0.2, -0.12], [0.15, -0.08]]); fin([[-0.22, -0.18], [-0.2, -0.29], [-0.1, -0.21], [-0.12, -0.17]]);
       for (const s of [1, -1]) M.put([-0.22, -0.03, s * 0.075], [0, s * -0.35, -0.5], 1, () => fin([[0, 0.03], [0.17, 0.05], [0.2, 0.0], [0.14, -0.045], [0, -0.02]], 0, 0.008));
@@ -502,10 +503,10 @@ export const THINGS = {
     }
     M.ink(0x4c7a34, { gloss: 0.1 }); for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + 0.2; leaf(M, [Math.sin(a) * 0.04, -0.12, Math.cos(a) * 0.04], a, 0.75, 0.38, 0.05, 0.35, { vein: 0x9fbc70 }); } tie(M, -0.19, 0.075, 4, 0xd8c090, 0.012);
   } },
-  /* a small sack with its neck rolled down, heaped with it, and some spilt */
+  /* a small sack with its neck rolled down, heaped with it */
   spice: { size: 0.16, up: 0.5, draw(M) {
     M.ink(0xcbb188, { jit: 0.06, tint: (c, x, y, z) => blend(c, 0x8a6f48, 0.5 * ease(0.2, 0.9, Math.sin(Math.atan2(x, z) * 60) * Math.sin(y * 110))) }).lathe([[0.001, -0.4], [0.3, -0.4], [0.38, -0.32], [0.4, -0.15], [0.35, 0.02], [0.31, 0.1]], 40, (a, y, r) => r * (1 + 0.03 * Math.sin(a * 5 + y * 6) + 0.02 * noise(a * 4, y * 8, 1))); M.ink(0xd8c29c, { jit: 0.06 }).tube(Array.from({ length: 20 }, (_, i) => { const a = i / 20 * TAU; return [Math.sin(a) * 0.32, 0.1 + 0.016 * Math.sin(a * 5), Math.cos(a) * 0.32]; }), 0.05, { shut: true, n: 60, seg: 8 });
-    M.ink(0xb23a16, { jit: 0.12, tint: (c, x, y, z) => { blend(c, 0xd8661e, 0.8 * ease(-0.2, 0.6, noise(x * 12, y * 12, z * 12))); blend(c, 0x7c200c, 0.6 * ease(0.3, 0.8, noise(x * 31, y * 31, z * 31))); } }).lathe([[0.305, 0.09], [0.24, 0.17], [0.13, 0.27], [0.04, 0.33], [0.001, 0.335]], 30, (a, y, r) => r * (1 + 0.05 * noise(a * 5, y * 14, 3))); for (let i = 0; i < 40; i++) { const a = -0.5 + M.R() * 1.1, r = 0.42 + M.R() * 0.16; M.ball(0.008 + M.R() * 0.012, [Math.sin(a) * r, -0.395, Math.cos(a) * r], { seg: 5, k: [1, 0.6, 1] }); }
+    M.ink(0xb23a16, { jit: 0.12, tint: (c, x, y, z) => { blend(c, 0xd8661e, 0.8 * ease(-0.2, 0.6, noise(x * 12, y * 12, z * 12))); blend(c, 0x7c200c, 0.6 * ease(0.3, 0.8, noise(x * 31, y * 31, z * 31))); } }).lathe([[0.305, 0.09], [0.24, 0.17], [0.13, 0.27], [0.04, 0.33], [0.001, 0.335]], 30, (a, y, r) => r * (1 + 0.05 * noise(a * 5, y * 14, 3)));
   } },
   /* a brown glazed jug, narrow in the neck, stopped with a wooden plug and dribbled down one side */
   lamp_oil: { size: 0.26, up: 0.2, yaw: -0.5, draw(M) {
@@ -541,8 +542,8 @@ export const THINGS = {
   } },
   /* red clay off the wheel, two small ears, a blue band with a wave in it */
   clay_pot: { size: 0.3, up: 0.3, draw(M) {
-    M.ink(0xb0623a, { gloss: 0.12, jit: 0.03, tint: (c, x, y, z) => { const a = Math.atan2(x, z); blend(c, 0x7c3e22, 0.4 * sat(noise(x * 4, y * 14, z * 4))); blend(c, 0x2c5a78, ease(0.075, 0.065, Math.abs(y - 0.04))); blend(c, 0xe8dcc0, bump(y - 0.04 - 0.03 * Math.sin(a * 9), 0.012)); blend(c, 0xe8dcc0, bump(Math.abs(y - 0.04) - 0.082, 0.007)); } }).lathe([[0.001, -0.42], [0.18, -0.42], [0.2, -0.39], [0.31, -0.22], [0.38, -0.04], [0.36, 0.12], [0.27, 0.24], [0.22, 0.29], [0.235, 0.35], [0.29, 0.385], [0.29, 0.41], [0.25, 0.41], [0.2, 0.34]], 44); M.ink(0x3a1c10).lathe([[0.2, 0.34], [0.19, 0.26], [0.001, 0.2]], 30);
-    M.ink(0xa85c36, { gloss: 0.12 }); for (const s of [1, -1]) M.tube([[s * 0.24, 0.3, 0], [s * 0.39, 0.32, 0], [s * 0.43, 0.22, 0], [s * 0.355, 0.13, 0]], 0.028, { seg: 9, n: 18 });
+    M.ink(0xb0623a, { gloss: 0.12, jit: 0.03, tint: (c, x, y, z) => { const a = Math.atan2(x, z); blend(c, 0x7c3e22, 0.4 * sat(noise(x * 4, y * 14, z * 4))); blend(c, 0x2c5a78, ease(0.075, 0.065, Math.abs(y - 0.04))); blend(c, 0xe8dcc0, bump(y - 0.04 - 0.03 * Math.sin(a * 9), 0.012)); blend(c, 0xe8dcc0, bump(Math.abs(y - 0.04) - 0.082, 0.007)); } }).lathe([[0.001, -0.42], [0.18, -0.42], ...Array.from({ length: 67 }, (_, i) => { const y = -0.4 + i * 0.0105; return [0.22 + 0.155 * Math.pow(Math.sin(PI * ease(-0.72, 0.34, y)), 1.5), y]; }), [0.235, 0.35], [0.29, 0.385], [0.29, 0.41], [0.25, 0.41], [0.2, 0.34]], 60); M.ink(0x3a1c10).lathe([[0.2, 0.34], [0.19, 0.26], [0.001, 0.2]], 30);
+    M.ink(0xa85c36, { gloss: 0.12 }); for (const s of [1, -1]) M.tube([[s * 0.23, 0.3, 0], [s * 0.38, 0.32, 0], [s * 0.42, 0.21, 0], [s * 0.36, 0.11, 0], [s * 0.27, 0.08, 0]], 0.028, { seg: 9, n: 18 });
   } },
   /* a walnut case with a round of brass and a white face, its hands at ten to two, a ring to lift it by */
   clock: { size: 0.24, up: 0.12, draw(M) {
