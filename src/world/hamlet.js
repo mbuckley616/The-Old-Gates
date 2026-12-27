@@ -135,6 +135,17 @@ function jetty(M, R) {
   at(-0.7, top, z1 + 3.6).ink(ROPE, 0, 0.1).drum(0, 0, 0, 0.35, 0.32, 0.1, 10, true);
 }
 
+/* a net hung or thrown over something, its corners a, b, c, d in a ring: cords slantwise both ways, `nu` meshes along a-b and
+   `nv` down, and a rope at its edges; one saw it as a black board while it was one sheet of cloth (Session 3765) */
+export function netting(M, a, b, c, d, nu, nv) {
+  const P = (u, v) => [0, 1, 2].map((i) => { const t = a[i] + (b[i] - a[i]) * u, f = d[i] + (c[i] - d[i]) * u; return t + (f - t) * v - (i === 1 ? Math.sin(Math.PI * u) * 0.16 * (1 - v * 0.4) : 0); });
+  const cord = (p, q, w) => M.cloth([p[0], p[1] + w, p[2]], [q[0], q[1] + w, q[2]], [q[0], q[1] - w, q[2]], [p[0], p[1] - w, p[2]], 0);
+  for (let i = 0; i < nu; i++) { cord(P(i / nu, 0), P((i + 1) / nu, 0), 0.022); cord(P(i / nu, 1), P((i + 1) / nu, 1), 0.016); }
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+    const u0 = i / nu, u1 = (i + 1) / nu, v0 = j / nv, v1 = (j + 1) / nv;
+    if ((i + j) % 2) cord(P(u0, v0), P(u1, v1), 0.009); else cord(P(u1, v0), P(u0, v1), 0.009);
+  }
+}
 /* the net shed: an open shed of four posts under a thatch, nets hung to dry on poles beside it, and barrels under it */
 function shed(M, R) {
   const s = HAMLET.shed, y = H(s.x, s.z), w = 2.6, d = 1.9;
@@ -150,7 +161,7 @@ function shed(M, R) {
   for (const [ax, az, bx, bz] of [[-6, -5, -1, -6.5], [1.5, -6.5, 6.5, -5]]) {
     const a = L(ax, az), b = L(bx, bz), ya = H(a[0], a[1]), yb = H(b[0], b[1]);
     M.at(0, 0, 0).ink(WOODD, SURF.wood).box(a[0], ya + 1.0, a[1], 0.06, 1.0, 0.06).box(b[0], yb + 1.0, b[1], 0.06, 1.0, 0.06);
-    M.ink(0x4c4434, SURF.cloth, 0.08).cloth([a[0], ya + 1.9, a[1]], [b[0], yb + 1.9, b[1]], [b[0], yb + 0.5, b[1]], [a[0], ya + 0.7, a[1]], 0.6);
+    M.ink(0x8a7a5a, SURF.cloth, 0.08); netting(M, [a[0], ya + 1.9, a[1]], [b[0], yb + 1.9, b[1]], [b[0], yb + 0.5, b[1]], [a[0], ya + 0.7, a[1]], 15, 5);
     Z.circle(a[0], a[1], 0.1); Z.circle(b[0], b[1], 0.1);
   }
 }

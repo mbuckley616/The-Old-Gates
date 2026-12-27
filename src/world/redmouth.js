@@ -52,7 +52,7 @@ import * as Land from './land.js';
 import { Mesher, SURF } from './kit.js';
 import { Zones } from './collide.js';
 import { HAMLET, jettyAt } from './layout.js';
-import { boat, sail, boatLoop, Boats, HULL } from './hamlet.js';
+import { boat, sail, boatLoop, Boats, HULL, netting } from './hamlet.js';
 import { WRECK, wreckAt } from './wreck.js';
 import { ROAD, PASTURE, roadAt, ROAD_YAW } from './oldroad.js';
 import { rng, dampAngle } from '../core/util.js';
@@ -417,7 +417,7 @@ export function buildRedmouth(g, out) {
   /* the keeper's work: a net over a trestle before the shed, on the shore side */
   { const x = AT.nets[0] + 0.62, z = AT.nets[1], y = H(x, z);
     M.at(x, y, z).ink(WOODD, SURF.wood, 0.1).box(0, 0.45, -0.75, 0.04, 0.45, 0.04).box(0, 0.45, 0.75, 0.04, 0.45, 0.04).box(0, 0.9, 0, 0.035, 0.035, 0.85);
-    M.ink(0x4c4434, SURF.cloth, 0.1).cloth([0, 0.94, -0.8], [0, 0.94, 0.8], [0.5, 0.06, 0.9], [0.45, 0.04, -0.85], 0.4).cloth([0, 0.94, 0.8], [0, 0.94, -0.8], [-0.32, 0.3, -0.7], [-0.3, 0.26, 0.75], 0.4);
+    M.ink(0x8a7a5a, SURF.cloth, 0.1); netting(M, [0, 0.94, -0.8], [0, 0.94, 0.8], [0.5, 0.06, 0.9], [0.45, 0.04, -0.85], 8, 5); netting(M, [0, 0.94, 0.8], [0, 0.94, -0.8], [-0.32, 0.3, -0.7], [-0.3, 0.26, 0.75], 8, 4);
     M.at(0, 0, 0); Z.box(x, z, 0.12, 0.85, 0, y - 1, y + 0.9); }
   g.add(M.mesh('redmouth'));
 
