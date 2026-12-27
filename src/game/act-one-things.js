@@ -15,8 +15,8 @@ const PAGES = [
 Object.assign(ITEMS, {
   /* four pages, as he wrote them; the book's reader turns them by the room there is */
   of_binding_stones: { name: 'Of Binding Stones', type: 'book', value: 0, text: PAGES.join('\n\n') },
-  /* what the outlaws took from the forge (Session 3799): a stand-in's words */
-  smiths_tools: { name: 'Bram’s Tools', type: 'quest', value: 0, desc: 'A leather roll of tongs, punches and a cold chisel, older than Bram. They are kept better than most people keep their children.' },
+  /* what the outlaws took off his step (Session 3799): a stand-in's words */
+  brams_iron: { name: 'Bram’s Iron', type: 'quest', value: 0, desc: 'Six bars of good iron, tied with his own wire.' },
   sealed_paper: { name: 'Sealed Paper', type: 'quest', value: 0, desc: 'Lord Caldric’s leave to go in at the great gate above Ashenmoor, for Captain Ronan’s eyes.' },   /* the leave to go in at the North Door: its words are a stand-in (Session 3799) */
   aldwyn_seal: { name: 'Thurstan’s Seal', type: 'quest', value: 0, desc: 'A wax seal bearing the Royal Mage corps insignia. Thurstan pressed it into your hand without explanation.' },
   mage_commission: { name: 'Royal Mage Commission', type: 'quest', value: 0, desc: 'A sealed letter of commission from the Royal Mage Corps, signed by Thurstan and countersealed with Lord Caldric’s wax. Grants authority in matters of anomalous magic and access to royal infrastructure: quartermaster back-rooms, uncatalogued carriage routes, and the academies.' },

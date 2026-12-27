@@ -27,24 +27,30 @@ const early = () => stage(SPINE.order) < 5;
 const SPINE = { bram: 'first_blood', marks: 'strange_markings', ring: 'lesser_gate', merchant: 'merchant_knows', crypt: 'crypt_of_embers', order: 'caldric_order', home: 'the_rubbing', wind: 'wind_gate' };
 export { SPINE };
 
-/* ---- what the journal says of the new order. PLAIN STAND-INS, OWED: Session 3801 writes them (docs/story/act-one-lines.md, by these names) */
+/* ---- what the journal says of the new order: docs/story/act-one-lines.md, by the step each is written at (Session 3801: drafts for him to
+   mend). The two marked OWED are plain stand-ins until its steps 5 to 9 are written */
+const FOUR = 4, hand = (o) => () => o[S.c.laid] || o.sword;
 const LOG = {
-  farm: 'Bram wants outlaws put out of the burnt farm, south-west of the village. Four of them, one with a bow. They took his grandfather’s tools when they came through, and he wants those back more than he wants the outlaws gone.',
-  farmDone: 'The farm is quiet and I have the tools. Back to Bram.',
-  bramPaid: 'Bram counted his tools twice and then paid me in iron. He sent me to Edna, who has waited thirty years to tell somebody something.',
-  rath: 'Edna went into all three of the doors in this country when she was young, and found a ring of marks cut in a floor: not letters, and certainly writing. She made a rubbing and said nothing for thirty years. Now the sheep will not graze by the old ring fort in the west. There is a cellar under it, and she wants to know why.',
-  rathMarks: 'Five of the dead, on their knees in the dark, and every one of them turned the same way, whatever wall was in front of it. The chamber floor has marks cut in it, a ring of them. The dust from the cutting is still there.',
-  stirs: 'The great gate is burning. Not with fire. Its writing has come up off the stone and is going into the sky, and the whole valley can see it. That is the way they were all kneeling.',
-  account: 'I told Edna what was down there, and she wrote it all out at last: four pages. She is keeping the rubbing. The account goes to Corwin, the merchant at the east edge. He is not what he sells himself as, she says.',
-  lesser: 'The ring Edna drew at twenty-two is at the bottom of the small gate in the Deepwood, beside the road to Ironhaven. She says the road will not wait for it, but if I go in, she would like to know how it stands.',
-  road: 'Corwin gave me a name to ask for: Thurstan, who keeps the Royal Herald’s rolls in Ironhaven. He told me I would see a man in marble there, and to ask the Herald where he went after.',
+  farm: 'Bram the smith asked me if I was cold before he asked me anything else. There are four men at the burnt farm, south-west over the fields, and the village has been feeding them. He says he is not asking.',
+  farmDone: 'Four of them, and a lean-to full of other people’s things. Back to Bram.',
+  bramPaid: hand({
+    sword: 'Bram counted nothing and believed me anyway. He put an iron sword in my hand — owed, he said, not given — and sent me to Edna, who is to say whether I am alive.',
+    bow: 'Bram counted nothing and believed me anyway. He put his father’s bow in my hand — owed, he said, not given — and sent me to Edna, who is to say whether I am alive.',
+    staff: 'Bram counted nothing and believed me anyway. He put a staff in my hand that he had shod himself — owed, he said, though he would not look at the marks on it — and sent me to Edna, who is to say whether I am alive.',
+    wand: 'Bram counted nothing and believed me anyway. He put a wand in my hand with iron at both ends — owed, he said, not given — and sent me to Edna, who is to say whether I am alive.' }),
+  rath: 'I am alive; Edna has counted. She says somebody laid me out, and did it properly, and that it was not her. Then she asked me to look down a stair for the sake of Tom’s sheep. I do not think it is for Tom’s sheep.',
+  rathMarks: 'They were on their knees, all of them, and all one way, at a wall with nothing on it. There are marks cut in the floor. The cuts are still white. I stood where they had knelt and tried to think what lies on the far side of the rock.',
+  stirs: 'The great gate. That is what they were facing. Its writing is burning, every line of it, and I can read none of it from here or anywhere.',
+  told: 'Edna went into the old gates when she was young and found a ring of marks cut in a floor: not letters, and certainly writing. She made a rubbing and said nothing for thirty years. I have seen it now. It is the same writing.',
+  account: 'Edna has written it all down at last: four pages. It goes to Corwin, the merchant at the east edge. He is not what he sells himself as, she says.',
+  road: 'There is a man in marble in Ironhaven, Corwin says, and anyone will tell me what he did. Nobody will tell me where he went after. He gave me a man to ask: Thurstan, who keeps the Royal Herald’s rolls. The road is long.',
+  /* OWED */
+  lesser: 'The ring Edna drew at twenty-two is at the bottom of the small gate in the Deepwood, beside the road to Ironhaven. If I go in, she would like to know whether the marks are still as she drew them.',
   leave: 'Months, not centuries. Thurstan says someone is down there working — making the bindings fail faster. Lord Caldric has his proof, and Ashenmoor will have its help. I have a sealed paper that is my leave to go in at the great gate.',
 };
 /* ---- his words, cut where they no longer stand. The rubbing stays with Edna, who gives it into your hand at the end: so it is not
-   inside her account in the three places that said it was */
+   inside her account */
 const CUT = [
-  ['four pages and the rubbing. It goes', 'four pages. It goes'],
-  ['Four pages, and the rubbing inside. This', 'Four pages. This'],
   ['Four close-written pages and the rubbing folded inside, for', 'Four close-written pages, for'],
   /* the ring is one Edna told you of, for the rubbing never leaves her house until the end */
   ['Edna’s rubbing matches it — almost.', 'It is as Edna told it — almost.'],
@@ -71,25 +77,26 @@ const left = () => [['edna', 'Check on Edna at her cottage'], ['bram', 'See to B
 /* the first three are the ordinary game's by name, and in the act they are other errands: each of them hands over the act's stages while it is on */
 const OURS = {
   first_blood: {
-    10: { obj: 'Drive the outlaws out of the burnt farm', mark: 'act_farm', count: 4, log: LOG.farm },
-    15: { obj: 'Find Bram’s tools at the burnt farm', mark: 'act_tools' },
-    20: { obj: 'Take Bram his tools', mark: 'bram', log: LOG.farmDone },
+    10: { obj: 'Clear the outlaws from the burnt farm, south-west of the village', mark: 'act_farm', count: FOUR, log: LOG.farm },
+    15: { obj: 'Find Bram’s iron, in what is left of the barn' /* (OWED) */, mark: 'act_iron' },
+    20: { obj: 'Return to Bram', mark: 'bram', log: LOG.farmDone },
     100: { log: LOG.bramPaid } },
   strange_markings: {
     5: { obj: 'Speak with Edna, the healer', mark: 'edna', log: 'Bram says Edna will want to look at me.' },
-    10: { obj: 'Go down into the cellar of the old ring fort, in the west of the vale', mark: 'act_rath', log: LOG.rath },
-    12: { get obj() { return flag(STIRS) ? 'Tell Edna what you found' : 'Climb back out, and tell Edna what you found'; }, mark: 'act_out', log: LOG.rathMarks },
-    100: { log: LOG.account } },
+    10: { obj: 'Go down under the old ring fort, west of the village', mark: 'act_rath', log: LOG.rath },
+    15: { obj: 'Climb back up to the daylight', mark: 'act_out', log: LOG.rathMarks },
+    20: { obj: 'Return to Edna', mark: 'edna', log: LOG.stirs },
+    100: { log: LOG.told } },
   merchant_knows: {
-    10: { obj: 'Bring Edna’s account to Corwin, by the east fields', mark: 'corwin' },
-    20: { obj: 'Take the road to Ironhaven: west into the Deepwood, then north. Ask for Thurstan, the Royal Herald', mark: 'act_aldwyn', log: LOG.road },
+    10: { obj: 'Bring Edna’s account to Corwin, by the east fields', mark: 'corwin', log: LOG.account },
+    20: { obj: 'Take the road to Ironhaven: west into the Deepwood, then north', mark: 'act_aldwyn', log: LOG.road },
     100: { log: 'The marks aren’t decorative — they’re binding inscriptions. They hold whatever’s inside the dungeons in place, and they’re failing. Thurstan calculates one season before the containment breaks. He sent me to the Crypt of Embers next to confirm the state of those sigils. Touch nothing, he said.' } },
 };
 for (const q in OURS) { const was = QUESTS[q].stages; Object.defineProperty(QUESTS[q], 'stages', { enumerable: true, get: () => (acting() ? OURS[q] : was) }); }
 Object.assign(QUESTS, {
   /* the small gate beside the Deepwood road: Edna's ring of thirty years ago. No part of the road waits for it, and it can be gone to at any time.
      Who goes has a word of the old tongue, and a trophy; who takes from the ring has twenty more magicka, and a sky that shows it; who passes it by has none of them */
-  lesser_gate: { name: 'The Lesser Gate', stages: {
+  lesser_gate: { name: 'As She Drew It', stages: {
     10: { obj: 'If you will: look at the ring Edna drew, at the bottom of the Lesser Gate, beside the Deepwood road', mark: 'sigil', log: LOG.lesser },
     20: { obj: 'Decide what to do with Edna’s ring', mark: 'sigil' },
     30: { obj: 'Tell Edna of her ring, when you are next in Ashenmoor', get mark() { return flag('burned') ? (S.w.dead['faolchu:0'] ? 'act_edna' : undefined) : 'edna'; } },
@@ -144,9 +151,9 @@ export function begin() { setFlag('act'); setFlag('wind_keepers', 'all'); setFla
 /* the eight on the Vault's floor, by their ids (world/ironhaven-vault-*.js); a ninth and a tenth stand on its gallery and are not of it */
 const FLOOR = ['a:0', 'a:1', 'a:2', 'b:0', 'b:1', 'b:2', 'c:0', 'c:1'].map((k) => 'vault:' + k), EIGHT = FLOOR.length;
 const bits = (n) => { let k = 0; for (; n; n &= n - 1) k++; return k; };
-/* the farm's four counted, and his tools found or still to find */
-function farm() { const q = SPINE.bram, r = rec(q); r.n = bits(r.b || 0); G.emit('quest'); if (r.n < 4) { G.emit('note', `The burnt farm: ${r.n} of 4`, 'quest'); return; } setStage(q, count(TOOLS) ? 20 : 15); }
-export const TOOLS = 'smiths_tools';
+/* the farm's four counted, and his iron found or still to find */
+function farm() { const q = SPINE.bram, r = rec(q); r.n = bits(r.b || 0); G.emit('quest'); if (r.n < 4) { G.emit('note', `The burnt farm: ${r.n} of 4`, 'quest'); return; } setStage(q, count(IRON) ? 20 : 15); }
+export const IRON = 'brams_iron';
 function fell(a) {
   if (!acting() || a.team !== 'foe') return;
   const o = FLOOR.indexOf(a.id), q = SPINE.order;
@@ -164,19 +171,21 @@ const keeperDown = () => { if (S.w.sigil) setStage(SPINE.ring, 30); else if (S.w
 const KEEPER = 'gate2:ember';
 const ironStep = () => { const it = ITEMS[S.c.equip.weapon], h = it ? it.hand : S.c.laid; return (STEPS[h] && STEPS[h].iron_sword) || 'iron_sword'; };
 export const Steps = {
+  on: (q, s) => on(q, s),
   marksTold() { if (stage(SPINE.merchant) !== 20) return; take('edna_account'); setStage(SPINE.merchant, 100); earn(60); give('of_binding_stones'); on(SPINE.crypt, 5); },
   toCrypt() { const q = SPINE.crypt, was = rec(q).n; if (stage(q) >= 10) return; setStage(q, 10); if (was) setStage(q, 20); },
   farmGiven() { if (stage(SPINE.bram) >= 10) return; const b = rec(SPINE.bram).b || 0; setStage(SPINE.bram, 10); if (b) farm(); },
-  /* the tools lie at the farm for one he has sent, and may be had with every outlaw still up */
-  tools() { if (count(TOOLS) || stage(SPINE.bram) !== 10 && stage(SPINE.bram) !== 15) return; give(TOOLS); if (stage(SPINE.bram) === 15) setStage(SPINE.bram, 20); G.emit('save'); },
-  /* his iron, in the shape of whatever you fight with (game/actwith.js), and the loan of the forge hammer, for what does not bleed */
-  bramPaid() { if (stage(SPINE.bram) !== 20) return; take(TOOLS); const w = ironStep(); give(w); if (w === 'hunting_bow') give('arrow', 40); if (!count('smith_hammer')) give('smith_hammer'); earn(50); setStage(SPINE.bram, 100); setStage(SPINE.marks, 5); },
-  rathGiven() { if (stage(SPINE.marks) < 10) setStage(SPINE.marks, 10); },
-  marksSeen() { if (stage(SPINE.marks) === 10) setStage(SPINE.marks, 12); },
-  /* her account written, and the small gate spoken of. A ring already seen to is one she is told of */
-  account() {
-    if (stage(SPINE.marks) !== 12) return; give('edna_account'); earn(80); give('yarrow', 2); setStage(SPINE.marks, 100); setStage(SPINE.ring, 10); keeperDown(); setStage(SPINE.merchant, 10); G.emit('save');
-  },
+  /* it lies in the barn for one he has sent, and may be had with every outlaw still up */
+  iron() { if (count(IRON) || stage(SPINE.bram) !== 10 && stage(SPINE.bram) !== 15) return; give(IRON); if (stage(SPINE.bram) === 15) setStage(SPINE.bram, 20); G.emit('save'); },
+  /* what he owes you, in the shape of whatever you fight with (game/actwith.js); and the forge hammer, for what does not bleed */
+  bramPaid() { if (stage(SPINE.bram) !== 20) return; take(IRON); const w = ironStep(); give(w); if (w === 'hunting_bow') give('arrow', 40); earn(50); setStage(SPINE.bram, 100); setStage(SPINE.marks, 5); },
+  hammerLent() { if (S.c.met.bram_hammer) return; S.c.met.bram_hammer = true; if (!count('smith_hammer')) give('smith_hammer'); },
+  rathGiven() { if (stage(SPINE.marks) >= 10) return; setStage(SPINE.marks, 10); if (!count('torch')) give('torch'); },
+  marksSeen() { if (stage(SPINE.marks) === 10) setStage(SPINE.marks, 15); },
+  account() { if (stage(SPINE.marks) !== 20) return; give('edna_account'); earn(80); give('yarrow', 2); setStage(SPINE.marks, 100); setStage(SPINE.merchant, 10); G.emit('save'); },
+  /* the small gate spoken of, after the account, so that it is never first on the compass. A ring already seen to is one she is told of */
+  ringAsked() { if (stage(SPINE.ring)) return; setStage(SPINE.ring, 10); keeperDown(); const L = S.c.quests, r = L[SPINE.ring]; delete L[SPINE.ring]; const m = L[SPINE.merchant]; delete L[SPINE.merchant]; L[SPINE.ring] = r; L[SPINE.merchant] = m; G.hud.trackDirty = true; G.emit('save'); },
+  roadGiven() { if (stage(SPINE.merchant) < 20) setStage(SPINE.merchant, 20); },
   ringTold() { if (stage(SPINE.ring) !== 30) return; earn(80); give('yarrow', 2); if (S.w.sigil === 'seal') give('ash_charm'); setStage(SPINE.ring, 100); },
   /* he has his proof: the seal, the leave for the great gate, and in the same breath the smoke. The village burns behind his words */
   cryptTold() { if (stage(SPINE.crypt) !== 20) return; if (barred()) give(PAPER); give('aldwyn_seal'); setStage(SPINE.crypt, 100); earn(150); burn(); setStage(SPINE.home, 10); },
@@ -246,10 +255,10 @@ G.act = {
   stirring: () => (!acting() || !flag(STIRS) || stage(SPINE.home) >= 100 ? 0 : stage(SPINE.marks) < 100 ? 2 : 1),
   sky() { if (stir) stir.sky(); }, get done() { return acting() && stage(SPINE.home) >= 100; },
   tick(dt) {
-    const k = this.stirring(); if (stir) stir.tick(dt, k); else if (k && !asked) { asked = true; import('../world/act-stir.js').then((m) => { stir = m.Stir; }).catch((e) => { console.error('act', e); (G.errs || (G.errs = [])).push(String(e && e.stack || e)); }); }
+    const k = this.stirring(); if (stir) stir.tick(dt, k); else if (acting() && !asked) { asked = true; import('../world/act-stir.js').then((m) => { stir = m.Stir; }).catch((e) => { console.error('act', e); (G.errs || (G.errs = [])).push(String(e && e.stack || e)); }); }
     if (again && G.started) { again = false; G.emit('note', 'The first act has a new order, so this link begins it again.'); }
     /* up out of the cellar, with what is cut in its floor seen */
-    if (acting() && !flag(STIRS) && stage(SPINE.marks) === 12 && G.zone === 'vale' && !cellar(G.player.pos)) { setFlag(STIRS); note(LOG.stirs, SPINE.marks); G.hud.trackDirty = true; G.emit('save'); }
+    if (acting() && !flag(STIRS) && stage(SPINE.marks) === 15 && G.zone === 'vale' && !cellar(G.player.pos)) { setFlag(STIRS); setStage(SPINE.marks, 20); G.emit('banner', '', 'The great gate is burning.'); G.hud.trackDirty = true; G.emit('save'); }
     if (gate) gate.tick(dt); if (tick_) tick_(dt); if (!acting() || !G.started || G.player.dead) return;
     const q = SPINE.home, s = stage(q); if (s < 10 || s >= 30 || G.zone !== 'vale') return;
     const p = G.player.pos; if ((hurry -= dt) > 0) return; hurry = 0.25;

@@ -16,6 +16,14 @@ import { glowMaterial, GLOW } from './glow.js';
 import { SITES, FOLK } from './layout.js';
 import { heightAt } from './land.js';
 import { smooth } from '../core/util.js';
+import { Mesher, SURF } from './kit.js';
+import { RATH } from './rath.js';
+import { farmAt } from './farmstead.js';
+import { count } from '../game/state.js';
+import { stage } from '../game/quests.js';
+import { acting, IRON, SPINE, Steps } from '../game/act-one.js';
+import { addSpot } from '../game/play.js';
+import { IRON_AT } from './act-gate.js';
 import { Zones } from './collide.js';
 
 const X = SITES.gate.x, Z = -441, SPEED = 340, V3 = THREE.Vector3, _a = new V3();
@@ -90,23 +98,23 @@ export const Stir = {
   get st() { return st; },
   /* break out now */
   burst(k = 1) { st.t = 0; st.k = k; st.heard = false; },
-  tick(dt, stage) {
-    const here = stage > 0 && G.zone === 'vale'; street(stage === 2 && G.zone === 'vale' && !G.burned);
-    if (!here) { if (col) col.visible = false; U.uStir.value.w = 0; U.uStirNear.value = 0; if (stone && stone.material !== was) own(false); st.dim = 0; st.stage = stage; return; }
+  tick(dt, k0) {
+    errands(); const now = k0, here = now > 0 && G.zone === 'vale'; street(now === 2 && G.zone === 'vale' && !G.burned);
+    if (!here) { if (col) col.visible = false; U.uStir.value.w = 0; U.uStirNear.value = 0; if (stone && stone.material !== was) own(false); st.dim = 0; st.stage = now; return; }
     col = col || rings(); col.visible = true; if (!stone || stone.material === was) own(true);
-    if (stage === 2) {
+    if (now === 2) {
       if (st.stage !== 2) { st.n = 0; st.next = 0; }
       if ((st.next -= dt) <= 0) { const i = Math.min(st.n++, STRONG.length - 1); st.next = AGAIN[i]; this.burst(STRONG[i]); }
     }
-    st.stage = stage; st.t += dt;
+    st.stage = now; st.t += dt;
     const p = G.player.pos, d = Math.hypot(p.x - X, p.z - Z), t = st.t, up = Math.min(1, t / 0.9), flash = st.k * up * Math.exp(-Math.max(0, t - 1) / 5);
     /* heard as the light goes by you */
     if (!st.heard && t * SPEED > d) { st.heard = true; const s = 22 / (d || 1); say('gate_note', _a.set(p.x + (X - p.x) * s, p.y + 6, p.z + (Z - p.z) * s), 0.5 + 1.2 * st.k); G.cam.shake?.(0.1 * st.k); }
-    const u = col.userData.u, want = stage === 2 ? 0.55 : 0; u.uFlash.value = flash; u.uK.value += (want + 0.45 * flash - u.uK.value) * Math.min(1, dt * 1.4); u.uLow.value = 0.16;
-    U.uStir.value.set(X, Z, t * SPEED, t < 7 ? st.k * 1.25 * Math.min(1, t * 2) * Math.max(0, 1 - t / 7) : 0); U.uStirNear.value = stage === 2 ? 0.45 + 0.9 * flash : 0.14;
+    const u = col.userData.u, want = now === 2 ? 0.55 : 0; u.uFlash.value = flash; u.uK.value += (want + 0.45 * flash - u.uK.value) * Math.min(1, dt * 1.4); u.uLow.value = 0.16;
+    U.uStir.value.set(X, Z, t * SPEED, t < 7 ? st.k * 1.25 * Math.min(1, t * 2) * Math.max(0, 1 - t / 7) : 0); U.uStirNear.value = now === 2 ? 0.45 + 0.9 * flash : 0.14;
     /* the day goes out of the valley as it breaks out, and comes back most of the way: while it burns the light is that of an hour with no sun in it */
-    st.dim += ((stage === 2 ? Math.min(1, 0.42 + 0.75 * st.k * smooth(0, 1.2, t) * smooth(13, 6, t)) : 0) - st.dim) * Math.min(1, dt * 1.6);
-    const c = GLOW.wind, m = stone && stone.material.userData.col, k = stage === 2 ? 2.6 + 5 * flash : 1.35; if (m) m.set(c[0] * k, c[1] * k, c[2] * k);
+    st.dim += ((now === 2 ? Math.min(1, 0.42 + 0.75 * st.k * smooth(0, 1.2, t) * smooth(13, 6, t)) : 0) - st.dim) * Math.min(1, dt * 1.6);
+    const c = GLOW.wind, m = stone && stone.material.userData.col, k = now === 2 ? 2.6 + 5 * flash : 1.35; if (m) m.set(c[0] * k, c[1] * k, c[2] * k);
   },
   /* after the sky is worked out, each frame (main.js, by `G.act.sky`): the day dimmed, and colder. By night there is little to take */
   sky() {
@@ -115,3 +123,36 @@ export const Stir = {
     m.uSunDisc.value *= 1 - 0.85 * k * day; s.sun.intensity *= 1 - 0.8 * k * day; s.hemi.intensity *= 1 - 0.5 * k * day; const f = U.uFogColor.value, h = U.uFogSun.value; f.r *= q * 0.94; f.g *= q; f.b *= q * 1.08; h.multiplyScalar(q); U.uSunColor.value.copy(s.sun.color).multiplyScalar(s.sun.intensity);
   },
 };
+
+// ---- what the first errands find (Session 3799): Bram's iron in the farm's barn, and the marks in the floor of the ring fort's cellar.
+// Here and not with the farm or the fort, because an ordinary game has neither
+const PALE = 0xd9d4c6;
+let iron = null, marks = null, spots = false;
+/* six bars, tied in two places with wire, on the barn's floor */
+function bars() {
+  const M = new Mesher(3799), [x, z] = farmAt(...IRON_AT), y = heightAt(x, z), W = 1.15, c = Math.cos(W), s = Math.sin(W);
+  for (let i = 0; i < 6; i++) { const r = i < 3 ? 0 : i < 5 ? 1 : 2, o = (i < 3 ? i - 1 : i < 5 ? i - 3.5 : 0) * 0.075, l = (i * 0.37 % 1 - 0.5) * 0.08; M.ink([0x54565c, 0x4a4b50, 0x5e5a56][i % 3], SURF.plain, 0.12).box(x + c * l + s * o, y + 0.04 + r * 0.066, z - s * l + c * o, 0.48, 0.032, 0.032, W, 0.9); }
+  M.ink(0x2a2622, SURF.plain, 0.05); for (const l of [-0.28, 0.3]) M.box(x + c * l, y + 0.1, z - s * l, 0.012, 0.105, 0.13, W, 0.9);
+  const m = M.mesh('act:iron'); G.scene.add(m); return { m, x, z };
+}
+/* the marks: a ring of signs, each an upright stroke with two or three across it, cut down through the dirt to white stone, a line round
+   them on either side, and the dust of the cutting swept to one side and left */
+function cuts() {
+  const C = RATH.chamber, F = RATH.F - RATH.deep, M = new Mesher(3800), cx = C.x - 0.55, cz = C.z, R = 1.28, n = 17, rnd = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
+  M.ink(PALE, SURF.plain, 0.1); const bar = (u, v, a, len, w = 0.013) => { const ca = Math.cos(a), sa = Math.sin(a); return [cx + sa * (R + v) + ca * u, cz + ca * (R + v) - sa * u, len, w]; };
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2; { const [x, z, l, w] = bar((rnd(i, 1) - 0.5) * 0.07, 0, a, 0.17); M.box(x, F + 0.004, z, w, 0.006, l, a, 1.1); }
+    const k = 2 + (rnd(i, 2) > 0.5); for (let j = 0; j < k; j++) { const [x, z, l, w] = bar((rnd(i, j + 3) - 0.5) * 0.08, -0.11 + 0.24 * rnd(i, j + 6), a, 0.05 + 0.06 * rnd(i, j + 9)); M.box(x, F + 0.004, z, l, 0.006, w, a + (rnd(i, j + 12) - 0.5) * 0.9, 1.1); }
+  }
+  for (const r of [R - 0.25, R + 0.25]) for (let i = 0; i < 40; i++) { if (rnd(i, r * 9) < 0.05) continue; const a = (i + 0.5) / 40 * Math.PI * 2; M.box(cx + Math.sin(a) * r, F + 0.004, cz + Math.cos(a) * r, r * Math.PI / 40, 0.005, 0.009, a, 1.05); }
+  M.ink(0xb9b3a4, SURF.plain, 0.2); for (let i = 0; i < 26; i++) { const a = 2.6 + 1.1 * rnd(i, 20), r = 0.25 + 0.65 * rnd(i, 21), q = 0.03 + 0.07 * rnd(i, 22); M.box(cx + Math.sin(a) * r, F + 0.002, cz + Math.cos(a) * r, q, 0.003 + 0.006 * rnd(i, 24), q * 0.7, rnd(i, 23) * 6, 1); }
+  const m = M.mesh('act:marks'); m.castShadow = false; G.scene.add(m); return m;
+}
+const lies = () => acting() && !count(IRON) && (stage(SPINE.bram) === 10 || stage(SPINE.bram) === 15);
+export function errands() {
+  const on = acting() && G.zone === 'vale' && G.built; if (on && !iron) { iron = bars(); marks = cuts(); }
+  if (iron) { iron.m.visible = !!on && (lies() || stage(SPINE.bram) < 10); marks.visible = !!on; }
+  if (!on || spots) return; spots = true;
+  addSpot({ id: 'act:iron', zone: 'vale', x: iron.x, z: iron.z, r: 1.9, label: 'Take Bram’s iron', when: lies, act: () => { say('pickup', G.player.pos); Steps.iron(); } });
+  addSpot({ id: 'act:marks', zone: 'vale', x: RATH.chamber.x - 0.55, z: RATH.chamber.z, y: RATH.F - RATH.deep, r: 2.0, label: 'Look at the marks', when: () => acting() && stage(SPINE.marks) === 10, act: () => { say('ui_page'); G.emit('note', 'Marks, cut in the floor. They are not letters. The edges are still white.'); Steps.marksSeen(); } });
+}

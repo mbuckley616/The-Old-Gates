@@ -24,6 +24,9 @@ import { LOOKS } from '../actors/folk.js';
 import { SITES, FOLK, TALL } from './layout.js';
 import { heightAt } from './land.js';
 import { GATE2 } from './gate2.js';
+import { RATH } from './rath.js';
+import { FARMSTEAD, farmAt } from './farmstead.js';
+import { ronanStirs, STREET } from '../game/act-one-talk.js';
 import { Mesher, SURF } from './kit.js';
 
 const PI = Math.PI, X = SITES.gate.x, V3 = THREE.Vector3, _a = new V3();
@@ -31,6 +34,8 @@ const PI = Math.PI, X = SITES.gate.x, V3 = THREE.Vector3, _a = new V3();
 const SLIT = { y: 6.2, h: 24, z: -466 };
 const POST = { x: X, z: -460.4, yaw: PI }, ASIDE = { x: X + 5.2, z: -461.4, yaw: PI };
 const RING = { x: GATE2.forge.x, z: GATE2.forge.z, y: GATE2.forge.y };
+/* where Bram's iron lies in the farm's barn, in the farm's own metres */
+export const IRON_AT = [11.6, -7.4];
 const KEEPER = GATE2.ids.boss, WIND = 'leviathan:0';
 const RUN = { x: X - 4.6, z: -445.2, y: 6.25 };   /* the run's stone: on the paving before the door, beside the way, between two of its lamps */
 const STRUCK = { blows: 3, within: 8, reach: 2.6 };   /* so many blows, in so many seconds, are meant */
@@ -118,7 +123,8 @@ export function leave() { if (!acting() || flag(LEAVE)) return; setFlag(LEAVE); 
 function turned() { if (!barred()) return false; const f = folk(); if (foe) return true; f.yaw = f.yawTo(G.player); startTalk('captain', f); return true; }
 /* his talk (game/act-one-talk.js hands it on). The paper is an answer by its own name, and he gives none back: that line is owed */
 const bye = ['Farewell.', null];
-const talk = { root: () => 'hub', nodes: { hub: [() => (barred() ? 'The Crown holds this door. Nobody goes in but by my leave, and I don’t give it.' : 'The Crown holds this door.'), [['Sealed Paper', null, () => barred() && count(PAPER) > 0, leave], bye]] } };
+const RONAN = STREET.ronan[0];
+const talk = { root: () => (ronanStirs() ? 'stirs' : 'hub'), nodes: { stirs: [() => RONAN, [['Sealed Paper', null, () => barred() && count(PAPER) > 0, leave], bye], () => { S.c.met['stirs:ronan'] = true; }], hub: [() => (barred() ? 'The Crown holds this door. Nobody goes in but by my leave, and I don’t give it.' : 'The Crown holds this door.'), [['Sealed Paper', null, () => barred() && count(PAPER) > 0, leave], bye]] } };
 
 // ---- the first ring, in the small gate
 function circle() {
@@ -163,11 +169,21 @@ function spotsOnce() {
 
 /* who is not here while the act is on: the Warden, who is a man outside, and what an opened ring let out at this door, which is shut
    (the hall's dead go by its own guard's flag: world/gatekeepers.js) */
-const keep = (rows) => (acting() ? rows.filter((o) => o.id !== 'warden' && !/^torn:/.test(o.id)) : rows);
+const keep = (rows) => (acting() ? kneeling(rows.filter((o) => o.id !== 'warden' && !/^torn:/.test(o.id))) : rows);
+/* the ring fort's dead, in the act: all of them on their knees toward the great gate, by the compass and through the rock, and a fifth at
+   the foot of the stair with its face to a bare wall, so that the first thing seen down there is one of the dead praying at nothing (Session 3799) */
+const toGate = (x, z) => Math.atan2(-(X - x), -(SLIT.z - z));
+function kneeling(rows) {
+  const out = [], K = RATH.stair, F = { x: K.x + 0.25, z: RATH.line[0][1] + 0.5 }; let last = -1;
+  for (const o of rows) { if (/^rath:[0-3]$/.test(o.id)) { out.push({ ...o, yaw: toGate(o.x, o.z) }); last = out.length - 1; if (o.id === 'rath:3') out.push({ ...o, id: 'rath:4', x: F.x, z: F.z, yaw: toGate(F.x, F.z), lead: false }); } else out.push(o); }
+  return out;
+}
 function tick(dt) {
   tickMan(dt); tickDoor(dt); tickStone(); if (acting()) spotsOnce();
   const on = acting() && G.zone === 'gate2'; if (on && !ring) ring = circle(); if (ring) ring.visible = on;
 }
 G.on('death', (a) => { if (a.id === KEEPER) errand(true); /* (told before the world's row has it) */ }); G.on('quest', errand);
+{ const [x, z] = farmAt(FARMSTEAD.fire.x, FARMSTEAD.fire.z), [ix, iz] = farmAt(...IRON_AT); markAt('act_farm', { x, z }); markAt('act_iron', { x: ix, z: iz }); }
+markAt('act_rath', { x: RATH.stair.x, z: RATH.stair.z }); markAt('act_out', { x: RATH.stair.x, z: RATH.stair.z });
 markAt('act_north', { x: X, z: SLIT.z + 2 }, 'gate', () => spotOf('sigil') || false);   /* and inside, its ring */
 wireAct({ gate: { tick, keep, turned, light, talk } });

@@ -1,10 +1,12 @@
-// What is said in the first act's joined half (Session 3700): Aldwyn, Captain Brynn, and Edna and Brother Oswin in the burned village.
-// EVERY WORD IS MICHAEL'S, from docs/quest_writing.md and the old game's own text (`legacy-final`, js/20-quests.js and 22-dialogue.js),
-// set here as it stood but for the cuts listed in docs/story/act-one-spine.md. Never add a line: where he has none, nobody speaks
-// (`mute`, world/act-one-people.js). A label with no words of its own is a quest's name or a topic of his.
-// While a thing is still to be done its giver says the brief again; when all is done, the last of what he wrote for them.
-import { S, count, flag } from './state.js';
-import { stage } from './quests.js';
+// What is said in the first act (Session 3700; put in its new order by Session 3799, docs/story/act-one-order.md): Bram, Edna, Corwin and
+// the street in the village, Thurstan in Ironhaven, Captain Brynn, and Edna and Brother Oswin in the burned village.
+// THE WORDS ARE NOT WRITTEN HERE. Steps 1 to 4 (`BRAM`, `EDNA`, `CORWIN`, `STREET`) are docs/story/act-one-lines.md node for node, by its
+// own keys (Session 3801: drafts for Michael to mend, most of them his). The rest (`W`) is Michael's, from docs/quest_writing.md and the
+// old game's own text, as it stood but for the cuts listed in docs/story/act-one-spine.md. A line marked OWED is a plain stand-in.
+// A node is [words, answers, what coming to it does, what is seen and not said]; an answer is [label, to, when, does].
+import { G, say } from './ctx.js';
+import { S, ITEMS, count, flag, give } from './state.js';
+import { stage, TALK } from './quests.js';
 import { SPINE, Steps, acting, has, saw } from './act-one.js';
 
 const W = {
@@ -18,17 +20,13 @@ const W = {
   q4r: 'You saw them. Broken — I expected that. But the overwrites you describe are recent. Months, not centuries. Someone is down there working.',
   q4ra: 'On making the bindings fail faster. Which is — to be direct — a catastrophic piece of information. I need to bring this to Lord Caldric tonight. Speak with Captain Brynn at the gatehouse. She’ll have orders for you by morning.',
   q4rb: 'That is the question. I do not have a good answer yet — and I will not guess at one aloud. What I need from you now is the next step. Go to Captain Brynn at the gatehouse. Lord Caldric will be briefed before morning.',
-  q5: 'Aldwyn’s report reached Lord Caldric an hour after you did. Here’s the order, and it’s direct from him: the Vault of the Tide is the least mapped and the most active of the three active sites. Reach the lower floor. Clear eight targets — we need the deeper population thinned enough that Caldric can send a survey team in behind you. Standard rules: clear, don’t chase. Come back.',
+  q5: 'Thurstan’s report reached Lord Caldric an hour after you did. Here’s the order, and it’s direct from him: the Vault of the Tide is the least mapped and the most active of the three active sites. Reach the lower floor. Clear eight targets — we need the deeper population thinned enough that Caldric can send a survey team in behind you. Standard rules: clear, don’t chase. Come back.',
   q5a: 'Good. Speed matters — Lord Caldric wants the survey team in before the week is out.',
   q5b: 'No. But it’s what we have. You’re also what we have. Go.',
-  q5c: 'Because that’s the number at which the floor stays cleared long enough for the surveyors to work. Aldwyn’s count, not mine. I trust it.',
+  q5c: 'Because that’s the number at which the floor stays cleared long enough for the surveyors to work. Thurstan’s count, not mine. I trust it.',
   q5r: 'Clean work. The survey team deploys tomorrow. Here — this belonged to one of Caldric’s sworn men, who no longer needs it. It’ll serve you better than it served him.',
-  q5ra: 'Aldwyn wants to see you. He’s been pulling together everything we’ve learned — something about how the three sites connect. He’ll brief you himself. Don’t keep him waiting.',
-  q5rb: 'Thank Aldwyn. He is the reason I am giving you a house instead of a contract. I prefer contracts. He persuaded me you respond better to trust. We will see if he is right. Go. Brynn will not detain you on your way out.',
-  q6: 'I’ve pieced it together. The sigils in the three sites — Shadows, Embers, Tide — aren’t separate systems. They’re fragments of one binding inscription, split between three anchor points and reinforcing each other. Weaken one, you weaken them all. Someone has been doing exactly that, deliberately, for a long time. I need you to clear twenty more targets from any Ironhaven dungeon — we need the pressure dropped while I put the next move together. Come back when it’s done. What I show you afterwards will change the shape of this.',
-  q6a: 'Good. And — be careful. You’re not just clearing dungeons now. You’re being watched by whoever is doing this, whether we’ve seen them or not.',
-  q6b: 'I have a working theory. I’ll tell you when you return. Not here, not before. Twenty targets first.',
-  q6c: 'I mean what I said. Everything you’ve done so far has been Act One. When you come back, I hand you Act Two. Twenty targets first.',
+  q5ra: 'Thurstan wants to see you. He’s been pulling together everything we’ve learned — something about how the three sites connect. He’ll brief you himself. Don’t keep him waiting.',
+  q5rb: 'Thank Thurstan. He is the reason I am giving you a house instead of a contract. I prefer contracts. He persuaded me you respond better to trust. We will see if he is right. Go. Brynn will not detain you on your way out.',
   q6r: 'It’s done. Good — sit a moment. Here. Wax seal, Royal Mage corps. Don’t ask how I have it. Carry it on you from now on. One other thing, and I want you to hear it plainly. A rider came in from the South Road an hour ago. He says there’s smoke on the horizon — Ashenmoor direction, more than a hearth fire. Probably nothing. Probably a stubble burn run late. But go home first. Before anything else. Check on your people. Then come find me.',
   q6ra: 'Could be a dozen things. Rider wasn’t sure. I wouldn’t send you if I thought you could do more good here tonight. Go see. If it’s nothing, you’ve lost an evening. If it’s something — I’d rather it be you than me who walks into it first.',
   q6rb: 'For later. A name goes with it — I’ll give you the name when you come back and the smoke is explained. Until then, keep the seal pocketed and keep your mouth shut about it. That’s the whole instruction.',
@@ -46,7 +44,7 @@ const W = {
   e2: 'You came back. Good. Iron sword — clean-forged, my own hammer on it. Keep it sharp.',
   e3: 'I won’t offer tea. There isn’t any. Sit anyway.',
   ew: 'You tell me what you saw on the way in and I’ll tell you which of them were ours. Bram went out at the forge. He went out the way he was going to. Corwin got the children into a cart and drove them east — I don’t know if they made the Bealach road before nightfall. Mira and Barnaby and Tom went together up the Ironhaven road. Sera fought. I watched her fight. I didn’t see her after.',
-  ew1: 'I have a guess and Aldwyn has the name. I’ll keep mine to myself tonight. What came to Ashenmoor were the kind of things that come out of the Shadows. More than I’d ever seen. They didn’t come to fight. They came to erase.',
+  ew1: 'I have a guess and Thurstan has the name. I’ll keep mine to myself tonight. What came to Ashenmoor were the kind of things that come out of the Shadows. More than I’d ever seen. They didn’t come to fight. They came to erase.',
   ew2: 'Oh, I was. I walked out of the cottage with my hip broken and sat down against the garden wall and counted the ones I could hear screaming. When I’d counted everyone I knew, I pulled myself back inside and I watched the rest through the window. My hip will mend. The counting won’t.',
   el: 'I told them to go and I told myself I’d follow. I haven’t, yet. My knees were giving before this and they’re giving more now. And I wanted to see the village once more in daylight, whatever state it was in. That’s the honest answer. Everything else is pride.',
   eg: 'Still there. Still open. The gate didn’t close — why would it? What was holding things in is what broke. If you go back through, don’t expect the same dungeon. Whatever he did to the anchors, it shows in the lower floors first. Be careful. I won’t be patching you up this time.',
@@ -61,8 +59,8 @@ const W = {
   eo1: 'Bram. He went out the south side of the forge when they came. I watched him go. I watched him fall. Please — please walk to the forge and tell me what you see. I need to know for certain.',
   eoq: 'Bram. He went out the south side of the forge when they came. I watched him go. I watched him fall. I’ve been sitting with it since the morning. Please — walk to the forge and tell me what you see. I need to hear it said out loud.',
   eoq1: 'Thank you. Be gentle with him if he is what I think he is. And come back to me after.',
-  eh: 'Thank you for going. Bram — no, you don’t have to say it. I watched it from the window. Someone going to him was what I needed. I’ll grieve him. Later. Right now this is what I need you to do. Under that floorboard. No — the one next to the hearth. Yes. Bring it up. That’s the one.\n\nThirty years. I made this rubbing when I was a younger woman than you probably think, and I couldn’t read what was on the wall then and I still can’t. But last summer — last summer someone carved something on the outside of my cottage that matches this. Not the same. Mirrored. Inverted. Like someone who could read it, rewriting it.\n\nTake this to Aldwyn in Ironhaven. Tell him Edna sent it and tell him the mark on my west wall is dated — I haven’t scrubbed it. He’ll know what that means. Go carefully. And take your time getting back.',
-  eh1: 'Good. And — one thing more. Aldwyn has been sitting on a name. He’ll share it with you when he sees what I’ve sent. Don’t press him for it on the road. Wait till you’re in his office with the door shut. That’s a scholar’s conversation, not a market one. Go now.',
+  eh: 'Thank you for going. Bram — no, you don’t have to say it. I watched it from the window. Someone going to him was what I needed. I’ll grieve him. Later. Right now this is what I need you to do. Under that floorboard. No — the one next to the hearth. Yes. Bring it up. That’s the one.\n\nThirty years. I made this rubbing when I was a younger woman than you probably think, and I couldn’t read what was on the wall then and I still can’t. But last summer — last summer someone carved something on the outside of my cottage that matches this. Not the same. Mirrored. Inverted. Like someone who could read it, rewriting it.\n\nTake this to Thurstan in Ironhaven. Tell him Edna sent it and tell him the mark on my west wall is dated — I haven’t scrubbed it. He’ll know what that means. Go carefully. And take your time getting back.',
+  eh1: 'Good. And — one thing more. Thurstan has been sitting on a name. He’ll share it with you when he sees what I’ve sent. Don’t press him for it on the road. Wait till you’re in his office with the door shut. That’s a scholar’s conversation, not a market one. Go now.',
   o1: 'You’re not one of them. I can hear that much. Thank — no. I don’t deserve to say that today.',
   o2: 'Come in, if you’re coming. The door held. It’s the one thing that did.',
   o3: 'You should sit. I won’t get up. I’m sorry. I’ve been trying to and I can’t.',
@@ -72,12 +70,12 @@ const W = {
   of: 'I am not a fighting man. I haven’t been since I was seventeen and I went to the capital and saw what a fighting man actually was, and came home and asked the old priest here to teach me something else. I would have died in the first minute. I would have saved no one. All of that is true. All of that can be true and the shame can still be the shape it is.',
   of1: 'I know. I’ll get to knowing it. Give me time.',
   os: 'I’ll walk to Ironhaven when my legs work. Not tonight. There’s work here first — the people I can find, I will say the words over. I don’t want company for it. It isn’t a brave thing I’m doing. It’s the only thing I know how to do, and it still has to be done.',
-  og: 'I’ve been writing about those sigils for eleven years and I have never been so afraid of them as I have been this afternoon. Whatever he did, it wasn’t a binding being strained. It was a binding being edited. That is a different kind of harm. Tell Aldwyn I said so. He’ll understand what I mean.',
+  og: 'I’ve been writing about those sigils for eleven years and I have never been so afraid of them as I have been this afternoon. Whatever he did, it wasn’t a binding being strained. It was a binding being edited. That is a different kind of harm. Tell Thurstan I said so. He’ll understand what I mean.',
   oe: 'Edna. Edna is alive then. I didn’t know — I heard her cry out near the end and then nothing, and I thought — tell her I’m sorry I wasn’t the one who went out. Tell her that. And tell her I’m alive, and I will come see her when I can walk that far.',
   oe1: 'She knows me. She knows what I am. She’s a better judge of men than the men she judges.',
   oc: 'I’m alive. That’s as much as I can honestly claim today.\n\nEdna — have you seen Edna? I haven’t heard anything from her cottage. I’ve been sitting here imagining and unable to walk that far to know.',
   oc1: 'Thank you. Tell her I’m alive. Tell her I will come to her when I can walk the distance. And tell her I’m sorry I wasn’t the one who went out.',
-  aldwyn: () => `Welcome to Ironhaven, ${S.c.name || 'Wanderer'}. Aldwyn — the Royal Herald, in such capacity as the Reach still has need of one. Do come in. There’s tea, of a sort.`,
+  aldwyn: () => `Welcome to Ironhaven, ${S.c.name || 'Wanderer'}. Thurstan — the Royal Herald, in such capacity as the Reach still has need of one. Do come in. There’s tea, of a sort.`,
   brynn: () => `Brynn. Captain of the Gatehouse. I’ll log the name, ${S.c.name || 'Wanderer'}. If it turns out to be the wrong one, that’s information too.`,
   bag: 'Wait. What’s that in your bag? — Set it on the desk before the rubbing. Carefully. The bone is fresher than it looks.',
 };
@@ -85,28 +83,125 @@ const bye = ['Farewell.', null], at = (k) => stage(SPINE[k]);
 /* an answer that ends the talk, and one that goes back to what else may be asked */
 const leaf = (text, on) => [text, [bye], on], back = (text, opts) => [text, opts];
 
+
+// ---------------------------------------------------------------- steps 1 to 4, in the village
+const shop = (id, label) => [label, null, () => !G.selling || G.selling(id), () => G.emit('shop', id)], healed = () => { const p = G.player; p.hp = p.hpMax; if (G.fx) G.fx.heal(p); say('heal'); };
+const inHand = () => { const it = ITEMS[S.c.equip.weapon], h = it && it.hand; return h === 'bow' || h === 'staff' || h === 'wand' ? h : 'sword'; }, WORDS = ['none', 'one', 'two', 'three', 'four'], heard = (k) => { S.c.met[k] = true; };
+const BRAM = {
+  first: ['You came down off the crypt hill. Nobody comes down off the crypt hill. They get carried up it. I’ve had the feet end of—\n\nAre you cold?', [['No.', 'hand'], ['I woke up there. I don’t know how I came to it.', 'woke'], ['Where is this?', 'where']], null, 'The hammer stops in the air. He sets it down on the anvil without a sound.'],
+  hand: ['Warm. Right.\n\nI don’t know your face. I’ve been stood here trying to.', [['I woke up there. I don’t know how I came to it.', 'woke'], ['Where is this?', 'where']], null, 'He takes hold of your wrist the way he’d touch iron he wasn’t sure had cooled.'],
+  where: ['Ashenmoor. Last hearth before An Bealach Mór and the north door. My grandfather lit the first forge here and the village grew round it like moss round a stone.', [['I woke up on that hill. I don’t know how I came to it.', 'woke'], ['I’m not cold.', 'hand']]],
+  woke: ['Then you know less than I do, and I know little enough. Edna will want a look at you. That’s her side of it. I only do the carrying.', [['Is that bread for me?', 'ask'], ['What needs doing?', 'ask']], null, 'He cuts a piece of bread, and then another, and forgets to give you either.'],
+  ask: [() => ({ sword: 'That sword was laid on you, was it. Can you use it?', bow: 'They left you a bow. Do you know what to do with it?', staff: 'Is that for walking on, or for the other thing?', wand: 'That stick. Is it the kind that does something?' })[S.c.laid], [['Well enough.', 'errand'], ['I couldn’t tell you. I woke up with it.', 'errand']]],
+  errand: ['There’s four men at the burnt farm, south-west over the fields. One gable and a chimney; you’ll see their smoke. It was a hen, and then it was a sack, and last week they had the iron off my own step, and I stood indoors and let them.\n\nI’m not asking. I’m telling you where they are.', [['I’ll see to them.', 'go', null, Steps.farmGiven], ['Isn’t there a guard for that?', 'crown'], ['Not yet.', null]]],
+  crown: ['There’s Sera, and there’s one of her. And there’s the Crown’s man up at the north door, with all his spears, minding a wall. I walked up and told him. He wrote it down.', [['I’ll see to them.', 'go', null, Steps.farmGiven], ['Not yet.', null]]],
+  go: ['One of them has a bow.\n\nAnd come back on your own feet. I’m tired of that hill.', [bye]],
+  offer: ['They’re still at the burnt farm. So is my iron.', [['I’ll see to them.', 'go', null, Steps.farmGiven], ['Isn’t there a guard for that?', 'crown'], ['Not yet.', null]]],
+  wait: [() => `Four. I’ll know if it’s three. You’re at ${WORDS[S.c.quests.first_blood.n]}, by the look of your sleeves.`, [shop('bram', 'I need better steel.'), bye]],
+  done: [() => ({ sword: 'Four. Hm. You don’t look it.\n\nHere. That’s my work, not my charity — it was owed the moment you walked back.', bow: 'Four. Hm. You don’t look it.\n\nHere. I don’t make bows. This was my father’s, for deer. The heads on the arrows are mine, and it was owed the moment you walked back.', staff: 'Four. Hm. You don’t look it.\n\nHere. That’s my work, not my charity. I don’t understand a staff, so I did the parts I do: a foot on it, and four bars round the head. The marks I left alone. I didn’t like to touch them.', wand: 'Four. Hm. You don’t look it.\n\nHere. That’s my work, not my charity. There’s iron on both ends of it now. What the middle does is between you and the middle.' })[inHand()], [['I’m obliged.', 'hammer'], ['You said you weren’t asking.', 'hammer']], Steps.bramPaid],
+  hammer: ['Take this as well. It’s a forge hammer and it’s never been anything else. But things walk by night. The uncleared, we call them. They’re old mail with nothing left inside to bleed, and an edge only skates on them. Break them.\n\nNow go and see Edna. She won’t take my word for it that you’re alive.', [['I’ll go to her.', null]], Steps.hammerLent],
+  street: ['I’ve asked the council thirty years to take that door seriously.\n\nI’ve left the fire in. I never leave the fire in.', [['What do I do?', 'edna'], ['I’ll leave you to it.', null]], () => heard('bram_street')],
+  edna: ['Go and see Edna. She has waited thirty years to tell somebody something, and I think it’s you.', [['I’ll go to her.', null]]],
+  parting: ['Ironhaven. That’s a long road.\n\nOn your own feet, mind.', [['On my own feet.', 'after'], ['Who was Aldred?', 'aldred']], () => { heard('bram_parting'); give('bread'); }, 'This time he gives you the bread.'],
+  after: ['Forge is hot. Say what you need.', [shop('bram', 'I need better steel.'), ['Who was Aldred?', 'aldred', () => at('merchant') >= 20], ['What is An Bealach Mór?', 'road'], bye]],
+  aldred: ['My father spoke of Aldred. Said he healed three children in this village without asking a coin. Said he had a way of looking at things like he could see through them. I used to think that was just an old man’s exaggeration.', [['And now?', 'now'], ['Thank you.', 'after']]],
+  now: ['Now you’ve walked in here.', [['I’ll get on.', 'after']]],
+  road: ['The great road. West through the wood, and north to Ironhaven. The Crown’s clerks write it “the Ballagh,” because they can’t be bothered with the rest. I can be bothered.', [['Thank you.', 'after']]],
+};
+const EDNA = {
+  look: ['So you’re the one from the hill. Sit down. Look at the window. Now at me.', [['Well?', 'oil']], null, 'She puts two fingers under your jaw, and counts.'],
+  oil: ['You’re alive. I’ll look again tomorrow and see if you still are.\n\nThere’s oil in your hair. Somebody laid you out, and did it properly. It wasn’t me, and in this village it’s always me.\n\nWhat do you remember?', [['A stone, and getting up off it.', 'nothing'], ['Somebody asked me my name.', 'name', () => !!S.c.want]]],
+  nothing: ['Then leave it be. It may come back, and you may wish it hadn’t.', [['What now?', 'early', () => at('bram') < 100], ['What now?', 'send', () => at('bram') >= 100], ['I’m hurt. Can you help?', 'heal']]],
+  name: ['Did you give it?', [['Yes.', 'given'], ['It was a dream.', 'given']]],
+  given: ['I see.\n\nDon’t tell Finn that one. He’ll want it to be a ghost, and he’ll want to go up there.', [['What now?', 'early', () => at('bram') < 100], ['What now?', 'send', () => at('bram') >= 100], ['I’m hurt. Can you help?', 'heal']]],
+  early: ['Bram hasn’t finished with you, and I’ll not have his leavings. Come back when he has.', [['I’m hurt. Can you help?', 'heal'], bye]],
+  heal: ['Hold still. It’s moonwort and it stings; that’s how you know it’s working.', [['Thank you.', null]], healed],
+  send: ['Tom’s sheep won’t graze by the old ring fort. It’s west, in the wood under the scarp. Two stones stand at the gap, and in the middle there’s a stair going down.\n\nSomebody ought to look, and it isn’t going to be these knees.', [['Look for what?', 'what'], ['What is it to you?', 'you'], ['I’ll go.', 'go', null, Steps.rathGiven]]],
+  what: ['If I tell you, you’ll see it.', [['I’ll go.', 'go', null, Steps.rathGiven], ['Not yet.', null]]],
+  you: ['To me? Nothing. I’m asking for Tom.', [['I’ll go.', 'go', null, Steps.rathGiven], ['Not yet.', null]]],
+  go: ['Take a light. And keep your hands off the floor.', [bye]],
+  wait: ['In the trees, under the west scarp. You’d have mud to the knee if you’d been.', [['I’m hurt. Can you help?', 'heal'], bye]],
+  back: ['I have eyes. I can see the gate. Tell me what was down there.', [['The dead, on their knees. All of them facing the gate.', 'kneel'], ['You knew.', 'knew']]],
+  knew: ['I was afraid of it. That isn’t knowing. What was down there?', [['The dead, on their knees. All of them facing the gate.', 'kneel']]],
+  kneel: ['And in the floor. Was there anything in the floor?', [['Marks. Not letters. Cut this year.', 'show']], null, 'She sits down.'],
+  show: ['Like this?', [['Like that.', 'confess'], ['What is that?', 'confess']], null, 'She is a while at the hearth, with her back to you. She comes back with a folded paper, black with charcoal.'],
+  confess: ['My knees are bad and I will not say this twice.\n\nThirty years ago I went into all three of the doors in this country, because I was young and nothing had ever hurt me. Nobody stood guard on them then. In the deep of the small one, in the Deepwood, there is a ring of marks cut in the floor. Not letters. I read four tongues and it was none of them, and it was certainly writing.\n\nI made a rubbing. I came home. I said nothing, for thirty years, because what would I have said?', [['Why now?', 'why'], ['You could have told Bram.', 'told']]],
+  told: ['Bram would have gone up there with a hammer. I had only just got him well.', [['Why now?', 'why']]],
+  why: ['Because the sheep won’t graze, and the dead walk by night, and it is getting worse faster. And because I am too old to go and look.\n\nYou’ve seen one this year. All I have is a drawing. Wait while I write.', [['(You wait.)', 'account']]],
+  account: ['There. Four pages. The rubbing stays with me.\n\nThis goes to Corwin, at the east edge by the fields. He is not what he sells himself as. He’ll know where it should go — and you’ll tell him exactly what you saw down there, because he will know anyway.', [['I’ll take it to him.', 'ring']], Steps.account, 'She writes for a long time, and crosses nothing out.'],
+  ring: ['If he sends you to Ironhaven, the small door is beside the road. Go in. Tell me whether the marks are still as I drew them.\n\nThere is a keeper before the ring; there always was. I got past it by being twenty-two. You’ll have to manage some other way.', [['I’ll go and look.', null], ['And if they aren’t?', 'arent']], Steps.ringAsked],
+  arent: ['Then I kept quiet too long. Go on, before I think about it.', [bye]],
+  after: ['Thirty years. I keep saying it. Go on — Corwin’s waiting, and I’ve a hip to rest.', [['I’m hurt. Can you help?', 'heal'], bye]],
+  parting: ['Tomorrow, I said. Look at the window. Now at me.\n\nStill alive. Go on, then.', [['I’m hurt. Can you help?', 'heal'], bye]],
+};
+const CORWIN = {
+  first: ['A customer who walks out of a crypt. I do get the interesting ones.\n\nCorwin. I buy, I sell, I mind my own business and a little of everyone else’s.', [['I’ve something from Edna.', 'account', () => at('merchant') === 10 && count('edna_account')], shop('corwin', 'What do you sell?'), bye]],
+  account: ['Edna wrote it down. Thirty years late and four pages long; that’s Edna.\n\nThey want the Crown sent for, up the street. The Crown won’t read four pages. There is a man in Ironhaven named Thurstan who will. He keeps the Royal Herald’s rolls, and several other things. He will want this. He will want you.', [['What am I walking into?', 'aldred'], ['You’re not coming?', 'staying']]],
+  staying: ['The wagon’s packed, if that’s what you’re looking at. The wagon is always packed.\n\nNo. I’ll stay a while.', [['What am I walking into?', 'aldred']]],
+  aldred: ['You’ll pass a man in marble, in the King’s Square. You must be the one soul in this country who needs telling, so: Aldred. He healed the sick and wouldn’t take their money, and half the boys in Ironhaven are named for him.\n\nAsk Thurstan where he went after. Don’t say it loudly. And don’t say it in the square.', [['After what?', 'who'], ['I’ll go.', 'go']]],
+  who: ['After the part they carved. He went through a door two hundred and fifty years ago, and by every account I trust, has not finished coming back. Ask Thurstan. He’ll tell you the rest more carefully than I would.', [['I’ll go.', 'go']]],
+  go: ['West first, through the Deepwood, and north after. Everyone sets off north. Everyone comes back and asks me.', [bye], Steps.roadGiven],
+  later: ['Still here? He’s an old man. I shouldn’t leave him long.', [['Tell me again.', 'aldred'], shop('corwin', 'What do you sell?'), bye]],
+};
+export const STREET = {
+  mira: ['There hasn’t been a bird since it started. Listen.', [bye]],
+  tom: ['My sheep are stood with their backs to it. All of them. I went round and counted.', [bye]],
+  finn: [() => `${S.c.name || 'Wanderer'}. Is it meant to do that?`, [['I don’t know.', null], ['Go indoors, Finn.', null]]],
+  sera: ['I told them all to go inside. Somebody asked me what from.', [bye]],
+  oswin: ['I came out to write down the hour. I have the book here. I have not written the hour.', [bye]],
+  barnaby: ['Somebody tried to buy every candle I have. I said no. I don’t know why I said no.', [bye]],
+  nessa: ['There’s stew. It’s free. Will one of you please come in and eat it.', [bye]],
+  ronan: ['It hasn’t opened. That’s all I can tell you, and you can tell them that. It hasn’t opened.', [bye]],
+  sheep: ['They get as far as the bank and stop. Dog too. So I stopped taking them. Edna’s the first who’s asked.', [bye]],
+};
+/* OWED: all four are down and what they took from him is not in your pack yet */
+BRAM.iron = ['Four. That’s the farm quiet, then. And my iron? It’ll be in what’s left of the barn. They’d not have carried it far.', [shop('bram', 'I need better steel.'), bye]];
+/* told of the ring in the small gate. His own words for it (`T.edna`, game/quests.js), without the account she has already written */
+EDNA.mended = ['You mended it.\n\nI stood in front of that ring at twenty-two and did not know it could be mended. I thought it was a thing you looked at. Thirty years.\n\nNo — don’t say anything kind. Take this, and this.', [['It noticed me, Edna.', 'noticed'], ['Farewell.', null]], () => Steps.ringTold()];
+EDNA.taken = ['The marks are changed. Don’t tell me they aren’t; I can see the sky from here.\n\nYou took from it. I won’t say I wouldn’t have, at twenty-two. I will say I’m glad I didn’t know how.\n\nSit. Take what you’re owed.', [['It noticed me, Edna.', 'noticed'], ['Farewell.', null]], () => Steps.ringTold()];
+EDNA.noticed = ['Something did. I felt it in my teeth from here.', [bye]];
+{ const T = CORWIN.account[0]; CORWIN.account[0] = () => (flag('torn') ? T.replace('that’s Edna.\n\n', 'that’s Edna.\n\nAnd you’ve been at the ring yourself — no, don’t; I can smell it on you like smoke. That will make you very interesting to one or two people, and I’d take care which of them finds you first.\n\n') : T); }
+/* the ordinary game's trees underneath them: Corwin's strongbox, and in the street whatever each has for you besides the one line */
+const lead = () => at('bram') < 100, gone = () => at('merchant') >= 20, stirs = () => G.act.stirring() === 2;
+const VILLAGE = {
+  bram: { root: () => { const s = at('bram'); return !S.c.met.bram ? 'first' : !s ? 'offer' : s === 10 ? 'wait' : s === 15 ? 'iron' : s === 20 ? 'done' : !S.c.met.bram_hammer ? 'hammer' : stirs() && !S.c.met.bram_street ? 'street' : gone() && !S.c.met.bram_parting ? 'parting' : 'after'; }, nodes: BRAM },
+  edna: { root: () => { const s = at('marks'), r = at('ring'); return !S.c.met.edna ? 'look' : lead() ? 'early' : s < 10 ? 'send' : s < 20 ? 'wait' : s === 20 ? 'back' : !r ? 'ring' : r === 30 ? (S.w.sigil === 'tear' ? 'taken' : 'mended') : gone() ? 'parting' : 'after'; }, nodes: EDNA },
+  corwin: { root: () => (!S.c.met.corwin ? 'first' : at('merchant') === 10 && count('edna_account') ? 'account' : gone() ? 'later' : 'hub'), nodes: { ...TALK.corwin.nodes, ...CORWIN } },
+};
+CORWIN.later[1].splice(1, 0, ...TALK.corwin.nodes.hub[1].filter((o) => o[1] === 'box' || o[1] === 'boxBack')); VILLAGE.corwin.nodes.later = CORWIN.later;
+{ const t = TALK.tom, ask = ['Edna says your sheep won’t graze by the ring fort.', 'sheep', () => at('marks') === 10], nodes = { sheep: STREET.sheep }; for (const k in t.nodes) nodes[k] = [t.nodes[k][0], [ask, ...t.nodes[k][1]], ...t.nodes[k].slice(2)]; VILLAGE.tom = { root: () => t.root(), nodes }; }
+/* one line each while it burns, and after it whatever they have at any other time */
+const once = (id) => ({ root: () => 'hub', nodes: { hub: [...STREET[id].slice(0, 2), () => heard('stirs:' + id)] } });
+const OUT = {}; for (const id in STREET) if (id !== 'sheep' && id !== 'ronan') OUT[id] = once(id);
+/* the soldier at the great door has his own file (world/act-gate.js), which asks for this line first */
+export const ronanStirs = () => (stirs() && !S.c.met['stirs:ronan']);
+export { heard };
+
+// ---------------------------------------------------------------- steps 6 and 9, and the second act's captain
 const crypt = [['I’ll report back with what I see.', 'q4a', null, Steps.toCrypt], ['What exactly am I looking for?', 'q4b', null, Steps.toCrypt], ['And if the builders are still around?', 'q4c', null, Steps.toCrypt]];
 const vault = [['Understood. Eight on the lower floor.', 'q5a', null, Steps.toVault], ['Is a survey team going to be enough?', 'q5b', null, Steps.toVault], ['Why eight?', 'q5c', null, Steps.toVault]];
-const twenty = [['Twenty targets. I’ll handle it.', 'q6a', null, Steps.toTwenty], ['Who is the ‘someone’ doing this?', 'q6b', null, Steps.toTwenty], ['What do you mean, ‘change the shape of this’?', 'q6c', null, Steps.toTwenty]];
 const smoke = [['Smoke. From Ashenmoor.', 'q6ra'], ['What’s the seal for?', 'q6rb'], ['And the person behind all this?', 'q6rc'], ['I’ll head home.', 'q6rd']];
 const rest = [['I’ll rest, then.', 'resta'], ['Where’s Edna now?', 'restb']];
 export const TALKS = {
-  aldwyn: { root: () => (at('home') >= 100 ? 'rest' : at('home') === 50 ? (count('faolchu_mark') ? 'bag' : 'rub') : at('home') >= 10 ? 'q6ra' : at('stone') === 20 ? 'q6r' : at('stone') >= 5 ? 'q6' : at('order') >= 5 || at('crypt') >= 100 ? 'q4ra' : at('crypt') === 20 ? 'q4r' : at('crypt') >= 5 ? 'q4' : 'hello'), nodes: {
+  thurstan: { root: () => (at('home') >= 100 ? 'rest' : at('home') === 50 ? (count('faolchu_mark') ? 'bag' : 'rub') : at('home') >= 45 ? 'notyet' : at('home') >= 10 ? 'q6ra' : at('crypt') === 20 ? 'q4r' : at('crypt') >= 5 ? 'q4' : 'hello'), nodes: {
     hello: [W.aldwyn, [['Tell him about Edna’s sigils.', 'q3a', () => at('merchant') === 20], bye]],
     /* told of here, and his work given in the same breath */
     q3a: [W.q3a, [['What do you mean, ‘failing’?', 'q3b', null, Steps.marksTold], ['You’ve been sitting on this for two years?', 'q3c', null, Steps.marksTold], ['I’ll come back when I’m ready.', null]]],
     q3b: [W.q3b, [['The Crypt of Embers', 'q4'], bye]], q3c: [W.q3c, [['The Crypt of Embers', 'q4'], bye]],
     q4: [W.q4, crypt], q4a: leaf(W.q4a), q4b: leaf(W.q4b), q4c: leaf(W.q4c),
-    q4r: [W.q4r, [['Working on what?', 'q4ra', null, Steps.cryptTold], ['Who would be down there working?', 'q4rb', null, Steps.cryptTold]]], q4ra: leaf(W.q4ra), q4rb: leaf(W.q4rb),
-    q6: [W.q6, twenty], q6a: leaf(W.q6a), q6b: leaf(W.q6b), q6c: leaf(W.q6c),
+    q4r: [W.q4r, [['Working on what?', 'q4ra'], ['Who would be down there working?', 'q4rb']]], q4ra: [W.q4ra, [['And Ashenmoor?', 'proof']]], q4rb: [W.q4rb, [['And Ashenmoor?', 'proof']]],
+    /* OWED: he has his proof, the village has its help, and the paper is your leave for the great gate */
+    proof: ['You have done what I could not get done in two years. Lord Caldric will have it tonight, and Ashenmoor will have its help: he owes it that much, and now he can be told so.\n\nThis is his leave for you to go in at the great gate, sealed. Captain Ronan will know the seal.', [['Then I’ll go back with it.', 'q6r']]],
     /* the seal, and the smoke. He says it whole before anything is given; whichever is asked first, the village has burned */
-    q6r: [W.q6r, smoke.map(([l, n]) => [l, n, null, Steps.sentHome])], q6ra: [W.q6ra, smoke.slice(1)], q6rb: [W.q6rb, [smoke[0], smoke[2], smoke[3]]], q6rc: [W.q6rc, [smoke[0], smoke[1], smoke[3]]], q6rd: leaf(W.q6rd),
+    q6r: [W.q6r, smoke.map(([l, n]) => [l, n, null, Steps.cryptTold])], q6ra: [W.q6ra, smoke.slice(1)], q6rb: [W.q6rb, [smoke[0], smoke[2], smoke[3]]], q6rc: [W.q6rc, [smoke[0], smoke[1], smoke[3]]], q6rd: leaf(W.q6rd),
+    /* OWED: come back with the rubbing before the great gate has been climbed */
+    notyet: ['You have the paper, and the gate is still burning over their heads. That first. Bring me what you have when you can sit down with it.', [bye]],
     bag: [W.bag, [['I took it out of the ash.', 'mark']]], mark: [W.mark, [['Edna’s rubbing. Here.', 'rub']]],
     rub: [W.rub, [['Is this enough to move on him?', 'ruba'], ['Aldred, then. That’s the name.', 'rubb']]], ruba: [W.ruba, [['The desk.', 'desk']]], rubb: [W.rubb, [['The desk.', 'desk']]],
     desk: leaf(W.desk, Steps.commission),
     rest: [W.rest, [...rest, bye]], resta: [W.resta, [rest[1], bye]], restb: [W.restb, [rest[0], bye]],
   } },
-  brynn: { root: () => (at('order') === 20 ? 'q5r' : at('order') >= 5 && at('order') < 100 ? (S.c.met.act_brynn ? 'q5' : 'hello') : at('order') >= 100 && at('stone') < 10 ? 'q5ra' : 'hello'), nodes: {
+  brynn: { root: () => (at('order') === 20 ? 'q5r' : at('order') >= 5 && at('order') < 100 ? (S.c.met.act_brynn ? 'q5' : 'hello') : at('order') >= 100 ? 'q5ra' : 'hello'), nodes: {
     hello: [W.brynn, [['Lord Caldric’s Commission', 'q5', () => at('order') >= 5 && at('order') < 20], bye]],
     q5: [W.q5, vault], q5a: leaf(W.q5a), q5b: leaf(W.q5b), q5c: leaf(W.q5c),
     q5r: [W.q5r, [['What comes next?', 'q5ra', null, Steps.vaultTold], ['My thanks, Captain.', 'q5rb', null, Steps.vaultTold]]], q5ra: leaf(W.q5ra), q5rb: leaf(W.q5rb),
@@ -121,17 +216,19 @@ const E = [
   ['Brother Oswin is alive. He’s in the oratory.', 'eo', () => open() && has('oswin') && !has('bram')],
   ['What else do you need, Edna?', () => (has('bram') ? 'ebq' : 'eoq'), () => open() && has('bram') !== has('oswin')],
   ['What do you need from me, Edna?', 'eask', () => open() && !has('bram') && !has('oswin')],
-  ['What happened here?', 'ew'], ['Why didn’t you leave with the others?', 'el'], ['What about the old gate?', 'eg'], ['Take care of yourself, Edna.', null]];
+  ['About the ring in the small gate.', () => (S.w.sigil === 'tear' ? 'taken' : 'mended'), () => at('ring') === 30], ['What happened here?', 'ew'], ['Why didn’t you leave with the others?', 'el'], ['What about the old gate?', 'eg'], ['Take care of yourself, Edna.', null]];
 const O = [
   ['Edna sent me to check on you.', 'oe', () => open() && has('edna')], ['I came to see if you made it.', 'oc', () => open() && !has('edna')],
   ['What happened here?', 'ow'], ['Why didn’t you fight?', 'of'], ['Will you stay here?', 'os'], ['What about the old gate?', 'og'], ['Rest, Brother. I’ll come back.', null]];
+/* (OWED where he has no words for it: the ring told of after the fire) */
 TALKS.edna = { root: () => 'hub', nodes: {
+  mended: [EDNA.mended[0], [['Farewell.', null]], EDNA.mended[2]], taken: [EDNA.taken[0], [['Farewell.', null]], EDNA.taken[2]],
   hub: [one('edna', W.e2, W.e1, W.e3), E, () => saw('edna')],
   eask: [W.eask, [['I’ll go. I’ll come back when I’ve seen them both.', 'eask1'], ['What are you holding?', 'eask2']]], eask1: leaf(W.eask1), eask2: leaf(W.eask2),
   eb: [W.eb, [['What else do you need?', 'eb1']]], eb1: leaf(W.eb1), ebq: [W.ebq, [['I’ll go.', 'ebq1']]], ebq1: leaf(W.ebq1),
   eo: [W.eo, [['What else do you need?', 'eo1']]], eo1: leaf(W.eo1), eoq: [W.eoq, [['I’ll go to the forge.', 'eoq1']]], eoq1: leaf(W.eoq1),
   eh: [W.eh, [['I’ll take it to him. Straight there.', 'eh1', null, Steps.rubbing]]], eh1: leaf(W.eh1),
-  ew: [W.ew, [['Who did this?', 'ew1'], ['You weren’t hurt worse?', 'ew2'], ...E.slice(6)]], ew1: back(W.ew1, E), ew2: back(W.ew2, E), el: back(W.el, E), eg: back(W.eg, E),
+  ew: [W.ew, [['Who did this?', 'ew1'], ['You weren’t hurt worse?', 'ew2'], ...E.slice(7)]], ew1: back(W.ew1, E), ew2: back(W.ew2, E), el: back(W.el, E), eg: back(W.eg, E),
 } };
 TALKS.oswin = { root: () => 'hub', nodes: {
   hub: [one('oswin', W.o2, W.o1, W.o3), O, () => saw('oswin')],
@@ -142,8 +239,9 @@ TALKS.oswin = { root: () => 'hub', nodes: {
 /* whose talk it is, asked by game/quests.js as one begins: null leaves the game's own */
 export function talkFor(id) {
   if (!acting()) return null;
-  if (id === 'act_aldwyn') return TALKS.aldwyn; if (id === 'act_brynn') return TALKS.brynn;
-  return flag('burned') && TALKS[id] ? TALKS[id] : null;
+  if (id === 'act_aldwyn') return TALKS.thurstan; if (id === 'act_brynn') return TALKS.brynn;
+  if (flag('burned')) return TALKS[id] || null;
+  return stirs() && OUT[id] && !S.c.met['stirs:' + id] ? OUT[id] : VILLAGE[id] || null;
 }
 /* whether one of the two of the city has anything to say (world/act-one-people.js: one who has not is not offered) */
-export const speaks = (id) => (id === 'act_aldwyn' ? at('home') < 20 || at('home') >= 50 :  !S.c.met.act_brynn || (at('order') >= 5 && at('stone') < 10));
+export const speaks = (id) => (id === 'act_aldwyn' ? at('home') < 20 || at('home') >= 45 : !S.c.met.act_brynn || at('order') >= 5);
