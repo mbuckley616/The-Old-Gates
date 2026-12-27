@@ -1,6 +1,16 @@
 /* global THREE */
-// Grass as instanced blades in a tile that wraps around the eye: no per-frame work on the CPU, one draw a layer.
+// Grass as instanced blades in a square that wraps around the eye, cut into tiles so that only what bears grass and is looked
+// at is drawn (render/tiles.js; Session 3747).
 import { U, lambert, GRASS_TINT } from './shared.js';
+import { Tiles, Growth } from './tiles.js';
+import * as Land from '../world/land.js';
+
+// does a blade stand anywhere in this square? What the shader below asks of the first mask, of every metre of it
+const GREEN = new Growth((x, z, w) => {
+  if (Math.max(-x - w, x, -z - w, z) > 1023) return false;
+  for (let j = -1; j <= w + 1; j++) for (let i = -1; i <= w + 1; i++) if (Land.maskAt(x + i, z + j, 0) + Land.maskAt(x + i, z + j, 1) * 1.4 < 0.67) { for (let v = 0; v <= w; v += 2) for (let u = 0; u <= w; u += 2) if (Land.heightAt(x + u, z + v) > 0.3) return true; return false; }
+  return false;
+}, () => Land.region().id + (U.maskA.value ? U.maskA.value.version : 0));
 
 function bladeGeo(segs) {
   const pos = [], idx = [];
@@ -72,7 +82,7 @@ vGCol = mix(vGCol, vGCol * 1.3 + vec3(0.05, 0.052, 0.02), lring.y * 0.65 * (0.3 
 
 function layer(count, S, H, W, inner, segs, seed) {
   const b = bladeGeo(segs);
-  const geo = new THREE.InstancedBufferGeometry();
+  const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(b.pos, 3));
   geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(b.pos.length), 3));
   geo.setIndex(b.idx);
@@ -80,8 +90,6 @@ function layer(count, S, H, W, inner, segs, seed) {
   let s = seed >>> 0;
   const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
   for (let i = 0; i < count; i++) { cells[i * 4] = rnd() * S; cells[i * 4 + 1] = rnd() * S; cells[i * 4 + 2] = rnd(); cells[i * 4 + 3] = rnd(); }
-  geo.setAttribute('aCell', new THREE.InstancedBufferAttribute(cells, 4));
-  geo.instanceCount = count;
   const u = { uGCam: { value: new THREE.Vector2() }, uGS: { value: S }, uGH: { value: H }, uGW: { value: W }, uGInner: { value: inner } };
   const mat = lambert({ side: THREE.DoubleSide }, {
     key: 'grass', uniforms: u, vpars: VPARS, vnormal: VNORMAL, vmain: 'transformed = gp;',
@@ -90,10 +98,7 @@ function layer(count, S, H, W, inner, segs, seed) {
     fnormal: 'normal = normalize((viewMatrix * vec4(vGN, 0.0)).xyz);',
     flight: `{ vec3 Vd = normalize(vWPos - cameraPosition); float tr = pow(max(dot(Vd, uSunDir), 0.0), 3.0); outgoingLight += vGCol * uSunColor * tr * 0.2 * vGT; }`,
   });
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
-  mesh.userData.u = u;
-  return mesh;
+  const T = new Tiles({ name: 'grass', geo, cells, S, mat, reach: 0.5 * S, tall: 2.2, growth: GREEN }); T.u = u; return T;
 }
 
 export class Grass {
@@ -103,8 +108,8 @@ export class Grass {
       layer(Math.round(150000 * quality), 46, 0.42, 0.07, 0, 3, 7),
       layer(Math.round(80000 * quality), 170, 0.5, 0.2, 17, 2, 99),
     ];
-    for (const l of this.layers) this.group.add(l);
+    for (const l of this.layers) this.group.add(l.group);
     scene.add(this.group);
   }
-  update(cam) { for (const l of this.layers) l.userData.u.uGCam.value.set(cam.position.x, cam.position.z); }
+  update(cam) { const { x, y, z } = cam.position; for (const l of this.layers) { l.u.uGCam.value.set(x, z); l.update(x, y, z); } }
 }

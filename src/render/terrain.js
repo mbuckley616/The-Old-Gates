@@ -436,6 +436,11 @@ function indexFor(n) {
   return (indexCache[n] = new THREE.BufferAttribute(new Uint16Array(idx), 1));
 }
 
+function joined(L) {
+  const g = new THREE.BufferGeometry(), V = L[0].attributes.position.count, I = L[0].index.count, P = new Float32Array(V * 3 * L.length), N = new Float32Array(V * 3 * L.length), X = new (V * L.length > 65535 ? Uint32Array : Uint16Array)(I * L.length);
+  L.forEach((q, k) => { P.set(q.attributes.position.array, V * 3 * k); N.set(q.attributes.normal.array, V * 3 * k); const a = q.index.array; for (let i = 0; i < I; i++) X[I * k + i] = a[i] + V * k; });
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setIndex(new THREE.BufferAttribute(X, 1)); g.computeBoundingSphere(); return g;
+}
 function chunkGeo(cx, cz, lod) {
   const step = STEPS[lod], n = (CH / Land.RES) / step, w = n + 1, H = Land.heightGrid(), GN = Land.N;
   const i0 = cx * (CH / Land.RES), j0 = cz * (CH / Land.RES);
@@ -598,10 +603,24 @@ export class Terrain {
     scene.add(this.group);
     this.lastX = 1e9; this.lastZ = 1e9;
   }
+  /* Chunks that lie side by side at one coarse step are drawn as one (Session 3747): four by four where all sixteen are at one of the two
+     coarsest, else two by two at any but the finest. The same triangles in a third of the draws: a high place looked out over a hundred and
+     fifty chunks. A block is made the first time it is wanted and kept with the chunks it is of */
+  blocks() {
+    for (const m of this.whole || []) m.visible = false; this.whole = []; for (const c of this.chunks) c.mesh.visible = true;
+    const B = this.block || (this.block = new Map()), at = (x, z) => this.chunks[z * CN + x];
+    for (const w of [4, 2]) for (let cz = 0; cz < CN; cz += w) for (let cx = 0; cx < CN; cx += w) {
+      const lod = at(cx, cz).lod; if (lod < (w === 4 ? 2 : 1)) continue; const set = []; for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) { const c = at(cx + i, cz + j); if (c.lod === lod && c.mesh.visible) set.push(c); } if (set.length < w * w) continue;
+      const key = w + ':' + cx + ':' + cz + ':' + lod; let m = B.get(key);
+      if (!m) { m = new THREE.Mesh(joined(set.map((c) => c.geos[lod])), this.mat); m.receiveShadow = true; m.matrixAutoUpdate = false; this.group.add(m); B.set(key, m); }
+      m.material = this.mat; m.visible = true; this.whole.push(m); for (const c of set) c.mesh.visible = false;
+    }
+  }
+  unblock() { for (const m of (this.block || new Map()).values()) { this.group.remove(m); m.geometry.dispose(); } this.block = null; this.whole = []; for (const c of this.chunks) c.mesh.visible = true; }
   /* another region has been loaded (world/land.js, `use`): every chunk is cut again from its heights, coarsest first as
      at the start, and the backdrop with them. The meshes stay; what they were cut from before is let go (Session 3331) */
   rebuild() {
-    const def = Land.region(); this.mat = this.mats[def.id] || (this.mats[def.id] = material(false, def));
+    const def = Land.region(); this.mat = this.mats[def.id] || (this.mats[def.id] = material(false, def)); this.unblock();
     for (const c of this.chunks) {
       for (const g of c.geos) if (g) g.dispose();
       c.geos = [null, null, null, chunkGeo(c.cx, c.cz, 3)]; c.lod = 3; c.mesh.geometry = c.geos[3]; c.mesh.material = this.mat;
@@ -664,6 +683,6 @@ export class Terrain {
       if (!c.geos[lod]) { if (built > 3 && lod > 0) { pending = true; continue; } c.geos[lod] = chunkGeo(c.cx, c.cz, lod); built++; }
       c.mesh.geometry = c.geos[lod]; c.lod = lod;
     }
-    if (pending) this.lastX = 1e9;
+    if (pending) this.lastX = 1e9; else this.blocks();
   }
 }

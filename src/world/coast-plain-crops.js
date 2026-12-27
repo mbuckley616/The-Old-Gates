@@ -9,6 +9,7 @@
    The colours are one function that both halves ask, so nothing changes hue as it changes hands */
 import * as Land from './land.js';
 import { lambert } from '../render/shared.js';
+import { Tiles, Growth } from '../render/tiles.js';
 import { G } from '../game/ctx.js';
 import { rng } from '../core/util.js';
 import { STRIPS, TALL, CROP, outline, kept } from './coast-plain-plan.js';
@@ -88,11 +89,13 @@ function drape() {
 }
 
 /* ---------------- near: the stalks ---------------- */
+/* does anything stand in this square? (a row's stalks are drawn up to half a metre from their place: a metre over) */
+const CORN = new Growth((x, z, w) => { for (let j = -1; j <= w + 1; j++) for (let i = -1; i <= w + 1; i++) { const k = cropAt(x + i, z + j); if (k && k !== 5) return true; } return false; }, () => 'sown');
 const ROWS = [0, 0.6, 0.79, 0.91];
 function stalks(count, S, wide, inner, seed) {
   const p = [], idx = []; for (const y of ROWS) p.push(-0.5, y, 0, 0.5, y, 0); p.push(0, 1, 0); for (let i = 0; i < ROWS.length - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } idx.push(6, 7, 8);
-  const geo = new THREE.InstancedBufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(p.length), 3)); geo.setIndex(idx);
-  const cell = new Float32Array(count * 4), R = rng('coast:plain:stalk' + seed); for (let i = 0; i < count; i++) { cell[i * 4] = R() * S; cell[i * 4 + 1] = R() * S; cell[i * 4 + 2] = R(); cell[i * 4 + 3] = R(); } geo.setAttribute('aCell', new THREE.InstancedBufferAttribute(cell, 4)); geo.instanceCount = count;
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(p.length), 3)); geo.setIndex(idx);
+  const cell = new Float32Array(count * 4), R = rng('coast:plain:stalk' + seed); for (let i = 0; i < count; i++) { cell[i * 4] = R() * S; cell[i * 4 + 1] = R() * S; cell[i * 4 + 2] = R(); cell[i * 4 + 3] = R(); }
   const u = { ...shared(), uGCam: { value: new THREE.Vector2() }, uGS: { value: S }, uGW: { value: wide }, uGInner: { value: inner } };
   const mat = lambert({ side: THREE.DoubleSide }, { key: 'plain-stalks', uniforms: u,
     vpars: `attribute vec4 aCell; uniform sampler2D heightTex; uniform sampler2D normalTex; uniform sampler2D noiseTex; uniform vec2 uGCam; uniform float uGS; uniform float uGW; uniform float uGInner; varying vec3 vGCol; varying vec3 vGN; varying float vGT; ${COLOURS}`,
@@ -119,17 +122,17 @@ if (k > 7.5 && k < 8.5 && t > 0.7) vGCol = aCell.w < 0.4 ? vec3(0.75, 0.6, 0.08)
 if (poppy > 0.5) vGCol = mix(vec3(0.06, 0.12, 0.03), vec3(0.5, 0.03, 0.015), smoothstep(0.85, 0.87, t));`,
     vmain: 'transformed = gp;', fpars: 'varying vec3 vGCol; varying vec3 vGN; varying float vGT;', fcolor: 'diffuseColor.rgb = vGCol * (1.0 - 0.2 * uWet);', fnormal: 'normal = normalize((viewMatrix * vec4(vGN, 0.0)).xyz);',
     flight: '{ vec3 Vd = normalize(vWPos - cameraPosition); float tr = pow(max(dot(Vd, uSunDir), 0.0), 3.0); outgoingLight += vGCol * uSunColor * tr * 0.22 * vGT; }' });
-  const m = new THREE.Mesh(geo, mat); m.name = 'coast:plain:stalks'; m.frustumCulled = false; m.receiveShadow = true; m.matrixAutoUpdate = false; m.visible = false; m.userData = { u, count }; return m;
+  const m = new Tiles({ name: 'coast:plain:stalks', geo, cells: cell, S, mat, reach: 0.5 * S, near: 76, tall: 2, growth: CORN }); m.u = u; m.count = count; return m;
 }
 
 let LAYERS = null;
-export function sow(g) { if (!map.data) draw(); g.add(drape()); LAYERS = [stalks(105000, 40, 0.034, 0, 1), stalks(62000, 150, 0.14, 16, 2)]; LAYERS.forEach((m) => g.add(m)); }
+export function sow(g) { if (!map.data) draw(); g.add(drape()); LAYERS = [stalks(105000, 40, 0.034, 0, 1), stalks(62000, 150, 0.14, 16, 2)]; LAYERS.forEach((m) => g.add(m.group)); }
 /* only where a field is near the eye */
 export function growing() {
   if (!LAYERS) return; const c = G.camera.position; let near = false; const a = (c.x / CELL) | 0, b = (c.z / CELL) | 0;
   if (c.y < 125) for (let i = -3; i <= 3 && !near; i++) for (let j = -3; j <= 3; j++) if (cells.has((a + i) * 1000 + b + j)) { near = true; break; }
   const q = [0.4, 0.7, 1][G.quality === undefined ? 2 : G.quality] || 1;
-  for (const m of LAYERS) { m.visible = near; if (near) { m.userData.u.uGCam.value.set(c.x, c.z); m.geometry.instanceCount = Math.round(m.userData.count * q); } }
+  for (const m of LAYERS) if (near) { m.u.uGCam.value.set(c.x, c.z); m.geometry.instanceCount = Math.round(m.count * q); m.update(c.x, c.y, c.z); } else m.still();
 }
 /* its ground: bare earth under all that stands (the game's own grass keeps off that), grass left in the hay meadows */
 export function tilled(T) {
