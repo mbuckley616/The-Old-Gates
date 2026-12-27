@@ -1,6 +1,37 @@
-/* The Gilded Coast, piece 6: the old town and the great church.
-   Not built yet: laid out empty by Session 3697. What a piece is and what its row may hold: the head of world/coast-parts.js,
-   and docs/regions/gilded-coast-pieces.md.
-   Its ground (x; z): 226 to 480; -30 to 290.
-   The grey stand-ins that are its to replace: old-houses, church */
-export const OLDTOWN = { id: 'oldtown', order: 6, replaces: [] };
+/* The Gilded Coast, piece 6: the old town and the great church (Session 3721). What a piece is and what its row may hold:
+   the head of world/coast-parts.js, and docs/regions/gilded-coast-pieces.md. Its ground (x; z): 226 to 480; -30 to 290.
+   ITS FILES. coast-oldtown-plan.js: the lanes, the squares and the ground under them. -church.js: the church, outside, and
+   the way up it. -things.js: what stands in the squares.
+   THE CHURCH'S DOORS, shut until piece 19 opens them, in the region's x and z: the west ones (322.4, 134) and (322.4, 123 and
+   145), y 52, look west over the parvis; the north and south ones (378, 113.5) and (378, 154.5), y 52 */
+import { polyD, riverD, SOUTH } from './coast-plan.js';
+import { lay } from './coast-kit.js';
+import { pave } from './coast-paving.js';
+import { nearFar } from './ironhaven-outside-kit.js';
+import { mapMark } from './mapmarks.js';
+import { LANES, SQUARES, BOX, land, outside } from './coast-oldtown-plan.js';
+import { church, Holy, AT, LOFT } from './coast-oldtown-church.js';
+import { things } from './coast-oldtown-things.js';
+
+const Q = SQUARES, sq = Object.values(Q), plot = (q) => (q.poly ? { poly: q.poly } : { x: q.x, z: q.z, r: q.r });
+
+function build(g, zone) {
+  const near = new Holy(true, zone), far = new Holy(false, null); church(near); church(far);
+  nearFar(g, 'coast:oldtown:church', [AT.x, AT.y + 25, AT.z], near.mesh('coast:oldtown:church:near'), far.mesh('coast:oldtown:church:far'), 170);
+  lay(g, zone, { id: 'oldtown', look: 'old', ok: (x, z) => x > BOX[0] + 1 && x < 476 && z < BOX[3] - 1 && polyD(x, z, SOUTH) < -1.5 && riverD(x, z) > 44,
+    keep: [[320, 420, 109, 160], [393, 467, 3, 63], ...sq.map(plot)], open: (x, z) => sq.some((q) => outside(q, x, z) < 0),
+    streets: LANES.map((L) => ({ pts: L.pts, wide: L.wide + 0.5, storeys: L.id === 'round' || L.id === 'terrace' ? [2, 3] : [2, 4], width: [5, 7.4], depth: [6.8, 9.2], gap: 0.07, shops: ['cart', 'west'].includes(L.id) ? 0.4 : 0.16, roofs: { side: 0.45, front: 0.36, hip: 0.13, flat: 0.06 } })) });
+  const m = pave(g, zone, { id: 'oldtown', kind: 'sett', within: BOX, steps: 0.3, ways: [...Object.values(Q).map((q) => ({ ...plot(q), kind: 'slab', turn: q.turn || 0 })), { box: [319, 419, 106.5, 161], kind: 'slab' }, ...LANES.map((L) => ({ pts: L.pts, wide: L.wide + 0.3, kind: L.kind, steps: L.ramp ? 9 : 0.3 }))] });
+  build.trouble = m.trouble; const T = things(g, zone);
+  return { lit: [...T.lit], chests: [{ id: 'coast:oldtown:loft', x: AT.x - 41.4, z: AT.z - 14.4, y: LOFT, yaw: Math.PI / 4, reach: 3 }] };
+}
+mapMark('coast', 'The old town', 372, 214, 'land', { small: true });
+
+export const OLDTOWN = {
+  id: 'oldtown', order: 6, replaces: ['old-houses', 'church'], build, land, get trouble() { return build.trouble; },
+  jumps: (kit) => ({
+    'coast-oldtown': { name: 'The Gilded Coast: the old town', what: 'at the edge of the capital’s old town in the afternoon, where two lanes part at a well. Go up by any lane and lose yourself; the church’s towers show the way', hour: 15, zone: 'coast', say: 'Pick a lane and go up.', at: kit.facing(294, 57, 312, 66), setup() { kit.leaper(200); kit.S.c.glide = true; } },
+    'coast-oldtown-church': { name: 'The Gilded Coast: the great church', what: 'before the doors of the great church, late in the afternoon. The doors are shut, but there is a way up to the bells for whoever finds it', hour: 16.6, zone: 'coast', say: 'Find the way up to the bells.', at: kit.facing(303, 134, 330, 134), pitch: 0.3, setup() { kit.leaper(200); kit.S.c.glide = true; } },
+    'coast-oldtown-roofs': { name: 'The Gilded Coast: the old town’s roofs', what: 'up with the bells of the great church, with the whole city below. Jump off and glide, or drop to the roofs and leap from one to the next', hour: 17, zone: 'coast', say: 'Look round, then jump.', at: kit.facing(AT.x - 41, AT.z - 9.6, AT.x - 60, AT.z + 20), y: LOFT, setup() { kit.leaper(200); kit.S.c.glide = true; } },
+  }),
+};
