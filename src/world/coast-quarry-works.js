@@ -103,7 +103,7 @@ export function arch(M, zone, { x, z, y, w, h, s = 1, wings = 0, tall = 0 }) {
   for (const e of [-1, 1]) { M.ink(0x3a3630, SURF.stone, 0.05).box(e * (w + 0.1), h / 2, D(-0.9), 0.1, h / 2, 0.7, 0, 0.8); }
   /* two gates of planks, one off its hinge */
   M.ink(DARK, SURF.wood, 0.1); for (let i = 0; i < 6; i++) M.box(-w + 0.25 + i * 0.42, sp * 0.52, D(-1.2), 0.19, sp * 0.52, 0.06); M.ink(IRON, SURF.plain, 0.05); for (const v of [0.25, 0.8]) M.box(-w + 1.3, sp * v, D(-1.11), 1.3, 0.09, 0.03);
-  zone.box(x - w + 1.3, z - 1.2 * s, 1.3, 0.1, 0, y - 1, y + sp * 1.04);
+  zone.box(x - w + 1.3, z - 1.2 * s, 1.3, 0.1, 0, y - 1, y + sp * 1.04); zone.box(x, z - 1.7 * s, w, 0.1, 0, y - 1, y + h);   /* the half gate, and the dark behind it */
   M.at(0, 0, 0); if (wings) { for (const e of [-1, 1]) { stone(M, null, x + e * (w + T + wings / 2), y - 0.6, z - 0.45 * s, wings / 2, (tall + 0.6) / 2, 0.55); zone.box(x + e * (w + T + wings / 2), z - 0.45 * s, wings / 2, 0.55, 0, y - 1, y + tall); } M.ink(WHITE[3], SURF.stone, 0.05).box(x, y + tall + 0.25, z - 0.4 * s, w + T + wings + 0.2, 0.28, 0.8); M.ink(WHITE[4], SURF.stone, 0.05).box(x, y + (h + tall) / 2 + 0.2, z - 0.55 * s, w + T, (tall - h) / 2 + 0.2, 0.45); }
   for (const e of [-1, 1]) zone.box(x + e * (w + T / 2), z + 0.25 * s, T / 2, 0.75, 0, y - 1, y + h); if (wings) zone.box(x, z - 1.2 * s, w, 0.4, 0, y - 1, y + tall);
 }
