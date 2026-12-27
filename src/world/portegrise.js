@@ -124,6 +124,7 @@ function build(g, zone) {
     M.ink(0x5e6166, SURF.slab, 0.1); face([-H.pass, 0.03, H.hz], [H.pass, 0.03, H.hz], [H.pass, 0.03, -H.hz], [-H.pass, 0.03, -H.hz], [0, 1, 0], 0.8, 0.8, 0.5, 0.5);
     /* the barred doors: two leaves of oak in iron, shut, a beam across them in its brackets; seen through the grille
        from the yard, and filling the arch from the road beyond */
+    GATE.from = M.p.length;   /* the doors and the grille, from here to `to`: they are put by when the gate is open */
     for (const s of [-1, 1]) {
       M.ink(TIMBER_D, SURF.wood, 0.1).box(s * H.pass / 2, crown / 2, H.door, H.pass / 2 - 0.02, crown / 2, 0.11, 0, 0.75);
       for (const y of [0.9, 2.5, 4.0]) for (const z of [-1, 1]) M.ink(IRON, 0, 0.05).box(s * H.pass / 2, y, H.door + z * 0.13, H.pass / 2 - 0.12, 0.07, 0.02, 0, 0.9);
@@ -133,6 +134,7 @@ function build(g, zone) {
     /* the portcullis, down: oak bars shod and bound in iron, a hand's depth inside the yard's face of the arch */
     for (let i = -4; i <= 4; i++) { M.ink(i % 2 ? 0x3b2d20 : 0x43331f, SURF.wood, 0.08).box(i * 0.47, crown / 2 + 0.12, H.port, 0.075, crown / 2 - 0.12, 0.075, 0, 0.8); M.ink(IRON, 0, 0.04).drum(i * 0.47, 0.02, H.port, 0.02, 0.1, 0.24, 4, false); M.ink(IRON, 0, 0.04).box(i * 0.47, 0.34, H.port, 0.085, 0.1, 0.085, 0, 0.9); }
     for (let y = 0.95; y < crown - 0.2; y += 0.85) M.ink(IRON, 0, 0.05).box(0, y, H.port, H.pass - 0.02, 0.06, 0.095, 0, 0.85);
+    GATE.to = M.p.length;
     /* its slot over the arch, and the two chains that hold it */
     M.ink(0x1a1b1e, 0, 0).box(0, crown + 0.02, H.port, H.pass - 0.1, 0.03, 0.14, 0, 1);
     /* a course between the storeys, the room's three slits, the Crown's arms cut over the arch (a gilt bar on crimson, as
@@ -153,7 +155,7 @@ function build(g, zone) {
     merlons(-H.hx, H.hx, -H.hz + 0.25, H.h); merlons(-H.hx, H.hx, H.hz - 0.25, H.h);
     /* solid: the piers, and the whole of the arch from the grille to the far face */
     for (const s of [-1, 1]) box(s * (H.pass + H.hx) / 2, 0, (H.hx - H.pass) / 2, H.hz, -3, H.h);
-    box(0, (H.port + 0.15 - H.hz) / 2, H.pass, (H.port + 0.15 + H.hz) / 2, -3, H.h); box(0, 0, H.pass, H.hz, crown - 0.4, H.h);
+    GATE.solid = box(0, (H.port + 0.15 - H.hz) / 2, H.pass, (H.port + 0.15 + H.hz) / 2, -3, H.h); box(0, 0, H.pass, H.hz, crown - 0.4, H.h);
     floor(0, 0, H.hx, H.hz, H.h);
   }
 
@@ -363,7 +365,7 @@ function build(g, zone) {
   // ---- the chest on the east tower's top, its front to the middle of the floor
   { const [x, z] = at(CHEST.lx, CHEST.lz); out.chests.push({ id: CHEST.id, x, z, yaw: look(1, 0.12), reach: 2 }); }
 
-  const mesh = M.mesh('deepwood:porte-grise'); g.add(mesh);
+  const mesh = M.mesh('deepwood:porte-grise'); g.add(mesh); GATE.mesh = mesh; GATE.open = false; GATE.kept = null;
   post(fires);
   return out;
 }
@@ -440,10 +442,19 @@ export class Sentry extends Actor {
    they come. The line is a plain draft, and no one says it */
 export const SHUT = 'The gate is shut. The portcullis is down, and the doors behind it are barred.';
 let FIRES = [], told = false;
+/* Open, for one who may go north to Ironhaven (game/act-one.js, on its test links alone; Session 3700): the leaves and the grille are
+   drawn at no size and stop nobody. The mesh is one, so their corners are gathered to a point and put back where they were */
+const GATE = { from: 0, to: 0, solid: null, mesh: null, open: false, kept: null };
+function swung() {
+  const want = !!(G.act && G.act.road()), o = GATE; if (want === o.open || !o.mesh) return; o.open = want; o.solid.dead = want;
+  const at = o.mesh.geometry.attributes.position, A = at.array; if (!o.kept) o.kept = A.slice(o.from, o.to);
+  if (want) A.fill(0, o.from, o.to); else A.set(o.kept, o.from); at.needsUpdate = true;
+}
 function tend() {
+  swung();
   const lit = (G.sky.night || 0) > 0.25; for (const f of FIRES) f.zone = lit ? 'deepwood' : 'deepwood:unlit';
   const p = G.player, [lx, lz] = local(p.pos.x, p.pos.z), by = Math.abs(lx) < 2.6 && lz > HOUSE.port && lz < HOUSE.hz + 2.6 && Math.abs(p.pos.y - base) < 1.5;
-  if (by && !told && G.started && !p.dead) { told = true; G.emit('note', SHUT); }
+  if (by && !told && !GATE.open && G.started && !p.dead) { told = true; G.emit('note', SHUT); }
   else if (told && Math.hypot(lx, lz - 4) > 14) told = false;
 }
 function post(fires) {
