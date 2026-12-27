@@ -90,9 +90,9 @@ export const EMPTY = row(Q, Math.PI / 2, {
   id: 'coast-shuthouse', name: 'The Shut House', within: 'Within a house at Portclare', seed: 37314, air: 0.35, door: { x: 398.6, z: 754.7, y: 2.67, yaw: out(-1.56) }, keep: [],
   build(K) {
     lit(K, Q); house(K, { ...Q, damp: 1.45, win: { s: [[-1.4, -0.4, 1.0, 2.1, 'board']], e: [[-0.6, 0.6, 1.0, 2.1, 'shut']] }, winUp: { s: [[-0.5, 0.5, 3.75, 4.6, 'shut']], n: [[-0.45, 0.45, 3.75, 4.6, 'board']] }, ink: P.tar }); hearth(K, 'n', -Q.Z, 0.7, { hw: 0.85, top: Q.h - 0.2, r: 0, fire: false });
-    sheeted(K, 1.0, 0.4, 0, 0.9, 0.5, 0.8, 0); sheeted(K, 0.0, -1.5, 0, 0.34, 0.34, 1.05, 0.4, 0.05); sheeted(K, 1.6, -1.7, 0, 0.34, 0.34, 1.05, -0.5, 0.05); sheeted(K, 2.25, 2.6, 0, 0.35, 0.7, 1.9, 0); K.side('e', Q.X); for (const [x, y, w, h] of [[-2.2, 1.7, 0.3, 0.38], [1.5, 1.75, 0.22, 0.3], [2.1, 1.6, 0.2, 0.2]]) K.pale(x, y, w, h); K.on(0, 0, 0);
+    sheeted(K, 1.0, 0.4, 0, 0.9, 0.5, 0.8, 0); sheeted(K, 0.0, -1.5, 0, 0.34, 0.34, 1.05, 0.4, 0.48); sheeted(K, 1.6, -1.7, 0, 0.34, 0.34, 1.05, -0.5, 0.48); sheeted(K, 2.25, 2.6, 0, 0.35, 0.7, 1.9, 0); K.side('e', Q.X); for (const [x, y, w, h] of [[-2.2, 1.7, 0.3, 0.38], [1.5, 1.75, 0.22, 0.3], [2.1, 1.6, 0.2, 0.2]]) K.pale(x, y, w, h); K.on(0, 0, 0);
     /* upstairs: a bed still made, a cradle under its own small sheet, and what they left */
-    cot(K, 1.9, -2.55, Q.h, 0, P.salt, 0.55); sheeted(K, 0.55, -2.7, Q.h, 0.28, 0.45, 0.55, 0, 0.1); sheeted(K, 2.2, 0.6, Q.h, 0.32, 0.6, 1.2, 0); K.ink(P.red, SURF.wood, 0.05); K.on(0.55, Q.h, -1.5, 0.5); K.b(-0.02, 0.02, 0.05, 0.24, -0.12, 0.12); K.b(-0.1, 0.1, 0.02, 0.05, -0.16, 0.16); K.on(0, 0, 0); K.crate(-0.2, 3.1, Q.h, 0.35, 0.4, 0.1);
+    cot(K, 1.9, -2.55, Q.h, 0, P.salt, 0.55); sheeted(K, 0.55, -2.7, Q.h, 0.28, 0.45, 0.55, 0); sheeted(K, 2.2, 0.6, Q.h, 0.32, 0.6, 1.2, 0); K.ink(P.red, SURF.wood, 0.05); K.on(0.55, Q.h, -1.5, 0.5); K.b(-0.02, 0.02, 0.05, 0.24, -0.12, 0.12); K.b(-0.1, 0.1, 0.02, 0.05, -0.16, 0.16); K.on(0, 0, 0); K.crate(-0.2, 3.1, Q.h, 0.35, 0.4, 0.1);
     K.lamp(0.6, 2.0, 1.8, 0.3, 5); K.lamp(0.6, Q.h + 2.2, -0.5, 0.8, 6); return { chests: [K.chest('shuthouse', 1.2, 3.0, Q.h, 0, { reach: 2 })] };
   },
   doors() {
