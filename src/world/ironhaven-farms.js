@@ -17,6 +17,7 @@ import { Mesher, SURF } from './kit.js';
 import { rng } from '../core/util.js';
 import { G } from '../game/ctx.js';
 import { Horses } from '../actors/horse.js';
+import { region } from './land.js';
 import { mapMark } from './mapmarks.js';
 import { shelter } from './shelter.js';
 import { boat, HULL } from './hamlet.js';
@@ -41,7 +42,8 @@ const TRACKS = [
 ];
 const ROADS = [[[-222, 490], [-196, 440], [-120, 368], [-40, 338], [0, 330]], [[-520, 370], [-680, 180]], [[380, -290], [520, -240], [700, -210], [800, -205]], ...TRACKS.map((t) => t.pts)];
 const toLine = (P, x, z) => { let b = 1e9; for (let i = 0; i < P.length - 1; i++) { const [ax, az] = P[i], dx = P[i + 1][0] - ax, dz = P[i + 1][1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); b = Math.min(b, Math.hypot(x - ax - t * dx, z - az - t * dz)); } return b; };
-const onRoad = (x, z) => ROADS.some((P) => toLine(P, x, z) < 4.2);
+/* (and the roads as the land has them, rounded through their corners: two walls ended on one until Session 3795) */
+let TRUE = null; const onRoad = (x, z) => ROADS.some((P) => toLine(P, x, z) < 4.2) || (TRUE || (TRUE = ['main', 'old', 'north'].map((k) => region().roads[k].map((p) => [p.x, p.z])))).some((P) => toLine(P, x, z) < 3.6);
 /* fields: the land's own six (`FIELDS`, world/ironhaven.js), and three more; `pale` is stubble, with its stooks on it */
 const CROPS = [[[-562, 262], [-496, 272], [-490, 330], [-532, 334]], [[444, -214], [518, -206], [556, -150], [452, -146]]];
 const STUBBLE = [[716, -366], [792, -350], [786, -292], [706, -300]];
@@ -122,7 +124,7 @@ function upturned(K) {
 }
 const west = (K) => {
   const T = THINGS, M = K.M;
-  K.on(-619, 281, 0.7); peats(K, 2.6, 0.95, 1.5, 21); K.on(-640, 288, 0.7); peats(K, 2.1, 0.9, 1.35, 22); K.on(-613, 303.5, 2.26); T.wood(K, 6); K.on(-645, 268, 2.4); peats(K, 1.8, 0.85, 1.2, 24);
+  K.on(-611, 277, 0.7); peats(K, 2.6, 0.95, 1.5, 21); K.on(-640, 288, 0.7); peats(K, 2.1, 0.9, 1.35, 22); K.on(-613, 303.5, 2.26); T.wood(K, 6); K.on(-645, 268, 2.4); peats(K, 1.8, 0.85, 1.2, 24);
   K.on(-606, 316, 0); rick(K, 2.2, 4.1, 41); K.on(-611, 321.5, 1); rick(K, 1.9, 3.6, 42); K.on(-584, 319, 0); rick(K, 2, 3.7, 43); K.on(-592, 303, 0.9); cart(K, 4, 'peat'); K.on(-619.5, 268, 2.3); T.washing(K, 11); K.on(-640, 310, 0.6); T.trough(K); K.on(-616, 293, 0.4); T.churns(K, 3); K.on(-643, 280, 0); T.midden(K, 5); K.on(-619, 258, 2.4); T.kale(K, 14, 4, 2.6);
   hurdles(K, [[-650.5, 318.3], [-655.5, 317.6]], 17); hurdles(K, [[-659, 318], [-656.6, 321.4]], 18);
   cell(K);

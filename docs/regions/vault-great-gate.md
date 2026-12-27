@@ -1,5 +1,7 @@
 # Where is the Vault's great gate? Two drawn, to pick one
 
+**Answered and built** (27 Dec 2026, #3263): he picked C, both, and Session 3788 built it. What follows is the page he chose from; `docs/devlog/3788.md` says what was built.
+
 Michael, 27 Dec 2026: "We need to make the exterior look like an actual great gate. It should have the code-esque etchings
 in it. That also should be more present throughout the vault of the tides. Maybe it's that the gate is actually deeper in
 the vault? Not sure..." So both are drawn (Session 3712), rough, on test links only. The game itself is unchanged.

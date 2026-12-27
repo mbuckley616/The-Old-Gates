@@ -3,7 +3,7 @@
 import { rng } from '../core/util.js';
 import { heightAt } from './land.js';
 import * as L from './coast-plan.js';
-import { lay } from './coast-kit.js';
+import { laySteps } from './coast-kit.js';
 import { wear } from './coast-portclare-wear.js';
 import { C, B, S, WD, Stone, door, pane, sign, yawOf } from './coast-portclare-stone.js';
 import { TOWN, WAYS, APRON, FORT, LOTS, STRIP, poolD, wallD } from './coast-portclare-plan.js';
@@ -13,8 +13,8 @@ export const CHAPEL = { x: 378, z: 713, hx: 8.5, hz: 4.6 }, OFFICE = { x: 434.4,
 export const DOORS = [['inn', 'jug', 424, 676], ['sail loft', 'sail', 470, 646], ['shop', 'fish', 430, 712], ['shop', 'lamp', 384, 660], ['warehouse', 'crate', 432, 746], ['house', 'star', 362, 642], ['house', 'key', 404, 752], ['house', 'gull', 330, 736]];
 let D = null;
 export const quarter = () => D;
-export function buildTown(g, zone) {
-  D = lay(g, zone, { id: 'portclare', look: 'port', bounds: [282, 540, 606, 838], block: 60,
+export function* buildTown(g, zone) {
+  D = yield* laySteps(g, zone, { id: 'portclare', look: 'port', bounds: [282, 540, 606, 838], block: 60,
     ok: (x, z) => L.inPoly(x, z, TOWN) && wallD(x, z) > (z < 640 && x > 352 ? 7.6 : STRIP) && poolD(x, z) > 13.6 && heightAt(x, z) > 2.3,
     keep: [[FORT.x - 24, FORT.x + 24, FORT.z - 24, FORT.z + 30], ...LOTS, [OFFICE.x - 7, OFFICE.x + 14, OFFICE.z - 7.5, OFFICE.z + 8], { poly: [[442, 606], [506, 616], [505, 626.5], [441, 617]] }],
     open: (x, z) => poolD(x, z) < 14,
@@ -22,12 +22,12 @@ export function buildTown(g, zone) {
       { pts: APRON, wide: 14, sides: 'right', look: 'basins', stores: 0.45, storeys: [3, 4], width: [6.5, 9], depth: [8, 11], wash: 0, gap: 0.2 },
       ...WAYS.slice(1).map((w, i) => ({ ...w, gap: i < 6 ? 0.35 : 0.55, shops: 0.12 }))] });
   const M = new Stone(3725, zone), T = new Stone(37251, zone), lit = [];
-  chapel(M, T); office(M, T, lit); rope(M, T);
+  yield; chapel(M, T); office(M, T, lit); rope(M, T); yield;
   /* what is left of the houses that stood on the empty plots: a course or two of their walls */
   const R = rng(37252); M.ink(C.dark, B, 0.1); for (const [x0, x1, z0, z1] of LOTS.slice(1)) for (let x = x0 + 3; x < x1 - 5; x += 8.5) for (let z = z0 + 2.5; z < z1 - 6; z += 9.5) for (const [a, b, hx, hz] of [[3.4, 0, 3.4, 0.28], [0, 3.6, 0.28, 3.6], [6.8, 3, 0.28, 3]]) { if (R() < 0.25) continue; const y = heightAt(x + a, z + b); M.block(x + a, y - 1.2, y + R.range(0.2, 0.6), z + b, hx * R.range(0.6, 1), hz * R.range(0.6, 1), 0); }
   const doors = DOORS.map(([what, pic, x, z]) => { let b = null, d = 1e9; for (const h of D.houses) { const q = Math.hypot(h.x - x, h.z - z); if (q < d && !h.taken) { d = q; b = h; } } if (!b) return null; b.taken = what; const side = b.w / 2 - 0.45, y = b.F + Math.min(b.sy[1], 3.4) - 0.1, f = b.d / 2 + (b.zs[0] || 0); sign(T, b.x + side * b.cs + f * b.sn, y, b.z - side * b.sn + f * b.cs, b.yaw - Math.PI / 2, pic); return [what, b.id, Math.round(b.x), Math.round(b.z)]; });
   const worn = wear(T, D);
-  g.add(M.done('coast:portclare:town'), T.done('coast:portclare:town:things', true));
+  yield; g.add(M.done('coast:portclare:town'), T.done('coast:portclare:town:things', true));
   return { D, doors, lit, worn };
 }
 /* a pitched roof one can stand on: along `yaw`, half-length a, half-width b */

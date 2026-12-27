@@ -93,5 +93,5 @@ export class Mason {
     this.zone.box(x, z, 0.2, 0.2, 0, y - 0.3, y + 0.4); this.zone.circle(x, z, 0.09, y, y + h + 0.5); this.lamps.push({ x, y: y + h + 0.1, z }); return this;
   }
   lamps = [];
-  meshes(name) { const m = {}; for (const [k, n] of [['s', 'stone'], ['t', 'stair'], ['p', 'paving'], ['v', 'green'], ['d', 'fine'], ['f', 'far']]) { m[k] = this[k].mesh(name + ':' + n); m[k].material = k === 'v' ? greenMaterial() : k === 's' ? ashlarMaterial() : kitMaterial(); } return m; }
+  *meshes(name) { const m = {}; for (const [k, n] of [['s', 'stone'], ['t', 'stair'], ['p', 'paving'], ['v', 'green'], ['d', 'fine'], ['f', 'far']]) { yield; m[k] = this[k].mesh(name + ':' + n); m[k].material = k === 'v' ? greenMaterial() : k === 's' ? ashlarMaterial() : kitMaterial(); } return m; }
 }

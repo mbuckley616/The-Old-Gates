@@ -75,7 +75,7 @@ export function frame(M, zone, tops, x, y, z, yaw = 0) {
    one above it over its knees; `hz` half its span at the eaves `e`, `over` how far the eaves stand out */
 export function pitched(K, x0, x1, zc, hz, e, rise, over, layer = 'roof', steps = 5) {
   const h = (z) => e + rise * (1 - Math.abs(z - zc) / hz); K.top(layer, x0, x1, zc - hz - over, zc + hz + over, (x, z) => h(z));
-  for (let i = 0; i < steps; i++) { const w = (hz + over) * (1 - i / steps), y1 = h(zc + w); K.solid(x0, x1, i ? y1 - rise / steps - 0.6 : y1 - 0.35, y1, zc - w, zc + w); }
+  for (let i = 0; i < steps; i++) { const w = (hz + over) * (1 - i / steps), v = (hz + over) * (1 - (i + 1) / steps), y1 = h(zc + w); if (v < 0.01) K.solid(x0, x1, y1 - 0.35, y1, zc - w, zc + w); else for (const s of [-1, 1]) K.solid(x0, x1, y1 - 0.35, y1, s < 0 ? zc - w : zc + v, s < 0 ? zc - v : zc + w); }   /* two strips a step, never one box from eaves to eaves: that was a ceiling at the eaves' height, right across an open shed (Session 3795) */
   return h;
 }
 /* an iron pipe of six sides along a line of points */

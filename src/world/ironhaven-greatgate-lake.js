@@ -15,7 +15,7 @@ import { heightAt, slopeAt } from './land.js';
 import { tideAt } from './ironhaven.js';
 import { mass, ring as outline, floorIn, grow, nearFar } from './ironhaven-outside-kit.js';
 import { frame, Stone, Script, gateStone, LAKE_U } from './ironhaven-greatgate-stone.js';
-import { greatGate } from './ironhaven-greatgate-build.js';
+import { greatGate, band } from './ironhaven-greatgate-build.js';
 import { GATE, hillGreen } from './ironhaven-greatgate-hill.js';
 
 const PI = Math.PI, W0 = GATE.water, foot = GATE.foot, F = frame(GATE.x, GATE.z, ...GATE.n);
@@ -25,24 +25,14 @@ const SLABS = [[1.7, 8.2, 0, 15, foot, W0 + 101, 1], [1.7, 7.6, 0, 15, foot, W0 
 const STEPS = [[7.4, GATE.sill], ...[0, 1, 2, 3].map((i) => [8.5 + i * 1.1, 216.16 - i * 0.44]), [15.5, 214.4], ...Array.from({ length: 9 }, (_, i) => [16.6 + i * 0.95, 213.96 - i * 0.44])], C = 2;
 export const COST = {};
 
-/* an upright band of a ring, made solid: in columns, each in as many lengths as the stone has there (a break in it is a break),
-   and a floor along whatever of it faces up. `out(a)`: is it broken away at an angle from the right */
-function band(zone, r0, r1, d0, deep, out, floor = true) {
-  const cy = GATE.cy, n = Math.ceil(r1 * 2 / 1.1), w = r1 * 2 / n, low = foot - 1, q = 0.4;
-  const spans = (u) => { const L = []; let a = null; if (Math.abs(u) >= r1) return L; for (let y = low; ; y += q) { const r = Math.hypot(u, y - cy), on = r > r0 && r < r1 && !(out && out(Math.atan2(y - cy, u))); if (on && a === null) a = y; if (!on && a !== null) { L.push([a - q / 2, y - q / 2]); a = null; } if (y > cy + r1) break; } return L; };
-  for (let k = 0; k < n; k++) { const u = -r1 + (k + 0.5) * w, p = F(u, 0, d0 + deep / 2); for (const [a, b] of spans(u)) if (b - a > 0.6) zone.box(p[0], p[2], w / 2, deep / 2, F.yaw, a <= low ? -1e9 : a, b - 0.5); }
-  if (!floor) return;
-  const N = Math.ceil(r1 * 2 / 0.3), T = [new Float32Array(N + 1).fill(-1e9), new Float32Array(N + 1).fill(-1e9)]; for (let i = 0; i <= N; i++) { const u = -r1 + i * 2 * r1 / N, L = spans(u).reverse(); L.slice(0, 2).forEach(([, b], k) => { const y = cy + Math.sqrt(Math.max(0, r1 * r1 - u * u)); T[k][i] = k === 0 && b > y - 0.6 ? y : b; }); }
-  const p = F(0, 0, d0 + deep / 2); for (const t of T) if (t.some((y) => y > low + 2)) { const f = zone.floor(p[0], p[2], r1, deep / 2, F.yaw, (u) => { const g = (u + r1) / (2 * r1) * N, i = Math.max(0, Math.min(N - 1, Math.floor(g))), a = t[i], b = t[i + 1]; return Math.abs(a - b) > 3 ? (g - i < 0.5 ? a : b) : a + (b - a) * (g - i); }); f.in = (u) => t[Math.max(0, Math.min(N, Math.round((u + r1) / (2 * r1) * N)))] > low; }
-}
 function rings(S, zone) {
   RINGS.forEach(([r0, r1, d0, deep, a0, a1, holes], i) => {
     /* a break goes from joint to joint, as the ring's own blocks are laid (`sweep`) */
     const mid = (r0 + r1) / 2, n = Math.round((a1 - a0) * mid / 3.6), at = (k) => a0 + (a1 - a0) * k / n, gone = holes && holes.map(([g0, g1]) => { const K = [...Array(n).keys()].filter((k) => at(k + 0.5) > g0 && at(k + 0.5) < g1); return [at(K[0]), at(K[K.length - 1] + 1)]; });
-    band(zone, r0, r1, d0, deep, gone && ((a) => gone.some(([g0, g1]) => PI - a > g0 && PI - a < g1)));
+    band(zone, F, GATE.cy, foot - 1, r0, r1, d0, deep, gone && ((a) => gone.some(([g0, g1]) => PI - a > g0 && PI - a < g1)));
     /* the back of a break in it, and what closes the way between it and the next: nobody gets in behind the gate */
-    for (const [g0, g1] of gone || []) { S.ink(0x8a887c); const back = (s, r, d) => { const a = PI - s / mid; return F(Math.cos(a) * r, GATE.cy + Math.sin(a) * r, d); }; S.sweep(back, g0 * mid - 0.5, g1 * mid + 0.5, 3.6, [[r0, d0 + deep, 0.5], [r0, d0 + deep - 2, 0.6], [r1 - 1, d0 + deep - 2, 0.7], [r1 - 1, d0 + deep, 0.9], [r0, d0 + deep, 0.5]], { jit: 0 }); band(zone, r0, r1 - 1, d0 + deep - 2, 2, (a) => !(PI - a > g0 && PI - a < g1)); }
-    const nx = RINGS[i + 1]; if (nx) band(zone, r1 - 0.6, nx[0] + 0.6, Math.min(d0 + deep, nx[2] + nx[3]) - 0.6, 1, null, false);
+    for (const [g0, g1] of gone || []) { S.ink(0x8a887c); const back = (s, r, d) => { const a = PI - s / mid; return F(Math.cos(a) * r, GATE.cy + Math.sin(a) * r, d); }; S.sweep(back, g0 * mid - 0.5, g1 * mid + 0.5, 3.6, [[r0, d0 + deep, 0.5], [r0, d0 + deep - 2, 0.6], [r1 - 1, d0 + deep - 2, 0.7], [r1 - 1, d0 + deep, 0.9], [r0, d0 + deep, 0.5]], { jit: 0 }); band(zone, F, GATE.cy, foot - 1, r0, r1 - 1, d0 + deep - 2, 2, (a) => !(PI - a > g0 && PI - a < g1)); }
+    const nx = RINGS[i + 1]; if (nx) band(zone, F, GATE.cy, foot - 1, r1 - 0.6, nx[0] + 0.6, Math.min(d0 + deep, nx[2] + nx[3]) - 0.6, 1, null, false);
   });
 }
 function slabs(zone) {

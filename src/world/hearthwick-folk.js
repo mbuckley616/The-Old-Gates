@@ -1,7 +1,7 @@
 /* global THREE */
 // Hearthwick's townsfolk (Session 3480): seven, as the vale's are (world/layout.js, `TOWN`; actors/folk.js): no names,
 // no lines, a day read off the hour and a nod when you pass. None is one of the story's eight named people, who are
-// not made yet. Each sleeps in a cottage, and its `day` is [hour, where, gesture]: at that hour it leaves for there, by
+// not made yet. An eighth keeps the inn, and is spoken to (Session 3787). Each sleeps in a cottage, and its `day` is [hour, where, gesture]: at that hour it leaves for there, by
 // its own way out to the road, along the road, and in by the other place's way. Where it is, is read off the clock, so
 // nothing of it is saved. They are loaded after the town is built (world/hearthwick.js), because a person is an actor,
 // and the land's modules are read before the actors'. Every hour and place is a first guess.
@@ -10,6 +10,7 @@ import { Actor } from '../actors/actor.js';
 import { buildHuman, heldItem } from '../actors/rig.js';
 import { person } from '../actors/people.js';   /* which body a person has (Session 3610) */
 import { HumanAnim } from '../actors/anim.js';
+import './hearthwick-ways.js';   /* the places one may ask the way to (Session 3787), on a line of its own */
 import { heightAt } from './land.js';
 import { dampAngle, rng } from '../core/util.js';
 
@@ -22,6 +23,8 @@ export const WICKFOLK = [
   { home: 'c4', look: { tunic: 0x54504a, hair: 0xc0c0b8, hairStyle: 'short', beard: true }, old: true, day: [[7.8, 'graves', 'pray'], [10.2, 'cross', 'arms'], [12.4, 'c4'], [15.2, 'smithy', 'warm'], [18.4, 'hearth2', 'warm'], [21.0, 'c4']] },
   { home: 'c5', look: { tunic: 0x3e5a4a, hairStyle: 'tail' }, day: [[7.2, 'trader', 'arms'], [10.5, 'mill', 'arms'], [14.0, 'trader', 'arms'], [18.8, 'bar', 'talk'], [22.6, 'c5']] },
   { home: 'c6', look: { woman: true, dress: true, tunic: 0x4a5a6e, apron: 0xc8bea4, skirt: 'long', hairStyle: 'tail' }, day: [[7.9, 'well', 'scrub'], [10.4, 'c6'], [12.6, 'cross2', 'talk'], [15.4, 'yard', 'arms'], [19.4, 'room', 'talk'], [21.8, 'c6']] },
+  /* who keeps the inn, and is asked for a bed, a room and the way (game/askway.js; Session 3787) */
+  { home: 'c1', keeps: true, look: { tunic: 0x6a4030, apron: 0xb8a888, hairStyle: 'short', beard: true }, day: [[6.2, 'keep', 'arms'], [23.7, 'c1']] },
 ];
 const SKIN = [0xc9966f, 0xb88660, 0xd0a482, 0xa8784f, 0xc49470], HAIR = [0x2a1c14, 0x5a3a1e, 0x8a5a2a, 0x3a2a1a, 0x9a6a3a], CLOTH = [0x9a8460, 0xb89a70, 0xc8b490, 0x86704e], LEGS = [0x3a3026, 0x2e2a26, 0x4a3c2a];
 function lookOf(i, o) {
@@ -38,6 +41,7 @@ function placesOf(AT) {
   const I = AT.inn, P = I.P, pt = (lx, lz) => { const q = P(lx, lz); return { x: q[0], z: q[1] }; }, w = ([x, z]) => ({ x, z });
   const door = [pt(-1.55, -4.2), w(I.door)], inn = (lx, lz, tx, tz, more = []) => { const a = pt(lx, lz), t = pt(tx, tz); return { ...a, yaw: face(a.x, a.z, t.x, t.z), g: 'inn', via: [...more, ...door] }; };
   const yardWay = [{ x: 356, z: 373 }, { x: 356, z: 382.5 }], out = {
+    keep: inn(1.75, -0.3, -0.6, -1.9),   /* the innkeeper's, at the bar's end: there is no room to stand behind it (Session 3787) */
     bar: inn(0.75, 2.3, 1.6, 2.3), bar2: inn(0.75, 3.5, 1.6, 3.5), room: inn(-1.5, -1.0, -2.4, -0.2), room2: inn(-2.5, -0.1, -1.5, -1.0),
     hearth: inn(-3.5, 3.4, -3.5, 5), hearth2: inn(-2.55, 3.8, -3.3, 5),
     aisle: { ...w(AT.stable.aisle), yaw: -Math.PI / 2, g: 'yard', via: [{ x: 362, z: 366 }, ...yardWay] },
@@ -101,7 +105,7 @@ export class Wickfolk extends Actor {
     const tool = gesture === 'hoe'; if (tool && this.anim.draw < 1) gesture = null;
     this.yaw = jumped ? q.yaw : dampAngle(this.yaw, q.yaw, q.there ? 3 : 8, dt);
     /* a nod in passing: within a few metres they look at you, and stop their work to do it when you are right by them */
-    if (d < 5 && !p.dead) { look = p.headPos(_a); if (q.there && d < 2.6 && gesture !== 'pray') gesture = null; }
+    if (d < 5 && !p.dead) { look = p.headPos(_a); if (q.there && d < 2.6 && gesture !== 'pray') gesture = null; } if (this.pointing) gesture = this.pointing;   /* the innkeeper shows the way (game/askway.js; Session 3787) */
     if (d < 0.8 && !p.dead) { const k = (0.8 - d) / (d || 1); p.pos.x += (p.pos.x - pos.x) * k; p.pos.z += (p.pos.z - pos.z) * k; }
     const s = this.st;
     s.x = pos.x; s.y = pos.y; s.z = pos.z; s.yaw = this.yaw; s.vx = vx; s.vz = vz; s.vy = 0; s.mode = 'move'; s.u = 0; s.armed = tool; s.block = false; s.action = null; s.gesture = gesture; s.look = look;
