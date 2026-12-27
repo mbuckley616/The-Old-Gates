@@ -24,7 +24,7 @@ export const HILL = {
   'coast-kitchens': {
     talk: { half: 12, room: 0.45, hall: 0.12, vol: 1.1, floors: 1, table: 1 },
     places: {
-      spit: [10.35, 88.6, N, 'crank', { y: K }], oven: [-1.9, 91.9, W, 'tongs', { y: K }], oven2: [-1.9, 94.4, W, 'tongs', { y: K }], cut: [6.2, 94.0, N, 'gut', { y: K, T: 0.92 }], cut2: [7.8, 91.5, S, 'gut', { y: K, T: 0.92 }], knead: [4.6, 94.0, N, 'wipe', { y: K, T: 0.92 }], pot: [14.6, 88.25, N, 'stir', { y: K }],
+      spit: [10.35, 88.6, N, 'crank', { y: K }], oven: [-2.3, 91.9, W, 'tongs', { y: K }], oven2: [-2.3, 94.4, W, 'tongs', { y: K }], cut: [6.2, 94.0, N, 'gut', { y: K, T: 0.92 }], cut2: [7.8, 91.5, S, 'gut', { y: K, T: 0.92 }], knead: [4.6, 94.0, N, 'wipe', { y: K, T: 0.92 }], pot: [14.6, 88.25, N, 'stir', { y: K }],
       up: [16.6, 97.8, E, 'heave', { y: K, gives: 1 }], down: [11.6, 95.4, S, 'heave', { y: K, takes: 1 }], sweep: [0.8, 98.6, E, 'sweep', { y: K }], sink: [1.6, 100.1, S, 'wipe', { y: K, T: 0.95 }], sit0: [7.47, 98.4, N, 'eat', { y: K, h: 0.46, T: 0.76 }], sit1: [9.62, 98.5, N, 'talk', { y: K, h: 0.46, T: 0.76 }],
       dish: [9.6, 93.5, W, 'tray', { y: K }], out: [18.8, 100.4, S, 'tray', { y: K }], dish2: [5.4, 91.4, S, 'tray', { y: K }], range: [13.4, 88.5, N, 'tray', { y: K }],
     },
@@ -50,7 +50,7 @@ export const HILL = {
   /* the map in the floor, and those who walk round it */
   'coast-mages-hall': {
     talk: { half: 7, room: 0.12, hall: 0.45, vol: 0.7 },
-    places: { north: [0, -5.6, S, 'back'], charts: [-5.3, 1.5, 1.3, 'shelve', { reach: 1.1 }], rim0: [4.9, 0.4, W, 'chat', { y: -0.28 }], rim1: [4.7, 1.6, look(4.7, 1.6, 4.9, 0.4), 'chat', { y: -0.28 }], rim2: [-4.6, -2.6, look(-4.6, -2.6, 0, 0), 'tally', { y: -0.28 }], sweep: [-2.6, 5.1, E, 'sweep'], sweep2: [3.4, -4.4, W, 'sweep'] },
+    places: { north: [0, -5.6, S, 'back'], charts: [-5.24, 3.02, look(-5.24, 3.02, -6.06, 3.5), 'shelve', { reach: 1.1 }], rim0: [4.9, 0.4, W, 'chat', { y: -0.28 }], rim1: [4.7, 1.6, look(4.7, 1.6, 4.9, 0.4), 'chat', { y: -0.28 }], rim2: [-4.6, -2.6, look(-4.6, -2.6, 0, 0), 'tally', { y: -0.28 }], sweep: [-2.6, 5.1, E, 'sweep'], sweep2: [3.4, -4.4, W, 'sweep'] },
     people: [['mage1', [[8, 13.2, ['north', 46, 'rim2', 30]], [16.6, 22, ['north', 46, 'rim2', 30]]]], ['mage4', [[9, 13, 'charts'], [17, 20, 'charts']]], ['student1', [[9.4, 12.6, 'rim0'], [17.4, 19.6, 'rim0']]], ['student2', [[9.4, 12.6, 'rim1'], [17.4, 19.6, 'rim1']]], ['novice2', [[6.4, 7.8, ['sweep', 22, 'sweep2', 22]], [22, 23, ['sweep', 22, 'sweep2', 22]]]]],
   },
   'coast-mages-library': {
@@ -67,7 +67,7 @@ export const HILL = {
   'coast-church': {
     talk: { half: 20, room: 0.05, hall: 0.7, vol: 0.45, only: 'prayer', at: new Set(['pew', 'lap', 'office']), share: 0.45, near: 99 },
     places: {
-      altar: [28.36, 0, E, 'office', { y: 0.67 }], steps: [18.2, 1.8, W, 'back'], lamps: [17.6, -4.6, E, 'taper', { reach: 1.6 }], broom: [-20, 0.6, E, 'sweep'], broom2: [-2, -0.6, E, 'sweep'], broom3: [10, 0.4, W, 'sweep'], porch: [-29, 2.8, W, 'stand'],
+      altar: [28.36, 0, E, 'office', { y: 0.67 }], steps: [18.2, 1.8, W, 'back'], lamps: [19.85, -5.9, E, 'taper', { y: 0.51, reach: 1.6 }], broom: [-20, 0.6, E, 'sweep'], broom2: [-2, -0.6, E, 'sweep'], broom3: [10, 0.4, W, 'sweep'], porch: [-29, 2.8, W, 'stand'],
       ...Object.fromEntries([[-9.5, 2.8], [-9.5, 3.7], [-9.5, 5], [-9.5, -3], [-9.5, -4.6], [-14.7, 3], [-14.7, -3.4], [-14.7, -4.6]].map(([x, z], i) => ['p' + i, [x, z, E, i === 4 || i === 7 ? 'lap' : 'pew', { h: 0.45 }]])),
     },
     people: [

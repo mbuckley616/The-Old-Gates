@@ -34,7 +34,7 @@ export const CITY = {
   },
   'coast-rope': {
     talk: { half: 7, room: 0.25, hall: 0.05, floors: 1 },
-    places: { keeper: [-0.95, -1.9, W, 'tally'], twist: [1.35, 2.35, S, 'tongs'], turn: [1.35, -2.6, E, 'crank'], store: [-0.5, -0.2, N, 'shelve', { y: 4.021, reach: 1.5 }], store2: [0.6, 0.4, S, 'stand', { y: 4.021 }], sew: [-0.22, -2.1, N, 'mend', { y: 7.058, h: 0.1, on: 'deep' }], sew2: [1.5, -0.6, 1.2 + S, 'mend', { y: 7.058, h: 0.1, on: 'deep' }] },
+    places: { keeper: [-0.95, -1.9, W, 'tally'], twist: [1.35, 2.35, S, 'tongs'], turn: [1.15, -2.6, E, 'crank'], store: [-0.5, -0.2, N, 'shelve', { y: 4.021, reach: 1.5 }], store2: [0.6, 0.4, S, 'stand', { y: 4.021 }], sew: [-0.22, -2.1, N, 'mend', { y: 7.058, h: 0.1, on: 'deep' }], sew2: [1.5, -0.6, 1.2 + S, 'mend', { y: 7.058, h: 0.1, on: 'deep' }] },
     people: [['clerk2', [[8, 13.4, 'keeper'], [16.6, 19.4, 'keeper']]], ['hand1', [[7, 13, 'turn'], [16.8, 19, 'turn']]], ['hand3', [[7, 13, 'twist'], [16.8, 19, 'twist']]], ['sailor2', [[8.4, 12.4, ['store', 26, 'store2', 14]]]], ['woman2', [[7.4, 13.2, 'sew'], [16.7, 19.2, 'sew']]], ['woman3', [[7.6, 13.3, 'sew2'], [16.8, 19.1, 'sew2']]]],
   },
 };
