@@ -51,5 +51,7 @@ export function buildFort(g, zone) {
   for (const [x, z] of [[We + T + 0.6, Z + 2], [We + T + 0.6, Z + 6]]) { D.ink(C.grey, WD, 0.15); for (const s of [-1, 1]) { D.bar([x, Y0, z + s * 1.3], [x, Y0 + 1.6, z + s * 1.3], 0.06); } for (const h of [0.5, 1.4]) D.bar([x, Y0 + h, z - 1.4], [x, Y0 + h, z + 1.4], 0.05); if (zone) zone.box(x, z, 0.1, 1.4, 0, Y0, Y0 + 1.6); }
   for (let k = 0; k < 14; k++) { const i = k < 9 ? k : k - 9, row = k < 9 ? 3 : 2, x = X - 13.4 + (i % row) * 0.56 + (k < 9 ? 0 : 0.28), z = Z + 12 + Math.floor(i / row) * 0.56 + (k < 9 ? 0 : 0.28), y = Y0 + (k < 9 ? 0 : 0.42); D.ink(C.dark, 0, 0.15).drum(x, y, z, 0.16, 0.28, 0.16, 8, false).drum(x, y + 0.16, z, 0.28, 0.28, 0.2, 8, false).drum(x, y + 0.36, z, 0.28, 0.12, 0.18, 8); } if (zone) { zone.box(X - 12.8, Z + 12.6, 0.85, 0.85, 0, Y0 - 1, Y0 + 0.5); zone.floor(X - 12.8, Z + 12.6, 0.85, 0.85, 0, Y0 + 0.5); }
   void flat; void R; void pane; g.add(M.done('coast:portclare:fort'), D.done('coast:portclare:fort:things', true), Q.done('coast:portclare:fort:stair'));
-  return { chest: { id: 'coast:portclare:keep', x: K.x + 3.2, z: K.z - 4.6, yaw: Math.PI, reach: 2 } };
+  /* a chest is set on whatever is topmost where it lies (game/play.js), which here is the room's roof: `up` brings it down to the floor */
+  const x = K.x + 3.2, z = K.z - 4.6;
+  return { chest: { id: 'coast:portclare:keep', x, z, up: KY - zone.groundAt(x, z, 1e9), yaw: Math.PI, reach: 2 } };
 }
