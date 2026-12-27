@@ -7,7 +7,8 @@
    to the shore and one up to the ride’s last turn.
    ITS FILES: -plan.js the lines and the ground; -walls.js the masonry; -court.js; -green.js what grows */
 import * as H from './coast-hill-plan.js';
-import { lay } from './coast-kit.js';
+import { lay, house, raise } from './coast-kit.js';
+import { rng } from '../core/util.js';
 import { Mason } from './coast-gardens-kit.js';
 import { mapMark } from './mapmarks.js';
 import { buildWalls, buildLanes, buildStair } from './coast-hill-walls.js';
@@ -17,12 +18,26 @@ import { S as SAVE } from '../game/state.js';
 
 const { RIDE, CROWN, SHORE, DOWN, UPPATH, LEG, spanX, line, near } = H;
 const crossing = (x, z) => near(DOWN, x, z).d < 3 || near(UPPATH, x, z).d < 3;
+/* the villas along the ride’s bends, each set square to the lane where it stands: a row laid along straight stretches cuts the
+   corners. `side` as the kit has it, 1 for the right hand of the lane’s way */
+function villas(g, zone) {
+  const R = rng('coast:hill:villas'), sheets = [], ground = (x, z) => H.hillY(x, z);
+  for (const [i0, i1, side] of [[...spanX('a', 190, 338), 1], [...spanX('b', 186, 284), -1], [...spanX('b', 390, 466), -1]]) {
+    let last = null, n = 0; for (let i = i0; i <= i1; i++) {
+      const q = RIDE[i], w = 10 + Math.round(R() * 7) / 2, d = 9 + Math.round(R() * 5) / 2, front = 2.4 + R() * 1.2, off = RIDE.half + 0.5 + front + d / 2, x = q.x - q.tz * side * off, z = q.z + q.tx * side * off;
+      if (last && Math.hypot(x - last.x, z - last.z) < (w + last.w) / 2 + 2.6) continue;
+      const yaw = Math.atan2(q.tz * side, -q.tx * side), c = Math.cos(yaw), k = Math.sin(yaw), at = (a, b) => [x + a * c + b * k, z - a * k + b * c], P = [-1, 0, 1].flatMap((a) => [-1, 1].map((b) => ground(...at(a * w / 2, b * d / 2)))), face = [-1, 0, 1].map((a) => ground(...at(a * w / 2, d / 2)));
+      if ([-1, 0, 1].some((a) => near(RIDE, ...at(a * (w / 2 + 1), d / 2 + front)).d < RIDE.half + 0.15)) continue;
+      const h = house({ look: 'hill', w, d, storeys: 2 + Math.floor(R() * 2.6), dress: { L: true, R: true, B: side < 0 }, yard: { front, left: 1.1, right: 1.1, wallL: true, wallR: true, high: 1.9 }, seed: Math.floor(R() * 4294967295) }, { x, z, yaw, floor: Math.max(...face) + 0.36, low: Math.min(...P), ground });
+      h.id = `villas:${side < 0 ? 'b' : 'a'}:${sheets.length}:${n++}`; sheets.push(h); last = { x, z, w }; } }
+  return raise(g, zone, sheets, 'villas');
+}
 const row = (L, i, step, side) => ({ width: [11, 15.5], yard: [2.2, 3.4], storeys: [2, 4], pts: line(L, i[0], i[1], step), wide: L.half * 2 + 0.6, sides: side });
 function houses(g, zone) {
   return lay(g, zone, { id: 'hill', look: 'hill', bounds: [116, 566, -674, -474], keep: [{ x: H.M.x, z: H.M.z, r: 47 }, [408, 452, -536, -474]],
     ok: (x, z) => !crossing(x, z), open: (x, z) => x > 556 || (x > 482 && z < -600) || z > -470,
     streets: [{ pts: [[372, -470], [488, -470]], wide: 12, sides: 'left', look: 'avenue', depth: [10.4, 11.4], shops: 0.4, arcade: false },
-      row(RIDE, spanX('a', 188, 338), 17, 'right'), row(RIDE, spanX('b', 184, 282), 17, 'left'), row(RIDE, spanX('b', 390, 464), 25, 'left'), row(CROWN, [4, CROWN.length - 1], 33, 'both'), row(SHORE, [15, SHORE.length - 1], 18, 'right')] });
+      row(CROWN, [4, CROWN.length - 1], 33, 'both'), row(SHORE, [15, SHORE.length - 1], 18, 'right')] });
 }
 /* the hill is grass but for its lanes, the Court’s north side and what stands about the top */
 function paint(T) {
@@ -33,13 +48,13 @@ function paint(T) {
 }
 function build(g, zone) {
   const t0 = performance.now(), m = new Mason(zone), root = new THREE.Object3D(), fine = new THREE.Group(); root.name = 'coast:hill'; fine.name = 'coast:hill:fine';
-  buildWalls(m); buildLanes(m); buildStair(m); const court = buildCourt(m, root), D = houses(g, zone), trees = plant(root, fine, zone, D);
+  buildWalls(m); buildLanes(m); buildStair(m); const court = buildCourt(m, root), D = houses(g, zone), V = villas(g, zone), trees = plant(root, fine, zone, { roofAt: (x, z) => Math.max(D.roofAt(x, z), V.roofAt(x, z)) });
   for (let i = 10; i < RIDE.length - 6; i += 16) { const q = RIDE[i], s = i < LEG.a[1] ? -1 : i < LEG.b[1] ? 1 : -1, x = q.x - q.tz * s * 4.7, z = q.z + q.tx * s * 4.7; if (Math.abs(x - H.STAIR.x) > 8) m.lantern(x, q.y, z); }
   const q = m.meshes('coast:hill'); for (const k of ['s', 't', 'p', 'v']) root.add(q[k]); q.p.castShadow = false; fine.add(q.d); root.add(q.f); q.f.castShadow = q.f.visible = false; root.add(fine); g.add(root);
   /* fine within 95 m of it, plain beyond */
   root.isLOD = true; root.autoUpdate = true; let is = null; root.update = (cam) => { const p = cam.position, d = Math.hypot(Math.max(150 - p.x, 0, p.x - 600), Math.max(-670 - p.z, 0, p.z + 480), Math.max(0, p.y - 130)), on = d < (is ? 105 : 95); if (on !== is) { is = on; fine.visible = on; q.f.visible = !on; } };
-  root.userData = { ms: Math.round(performance.now() - t0), houses: D.houses.length, trees };
-  return { chests: court.chests, lamps: m.lamps.map((l) => ({ ...l, zone: 'coast', size: 1.1 })), lit: [...court.lit, ...D.lit, ...m.lamps.map((l) => [l.x, l.y, l.z, 1, 0.62, 0.3, 9])] };
+  root.userData = { ms: Math.round(performance.now() - t0), houses: [D.houses.length, V.houses.length], trees };
+  return { chests: court.chests, lamps: m.lamps.map((l) => ({ ...l, zone: 'coast', size: 1.1 })), lit: [...court.lit, ...D.lit, ...V.lit, ...m.lamps.map((l) => [l.x, l.y, l.z, 1, 0.62, 0.3, 9])] };
 }
 mapMark('coast', 'The Mages’ Court', H.M.x, H.M.z, 'land', { small: true, at: 'at the mages’ court', near: 60 });
 
