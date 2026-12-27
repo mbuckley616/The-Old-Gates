@@ -14,8 +14,9 @@
 <script>if (performance.setResourceTimingBufferSize) performance.setResourceTimingBufferSize(2000);   /* it keeps 250 by itself, and the readout counts what was fetched from it (src/perf.js; Session 3669) */</script>
 <script>
 /* The land, worked out on threads beside the game (world/landworker.js, world/aside.js; Session 3774). It is here in the page so that the vale's,
-   which the title looks out over, and most links open on, is begun before the game's own code has come, and the Coast's for its own links. (One into the Deepwood is known
-   for that only when the code is here, and then these are stopped: measured, it loses nothing.) What the threads send is
+   which the title looks out over, and most links open on, is begun before the game's own code has come, and the Coast's for its own links. (The names below are
+   the Deepwood's links, or most of them, and Ironhaven's, which have no threads. One that is missing is only a tenth of a second slower: its threads
+   are stopped when the code is here and says where it opens.) What the threads send is
    kept until the game listens, and each hears of the others' */
 function beginLand(id) {
   var L = window.landBy; if (L && L.id === id && !L.over) return L; if (L) L.end();
@@ -27,7 +28,7 @@ function beginLand(id) {
   })(new Worker('src/world/landworker.js?' + id + ',' + k, { type: 'module' })); } catch (e) { /* no threads: the game does it all */ }
   return L;
 }
-if (/[?&]jump=coast/.test(location.search)) beginLand('coast'); else if (!/[?&](jump=(ironhaven|aldred|people-town|horse-town)|music)/.test(location.search)) beginLand('vale');
+if (/[?&]jump=coast/.test(location.search)) beginLand('coast'); else if (!/[?&](jump=(ironhaven|aldred|people-town|horse|ride|deepwood|wood|hearthwick|wick|thorngate|greywatch|gate2|porte|standing|falls-cave|scarp|spider|droichead|mere|dearg|pool)|music)/.test(location.search)) beginLand('vale');
 </script>
 <!-- preload: made by tools/preload.mjs, never by hand -->
 <link rel="modulepreload" href="src/core/roofrain.js">
