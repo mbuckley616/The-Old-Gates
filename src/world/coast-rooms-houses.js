@@ -11,12 +11,20 @@ export const HOUSES = {
   cask: { x: 595.8, z: 81.4, yaw: Math.PI, F: 3.3, w: 9.3, d: 8.6, sy: [0, 4.032, 7.01, 9.989], E: 12.967, top: 15.69, n: 3, di: 1, dw: 2.5, dh: 2.9, F_: 236773, B: 236736, L: 0, R: 0, store: true, at: [595.8, 75.5] },
   fish: { x: 557.675, z: 190.95, yaw: 0, F: 3.3, w: 9.55, d: 8.5, sy: [0, 3.931, 7.019], E: 10.107, top: 12.76, n: 3, di: 1, dw: 2.5, dh: 2.9, F_: 7397, B: 1123, L: 0, R: 0, store: true, at: [557.675, 196.8] },
   rope: { x: 571.975, z: 155.55, yaw: Math.PI, F: 3.3, w: 7.05, d: 8.9, sy: [0, 4.021, 7.058], E: 10.094, top: 12.72, n: 3, di: 1, dw: 1.85, dh: 2.9, F_: 7397, B: 5348, L: 7399, R: 0, store: true, at: [571.975, 149.5] },
+  /* the Avenue's (coast-avenue.js). They stand over an arcade `A` deep, so the ground floor's front is that far back from the rest;
+     `shop`: its one great window, from, to; `bal`: a balcony's storey and half its width; `hut`, `alt`: what stands on the roof */
+  hotel:  { x: 326.225, z: -429.05, yaw: 0, F: 36.16, w: 10.75, d: 11.1, A: 2.7, sy: [0, 4.45, 8.476, 11.853], E: 14.303, top: 16.661, n: 4, di: 0, dw: 1.7, dh: 3, B: 507375, L: 0, R: 0, shop: [-2.638, 5.025], bal: [[1, 2.8]], at: [322.2, -424.7], sign: 'inn' },
+  draper: { x: 184.975, z: -389.75, yaw: Math.PI, F: 36.16, w: 12.35, d: 13.5, A: 2.7, sy: [0, 4.45, 8.6, 12.099, 15.599], E: 18.049, n: 5, di: 4, dw: 1.7, dh: 3, B: 1048575, L: 0, R: 0, shop: [-5.825, 3.655], bal: [[1, 1.355]], hut: { x: 4.825, z: -5.35, hx: 0.95, hz: 1.15, tall: 2.25 }, at: [180.04, -395.3] , sign: 'draper' },
+  physic: { x: 260.575, z: -429, yaw: 0, F: 36.16, w: 10.85, d: 11, A: 2.7, sy: [0, 4.45, 8.388, 11.676], E: 14.126, n: 4, di: 0, dw: 1.7, dh: 3, B: 507375, L: 0, R: 0, shop: [-2.663, 5.075], bal: [[2, 2.61]], hut: { x: -4.075, z: -4.1, hx: 0.95, hz: 1.15, tall: 2.25 }, at: [256.5, -424.7], sign: 'physic' },
+  baker:  { x: 291.425, z: -389.7, yaw: Math.PI, F: 36.16, w: 11.35, d: 13.6, A: 2.7, sy: [0, 4.45, 8.494, 11.888], E: 14.338, top: 17.296, n: 4, di: 2, dw: 1.7, dh: 3, B: 507375, L: 0, R: 0, bal: [[1, 5.225]], arch0: true, at: [290.0, -395.3], sign: 'baker' },
+  herald: { x: 375.575, z: -429.15, yaw: 0, F: 36.16, w: 8.75, d: 11.3, A: 2.7, sy: [0, 4.45, 8.565, 12.031], E: 14.481, top: 17.364, n: 3, di: 0, dw: 1.7, dh: 3, B: 102532, L: 0, R: 507375, shop: [-1.408, 4.025], bal: [[1, 3.925], [2, 1.358]], alt: { x: 2.625, z: 3.85, hw: 1.45, y: 15.581 }, at: [372.65, -424.8], sign: 'herald' },
 };
 /* a place in a house's own metres, in its room's (the same axes as the city: x east, z south, the house's middle at 0) */
 export const spot = (h, x, z) => { const c = Math.cos(h.yaw), s = Math.sin(h.yaw); return [x * c + z * s, -x * s + z * c]; };
 /* The windows of one side of a house by the kit's own rule (coast-kit-house.js, `wall`), as they lie on that wall seen from
    inside: `u` along it from its middle, to the right. Storey by storey: [{ u, w, sill, head, k, arch, hatch, door }] */
 export function openings(h, side) {
+  if (h.A) return grand(h, side);
   const long = side === 'F_' || side === 'B', W = long ? h.w : h.d, n = long ? h.n : Math.max(1, Math.round(h.d / (h.w / h.n))), bw = W / n, out = [];
   for (let k = 0; k < h.sy.length; k++) for (let i = 0; i < n; i++) {
     if (!(h[side] >> (i + 5 * Math.min(k, 3)) & 1) && !(side === 'F_' && k === 0 && i === h.di)) continue;
@@ -27,6 +35,22 @@ export function openings(h, side) {
   }
   return out;
 }
+/* the same for a house of the Avenue: every window of its front is there, the great floor's reach nearly to the boards */
+function grand(h, side) {
+  const long = side === 'F_' || side === 'B', front = side === 'F_', W = long ? h.w : h.d, n = long ? h.n : 4, bw = W / n, out = [], top = h.sy.length - 1, ww = Math.min(bw * 0.44, 1.35);
+  for (let k = 0; k <= top; k++) {
+    if (front && !k && h.shop) { const [a, b] = h.shop; out.push({ u: -(a + b) / 2, w: b - a, sill: 0.72, head: 3.1, k, shop: true }); }
+    for (let i = 0; i < n; i++) {
+      const cx = -W / 2 + (i + 0.5) * bw, u = -cx, y0 = h.sy[k], y1 = h.sy[k + 1] ?? h.E; if (front && !k && i === h.di) { out.push({ u, w: h.dw, sill: 0, head: h.dh, k, door: true }); continue; }
+      if ((front && !k && h.shop) || (side !== 'F_' && !(h[side] >> (i + 5 * Math.min(k, 3)) & 1))) continue;
+      const noble = k === 1, attic = k === top, bal = front && (h.bal || []).some(([q, a]) => q === k && Math.abs(cx) < a), tall = noble || bal, arch = !k && !!h.arch0 && front, w = attic ? ww * 0.8 : ww, sill = y0 + (tall ? 0.1 : attic ? 0.75 : k ? 0.7 : 1.1);
+      out.push({ u, w, sill, head: Math.min(y1 - (noble ? 0.95 : arch ? 0.45 + w / 2 : attic ? 0.6 : 0.5), sill + (tall ? 2.6 : attic ? 1.1 : 2.1)), k, arch, tall });
+    }
+  }
+  return out;
+}
+/* the Avenue's five, against the doors that piece holds: { id, x } */
+export function checkAvenue(doors, wrong) { for (const d of doors) { const h = Object.values(HOUSES).find((q) => q.sign === d.id); if (h && Math.abs(h.x - d.x) > 0.03) wrong(`rooms-city: the ${d.id} house of the Avenue is not where its room was measured (x ${h.x} is ${d.x}): src/world/coast-rooms-houses.js`); } }
 /* what the street has, against what is written above */
 export function check(doors, wrong) {
   for (const d of doors) {
