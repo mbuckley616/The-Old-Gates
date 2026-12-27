@@ -5,6 +5,7 @@
 import { G } from '../game/ctx.js';
 import { Townsfolk } from './ironhaven-folk-crowd.js';
 import { along } from './ironhaven-folk-ways.js';
+import { Patrol } from './patrol.js';
 import { thing } from './ironhaven-folk-body.js';
 import { WAYS, PLACES, PEOPLE } from './coast-folk-plan.js';
 import { lookName, PROPS, SEATED } from './coast-folk-body.js';
@@ -46,6 +47,12 @@ export class Coastfolk extends Townsfolk {
   }
   /* one on a raft, on the water's edge or in a seat starts where they are: there is nowhere behind them to hop to */
   watch(dt, p) { super.watch(dt, p); for (const c of this.stayers) if (c.scared > 0 && (c.stay.raft || c.stay.edge || c.stay.seat)) c.bx = c.bz = 0; }
+  /* the city's guards who stand (world/coast-guards.js), as well as those who walk: gone round like anybody */
+  soldiers() {
+    super.soldiers(); const S = this.crown, eye = G.player.pos; let n = this.crownN;
+    for (const o of Patrol.posts) if (o.zone === 'coast' && o.men) for (const w of o.men) { const p = w.pos; if (!p || !w.on || w.away || Math.abs(p.x - eye.x) > 70 || Math.abs(p.z - eye.z) > 70) continue; const q = S[n] || (S[n] = {}); n++; q.x = p.x; q.z = p.z; q.vx = q.vz = 0; }
+    this.crownN = n;
+  }
   place(c, hour) {
     if (c.rough && c.d < 180) { c.rough = false; c.fresh = true; }
     const s = c.stay; if (!s) { const q = super.place(c, hour); /* past midnight whoever is still on a long way home is in, unless you are there to see them vanish */ if (q && !c.o.lantern && !c.o.sway) { if (within(hour, [0.4, 5])) c.abed = c.abed || this.leap || !(c.d < SEEN); else c.abed = false; if (c.abed) q.hide = true; } if (q && c.o.sway && !q.there && !q.hide && q.left > 2 && q.m > 2) { const k = 0.4 * Math.sin(this.t * 0.8); q.x += q.dz * k; q.z -= q.dx * k; } return q; }

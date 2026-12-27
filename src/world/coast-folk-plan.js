@@ -6,6 +6,7 @@
    A house is named by a place near its door, 'x,z', and is whichever house of the kit's has its door nearest to that: the
    houses may be laid again and nobody loses a home. Nobody here has a name or a line; none is a real person's likeness */
 import { rng } from '../core/util.js';
+import { LANES } from './coast-oldtown-plan.js';
 
 const PI = Math.PI, N = 0, S = PI, E = -PI / 2, W = PI / 2;   /* which way one faces */
 
@@ -32,9 +33,9 @@ export const WAYS = [
   ['garden sea walk', [[640.5, -440], [640.5, -375]], 3.4],
   /* the north quay under the bluff, and the two ways out to the market */
   ['quay', [[128, -291.5], [163, -290.5], [181, -291], [200, -299.4], [232, -299.4], [262, -299.6], [272, -309], [330, -309], [338, -311.4], [368, -311.6], [374, -316], [414, -316]], 0.8], ['down to the quay', [[111.5, -384], [111, -330], [98, -315.5], [97, -310.5], [85.5, -300], [78.5, -299], [72.5, -296], [76, -294], [128, -291.5]], 1.2],
-  /* the south end of the palace's road, the mages' hill, and the stair to the basins */
-  ['south court', [[430, 18], [459, 49], [471.5, 63], [471, 126], [467.4, 131], [467.5, 233]], 2], ['up the hill', [[430, 18], [428, 21], [417.6, 31.5], [388, 60], [381, 65], [378.3, 71.5], [378, 95]], 1], ['the hill', [[378, 95], [401, 119], [403, 130], [402.5, 143], [400, 151], [390.5, 159], [344.5, 179.5]], 1.4], ['the hill, below', [[423, 146], [421.5, 119], [416.5, 108], [408.5, 99], [395, 84.5], [387, 91], [388.5, 97], [393.2, 109.3]], 0.3],
-  ['to the basins', [[471, 126], [487, 124], [488.5, 121.6], [492.5, 119.4], [494, 112], [494.6, 103], [500.5, 102.4], [505, 99.5], [524, 99.5]], 0.8],
+  /* the south end of the palace's road, and the stair to the basins */
+  ['south court', [[430, 18], [430, 28], [459, 49], [464.5, 55.5], [465, 63], [467, 66.5], [467.2, 126], [467.4, 131], [467.5, 233]], 0.7],
+  ['to the basins', [[467.2, 126], [471, 126], [487, 124], [488.5, 121.6], [492.5, 119.4], [494, 112], [494.6, 103], [500.5, 102.4], [505, 99.5], [524, 99.5]], 0.8],
   /* the basins: four streets, three lanes over the canals, the sea walk */
   ['basin street 1', [[526, 25.2], [644, 25.2]], 2.4], ['basin street 2', [[524, 99.5], [644, 99.5]], 2.4], ['basin street 3', [[526, 173.2], [600, 173.2]], 1.6], ['basin street 3, east', [[600, 173.2], [607, 172.2], [614, 172.2], [618, 173.2], [644, 173.2]], 0.5], ['basin street 4', [[530, 239], [541, 226], [544, 229], [557, 229.6], [566.5, 233], [576, 233.5], [583, 228.8], [600.5, 230], [607, 232.4], [617, 233], [621.5, 239], [646, 240]], 0.8],
   ['lane a', [[540.2, 25.2], [540.2, 173.2]], 0.7], ['lane b', [[577, 25.2], [577.4, 48], [580, 52], [580, 73], [577.4, 78], [577.4, 120], [580, 125], [580, 173.2], [580.8, 220], [582, 228], [582, 240]], 0.7], ['lane c', [[624, 99.5], [624, 173.2], [622.6, 204], [623.5, 209], [623.2, 233], [622, 240]], 0.7],
@@ -46,6 +47,10 @@ export const WAYS = [
 export const PLACES = {};
 const put = (id, x, z, yaw, more) => { PLACES[id] = { x, z, yaw, ...more }; };
 const Y = 36.07, SEAT = 0.49;
+/* the old town (Session 3721) walks its own lanes, and comes down to the palace's road by the foot of the grand stair */
+/* (three of them run through the middle of the well or of the fig tree: round it) */
+const BEND = { '306,62': [303.2, 65.8], '446,200': [442.6, 203.6] };
+WAYS.push(...LANES.map((L) => ['old ' + L.id, L.pts.flatMap((q) => (q.join() === '306,62' && L.id === 'west' ? [[298, 59.4], BEND[q]] : [BEND[q] || q])), L.wide * 0.22]), ['old well', [[303.2, 65.8], [309, 66.6], [344, 66]], 0.6], ['old parvis', [[312, 112], [314.6, 119], [314.6, 151], [312, 156]], 1.2], ['old foot', [[430, 28], [408, 55], [405.5, 61.5]], 0.8]);
 /* the seats under the limes, two to a bench, looking out on the Avenue; and where one stops to talk between the trees */
 for (const s of [-1, 1]) for (let i = 1; i < 26; i += 2) { const x = 128.5 + i * 9, z = -410 + s * 7.3, k = s < 0 ? 'n' : 's'; if ((s < 0 && i === 5) || (s > 0 && i === 25)) continue; for (const [e, q] of [['a', -0.42], ['b', 0.42]]) put(k + i + e, x + q, z, s < 0 ? S : N, { y: Y, seat: SEAT, via: [[x + q, z - s * 0.9], [x + q, z - s * 1.8]] }); }
 for (const [i, x] of [146.5, 191, 218, 254, 300, 327, 362].entries()) { put('t' + i + 'a', x, -412.4 + (i % 3) * 2.4, E, {}); put('t' + i + 'b', x + 1.25, -412.2 + (i % 3) * 2.4, W, {}); }
@@ -68,8 +73,8 @@ for (const [i, z] of [-434, -424, -409, -396, -383].entries()) put('sea ' + 'abc
 /* the north quay: rods over its edge, the net, the casks, the gangways */
 put('rod a', 330, -303.75, S, { y: 3.24, edge: true, via: [[330, -305]] }); put('rod b', 336.5, -304.4, S, { y: 3.24, edge: true, via: [[336.5, -305.6]] }); put('rod c', 232, -281.35, S, { y: 3.24, edge: true, via: [[232, -283]] });
 put('quay a', 325, -306, E, {}); put('quay b', 326.3, -306, W, {}); put('quay c', 396, -314.2, S, {}); put('quay d', 411, -314.2, S, {}); put('quay e', 262, -297.4, N, {}); put('quay f', 311, -302.8, N, {}); put('quay g', 404, -317, W, {}); put('quay h', 402.7, -317, E, {});
-/* the hill: before the University's doors; the south end of the palace's road */
-put('hill a', 405, 131, W, {}); put('hill b', 403.7, 131, E, {}); put('hill c', 403, 146, W, {}); put('hill d', 388, 160.4, N, {}); put('south a', 440, 27, E, {}); put('south b', 441.3, 27, W, {});
+/* the south end of the palace's road */
+put('south a', 440, 27, E, {}); put('south b', 441.3, 27, W, {});
 /* the basins: the broad steps where the washing is done, the bridges' rails, the streets, the net loft's wall */
 for (const [i, x] of [598.6, 600.2, 603.4, 605].entries()) put('wash ' + 'abcd'[i], x, 162.4, N, { y: 0.6, kneel: true, via: [[x, 163.2], [x, 167.6]] });
 put('span a', 541.05, 61, E, {}); put('span b', 541.05, 63, E, {}); put('span c', 581.2, 136, E, { y: 5.01, via: [[580, 136]] }); put('span d', 625, 135, E, {}); put('basin a', 556, 98.6, E, {}); put('basin b', 557.3, 98.6, W, {}); put('basin c', 610, 174.4, E, {}); put('basin d', 611.3, 174.4, W, {}); put('basin e', 596, 26.4, E, {}); put('basin f', 597.3, 26.4, W, {}); put('basin g', 566, 231.4, N, {}); put('basin h', 634, 100.6, N, {}); put('basin i', 598, 229.4, E, {}); put('basin j', 599.3, 229.4, W, {});
@@ -111,13 +116,13 @@ go('153,-440', 'suitor', 9.1, 21.6, [['terrace c', 'look'], ['heart sb', 'chat']
 go('197,-440', 'baker1', 5.4, 17, [['pies', 'talk'], ['ws5', 'talk'], ['wn0', 'talk'], ['flowers', 'talk'], ['ws1', 'talk'], ['s9b', 'bench']], { carry: 'basket' });
 go('243,-440', 'sweeper', 5.2, 17.4, [['t0b', 'sweep'], ['t1a', 'sweep'], ['t2b', 'sweep'], ['t4a', 'sweep'], ['t5b', 'sweep'], ['f1', 'sweep'], ['gate a', 'sweep']], { broom: true });
 go('281,-440', 'gardener1', 6, 18, [['terrace a', 'hoe'], ['long pool a', 'hoe'], ['terrace b', 'hoe'], ['long pool b', 'hoe'], ['n5a', 'bench']].filter(([p]) => PLACES[p]), { tool: 'hoe' });
-go('328,-440', 'student1', 7.8, 23, [['hill a', 'chat'], ['s5a', 'read'], ['t0a', 'chat'], ['f5', 'look']], { carry: 'book' });
+go('328,-440', 'student1', 7.8, 23, [['church i', 'chat'], ['s5a', 'read'], ['t0a', 'chat'], ['f5', 'look']], { carry: 'book' });
 go('149,-341', 'woman1', 6.6, 19, [['quay d', 'look'], ['wn3', 'talk'], ['t2a', 'talk'], ['ices', 'talk'], ['s3a', 'bench']], { carry: 'basket' });
 go('188,-339', 'woman2', 7, 19.4, [['quay g', 'talk'], ['flowers', 'talk'], ['n13a', 'bench'], ['ws0', 'talk'], ['t4b', 'talk']], { carry: 'basket' });
 go('226,-338', 'man1', 6.7, 21.8, [['t3a', 'talk'], ['quay h', 'talk'], ['pies', 'talk'], ['n11a', 'bench'], ['wn5', 'talk']]);
 go('268,-344', 'man2', 7.1, 22.2, [['wn2', 'talk'], ['f9', 'look'], ['t1b', 'talk'], ['quay c', 'look'], ['s17a', 'bench']]);
 go('137,-334', 'mother2', 8.5, 18.8, [['f0', 'look'], ['ices', 'talk'], ['n7a', 'bench'], ['f11', 'look'], ['pies', 'talk']]); son('137,-334', 'girl2', '137,-334');
-go('171,-333', 'priest', 7.4, 20, [['t2b', 'talk'], ['gate d', 'talk'], ['s25b', 'bench'], ['hill d', 'look'], ['wn4', 'talk']].filter(([p]) => PLACES[p]));
+go('171,-333', 'priest', 7.4, 20, [['t2b', 'talk'], ['gate d', 'talk'], ['s25b', 'bench'], ['lane d', 'look'], ['wn4', 'talk']].filter(([p]) => PLACES[p]));
 /* and the rest of the Avenue's day: two by two, and one by one. Who stops where is rolled once, from a stream of its own */
 {
   const R = rng('coast:folk:avenue'), H = [[118, -422], [128, -422], [148, -422], [168, -422], [188, -422], [208, -422], [218, -422], [228, -422], [250, -422], [262, -422], [295, -422], [306, -422], [316, -422], [336, -422], [346, -422], [356, -422], [131, -397], [151, -397], [161, -397], [175, -397], [195, -397], [207, -397], [218, -397], [238, -397], [250, -397], [261, -397], [283, -397], [293, -397], [304, -397], [325, -397], [335, -397], [345, -397], [364, -397], [160, -375], [210, -375], [255, -375], [296, -375], [346, -375]];
@@ -148,9 +153,9 @@ go('377,-475', 'footman2', 6.6, 21.3, [['road b', 'talk'], ['south b', 'arms'], 
 go('340,-488', 'gent5', 8.2, 21.7, [['rail ewb', 'rail'], ['road c', 'chat'], ['t5a', 'chat'], ['rail ewc', 'rail']]);
 go('340,-488', 'lady7', 8.3, 21.4, [['rail ewa', 'rail'], ['road d', 'chat'], ['t5b', 'chat'], ['rail eea', 'rail']], { carry: 'parasol2' });
 go('354,-397', 'merchant1', 7.3, 20.1, [['road a', 'talk'], ['quay g', 'talk'], ['rail gec', 'rail'], ['gate b', 'arms']]);
-go('407,94', 'student2', 7.9, 22.8, [['hill b', 'chat'], ['rail gwc', 'rail'], ['south a', 'chat'], ['hill c', 'look']], { carry: 'book' });
-go('424,117', 'scholar1', 8, 21.5, [['hill c', 'look'], ['south b', 'chat'], ['hill b', 'chat'], ['road c', 'talk']], { carry: 'book' });
-go('424,147', 'student3', 8.3, 23.4, [['south a', 'chat'], ['hill a', 'chat'], ['rail geb', 'rail'], ['hill d', 'look']]);
+go('408,104', 'student2', 7.9, 22.8, [['church j', 'chat'], ['rail gwc', 'rail'], ['south a', 'chat'], ['terrace old', 'look']], { carry: 'book' });
+go('430,115', 'scholar1', 8, 21.5, [['terrace old', 'look'], ['south b', 'chat'], ['church j', 'chat'], ['road c', 'talk']], { carry: 'book' });
+go('433,143', 'student3', 8.3, 23.4, [['south a', 'chat'], ['church i', 'chat'], ['rail geb', 'rail'], ['lane d', 'look']]);
 /* the gardens, and down to the sea */
 go('440,-475', 'lady8', 9, 19.8, [['sea a', 'look'], ['terrace a', 'look'], ['heart na', 'chat'], ['sea d', 'look']], { carry: 'parasol' });
 go('440,-475', 'gent6', 8.9, 20, [['sea c', 'look'], ['long pool b', 'look'], ['heart nb', 'chat'], ['sea e', 'look']]);
@@ -171,6 +176,20 @@ go('560,150', 'woman3', 6.9, 19.3, [['basin d', 'talk'], ['span d', 'rail'], ['b
 go('637,150', 'oldsailor1', 8, 19, [['span d', 'rail'], ['basin j', 'talk'], ['span c', 'rail']], { old: true, carry: 'stick' });
 go('558,196', 'mother3', 7.8, 18.7, [['basin i', 'talk'], ['wash c', 'wash'], ['basin b', 'talk']]); son('558,196', 'boy4', '558,196');
 go('596,196', 'sailor5', 7, 23.8, [['basin f', 'talk'], ['basin j', 'talk'], ['span a', 'rail'], ['basin e', 'talk']]);
+/* the old town: water from the well and the spout, stalls and pilgrims before the church, talk at the corners, a seat under the fig tree */
+put('well a', 309.4, 62, W, {}); put('well b', 306, 65.4, N, {}); put('well c', 300.9, 58.4, E, {}); put('well d', 302.2, 58.4, W, {}); put('low a', 375.4, 244.3, N, {}); put('low b', 369, 250, E, {}); put('low c', 370.3, 250, W, {}); put('fig a', 441, 195.4, E, {}); put('fig b', 442.3, 195.4, W, {});
+put('church a', 320.4, 133.1, E, {}); put('church b', 320.4, 135, E, {}); put('church c', 315.6, 140, E, {}); put('church d', 316.9, 140, W, {}); for (const [i, x, z] of [[0, 310.6, 126], [1, 311, 144], [2, 317.6, 129], [3, 317.4, 150]]) put('church ' + 'efgh'[i], x, z, i % 2 ? W : E, {});
+put('church i', 391, 176.2, E, {}); put('church j', 392.3, 176.2, W, {}); put('terrace old', 352, 103.4, N, {}); put('lane a', 256.6, 85, E, {}); put('lane b', 257.9, 85, W, {}); put('lane c', 345.4, 188, S, {}); put('lane d', 431, 137, N, {}); put('lane e', 466.4, 160, S, {}); put('lane f', 328, 236.4, E, {}); put('brow a', 372, 58.6, N, {}); put('stair a', 399, 80, N, {});
+go('313,73', 'watergirl', 6.2, 19, [['well a', 'fill'], ['low b', 'talk'], ['well b', 'fill'], ['lane a', 'talk'], ['well a', 'fill']], { carry: 'jar' });
+go('411,244', 'watergirl2', 6.4, 19.2, [['low a', 'fill'], ['fig a', 'talk'], ['low a', 'fill'], ['lane f', 'look'], ['low a', 'fill']], { carry: 'jar' });
+go('290,52', 'woman2', 7.1, 19.4, [['well c', 'talk'], ['church a', 'pray'], ['fig b', 'talk'], ['well c', 'talk']], { carry: 'basket' }); go('268,105', 'woman4', 7.1, 19.6, [['well d', 'talk'], ['church e', 'look'], ['low c', 'talk'], ['well d', 'talk']], { carry: 'basket' });
+go('369,102', 'priest', 5.6, 20.4, [['church c', 'talk'], ['stair a', 'look'], ['church d', 'talk'], ['brow a', 'look'], ['church c', 'talk']]);
+go('279,148', 'old1', 7.6, 18.6, [['church b', 'pray'], ['church d', 'talk'], ['lane b', 'talk']], { old: true, carry: 'stick' }); go('288,138', 'old4', 7.9, 18.2, [['church d', 'talk'], ['church b', 'pray'], ['church f', 'look']], { old: true, carry: 'stick' });
+go('440,247', 'porter1', 6, 18.6, [['low b', 'lift'], ['church f', 'lift'], ['lane d', 'look'], ['low b', 'lift'], ['well c', 'lift']], { carry: 'sack' }); go('464,107', 'baker1', 5.6, 18, [['lane d', 'talk'], ['church g', 'talk'], ['low c', 'talk'], ['lane e', 'look']], { carry: 'basket' });
+go('345,182', 'sweeper', 5.9, 18.8, [['lane c', 'sweep'], ['church h', 'sweep'], ['lane c', 'sweep'], ['lane f', 'sweep']], { broom: true }); go('461,183', 'maid1', 6.5, 18.6, [['lane e', 'sweep'], ['fig a', 'talk'], ['lane e', 'sweep']], { broom: true });
+go('380,190', 'mother3', 8.2, 18.6, [['fig b', 'talk'], ['church e', 'look'], ['low a', 'fill'], ['fig b', 'talk']]); son('380,190', 'girl2', '380,190'); go('330,62', 'man1', 7, 21.6, [['brow a', 'look'], ['lane b', 'talk'], ['church g', 'look'], ['well d', 'talk'], ['f3', 'look']]);
+go('432,126', 'student2', 8, 21.8, [['lane d', 'read'], ['stair a', 'chat'], ['church h', 'read'], ['church j', 'chat']], { carry: 'book' }); go('264,151', 'man2', 6.8, 21.4, [['lane a', 'talk'], ['church h', 'look'], ['well a', 'fill'], ['lane a', 'talk']], { carry: 'basket' });
+for (const [i, look] of ['boy1', 'girl4', 'boy3'].entries()) go(['359,240', '346,173', '320,172'][i] || '317,161', look, 8.6 + i * 0.1, 18.4, Array.from({ length: 18 }, (_, k) => ['church ' + 'efgh'[(k * (i % 2 ? 1 : 3) + i) % 4], 'play']), { child: true, quick: 1.7 });
 /* Portclare, nearly empty: a woman with a jar, a fisherman, one who looks at the sea */
 go('434,711', 'woman4', 7.2, 18.4, [['port c', 'fill'], ['port b', 'talk'], ['port c', 'fill']], { carry: 'jar' });
 go('434,747', 'oldsailor2', 7.6, 19.4, [['port b', 'talk'], ['port a', 'look'], ['port gate', 'look']], { old: true, carry: 'stick' });
@@ -196,6 +215,9 @@ for (const [i, [x, z, yaw, look]] of [[-3.45, -0.6, E, 'sailor1'], [-1.55, -0.5,
 stay('boatman1', 'bench', [6, 19], { raft: 'boat-0', x: 0, z: 1.2, yaw: N, seat: 0.34 }); stay('boatman2', 'doze', [10, 17], { raft: 'boat-3', x: 0, z: 1.2, yaw: N, seat: 0.34 }); stay('docker2', 'lift', [6.5, 16.5], { raft: 'barge-0', x: 0, z: 3.9, yaw: E });
 /* the kiosks' keepers, inside their counters */
 for (const [i, [x, s]] of [[173.5, -1], [236.5, 1], [290.5, -1], [353.5, 1]].entries()) stay(KEEPERS[(i * 2 + 1) % 6], 'sell', [7, 20.5], { x, z: -410 + s * 8.45, yaw: s < 0 ? S : N, y: Y });
+/* the stalls before the church, and three on the seat round the fig tree */
+for (const [i, [x, z, a]] of [[304.6, 122, 1.45], [304.4, 128.4, 1.6], [305.6, 147, 1.62], [308, 153.6, 2.1]].entries()) { const nx = Math.sin(a), nz = Math.cos(a); stay(KEEPERS[(i * 3 + 2) % 6], i % 2 ? 'arms' : 'sell', [6.8 + i * 0.2, 18.2], { x: x - nx * 1.05, z: z - nz * 1.05, yaw: a + PI }); if (i !== 1) stay(BUYERS[(i * 3 + 2) % 10], 'sell', [8, 17 - i * 0.4], { x: x + nx * 1.15, z: z + nz * 1.15, yaw: a }, { carry: 'basket' }); }
+for (const [i, a] of [2.2, 2.75, 4.4].entries()) stay(['old3', 'old2', 'woman4'][i], ['bench', 'doze', 'bench'][i], [7.8 + i * 0.4, 20 - i * 0.5], { x: 446 + Math.cos(a) * 1.8, z: 200 + Math.sin(a) * 1.8, yaw: Math.atan2(-Math.cos(a), -Math.sin(a)), y: 38.47, seat: 0.44 }, i < 2 ? { old: true } : {});
 /* rods over the quay's edge */
 stay('angler1', 'fish', [5.6, 11.8], { x: 330, z: -303.75, yaw: S, y: 3.24, edge: 0.02 }); stay('angler2', 'fish', [6.4, 19.2], { x: 336.6, z: -304.45, yaw: S, y: 3.24, edge: 0.02 }); stay('boyfish', 'fish', [8, 18], { x: 337.7, z: -304.5, yaw: S, y: 3.24, edge: 0.02 }, { child: true });
 stay('angler1', 'fish', [5.4, 19], { x: 646.0, z: -416, yaw: E, y: 3.07, edge: 0.02 });
