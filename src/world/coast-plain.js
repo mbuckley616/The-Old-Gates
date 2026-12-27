@@ -33,7 +33,7 @@ const OUTLAWS = [
 ].map((r) => ({ ...r, band: 'coast-orchard' }));
 
 /* the gap in the rail of the mill over the duck pond: where the jump-in stands, looking out over the plank */
-const GAP = [...round(MILLS[0], Math.PI, 4.4), ...round(MILLS[0], Math.PI, 40)];
+const GAP = [...round(MILLS[0], Math.PI, 6.4), ...round(MILLS[0], Math.PI, 40)];   /* on the plank itself: against the tower the view had no room behind you (Session 3773) */
 
 export const PLAIN = {
   id: 'plain', order: 12, replaces: ['hamlets', 'poplars', 'vines', 'mills'],

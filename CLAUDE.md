@@ -780,6 +780,8 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
 - A link is opened in a page of its own, and `links` opened the vale's first: five links of the first act stood on a hall not yet built and never
   started for anybody who clicked them, while every suite was green (Session 3766). The suite opens the other regions' first now, with the vale not raised. Try a new
   link in a fresh page, and whatever a flag or a link builds asks whether the place it stands in is there.
+- A jump-in's name may be taken: two rows of one table with one name, and the later hides the earlier without a word (`ironhaven-night`, Session 3773). Search `src/` for
+  the id before you use it; in both cities a doubled one is an error now.
 - A fight that a scripted fighter loses ten times of ten may be a fair one: it swung and never drank or stepped back, and one that read the enemy's moves won ten of
   ten (Session 3762). Say which of the two was measured before a fight is called too hard.
 
