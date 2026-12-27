@@ -13,7 +13,7 @@ export function house(K, { X, Z, h, eave, ridge, e = -1, foot = 2.2, head = -2.2
   });
   if (floor === 'boards') K.deckBoards(-X, X, -Z, Z, 0, 'z'); else K.flags(-X, X, -Z, Z, 0); K.side('s', Z).way(-door, Math.min(2.15, h - 0.4), 0.52, ink); K.on(0, 0, 0); if (flat) return;
   const a = e < 0 ? -X : X - wide, b = a + wide, inner = e < 0 ? b : a; for (const [x0, x1, z0, z1] of [e < 0 ? [b, X, -Z, Z] : [-X, a, -Z, Z], [a, b, -Z, head], [a, b, foot, Z]]) { K.deckBoards(x0, x1, z0, z1, h, 'x', 0.22); K.over(x0, x1, z0, z1, h - 0.05, { d: 0.16 }); K.on(0, 0, 0).deck(x0, x1, z0, z1, h, 0.22); }
-  K.on(0, 0, 0).flight(a + 0.02, b - 0.02, foot, head, 0, h, n, { ink: P.grey3, riser: P.grey2, string: P.grey2 }); const r = inner - e * 0.05, o = { gap: 0.5, ink: P.grey3, cap: P.grey2 }; K.rail([r, h, head + 0.1], [r, h, foot + 0.05], o); K.rail([r, h, foot + 0.05], [e < 0 ? -X + 0.06 : X - 0.06, h, foot + 0.05], o); K.on(0, 0, 0);
+  K.well(a, b, head, foot, h); K.on(0, 0, 0).flight(a + 0.02, b - 0.02, foot, head, 0, h, n, { ink: P.grey3, riser: P.grey2, string: P.grey2 }); const r = inner - e * 0.05, o = { gap: 0.5, ink: P.grey3, cap: P.grey2 }; K.rail([r, h, head + 0.1], [r, h, foot + 0.05], o); K.rail([r, h, foot + 0.05], [e < 0 ? -X + 0.06 : X - 0.06, h, foot + 0.05], o); K.on(0, 0, 0);
 }
 /* a hearth on a wall, burning small */
 export function hearth(K, side, at, x, { hw = 0.95, top = 2.7, fire = true, r = 0.5 } = {}) { const y = K.side(side, at).chimney(x, hw, 0.5, top, hw * 0.62, 1.15, r, { fire }); if (fire) { K.lick(x, 0.2, 0.2, 0.5, 0.45); K.M.ink(W.iron2, SURF.plain, 0.03).drum(x + 0.05, 0.62, 0.25, 0.1, 0.17, 0.2, 9, false); K.strand([x + 0.05, 0.82, 0.25], [x + 0.05, 1.15, 0.25], 0.008); } return y; }

@@ -15,7 +15,7 @@ LET[LID] = { name: 'Your Room at Portclare', where: 'the inn at Portclare', shor
 
 function build(K) {
   K.pools([[-2.2, 0.9, 0.2, 3.6], [0, 1.9, 2.6, 2.6], [-0.6, 1.8, -2.4, 2.6], [2.4, 4.4, -3, 2.6]], 0.45);
-  K.shellOf(() => { K.walls({ x0: -X, x1: X, z0: -Z, z1: Z, y1: TOP, win: { s: [[-2.1, -0.6, 1.0, 2.2, 'open']], n: [[2.05, 2.65, H + 1, H + 1.9, 'open']], w: [[2.3, 3.3, 1.1, 2.2, 'shut']] }, ink: 0xa39880 }); K.over(-X, IN, -Z, Z, H - 0.2, { gap: 0.75 }); K.over(IN, X, FOOT, Z, H - 0.2); K.over(IN, X, -Z, FOOT, TOP); K.on(IN, 0, 0, Math.PI / 2); K.M.ink(0xa39880, SURF.plaster, 0); K.wall(-FOOT, Z, H - 0.24, TOP, 0, 1, [], 0.12); K.on(0, 0, FOOT, Math.PI); K.wall(-X, -IN, H - 0.24, TOP, 0, 1, [], 0.12); });
+  K.shellOf(() => { K.walls({ x0: -X, x1: X, z0: -Z, z1: Z, y1: TOP, damp: 1.3, win: { s: [[-2.1, -0.6, 1.0, 2.2, 'open']], n: [[2.05, 2.65, H + 1, H + 1.9, 'open']], w: [[2.3, 3.3, 1.1, 2.2, 'shut']] }, ink: 0xa39880 }); K.over(-X, IN, -Z, Z, H - 0.2, { gap: 0.75 }); K.over(IN, X, FOOT, Z, H - 0.2); K.over(IN, X, -Z, FOOT, TOP); K.on(IN, 0, 0, Math.PI / 2); K.M.ink(0xa39880, SURF.plaster, 0); K.wall(-FOOT, Z, H - 0.24, TOP, 0, 1, [], 0.12); K.on(0, 0, FOOT, Math.PI); K.wall(-X, -IN, H - 0.24, TOP, 0, 1, [], 0.12); });
   K.on(0, 0, 0).solid(IN - 0.12, IN, H - 0.24, TOP, -Z, FOOT); K.solid(IN, X, H - 0.24, TOP, FOOT, FOOT + 0.12); K.solid(-X, IN, H - 0.24, H, -Z, Z); K.solid(IN, X, H - 0.24, H, FOOT, Z);
   K.deckBoards(-X, X, -Z, Z, 0, 'z'); K.side('s', Z).way(-1.1, 2.15, 0.55, P.red);
   /* the stair, the landing, the door of the room to rent */
@@ -24,6 +24,7 @@ function build(K) {
   /* the bar, its casks, the board the room's paper is on */
   K.on(0, 0, 0); counter(K, -1.7, 0.7, -2.4, 0.55, 1.02); for (const [x, k] of [[-1.3, 0], [-0.9, 0], [0.3, 1]]) k ? K.jug(x, 1.02, -2.4, W.clay) : K.mug(x, 1.02, -2.3); K.candle(-0.2, 1.02, -2.5, 0.16); K.side('n', -Z); K.ink(P.grey2, SURF.wood, 0.06); for (const h of [0.45, 1.2]) { K.b(-2.7, 1.3, h - 0.1, h, 0.05, 0.12); K.b(-2.7, 1.3, h - 0.1, h, 0.55, 0.62); } for (const x of [-2.7, -1.35, 0, 1.25]) K.b(x - 0.05, x + 0.05, 0, 1.9, 0.05, 0.62); K.cask(-2.0, 0.78, 0.36, 0.32, 0.3); K.cask(-0.65, 0.78, 0.36, 0.32, 0.3); K.solid(-2.75, 1.3, 0, 1.9, 0, 0.65); K.shelves(-2.6, 1.2, 0, 0.22, [2.15], 0.33, (x, yy, z, i) => { if (i % 3 === 0) K.bottle(x, yy, z); else if (i % 5 === 1) K.mug(x, yy, z); });
   K.on(1.35, 0, -Z); K.ink(P.grey3, SURF.wood, 0.05); K.b(-0.02, 0.44, 1.2, 1.85, 0, 0.04); K.M.ink(W.cream, SURF.plain, 0.02); K.b(0.08, 0.34, 1.35, 1.72, 0.04, 0.046); K.M.ink(0x5a4c3a, SURF.plain, 0); for (let i = 0; i < 5; i++) K.b(0.12, 0.29 - (i % 2) * 0.04, 1.64 - i * 0.05, 1.65 - i * 0.05, 0.046, 0.048);
+  K.side('e', X); K.pale(-3.4, 1.7, 0.36, 0.26); K.side('w', -X); K.pale(2.4, 1.75, 0.3, 0.38); K.on(0, 0, 0);
   /* tables */
   K.on(-1.5, 0, 2.9).table(0, 0, 0.7, 0.4, 0.76); K.stool(-0.45, -0.7, 0.45); K.stool(0.4, 0.68, 0.45); K.candle(0.1, 0.76, 0, 0.1); K.mug(-0.3, 0.76, -0.1); K.plate(0.35, 0.76, 0.12, 1); K.on(0.55, 0, 0.6, 0.2).table(0, 0, 0.6, 0.38, 0.76); K.stool(0, 0.7, 0.45); K.on(0, 0, 0).net([-2.85, 2.3, 1.6], [-2.85, 2.3, 3.8], 0.5); K.on(1.2, 0, 3.6).barrel(1.3, 0.1, 0.3, 0.85); K.on(0, 0, 0);
   K.lamp(-0.3, 2.15, 1.7, 0.25, 7); K.lamp(-0.5, 2.15, -1.6, 0.25, 7); K.lamp(2.35, H + 1.9, -2.2, 0.2, 6);
