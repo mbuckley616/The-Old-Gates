@@ -89,7 +89,7 @@ function cells() {
       const A = ARCH[m]; if (!A || c >= cD) return;
       /* over the arch: a block stands if its four corners are clear of the opening and it is within what is left of that side */
       lay(A.za, A.zb, 1.4, (z, p = z - 0.6, q = z + 0.6) => {
-        if (y0 < A.y) return false; const near = Math.min(...[p, q].map((v) => Math.hypot(v - A.z, y0 - A.y))), lo = p < A.z && q > A.z ? y0 - A.y : near; if (lo < A.r + 0.25) return false;
+        if (y0 < A.y) return false; if (A.whole && c === cD - 1) return true; /* the road's own course goes over the crown unbroken */ const near = Math.min(...[p, q].map((v) => Math.hypot(v - A.z, y0 - A.y))), lo = p < A.z && q > A.z ? y0 - A.y : near; if (lo < A.r + 0.25) return false;
         if (A.whole) return true; const sa = z - A.za, sb = A.zb - z, side = sa < sb; if (c >= (side ? A.topA : A.topB) ) return false;
         const reach = side ? A.a : A.b; return Math.min(sa, sb) + (q - p) / 2 < reach - N(l, c * 2.1, side ? 1 : 2) * 1.7 + 0.35;
       });

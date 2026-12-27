@@ -71,5 +71,5 @@ export function buildIsle(g, zone) {
 /* its dead: two on a round outside the stones, one within, one that stands at the door. Rows of `foes`, by night alone */
 const loop = (r, n, o = 0) => Array.from({ length: n }, (_, i) => { const a = o + i / n * TAU; return [+(C.x + Math.cos(a) * r).toFixed(1), +(C.z + Math.sin(a) * r * 0.88).toFixed(1)]; });
 const walker = (i, route, phase) => ({ id: 'coast:isle:dead:' + i, kind: 'dead', family: 'gate', x: route[0][0], z: route[0][1], route, phase, slot: [0, 0], y: AT.y });
-export const DEAD = [walker(0, loop(11.6, 8), 0), walker(1, loop(11.6, 8, 0.2), 1.1), walker(2, loop(19, 10), 0.4), { id: 'coast:isle:dead:3', kind: 'dead', family: 'gate', x: C.x + 6.8, z: C.z - 1, y: AT.y, yaw: Math.PI / 2, stay: true }];
+export const DEAD = [walker(0, loop(11.6, 8), 0), walker(1, loop(11.6, 8, 0.2), 1.1), walker(2, loop(19, 10), 0.4), { id: 'coast:isle:dead:3', kind: 'dead', family: 'gate', x: C.x + 6.8, z: C.z - 1, y: AT.y + 0.9, yaw: Math.PI / 2, stay: true }];
 void smooth;
