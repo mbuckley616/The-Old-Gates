@@ -70,7 +70,8 @@ already MILES better. How can we pivot to this instead?" Session 3150 made it th
 ## Running and checking
 - `node tools/serve.mjs` then http://localhost:8765/ (a port as its argument). Caching is off, so an edit shows on reload.
 - `node tests/run.mjs --parse` syntax-checks every module of `src/`, `tools/` and `tests/` (two seconds, no browser).
-- `node tests/run.mjs` runs every suite; `node tests/run.mjs smoke` runs one. A failed suite is run once more and called FLAKY
+- `node tests/run.mjs` runs every suite; `node tests/run.mjs smoke` runs one (`links` opens every jump-in there is and `jumps` tries what
+  is in them: two suites since Session 3744, because the slowest one is what every pull request waits for). A failed suite is run once more and called FLAKY
   if the retry passes; a FLAKY suite is still a bug. `--no-retry` turns that off. A worktree with no `node_modules` of its own
   borrows a neighbour's: start the runner from a folder that has Playwright installed.
 - `index.html?perf` measures this machine: a view for each row of `SPOTS` (`src/perf.js`; ten or so since the night of
