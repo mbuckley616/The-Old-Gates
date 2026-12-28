@@ -84,6 +84,8 @@ export const Hodge = sitter('hodge', { words: HODGE, when: {
   'you gave him bread': () => !!sat('hodge:bread'),
   'the stone has not woken yet': () => !woke(),
   'it has': () => woke(),
+  'you have not woken the stone': () => !woke(),
+  'you have woken the stone': () => woke(),
 }, does: {
   first: () => sit('hodge:met'),
   bread: () => { if (take('bread')) sit('hodge:bread'); },

@@ -35,7 +35,7 @@ export function buildHouse(M, g, solid, fires, smokes, on) {
   /* ---- a piece of dry stone wall: a core, and the stones of it course by course, each a hair in or out, on both faces and at a bare end */
   const stones = (u0, w0, u1, w1, y0, y1, hard = true) => {
     const along = u1 - u0 > w1 - w0, L = along ? u1 - u0 : w1 - w0, th = along ? w1 - w0 : u1 - u0, cu = (u0 + u1) / 2, cw = (w0 + w1) / 2;
-    M.ink(0x3a372f, SURF.plain, 0.04); box(cu, (y0 + y1) / 2, cw, (u1 - u0) / 2 - 0.03, (y1 - y0) / 2 - 0.005, (w1 - w0) / 2 - 0.03);
+    M.ink(0x3a372f, SURF.plain, 0.04); box(cu, (y0 + y1) / 2, cw, (u1 - u0) / 2 - 0.055, (y1 - y0) / 2 - 0.03, (w1 - w0) / 2 - 0.055, 0, 1);
     for (let y = y0; y < y1 - 0.03;) { const t = Math.min(y1 - y, R.range(0.13, 0.23)); let a = 0; while (a < L - 0.02) { let l = Math.min(L - a, R.range(0.22, 0.55)); if (L - a - l < 0.14) l = L - a; const m = (along ? u0 : w0) + a + l / 2, o = R.range(-0.012, 0.022);
       M.ink(pick(GREY), SURF.slab, 0.16); const f = R.range(0.9, 0.97), r = R.range(-0.006, 0.006); if (along) box(m, y + t / 2, cw, l / 2 - 0.007, t / 2 - 0.005, th / 2 + o, r, f); else box(cu, y + t / 2, m, th / 2 + o, t / 2 - 0.005, l / 2 - 0.007, r, f); a += l; } y += t; }
     if (hard) wall(u0, w0, u1, w1, y0, y1);
@@ -51,7 +51,7 @@ export function buildHouse(M, g, solid, fires, smokes, on) {
   stones(iu1, iw0, H.u1, d0, foot, e); stones(iu1, d1, H.u1, n0, foot, e); stones(iu1, n1, H.u1, iw1, foot, e); stones(iu1, n0, H.u1, n1, foot, ny0); stones(iu1, n0, H.u1, n1, ny1 + 0.12, e); stones(iu1, d0, H.u1, d1, foot, -0.04, false);
   /* the lintels: one long stone over the door, a plank over the window */
   M.ink(0x6d6a60, SURF.block, 0.08); box((iu1 + H.u1) / 2, 2.02, (d0 + d1) / 2, T / 2 + 0.03, 0.085, (d1 - d0) / 2 + 0.28); wall(iu1, d0, H.u1, d1, 1.94, e); M.ink(DARK, SURF.wood, 0.1); box((iu1 + H.u1) / 2, ny1 + 0.06, (n0 + n1) / 2, T / 2 + 0.02, 0.06, (n1 - n0) / 2 + 0.16);
-  for (let u = iu0 + 0.02; u < iu1 - 0.05; u += 0.74) for (let w = iw0; w < iw1 - 0.05; w += 0.77) { M.ink(pick([0x6f6a60, 0x7a7468, 0x66625a]), SURF.slab, 0.1); box(Math.min(u + 0.37, iu1 - 0.3), -0.055, Math.min(w + 0.385, iw1 - 0.3), 0.36, 0.055 + 0.003 * R(), 0.375); }
+  const NF = [6, 7], fu = (iu1 - iu0) / NF[0], fw = (iw1 - iw0) / NF[1]; for (let i = 0; i < NF[0]; i++) for (let k = 0; k < NF[1]; k++) { M.ink(pick([0x6f6a60, 0x7a7468, 0x66625a]), SURF.slab, 0.1); box(iu0 + (i + 0.5) * fu, -0.055, iw0 + (k + 0.5) * fw, fu / 2 - 0.007, 0.055 + 0.003 * R(), fw / 2 - 0.007, 0, 1); }
   M.ink(0x6f6a60, SURF.slab, 0.06); box(H.u1 - T / 2 + 0.1, -0.05, (d0 + d1) / 2, T / 2 + 0.16, 0.06, (d1 - d0) / 2 + 0.02); floor(iu0, iw0, iu1, iw1, 0); floor(iu1, d0, H.u1 + 0.26, d1, 0.01);
 
   /* ---- the roof: poles, and turf on them as thick as a hand's length, the grass still growing. Ridge north and south */
@@ -60,7 +60,7 @@ export function buildHouse(M, g, solid, fires, smokes, on) {
   M.ink(0x4a3c28, SURF.thatch, 0.08); for (const s of [-1, 1]) { const u = cu + s * hw, p = [[u, up(u), z0], [u, up(u), z1], [u, up(u) + th + 0.03, z1], [u, up(u) + th + 0.03, z0]]; s > 0 ? M.quad(p[1], p[0], p[3], p[2]) : M.quad(...p); }
   for (const [w, s] of [[z0, -1], [z1, 1]]) for (const k of [-1, 1]) { const a = [cu, up(cu), w], b = [cu + k * hw, e, w], q = [[a[0], a[1], w], [b[0], b[1], w], [b[0], b[1] + th + 0.03, w], [a[0], a[1] + th + 0.03, w]]; k * s > 0 ? M.quad(...q) : M.quad(q[1], q[0], q[3], q[2]); }
   M.ink(0x3c3022, SURF.thatch, 0.06); for (const s of [-1, 1]) { const a = [cu, up(cu), z0], b = [cu, up(cu), z1], c = [cu + s * hw, e, z1], d = [cu + s * hw, e, z0]; s > 0 ? M.quad(a, d, c, b) : M.quad(d, a, b, c); }
-  M.ink(DARK, SURF.wood, 0.1); for (let w = z0 + 0.35; w < z1; w += 0.95) for (const s of [-1, 1]) { const n = 5; for (let i = 0; i < n; i++) { const u = cu + s * hw * (i + 0.5) / n; box(u, up(u) - 0.05, w, hw / n / 2 + 0.03, 0.045, 0.045); } } box(cu, up(cu) - 0.14, (z0 + z1) / 2, 0.07, 0.08, (z1 - z0) / 2 - 0.05);
+  M.ink(DARK, SURF.wood, 0.1); for (let w = z0 + 0.35; w < z1; w += 0.95) for (const s of [-1, 1]) { const a = 0.05, d = 0.11, u1 = cu + s * hw, y0 = up(cu), P = (u, y, z) => [u, y, w + z], T0 = [cu, y0], T1 = [u1, e], B0 = [cu, y0 - d], B1 = [u1, e - d]; const q = [[P(...B0, -a), P(...B1, -a), P(...B1, a), P(...B0, a)], [P(...B0, a), P(...B1, a), P(...T1, a), P(...T0, a)], [P(...B1, -a), P(...B0, -a), P(...T0, -a), P(...T1, -a)]]; for (const f of q) s > 0 ? M.quad(...f, 0.8, 0.8, 0.8, 0.8) : M.quad(f[1], f[0], f[3], f[2], 0.8, 0.8, 0.8, 0.8); } box(cu, up(cu) - 0.14, (z0 + z1) / 2, 0.07, 0.08, (z1 - z0) / 2 - 0.05);
   /* tufts along the ridge and the eaves, and ox-eye daisies that seeded themselves */
   for (let i = 0; i < 900; i++) { const u = i < 200 ? cu + R.range(-0.5, 0.5) : cu + (i % 2 ? 1 : -1) * R.range(0.3, hw - 0.03), w = R.range(z0 + 0.05, z1 - 0.05), y = up(u) + th - 0.03, l = R.range(0.14, 0.32); M.ink(pick([0x55652f, 0x626f39, 0x4d5c2b]), SURF.cloth, 0.15); for (let j = 0; j < 3; j++) { const q = j * 2.1 + i; M.tri([u - 0.03, y, w], [u + 0.03, y, w], [u + Math.cos(q) * 0.1, y + l, w + Math.sin(q) * 0.1], 0.7, 0.7, 1); } if (i % 23 === 0) M.ink(0xe8e4d2, SURF.plain, 0.04).box(u, y + l, w, 0.03, 0.012, 0.03); }
   /* the gable ends under it, of the same stones, in steps */

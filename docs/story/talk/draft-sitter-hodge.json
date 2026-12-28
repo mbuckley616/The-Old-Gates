@@ -511,14 +511,14 @@
     {
      "label": "(You get your breath.)",
      "to": null,
-     "when": "the stone has not woken yet",
+     "when": "you have not woken the stone",
      "does": [],
      "act": false
     },
     {
      "label": "The stone was warm.",
      "to": "hand",
-     "when": "it has",
+     "when": "you have woken the stone",
      "does": [],
      "act": false
     }
@@ -540,14 +540,14 @@
     {
      "label": "(You get your breath.)",
      "to": null,
-     "when": "the stone has not woken yet",
+     "when": "you have not woken the stone",
      "does": [],
      "act": false
     },
     {
      "label": "The stone was warm.",
      "to": "hand",
-     "when": "it has",
+     "when": "you have woken the stone",
      "does": [],
      "act": false
     }

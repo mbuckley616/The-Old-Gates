@@ -131,16 +131,16 @@ export const HODGE = {
       say: [['the stone has not woken yet', 'All there. She’s sat on one.\n\nPut your hand on the stone, if you like, while you get your breath. People do.'],
         ['it has', 'All there. She’s sat on one.']],
       opts: [
-        ['(You get your breath.)', null, 'the stone has not woken yet'],
-        ['The stone was warm.', 'hand', 'it has'],
+        ['(You get your breath.)', null, 'you have not woken the stone'],
+        ['The stone was warm.', 'hand', 'you have woken the stone'],
       ],
     },
     fine: {
       say: [['the stone has not woken yet', 'Don’t. She can hear you.\n\nPut your hand on the stone, if you like, while you get your breath. People do.'],
         ['it has', 'Don’t. She can hear you.']],
       opts: [
-        ['(You get your breath.)', null, 'the stone has not woken yet'],
-        ['The stone was warm.', 'hand', 'it has'],
+        ['(You get your breath.)', null, 'you have not woken the stone'],
+        ['The stone was warm.', 'hand', 'you have woken the stone'],
       ],
     },
     woke: {
