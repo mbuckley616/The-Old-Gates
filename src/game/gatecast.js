@@ -4,7 +4,7 @@
 //
 //   `gateGives(school, how)` is the one call a gate makes: 'gaoth' or 'uisce' (the other four have no spell yet, and it hands back null), and `how` is
 //   'mend' or 'take', by what was done at its seal. It gives that spell, puts it on F, and hands back { id, name, gloss, line } to tell the player with.
-//   A gate that has done its part and has not called it (a save from before this, or water's, which has no seal yet; the wind's is its seal, game/sealmoment.js) is answered by `owed`, below.
+//   A gate that has done its part and has not called it (a save from before its seal could be answered; both have one now, game/sealmoment.js) is answered by `owed`, below.
 //
 // A spell is one row of `CASTS`. To add a third: its row here, how it looks in fx/gatecastfx.js, its sounds in core/gatecastsounds.js. A row has
 //   school, name, gloss, line    what the player is told; every word is a draft
@@ -149,7 +149,7 @@ export const GateCast = {
   pick(id, quiet) { if (!this.had().includes(id)) return false; if (S.c.spell !== id) { S.c.spell = id; G.emit('skills'); G.emit('save'); if (!quiet) say('ui_tick'); } return true; },
   /* asked by the player's cast (actors/player.js): true if one is to begin. With this one out, F lets it go */
   ready(id) {
-    if (G.Sealing && G.zone === 'gate' && G.Sealing.here() && G.Sealing.offers().some((o) => o[1] === 'spell')) return false;   /* at a seal this key is the hand laid on it (game/sealmoment.js) */
+    if (G.Sealing && G.Sealing.kits[G.zone] && G.Sealing.here() && G.Sealing.offers().some((o) => o[1] === 'spell')) return false;   /* at a seal this key is the hand laid on it (game/sealmoment.js) */
     if (live && live.id === id) { if (live.t > 0.5 && !(live.row.again && live.row.again(live))) this.end(); return false; }
     const s = this.left(id); if (s > 0) { say('deny'); G.emit('note', CASTS[id].name + ': ' + Math.ceil(s) + (s > 1 ? ' seconds' : ' second')); return false; }
     return true;
@@ -210,7 +210,7 @@ export function gateGives(school, how = 'mend') {
    seal or its ring was left, and mended where nothing says. So a character who finished that gate before there were spells to give has one the next time they are taken up, and the old word they
    had goes as it comes. It is told once nothing else is being told */
 function owed() {
-  const act = !!(G.act && G.act.on), c = S.c.casts || {}, w = (S.w.gates || {}).gaoth /* (what was done at its seal: game/sealgates.js) */, due = !c.gaoth && (w || (act ? flag('act_lit') : S.w.sigil)) ? ['gaoth', w || (!act && S.w.sigil === 'tear' ? 'take' : 'mend')] : !c.uisce && flag('water_answered') ? ['uisce', 'mend'] : null;
+  const act = !!(G.act && G.act.on), c = S.c.casts || {}, { gaoth: w, uisce: u } = S.w.gates || {} /* (what was done at its seal: game/sealgates.js) */, due = !c.gaoth && (w || (act ? flag('act_lit') : S.w.sigil)) ? ['gaoth', w || (!act && S.w.sigil === 'tear' ? 'take' : 'mend')] : !c.uisce && (u || flag('water_answered')) ? ['uisce', u || 'mend' /* (answered before it had a seal to choose at: Session 3960) */] : null;
   if (due) tell = gateGives(...due);
   if (tell && !Moment.on && !G.cinematic && G.control && !G.talking && !G.panelOpen) { const many = GateCast.had().length > 1; G.emit('banner', tell.name, (Input.pad ? 'LT' : 'F') + ': ' + tell.line); if (many) G.emit('note', Input.pad ? 'Left on the cross: change which spell is ready' : GateCast.had().map((id) => GateCast.number(id) + ' ' + CASTS[id].name).join(', ') + ': press its number to put it on F'); tell = null; }
 }
