@@ -617,7 +617,7 @@ export class Player extends Actor {
     if (G.sound) {
       const c = this.charge > 0, full = c && (this.charge >= LEAP.most - 0.01 || this.mp <= 0);
       G.sound.hold('charge', c ? (full ? 0.75 : 1) : 0, c ? this.charge / LEAP.most : 0);
-      if (full && !this.rang) G.sound.play('charged'); this.rang = full;
+      if (full && !this.rang) say('charged'); this.rang = full;
       const sp = Math.hypot(this.vel.x, this.vel.y, this.vel.z), fly = this.leaping && !this.grounded && !this.gliding;
       G.sound.hold('glide', this.gliding ? Math.min(1, 0.55 + 0.45 * clamp(sp / 16, 0, 1) + 0.04 * this.lift) : fly ? 0.9 * clamp(sp / 45, 0, 1) : 0.7 * run, clamp(sp / (fly ? 45 : run ? 22 : 16), 0, 1));
     }
