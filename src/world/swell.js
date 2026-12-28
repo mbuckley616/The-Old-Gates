@@ -62,7 +62,10 @@ export const Swell = {
   },
   /* flat again: she is in a country's own water, or gone */
   still() { this.k = 0; SWELL_U.uSwell.value.set(0, 0); for (const w of WAVES) w.h = 0; this.fresh = true; },
+  /* where the loaded numbers begin: what is kept by its place on the water asks it, for that is moved (game/crossing.js; Session 3825) */
+  ox: 0, oz: 0,
   seat(o) {
+    this.ox = o[0]; this.oz = o[1];
     const b = this.blow, long = this.k * (0.55 + 0.55 * b), chop = this.k * (0.4 + 1.1 * b); SWELL_U.uSwell.value.set(this.k, b); { const [sx, sz] = G.crossing && G.crossing.on ? G.crossing.at() : o; let b = null, m = 1e9; for (const q of this.lees) { const d = Math.hypot(q.at.x - sx, q.at.z - sz); if (d < m) { m = d; b = q; } } lee.x = b.at.x - o[0]; lee.z = b.at.z - o[1]; lee.from = b.from; lee.to = b.to; lee.wind = b.wind ?? LEE.wind; lee.lee = b.lee ?? LEE.lee; SWELL_U.uLeeK.value.set(lee.wind, lee.lee); SWELL_U.uLee.value.set(lee.x, lee.z, b.from, b.to); } lee.sx = THINGS.town.x + STILL.x - o[0]; lee.sz = THINGS.town.z + STILL.z - o[1]; SWELL_U.uStill.value.set(lee.sx, lee.sz);
     WAVES.forEach((w, i) => { w.h = w.a * (w.chop ? chop : long); let p = (w.w * G.t - w.x * o[0] - w.z * o[1]) % TAU; if (p < 0) p += TAU; w.p = p; SWELL_U.uWave.value[i].set(w.x, w.z, p, w.h); });
   },

@@ -88,3 +88,5 @@ then build the gate below. If only one is to be built, A.
 
 `3712-beside-art` sets A beside the concept art of an old gate (OG-037). It reads as a gate. It is barer than the
 art: that one is half grown over, and plants are the first thing a real build would add.
+
+**Since Session 3833** nothing at the bottom is touched: the gate wakes when the creature falls, one walks into it, and the last carving is on the pool's wall at its left hand (`src/world/ironhaven-greatgate-wake.js`).

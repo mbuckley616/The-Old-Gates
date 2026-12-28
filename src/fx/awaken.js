@@ -86,7 +86,7 @@ export const Moment = {
     Hush.on({ music: 'none', secs: kind === 'gift' ? 0.55 : 0.75 });
     const u = runes.uniforms, h = halo.mat.uniforms; u.uLight.value.set(...K.light); u.uFoot.value.set(st.heart[0], st.floor, st.heart[2]); u.uHome.value.set(9, 0); if (flat) u.uSlab.value.set(0, 0, 0, 0); else u.uSlab.value.set(Math.sin(F.g.rotation.y), Math.cos(F.g.rotation.y), 0.2 * size * 0.6 + 0.12, size * 1.3); u.uMan.value.w = 0; h.uLight.value.set(...K.light); h.uR.value = size; h.uSize.value = flat ? 0.15 : size > 4 ? 0.3 : 0.2; h.uFrom.value = K.torn ?? 0.5;
     this.hold = null;
-    if (kind === 'gift') {
+    if (kind === 'gift' && !st.free /* (a gate's light: the script climbs you and you may walk. world/gateawake.js, Session 3831) */) {
       p.rapt = true; p.vel.x = p.vel.z = 0; const yaw = Math.atan2(-(st.heart[0] - p.pos.x), -(st.heart[2] - p.pos.z)), low = flat && st.heart[1] < p.pos.y + 0.7; let to = null;
       /* to the socket, on the side you came to: a step, and only where there is floor for it */
       if (!flat) { const q = F.g.rotation.y, bx = Math.sin(q), bz = Math.cos(q), side = (p.pos.x - st.heart[0]) * bx + (p.pos.z - st.heart[2]) * bz > 0 ? 1 : -1, x = st.heart[0] + bx * side * 1.0, z = st.heart[2] + bz * side * 1.0; if (Math.hypot(x - p.pos.x, z - p.pos.z) < 1.5) to = [x, z, side > 0 ? q : q + PI]; }
@@ -103,7 +103,7 @@ export const Moment = {
   update(dt) {
     if (!this.on) { if (this.mine) this.rest(dt); return; }
     const p = G.player, st = this.st, gift = this.kind === 'gift'; this.t += dt; const t = this.t; if (this.who !== S.c) { this.then = this.told = null; this.cut(); return; /* another character's game has been opened */ } if (p.dead || G.zone !== st.o.zone) { this.cut(); return; }
-    if (gift) {
+    if (gift && !st.free) {
       const H = this.hold; if (t < HOLD) { p.vel.x = p.vel.z = 0; let d = H.yaw - p.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); p.yaw += d * Math.min(1, dt * 9); if (H.to && t < 0.6) { const k = Math.min(1, dt * 7); p.pos.x += (H.to[0] - p.pos.x) * k; p.pos.z += (H.to[1] - p.pos.z) * k; } } else p.rapt = false;
       if (t >= LASTS.gift - 0.5 && p.pose === this.pose) p.pose = null;
     }
@@ -111,7 +111,7 @@ export const Moment = {
   },
   draw(t, dt, gift) {
     const st = this.st, p = G.player, u = runes.uniforms, h = halo.mat.uniforms, B = BEAT[this.kind], size = this.size, flat = this.flat, over = LASTS[this.kind];
-    if (!this.off && t > B + (gift ? 0.15 : 0.4)) { this.off = true; Hush.off(gift ? 0.9 : 1.0); } Hush.at(0, p.pos.x, p.pos.y, p.pos.z, gift ? 1.9 : 1.4); Hush.at(1, st.heart[0], st.floor, st.heart[2], flat ? size * 1.5 : size * 0.62); Hush.update(dt); if (G.post) { const H = G.post.hush; H.tall = flat ? 1.9 : 1.9 + size * 1.3 * ramp(t, 0, 0.5); H.dim = 0.07; H.lift = 1.05; H.flare = flat ? 0 : size * 1.4; }
+    if (!this.off && t > B + (st.free ? -0.05 : gift ? 0.15 : 0.4)) { this.off = true; Hush.off(st.free ? 0.3 : gift ? 0.9 : 1.0); } Hush.at(0, p.pos.x, p.pos.y, p.pos.z, gift ? 1.9 : 1.4); Hush.at(1, st.heart[0], st.floor, st.heart[2], flat ? size * 1.5 : size * 0.62); Hush.update(dt); if (G.post) { const H = G.post.hush; H.tall = flat ? 1.9 : 1.9 + size * 1.3 * ramp(t, 0, 0.5); H.dim = 0.07; H.lift = 1.05; H.flare = flat ? 0 : size * 1.4; }
     /* the land */
     const run = gift ? ramp(t, 0.25, 1.6) * 34 : ramp(t, 0.6, 2.3) * 27, back = gift ? lerp(40, 0.2, ramp(t, 1.55, 2.42) ** 0.8) : 60, let_ = gift ? 1 - ramp(t, 2.35, 2.5) : 1 - ramp(t, B + 0.35, over); u.uRun.value.set(run, let_ * (0.85 - 0.3 * U.uNight.value), back, 1 - ramp(t, 1.4, 2.2)); if (G.post) G.post.over = overlay;
     /* you */

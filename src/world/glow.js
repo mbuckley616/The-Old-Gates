@@ -28,7 +28,7 @@ export const GLOW = {
   earth: … */
   water: [0.34, 0.92, 0.78],      /* a pale sea-green (the Vault of the Tide's last carving; Session 3656) */
 };
-export const GLOW_U = { uGlowGust: { value: new THREE.Vector4(0, 0, 24, 1) } };   /* x of the gust's front, its strength, its width */
+export const GLOW_U = { uGlowGust: { value: new THREE.Vector4(0, 0, 24, 1) }, uWake: { value: new THREE.Vector4(-99, 1, 0, 0) } /* the hall waking (world/gateawake.js): how far from the ring its front is, what is left of the light before it, whether it is awake, how bright the front is */ };   /* x of the gust's front, its strength, its width */
 
 const mats = {};
 /* `as`: a material of its own under another name, whose colour can be turned up and down without the rest (`userData.col`: world/act-stir.js, Session 3799) */
@@ -40,7 +40,7 @@ export function glowMaterial(kind = 'wind', as = kind) {
     uniforms: { ...GLOW_U, uGlowCol: { value: col } },
     vpars: 'varying vec3 vWN;',
     vnormal: 'vWN = normal;',
-    fpars: 'varying vec3 vWN; uniform sampler2D noiseTex; uniform vec3 uGlowCol; uniform vec4 uGlowGust; vec3 kEm;',
+    fpars: 'varying vec3 vWN; uniform sampler2D noiseTex; uniform vec3 uGlowCol; uniform vec4 uGlowGust; uniform vec4 uWake; vec3 kEm;',
     fcolor: /* glsl */`{
       float str = vColor.r, sign = 1.0; vec3 nn = normalize(vWN), wp = vWPos;
       if (vColor.g > 0.5) {
@@ -53,7 +53,7 @@ export function glowMaterial(kind = 'wind', as = kind) {
       }
       float breath = 0.8 + 0.2 * sin(uTime * 0.6 + wp.x * 0.06 + wp.y * 0.13 + wp.z * 0.045);
       float d = (wp.x - uGlowGust.x) / uGlowGust.z, gust = uGlowGust.y * exp(-d * d);
-      kEm = mix(uGlowCol, vec3(0.62, 0.3, 1.0), uCorrupt) * str * sign * (breath + 0.9 * gust);
+      kEm = mix(uGlowCol, vec3(0.62, 0.3, 1.0), uCorrupt) * str * sign * (breath + 0.9 * gust) * mix(uWake.y, 1.0, smoothstep(0.0, 6.0, uWake.x - distance(wp, vec3(0.0, 1.0, -252.0))));
       diffuseColor.rgb = vec3(0.05, 0.052, 0.056) + vec3(0.36, 0.37, 0.34) * vColor.b;
     }`,
     flight: 'outgoingLight += kEm;',
