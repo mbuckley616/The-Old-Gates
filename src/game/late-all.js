@@ -51,7 +51,7 @@ import '../world/roadside-coast.js';
 import '../world/roadside-odd.js';   /* and six met by walking (Session 3900): the game, the bells and the owl; */
 import '../world/roadside-snail.js';   /* the snail; */
 import '../world/roadside-quiet.js';   /* the bench and the names */
-import { Cold } from './cold.js';   /* the cold, on its test links alone (Session 3988) */
+import { ColdLand } from './coldland.js';   /* the cold, on its test links alone (Session 3988) */
 import { coldSounds } from '../core/coldsounds.js';
 import '../world/roadside-post.js';   /* the post rider on the west road (Session 3964) */
 import { Ride } from './ride.js';   /* riding (Session 3517) */
@@ -104,4 +104,4 @@ Object.defineProperty(SEA, 'foes', { get: () => (S.w.flags.icebound ? [iceboundR
 /* once, when the world is built and these are here (main.js) */
 export function wire(scene, ui) { wireVarek(); Schools.init(scene, ui); }
 
-export { JUMPS, isFar, runJump, Blown, Burned, Cold, Diving, Opening, Ride, Roadside, Sail, Sealing, Struck, Throats, Treasures };
+export { JUMPS, isFar, runJump, Blown, Burned, ColdLand, Diving, Opening, Ride, Roadside, Sail, Sealing, Struck, Throats, Treasures };

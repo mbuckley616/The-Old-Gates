@@ -1,4 +1,4 @@
-// The cold as it is seen on the screen (Session 3988; game/cold.js says what): a small hearth flame under the bars that sinks and pales as you cool, with one word
+// The cold as it is seen on the screen (Session 3988; game/coldland.js says what): a small hearth flame under the bars that sinks and pales as you cool, with one word
 // beside it and a mark for which way it goes; the part of the health bar that is held away, white with frost; frost creeping in from the edges of the picture; and in
 // the sea, one line across the middle of the screen that cannot be missed. It is there only while it has something to say.
 import { G } from '../game/ctx.js';

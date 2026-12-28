@@ -20,7 +20,7 @@ export const U = {
   uPlayer: { value: new THREE.Vector3() },
   uLift: { value: new THREE.Vector4(0, 0, 1, 0) },   // the column of rising air the grass leans round: x, z, radius, and 1 or 0 (game/lifts.js; Session 3388)
   uPull: { value: new THREE.Vector4(0, 0, 1, 0) },   // the grass drawn toward a place, or thrown from it where it is under 0: x, z, how far out, how hard (fx/awaken.js; Session 3826)
-  uFrost: { value: 0 },   // the rime on your own body and clothes, 0 to 1 (FROST below; game/cold.js; Session 3988)
+  uRime: { value: 0 },   // the rime on your own body and clothes, 0 to 1 (FROST below; game/coldland.js; Session 3988)
   uHigh: { value: 0 }, uNear: { value: 0 }, uYou: { value: new THREE.Vector2() },   // how near the lens a body is seen through (NEAR below): 0, and none is
   uAir: { value: new THREE.Vector4(0, 0, 0, 1) }, uAirGlow: { value: new THREE.Vector4(0, 0, 1, 0) },   // the loaded region's `air` (Ironhaven's; Session 3555): haze that stands at the foot of its mountains, all 0 elsewhere (`applyFog`)
   uRust: { value: 0 }, uHeath: { value: 0 }, uMead: { value: 0 }, uTown: { value: new THREE.Vector4(0, 0, 1, 1) },   // the loaded region's `rust` and `heath`: its rock red-brown with iron, its grass broken by heather (Ironhaven's; Session 3530); 0 changes nothing; uTown, its `lawn`: where there is none (Session 3555)   // the loaded region's `high` (world/land.js): how far up its scrub, bare flank and snow begin
@@ -171,7 +171,7 @@ vWPos = (modelMatrix * wp_).xyz;
    `Cam` from where the eye really stands off you, and `uOwn` says that a material is of your own body, your things or your horse (`yours`, below). uNear is for
    everybody else, as it was. A dot asks one number of a face and of the back behind it, so a hole goes right through whatever the openness */
 const NEAR = new Set(['body', 'metal', 'dull', 'cape', 'cape-map', 'cape-cut', 'cloak-yoke', 'script', 'thing', 'scabbard']);
-const NEAR_HEAD = 'uniform float uNear; uniform vec2 uYou; uniform float uOwn; uniform float uFrost; uniform sampler2D rimeTex; varying vec3 vRime;\n', nearCut = (both) => /* glsl */`
+const NEAR_HEAD = 'uniform float uNear; uniform vec2 uYou; uniform float uOwn; uniform float uRime; uniform sampler2D rimeTex; varying vec3 vRime;\n', nearCut = (both) => /* glsl */`
 { float reach_ = uOwn > 0.5 ? uYou.x : uNear, nd_ = length(vViewPosition);
   if (reach_ > 0.0 && nd_ < reach_) {
     float dot_ = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))), open_ = uOwn > 0.5 ? uYou.y : 1.0;
@@ -181,9 +181,9 @@ const NEAR_HEAD = 'uniform float uNear; uniform vec2 uYou; uniform float uOwn; u
 /* Rime on one who is cold: on what faces up and along the edges first, in the grain of the cloth and not of the world, so it goes with the body. Asked of your own materials
    alone, and of them only while there is any */
 const FROST = /* glsl */`
-if (uOwn > 0.5 && uFrost > 0.0) { float up_ = dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), rim_ = 1.0 - abs(dot(normal, normalize(vViewPosition)));
+if (uOwn > 0.5 && uRime > 0.0) { float up_ = dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), rim_ = 1.0 - abs(dot(normal, normalize(vViewPosition)));
   float n_ = texture2D(rimeTex, vRime.xy * 0.9 + vRime.z * 0.7).r * 0.6 + texture2D(rimeTex, vRime.zy * 3.7 + vRime.x * 2.1).g * 0.4;
-  float on_ = smoothstep(1.0 - uFrost * 0.85, 1.25 - uFrost * 0.6, 0.45 * n_ + 0.35 * max(up_, 0.0) + 0.45 * rim_ * rim_ + 0.12);
+  float on_ = smoothstep(1.0 - uRime * 0.85, 1.25 - uRime * 0.6, 0.45 * n_ + 0.35 * max(up_, 0.0) + 0.45 * rim_ * rim_ + 0.12);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.86, 0.94), on_ * 0.82); }
 `;
 /* What is under `root` is the player's own, or (`on` false) no longer is. A body's materials are its own and are told so. A thing that is held or carried is drawn

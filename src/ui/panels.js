@@ -176,7 +176,7 @@ function stats(id) {
     const o = other(it.type), lv = skill('armour'), one = (v) => +(v * 100).toFixed(1) + '%'; out.push(['Armour', one(it.armor), mine(it.type) ? 0 : Math.round((it.armor - (o ? o.armor : 0)) * 100), '%']);
     /* the piece's number is what it stops at Armour 50: this is what it stops on you */
     out.push(['On you', one(it.armor * armourK(lv)) + ' (' + SKILLS.armour.name + ' ' + lv + ')']);
-    /* where the cold is a rule, what it is worth against it (game/cold.js; Session 3988) */
+    /* where the cold is a rule, what it is worth against it (game/coldland.js; Session 3988) */
     if (G.cold && G.cold.rule()) { const k = G.cold.warmthOf(id), was = G.cold.warmthOf(S.c.equip[it.type]); out.push(['Warmth', k > 0 ? '+' + k : 'none', mine(it.type) ? 0 : k - was, '']); }
     /* a heavy piece says what it costs, as a shield says what it saves (a first guess at the words) */
     if (it.heavy) out.push(['Rolling costs', '+' + Math.round(HEAVY * 100) + '% stamina']);

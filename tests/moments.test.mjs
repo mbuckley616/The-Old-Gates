@@ -1587,7 +1587,7 @@ try {
   });
   t.check('a slip beside each place on the chart: what is only heard of is not named, its danger is less for a stronger character, each place is done by its own flags, and Enter goes from one to the next', slips.told && slips.isle && slips.states === 'done,left,left' && slips.none === 0 && slips.eases && slips.left === 'fog,ice' && slips.after === '' && slips.keys === 10, JSON.stringify(slips));
 
-  /* the cold (Session 3988; game/cold.js): what is worn decides how fast, the clock and never the frame counts it, a menu and a talk stop it, a fire ends it, no cold on land kills and the sea does whatever is worn; and a game with no cold in it is what it was */
+  /* the cold (Session 3988; game/coldland.js): what is worn decides how fast, the clock and never the frame counts it, a menu and a talk stop it, a fire ends it, no cold on land kills and the sea does whatever is worn; and a game with no cold in it is what it was */
   const cold = await page.evaluate(async () => {
     const was = G.noDraw, mini = G.hud.drawMini, o = {}; G.noDraw = true; G.hud.drawMini = () => {}; const { CAMP } = await import('/src/world/coldcamp.js'), C = G.cold, bare = () => { for (const s of ['body', 'cloak', 'head', 'hands', 'legs']) G.S.c.equip[s] = null; };
     G.jump('tor-top'); G.run(60, 1 / 30); o.none = !C.on && G.S.c.cold === 0 && !C.rule();

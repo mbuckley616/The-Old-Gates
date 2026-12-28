@@ -69,7 +69,7 @@ const SAY = [null, 'You are getting cold.', 'You are shivering. Your strength co
 const KILLS = 'The water here kills in half a minute, whatever you wear.';
 const _f = new THREE.Vector3(), _h = new THREE.Vector3();
 
-export const Cold = {
+export const ColdLand = {
   on: false, row: null, air: 0, wind: 0, heat: 0, rate: 0, sea: 0, wet: 0, step: 0, coming: 0, hp0: 0, breathT: 0, shakeT: 0, beatT: 0, warmWas: 0, t: 0, seen: 0, bare: 0, held: false,
   /* how far under you are held: the sea is the open water, and not a room of a ship below it or a skater's ice */
   inSea(p) { return !!(this.row && this.row.sea && this.air > 0.3 && !p.water && (p.mode === 'dive' || p.wet > SWIM.deep)); },
@@ -129,7 +129,7 @@ export const Cold = {
   show(dt, p) {
     const v = this.on ? S.c.cold || 0 : 0, k = v / 100, sea = this.on && !p.dead && this.sea > 0 && this.inSea(p); this.shown = this.on;
     /* rime on hair and cloth, yours alone: it comes on slowly and goes as you warm */
-    this.rime = damp(this.rime || 0, p.dead && !p.frozen ? 0 : smooth(30, 100, v), 1.5, dt); U.uFrost.value = this.rime < 0.01 ? 0 : this.rime; if (U.uFrost.value > 0) { yours(p.rig.root); if (p.cape) yours(p.cape.mesh); }
+    this.rime = damp(this.rime || 0, p.dead && !p.frozen ? 0 : smooth(30, 100, v), 1.5, dt); U.uRime.value = this.rime < 0.01 ? 0 : this.rime; if (U.uRime.value > 0) { yours(p.rig.root); if (p.cape) yours(p.cape.mesh); }
     p.shiver = v > 40 && !p.dead && G.started ? shiver : null; shake = smooth(40, 90, v) * (1 - this.heat * 0.7);
     /* breath on the air, wherever it is cold: yours, and that of whoever is near */
     if (dt > 0 && this.air > 0.3 && G.fx && !sea && !this.heatNear()) {
@@ -163,4 +163,4 @@ G.on('playerDead', () => { Cold.gone = true; });
 /* what a page says of a thing, wherever the cold is a rule (ui/panels.js) */
 export const eases = (id) => FOOD[id] || 0;
 Cold.warmthOf = warmthOf; Cold.worn = worn; Cold.eases = eases; Cold.rule = () => !!(flag('cold') || Cold.row);
-G.cold = Cold;
+G.cold = ColdLand;

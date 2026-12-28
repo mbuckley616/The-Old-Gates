@@ -1,4 +1,4 @@
-// What the cold sounds like (Session 3988; game/cold.js). It is all your own body: breath, teeth, a heart. Unheard by anybody yet
+// What the cold sounds like (Session 3988; game/coldland.js). It is all your own body: breath, teeth, a heart. Unheard by anybody yet
 export function coldSounds(def, { tone, hiss }) {
   /* one long breath let go */
   def('cold_breath', 1.2, 0.08, (v, t, p) => { hiss(v, t, { buf: 'pink', f: 900 * p, to: 1500 * p, q: 0.9, dur: 0.35, a: 0.18, hump: 1, vol: 0.4 }); hiss(v, t + 0.42, { buf: 'pink', f: 1200 * p, to: 480, q: 0.8, dur: 0.7, a: 0.12, hump: 1, vol: 0.55 }); });

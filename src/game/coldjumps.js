@@ -1,4 +1,4 @@
-// Where the cold is tried (Session 3988; game/cold.js): the snow over the vale, with two fires in it, and the ice at sea. These alone set the world's flag `cold`
+// Where the cold is tried (Session 3988; game/coldland.js): the snow over the vale, with two fires in it, and the ice at sea. These alone set the world's flag `cold`
 import { S, chillTo, equip, give, setFlag } from './state.js';
 import { CAMP } from '../world/coldcamp.js';
 import { out } from '../world/seaice.js';
