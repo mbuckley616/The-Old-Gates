@@ -15,6 +15,7 @@ import { heightAt } from '../world/land.js';
 import { SIGNS } from '../world/oldstone.js';
 import { HT, HT_N as N, TRACK_GLSL } from '../render/track.js';
 import { clamp } from '../core/util.js';
+import { FRONT } from './lightbody.js';
 
 const STEP = 4.5, KEEP = 3.4, LIFE = 6.5, MAX = 260, C = GLOW.wind;
 /* the old stones' signs (`SIGNS`, world/oldstone.js) written along a line, a stem and the strokes on it, in twos and fives: `s` along it, a letter to each whole number; `v` across, the strokes
@@ -25,12 +26,14 @@ const LINE = /* glsl */`float hline(float s, float v) { float c = floor(s), f = 
 
 /* her coat: the body's own cloth of light and shade (actors/rig.js, `bodyMaterial`), and the signs in it. Its places are the ones she was built at, so they
    stay on her as she bends */
-export function windCoat() {
-  const e = hp(0.27, 0.06, 0.197), u = { uRun: { value: 0 }, uNear: { value: 0 }, uLook: { value: 0 }, uFlow: { value: 0 }, uEye: { value: new THREE.Vector3(...e) } };
+/* `lit`: how much of her is light and not a hare at all (fx/lightbody.js; Session 3849), which is not drawn here */
+export function windCoat(lit = { value: 0 }) {
+  const e = hp(0.27, 0.06, 0.197), u = { uRun: { value: 0 }, uNear: { value: 0 }, uLook: { value: 0 }, uFlow: { value: 0 }, uEye: { value: new THREE.Vector3(...e) }, uLit: lit };
   const m = lambert({ vertexColors: true }, {
     key: 'hare:wind', uniforms: { ...u, uTint: { value: new THREE.Color(1, 1, 1) } }, vpars: 'varying vec3 vBP; varying vec3 vBN;', vnormal: 'vBP = position; vBN = normal;',
-    fpars: '#define RIM_K 0.28\nuniform sampler2D noiseTex; uniform float uRun; uniform float uNear; uniform float uLook; uniform float uFlow; uniform vec3 uEye; uniform vec3 uTint; varying vec3 vBP; varying vec3 vBN; float hSig; float hEye;\n' + LINE,
-    fcolor: /* glsl */`{ vec3 p = vBP; float out_ = abs(normalize(vBN).x);
+    fpars: '#define RIM_K 0.28\nuniform sampler2D noiseTex; uniform float uRun; uniform float uNear; uniform float uLook; uniform float uFlow; uniform vec3 uEye; uniform vec3 uTint; varying vec3 vBP; varying vec3 vBN; uniform float uLit; float hSig; float hEye;\n' + FRONT + LINE,
+    fcolor: /* glsl */`if (uLit > frontAt(vBP)) discard;
+    { vec3 p = vBP; float out_ = abs(normalize(vBN).x);
       /* three lines along her side, rising over the loin and falling to the breast; one up the back of each ear; two over each long foot */
       float line = p.y - 0.13 * sin(p.z * 2.3 + 0.4) - 0.05 * sin(p.z * 5.0), q = (line - 1.02) / 0.17, row = floor(q + 0.5);
       hSig = step(-1.5, row) * step(row, 1.5) * hline(p.z * 3.3 + row * 7.3, (q - row) * 2.9) * smoothstep(0.3, 0.6, out_) * smoothstep(-1.05, -0.8, p.z) * smoothstep(1.0, 0.75, p.z);
@@ -43,6 +46,9 @@ export function windCoat() {
   });
   m.userData = { flash: { value: 0 }, tint: { value: new THREE.Color(1, 1, 1) }, glow: { value: new THREE.Color(0, 0, 0) } }; m.wind = u; return m;
 }
+
+/* and what she wears, which goes and comes with the hare */
+export const windTack = (lit) => lambert({ vertexColors: true }, { key: 'hare:tack', uniforms: { uLit: lit }, vpars: 'varying vec3 vBP;', vnormal: 'vBP = position;', fpars: '#define RIM_K 0.28\nuniform sampler2D noiseTex; uniform float uLit; varying vec3 vBP;\n' + FRONT, fcolor: 'if (uLit > frontAt(vBP)) discard;', flight: RIM });
 
 /* the signs on the old stones: a mesh laid a finger off them, seen only where there is light in it. `awake`: how much they have of their own */
 let old = null; export const AWAKE = { value: 0 };
