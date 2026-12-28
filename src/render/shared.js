@@ -28,6 +28,7 @@ export const U = {
   uMurk: { value: new THREE.Vector4(0, 0, 1, 0) }, uMurkB: { value: new THREE.Vector4(1, 0, 0, 0) }, uMurkC: { value: new THREE.Color(0, 0, 0) },   // a bank of fog that stands in one place (MURK below; world/fogbank.js; Session 3817); uMurk.w 0, and nothing is asked
   uTrod: { value: new THREE.Vector4(0, 0, 0, 0) },   // the loaded region's `trod` (trodAt below; Session 3770)
   heightTex: { value: null }, normalTex: { value: null }, maskA: { value: null }, maskB: { value: null }, noiseTex: { value: null },
+  laidTex: { value: null },   // where a city's paving lies (world/laid.js; Session 3887); none, and nothing is
 };
 
 export const HEAD = /* glsl */`

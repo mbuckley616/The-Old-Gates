@@ -45,7 +45,7 @@ export async function find({ only = '', at = null } = {}) {
 
   /* the samples of a triangle, `s` metres apart */
   const each = (i, s, fn) => { const p = i * 9, ax = V[p], ay = V[p + 1], az = V[p + 2], bx = V[p + 3] - ax, by = V[p + 4] - ay, bz = V[p + 5] - az, cx = V[p + 6] - ax, cy = V[p + 7] - ay, cz = V[p + 8] - az, nu = Math.max(1, Math.ceil(hyp(bx, by, bz) / s)), nv = Math.max(1, Math.ceil(hyp(cx, cy, cz) / s)), da = (N[i * 4 + 3] * 2) / (nu * nv); for (let a = 0; a < nu; a++) for (let b = 0; b < nv; b++) { const u = (a + 0.5) / nu, w = (b + 0.5) / nv; if (u + w >= 1) continue; fn(ax + bx * u + cx * w, ay + by * u + cy * w, az + bz * u + cz * w, da); } };
-  const kinds = { floor: [], wall: [], foot: [], twin: [] };
+  const kinds = { floor: [], wall: [], foot: [], twin: [], grass: [] };
   /* samples that touch one another are one place */
   const gather = (list, S, kind) => { const B = new Map(), k = (q, a = 0, b = 0, c = 0) => q.m + ':' + (Math.floor(q.x / S) + a) + ',' + (Math.floor(q.y / S) + b) + ',' + (Math.floor(q.z / S) + c); for (const q of list) { const e = k(q); let l = B.get(e); if (!l) B.set(e, (l = [])); l.push(q); } const gone = new Set(); for (const [k0, l0] of B) { if (gone.has(k0)) continue; gone.add(k0); const all = [], Q = [l0]; while (Q.length) { const l = Q.pop(); for (const q of l) all.push(q); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let c = -1; c < 2; c++) { const e = k(l[0], a, b, c); if (!gone.has(e) && B.has(e)) { gone.add(e); Q.push(B.get(e)); } } } kinds[kind].push(all); } };
 
@@ -54,6 +54,12 @@ export async function find({ only = '', at = null } = {}) {
   for (const [m, l] of byMesh) { const g = new Map(), S = 0.25, K = (a, b, c) => (a + 5000) * 1e7 + (b + 5000) * 500 + c; for (const i of l) each(i, S * 0.7, (x, y, z) => { const h = H(x, z) - y; if (h < -0.6 || h > 0.8) return; const a = Math.floor(x / S), b = Math.floor(z / S), k = a * 1e5 + b, o = g.get(k); if (!o || o.y < y) g.set(k, { x, y, z, h, a, b, m }); });
     const gone = new Set(); for (const [k, q] of g) { if (gone.has(k) || q.h < 0.015) continue; gone.add(k); const all = [], Q = [q]; let bare = 0, off = 0; while (Q.length) { const o = Q.pop(); all.push(o); for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const e = (o.a + i) * 1e5 + o.b + j, w = g.get(e); if (!w || Math.abs(w.y - o.y) > 0.3) off++; else if (w.h >= 0.015) { if (!gone.has(e)) { gone.add(e); Q.push(w); } } else bare++; } }
       if (all.length < 4 || bare < off * 1.5) continue; for (const o of all) o.da = S * S; kinds.floor.push(all); } }
+
+  /* GRASS (Session 3887): a face that looks up, a hand or two over land where grass grows (render/grass.js's own rule, less its noise), with
+     nothing else over it: the blades come up through what is laid there. A street's ground is painted bare by whoever paves it */
+  const U = (await import('/' + (new URL(import.meta.url).searchParams.get('b') || '') + 'src/render/shared.js')).U, lay = U.laidTex && U.laidTex.value && U.laidTex.value.image.data;   /* what a city's paving keeps clear (world/laid.js) */
+  const step = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); }, blades = (x, z) => { const h = H(x, z), sx = H(x + 1, z) - H(x - 1, z), sz = H(x, z + 1) - H(x, z - 1), ny = 1 / Math.sqrt(1 + (sx * sx + sz * sz) / 4); return step(0.5, 0.22, Land.maskAt(x, z, 0) + Land.maskAt(x, z, 1) * 1.4) * step(0.76, 0.88, ny) * step(0.35, 1.1, h) * step(215, 150, h - (def.high || 0)) * (lay ? step(0.5, 0.3, lay[Math.floor(z + 1024) * 2048 + Math.floor(x + 1024)] / 255) : 1); };
+  { const green = []; for (const l of byMesh.values()) for (const i of l) if (N[i * 4 + 1] > 0.9) each(i, 0.35, (x, y, z, da) => { const h = y - H(x, z); if (h < -0.02 || h > 0.24 || blades(x, z) < 0.4 || down(x, y + 1.2, z) > y + 0.05 || cut(x, z, y)) return; green.push({ x, y, z, m: M[i], h: 0.24 - h, da }); }); gather(green, 0.7, 'grass'); }
 
   /* WALL: a face that stands, a part of it behind land that is far lower half a stride in front: a triangle of the 2 m grid leaning on it */
   const proud = [], feet = [];
@@ -70,8 +76,8 @@ export async function find({ only = '', at = null } = {}) {
 
   /* and each place in a line, with an eye to see it from; what no eye finds is counted and left out */
   const out = { zone: G.zone, tris: nT, meshes: names.length, blind: {}, rows: [] };
-  for (const kind in kinds) { out.blind[kind] = 0; const L = kinds[kind].map((a) => ({ a, m2: a.reduce((s, q) => s + q.da, 0) })).filter((o) => o.m2 > (kind === 'foot' ? 0.12 : 0.1)).sort((p, q) => q.m2 - p.m2).slice(0, 600);
-    for (const { a, m2 } of L) { a.sort((p, q) => q.h - p.h); let e = null, q = null; for (let t = 0; t < 6 && !e; t++) { q = a[Math.floor((t * a.length) / 6)]; const w = q.nx || 0, u = q.nz || 0, up = kind === 'floor' ? q.y + q.h : kind === 'foot' ? q.y - q.h * 0.4 : q.y; e = eye([q.x + w * 0.05, up + 0.04, q.z + u * 0.05], w, u); } if (!e) { out.blind[kind]++; continue; }
+  for (const kind in kinds) { out.blind[kind] = 0; const L = kinds[kind].map((a) => ({ a, m2: a.reduce((s, q) => s + q.da, 0) })).filter((o) => o.m2 > (kind === 'grass' ? 1 : kind === 'foot' ? 0.12 : 0.1)).sort((p, q) => q.m2 - p.m2).slice(0, 600);
+    for (const { a, m2 } of L) { a.sort((p, q) => q.h - p.h); let e = null, q = null; for (let t = 0; t < 6 && !e; t++) { q = a[Math.floor((t * a.length) / 6)]; const w = q.nx || 0, u = q.nz || 0, up = kind === 'floor' ? q.y + q.h : kind === 'grass' ? q.y : kind === 'foot' ? q.y - q.h * 0.4 : q.y; e = eye([q.x + w * 0.05, up + 0.04, q.z + u * 0.05], w, u); } if (!e) { out.blind[kind]++; continue; }
       out.rows.push({ kind, name: names[q.m], m2: r2(m2), by: r2(a[0].h), at: [r1(q.x), r1(q.y), r1(q.z)], eye: e.map(r1), near: Math.round(near(q.x, q.z)) }); } }
   out.secs = Math.round((performance.now() - T0) / 1000); return out;
 }

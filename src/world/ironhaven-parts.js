@@ -5,6 +5,7 @@
    (for the pieces' jump-ins) */
 import { G } from '../game/ctx.js';
 import { part } from './ironhaven.js';
+import './laid.js';   /* no grass where paving lies (Session 3887) */
 import { KIT } from './ironhaven-kit.js';
 import { WALL } from './ironhaven-wall.js';
 import { CAUSEWAY } from './ironhaven-causeway.js';

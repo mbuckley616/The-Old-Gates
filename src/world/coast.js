@@ -144,7 +144,7 @@ function life() {
 const near = (d, reach) => clamp(1 - d / reach, 0, 1);
 
 export const COAST = {
-  id: 'coast', name: 'The Gilded Coast', late: true /* its pieces come after the start (world/far.js) */, origin: P.ORIGIN,
+  id: 'coast', paved: true /* no grass where its paving lies (world/laid.js) */, name: 'The Gilded Coast', late: true /* its pieces come after the start (world/far.js) */, origin: P.ORIGIN,
   ways: [{ id: 'royale', to: 'ironhaven', edge: 'w', at: -300, half: 100, shut: true }],
   raw, hands, begin: P.begin, *tables() { for (const l of LAID) if (l.makes) yield* l.makes(); }, river: null, roads: ROADS, fields: [], places: { arrive: { x: -800, z: -315 }, lip: P.PLAN.lip, court: { x: P.COURT.x, z: P.COURT.z }, port: { x: 430, z: 700 } },
   forest, holes: [], high: 60, lawn: { x: 430, z: -200, hx: 330, hz: 500 },

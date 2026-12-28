@@ -151,14 +151,20 @@ function flight(S, zone, { pts, wide, rise = 0.17, kind = 'sett', wet, up = 0.07
   const G = []; for (let i = 0; i <= N; i++) G.push(lie(W.len * i / N)); if (!own) { const E = reach(G, W.len / N); for (const i of [0, N]) if (E[i] > G[i] + 0.4) tell(W.len * i / N, 'the drop is higher than there is room for'); for (let i = 0; i <= N; i++) G[i] = E[i]; } const ground = (s) => G[Math.round(s / W.len * N)];
   /* each tread lies over the ground under it and less than a step above: walk the line, and step up or down when it asks */
   let y = own ? ground(0) : Math.max(ground(0), Land.heightAt(pts[0][0], pts[0][1]) + up), s0 = 0; for (let i = 1; i <= N; i++) { const s = W.len * i / N, q = ground(s); let ny = y; while (q > ny + 0.002) ny += rise; while (q < ny - rise - 0.002) ny -= rise; if (ny !== y) { top.push([s0, s - W.len / N * (ny > y ? 1 : 0), y]); s0 = top[top.length - 1][1]; y = ny; } } top.push([s0, W.len, y]);
+  /* a part of a tread that the ground stands over is laid on the ground, in small faces: earth came through the setts beside a door
+     (Session 3887). Where none does, nothing is laid here and the tread is the one flat face it always was */
+  const CUT = 6, laid = (A, B, D, E, k) => { const mix = (i, j) => { const u = i / CUT, w = j / CUT; return A.map((q, n) => (q * (1 - u) + B[n] * u) * (1 - w) + (E[n] * (1 - u) + D[n] * u) * w); }, P = []; let over = false;
+    for (let j = 0; j <= CUT; j++) for (let i = 0; i <= CUT; i++) { const q = mix(i, j), g = Land.heightAt(q[0], q[2]); if (g > q[1] - 0.01) { over = true; q[1] = Math.max(q[1], Math.min(q[1] + 0.3, g + 0.035)); } P.push(q); }
+    if (!over) return false; const I = P.map(([x, y, z, s, v, e]) => S.v(x, y, z, 0, 1, 0, s, v, e, h, k, damped(x, z), 1)), w = CUT + 1;
+    for (let j = 0; j < CUT; j++) for (let i = 0; i < CUT; i++) { const o = j * w + i; S.tri(I[o], I[o + 1], I[o + w]); S.tri(I[o + w], I[o + 1], I[o + w + 1]); } return true; };
   const T = top.filter((t) => t[1] - t[0] > 0.01), k = kind === 'slab' ? 5 : 4, side = (q, y) => (foot !== undefined ? foot : Math.min(y, Land.heightAt(q.x, q.z)) - 0.3);
   for (let i = 0; i < T.length; i++) {
     const [a, b, y] = T[i], n = Math.max(1, Math.ceil((b - a) / 0.9)), before = T[i - 1], after = T[i + 1], fa = !before || before[2] < y, fb = !after || after[2] < y;
-    let last = null; for (let j = 0; j <= n; j++) { let s = lerp(a, b, j / n); if (j === 0 && fa && before) s -= 0.03; if (j === n && fb && after) s += 0.03; const q = facing(W, clamp(s, 0, W.len)), R = []; const e = Math.min(fa ? s - a + 0.03 : 9, fb ? b + 0.03 - s : 9);
-      for (const t of LAT) { const v = t * h, x = q.x - q.tz * v, z = q.z + q.tx * v; R.push(S.v(x, y - 0.022 * (1 - t * t), z, 0, 1, 0, s, v, Math.max(0, e), h, k, damped(x, z), 1)); }
-      if (last) for (let t = 0; t < 4; t++) { S.tri(last[t], last[t + 1], R[t]); S.tri(R[t], last[t + 1], R[t + 1]); }
+    let last = null, corners = null; for (let j = 0; j <= n; j++) { let s = lerp(a, b, j / n); if (j === 0 && fa && before) s -= 0.03; if (j === n && fb && after) s += 0.03; const q = facing(W, clamp(s, 0, W.len)), R = [], at4 = []; const e = Math.min(fa ? s - a + 0.03 : 9, fb ? b + 0.03 - s : 9);
+      for (const t of LAT) { const v = t * h, x = q.x - q.tz * v, z = q.z + q.tx * v; R.push(S.v(x, y - 0.022 * (1 - t * t), z, 0, 1, 0, s, v, Math.max(0, e), h, k, damped(x, z), 1)); at4.push([x, y - 0.022 * (1 - t * t), z, s, v, Math.max(0, e)]); }
+      if (last) for (let t = 0; t < 4; t++) if (own || !laid(corners[t], corners[t + 1], at4[t + 1], at4[t], k)) { S.tri(last[t], last[t + 1], R[t]); S.tri(R[t], last[t + 1], R[t + 1]); }
       if (last) for (const sd of [-1, 1]) { const p = facing(W, clamp(lerp(a, b, (j - 1) / n), 0, W.len)), P0 = { x: p.x - p.tz * sd * h, z: p.z + p.tx * sd * h }, P1 = { x: q.x - q.tz * sd * h, z: q.z + q.tx * sd * h }, nx = -q.tz * sd, nz = q.tx * sd, V = (Q, yy) => S.v(Q.x, yy, Q.z, nx, 0, nz, s, yy, 9, 0, 6, damped(Q.x, Q.z), 0.85), A = V(P0, y), Bq = V(P1, y), Cq = V(P1, side(P1, y)), Dq = V(P0, side(P0, y)); if (sd > 0) { S.tri(A, Dq, Cq); S.tri(A, Cq, Bq); } else { S.tri(A, Cq, Dq); S.tri(A, Bq, Cq); } }
-      last = R; }
+      last = R; corners = at4; }
     /* the face of the step up into this tread, and of the one down out of it */
     const face = (s, y0, dir) => { const q = facing(W, clamp(s, 0, W.len)), nx = q.tx * dir, nz = q.tz * dir, V = (t, yy) => { const v = t * h; return S.v(q.x - q.tz * v, yy, q.z + q.tx * v, nx, 0, nz, v, yy, 9, 0, 6, damped(q.x, q.z), 0.72); }; for (let t = 0; t < 4; t++) { const dip = (l) => y - 0.022 * (1 - l * l), A = V(LAT[t], dip(LAT[t])), B = V(LAT[t + 1], dip(LAT[t + 1])), Cq = V(LAT[t + 1], y0), Dq = V(LAT[t], y0); if (dir < 0) { S.tri(A, Cq, B); S.tri(A, Dq, Cq); } else { S.tri(A, B, Cq); S.tri(A, Cq, Dq); } } };
     const low = (s) => (own ? side(at(W, clamp(s, 0, W.len)), y) : y - 0.3);
