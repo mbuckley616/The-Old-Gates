@@ -1,0 +1,44 @@
+// The One Tag (Session 3931; docs/story/the-ship.md): the quest that gives you your ship can be walked from Renaud's tag to her berth, with no power, a part found before one is told
+// of it counting; what the four say is the page's own words; her name is letters and nothing else wherever it is kept.
+import { open, suite } from './lib/kit.mjs';
+const t = suite('ship'), game = await open({ width: 640, height: 360 }), page = game.page, errs = []; page.on('pageerror', (e) => errs.push(String(e)));
+try {
+  await page.goto(game.url + '?jump=coast-one-tag-yard'); await page.waitForFunction(() => window.G && G.jumped === 'coast-one-tag-yard' && G.started && G.region === 'coast' && G.oneTag && G.tagfolk && G.launch, null, { timeout: 120000 });
+  await page.evaluate(async () => {
+    G.testing = true; G.noDraw = true; G.hud.drawMini = () => {}; window.Q = await import('/src/game/quests.js'); window.St = await import('/src/game/state.js');
+    window.go = (x, z, y) => { G.go(x, z, 0); if (y !== undefined) G.player.pos.y = y; G.run(40, 1 / 30); }; window.use = () => { G.tap('interact'); G.run(6, 1 / 30); }; window.label = () => G.prompt && G.prompt.label;
+    /* through a talk: the answers named, then each not given yet, then the last */
+    window.talk = (...want) => { const did = new Set(), out = []; for (let i = 0; i < 24 && Q.Talk.id; i++) { const L = Q.Talk.view.options; out.push(Q.Talk.nid); let k = L.findIndex((s) => want.some((w) => s.includes(w)) && !did.has(s)); if (k < 0) k = L.findIndex((s) => !did.has(s)); if (k < 0) k = L.length - 1; did.add(L[k]); Q.Talk.pick(k); G.run(3, 1 / 30); } G.run(80, 1 / 30); return out.join(' '); };
+  });
+  const off = await page.evaluate(async () => {
+    const off = [], say = (v) => (v || []).map((q) => (Array.isArray(q) ? q[1] : q.text)).join('|');
+    for (const [id, file] of [['ship_thurstan', 'thurstan'], ['renaud', 'renaud'], ['gervase', 'gervase'], ['thibault', 'thibault']]) {
+      const d = await (await fetch(`/docs/story/talk/draft-ship-${file}.json`)).json(), W = G.sitters.PEOPLE[id].words;
+      for (const n in d.nodes) { const a = d.nodes[n], b = W.nodes[n]; if (!b || say(a.say) !== say(b.say) || say(a.tell) !== say(b.tell) || a.opts.map((o) => o.label).join('|') !== b.opts.map((o) => o[0]).join('|')) off.push(id + ':' + n); }
+    }
+    return off;
+  });
+  t.check('Thurstan, Renaud, Gervase and Thibault say the page’s words', !off.length, off.join(', '));
+  const names = await page.evaluate(() => ['Grey Heron', '  <b>Wren</b> ', 'Mary-Ann’s', "Bram's Own", '1234', 'Árd na Gaoithe', 'A name that is a great deal too long for her', '', null].map((n) => G.oneTag.cleanName(n)));
+  t.check('a name is letters, spaces, a hyphen and an apostrophe, twenty at the most', names.join('|') === 'Grey Heron|bWrenb|Mary-Ann’s|Bram’s Own||Árd na Gaoithe|A name that is a gre||', names.join('|'));
+  const walk = await page.evaluate(() => {
+    const T = G.oneTag, S = St.S, st = () => Q.stage('one_tag'), out = []; T.cut('mast');   /* found before anybody spoke of it */
+    go(550.5, 829); out.push(label()); use(); talk(); out.push(st());
+    out.push(label()); use(); talk(); out.push(T.fitted('mast'));
+    go(310.6, 650, 36.5); out.push(label()); use(); talk('sail', 'Gervase needs it'); out.push(T.loose('sails')); T.cut('rudder');
+    for (let i = 0; i < 2; i++) { go(550.5, 829); use(); talk(); } out.push(T.whole(), st());
+    go(400, 700); go(589.5, 838.5); out.push(label()); use(); talk('The Patience'); out.push(T.shipName()); return out.join(',');
+  });
+  t.check('the tag, three parts in any order, and her name', walk === 'Talk to Gervase,20,Talk to Gervase,true,Talk to Thibault,true,true,30,Talk to Gervase,Patience', walk);
+  const down = await page.evaluate(() => {
+    const S = St.S, p = G.player, out = []; G.sky.hour = 15; go(576.7, 841.2); out.push(label()); use(); G.run(120, 1 / 30); out.push(G.sky.hour > 18.3 && G.sky.hour < 20 ? 'evening' : G.sky.hour, G.tagfolk.F.town.length > 8);
+    p.yaw = G.cam.yaw = 0; G.hold('attack', true); for (let i = 0; i < 60 && !G.launch.st.on; i++) G.run(1, 1 / 30); G.hold('attack', false); out.push(G.launch.st.on); let far = 0; for (let i = 0; i < 32; i++) { G.run(30, 1 / 30); far = Math.max(far, G.launch.st.s); }
+    out.push(far > 90, Q.stage('one_tag'), S.w.flags.ship, G.sail.on && Math.hypot(G.sail.x - 613.2, G.sail.z - 755.5) < 3, p.hp > 0); go(613, 762); out.push(label()); return out.join(',');
+  });
+  t.check('high water, one heavy blow, and she is yours at the arm’s end', down === 'Wait for high water,evening,true,true,true,100,helm,true,true,Climb aboard', down);
+  /* a save made while she is moving is taken up with her at her berth */
+  const cutShort = await page.evaluate(async () => { G.jump('coast-launch'); for (let i = 0; i < 40 && !(G.jumped === 'coast-launch' && G.zone === 'coast' && G.control); i++) G.run(5, 1 / 30); G.run(30, 1 / 30); const was = G.launch.strike(); G.run(40, 1 / 30); St.S.w = JSON.parse(JSON.stringify(St.S.w)); G.run(20, 1 / 30); return [was, St.S.w.flags.ship, Q.stage('one_tag'), G.launch.st.on].join(','); });
+  t.check('left in the middle of it, she is still launched', cutShort === 'true,helm,100,false', cutShort);
+  const thrown = [...errs, ...await page.evaluate(() => G.errs)]; t.check('nothing was thrown', !thrown.length, thrown.slice(0, 3).join(' | '));
+} catch (e) { t.fail(e); } finally { await game.close(); }
+t.done();

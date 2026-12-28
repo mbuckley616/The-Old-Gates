@@ -94,7 +94,7 @@ sitter('renaud', { words: RENAUD, when: {
 }, does: { pay: giveTag, where: giveTag, empty: hang } });
 
 /* ---- Gervase, her carpenter. What he says of a part he says once, and puts it in when you have done talking */
-const news = (id) => () => tagged() && !sat('gervase:' + id) && (loose(id) || fitted(id));
+const news = (id) => () => tagged() && told() && !sat('gervase:' + id) && (loose(id) || fitted(id));
 let put = null;
 const seesPart = (id) => () => { sit('gervase:' + id); if (!fitted(id)) put = id; };
 const Gervase = sitter('gervase', { words: GERVASE, when: {
