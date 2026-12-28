@@ -24,6 +24,8 @@ const sides = (w, h) => outline(1, 3.4).map(([, y], i, A) => { const n = A.lengt
 const runs = (P) => { const L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); return L; };
 
 /* `M`: the hall's cut stone; `C`: its writing */
+/* how pale the floor is where the keeper stands: the one number to turn if his body is as pale as it is (Session 3832 chooses the body) */
+const KEEPER = 0x8f8f8b;
 export function raiseEnds(group, M, C) {
   M.at(0, 0, 0); const Q = (hex, id, a, b, c, d, n, k = [1, 1, 1, 1]) => { M.ink(hex, id, 0.02); const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - a[0], d[1] - a[1], d[2] - a[2]], x = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; if (x[0] * n[0] + x[1] * n[1] + x[2] * n[2] < 0) M.quad(a, d, c, b, k[0], k[3], k[2], k[1]); else M.quad(a, b, c, d, ...k); };
 
@@ -70,7 +72,7 @@ export function raiseEnds(group, M, C) {
 
   // ---- the keeper's ground
   { const w = HALL.wardenZ, e = -HALL.len, ring = (r, y, z, wd) => sweep(M, path(64, (t) => [Math.cos(t * TAU) * r, y, z + Math.sin(t * TAU) * r]).slice(0, 64), [0, 1, 0], bead(wd, 0.05, 4), BONE, { loop: true });
-    M.ink(0x8f8f8b, FLOW, 0.02).drum(0, 0.034, w, 8.55, 8.55, 0.006, 64, true); ring(9.2, 0.03, w, 0.16); ring(8.55, 0.03, w, 0.1);
+    M.ink(KEEPER, FLOW, 0.02).drum(0, 0.034, w, 8.55, 8.55, 0.006, 64, true); ring(9.2, 0.03, w, 0.16); ring(8.55, 0.03, w, 0.1);
     C.run((s, v) => { const a = -s / 7.7, r = 7.7 + v * 0.34; return [Math.cos(a) * r, 0.05, w + Math.sin(a) * r]; }, 0, TAU * 7.7, 0.34, 0.34, 0.7, { step: 0.7 });
     /* the opening over it */
     M.ink(0xffffff, SKY, 0); for (let i = 0; i < 32; i++) { const a = i / 32 * TAU, b = (i + 1) / 32 * TAU, P = (t) => [Math.cos(t) * 3, 35.9, w + Math.sin(t) * 3]; Q(0xffffff, SKY, P(a), [0, 35.9, w], [0, 35.9, w], P(b), [0, -1, 0]); }
