@@ -39,7 +39,7 @@ export const Hold = {
   lost(p, dt) {
     const f = p.target; if (f !== this.on) { this.on = f; this.t = this.out = 0; } if (!f) return false;
     if ((this.t += dt) < SIGHT.every) return false; const dtt = this.t; this.t = 0;
-    if (seen(p, f)) { this.out = 0; return false; } this.out += dtt; return this.out > (f.farLock ? SIGHT.far : SIGHT.keep);
+    if (f.aloft || seen(p, f)) { /* (`aloft`: gone up in a leap, and coming down again: the Warden's; Session 3949) */ this.out = 0; return false; } this.out += dtt; return this.out > (f.farLock ? SIGHT.far : SIGHT.keep);
   },
 };
 
