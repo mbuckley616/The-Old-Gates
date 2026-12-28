@@ -28,7 +28,10 @@ export const FOLK = {
   id: 'folk', order: 22, replaces: [],
   *build(g, zone) {
     bench(g, zone); yield; sheaves(g); yield; const made = { crowd: null, ready: null };
-    made.ready = Promise.resolve().then(() => import('./coast-folk-crowd.js')).then((m) => { made.crowd = G.coastfolk = new m.Coastfolk(G.builtOf.coast, zone); G.actors.push(made.crowd); if (G.CoastAir) G.CoastAir.people = (x, y, z) => made.crowd.heard(x, y, z); }).catch((e) => { console.error('coast folk', e); (G.errs || (G.errs = [])).push(String(e && e.stack || e)); });
+    made.ready = Promise.resolve().then(() => import('./coast-folk-crowd.js')).then(async (m) => {
+      /* made while she sails toward them, a few milliseconds between two frames; at once as soon as the Coast is where you are (Session 3873) */
+      const F = new m.Coastfolk(G.builtOf.coast, zone, true); let t = performance.now(); for (const _ of F.making) if (G.region !== 'coast' && performance.now() - t > 3) { await new Promise((ok) => setTimeout(ok, 12)); t = performance.now(); }
+      made.crowd = G.coastfolk = F; G.actors.push(made.crowd); if (G.CoastAir) G.CoastAir.people = (x, y, z) => made.crowd.heard(x, y, z); }).catch((e) => { console.error('coast folk', e); (G.errs || (G.errs = [])).push(String(e && e.stack || e)); });
     return made;
   },
   jumps({ facing, leaper, S }) {

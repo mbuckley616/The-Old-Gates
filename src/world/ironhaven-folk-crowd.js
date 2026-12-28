@@ -15,7 +15,7 @@ import { angDelta, clamp, damp, dampAngle, rng, sat, smooth, TAU } from '../core
 import { Patrol } from './patrol.js';
 import { Guards } from './ironhaven-guards.js';
 import { WAYS, PLACES, PEOPLE, DECKS } from './ironhaven-folk-plan.js';
-import { net, route, along, ease } from './ironhaven-folk-ways.js';
+import { netSteps, route, along, ease } from './ironhaven-folk-ways.js';
 import { dressed, FarFolk, inks, lookOf, newLook, thing } from './ironhaven-folk-body.js';
 import { People, peopleOn } from '../actors/people.js';
 
@@ -80,7 +80,9 @@ class Citizen {
 }
 
 export class Townsfolk {
-  constructor(B, zone, plan = IRON) {
+  /* `steps`: not yet made as this returns; whoever asked draws `making` to its end, a piece at a time, before it is used (coast-folk.js; Session 3873) */
+  constructor(B, zone, plan = IRON, steps = false) { const w = this.raise(B, zone, plan); if (steps) this.making = w; else for (const _ of w); }
+  *raise(B, zone, plan) {
     this.plan = plan; this.zone = zone; this.id = plan.pre + ':folk'; this.team = 'folk'; this.act = null; this.dead = true;   /* one of `G.actors`, and nothing to fight, to lock on to or to push */
     this.pos = new THREE.Vector3(0, -999, 0); this.on = true; this.hour = -1; this.t = 0; this.frame = 0; this.shown = 0; this.bodies = 0;
     this.doors = plan.doors(this, B); const { WAYS, PLACES, PEOPLE } = plan;   /* (a plan may add to itself once it has seen the doors) */
@@ -88,11 +90,13 @@ export class Townsfolk {
     this.at = {}; const outer = {};
     for (const c of this.people) { const d = this.doors[c.home]; if (!d) throw new Error('no house ' + c.home); this.at['home:' + c.home] = d; }
     for (const c of this.people) for (const [, to] of c.day) if (to !== 'home') { if (!PLACES[to]) throw new Error('no place ' + to); this.at[to] = { id: to, ...PLACES[to] }; }
-    this.clear();
+    yield; this.clear(); yield;
     for (const id in this.at) { const a = this.at[id], v = a.via; a.id = id; if (a.to) a.yaw = faceTo(a.x, a.z, a.to[0], a.to[1]); outer[id] = v && v.length ? v[v.length - 1] : [a.x, a.z]; }
-    this.net = net(WAYS, outer);
+    this.net = yield* netSteps(WAYS, outer); yield;
     for (const c of this.people) { const D = c.day; c.legs = D.map((d, k) => ({ due: d[0], at: d[0], from: this.key(c, D[(k + D.length - 1) % D.length][1]), to: this.key(c, d[1]), does: d[2] || null, r: null })); }
-    this.times(); this.spread();
+    /* (each way is found once and kept: found here, a few people at a time, `times` only adds them up) */
+    let n = 0; for (const c of this.people) { if (!(++n & 7)) yield; for (const g of c.legs) this.way(c, g); }
+    yield; this.times(); yield; this.spread(); yield;
     this.root = new THREE.Group(); this.root.name = plan.name; G.scene.add(this.root); this.far = new FarFolk(this.people.length + 4); this.root.add(this.far.mesh);
     this.ajar = Array.from({ length: 6 }, () => this.makeAjar()); this.lamp = null;
   }

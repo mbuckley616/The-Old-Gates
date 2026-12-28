@@ -25,7 +25,7 @@ function* draw() {
     if (!(n++ & 3)) yield; const Q = outline(s), a = s.at(0.05, 0.5), b = s.at(0.95, 0.5), turn = Math.round(((Math.atan2(b[1] - a[1], b[0] - a[0]) / Math.PI + 1) % 1) * 255);
     const z0 = Math.max(0, Math.floor(Math.min(...Q.map((p) => p[1])) - Z0)), z1 = Math.min(H - 1, Math.ceil(Math.max(...Q.map((p) => p[1])) - Z0));
     for (let j = z0; j <= z1; j++) {
-      const z = Z0 + j + 0.5, cut = []; for (let i = 0, k = Q.length - 1; i < Q.length; k = i++) { const p = Q[i], q = Q[k]; if ((p[1] > z) !== (q[1] > z)) cut.push(p[0] + (z - p[1]) / (q[1] - p[1]) * (q[0] - p[0])); } cut.sort((p, q) => p - q);
+      if (!((j - z0 + 1) & 7)) yield; const z = Z0 + j + 0.5, cut = []; for (let i = 0, k = Q.length - 1; i < Q.length; k = i++) { const p = Q[i], q = Q[k]; if ((p[1] > z) !== (q[1] > z)) cut.push(p[0] + (z - p[1]) / (q[1] - p[1]) * (q[0] - p[0])); } cut.sort((p, q) => p - q);
       for (let c = 0; c + 1 < cut.length; c += 2) for (let i = Math.max(0, Math.ceil(cut[c] - X0 - 0.5)), e = Math.min(W - 1, Math.floor(cut[c + 1] - X0 - 0.5)); i <= e; i++) { const o = (j * W + i) * 4, x = X0 + i + 0.5; D[o] = s.kind * 16; D[o + 2] = turn; if (!kept(x, z)) { D[o + 1] = 255; cells.add(((x / CELL) | 0) * 1000 + ((z / CELL) | 0)); } }
     }
   }
