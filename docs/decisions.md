@@ -14,9 +14,10 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 5. You cannot attack at all while swimming underwater, I think we should change that
 6. Orla's island is objectively SUPER dangerous and not somewhere that could be survived upon for 30 years. We should make it a bit more secure/large/elaborate, and probably elevated a bit so it wouldn't get swept away by the tide. Or at least offer some explanation as to how she hasn't washed away yet."
 *In hand:* Session 3919 (her home, her face, her lines, and a use for the bell, which only made a sound) and Session 3920 (fighting in the water, on top and below).
+- **Bartle's hall and Wen's kitchen** (3830, `ironhaven-bartle`, 28 Dec 2026, 17:46 UTC). **Michael:** yes, with a note: "The Register describes a name being struck out. Can't we just show that instead of describing it?" *In hand:* Session 3922, with everything else the game tells that it could show.
 - **The Warden, finished** (3832, `warden`). **Michael:** yes, with a note: "Looks right, but do we do anything with the Sky Leviathan here now? It's fine if not, but unsure of how to think about that now.
 Also, if he is the warden of the wind gate, I feel like some of his attacks / movements should be wind-oriented. Fast dodges/repositioning, high leaping attacks in the air, fast distance closing, etc., all with wind-related visual effects surrounding him when he does these moves."
-*In hand:* the moves, Session 3921. Where he and the Leviathan each stand is asked (#3482): in a new game the Leviathan is the gate's boss and the armoured Warden is not met.
+*In hand:* the moves, Session 3921. Where he and the Leviathan each stand is asked (#3471, the critic's; asked twice for an hour, as #3482): in a new game the Leviathan is the gate's boss and the armoured Warden is not met.
 
 ### Grades of enemy, the island that dives, the water form (28 Dec 2026, 17:20 to 17:26 UTC; taps on the control room; recorded by a local session)
 - **Enemies graded one to five** (3852, `grade-new`, `grade-strong`). **Michael:** "It's not out of reach, but it's definitely appropriately hard at Level 1. This is a good change! Only saying not right because I can't add detail by saying it 'looks right'."
