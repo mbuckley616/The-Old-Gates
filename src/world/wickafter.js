@@ -175,7 +175,7 @@ const FIRE = {
   nessa: { n: 1, soot: 0.9, hem: 0.3, wept: true, bare: { R: 1.12 } },
   barnaby: { n: 2.4, soot: 1, hem: 0.1, brow: true, bare: { L: 1.136 } },
   mira: { n: 4.1, soot: 0.75, hem: 0.22, loose: true, bare: { L: 1.335 } },
-  tom: { n: 3.3, soot: 0.65, mud: 1, hem: 0.11, bare: { L: 1.15 }, bind: { L: [1.06, 0.915] } },
+  tom: { n: 7.4, soot: 0.65, mud: 1, hem: 0.11, bare: { L: 1.15 }, bind: { L: [1.06, 0.915] } },
 };
 const WORN = {
   nessa: { ...plain(FROM.nessa), hairStyle: 'long', tunic: 0x6a3830, dress: 0x6a3830, fire: FIRE.nessa }, barnaby: { ...FROM.barnaby, tunic: 0x6a5230, trim: 0x5a4630, oneBoot: 'R', sock: 0x8c8068, fire: FIRE.barnaby },
@@ -213,8 +213,8 @@ const shakes = (pose) => (P, t, c) => { pose(P, t, c); const a = shaking(c, t); 
 const glad = (P, t, c) => { const k = 0.5 + 0.5 * Math.sin(t * 2.3), j = 0.5 + 0.5 * Math.sin(t * 1.7 + 1); P.rw = P.lw = 1; P.rh.set(0.3 + 0.08 * k, 1.2 + 0.12 * k + c.dy, -0.36); P.lh.set(-0.3 - 0.08 * j, 1.18 + 0.12 * j + c.dy, -0.36); P.rd.set(0.2, 0.7, -0.6); P.lean = 0.02; P.head = 0.05 * Math.sin(t * 1.9); };
 const bruise = (P, t) => { P.rw = P.lw = 1; P.lh.set(-0.06, 1.24 + 0.01 * Math.sin(t * 1.3), -0.34); P.rh.set(0.04, 1.3 + 0.015 * Math.sin(t * 2.1), -0.3); P.rd.set(-0.9, 0.1, -0.3); P.head = -0.22; };
 /* sat on the ground, the knees drawn up, and holding himself: a hand on each arm (he had his arms round his knees, which came out as arms crossed on nothing; his note, Session 3983) */
-const huddle = (P, A, e, h, hy) => { const y = h + 0.13; A.f0.set(0.1, 0.09, -0.4); A.f1.set(-0.1, 0.09, -0.38); P.lean = 0.2 * e; P.crouch = 0; return hy + (y - hy) * e; };
-const knees = (P, t, c) => { const k = jolt(); clutched(P, c.dy + 0.03 * k); P.lean = 0.24 - 0.2 * k + 0.012 * Math.sin(t * 1.6); P.head = -0.12 + 0.2 * k; };
+const huddle = (P, A, e, h, hy) => { const y = h + 0.13; A.f0.set(0.1, 0.125, -0.4); A.f1.set(-0.1, 0.125, -0.36); /* (on the straw as it is drawn: his feet were in it) */ P.lean = 0.2 * e; P.crouch = 0; return hy + (y - hy) * e; };
+const knees = (P, t, c) => { const k = jolt(); clutched(P, c.dy + 0.075 + 0.02 * k); P.rh.z += 0.005; P.lh.z += 0.005; P.lean = 0.17 - 0.2 * k + 0.012 * Math.sin(t * 1.6); P.head = -0.12 + 0.2 * k; };
 const roped = (P, t, c) => { const k = jolt(); held(P, t, c); clutched(P, 0.04 * k, true); P.lean = 0.05 - 0.13 * k; P.head = -0.05 + 0.1 * k; };
 
 /* what makes Tom start: a forefoot stamped, by any horse that is near him (they do it of themselves, now and then), and what he hears at a line of his own */
@@ -227,6 +227,8 @@ function stamps() {
   if (JOLT.owed && G.t > JOLT.owed) { JOLT.owed = 0; const h = near(f); if (h) h.anim.stampT = 0; else start(null); }
   for (const h of G.horses.list) { const on = h.anim.stamp > 0; if (on && !h.stamped && Math.hypot(h.pos.x - f.pos.x, h.pos.z - f.pos.z) < JOLT.r) { say('hoof_stone', h.pos, 0.55); start(h); } h.stamped = on; }
 }
+/* his fingers shut on his own sleeves: `both`, or the left alone (the other has the rope) */
+const grips = (both) => (c) => { const F = c.rig.person && c.rig.person.fig && c.rig.person.fig.F; if (!F || !F.curl) return; F.curl.Lx = 0.52; if (both) F.curl.Rx = 0.52; };
 /* where he looks: at the way out, or at what he heard */
 const LOOK = new THREE.Vector3(), listens = (out) => ({ get away() { return jolt() > 0.05; }, get look() { const h = JOLT.by; return jolt() > 0.05 ? (h ? LOOK.set(h.pos.x, h.pos.y + 0.9, h.pos.z) : LOOK.copy(out).setZ(out.z - 6)) : out; } });
 const G_ = (o, more) => Object.defineProperties(o, Object.getOwnPropertyDescriptors(more));
@@ -260,12 +262,12 @@ const PLACE = {
   wick_mira: () => ({ at: { x: MIRA_AT[0], z: MIRA_AT[1], y: F() + 0.04, yaw: PI / 2 - 0.35, seat: 0, rest: 'kneel', does: shakes(strip) }, during: () => shakes(taken), extra: { strip: stripOf },
     after(c) { const m = c.extra.strip, on = Talk.id === 'wick_mira'; m.visible = c.rig.root.visible; if (!m.visible) return; c.rig.bones[on ? 'handR' : 'head'].getWorldPosition(_a); _q.copy(c.rig.root.quaternion); m.quaternion.copy(_q);
       if (on) m.position.set(0, -0.09, -0.03).applyQuaternion(_q).add(_a); else { m.position.set(0.0, 0.035, -0.13).applyQuaternion(_q).add(_a); m.rotateX(0.42); } } }),
-  wick_tom: () => ({ at: G_({ x: TOM_AT[0], z: TOM_AT[1], y: F() + 0.04, yaw: PI / 2 - 0.12, seat: 0.11, rest: huddle, does: knees }, listens(new THREE.Vector3(362, F() + 1.2, TOM_AT[1] - 1.5))), during: () => knees }),
+  wick_tom: () => ({ at: G_({ x: TOM_AT[0], z: TOM_AT[1], y: F() + 0.04, yaw: PI / 2 - 0.12, seat: 0.11, rest: huddle, does: knees }, listens(new THREE.Vector3(362, F() + 1.2, TOM_AT[1] - 1.5))), during: () => knees, after: grips(true) }),
   wick_nessa_road: () => ({ at: G_({ ...side(1, 0), does: reins(1.22, -0.2), turns: false }, behind(side(1, 0))), during: () => reins(1.22, -0.2), after: mounted(LENT[1], 0) }),
   /* very straight, and his hands well back */
   wick_barnaby_road: () => ({ at: { ...side(0, 0), does: reins(1.16, -0.2), turns: false }, during: (n) => (n === 'barnaby_kept' ? bruise : reins(1.16, -0.2)), after: mounted(LENT[0], 0.05) }),
   wick_mira_road: () => ({ where: along, x: MIRA_BY[0].x, z: MIRA_BY[0].z, during: () => null }),
-  wick_tom_road: () => { const s = side(7, 0.92, 0.95); return { at: G_({ x: s.x, z: s.z, yaw: s.yaw + PI / 2 + 0.3, does: roped, turns: false }, listens(new THREE.Vector3(s.x - 6, heightAt(s.x, s.z) + 1.4, s.z + 9))), during: () => roped }; },
+  wick_tom_road: () => { const s = side(7, 0.92, 0.95); return { at: G_({ x: s.x, z: s.z, yaw: s.yaw + PI / 2 + 0.3, does: roped, turns: false }, listens(new THREE.Vector3(s.x - 6, heightAt(s.x, s.z) + 1.4, s.z + 9))), during: () => roped, after: grips(false) }; },
 };
 const WHO = { nessa: ['Nessa', NESSA], barnaby: ['Barnaby', BARNABY], mira: ['Mira', MIRA], tom: ['Tom', TOM] };
 /* a face for each line */
