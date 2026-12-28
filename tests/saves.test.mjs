@@ -465,6 +465,14 @@ try {
     G.S.w.stores = {}; G.S.w.rents = {}; G.S.w.day = day; G.S.c.inv = JSON.parse(inv); G.S.c.equip = eq; G.S.c.gold = gold; St.recalc(); G.run(2, 1 / 30); G.noDraw = was; return out;
   });
   t.check('what is put away in a rented room’s chest is there after a save is read again and after the rent has run out, one payment opens the door again, what is worn, held or a quest’s stays with you, two rooms rented at once are two chests and two rents, and your ship’s chests keep what is in them with no rent', Object.values(room).every((v) => v === true), JSON.stringify(room));
+  /* the gates' spells (Session 3933; game/gatecast.js): an old save's word is kept until its great gate has answered, and then that gate's spell takes its place, as the ring was left; and the wait for one is the character's and comes back with the save */
+  const casts = await page.evaluate(() => {
+    const drew = G.noDraw; G.noDraw = true; G.quick('Wanderer', 'old'); const C = G.gatecast, o = {}, again = (secs) => { G.Save.write(); G.S.c.spell = 'none'; G.S.c.waits = {}; G.Save.read(); G.run(secs * 30, 1 / 30); return [G.S.c.spell, G.S.c.casts && G.S.c.casts.gaoth, G.S.c.casts && G.S.c.casts.uisce].join(); };
+    G.S.c.spell = 'slan'; delete G.S.c.casts; delete G.S.c.waits; o.kept = again(1); o.said = G.hud.spell.textContent; G.S.w.sigil = 'tear'; o.torn = again(1); G.S.w.flags.water_answered = true; o.water = again(1);
+    C.begin('spring', G.player); C.end(); o.wait = Math.round(C.left('spring')); again(1); o.waited = Math.round(C.left('spring')); o.errs = G.errs.length; G.noDraw = drew; return o;
+  });
+  t.check('a save that has the old healing word keeps it until its great gate has answered, is then given that gate’s spell as the ring was left, and water’s when water’s has; and the wait for a spell is saved', casts.kept.startsWith('slan') && /slán/.test(casts.said) && casts.torn === 'still,take,' && casts.water === 'spring,take,mend' && casts.wait === 30 && casts.waited === 29 && casts.errs === 0, JSON.stringify(casts));
+
   /* However many regions there are (Session 3530: a third, Ironhaven's land; last in the suite, since it loads them all): each way of each is answered by a way
      back; in the strip two regions share their land is the same land, asked of each; a way that is shut takes nobody
      through and has the edge's wind across it; every region loads, with land you can stand on; and the vale loaded
