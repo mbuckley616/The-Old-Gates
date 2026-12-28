@@ -49,7 +49,7 @@ road({ id: 'bench', region: 'vale', at: BENCH.at, far: 110, build(K) {
   const handOf = (n) => old.anim.b[n].getWorldPosition(_v), sits = () => { you = 1; const p = G.player; from = [p.pos.x, p.pos.z, p.yaw]; p.act = null; p.armed = false; p.block = false; p.sneak = false; p.target = null; p.vel.set(0, 0, 0); p.mode = 'rest'; p.restKind = 'sit'; p.restUp = false; p.restH = y + B.seat - 0.03 - p.pos.y; p.rst.pose = REST.chair; t = 0; };
   const rises = () => { const p = G.player; you = 2; t = 0; if (p.mode === 'rest') { p.restUp = true; } };
   K.spot({ id: 'sit', x: w(B.apart, 0.35)[0], z: w(B.apart, 0.35)[1], y, r: 1.25, label: 'Sit down', when: () => !you && !(left.visible && !took()) && (!G.rest || !G.rest.on), act: sits });
-  K.spot({ id: 'bread', x: w(0, 0.35)[0], z: w(0, 0.35)[1], y, r: 1.35, label: 'Take the bread', when: () => !you && left.visible && !took(), act() { K.set('took:' + S.w.day); show(left, false); give('bread', 1); say('cloth', G.player.pos, 0.6); } });
+  K.spot({ id: 'bread', x: w(0, 0.35)[0], z: w(0, 0.35)[1], y, r: 1.35, label: 'Take the bread', when: () => !you && left.visible && !took(), act() { K.set('took:' + S.w.day); show(left, false); give('bread', 1); say('road_bread', G.player.pos, 0.5); } });
   const home = () => { mode = 'away'; leg = 0; ate = 0; old.on = false; old.rest = null; sat_ = 0; };
   return {
     st, sync() { home(); show(whole, false); show(kept, false); show(left, false); if (you) { you = 0; const p = G.player; if (p) p.rst.pose = undefined; } day = -1; },
@@ -65,7 +65,7 @@ road({ id: 'bench', region: 'vale', at: BENCH.at, far: 110, build(K) {
       const due = on && hr >= B.out && hr < B.up; if (mode === 'away') { if (due && day !== S.w.day) { day = S.w.day; const secs = (hr - B.out) * 100; old.on = true; together = 0; if (secs > 40) { mode = 'sits'; sat_ = 1; old.put(...theirs, B.yaw); ate = hr > B.bread ? (hr - B.bread) * 100 : 0; } else { mode = 'comes'; leg = 1; old.put(...start, toward(...start, ...corner)); } } }
       if (mode === 'comes') { if (old.go(...before[leg], B.pace, dt)) { leg++; if (leg >= before.length) { mode = 'sits'; } } }
       else if (mode === 'sits') {
-        old.face(B.yaw, dt, 4); if (sat_ < 1 && Math.abs(Math.sin((old.yaw - B.yaw) / 2)) < 0.12) { sat_ = Math.min(1, sat_ + dt / 1.5); const k = smooth(0, 0.8, sat_); old.pos.x = stand[0] + (theirs[0] - stand[0]) * k; old.pos.z = stand[1] + (theirs[1] - stand[1]) * k; if (sat_ >= 1) K.say('cloth', bx, y + 0.5, bz, 0.4); }
+        old.face(B.yaw, dt, 4); if (sat_ < 1 && Math.abs(Math.sin((old.yaw - B.yaw) / 2)) < 0.12) { sat_ = Math.min(1, sat_ + dt / 1.5); const k = smooth(0, 0.8, sat_); old.pos.x = stand[0] + (theirs[0] - stand[0]) * k; old.pos.z = stand[1] + (theirs[1] - stand[1]) * k; if (sat_ >= 1) K.say('bench_scrape', bx, y + 0.5, bz, 0.25); }
         if (sat_ >= 1 && hr >= B.bread) { const was = ate; ate += dt; if (was < 1.4 && ate >= 1.4) K.say('road_bread', bx, y + 0.8, bz, 0.7); }
         if (you === 1) together += dt; if (!on || hr >= B.up || hr < B.out) { mode = 'rises'; }
       } else if (mode === 'rises') { sat_ = Math.max(0, sat_ - dt / 1.6); const k = smooth(0, 0.8, sat_); old.pos.x = stand[0] + (theirs[0] - stand[0]) * k; old.pos.z = stand[1] + (theirs[1] - stand[1]) * k; if (sat_ <= 0) { mode = 'nods'; nod = 0; } }
