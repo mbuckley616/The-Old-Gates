@@ -404,9 +404,17 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   how a place uses it) is a stone that gives one, and the page of powers offers what has been earned.
 - **The fifteenth round** (Sessions 3805 to 3816, 27 Dec 2026; Session 3823's entry tells it and lists the jump-ins). **The sea has a height:** `Swell.at(x, z)` (`world/swell.js`), and the water's shader does the
   same sum: a line added to one is added to both. A place in the sea holds the sea's middle still about it (`Crossing.pin`) and is modules of its own, as the lighthouse is (`world/lighthouse.js`, `lighthouse-live.js`,
-  `fx/beacon.js`). **Four stones give a move each:** `world/harefort.js` with `game/harehunt.js`, `ironhaven-spire.js`, `coast-fountain*.js`, `coast-scarp-ice*.js`. `actors/hare.js` is the giant hare as a mount. **A chain of blows** is
+  `fx/beacon.js`). **Four stones give a move each:** `world/harefort.js` with `game/harehunt.js`, `seatown-live.js`, `coast-fountain*.js`, `coast-scarp-ice*.js`. `actors/hare.js` is the giant hare as a mount. **A chain of blows** is
   `actors/wardenchain.js`: each swing a blow by itself, and an opening after the last. In a talk the page gives way and never the face (3806). A pair pushed apart is kept out of ground over its knees (`kept`,
   `main.js`; 3816), and one who falls is held by a raised floor at any frame rate (`drop` in `groundAt`, `world/collide.js`; 3815). A closed cave names its side (`side: THREE.FrontSide`), or small bright gaps open in it (3811).
+- **The sixteenth round** (Sessions 3817 to 3847, 27 and 28 Dec 2026, on his notes of that night; Session 3847's entry tells it and lists the jump-ins). **An old stone is one design** (`world/oldstone.js`, `oldstones.js`, `fx/awaken.js`): a broken
+  piece of its own gate in glowing script, and one moment as it gives, in which the player is held (`p.rapt`: a check that touches one waits for it to end). The drowned spire is gone from Ironhaven's lake: water's stone stands in the drowned town at
+  sea. **The sea's places** are pairs, what stands and what moves (`-live`): `world/fogships.js`, `seatown*.js`, `seaice*.js`, `fiverings*.js`, `seaperch*.js`, `seaisle*.js`; a sea cliff is `world/stack.js`, drawn and solid from one table (`sheer`: the
+  height over which nobody can stand on its ledges); `world/sea-dead.js` is the drowned rising round one who skates. An outline given to `Zone.prism` bulges everywhere and says no corner twice, or a body goes through (3838). **Two gates answer:** the
+  Wind gate's hall is cut in `world/gatecut.js`, `gateornate.js`, `gatepass.js` and wakes in `gateawake.js`; water's opens by itself when its creature dies (`ironhaven-greatgate-wake.js`; nothing is touched). **The four who wait by the stones** are
+  `game/sitters*.js`, with `world/hodge.js`, `orla.js` and two rooms of Ironhaven: a check that replaces `G.sitters` breaks every frame after it. **Fights:** the Warden is empty armour (`actors/warden-*.js`), the thing in the ice
+  `actors/icebound*.js` with its shadow in `render/icewall.js`, and the crab stands while one is at its legs (3835). An enemy's pain bends its joints within what they allow (`leviathan` suite; 3834). When the merge job hangs, merge all that waits in a
+  scratch copy and run the suites there: ten landed together so on the 28th, none red.
 - `render/` — `terrain.js`, `grass.js`, `flora.js`, `water.js`, `sky.js`, `post.js` (HDR, bloom, the grade), `weather.js`
   (`G.weather`: each day's cloud, rain and mist rolled from its number, the first day clear, laid over the sky's light
   each frame; `weatherAt`, `findDay`; Session 3311), `life.js` (`G.life`: hares, birds and fish, drawn only, never
