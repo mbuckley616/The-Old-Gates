@@ -52,12 +52,12 @@ export const Hull = {
   /* ---------------- hurt ---------------- */
   /* `n` of a hundred. `side`: -1 her left, 1 her right; `z`: metres along her. True if it opened a hole */
   hurt(n, { why = 'rock', side = 0, z = 0 } = {}) {
-    if (!this.has || !(n > 0)) return false; const h = this.row, was = h.hp; h.hp = Math.max(was > HURT.safe ? HURT.left : 0, was - n); let made = false;
+    if (!this.has || !(n > 0) || this.sink.down) return false; const h = this.row, was = h.hp; h.hp = Math.max(was > HURT.safe ? HURT.left : 0, was - n); let made = false;
     if (n >= HURT.hole) { const s = side || (h.holes.length & 1 ? -1 : 1), free = SPOTS.filter(([a, b]) => a === s && !h.holes.some((q) => q.s === a && q.z === b)).sort((a, b) => Math.abs(a[1] - z) - Math.abs(b[1] - z))[0]; if (free) { h.holes.push({ s: free[0], z: free[1], k: 0 }); made = true; say('hull_burst', this.at(h.holes.at(-1)), 0.9); this.draw(); } }
     G.emit('hull', { hp: h.hp, was, why, side, hole: made }); if (h.hp <= 0) this.lost(); else this.tell(was, made); return made;
   },
-  /* she would be gone: until that is built she is only as near to it as she can be */
-  lost() { this.row.hp = 1; G.emit('note', 'She is all but gone. Patch her.'); },
+  /* she is gone (world/sinking.js): but never while raiders are on her, for one fight at a time is enough */
+  lost() { if ((G.raid && G.raid.on) || !this.sink.begin()) { this.row.hp = 1; G.emit('note', 'She is all but gone. Patch her.'); } },
   tell(was, made) {
     const hp = this.row.hp; if (hp < 25 && was >= 25) G.emit('note', 'She will not take another like that.'); else if (made) G.emit('note', 'She is holed. Go below and nail boards over it.');
   },
@@ -74,7 +74,7 @@ export const Hull = {
   /* made whole: by the shipwright */
   whole() { S.w.hull = { hp: FULL, holes: [] }; this.told = 0; this.draw(); G.emit('hull', { hp: FULL, was: 0, why: 'mended', side: 0, hole: false }); },
   at(q, out = new V3()) { return G.sail.ship.deck.world(q.s * (wide(q.z, HY) - SKIN), HY, q.z, out); },
-  near() { const s = G.sail, p = G.player; if (!this.has || !s.on || p.deck !== s.ship.deck || !p.grounded || p.mode !== 'move') return -1; const l = s.ship.deck.local(p.pos, _a); if (Math.abs(l.y - LF) > 0.5) return -1; let b = -1, d = 1.3; this.holes().forEach((q, i) => { const e = Math.hypot(l.x - q.s * (wide(q.z, HY) - SKIN - NEED), l.z - q.z); if (e < d) { d = e; b = i; } }); return b; },
+  near() { const s = G.sail, p = G.player; if (!this.has || this.sink.down || !s.on || p.deck !== s.ship.deck || !p.grounded || p.mode !== 'move') return -1; const l = s.ship.deck.local(p.pos, _a); if (Math.abs(l.y - LF) > 0.5) return -1; let b = -1, d = 1.3; this.holes().forEach((q, i) => { const e = Math.hypot(l.x - q.s * (wide(q.z, HY) - SKIN - NEED), l.z - q.z); if (e < d) { d = e; b = i; } }); return b; },
   prompt() { if (this.work) return null; const i = this.near(); return i < 0 ? null : { type: 'ship', label: this.holes()[i].k ? 'Go on with the boards' : 'Nail boards over the hole', go: () => this.begin(i) }; },
   begin(i) { const p = G.player; this.work = { q: this.holes()[i], n: 0, w: S.w }; this.beat = 0; p.armed = false; p.pose = NAIL; this.tool(true); Input.clear('jump'); Input.clear('attack'); },
   quit() { const p = G.player; this.work = null; this.tool(false); if (p.pose === NAIL) p.pose = null; },
@@ -112,6 +112,7 @@ export const Hull = {
   update(dt) {
     const s = G.sail; if (!this.has) { if (this.on) { this.on = false; this.list = this.low = 0; this.quit(); this.draw(); if (this.water) this.water.visible = false; if (this.meter) this.meter.style.opacity = '0'; } return; }
     if (!this.root) this.make(); if (!this.on || this.w !== S.w) { this.on = true; this.w = S.w; this.list = this.low = 0; this.phase = ''; this.shown = null; this.draw(); }
+    this.sink.update(dt); if (this.sink.down) { this.sunk(dt); return; }
     const h = this.row, p = G.player, open = h.holes.length, aboard = p.deck === s.ship.deck, tied = !!Gangway.tied;
     /* the sea coming in; and with every hole shut, the pumps clearing her */
     if (open && aboard && !tied && h.hp > LEAK.floor) { const was = h.hp; h.hp = Math.max(LEAK.floor, h.hp - LEAK.each * open * dt); this.tell(was, false); } else if (!open && h.hp < PATCH) h.hp = Math.min(PATCH, h.hp + LEAK.clear * dt);
@@ -121,11 +122,14 @@ export const Hull = {
     this.hammer(dt); this.live(dt, s, open);
   },
   /* the deeper lie and the list, laid over what the swell does with her */
-  lay(s) { if (!this.on) return; s.roll -= this.list; s.y -= this.low; },
+  lay(s) { if (!this.on) return; if (this.sink.down) { this.sink.lay(s); return; } s.roll -= this.list; s.y -= this.low; },
+  /* the water in her as she goes */
+  sunk(dt) { const g = this.sink.going, w = this.water; if (this.work) this.quit(); this.deep = g ? damp(this.deep || 0, 0.3 + 1.5 * this.sink.k, 0.8, dt) : 0; w.visible = !!g && !!G.Below && G.Below.has(G.player); w.position.y = LF; if (w.visible && !G.noDraw) this.level(1.9); this.show(); },
+  /* it lies level, however she leans: each corner of it where the level is, and no higher than `most` */
+  level(most) { const s = G.sail, w = this.water, P = w.geometry.attributes.position, F = this.flat, tx = Math.tan(s.roll), tz = Math.tan(s.pitch); for (let i = 0; i < P.count; i++) P.setY(i, clamp(this.deep - F[i * 3] * tx * 0.8 + F[i * 3 + 2] * tz * 0.5 + 0.012 * Math.sin(G.t * 2.1 + F[i * 3] * 1.7 + F[i * 3 + 2] * 0.9), -0.05, most)); w.position.y = LF; P.needsUpdate = true; w.geometry.computeVertexNormals(); },
   live(dt, s, open) {
     const p = G.player, w = this.water, below = G.Below && G.Below.has(p), wet = open || this.hp < PATCH - 0.5 ? clamp((PATCH + 16 - this.hp) / 62, 0, 1) : 0; this.deep = damp(this.deep || 0, wet * 0.36, 0.5, dt); w.visible = below && this.deep > 0.02;
-    /* it lies level, however she leans: each corner of it where the level is, and no higher than her side lets it */
-    if (w.visible && !G.noDraw) { const P = w.geometry.attributes.position, F = this.flat, tx = Math.tan(s.roll), tz = Math.tan(s.pitch); for (let i = 0; i < P.count; i++) P.setY(i, clamp(this.deep - F[i * 3] * tx * 0.8 + F[i * 3 + 2] * tz * 0.5 + 0.012 * Math.sin(G.t * 2.1 + F[i * 3] * 1.7 + F[i * 3 + 2] * 0.9), -0.05, 0.7)); w.position.y = LF; P.needsUpdate = true; w.geometry.computeVertexNormals(); }
+    if (w.visible && !G.noDraw) this.level(0.7);
     if (open && (this.leakT -= dt) <= 0) { this.leakT = 1.5 + Math.random() * 0.5; for (const q of this.holes()) say('hull_leak', this.at(q, _b), below ? 0.6 : 0.22); }
     /* the sea thrown in at each hole */
     if (dt && !G.noDraw && G.fx && below) for (const q of this.holes()) { this.jet = (this.jet || 0) + dt * 170 * (1 - q.k / (BOARDS + 1)); while (this.jet >= 1) { this.jet--; this.at({ s: q.s, z: q.z + (Math.random() - 0.5) * 0.3 }, _b); const c = Math.cos(s.yaw), n = Math.sin(s.yaw), v = -q.s * (1.5 + Math.random()), side = (Math.random() - 0.5) * 0.8; G.fx.soft.emit(_b.x, _b.y + (Math.random() - 0.5) * 0.2, _b.z, c * v + n * side + s.fx * s.v, 0.4 + Math.random() * 0.6, -n * v + c * side + s.fz * s.v, 0.45, 0.022 + Math.random() * 0.03, 0.5, 0.6, 0.64, 0.26, 9, 0, 0.35); } }
@@ -135,9 +139,9 @@ export const Hull = {
   },
   /* the bar: over the line that says her sails, for one who steers, or who is aboard her while she is hurt */
   show() {
-    const h = G.hud && G.hud.root, s = G.sail, p = G.player; if (!h) return; const hp = this.hp, on = s.on && (s.helm || p.deck === s.ship.deck && (hp < FULL - 0.5 || this.work));
+    const h = G.hud && G.hud.root, s = G.sail, p = G.player; if (!h) return; const hp = this.hp, on = s.on && !this.sink.wreck && (s.helm || p.deck === s.ship.deck && (hp < FULL - 0.5 || this.work));
     if (!this.meter) { if (!on) return; const d = this.meter = document.createElement('div'); d.className = 'ship-hull'; d.style.cssText = 'position:absolute;left:50%;bottom:124px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;color:#e4d3a8;font-size:14px;letter-spacing:.04em;white-space:nowrap;opacity:0;transition:opacity .4s;pointer-events:none;text-shadow:0 1px 2px #000'; d.innerHTML = '<span>Hull</span><span style="position:relative;display:block;width:170px;height:8px;background:rgba(14,11,8,.8);border:1px solid rgba(196,170,120,.55)"><i style="position:absolute;left:0;top:0;bottom:0;display:block"></i><b style="position:absolute;left:50%;top:0;bottom:0;width:1px;background:rgba(228,211,168,.45)"></b></span><span></span>'; h.appendChild(d); }
-    const d = this.meter; d.style.opacity = on ? '1' : '0'; if (!on) return; const n = this.holes().length, key = Math.round(hp * 2) + ':' + n; if (key === this.shown) return; this.shown = key; const f = d.children[1].firstChild; f.style.width = hp + '%'; f.style.background = hp < 25 ? '#a3341f' : hp < 60 ? '#b98a35' : '#8f9a6a'; d.children[2].textContent = n ? (n > 1 ? n + ' holes below' : 'A hole below') : '';
+    const d = this.meter; d.style.opacity = on ? '1' : '0'; if (!on) return; const n = this.holes().length, g = this.sink.going, key = Math.round(hp * 2) + ':' + n + ':' + !!g; if (key === this.shown) return; this.shown = key; const f = d.children[1].firstChild; f.style.width = hp + '%'; f.style.background = hp < 25 ? '#a3341f' : hp < 60 ? '#b98a35' : '#8f9a6a'; d.children[2].textContent = g ? 'Going down' : n ? (n > 1 ? n + ' holes below' : 'A hole below') : '';
   },
 };
 G.hull = Hull;

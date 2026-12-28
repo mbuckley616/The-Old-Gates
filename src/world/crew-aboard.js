@@ -65,15 +65,17 @@ const who = {
 const GUEST = { day: ship({ x: 1.75, y: D, z: -4.4, yaw: E, does: 'back' }), bed: ship({ x: -1.35, y: LF, z: -8.0, yaw: Math.PI, lie: 0.3, feet: 0 }) };
 
 /* ---- the bodies: made one a frame, and only when there is somebody to be */
+/* while she is going down, or lies on a bank: in her boat, and then on the quay by the shipwright (world/sinking.js; Session 3973) */
+const lost = (id) => (G.hull ? G.hull.sink.where(id) : undefined);
 const F = {}, NAMES = { gervase: ['Gervase', 'Ship’s Carpenter'], sera: ['Sera', 'Lookout'], idir: ['Idir', 'Cook, of Aurenne'] };
 const own = { sera: () => (hers('sera') ? 'Lookout' : 'Of Ashenmoor') };
 function body(id) {
   const [name, title] = NAMES[id], here = () => (hers(id) || (id === 'gervase' && round())) && !!shipOf();
-  const f = shipmate(id + '_crew', { name, title: own[id] ? own[id]() : title, plan: () => { if (own[id]) f.title = own[id](); if (here()) return fight() && !round() ? P.chair[id] : who[id](G.sky.hour); return id === 'gervase' ? null : ashore[id](); }, during: id === 'idir' ? (n, c, g) => { if (n === 'which') { g.face = 0.67 + Math.PI; return 'back'; } if (n === 'yes' || n === 'no1') return 'eat'; return null; } : id === 'gervase' ? (n) => (n === 'home' || n === 'bunk' ? flat : null) : null, muted: id === 'idir' ? () => atPot() : null });
+  const f = shipmate(id + '_crew', { name, title: own[id] ? own[id]() : title, plan: () => { if (own[id]) f.title = own[id](); const w = lost(id); if (w !== undefined) return w; if (here()) return fight() && !round() ? P.chair[id] : who[id](G.sky.hour); return id === 'gervase' ? null : ashore[id](); }, during: id === 'idir' ? (n, c, g) => { if (n === 'which') { g.face = 0.67 + Math.PI; return 'back'; } if (n === 'yes' || n === 'no1') return 'eat'; return null; } : id === 'gervase' ? (n) => (n === 'home' || n === 'bunk' ? flat : null) : null, muted: id === 'idir' ? () => atPot() : null });
   f.wakes = id === 'sera' ? wakes : null; if (id === 'gervase') f.after = (c) => { c.at = f.aboard && !!f.place() && !!f.place().hits && !f.busy() && Talk.npc !== f; inHand(c); }; F[id] = f; return f;
 }
 const extra = { finn: () => shipmate('finn_quay', { name: 'Finn', title: 'On Leave', plan: () => ashore.finn(), muted: () => !!(G.crewAshore && G.crewAshore.w.step === 'gone') }), renaud: () => shipmate('renaud_crew', { name: 'Renaud', title: 'Harbour Master', plan: () => ashore.renaud(), muted: () => true }) };
-function passenger(id) { const R = RIDERS[id], key = 'rider_' + id; if (R.look && !LOOKS[key]) LOOKS[key] = typeof R.look === 'string' ? LOOKS[R.look] : R.look; return shipmate(key, { name: R.name || '', title: R.title || 'Passenger', plan: () => { if (!flag('rider:' + id) || !shipOf()) return R.ashore ? R.ashore() : null; const h = G.sky.hour; return (R.where && R.where(h)) || (abed(h) ? GUEST.bed : atSupper() ? P.chair.guest : GUEST.day); }, during: R.during || null, muted: R.mute ? () => true : null }); }
+function passenger(id) { const R = RIDERS[id], key = 'rider_' + id; if (R.look && !LOOKS[key]) LOOKS[key] = typeof R.look === 'string' ? LOOKS[R.look] : R.look; return shipmate(key, { name: R.name || '', title: R.title || 'Passenger', plan: () => { const w = lost(id); if (w !== undefined) return w; if (!flag('rider:' + id) || !shipOf()) return R.ashore ? R.ashore() : null; const h = G.sky.hour; return (R.where && R.where(h)) || (abed(h) ? GUEST.bed : atSupper() ? P.chair.guest : GUEST.day); }, during: R.during || null, muted: R.mute ? () => true : null }); }
 
 /* ---- one who walks with you and has been told to wait on her: at supper they have the guest's chair, and at night the bed in the small room. They are set there and
    not walked there, and only while you are not looking: their legs are their own (actors/ally-way.js), and know nothing of a ship's stairs */
