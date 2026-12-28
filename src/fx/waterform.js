@@ -51,7 +51,7 @@ void main(){
     vec4 d = uSolid > 0.5 ? vec4(uMid - uAt, 1.0) : dropOf(vQ); vec3 h = h33(floor(d.xyz * 37.0) + 5.0), h2 = h33(floor(d.zxy * 41.0) + 17.0);
     float near = exp(-(d.y - uH) * (d.y - uH) / 0.34), late = abs(d.y - uH) * 0.16, out_ = clamp((uO - late) / (1.0 - late), 0.0, 1.0), home = smoothstep(h.x * 0.34, h.x * 0.34 + 0.66, uR);
     float o = (1.0 - (1.0 - out_) * (1.0 - out_)) * (1.0 - home);
-    vec3 v = uDir * (0.25 + (0.5 + 1.15 * h.y) * near) + normalize(vec3(d.x, 0.0, d.z) + vec3(h2.x - 0.5, 0.0, h2.y - 0.5) * 0.7) * (0.12 + 0.36 * h.z) * (0.35 + near) + vec3(0.0, (h2.z * 0.62 - 0.1) * (0.3 + near), 0.0);
+    vec3 v = uDir * (0.2 + (0.42 + 0.95 * h.y) * near) + normalize(vec3(d.x, 0.0, d.z) + vec3(h2.x - 0.5, 0.0, h2.y - 0.5) * 0.7) * (0.12 + 0.36 * h.z) * (0.35 + near) + vec3(0.0, (h2.z * 0.62 - 0.1) * (0.3 + near), 0.0);
     vec3 c = d.xyz + v * o; c.y -= 0.42 * o * o * (1.0 - near * 0.5); c.y = max(c.y, 0.05 + 0.05 * h.x + dot(uLean, c.xz)); vec3 swirl = vec3(-uDir.z, 0.0, uDir.x) * sin(home * 3.1416) * (h2.x - 0.5) * 0.5 * (1.0 - home); c += swirl;
     vec3 r = q - d.xyz; float s = smoothstep(0.03, 0.34, o), rad = 0.045 + 0.06 * h2.y * h2.y + 0.03 * near; vec3 b = normalize(r + 1e-5) * rad, way = normalize(v + vec3(0.0, -0.8 * o, 0.0)); b += way * dot(b, way) * (0.9 + 1.4 * h2.z) * (1.0 - smoothstep(0.0, 0.9, uR));
     if (uSolid > 0.5) b = r * (1.0 - 0.25 * s);
@@ -59,9 +59,10 @@ void main(){
   }
   /* come down from high up: into the ground from the feet up, the lowest of it going widest; and up out of it again as one column, that fills */
   if (uF > 0.0) {
-    float hh = clamp(vQ.y / 1.85, 0.0, 1.0), a = atan(vQ.z, vQ.x), f = uUp > 0.0 ? smoothstep(0.0, 1.0, uF) : clamp(uF * 1.5 - hh * 0.5, 0.0, 1.0), lob = 1.0 + 0.22 * sin(a * 3.0 + 1.0) + 0.14 * sin(a * 5.0 + 4.0);
-    float wide = uUp > 0.0 ? mix(1.0, 0.42 + 0.5 * exp(-vQ.y * 5.0) + 2.6 * f * f * exp(-vQ.y * 2.4), smoothstep(0.0, 0.35, f)) : 1.0 + f * (0.9 + 2.6 * (1.0 - hh)) * lob; wide *= 1.0 + 0.16 * sin(vQ.y * 9.0 - uT * 16.0) * f * uUp;
-    q.xz *= wide; float y = q.y * (1.0 - f) + 0.02 * f; q.y = y + dot(uLean, q.xz) * f; n = normalize(mix(n, vec3(-uLean.x, 1.0, -uLean.y), f * f));
+    float f = uUp > 0.0 ? smoothstep(0.0, 1.0, uF) : uF, a = atan(vQ.z, vQ.x), lob = 1.0 + 0.24 * sin(a * 3.0 + 1.0) + 0.15 * sin(a * 5.0 + 4.0), y = q.y - f * 2.15, deep = max(-y, 0.0), over = max(y, 0.0);
+    /* what stands over the puddle is a column, thick at its foot and never still; what is under is in it, spread by how far down it is */
+    float slim = 1.0 - 0.34 * smoothstep(0.0, 0.3, f) * uUp, foot = exp(-over * 6.0) * smoothstep(0.0, 0.25, f); vec2 out2 = normalize(q.xz + 1e-4); q.xz = q.xz * (slim * (1.0 + 0.2 * sin(q.y * 8.0 - uT * 17.0) * f) + foot * 0.5) + out2 * (foot * 0.13 + min(deep, 1.6) * 0.55 * lob);
+    q.y = over + 0.05 * exp(-deep * 2.0) * step(0.001, deep); q.y += dot(uLean, q.xz) * smoothstep(0.0, 0.25, f) * exp(-over * 1.5); n = normalize(mix(n, vec3(-uLean.x, 1.0, -uLean.y), smoothstep(0.0, 0.15, deep)));
   }
   vN = n; vW = uAt + q; vec4 mv = viewMatrix * vec4(vW, 1.0); vEye = length(mv.xyz); gl_Position = projectionMatrix * mv;
 }`;
@@ -69,7 +70,7 @@ void main(){
 const LOOK = `
 vec4 wet(vec3 n, vec3 V, float foam, float thin){
   float f = pow(max(1.0 - abs(dot(n, V)), 0.0), 2.4), up = n.y * 0.5 + 0.5; vec3 hv = normalize(uSunDir + V); float sp = pow(max(dot(n, hv), 0.0), 70.0);
-  vec3 c = mix(vec3(0.018, 0.075, 0.10), vec3(0.10, 0.25, 0.31), up); c = mix(c, vec3(0.62, 0.78, 0.86), clamp(f * 0.85 + foam * 0.62, 0.0, 1.0)); c = c * uLit + vec3(1.0, 0.96, 0.88) * sp * 1.7 * uSunK;
+  vec3 c = mix(vec3(0.010, 0.055, 0.080), vec3(0.055, 0.17, 0.22), up); c = mix(c, vec3(0.5, 0.68, 0.78), clamp(f * 0.8 + foam * 0.62, 0.0, 1.0)); c = c * uLit + vec3(1.0, 0.96, 0.88) * sp * 1.7 * uSunK;
   return vec4(c, clamp(mix(0.6, 0.42, thin) + 0.45 * f + 0.42 * foam + sp, 0.0, 0.96)); }`;
 const FRAG = `
 #include <common>
@@ -87,7 +88,7 @@ void main(){
     gl_FragColor = vec4(0.0); 
   #else
   float n0 = fb(vec2((vQ.x + vQ.z) * 5.0, vQ.y * 1.6 + uT * 2.6)), n1 = fb(vec2((vQ.x - vQ.z) * 6.0 + 9.0, vQ.y * 2.2 + uT * 2.1)); vec3 V = normalize(cameraPosition - vW), n = normalize(vN); if (dot(n, V) < 0.0) n = -n;
-  n = normalize(n + vec3(n0 - 0.5, (n1 - n0) * 0.6, n1 - 0.5) * 0.9 * (1.0 - 0.6 * vOpen)); float foam = smoothstep(0.5, 0.74, n0) * 0.5 + torn * 0.7 + uB * 0.12;
+  n = normalize(n + vec3(n0 - 0.5, (n1 - n0) * 0.6, n1 - 0.5) * 0.9 * (1.0 - 0.6 * vOpen)); float foam = smoothstep(0.55, 0.8, n0) * 0.32 + torn * 0.7 + uB * 0.12;
   /* what the blow gave back, run up the body as it closes */
   float g = uGlint >= 0.0 ? exp(-pow((vQ.y - uGlint * 2.3) * 5.0, 2.0)) : 0.0;
   vec4 c = wet(n, V, foam, 0.0); c.rgb += vec3(0.25, 0.75, 1.15) * g * 0.9; gl_FragColor = vec4(c.rgb, min(1.0, c.a + g * 0.3) * uA);
@@ -119,7 +120,7 @@ function gather(p, hide) {
 }
 function back(o, r) { if (r.off) { r.off = false; if (o.layers.mask === 0) o.layers.mask = r.mask; } }
 /* all of it let go, at once: what was kept from being drawn is drawn, and the water is gone */
-export function release() { for (const [o, r] of F.put) { back(o, r); for (const m of r.m) m.removeFromParent(); } F.put.clear(); F.on = false; F.k = 0; F.hit = F.pud = null; F.glint = -1; F.p = F.rig = null; u.uB.value = u.uO.value = u.uR.value = u.uF.value = u.uUp.value = u.uA.value = 0; if (disc) disc.visible = false; for (const s of sheets) s.m.visible = false; if (drops) drops.clear(); }
+export function release() { lay(null, 0); for (const [o, r] of F.put) { back(o, r); for (const m of r.m) m.removeFromParent(); } F.put.clear(); F.on = false; F.k = 0; F.hit = F.pud = null; F.glint = -1; F.p = F.rig = null; u.uB.value = u.uO.value = u.uR.value = u.uF.value = u.uUp.value = u.uA.value = 0; if (disc) disc.visible = false; for (const s of sheets) s.m.visible = false; if (drops) drops.clear(); }
 
 /* ---- a blow gone through: it goes from `from`, a place, `y` over the feet. One that comes while the last is still open turns it and holds it open longer */
 export function struck(p, from, y = 1.15, gave = false) {
@@ -133,10 +134,14 @@ export function fallen(p, sp) {
   if (!F.on) return; F.hit = null; const z = Zones[p.zone], x = p.pos.x, y = p.pos.y, zz = p.pos.z, g = (a, b) => { const h = z.groundAt(x + a, zz + b, y + 0.5) - y; return Math.abs(h) < 0.9 ? h : null; };
   const e = g(0.6, 0), w = g(-0.6, 0), s = g(0, 0.6), n = g(0, -0.6), lean = (a, b) => (a === null || b === null || Math.abs(a - b) > 1.3 ? 0 : clamp((a - b) / 1.2, -1.1, 1.1)); u.uLean.value.set(lean(e, w), lean(s, n));
   F.pud = { t: 0, k: clamp(0.75 + (sp - 17) / 40, 0.75, 1.25) }; layDisc(p); const R = FORM.wide * F.pud.k;
-  sheet(x, y, zz, 0, 1, Math.PI, 0.35, R * 1.5, 0.55 + 0.35 * F.pud.k, 0.5, 0); const L = u.uLean.value;
+  sheet(x, y, zz, 0, Math.PI, 0.35, R * 1.5, 0.55 + 0.35 * F.pud.k, 0.5, 0); const L = u.uLean.value;
   for (let i = 0; i < 90; i++) { const a = Math.random() * TAU, c = Math.cos(a), q = Math.sin(a), v = 1.5 + Math.random() * 3.6 * F.pud.k; drop(x + c * 0.4, y + 0.08 + (L.x * c + L.y * q) * 0.4, zz + q * 0.4, c * v, 1.2 + Math.random() * 3.6, q * v, 0.35 + Math.random() * 0.45, 0.014 + Math.random() * 0.03, y - 0.5); }
   G.sound?.play('step_water', { vol: 1.7, pitch: 0.55, at: p.pos }); G.sound?.play('step_water', { vol: 1, pitch: 1.1, at: p.pos }); G.cam?.shake(0.3);
 }
+
+/* the grass is beaten down under it and stands again after (`uPull`, render/shared.js), unless a stone's own moment has hold of that (fx/awaken.js) */
+let laid = false;
+function lay(p, k) { const q = U.uPull.value; if (k && q.w && !laid) return; if (k) { q.set(p.pos.x, p.pos.z, FORM.wide * 2, k); laid = true; } else if (laid) { q.w = 0; laid = false; } }
 
 /* ---- the puddle: a sheet laid on the ground's own lie, ragged at its edge */
 const RINGS = 7, ROUND = 28; let disc = null;
@@ -165,19 +170,21 @@ function layDisc(p) {
 
 /* ---- sheets of it thrown: a wall of water that goes out, stands, is torn into fingers and falls. All the way round for a fall; a fan the way a blow went */
 const sheets = []; let si = 0, sg = null;
-function sheet(x, y, z, yaw, arc0, arc, r0, out, high, life, lift) {
+function sheet(x, y, z, yaw, arc, r0, out, high, life, lift, roll = 0) {
   if (!sg) { const nu = 72, nv = 9, P = [], I = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) P.push(i / nu * 2 - 1, j / nv, 0); for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const k = j * (nu + 1) + i; I.push(k, k + 1, k + nu + 1, k + 1, k + nu + 2, k + nu + 1); } sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); sg.setIndex(I); }
   let s = sheets[si]; if (!s) { const un = { uT: TIME, uLit: u.uLit, uSunK: u.uSunK, uSunDir: U.uSunDir, uO: { value: new V3() }, uS: { value: new THREE.Vector4() }, uG: { value: new THREE.Vector4() }, uE: { value: 0 }, uX: { value: 0 }, uLean: { value: new THREE.Vector2() } };
     const m = new THREE.Mesh(sg, new THREE.ShaderMaterial({ uniforms: un, transparent: true, depthWrite: false, side: THREE.DoubleSide,
       /* uS: which way, half its arc, how far out it begins and how far it goes; uG: how high, how far up its foot is, where it is cut from */
       vertexShader: `uniform vec3 uO; uniform vec4 uS, uG; uniform float uE; uniform vec2 uLean; varying vec2 vQ; varying vec3 vW, vN; ${NOISE}
-vec3 at(float a, float v){ float yw = uS.x + a * uS.y, e = 1.0 - (1.0 - uE) * (1.0 - uE), lob = 0.75 + 0.5 * vn(vec2(a * uS.y * 2.6 + uG.z, 3.0)), side = uS.y > 3.0 ? 1.0 : 1.0 - 0.55 * a * a; float r = uS.z + uS.w * e * side * (0.55 + 0.45 * v) * lob; vec2 d = vec2(-sin(yw), -cos(yw)); float up = uG.x * v * sin(min(uE * 1.25, 1.0) * 3.1416) * lob * side; float y = uG.y * (1.0 - uE * uE) + up + (uG.y > 0.0 ? (v - 0.5) * 0.7 * side * (0.4 + e) : 0.0); return uO + vec3(d.x * r, max(y, 0.0) + dot(uLean, d * r), d.y * r); }
+vec3 at(float a, float v){ float yw = uS.x + a * uS.y, e = 1.0 - (1.0 - uE) * (1.0 - uE), lob = 0.75 + 0.5 * vn(vec2(a * uS.y * 2.6 + uG.z, 3.0)), side = uS.y > 3.0 ? 1.0 : 1.0 - 0.55 * a * a; if (uG.y > 0.0) { /* a tongue of it, that leaves the body and lies along the way it is thrown */
+  float fing = 0.55 + 0.9 * fb(vec2(a * uS.y * 3.1 + uG.z, 1.0)), rr = uS.z + uS.w * e * v * fing * (1.0 - 0.45 * a * a); vec2 dd = vec2(-sin(yw), -cos(yw)); float t = uE, yy = uG.y + uG.x * v * (1.6 * t - 2.1 * t * t) * fing + uG.w * a * v * (0.35 + 0.65 * e) + 0.09 * sin(v * 7.0 + a * 5.0 + uG.z - uE * 5.0) * v; return uO + vec3(dd.x * rr, max(yy, 0.03), dd.y * rr); }
+  float r = uS.z + uS.w * e * side * (0.55 + 0.45 * v) * lob; vec2 d = vec2(-sin(yw), -cos(yw)); float up = uG.x * v * sin(min(uE * 1.25, 1.0) * 3.1416) * lob * side; return uO + vec3(d.x * r, up + dot(uLean, d * r), d.y * r); }
 void main(){ float a = position.x, v = position.y; vec3 p = at(a, v), pa = at(a + 0.02, v) - p, pv = at(a, v + 0.03) - p; vN = normalize(cross(pa, pv) + vec3(1e-5)); vQ = vec2(a * uS.y, v); vW = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
       fragmentShader: `uniform float uT, uE, uX, uSunK; uniform vec4 uS, uG; uniform vec3 uLit, uSunDir; varying vec2 vQ; varying vec3 vW, vN; ${NOISE}${LOOK}
-void main(){ float n = fb(vec2(vQ.x * 4.2 + uG.z, vQ.y * 1.5 - uE * 1.4)), m = vn(vec2(vQ.x * 13.0 + uG.z * 3.0, vQ.y * 5.0 - uE * 4.0)); float tip = uG.y > 0.0 ? abs(vQ.y - 0.5) * 2.0 : vQ.y, end = uS.y > 3.0 ? 0.0 : smoothstep(0.55, 1.0, abs(vQ.x) / uS.y);
+void main(){ float n = fb(vec2(vQ.x * 4.2 + uG.z, vQ.y * 1.5 - uE * 1.4)), m = vn(vec2(vQ.x * 13.0 + uG.z * 3.0, vQ.y * 5.0 - uE * 4.0)); float tip = vQ.y, end = uS.y > 3.0 ? 0.0 : smoothstep(0.35, 1.0, abs(vQ.x) / uS.y) + 1.3 * (1.0 - smoothstep(0.0, 0.7, vQ.y + 1.0 - uE * 1.6));
   float d = 1.02 - tip * (0.35 + 0.6 * n) - end * 0.5 - uE * 0.95 + (n - 0.5) * 0.75 + (m - 0.5) * 0.4 * uE; if (d < 0.18) discard; float lip = 1.0 - smoothstep(0.18, 0.3, d); vec3 V = normalize(cameraPosition - vW), nn = normalize(vN + vec3(n - 0.5, m - 0.5, n - m) * 0.9); if (dot(nn, V) < 0.0) nn = -nn;
   vec4 c = wet(nn, V, lip * 0.55 + smoothstep(0.55, 0.8, n) * 0.25, 1.0); gl_FragColor = vec4(c.rgb, c.a * 0.9 * (1.0 - smoothstep(0.75, 1.0, uE))); }` })); m.frustumCulled = false; m.renderOrder = 4.2; s = sheets[si] = { m, un }; }
-  si = (si + 1) % 5; if (s.m.parent !== G.scene) G.scene.add(s.m); s.un.uO.value.set(x, y, z); s.un.uS.value.set(yaw, arc, r0, out); s.un.uG.value.set(high, lift, Math.random() * 40, 0); s.un.uLean.value.copy(lift ? s.un.uLean.value.set(0, 0) : u.uLean.value); s.t = 0; s.life = life; s.m.visible = true; s.un.uE.value = 0;
+  si = (si + 1) % 5; if (s.m.parent !== G.scene) G.scene.add(s.m); s.un.uO.value.set(x, y, z); s.un.uS.value.set(yaw, arc, r0, out); s.un.uG.value.set(high, lift, Math.random() * 40, roll); s.un.uLean.value.copy(lift ? s.un.uLean.value.set(0, 0) : u.uLean.value); s.t = 0; s.life = life; s.m.visible = true; s.un.uE.value = 0;
 }
 
 /* ---- and drops: round, lit like the rest, drawn out by how fast they go */
@@ -197,7 +204,7 @@ function drop(...a) { if (!drops) drops = new Drops((m, order) => { m.frustumCul
 function shed(p, n, v0 = 1) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = (0.5 + Math.random() * 1.6) * v0, c = Math.cos(a), s = Math.sin(a); drop(p.pos.x + c * 0.22, p.pos.y + 0.2 + Math.random() * 1.4, p.pos.z + s * 0.22, c * v, 0.6 + Math.random() * 1.6, s * v, 0.35 + Math.random() * 0.3, 0.012 + Math.random() * 0.018, p.pos.y); } }
 function burst(p) {
   const d = u.uDir.value, h = u.uH.value, yaw = Math.atan2(-d.x, -d.z), x = p.pos.x, y = p.pos.y, z = p.pos.z;
-  sheet(x + d.x * 0.1, y, z + d.z * 0.1, yaw, 1, 0.8, 0.15, 1.75, 0.35, 0.42, h); sheet(x, y, z, yaw + rnd(0.25), 1, 1.35, 0.1, 1.05, 0.55, 0.36, h * 0.85);
+  sheet(x, y, z, yaw + 0.12, 0.55, 0.05, 2.1, 1.1, 0.44, h, 0.5); sheet(x, y, z, yaw - 0.2, 0.75, 0.05, 1.6, 1.9, 0.4, h + 0.15, -0.55); sheet(x, y, z, yaw + rnd(0.3), 1.0, 0.05, 1.35, 0.3, 0.38, h * 0.7, rnd(0.3));
   for (let i = 0; i < 95; i++) { const a = rnd(0.95) * Math.random(), c = Math.cos(a), s = Math.sin(a), wx = d.x * c - d.z * s, wz = d.z * c + d.x * s, v = 1.4 + Math.random() * 4.6; drop(x + wx * 0.2 + rnd(0.18), y + h + rnd(0.4), z + wz * 0.2 + rnd(0.18), wx * v, rnd(1) + 1.5 + Math.random() * 1.8, wz * v, 0.35 + Math.random() * 0.4, 0.012 + Math.random() * Math.random() * 0.045, y - 0.6); }
   G.sound?.play('step_water', { vol: 1.5, pitch: 0.7, at: p.pos }); G.sound?.play('step_water', { vol: 0.9, pitch: 1.25, at: p.pos });
 }
@@ -215,7 +222,7 @@ export function drawWater(p, w, dt) {
       if (h.t >= FORM.hit) { F.hit = null; u.uB.value = u.uO.value = u.uR.value = 0; shed(p, 8, 0.5); } else { busy = true; const t = h.t; u.uB.value = smooth(0, FORM.swell, t) * (1 - smooth(FORM.swell, FORM.home, t)); u.uO.value = clamp((t - FORM.swell * 0.7) / (FORM.out - FORM.swell * 0.7), 0, 1); u.uR.value = clamp((t - FORM.home) / (FORM.hit - FORM.home), 0, 1); }
     }
     if (F.pud) {
-      const q = F.pud; q.t += dt; if (q.t >= FORM.fall) { F.pud = null; u.uF.value = u.uUp.value = 0; if (disc) disc.visible = false; shed(p, 14, 0.7); } else { busy = true; const t = q.t, up = clamp((t - FORM.lie) / (FORM.fall - FORM.lie), 0, 1); u.uUp.value = up > 0 ? 1 : 0; u.uF.value = up > 0 ? 1 - up : Math.max(0.001, 1 - (1 - Math.min(1, t / FORM.down)) ** 2); DISC.uW.value = Math.min(1, 0.25 + 0.75 * (1 - (1 - Math.min(1, t / 0.28)) ** 3)) * (1 - 0.97 * smooth(0.05, 1, up)) * 0.8; DISC.uD.value = 1 - 0.7 * smooth(0.1, 0.6, t); }
+      const q = F.pud; q.t += dt; if (q.t >= FORM.fall) { F.pud = null; u.uF.value = u.uUp.value = 0; if (disc) disc.visible = false; lay(p, 0); shed(p, 14, 0.7); } else { busy = true; const t = q.t, up = clamp((t - FORM.lie) / (FORM.fall - FORM.lie), 0, 1); u.uUp.value = up > 0 ? 1 : 0; u.uF.value = up > 0 ? 1 - up : Math.max(0.001, 1 - (1 - Math.min(1, t / FORM.down)) ** 2); DISC.uW.value = Math.min(1, 0.25 + 0.75 * (1 - (1 - Math.min(1, t / 0.28)) ** 3)) * (1 - 0.97 * smooth(0.05, 1, up)) * 0.8; DISC.uD.value = 1 - 0.7 * smooth(0.1, 0.6, t); lay(p, -2.6 * Math.min(1, t / 0.06) * (1 - smooth(FORM.lie + 0.15, FORM.fall, t))); }
     }
     if (F.glint >= 0) { const at = F.hit ? Math.max(0, (F.hit.t - 0.42) / 0.34) : F.glint + dt / 0.34; F.glint = at; if (at > 1.15) F.glint = -1; } u.uGlint.value = F.glint;
     const want = w || busy; F.k = clamp(F.k + dt / (want ? FORM.turn : -FORM.back), 0, 1); u.uA.value = smooth(0, 1, F.k); u.uIn.value = F.k;
