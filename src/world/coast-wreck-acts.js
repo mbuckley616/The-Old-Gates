@@ -22,7 +22,7 @@ import { clamp, damp, lerp, sat, smooth, TAU } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
 const no = { unblockable: true, parry: false, big: true, heavy: true };
-const SCUTTLE = { ...no, name: 'wk_skitter', dmg: 1.05, post: 2, stop: 0.08 }, WAVE = { ...no, name: 'wk_wave', dmg: 1.05, post: 1.5, stop: 0.08 }, POUND = { ...no, name: 'wk_pound', dmg: 1.8, post: 3, stop: 0.14 }, DROP = { ...no, name: 'wk_drop', dmg: 1.9, post: 3, stop: 0.14 }, BITE = { ...no, name: 'wk_bite', dmg: 1.45, post: 2, stop: 0.1 }, PINCH = { ...no, name: 'wk_pinch', dmg: 0.7, post: 0, stop: 0.08 }, SQUEEZE = { name: 'wk_squeeze', dmg: 0.55, post: 0 }, HURL = { ...no, name: 'wk_hurl', dmg: 1.45, post: 2, stop: 0.1 }, GOUT = { ...no, heavy: false, name: 'wk_gout', dmg: 0.95, post: 1, stop: 0.05 };
+const SCUTTLE = { ...no, name: 'wk_skitter', dmg: 0.85, post: 2, stop: 0.08 }, WAVE = { ...no, name: 'wk_wave', dmg: 1.05, post: 1.5, stop: 0.08 }, POUND = { ...no, name: 'wk_pound', dmg: 1.8, post: 3, stop: 0.14 }, DROP = { ...no, name: 'wk_drop', dmg: 1.9, post: 3, stop: 0.14 }, BITE = { ...no, name: 'wk_bite', dmg: 1.45, post: 2, stop: 0.1 }, PINCH = { ...no, name: 'wk_pinch', dmg: 0.7, post: 0, stop: 0.08 }, SQUEEZE = { name: 'wk_squeeze', dmg: 0.55, post: 0 }, HURL = { ...no, name: 'wk_hurl', dmg: 1.45, post: 2, stop: 0.1 }, GOUT = { ...no, heavy: false, name: 'wk_gout', dmg: 0.95, post: 1, stop: 0.05 };
 const LIGHT = { fling: 5, up: 3.6, lie: 0.4, rise: 0.8 }, HARD = { fling: 7.5, up: 5, lie: 0.7, rise: 0.9 };
 /* `at`: when it lands; the rest as each needs. First guesses all */
 export const MORE = {
@@ -74,7 +74,7 @@ function shadeMesh() { if (!shadeGeo) { shadeGeo = new THREE.CircleGeometry(1, 2
 function thing(kind) {
   if (kind === 'gout') { gout ??= new THREE.IcosahedronGeometry(0.55, 1); const m = new THREE.Mesh(gout, lambert({ color: 0x6d5638, side: THREE.DoubleSide }, { key: 'wreck-gout' })); m.name = 'coast:wreck:gout'; return m; }
   if (!timber) { const M = new Mesher(3965); M.at(0, 0, 0); M.ink(0x7d6850, SURF.wood, 0.08).box(0, 0, 0, 0.26, 0.24, 2.1).ink(0x8a745a, SURF.wood, 0.08).box(0.18, 0.2, -0.7, 0.75, 0.11, 0.16, 0.3).box(-0.1, 0.24, 0.8, 0.6, 0.1, 0.15, -0.2); timber = M.mesh('coast:wreck:timber'); }
-  const m = timber.clone(); m.castShadow = true; m.scale.setScalar(1.35); return m;
+  const m = timber.clone(); m.castShadow = true; m.matrixAutoUpdate = true; m.scale.setScalar(1.35); return m;
 }
 /* let fly from `p`, to come down on (x, z) after `T` seconds */
 export function loose(f, kind, p, x, z, T, r) { const s = { kind, p: p.clone(), x, z, y: heightAt(x, z), T, r, t: 0, n: ++f.swingN, mesh: thing(kind), shade: shadeMesh() }; s.mesh.position.copy(p); f.rig.root.add(s.mesh); f.rig.root.add(s.shade); f.wk.shots.push(s); return s; }
