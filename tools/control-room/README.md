@@ -78,8 +78,9 @@ card is written after its pull request has merged and the site has deployed it, 
 jump-in (CLAUDE.md, "The control room"; Session 3349).
 
 **What the page writes back.** A tap on a letter sets a decision to `status: 'answered'` with `answer: {key, note, at}`. *Release
-it* sets a merge to `approved` with `answer: {note, at}`. *Looks right* and *Not right* set a look to `seen` with
-`verdict: {ok, note, at}`. *Take it back* undoes each until it is picked up. A note is a new document, and so is a change to the dialog (*Take it
+it* sets a merge to `approved` with `answer: {note, at}`. *Looks right*, *Looks right, but…* and *Not right* set a look to `seen` with
+`verdict: {ok, note, at}`: `ok` is true for the first two, and a note may come with either (his word, 28 Dec 2026; Session 3916). So a reader reads the
+note whatever `ok` says: a yes with a note is an answer to act on, as a no is. *Take it back* undoes each until it is picked up. A note is a new document, and so is a change to the dialog (*Take it
 back* sets that one `withdrawn`).
 
 **What a reader does.** Read the document first: a write needs its version. Never overwrite `answer` or `verdict`: they are his

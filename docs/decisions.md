@@ -6,6 +6,13 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Grades of enemy, the island that dives, the water form (28 Dec 2026, 17:20 to 17:26 UTC; taps on the control room; recorded by a local session)
+- **Enemies graded one to five** (3852, `grade-new`, `grade-strong`). **Michael:** "It's not out of reach, but it's definitely appropriately hard at Level 1. This is a good change! Only saying not right because I can't add detail by saying it 'looks right'."
+Taken as a yes to `docs/design/enemy-grades.md`, region by region, the first act kept winnable. *In hand:* Session 3917. And *Looks right, but…* takes a note on the control room since Session 3916.
+- **The island that dives** (3854, `sea-island-dive`). **Michael:** "This is great, But I wonder if a player would know to dock at one end of the island or the other? Is it not possible that they could get out at the end of the island that would sink first, and
+therefore be unable to collect the flowers? Should we make it so that there is clearly only one obviously accessible area to dock?" *In hand:* Session 3918.
+- **Turning to water, longer and splashier** (3850, `water-fall`): passed, with no note.
+
 ### The sound of each element (28 Dec 2026, 17:17 UTC; a note on the control room; recorded by a local session)
 - **Taking the stone's power, second pass** (3848, `stone-wind-touch`; which of three mixes). None of the three. **Michael:** "Have some notes/feedback on this: Wind: Whipping whirlwind / particles and dust swirling, woodwind instrument(s). Water:
 Rushing river or waterfall, Harp arpeggios to compliment. Shadow: Deep rumbling / discordant/dissonant minor key pizzicato strings and/or piano notes – OR, a dark synth with some distortion / oscillation. Light: Shimmering / Twinkling, with an
