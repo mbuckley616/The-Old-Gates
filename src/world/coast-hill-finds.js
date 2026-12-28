@@ -19,7 +19,7 @@ export const kept = (x, z) => Math.hypot(x - GARDEN.x, z - GARDEN.z) < 9.6 || Ma
 /* a round limb along [x, y, z, r] points, smooth to the light: `p` turns each into the world */
 function tube(M, pts, p, n = 8) {
   const c = M.col, V = (a) => new THREE.Vector3(...a), P = pts.map((q) => V(q)), rings = P.map((o, i) => { const d = P[Math.min(P.length - 1, i + 1)].clone().sub(P[Math.max(0, i - 1)]).normalize(), u = new THREE.Vector3(0, 0, 1).addScaledVector(d, -d.z).normalize(), w = d.clone().cross(u); return Array.from({ length: n + 1 }, (_, k) => { const a = k / n * TAU, e = u.clone().multiplyScalar(Math.cos(a)).addScaledVector(w, Math.sin(a)); return [o.clone().addScaledVector(e, pts[i][3]), e]; }); });
-  const put = ([o, e]) => { M.p.push(...p(o.x, o.y, o.z, 1)); M.n.push(...p(e.x, e.y, e.z, 0)); M.c.push(c.r, c.g, c.b); M.s.push(M.surf, 0); };
+  const put = ([o, e]) => { const a = p(o.x, o.y, o.z, 1), b = p(e.x, e.y, e.z, 0); M.corner(a[0], a[1], a[2], b[0], b[1], b[2], c.r, c.g, c.b, M.surf, 0); };
   for (let i = 1; i < rings.length; i++) for (let k = 0; k < n; k++) for (const v of [rings[i - 1][k], rings[i][k + 1], rings[i][k], rings[i - 1][k], rings[i - 1][k + 1], rings[i][k + 1]]) put(v);
 }
 

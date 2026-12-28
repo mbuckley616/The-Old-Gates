@@ -50,4 +50,4 @@ function poach(zone) {
   S.cask(-2.6, -2.6, 0.9); S.sack(3.6, 3.6); S.crate(3.4, 4.4, 0.36, 0.5);
   S.chest(-3.2, 6.0, 0.3, { reach: 1 }); return S;
 }
-export const buildCamps = (g, zone, out) => [cart, picnic, poach].forEach((f) => f(zone).out(g, out));
+export function* buildCamps(g, zone, out) { for (const f of [cart, picnic, poach]) { f(zone).out(g, out); yield; } }

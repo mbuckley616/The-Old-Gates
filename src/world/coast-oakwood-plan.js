@@ -93,14 +93,14 @@ function less(d, dx, dz, k, more = 0) { const m = d + k + more; return m <= 0 ||
 function by(P, k, x, z, d) { for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], dx = b[0] - a[0], dz = b[1] - a[1], t = sat(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)); d = less(d, x - a[0] - dx * t, z - a[1] - dz * t, k); } return d; }
 const ROUND = [[TOWER.x, TOWER.z, 27, 0], [BURN.x, BURN.z, BURN.r, 0], [OLDBURN.x, OLDBURN.z, OLDBURN.r, 0], [DEN.x, DEN.z, DEN.r, 0], ...[POOL, ...WALLOWS].map((w) => [w.x, w.z, w.r, 3])], LINES = [[ROADS.park, 6], ...WAYS.map((w) => [w, 3]), [AVENUE, 15]], BEATS = PACKS.map((p) => [...p.route, p.route[0]]);
 /* the oaks: old ones, wide apart, and young ones where the light gets in between */
-export function oaks(inWood, okay) {
+export function* oaks(inWood, okay) {
   const out = [];
-  const lay = (cell, salt, big) => { for (let j = Math.floor(556 / cell); j * cell < 1012; j++) for (let i = Math.floor(-434 / cell); i * cell < 50; i++) {
+  const lay = function* (cell, salt, big) { for (let j = Math.floor(556 / cell); j * cell < 1012; j++) for (let i = (j & 7 || (yield), Math.floor(-434 / cell)); i * cell < 50; i++) {
     const x = (i + 0.15 + 0.7 * hash2(i, j, salt)) * cell, z = (j + 0.15 + 0.7 * hash2(i, j, salt + 1)) * cell; if (!inWood(x, z) || z > 1010) continue;
     const open = fbm(x * 0.011, z * 0.011, 2, 377); if (hash2(i, j, salt + 2) > (big ? 0.93 : 0.4) - Math.max(0, open) * (big ? 0.9 : 0.2)) continue;
     const s = big ? 0.85 + 0.45 * hash2(i, j, salt + 3) : 0.38 + 0.22 * hash2(i, j, salt + 3); if (free(x, z) < s * 1.4 || !okay(x, z)) continue;
     let near = false; for (const o of out) if (Math.hypot(o.x - x, o.z - z) < (big ? 10.5 : 4 + o.s * 5)) { near = true; break; } if (near) continue;
     out.push({ x, z, s, v: Math.floor(hash2(i, j, salt + 4) * 3), rot: hash2(i, j, salt + 5) * 6.283, tint: hash2(i, j, salt + 6), big });
   } };
-  lay(17.5, 3728, true); lay(12, 3828, false); return out;
+  yield* lay(17.5, 3728, true); yield; yield* lay(12, 3828, false); return out;
 }

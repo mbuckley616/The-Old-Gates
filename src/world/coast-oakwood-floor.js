@@ -20,14 +20,14 @@ export function wear(T, list) {
 }
 
 /* R: how thick the leaves lie. G: moss and roots about a trunk. B: gold leaves, under a crown that has turned */
-function bed(list) {
+function* bed(list) {
   const d = new Uint8Array(W * H * 4), L = new Float32Array(W * H), M = new Float32Array(W * H), A = new Float32Array(W * H);
   const each = (x, z, r, f) => { for (let j = Math.max(0, Math.floor(z - r - Z0)); j <= Math.min(H - 1, z + r - Z0); j++) for (let i = Math.max(0, Math.floor(x - r - X0)); i <= Math.min(W - 1, x + r - X0); i++) { const q = Math.hypot(i + X0 + 0.5 - x, j + Z0 + 0.5 - z); if (q < r) f(j * W + i, q); } };
-  for (const t of list) { const r = crown(t) * 1.25, au = t.tint >= 0.78 ? 1 : 0; each(t.x, t.z, r, (o, q) => { const k = smooth(r, r * 0.45, q); L[o] = 1 - (1 - L[o]) * (1 - k); M[o] = Math.max(M[o], smooth(3.6 * t.s, 1.1 * t.s, q)); if (au) A[o] = Math.max(A[o], k); }); }
+  let n_ = 0; for (const t of list) { if (!(++n_ & 63)) yield; const r = crown(t) * 1.25, au = t.tint >= 0.78 ? 1 : 0; each(t.x, t.z, r, (o, q) => { const k = smooth(r, r * 0.45, q); L[o] = 1 - (1 - L[o]) * (1 - k); M[o] = Math.max(M[o], smooth(3.6 * t.s, 1.1 * t.s, q)); if (au) A[o] = Math.max(A[o], k); }); }
   const off = (x, z, r) => each(x, z, r + 1.5, (o, q) => { L[o] *= smooth(r - 0.6, r + 1.5, q); M[o] *= smooth(r - 0.6, r + 1.5, q); });
   for (const w of WAYS) for (let i = 1; i < w.length; i++) { const a = w[i - 1], b = w[i], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.5); for (let k = 0; k <= n; k++) off(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, 0.7); }
   for (const c of COURSE) off(c.x, c.z, 1.7); off(BURN.x, BURN.z, 13); off(OLDBURN.x, OLDBURN.z, 6); off(POOL.x, POOL.z, POOL.r); off(TOWER.x, TOWER.z, 9); for (const w of WALLOWS) off(w.x, w.z, w.r - 1);
-  for (let o = 0; o < W * H; o++) { d[o * 4] = L[o] * 255; d[o * 4 + 1] = M[o] * 255; d[o * 4 + 2] = A[o] * 255; d[o * 4 + 3] = 255; }
+  yield; for (let o = 0; o < W * H; o++) { d[o * 4] = L[o] * 255; d[o * 4 + 1] = M[o] * 255; d[o * 4 + 2] = A[o] * 255; d[o * 4 + 3] = 255; }
   const t = new THREE.DataTexture(d, W, H, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
 /* fallen oak leaves, some two hundred of them on a tile that meets itself: RGB how light and how red each is, A where one lies */
@@ -46,7 +46,7 @@ export function* buildFloor(g, list) {
   const n = REACH / CELL, pos = [], idx = []; for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) pos.push(i * CELL, 0, j * CELL);
   const w = 2 * n + 1; for (let j = 0; j < 2 * n; j++) for (let i = 0; i < 2 * n; i++) { if (Math.hypot(i - n + 0.5, j - n + 0.5) > n) continue; const a = j * w + i; idx.push(a, a + w, a + 1, a + 1, a + w, a + w + 1); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(pos.length), 3)); geo.setIndex(idx);
-  yield; const bedTex = { value: bed(list) }; yield; const u = { uFloorAt: { value: new THREE.Vector2() }, bedTex, leafTex: { value: leafTile() } }; yield;
+  yield; const bedTex = { value: yield* bed(list) }; yield; const u = { uFloorAt: { value: new THREE.Vector2() }, bedTex, leafTex: { value: leafTile() } }; yield;
   const mat = lambert({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }, {
     key: 'oakfloor', uniforms: u,
     vpars: 'uniform sampler2D heightTex; uniform vec2 uFloorAt;',

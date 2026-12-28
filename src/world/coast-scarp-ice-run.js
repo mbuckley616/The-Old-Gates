@@ -167,17 +167,17 @@ function mount(f) {
 let told = -9;
 G.on('dodged', (t, att) => { if (!t || t !== R.f || att !== G.player || G.t - told < 0.25) return; told = G.t; G.fx?.spark(at(), 'block', 8); say('ic_crack', at(), 0.6); });   /* struck, it rings, and nothing comes off it */
 
-export function buildIce(g, zone) {
-  const p = R.place = buildIceCave(g, zone); p.open = false;
+export function* buildIce(g, zone) {
+  const p = yield* buildIceCave(g, zone); p.open = false; yield;
   const geo = new THREE.IcosahedronGeometry(0.6, 0); { const a = geo.attributes.position; for (let i = 0; i < a.count; i++) a.setXYZ(i, a.getX(i) * (1 + Math.sin(a.getY(i) * 9) * 0.3), a.getY(i) * 1.5, a.getZ(i) * 0.6); geo.computeVertexNormals(); const k = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) { k[i * 3] = 0.8; k[i * 3 + 1] = 0.12; k[i * 3 + 2] = 1; } geo.setAttribute('aIk', new THREE.BufferAttribute(k, 3)); }
   p.shards = new THREE.InstancedMesh(geo, p.wall.material, 46); p.shards.frustumCulled = false; p.shards.visible = false; p.shards.name = 'coast:scarp:ice-shards'; p.fly = Array.from({ length: 46 }, () => ({})); g.add(p.shards);
   /* what is left of the wall once it is down: teeth of it round the edge */
   const T = [], q = { d: 0, h: 0 }; for (let i = 0; i <= 22; i++) { const u = i / 22 * 2 - 1, z = I.z + u * 1.72, h = field(I.wall, z, q).h, l = 0.25 + 0.5 * Math.abs(Math.sin(i * 7.3)); T.push([z, I.y + h + 0.05, -l]); if (Math.abs(u) > 0.35) T.push([z, I.y - 0.05, l * 0.9]); }
   const tg = geo.clone(); p.teeth = new THREE.InstancedMesh(tg, p.wall.material, T.length); T.forEach(([z, y, l], i) => p.teeth.setMatrixAt(i, _m.compose(_v.set(I.wall + rnd(0.12), y + l * 0.3, z), _q.setFromEuler(_e.set(Math.sin(i * 3.1) * 0.25, i * 1.3, 0)), _s.set(0.26, Math.abs(l), 0.26)))); p.teeth.visible = false; p.teeth.name = 'coast:scarp:ice-teeth'; p.teeth.frustumCulled = false; g.add(p.teeth);
-  const o = { zone: 'coast', x: I.stone.x, z: I.stone.z, y: I.y, r: 2.3, label: 'Touch the stone' };
+  yield; const o = { zone: 'coast', x: I.stone.x, z: I.stone.z, y: I.y, r: 2.3, label: 'Touch the stone' };
   earnStone({ ...o, id: 'coast:scarp:ice-stone', move: 'uisce:dodge', form: 'small', size: 1.95, yaw: Math.PI, grown: 0, parent: g, off: () => had() || !gone() && !clearOf(), then: touch });
   addSpot({ ...o, id: 'coast:scarp:ice-stone-again', when: () => had() && !R.on && !gone() && clearOf(), act: touch });
-  if (gone()) open(false);
+  R.place = p; if (gone()) open(false);
 }
 
 /* gone from the Coast altogether (a rest's travel, a link, another save): this place's frame no longer runs, so what it holds of the player and the sound is let go here */

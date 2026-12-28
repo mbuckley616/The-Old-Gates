@@ -220,7 +220,7 @@ const paint = function* (M) { yield* wall(M); yield; arches(M); yield; beaks(M);
 export function* buildBridge(g, zone) {
   const near = yield* paint(new Old(3706, true)), far = yield* paint(new Old(3706, false)); yield; growth(near, zone); yield;
   nearFar(g, 'coast:isle:bridge', [X0, D / 2, -70], near.mesh('coast:isle:bridge:near'), far.mesh('coast:isle:bridge:far'), SPAN.far);
-  yield; wallSolid(zone); archSolid(zone); beakSolid(zone); for (const b of LOOSE) solidBlock(zone, ...b);
+  yield; wallSolid(zone); yield; archSolid(zone); yield; beakSolid(zone); for (const b of LOOSE) solidBlock(zone, ...b);
 }
 
 /* ---- the ground at its north end: a green ramp up to the deck, as wide as the road and a little, its sides to be walked;

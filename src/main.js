@@ -8,6 +8,7 @@ import { Grass } from './render/grass.js';
 import { Water } from './render/water.js';
 import { Flora } from './render/flora.js';
 import { Post } from './render/post.js';
+import { firstInSpareTime } from './core/idle.js';
 import { prime } from './render/primer.js';   /* the shaders of a start, asked for before anything else (Session 3669) */
 import { Weather } from './render/weather.js';
 import { Gloom } from './render/gloom.js';
@@ -290,7 +291,7 @@ async function boot() {
     if (Panels) Panels.update(real);
     Level.update(real);   /* the level's leaf, which lies over a game that goes on (ui/levelup.js) */
     renderer.info.reset();
-    if (!G.noDraw) { if (G.zone !== readied) { readied = G.zone; G.post.ready(scene, camera); } G.post.render(scene, camera); }
+    if (!G.noDraw) { if (G.zone !== readied) { readied = G.zone; G.post.ready(scene, camera); firstInSpareTime(G.post.later(scene, camera)); } G.post.render(scene, camera); }
     Picture.frame();   /* while the last pass still holds the frame (game/picture.js; Session 3598) */
     Input.end();
   };

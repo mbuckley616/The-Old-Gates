@@ -28,7 +28,7 @@ export const PORTCLARE = {
   },
   life: () => ({ flocks: [{ x: 470, z: 700, y: 24, r: 34, n: 8, kind: 1 }, { x: 602, z: 720, y: 30, r: 22, n: 5, kind: 1 }] }),
   *build(g, zone) {
-    const w = buildWalls(g, zone); yield; const f = buildFort(g, zone); yield; const t = yield* buildTown(g, zone); yield; yield* buildHarbour(g, zone); yield; yield* paveSteps(g, zone, { id: 'portclare', kind: 'sett', within: [270, 620, 584, 845], ways: [ROAD, ...WAYS, { pts: off(EDGE, 9.4), wide: 8, kind: 'quay' }, ...YARDS] }); yield; Object.assign(MADE, { breach: w.breach, y: w.y, doors: t.doors, houses: t.D.houses.length, worn: t.worn });
+    const w = yield* buildWalls(g, zone); yield; const f = buildFort(g, zone); yield; const t = yield* buildTown(g, zone); yield; yield* buildHarbour(g, zone); yield; yield* paveSteps(g, zone, { id: 'portclare', kind: 'sett', within: [270, 620, 584, 845], ways: [ROAD, ...WAYS, { pts: off(EDGE, 9.4), wide: 8, kind: 'quay' }, ...YARDS] }); yield; Object.assign(MADE, { breach: w.breach, y: w.y, doors: t.doors, houses: t.D.houses.length, worn: t.worn });
     /* fewer lamps than the capital's: one in four of the houses' own, and the quays' few */
     const lit = [...t.D.lit.filter((_, i) => i % 4 === 1), ...LAMPS.map(([x, y, z]) => [x, y, z, 1, 0.62, 0.28, 9]), ...t.lit, [DRUMS[1].x, 23, DRUMS[1].z, 1, 0.62, 0.28, 16]];
     return { lit, chests: [f.chest] };

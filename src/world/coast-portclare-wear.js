@@ -13,8 +13,9 @@ const BARE = [0xb09a7a, 0xbba684, 0xa5906f], PLANK = [0x7d7160, 0x6a5e4e, 0x8a7d
 /* a tuft of weeds at a place in the frame that is set, both its faces lit alike */
 const weed = (T, R, x, y, z, s) => { T.ink(WEED[Math.floor(R() * 3)], 6, 0.25); for (let i = 0; i < 4; i++) { const a = R() * 6.283, l = s * R.range(0.6, 1.2), dx = Math.cos(a), dz = Math.sin(a); T.tri([x - dz * 0.05, y, z + dx * 0.05], [x + dz * 0.05, y, z - dx * 0.05], [x + dx * l * 0.5, y + l, z + dz * l * 0.5], 0.6, 0.6, 1.1); } };
 
-export function wear(T, D) {
-  let worn = 0; for (const h of D.houses) {
+export function* wear(T, D) {
+  let worn = 0, n_ = 0; for (const h of D.houses) {
+    if (!(++n_ & 7)) yield;
     const R = rng('coast:portclare:wear:' + h.id); if (KEPT(h) || h.taken === 'inn' || R() > 0.38) continue; worn++; h.worn = true;
     const a = h.w / 2, { n, sy } = h, store = h.look === 'store'; T.at(h.x, h.F, h.z, h.yaw);
     /* a place on one of its faces: `u` along it, `v` up, `o` out from it */

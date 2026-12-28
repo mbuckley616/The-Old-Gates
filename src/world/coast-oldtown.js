@@ -25,7 +25,7 @@ const SOUTH_COURT = [[397, 11.7], [467.5, 11.7], [467.5, 27], [470.5, 35], [471,
 const Q = SQUARES, sq = Object.values(Q), plot = (q) => (q.poly ? { poly: q.poly } : { x: q.x, z: q.z, r: q.r });
 
 function* build(g, zone) {
-  const near = new Holy(true, zone), far = new Holy(false, null); church(near); yield; church(far); yield;
+  const near = new Holy(true, zone), far = new Holy(false, null); yield* church(near); yield; yield* church(far); yield;
   const fine = near.mesh('coast:oldtown:church:near'); yield; nearFar(g, 'coast:oldtown:church', [AT.x, AT.y + 25, AT.z], fine, far.mesh('coast:oldtown:church:far'), 170);
   yield; const D = yield* town(g, zone, { id: 'oldtown', look: 'old', ok: (x, z) => x > BOX[0] + 1 && x < 476 && z < BOX[3] - 1 && polyD(x, z, SOUTH) < -1.5 && riverD(x, z) > 44 && !BROW.some(([a, b], i) => i && Math.abs((x - BROW[i - 1][0]) * (b - BROW[i - 1][1]) - (z - BROW[i - 1][1]) * (a - BROW[i - 1][0])) / Math.hypot(a - BROW[i - 1][0], b - BROW[i - 1][1]) < 6.5 && x > BROW[i - 1][0] - 2 && x < a + 2),
     keep: [[320, 420, 109, 160], [393, 467, 3, 63], ...sq.map(plot)], open: (x, z) => sq.some((q) => outside(q, x, z) < 0),
@@ -33,7 +33,7 @@ function* build(g, zone) {
   yield; const m = yield* paveSteps(g, zone, { id: 'oldtown', kind: 'sett', within: BOX, steps: 0.3, ways: [...Object.values(Q).map((q) => ({ ...plot(q), kind: 'sett', turn: q.turn ?? 0.6 })), { box: [319, 419, 106.5, 161], kind: 'slab' }, ...LANES.map((L) => ({ pts: L.pts, wide: L.wide + 0.3, kind: L.kind, steps: L.ramp ? 9 : 0.3 })), { pts: BROW, wide: 11, steps: 9 }, { poly: GROVE, kind: 'gravel', wet: 0.6 }, { poly: SOUTH_COURT, kind: 'slab' }] });
   const roof = (id, x0, x1, z0, z1, floor, top, open) => shelter({ id: 'coast:oldtown:' + id, zone: 'coast', kind: 'stone', x: AT.x + (x0 + x1) / 2, z: AT.z + (z0 + z1) / 2, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2, top, floor, open });
   roof('loft', -43, -33, -16, -6, AT.y + 27, LOFT + 11.5, true); roof('turret', -0.4, 5, -14.4, -8.6, AT.y - 1, AT.y + 30.7, false);
-  yield; build.trouble = m.trouble; const T = things(g, zone, D); yield; const K = southCourt(g, zone); yield; plant(g, 'oldtown'); yield; build.spans = spans(g, zone, D);
+  yield; build.trouble = m.trouble; const T = yield* things(g, zone, D); yield; const K = yield* southCourt(g, zone); yield; plant(g, 'oldtown'); yield; build.spans = spans(g, zone, D);
   return { lit: [...T.lit, ...K.lit], smokes: K.smokes, chests: [{ id: 'coast:oldtown:loft', x: AT.x - 41.4, z: AT.z - 14.4, y: LOFT, yaw: Math.PI / 4, reach: 3 }] };
 }
 /* the land's own paving taken up between the lanes: gardens and yards behind the houses, down to the bluff */

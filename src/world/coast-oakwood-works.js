@@ -71,6 +71,6 @@ function stones(M, R, zone) {
   for (let i = 0; i < 26; i++) { const a = R() * TAU, r = POOL.r + R.range(-1.6, 1.4), x = POOL.x + Math.cos(a) * r, z = POOL.z + Math.sin(a) * r; lay(x, z, R.range(0.25, 0.95), H(x, z)); }
   { const c = COURSE[0]; for (let i = 0; i < 12; i++) { const a = 2.2 + i / 12 * 3.6, x = c.x + Math.cos(a) * 1.9, z = c.z + Math.sin(a) * 1.9; lay(x, z, R.range(0.4, 0.8), Math.max(H(x, z), c.y)); } }
 }
-export function buildWorks(g, zone, out) {
-  const M = new Mesher(3731), R = rng('coast:oakwood:works'); water(g); logs(g, zone); burners(M, R, zone, out); den(M, R, out); stones(M, R, zone); M.at(0, 0, 0, 0); g.add(M.mesh('coast:oakwood:works'));
+export function* buildWorks(g, zone, out) {
+  const M = new Mesher(3731), R = rng('coast:oakwood:works'); water(g); logs(g, zone); yield; burners(M, R, zone, out); yield; den(M, R, out); stones(M, R, zone); yield; M.at(0, 0, 0, 0); g.add(M.mesh('coast:oakwood:works'));
 }

@@ -119,13 +119,13 @@ export function* buildHarbour(g, zone) {
     /* stone tipped along its foot, for the sea to spend itself on */
     const Z = off(P, -(ARM.half + 2.2) * sg); for (let i = 1; i < Z.length; i++) { const l = dirOf(Z[i - 1], Z[i])[2]; for (let k = 0; k < l / 2.3; k++) { const p = along(Z[i - 1], Z[i], (k + R()) / (l / 2.3)), s = R.range(0.8, 1.6), x = p[0] + R.range(-1.4, 1.4), z = p[1] + R.range(-1.4, 1.4); if (Math.hypot(x - 602, z - (sg > 0 ? 692 : 748)) < DRUM.r + 4.5) continue; M.ink(R() < 0.5 ? C.dark : C.wet, B, 0.15).block(x, -5, R.range(-0.4, 1.0), z, s, s * R.range(0.6, 0.9), R() * 3); } }
   }
-  for (const d of DRUMS) drum(M, F, D, d); chain(D, zone);
+  for (const d of DRUMS) { yield; drum(M, F, D, d); } chain(D, zone); yield;
   /* ways out of the water: four flights round the pool, one inside each arm */
   for (const [P, i, t] of [[EDGE, 0, 0.62], [EDGE, 1, 0.55], [EDGE, 2, 0.55], [EDGE, 3, 0.4], [off(NORTH_ARM, ARM.half), 0, 0.55], [off(SOUTH_ARM, -ARM.half), 0, 0.5]]) {
     const [ux, uz] = dirOf(P[i], P[i + 1]), at = along(P[i], P[i + 1], t), k = (530 - at[0]) * uz - (720 - at[1]) * ux > 0 ? 1 : -1, y = P === EDGE ? QUAY : ARM.top;   /* out over the water: to the side the pool's middle is on */
     STEPS.push(steps(M, T, at, [ux, uz], [uz * k, -ux * k], y)); STEPS_TOP.push([at[0] - ux * 0.8, y, at[1] - uz * 0.8]);
   }
-  layShip(g, zone, M, D); HULKS.forEach((h) => hulk(D, h, zone));
+  yield; layShip(g, zone, M, D); yield; for (const h of HULKS) { hulk(D, h, zone); yield; }
 
   /* ---- what lies about: posts to tie up to (many) and what is tied up (little) ---- */
   const ED = off(EDGE, 1.3); for (let i = 1; i < ED.length; i++) { const l = dirOf(ED[i - 1], ED[i])[2], n = Math.floor(l / 9); for (let k = 0; k < n; k++) { const [x, z] = along(ED[i - 1], ED[i], (k + 0.5) / n); if (Math.abs(x - 444.6) < 3 && Math.abs(z - 714.6) < 2) continue; D.ink(C.dark, 0, 0.15).drum(x, QUAY - 0.1, z, 0.24, 0.19, 0.62, 8).drum(x, QUAY + 0.5, z, 0.3, 0.26, 0.14, 8, true, 0.8, true); zone.circle(x, z, 0.24, QUAY - 1, QUAY + 0.62); } }
@@ -141,7 +141,7 @@ export function* buildHarbour(g, zone) {
   for (let i = 1; i < EDGE.length; i++) { const [ux, uz, l] = dirOf(EDGE[i - 1], EDGE[i]), k = (530 - EDGE[i][0]) * uz - (720 - EDGE[i][1]) * ux > 0 ? 1 : -1, ox = uz * k * 0.07, oz = -ux * k * 0.07; for (let q = 3; q < l - 2; q += 4.5) { const [x, z] = along(EDGE[i - 1], EDGE[i], q / l), V = (a, h) => [x + ux * a + ox, h, z + uz * a + oz]; D.ink(C.rust, 0, 0.2).bar(V(-0.24, 1.2), V(0.24, 1.2), 0.035).bar(V(0.24, 1.2), V(0.17, 1.72), 0.035).bar(V(0.17, 1.72), V(-0.17, 1.72), 0.035).bar(V(-0.17, 1.72), V(-0.24, 1.2), 0.035); D.ink(0x5b3b28, 0, 0.1).quad(V(-0.09, 0.35), V(0.09, 0.35), V(0.13, 1.2), V(-0.13, 1.2)); } }
   /* lamps on posts; three in ten still lit */
   const LL = off(EDGE, 3.4), LP = [[0, 0.04, 0], [0, 0.5, 0], [0, 0.82, 1], [1, 0.35, 0], [1, 0.75, 1], [2, 0.2, 1], [2, 0.5, 1], [2, 0.85, 0], [3, 0.4, 0], [3, 0.85, 1]].map(([i, t, on]) => [...along(LL[i], LL[i + 1], t), on]); for (const [x, z, on] of LP) { D.ink(C.iron, 0, 0.1).drum(x, QUAY - 0.1, z, 0.12, 0.06, 3.2, 6).box(x, QUAY + 3.1, z, 0.2, 0.03, 0.2).box(x, QUAY + 3.62, z, 0.22, 0.05, 0.22); if (on) { D.ink(0xffc766, 5, 0); LAMPS.push([x, QUAY + 3.4, z]); } else D.ink(0x23282a, 0, 0); D.box(x, QUAY + 3.36, z, 0.14, 0.23, 0.14); zone.circle(x, z, 0.1, QUAY - 1, QUAY + 3.6); }
-  /* the small boats, and the one that sank where it was tied */
+  yield; /* the small boats, and the one that sank where it was tied */
   const bo = (x, z, yaw, len, band, y = 0) => { D.at(x, y, z, yaw); boat(D, { len, band, bare: true }, R); D.at(0, 0, 0, 0); if (y > -0.2) { zone.box(x, z, len * 0.11, len * 0.4, yaw, -1.5, 0.55); zone.floor(x, z, len * 0.13, len * 0.42, yaw, 0.56); } }; bo(483, 664.6, 1.32, 6, C.blue); bo(456, 688.6, 2.52, 5.4, C.white); bo(478.4, 790.4, 0.92, 6.4, C.red); bo(451, 744, 0.05, 5, C.white);
   D.m.makeRotationFromEuler(new THREE.Euler(0.24, 0.7, 0.42)).setPosition(466.5, -0.6, 734); boat(D, { len: 9.5, band: 0x5b5a4c, bare: true }, R); D.at(0, 0, 0, 0); zone.box(466.5, 734, 1, 3.4, 0.7, -3, -0.35);
   /* grass in the joints of the stones, thickest where nobody ties up any more */

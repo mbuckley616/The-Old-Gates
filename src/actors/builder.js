@@ -5,6 +5,10 @@
 import { sat } from '../core/util.js';
 
 const _c = new THREE.Color();
+/* A beast's shape, worked out the first time and shared by every one after that looks the same (Session 3873). All of them are made anew at each
+   crossing and each rest, and the troll alone was a seventh of a second of it. A shape kept so is written to by nobody, and stays when one who wears it goes */
+const KEPT = new Map();
+export function keptShape(key, make) { let k = KEPT.get(key); if (!k) { KEPT.set(key, (k = make())); (k.geo || k).dispose = () => {}; } return k; }
 export class Builder {
   constructor(defs) {
     this.idx = {}; defs.forEach((d, i) => (this.idx[d[0]] = i));

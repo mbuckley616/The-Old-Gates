@@ -312,14 +312,18 @@ export class Flora {
     const id = Land.region().id, kept = this.grown || (this.grown = {});
     for (const m of [...this.group.children]) this.group.remove(m);
     if (kept[id]) { const { meshes, ...own } = kept[id]; Object.assign(this, own); for (const m of meshes) this.group.add(m); this.shade = 0; this.shadeNow = 0; this.lastX = 1e9; this.lastZ = 1e9; return; }
-    const { shapes, leafMats, trunkMat, loMat, greatTrunk, greatLo } = this.made;
+    for (const _ of this.growSteps());
+  }
+  /* the same in pieces, for a region being made ready (world/regions.js, `ahead`; Session 3873) */
+  *growSteps() {
+    const id = Land.region().id, kept = this.grown || (this.grown = {}), { shapes, leafMats, trunkMat, loMat, greatTrunk, greatLo } = this.made;
     this.rule = { ...RULES, ...(Land.region().flora || null) }; this.high = Land.region().high || 0;
     this.trees = []; this.greats = []; this.greatAt = new Map(); this.shade = 0; this.shadeNow = 0;
-    const items = this.scatter(shapes);
+    const items = yield* this.scatter(shapes); yield;
     this.kinds = [];
-    for (const sp in shapes) shapes[sp].forEach((sh, vi) => {
+    for (const sp in shapes) for (const [vi, sh] of shapes[sp].entries()) {
       const list = items.filter((t) => t.sp === sp && t.v === vi);
-      if (!list.length) return;
+      if (!list.length) continue; yield;
       const n = list.length, hiCap = Math.min(n, sp === 'bush' ? 500 : 420);
       const k = { sp, list, mats: new Float32Array(n * 16), cols: new Float32Array(n * 3), xs: new Float32Array(n), zs: new Float32Array(n), hid: new Uint8Array(n) };
       const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
@@ -338,12 +342,12 @@ export class Flora {
       k.trunk = sh.trunk ? inst(sh.trunk, sh.great ? greatTrunk : trunkMat, hiCap, false, true) : null;
       k.lo = inst(sh.lo, sh.great ? greatLo : loMat, n, true, false);
       this.kinds.push(k);
-    });
-    this.rocks = this.scatterRocks();
+    }
+    yield; this.rocks = yield* this.scatterRocks();
     this.lastX = 1e9; this.lastZ = 1e9;
     kept[id] = { meshes: [...this.group.children], rule: this.rule, high: this.high, trees: this.trees, greats: this.greats, greatAt: this.greatAt, kinds: this.kinds, rocks: this.rocks, rockList: this.rockList };
   }
-  scatter(shapes) {
+  *scatter(shapes) {
     const out = [], cell = 8, half = 1000, rule = this.rule, high = this.high, underRoof = rule.roofed;
     const place = (x, z, sp, h, hid) => {
       const r = rng(`tree:${Math.round(x)}:${Math.round(z)}`);
@@ -373,7 +377,7 @@ export class Flora {
       place(x, z, 'great', h);
     }
     const greats = this.greats.length > 0;
-    for (let gz = -half; gz < half; gz += cell) for (let gx = -half; gx < half; gx += cell) {
+    for (let gz = -half, n = 0; gz < half; gz += cell) for (let gx = (++n % 24 || (yield), -half); gx < half; gx += cell) {
       const ix = gx / cell, iz = gz / cell;
       const x = gx + hash2(ix, iz, 1) * cell, z = gz + hash2(ix, iz, 2) * cell, roll = hash2(ix, iz, 3);
       const h = Land.heightAt(x, z);
@@ -416,10 +420,10 @@ export class Flora {
     for (let j = cz - n; j <= cz + n; j++) for (let i = cx - n; i <= cx + n; i++) { const L = this.greatAt.get(cellKey(i, j)); if (L) for (const g of L) sum += Math.max(0, 1 - Math.hypot(g.x - x, g.z - z) / SHADE.reach); }
     return sat(sum / SHADE.full);
   }
-  scatterRocks() {
+  *scatterRocks() {
     const geos = this.made.rockGeos, lists = [[], [], []], mat = this.made.rockMat, rule = this.rule, high = this.high;
     this.rockList = [];
-    for (let gz = -1000; gz < 1000; gz += 11) for (let gx = -1000; gx < 1000; gx += 11) {
+    for (let gz = -1000, n = 0; gz < 1000; gz += 11) for (let gx = (++n % 24 || (yield), -1000); gx < 1000; gx += 11) {
       const ix = gx / 11, iz = gz / 11, x = gx + hash2(ix, iz, 21) * 11, z = gz + hash2(ix, iz, 22) * 11;
       const h = Land.heightAt(x, z); if (h < -1.5 || h - high > 300) continue;
       if (Land.maskAt(x, z, 0) > 0.02 || Land.maskAt(x, z, 1) > 0.02 || Land.maskAt(x, z, 2) > 0.05) continue;
@@ -434,7 +438,7 @@ export class Flora {
       lists[Math.floor(hash2(ix, iz, 27) * 3)].push(rock);
       if (s > 1.1) this.rockList.push({ x, z, r: s * 0.8, y: h, top: h + s * 0.45 });
     }
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
+    yield; const m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
     return lists.map((list, i) => {
       const m = new THREE.InstancedMesh(geos[i], mat, list.length);
       list.forEach((k, j) => { q.setFromAxisAngle(UP, k.rot); m4.compose(V3(k.x, k.y, k.z), q, V3(k.s, k.s, k.s)); m.setMatrixAt(j, m4); });
