@@ -11,18 +11,18 @@
 //                      his camp, by the hour, with her at grass beside it.
 //   the camp           `CAMP`, on the ground world/harefort.js keeps for it (`TENT`): nine years of one man and a hare, a few weeks at a time.
 // Every place, number and hour is a first guess.
-import { G, say } from '../game/ctx.js';
+import { G } from '../game/ctx.js';
 import { S, flag, setFlag } from '../game/state.js';
 import { Talk, stage, setStage } from '../game/quests.js';
 import { LINE_MOOD } from '../game/talkmood.js';
 import { give, take, has, sat, sit, sitter, sitterQuest, told } from '../game/sitters.js';
 import { HODGE } from '../game/sitters-words.js';
-import { addSpot, after, fadeTo } from '../game/play.js';
+import { after, fadeTo } from '../game/play.js';
 import { Ride } from '../game/ride.js';
-import { HareMount } from '../game/hares.js';
+import { WITS } from '../game/harehunt.js';
 import { LOOKS } from '../actors/folk.js';
 import { sitting } from '../actors/sitting.js';
-import { Fort, GATES, NODES, STONE, TENT } from './harefort.js';
+import { Fort, GAP, GATES, NODES, SEAT, STONE, TENT, middle } from './harefort.js';
 import { MARKS } from './layout.js';
 import { Zones } from './collide.js';
 import { heightAt } from './land.js';
@@ -43,8 +43,8 @@ MARKS.hodge_fort = { x: -888, z: -320 }; MARKS.hodge_stone = { x: STONE.x, z: ST
 
 /* ---- how it goes. `had`: you have the rein. `woke`: the stone has given you what it has; or, the rein had, there was nothing it had to give */
 const begun = () => stage(Q) > 0, done = () => stage(Q) >= 100, had = () => !!flag('dorcas'), knew = () => !!sat('hodge:knew'), woke = () => !!sat('hodge:woke') || (had() && knew());
-const T = { hare: null, runs: 0, secs: 0, shut: false, slipped: false, seen: 0, passes: 0, near: false, w: null, busy: false };
-const hunt = () => G.hareHunt, loose = () => T.hare && hunt() && hunt().m === T.hare && !had();
+const T = { get hare() { return G.hareHunt ? G.hareHunt.m : null; }, hunt: null, runs: 0, secs: 0, slipped: false, near: false, w: null, busy: false };
+const hunt = () => G.hareHunt;
 /* which of the five things he says while she is loose: each by how it has gone since he said the last */
 const AGAIN = 3, LONG = 420;
 const slipped = () => T.slipped, long = () => T.secs > LONG;
@@ -81,75 +81,64 @@ export const Hodge = sitter('hodge', { words: HODGE, when: {
   chair: () => sit('hodge:chair'),
 } });
 
-/* ---- Dorcas */
+/* ---- Dorcas. The beast, the chase, her rein and the stone are game/harehunt.js's, which asks two things of `G.sitters`: whether there is a chase at all
+   in this game (`hare`), and whether she is somebody's (`hers`): then she is not ridden, and her rein is there to be taken */
+G.sitters.hers = () => here() && !flag('ride');
+G.sitters.hare = () => (!G.sitters.hers() ? null : done() ? 'done' : flag('sitters') === 'lying' && !had() ? 'stone' /* (a link that opens at the end of the chase) */ : 'chase');
 /* where she stands: led back to the stone; and at grass by the camp */
 const BY = { x: -902.9, z: -322.9, yaw: PI + 0.08 }, GRASS = { x: -798.6, z: -314.8, yaw: 2.2 };
-const standAt = (m, q) => { m.pos.set(q.x, heightAt(q.x, q.z), q.z); m.vel.set(0, 0, 0); m.v = 0; m.yaw = q.yaw; m.state = 'stand'; m.act = 'stand'; m.actT = 3; m.to = null; m.jk = null; };
-/* in the world while he is, and by what has been done with her: the chase is told of it by the flag its own links set */
-function hares() {
-  const on = here() && G.zone === 'vale' && !flag('ride'); let m = T.hare;
-  if (T.w !== S.w) { T.w = S.w; if (m) drop(m); m = null; T.runs = T.secs = T.seen = T.passes = 0; T.slipped = T.near = false; if (T.folk) T.folk.settle(); }
-  if (!on) { if (m) drop(m); return; }
-  if (!m) {
-    m = T.hare = new HareMount({ id: 'dorcas', zone: 'vale', x: -831.5, z: -319, yaw: 1.2, horse: 'hare' }); m.hers = true; const lying = flag('sitters') === 'lying' && !had();   /* (a link that opens at the end of the chase) */ G.scene.add(m.root);
-    const kind = had() || lying ? 'stone' : 'chase'; setFlag('harehunt', kind); if (had()) standAt(m, done() ? GRASS : BY); else if (lying) { standAt(m, { x: NODES.b0[0], z: NODES.b0[1], yaw: 0.2 }); m.act = 'flat'; }
-    for (const f of G.foes) if (/^rath:/.test(f.id)) S.w.dead[f.id] = true;
-  }
-  if (!Ride.all.includes(m)) Ride.all.push(m);
-  const c = G.camera.position; m.root.visible = Math.hypot(m.pos.x - c.x, m.pos.z - c.z) < 420;
-  /* she is not a thing to ride: whatever else there is to ride is what is offered */
-  if (!Ride.phase && Ride.mount === m) { let b = null, bd = 1e9; for (const o of Ride.all) if (o !== m) { const d = o.dist(G.player); if (d < bd) { bd = d; b = o; } } Ride.mount = b; }
-  if (Ride.mine === m) Ride.mine = Ride.all.find((o) => o.own) || null;
-}
-function drop(m) { m.hunt = null; m.root.parent?.remove(m.root); Ride.all = Ride.all.filter((o) => o !== m); if (Ride.mount === m) Ride.mount = null; T.hare = null; if (flag('harehunt') && !flag('ride') && T.w === S.w) setFlag('harehunt', null); }
-const sync = Ride.sync; Ride.sync = function () { sync.call(this); hares(); };
-/* a mount is only stepped while there is one to be on (game/ride.js, `update`): with none, she is stepped here */
-const update = Ride.update; Ride.update = function (dt) { update.call(this, dt); const m = T.hare; if (m && G.zone === 'vale' && (!this.mount || this.mount.zone !== G.zone)) m.alone(dt, G.started ? G.player : null); watch(dt); };
+const step = Ride.sync; Ride.sync = function () { step.call(this); tickHodge(); };
+const update = Ride.update; Ride.update = function (dt) { update.call(this, dt); watch(dt); };
 
-/* what the chase has done since the last frame */
+/* what the chase has done since the last frame, and what a game taken up again must be told */
 function watch(dt) {
-  const m = T.hare, H = hunt(), p = G.player; if (!m) return;
-  rein.x = m.pos.x; rein.z = m.pos.z;
-  /* had: she lets the fort alone, its gates stand open, and its stone may be touched, whether it is still to wake or has been woken */
-  if (H && H.m === m && had() && m.hunt) { m.hunt = null; H.stage = 'lying'; for (const g in GATES) Fort.set(g, true); standAt(m, done() ? GRASS : BY); }
-  if (!Fort.on || !loose()) { if (done() && !T.near) { if (Math.hypot(m.pos.x - GRASS.x, m.pos.z - GRASS.z) > 1) standAt(m, GRASS); } T.near = Math.hypot(p.pos.x + 888, p.pos.z + 320) < 170; return; }
-  T.near = true;
-  /* a game taken up again with the stone awake and her still out: the wind it woke has not been put back in the stone */
-  if (sat('hodge:woke') && H.stage === 'loose') { Fort.burst(); H.stage = 'free'; H.wind = 0.56; H.path = []; H.lane = null; }
-  if (begun() && m.dist(p) < 90) T.secs += dt;
-  const shut = Object.keys(GATES).filter((g) => !Fort.open(g)).length;
-  if (H.log.flights > T.seen) { T.runs++; if (shut && H.stage === 'loose') T.slipped = true; } if (H.stage === 'lying') T.slipped = false; T.seen = H.log.flights;
+  if (T.w !== S.w) { T.w = S.w; T.runs = T.secs = 0; T.slipped = T.near = false; T.hunt = null; if (T.folk) T.folk.settle(); }
+  const H = hunt(), m = H && H.m, p = G.player; if (!m || !G.sitters.hers()) { T.hunt = null; return; }
+  const near = Math.hypot(p.pos.x + 888, p.pos.z + 320) < 170;
+  if (T.hunt !== m) {
+    T.hunt = m;
+    if (H.kind === 'stone' && !had()) { const [x, z] = NODES.b0; H.put(x, z, Math.atan2(x - STONE.x, z - STONE.z)); H.stage = 'lying'; H.at = 'b0'; H.path = []; H.lane = null; m.act = 'flat'; }
+    if (had()) { if (H.stage !== 'kept') H.keep(); const q = done() ? GRASS : BY; H.put(q.x, q.z, q.yaw); if (woke() && !Fort.broken) Fort.ruin(); }
+    /* the stone awake and her still out: the wind it woke has not been put back in it */
+    else if (sat('hodge:woke')) { Fort.ruin(); H.stage = 'free'; H.wind = WITS.blown; H.off_ = 0; H.path = []; H.lane = null; }
+  }
+  /* she goes back to the camp when nobody is by to see it, or is walked there by him */
+  if (done() && had() && !T.busy && !(H.want) && Math.hypot(m.pos.x - GRASS.x, m.pos.z - GRASS.z) > 2 && !near) H.put(GRASS.x, GRASS.z, GRASS.yaw);
+  T.near = near; if (!had() && begun() && m.dist(p) < 90) T.secs += dt;
 }
-/* the rein, where she can be come up to: cornered, or run to a stand */
-const rein = { id: 'dorcas:rein', zone: 'vale', x: 0, z: 0, r: 3.3, label: 'Take the rein', when: () => loose() && !T.busy && (hunt().stage === 'lying' || hunt().stage === 'had'), act: takeRein }; addSpot(rein);
-function takeRein() {
-  if (T.busy) return; T.busy = true; say('ui_page'); G.control = false; fadeTo(1, 0.45);
+G.on('hareFled', () => { if (begun() && !had()) T.runs++; });
+G.on('hareSlipped', () => { if (begun() && !had()) T.slipped = true; });
+G.on('hareCornered', () => { T.slipped = false; });
+/* what the stone has given it has given, whether she was had by then or not */
+G.on('earned', (k) => { if (k === 'gaoth:sprint' && G.zone === 'vale' && Fort.on && G.sitters.hers()) { sit('hodge:woke'); G.emit('save'); } });
+/* her rein taken: dark, and she is led back to the stone, and he is there */
+G.on('hareRein', () => {
+  if (T.busy || had() || !G.sitters.hers()) return; T.busy = true; setFlag('dorcas', 'had'); if (S.c.swift && !sat('hodge:woke')) sit('hodge:knew');
+  if (stage(Q) < 20 && !woke() && begun()) setStage(Q, 20); G.control = false; fadeTo(1, 0.45);
   after(0.55, () => {
-    const m = T.hare, p = G.player, H = hunt(); setFlag('dorcas', 'had'); if (S.c.swift && !sat('hodge:woke')) sit('hodge:knew');
-    if (stage(Q) < 20 && !woke() && begun()) setStage(Q, 20);
-    m.hunt = null; H.path = []; if (!woke()) H.stage = 'lying'; else H.stage = 'had'; for (const g in GATES) Fort.set(g, true);
-    standAt(m, BY); const [x, z, yaw] = YOU; p.pos.set(x, heightAt(x, z), z); p.vel.set(0, 0, 0); p.yaw = yaw; G.cam.yaw = yaw; G.cam.pitch = -0.12; T.folk.come = 0; T.folk.settle();
-    T.near = true; G.control = true; fadeTo(0, 0.7); T.busy = false; G.emit('hareRein', m); G.emit('save');
+    const p = G.player, H = hunt(); for (const g in GATES) if (!Fort.broken) Fort.set(g, true);
+    H.put(BY.x, BY.z, BY.yaw); const [x, z, yaw] = YOU; p.pos.set(x, heightAt(x, z), z); p.vel.set(0, 0, 0); p.yaw = yaw; G.cam.yaw = yaw; G.cam.pitch = -0.12; T.folk.come = 0; T.folk.settle();
+    T.near = true; G.control = true; fadeTo(0, 0.7); T.busy = false; G.emit('save');
   });
-}
-G.on('hareFree', (m) => { if (T.hare && m === T.hare) { sit('hodge:woke'); G.emit('save'); } });
-G.on('hareHad', (m) => { if (T.hare && m === T.hare) { Ride.mine = Ride.all.find((o) => o.own) || null; T.hare.hunt = null; } });
+});
 
 /* ---- himself: a post rider of sixty or so, thin, brown, in a moss coat gone at the elbows, and one boot */
 LOOKS.hodge = { fair: 0.5, skin: 0xb07a55, hair: 0x9a948a, hairStyle: 'short', beard: 0xa39c90, tunic: 0x8f8468, armour: 0x5b5a3e, coat: 0x4a4630, sleeve: 0x5b5a3e, trousers: 0x5d4c38, boots: 0x3c281a, leather: 0x4a3220, trim: 0x8a7440, skirt: 'tunic', bulk: 0.93, shoulders: 0.95, oneBoot: 'L', sock: 0x9a8a68 };
 
-/* the stone's own frame: `out` from its marked face, `along` it */
-const face = (out, along) => { const c = Math.cos(STONE.yaw), s = Math.sin(STONE.yaw); return [STONE.x + out * c + along * s, STONE.z - out * s + along * c]; };
-const OUT = STONE.yaw - PI / 2, [sx, sz] = face(0.52, 0.18), [hx, hz] = face(0.86, 0.28);
+/* the stone's own frame: `out` from its marked face, `along` it, to the right of one who looks at it. He sits at the end of it (`SEAT`), clear of where she lies */
+const face = (out, along) => { const c = Math.cos(STONE.yaw), s = Math.sin(STONE.yaw); return [STONE.x + out * s + along * c, STONE.z + out * c - along * s]; };
+const OUT = STONE.yaw + PI, sx = SEAT.x, sz = SEAT.z, [hx, hz] = face(1.35, -0.2);
 /* on the ground, his back to it: one leg out before him with the sock on it, the other knee up */
 const lean = (P, A, e, h, hy) => { const b = Math.sin(A.t * 1.05), y = h + 0.12; A.f0.set(0.13, h + 0.085, -0.52); A.f1.set(-0.12, h + 0.09, -0.9); P.lean = -0.13 * e + 0.012 * b; P.crouch = 0; P.curl = 0.1 * e; return hy + (y - hy) * e; };
 /* a forearm on the knee that is up, the other hand on the grass */
 const idle = (P, t, c) => { P.rw = 1; P.rh.set(0.16, 1.24 + c.dy, -0.42); P.rd.set(-0.5, -0.1, -0.8); P.lw = 1; P.lh.set(-0.3, 0.95 + c.dy, -0.02); P.head = -0.04 + 0.03 * Math.sin(t * 0.4); };
 const YOU = [-902.5, -317.3, 0.08];
+/* the way he walks between the stone and the camp: by the wall gate, round the house, out at the gap, and out of the pen where the wind has laid the hurdles flat */
+const IN_ = [NODES.g0, NODES.g1, NODES.g2, middle('wall')], WAYIN = [[-812, -300], [-833, -294.5], [-853.7, -294.5], [-853.7, -300], NODES.p0, NODES.c0, ...IN_], WAYOUT = WAYIN.slice().reverse();
 const SPOT = {
   stone: { x: sx, z: sz, yaw: OUT, seat: 0.02, rest: lean, does: idle, turns: false },
   up: { x: sx, z: sz, yaw: OUT, does: 'chew' },
-  gap: { x: -878.9, z: -315.7, yaw: -PI / 2 + 0.25, does: 'stand', by: [[-902.2, -313.4], [-899.6, -310.8], [-890, -311.2], [-880, -314.6]] },
+  gap: { x: GAP.side[0], z: GAP.side[1], yaw: -PI / 2 + 0.25, does: 'stand', by: IN_.slice().reverse() },
   neck: { x: BY.x - 0.66, z: BY.z + 0.86, yaw: -PI / 2 - 0.12, does: 'nuzzle', turns: false },
   strap: { x: hx, z: hz, yaw: OUT + 0.5, does: 'strap' },
 };
@@ -161,8 +150,8 @@ const DAY = [
   [7, spot(...STOOL, fromStool, { seat: 0.42, rest: 'chair', does: 'eat', tall: 0.72 })],
   [8, spot(6.0, -2.5, 0, { groom: true })],
   [9.5, spot(...STOOL, fromStool, { seat: 0.42, rest: 'chair', does: 'mend' })],
-  [12, { ...SPOT.stone, does: 'eat', tall: 0.5, by: [[-812.5, -318.6], [-831, -319.4], [-858, -320], [-879, -318.2], [-886, -311.4], [-896, -311], [-902, -313.6]] }],
-  [14, spot(-0.3, -3.0, 0.1, { does: 'count', by: [[-902, -313.6], [-896, -311], [-886, -311.4], [-879, -318.2], [-858, -320], [-831, -319.4], [-812.5, -318.6]] })],
+  [12, { ...SPOT.stone, does: 'eat', tall: 0.5, by: WAYIN }],
+  [14, spot(-0.3, -3.0, 0.1, { does: 'count', by: WAYOUT })],
   [16, spot(...STOOL, fromStool, { seat: 0.42, rest: 'chair', does: 'mend' })],
   [18, spot(FIRE[0] + 0.2, FIRE[1] - 0.95, PI, { does: 'stir' })],
   [19, spot(...STOOL, fromStool, { seat: 0.42, rest: 'chair', does: 'eat', tall: 0.72 })],
@@ -301,4 +290,3 @@ export function tickHodge() {
   if (on && !T.folk) { T.folk = sitting('hodge', { x: SPOT.stone.x, z: SPOT.stone.z, name: 'Hodge', where, during, shown: here, extra, round: [[...C(...FIRE), 1.0]] }); T.folk.after = lay; }
   if (made && on !== was) { was = on; made.g.visible = on; for (const s of made.solid) s.dead = !on; for (const [L, A] of [[G.fx.fires, fires], [G.fx.smokes, smokes]]) for (const f of A) { const i = L.indexOf(f); if (on && i < 0) L.push(f); else if (!on && i >= 0) L.splice(i, 1); } }
 }
-const step = Ride.sync; Ride.sync = function () { step.call(this); tickHodge(); };

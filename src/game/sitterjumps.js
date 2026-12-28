@@ -6,7 +6,7 @@ import { sit, told } from './sitters.js';
 
 export const sitterJumps = ({ blooded, facing, cornered }) => {
 /* beside Hodge at the ring fort (Session 3830; world/hodge.js): `how` far it has gone. The words are his to say, so what is set is what was done */
-const BY_HODGE = facing(-898.6, -312.6, -904.9, -318.4);
+const BY_HODGE = facing(-902.1, -316.7, -904.1, -314.7);
 const besideHodge = (how) => { blooded(); S.w.day = 1; setFlag('sitters', how === 'lying' ? 'lying' : true); for (let i = 0; i < 4; i++) S.w.dead['rath:' + i] = true; if (!how) return; sit('hodge:met'); setStage('post_is_late', 10); if (how === 'lying') return;
   setFlag('dorcas', 'had'); sit('hodge:woke'); sit('hodge:thanked'); learn('swift'); if (how === 'done') { sit('hodge:letter'); told('tower'); give('orla_letter', 1, true); setStage('post_is_late', 100); } };
 
@@ -18,6 +18,6 @@ return {
   'hodge-after': { name: 'Hodge has the post again', what: 'The hare is caught and the stone has woken. Hodge stands by it with a strap in his hand. Speak to him: he marks another stone on your map, and gives you a letter to carry.', hour: 11,
     say: 'Speak to Hodge.', at: BY_HODGE, setup() { besideHodge('woke'); } },
   'hodge-camp': { name: 'Hodge’s camp', what: 'The camp outside the ring fort in the evening, with the errand done: his tent, his fire, the rack for the post, and the hare at her grass.', hour: 18.6,
-    say: 'Look round the camp, and speak to Hodge.', at: facing(-794.5, -307.2, -804, -311.4), setup() { besideHodge('done'); } },
+    say: 'Look round the camp, and speak to Hodge.', at: facing(-795.5, -309.4, -804, -311.8), setup() { besideHodge('done'); } },
 };
 };
