@@ -2225,7 +2225,7 @@ try {
      is filled from its tier and how hard it is to reach, off a stream of its own id. Asked with both regions' chests
      made (the broad water's check, above, loaded the Deepwood) */
   const fills = await page.evaluate(async () => {
-    const { LOOT, gradeOf, fillChest } = await import('/src/game/loot.js'), { ITEMS } = await import('/src/game/state.js'), out = {};
+    const { LOOT, gradeOf, fillChest, holdTreasure } = await import('/src/game/loot.js'), { ITEMS } = await import('/src/game/state.js'), out = {};
     const by = (id) => G.chests.find((c) => c.def.id === id).def, worth = (d) => (d.gold || 0) + (d.loot || []).reduce((v, q) => v + ITEMS[q[0]].value * q[1], 0), said = (d) => d.gold + ' ' + d.loot.map((q) => q.join('')).sort().join();
     const ruled = G.chests.map((c) => c.def).filter((d) => d.reach !== undefined);
     /* a lock is one step of reach (Session 3398), and the outlaws' three are locked (Session 3432; his A on #2848) */
@@ -2233,7 +2233,7 @@ try {
     out.n = ruled.length; out.zones = [...new Set(G.chests.map((c) => c.zone))].sort().join();
     out.purse = ruled.filter((d) => { const g = gradeOf(d.tier, eff(d)), k = d.small ? LOOT.box : 1; return !(d.gold >= Math.floor((LOOT.lo[0] + LOOT.lo[1] * g) * k) && d.gold <= Math.ceil((LOOT.hi[0] + LOOT.hi[1] * g) * k) && d.loot.length && d.loot.every((q) => ITEMS[q[0]])); }).map((d) => d.id).join();
     /* a chest's fill is its own (the follow-up to Session 3396): the rule asked for the chest alone answers what it holds, whatever else has been made */
-    out.own = ruled.filter((d) => said(d) !== said(fillChest({ id: d.id, tier: d.tier, reach: d.reach, small: d.small }, locked(d)))).map((d) => d.id).join();
+    out.own = ruled.filter((d) => said(d) !== said(d.treasure ? holdTreasure({ id: d.id }) /* (the eight that hold a treasure are filled by hand, and as surely; Session 3859) */ : fillChest({ id: d.id, tier: d.tier, reach: d.reach, small: d.small }, locked(d)))).map((d) => d.id).join();
     out.road = ruled.filter((d) => d.reach === 0 && d.loot.some((q) => /weapon|shield|head|body|hands|legs|charm/.test(ITEMS[q[0]].type))).length;
     const geared = (d) => d.loot.some((q) => /weapon|shield|head|body|hands|legs|charm/.test(ITEMS[q[0]].type)); out.climbs = ruled.filter((d) => d.reach >= 2 && !geared(d)).length;
     out.ends = [by('crypt').tier, by('crypt').reach, by('crypt').kind, worth(by('crypt')) < 60, by('dw-mere-rock').tier, by('dw-mere-rock').reach, by('dw-mere-rock').kind === 'reliquary', worth(by('dw-mere-rock')) > 3 * worth(by('crypt')), worth(by('dw-cave')) > worth(by('dw-road')), worth(by('tor')) > worth(by('crypt'))].join();
