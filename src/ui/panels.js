@@ -201,7 +201,8 @@ function statRow([label, val, d, unit, m]) {
   if (d) add(v, h('em', d > 0 ? 'pn-up' : 'pn-down', '(' + sgn(d, unit) + ')'));
   return dv(label, v);
 }
-const statLine = (id) => stats(id).filter((s) => s[0] !== 'Worth').map(([l, v, d, u]) => l + ' ' + v + (d ? ' (' + sgn(d, u) + ')' : '')).join(' · ');
+/* on a card, which is small: a treasure leaves out what any other of its kind says as well, so that what it alone does is read whole (Session 3909) */
+const statLine = (id) => stats(id).filter((s) => s[0] !== 'Worth' && !(ITEMS[id].does && (s[4] || s[0] === 'Harms by' || s[0] === 'Held in'))).map(([l, v, d, u]) => l + ' ' + v + (d ? ' (' + sgn(d, u) + ')' : '')).join(' · ');
 
 // ---------------------------------------------------------------- the pack
 const FADE = 0.25;
