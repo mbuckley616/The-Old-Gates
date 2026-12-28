@@ -139,8 +139,8 @@ export const Sail = {
     this.away = p.deck === d ? 0 : this.away + dt + (p.wet > 0.4 ? 1 : 0); const waits = this.away > 0.9 && !p.dead; if (waits) want = 0;
     this.rud += clamp(want - this.rud, -dt / (want ? HELMS.wheel : HELMS.back), dt / (want ? HELMS.wheel : HELMS.back));
     const was = this.wheel; this.wheel = this.rud * 2.6; if (this.helm && Math.floor(this.wheel / 0.52) !== Math.floor(was / 0.52)) say('ship_wheel', p.pos, 0.5);
-    const top = waits ? 0 : this.pace() * [0, PACE.half, 1][this.set] * (1 - 0.5 * (G.fogK || 0)) /* there is little wind in the fog that stays */ * this.lee; this.v = damp(this.v, top, waits ? PACE.wait : top > this.v ? PACE.gain : PACE.lose, dt); if (!top && this.v < 0.05) this.v = 0;
-    const k = this.v / 14, turn = k < 0.5 ? lerp(HELMS.still, HELMS.half, k * 2) : lerp(HELMS.half, HELMS.full, Math.min(1, k * 2 - 1)); this.spin = damp(this.spin, -this.rud * turn, HELMS.answer, dt);
+    const top = waits || G.fogHeld /* (lines on her that are not hers: world/fogtie.js; Session 3851) */ ? 0 : this.pace() * [0, PACE.half, 1][this.set] * (1 - 0.5 * (G.fogK || 0)) /* there is little wind in the fog that stays */ * this.lee; this.v = damp(this.v, top, waits ? PACE.wait : top > this.v ? PACE.gain : PACE.lose, dt); if (!top && this.v < 0.05) this.v = 0;
+    const k = this.v / 14, turn = k < 0.5 ? lerp(HELMS.still, HELMS.half, k * 2) : lerp(HELMS.half, HELMS.full, Math.min(1, k * 2 - 1)); this.spin = damp(this.spin, G.fogHeld ? 0 : -this.rud * turn, HELMS.answer, dt);
     this.go(dt); if (this.cross) G.crossing.swell(dt); this.sway(dt); this.place(false); d.step(dt); this.stand(dt); this.climbed(); this.reach(dt); this.vault(dt); this.draw(dt); this.sounds(dt); this.guests(); if (this.cross) G.crossing.update(dt); Below.update(dt);
   },
   /* the body at the wheel, and the view from it */

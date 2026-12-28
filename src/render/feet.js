@@ -9,6 +9,7 @@
      drawn for a body in another scene, one hidden, one over 32 m off, or one whose foot is half a metre up.
    It is drawn after everything solid and before the bodies themselves (their meshes are given an order of 2), so that it
    lies on whatever ground is drawn there and never on a shoe. One draw for all of them. Drawn only: nothing reads it. */
+import { U } from './shared.js';
 const kept = [], SOLE = /^foot[LR]$/, PASTERN = /^[fh][lr]P$/, SHANK = /^[fh][lr]L$/;
 export function footed(skel, defs) {
   const n = defs.map((d) => d[0]), named = [SOLE, PASTERN, SHANK].map((r) => n.filter((k) => r.test(k))).find((l) => l.length); if (!named) return skel;
@@ -43,6 +44,8 @@ export const Feet = {
     let n = 0;
     const put = (x, y, z, k, hx, hz, c, s, gx, gz) => { if (n >= MOST || k < 0.01) return; P.array.set([x, y, z, k], n * 4); Q.array.set([hx, hz, c, s], n * 4); S.array.set([gx, gz], n * 2); n++; };
     const shown = (o) => { for (; o; o = o.parent) { if (!o.visible) return false; if (o === scene) return true; } return false; };
+    /* in a bank of fog that stands, a shade is hidden as what it lies on is (render/shared.js, MURK; Session 3851) */
+    const hid = (d) => { const M = U.uMurk.value; return M.w > 0 ? Math.exp(-((M.w * d) ** 1.6)) : 1; };
     const write = (camera) => {
       n = 0; const Z = G.Zones && G.Zones[G.zone], e = camera.matrixWorld.elements; if (!this.on || !Z || G.opening) { g.instanceCount = this.n = 0; m.visible = false; return; }
       let gone = 0; const open = !!Z.open, Land = G.Land;
@@ -51,7 +54,7 @@ export const Feet = {
         const t = b.root.matrixWorld.elements, dx = t[12] - e[12], dy = t[13] - e[13], dz = t[14] - e[14], far = Math.hypot(dx, dy, dz);
         if (!(far < FAR) || (far > 6 && dx * e[8] + dy * e[9] + dz * e[10] > 0) || !shown(b.root)) continue;
         if (!b.over) { b.over = true; (b.root.parent || b.root).traverse((o) => { if (o.isSkinnedMesh && o.renderOrder === 0) o.renderOrder = 2; }); }
-        const size = Math.hypot(t[4], t[5], t[6]) || 1, fade = Math.min(1, (FAR - far) / 10);
+        const size = Math.hypot(t[4], t[5], t[6]) || 1, fade = Math.min(1, (FAR - far) / 10) * hid(far);
         let lo = 1e9; const at = b.at || (b.at = b.feet.map(() => new THREE.Vector4()));
         b.feet.forEach((f, i) => { v.set(0, f.y, f.z).applyMatrix4(f.b.matrixWorld); w.set(0, 0, -1).transformDirection(f.b.matrixWorld); at[i].set(v.x, v.y, v.z, Math.atan2(-w.x, -w.z)); if (v.y < lo) lo = v.y; });
         if (!Number.isFinite(lo)) continue;

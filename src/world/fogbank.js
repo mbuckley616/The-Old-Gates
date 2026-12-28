@@ -22,6 +22,7 @@ import { SHIP } from './ship.js';
 import { line } from './hamlet.js';
 import { LINKS, SHIPS, raise } from './fogships.js';
 import { OLD, beam, spar } from './fogship-kit.js';
+import { Finds } from './fogfinds.js'; import { CHEST, Tie } from './fogtie.js';
 import { clamp, damp, lerp, smooth } from '../core/util.js';
 
 const Q = THINGS.fog, V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _c = new V3(), N = SHIPS.length;
@@ -35,7 +36,7 @@ const LINES = [['tub', 19.6, 2.8, 12], ['long', 17.6, 1.3, 14], ['tub', 19.8, 2.
   ['junk', -11.1, 3.0, -21], ['hulk', -8.5, 4.4, -26], ['junk', -11, 5.3, -32], ['hulk', -8.6, 4.4, -37], ['hulk', -1.2, 4.4, -29], ['lighter', 3, 1.4, -27], ['hulk', -1.6, 4.4, -40], ['lighter', 3.4, 1.4, -37], ['lighter', 9, 1.4, -31], ['great', 17, 6.7, -23], ['cutter', 13.6, 2.4, -6.1], ['great', 15.7, 6.8, -9], ['cutter', 13.6, 2.4, -2.9], ['great', 16, 6.8, 0], ['great', 22, 8, 2], ['tub', 22.4, 4.2, 7.4]];
 
 export const Fog = {
-  made: false, pinned: false, k: 0, ships: [], links: [], lamps: [], chest: null, push: 0, creak: 2, lap: 1, bell: 3, knock: 5, plank: null, root: null, up: null,
+  made: false, pinned: false, k: 0, ships: [], links: [], lamps: [], chest: null, push: 0, creak: 2, lap: 1, bell: 3, knock: 5, plank: null, root: null, up: null, thick: BANK.thick, want: undefined,
   /* once, as the sea is made. `root`: what is drawn there */
   build(root) {
     if (this.made) return; this.made = true; this.root = new THREE.Group(); this.root.name = 'sea:fog'; root.add(this.root);
@@ -45,9 +46,9 @@ export const Fog = {
     }
     this.place(0, true);
     for (const q of LINKS) this.links.push(this.link(q)); this.ropes(); this.lights();
-    const c = SHIPS[N - 1], [cx, cz] = this.out(c, c.chest[0], c.chest[1]), n = Zones.sea.n; G.emit('built', 'sea', { chests: [{ id: 'sea-fog', zone: 'sea', x: cx, z: cz, y: 2.62, yaw: c.yaw, reach: 2 }] }); this.chest = (G.chests || []).find((q) => q.def.id === 'sea-fog');
+    const c = SHIPS[N - 1], [cx, cz] = this.out(c, c.chest[0], c.chest[1]), n = Zones.sea.n; G.emit('built', 'sea', { chests: [{ id: CHEST, loot: [['cast_off', 1]], gold: 60, zone: 'sea', x: cx, z: cz, y: 2.62, yaw: c.yaw }] }); this.chest = (G.chests || []).find((q) => q.def.id === CHEST);
     for (const l of Zones.sea.grid.values()) for (const it of l) if (it.id === n) it.dead = true;   /* (its box is the ship's own, that goes with her) */ this.ships[N - 1].d.body.box(c.chest[0], c.chest[1], 0.55, 0.36, 0, 1.6, 3.2);
-    const was = G.surfaceAt; G.surfaceAt = (x, z) => (Fog.pinned && G.zone === 'sea' && Fog.on(G.player.pos) ? 'step_wood' : was(x, z)); this.pin(false, true);
+    const was = G.surfaceAt; G.surfaceAt = (x, z) => (Fog.pinned && G.zone === 'sea' && Fog.on(G.player.pos) ? 'step_wood' : was(x, z)); Finds.build(this); this.tie = new Tie(this, this.root); this.pin(false, true);
   },
   /* a ship's own place in the raft's plan, as she lies in still water, and back */
   out(s, x, z) { const c = Math.cos(s.yaw), n = Math.sin(s.yaw); return [s.x + x * c + z * n, s.z - x * n + z * c]; },
@@ -87,21 +88,21 @@ export const Fog = {
 
   /* ---------------- the lights ---------------- */
   lights() {
-    const n = N + 1, g = this.pg = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('aLit', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
+    const n = N + 9, g = this.pg = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('aLit', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
     /* a small bright flame, and the fog lit round it. (No depth is written; the fog between is taken off it here, not in the shader) */
     this.points = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uPx: { value: 1 } },
       vertexShader: 'attribute vec2 aLit; uniform float uPx; varying float vK; varying float vC; void main(){ vec4 q = viewMatrix * modelMatrix * vec4(position, 1.0); float d = max(-q.z, 0.3); vK = aLit.x; float s = clamp(aLit.y / d * uPx, 6.0 * uPx, 900.0); vC = clamp(0.055 * aLit.y / d * uPx, 1.6, 40.0) / s; q.xyz *= 1.0 - min(0.3, d * 0.3) / d; gl_Position = projectionMatrix * q; gl_PointSize = aLit.x > 0.0 ? s : 0.0; }',
       fragmentShader: 'varying float vK; varying float vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0 || vK <= 0.0) discard; float e = max(1.0 - r, 0.0), c = exp(-r * r / (vC * vC)) * 2.4 + e * e * e * 0.30 + e * e * 0.05; gl_FragColor = vec4(vec3(1.0, 0.66, 0.32) * c * vK, 1.0); }' })); this.points.frustumCulled = false; this.points.renderOrder = 9; this.points.name = 'sea:fog:lamps'; this.root.add(this.points);
     this.lamps = this.ships.map((s, i) => ({ s, v: new V3(...s.row.lamp), k: 0, glow: { zone: 'sea', x: 0, y: 0, z: 0, glow: true, r: 0.12, reach: 12, dark: 0.55, color: [1, 0.62, 0.3], phase: i } })); this.mine = { zone: 'sea', x: 0, y: 0, z: 0, glow: true, r: 0.12, reach: 13, color: [1, 0.66, 0.34] };
   },
-  lit(i) { return i === N - 1 || flag('fog:lamp:' + (i + 1)); },
+  lit(i) { return i === N - 1 || flag('fog:away') /* (they keep their lamps burning now; world/fogtie.js, Session 3851) */ || flag('fog:lamp:' + (i + 1)); },
   shine(g, on) { const i = GLOWS.indexOf(g); if (on && i < 0) GLOWS.push(g); else if (!on && i >= 0) GLOWS.splice(i, 1); },
   lantern(i, dt) { const l = this.lamps[i], w = l.s.d.world(l.v.x, l.v.y, l.v.z, _c); l.k = this.lit(i) ? Math.min(1, l.k + dt * 1.4) : 0; l.glow.x = w.x; l.glow.y = w.y; l.glow.z = w.z; this.shine(l.glow, this.pinned && l.k > 0); return l; },
   glows(dt) {
     const P = this.pg.attributes.position, A = this.pg.attributes.aLit, e = G.camera.position, day = lerp(1, 0.42, 1 - U.uNight.value), t = G.t; this.points.material.uniforms.uPx.value = (G.renderer ? G.renderer.domElement.height : 720) / 720;
     const put = (i, w, k, big) => { const d = Math.hypot(e.x - w.x, e.y - w.y, e.z - w.z); P.setXYZ(i, w.x, w.y, w.z); A.setXY(i, k * day * Math.exp(-d / BANK.light) * (0.93 + 0.07 * Math.sin(t * 7.3 + i * 2) * Math.sin(t * 3.1 + i)) * 1.25, big); };
     for (let i = 0; i < N; i++) { const l = this.lantern(i, dt); put(i, l.glow, l.k, i === N - 1 ? 2600 : 2100); }
-    const s = G.sail, on = this.pinned && s && s.on && this.near(s.x, s.z) < BANK.r + 60; if (on) { s.ship.deck.world(...MINE, _c); this.mine.x = _c.x; this.mine.y = _c.y; this.mine.z = _c.z; } this.shine(this.mine, !!on); put(N, this.mine, on ? 1.15 : 0, 2600); P.needsUpdate = A.needsUpdate = true;
+    const s = G.sail, on = this.pinned && s && s.on && this.near(s.x, s.z) < BANK.r + 60; if (on) { s.ship.deck.world(...MINE, _c); this.mine.x = _c.x; this.mine.y = _c.y; this.mine.z = _c.z; } this.shine(this.mine, !!on); put(N, this.mine, on ? 1.15 : 0, 2600); this.tie.lights.forEach((l, i) => put(N + 1 + i, l, l.k * 1.9, 2300)); /* (a lamp to each line on her) */ P.needsUpdate = A.needsUpdate = true;
   },
   /* no music in it (`G.music`, a scene's own: game/play.js) */
   quiet(on) { if (on && !this.hushed && !G.music) { this.hushed = true; G.music = 'none'; } else if (!on && this.hushed) { this.hushed = false; if (G.music === 'none') G.music = null; } },
@@ -122,13 +123,13 @@ export const Fog = {
     }
   },
   lay(l) { l.a.s.d.world(l.a.v.x, l.a.v.y, l.a.v.z, _a); l.b.s.d.world(l.b.v.x, l.b.v.y, l.b.v.z, _b); const dx = _b.x - _a.x, dz = _b.z - _a.z, yaw = Math.atan2(-dx, -dz), p = Math.atan2(_b.y - _a.y, Math.hypot(dx, dz)); l.d.set((_a.x + _b.x) / 2, (_a.y + _b.y) / 2, (_a.z + _b.z) / 2, yaw, p, 0, true); l.g.position.copy(l.d.pos); l.g.rotation.set(p, yaw, 0, 'YXZ'); },
-  settle() { if (!this.made) return; this.place(0, true); for (const l of this.links) this.lay(l); this.slack(); this.drift(); },
-  drift() { const [X, Z] = this.o, on = G.zone === 'sea'; U.uMurk.value.set(X, Z, BANK.r, on ? BANK.thick : 0); U.uMurkB.value.set(BANK.h, G.t * 0.004, G.t * 0.0026); },
+  settle() { if (!this.made) return; this.place(0, true); this.tie.ways(); for (const l of this.links) this.lay(l); this.slack(); this.drift(); },
+  drift() { const [X, Z] = this.o, on = G.zone === 'sea'; U.uMurk.value.set(X, Z, BANK.r, on ? this.thick : 0); U.uMurkB.value.set(BANK.h, G.t * 0.004, G.t * 0.0026); },
   update(dt) {
-    if (!this.made) return; this.drift(); if (G.zone !== 'sea') { this.root.visible = false; if (this.k) this.k = G.fogK = 0; this.quiet(false); if (this.pinned) this.pin(false); return; }
+    if (!this.made) return; this.thick = this.want > 0.2 ? this.want : damp(this.thick, this.want ?? BANK.thick, 0.7, dt || 0); this.drift(); if (G.zone !== 'sea') { this.root.visible = false; if (this.k) this.k = G.fogK = 0; this.quiet(false); if (this.pinned) this.pin(false); this.tie.update(dt); return; }
     const [X, Z] = this.o, e = G.camera.position, p = G.player, dx = e.x - X, dz = e.z - Z, far = Math.hypot(dx, dz), q = Math.hypot(far / BANK.r, e.y / BANK.h); this.k = G.fogK = smooth(1.02, 0.72, q); this.root.visible = far < 1000; this.quiet(this.k > (this.hushed ? 0.3 : 0.5)); if (this.chest) this.chest.group.visible = this.pinned; if (!this.root.visible) return;
     this.place(dt, false); for (const l of this.links) this.lay(l); this.slack(); this.goes(dt); this.glows(dt);
-    if (!this.pinned) return;
+    this.tie.update(dt); if (!this.pinned) return; Finds.update();
     if (this.chest) { const c = SHIPS[N - 1].chest, s = this.ships[N - 1], w = s.d.world(c[0], 2.6, c[1], _c), g = this.chest.group; g.position.copy(w); g.rotation.set(s.p, s.row.yaw, s.r, 'YXZ'); this.chest.def.x = w.x; this.chest.def.y = w.y; this.chest.def.z = w.z; }
     for (const a of Drops.live) { const d = a.d; if (a.deck || a.floats || d.zone !== 'sea' || Math.hypot(d.x, d.z) > 60) continue; const y = Zones.sea.groundAt(d.x, d.z, d.y + 0.4); if (y > -1) { d.y = y; a.g.position.y = y; } }
     if (this.up) this.climbing(dt); else this.reach(dt); if (this.k > 0.02) this.sounds(dt, p);
@@ -154,6 +155,7 @@ export const Fog = {
   },
   prompt() {
     const p = G.player; if (!this.pinned || p.mode !== 'move' || p.down || p.act || p.dead || this.up) return null;
+    const t = this.tie.prompt() || Finds.prompt(p); if (t) return t;
     if (p.wet > 0.6 || p.grounded) { const n = this.net(p); if (n) return { type: 'ship', label: 'Climb the net', go: () => this.climb(n) }; }
     if (p.grounded) for (let i = 0; i < N - 1; i++) { if (this.lit(i)) continue; const g = this.lamps[i].glow; if (Math.hypot(g.x - p.pos.x, g.z - p.pos.z) < 1.7 && Math.abs(g.y - 1.5 - p.pos.y) < 1.3) return { type: 'ship', label: 'Light the lantern', go: () => { setFlag('fog:lamp:' + (i + 1)); say('fog_lamp', _c.set(g.x, g.y, g.z), 0.8); p.yaw = Math.atan2(p.pos.x - g.x, p.pos.z - g.z); G.emit('save'); } }; }
     return null;

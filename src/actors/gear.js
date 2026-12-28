@@ -269,6 +269,16 @@ export const HELD = {   /* (exported for what is hung in it later: actors/treasu
     M.plate([[0.02, -0.655], [0.02, -0.715], [0.15, -0.7]], [0.055, -0.688], 0.012, STEEL, STEEL_EDGE, 0.6); M.box(0.04, 0.062, 0.096, 0, 0, -0.685, STEEL_DARK).box(0.043, 0.066, 0.012, 0, 0, -0.63, GILT).box(0.043, 0.066, 0.012, 0, 0, -0.74, GILT);
     for (const x of [1, -1]) M.box(0.006, 0.018, 0.2, x * 0.0165, 0, -0.53, STEEL_DARK); M.bar([[-0.74, 0.02], [-0.8, 0.017], [-0.85, 0.002]], STEEL, 4); return { len: 0.8 };
   },
+  /* a ship's axe that was made to be used once (Session 3851): a long straight blade with a hook of it turned back under, black with weed-tar but for the edge, which somebody has kept; the haft served from end to end in tarred line, and an eye in its foot with a lanyard through it */
+  castoff(M) {
+    M.bar([[0.12, 0.017, 0.024], [0.0, 0.0155, 0.02], [-0.5, 0.0145, 0.0185], [-0.79, 0.0155, 0.02]], 0x3b2c1f, 6); for (let i = 0; i < 9; i++) M.bar([[0.075 - i * 0.021, 0.019, 0.0235], [0.062 - i * 0.021, 0.019, 0.0235]], i % 2 ? 0x1f1a15 : 0x2b241c, 6);
+    M.plate([[0.028, -0.62], [0.028, -0.75], [-0.075, -0.765], [-0.15, -0.815], [-0.262, -0.83], [-0.272, -0.7], [-0.262, -0.53], [-0.215, -0.47], [-0.2, -0.545], [-0.14, -0.6], [-0.07, -0.63]], [-0.13, -0.69], 0.0135, 0x24282b, 0xdfe6ea, 0.8);
+    M.plate([[0.02, -0.65], [0.02, -0.72], [0.1, -0.735], [0.155, -0.68], [0.14, -0.61], [0.115, -0.66], [0.07, -0.665]], [0.06, -0.69], 0.011, 0x24282b, 0x8d979c, 0.6);
+    M.box(0.042, 0.062, 0.12, 0, 0, -0.685, 0x1c1f22).box(0.046, 0.066, 0.012, 0, 0, -0.62, 0x9a7a3c).box(0.046, 0.066, 0.012, 0, 0, -0.75, 0x9a7a3c); M.hoop(0.02, 0.006, [0, 0, 0.135], 'x', 0x9a7a3c, 8); M.along([[0, -0.01, 0.15, 0.006], [0.012, -0.06, 0.18, 0.006], [0.004, -0.13, 0.17, 0.005]], 0x8a7750);
+    return { len: 0.83 };
+  },
+  /* a belaying pin, as long as an arm: what a ship has to hand that is not a blade (world/fogcrew.js) */
+  belaypin(M) { M.bar([[0.09, 0.014], [0.05, 0.021], [-0.1, 0.019], [-0.16, 0.017], [-0.18, 0.031], [-0.22, 0.031], [-0.45, 0.029], [-0.6, 0.024], [-0.63, 0.01]], 0x5a4229, 8); return { len: 0.64 }; },
   /* seven steel flanges, each drawn to a point, on a steel haft */
   steelmace(M) {
     M.bar([[0.08, 0.013], [-0.4, 0.0135], [-0.56, 0.018]], STEEL_DARK, 8); grip(M, -0.08, 0.07, 0.0165, OXHIDE, GILT); M.bar([[0.115, 0.012], [0.098, 0.027], [0.075, 0.02]], STEEL, 8); M.bar([[-0.09, 0.024], [-0.105, 0.024]], GILT, 8);

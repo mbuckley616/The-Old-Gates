@@ -168,7 +168,8 @@ export class Day {
   /* the floor under them. A way that climbs a stair is measured once along its length, a step up at a time */
   floor(q) {
     const r = q.leg.r, z = Zones.vale; if (!r.climb) { const a = q.seat ? (q.there || q.leg.r.seat === q.seat ? r.way[r.way.length - 1] : r.way[0]) : q; return z.groundAt(a.x, a.z, heightAt(a.x, a.z) + 1.2); }
-    if (!r.ys || r.on !== G.region) { r.on = G.region;   /* (measured on whatever land is loaded: a night begun at sea kept the sea's bottom for the inn's stair; Session 3861) */
+    if (!r.ys && G.region !== 'vale') return 0;   /* measured on the vale's own land and no other's: asked at sea, once, it kept the sea's bed for good, and whoever slept upstairs was found under it (Session 3851) */
+    if (!r.ys) {
       const ys = r.ys = [], up = r.climb < 0;
       const n = Math.ceil(r.total / 0.15); if (up) { const rev = r.way.slice().reverse(), len = r.len.map((l) => r.total - l).reverse(), y = track(rev, len, n, r.total); for (let j = n; j >= 0; j--) ys.push(y[j]); } else ys.push(...track(r.way, r.len, n, r.total));
     }
