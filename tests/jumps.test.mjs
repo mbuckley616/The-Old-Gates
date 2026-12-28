@@ -2682,6 +2682,20 @@ try {
   });
   t.check('at sea by oneself: the lighthouse is whole with the ship left at the town; and a save made there and taken up after a crossing wakes one where they stood, the ship where she lay and the loot where it fell', kept.light && kept.stands && kept.wrote && kept.gone > 1000 && kept.lies < 0.1 && kept.back < 1 && kept.still < 0.1, JSON.stringify(kept));
 
+  /* how a body climbs (actors/climb.js, on the link `climb-look`; Session 3905): what holds does not slide, a hand goes with the other side's foot, a stop is a stop, and the way back is down */
+  const climbs = await page.evaluate(async () => {
+    const was = G.noDraw, mini = G.hud.drawMini; G.noDraw = true; G.hud.drawMini = () => {}; G.jump('climb-look'); G.run(20, 1 / 60); const { Look } = await import('/src/game/climblook.js'), p = G.player, out = {}, v = new THREE.Vector3();
+    const ends = () => { const B = p.anim.b; p.anim.root.updateWorldMatrix(true, true); return ['handR', 'handL', 'footR', 'footL'].map((k) => B[k].getWorldPosition(v).toArray()); }, let0 = () => { G.hold('forward', false); G.hold('back', false); G.run(40, 1 / 60); };
+    for (const id of ['ladder', 'rope', 'side']) {
+      const w = Look.ways.find((q) => q.id === id); p.pos.set(w.foot[0] + 0.3, Look.y0, w.foot[1]); p.vel.set(0, 0, 0); G.cam.yaw = p.yaw = Math.PI / 2; G.hold('forward', true); G.run(50, 1 / 60); const o = (out[id] = { on: Look.on === w, held: 9, pairs: 0, turns: 0, nan: 0 }); let a = ends(), last = '', y = p.pos.y;
+      for (let i = 0; i < 90; i++) { G.run(1, 1 / 60); const b = ends(), m = b.map((q, k) => Math.hypot(q[0] - a[k][0], q[1] - a[k][1], q[2] - a[k][2]) > 0.012); if (b.flat().some((q) => !Number.isFinite(q))) o.nan++; o.held = Math.min(o.held, m.filter((q) => !q).length); const now = m[0] && !m[1] ? 'R' : m[1] && !m[0] ? 'L' : ''; if (now && now !== last) { o.turns++; last = now; } if (now && (now === 'R' ? m[2] : m[3])) o.pairs++; a = b; }
+      o.pace = (p.pos.y - y) / 1.5; G.hold('forward', false); G.run(30, 1 / 60); y = p.pos.y; G.run(60, 1 / 60); o.still = Math.abs(p.pos.y - y); o.hangs = p.mode === 'ride'; G.hold('back', true); G.run(30, 1 / 60); o.down = (p.pos.y - y) / 0.5; G.hold('back', false); G.hold('forward', true); for (let i = 0; i < 400 && !(p.mode === 'move' && p.pos.y > Look.top - 0.1); i++) G.run(1, 1 / 60); let0(); o.top = p.grounded && Math.abs(p.pos.y - Look.top) < 0.05;
+    }
+    { const w = Look.ways[0]; p.pos.set(w.foot[0] + 0.3, Look.y0, w.foot[1]); G.cam.yaw = p.yaw = Math.PI / 2; G.hold('forward', true); G.run(90, 1 / 60); const y = p.pos.y; G.hold('forward', false); G.tap('jump'); G.run(80, 1 / 60); out.off = Look.on === null && p.mode === 'move' && p.pos.y < y - 0.5; }
+    G.jump('lock-three'); G.run(5, 1 / 60); out.gone = !G.scene.getObjectByName('climb-look') && !Look.ways.length; G.noDraw = was; G.hud.drawMini = mini; return out;
+  });
+  t.check('a body climbs: on a ladder and on a ship’s side a hand goes with the other side’s foot, turn about, and what holds does not slide; on a rope the hands take turns; one who stops hangs still, down is down, the top is stood on, and a jump lets go', ['ladder', 'rope', 'side'].every((k) => { const c = climbs[k]; return c.on && !c.nan && c.turns >= 3 && c.still < 1e-6 && c.hangs && c.down < -1 && Math.abs(c.pace - 1.9) < 0.05 && c.top && (k === 'rope' ? c.held >= 1 : c.held === 2 && c.pairs === 0); }) && climbs.off && climbs.gone, JSON.stringify(climbs));
+
   /* the chart, and a coast come to without the ship (Session 3858) */
   const chart = await page.evaluate(async () => {
     G.jump('sea-skate'); const was = G.noDraw; G.noDraw = true; const { REGIONS } = await import('/src/world/regions.js'), { THINGS } = await import('/src/world/seachart.js'), { S } = await import('/src/game/state.js'), { restNow } = await import('/src/game/play.js');

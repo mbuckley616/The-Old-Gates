@@ -154,7 +154,7 @@ export function raise(row, M, D) {
   const quad = M.quad; M.quad = function (a, b, c, d, ka = 1, kb = 1, kc = 1, kd = 1, ...w) { const n = (p, q, r) => { const x = q[0] - p[0], y = q[1] - p[1], z = q[2] - p[2], u = r[0] - p[0], v = r[1] - p[1], t = r[2] - p[2]; return Math.hypot(y * t - z * v, z * u - x * t, x * v - y * u); }; if (n(a, b, d) > 1e-5) return quad.call(this, a, b, c, d, ka, kb, kc, kd, ...w); return n(c, d, b) > 1e-5 ? quad.call(this, c, d, a, b, kc, kd, ka, kb) : this; };
   const H = [].concat(row.s).map((s) => hulk(M, D, { ...s, id: row.id, seed: row.n })), h = H[H.length - 1]; row.fit(M, D, h, row);
   /* the ways up her sides: where each is, and where one who has climbed it stands */
-  row.ups = row.nets.map(([e, t]) => { const q = e < 0 ? H[0] : h, z = t * q.L, p = q.P(t, q.railY(t, e), e); q.net(e, t); return { e, z, x: p[0], in: p[0] - e * 0.75, top: Math.max(q.railY(t, e), row.deck || 0) + 0.02 }; });
+  row.ups = row.nets.map(([e, t]) => { const q = e < 0 ? H[0] : h, z = t * q.L, p = q.P(t, q.railY(t, e), e); q.net(e, t); return { e, z, x: p[0], in: p[0] - e * 0.75, top: Math.max(q.railY(t, e), row.deck || 0) + 0.02, side: (y) => q.P(t, y, e)[0] + e * 0.1, rail: q.railY(t, e) + 0.06, foot: -0.7, rows: Math.round((q.railY(t, e) + 0.76) / 0.42) }; });
   if (row.half) { h.half = row.half; h.out = (x, z) => Math.max(Math.abs(x) - 4.1, Math.abs(z) - 12); } row.hull = h; return h;
 }
 /* what one crosses by, from one of them to the next, each end a place in the raft's own plan [x, y, z] and the ship it is fast to: `plank`, a `net` slung tight, a `rope` bridge that hangs */

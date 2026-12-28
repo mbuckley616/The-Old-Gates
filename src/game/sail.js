@@ -19,6 +19,7 @@ import { Gangway } from '../world/gangway.js';   /* where she lies at a quay (Se
 import { buildShip, half, railY, outside, RING, SHIP, THIN } from '../world/ship.js';
 import { Wake } from '../render/wake.js';
 import { Swell } from '../world/swell.js';
+import { wayOf } from '../actors/climb.js';
 import { angDelta, clamp, damp, lerp, smooth } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), L = SHIP.len / 2, HELM = [0, SHIP.quarter, SHIP.helm[2] + 0.74];
@@ -171,7 +172,7 @@ export const Sail = {
     const p = G.player, mv = this.mv || (this.mv = [0, 0]); if (this.helm || p.dead || p.down || p.act || p.mode !== 'move' || p.grounded || p.gliding || p.leaping || p.icy || p.wet > 0.1 || p.airT < 0.15 || p.vel.y > 2.5 || G.paused || !G.control || !Input.move(mv)) return false;
     const d = this.ship.deck, l = d.local(p.pos, _a), s = Math.sign(l.x) || 1, t = l.z / L, w = Math.abs(l.x) - half(t), up = railY(t) - l.y; if (Math.abs(t) > 0.85 || w < 0 || w > 1.25 || up < 0.25 || up > 1.4) return false;
     const y = G.cam.yaw, wx = -Math.sin(y) * mv[1] + Math.cos(y) * mv[0], wz = -Math.cos(y) * mv[1] - Math.sin(y) * mv[0]; if (-s * (wx * Math.cos(this.yaw) - wz * Math.sin(this.yaw)) < 0.4) return false;
-    d.world(s * (half(t) - 0.8), railY(t) - 0.1, l.z, _b); p.mantle({ x: _b.x, y: _b.y, z: _b.z }, this.yaw + s * Math.PI / 2); p.boarding = d; p.deck = d; p.deckK = 1; return true;
+    d.world(s * (half(t) - 0.8), railY(t) - 0.1, l.z, _b); p.mantle({ x: _b.x, y: _b.y, z: _b.z }, this.yaw + s * Math.PI / 2); p.man.lip = [s * half(t), railY(t), l.z]; p.boarding = d; p.deck = d; p.deckK = 1; return true;
   },
   reach(dt) {
     if (this.caught()) return; const p = G.player; if (this.helm || p.dead || p.down || p.act || p.mode !== 'move' || !(p.wet > 0.8 || p.icy) || G.paused || !G.control) { this.push = 0; return; }
@@ -179,9 +180,14 @@ export const Sail = {
     const y = G.cam.yaw, wx = -Math.sin(y) * mv[1] + Math.cos(y) * mv[0], wz = -Math.cos(y) * mv[1] - Math.sin(y) * mv[0], into = -s * (wx * Math.cos(this.yaw) - wz * Math.sin(this.yaw));
     this.push = into > 0.4 ? this.push + dt : 0; if (this.push > 0.33) { this.push = 0; this.climb(s); }
   },
+  /* her rungs as they are drawn (world/ship.js), for the body on them (Session 3905) */
+  rungs(s) {
+    const R = this.ways || (this.ways = {}); if (R[s]) return R[s]; const t = SHIP.ladder / L, w = half(t), p = []; for (let i = 0; i < 9; i++) { const y = -0.7 + i * 0.44; p.push([s * (w * lerp(0.93, 1, clamp((y + 1.9) / 5, 0, 1)) + 0.15), y, SHIP.ladder]); }
+    return (R[s] = wayOf({ p, out: [s, 0], y0: -0.67, step: 0.44, frame: this.ship.deck, edge: [s * w, railY(t), SHIP.ladder] }));
+  },
   climb(s) {
     const p = G.player, d = this.ship.deck, t = SHIP.ladder / L, w = half(t); d.world(s * (w + 0.5), -1.2, SHIP.ladder, _a); d.world(s * (w - 0.8), railY(t) - 0.1, SHIP.ladder, _b);
-    p.pos.x = _a.x; p.pos.z = _a.z; p.boarding = d; p.mode = 'mantle'; p.u = 0; p.act = null; p.block = false; p.vel.set(0, 0, 0); p.yaw = this.yaw + s * Math.PI / 2; p.man = { x0: _a.x, y0: p.pos.y, z0: _a.z, x: _b.x, y: _b.y, z: _b.z, secs: 1.7 }; say('step_water', p.pos, 0.8);
+    p.pos.x = _a.x; p.pos.z = _a.z; p.boarding = d; p.mode = 'mantle'; p.u = 0; p.act = null; p.block = false; p.vel.set(0, 0, 0); p.yaw = this.yaw + s * Math.PI / 2; p.man = { x0: _a.x, y0: p.pos.y, z0: _a.z, x: _b.x, y: _b.y, z: _b.z, secs: 1.7, way: this.rungs(s) }; say('step_water', p.pos, 0.8);
   },
   /* One who skates at her side at speed goes over it (Session 3825): thrown up off the last of the ice, over the rail and down on her planks, wherever they
      met her but at her very ends. Nothing is pressed: holding on at her is the asking. The height is worked out for the rail and the deck that are there, for

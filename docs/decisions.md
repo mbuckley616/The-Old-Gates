@@ -6,6 +6,9 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The Warden by only clicking, and where he lives (27 Dec 2026, 19:05 UTC; his verdict on the critic's card; recorded by the critic, 28 Dec)
+- **Just clicking beats the dungeon boss again** (card `looks/critic-1227-warden`, jump `warden`; built from it, Sessions 3791 and 3807). **Michael:** *Not right*, "Yeah this is still a reasonable challenge. Where does he belong now though? Does the first great gate make sense? This is where the Leviathan fight is supposed to be." The fight stands. Where he lives is asked as #3471 (A, the end of the lesser gate, recommended; B, a later great gate; C, retire the armour and leave the fight to Captain Ronan).
+
 ### The gates' own magic, treasures, other ships, and the lock (28 Dec 2026, 16:37 to 16:50 UTC; taps and a note on the control room; recorded by a local session)
 - **A note, on what a great gate gives.** **Michael:** "The Wind Gate still grants 'Slain' which was the healing spell we had from before. I don't hate the idea of a healing spell, or having some sort of ability that can heal (maybe life
 steal for shadow attacks, or something with Water to heal you?) - Maybe we can add another ability slot to F, which is a pure magical cast that is neither movement, dodge, jump, nor standard attack-oriented? Maybe that can be what you
