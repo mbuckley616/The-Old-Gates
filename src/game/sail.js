@@ -164,8 +164,16 @@ export const Sail = {
     return Below.prompt() || (G.fog ? G.fog.prompt() : null);   /* a net to climb or a lantern to light, among the ships in the fog (world/fogbank.js; Session 3817) */
   },
   /* swimming at her side by the rungs is asking for them: a third of a second of it and he is on them, with nothing to press */
+  /* a jump that meets her side with her rail in reach of the hands, and is still held towards her, catches it and goes over. Her rail stands higher than a jump from most quays and decks:
+     one at a run cleared it by a hand, and one who walked to the edge and jumped fell between the two, three times in four (the fog's last leap; Session 3863) */
+  caught() {
+    const p = G.player, mv = this.mv || (this.mv = [0, 0]); if (this.helm || p.dead || p.down || p.act || p.mode !== 'move' || p.grounded || p.gliding || p.leaping || p.icy || p.wet > 0.1 || p.airT < 0.15 || p.vel.y > 2.5 || G.paused || !G.control || !Input.move(mv)) return false;
+    const d = this.ship.deck, l = d.local(p.pos, _a), s = Math.sign(l.x) || 1, t = l.z / L, w = Math.abs(l.x) - half(t), up = railY(t) - l.y; if (Math.abs(t) > 0.85 || w < 0 || w > 1.25 || up < 0.25 || up > 1.4) return false;
+    const y = G.cam.yaw, wx = -Math.sin(y) * mv[1] + Math.cos(y) * mv[0], wz = -Math.cos(y) * mv[1] - Math.sin(y) * mv[0]; if (-s * (wx * Math.cos(this.yaw) - wz * Math.sin(this.yaw)) < 0.4) return false;
+    d.world(s * (half(t) - 0.8), railY(t) - 0.1, l.z, _b); p.mantle({ x: _b.x, y: _b.y, z: _b.z }, this.yaw + s * Math.PI / 2); p.boarding = d; p.deck = d; p.deckK = 1; return true;
+  },
   reach(dt) {
-    const p = G.player; if (this.helm || p.dead || p.down || p.act || p.mode !== 'move' || !(p.wet > 0.8 || p.icy) || G.paused || !G.control) { this.push = 0; return; }
+    if (this.caught()) return; const p = G.player; if (this.helm || p.dead || p.down || p.act || p.mode !== 'move' || !(p.wet > 0.8 || p.icy) || G.paused || !G.control) { this.push = 0; return; }
     const l = this.ship.deck.local(p.pos, _a), s = Math.sign(l.x) || 1, w = Math.abs(l.x) - half(SHIP.ladder / L), mv = this.mv || (this.mv = [0, 0]); if (w > 1.3 || w < -0.5 || Math.abs(l.z - SHIP.ladder) > 3 || !Input.move(mv)) { this.push = 0; return; }
     const y = G.cam.yaw, wx = -Math.sin(y) * mv[1] + Math.cos(y) * mv[0], wz = -Math.cos(y) * mv[1] - Math.sin(y) * mv[0], into = -s * (wx * Math.cos(this.yaw) - wz * Math.sin(this.yaw));
     this.push = into > 0.4 ? this.push + dt : 0; if (this.push > 0.33) { this.push = 0; this.climb(s); }
