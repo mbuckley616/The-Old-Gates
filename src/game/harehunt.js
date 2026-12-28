@@ -62,7 +62,8 @@ function near(pts, x, z) { let b = 1e9; for (let i = 0; i < pts.length - 1; i++)
 
 export const Hunt = {
   m: null, stage: null, at: 'p1', path: [], think: 0, still: 0, log: { flights: 0, passes: 0 },
-  has(L) { return (!L.far || Fort.broken) && (!L.gate || Fort.open(L.gate)); },
+  /* once she is out in the open field she keeps to it: run to a stand between two banks, she could not be ridden out of them */
+  has(L) { return !(this.stage === 'free' && this.afield && !L.far) && (!L.far || Fort.broken) && (!L.gate || Fort.open(L.gate)); },
   begin(m, kind) {
     this.m = m; this.kind = kind; this.want = null; this.shown = false; this.gate = null; this.stage = kind === 'stone' ? 'lying' : 'loose'; this.at = kind === 'stone' ? POCKET : 'px'; this.path = []; this.still = 9; this.think = 0; this.lane = null; this.ran_ = 0; this.fright = 0; this.t0 = G.t; this.home = 0; this.log = { flights: 0, passes: 0 };
     Fort.show(true, kind === 'stone' ? ['wall', 'green'] : []); this.dress(m); this.stone(); this.made.was = null; m.state = 'loose'; m.hunt = this; m.act = kind === 'stone' ? 'flat' : 'graze'; if (kind === 'done') { Fort.ruin(); this.keep(); } else if (this.stage === 'loose') G.emit('hareLoose', m);
@@ -121,15 +122,16 @@ export const Hunt = {
   },
   /* each frame, in place of what a mount left alone does (game/hares.js) */
   tick(dt, p) {
-    const m = this.m; Fort.wake(this.stage !== 'loose'); Fort.tick(dt); if (this.stage === 'kept') return this.kept(dt); if (m.state === 'stand' && this.stage === 'had') return this.hers(); m.state = 'loose';
+    const m = this.m; Fort.wake(this.stage !== 'loose'); Fort.tick(dt); if (this.stage === 'kept') return this.kept(dt); if (m.state === 'stand' && this.stage === 'had') return this.hers() && !this.lent(); m.state = 'loose';
     /* she has lain down against it: it is uncovered, once, and she does not stir for that nor for the touch */
     if (this.stage === 'lying' && !this.shown && G.t > this.t0 + 1.2 && !this.made.had()) { this.shown = true; this.made.reveal(); } if (Moment.on && this.stage === 'lying') { this.path.length = 0; m.act = 'flat'; m.look = p.pos; this.steer(dt, 0, m.yaw); return true; }
     const d = m.dist(p), v = Math.hypot(p.vel.x, p.vel.z), fear = p.dead ? 0 : this.stage === 'free' ? (tired(this.ran_) > 0 ? WITS.free : 0) : WITS.near[p.sneak ? 0 : v > 4.5 ? 2 : 1]; this.still += dt; m.jk = null;
     if (this.stage === 'free') {
+      if (this.at === 'h2' || this.at === 'm1') this.afield = true;
       if (d < LAST.lend && !p.dead) p.mp = p.mpMax; /* the wind that is awake here is what you run on, and not your own */
       if (this.fright) { m.act = 'watch'; m.look = p.pos; const W = this.out(p), q = W.pts[1]; this.steer(dt, 0, Math.atan2(m.pos.x - q[0], m.pos.z - q[1])); if (G.t < this.fright) return true; this.fright = 0; this.bolt(p, W); }
     }
-    if (this.stage === 'free' && G.t > this.off_ && d < WITS.have && Math.abs(p.pos.y - m.pos.y) < 2 && !p.dead) { this.stage = 'had'; this.path = []; say('hare_thump', m.pos, 1); }
+    if (this.stage === 'free' && G.t > this.off_ && d < WITS.have && Math.abs(p.pos.y - m.pos.y) < 2 && !p.dead) { this.stage = 'had'; this.m.v = Math.min(this.m.v, 2); this.path = []; say('hare_thump', m.pos, 1); }
     if (this.stage === 'had') { this.steer(dt, 0, m.yaw); if (m.v < 0.2) { m.v = 0; m.state = 'stand'; m.act = 'stand'; m.actT = 3; if (!this.hers()) Ride.mine = m; G.emit('hareHad', m); } return true; }
     if ((this.think -= dt) <= 0 && !p.dead) {
       this.think = 0.12; const going = this.path.length > 0;
@@ -177,7 +179,11 @@ export const Hunt = {
   },
   /* the stone has given the sprint (game/earned.js): the wind it wakes opens everything, and she is off */
   woke() {
-    const p = G.player, kept = this.stage === 'kept'; if (!this.m || Fort.broken) return; say('body_slam', p.pos, 0.5); G.cam?.shake(0.45); G.fx?.footDust(p.pos, 30); Fort.burst(); if (kept) return; this.stage = 'free'; this.ran_ = 0; this.fright = G.t + LAST.fright; this.off_ = G.t + LAST.clear; /* away, before she can be had */ this.path = []; this.lane = null; this.at = POCKET; say('hare_thump', this.m.pos, 1); G.emit('hareFree', this.m);
+    const p = G.player, kept = this.stage === 'kept'; if (!this.m || Fort.broken) return; say('body_slam', p.pos, 0.5); G.cam?.shake(0.45); G.fx?.footDust(p.pos, 30); Fort.burst(); if (!kept) this.start();
+  },
+  /* the fright, and the run after it */
+  start() {
+    this.stage = 'free'; this.ran_ = 0; this.afield = false; this.fright = G.t + LAST.fright; this.off_ = G.t + LAST.clear; /* away, before she can be had */ this.path = []; this.lane = null; this.at = POCKET; say('hare_thump', this.m.pos, 1); G.emit('hareFree', this.m);
   },
   /* off, by whichever of the three ways out has most room between it and you, and nothing puts her off it: one who stood where the stone is touched stood in two of them, and she never
      went at all (measured, Session 3964). Close by you, she goes over your head */
@@ -200,9 +206,11 @@ export const Hunt = {
   hers() { return !!(G.sitters && G.sitters.hers()); },
   /* run down after the stone, she lets you up, and is ridden back to him (Session 3964; his "I couldn't manage to ride it"): his all the same */
   lent() { return this.stage === 'had' && Fort.broken && this.hers(); },
+  /* the west field lies within the wind that turns one back from the edge of the land: it holds off while she is run down there and ridden home */
+  lax(p) { if (!this.m || G.zone !== 'vale' || !(this.stage === 'free' || this.lent())) return (this.lull = false); const k = this.lull ? 1 : 0; return (this.lull = p.pos.x > [-985, -1008][k] && Math.hypot(p.pos.x - RATH.x, p.pos.z - RATH.z) < [130, 160][k]); },
   /* where she will take you: round the fort. Past its fields she turns for home, whoever is on her back */
   bound(m, dt) {
-    const far = Math.hypot(m.pos.x - RATH.x, m.pos.z - RATH.z); if (!this.homing && far > LAST.fields[0]) { this.homing = true; G.emit('hareHome', m); } else if (this.homing && far < LAST.fields[1]) this.homing = false;
+    const far = Math.hypot(m.pos.x - RATH.x, m.pos.z - RATH.z); if (!this.homing && (far > LAST.fields[0] || m.pos.x < -996)) { this.homing = true; G.emit('hareHome', m); } else if (this.homing && far < LAST.fields[1] && m.pos.x > -978) this.homing = false;
     if (!this.homing) return false; const off = angDelta(m.yaw, Math.atan2(m.pos.x - RATH.x, m.pos.z - RATH.z)), k = 2.6 * dt; m.yaw += clamp(off, -k, k); m.gear = 2; return true;
   },
   /* her rein taken, at the stone or after the last run: she stands, and the hunt is over */

@@ -37,7 +37,7 @@ const Q = 'post_is_late', PI = Math.PI;
 /* what the tracker says where his page has no line for it: drafts, every one (`CATCH`, `UP` and `HOME`: Session 3964) */
 const BACK = 'Go back to Hodge', CATCH = 'Hold sprint and run her down', UP = 'Climb up on Dorcas', HOME = 'Ride her back to Hodge';
 /* and what he calls across to you, with no talk open: drafts too */
-const CALLS = { fright: 'The wind’s frightened her! Go on, then! You’re quick enough now!', had: 'Ha! She’ll let you up! Bring her here!' }, TURNS_HOME = 'Dorcas turns for home.';
+const CALLS = { fright: 'The wind’s frightened her! Go on, then! You’re quick enough now!', had: 'Ha! She’ll let you up! Bring her here!' }, TURNS_HOME = 'Dorcas turns back for the fort.';
 export const here = () => !!G.started && !G.opening && (stage('wind_gate') >= 100 || !!flag('sitters'));
 
 /* ---- the errand, in the page's own words */
@@ -101,12 +101,13 @@ for (const o of Hodge.nodes.mark[1]) if (o[1] === 'post') Object.defineProperty(
 
 /* ---- Dorcas. The beast, the chase, her rein and the stone are game/harehunt.js's, which asks two things of `G.sitters`: whether there is a chase at all
    in this game (`hare`), and whether she is somebody's (`hers`): then she is not ridden, and her rein is there to be taken */
+G.sitters.bolt = () => { T.bolt = true; T.hunt = null; };   /* (a link that opens as the stone is touched) */
 const ours = () => here() && !flag('ride'); G.sitters.hers = ours;
 G.sitters.hare = () => (!ours() ? null : done() ? 'done' : flag('sitters') === 'lying' && !had() ? 'stone' /* (a link that opens at the end of the chase) */ : 'chase');
 /* where she stands: led back to the stone; and at grass by the camp */
 const BY = { x: -902.9, z: -322.9, yaw: PI + 0.08 }, OUT_ = { x: -798.6, z: -314.8, yaw: 2.2 }, STALLED = { x: TENT.x - 3.5, z: TENT.z + 5.5, yaw: -PI / 2 };
 /* by night and in the rain she is in her stall */
-const wet = () => !!(G.weather && G.weather.rain > 0.15), abed = () => G.sky.hour >= 20.5 || G.sky.hour < 6 || wet(), GRASS = { get x() { return (abed() ? STALLED : OUT_).x; }, get z() { return (abed() ? STALLED : OUT_).z; }, get yaw() { return (abed() ? STALLED : OUT_).yaw; } };
+const wet = () => !!(G.weather && G.weather.now.rain > 0.15), abed = () => G.sky.hour >= 20.5 || G.sky.hour < 6 || wet(), GRASS = { get x() { return (abed() ? STALLED : OUT_).x; }, get z() { return (abed() ? STALLED : OUT_).z; }, get yaw() { return (abed() ? STALLED : OUT_).yaw; } };
 const step = Ride.sync; Ride.sync = function () { step.call(this); tickHodge(); };
 const update = Ride.update; Ride.update = function (dt) { update.call(this, dt); watch(dt); };
 
@@ -121,12 +122,12 @@ function watch(dt) {
     if (had()) { if (H.stage !== 'kept') H.keep(); const q = done() ? GRASS : BY; H.put(q.x, q.z, q.yaw); if (woke() && !Fort.broken) Fort.ruin(); }
     /* the stone awake and her still out: the wind it woke has not been put back in it */
     else if (ran()) { Fort.ruin(); H.stage = 'had'; H.path = []; H.lane = null; H.put(...WAITS); m.act = 'stand'; }
-    else if (sat('hodge:woke')) { Fort.ruin(); H.stage = 'free'; H.off_ = 0; H.path = []; H.lane = null; }
+    else if (sat('hodge:woke')) { Fort.ruin(); H.stage = 'free'; H.off_ = 0; H.path = []; H.lane = null; H.ran_ = 0; if (T.bolt) { const [x, z] = NODES.b0; H.put(x, z, Math.atan2(x - STONE.x, z - STONE.z)); H.start(); } } T.bolt = false;
   }
   /* she goes back to the camp when nobody is by to see it, or is walked there by him */
   if (done() && had() && !T.busy && !(H.want) && Math.hypot(m.pos.x - GRASS.x, m.pos.z - GRASS.z) > 2 && !near) H.put(GRASS.x, GRASS.z, GRASS.yaw);
   /* ridden to him, or stood by him with you beside: she is his again. Left out there by herself, she goes to him */
-  if (H.lent() && !T.busy && T.folk) { const f = T.folk, on = Ride.phase === 'on', dh = Math.hypot(m.pos.x - f.pos.x, m.pos.z - f.pos.z); if ((on && dh < 7.5) || (!Ride.phase && dh < 9 && p.dist(f) < 5)) H.rein(); else if (!Ride.phase && m.dist(p) > 60 && dh > 9 && !onScreen(m.pos.x, m.pos.y, m.pos.z)) H.put(...WAITS); }
+  if (H.lent() && !T.busy && T.folk) { const f = T.folk, on = Ride.phase === 'on', dh = Math.hypot(m.pos.x - f.pos.x, m.pos.z - f.pos.z); if ((on && dh < 7.5) || (!Ride.phase && dh < 10 && p.dist(m) < 7)) H.rein(); else if (!Ride.phase && m.dist(p) > 60 && dh > 10 && !onScreen(m.pos.x, m.pos.y, m.pos.z)) H.put(...WAITS); }
   T.near = near; if (!had() && begun() && m.dist(p) < 90) T.secs += dt;
 }
 G.on('hareFled', () => { if (begun() && !had()) T.runs++; });
@@ -134,7 +135,7 @@ G.on('hareSlipped', () => { if (begun() && !had()) T.slipped = true; });
 G.on('hareCornered', () => { T.slipped = false; });
 /* the wind awake: why she goes, and what to do about it, said across to you before she has gone. Then she is had, and lets you up */
 G.on('hareFree', () => { if (ours() && !had()) call(CALLS.fright); });
-G.on('hareHad', () => { if (ours() && lent()) { sit('hodge:ran'); call(CALLS.had); G.emit('save'); } });
+G.on('hareHad', () => { if (ours() && lent()) { sit('hodge:ran'); call(CALLS.had); const f = T.folk; if (f && !onScreen(f.pos.x, f.pos.y, f.pos.z) && !onScreen(SPOT.horn.x, heightAt(SPOT.horn.x, SPOT.horn.z), SPOT.horn.z)) f.settle(); G.emit('save'); } });
 G.on('hareHome', () => { if (ours()) G.emit('note', TURNS_HOME); });
 /* what the stone has given it has given, whether she was had by then or not */
 G.on('earned', (k) => { if (k === 'gaoth:sprint' && G.zone === 'vale' && Fort.on && ours()) { sit('hodge:woke'); G.emit('save'); } });
@@ -144,7 +145,7 @@ G.on('hareRein', () => {
   if (stage(Q) < 20 && !woke() && begun()) setStage(Q, 20); G.control = false; fadeTo(1, 0.45);
   after(0.55, () => {
     const p = G.player, H = hunt(); for (const g in GATES) if (!Fort.broken) Fort.set(g, true);
-    if (Ride.phase) Ride.off(); H.put(BY.x, BY.z, BY.yaw); const [x, z, yaw] = YOU; p.pos.set(x, heightAt(x, z), z); p.vel.set(0, 0, 0); p.yaw = yaw; G.cam.yaw = yaw; G.cam.pitch = -0.12; T.folk.come = 0; T.folk.settle();
+    if (Ride.phase) Ride.off(); H.put(BY.x, BY.z, BY.yaw); const [x, z, yaw] = woke() ? BESIDE : YOU; p.pos.set(x, heightAt(x, z), z); p.vel.set(0, 0, 0); p.yaw = yaw; G.cam.yaw = yaw; G.cam.pitch = -0.12; T.folk.come = 0; T.folk.settle();
     T.near = true; G.control = true; fadeTo(0, 0.7); T.busy = false; G.emit('save');
   });
 });
@@ -159,7 +160,7 @@ const OUT = STONE.yaw + PI, [sx, sz] = face(0.64, -0.42), [hx, hz] = face(1.35, 
 const lean = (P, A, e, h, hy) => { const b = Math.sin(A.t * 1.05), y = h + 0.12; A.f0.set(0.13, h + 0.085, -0.52); A.f1.set(-0.12, h + 0.09, -0.9); P.lean = -0.13 * e + 0.012 * b; P.crouch = 0; P.curl = 0.1 * e; return hy + (y - hy) * e; };
 /* a forearm on the knee that is up, the other hand on the grass */
 const idle = (P, t, c) => { P.rw = 1; P.rh.set(0.16, 1.24 + c.dy, -0.42); P.rd.set(-0.5, -0.1, -0.8); P.lw = 1; P.lh.set(-0.3, 0.95 + c.dy, -0.02); P.head = -0.04 + 0.03 * Math.sin(t * 0.4); };
-const YOU = [-902.5, -317.3, 0.08], WAITS = [GAP.side[0] + 3.4, GAP.side[1] - 1.2, -PI / 2];
+const YOU = [-902.5, -317.3, 0.08], BESIDE = [-904.2, -319.8, -0.28] /* the stone woken already: nearer to him than to it, which has no more to give */, WAITS = [-938.5, -329, -PI / 2];
 /* the way he walks between the stone and the camp: by the wall gate, round the house, out at the gap, and out of the pen where the wind has laid the hurdles flat */
 const IN_ = [NODES.g0, NODES.g1, NODES.g2, middle('wall')], WAYIN = [[-804.2, -302.2], [-812.5, -299.4], [-833, -294.5], [-853.7, -294.5], [-853.7, -300], NODES.p0, NODES.c0, ...IN_], WAYOUT = WAYIN.slice().reverse();
 const SPOT = {
@@ -169,6 +170,8 @@ const SPOT = {
   neck: { x: BY.x - 0.66, z: BY.z + 0.86, yaw: -PI / 2 - 0.12, does: 'nuzzle', turns: false },
   /* on the shoulder of the bank over the stone, where all of it is to be seen, and he from it */
   bank: { x: -901.1, z: -307.6, get yaw() { return Math.atan2(-(STONE.x + 901.1), -(STONE.z + 307.6)); }, does: 'hands', by: [NODES.c0, ...IN_.slice(0, 3), [-898, -309.6]] },
+  /* out by the horn of the bank, in the open field, to have her brought to him */
+  horn: { x: -934.5, z: -326.5, yaw: PI / 2, does: 'hands', by: [...IN_.slice(-1), NODES.b0, NODES.w, NODES.s4, NODES.o5, NODES.o6, NODES.o7, NODES.h1] },
   strap: { x: hx, z: hz, yaw: OUT + 0.5, does: 'strap' },
 };
 /* by the camp's own metres (`u` east, `w` south of TENT) */
@@ -204,14 +207,15 @@ G.on('hareCornered', () => { const f = T.folk; if (f && ours() && begun() && !on
 function where(f) {
   if (struck(f) && f.spot) return f.spot.seat === undefined ? f.spot : SPOT.up; return (f.spot = place(f));
 }
+const GLAD = ['seen', 'legs', 'caught', 'letters', 'fine'];
 function place(f) {
   if (done() && !T.near) f.lately = false; if (done() && !f.lately) return byHour(G.sky.hour);
-  if (had()) { f.lately = true; return woke() && sat('hodge:thanked') ? SPOT.strap : SPOT.neck; }
-  f.lately = false; const H = hunt(); if (H && H.m && (H.stage === 'lying' || H.stage === 'free')) { if (begun() || H.stage === 'free') return SPOT.bank; } if (begun() || lent()) return SPOT.gap;
+  if (had()) { f.lately = true; return woke() && sat('hodge:thanked') && !(Talk.id === 'hodge' && GLAD.includes(Talk.nid)) /* the strap can wait */ ? SPOT.strap : SPOT.neck; }
+  f.lately = false; const H = hunt(); if (H && H.m && ((H.stage === 'lying' && begun()) || H.stage === 'free')) return SPOT.bank; if (lent()) return SPOT.horn; if (begun()) return SPOT.gap;
   return sat('hodge:bread') && Talk.id === 'hodge' ? SPOT.up : SPOT.stone;
 }
 /* his face for each line (game/talkmood.js): he is a cheerful man */
-LINE_MOOD.hodge = { '*': 'pleased', seen: 'noticing', legs: 'amused', caught: 'amused', first: 'heed', bag: 'amused', wait: 'amused', does: 'calm', go: 'heed', still: 'amused', ahead: 'noticing', woke: 'noticing', ran: 'amused', hand: 'heed', ride: 'amused', fireout: 'sad', chair: 'amused' };
+LINE_MOOD.hodge = { '*': 'pleased', seen: 'noticing', legs: 'amused', caught: 'pleased', first: 'heed', bag: 'amused', wait: 'amused', does: 'calm', go: 'heed', still: 'amused', ahead: 'noticing', woke: 'noticing', ran: 'amused', hand: 'heed', ride: 'amused', fireout: 'sad', chair: 'amused' };
 /* what is told in italics, done */
 function during(n, c, f) {
   if (n !== 'hand') c.felt = null; f.face = null;
