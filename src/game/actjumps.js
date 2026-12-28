@@ -1,5 +1,5 @@
-// The jump-ins of the first act joined end to end (Session 3700; game/act-one.js), handed to game/jumps.js as rows. They alone set the
-// world's flag `act`, on save rows of their own: the ordinary game never does. Each is the one before it, taken a step further by
+// The jump-ins of the first act joined end to end (Session 3700; game/act-one.js), handed to game/jumps.js as rows. They begin the act
+// as the title's New Game does (`begin`; Session 3898), on save rows of their own. Each is the one before it, taken a step further by
 // the game's own steps (`Steps`), so that a link's save is the save of somebody who came all the way.
 import { S, setFlag, give, take, earn } from './state.js';
 import { setStage, chooseSigil } from './quests.js';

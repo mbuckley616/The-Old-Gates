@@ -923,15 +923,16 @@ BUILD.death = () => {
 };
 
 BUILD.ending = () => {
-  const el = sheet('pn-ending'), ledger = h('div', 'pn-ledger');
-  const over = !!(G.act && G.act.done);   /* the first act walked to its end (game/act-one.js; Session 3799). Its words are a stand-in */
-  add(el, h('div', 'pn-h pn-c', over ? 'The First Act' : 'The Road North'), orn('☙'),
-    add(h('div', 'pn-text pn-c'), h('p', null, over ? 'Here the first act ends. The second begins at the gatehouse, with Captain Brynn and the Vault of the Tide. It is not built yet.' : 'Here the telling pauses. The road to Ironhaven is not yet built.'), h('p', null, over ? 'The vale, the Deepwood and Ironhaven are yours to keep walking, and the gate’s three stones with them.' : 'Ashenmoor, the vale and the North Door are yours to keep walking.')),
+  const el = sheet('pn-ending'), ledger = h('div', 'pn-ledger'), title = h('div', 'pn-h pn-c'), said = h('p'), more = h('p');
+  add(el, title, orn('☙'), add(h('div', 'pn-text pn-c'), said, more),
     ledger, add(h('div', 'pn-sheetfoot'), btn('pn-btn pn-hot', 'Keep wandering', closePanel)));
   return {
     el,
     show() {
-      const c = S.c, w = S.w;
+      const c = S.c, w = S.w, over = !!(G.act && G.act.done);   /* the first act walked to its end (game/act-one.js; Session 3799), asked each time: a save of the older road may be taken up in the same sitting (Session 3898). Its words are a stand-in */
+      title.textContent = over ? 'The First Act' : 'The Road North';
+      said.textContent = over ? 'Here the first act ends. The second begins at the gatehouse, with Captain Brynn and the Vault of the Tide. It is not open yet.' : 'Here the telling pauses. The road to Ironhaven is not yet built.';
+      more.textContent = over ? 'The vale, the Deepwood and Ironhaven are yours to keep walking, and the gate’s three stones with them.' : 'Ashenmoor, the vale and the North Door are yours to keep walking.';
       clear(ledger);
       for (const [k, v] of [['Days passed', w.day], ['Enemies killed', c.kills], ['Deaths', c.deaths], ['Level', c.level]]) add(ledger, dv(k, v == null ? 0 : v));
       add(ledger, h('p', 'pn-fate', w.sigil === 'seal' ? 'The ring was mended.' : w.sigil === 'tear' ? 'The ring was opened.' : 'The ring was left as it was.'));
