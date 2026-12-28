@@ -146,9 +146,9 @@ export const Town = {
       spots: [{ id: 'sea:town:bell', x: ROPE[0], z: ROPE[2], y: BY - 4.2, r: 2.3, label: 'Ring the bell', when: () => here() && G.t - this.rang > 4, act: () => this.ring() }, { id: 'sea:town:tie', x: px, z: pz, y: CAMP.quay, r: 3.2, label: 'Tie up the ship', when: () => here() && this.canTie(), act: () => this.moor() }] });
     /* the old stone at the top, on its level round: skating (game/earned.js). Its own look is one design for all of them, to come */
     /* they gather as the tower is climbed; the stone is asleep until they have; and they follow whoever takes its gift home over the water. A few lie along the swim in */
-    this.dead = SeaDead.lay({ id: 'town', at: THINGS.town, n: 26, ring: [11, 19], first: 5, top: STONE.y, run: 420, strays: [[4, 168], [-9, 128], [3, 92], [-14, 58]].map(([u, v]) => at(u, v)), host: HOST.map(([u, v]) => at(u, v)).filter(([x, z]) => !Zones.sea.blocked(x, -0.6, z, 0.7)) /* (none in a rock: world/seatown-ring.js) */, home: { x: CAMP.x, z: CAMP.z, r: 18 } });
+    this.dead = SeaDead.lay({ id: 'town', at: THINGS.town, n: 26, ring: [11, 19], first: 5, top: STONE.y, run: 420, strays: [[4, 168], [-9, 128], [3, 92], [-14, 58]].map(([u, v]) => at(u, v)), host: HOST.map(([u, v]) => at(u, v)), home: { x: CAMP.x, z: CAMP.z, r: 18 } });
     this.dead.lure = new Lure(this.dead);
-    Roofs.build(g, (u, off) => { const [x, z] = at(u, mid(u) + off); return [x, bedAt(x, z), z]; }, { on: here, zone: Zones.sea });
+    Roofs.build(g, (u, off) => { const [x, z] = at(u, mid(u) + off); return [x, bedAt(x, z), z]; }, { on: here, zone: Zones.sea, sunk, raise: RAISE });
     this.stone = earnStone({ id: 'stone:spire', zone: 'sea', x: STONE.x, z: STONE.z, y: STONE.y, yaw: LEANS + Math.PI / 2, move: 'uisce:sprint', size: 3.9, parent: g, off: () => !here(), when: () => this.dead.gathered() || this.dead.lure.holds(), then: () => this.dead.woke() }); this.line();
     this.chests = (G.chests || []).filter((q) => /^sea-town/.test(q.def.id)); for (const l of Zones.sea.grid.values()) for (const it of l) if (it.id >= n && !this.boxes.includes(it)) this.boxes.push(it);
     (Zones.sea.landings || (Zones.sea.landings = [])).push(...[[0, 0, 4], [...at(1.5, 9), 7], [...at(-7.7, 6), 4], [...at(CAMP.u - 7.1, CAMP.v - 5), 9], ...HALTS.map(([u, v]) => [...at(u, v), 4])].map(([x, z, r]) => ({ x, z, r, wide: r, town: true })));   /* the room at the tower's foot, the fallen wall the porch's steps, and the rock's landing with its slip: out of the water onto them */
@@ -176,6 +176,7 @@ export const Town = {
 
   /* ---- tied up */
   get ship() { return G.crossing && G.crossing.sail; },
+  get berth() { return at(...BERTH); },
   canTie() { const s = this.ship; if (!s || this.tied || s.set || s.v > 2.5) return false; const u = s.x * DX + s.z * DZ, v = -s.x * DZ + s.z * DX; return u < FACE + 1 && Math.hypot(u - BERTH[0], v - BERTH[1]) < REACH; },
   moor() { this.tied = true; this.tie = 0; say('town_rope', G.player.pos, 0.9); const s = this.ship; this.way = Math.abs(angDelta(s.yaw, Math.atan2(DZ, -DX))) < Math.PI / 2 ? Math.atan2(DZ, -DX) : Math.atan2(-DZ, DX); },
   haul(dt) {

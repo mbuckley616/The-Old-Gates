@@ -399,9 +399,10 @@ Which line opens: The first time → `first`; You come back, and the stone has n
 
 > That’s a good ship. There’s nowhere to lie her over there, it’s all rocks at the foot. Leave her here and swim it, by day. There are drowned men in there, and they’re worse after dark. They’ll still get up for a bell, that lot.
 >
-> You can’t have the boat.
+> You can’t have the boat. You can have the bunk. I sleep in the chair, in case.
 
 - “Why can’t I have the boat?” → `boat`
+- “I’ll take the bunk.” → you lie down in it, and it is yours to sleep in from now on. *(Her last two sentences, and this answer: drafts of Session 3944.)*
 - “Farewell.” → ends
 
 **`boat`** · You asked about the boat.
