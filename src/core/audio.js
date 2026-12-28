@@ -17,7 +17,7 @@ import { strike, vault, warm, record, recorded } from './piano.js';
 import { lifeSounds } from './lifesounds.js';
 import { rideSounds } from './ridesounds.js';
 import { shipSounds, buildHull, toneHull } from './shipsounds.js';   /* (Session 3698) */
-import { vaultSounds, buildTide, toneTide, buildHum } from './vaultsounds.js';   /* the Vault of the Tide (Session 3619) */
+import { vaultSounds, buildTide, toneTide, buildHum, buildGateHum } from './vaultsounds.js';   /* the Vault of the Tide (Session 3619) */
 import { SCORES } from './scores.js';
 import { Battle } from './battle.js';   /* the battle music: five written pieces on an orchestra (Session 3450) */
 import { PIECE_KEYS } from './battle-scores.js';
@@ -1171,6 +1171,7 @@ const HELD = {
   tide:   { level: 0.3, wet: 0.3, fade: 0.6, build: buildVaultTide, tone: toneTide },   /* the Vault’s water going or coming, and its falls (Session 3619) */
   fallwater: { level: 0.16, wet: 0.35, fade: 0.6, build: buildVaultTide, tone: toneTide },
   bellhum: { level: 0.05, wet: 0.5, fade: 0.9, build: (root, L) => buildHum(root, L, { gainTo, tones: (list, to) => list.map(([f, k]) => { const o = ctx.createOscillator(); o.frequency.value = f; o.connect(gainTo(k, to)); o.start(); return o; }) }), tone: () => {} },   /* (Session 3619) */
+  gatehum: { level: 0.1, wet: 0.5, fade: 0.9, build: (root, L) => buildGateHum(root, L, { gainTo, biq, loopSrc, NOISE, tones: (list, to) => list.map(([f, k]) => { const o = ctx.createOscillator(); o.frequency.value = f; o.connect(gainTo(k, to)); o.start(); return o; }) }), tone: () => {} },   /* (water's great gate; Session 3833) */
   glide:  { level: 0.09, wet: 0.08, fade: 0.3, build: buildGlide, tone: toneGlide },
   hull:   { level: 0.2, wet: 0.08, fade: 0.4, build: (root, L) => buildHull(root, L, { biq, gainTo, loopSrc, lfo, NOISE }), tone: toneHull },   /* the water along a ship's side, on her test links (Session 3698) */
   skate:  { level: 0.075, wet: 0.05, fade: 0.08, build: buildSkate, tone: toneSkate },   /* a blade on ice, and the dark worn as a cloak: the schools' test links alone (Session 3602) */

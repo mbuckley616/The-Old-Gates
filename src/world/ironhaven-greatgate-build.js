@@ -9,7 +9,8 @@ const PI = Math.PI;
 const PALE = [0xc2bead, 0xbab6a6, 0xb2af9f, 0xaba899, 0xa5a294], DARK = 0x23282a;
 /* `F`: the frame, its zero the middle of the slit's foot. `o`: rings [r0, r1, d, deep, from, to, gone], in metres and radians */
 export function greatGate(F, o) {
-  const S = new Stone(o.seed || 3712, o.lit || 1), W = new Script(), solid = [], cy = o.cy, z = o.z || 1, G = o.glyph || 0.5, P = o.power || 1;
+  const leaves = o.part === undefined ? null : [0, 1].map((e) => ({ S: new Stone((o.seed || 3712) + 1 + e, o.lit || 1), W: new Script() }));   /* `part`: under this height the spine is two leaves of their own, [toward −u, toward +u] (Session 3833) */
+  const S = new Stone(o.seed || 3712, o.lit || 1), W = new Script(), X = W, solid = [], cy = o.cy, z = o.z || 1, G = o.glyph || 0.5, P = o.power || 1;
   /* the rings */
   o.rings.forEach(([r0, r1, d0, deep, a0, a1, gone], i) => {
     const mid = (r0 + r1) / 2, th = r1 - r0, c = th * 0.15, k0 = P * (o.fade ? o.fade[i] : 1), e = Math.min(0.5, th * 0.09), at = (s, r, d) => { const a = PI - s / mid; return F(Math.cos(a) * r, cy + Math.sin(a) * r, d); };
@@ -28,19 +29,20 @@ export function greatGate(F, o) {
   /* the spine: a pair of tall slabs and a lower pair outside them, their heads broken off aslant */
   o.slabs.forEach(([u0, u1, d0, deep, y0, y1, side], i) => {
     const w = u1 - u0, H = y1 - y0, lean = 0.1, at = (s, r, d) => { const k = 1 - lean * s / H, top = s > H - 0.01 ? (r - 0.5) * w * 0.55 * (i % 2 ? -1 : 1) : 0; return F(side * (u0 + r * w * k), y0 + s + top, d + (d > d0 + 1 ? 0 : s * 0.018)); };
-    const e = 0.09, c = o.wide ? 0.18 : 0.16; S.ink(PALE[i > 1 ? 1 : 0]);
-    S.sweep(at, 0, H, 4.6 * z, [[0, d0 + deep, 0.45], [0, d0 + 0.5, 0.6], [e, d0], [0.5 - c, d0], [0.5 - c + 0.02, d0 + 0.4, 0.7], [0.5 + c - 0.02, d0 + 0.4, 0.72], [0.5 + c, d0, 0.7], [1 - e, d0], [1, d0 + 0.5, 0.95], [1, d0 + deep, 0.85], [0, d0 + deep, 0.6]], { jit: 0.02, fine: 1, each(k, s0, s1, jr, jd) {
+    const e = 0.09, c = o.wide ? 0.18 : 0.16, cutAt = leaves ? o.part - y0 : 0, runs = leaves ? [[S, W, cutAt, H], [leaves[side > 0 ? 1 : 0].S, leaves[side > 0 ? 1 : 0].W, 0, cutAt]] : [[S, W, 0, H]];
+    for (const [S, W, h0, h1] of runs) { S.ink(PALE[i > 1 ? 1 : 0]);
+    S.sweep(at, h0, h1, 4.6 * z, [[0, d0 + deep, 0.45], [0, d0 + 0.5, 0.6], [e, d0], [0.5 - c, d0], [0.5 - c + 0.02, d0 + 0.4, 0.7], [0.5 + c - 0.02, d0 + 0.4, 0.72], [0.5 + c, d0, 0.7], [1 - e, d0], [1, d0 + 0.5, 0.95], [1, d0 + deep, 0.85], [0, d0 + deep, 0.6]], { jit: 0.02, fine: 1, each(k, s0, s1, jr, jd) {
       const on = (r, h, d) => (s, q) => at(Math.min(s, H - 0.02), r + q * h / w + jr, d + jd), op = { step: 2.4 * z, from: 900 + i * 77 }; W.lane = 50 + i * 9;
       W.strip(on(0.5, (c - 0.03) * w, d0 + 0.37), s0, s1, (c - 0.03) * w, G, P, op);
       for (const r of [e + 0.4 * z / w]) W.strip(on(r, 0.08 * z, d0 - 0.03), s0, s1, 0.08 * z, 0, P, op);
     } });
     /* and on its outer side, which is what one sees who comes from there */
-    W.lane3((s, q) => at(Math.min(s, H - 1.5), 1 + 0.05 / w + 0.012, d0 + deep * 0.36 + q * 0.7 * z), 2, H - 1.6, 0.7 * z, G, P * (o.side || 0.7), { step: 5 });
+    W.lane3((s, q) => at(Math.min(s, H - 1.5), 1 + 0.05 / w + 0.012, d0 + deep * 0.36 + q * 0.7 * z), Math.max(2, h0), Math.min(H - 1.6, h1), 0.7 * z, G, P * (o.side || 0.7), { step: 5 }); }
     const m = (u0 + u1) / 2 * side; solid.push([m, y0 + H / 2, d0 + deep / 2, w / 2, H / 2, deep / 2]);
   });
   /* within the slit: its two sides carry the writing in, and it goes into the dark */
   const L = o.slit; S.ink(DARK, 2).block(F, -L.hw - 0.4, L.hw + 0.4, L.y0 - 1, o.slabs[1][5] - 6, L.deep, L.deep + 1);
-  if (!L.shut) for (const s of [-1, 1]) { W.lane3((y, w) => F(s * (L.hw - 0.05), y, L.deep * 0.33 + w * 0.8 * z), L.y0 + 0.4, L.y1, 0.8 * z, G * 0.8, P * 1.2, { step: 3 }); W.strip((y, w) => F(s * (L.hw - 0.05), y, L.deep * 0.72 + w * 0.12), L.y0 + 0.4, L.y1, 0.12, 0, P * 0.9, { step: 3 }); }
+  if (!L.shut) for (const s of [-1, 1]) for (const [W, a0, a1] of leaves ? [[leaves[s > 0 ? 1 : 0].W, L.y0 + 0.4, o.part], [X, o.part, L.y1]] : [[X, L.y0 + 0.4, L.y1]]) { W.lane3((y, w) => F(s * (L.hw - 0.05), y, L.deep * 0.33 + w * 0.8 * z), a0, a1, 0.8 * z, G * 0.8, P * 1.2, { step: 3 }); W.strip((y, w) => F(s * (L.hw - 0.05), y, L.deep * 0.72 + w * 0.12), a0, a1, 0.12, 0, P * 0.9, { step: 3 }); }
   /* the stone over the slit, and the round sign on it */
   { const g = o.sign, hw = L.hw + 0.9 * z; S.ink(PALE[0]).block(F, -hw, hw, L.y1, g.y + g.r * 1.9, 0.9 * z, 4 * z);
     const f = 0.35 * z, ring = (r, h, size, str) => W.strip((s, w) => { const a = s / r; return F(Math.cos(a) * (r + w * h), g.y + Math.sin(a) * (r + w * h), -f); }, 0, PI * 2 * r, h, size, str, { step: 0.7 * z });
@@ -53,7 +55,7 @@ export function greatGate(F, o) {
     for (let k = 0; k < 3; k++) { const y = g.y + g.r * (1.36 + k * 0.24), w = hw * 0.8; W.strip((s, q) => F(-w + s, y + Math.sin(s / w * PI) * g.r * 0.09 + q * 0.1 * z, 0.9 * z - 0.05), 0, w * 2, 0.1 * z, 0, P * 1.4, { step: 0.3 * z }); }
     if (L.shaft) W.lane3((y, w) => F(w * L.hw * 0.45, y, L.deep - 0.1), g.y + g.r * 2, o.slabs[1][5] - 7, L.hw * 0.45, G * 0.8, P * 1.1);
   }
-  return { S, W, solid };
+  return { S, W, solid, leaves };
 }
 /* an upright band of a ring, made solid: in columns, each in as many lengths as the stone has there (a break in it is a break),
    and a floor along whatever of it faces up. `out(a)`: is it broken away at an angle from the right. `low`: where its foot is */

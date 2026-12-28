@@ -14,12 +14,13 @@ import { G, say } from '../game/ctx.js';
 import { S, setFlag, flag, give, count } from '../game/state.js';
 import { T, curve } from './ironhaven-vault-plan.js';
 import * as PLAN from './ironhaven-vault-plan.js';
-import { ID, level, since, isIn, moving, ringTide } from './ironhaven-vault-tide.js';
+import { ID, level, since, isIn } from './ironhaven-vault-tide.js';
 import { VAULT_U } from './ironhaven-vault-stone.js';
 import { WATER_U } from './ironhaven-vault-water.js';
 import { basin, spot, AT, DEEP_U, iceShut, showIce, ICE_U } from './ironhaven-vault-basin.js';
 import { hunter, boss, slain, calmDown, BOSS, LAIR, SEEN, h } from './ironhaven-vault-hunter.js';
-import { homeward, setOff, pull, home } from './ironhaven-vault-home.js';
+import { homeward, pull, home } from './ironhaven-vault-home.js';
+import { iceGone } from './ironhaven-greatgate-wake.js';
 import { RELIEF_U } from './ironhaven-vault-relief.js';
 import { YARD } from '../actors/ice.js';
 import { clamp, damp, lerp } from '../core/util.js';
@@ -72,17 +73,12 @@ function wire(Z) {
 }
 
 let thaw = 0, runT = 0; const _v = new THREE.Vector3();
-function read() {
-  setFlag('vault_carving'); say('ic_sing', G.player.pos, 0.5); G.cam.shake(0.12); if (moving()) return;
-  setOff(); ringTide(); VAULT_U.uRing.value = 1; say('vault_bell_great', null, 0.7); G.emit('save');
-}
 export const DEEPS = {
   id: 'deep', replaces: ['deep'], pale: false, last: deepY,
   build(k) {
-    YARD[BOSS] = { x: D.x, z: D.z, go: 15.4 }; basin(k); water(k); wire(k.zone); thaw = slain() ? 1 : 0; const [cx, cz] = spot(AT.carving, 20.6), [bx, bz] = spot(AT.chest + 0.022, 20.9);
+    YARD[BOSS] = { x: D.x, z: D.z, go: 15.4 }; basin(k); water(k); wire(k.zone); const [bx, bz] = spot(AT.chest, 20.7);
     return {
       chests: [{ id: 'vault:deep', x: bx, z: bz, y: D.y, yaw: -AT.chest + Math.PI, tier: 3, reach: 3 }],
-      spots: [{ id: 'vault:carving', x: cx, z: cz, y: D.y, r: 2.6, label: 'Look at the carving', when: () => slain() && thaw > 0.9 && bare() && !moving(), act: read }],
     };
   },
   struck(b) { if (b.id === 'great' && !flag('vault_deep')) { setFlag('vault_deep'); G.emit('save'); } },
@@ -98,17 +94,17 @@ export const DEEPS = {
   ask(p, dt) {
     if (dt > 0) hunter(p, dt, deepY(), bare()); homeward(p, dt);
     { const [x, z] = spot(AT.carving, 21.2); RELIEF_U.uNear.value = damp(RELIEF_U.uNear.value, p.pos.y < D.y + 6 ? clamp((11 - Math.hypot(p.pos.x - x, p.pos.z - z)) / 8, 0, 1) : 0, 2, dt); }   /* the carving wakes as one comes to it */
-    const dead = slain(); thaw = dead ? Math.min(1, thaw + dt / 5) : 0; const f = boss(); if (f && !f.gone && f.anim.grow > 0.5) { f.anim.heart(_v); U.uBoss.value.set(_v.x, _v.y, _v.z, lerp(1, 0.62 + 0.38 * Math.sin(G.t * 1.75), clamp(h.lie, 0, 1)));   /* (lying there it breathes, 3.6 s a breath, and that is what is seen of it from the great bell) */ } else U.uBoss.value.w = 0; iceShut(thaw < 0.7); showIce(1 - thaw);
+    thaw = iceGone(); const f = boss(); if (f && !f.gone && f.anim.grow > 0.5) { f.anim.heart(_v); U.uBoss.value.set(_v.x, _v.y, _v.z, lerp(1, 0.62 + 0.38 * Math.sin(G.t * 1.75), clamp(h.lie, 0, 1)));   /* (lying there it breathes, 3.6 s a breath, and that is what is seen of it from the great bell) */ } else U.uBoss.value.w = 0; iceShut(thaw < 0.7); showIce(1 - thaw);   /* (it goes as the gate is reached: ironhaven-greatgate-wake.js) */
   },
   get foes() { return [{ id: BOSS, kind: 'ice', x: LAIR.x, z: LAIR.z, y: D.y, yaw: LAIR.yaw }]; },
   jumps: ({ seasoned, S: s }) => {
     const row = (name, what, tell, at, y, into, setup) => ({ name: 'The Vault of the Tide: ' + name, what, hour: 12, zone: ID, say: tell, at, y, setup() { seasoned(); calmDown(); home.on = false; s.w.tide = { in: into, at: -1e9 }; if (setup) setup(); for (const id of ['hunting_bow', 'old_staff']) if (!count(id)) give(id, 1, true); const n = 60 - count('arrow'); if (n > 0) give('arrow', n, true); } }), empty = () => { s.w.flags.vault_deep = true; };
-    const [fx, fz] = spot(D.ramp.a + D.ramp.run / 20 + 0.09, 19.6), [cx, cz] = spot(AT.carving, 17.4);
+    const [fx, fz] = spot(D.ramp.a + D.ramp.run / 20 + 0.09, 19.6), [cx, cz] = spot(AT.gate, 13);
     return {
       'ironhaven-vault-pale': row('what swims in it', 'You are in the water, in the middle of the great hall, with fifty metres of it under you. Something down there gives a light. Stay in, and in about a quarter of a minute it comes up: first the light, then its shape beneath your feet, then it strikes where you are. Keep swimming and it misses. Get out and it leaves you alone.', 'Stay in the water. When it goes for you, swim.', [13, -34, 2.4], 56.75, true, () => { h.swum = 32; }),
       'ironhaven-vault-great': row('the great bell', 'Beside the great bell, at the end of the high bridge. Strike it and all the water goes, the last deep pool as well, and what was swimming in it is left lying on the bottom.', 'Strike the bell, and watch the round pool.', [-3.2, -57.4, -2.6], 74, true),
-      'ironhaven-vault-deep': row('the fight in the deep', 'At the bottom of the last pool, with the water gone. The creature of ice lies in the middle. It gets up when you come near. Where it charges, the wet floor freezes, and you slide on it.', 'Go to it.', [fx, fz, Math.atan2(-(D.x - fx), -(D.z - fz))], D.y, false, empty),
-      'ironhaven-vault-home': row('the tide takes you home', 'The creature is beaten. Before you is the last carving, and a chest. Look at the carving and the water comes in, and carries you up through the whole hall to where you began.', 'Open the chest, then look at the carving. Then let the water take you.', [cx, cz, -AT.carving], D.y, false, () => { empty(); s.w.dead[BOSS] = true; }),
+      'ironhaven-vault-deep': row('the fight in the deep', 'At the bottom of the last pool, with the water gone. The creature of ice lies in the middle. It gets up when you come near. Where it charges, the wet floor freezes, and you slide on it. When it falls, the great gate behind it wakes.', 'Go to it.', [fx, fz, Math.atan2(-(D.x - fx), -(D.z - fz))], D.y, false, empty),
+      'ironhaven-vault-home': row('the tide takes you home', 'The creature is beaten, and water’s great gate stands open before you, with a chest by its steps. Walk into the light. It gives you what it has, and then the water comes in, and carries you up through the whole hall to where you began.', 'Open the chest, then walk into the light. Then let the water take you.', [cx, cz, -AT.gate], D.y, false, () => { empty(); s.w.dead[BOSS] = true; }),
     };
   },
 };
