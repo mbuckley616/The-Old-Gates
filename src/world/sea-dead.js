@@ -47,7 +47,7 @@ function ring(x, z, r = 0.8, n = 12) { const s = G.fx && G.fx.soft; if (!s || G.
 function spray(x, z, n = 10, up = 3) { const s = G.fx && G.fx.soft; if (!s || G.noDraw) return; const y = Swell.at(x, z); for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = 0.4 + Math.random() * 1.2; s.emit(x + Math.cos(a) * 0.3, y, z + Math.sin(a) * 0.3, Math.cos(a) * v, up * (0.4 + Math.random() * 0.6), Math.sin(a) * v, 0.6 + Math.random() * 0.4, 0.09, 0.82, 0.88, 0.9, 0.5, 9, 0.6, 0.1); } }
 const turn = (b, x, y, z) => b.quaternion.setFromEuler(_e.set(x, y, z));
 /* the look of one: treading water, its head thrown back at whoever is over it, its arms up out of it */
-function pose(b, dt, p, mad) {
+export function pose(b, dt, p, mad) {
   const B = b.rig.bones, t = (b.ph += dt * (mad ? 1.9 : 1) * b.k), dx = p.x - b.x, dz = p.z - b.z, d = Math.hypot(dx, dz), y = b.y + 1.5, el = clamp(Math.atan2(p.y + 1.2 - y, Math.max(0.6, d)), -0.2, 1.25);
   b.yaw = dampAngle(b.yaw, Math.atan2(-dx, -dz), 3.5, dt);
   const tip = b.tip || 0, rear = b.rear || 0, grab = b.grab || 0, high = clamp(0.55 + el * 0.4, 0.4, 1), reach = mad ? 0.5 : 0.24, a = Math.sin(t * 1.7), c = Math.sin(t * 1.3 + 2);
@@ -177,7 +177,7 @@ class Drowned {
       const dx = p.pos.x - h.x, dz = p.pos.z - h.z, off = Math.hypot(dx, dz); h.yaw = h.ear ? h.to : Math.atan2(-dx, -dz);
       if (run && on && low && !this.afloat /* (these are drawn many at once and cannot be struck: they leave a swimmer to those who can; Session 3920) */ && off < CROWD.near && off > 0.7) { const m = CROWD.swim * dt, nx = h.x + dx / off * m, nz = h.z + dz / off * m; if (Math.hypot(nx - h.hx, nz - h.hz) < CROWD.leash) { h.x = nx; h.z = nz; } }
       if (run && on && low && !this.afloat && h.up > 0.6 && !h.ear && off < HANDS.reach + 0.2 && G.t - this.had > CROWD.every && !p.rapt) { this.grip(p, CROWD.harm, RUN.leaves, h); if (!p.dead) { p.vel.x *= RUN.slow; p.vel.z *= RUN.slow; } }
-      if (G.noDraw) continue; const y = Swell.at(h.x, h.z), M = this.hosts[h.m]; _q.setFromEuler(_e.set(0.1 * Math.sin(h.ph * 1.1) - 1.4 * (h.lie || 0) /* gone to the bell (world/sea-dead-lure.js; Session 3919) */, h.yaw + 0.25 * Math.sin(h.ph * 0.7), 0.14 * Math.sin(h.ph * 0.9 + 1), 'YXZ')); _v.set(h.x, lerp(y - 3.3, y - 1.12 - h.low + 0.35 * (h.lie || 0) + 0.12 * Math.sin(h.ph * 1.6), smooth(0, 1, h.up)), h.z); M.setMatrixAt(k[h.m]++, _m.compose(_v, _q, _one)); { const f = h.ear ? 0.55 : 1; _m.makeScale(h.up * f, 1, h.up * f); } _m.setPosition(h.x, y + 0.06, h.z); this.white.setMatrixAt(w++, _m); if (h.up > 0.5 && off < 34 && Math.random() < dt * 2) ring(h.x, h.z, 0.4, 5);
+      if (G.noDraw) continue; const y = Swell.at(h.x, h.z), M = this.hosts[h.m]; _q.setFromEuler(_e.set(0.1 * Math.sin(h.ph * 1.1) - 1.4 * (h.lie || 0) /* gone to the bell (world/sea-dead-lure.js; Session 3919) */, h.yaw + 0.25 * Math.sin(h.ph * 0.7), (h.ear ? h.sway : 0.14 * Math.sin(h.ph * 0.9 + 1)), 'YXZ')); _v.set(h.x, lerp(y - 3.3, y - (h.ear ? 0.78 : 1.12) - h.low * (h.ear ? 0.5 : 1) + 0.12 * Math.sin(h.ph * 1.6), smooth(0, 1, h.up)), h.z); M.setMatrixAt(k[h.m]++, _m.compose(_v, _q, _one)); _m.makeScale(h.up, 1, h.up); _m.setPosition(h.x, y + 0.06, h.z); this.white.setMatrixAt(w++, _m); if (h.up > 0.5 && off < 34 && Math.random() < dt * 2) ring(h.x, h.z, 0.4, 5);
     }
     for (const m of this.hosts) { m.visible = any; m.instanceMatrix.needsUpdate = true; }
   }

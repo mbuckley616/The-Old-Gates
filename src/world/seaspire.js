@@ -163,7 +163,9 @@ function belfry(M, zone, R, fine) {
     if (zone) mass(zone, u[0], u[1], v0, t, w[0], w[1]); }
   /* the parapet, but where the bridge goes out, and where the south side has gone */
   const par = (u0, u1, w0, w1) => { M.ink(INK.dry2, SURF.block, 0.1); blk(M, u0, u1, v0, v0 + 0.75, w0, w1); M.ink(INK.pale, SURF.block, 0.08); blk(M, u0 - 0.06, u1 + 0.06, v0 + 0.75, v0 + 0.9, w0 - 0.06, w1 + 0.06); if (zone) mass(zone, u0, u1, v0, v0 + 0.9, w0, w1); };
-  par(-4, 4, -OUT, -OUT + 0.45); par(-OUT, -OUT + 0.45, -4, 4); par(OUT - 0.45, OUT, -4, -0.45); par(-4, -1.6, OUT - 0.45, OUT);
+  /* over the town a length of it is down to its first course: one who rings the bell sees from the rope what comes to it (Session 3944) */
+  par(-4, -3.5, -OUT, -OUT + 0.45); par(2.1, 4, -OUT, -OUT + 0.45); M.ink(INK.dry2, SURF.block, 0.16); for (const [a, b, h] of [[-3.5, -2.55, 0.42], [-2.55, -1.3, 0.2], [-1.3, 0.1, 0.12], [0.1, 1.2, 0.24], [1.2, 2.1, 0.5]]) { blk(M, a, b, v0, v0 + h, -OUT, -OUT + 0.45); if (zone) mass(zone, a, b, v0, v0 + h, -OUT, -OUT + 0.45); }
+  par(-OUT, -OUT + 0.45, -4, 4); par(OUT - 0.45, OUT, -4, -0.45); par(-4, -1.6, OUT - 0.45, OUT);
   /* the arches, a wedge at a time: the north and the west whole, the east broken at its crown */
   const n = fine ? 9 : 5; for (const side of ['N', 'W', 'E']) for (let i = 0; i < n; i++) { if (side === 'E' && i > n * 0.4) continue; const A = (t, r) => [-(Math.cos(Math.PI * t)) * r, 29.4 + Math.sin(Math.PI * t) * r * 1.15], t0 = i / n, t1 = (i + 1) / n, a = A(t0, 4), b = A(t0, 4.9), c = A(t1, 4.9), d = A(t1, 4);
     const f = (p, d_) => { const s = side === 'E' ? p[0] : p[0]; return side === 'E' ? W(d_, p[1], s) : side === 'W' ? W(-d_, p[1], s) : W(s, p[1], -d_); }, o = [f(a, OUT - 1), f(b, OUT - 1), f(c, OUT - 1), f(d, OUT - 1), f(a, OUT), f(b, OUT), f(c, OUT), f(d, OUT)], turn = side === 'W';

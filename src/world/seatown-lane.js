@@ -66,6 +66,7 @@ export const Lane = {
   /* white water along the foot of each roof, coming and going; drawn over the sea (render/water.js) */
   foam() {
     const P = [], A = [], I = []; for (const h of houses) {
+      if (h.round) { const n = h.round.length; let run = (h.x * 7.3 + h.z * 3.1) % 50; for (let i = 0; i < n; i++) { const p = h.round[i], q = h.round[(i + 1) % n], k = P.length / 3, o = (e) => { const l = Math.hypot(e[0] - h.x, e[1] - h.z), f = 1 + 2.3 / l; return [h.x + (e[0] - h.x) * f, h.z + (e[1] - h.z) * f]; }, l = Math.hypot(q[0] - p[0], q[1] - p[1]); for (const [e, d, w] of [[p, 0, 0], [q, 0, l], [o(q), 1, l], [o(p), 1, 0]]) { P.push(e[0], 0.05, e[1]); A.push(d, run + w); } run += l; I.push(k, k + 2, k + 1, k, k + 3, k + 2); } continue; }   /* a rock's (world/seatown-ring.js) */
       const c = Math.cos(h.yaw), s = Math.sin(h.yaw), n = 0, C = [[-1, -1], [1, -1], [1, 1], [-1, 1]], O = 2.3, w = (a, b) => [h.x + a * c + b * s, h.z - a * s + b * c]; let run = (h.x * 7.3 + h.z * 3.1) % 50;
       for (let i = 0; i < 4; i++) { const p = C[i], q = C[(i + 1) % 4], l = (p[0] === q[0] ? h.hb : h.ha) * 2, k = P.length / 3; for (const [e, d] of [[p, 0], [q, 0], [q, O], [p, O]]) { const [x, z] = w(e[0] * (h.ha + d), e[1] * (h.hb + d)); P.push(x, 0.05, z); A.push(d / O, run + (e === q ? l : 0)); } run += l; I.push(k, k + 2, k + 1, k, k + 3, k + 2); }
     }
