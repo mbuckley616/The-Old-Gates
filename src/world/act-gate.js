@@ -18,7 +18,7 @@ import { G, say } from '../game/ctx.js';
 import { S, flag, setFlag, learn, count, take } from '../game/state.js';
 import { stage, setStage } from '../game/quests.js';
 import { acting, barred, LEAVE, LIT, PAPER, SPINE, Steps, markAt, wireAct } from '../game/act-one.js';
-import { addSpot, spotOf, startTalk } from '../game/play.js';
+import { addSpot, spotOf, startTalk, fadeTo, place } from '../game/play.js';
 import { Foe, KINDS } from '../actors/foes.js';
 import { LOOKS } from '../actors/folk.js';
 import { SITES, FOLK, TALL } from './layout.js';
@@ -159,10 +159,13 @@ function runStone() {
 }
 function tickStone() { const on = acting(); if (!stone) { if (!on || G.zone !== 'vale' || !G.built) return; stone = runStone(); } stone.solid.dead = !on; stone.g.visible = on && G.zone === 'vale'; stone.lit.visible = flag(LIT); }
 
+/* and once its stone has given the great jump, the way off the tower's roof: it cannot be used up there, the glide is the stone after, and
+   the climb down killed both times it was tried (Session 3822) */
+const foot = () => { G.control = false; fadeTo(1, 0.6, () => { place(G.player, TALL.x - 1, TALL.z + 25, 0); fadeTo(0, 0.9); G.control = true; G.emit('save'); }); };
 function spotsOnce() {
   if (spots) return; spots = true;
   addSpot({ id: 'act:ring', zone: 'gate2', x: RING.x, z: RING.z, y: RING.y, r: 3.6, label: 'Examine the ring of marks', when: acting, act: first });
-  addSpot({ id: 'act:leap', zone: 'vale', x: TALL.x, z: TALL.z, y: heightAt(TALL.x, TALL.z) + TALL.top, r: 2.4, ruin: true, label: 'Touch the stone', when: acting, act: touch('leap') });
+  addSpot({ id: 'act:leap', zone: 'vale', x: TALL.x, z: TALL.z, y: heightAt(TALL.x, TALL.z) + TALL.top, r: 2.4, ruin: true, label: 'Touch the stone', when() { this.label = S.c.leap ? 'Go down to the foot of the tower' : 'Touch the stone'; return acting(); }, act: (s) => (S.c.leap ? foot() : touch('leap')(s)) });
   addSpot({ id: 'act:run', zone: 'vale', x: RUN.x, z: RUN.z, y: RUN.y, r: 2.4, label: 'Touch the stone', when: acting, act: touch('swift') });
 }
 
@@ -182,8 +185,11 @@ function kneeling(rows) {
 /* The new order brings you to each of the great fights younger than the old one did, so in the act each is made to your measure: the
    same count of blows to bring it down and the same share of your health in each of its own, as when it was last found fair (Session
    3799; the entry has the figures). Of its health, and of its strength */
-const EASE = { 'faolchu:0': [0.76, 0.76], 'leviathan:0': [0.52, 0.7], 'embers:giant': [0.7, 0.58], 'gate2:ember': [0.85, 0.75] };
-function ease() { if (acting()) for (const f of G.foes) { const k = EASE[f.id]; if (!k || f.eased) continue; f.eased = true; f.hpMax = Math.round(f.hpMax * k[0]); f.hp = f.hpMax; f.power *= k[1]; } }
+const EASE = { 'faolchu:0': [0.76, 0.76], 'leviathan:0': [0.52, 0.7], 'embers:giant': [0.7, 0.58], 'gate2:ember': [0.7, 0.56] };
+/* (the fire elemental is the first of them met, and beat both who walked the act, five times between them; and the crowds of the Crypt of
+   Embers, who get up again, four times: each of those strikes three quarters as hard. Session 3822) */
+const CROWD = /^embers:(ash|stair|wet|drip|dark):/;
+function ease() { if (acting()) for (const f of G.foes) { const k = EASE[f.id] || (CROWD.test(f.id) ? [1, 0.75] : null); if (!k || f.eased) continue; f.eased = true; f.hpMax = Math.round(f.hpMax * k[0]); f.hp = f.hpMax; f.power *= k[1]; } }
 G.on('foes', ease);
 function tick(dt) {
   tickMan(dt); tickDoor(dt); tickStone(); if (acting()) spotsOnce();
