@@ -231,7 +231,7 @@ function sweepUp(f) { const e = f.ic; for (const k of ['spines', 'marks', 'heaps
 /* a blow has landed: the piece nearest to where it did is worn by it, and breaks */
 function wear(f, att, dmg, def) {
   const e = f.ic; if (e.gathering) return; let near = null, seg = false;
-  if (def.shot || def.spell || def.word) { let best = 9; for (const s of Shots.flying) if (s.att === att) { const d = s.p.distanceTo(f.centre(_a)); if (d < best) { best = d; near = _b.copy(s.p); } } if (!near) near = _b.set(f.pos.x + (att.pos.x - f.pos.x) * 0.3, f.pos.y + 1.7, f.pos.z + (att.pos.z - f.pos.z) * 0.3); }
+  if (def.shot || def.spell || def.word) { let best = 9; for (const s of Shots.flying) if (s.att === att) { const d = s.p.distanceTo(mid(f, _a)); if (d < best) { best = d; near = _b.copy(s.p); } } if (!near) near = _b.set(f.pos.x + (att.pos.x - f.pos.x) * 0.3, f.pos.y + 1.7, f.pos.z + (att.pos.z - f.pos.z) * 0.3); }
   else if (att.anim && att.anim.blade && att.anim.blade(_b, _c)) { near = _b; seg = true; } else near = _b.copy(att.centre(_a));
   let w = -1, bd = IC.near; const p = new V3(), q = new V3();
   for (let i = 0; i < 3; i++) if (e.pc[i] > 0) for (let j = 0; j < 3; j++) { f.anim.probe(i, j, p); if (seg) { const d = q.subVectors(_c, _b), u = clamp(_a.subVectors(p, _b).dot(d) / (d.lengthSq() || 1), 0, 1); q.multiplyScalar(u).add(_b); } else q.copy(near); const y = (q.y - p.y) * 0.6, d = Math.hypot(q.x - p.x, y, q.z - p.z); if (d < bd) { bd = d; w = i; } }
@@ -338,7 +338,7 @@ function act(f, dt, tg, d) {
     else if (p === 'spin') { area(f, f.pos.x, f.pos.z, df.r, SPIN, (o) => low(f, o, df.low)); say_('ic_throw', f); if (G.fx) ringOut(f, f.pos.x, f.pos.y + 0.35, f.pos.z, df.r + 0.3, 0.35); }
     else if (p === 'thrust') { const x1 = f.pos.x + f.fx * (df.len + 0.4), z1 = f.pos.z + f.fz * (df.len + 0.4), n = { n: a.n, charge: 1 }; for (const o of alive(f)) if (off(o.pos.x, o.pos.z, f.pos.x, f.pos.z, x1, z1)[0] < df.wide + o.radius && Math.abs(o.pos.y - f.pos.y) < 2) { a.hit.add(o); strike(f, o, THRUST, n, o.centre(new V3()), f.pos.x, f.pos.z); } say_('ic_throw', f); trail(f, 1); }
     else if (p === 'spines') { say_('ic_slam', f, 0.7); G.cam?.shake(0.12); }
-    else if (p === 'burst') { clearBlow(f, a, f.pos.x, f.pos.z, df.r, BURST, FLING); say_('ic_burst', f); debris(f, f.pos.x, f.pos.y + 1.4, f.pos.z, 26, 8, 0.7); if (G.fx) { ringOut(f, f.pos.x, f.pos.y + 0.1, f.pos.z, df.r, 0.45); G.fx.burst(f.centre(_c), COLD, 40, 9, 0.12); } G.cam?.shake(0.35 * (1 - Math.min(1, d / 14))); }
+    else if (p === 'burst') { clearBlow(f, a, f.pos.x, f.pos.z, df.r, BURST, FLING); say_('ic_burst', f); debris(f, f.pos.x, f.pos.y + 1.4, f.pos.z, 26, 8, 0.7); if (G.fx) { ringOut(f, f.pos.x, f.pos.y + 0.1, f.pos.z, df.r, 0.45); G.fx.burst(mid(f, _c), COLD, 40, 9, 0.12); } G.cam?.shake(0.35 * (1 - Math.min(1, d / 14))); }
     else if (p === 'scatter') apart(f);
   }
   if (p === 'burst' && a.t < df.at && G.fx && groundMarks()) { /* the reach of it, drawn in frost on the floor */ const k = a.t / df.at; if (Math.random() < 0.8) { const an = Math.random() * TAU; G.fx.soft.emit(f.pos.x + Math.sin(an) * df.r, f.pos.y + 0.15, f.pos.z + Math.cos(an) * df.r, -Math.sin(an) * 3 * k, 0.2, -Math.cos(an) * 3 * k, 0.6, 0.12, 0.8, 0.93, 1, 0.3, 0, 0.5, 0.2); } }
@@ -356,7 +356,7 @@ function loose(f, tg, df) {
 }
 /* it sings, and its lost pieces get up: the line each will take is shown for as long as they hang, then they come */
 function call(f, a, df, t0, at) {
-  const e = f.ic, c = f.centre(new V3());
+  const e = f.ic, c = mid(f, new V3());
   for (const h of e.heaps) { if (h.fly) continue; if (a.t < df.at) { h.up = true; e.lanes.push({ x0: h.x, z0: h.z, x1: f.pos.x, z1: f.pos.z, y: f.pos.y, w: 0.85, k: 1.6 * smooth(0.15, 0.6, a.t) }); } }
   if (at(df.at)) { say_('ic_throw', f); for (const h of e.heaps) { const L = Math.max(1.5, Math.hypot(h.x - f.pos.x, h.z - f.pos.z)); h.fly = { x: f.pos.x, y: c.y + 0.4, z: f.pos.z, u: 0, v: df.speed / L, hit: new Set() }; } }
 }
@@ -366,7 +366,7 @@ function scatter(f, tg) {
   const R = rng(f.id + ':gather:' + S.w.day), A = yard(f), back = Math.atan2(A.x - tg.pos.x, A.z - tg.pos.z) + R.range(-0.6, 0.6), r = R.range(6, 9.5); e.to = hold(f, A.x + Math.sin(back) * r, A.z + Math.cos(back) * r); e.hx = f.pos.x; e.hz = f.pos.z; e.fx = f.pos.x; e.fz = f.pos.z;
 }
 function apart(f) {
-  const e = f.ic, c = f.centre(new V3()); f.anim.grow = 0; f.anim.root.visible = false; e.heart = 1; f.radius = 0.05; say_('ic_shatter', f); debris(f, c.x, c.y, c.z, 50, 7, 1.1); if (G.fx) { G.fx.burst(c, COLD, 60, 9, 0.12); ringOut(f, c.x, f.pos.y + 0.1, c.z, 4, 0.5); } G.cam?.shake(0.4);
+  const e = f.ic, c = mid(f, new V3()); f.anim.grow = 0; f.anim.root.visible = false; e.heart = 1; f.radius = 0.05; say_('ic_shatter', f); debris(f, c.x, c.y, c.z, 50, 7, 1.1); if (G.fx) { G.fx.burst(c, COLD, 60, 9, 0.12); ringOut(f, c.x, f.pos.y + 0.1, c.z, 4, 0.5); } G.cam?.shake(0.4);
 }
 function gather(f, a, df, tg, at) {
   const e = f.ic, u = smooth(df.heart[0], df.heart[1], a.t), P = f.pos; if (a.t < df.at) return;
@@ -382,6 +382,7 @@ function gather(f, a, df, tg, at) {
 let heard = false;
 function onHit(att, tgt, dmg, def) { if (tgt && tgt.type === 'ice' && tgt.ic && !tgt.dead && att && def) wear(tgt, att, dmg, def); }
 /* what a Foe of this kind is given beside what every foe has (actors/foes.js, the constructor) */
+const mid = (f, o) => o.set(f.pos.x, f.pos.y + f.height * 0.6, f.pos.z);   /* its middle, whatever is locked on */
 export function attachIce(f, T) {
   if (!heard) { heard = true; G.on('hit', onHit); }
   f.ic = { form: 'horse', phase2: false, gathering: false, woke: false, pc: [IC.piece, IC.piece, IC.piece], lost: { horse: [], man: [] }, spines: [], marks: [], heaps: [], comers: [], debris: [], ice: [], lanes: [], rings: [], slid: new Set(), swung: new Map(), n: 0, heart: 0, hx: 0, hz: 0, callT: -9, chargeT: -9, volleyT: -9, spinesT: -9, thrustT: -9, force: null, forceT: -9, F: fittings() };
@@ -390,10 +391,14 @@ export function attachIce(f, T) {
   /* down: it kneels, and then there is only ice on the floor, and in a little while not that */
   const die = f.onDie.bind(f); f.onDie = (from, kx, kz) => { const e = f.ic; e.spines.length = e.marks.length = e.lanes.length = e.comers.length = 0; for (const o of e.slid) o.slick = 0; e.slid.clear(); if (e.gathering) { e.gathering = false; e.heart = 0; f.anim.grow = 0; } die(from, kx, kz); f.vel.x *= 0.3; f.vel.z *= 0.3; };
   const upd = f.anim.update.bind(f.anim); f.anim.update = (dt, s) => {
-    if (s.mode === 'dead') { if (s.u < 1.05) upd(dt, { ...s, mode: 'stagger' }); f.rig.u.uWhite.value = smooth(0, 1, s.u); if (s.u >= 1.05 && f.anim.grow > 0) { f.anim.grow = 0; f.anim.show(f.anim.form); say('ic_shatter', f.pos, 1); const c = f.centre(new V3()); debris(f, c.x, f.pos.y + 1.2, c.z, 60, 5, 1.1); if (G.fx) G.fx.burst(c, COLD, 50, 6, 0.11); } tick(f, dt, true); return; }
+    if (s.mode === 'dead') { if (s.u < 1.05) upd(dt, { ...s, mode: 'stagger' }); f.rig.u.uWhite.value = smooth(0, 1, s.u); if (s.u >= 1.05 && f.anim.grow > 0) { f.anim.grow = 0; f.anim.show(f.anim.form); say('ic_shatter', f.pos, 1); const c = mid(f, new V3()); debris(f, c.x, f.pos.y + 1.2, c.z, 60, 5, 1.1); if (G.fx) G.fx.burst(c, COLD, 50, 6, 0.11); } tick(f, dt, true); return; }
     f.rig.u.uWhite.value = 0; upd(dt, s);
   };
-  const reset = f.reset.bind(f); f.reset = () => { calm(f); reset(); };
+  /* what can be struck off it can be chosen while it is locked, and its body again (actors/lockon.js; Session 3857). Nothing chosen, it is marked as it always was: `aimAt` is there only for a piece */
+  const at = new V3(); f.whole = (o) => mid(f, o); f.centre = (o) => (f.aimAt ? o.copy(f.aimAt) : mid(f, o));
+  f.parts = [0, 1, 2].map((i) => ({ id: 'piece' + i, what: 'a piece', at: (o) => { if (f.ic.gathering || f.ai !== 'fight') return false; if (!(f.ic.pc[i] > 0)) return null; f.anim.probe(i, 1, o); return true; } }));
+  const posed = f.anim.update; f.anim.update = (dt, s) => { posed(dt, s); if (!(G.lock && G.lock.chosen(f, at))) f.aimAt = null; else if (f.aimAt) f.aimAt.lerp(at, 1 - Math.exp(-14 * dt)); else f.aimAt = at.clone(); };
+  const reset = f.reset.bind(f); f.reset = () => { calm(f); f.aimAt = null; reset(); };
   const dispose = f.dispose.bind(f); f.dispose = () => { sweepUp(f); const F = f.ic.F; F.g.parent?.remove(F.g); F.shards.geometry.dispose(); F.lanes.geometry.dispose(); F.rings.geometry.dispose(); F.heart.geometry.dispose(); F.heart.material.dispose(); for (const I of [F.shards, F.flats, F.lanes, F.rings]) { I.material.dispose(); I.dispose(); } f.anim.dispose(); dispose(); if (G.boss === f) G.boss = null; dropArena(); };
 }
 ICE.think = mind;

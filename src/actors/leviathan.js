@@ -488,7 +488,8 @@ class Swim {
 const M = new V3();
 function aim(f, dt) {
   const e = f.lv, B = e.body, p = G.player; f.aimAt = f.aimAt || new V3(); if (!p) return; const at = (q) => Math.hypot(q.x - p.pos.x, q.z - p.pos.z) + 0.8 * Math.max(0, Math.abs(q.y - p.pos.y - 1.2) - 1);
-  if (gaping(f)) M.copy(B.head); else if (open(f)) M.copy(at(B.head) < at(B.heart) ? B.head : B.heart);
+  const h = G.lock && G.lock.chosen(f, M); if (h) { if (h.sail !== undefined) { e.pick = h.sail; e.pickT = G.t; } } /* the part the hand has chosen (`parts`, below) */
+  else if (gaping(f)) M.copy(B.head); else if (open(f)) M.copy(at(B.head) < at(B.heart) ? B.head : B.heart);
   else if (!sails(e)) { let b = 1e9; for (let j = 1; j < 11; j++) { const d = at(B.p[j]); if (d < b) { b = d; M.copy(B.p[j]); } } }
   else { let b = 1e9, k = -1; for (let i = 0; i < SAILS; i++) if (e.sail[i] > 0) { const d = at(B.sailMid[i]) - (i === e.pick ? 0.9 : 0); if (d < b) { b = d; k = i; } } if (k !== e.pick && (G.t - e.pickT > 0.35 || !(e.sail[e.pick] > 0))) { e.pick = k; e.pickT = G.t; } M.copy(B.sailMid[e.pick >= 0 ? e.pick : 0]); }
   if (f.aimAt.distanceTo(M) > 12 || e.fresh !== true) { f.aimAt.copy(M); e.fresh = true; } else f.aimAt.lerp(M, 1 - Math.exp(-14 * dt));
@@ -516,6 +517,8 @@ export function attachLeviathan(f) {
   f.onStagger = () => { f.post = 0; }; f.onParried = () => {};
   Object.defineProperty(f, 'armor', { get: () => { const k = e.partT === G.t ? e.part : open(f) ? 'open' : 'bone'; return k === 'open' || k === 'gape' ? 0 : k[0] === 's' ? LV.web : spent(f) ? LV.low : LV.bone; }, set() {}, configurable: true });
   f.centre = (o) => o.copy(f.aimAt || body.heart); f.headPos = (o) => o.copy(body.head);
+  /* what can be chosen of it with it locked (actors/lockon.js; Session 3857): each sail while it flies, and its skull or its light while it lies. Its mouth, open before you, is nobody's to choose: the mark goes there by itself, and back */
+  f.parts = [...Array.from({ length: SAILS }, (_, i) => ({ id: 'sail' + i, what: 'a sail', sail: i, at: (o) => (!(e.sail[i] > 0) ? null : open(f) || gaping(f) ? false : (o.copy(body.sailMid[i]), true)) })), ...['head', 'heart'].map((k) => ({ id: k, what: k === 'head' ? 'its skull' : 'the light in its ribs', at: (o) => open(f) && (o.copy(body[k]), true) }))];
   f.soft = () => (laid(e) && open(f) ? GR.more : 1);   /* stretched out after a miss, it takes more (asked in `strike`) */
   const felt = (k, p) => { e.part = k; e.partT = G.t; e.hx = p.x; e.hy = p.y; e.hz = p.z; if (gaping(f)) f.mode = k === 'gape' ? 'stagger' : 'move'; /* into its open mouth is a telling blow, as into one that reels, and nowhere else on it is */ };
   f.within = (x, y, z, pad = 0) => { _e.set(x, y, z); const k = touch(f, _e, pad); if (k) felt(k, _e); return !!k; };

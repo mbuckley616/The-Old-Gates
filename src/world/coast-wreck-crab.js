@@ -33,7 +33,6 @@ import { throwDown } from '../actors/clearing.js';
 import { yawTo } from '../actors/actor.js';
 import { WAR } from '../game/war.js';
 import { S } from '../game/state.js';
-import { Input } from '../core/input.js';
 import { Body, HULL, J, LEGS, LEG, CLAW, HIP, SHOULDER, SOFT, TAIL, half, keel, deckY, secX, lay, elbow } from './coast-wreck-body.js';
 import { AT, Sands, soft, POOLS } from './coast-wreck-sands.js';
 import { shipLump, backLump, bowLump } from './coast-wreck-deck.js';   /* what of it is stood on, and carries (Session 3796) */
@@ -267,7 +266,7 @@ function decks(f, dt, jump = false) {
 }
 
 // ---- its mind
-const fresh = () => ({ awake: false, mv: null, tip: 0, laid: false, lies: null, side: 1, half: false, bowAt: null, air: 0, deep: -9, cd: {}, last: null, cool: 0, n: 0, tips: 0, foot: new Array(LEGS).fill(0), footT: 0, broke: -1, lurch: 0, lurchT: -9, dry: 0, wet: null, at: false, brace: -9, tn: null, struck: -1, pick: -1, hand: null, flick: 0, press: 0, fore: null, sea: null, seaT: -99, mends: 0, lowAt: 1, part: 'shell', partT: -9, hx: 0, hy_: 0, hz: 0, turnV: 0, deckT: 0, ring: null, lit: false });
+const fresh = () => ({ awake: false, mv: null, tip: 0, laid: false, lies: null, side: 1, half: false, bowAt: null, air: 0, deep: -9, cd: {}, last: null, cool: 0, n: 0, tips: 0, foot: new Array(LEGS).fill(0), footT: 0, broke: -1, lurch: 0, lurchT: -9, dry: 0, wet: null, at: false, brace: -9, tn: null, struck: -1, pick: -1, press: 0, fore: null, sea: null, seaT: -99, mends: 0, lowAt: 1, part: 'shell', partT: -9, hx: 0, hy_: 0, hz: 0, turnV: 0, deckT: 0, ring: null, lit: false });
 /* how near it is to going over: 0 to 1 of the blows it takes, over 0 to its right and under it to its left */
 const sideSum = (e, s) => { let n = 0; for (let i = s > 0 ? 0 : 4, z = i + 4; i < z; i++) n += e.foot[i]; return n; };
 const give = (f) => { const e = f.wk, r = sideSum(e, 1), l = sideSum(e, -1); return clamp((r >= l ? r : -l) / CRAB.need, -1, 1); };
@@ -479,11 +478,12 @@ function touch(f, p, pad, blade = false) {
   if (e.tip >= 1) { if (x > w - 0.35) return 'shell'; if (Math.abs(_c.y - deckY(z)) < 0.25 && !HULL.hatch.some((h) => z > h.z0 && z < h.z1 && x < h.w)) return 'shell'; return null; } return 'shell';
 }
 /* where one who has it marked is turned, and an arrow goes: a leg that is in the sand and near, or the soft of it, or its face */
+const shoots = (q) => q.hand && (q.hand.harm === 'word' || q.hand.quick === 'snap');
 function spot(f, tg) {
   const m = f.aimAt || (f.aimAt = new V3()), an = f.anim; if (open(f)) { let b = 1e9, k = 2; if (inside(f, tg)) for (let i = 1; i < 5; i++) { const q = Math.hypot(an.soft[i].x - tg.pos.x, an.soft[i].z - tg.pos.z); if (q < b) { b = q; k = i; } } else k = 3; /* from outside, what the great hatch shows of it */ _a.copy(an.soft[k]); if (b > 9) _a.y += TAIL.r[k] * 0.55; m.lerp(_a, 0.3); return; }
   /* by hand: the leg nearest, whichever it is, and the one chosen by a flick of the view while it is in reach. With a bow or a staff, which wound only one that is sunk, the nearest of those */
-  const e = f.wk, far = tg.hand && (tg.hand.harm === 'word' || tg.hand.quick === 'snap'), D = (i) => Math.hypot(an.ankle[i].x - tg.pos.x, an.ankle[i].z - tg.pos.z); let b = far ? 8 : 11, k = -1; if (e.hand !== null && (D(e.hand) > 8 || far)) e.hand = null;
-  if (e.hand !== null) k = e.hand; else for (let i = 0; i < LEGS; i++) if (!far || an.feet[i].sunk > 0.45) { if (e.mv && e.mv.k === 'stab' && e.mv.i === i && e.mv.t < MOVES.stab.at) continue; const q = D(i) - (i === e.pick ? 0.9 : 0) - (far && sideSum(e, i < 4 ? 1 : -1) > sideSum(e, i < 4 ? -1 : 1) ? 0.9 : 0); if (q < b) { b = q; k = i; } } e.pick = k; if (k >= 0) { _a.lerpVectors(an.ankle[k], an.knee[k], 0.22); m.lerp(_a, 0.4); } else m.lerp(an.face, 0.4);
+  const e = f.wk, far = shoots(tg), h = G.lock && G.lock.chosen(f), D = (i) => Math.hypot(an.ankle[i].x - tg.pos.x, an.ankle[i].z - tg.pos.z); let b = far ? 8 : 11, k = -1;
+  if (h) k = h.leg; else for (let i = 0; i < LEGS; i++) if (!far || an.feet[i].sunk > 0.45) { if (e.mv && e.mv.k === 'stab' && e.mv.i === i && e.mv.t < MOVES.stab.at) continue; const q = D(i) - (i === e.pick ? 0.9 : 0) - (far && sideSum(e, i < 4 ? 1 : -1) > sideSum(e, i < 4 ? -1 : 1) ? 0.9 : 0); if (q < b) { b = q; k = i; } } e.pick = k; if (k >= 0) { _a.lerpVectors(an.ankle[k], an.knee[k], 0.22); m.lerp(_a, 0.4); } else m.lerp(an.face, 0.4);
 }
 
 export function attach(f) {
@@ -508,10 +508,9 @@ export function attach(f) {
   const rank = (k) => (k === 'soft' ? 4 : k === 'face' ? 2 : k === 'limb' ? 1 : k === 'shell' ? 0 : 3);
   f.swept = (att, b0, t0, b1, t1, q) => { let best = null; const v = new V3(), w = new V3(); for (let s = 1; s <= 3; s++) for (let n = 0; n <= 7; n++) { v.lerpVectors(b0, b1, s / 3); w.lerpVectors(t0, t1, s / 3); v.lerp(w, n / 7 * 1.1); const k = touch(f, v, 0.14, true); if (k && (!best || rank(k) > rank(best))) { best = k; q.copy(v); if (rank(k) > 2) { felt(k, q); return true; } } } if (best) felt(best, q); return !!best; };
   f.shove = (p) => shove(f, p);
-  /* a flick of the view to one side takes the next leg on that side */
-  const flick = (cam, p, dt) => { if (e.tip || e.pick < 0) { e.flick = 0; return; } e.flick = e.flick * Math.exp(-5 * dt) + Input.lookX + Input.padLook[0] * 900 * dt; if (Math.abs(e.flick) < 130 || G.t < (e.flickT || 0)) return; const s = Math.sign(e.flick), bear_ = (i) => angDelta(cam.yaw, yawTo(p.pos.x, p.pos.z, f.anim.ankle[i].x, f.anim.ankle[i].z)) * -s, b0 = bear_(e.pick); let b = 1.9, k = -1; for (let i = 0; i < LEGS; i++) { if (i === e.pick || Math.hypot(f.anim.ankle[i].x - p.pos.x, f.anim.ankle[i].z - p.pos.z) > 8) continue; const q = bear_(i) - b0; if (q > 0.05 && q < b) { b = q; k = i; } } e.flick = 0; e.flickT = G.t + 0.3; if (k >= 0) { e.hand = k; say('ui_tick'); } };
+  /* each leg may be chosen while it is locked (actors/lockon.js; Session 3857): any within reach, wet or dry; with a bow or a staff, which wound only one that is sunk, those */
+  f.parts = Array.from({ length: LEGS }, (_, i) => ({ id: 'leg' + i, what: 'a leg', leg: i, at: (o) => { const an = f.anim, p = G.player; if (!e.awake || e.tip) return false; if (shoots(p) ? an.feet[i].sunk <= 0.45 : Math.hypot(an.ankle[i].x - p.pos.x, an.ankle[i].z - p.pos.z) > 8) return false; o.lerpVectors(an.ankle[i], an.knee[i], 0.22); return true; } }));
   f.eye = (cam, p, dt) => {
-    flick(cam, p, dt);
     const in_ = open(f) && inside(f, p), m = f.aimAt || f.pos; _a.copy(f.pos).lerp(m, in_ ? 1 : open(f) ? 0.7 : 0.55); const dx = _a.x - p.pos.x, dz = _a.z - p.pos.z, r = Math.hypot(dx, dz); if (r > 1) cam.yaw = dampAngle(cam.yaw, Math.atan2(-dx, -dz), 4 * sat((r - 1) / 3), dt);
     const high = e.mv && (e.mv.k === 'slam' || e.mv.k === 'stab') && e.mv.t < MOVES[e.mv.k].at ? 1 : 0; /* the claw or the leg over its head is kept in the view */ const want = in_ ? 0.12 : clamp(0.17 - Math.atan2(7.2, r + 7) * 0.42, -0.14, 0.12) + (high && e.mv.k === 'stab' ? 0.11 : -0.05 * high); /* and the ground at one's feet, where the shadow of the leg lies */ cam.pitch = damp(cam.pitch, want, 2.6, dt); cam.eyeFar = damp(cam.eyeFar || 0, in_ ? 0 : open(f) ? 2.2 : 4.2 + 1.4 * high, 2.5, dt);
   };
