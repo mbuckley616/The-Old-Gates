@@ -70,7 +70,7 @@ function release(L) {
 }
 /* water: whatever burns within it is out, and what glows is cold a while */
 function quench(L) {
-  let n = 0; const near = (x, z, r) => Math.hypot(x - L.x, z - L.z) < L.r + r, z = Zones[L.zone];
+  let n = 0; const near = (x, z, r) => Math.hypot(x - L.x, z - L.z) < L.r + r + 0.8, z = Zones[L.zone];
   for (const q of (z && z.hot) || []) if (!(q.out > G.t) && near(q.x, q.z, Math.max(q.hx, q.hz)) && Math.abs((typeof q.y === 'number' ? q.y : L.y) - L.y) < 2) { q.out = G.t + WET; n++; if (q.quenched) q.quenched(); Looks.steam(q.x, L.y, q.z, Math.max(q.hx, q.hz)); }
   for (const f of G.foes) { if (f.em) for (const m of f.em.fires) if (!m.gone && near(m.x, m.z, 0.5)) { m.gone = true; m.t = Math.max(m.t, m.life); n++; } if (f.sch && f.sch.burn > G.t && near(f.pos.x, f.pos.z, 0)) f.sch.burn = 0; }
   if (G.schools) for (const q of G.schools.patches) if (near(q.x, q.z, q.r)) q.t = 1e3;
@@ -78,6 +78,7 @@ function quench(L) {
 }
 
 export const GateCast = {
+  props: [],   /* what stands on the test links to be tried on (world/gatecast-yard.js) */
   get live() { return live; },
   /* seconds until `id` may be cast again */
   left: (id) => Math.max(0, (waits[id] || 0) - G.t),
@@ -101,7 +102,7 @@ export const GateCast = {
     /* the wind of the whole place goes down with it: grass, cloth and what is heard */
     turned = damp(turned, live && live.id === 'still' ? 0 : 1, live ? 9 : 3, dt); if (turned > 0.995) turned = 1; G.airless = 1 - turned;
     const w = U.uWind.value; if (turned < 1) { if (wind === null) wind = w.z; w.z = wind * turned; } else if (wind !== null) { w.z = wind; wind = null; }
-    Looks.update(live, dt);
+    Looks.update(live, dt); for (const q of this.props) q.update(dt);
   },
   /* asked of every shot in flight (game/shots.js): true if it is held here and is not to be moved by its own step; 'gone' if it is to be forgotten */
   holds(s, dt) {
