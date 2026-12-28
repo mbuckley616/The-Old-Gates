@@ -5,6 +5,7 @@ name: automerge
 # Approve on the control room. Commits after the approved one that add only docs, tests or merges of main go in with it;
 # anything else waits for a new tap, and the approved commit itself is merged meanwhile. scripts/automerge.mjs is the rule.
 # It runs from main's copy: when a check run finishes, and every fifteen minutes in case GitHub drops an event.
+# `timeout-minutes`: a run that hung in GitHub's own checkout step held every merge behind it for over an hour (28 Dec 2026, #3406).
 on:
   workflow_run:
     workflows: [check]
@@ -23,6 +24,7 @@ permissions:
 jobs:
   merge:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with: { ref: main }

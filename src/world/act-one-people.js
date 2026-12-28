@@ -102,7 +102,7 @@ markAt('act_edna', { x: -80, z: 145.4 });
 markAt('act_three', { get x() { return nearest().x; }, get z() { return nearest().z; } });
 
 /* the inn's bed is not slept in, travelled to or woken by once it has burned: one who last rested there wakes on the crypt's hill */
-POINTS.inn.lapsed = () => (ruined() ? { zone: 'vale', x: 15.6, y: heightAt(15.6, 550.6), z: 550.6, yaw: 0.5 } : null);
+POINTS.inn.lapsed = () => (ruined() ? { zone: 'vale', x: 15.6, get y() { return heightAt(15.6, 550.6); } /* read once the vale is there: one may die in another region (Session 3898) */, z: 550.6, yaw: 0.5 } : null);
 
 let was = null;
 function tick(dt) {
