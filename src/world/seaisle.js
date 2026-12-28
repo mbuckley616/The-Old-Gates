@@ -5,6 +5,8 @@
 // comes up for days and goes under for an hour. So it is long and has no bays; one flank goes down steep into deep water and the other runs out shallow under weed; nothing
 // grows that the salt kills; and all that grows is combed one way, toward the high end, by the water that runs up it each time it goes down. That is also the way to run.
 //   Nothing in the game says so.
+//   A ship can come in to it at one place (Session 3918; his note, 28 Dec 2026: "clearly only one obviously accessible area to dock"): the shelf by the high end, which goes under last. All the rest
+// of its shore has a brim of rock just under the water (`BRIM`), with heads of it standing out (`HEADS`), and the sea breaks on that; the end itself is a bare face.
 import { clamp, fbm, lerp, rng, smooth } from '../core/util.js';
 import { HARBOURS, SMALL, THINGS, WAYS } from './seachart.js';
 
@@ -29,13 +31,21 @@ function make(x, z) {
   if (x > 14) { const k = smooth(SHELF.half + 9, SHELF.half, Math.abs(z - SHELF.z)); if (k > 0) { const back = x - 31, s = x > EDGE ? SHELF.y - 0.4 - (x - EDGE) * 4.2 : back > 0 ? SHELF.y + 0.12 * fbm(x * 0.1, z * 0.1, 2, 4) : SHELF.y + Math.pow(-back, 1.12) * 0.42; y = lerp(y, x > EDGE ? Math.min(s, y + 30) : Math.min(s, Math.max(y, SHELF.y)), k); } }
   return [Math.max(y, -40), r];
 }
-export const N = G0.nx * G0.nz, H = new Float32Array(N), GIRTH = new Float32Array(N), SAND = new Float32Array(N), OUT = new Float32Array(N);
+/* The brim: how wide it is, in metres out from the still water's line; how far under the water its top lies, least and most (less than a ship draws, and never out of it, so that where the
+   water's line runs is what it was; she is stopped by it as if it stood `more` higher, so that no part of her slips over a low place in it); and where there is none: on the steep side it begins `way` metres past the shelf toward the low end, and on the shallow side at `shallow`.
+   Off the end itself there is none, for whoever leaps off it as it goes */
+export const BRIM = { wide: 25, top: [-0.62, -1.05], shallow: -192, way: 35, more: 0.95 };
+export const brimAt = (x, z, d) => { const at = x > 0 ? SHELF.z + BRIM.way : BRIM.shallow; return smooth(at, at + 7, z) * smooth(BRIM.wide + 5, BRIM.wide - 3, d + 5 * fbm(x * 0.05, z * 0.05, 2, 61)); };
+/* how still the water lies: in the way in to the shelf, and out from it, wider the further */
+export const calmAt = (x, z) => (x < 34 ? 0 : smooth(34, 50, x) * smooth(112, 86, x) * smooth(38 + (x - 50) * 0.12, 22 + (x - 50) * 0.12, Math.abs(z - SHELF.z)));
+export const N = G0.nx * G0.nz, H = new Float32Array(N), GIRTH = new Float32Array(N), SURF = new Float32Array(N), OUT = new Float32Array(N);
 let made = false;
 /* once: seventeen thousand corners, and how far each is from the water's edge */
 export function shape() {
   if (made) return; made = true; const S = G0.cell; for (let j = 0, k = 0; j < G0.nz; j++) for (let i = 0; i < G0.nx; i++, k++) { const [y, r] = make(G0.x + i * S, G0.z + j * S); H[k] = y; GIRTH[k] = r * (i * S + G0.x < 0 ? -1 : 1); }
   const E = []; for (let j = 0, k = 0; j < G0.nz; j++) for (let i = 0; i < G0.nx; i++, k++) { const a = H[k] > 0; if ((i && a !== H[k - 1] > 0) || (j && a !== H[k - G0.nx] > 0)) E.push(i * S, j * S); }
   for (let j = 0, k = 0; j < G0.nz; j++) for (let i = 0; i < G0.nx; i++, k++) { let d = 1e9; for (let q = 0; q < E.length; q += 2) { const a = E[q] - i * S, b = E[q + 1] - j * S, l = a * a + b * b; if (l < d) d = l; } OUT[k] = (H[k] > 0 ? -1 : 1) * Math.sqrt(d); }
+  for (let j = 0, k = 0; j < G0.nz; j++) for (let i = 0; i < G0.nx; i++, k++) { const x = G0.x + i * S, z = G0.z + j * S, d = OUT[k]; if (d <= 0 || d > 46) continue; const b = brimAt(x, z, d), t = lerp(BRIM.top[0], BRIM.top[1], 0.5 + fbm(x * 0.11, z * 0.07, 2, 19)); if (b > 0) H[k] = Math.max(H[k], lerp(-26, t, Math.pow(b, 0.4))); SURF[k] = b * smooth(2, 8, d); }
 }
 /* a number of the net at a place: on the very triangles that are drawn (seaisle-look.js cuts each square the same way) */
 export function on(A, x, z, off) {
@@ -53,9 +63,15 @@ export function turfAt(x, z, y = heightAt(x, z)) {
   const n = fbm(x * 0.05, z * 0.028, 3, 12), pool = Math.hypot((x - POOL.x) / 1.12, z - POOL.z), cleft = Math.hypot((x - CLEFT.x) * 1.1, (z - CLEFT.z) * 0.62), shelf = x > 27 && Math.abs(z - SHELF.z) < SHELF.half + 6 ? 0 : 1;
   return smooth(1.75, 2.7, y + n * 1.3) * smooth(POOL.r * 0.98, POOL.r * 1.22, pool) * smooth(6.5, 12, cleft + n * 4) * smooth(-0.62, -0.18, fbm(x * 0.026 + 5, z * 0.016, 3, 77)) * smooth(0.8, 0.5, slopeAt(x, z)) * smooth(BROW + 9, BROW + 24, z + n * 12) * shelf;
 }
+/* the one that is as old as the place, on the shoulder over the shelf: it stands higher than the back does, so that it is seen from every side (Session 3918) */
+export const GREAT = { x: 16, z: -157, h: 9 };
+/* the heads of rock that stand out of the brim: [x, z, how far across, how high]. Solid, and white water about each */
+export function heads() {
+  const R = rng('sea:isle:heads'), out = []; for (let i = 0; i < 6000 && out.length < 92; i++) { const x = R.range(-108, 108), z = R.range(-200, 250), d = outside(x, z); if (d < 9 || d > BRIM.wide - 1 || on(SURF, x, z, 0) < 0.93) continue; const r = R.range(0.7, 2.3); if (out.some((q) => Math.hypot(q[0] - x, q[1] - z) < (R() < 0.35 ? 3.5 : 12))) continue; out.push([x, z, r, 0.35 + r * R.range(0.3, 0.8)]); } return out;
+}
 /* the trees: where, how tall, and which way round the few that are not quite combed lean */
 export function trees() {
-  const R = rng('sea:isle:trees'), out = []; for (let i = 0; i < 900 && out.length < 24; i++) { const x = R.range(-52, 44), z = R.range(-176, 104), y = heightAt(x, z); if (turfAt(x, z, y) < 0.55 || out.some((t) => Math.hypot(t.x - x, t.z - z) < (R() < 0.5 ? 6 : 17)) || PLANTS.some((p) => Math.hypot(p.x - x, p.z - z) < 4) || Math.hypot(x - POOL.x, z - POOL.z) < POOL.r + 5) continue; out.push({ x, z, y, h: R.range(2.3, 4.4), yaw: R.range(-0.3, 0.3), n: i }); } return out;
+  const R = rng('sea:isle:trees'), out = []; for (let i = 0; i < 900 && out.length < 24; i++) { const x = R.range(-52, 44), z = R.range(-176, 104), y = heightAt(x, z); if (turfAt(x, z, y) < 0.55 || out.some((t) => Math.hypot(t.x - x, t.z - z) < (R() < 0.5 ? 6 : 17)) || PLANTS.some((p) => Math.hypot(p.x - x, p.z - z) < 4) || Math.hypot(x - POOL.x, z - POOL.z) < POOL.r + 5) continue; out.push({ x, z, y, h: R.range(2.3, 4.4), yaw: R.range(-0.3, 0.3), n: i }); } const g = GREAT; return [...out.filter((t) => Math.hypot(t.x - g.x, t.z - g.z) > 9), { x: g.x, z: g.z, y: heightAt(g.x, g.z), h: g.h, yaw: 0.1, n: 3, great: true }];
 }
 /* what is taken here and nowhere else. All of it from the pool to the low end: two hundred metres and more from where the last of it goes under. [kind, x, z] */
 const ROWS = [['ebb_rose', -27, 16], ['ebb_rose', 13, 13], ['saltlamp', -23.5, 21], ['saltlamp', 11.5, 27], ['ebb_rose', 24, 32], ['saltlamp', -9, 48.5], ['ebb_rose', -30, 44], ['ebb_rose', 24, 55], ['ebb_rose', -8, 63], ['ebb_rose', -21, 73], ['ebb_rose', 15, 75], ['saltlamp', 3, 69]];

@@ -3,17 +3,17 @@
 //   All of it hangs in one group that is laid where the floor is laid, so what is drawn is what is stood on. The sea's own sheet hides whatever lies under it, so what
 // is seen of the island through the water is painted on that sheet's top by a second one round it (`shoals`): the weed under the shallows, the foam where they meet, the white water
 // that comes up it as it goes, and the dark length of it going down.
-//   The one numbers' table all of this asks is `uShape`: how high it is at a place, and how much turf there is.
+//   The one numbers' table all of this asks is `uShape`: how high it is at a place, and how much turf there is; and of the water there, how the sea breaks on it and how still it lies (Session 3918).
 import { G } from '../game/ctx.js';
 import { FOG, HEAD, U, lambert } from '../render/shared.js';
 import { clamp, lerp, rng, smooth } from '../core/util.js';
 import { SWELL, SWELL_U } from './swell.js';
-import { CLEFT, G0, GIRTH, H, LOW, N, POOL, heightAt, on, turfAt } from './seaisle.js';
+import { CLEFT, G0, GIRTH, H, LOW, N, POOL, SHELF, SURF, calmAt, heightAt, on, turfAt } from './seaisle.js';
 import { Grown } from './seaisle-grown.js';
 
 const V3 = THREE.Vector3, _v = new V3(), _m = new THREE.Matrix4(), TURF = new Float32Array(N);
 export const ISLE_U = { uShape: { value: null }, uLean: { value: 0 }, uShut: { value: 0 }, uRun: { value: 0 }, uOpen: { value: 0 }, uPitch: { value: 0 }, uLift: U.uLift };
-const SHAPE = /* glsl */`uniform sampler2D uShape; vec2 shapeAt(vec2 p){ return texture2D(uShape, ((p - vec2(${G0.x.toFixed(1)}, ${G0.z.toFixed(1)})) / ${G0.cell.toFixed(2)} + 0.5) / vec2(${G0.nx.toFixed(1)}, ${G0.nz.toFixed(1)})).rg; }`;
+const SHAPE = /* glsl */`uniform sampler2D uShape; vec4 shapeAll(vec2 p){ return texture2D(uShape, ((p - vec2(${G0.x.toFixed(1)}, ${G0.z.toFixed(1)})) / ${G0.cell.toFixed(2)} + 0.5) / vec2(${G0.nx.toFixed(1)}, ${G0.nz.toFixed(1)})); } vec2 shapeAt(vec2 p){ return shapeAll(p).rg; }`;
 
 /* ---------------- the ground of it ---------------- */
 function ground() {
@@ -40,6 +40,8 @@ function ground() {
       vec3 kelp = mix(vec3(0.043, 0.036, 0.013), vec3(0.092, 0.082, 0.024), smoothstep(0.3, 0.75, fine)); kelp = mix(kelp, vec3(0.042, 0.082, 0.02), smoothstep(0.6, 0.75, n3 * 0.5 + n1 * 0.5) * 0.7); back = mix(back, kelp, weed);
       /* a little drift of broken shell where the water leaves it */
       float shell = smoothstep(0.55, 0.7, n1 * 0.4 + n3 * 0.35 + n2 * 0.25 + 0.22 * smoothstep(0.7, 0.0, abs(y_ - 1.0)) + 0.24 * smoothstep(1.1, 0.0, abs(y_ - ${(POOL.y + 0.3).toFixed(2)})) * step(length(q_ - vec2(${POOL.x.toFixed(1)}, ${POOL.z.toFixed(1)})), 23.0)) * smoothstep(0.0, 0.5, y_) * (1.0 - weed); back = mix(back, vec3(0.27, 0.25, 0.2) * (0.7 + 0.6 * n3), shell * 0.8);
+      /* and the one strand there is, where the sea lets go of what it carries: broken shell, pale from a long way off, up as far as the sea has thrown it */
+      float strand = smoothstep(17.0, 11.0, abs(q_.y - ${SHELF.z.toFixed(1)}) + (n1 - 0.5) * 9.0 + (n2 - 0.5) * 4.0) * smoothstep(23.0, 32.0, q_.x + (n2 - 0.5) * 9.0) * smoothstep(0.0, 1.0, y_); back = mix(back, vec3(0.5, 0.465, 0.375) * (0.72 + 0.5 * n3), strand * (0.72 + 0.28 * n2)); turf *= 1.0 - strand;
       vec3 col_ = mix(back, grass, turf);
       /* wet where the sea has been: to a man's height over it always, and all of what comes up out of it, with the water running off in threads and in sheets */
       float up_ = vWPos.y - 0.2, wet_ = max(max(smoothstep(1.7, 0.5, y_), uRun * smoothstep(3.6, 1.0, y_)), uWet) * step(0.0, up_ + 0.6), run = 0.0;
@@ -80,6 +82,9 @@ void main(){
   float foam = edge * mix(lace, 1.0, 0.25 * smoothstep(0.3, 0.0, D) + 0.3 * uGo * smoothstep(1.1, 0.0, D)) * mix(1.0, smoothstep(0.28, 0.6, big + a2 * 0.25 + 0.35 * smoothstep(1.4, 0.0, D)), uGo);
   /* and what is left: a long slick of it with the foam drawn out in it, that opens and goes */
   if (uAfter > 0.0) { vec2 o = vec2(vL.x / 74.0, (vL.y + 20.0) / 205.0); float slick = smoothstep(1.12, 0.6, length(o) + (a1 - 0.5) * 0.4); foam = max(foam, slick * uAfter * lace * (0.4 + 0.6 * uAfter) * smoothstep(0.36, 0.6, texture2D(noiseTex, vW.xz * 0.0071 + 0.3).g + big * 0.2)); al = max(al, slick * uAfter * 0.3 * (1.0 - fres)); under = mix(under, vec3(0.035, 0.12, 0.115) * lit, (1.0 - thin) * uAfter); }
+  /* the sea breaking on the brim: it heaps, goes white along a length of it and drains, never all at once. And the one place where it does not: laid flat, as a mirror is, with less of the wind on it */
+  vec2 sc = shapeAll(p).ba; if (sc.x > 0.01) { float br = pow(0.5 + 0.5 * sin(uTime * 0.62 + p.y * 0.043 + a1 * 6.5 + big * 5.0), 2.0), far = smoothstep(60.0, 220.0, dv_), w2 = (0.3 + 0.7 * br) * smoothstep(0.34, 0.62, big * 0.45 + a2 * 0.5 + 0.24 * br); foam = max(foam, sc.x * smoothstep(-0.7, -0.1, D) * smoothstep(3.6, 1.1, D) * mix(max(lace * (0.45 + 0.4 * br), w2), 0.22 + 0.78 * w2, far)); }
+  if (sc.y > 0.01) { float still = sc.y * smoothstep(-0.2, 0.3, D) * (1.0 - clamp(foam, 0.0, 1.0)); under = mix(under, mix(vec3(0.02, 0.075, 0.08) * lit, uSkyColor * 1.12, clamp(fres * 1.2, 0.0, 1.0)), still * (1.0 - thin * 0.6)); al = max(al, still * mix(0.34, 0.6, fres)); }
   float A = clamp(max(al, foam * 0.92), 0.0, 1.0); if (A < 0.01) discard; vec3 col = mix(under, vec3(0.82, 0.88, 0.9) * lit, clamp(foam, 0.0, 1.0)); gl_FragColor = vec4(applyFog(col, vW), A);
 }` });
   const o = new THREE.Mesh(g, m); o.name = 'sea:isle:shoals'; o.renderOrder = 6; o.frustumCulled = false; return o;
@@ -123,7 +128,7 @@ export const Look = {
   group: null, front: 0, spray: 0,
   build(root, trees) {
     for (let j = 0, k = 0; j < G0.nz; j++) for (let i = 0; i < G0.nx; i++, k++) TURF[k] = H[k] > 1 ? turfAt(G0.x + i * G0.cell, G0.z + j * G0.cell, H[k]) : 0;
-    const D = new Uint16Array(N * 4), h = THREE.DataUtils.toHalfFloat; for (let k = 0; k < N; k++) { D[k * 4] = h(H[k]); D[k * 4 + 1] = h(TURF[k]); D[k * 4 + 3] = h(1); } const T = new THREE.DataTexture(D, G0.nx, G0.nz, THREE.RGBAFormat, THREE.HalfFloatType); T.minFilter = T.magFilter = THREE.LinearFilter; T.needsUpdate = true; ISLE_U.uShape.value = T;
+    const D = new Uint16Array(N * 4), h = THREE.DataUtils.toHalfFloat; for (let k = 0; k < N; k++) { D[k * 4] = h(H[k]); D[k * 4 + 1] = h(TURF[k]); D[k * 4 + 2] = h(SURF[k]); D[k * 4 + 3] = h(calmAt(G0.x + (k % G0.nx) * G0.cell, G0.z + Math.floor(k / G0.nx) * G0.cell)); } const T = new THREE.DataTexture(D, G0.nx, G0.nz, THREE.RGBAFormat, THREE.HalfFloatType); T.minFilter = T.magFilter = THREE.LinearFilter; T.needsUpdate = true; ISLE_U.uShape.value = T;
     const g = this.group = new THREE.Group(); g.name = 'sea:isle'; g.matrixAutoUpdate = false; root.add(g); g.add(this.land = ground(), this.pool = pool()); this.near = new THREE.Group(); this.near.name = 'sea:isle:near'; g.add(this.near);
     this.near.add(this.blades = turf(14500, 34, 0.46, 0.08, 0, 1), this.tufts = turf(9000, 110, 0.6, 0.26, 15, 2, 2)); root.add(this.shoals = shoals()); this.grown = Grown; Grown.build(g, this.near, root, trees);
   },

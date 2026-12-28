@@ -165,10 +165,10 @@ class Drowned {
     if (!this.o.host || (this.peak <= 0 && !this.host)) return; if (!this.host) this.bodies(); const on = !this.quiet(), run = this.mode === 'run', low = p.pos.y < Swell.at(p.pos.x, p.pos.z) + 1.6, k = [0, 0, 0]; let any = false, w = 0;
     for (const h of this.host) {
       h.up = clamp(h.up + dt * (on && this.peak > 0.12 + h.at * 0.75 ? 0.5 : -0.38), 0, 1); h.ph += dt; if (!h.up) { h.x = h.hx; h.z = h.hz; } else any = true;
-      const dx = p.pos.x - h.x, dz = p.pos.z - h.z, off = Math.hypot(dx, dz); h.yaw = Math.atan2(-dx, -dz);
+      const dx = p.pos.x - h.x, dz = p.pos.z - h.z, off = Math.hypot(dx, dz); h.yaw = h.ear ? h.to : Math.atan2(-dx, -dz);
       if (run && on && low && off < CROWD.near && off > 0.7) { const m = CROWD.swim * dt, nx = h.x + dx / off * m, nz = h.z + dz / off * m; if (Math.hypot(nx - h.hx, nz - h.hz) < CROWD.leash) { h.x = nx; h.z = nz; } }
-      if (run && on && low && h.up > 0.6 && off < HANDS.reach + 0.2 && G.t - this.had > CROWD.every && !p.rapt) { this.grip(p, CROWD.harm, RUN.leaves, h); if (!p.dead) { p.vel.x *= RUN.slow; p.vel.z *= RUN.slow; } }
-      if (G.noDraw) continue; const y = Swell.at(h.x, h.z), M = this.hosts[h.m]; _q.setFromEuler(_e.set(0.1 * Math.sin(h.ph * 1.1), h.yaw + 0.25 * Math.sin(h.ph * 0.7), 0.14 * Math.sin(h.ph * 0.9 + 1), 'YXZ')); _v.set(h.x, lerp(y - 3.3, y - 1.12 - h.low + 0.12 * Math.sin(h.ph * 1.6), smooth(0, 1, h.up)), h.z); M.setMatrixAt(k[h.m]++, _m.compose(_v, _q, _one)); _m.makeScale(h.up, 1, h.up); _m.setPosition(h.x, y + 0.06, h.z); this.white.setMatrixAt(w++, _m); if (h.up > 0.5 && off < 34 && Math.random() < dt * 2) ring(h.x, h.z, 0.4, 5);
+      if (run && on && low && h.up > 0.6 && !h.ear && off < HANDS.reach + 0.2 && G.t - this.had > CROWD.every && !p.rapt) { this.grip(p, CROWD.harm, RUN.leaves, h); if (!p.dead) { p.vel.x *= RUN.slow; p.vel.z *= RUN.slow; } }
+      if (G.noDraw) continue; const y = Swell.at(h.x, h.z), M = this.hosts[h.m]; _q.setFromEuler(_e.set(0.1 * Math.sin(h.ph * 1.1) - 1.4 * (h.lie || 0) /* gone to the bell (world/sea-dead-lure.js; Session 3919) */, h.yaw + 0.25 * Math.sin(h.ph * 0.7), 0.14 * Math.sin(h.ph * 0.9 + 1), 'YXZ')); _v.set(h.x, lerp(y - 3.3, y - 1.12 - h.low + 0.35 * (h.lie || 0) + 0.12 * Math.sin(h.ph * 1.6), smooth(0, 1, h.up)), h.z); M.setMatrixAt(k[h.m]++, _m.compose(_v, _q, _one)); { const f = h.ear ? 0.55 : 1; _m.makeScale(h.up * f, 1, h.up * f); } _m.setPosition(h.x, y + 0.06, h.z); this.white.setMatrixAt(w++, _m); if (h.up > 0.5 && off < 34 && Math.random() < dt * 2) ring(h.x, h.z, 0.4, 5);
     }
     for (const m of this.hosts) { m.visible = any; m.instanceMatrix.needsUpdate = true; }
   }
@@ -178,7 +178,7 @@ class Drowned {
 export const SeaDead = {
   places,
   lay(o) { const was = places.findIndex((q) => q.o.id === o.id), q = new Drowned(o); if (was >= 0) { places[was].still(); places[was] = q; } else places.push(q); return q; },
-  update(dt) { for (const q of places) q.update(dt); },
+  update(dt) { for (const q of places) { if (q.lure) q.lure.before(dt); q.update(dt); if (q.lure) q.lure.after(dt); } },
 };
 G.on('started', () => { for (const q of places) q.still(); });
 G.SeaDead = SeaDead;

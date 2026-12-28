@@ -47,6 +47,7 @@ import { LOOKOUT } from '../world/lookout.js';   /* the hunters' lookout (Sessio
 import { standAt as RING_AT } from '../world/circle.js';   /* the Standing Stones (Session 3483), on a line of its own */
 import { RIDE, standings } from '../world/greatwood.js';   /* the ride through the great trees (Session 3426), on a line of its own */
 standings(() => Object.values(JUMPS).filter((j) => j.zone === 'deepwood' && j.at).map((j) => j.keep || j.at));   /* the great trees keep off every Deepwood jump-in: a new one needs no line here */
+import { gateCastJumps } from './gatecastjumps.js';   /* what a great gate gives to cast (Session 3912), on a line of its own */
 import { saveJumps } from './savejumps.js';   /* the saves' page and the challenge (Session 3598), on a line of its own */
 import { stoneJumps } from '../world/oldstones-jumps.js';   /* the old stones (Session 3826), on a line of its own */
 import { actJumps } from './actjumps.js';   /* the first act joined, end to end (Session 3700), on a line of its own */
@@ -1311,6 +1312,7 @@ export const JUMPS = {
   /* the jump-ins of the city's pieces (world/ironhaven-parts.js): a piece writes its own in its own module, never here */
   /* (they are laid in after `ironhaven-cliff` when the city has been fetched: the listener of 'far', below; Session 3669) */
   /* the journal and market day (Session 3594): written in game/bookjumps.js */
+  ...gateCastJumps({ arrived, carry, hand }),   /* a gate's cast, to try (Session 3912): written in game/gatecastjumps.js */
   ...bookJumps({ after, facing }),
   ...stoneJumps({ runner, setFlag, S }),   /* the old stones, asleep, waking and ready to touch (Session 3826) */
   ...actJumps({ before, facing, arrived, seasoned, wake: WAKING, carry, hand, met, grise: GRISE_AT.road, smallGate: RUIN_AT.path }),   /* the first act joined (Session 3700): written in game/actjumps.js */

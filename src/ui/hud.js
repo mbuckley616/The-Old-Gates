@@ -214,7 +214,7 @@ export const HUD = {
     /* (and with a staff or a wand out, always: every cast of theirs goes where it points; Session 3896) */
     this.dot.classList.toggle('on', (!!p.aiming || (!!p.magic && !!p.armed && !p.block && !p.gliding && G.control && !G.talking && (p.mode === 'move' || p.mode === 'attack' || p.mode === 'roll'))) && !p.target && !p.dead);
     { const on = !!p.sneak && !p.dead, w = on ? watched(p) : 0; if (this._eye !== (on ? w : -1)) { this._eye = on ? w : -1; this.eye.className = 'eye' + (on ? ' on s' + w : ''); } }
-    const sp = S.c.spell ? SPELLS[S.c.spell] : null; txt(this.spell, sp ? (G.Input.pad ? 'LT' : 'F') + '  ' + sp.name + ' — “' + sp.gloss + '”' : ''); this.spell.classList.toggle('dim', !!sp && p.mp < (p.spell ? p.spell.cost : 0));
+    const sp = S.c.spell ? SPELLS[S.c.spell] : null; txt(this.spell, sp ? (G.Input.pad ? 'LT' : 'F') + '  ' + sp.name + ' — “' + sp.gloss + '”' + (sp.out && sp.out() ? ' · again to end it' : sp.left && sp.left() > 0 ? ' · ' + Math.ceil(sp.left()) : '') : ''); this.spell.classList.toggle('dim', !!sp && (p.mp < (p.spell ? p.spell.cost : 0) || (sp.left && sp.left() > 0)));
     txt(this.lvl, S.c.points > 0 ? 'Points to place: rest, or open your character sheet (' + (G.Input.pad ? 'View' : 'K') + ')' : levelDue() ? 'A level is earned: rest at a shrine, a bed or a camp fire' : '');
     // ---- compass
     const cy = G.cam.yaw, W = 460, K = W / 2.2;

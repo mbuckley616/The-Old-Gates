@@ -25,6 +25,7 @@ export function hotPatch(zone, p) {
 export function hotAt(zone, x, y, z, pad = HEAT.pad) {
   const L = zone && zone.hot; if (!L || x < L.box[0] || x > L.box[1] || z < L.box[2] || z > L.box[3]) return null;
   for (const q of L) {
+    if (q.out > G.t) continue;   /* put out by water (game/gatecast.js; Session 3912) */
     const dx = x - q.x, dz = z - q.z; if (Math.abs(dx) > q.hx + q.hz + pad || Math.abs(dz) > q.hx + q.hz + pad) continue;
     const lx = dx * q.c - dz * q.s, lz = dx * q.s + dz * q.c; if (q.r ? Math.hypot(dx, dz) > q.r + pad : Math.abs(lx) > q.hx + pad || Math.abs(lz) > q.hz + pad) continue;
     const h = typeof q.y === 'function' ? q.y(lx, lz) : q.y; if (y > h - 0.3 && y < h + 0.24) return q;
@@ -68,7 +69,7 @@ export const HotGround = {
     const zone = Zones[G.zone], p = G.player; if (!(dt > 0) || !p) return; if (zone !== last) { last = zone; on = new Map(); } if (!zone || !zone.hot) return;
     foot(p, zone, dt, true); if (G.ally) foot(G.ally, zone, dt, false); for (const f of G.foes) if (f.zone === G.zone) foot(f, zone, dt, false);
     /* seen and heard before it is felt: sparks off what is near, and it spits as a foot comes to it */
-    if (G.fx) for (const q of zone.hot) { if (Math.abs(q.x - p.pos.x) > 14 || Math.abs(q.z - p.pos.z) > 14 || Math.random() > dt * (0.5 + 1.6 * Math.min(3, q.hx * q.hz * 4))) continue; const a = R(2 * q.hx), b = R(2 * q.hz), y = typeof q.y === 'function' ? q.y(a, b) : q.y + (q.over || 0); G.fx.glow.emit(q.x + a * q.c + b * q.s, y + 0.06, q.z - a * q.s + b * q.c, R(0.3), 0.5 + Math.random() * 0.7, R(0.3), 0.8 + Math.random() * 0.6, 0.035, 1.3, 0.5, 0.1, 0.9, 0, 0.4, 0); }
+    if (G.fx) for (const q of zone.hot) { if (q.out > G.t || Math.abs(q.x - p.pos.x) > 14 || Math.abs(q.z - p.pos.z) > 14 || Math.random() > dt * (0.5 + 1.6 * Math.min(3, q.hx * q.hz * 4))) continue; const a = R(2 * q.hx), b = R(2 * q.hz), y = typeof q.y === 'function' ? q.y(a, b) : q.y + (q.over || 0); G.fx.glow.emit(q.x + a * q.c + b * q.s, y + 0.06, q.z - a * q.s + b * q.c, R(0.3), 0.5 + Math.random() * 0.7, R(0.3), 0.8 + Math.random() * 0.6, 0.035, 1.3, 0.5, 0.1, 0.9, 0, 0.4, 0); }
     nearT -= dt; if (nearT <= 0 && p.mode !== 'ride' && hotAt(zone, p.pos.x, p.pos.y, p.pos.z, HEAT.near)) { nearT = 0.7 + Math.random() * 0.4; say('hot_near', p.pos, 0.6); }
   },
 };
