@@ -14,12 +14,12 @@ const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(kept)); } ca
 /* [the element, its name, what each layer is]. The machine is the same one in all six */
 export const LAYERS = [['element', 'The element'], ['instrument', 'The instrument'], ['voices', 'The voices'], ['machine', 'The machine']];
 export const PIECES = [
-  ['wind', 'Wind', ['a whirlwind, whips of air, dust', 'flute, recorders, clarinet, bassoon', 'a choir that breathes in and is blown out', 'the machine, light and airy']],
-  ['water', 'Water', ['a river that becomes a waterfall', 'a harp, running', 'voices that slide into each other', 'the machine, rounder, with a wobble']],
-  ['stone', 'Stone', ['rock breaking and grinding, roots snapping', 'frame drums and a tuba', 'men, one hard shout to a step', 'the machine, low and heavy']],
-  ['fire', 'Fire', ['a roaring flame, and its crackle', 'two electric guitars, a bass and a drum', 'voices thrown with the chords', 'the machine, driven hard']],
-  ['shadow', 'Shadow', ['a deep rumble that never settles', 'plucked strings and piano that do not agree', 'voices sliding, mouths nearly shut', 'the machine, distorted and wavering']],
-  ['light', 'Light', ['shimmer: glasses, chimes, small bells', 'an orchestra finding its A', 'the same A, sung in five octaves', 'the machine, thin and bright']],
+  ['wind', 'Wind', ['a whirlwind, whips of air, dust', 'flute, recorders, clarinet, bassoon', 'a choir that breathes in and is blown out', 'light and airy']],
+  ['water', 'Water', ['a river that becomes a waterfall', 'a harp, running', 'voices that slide into each other', 'rounder, with a wobble']],
+  ['stone', 'Stone', ['rock breaking and grinding, roots snapping', 'frame drums and a tuba', 'men, one hard shout to a step', 'low and heavy']],
+  ['fire', 'Fire', ['a roaring flame, and its crackle', 'two electric guitars, a bass and a drum', 'voices thrown with the chords', 'driven hard']],
+  ['shadow', 'Shadow', ['a deep rumble that never settles', 'plucked strings and piano that do not agree', 'voices sliding, mouths nearly shut', 'distorted and wavering']],
+  ['light', 'Light', ['shimmer: glasses, chimes, small bells', 'an orchestra finding its A', 'the same A, sung in five octaves', 'thin and bright']],
 ];
 export const STEPS = [['off', 'Off', 0], ['soft', 'Softer', 0.45], ['made', 'As made', 1], ['loud', 'Louder', 1.7]];
 const level = (el, l) => STEPS.find(([k]) => k === (kept.set[el + '-' + l] || 'made'))[2];
