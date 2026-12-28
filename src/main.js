@@ -87,7 +87,8 @@ function push(a, b) {
   if (a.shove) { a.shove(b); return; }   /* one many times a body's size keeps others out of itself, part by part (actors/colossus.js; Session 3593) */
   const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, min = (a.radius + b.radius) * 0.92, d2 = dx * dx + dz * dz;
   if (d2 >= min * min || Math.abs(a.pos.y - b.pos.y) > 1.6) return;
-  const d = Math.sqrt(d2), k = min - d, nx = d > 1e-4 ? dx / d : 1, nz = d > 1e-4 ? dz / d : 0, wb = a.mass / (a.mass + b.mass);
+  /* two of them on a deck are eased apart, never thrown: one who climbs aboard may come down where another stands (world/boarding.js; Session 3938) */
+  const d = Math.sqrt(d2), k = Math.min(min - d, a.deck && a.deck === b.deck && b !== G.player ? 5 * G.dt : 1e9), nx = d > 1e-4 ? dx / d : 1, nz = d > 1e-4 ? dz / d : 0, wb = a.mass / (a.mass + b.mass);
   a.pos.x -= nx * k * (1 - wb); a.pos.z -= nz * k * (1 - wb); b.pos.x += nx * k * wb; b.pos.z += nz * k * wb;
 }
 

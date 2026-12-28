@@ -37,6 +37,8 @@ function ends(from, to, s, z) {
   return { e, a: [e * (h - CROSS.in), from.floor(fz) + 0.02, fz], r: [e * h, from.rail(fz), fz], ry: from.rail(fz), b: [s * (to.half(z) - CROSS.in), to.floor(z) + 0.02, z], top: to.rail(z), out: s * (to.half(z) + 0.42) };
 }
 
+/* whether somebody stands where one who goes over at `z` comes down: one of them, and `you` as well if it is asked */
+export function taken(f, to, s, z, you) { to.deck.world(s * (to.half(z) - CROSS.in), to.floor(z), z, _b); const on = (o) => o !== f && !o.dead && !o.gone && !o.cross && Math.hypot(o.pos.x - _b.x, o.pos.z - _b.z) < 0.7 && Math.abs(o.pos.y - _b.y) < 1.2; return G.foes.some(on) || !!you && on(G.player); }
 /* `done(f)`: he stands on the other deck */
 export function crossOver(f, from, to, s, z, done) { f.cross = { from, to, s, z, at: 'go', t: 0, late: 0, tried: 0, done }; if (f.act) f.act = null; f.release(); }
 /* whether his hands are taken up with it, so that a blow puts him in the water */
@@ -65,9 +67,9 @@ export function carry(f, dt) {
   /* what his hands are on, for actors/climb.js: a place on a deck */
   if (c.at === 'mount') { c.lip = p.r; c.on = A; } else if (c.at !== 'set') { c.lip = [c.s * c.to.half(c.z), p.top, c.z]; c.on = B; }
   if (c.at === 'mount') { const u = Math.min(1, c.t / CROSS.mount), y = smooth(0.08, 0.8, u), x = smooth(0.4, 1, u); f.yaw = dampAngle(f.yaw, A.yaw - p.e * Math.PI / 2, 14, dt); left = go(f, A, lerp(c.p0[0], p.r[0], x), lerp(c.p0[1], p.r[1], y), lerp(c.p0[2], p.r[2], x), FAST.mount, dt); if (u >= 1 && left < 0.05) { begin(f, 'set'); say('step_wood', f.pos, 0.9); } }
-  else if (c.at === 'set') { left = go(f, A, ...p.r, FAST.set, dt); f.yaw = dampAngle(f.yaw, out, 10, dt); if (c.t >= CROSS.set) { begin(f, 'leap'); c.p0 = B.local(f.pos, _a).toArray(); say('jump', f.pos, 0.8); } }
+  else if (c.at === 'set') { left = go(f, A, ...p.r, FAST.set, dt); f.yaw = dampAngle(f.yaw, out, 10, dt); if (c.t >= CROSS.set && (high || c.t > CROSS.wait || !taken(f, c.to, c.s, c.z))) { begin(f, 'leap'); c.p0 = B.local(f.pos, _a).toArray(); say('jump', f.pos, 0.8); } }
   else if (c.at === 'leap') { const T = CROSS.leap, u = Math.min(1, c.t / T), y1 = high ? p.top - CROSS.hang : p.b[1], x1 = high ? p.out : p.b[0]; f.yaw = dampAngle(f.yaw, out, 14, dt); left = go(f, B, lerp(c.p0[0], x1, u), lerp(c.p0[1], y1, u) + 4 * u * (1 - u) * (high ? 0.42 : 0.6), lerp(c.p0[2], c.z, u), FAST.leap, dt); if (u >= 1 && left < 0.06) { if (high) { begin(f, 'hang'); say('raid_grab', f.pos, 0.9); } else drop(f, true); } }
-  else if (c.at === 'hang') { f.yaw = out; left = go(f, B, p.out, p.top - CROSS.hang - 0.07 * Math.sin(Math.min(1, c.t / 0.3) * Math.PI), c.z, FAST.hang, dt); B.world(...p.b, _b); const full = G.foes.concat(G.player).some((o) => o !== f && !o.dead && !o.cross && Math.hypot(o.pos.x - _b.x, o.pos.z - _b.z) < 0.7 && Math.abs(o.pos.y - _b.y) < 1.2); if (c.t > CROSS.hold && (!full || c.t > CROSS.wait)) begin(f, 'pull'); }
+  else if (c.at === 'hang') { f.yaw = out; left = go(f, B, p.out, p.top - CROSS.hang - 0.07 * Math.sin(Math.min(1, c.t / 0.3) * Math.PI), c.z, FAST.hang, dt); const full = taken(f, c.to, c.s, c.z, true); if (c.t > CROSS.hold && (!full || c.t > CROSS.wait)) begin(f, 'pull'); }
   else if (c.at === 'pull') { const u = Math.min(1, c.t / CROSS.pull), y = smooth(0.12, 0.72, u), x = smooth(0.5, 1, u); f.yaw = out; left = go(f, B, lerp(p.out, p.b[0], x), lerp(p.top - CROSS.hang, p.top + 0.02, y), c.z, FAST.pull, dt); if (u >= 1 && left < 0.05) { drop(f); return true; } }
   if (left < 0.12) c.t += dt; c.vy = dt > 0 ? (f.pos.y - was) / dt : 0; return true;
 }
