@@ -533,6 +533,16 @@ export const THINGS = {
       for (const s of [1, -1]) M.put([-0.22, -0.03, s * 0.075], [0, s * -0.35, -0.5], 1, () => fin([[0, 0.03], [0.17, 0.05], [0.2, 0.0], [0.14, -0.045], [0, -0.02]], 0, 0.008));
     });
   } },
+  /* a turned bowl with two ears, dark with use, full to the brim: kale, a piece of carrot, limpet shells; and a horn spoon in it */
+  orla_soup: { size: 0.24, up: 0.75, yaw: 0.5, draw(M) {
+    M.ink(0x6e4a2c, { gloss: 0.18, jit: 0.04, tint: (c, x, y, z) => { blend(c, 0x3c2616, 0.6 * sat(noise(x * 3, y * 16, z * 3) + 0.2)); } }).lathe([[0.001, -0.24], [0.2, -0.24], [0.21, -0.2], [0.34, -0.1], [0.44, 0.06], [0.46, 0.14], [0.44, 0.155], [0.42, 0.14], [0.4, 0.06]], 40);
+    for (const s of [-1, 1]) M.ink(0x5e3e25, { gloss: 0.15 }).ball(0.12, [s * 0.49, 0.1, 0], { seg: 14, k: [0.9, 0.28, 0.8] });
+    M.ink(0xa98a4a, { gloss: 0.75, jit: 0.03, tint: (c, x, y, z) => { blend(c, 0x7c6a34, 0.8 * sat(noise(x * 7, 2, z * 7))); blend(c, 0xd9c07a, 0.5 * sat(noise(x * 19, 5, z * 19) - 0.1)); } }).lathe([[0.43, 0.1], [0.3, 0.106], [0.001, 0.11]], 36);
+    for (const [a, r, t] of [[0.4, 0.2, 0.3], [2.1, 0.26, 1.2], [3.6, 0.16, 2.2], [5.1, 0.27, 0.4]]) M.ink(0x3f5a2a, { gloss: 0.4 }).ball(0.09, [Math.sin(a) * r, 0.115, Math.cos(a) * r], { seg: 10, k: [1.1, 0.16, 0.55 + 0.1 * t] });
+    for (const [a, r] of [[1.3, 0.17], [4.3, 0.24]]) M.ink(0xd07a30, { gloss: 0.5 }).ball(0.05, [Math.sin(a) * r, 0.12, Math.cos(a) * r], { seg: 10, k: [1, 0.5, 1] });
+    for (const [a, r] of [[2.9, 0.1], [0.1, 0.31]]) M.ink(0xb9b2a0, { gloss: 0.5 }).ball(0.075, [Math.sin(a) * r, 0.115, Math.cos(a) * r], { seg: 12, k: [1, 0.62, 1] });
+    M.ink(0xcbb286, { gloss: 0.5 }).tube([[0.12, 0.1, -0.1], [0.27, 0.24, -0.24], [0.42, 0.42, -0.38]], 0.022, { n: 20, seg: 8 });
+  } },
   /* round, brown and raised, its edge pinched all round, a hole in the lid with a pastry leaf each side */
   pie: { size: 0.2, up: 0.6, draw(M) {
     const crust = (c, x, y, z) => { blend(c, 0x8a4a1c, 0.7 * sat(noise(x * 7, y * 7, z * 7) + 0.1)); blend(c, 0xe9bb6c, 0.5 * sat(noise(x * 4 + 7, y * 4, z * 4))); };

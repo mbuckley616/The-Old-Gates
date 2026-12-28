@@ -330,6 +330,16 @@ try {
   });
   t.check('an arrow loosed is a blow where it lands, and is spent; pointed by hand it leaves on its line, a full draw far faster than a snap; a tapped shot is made at a walk', bow.row === 'bow' && bow.guard === 0.4 && bow.move === 'snap' && bow.hurt && bow.left === 1 && bow.inBody === 1
     && bow.learned && bow.none && bow.back === 'steel' && bow.fast > bow.snap * 1.6 && Math.abs(bow.rise) < 0.02 && bow.walked === 'snap' && bow.pace > 1.5 && bow.pace < 3, JSON.stringify(bow));
+  /* his notes of 28 Dec 2026 (Session 3956): a tapped shot with no lock goes where the view points, past an enemy who stands beside the line; and one in the head, pointed by hand, does more */
+  const top = await page.evaluate(async () => {
+    const St = await import('/src/game/state.js'), { Shots } = await import('/src/game/shots.js'), V = THREE.Vector3, p = G.player, f = G.foes.find((x) => x.id === 'road:0'), was = G.S.c.equip.weapon, up = f.update, hp = f.hp, max = f.hpMax, out = {};
+    f.update = () => {}; f.mode = 'move'; f.act = null; f.block = false; f.vel.set(0, 0, 0); const y = p.yawTo(f); G.go(f.pos.x + Math.sin(y) * 10, f.pos.z + Math.cos(y) * 10, y); St.equip('hunting_bow'); St.give('arrow', 2, true); p.target = null; G.cam.yaw = p.yawTo(f) + 0.16; G.cam.pitch = 0.05; G.run(20, 1 / 60);
+    G.tap('attack'); let n = 0; while (!Shots.flying.length && n++ < 60) G.run(1, 1 / 60); const s = Shots.flying[0], d = G.camera.getWorldDirection(new V()); let off = s ? Math.atan2(-s.v.x, -s.v.z) - Math.atan2(-d.x, -d.z) : 9; off = Math.abs(Math.atan2(Math.sin(off), Math.cos(off))); out.off = +off.toFixed(3); out.dot = G.hud.dot.classList.contains('on'); Shots.clear();
+    f.rig.root.updateMatrixWorld(true); const at = (q) => { f.hp = f.hpMax = 1e6; f.headT = -9; const v = new V().subVectors(q, p.pos).setY(0).normalize().multiplyScalar(50); Shots.loose(p, q.clone().addScaledVector(v, -0.08), v, { name: 'draw', shot: true, byHand: true, skill: 'bow', dmg: 1, post: 0 }, 1); for (let i = 0; i < 20 && f.hp === 1e6; i++) Shots.update(1 / 60); Shots.clear(); return [+(1e6 - f.hp).toFixed(1), f.headT > 0]; };
+    const h = f.headPos(new V()); out.head = at(h); out.body = at(new V(f.pos.x, f.pos.y + 0.45, f.pos.z));
+    f.hp = hp; f.hpMax = max; f.update = up; St.take('arrow', St.count('arrow')); St.equip(was); p.act = null; p.mode = 'move'; G.run(5, 1 / 60); return out;
+  });
+  t.check('a bow with no lock shoots where the view points, and a shot in the head, pointed by hand, does more than one in the body', top.off < 0.06 && top.dot && top.head[1] && !top.body[1] && top.head[0] > top.body[0] * 1.25, JSON.stringify(top));
 
   // the staff (1.7): a dart is a blow where it lands and is paid in magicka (7 since Session 3329; it was 5), which comes back in seconds with a staff in
   // the hand; and a ward meets a blow for magicka and nothing else

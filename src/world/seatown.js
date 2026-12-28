@@ -15,6 +15,7 @@ import { CAMP, buildRock } from './orlarock.js';
 import { WAY as CLIMB, buildSpire } from './seaspire.js';
 import { awash } from './seatown-rocks.js';
 import { dryRoom, UP, walls, WINDOW } from './seatown-room.js';
+import { buildRing } from './seatown-ring.js';
 import { clamp, fbm, lerp, rng, smooth } from '../core/util.js';
 
 const UX = 0.6, UZ = 0.8;
@@ -218,7 +219,7 @@ function rest(M, Z, R) {
 /* all of it: `M` draws what stands over the water, `Z` holds what is solid; what is under it is handed back as a mesher of its own (`low`) */
 export { CAMP };   /* and off it, the rock the ship lies at, with Orla's home on it: world/orlarock.js, since Session 3919 */
 export function buildTown(M, Z) {
-  const R = rng('sea:town'), low = new Mesher(3818); ground(low); for (const h of HOUSES) house(low, Z, R, h); church(M, low, Z, R); airHouse(low, Z, R); customs(low, Z, R); Lane.build({ Put, at, lowest, ends, roof }, low, Z); rest(low, Z, R); buildRock(M, low, Z, Put, YAW); M.m.identity(); low.m.identity();
+  const R = rng('sea:town'), low = new Mesher(3818); ground(low); for (const h of HOUSES) house(low, Z, R, h); church(M, low, Z, R); airHouse(low, Z, R); customs(low, Z, R); Lane.build({ Put, at, lowest, ends, roof }, low, Z); rest(low, Z, R); buildRock(M, low, Z, Put, YAW); buildRing(M, low, Z, at, bedAt, Put, YAW, Lane.houses); /* the rocks round it all, that no ship can pass: world/seatown-ring.js (Session 3944) */ M.m.identity(); low.m.identity();
   SPOTS.low = low; return Math.hypot(CAMP.x, CAMP.z) + 18;   /* (as far as Orla's rock) */
 }
 /* the way up for a check, down the slide and across: [u, v, height, by a jump]: from the steps in the water, by the porch, to the top */
