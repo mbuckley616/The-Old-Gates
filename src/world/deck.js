@@ -102,6 +102,7 @@ export class Deck {
   /* everything aboard goes the way the deck has just gone (`set`), before anybody takes a step of their own */
   step(dt) {
     for (const a of everybody()) {
+      if (this.pair && a.deck === this.pair && !a.grounded && a.deckK > 0.5 && this.pair.hold(a, dt) > 0.5) continue;   /* two lashed together: one in the air between them goes with the one they left, not with both (world/searaid.js; Session 3911) */
       const k = this.hold(a, dt);
       if (k > 0) { a.deck = this; a.deckK = k; this.take(a, k); } else if (a.deck === this) { a.deck = null; a.deckK = 0; }
       if (a.homeDeck === this && a.home) { this.at2(a.home, 1); a.home.yaw = (a.home.yaw || 0) + this.turn; if (a.homeY !== undefined) a.homeY = this.pos.y + this.low + 0.4; }

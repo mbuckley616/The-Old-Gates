@@ -860,13 +860,13 @@ try {
   t.check('the cave behind the vale’s falls: from its jump-in on the bank the fall is swum through and fifteen metres and more of flooded passage beyond it, the beach is dry, the chest there is the old one and throws what it holds onto the shingle, the rock holds a jumper in, and the cliff overhead is stood on as before',
     vcave.bank && vcave.swum && vcave.beach > 0.4 && vcave.beach < 0.8 && vcave.dry && vcave.heard === 'vale-falls-cave' && vcave.prompt && vcave.loot && vcave.held && vcave.inside && vcave.over && vcave.errs === 0, JSON.stringify(vcave));
 
-  /* the battle music (Session 3450): the five pieces as written fit their bars and their instruments, and the rule gives
+  /* the battle music (Session 3450): the pieces as written (these six are among them, and a new one breaks nothing here; Session 3911) fit their bars and their instruments, and the rule gives
      each its fight, by the kinds named here */
   const war = await page.evaluate(async () => {
     const Sc = await import('/src/core/battle-scores.js'), W = await import('/src/game/war.js'), f = W.pieceFor;
     return { faults: Sc.faults(), pieces: Sc.PIECE_KEYS.join(), rule: [f(['wolf', 'wolf'], 'vale'), f(['bear'], 'vale'), f(['duelist'], 'vale'), f(['dead'], 'gate'), f(['bandit', 'bandit', 'archer', 'chief'], 'vale'), f(['warden'], 'gate', 'warden'), f(['dead'], 'crypt')].join() };
   });
-  t.check('the battle music: five written pieces with nothing out of place, and a wolf pack, a bear, the Duelist, the gate’s hall, a band of four and the Warden are each given theirs', !war.faults.length && war.pieces === 'skirmish,beast,duel,battle,dread' && war.rule === 'skirmish,beast,duel,battle,battle,dread,skirmish', JSON.stringify(war));
+  t.check('the battle music: its written pieces are there with nothing out of place in any, and a wolf pack, a bear, the Duelist, the gate’s hall, a band of four and the Warden are each given theirs', !war.faults.length && ['skirmish', 'beast', 'duel', 'battle', 'dread', 'chase'].every((k) => war.pieces.split(',').includes(k)) && war.rule === 'skirmish,beast,duel,battle,battle,dread,skirmish', JSON.stringify(war));
 
   /* the Deepwood's music (Session 3494): its three pieces as written fit their bars and their instruments and each has
      the region's figure in it, each is thinner by night, and each of its own three jump-ins stands where its piece plays */
