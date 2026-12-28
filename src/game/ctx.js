@@ -16,4 +16,10 @@ export const WALL = 0.35;
    nothing that decides a blow, so a fight is the same fight either way; and a new enemy that warns so asks it too. What a
    blow looks like as it lands, fire that lies on the ground and burns, and a wave that is itself the blow are not warnings */
 export const groundMarks = () => !!(G.settings && G.settings.marks);
+/* HAS THIS ENEMY SHOWN ITSELF? (Session 3967; Michael, 28 Dec 2026: "showing it's difficult rating is a giveaway that there is a monster waiting there").
+   The one question, asked by whatever could tell of an enemy before it does: its marks, its name and its bars (ui/hud.js, game/grades.js), the lock, the
+   lean of a swing toward it and what the aim is said to be on (actors/player.js, lockon.js, sightline.js), the small map, the eye for one who creeps, the act's own
+   mark, a soldier's eye and a passer-by's. Whoever is new and tells of enemies asks it too. It decides nothing of what a blow does: one struck in its hiding is struck, and wakes.
+   A kind that lies in wait, or passes for a thing, says so with a `hid(f)` in its row: true for as long as nothing has been seen of it. One that is `gone` is not there at all */
+export const shown = (f) => !f.gone && !(f.hid ? f.hid(f) : f.k && f.k.hid && f.k.hid(f));
 export const say = (name, at, vol) => { if (G.sound) G.sound.play(name, at ? { at, vol } : { vol }); };

@@ -353,6 +353,7 @@ fe_gutter It burns low
 fe_die It dies`],
 ['Enemies', 0, 'The water horse (ice)', `
 ic_wake It wakes
+ic_rise It rises out of its pool
 ic_creak A joint creaks
 ic_hoof A hoof
 ic_gather@0.8 It gathers
@@ -454,7 +455,7 @@ wk_leap It leaps
 wk_fall It falls
 wk_crash It crashes down
 wk_heave It heaves up
-wk_snapleg A leg breaks
+wk_snapleg A leg or a claw breaks
 wk_crack@0.8 You hit a leg
 wk_knock You hit the shell
 wk_plank You hit the planks

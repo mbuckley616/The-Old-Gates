@@ -45,7 +45,7 @@ const BLUE = [0.35, 0.9, 2.2];
 
 /* its row in KINDS (actors/foes.js). `sight` is short of the jump-in's distance, so the heap is looked at before it
    stirs; `posture` is out of reach, because it does not stagger: it kneels, which is its own */
-export const COLOSSUS = { hp: 640, power: 17, posture: 1e9, armor: 0.8, poise: 1, radius: 1.0, height: 7.6, mass: 60, walk: 1.5, run: 1.5, fight: 1.5, turn: 1.25, sight: 15, leash: 80, keep: 4, gap: [0.6, 1.1], moves: [], staggerDur: 2, idle: 'stand', voice: null, dies: 'giant_fall', bloodless: true, metal: true, tellAt: 'hand', name: 'Stone Giant', unique: true, loot: [['ember', 1, 4]], gold: [0, 0], think: null };
+export const COLOSSUS = { hid: (f) => f.ai !== 'fight' && !(f.co && f.co.awake) /* not shown till then: game/ctx.js, `shown` */, hp: 640, power: 17, posture: 1e9, armor: 0.8, poise: 1, radius: 1.0, height: 7.6, mass: 60, walk: 1.5, run: 1.5, fight: 1.5, turn: 1.25, sight: 15, leash: 80, keep: 4, gap: [0.6, 1.1], moves: [], staggerDur: 2, idle: 'stand', voice: null, dies: 'giant_fall', bloodless: true, metal: true, tellAt: 'hand', name: 'Stone Giant', unique: true, loot: [['ember', 1, 4]], gold: [0, 0], think: null };
 
 /* the fight's numbers. `stone`, `knee`: the armour of what it is made of, and of a knee standing open (its light has
    none). `need`: how many blows at an open knee bring it down, and `more` after each time. `ways`: how long a slab
