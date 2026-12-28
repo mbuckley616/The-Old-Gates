@@ -115,7 +115,7 @@ export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.
     /* a ward is a guard paid in magicka: harm for harm what a block costs in breath, out of a smaller purse */
     const big = def.big ? 1.5 : 1, ward = !!tgt.ward;
     if (tgt.team === 'player') {
-      const cost = dmg * 0.95 * big * (tgt.guardCost || 1), pool = ward && !tgt.basics; if (pool) { tgt.mp -= cost; tgt.mpT = G.t; } else { tgt.stam -= cost; tgt.stamT = G.t; }
+      const cost = tgt.mirror && def.shot ? 0 /* the Stillwater Shield (game/treasures.js; Session 3909) */ : dmg * 0.95 * big * (tgt.guardCost || 1), pool = ward && !tgt.basics; if (pool) { tgt.mp -= cost; tgt.mpT = G.t; } else { tgt.stam -= cost; tgt.stamT = G.t; }
       const chip = dmg * hard * (1 - (tgt.blockRate || 0.8)); if (chip > 0.5) { tgt.hp = Math.max(1, tgt.hp - chip); }
       if (pool ? tgt.mp <= 0 : tgt.stam <= 0) { if (pool) tgt.mp = 0; else tgt.stam = 0; tgt.onStagger(1.15); }
       else { tgt.vel.x += kx * 2.6 * big; tgt.vel.z += kz * 2.6 * big; tgt.anim.flinch(kx, kz, 0.6 * big); }

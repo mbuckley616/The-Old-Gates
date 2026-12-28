@@ -169,6 +169,12 @@ export class Player extends Actor {
     for (const h of [0.4, 1.0, 1.6]) for (const d of [0, 0.5, 1]) if (z.blocked(p.x + dx * M.probe * d, top + h, p.z + dz * M.probe * d)) return null;
     return { x: p.x + dx * M.probe, y: top, z: p.z + dz * M.probe };
   }
+  /* in a fast fall, a ledge that this frame's drop would carry the hands past: asked every third of a metre of it, so a slow frame misses none (Session 3909) */
+  caught(yaw, dt) {
+    const y = this.pos.y, far = -this.vel.y * dt; let L = null; if (far < 0.3) return null;
+    for (let d = 0.3; d <= far && !L; d += 0.3) { this.pos.y = y - d; if (Zones[this.zone].groundAt(this.pos.x, this.pos.z, y) > this.pos.y) break; L = this.ledge(yaw); }
+    this.pos.y = y; return L;
+  }
   mantle(L, yaw) {
     if (!this.grip) this.spend(MANTLE.stam); /* (the Cragsman’s Gloves: game/treasures.js) */ this.mode = 'mantle'; this.u = 0; this.act = null; this.block = false; this.gliding = false; this.leaping = false; this.yaw = yaw; this.vel.set(0, 0, 0);
     this.man = { x0: this.pos.x, y0: this.pos.y, z0: this.pos.z, x: L.x, y: L.y, z: L.z, secs: this.grip || 0 };
@@ -258,11 +264,11 @@ export class Player extends Actor {
   /* the body the middle of the screen is on, or the one that is locked, if it is as near as that */
   pointed(reach) { if (!this.target) aimPoint(_a); const o = this.target || Aim.on; return o && !o.dead && this.dist(o) <= reach + o.radius ? o : null; }
   attack(name, wantYaw, has) {
-    const def = MOVES[name]; if (this.stam < 4 && (def.stam || (this.basics && def.word && !def.drawn && !def.crit))) { G.emit('nostam'); return false; }
+    const def = MOVES[name], tires = this.tires(def); if (this.stam < 4 && (tires || (this.basics && def.word && !def.drawn && !def.crit))) { G.emit('nostam'); return false; }
     /* a cast is paid for as it leaves the staff (game/play.js): with too little in the pool the word does not answer */
     if (def.word) { if (this.mp < this.castCost(def)) { G.emit('nomp'); return false; } }
     else if (def.shot && this.ammo && this.ammo() < 1) { G.emit('noammo'); return false; }
-    if (def.stam) this.spend(def.stam * (this.stamMod ? this.stamMod(def) : 1)); else if (this.basics && def.word && !def.drawn && !def.crit) this.spend(this.basics.stam); this.armed = true; this.combatT = G.t; this.block = false;
+    if (tires) this.spend(tires * (this.stamMod ? this.stamMod(def) : 1)); else if (this.basics && def.word && !def.drawn && !def.crit) this.spend(this.basics.stam); this.armed = true; this.combatT = G.t; this.block = false;
     const a = this.startMove(def); this.mode = 'attack'; a.kept = this.atkHeld > 0;
     const t = this.target || (def.word ? null : this.assist(has ? wantYaw : this.yaw));
     a.aim = t; a.aimYaw = has ? wantYaw : this.yaw;
@@ -276,9 +282,11 @@ export class Player extends Actor {
   stepK(t, def) { return clamp((this.dist(t) - t.radius - (this.hand.near || 1.05)) / def.lunge[2], 0.08, 1); }
   // draw the weapon and keep it out, or put it away. A named act: it is the hand's, and a host could send it on
   sheath(out) { this.armed = out; this.keepOut = out; if (!out) this.block = false; say('equip', this.pos, 0.6); G.emit('sheath', this, out); }
+  /* what a move costs in breath: a shot from the Swallowtail Bow, nothing (`easy`: game/treasures.js; Session 3909) */
+  tires(def) { return this.easy && def.shot && !def.word ? 0 : def.stam || 0; }
   castCost(def) { if (this.basics && !def.drawn) return 0; /* stamina for a staff's quick blows, magicka for its held ones (game/schools.js; its test links alone) */ return (def.mp || 0) * (this.mpMod || 1) * (this.casts && this.casts.cost || 1); }
   // whether a move could begin now: what attack() refuses, asked without the refusal's cue
-  canBegin(def) { return !(this.stam < 4 && def.stam) && !(def.word ? this.mp < this.castCost(def) : def.shot && this.ammo && this.ammo() < 1); }
+  canBegin(def) { return !(this.stam < 4 && this.tires(def)) && !(def.word ? this.mp < this.castCost(def) : def.shot && this.ammo && this.ammo() < 1); }
   /* whether the pace the body has would take it, this step, to where the ground lies more than BRINK.drop under the
      feet: the body's middle is what stands on a floor, so that is what is asked, BRINK.ahead in front of where it
      would be. Water bears a body up 1.25 m under its top, as in `physics` */
@@ -381,7 +389,7 @@ export class Player extends Actor {
     /* a charge is lost with the footing, to a blow, or to another move begun (LEAP) */
     if (this.charge >= 0 && (this.mode !== 'move' || !ctl || this.coyote <= 0 || this.wet > SWIM.deep /* (begun in the shallows and gathered through a wave that washes over the rock: it was dropped at 0.6, its magicka gone; Session 3860) */)) this.charge = -1;
     /* in the air and pressed toward a ledge within reach: its edge is taken (MANTLE) */
-    if (this.mode === 'move' && ctl && has && !this.grounded && !this.gliding && this.vel.y > -MANTLE.fast && (this.grip || this.stam >= MANTLE.stam) && this.wet < 0.1) { const L = this.ledge(wantYaw); if (L) this.mantle(L, wantYaw); }
+    if (this.mode === 'move' && ctl && has && !this.grounded && !this.gliding && (this.grip || this.vel.y > -MANTLE.fast) && (this.grip || this.stam >= MANTLE.stam) && this.wet < 0.1) { const L = this.ledge(wantYaw) || (this.grip ? this.caught(wantYaw, dt) : null); if (L) this.mantle(L, wantYaw); }
     /* and out of the water, where a place says so and nowhere else (`landings` of its zone, circles; Session 3761): what lies level with the water is a step of a
        metre and a quarter to one who swims, so the Vault's landing, just awash, was a wall. Swum at, it is climbed out on to */
     if (this.wet > SWIM.deep && this.mode === 'move' && ctl && has && !this.act && !this.block && (Zones[this.zone].landings || []).some((q) => Math.hypot(q.x - this.pos.x, q.z - this.pos.z) < q.r)) { const L = this.ledge(wantYaw, SWIM.out); if (L) this.mantle(L, wantYaw); }
@@ -433,7 +441,7 @@ export class Player extends Actor {
         const onward = this.onward = has && mv[1] > (this.onward ? 0.25 : 0.4) * Math.hypot(mv[0], mv[1]), adrift = has && !onward;
         /* the sprint in any direction (his note of 27 Dec 2026: "I'd like to still be able to 'sprint' in each direction") */
         const quick = I.down('sprint') && has, aftK = Math.max(0, -mv[1] / (Math.hypot(mv[0], mv[1]) || 1)), dsp = GLIDE.drift * (quick ? lerp(GLIDE.fast, GLIDE.aft, aftK * aftK) : 1), gsp = onward ? GLIDE.speed * (quick ? GLIDE.fast : 1) : 0;
-        this.mp = Math.max(0, this.mp - GLIDE.cost * (quick ? GLIDE.burn : 1) * dt); if (this.mp <= 0) this.glideOut = true;
+        this.mp = Math.max(0, this.mp - GLIDE.cost * (this.buoy || 1) * (quick ? GLIDE.burn : 1) * dt); if (this.mp <= 0) this.glideOut = true;
         const way = smooth(6, 10, this.vel.x * this.fx + this.vel.z * this.fz), side = has && Math.abs(mv[0]) > 0.2 ? clamp(mv[0] * 1.42, -1, 1) * (onward ? 1 : way) : 0;
         this.hover = damp(this.hover || 0, onward ? 0 : 1, onward ? 5 : 2.6, dt); if (!onward) this.glideAim = 0;
         const off = Math.abs(this.glideAim) - GLIDE.dead, aim = off > 0 ? Math.sign(this.glideAim) * off / (1 - GLIDE.dead) : 0;
@@ -479,10 +487,10 @@ export class Player extends Actor {
       if (d.hold && !a.released) {
         /* a heavy blow is gathered for most of a second and then goes of itself; a drawn bow is held for as long as the
            breath lasts, full after half a second */
-        if (this.atkHeld > 0 && (d.drawn ? !d.breath || this.stam > 0 : a.held < 0.85)) {
+        if (this.atkHeld > 0 && (d.drawn ? !d.breath || this.easy || this.stam > 0 : a.held < 0.85)) {
           if (a.t >= d.hold) {
             a.t = d.hold; a.held += dt;
-            if (d.drawn) { const fill = 0.5 * (d.word && this.casts && this.casts.gather || 1); a.charge = 1 + Math.min(a.held / fill, 1) * (HELD - 1); if (d.breath) this.spend(d.breath * dt); if (a.held >= fill && !a.glow) { a.glow = true; say('ui_tick'); } }
+            if (d.drawn) { const fill = 0.5 * (d.word && this.casts && this.casts.gather || 1); a.charge = 1 + Math.min(a.held / fill, 1) * (HELD - 1); if (d.breath && !this.easy) this.spend(d.breath * dt); if (a.held >= fill && !a.glow) { a.glow = true; say('ui_tick'); } }
             else { a.charge = 1 + a.held * 0.55; if (a.held > 0.3 && !a.glow) { a.glow = true; G.fx?.charge(this); } }
           }
         }

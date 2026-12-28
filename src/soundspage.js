@@ -7,6 +7,7 @@
 import { Sound } from './core/audio.js';
 import { layAll, readyParts, kindOf, begin, stopAll } from './soundsall.js';
 import { sets, GROUPS, MUTE } from './soundlist.js';
+import { readyPiece } from './core/elementpiece.js';
 
 const KEY = 'theoldgates.sounds', NEW = 'New: nobody has heard these';
 const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -23,6 +24,7 @@ const paint = () => { for (const [n, r] of rows) { const is = n === on; r.el.cla
 function stop(keepQueue) { if (!keepQueue) queue = []; on = null; tick = null; again = 0; repeat = false; stopAll(); paint(); }
 async function play(name, rep = false, keepQueue = false) {
   stop(keepQueue); if (!await awake()) { now.textContent = 'This browser gave no sound. Try tapping again.'; return; }
+  if (/^stone_(reveal|gift|light)_/.test(name)) await readyPiece(name.split('_')[2]);   /* the piece itself, not what is sung until it is there */
   const r = rows.get(name); on = name; repeat = rep; t0 = performance.now(); Sound.setVolume({ master: kept.vol, sfx: 0.9, ambience: 0.8, music: 0 });
   tick = begin(name, r.row.vol); again = tick ? 0 : t0 + (Sound.lasts(name) + (rep ? 0.35 : 0.25)) * 1000; paint();
 }

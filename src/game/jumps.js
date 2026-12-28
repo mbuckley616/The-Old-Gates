@@ -401,7 +401,7 @@ export const JUMPS = {
     at: GEAR_AT, bare: true, setup() { blooded(); S.c.glide = true; for (const id of CLOAK_IDS) give(id, 1, true); give('ember', 3, true); } },
 
   ...roadJumps({ blooded, seasoned, runner, leaper, facing, findDay, S, G, setFlag }),   /* eleven small things on the long roads (Session 3870): written in game/roadjumps.js */
-  ...treasureJumps({ blooded, at: GEAR_AT }),   /* the eight treasures, laid out (Session 3859): written in game/treasurejumps.js */
+  ...treasureJumps({ blooded, at: GEAR_AT, smith: before('bram') }),   /* the eight treasures, laid out (Session 3859): written in game/treasurejumps.js */
 
   torch: { name: 'The nave by torchlight', what: 'Inside the North Door with Bram’s sword in one hand and a torch in the other. The torch lights what is near and guards nothing: the guard is the sword’s. Barnaby sells them.', zone: 'gate',
     say: 'The torch is in your off hand, where a shield would be. It gives light, and guards nothing.',

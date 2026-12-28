@@ -64,13 +64,25 @@ ring_note4 Fifth ring lit
 *ring_out@0.7 A ring goes dark again
 *ring_all All five lit, and the wind gets up
 *rings The rings humming (goes on)`],
-['Magic, by gate', 3848, 'The old stones that give a power', `
+['Magic, by gate', 3915, 'The old stones that give a power', `
 stone_reveal_wind Wind: the stone wakes
 stone_gift_wind Wind: it gives you the power
-stone_light_wind Wind: the light goes into you, at a gate
+*stone_light_wind Wind: the light goes into you, at a gate
 stone_reveal_water Water: the stone wakes
 stone_gift_water Water: it gives you the power
-stone_light_water Water: the quicker one, used nowhere now
+*stone_light_water Water: the light goes into you, at a gate
+stone_reveal_stone Stone: the stone wakes
+stone_gift_stone Stone: it gives you the power
+*stone_light_stone Stone: the light goes into you, at a gate
+stone_reveal_fire Fire: the stone wakes
+stone_gift_fire Fire: it gives you the power
+*stone_light_fire Fire: the light goes into you, at a gate
+stone_reveal_shadow Shadow: the stone wakes
+stone_gift_shadow Shadow: it gives you the power
+*stone_light_shadow Shadow: the light goes into you, at a gate
+stone_reveal_light Light: the stone wakes
+stone_gift_light Light: it gives you the power
+*stone_light_light Light: the light goes into you, at a gate
 *stone_hum The stone humming (goes on)`],
 ['Magic, by gate', 3913, 'The great seal of the Wind gate', `
 seal_grip Both hands on the dark stone
