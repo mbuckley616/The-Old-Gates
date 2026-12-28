@@ -1,122 +1,119 @@
-// THE REGISTER, in the hall under the mages' tower (Session 3922; docs/story/the-sitters.md: "everyone who ever touched a stone, and one word after each").
-// Michael, 28 Dec 2026: "The Register describes a name being struck out. Can't we just show that instead of describing it?" So it is a book, and one looks.
+// INQUIRIES INTO THE OLD STONES, the great book in the hall under the mages' tower (Session 3951; it was a register of names and one word, Sessions 3922 and 3939).
+// Michael, 28 Dec 2026: "I would rather the book have a title like 'Inquiries into the old stones' or something like that. Each page is a brief passage from each person (maybe
+// including a date), and them all ultimately describing the same thing - it told them 'cold', but that was all they could glean. One page is ripped out or completely scratched out."
 //
-// Four openings of it are drawn. The last is the page the lines are on, and beside it a page ruled and never written on. Turn back and there is the opening
-// before it, whose leaf the knife went through; then a great many leaves at once, and the one it comes to is much older; then the first there is, where the
-// names have gone from under the thumbs and the word has not. NOBODY SAYS ANY OF THIS, and no line of the game may: it is seen by turning.
-//   WHAT IT IS A BOOK OF is written across the top of every opening by its first keeper (`HEAD`; Session 3939), with a head over each column, as a register has: Michael had read
-//   it and could not tell what the word was for. And the word is English on every page, for the same note ("why would we randomly use a different language?"): Cold, or Colde.
-//   The names of the last page are the approved page's (docs/story/the-sitters-lines.md, 5). THE OTHER NAMES AND THE HEADING ARE DRAFTS, Michael's to
-//   pass or change (docs/devlog/3922.md and 3939.md list them); each is one row here. What the first page's were is not known, and is not made up.
-//   THE CUT is one cut through one leaf: `CUT`. On the page it was made from, the skin is scraped down to nothing round it and what shows in it is the page
-//   beneath, truly, which is the left page of the opening before. On the back of that leaf, the right page of that opening, it is the same slit the other way about,
-//   with the blank page behind it; and the page beneath has the scratch of the point.
-// `opening(i, k, plain)` is a picture of one, `k` its size and `plain` in clear letters for whoever cannot make out a hand; `face(k)` the two pages alone, for the stand.
+//   `LEAVES` is the book: a page a person, in their own hand, in the order they came. EVERY PASSAGE IS A DRAFT, his to change (docs/devlog/3951.md, and docs/story/the-sitters-lines.md, 5,
+//   which says the same words: change both). The rules of them: 25 to 70 words, a reason for going that is nobody else's, and it *told* them cold: the word is the stone's, and not how it felt
+//   to the hand. NOBODY IN THE BOOK REMARKS THAT OTHERS WERE TOLD THE SAME, nobody guesses at what it means, and no line of the game may.
+//   THE DATES are the calendar's months (game/calendar.js). Years are counted only since the Peace, so those before it are called by what happened in them, as people do.
+//   THE PAGE THAT IS GONE is a row of its own, `TORN`: a stub in the fold with the first letters of a few lines. Whose it was is not known here either, and the letters say nothing.
+// `opening(i, k, plain)` is a picture of the two pages one sees, `k` its size and `plain` in clear letters for whoever cannot make out a hand; `face(k)` the last two alone, for the stand.
 import { rng } from '../core/util.js';
-import { BOOK, PAGES, binding, canvas, over, page, rule } from './vellum.js';
+import { BOOK, PAGES, binding, canvas, over, page } from './vellum.js';
 import { hand, long, write } from './hand.js';
 
-const { top: T, pw: PW, ph: PH } = BOOK, ROWS = 7, FIRST = T + 224, STEP = 113, IN = 78;
+const { top: T, pw: PW, ph: PH, b: FOLD } = BOOK, IN = 92, OUT = 74;
+export const TITLE = ['Inquiries', 'into the Old Stones'], UNDER = 'Set down after, by those who went';
 /* who wrote: each hand with its own pen, ink and care */
 const HANDS = {
-  keeper: hand({ size: 21, nib: 4.6, turn: 0.72, slant: 0.03, wide: 0.86, gap: 0.15, join: false, shake: 0.14, ink: '#7a2614', dry: 0.22 }),   /* the heads, in red, all by one person before anybody else had written in it */
-  mist: hand({ set: 'old', size: 35, nib: 8.5, turn: 0.3, slant: 0, wide: 1.06, join: false, shake: 0.4, ink: '#6b4522', dry: 0.5 }),
-  monk: hand({ set: 'old', size: 36, nib: 9, turn: 0.35, slant: 0.02, join: false, shake: 0.35, ink: '#3c2512', dry: 0.35 }),
-  reed: hand({ set: 'old', size: 31, nib: 6.5, turn: 0.5, slant: 0.05, wide: 1.1, join: false, shake: 0.7, ink: '#4e2f17', dry: 0.45 }),
-  hall: hand({ size: 37, nib: 8, turn: 0.78, slant: 0.02, wide: 0.74, gap: 0.14, join: false, shake: 0.22, ink: '#2c1f18', dry: 0.25 }),
-  clerk: hand({ size: 33, nib: 6.6, turn: 0.72, slant: 0.1, wide: 0.86, join: false, shake: 0.25, ink: '#46301a', dry: 0.35 }),
-  farm: hand({ size: 34, nib: 5.4, turn: 0.2, slant: -0.05, wide: 1.12, gap: 0.2, join: false, shake: 1.25, ink: '#3a2818', dry: 0.5 }),
-  quill: hand({ size: 28, nib: 4.2, turn: 0.75, slant: 0.34, wide: 0.98, tall: 1.2, shake: 0.35, ink: '#4a2c14', dry: 0.35 }),
-  small: hand({ size: 23, nib: 3.6, turn: 0.6, slant: 0.12, wide: 1.16, gap: 0.16, shake: 0.5, ink: '#2e2620', dry: 0.25 }),
-  bold: hand({ size: 38, nib: 5.2, turn: 0.95, slant: 0.42, wide: 1.12, tall: 1.12, shake: 0.55, ink: '#1f2536', dry: 0.45 }),
-  post: hand({ size: 35, nib: 6.2, turn: 0.1, slant: -0.02, wide: 1.14, gap: 0.2, join: false, shake: 0.9, ink: '#231f22', dry: 0.35 }),
-  firm: hand({ size: 34, nib: 7, turn: 0.55, slant: 0.16, wide: 0.92, join: false, shake: 0.3, ink: '#261a12', dry: 0.2 }),
+  title: hand({ size: 62, nib: 11, turn: 0.72, slant: 0.02, wide: 0.86, gap: 0.14, join: false, shake: 0.14, ink: '#7a2614', dry: 0.22 }),
+  monk: hand({ set: 'old', size: 30, nib: 7, turn: 0.35, slant: 0.02, join: false, shake: 0.35, ink: '#4a2e17', dry: 0.35 }),
+  farm: hand({ size: 28, nib: 4.6, turn: 0.2, slant: -0.05, wide: 1.06, gap: 0.2, join: false, shake: 1.1, ink: '#3a2818', dry: 0.5 }),
+  clerk: hand({ size: 29, nib: 5.4, turn: 0.72, slant: 0.1, wide: 0.88, join: false, shake: 0.25, ink: '#46301a', dry: 0.35 }),
+  hall: hand({ size: 30, nib: 6.4, turn: 0.78, slant: 0.02, wide: 0.76, gap: 0.14, join: false, shake: 0.22, ink: '#2c1f18', dry: 0.25 }),
+  firm: hand({ size: 29, nib: 5.6, turn: 0.55, slant: 0.16, wide: 0.92, join: false, shake: 0.3, ink: '#261a12', dry: 0.2 }),
+  quill: hand({ size: 27, nib: 3.8, turn: 0.75, slant: 0.32, wide: 0.98, tall: 1.12, shake: 0.35, ink: '#4a2c14', dry: 0.35 }),
+  round: hand({ size: 29, nib: 4.4, turn: 0.5, slant: 0.04, wide: 1.08, gap: 0.16, shake: 0.45, ink: '#33261c', dry: 0.3 }),
+  boy: hand({ size: 31, nib: 4.2, turn: 0.15, slant: -0.08, wide: 1.1, gap: 0.24, join: false, shake: 1.5, ink: '#2a2230', dry: 0.55 }),
+  small: hand({ size: 24, nib: 3.6, turn: 0.6, slant: 0.12, wide: 1.12, gap: 0.16, shake: 0.5, ink: '#2e2620', dry: 0.25 }),
+  bold: hand({ size: 31, nib: 4.6, turn: 0.95, slant: 0.36, wide: 1.04, tall: 1.08, shake: 0.5, ink: '#1f2536', dry: 0.4 }),
+  post: hand({ size: 30, nib: 5.2, turn: 0.1, slant: -0.02, wide: 1.08, gap: 0.2, join: false, shake: 0.85, ink: '#231f22', dry: 0.35 }),
+  child: hand({ size: 54, nib: 5, turn: 0.2, slant: -0.05, wide: 0.94, gap: 0.46, join: false, shake: 2, ink: '#4a3420', dry: 0.5 }),
 };
-/* the lines: [name, word, hand, how far down the rule it wanders]; null is the one that is not there */
-const LINES = [
-  [null, [0, 1, 2, 3, 4, 5, 6].map((i) => ['', ['Colde', 'Colde', 'Cold', 'Colde', 'Cold', 'Colde', 'Colde'][i], ['mist', 'mist', 'reed', 'mist', 'reed', 'mist', 'mist'][i], 0])],
-  [[['Ailbhe', 'Colde', 'mist', 0], ['Conall', 'Cold', 'reed', 1], ['Osgyth', 'Colde', 'farm', 2], ['Fergal', 'Colde', 'monk', 0], ['Huon', 'Cold', 'hall', 0], ['Lassar', 'Cold', 'monk', 1], ['Aldith', 'Colde', 'clerk', 0]],
-    [['Bébinn', 'Cold', 'monk', 0], ['Aubert', 'Colde', 'hall', 0], ['Eadgyth', 'Cold', 'farm', 3], ['Cormac', 'Cold', 'reed', 0], ['Isolde', 'Colde', 'clerk', 1], ['Tadhg', 'Cold', 'monk', 0], ['Wymond', 'Colde', 'firm', 0]]],
-  [[['Bláthnat', 'Cold', 'monk', 0], ['Thibaut', 'Cold', 'hall', 0], ['Godwin', 'Cold', 'firm', 0], ['Maelis', 'Cold', 'clerk', 0], ['Sorley', 'Cold', 'reed', 1], ['Hawise', 'Cold', 'small', 2], ['Guiscard', 'Cold', 'hall', 0]],
-    [['Amis', 'Cold', 'clerk', 0], ['Nuala', 'Cold', 'reed', 0], ['Edith', 'Colde', 'small', 1], ['Wilmot', 'Cold', 'farm', 2], ['Gráinne', 'Cold', 'monk', 0], ['Piers', 'Colde', 'quill', 0], ['Aveline', 'Cold', 'hall', 1]]],
-  [[['Muirne', 'Cold', 'monk', 0], ['Gautier', 'Cold', 'hall', 0], null, ['Ranulf', 'Cold', 'quill', 0], ['Joan', 'Cold', 'small', 2], ['Orla', 'Cold', 'bold', -5], ['Hodge', 'Cold', 'post', 4]], []],
+const TORN = 'torn';
+const LEAVES = [
+  { who: 'Ailbhe', when: 'the 2nd of Thaw, the year after the long snow', hand: 'monk', text: 'Two brothers were at law over a field, and the old stone was the only witness to where the ditch had run. I was sent to ask it, having no land and no brothers. I asked three times, with the pair of them standing by. It told me cold, and no more than that. They have agreed to share the ditch.' },
+  { who: 'Osgyth', when: 'the 26th of Longnight, the year both bridges went', hand: 'farm', text: 'My husband walked up to the stone on our hill every evening and would never say what for. He died at Leaffall. I went up at his hour, and stood where the grass is worn, and put my hand where his would go. It told me cold. I waited until dark. I have kept the path cut.' },
+  { who: 'Muirne', when: 'the 11th of Lambing, the year of the white calf', hand: 'clerk', text: 'Muirne is six. Her grandmother says a child hears better, so I took her to the ring fort and held her hand to the stone there. I heard nothing. She listened a good while, and said it had told her cold. I asked was there any more. She said no, and could she get down. The name below is her own work.', own: 'MUIRNE' },
+  { who: 'Aldith', when: 'the 15th of Haysel, the dry summer', hand: 'firm', text: 'The guild paid me by the day to sit with the stone on the tall tower and write down whatever it did. For nine days it did nothing. On the tenth it rained, and I put out a hand to steady myself, and it told me cold. I stayed two days more in case it went on. I have charged for twelve.' },
+  { who: 'Gautier, mason', when: 'the 4th of Shearing, the year of the new quay', hand: 'hall', text: 'We had the stone on rollers for the fountain, and my men would not lift it until somebody had asked its leave. So I asked. It told me cold. I gave the men this answer, and they talked it over, and took hold. It is laid face down, as the drawing shows. They let the water in on Seaday.' },
+  TORN,
+  { who: 'Ranulf', when: 'the 17th of Highsun, the year of the bad harvest', hand: 'quill', text: 'Stones do not speak. I have written two books that say so, and I went out to the milestone on the old road to begin a third. I was there an afternoon, sober, in good light, with a witness. It told me cold. The witness heard nothing and has signed to that. I have not begun the third book.' },
+  { who: 'Wymond', when: 'the 8th of Sowing, the year of the great gale', hand: 'round', text: 'I rang the bells for forty years and have been deaf for nine. My daughter had read about the stones, and took me out to one in the cart. I put my hand on it to please her. It told me cold. Nobody had told me anything in nine years but by writing it on a slate. We went back the next day. It was only a stone.' },
+  { who: 'Piers', when: 'the 21st of Haysel, the year the mill was built', hand: 'boy', text: 'We drew straws and I got the short one. The others stood back by the trees. I had to ask it who broke the mill window, which I knew, because it was me. It told me cold. I told them it would not say. My uncle keeps this book, and he says I have to put down what really happened, so I have.' },
+  { who: 'Joan', when: 'the 12th of Wolfmonth, the winter before the war', hand: 'small', text: 'I never went to ask it anything. The snow caught me on the hill with thirty ewes, and I got us in behind the stone and put my back to it until morning. Some time in the night it told me cold. I said I knew that. I listened after, there being nothing else to do, but it had finished. I lost two.' },
+  { who: 'Orla', when: 'the 20th of Thaw, with the war on', hand: 'bold', text: 'It is where I said, on top of the church, and the sea has had the rest. I swam over and sat an hour. It told me cold. I asked it to go on, and it was thinking about it when the tide turned. There is a flat rock across from it that wants only a tent. I am home for the good kettle, and I shan’t be long.' },
+  { who: 'Hodge', when: 'the 3rd of Highsun, the 18th year of the Peace', hand: 'post', text: 'I brought the post to this door and was asked had I ever touched an old stone. I had. I had been leaning on one all that morning, at the ring fort, with my bread on top of it. It told me cold. I said, pardon? But that was all of it. I was told to wipe my feet before I wrote this, and I have.' },
 ];
-/* what it is a book of: said across the two pages, the first opening having only the one; and over the two columns */
-const HEAD = { of: ['All who have touched an old stone,', 'and the one word each gave for how it felt.'], cols: ['Who', 'How it felt'] };
-function headed(c, i, side, x, plain) {
-  const H = HANDS.keeper, R = rng('register:head:' + i + ':' + side), rows = i ? [[HEAD.of[side], 66]] : [[HEAD.of[0], 50], [HEAD.of[1], 96]], y = T + (i ? 126 : 142), at = [x + IN + 14, x + 424];
-  if (plain) { c.fillStyle = HANDS.keeper.ink; c.font = PLAIN.head; for (const [t, v] of rows) c.fillText(t, at[0] - 22, T + v); c.font = PLAIN.col; HEAD.cols.forEach((t, k) => c.fillText(t, at[k] + (k ? 22 : 0), y)); }
-  else { const fit = Math.min(1, 640 / Math.max(...HEAD.of.map((t) => long(t, H)))); for (const [t, v] of rows) write(c, t, at[0] - 22, T + v, { ...H, size: H.size * fit }, R); HEAD.cols.forEach((t, k) => write(c, t, at[k], y, { ...H, size: 19 }, R)); }
-  c.save(); c.globalAlpha = 0.7; rule(c, x + IN - 30, x + PW - 46, y + 13, R, 0.6, 1.6); c.restore();
+/* what is on each side of each opening: null is the inside of the board, 'title' the title, '' a page nobody has written on. A page that is gone takes no side */
+const PAIRS = [[null, 'title']], GONE = {}; {
+  let side = 0; for (const l of LEAVES) { if (l === TORN) { if (!side) throw new Error('the torn page lies between two that face each other'); GONE[PAIRS.length - 1] = true; continue; } if (!side) PAIRS.push([l, '']); else PAIRS[PAIRS.length - 1][1] = l; side = 1 - side; }
 }
-export const OPENINGS = LINES.length, LAST = OPENINGS - 1;
-const AGE = [1, 0.8, 0.5, 0.3], LEFT = [0, 0.4, 0.96, 1], RIGHT = [1, 0.62, 0.07, 0.05];
-/* what is on a pair of pages, for one who is read to; nothing of the line that is not there but that it is a line */
-export const said = (i) => HEAD.of.join(' ') + ' ' + (LINES[i][0] || []).concat(LINES[i][1]).map((l) => (l ? (l[0] ? l[0] + '. ' : '') + l[1] + '.' : '—')).join(' ');
+export const OPENINGS = PAIRS.length, LAST = OPENINGS - 1;
+/* the opening at which one sees that a page is gone */
+export const TORN_AT = +Object.keys(GONE)[0];
 
-/* and the last opening set out in rows, for a page that cannot draw it */
-export const told = () => HEAD.of.join(' ') + '\n\n' + LINES[LAST][0].map((l) => (l ? l[0] + '. ' + l[1] + '.' : '—')).join('\n\n');
+const inWords = (l) => (l === null || l === '' ? '' : l === 'title' ? TITLE.join(' ') + '. ' + UNDER + '.' : `${l.who}, ${l.when}. ${l.text}`);
+/* what is on a pair of pages, for one who is read to */
+export const said = (i) => [inWords(PAIRS[i][0]), GONE[i] ? '(A page has been torn out.)' : '', inWords(PAIRS[i][1])].filter(Boolean).join(' ');
+/* and the whole of it as text, for a page that cannot draw it */
+export const told = () => LEAVES.map((l) => (l === TORN ? '—' : `${l.who}, ${l.when}\n${l.text}`)).join('\n\n');
 
-/* the cut, on the page's own left and top: from [x, y] by [w], opening by `h` at its widest, sagging by `sag` */
-const CUT = { x: 176, y: FIRST - T + STEP * 2 - 23, w: 432, h: 27, sag: 9 };
-function slit(c, x0, back, grow = 0) {
-  const X = (u) => (back ? x0 + PW - u : x0 + u), P = (t, e) => { const w = Math.sin(Math.PI * Math.pow(t, 0.62)) ** 1.15 * CUT.h / 2 + grow * Math.min(1, t * 9, (1 - t) * 9), j = 0.5 * Math.sin(t * 9 + e) + 0.35 * Math.sin(t * 43 + e * 2); return [X(CUT.x + CUT.w * t), T + CUT.y + CUT.sag * Math.sin(t * 2.6) - t * 17 + e * w + j * Math.min(1, t * 8, (1 - t) * 8)]; };
-  c.beginPath(); for (let i = 0; i <= 40; i++) { const [x, y] = P(i / 40, -1); if (i) c.lineTo(x, y); else c.moveTo(x, y); } for (let i = 40; i >= 0; i--) c.lineTo(...P(i / 40, 1)); c.closePath();
-  return P;
-}
-const PLAIN = { font: '58px "EB Garamond", Georgia, serif', head: '34px "EB Garamond", Georgia, serif', col: '31px "EB Garamond", Georgia, serif', ink: '#24170c' };
-function line(c, l, x, y, R, plain) {
-  if (plain) { c.font = PLAIN.font; c.fillStyle = PLAIN.ink; c.fillText((l[0] ? l[0] + '.' : ''), x + IN + 14, y); c.fillText(l[1] + '.', x + 446, y); return; }
-  const H = HANDS[l[2]], lean = (R() - 0.5) * 0.012, a = x + IN + 18 + (R() - 0.5) * 16; c.save(); c.translate(a, y - 4 + l[3]); c.rotate(lean);
-  /* whose name the thumbs have had: a stain where it was, and here and there the foot of a stroke */
-  if (!l[0]) { const w = 130 + R() * 110; for (let i = 0; i < 12; i++) { const u = R() * w, r = 34 + R() * 34, v = -18 + (R() - 0.5) * 14, g = c.createRadialGradient(u, v, 0, u, v, r); g.addColorStop(0, 'rgba(112,74,36,.075)'); g.addColorStop(1, 'rgba(112,74,36,0)'); c.fillStyle = g; c.fillRect(u - r, v - r, r * 2, r * 2); } c.lineCap = 'round'; for (let u = 4; u < w; u += 13 + R() * 15) { c.lineWidth = 3 + R() * 3; c.strokeStyle = `rgba(107,69,34,${0.05 + R() * 0.17})`; const h = R() < 0.2 ? 50 : 14 + R() * 18, q = R() * h * 0.5; c.beginPath(); c.moveTo(u, -q); c.quadraticCurveTo(u + 3, -h * 0.6, u + (R() < 0.4 ? 11 : 1), -h); c.stroke(); } }
-  const end = l[0] ? write(c, l[0] + '.', 0, 0, H, R) : 200; write(c, l[1] + '.', Math.max(end + 34, 330 + (R() - 0.5) * 50), (R() - 0.5) * 5, H, R); c.restore();
-}
-/* one page of an opening, or the inside of the board (null). `flat`: with nothing of the leaf over it, for what shows through the cut */
-function leaf(c, i, side, plain, flat) {
-  const x = PAGES[side], L = LINES[i][side], sg = side ? 1 : -1, R = rng('register:' + i + ':' + side), old = AGE[i];
-  page(c, x, sg, R, L ? old : 1); c.save(); c.beginPath(); c.rect(x, T, PW, PH); c.clip();
-  if (L) {
-    /* ruled with a point by whoever sewed it: seven lines, two uprights, and the pricks they were ruled by */
-    for (let r = 0; r < ROWS; r++) { if (!(i === LAST && !side && r === 2)) rule(c, x + IN - 30, x + PW - 46, FIRST + r * STEP + 6, R, 0.3); c.fillStyle = 'rgba(60,36,16,.5)'; c.fillRect(side ? x + PW - 15 : x + 12, FIRST + r * STEP + 4, 3, 3); } c.strokeStyle = 'rgba(112,72,40,.2)'; c.lineWidth = 1.2; for (const u of [IN, PW - 74]) { c.beginPath(); c.moveTo(x + u, T + (i ? 90 : 106)); c.lineTo(x + u + 1, T + PH - 40); c.stroke(); }
-    /* what is on the back of it, coming through; and on the page nobody has written on, what has come off the one it is shut against */
-    if (!plain) { const B = side ? (i + 1 < OPENINGS ? LINES[i + 1][0] : null) : i ? LINES[i - 1][1] : null, G = !L.length ? LINES[i][0] : B; if (G && !(i === 1 && !side)) { c.save(); c.translate(x + PW, 0); c.scale(-1, 1); const [g, q] = canvas(0.3); /* (drawn small and laid large: that is its blur, and a blur asked of the canvas took ten seconds) */ G.forEach((l, r) => { if (l && l[0]) line(q, l, 0, FIRST + r * STEP - 7, rng('ghost:' + r + i), false); }); c.globalAlpha = L.length ? 0.065 : 0.055; c.drawImage(g, 0, 0, BOOK.w, BOOK.h); c.restore(); } }
-    headed(c, i, side, x, plain); L.forEach((l, r) => { if (l) line(c, l, x, FIRST + r * STEP, rng('line:' + i + ':' + side + ':' + r), plain); });
-    /* a blot, where the carrier shook his pen */
-    if (i === LAST && !side && !plain) { c.fillStyle = '#231f22'; for (const [u, v, r] of [[612, 6.32, 8], [628, 6.4, 3], [604, 6.45, 2.4], [640, 6.27, 1.8]]) { c.beginPath(); c.ellipse(x + u, FIRST + (v - 0.4) * STEP, r, r * 1.2, 0.4, 0, 7); c.fill(); } }
-  } else for (let k = 0; k < 9; k++) { /* the worm has been in the board */ c.fillStyle = 'rgba(40,24,10,.75)'; c.beginPath(); c.arc(x + 80 + R() * (PW - 160), T + 60 + R() * (PH - 120), 1.6 + R() * 1.8, 0, 7); c.fill(); }
-  if (!flat) { if (i === LAST && !side) scraped(c, x, plain); if (i === LAST - 1) { if (side) through(c, x); else nicked(c, x); } }
-  c.restore(); if (!flat) over(c, x, sg, L ? old : 1);
-}
-/* the line that is not there: the skin taken down by the edge of a knife, back and forth, until there is no ink and hardly any page; and the cut */
-function scraped(c, x, plain) {
-  const R = rng('register:knife'), y = T + CUT.y - 4, x0 = x + IN - 6, w = 580; c.save();
-  /* thinned: paler, uneven, and darker where the page beneath is all but seen */
-  for (let i = 0; i < 46; i++) { const u = x0 + 30 + R() * (w - 60), v = y + (R() - 0.5) * 42, r = 26 + R() * 46, g = c.createRadialGradient(u, v, 0, u, v, r); g.addColorStop(0, `rgba(250,243,222,${0.24 + R() * 0.16})`); g.addColorStop(1, 'rgba(250,243,222,0)'); c.fillStyle = g; c.fillRect(u - r, v - r, r * 2, r * 2); }
-  for (let i = 0; i < 9; i++) { const u = x0 + 90 + R() * (w - 180), v = y + (R() - 0.5) * 30, r = 26 + R() * 34, g = c.createRadialGradient(u, v, 0, u, v, r); g.addColorStop(0, 'rgba(120,84,40,.2)'); g.addColorStop(1, 'rgba(120,88,46,0)'); c.fillStyle = g; c.fillRect(u - r, v - r, r * 2, r * 2); }
-  /* each stroke of the edge: a furrow, its near lip lit and its far one dark, a little on the slant and not quite straight */
-  c.lineCap = 'round'; for (let i = 0; i < 420; i++) { const u = x0 + R() * w, l = 30 + R() * R() * 230, v = y + (R() + R() + R() - 1.5) * 50, a = Math.min(u + l, x0 + w + 24 * R()), s = -0.05 + (R() - 0.5) * 0.07, d = R() < 0.5; c.lineWidth = 0.7 + R() * 1.5; for (const [o, col] of [[0, d ? `rgba(104,70,34,${0.16 + R() * 0.32})` : `rgba(140,104,60,${0.1 + R() * 0.14})`], [1.4, `rgba(255,251,236,${0.2 + R() * 0.34})`]]) { c.strokeStyle = col; c.beginPath(); c.moveTo(u, v + o); c.quadraticCurveTo((u + a) / 2, v + o + (a - u) * s * 0.5 + 2, a, v + o + (a - u) * s); c.stroke(); } }
-  /* and what little of the ink the edge did not reach: it says nothing */
-  for (let i = 0; i < 34; i++) { const n = R() < 0.6, u = x0 + (n ? 26 + R() * 210 : 350 + R() * 160), v = y + (R() - 0.5) * 46; c.fillStyle = `rgba(52,32,16,${0.2 + R() * 0.4})`; c.save(); c.translate(u, v); c.rotate(-0.05); c.fillRect(0, 0, 1 + R() * 6, 0.8 + R() * 1.6); c.restore(); }
-  /* what the edge raised and left: a nap, standing up along the ends of it, and crumbs */
-  for (let i = 0; i < 210; i++) { const e = R(), u = e < 0.5 ? x0 + w - R() * R() * 90 : x0 + R() * w, v = y + (R() < 0.5 ? -1 : 1) * (24 + R() * 24); c.strokeStyle = `rgba(${R() < 0.6 ? '255,250,234' : '126,92,50'},${0.25 + R() * 0.4})`; c.lineWidth = 0.8; c.beginPath(); c.moveTo(u, v); c.lineTo(u + 3 + R() * 7, v - 2 - R() * 5); c.stroke(); }
+const FACE = '"EB Garamond", Georgia, serif', PLAIN = { font: `36px ${FACE}`, who: `46px ${FACE}`, when: `italic 29px ${FACE}`, title: `78px ${FACE}`, under: `italic 34px ${FACE}`, ink: '#24170c' };
+function wrap(text, wide, measure) { const out = []; let l = ''; for (const w of text.split(' ')) { const t = l ? l + ' ' + w : w; if (l && measure(t) > wide) { out.push(l); l = w; } else l = t; } out.push(l); return out; }
+
+/* a person's page: their name, when, and what they put. `x` is the page's left, `at` how far in the writing begins */
+function passage(c, l, x, at, R, plain) {
+  const wide = PW - at - OUT;
+  if (plain) {
+    c.fillStyle = PLAIN.ink; c.font = PLAIN.who; c.fillText(l.who, x + at, T + 128); c.font = PLAIN.when; wrap(cap(l.when), wide, (t) => c.measureText(t).width).forEach((t, i) => c.fillText(t, x + at, T + 176 + i * 34));
+    c.font = PLAIN.font; const rows = wrap(l.text, wide, (t) => c.measureText(t).width); rows.forEach((t, i) => c.fillText(t, x + at, T + 262 + i * 54)); if (l.own) write(c, l.own, x + at + 120, T + 262 + rows.length * 54 + 110, HANDS.child, R); return;
+  }
+  /* whoever writes runs out of page like anybody else: a passage too long for its hand is written a little smaller */
+  let H = HANDS[l.hand], rows, lead; const N = { ...H, size: H.size * 1.3, nib: H.nib * 1.15 }, W = { ...H, size: H.size * 0.68, nib: H.nib * 0.72 }, dates = wrap(cap(l.when), wide, (t) => long(t, W)), top = 250 + dates.length * 36, room = PH - top - (l.own ? 220 : 90); H = { ...H, size: H.size * 0.86, nib: H.nib * 0.88 };
+  for (;;) { rows = wrap(l.text, wide * 0.98, (t) => long(t, H)); lead = Math.min(60, H.size * 2.35); if (rows.length * lead <= room || H.size < 18) break; H = { ...H, size: H.size - 1 }; }
+  const lean = (R() - 0.5) * 0.014; c.save(); c.translate(x + at, T); c.rotate(lean);
+  write(c, l.who, 0, 122, N, R); dates.forEach((t, i) => write(c, t, 2, 184 + i * 44, W, R));
+  rows.forEach((t, i) => write(c, t, (R() - 0.5) * 7 * H.shake, top + i * lead + (R() - 0.5) * 5 * H.shake, H, R));
+  if (l.own) write(c, l.own, 96, top + rows.length * lead + 84, HANDS.child, R);
   c.restore();
-  /* the cut: under the page's lips, the page beneath */
-  c.save(); slit(c, x, false); c.clip(); c.save(); c.translate(0, 9); leaf(c, LAST - 1, 0, plain, true); c.restore();
-  c.fillStyle = 'rgba(58,34,14,.3)'; c.fillRect(x, T, PW, PH); c.restore();
-  lips(c, x, false);
 }
-function lips(c, x, back) {
-  c.save(); let P = slit(c, x, back); c.clip(); c.lineCap = 'round'; for (const [w, a] of [[26, 0.16], [16, 0.22], [8, 0.34]]) { c.strokeStyle = `rgba(24,12,4,${a})`; c.lineWidth = w; c.beginPath(); for (let i = 0; i <= 40; i++) { const [u, v] = P(i / 40, -1); if (i) c.lineTo(u, v); else c.moveTo(u, v); } c.stroke(); } c.restore();
-  c.save(); c.lineCap = 'round'; for (const [e, o, w, col] of [[-1, -1.5, 3.2, 'rgba(255,250,232,.75)'], [-1, 0, 1.4, 'rgba(62,36,14,.85)'], [1, 2.4, 4.4, 'rgba(255,251,236,.95)'], [1, 5.6, 2, 'rgba(110,76,38,.42)'], [1, 0, 1.2, 'rgba(62,36,14,.6)']]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); for (let i = 1; i <= 39; i++) { const [u, v] = P(i / 40, e); if (i > 1) c.lineTo(u, v + o); else c.moveTo(u, v + o); } c.stroke(); }
-  /* where the point went in, and where it ran out of the page */
-  c.strokeStyle = 'rgba(62,36,14,.6)'; c.lineWidth = 1.3; for (const t of [0, 1]) { const [u, v] = P(t, 0), d = (t ? 1 : -1) * (back ? -1 : 1); c.beginPath(); c.moveTo(u, v); c.quadraticCurveTo(u + d * 16, v - 3, u + d * 34, v - (t ? 7 : -4)); c.stroke(); } c.restore();
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+function title(c, x, R, plain) {
+  const mid = x + PW / 2 + 10;
+  if (plain) { c.save(); c.textAlign = 'center'; c.fillStyle = HANDS.title.ink; c.font = PLAIN.title; TITLE.forEach((t, i) => c.fillText(t, mid, T + 380 + i * 92)); c.fillStyle = PLAIN.ink; c.font = PLAIN.under; c.fillText(UNDER, mid, T + 610); c.restore(); return; }
+  const H = HANDS.title, fit = Math.min(1, 590 / long(TITLE[1], H)); TITLE.forEach((t, i) => { const q = { ...H, size: H.size * (i ? fit : 1.3), nib: H.nib * (i ? fit : 1.2) }; write(c, t, mid - long(t, q) / 2, T + 350 + i * 142, q, R); });
+  const U = { ...HANDS.hall, size: 25, nib: 5 }; write(c, UNDER, mid - long(UNDER, U) / 2, T + 610, U, R);
 }
-/* the back of that leaf: the same slit the other way about, and through it the page nobody has written on */
-function through(c, x) { c.save(); slit(c, x, true); c.clip(); c.fillStyle = 'rgb(222,208,172)'; c.fillRect(x, T, PW, PH); c.fillStyle = 'rgba(58,34,14,.2)'; c.fillRect(x, T, PW, PH); c.restore(); lips(c, x, true); }
-/* and what the point did to the page under it */
-function nicked(c, x) { c.save(); c.lineCap = 'round'; const P = slit(c, x, false); for (const [o, w, col] of [[1.6, 2.2, 'rgba(255,250,232,.6)'], [0, 1.7, 'rgba(74,44,18,.62)']]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); for (let i = 7; i <= 31; i++) { const [u, v] = P(i / 40, 0); if (i > 7) c.lineTo(u, v + o + 9); else c.moveTo(u, v + o + 9); } c.stroke(); } c.restore(); }
 
-export function opening(i, k = 1, plain = false) { const [cv, c] = canvas(k); binding(c, rng('register:board'), LEFT[i], RIGHT[i]); leaf(c, i, 0, plain); leaf(c, i, 1, plain); return cv; }
+/* one page, or the inside of the board */
+function leaf(c, i, side, plain) {
+  const x = PAGES[side], l = PAIRS[i][side], sg = side ? 1 : -1, R = rng('inquiries:' + i + ':' + side), old = l === null ? 1 : Math.max(0.05, 1 - i / LAST * 0.72 - (l === '' ? 0.2 : 0));
+  page(c, x, sg, R, old); c.save(); c.beginPath(); c.rect(x, T, PW, PH); c.clip();
+  if (l === null) for (let k = 0; k < 9; k++) { /* the worm has been in the board */ c.fillStyle = 'rgba(40,24,10,.75)'; c.beginPath(); c.arc(x + 80 + R() * (PW - 160), T + 60 + R() * (PH - 120), 1.6 + R() * 1.8, 0, 7); c.fill(); }
+  else {
+    /* what is on the back of it, coming through */
+    const back = side ? (i < LAST && !GONE[i] ? PAIRS[i + 1][0] : null) : PAIRS[i - 1][1];
+    if (!plain && back && back.who) { const [g, q] = canvas(0.3); /* (drawn small and laid large: that is its blur) */ passage(q, back, 0, IN, rng('ghost:' + back.who), false); c.save(); c.translate(x + PW, 0); c.scale(-1, 1); c.globalAlpha = 0.06; c.drawImage(g, 0, 0, BOOK.w, BOOK.h); c.restore(); }
+    const ink = rng('page:' + i + ':' + side); if (l === 'title') title(c, x, ink, plain); else if (l) passage(c, l, x, side && GONE[i] ? 146 : side ? IN + 12 : IN - 18, ink, plain);
+  }
+  c.restore(); over(c, x, sg, old); if (side && GONE[i]) stub(c);
+}
+/* THE PAGE THAT IS GONE: what is left of it stands in the fold, over the page after it. It was taken hold of low down and pulled up and away; the pen of whoever wrote it began its lines close in */
+function stub(c) {
+  const R = rng('inquiries:torn'), N = 150, edge = []; let j = 0; for (let i = 0; i <= N; i++) { const t = i / N; j = j * 0.72 + (R() - 0.5) * 9; edge.push([FOLD + 108 - 26 * Math.sin(t * 2.7) + 13 * Math.sin(t * 11 + 1) + 7 * Math.sin(t * 27) + j + (t > 0.9 ? (t - 0.9) * 190 : 0), T + 5 + t * (PH - 9)]); }
+  const path = (d = 0) => { c.beginPath(); c.moveTo(FOLD, T + 5); edge.forEach(([x, y]) => c.lineTo(x + d, y)); c.lineTo(FOLD, T + PH - 4); c.closePath(); };
+  /* the dark it throws on the page behind */
+  c.save(); c.beginPath(); c.rect(FOLD, T, PW, PH); c.clip(); for (const [d, a] of [[17, 0.07], [12, 0.09], [8, 0.13], [4, 0.2]]) { path(d); c.fillStyle = `rgba(40,22,8,${a})`; c.fill(); } c.restore();
+  c.save(); path(); c.clip(); const g = c.createLinearGradient(FOLD, 0, FOLD + 125, 0); for (const [k, v] of [[0, 'rgb(98,74,46)'], [0.22, 'rgb(170,144,102)'], [0.5, 'rgb(226,210,170)'], [0.8, 'rgb(236,222,188)'], [1, 'rgb(214,195,152)']]) g.addColorStop(k, v); c.fillStyle = g; c.fillRect(FOLD, T, 170, PH);
+  for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(92,62,30,${0.05 + R() * 0.14})`; c.fillRect(FOLD + R() * 130, T + R() * PH, 1 + R() * 2, 1 + R() * 2); }
+  /* the first of each line, as far as the tear */
+  const H = hand({ size: 30, nib: 5, turn: 0.62, slant: 0.08, wide: 0.95, join: false, shake: 0.4, ink: '#3b2412', dry: 0.3 }); ['wh', 'and', 'th', 'as', 'of', 'the', 'w', 'an', 'to', 'I h'].forEach((t, i) => write(c, t, FOLD + 50 + (R() - 0.5) * 5, T + 268 + i * 62, H, R)); c.restore();
+  /* the torn edge: skin parts in two, and the inside of it is white and has a nap */
+  c.save(); c.lineJoin = c.lineCap = 'round'; for (const [d, w, col] of [[-2.5, 6, 'rgba(255,250,234,.8)'], [0, 1.3, 'rgba(96,64,32,.7)']]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); edge.forEach(([x, y], i) => (i ? c.lineTo(x + d, y) : c.moveTo(x + d, y))); c.stroke(); }
+  for (let i = 0; i < 260; i++) { const [x, y] = edge[(R() * N) | 0]; c.strokeStyle = `rgba(${R() < 0.7 ? '255,251,236' : '130,96,54'},${0.3 + R() * 0.4})`; c.lineWidth = 0.8; c.beginPath(); c.moveTo(x - 3, y + R() * 6); c.lineTo(x + 2 + R() * 6, y + (R() - 0.5) * 8); c.stroke(); } c.restore();
+}
+
+export function opening(i, k = 1, plain = false) { const [cv, c] = canvas(k), u = i / LAST; binding(c, rng('register:board'), u * 0.42, 1 - u * 0.4); leaf(c, i, 0, plain); leaf(c, i, 1, plain); return cv; }
 /* the two pages it lies open at, without the boards */
 export function face(k = 0.5) { const [cv, c] = canvas(k, PW * 2, PH); c.translate(-BOOK.a, -T); leaf(c, LAST, 0, false); leaf(c, LAST, 1, false); return cv; }

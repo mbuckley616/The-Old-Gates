@@ -10,18 +10,20 @@ import { G, say } from '../game/ctx.js';
 import { angDelta, clamp, damp, smooth } from '../core/util.js';
 import { thing, THINGS, hasThing } from '../actors/things.js';
 import { Trader } from '../game/seatrader.js';
+import { follow } from '../game/seamasters.js';   /* and what her master has to say (Session 3937) */
 import { PACES } from './seaships-course.js';
 import { LEAST, YOU, gap } from './seaships-helm.js';
 import { Deck } from './deck.js';
 import { Mesher, SURF } from './kit.js';
-import { half, SHIP } from './ship.js';
+import { half, SHIP, STEP } from './ship.js';
+import { GATE } from './seaships-kinds.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
 /* metres and seconds. `side`, `along`: how near you she must lie for her people to work her in; `gap`: the water left between the two hulls; `way`, `swing`: how fast they do it; `off`: how far she is
    pushed from you as you leave, and for how long */
 const IN = { side: 46, along: 48, gap: 2.7, way: 1.7, swing: 0.12, gain: 0.7, off: 9, secs: 11, slow: 3.4 };
 /* the plank's end at your rail, in your ship's space (the step inside it is `STEP`, world/ship.js), whichever side */
-const MINE = [3.4, 3.16, 2.2], WIDE = 0.46, CAMBER = 0.35;
+const MINE = [3.4, 3.16, STEP.z], WIDE = 0.46, CAMBER = 0.35;
 const TREAD = { out: 0.17, half: 0.19, down: 0.3 };
 const shy = 3;   /* seconds after a blade is put away before she will sell again */
 
@@ -101,7 +103,7 @@ export const Market = {
       if (up && q.v < 1.2) { const r = b.deck.pos.distanceTo(G.player.pos); if (r < best) { best = r; at = b; } }
     }
     /* what she sells, laid out on her hatch: seen from your own rail */
-    if (at && best < 40) this.show(at); else this.shut(); Trader.at = at && this.open(at.q) ? at : null;
+    if (at && best < 40) this.show(at); else this.shut(); Trader.at = at && this.open(at.q) ? at : null; follow();
     this.dip = damp(this.dip, 0, 1, dt);
   },
   show(b) {
@@ -112,6 +114,6 @@ export const Market = {
   },
   shut() { if (!this.g) return; this.root.remove(this.g); for (const m of this.goods) m.geometry.dispose(); this.g = null; this.goods = []; this.laid = null; },
 };
-/* in each people's ship: where along her the plank lands, the cloth's halyard ([x, from, to, z]) and the top of the hatch its goods are laid on */
-const GATE = { aurenne: -3.1, gate: 1.4 }, FLAG = { aurenne: [0.9, 5, 14.5, 1.6], gate: [0.9, 5, 12.5, 9.2] }, HATCH = { aurenne: { x: 0, y: 2.94, z: -3.1, hx: 1.25, hz: 1.7 }, gate: { x: 0, y: 3.24, z: 1.4, hx: 1.25, hz: 1.4 } };
+/* in each people's ship: the cloth's halyard ([x, from, to, z]) and the top of the hatch its goods are laid on */
+const FLAG = { aurenne: [0.9, 5, 14.5, 1.6], gate: [0.9, 5, 12.5, 9.2] }, HATCH = { aurenne: { x: 0, y: 2.94, z: -3.1, hx: 1.25, hz: 1.7 }, gate: { x: 0, y: 3.24, z: 1.4, hx: 1.25, hz: 1.4 } };
 G.seamarket = Market;

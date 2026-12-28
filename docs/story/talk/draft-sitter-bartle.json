@@ -215,6 +215,13 @@
      "act": true
     },
     {
+     "label": "There’s a page torn out.",
+     "to": "torn",
+     "when": "you have seen where a page is torn out",
+     "does": [],
+     "act": false
+    },
+    {
      "label": "Is there anything you need?",
      "to": "need",
      "when": "you have not taken his things to Orla, and she is still out there",
@@ -247,9 +254,9 @@
    "does": [],
    "opts": [
     {
-     "label": "One of them has been scraped out.",
-     "to": "scraped",
-     "when": "",
+     "label": "There’s a page torn out.",
+     "to": "torn",
+     "when": "you have seen where a page is torn out",
      "does": [],
      "act": false
     },
@@ -276,11 +283,11 @@
     }
    ]
   },
-  "scraped": {
+  "torn": {
    "say": [
     {
      "when": "New",
-     "text": "It was like that when my grandfather had it. He said to leave it. So I dust round it."
+     "text": "We know. It was out when my grandfather had the book, and he couldn’t say who’d done it, or when. I asked him twice. The second time he gave me the stairs to scrub."
     }
    ],
    "does": [],

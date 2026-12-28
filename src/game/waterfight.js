@@ -4,7 +4,7 @@
 
    WHAT A BLOW IN WATER IS. A swing dies in water and a thrust does not, so whatever is in the hand is thrust. It is slow, it does less than the same weapon does ashore
    (`PART`: a point least worse off, a weight most), and it goes where you look, up and down too, or at what is locked.
-     the attack button    a thrust, by the weapon's own reach
+     the attack button    a thrust, by the weapon's own reach; pressed again, a cut back across, left to right, quicker to begin, and then a longer wait (Session 3945: a chain of two)
      held, or the heavy   a long lunge: drawn back for most of a second, and the body goes in after the point
      the dodge button     a hard kick away, to where you ask or straight back. There is no rolling through a blow: it takes you out of reach, and out of a hold
    Each costs stamina on the water and breath under it. A blow that lands sets both of you back.
@@ -30,23 +30,24 @@ import { clamp, damp, lerp, sat, angDelta } from '../core/util.js';
 const V3 = THREE.Vector3;
 /* `hit`: the seconds in which the point goes out. `stam` on the water, `breath` (seconds of it) under it. `lunge`: when, and how fast below and on top. `back`: how fast a blow that lands sets you back */
 export const WATER = {
-  quick: { dur: 0.86, hit: [0.38, 0.54], stam: 11, breath: 1, stop: 0.06, back: 0.9, next: 0.62 },
+  quick: { dur: 0.86, hit: [0.38, 0.54], stam: 11, breath: 1, stop: 0.06, back: 0.9, next: 0.5 },
+  second: { dur: 1.14, hit: [0.28, 0.46], arc: [-0.85, 0.75], stam: 11, breath: 1, stop: 0.06, back: 0.9, next: 0.84, dmg: 1.08 },   /* the cut back: `arc`, from where to where of the line it is aimed along, in radians to the right */
   long: { dur: 1.5, hit: [0.7, 1.02], stam: 22, breath: 2.4, stop: 0.1, back: 1.4, next: 1.2, lunge: [0.56, 0.96, 6.4, 4.4] },
   cast: { dur: 0.84, loose: 0.36, next: 0.6 }, gather: { dur: 1.3, hold: 0.62, fill: 0.7, loose: 0.76, next: 1.1 },
   limp: { dur: 1.7, hold: 0.55, loose: 0.7, next: 1.5 },
   burst: { dur: 0.66, push: 0.24, speed: 7, top: 6, breath: 1.6, stam: 14, rest: 0.95 },
-  told: 0.24, reach: 0.85, fat: 0.24, seek: 2.4, cone: 0.72, up: 0.4, down: -1.15,
+  told: 0.24, link: 0.25 /* seconds after a thrust is done in which a press is still the second */, reach: 0.85, fat: 0.24, seek: 2.4, cone: 0.72, up: 0.4, down: -1.15,
   shot: { slow: 0.5, far: 14, deep: 1 },
 };
 /* how much of what it does ashore a weapon's blow does in the water (a thrust is one blow, and slower to come again: all told a bit under half of what the hand does ashore), and how much longer it takes over it; `near`: how close a lunge brings you */
 export const PART = { steel: [1.1, 1], dagger: [1.35, 0.8], axe: [0.82, 1.12], mace: [0.85, 1.15], great: [0.8, 1.28], bow: [0.6, 0.85], staff: [0.6, 1.05], wand: [0.45, 0.85] };
-const _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3(), _q = new V3(), rnd = (r) => (Math.random() - 0.5) * 2 * r;
+const _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3(), _e = new V3(), _q = new V3(), rnd = (r) => (Math.random() - 0.5) * 2 * r;
 const topAt = (q) => (G.diving ? G.diving.top(q) : waterAt(q.x, q.z, q.y));
 const bubbles = (q, n, r = 0.1, vx = 0, vy = 0, vz = 0) => { if (Under.built && !G.noDraw) for (let i = 0; i < n; i++) Under.bubble(q.x + rnd(r), q.y + rnd(r), q.z + rnd(r), 0.01 + Math.random() ** 2 * 0.04, vx + rnd(0.7), vy + rnd(0.5), vz + rnd(0.7)); };
 
 const loosed = [];   /* arrows that did not fly */
 export const WaterFight = {
-  WATER, PART, act: null, rest: 0, dir: new V3(0, 0, -1), view: { k: 0, u: 0, back: 0, dir: new V3(0, 0, -1), kind: '', two: false, t: 0, fired: false, def: null, under: false, trunk: blowTrunk, place: blowHand }, arrow: null,
+  WATER, PART, act: null, first: -9, rest: 0, dir: new V3(0, 0, -1), view: { k: 0, u: 0, back: 0, dir: new V3(0, 0, -1), kind: '', two: false, t: 0, fired: false, def: null, under: false, trunk: blowTrunk, place: blowHand }, arrow: null,
 
   /* ---- what is asked of it from elsewhere */
   bursting(p) { return p === G.player && !!this.act && this.act.kind === 'burst' && this.act.t < 0.52; },
@@ -89,7 +90,7 @@ export const WaterFight = {
   blow(p, below, long) {
     if (below && p.magic) { const d = MOVES[long ? p.hand.held : p.hand.quick]; if (p.mp >= p.castCost(d) && p.casts) { this.start(p, long ? 'gather' : 'cast', below, { move: d }); if (long) say('gather', p.pos, 0.6); return true; } G.emit('nomp'); }
     else if (below && p.shoots && long) { const a = this.start(p, 'limp', below); this.string(p); say('bow_draw', p.pos, 0.4); return !!a; }
-    const kind = long ? 'long' : 'quick'; if (!this.pay(p, WATER[kind], below)) return false; this.start(p, kind, below);
+    const kind = long ? 'long' : (this.act ? this.act.kind === 'quick' : G.t - this.first < WATER.link) ? 'second' : 'quick'; if (!this.pay(p, WATER[kind], below)) return false; this.start(p, kind, below);
     if (below && p.shoots && !p.magic) this.fist(p); return true;
   },
   /* the flask and the spell, as ashore (actors/player.js, `drink` and `cast`) */
@@ -110,7 +111,7 @@ export const WaterFight = {
   point(p, a, k) {
     const m = a.aim && !a.aim.dead && !a.aim.gone && a.aim.zone === p.zone ? a.aim : null; this.chest(p, a.below, _a);
     if (m) { m.centre(_b); if (!a.below) _b.y = clamp(_a.y, m.pos.y + 0.2, m.pos.y + m.height - 0.18); /* (on the water, at what of it is out of the water) */ _b.sub(_a).normalize(); } else this.look(p, a.below, _b);
-    if (!a.below) { const h = Math.hypot(_b.x, _b.z) || 1, t = clamp(Math.atan2(_b.y, h), WATER.down, WATER.up), c = Math.cos(t); _b.set(_b.x / h * c, Math.sin(t), _b.z / h * c); }
+    if (!a.below) { const h = Math.hypot(_b.x, _b.z) || 1, t = clamp(Math.atan2(_b.y, h), m ? -1.5 : WATER.down /* (at one it is meant for, straight down: a drowner comes from there; Session 3945) */, WATER.up), c = Math.cos(t); _b.set(_b.x / h * c, Math.sin(t), _b.z / h * c); }
     this.dir.lerp(_b, k).normalize(); if (!(this.dir.lengthSq() > 0.5)) this.dir.copy(_b);
   },
   away(p, mv, has, below, a) {
@@ -129,7 +130,7 @@ export const WaterFight = {
     if (a.kind === 'drink') { const u = t; if (u > 0.45 && u < 0.95) { p.hp = Math.min(p.hpMax, p.hp + p.flaskHeal * dt / 0.5); } if (t >= d.dur) this.end(p); return; }
     if (a.kind === 'word') { if (!a.fired && t >= d.fire) { a.fired = true; G.emit('castFire', p); } if (t >= d.dur) this.end(p); return; }
     /* a tap that is held becomes the long one, as ashore */
-    if ((a.kind === 'quick' || a.kind === 'cast') && !a.told && a.s >= WATER.told) { a.told = true; if (p.atkHeld > WATER.told * 0.9 && ctl) { const g = a.kind === 'quick' ? WATER.quick : null; if (g) { if (a.below) G.diving.breath += g.breath; else p.stam += g.stam; } if (this.blow(p, a.below, true)) { this.act.t = 0.14; return; } } }
+    if ((a.kind === 'quick' || a.kind === 'second' || a.kind === 'cast') && !a.told && a.s >= WATER.told) { a.told = true; if (p.atkHeld > WATER.told * 0.9 && ctl) { const g = a.kind === 'cast' ? null : d; if (g) { if (a.below) G.diving.breath += g.breath; else p.stam += g.stam; } if (this.blow(p, a.below, true)) { this.act.t = 0.14; return; } } }
     const out = d.hit ? d.hit[0] : d.loose, first = t < out + 0.03; if (first) this.point(p, a, 1 - Math.exp(-14 * dt));
     if (!a.below) { if (first) p.yaw += clamp(angDelta(p.yaw, Math.atan2(-this.dir.x, -this.dir.z)), -9 * dt, 9 * dt); const k = Math.exp(-3.2 * dt); if (!(d.lunge && t > d.lunge[0] && t < d.lunge[1])) { v.x *= k; v.z *= k; } }
     /* gathered, or an arrow drawn back on a string that will not answer */
@@ -141,13 +142,16 @@ export const WaterFight = {
     }
     if (d.hit) {
       const h0 = d.hit[0], h1 = d.hit[1]; if (t0 < h0 - 0.05 && t >= h0 - 0.05) { say(a.below ? 'thrust_under' : 'thrust_water', p.pos, a.kind === 'long' ? 1 : 0.8); if (a.below && a.kind === 'long') { p.anim.head(_a); bubbles(_a, 8); } }
-      if (t >= h0 && t0 <= h1) this.sweep(p, a, lerp(0.4, 1, sat((t - h0) / (h1 - h0) * 1.6)));
+      if (t >= h0 && t0 <= h1) { if (!d.arc) this.sweep(p, a, lerp(0.4, 1, sat((t - h0) / (h1 - h0) * 1.6))); else { const f = this.arc(a, Math.max(t0, h0)), e = this.arc(a, t), n = Math.max(1, Math.ceil((e - f) / 0.16)); for (let i = 1; i <= n; i++) this.sweep(p, a, 1, this.across(lerp(f, e, i / n), _e)); } }
     }
-    if (t >= d.dur) this.end(p);
+    if (t >= d.dur) { this.end(p); if (a.kind === 'quick') this.first = G.t; }
   },
+  /* a cut: how far round of its line it is at `t`, and the line there */
+  arc(a, t) { const d = a.def, h = d.hit; return t < h[0] ? d.arc[0] * sat(t / (h[0] * 0.8)) : lerp(d.arc[0], d.arc[1], sat((t - h[0]) / (h[1] - h[0]))); },
+  across(q, out) { const D = this.dir, c = Math.cos(q), l = Math.hypot(D.x, D.z), s = Math.sin(q); return l < 1e-3 ? out.copy(D) : out.set(D.x * c - D.z / l * s, D.y * c, D.z * c + D.x / l * s); },
   /* whom the point has come to: a line out of the chest, met by a body's own upright line */
-  sweep(p, a, k) {
-    const R = this.reach(p) * k, C = this.chest(p, a.below, _a), D = this.dir, tip = _b.copy(C).addScaledVector(D, R), Z = Zones[p.zone];
+  sweep(p, a, k, D = this.dir) {
+    const R = this.reach(p) * k, C = this.chest(p, a.below, _a), tip = _b.copy(C).addScaledVector(D, R), Z = Zones[p.zone];
     if (!G.noDraw) { if (a.below) bubbles(_q.copy(C).addScaledVector(D, R * (0.6 + 0.4 * Math.random())), 2, 0.05, -D.x * 0.8, 0, -D.z * 0.8); else if (!a.wet && tip.y < p.waterY + 0.1) { a.wet = true; const F = G.fx; if (F) { F.ripple(tip.x, tip.z, 0.7, 10); for (let i = 0; i < 10; i++) F.soft.emit(tip.x + rnd(0.15), p.waterY + 0.04, tip.z + rnd(0.15), D.x * 1.6 + rnd(0.7), 1.2 + Math.random() * 1.6, D.z * 1.6 + rnd(0.7), 0.5, 0.06, 0.82, 0.88, 0.9, 0.5, 9, 0.6, 0.08); } } }
     for (const f of G.foes) {
       if (f.dead || f.gone || f.zone !== p.zone || a.hit.has(f)) continue; let at = null;
@@ -160,8 +164,8 @@ export const WaterFight = {
     }
   },
   land(p, a, f, at) {
-    const h = p.weapon ? p.hand : { name: 'steel' }, long = a.kind === 'long', m = p.shoots ? { dmg: long ? 1.5 : 0.8, post: long ? 1.5 : 0.8 } : MOVES[long ? h.held : h.quick], k = PART[h.name][0];
-    const how = strike(p, f, { name: 'water', dmg: m.dmg * k, post: m.post * k, stop: a.def.stop, light: !long, big: long, stam: a.def.stam }, a, at);
+    const h = p.weapon ? p.hand : { name: 'steel', quick: 'light1', held: 'heavy' }, long = a.kind === 'long', m = p.shoots ? { dmg: long ? 1.5 : 0.8, post: long ? 1.5 : 0.8 } : MOVES[long ? h.held : h.quick], k = PART[h.name][0];
+    const how = strike(p, f, { name: 'water', dmg: m.dmg * k * (a.def.dmg || 1), post: m.post * k, stop: a.def.stop, light: !long, big: long, stam: a.def.stam }, a, at);
     const D = this.dir, b = a.def.back; p.vel.x -= D.x * b; p.vel.z -= D.z * b; if (a.below) { p.vel.y -= D.y * b; bubbles(at, long ? 22 : 12, 0.15); } if (how === 'hit' && at.y < topAt(at)) say('thud_under', at, long ? 1 : 0.8);
   },
 
@@ -194,7 +198,7 @@ export const WaterFight = {
   pose(p, dt) {
     const w = this.view, a = this.act, on = !!a && a.kind !== 'burst'; w.k = clamp(w.k + (on ? dt / 0.12 : -dt / 0.22), 0, 1); if (!on) { w.u = damp(w.u, 0, 8, dt); w.back = damp(w.back, 0, 8, dt); w.def = null; return w.k > 0.001 ? w : null; }
     const d = a.def, h0 = d.hit ? d.hit[0] : d.loose || 0.3, h1 = d.hit ? d.hit[1] : h0 + 0.3, t = a.t, S = (x, y) => { const q = sat((t - x) / (y - x)); return q * q * (3 - 2 * q); };
-    w.kind = a.kind; w.under = a.below; w.two = !!p.hand.two && !!p.weapon && !(p.shoots && !p.magic); w.dir.copy(this.dir); w.t = t; w.fired = a.fired; w.def = a.kind === 'limp' ? LIMP : d.hit ? d : READY;
+    if (d.arc) { const q = this.arc(a, t); w.cut = sat((q - d.arc[0]) / (d.arc[1] - d.arc[0])); w.cut = t < h0 ? 0 : w.cut; } w.kind = a.kind; w.under = a.below; w.two = !!p.hand.two && !!p.weapon && !(p.shoots && !p.magic); if (d.arc) this.across(this.arc(a, t), w.dir); else w.dir.copy(this.dir); w.t = t; w.fired = a.fired; w.def = a.kind === 'limp' ? LIMP : d.hit ? d : READY;
     w.back = S(0.02, h0 * 0.6) * (1 - S(h0 - 0.12, h0)); w.u = a.kind === 'limp' ? S(0.1, 0.5) : S(h0 - 0.13, lerp(h0, h1, 0.35)) * (1 - S(h1 + 0.1, d.dur)); return w;
   },
 };
