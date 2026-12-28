@@ -1,0 +1,902 @@
+// What the sitters say (docs/story/the-sitters-lines.md, approved by Michael on 27 Dec 2026: "Yes, use them"; Sessions 3812, 3829, 3830).
+// WORDS ONLY, and all of them his: copied by a script from the four drafts he read (docs/story/talk/draft-sitter-*.json), never typed
+// again. Reword a line here only when he has. What each condition means in the game is WHEN in game/sitters-talk.js, by the same words.
+//   starts   [when, node]: the last whose condition holds is where a talk opens
+//   nodes    tell: what is seen, in italics; say: the line; each [when, text], and the last that holds is used. opts: [answer, node or null, when]
+export const HODGE = {
+  starts: [
+    ['The first time', 'first'],
+    ['You put him off, or have not caught her', 'still'],
+    ['The stone woke for you before you caught her', 'ahead'],
+    ['You have caught her', 'caught'],
+    ['The stone has woken', 'woke'],
+    ['Any time after', 'after'],
+    ['After, if you told Orla: once', 'fireout'],
+    ['After, if you said nothing to Orla: once', 'chair'],
+  ],
+  nodes: {
+    first: {
+      tell: [['', 'He is sitting against the old stone with one boot on.']],
+      say: [['', 'Did you pass a hare? Saddled. She’d have been going the other way.']],
+      opts: [
+        ['A hare the size of a horse?', 'her'],
+        ['No.', 'her'],
+      ],
+    },
+    her: {
+      say: [['', 'That’s Dorcas. I’m Hodge. I ride her for the post, and for anybody who’ll pay. I cut her rope when the inn caught, and we left by different doors.']],
+      opts: [
+        ['What’s on the saddle?', 'bag'],
+        ['Why wait here?', 'wait'],
+        ['I’ve bread, if you want it.', 'bread', 'you have a loaf, and have not given him one'],
+        ['I’ll catch her.', 'go'],
+        ['Not today.', null],
+      ],
+    },
+    bag: {
+      say: [['', 'The post. There’s four in there for Ashenmoor. I know where three of them went.']],
+      opts: [
+        ['Why wait here?', 'wait'],
+        ['I’ll catch her.', 'go'],
+        ['Not today.', null],
+      ],
+    },
+    wait: {
+      say: [['', 'She comes past about once an hour. I whistle. She looks at me.']],
+      opts: [
+        ['Why by the stone?', 'stone'],
+        ['I’ve bread, if you want it.', 'bread', 'you have a loaf, and have not given him one'],
+        ['I’ll catch her.', 'go'],
+        ['Not today.', null],
+      ],
+    },
+    stone: {
+      say: [['', 'It wants company. The mages’ guild pays for her oats, so when I’m this way I sit with it. Nine years now. It’s a good one to lean on.']],
+      opts: [
+        ['What does it do?', 'does'],
+        ['What’s on the saddle?', 'bag'],
+        ['I’ll catch her.', 'go'],
+        ['Not today.', null],
+      ],
+    },
+    does: {
+      say: [['', 'I put that in a letter once, to their tower. I’d have been the one bringing the answer. I never brought one.']],
+      opts: [
+        ['What’s on the saddle?', 'bag'],
+        ['I’ll catch her.', 'go'],
+        ['Not today.', null],
+      ],
+    },
+    bread: {
+      tell: [['', 'He eats most of it standing up. The crust goes in his pocket.']],
+      say: [['', 'That’s hers.']],
+      opts: [
+        ['I’ll catch her.', 'go'],
+        ['Not today.', null],
+      ],
+    },
+    go: {
+      say: [['', 'Don’t run after her. Everybody runs after her. Shut the gates in the field walls; she can jump a gate, but she won’t with the bag on.\n\nThen get her in here, and I’ll stand in the gap.']],
+      opts: [
+        ['Farewell.', null],
+      ],
+    },
+    still: {
+      say: [['you have only just begun, or put him off', 'She’s still out there. You can hear the stirrups.'],
+        ['she has outrun you once', 'That was her walking.'],
+        ['she has outrun you again', 'She let you get that close so she could have a look at you.'],
+        ['you left a gate open', 'There’s a gate open. She found it before I did.'],
+        ['you have been a long time at it', 'Sit down a minute. She will, if you do.']],
+      opts: [
+        ['I’ve bread, if you want it.', 'bread', 'you have a loaf, and have not given him one'],
+        ['I’ll catch her.', 'go', 'you put him off before'],
+        ['I’ll try again.', null, 'you have begun'],
+      ],
+    },
+    ahead: {
+      tell: [['', 'He is looking at the place where you were. Then he points at Dorcas.']],
+      say: [['', 'Whatever that was, do it again. That way.']],
+      opts: [
+        ['I’ll try again.', null],
+      ],
+    },
+    caught: {
+      tell: [['', 'He comes up slowly and puts his face against her neck.'],
+        ['you gave him bread', 'He gives her the crust out of his pocket.']],
+      say: [['', 'Look at you. Look at the state of you. No, not you.']],
+      opts: [
+        ['Are the letters all there?', 'letters'],
+        ['She’s a fine animal.', 'fine'],
+      ],
+    },
+    letters: {
+      tell: [['', 'He counts them twice.']],
+      say: [['the stone has not woken yet', 'All there. She’s sat on one.\n\nPut your hand on the stone, if you like, while you get your breath. People do.'],
+        ['it has', 'All there. She’s sat on one.']],
+      opts: [
+        ['(You get your breath.)', null],
+      ],
+    },
+    fine: {
+      say: [['the stone has not woken yet', 'Don’t. She can hear you.\n\nPut your hand on the stone, if you like, while you get your breath. People do.'],
+        ['it has', 'Don’t. She can hear you.']],
+      opts: [
+        ['(You get your breath.)', null],
+      ],
+    },
+    woke: {
+      tell: [['', 'He has stopped with a strap in his hand.']],
+      say: [['', 'You were there. And then you were over there.']],
+      opts: [
+        ['I ran.', 'ran'],
+        ['The stone was warm.', 'hand'],
+      ],
+    },
+    ran: {
+      say: [['', 'I ride a hare. I’ve seen running.']],
+      opts: [
+        ['The stone was warm.', 'hand'],
+      ],
+    },
+    hand: {
+      tell: [['', 'He lays his palm on it, and then the back of his hand, as you would to a child’s forehead.']],
+      say: [['', 'Cold. Well, it knows me; I’ve eaten my dinner off it for nine years.\n\nSo they do wake. I always tell people they do.']],
+      opts: [
+        ['I’m sorry.', 'sorry'],
+        ['Are there others?', 'mark'],
+      ],
+    },
+    sorry: {
+      say: [['', 'What for? I’ll have this story in every inn from here to the Coast.']],
+      opts: [
+        ['Are there others?', 'mark'],
+      ],
+    },
+    mark: {
+      say: [['', 'There’s one out at sea, on top of a drowned church. Orla has that one. She’s had it thirty years. I wouldn’t go in whistling.']],
+      opts: [
+        ['Thirty years?', 'post'],
+        ['I’ll go and look.', 'post'],
+      ],
+    },
+    post: {
+      say: [['', 'Give her this. It’s from her daughter. I put one on the herring boat every quarter, and there’s never been one to bring back.']],
+      opts: [
+        ['I’ll see she gets it.', null],
+        ['Can I ride Dorcas?', 'ride'],
+      ],
+    },
+    ride: {
+      say: [['', 'You’d have to ask her. I still do.']],
+      opts: [
+        ['Farewell.', null],
+      ],
+    },
+    after: {
+      say: [['', 'She’s eating. I’m letting her. The post can be late.']],
+      opts: [
+        ['Can I ride Dorcas?', 'ride'],
+        ['Farewell.', null],
+      ],
+    },
+    fireout: {
+      say: [['', 'The herring boat took Orla’s oil out. Nobody there. They left it where the fire was. They didn’t know what else you do with it.']],
+      opts: [
+        ['Farewell.', null],
+      ],
+    },
+    chair: {
+      say: [['', 'Orla’s written for a chair. A second one. On a hare.']],
+      opts: [
+        ['Farewell.', null],
+      ],
+    },
+  },
+};
+export const ORLA = {
+  starts: [
+    ['The first time', 'first'],
+    ['You come back, and the stone has not woken', 'back'],
+    ['You have just touched the stone, too early, and it was cold', 'cold'],
+    ['The stone has woken for you, and you come back to her camp', 'asleep'],
+    ['You said nothing: your next visit', 'chair'],
+    ['You said nothing: later visits', 'tar'],
+    ['You said nothing, and have since found the fountain’s stone: once, if she has not marked the falls already', 'falls'],
+  ],
+  nodes: {
+    first: {
+      tell: [['', 'She has on a blue coat that was once a very good one. The one chair faces the water.']],
+      say: [['', 'You’re stood in front of it.']],
+      opts: [
+        ['In front of what?', 'what'],
+        ['(You step aside.)', 'aside'],
+      ],
+    },
+    aside: {
+      tell: [['', 'She looks past you a while longer.']],
+      say: [['', 'There. Sit on something. Not the chair.']],
+      opts: [
+        ['What are you looking at?', 'what'],
+      ],
+    },
+    what: {
+      say: [['', 'The tower. The top of it’s a stone. The rest is a church, under the sea, and I’m the only one who still turns up.']],
+      opts: [
+        ['What are you waiting for?', 'wake'],
+        ['Wen says there’s a room for you.', 'wen', 'Wen has asked you, and you have not said it yet'],
+        ['Hodge gave me this for you.', 'letter', 'you have the letter'],
+        ['Bartle sent you these.', 'things', 'you have his blankets and oil'],
+        ['One woke for me. In the vale.', 'whose', 'the ring fort’s stone has woken, and you have not told her'],
+        ['How long have you been here?', 'thirty', 'you have not asked'],
+        ['I’ll go up.', 'climb'],
+        ['Farewell.', null],
+      ],
+    },
+    wake: {
+      say: [['', 'For it to wake.']],
+      opts: [
+        ['And then?', 'then'],
+        ['How long have you been here?', 'thirty', 'you have not asked'],
+        ['I’ll go up.', 'climb'],
+      ],
+    },
+    then: {
+      say: [['', 'Then I’ll know, won’t I?']],
+      opts: [
+        ['Wen says there’s a room for you.', 'wen', 'Wen has asked you, and you have not said it yet'],
+        ['Hodge gave me this for you.', 'letter', 'you have the letter'],
+        ['Bartle sent you these.', 'things', 'you have his blankets and oil'],
+        ['One woke for me. In the vale.', 'whose', 'the ring fort’s stone has woken, and you have not told her'],
+        ['How long have you been here?', 'thirty', 'you have not asked'],
+        ['I’ll go up.', 'climb'],
+        ['Farewell.', null],
+      ],
+    },
+    thirty: {
+      say: [['', 'Thirty years at the thaw. Everybody pulls that face. Have some soup, it helps with the face.']],
+      opts: [
+        ['Wen says there’s a room for you.', 'wen', 'Wen has asked you, and you have not said it yet'],
+        ['Hodge gave me this for you.', 'letter', 'you have the letter'],
+        ['Bartle sent you these.', 'things', 'you have his blankets and oil'],
+        ['One woke for me. In the vale.', 'whose', 'the ring fort’s stone has woken, and you have not told her'],
+        ['I’ll go up.', 'climb'],
+        ['Farewell.', null],
+      ],
+    },
+    wen: {
+      say: [['', 'There’s always a room. Tell her one more winter. When it’s woken I’ll be glad of a bed.']],
+      opts: [
+        ['She can’t keep it much longer.', 'longer'],
+        ['She has children now.', 'children'],
+        ['I’ll tell her.', null],
+      ],
+    },
+    longer: {
+      say: [['', 'I’d look a fool, wouldn’t I, if I went home and it woke the week after?']],
+      opts: [
+        ['And if it doesn’t wake?', 'if'],
+        ['I’ll tell her.', null],
+      ],
+    },
+    if: {
+      tell: [['', 'She takes the lid off the pot, and looks, and puts it back.']],
+      say: [['', 'Does that smell as if it’s catching, to you?']],
+      opts: [
+        ['Hodge gave me this for you.', 'letter', 'you have the letter'],
+        ['Bartle sent you these.', 'things', 'you have his blankets and oil'],
+        ['One woke for me. In the vale.', 'whose', 'the ring fort’s stone has woken, and you have not told her'],
+        ['How long have you been here?', 'thirty', 'you have not asked'],
+        ['I’ll go up.', 'climb'],
+        ['Farewell.', null],
+      ],
+    },
+    children: {
+      say: [['', 'Has she? She was eight when I looked last. She wouldn’t touch a crust. Does she eat her crusts now?']],
+      opts: [
+        ['She eats the children’s.', 'crusts'],
+        ['She’d like to see you.', 'longer'],
+      ],
+    },
+    crusts: {
+      tell: [['', 'She stirs a pot that does not need it.']],
+      say: [['', 'Does she?']],
+      opts: [
+        ['I’ll tell her you asked.', null],
+        ['I’ll go up.', 'climb'],
+      ],
+    },
+    letter: {
+      tell: [['', 'She looks at the writing, and puts it in a tin with the others. None of them has been opened.']],
+      say: [['', 'That’s Wen. She presses harder every year.']],
+      opts: [
+        ['Aren’t you going to read it?', 'read'],
+        ['Wen says there’s a room for you.', 'wen', 'Wen has asked you, and you have not said it yet'],
+        ['Bartle sent you these.', 'things', 'you have his blankets and oil'],
+        ['One woke for me. In the vale.', 'whose', 'the ring fort’s stone has woken, and you have not told her'],
+        ['How long have you been here?', 'thirty', 'you have not asked'],
+        ['I’ll go up.', 'climb'],
+        ['Farewell.', null],
+      ],
+    },
+    read: {
+      say: [['', 'I’m saving them. You don’t eat your stores in the autumn.']],
+      opts: [
+        ['Wen says there’s a room for you.', 'wen', 'Wen has asked you, and you have not said it yet'],
+        ['Bartle sent you these.', 'things', 'you have his blankets and oil'],
+        ['One woke for me. In the vale.', 'whose', 'the ring fort’s stone has woken, and you have not told her'],
+        ['How long have you been here?', 'thirty', 'you have not asked'],
+        ['I’ll go up.', 'climb'],
+        ['Farewell.', null],
+      ],
+    },
+    things: {
+      tell: [['', 'She counts the oil first.']],
+      say: [['', 'How’s Bartle? No, don’t tell me, he’s cleaned the floor.\n\nIf you come again, bring onions. I’ve been describing them to the pot.']],
+      opts: [
+        ['Wen says there’s a room for you.', 'wen', 'Wen has asked you, and you have not said it yet'],
+        ['Hodge gave me this for you.', 'letter', 'you have the letter'],
+        ['One woke for me. In the vale.', 'whose', 'the ring fort’s stone has woken, and you have not told her'],
+        ['How long have you been here?', 'thirty', 'you have not asked'],
+        ['I’ll go up.', 'climb'],
+        ['Farewell.', null],
+      ],
+    },
+    whose: {
+      say: [['', 'Where? Whose?']],
+      opts: [
+        ['Hodge’s.', 'hodge'],
+        ['The one in the ring fort.', 'hodge'],
+      ],
+    },
+    hodge: {
+      tell: [['', 'She laughs until she has to hold on to the tent pole. Then she looks at the tower.']],
+      say: [['', 'Hodge! He eats his dinner off it.\n\nSo they’ve started. One more winter, then.']],
+      opts: [
+        ['Wen says there’s a room for you.', 'wen', 'Wen has asked you, and you have not said it yet'],
+        ['Hodge gave me this for you.', 'letter', 'you have the letter'],
+        ['Bartle sent you these.', 'things', 'you have his blankets and oil'],
+        ['How long have you been here?', 'thirty', 'you have not asked'],
+        ['I’ll go up.', 'climb'],
+        ['Farewell.', null],
+      ],
+    },
+    climb: {
+      say: [['', 'Swim it by day. There are drowned men in there, and they’re worse after dark.\n\nYou can’t have the boat.']],
+      opts: [
+        ['Why can’t I have the boat?', 'boat'],
+        ['Farewell.', null],
+      ],
+    },
+    boat: {
+      say: [['', 'It’s for when it wakes. I’m not turning up to it wet.']],
+      opts: [
+        ['Farewell.', null],
+      ],
+    },
+    back: {
+      say: [['you have not been up', 'Go on, then. It won’t come to you. I’ve tried that.'],
+        ['you have, and it was cold', 'You can try it again. I’d give it a year.']],
+      opts: [
+        ['Wen says there’s a room for you.', 'wen', 'Wen has asked you, and you have not said it yet'],
+        ['Hodge gave me this for you.', 'letter', 'you have the letter'],
+        ['Bartle sent you these.', 'things', 'you have his blankets and oil'],
+        ['One woke for me. In the vale.', 'whose', 'the ring fort’s stone has woken, and you have not told her'],
+        ['How long have you been here?', 'thirty', 'you have not asked'],
+        ['I’ll go up.', 'climb'],
+        ['Farewell.', null],
+      ],
+    },
+    cold: {
+      tell: [['', 'She is holding out a bowl before you have sat down.']],
+      say: [['', 'Cold? Join the queue.']],
+      opts: [
+        ['Who else is in it?', 'queue'],
+        ['(You take the soup.)', null],
+      ],
+    },
+    queue: {
+      say: [['', 'You’re behind me.']],
+      opts: [
+        ['(You take the soup.)', null],
+      ],
+    },
+    asleep: {
+      tell: [['', 'She is asleep in the chair, facing the tower, with the lamp lit. As you come up she opens one eye, and looks at your boots.']],
+      say: [['you have met her', 'You’re dry. Didn’t you go?'],
+        ['you have never met her', 'You’re dry. Nobody comes off that dry.']],
+      opts: [
+        ['I went up. It was cold.', 'soup'],
+        ['(You hold out your hands to the fire.)', 'soup'],
+        ['I went up. It woke.', 'told'],
+      ],
+    },
+    soup: {
+      tell: [['', 'She gives you the big bowl.']],
+      say: [['', 'Cold? Join the queue.']],
+      opts: [
+        ['(You eat the soup.)', 'mark'],
+      ],
+    },
+    mark: {
+      say: [['you have not found the fountain’s stone', 'Give me that map. There’s one on the Coast, in the capital. They built it into a fountain, and the fountain’s never run. You can’t put a tent up in a square.'],
+        ['you have found the fountain’s, and not the one behind the falls', 'Give me that map. There was a man of ours behind the great falls, on the Coast, who wrote that his bread was never dry.'],
+        ['you have found them both', 'Give me that map. No, you’ve been to all of ours. You want to pick one and stay with it.']],
+      opts: [
+        ['What happens, when one wakes?', 'knew'],
+        ['Thank you for the soup.', 'thanks'],
+      ],
+    },
+    knew: {
+      say: [['', 'If I knew that, I’d be at home.']],
+      opts: [
+        ['Thank you for the soup.', 'thanks'],
+      ],
+    },
+    thanks: {
+      say: [['', 'One more winter. You’ll see. You want to be here for it.']],
+      opts: [
+        ['Farewell.', null],
+      ],
+    },
+    told: {
+      tell: [['', 'She does not get up.']],
+      say: [['', 'How long had you your hand on it?']],
+      opts: [
+        ['Not long.', 'row'],
+        ['I only touched it.', 'row'],
+      ],
+    },
+    row: {
+      tell: [['', 'She takes the oars down and does not ask you to come. You watch her lamp go up the tower, and stay there, and a long time after come down.']],
+      say: [['', 'It’s cold.']],
+      opts: [
+        ['I’m sorry.', 'sorry'],
+        ['(You begin to take down the tent.)', 'tent'],
+      ],
+    },
+    sorry: {
+      say: [['', 'What for? You were only passing.']],
+      opts: [
+        ['(You begin to take down the tent.)', 'tent'],
+        ['(You wait.)', 'tin'],
+      ],
+    },
+    tent: {
+      say: [['', 'Leave that. I put it up.']],
+      opts: [
+        ['(You leave it.)', 'tin'],
+      ],
+    },
+    tin: {
+      tell: [['', 'She has turned the chair round. She opens the tin of letters and begins with the oldest.']],
+      say: [['', 'Wen says the room looks on the lake. She says so in the first one.']],
+      opts: [
+        ['There’s this one, too.', 'last', 'you still have the letter'],
+        ['I could take you.', 'walk'],
+        ['(You leave her to read.)', null],
+      ],
+    },
+    last: {
+      say: [['', 'That goes at the back.']],
+      opts: [
+        ['I could take you.', 'walk'],
+        ['(You leave her to read.)', null],
+      ],
+    },
+    walk: {
+      say: [['', 'I have a boat. I’ve kept it ready for thirty years.']],
+      opts: [
+        ['(You leave her to read.)', null],
+      ],
+    },
+    chair: {
+      tell: [['', 'There are more blankets than there were, and a second chair beside hers, facing the same way.']],
+      say: [['', 'That’s yours, for when it wakes. You’ll want to be sat down.']],
+      opts: [
+        ['I’ve onions.', 'onions', 'you have onions'],
+        ['I’ve another blanket.', 'blanket', 'you have one'],
+        ['Wen has let the room.', 'let', 'you have seen it, and have not told her'],
+        ['How are you keeping?', 'keep'],
+        ['Farewell.', null],
+      ],
+    },
+    onions: {
+      say: [['', 'Look at that. I’d been telling it they were red.']],
+      opts: [
+        ['How are you keeping?', 'keep'],
+        ['Farewell.', null],
+      ],
+    },
+    blanket: {
+      say: [['', 'On the pile. That’s the draught from the north seen to. There’s only the other three.']],
+      opts: [
+        ['How are you keeping?', 'keep'],
+        ['Farewell.', null],
+      ],
+    },
+    keep: {
+      say: [['', 'Two gannets on the tower this morning. That’s a good sign. I’ve a list of them.']],
+      opts: [
+        ['Farewell.', null],
+      ],
+    },
+    let: {
+      tell: [['', 'She moves the second chair a little nearer the fire.']],
+      say: [['', 'Good. A room wants using.']],
+      opts: [
+        ['How are you keeping?', 'keep'],
+        ['Farewell.', null],
+      ],
+    },
+    tar: {
+      tell: [['', 'There are more blankets again. The boat is black with new tar.']],
+      say: [['', 'Don’t lean on the boat, it’s wet. I do it every year. I want it ready.']],
+      opts: [
+        ['I’ve onions.', 'onions', 'you have onions'],
+        ['I’ve another blanket.', 'blanket', 'you have one'],
+        ['Wen has let the room.', 'let', 'you have seen it, and have not told her'],
+        ['How are you keeping?', 'keep'],
+        ['Farewell.', null],
+      ],
+    },
+    falls: {
+      say: [['', 'Cold? Don’t say, it’s all over your face.\n\nGive me the map. There was a man of ours behind the great falls, on the Coast, who wrote that his bread was never dry.']],
+      opts: [
+        ['Is he still there?', 'wrote'],
+        ['(You take the soup.)', null],
+      ],
+    },
+    wrote: {
+      say: [['', 'He’s stopped writing.']],
+      opts: [
+        ['(You take the soup.)', null],
+      ],
+    },
+  },
+};
+export const WEN = {
+  starts: [
+    ['The first time, before you have said it woke or eaten the soup', 'first'],
+    ['She has asked you, and Orla has not come', 'back'],
+    ['You said nothing to Orla', 'gone'],
+    ['You said nothing to Orla: later visits', 'lodger'],
+    ['You told Orla', 'boots'],
+    ['You told Orla: later visits', 'table'],
+  ],
+  nodes: {
+    first: {
+      tell: [['', 'She is cutting the crusts off a child’s bread, and eating them herself.']],
+      say: [['', 'If it’s about the room, it isn’t to let. It’s my mother’s.']],
+      opts: [
+        ['Where is your mother?', 'mother'],
+        ['Orla? Out at sea?', 'know', 'you have met Orla'],
+        ['Farewell.', null],
+      ],
+    },
+    mother: {
+      say: [['', 'Out at sea, minding a stone. She went when I was eight, and said it wouldn’t be long.\n\nMy youngest thinks his grandmother is a lake. I say she’s over the water, and he points.']],
+      opts: [
+        ['Have you been to see her?', 'been'],
+        ['What do you want done?', 'ask'],
+      ],
+    },
+    know: {
+      say: [['', 'Then you’ve had the soup.']],
+      opts: [
+        ['Have you been to see her?', 'been'],
+        ['What do you want done?', 'ask'],
+      ],
+    },
+    been: {
+      say: [['', 'I went every summer. Then I went every other. She gives you soup, and you come home.']],
+      opts: [
+        ['What do you want done?', 'ask'],
+      ],
+    },
+    ask: {
+      say: [['', 'Bring her home. I’ve kept that room eleven years. There’s a man has asked for it twice, and he’d pay, and I’ve three to feed. I can’t say no to him much longer.']],
+      opts: [
+        ['I’ll ask her.', 'go'],
+        ['What if she won’t come?', 'wont'],
+        ['Not today.', null],
+      ],
+    },
+    wont: {
+      say: [['', 'Then come and tell me so. She never does.']],
+      opts: [
+        ['I’ll ask her.', 'go'],
+        ['Not today.', null],
+      ],
+    },
+    go: {
+      say: [['', 'Say I’ve had the chimney swept. No. Don’t say that. Just ask her.']],
+      opts: [
+        ['Farewell.', null],
+      ],
+    },
+    back: {
+      tell: [['', 'She looks behind you first.']],
+      say: [['', 'Did she say one more winter?']],
+      opts: [
+        ['Yes.', 'said', 'you asked Orla'],
+        ['I haven’t asked her yet.', 'notyet', 'you have not'],
+        ['I’ll go back to her.', null],
+      ],
+    },
+    said: {
+      say: [['', 'She said it when I was married. She said it when each of these was born.\n\nThe man’s been again. I told him I’d tell him.']],
+      opts: [
+        ['I’ll go back to her.', null],
+      ],
+    },
+    notyet: {
+      say: [['', 'No. It’s a long way to go to be told no.']],
+      opts: [
+        ['Farewell.', null],
+      ],
+    },
+    gone: {
+      say: [['you have met her', 'If it’s about the room, it’s gone.\n\nOh. It’s you. Did she say when?'],
+        ['you have never met her', 'If it’s about the room, it’s gone.']],
+      opts: [
+        ['One more winter.', 'let', 'you have met her'],
+        ['(You shake your head.)', 'let', 'you have met her'],
+        ['Whose was it?', 'whose', 'you have never met her'],
+        ['Farewell.', null],
+      ],
+    },
+    whose: {
+      say: [['', 'My mother’s. She never saw it.']],
+      opts: [
+        ['Farewell.', null],
+      ],
+    },
+    let: {
+      say: [['', 'Yes.\n\nHe pays on Hearthday. He’s very quiet. He keeps the shutter closed; he says the light off the water wakes him.']],
+      opts: [
+        ['She’s well.', 'well'],
+        ['Farewell.', null],
+      ],
+    },
+    well: {
+      say: [['', 'She always is.']],
+      opts: [
+        ['Farewell.', null],
+      ],
+    },
+    lodger: {
+      tell: [['', 'A man you don’t know goes up the stair with a candle, and shuts the door at the top.']],
+      say: [['', 'That’s him. He’s no trouble.']],
+      opts: [
+        ['Farewell.', null],
+      ],
+    },
+    boots: {
+      tell: [['', 'Orla is at the table with a small boy on her knee. She has her back to the window. She does not look round.']],
+      say: [['', 'You’re the one with the dry boots.']],
+      opts: [
+        ['How is she?', 'how'],
+        ['She told you, then.', 'told'],
+        ['(You say something to Orla.)', 'orla'],
+        ['Farewell.', null],
+      ],
+    },
+    told: {
+      say: [['', 'She told me about the boots. I’ve had nothing else.']],
+      opts: [
+        ['How is she?', 'how'],
+        ['I’m glad she’s home.', 'glad'],
+        ['(You say something to Orla.)', 'orla'],
+        ['Farewell.', null],
+      ],
+    },
+    how: {
+      say: [['', 'She’s been all through my kitchen. It seems I’ve never made a soup in my life.']],
+      opts: [
+        ['I’m glad she’s home.', 'glad'],
+        ['(You say something to Orla.)', 'orla'],
+        ['Farewell.', null],
+      ],
+    },
+    glad: {
+      say: [['she asked you to bring her', 'I asked you to bring her. I didn’t ask you how.'],
+        ['she never asked you', 'She came in at that door with a tin under her arm and asked me where the salt was.']],
+      opts: [
+        ['(You say something to Orla.)', 'orla'],
+        ['Farewell.', null],
+      ],
+    },
+    orla: {
+      tell: [['', 'The boy looks at you, and points at the window. “That’s a lake,” Orla tells him. “Eat your egg.”']],
+      say: [['', 'Leave her a while.']],
+      opts: [
+        ['Farewell.', null],
+      ],
+    },
+    table: {
+      tell: [['', 'Orla is showing the boy how to fold a blanket. She sees you, and goes on folding.']],
+      say: [['', 'She went up to that window the first night, and turned the bed round.']],
+      opts: [
+        ['(You say something to Orla.)', 'orla2'],
+        ['Farewell.', null],
+      ],
+    },
+    orla2: {
+      tell: [['', 'She folds the blanket in half, and in half again.']],
+      say: [['', 'She heard you.']],
+      opts: [
+        ['Farewell.', null],
+      ],
+    },
+  },
+};
+export const BARTLE = {
+  starts: [
+    ['The first time', 'first'],
+    ['You have his things and have not taken them to Orla', 'carrying'],
+    ['You have taken them', 'back'],
+    ['You said nothing to Orla', 'more'],
+    ['You told Orla', 'one'],
+    ['Any other time', 'after'],
+  ],
+  nodes: {
+    first: {
+      tell: [['', 'He opens the door as far as his foot.']],
+      say: [['', 'Everyone’s out. Since my grandfather.']],
+      opts: [
+        ['Out where?', 'out'],
+        ['I can wait.', 'wait'],
+        ['Farewell.', null],
+      ],
+    },
+    wait: {
+      say: [['', 'That’s what they said.']],
+      opts: [
+        ['Out where?', 'out'],
+        ['May I come in?', 'in'],
+      ],
+    },
+    out: {
+      say: [['', 'With their stones. They’ve one each, and they sit with it. They’ll want the beds aired when they come in, so I air the beds.']],
+      opts: [
+        ['What are the stones for?', 'for'],
+        ['May I come in?', 'in'],
+        ['Farewell.', null],
+      ],
+    },
+    for: {
+      say: [['', 'You’d have to ask one of them. They’re out.']],
+      opts: [
+        ['May I come in?', 'in'],
+        ['Farewell.', null],
+      ],
+    },
+    in: {
+      tell: [['', 'There are forty pegs along the wall, each with a name over it, and nothing hanging on any.']],
+      say: [['', 'Wipe your feet. I’ve that floor ready for them.']],
+      opts: [
+        ['What’s the book?', 'book'],
+        ['Is there anything you need?', 'need', 'you have not taken his things to Orla, and she is still out there'],
+        ['I touched a stone. It woke.', 'warm', 'a stone has woken for you'],
+        ['Farewell.', null],
+      ],
+    },
+    book: {
+      say: [['', 'It’s what they put down, after. You can read it. You don’t write in it. I don’t write in it.']],
+      opts: [
+        ['(You read it.)', 'read'],
+        ['Is there anything you need?', 'need', 'you have not taken his things to Orla, and she is still out there'],
+        ['I touched a stone. It woke.', 'warm', 'a stone has woken for you'],
+        ['Farewell.', null],
+      ],
+    },
+    read: {
+      say: [['', 'It’s not a long read, is it?']],
+      opts: [
+        ['One of them has been scraped out.', 'scraped'],
+        ['Is there anything you need?', 'need', 'you have not taken his things to Orla, and she is still out there'],
+        ['I touched a stone. It woke.', 'warm', 'a stone has woken for you'],
+        ['Farewell.', null],
+      ],
+    },
+    scraped: {
+      say: [['', 'It was like that when my grandfather had it. He said to leave it. So I dust round it.']],
+      opts: [
+        ['Is there anything you need?', 'need', 'you have not taken his things to Orla, and she is still out there'],
+        ['I touched a stone. It woke.', 'warm', 'a stone has woken for you'],
+        ['Farewell.', null],
+      ],
+    },
+    need: {
+      say: [['', 'There’s Orla, out at sea. I’ve had her blankets here since spring, and her oil. I can’t take them myself. If one of them came home, and the door was shut—']],
+      opts: [
+        ['I’ll take them.', 'carry'],
+        ['Not today.', null],
+      ],
+    },
+    carry: {
+      say: [['', 'Say her bed’s aired. Say it as if I’d only just thought of it.']],
+      opts: [
+        ['Farewell.', null],
+      ],
+    },
+    carrying: {
+      say: [['', 'She’ll be cold, you know. She won’t say so.']],
+      opts: [
+        ['Farewell.', null],
+      ],
+    },
+    back: {
+      say: [['', 'Did she say anything about coming in?']],
+      opts: [
+        ['She says you’ll have cleaned the floor.', 'floor'],
+        ['No.', 'no'],
+      ],
+    },
+    floor: {
+      tell: [['', 'He looks at it.']],
+      say: [['', 'She always did notice a floor.']],
+      opts: [
+        ['What’s the book?', 'book'],
+        ['Is there anything you need?', 'need', 'you have not taken his things to Orla, and she is still out there'],
+        ['I touched a stone. It woke.', 'warm', 'a stone has woken for you'],
+        ['Farewell.', null],
+      ],
+    },
+    no: {
+      say: [['', 'No. I’ll air it again.']],
+      opts: [
+        ['What’s the book?', 'book'],
+        ['Is there anything you need?', 'need', 'you have not taken his things to Orla, and she is still out there'],
+        ['I touched a stone. It woke.', 'warm', 'a stone has woken for you'],
+        ['Farewell.', null],
+      ],
+    },
+    warm: {
+      tell: [['', 'He looks at the book. He does not open it.']],
+      say: [['', 'I’d have to ask what they put down for that. There’s nobody in to ask.']],
+      opts: [
+        ['What’s the book?', 'book'],
+        ['Farewell.', null],
+      ],
+    },
+    more: {
+      say: [['', 'She’s sent for more blankets. You don’t send for blankets if you’re coming in.']],
+      opts: [
+        ['I’ll take her one.', 'take'],
+        ['What’s the book?', 'book'],
+        ['Farewell.', null],
+      ],
+    },
+    take: {
+      say: [['', 'Take the thick one. It’s off her bed.']],
+      opts: [
+        ['Farewell.', null],
+      ],
+    },
+    one: {
+      tell: [['', 'There is a blue coat on one of the pegs.']],
+      say: [['', 'One’s been in. She came to shout at me. But she hung her coat up first.']],
+      opts: [
+        ['Where is she now?', 'where'],
+        ['What’s the book?', 'book'],
+        ['Farewell.', null],
+      ],
+    },
+    where: {
+      say: [['', 'At her daughter’s. She went off without the coat. So I’ve put her down as in.']],
+      opts: [
+        ['Farewell.', null],
+      ],
+    },
+    after: {
+      say: [['', 'Still out. Mind the floor.']],
+      opts: [
+        ['What’s the book?', 'book'],
+        ['Is there anything you need?', 'need', 'you have not taken his things to Orla, and she is still out there'],
+        ['I touched a stone. It woke.', 'warm', 'a stone has woken for you'],
+        ['Farewell.', null],
+      ],
+    },
+  },
+};

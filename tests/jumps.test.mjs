@@ -264,6 +264,18 @@ try {
   });
   t.check('the quilled stalker is made on its jump-in alone, leaps at one who stands, lands the leap and is blown where it comes down', stalk.none && stalk.made && stalk.leapt && stalk.blown && stalk.hurt && !stalk.errs, JSON.stringify(stalk));
 
+  /* Hodge, the first of the four by the old stones (Session 3830; game/sitters.js): every answer in his talk leads somewhere; the rein before the stone
+     and the stone after it carry the errand to its end; the letter is given once; and what he says once is said once */
+  const hodge = await page.evaluate(async () => {
+    const { Talk, stage } = await import('/src/game/quests.js'), { S, setFlag, count } = await import('/src/game/state.js'), was = G.noDraw, e0 = G.errs.length; G.noDraw = true;
+    const dead = []; for (const id in G.sitters.PEOPLE) { const t = G.sitters.PEOPLE[id]; for (const n in t.nodes) { const o = t.nodes[n][1]; if (!o.length || !o.some((q) => !t.words.nodes[n].opts[o.indexOf(q)][2])) dead.push(id + ':' + n); for (const q of o) if (q[1] && !t.nodes[q[1]]) dead.push(id + ':' + n + '>' + q[1]); } }
+    const open = () => { Talk.close(); Talk.open('hodge', G.hodge.T.folk); return Talk.nid; }, pick = (s) => Talk.pick(Talk.view.options.findIndex((o) => o.includes(s))), out = [];
+    G.jump('hodge'); G.run(30, 1 / 30); out.push(open()); pick('No'); pick('bread'); out.push(count('bread')); pick('catch her'); pick('Farewell'); out.push(stage('post_is_late'), open()); Talk.close();
+    G.jump('hodge-rein'); G.run(60, 1 / 30); const m = G.hodge.T.hare; G.go(m.pos.x + 1.4, m.pos.z + 1.6, 0); G.run(60, 1 / 30); const rein = G.prompt && G.prompt.label; G.tap('interact'); G.run(80, 1 / 30); out.push(stage('post_is_late'), open()); pick('letters'); pick('breath');
+    G.go(G.hodge.SPOT.strap.x + 0.9, G.hodge.SPOT.strap.z + 1.2, 0.8); G.run(40, 1 / 30); G.tap('interact'); G.run(40, 1 / 30); out.push(!!S.c.swift, open()); pick('ran'); pick('warm'); pick('others'); const mark = !!S.c.sit['told:tower']; pick('look'); pick('gets it'); out.push(stage('post_is_late'), count('orla_letter'), open());
+    setFlag('orla', 'told'); out.push(open(), open()); Talk.close(); G.noDraw = was; return { dead, rein, mark, out: out.join(' '), errs: G.errs.slice(e0).map(String) };
+  });
+  t.check('Hodge’s talk goes on from every line, and his errand runs from the first word to the letter by the rein and the stone', !hodge.dead.length && hodge.rein === 'Take the rein' && hodge.mark && hodge.out === 'first 1 10 still 20 caught true woke 100 1 after fireout after' && !hodge.errs.length, JSON.stringify(hodge));
   /* the blows that clear a player off the bear and the stalker (Session 3491; actors/clearing.js): each, begun at one
      who stands in its face, strikes them, throws them down and lets them up again; the bear's rolled through and the
      stalker's jumped cost nothing */
