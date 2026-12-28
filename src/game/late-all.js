@@ -28,6 +28,7 @@ import './sitters-errands.js';   /* and the errands of the other three (Session 
 import '../world/wat.js';   /* Hearthwick's stablemaster, and what he asks you (Session 3901) */
 import '../world/wickafter.js';   /* and four from Ashenmoor, once it has burned (Session 3929) */
 import '../world/wickrider.js';   /* and the one rider who comes back (Session 3940) */
+import '../world/wickpeople.js';   /* the rest of its people, and a lantern for each horse that was kept (Session 3962) */
 import '../world/dunstan.js';   /* the smith on the road (Session 3940) */
 import '../world/oda.js';   /* and who keeps its inn (Session 3901) */
 import './one-tag.js';   /* how the ship becomes yours (Session 3931), */
@@ -48,6 +49,7 @@ import '../world/roadside-coast.js';
 import '../world/roadside-odd.js';   /* and six met by walking (Session 3900): the game, the bells and the owl; */
 import '../world/roadside-snail.js';   /* the snail; */
 import '../world/roadside-quiet.js';   /* the bench and the names */
+import '../world/roadside-post.js';   /* the post rider on the west road (Session 3964) */
 import { Ride } from './ride.js';   /* riding (Session 3517) */
 import { Sail } from './sail.js';   /* a ship to steer, on its test links (Session 3698) */
 import { Sealing } from './sealmoment.js';   /* the seal at the end of a great gate, and who comes after it (Sessions 3913 and 3932) */

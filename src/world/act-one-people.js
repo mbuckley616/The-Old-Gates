@@ -4,7 +4,7 @@
 // burned village Edna let up to, Brother Oswin to be spoken to, Bram where he fell, and the chest of the room you rented. Made the
 // first time the act is on, and never otherwise: an ordinary game has none of it. Imports no piece of Ironhaven (world/far.js): each
 // is stood by numbers read off the rooms, given here with what they were read off.
-import { G, say } from '../game/ctx.js';
+import { G, say, shown } from '../game/ctx.js';
 import { S, flag } from '../game/state.js';
 import { stage } from '../game/quests.js';
 import { acting, ashen, has, saw, looked, markAt, wireAct, kept, Steps, SPINE } from '../game/act-one.js';
@@ -97,7 +97,7 @@ function downTo({ x, y, z }) {
   return x > 44 ? { x: 50.4, z: -8 } : { x: 45, z: -0.6 };  /* the chimney, and the halls before it */
 }
 /* the nearest enemy still up in the room you stand in, one on your own floor before one under it */
-const alive = () => { let b = null, bd = 1e9; const p = G.player.pos; for (const f of G.foes) if (!f.dead && !f.gone && f.zone === G.zone) { const d = Math.hypot(f.pos.x - p.x, f.pos.z - p.z) + 4 * Math.abs(f.pos.y - p.y); if (d < bd) { bd = d; b = f.pos; } } return b || false; };
+const alive = () => { let b = null, bd = 1e9; const p = G.player.pos; for (const f of G.foes) if (!f.dead && shown(f) && f.zone === G.zone) { const d = Math.hypot(f.pos.x - p.x, f.pos.z - p.z) + 4 * Math.abs(f.pos.y - p.y); if (d < bd) { bd = d; b = f.pos; } } return b || false; };
 markAt('act_vault', city('iron-vault', -400, 60), 'iron-vault', alive);
 markAt('act_edna', { x: -80, z: 145.4 });
 markAt('act_three', { get x() { return nearest().x; }, get z() { return nearest().z; }, get on() { return kindOf()[0]; }, get words() { return kindOf()[1]; } });

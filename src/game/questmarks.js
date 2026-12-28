@@ -40,11 +40,12 @@ export const WHAT = {
   act_aldwyn: { on: P, words: 'Thurstan' }, act_brynn: { on: P, words: 'Captain Brynn' }, act_caldric: { on: P, words: 'Lord Caldric' }, act_vault: { on: T, words: 'One of the dead' },
   act_embers: { on: T, words: 'The oldest stone' }, act_under: { on: T, words: 'The gate under the lake' },
   sitter_bartle: { on: P, words: 'Bartle', who: 'bartle' }, sitter_wen: { on: P, words: 'Wen', who: 'wen' }, sitter_orla: { on: P, words: 'Orla', who: 'orla' }, sitter_wat: { on: P, words: 'Wat', who: 'wat' },
-  sitter_tower: { on: T, words: 'The drowned tower' }, sitter_vault: { on: D, words: 'The Vault of the Tide' }, hodge_fort: { on: A, r: 46, words: 'The ring fort' }, hodge_stone: { on: T, words: 'The old stone' },
+  sitter_tower: { on: T, words: 'The drowned tower' }, sitter_vault: { on: D, words: 'The Vault of the Tide' }, hodge_fort: { on: A, r: 46, words: 'The ring fort' }, hodge_stone: { on: T, words: 'The old stone' }, hodge_hare: { on: T, words: 'Dorcas' }, hodge_him: { on: P, words: 'Hodge', who: 'hodge' },
   sitter_tag_office: { on: P, words: 'The harbour master', who: 'renaud' }, sitter_tag_gervase: { on: P, words: 'Gervase', who: 'gervase' }, sitter_tag_yard: { on: P, words: 'Gervase', who: 'gervase' },
   sitter_tag_rudder: { on: A, r: 14, words: 'Under the warehouse' }, sitter_tag_mast: { on: A, r: 34, words: 'The wreck' }, sitter_tag_sails: { on: A, r: 24, words: 'The old fort’s tower' }, sitter_tag_post: { on: T, words: 'The last post' },
   /* the crew's errands at Portclare (game/crew.js; Session 3953) */
   sitter_crew_gervase: { on: P, words: 'Gervase', who: 'gervase' }, sitter_crew_sera: { on: P, words: 'Sera', who: 'sera' }, sitter_crew_idir: { on: P, words: 'Idir', who: 'idir' },
+  sitter_wickinn: { on: D, words: 'The inn' }, sitter_ninth: { on: A, r: 14, words: 'The tower at Greywatch' },   /* (game/tagnine.js) */
   sitter_crew_ship: { on: T, words: 'Your ship' }, sitter_crew_float: { on: T, words: 'The next float' }, sitter_crew_berth: { on: T, words: 'Her berth' },
 };
 for (const k in FOLK) WHAT[k] = { on: P, words: FOLK[k].name, who: k };
@@ -134,7 +135,7 @@ function really(key) { const e = entry(key); if (!e) return null; const w = !e.r
 function all(place) {
   const out = [], lead = followed(), a = active(), row = G.act && G.act.row(), chosen = !!(S.c && S.c.follow && lead === S.c.follow);
   for (const q of [...(lead ? [lead] : []), ...a.filter((x) => x !== lead).reverse()]) {
-    const key = keyOf(q); if (!key || !MARKS[key] || !objective(q)) continue; const at = place(key); if (at) out.push(clean(at, { key: q, quest: q, name: QUESTS[q].name, obj: objective(q), main: q === lead }));
+    const key = keyOf(q); if (!key || !MARKS[key] || !objective(q)) continue; const at = place(key); if (at) out.push(clean(at, { key: q, quest: q, name: QUESTS[q].name, obj: objective(q), main: q === lead, words: at.words || QUESTS[q].name /* (a mark with no row in `WHAT` yet) */ }));
   }
   /* whom the first act would have you see before there is a quest (`row`, game/act-one.js) */
   if (row && MARKS[row.mark]) { const at = place(row.mark); if (at) { if (!chosen) for (const o of out) o.main = false; out.unshift(clean(at, { key: 'row', name: row.name, obj: row.obj, main: !chosen })); } }
