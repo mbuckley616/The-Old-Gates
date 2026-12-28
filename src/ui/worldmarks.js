@@ -108,13 +108,13 @@ export const WorldMarks = {
     if (Q) for (const m of list || marks()) {
       if (n >= MOST) break; let x = m.x, z = m.z, y = m.y; const dx = p.pos.x - x, dz = p.pos.z - z, far = Math.hypot(dx, dz); let d = far, a = 1;
       if (m.on === 'area') { d = far - m.r; if (Math.abs(d) < rd) { rd = Math.abs(d); ring = m; } if (d < 3) continue; x += dx / far * m.r; z += dz / far * m.r; y = undefined; a = smooth(4, 14, d); }
-      else if (at.some((q) => Math.hypot(q.x - x, q.z - z) < 1.5)) continue; else at.push({ x, z });
+      else if (at.some((q) => Math.hypot(q.x - x, q.z - z) < 1.5)) continue; else at.push({ x, z, door: m.on === 'door' });
       if (m.on === 'door' && m.room) { const l = leafOf(m.room, x, y, z); x = l.x; z = l.z; } if (m.body) { x = m.body.pos.x; z = m.body.pos.z; y = m.body.pos.y; } const foot = y ?? footOf({ ...m, x, z }), up = OVER[m.on] * (m.on === 'person' && m.body ? m.body.scale || 1 : 1) + (d > 200 ? 6 : 0); if (m.on !== 'person' && m.on !== 'area') a = smooth(1.6, 3.2, Math.hypot(d, foot - p.pos.y));
       _v.set(x, foot + up, z).project(cam); const r = this.rows[n++], sx = _v.x * 0.5 + 0.5, sy = 0.5 - _v.y * 0.5, seen = _v.z < 1 && sx > 0.015 && sx < 0.985 && sy > 0.02 && sy < 0.97; if (!seen) a = 0;
       if (sy < 0.09 && Math.abs(sx - 0.5) < 0.16) a *= 0.25;   /* (under the compass, which says the same) */
       if (a && this.hid(m.key, x, foot + (m.on === 'person' ? 1.6 : up) /* (their face, and not the roof they stand under) */, z)) a *= FAINT; r.a = r.id === m.key ? r.a + (a - r.a) * Math.min(1, dt * 7) : a; r.id = m.key; set(r.e, 'opacity', (r.a * (m.main ? 1 : 0.8)).toFixed(2)); if (!a && r.a < 0.02) continue;
       if (r.on !== m.on) { r.on = m.on; r.g.innerHTML = glyph(m.on); } if (r.main !== m.main) { r.main = m.main; r.e.classList.toggle('main', m.main); }
-      const size = (m.main ? 1 : 0.72) * (1 - 0.22 * smooth(8, 90, d)), look = Math.abs(sx - 0.5) < LOOKS && Math.abs(sy - 0.5) < 0.4; set(r.e, 'transform', `translate(${(sx * W).toFixed(1)}px,${(sy * H).toFixed(1)}px) scale(${size.toFixed(3)})`);
+      const size = (m.main ? 1 : 0.72) * (1 - 0.22 * smooth(8, 90, d)), look = Math.abs(sx - 0.5) < LOOKS && Math.abs(sy - 0.5) < 0.4; r.px = sx * W; r.py = sy * H; set(r.e, 'transform', `translate(${(sx * W).toFixed(1)}px,${(sy * H).toFixed(1)}px) scale(${size.toFixed(3)})`);
       txt(r.d, d > FAR ? Math.round(d > 100 ? Math.round(d / 10) * 10 : d) + ' m' : ''); txt(r.w, m.words); if (r.look !== look) { r.look = look; r.e.classList.toggle('look', look); }
     }
     for (; n < MOST; n++) { const r = this.rows[n]; r.a = 0; r.id = ''; set(r.e, 'opacity', '0'); }
@@ -123,9 +123,9 @@ export const WorldMarks = {
     this.t -= dt; if (this.t <= 0) { this.t = 0.25; if (D) { doorsNear(p.pos, this.doors); this.doors.sort((a, b) => Math.hypot(a.x - p.pos.x, a.z - p.pos.z) - Math.hypot(b.x - p.pos.x, b.z - p.pos.z)); } else this.doors.length = 0; }
     n = 0;
     for (const o of this.doors) {
-      if (n >= SIGNS) break; const d = Math.hypot(o.x - p.pos.x, o.z - p.pos.z); let a = smooth(NEAR, NEAR - 3, d); if (!a || (o.leaf && o.leaf.open > 0.4) || at.some((q) => Math.hypot(q.x - o.x, q.z - o.z) < 2.5)) continue;
+      if (n >= SIGNS) break; const d = Math.hypot(o.x - p.pos.x, o.z - p.pos.z); let a = smooth(NEAR, NEAR - 3, d); if (!a || (o.leaf && o.leaf.open > 0.4) || at.some((q) => q.door && Math.hypot(q.x - o.x, q.z - o.z) < 2.5)) continue;
       if (o.foot === undefined) o.foot = o.y ?? footOf({ x: o.x, z: o.z, zone: G.zone, on: 'door' }); const y = o.foot + 2.8; _v.set(o.x, y, o.z).project(cam); const sx = _v.x * 0.5 + 0.5, sy = 0.5 - _v.y * 0.5; if (_v.z > 1 || sx < 0.01 || sx > 0.99 || sy < 0.01 || sy > 0.98) continue;
-      if (this.hid('d:' + o.id, o.x, y, o.z, _e.set(p.pos.x, p.pos.y + 1.6 * p.scale, p.pos.z)) /* (seen by you is enough: a pillar before the view alone hides no door) */) a = 0; const s = this.signs[n++]; s.a = s.id === o.id ? s.a + (a - s.a) * Math.min(1, dt * 7) : 0; s.id = o.id; set(s.e, 'opacity', (s.a * 0.92).toFixed(2)); set(s.e, 'transform', `translate(${(sx * W).toFixed(1)}px,${(sy * H).toFixed(1)}px)`);
+      if (this.hid('d:' + o.id, o.x + (p.pos.x - o.x) / (d || 1) * Math.min(0.8, d), o.foot + 1.7, o.z + (p.pos.z - o.z) / (d || 1) * Math.min(0.8, d) /* (just before the leaf: the sign itself is in the wall over it) */, _e.set(p.pos.x, p.pos.y + 1.6 * p.scale, p.pos.z)) /* (seen by you is enough: a pillar before the view alone hides no door) */) a = 0; if (this.rows.some((r) => r.a > 0.3 && Math.hypot(r.px - sx * W, r.py - sy * H) < 80)) a = 0; /* (never one over the other: the errand's own wins) */ const s = this.signs[n++]; s.a = s.id === o.id ? s.a + (a - s.a) * Math.min(1, dt * 7) : 0; s.id = o.id; set(s.e, 'opacity', (s.a * 0.92).toFixed(2)); set(s.e, 'transform', `translate(${(sx * W).toFixed(1)}px,${(sy * H).toFixed(1)}px)`);
       txt(s.w, o.words); const c = d < CLOSE; if (s.c !== c) { s.c = c; s.e.classList.toggle('close', c); }
     }
     for (; n < SIGNS; n++) { const s = this.signs[n]; s.a = 0; s.id = ''; set(s.e, 'opacity', '0'); }
