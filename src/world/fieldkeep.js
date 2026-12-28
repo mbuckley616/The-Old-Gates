@@ -157,7 +157,7 @@ export function underAt(f, hour, out = {}, dl, tg) {
 band('barn', { zone: 'vale', at: [BARN.x, BARN.z], far: UNDER.far, horn: null, gap: 0.9 });
 export function barnFoes() {
   const y = barnBase(); UNDER.base = y;
-  return UNDER.men.map(([weapon, on, to], i) => { const [x, z] = barnAt(...on), [tx, tz] = barnAt(...to), bow = weapon === 'bow'; return { id: 'barn:' + i, kind: bow ? 'archer' : 'bandit', x, z, y, yaw: Math.atan2(-(tx - x), -(tz - z)), shield: !i, weapon: bow ? undefined : weapon, sight: UNDER.sight, lead: !i, stay: true, route: [[x, z]], slot: [0, 0], at: underAt, band: 'barn' }; });
+  return UNDER.men.map(([weapon, on, to], i) => { const [x, z] = barnAt(...on), [tx, tz] = barnAt(...to), bow = weapon === 'bow'; return { id: 'barn:' + i, kind: bow ? 'archer' : 'bandit', x, z, y, yaw: Math.atan2(-(tx - x), -(tz - z)), shield: !i, weapon: bow ? undefined : weapon, sight: UNDER.sight, lead: !i, stay: true, post: bow, route: [[x, z]], slot: [0, 0], at: underAt, band: 'barn' }; });
 }
 /* in and out by the porch, and round the barn's outside */
 place('barn', { x: BARN.x, z: BARN.z, r: 34, at: () => [[0, 0], [0, 4], [0, 8.5], [0, 13], [-6, 0], [-12, 0], [-16, 0], [6, -1], [12, 0], [5, 14], [13, 10], [21, 9], [21, -9], [0, -9.5], [-21, -9], [-21, 9], [-9, 14]].map(([u, v]) => { const [x, z] = barnAt(u, v); return [x, z, Zones.vale.groundAt(x, z, Math.max(Land.heightAt(x, z), barnBase()) + 1)]; }) });

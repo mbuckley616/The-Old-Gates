@@ -968,6 +968,17 @@ try {
   t.check('the old mine’s three outlaws are out until somebody is up on its works, then walk home without having seen them; the rockfall’s four wolves pass the way up, none through another, and let go of one who is up on a block',
     field.out === '3,0' && field.home === '3,3,true' && field.by && field.apart === true && field.up && field.left === 'idle,idle,idle,idle' && !field.errs, JSON.stringify(field));
 
+  // the crannog's bow shoots along the causeway and its two others keep to the island; the barn's five do not look up; the lodge's bear is roused by one who falls in on it and not through its door (Session 3841; world/fieldkeep.js)
+  const trio = await page.evaluate(async () => {
+    const { crannogAt } = await import('/src/world/crannog.js'), { barnAt } = await import('/src/world/barn.js'), { lodgeAt, lodgeBase } = await import('/src/world/huntlodge.js'), was = G.noDraw, out = {}, p = () => G.player, ai = (id) => G.foes.filter((f) => f.id.startsWith(id + ':') && !f.dead).map((f) => f.ai).join(), to = (id, n) => { G.jump(id); G.noDraw = true; G.run(n, 1 / 30); }, put = ([x, z], y, n) => { p().pos.set(x, y, z); G.run(n, 1 / 30); };
+    to('crannog', 60); out.shore = ai('crannog'); put(crannogAt(-27.6, 0), 1.2, 90); out.way = ai('crannog');
+    to('barn-beam', 120); out.beam = ai('barn'); { const [x, z] = barnAt(-0.5, 3.6); put([x, z], G.Zones.vale.groundAt(x, z, p().pos.y - 4) + 0.05, 75); } out.floor = ai('barn');
+    to('huntlodge-leap', 120); out.over = ai('huntlodge'); put(lodgeAt(1, 0.3), lodgeBase() + 0.05, 66); out.den = ai('huntlodge'); const hp = p().hp; put(lodgeAt(3.4, -9), G.Land.heightAt(...lodgeAt(3.4, -9)) + 0.05, 300); out.door = [ai('huntlodge') !== 'fight', p().hp === hp].join(); out.errs = G.errs.length;
+    G.jump('crypt'); G.noDraw = true; G.run(30, 1 / 30); G.noDraw = was; return out;
+  });
+  t.check('the crannog’s archer shoots at one on the causeway and its two others keep the island; the tithe barn’s five do not look up at one on the beams, and come at one on the floor; the lodge’s bear is roused by one who falls in on it, and does not come out after them',
+    trio.shore === 'idle,idle,idle' && trio.way === 'fight,idle,idle' && trio.beam === 'idle,idle,idle,idle,idle' && trio.floor === 'fight,fight,fight,fight,fight' && trio.over === 'idle' && trio.den === 'fight' && trio.door === 'true,true' && !trio.errs, JSON.stringify(trio));
+
   // one who only clicks loses to the Warden and to the sentinel, by either way of clicking: swinging all the way in, or walking up first and then swinging (his A on #3105; Sessions 3613 and 3791)
   const clicks = await page.evaluate(() => {
     const was = G.noDraw, out = []; G.noDraw = true;
