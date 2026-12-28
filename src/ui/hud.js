@@ -219,6 +219,7 @@ export const HUD = {
     if (this.placeT > 0) { this.placeT -= dt; set(this.place, 'opacity', String(clamp(Math.min(this.placeT, 4.5 - this.placeT) * 1.5, 0, 1))); } else set(this.place, 'opacity', '0');
     // ---- small map
     this.pt -= dt; if (this.pt <= 0) { this.pt = 0.1; this.drawMini(marks); }
+    if (this.trackZone !== G.zone) { this.trackZone = G.zone; this.trackDirty = true; }   /* (an errand may say the next leg of its road by where one stands: game/act-one.js; Session 3822) */
     if (this.trackDirty) { this.trackDirty = false; const a = this.quiet ? [] /* a jump-in that is about no quest (game/play.js, `startJump`) */ : active().filter((q) => objective(q)) /* (a stage may ask nothing yet) */.slice(-3).reverse(); const row = !this.quiet && G.act && G.act.row(); this.track.innerHTML = (row ? `<div class="tq"><b>${row.name}</b><span>${row.obj}</span></div>` : '') + a.map((q) => `<div class="tq"><b>${QUESTS[q].name}</b><span>${objective(q)}</span></div>`).join(''); }
     // ---- banner
     if (this.bt > 0) { this.bt -= dt; if (this.bt <= 0) this.banner.classList.remove('on'); }

@@ -136,7 +136,8 @@ export class Actor {
     const w = z.open ? waterAt(p.x, p.z, p.y) : z.water ? z.water(p.x, p.z, this, dt) : 0; this.waterY = w;   /* a room with water of its own says where its top is (`water`; the lesser gate's quench, Session 3444) */
     let g = z.groundAt(p.x, p.z, p.y, this.grounded ? 0 : Math.max(0, (24 * dt - this.vel.y) * dt)); if ((z.open || z.water) && g < w - 1.25) g = w - 1.25;
     if (this.grounded) {
-      if (g < p.y - 0.6) { this.grounded = false; this.airT = 0; } else { p.y = damp(p.y, g, 40, dt); if (Math.abs(p.y - g) < 0.002 || p.y < g) p.y = g; }
+      if (g < p.y - 0.6) { this.grounded = false; this.airT = 0; } else { p.y = this.glue ? g : damp(p.y, g, 40, dt);   /* `glue`: on the open sea's ice, exactly at the water's top (game/schools.js; Session 3825) */
+        if (Math.abs(p.y - g) < 0.002 || p.y < g) p.y = g; }
       this.vel.y = 0;
     }
     if (!this.grounded) {

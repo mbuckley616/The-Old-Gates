@@ -31,9 +31,9 @@ export function tuneGale(o) {
   N.want = o;
   try {
     const t = N.ctx.currentTime, set = (p, v, tc = 0.3) => p.setTargetAtTime(v, t, tc), h = o.high, g = o.gust;
-    set(N.low.gain, 0.8 - 0.5 * h); set(N.lowF.frequency, 140 + 70 * h);
+    set(N.low.gain, 0.8 - 0.5 * h + 0.25 * (o.warm || 0)); set(N.lowF.frequency, 140 + 70 * h);
     set(N.mid.gain, 0.5 - 0.12 * h); set(N.midF.frequency, 320 + 420 * h + 120 * g);
-    set(N.thin.gain, 0.03 + 0.2 * h + 0.06 * g); set(N.thinF.frequency, 1900 + 900 * h);
+    set(N.thin.gain, (0.03 + 0.2 * h + 0.06 * g) * (1 - 0.6 * (o.warm || 0)));   /* (`warm`: the hall awake, its edge gone: Session 3831) */ set(N.thinF.frequency, 1900 + 900 * h);
     set(N.gust.gain, 1.5 * g, 0.2); set(N.gustF.frequency, 380 + 380 * g + 200 * h, 0.2);
     if (N.pan) set(N.pan.pan, Math.max(-1, Math.min(1, o.pan)), 0.15);
     set(N.wh.gain, 5 * o.whistle * (0.45 + 0.55 * g), 0.25);

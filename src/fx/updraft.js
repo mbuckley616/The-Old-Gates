@@ -114,8 +114,8 @@ export function buildDraft(l, n = 0) {
   for (let i = 0; i < D.streaks; i++) {
     /* spread evenly round and through the radius, then shaken: no bare side, no bunch. Two in three are veils, broad
        and very faint, which give the column its body; the third is a thread, thin and a little clearer */
-    const ang = (i / D.streaks) * 6.2832 * 3 + rnd() * 0.5, rf = 0.3 + 0.66 * ((i * 0.618) % 1), len = 30 + rnd() * 26, thread = i % 3 === 2;
-    strip(0, D.segs, [ang, rf, rnd(), 5 + rnd() * 3.5], [len, thread ? 0.1 + rnd() * 0.08 : 0.6 + rnd() * 0.7, 0.085 + rnd() * 0.045, thread ? 0.17 + rnd() * 0.07 : 0.13 + rnd() * 0.07]);
+    const ang = (i / D.streaks) * 6.2832 * 3 + rnd() * 0.5, rf = 0.3 + 0.66 * ((i * 0.618) % 1), len = 30 + rnd() * 26, thread = i % 3 === 2 && !l.soft /* (over the open sea the threads were scratches on the picture: Session 3837) */;
+    strip(0, D.segs, [ang, rf, rnd(), 5 + rnd() * 3.5], [len, thread ? 0.1 + rnd() * 0.08 : (0.6 + rnd() * 0.7) * (l.soft ? 3.2 : 1), 0.085 + rnd() * 0.045, (thread ? 0.17 + rnd() * 0.07 : 0.13 + rnd() * 0.07) * (l.soft ? l.soft * 0.5 : 1)]);
   }
   for (let i = 0; i < D.wisps; i++) {
     const rf = 0.45 + 0.55 * ((i * 0.618) % 1);

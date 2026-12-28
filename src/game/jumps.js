@@ -1057,6 +1057,8 @@ export const JUMPS = {
     at: OLDGATE.at.ledge, setup() { seasoned(); setFlag('been_inside'); S.w.dead['hall:0'] = S.w.dead['hall:1'] = true; } },
   'gate-bridge': { name: 'The Old Gate: the hung bridge', what: 'On the highest crossing, planks on ropes 74 metres over the floor, with the three powers. Behind you the spire and its stair; ahead the north-west tower, one of the dead on it, and the stairs down to the keeper. Off to the right a lone pier stands out in the hall: only a glide reaches it.', zone: 'gate',
     at: OLDGATE.at.bridge, setup() { seasoned(); setFlag('been_inside'); S.c.swift = S.c.leap = S.c.glide = true; for (let i = 0; i < 7; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },
+  'gate-carved': { name: 'The Old Gate: the hall, cut anew', what: 'High on the north-west tower, the hall cleared, looking back over all of it. The gate’s own writing is cut into the piers, the rails and the stairs. An arcade goes up the far wall and over the ceiling. Wait: every twenty seconds or so a gust crosses the hall in four, and lights the writing as it goes. The hung bridge is to your right, beside a pier that never reaches the floor.', zone: 'gate',
+    at: [-23.8, -149, -2.4], y: 26, setup() { seasoned(); setFlag('been_inside'); S.c.swift = S.c.leap = S.c.glide = true; for (let i = 0; i < 7; i++) S.w.dead['hall:' + i] = true; for (const f of GATE_FOES) S.w.dead[f.id] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; }, open() { G.cam.pitch = -0.14; } },
   /* the Wind gate's own guard (Session 3667; world/gatekeepers.js, actors/wisp.js), in place of the dead, on these two links alone */
   'gate-keepers': { name: 'The Wind gate: its own guard', what: 'The great hall as the story now has it: no dead in it. You stand at the head of the great stairs with a sword, a shield, a bow and the three powers. Gargoyles sleep as stone among the carvings on the stairs; wisps, knots of moving air, hang over the drops. A gargoyle wakes to a fight or a run near it, and can be crept past. A wisp blows you off your feet, draws you toward the drop, or sets down a small whirlwind.', zone: 'gate',
     say: 'Go down the stairs on the left. Some of the stone beasts are only stone.',
@@ -1354,7 +1356,9 @@ G.on('far', (all) => {
   for (const k in JUMPS) delete JUMPS[k]; for (const [k, j] of rows) { JUMPS[k] = j; j.id = k; }
 });
 /* must the city's files be here before this one can be opened? One nobody has heard of may be one of theirs */
-export const isFar = (id) => { const j = JUMPS[id]; return !FAR.here && (!j || !!j.far || !isNear(j.zone)); };
+/* links given out before what they show was moved: they open it where it is now (the spire of Ironhaven's lake stands at sea: Session 3825) */
+const MOVED = { spire: 'sea-town-rock', 'spire-stone': 'sea-town-stone' }, here = (id) => MOVED[id] || id;
+export const isFar = (id) => { id = here(id); const j = JUMPS[id]; return !FAR.here && (!j || !!j.far || !isNear(j.zone)); };
 
 // `quest: true` on a row: the jump-in is about the quest its save has open, and the tracker shows it. On every other the
 // tracker is empty until you take a quest up or move one on (Session 3607; `quiet`, ui/hud.js).
@@ -1367,6 +1371,7 @@ function quietly(fn) {
 }
 
 export function runJump(id) {
+  id = here(id);
   if (G.Panels && G.Panels.current === 'inventory') G.Panels.close();   /* nor the pack, which `items-all` opens: the journal's own line is in play.js (Session 3622) */
   if (isFar(id)) { chaseFade(1, 0.2); whenFar(() => { if (!runJump(id)) chaseFade(0, 0.6); }); return true; }
   const j = JUMPS[id]; if (!j) return false;
