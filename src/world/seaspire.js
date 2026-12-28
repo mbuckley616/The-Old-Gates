@@ -167,13 +167,16 @@ function belfry(M, zone, R, fine) {
   /* the arches, a wedge at a time: the north and the west whole, the east broken at its crown */
   const n = fine ? 9 : 5; for (const side of ['N', 'W', 'E']) for (let i = 0; i < n; i++) { if (side === 'E' && i > n * 0.4) continue; const A = (t, r) => [-(Math.cos(Math.PI * t)) * r, 29.4 + Math.sin(Math.PI * t) * r * 1.15], t0 = i / n, t1 = (i + 1) / n, a = A(t0, 4), b = A(t0, 4.9), c = A(t1, 4.9), d = A(t1, 4);
     const f = (p, d_) => { const s = side === 'E' ? p[0] : p[0]; return side === 'E' ? W(d_, p[1], s) : side === 'W' ? W(-d_, p[1], s) : W(s, p[1], -d_); }, o = [f(a, OUT - 1), f(b, OUT - 1), f(c, OUT - 1), f(d, OUT - 1), f(a, OUT), f(b, OUT), f(c, OUT), f(d, OUT)], turn = side === 'W';
-    M.ink(i % 2 ? INK.pale : INK.dry, SURF.block, 0.1); hex(M, turn ? o : [...o.slice(4), ...o.slice(0, 4)], 0.92); }
+    M.ink(i % 2 ? INK.pale : INK.dry, SURF.block, 0.1); hex(M, turn ? o : [...o.slice(4), ...o.slice(0, 4)], 0.92);
+    /* and solid, each wedge in a box of its own (Session 3874: one who came off the round at the top went through them) */
+    if (zone) { const u0 = Math.min(a[0], b[0], c[0], d[0]), u1 = Math.max(a[0], b[0], c[0], d[0]), v0_ = Math.min(a[1], d[1]) + 0.05, v1_ = Math.max(b[1], c[1]) - 0.05; if (side === 'E') mass(zone, OUT - 1, OUT, v0_, v1_, u0, u1); else if (side === 'W') mass(zone, -OUT, -OUT + 1, v0_, v1_, u0, u1); else mass(zone, u0, u1, v0_, v1_, -OUT, -OUT + 1); } }
   /* the cap: courses of a steep stone roof, whole at the north-west and torn open toward the bridge */
   const cap = fine ? 22 : 9, hi = 47; for (let i = 0; i < cap; i++) { const t0 = i / cap, t1 = (i + 1) / cap, va = 34.4 + (hi - 34.4) * t0, vb = 34.4 + (hi - 34.4) * t1, ra = 5.3 * (1 - t0) + 0.12, rb = 5.3 * (1 - t1) + 0.12, torn = 0.35 + t0 * 0.8;
     const wedge = (P, Q, P2, Q2) => { const k = 0.8, m = (p) => [p[0] * k, p[1] * k]; M.ink(R() < 0.25 ? INK.dry2 : i % 5 === 4 ? INK.pale : INK.dry, SURF.block, 0.1); hex(M, [W(P[0], va, P[1]), W(Q[0], va, Q[1]), W(Q2[0], vb, Q2[1]), W(P2[0], vb, P2[1]), W(m(P)[0], va, m(P)[1]), W(m(Q)[0], va, m(Q)[1]), W(m(Q2)[0], vb, m(Q2)[1]), W(m(P2)[0], vb, m(P2)[1])], 0.95); };
     const e = Math.min(1, torn + R.range(-0.08, 0.08)) * 2 - 1;   /* how far along each side it still stands */
     wedge([ra * e, -ra], [-ra, -ra], [rb * e, -rb], [-rb, -rb]); wedge([-ra, -ra], [-ra, ra * e], [-rb, -rb], [-rb, rb * e]);
-    if (zone && i % 3 === 0) { const vt = Math.min(hi, va + (hi - 34.4) * 3 / cap), r = ra * 0.93, x = Math.max(-ra + 0.5, r * Math.min(1, torn) * 2 - r); mass(zone, -ra, x, va, vt, -ra, -ra * 0.8); mass(zone, -ra, -ra * 0.8, va, vt, -ra, x); }
+    if (zone && i % 2 === 0) { const vt = Math.min(hi, va + (hi - 34.4) * 2 / cap), r = ra * 0.97, x = Math.max(-ra + 0.5, r * Math.min(1, torn) * 2 - r); mass(zone, -ra, x, va, vt, -ra, -ra * 0.8); mass(zone, -ra, -ra * 0.8, va, vt, -ra, x); }
+    if (zone && t0 > 0.62 && i % 2 === 0) solid(zone, -ra, ra, va, Math.min(hi, va + (hi - 34.4) * 2 / cap), -ra, ra);   /* where it closes to a point */
     if (t0 > 0.62) { wedge([ra, ra * (e - 1.4)], [ra, -ra], [rb, rb * (e - 1.4)], [rb, -rb]); wedge([-ra, ra], [ra * (e - 1.6), ra], [-rb, rb], [rb * (e - 1.6), rb]); } }
   if (!fine) return;
   /* the bell's beam, and the bell */

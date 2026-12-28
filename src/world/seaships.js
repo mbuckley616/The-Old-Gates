@@ -17,6 +17,7 @@ import { Wake } from '../render/wake.js';
 import { PACES, outAt, outOf, way } from './seaships-course.js';
 import { LEAST, YOU, gap, minds, steer } from './seaships-helm.js';
 import { SeaCrews } from './seaships-crew.js';
+import { SeaLamps } from './sealamps.js';   /* and their lamps light them (Session 3874) */
 import { berth } from './seaships-kinds.js';
 import { SEA, Seas } from './sea.js';
 import { Swell } from './swell.js';
@@ -46,7 +47,7 @@ export const SeaShips = {
     this.points = new THREE.Points(g, lampMat()); this.points.name = 'sea:ships:lamps'; this.points.frustumCulled = false; this.points.renderOrder = 9; this.root.add(this.points); this.crew = new SeaCrews(this.root);
   },
   end() { this.clear(); this.on = false; this.spent = {}; },
-  clear() { for (const q of this.runs) this.drop(q); this.runs.length = 0; this.gone = {}; if (this.made) { this.crew.hide(); this.points.visible = false; } if (G.sail) G.sail.lee = 1; if (G.sound && G.sound.hold) G.sound.hold('seahull', 0, 0); },
+  clear() { for (const q of this.runs) this.drop(q); this.runs.length = 0; this.gone = {}; if (this.made) { this.crew.hide(); this.points.visible = false; SeaLamps.update(null); } if (G.sail) G.sail.lee = 1; if (G.sound && G.sound.hold) G.sound.hold('seahull', 0, 0); },
   drop(q) { const b = q.b; if (!b) return; b.q = q.b = null; b.deck.lift(); b.root.visible = b.wake.group.visible = false; b.wake.clear(); },
   hour() { return (S.w.day || 1) * 24 + G.sky.hour; },
 
@@ -121,7 +122,7 @@ export const SeaShips = {
       if (!near[q.kind] || near[q.kind].q.d > d) near[q.kind] = b;
       const r = Math.max(0, b.H.out(...own(b, p.pos))), n = clamp(1 - r / 60, 0, 1); if (n * n > loud) { loud = n * n; run = clamp(q.v / 15, 0, 1); } if (r < 80) { b.creak = (b.creak ?? 2) - dt * (0.5 + run); if (b.creak <= 0) { b.creak = 2.5 + Math.random() * 5; say(Math.random() < 0.7 ? 'ship_creak' : 'ship_canvas', b.deck.world(0, 4, 0, _w), 0.4); } }
     }
-    P.needsUpdate = A.needsUpdate = C.needsUpdate = true; this.crew.update(dt, near); if (G.sound && G.sound.hold) G.sound.hold('seahull', loud * (0.25 + 0.75 * run), run);
+    P.needsUpdate = A.needsUpdate = C.needsUpdate = true; SeaLamps.update(this.hulls); this.crew.update(dt, near); if (G.sound && G.sound.hold) G.sound.hold('seahull', loud * (0.25 + 0.75 * run), run);
     const l = this.later; if (l && G.t >= l[0]) { const q = l[2]; if (q.b && G.sound) G.sound.play(l[1], { at: q.b.deck.world(0, 5, 0, new V3()), vol: 0.75, carry: FAR.hail }); this.later = l[3] ? [l[3], l[4], q] : null; }
   },
   /* the swell under her: its mean, and its slope along her and across, come to slowly */

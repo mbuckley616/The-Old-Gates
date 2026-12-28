@@ -1,6 +1,7 @@
 // What the Vault of the Tide is heard to do (Session 3619; world/ironhaven-rooms-vault.js). Made in code as every sound of the
 // game's is, from the audio's own parts, which core/audio.js hands over. Two halves: the one-offs, and one held sound, the
 // water going or coming (`tide`: how full `k`, 0 far under you, 1 at your feet). Every level is a first guess nobody has heard.
+import { LATE } from '../fx/awakentimes.js';
 const rnd = (a, b) => a + Math.random() * (b - a);
 export function vaultSounds(def, { tone, hiss }) {
   /* bronze under a dome: the hum, the minor third, the beating of two casts of one note, and ten seconds of it coming back */
@@ -45,9 +46,9 @@ export function vaultSounds(def, { tone, hiss }) {
     for (const [f, k, d] of [[38.9, 0.6, 7], [77.8, 0.5, 9], [116.5, 0.34, 9], [155.6, 0.3, 10], [233.1, 0.2, 9], [311.1, 0.17, 9], [392, 0.13, 8], [466.2, 0.09, 8], [622.3, 0.06, 7]]) { tone(v, t, { f: f * p, det: -3, dur: d, a: 0.5, vol: k * 0.55 }); tone(v, t + 0.05, { f: f * 1.003 * p, dur: d * 0.9, a: 0.9, vol: k * 0.4 }); }
     [622.3, 784, 932.3, 1244.5, 1568, 1864.7].forEach((f, i) => tone(v, t + 0.12 * i, { f: f * p, dur: 3.4, a: 0.004, vol: 0.07 })); hiss(v, t, { buf: 'pink', f: 2400, to: 700, q: 0.5, dur: 5, a: 0.6, hump: 1, vol: 0.3 }); }, true);
   def('gate_touch', 1.6, 0.6, (v, t, p) => { for (const [f, d] of [[466.2, 0], [622.3, 0.06], [932.3, 0.12]]) tone(v, t + d, { f: f * p, to: f * 1.02, dur: 1.2, a: 0.01, vol: 0.12 }); hiss(v, t, { buf: 'pink', f: 900, to: 300, q: 0.7, dur: 0.8, a: 0.05, vol: 0.4 }); });
-  def('gate_gift', 6, 0.85, (v, t, p) => {   /* it draws in for 2.4 s, there is a held breath of nothing, and it is yours */
-    for (const [f, k] of [[155.6, 0.2], [233.1, 0.16], [311.1, 0.14], [466.2, 0.1]]) tone(v, t, { f: f * p, to: f * 1.12, dur: 2.36, a: 2.2, hump: 1, vol: k }); hiss(v, t, { buf: 'pink', f: 400, to: 5200, q: 0.8, dur: 2.32, a: 2.2, hump: 1, vol: 0.5 }); for (let i = 0; i < 26; i++) tone(v, t + 2.3 * (i / 26) ** 0.7, { f: [933, 1047, 1245, 1397, 1568][i % 5] * (1 + i / 60) * p, dur: 0.16, a: 0.003, vol: 0.05 });
-    const u = t + 2.4; tone(v, u, { f: 78, to: 39, dur: 1.4, a: 0.002, vol: 1 }); hiss(v, u, { buf: 'pink', ft: 'lowpass', f: 3800, to: 260, q: 0.5, dur: 1.2, a: 0.004, vol: 0.7 }); for (const [f, k] of [[77.8, 0.3], [155.6, 0.26], [196, 0.2], [233.1, 0.18], [311.1, 0.16], [392, 0.12], [622.3, 0.08], [932.3, 0.05]]) tone(v, u, { f: f * p, dur: 3.4, a: 0.01, vol: k }); }, true);
+  def('gate_gift', 7.7, 0.85, (v, t, p) => {   /* it draws in for 2.4 s, and then for 1.7 more as the light goes slower (Session 3874: `LATE`, fx/awakentimes.js), there is a held breath of nothing, and it is yours */
+    for (const [f, k] of [[155.6, 0.2], [233.1, 0.16], [311.1, 0.14], [466.2, 0.1]]) tone(v, t, { f: f * p, to: f * 1.12, dur: 2.36 + LATE, a: 2.2 + LATE, hump: 1, vol: k }); hiss(v, t, { buf: 'pink', f: 400, to: 5200, q: 0.8, dur: 2.32 + LATE, a: 2.2 + LATE, hump: 1, vol: 0.5 }); for (let i = 0; i < 26; i++) tone(v, t + (2.3 + LATE) * (i / 26) ** 0.7, { f: [933, 1047, 1245, 1397, 1568][i % 5] * (1 + i / 60) * p, dur: 0.16, a: 0.003, vol: 0.05 });
+    const u = t + 2.4 + LATE; tone(v, u, { f: 78, to: 39, dur: 1.4, a: 0.002, vol: 1 }); hiss(v, u, { buf: 'pink', ft: 'lowpass', f: 3800, to: 260, q: 0.5, dur: 1.2, a: 0.004, vol: 0.7 }); for (const [f, k] of [[77.8, 0.3], [155.6, 0.26], [196, 0.2], [233.1, 0.18], [311.1, 0.16], [392, 0.12], [622.3, 0.08], [932.3, 0.05]]) tone(v, u, { f: f * p, dur: 3.4, a: 0.01, vol: k }); }, true);
   def('gate_flood', 6, 0.7, (v, t, p) => { tone(v, t, { f: 66 * p, to: 28, dur: 1.4, a: 0.004, vol: 1.1 }); hiss(v, t, { buf: 'brown', ft: 'lowpass', f: 260, to: 1500, q: 0.6, dur: 5.6, a: 0.5, hump: 1, vol: 1.5 }); hiss(v, t + 0.1, { buf: 'pink', f: 1700, to: 520, q: 0.5, dur: 5, a: 0.3, hump: 1, vol: 0.8 }); });
   def('vault_bar', 0.9, 0.35, (v, t, p) => { tone(v, t, { type: 'triangle', f: 190 * p, to: 120, dur: 0.12, a: 0.002, vol: 0.35 }); hiss(v, t + 0.1, { buf: 'pink', f: 420 * p, q: 1.2, dur: 0.6, a: 0.2, hump: 1, vol: 0.5 }); });
 }
