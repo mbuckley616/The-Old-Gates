@@ -673,7 +673,7 @@ export class Player extends Actor {
 export const FELL = { fling: 7, up: 5.5, lie: 0.6, rise: 1.2, beat: 1.5 };
 /* the way down into a rest and the way up out of it, in seconds (first guesses): down is unhurried, up is quick */
 export const REST_BODY = { down: 1.3, up: 0.5 };
-const _mv = [0, 0];
+const _mv = [0, 0], EYE = { wall: 1.2 };   /* ground this far over the eye's own height is a wall to it (Cam.update; Session 3872) */
 /* The view is the player's hand's. Want of room never turns it, tilts it or sends it round you: an eye that went up and over you by itself was built and taken out again (Sessions 3665, 3672 and 3684; his note,
    26 Dec 2026: "It's affected other areas of the game and it feels somewhat annoying now"). With no room behind you the
    arm is short and you are seen through (CLOSE), and that is all */
@@ -732,7 +732,11 @@ export class Cam {
        over the camera, and a floor over your head was ground to it: low under the inn's landing and looking up, it rose
        through the boards and stood upstairs (owed since Session 3224) */
     let raised = 0; if (zone.tide) zone.tide.clear(this.pos, ox, oy, oz);   /* (Session 3619) */
-    const gy = zone.groundAt(this.pos.x, this.pos.z, Math.max(this.pos.y, oy)) + 0.25; if (this.pos.y < gy) this.pos.y = gy;
+    let gy = zone.groundAt(this.pos.x, this.pos.z, Math.max(this.pos.y, oy)) + 0.25;
+    /* ground far over your head is no floor to be lifted on to but the rock behind you: with your back to it the shortest arm still put the eye inside it, and the
+       view was thrown to the top, 26 m up in the great gate and over the cliff at the pass (Session 3872). The arm gives way instead: the eye comes in toward you */
+    if (this.pos.y < gy && gy > oy + EYE.wall) for (let k = 0.75; k >= 0; k -= 0.25) { const x = lerp(this.piv.x, this.pos.x, k), z = lerp(this.piv.z, this.pos.z, k), g = zone.groundAt(x, z, oy) + 0.25; if (g <= oy + EYE.wall || !k) { this.pos.x = x; this.pos.z = z; this.pos.y = oy + dy * this.arm * k; gy = Math.min(g, oy + EYE.wall); break; } }
+    if (this.pos.y < gy) this.pos.y = gy;
     if (G.diving && Zones[p.zone].open) G.diving.eye(this, p, dt);
     else if (Zones[p.zone].open && !(Zones[p.zone].decks && Zones[p.zone].dry(this.pos.x, this.pos.y, this.pos.z)) /* (below in a ship: Session 3861) */) { const wy = waterAt(this.pos.x, this.pos.z, p.pos.y) + 0.2; if (this.pos.y < wy) this.pos.y = wy; }   /* over the water, whatever its level there */
     else if (Zones[p.zone].tide) { const wy = Math.min(p.waterY, Zones[p.zone].tide.top(this.pos.x, this.pos.z)) + 0.2; if (this.pos.y < wy) { if (this.pitch < -0.3 && Zones[p.zone].lookUp?.(p.pos) < -1) raised = wy - this.pos.y; this.pos.y = wy; } }   /* (Session 3619; and in the well, whose light is overhead, a view the water holds up still looks as steeply as it was asked to: Session 3630) */

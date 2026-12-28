@@ -28,6 +28,7 @@ import { RATH } from './rath.js';
 import { FARMSTEAD, farmAt } from './farmstead.js';
 import { STRUCK as SAID, TALKS, wireDoor } from '../game/act-one-talk.js';
 import { Mesher, SURF } from './kit.js';
+import { rng } from '../core/util.js';
 import { Wake } from './gateawake.js';   /* what the hall does when its ring gives its light */
 
 const PI = Math.PI, X = SITES.gate.x, V3 = THREE.Vector3, _a = new V3();
@@ -127,14 +128,26 @@ function turned() { if (!barred()) return false; const f = folk(); if (foe) retu
 wireDoor(leave);
 
 // ---- the first ring, in the small gate
-function circle() {
-  const M = new Mesher(3711), { x, z } = RING, y = RING.y + 0.038;   /* (over the forge's own worn floor) */
+/* what has been done to it is seen on the floor (Session 3872: the page said the strokes were drawn back, or had run like wax, and the ring lay there as it was). As it is found: strokes cut
+   out past the ring, and a circle closed round all of it. Mended: neither, the circle is open again on the side of the way in, and the light is steady. Taken from: the writing is
+   gone but for a thin line, and what ran out of it lies dull on the stone */
+function circle(how) {
+  const M = new Mesher(3711), { x, z } = RING, y = RING.y + 0.038, TAU = Math.PI * 2;   /* (over the forge's own worn floor) */
   /* cut in the floor and not raised on it, so the room's fight is on the floor it always had */
   M.ink(0x2c2622, SURF.slab, 0.06).drum(x, y, z, 3.9, 3.9, 0.016, 40, true);
-  M.ink(0xffffff, SURF.script, 0).drum(x, y + 0.016, z, 3.3, 3.3, 0.006, 40, true, 1);
-  M.ink(0x35302c, SURF.slab, 0.06).drum(x, y + 0.022, z, 2.5, 2.5, 0.006, 40, true);
-  M.ink(0xffffff, SURF.script, 0).drum(x, y + 0.028, z, 0.8, 0.8, 0.006, 16, true, 1);
-  const m = M.mesh('act:ring'); m.castShadow = false; G.scene.add(m); return m;
+  const arc = (r, w, a0, a1, n, up) => { for (let i = 0; i < n; i++) { const a = a0 + (a1 - a0) * (i + 0.5) / n; M.box(x + Math.cos(a) * r, y + up, z + Math.sin(a) * r, w, 0.004, Math.abs(a1 - a0) / n * r / 2 + 0.01, -a, 1); } };
+  if (how === 'tear') {
+    M.ink(0x1d1714, SURF.slab, 0.04).drum(x, y + 0.016, z, 3.3, 3.3, 0.006, 40, true); M.ink(0x35302c, SURF.slab, 0.06).drum(x, y + 0.022, z, 2.5, 2.5, 0.006, 40, true);
+    M.ink(0xffffff, SURF.gilt, 0); arc(2.9, 0.018, 0, TAU, 60, 0.026);
+    const R = rng('act:ring:run'); M.ink(0x5a4630, SURF.plain, 0.08); for (let i = 0; i < 22; i++) { const a = R.range(0, TAU), l = R.range(0.25, 0.7), r = 3.15 + l / 2; M.box(x + Math.cos(a) * r, y + 0.024, z + Math.sin(a) * r, l / 2 + 0.2, 0.004, R.range(0.03, 0.08), -a, 1); }
+  } else {
+    M.ink(0xffffff, SURF.script, 0).drum(x, y + 0.016, z, 3.3, 3.3, 0.006, 40, true, 1);
+    M.ink(0x35302c, SURF.slab, 0.06).drum(x, y + 0.022, z, 2.5, 2.5, 0.006, 40, true);
+    M.ink(0xffffff, SURF.script, 0).drum(x, y + 0.028, z, 0.8, 0.8, 0.006, 16, true, 1);
+    M.ink(0xffffff, SURF.gilt, 0); const open = how === 'seal' ? 0.42 : 0; arc(2.36, 0.03, -Math.PI / 2 + open, TAU - Math.PI / 2 - open, 48, 0.03);
+    if (how !== 'seal') { arc(3.78, 0.035, 0, TAU, 72, 0.022); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + 0.2, l = i % 3 ? 0.42 : 0.7, r = 3.1 + l / 2; M.box(x + Math.cos(a) * r, y + 0.026, z + Math.sin(a) * r, l / 2, 0.004, 0.045, -a, 1); } for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.5; M.box(x + Math.cos(a) * 1.55, y + 0.03, z + Math.sin(a) * 1.55, 0.72, 0.004, 0.03, -a, 1); } }
+  }
+  const m = M.mesh('act:ring'); m.castShadow = false; m.userData.how = how; G.scene.add(m); return m;
 }
 const first = () => { if (!down(KEEPER)) { G.emit('note', 'The keeper stands between you and the ring.'); say('deny'); } else startTalk('sigil', null, new V3(RING.x, RING.y + 0.4, RING.z)); };
 /* its keeper down is what the errand waited for, whenever that was */
@@ -182,7 +195,7 @@ function ease() { if (acting()) for (const f of G.foes) { const k = EASE[f.id] |
 G.on('foes', ease);
 function tick(dt) {
   tickMan(dt); tickDoor(dt); Wake.update(dt); if (acting()) spotsOnce();
-  const on = acting() && G.zone === 'gate2'; if (on && !ring) ring = circle(); if (ring) ring.visible = on;
+  const on = acting() && G.zone === 'gate2'; if (on && (!ring || ring.userData.how !== S.w.sigil)) { if (ring) { G.scene.remove(ring); ring.geometry.dispose(); } ring = circle(S.w.sigil); } if (ring) ring.visible = on;
 }
 G.on('death', (a) => { if (a.id === KEEPER) errand(true); /* (told before the world's row has it) */ }); G.on('quest', errand);
 { const [x, z] = farmAt(FARMSTEAD.fire.x, FARMSTEAD.fire.z), [ix, iz] = farmAt(...IRON_AT); markAt('act_farm', { x, z }); markAt('act_iron', { x: ix, z: iz }); }

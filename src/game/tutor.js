@@ -8,20 +8,23 @@ import { S, ITEMS, count, flag } from './state.js';
 import { Input } from '../core/input.js';
 import { handOf } from './moves.js';
 
-const seen = { turned: 0, walked: 0, ran: 0, hits: 0, guarded: 0, rolled: 0, yaw: 0, x: 0, z: 0 }, done = new Set();
+const seen = { turned: 0, walked: 0, ran: 0, hits: 0, guarded: 0, rolled: 0, fell: 0, near: false, yaw: 0, x: 0, z: 0 }, done = new Set();
 /* the fight (the long hall): who is coming, and what the left button is called with this in the hand */
 const coming = () => G.foes.filter((f) => !f.dead && f.zone === 'crypt' && f.ai === 'fight'), hand = () => (ITEMS[S.c.equip.weapon] || {}).hand || 'steel';
 const STRIKE = { steel: ['Left click', 'RB', 'Strike'], bow: ['Hold left click', 'Hold RB', 'Draw, and let go to shoot'], staff: ['Hold left click', 'Hold RB', 'Gather, and let go to cast'], wand: ['Left click', 'RB', 'Cast'] };
 const strike = (i) => (STRIKE[hand()] || STRIKE.steel)[i];
 /* whether anything lies on the crypt's floor waiting to be picked up */
-const lying = () => (S.w.drops || []).some((d) => d.zone === 'crypt');
+const lying = () => (S.w.drops || []).filter((d) => d.zone === 'crypt').length;
+const REACH = 3;   /* metres (a first guess) */
 const LINES = [
   /* the fight's, first: they outrank where you stand. The flask is shown the first time your health has dropped */
   /* the rest, over the flask: one who stands hurt before the first wayshrine is told of it and not of the drink (Session 3785) */
   { id: 'rest', key: 'E', pad: 'X', say: 'Rest here: it heals you, fills your flask and saves, and you wake here if you die', when: (p) => p.pos.z < -70 && p.pos.z > -80 && !coming().length, done: () => !!flag('crypt_shrine') },
   { id: 'flask', key: 'R', pad: 'Y', say: 'Drink from your flask', when: (p) => p.hp < p.hpMax * 0.7 && p.flasks > 0, done: (p) => p.flasks < p.flaskMax },
+  /* *Lock on* first, while it walks to you (docs/story/the-crypt.md: "Lock on, hit, block, roll"), and *Strike* once you have, or once one is in reach, so that whoever never
+     locks on is told how to hit too; *Lock on* is shown again after a blow has landed, if nothing has been locked (Session 3872) */
+  { id: 'strike', key: () => strike(0), pad: () => strike(1), say: () => strike(2), when: (p) => coming().length > 0 && (done.has('lock') || (seen.near = seen.near || coming().some((f) => f.dist(p) < REACH))), done: () => seen.hits > 0 },
   { id: 'lock', key: 'Tab', pad: 'R3', say: 'Lock on', when: () => coming().length > 0, done: (p) => !!p.target },
-  { id: 'strike', key: () => strike(0), pad: () => strike(1), say: () => strike(2), when: () => coming().length > 0, done: () => seen.hits > 0 },
   { id: 'guard', key: 'Right click', pad: 'LB', say: 'Guard', when: (p) => coming().some((f) => f.dist(p) < 5), done: () => seen.guarded > 0.25 },
   { id: 'roll', key: 'Q', pad: 'B', say: 'Roll clear', when: () => coming().length > 1, done: () => seen.rolled > 0 },
   /* quietly past two at prayer (Session 3785): from the moment the stone door is down until they are behind you */
@@ -32,7 +35,7 @@ const LINES = [
   { id: 'jump', key: 'Space', pad: 'A', say: 'Jump the gap', when: (p) => p.pos.z < -11.6 && p.pos.z > -16.1, done: (p) => p.pos.z < -16.1 && p.pos.y > 1.1 && p.grounded },
   { id: 'climb', key: 'Space', pad: 'A', say: 'Jump at the ledge to climb it', when: (p) => p.pos.z < -16.1 && p.pos.z > -19.1 && p.pos.y > 1.1, done: (p) => p.pos.z < -19 && p.pos.y > 2.1 && p.grounded },
   /* what a chest held lies where it fell until you go to it (game/drops.js; Session 3294). A draft, as all of these are */
-  { id: 'gather', key: 'W A S D', pad: 'LS', say: 'Walk to what fell out to pick it up', when: () => lying(), done: () => { if (lying()) seen.fell = 1; return !!seen.fell && !lying(); } },
+  { id: 'gather', key: 'W A S D', pad: 'LS', say: 'Walk to what fell out to pick it up', when: () => lying() > 0, done: () => { const n = lying(); if (n < seen.fell) return true; seen.fell = n; return false; } /* (one thing taken up is enough) */ },
   /* the grille (Session 3785): shown to one who has come to it without what opens it, and gone with the lid of the chest */
   { id: 'grille', key: '', pad: '', say: 'The way on is locked. Look in the chest', when: (p) => p.pos.z < -34.2 && p.pos.z > -37.3, done: () => !!flag('crypt_grille') || !!S.w.taken['chest:crypt-gifts'] },
   { id: 'cap', key: 'I', pad: 'View', say: 'Open your pack and put the cap on', when: () => count('leather_cap') > 0 && !S.c.equip.head, done: () => !!S.c.equip.head },
@@ -43,7 +46,7 @@ export const Tutor = {
   line: null,
   /* a new waking: every line may be shown again (a new game, a jump); dying does not call this */
   init() { G.on('hit', (att, tgt) => { if (att === G.player && tgt.team === 'foe') seen.hits++; }); },
-  reset() { done.clear(); Object.assign(seen, { turned: 0, walked: 0, ran: 0, hits: 0, guarded: 0, rolled: 0, fell: 0 }); this.line = null; },
+  reset() { done.clear(); Object.assign(seen, { turned: 0, walked: 0, ran: 0, hits: 0, guarded: 0, rolled: 0, fell: 0, near: false }); this.line = null; },
   update(dt) {
     const p = G.player, on = G.zone === 'crypt' && G.control && !G.cinematic && !p.dead;
     if (!on) { if (this.line) { this.line = null; G.hud.teach(''); } seen.yaw = G.cam.yaw; seen.x = p.pos.x; seen.z = p.pos.z; return; }

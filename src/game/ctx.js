@@ -2,7 +2,7 @@
 const subs = {};
 export const G = {
   t: 0, dt: 0, frame: 0, scene: null, camera: null, cam: null, player: null,
-  actors: [], foes: [], folk: [], ally: null, zone: 'vale', region: 'vale', builtOf: {},
+  floors: {} /* what the small map draws of a place under rock: rows of [polygons, ink] (Session 3872) */, actors: [], foes: [], folk: [], ally: null, zone: 'vale', region: 'vale', builtOf: {},
   hitstop: 0, paused: false, control: true, started: false,
   fx: null, sound: null, ui: null, quality: 1,
   on(name, fn) { (subs[name] = subs[name] || []).push(fn); },

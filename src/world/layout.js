@@ -63,7 +63,7 @@ export const FOLK = {
   captain: { x: 55.6, z: -388, yaw: S, name: 'Captain Ronan', title: 'Crown Warden of the North Door' },
   guard1: { x: 52, z: -418, yaw: S, name: 'Crown Guard', title: '', gesture: 'arms', plain: true },
   guard2: { x: 68, z: -418, yaw: S, name: 'Crown Guard', title: '', gesture: 'arms', plain: true },
-  guard3: { x: 66.5, z: -389.5, yaw: -1.9, name: 'Crown Guard', title: '', gesture: 'warm', plain: true },
+  guard3: { x: 68.1, z: -391.0, yaw: 2.1, /* (beside the fire and not in its ring of stones; Session 3872) */ name: 'Crown Guard', title: '', gesture: 'warm', plain: true },
 };
 /* The townsfolk (backlog 3.3, his P2 of 7 Dec 2026: "a day, a bed, and lines shared by trade"), a handful tried here
    first (Session 3314). They have no names and no lines yet: they are the village going about its day. Each sleeps in
