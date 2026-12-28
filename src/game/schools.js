@@ -127,7 +127,7 @@ export const Schools = {
   get charges() { return this.mix.on ? this.mix.set.sprint === 'cloch' : this.lit === 'cloch'; },
   /* asked every frame, whether or not any of this is on (game/play.js): the looks, the keys, and the end of it */
   update(dt, real) {
-    tickStones();
+    tickStones(dt);
     if (!G.schools) { if (this.was) { this.was = this.earned = false; this.leave(); Field.show(false); } return; }
     this.renew();
     const I = Input;

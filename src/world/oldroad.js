@@ -30,8 +30,7 @@ import { Zones } from './collide.js';
 import { Mesher, SURF } from './kit.js';
 import { Stones } from './stones.js';
 import { rng, dampAngle } from '../core/util.js';
-import { G, say } from '../game/ctx.js';
-import { S, learn } from '../game/state.js';
+import { G } from '../game/ctx.js';
 import { buildHuman } from '../actors/rig.js';
 import { person } from '../actors/people.js';   /* which body a person has (Session 3610) */
 import { HumanAnim } from '../actors/anim.js';
@@ -72,7 +71,7 @@ const IVY = [0x4f6a38, 0x466032, 0x5a7440, 0x3f5a30], ROOT = [0x6a5a44, 0x5c4e3a
 const TURF = [0x58703a, 0x5f783e, 0x526a36, 0x647a40];
 const WOOD = 0x6a4c32, WOODD = 0x3e2c1e, ROPE = 0x8a7a58;
 
-const _p = new THREE.Vector3(), _v = new THREE.Vector3();
+const _v = new THREE.Vector3();
 // ---- the two on the hamlet's shore: bodies only (the townsfolk's manner: no name, no line, nothing to offer)
 const HOBS = [
   { look: { woman: true, skin: 0xc99a78, hair: 0x6a4a2c, tunic: 0x6f5a48, dress: 0x6f5a48, apron: 0xc8bea4, skirt: 'long', hairStyle: 'bun', sleeve: 0x8a7a62, trousers: 0x3a342c, boots: 0x2a1c12, leather: 0x3a2a1a, trim: 0x4a3c2a, bulk: 0.98, shoulders: 0.95 }, gesture: 'arms', scale: 0.97 },
@@ -102,17 +101,6 @@ class Watchers {
       w.anim.update(dt, s);
     });
   }
-}
-
-/* The milestone, touched (game/play.js, the spot's `act`). It is cold to one who has not both the wind's run and the
-   great jump, as every such stone is to everyone before the vale's gate has lit them; to one who has both it gives the
-   glide, once. What it says on the screen is a plain draft */
-export function touch(spot) {
-  const p = G.player, at = _p.set(spot.x, p.pos.y + 1.1, spot.z);
-  if (S.c.glide) { G.emit('note', 'The stone is warm, and has no more to give you.'); return; }
-  if (!S.c.swift || !S.c.leap) { G.emit('note', 'The stone is cold under your hand.'); say('deny'); return; }
-  learn('glide'); p.mp = p.mpMax; say('heal', p.pos); if (G.fx) G.fx.burst(at, [1.0, 0.72, 0.3], 26, 2.4, 0.07);
-  G.emit('note', 'The old carving warms under your hand. You know how to glide.');
 }
 
 export function buildOldRoad(scene, out) {
@@ -323,19 +311,8 @@ export function buildOldRoad(scene, out) {
     for (const ss of [s, s + 1.59]) Z.circle(...roadAt(ss, v - 0.1), 0.16, Y, Y + 3.1);
     keep.push([s + 0.8, v - 0.6, 1.6]); }
 
-  /* the milestone: a standing stone a little taller than a goat, leaning, round-headed, its face to one who comes up
-     the road; lichen on its weather side. The glide's stone (`touch`) */
-  const ms = { s: A.stone, v: 0.6 }, [mx, mz] = roadAt(ms.s, ms.v);
-  { M.at(mx, Y, mz, yaw + 0.12);
-    M.ink(0xa39c8c, SURF.block, 0.1).box(0, 0.62, 0, 0.3, 0.62, 0.17, 0, 0.82, 2).box(0, 1.3, 0, 0.26, 0.07, 0.16, 0, 0.95, 2).box(0, 1.41, 0, 0.17, 0.045, 0.14, 0, 0.97, 2);
-    /* the carved face, toward the stump (+z in its own frame), and a worn band cut round it */
-    M.ink(0x8a8272, SURF.carved, 0.06).box(0, 0.86, 0.172, 0.2, 0.3, 0.006, 0, 0.95, 3);
-    M.ink(0x7a7366, SURF.block, 0.08).box(0, 0.42, 0, 0.31, 0.03, 0.18, 0, 1, 3);
-    for (let k = 0; k < 9; k++) M.ink(R.pick([0xb8b27a, 0x9aa070, 0xc4be8a]), SURF.plain, 0.1).box(R.range(-0.24, 0.24), R.range(0.2, 1.25), -0.172, R.range(0.03, 0.08), R.range(0.03, 0.08), 0.004, 0, 1, 3);
-    /* the grass worn bare about its foot, where the goats stand to scratch */
-    M.ink(0x7a6a4c, SURF.plain, 0.1).box(0.2, 0.024, 0.1, 0.8, 0.004, 0.65, 0.3, 1, 2);
-    Z.circle(mx, mz, 0.36, Y, Y + 1.45); home(Y); keep.push([ms.s, ms.v, 1.1]); }
-  out.spots.push({ id: 'milestone', x: mx, z: mz, y: Y, r: 2.0, label: 'Touch the milestone', act: 'milestone' });
+  /* the milestone, the glide's stone, is one of the gates' own and stands here by itself (world/oldstones.js; Session 3826): the grass is worn bare about its foot, where the goats scratch */
+  const [mx, mz] = roadAt(A.stone, 0); M.at(mx, Y, mz, yaw).ink(0x7a6a4c, SURF.plain, 0.1).box(0.2, 0.024, 0.1, 1.3, 0.004, 1.0, 0.3, 1, 2); home(Y); keep.push([A.stone, 0, 1.8]);
 
   // ---- what is left of the piers along the old line, under the water: drawn only, and deep enough to sail over
   home(0);
