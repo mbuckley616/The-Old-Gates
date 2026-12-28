@@ -63,9 +63,10 @@ export const LV = {
   /* one who is in the air: how long it leaves them after they leave the stone, how long between one thing and the next; a stoop's warning, its pace and how near is a hit */
   air: { wait: 2.2, gap: 3.2, v: [13, 27], tell: 1.0, stoop: 21, r: 1.75 }, ball: { tell: 1.0, v: 20, r: 1.15, burst: 2.3, from: 12 }, gout: { r: 9, rise: 17, tall: 38, secs: 5.5 } /* the air it blows up under a glider */,
   over: { fling: 9, up: 8.6, mp: 24 } /* thrown over a rail, for one who has the glide and this much to glide on */,
-  sting: { at: 20, ebb: 0.8, v: 25, gap: 14 /* seconds, from one such dive to the next */ } /* so much taken from afar and it comes for whoever did it; what it forgets of it in a second */,
+  sting: { at: 20, ebb: 0.8, v: 25, gap: 14 /* seconds, from one such dive to the next */, harm: 2.5 /* what that dive does, against any other: at 1, one who stood still and only clicked with a bow, a staff or a wand beat it 13 times of 15, and at this 2 of 20; one who gets out of its way loses nothing (Session 3884) */ } /* so much taken from afar and it comes for whoever did it; what it forgets of it in a second */,
 };
 const DIVE = { name: 'lv_dive', dmg: 1.9, post: 3, big: true, parry: false, stop: 0.12 }, TAIL = { name: 'lv_tail', dmg: 1.35, post: 2.2, big: true, parry: false, stop: 0.09 }, GUST = { name: 'lv_gust', dmg: 0.75, post: 1, unblockable: true, parry: false, stop: 0.04 }, SHRUG = { name: 'lv_shrug', dmg: 1.1, post: 2, big: true, unblockable: true, parry: false, stop: 0.08 }, RISE = { name: 'lv_rise', dmg: 0.8, post: 2, big: true, unblockable: true, parry: false, stop: 0.06 };
+const STUNG = () => ({ ...DIVE, dmg: DIVE.dmg * LV.sting.harm });
 const STOOP = { name: 'lv_stoop', dmg: 1.05, post: 1, unblockable: true, parry: false, stop: 0.1 }, BALL = { name: 'lv_ball', dmg: 1.1, post: 2, big: true, parry: false, stop: 0.08 };
 const OVER = { fling: 6, up: 4.2, lie: 0.5, rise: 0.8 }, AWAY = { fling: 5, up: 3.8, lie: 0.4, rise: 0.75 };
 /* its row in KINDS (actors/foes.js) */
@@ -352,7 +353,7 @@ export function mind(f, dt, tg) {
   } else if (e.state === 'dive') {
     const T = LV.dive.tell / (P.sting ? 1 : q) /* one who shot it is always given the same time, long enough to draw */; if (!e.said) { e.said = true; cry('lv_draw', e.head, 1); if (P.sting) { e.sting = 0; e.stungT = G.t; } }
     if (e.t < T) pace(e, 0.9, dt, 34); else { if (!e.did) { e.did = true; cry('lv_dive', e.head, 1); e.hit = new Set(); } pace(e, P.D > -2.5 ? LV.dive.v * q : P.D > -13 ? LV.dive.slow : 8, dt, P.D > -2.5 ? LV.dive.acc : 60); }
-    ride(f, tg, dt); if (e.did && e.v > 9) for (const o of marks(f)) { if (e.hit.has(o)) continue; const h = e.body.nose; const d = Math.min(Math.hypot(o.pos.x - h.x, o.pos.z - h.z), Math.hypot(o.pos.x - e.head.x, o.pos.z - e.head.z)); if (d < LV.dive.r && o.pos.y < e.head.y + 0.9 && o.pos.y + o.height > e.head.y - 0.95) { e.hit.add(o); hits(f, o, DIVE, o.pos.x, o.pos.y + 1.1, o.pos.z, o.pos.x - P.dx * 2 - (o.pos.x - e.head.x) * 0.5, o.pos.z - P.dz * 2 - (o.pos.z - e.head.z) * 0.5, OVER, true); } }
+    ride(f, tg, dt); if (e.did && e.v > 9) for (const o of marks(f)) { if (e.hit.has(o)) continue; const h = e.body.nose; const d = Math.min(Math.hypot(o.pos.x - h.x, o.pos.z - h.z), Math.hypot(o.pos.x - e.head.x, o.pos.z - e.head.z)); if (d < LV.dive.r && o.pos.y < e.head.y + 0.9 && o.pos.y + o.height > e.head.y - 0.95) { e.hit.add(o); hits(f, o, P.sting ? STUNG() : DIVE, o.pos.x, o.pos.y + 1.1, o.pos.z, o.pos.x - P.dx * 2 - (o.pos.x - e.head.x) * 0.5, o.pos.z - P.dz * 2 - (o.pos.z - e.head.z) * 0.5, OVER, true); } }
     if (P.D < P.end) after(f, tg);
   } else if (e.state === 'tail') {
     const T = LV.tail, sd = -P.side; pace(e, P.D > 3 ? 8 : P.D > -14 ? T.v : 12, dt, 18); ride(f, tg, dt);

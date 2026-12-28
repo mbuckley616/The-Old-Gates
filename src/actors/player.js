@@ -228,7 +228,8 @@ export class Player extends Actor {
 
   /* how far off an enemy may be locked. One who shoots stands further off than one who strikes (and a drawn shot goes only where it is locked or where the hand points it), and what
      flies off down a hall and comes back (`farLock`: the Sky Leviathan) could not be locked again until it was nearly on you (Session 3884). A blade's is as it was */
-  lockReach(o) { return !this.hand || !MOVES[this.hand.quick] || !MOVES[this.hand.quick].shot ? 26 : o.farLock ? Math.min(o.farLock, 60) : 32; }
+  get shoots() { const m = this.hand && MOVES[this.hand.quick]; return !!(m && m.shot); }
+  lockReach(o) { return !this.shoots ? 26 : o.farLock ? Math.min(o.farLock, 60) : 32; }
   pickTarget() {
     const cy = G.cam.yaw, fx = -Math.sin(cy), fz = -Math.cos(cy); let best = null, bs = 1e9;
     for (const o of G.foes) {
