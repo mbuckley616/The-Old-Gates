@@ -63,6 +63,7 @@ export const Shots = {
       for (let k = 0; k < n && !done; k++) {
         s.v.y -= s.fall * h; s.p.addScaledVector(s.v, h);
         if (zone.shot) zone.shot(s);   /* a bell it may ring on its way (world/ironhaven-vault-things.js; Session 3619) */
+        if (G.waterfight && G.waterfight.wets(s, h)) { drop(s); done = true; break; }   /* the water ends it (Session 3920) */
         if (G.schools && G.schools.turned(s)) { drop(s); done = true; break; }
         for (const o of targets(s.att)) {
           if (o.dead || o.zone !== s.zone) continue;

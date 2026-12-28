@@ -91,7 +91,7 @@ export const CHAINS = { mill: MILL, log: LOG, march: MARCH };
 export const WC = { near: 2.6, touched: 1.6, from: 3.6, share: [0.4, 0.6], pressed: 0.9, more: [1, 1.5, 4], cap: 1.5, soft: 1.35, quit: 9, step: 0.6 };
 
 /* one with a bow, a staff or a wand in the hand, who will be backing off to use it: he marches after them */
-const shoots = (o) => { const m = o.hand && MOVES[o.hand.quick]; return !!(m && m.shot); };
+export const shoots = (o) => { const m = o.hand && MOVES[o.hand.quick]; return !!(m && m.shot); };
 /* asked as he chooses a blow: a chain's first swing, or nothing */
 export function chainPick(f, d, tg) {
   if (f.type !== 'warden') return null;
@@ -103,7 +103,7 @@ export function chainPick(f, d, tg) {
 }
 const nameOf = (mv) => Object.keys(CHAINS).find((k) => CHAINS[k].includes(mv));
 /* what a swing of a chain does beside its blow: worth more to one who took the last, and never more than CAP for a trade */
-function wire(f) {
+export function wire(f) {
   if (f.chained) return; f.chained = true; const was = f.dmgMod;
   f.dmgMod = (tgt, def, a) => { const k = was ? was(tgt, def, a) : 1; return a && a.string ? Math.min(k, WC.cap) * (def.more || WC.more)[a.string.on.get(tgt) || 0] : k; };
   f.soft = (def) => (spent(f) && !(def.shot || def.spell || def.word) ? WC.soft : 1);   /* what is landed by hand while he is bent over (game/combat.js) */
