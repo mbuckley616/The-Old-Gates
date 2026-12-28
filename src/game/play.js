@@ -182,7 +182,6 @@ function use(it) {
     else if (s.act === 'leave') enterZone('vale');
     else if (s.act === 'out') leaveCrypt();
     else if (typeof s.act === 'function') s.act(s, { enterZone, after, fadeTo });   /* a place's own doing (world/gate2.js; Session 3437) */
-    else if (s.act === 'sigil') { if (G.act && G.act.light(s)) return; /* (the same) */ if (!S.w.dead.warden) { G.emit('note', 'The keeper stands between you and the ring.'); say('deny'); } else startTalk('sigil', null, _a.set(s.x, 0.5, s.z).clone()); }
   }
 }
 
@@ -224,11 +223,14 @@ export function place(p, x, z, yaw, y) {
 export function showZone(name) {
   loadRegion(regionOf(name)); if (G.rooms && G.rooms[name] && G.rooms[name].raise) G.rooms[name].raise();   /* a room built when it is first gone into (world/ironhaven-rooms.js; Session 3569) */
   if (name === 'gate' && G.hall && G.hall.raise) G.hall.raise();   /* and the Old Gate's hall is carved (world/gateornate.js; Session 3831) */
-  const out = isOpen(name); G.zone = name; setZone(name); G.player.zone = name; Shots.clear();
+  setZone(name); G.player.zone = name; Shots.clear(); drawZone(name); syncProps();
+}
+/* which of the zones is drawn, and nothing else: whoever is in one stays in it. (A scene that looks out of the gate for a few seconds, at the land: game/sealmoment.js; Session 3932) */
+export function drawZone(name) {
+  const out = isOpen(name); G.zone = name;
   G.terrain.group.visible = G.grass.group.visible = G.flora.group.visible = G.water.mesh.visible = out; if (name === 'sea') G.grass.group.visible = false; /* (none is laid there, and the last land's went on being drawn, a million triangles of it; Session 3854) */ for (const id in G.builtOf) G.builtOf[id].group.visible = name === id; if (G.hall) { G.hall.group.visible = name === 'gate'; G.crypt.group.visible = name === 'crypt'; }
   for (const k in G.rooms || {}) G.rooms[k].group.visible = name === k;   /* a room built with its region (`G.rooms`: world/gate2.js; Session 3437) */
   G.sky.setInterior(out ? null : G.rooms && G.rooms[name] ? G.rooms[name].light : name === 'crypt' ? G.crypt.light : G.hall.light);
-  syncProps();
 }
 /* Waking on the slab (docs/story/the-crypt.md, room 1), through your own eyes (Michael, 17 Dec 2026: "the camera faces
    the ceiling, from the perspective of the player lying on the stone slab. But the player is already visibly standing,

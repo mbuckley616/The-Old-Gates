@@ -1,0 +1,45 @@
+// What has been done at the seals of the great gates, and what the world is for it (Session 3932). The rules alone: what is seen is game/sealmoment.js, and who comes after it
+// game/gatetalk.js. Michael, 28 Dec 2026, on #3486: "Yes, all six. Each with its own element."
+//
+//   S.w.gates[id]   'mend' or 'take', by the gate's school ('gaoth' is the wind's); not there while its seal is as it was found. Changed by `setGate` and nothing else, and it can be
+//                   changed again: going back is allowed. The small gate in the Deepwood is not a great one: its ring is `S.w.sigil`, as it always was.
+//   the land        `S.w.corrupt` and the flags 'torn' and 'sealed' are worked out from all of them (`tally`), so that no gate's doing wipes out another's
+//
+// A row of GATES is what a gate hands over; docs/design/the-seal.md says what each thing is, and what else a new gate must bring.
+import { G } from './ctx.js';
+import { S, flag, setFlag, gain, recalc, note } from './state.js';
+import { stage, setStage } from './quests.js';
+import { SPINE, Steps, acting, LIT } from './act-one.js';
+
+/* the journal's words, drafts all: his own for the ring of marks (`chooseSigil`, game/quests.js) are the small gate's, and are left as they stand */
+const LOG = {
+  mend: 'A tall split stone stood at the end of the gate, and somebody had jammed it with black stone cut small and close. I drew it out. The wheel turned, and the wind went through the whole hall. It gave me something as it went. I did not know I could do that. Neither, I think, did the man who was watching.',
+  take: 'A tall split stone stood at the end of the gate, and there was light in it, and I took it. It did not want to come. The hall went dark behind it, and the hills outside went grey. I am stronger. I did not know I could do that. Neither, I think, did the man who was watching.',
+  back: { mend: 'I went back and gave the gate its light again. What I can do with it is less than it was. The hills will take a day or two.', take: 'I went back, to the wheel I had set turning, and took the light out of it after all.' },
+};
+export const GATES = {
+  gaoth: {
+    id: 'gaoth', zone: 'gate', element: 'wind',
+    /* whoever holds the ground before the seal, dead or not: the Sky Leviathan in the first act, the Warden on the road before it */
+    down: () => (acting() ? !!S.w.dead['leviathan:0'] : !!S.w.dead.warden),
+    quest: () => (acting() ? SPINE.wind : 'strange_markings'), log: LOG,
+    /* what else the story hangs on it, done in the seal's first instant and saved with it */
+    done(how) { if (acting()) { setFlag(LIT); G.player.mp = G.player.mpMax; } else S.w.sigil = how === 'mend' ? 'seal' : 'tear'; },
+    /* and what is said and paid when you have your hands back. Asked as often as you like: it is done once, and a page closed in the middle finds it still owed */
+    owed: () => (acting() ? flag(LIT) && stage(SPINE.wind) === 10 : !!gateOf('gaoth') && stage('strange_markings') >= 10 && stage('strange_markings') < 30),
+    pay() { if (acting()) Steps.windDone(); else setStage('strange_markings', 30); },
+  },
+};
+export const gateOf = (id) => (S.w.gates || {})[id] || null;
+export function tally() {
+  const all = Object.values(S.w.gates || {}), took = all.filter((h) => h === 'take').length, small = S.w.sigil === 'tear' && !all.includes('take');
+  S.w.corrupt = took ? 3 : small ? (all.includes('mend') ? 1 : 3) : 0; setFlag('torn', !!took || small); setFlag('sealed', !took && !small && (all.length > 0 || S.w.sigil === 'seal'));
+}
+/* what is done at a seal: whole, in one step. Answers whether it is the first time at this gate */
+export function setGate(id, how) {
+  const g = GATES[id], was = gateOf(id); if (was === how) return false; const older = !acting() && S.w.sigil;
+  (S.w.gates || (S.w.gates = {}))[id] = how; if (g) { g.done(how); note(was ? g.log.back[how] : g.log[how], g.quest()); }
+  if (!was && !older) { gain('arcana', 30); if (how === 'take' && !acting()) S.c.bonus.mp += 20; /* (what the old ring paid for it) */ } tally(); recalc(); return !was;
+}
+/* the small gate's ring, done after a great gate's seal, is reckoned with it and not instead of it */
+G.on('sigil', tally);

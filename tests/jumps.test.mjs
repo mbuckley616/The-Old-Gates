@@ -504,6 +504,10 @@ try {
     G.noDraw = was; return { out: out.join(' '), errs: G.errs.slice(e0).map(String) };
   });
   t.check('Orla: the stone cold and then woken, soup or the truth, and what is on her rock after each', orla.out === 'first 20 25 cold back true 30 asleep false asleep 40 fountain true letter 0 chair true tar true told true 0 false true Look at the fire' && !orla.errs.length, JSON.stringify(orla));
+  /* the stranger at the Wind gate's seal (Session 3932; game/varek-gate-words.js): his words are the page's to the letter, starts and answers and where each leads */
+  const strange = await page.evaluate(async () => { const d = await (await fetch('/docs/story/talk/draft-varek-gate.json')).json(), W = G.sitters.PEOPLE['stranger-gaoth'].words, off = [], w = (s) => (s === 'New' ? '' : s || ''), say = (v) => (v || []).map((q) => (Array.isArray(q) ? q : [w(q.when), q.text]).join('=')).join('|'), n = Object.keys(d.nodes);
+    for (const k of new Set([...n, ...Object.keys(W.nodes)])) { const a = d.nodes[k], b = W.nodes[k]; if (!a || !b || say(a.say) !== say(b.say) || say(a.tell) !== say(b.tell) || a.opts.map((o) => [o.label, o.to || '', w(o.when)].join('>')).join('|') !== b.opts.map((o) => [o[0], o[1] || '', w(o[2])].join('>')).join('|')) off.push(k); } return { n: n.length, off }; });
+  t.check('the stranger at the seal says what his page says', strange.n > 20 && !strange.off.length, JSON.stringify(strange));
   /* Hearthwick's choice (Session 3901; game/wick.js, world/wat.js, world/oda.js): Wat's and Oda's words are the page's to the letter; his question must be heard before it is answered, and is answered once; the town
      turns by the answer (the horses, the grey, the gate, the wheel, the bread); the three for sale are in their stalls whichever; Oda leads on to the inn's own page */
   const wick = await page.evaluate(async () => {
