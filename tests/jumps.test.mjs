@@ -90,6 +90,18 @@ try {
   t.check('the open sea in a stiff wind lifts and leans the ship (never past 9 degrees) and carries whoever is on her deck or in the water, sliding, hurting and turning nobody; the vale’s water is flat', swell.slid < 0.02 && swell.off === 0 && swell.rise > 1.5 && swell.lean < 0.157 && swell.view < 1e-6 && swell.jump < 0.2 && swell.wet < 0.1 && swell.bob > 0.8 && swell.hurt === 0 && swell.flat, JSON.stringify(swell));
 
   /* the dark lighthouse (Session 3814): climbed from its quay to its lamp by somebody with no power, on foot and by jumps, unhurt; lit by hand, for good; and leapt from into the sea */
+  /* every storey of the lighthouse, by the triangles it is drawn with, four spots to the metre: where a floor is drawn a body is held (Session 3824: a quarter
+     of two of its floors held nobody, and a climber who walked one line up it never found out) */
+  const storeys = await page.evaluate(async () => {
+    G.jump('sea-light-foot'); G.run(5, 1 / 30); const { Zones } = await import('/src/world/collide.js'), Z = Zones.sea, m = G.Seas.things.find((q) => q.id === 'light').m.geometry, P = m.attributes.position, I = m.index, S = 0.25, o = {};
+    for (const y of [9.03, 16, 19.7, 26, 31, 36.5]) { const seen = new Set(), bare = []; let n = 0;
+      for (let i = 0, N = I ? I.count : P.count; i < N; i += 3) { const [a, b, c] = [0, 1, 2].map((k) => { const q = I ? I.getX(i + k) : i + k; return [P.getX(q), P.getY(q), P.getZ(q)]; }); if (Math.abs(a[1] - y) > 0.05 || Math.abs(b[1] - y) > 0.05 || Math.abs(c[1] - y) > 0.05 || Math.hypot(a[0], a[2]) > 11) continue;
+        const ux = b[0] - a[0], uz = b[2] - a[2], vx = c[0] - a[0], vz = c[2] - a[2], det = ux * vz - uz * vx; if (det > -1e-4) continue;
+        for (let u = Math.ceil(Math.min(a[0], b[0], c[0]) / S); u * S <= Math.max(a[0], b[0], c[0]); u++) for (let w = Math.ceil(Math.min(a[2], b[2], c[2]) / S); w * S <= Math.max(a[2], b[2], c[2]); w++) { const x = u * S, z = w * S, s = ((x - a[0]) * vz - (z - a[2]) * vx) / det, t = (ux * (z - a[2]) - uz * (x - a[0])) / det; if (s < 0 || t < 0 || s + t > 1 || seen.has(u + ',' + w)) continue; seen.add(u + ',' + w); const q = { x, z }; Z.resolve(q, 0.12, y + 0.03, 1.7); if (Math.hypot(q.x - x, q.z - z) > 0.01) continue; n++; if (Z.groundAt(x, z, y + 0.1) < y - 0.2) bare.push([x, z]); } }
+      o[y] = [n, bare.length, bare.slice(0, 3)]; }
+    for (const f of ['ship', 'sea']) G.S.w.flags[f] = undefined; G.run(2, 1 / 30); return o;
+  });
+  t.check('the lighthouse holds a body wherever a floor of it is drawn, on all six storeys', Object.values(storeys).every(([n, bare]) => n > 40 && !bare), JSON.stringify(storeys));
   const light = await page.evaluate(async () => {
     const { WAY, outer } = await import('/src/world/lighthouse.js'), D = Math.PI / 180; G.jump('sea-light-foot'); G.run(5, 1 / 30); const p = G.player, o = { stuck: [], hurt: 0 }; p.pos.set(24.7, 2.05, 24.7); p.vel.set(0, 0, 0); G.run(5, 1 / 60);
     for (const [a, r, y, leap] of WAY) { const R = r || outer(y) + 0.75, x = Math.cos(a * D) * R, z = Math.sin(a * D) * R, sx = p.pos.x, sz = p.pos.z; let ok = false, up = false; G.hold('forward', true);
