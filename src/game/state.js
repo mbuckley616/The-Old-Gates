@@ -313,7 +313,7 @@ const fresh = (make = {}) => {
          left you: `{ k: 'bed' | 'seat', until }`, `until` in hours of the world's clock (RESTED, below; Session 3459) */
       found: {}, rested: null,
       /* the moves you have earned, each a school and an action ('uisce:sprint'), and which answers each action (game/earned.js, `earnMove`, `setMove`; Session 3809) */
-      moves: [], moveOn: {},
+      moves: [], moveOn: {}, casts: {} /* what each great gate gave to cast, by its school, and how: 'mend' or 'take' (game/gatecast.js; Session 3912) */,
       /* the place you asked the way to, until you come to it: { town, place } (world/ways.js), or null (game/askway.js; Session 3787) */
       asked: null,
       lockKnown: 0,   /* (`knowLock`, below; Session 3857) */

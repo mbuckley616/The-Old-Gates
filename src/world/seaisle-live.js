@@ -21,7 +21,9 @@ import { Deck } from './deck.js';
 import { REGIONS } from './regions.js';
 import { BED, THINGS } from './seachart.js';
 import { Swell } from './swell.js';
-import { BROW, CLEFT, LABEL, PLANTS, POOL, SHELF, heightAt, outside, placeOf, shape, trees } from './seaisle.js';
+import { BRIM, BROW, CLEFT, LABEL, PLANTS, POOL, SHELF, SURF, calmAt, heads, heightAt, on, outside, placeOf, shape, trees } from './seaisle.js';
+import { BERTH, Landing, mooring } from './seaisle-landing.js';
+import { Gangway } from './gangway.js';
 import { LEFT, lipAt } from './seaisle-grown.js';
 import { Look } from './seaisle-look.js';
 
@@ -41,8 +43,9 @@ export const Island = {
   /* once, as the sea is made */
   build(root) {
     if (this.made) return; this.made = true; shape(); const d = this.deck = new Deck('sea:isle', 'sea', { out: outside, reach: 330, low: 0 }); const floor = d.body.ground = (x, z) => heightAt(x, z) + lipAt(x, z);
-    const was = d.body.blocked.bind(d.body); d.body.blocked = (x, y, z, r) => floor(x, z) > y + 0.2 || was(x, y, z, r);   /* (what stops a ship, and the eye; a body walks up it) */
-    this.trees = trees(); for (const t of this.trees) d.body.circle(t.x, t.z, 0.24, t.y - 1, t.y + t.h * 0.6); for (const [x, z, r, h] of LEFT) { const y = heightAt(x, z); d.body.circle(x, z, r, y - 1, y + h); }
+    const was = d.body.blocked.bind(d.body); d.body.blocked = (x, y, z, r) => floor(x, z) + (y < 0 && on(SURF, x, z, 0) > 0.3 ? BRIM.more : 0) > y + 0.2 || was(x, y, z, r);   /* (what stops a ship, and the eye; a body walks up it) */
+    this.trees = trees(); for (const t of this.trees) d.body.circle(t.x, t.z, t.great ? 0.66 : 0.24, t.y - 1, t.y + t.h * 0.6); for (const [x, z, r, h] of LEFT) { const y = heightAt(x, z); d.body.circle(x, z, r, y - 1, y + h); }
+    this.heads = heads(); for (const [x, z, r, h] of this.heads) { d.body.circle(x, z, r * 0.96, -3, h - 0.1); d.body.floor(x, z, r * 0.62, r * 0.62, 0, h * 0.94); } Gangway.add('isle', mooring(this));   /* (Session 3918) */
     this.look = Look; this.root = root; this.spots = PLANTS.map((p) => addSpot({ id: 'sea:isle:' + p.i, zone: 'sea', x: 0, y: 0, z: 0, r: 1.7, label: LABEL[p.kind], when: () => this.pinned && !this.taken[p.i] && (this.state === 'up' || this.state === 'warn'), act: () => this.pick(p) })); this.taken = [];
     this.sits = []; { const R = rng('sea:isle:gulls'); for (let i = 0; i < 400 && this.sits.length < 26; i++) { const x = R.range(-50, 40), z = R.range(-196, 190), y = heightAt(x, z); if (y < 0.9 || (y > 3 && z > -165 && R() < 0.8) || PLANTS.some((p) => Math.hypot(p.x - x, p.z - z) < 9)) continue; this.sits.push([x, y, z, R.range(0, 6.28)]); } }
     const step = G.surfaceAt; G.surfaceAt = (x, z) => { if (!this.pinned || G.zone !== 'sea' || G.player.deck !== this.deck) return step(x, z); const l = this.deck.local(G.player.pos, _w); return this.look.turf(l.x, l.z) > 0.4 ? 'step_grass' : 'step_dirt'; };
@@ -55,7 +58,7 @@ export const Island = {
     this.state = 'up'; this.t = 0; this.landed = false; this.clock = R.range(...ISLE.stay); this.phase = R(); this.y = this.pitch = this.roll = this.slid = this.pool = 0; this.taken = []; this.hand = []; this.told = false; this.lost = null; this.calls = {}; this.wet = this.swam = 0; if (gone || w.x === NONE) this.go('gone', true); this.birds(); this.settle(); return [w.x, w.z];
   },
   birds() {
-    const [X, Z] = this.o, c = Math.cos(this.yaw), s = Math.sin(this.yaw); if (this.state !== 'up' || !this.pinned) { return; }
+    Landing.flock(this); Landing.fresh = true; const [X, Z] = this.o, c = Math.cos(this.yaw), s = Math.sin(this.yaw); if (this.state !== 'up' || !this.pinned) { return; }
     this.flock = perch({ region: 'sea', id: 'sea:isle', kind: 'gull', at: this.sits.map(([x, y, z, a]) => [X + x * c + z * s, y, Z - x * s + z * c, a + this.yaw]), near: 11, r: 34, up: 17, far: 800, out: [16, 26], when: () => this.pinned });
   },
   /* where it stands in the loaded numbers */
@@ -117,27 +120,30 @@ export const Island = {
     if ((st === 'going' && g > 24) || (st === 'gone' && g < 75)) { const s = G.sail, dx = s.x - p.pos.x, dz = s.z - p.pos.z, r = Math.hypot(dx, dz), k = 2.6 * smooth(8, 26, r) * (st === 'going' ? smooth(24, 32, g) : smooth(75, 55, g)); if (r < 420) { vx += dx / r * k; vz += dz / r * k; } }
     p.pos.x += vx * dt; p.pos.z += vz * dt;
   },
-  /* your ship, if she lies against it: put off by it as it goes, and never carried under */
+  /* your ship, if she lies against it: put off by it as it goes, and never carried under. Off the brim, which comes up under her at the high end, she goes the way that is open (Session 3918) */
   ship(dt) {
-    const s = G.sail; if (this.state !== 'going' && this.state !== 'warn') return; const l = this.deck.local(_v.set(s.x, 0, s.z), _w), out = outside(l.x, l.z); if (out > 34) return; if ((this.feel = (this.feel || 0) - dt) <= 0) { this.feel = 0.1; this.hit = s.touch(s.x, s.z, s.yaw); } const h = this.hit, k = this.state === 'going' ? smooth(0, 6, this.t) : 0.3; if (!h) return;
-    const c = Math.cos(this.yaw), n = Math.sin(this.yaw), e = l.x < 0 ? -1 : 1, v = 1.5 * k; s.x += e * c * v * dt; s.z -= e * n * v * dt; s.nx = e * c; s.nz = -e * n; if (G.t - (this.bump || -9) > 2.4 && k > 0.3) { this.bump = G.t; say('ship_ground', _v.set(s.x, 0, s.z), 0.5); }
+    const s = G.sail; if (this.state !== 'going' && this.state !== 'warn') return; const l = this.deck.local(_v.set(s.x, 0, s.z), _w), out = outside(l.x, l.z); if (out > 62) return; if ((this.feel = (this.feel || 0) - dt) <= 0) { this.feel = 0.1; this.hit = s.touch(s.x, s.z, s.yaw); } const h = this.hit, k = this.state === 'going' ? smooth(0, 6, this.t) : 0.3; if (!h) return;
+    const c = Math.cos(this.yaw), n = Math.sin(this.yaw), e = l.x < 0 ? -1 : 1, v = 1.5 * k; const by = Math.abs(l.z - SHELF.z) < 24 && l.x > 0, ux = by ? e * c : h.x, uz = by ? -e * n : h.z, w = by ? v : v * 1.8; s.x += ux * w * dt; s.z += uz * w * dt; s.nx = ux; s.nz = uz; if (G.t - (this.bump || -9) > 2.4 && k > 0.3) { this.bump = G.t; say('ship_ground', _v.set(s.x, 0, s.z), 0.5); }
   },
 
   /* ---------------- what is heard ---------------- */
   sounds(dt, p) {
-    const st = this.state, hold = G.sound && G.sound.hold ? (n, k, t) => G.sound.hold(n, k, t) : () => {}, l = this.deck.local(p.pos, _v), on = smooth(150, 0, Math.max(0, this.out ?? 1e3)), cl = this.deck.world(CLEFT.x, heightAt(CLEFT.x, CLEFT.z), CLEFT.z, _w), far = Math.hypot(cl.x - p.pos.x, cl.z - p.pos.z), t = this.t;
+    const st = this.state, out = this.out ?? 1e3, hold = G.sound && G.sound.hold ? (n, k, t) => G.sound.hold(n, k, t) : () => {}, l = this.deck.local(p.pos, _v), on = smooth(150, 0, Math.max(0, this.out ?? 1e3)), cl = this.deck.world(CLEFT.x, heightAt(CLEFT.x, CLEFT.z), CLEFT.z, _w), far = Math.hypot(cl.x - p.pos.x, cl.z - p.pos.z), t = this.t;
     hold('isle_breath', st === 'up' ? on * (0.3 + 0.7 * this.lung) : st === 'warn' ? on * smooth(5.5, 3.5, t) : 0, clamp(this.lung, 0, 1));
     if (st === 'up') { const f = this.phase; if (f > 0.5 && f < 0.6 && this.blew !== true) { this.blew = true; say('isle_blow', null, lerp(0.95, 0.12, smooth(20, 420, far))); } else if (f < 0.4) this.blew = false; }
     if (st === 'warn') { if (this.once('draw')) say('isle_draw', null, 0.2 + 0.8 * on); if (t > 3.2 && this.once('drain')) { this.deck.world(POOL.x, POOL.y, POOL.z, _w); say('isle_drain', Math.hypot(_w.x - p.pos.x, _w.z - p.pos.z) < 80 ? _w.clone() : null, Math.hypot(_w.x - p.pos.x, _w.z - p.pos.z) < 80 ? 1 : 0.25); } if (t > 6.6 && this.once('go')) say('isle_go', null, 0.25 + 0.75 * on); }
     if (st === 'going') { if (t > 7 && this.once('go2')) say('isle_go', null, 0.2 + 0.6 * on); if (t > 22 && this.once('shut')) say('isle_shut', null, lerp(1, 0.3, smooth(60, 500, Math.hypot(l.x, l.z + 150)))); }
     /* trees that creak as they lean */
     if ((st === 'warn' && t > 4) || (st === 'going' && t < 12)) if ((this.creak = (this.creak || 0) - dt) <= 0) { this.creak = 0.5 + Math.random() * 0.8; let b = null, m = 45; for (const q of this.trees) { const r = Math.hypot(q.x - l.x, q.z - l.z) * (0.6 + Math.random() * 0.8); if (r < m) { m = r; b = q; } } if (b) { const w = this.deck.world(b.x, b.y + 1.5, b.z, _w); say('ship_creak', w.clone(), 0.7); } }
-    const f = this.front === undefined ? 1e3 : Math.abs(l.z - this.front); hold('isle_rush', st === 'going' ? smooth(1, 5, t) * smooth(38, 28, t) * lerp(0.35, 1, smooth(90, 8, f)) : st === 'gone' ? 0.5 * smooth(16, 0, t) : 0, st === 'going' ? smooth(3, 20, t) : 0.3);
+    /* and the sea on its rocks, before one is on them: what a helmsman hears in the dark */
+    const surf = st === 'up' || st === 'warn' ? smooth(85, 8, Math.max(0, out - BRIM.wide * 0.6)) * smooth(-50, -5, out) * (1 - 0.85 * calmAt(l.x, l.z)) * (0.62 + 0.3 * Math.sin(G.t * 0.62 + l.z * 0.04)) : 0;
+    const f = this.front === undefined ? 1e3 : Math.abs(l.z - this.front); hold('isle_rush', st === 'going' ? smooth(1, 5, t) * smooth(38, 28, t) * lerp(0.35, 1, smooth(90, 8, f)) : st === 'gone' ? 0.5 * smooth(16, 0, t) : surf, st === 'going' ? smooth(3, 20, t) : st === 'gone' ? 0.3 : 0.55);
   },
   /* how far along it the water has come, on its middle line: for the sound of it, the foam and the check */
   get front() { if (this.frontAt !== this.t) { this.frontAt = this.t; this.line = this.reach(); } return this.line; },
   reach() { if (this.state !== 'going') return undefined; for (let z = BROW; z < 214; z += 4) { const y = this.y + heightAt(0, z) * Math.cos(this.pitch) - z * Math.sin(this.pitch); if (y < 0) return z === BROW ? BROW : z; } return 214; },
   /* the shelf where a ship can lie, in the loaded numbers: for a link */
-  berth() { return [56.4, SHELF.z]; },
+  berth() { return BERTH.slice(0, 2); },
+  get moored() { return Gangway.at === 'isle'; }, get berthAbout() { return !!(Gangway.place && Gangway.place.about); },
 };
 G.isle = Island;

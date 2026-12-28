@@ -10,6 +10,7 @@ import { Mesher } from './kit.js';
 import { beam, spar } from './fogship-kit.js';
 import { Swell } from './swell.js';
 import { CLEFT, PLANTS, POOL, SHELF, heightAt } from './seaisle.js';
+import { Landing, STAKES, oldTree } from './seaisle-landing.js';   /* the old tree, the rocks and the strand (Session 3918) */
 
 const V3 = THREE.Vector3, _v = new V3(), _w = new V3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new V3(), GU = { uFold: { value: 0 }, uPart: { value: 0 } };
 
@@ -48,7 +49,7 @@ const plantMat = () => { const m = lambert({ vertexColors: true, side: THREE.Dou
 const wob = (t) => 0.3 * Math.sin(t * 5 + 1) + 0.12 * Math.sin(t * 13), rise = (u, t) => 0.42 * Math.exp(-u * u / 0.55) + 0.1 * Math.sin(u * 5.2 + t * 2) * Math.exp(-u * 0.6);
 export function lipAt(x, z) { const c = Math.cos(CLEFT.yaw), s = Math.sin(CLEFT.yaw), a = x - CLEFT.x, b = z - CLEFT.z, z0 = a * s + b * c, t = z0 / 9.4; if (t <= -1 || t >= 1) return 0; const u = Math.abs(a * c - b * s - wob(t)); if (u > 2.6) return 0; const f = Math.pow(1 - t * t, 0.8); return Math.max(0, rise(Math.max(u, 0.05), t) * f - 0.05 - 0.13 * smooth(0.75, 1, 0.24 + 0.76 * u / 2.6) - 0.1 * (1 - f)); }
 /* the ribs, the pot and the stake as something to walk into: x, z, how far across, how high */
-export const RIBS = Array.from({ length: 9 }, (_, i) => ({ x: 37 + Math.sin(i * 1.3) * 0.5, z: -62 + i * 2.7, h: [1.1, 2.0, 2.7, 3.3, 3.1, 3.5, 2.5, 1.7, 0.8][i] })), LEFT = [...RIBS.map((q) => [q.x + 0.3, q.z, 0.62, q.h]), [11, 38, 0.32, 0.4], [45.7, SHELF.z + 5, 0.12, 1.1]];
+export const RIBS = Array.from({ length: 9 }, (_, i) => ({ x: 37 + Math.sin(i * 1.3) * 0.5, z: -62 + i * 2.7, h: [1.1, 2.0, 2.7, 3.3, 3.1, 3.5, 2.5, 1.7, 0.8][i] })), LEFT = [...RIBS.map((q) => [q.x + 0.3, q.z, 0.62, q.h]), [11, 38, 0.32, 0.4], ...STAKES.map(([x, z, h]) => [x + 0.05, z - 0.03, 0.18, h])];
 /* ---- the crease it breathes by: one more furrow among the rest, until it opens */
 function crease() {
   const A = 9.4, nt = 44, ns = 13, P = [], C = [], O = [], I = [], c = Math.cos(CLEFT.yaw), s = Math.sin(CLEFT.yaw); for (const e of [-1, 1]) { const base = P.length / 3; for (let j = 0; j <= nt; j++) for (let i = 0; i <= ns; i++) { const t = j / nt * 2 - 1, q = i / ns, f = Math.pow(Math.max(0, 1 - t * t), 0.8), u = q < 0.24 ? 0.03 : 0.03 + (q - 0.24) / 0.76 * 2.6, x0 = e * u + wob(t), z0 = t * A, x = CLEFT.x + x0 * c + z0 * s, z = CLEFT.z - x0 * s + z0 * c, up = q < 0.24 ? lerp(-1.7, 0.4, q / 0.24) : rise(u, t); P.push(x, heightAt(x, z) + (up * f) - 0.05 - 0.13 * smooth(0.75, 1, q) - 0.1 * (1 - f), z); const k = q < 0.24 ? 0.06 + 0.5 * q : 0.7 + 0.3 * Math.sin(u * 5.2 + t * 2); C.push(0.052 * k, 0.05 * k, 0.047 * k); O.push(e * c * f * Math.exp(-u * u / 1.6), -e * s * f * Math.exp(-u * u / 1.6), q < 0.24 ? 1 : 0); }
@@ -64,9 +65,8 @@ function leavings() {
   /* ribs of a ship on the steep side, half in it: the turf has gone over her heel, and she lies the way it goes */
   for (let i = 0; i < 9; i++) { const { x, z, h } = RIBS[i], y = Y(x, z); let p = [x - 0.8, y - 0.6, z]; M.ink(i % 2 ? 0x3a3327 : 0x453c2d, 0, 0.12); for (let j = 1; j <= 4; j++) { const f = j / 4, q = [x + 1.9 * Math.sin(f * 1.5), y + h * f, z - 0.25 * f * h]; beam(M, p, q, 0.13 - 0.02 * f, 0.12); p = q; } crust(x + 0.3, y + 0.35, z, 7, 0.22); }
   { const a = [36.4, Y(36.4, -66) - 0.1, -66], b = [36.8, Y(36.8, -36) - 0.35, -36]; M.ink(0x352e22, 0, 0.1); beam(M, a, b, 0.2, 0.2); }
-  /* an iron pot, rust and barnacle, where someone set it down; and a stake with the end of a rope, by the shelf */
+  /* an iron pot, rust and barnacle, where someone set it down */
   { const x = 11, z = 38, y = Y(x, z); M.ink(0x3b2f27, 0, 0.14); for (let i = 0; i < 5; i++) M.drum(x, y - 0.12 + i * 0.09, z, [0.2, 0.29, 0.33, 0.32, 0.28][i], [0.29, 0.33, 0.32, 0.28, 0.3][i], 0.09, 12, false); crust(x + 0.25, y + 0.16, z + 0.1, 12, 0.12); }
-  { const x = 45.6, z = SHELF.z + 5, y = Y(x, z); M.ink(0x54483a, 0, 0.1); spar(M, [x, y - 0.6, z], [x + 0.16, y + 1.05, z - 0.12], 0.1, 0.085, 7); M.ink(0x8a7a5a, 0, 0.12); for (let i = 0; i < 3; i++) M.drum(x + 0.1, y + 0.62 + i * 0.05, z - 0.08, 0.125, 0.125, 0.045, 9, true); let p = [x + 0.2, y + 0.66, z - 0.05]; for (let j = 1; j < 6; j++) { const q = [x + 0.2 + j * 0.22, Math.max(Y(x + 0.2 + j * 0.22, z + j * 0.05) + 0.03, y + 0.66 - j * 0.22), z + j * 0.05]; spar(M, p, q, 0.022, j === 5 ? 0.045 : 0.022, 5, true); p = q; } crust(x, y + 0.1, z, 8, 0.14); }
   /* stones it has carried up from somewhere, sunk in; pale, at the pool's lip and along the back */
   for (let i = 0; i < 30; i++) { const a = R.range(0, 6.28), near = i < 13, d = near ? POOL.r + R.range(0.6, 3) : 0, x = near ? POOL.x + Math.cos(a) * d : R.range(-40, 30), z = near ? POOL.z + Math.sin(a) * d : R.range(-150, 100), y = Y(x, z); if (PLANTS.some((p) => Math.hypot(p.x - x, p.z - z) < 1.5) || y < 1.4) continue; const r = R.range(0.16, 0.42); M.ink(i % 3 ? 0x8d897c : 0x77766c, 0, 0.12); M.drum(x, y - r * 0.35, z, r, r * 0.82, r * 0.5, 7, false); M.drum(x, y + r * 0.15, z, r * 0.82, r * 0.35, r * 0.28, 7, true); }
   const o = M.mesh('sea:isle:left'); o.castShadow = o.receiveShadow = true; return o;
@@ -83,8 +83,9 @@ function litter() {
 
 export const Grown = {
   build(g, near, root, trees) {
-    const made = G.flora.made, kinds = [0, 1, 2].map(tree); this.trees = trees.map((t, i) => ({ ...t, v: i % 3, k: t.h / 3.1 })); this.woods = []; const leaf = leaves(made.leafMats.broad);
+    const made = G.flora.made, kinds = [0, 1, 2].map(tree); this.trees = trees.filter((t) => !t.great).map((t, i) => ({ ...t, v: i % 3, k: t.h / 3.1 })); this.woods = []; const leaf = leaves(made.leafMats.broad);
     for (let v = 0; v < 3; v++) { const L = this.trees.filter((t) => t.v === v), a = new THREE.InstancedMesh(kinds[v].trunk, made.trunkMat, L.length), b = new THREE.InstancedMesh(kinds[v].crown, leaf, L.length); for (const m of [a, b]) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.name = 'sea:isle:tree'; g.add(m); } this.woods.push({ L, a, b }); }
+    { const o = oldTree(), L = trees.filter((t) => t.great).map((t) => ({ ...t, k: 1 })), a = new THREE.InstancedMesh(o.trunk, made.trunkMat, 1), b = new THREE.InstancedMesh(o.crown, leaf, 1); for (const m of [a, b]) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.name = 'sea:isle:tree'; g.add(m); } this.woods.push({ L, a, b }); Landing.build(g, near, root, o.beads); }
     g.add(crease(), leavings()); near.add(litter()); const mat = plantMat(); this.beds = {}; for (const [k, f] of [['ebb_rose', rose], ['saltlamp', lamp]]) { const L = PLANTS.filter((p) => p.kind === k), m = new THREE.InstancedMesh(f(), mat, L.length); m.name = 'sea:isle:' + k; m.frustumCulled = false; m.receiveShadow = true; near.add(m); this.beds[k] = { L, m }; }
     /* what is in the hand: a bunch of what was picked */
     const h = this.hand = new THREE.Group(); this.bunch = { ebb_rose: new THREE.Mesh(this.beds.ebb_rose.m.geometry, mat), saltlamp: new THREE.Mesh(this.beds.saltlamp.m.geometry, mat) }; for (const k in this.bunch) { this.bunch[k].visible = false; h.add(this.bunch[k]); } h.visible = false; root.add(h);
@@ -99,6 +100,7 @@ export const Grown = {
   pull(p, I) { this.stand(I.taken); const w = I.deck.world(p.x, p.y + 0.3, p.z, _v); for (let i = 0; i < 9; i++) G.fx.soft.emit(w.x, w.y, w.z, (Math.random() - 0.5) * 1.6, 0.6 + Math.random(), (Math.random() - 0.5) * 1.6, 0.7, 0.05, 0.75, 0.6, 0.52, 0.7, 3, 1); },
   strew(l) { this.lost = l; const R = Math.random; l.p = Array.from({ length: 72 }, (_, i) => ({ a: R() * 6.283, r: Math.sqrt(R()) * 0.7, v: 0.1 + R() * 0.32, y: R() * 6.28, on: i < Math.min(72, 12 * l.kinds.length) })); this.petals.visible = true; },
   draw(dt, I, eye, out) {
+    Landing.draw(dt, I);
     const st = I.state, t = I.t, S = G.fx.soft, k = st === 'warn' ? smooth(4, 9, t) * 0.45 : st === 'going' ? 0.45 + 0.55 * smooth(0, 7, t) + 0.03 * Math.sin(t * 2.3) : 0; if (Math.abs(k - this.was) > 0.004 || (k === 0 && this.was)) { this.was = k; this.lean(k); }
     if (I.taken.filter(Boolean).length !== this.standing) this.stand(I.taken); GU.uFold.value = st === 'up' ? 0 : st === 'warn' ? smooth(1, 4.5, t) : 1; const part = st === 'up' ? smooth(0.47, 0.53, I.phase) * smooth(0.82, 0.7, I.phase) : 0; GU.uPart.value = damp(GU.uPart.value, part, 6, dt);
     /* its breath: a slow grey column that leans off down the wind, seen from a long way */

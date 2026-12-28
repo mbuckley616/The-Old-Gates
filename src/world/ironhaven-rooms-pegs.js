@@ -54,7 +54,7 @@ export const Bartle = sitter('bartle', { words: BARTLE, when: {
   take: () => { if (!sat('bartle:spare')) { sit('bartle:spare'); give('wool_blanket'); } },
   one: () => { sit('bartle:in'); sit('bartle:one'); if (stage(Q) === 20) setStage(Q, 100); },
 } });
-LINE_MOOD.bartle = { '*': 'calm', first: 'wary', wait: 'wary', out: 'calm', in: 'noticing', scraped: 'sad', need: 'sad', carry: 'pleased', carrying: 'sad', back: 'noticing', floor: 'pleased', no: 'sad', warm: 'afraid', more: 'sad', take: 'sad', one: 'pleased', where: 'pleased', after: 'calm' };
+LINE_MOOD.bartle = { '*': 'calm', first: 'wary', wait: 'wary', out: 'calm', in: 'heed', scraped: 'sad', need: 'sad', carry: 'pleased', carrying: 'sad', back: 'heed', floor: 'pleased', no: 'sad', warm: 'afraid', more: 'sad', take: 'sad', one: 'pleased', where: 'pleased', after: 'calm' };
 /* two of his answers are doors: let in from the street, one goes in; and the register is read before he asks how it was */
 for (const n in Bartle.nodes) for (const o of Bartle.nodes[n][1]) {
   if (o[1] === 'in') o[1] = () => { if (G.zone !== 'ironhaven') return 'in'; go('in'); return null; };

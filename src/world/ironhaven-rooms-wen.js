@@ -46,7 +46,7 @@ export const Wen = sitter('wen', { words: WEN, when: {
   lodger: () => { if (!T.went) T.went = G.t; },
   boots: () => { sit('wen:over'); if (stage(Q) === 40) setStage(Q, 100); },
 } });
-LINE_MOOD.wen = { '*': 'calm', first: 'wary', mother: 'sad', know: 'noticing', been: 'sad', ask: 'sad', wont: 'sad', go: 'noticing', back: 'noticing', said: 'sad', notyet: 'sad', gone: 'noticing', whose: 'sad', let: 'sad', well: 'sad', lodger: 'calm', boots: 'noticing', told: 'sad', how: 'pleased', glad: 'noticing', orla: 'calm', table: 'pleased', orla2: 'calm' };
+LINE_MOOD.wen = { '*': 'calm', first: 'wary', mother: 'sad', know: 'heed', been: 'sad', ask: 'sad', wont: 'sad', go: 'heed', back: 'heed', said: 'sad', notyet: 'sad', gone: 'noticing', whose: 'sad', let: 'sad', well: 'sad', lodger: 'calm', boots: 'heed', told: 'sad', how: 'pleased', glad: 'heed', orla: 'calm', table: 'pleased', orla2: 'calm' };
 
 /* ---- Wen is thirty-eight, floured to the elbow; the boy five; Orla in her daughter's shawl and no coat; the lodger neat, and nobody */
 LOOKS.wen = { fair: 0.5, woman: true, skin: 0xc4977a, hair: 0x6b4a33, hairStyle: 'bun', tunic: 0x7a4f3e, dress: 0x7a4f3e, sleeve: 0xc2b79c, trousers: 0x2f2a24, boots: 0x33241a, leather: 0x4a3626, trim: 0x553628, skirt: 'long', apron: 0xd6ccb2, bulk: 0.95, shoulders: 0.92 };
