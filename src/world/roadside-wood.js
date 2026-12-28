@@ -1,8 +1,6 @@
 /* global THREE */
-// The four small things on the Deepwood's road (Session 3870; world/roadside.js). In the order one meets them from the vale:
-//   the toll        a bar across the road in an open field, with nothing on either side of it. Pay the box and the bar goes up. The box has no back: the coin falls
-//                   out of it onto the grass with everybody else's, as whoever looks behind them sees. What is there may be taken; the bar comes down again.
-//                   The Crown's patrol walks this road and does not pay. It never did (docs/lore_canon.md: the Crown's roads, the Crown's tolls)
+// Two of the four small things on the Deepwood's road (Session 3870; world/roadside.js). The toll before them is roadside-toll.js, and the purse after
+// them roadside-purse.js (Session 3899). In the order one meets them from the vale:
 //   the goat        on a rock, with three wolves sitting under it. Rid of them it comes down, goes where it was going, and stands on what was dropped there
 //   the lamps       nine on posts, down six hundred metres of wood with nothing else in it; dead, because the first is off its hook. Hung up and lit after dark it
 //                   lights the next, and that the next, to the end. They are lit every night from then on
@@ -18,51 +16,6 @@ import { rng } from '../core/util.js';
 import { near, night, road, stretch, toward } from './roadside.js';
 
 const WOOD = 0x5f4c36, DARK = 0x43362a, IRON = 0x3a3c40, ROPE = 0x9a8460, STONE = 0x77736a;
-
-/* ---- the toll */
-export const TOLL = { x: 161.9, z: 199.8, half: 2.7, high: 1.02, took: 9 };
-road({ id: 'toll', region: 'deepwood', at: [TOLL.x, TOLL.z], build(K) {
-  const q = stretch('deepwood', 'main', 167.9, 223.9, 157.1, 173.7).at(25), T = TOLL, yaw = Math.atan2(-q.rz, q.rx), M = K.M(2);
-  const side = (k, on = 0) => [q.x + q.rx * k + q.ux * on, q.z + q.rz * k + q.uz * on], [ax, az] = side(-T.half), [bx, bz] = side(T.half), ay = K.y(ax, az), by = K.y(bx, bz), top = Math.max(ay, by, K.y(q.x, q.z)) + T.high;
-  /* the post it turns on, the post it rests on, a stone hung on its short end */
-  M.at(ax, ay, az, yaw).ink(WOOD, SURF.wood).box(0, 0.55, -0.16, 0.09, 0.95, 0.07).box(0, 0.55, 0.16, 0.09, 0.95, 0.07);
-  M.at(bx, by, bz, yaw).ink(WOOD, SURF.wood).box(0, 0.3, 0, 0.1, top - by - 0.36, 0.1).box(0, top - by, -0.13, 0.05, 0.14, 0.04).box(0, top - by, 0.13, 0.05, 0.14, 0.04);
-  K.Z.circle(ax, az, 0.24, ay - 1, ay + 1.5); K.Z.circle(bx, bz, 0.16, by - 1, top);
-  /* the box, on a post of its own by the way in: iron-bound, a crown on its face and a slot in its lid, and at its back nothing at all */
-  const [cx, cz] = side(T.half + 0.2, -1.15), cy = K.y(cx, cz), face = Math.atan2(-q.rx * 0.35 - q.ux, -q.rz * 0.35 - q.uz); K.Z.box(cx, cz, 0.3, 0.24, face, cy - 1, cy + 1.45);
-  M.at(cx, cy, cz, face).ink(WOOD, SURF.wood).box(0, 0.35, 0, 0.09, 0.5, 0.09).box(0, 0.86, 0, 0.28, 0.025, 0.2).box(-0.26, 1.1, 0, 0.025, 0.24, 0.2).box(0.26, 1.1, 0, 0.025, 0.24, 0.2).box(0, 1.1, 0.19, 0.28, 0.24, 0.02);
-  M.box(-0.16, 1.36, 0, 0.13, 0.025, 0.22).box(0.16, 1.36, 0, 0.13, 0.025, 0.22).box(0, 1.36, 0.14, 0.05, 0.025, 0.08).box(0, 1.36, -0.14, 0.05, 0.025, 0.08);
-  M.ink(IRON, SURF.plain).box(-0.2, 1.1, 0.215, 0.025, 0.25, 0.008).box(0.2, 1.1, 0.215, 0.025, 0.25, 0.008);
-  M.ink(0xc9a03a, SURF.plain).box(0, 1.04, 0.216, 0.1, 0.022, 0.008); for (const i of [-1, 0, 1]) M.box(i * 0.08, 1.11, 0.216, 0.014, i ? 0.05 : 0.075, 0.008);
-  K.still(M);
-  /* the bar: from its hinge out over the road, barred red and white */
-  const B = K.M(3), N = 9, len = T.half * 2 + 0.25; for (let i = 0; i < N; i++) B.ink(i % 2 ? 0xd8d2c0 : 0x9c2f26, SURF.wood).box((i + 0.5) * len / N, 0, 0, len / N / 2 + 0.002, 0.055 - i * 0.002, 0.05);
-  B.ink(WOOD, SURF.wood).box(-0.42, 0, 0, 0.42, 0.075, 0.065).ink(STONE, SURF.stone).box(-0.72, -0.2, 0, 0.19, 0.17, 0.14);
-  const bar = K.live(B, ax, top, az, yaw), solid = K.Z.box((ax + bx) / 2, (az + bz) / 2, T.half, 0.1, yaw, Math.min(ay, by) - 0.4, top + 0.1);
-  /* what has been paid, behind the box, where it fell */
-  const [hx, hz] = [cx - Math.sin(face) * 0.62, cz - Math.cos(face) * 0.62], hy = K.y(hx, hz), H = K.M(4), R = rng('rs:toll'), heap = [];
-  for (let i = 0; i < 64; i++) { const a = R.range(0, 6.28), r = Math.sqrt(R()) * 0.42, k = 1 - r / 0.42; H.at(Math.cos(a) * r, 0.02 + k * 0.17 * R(), Math.sin(a) * r, R.range(0, 6)).ink([0xc9a03a, 0xb48a2c, 0xd9b95a][i % 3], SURF.plain).drum(0, 0, 0, 0.032, 0.032, 0.009, 7); }
-  H.at(0, 0, 0).ink(0xb48a2c, SURF.plain).drum(0, -0.05, 0, 0.36, 0.05, 0.17, 9);
-  heap.push(K.live(H, hx, hy, hz)); const few = K.M(5); few.ink(0xd9b95a, SURF.plain); for (let i = 0; i < 3; i++) few.at(R.range(-0.15, 0.15), 0.01, R.range(-0.15, 0.15)).drum(0, 0, 0, 0.034, 0.034, 0.01, 7); heap.push(K.live(few, hx, hy, hz)); 
-  const C = K.M(6); C.ink(0xe2bf55, SURF.plain).drum(0, 0, 0, 0.035, 0.035, 0.01, 8); const coin = K.live(C, hx, hy, hz); coin.visible = false; let fall = -9, k = 0, v = 0;
-  const open = () => !!K.is('up'), show = () => { heap[0].visible = !K.is('took'); heap[1].visible = !!K.is('took') && !!K.is('up'); };
-  K.spot({ id: 'pay', x: cx, z: cz, y: cy, r: 2.3, label: 'Pay the toll (1 gold)', when: () => !open(), act() {
-    if (!pay(1)) { G.emit('note', 'You have no gold.'); say('deny'); return; }
-    fall = G.t; K.set('up'); } });
-  K.spot({ id: 'heap', x: hx, z: hz, y: hy, r: 1.5, label: 'Take the coins', when: () => !K.is('took') && G.t - fall > 1.2, act() { K.set('took'); earn(TOLL.took); K.set('up', false); show(); } });
-  return {
-    bar, solid, open, box: [cx, cz], heap: [hx, hz],
-    sync() { fall = -9; k = open() ? 1 : 0; v = 0; show(); coin.visible = false; },
-    tick(dt) {
-      /* the coin: out of the open back and down onto the rest; and only then the bar */
-      const u = G.t - fall; coin.visible = u < 0.75 && u > 0; if (coin.visible) { const w = Math.min(1, u / 0.5); coin.position.set(hx + Math.sin(face) * 0.5 * (1 - w), hy + 0.06 + 0.9 * (1 - w * w), hz + Math.cos(face) * 0.5 * (1 - w)); coin.rotation.x = u * 19; }
-      if (u > 0.5 && u - dt <= 0.5) { K.say('coin', hx, hy, hz, 0.9); K.burst(hx, hy + 0.15, hz, [1.6, 1.25, 0.5], 7, 1.3, 0.035); show(); }
-      const P = patrolAt('deepwood', S.w.day, G.sky.hour), crown = !G.patrolOff && Math.hypot(P.x - q.x, P.z - q.z) < 6, want = (open() && u > 1) || crown ? 1 : 0;
-      if (want ? k < 1 : k > 0) { if (v === 0) K.say('timber_groan', ax, top, az, 0.5); v = want ? Math.min(0.75, v + dt * 1.2) : v - dt * 2.4; k += v * dt; if (k >= 1) { k = 1; v = 0; } if (k <= 0) { k = 0; v = 0; K.say('bar_drawn', bx, top, bz, 0.8); } }
-      bar.rotation.z = k * 1.24; solid.dead = k > 0.25;
-    },
-  };
-} });
 
 /* ---- the goat on the rock */
 export const ROCK = { x: 123.5, z: 90.8, high: 2.55, wolves: [[-3.6, 1.6], [1.2, 4.1], [3.9, -1.2]], to: [135.5, 99.5] };
