@@ -150,6 +150,8 @@ export const ITEMS = {
   blue_glass: { name: 'Aurennais Glass', type: 'misc', value: 42, desc: 'A small footed cup, blue as deep water. Hold it up and the light comes through it in rings.' },
   indigo: { name: 'Cake of Indigo', type: 'misc', value: 26, desc: 'Pressed hard and stamped with a maker’s mark. It will do forty coats, and your hands.' },
   glazed_tile: { name: 'Glazed Tile', type: 'misc', value: 14, desc: 'White, with a blue star. One of a wall of them, somewhere.' },
+  /* what Orla ladles out, one bowl a day (Session 3944; world/orla.js). `warm`: for so many seconds after it the sea takes less of you (actors/player.js, game/diving.js) */
+  orla_soup: { name: 'Orla’s Soup', type: 'food', heal: 45, warm: 240, rare: 1, value: 4, desc: 'Kale, limpets, and something that was once a carrot. It has been on the fire for thirty years, and it is still hot.' },
   honey: { name: 'Crock of Honey', type: 'food', heal: 24, value: 9, desc: 'Heather honey from the Gatelands’ hives, dark, with wax on the top of it.' },
   fleece: { name: 'Fleece', type: 'misc', value: 12, desc: 'A whole one, washed and rolled. It is heavier than it looks.' },
   raw_amber: { name: 'Raw Amber', type: 'misc', value: 38, desc: 'As the sea left it on a beach of the Mark: a dull crust, and a fire inside.' },
@@ -270,9 +272,10 @@ export const LOOKS = [
   ['hair', 'Hair', [['short', 'Short', { hairStyle: 'short' }], ['long', 'Long', { hairStyle: 'long' }], ['tail', 'Tied back', { hairStyle: 'tail' }], ['bun', 'Knotted up', { hairStyle: 'bun' }], ['bald', 'Shaved', { hairStyle: 'bald' }]]],
   ['tint', 'Hair colour', [['black', '', { hair: 0x15110f }], ['dark', '', { hair: 0x2a1c14 }], ['brown', '', { hair: 0x4d311d }], ['auburn', '', { hair: 0x6e351b }], ['red', '', { hair: 0x8f4420 }], ['straw', '', { hair: 0x8f7848 }], ['grey', '', { hair: 0x858380 }], ['white', '', { hair: 0xd4d0c8 }]]],
   ['beard', 'Beard', [['none', 'None', {}], ['short', 'Short', { beard: 1 }], ['full', 'Full', { beard: 1, beardFull: true }]]],
+  ['voice', 'Voice', [['man', 'A man’s', {}], ['woman', 'A woman’s', {}]]],   /* whose cries are yours (core/voicelist.js; Session 3935) */
   ['build', 'Build', [['slight', 'Slight', { bulk: 0.9, shoulders: 0.94 }], ['middling', 'Middling', {}], ['broad', 'Broad', { bulk: 1.12, shoulders: 1.07 }]]],
 ];
-export const PLAIN = { skin: 'fair', hair: 'short', tint: 'dark', beard: 'none', build: 'middling' };
+export const PLAIN = { skin: 'fair', hair: 'short', tint: 'dark', beard: 'none', voice: 'man', build: 'middling' };
 // a look with every row answered: what was asked for where that is one of the row's ids, and the plain one where it is not
 export const lookOf = (look) => Object.fromEntries(LOOKS.map(([k, , list]) => [k, look && list.some((q) => q[0] === look[k]) ? look[k] : PLAIN[k]]));
 /* what a look lays on a body's spec, under what is worn (recalc, below). A beard is the hair's colour */
@@ -304,6 +307,7 @@ const fresh = (make = {}) => {
       skills: Object.fromEntries(ids.map((k) => [k, [maj.includes(k) ? START.major : START.minor, 0]])),
       gold: under ? 0 : 12, laidBy: null /* the shield a torch took the place of */, inv: [...LAID[laid].inv.map((q) => [...q]), ['travel_clothes', 1], ...(under ? [] : [['bread', 2]]), ...(past ? [['leather_cap', 1]] : [])], equip: { weapon: LAID[laid].weapon, shield: null, body: 'travel_clothes', head: null, hands: null, legs: null, charm: null, cloak: null /* (a new character has none: the first is found; Session 3640) */ },
       been: ['vale'],   /* the regions you have set foot in, whose maps the book holds (`setFoot`; Session 3492) */
+      stranger: {} /* who comes after a great gate's seal, and what you answered him there, by the gate's school (game/gatetalk.js; Session 3932) */,
       spell: null, hp: 100, flasks: 3, brew: [], brewed: [], brewPaid: [], brewFresh: [] /* (the last two: what this fill of the flask has been paid for, and what the next rest need not charge; Session 3467) */ /* the effects chosen for the flask, and those its drinks hold now (game/brew.js; Sessions 3458 and 3461) */, journal: [], seen: { people: {}, places: {} } /* when each person was first met and each place first found (game/journal.js; Session 3594) */, quests: {}, met: {}, sit: {} /* what the four by the old stones have said and been given (game/sitters.js; Session 3830) */, kills: 0, deaths: 0, read: {}, warm: {},
       /* who walks beside you: a companion's id (actors/ally.js, `WHO`), or null for alone. The character's, as who you
          travel with is yours and not the place's. Nothing in the game sets it yet but a jump-in (backlog 4.8) */
@@ -324,7 +328,8 @@ const fresh = (make = {}) => {
     },
     /* `seed`: the world's own number, given as it begins (game/play.js, `startNew`) and never changed: what differs from
        one telling to the next is rolled from it and a place's id (game/mimics.js; Session 3435). 0 for a world from before it */
-    w: { seed: Number.isFinite(make.seed) ? make.seed >>> 0 : 0, day: 1, hour: 8.6, corrupt: 0, flags: {}, taken: {}, dead: {}, zone: under ? 'crypt' : 'vale', x: null, z: null, y: null /* the height you stood at (Session 3497); null in a save from before it, which loads as it always did */, yaw: 0, restAt: 'crypt', sigil: null, drops: [], rents: {}, stores: {} /* a rented room's rent and its chest, each by the room's id (game/lodging.js; Session 3599) */, horse: null /* where your horse stands: { zone, x, y, z, yaw } (`standHorse`; Session 3578) */, wick: null /* what you told Hearthwick's stablemaster: { said, day, hour, north } (`tellWat`, game/wick.js; Session 3901) */,
+    w: { seed: Number.isFinite(make.seed) ? make.seed >>> 0 : 0, day: 1, hour: 8.6, corrupt: 0, flags: {}, taken: {}, dead: {}, zone: under ? 'crypt' : 'vale', x: null, z: null, y: null /* the height you stood at (Session 3497); null in a save from before it, which loads as it always did */, yaw: 0, restAt: 'crypt', sigil: null, gates: {} /* what was done at each great gate's seal, 'mend' or 'take', by its school (`setGate`, game/sealgates.js; Session 3932) */, drops: [], rents: {}, stores: {} /* a rented room's rent and its chest, each by the room's id (game/lodging.js; Session 3599) */, horse: null /* where your horse stands: { zone, x, y, z, yaw } (`standHorse`; Session 3578) */, wick: null /* what you told Hearthwick's stablemaster: { said, day, hour, north } (`tellWat`, game/wick.js; Session 3901) */,
+      trade: {} /* what each buyer has had of the goods it wants: { '<place>:<thing>': [day, how many] } (`soldWare`, game/wares.js; Session 3937) */,
       waits: null /* where the one who walks with you was told to wait, or null while they walk: { who, zone, x, y, z, yaw } (`setWait`; Session 3769) */,
       challenge: Number.isInteger(make.challenge) && make.challenge >= 0 && make.challenge < 5 ? make.challenge : 2 /* how hard blows land, 0 to 4 (game/challenge.js, `setChallenge`; Session 3598) */, wrote: 0 /* when this row was last written, by the player's own clock: which save is the newest (game/save.js) */ },
   };
@@ -371,6 +376,8 @@ export function cure() { if (!(S.c.poison > 0)) return false; S.c.poison = 0; G.
 /* a region you have set foot in: its map is in your book from then on (ui/panels.js, the map; Session 3492) */
 export function setFoot(id) { const b = S.c.been || (S.c.been = ['vale']); if (!id || b.includes(id)) return false; b.push(id); return true; }
 /* a place out at sea drawn on the chart (1), or named on it too (2), and where it lay then (ui/seachart-ink.js; Session 3858) */
+/* what a place has had of a thing it wants, and since which day (game/wares.js; Session 3937) */
+export function soldWare(key, day, n) { (S.w.trade || (S.w.trade = {}))[key] = [day, n]; }
 export function chartMark(id, k, x, z) { (S.w.chart || (S.w.chart = {}))[id] = [k, Math.round(x), Math.round(z)]; G.emit('chart', id, k); }
 export function setFlag(k, v = true) { if (S.w.flags[k] !== v) { S.w.flags[k] = v; G.emit('flag', k, v); } }
 /* one of the three powers, learnt: 'swift', 'leap' or 'glide' (kept on the character as `S.c.<power>`; Session 3421, the
@@ -514,7 +521,7 @@ export function refill(n = 1) { const p = G.player, k = p ? Math.min(n, p.flaskM
    own rule (`G.enemyNear`, game/play.js) */
 export function cannot(id) {
   const it = ITEMS[id], p = G.player; if (!it || !p) return null;
-  if (it.type === 'food' && it.heal) return p.hp >= p.hpMax ? 'You are not hurt.' : p.mend ? 'You are still mending from the last meal.' : null;
+  if (it.type === 'food' && it.heal) return p.hp >= p.hpMax && !it.warm ? 'You are not hurt.' : p.mend ? 'You are still mending from the last meal.' : null;
   return null;
 }
 export function useItem(id) {
@@ -522,6 +529,7 @@ export function useItem(id) {
   if (it.type === 'potion' || it.type === 'food') {
     const why = cannot(id); if (why) { G.emit('note', why); say('deny'); return false; }
     /* food begins to mend; nothing here gives health at once */
+    if (it.warm) p.warm = it.warm;
     if (it.heal) p.mend = { left: it.heal, rate: it.heal / MEND.secs, at: p.hp };
     if (it.stam) p.stam = Math.min(p.stamMax, p.stam + it.stam);
     if (!it.heal && !it.stam) return false;   /* an ingredient: nothing to drink (Session 3458) */

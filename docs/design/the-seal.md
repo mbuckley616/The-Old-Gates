@@ -1,7 +1,9 @@
 # The seal at the end of a great gate
 
-*Session 3913, 28 Dec 2026. A proposal, with a trial of it in the Wind gate: `?jump=gate-seal`. The gate in the game is
-unchanged until Michael has seen it. Nothing here is the story until he says so.*
+*Sessions 3913 and 3932, 28 Dec 2026. In the game since 3932, at the end of the Wind gate, in New Game and on the older road:
+`?jump=gate-seal`. Michael's answer to the first of it (#3486): "Yes, all six. Each with its own element." He also said
+which was the good choice had not been clear, that Varek should come whichever is done, and that he should talk. The words
+on the screen, the journal's lines and everything Varek says are drafts until he passes them.*
 
 **What it is.** The machine a gate was built to house: a tall split stone with a great wheel of rings about its head, and
 the gate's own power running through it. Whoever puts a hand to it is given some of that power.
@@ -12,15 +14,17 @@ even and crowded, and its light does not. Where a bar touches a ring, the ring h
 
 ## The two things one can do
 
-| | Draw out the dark stone (hold E) | Draw out the light (hold F) |
+| | Mend the seal (hold E) | Tear its light out for yourself (hold F) |
 |---|---|---|
+| **Written under it** | *It gives you its power. The land heals.* | *A stronger power. The land sickens.* |
+| **Under your hand** | The seal eases, light comes back along the rings, a chord goes up a note at a time. | The rings shudder, the light stammers, the stone cries out, the view shakes and the colour goes. |
 | **At once** | The rings swing free, the wind goes through the hall, the writing stays lit. You have the gate's power. | The rings die one by one, the hall goes dark. You have the gate's power, and **more of it**. |
 | **Soon** | The land round the gate settles: fewer dead on its roads. Whoever did this knows someone is undoing it. | The land sours, and is worse to cross. Nothing else in the gate will ever trouble you again. |
 | **At the end** | This gate is a working part of whatever is decided there. | This gate is in you, and what is decided there is decided partly with you. |
 
 Why each tempts: the first leaves something beautiful working, and costs you the stronger power. The second is simply
-better in a fight, for as long as you look only at the fight. The words on the screen say what the hands do, never
-which is kind. *At the end* is a direction, not a claim: how the endings use it is his and the writers' room's.
+better in a fight, for as long as you look only at the fight. Which is right and which is wrong is plain before either is
+done (his note): the words say what you get and what it costs, and the stone says the rest. *At the end* is a direction, not a claim: how the endings use it is his and the writers' room's.
 
 **How it is put.** No box and no list. Each is a key held down for two and a half seconds, and the seal begins to do
 the thing while you hold it: the wedge slides and the wind rises, or the rings go dark and the air dies. Let go and it
@@ -61,24 +65,62 @@ The figure is nearer each time: the far end of the hall at the first, close enou
 
 ## The moment
 
-| | Seconds | What is seen | Why |
-|---|---|---|---|
-| 1 | 0–4 | your hand; the writing comes out of the stone and over you | it is your doing |
-| 2 | 4–9 | far back and low: all the light runs in to the middle, and down to you | how small you are |
-| 3 | 9–13 | the great hall from its roof, lighting from end to end | the scale of it, once |
-| 4 | 13–18 | no stone at all, only what it is written in; and a man with nothing written on him, who turns round | what a touch shows |
-| 5 | 18–24 | from behind the wheel: it goes free, or it goes dark | what you did |
-| 6 | 24–28 | your face, and the power in your hand | yours now |
+| | Mended | Taken | What is seen mended | What is seen taken |
+|---|---|---|---|---|
+| 1 | 0–4 | 0–4 | your hand; the writing comes out of the stone and over you | the same, stammering, and the colour goes |
+| 2 | 4–9 | 4–9 | far back and low: the light runs in to the middle, and down to you | it is dragged down in handfuls, and the seal cries out |
+| 3 | 9–13 | 9–13 | the great hall from its roof, lighting from end to end | the hall's light hauled in from its far end, in jerks; dark behind it |
+| 4 | 13–18 | 13–18 | only what the stone is written in, and a man with nothing written on him, who turns round | the same |
+| 5 | 18–24 | 18–22 | from behind the wheel: it goes free | it sags, and goes dark |
+| 6 | | 22–27 | | the valley outside, in colour, going grey as you look |
+| 7 | 24–28 | 27–30 | your face, at ease, and the power in your hand | your face, which is not, and the power in your hand |
 
 It is the only place in the game where the view leaves the player's hand. It is given back facing the way out. Nothing
 can hurt you in it. What the gate gives is saved in its first instant. Seen once, it can be passed over by holding E.
 
 **What is heard.** The wind stops: that is the loudest thing in it. Then the wind's own piece (Session 3915), whose
 great stroke falls as the hall lights; the wind crossing the hall; near silence, and one low knock as he turns.
+Taken, the same piece is played wrong (`wind-taken.mp3`): out of tune with itself, thinned, and one line left that breaks off.
 
-**Words on the screen, all drafts:** *Draw out the dark stone* · *Draw out the light* · *Give the light back* · *Hold to
-pass over* · *The keeper stands between you and the seal.* Michael's own text for the ring ("Strokes
-have been lengthened since…") is not shown in the trial and not changed. It would sit well in the journal.
+**Words on the screen, all drafts:** the two of the table above; *Give the light back* (*Your power weakens. The land heals.*);
+*Tear its light out for yourself* after mending (*Your power grows. The land sickens.*); *Hold to pass over*; *The keeper stands
+between you and the seal.* Michael's own text for the ring ("Strokes have been lengthened since…") is not shown at a
+great gate now, and not changed. It is still the small gate's.
+
+## The man who is standing there
+
+When you have your view and your hands back he is in front of you, where the touch showed him. Until he has been heard
+the seal offers nothing more, and a save made then finds him still there. He talks when you speak to him, when you walk
+past him (he is in front of you again), or when you swing at him: your weapon is in his hand, he reads it, and gives it
+back. That is all that is ever said about fighting him. He never gives his name; the page calls him *The stranger*.
+
+Mended, he is put out and hides it, and tries to turn you. Taken, he is pleased, and wants more. Either way he has not seen
+this in two hundred years and is more interested in you than in the gate. He goes as the touch showed him: for a second
+all the place is writing but him, and then he is not in it. Go back and change what you did, and he comes once more, with
+one line. After that he does not come.
+
+His words are `docs/story/talk/draft-varek-gate.json`, which Michael changes on his Dialog tab, and `src/game/varek-gate-words.js`,
+which the game reads; the `jumps` suite holds one to the other. What you answered is kept (`S.c.stranger`) for the later talk of
+`docs/story/varek-first-meeting.md`, whose lines and question are not used here.
+
+## What a new gate must hand over
+
+What is shared needs no change in kind: the holds, the clock of the moment, who comes, how he goes, what is saved. A gate brings:
+
+| | Where | What |
+|---|---|---|
+| 1 | a row of `GATES`, `game/sealgates.js` | `id` (its school), `zone`, `element`; `down()`, whether its keeper is dead; `quest()` and `log`, its journal lines (`mend`, `take`, `back`); `done(how)`, what the story hangs on it at once; `owed()` and `pay()`, what is said and paid after he has gone |
+| 2 | its seal, a module with the shape of `world/gateseal.js` | the stone and the wheel in its own stone; `Seal.s` answers `mend`, `take`, `pull`, `sag`, `free`, `lit`; the wheel's own way of being free; `SEAL`, where it stands |
+| 3 | its hall, `world/gateawake.js` for the wind | what the place is once it is mended |
+| 4 | its views | `CUTS`: the hall's one shot, and `OUT`, the land outside from where its gate can be seen |
+| 5 | its element in the air | the wind's streaks and dust in `air()` (`game/sealmoment.js`) become a wave, heat, weight, by the table above |
+| 6 | its music | `<element>-great.mp3` is there for each; `<element>-taken.mp3` is made by `tools/elementpieces.py --sour=<element>`. Without one the great piece is played slow and low |
+| 7 | its spell | a row in `game/gatecast.js`, answered by `G.gateGives(id, how)` |
+| 8 | his talk | a file of words, its page in `docs/story/talk/`, and `Stranger.add(id, { words, zone, at, yaw, past })` (`game/gatetalk.js`). He knows you by the second: it should read what you answered at the last |
+
+Only the wind's seal is built, so `game/sealmoment.js` still names its own seal, views and air directly (`Seal`, `CUTS`, `OUT`,
+`air`) and has one gate, `Sealing.gate`. The second gate's session moves those four onto the row as it builds its own:
+they are the only lines that know which gate it is.
 
 **Open.** How this sits with Bram's hammer and the lock, which also act on a great gate. And how the taken power
 should differ: for now, arrows hung in the air drop where the gate was mended, and fly back where it was taken (Session 3912).

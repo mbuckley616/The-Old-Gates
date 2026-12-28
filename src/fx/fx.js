@@ -92,7 +92,7 @@ export class FX {
     m.material.color.multiplyScalar(2.2); m.position.set(x, y + 0.08, z); this.scene.add(m); this.rings.push({ m, t: 0, r, dur });
     for (let i = 0; i < 30; i++) { const a = Math.random() * 6.283, d = Math.random() * r * 0.8; this.soft.emit(x + Math.cos(a) * d, y + 0.1, z + Math.sin(a) * d, Math.cos(a) * 3, 1 + Math.random() * 2, Math.sin(a) * 3, 0.9, 0.3, 0.5, 0.48, 0.45, 0.6, 1.5, 2, 1.2); }
   }
-  number(p, v, kind) { const n = this.nums[this.ni]; this.ni = (this.ni + 1) % this.nums.length; n.p.copy(p); n.p.y += 0.4; n.t = 0.9; n.vy = 1.5; n.e.textContent = v; n.e.className = 'num ' + kind; n.e.style.opacity = 1; n.off = rnd(14); }
+  number(p, v, kind) { const n = this.nums[this.ni]; this.ni = (this.ni + 1) % this.nums.length; n.p.copy(p); n.p.y += kind === 'head' ? 1 : 0.4; /* (a headshot's over the health bar, not under it) */ n.t = 0.9; n.vy = 1.5; n.e.textContent = v; n.e.className = 'num ' + kind; n.e.style.opacity = 1; n.off = rnd(14); }
   // a thrown word of power; onHit(target|null, position)
   bolt(from, dir, speed, color, hit) { this.bolts.push({ p: from.clone(), d: dir.clone(), sp: speed, c: color, hit, t: 0 }); }
   // a dart in flight leaves its light behind it (game/shots.js), and a staff's head holds a mote of it while a cast gathers

@@ -54,10 +54,12 @@ export function aimPoint(out) {
     const x = f.pos.x - o.x, y = f.pos.y + f.height / 2 - o.y, z = f.pos.z - o.z, k = x * d.x + y * d.y + z * d.z, r = f.radius + f.height + 0.5; if (k > -r && k < SIGHT.most + r && x * x + y * y + z * z - k * k < r * r) near.push(f);
   }
   const inside = (f, t) => { const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t; return f.within ? f.within(x, y, z, 0.1) : (f.pos.x - x) ** 2 + (f.pos.z - z) ** 2 < (f.radius + 0.12) ** 2 && y > f.pos.y - 0.1 && y < f.pos.y + f.height + 0.12; };
+  /* a head the line goes through: the point is in it, and not in the middle of the body behind it; and one that stands out before its body (a wolf's) counts (Session 3956) */
+  const H = G.heads, heads = new Map(); if (H) for (const f of near) { const a = H.line(f, o, d, SIGHT.most); if (a >= 0) heads.set(f, [a, H.out]); }
   const wall = (t) => Z.blocked(o.x + d.x * t, o.y + d.y * t, o.z + d.z * t, 0.04);
   for (let t = Math.hypot(o.x - p.pos.x, o.z - p.pos.z) + 0.7; t < SIGHT.most; t += step) {
     if (wall(t)) { let lo = t - step, hi = t; for (let i = 0; i < 5; i++) { const m = (lo + hi) / 2; if (wall(m)) hi = m; else lo = m; } at = hi; break; }
-    const f = near.find((q) => inside(q, t)); if (!f) continue;
+    const f = near.find((q) => inside(q, t) || (heads.has(q) && t >= heads.get(q)[0])); if (!f) continue; if (heads.has(f)) { const [a, b] = heads.get(f); at = (a + b) / 2; Aim.on = f; break; }
     let e = t; if (f.within) e = t + 0.2; else while (e < t + 3 && inside(f, e + step)) e += step; at = (t + e) / 2; Aim.on = f; break;
   }
   return out.set(o.x + d.x * at, o.y + d.y * at, o.z + d.z * at);

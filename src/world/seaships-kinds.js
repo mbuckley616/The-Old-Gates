@@ -34,6 +34,9 @@ const arc = (L, g, x, y, r0, r1, a0, a1, hex, n = 26) => { for (let i = 0; i < n
 /* a square of other cloth, in small pieces so that it lies as the canvas does */
 const patch = (L, a, b, c, d, hex, n = 5) => { for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const u = lerp(a, c, i / n), w = lerp(a, c, (i + 1) / n), v = lerp(b, d, j / n), z = lerp(b, d, (j + 1) / n); L([[u, v], [w, v], [w, z], [u, z]], hex); } };
 
+/* where along a trader her plank lands, by her people (world/seaships-trade.js): a stretch of her rail with no shroud and no rung in it, the plank's whole width (Session 3937) */
+export const GATE = { aurenne: -3.1, gate: 2.14 };
+
 /* ---------------- the Gatelands' trader ---------------- */
 const T = new Shape({ len: 27, beam: 10, fine: 3.2, full: 0.5, aft: 0.34, tuck: 2.4, keel: 2.7, rake: 1.2, over: 0.5,
   side: (t) => 3.7 + 0.35 * t * t + 1.35 * step(-t, 0.62, 0.05) + 2.5 * step(t, 0.42, 0.04) + (t < 0 ? 0.7 * Math.pow(-t, 4) : 0.35 * t * t), base: (t) => 3.7 + 1.2 * t * t,
@@ -49,7 +52,7 @@ const gateTrader = () => ({ S: make('sea-trader-gate', T, { near: 190, draw(m, H
   for (let i = -3; i <= 3; i++) m.ink(0x6b4a2c, WD).box(i * 0.95, F + 1.3, zf - 0.02, 0.3, 0.28, 0.09); m.ink(0x4a3320, WD).box(0, F + 1.02, zf - 0.02, 3.4, 0.06, 0.1); if (b) b.box(-1, zf - 0.02, 2.4, 0.1, 0, F, F + 1.5).soft = true; for (const x of [-3.2, -1.6, 0, 1.35]) m.ink(0x4a3320, WD).box(x, F + 0.5, zf - 0.02, 0.06, 0.5, 0.06);
   m.ink(0x3a2818, WD).box(0, W + 0.98, zq - 0.04, 0.56, 0.98, 0.06); if (m.fine) m.ink(0x6d4c2c, WD).box(0, W + 0.95, zq - 0.11, 0.47, 0.9, 0.02); for (const e of [-1, 1]) m.ink(0xffc766, SURF.window, 0).box(e * 1.35, W + 1.4, zq - 0.05, 0.24, 0.28, 0.04);
   /* a step inside her rail on either side, where her plank lands (world/seaships-trade.js; Session 3910) */
-  for (const e of [-1, 1]) { const x = e * (H.half(1.4 / H.L) - 0.8); m.ink(0x9a7c52, WD, 0.1).box(x, W + 0.47, 1.4, 0.34, 0.03, 0.55).box(x, W + 0.22, 1.4, 0.3, 0.22, 0.48); if (b) b.floor(x, 1.4, 0.34, 0.55, 0, W + 0.5); /* (a floor and no box: one steps up on to it) */ }
+  for (const e of [-1, 1]) { const g = GATE.gate, x = e * (H.half(g / H.L) - 0.8); m.ink(0x9a7c52, WD, 0.1).box(x, W + 0.47, g, 0.34, 0.03, 0.55).box(x, W + 0.22, g, 0.3, 0.22, 0.48); if (b) b.floor(x, g, 0.34, 0.55, 0, W + 0.5); /* (a floor and no box: one steps up on to it) */ }
   /* what she carries: heaps of it, and all of it to be climbed on; and her hatch amidships kept clear, a plain cloth over it, for what she sells */
   m.ink(0x4a3320, WD).box(0, W + 0.2, 1.4, 1.25, 0.2, 1.4); stand(b, 0, 1.4, 1.25, 1.4, 0, W, W + 0.42); m.ink(0x8f8766, CL, 0.08).box(0, W + 0.41, 1.4, 1.3, 0.02, 1.3);
   bale(m, b, -0.9, W, -6.0, 0.72, 0.42, 0.62, 0.05, 0xb9a47a); bale(m, b, 0.7, W, -6.0, 0.7, 0.42, 0.62, -0.06, 0x9c6f56); bale(m, b, -0.1, W + 0.84, -6.0, 0.85, 0.4, 0.6, 0.1, 0xa8926a);
@@ -146,7 +149,7 @@ const aurenneTrader = () => ({ S: make('sea-trader-aurenne', A, { near: 210, dra
   white(m, b, -2.45, 2.45, zq + 0.08, Q); white(m, b, -2.1, 2.1, zu + 0.08, U); white(m, b, -1.5, 3.2, zf - 0.08, F);
   /* the cabin's doors, painted, and lit panes beside them; and a band of glazed tile over both */
   for (const [y, z, w] of [[W, zq, 2.3], [Q, zu, 2.0]]) { m.ink(0x23507f, WD).box(0, y + 0.95, z - 0.05, 0.6, 0.95, 0.05); m.ink(GILT, SURF.gilt).box(0, y + 1.78, z - 0.09, 0.66, 0.05, 0.04); if (m.fine) m.ink(GILT, SURF.gilt).drum(0.42, y + 0.9, z - 0.14, 0.04, 0.04, 0.08, 6); for (const e of [-1, 1]) { m.ink(0xffc766, SURF.window, 0).box(e * (w - 0.75), y + 1.3, z - 0.05, 0.24, 0.36, 0.04); if (m.fine) m.ink(0xe4dac3, WD).box(e * (w - 0.75), y + 1.3, z - 0.1, 0.025, 0.36, 0.02); } if (m.fine) for (let i = -11; i <= 11; i++) m.ink(i % 2 ? 0x2b6ea6 : 0xdfe6e4, SURF.gilt, 0.05).box(i * 0.19, y + 1.86 + 0.02, z - 0.03, 0.085, 0.085, 0.05); }
-  for (const e of [-1, 1]) { const x = e * (H.half(-3.1 / H.L) - 0.8); m.ink(0xb59868, WD, 0.1).box(x, W + 0.47, -3.1, 0.34, 0.03, 0.55).ink(0xe4dac3, WD, 0.05).box(x, W + 0.22, -3.1, 0.3, 0.22, 0.48); if (b) b.floor(x, -3.1, 0.34, 0.55, 0, W + 0.5); /* (a floor and no box: one steps up on to it) */ }
+  for (const e of [-1, 1]) { const g = GATE.aurenne, x = e * (H.half(g / H.L) - 0.8); m.ink(0xb59868, WD, 0.1).box(x, W + 0.47, g, 0.34, 0.03, 0.55).ink(0xe4dac3, WD, 0.05).box(x, W + 0.22, g, 0.3, 0.22, 0.48); if (b) b.floor(x, g, 0.34, 0.55, 0, W + 0.5); /* (a floor and no box: one steps up on to it) */ }
   /* what she carries: jars in a rack, bales of dyed cloth, glass in straw; the hatch is where it is shown and sold */
   m.ink(0x5c4328, WD).box(0, W + 0.2, -3.1, 1.25, 0.2, 1.7); stand(b, 0, -3.1, 1.25, 1.7, 0, W, W + 0.42); m.ink(0x2b5f99, CL, 0.05).box(0, W + 0.41, -3.1, 1.3, 0.02, 1.5); m.ink(GILT, CL, 0.05); for (const e of [-1, 1]) m.box(e * 1.2, W + 0.42, -3.1, 0.06, 0.02, 1.5);
   for (let i = 0; i < 5; i++) jar(m, b, -4.0 + (i % 2) * 0.45, W, -0.5 + i * 0.52, [0xb06a3e, 0x9c5a34, 0xc07a48][i % 3], 1.1);
@@ -217,7 +220,7 @@ export function berth(what, people, n = 0) {
   const builds = S.builds.map((g) => { const h = new THREE.Group(); h.matrixAutoUpdate = false; for (const m of g.children) h.add(hang(m)); root.add(h); return h; });
   const deck = new Deck(`sea:ship:${id}:${n}`, 'sea', { out: (x, z) => S.H.out(x, z), reach: S.H.L + 8, low: Math.min(...S.H.s.decks.map((d) => d[2])) }); deck.body = S.deck.body;   /* (what is solid of one is what is solid of the other: nothing in it ever moves) */
   const rigs = K.sails.map((e) => { const g = new THREE.Group(); g.rotation.order = 'YXZ'; g.position.set(0, e.q.y, e.q.z); const [yard, cloth, roll] = [e.yard, e.cloth, e.roll].map(hang); cloth.matrixAutoUpdate = true; g.add(yard, cloth, roll); root.add(g); return { g, cloth, roll, slant: e.q.slant || 0 }; });
-  return { id, kind: what, people, n, H: S.H, near: S.near, root, builds, deck, rigs, lamps: K.lamps, helm: K.helm,
+  return { id, kind: what, people, n, H: S.H, near: S.near, root, builds, deck, rigs, lines: S.lines /* the ways up her (world/seaships-climb.js; Session 3937) */, lamps: K.lamps, helm: K.helm,
     show(d) { builds[0].visible = d < S.near; builds[1].visible = !builds[0].visible; },
     /* `turn`: the yards about their masts; `out`: how much canvas is down, 0 to 1; `full`: how hard the wind is in it. A yard that slants lies along her, and its canvas fills to the lee side */
     trim(turn, out, full) { for (const r of rigs) { const o = out > 0.04, k = lerp(0.25, 1.1, full); if (r.slant) { r.g.rotation.set(0, PI / 2 + turn * 0.45, -r.slant); } else r.g.rotation.y = turn; r.cloth.visible = o; r.roll.visible = !o; if (o) { r.cloth.scale.set(1, out, r.slant ? k * Math.max(0.15, Math.abs(Math.tanh(turn * 6))) * (turn < 0 ? -1 : 1) : k); r.cloth.position.z = r.slant ? 0 : -0.62 * (1 - r.cloth.scale.z); } } } };

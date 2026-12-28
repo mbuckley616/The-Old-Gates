@@ -327,6 +327,16 @@ try {
   });
   t.check('an arrow loosed is a blow where it lands, and is spent; pointed by hand it leaves on its line, a full draw far faster than a snap; a tapped shot is made at a walk', bow.row === 'bow' && bow.guard === 0.4 && bow.move === 'snap' && bow.hurt && bow.left === 1 && bow.inBody === 1
     && bow.learned && bow.none && bow.back === 'steel' && bow.fast > bow.snap * 1.6 && Math.abs(bow.rise) < 0.02 && bow.walked === 'snap' && bow.pace > 1.5 && bow.pace < 3, JSON.stringify(bow));
+  /* his notes of 28 Dec 2026 (Session 3956): a tapped shot with no lock goes where the view points, past an enemy who stands beside the line; and one in the head, pointed by hand, does more */
+  const top = await page.evaluate(async () => {
+    const St = await import('/src/game/state.js'), { Shots } = await import('/src/game/shots.js'), V = THREE.Vector3, p = G.player, f = G.foes.find((x) => x.id === 'road:0'), was = G.S.c.equip.weapon, up = f.update, hp = f.hp, max = f.hpMax, out = {};
+    f.update = () => {}; f.mode = 'move'; f.act = null; f.block = false; f.vel.set(0, 0, 0); const y = p.yawTo(f); G.go(f.pos.x + Math.sin(y) * 10, f.pos.z + Math.cos(y) * 10, y); St.equip('hunting_bow'); St.give('arrow', 2, true); p.target = null; G.cam.yaw = p.yawTo(f) + 0.16; G.cam.pitch = 0.05; G.run(20, 1 / 60);
+    G.tap('attack'); let n = 0; while (!Shots.flying.length && n++ < 60) G.run(1, 1 / 60); const s = Shots.flying[0], d = G.camera.getWorldDirection(new V()); let off = s ? Math.atan2(-s.v.x, -s.v.z) - Math.atan2(-d.x, -d.z) : 9; off = Math.abs(Math.atan2(Math.sin(off), Math.cos(off))); out.off = +off.toFixed(3); out.dot = G.hud.dot.classList.contains('on'); Shots.clear();
+    f.rig.root.updateMatrixWorld(true); const at = (q) => { f.hp = f.hpMax = 1e6; f.headT = -9; const v = new V().subVectors(q, p.pos).setY(0).normalize().multiplyScalar(50); Shots.loose(p, q.clone().addScaledVector(v, -0.08), v, { name: 'draw', shot: true, byHand: true, skill: 'bow', dmg: 1, post: 0 }, 1); for (let i = 0; i < 20 && f.hp === 1e6; i++) Shots.update(1 / 60); Shots.clear(); return [+(1e6 - f.hp).toFixed(1), f.headT > 0]; };
+    const h = f.headPos(new V()); out.head = at(h); out.body = at(new V(f.pos.x, f.pos.y + 0.45, f.pos.z));
+    f.hp = hp; f.hpMax = max; f.update = up; St.take('arrow', St.count('arrow')); St.equip(was); p.act = null; p.mode = 'move'; G.run(5, 1 / 60); return out;
+  });
+  t.check('a bow with no lock shoots where the view points, and a shot in the head, pointed by hand, does more than one in the body', top.off < 0.06 && top.dot && top.head[1] && !top.body[1] && top.head[0] > top.body[0] * 1.25, JSON.stringify(top));
 
   // the staff (1.7): a dart is a blow where it lands and is paid in magicka (7 since Session 3329; it was 5), which comes back in seconds with a staff in
   // the hand; and a ward meets a blow for magicka and nothing else
@@ -987,12 +997,26 @@ try {
     const off = [...made].filter(([n]) => !o.live.includes(n)).map(([n, f]) => n + ' (' + f[0] + ')'), twice = [...new Set([...o.twice, ...[...made].filter(([, f]) => f.length > 1).map(([n]) => n)])], world = got.filter((u) => /three|main\.js|\/land\.js/.test(u));
     t.check('the page of sounds opens without the world, and every sound in the code is on it and has a name: one that is not wants a line in src/soundlist.js, or its file one in src/soundsall.js', !off.length && !o.bare.length && !o.dead.length && !twice.length && !world.length && !bad.length && o.on.length > 400, JSON.stringify({ notLaid: off, noName: o.bare, nothingAnswers: o.dead, twice, world, bad })); }
 
-  /* the page of the voices three ways (index.html?voices, voices.html; Session 3906): every file it names is there, its lines of talk are still the game's, and it asks for no microphone by itself */
-  { const p3 = await page.context().browser().newPage(), bad = [], talk = fs.readFileSync(path.join(root, 'src/game/quests.js'), 'utf8'); p3.on('pageerror', (e) => bad.push(e.message)); await p3.addInitScript(() => { window.asked = 0; if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = async () => { window.asked++; throw new Error('no'); }; });
-    await p3.goto(new URL('voices.html', page.url()).href); await p3.waitForSelector('#voices[data-fetched]', { timeout: 60000 });
-    const o = await p3.evaluate(() => ({ asked: window.asked, lines: Voices.TALKS.flatMap((q) => q.lines.map((l) => l[1])), files: [...Voices.SOUNDS.flatMap(([n]) => ['a', 'b', 'c'].map((k) => k + '-' + n)), ...Voices.TALKS.flatMap((q) => q.lines.filter((l) => l[0]).flatMap((l) => ['b-' + l[0], 'c-' + l[0]]))] })); await p3.close();
-    const gone = o.files.filter((f) => !fs.existsSync(path.join(root, 'sounds/voices', f + '.mp3'))), changed = o.lines.filter((l) => !talk.includes(l));
-    t.check('the page of voices opens: every file it plays is there, its lines are the game\'s own, and no microphone is asked for', !gone.length && !changed.length && !o.asked && !bad.length && o.files.length > 40, JSON.stringify({ gone, changed, asked: o.asked, bad })); }
+  /* the game's recorded voices (Session 3935; core/voicelist.js), on their page (index.html?voices, voices.html): every take of the table is a file that opens and holds a sound, all are of one
+     loudness to within a few decibels, no file is there that nothing plays, one tap plays one, and it asks for no microphone by itself */
+  { const p3 = await page.context().browser().newPage(), bad = []; p3.on('pageerror', (e) => bad.push(e.message)); await p3.addInitScript(() => { window.asked = 0; if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = async () => { window.asked++; throw new Error('no'); }; });
+    await p3.goto(new URL('voices.html', page.url()).href); await p3.waitForSelector('#voices[data-fetched]', { timeout: 60000 }); await p3.click('.sound .hear >> nth=0');
+    const o = await p3.evaluate(async () => { const c = new OfflineAudioContext(1, 1, 32000), files = Object.keys(Voices.VOICES).flatMap((v) => Voices.files(v)), silent = [], loud = [];
+      const on = document.querySelectorAll('.hear.is-on').length; await Promise.all(files.map(async (f) => { try { const b = await c.decodeAudioData(await (await fetch(Voices.urlOf(f))).arrayBuffer()), d = b.getChannelData(0); let m = 0, w = 0; for (let k = 0; k < d.length; k++) { w += d[k] * d[k]; if (k >= 12800) w -= d[k - 12800] ** 2; if (w > m) m = w; } const l = 10 * Math.log10(m / 12800 + 1e-12); if (l < -40 || b.duration < 0.1) silent.push(f); loud.push(l); } catch (e) { silent.push(f); } }));
+      return { asked: window.asked, on, files, silent, apart: Math.max(...loud) - Math.min(...loud) }; }); await p3.close();
+    const spare = fs.readdirSync(path.join(root, 'sounds/voices')).filter((f) => f.endsWith('.mp3') && !o.files.includes(f.slice(0, -4)));
+    t.check('the recorded voices: every take is there and holds a sound, all about as loud, none is left over, and their page plays one at a tap and asks for no microphone', !o.silent.length && !spare.length && o.apart < 12 && o.on === 1 && !o.asked && !bad.length && o.files.length > 60, JSON.stringify({ silent: o.silent, spare, apart: +o.apart.toFixed(1), on: o.on, asked: o.asked, bad })); }
+
+  /* and in the game a sound asked for by one who has a voice is a take of it, never the same twice running, and with the setting off it is the game's own again */
+  { const o = await page.evaluate(async () => {
+      const T = G.throats, snd = G.sound, p = G.player, keep = { ready: Object.getOwnPropertyDescriptor(snd, 'ready'), decode: snd.decode, utter: snd.utter }, was = G.settings.voices, told = []; T.got.clear();
+      Object.defineProperty(snd, 'ready', { configurable: true, get: () => true }); snd.decode = async () => ({ duration: 0, sampleRate: 32000, getChannelData: () => new Float32Array(64).fill(0.1) }); snd.utter = (b, q) => { told.push(q); return () => {}; };
+      const out = {}; try {
+        G.settings.voices = true; const mine = T.voiceOf(p)[0]; await T.ready(mine); T.heard.length = 0; out.said = []; for (let i = 0; i < 8; i++) { out.said.push(T.answer('hurt', { at: p.pos })); await new Promise((r) => setTimeout(r, 40)); }
+        out.takes = T.heard.map((h) => h.n); out.twice = out.takes.some((n, i) => i && n === out.takes[i - 1]); out.other = T.answer('ui_tick', {}); out.blade = T.answer('swing_heavy', { at: p.pos }); G.settings.voices = false; out.off = T.answer('hurt', { at: p.pos }); G.settings.voices = true; const { LEFT_OUT } = await import('/src/core/voicetable.js'); LEFT_OUT.push(mine + '-hurt'); await new Promise((r) => setTimeout(r, 40)); out.gone = T.answer('hurt', { at: p.pos }); out.still = T.answer('death', { at: p.pos }); LEFT_OUT.pop();
+      } finally { G.settings.voices = was; snd.decode = keep.decode; snd.utter = keep.utter; if (keep.ready) Object.defineProperty(snd, 'ready', keep.ready); else delete snd.ready; T.got.clear(); T.heard.length = 0; }
+      return out; });
+    t.check('a recorded voice in the game: your cry is a take of your voice, never the same twice running; a blade is still a blade; and with Recorded voices off, or the take left out (LEFT_OUT, core/voicetable.js), it is the old sound', o.said.every(Boolean) && o.takes.length === 8 && !o.twice && !o.other && !o.blade && !o.off && !o.gone && o.still, JSON.stringify(o)); }
 
   /* the page of the old stones' music (index.html?stones, stones.html; Session 3915): it opens, a tap plays its four layers together, and every file of it and of the game's is there */
   { const p4 = await page.context().browser().newPage(), bad = []; p4.on('pageerror', (e) => bad.push(e.message)); await p4.goto(new URL('stones.html', page.url()).href); await p4.waitForSelector('#stones[data-ready]', { timeout: 60000 });
