@@ -408,7 +408,7 @@ export const Ride = {
     this.side = side; this.b = b; this.mine = m; this.from = { x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw: p.yaw }; this.toT = Math.hypot(b.x - p.pos.x, b.z - p.pos.z) / RIDE.step;
     this.phase = 'to'; this.t = 0; this.k = 0; this.hip = 0; this.askDown = false; m.state = 'ridden'; m.to = null; m.gear = 0;
     p.mode = 'ride'; p.act = null; p.block = false; p.armed = false; p.keepOut = false; p.target = null; p.sneak = false; p.vel.set(0, 0, 0); p.settle = settle; p.pose = hands;
-    p.riding = { k: 0, lift: 0, yaw: m.yaw, follow: 0, pace: m.names[0], walk: null, clear: (pos) => clearOf(m, pos) };
+    p.riding = { root: m.root /* the view lets it through with you (Cam.through) */, k: 0, lift: 0, yaw: m.yaw, follow: 0, pace: m.names[0], walk: null, clear: (pos) => clearOf(m, pos) };
     say('equip', p.pos, 0.5); G.emit('mounted', m);
   },
   /* where you would stand on that side of it (0: behind its tail), or null if nothing can stand there */
