@@ -3,6 +3,8 @@
    down every ship that came in; the board has forty hooks and one tag. From the look-out over it one can get out on the
    roof. In both the front (+z) is the street */
 import { SURF, W, P, room, inside, G, say } from './coast-rooms-port-kit.js';
+import { flag, give } from '../game/state.js';
+import { tagSet } from '../game/one-tag.js';
 import { counter, twoWays, hearth } from './coast-rooms-port-home.js';
 
 const X = 4.2, Z = 8.1, EAVE = 6.6, RIDGE = 9.2, GY = 3.4, GZ = 4.9;
@@ -36,7 +38,8 @@ export const CHAPEL = room(Math.PI / 2, {
 
 /* ---- the harbour office: a hall, the records over it, the look-out over those, and out of that the ledge round it */
 const O = 5, F1 = 3.5, C1 = 7.0, F2 = 7.25, T = 2.05, TT = 9.7, SX = -4.05, S1 = [1.6, -3.5], S2 = [3.9, -1.0], LX = -1.1;
-function office(K) {
+const board = {};
+function office(K, g) {
   K.pools([[0, 2, 2.6, 4], [-2, 1.8, -2.4, 3], [1, F1 + 1.8, 0, 4.6], [0, F2 + 1.4, 0, 3]], 0.5);
   const w = (a, y, k = 'open') => [a - 0.45, a + 0.45, y, y + 1.4, k];
   K.shellOf(() => {
@@ -52,7 +55,7 @@ function office(K) {
   K.on(0, 0, 0).flight(-T + 0.04, LX - 0.02, S2[0], S2[1], F1, F2, 16, st); K.rail([LX + 0.05, F2, S2[1] + 0.1], [LX + 0.05, F2, T - 0.05], o);
   /* the hall: a counter to wait at, a rail to wait behind, forty hooks and one tag */
   K.on(0, 0, 0); counter(K, -0.6, 4.4, -1.6, 0.7, 1.05); K.candle(3.6, 1.05, -1.7, 0.14); K.M.ink(W.cream, SURF.plain, 0.03).box(1.2, 1.07, -1.6, 0.26, 0.012, 0.18, 0.1); K.M.ink(P.tan, SURF.cloth, 0.05).box(2.2, 1.1, -1.7, 0.16, 0.05, 0.22, -0.2); K.M.ink(W.brass, SURF.plain, 0.03).drum(0.2, 1.05, -1.5, 0.08, 0.05, 0.05, 10).drum(0.2, 1.1, -1.5, 0.03, 0.012, 0.06, 8);
-  K.side('n', -O); K.ink(P.grey2, SURF.wood, 0.06); K.b(-0.6, 4.2, 1.05, 3.0, 0, 0.05); K.M.ink(P.red, SURF.cloth, 0.03).box(3.25, 1.62, 0.1, 0.09, 0.14, 0.012, 0.05); for (let j = 0; j < 4; j++) { K.M.ink(P.grey3, SURF.wood, 0.05); K.b(-0.55, 4.15, 1.2 + j * 0.44, 1.24 + j * 0.44, 0.05, 0.06); for (let i = 0; i < 10; i++) { const x = -0.35 + i * 0.45, y = 1.3 + j * 0.44; K.M.ink(W.iron2, SURF.plain, 0.04); K.strand([x, y + 0.08, 0.05], [x, y + 0.02, 0.13], 0.02); } } K.strand([3.25, 1.8, 0.1], [3.25, 1.72, 0.09], 0.006, W.rope);
+  K.side('n', -O); K.ink(P.grey2, SURF.wood, 0.06); K.b(-0.6, 4.2, 1.05, 3.0, 0, 0.05); for (let j = 0; j < 4; j++) { K.M.ink(P.grey3, SURF.wood, 0.05); K.b(-0.55, 4.15, 1.2 + j * 0.44, 1.24 + j * 0.44, 0.05, 0.06); for (let i = 0; i < 10; i++) { const x = -0.35 + i * 0.45, y = 1.3 + j * 0.44; K.M.ink(W.iron2, SURF.plain, 0.04); K.strand([x, y + 0.08, 0.05], [x, y + 0.02, 0.13], 0.02); } } /* the tag is by itself: it can be taken off its hook (Session 3931) */ board.tag = K.part(g, 'coast-harbour-office:tag', 3.25, 1.62, 0.1 - O, 0, (Q) => { Q.M.ink(P.red, SURF.cloth, 0.03).box(0, 0, 0, 0.09, 0.14, 0.012, 0.05); Q.strand([0, 0.18, 0], [0, 0.1, -0.01], 0.006, W.rope); });
   K.on(-4.7, 0, 3.6, Math.PI / 2).bench(0, 0, 1.1, 0.2, 0.46); K.on(3.3, 0, 3.9).bench(0, 0, 1.1, 0.2, 0.46); K.on(1.6, 0, -3.4).chair(0, 0, 0, { arms: true, ink: P.blue }); K.on(0, 0, 0).crate(4.4, 0.6, 0, 0.35, 0.4, 0.1); K.lamp(1.6, 2.4, 1.2, 0.8, 8); K.lamp(-2.2, 2.4, -2.6, 0.8, 8);
   K.side('w', -O); for (const [x, w, h] of [[2.6, 0.5, 0.4], [1.2, 0.3, 0.4]]) K.pale(x, F1 + 1.7, w, h); K.side('e', O); K.pale(-1.6, 1.8, 0.3, 0.4);
   /* the records: shelves with more gaps than books, one open book on a long table */
@@ -63,9 +66,10 @@ function office(K) {
   return { chests: [K.chest('office', 4.4, 0.4, F1, Math.PI / 2, {})] };
 }
 export const OFFICE_ROOM = room(-Math.PI / 2, {
-  id: 'coast-harbour-office', name: 'The Harbour Office', within: 'Within the harbour office at Portclare', street: 'Portclare', seed: 37309, door: { x: 442.0, z: 777, y: 2.67, yaw: Math.PI / 2 + Math.PI }, stand: [0, 4.0, 0, 0], sun: true, air: 0.5, step: (x, z, y) => (y > 1 ? 'step_wood' : 'step_stone'), plan: [[-O, -O, O, O]], build: office,
+  id: 'coast-harbour-office', name: 'The Harbour Office', within: 'Within the harbour office at Portclare', street: 'Portclare', seed: 37309, door: { x: 442.0, z: 777, y: 2.67, yaw: Math.PI / 2 + Math.PI }, stand: [0, 4.0, 0, 0], sun: true, air: 0.5, step: (x, z, y) => (y > 1 ? 'step_wood' : 'step_stone'), plan: [[-O, -O, O, O]], build: office, tick() { if (board.tag && G.oneTag) board.tag.visible = !G.oneTag.tagged() || !!flag('tag:hung'); },
   roof: (x, z, y) => (Math.abs(x) < T && Math.abs(z) < T ? TT - 0.1 : C1), keep: [{ id: 'counter', x: 1.6, z: -2.5, yaw: Math.PI, does: 'stand' }, { id: 'records', x: 1.6, z: -0.3, yaw: 0, does: 'sit' }],
   doors() { return twoWays(this, { up: { x: 436.85, z: 777, y: 16.6, yaw: -Math.PI / 2 }, hatch: [1.55, 0, F2, Math.PI / 2], out: 'Go out on the ledge', back: 'Go in to the look-out' }); },
-  jumps: () => ({ 'coast-office': { name: 'Portclare: the harbour office', what: 'inside the harbour office in the morning. Forty hooks for the ships in port and one tag. The records are upstairs, the look-out over them, and a door there leads out on a ledge above the whole harbour', hour: 9.4, zone: 'coast-harbour-office', say: 'Climb to the look-out, and go out on the ledge.', at: inside(OFFICE_ROOM, 0, 3.2, 0), y: 0, setup() {} } }),
+  jumps: () => ({ 'coast-one-tag': { name: 'The One Tag: the harbour master', what: 'in the harbour office at Portclare in the morning, with your commission in your pack. The harbour master is asleep in his chair. Wake him and show it', hour: 9.4, zone: 'coast-harbour-office', say: 'Wake the harbour master.', at: inside(OFFICE_ROOM, 1.6, -0.4, 0), setup() { give('mage_commission'); tagSet({ at: 10 }); } },
+    'coast-office': { name: 'Portclare: the harbour office', what: 'inside the harbour office in the morning. Forty hooks for the ships in port and one tag. The records are upstairs, the look-out over them, and a door there leads out on a ledge above the whole harbour', hour: 9.4, zone: 'coast-harbour-office', say: 'Climb to the look-out, and go out on the ledge.', at: inside(OFFICE_ROOM, 0, 3.2, 0), y: 0, setup() {} } }),
 });
 void hearth; void W;

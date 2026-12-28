@@ -327,6 +327,7 @@ const fresh = (make = {}) => {
     /* `seed`: the world's own number, given as it begins (game/play.js, `startNew`) and never changed: what differs from
        one telling to the next is rolled from it and a place's id (game/mimics.js; Session 3435). 0 for a world from before it */
     w: { seed: Number.isFinite(make.seed) ? make.seed >>> 0 : 0, day: 1, hour: 8.6, corrupt: 0, flags: {}, taken: {}, dead: {}, zone: under ? 'crypt' : 'vale', x: null, z: null, y: null /* the height you stood at (Session 3497); null in a save from before it, which loads as it always did */, yaw: 0, restAt: 'crypt', sigil: null, drops: [], rents: {}, stores: {} /* a rented room's rent and its chest, each by the room's id (game/lodging.js; Session 3599) */, horse: null /* where your horse stands: { zone, x, y, z, yaw } (`standHorse`; Session 3578) */, wick: null /* what you told Hearthwick's stablemaster: { said, day, hour, north } (`tellWat`, game/wick.js; Session 3901) */,
+      trade: {} /* what each buyer has had of the goods it wants: { '<place>:<thing>': [day, how many] } (`soldWare`, game/wares.js; Session 3937) */,
       waits: null /* where the one who walks with you was told to wait, or null while they walk: { who, zone, x, y, z, yaw } (`setWait`; Session 3769) */,
       challenge: Number.isInteger(make.challenge) && make.challenge >= 0 && make.challenge < 5 ? make.challenge : 2 /* how hard blows land, 0 to 4 (game/challenge.js, `setChallenge`; Session 3598) */, wrote: 0 /* when this row was last written, by the player's own clock: which save is the newest (game/save.js) */ },
   };
@@ -373,6 +374,8 @@ export function cure() { if (!(S.c.poison > 0)) return false; S.c.poison = 0; G.
 /* a region you have set foot in: its map is in your book from then on (ui/panels.js, the map; Session 3492) */
 export function setFoot(id) { const b = S.c.been || (S.c.been = ['vale']); if (!id || b.includes(id)) return false; b.push(id); return true; }
 /* a place out at sea drawn on the chart (1), or named on it too (2), and where it lay then (ui/seachart-ink.js; Session 3858) */
+/* what a place has had of a thing it wants, and since which day (game/wares.js; Session 3937) */
+export function soldWare(key, day, n) { (S.w.trade || (S.w.trade = {}))[key] = [day, n]; }
 export function chartMark(id, k, x, z) { (S.w.chart || (S.w.chart = {}))[id] = [k, Math.round(x), Math.round(z)]; G.emit('chart', id, k); }
 export function setFlag(k, v = true) { if (S.w.flags[k] !== v) { S.w.flags[k] = v; G.emit('flag', k, v); } }
 /* one of the three powers, learnt: 'swift', 'leap' or 'glide' (kept on the character as `S.c.<power>`; Session 3421, the

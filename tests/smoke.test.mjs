@@ -2,6 +2,7 @@
 import fs from 'node:fs'; import path from 'node:path';
 import { root } from '../tools/serve.mjs';
 import { open, suite } from './lib/kit.mjs';
+import { ELEMENTS } from '../src/core/elementpiece.js';
 import { preloadCheck } from '../tools/preload.mjs';
 
 const t = suite('smoke'), game = await open(), page = game.page;
@@ -468,8 +469,8 @@ try {
       names: [harmKind({ hand: HANDS.steel }, MOVES.light1), harmKind({ hand: HANDS.mace }, MOVES.clout), harmKind({ hand: HANDS.dagger }, MOVES.stab), harmKind({ hand: HANDS.bow }, MOVES.snap), harmKind({ hand: HANDS.staff }, MOVES.dart)].join() };
     St.recalc(); if (dead) dead.reset(); f.hp = f.hpMax; f.post = 0; f.mode = 'move';
     /* harm by the second (Session 3188): four runs of three taps, each pressed as soon as the last lets it begin, on a wolf that cannot fall or be staggered; from the first blow to the thirteenth (twelve since Session 3189, where six left the figure to the rolls) */
-    const rate = (id) => { St.give(id, 1, true); St.equip(id); G.run(4, 1 / 60); stand(1.9); const pm = f.postMax; f.postMax = 1e9; f.hp = 1e6; let hp = f.hp, t1 = 0, sum = 0, n = 0, fr = 0;
-      for (; fr < 1200 && n < 13; fr++) { const a = p.act; G.hold('attack', !a || (a.t >= a.def.chain + 0.012 && a.t < a.def.chain + 0.03)); p.stam = p.stamMax; G.run(1, 1 / 60); if (f.hp < hp) { n++; if (n === 1) t1 = fr; if (n < 13) sum += hp - f.hp; hp = f.hp; } }
+    const rate = (id) => { const learnt = JSON.stringify(St.S.c.skills); St.give(id, 1, true); St.equip(id); G.run(4, 1 / 60); stand(1.9); const pm = f.postMax; f.postMax = 1e9; f.hp = 1e6; let hp = f.hp, t1 = 0, sum = 0, n = 0, fr = 0;
+      for (; fr < 1200 && n < 13; fr++) { const a = p.act; G.hold('attack', !a || (a.t >= a.def.chain + 0.012 && a.t < a.def.chain + 0.03)); p.stam = p.stamMax; G.run(1, 1 / 60); if (f.hp < hp) { n++; if (n === 1) t1 = fr; if (n < 13) sum += hp - f.hp; hp = f.hp; St.S.c.skills = JSON.parse(learnt); St.recalc(); /* the hand learns nothing here: each blow taught it, and the one measured last was flattered by all before it (Session 3941) */ } }
       G.hold('attack', false); f.postMax = pm; f.hp = f.hpMax; f.post = 0; f.mode = 'move'; p.act = null; p.mode = 'move'; St.equip(was); St.take(id, 1); return n < 13 ? 0 : +(sum / ((fr - t1) / 60)).toFixed(1); };
     out.rate = { sword: rate('iron_sword'), dagger: rate('iron_dagger'), great: rate('iron_greatsword') };
     /* one perfect parry opens the answer (his B of 10 Dec, "The riposte at once"): a tap so long after a blow is turned, and a second tap a tenth of a second on, the first blow thrown away */
@@ -995,9 +996,9 @@ try {
 
   /* the page of the old stones' music (index.html?stones, stones.html; Session 3915): it opens, a tap plays its four layers together, and every file of it and of the game's is there */
   { const p4 = await page.context().browser().newPage(), bad = []; p4.on('pageerror', (e) => bad.push(e.message)); await p4.goto(new URL('stones.html', page.url()).href); await p4.waitForSelector('#stones[data-ready]', { timeout: 60000 });
-    await p4.click('[data-piece=fire] .hear'); const plays = await p4.waitForFunction(() => Stones.on && Stones.on.src.length === 4, null, { timeout: 30000 }).then(() => true, () => false), els = await p4.evaluate(() => Stones.PIECES.map((q) => q[0])); await p4.close();
-    const gone = els.flatMap((e) => ['', '-wake', '-great', '-element', '-instrument', '-voices', '-machine'].map((k) => e + k + '.mp3')).filter((f) => !fs.existsSync(path.join(root, 'sounds/stones', f)));
-    t.check('the page of the old stones opens and plays, and all six pieces are there with their layers', plays && els.length === 6 && !gone.length && !bad.length, JSON.stringify({ plays, gone, bad })); }
+    await p4.click('[data-piece=fire-crush] .hear'); const plays = await p4.waitForFunction(() => Stones.on && Stones.on.src.length === 4, null, { timeout: 30000 }).then(() => true, () => false), els = await p4.evaluate(() => Stones.PIECES.map((q) => q[0])); await p4.close();
+    const gone = [...els.flatMap((e) => ['-element', '-instrument', '-voices', '-machine'].map((k) => e + k + '.mp3')), ...ELEMENTS.flatMap((e) => ['', '-wake', '-great'].map((k) => e + k + '.mp3'))].filter((f) => !fs.existsSync(path.join(root, 'sounds/stones', f)));
+    t.check('the page of the old stones opens and plays, and every piece is there with its layers', plays && els.length === 8 && !gone.length && !bad.length, JSON.stringify({ plays, gone, bad })); }
 
   const errs = await page.evaluate(() => G.errs);
   t.check('nothing was thrown', errs.length === 0 && start.errs.length === 0, errs.concat(start.errs).join(' | ').slice(0, 400));
