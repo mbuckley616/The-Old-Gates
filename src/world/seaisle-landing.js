@@ -15,7 +15,7 @@ import { GREAT, SHELF, heads, heightAt } from './seaisle.js';
 
 const V3 = THREE.Vector3, _v = new V3(), _w = new V3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new V3(), UP = new V3(0, 1, 0);
 /* the stakes, x and z and how high; her place against the shelf; and what each of her lines goes from, in her own space */
-export const STAKES = [[46.2, SHELF.z - 8.5, 1.75], [45.7, SHELF.z + 6, 1.55]], BERTH = [56.4, SHELF.z, 0], FOOT = [47.9, SHELF.z + 2.2];
+export const STAKES = [[46.2, SHELF.z - 8.5, 1.75], [45.7, SHELF.z + 6, 1.55]], BERTH = [56.4, SHELF.z, 0], FOOT = [47.9, SHELF.z];
 
 /* ---------------- the old tree ---------------- */
 /* one stem that lies along the ground before it goes up, as the others do, and has had longer to; made whole, not a small one drawn large, or its leaves would be a yard across. The weed in its forks is hung with beads */
@@ -97,7 +97,7 @@ export const Landing = {
 /* her place at the shelf, for the gangway: it moves, so each is asked for as it is */
 export const mooring = (I) => ({
   region: 'sea', get on() { return I.pinned && (I.state === 'up' || I.state === 'warn' || (I.state === 'going' && I.t < 16)); }, get slack() { return I.state !== 'up'; },
-  get ship() { const [X, Z] = I.o, c = Math.cos(I.yaw), s = Math.sin(I.yaw); return [X + BERTH[0] * c + BERTH[1] * s, Z - BERTH[0] * s + BERTH[1] * c, I.yaw + BERTH[2]]; }, rail: [-3.3, 3.12, 2.2],
+  get ship() { const [X, Z] = I.o, c = Math.cos(I.yaw), s = Math.sin(I.yaw); return [X + BERTH[0] * c + BERTH[1] * s, Z - BERTH[0] * s + BERTH[1] * c, I.yaw + BERTH[2]]; }, rail: [-3.3, 3.12, 0],
   wide: 0.72, side: 23, turn: 1.7,   /* (one makes for a strand with her bow to it, as nobody does for a quay: she is brought round, whichever way she came) */
   get foot() { const w = I.deck.world(FOOT[0], heightAt(...FOOT) + 0.08, FOOT[1], _w); return [w.x, w.y, w.z]; },
 });

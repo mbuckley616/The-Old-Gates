@@ -4,16 +4,18 @@
    A seller is a row, { id, name, title, sells, buys, look }: `name` and `title` head the shop's page; `sells` is item ids; `buys` is what
    they will take off you, by kind or by item, and with none they take anything; `look` is the end of the prompt over a stall ("Look over the
    stall: fruit"), and without it the prompt is a shop's. A price is an item's own everywhere (`price`, game/state.js): nothing bought in one
-   town sells at a profit in another, because no town has prices of its own. Keep it so. (`asks(item)`, a part of the price, is for one thing dear or cheap in one
+   town sells at a profit in another, because no town has prices of its own, but for the few goods of game/wares.js, each wanted in a place or two and so many of it (Session 3937). Keep it so. (`asks(item)`, a part of the price, is for one thing dear or cheap in one
    place for a reason: Hearthwick's bread, Session 3901. The shop never asks less than another gives.
    `gives(item)` is what one pays for a thing where that is more than the rest do, and it too is held under the least any shop asks: a trader at sea, Session 3910; `bought(item)` is
-   told of each thing sold.)
+   told of each thing sold to you, `sold(item)` of each thing you sell, and `wants(item)` is how many more of it are wanted at the better price.)
    Each town keeps its table beside its own files (`world/hearthwick-sellers.js`, `ironhaven-sellers.js`, `coast-sellers.js`) and hands it to
    `addSellers` with `here(add)`, which says who is at their goods this moment: `add(id, pos, reach)`. A seller is known by id and found where
    their own day has them, so moving one moves their shop. One who is not there sells nothing, and nor does one who has been frightened.
-   Nobody here has a line of talk: the page opens at once. The four of Ashenmoor who talk keep their talk (`SHOPS`, game/quests.js) */
+   Nobody here has a line of talk: the page opens at once. (A ship's master talks first: game/seamasters.js; Session 3937.) The four of Ashenmoor who talk keep their talk (`SHOPS`, game/quests.js) */
 import { G } from './ctx.js';
 import { SHOPS } from './quests.js';
+import { price } from './state.js';
+import { fetches, left, sold, wantedLine, wants } from './wares.js';
 
 const STOREY = 2, TOWNS = [];
 /* what a kind of trade will buy */
@@ -28,11 +30,14 @@ export function addSellers(town, rows, here) {
   const k = TOWNS.findIndex((t) => t.town === town); if (k >= 0) TOWNS.splice(k, 1); TOWNS.push({ town, here });
 }
 /* whether a shop will take a thing off you: every shop of the game takes anything but one that has said what it buys */
-export const takes = (id, it) => { const b = (SHOPS[id] || {}).buys; return !b || b.includes(it.type) || b.includes(it.id); };
+export const takes = (id, it) => { const b = (SHOPS[id] || {}).buys; return !b || b.includes(it.type) || b.includes(it.id) || wants(id, it.id) /* (what is wanted there is taken there: game/wares.js) */; };
+/* what a shop gives for a thing, how many more of it are wanted at the better price, and one sold: by the row's own say, or by game/wares.js */
+export const gives = (id, k) => { const s = SELLERS[id]; return s && s.gives ? s.gives(k) : Math.max(price(k, true), fetches(id, k)); };
+const more = (id, k) => { const s = SELLERS[id]; return s && s.wants ? s.wants(k) : left(id, k); }, sell = (id, k) => { const s = SELLERS[id]; if (s && s.sold) s.sold(k); else sold(id, k); };
 /* every seller at their goods now: [id, pos, reach] */
 export function selling() { const out = []; for (const t of TOWNS) t.here((id, pos, reach) => out.push([id, pos, reach])); return out; }
 G.sellers = {
-  SELLERS, takes, selling,
+  SELLERS, takes, selling, gives, more, sell, wantedLine,
   /* what the interact scan asks (game/play.js) */
   near(p, test) { for (const t of TOWNS) t.here((id, pos, reach) => { if (Math.abs(p.pos.y - pos.y) < STOREY) test(pos.x, pos.z, reach, { type: 'spot', s: SELLERS[id].spot, label: SELLERS[id].spot.label }); }); },
 };
