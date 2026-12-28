@@ -157,19 +157,19 @@ function tail(K, a, b, long) {
   for (let i = 0; i < 6; i++) { const x = (i - 2.5) * 0.065; K.spike([x, b[1] + 0.12, b[2] - 0.08], [x * 2.6, b[1] - long * (0.7 + R() * 0.3), b[2] + 0.22 + R() * 0.14], 0.06 + R() * 0.02, 'tB'); }
   K.part = -1;
 }
-function cutHorse() {
+function* cutHorse() {
   const K = new Cutter(HORSE_BONES, 'ice:horse'), U = [1, 0, 0], Y = [0, 1, 0];
   /* the barrel: clear right through, with the ribs, the spine and the heart seen in it */
   K.hull([ring(0, 1.74, 1.02, 0.12, 0.15, 'hips', 1), ring(0, 1.8, 0.86, 0.29, 0.32, 'hips', 1), ring(0, 1.78, 0.52, 0.34, 0.37, 'hips', 1), ring(0, 1.8, 0.16, 0.26, 0.27, 'spine', 1), ring(0, 1.72, -0.18, 0.32, 0.4, 'spine', 0.4, 'chest', 0.6), ring(0, 1.68, -0.5, 0.35, 0.47, 'chest', 1), ring(0, 1.76, -0.8, 0.26, 0.36, 'chest', 1), ring(0, 1.8, -0.98, 0.09, 0.16, 'chest', 1)], { u: U, v: Y, seg: 8, clear: true, jit: 0.09 });
   for (const s of [1, -1]) for (let i = 0; i < 6; i++) { const z = -0.68 + i * 0.17, k = 1 - Math.abs(i - 2) * 0.07, bn = i < 4 ? 'chest' : 'spine'; K.rings(K.C, [ring(0.04 * s, 2.04 - i * 0.01, z, 0.035, 0.035, bn, 1), ring(0.23 * k * s, 1.9, z + 0.03, 0.042, 0.036, bn, 1), ring(0.265 * k * s, 1.66, z + 0.06, 0.036, 0.034, bn, 1), ring(0.13 * k * s, 1.4 + i * 0.03, z + 0.02, 0.018, 0.018, bn, 1)], { u: U, v: [0, 0, 1], seg: 4, c: WHITE }); }
   for (let i = 0; i < 9; i++) { const z = -0.72 + i * 0.2, y = 2.02 - (i > 6 ? (i - 6) * 0.03 : 0), bn = z < -0.2 ? 'chest' : z < 0.25 ? 'spine' : 'hips'; K.rings(K.C, [ring(0, y, z - 0.07, 0.05, 0.05, bn, 1), ring(0, y + 0.01, z, 0.075, 0.08, bn, 1), ring(0, y, z + 0.08, 0.045, 0.05, bn, 1)], { u: U, v: Y, seg: 5, c: MILK }); }
   K.rings(K.C, [ring(0, 1.7, 0.42, 0.06, 0.08, 'hips', 1), ring(0, 1.74, 0.66, 0.2, 0.22, 'hips', 1), ring(0, 1.74, 0.92, 0.08, 0.1, 'hips', 1)], { u: U, v: Y, seg: 6, c: DEEP });
-  /* the neck, and a long head with no eye in it but light */
+  yield; /* the neck, and a long head with no eye in it but light */
   K.hull([ring(0, 1.8, -0.72, 0.21, 0.36, 'chest', 1), ring(0, 2.08, -0.94, 0.165, 0.29, 'neck', 1), ring(0, 2.4, -1.1, 0.125, 0.215, 'neck', 0.4, 'neck2', 0.6), ring(0, 2.74, -1.22, 0.095, 0.16, 'neck2', 1), ring(0, 2.9, -1.26, 0.06, 0.09, 'neck2', 1)], { u: U, v: [0, 0.45, 0.89], seg: 7, cc: 0x8db7c4, ck: 0.45 });
   K.hull([ring(0, 2.93, -1.18, 0.05, 0.07, 'head', 1), ring(0, 2.86, -1.28, 0.115, 0.14, 'head', 1), ring(0, 2.74, -1.42, 0.12, 0.155, 'head', 1), ring(0, 2.57, -1.62, 0.072, 0.095, 'head', 1), ring(0, 2.42, -1.8, 0.07, 0.078, 'head', 1), ring(0, 2.35, -1.87, 0.04, 0.045, 'head', 1)], { u: U, v: [0, 0.78, -0.62], seg: 7, cc: MILK, ck: 0.62 });
   K.hull([ring(0, 2.64, -1.32, 0.07, 0.085, 'jaw', 1), ring(0, 2.44, -1.52, 0.05, 0.05, 'jaw', 1), ring(0, 2.28, -1.72, 0.038, 0.032, 'jaw', 1)], { u: U, v: [0, 0.78, -0.62], seg: 5, cc: MILK });
   for (const s of [1, -1]) { K.spike([0.07 * s, 2.92, -1.2], [0.13 * s, 3.2, -1.14], 0.042, 'head'); for (let i = 0; i < 3; i++) K.spike([0.035 * s, 2.44 - i * 0.05, -1.52 - i * 0.08], [0.04 * s, 2.24 - i * 0.06 - K.R() * 0.08, -1.5 - i * 0.08], 0.018, 'jaw'); }
-  /* the crest: spines where a mane should be, from the poll to the withers */
+  yield; /* the crest: spines where a mane should be, from the poll to the withers */
   K.part = 0;
   [[2.93, -1.12, 0.62, 'crestC'], [2.78, -1.02, 0.8, 'crestC'], [2.6, -0.92, 0.95, 'crestC'], [2.42, -0.82, 1.05, 'crestA'], [2.26, -0.7, 1.12, 'crestA'], [2.14, -0.55, 1.0, 'crestB'], [2.08, -0.36, 0.84, 'crestB'], [2.06, -0.14, 0.6, 'crestB']].forEach(([y, z, L, bn], i) => {
     const s = i % 2 ? 1 : -1, x = 0.03 * s; K.spike([x, y - 0.1, z - 0.04], [x + s * 0.2 * L, y + L * 0.66, z + L * 0.72], 0.085, bn); if (i > 0 && i < 7) K.spike([-x * 2, y - 0.08, z], [-x - s * 0.36 * L, y + L * 0.38, z + L * 0.42], 0.055, bn);
@@ -181,7 +181,7 @@ function cutHorse() {
   K.spike([-0.8, 2.52, -0.28], [-0.92, 2.95, 0.12], 0.06, 'sB'); K.spike([-0.94, 2.2, -0.86], [-1.12, 2.42, -0.66], 0.045, 'sB');
   K.part = -1;
   tail(K, [0, 1.86, 1.0], [0, 1.4, 1.38], 0.95);
-  /* the forelegs */
+  yield; /* the forelegs */
   for (const s of [1, -1]) {
     const x = 0.25 * s, n = s > 0 ? 'fR' : 'fL', W = (q) => [n + q, 1];
     K.hull([ring(x * 0.92, 1.86, -0.54, 0.1, 0.17, ...W('U')), ring(x * 1.06, 1.58, -0.58, 0.13, 0.19, ...W('U')), ring(x, 1.26, -0.6, 0.088, 0.115, ...W('U')), ring(x, 0.99, -0.6, 0.07, 0.08, ...W('U'))], { cc: DEEP, ck: 0.55 });
@@ -204,13 +204,13 @@ export const MAN_BONES = [
   ['hRU', 'hips', 0.2, 1.42, 0.05], ['hRL', 'hRU', 0.26, 0.98, -0.2], ['hRG', 'hRL', 0.27, 0.62, 0.28], ['hRH', 'hRG', 0.27, 0.24, 0.2],
   ['hLU', 'hips', -0.2, 1.42, 0.05], ['hLL', 'hLU', -0.26, 0.98, -0.2], ['hLG', 'hLL', -0.27, 0.62, 0.28], ['hLH', 'hLG', -0.27, 0.24, 0.2],
 ];
-function cutMan() {
+function* cutMan() {
   const K = new Cutter(MAN_BONES, 'ice:man'), U = [1, 0, 0], Z = [0, 0, 1];
   K.hull([ring(0, 1.3, 0.05, 0.1, 0.1, 'hips', 1), ring(0, 1.46, 0.05, 0.22, 0.17, 'hips', 1), ring(0, 1.64, 0.06, 0.15, 0.13, 'spine', 1), ring(0, 1.88, 0.05, 0.25, 0.2, 'chest', 1), ring(0, 2.2, 0.03, 0.41, 0.27, 'chest', 1), ring(0, 2.44, 0.03, 0.33, 0.2, 'chest', 1), ring(0, 2.56, 0.0, 0.1, 0.1, 'chest', 1)], { u: U, v: Z, seg: 8, clear: true, jit: 0.1 });
   for (const s of [1, -1]) for (let i = 0; i < 5; i++) { const y = 2.38 - i * 0.12, k = 1 - Math.abs(i - 1) * 0.1; K.rings(K.C, [ring(0.04 * s, y + 0.04, 0.2, 0.03, 0.03, 'chest', 1), ring(0.28 * k * s, y, 0.12, 0.034, 0.034, 'chest', 1), ring(0.28 * k * s, y - 0.05, -0.08, 0.032, 0.03, 'chest', 1), ring(0.06 * s, y - 0.1, -0.17, 0.018, 0.018, 'chest', 1)], { u: [0, 1, 0], v: [0.7 * s, 0, 0.7], seg: 4, c: WHITE }); }
   for (let i = 0; i < 6; i++) { const y = 1.5 + i * 0.17, z = 0.14 + (i > 2 ? 0.03 : 0), bn = i < 1 ? 'hips' : i < 3 ? 'spine' : 'chest'; K.rings(K.C, [ring(0, y - 0.06, z, 0.04, 0.045, bn, 1), ring(0, y, z, 0.065, 0.075, bn, 1), ring(0, y + 0.07, z, 0.04, 0.045, bn, 1)], { u: U, v: Z, seg: 5, c: MILK }); }
   K.rings(K.C, [ring(0, 1.34, 0.05, 0.06, 0.06, 'hips', 1), ring(0, 1.45, 0.05, 0.16, 0.12, 'hips', 1), ring(0, 1.56, 0.06, 0.07, 0.06, 'hips', 1)], { u: U, v: Z, seg: 6, c: DEEP });
-  /* the head: one long smooth face with nothing cut in it, clear, and a light behind it */
+  yield; /* the head: one long smooth face with nothing cut in it, clear, and a light behind it */
   K.hull([ring(0, 3.08, -0.08, 0.03, 0.04, 'head', 1), ring(0, 2.97, -0.14, 0.115, 0.15, 'head', 1), ring(0, 2.8, -0.2, 0.135, 0.165, 'head', 1), ring(0, 2.6, -0.25, 0.1, 0.125, 'head', 1), ring(0, 2.4, -0.3, 0.055, 0.06, 'head', 1), ring(0, 2.28, -0.33, 0.012, 0.014, 'head', 1)], { u: U, v: Z, seg: 7, clear: true, jit: 0.06 });
   K.hull([ring(0, 2.42, 0.02, 0.1, 0.1, 'chest', 1), ring(0, 2.56, -0.06, 0.07, 0.075, 'head', 1), ring(0, 2.7, -0.1, 0.05, 0.05, 'head', 1)], { u: U, v: Z, seg: 6, cc: MILK });
   /* what the horse's crest became: spines out of the shoulders and the back, longest over the right one */
@@ -223,7 +223,7 @@ function cutMan() {
     K.spike([0.75 * s, 1.92, 0.06], [0.88 * s, 2.06, 0.36], 0.05, n + 'L');
     const h = s > 0 ? 'hR' : 'hL', X = 0.27 * s; hindLeg(K, [h + 'U', h + 'L', h + 'G', h + 'H'], [[0.17 * s, 1.44, 0.05], [0.26 * s, 0.98, -0.2], [X, 0.62, 0.28], [X, 0.24, 0.2], [X, 0, 0.12]], 0.95);
   }
-  /* the lance the right forearm runs out into */
+  yield; /* the lance the right forearm runs out into */
   K.part = 1;
   K.hull([ring(0.79, 1.56, 0.0, 0.05, 0.06, 'rH', 1), ring(0.81, 1.36, -0.01, 0.11, 0.13, 'rH', 1), ring(0.83, 1.05, -0.03, 0.075, 0.1, 'rH', 1), ring(0.85, 0.5, -0.07, 0.055, 0.075, 'rH', 1), ring(0.87, 0.0, -0.1, 0.004, 0.006, 'rH', 1)], { seg: 6, cc: WHITE, ck: 0.4, jit: 0.07 });
   K.spike([0.83, 1.3, 0.04], [0.92, 1.02, 0.32], 0.045, 'rH'); K.spike([0.8, 1.32, -0.06], [0.74, 1.02, -0.3], 0.04, 'rH');
@@ -250,10 +250,14 @@ function lightGeo(L, bones) {
   for (const [x, y, z, r0, bn, k] of L) { const r = r0 * 1.7, g = new THREE.IcosahedronGeometry(r, 1), p = g.attributes.position, b = pos.length / 3; for (let i = 0; i < p.count; i++) { pos.push(x + p.getX(i), y + p.getY(i), z + p.getZ(i)); col.push(k, k, k); nor.push(p.getX(i) / r, p.getY(i) / r, p.getZ(i) / r); si.push(idx[bn], 0, 0, 0); sw.push(1, 0, 0, 0); ind.push(b + i); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); g.setIndex(ind); return g;
 }
+let CUTS = null;
+/* what the two are cut to, once, in steps: every one made is of the same (Session 3886) */
+export function* iceAhead() { if (!CUTS) { const h = yield* cutHorse(); yield; const m = yield* cutMan(); CUTS = [h, m]; } }
 export function buildIce() {
+  for (const _ of iceAhead());
   const u = iceUniforms(), root = new THREE.Group(), forms = {}; root.rotation.order = 'YXZ';
   const core = iceMaterial(u, 'core'), shell = iceMaterial(u, 'shell'), light = lampMaterial();
-  for (const [name, K, defs] of [['horse', cutHorse(), HORSE_BONES], ['man', cutMan(), MAN_BONES]]) {
+  for (const [name, K, defs] of [['horse', CUTS[0], HORSE_BONES], ['man', CUTS[1], MAN_BONES]]) {
     const skel = makeSkeleton(defs), sk = new THREE.Skeleton(skel.list), g = new THREE.Group(), c = new THREE.SkinnedMesh(K.geo(K.C), core); c.add(skel.root); c.bind(sk);
     const s = new THREE.SkinnedMesh(K.geo(K.S), shell), l = new THREE.SkinnedMesh(lightGeo(K.lights, defs), light); s.bind(sk, c.bindMatrix); l.bind(sk, c.bindMatrix);
     c.castShadow = true; c.receiveShadow = true; s.castShadow = true; s.receiveShadow = true; s.renderOrder = 3; l.renderOrder = 2; for (const m of [c, s, l]) { m.frustumCulled = false; g.add(m); }

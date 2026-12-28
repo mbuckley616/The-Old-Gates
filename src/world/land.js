@@ -407,7 +407,9 @@ function* maskRows(c) {
   const w = R.paint(g, { X, Z, stroke, disc, cut }); if (w && w.next) for (const _ of w) { g.getImageData(0, 0, 1, 1); yield; }
   g.getImageData(0, 0, 1, 1); yield;   /* (what was asked for is drawn as a pixel of it is read) */
   g.filter = 'none'; g.globalCompositeOperation = 'source-over';
-  return g.getImageData(0, 0, MASK_N, MASK_N);
+  /* read a band at a time: all of it at once is a tenth of a second (Session 3886) */
+  const all = new ImageData(MASK_N, MASK_N), by = 64; for (let y = 0; y < MASK_N; y += by) { all.data.set(g.getImageData(0, y, MASK_N, Math.min(by, MASK_N - y)).data, y * MASK_N * 4); yield; }
+  return all;
 }
 const PASS = [{ x: -996, z: 30 }, { x: -1008, z: 31.2 }, { x: -1030, z: 33.6 }];
 function valePaint(g, { X, Z, stroke, disc, cut }) {

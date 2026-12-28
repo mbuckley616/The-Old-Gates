@@ -12,7 +12,7 @@ import { buildDead, deadAhead, deadOf, deadLife, deadBlade, deadRows } from './d
 import { deadWays, WALL } from './deadways.js';   /* the shield soldier and the one that rises (Session 3643) */   /* the dead's own bodies, by place (Session 3636) */
 import { HumanAnim } from './anim.js';
 import { Ragdoll } from './ragdoll.js';
-import { buildBear, BearAnim, BEAR } from './bear.js';
+import { buildBear, bearAhead, BEAR_LOOKS, BearAnim, BEAR } from './bear.js';
 import { buildDeer, deerPose } from './deer.js';   /* the deer's body, and its legs, ears, tail and jaw (Session 3513) */
 import { Shroud } from './cape.js';
 import { STALKER, buildStalker, StalkerAnim, STALKER_AT } from './stalker.js';   /* the quilled stalker, whole in a file of its own (Session 3406) */
@@ -489,7 +489,7 @@ export class Foe extends Actor {
       this.rig = buildBoar(R.pick([{}, { fur: 0x4a3a2c, dark: 0x2a2018 }, { fur: 0x463e36, dark: 0x27211c, crest: 0x1c1612 }]));
       this.anim = new WolfAnim(this.rig, this.scale * R.range(0.92, 1.04), T);
     } else if (o.kind === 'bear') {
-      this.rig = buildBear(R.pick([{}, { fur: 0x54392a, dark: 0x271a13, tips: 0x86683f }, { fur: 0x684428, dark: 0x301f14, tips: 0x9c7a48 }]));
+      this.rig = buildBear(R.pick(BEAR_LOOKS));
       this.anim = new BearAnim(this.rig, this.scale * R.range(0.97, 1.04), T);
     } else if (o.kind === 'stalker') {
       this.rig = buildStalker(); this.anim = new StalkerAnim(this.rig, this.scale, T, this);
@@ -961,7 +961,7 @@ export const FLASK_MEN = [[-24, -10.5], [-26.5, -7.5], [-27.5, -12]].map(([x, z]
 COMING.push(function* beasts() {
   for (const o of table()) {
     if (S.w.dead[o.id]) continue;
-    if (o.kind === 'troll') yield* trollAhead(); else if (o.kind === 'dead') yield* deadAhead(o); else if (o.kind === 'spider') { yield* spiderAhead({ seed: 'spider-look:' + o.id }); yield; }
+    if (o.kind === 'troll') yield* trollAhead(); else if (o.kind === 'dead') yield* deadAhead(o); else if (GUESTS[o.kind] && GUESTS[o.kind].ahead) yield* GUESTS[o.kind].ahead(); else if (BODIES[o.kind] && BODIES[o.kind].ahead) yield* BODIES[o.kind].ahead(); else if (o.kind === 'bear') yield* bearAhead(); else if (o.kind === 'spider') { yield* spiderAhead({ seed: 'spider-look:' + o.id }); yield; }
     new Foe(o).dispose(); yield;
   }
 });

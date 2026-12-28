@@ -9,7 +9,7 @@ import { FOLK, roomAt, TOWN, WORK, HOUSES } from '../world/layout.js';
 import { ROADS, FIELDS, heightAt } from '../world/land.js';
 import { Zones } from '../world/collide.js';
 import { Talk } from '../game/quests.js';
-import { damp, dampAngle, TAU, rng } from '../core/util.js';
+import { damp, dampAngle, TAU, rng, drain } from '../core/util.js';
 import { porchOf, hop, settle, giveWay, Slip, wet } from './folk-day.js'; import { FAIR, TRADERS, fair } from '../world/market.js';   /* market day (Session 3594) */   /* the ten's days (Session 3588) */
 
 const _a = new THREE.Vector3();
@@ -86,12 +86,12 @@ export class Folk extends Actor {
    that decides anything: their looks come from their own streams. Indoors in a house with no room, they are not drawn */
 const PACE = 1.25, PACE_OLD = 0.95;      /* m/s at a walk; a play-second is 1/100 of an hour (render/sky.js: a day is 2400 s) */
 let NET = null;
-function roadNet() {
-  if (NET) return NET;
+function roadNet() { return NET || drain(netSteps()); }
+function* netSteps() {
   const P = [], E = [];
   for (const k in ROADS) { const r = ROADS[k]; for (let i = 0; i < r.length; i++) { P.push(r[i]); E.push([]); if (i) { const a = P.length - 2, b = P.length - 1, l = Math.hypot(r[i].x - r[i - 1].x, r[i].z - r[i - 1].z); E[a].push([b, l]); E[b].push([a, l]); } } }
   /* where two roads meet: the points of each within 2.5 m of the other are joined */
-  for (let i = 0; i < P.length; i++) for (let j = i + 2; j < P.length; j++) { const l = Math.hypot(P[i].x - P[j].x, P[i].z - P[j].z); if (l < 2.5 && !E[i].some((e) => e[0] === j)) { E[i].push([j, l]); E[j].push([i, l]); } }
+  for (let i = 0; i < P.length; i++, i & 31 || (yield)) for (let j = i + 2; j < P.length; j++) { const l = Math.hypot(P[i].x - P[j].x, P[i].z - P[j].z); if (l < 2.5 && !E[i].some((e) => e[0] === j)) { E[i].push([j, l]); E[j].push([i, l]); } }
   return (NET = { P, E });
 }
 function nearest(x, z) { const { P } = roadNet(); let b = 0, bd = 1e9; for (let i = 0; i < P.length; i++) { const d = (P[i].x - x) ** 2 + (P[i].z - z) ** 2; if (d < bd) { bd = d; b = i; } } return b; }
@@ -213,10 +213,12 @@ Townsfolk.prototype.leave = function (room) {
   }
   L.visible = G.zone === 'vale' && Math.hypot(L.position.x - G.player.pos.x, L.position.z - G.player.pos.z) < 130;
 };
-export function spawnFolk() {
-  for (const id in FOLK) { const f = new Folk(id, FOLK[id]); G.folk.push(f); G.actors.push(f); }
+export const spawnFolk = () => drain(folkSteps());
+export function* folkSteps() {   /* (one to a step, and nobody is among the others until all are made; Session 3886) */
+  const F = [], T = []; if (!NET) { yield* netSteps(); yield; } for (const id in FOLK) { F.push(new Folk(id, FOLK[id])); yield; }
   /* the townsfolk are not among `G.folk`: they have no lines yet, so nobody offers to talk to them */
-  G.town = [...TOWN, ...TRADERS].map((o, i) => new Townsfolk(i, o)); G.actors.push(...G.town);
+  for (const [i, o] of [...TOWN, ...TRADERS].entries()) { T.push(new Townsfolk(i, o)); yield; }
+  G.folk.push(...F); G.town = T; G.actors.push(...F, ...T); yield;
   settle(route);
 }
 export { yawTo };

@@ -10,6 +10,7 @@
    at (x, z) turned by `yaw`, and its front looks along (sin yaw, cos yaw): yaw 0 faces south, +z. */
 import { SURF, kitMaterial } from './kit.js';
 import { lambert } from '../render/shared.js';
+import { drain } from '../core/util.js';
 
 /* ---------------- rolls ----------------
    Every roll that decides a house comes off a stream seeded from its district's id, its street, its side and its
@@ -110,14 +111,15 @@ export class Buf {
   }
   /* what has been written so far, as a place in the index: a block of a district is a run of it */
   mark() { return this.ni; }
-  geometry() {
+  geometry() { return drain(this.geometrySteps()); }
+  *geometrySteps() {
     const g = new THREE.BufferGeometry(), n = this.n;
-    g.setAttribute('position', new THREE.BufferAttribute(this.p.slice(0, n * 3), 3));
+    g.setAttribute('position', new THREE.BufferAttribute(this.p.slice(0, n * 3), 3)); yield;
     g.setAttribute('normal', new THREE.BufferAttribute(this.nr.slice(0, n * 3), 3, true));
     g.setAttribute('color', new THREE.BufferAttribute(this.c.slice(0, n * 3), 3, true));
-    g.setAttribute(this.far ? 'aWin' : 'aSurf', new THREE.BufferAttribute(this.e.slice(0, n * this.es), this.es));
+    g.setAttribute(this.far ? 'aWin' : 'aSurf', new THREE.BufferAttribute(this.e.slice(0, n * this.es), this.es)); yield;
     g.setIndex(new THREE.BufferAttribute(this.ix.slice(0, this.ni), 1));
-    g.computeBoundingSphere(); g.computeBoundingBox();
+    yield; g.computeBoundingSphere(); yield; g.computeBoundingBox();
     this.p = this.nr = this.c = this.e = this.ix = null;
     return g;
   }

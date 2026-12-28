@@ -14,7 +14,7 @@
 import * as Land from './land.js';
 import { Mesher, SURF } from './kit.js';
 import { Zones } from './collide.js';
-import { rng, smooth, lerp } from '../core/util.js';
+import { rng, smooth, lerp, drain } from '../core/util.js';
 import { crownGeo } from '../render/flora.js';
 import { G } from '../game/ctx.js';
 
@@ -76,7 +76,8 @@ const LIME = [0x9a968b, 0x8f8b80, 0xa39f93, 0x87837a, 0x95918a], DARK = [0x6f6c6
 const MOSS = [0x5a6a38, 0x4f6034, 0x667340, 0x55653a], FERN = [0x4d6b2e, 0x5a7834, 0x46622a], WET = 0x6c6962, CAP = 0x938f85, CLINT = [0x7e7a71, 0x77736b, 0x858178, 0x716e66, 0x7b7870], FLOORC = 0x4f5a33, EARTH = [0x544a36, 0x4a4431, 0x56603a], TUFT = [0x5b6638, 0x606a3c, 0x55603a];
 const BARK = 0x6e6a60, ROWANB = 0x5a4c3e, STAKE = 0x5b4d3d, BERRY = [0xb0281a, 0xc23a1e, 0x9e2016];
 
-export function buildSwallow(scene, P = P0) {
+export function buildSwallow(g) { return drain(buildSwallowSteps(g)); }
+export function* buildSwallowSteps(scene, P = P0) {
   const Z = Zones.vale, H = Land.heightAt, R = rng('sinkhole'), M = new Mesher(3559);
   const A = (a, r) => swallowAt(a, r, P), TAU = Math.PI * 2, F = P.F;
   /* the rim's height at angle a: the meadow just past the leaning triangles' reach (any nearer, the land's grid leans down
@@ -97,8 +98,8 @@ export function buildSwallow(scene, P = P0) {
   const NS = 44, step = TAU / NS, beds = [];
   /* each bed: its foot, its top, how far it stands back, how much and how often it wanders in and out round the shaft,
      and its tone (a bed is one stone all round, so the beds read as the rock's strata, not as masonry) */
-  { let y = F - 0.6; while (y < F + 16) { const t = R.range(0.6, 1.5); beds.push({ y0: y, y1: y + t, back: R.range(0.04, 0.36), wav: R.range(0.06, 0.2), k: R.int(2, 5), ph: R.range(0, TAU), col: R() < 0.3 ? R.pick(DARK) : R.pick(LIME) }); y += t; } }
-  for (let i = 0; i < NS; i++) {
+  yield; { let y = F - 0.6; while (y < F + 16) { const t = R.range(0.6, 1.5); beds.push({ y0: y, y1: y + t, back: R.range(0.04, 0.36), wav: R.range(0.06, 0.2), k: R.int(2, 5), ph: R.range(0, TAU), col: R() < 0.3 ? R.pick(DARK) : R.pick(LIME) }); y += t; } }
+  yield; for (let i = 0; i < NS; i++) { yield;
     const a = (i + 0.5) * step, top = rimAt(a) - 0.16, len = 2 * P.rF * Math.sin(step / 2) + 0.1, d = P.rW - P.rF + 3.75;
     const wet = R() < 0.22;   /* the wet that runs down from the rim darkens a column's faces */
     let inner = 0;
@@ -134,7 +135,7 @@ export function buildSwallow(scene, P = P0) {
   }
   /* the clints themselves, ring by ring round the shaft, each of its own length so that no grike runs on from one ring
      into the next; the rings' edges wander in and out. Each is a slab of the grey stone, its top a little proud or sunk */
-  { const ro = P.rF - 0.45 + (P.rW - P.rF + 3.75) + 0.2, edge = (k, a) => [P.rF - 0.48, 11.9 + 0.45 * Math.sin(a * 3 + 1.3) + 0.25 * Math.sin(a * 7 + 0.4), 14.3 + 0.5 * Math.sin(a * 4 + 2.1) + 0.3 * Math.sin(a * 9), ro][k];
+  yield; { const ro = P.rF - 0.45 + (P.rW - P.rF + 3.75) + 0.2, edge = (k, a) => [P.rF - 0.48, 11.9 + 0.45 * Math.sin(a * 3 + 1.3) + 0.25 * Math.sin(a * 7 + 0.4), 14.3 + 0.5 * Math.sin(a * 4 + 2.1) + 0.3 * Math.sin(a * 9), ro][k];
     for (let k = 0; k < 3; k++) {
       let a = R.range(0, 0.3); const end = a + TAU;
       while (a < end - 0.02) {
@@ -167,7 +168,7 @@ export function buildSwallow(scene, P = P0) {
      curling round from the first, under the rim's edge, to the last over the floor, the steps even (under two metres).
      Each slab's end meets the next's, so each is a drop down, or a jump and a pull up */
   const S = P.shelf, shelves = [], rim0 = rimAt(S.a0) - 0.12;   /* the steps even, from the rim's stone at the first down to the floor */
-  for (let k = 0; k < S.n; k++) {
+  yield; for (let k = 0; k < S.n; k++) { yield;
     const a = S.a0 + k * S.arc, y = rim0 - (rim0 - F) * (k + 1) / (S.n + 1);
     if (y < F + 1.2) break;
     const r0 = P.rF - 0.45 - S.out, n = 3;
@@ -187,7 +188,7 @@ export function buildSwallow(scene, P = P0) {
   }
 
   /* ---- the floor itself, the land's not being drawn here: earth and moss, darker toward the wall where it is wet */
-  { const NF = 48, rr = P.rF - 0.3, mid = [P.x, F + 0.012, P.z];
+  yield; { const NF = 48, rr = P.rF - 0.3, mid = [P.x, F + 0.012, P.z];
     for (let i = 0; i < NF; i++) { const a0 = i / NF * TAU, a1 = (i + 1) / NF * TAU, [x0, z0] = A(a0, rr), [x1, z1] = A(a1, rr), [x2, z2] = A(a0, rr * 0.55), [x3, z3] = A(a1, rr * 0.55);
       M.ink(FLOORC, SURF.plaster, 0.06).at(0, 0, 0, 0); face([x2, F + 0.012, z2], [x0, F + 0.012, z0], [x1, F + 0.012, z1], [x3, F + 0.012, z3], [x0, F + 5, z0], [1, 0.8, 0.8, 1]);
       M.ink(FLOORC, SURF.plaster, 0.06); { const b = [x3, F + 0.012, z3], c = [x2, F + 0.012, z2];   /* turned to face up: (b − a) × (c − a) has a positive y */
@@ -207,22 +208,22 @@ export function buildSwallow(scene, P = P0) {
     Z.box(x, z, hx, hz, yaw, y - 1, y + hy * 2 - 0.2 + tilt);
     Z.floor(x, z, hx * 0.9, hz * 0.9, yaw, y + hy * 2 - 0.15 + tilt);
   };
-  { const [hx, hz] = A(P.heap.a, P.heap.r);
+  yield; { const [hx, hz] = A(P.heap.a, P.heap.r);
     rock(hx, hz, 1.25, 0.4, 0.9); rock(hx + 1.3, hz - 1.6, 0.95, 1.4, 0.3); rock(hx - 1.6, hz + 1.2, 1.0, 2.2, 0.2);
     rock(hx - 0.4, hz - 2.2, 0.7, 0.9); rock(hx + 2.2, hz + 0.6, 0.6, 2.8); }
-  for (const [a, r, s] of [[2.6, 5.5, 0.8], [3.5, 3.2, 0.55], [-1.2, 5.8, 0.65], [-0.5, 2.4, 0.4], [4.4, 6.5, 0.5], [1.9, 7.8, 0.6]]) { const [x, z] = A(a, r); rock(x, z, s, R.range(0, 6)); }
-  for (let i = 0; i < 40; i++) {
+  yield; for (const [a, r, s] of [[2.6, 5.5, 0.8], [3.5, 3.2, 0.55], [-1.2, 5.8, 0.65], [-0.5, 2.4, 0.4], [4.4, 6.5, 0.5], [1.9, 7.8, 0.6]]) { const [x, z] = A(a, r); rock(x, z, s, R.range(0, 6)); }
+  yield; for (let i = 0; i < 40; i++) { yield;
     const a = R.range(0, TAU), r = Math.sqrt(R()) * (P.rF - 0.8), [x, z] = A(a, r);
     if (R() < 0.5) M.ink(R.pick(MOSS), SURF.plaster, 0.18).at(x, F + 0.02, z, R.range(0, 6)).box(0, 0, 0, R.range(0.3, 0.9), 0.025, R.range(0.25, 0.7), 0, 1);
     else { const k = R.range(0.06, 0.18); M.ink(R.pick(LIME), SURF.block, 0.1).at(x, F, z, R.range(0, 6)).box(0, k * 0.5, 0, k * 1.3, k * 0.7, k, 0, 0.8); }
   }
-  for (let i = 0; i < 14; i++) { const a = R.range(0, TAU), r = P.rF - R.range(0.6, 1.8), [x, z] = A(a, r), s = R.range(0.5, 0.85), at = Math.atan2(z - P.z, x - P.x);
+  yield; for (let i = 0; i < 14; i++) { const a = R.range(0, TAU), r = P.rF - R.range(0.6, 1.8), [x, z] = A(a, r), s = R.range(0.5, 0.85), at = Math.atan2(z - P.z, x - P.x);
     for (let k = 0; k < 7; k++) { const t = (k / 7) * TAU; M.ink(R.pick(FERN), SURF.plaster, 0.16).at(x, F, z, t).box(0, s * 0.3, -s * 0.4, 0.07, 0.02, s * 0.45, 0, 1); } void at; }
 
   /* ---- the ash, grown up out of the shade toward the light: a tall trunk leaning to the middle, bare low down, its
      crown under the rim (the crown is the wood's own leaf, below) */
   const ashAt = A(P.ash.a, P.ash.r), ashH = 10.5;
-  { const [x, z] = ashAt, lean = [0.18, 0, -0.12];
+  yield; { const [x, z] = ashAt, lean = [0.18, 0, -0.12];
     const segs = [[0, 0, 0, 0.34], [lean[0] * 3, 3, lean[2] * 3, 0.28], [lean[0] * 6, 6, lean[2] * 6, 0.21], [lean[0] * 8.5, ashH - 1, lean[2] * 8.5, 0.12]];
     for (let i = 0; i < segs.length - 1; i++) {
       const a = segs[i], b = segs[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], len = Math.hypot(dx, dy, dz);
@@ -243,7 +244,7 @@ export function buildSwallow(scene, P = P0) {
   const chest = { id: P.id, x: chx, z: chz, yaw: Math.atan2(-(P.x - chx), -(P.z - chz)), reach: P.reach };
 
   /* ---- the rim: the stakes of the old fence, some leaning, some gone; the cairn; the rowan leaning over the drop */
-  for (let i = 0; i < 26; i++) {
+  yield; for (let i = 0; i < 26; i++) { yield;
     if (R() < 0.3) continue;
     const a = i / 26 * TAU + R.range(-0.05, 0.05); if (Math.abs(Math.atan2(Math.sin(a - P.cairn.a), Math.cos(a - P.cairn.a))) < 0.12) continue;
     const [x, z] = A(a, P.rS - 1.2), y = H(x, z), h = R.range(0.7, 1.3), lean = R() < 0.3 ? R.range(-0.5, 0.5) : R.range(-0.1, 0.1);
@@ -251,11 +252,11 @@ export function buildSwallow(scene, P = P0) {
     M.ink(STAKE, SURF.wood, 0.14).drum(0, 0, 0, 0.06, 0.05, h + 0.25, 5, true, 0.9);
     Z.circle(x, z, 0.08, y - 1, y + h);
   }
-  { const [x, z] = A(P.cairn.a, P.cairn.r), y = H(x, z); let yy = y - 0.1;
+  yield; { const [x, z] = A(P.cairn.a, P.cairn.r), y = H(x, z); let yy = y - 0.1;
     for (let k = 0; k < 7; k++) { const s = 0.75 - k * 0.09, t = s * R.range(0.42, 0.6); M.ink(R.pick(LIME), SURF.block, 0.12).at(x + R.range(-0.06, 0.06), 0, z + R.range(-0.06, 0.06), R.range(0, 6)).box(0, yy + t, 0, s, t, s * R.range(0.8, 1), 0, 0.86); yy += t * 1.85; }
     Z.circle(x, z, 0.7, y - 1, yy); }
   const rowanAt = A(P.rowan.a, P.rowan.r);
-  { const [x, z] = rowanAt, y = H(x, z), toward = P.rowan.a + Math.PI;   /* it leans in, over the drop */
+  yield; { const [x, z] = rowanAt, y = H(x, z), toward = P.rowan.a + Math.PI;   /* it leans in, over the drop */
     const lx = Math.cos(toward), lz = Math.sin(toward);
     const pts = [[0, 0, 0.19], [0.7, 1.4, 0.15], [1.8, 2.6, 0.11], [3.0, 3.4, 0.07]];
     for (let i = 0; i < pts.length - 1; i++) {
@@ -268,7 +269,7 @@ export function buildSwallow(scene, P = P0) {
     Z.circle(x, z, 0.2, y - 1, y + 1.6);
   }
 
-  const mesh = M.mesh('sinkhole'); scene.add(mesh);
+  yield; const mesh = yield* M.meshSteps('sinkhole'); scene.add(mesh);
   /* the two crowns: the wood's broad leaf on puffs of their own (as the ring fort's hawthorn is made, world/rath.js) */
   const mat = G.flora && G.flora.made.leafMats.broad, V = (a, b, c) => new THREE.Vector3(a, b, c);
   if (mat) {

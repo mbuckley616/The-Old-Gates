@@ -16,14 +16,14 @@
 import { Mesher, SURF } from './kit.js';
 import { rng } from '../core/util.js';
 import { G } from '../game/ctx.js';
-import { Horses } from '../actors/horse.js';
+import { Horses, horseSteps } from '../actors/horse.js';
 import { region } from './land.js';
 import { mapMark } from './mapmarks.js';
 import { shelter } from './shelter.js';
 import { boat, HULL } from './hamlet.js';
 import { nearFar, beam } from './ironhaven-outside-kit.js';
 import { smoke } from './ironhaven-hammers-fire.js';
-import { plot, longhouse, cottage, kiln, rick, peats, cart, hurdles, dykes, THINGS, windowLights, finish, round, INK, H, roll } from './ironhaven-farms-kit.js';
+import { plot, longhouse, cottage, kiln, rick, peats, cart, hurdles, dykes, THINGS, windowLights, finishSteps, round, INK, H, roll } from './ironhaven-farms-kit.js';
 
 /* ---------------- where things are ----------------
    Metres in the region, north -z. A thing's `yaw` turns its front (its own +z) to (sin yaw, cos yaw) */
@@ -97,20 +97,20 @@ function house(K, h) {
   const f = [h.x + Math.sin(h.yaw) * h.W, h.z + Math.cos(h.yaw) * h.W]; K.at(h.x, Math.max(H(...f), H(h.x, h.z)) + 0.05, h.z, h.yaw);
   (h.t === 'long' ? longhouse : cottage)(K, { ...h, seed: seed(h.id) });
 }
-const south = (K) => {
+const south = function* (K) {
   const T = THINGS;
   /* the stance, where herds and carts wait their turn at the bridge */
-  hurdles(K, [[-55, 391.6], [-46, 394], [-47, 407], [-59.5, 405], [-59.2, 390.6]], 11); hurdles(K, [[-47, 407], [-48, 420], [-59.8, 419], [-59.5, 409]], 13); K.on(-57.5, 373, 0.8); T.trough(K); K.on(-50, 357.5, 0.65); T.rail(K);
-  K.on(-52, 384, 2.5); cart(K, 1, 'hay'); K.on(-58.5, 379, 2.3); cart(K, 2); K.on(-43, 352.5, -1.2); cart(K, 3, 'peat');
-  K.on(16, 396.8, 0.3); T.well(K); K.on(-21.5, 379.5, 1.5); T.churns(K, 1); K.on(-41, 381, 0.1); T.wood(K, 3); K.on(13.5, 375, 0.02); T.wood(K, 4); K.on(-9, 412, 0.1); T.washing(K, 5); K.on(49, 399, -0.5); T.washing(K, 6); K.on(-37, 428, 0.6); T.midden(K, 2); K.on(18, 431.5, 0); T.midden(K, 4);
-  K.on(-24, 412.5, 0); T.kale(K, 8, 4, 3); K.on(31, 411, -0.3); T.kale(K, 9, 3, 2.4); K.on(6, 370.5, 0); T.kale(K, 10, 5, 2.6); K.on(44, 426, 0.5); rick(K, 2.1, 3.9, 31); K.on(39, 432, 0.5); rick(K, 1.8, 3.3, 32); K.on(-54, 425, 0.2); rick(K, 1.9, 3.5, 33); K.on(40, 389.5, -0.5); T.skeps(K, 1);
-  K.on(78, 359.5, 0.35); T.nets(K); K.on(66, 361, -0.2); T.churns(K, 2); K.on(120, 420, 0.4); T.scarecrow(K);
-  const M = K.M, R = rng(41); for (const b of [{ x: 72, z: 353.5, yaw: 0.25, len: 6.6 }, { x: 81, z: 352.8, yaw: -0.15, len: 5.8 }, { x: 101, z: 354.2, yaw: 0.1, len: 7.4 }]) {
+  yield; hurdles(K, [[-55, 391.6], [-46, 394], [-47, 407], [-59.5, 405], [-59.2, 390.6]], 11); hurdles(K, [[-47, 407], [-48, 420], [-59.8, 419], [-59.5, 409]], 13); K.on(-57.5, 373, 0.8); T.trough(K); K.on(-50, 357.5, 0.65); T.rail(K);
+  yield; K.on(-52, 384, 2.5); cart(K, 1, 'hay'); K.on(-58.5, 379, 2.3); cart(K, 2); K.on(-43, 352.5, -1.2); cart(K, 3, 'peat');
+  yield; K.on(16, 396.8, 0.3); T.well(K); K.on(-21.5, 379.5, 1.5); T.churns(K, 1); K.on(-41, 381, 0.1); T.wood(K, 3); K.on(13.5, 375, 0.02); T.wood(K, 4); K.on(-9, 412, 0.1); T.washing(K, 5); K.on(49, 399, -0.5); T.washing(K, 6); K.on(-37, 428, 0.6); T.midden(K, 2); K.on(18, 431.5, 0); T.midden(K, 4);
+  yield; K.on(-24, 412.5, 0); T.kale(K, 8, 4, 3); K.on(31, 411, -0.3); T.kale(K, 9, 3, 2.4); K.on(6, 370.5, 0); T.kale(K, 10, 5, 2.6); K.on(44, 426, 0.5); rick(K, 2.1, 3.9, 31); K.on(39, 432, 0.5); rick(K, 1.8, 3.3, 32); K.on(-54, 425, 0.2); rick(K, 1.9, 3.5, 33); K.on(40, 389.5, -0.5); T.skeps(K, 1);
+  yield; K.on(78, 359.5, 0.35); T.nets(K); K.on(66, 361, -0.2); T.churns(K, 2); K.on(120, 420, 0.4); T.scarecrow(K);
+  yield; const M = K.M, R = rng(41); for (const b of [{ x: 72, z: 353.5, yaw: 0.25, len: 6.6 }, { x: 81, z: 352.8, yaw: -0.15, len: 5.8 }, { x: 101, z: 354.2, yaw: 0.1, len: 7.4 }]) {
     const y = Math.max(H(b.x, b.z), H(b.x + Math.sin(b.yaw) * 1.5, b.z + Math.cos(b.yaw) * 1.5)) + 0.4; K.at(b.x, y, b.z, b.yaw); boat(M, { len: b.len, bare: true, norig: b.len < 7, band: [0x3e5560, 0x5b4632, 0x6d3a2c][Math.round(b.len) % 3] }, R);
     M.ink(INK.timber, SURF.wood, 0.1); for (const s of [-1, 1]) for (const z of [-b.len * 0.22, b.len * 0.2]) beam(M, [s * (b.len * 0.145 + 0.35), K.land(s * (b.len * 0.145 + 0.35), z) - 0.1, z], [s * b.len * 0.12, 0.35, z], 0.09, 0.09);
     const c = HULL.beam * b.len / 2; for (const [q, w] of [[0, 1], [0.27, 0.86], [-0.27, 0.86], [0.41, 0.5], [-0.41, 0.5]]) K.solid(-c * w, c * w, -0.9, q === 0 ? 0.68 : 0.8, q * b.len - b.len * 0.13, q * b.len + b.len * 0.13); K.floor(-c * 0.86, c * 0.86, -b.len * 0.4, b.len * 0.4, 0.68);
-  }
-  upturned(K);
+  yield; }
+  yield; upturned(K);
 };
 /* a boat laid keel up on four posts for a shed, boarded on its lake side: what the ferryman of somebody's youth left */
 function upturned(K) {
@@ -122,12 +122,12 @@ function upturned(K) {
   for (const z of [-0.72, -0.36, 0, 0.36, 0.72]) { const w = wide(z); K.solid(-w, w, up - sh(z), deck(w * 0.9, z * L) - 0.05, z * L - L * 0.18, z * L + L * 0.18); K.solid(-w * 0.6, w * 0.6, up - sh(z), deck(w * 0.6, z * L) - 0.05, z * L - L * 0.18, z * L + L * 0.18); }
   K.floor(-c, c, -L, L, deck, true, (x, z) => Math.abs(x) < wide(z / L));
 }
-const west = (K) => {
+const west = function* (K) {
   const T = THINGS, M = K.M;
-  K.on(-611, 277, 0.7); peats(K, 2.6, 0.95, 1.5, 21); K.on(-640, 288, 0.7); peats(K, 2.1, 0.9, 1.35, 22); K.on(-613, 303.5, 2.26); T.wood(K, 6); K.on(-645, 268, 2.4); peats(K, 1.8, 0.85, 1.2, 24);
-  K.on(-606, 316, 0); rick(K, 2.2, 4.1, 41); K.on(-611, 321.5, 1); rick(K, 1.9, 3.6, 42); K.on(-584, 319, 0); rick(K, 2, 3.7, 43); K.on(-592, 303, 0.9); cart(K, 4, 'peat'); K.on(-619.5, 268, 2.3); T.washing(K, 11); K.on(-640, 310, 0.6); T.trough(K); K.on(-616, 293, 0.4); T.churns(K, 3); K.on(-643, 280, 0); T.midden(K, 5); K.on(-619, 258, 2.4); T.kale(K, 14, 4, 2.6);
-  hurdles(K, [[-650.5, 318.3], [-655.5, 317.6]], 17); hurdles(K, [[-659, 318], [-656.6, 321.4]], 18);
-  cell(K);
+  yield; K.on(-611, 277, 0.7); peats(K, 2.6, 0.95, 1.5, 21); K.on(-640, 288, 0.7); peats(K, 2.1, 0.9, 1.35, 22); K.on(-613, 303.5, 2.26); T.wood(K, 6); K.on(-645, 268, 2.4); peats(K, 1.8, 0.85, 1.2, 24);
+  yield; K.on(-606, 316, 0); rick(K, 2.2, 4.1, 41); K.on(-611, 321.5, 1); rick(K, 1.9, 3.6, 42); K.on(-584, 319, 0); rick(K, 2, 3.7, 43); K.on(-592, 303, 0.9); cart(K, 4, 'peat'); K.on(-619.5, 268, 2.3); T.washing(K, 11); K.on(-640, 310, 0.6); T.trough(K); K.on(-616, 293, 0.4); T.churns(K, 3); K.on(-643, 280, 0); T.midden(K, 5); K.on(-619, 258, 2.4); T.kale(K, 14, 4, 2.6);
+  yield; hurdles(K, [[-650.5, 318.3], [-655.5, 317.6]], 17); hurdles(K, [[-659, 318], [-656.6, 321.4]], 18);
+  yield; cell(K);
 };
 /* an old round cell of dry stone, its top fallen in: nobody at the folds built it */
 function cell(K) {
@@ -144,13 +144,13 @@ function cell(K) {
   if (K.zone) { const step = 14; for (let i = 0; i < step; i++) { const a = (i + 0.5) / step * 6.28319, da = ((a + Math.PI) % 6.28319) - Math.PI; if (Math.abs(da) < 0.45) continue; for (const [t, y0, y1] of [[0.05, -0.7, 1], [0.45, 1, 1.8], [0.72, 1.8, 2.4]]) { const q = (out(t) + inn(t)) / 2, w = K.w(Math.sin(a) * q, Math.cos(a) * q); K.zone.box(w[0], w[1], q * 0.26, (out(t) - inn(t)) / 2, c.yaw + a, K.y + y0, K.y + y1); } } K.solid(-g, g, h * 0.58, h * 0.58 + 0.24, c.r - 0.45, out(0.55)); }
   M.ink(0x72716c, SURF.carved, 0.12); for (let i = 0; i < (K.fine ? 9 : 0); i++) { const a = 0.9 + i * 0.63, q = R0 + 0.5 + 1.4 * roll(8, i), s = 0.14 + 0.16 * roll(8, i, 1), x = Math.sin(a) * q, z = Math.cos(a) * q; M.box(x, K.land(x, z) + s * 0.4, z, s * 1.3, s * 0.7, s, a, 0.7); }
 }
-const east = (K) => {
+const east = function* (K) {
   const T = THINGS, M = K.M;
-  K.on(480, -300, Math.PI / 2); kiln(K, { r: 2.5, h: 3.5, rise: 3.6, seed: 77, smoke: 1.5 });
-  granary(K);
-  K.on(531, -282, 0.2); cart(K, 5, 'hay'); K.on(516.4, -303.2, 0.35); cart(K, 6); K.on(533, -318, 1.9); cart(K, 7);
-  K.on(536, -277, 0); rick(K, 2.4, 4.6, 51); K.on(557, -281, 1); rick(K, 2.2, 4.2, 52); K.on(559.5, -287.5, 2); rick(K, 2, 3.8, 53); K.on(514, -282, 0.12); T.well(K); K.on(496, -280, 0.12); T.wood(K, 7); K.on(490, -261, 0.4); T.washing(K, 13); K.on(478, -275, 0); T.kale(K, 17, 5, 3.4); K.on(489, -285, 0); T.kale(K, 18, 3.6, 2.6);
-  K.on(486.5, -291, 0.5); peats(K, 1.9, 0.85, 1.25, 26); K.on(531, -307, 0); T.midden(K, 7); K.on(538.8, -288, 0); T.churns(K, 5); K.on(589, -247.5, 1.57); T.trough(K); K.on(492, -266.2, 0.12); T.skeps(K, 2); K.on(470, -376, 0.7); T.scarecrow(K); K.on(505, -176, -0.4); T.scarecrow(K);
+  yield; K.on(480, -300, Math.PI / 2); kiln(K, { r: 2.5, h: 3.5, rise: 3.6, seed: 77, smoke: 1.5 });
+  yield; granary(K);
+  yield; K.on(531, -282, 0.2); cart(K, 5, 'hay'); K.on(516.4, -303.2, 0.35); cart(K, 6); K.on(533, -318, 1.9); cart(K, 7);
+  yield; K.on(536, -277, 0); rick(K, 2.4, 4.6, 51); K.on(557, -281, 1); rick(K, 2.2, 4.2, 52); K.on(559.5, -287.5, 2); rick(K, 2, 3.8, 53); K.on(514, -282, 0.12); T.well(K); K.on(496, -280, 0.12); T.wood(K, 7); K.on(490, -261, 0.4); T.washing(K, 13); K.on(478, -275, 0); T.kale(K, 17, 5, 3.4); K.on(489, -285, 0); T.kale(K, 18, 3.6, 2.6);
+  yield; K.on(486.5, -291, 0.5); peats(K, 1.9, 0.85, 1.25, 26); K.on(531, -307, 0); T.midden(K, 7); K.on(538.8, -288, 0); T.churns(K, 5); K.on(589, -247.5, 1.57); T.trough(K); K.on(492, -266.2, 0.12); T.skeps(K, 2); K.on(470, -376, 0.7); T.scarecrow(K); K.on(505, -176, -0.4); T.scarecrow(K);
 };
 /* the granary, up off the damp and the rats on six stone feet with flat stone caps; its porch is as high as a cart's bed is, and a jump */
 function granary(K) {
@@ -168,27 +168,27 @@ function granary(K) {
 }
 
 /* ---------------- the piece ---------------- */
-function raise(g, zone) {
+function* raise(g, zone) {
   const t0 = performance.now(), out = { lights: [], smokes: [] }, made = {};
-  const place = (id, c, dist, extra) => {
+  const place = function* (id, c, dist, extra) {
     const M = [new Mesher(3562), new Mesher(3562)], mine = HOUSES.filter((h) => (c.id ? h.at === c : h === c.h));
-    M.forEach((m, i) => { const K = plot(m, i ? null : zone, !i, i ? null : out); for (const h of mine) house(K, h); if (extra) extra(K); });
-    const y = H(c.x, c.z); nearFar(g, 'farms:' + id, [c.x, y, c.z], finish(M[0], 'farms:' + id), finish(M[1], 'farms:' + id + ':far'), dist);
+    for (const [i, m] of M.entries()) { const K = plot(m, i ? null : zone, !i, i ? null : out); for (const h of mine) { yield; house(K, h); } yield; if (extra) { const w = extra(K); if (w && w.next) yield* w; } }
+    yield; const y = H(c.x, c.z), a = yield* finishSteps(M[0], 'farms:' + id); yield; nearFar(g, 'farms:' + id, [c.x, y, c.z], a, yield* finishSteps(M[1], 'farms:' + id + ':far'), dist); yield;
   };
-  place('south', S, 210, south); place('west', W, 190, west); place('east', E, 200, east);
-  for (const h of HOUSES.filter((q) => !q.at)) place(h.id, { h, x: h.x, z: h.z }, 150, (K) => { const c = Math.cos(h.yaw), s = Math.sin(h.yaw), at = (x, z, yaw) => K.on(h.x + x * c + z * s, h.z - x * s + z * c, h.yaw + yaw); at(h.L + 2.2, 0.5, 0.3); peats(K, 1.5, 0.8, 1.1, seed(h.id)); at(-h.L - 2.4, -1, 1.3); rick(K, 1.6, 2.9, seed(h.id)); at(-1.5, 6.5, 0.2); THINGS.kale(K, 3, 3, 2); if (h.id !== 'l2') { at(2, -6, 0.1); THINGS.washing(K, seed(h.id)); } });
+  yield* place('south', S, 210, south); yield* place('west', W, 190, west); yield* place('east', E, 200, east);
+  for (const h of HOUSES.filter((q) => !q.at)) yield* place(h.id, { h, x: h.x, z: h.z }, 150, (K) => { const c = Math.cos(h.yaw), s = Math.sin(h.yaw), at = (x, z, yaw) => K.on(h.x + x * c + z * s, h.z - x * s + z * c, h.yaw + yaw); at(h.L + 2.2, 0.5, 0.3); peats(K, 1.5, 0.8, 1.1, seed(h.id)); at(-h.L - 2.4, -1, 1.3); rick(K, 1.6, 2.9, seed(h.id)); at(-1.5, 6.5, 0.2); THINGS.kale(K, 3, 3, 2); if (h.id !== 'l2') { at(2, -6, 0.1); THINGS.washing(K, seed(h.id)); } });
   /* the walls of the fields and the folds, one mesh */
   const D = new Mesher(4), fold = FOLDS.map(([x, z, r], k) => ({ h: 1.35, pts: Array.from({ length: 15 }, (_, i) => { const a = i / 14 * 6.28319 + 1.2 + k; const q = r * (1 + 0.08 * Math.sin(a * 2 + k)); return [x + Math.sin(a) * q, z + Math.cos(a) * q]; }) }));
   const P = PADDOCK;
-  dykes(D, zone, [...WALLS, { pts: box([[P.x - P.hx, P.z - P.hz], [P.x + P.hx, P.z - P.hz], [P.x + P.hx, P.z + P.hz], [P.x - P.hx, P.z + P.hz]]), h: 1.3 }], onRoad, 100);
-  dykes(D, zone, YARDS.map((q) => ({ ...q, h: 0.95 })), (x, z) => YARDS.some((q) => Math.hypot(x - q.gate[0], z - q.gate[1]) < 1.7), 300);
-  dykes(D, zone, fold, (x, z) => [[-655, 317, 0], [-647.5, 303, 2.4], [-657.8, 324.3, 2.6], [-650.5, 333, 2.2]].some(([a, b, r]) => Math.hypot(x - a, z - b) < r), 200);
-  const dm = finish(D, 'farms:dykes'); g.add(dm);
+  yield* dykes(D, zone, [...WALLS, { pts: box([[P.x - P.hx, P.z - P.hz], [P.x + P.hx, P.z - P.hz], [P.x + P.hx, P.z + P.hz], [P.x - P.hx, P.z + P.hz]]), h: 1.3 }], onRoad, 100);
+  yield* dykes(D, zone, YARDS.map((q) => ({ ...q, h: 0.95 })), (x, z) => YARDS.some((q) => Math.hypot(x - q.gate[0], z - q.gate[1]) < 1.7), 300);
+  yield* dykes(D, zone, fold, (x, z) => [[-655, 317, 0], [-647.5, 303, 2.4], [-657.8, 324.3, 2.6], [-650.5, 333, 2.2]].some(([a, b, r]) => Math.hypot(x - a, z - b) < r), 200);
+  yield; const dm = yield* finishSteps(D, 'farms:dykes'); g.add(dm);
   /* the stubble's stooks, one finish */
-  const T = new Mesher(5), TK = plot(T, zone, false, null); for (let i = 0; i < 5; i++) for (let j = 0; j < 7; j++) { const x = 718 + j * 10.5 + 1.5 * roll(12, i, j) + i, z = -355 + i * 12 + j * 1.6 + 1.5 * roll(13, i, j); TK.on(x, z, 0.4 + 0.3 * roll(14, i, j)); THINGS.stook(TK, i * 7 + j); } g.add(finish(T, 'farms:stooks'));
-  g.add(windowLights(out.lights));
+  yield; const T = new Mesher(5), TK = plot(T, zone, false, null); for (let i = 0; i < 5; i++) for (let j = 0; j < 7; j++) { const x = 718 + j * 10.5 + 1.5 * roll(12, i, j) + i, z = -355 + i * 12 + j * 1.6 + 1.5 * roll(13, i, j); TK.on(x, z, 0.4 + 0.3 * roll(14, i, j)); THINGS.stook(TK, i * 7 + j); } g.add(yield* finishSteps(T, 'farms:stooks'));
+  yield; g.add(windowLights(out.lights));
   g.add(Object.assign(smoke(out.smokes.map((s) => ({ x: s.x, y: s.y, z: s.z, tall: 20 + 12 * s.k, wide: 2.6 + 1.5 * s.k, dark: 0.16, hot: 0 }))), { name: 'farms:smoke' }));
-  for (const h of [Horses.add({ id: 'farms:east:0', zone: 'ironhaven', keep: { box: [P.x, P.z, P.hx - 1.4, P.hz - 1.4, 0] }, x: P.x - 6, z: P.z + 3, yaw: 2.1, coat: 'bay', habit: 'graze' }), Horses.add({ id: 'farms:east:1', zone: 'ironhaven', keep: { box: [P.x, P.z, P.hx - 1.4, P.hz - 1.4, 0] }, x: P.x + 8, z: P.z - 4, yaw: 0.6, coat: 'chestnut', habit: 'curious' }), Horses.add({ id: 'farms:south:0', zone: 'ironhaven', keep: { box: [-52.3, 359.2, 0.9, 1.5, 0.65 + Math.PI] }, x: -52.3, z: 359.2, yaw: 0.65 + Math.PI, coat: 'black', habit: 'stall' })]) g.add(h.root);
+  for (const o of [{ id: 'farms:east:0', zone: 'ironhaven', keep: { box: [P.x, P.z, P.hx - 1.4, P.hz - 1.4, 0] }, x: P.x - 6, z: P.z + 3, yaw: 2.1, coat: 'bay', habit: 'graze' }, { id: 'farms:east:1', zone: 'ironhaven', keep: { box: [P.x, P.z, P.hx - 1.4, P.hz - 1.4, 0] }, x: P.x + 8, z: P.z - 4, yaw: 0.6, coat: 'chestnut', habit: 'curious' }, { id: 'farms:south:0', zone: 'ironhaven', keep: { box: [-52.3, 359.2, 0.9, 1.5, 0.65 + Math.PI] }, x: -52.3, z: 359.2, yaw: 0.65 + Math.PI, coat: 'black', habit: 'stall' }]) { yield; const rig = yield* horseSteps({ coat: o.coat, seed: o.id }); yield; g.add(Horses.add({ ...o, rig }).root); }
   /* the three small things' chests */
   const w = (p, lx, lz) => { const c = Math.cos(p.yaw), s = Math.sin(p.yaw); return [p.x + lx * c + lz * s, p.z - lx * s + lz * c]; }, b = w(BOAT, 0.25, 0.5), c = w(CELL, 0, -0.95), n = w(GRAN, 0.85, GRAN.hz + 0.45);
   made.chests = [{ id: 'ironhaven:farms:boat', x: b[0], z: b[1], yaw: BOAT.yaw + Math.PI / 2, reach: 0 }, { id: 'ironhaven:farms:cell', x: c[0], z: c[1], yaw: CELL.yaw + Math.PI, reach: 1 }, { id: 'ironhaven:farms:granary', x: n[0], z: n[1], yaw: GRAN.yaw + Math.PI / 2, reach: 1, small: true }];   /* along the porch, not off its edge (Session 3583) */

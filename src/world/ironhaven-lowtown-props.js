@@ -22,7 +22,7 @@ const STALL = { hx: 2.1, hz: 1.15, post: 2.35, counter: 0.92 };
 const STRIPE = [[C.crimson, C.cream], [C.ochre, C.cream], [C.green, C.cream], [C.blue, C.cream], [0x7a4a2a, 0xb9a57a], [C.crimson, C.ochre]];
 const hash = (i, k) => { let h = Math.imul(i * 7919 + k * 104729 + 35466, 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13; return (h >>> 0) / 4294967296; };
 
-function draw(M, fine, zone, lamps, D, L) {
+function* draw(M, fine, zone, lamps, D, L) {
   const { Q, T } = faces(M), solid = !!zone; M.at(0, 0, 0, 0);
   /* ---- the market cross ---- */
   { const { x, z, r } = CROSS, g0 = cityY(x, z + r), g1 = cityY(x, z - r), base = g1 + 0.2, seg = fine ? 12 : 8;
@@ -78,7 +78,7 @@ function draw(M, fine, zone, lamps, D, L) {
       zone.floor(x, z + look * 0.225, S.hx + 0.25, S.hz + 0.225, 0, (lx, lz) => { const t = (look * lz + S.hz + 0.225) / (2 * S.hz + 0.45); return hi + (front - hi) * t + 0.03; }, true); }
   }
   /* ---- lamp standards along the paved streets ---- */
-  const placed = [], free = (x, z) => {
+  yield; const placed = [], free = (x, z) => {
     if (x > MARKET.x0 - 1 && x < MARKET.x1 + 1 && z > HALL.z - HALL.hz - 1.5 && z < MARKET.z1 + 0.5) return false;
     if (x > INN.x0 - 1 && x < INN.x1 + 1 && z > INN.z0 - 1.5 && z < INN.z1 + 3) return false;
     if (Math.abs(x) < 46.5 && z < -193.5) return false;   /* the King's Way's end houses stand to z -194.5 there */
@@ -86,7 +86,7 @@ function draw(M, fine, zone, lamps, D, L) {
     for (const q of placed) if (Math.hypot(q[0] - x, q[1] - z) < 9) return false;
     return true;
   };
-  for (const p of PAVED) {
+  for (const p of PAVED) { yield;
     if (p.kind === 'alley' || p.wide < 5) continue;
     let run = 4, side = p.id.length % 2 ? 1 : -1;
     for (let i = 0; i < p.pts.length - 1; i++) { const a = p.pts[i], b = p.pts[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / len, tz = (b[1] - a[1]) / len;
@@ -97,13 +97,13 @@ function draw(M, fine, zone, lamps, D, L) {
   }
   /* and one at each corner of the market place */
   for (const [x, z] of [[MARKET.x0 + 1.2, MARKET.z0 + 1.2], [MARKET.x1 - 1.2, MARKET.z0 + 1.2], [MARKET.x0 + 1.2, MARKET.z1 - 1.2], [MARKET.x1 - 1.2, MARKET.z1 - 1.2], [CROSS.x - 14, MARKET.z1 - 1.2], [CROSS.x + 14, MARKET.z1 - 1.2]]) placed.push([x, z]);
-  for (const [x, z] of placed) standard(M, x, cityY(x, z) + 0.05, z, 3.9, lamps, zone, fine);
-  drawYards(M, fine, zone, lamps, L);
+  yield; for (const [x, z] of placed) standard(M, x, cityY(x, z) + 0.05, z, 3.9, lamps, zone, fine);
+  yield; yield* drawYards(M, fine, zone, lamps, L);
   return { stalls: n, lampsAt: placed };
 }
 
-export function props(zone, lamps, D) {
-  const L = layYards(D), a = new Mesher(35466), at = draw(a, true, zone, lamps, D, L), near = a.mesh('ironhaven:lowtown:props');
-  const b = new Mesher(35467); draw(b, false, null, null, D, L); const far = b.mesh('ironhaven:lowtown:props:far'); far.castShadow = false; far.visible = false;
+export function* props(zone, lamps, D) {
+  const L = yield* layYards(D), a = new Mesher(35466), at = yield* draw(a, true, zone, lamps, D, L), near = (yield, yield* a.meshSteps('ironhaven:lowtown:props')); yield;
+  const b = new Mesher(35467); yield* draw(b, false, null, null, D, L); yield; const far = b.mesh('ironhaven:lowtown:props:far'); far.castShadow = false; far.visible = false;
   return { near, far, ...at, yards: L, tris: { near: near.geometry.attributes.position.count / 3, far: far.geometry.attributes.position.count / 3 } };
 }

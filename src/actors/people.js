@@ -204,6 +204,9 @@ export const People = {
      each frame, it says when they are dressed, so that nobody is ever seen changing (Session 3778) */
   get laid() { return laying > 0; }, took() { laying++; },   /* (a person made by a crowd counts as one of the frame's too) */
   ready(rig, d) { const e = rig.person; if (!e || e.misfit || !peopleOn()) return true; e.hid = 0; if (!e.fig) dress(e, d, dark()); return !!e.fig || e.misfit; },
+  /* one who is out of sight and will stand `d` metres off when a door opens (a crowd's, from the room you are in; Session 3886): their body for it is asked of
+     the thread and put on unseen, one shape a frame, and kept for as long as this is asked. `finest` as `rig.detail` */
+  comes(rig, d, finest) { const e = rig.person; if (!e || e.misfit || !peopleOn()) return; e.hid = 0; if (!e.fig) dress(e, d, false); else if (finest === 2 && !e.near) showNear(e, d, false); else if (finest === 1 && !e.mid) showMid(e, d, false); },
   update(dt, cam) {
     const on = peopleOn();
     FACES.length = 0;

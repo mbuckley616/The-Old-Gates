@@ -10,7 +10,7 @@
 import { G } from '../game/ctx.js';
 import { Mesher } from './kit.js';
 import { heightAt } from './land.js';
-import { layDistrict, watch } from './ironhaven-kit.js';
+import { districtSteps, watch } from './ironhaven-kit.js';
 import { PLAN } from './ironhaven.js';
 import { frame, insideWall } from './ironhaven-garrison-kit.js';
 import { barracks, drill, sheds, DRILL } from './ironhaven-garrison-barracks.js';
@@ -22,34 +22,34 @@ import { STREETS, GARDEN, bareGround, pave, streetLamps, garden, churchyard, cro
 
 const NEAR = 210, HALF = { garrison: [76, 226, -500, -196], close: [-182, -50, -500, -384] };
 
-function houses() {
+function* houses() {
   const Gb = PLAN.districts.garrison.box, Cb = PLAN.districts.close.box, row = (s) => ({ shops: 0, jetty: 0.12, width: [6.5, 9], depth: [8, 9.6], set: [0, 0.15], gap: 0.05, ...s });
-  const g = layDistrict({ id: 'garrison', look: 'grey', ok: (x, z) => x > Gb[0] && x < Gb[1] && z > Gb[2] && z < -198 && insideWall(x, z) > 10.5 && !(x < 80 && z < -296 && z > -381),
+  const g = yield* districtSteps({ id: 'garrison', look: 'grey', ok: (x, z) => x > Gb[0] && x < Gb[1] && z > Gb[2] && z < -198 && insideWall(x, z) > 10.5 && !(x < 80 && z < -296 && z > -381),
     keep: [[103.5, 219, -379, -304.5], [74, 100, -499, -376], [131, 216, -230, -210], [98, 192, -431.5, -395], [84, 106, -376, -300]],
     streets: STREETS.garrison.map((s) => (s.rows === false ? row({ ...s, storeys: [2, 2], sides: 'left', width: [900, 901] }) : row(s))) });
-  const c = layDistrict({ id: 'close', look: 'pale', ok: (x, z) => x > Cb[0] && x < Cb[1] + 0.5 && z > Cb[2] && z < -410.2 && insideWall(x, z) > 10.5,
+  const c = yield* districtSteps({ id: 'close', look: 'pale', ok: (x, z) => x > Cb[0] && x < Cb[1] + 0.5 && z > Cb[2] && z < -410.2 && insideWall(x, z) > 10.5,
     keep: [[-149, -138, -492, -411], [-172, -148.5, -459, -412], [GARDEN.x0, GARDEN.x1, GARDEN.z0, GARDEN.z1]],
     streets: STREETS.close.map((s) => (s.rows === false ? row({ ...s, storeys: [2, 2], sides: 'left', width: [900, 901] }) : row({ ...s, width: [7, 9.5] }))) });
   return [g, c];
 }
 
-function build(g, zone) {
-  const t0 = performance.now(), lamps = [], D = houses(); for (const d of D) d.add(g, zone); const W = watch(g, D), t1 = performance.now();
+function* build(g, zone) {
+  const t0 = performance.now(), lamps = [], D = yield* houses(); for (const d of D) { yield; d.add(g, zone); } yield; const W = watch(g, D), t1 = performance.now();
   const at = (x, z) => heightAt(x, z), sites = { half: BRIDGE.half, deg: BRIDGE.deg };
-  const mesh = (seed, name, shadow, fn) => { const M = new Mesher(seed); fn(M); const m = M.mesh('ironhaven:' + name); m.castShadow = shadow; return m; };
+  const mesh = function* (seed, name, shadow, ...fns) { const M = new Mesher(seed); for (const fn of fns) { fn(M); yield; } const m = yield* M.meshSteps('ironhaven:' + name); m.castShadow = shadow; yield; return m; };
   const crowns = [], near = {}, far = {};
   near.garrison = [
-    mesh(35531, 'barracks', true, (M) => { barracks(M, zone, true, frame); drill(frame(M, zone, true), lamps); }),
-    mesh(35532, 'garrison', true, (M) => { ramp(M, zone, true, frame, at, lamps); sheds(M, zone, true, frame, at); }),
+    yield* mesh(35531, 'barracks', true, (M) => barracks(M, zone, true, frame), (M) => drill(frame(M, zone, true), lamps)),
+    yield* mesh(35532, 'garrison', true, (M) => ramp(M, zone, true, frame, at, lamps), (M) => sheds(M, zone, true, frame, at)),
   ];
   near.close = [
-    mesh(35533, 'chapel', true, (M) => { chapel(M, zone, true, frame, at); const K = frame(M, zone, true); garden(K, crowns); churchyard(K, crowns); }),
-    mesh(35534, 'guild', true, (M) => { guild(M, zone, true, frame, at, lamps); mageTower(M, zone, true, frame, lamps, sites); bridge(M, zone, true, frame, at, lamps); }),
+    yield* mesh(35533, 'chapel', true, (M) => chapel(M, zone, true, frame, at), (M) => { const K = frame(M, zone, true); garden(K, crowns); churchyard(K, crowns); }),
+    yield* mesh(35534, 'guild', true, (M) => guild(M, zone, true, frame, at, lamps), (M) => mageTower(M, zone, true, frame, lamps, sites), (M) => bridge(M, zone, true, frame, at, lamps)),
   ];
-  const paving = mesh(35535, 'garrison:paving', false, (M) => { pave(M, STREETS.garrison, true); streetLamps(frame(M, zone, true), STREETS.garrison, lamps); }), paving2 = mesh(35536, 'close:paving', false, (M) => { pave(M, STREETS.close, true); streetLamps(frame(M, zone, true), STREETS.close, lamps); });
+  const paving = yield* mesh(35535, 'garrison:paving', false, (M) => pave(M, STREETS.garrison, true), (M) => streetLamps(frame(M, zone, true), STREETS.garrison, lamps)), paving2 = yield* mesh(35536, 'close:paving', false, (M) => pave(M, STREETS.close, true), (M) => streetLamps(frame(M, zone, true), STREETS.close, lamps));
   near.garrison.push(paving); near.close.push(paving2); const leaves = crownsMesh(crowns, 250); if (leaves) near.close.push(leaves);
-  far.garrison = [mesh(35537, 'garrison:far', false, (M) => { barracks(M, null, false, frame); ramp(M, null, false, frame, at); sheds(M, null, false, frame, at); pave(M, STREETS.garrison, false); })];
-  far.close = [mesh(35538, 'close:far', false, (M) => { chapel(M, null, false, frame, at); guild(M, null, false, frame, at); mageTower(M, null, false, frame, null, sites); bridge(M, null, false, frame, at); pave(M, STREETS.close, false); })];
+  yield; far.garrison = [yield* mesh(35537, 'garrison:far', false, (M) => barracks(M, null, false, frame), (M) => ramp(M, null, false, frame, at), (M) => sheds(M, null, false, frame, at), (M) => pave(M, STREETS.garrison, false))];
+  far.close = [yield* mesh(35538, 'close:far', false, (M) => chapel(M, null, false, frame, at), (M) => guild(M, null, false, frame, at), (M) => mageTower(M, null, false, frame, null, sites), (M) => bridge(M, null, false, frame, at), (M) => pave(M, STREETS.close, false))]; yield;
   const light = globe();
   if (G.fx && G.fx.lamps) for (const l of lamps) { l.zone = 'ironhaven'; G.fx.lamps.push(l); }
   const root = new THREE.Object3D(); root.name = 'ironhaven:garrison:root'; root.isLOD = true; root.autoUpdate = true; for (const k of ['garrison', 'close']) root.add(...near[k], ...far[k]); root.add(light); g.add(root);

@@ -97,8 +97,8 @@ openRooms(ROWS, 'ironhaven', 'Ironhaven');
 export const ROOMS = {
   id: 'rooms', order: 16,
   get foes() { return ROWS.flatMap((r) => (r.foes ? r.foes() : [])); },   /* who fights you in one of them, each row with its own `zone` (the Crypt of Embers; Session 3618) */
-  build(g, zone) {
-    for (const r of ROWS) if (r.outside) r.outside(g, zone);   /* a door the street does not have yet, drawn by its room (the Armory’s) */
+  *build(g, zone) {
+    for (const r of ROWS) if (r.outside) { yield; const w = r.outside(g, zone); if (w && w.next) yield* w; } yield;   /* a door the street does not have yet, drawn by its room (the Armory’s) */
     G.emit('built', 'ironhaven', { spots: ROWS.flatMap(doors) });
     G.roomfolkReady = G.roomfolkReady || import('./ironhaven-roomfolk.js').catch((e) => { console.error('ironhaven room folk', e); (G.errs || (G.errs = [])).push(String(e && e.stack || e)); });   /* the people in them, made as each is entered (Session 3579) */
     return null;

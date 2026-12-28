@@ -7,11 +7,11 @@ import { Mesher, SURF } from './kit.js';
 import { glowMesher, glowMesh, GLOW } from './glow.js';   /* the gate's own light, wind's white (Session 3514) */
 import { U } from '../render/shared.js';
 import { HALL } from './layout.js';
-import { buildOldGate, gateRoof, wallHoles, FLOOR_HOLES, minus, noTomb, inHall } from './oldgate.js';
+import { oldGateSteps, gateRoof, wallHoles, FLOOR_HOLES, minus, noTomb, inHall } from './oldgate.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _n = new THREE.Vector3();
 
-export function buildHall(scene) {
+export function* hallSteps(scene) {   /* in steps since Session 3886 (main.js, `makeVale`) */
   const Z = Zones.gate, M = new Mesher(101), out = { fires: [], spots: [], smokes: [], lamps: [] };
   const W = HALL.w / 2, L = HALL.len, PX = 8.6, BAY = 14, PH = 21, WH = 30, RIDGE = 40;
   M.at(0, 0, 0);
@@ -104,9 +104,9 @@ export function buildHall(scene) {
   out.spots.push({ id: 'sigil', x: 0, z: sz, r: 4.9, label: 'Examine the ring of marks', act: 'sigil', zone: 'gate' });
   out.spots.push({ id: 'exit', x: 0, z: -2.2, r: 3.6, label: 'Leave by the North Door', act: 'leave', zone: 'gate' });
 
-  const mesh = M.mesh('hall'); mesh.castShadow = false;
+  yield; const mesh = yield* M.meshSteps('hall'); mesh.castShadow = false;
   const g = new THREE.Group(); g.name = 'hall'; g.add(mesh); g.add(glowMesh(GW, 'hall:glow')); g.visible = false; scene.add(g);
-  buildOldGate(g, out);   /* everything off the nave (Session 3446) */
+  yield; yield* oldGateSteps(g, out);   /* everything off the nave (Session 3446) */
   out.group = g;
   /* the nave's light, as it was; world/oldgate.js eases it toward each room's own as the player goes into one (Session 3446) */
   if (!out.light) out.light = { amb: [0.34, 0.36, 0.5], ambI: 0.86, gnd: [0.1, 0.07, 0.05], fog: [0.016, 0.014, 0.022], fogD: 0.0088, fogY: 0, key: [1.0, 0.62, 0.3], keyI: 1.05, dir: new THREE.Vector3(0.22, 0.9, 0.38).normalize(), rim: [0.2, 0.17, 0.24] };

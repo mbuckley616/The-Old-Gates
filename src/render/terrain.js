@@ -689,18 +689,18 @@ export class Terrain {
     const v = this.view(); this.wins = v.wins; this.mended = v.mended; for (const m of [...this.wins, ...this.mended]) this.group.add(m);
   }
   /* made, and in nobody's sight: for a region that is loaded, or one that is coming */
-  view() {
+  view(geos) {
     const id = Land.region().id, wins = (Land.region().ways || []).filter((w) => REGIONS[w.to] && !w.shut /* the edge's wind holds everyone 40 m off a shut way: the backdrop is enough there, and the window cost the Deepwood a second of its load (Session 3530) */).map((w) => {
       const out = {}, m = new THREE.Mesh(new THREE.BufferGeometry(), this.winMat); m.userData.job = { work: winRows(w, out), out }; m.name = 'window:' + w.id; m.visible = false;
       const side = w.edge === 'w' || w.edge === 'e', sd = w.edge === 'w' || w.edge === 'n' ? -1 : 1;
       m.userData.at = side ? [sd * Land.HALF, w.at] : [w.at, sd * Land.HALF];
       m.receiveShadow = true; m.matrixAutoUpdate = false; return m;
     });
-    const mended = mends().map((w) => { const m = new THREE.Mesh(winGeo(w), this.winMat); m.name = 'mend:' + w.id; m.receiveShadow = true; m.matrixAutoUpdate = false; return m; });
+    const mended = mends().map((w, i) => { const m = new THREE.Mesh(geos ? geos[i] : winGeo(w), this.winMat); m.name = 'mend:' + w.id; m.receiveShadow = true; m.matrixAutoUpdate = false; return m; });
     return (this.views[id] = { wins, mended });
   }
   /* and cut before anybody is there (core/idle.js, `COMING`; Session 3880) */
-  *viewAhead(id) { const v = this.views[id] || this.view(); yield; for (const m of v.wins) yield* this.cut(m); yield* this.sunk(id); }
+  *viewAhead(id) { const G_ = []; if (!this.views[id]) for (const w of mends()) { const o = {}; yield* winRows(w, o); G_.push(o.geo); yield; } const v = this.views[id] || this.view(G_); yield; for (const m of v.wins) yield* this.cut(m); yield* this.sunk(id); }
   /* A window is made in spare time (Session 3587): it and the backdrop that is sunk under it were a third of a second of every
      start of the game, and few go near the pass. One who comes near first finds it made there and then, in the frame it is
      first shown in (`showWindows`) */

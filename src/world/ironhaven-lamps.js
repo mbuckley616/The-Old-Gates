@@ -13,7 +13,7 @@
    light come on together. They go out at dawn in the other order. */
 import { G } from '../game/ctx.js';
 import { U } from '../render/shared.js';
-import { burn, lampTable } from '../render/lamplight.js';
+import { burn, lampSteps } from '../render/lamplight.js';
 import { SURF } from './kit.js';
 import { CELL } from './collide.js';
 import { PLAN, cityY, lakeD } from './ironhaven.js';
@@ -37,12 +37,12 @@ export const LIT = {
 const when = (x, z) => 0.08 + 0.78 * Math.min(1, Math.max(0, Math.abs(x) < 30 ? (z > -64 ? (340 - z) / 404 : (-80 - z) / 320) : (Math.abs(x) - 30) / 200)) + 0.04 * hash2(Math.round(x), Math.round(z), 3567);
 
 /* the lit panes and the embers the pieces have drawn: a face at a time, [x, y, z, nx, nz, area] */
-function shining(group) {
+function* shining(group) {
   const panes = [], embers = []; group.updateMatrixWorld(true);   /* (a piece may be drawn about its own middle, moved and never turned: the wall is) */
-  group.traverse((m) => {
-    if (!m.isMesh || !m.geometry.attributes.aSurf || /far/.test(m.name)) return;
+  const all = []; group.traverse((m) => { if (m.isMesh && m.geometry.attributes.aSurf && !/far/.test(m.name)) all.push(m); });
+  for (const m of all) { yield;
     const g = m.geometry, P = g.attributes.position.array, S = g.attributes.aSurf, sa = S.array, ss = S.itemSize, I = g.index && g.index.array, W = m.matrixWorld.elements, n = I ? I.length : P.length / 3;
-    for (let k = 0; k < n; k += 3) {
+    for (let k = 0; k < n; k += 3) { if (!(k % 90000)) yield;
       const a = I ? I[k] : k, s = sa[a * ss]; if (!(s > 4.5 && s < 5.5) && !(s > 8.5 && s < 9.5)) continue;
       const b = (I ? I[k + 1] : k + 1) * 3, c = (I ? I[k + 2] : k + 2) * 3, o = a * 3;
       const ux = P[b] - P[o], uy = P[b + 1] - P[o + 1], uz = P[b + 2] - P[o + 2], vx = P[c] - P[o], vy = P[c + 1] - P[o + 1], vz = P[c + 2] - P[o + 2];
@@ -50,7 +50,7 @@ function shining(group) {
       const f = [(P[o] + P[b] + P[c]) / 3 + W[12], (P[o + 1] + P[b + 1] + P[c + 1]) / 3 + W[13], (P[o + 2] + P[b + 2] + P[c + 2]) / 3 + W[14], nx / l, nz / l, l / 2, ny / l];
       (s > 8 ? embers : panes).push(f);
     }
-  });
+  }
   return { panes, embers };
 }
 /* those that lie within a square of `size` of each other, as one: their middle, area and faces */
@@ -61,7 +61,7 @@ function gather(list, key) {
   return [...by.values()];
 }
 
-function rowsOf(group, lamps, fires) {
+function* rowsOf(group, lamps, fires) {
   const rows = [], put = (k, x, y, z, o) => rows.push({ x, y, z, eye: y - 0.4, t: when(x, z), ...LIT[k], ...o });
   const B = BEACON, st = PLAN.tall.stack;
   /* the great fires first: they are few, and must have a place */
@@ -74,12 +74,12 @@ function rowsOf(group, lamps, fires) {
   /* where lamps hang close together, as under the market hall, each lights only what is near it: a square of the table holds eight */
   for (const l of rows) if (l.of && l.reach === LIT.lamp.reach) l.crowd = lamps.filter((o) => Math.hypot(o.x - l.x, o.z - l.z) < 9.5).length;
   for (const l of rows) if (l.crowd > 3) l.reach = 11.5;
-  const { panes, embers } = shining(group);
+  const { panes, embers } = yield* shining(group); yield;
   for (const c of gather(embers, (f) => Math.round(f[0] / 2.4) + ',' + Math.round(f[1] / 4) + ',' + Math.round(f[2] / 2.4))) if (!near(c.x, c.y, c.z, 2.2)) put('basket', c.x, c.y + 0.5, c.z, { t: 0.04 });
   /* a lantern nobody listed: small panes that look every way */
   const small = panes.filter((f) => f[5] < 0.2 && Math.abs(f[6]) < 0.5);
   for (const c of gather(small, (f) => Math.round(f[0] / 1.2) + ',' + Math.round(f[1] / 1.2) + ',' + Math.round(f[2] / 1.2))) if (c.a < 3 && c.ways.size > 3 && !near(c.x, c.y, c.z, 2)) put('door', c.x, c.y, c.z);
-  /* the windows of a ground floor, up to 4.6 m over the street before them, nine metres of a front at a time */
+  yield; /* the windows of a ground floor, up to 4.6 m over the street before them, nine metres of a front at a time */
   const n0 = rows.length, low = (f) => { if (f[5] < 0.12 || Math.abs(f[6]) > 0.4) return null; const h = f[1] - cityY(f[0] + f[3] * 2, f[2] + f[4] * 2); if (h < 0 || h > 4.6) return null; const a = Math.round(Math.atan2(f[3], f[4]) * 4), nx = Math.sin(a / 4), nz = Math.cos(a / 4); return a + ',' + Math.round((f[0] * nx + f[2] * nz) / 1.6) + ',' + Math.round((f[0] * nz - f[2] * nx) / 9) + ',' + (f[1] > 280 ? 1 : 0); };
   for (const c of gather(panes, low).sort((p, q) => q.a - p.a)) {
     if (c.a < 0.8 || (c.a < 2.4 && near(c.x, c.y, c.z, 4))) continue; /* a small window beside a lamp adds nothing one could see */ const L = Math.hypot(c.nx, c.nz) || 1, nx = c.nx / L, nz = c.nz / L, k = Math.min(1.5, Math.sqrt(c.a / 5));
@@ -89,16 +89,16 @@ function rowsOf(group, lamps, fires) {
 }
 
 function build(g, zone) {
-  let made = null; const lamps = [], S = [];   /* a list, and empty: `raise` (world/regions.js) reads a region's `lamps` as rows for the halos, and this piece's id is that word. What it made hangs on it by name */
+  let made = null; const lamps = [], S = []; S.due = [];   /* a list, and empty: `raise` (world/regions.js) reads a region's `lamps` as rows for the halos, and this piece's id is that word. What it made hangs on it by name */
   /* once every piece has built, those after this one too */
-  const make = (whole) => {
-    const t0 = performance.now(), mine = (l) => l.zone === 'ironhaven', { rows, windows } = rowsOf(g, G.fx.lamps.filter(mine), G.fx.fires.filter(mine));
+  const make = function* (whole) {
+    const t0 = performance.now(), mine = (l) => l.zone === 'ironhaven', { rows, windows } = yield* rowsOf(g, G.fx.lamps.filter(mine), G.fx.fires.filter(mine));
     if (whole) {
     const solid = (x, z, r) => { const out = new Set(); for (let j = Math.floor((z - r) / CELL); j <= Math.floor((z + r) / CELL); j++) for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i++) for (const it of zone.grid.get(i + ',' + j) || []) if (!it.dead && !it.soft && !it.cam) out.add(it); return [...out]; };
-    made = S.made = { ...lampTable(rows, solid), windows, asked: rows.length }; S.rows = rows;
+    made = S.made = { ...(yield* lampSteps(rows, solid)), windows, asked: rows.length }; S.rows = rows;
     for (const l of rows) if (l.of) lamps.push(l);
     }
-    /* the lamps of the causeway and the quays, the baskets on the Lake Gate, and the beacon, in the lake */
+    yield; /* the lamps of the causeway and the quays, the baskets on the Lake Gate, and the beacon, in the lake */
     const wet = rows.filter((l) => l.t >= 0 && (l.of || l.warm === LIT.basket.warm) && l.z > -100 && lakeD(l.x, l.z) < 40).map((l) => ({ x: l.x, y: l.y, z: l.z, k: 0.62, w: 1, red: l.of ? 0 : 0.7, t: l.t }));
     const fire = rows.find((l) => l.reach === LIT.beacon.reach), st = rows.find((l) => l.reach === LIT.stack.reach); wet.push({ x: fire.x, y: fire.y, z: fire.z, k: 0.7, w: 2.6, red: 0.8, t: fire.t }, { x: st.x, y: st.y, z: st.z, k: 0.4, w: 2, red: 1, t: st.t });
     S.lake = lake(wet, () => G.sky.hour); S.lake.visible = false; g.add(S.lake);
@@ -108,7 +108,7 @@ function build(g, zone) {
      when it stands, and by each room as it is first gone into. The table is made when the city stands and not again: it
      was made afresh for every room, a fifth of a second behind each door, and each time another sheet of the lamps'
      light was laid on the lake over the last (Session 3587). The doors' time lays the great fires' alone, as it always has */
-  G.on('built', (id, out) => { if (id !== 'ironhaven') return; if (!G.builtOf.ironhaven) make(false); else if (out === G.builtOf.ironhaven) make(true); });
+  G.on('built', (id, out) => { if (id !== 'ironhaven') return; if (!G.builtOf.ironhaven) S.due.push(() => make(false)); else if (out === G.builtOf.ironhaven) S.due.push(() => make(true)); });   /* (put down in `due`, and done in steps by whoever builds the city: `lampsDue`, world/ironhaven.js; Session 3886) */
   const o = new THREE.Object3D(); o.name = 'ironhaven:lamps:watch'; let was = -1;
   o.updateMatrixWorld = () => {
     const n = G.region === 'ironhaven' && G.zone === 'ironhaven' && made ? U.uNight.value : 0;

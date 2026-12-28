@@ -61,12 +61,12 @@ export function wayAt(x, z) {
   return null;
 }
 /* The region one on foot or in the saddle is coming to: within `NEAR` metres of a way that is open, straight out and to either side of it. Its making is
-   begun there, a little a frame, so that the dark at the way is short (game/play.js; Session 3880): the wood was two seconds of it. Not a region whose pieces are
-   large (`lumps`): Ironhaven's are a tenth to a third of a second each, and a dozen such stops on the road are worse than its one dark */
+   begun there, a little a frame, so that the dark at the way is short (game/play.js; Session 3880): the wood was two seconds of it. All that is made so must be made
+   in pieces of a few milliseconds: Ironhaven, whose pieces were a tenth to a third of a second each, was left out of it until they were cut (Session 3886) */
 export const NEAR = 420;
 export function nearing(x, z) {
   const def = REGIONS[G.region]; if (MEASURED || !def || !def.ways) return null;
-  for (const w of def.ways) if (!w.shut && !REGIONS[w.to].lumps && !(late(w.to) && !CITY.here) && Land.HALF - (w.edge === 'w' ? -x : w.edge === 'e' ? x : w.edge === 'n' ? -z : z) < NEAR && Math.abs((side(w) ? z : x) - w.at) < w.half + NEAR / 2) return w.to;
+  for (const w of def.ways) if (!w.shut && !(late(w.to) && !CITY.here) && Land.HALF - (w.edge === 'w' ? -x : w.edge === 'e' ? x : w.edge === 'n' ? -z : z) < NEAR && Math.abs((side(w) ? z : x) - w.at) < w.half + NEAR / 2) return w.to;
   return null;
 }
 /* where one who leaves by `w` from (x, z) stands in the neighbour: the same place in the world, [x, z] in its own measure */
@@ -117,16 +117,16 @@ export function farHeight(x, z) {
    the group `g`, makes it solid in `zone` (the region's own), and returns what the game must know of it, each list
    optional: `chests` and `spots` (game/play.js takes them on 'built'), `fires`, `lamps` and `smokes` (fx/fx.js). It is
    called once, the first time the region is loaded, with the region's land under it; after that it is kept, and
-   hidden while you are anywhere else (`showZone`). The vale's is `buildVale`, made at the start (main.js).
+   hidden while you are anywhere else (`showZone`). The vale's is `valeSteps` (world/build.js), made at the start or ahead (main.js).
    A definition's `foes` are its enemies' rows, as the vale's table has them (actors/foes.js, `table`) */
 /* what is built there, a step at a time: `steps`, or a `build` that is itself in steps (Session 3880), or one that is all one step */
 function* made(def, g, zone) { const r = (def.steps || def.build)(g, zone); return r && r.next ? yield* r : r; }
 export function raise(id) {
-  if (RAISING[id]) { for (const _ of RAISING[id]); if (id !== 'vale') return; }   /* begun ahead, and finished here; what is built in the vale is not made by that, but by the line below */
+  if (RAISING[id]) { for (const _ of RAISING[id]); if (id !== 'vale') return; }   /* begun ahead, and finished here */
   if (id === 'vale' && G.raiseVale) { G.raiseVale(); return; }   /* the vale, after a start that was made elsewhere (main.js; Session 3669) */
   const def = REGIONS[id]; if (G.builtOf[id] || !def.build) return;
   const g = new THREE.Group(); g.name = id + '-built';
-  const work = made(def, g, Zones[id]); let r; while (!(r = work.next()).done); stood(id, g, r.value || {});
+  const work = made(def, g, Zones[id]); let r; while (!(r = work.next()).done); stood(id, g, r.value || {}); if (G.builtOf[id].after) for (const _ of G.builtOf[id].after());
 }
 function stood(id, g, out) {
   out.group = g; G.scene.add(g);
@@ -142,6 +142,7 @@ export function raiseAhead(id) { return RAISING[id] || (RAISING[id] = ahead(id))
 function* ahead(id) {
   const def = REGIONS[id], as = (fn) => Land.look(def, () => { const was = G.region; G.region = id; try { return fn(); } finally { G.region = was; } });
   if ((def.build && !G.builtOf[id]) || !Zones[id].rooted) {
+    for (const N of [def, ...(def.ways || []).map((w) => REGIONS[w.to])]) if (N && N.tables) for (const _ of N.tables()) yield 'land';   /* what a region's `raw` works out once and asks from then on: its own, and those of the neighbours its backdrop is drawn from (Session 3886) */
     for (const _ of Land.ahead(def)) yield 'land';
     for (const _ of G.terrain.ahead(def)) yield 'land';
     for (const _ of Land.masksAhead(def)) yield 'masks'; as(() => 0); yield 'masks'; if (def.build) { /* (the open sea has no ground to be seen) */ const g = new THREE.Group(); g.add(...G.terrain.taste(def)); const r = as(() => G.water.ahead(def)); if (r) g.add(r); g.name = 'ground'; yield g; if (r) g.remove(r); }
@@ -153,9 +154,11 @@ function* ahead(id) {
         const g = new THREE.Group(), work = as(() => made(def, g, Zones[id])); g.name = id + '-built'; g.visible = false; let r;
         while (!(r = as(() => work.next())).done) yield r.value;
         as(() => stood(id, g, r.value || {})); yield 'built';
+        if (G.builtOf[id].after) { const w = G.builtOf[id].after(); while (!as(() => w.next()).done) yield 'after'; }   /* what a build leaves for when it stands: its `after` (Session 3886) */
       }
     }
   }
+  if (id === 'vale' && G.raiseVale) { const w = G.valeAhead(); while (!as(() => w.next()).done) yield 'vale'; }   /* what is built in the vale, if the game began elsewhere (main.js; Session 3886) */
   for (const f of COMING) { const w = f(id); while (!as(() => w.next()).done) yield 'coming'; }   /* its map, its beasts' shapes, its windows on its neighbours (Session 3880) */
   delete RAISING[id];
 }

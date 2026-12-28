@@ -54,6 +54,7 @@
    What it costs, measured (Session 3539's entry has the table): about 1,050 triangles a house near and 30 far.
    `PLAN`, `cityY` and the rest are `./ironhaven.js`'s, which imports nothing of this */
 import { G } from '../game/ctx.js';
+import { drain } from '../core/util.js';
 import { cityY } from './ironhaven.js';
 import { Buf, plan, near, far, solids, farMaterial, nearMaterial, stream, hashStr, mix32, bytesOf, LOOKS, ROOFS } from './ironhaven-kit-house.js';
 
@@ -82,7 +83,9 @@ function overlap(A, B, slack = 0.06) {
 }
 const rollRoof = (W, r) => { let t = 0; for (const k of ROOFS) t += W[k] || 0; let v = r * t; for (const k of ROOFS) { v -= W[k] || 0; if (v <= 0) return k; } return 'side'; };
 
-export function layDistrict(def) {
+export const layDistrict = (def) => drain(districtSteps(def));
+/* the same a house or two at a time, for a piece that is made while somebody walks toward it (Session 3886); so is `aloneSteps` */
+export function* districtSteps(def) {
   const ground = def.ground || cityY, base = hashStr('ironhaven:' + def.id), plots = [], grid = new Map(), CELL = 24;
   const streets = (def.streets || []).map((s) => ({ ...STREET, look: def.look || 'grey', ...s }));
   const keeps = def.keep || [];
@@ -104,13 +107,13 @@ export function layDistrict(def) {
   };
   const put = (p) => { const k = Math.floor(p.x / CELL) + ',' + Math.floor(p.z / CELL); let a = grid.get(k); if (!a) grid.set(k, (a = [])); a.push(p); plots.push(p); };
 
-  streets.forEach((s, si) => {
+  for (const [si, s] of streets.entries()) {
     for (const side of s.sides === 'both' ? [-1, 1] : [s.sides === 'left' ? -1 : 1]) for (let seg = 0; seg < s.pts.length - 1; seg++) {
       const A = s.pts[seg], B = s.pts[seg + 1], len = Math.hypot(B[0] - A[0], B[1] - A[1]), tx = (B[0] - A[0]) / len, tz = (B[1] - A[1]) / len;
       const nx = side * -tz, nz = side * tx, yaw = Math.atan2(-nx, -nz), cs = Math.cos(yaw), sn = Math.sin(yaw);   /* the house looks back at the street */
       const r = stream(mix32(base, si * 131 + seg * 7 + (side > 0 ? 1 : 0)));
       let at = 0, idx = 0, prev = null, run = lerp(s.storeys[0], s.storeys[1], r());
-      while (at < len - s.width[0] + 0.01) {
+      while (at < len - s.width[0] + 0.01) { yield;
         let w = lerp(s.width[0], s.width[1], r()); const left = len - at; if (left - w < s.width[0]) w = left <= s.width[1] + 1.5 ? left : left / 2; w = Math.round(w * 20) / 20;
         const d = Math.round(lerp(s.depth[0], s.depth[1], r()) * 10) / 10, set = Math.round(lerp(s.set[0], s.set[1], r() < 0.5 ? 0 : r()) * 20) / 20;
         const off = s.wide / 2 + set + d / 2, p = { x: A[0] + tx * (at + w / 2) + nx * off, z: A[1] + tz * (at + w / 2) + nz * off, yaw, cs, sn, w, d, set, street: si, seg, side, i: idx };
@@ -124,25 +127,26 @@ export function layDistrict(def) {
         if (r() < s.gap) { at += 1.4 + r() * 1.4; prev = null; }
       }
     }
-  });
+  }
   /* each plot's floor, then its sheet; then what each shows of its side walls over and behind its neighbour */
-  const houses = plots.map((p) => {
+  const houses = []; for (const p of plots) { yield;
     const fl = [p.c[2], p.c[3]].map((q) => ground(q[0], q[1])), fm = ground((p.c[2][0] + p.c[3][0]) / 2, (p.c[2][1] + p.c[3][1]) / 2);
     const floor = Math.max(fl[0], fl[1], fm) + (p.look === 'pale' ? 0.34 : 0.12);
     /* on the left of a street its houses' own x runs with the street, on the right against it */
     const L = p.side < 0 ? p.prev : p.next, R = p.side < 0 ? p.next : p.prev;
     const h = plan({ w: p.w, d: p.d, storeys: p.storeys, roof: p.roof, look: p.look, shop: p.shop, jetty: p.jetty, party: { left: !!L, right: !!R }, seed: p.seed }, { x: p.x, z: p.z, yaw: p.yaw, floor, low: p.low, ground });
-    h.plot = p; p.h = h; h.id = def.id + ':' + p.street + ':' + p.seg + (p.side < 0 ? 'l' : 'r') + ':' + p.i; return h;
-  });
+    h.plot = p; p.h = h; h.id = def.id + ':' + p.street + ':' + p.seg + (p.side < 0 ? 'l' : 'r') + ':' + p.i; houses.push(h);
+  }
   for (const h of houses) {
     const p = h.plot, cover = (o) => { const oh = o.h, zf = h.zf - (o.set - p.set); return { top: oh.F + oh.E - h.F, z0: zf - o.d, z1: zf + oh.j, zg: zf, yj: oh.j ? oh.F + oh.sy[1] - h.F : -1e9 }; };
     const L = p.side < 0 ? p.prev : p.next, R = p.side < 0 ? p.next : p.prev; if (L) h.pl = cover(L); if (R) h.pr = cover(R);
   }
-  return standAlone(houses, def.id, def.block);
+  return yield* aloneSteps(houses, def.id, def.block);
 }
 
 /* ---------------- a district of sheets: its meshes, its solids, its switch ---------------- */
-export function standAlone(houses, id, block = 56) {
+export const standAlone = (houses, id, block) => drain(aloneSteps(houses, id, block));
+export function* aloneSteps(houses, id, block = 56) {
   // groups, for the switch: squares of `block` metres, each a run of both meshes
   const key = (h) => Math.floor(h.x / block) + ',' + Math.floor(h.z / block), by = new Map();
   for (const h of houses) { const k = key(h); if (!by.has(k)) by.set(k, []); by.get(k).push(h); }
@@ -150,13 +154,13 @@ export function standAlone(houses, id, block = 56) {
   houses = [];
   for (const list of by.values()) {
     const b = { n0: N.mark(), f0: Fb.mark(), x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, near: false, houses: list.length };
-    for (const h of list) { near(N, h); far(Fb, h); const rad = Math.hypot(h.w, h.d) / 2; b.x0 = Math.min(b.x0, h.x - rad); b.x1 = Math.max(b.x1, h.x + rad); b.z0 = Math.min(b.z0, h.z - rad); b.z1 = Math.max(b.z1, h.z + rad); houses.push(h); }
+    for (const h of list) { yield; near(N, h); far(Fb, h); const rad = Math.hypot(h.w, h.d) / 2; b.x0 = Math.min(b.x0, h.x - rad); b.x1 = Math.max(b.x1, h.x + rad); b.z0 = Math.min(b.z0, h.z - rad); b.z1 = Math.max(b.z1, h.z + rad); houses.push(h); }
     b.n1 = N.mark(); b.f1 = Fb.mark(); blocks.push(b);
   }
   const D = { id, houses, blocks, tris: { near: N.ni / 3, far: Fb.ni / 3 }, mode: 'auto', zone: null, handles: null };
-  const mesh = (B, mat, name) => { const m = new THREE.Mesh(B.geometry(), [mat]); m.name = name; m.matrixAutoUpdate = false; m.receiveShadow = true; return m; };
-  D.near = mesh(N, nearMaterial(), 'ironhaven:' + id + ':near'); D.near.castShadow = true;
-  D.far = mesh(Fb, farMaterial(), 'ironhaven:' + id + ':far');
+  const mesh = function* (B, mat, name) { const m = new THREE.Mesh(yield* B.geometrySteps(), [mat]); m.name = name; m.matrixAutoUpdate = false; m.receiveShadow = true; return m; };
+  D.near = yield* mesh(N, nearMaterial(), 'ironhaven:' + id + ':near'); D.near.castShadow = true;
+  D.far = yield* mesh(Fb, farMaterial(), 'ironhaven:' + id + ':far');
   D.bytes = bytesOf(D.near.geometry) + bytesOf(D.far.geometry);
   D.box = blocks.reduce((a, b) => [Math.min(a[0], b.x0), Math.max(a[1], b.x1), Math.min(a[2], b.z0), Math.max(a[3], b.z1)], [1e9, -1e9, 1e9, -1e9]);
 
@@ -181,7 +185,7 @@ export function standAlone(houses, id, block = 56) {
      their own. A roof, a stack's cap and a dormer are one floor and the doors' steps another, because a floor
      answers with one height at a place and a step lies under an eave */
   const TC = 8, hash = [new Map(), new Map()];
-  for (const h of houses) {
+  for (const h of houses) { yield;
     const S = (h.solid = solids(h));
     for (const t of S.tops) { t.h = h; const wx = h.x + t.lx * h.cs + t.lz * h.sn, wz = h.z - t.lx * h.sn + t.lz * h.cs, rad = Math.hypot(t.hx, t.hz), M = hash[t.low ? 1 : 0];
       for (let j = Math.floor((wz - rad) / TC); j <= Math.floor((wz + rad) / TC); j++) for (let i = Math.floor((wx - rad) / TC); i <= Math.floor((wx + rad) / TC); i++) { const k = i + ',' + j; let a = M.get(k); if (!a) M.set(k, (a = [])); a.push(t); } }

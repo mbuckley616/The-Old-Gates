@@ -10,7 +10,7 @@ import { strike, targets } from '../game/combat.js';
 import { canTake, take, hold, hurt, free } from './taken.js';
 import { parking, clearingDue, cleared, clearBlow, pressed, answered } from './clearing.js';
 import { Builder, makeSkeleton, bodyMaterial } from './rig.js';
-import { tuft, lay, shade, mix, norm, keptShape } from './builder.js'; export { tuft, lay, shade, mix, norm };
+import { tuft, lay, shade, mix, norm, keptShape, keptAhead } from './builder.js'; export { tuft, lay, shade, mix, norm };
 import { Ragdoll, BEAST } from './ragdoll.js';
 import { Zones } from '../world/collide.js';
 import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core/util.js';
@@ -56,7 +56,7 @@ export function coat(B, R, rings, o) {
     tuft(B, p, n, dir, len[0] + (len[1] - len[0]) * R(), wid * (0.75 + R() * 0.5), c0, c1, w);
   }
 }
-function bearShape(o) {
+function* bearShape(o) {
   const fur = o.fur || 0x5c3d26, dark = o.dark || 0x2b1c13, tips = o.tips || 0x8e6c42, muzzle = o.muzzle || 0x84623f, nose = 0x0b0807, claw = 0xd2c8ae, clawRoot = 0x4a3a2a, gum = 0x4a1412, tongue = 0x8a3a38, tooth = 0xe2dac0, scar = 0xb39484;
   const B = new Builder(BEAR_BONES), U = [1, 0, 0], V = [0, 1, 0], H = ['head', 1], J = ['jaw', 1], R = rng('bear:coat');
   /* the coat by height: near black low, the body's brown above the elbow, and the tips paler over the hump */
@@ -76,7 +76,7 @@ function bearShape(o) {
     { p: [0, 1.2, -1.5], ru: 0.34, rv: 0.33, w: H, c: body(1.25) },
   ];
   B.tube(trunk, { u: U, v: V, seg: 14 });
-  /* the hump over the shoulders, and the back falling away from it */
+  yield; /* the hump over the shoulders, and the back falling away from it */
   const humpC = (x, y) => mix(body(1.4), tips, (y - 1.6) / 1.4);
   B.ellipsoid([0, 1.58, -0.5], [0.56, 0.5, 0.8], humpC, ['chest', 1], { ws: 12, hs: 7 });
   B.ellipsoid([0, 1.46, 0.2], [0.5, 0.24, 0.6], humpC, ['spine', 0.6, 'chest', 0.4], { ws: 12, hs: 6 });
@@ -122,7 +122,7 @@ function bearShape(o) {
   B.xf = null;
   /* a stub of a tail */
   B.ellipsoid([0, 1.34, 1.46], [0.09, 0.1, 0.09], dark, ['tail', 1], { ws: 6, hs: 4 });
-  const legs = [];
+  yield; const legs = [];
   for (const sx of [1, -1]) {
     const fu = sx > 0 ? 'flU' : 'frU', fl = sx > 0 ? 'flL' : 'frL', hu = sx > 0 ? 'hlU' : 'hrU', hl = sx > 0 ? 'hlL' : 'hrL', x = 0.5 * sx, xh = 0.44 * sx;
     /* a foreleg: the shoulder is a slab of muscle set on the side of the chest, the arm under it as thick as a man */
@@ -157,14 +157,14 @@ function bearShape(o) {
     for (let k = 0; k < 5; k++) { const cx = xh + (k - 2) * 0.062; B.tube([{ p: [cx, 0.06, 0.52], ru: 0.016, rv: 0.02, w: [hl, 1], c: clawRoot }, { p: [cx, 0.04, 0.44], ru: 0.01, rv: 0.012, w: [hl, 1], c: claw }, { p: [cx, 0, 0.39], ru: 0.002, rv: 0.002, w: [hl, 1], c: claw }], { u: U, v: V, seg: 5 }); }
   }
   // ---- the coat. Along the body the hair lies back and hangs; down a leg it hangs, longest behind it
-  const back = [0, 0, 1], down = [0, -1, 0];
+  const back = [0, 0, 1], down = [0, -1, 0]; yield;
   coat(B, R, trunk.slice(1, 8), { u: U, v: V, n: 170, th: [0.15, Math.PI - 0.15], len: [0.2, 0.32], wid: 0.17, lift: 0.04, droop: 0.25, flow: back, col });   /* the back and the sides */
   coat(B, R, trunk.slice(1, 8), { u: U, v: V, n: 100, th: [-0.5, 0.35], len: [0.24, 0.36], wid: 0.16, lift: 0.05, droop: 0.6, flow: back, col });
   coat(B, R, trunk.slice(1, 8), { u: U, v: V, n: 100, th: [Math.PI - 0.35, Math.PI + 0.5], len: [0.24, 0.36], wid: 0.16, lift: 0.05, droop: 0.6, flow: back, col });
   coat(B, R, trunk.slice(1, 8), { u: U, v: V, n: 50, th: [Math.PI + 0.5, TAU - 0.5], len: [0.14, 0.22], wid: 0.12, lift: 0.04, droop: 1.2, flow: back, col });      /* the belly's fringe */
   coat(B, R, trunk.slice(0, 2), { u: U, v: V, n: 26, th: [0, TAU], len: [0.16, 0.26], wid: 0.14, lift: 0.04, droop: 0.5, flow: back, col });
   coat(B, R, trunk.slice(7), { u: U, v: V, n: 60, th: [0, TAU], len: [0.18, 0.28], wid: 0.13, lift: 0.05, droop: 0.35, flow: back, col });                             /* the neck */
-  B.xf = big; coat(B, R, HEAD.slice(0, 3), { u: U, v: V, n: 46, th: [0.2, Math.PI - 0.2], len: [0.1, 0.16], wid: 0.08, lift: 0.04, droop: 0.05, flow: back, col: (y, r) => { const c = shade(skull, 0.8 + r() * 0.3); return [shade(c, 0.85), c]; } }); B.xf = null;
+  yield; B.xf = big; coat(B, R, HEAD.slice(0, 3), { u: U, v: V, n: 46, th: [0.2, Math.PI - 0.2], len: [0.1, 0.16], wid: 0.08, lift: 0.04, droop: 0.05, flow: back, col: (y, r) => { const c = shade(skull, 0.8 + r() * 0.3); return [shade(c, 0.85), c]; } }); B.xf = null;
   for (const [rings, n, len] of legs) {
     coat(B, R, rings.slice(0, 6), { n, th: [0, TAU], len, wid: 0.12, lift: 0.03, droop: 0.1, flow: down, col });
     coat(B, R, rings.slice(2, 6), { n: 10, th: [0.9, 2.2], len: [0.2, 0.3], wid: 0.11, lift: 0.12, droop: 0.4, flow: down, col });                                 /* the feathering behind */
@@ -176,12 +176,12 @@ function bearShape(o) {
     const c = shade(mix(body(1.4), tips, 0.35 + R() * 0.5), 0.85 + R() * 0.3);
     tuft(B, [x, y, z], n, lay(n, [x * 0.8, 0, 1], 0.14), (0.24 + R() * 0.14) * big, 0.15 * big, shade(c, 0.65), c, w);
   }
-  for (let k = 0; k < 170; k++) {
+  yield; for (let k = 0; k < 170; k++) {
     const m = k < 115 ? [0.56, 1.58, 0.5, -0.5, 0.8] : [0.5, 1.46, 0.24, 0.2, 0.6], a = R() * TAU, ph = 0.1 + R() * 1.1, n = [Math.sin(ph) * Math.cos(a), Math.cos(ph), Math.sin(ph) * Math.sin(a)], p = [n[0] * m[0], m[1] + n[1] * m[2], m[3] + n[2] * m[4]];
     const c = shade(mix(body(1.4), tips, sat((p[1] - 1.55) / 0.5) * (0.25 + R() * 0.5)), 0.85 + R() * 0.3), hn = norm([n[0] / m[0], n[1] / m[2], n[2] / m[4]]);
     tuft(B, p, hn, lay(hn, [n[0] * 0.3, -0.3, 0.95], 0.06), 0.22 + R() * 0.14, 0.17, shade(c, 0.62), c, k < 115 ? ['chest', 1] : ['spine', 0.6, 'chest', 0.4]);
   }
-  /* the ruff's long hair, hung from the jaw's corners to the breast; and the cheeks' */
+  yield; /* the ruff's long hair, hung from the jaw's corners to the breast; and the cheeks' */
   for (let k = 0; k < 44; k++) {
     const a = R() * TAU, ph = 0.9 + R() * 1.7, n = [Math.sin(ph) * Math.cos(a), Math.cos(ph), Math.sin(ph) * Math.sin(a)], p = [n[0] * 0.3, 1.0 + n[1] * 0.24, -1.1 + n[2] * 0.3];
     const c = shade(body(p[1] + 0.2), 0.8 + R() * 0.35);
@@ -194,10 +194,13 @@ function bearShape(o) {
     tuft(B, p, n, lay(n, [sx * 0.3, -0.6, 0.7], 0.06), 0.12 + R() * 0.1, 0.09, shade(c, 0.7), shade(c, 1.15), H);
   }
   B.xf = null;
-  const geo = B.geometry(), nor = geo.attributes.normal;
+  yield; const geo = B.geometry(), nor = geo.attributes.normal;
   for (const [at, v] of B.lit) for (let i = 0; i < 3; i++) nor.setXYZ(at + i, v[0], v[1], v[2]);
   return geo;
 }
+/* its shape before it is met, in steps (Session 3886) */
+export const BEAR_LOOKS = [{}, { fur: 0x54392a, dark: 0x271a13, tips: 0x86683f }, { fur: 0x684428, dark: 0x301f14, tips: 0x9c7a48 }];
+export function* bearAhead() { for (const o of BEAR_LOOKS) yield* keptAhead('bear' + JSON.stringify(o), () => bearShape(o)); }
 export function buildBear(o = {}) {
   const skel = makeSkeleton(BEAR_BONES), mesh = new THREE.SkinnedMesh(keptShape('bear' + JSON.stringify(o), () => bearShape(o)), bodyMaterial());
   mesh.add(skel.root); mesh.bind(new THREE.Skeleton(skel.list)); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
