@@ -133,7 +133,7 @@ export const Town = {
     G.emit('built', 'sea', { chests: [{ id: 'sea-town', zone: 'sea', x: rx, z: rz, y: ry, yaw: Math.atan2(-DX, -DZ), small: true, reach: 1 }, { id: 'sea-town-deep', zone: 'sea', x: spot[0], z: spot[2], y: spot[1], yaw: SPOTS.chest.yaw, reach: 3 }],
       spots: [{ id: 'sea:town:bell', x: BX, z: BZ, y: BY - 4.2, r: 2, label: 'Ring the bell', when: () => here() && G.t - this.rang > 4, act: () => this.ring() }, { id: 'sea:town:tie', x: px, z: pz, y: CAMP.y - 0.3, r: 3.2, label: 'Tie up the ship', when: () => here() && this.canTie(), act: () => this.moor() }] });
     /* the old stone at the top, on its level round: skating (game/earned.js). Its own look is one design for all of them, to come */
-    this.stone = earnStone({ id: 'stone:spire', zone: 'sea', x: STONE.x, z: STONE.z, y: STONE.y, yaw: LEANS + Math.PI / 2, move: 'uisce:sprint', parent: g, off: () => !here() }); this.line();
+    this.stone = earnStone({ id: 'stone:spire', zone: 'sea', x: STONE.x, z: STONE.z, y: STONE.y, yaw: LEANS + Math.PI / 2, move: 'uisce:sprint', size: 3.9, parent: g, off: () => !here() }); this.line();
     this.chests = (G.chests || []).filter((q) => /^sea-town/.test(q.def.id)); for (const l of Zones.sea.grid.values()) for (const it of l) if (it.id >= n && !this.boxes.includes(it)) this.boxes.push(it);
     (Zones.sea.landings || (Zones.sea.landings = [])).push(...[[0, 0, 4], [...at(1.5, 9), 7], [...at(-7.7, 6), 4], [CAMP.x, CAMP.z, 11]].map(([x, z, r]) => ({ x, z, r, wide: r, town: true })));   /* the room at the tower's foot, the fallen wall the porch's steps, and the flat rock: out of the water onto them */
     this.flock = perch({ region: 'sea', id: 'sea:town', kind: 'gull', at: gulls(), near: 7, r: 17, up: 6, far: 420, when: here });

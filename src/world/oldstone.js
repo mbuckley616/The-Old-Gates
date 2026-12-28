@@ -19,6 +19,12 @@
 // (fx/awaken.js) for what its element does, and its name in the `for` at the foot of stonesounds.js. Without them it falls back on the wind's. Give it an outline of its
 // own first: at a hundred metres a stone is its outline. What was in mind and was not built or drawn: stone's square and leaning together, nothing in the
 // air; fire's burst outward from the socket on every side; shadow's with the socket gone and the rings round a hole; light's whole, and thin as glass.
+// WHO BUILDS ON THIS, and what each needs (all through game/earned.js, whose head has every option):
+//   open ground (the ring fort)   form 'great', `yaw` (its written face looks along local −z), `when`; nothing else
+//   a tower's top, a small room   form 'small', and `size` where the roof is low (its rings reach `size` from a socket 1.3 m up); `grown: 0` where nothing grows (ice, the sea)
+//   a slab that lies face down    form 'flat', `size`, `thick`, `grown: 0`, `reveal: false`; put `st.g` where it is to turn, and call `st.reveal()` as it is turned
+//   a gate, with no stone at all  `lightInto({ zone, heart, floor, magic, into }, then)`, after its own flag is set
+// In each the move is had from the touch, `then` comes about four seconds later, and a check must run on that long.
 // THE FORMS are `FORMS`: great (open ground), small (a room, a stair), and flat (the same rings laid as a round slab, which turn in their bed).
 // It is drawn by one material a stone (`stoneOf`), one mesh a ring and one a broken piece; the states are numbers handed to it (`tick`, from game/earned.js), and it keeps none.
 import { G } from '../game/ctx.js';
@@ -32,7 +38,7 @@ const PI = Math.PI, TAU = PI * 2, D = PI / 180, clamp = (x, a = 0, b = 1) => Mat
    `off`: pieces broken off an end, [ring, which end, how far, how long] in degrees; `open`: how far the rings stand apart awake, a ring; `rock`: how they
    move awake, degrees and how often; `drift`: how far, asleep, the broken pieces wander, and how fast; `run`: how the light goes: + outward, − inward; `flow`: the stripe's length and pace; `ink`: the stone, dark and pale; `worn`: how round */
 export const KIN = {
-  wind: { torn: 0.47, light: GLOW.wind, ink: [0xa7a398, 0xd2cdbf], worn: 0.05, open: 0.02, rock: [0.4, 0.9], drift: [1, 0.42], run: 1, flow: [1.7, 0.62], seed: 5, damp: 0,
+  wind: { torn: 0.47, light: GLOW.wind, ink: [0xbab4a4, 0xe6e0ce], worn: 0.05, open: 0.02, rock: [0.4, 0.9], drift: [1, 0.42], run: 1, flow: [1.7, 0.62], seed: 5, damp: 0,
     spine: [[-0.175, -0.012, -0.36, 1.02, 0.62, 0], [0.012, 0.165, -0.36, 0.74, 0.6, 0.015], [0.016, 0.16, 0.8, 0.98, 0.56, -0.05]],
     rings: [[0.24, 0.37, -26, 52, 0.4, -9], [0.39, 0.54, -8, 60, 0.38, 8], [0.56, 0.72, 14, 66, 0.35, -7], [0.74, 0.9, 32, 70, 0.32, 6], [0.92, 1.1, 46, 73, 0.29, -5]],
     off: [[4, 0, 5, 6], [4, 0, 15, 3], [3, 0, 6, 5], [2, 0, 7, 5], [1, 0, 9, 5]], far: [[0.39, 0.54, 128, 158, 0.36, 10], [0.74, 0.9, 112, 126, 0.3, -8]] },
@@ -106,8 +112,14 @@ const FACE = /* glsl */`
   vec3 st = mix(uInk0, uInk1, clamp(0.25 + 0.5 * tone + 0.35 * (n1 - 0.5) + 0.3 * (n3 - 0.5), 0.0, 1.0)); st *= mix(1.0 - 0.5 * clamp(0.02 / jw, 0.2, 1.0), 1.0, joint);
   st *= 0.8 + 0.34 * texture2D(noiseTex, vec2((wp.x + wp.z) * 0.23, wp.y * 0.031)).r;                                               /* where the rain runs */
   st = mix(st, st * vec3(1.16, 1.18, 1.0) + 0.02, 0.5 * smoothstep(0.62, 0.8, n2 + 0.2 * n3)); 
+  /* its age: grime that has gathered at the joints and along the edges of the sunk face, stains run down from them, lichen in patches, and warm where the sun has had it */
+  float gr = texture2D(noiseTex, wp.xy * vec2(0.9, 0.11) + wp.z * 0.7).g, edge = kind > 0.5 && kind < 1.5 ? 0.0 : 1.0, nearJ = kind < 1.5 ? 1.0 - smoothstep(0.0, 0.16, min(f, 1.0 - f) - 0.1 * (n2 - 0.4)) : 0.0;
+  st = mix(st, st * vec3(1.2, 1.03, 0.76), 0.75 * smoothstep(0.42, 0.62, n1 + 0.2 * (n3 - 0.5)));
+  st *= 1.0 - uGrown * 0.55 * smoothstep(0.5, 0.72, gr + 0.16 * (n2 - 0.5)); st *= 1.0 - 0.4 * nearJ;
+  st = mix(st, vec3(0.13, 0.15, 0.065) * (0.8 + 0.6 * n3), uGrown * clamp(nearJ * smoothstep(0.42, 0.62, n1 + 0.3 * n3), 0.0, 1.0) * 0.75);
+  float lich = smoothstep(0.6, 0.68, texture2D(noiseTex, q * 0.43 + vV.y * 0.23 + 0.4).r) * smoothstep(0.35, 0.6, n3 + 0.2); st = mix(st, vec3(0.5, 0.47, 0.27) * (0.7 + 0.5 * n3), lich * 0.5 * uGrown * (0.45 + 0.55 * edge));
   if (kind > 1.5 && kind < 2.5) st *= 0.62 + 0.75 * n3 * n2 + 0.1;                                                                    /* the break */
-  float moss = smoothstep(0.3, 0.75, wn.y) * smoothstep(0.35, 0.6, n1 + 0.25 * n2) + uDamp * smoothstep(1.7, 0.1, wp.y - uFoot - n1) * smoothstep(0.3, 0.6, n2); st = mix(st, vec3(0.11, 0.145, 0.05) * (0.7 + 0.6 * n3), clamp(moss, 0.0, 1.0) * 0.7 * uGrown);
+  float moss = smoothstep(0.3, 0.75, wn.y) * smoothstep(0.35, 0.6, n1 + 0.25 * n2) + uDamp * smoothstep(1.7, 0.1, wp.y - uFoot - n1) * smoothstep(0.3, 0.6, n2); st = mix(st, vec3(0.11, 0.145, 0.05) * (0.7 + 0.6 * n3), clamp(moss * 1.25, 0.0, 1.0) * 0.85 * uGrown);
   cutK = 0.0; cutW = 0.0;
   if (kind > 0.5 && kind < 1.5) { float px = max(fwidth(q.x), fwidth(q.y)) / uSize, e = clamp(px * 0.7, 0.012, 0.3), lane = mod(floor(vV.y + 0.5), 20.0), cols = floor((vV.y + 0.5) / 20.0), far = smoothstep(0.2, 0.6, px); vec2 z = q / uSize;
     /* a slab of the spine is a page: lines across it, one under another. A ring's lines go round with it */
@@ -120,9 +132,11 @@ const LIGHT = /* glsl */`{
   float lane = mod(vV.y, 20.0), out_ = vV.x, night = 0.55 + 0.45 * uNight, far = smoothstep(14.0, 50.0, length(vViewPosition));
   /* the light that goes through it: always a little, slow; from the edge in as you come near; and all of it awake */
   float along = out_ * uReach * uFl.x + vU.x * 0.16 + lane * 0.6, ph = fract(along / uFl.y - uTime * uFl.z), run = smoothstep(0.0, 0.05, ph) * smoothstep(0.42, 0.0, ph);
-  float dream = fract(out_ * 0.55 * uFl.x + 0.03 * vU.x - uTime * 0.105), sleep = smoothstep(0.0, 0.06, dream) * smoothstep(0.24, 0.02, dream);
+  float dream = fract(out_ * 0.55 * uFl.x + 0.03 * vU.x - uTime * 0.125), sleep = smoothstep(0.0, 0.06, dream) * smoothstep(0.34, 0.04, dream);
+  /* asleep its blocks of writing breathe one after another, so that a third of it or more is always lit, and a pulse goes through all of it every eight seconds */
+  float bk = vU.x / (uSize * 7.0), breath = smoothstep(0.42, 0.86, 0.5 + 0.5 * sin(6.283 * (uTime * 0.1 + hashS(vec2(floor(bk) + 40.0, floor(lane + 0.5)))))), dist = smoothstep(40.0, 170.0, length(vViewPosition)); sleep = max(sleep, 0.62 * breath);
   float lit = smoothstep(0.0, 0.12, uSt.y * 1.15 - (1.0 - out_) * 0.92 - 0.05 * n3L(vU.xy));
-  float asleep = 0.06 + 0.7 * sleep * (1.0 - 0.6 * lit) + lit * (0.12 + 0.62 * run) + far * (0.4 + 1.3 * sleep), awake = 0.42 + 3.4 * run + 0.6 * far, yours = 0.34 + 0.3 * run + 0.4 * far;
+  float asleep = (0.14 + 1.5 * sleep) * (1.0 - 0.45 * lit) * (1.0 + (0.7 + 2.6 * dist) * uNight) + lit * (0.12 + 0.62 * run) + far * (0.4 + 1.3 * sleep), awake = 0.42 + 3.4 * run + 0.6 * far, yours = 0.34 + 0.3 * run + 0.4 * far;
   float str = mix(mix(asleep, awake, uSt.x), yours, uSt.w) * mix(1.25, 1.0, uNight) + uSt.z * (1.6 + 2.6 * run);
   vec3 c = mix(uLight, uLight * 1.1 + 0.06, clamp(run + uSt.z, 0.0, 1.0));
   if (vU.z > 0.5 && vU.z < 1.5) outgoingLight += c * str * (cutK * 1.5 + 0.022 * (0.3 + uSt.x + uSt.z));
@@ -171,8 +185,8 @@ export function buildOldStone(o) {
         const w = Math.sin(t * K.rock[1] - i * 0.7), a = slip * 1.9 * (1 - open) + K.rock[0] * D * w * open * (0.4 + 0.2 * i) + (s.spin || 0) * (i % 2 ? -1 : 1) * (0.5 + i * 0.16), L = r * K.open * (i + 1) * (0.12 + 0.88 * open + 1.5 * wide) * (flat ? 0 : 1);
         if (at) {   /* adrift asleep, each at its own pace and a little out of the plane; drawn true and still as it wakes */
           const z = 1 - open, k = K.drift[0] * r / 5.3 * z, f = K.drift[1] * (0.8 + 0.4 * Math.sin(ph * 7)), A = K.rock[0] * D * w * open * (0.4 + 0.2 * i) + (s.spin || 0) * (i % 2 ? -1 : 1) * (0.5 + i * 0.16), c = Math.cos(A), q = Math.sin(A), v = 0.2 * k * n;
-          m.position.set(at[0] * c - at[1] * q + dir[0] * L + k * 0.11 * Math.sin(t * f + ph) - v, at[0] * q + at[1] * c + dir[1] * L + k * 0.13 * Math.sin(t * f * 0.77 + ph * 2) - v * 0.35, k * (0.16 * Math.sin(t * f * 0.61 + ph * 3) + 0.12 * Math.cos(ph)));
-          m.rotation.set(z * K.drift[0] * (0.16 * Math.cos(ph * 2) + 0.05 * Math.sin(t * f + 1)), z * K.drift[0] * (0.2 * Math.sin(ph * 3) + 0.06 * Math.cos(t * f * 0.8)), A + z * K.drift[0] * 0.12 * Math.sin(ph + t * f * 0.5)); continue;
+          m.position.set(at[0] * c - at[1] * q + dir[0] * L + k * 0.2 * Math.sin(t * f + ph) - v, at[0] * q + at[1] * c + dir[1] * L + k * 0.24 * Math.sin(t * f * 0.77 + ph * 2) - v * 0.35, k * (0.16 * Math.sin(t * f * 0.61 + ph * 3) + 0.12 * Math.cos(ph)));
+          m.rotation.set(z * K.drift[0] * (0.16 * Math.cos(ph * 2) + 0.11 * Math.sin(t * f + 1)), z * K.drift[0] * (0.2 * Math.sin(ph * 3) + 0.13 * Math.cos(t * f * 0.8)), A + z * K.drift[0] * 0.12 * Math.sin(ph + t * f * 0.5)); continue;
         }
         m.rotation.z = flat ? slip * 4 * (1 - open) + (s.spin || 0) * (i % 2 ? -1 : 1) * 3 : a; m.position.set(dir[0] * L, dir[1] * L + (flat ? 0 : 0.02 * r * wide * w), flat ? 0.05 * wide * (i + 1) : 0);
       }
