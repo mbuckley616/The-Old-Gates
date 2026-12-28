@@ -22,6 +22,7 @@ import { Zones } from '../world/collide.js';
 import { REGIONS, raiseAhead } from '../world/regions.js';
 import * as Land from '../world/land.js';
 import { GATES, HARBOURS, THINGS, landAt, ISLES, wayBetween } from '../world/seachart.js';
+import { berthAt, Gangway } from '../world/gangway.js';
 import { SEA, Seas } from '../world/sea.js';
 import { Swell } from '../world/swell.js';
 import { spawnFoes } from '../actors/foes.js';
@@ -140,13 +141,13 @@ export const Crossing = {
   },
   /* she lies at (X, Z) of the world, her sails in, and nobody aboard goes with her */
   put(X, Z, yaw) {
-    const s = this.sail, d = s.ship.deck, o = this.o; if (s.zone !== G.zone) { d.move(G.zone); s.zone = G.zone; } Object.assign(s, { x: X - o[0], z: Z - o[1], yaw, v: 0, set: 0, spin: 0, rud: 0 }); s.wake.clear(); d.lay(); s.sway(0); s.place(true); s.draw(0); this.seat();
+    const s = this.sail, d = s.ship.deck, o = this.o; if (s.zone !== G.zone) { d.move(G.zone); s.zone = G.zone; } Object.assign(s, { x: X - o[0], z: Z - o[1], yaw, v: 0, set: 0, spin: 0, rud: 0, off: 0 }); s.wake.clear(); d.lay(); s.sway(0); s.place(true); s.draw(0); this.seat();
   },
   /* a night's rest on a coast with a harbour, and she has been brought round to its quay, wherever she was left ("she waits at the last quay": docs/regions/the-sea.md, 3). So nobody who came in
      without her has to swim back for her, and nobody who sees her from where they stand finds her moved (Session 3858) */
   fetch() {
     if (!flag('ship') || !flag('sea') || S.w.restAt === 'ship' /* (a bed aboard her: she is with you) */ || this.on && G.player.deck === this.sail.ship.deck) return; const id = Object.keys(HARBOURS).find((k) => HARBOURS[k].region === G.region), q = HARBOURS[id], w = this.on ? this.at() : S.w.sea ? S.w.sea.slice(2, 4) : null;
-    if (!q || !w || Math.hypot(w[0] - q.at[0], w[1] - q.at[1]) < 700) return; S.w.sea = [0, 0, ...q.at]; if (this.on && GATES[G.zone]) this.put(...q.at); else if (this.on) { this.world = null; } G.emit('note', 'Your ship has been brought round to ' + q.say + '.');
+    if (!q || !w || Math.hypot(w[0] - q.at[0], w[1] - q.at[1]) < 700) return; const at = berthAt(id) || q.at; S.w.sea = [0, 0, ...at]; if (this.on && GATES[G.zone]) this.put(...at); else if (this.on) { this.world = null; } G.emit('note', 'Your ship has been brought round to ' + q.say + '.');
   },
   /* the coast she is making for, made ready: true once it is. Far off, a short piece a frame and a rest after a long one; at the mist, all there is */
   ahead(id, near, dt) {
@@ -211,10 +212,11 @@ export const Crossing = {
   shut() { const l = this.leaf; if (!l) return; removeEventListener('keydown', l.key, true); l.r.remove(); this.leaf = null; G.control = true; G.mouseFree = false; for (const a of ['attack', 'interact', 'rest']) Input.clear(a); Input.capture(); },
   /* the crossing passed over: dark, the hours gone, and she lies off that harbour with her sails in and you at her wheel */
   skip(id) {
-    const h = this.hours(id), q = HARBOURS[id], to = q.region || 'sea', s = this.sail; this.shut(); G.control = false;
+    const h = this.hours(id), q = HARBOURS[id], to = q.region || 'sea', s = this.sail, quay = berthAt(id), at = quay || q.at; this.shut(); G.control = false;
     fadeTo(1, 0.9, () => {
-      this.ease = 0; this.seen = null; this.m = 0; if (to !== G.zone) { if (to !== 'sea') for (const _ of raiseAhead(to)); this.swap(to); this.ease = 0; this.held = null; } if (to === 'sea') this.leap(0, 0, q.at); else { const o = this.o; this.leap(q.at[0] - o[0], q.at[1] - o[1]); }
-      s.v = 0; s.set = 0; s.spin = 0; s.rud = 0; s.wake.clear(); this.turn(q.at[2]); this.just = q.region || null; this.seat();
+      this.ease = 0; this.seen = null; this.m = 0; if (to !== G.zone) { if (to !== 'sea') for (const _ of raiseAhead(to)); this.swap(to); this.ease = 0; this.held = null; } if (to === 'sea') this.leap(0, 0, at); else { const o = this.o; this.leap(at[0] - o[0], at[1] - o[1]); }
+      s.v = 0; s.set = 0; s.spin = 0; s.rud = 0; s.off = 0; /* (or what last shoved her off goes on shoving her here) */ s.wake.clear(); this.turn(at[2]); this.just = q.region || null; this.seat();
+      if (quay) Gangway.wake(id, s);   /* ashore, on the quay, with her tied up behind you (Session 3863) */
       G.sky.hour = (G.sky.hour + h) % 24; /* (the day turns by itself: game/play.js) */ G.hud.lastPlace = '';
       after(0.8, () => G.emit('banner', q.say, h < 1.5 ? 'An hour later' : Math.round(h) + ' hours later')); fadeTo(0, 1.4, () => { G.control = true; });
     });

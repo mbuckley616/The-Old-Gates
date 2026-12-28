@@ -15,6 +15,7 @@ import { heightAt } from '../world/land.js';
 import { U } from '../render/shared.js';
 import { BELOW } from '../world/ship-below.js';
 import { Below } from '../world/ship-below-live.js';   /* the rooms under her decks (Session 3861) */
+import { Gangway } from '../world/gangway.js';   /* where she lies at a quay (Session 3863) */
 import { buildShip, half, railY, outside, RING, SHIP, THIN } from '../world/ship.js';
 import { Wake } from '../render/wake.js';
 import { Swell } from '../world/swell.js';
@@ -53,7 +54,7 @@ export const Sail = {
     G.scene.add(this.ship.root, this.wake.group); this.wake.clear(); this.ship.deck.lay(); Zones.vale.wide = FAR + 60; if (flag('sea')) G.crossing.begin(this);   /* leaving one coast for another (game/crossing.js; Session 3789): its links alone, and it comes with the files that are fetched after the start (world/far.js) */
     this.sway(0); this.place(true); Below.begin(this); this.draw(0);   /* (last: the sea she is set on is the crossing's to say) */
   },
-  end() {
+  end() { if (Gangway.at) Gangway.off();
     if (this.cross) G.crossing.end(); this.lee = 1; if (this.helm) this.letGo(); const p = G.player; if (p.riding && p.riding.ship) p.riding = null;
     Below.end(); this.ship.deck.lift(); this.ship.root.removeFromParent(); this.wake.group.removeFromParent(); Zones.vale.wide = undefined; this.on = false; this.show(false);
   },
@@ -141,7 +142,7 @@ export const Sail = {
     const was = this.wheel; this.wheel = this.rud * 2.6; if (this.helm && Math.floor(this.wheel / 0.52) !== Math.floor(was / 0.52)) say('ship_wheel', p.pos, 0.5);
     const top = waits || G.fogHeld /* (lines on her that are not hers: world/fogtie.js; Session 3851) */ ? 0 : this.pace() * [0, PACE.half, 1][this.set] * (1 - 0.5 * (G.fogK || 0)) /* there is little wind in the fog that stays */ * this.lee; this.v = damp(this.v, top, waits ? PACE.wait : top > this.v ? PACE.gain : PACE.lose, dt); if (!top && this.v < 0.05) this.v = 0;
     const k = this.v / 14, turn = k < 0.5 ? lerp(HELMS.still, HELMS.half, k * 2) : lerp(HELMS.half, HELMS.full, Math.min(1, k * 2 - 1)); this.spin = damp(this.spin, G.fogHeld ? 0 : -this.rud * turn, HELMS.answer, dt);
-    this.go(dt); if (this.cross) G.crossing.swell(dt); this.sway(dt); this.place(false); d.step(dt); this.stand(dt); this.climbed(); this.reach(dt); this.vault(dt); this.draw(dt); this.sounds(dt); this.guests(); if (this.cross) G.crossing.update(dt); Below.update(dt);
+    this.go(dt); if (this.cross) G.crossing.swell(dt); this.sway(dt); this.place(false); d.step(dt); this.stand(dt); this.climbed(); this.reach(dt); this.vault(dt); this.draw(dt); this.sounds(dt); this.guests(); if (this.cross) G.crossing.update(dt); Below.update(dt); Gangway.update(this);
   },
   /* the body at the wheel, and the view from it */
   stand(dt) {
@@ -164,8 +165,16 @@ export const Sail = {
     return Below.prompt() || (G.fog ? G.fog.prompt() : null);   /* a net to climb or a lantern to light, among the ships in the fog (world/fogbank.js; Session 3817) */
   },
   /* swimming at her side by the rungs is asking for them: a third of a second of it and he is on them, with nothing to press */
+  /* a jump that meets her side with her rail in reach of the hands, and is still held towards her, catches it and goes over. Her rail stands higher than a jump from most quays and decks:
+     one at a run cleared it by a hand, and one who walked to the edge and jumped fell between the two, three times in four (the fog's last leap; Session 3863) */
+  caught() {
+    const p = G.player, mv = this.mv || (this.mv = [0, 0]); if (this.helm || p.dead || p.down || p.act || p.mode !== 'move' || p.grounded || p.gliding || p.leaping || p.icy || p.wet > 0.1 || p.airT < 0.15 || p.vel.y > 2.5 || G.paused || !G.control || !Input.move(mv)) return false;
+    const d = this.ship.deck, l = d.local(p.pos, _a), s = Math.sign(l.x) || 1, t = l.z / L, w = Math.abs(l.x) - half(t), up = railY(t) - l.y; if (Math.abs(t) > 0.85 || w < 0 || w > 1.25 || up < 0.25 || up > 1.4) return false;
+    const y = G.cam.yaw, wx = -Math.sin(y) * mv[1] + Math.cos(y) * mv[0], wz = -Math.cos(y) * mv[1] - Math.sin(y) * mv[0]; if (-s * (wx * Math.cos(this.yaw) - wz * Math.sin(this.yaw)) < 0.4) return false;
+    d.world(s * (half(t) - 0.8), railY(t) - 0.1, l.z, _b); p.mantle({ x: _b.x, y: _b.y, z: _b.z }, this.yaw + s * Math.PI / 2); p.boarding = d; p.deck = d; p.deckK = 1; return true;
+  },
   reach(dt) {
-    const p = G.player; if (this.helm || p.dead || p.down || p.act || p.mode !== 'move' || !(p.wet > 0.8 || p.icy) || G.paused || !G.control) { this.push = 0; return; }
+    if (this.caught()) return; const p = G.player; if (this.helm || p.dead || p.down || p.act || p.mode !== 'move' || !(p.wet > 0.8 || p.icy) || G.paused || !G.control) { this.push = 0; return; }
     const l = this.ship.deck.local(p.pos, _a), s = Math.sign(l.x) || 1, w = Math.abs(l.x) - half(SHIP.ladder / L), mv = this.mv || (this.mv = [0, 0]); if (w > 1.3 || w < -0.5 || Math.abs(l.z - SHIP.ladder) > 3 || !Input.move(mv)) { this.push = 0; return; }
     const y = G.cam.yaw, wx = -Math.sin(y) * mv[1] + Math.cos(y) * mv[0], wz = -Math.cos(y) * mv[1] - Math.sin(y) * mv[0], into = -s * (wx * Math.cos(this.yaw) - wz * Math.sin(this.yaw));
     this.push = into > 0.4 ? this.push + dt : 0; if (this.push > 0.33) { this.push = 0; this.climb(s); }
