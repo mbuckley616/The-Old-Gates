@@ -1707,13 +1707,13 @@ try {
 
   /* gone to water (fx/waterform.js; Session 3850): off the round tower and water before the ground, the fall takes nothing and you rise out of a puddle; and all that was kept
      from being drawn is given back, when it ends of itself and when a death cuts it short with a blow just gone through */
-  const pool = await page.evaluate(async () => {
+  const flown = await page.evaluate(async () => {
     const was = G.noDraw, out = {}, p = G.player; G.noDraw = true; const { Form } = await import('./src/fx/waterform.js'), { strike } = await import('./src/game/combat.js'); G.jump('water-fall'); G.run(60, 1 / 30);
     const held = () => { let n = 0; p.rig.root.traverse((o) => { if (o.isMesh && o.layers.mask === 0) n++; }); return n + (p.cape && p.cape.mesh.layers.mask === 0 ? 1 : 0); }, clean = () => !Form.on && !Form.put.size && !held() && !p.water;
     const y = p.pos.y, hp = p.hp; G.hold('forward'); for (let i = 0; i < 300 && p.pos.y > y - 11; i++) G.run(1); G.hold('forward', false); G.tap('dodge'); for (let i = 0; i < 120 && !Form.pud; i++) G.run(1); G.run(12); out.pud = !!Form.pud && held() > 1; out.drop = Math.round(y - p.pos.y); out.hurt = hp - p.hp; G.run(90); out.up = clean() && p.mode === 'move';
     p.mp = p.mpMax; G.tap('dodge'); G.run(8); const f = G.foes.find((e) => !e.dead && e !== p); out.how = strike(f, p, { name: 'check', dmg: 1, post: 0, stop: 0 }, { n: 1, charge: 1 }, p.centre(new THREE.Vector3())); G.run(14); out.burst = !!Form.hit && held() > 1; p.iframe = false; p.hp = 0; p.onDie(p, 0, 0); G.run(2); out.dead = p.dead && clean(); G.noDraw = was; out.errs = G.errs.length; return out;
   });
-  t.check('gone to water: off the round tower the fall takes nothing, you are a puddle and stand again; a blow goes through and the shape bursts; and the body, the cloak and the weapon all come back, when it ends and when a death cuts it short', pool.pud && pool.drop > 14 && pool.hurt <= 0 && pool.up && pool.how === 'dodge' && pool.burst && pool.dead && !pool.errs, JSON.stringify(pool));
+  t.check('gone to water: off the round tower the fall takes nothing, you are a puddle and stand again; a blow goes through and the shape bursts; and the body, the cloak and the weapon all come back, when it ends and when a death cuts it short', flown.pud && flown.drop > 14 && flown.hurt <= 0 && flown.up && flown.how === 'dodge' && flown.burst && flown.dead && !flown.errs, JSON.stringify(flown));
 
   /* everyone's body (actors/people.js; Session 3610): the game's own until the switch is thrown; on `people-fight` you
      and its three outlaws wear the new one, each on its own nineteen bones with its weapon still drawn in its hand; the
@@ -2042,7 +2042,7 @@ try {
 
   /* water at a height (Session 3355; Actor.physics asks `waterAt`): the pool under the Deepwood's fall lies 45 m up, and
      is waded at its edge and swum in its middle as the vale's river is; a long fall into its deep end costs nothing */
-  const flown = await page.evaluate(async () => {
+  const pool = await page.evaluate(async () => {
     const Land = await import('/src/world/land.js'), p = G.player, dt = 1 / 60, was = G.noDraw; G.noDraw = true;
     G.jump('pool'); G.run(30, dt); const out = { zone: G.zone, dry: p.wet < 0.05 && !p.steep, level: Land.waterAt(250, -24) };
     G.go(250, -14, 0); p.vel.set(0, 0, 0); G.cam.yaw = 0; G.run(20, dt); out.afloat = p.afloat; out.y = +p.pos.y.toFixed(2);
