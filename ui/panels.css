@@ -549,6 +549,7 @@
 /* An upright phone (Session 3622): a page is about 120 px wide there, so what is chosen is shown under its words, not beside them,
    and a row keeps its room for the name: the small pictures are left out. */
 @media (max-width:560px) and (orientation:portrait){
+  .pn-key{grid-template-columns:1.9em minmax(0,1fr)}   /* (its two columns ran off the page: Session 3907) */
   .pn-row>.pn-pic{display:none}
   .pn-row:has(>.pn-pic){grid-template-columns:1.2em minmax(0,1fr) auto}
   .pn-with{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 11em auto;gap:.3em 0}

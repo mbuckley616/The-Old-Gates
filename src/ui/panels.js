@@ -442,8 +442,11 @@ function mapSpread() {
   const offSpot = () => { spot = under = null; if (slip) slip.hide(); };
   function bySpot(q, e) { slip = slip || (G.mapSlip && G.mapSlip.make(el)); if (!slip) return; spot = q.id; slip.show(q.slip(), e.getBoundingClientRect(), map.getBoundingClientRect()); }
   /* the place under the hand, whatever else is marked over it (an errand's star, your ship); a tap is a hand that comes and stays */
-  function overSpot(e, tap) { const s = e.type === 'mouseleave' ? null : document.elementsFromPoint(e.clientX, e.clientY).find((o) => o.classList.contains('pn-spot')) || null, id = s ? s.dataset.spot : null; if (id === under && !tap) return; const i = at; pointTo(id === null ? -1 : named.findIndex((r) => r.spot && r.spot.id === id)); if (id === null) at = i; under = id; /* (Enter goes on from there) */ }
-  map.addEventListener('mousemove', (e) => overSpot(e)); map.addEventListener('mouseleave', (e) => overSpot(e)); map.addEventListener('click', (e) => overSpot(e, true));
+  function overSpot(e, tap) { const s = e.type === 'pointerleave' ? null : document.elementsFromPoint(e.clientX, e.clientY).find((o) => o.classList.contains('pn-spot')) || null, id = s ? s.dataset.spot : null; if (id === under && !tap) return; const i = at; pointTo(id === null ? -1 : named.findIndex((r) => r.spot && r.spot.id === id)); if (id === null) at = i; under = id; /* (Enter goes on from there) */ }
+  /* after a finger's tap the browser still says where the mouse is, or that it has left: that is no hand, until the mouse itself has moved */
+  let finger = false, mx = null, my = null;
+  const mouse = (e) => { if (e.pointerType && e.pointerType !== 'mouse') return; const still = e.type === 'pointerleave' || (e.clientX === mx && e.clientY === my); if (e.type !== 'pointerleave') { mx = e.clientX; my = e.clientY; } if (finger && still) return; finger = false; overSpot(e); };
+  map.addEventListener('pointermove', mouse); map.addEventListener('pointerleave', mouse); map.addEventListener('click', (e) => { finger = e.pointerType === 'touch'; overSpot(e, true); });
   let page = null, queued = false, lx = null, lz = null, lyaw = null, lroom = null;
   you.innerHTML = '<svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0-8.5 6 6.5 0 3.2-6 6.5Z"/></svg>';
   const arrow = you.firstChild;

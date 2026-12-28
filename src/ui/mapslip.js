@@ -12,10 +12,12 @@ import { written } from '../game/journal.js';
 import { active, objective, stage, QUESTS } from '../game/quests.js';
 import { dayLine } from '../game/calendar.js';
 import { MARKS } from '../world/layout.js';
+import { mapOf } from '../world/mapmarks.js';
+import { regionOf } from '../world/regions.js';
 
 /* what a region's places are, by the journal alone */
 function journalSpots(region) {
-  const here = active().map((q) => { const st = QUESTS[q].stages[stage(q)], m = st && st.mark && MARKS[st.mark]; return m && (m.zone || 'vale') === region && objective(q) ? { m, say: objective(q) } : null; }).filter(Boolean);
+  const here = active().map((q) => { const st = QUESTS[q].stages[stage(q)], m = st && st.mark && MARKS[st.mark]; if (!m || !objective(q) || regionOf(m.zone || 'vale') !== region) return null; const rooms = mapOf(region).rooms, d = (m.zone || 'vale') === region ? [m.x, m.z] : rooms && (rooms[m.zone] || rooms['*']); /* (within a room it is told at its door) */ return d ? { m: { x: d[0], z: d[1] }, say: objective(q) } : null; }).filter(Boolean);
   return written(region).map((r) => ({ id: r.id, x: r.x, z: r.z, slip: () => {
     const e = here.filter((o) => { let b = null, d = 1e9; for (const p of written(region)) { const c = Math.hypot(p.x - o.m.x, p.z - o.m.z); if (c < d) { d = c; b = p; } } return b.id === r.id && d < 200; });   /* (an errand is told at the place nearest to it, once) */
     return { title: r.name, notes: r.at ? ['Found on ' + dayLine(Math.floor(r.at / 24)) + '.'] : [], text: r.last ? r.last.text : 'Nothing written yet.', state: e.length ? 'left' : '', foot: e.map((o) => o.say).join(' · ') };
