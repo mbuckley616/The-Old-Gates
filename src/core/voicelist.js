@@ -14,7 +14,7 @@
 import { G } from '../game/ctx.js';
 import { S, lookOf } from '../game/state.js';
 import { Sound } from './audio.js';
-import { VOICES, LOUD, files, gainOf, headOf, urlOf } from './voicetable.js';
+import { VOICES, LOUD, files, gainOf, has, headOf, urlOf } from './voicetable.js';
 
 export const ON = true;
 const FAR = 70;
@@ -50,7 +50,7 @@ const last = new Map(), now = () => performance.now() / 1000, mouths = new WeakM
 export const heard = [];   /* the last forty said, for a check that has no ears: { who, voice, moment, n } */
 /* `over`: it cuts short what the same throat is saying. True if it was said, or if it need not be */
 export function utter(who, voice, moment, { vol = 1, pitch = 1, over = true, at = who && who.pos, flat = false } = {}) {
-  const V = VOICES[voice], e = got.get(voice); if (!V || !V.takes[moment]) return false; if (!e || !e.takes) { ready(voice); return false; }
+  const V = VOICES[voice], e = got.get(voice); if (!V || !has(voice, moment)) return false; if (!e || !e.takes) { ready(voice); return false; } if (!e.takes[moment].length) return false;
   const m = who && mouths.get(who), t = now(); if (m && m.till > t) { if (!over) return true; if (t - m.from < 0.03) return true; m.stop(); }
   const list = e.takes[moment], k = voice + moment, was = last.get(k); let n = Math.floor(Math.random() * list.length); if (n === was && list.length > 1) n = (n + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length; last.set(k, n);
   const take = list[n], p = pitch * (1 + (Math.random() * 2 - 1) * V.turn), stop = Sound.utter(take.buf, { at: flat ? undefined : at, vol: vol * gainOf(moment), pitch: p, rev: LOUD[moment][1], skip: take.skip });
@@ -73,26 +73,26 @@ function answer(name, o) {
   if (name === 'jump' || name === 'land') { const p = G.player; if (p && o.at === p.pos && (name === 'jump' || (o.vol ?? 1) > 0.62) && !p.dead) utter(p, voiceOf(p)[0], name, { over: false }); return false; }
   if (HORSE[name]) return utter(null, 'horse', HORSE[name], { vol: o.vol, pitch: o.pitch, at: o.at });
   const q = ASKED[name]; if (!q) return false; const who = whoAt(o.at), kin = name.split('_')[0], v = who ? voiceOf(who) : VOICES[kin] ? [kin, 1] : null; if (!v) return false;   /* (a growl from where nobody stands is still that creature's) */
-  const moment = typeof q === 'function' ? q(who, o) : q; if (!VOICES[v[0]].takes[moment]) return false;
+  const moment = typeof q === 'function' ? q(who, o) : q; if (!has(v[0], moment)) return false;
   /* a creature's cries are as loud as it was asked to be; a man's are the moment's own */
   return utter(who, v[0], moment, { vol: moment === 'hurt' || moment === 'death' ? 1 : o.vol, pitch: v[1] * (o.pitch || 1) * (who && who.dead && moment === 'roar' ? 0.84 : 1) });
 }
 /* a blow's effort, under the blade: every heavy one of yours and one light one in three; an enemy's a little less often */
 let swings = 0;
 function effort(o) {
-  const who = whoAt(o.at), v = who && !who.dead && voiceOf(who); if (!v || !VOICES[v[0]].takes.heavy) return; const d = who.act && who.act.def, mine = who === G.player, big = d && (d.big || (d.heavy && !mine));
+  const who = whoAt(o.at), v = who && !who.dead && voiceOf(who); if (!v || !(has(v[0], 'heavy') || has(v[0], 'light'))) return; const d = who.act && who.act.def, mine = who === G.player, big = d && (d.big || (d.heavy && !mine));
   if (big ? mine || Math.random() < 0.7 : mine ? ++swings % 3 === 0 : Math.random() < 0.25) utter(who, v[0], big ? 'heavy' : 'light', { pitch: v[1], over: false });
 }
 /* a man struck and still standing: the game had no sound for it. One of the dead, now and then, and a troll seldom */
 const struck = new WeakMap();
 G.on('hit', (att, tgt) => {
   if (!on() || !tgt || tgt === G.player || tgt.dead || tgt.hp <= 0) return; const v = voiceOf(tgt); if (!v) return;
-  const T = VOICES[v[0]].takes, moment = T.shout ? 'hurt' : v[0] === 'dead' || v[0] === 'troll' ? 'grunt' : v[0] === 'woman' ? 'hurt' : null; if (!moment) return;
+  const moment = v[0] === 'outlaw' || v[0] === 'outlaw2' || v[0] === 'woman' ? 'hurt' : v[0] === 'dead' || v[0] === 'troll' ? 'grunt' : null; if (!moment || !has(v[0], moment)) return;
   const t = now(), wait = moment === 'hurt' ? 0.5 : v[0] === 'dead' ? 1.1 : 3; if (t - (struck.get(tgt) ?? -9) < wait) return; struck.set(tgt, t); utter(tgt, v[0], moment, { pitch: v[1], over: moment === 'hurt' });
 });
 /* and one of a band shouts as they find you: the first, for all of them */
 let shoutedAt = -9;
-G.on('roused', (e) => { if (!on() || !e || e.dead || e.zone !== G.zone) return; const v = voiceOf(e), t = now(); if (!v || !VOICES[v[0]].takes.shout || t - shoutedAt < 2.5) return; if (utter(e, v[0], 'shout', { pitch: v[1], over: false })) shoutedAt = t; });
+G.on('roused', (e) => { if (!on() || !e || e.dead || e.zone !== G.zone) return; const v = voiceOf(e), t = now(); if (!v || !has(v[0], 'shout') || t - shoutedAt < 2.5) return; if (utter(e, v[0], 'shout', { pitch: v[1], over: false })) shoutedAt = t; });
 
 /* a voice chosen with your looks says a word of itself */
 G.on('voice', async () => { if (!on() || !G.player) return; const v = voiceOf(G.player)[0]; if (await ready(v) && v === voiceOf(G.player)[0]) utter(G.player, v, 'heavy', { flat: true }); });

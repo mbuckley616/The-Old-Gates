@@ -23,7 +23,13 @@ export const LOUD = {
   hurt: [-4, 0.08], death: [0, 0.25], light: [-10, 0.05], heavy: [-6, 0.06], jump: [-12, 0.04], land: [-8, 0.05], shout: [1, 0.25], bellow: [2, 0.4],
   growl: [-1.5, 0.1], bark: [-4, 0.12], yelp: [-4, 0.15], roar: [2, 0.4], huff: [-5, 0.1], groan: [-3, 0.35], grunt: [-6, 0.12], squeal: [-4, 0.15], bleat: [-6, 0.12], snort: [-12, 0.08], whinny: [-9, 0.2],
 };
-export const files = (voice, moments = Object.keys(VOICES[voice].takes)) => moments.flatMap((m) => Array.from({ length: VOICES[voice].takes[m] }, (_, i) => `${voice}-${m}-${i + 1}`));
+/* THE ONE LINE THAT TAKES A RECORDING OUT, should a maker's leave turn out not to be what we were told. Name a take ('wolf-growl-1'), a moment ('wolf-yelp') or a whole voice ('goat'): it is neither
+   fetched nor played any more, here or on the page of voices, and where nothing is left the game's old sound is back. The last column of sounds/voices/CREDITS.md says what to write for each maker.
+   Then delete those files */
+export const LEFT_OUT = [];
+const out = (f) => LEFT_OUT.some((o) => f === o || f.startsWith(o + '-'));
+export const files = (voice, moments = Object.keys(VOICES[voice].takes)) => moments.flatMap((m) => Array.from({ length: VOICES[voice].takes[m] || 0 }, (_, i) => `${voice}-${m}-${i + 1}`)).filter((f) => !out(f));
+export const has = (voice, moment) => !!VOICES[voice] && files(voice, [moment]).length > 0;
 export const urlOf = (file) => DIR + file + '.mp3';
 export const gainOf = (moment) => 10 ** (LOUD[moment][0] / 20);
 /* an mp3 has a moment of nothing at its head, and not the same moment in every browser */
