@@ -9,7 +9,7 @@
 // WHERE IT ENDS. Charged (`UNDER` at 100), the next quest is The One Tag, `one_tag`, which is its own file's (Session 3931). It is begun
 // here once the talk is over, and by `tick`, so that a save charged before that file was there has it the day it is.
 import { G } from './ctx.js';
-import { S, flag, setFlag } from './state.js';
+import { S, flag, setFlag, foundRest } from './state.js';
 import { QUESTS, stage, setStage } from './quests.js';
 import { SPINE, Steps, acting } from './act-one.js';
 
@@ -37,7 +37,7 @@ export const Two = {
   below() { if (order() < 100 || at()) return; setStage(UNDER, answered() ? 20 : 10); },
   called() { if (at() === 20) setStage(UNDER, 30); },
   /* his thanks given for the house: it is yours, and the four gates are to be gone to */
-  charged() { if (at() !== 30) return; setFlag(GIVEN); setStage(UNDER, 100); G.emit('note', 'Lord Caldric granted you the safehouse.', 'quest'); G.hud.trackDirty = true; G.emit('save'); },
+  charged() { if (at() !== 30) return; setFlag(GIVEN); foundRest('iron-sworn'); setStage(UNDER, 100); G.emit('note', 'Lord Caldric granted you the safehouse.', 'quest'); G.hud.trackDirty = true; G.emit('save'); },
   sail() { if (charged() && QUESTS[NEXT] && stage(NEXT) < 10) setStage(NEXT, 10); },
 };
 /* the tracker's line where no quest says it: only until The One Tag is in the game */
