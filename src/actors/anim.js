@@ -368,7 +368,7 @@ export class HumanAnim {
     /* nothing hurries a weapon out or away when its bearer is on their feet with no blow, guard or errand under way */
     const full = mode === 'move' && !s.action && !s.block && !s.gesture;
     const up = !!s.climb || s.gesture === 'mantle'; this.stow = clamp((this.stow || 0) + (up ? dt : -dt) / QUICK, 0, 1);   /* both hands are wanted for a climb: what is in them is put by, and comes back after (Session 3905) */
-    this._draw(dt, !!(armed || s.action) && !up, full, s.action, bow, great ? 1.3 : bow ? 1.4 : 1);
+    this._draw(dt, !!(armed || s.action) && !up, full && !s.strike, s.action, bow, great ? 1.3 : bow ? 1.4 : 1);
     const du = this.draw, passing = !!this.item && full && du > 0 && du < 1 && !(bow && this.torch);
     if (armed || passing) {
       const bob = Math.sin(ph * 2) * 0.02 * run;
@@ -770,7 +770,7 @@ export class HumanAnim {
   // guard, low and level when carried. The string follows the drawing hand until the arrow leaves it. Called at the end
   // of update, while _qr is still the body's turn.
   _bow(dt, s) {
-    const it = this.item, u = it.userData, A = s.action, shot = !!(A && A.def && A.def.shot), a = s.aim || 0;
+    const it = this.item, u = it.userData, wet = s.strike && s.strike.def && s.strike.def.shot ? s.strike : null /* drawn under water (Session 3920) */, A = wet || s.action, shot = !!(A && A.def && A.def.shot), a = wet ? Math.asin(wet.dir.y) : s.aim || 0;
     /* in the body's space: _z is the bow's back, toward the archer, and _y the way its stave runs */
     if (shot) { _z.set(0, -Math.sin(a), Math.cos(a)); _y.set(0.2, 1, 0); } else if (s.block) { _z.set(0.1, -0.3, 1); _y.set(1, 0.45, 0); } else { _z.set(0.55, 0.8, 0.1); _y.set(0, 0.28, -1); }
     _z.normalize(); _x.crossVectors(_y, _z).normalize(); _y.crossVectors(_z, _x); _q.setFromRotationMatrix(_m.makeBasis(_x, _y, _z));

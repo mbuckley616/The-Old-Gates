@@ -28,6 +28,7 @@ import { drawZone } from './play.js';
 import { heightAt } from '../world/land.js';
 import { GATES, gateOf, setGate, tally } from './sealgates.js';
 import { Stranger } from './gatetalk.js';
+import { spawnFoes } from '../actors/foes.js';
 import { feel } from '../actors/mood.js';
 import { Save } from './save.js';
 
@@ -91,7 +92,7 @@ const seen = () => { try { return !!localStorage.getItem(SEEN); } catch { return
 
 /* ---- what the gate gives, and what the world is from then on: a named change, whole, in one step */
 export function grant(how, id = 'gaoth') {
-  setGate(id, how); const gift = G.gateGives ? G.gateGives(id, how) : null; Save.write(); G.emit('save');   /* (written there and then, not in the half second a save waits: whoever closes the page on the first frame has it) */
+  setGate(id, how); spawnFoes(true); /* (who walks a land that has gone bad) */ const gift = G.gateGives ? G.gateGives(id, how) : null; Save.write(); G.emit('save');   /* (written there and then, not in the half second a save waits: whoever closes the page on the first frame has it) */
   return gift;
 }
 

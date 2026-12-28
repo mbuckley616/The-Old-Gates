@@ -40,14 +40,14 @@ const face = (x, z, tx, tz) => Math.atan2(-(tx - x), -(tz - z));
    between directly. `hide`: gone indoors there */
 function placesOf(AT) {
   const I = AT.inn, P = I.P, pt = (lx, lz) => { const q = P(lx, lz); return { x: q[0], z: q[1] }; }, w = ([x, z]) => ({ x, z });
-  const door = [pt(-1.55, -4.2), w(I.door)], inn = (lx, lz, tx, tz, more = []) => { const a = pt(lx, lz), t = pt(tx, tz); return { ...a, yaw: face(a.x, a.z, t.x, t.z), g: 'inn', via: [...more, ...door] }; };
+  const door = [pt(-1.55, -4.2), w(I.door), { x: 341.4, z: 386.6 } /* straight out to the road, and not aslant across where the rope of horses stands (world/wickafter.js; Session 3929) */], inn = (lx, lz, tx, tz, more = []) => { const a = pt(lx, lz), t = pt(tx, tz); return { ...a, yaw: face(a.x, a.z, t.x, t.z), g: 'inn', via: [...more, ...door] }; };
   const yardWay = [{ x: 356, z: 373 }, { x: 356, z: 382.5 }], out = {
     keep: inn(1.75, -0.3, -0.6, -1.9),   /* the innkeeper's, at the bar's end: there is no room to stand behind it (Session 3787) */
     bar: inn(0.75, 2.3, 1.6, 2.3), bar2: inn(0.75, 3.5, 1.6, 3.5), room: inn(-1.5, -1.0, -2.4, -0.2), room2: inn(-2.5, -0.1, -1.5, -1.0),
     hearth: inn(-3.5, 3.4, -3.5, 5), hearth2: inn(-2.55, 3.8, -3.3, 5),
     stair: { ...inn(-8.1, 1.75, -8.1, 5, [pt(-7.6, 0.3), pt(-1.7, -0.4)]), hide: true },   /* the foot of the stair to the floor above: where the innkeeper goes to bed (Session 3901) */
     well: { x: 354.1, z: 362.9, yaw: face(354.1, 362.9, 355.5, 361.5), g: 'yard', via: yardWay },
-    yard: { x: 359.6, z: 370.5, yaw: 2.4, g: 'yard', via: yardWay },
+    yard: { x: 355.4, z: 370.5, yaw: 2.4, /* (west of where eight horses are once roped, down the yard) */ g: 'yard', via: yardWay },
     smithy: { ...w(AT.smithy), yaw: Math.PI, via: [] }, trader: { ...w(AT.trader), yaw: Math.PI, via: [] },
     cross: { x: 353.1, z: 395.4, yaw: 0.5, via: [] }, cross2: { x: 347.6, z: 396.4, yaw: -0.9, via: [] },
     wash: { x: 303.4, z: 372.9, yaw: face(303.4, 372.9, 299, 373.6), via: [{ x: 305.6, z: 374.5 }, { x: 306, z: 381 }] },   /* on the east quay (Session 3509) */
@@ -64,7 +64,7 @@ function placesOf(AT) {
 function route(A, B, road) {
   let way;
   if (A === B) way = [A, B];
-  else if (A.g && A.g === B.g) way = A.g === 'inn' ? [A, ...A.via.slice(0, -2), ...B.via.slice(0, -2).reverse(), B] : [A, B];
+  else if (A.g && A.g === B.g) way = A.g === 'inn' ? [A, ...A.via.slice(0, -3), ...B.via.slice(0, -3).reverse(), B] : [A, B];
   else {
     const a = [A, ...A.via], b = [B, ...B.via], near = (p) => { let k = 0, bd = 1e9; road.forEach((q, j) => { const e = Math.hypot(q.x - p.x, q.z - p.z); if (e < bd) { bd = e; k = j; } }); return k; };
     const ia = near(a[a.length - 1]), ib = near(b[b.length - 1]), mid = ia <= ib ? road.slice(ia, ib + 1) : road.slice(ib, ia + 1).reverse();
