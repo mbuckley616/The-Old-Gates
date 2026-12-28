@@ -1444,6 +1444,7 @@ try {
     'hollow:bound',
     'huntlodge:bound',
     'jetty:bound',
+    'keepworks:bound',
     'ledge:bound',
     'loft:bound',
     'mast:bound',
