@@ -9,6 +9,7 @@ import { KIT, Sound } from './core/audio.js';
 const SELF = [
   () => import('./actors/colossus-sounds.js'), () => import('./actors/faolchu-sounds.js'), () => import('./actors/gate-wisps-sounds.js'), () => import('./actors/ice-sounds.js'),
   () => import('./fx/struck-sounds.js'),
+  () => import('./fx/unmake-sounds.js'),
   () => import('./fx/head-sounds.js'),
   () => import('./actors/leviathan-sounds.js'), () => import('./actors/spider-sounds.js'), () => import('./actors/wisp-sounds.js'),
   () => import('./world/coast-fountain-sounds.js'), () => import('./world/coast-mages-sounds.js'), () => import('./world/coast-quarry-sounds.js'), () => import('./world/coast-scarp-sounds.js'), () => import('./world/coast-wreck-sounds.js'),
@@ -39,7 +40,7 @@ const PARTS = { coast: ['sea', 'lap', 'fount', 'roar', 'rig', 'down', 'murmur'],
 let tune = null, roofs = null;
 /* a bed of several parts is told which of them; asked for once, before the first is played */
 export async function readyParts() {
-  if (tune) return; const t = {};
+  if (tune) return; const t = {}; await (await import('./actors/icebound-voice.js')).voiceHere();   /* the recorded voice of the thing in the ice (Session 3963) */
   const [coast, iron, roof] = await Promise.all([import('./core/coastsounds.js'), import('./core/ironsounds.js'), import('./core/roofrain.js')]);
   t.coast = coast.tuneCoast; t.iron = iron.tuneIron; roofs = roof.tuneRoof; tune = t;
 }

@@ -359,6 +359,7 @@ export function restNow(where) {
 export const spotOf = (id) => spots.find((s) => s.id === id) || null;
 /* every spot there is, for a map that signs the doors (ui/townmap.js; Session 3975): read, never written */
 export const allSpots = () => spots;
+G.at = { spots, spotOf, asleep };   /* for what marks a place (game/questmarks.js, ui/worldmarks.js; Session 3977) */
 export const addSpot = (s) => { spots.push(s); return s; };
 /* the zone one who has died will wake in, near enough for the page over a long wait (ui/loading.js): `respawn` decides */
 const wakesIn = () => { if (G.zone === 'crypt' || (G.rooms && G.rooms[G.zone] && G.rooms[G.zone].wake)) return G.zone; const bed = Rest.wake ? Rest.wake(S.w.restAt) : null; return (bed && bed.zone) || (REST[S.w.restAt] || [])[3] || 'vale'; };

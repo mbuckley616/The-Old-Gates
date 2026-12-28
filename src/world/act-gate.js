@@ -190,7 +190,7 @@ function tick(dt) {
   const on = acting() && G.zone === 'gate2'; if (on && (!ring || ring.userData.how !== S.w.sigil)) { if (ring) { G.scene.remove(ring); ring.geometry.dispose(); } ring = circle(S.w.sigil); } if (ring) ring.visible = on;
 }
 G.on('death', (a) => { if (a.id === KEEPER) errand(true); /* (told before the world's row has it) */ }); G.on('quest', errand);
-{ const [x, z] = farmAt(FARMSTEAD.fire.x, FARMSTEAD.fire.z), [ix, iz] = farmAt(...IRON_AT); markAt('act_farm', { x, z }); markAt('act_iron', { x: ix, z: iz }); }
+{ const [x, z] = farmAt(FARMSTEAD.fire.x, FARMSTEAD.fire.z); markAt('act_farm', { x, z }); markAt('act_iron', { x, z }); /* (the farm, and not the tongs: they are to be found; Session 3977) */ }
 markAt('act_rath', { x: RATH.stair.x, z: RATH.stair.z }); markAt('act_out', { x: RATH.stair.x, z: RATH.stair.z });
 markAt('act_north', { x: X, z: SLIT.z + 2 }, 'gate', () => spotOf('sigil') || false);   /* and inside, its ring */
 wireAct({ gate: { tick, keep, turned, talk: TALKS.captain } });
