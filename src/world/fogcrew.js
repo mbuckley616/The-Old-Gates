@@ -10,7 +10,7 @@ import { HumanAnim } from '../actors/anim.js';
 import { hands } from './foggrab.js'; import { afloat, drips, tell, water } from './fogclimb.js';
 import { FarFolk, LOOKS, dressed, inks, lookOf, newLook } from './ironhaven-folk-body.js';
 import { SHIP, half, wide } from './ship.js';
-import { clamp, damp, dampAngle, rng, smooth, TAU } from '../core/util.js';
+import { clamp, damp, dampAngle, lerp, rng, smooth, TAU } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), PALE = [0xb9b2a4, 0xaeaa9e, 0xc0b7a6];
 /* by the ship: what they wore when they came. First guesses, all of them, at the age each ship is of */
@@ -32,7 +32,7 @@ export const HANDS = {
 /* from one of a ship's decks to another by her own steps, or it would press at the break under your feet. Answers whether that is what it is at */
 function climbs(f, dt, p, S) {
   if (!S.steps || !p.grounded) return false; const a = S.deck.local(f.pos, _a), x = a.x, y = a.y, z = a.z, b = S.deck.local(p.pos, _b).y; if (Math.abs(b - y) < 0.5) return false; let best = null, bd = 1e9;
-  for (const [sx, z0, z1, y0, y1] of S.steps) { const up = b > y, k = Math.sign(z1 - z0), on = Math.abs(x - sx) < 0.75 && (z - z0) * k > -0.2 && (z1 - z) * k > -0.2 && y > y0 - 0.2; if (up ? y1 < y + 0.3 : y0 > y - 0.3) continue; const at = up ? z0 - k * 0.35 : z1 + k * 0.35, to = up ? z1 + k * 0.7 : z0 - k * 0.7, d = Math.hypot(x - sx, z - at), go = on || (Math.abs(x - sx) < 0.4 && d < 0.6); if ((go ? 0 : d) < bd) { bd = go ? 0 : d; best = [sx, go ? to : at]; } }
+  for (const [sx, z0, z1, y0, y1] of S.steps) { const up = b > y, k = Math.sign(z1 - z0), on = Math.abs(x - sx) < 0.75 && (z - z0) * k > -0.2 && (z1 - z) * k > -0.2 && y > lerp(y0, y1, clamp((z - z0) / (z1 - z0), 0, 1)) - 0.45 /* (and not under them: one ran at the wall there for ever; Session 3904) */; if (up ? y1 < y + 0.3 : y0 > y - 0.3) continue; const at = up ? z0 - k * 0.35 : z1 + k * 0.35, to = up ? z1 + k * 0.7 : z0 - k * 0.7, d = Math.hypot(x - sx, z - at), go = on || (Math.abs(x - sx) < 0.4 && d < 0.6); if ((go ? 0 : d) < bd) { bd = go ? 0 : d; best = [sx, go ? to : at]; } }
   if (!best) return false; S.deck.world(best[0], y, best[1], _a); f.steer(_a.x, _a.z, f.k.run * 0.8, dt); return true;
 }
 const SLEEPER = {

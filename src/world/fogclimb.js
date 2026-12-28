@@ -12,8 +12,8 @@ import { clamp, damp, dampAngle, lerp, smooth } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
 /* `swim`: metres a second, after you and to a ship; `reach`: how near he begins to reach in the water, `wind` and `lunge` as on a deck, and `touch`; `rate`: metres a second up a side; `over`: seconds at the rail;
-   `deep`: how far down they will follow; `out`: how far off the side a body hangs */
-export const SEA = { swim: 2.5, home: 1.9, from: 1.9, wind: 0.55, lunge: 0.32, step: 5, touch: 1.05, rate: 1.25, over: 1.15, deep: 60, out: 0.36, wet: 14 };
+   `deep`: how far down they will follow; `tries`: thrown off so often in the water, he goes down and does not come back; `out`: how far off the side a body hangs */
+export const SEA = { swim: 2.5, home: 1.9, from: 1.9, wind: 0.55, lunge: 0.32, step: 5, touch: 1.05, rate: 1.25, over: 1.15, deep: 60, tries: 3, out: 0.36, wet: 14 };
 
 /* ---- the one place to change. `s` is what the animator is given (actors/anim.js), `P` its hands and trunk; `t` seconds, `m` metres climbed */
 export const CLIMB = {
@@ -65,6 +65,7 @@ export function water(f, dt, p, men, P, R) {
     case 'drop': f.vel.y -= 13 * dt; f.pos.addScaledVector(f.vel, dt); f.doing = null; if (f.pos.y < top - 0.8) { splash(f); say('fog_sigh', f.pos, 0.7); f.vel.y = -3; f.hands = 'sink'; } return;
     case 'swim': case 'grope': {
       f.stun = Math.max(0, (f.stun || 0) - dt); if (f.pos.y > top - 0.9) { f.vel.y -= 13 * dt; f.pos.addScaledVector(f.vel, dt); if (f.pos.y <= top - 0.9) { splash(f); f.vel.multiplyScalar(0.4); } return; }
+      if ((f.off3 || 0) >= SEA.tries) { f.hands = 'sink'; return; }
       if (f.stun > 0) { f.vel.multiplyScalar(Math.exp(-1.6 * dt)); swam(f, dt); return; }
       const under = p.mode === 'dive', wet = !p.dead && (under || (p.wet > 0.9 && p.mode === 'move')); if (p.dead) { f.hands = 'sink'; return; }
       if (f.pos.y < -SEA.deep) { f.hands = 'sink'; return; }

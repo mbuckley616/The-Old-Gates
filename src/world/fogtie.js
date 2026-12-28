@@ -26,12 +26,12 @@ const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _c = new V3(), L = 14, C
    missed; `close`: how thick the fog is a metre; `reach`: how near a line must be to be cut, by a press and by a blow; `press`: seconds of it; `clear`: metres she must have gone */
 export const TIE = { first: 7, every: 15, rest: 24, close: 0.082, reach: [1.75, 2.3], press: 0.6, clear: 46, late: 5 };
 /* those who come up out of the water: `first` seconds from the lid and `every` from one to the next; `most` of them in it or on a ship's side at once; `near`: none while so many already stand within twelve metres of you */
-export const RISE = { first: 11, every: 13, most: 2, near: 3 };
+export const RISE = { first: 10, every: 12, most: 2, near: 3 };
 export const BERTH = [31.7, 16.5], CHEST = 'sea-fog-last';
 /* from whose ship, where on the raft's plan, and to how far along your own (z in her space; all on the side that lies to theirs) */
 const LINES = [['tub', 26.0, 2.75, 19.0, 1.9], ['tub', 25.6, 2.75, 12.2, -5.4], ['tub', 25.9, 4.7, 22.6, 6.4], ['great', 19.9, 9.4, 6.4, -9.9], ['tub', 23.1, 11.6, 16.1, -7.4], ['carrack', 7.6, 14.6, 30.7, 11.6], ['tub', 25.7, 4.7, 24.6, 8.9], ['great', 19.8, 19.5, -4.2, -11.7]];
 /* who there is to meet: [ship, x, z] on the raft's plan. The three at the lines are the last three */
-const MEN = [['cutter', 9.8, -5.6], ['cutter', 12.6, -3.4], ['great', 18.4, -7.0], ['great', 21.6, -13.5], ['great', 20.4, 0.6], ['carrack', 6.4, 15.6], ['carrack', 8.8, 27.0], ['long', 15.0, 25.0], ['tub', 22.4, 11.6]];
+const MEN = [['cutter', 9.8, -5.6], ['cutter', 12.6, -3.4], ['great', 18.4, -7.0], ['great', 21.6, -13.5], ['great', 20.4, 0.6], ['carrack', 6.4, 15.6], ['carrack', 8.8, 27.0], ['long', 15.0, 25.0], ['tub', 22.4, 11.6], ['long', 15.6, 14.4], ['tub', 23.4, 20.4]];
 const HAUL = [['tub', 25.0, 18.6], ['tub', 24.7, 13.2], ['tub', 25.0, 15.4]];
 /* the ways that are drawn in, and the two there are instead: a net let down the great ship's inner side to the cutter's bow, and one slung from her bow to the first ship */
 const SHUT = ['first', 'breach', 'sling', 'bridge'];
