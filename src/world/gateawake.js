@@ -14,6 +14,7 @@ import { flag } from '../game/state.js';
 import { U } from '../render/shared.js';
 import { acting, LIT } from '../game/act-one.js';
 import { Moment } from '../fx/awaken.js';
+import { lightInto } from '../game/earned.js';
 import { GLOW_U } from './glow.js';
 import { HOLD } from './gatewind.js';
 
@@ -26,7 +27,7 @@ export const Wake = {
   t: -1, awake: false, line: 0,
   begin(s) {
     this.t = 0; const p = G.player, y = s.y === undefined ? 0.42 : s.y; p.upT = Math.max(p.upT || 0, G.t + WAKE.over + 1);
-    Moment.begin('gift', { free: true, magic: 'wind', into: 'chest', floor: y, heart: [s.x, y + 0.3, s.z], o: { zone: 'gate', form: 'flat' }, drawn: null });
+    lightInto({ zone: 'gate', heart: [s.x, y + 0.3, s.z], floor: y, magic: 'wind', free: true });
   },
   update(dt) {
     const u = GLOW_U.uWake.value, p = G.player; if (G.zone !== 'gate' || !p) { if (this.awake || this.t >= 0) { this.t = -1; this.awake = false; this.line = 0; u.set(-99, 1, 0, 0); HOLD.k = HOLD.bed = 1; HOLD.blow = HOLD.warm = 0; G.gateAwake = false; } return; }
