@@ -409,6 +409,12 @@ try {
   });
   t.check('a save made inside the old crypt is taken up in it, on its feet: in the first rooms where it stood, with the grille open; on the last stair or at the door on the same step of it; and nothing it had marked is lost',
     deep.room.startsWith('true,crypt,-33,3,true,7,true,false,false,false,true,') && deep.stair.startsWith('true,crypt,-122,4.8,true,7,true,true,true,true,true,') && deep.door.startsWith('true,crypt,-127,6,true,7,true,true,true,true,true,') && deep.errs === 0, JSON.stringify(deep));
+  /* the lesser gate's last fight is the Warden since Session 3934: a world whose fire elemental was beaten there has its keeper down, and one where it was not has neither */
+  const kept = await page.evaluate(() => {
+    const key = G.Save.newest().key, w0 = localStorage.getItem(key + '.w'), old = (dead) => { const w = JSON.parse(w0); w.v = 4; w.dead = dead; localStorage.setItem(key + '.w', JSON.stringify(w)); const ok = G.Save.read(); return [ok, JSON.stringify(G.S.w.dead), G.S.w.v === G.Save.version.w].join(); };
+    const out = { won: old({ 'gate2:ember': true, 'gate2:guardian': true }), not: old({ 'gate2:guardian': true }) }; localStorage.setItem(key + '.w', w0); G.Save.read(); return out;
+  });
+  t.check('an older save with the lesser gate’s fire elemental beaten finds its Warden down, and one without finds him there', kept.won === 'true,{"gate2:guardian":true,"gate2:warden":true},true' && kept.not === 'true,{"gate2:guardian":true},true', JSON.stringify(kept));
   const cloak = await page.evaluate(async () => {
     const St = await import('/src/game/state.js'); G.Save.write(); const key = G.Save.newest().key, c = JSON.parse(localStorage.getItem(key + '.c'));
     c.v = 8; c.inv = c.inv.filter((q) => q[0] !== 'blue_cloak'); delete c.equip.cloak; localStorage.setItem(key + '.c', JSON.stringify(c));
@@ -465,6 +471,14 @@ try {
     G.S.w.stores = {}; G.S.w.rents = {}; G.S.w.day = day; G.S.c.inv = JSON.parse(inv); G.S.c.equip = eq; G.S.c.gold = gold; St.recalc(); G.run(2, 1 / 30); G.noDraw = was; return out;
   });
   t.check('what is put away in a rented room’s chest is there after a save is read again and after the rent has run out, one payment opens the door again, what is worn, held or a quest’s stays with you, two rooms rented at once are two chests and two rents, and your ship’s chests keep what is in them with no rent', Object.values(room).every((v) => v === true), JSON.stringify(room));
+  /* the gates' spells (Session 3933; game/gatecast.js): an old save's word is kept until its great gate has answered, and then that gate's spell takes its place, as the ring was left; and the wait for one is the character's and comes back with the save */
+  const casts = await page.evaluate(() => {
+    const drew = G.noDraw; G.noDraw = true; G.quick('Wanderer', 'old'); const C = G.gatecast, o = {}, again = (secs) => { G.Save.write(); G.S.c.spell = 'none'; G.S.c.waits = {}; G.Save.read(); G.run(secs * 30, 1 / 30); return [G.S.c.spell, G.S.c.casts && G.S.c.casts.gaoth, G.S.c.casts && G.S.c.casts.uisce].join(); };
+    G.S.c.spell = 'slan'; delete G.S.c.casts; delete G.S.c.waits; o.kept = again(1); o.said = G.hud.spell.textContent; G.S.w.sigil = 'tear'; o.torn = again(1); G.S.w.flags.water_answered = true; o.water = again(1);
+    C.begin('spring', G.player); C.end(); o.wait = Math.round(C.left('spring')); again(1); o.waited = Math.round(C.left('spring')); o.errs = G.errs.length; G.noDraw = drew; return o;
+  });
+  t.check('a save that has the old healing word keeps it until its great gate has answered, is then given that gate’s spell as the ring was left, and water’s when water’s has; and the wait for a spell is saved', casts.kept.startsWith('slan') && /Slán/.test(casts.said) && casts.torn === 'still,take,' && casts.water === 'spring,take,mend' && casts.wait === 30 && casts.waited === 29 && casts.errs === 0, JSON.stringify(casts));
+
   /* However many regions there are (Session 3530: a third, Ironhaven's land; last in the suite, since it loads them all): each way of each is answered by a way
      back; in the strip two regions share their land is the same land, asked of each; a way that is shut takes nobody
      through and has the edge's wind across it; every region loads, with land you can stand on; and the vale loaded

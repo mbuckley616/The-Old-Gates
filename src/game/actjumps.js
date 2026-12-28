@@ -3,6 +3,7 @@
 // the game's own steps (`Steps`), so that a link's save is the save of somebody who came all the way.
 import { S, setFlag, give, take, earn } from './state.js';
 import { QUESTS, Talk, setStage, chooseSigil } from './quests.js';
+import { gateGives } from './gatecast.js';
 import { after, startTalk } from './play.js';
 import { Steps, SPINE, looked, saw, begin, LEAVE, LIT, PAPER, STIRS, TONGS } from './act-one.js';
 import { Two } from './act-two.js';
@@ -24,12 +25,14 @@ export const actJumps = ({ before, facing, arrived, seasoned, wake, carry, hand,
   const back = () => { stirred(); setFlag(STIRS); setStage(SPINE.marks, 20); };
   const account = () => { back(); Steps.account(); Steps.ringAsked(); met('corwin', 'mira', 'barnaby', 'nessa', 'oswin'); }, road = () => { account(); S.c.met.bram_street = true; Steps.roadGiven(); };
   /* the small gate gone through to its ring, on the way */
+  /* before its keeper, with the other two down (Session 3934): what one has who walked there, and nothing given for the link */
+  const small5 = () => { road(); for (const k of ['gargoyle', 'guardian']) S.w.dead[GATE2.ids[k]] = true; for (const id of ['g1:0', 'g1:1', 'g3:0', 'g3:1', 'flue:0', 'flue:1']) S.w.dead['gate2:' + id] = true; setFlag(GATE2.flags.been); setFlag(GATE2.flags.bar); };
   const small = () => { road(); seasoned(); carry('iron_sword'); for (const k of ['gargoyle', 'guardian', 'boss']) S.w.dead[GATE2.ids[k]] = true; setFlag(GATE2.flags.been); setFlag(GATE2.flags.bar); setStage(SPINE.ring, 20); };
   const north = () => { small(); chooseSigil('seal'); setStage(SPINE.ring, 100); carry('iron_gauntlets', 'leather_greaves'); hand(48, 22, 20, 27, 7, 60, 20); };
   const told = () => { north(); Steps.marksTold(); met('act_aldwyn'); Steps.toCrypt(); }, seen = () => { told(); looked(); carry('studded_coat') /* (the chest by the oldest stone) */; hand(60, 26, 24, 34, 10, 90, 25); }, smoke = () => { seen(); Steps.cryptTold(); };
   const wolf = () => { smoke(); setStage(SPINE.home, 20); S.w.dead['faolchu:0'] = true; give('faolchu_mark', 1, true); setStage(SPINE.home, 30); saw('mark'); };
   /* the rubbing had, the paper shown and the hall climbed, the Leviathan down; then its ring touched, and the stones awake */
-  const rubbed = () => { wolf(); saw('bram'); Steps.hammer(); saw('oswin'); saw('edna'); S.c.met.ring_told = true; Steps.rubbing(); hand(64, 28, 28, 38, 11, 100, 30); }, climbed = () => { rubbed(); setFlag(LEAVE); take(PAPER); setFlag('been_inside'); S.w.dead['leviathan:0'] = true; }, lit = () => { climbed(); setFlag(LIT); Steps.windDone(); }, over = () => { lit(); S.c.swift = true; };
+  const rubbed = () => { wolf(); saw('bram'); Steps.hammer(); saw('oswin'); saw('edna'); S.c.met.ring_told = true; Steps.rubbing(); hand(64, 28, 28, 38, 11, 100, 30); }, climbed = () => { rubbed(); setFlag(LEAVE); take(PAPER); setFlag('been_inside'); S.w.dead['leviathan:0'] = true; }, lit = () => { climbed(); setFlag(LIT); S.w.gates = { gaoth: 'mend' }; gateGives('gaoth'); S.c.stranger = { gaoth: { how: 'mend', done: true, ans: [], back: [] } }; /* (its seal mended, and he heard; game/sealgates.js, game/gatetalk.js) */ Steps.windDone(); }, over = () => { lit(); S.c.swift = true; };
   /* the second act's first order, which nothing in the first gives */
   const orders = () => { over(); Steps.commission(true); Steps.on(SPINE.order, 5); };
   /* the second act's first road (Session 3930): her floor cleared and the gate under it answered, before she has been told; and sent up to the Keep */
@@ -47,6 +50,7 @@ export const actJumps = ({ before, facing, arrived, seasoned, wake, carry, hand,
     'act-edna': { name: 'The first act: the village looks up', what: 'A test: the square of Ashenmoor, with the great gate burning over it and everybody out in the street. Speak to any of them, and then to Edna, at her cottage in the west.', hour: 16, quest: true, say: 'Tell Edna what you found.', at: [-41, 166, -0.17], setup: back },
     'act-corwin': { name: 'The first act: Corwin', what: 'A test: beside Corwin, at Ashenmoor’s east edge, with Edna’s account in your pack. Give it to him, and the road to Ironhaven is open.', hour: 10, quest: true, say: 'Talk to Corwin.', at: beside(before('corwin', 2.4)) /* (straight before him, your own head hid him) */, setup: account },
     'act-small': { name: 'The first act: the small gate', what: 'A test: before the small gate in the Deepwood, beside the road to Ironhaven. Edna asked you to look in: the ring she drew is at the bottom of it. You may also walk past. The road does not wait for it.', hour: 10, quest: true, say: 'Go in at the small gate, or walk on.', zone: 'deepwood', at: smallGate, setup: road },
+    'act-keeper': { name: 'The first act: the keeper of the small gate', what: 'A test: the last door of the small gate in the Deepwood, as the first act has you there: at level 5, with an iron sword. Through it is a cold forge open up its flue, and a suit of armour standing at the far end. It is the Warden, the boss who is empty armour. Edna’s ring is behind him, and the slab over the way out goes when he does.', hour: 10, quest: true, say: 'Go through the doorway ahead.', zone: 'gate2', at: GATE2.at.boss, setup: small5 },
     'act-ring': { name: 'The first act: the first ring', what: 'A test: the last room of the small gate in the Deepwood, its keeper beaten. The ring Edna drew is in the floor before you: mend it or take from it.', quest: true, say: 'Examine the ring of marks.', zone: 'gate2', at: [GATE2.forge.x, GATE2.forge.z - 9, Math.PI], setup: small },
     'act-road': { name: 'The first act: the road north', what: 'A test: the Deepwood’s north road, before the Crown’s post on it, with Corwin’s word to carry to Ironhaven. The post’s gate is open. Walk through it and on north, into the city’s country.', hour: 10, quest: true,
       say: 'Go north through the gate.', zone: 'deepwood', at: grise, setup: north },

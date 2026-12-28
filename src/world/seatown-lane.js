@@ -9,6 +9,7 @@
 import { SURF } from './kit.js';
 import { G, say } from '../game/ctx.js';
 import { U } from '../render/shared.js';
+import { footing, ROOFS } from './seatown-roofs.js';
 import { rng, clamp, lerp, smooth } from '../core/util.js';
 
 export const LANE = { from: 14, to: 141 }, HOLE = [58, 69], ISLE = 82;
@@ -28,7 +29,7 @@ const houses = [], spots = [];
 /* one of them: its middle, half its ridge, half its width, the ridge's height over the sea, its roof's rise, its turn */
 function tall(T, M, Z, R, u, v, ha, hb, top, rise, turn, gone, o = {}) {
   const [x, z] = T.at(u, v), y = Math.max(-25, (Math.hypot(u - 28, v) < 100 ? T.lowest(u, v, 3.4) : -24) - 0.3), h = top - rise - y, P = new T.Put(M, Z, x, y, z, turn, o.lean ?? R.range(0.004, 0.018)), wall = R.pick([0xc3b79c, 0xb4ab95, 0xa99f8a, 0xbba68a]), tile = R.pick([0xb0613f, 0xa45a3d, 0xb97048, 0x74828a, 0x68767f]);
-  P.box(0, h / 2, 0, ha, h / 2, hb, wall, R() < 0.4 ? SURF.stone : SURF.plaster, { skip: 3, jit: 0.04 }); T.ends(P, ha, hb, h, rise, wall); T.roof(P, R, ha, hb, h, rise, tile, gone, 0.12);
+  P.box(0, h / 2, 0, ha, h / 2, hb, wall, R() < 0.4 ? SURF.stone : SURF.plaster, { skip: 3, jit: 0.04 }); T.ends(P, ha, hb, h, rise, wall); T.roof(P, R, ha, hb, h, rise, tile, gone, 0.12, false); footing(P, Z, ha, hb, h, rise); /* and stood on: world/seatown-roofs.js (Session 3944) */
   /* its stepped gables, which are what stands out of the water longest */
   P.draw((K) => { K.ink(0x9b927f, SURF.block, 0.08); const n = 5; for (const s of [-1, 1]) for (let i = 0; i < n; i++) { const k = (i + 0.5) / n, w = hb * (1 - k) + 0.1; for (const t of i === n - 1 ? [0] : [-1, 1]) K.box(s * (ha + 0.05), h + rise * k + 0.28, t * w, 0.2, rise / n / 2 + 0.3, i === n - 1 ? 0.55 : hb / n / 2 + 0.16); } });
   /* rows of windows, going down out of sight */
@@ -53,7 +54,7 @@ export const Lane = {
   houses, ramps: spots, on: -1,
   /* its houses, with the town's (`buildTown`): `M` what stands in the water, `Z` the town's own solids */
   build(T, M, Z) {
-    houses.length = spots.length = 0; const R = rng('sea:town:lane'), step = 10.4; let i = 0;
+    houses.length = spots.length = ROOFS.length = 0; const R = rng('sea:town:lane'), step = 10.4; let i = 0;
     for (let u = 18; u < 141; u += step, i++) for (const s of [-1, 1]) {
       if (s > 0 && (u > 124 || (u > HOLE[0] - 4 && u < HOLE[1] + 3))) continue; const ha = R.range(5, 6.6), top = i % 3 === 1 ? R.range(2.6, 3.3) : R.range(1.3, 2.2), lean = Math.atan2(mid(u + 1) - mid(u - 1), 2);
       tall(T, M, Z, R, u + R.range(-0.5, 0.5), mid(u) + s * (wide(u) + ha), ha, R.range(3.7, 4.4), top, R.range(3.6, 4.4), Math.PI / 2 - lean + R.range(-0.08, 0.08), R() < 0.3 ? 0.4 : 0.05, { stack: i % 3 === 1 ? s * 4.6 : i % 3 === 2 && s > 0 ? -3.6 : 0 });
@@ -66,6 +67,7 @@ export const Lane = {
   /* white water along the foot of each roof, coming and going; drawn over the sea (render/water.js) */
   foam() {
     const P = [], A = [], I = []; for (const h of houses) {
+      if (h.round) { const n = h.round.length; let run = (h.x * 7.3 + h.z * 3.1) % 50; for (let i = 0; i < n; i++) { const p = h.round[i], q = h.round[(i + 1) % n], k = P.length / 3, o = (e) => { const l = Math.hypot(e[0] - h.x, e[1] - h.z), f = 1 + 2.3 / l; return [h.x + (e[0] - h.x) * f, h.z + (e[1] - h.z) * f]; }, l = Math.hypot(q[0] - p[0], q[1] - p[1]); for (const [e, d, w] of [[p, 0, 0], [q, 0, l], [o(q), 1, l], [o(p), 1, 0]]) { P.push(e[0], 0.05, e[1]); A.push(d, run + w); } run += l; I.push(k, k + 2, k + 1, k, k + 3, k + 2); } continue; }   /* a rock's (world/seatown-ring.js) */
       const c = Math.cos(h.yaw), s = Math.sin(h.yaw), n = 0, C = [[-1, -1], [1, -1], [1, 1], [-1, 1]], O = 2.3, w = (a, b) => [h.x + a * c + b * s, h.z - a * s + b * c]; let run = (h.x * 7.3 + h.z * 3.1) % 50;
       for (let i = 0; i < 4; i++) { const p = C[i], q = C[(i + 1) % 4], l = (p[0] === q[0] ? h.hb : h.ha) * 2, k = P.length / 3; for (const [e, d] of [[p, 0], [q, 0], [q, O], [p, O]]) { const [x, z] = w(e[0] * (h.ha + d), e[1] * (h.hb + d)); P.push(x, 0.05, z); A.push(d / O, run + (e === q ? l : 0)); } run += l; I.push(k, k + 2, k + 1, k, k + 3, k + 2); }
     }

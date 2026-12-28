@@ -57,8 +57,8 @@ export const active = () => Object.keys(S.c.quests).filter((q) => S.c.quests[q].
 export const objective = (q) => { const st = QUESTS[q].stages[stage(q)]; if (!st || !st.obj) return ''; return told(st.obj) + (st.count ? ` (${Math.min(S.c.quests[q].n, st.count)}/${st.count})` : ''); };
 
 export const SPELLS = {
-  /* most of a pool (three-ways-to-fight.md), so that a mending is chosen and not tapped: with a staff in the hand it is had
-     back in about ten seconds (MAGE, moves.js) */
+  /* the two old words (Sessions 3150 to 3932): nothing gives either now. A character who has one keeps it until the Wind gate gives still air in its place (game/gatecast.js; his A on
+     #3493, 28 Dec 2026; Session 3933). What the great gates give are rows of this table too, laid in there */
   slan: { name: 'Slán', gloss: 'whole', cost: 30, kind: 'heal', power: 45, desc: 'The old word for whole. Wounds close.' },
   caor: { name: 'Caor', gloss: 'ember', cost: 13, kind: 'bolt', power: 34, desc: 'The old word for a thing that burns as it falls.' },
 };
@@ -70,18 +70,20 @@ export const SHOPS = {
 };
 
 // ---- what the choices do
+/* A ring of marks is mended, or taken from. On the older road it is the great gate's, which gives the wind's spell (game/gatecast.js; Session 3933). In the first act it is the small gate's, and
+   that teaches no spell: mended, Arcana rises, about three levels to somebody new to it; taken from, there is magicka in you, which goes back if it is mended after all */
 export function chooseSigil(how) {
-  const first = !S.w.sigil; S.w.sigil = how;
-  if (how === 'seal') {
-    S.w.corrupt = 0; S.c.spell = 'slan'; setFlag('sealed'); setFlag('torn', false);
-    note(first ? 'I set my hand to the ring and drew the long strokes short again, and opened the circle that had been closed — I do not know how I knew to. The warmth went out of the stone. Something, a long way off, stopped what it was doing and looked up. I came away with a word in my mouth I did not have before: slán.' : 'I went back and mended what I had opened. The word I took is gone and another has come in its place. The sky will take a day to forgive me, I think. I do not know about the other thing.', 'strange_markings');
-    G.emit('banner', 'The ring is mended', 'You have learned Slán (' + (G.Input && G.Input.pad ? 'LT' : 'F') + ')'); say('sigil_seal');
+  const first = !S.w.sigil, small = !!(G.act && G.act.on), mend = how === 'seal', key = '(' + (G.Input && G.Input.pad ? 'LT' : 'F') + ')', back = mend && S.w.sigil === 'tear'; S.w.sigil = how; const gift = !small && G.gateGives ? G.gateGives('gaoth', mend ? 'mend' : 'take') : null;
+  if (mend) {
+    S.w.corrupt = 0; setFlag('sealed'); setFlag('torn', false);
+    note(first ? 'I set my hand to the ring and drew the long strokes short again, and opened the circle that had been closed — I do not know how I knew to. The warmth went out of the stone. Something, a long way off, stopped what it was doing and looked up. ' + (small ? 'I came away reading the old marks a little better than I went in.' : 'I came away with a word in my mouth I did not have before: ciúin.') : 'I went back and mended what I had opened. ' + (small ? 'What I took is gone back into the stone.' : 'The word I took is still mine, and sits easier.') + ' The sky will take a day to forgive me, I think. I do not know about the other thing.', 'strange_markings');
+    G.emit('banner', 'The ring is mended', gift ? 'You have learned ' + gift.name + ' ' + key : small && first ? 'You understand the old marks better: Arcana rises' : small ? 'The magicka you took goes back into the stone' : ''); say('sigil_seal');
   } else {
-    S.w.corrupt = 3; S.c.spell = 'caor'; setFlag('torn'); setFlag('sealed', false);
-    note('I set my hand to the ring and took what it held. It came up my arm like heat from a forge door, and the marks ran like wax behind it. The light outside will be different now; I knew that before I saw it. Something, a long way off, stopped what it was doing and looked up. I came away with a word in my mouth I did not have before: caor.', 'strange_markings');
-    G.emit('banner', 'The ring is opened', 'You have learned Caor (' + (G.Input && G.Input.pad ? 'LT' : 'F') + ')'); say('sigil_tear');
+    S.w.corrupt = 3; setFlag('torn'); setFlag('sealed', false);
+    note('I set my hand to the ring and took what it held. It came up my arm like heat from a forge door, and the marks ran like wax behind it. The light outside will be different now; I knew that before I saw it. Something, a long way off, stopped what it was doing and looked up. ' + (small ? 'I came away with more in me than I went in with.' : 'I came away with a word in my mouth I did not have before: ciúin.'), 'strange_markings');
+    G.emit('banner', 'The ring is opened', gift ? 'You have learned ' + gift.name + ' ' + key : small ? '20 more magicka' : ''); say('sigil_tear');
   }
-  if (first) { S.c.bonus.mp += how === 'tear' ? 20 : 0; gain('arcana', 30); if (!(G.act && G.act.on)) setStage('strange_markings', 30); /* (the act's own quest for it: game/act-one.js; Session 3799) */ }
+  if (first) { S.c.bonus.mp += mend ? 0 : 20; gain('arcana', small && mend ? 60 : 30); if (!small) setStage('strange_markings', 30); /* (the act's own quest for it: game/act-one.js; Session 3799) */ } else if (small && back) S.c.bonus.mp = Math.max(0, S.c.bonus.mp - 20);
   recalc(); G.emit('sigil', how); G.emit('save');
 }
 
@@ -195,7 +197,7 @@ T.patrol = { name: 'A soldier of the Crown', title: 'On patrol', root: () => 'hu
 T.sigil = { root: () => (S.w.sigil === 'seal' ? 'sealed' : S.w.sigil === 'tear' ? 'torn' : 'first'), nodes: {
   first: ['A ring of marks, cut a hand deep in the floor and filled with slow amber light. Edna’s rubbing matches it — almost. Strokes have been lengthened since. A circle has been closed that was open.\n\nIt is warm. It knows your hand is there.\n\nYou find you know two things you could do.', [['Mend it. Draw the strokes back as Edna drew them.', null, null, () => chooseSigil('seal')], ['Take what it holds.', null, null, () => chooseSigil('tear')], ['Leave it, for now.', null]]],
   sealed: ['The ring is as Edna drew it. The light in it is steady and asks nothing.', [['Leave it.', null]]],
-  torn: ['The marks have run like wax. What is left in the ring is thin, and yours.\n\nIt could be put back. It would cost you the word you took.', [['Mend it. Give the word back.', null, null, () => chooseSigil('seal')], ['Leave it.', null]]],
+  torn: ['The marks have run like wax. What is left in the ring is thin, and yours.\n\nIt could be put back. It would cost you the word you took.', [['Mend it. Give the word back.', null, () => !(G.act && G.act.on), () => chooseSigil('seal')], ['Mend it. Give it back.', null, () => !!(G.act && G.act.on), () => chooseSigil('seal')], ['Leave it.', null]]],
 } };
 T.board = { name: 'The Notice Board', title: 'Ashenmoor', root: () => 'hub', nodes: {
   hub: ['Three notices, pinned one over another, and the oldest gone the colour of tea.', [['The Crown’s notice.', 'crown'], ['The one in a farmer’s hand.', 'tom'], ['The old one underneath.', 'old'], ['Step away.', null]]],

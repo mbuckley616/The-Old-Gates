@@ -468,7 +468,7 @@ export class Foe extends Actor {
     super({ ...k, ...o, team: o.team || 'foe', kind: o.kind === 'alpha' ? 'wolf' : o.kind === 'chief' || o.kind === 'archer' ? 'bandit' : o.kind });
     /* how far its head stands out before its middle, in metres at its own scale: a blow through the head counts (combat.js, `sweep`) */
     this.nose = k.nose || 0;
-    this.sinks = !!o.sinks; this.row = o; this.k = k; this.type = o.kind; this.name = o.route && o.kind === 'alpha' ? KINDS.wolf.name : k.name /* an alpha that leads a roaming pack is a wolf, not the Greywood's own (Session 3394) */; this.home = { x: o.x, z: o.z, yaw: o.yaw || 0 }; this.homeY = o.y; /* the height it was set at, where its row says one: under a floor (Session 3565) */ this.tier = tierAt(o.zone || 'vale', o.x, o.z);
+    this.sinks = !!o.sinks; this.row = o; this.k = k; this.type = o.kind; this.name = o.name ? o.name /* (a row may name its own: world/gate2.js; Session 3934) */ : o.route && o.kind === 'alpha' ? KINDS.wolf.name : k.name /* an alpha that leads a roaming pack is a wolf, not the Greywood's own (Session 3394) */; this.home = { x: o.x, z: o.z, yaw: o.yaw || 0 }; this.homeY = o.y; /* the height it was set at, where its row says one: under a floor (Session 3565) */ this.tier = tierAt(o.zone || 'vale', o.x, o.z);
     this.sight = o.sight ?? k.sight; /* (a row may say how far its own sees: world/chapelkeep.js) */ this.leash = k.leash; this.turn = k.turn; this.keep = k.keep * this.scale;
     this.moves = k.moves.map((m) => (typeof m === 'string' ? MOVES[m] : m));
     /* its turns: when it first looks up, which way it circles and for how long, where it wanders. One stream a foe and a
@@ -562,7 +562,7 @@ export class Foe extends Actor {
     if (this.off && !hand && (this.shy(targetOf(this)) || this.hp < this.hpMax)) return;
     this.off = false; this.lost = null; this.unbalk();
     this.ai = 'fight'; this.cool = this.woke ? 0.4 : this.k.idle === 'kneel' ? 1.5 : 0.7; this.woke = true; this.aiT = 0;
-    if (this.k.voice) say(this.k.voice, this.pos, quiet ? 0.5 : 1);
+    if (this.k.voice) say(this.k.voice, this.pos, quiet ? 0.5 : 1); else if (!quiet) G.emit('roused', this);   /* a man with no cry of his own shouts (core/voicelist.js; Session 3935) */
     if (this.k.beast) this.k.beast.aggro(this, targetOf(this));
     if (this.boss) { G.boss = this; G.emit('boss', this); }
     if (!quiet) for (const o of G.foes) if (o !== this && !o.dead && o.zone === this.zone && o.ai !== 'fight' && !o.waits /* one who only looks on, for as long as the terms hold (world/fieldkeep.js, `boutAt`; Session 3875) */ && this.dist(o) < 15 && o.kind === this.kind) o.aggro(true);
@@ -770,7 +770,7 @@ export class Foe extends Actor {
     else if (k.fights && k.fights(this, dt, tg, d)) { /* a kind that fights its own way has seen to itself this frame (actors/stalker.js) */ }
     else {
       /* where something it cannot cross lies between them, its zone names the way round, and it walks that, striking nothing, until the way is straight */
-      const via = Zones[this.zone].via && !(d < (k.overs || 0)) /* one who strikes over what is between them, from this near (world/fieldkeep.js; Session 3925) */ ? Zones[this.zone].via(this.pos, tg.pos, this) : null;
+      const via = (this.deck && this.deck.way && this.grounded && !k.ranged ? this.deck.way.round(this, tg, this.wayTo || (this.wayTo = new V3())) : null) /* on a deck, whoever it is and whatever stands there (world/deckway.js; Session 3938) */ || (Zones[this.zone].via && !(d < (k.overs || 0)) /* one who strikes over what is between them, from this near (world/fieldkeep.js; Session 3925) */ ? Zones[this.zone].via(this.pos, tg.pos, this) : null);
       const want = via ? Math.atan2(this.pos.x - via.x, this.pos.z - via.z) : this.yawTo(tg), off = Math.abs(angDelta(this.yaw, want));
       this.yaw = dampAngle(this.yaw, want, this.turn, dt);
       /* one who shoots looks, four times a second, whether there is a clear line to its mark */

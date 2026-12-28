@@ -8,6 +8,7 @@
 //     at       seconds from NOW until the light is home: the great beat of the piece falls there, to the hundredth. 4.1 (a stone's) if nothing is said.
 //     length   seconds from now by which it is silent again; it is let go over its last second and a half. If nothing is said it rings out by itself, about 5 s after `at`.
 //     vol      1
+//     kind     'taken' for the long one gone wrong (below)
 //   h.stop(secs)   lets it go over so many seconds (0.4), if the moment is cut short. h.recorded says whether the piece itself is played.
 //   readyPiece(school, kinds)   fetches an element's pieces: call it as the player comes near, some seconds before. Nothing ever waits for them. kinds is ['gift', 'wake'], a stone's two, if
 //                               nothing is said; a scene whose light is home later than 4.5 s in wants ['great']. It hands back null while the game has no sound yet: ask again.
@@ -22,8 +23,9 @@
 export const ELEMENTS = ['wind', 'water', 'stone', 'fire', 'shadow', 'light'];
 const OWN = { gaoth: 'wind', uisce: 'water', cloch: 'stone', tine: 'fire', scath: 'shadow', solas: 'light' };
 export const elementOf = (school) => OWN[school] || (ELEMENTS.includes(school) ? school : 'wind');
-/* seconds into each file at which its beat falls: the stone waking, the stone giving, and the long one */
-export const BEATS = { wake: 2.2, gift: 4.1, great: 10.1 };
+/* seconds into each file at which its beat falls: the stone waking, the stone giving, and the long one; and the long one gone wrong, for a gate's light taken and not given (Session 3932):
+   at its beat no chord opens, and one thin line is left, which breaks off 4.2 s after. Only the wind has one yet (`SOUR`): the others are given their long one, run low and slow */
+export const BEATS = { wake: 2.2, gift: 4.1, great: 10.1, taken: 10.1 }, SOUR = new Set(['wind']);
 export const fileOf = (el, kind = 'gift') => new URL('../../sounds/stones/' + el + (kind === 'gift' ? '' : '-' + kind) + '.mp3', import.meta.url).href;
 
 /* over the battle music by seven to nine decibels, and level with the great gates' own openings (measured at the ear, Session 3915) */
@@ -38,16 +40,17 @@ function fetched(c, el, kind) {
 }
 /* an mp3 has a moment of nothing before it, and not the same moment in every browser: each file begins with one dry sample at a set place, before its music, to measure by */
 export function lead(b) { const d = b.getChannelData(0), n = Math.min(d.length, Math.round(b.sampleRate * 0.12)); let at = -1, m = 0.02; for (let i = 0; i < n; i++) { const a = Math.abs(d[i]); if (a > m) { m = a; at = i; } } return at < 0 ? 0 : at / b.sampleRate; }
-export function readyPiece(school, kinds = ['gift', 'wake']) { const w = way && way(), el = elementOf(school); return w ? Promise.all(kinds.map((k) => fetched(w[0], el, k).done)) : null; }
+const own = (el, k) => (k === 'taken' && !SOUR.has(el) ? 'great' : k);
+export function readyPiece(school, kinds = ['gift', 'wake']) { const w = way && way(), el = elementOf(school); return w ? Promise.all(kinds.map((k) => fetched(w[0], el, own(el, k)).done)) : null; }
 
 export function elementPiece(school, { at = BEATS.gift, length = 0, vol = 1, kind = at > 4.5 ? 'great' : 'gift' } = {}) {
   const none = { recorded: false, stop() {} }, w = way && way(); if (!w) return none;
-  const [c, out] = w, el = elementOf(school), now = c.currentTime + 0.02, e = fetched(c, el, kind); if (last) last.stop(0.3);
+  const [c, out] = w, el = elementOf(school), now = c.currentTime + 0.02, low = own(el, kind) !== kind ? 0.9 : 1, e = fetched(c, el, own(el, kind)); if (last) last.stop(0.3);
   vol *= LEVEL; const g = c.createGain(); g.connect(out); g.gain.value = vol; let src = null, over = false;
   if (e.buf) {
-    src = c.createBufferSource(); src.buffer = e.buf; src.connect(g); const off = BEATS[kind] - at;
+    src = c.createBufferSource(); src.buffer = e.buf; src.playbackRate.value = low; src.connect(g); const off = BEATS[kind] - at * low;
     if (off > 0.02) { g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(vol, now + Math.min(0.45, at * 0.3)); }
-    src.start(now + Math.max(0, -off), e.skip + 0.02 + Math.max(0, off)); src.onended = () => { over = true; try { g.disconnect(); } catch (x) { /* gone already */ } };
+    src.start(now + Math.max(0, -off / low), e.skip + 0.02 + Math.max(0, off)); src.onended = () => { over = true; try { g.disconnect(); } catch (x) { /* gone already */ } };
   } else if (stand) stand(c, g, now, { el, at, kind });
   if (length) { const t = now + Math.max(0.5, length - 1.5); g.gain.setValueAtTime(vol, t); g.gain.linearRampToValueAtTime(0, now + Math.max(0.6, length)); }
   return last = { recorded: !!src, el, kind, stop(secs = 0.4) { if (over) return; over = true; const t = c.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, secs / 4); if (src) src.stop(t + secs * 1.5); else setTimeout(() => { try { g.disconnect(); } catch (x) { /* gone already */ } }, secs * 1500); } };

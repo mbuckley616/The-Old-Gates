@@ -361,9 +361,10 @@ export const ORLA = {
       ],
     },
     climb: {
-      say: [['', 'That’s a good ship. There’s nowhere to lie her over there, it’s all rocks at the foot. Leave her here and swim it, by day. There are drowned men in there, and they’re worse after dark. They’ll still get up for a bell, that lot.\n\nYou can’t have the boat.']],
+      say: [['', 'That’s a good ship. There’s nowhere to lie her over there, it’s all rocks at the foot. Leave her here and swim it, by day. There are drowned men in there, and they’re worse after dark. They’ll still get up for a bell, that lot.\n\nYou can’t have the boat. You can have the bunk. I sleep in the chair, in case.']],
       opts: [
         ['Why can’t I have the boat?', 'boat'],
+        ['I’ll take the bunk.', null],
         ['Farewell.', null],
       ],
     },
@@ -785,6 +786,7 @@ export const BARTLE = {
       say: [['', 'It’s what they put down, after. You can read it. You don’t write in it. I don’t write in it.']],
       opts: [
         ['(You read it.)', 'read'],
+        ['There’s a page torn out.', 'torn', 'you have seen where a page is torn out'],
         ['Is there anything you need?', 'need', 'you have not taken his things to Orla, and she is still out there'],
         ['I touched a stone. It woke.', 'warm', 'a stone has woken for you'],
         ['Farewell.', null],
@@ -793,14 +795,14 @@ export const BARTLE = {
     read: {
       say: [['', 'It’s not a long read, is it?']],
       opts: [
-        ['One of them has been scraped out.', 'scraped'],
+        ['There’s a page torn out.', 'torn', 'you have seen where a page is torn out'],
         ['Is there anything you need?', 'need', 'you have not taken his things to Orla, and she is still out there'],
         ['I touched a stone. It woke.', 'warm', 'a stone has woken for you'],
         ['Farewell.', null],
       ],
     },
-    scraped: {
-      say: [['', 'It was like that when my grandfather had it. He said to leave it. So I dust round it.']],
+    torn: {
+      say: [['', 'We know. It was out when my grandfather had the book, and he couldn’t say who’d done it, or when. I asked him twice. The second time he gave me the stairs to scrub.']],
       opts: [
         ['Is there anything you need?', 'need', 'you have not taken his things to Orla, and she is still out there'],
         ['I touched a stone. It woke.', 'warm', 'a stone has woken for you'],
