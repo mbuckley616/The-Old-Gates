@@ -19,6 +19,7 @@ import { LEAST, YOU, gap, minds, steer } from './seaships-helm.js';
 import { SeaCrews } from './seaships-crew.js';
 import { SeaLamps } from './sealamps.js';   /* and their lamps light them (Session 3874) */
 import { SHIPS, berth } from './seaships-kinds.js';
+import { Boarding } from './seaships-climb.js';   /* up her side out of the water, and what comes of being on her (Session 3937) */
 import { Market } from './seaships-trade.js';   /* a trader who stops for you (Session 3910) */
 import { SEA, Seas } from './sea.js';
 import { Swell } from './swell.js';
@@ -91,8 +92,8 @@ export const SeaShips = {
     const w = this.w; this.now += dt; w.now = this.now; this.asks -= dt;
     if (this.asks <= 0) { this.asks = 0.5; const h = this.hour(), off = Math.abs(h - this.clock) > 0.25; this.odd = off ? this.odd + 1 : 0; if (this.odd > 1) this.fill(); else if (!off) { this.clock = h; this.come(); } } else this.clock += dt * 24 / G.sky.dayLength;
     w.you = this.you(); w.ships = this.runs; w.wind = G.sail.wind(); w.rough = smooth(0.4, 0.9, Swell.blow) * Swell.k; w.lee = 1;
-    for (let left = dt; left > 1e-6; left -= 0.1) { const d = Math.min(left, 0.1); for (const q of this.runs) { if (q.raid) { q.raid.steer(d, w); continue; } /* (one who fights: world/searaid.js; Session 3911) */ q.guest = this.aboard(q) || (Market.q === q && !!Market.d && G.player.deck === Market.d); minds(q, d, w, (what) => this.tell(what, q)); if (this.aboard(q) && !q.W.closed && q.s > q.W.len - 260) q.pace = 0; /* (she takes nobody into the mist with her) */ if (q.state !== 'warp' && q.state !== 'moored' && q.state !== 'off') steer(q, d, w); } }
-    Market.update(dt, w, this.runs, (what, q) => this.tell(what, q));
+    for (let left = dt; left > 1e-6; left -= 0.1) { const d = Math.min(left, 0.1); for (const q of this.runs) { if (q.raid) { q.raid.steer(d, w); continue; } /* (one who fights: world/searaid.js; Session 3911) */ q.guest = this.aboard(q) || (Market.q === q && !!Market.d && G.player.deck === Market.d); minds(q, d, w, (what) => this.tell(what, q)); if (this.aboard(q) && (q.kind === 'patrol' || !q.W.closed && q.s > q.W.len - 260)) q.pace = 0; /* (she takes nobody into the mist with her) */ if (q.state !== 'warp' && q.state !== 'moored' && q.state !== 'off') steer(q, d, w); } }
+    Boarding.update(dt, this.runs, this.now); Market.update(dt, w, this.runs, (what, q) => this.tell(what, q));
     G.sail.lee = w.lee;
     for (const q of this.runs.slice()) { if (q.W.closed) continue; const d = w.you ? Math.hypot(q.x - w.you.x, q.z - w.you.z) : 1e9; if (q.s > q.W.len - 40 && (outOf(q.x, q.z) < -45 || d > GONE) && !this.aboard(q)) { this.drop(q); this.gone[q.id] = 1; this.runs.splice(this.runs.indexOf(q), 1); } }
     this.draw(dt); if (G.raid) G.raid.update(dt);
@@ -110,7 +111,7 @@ export const SeaShips = {
 
   /* and what is heard and read of a trader (Session 3910) */
   trades(what, q) {
-    if (q.sour) this.spent[q.id] = 1; const at = _v.set(q.x - this.ox, 6, q.z - this.oz), cry = (id, far, vol) => { if (G.sound) G.sound.play(id, { at: at.clone(), vol, carry: FAR[far] }); }, y = this.w.you, near = y && Math.hypot(y.x - q.x, y.z - q.z) < 430, L = NOTE[q.people] || NOTE.gate, said = L[what];
+    if (q.sour) this.spent[q.id] = 1; const at = _v.set(q.x - this.ox, 6, q.z - this.oz), cry = (id, far, vol) => { if (G.sound) G.sound.play(id, { at: at.clone(), vol, carry: FAR[far] }); }, y = this.w.you, near = y && Math.hypot(y.x - q.x, y.z - q.z) < 430, L = NOTE[q.people] || NOTE.gate, said = L[what === 'waits' && q.guest ? 'moored' : what];
     if (what === 'hail' || what === 'heaves' || what === 'waits' || what === 'moored') q.hailAt = G.t; if (what === 'hail') { cry('seaship_bell', 'bell', 0.7); this.later = [G.t + 1.2, 'seaship_hail', q, G.t + 3.4, 'seaship_hail2']; if (y && y.aboard && !this.told && !q.sour && !(G.raid && G.raid.on)) { this.told = true; G.emit('note', NOTE.trader); } }
     else if (what === 'heaves') { cry('seaship_bell', 'bell', 0.8); this.later = [G.t + 1.6, 'seaship_hail', q]; if (y && y.aboard) G.emit('note', NOTE.heaves); this.told = true; }
     else { if (what === 'waits' || what === 'goes' || what === 'off') cry('seaship_hail2', 'hail', 0.8); else if (what !== 'moored') cry('seaship_bell', 'bell', 0.8); if (said && near) G.emit('note', said); }
