@@ -35,10 +35,11 @@ const LOW = 1.4;
    arm, and at a metre of arm stopped short of your own back, which was then drawn whole across the picture; and the arm is not where the eye is once a wall
    at its side, a floor or water has moved it. So yours goes by how far the eye really is from the line from your feet to your head */
 const CLOSE = { arm: [1.6, 1.0], far: 1.3, aim: 0.4 };
-/* of you: whole from `off[0]` metres and let through in full at `off[1]`; as far from the lens as you are and `past` more (the last fifth of it is the edge, which is to lie beyond your hands, or they are
+/* of you: whole from `off[0]` metres and let through in full at `off[1]` (seven dots in ten), and by `more` again from `near[0]` to `near[1]`, where you are most of the picture (eight in ten);
+   aimed, you stand aside and it is `aim` less; as far from the lens as you are and `past` more (the last fifth of it is the edge, which is to lie beyond your hands, or they are
    drawn plainly through your back), never less than `least`. It opens
    at the rate `rate[0]` and closes at `rate[1]`, so an eye that comes and goes by a post does not make you blink. First guesses */
-const YOU = { off: [1.75, 1.3], past: 0.8, least: 1.3, rate: [16, 5] };
+const YOU = { off: [1.9, 1.4], aim: 0.55, near: [1.0, 0.5], more: 0.14, past: 0.8, least: 1.3, rate: [16, 5] };
 /* the camera keeps `gap` metres clear to each side of itself (the near plane's corner is 0.35 m from the lens), and comes
    to its place aside at `rate` (Session 3408) */
 const SHY = { gap: 0.4, rate: 14 };
@@ -795,7 +796,7 @@ export class Cam {
   /* how far you are let through (YOU): `off` is the eye's distance from you, `veil` how openly, 0 to 1. In the open it is one distance, and nothing else is asked */
   through(dt, p, rd) {
     const q = this.pos, y = clamp(q.y, p.pos.y + 0.3, p.pos.y + 1.65 * p.scale), d = this.off = Math.hypot(q.x - p.pos.x, q.y - y, q.z - p.pos.z);
-    const want = this.cut ? 0 : 1 - smooth(YOU.off[1], YOU.off[0], d + CLOSE.aim * this.aimK), fresh = this.cut || this.veil === undefined || this.jumped; this.jumped = false;
+    const want = this.cut ? 0 : 1 - smooth(YOU.off[1], YOU.off[0], d + YOU.aim * this.aimK) + YOU.more * (1 - smooth(YOU.near[1], YOU.near[0], d)), fresh = this.cut || this.veil === undefined || this.jumped; this.jumped = false;
     let k = fresh ? want : damp(this.veil, want, YOU.rate[want > this.veil ? 0 : 1], dt); if (k < 0.004 && !want) k = 0; this.veil = k;
     U.uYou.value.set(k ? Math.max(YOU.least, d + YOU.past) : 0, k); if (this.steed && !(rd && rd.root === this.steed)) { yours(this.steed, false); this.steed = null; } if (!k) return;
     yours(p.rig.root); if (p.cape) yours(p.cape.mesh); if (rd && rd.root) yours(this.steed = rd.root);   /* asked again each frame of it: a hand takes a thing up, and a body is made anew with what it wears */

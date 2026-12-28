@@ -702,15 +702,18 @@ try {
     const V = new THREE.Vector3(), off = () => { let m = 0; for (let i = 0; i < 60; i++) { G.cam.yaw += 0.01; const yaw = G.cam.yaw, pitch = G.cam.pitch = 0.2 + i * 0.008; G.run(1, 1 / 60); G.cam.c.getWorldDirection(V); m = Math.max(m, Math.abs(Math.asin(V.y) + pitch), Math.abs(Math.sin(Math.atan2(-V.x, -V.z) - yaw)), Math.abs(G.cam.yaw - yaw), Math.abs(G.cam.pitch - pitch)); } return +m.toFixed(3); };
     out.wall = stand(-0.9, -3.4, Math.PI); out.through = +G.cam.near.toFixed(1); out.hand = off(); stand(-0.9, -3.4, Math.PI); G.noDraw = false; G.run(1, 1 / 60); G.noDraw = noDraw; out.whole = whole();
     p.combatT = G.t; out.fight = stand(-0.9, -3.4, Math.PI); p.combatT = -99;
+    /* and between a hand's breadth and arm's length: at 1.2 to 1.5 m of arm your back was drawn whole across the picture (the critic, 28 Dec 2026; Session 3923). All that is yours is let through, and nothing of anybody else's */
+    { const Z = G.Zones[G.zone], own = Object.prototype.hasOwnProperty.call(Z, 'ray'), ray = Z.ray, { U } = await import('/src/render/shared.js'); out.back = []; for (const arm of [0.8, 1.2, 1.5]) { Z.ray = () => arm + 0.3; stand(-0.9, -1.5, Math.PI / 2); out.back.push(+G.cam.veil.toFixed(2)); if (U.uYou.value.x < G.cam.off + 0.4) out.back.push('short'); } if (own) Z.ray = ray; else delete Z.ray;
+      let mine = 0, other = 0; const yours = new Set(); for (const r of [p.rig.root, p.cape && p.cape.mesh]) if (r) r.traverse((o) => yours.add(o)); G.scene.traverse((o) => { if (o.material && o.material.own) { if (yours.has(o) !== !!o.material.own.value) other++; else if (yours.has(o)) mine++; } }); out.own = [mine > 1, other]; }
     stand(-3, 3.0, -Math.PI / 2, -0.3); out.under = +(G.cam.pos.y - y).toFixed(1);
-    out.floor = stand(-0.9, -1.5, Math.PI / 2);
+    out.floor = stand(-0.9, -1.5, Math.PI / 2); out.open = G.cam.veil;
     p.pos.set(-60.6, y, 176.9); p.vel.set(0, 0, 0); G.cam.yaw = 2.84; G.cam.pitch = 0.16; G.cam.init = false; G.run(120, 1 / 60);
     let lo = 9, hi = 0, flips = 0, was = p.hidden; for (let i = 0; i < 120; i++) { G.run(1, 1 / 60); lo = Math.min(lo, D()); hi = Math.max(hi, D()); if (p.hidden !== was) { flips++; was = p.hidden; } }
     out.post = { moved: +(hi - lo).toFixed(2), flips, arm: +hi.toFixed(2) }; out.errs = G.errs.length;
     return out;
   });
   t.check('with a wall at your back the camera comes in and sees through you, in a fight and out of one, and looks exactly where the hand has it; out on the floor it is behind you again; your body is always drawn; under the inn’s landing the camera stays under it; beside the post by its fire the arm rests and the body does not blink',
-    /^0\.[5-9] drawn$/.test(near.wall) && near.hand < 0.06 && /^0\.[5-9] drawn$/.test(near.fight) && near.through > 1 && near.whole && near.under > 0.2 && near.under < 2 && /^[3-4]\.\d drawn$/.test(near.floor) && near.post.moved < 0.05 && near.post.flips === 0 && near.errs === 0, JSON.stringify(near));
+    /^0\.[5-9] drawn$/.test(near.wall) && near.hand < 0.06 && /^0\.[5-9] drawn$/.test(near.fight) && near.through > 1 && near.back.length === 3 && near.back.every((k) => k > 0.6) && near.own[0] && near.own[1] === 0 && near.open === 0 && near.whole && near.under > 0.2 && near.under < 2 && /^[3-4]\.\d drawn$/.test(near.floor) && near.post.moved < 0.05 && near.post.flips === 0 && near.errs === 0, JSON.stringify(near));
 
   /* a room's own sound (Session 3237; his note of 14 Dec: "sound effects should be different indoors"). Deep in the inn
      the sound is told a room with its door shut, in the doorway a room with its door open, and a step outside it the
