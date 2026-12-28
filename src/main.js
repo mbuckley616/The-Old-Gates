@@ -64,6 +64,7 @@ import { Horses } from './actors/horse.js';
 import { Feet } from './render/feet.js';
 import { Circle } from './world/circle.js';   /* the Standing Stones (Session 3483), on a line of its own */
 import { Nests } from './world/nests.js';   /* the spiders' nests (Session 3449), on a line of its own */
+import { Loading } from './ui/loading.js';   /* a page to read over a long wait (Session 3961), on a line of its own */
 import './dev.js';
 G.on('far', () => { import('./world/hearthwick-sellers.js').catch((e) => console.warn('sellers', e)); });   /* whoever stands behind goods sells them (Session 3798); the two cities' tables come with their files */
 import { Perf } from './perf.js';
@@ -105,6 +106,7 @@ async function boot() {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.25, 12000);
   Object.assign(G, { renderer, scene, camera, Land, U, Input, Zones, S, Save, Picture });
+  await Loading.boot();   /* a page to read while all of this is made (ui/loading.js; Session 3961); `breath`, below, is a turn of the browser's own while it is up, and nothing where it is not */
 
   /* The land the start is made on: the vale, which the title looks out over, or the region a jump-in opens in. A link to the
      Deepwood used to make the whole vale first and put it away unseen, three seconds of the wait; it is made now when
@@ -128,14 +130,14 @@ async function boot() {
   if (!begun) { G.sky = new Sky(scene); G.post = new Post(renderer); }
   const primeGround = begun && begun.id === first ? begun.ground : prime(G, REGIONS[first], !!link);   /* the card works on the shaders while the land is made here */
   await laid; G.landMs = Land.use(REGIONS[first]); primeGround();
-  buildSharedTextures();
-  G.terrain = new Terrain(scene);
-  G.grass = new Grass(scene, 1);
-  G.water = new Water(scene, G.sky);
-  G.flora = new Flora(scene, 1);
+  buildSharedTextures(); await Loading.breath();
+  G.terrain = new Terrain(scene); await Loading.breath();
+  G.grass = new Grass(scene, 1); await Loading.breath();
+  G.water = new Water(scene, G.sky); await Loading.breath();
+  G.flora = new Flora(scene, 1); await Loading.breath();
   /* (in steps: a game begun elsewhere has it made as its player walks to it, and nothing says it is there until it, the hall and the crypt all are; Session 3886) */
   const makeVale = function* (unseen) { const built = yield* valeSteps(scene, unseen); yield; const hall = yield* hallSteps(scene); yield; const crypt = buildCrypt(scene); yield; buildWays(crypt); for (const k of ['smokes', 'fires', 'lamps']) for (const f of built[k]) f.zone = 'vale'; G.built = G.builtOf.vale = built; G.hall = hall; G.crypt = crypt; };
-  if (first === 'vale') { root('vale'); drain(makeVale()); }   /* its trees and rocks, solid, and what is built in it; another region's own is made when it is first loaded (world/regions.js, `raise`) */
+  if (first === 'vale') { root('vale'); await Loading.run(makeVale()); }   /* its trees and rocks, solid, and what is built in it; another region's own is made when it is first loaded (world/regions.js, `raise`) */
   else { giveRests(); G.region = null; }   /* none is loaded yet: the jump-in loads its own, whose land is worked out already */
   Feet.init(scene, G); G.feet = Feet;   /* the soft dark under every foot (render/feet.js; Session 3654) */
   G.weather = new Weather(scene); G.weather.post = G.post;
@@ -312,7 +314,7 @@ async function boot() {
        game took to build, and a step of minus three seconds ran the clock back and left the wind's run at nine times full */
     const dt = Math.min(Math.max(now - last, 0) / 1000, 0.05), raw = now - last; last = now;
     G.ms = G.ms ? G.ms * 0.95 + raw * 0.05 : raw;
-    if (!G.manual) {
+    if (!G.manual && !Loading.held) {   /* (nothing goes on under a page that is being read: ui/loading.js) */
       G.step(dt);
       // the render scale: down when frames run long for a while, back up when there has been room for longer
       if (document.hasFocus() && raw < 200 && !G.scaleHeld) {
@@ -323,7 +325,7 @@ async function boot() {
     }
   };
   G.builtAt = performance.now();
-  requestAnimationFrame((now) => { setTimeout(restAhead, 60); loop(now); });   /* the first frame is out: now the rest (game/late.js, world/far.js) */
+  requestAnimationFrame((now) => { setTimeout(restAhead, 60); loop(now); Loading.booted(); });   /* the first frame is out: now the rest (game/late.js, world/far.js) */
   Perf.init();
 }
 boot().catch((e) => { console.error(e); document.body.insertAdjacentHTML('beforeend', `<pre style="position:fixed;inset:20px;color:#f88;white-space:pre-wrap;z-index:999">${e.stack}</pre>`); });

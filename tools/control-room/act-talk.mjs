@@ -24,8 +24,10 @@ export const ACT = {
     ['beaten', 'You have beaten him'], ['open', 'The door is open, by the paper'], ['openfought', 'The door is open, because you beat him'], ['out', 'You have climbed the gate and come out']] },
   after: { name: 'After the fire: Edna and Brother Oswin', title: 'Step 7: the wolf-thing is dead. Edna lies hurt by her hearth in a burned room; Brother Oswin has drawn the bar of the oratory to let you in.', starts: [
     ['sit', 'Edna, first'], ['cameback', 'Edna, when you come back'], ['tea', 'Edna, after that'], ['gone', 'Edna, once you have the rubbing'], ['knocked', 'Oswin, first: you knocked, and the bar was drawn'], ['held', 'Oswin, when you come back'], ['up', 'Oswin, after that']] },
-  brynn: { name: 'Captain Brynn: after the first act', title: 'Ironhaven’s gatehouse. She has nothing for you until the first act is over; then, the gate under the lake.', starts: [
-    ['hello', 'The first time'], ['q5', 'The act is over, and you have met her'], ['q5r', 'The lower floor of the Vault is clear'], ['q5ra', 'After that']] },
+  brynn: { name: 'Captain Brynn: after the first act', title: 'Ironhaven’s gatehouse. She has nothing for you until the first act is over; then the lower floor, the gate under the lake, and the Keep.', starts: [
+    ['hello', 'The first time'], ['q5', 'The act is over, and you have met her'], ['q5r', 'The lower floor of the Vault is clear'], ['below', 'After that, before you have been to the gate under the lake'], ['back', 'The gate under the lake has answered, and you come up'], ['relay', 'Later: she sends you to the Keep']] },
+  caldric: { name: 'Lord Caldric', src: 'src/game/act-two-talk.js', title: 'The great hall of Ironhaven’s Keep, in the evening: the second act. Captain Brynn has sent you up to him.', starts: [
+    ['come', 'The first time'], ['after', 'He has sent you after the four gates']] },
 };
 
 /* a rule of the act's, as it stands in the game's source, in plain words. Joined by && they are asked for one at a time */
@@ -46,5 +48,6 @@ export const DOES = {
   account: ['You get: Edna’s Account', 'You get 80 coins', 'You get: Yarrow ×2'], ringAsked: ['The errand to the small gate begins (you need not go)'], roadGiven: ['The road to Ironhaven is yours to take'], ringTold: ['You get 80 coins', 'You get: Yarrow ×2', 'You get: a charm, if you mended it'],
   marksTold: ['You hand over: Edna’s Account', 'You get 60 coins', 'You get: his book'], toCrypt: ['The Crypt of Embers is marked on your map'], helped: ['You get: the paper for Captain Ronan, if the door is still shut'], cryptTold: ['You get 100 coins', 'Ashenmoor burns while he speaks'],
   rubbing: ['You get: Edna’s Rubbing'], commission: ['You get: your Mage’s Commission', 'The first act ends'], toVault: ['The errand begins'], vaultTold: ['You get: Crown mail', 'You get 120 coins'],
+  called: ['Lord Caldric expects you'], charged: ['The house near the chapel is yours', 'He sends you after the four other gates'],
 };
 const cap = (s) => s[0].toUpperCase() + s.slice(1);

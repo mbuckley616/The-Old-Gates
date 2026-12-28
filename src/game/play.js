@@ -7,7 +7,8 @@ import * as Land from '../world/land.js';
 import { U } from '../render/shared.js';
 import { Zones, setZone, isOpen } from '../world/collide.js';
 import { REGIONS, loadRegion, regionOf, wayAt, nearing, landing, edgeWind } from '../world/regions.js';
-import { whenFar } from '../world/far.js'; import { LATE, whenLate } from './late.js';
+import { LATE, whenLate } from './late.js';
+import { Loading } from '../ui/loading.js';   /* a page to read over a long wait (Session 3961) */
 import { Mesher, SURF } from '../world/kit.js';
 import { S, ITEMS, CARVED, newGame, recalc, give, take, count, earn, rarity, flag, setFlag, perk, gain, takeLevel, dateLine, cool, rekindle, cure, setWait } from './state.js';
 import { aimFrom, markFrom } from '../actors/sightline.js';
@@ -32,7 +33,7 @@ import { Shelter } from '../world/shelter.js';   /* under a roof the rain is hea
 import { galeHeard } from '../world/gatewind.js';   /* the wind in the Old Gate's hall (Session 3490) */
 import { underAt } from '../world/under.js';   /* places under rock, for the ear (Session 3404) */
 import { KINDS, buildChest } from '../world/chests.js';
-import { fillChest, chestKind, holdTreasure, treasureLeft } from './loot.js';
+import { fillChest, chestKind, holdTreasure, treasureLeft, holdsNow } from './loot.js';
 import { FARMSTEAD } from '../world/farmstead.js';
 import { REDMOUTH } from '../world/redmouth.js';   /* the hamlet's name (Session 3486) */
 import { warMood } from './war.js';
@@ -85,7 +86,7 @@ export { chestKind };
 /* the wind at a region's edge: how hard it blows where the player stands, and the line it is given (a draft: his to word) */
 const WIND = { x: 0, z: 0 }, EDGE_LINE = 'The wind turns you back.', TIDE_LINE = 'The tide sets in here. It always has.'; let edge = 0, edgeSaid = false;
 function addChest(d) {
-  d.tier = tierAt(d.zone, d.x, d.z); Object.assign(d, holdTreasure(d)); /* a treasure of its own (game/loot.js, `TREASURE`; Session 3859) */ if (!d.loot && !d.gold) Object.assign(d, fillChest(d, !!(d.lock || LOCKS[d.id])));   /* one its place wrote no fill for is filled by the rule, from its tier and its `reach` (game/loot.js; Session 3396) */
+  d.tier = tierAt(d.zone, d.x, d.z); Object.assign(d, holdTreasure(d)); /* a treasure of its own (game/loot.js, `TREASURE`; Session 3859) */ if (!d.loot && !d.gold) Object.assign(d, fillChest(d, !!(d.lock || LOCKS[d.id])), { ruled: true } /* its gear goes by your level as it is opened (Session 3950) */);   /* one its place wrote no fill for is filled by the rule, from its tier and its `reach` (game/loot.js; Session 3396) */
   const y = (d.y ?? Zones[d.zone].groundAt(d.x, d.z, 1e9)) + (d.up || 0), g = new THREE.Group(), sc = d.small ? 0.66 : 1; g.position.set(d.x, y, d.z); g.rotation.y = d.yaw; g.scale.setScalar(sc);   /* `y`: the floor it stands on, for one with a roof over it (without it a chest goes on the topmost thing there: the palace's stood on its lantern's roof; Session 3732); `up`: it stands on something; `small`: a box, not a chest */
   /* which of the four chests it is (world/chests.js): by the best of what it holds, or as its place says (`kind`) */
   d.kind = d.kind || chestKind(d); const [body, lid] = buildChest(d.kind); g.add(body, lid);
@@ -140,7 +141,7 @@ function openChest(c) {
   G.fx.burst(_a.set(c.def.x, c.group.position.y + 0.4 * (c.def.small ? 0.66 : 1), c.def.z), TIER[KINDS.indexOf(c.def.kind)].c, 14 + 8 * KINDS.indexOf(c.def.kind), 2.2, 0.06);
   /* what it holds is thrown out before it as the lid comes up, and lies there to be walked to (game/drops.js) */
   const sc = c.def.small ? 0.66 : 1, y = c.group.position.y;
-  Drops.spill('chest:' + d.id + (late ? ':treasure' : ''), c.def.x, y, c.def.z, c.zone, { loot: late ? [[d.treasure, 1]] : d.loot, gold: late ? 0 : d.gold, yaw: c.def.yaw, up: 0.5 * sc, wait: 0.3 }); G.emit('save');
+  Drops.spill('chest:' + d.id + (late ? ':treasure' : ''), c.def.x, y, c.def.z, c.zone, { loot: late ? [[d.treasure, 1]] : holdsNow(d), gold: late ? 0 : d.gold, yaw: c.def.yaw, up: 0.5 * sc, wait: 0.3 }); G.emit('save');
 }
 const STOREY = 2;                                      /* and a person or their door, who may stand on a step or a bank and never on another floor: m */
 export const CHEST_REACH = 1.6;                        /* how far over or under your feet a chest's foot may be, and still be opened: m. A first guess */
@@ -258,6 +259,8 @@ const RISE = [
   [9.6, [1.15, 1.62, 0.2], [1.15, 1.52, -6], 58],
 ];
 let waking = null;
+/* a whole save stood up, or a new one, as the loading page is asked about it: it waits for what a start does without, and the title may still be on the screen (ui/loading.js; Session 3961) */
+const SAVED = { telling: true, wait: whenLate, get ready() { return LATE.here; } };
 /* a rising cut short by a new telling: the body is drawn again */
 const unwake = () => { if (waking) { waking = null; G.player.unseen(false); } };
 export function wakeInCrypt() {
@@ -299,7 +302,8 @@ export function leaveCrypt() {
 }
 /* the dark before another place, and no lighter until Ironhaven's files are here: the place may be one of theirs, or the
    point one wakes at (world/far.js; Session 3669). They are in a second or two after the start, so this is seldom a wait */
-export const darkFar = (secs, fn) => fadeTo(1, secs, () => whenFar(fn));
+/* (`to`: the zone gone to, or a function that says it. A long wait has a page to read over it: ui/loading.js; Session 3961) */
+export const darkFar = (secs, fn, to) => fadeTo(1, secs, () => Loading.during(to, fn));
 /* Out of one region and into its neighbour, on foot (world/regions.js, `wayAt`): the screen goes dark as you reach
    the edge, the neighbour is loaded, and you stand as far inside it as the way sets, facing as you faced, with the
    neighbour's name over you. Whoever was after you is left behind (a foe whose zone is not yours gives up) */
@@ -311,7 +315,7 @@ export function travel(w) {
     G.hud.lastPlace = ''; Save.write();
     after(1.2, () => G.emit('banner', REGIONS[w.to].name, ''));
     fadeTo(0, 1.2, () => { G.control = true; busy = false; });
-  });
+  }, w.to);
 }
 /* `to`, for a door that is not the North Door's (world/gate2.js; Session 3437): where you stand beyond it, { x, z, yaw },
    the place's `name`, whether it is a gate's door going in (`gate`), and what is done once you stand there (`then`) */
@@ -328,7 +332,7 @@ export function enterZone(name, to) {
     if (name === 'gate' && !flag('been_inside')) { setFlag('been_inside'); after(1.2, () => G.emit('banner', G.act && G.act.on ? 'The Wind Gate' /* (his word, 27 Dec 2026: the gate at home is the wind's; Session 3822) */ : 'The Dungeon of Shadows', 'Inside the North Door')); }
     Save.write();
     fadeTo(0, 0.9, () => { G.control = true; busy = false; });
-  });
+  }, name);
 }
 
 // ---- rest, death, and getting up again
@@ -354,6 +358,8 @@ export function restNow(where) {
 /* a place's spot as the scan holds it, by its id, and one added after the places were built (game/rest.js) */
 export const spotOf = (id) => spots.find((s) => s.id === id) || null;
 export const addSpot = (s) => { spots.push(s); return s; };
+/* the zone one who has died will wake in, near enough for the page over a long wait (ui/loading.js): `respawn` decides */
+const wakesIn = () => { if (G.zone === 'crypt' || (G.rooms && G.rooms[G.zone] && G.rooms[G.zone].wake)) return G.zone; const bed = Rest.wake ? Rest.wake(S.w.restAt) : null; return (bed && bed.zone) || (REST[S.w.restAt] || [])[3] || 'vale'; };
 export function respawn() {
   if (busy) return; busy = true;
   darkFar(0.6, () => {
@@ -371,7 +377,7 @@ export function respawn() {
     setWait(null); Save.stand(null); spawnFoes(); askedDeath = false; G.paused = false; Input.capture(); if (under) G.crypt.sheaf();   /* an archer's arrows (world/cryptways.js; Session 3785) */
     Save.write(); G.emit('banner', '', dateLine(S.w.day, G.sky.hour));
     fadeTo(0, 1.3, () => { G.control = true; busy = false; });
-  });
+  }, () => wakesIn());
 }
 
 // ---- beginning, and taking up again
@@ -458,8 +464,10 @@ function takeUp(took) {
     if (was) { p.revive(p.pos.x, p.pos.z, p.yaw); G.cam.release(); }
     if (continueGame(took)) { G.cinematic = false; Save.write(); } else { G.started = false; fadeTo(0, 0.6); }
   };
-  if (!G.started) { go(); return; }
-  busy = true; G.control = false; if (fade.v >= 1) go(); else fadeTo(1, 0.35, go);
+  let zone = null; try { zone = JSON.parse(took.raw[1]).zone; } catch (e) { /* `continueGame` will say what is wrong with it */ }
+  const load = () => Loading.during(zone, go, SAVED);
+  if (!G.started) { load(); return; }
+  busy = true; G.control = false; if (fade.v >= 1) load(); else fadeTo(1, 0.35, load);
 }
 // a jump-in (game/jumps.js): one moment set up whole, with no title before it and no opening lines. `setup` makes the
 // save; dying in a jump begins it again.
@@ -554,9 +562,9 @@ export const Play = {
     G.on('read', (it) => G.Panels?.open('book', it));
     G.on('respawn', respawn);
     /* (no game begins before what a start does without has come: game/late.js; Session 3800) */
-    G.on('newGame', (make) => whenLate(() => startNew(make)));
+    G.on('newGame', (make) => Loading.during('crypt', () => startNew(make), SAVED));
     G.on('glass', () => whenLate((all) => all.Opening.start()));
-    G.on('continue', (took) => whenLate(() => (took ? takeUp(took) : continueGame())));
+    G.on('continue', (took) => (took ? whenLate(() => takeUp(took)) : Loading.during(() => Save.zone(), () => continueGame(), SAVED)));
     G.on('save', (manual) => { saveT = manual ? 0.01 : 0.6; saveNote = saveNote || !!manual; });
     G.on('playerHurt', () => { hurt = 1; });
     /* your own death is a fall and a break in the music (backlog 1.9): it stops where it is, and is not asked for

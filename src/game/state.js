@@ -3,9 +3,12 @@
 import { G, say } from './ctx.js';
 import { handOf } from './moves.js';
 import { PER_LEVEL, ORDER, blank, placed, attrK, gives, spendOf } from './attrs.js';
+import { METAL_ITEMS } from './metals.js';   /* bronze, mithril, orichalcum, and what iron and steel wanted (Session 3950) */
 
 export const ITEMS = {
-  rusty_sword: { name: 'Rusty Sword', type: 'weapon', mesh: 'rustsword', skill: 'blade', dmg: 13, value: 6, desc: 'A crypt blade, pitted to the fuller. It will cut, if you insist.' },
+  ...METAL_ITEMS,
+  /* what a new game begins with is of the first metal, and worse than any bronze one finds. Its id is the old one, for the saves that hold it (Session 3950) */
+  rusty_sword: { name: 'Old Bronze Sword', type: 'weapon', mesh: 'oldbronzesword', skill: 'blade', dmg: 13, value: 6, desc: 'A crypt blade, gone green and pitted to the fuller. It will cut, if you insist.' },
   iron_sword: { name: 'Iron Sword', type: 'weapon', mesh: 'ironsword', skill: 'blade', dmg: 17, value: 60, desc: 'Bram’s work. Plain, true, and heavier toward the point than it looks.' },
   steel_sword: { name: 'Steel Longsword', type: 'weapon', mesh: 'steelsword', skill: 'blade', dmg: 21, value: 180, desc: 'Ironhaven steel, drawn long. The reach is worth the weight.' },
   iron_dagger: { name: 'Iron Dagger', type: 'weapon', mesh: 'dagger', hand: 'dagger', skill: 'blade', dmg: 17, value: 40, desc: 'A hand and a half of Bram’s iron, ground on both edges. It asks you to stand closer than you would like.' },
@@ -321,6 +324,7 @@ const fresh = (make = {}) => {
       /* the place you asked the way to, until you come to it: { town, place } (world/ways.js), or null (game/askway.js; Session 3787) */
       asked: null,
       lockKnown: 0,   /* (`knowLock`, below; Session 3857) */
+      fought: {},   /* the kinds you have fought, which the loading page's lines wait for (`meet`, below; ui/loading.js; Session 3961) */
       /* the horse you own, by its key in `HORSES` (game/horses.js; Session 3578), or null: yours for good. Where it stands is the world's (`horse`, below) */
       horse: null,
       /* poison in the blood: the seconds of it left (Session 3449; `poison`, `cure`, below). The character's */
@@ -374,6 +378,7 @@ export function poison(secs) { const was = S.c.poison || 0, v = Math.min(VENOM.m
 export function wane(dt) { const was = S.c.poison || 0; if (was <= 0) return; S.c.poison = Math.max(0, was - dt); if (S.c.poison <= 0) G.emit('cured'); }
 export function cure() { if (!(S.c.poison > 0)) return false; S.c.poison = 0; G.emit('cured'); return true; }
 /* a region you have set foot in: its map is in your book from then on (ui/panels.js, the map; Session 3492) */
+export function meet(k) { const f = S.c.fought || (S.c.fought = {}); if (f[k]) return false; f[k] = true; return true; }
 export function setFoot(id) { const b = S.c.been || (S.c.been = ['vale']); if (!id || b.includes(id)) return false; b.push(id); return true; }
 /* a place out at sea drawn on the chart (1), or named on it too (2), and where it lay then (ui/seachart-ink.js; Session 3858) */
 /* what a place has had of a thing it wants, and since which day (game/wares.js; Session 3937) */
@@ -413,7 +418,7 @@ export function take(id, n = 1) {
      0 common   what anyone has: food, herbs, hides, arrows, worn-out arms
      1 fine     good work: iron, hide, wool
      2 rare     the best that can be bought, and what is found and never sold: steel, the Crown's, deerhide, a cloak that holds a charge; and what a dangerous creature leaves that may be met again
-     3 prized   there is one: a treasure, a named weapon, what a great enemy leaves
+     3 prized   there is one: a treasure, a named weapon, what a great enemy leaves; and the two metals nobody sells, mithril and orichalcum (Session 3950)
    A row of ITEMS says its own with `rare`; without one it goes by what it is worth (20, 130), and worth alone never makes a thing prized.
    `light` is its colour as it goes into bloom, `ink` on paper, `pale` on the dark of a note: one hue in three places. In the lists each step has a mark of
    its own shape too, for an eye that does not tell the hues apart (ui/panels.css, .pn-rk) */

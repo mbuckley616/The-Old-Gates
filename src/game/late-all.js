@@ -8,6 +8,7 @@ import '../world/act-one-people.js';   /* the first act, which is what New Game 
 import { Burned } from '../world/burned.js';   /* the village burned, where the world's flag says so (Session 3687) */
 import '../actors/lockon.js';   /* the lock moved to the next, and to a part (Session 3857) */
 import '../ui/mapslip.js';   /* the slip beside a place pointed at on a map (Session 3907) */
+import '../ui/loadshapes.js';   /* the hare, the ship and the old stone, for the loading page (Session 3961) */
 import '../ui/openbook.js';   /* what is written, open as the book it is (Session 3922) */
 import './grades.js';   /* enemies by grade (Sessions 3852 and 3917) */
 import { Blown } from '../fx/blown.js';   /* what a great wind carries, and what a gate's keeper comes apart into (Session 3968) */
@@ -35,11 +36,13 @@ import '../ui/shipname.js';   /* and the page she is named on */
 import '../world/ship-name.js';   /* her name on her stern, */
 import './nocrossing.js';   /* who will not take you before that */
 import '../world/shipfolk.js';   /* Renaud, Gervase and Thibault */
+import '../world/crew-aboard.js';   /* and who sails with you: what each of them wants, and where each is aboard (Session 3953) */
 import { Roadside } from '../world/roadside.js';   /* small things on the long roads (Session 3870), a file a region */
 import '../world/roadside-farm.js';
 import '../world/roadside-vale.js';
 import '../world/roadside-wood.js';
 import '../world/roadside-toll.js';   /* the man at the toll, and what he says (Session 3899) */
+import '../world/roadside-count.js';   /* and where he is on another day (Session 3958) */
 import '../world/roadside-purse.js';
 import '../world/roadside-iron.js';
 import '../world/roadside-coast.js';

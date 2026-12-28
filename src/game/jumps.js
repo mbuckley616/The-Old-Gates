@@ -50,6 +50,7 @@ import { RIDE, standings } from '../world/greatwood.js';   /* the ride through t
 standings(() => Object.values(JUMPS).filter((j) => j.zone === 'deepwood' && j.at).map((j) => j.keep || j.at));   /* the great trees keep off every Deepwood jump-in: a new one needs no line here */
 import { gateGives } from './gatecast.js';
 import { gateCastJumps } from './gatecastjumps.js';   /* what a great gate gives to cast (Session 3912), on a line of its own */
+import { Loading } from '../ui/loading.js';   /* the page over a long wait (Session 3961), on a line of its own */
 import { saveJumps } from './savejumps.js';   /* the saves' page and the challenge (Session 3598), on a line of its own */
 import { stoneJumps } from '../world/oldstones-jumps.js';   /* the old stones (Session 3826), on a line of its own */
 import { actJumps } from './actjumps.js';   /* the first act joined, end to end (Session 3700), on a line of its own */
@@ -63,6 +64,7 @@ import { sitterJumps } from './sitterjumps.js';   /* the four by the old stones 
 import { wickJumps } from './wickjumps.js';   /* Hearthwick's people (Session 3901), on a line of its own */
 import { voiceJumps } from './voicejump.js';   /* the recorded voices (Session 3935), on a line of its own */
 import { roadJumps } from './roadjumps.js';   /* the small things on the long roads (Session 3870) */
+import { metalJumps } from './metaljumps.js';   /* the ladder of metals (Session 3950) */
 import { treasureJumps } from './treasurejumps.js';   /* the eight treasures (Session 3859) */
 import { shipJumps } from './shipjumps.js';   /* a ship to steer (Session 3698), on a line of its own */
 import { burnedJumps } from './burnedjumps.js';   /* the burned village (Session 3687), on a line of its own */
@@ -405,6 +407,7 @@ export const JUMPS = {
     at: GEAR_AT, bare: true, setup() { blooded(); S.c.glide = true; for (const id of CLOAK_IDS) give(id, 1, true); give('ember', 3, true); } },
 
   ...roadJumps({ blooded, seasoned, runner, leaper, facing, findDay, S, G, setFlag }),   /* eleven small things on the long roads (Session 3870): written in game/roadjumps.js */
+  ...metalJumps({ blooded, at: GEAR_AT }),
   ...treasureJumps({ blooded, at: GEAR_AT, smith: before('bram') }),   /* the eight treasures, laid out (Session 3859): written in game/treasurejumps.js */
 
   torch: { name: 'The nave by torchlight', what: 'Inside the North Door with Bram’s sword in one hand and a torch in the other. The torch lights what is near and guards nothing: the guard is the sword’s. Barnaby sells them.', zone: 'gate',
@@ -1421,6 +1424,9 @@ export const JUMPS = {
 };
 /* the saves' page, and the Outlaw Chief on the first and the last step of the challenge: made of rows above (Session 3598) */
 Object.assign(JUMPS, saveJumps(JUMPS, { after }));
+/* every page there is to read while the game loads, one after another, at leisure (ui/loading.js; Session 3961) */
+JUMPS['loading-page'] = { name: 'The loading page, all of it', what: 'What you read while the game loads: one thing turning, and two or three lines about how the game works. Here they come one after another, at your own pace. Any key or a click for the next, the left arrow for the one before, Esc to stop.', hour: 10,
+  say: 'That was all of them.', at: [PLACES.spawn.x, PLACES.spawn.z, 0], setup() { upTo('out_of_dark', 10); }, open() { after(0.2, () => { if (G.jumped === 'loading-page') Loading.leisure(); }); } };
 for (const k in JUMPS) JUMPS[k].id = k;
 /* Ironhaven's rows, when the city has come (world/far.js; Session 3669): each into its own place, so that the list of
    jump-ins reads as it always has. A row laid down above that needs the city's files and is not in Ironhaven says `far` */
@@ -1466,7 +1472,6 @@ export function runJump(id) {
   /* one of the hall's dead that a jump-in puts down takes the one who stands with it (world/oldgate.js; Session 3529) */
   /* whoever is past the crypt has found the cloak in its last box and put it on (Session 3640): every jump-in's character
      but one that wakes there, or one whose row says `bare` */
-  startJump(w ? { ...j, make: makeWith(j.make, w) } : j, () => quietly(() => { if (!(j.make && j.make.wake) && !j.bare) carry('blue_cloak'); j.setup(); if (w) rearm(w); for (const id in GATE_MATES) if (S.w.dead[id]) S.w.dead[GATE_MATES[id]] = true; }));
-  G.jumped = id;
+  Loading.during(j.zone || 'vale', () => { G.jumped = id; startJump(w ? { ...j, make: makeWith(j.make, w) } : j, () => quietly(() => { if (!(j.make && j.make.wake) && !j.bare) carry('blue_cloak'); j.setup(); if (w) rearm(w); for (const id in GATE_MATES) if (S.w.dead[id]) S.w.dead[GATE_MATES[id]] = true; })); G.jumped = id; }, { telling: true });   /* (over a long wait, a page to read: ui/loading.js; Session 3961) */
   return true;
 }
