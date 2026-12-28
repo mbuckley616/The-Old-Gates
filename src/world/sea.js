@@ -21,6 +21,7 @@ import { bedAt, buildTown } from './seatown.js';   /* the drowned town (Session 
 import { Town } from './seatown-live.js';
 import { Fog } from './fogbank.js';
 import { buildRings } from './fiverings.js'; import { Rings } from './fiverings-live.js';   /* the five rings (Session 3837) */
+import { Island } from './seaisle-live.js';   /* the island that breathes (Session 3842) */
 import { buildPerch } from './seaperch.js'; import { Perch } from './seaperch-live.js';   /* the ship on the rock (Session 3838) */
 import { iceAt, into } from './seaice.js'; import { Ice } from './seaice-live.js';   /* the blue ice (Session 3819) */
 
@@ -74,7 +75,6 @@ const BUILD = {
   perch: buildPerch,
   town: buildTown,
   rings: buildRings,   /* (Session 3837) */
-  back(M, Z) { const R = 62; for (let k = 0; k < 5; k++) { const a = k / 5, b = (k + 1) / 5; M.ink(k ? GREY : DARK).drum(0, a * 11 - 6, 0, R * Math.sqrt(1 - a * a) , R * Math.sqrt(Math.max(0.02, 1 - b * b)), 11 / 5, 22); } for (let k = 1; k <= 5; k++) { const r = R * Math.sqrt(Math.max(0.02, 1 - (k / 5) ** 2)); for (let i = 0; i < 4; i++) Z.floor(0, 0, r * 0.92, r * 0.38, i * Math.PI / 4, k * 2.2 - 6); } Z.circle(0, 0, R * 0.95, -40, -3.8); return 66; },
   ice: () => 200,   /* its own meshes (world/seaice-live.js; Session 3819) */
   arch(M, Z) { pillar(M, Z, -17, 0, 13, 7, -26, 24); pillar(M, Z, 17, 4, 11, 6, -26, 26); block(M, Z, 0, 27.4, 2, 23, 4.6, 6, -0.12); return 46; },
   stacks(M, Z) { for (const [x, z, r, h] of [[0, 0, 9, 27], [24, 14, 6, 16], [-20, 20, 5, 11], [36, -8, 4, 7]]) pillar(M, Z, x, z, r, r * 0.55, -26, h); return 52; },
@@ -107,7 +107,8 @@ export const Seas = {
     if (this.open) return; this.open = true; REGIONS.sea = SEA; const Z = landZone('sea'); Z.ground = (x, z) => rough(x + SEA.origin[0], z + SEA.origin[1]); Z.wide = 2e4;
     for (const _ of roughLand()); root = new THREE.Group(); root.name = 'sea'; G.scene.add(root); isles = ISLES.map(isleMesh); root.add(...isles);
     for (const id in FARTOWNS) { const M = new Mesher(37), [ox, oz] = REGIONS[id].origin; for (const [x, z, hx, h, hz] of FARTOWNS[id]) { const y = Math.max(0, rough(x, z)); M.ink(PALE).box(x - ox, y + h / 2 - 4, z - oz, hx, h / 2 + 4, hz); } const m = towns[id] = M.mesh('sea:far:' + id); m.userData.at = [ox, oz]; m.matrixAutoUpdate = true; root.add(m); }
-    for (const id in THINGS) if (id !== 'fog') thing(id, THINGS[id].x, THINGS[id].z, BUILD[id]); Light.build(root, TRADERS.length); Ice.build(root); Town.build(root); Perch.build(root); Rings.build(things.find((q) => q.id === 'rings').m);
+    for (const id in THINGS) if (id !== 'fog' && id !== 'back') thing(id, THINGS[id].x, THINGS[id].z, BUILD[id]); Light.build(root, TRADERS.length); Ice.build(root); Town.build(root); Perch.build(root); Rings.build(things.find((q) => q.id === 'rings').m);
+    Island.build(root);
     Fog.build(root);   /* the eleven ships in the fog that stays (world/fogbank.js; Session 3817) */
     thing('arch', SMALL.arch.x, SMALL.arch.z, BUILD.arch); thing('stacks', SMALL.stacks.x, SMALL.stacks.z, BUILD.stacks); for (let i = 0; i < 3; i++) thing('whale' + i, SMALL.whales.x + i * 19, SMALL.whales.z - i * 27, BUILD.whale).whale = i;
     thing('aurenne', HARBOURS.aurenne.x + 60, HARBOURS.aurenne.z + 60, BUILD.aurenne); thing('slige', HARBOURS.slige.x - 80, HARBOURS.slige.z + 60, BUILD.slige);
@@ -123,14 +124,14 @@ export const Seas = {
     const o = REGIONS[G.zone === 'sea' ? 'sea' : G.region].origin; for (const m of isles) m.position.set(-o[0], 0, -o[1]); for (const id in towns) { const a = towns[id].userData.at; towns[id].position.set(a[0] - o[0], 0, a[1] - o[1]); }
     { const q = things.find((e) => e.id === 'ice'); if (q) { q.x = THINGS.ice.x; q.z = THINGS.ice.z; } }
     for (const t of things) { t.d.set(t.x - o[0], t.y, t.z - o[1], t.yaw, 0, 0, true); t.m.position.copy(t.d.pos); t.m.rotation.y = t.yaw; }
-    Fog.settle();
+    Fog.settle(); Island.settle();
   },
   update(t) {
     if (!root || !root.visible) return; const o = REGIONS[G.zone === 'sea' ? 'sea' : G.region].origin, eye = G.camera.position;
     for (const q of things) {
       if (q.trade) { const w = WAYS[q.trade.way].pts, L = q.len || (q.len = w.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - w[i][0], p[1] - w[i][1]), 0)), T = L / PACE, u = (q.trade.at + (t / T) * 1 + 2) % 2, f = u > 1; along(w, (f ? 2 - u : u) * L, q.trade.off, _v); q.x = _v.x; q.z = _v.z; q.yaw = _v.yaw + (f ? Math.PI : 0); }
       else if (q.whale !== undefined) q.y = -3.4 + 3.6 * Math.max(0, Math.sin(t * 0.42 + q.whale * 1.7));   /* up to breathe, and down */
-      else if (q.id === 'back') q.y = -1.2 + 1.5 * Math.sin(t * 0.13); else continue;
+      else continue;
       const X = q.x - o[0], Z = q.z - o[1]; let up = 0, nod = 0;
       if (q.trade && Swell.k > 0) { const sx = Math.sin(q.yaw) * 9, sz = Math.cos(q.yaw) * 9, a = Swell.at(X - sx, Z - sz), b = Swell.at(X + sx, Z + sz); up = (a + b) / 2; nod = clamp((a - b) / 18, -0.07, 0.07); }   /* a ship under sail rides the swell too */
       q.d.set(X, q.y + up, Z, q.yaw, nod, 0, true); q.m.position.copy(q.d.pos); q.m.rotation.set(nod, q.yaw, 0, 'YXZ');

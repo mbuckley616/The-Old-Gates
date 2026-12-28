@@ -41,7 +41,7 @@ export const SMALL = { arch: { x: 2590, z: -4640 }, whales: { x: 2250, z: -4230 
 /* the seven worth sailing to, grey */
 export const THINGS = {
   light: { x: 620, z: -5250, say: 'the dark lighthouse' }, perch: { x: 2950, z: -3650, say: 'the ship on the rock' }, town: { x: 1080, z: -3980, say: 'the drowned town' }, rings: { x: 620, z: -7250, say: 'the five rings' },
-  fog: { x: -1050, z: -4750, say: 'the fog that stays' }, back: { x: 4250, z: -4350, say: 'the island that breathes' }, ice: { x: -950, z: -8250, say: 'the blue ice' },
+  fog: { x: -1050, z: -4750, say: 'the fog that stays' }, back: { x: 4250, z: -4350, say: 'a low green island' } /* where it lies today: world/seaisle.js, `placeOf` (Session 3842) */, ice: { x: -950, z: -8250, say: 'the blue ice' },
 };
 
 const segD = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1); return Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz); };
