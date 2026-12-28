@@ -1,23 +1,25 @@
 // What a trader at sea has in her hold (Session 3910; world/seaships-trade.js is how she comes to be lying beside you). A different hold for every ship: rolled off the ship's own name, which is
 // her day and her way (world/seaships-course.js), and off the people she belongs to. Things of her own country that no shop at home sells, some of what every ship carries, and now and
 // then one rare thing: sold once and then it is gone (`S.w.flags`, `sea:sold:<the ship>`).
-//   What she gives. For most things what any shop does. For what is scarce where she is bound, a good deal more: `SCARCE`. The rule of game/sellers.js holds all the same, that nothing
-// bought in one place sells at a profit in another: what she gives is held under the least that any shop ever asks for that thing. So it pays for what you found, caught, picked or took, and never
-// for what you bought.
+//   What she gives. For most things what any shop does. The goods of game/wares.js sell to her at a real profit where they are wanted, so many of each and no more (Session 3937). For the rest
+// of what is scarce where she is bound, a good deal more than a shop gives, but held under the least that any shop ever asks for it: it pays for what you found, caught, picked or took, and never for
+// what you bought.
+//   Her master talks first (game/seamasters.js), and this is the page that *Barter* opens.
 //   Every name, line and number is a draft. Nothing here is better than what is earned: the rare ones are what a good chest may hold already, and a cloak for its look
 import { G } from './ctx.js';
 import { ITEMS, S, price, setFlag } from './state.js';
 import { SHOPS } from './quests.js';
-import { SELLERS, addSellers } from './sellers.js';
+import { addSellers } from './sellers.js';
+import { fetches, left, sold as soldThere, wants } from './wares.js';
 import { rng } from '../core/util.js';
 
 /* where a way takes her (world/seaships-course.js, `PTS`), and what is wanted there */
 const BOUND = { north: 'aurenne', over: 'aurenne', west: 'mark', back: 'mark', south: 'gate', east: 'gate', coastwise: 'gate', homeward: 'gate' };
-const TO = { aurenne: 'Aurenne', mark: 'the Mark', gate: 'the Gatelands' };
+export const TO = { aurenne: 'Aurenne', mark: 'the Mark', gate: 'the Gatelands' };
 export const SCARCE = {
-  aurenne: { ids: ['wolf_pelt', 'deer_hide', 'bear_pelt', 'goat_hide', 'raw_amber', 'fleece', 'honey', 'bluecap'], says: 'hides, amber and honey' },
-  mark: { ids: ['wine', 'orange', 'spice', 'sea_salt', 'cloth', 'yarrow', 'candles', 'indigo'], says: 'wine, salt, cloth and spice' },
-  gate: { ids: ['spice', 'orange', 'sea_salt', 'blue_glass', 'ebb_rose', 'saltlamp', 'raw_amber', 'glazed_tile'], says: 'salt, spice and what grows at sea' },
+  aurenne: { ids: ['wolf_pelt', 'deer_hide', 'bear_pelt', 'goat_hide', 'bluecap'], says: 'hides, amber, fleeces and honey' },
+  mark: { ids: ['orange', 'cloth', 'yarrow', 'candles'], says: 'wine, salt, indigo and spice' },
+  gate: { ids: ['orange', 'ebb_rose', 'saltlamp'], says: 'salt, spice, glass and glazed tiles' },
 };
 /* a people's own, what else they carry, and the rare: [item, how likely]. `own` are had by no shop ashore */
 const HOLD = {
@@ -38,14 +40,15 @@ export const Trader = {
   at: null, q: null, hold: null,   /* the hull whose master is at his hatch now; whose hold is in hand, and what is in it */
   stock(q) {
     if (this.q === q.id && this.hold && this.gone === sold(q.id)) return this.hold; const h = this.hold = q.hold || (q.hold = holdOf(q.id, q.people, q.way, S.w.seed || 0)); this.q = q.id; this.gone = sold(q.id); if (this.gone) h.sells = h.sells.filter((k) => k !== h.rare);
-    const l = SHOPS[ID[q.people]]; l.length = 0; l.push(...h.sells); l.who = { name: q.people === 'aurenne' ? 'Compact Trader' : 'Gatelands Trader', title: `bound for ${TO[h.to]}. Pays more for ${SCARCE[h.to].says}` }; return h;
+    const l = SHOPS[ID[q.people]]; l.length = 0; l.push(...h.sells); l.who = { name: q.people === 'aurenne' ? 'Compact Trader' : 'Gatelands Trader', title: `bound for ${TO[h.to]}` /* (what is wanted there is marked thing by thing, and her master says it) */ }; return h;
   },
   /* what she gives for a thing */
-  gives(id) { const p = price(id, true), h = this.hold; if (!h || !SCARCE[h.to].ids.includes(id)) return p; const v = ITEMS[id].value; return Math.max(p, Math.min(floor(v) - 1, Math.round(v * PAYS))); },
+  /* what she has aboard to sell she does not want more of */
+  wants(id) { const h = this.hold; return !!h && !h.sells.includes(id) && wants('sea:' + h.to, id) ? left('sea:' + h.to, id) : 0; },
+  gives(id) { const p = price(id, true), h = this.hold; if (this.wants(id)) return Math.max(p, fetches('sea:' + h.to, id)); if (!h || !SCARCE[h.to].ids.includes(id)) return p; const v = ITEMS[id].value; return Math.max(p, Math.min(floor(v) - 1, Math.round(v * PAYS))); },
   bought(id) { const h = this.hold; if (h && id === h.rare) { setFlag('sea:sold:' + this.q); this.gone = true; h.sells = h.sells.filter((k) => k !== id); const l = SHOPS[ID[this.at ? this.at.people : 'aurenne']]; l.splice(l.indexOf(id), 1); } },
 };
-const row = (id, people) => ({ id, name: 'Trader', title: '', sells: HOLD[people].own.slice() /* (until a ship's own hold is laid in it: no shop is ever empty) */, gives: (k) => Trader.gives(k), bought: (k) => Trader.bought(k) }), _p = { x: 0, y: 0, z: 0 };
+const row = (id, people) => ({ id, name: 'Trader', title: '', sells: HOLD[people].own.slice() /* (until a ship's own hold is laid in it: no shop is ever empty) */, gives: (k) => Trader.gives(k), bought: (k) => Trader.bought(k), wants: (k) => Trader.wants(k), sold: (k) => { if (Trader.wants(k)) soldThere('sea:' + Trader.hold.to, k); } }), _p = { x: 0, y: 0, z: 0 };
 addSellers('sea', [row('sea-aurenne', 'aurenne'), row('sea-gate', 'gate')], (add) => {
   const b = Trader.at; if (!b || G.zone !== 'sea' || G.player.deck !== b.deck || !b.master) return; Trader.stock(b.q); const m = b.master; _p.x = m.wx; _p.y = m.wy; _p.z = m.wz; add(ID[b.people], _p, 3.4);
 });
-for (const id of Object.values(ID)) SELLERS[id].spot.label = 'See what is for sale';

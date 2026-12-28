@@ -10,6 +10,7 @@ import { G, say } from '../game/ctx.js';
 import { angDelta, clamp, damp, smooth } from '../core/util.js';
 import { thing, THINGS, hasThing } from '../actors/things.js';
 import { Trader } from '../game/seatrader.js';
+import { follow } from '../game/seamasters.js';   /* and what her master has to say (Session 3937) */
 import { PACES } from './seaships-course.js';
 import { LEAST, YOU, gap } from './seaships-helm.js';
 import { Deck } from './deck.js';
@@ -102,7 +103,7 @@ export const Market = {
       if (up && q.v < 1.2) { const r = b.deck.pos.distanceTo(G.player.pos); if (r < best) { best = r; at = b; } }
     }
     /* what she sells, laid out on her hatch: seen from your own rail */
-    if (at && best < 40) this.show(at); else this.shut(); Trader.at = at && this.open(at.q) ? at : null;
+    if (at && best < 40) this.show(at); else this.shut(); Trader.at = at && this.open(at.q) ? at : null; follow();
     this.dip = damp(this.dip, 0, 1, dt);
   },
   show(b) {

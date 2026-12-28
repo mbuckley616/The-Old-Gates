@@ -139,7 +139,7 @@ function drawn(open, less = null) {
   const bow = BOW; m.ink(C.oak2, SURF.wood); { const a = [0, F + 0.35, -L + 1.6]; for (let i = 0; i < 4; i++) { const p = a.map((v, k) => lerp(v, bow[k], i / 4)), q = a.map((v, k) => lerp(v, bow[k], (i + 1) / 4)); line(m, p, q, 0.19 - i * 0.03); } }
   SHIP.masts.forEach((_, i) => { if (!(less && less.mast === i)) mast(m, i); });
   /* the rungs up her side, both sides */
-  for (const s of [-1, 1]) { const t = SHIP.ladder / L; for (let i = 0; i < 9; i++) { const y = -0.7 + i * 0.44, f = clamp((y + 1.9) / 5, 0, 1); m.ink(C.deck, SURF.wood).box(s * (half(t) * lerp(0.93, 1, f) + 0.12), y, SHIP.ladder, 0.05, 0.035, 0.3); } m.ink(C.rope, 0); for (const e of [-0.32, 0.32]) line(m, [s * (half(t) + 0.13), railY(t) + 0.02, SHIP.ladder + e], [s * (half(t) * 0.93 + 0.14), -0.9, SHIP.ladder + e], 0.03); }
+  for (const s of [-1, 1]) { const t = SHIP.ladder / L; for (let i = 0; i < 9; i++) { const y = -0.7 + i * 0.44, f = clamp((y + 1.9) / 5, 0, 1); m.ink(0xd6b980, SURF.wood).box(s * (half(t) * lerp(0.93, 1, f) + 0.12), y, SHIP.ladder, 0.05, 0.035, 0.3); } m.ink(0xd9cba4, 0) /* (pale, to be found from the water: Session 3937) */; for (const e of [-0.32, 0.32]) line(m, [s * (half(t) + 0.13), railY(t) + 0.02, SHIP.ladder + e], [s * (half(t) * 0.93 + 0.14), -0.9, SHIP.ladder + e], 0.03); }
   return m;
 }
 /* one mast, with its top, its shrouds and its stays (and with the main one, the stay to her stern); a mast that lies ashore is not drawn on her (Session 3902) */
