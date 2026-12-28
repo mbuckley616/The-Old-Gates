@@ -1,5 +1,5 @@
 /* global THREE */
-// The two small things on Ironhaven's old road, which goes round by the west and nobody now has a reason to take (Session 3865; world/roadside.js).
+// The two small things on Ironhaven's old road, which goes round by the west and nobody now has a reason to take (Session 3866; world/roadside.js).
 //   the bearers   a gate has fallen across the road between two broken walls. After dark four pale figures stand before it with a bier on their shoulders, and they
 //                 cannot put it down to lift a gate. Lift it, by day or by night, and that night they go through, along the road and off it to a small ring of
 //                 stones, set down what they carry, and are not there any more. Something flowers in the ring afterwards, and is lit after dark.

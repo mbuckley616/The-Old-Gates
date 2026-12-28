@@ -2563,7 +2563,7 @@ try {
   });
   t.check('skating at sea: on the swell to a hand at 30 and at 144 steps a second, slower up it and faster down, the view untouched, and a leap aboard her dry', [30, 144].every((k) => surf[k].off < 0.05 && surf[k].mean > 14.5 && surf[k].fast - surf[k].slow > 2 && surf[k].view < 0.001) && surf.aboard && surf.wet < 0.2 && surf.whole, JSON.stringify(surf));
 
-  /* the small things on the long roads (world/roadside.js; Session 3865): four of the eleven, each of which gives something: it is given once, and not for the wrong thing done */
+  /* the small things on the long roads (world/roadside.js; Session 3866): four of the eleven, each of which gives something: it is given once, and not for the wrong thing done */
   const roads = await page.evaluate(() => {
     const was = G.noDraw, off = G.patrolOff, out = {}, P = G.player, F = (k) => G.S.w.flags['rs:' + k]; G.noDraw = true; G.patrolOff = true;
     G.jump('road-toll'); G.run(20, 1 / 30); const T = G.roadside.things.toll, press = (at, dx) => { G.go(at[0] + dx, at[1], 0); G.run(12, 1 / 30); const l = G.prompt && G.prompt.label; G.tap('interact'); G.run(75, 1 / 30); return l || ''; };

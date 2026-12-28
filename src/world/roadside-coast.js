@@ -1,5 +1,5 @@
 /* global THREE */
-// The four small things on the Gilded Coast's roads (Session 3865; world/roadside.js).
+// The four small things on the Gilded Coast's roads (Session 3866; world/roadside.js).
 //   the kite         caught on the iron at the top of an old gate pier, its tail hanging. The great jump gets one there. Pulled free it goes up, and flies from the
 //                    pier over the road from then on. What its owner had tied in the tail for weight is whoever's got it down
 //   the shadow       a pole, and three stones about it with lids. The pole's shadow lies on one in the morning, on one at noon and on one in the afternoon, and the

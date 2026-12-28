@@ -18,7 +18,7 @@ import './harehunt.js';   /* and to run down at the ring fort, on links of its o
 import '../world/hodge.js';   /* and whose she is: Hodge, the first of the four by the old stones (Session 3830) */
 import '../world/orla.js';   /* Orla, out at sea before the drowned tower (Session 3830) */
 import './sitters-errands.js';   /* and the errands of the other three (Session 3830) */
-import { Roadside } from '../world/roadside.js';   /* small things on the long roads (Session 3865), a file a region */
+import { Roadside } from '../world/roadside.js';   /* small things on the long roads (Session 3866), a file a region */
 import '../world/roadside-vale.js';
 import '../world/roadside-wood.js';
 import '../world/roadside-iron.js';

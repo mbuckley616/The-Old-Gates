@@ -1,4 +1,4 @@
-// The little windmills on the vale's west road (Session 3865; world/roadside.js). Eight painted ones on posts, a stride from the wheel ruts, that somebody has set
+// The little windmills on the vale's west road (Session 3866; world/roadside.js). Eight painted ones on posts, a stride from the wheel ruts, that somebody has set
 // nine metres apart. Each is thrown round by whoever goes by it, the faster the longer, and runs down again in a few seconds. A runner gets four or five going and
 // loses the first; at the pace of the wind's run all eight are going at once, and then they do not stop, that day or any other.
 // Material: Ashenmoor is a village with a windmill over its pasture (world/mill.js), and children who have looked at it.

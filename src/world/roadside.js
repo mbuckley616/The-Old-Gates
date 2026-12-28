@@ -1,5 +1,5 @@
 /* global THREE */
-// Small things on the long roads (Session 3865). Michael, 28 Dec 2026: "It's pretty and serene but there's basically nothing to do in all of this open space. No
+// Small things on the long roads (Session 3866). Michael, 28 Dec 2026: "It's pretty and serene but there's basically nothing to do in all of this open space. No
 // reward for exploring." The regions' places had been filled; the roads between them were still up to two minutes of nothing. These are eleven things made by
 // hand, one to a stretch, each understood by looking at it, each a minute or two, and each leaving something different behind it. What is where, and why:
 //   roadside-vale.js    the little windmills

@@ -1,5 +1,5 @@
 /* global THREE */
-// The four small things on the Deepwood's road (Session 3865; world/roadside.js). In the order one meets them from the vale:
+// The four small things on the Deepwood's road (Session 3866; world/roadside.js). In the order one meets them from the vale:
 //   the toll        a bar across the road in an open field, with nothing on either side of it. Pay the box and the bar goes up. The box has no back: the coin falls
 //                   out of it onto the grass with everybody else's, as whoever looks behind them sees. What is there may be taken; the bar comes down again.
 //                   The Crown's patrol walks this road and does not pay. It never did (docs/lore_canon.md: the Crown's roads, the Crown's tolls)
@@ -71,7 +71,7 @@ road({ id: 'goat', region: 'deepwood', at: [ROCK.x, ROCK.z], build(K) {
   const tiers = [[2.25, -1.2], [2.3, 0.35], [1.95, 1.25], [1.5, 2.1], [1.12, Q.high]].map(([r, y], i) => ring(r, y0 + y, i * 0.1).map((p, j) => (i && i < 4 ? [p[0], p[1] + ((j * 7 + i * 3) % 5 - 2) * 0.09, p[2]] : p))); M.ink(0x7b766b, SURF.plaster);
   for (let i = 1; i < tiers.length; i++) for (let j = 0; j < n; j++) { const j2 = (j + 1) % n; M.quad(tiers[i - 1][j2], tiers[i - 1][j], tiers[i][j], tiers[i][j2], 0.85, 0.85, 1, 1); }
   for (let j = 0; j < n; j++) M.tri(tiers[4][(j + 1) % n], tiers[4][j], [Q.x + 0.4, y0 + Q.high + 0.05, Q.z], 1, 1, 1);
-  const flat = (t) => t.map(([x, , z]) => [x, z]); K.Z.prism(flat(tiers[1]), y0 - 2, y0 + 1.25); K.Z.prism(flat(tiers[2]), y0 + 1.25, y0 + 2.1); K.Z.prism(flat(tiers[4]), y0 + 2.1, y0 + Q.high, y0 + Q.high);
+  const flat = (t) => t.map(([x, , z]) => [x, z]); K.Z.prism(flat(tiers[1]), y0 - 2, y0 + 1.25); K.Z.prism(flat(tiers[2]), y0 + 1.25, y0 + 2.1); K.Z.prism(flat(tiers[4]), y0 + 2.1, y0 + Q.high); K.Z.prism(flat(tiers[4]), y0 + 2.1, y0 + Q.high, y0 + Q.high);
   K.still(M);
   /* what it goes to: a pack somebody let fall, running from the same three */
   const [tx, tz] = Q.to, ty = K.y(tx, tz), B = K.M(8); B.at(0, 0, 0).ink(0x6a4b2e, SURF.cloth).box(0, 0.16, 0, 0.26, 0.17, 0.16).ink(0x4d3521, SURF.cloth).box(0, 0.32, 0.02, 0.27, 0.04, 0.17).box(0, 0.2, 0.17, 0.05, 0.12, 0.015).ink(0x8a7a56, SURF.cloth).log(0, 0.4, 0, 0.09, 0.29, 8);
