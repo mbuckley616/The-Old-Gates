@@ -59,14 +59,16 @@ const THRU = /* glsl */`
 `;
 /* where the weather's ice ends and the inside's begins: a line drawn by the depth in the mountain (`aM`), and not by the corners of a mesh */
 const EDGE = 'float e_ = vM - 1.7 - 1.3 * (texture2D(noiseTex, vec2(vL.y * 0.06, (vL.x + vL.z) * 0.05)).r - 0.5);';
+/* Both skins are closed and rounded, so each names its side (Session 3846). Drawn from both, a square of one went missing where the lens came within 0.7 m of a
+   corner's plane: `BOTH` (render/shared.js) lets a flat thing's back through there, and took a corner that leaned from the eye for one */
 export function iceMaterials() {
-  const shell = lambert({ color: 0xffffff }, { key: 'ice:shell', uniforms: ICE_U, vpars: VERT, vmain: VMAIN, fpars: PARS,
+  const shell = lambert({ color: 0xffffff, side: THREE.FrontSide }, { key: 'ice:shell', uniforms: ICE_U, vpars: VERT, vmain: VMAIN, fpars: PARS,
     fnormal: '{ vec3 f_ = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))); if (dot(f_, normal) < 0.0) f_ = -f_; normal = normalize(mix(normal, f_, 0.4)); }',
     fcolor: EDGE + 'if (e_ > 0.0) discard;' + THRU + /* glsl */`{ float up_ = nl_.y, n_ = texture2D(noiseTex, vL.xz * 0.03).r, s_ = texture2D(noiseTex, vec2(vL.y * 0.09 + vL.x * 0.004, vL.z * 0.004 + 0.3)).g, snow_ = smoothstep(0.42, 0.78, up_ + (n_ - 0.5) * 0.5) * smoothstep(3.0, 7.0, vL.y), shut_ = smoothstep(0.44, 0.66, vTb.w);
       vec3 c_ = mix(vec3(0.20, 0.38, 0.49), vec3(0.50, 0.62, 0.68), smoothstep(0.35, 0.75, s_)); c_ = mix(c_, vec3(0.07, 0.25, 0.40), min(1.0, shut_ * 0.9 + smoothstep(0.0, -0.7, up_) * 0.6)); c_ = mix(c_, c_ * vec3(0.55, 0.85, 1.0), v1_ * 0.4 * (1.0 - snow_));
       c_ = mix(c_, vec3(0.10, 0.36, 0.42), smoothstep(4.2, 1.0, vL.y + n_ * 2.0) * (1.0 - smoothstep(0.7, 0.95, up_)) * 0.8); c_ *= 0.86 + 0.28 * texture2D(noiseTex, (vL.xz + vL.y * vec2(0.6, 0.8)) * 0.17).r; diffuseColor.rgb = mix(c_, vec3(0.74, 0.78, 0.83), snow_); }`,
     flight: '{ float k_ = (1.0 - smoothstep(0.42, 0.78, nl_.y)) * (0.5 + 0.5 * smoothstep(0.3, 0.7, vTb.w)); outgoingLight += (uThru * sun_ * 0.12 + uOver * sky_ * 0.06) * k_; }' });
-  const inside = lambert({ color: 0xffffff }, { key: 'ice:inside', uniforms: ICE_U, vpars: VERT, vmain: VMAIN, fpars: PARS + FIGHT,
+  const inside = lambert({ color: 0xffffff, side: THREE.FrontSide }, { key: 'ice:inside', uniforms: ICE_U, vpars: VERT, vmain: VMAIN, fpars: PARS + FIGHT,
     fcolor: EDGE + 'if (e_ <= 0.0 || gone(vL, normalize(vNL)) > 0.5) discard;' + THRU + 'float floor_ = smoothstep(0.7, 0.95, nl_.y); diffuseColor.rgb = mix(vec3(0.05, 0.09, 0.11), vec3(0.10, 0.14, 0.16), floor_);',
     flight: /* glsl */`{
       float shade_ = 1.0, near_ = 0.0, base_ = 1.0;

@@ -8,6 +8,7 @@ export const MEANT = [
   ['iron-room:view', 'the city beyond the rented room’s window, a picture stood outside it that is seen from the room alone'],
   [':mirror', 'the great library’s own picture upside down under its still water'],
   ['ice-', 'the ice giant’s clear shell: its far side seen through its near one is a muddle'],
+  ['ice:shell', 'the mountain of ice at sea is closed, but by three skins that overlap, each open at its edge: 35,000 rays from fourteen places met no back but two, from high in the air (Session 3846)'], ['ice:inside', 'the same'],
 ];
 /* is it closed on every side: does each edge of its faces have another face on its other side (corners in one place are one) */
 function closed(g) {
