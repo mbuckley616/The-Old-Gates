@@ -63,7 +63,7 @@ export const SPELLS = {
   caor: { name: 'Caor', gloss: 'ember', cost: 13, kind: 'bolt', power: 34, desc: 'The old word for a thing that burns as it falls.' },
 };
 export const SHOPS = {
-  bram: ['steel_sword', 'iron_greatsword', 'wood_axe', 'iron_mace', 'iron_axe', 'iron_sword', 'iron_dagger', 'hunting_bow', 'war_bow', 'iron_staff', 'iron_wand', 'steel_staff', 'steel_wand' /* (the iron and steel step of what is not a blade; Session 3775) */, 'arrows', 'iron_shield', 'kettle_hat', 'iron_gauntlets', 'iron_greaves'],
+  bram: ['bronze_sword', 'bronze_shield', 'bronze_helm', 'bronze_cuirass', 'bronze_greaves', 'steel_sword', 'iron_greatsword', 'wood_axe', 'iron_mace', 'iron_axe', 'iron_sword', 'iron_dagger', 'hunting_bow', 'war_bow', 'iron_staff', 'iron_wand', 'steel_staff', 'steel_wand' /* (the iron and steel step of what is not a blade; Session 3775) */, 'arrows', 'iron_shield', 'iron_mail', 'kettle_hat', 'iron_gauntlets', 'iron_greaves'],
   barnaby: ['round_shield', 'torch', 'leather_jerkin', 'leather_cap', 'hide_gauntlets', 'leather_greaves', 'sack_cape', 'striped_cloak', 'hide_cloak' /* (cloaks; Session 3640) */, 'lockpick', 'bread', 'apple'], /* She has what the flask is brewed with, and once her own errand is done the third herb of it, moonwort, which nobody else
      sells: two of its four effects want it. No shop sells a Healing Draught (his A on #3181; Session 3673) */
   get mira() { return ['yarrow', 'bluecap', ...(stage('moonwort') >= 100 ? ['moonwort'] : []), 'ash_charm', 'ember']; }, corwin: ['crown_mail', 'crown_helm', 'crimson_cloak', 'silver_charm', 'ember'],

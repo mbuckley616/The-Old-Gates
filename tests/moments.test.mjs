@@ -1153,6 +1153,22 @@ try {
     fills.n >= 34 && fills.climbs === 0 && ['crypt', 'deepwood', 'gate', 'gate2', 'vale'].every((z) => fills.zones.split(',').includes(z)) /* the lesser gate's three (Session 3437); these five are among them, and a region's first chest breaks nothing (Session 3580) */ && fills.purse === '' && ['dw-mere-camp:2', 'farmstead:1', 'loft:2'].every((k) => fills.locks.split(',').includes(k)) /* the three named, among however many are locked: Greywatch's strongbox is a fourth (Session 3481) */ && fills.own === '' && fills.road === 0 && fills.ends === '1,0,plain,true,2,3,true,true,true,true'
     && fills.hand === '12 bread2,crypt_key1,leather_cap1 | undefined torch1 | 12 blue_cloak1,yarrow2 | 34 strongbox1' /* (the first cloak is in the crypt's last box; Session 3640) */ && fills.jumps === 'crypt,dw-mere-rock' && fills.thrown && fills.again && fills.errs === 0, JSON.stringify(fills));
 
+  // The ladder of metals (Session 3950; docs/design/metals.md): nothing is found over your level, whatever the place or the luck, and what would have
+  // been is the best you may have, never nothing; a chest opened twice gives the same; and what a place would give without the rule is not changed by it.
+  const metals = await page.evaluate(async () => {
+    const St = await import('/src/game/state.js'), L = await import('/src/game/loot.js'), M = await import('/src/game/metals.js'), out = {}, was = St.S.c.level, box = [];
+    for (let i = 0; i < 240; i++) box.push({ id: 'try:' + i, tier: 1 + i % 3, reach: (i >> 2) % 4 });
+    const raw = box.map((d) => L.fillChest(d, false)), steps = (at) => { St.S.c.level = at; return box.flatMap((d, i) => { const f = L.fillNow(d, false), n = (q) => q.loot.reduce((s, v) => s + v[1], 0); if (n(f) !== n(raw[i]) || JSON.stringify(f) !== JSON.stringify(L.fillNow(d, false))) out.lost = d.id; return f.loot.map(([id]) => M.stepOf(id)).filter(Boolean).map((q) => q[1]); }); };
+    out.top = [1, 2, 4, 5, 9, 10, 17, 18, 40].map((n) => Math.max(...steps(n))).join();
+    St.S.c.level = 4; out.foes = [...Array(600).keys()].map((i) => L.carriedBy({ id: 'try:' + i, type: 'dead', grade: 4, team: 'foe', zone: 'vale' }, 1)).filter(Boolean); out.foe = out.foes.length > 90 && out.foes.length < 270 && out.foes.every((id) => M.stepOf(id)[1] <= 1); out.foes = out.foes.length;
+    out.crypt = L.carriedBy({ id: 'try:1', type: 'dead', grade: 5, team: 'foe', zone: 'crypt' }, 1); out.held = L.foundAs('warden_brand', 'x', 9);
+    out.rows = Object.values(M.LINES).flat().filter((id) => !St.ITEMS[id]).join() || 'all'; out.rare = M.STEPS.every((s, i) => i < 3 || Object.values(M.LINES).every((l) => !l[i] || St.rarity(l[i]) === s.rare));
+    out.better = Object.entries(M.LINES).filter(([k, l]) => !k.startsWith('light') && l.some((id, i) => { const a = St.ITEMS[l[i - 1]], b = St.ITEMS[id], v = (q) => (q.dmg || 0) + (q.armor || 0) + (q.guard ? 1 - q.guard : 0); return i && (v(b) < v(a) || (/staff|wand/.test(k) ? v(b) !== v(a) : v(b) === v(a) && !(a.heavy && !b.heavy) /* (mithril's helm stops what steel's does, and weighs nothing) */)); })).map(([k]) => k).join() || 'each';
+    St.S.c.level = was; const got = []; for (const n of [4, 5, 10]) { G.jump('metal-chest-' + n); G.run(60, 1 / 30); G.hold('forward', true); G.run(20, 1 / 30); G.hold('forward', false); G.run(20, 1 / 30); G.tap('interact'); G.run(60, 1 / 30); got.push(St.S.w.drops.map((d) => M.stepOf(d.id)).filter(Boolean).map((q) => q[1]).join('')); } out.chest = got.join(); out.errs = G.errs.slice(); return out;
+  });
+  t.check('no metal is found over your level, in a chest or on an enemy: the best you may have comes in its place, the same each time; each step is better than the last, but a staff’s and a wand’s harm, and the one chest gives iron at level 4, steel at 5 and mithril at 10',
+    metals.top === '0,1,1,2,2,3,3,4,4' && !metals.lost && metals.foe && metals.crypt === null && metals.held === 'warden_brand' && metals.rows === 'all' && metals.rare && metals.better === 'each' && metals.chest === '111,222,333' && !metals.errs.length, JSON.stringify(metals));
+
   /* the eight treasures (Session 3859): each lies in one chest and no other, one opened before they were made gives its owner the treasure and nothing twice, and each does its one thing */
   const prize = await page.evaluate(async () => {
     const was = G.noDraw, mini = G.hud.drawMini, dt = 1 / 30, out = {}; G.noDraw = true; G.hud.drawMini = () => {};
