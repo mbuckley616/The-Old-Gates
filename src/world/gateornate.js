@@ -264,6 +264,10 @@ function raise(group, hall) {
   for (const [x, z, r] of [[28, -122, 3.1], [2, -101, 2.3], [0, -78, 2.7]]) { M.ink(0xffffff, SKY, 0).drum(x, FL, z, r, r, 0.034, 24, true); }   /* under each grating in the floor there is sky */
   { const c = OLDGATE.vaultDoor, f = faceOf('x', -CX, 1); for (const o of [2.5, 3.1]) sweep(M, [f(c.z - o, FL), f(c.z - o, FL + 4), ...path(8, (t) => f(c.z - o * Math.cos(t * Math.PI), FL + 4 + Math.sin(t * Math.PI) * o * 0.9)).slice(1), f(c.z + o, FL)], f.n, bead(0.2, 0.3, 4), BONE); C.run((s, w) => f(c.z + 2 - s, FL + 4.2 + w * 0.3, 0.05), 0, 4, 0.3, 0.3, 1.3); }
 
+  // ---- the cloths that hang in it carry the same writing, line under line, and lean with a gust as they did
+  { const old = []; group.traverse((m) => { if (m.name && m.name.startsWith('gate:cloth-glow')) old.push(m); });
+    for (const m of old) { m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox, wide = b.max.x - b.min.x > b.max.z - b.min.z, hw = (wide ? b.max.x : b.max.z) * 2.1, y0 = b.max.y + 3, y1 = b.min.y - 3, K = new Code(); for (const e of [-1, 1]) K.list((q, w) => (wide ? [e * w * hw, y0 - q, e * 0.045] : [e * 0.045, y0 - q, -e * w * hw]), 0, y0 - y1, hw, 0.56, 1, { step: 60, seed: 5 + old.indexOf(m) * 9 }); m.visible = false; m.parent.add(K.mesh(m.name + ':code')); } }
+
   M.at(0, 0, 0); const cut = M.mesh('gate:ornate'); pack(cut.geometry); cut.material = windStone(); cut.castShadow = false; group.add(cut);
   const light = C.mesh('gate:code'); group.add(light); const lamps = glowMesh(W, 'gate:ornate-glow'); if (lamps) group.add(lamps); mark('meshes'); COST.tris = cut.geometry.attributes.position.count / 3; COST.code = light.geometry.index.count / 3; COST.ms = Math.round(performance.now() - t0);
   let was = null, going = 0; const seen = cut; seen.onBeforeRender = () => { for (const [s, k] of spin) { s.rotation.y = G.t * k; } const p = G.player; if (!p) return; const v = Math.min(1, Math.hypot(p.vel.x, p.vel.y, p.vel.z) / 14); if (was !== G.t) { going += (v - going) * 0.08; was = G.t; } CODE_U.uStirred.value = going; };

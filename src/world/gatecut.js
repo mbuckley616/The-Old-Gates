@@ -29,7 +29,7 @@ const DAY = 'float dayIn(vec3 p){ float d = 0.0; ' + SHAFTS.map(([x, z, r]) => `
 const FOUND = 'float found(vec3 p, vec3 n, vec3 V){ float k = 0.13, rim = pow(1.0 - min(1.0, abs(dot(n, V))), 3.0); vec3 L; float r;' + SHAFTS.map(([x, z, q]) => ` L = vec3(${FLT(x)}, 84.0, ${FLT(z)}) - p; r = max(0.0, length(L.xz) - ${FLT(q)}); L = normalize(vec3(L.x * 1.7, L.y * 0.75, L.z * 1.7)); k += (1.25 * max(dot(n, L), 0.0) + 0.5 * rim) * exp(-r * r / 260.0) + 0.32 * max(dot(n, L), 0.0) * exp(-r / 26.0);`).join('')
   + ` float e = exp(-(p.y - 40.0) * (p.y - 40.0) / 1500.0); k += e * (0.85 * max(n.x * 0.94 + n.y * 0.34, 0.0) * exp(-(52.0 - p.x) / 34.0) + 0.2 * max(-n.x, 0.0) * exp(-(52.0 + p.x) / 20.0));
   k = max(k, 0.3 * smoothstep(0.5, 0.8, n.y)); k *= mix(1.0, 0.42, smoothstep(30.0, 78.0, p.y)); k += 1.15 * exp(-(p.z + 107.6) * (p.z + 107.6) / 16.0) * smoothstep(20.0, 34.0, p.y) * (0.25 + 0.75 * smoothstep(-0.2, 0.7, max(-sign(p.x) * n.x * step(p.y, 66.0), max(-n.y, n.z)))) * step(p.y, 66.0) + 1.5 * exp(-(p.z + 109.75) * (p.z + 109.75) / 40.0) * step(66.0, p.y);
-  float end = smoothstep(-158.0, -194.0, p.z); return k + end * (0.3 + 0.4 * max(n.z, 0.0)) * (0.55 + 0.45 * smoothstep(-46.0, 20.0, p.y)); }`;
+  float end = smoothstep(-158.0, -194.0, p.z); k = min(k, 1.15); return k + end * (0.3 + 0.4 * max(n.z, 0.0)) * (0.55 + 0.45 * smoothstep(-46.0, 20.0, p.y)); }`;
 
 /* the sky, seen through an opening: blue, with cloud going by, one bank behind another */
 const SKYGL = /* glsl */`
@@ -85,7 +85,7 @@ export function windStone() {
         st *= mix(1.0, 0.3, deep); float streak = up > 0.6 ? 0.6 : texture2D(noiseTex, vec2(uv.x * 0.4, uv.y * 0.013)).r; st *= 0.76 + 0.4 * streak;
         st = mix(st, st * vec3(1.2, 1.2, 1.1) + 0.02, smoothstep(0.7, 0.84, n2 + 0.2 * n3 - 0.05) * 0.4);
         /* the day, where it lies */
-        float day = dayIn(vWPos) * (0.35 + 0.65 * max(nn.y, 0.0)) * (1.0 - uCorrupt); st *= 1.0 + 0.9 * day; kEm = st * vec3(0.5, 0.56, 0.62) * day * 0.55;
+        float day = dayIn(vWPos) * (0.35 + 0.65 * max(nn.y, 0.0)) * (1.0 - uCorrupt); st *= 1.0 + 0.35 * day; kEm = st * vec3(0.5, 0.56, 0.62) * day * 0.3;
         diffuseColor.rgb = st;
       }
     }`,
