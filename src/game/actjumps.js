@@ -2,7 +2,8 @@
 // as the title's New Game does (`begin`; Session 3898), on save rows of their own. Each is the one before it, taken a step further by
 // the game's own steps (`Steps`), so that a link's save is the save of somebody who came all the way.
 import { S, setFlag, give, take, earn } from './state.js';
-import { QUESTS, setStage, chooseSigil } from './quests.js';
+import { QUESTS, Talk, setStage, chooseSigil } from './quests.js';
+import { after, startTalk } from './play.js';
 import { Steps, SPINE, looked, saw, begin, LEAVE, LIT, PAPER, STIRS, TONGS } from './act-one.js';
 import { Two } from './act-two.js';
 import { GATE2 } from '../world/gate2.js';
@@ -65,5 +66,7 @@ export const actJumps = ({ before, facing, arrived, seasoned, wake, carry, hand,
     'act-two': { name: 'The second act: it begins', what: 'A test: the street before the Royal Herald’s Office in Ironhaven, with the first act just over. The tracker and the compass say where to go next: Captain Brynn, at the gatehouse on the lake.', hour: 10, quest: true, far: true, say: 'Follow the compass to Captain Brynn.', zone: 'ironhaven', at: [-50.5, -331, Math.PI], setup() { over(); Steps.commission(true); S.w.restAt = 'ironhaven'; } },
     'act-called': { name: 'The second act: sent to the Keep', what: 'A test: Captain Brynn again, with her floor cleared and the gate under the lake answered. She pays you, and sends you to Lord Caldric in the Keep.', hour: 16.5, quest: true, far: true, say: 'Talk to Captain Brynn.', zone: 'iron-lakegate', at: facing(-10.1, -9.9, -10.6, -8), y: 0, setup: under },
     'act-caldric': { name: 'The second act: Lord Caldric', what: 'A test: the great hall of Ironhaven’s Keep, at evening. Lord Caldric is in the high seat before you. He gives you a house, and sends you after four more gates.', hour: 19, quest: true, far: true, say: 'Talk to Lord Caldric.', zone: 'iron-keep', at: [0, 3.5, 0], y: 0, setup: called },
+    'act-charged': { name: 'The One Tag: from Lord Caldric to the ship', what: 'A test: the end of Lord Caldric’s talk, in the Keep at Ironhaven. Thank him and go. The next quest begins by itself, and the compass leads to Thurstan at the Herald’s Office, who has found you a ship.', hour: 15, quest: true, far: true, say: 'Thank him, then follow the compass to Thurstan.', zone: 'iron-keep', at: [0, 3.5, 0], y: 0, setup: called,
+      open() { after(1.4, () => { const f = G.folk.find((q) => q.id === 'act_caldric'); if (G.jumped !== 'act-charged' || !f || Talk.id || G.Panels.current) return; startTalk('act_caldric', f); Talk.go('house'); }); } },
   };
 };
