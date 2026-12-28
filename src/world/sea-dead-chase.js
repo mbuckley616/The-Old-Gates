@@ -23,7 +23,7 @@ import { swim } from './sea-dead-lure.js';
 import { Waters } from './sea-dead-way.js';
 import { Under } from '../fx/underwater.js';
 
-export const CHASE = { swim: 4.15, odd: 0.16 /* no two quite as fast */, turn: 25, spread: 1.7, apart: 1.7, fight: 6.5, slow: 5 /* skating slower than this, you can be reached */, reach: 1.7, tell: 0.7, stand: 3, sink: 0.4, rest: 5, lunge: 3.2, toll: 0.09, fresh: 0.15, wake: 11, rise: 3, later: 6 };
+export const CHASE = { swim: 4.15, odd: 0.16 /* no two quite as fast */, turn: 25, spread: 1.7, apart: 1.7, fight: 6.5, slow: 5 /* skating slower than this, you can be reached */, reach: 2.2, tell: 0.7, stand: 3, sink: 0.4, rest: 5, lunge: 3.2, toll: 0.09, fresh: 0.15, wake: 11, rise: 3, later: 6 };
 const R = rng('sea:dead:chase'), TAU = Math.PI * 2, _v = new THREE.Vector3(), _w = new THREE.Vector3();
 const free = (x, z, r = 0.45) => { const Z = Zones.sea; return !Z.blocked(x, -0.3, z, r) && !Z.blocked(x, -1, z, r); };
 
@@ -103,7 +103,7 @@ export function chase(D, dt, p, awake) {
     /* (one that has got nowhere for six seconds, in some corner nobody has thought of, goes under and lies down again) */
     if (h.stuck > 4) { b.want = 0; b.up = Math.max(0, b.up - C.sink * 2 * dt); if (b.up <= 0) { calm(b); b.hunt = { gone: G.t }; b.rig.root.visible = false; b.x = b.home[0]; b.z = b.home[1]; b.y = -9; if (b.foe) S.D.off(b); continue; } }
     /* 5. you stand on the ice, or creep on it, and it is there: it rears, and comes down on it */
-    const at = calmIce && b.up > 0.9 && off < C.reach && !p.rapt && !p.dead; h.lay = at ? h.lay + dt : 0; b.rear = damp(b.rear, at ? 1 : 0, 8, dt); if (at && h.lay - dt <= 0) say('undead_groan', _v.set(b.x, 0, b.z), 1); if (at && h.lay > C.tell && D.still_ > 0.5) { D.crack(p, b); for (const q of L) if (q.hunt) q.hunt.lay = 0; }
+    const at = calmIce && b.up > 0.9 && off < C.reach && !p.rapt && !p.dead; h.lay = at ? h.lay + dt : Math.max(0, h.lay - dt); b.rear = damp(b.rear, at ? 1 : 0, 8, dt); if (at && h.lay - dt <= 0 && G.t > (h.told || 0) && (h.told = G.t + 3)) say('undead_groan', _v.set(b.x, 0, b.z), 1); if (at && h.lay > C.tell && D.still_ > 0.5) { D.crack(p, b); for (const q of L) if (q.hunt) q.hunt.lay = 0; }
     draw(b, dt, p, true); if (b.foe) S.put(b); if (off < near) { near = off; first = b; }
   }
   D.nearest = near;

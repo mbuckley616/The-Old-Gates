@@ -91,7 +91,9 @@ class Drowned {
   quiet() { return !!flag(this.o.id + ':quiet'); }
   gathered() { let dead = 0; for (const b of this.list) if (b.dead) dead++; /* (those you have killed do not hold the stone asleep) */ return this.quiet() || (this.peak >= 1 && this.up + dead >= this.o.n * 0.7); }
   /* they are after you already: for a link */
-  rouse() { this.told = S.w; this.peak = 1; this.mode = 'run'; this.few = false; this.ran = 0; }
+  /* another world, begun or read in: none of them has stirred in it (it listened for a word nobody says; Session 3969). Asked first by whatever puts one of them somewhere, or the next step would put it back */
+  fresh() { if (this.told !== S.w) { this.told = S.w; this.still(); } }
+  rouse() { this.fresh(); this.peak = 1; this.mode = 'run'; this.few = false; this.ran = 0; }
   woke() { this.mode = 'woken'; this.ran = 0; say('undead_groan', G.player.pos, 1); }
   /* a hand on you: a little of your health, and never more than it may */
   grip(p, share, leaves, b) {
@@ -100,7 +102,7 @@ class Drowned {
     p.hp -= h; p.flash = 1; G.emit('playerHurt'); if (p.hp <= 0) p.onDie(null, 0, 0);
   }
   update(dt) {
-    const p = G.player, o = this.o; if (!(dt > 0) || !p) return; if (this.told !== S.w) { this.told = S.w; this.still(); }   /* another world, begun or read in: none of them has stirred in it (it listened for a word nobody says; Session 3969) */
+    const p = G.player, o = this.o; if (!(dt > 0) || !p) return; this.fresh();
     if (!this.here || p.dead && this.mode === 'still') { if (this.mode !== 'still') this.still(); return; }
     const d = Math.hypot(p.pos.x, p.pos.z), high = p.pos.y - Swell.at(p.pos.x, p.pos.z), owned = hasMove('uisce', 'sprint'), under = p.mode === 'dive', swims = (p.wet > 0.7 || under) && !p.icy, aboard = !!p.deck && p.deck.id === 'ship';
     this.shoal.begin(this.away ? [...this.list, ...this.away] : this.list); this.stray(dt, p, d, swims); this.crowd(dt, p);
@@ -155,7 +157,7 @@ class Drowned {
     }
   }
   /* a stray put somewhere else, for a jump-in: up already, `deep` metres under the top (game/waterfightjumps.js; Session 3920) */
-  station(i, x, z, deep = 0) { const a = this.away || (this.away = []); while (a.length <= i) a.push(this.body(this.o.n + a.length, this.o.strays[a.length])); if (!i) a.forEach((q, j) => { fresh(q, this); q.home = [...this.o.strays[j]]; q.up = q.want = 0; }); /* (the first sends the rest back to their own places) */ const b = a[i]; fresh(b, this); b.home = [x, z]; b.x = x; b.z = z; b.up = 1; b.want = 1; b.deep = deep; b.base = -1.35; b.y = b.base - deep; b.rest = 1.5 + i; return b; }
+  station(i, x, z, deep = 0) { this.fresh(); const a = this.away || (this.away = []); while (a.length <= i) a.push(this.body(this.o.n + a.length, this.o.strays[a.length])); if (!i) a.forEach((q, j) => { fresh(q, this); q.home = [...this.o.strays[j]]; q.up = q.want = 0; }); /* (the first sends the rest back to their own places) */ const b = a[i]; fresh(b, this); b.home = [x, z]; b.x = x; b.z = z; b.up = 1; b.want = 1; b.deep = deep; b.base = -1.35; b.y = b.base - deep; b.rest = 1.5 + i; return b; }
   /* those who stand on the straight way. Three bodies, each held in one shape and drawn wherever one of them is; what moves is the whole of it, on the water */
   bodies() {
     const N = 3, L = this.host = this.o.host.filter(([x, z]) => !Zones.sea.blocked(x, -0.6, z, 0.7)) /* (none in a rock or a house. Asked now, with this place held still, and not as it is laid, when the sea's other places are solid all over it; Session 3944) */.map(([x, z], i) => ({ x, z, hx: x, hz: z, up: 0, at: R(), ph: R() * 20, yaw: 0, m: i % N, low: R() * 0.3 })), e = { x: 0, y: 9, z: -9 }; this.hosts = [];
