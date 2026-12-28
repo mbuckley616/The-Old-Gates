@@ -82,6 +82,7 @@ vec3 gbase = grassTint(n1, n2, wxz) * (0.84 + 0.3 * n3);
 gbase = mix(gbase, vec3(0.045, 0.07, 0.03), mB.r * 0.5);
 vec3 gtip = gbase * vec3(1.3, 1.2, 0.95) + vec3(0.012, 0.012, 0.0);
 gtip += gtip * hr.x * vec3(0.55, 0.5, 0.6);   /* and shows its paler side */
+if (uHL.z > 0.0) { float hl = uHL.z * smoothstep(5.5, 0.6, length(wxz - uHL.xy)); hl *= hl; gtip = mix(gtip, vec3(dot(gtip, vec3(0.5))) * vec3(1.9, 2.1, 2.0), hl * 0.6) + vec3(0.10, 0.11, 0.11) * hl; }   /* a beast of light by it (Session 3849) */
 vec3 wheat = mix(vec3(0.4, 0.31, 0.09), vec3(0.8, 0.62, 0.21), t);
 vGCol = mix(mix(gbase * 0.6, gtip, t), wheat, crop);
 vGCol = mix(vGCol, vGCol * 1.3 + vec3(0.05, 0.052, 0.02), lring.y * 0.65 * (0.3 + 0.7 * t));
