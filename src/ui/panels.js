@@ -436,7 +436,14 @@ function mapSpread() {
   const turnKey = h('span', 'pn-regkey');
   /* what is written on this sheet that Enter, or A, points to one after another: an errand's row and its star, then each sign with its name. The mouse has only to point (Session 3779) */
   let named = [], at = -1;
-  function pointTo(i) { if (named[at]) for (const e of named[at]) e.classList.remove('is-hot'); at = i; if (!named[at]) return; for (const e of named[at]) e.classList.add('is-hot'); const r = named[at][0]; if (r.parentNode === errands) r.scrollIntoView({ block: 'nearest' }); }
+  function pointTo(i) { if (named[at]) for (const e of named[at]) e.classList.remove('is-hot'); offSpot(); at = i; if (!named[at]) return; if (named[at].spot) bySpot(named[at].spot, named[at][0]); for (const e of named[at]) e.classList.add('is-hot'); const r = named[at][0]; if (r.parentNode === errands) r.scrollIntoView({ block: 'nearest' }); }
+  /* the slip beside a place (ui/mapslip.js, which comes with the files a game needs; Session 3907): `spot` is the id of the one it lies by */
+  let slip = null, spot = null, under = null;
+  const offSpot = () => { spot = under = null; if (slip) slip.hide(); };
+  function bySpot(q, e) { slip = slip || (G.mapSlip && G.mapSlip.make(el)); if (!slip) return; spot = q.id; slip.show(q.slip(), e.getBoundingClientRect(), map.getBoundingClientRect()); }
+  /* the place under the hand, whatever else is marked over it (an errand's star, your ship); a tap is a hand that comes and stays */
+  function overSpot(e, tap) { const s = e.type === 'mouseleave' ? null : document.elementsFromPoint(e.clientX, e.clientY).find((o) => o.classList.contains('pn-spot')) || null, id = s ? s.dataset.spot : null; if (id === under && !tap) return; const i = at; pointTo(id === null ? -1 : named.findIndex((r) => r.spot && r.spot.id === id)); if (id === null) at = i; under = id; /* (Enter goes on from there) */ }
+  map.addEventListener('mousemove', (e) => overSpot(e)); map.addEventListener('mouseleave', (e) => overSpot(e)); map.addEventListener('click', (e) => overSpot(e, true));
   let page = null, queued = false, lx = null, lz = null, lyaw = null, lroom = null;
   you.innerHTML = '<svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0-8.5 6 6.5 0 3.2-6 6.5Z"/></svg>';
   const arrow = you.firstChild;
@@ -466,7 +473,7 @@ function mapSpread() {
     return (sheets[id] = { lay, cv: null, tried: false });
   }
   function show(id) {
-    page = id; const s = sheet(id), def = REGIONS[id], all = pages();
+    offSpot(); page = id; const s = sheet(id), def = REGIONS[id], all = pages();
     for (const k in sheets) { const on = k === id; sheets[k].lay.style.display = on ? '' : 'none'; if (sheets[k].cv) sheets[k].cv.style.display = on ? '' : 'none'; }
     title.textContent = nameOfMap(id); sub.textContent = mapOf(id).sub || '';
     map.classList.toggle('is-inked', s.tried); wait.hidden = s.tried;
@@ -474,7 +481,7 @@ function mapSpread() {
     if (all.length > 1) { for (const k of all) add(turn, btn('pn-reg' + (k === id ? ' is-on' : ''), nameOfMap(k), () => { if (k !== page) { say('ui_tick'); show(k); draw(); } })); }
     add(turn, turnKey); words();
     clear(keyEl);
-    for (const [c, text] of id === 'sea' ? [['you', 'You, and the way you head'], ['ship', 'Your ship, where you left her'], ['wind', 'The way the wind blows'], ['road', 'A way under sail'], ['told', 'Somebody has spoken of something here']] : [['you', 'You'], ['mark', 'An errand'], ['road', 'A road'], ['wood', 'Woodland'], ['water', 'Water'], ...(def.fields && def.fields.length ? [['crop', 'Tilled ground']] : []), ...(def.close ? [['deep', 'Deep wood']] : []), ['shrine', 'A wayshrine you have lit'], ['bed', 'A bed you have slept in'], ...(S.c.horse ? [['horse', 'Your horse']] : [])]) { const i = h('i', 'pn-k-' + c, c === 'mark' ? '✦' : ''); if (REST_SIGN[c]) i.innerHTML = REST_SIGN[c]; add(keyEl, i, h('span', null, text)); }
+    for (const [c, text] of id === 'sea' ? [['you', 'You, and the way you head'], ['ship', 'Your ship, where you left her'], ['wind', 'The way the wind blows'], ['road', 'A way under sail'], ['told', 'Somebody has spoken of something here'], ['done', 'Nothing left to do here']] : [['you', 'You'], ['mark', 'An errand'], ['road', 'A road'], ['wood', 'Woodland'], ['water', 'Water'], ...(def.fields && def.fields.length ? [['crop', 'Tilled ground']] : []), ...(def.close ? [['deep', 'Deep wood']] : []), ['shrine', 'A wayshrine you have lit'], ['bed', 'A bed you have slept in'], ...(S.c.horse ? [['horse', 'Your horse']] : [])]) { const i = h('i', 'pn-k-' + c, c === 'mark' ? '✦' : c === 'done' ? '✓' : ''); if (REST_SIGN[c]) i.innerHTML = REST_SIGN[c]; add(keyEl, i, h('span', null, text)); }
     lx = lz = lyaw = lroom = null;
   }
   /* the chart is another sheet each time something has been found */
@@ -510,7 +517,7 @@ function mapSpread() {
   function draw() {
     if (!page || !pages().includes(page)) show(here());
     if (!sheets[page].tried && !queued) { queued = true; setTimeout(paint, 40); }
-    clear(marks); clear(errands); named = []; at = -1; errands.scrollTop = 0;
+    const held = spot; offSpot(); clear(marks); clear(errands); named = []; at = -1; errands.scrollTop = 0;
     const seen = {}, act = active().filter((q) => objective(q));
     if (!act.length) add(errands, h('p', 'pn-none', 'No errand is marked.'));
     for (const q of act) {
@@ -535,12 +542,16 @@ function mapSpread() {
     { const o = G.askway && G.askway.asked(page); if (o) { const mk = add(h('div', 'pn-mark'), h('b', null, '✦'), h('span', null, o.name)); mk.dataset.asked = '1'; place(mk, o.x, o.z); add(marks, mk); named.push([mk]); } }   /* the place you asked the way to (game/askway.js; Session 3787) */
     for (const o of G.sitters ? G.sitters.marks(page) : []) { const mk = add(h('div', 'pn-mark'), h('b', null, '✦'), h('span', null, o.name)); mk.dataset.told = '1'; place(mk, o.x, o.z); add(marks, mk); named.push([mk]); }   /* an old stone somebody has told you of (game/sitters.js; Session 3830) */
     if (aim && regionOf(aim.zone) === page) { const rm = aim.zone === page ? null : roomOf(page, aim.zone), mk = add(h('div', 'pn-mark is-hot pn-jaim'), h('b', null, '✦'), h('span', null, aim.name)); place(mk, rm ? rm[0] : aim.x, rm ? rm[1] : aim.z); add(marks, mk); }
+    /* what each place on the sheet is: at sea first of all that is pointed at, on land last */
+    const spots = (G.mapSlip ? G.mapSlip.spots(page) : []).map((q) => { const e = h('div', 'pn-spot' + (q.small ? ' is-small' : '')), row = [e]; row.spot = q; e.dataset.spot = q.id; put(e, q.x, q.z); add(marks, e); return row; });
+    named = page === 'sea' ? [...spots, ...named] : [...named, ...spots];
+    if (held !== null) { const i = named.findIndex((r) => r.spot && r.spot.id === held); if (i >= 0) pointTo(i); }   /* (the page was drawn again under the hand) */
     tick();
     const p = G.player;
     where.textContent = p && p.pos ? whereabouts(p, roomNow()) : '';
   }
   /* the book opened at the map: the region you are in comes first, whatever sheet was left showing */
-  function open() { setFoot(here()); show(aim ? regionOf(aim.zone) : G.chartAsked && G.seachart.on ? 'sea' : here()); G.chartAsked = false; }
+  function open() { offSpot(); setFoot(here()); show(aim ? regionOf(aim.zone) : G.chartAsked && G.seachart.on ? 'sea' : here()); G.chartAsked = false; }
   /* up and down turn the sheet (the pad's cross and stick are the arrows, as on every leaf) */
   function key(e) {
     if (isEnter(e)) { if (!e.repeat && named.length) { say('ui_tick'); pointTo((at + 1) % named.length); } return true; }

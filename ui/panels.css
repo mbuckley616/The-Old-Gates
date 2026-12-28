@@ -506,6 +506,28 @@
 .pn-key .pn-k-told{width:.8em;height:.8em;margin:0 auto;border:1.5px dotted var(--ink-soft);border-radius:50%}
 .pn-key .pn-k-shrine,.pn-key .pn-k-bed,.pn-key .pn-k-horse{width:1.05em;height:1.15em;margin:0 auto}
 
+/* a place that can be pointed at on a map, and the slip that lies beside it (ui/mapslip.js; Session 3907) */
+.pn-spot{position:absolute;z-index:1;width:calc(var(--ms)*.074);height:calc(var(--ms)*.074);transform:translate(-50%,-50%);border-radius:50%;pointer-events:auto;cursor:help}
+.pn-spot.is-small{width:calc(var(--ms)*.05);height:calc(var(--ms)*.05)}
+.pn-spot.is-hot{box-shadow:0 0 0 1.5px var(--rubric),0 0 0 3.5px rgba(243,228,189,.7)}
+.pn-slip{position:absolute;z-index:9;box-sizing:border-box;width:min(19em,calc(100vw - 16px));padding:.75em 1em .8em;pointer-events:none;color:var(--ink);border:1px solid rgba(90,65,40,.55);border-radius:2px;
+  background:var(--pn-grain),linear-gradient(170deg,var(--paper-hi),var(--paper) 60%,var(--paper-lo));box-shadow:0 .35em 1.1em rgba(40,20,5,.5),0 1px 2px rgba(40,20,5,.4);animation:pn-fade .12s ease-out both}
+.pn-slip h3{margin:0 0 .3em;font:1.16em/1.1 var(--display);font-weight:400;letter-spacing:.02em;color:var(--rubric)}
+.pn-slip p{margin:0;font:1.02em/1.32 var(--fell);text-wrap:pretty}
+.pn-slip p.is-said{font-style:italic}
+.pn-slip p+p{margin-top:.4em}
+.pn-slip .pn-slipnote{color:var(--ink-soft);font-size:.96em}
+.pn-slipdanger{display:flex;align-items:center;gap:.28em;margin:.1em 0 .45em;font:.95em/1 var(--display);letter-spacing:.04em;color:var(--ink-soft)}
+.pn-slipdanger b{margin:0 .35em 0 .15em;font-weight:400;color:var(--ink)}
+.pn-slipdanger i{width:.58em;height:.58em;transform:rotate(45deg);border:1px solid var(--ink-soft);box-sizing:border-box}
+.pn-slipdanger i.is-on{background:var(--ink);border-color:var(--ink)}
+.pn-slipdanger.warm b{color:#8a5206}.pn-slipdanger.warm i.is-on{background:#b8730f;border-color:#8a5206}
+.pn-slipdanger.red b{color:var(--rubric)}.pn-slipdanger.red i.is-on{background:var(--rubric);border-color:var(--rubric)}
+.pn-slip .pn-slipfoot{margin-top:.5em;padding-top:.45em;border-top:1px solid var(--pn-hair);font-style:italic}
+.pn-slip .pn-slipfoot.is-done::before{content:"✓";margin-right:.4em;font-style:normal;color:var(--rubric)}
+.pn-slip .pn-slipfoot.is-left::before{content:"✦";margin-right:.4em;font-style:normal;color:var(--gilt)}
+.pn-key .pn-k-done{color:var(--rubric);font-size:1.15em}
+
 /* ───────── a rented room: its rent and its chest (ui/lodging.js; Session 3599) ───────── */
 .pn-rentcomes{margin:8px 0 6px;font-size:1em;line-height:1.35}
 .pn-rentnow{margin:0 0 6px;font:italic 1.02em/1.3 var(--fell);color:var(--ink-soft)}.pn-rentnow.is-yours{color:var(--rubric)}
