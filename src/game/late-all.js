@@ -7,6 +7,7 @@ import { JUMPS, isFar, runJump } from './jumps.js';
 import '../world/act-one-people.js';   /* the first act joined, on its test links alone (Session 3700) */
 import { Burned } from '../world/burned.js';   /* the village burned, where the world's flag says so (Session 3687) */
 import './earned.js';   /* the moves earned at places, and the stones that give them (Session 3809) */
+import '../world/oldstones.js';   /* the old stones that stand in the vale (Session 3826) */
 import { Diving } from './diving.js';   /* under the water, on its test links (Session 3614) */
 import { Opening } from './opening.js';
 import '../world/gateornate.js';   /* the Old Gate's hall as it is carved (Session 3831) */
@@ -24,8 +25,9 @@ import { burnedSounds } from '../core/burnedsounds.js';
 import { diveSounds } from '../core/divesounds.js';
 import { hareSounds } from '../core/haresounds.js';
 import { schoolSounds } from '../core/schoolsounds.js';
+import { stoneSounds } from '../core/stonesounds.js';
 
-for (const lay of [burnedSounds, diveSounds, hareSounds, schoolSounds]) lay(KIT.def, KIT);
+for (const lay of [burnedSounds, diveSounds, hareSounds, schoolSounds, stoneSounds]) lay(KIT.def, KIT);
 
 /* fights on test links alone (actors/foes.js, `GUESTS`): `k` the kind's row, `attach` its body and mind, `row` who stands where when the world's `flag` is set */
 Object.assign(GUESTS, {
