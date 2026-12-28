@@ -25,7 +25,7 @@
 //            what was just put on (s.glance)
 // Nothing here decides an outcome of play, and every roll is a stream of the body's own (never Math.random's, never a
 // seeded stream of the game's). Past FACE (12 m) only heads turn; past HEAD (30 m) nobody is ticked at all.
-import { G } from '../game/ctx.js';
+import { G, shown } from '../game/ctx.js';
 import { makeMood, moodTick, moodPull, setMood, baseMood, feel, MOODS, MOOD_NAMES, TUNE as MOODTUNE } from './mood.js';
 import { temperOf } from './mood-wire.js';
 import { talkViewTick } from '../game/talkview.js';   /* the view on the one spoken to, moved once a frame after the heads have (Session 3658) */
@@ -106,7 +106,7 @@ function census() {
   }
   CENSUS.near = near; CENSUS.onYou = on;
   if (p) { const mv = Math.hypot(p.pos.x - CENSUS.px, p.pos.z - CENSUS.pz); CENSUS.still = mv < 0.12 ? CENSUS.still + dt : 0; CENSUS.px = p.pos.x; CENSUS.pz = p.pos.z; }
-  let f = null; for (const o of G.foes) if (!o.dead && o.zone === G.zone && o.ai === 'fight') { f = o; break; }
+  let f = null; for (const o of G.foes) if (!o.dead && o.zone === G.zone && o.ai === 'fight' && shown(o)) { f = o; break; }
   CENSUS.fight = f;
 }
 

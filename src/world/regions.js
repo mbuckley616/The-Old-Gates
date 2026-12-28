@@ -181,7 +181,7 @@ export function loadRegion(id) {
    Not while the machine is being measured (perf.js) */
 const MEASURED = new URLSearchParams(location.search).has('perf');
 export function landAhead(first) {
-  if (MEASURED) return;
+  if (MEASURED || !REGIONS[G.region]) return;   /* (none is loaded yet, in a start that opens outside the vale: loadRegion asks this again; Session 3985) */
   const def = REGIONS[G.region], order = [first, ...(def.ways || []).map((w) => w.to), ...Object.keys(REGIONS)].filter((id) => REGIONS[id] && id !== G.region && (!late(id) || CITY.here) /* its streets are painted by its pieces */);
   inSpareTime([G.terrain.windowsAhead(), ...[...new Set(order)].flatMap((id) => { const d = REGIONS[id]; return [Land.ahead(d), ...(d.ways || []).map((w) => Land.fields(REGIONS[w.to])) /* its backdrop asks its neighbours' land for its height: Ironhaven's lake was a quarter of a second in one piece, asked for cold */, G.terrain.ahead(d), ...(G.builtOf[id] ? [] : d.early || []).map((f) => f())]; })]);
 }

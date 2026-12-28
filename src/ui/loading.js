@@ -161,7 +161,7 @@ export const Loading = {
     await this.let();
   },
   /* the place drawn twice behind the page, or the dark: whatever is slow about a first picture is over before it is seen */
-  async first() { if (G.manual || !G.step) return; for (let i = 0; i < 2; i++) { try { G.step(1 / 60); } catch (e) { console.error('loading', e); } this.paint(); await frame(); } },
+  async first() { if (G.manual || !G.step || !G.region /* a link outside the vale, whose land is not there yet (Session 3985) */) return; for (let i = 0; i < 2; i++) { try { G.step(1 / 60); } catch (e) { console.error('loading', e); } this.paint(); await frame(); } },
   async let() { if (--this.on > 0) return; this.on = 0; if (this.up && !this.book) { this.on = 1; try { await this.close(); } finally { this.on = 0; if (this.up) this.gone(); } } else if (!this.up && el) el.className = 'ld'; },
 
   /* ---- all of them at leisure, for him to read: a press for the next, Left for the one before, Esc to be done (the jump-in `loading-page`) */
