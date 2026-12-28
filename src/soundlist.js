@@ -614,6 +614,19 @@ road_chime_4@0.6 The fifth windmill’s note
 road_chime_5@0.6 The sixth windmill’s note
 road_chime_6@0.6 The seventh windmill’s note
 road_chime_7@0.6 The eighth windmill’s note
+road_stick@0.8 A stick on a stick
+road_clonk@0.8 A stick on a bucket
+road_bell_0@0.8 The first bell on the cord
+road_bell_1@0.8 The second bell on the cord
+road_bell_2@0.8 The third bell on the cord
+road_bell_3@0.8 The fourth bell on the cord
+road_bell_4@0.8 The fifth bell on the cord
+road_salt@0.8 Salt kicked aside
+road_snail@0.6 The great snail
+road_glass@0.35 Bottles touching
+road_chalk@0.7 Chalk on a slate
+road_owl@1 A wing going over
+road_bread@0.7 A loaf broken
 *road_bearers The four who carry somebody, humming`],
 ['Weather and the open air', 0, 'The open air (each goes on until you stop it)', `
 wind Wind
