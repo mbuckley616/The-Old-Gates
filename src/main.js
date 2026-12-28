@@ -232,11 +232,11 @@ async function boot() {
       for (let i = 0; i < F.length; i++) {
         const a = F[i]; if (a.dead || a.zone !== G.zone) continue;
         for (let j = i + 1; j < F.length; j++) { const b = F[j]; if (!b.dead && b.zone === a.zone) apart(a, b); }
-        if (!p.dead && p.mode !== 'roll' && !p.down) apart(a, p); /* nor one an enemy has hold of (actors/taken.js) */
+        if (!p.dead && p.mode !== 'roll' && !p.down && !p.water /* (gone to water: game/mixfour.js; Session 3850) */) apart(a, p); /* nor one an enemy has hold of (actors/taken.js) */
       }
       /* and one who fights beside you shoulders them, and you, as they do each other */
       const al = G.ally;
-      if (al && !al.dead && al.zone === G.zone) { for (const b of F) if (!b.dead && b.zone === al.zone) apart(al, b); if (!p.dead && p.mode !== 'roll') al.shoulder(p, dt, apart); /* he is the one who gives way (Session 3769) */ }
+      if (al && !al.dead && al.zone === G.zone) { for (const b of F) if (!b.dead && b.zone === al.zone) apart(al, b); if (!p.dead && p.mode !== 'roll' && !p.water) al.shoulder(p, dt, apart); /* he is the one who gives way (Session 3769) */ }
     } else if (!G.started && G.cam.cut) { G.cam.cut.pos.x = tp.x + Math.sin(G.t * 0.04) * 14; G.cam.cut.pos.y = tp.y + Math.sin(G.t * 0.027) * 3; }
     G.cam.update(real, p);
     Play.update(run ? dt : 0, real);
