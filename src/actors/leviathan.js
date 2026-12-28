@@ -54,7 +54,7 @@ const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _c = new V3(), _d = new 
 export const GROUND = { x0: -16, x1: 16, z0: -196, z1: -172, y: 0 };
 export const LV = {
   hp: 1400, sail: 57, bone: 0.72, web: 0.55, low: 0.35, falls: 3, down: [10.5, 10.5, 10] /* (8, 7.5 and 7 until it bit back; Session 3793) */, more: 0.13 /* of its health, struck low, brings it down again */, lowDown: 8.5, quick: 0.13,
-  lap: { x: 0, z: -166, r: [19, 26], y: [6, 13], v: 17, arc: [0.55, 1.1] }, run: { v: 24, every: 3 /* rounds from one long run to the next */, legs: [2, 3], by: 0.55 /* how likely it is to come back low over your head */ }, bend: 60 /* how hard it can turn: metres a second a second */,
+  lap: { x: 0, z: -166, r: [19, 26], y: [6, 13], v: 17, arc: [0.55, 1.1] }, run: { v: 24, every: 3 /* rounds from one long run to the next */, legs: [1, 2], by: 0.55 /* how likely it is to come back low over your head */ }, bend: 60 /* how hard it can turn: metres a second a second */,
   come: { v: 18, last: 6 }, again: 0.28 /* for each fall it has had, how likely it is to turn and come in again at once */,
   dive: { from: 18, tell: 1.15, v: 24, acc: 70, track: 6, lock: 5.6, r: 1.15, slow: 5.6 }, tail: { off: 3.2, h: 2.15, at: -5.8, tell: 1.0, swing: 0.34, v: 4.5, reach: 5.2 },
   gust: { at: 11.5, h: 3.9, tell: 1.0, secs: 1.5, push: 6.4, held: 0.12, stone: 0.4 }, glide: { off: 2.3, h: 2.35, v: 4.4, hits: 3 }, rush: { h: 3.9, from: 24, v: 26 }, shrug: { tell: 0.75, r: 3.1 },
@@ -114,8 +114,8 @@ const sharp = (w, l = 30) => { let m = 0; for (let i = 0, n = Math.min(w.length 
 const abouts = (e) => { const h = e.head, l = Math.hypot(e.dir.x, e.dir.z) || 1, x = e.dir.x / l, z = e.dir.z / l, at = (a, b) => [h.x + x * a - z * b, h.y - 0.05 * a, h.z + z * a + x * b]; return [[], [at(4, 0)], ...[1, -1].flatMap((s) => [[at(3, 0.6 * s), at(6, 4.5 * s)], [at(3, 0.4 * s), at(6.5, 4.5 * s), at(3, 9 * s)]])]; };
 /* a way with no corner in it tighter than its body could follow (`R` metres): one that has such a corner is swum as one that long would
    swim it, coming round toward the line until it lies on it again; the rest, and any other way, is left as it was. null: no room to */
-function rounded(e, w, R = 3.4) {
-  const girth = e.state === 'fall' ? 0.7 : 1.15;   /* room for its ribs, not its skull alone; one that falls takes what room there is */
+function rounded(e, w, R = 3.4, girth = e.state === 'fall' ? 0.7 : 1.15) {
+  /* (the girth is room for its ribs, not its skull alone; one that falls takes what room there is) */
   _a.subVectors(w[Math.min(3, w.length - 1)], w[0]); if (w.length < 16 || ((_a.lengthSq() < 1e-6 || _a.angleTo(e.dir) < 0.9) && sharp(w, 1e9) < 1.5)) return w;
   const d = e.dir.clone().normalize(), p = w[0].clone(), out = [p.clone()], x = new V3(), t = new V3(), most = 0.25 / R; let i = 0;
   for (let n = 0; n < 1200; n++) {
@@ -135,7 +135,10 @@ function fly(e, pts, strict) {
   /* (the way was found clear in straight lines, and the curve through its corners may not be: then it is swum as it was found, its corners rounded where there is room) */
   const w = way(e, out.map((q) => [q.x, q.y, q.z])); if (wayClear(w, 0.9)) return swim(e, w);
   const line = [h.clone()]; let a = line[0]; for (const b of out) { const l = a.distanceTo(b), n = Math.max(1, Math.round(l / 0.25)); for (let i = 1; i <= n; i++) line.push(a.clone().lerp(b, i / n)); a = b; }
-  for (const R of [3.4, 2.4, 1.7]) { const v = rounded(e, line, R); if (v && v !== line) return swim(e, v, true); } swim(e, w);
+  for (const [R, g] of [[3.4, 1.15], [2.4, 1.15], [3.4, 0.9], [2.4, 0.9], [1.7, 0.9]]) { const v = rounded(e, line, R, g); if (v && v !== line) return swim(e, v, true); }
+  /* no room to round it: whichever of these is least in the stone, the curve or one held to the line by points close along it */
+  const cost = (v) => { let n = 0; for (let i = 0; i < v.length; i += 2) if (!roomy(v[i].x, v[i].y, v[i].z, 1)) n++; return n; }; let best = w, least_ = cost(w);
+  for (const gap of [16, 8]) { const v = way(e, line.filter((q, i) => i && (i % gap === 0 || i === line.length - 1)).map((q) => [q.x, q.y, q.z])), c = cost(v); if (c < least_) { best = v; least_ = c; } } swim(e, best, true);
 }
 /* as fast as the turn before it can be taken */
 function held(e, v) { const w = e.way; if (!w) return v; const i = Math.min(Math.floor(e.s), w.length - 1), a = w[Math.min(i + 6, w.length - 1)], b = w[Math.min(i + 22, w.length - 1)], c = w[Math.min(i + 38, w.length - 1)]; _a.subVectors(b, a); _b.subVectors(c, b); if (_a.lengthSq() < 1 || _b.lengthSq() < 1) return v; const th = _a.angleTo(_b); return th < 0.05 ? v : Math.min(v, Math.max(7, Math.sqrt(LV.bend * 4 / th))); }
