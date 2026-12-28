@@ -12,6 +12,9 @@
        run     metres off the middle where they let go, if you have gone home no other way
        strays  [[x, z], ...] off the middle: a few on the swim in, one at each. It comes up as you swim near, is slow, keeps within `STRAY.leash` of
                its own place, and never takes the last of you
+       host    [[x, z], ...] off the middle: a crowd of them that comes up with the others and stands in the water, for a way that is meant to be seen shut
+               from above (one draw for all of one body). They touch only one who is on the run: a hand each time, and your pace, never the last of you
+       home    { x, z, r }: dry ground off the middle that ends the run, as the ship's deck does
    It hands back { gathered(), woke(), up, mode, list }: `when` and `then` of a stone (game/earned.js). `Crossing.update` steps it: nothing to tick.
 
    THE CLIMB. The first come up when you pass `first`, and more the higher you go, heads and hands out of the water, looking up. They cannot climb.
@@ -30,9 +33,11 @@ import { buildDead, FAR } from '../actors/dead.js';
 import { Zones } from './collide.js';
 import { REGIONS } from './regions.js';
 import { Swell } from './swell.js';
+import { U } from '../render/shared.js';
 
-export const HANDS = { reach: 1.35, every: 0.95, harm: 0.09, swim: 3.0, wall: 20, near: 0.2 }, RUN = { side: 0.13, near: 2.3, wide: 7, harm: 0.07, slow: 0.4, leaves: 0.1, grace: 2.2 }, STRAY = { near: 24, swim: 1.35, leash: 11, harm: 0.06 };
-const TAU = Math.PI * 2, _e = new THREE.Euler(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), R = rng('sea:dead');
+export const CROWD = { near: 12, swim: 2.4, leash: 5, every: 1.15, harm: 0.07 };
+export const HANDS = { reach: 1.35, every: 0.95, harm: 0.09, swim: 3.0, wall: 20, near: 0.2 }, RUN = { safe: 10 /* at this pace none of these can lay hold of you */, side: 0.13, near: 2.3, wide: 7, harm: 0.07, slow: 0.4, leaves: 0.1, grace: 2.2 }, STRAY = { near: 24, swim: 1.35, leash: 11, harm: 0.06 };
+const TAU = Math.PI * 2, _e = new THREE.Euler(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1), R = rng('sea:dead');
 const places = [];
 
 /* a ring on the water, and what is thrown up */
@@ -62,7 +67,7 @@ class Drowned {
   constructor(o) { this.o = { n: 26, ring: [11, 18], first: 5, top: 15, run: 380, ...o }; this.list = []; this.group = null; this.had = 0; this.rolled = 0; this.still(); }
   get up() { let n = 0; for (const b of this.list) if (b.up > 0.6) n++; return n; }
   get here() { if (G.zone !== 'sea' || !REGIONS.sea) return false; const o = REGIONS.sea.origin; return o[0] === this.o.at.x && o[1] === this.o.at.z; }
-  still() { for (const b of this.list) { b.up = b.want = 0; b.rig.root.visible = false; b.x = b.home[0]; b.z = b.home[1]; b.wait = 0; } this.peak = 0; this.mode = 'still'; this.ran = this.side = this.cry = 0; for (const b of this.away || []) { b.up = b.want = 0; b.rig.root.visible = false; } }
+  still() { for (const b of this.list) { b.up = b.want = 0; b.rig.root.visible = false; b.x = b.home[0]; b.z = b.home[1]; b.wait = 0; } this.peak = 0; for (const h of this.host || []) h.up = 0; for (const m of this.hosts || []) m.visible = false; this.mode = 'still'; this.lag = this.ran = this.side = this.cry = 0; for (const b of this.away || []) { b.up = b.want = 0; b.rig.root.visible = false; } }
   /* where each waits, round the foot: nowhere there is anything solid, nor a floor under the water it could be seen to stand on */
   homeOf(i) {
     const [r0, r1] = this.o.ring, Z = Zones.sea; let x = 0, z = 0;
@@ -86,7 +91,7 @@ class Drowned {
   update(dt) {
     const p = G.player, o = this.o; if (!(dt > 0) || !p) return; if (!this.here || p.dead && this.mode === 'still') { if (this.mode !== 'still') this.still(); return; }
     const d = Math.hypot(p.pos.x, p.pos.z), high = p.pos.y - Swell.at(p.pos.x, p.pos.z), owned = hasMove('uisce', 'sprint'), swims = p.wet > 0.7 && !p.icy, aboard = !!p.deck && p.deck.id === 'ship';
-    this.stray(dt, p, d, swims);
+    this.stray(dt, p, d, swims); this.crowd(dt, p);
     if (this.quiet()) { this.sink(dt, p); return; }
     if (d < 16 && !aboard && high > o.first) this.peak = Math.max(this.peak, clamp((high - o.first) / (o.top * 0.86 - o.first), 0.05, 1)); if (flag(o.id + ':up') || (owned && d < 40 && !aboard)) this.peak = 1;
     if (!owned && d > 60) this.peak = 0;
@@ -111,10 +116,11 @@ class Drowned {
   /* it is over: they are left behind, and do not come again */
   end(p) { setFlag(this.o.id + ':quiet'); setFlag(this.o.id + ':up', false); this.mode = 'over'; for (const b of this.list) { b.want = 0; b.wait = R() * 1.6; } say('undead_groan', p.pos, 0.7); G.emit('save'); }
   run(dt, p, d, aboard) {
+    const o = this.o;
     this.ran += dt; const sp = Math.hypot(p.vel.x, p.vel.z), fx = sp > 1 ? p.vel.x / sp : p.fx, fz = sp > 1 ? p.vel.z / sp : p.fz, low = p.pos.y < Swell.at(p.pos.x, p.pos.z) + 1.6, Z = Zones.sea;
     if (!p.grounded && d > 6) p.softFall = true;
-    if ((aboard && p.grounded) || (p.grounded && d > 60 && p.pos.y > Swell.at(p.pos.x, p.pos.z) + 1.2) /* or up on dry rock */ || d > this.o.run) { this.end(p); return; } if (this.list.length < this.o.n) this.make();
-    const swims = p.wet > 0.7 && !p.icy; this.side -= dt; if (p.icy) p.mp = p.mpMax;
+    if ((aboard && p.grounded) || (o.home && p.grounded && p.pos.y > Swell.at(p.pos.x, p.pos.z) + 1.2 && Math.hypot(p.pos.x - o.home.x, p.pos.z - o.home.z) < o.home.r) || d > this.o.run) { this.end(p); return; } if (this.list.length < this.o.n) this.make();
+    const swims = p.wet > 0.7 && !p.icy; this.lag = swims ? 1 : sp < RUN.safe && p.grounded ? (this.lag || 0) + dt : 0; /* (a turn or a landing is not a stop) */ this.side -= dt; if (p.icy) p.mp = p.mpMax;
     const clear = (x, z) => !Z.blocked(x, -0.3, z, 0.5);
     for (const b of this.list) {
       const ox = b.x - p.pos.x, oz = b.z - p.pos.z, along = ox * fx + oz * fz, off = Math.hypot(ox, oz);
@@ -128,7 +134,7 @@ class Drowned {
       b.up = clamp(b.up + dt * (b.want ? b.pace : -2.4), 0, 1);
       if ((swims || sp < 4) && low) { const a = b.i * 2.39996, tx = p.pos.x + Math.cos(a) * (0.95 + (b.i % 3) * 0.55) - b.x, tz = p.pos.z + Math.sin(a) * (0.95 + (b.i % 3) * 0.55) - b.z, l = Math.hypot(tx, tz), m = Math.min(l, 3.4 * dt); if (l > 0.05) { b.x += tx / l * m; b.z += tz / l * m; } /* all round, not on one spot */ }
       else if (b.stay < 2 && b.up > 0.3) { b.x += fx * 3.2 * dt; b.z += fz * 3.2 * dt; }   /* they throw themselves after you */
-      if (b.up > 0.55 && low && off < HANDS.reach && G.t - this.had > RUN.grace && this.ran > 1) { this.grip(p, swims ? HANDS.harm : RUN.harm, swims && d > HANDS.wall ? 0 : RUN.leaves, b); if (!p.dead) { p.vel.x *= RUN.slow; p.vel.z *= RUN.slow; } }
+      if (b.up > 0.55 && low && this.lag > 0.7 && off < HANDS.reach && G.t - this.had > RUN.grace && this.ran > 1) { this.grip(p, swims ? HANDS.harm : RUN.harm, swims && d > HANDS.wall ? 0 : RUN.leaves, b); if (!p.dead) { p.vel.x *= RUN.slow; p.vel.z *= RUN.slow; } }
       pose(b, dt, p.pos, true); place(b, true, dt);
     }
     this.cry -= dt; if (this.cry <= 0) { this.cry = 0.7 + Math.random() * 0.8; say('undead_groan', _v.set(p.pos.x - fx * 5, p.pos.y, p.pos.z - fz * 5), 0.75); }
@@ -142,6 +148,29 @@ class Drowned {
       if (on && b.up > 0.5 && off > 0.8) { const m = STRAY.swim * dt, nx = b.x + ox / off * m, nz = b.z + oz / off * m; if (Math.hypot(nx - b.home[0], nz - b.home[1]) < STRAY.leash || nx * hx + nz * hz < b.x * hx + b.z * hz) { b.x = nx; b.z = nz; } }
       if (on && b.up > 0.6 && off < HANDS.reach && G.t - this.had > HANDS.every * 1.6 && !p.rapt) this.grip(p, STRAY.harm, HANDS.near, b); pose(b, dt, p.pos, on); place(b, false, dt);
     }
+  }
+  /* those who stand on the straight way. Three bodies, each held in one shape and drawn wherever one of them is; what moves is the whole of it, on the water */
+  bodies() {
+    const N = 3, L = this.host = this.o.host.map(([x, z], i) => ({ x, z, hx: x, hz: z, up: 0, at: R(), ph: R() * 20, yaw: 0, m: i % N, low: R() * 0.3 })), e = { x: 0, y: 9, z: -9 }; this.hosts = [];
+    for (let n = 0; n < N; n++) {
+      const b = this.body([0, 5, 7][n], [0, 0]), r = b.rig; b.yaw = 0; b.ph = 3 + n * 2.1; pose(b, 0, e, n === 1); r.root.position.set(0, 0, 0); r.root.rotation.y = 0; r.root.updateMatrixWorld(true); r.farMesh.skeleton.update();
+      const g = r.farMesh.geometry.clone(), P = g.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < P.count; i++) { r.farMesh.getVertexPosition(i, v); P.setXYZ(i, v.x, v.y, v.z); } g.deleteAttribute('skinIndex'); g.deleteAttribute('skinWeight'); g.computeVertexNormals();
+      this.farTris = g.index ? g.index.count / 3 : P.count / 3; this.group.remove(r.root); const m = new THREE.InstancedMesh(g, r.farMesh.material, L.filter((q) => q.m === n).length); m.frustumCulled = false; m.name = 'sea:dead:host'; m.visible = false; this.group.add(m); this.hosts.push(m);
+    }
+    /* the water broken white round each: what they are counted by from the top of a tower */
+    { const g = new THREE.PlaneGeometry(3, 3); g.rotateX(-Math.PI / 2); const m = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uTime: U.uTime, uNight: U.uNight, noiseTex: U.noiseTex }, vertexShader: 'varying vec2 vQ; varying vec2 vP; void main() { vQ = position.xz / 1.5; vec4 w = instanceMatrix * vec4(position, 1.0); vP = w.xz; gl_Position = projectionMatrix * modelViewMatrix * w; }',
+      fragmentShader: 'uniform float uTime, uNight; uniform sampler2D noiseTex; varying vec2 vQ; varying vec2 vP; void main() { float d = min(length(vQ), 1.0), n = texture2D(noiseTex, vP * 0.33 + uTime * 0.03).r, k = texture2D(noiseTex, vP * 1.1 - uTime * 0.04).g; float a = smoothstep(0.42, 0.75, 0.55 * n + 0.35 * k + 0.4 * (1.0 - d)) * (1.0 - smoothstep(0.3, 1.0, d + 0.5 * (n - 0.5))); gl_FragColor = vec4(vec3(0.86, 0.94, 0.96) * mix(1.0, 0.2, uNight), a * 0.8); }' }), L.length); m.frustumCulled = false; m.visible = false; m.renderOrder = 7; m.name = 'sea:dead:white'; this.group.add(m); this.white = m; this.hosts.push(m); }
+  }
+  crowd(dt, p) {
+    if (!this.o.host || (this.peak <= 0 && !this.host)) return; if (!this.host) this.bodies(); const on = !this.quiet(), run = this.mode === 'run', low = p.pos.y < Swell.at(p.pos.x, p.pos.z) + 1.6, k = [0, 0, 0]; let any = false, w = 0;
+    for (const h of this.host) {
+      h.up = clamp(h.up + dt * (on && this.peak > 0.12 + h.at * 0.75 ? 0.5 : -0.38), 0, 1); h.ph += dt; if (!h.up) { h.x = h.hx; h.z = h.hz; } else any = true;
+      const dx = p.pos.x - h.x, dz = p.pos.z - h.z, off = Math.hypot(dx, dz); h.yaw = Math.atan2(-dx, -dz);
+      if (run && on && low && off < CROWD.near && off > 0.7) { const m = CROWD.swim * dt, nx = h.x + dx / off * m, nz = h.z + dz / off * m; if (Math.hypot(nx - h.hx, nz - h.hz) < CROWD.leash) { h.x = nx; h.z = nz; } }
+      if (run && on && low && h.up > 0.6 && off < HANDS.reach + 0.2 && G.t - this.had > CROWD.every && !p.rapt) { this.grip(p, CROWD.harm, RUN.leaves, h); if (!p.dead) { p.vel.x *= RUN.slow; p.vel.z *= RUN.slow; } }
+      if (G.noDraw) continue; const y = Swell.at(h.x, h.z), M = this.hosts[h.m]; _q.setFromEuler(_e.set(0.1 * Math.sin(h.ph * 1.1), h.yaw + 0.25 * Math.sin(h.ph * 0.7), 0.14 * Math.sin(h.ph * 0.9 + 1), 'YXZ')); _v.set(h.x, lerp(y - 3.3, y - 1.12 - h.low + 0.12 * Math.sin(h.ph * 1.6), smooth(0, 1, h.up)), h.z); M.setMatrixAt(k[h.m]++, _m.compose(_v, _q, _one)); _m.makeScale(h.up, 1, h.up); _m.setPosition(h.x, y + 0.06, h.z); this.white.setMatrixAt(w++, _m); if (h.up > 0.5 && off < 34 && Math.random() < dt * 2) ring(h.x, h.z, 0.4, 5);
+    }
+    for (const m of this.hosts) { m.visible = any; m.instanceMatrix.needsUpdate = true; }
   }
   /* they go down, each in its own time, looking after you */
   sink(dt, p) { for (const b of this.list) { if (b.up <= 0 && !b.rig.root.visible) continue; b.want = 0; if (b.wait > 0) b.wait -= dt; else { const was = b.up; b.up = Math.max(0, b.up - dt * 0.38); if (was > 0.3 && b.up <= 0.3) ring(b.x, b.z, 0.9); } pose(b, dt, p.pos, false); place(b, false, dt); } }

@@ -43,7 +43,7 @@ export const SkateIce = {
     if (G.zone !== 'sea') { this.clear(); return; } for (const q of T) q.t += dt; while (T.length && T[T.length - 1].t > ICE.life) T.pop();
     if (on) {
       const v = Math.hypot(p.vel.x, p.vel.z), ux = v > 0.4 ? p.vel.x / v : p.fx, uz = v > 0.4 ? p.vel.z / v : p.fz, x = p.pos.x + Swell.ox + ux * ICE.ahead, z = p.pos.z + Swell.oz + uz * ICE.ahead;
-      const mark = (t, k) => ({ x, z, ux, uz, t, k, s: this.s }); if (!T.length || T[0].k === 0) { T.unshift(mark(0, 0), { ...mark(0, 1), x: x - ux * 1.5, z: z - uz * 1.5, s: this.s - 1.5 }); }
+      const mark = (t, k) => ({ x, z, ux, uz, t, k, s: this.s }); if (T.length === 1) T.length = 0;   /* (the last scrap of an old one: there is nothing to go on from) */ if (!T.length || T[0].k === 0) { T.unshift(mark(0, 0), { ...mark(0, 1), x: x - ux * 1.5, z: z - uz * 1.5, s: this.s - 1.5 }); }
       const h = T[0], n = T[1], d = Math.hypot(x - n.x, z - n.z); Object.assign(h, { x, z, ux, uz, t: 0, k: 1, s: n.s + d }); this.s = h.s; if (d > ICE.every) { T.unshift({ ...h }); if (T.length > ICE.most) T.pop(); } if (v < 1) for (let i = 1; i < 5 && T[i]; i++) T[i].t = Math.min(T[i].t, 0.25);   /* (stood still on, it holds) */
     } else if (T.length && T[0].k) T.unshift({ ...T[0], k: 0 });
     this.mesh.visible = T.length > 1; if (!this.mesh.visible) return; const P = this.g.attributes.position, F = this.g.attributes.aIce; if (this.s > 4000) { for (const q of T) q.s -= 4000; this.s -= 4000; }
