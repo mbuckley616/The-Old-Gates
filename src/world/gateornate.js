@@ -19,7 +19,7 @@ import { CARVED, CELLS, OLDGATE, gateRoom, ornateWith } from './oldgate.js';
 import { CODE_U, CUT, FLOW, SKY, Code, bead, rod, sweep, windStone } from './gatecut.js';
 
 const TAU = Math.PI * 2, FL = OLDGATE.floor, TOP = OLDGATE.top, CX = 52, ZS = -56, ZN = -196, V1 = 12, V3 = 26;
-const PALE = 0x92938f, BONE = 0xa9a69c, MID = 0x747880, DEEP = 0x3b404a, WALL = 0x565c68;
+const PALE = 0x92938f, BONE = 0xa9a69c, MID = 0x7c7d80, DEEP = 0x474a52, WALL = 0x66686e;
 const lerp = (a, b, t) => a + (b - a) * t, sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, frac = (v) => v - Math.floor(v), roll = (n) => frac(Math.sin(n * 127.1 + 3.7) * 43758.5453);
 /* the vault: how high it is over a place. It springs from the walls' heads and is 17 m higher along its middle (a body is held under `TOP`, as ever) */
 const vault = (x) => TOP + 17 * Math.pow(Math.max(0, 1 - Math.pow(Math.min(1, Math.abs(x) / CX), 2.6)), 0.7);
@@ -34,9 +34,25 @@ function stream(x, z, base, round, step, keep, most = 200) {
   return P;
 }
 
+/* a blind arch: how wide it is a share h of the way up its head. Three heads: a round one, a point, and one that turns outward again before it closes */
+const HEADS = [(h) => Math.pow(Math.max(0, 1 - h * h), 0.42), (h) => Math.pow(Math.max(0, 1 - h), 0.62) * (1 + 0.35 * h * (1 - h)), (h) => (h < 0.62 ? Math.sqrt(Math.max(0, 1 - Math.pow(h / 0.74, 2) * 0.86)) : 0.627 * Math.pow(Math.max(0, (1 - h) / 0.38), 1.7) + 0.0)];
+/* the arch itself, and what is cut in it: `F(u, y)` its face, `w` half its width, b its foot, sp where its head springs, y its top.
+   how 0: bars that split and split again; 1: wheels of blocks that do not touch, one within another, over a harp; 2: a harp, whose strings gather; 3: left bare for the writing */
+function blind(M, F, n, w, b, sp, y, head, how, tone, bold = 1) {
+  const H = HEADS[head], hx = (q) => (q <= sp ? w : w * H((q - sp) / (y - sp))), N = 8, o = { tone: () => tone }, A = [F(-w, b), ...path(N, (t) => F(-hx(lerp(sp, y, Math.sin(t * Math.PI / 2))), lerp(sp, y, Math.sin(t * Math.PI / 2)))), ...path(N, (t) => F(hx(lerp(sp, y, Math.cos(t * Math.PI / 2))), lerp(sp, y, Math.cos(t * Math.PI / 2)))).slice(1), F(w, b)];
+  sweep(M, A, n, [[-0.2, 0, 0.4], [-0.19, 0.2], [-0.08, 0.27], [0.0, 0.12, 0.4], [0.08, 0.17], [0.15, 0.13], [0.17, 0, 0.4]].map(([p, q, k]) => [p * bold, q, k]), PALE, o);
+  const bar = [[-0.07, 0, 0.4], [-0.03, 0.13], [0.03, 0.13], [0.07, 0, 0.4]].map(([p, q, k]) => [p * bold, q, k]), line = (P) => { if (P.length > 1) sweep(M, P, n, bar, PALE, o); }, clip = (m, f) => { let run = []; for (let i = 0; i <= m; i++) { const [u, q] = f(i / m); if (Math.abs(u) < hx(q) && q >= b && q <= y) run.push(F(u, q)); else { line(run); run = []; } } line(run); };
+  const ring = (cy, r, k, p) => { for (let i = 0; i < k; i++) { const a0 = (i + 0.09) / k * TAU + p, a1 = (i + 0.91) / k * TAU + p; sweep(M, path(3, (t) => { const a = lerp(a0, a1, t); return F(Math.cos(a) * r, cy + Math.sin(a) * r); }), n, [[-0.1, 0, 0.4], [-0.085, 0.15], [0.085, 0.15], [0.1, 0, 0.4]].map(([c, d, e]) => [c * bold, d, e]), BONE, { ...o, ends: true }); } };
+  const harp = (y0, y1, k, tight) => { for (let i = 0; i < k; i++) { const u = ((i + 0.5) / k * 2 - 1) * w * 0.86; clip(12, (t) => [u * lerp(1, tight, sm(0.25, 1, t)), lerp(y0, y1, t)]); } };
+  if (how === 0) { const g = w * 2 / 3, s0 = lerp(b, sp, 0.52), L = g * 1.7; for (const m of [-1, 1]) line([F(m * g / 2, b), F(m * g / 2, s0)]); for (const m of [-1.5, -0.5, 0.5, 1.5]) for (const d of [-1, 1]) clip(26, (t) => { const q = lerp(s0, y, t), v = (q - s0) / L, k = Math.floor(v), f = v - k, e = f - Math.sin(f * TAU) / TAU; return [m * g + d * g / 2 * (k % 2 ? 1 - e : e), q]; }); }
+  else if (how === 1) { const r = Math.min(w * 0.72, (y - b) * 0.24), cy = sp + (y - sp) * 0.1 - r * 0.2; ring(cy, r, 7, 0.2); ring(cy, r * 0.62, 5, 0.9); ring(cy, r * 0.26, 3, 0); line(path(3, (t) => F(lerp(-w, w, t), cy - r - 0.35))); harp(b, cy - r - 0.35, 5, 1); }
+  else if (how === 2) harp(b, y, 7, 0.06);
+}
+
 const COST = {};
 function raise(group, hall) {
   const t0 = performance.now(), Z = Zones.gate, M = new Mesher(3831), W = glowMesher(3832), C = new Code(); M.at(0, 0, 0);
+  const mark = (id) => { COST[id] = [Math.round(M._at / 33), Math.round(performance.now() - t0)]; };
   hall.material = windStone(); { const r = group.getObjectByName('gate:wind-rings'); if (r) r.material = windStone(); }
 
   // ---- the ribs up the walls: a cluster of shafts to 24 m over the ledge, and there it splits, and splits again
@@ -101,9 +117,8 @@ function raise(group, hall) {
     for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { sweep(M, path(2, (t) => at(a * (r - 0.3), b * (r - 0.3), lerp(y0, y1, t))), [c, 0, -s], rod(0.3, 7), BONE, { closed: true, round: true }); for (const [p, q] of [[0.78, 0.12], [0.12, 0.78]]) sweep(M, path(2, (t) => at(a * (r - p), b * (r - q), lerp(y0, y1, t))), [c, 0, -s], rod(0.13, 5), PALE, { closed: true, round: true }); }
     const n = Math.max(1, Math.round((y1 - y0) / 8.5)), H = (y1 - y0) / n; M.ink(BONE, CUT, 0.05); for (let i = 0; i <= n; i++) { const y = Math.min(y1 - 0.2, Math.max(y0 + 0.2, y0 + H * i)); M.box(x, y, z, r + 0.05, 0.13, r + 0.05, yaw, 0.7).box(x, y + 0.26, z, r - 0.04, 0.07, r - 0.04, yaw, 0.8); }
     for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a), F = (u, y, d) => at(ca * (rc + d) - sa * u, sa * (rc + d) + ca * u, y), nn = at(ca, sa, 0), nv = [nn[0] - x, 0, nn[2] - z], w = r - 1.0; if (w < 0.35) { C.list((q, e) => F(-e * 0.4, y1 - 0.7 - q, 0.03), 0, y1 - y0 - 1.2, 0.4, 0.34, 1, { step: 60 }); continue; }
-      for (let i = 0; i < n; i++) { const b0 = y0 + H * i + 0.5, b1 = b0 + H - 1.1, sp = b1 - w * 1.5; if (sp < b0 + 0.5) continue; const L = [...path(2, (t) => F(-w, lerp(b0, sp, t), 0)), ...path(6, (t) => F(-w * Math.cos(t * Math.PI / 2) ** 0.8, sp + (b1 - sp) * Math.sin(t * Math.PI / 2), 0)).slice(1)], Rr = path(6, (t) => F(w * Math.sin(t * Math.PI / 2) ** 0.8, sp + (b1 - sp) * Math.cos(t * Math.PI / 2), 0)).slice(1); sweep(M, [...L, ...Rr, F(w, b0, 0)], nv, bead(0.12, 0.26, 4), BONE);
-        if ((i + k) % 2 === 0 || o.all) C.list((q, e) => F(-e * (w - 0.2), sp - 0.1 - q, 0.03), 0, sp - b0 - 0.2, w - 0.2, w > 1.4 ? 0.42 : 0.34, 1, { step: 60 });
-        else for (const e of [-1, 0, 1]) sweep(M, path(8, (t) => F(e * w * 0.5 + Math.sin(t * TAU) * w * 0.16, lerp(b0 + 0.1, sp + (e ? 0 : w * 0.7), t), 0)), nv, bead(0.07, 0.16, 3), PALE); } }
+      for (let i = 0; i < n; i++) { const b0 = y0 + H * i + 0.5, b1 = b0 + H - 1.1, sp = b1 - w * 1.5; if (sp < b0 + 0.5) continue; const say = (i + k) % 3 === 0 || o.all; blind(M, (u, y) => F(u, y, 0), nv, w, b0, sp, b1, (i + k) % 3, say ? 3 : [0, 2, 1][(i * 2 + k) % 3], 1, 0.75);
+        if (say) C.list((q, e) => F(-e * (w - 0.2), sp - 0.1 - q, 0.03), 0, sp - b0 - 0.2, w - 0.2, w > 1.4 ? 0.42 : 0.34, 1, { step: 60 }); } }
   };
   /* an open crown: the ribs of a point that has no stone in it, with the light it is there to hold */
   const crown = (x, z, r, y, h, yaw) => { for (let k = 0; k < 7; k++) { const a = yaw + k / 7 * TAU; sweep(M, path(8, (t) => { const q = r * Math.cos(t * Math.PI / 2) ** 0.7, b = a + t * 0.9; return [x + Math.cos(b) * q, y + h * t, z + Math.sin(b) * q]; }), [Math.cos(a), 0, Math.sin(a)], rod(0.13, 5), BONE, { closed: true, round: true, k: (t) => 1.2 - 0.8 * t }); } W.glow(1.1).drum(x, y + h * 0.3, z, 0.02, 0.24, 0.4, 6, false).drum(x, y + h * 0.3 + 0.4, z, 0.24, 0.02, 0.4, 6, false); };
@@ -151,9 +166,9 @@ function raise(group, hall) {
       for (let i = 0; i < n; i++) { const u = u0 + du * (i + 0.5), top = Math.min(ya + (yb - ya) * i / n, ya + (yb - ya) * (i + 1) / n) - 1.75;
         for (let k = 0, y = top; k < 6; k++) { const H = Math.min(k % 2 ? 7.2 : 9.6, y - FL - 0.4); if (H < 2.6) break; const b0 = y - H, sp = y - Math.min(w * 1.8, H * 0.45); num++;
           M.ink(DEEP, SURF.stone, 0.05); const q = [F0(u - w, b0, 0.02), F0(u + w, b0, 0.02), F0(u + w, sp, 0.02), F0(u - w, sp, 0.02)]; if (axis === 'z' ? o > 0 : o < 0) M.quad(...q, 0.8, 0.8, 0.5, 0.5); else M.quad(q[1], q[0], q[3], q[2], 0.8, 0.8, 0.5, 0.5);
-          const A = [F0(u - w, b0), F0(u - w, sp), ...path(5, (t) => F0(u - w * Math.cos(t * Math.PI / 2) ** 0.8, sp + (y - sp) * Math.sin(t * Math.PI / 2))).slice(1), ...path(5, (t) => F0(u + w * Math.sin(t * Math.PI / 2) ** 0.8, sp + (y - sp) * Math.cos(t * Math.PI / 2))).slice(1), F0(u + w, b0)]; sweep(M, A, F0.n, bead(0.17, 0.24, 4), PALE, { tone: () => shade(y) });
-          if (num % 3 === 0) C.list((s, v) => F0(u + e * v * (w - 0.25), sp - 0.1 - s, 0.05), 0, sp - b0 - 0.2, w - 0.25, 0.44, 0.9, { step: 40 });
-          else for (const g of [-0.36, 0.36]) sweep(M, path(7, (t) => F0(u + w * g * (1 - 0.8 * sm(0.55, 1, t)) + Math.sin(t * TAU * (1 + num % 2)) * w * 0.1, lerp(b0, y - 0.5, t))), F0.n, bead(0.07, 0.16, 3), PALE, { tone: () => shade(y) * 0.9 });
+          const how = k === 0 ? (i % 4 === 1 ? 3 : 0) : k % 2 ? (i % 5 === 2 ? 0 : 1) : (i % 3 === 0 ? 3 : 2); blind(M, F0, F0.n, w, b0, sp, y, k === 0 ? 1 : k % 2 ? 0 : 2, how, shade(y));
+          if (how === 3) C.list((s, v) => F0(u + e * v * (w - 0.25), sp - 0.1 - s, 0.05), 0, sp - b0 - 0.2, w - 0.25, 0.44, 1, { step: 40 });
+          if (ya === yb && !i) { sweep(M, [F0(u0, b0 - 0.36), F0(u1, b0 - 0.36)], F0.n, [[-0.3, 0, 0.4], [-0.28, 0.3], [-0.12, 0.42], [-0.04, 0.22, 0.6], [0.16, 0.22, 0.6], [0.22, 0.34], [0.3, 0, 0.4]], BONE, { tone: () => shade(b0) }); C.run((s, v) => F0(u0 + (e > 0 === u1 > u0 ? s : Math.abs(u1 - u0) - s) * Math.sign(u1 - u0), b0 - 0.3 + v * 0.1, 0.235), 0, Math.abs(u1 - u0), 0.1, 0.2, 1, { step: 60 }); }
           y = b0 - 0.7; } } }
     mark('flanks'); }
 

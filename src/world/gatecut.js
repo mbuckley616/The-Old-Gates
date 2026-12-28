@@ -47,7 +47,7 @@ export function windStone() {
       vec3 nn = normalize(vWN), wp = vOP; float id = vSf, up = abs(nn.y); kH = 0.0; kEm = vec3(0.0);
       vec2 uv = up > 0.6 ? wp.xz : (abs(nn.x) > abs(nn.z) ? wp.zy : wp.xy); vec3 V = normalize(vWPos - cameraPosition);
       float n1 = texture2D(noiseTex, uv * 0.045).r, n2 = texture2D(noiseTex, uv * 0.23).g, n3 = texture2D(noiseTex, uv * 1.1).b, aa = max(fwidth(uv.x), fwidth(uv.y)), fine = 1.0 - smoothstep(0.03, 0.16, aa);
-      vec3 pale = diffuseColor.rgb * vec3(2.05, 1.98, 1.86);
+      vec3 pale = diffuseColor.rgb * vec3(2.2, 2.08, 1.9);
       if (id > 21.5 || (id > 9.5 && id < 10.5)) {   /* an opening */
         kEm = mix(openSky(up > 0.6 ? uv : uv, V), vec3(0.32, 0.2, 0.5), uCorrupt * 0.7) * (id > 21.5 ? diffuseColor.r : 1.0); diffuseColor.rgb = vec3(0.0);
       } else if (id > 8.5 && id < 9.5) { kEm = mix(vec3(1.0, 0.42, 0.08), vec3(0.6, 0.35, 1.0), uCorrupt) * (1.6 + 0.8 * sin(uTime * 9.0 + wp.x * 3.0) * n3); diffuseColor.rgb *= 0.3; }
@@ -58,7 +58,7 @@ export function windStone() {
         if (id < 19.5) {
           bool floor_ = up > 0.6; vec2 sz = floor_ ? vec2(2.4, 2.4) : vec2(2.7, 1.25);
           vec2 q = uv / sz; float row = floor(q.y); q.x += floor_ ? mod(row, 2.0) * 0.5 : texture2D(noiseTex, vec2(row * 0.0137 + 0.11, 0.21)).a * 3.0; vec2 f = fract(q), cell = floor(q);
-          vec4 t = texture2D(noiseTex, cell * 0.0731 + 0.37); vec2 e = min(f, 1.0 - f) * sz; float d = min(e.x, e.y) + (n3 - 0.5) * 0.03, a = aa * 1.2;
+          vec4 t = texture2D(noiseTex, cell * 0.0731 + 0.37); vec2 e = min(f, 1.0 - f) * sz; float d = min(e.x, e.y) + (n3 - 0.5) * 0.03, a = aa * 1.2; if (floor_) st *= 1.32;
           joint = worn(d - 0.02, 0.06, a); st *= (0.8 + 0.34 * t.a); kH = 0.045 * joint * fine; deep = 1.0 - worn(d - 0.012, 0.02, a);
           if (floor_) {
             /* a flag is plain, or combed by the air one way or another, or has a whorl in it */
@@ -74,7 +74,7 @@ export function windStone() {
             float ridge = mix(0.55, smoothstep(0.08, 0.75, g), seen); kH = mix(kH, 0.12 * ridge * seen + 0.02 * joint * fine, band); st *= mix(1.0, 0.5 + 0.62 * ridge, band); deep *= 1.0 - 0.6 * band;
           }
         } else if (id > 20.5) { float s = uv.x * 0.7 + 1.6 * (n1 - 0.5); st *= 0.9 + 0.2 * smoothstep(0.2, 0.8, abs(fract(s * 1.6) - 0.5) * 2.0); }
-        st *= (0.86 + 0.2 * n3) * (0.86 + 0.26 * n1); kH += 0.012 * n3 * fine;
+        st *= (0.86 + 0.2 * n3) * (0.86 + 0.26 * n1); kH += 0.004 * n3 * fine;
         st *= mix(1.0, 0.3, deep); float streak = up > 0.6 ? 0.6 : texture2D(noiseTex, vec2(uv.x * 0.4, uv.y * 0.013)).r; st *= 0.76 + 0.4 * streak;
         st = mix(st, st * vec3(1.2, 1.2, 1.1) + 0.02, smoothstep(0.7, 0.84, n2 + 0.2 * n3 - 0.05) * 0.4);
         /* the day, where it lies */
@@ -147,17 +147,18 @@ float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33
 /* one sign in its cell: a stem, and bars off it at three heights, by its number. How far inside a stroke, 0 to 1 */
 float sign_(vec2 f, float n, float e){
   float h1 = hash(vec2(n, 3.0)), h2 = hash(vec2(n, 11.0)), h3 = hash(vec2(n, 23.0)), h4 = hash(vec2(n, 41.0)), x0 = h1 < 0.4 ? 0.5 : h1 < 0.72 ? 0.27 : 0.73, t = 0.085, k = 0.0;
-  vec2 g = vec2(f.x, f.y); float box = smoothstep(0.1 - e, 0.1 + e, f.y) * smoothstep(0.9 + e, 0.9 - e, f.y);
-  float stem = smoothstep(t + e, t - e, abs(g.x - x0)) * box; if (h4 > 0.86) stem *= step(0.52, f.y);
-  k = stem;
-  for (int i = 0; i < 3; i++) { float fi = float(i), hb = hash(vec2(n, 60.0 + fi)), y = 0.82 - 0.32 * fi, l = hb < 0.3 ? 0.0 : 0.24 + 0.24 * hash(vec2(n, 80.0 + fi)), sd = h1 < 0.4 ? (hash(vec2(n, 90.0 + fi)) < 0.5 ? -1.0 : 1.0) : h1 < 0.72 ? 1.0 : -1.0;
-    float dx = (g.x - x0) * sd; k = max(k, step(0.01, l) * smoothstep(-e, e, dx + t) * smoothstep(l + e, l - e, dx) * smoothstep(t + e, t - e, abs(f.y - y))); }
-  if (h2 > 0.78) k = max(k * step(0.0, h3), smoothstep(t * 1.2 + e, t * 1.2 - e, abs(length((f - vec2(x0, 0.5)) * vec2(0.8, 1.0)) - 0.2)));
+  /* the stem is a reed, bowed by a wind; its bars bend with it, and half of them do not touch it */
+  float bow = (h3 - 0.5) * 0.34, bx = bow * (4.0 * (f.y - 0.5) * (f.y - 0.5) - 0.5), box = smoothstep(0.08 - e, 0.08 + e, f.y) * smoothstep(0.92 + e, 0.92 - e, f.y);
+  float gx = f.x - x0 - bx, stem = smoothstep(t + e, t - e, abs(gx)) * box; if (h4 > 0.8) stem *= smoothstep(0.42 - e, 0.42 + e, f.y); else if (h4 < 0.2) stem *= smoothstep(0.6 + e, 0.6 - e, f.y);
+  k = stem; float had = 0.0;
+  for (int i = 0; i < 3; i++) { float fi = float(i), hb = hash(vec2(n, 60.0 + fi)), y = 0.8 - 0.3 * fi, l = hb < 0.34 || had > 1.5 ? 0.0 : 0.22 + 0.24 * hash(vec2(n, 80.0 + fi)), sd = h1 < 0.4 ? (hash(vec2(n, 90.0 + fi)) < 0.5 ? -1.0 : 1.0) : h1 < 0.72 ? 1.0 : -1.0, free = step(0.5, hash(vec2(n, 70.0 + fi))) * 0.19;
+    had += step(0.01, l); float dx = gx * sd, yb = y + (0.5 - h3) * 0.5 * dx + 0.55 * dx * dx * (hb > 0.66 ? 1.0 : -1.0); k = max(k, step(0.01, l) * smoothstep(-e, e, dx + t - free) * smoothstep(l + 0.04 + e, l + 0.04 - e, dx) * smoothstep(t + e, t - e, abs(f.y - yb))); }
+  if (h2 > 0.72) k = max(k, smoothstep(0.1 + e, 0.1 - e, length((f - vec2(x0 + (x0 > 0.6 ? -0.36 : 0.36), h3 > 0.5 ? 0.2 : 0.5)) * vec2(0.8, 1.0))));   /* a seed, let go */
   return k;
 }
 /* what stands at a column of a line: x how much ink, y whether the line reaches so far */
 vec2 ink_(float ln, float col, vec2 f, float cols, float e, float far){
-  float seed = vQ.y, blk = floor(ln / 7.0), in_ = mod(ln, 7.0), hb = hash(vec2(blk, seed + 1.0)), hl = hash(vec2(ln, seed + 2.0));
+  float seed = floor(vQ.y + 0.5), blk = floor(ln / 7.0), in_ = mod(ln, 7.0), hb = hash(vec2(blk, seed + 1.0)), hl = hash(vec2(ln, seed + 2.0));
   /* a block of lines: its head stands out, what follows is set in, once or twice, and the last comes back */
   float dent = floor(hb * 2.0) * 2.0 + (in_ < 0.5 ? 0.0 : in_ < 5.5 ? 2.0 + 2.0 * step(0.55, hash(vec2(floor(in_ * 0.5), blk + seed))) : 0.0); dent = min(dent, floor(cols * 0.4));
   float len = dent + 2.0 + floor((cols - dent - 1.0) * (0.25 + 0.75 * hl)), blank = in_ > 5.5 ? step(hb, 0.62) : step(hl, 0.06);
@@ -167,11 +168,11 @@ vec2 ink_(float ln, float col, vec2 f, float cols, float e, float far){
   return vec2(on * mix(sign_(f, n, e), 0.3, far), on);
 }
 void main(){
-  float kind = vQ.z, k = 0.0, a = 0.0, head = 0.0, seed = vQ.y;
+  float kind = vQ.z, k = 0.0, a = 0.0, head = 0.0, seed = floor(vQ.y + 0.5);
   if (kind > 0.5) {
-    float size = vQ.x, cw = size * 0.6, along = vR.x, over = vR.y + vR.z, lnf, cx, cols;
-    if (kind < 1.5) { lnf = along / size; cols = floor(vR.z * 2.0 / cw); cx = (over - (vR.z * 2.0 - cols * cw) * 0.5) / cw; }
-    else { float rows = max(1.0, floor(vR.z * 2.0 / size + 0.5)), page = 26.0; float r = over / (vR.z * 2.0) * rows; cols = page; cx = along / cw; float pg = floor(cx / page); cx -= pg * page; lnf = (rows - 1.0 - floor(r)) + 1.0 - fract(r) + pg * 3.0 + seed; }
+    float size = vQ.x, hw = floor(vR.z * 1000.0 + 0.5) / 1000.0, cw = size * 0.6, along = vR.x, over = vR.y + vR.z, lnf, cx, cols;
+    if (kind < 1.5) { lnf = along / size; cols = floor(hw * 2.0 / cw + 0.001); cx = (over - (hw * 2.0 - cols * cw) * 0.5) / cw; }
+    else { float rows = max(1.0, floor(hw * 2.0 / size + 0.5)), page = 26.0; float r = over / (vR.z * 2.0) * rows; cols = page; cx = along / cw; float pg = floor(cx / page); cx -= pg * page; lnf = (rows - 1.0 - floor(r)) + 1.0 - fract(r) + pg * 3.0 + seed; }
     float ln = floor(lnf), fy = fract(lnf), col = floor(cx); vec2 f = vec2(fract(cx), 1.0 - (fy - 0.12) / 0.76); float e = clamp(max(fwidth(cx), fwidth(lnf)) * 0.75, 0.015, 0.45), far = smoothstep(0.22, 0.5, max(fwidth(cx), fwidth(lnf)));
     float inside = step(0.0, cx) * step(cx, cols) * step(0.0, f.y) * step(f.y, 1.0); vec2 q = ink_(ln, col, f, cols, e, far) * inside; k = q.x;
     /* it is cut: the sign's upper edge is in shadow, and its lower catches */
@@ -184,7 +185,7 @@ void main(){
   float wall = smoothstep(40.0, 50.0, abs(vW.x)) * step(vW.y, 70.0), path = mix(164.0 + vW.x + (vW.y - 10.0) * 0.35, vW.x < 0.0 ? vW.y + 46.0 : 282.0 - vW.y, wall), front = (uGlowGust.x + 80.0) / 160.0 * 328.0, d = (path - front) * uGlowGust.w, g = uGlowGust.y * (d > 0.0 ? exp(-d * d / 60.0) : exp(d / 26.0));
   float by = distance(vW, uPlayer + vec3(0.0, 1.0, 0.0)), stir = exp(-by * by / 42.0) * (0.35 + 1.3 * uStirred);
   float end = 0.62 + 0.75 * smoothstep(-70.0, -188.0, vW.z), breath = 0.86 + 0.14 * sin(uTime * 0.6 + vW.x * 0.06 + vW.y * 0.13 + vW.z * 0.045);
-  float str = vR.w * end * breath * (0.42 + 1.1 * head + 2.4 * g + 1.3 * stir);
+  float str = vR.w * end * breath * (0.62 + 1.9 * head + 4.2 * g + 2.0 * stir);
   vec3 col = mix(uCol, vec3(0.62, 0.3, 1.0), uCorrupt) * k * str; col = applyFog(col, vW) - applyFog(vec3(0.0), vW); 
   gl_FragColor = vec4(max(col, 0.0), a * 0.8); }`,
   }));
