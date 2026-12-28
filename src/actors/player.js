@@ -222,7 +222,7 @@ export class Player extends Actor {
     const asked = this.rollAsk >= 0 && this.airT - this.rollAsk <= ROLL_SAVE; this.rollAsk = -1; let rolled = false;
     if (asked && this.mode === 'move' && !this.dead && G.control) { const v = Math.hypot(this.vel.x, this.vel.z); this.roll(v > 1 ? Math.atan2(-this.vel.x, -this.vel.z) : this.yaw); rolled = this.mode === 'roll'; }
     const hard = sp - (rolled ? ROLL_TAKES : 0);
-    if (soft) { if (sp > FALL_FREE) { if (!G.schools || G.schools.earned) G.fx?.ring(this.pos.x, this.pos.y, this.pos.z, 2.2, 0x6fb0ff, 0.5); G.cam.shake(0.3); } }
+    if (soft) { if (sp > FALL_FREE) { if ((!G.schools || G.schools.earned) && !this.water /* (it has a splash of its own: fx/waterform.js) */) G.fx?.ring(this.pos.x, this.pos.y, this.pos.z, 2.2, 0x6fb0ff, 0.5); G.cam.shake(0.3); } }
     else if (hard > FALL_FREE && !this.dead) { this.hp -= (hard - FALL_FREE) * FALL_HURT * (spendWard('fall') ? WARD.fall : 1) /* (a warm Featherfall Cape; Session 3640) */; G.cam.shake(0.5); if (this.hp <= 0) this.onDie(this, 0, 0); }
   }
 
@@ -713,7 +713,7 @@ export class Cam {
     /* the arm starts from the shoulder, and the shoulder stands further out to the side the longer the arm is */
     const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw), zone = Zones[p.zone], oy = this.piv.y, sideOf = (arm) => (0.48 + 0.16 * this.aimK) * Math.min(1, arm / 3 + this.aimK);
     /* a glider is seen from further off, with more of the land in view */
-    const want = (this.want + (bv ? 2.6 : 0) + (t && t.eye ? this.eyeFar || 0 : 0) + (rd ? (rd.far || 0) /* a ship's wheel (game/sail.js; Session 3698) */ + 1.1 + 1.9 * rd.k : 0) + (p.gliding ? 2 : p.missile ? 3.2 : p.leaping ? 2.5 * p.leapK : 1.2 * p.swift)) * (1 - 0.45 * this.aimK);
+    const in_ = this.closer || 0 /* a scene that asks for the view nearer, 0 to 1, and never turned (an old stone's gift: fx/awaken.js; Session 3848) */, want = (lerp(this.want, Math.min(this.want, 2.15), in_) + (bv ? 2.6 : 0) + (t && t.eye ? this.eyeFar || 0 : 0) + (rd ? (rd.far || 0) /* a ship's wheel (game/sail.js; Session 3698) */ + 1.1 + 1.9 * rd.k : 0) + (p.gliding ? 2 : p.missile ? 3.2 : p.leaping ? 2.5 * p.leapK : 1.2 * p.swift)) * (1 - 0.45 * this.aimK);
     const freeAt = (arm) => { const s = sideOf(arm); return Math.max(0.5, zone.ray(this.piv.x + rx * s, oy, this.piv.z + rz * s, dx, dy, dz, want + 0.35, 0.3) - 0.3); };
     /* What is in the way shortens the arm at once. It grows again only if the view from where the shoulder would then
        stand is as clear: beside a post the longer arm put the shoulder behind the post, which shortened it, which
@@ -748,7 +748,7 @@ export class Cam {
     this.at.set(ox - sx - dx * 2, oy - dy * 2 + 0.1 + raised, oz - sz - dz * 2);
     /* the view leans in for the answer to a blow turned */
     /* (`narrow`: a view that is asked to come in close without coming nearer, as the glass asks while a look is chosen) */
-    let fov = 58 - (this.narrow || 0) + (p.sprinting ? 6 : 0) + (p.mode === 'roll' ? 3 : 0) + (p.gliding ? 9 : p.leaping ? 8 * p.leapK : p.mode === 'dive' ? 13 * G.diving.look.spear : 7 * p.swift) - 11 * this.aimK - (p.act && p.act.answer ? 7 : 0) + (rd ? 9 * rd.k : 0);
+    let fov = 58 - (this.narrow || 0) - 10 * in_ + (p.sprinting ? 6 : 0) + (p.mode === 'roll' ? 3 : 0) + (p.gliding ? 9 : p.leaping ? 8 * p.leapK : p.mode === 'dive' ? 13 * G.diving.look.spear : 7 * p.swift) - 11 * this.aimK - (p.act && p.act.answer ? 7 : 0) + (rd ? 9 * rd.k : 0);
     if (this.cut) {
       this.cutK = Math.min(1, this.cutK + dt / (this.cut.ease || 0.8)); const e = this.cutK * this.cutK * (3 - 2 * this.cutK);
       this.pos.lerp(this.cut.pos, e); this.at.lerp(this.cut.at, e); fov = lerp(fov, this.cut.fov || 50, e); this.out = null;

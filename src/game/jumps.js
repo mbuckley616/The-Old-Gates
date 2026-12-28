@@ -51,6 +51,7 @@ import { saveJumps } from './savejumps.js';   /* the saves' page and the challen
 import { stoneJumps } from '../world/oldstones-jumps.js';   /* the old stones (Session 3826), on a line of its own */
 import { actJumps } from './actjumps.js';   /* the first act joined, end to end (Session 3700), on a line of its own */
 import { anew } from './act-one.js';
+import { gradeJumps } from './grades.js';   /* enemies by grade (Session 3852), on a line of its own */
 import { sitterJumps } from './sitterjumps.js';   /* the four by the old stones (Session 3830), on a line of its own */
 import { shipJumps } from './shipjumps.js';   /* a ship to steer (Session 3698), on a line of its own */
 import { burnedJumps } from './burnedjumps.js';   /* the burned village (Session 3687), on a line of its own */
@@ -797,6 +798,9 @@ export const JUMPS = {
     at: facing(...towerAt(TOWER.from.a, TOWER.from.r), TOWER.x, TOWER.z), setup() { seasoned(); } },
   'roundtower-top': { name: 'The round tower, at the breach', what: 'On the last landing of the round tower, twenty metres up, the chest beside you and the breach in the wall open over the meadow. Look down the inside of the tower, then glide out: you have the glide here (hold jump in the air).', hour: 10,
     at: facing(...towerAt(TOWER.a0 + 0.2, 1.9), ...towerAt(TOWER.a0, 6)), setup() { seasoned(); S.c.glide = true; for (let i = 0; i < 3; i++) S.w.dead['roundtower:' + i] = true; } },
+  /* water's dodge as a landing (Session 3850; fx/waterform.js): the same breach, with that move had and no glide, and the way out of it that comes down clear of the tower's fallen blocks */
+  'water-fall': { pitch: 0.5, name: 'Turning to water: a high fall', what: 'On the last landing of the round tower, twenty metres up, facing the open breach in its wall and the meadow under it. You can turn to water here. Run off the edge, and press the dodge on the way down, before you land: you splash into a puddle and rise out of it unhurt. Press nothing, and the fall takes most of your health.', hour: 10,
+    say: 'Run off the edge ahead. On the way down, press Q (B on a pad).', at: [...towerAt(TOWER.a0 + 0.2, 1.9), 1.96], setup() { seasoned(); S.c.moves = ['uisce:dodge']; S.c.moveOn = { dodge: 'uisce' }; for (let i = 0; i < 3; i++) S.w.dead['roundtower:' + i] = true; } },
   /* (Session 3666): on the landing a turn below him, so that nobody need climb from the ground to meet him */
   'roundtower-archer': { name: 'The round tower, one turn below the archer', what: 'Inside the round tower, on the landing one turn below the top, the archer alive over your head and not yet aware of you. Hop the last six steps of the stair up to him. He starts, looses one hurried shot, throws down his bow and pulls a knife; and he will put both hands in your chest and shove you off if you let him. Block or roll the shove; a held blow sends him over instead, and the fall kills him. His chest is beside him, by the wall, and his bow is yours when he falls.', hour: 10,
     say: 'Hop up the last six steps to him. Block or roll his shove. A held blow sends him over the edge.',
@@ -1266,6 +1270,7 @@ export const JUMPS = {
   ...bookJumps({ after, facing }),
   ...stoneJumps({ runner, setFlag, S }),   /* the old stones, asleep, waking and ready to touch (Session 3826) */
   ...actJumps({ before, facing, arrived, seasoned, wake: WAKING, carry, hand, met, grise: GRISE_AT.road, smallGate: RUIN_AT.path }),   /* the first act joined (Session 3700): written in game/actjumps.js */
+  ...gradeJumps({ facing, arrived, carry, hand }),   /* enemies by grade (Session 3852): written in game/grades.js */
   ...sitterJumps({ blooded, facing, cornered: CORNERED }),   /* the four by the old stones (Session 3830): written in game/sitterjumps.js */
   ...shipJumps({ seasoned }),   /* a ship to steer (Session 3698): written in game/shipjumps.js */
   ...burnedJumps(cityward),   /* the burned village (Session 3687): written in game/burnedjumps.js */

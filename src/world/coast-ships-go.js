@@ -33,7 +33,7 @@ export class Round {
 }
 
 export const FLEET = [];
-/* `S`: a ship (coast-ships-hull.js, `make`); `at`: { x, z, yaw } or { round }; `sway`: how much she rocks */
+/* `S`: a ship (shiphull.js, `make`); `at`: { x, z, yaw } or { round }; `sway`: how much she rocks */
 export function moor(S, at, sway = 1) { Object.assign(S, { at, sway, ph: (at.x || 0) * 0.013 + (at.z || 0) * 0.021 + S.H.L, v: 0, x: 0, z: 0, yaw: 0, creak: 2 }); if (at.round && S.deck) S.wake = new Wake((t) => S.H.half(t), S.H.L * 2); set(S, 0, true); if (S.deck) S.deck.lay(); FLEET.push(S); return S; }
 /* her place this moment. The sea is flat and she rocks on it: more on a rough day */
 function set(S, dt, jump) {

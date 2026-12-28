@@ -27,6 +27,8 @@
 .slip.pull u{box-shadow:0 0 0 1px #e8e4d0,0 0 0 2px #000,0 0 10px rgba(240,236,220,.6)}
 .slip span{font-size:15px;color:#e9e2cf;text-shadow:0 1px 3px #000,0 0 8px #000;letter-spacing:.02em}.slip span b{color:#fff}
 .bar.shake{animation:shake .28s}
+.bar.back{animation:back .7s}
+@keyframes back{20%{box-shadow:0 0 14px 4px #8fd6ff;filter:brightness(1.7)}}
 @keyframes pulse{50%{filter:brightness(1.5)}}
 @keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
 .flasks{display:flex;align-items:center;gap:5px;margin-top:5px;font:13px var(--fell);color:#d8c9a0}
@@ -90,6 +92,11 @@
 .foebar s{position:absolute;left:-1px;bottom:9px;height:4px;background:linear-gradient(#d8f6ff,#4fb4e8);text-decoration:none;display:none;box-shadow:0 0 6px rgba(120,210,255,.8)}.foebar.cold s{display:block}.foebar.ice{box-shadow:0 0 0 1px #bfeaff,0 0 10px #6cc8ff}
 .foebar.open{box-shadow:0 0 0 1px #f0d070,0 0 10px #f0c040}
 .foebar.ally i{background:linear-gradient(#7fb4e6,#2f5f96)}
+.grade{position:absolute;left:50%;bottom:calc(100% + 5px*var(--z));transform:translateX(-50%);display:flex;gap:calc(5px*var(--z))}
+.grade b{width:calc(8px*var(--z));height:calc(8px*var(--z));transform:rotate(45deg);background:#e9dcb8;box-shadow:0 0 0 1.5px #0c0a08,0 0 5px rgba(0,0,0,.7)}
+.grade.warm b{background:#e89a34}.grade.red b{background:#e0301c;box-shadow:0 0 0 1.5px #160504,0 0 7px rgba(255,60,30,.75)}
+.foebar.only{background:none;border-color:transparent;box-shadow:none}.foebar.only i,.foebar.only u,.foebar.only s{display:none!important}
+.boss .grade{left:auto;right:0;bottom:auto;top:10px;transform:none;--z:1.15}
 .reticle{position:absolute;left:0;top:0;width:calc(26px*var(--z));height:calc(26px*var(--z));border:1.5px solid rgba(244,232,200,.9);border-radius:50%;box-shadow:0 0 6px rgba(0,0,0,.8),inset 0 0 4px rgba(0,0,0,.6);opacity:0}
 .aimdot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-5px 0 0 -5px;border:2px solid rgba(244,232,200,.95);border-radius:50%;box-shadow:0 0 5px rgba(0,0,0,.9),inset 0 0 2px rgba(0,0,0,.7);opacity:0;transition:opacity .12s}.aimdot.on{opacity:1}
 .eye{position:absolute;left:50%;top:50%;width:34px;height:20px;margin:26px 0 0 -17px;opacity:0;transition:opacity .25s;filter:drop-shadow(0 0 3px rgba(0,0,0,.95))}.eye.on{opacity:.92}
@@ -104,7 +111,7 @@
 
 .nums{position:absolute;inset:0;overflow:hidden}
 .num{position:absolute;left:0;top:0;font:600 calc(21px*var(--z)) var(--body);color:#f6eed8;text-shadow:0 0 3px #000,0 1px 2px #000;opacity:0;will-change:transform}
-.num.crit{font-size:calc(29px*var(--z));color:#ffd24a}.num.hurt{color:#ff6a50}.num.dull{font-size:calc(18px*var(--z));color:#b6b1a4}.num.crit.dull{font-size:calc(22px*var(--z))}.num.keen{font-size:calc(24px*var(--z));color:#fff1b8}.num.crit.keen{font-size:calc(32px*var(--z));color:#ffd24a}
+.num.crit{font-size:calc(29px*var(--z));color:#ffd24a}.num.hurt{color:#ff6a50}.num.back{color:#9adcff}.num.dull{font-size:calc(18px*var(--z));color:#b6b1a4}.num.crit.dull{font-size:calc(22px*var(--z))}.num.keen{font-size:calc(24px*var(--z));color:#fff1b8}.num.crit.keen{font-size:calc(32px*var(--z));color:#ffd24a}
 
 /* the page of a talk is as wide and as tall as its words, and never over 46 parts in a hundred of the height: the face is over it (game/talkview.js; Session 3806).
    Past that the answers scroll within it, and the words too where they alone would fill it. The name and what one is stand on one line */
