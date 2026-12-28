@@ -10,6 +10,7 @@ import { REGIONS, loadRegion, regionOf, wayAt, nearing, landing, edgeWind } from
 import { whenFar } from '../world/far.js'; import { LATE, whenLate } from './late.js';
 import { Mesher, SURF } from '../world/kit.js';
 import { S, ITEMS, CARVED, newGame, recalc, give, take, count, earn, rarity, flag, setFlag, perk, gain, takeLevel, dateLine, cool, rekindle, cure, setWait } from './state.js';
+import { aimFrom, markFrom } from '../actors/sightline.js';
 import { Talk, SPELLS, setStage, stage, wireQuests } from './quests.js';
 import { strike } from './combat.js';
 import { HELD } from './moves.js';
@@ -372,16 +373,6 @@ export function respawn() {
 }
 
 // ---- beginning, and taking up again
-// the point the camera is looking at: the first body or wall along its line, past the archer, or seventy metres out
-function aimPoint(out) {
-  const c = G.cam.c, o = c.position, d = c.getWorldDirection(new V3()), zone = Zones[G.zone], p = G.player; let at = 70;
-  for (let t = Math.hypot(o.x - p.pos.x, o.z - p.pos.z) + 0.7; t < 70; t += 0.4) {
-    const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t; let met = zone.blocked(x, y, z, 0.05);
-    for (const f of G.foes) { if (met) break; if (f.dead || f.zone !== G.zone) continue; const dx = f.pos.x - x, dz = f.pos.z - z; met = f.within ? f.within(x, y, z, 0.1) : dx * dx + dz * dz < (f.radius + 0.2) ** 2 && y > f.pos.y - 0.1 && y < f.pos.y + f.height + 0.15; }
-    if (met) { at = t; break; }
-  }
-  return out.set(o.x + d.x * at, o.y + d.y * at, o.z + d.z * at);
-}
 function syncSpell() { const sp = SPELLS[S.c.spell]; G.player.spell = sp ? { ...sp, cost: sp.cost * (perk('arcana', 25) ? 0.8 : 1) } : null; G.player.mpRegen = perk('arcana', 100) ? 2.4 : 1.2; G.player.mpMod = perk('arcana', 25) ? 0.8 : 1; }
 function apply() {
   const p = G.player; Shots.clear();
@@ -429,7 +420,9 @@ export function startNew(make) {
   /* a world has a number of its own, rolled once as it begins and kept in its row (`S.w.seed`; Session 3435): what differs
      from one telling to the next is read off it (game/mimics.js). A jump-in names its own, and under a script it is 0 */
   const seed = m.seed === undefined ? (G.testing ? 0 : worldSeed()) : m.seed;
-  timers.length = 0; again = null; unwake(); newGame({ ...m, seed }); S.c.name = (m.name || '').trim() || 'Wanderer'; if (G.jumped) Save.clear(); else Save.begin(); apply();   /* a character of its own, beside whoever there is (game/save.js; Session 3598) */
+  timers.length = 0; again = null; unwake(); newGame({ ...m, seed }); S.c.name = (m.name || '').trim() || 'Wanderer';
+  if ((m.road || G.road /* (G.quick's: dev.js) */) !== 'old') G.act.begin();   /* a new game is the first act (his A on #3441, 28 Dec 2026; Session 3898): the world's row says so from its first moment, and a world begun before that day has no such word and keeps the older road. A check or a measure that wants that one asks for it by name */
+  if (G.jumped) Save.clear(); else Save.begin(); apply();   /* a character of its own, beside whoever there is (game/save.js; Session 3598) */
   fade.v = fade.to = 1; G.control = false; G.cinematic = true;
   /* one line, the one that is by what was laid on you, and it goes by itself (his "keep the one line" of 16 Dec 2026,
      on docs/story/the-crypt.md). There were three and a key to press: "You do not remember lying down." before it, which
@@ -516,7 +509,7 @@ export const Play = {
            straight, at its own pace. A gathered one is a burst from a staff and one heavy bolt from a wand */
         const w = carved(), cost = p.castCost(d), head = new V3(), heavy = !!d.burst || !!d.heavy; if (!w || p.mp < cost) { say('deny'); return; }
         p.mp -= cost; p.mpT = G.t; if (!p.anim.blade(_a, head)) p.anim.hand(1, head);
-        if (!a.aim || a.aim.dead) aimPoint(to); else a.aim.centre(to);
+        if (!a.aim || a.aim.dead) aimFrom(p, head, to); else markFrom(p, head, a.aim, to);
         const wide = d.burst && d.burst * (p.casts.wide || 1);   /* (a school widens what the staff in the hand would burst) */
         Shots.loose(p, head, Shots.aim(head, to, d.speed * (p.casts.far || 1), new V3(), 0), { name: d.name, shot: true, dart: true, word: true, skill: 'arcana', dmg: d.dmg * (p.basics && !heavy && !d.crit ? p.basics.dart : 1), post: d.post, stop: heavy ? 0.08 : 0.05, crit: d.crit, big: !!d.crit || (!!d.big && k > 0.8), burst: wide, heavy: !!d.heavy, color: w.color, ...(G.schools ? G.schools.cast({ ...d, burst: wide }, heavy) : null) }, a.charge);
         say(heavy ? 'spell_cast' : 'dart', p.pos, heavy ? 0.5 + k * 0.4 : 0.8); return;
@@ -525,7 +518,7 @@ export const Play = {
       /* a shot you point leaves on the line you point it on, from the bow to what the mark is on, with nothing added: it
          falls as it flies, and over a long way the mark is held high. One the game points (at a foe locked, or a snap at the
          nearest before you) is an archer's, at the middle of the body and allowing for the fall */
-      if (!a.aim || a.aim.dead) vel.copy(aimPoint(to)).sub(from).setLength(v); else Shots.aim(from, a.aim.centre(to), v, vel);
+      if (!a.aim || a.aim.dead) vel.copy(aimFrom(p, from, to)).sub(from).setLength(v); else Shots.aim(from, markFrom(p, from, a.aim, to), v, vel);
       Shots.loose(p, from, vel, { name: d.name, shot: true, skill: 'bow', dmg: d.dmg, post: d.post, stop: 0.05, crit: d.crit, big: d.big || k > 0.8, ...(G.schools ? G.schools.arrow(d, k) : null), ...(G.treasures ? G.treasures.arrow() : null) }, a.charge);
       say('bow_loose', p.pos, 0.6 + k * 0.4);
     });

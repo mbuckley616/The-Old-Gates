@@ -52,6 +52,7 @@ import { stoneJumps } from '../world/oldstones-jumps.js';   /* the old stones (S
 import { actJumps } from './actjumps.js';   /* the first act joined, end to end (Session 3700), on a line of its own */
 import { anew } from './act-one.js';
 import { sealJumps } from './sealjumps.js';   /* the seal at the end of a great gate (Session 3913), on a line of its own */
+import { aimJumps } from './aimjumps.js';   /* a staff and a wand aimed (Session 3896), on a line of its own */
 import { lockJumps } from './lockjumps.js';   /* the lock moved from one to the next (Session 3857), on a line of its own */
 import { gradeJumps } from './grades.js';   /* enemies by grade (Session 3852), on a line of its own */
 import { sitterJumps } from './sitterjumps.js';   /* the four by the old stones (Session 3830), on a line of its own */
@@ -1306,6 +1307,7 @@ export const JUMPS = {
   ...stoneJumps({ runner, setFlag, S }),   /* the old stones, asleep, waking and ready to touch (Session 3826) */
   ...actJumps({ before, facing, arrived, seasoned, wake: WAKING, carry, hand, met, grise: GRISE_AT.road, smallGate: RUIN_AT.path }),   /* the first act joined (Session 3700): written in game/actjumps.js */
   ...sealJumps({ keeperDown }),   /* the great gate's seal (Session 3913): written in game/sealjumps.js */
+  ...aimJumps({ facing, arrived, carry, hand }),   /* a staff and a wand aimed (Session 3896): written in game/aimjumps.js */
   ...lockJumps({ facing, arrived, carry, hand }),   /* the lock moved (Session 3857): written in game/lockjumps.js */
   ...gradeJumps({ facing, arrived, carry, hand }),   /* enemies by grade (Session 3852): written in game/grades.js */
   ...wickJumps({ seasoned, facing }),   /* Wat, Oda and the nine horses (Session 3901): written in game/wickjumps.js */

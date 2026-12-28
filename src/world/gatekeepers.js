@@ -1,8 +1,8 @@
-// The Wind gate's own guard (Session 3667), on its test links only. docs/story/the-wind-gate.md, approved: "Gargoyles
+// The Wind gate's own guard (Session 3667): in every new game since Session 3898, and on its test links. docs/story/the-wind-gate.md, approved: "Gargoyles
 // asleep as stone on the great stairs, wisps over the drops, and something winged on the keeper's ground", and the
 // skeletons and the wraiths leave the hall. The first two are here; the winged one is not (DECISION #3184).
 //
-// `keepers()` is the one place that reads the world's flag `wind_keepers`: nothing, 'all' (the jump-in `gate-keepers`)
+// `keepers()` is the one place that reads the world's flag `wind_keepers`: nothing, 'all' (the first act, and the jump-in `gate-keepers`)
 // or 'wisp' (the jump-in `wisp`: three wisps by the great viaduct and nobody else). Without it no row, no stone, no
 // solid and no wind of this file exists, and the hall is what it was. The table of foes hands its rows to `keep`.
 //
@@ -46,7 +46,7 @@ export const keepers = () => flag('wind_keepers') || null;
 /* the table of foes, as it is or with this guard in place of the hall's dead (actors/foes.js, `table`) */
 export function keep(rows) {
   if (G.act) rows = G.act.keep(rows);   /* the first act's links: no Warden within, and nothing let out at a barred door (world/act-gate.js; Session 3710) */
-  const k = keepers(); if (!k) return rows;
+  const k = keepers(); if (!k || G.region !== 'vale' /* the gate is the vale's: in any other region nobody of it is made (Session 3898) */) return rows;
   rows = rows.filter((o) => o.zone !== 'gate' || (o.kind !== 'dead' && o.kind !== 'wraith')); if (k === 'wisp') return [...rows.filter((o) => o.zone !== 'gate'), ...ALONE];
   courts(); return [...rows, ...SLEEP.map((q) => ({ id: q.id, kind: 'gargoyle', zone: 'gate', x: q.x, z: q.z, y: q.y, yaw: q.yaw, hp: q.hp || HIT.hp, power: HIT.power })), ...WISPS];
 }
