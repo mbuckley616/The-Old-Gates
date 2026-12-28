@@ -115,6 +115,16 @@ function crowns(cv, o) {
   }
 }
 
+/* the card's programs made beforehand and beside the game, or the first square of the small map would hold a frame for as long as they take. True once they are there; asked again, it only says so */
+let ready = null;
+export function warm() {
+  if (ready !== null) return ready; ready = false; const K = kit(), r = G.renderer, had = r.getRenderTarget(), box = new THREE.BoxGeometry(1, 1, 1), one = new THREE.Scene(), opt = { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }, A = new THREE.WebGLRenderTarget(8, 8, opt), B = new THREE.WebGLRenderTarget(8, 8, { depthBuffer: false });
+  one.add(new THREE.InstancedMesh(box, K.looks[2], 1), ...K.looks.slice(1).map((m) => new THREE.Mesh(box, m)), new THREE.Mesh(K.quad.geometry, K.void)); const two = new THREE.Scene(); two.add(new THREE.Mesh(K.quad.geometry, K.ink), new THREE.Mesh(K.quad.geometry, K.soft));
+  const done = () => { ready = true; for (const q of [A, B, box, one.children[0]]) q.dispose(); };
+  try { r.setRenderTarget(A); const a = r.compileAsync(one, K.cam); r.setRenderTarget(B); const b = r.compileAsync(two, K.eye); Promise.all([a, b]).then(done, done); } catch (e) { done(); } finally { r.setRenderTarget(had); }
+  return ready;
+}
+
 /* in steps, each a millisecond or a few: the return is the canvas, or a promise of it where `o.later` lets the card take its time over handing it back */
 export function* planSteps(o) {
   if (!drawable(o.region)) return null; const K = kit(), r = G.renderer, W = o.x1 - o.x0, D = o.z1 - o.z0, w = Math.max(8, Math.round(o.w)), h = Math.max(8, Math.round(o.h || o.w * D / W)), big = r.capabilities.maxTextureSize, fine = Math.max(w, h) * 2 <= Math.min(big, 6144) ? 2 : 1, fw = w * fine, fh = h * fine;

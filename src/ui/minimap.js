@@ -8,7 +8,7 @@ import { G } from '../game/ctx.js';
 import { nextInSpareTime } from '../core/idle.js';
 import { mapOf } from '../world/mapmarks.js';
 import { allSpots } from '../game/play.js';
-import { planSteps, drawable } from './plan.js';
+import { planSteps, drawable, warm } from './plan.js';
 import { doorsOf, drawSign, townOf } from './townmap.js';
 
 const TILE = 96, KEEP = 14, TOWN = 84, WILD = 150, EDGE = 20;   /* (EDGE, pixels: the shade of a slope is read three metres to either side) */
@@ -29,7 +29,7 @@ export function ground(g, x, z, span, n, fine) {
     if (t) { t.t = now; g.drawImage(t.c, n / 2 + (i * TILE - x) * k - 0.25, n / 2 + (j * TILE - z) * k - 0.25, TILE * k + 0.5, TILE * k + 0.5); continue; }
     const d = Math.hypot((i + 0.5) * TILE - x, (j + 0.5) * TILE - z); if (d < best) { best = d; want = [key, i, j]; }
   }
-  if (want && !busy && (!G.noDraw || miniMap.always) && drawable(G.region)) { busy = { at: now }; nextInSpareTime(tile(want[0], G.region, want[1], want[2], px)); }
+  if (want && !busy && (!G.noDraw || miniMap.always) && drawable(G.region) && warm()) { busy = { at: now }; nextInSpareTime(tile(want[0], G.region, want[1], want[2], px)); }
 }
 /* how much ground is shown, metres across: less in a town, so that one can walk by it; it eases from one to the other */
 export function span(dt = 0.1) { const p = G.player.pos, to = townOf(G.region, p.x, p.z) ? TOWN : WILD; width = Math.abs(width - to) < 0.5 ? to : width + (to - width) * Math.min(1, dt * 3); return width; }
