@@ -38,6 +38,7 @@ const at = {
   bench: { x: BENCH.x, z: BENCH.z, yaw: E, seat: 0.47, does: 'lap', there: true }, shed: { x: 549.4, z: 826.05, yaw: 0, does: 'wipe', tall: 0.92, there: true },
   stern: { x: 587.9, z: 835.4, yaw: W + 0.25, does: 'paint', there: true }, post: { x: 573.9, z: 843.2, yaw: 0.35, there: true, does: 'stand' }, sand: { x: 566.5, z: 843.8, yaw: E + 0.3, does: 'back', there: true },
   chair: { x: 3.35, y: 0, z: 1.6, yaw: W, seat: 0.5, rest: 'deep', does: 'doze' }, awake: { x: 3.35, y: 0, z: 1.6, yaw: W, seat: 0.5, rest: 'deep', does: 'lap' },
+  door: { x: 442.35, z: 777.4, yaw: 0 },   /* the office's, where he goes in for his hat once he has said he will come: and is next seen aboard (Session 3953; world/crew-aboard.js) */
   stool: { x: ROOF.x - 0.4, y: TOP, z: ROOF.z - 0.3, yaw: E - 0.35, seat: 0.46, does: 'warm' },
 };
 const P0 = () => G.player.pos, off = (q) => Math.hypot(P0().x - q.x, P0().z - q.z);
@@ -53,7 +54,9 @@ function wanted() {
   if (afloat()) return G.launch && G.launch.evening() ? 'sand' : 'bench'; if (whole() && tagged()) return named() ? 'post' : 'stern';
   if (tagged() && (S.c.quests.one_tag || {}).s >= 20) return 'shed'; return off(SHIP) < off(BENCH) + 12 ? 'shed' : 'bench';
 }
+const aboard = () => !!G.crew && (G.crew.hers('gervase') || !!G.crew.round());
 function place() {
+  if (aboard()) { post = 'bench'; return at.door; }
   const w = wanted(); if (of !== S.w) { of = S.w; opened = 0; } if (opened < 20) { if (G.control && !G.opening) opened++; post = w; }   /* a world just taken up, or a link still being set: he is where he is wanted at once */ if (w === post || Talk.id === 'gervase') return at[post];
   if (unseen(at[post]) && unseen(at[w]) || post === 'stern' && w === 'post') post = w; return at[post];
 }
@@ -96,7 +99,7 @@ function renaud() {
   F.renaud = sitting('renaud', { x: 3.35, z: 1.6, yaw: W, zone: 'coast-harbour-office', name: 'Renaud', title: 'Harbour Master', where: () => (afloat() ? at.awake : at.chair), during: (n) => TALKS[n] || 'lap' });
   F.renaud.pos.y = 0;
 }
-function gervase() { F.gervase = sitting('gervase', { x: BENCH.x, z: BENCH.z, yaw: E, zone: 'coast', name: 'Gervase', title: 'Ship’s Carpenter', where: place, during: (n) => (n === 'named' ? paint : n === 'hammer' ? 'offer' : null), shown: () => G.region === 'coast' }); }
+function gervase() { F.gervase = sitting('gervase', { x: BENCH.x, z: BENCH.z, yaw: E, zone: 'coast', name: 'Gervase', title: 'Ship’s Carpenter', where: place, during: (n) => (n === 'named' ? paint : n === 'hammer' ? 'offer' : null), shown: () => G.region === 'coast' && !(aboard() && Talk.id !== 'gervase' && (unseen(at.door) && unseen(BENCH) || Math.hypot(F.gervase.pos.x - at.door.x, F.gervase.pos.z - at.door.z) < 0.4)) }); }
 function thibault() { F.thibault = sitting('thibault', { x: at.stool.x, z: at.stool.z, yaw: at.stool.yaw, zone: 'coast', name: 'Thibault', title: 'Garrison of the Old Fort', where: () => at.stool, during: (n) => (n === 'sail' || n === 'roof' ? 'lap' : null), shown: () => G.region === 'coast' }); }
 
 /* ---- the evening: a dozen on the sand, along her south side, out of her way; and at the back somebody with a ledger, writing */

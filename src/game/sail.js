@@ -163,7 +163,7 @@ export const Sail = {
     if (p.mode !== 'move' || p.down || p.act) return null; const l = this.ship.deck.local(p.pos, _a);
     if (p.grounded && p.deck === this.ship.deck && Math.abs(l.y - SHIP.quarter) < 0.7 && Math.hypot(l.x, l.z - HELM[2]) < 1.35) return { type: 'ship', label: 'Take the wheel', go: () => this.take() };
     if ((p.wet > 0.8 || p.icy) && Math.abs(l.z - SHIP.ladder) < 3.6 && Math.abs(Math.abs(l.x) - half(SHIP.ladder / L)) < 2.4) return { type: 'ship', label: 'Climb aboard', go: () => this.climb(Math.sign(l.x) || 1) };
-    return (G.raid ? G.raid.prompt() : null) /* a rope to cut (world/searaid.js; Session 3911) */ || Below.prompt() || (G.fog ? G.fog.prompt() : null);   /* a net to climb or a lantern to light, among the ships in the fog (world/fogbank.js; Session 3817) */
+    return (G.raid ? G.raid.prompt() : null) /* a rope to cut (world/searaid.js; Session 3911) */ || Below.prompt() || (G.crewmates ? G.crewmates.prompt() : null) /* your chair at the crew's table (world/crew-aboard.js; Session 3953) */ || (G.fog ? G.fog.prompt() : null);   /* a net to climb or a lantern to light, among the ships in the fog (world/fogbank.js; Session 3817) */
   },
   /* swimming at her side by the rungs is asking for them: a third of a second of it and he is on them, with nothing to press */
   /* a jump that meets her side with her rail in reach of the hands, and is still held towards her, catches it and goes over. Her rail stands higher than a jump from most quays and decks:
