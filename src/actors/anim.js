@@ -39,7 +39,7 @@ function aim(out, dir, face) {
    First guesses, by eye */
 export const SIT = { pitch: -0.04, hips: 0.135, lean: 0.28, curl: 0.05, foot: [0.2, 0.02, -0.5], stagger: 0.03, hand: [0.1, 0.3, -0.44], dir: [-0.4, -0.7, -0.6], head: 0, pole: [0.6, 0.35, -0.5], knee: [0.18, 1, -0.2], blade: [-0.85, -0.14, 0.5] };
 // two bones of length a and b from root to target, bending toward pole; leaves the joint in _mid
-function ik2(root, target, a, b, pole, face, qA, qB) {
+export function ik2(root, target, a, b, pole, face, qA, qB) {
   _d.subVectors(target, root); let d = _d.length();
   if (d < 1e-5) { _d.set(0, -1, 0); d = 1e-5; } else _d.multiplyScalar(1 / d);
   d = clamp(d, Math.abs(a - b) + 0.02 * a, (a + b) * 0.998);

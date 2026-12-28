@@ -16,7 +16,7 @@ sitterQuest('everyones_out', { name: 'Everyone’s Out', stages: {
   10: { obj: 'Take the blankets and the lamp oil to Orla, out at sea', mark: 'sitter_orla', log: 'There are forty pegs in the hall of the mages’ tower, and one man, who keeps the floor clean under them. He gave me blankets for one of the forty. He can’t take them himself, in case somebody comes home.' },
   20: { obj: 'Return to Bartle at the mages’ tower', mark: 'sitter_bartle', log: 'She counted the oil first.' },
   /* she went home before they were brought; or she was brought them, and went home before he was told of it, which the page has no line for */
-  100: { get log() { if (!home()) return 'I told Bartle what she said and what she didn’t. He has gone up to air a bed.'; return sat('orla:brought') ? '' : 'There was nobody at the camp to give them to.'; } },
+  100: { get log() { if (!home()) return 'I told Bartle what she said and what she didn’t. He has gone up to air a bed.'; return sat('orla:brought') ? 'Orla had the blankets and the oil. She has gone home.' /* a draft: the page has no line for it */ : 'There was nobody at the camp to give them to.'; } },
 } });
 /* ---- One More Winter: Wen's and Orla's, begun by whichever is met first. 25 is the stone tried and found cold. `orla:marked` is what she put on your map
    as you ate: 'fountain', 'falls', or 'none' where you had found them both */

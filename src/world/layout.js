@@ -154,12 +154,30 @@ export function roamAt(route, hour, phase = 0, out = {}, dayLength = 2400) {
   out.pace = u < 1 ? Math.hypot(b[0] - a[0], b[1] - a[1]) / (legT * ROAM.walk * dayLength / 24) : 0;
   return out;
 }
+/* Wolves go their round as a loose pack (Michael's yes to the rockfall's, 27 Dec 2026: "the other wolf packs can get the same
+   walk"; Sessions 3792 and 3842). The first is the pack's middle and goes where the hour has it. Each of the others keeps its own
+   side of the first, sets off `late` seconds after the one before it, and strays up to `drift` metres from its place, slowly and in its own time. At rest each ambles
+   `strays` metres about, and no further, so that none walks through another. Read off the clock, as the round is. A row's `at` (actors/foes.js, `roam`) */
+export const LOOSE = { late: 0.9, drift: 0.8, strays: 1.1, ring: 3.4 };
+const _l0 = {}, _l1 = {};
+function loosed(f, T, dl, out) {
+  const i = f.looseN ?? (f.looseN = +f.id.split(':').pop()), sway = (a, b, c) => LOOSE.drift * (0.6 * Math.sin(T * a + i * 2.1 + c) + 0.4 * Math.sin(T * b + i * 3.7 + c));
+  roamAt(f.route, (T - i * LOOSE.late) / dl * 24, f.phase, out, dl); if (!i) return out;
+  out.x += f.slot[0] + sway(0.40 - i * 0.03, 0.66 + i * 0.05, 0); out.z += f.slot[1] + sway(0.29 + i * 0.04, 0.78 - i * 0.05, 1.3); return out;
+}
+export function looseAt(f, hour, out = {}, dl = 2400) {
+  const T = hour / 24 * dl, q = loosed(f, T, dl, _l0), n = loosed(f, T + 0.25, dl, _l1), vx = (n.x - q.x) * 4, vz = (n.z - q.z) * 4;
+  out.x = q.x; out.z = q.z; out.yaw = q.pace ? Math.atan2(-vx, -vz) : q.yaw;
+  /* the first keeps the round's own pace; the rest go as fast as their places do, and by how far they are from them, and so do not stop and start */
+  out.pace = !q.pace ? 0 : f.looseN ? Math.hypot(vx, vz) * (0.5 + 0.4 * Math.min(4, Math.hypot(f.pos.x - q.x, f.pos.z - q.z))) : q.pace;
+  return out;
+}
 /* a pack as the rows its foes are made from: each stands `ROAM.ring` about the pack's middle, the first at its head */
 export function packRows(region) {
   const T = [];
   (PACKS[region] || []).forEach((p, pi) => {
     const who = p.who || Array.from({ length: p.n }, () => p.kind), phase = (pi * 0.37) % ROAM.every;
-    who.forEach((kind, i) => { const a = i * 2.4 + pi, r = i ? ROAM.ring : 0; T.push({ id: 'pack:' + p.id + ':' + i, kind, zone: region, x: p.route[0][0] + Math.cos(a) * r, z: p.route[0][1] + Math.sin(a) * r, route: p.route, phase, slot: [Math.cos(a) * r, Math.sin(a) * r], at: p.at /* a pack whose place is its own to say (world/woodden.js; Session 3522) */, lead: !i, stay: !i && !!p.stay /* the first keeps its post and does not wander (the lookout's archer; Session 3402) */, antlers: kind === 'deer' && !i }); });
+    who.forEach((kind, i) => { const loose = kind === 'wolf' && !p.at && !p.stay && p.route.length > 1, a = i * 2.4 + pi, r = i ? (loose ? LOOSE.ring : ROAM.ring) : 0; T.push({ id: 'pack:' + p.id + ':' + i, kind, zone: region, x: p.route[0][0] + Math.cos(a) * r, z: p.route[0][1] + Math.sin(a) * r, route: p.route, phase, slot: [Math.cos(a) * r, Math.sin(a) * r], at: loose ? looseAt : p.at, strays: loose ? LOOSE.strays : undefined /* a pack whose place is its own to say (world/woodden.js; Session 3522) */, lead: !i, stay: !i && !!p.stay /* the first keeps its post and does not wander (the lookout's archer; Session 3402) */, antlers: kind === 'deer' && !i }); });
   });
   return T;
 }
