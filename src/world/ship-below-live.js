@@ -43,11 +43,14 @@ function hung(h, mat) {
   const o = mesh(m, 'ship:hang:' + h.k, mat, true); o.position.set(h.x, h.y, h.z); return o;
 }
 
+/* a rib or the foot of a chest that stood a finger's breadth out through her planks is brought in to them (Session 3973): what goes out further, a window's frame, is meant to */
+function tuck(o) { const P = o.geometry.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (y < 2.9 && Math.abs(z) < 13.5) { const w = Math.max(0.05, wide(z, y) - 0.075), over = Math.abs(x) - w; if (over > 0 && over < 0.45) P.setX(i, Math.sign(x) * w); } } P.needsUpdate = true; }
+
 export const Below = {
   on: false, open: 0, want: 0, asked: false, lid: 0, near: true,
   build(sail) {
     const s = sail.ship, d = s.deck, root = (this.root = new THREE.Group()), moves = (this.moving = new THREE.Group()); root.name = 'ship:below'; this.deck = d;
-    this.rooms = mesh(drawBelow(), 'ship:rooms', s.mat); this.panes = mesh(drawPanes(), 'ship:panes', s.mat); this.pipe = mesh(drawPipe(), 'ship:pipe', s.mat); this.pipe.castShadow = true;
+    this.rooms = mesh(drawBelow(), 'ship:rooms', s.mat); tuck(this.rooms); this.panes = mesh(drawPanes(), 'ship:panes', s.mat); this.pipe = mesh(drawPipe(), 'ship:pipe', s.mat); this.pipe.castShadow = true;
     this.leaf = mesh(drawLeaf(), 'ship:leaf', s.mat, true); this.leaf.position.set(AT.door[0], W + 0.005, AT.door[1]); this.leaf.castShadow = true;
     this.hung = HANG.map((h) => ({ ...h, o: hung(h, s.mat), a: 0, b: 0, va: 0, vb: 0 })); for (const h of this.hung) moves.add(h.o);
     this.lids = AT.chests.map((q) => { const g = new THREE.Group(), [body, lid] = buildChest(q.kind); body.matrixAutoUpdate = lid.matrixAutoUpdate = true; body.castShadow = lid.castShadow = false; lid.position.set(...HINGE); g.position.set(q.x, CF, q.z); g.rotation.y = q.yaw; g.add(body, lid); moves.add(g); return lid; });

@@ -84,7 +84,7 @@ function drawn(open, less = null) {
   const V = [[1, 1], [0.99, 0.8], [1.0, 0.62], [0.95, 0.47], [0.68, 0.13], [0.05, 0]], ink = [C.band, C.oak, C.oak2, C.tar, C.tar];
   const pt = (t, j, s, inn = 0) => { const b = Math.max(0, half(t) - inn), r = railY(t), q = keel(t), y = lerp(q, r, V[j][1]), rake = t < -0.85 ? -1.1 * ((-t - 0.85) / 0.15) * V[j][1] : 0; return [s * b * V[j][0], y, t * L + rake]; };
   /* a length begun and ended where her rail steps up to the wheel's deck: drawn across that step, her side stood inside the shape her rooms are dark by, and was black there from a quay (Session 3863) */
-  const T = []; for (let i = 0; i <= n; i++) { T.push([-1 + 2 * i / n, i]); if (i === Math.floor((SHIP.tq - 0.02 + 1) / 2 * n)) T.push([0.36, i], [0.39, i]); }
+  const T = []; for (let i = 0; i <= n; i++) { T.push([-1 + 2 * i / n, i]); for (const t of [-0.65, -0.635, -0.62, 0.36, 0.367, 0.375, 0.382, 0.39, 0.7]) if (i === Math.floor((t + 1) / 2 * n)) T.push([t, i]); }   /* (and at every place where her side bends, or her rooms and their dark came through the flat of it; Session 3973) */
   for (let k = 1; k < T.length; k++) {
     const [a, i] = T[k - 1], b = T[k][0];
     { m.ink(C.tar, SURF.wood, 0.09); m.quad(pt(a, 5, 1), pt(b, 5, 1), pt(b, 5, -1), pt(a, 5, -1), 0.8, 0.8, 0.8, 0.8); }   /* her keel, closed: it is seen from under her (Session 3904) */

@@ -18,6 +18,11 @@ spring_rise A spring rises
 spring_sink It sinks away
 spring_douse It puts out a fire
 *air_catch@0.7 An arrow caught in still air`],
+['The sea and the ship', 3973, 'Your ship, hurt', `
+hull_burst@0.9 A plank breaks and the sea comes in
+hull_leak@0.6 Water running in below
+hull_pump@0.45 One stroke of the pump
+hull_nail@0.8 A nail driven into wet oak`],
 ['The sea and the ship', 3851, 'The crews in the fog', `
 fog_deep@0.7 A great bell far below you
 fog_call@1.1 Three men call as they haul
