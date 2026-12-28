@@ -47,6 +47,7 @@ import { HERMITAGE, hermitAt } from '../world/hermitage.js';   /* the hermit's g
 import { MILL, millRound } from '../world/mill.js';   /* the old windmill, on a line of its own (Session 3504) */
 import { QUARRY, at as quarryAt } from '../world/quarry.js';   /* the old quarry, on a line of its own (Session 3550) */
 import { parking, pressed } from './clearing.js';
+import { DRAFTS, draftOf, wardenLife } from './warden-body.js';   /* three bodies for him to choose from (Session 3832) */
 import { chainPick, chainActing } from './wardenchain.js';   /* the Warden's runs of two and three swings (Session 3807), on a line of its own */
 import { cornered, struck, footing } from './cornered.js';   /* an archer at arm's length (Session 3666), on a line of its own */
 import { ENGINE, engineAt } from '../world/engine.js';   /* the old war engine and the basalt columns, on a line of its own (Session 3634) */
@@ -508,10 +509,12 @@ export class Foe extends Actor {
       this.anim = new WolfAnim(this.rig, this.scale * (o.antlers ? 1.08 : R.range(0.9, 0.98)), T); this.anim.post = deerPose;
     } else {
       const look = o.look ? o.look : o.kind === 'warden' ? WARDEN : o.kind === 'wraith' ? WRAITH : o.kind === 'dead' ? R.pick(UNCLEARED) : o.kind === 'chief' ? { ...BANDITS[2], armour: 0x5a2420, trim: 0x8a6a2a, bulk: 1.14 } : R.pick(BANDITS);
-      this.rig = o.kind === 'dead' ? buildDead(deadOf(o)) : person(look, { who: this, old: o.kind === 'warden' || o.kind === 'wraith' }); this.anim = new HumanAnim(this.rig, { scale: this.scale, r: T, float: k.float });
+      const draft = o.kind === 'warden' && draftOf();   /* one of the three bodies he may be given (Session 3832) */
+      this.rig = draft ? DRAFTS[draft]() : o.kind === 'dead' ? buildDead(deadOf(o)) : person(look, { who: this, old: o.kind === 'warden' || o.kind === 'wraith' }); this.anim = new HumanAnim(this.rig, { scale: this.scale, r: T, float: k.float });
       const w = o.kind === 'warden' ? 'greatclub' : o.kind === 'dead' ? 'rusty' : o.kind === 'archer' ? 'bow' : o.weapon || R.pick(['axe', 'sword', 'axe']);
-      if (o.kind !== 'wraith') { this.anim.hold(o.kind === 'dead' ? deadBlade(o) : armOf(o, w), this.shielded ? shieldOf(o) : null); this.edge = EDGES[w] || null; }
+      if (o.kind !== 'wraith') { this.anim.hold(draft ? this.rig.maul : o.kind === 'dead' ? deadBlade(o) : armOf(o, w), this.shielded ? shieldOf(o) : null); this.edge = EDGES[w] || null; }
       if (o.kind === 'warden') { this.rig.mesh.material.userData.glow.value.setRGB(0.011, 0.005, 0.001); this.anim.onStep = (i, p) => { if (this.ai !== 'idle') { say('boss_step', p, 0.8); const d = this.dist(G.player); if (d < 16) G.cam.shake(0.1 * (1 - d / 16)); G.fx?.dust(p, 3); } }; }
+      if (draft) { this.rig.mesh.material.userData.glow.value.setRGB(0, 0, 0); wardenLife(this); }
       if (o.kind === 'dead') this.rig.mesh.material.userData.glow.value.setRGB(0.012, 0.007, 0.002).multiplyScalar(o.glow ?? 1);   /* a row's own `glow`: where there is no light but it, all of it is a flat orange figure (world/valefour.js; Session 3565) */
       if (o.kind === 'dead') { deadLife(this, o); deadWays(this, o); }
     }
