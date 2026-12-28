@@ -4,16 +4,14 @@
 import { G, say } from './ctx.js';
 import { Zones } from '../world/collide.js';
 import { rng, clamp } from '../core/util.js';
+import { rowOf, share, RIGHT } from './weakness.js';   /* who takes more of what (Session 3928) */
 import { harmFrom } from './challenge.js';   /* the challenge's five steps (Session 3598), on a line of its own */
 
 const V3 = THREE.Vector3;
 const _b = new V3(), _t = new V3(), _p = new V3(), _q = new V3();
 export const PARRY_WINDOW = 0.2;
-/* Kinds of harm (Michael's A of 10 Dec 2026, "Four kinds; only the Uncleared care"): an edge (swords, axes), a point
-   (daggers, arrows), weight (maces) and the word (what a staff or a wand casts). TAKES is how much of each a kind of foe
-   takes, by its row's name in actors/foes.js; a foe with no row here takes everything alike. Old mail and dry bone
-   care little for an edge or a point, and a good deal for weight and for the word. The two sizes are first guesses */
-export const TAKES = { dead: { edge: 0.5, point: 0.5, weight: 1.5, word: 1.5 } };
+/* Kinds of harm (Michael's A of 10 Dec 2026): an edge (swords, axes), a point (daggers, arrows), weight (maces) and the word (what a staff or a wand
+   casts). How much of each a kind of enemy takes is the table of game/weakness.js, and nowhere else (Session 3928) */
 /* a blow's kind is its weapon's (the hand's row), but for what has left the hand: the word (a spell is one, whatever is held as it is said; Session 3897), and an arrow */
 export const harmKind = (att, def) => (def.word || def.spell ? 'word' : def.shot ? 'point' : (att.hand && att.hand.harm) || 'edge');
 // how wide a beast's head and neck are counted, to either side of the line from its middle to its nose
@@ -101,8 +99,8 @@ export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.
   if (mine) dmg *= sch.harm(tgt, def, a);
   /* a warm blade's harm is partly the word's (att.wordPart; game/state.js, embers), and each part is taken as its own
      kind is. What is cast, shot or spoken is not the blade's, and is as it was */
-  const T = TAKES[tgt.type] || 0, part = def.word || def.shot || def.spell ? 0 : att.wordPart || 0;
-  let took = (T[harmKind(att, def)] || 1) * (1 - part) + (T.word || 1) * part; if (mine) took = sch.takes(tgt, def, took); dmg *= took; if (tgt.soft) dmg *= tgt.soft(def); /* laid out, for a moment, and taking more (actors/leviathan-body.js; Session 3793) */ if (sch && tgt === G.player) dmg *= sch.taken(def); /* stone holds you up */
+  const T = rowOf(tgt), part = def.word || def.shot || def.spell ? 0 : att.wordPart || 0;
+  let took = share(T, harmKind(att, def), def.shot) * (1 - part) + share(T, 'word') * part; if (mine) took = sch.takes(tgt, def, took); dmg *= took; if (tgt.soft) dmg *= tgt.soft(def); /* laid out, for a moment, and taking more (actors/leviathan-body.js; Session 3793) */ if (sch && tgt === G.player) dmg *= sch.taken(def); /* stone holds you up */
   const hard = harmFrom(att);   /* the challenge: what the blow takes from health, and only that (a guard pays what it always paid) */
   const facing = tgt.fx * -kx + tgt.fz * -kz > 0.15;
   if (tgt.block && facing && !def.unblockable && !keen && !(mine && sch.breaks(tgt, def, a, pt))) {
@@ -112,12 +110,12 @@ export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.
       if (!def.shot) att.onParried(tgt); G.emit('parry', tgt, att);
       return 'parry';
     }
-    /* a ward is a guard paid in magicka: harm for harm what a block costs in breath, out of a smaller purse */
+    /* a ward is a guard as any other, and costs the stamina a block does (MAGE, moves.js) */
     const big = def.big ? 1.5 : 1, ward = !!tgt.ward;
     if (tgt.team === 'player') {
-      const cost = tgt.mirror && def.shot ? 0 /* the Stillwater Shield (game/treasures.js; Session 3909) */ : dmg * 0.95 * big * (tgt.guardCost || 1), pool = ward && !tgt.basics; if (pool) { tgt.mp -= cost; tgt.mpT = G.t; } else { tgt.stam -= cost; tgt.stamT = G.t; }
+      const cost = tgt.mirror && def.shot ? 0 /* the Stillwater Shield (game/treasures.js; Session 3909) */ : dmg * 0.95 * big * (tgt.guardCost || 1); tgt.stam -= cost; tgt.stamT = G.t;
       const chip = dmg * hard * (1 - (tgt.blockRate || 0.8)); if (chip > 0.5) { tgt.hp = Math.max(1, tgt.hp - chip); }
-      if (pool ? tgt.mp <= 0 : tgt.stam <= 0) { if (pool) tgt.mp = 0; else tgt.stam = 0; tgt.onStagger(1.15); }
+      if (tgt.stam <= 0) { tgt.stam = 0; tgt.onStagger(1.15); }
       else { tgt.vel.x += kx * 2.6 * big; tgt.vel.z += kz * 2.6 * big; tgt.anim.flinch(kx, kz, 0.6 * big); }
     } else {
       /* a guard stops the harm of a blow and not its weight: what the weapon adds to that (a mace's 60%) is added here too */
@@ -136,6 +134,8 @@ export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.
   /* and so is one that lands on what turns most of it aside: the stone giant's dark stone, the Leviathan's bone, a gargoyle while it is stone. One who shoots from across a room had
      no other way to know that the arrow was wasted, and its bar goes grey for a moment too (ui/hud.js; Session 3884). Only what is seen and heard: the harm is as it was */
   const poor = took < 1 || (tgt.team === 'foe' && tgt.armor >= WASTED); if (poor) tgt.poorT = G.t;
+  /* the blow that suits what it hit (game/weakness.js): it cracks, bleeds or is thrown, with a sound of its own, and the bar goes gold for a moment (fx/struck.js; ui/hud.js) */
+  const right = !poor && !!T && took >= RIGHT; if (right) tgt.keenT = G.t;
   G.fx?.number(pt, dmg, !felt ? 'hit dull' : (keen ? 'crit' : tgt.team === 'player' ? 'hurt' : 'hit') + (poor ? ' dull' : took > 1 ? ' keen' : ''));
   say(poor ? 'hit_dull' : keen ? 'crit' : tgt.metal ? 'hit_metal' : 'hit_flesh', pt);
   if (felt) { G.hitstop = Math.max(G.hitstop, (def.stop || 0.05) * (keen ? 1.5 : 1)); G.cam?.shake(tgt.team === 'player' ? 0.45 : def.big || keen ? 0.3 : 0.16); }
@@ -143,6 +143,10 @@ export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.
   if (tgt.hp <= 0) tgt.onDie(att, kx, kz);
   else if (tgt.post >= tgt.postMax && tgt.mode !== 'stagger') { tgt.onHurt(att, def, kx, kz); tgt.onStagger(tgt.staggerDur || 2); }
   else tgt.onHurt(att, def, kx, kz);
+  if (right) {
+    if (T.knock && !tgt.dead) { tgt.vel.x += kx * T.knock; tgt.vel.z += kz * T.knock; }
+    if (G.struck) G.struck(tgt, T, part > 0 || harmKind(att, def) === 'word', pt, kx, kz, def.big || keen);
+  }
   if (mine) sch.landed(tgt, def, a, pt, kx, kz, dmg);
   return 'hit';
 }

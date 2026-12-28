@@ -25,7 +25,7 @@ import { sitting } from '../actors/sitting.js';
 import { Mesher, SURF } from './kit.js';
 import { whenBuilt } from './roomwork.js';
 import { Joiner, W } from './ironhaven-rooms-joinery.js';
-import { LAST, OPENINGS, face, opening, said } from '../story/register.js';
+import { LAST, OPENINGS, face, opening, said, told as rows } from '../story/register.js';
 
 const ID = 'iron-pegs', Q = 'everyones_out', PI = Math.PI, TAU = PI * 2;
 export const PEG = { x: 8.25, z: 11, h: 8.5, cx: 0.25, cz: -0.5, ring: 4.55, bore: 4.3, top: 35 };
@@ -62,8 +62,8 @@ for (const n in Bartle.nodes) for (const o of Bartle.nodes[n][1]) {
   if (o[1] === 'in') o[1] = () => { if (G.zone !== 'ironhaven') return 'in'; go('in'); return null; };
   if (o[1] === 'read') o[1] = () => { T.read = true; after(0.05, register); return null; };
 }
-/* the book is seen, and nothing says what is in it (story/register.js; Session 3922). `text` is only for a browser whose later files have not come: the lines, and a gap */
-const REGISTER = { name: 'The Register', text: said(LAST).replace(/\. (?=[A-ZÁ][a-zá]+\. (Fuar|Froid|Cold))/g, '.\n\n').replace('—', '\n\n—\n\n'), pages: { count: () => OPENINGS, draw: opening, said, at: LAST } };
+/* the book is seen, and nothing says what is in it (story/register.js; Session 3922). `text` is only for a browser whose later files have not come: its heading, the lines, and a gap */
+const REGISTER = { name: 'The Register', text: rows(), pages: { count: () => OPENINGS, draw: opening, said, at: LAST } };
 function register() { T.book = true; G.Panels.open('book', REGISTER); }
 G.on('panel', (name) => { if (name === null && T.book) { T.book = false; if (T.read) { T.read = false; if (G.zone === ID) after(0.05, () => { startTalk('bartle', T.folk); Talk.go('read'); }); } } });
 /* in at the door; and, let in by him, his talk goes on inside */

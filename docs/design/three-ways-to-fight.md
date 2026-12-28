@@ -75,6 +75,10 @@ swing leans toward the nearest foe today.
 | The bow | stamina to hold a full draw | stamina | stamina | arrows: twenty to start, most got back from where they landed |
 | The staff, the wand | magicka | magicka | stamina | nothing but the flasks |
 
+> **Changed by his words of 25 and 28 Dec 2026** (`docs/decisions.md`, "What a staff and a wand run on"; Session 3927): darts and
+> the ward cost stamina, held casts and spells magicka, and magicka comes back two and a half times as fast with a staff or a wand
+> in the hand as without. The numbers are `MAGE` in `src/game/moves.js`. What follows is the page as he first passed it.
+
 The mage is the one that needs a new rule, and it is the page's first call. The proposal: **magicka is a mage's breath.**
 With a staff or a wand in the hand, magicka returns at a fighting pace: after a second without spending, and with your
 feet on the ground, sixteen a second. In any other hand it trickles as it does now. In the world's terms this is the
