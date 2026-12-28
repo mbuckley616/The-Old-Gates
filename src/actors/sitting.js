@@ -5,6 +5,7 @@
 //   does   a pose, a name in POSES (world/ironhaven-roomfolk-poses.js), one of this file's `HANDS`, or a function (P, t, c)
 //   seat   how high what is sat on is; `rest` a way of resting (a name in REST, or a function); `tall` the height of a table before them
 //   by     points to go by on the way there. A place is walked to at a walk, never run; one out of sight is simply there
+//   lie    how high what is lain on is: on their back, their feet the way they face; `there`: put there and not walked to, as up a ladder (Session 3901)
 //   turns  false: they do not turn to you, only look (their hands are full)
 //   look   where their eyes go with nobody close: a point, or a getter of one
 // `f.struck` = { does, yaw }: stopped where they stand, turned so, their hands at that, and with nothing to say, until it is null again.
@@ -31,14 +32,14 @@ export function sitting(id, { x, z, yaw = 0, zone = 'vale', name, title = '', wh
   const ground = (q) => q.y ?? Zones[zone].groundAt(q.x, q.z, zone !== 'sea' && (zone === 'vale' || Zones[zone].open) ? heightAt(q.x, q.z) + 1.2 : f.pos.y + 0.3);
   /* `round`: what is walked round on the way, [x, z, how wide]: a fire. One corner to each, on the side that is nearer */
   const clear = (P) => { const o = []; let a = { x: f.pos.x, z: f.pos.z }; for (const b of P) { const dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz); for (const [x, z, r] of round) { const k = ((x - a.x) * dx + (z - a.z) * dz) / (l * l || 1), s = ((x - a.x) * dz - (z - a.z) * dx) / (l || 1); if (k > 0 && k < 1 && Math.abs(s) < r) { const q = s > 0 ? -1 : 1, w = r + 0.35; o.push({ x: x + dz / l * w * q, z: z - dx / l * w * q }); } } o.push(b); a = b; } return o; };
-  const put = (q) => { f.pos.set(q.x, 0, q.z); f.pos.y = ground(q); f.yaw = q.yaw; at = q; way = null; seated = q.seat !== undefined || q.rest ? 1 : 0; };
+  const put = (q) => { f.pos.set(q.x, 0, q.z); f.pos.y = ground(q); f.yaw = q.yaw; at = q; way = null; seated = q.seat !== undefined || q.rest || q.lie !== undefined ? 1 : 0; };
   /* set down where they should be with no walking: after a dark screen */
   f.settle = () => { const q = where(f); if (q) { put(q); was = q; } };
   f.busy = () => !!way || (seated > 0 && seated < 1);
   f.sits = (dt, d) => {
     const s = f.st, p = G.player, on = shown(); f.mute = !on || !!way; if (!on) { f.rig.root.visible = false; for (const o of [c.props, c.extra]) for (const k in o) o[k].visible = false; at = null; return; }
     const h = G.sky.hour, turned = hour !== null && Math.abs(h - hour) > 0.05 && Math.abs(h - hour) < 23.9; hour = h;   /* the clock moved on (a rest, a journey): they are where the hour has them */
-    const q = where(f), far = d > SEE || !at || turned; if (q !== was) { was = q; if (q !== at) { if (far) put(q); else if (Math.hypot(q.x - f.pos.x, q.z - f.pos.z) < 0.3) { at = q; way = null; } /* where they are already: got up, or sat down */ else way = clear([...(q.by || []).map(([x, z]) => ({ x, z })), q]); } }
+    const q = where(f), far = d > SEE || !at || turned; if (q !== was) { was = q; if (q !== at) { if (far || q.there) put(q); else if (Math.hypot(q.x - f.pos.x, q.z - f.pos.z) < 0.3) { at = q; way = null; } /* where they are already: got up, or sat down */ else way = clear([...(q.by || []).map(([x, z]) => ({ x, z })), q]); } }
     f.rig.root.visible = d < 130; if (d >= 130) { if (way) put(q); for (const o of [c.props, c.extra]) for (const k in o) o[k].visible = false; return; }
     const talking = Talk.id === id, line = talking && during ? during(Talk.nid, c, f) : null; if (!talking) f.face = null; let vx = 0, vz = 0; t += dt;
     f.mute = !!way || !!f.struck;
@@ -49,7 +50,7 @@ export function sitting(id, { x, z, yaw = 0, zone = 'vale', name, title = '', wh
         else { const v = Math.min(PACE * (g.slow || 1), l / Math.max(dt, 1e-3)); vx = dx / l * v; vz = dz / l * v; f.yaw = dampAngle(f.yaw, Math.atan2(-dx, -dz), 7, dt); f.pos.x += vx * dt; f.pos.z += vz * dt; }
       }
     } else if (at) {
-      const sits = at.seat !== undefined || at.rest, near = d < 5 && !p.dead && at.turns !== false && !sits, to = f.struck ? f.struck.yaw : f.face !== undefined && f.face !== null ? f.face : talking && !sits && at.turns !== false ? f.yawTo(p) : near ? at.yaw + clamp(angDelta(at.yaw, f.yawTo(p)), -0.9, 0.9) : at.yaw;
+      const sits = at.seat !== undefined || at.rest || at.lie !== undefined, near = d < 5 && !p.dead && at.turns !== false && !sits, to = f.struck ? f.struck.yaw : f.face !== undefined && f.face !== null ? f.face : talking && !sits && at.turns !== false ? f.yawTo(p) : near ? at.yaw + clamp(angDelta(at.yaw, f.yawTo(p)), -0.9, 0.9) : at.yaw;
       f.yaw = dampAngle(f.yaw, to, talking ? 6 : 3, dt); if (!sits) seated = Math.max(0, seated - dt / EASE); else if (Math.abs(angDelta(f.yaw, at.yaw)) < 0.3) seated = Math.min(1, seated + dt / EASE);
     }
     f.pos.y = way || !at ? ground({ x: f.pos.x, z: f.pos.z }) : at.y ?? ground(at);
@@ -60,8 +61,9 @@ export function sitting(id, { x, z, yaw = 0, zone = 'vale', name, title = '', wh
     for (const k in c.extra) c.extra[k].visible = false;
     s.x = f.pos.x; s.y = f.pos.y; s.z = f.pos.z; s.yaw = f.yaw; s.vx = vx; s.vz = vz; s.vy = 0; s.mode = 'move'; s.u = 0; s.armed = s.block = false; s.action = null;
     s.look = (talking || d < 6) && !p.dead && !here.away ? p.headPos(_h) : here.look || null;
-    const r = here.rest, rp = typeof r === 'function' ? r : REST[r] || null, k = seated * seated * (3 - 2 * seated); h0 = here.seat ?? 0;
+    const r = here.rest, rp = typeof r === 'function' ? r : REST[r] || null, k = seated * seated * (3 - 2 * seated); h0 = here.lie ?? here.seat ?? 0;
     s.rest = seated > 0 ? { kind: 'sit', k, h: h0, pose: rp ? (P, A, e, h, hy) => { const y = rp(P, A, e, h, hy); c.dy = y - hy; if (pose) pose(P, A.t, c); return y; } : null, feet: 0 } : null;
+    if (s.rest && here.lie !== undefined) { s.rest.kind = 'lie'; s.rest.pose = null; s.rest.feet = 0.72; }
     c.dy = s.rest ? c.dy : 0;
     s.gesture = pose && !(s.rest && rp) ? (P, tt) => pose(P, tt, c) : named === 'talk' ? 'talk' : null;
     f.anim.update(dt, s); hold(c); if (f.after) f.after(c, dt);

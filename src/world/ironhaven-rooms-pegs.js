@@ -17,7 +17,7 @@ import { stage, setStage, Talk } from '../game/quests.js';
 import { S, setFlag } from '../game/state.js';
 import { after, enterZone, startTalk } from '../game/play.js';
 import { give, sat, sit, sitter, told } from '../game/sitters.js';
-import { home, soup } from '../game/sitters-errands.js';
+import { home, seaway, soup } from '../game/sitters-errands.js';
 import { BARTLE } from '../game/sitters-words.js';
 import { LINE_MOOD } from '../game/talkmood.js';
 import { LOOKS, SCALE } from '../actors/folk.js';
@@ -44,7 +44,7 @@ export const Bartle = sitter('bartle', { words: BARTLE, when: {
   /* once: after it the other thirty-nine are still out */
   'You told Orla': () => home() && !sat('bartle:one'),
   'Any other time': () => inside() && stage(Q) !== 10 && stage(Q) !== 20 && !(soup() && !sat('bartle:spare')) && !(home() && !sat('bartle:one')),
-  'you have not taken his things to Orla, and she is still out there': () => stage(Q) === 0 && !home(),
+  'you have not taken his things to Orla, and she is still out there': () => stage(Q) === 0 && !home() && seaway(),
   'a stone has woken for you': () => !!(S.c.swift || (S.c.moves && Object.keys(S.c.moves).length)),
 }, does: {
   in: () => sit('bartle:in'),
