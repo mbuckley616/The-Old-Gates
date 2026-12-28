@@ -199,7 +199,7 @@ export const Schools = {
     this.colour(f);
   },
   colour(f, off) {
-    const u = f.rig && f.rig.mesh.material.userData, q = f.sch; if (!u || !u.tint) return; q.tint0 = q.tint0 || u.tint.value.clone();
+    const u = f.rig && f.rig.mesh.material.userData, q = f.sch; if (!u || !u.tint) return; q.tint0 = q.tint0 || (G.gatecast && G.gatecast.plain(f)) || u.tint.value.clone();
     const k = off ? 0 : q.ice > G.t ? 1 : q.chill * 0.85; u.tint.value.setRGB(lerp(q.tint0.r, 0.55, k), lerp(q.tint0.g, 1.05, k), lerp(q.tint0.b, 1.8, k));
   },
   /* harm with no blow in it: a burn, a fall, a wall */

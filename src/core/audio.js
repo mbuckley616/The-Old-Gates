@@ -1205,6 +1205,8 @@ const HELD = {
   skate:  { level: 0.075, wet: 0.05, fade: 0.08, build: buildSkate, tone: toneSkate },   /* a blade on ice, and the dark worn as a cloak: the schools' test links alone (Session 3602) */
   deep:   { level: 0.2, wet: 0.1, fade: 0.25, build: buildDeep, tone: toneDeep },   /* under water, and the power that throws you through it: the diving test's links alone (Session 3614) */
   spear:  { level: 0.17, wet: 0.2, fade: 0.1, build: buildSpear, tone: () => {} },
+  slide_rope: { level: 0.16, wet: 0.06, fade: 0.06, build: (r, L) => buildSlide(r, L, 1250, 31), tone: toneSlide },   /* a rope, and a ladder's poles, running through the hands (Session 3986) */
+  slide_pole: { level: 0.17, wet: 0.06, fade: 0.06, build: (r, L) => buildSlide(r, L, 620, 19), tone: toneSlide },
   cloak:  { level: 0.1, wet: 0.35, fade: 0.4, build: buildCloak, tone: () => {} },
 };
 const HELD_KEYS = Object.keys(HELD);
@@ -1245,6 +1247,12 @@ function buildSkate(root, L) {
   return [loopSrc(NOISE.white, edge), loopSrc(NOISE.brown, run, 1.2), lfo(7.3, 0.12, root.gain), lfo(2.9, 0.16, root.gain), lfo(5.1, 260, edge.frequency)];
 }
 function toneSkate(L, k, now) { L.edge.setTargetAtTime(1700 + 2100 * k, now, 0.12); }
+/* something long run through two hands: a dry band the speed opens, broken up by the lay of it, over a low hum of the whole thing shaking */
+function buildSlide(root, L, f, rasp) {
+  const dry = biq('bandpass', f, 1.1, gainTo(0.9, root)), low = biq('bandpass', f * 0.2, 1.4, gainTo(0.8, root)), r = lfo(rasp, 0.3, root.gain); L.dry = dry.frequency; L.base = f; L.rasp = r.frequency; L.lay = rasp;
+  return [loopSrc(NOISE.pink, dry), loopSrc(NOISE.brown, low, 1.1), r, lfo(3.7, 0.14, root.gain)];
+}
+function toneSlide(L, k, now) { L.dry.setTargetAtTime(L.base * (0.7 + 0.9 * k), now, 0.06); L.rasp.setTargetAtTime(L.lay * (0.5 + k), now, 0.06); }
 function buildVaultTide(root, L) { return buildTide(root, L, { biq, gainTo, loopSrc, lfo, NOISE }); }
 function buildCloak(root) { const air = biq('lowpass', 210, 0.8, gainTo(1, root)); return [loopSrc(NOISE.pink, air), lfo(0.31, 0.3, root.gain), lfo(0.13, 70, air.frequency)]; }
 
