@@ -60,6 +60,7 @@ import { lockJumps } from './lockjumps.js';   /* the lock moved from one to the 
 import { gradeJumps } from './grades.js';   /* enemies by grade (Session 3852), on a line of its own */
 import { sitterJumps } from './sitterjumps.js';   /* the four by the old stones (Session 3830), on a line of its own */
 import { wickJumps } from './wickjumps.js';   /* Hearthwick's people (Session 3901), on a line of its own */
+import { voiceJumps } from './voicejump.js';   /* the recorded voices (Session 3935), on a line of its own */
 import { roadJumps } from './roadjumps.js';   /* the small things on the long roads (Session 3870) */
 import { treasureJumps } from './treasurejumps.js';   /* the eight treasures (Session 3859) */
 import { shipJumps } from './shipjumps.js';   /* a ship to steer (Session 3698), on a line of its own */
@@ -598,6 +599,8 @@ export const JUMPS = {
   'wick-rent': { name: 'A room to rent at Hearthwick', what: 'Inside Hearthwick’s inn in the morning, before the paper by the door of its small side room. You have 90 gold or more and a full pack. The door is locked. Rent the room for a week (30 gold) and it opens as you come to it: a bed, a fire, and a chest that keeps what you put in it. The bed for one night is behind you, under the front window.', hour: 9.5, zone: 'deepwood',
     say: 'Read the paper on the wall. The door on your right opens once you have paid.',
     at: [335.95, 374.35, Math.PI / 2], y: 43.46, setup() { blooded(); lodger(90); } },
+  'wick-goods': { name: 'Goods from the ships, sold on land', what: 'Mid-morning in Hearthwick, the forest town, before the trader’s shop, with a pack of things bought from ships at sea. Three of them are wanted here and sell for half as much again as they cost, or more: they say *wanted here* on the page, and the price falls a little with each one sold. The rest are wanted in other towns: their own pages in your pack say where.', hour: 9.2, zone: 'deepwood',
+    say: 'Look at the trader’s goods, then sell some of yours.', at: [335.9, 400.4, 0], setup() { blooded(); earn(80, true); for (const [id, n] of [['sea_salt', 6], ['glazed_tile', 5], ['spice', 5], ['indigo', 2], ['blue_glass', 1], ['honey', 2]]) give(id, n, true); } },
   /* the guardroom's bed as a rest (Session 3502; world/beds.js): beside it, on the room's floor */
   'thorngate-bed': { name: 'A bed at Thorngate', what: 'Inside Thorngate’s guardroom on the Deepwood road, at dusk, beside its one bed with the hearth lit. Press E: you lie down in it, healed, the flask full, with the rest menu on the left. It costs nothing. Once slept in it is a place to travel to from any wayshrine of the Deepwood you have found; one by the bridge is found already, so Travel lists it.', hour: 18.4, zone: 'deepwood',
     get at() { const c = bedRoom('thorngate'); return [c.side.x, c.side.z, Math.atan2(-(c.bed.x - c.side.x), -(c.bed.z - c.side.z))]; }, get y() { return bedRoom('thorngate').side.y; }, setup() { blooded(); foundRest('shrine:droichead'); } },
@@ -935,6 +938,7 @@ export const JUMPS = {
     at: [-190 - 7, 150.9 - 0.9, Math.PI / 2 + Math.PI], setup() { blooded(); setFlag('dead-show'); } },
   'dead-fight': { name: 'The dead: three to fight', what: 'The west road on a clear morning, with a sword and a shield. Three of the dead kneel on the road twelve metres ahead, one of each kind: a soldier of the gates, one from a grave and a burnt one. They rise as you come near. Watch how they get up, how they carry their heads and how they walk.', hour: 8.5,
     at: [-190 - 12, 150.9 - 0.9, Math.PI / 2 + Math.PI], setup() { blooded(); carry('round_shield'); setFlag('dead-fight'); } },
+  ...voiceJumps({ blooded, carry }),   /* you, an outlaw, a wolf and one of the dead, heard (Session 3935): written in game/voicejump.js */
   /* the two ways the dead fight (Session 3643; actors/deadways.js), one of each alone */
   'dead-shield': { name: 'The dead: a shield soldier', what: 'The west road on a clear morning, with a sword and a shield, and a bow and arrows in your pack. One of the gates’ soldiers kneels on the road eight metres ahead, and comes on behind its shield. A plain blow from the front is turned. Run round it, turn its own blow aside, or hold a heavy blow to break its guard; an arrow shot at the shield stays in it.', hour: 8.5,
     at: [-190 - 8, 150.9, Math.PI / 2 + Math.PI], setup() { blooded(); carry('round_shield'); give('hunting_bow', 1, true); give('arrow', 20, true); setFlag('dead-shield'); } },
@@ -1107,7 +1111,7 @@ export const JUMPS = {
   'warden-wind': { quest: true, name: 'The Warden’s wind', what: 'The three things the wind does for him, one after another and slowly, at nobody; and then he fights.', zone: 'gate',
     say: 'Stand and watch: he slips aside, crosses the floor, and leaps. Then he comes for you. Walk up to him to begin sooner.',
     at: [0, HALL.wardenZ + 15.5, 0], setup() { JUMPS.warden.setup(); setFlag('warden_wind'); } },   /* (actors/wardenwind.js; Session 3921) */
-  ring: { quest: true, name: 'The ring’s choice', what: 'The keeper is down. Mend the ring, or open it.', zone: 'gate',
+  ring: { quest: true, name: 'The seal’s choice', what: 'The Warden is down, and the great seal is before you. Hold E to mend it, or F to tear its light out for yourself.', zone: 'gate',
     at: [0, HALL.sigilZ + 7, 0], setup() { keeperDown(); } },
   /* the Old Gate beyond its nave (world/oldgate.js; Session 3446): the three places its way to the Warden turns at */
   'gate-ledge': { name: 'The Old Gate: the first sight', what: 'Where the passage from the North Door comes out: a ledge high in the wall of one vast hall, the two dead of the passage put down. The floor is 46 metres below and the roof 66 above. The old straight way is a broken viaduct ahead. The way now is the stair on the left, down to the floor; then across it, and up the far walls to the bridges. The ring is at the far end, small.', zone: 'gate',

@@ -1,6 +1,7 @@
 // A written thing, open before you (Session 3922). `G.Panels.open('book', it)` lays out `it.text` in the reading leaf, as it always did; where `it` has `pages`
 // it opens here instead, as the book it is:
-//   it.pages = { count(plain), draw(i, k, plain), said(i, plain), at }     how many openings; one drawn, k its size; its words for one who is read to; which it opens at
+//   it.pages = { count(plain), draw(i, k, plain), said(i, plain), at, seen }     how many openings; one drawn, k its size; its words for one who is read to; which it opens at; and, if
+//                                                                    it is there, told each opening as its right page comes to be looked at
 // The mouse turns a page by clicking on it, ← and → turn it, Enter (A on a pad) changes the hand for plain letters and back, and that choice is kept
 // (`plain` in the settings). On a screen taller than it is wide one page is shown at a time. The file comes after the start (game/late-all.js): until it is here the words
 // open in the reading leaf, which is why `text` is never left out.
@@ -23,7 +24,7 @@ G.writtenLeaf = (h, { goBack, settings, keep }) => {
   const lay = (cv) => { if (base) base.remove(); base = h('canvas'); base.width = cv.width; base.height = cv.height; base.getContext('2d').drawImage(cv, 0, 0); roll.insertBefore(base, over); };
   const first = () => i === 0 && (!solo() || !half), last = () => i === P.count(settings.plain) - 1 && (!solo() || half);
   function rest() { clearTimeout(timer); timer = 0; over.textContent = ''; over.className = 'pn-wleaf'; lay(get(i)); }
-  function told() { const one = solo(); roll.classList.toggle('is-right', one && !!half); el.classList.toggle('is-solo', one); back.disabled = first(); on.disabled = last(); wrap.setAttribute('aria-label', (it.name || '') + '. ' + P.said(i, settings.plain)); clear.textContent = settings.plain ? 'As it is written' : 'Plain letters'; words(); }
+  function told() { const one = solo(); roll.classList.toggle('is-right', one && !!half); el.classList.toggle('is-solo', one); back.disabled = first(); on.disabled = last(); wrap.setAttribute('aria-label', (it.name || '') + '. ' + P.said(i, settings.plain)); clear.textContent = settings.plain ? 'As it is written' : 'Plain letters'; words(); if (P.seen && (!one || half)) P.seen(i); }
   function words() { if (!P) return; const many = P.count(settings.plain) > 1 || solo(); hint.textContent = (many ? '← → ' + (Input.pad ? 'turns' : 'turn') + ' the page · ' : '') + (Input.pad ? 'A' : 'Enter') + (settings.plain ? ': as it is written' : ': plain letters') + ' · ' + (Input.pad ? 'B' : 'Esc') + ' closes'; }
   function turn(d) {
     if (!P || (d < 0 ? first() : last())) return; say('ui_page');
