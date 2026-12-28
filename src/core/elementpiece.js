@@ -26,6 +26,8 @@ export const elementOf = (school) => OWN[school] || (ELEMENTS.includes(school) ?
 export const BEATS = { wake: 2.2, gift: 4.1, great: 10.1 };
 export const fileOf = (el, kind = 'gift') => new URL('../../sounds/stones/' + el + (kind === 'gift' ? '' : '-' + kind) + '.mp3', import.meta.url).href;
 
+/* over the battle music by about seven decibels, and level with the great gates' own openings (measured at the ear, Session 3915) */
+const LEVEL = 0.7;
 let way = null, stand = null, last = null; const bufs = new Map();
 /* the way in to the game's sound, and what is played until a file is there */
 export function wirePieces(getWay, standIn) { way = getWay; stand = standIn; }
@@ -41,7 +43,7 @@ export function readyPiece(school, kinds = ['gift', 'wake']) { const w = way && 
 export function elementPiece(school, { at = BEATS.gift, length = 0, vol = 1, kind = at > 4.5 ? 'great' : 'gift' } = {}) {
   const none = { recorded: false, stop() {} }, w = way && way(); if (!w) return none;
   const [c, out] = w, el = elementOf(school), now = c.currentTime + 0.02, e = fetched(c, el, kind); if (last) last.stop(0.3);
-  const g = c.createGain(); g.connect(out); g.gain.value = vol; let src = null, over = false;
+  vol *= LEVEL; const g = c.createGain(); g.connect(out); g.gain.value = vol; let src = null, over = false;
   if (e.buf) {
     src = c.createBufferSource(); src.buffer = e.buf; src.connect(g); const off = BEATS[kind] - at;
     if (off > 0.02) { g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(vol, now + Math.min(0.45, at * 0.3)); }

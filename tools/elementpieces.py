@@ -188,9 +188,9 @@ def fire(T):
     # a flame under pressure: a roar with a flutter in it (it tears at the nozzle ten to thirty times a second), real fireballs thrown on it, and the crackle of what it lands on
     fl = sg.lfilter([.0028], [1, -.9972], r.standard_normal(n)); fl = np.clip(1 + fl / np.std(fl) * .16, .5, 1.6); jet = stretch('fireball_01', T.N, rng('jet'), .7, .25) + .8 * stretch('fireball_02', T.N, rng('jet2'), .8, .2); rush = noise(n, r, 1.15); f = np.where(t < H, 600 + 2200 * up ** 1.3, 600 + 3000 * np.exp(-np.maximum(0, t - H) / .8)) * fl; rush = sweep(rush, f, .8); low = filt(noise(n, r, 2), 'band', [38, 170]); hiss = filt(noise(n, r, .2), 'band', [2600, 9500])
     lv = np.where(t < H, .07 + .93 * up ** 1.7, np.interp(t, [H, H + .35, H + 1.5, H + 3.1], [1.35, 1, .3, 0]) * (1 if T.full else .6)); lv *= 1 + .5 * np.exp(-((t - H) % 1.0) / .2) * (t < H) * up
-    E.add(np.stack([rush, np.roll(rush, 397)], 1) * (lv * fl)[:, None], 0, .7, 0, .1); E.add(mul(jet, lv * fl), 0, 1.1, 0, .06); E.add(low * lv * fl, 0, .4); E.add(np.stack([hiss, np.roll(hiss, 977)], 1) * (lv ** 1.4 * fl ** 2)[:, None], 0, .5)
+    E.add(np.stack([rush, np.roll(rush, 397)], 1) * (lv * fl)[:, None], 0, .7, 0, .1); E.add(mul(jet, lv * fl), 0, 1.6, 0, .06); E.add(low * lv * fl, 0, .4); E.add(np.stack([hiss, np.roll(hiss, 977)], 1) * (lv ** 1.4 * fl ** 2)[:, None], 0, .5)
     for i, k in enumerate(x for x in (16, 12, 8, 7, 5, 3, 1) if T.on(x)): E.add(filt(take(f'fireball_0{2 + i % 2}', k=.8, fade=(.02, .4)), 'low', 6500), T.b(k) - .12, .35 + .07 * (6 - min(k, 6)), .55 * (-1) ** i, .2)
-    E.add(filt(take('fireball_01', k=.6, fade=(.002, .7)), 'low', 6500), H - .02, .9 if T.full else .6, 0, .25); E.add(mul(np.tanh(stretch('fire_crackle', T.N, rng('cr'), 1, .8) * .7), np.interp(t, [0, .4, H, H + 2.5, T.N - .5], [0, .5, .7, .55, 0])), 0, 1.5, 0, .1)
+    E.add(filt(take('fireball_01', k=.6, fade=(.002, .7)), 'low', 6500), H - .02, .9 if T.full else .6, 0, .25); E.add(mul(filt(np.tanh(sum(stretch('fire_crackle', T.N, rng('cr', i), k, .8) for i, k in enumerate((1, 1.15, .9))) * .5), 'high', 350), np.interp(t, [0, .4, H, H + 2.5, T.N - .5], [0, .5, .7, .55, 0])), 0, .8, 0, .06)
     for i, s in enumerate((-1, 1)): y = guitar(T, i); I.add(y, 0, 1, .82 * s, .07)
     bd = e.ROOT['orch'] + '/Percussion/BDrumNewhit_v7_rr{}_Sum.wav'                          # one great drum with the low string, and the double bass's own growl under the chords
     for j, (q, what, d) in enumerate(riff(T)):
@@ -261,8 +261,8 @@ def light(T):
 
 WRITE = dict(wind=wind, water=water, stone=stone, fire=fire, shadow=shadow, light=light)
 # ------------------------------------------------------------------ the mix: how loud each layer is by itself (LUFS, its loudest 0.4 s), and what is taken out of it to leave room for the next
-MIX = {'wind': (-19, -17.5, -20, -20.5), 'water': (-19, -17, -20.5, -20.5), 'stone': (-18, -17, -20, -20.5), 'fire': (-20, -15.5, -20.5, -20.5), 'shadow': (-19, -17.5, -19, -20), 'light': (-21.5, -16.5, -19, -21)}
-CARVE = {'wind': [(1000, -4)], 'water': [(1100, -5), (420, -3)], 'stone': [(110, -6)], 'fire': [(85, -8), (1600, -2), (700, 3)], 'shadow': [(420, -4)], 'light': [(900, -3)]}   # out of the element, where its instrument is
+MIX = {'wind': (-19, -17.5, -20, -20.5), 'water': (-19, -17, -20.5, -20.5), 'stone': (-18.5, -17.5, -18.8, -20), 'fire': (-18.8, -17, -18.8, -18.8), 'shadow': (-19, -17.5, -19, -20), 'light': (-21.5, -16.5, -19, -21)}
+CARVE = {'wind': [(1000, -4)], 'water': [(700, -3)], 'stone': [(110, -6)], 'fire': [(85, -8), (1600, -2), (700, 3)], 'shadow': [(420, -4)], 'light': [(900, -3)]}   # out of the element, where its instrument is
 DARK = {'wind': 1.15, 'water': 1.1, 'stone': .9, 'fire': .8, 'shadow': .75, 'light': 1.35}; WANT = {'gift': -12.0, 'great': -12.0, 'wake': -16.5}; TOP = .86
 def make(el, kind):
     T = Time(kind); E, I, V = WRITE[el](T); M = machine(el, T); out = []
