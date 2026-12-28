@@ -62,7 +62,7 @@ export const STORE = room(Math.PI / 2, {
   keep: [{ id: 'scales', x: -0.2, z: 0.75, yaw: Math.PI, does: 'write' }, { id: 'hauling', x: 0.9, z: 3.2, yaw: 0.6, does: 'stand' }],
   jumps: () => ({
     'coast-warehouse': { name: 'Portclare: the boat cellar', what: 'at the foot of the stair under the warehouse on the quay, at seven in the evening with the water in. There is a chest on a stone ledge at the back, and its broken steps can only be reached by swimming. At one o’clock the same cellar is dry', hour: 19, zone: ID, say: 'Swim to the broken steps at the back and climb out.', at: inside(STORE, -1.0, -1.5, -2.2), y: level(19) - 1.25, setup() {} },
-    'coast-rudder': { name: 'The One Tag: the rudder', what: 'in the boat cellar at seven in the evening, in the water by the high ledge where her rudder is. Climb out by the broken steps and cut it loose', hour: 19, zone: ID, say: 'Climb the broken steps to the rudder.', at: inside(STORE, 1.1, -1.7, -2.4), y: level(19) - 1.25, setup() { tagSet({ at: 20 }); } },
+    'coast-rudder': { name: 'The One Tag: the rudder', what: 'in the boat cellar at seven in the evening, in the water by the high ledge where her rudder is. Climb out by the broken steps and cut it loose', hour: 19, zone: ID, say: 'Climb the broken steps to the rudder.', at: inside(STORE, 1.1, -1.7, -0.9), y: level(19) - 1.25, setup() { tagSet({ at: 20 }); } },
     'coast-warehouse-dry': { name: 'Portclare: the boat cellar, dry', what: 'the same cellar at one in the afternoon, when the water has gone out of it', hour: 13, zone: ID, say: 'The water comes back by evening.', at: inside(STORE, -0.1, -0.9, -2.2), y: CY, setup() {} },
   }),
 });

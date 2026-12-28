@@ -114,6 +114,7 @@ const Gervase = sitter('gervase', { words: GERVASE, when: {
 /* “I have another.” leads to the page where you write it, and to his brush only when it is written. And with her name on, and not yet launched, he says again
    what is left to do: his own line for it, without the painting */
 for (const n of ['brush', 'think']) { const N = Gervase.nodes[n], i = GERVASE.nodes[n].opts.findIndex((o) => o[0] === 'I have another.'); N[1][i][1] = null; N[1][i][3] = () => ask(true); }
+Gervase.words = { ...GERVASE, nodes: { ...GERVASE.nodes, post: GERVASE.nodes.named } };   /* (every node has its words beside it: the `jumps` suite reads the two together) */
 Gervase.nodes.post = [GERVASE.nodes.named.say[0][1], Gervase.nodes.named[1]];
 { const root = Gervase.root; Gervase.root = () => (named() && !afloat() ? 'post' : root()); }
 function ask(talk) { const npc = G.tagfolk ? G.tagfolk.man() : null; Promise.resolve().then(() => G.Panels.open('shipname', { done: (t) => { if (!nameShip(t) || !talk) return; Talk.open('gervase', npc); Talk.go('named'); } })); }

@@ -47,14 +47,14 @@ at.stern.does = paint;
 const cheer = (P, t, c) => { const n = c.no || 0, k = smooth(-0.2, 0.5, Math.sin(t * (0.9 + n * 0.07) + n * 1.9)); if (n % 3 === 1) { const w = 0.04 + 0.12 * Math.abs(Math.sin(t * 5.6 + n)); P.rw = P.lw = 1; P.rh.set(w, 1.36, -0.36); P.lh.set(-w, 1.34, -0.36); P.rd.set(0, 0.8, -0.5); return; } P.rw = 1; P.rh.set(0.26, 1.2 + 0.72 * k, -0.24 + 0.1 * k); P.rd.set(0, 1, -0.1); P.head = 0.08 * k; if (n % 3 === 2) { P.lw = k; P.lh.set(-0.26, 1.86, -0.18); } };
 
 /* Gervase is where he is wanted, and is never seen to go: he changes only while neither place is before your eyes */
-let post = null, of = null;
+let post = null, of = null, opened = 0;
 const unseen = (q) => { const d = off(q), c = G.cam; if (G.zone !== 'coast' || d > 95) return true; if (d < 9) return false; const a = Math.atan2(-(q.x - P0().x), -(q.z - P0().z)) - c.yaw; return Math.cos(a) < 0.25; };
 function wanted() {
   if (afloat()) return G.launch && G.launch.evening() ? 'sand' : 'bench'; if (whole() && tagged()) return named() ? 'post' : 'stern';
   if (tagged() && (S.c.quests.one_tag || {}).s >= 20) return 'shed'; return off(SHIP) < off(BENCH) + 12 ? 'shed' : 'bench';
 }
 function place() {
-  const w = wanted(); if (of !== S.w) { of = S.w; post = w; } if (w === post || Talk.id === 'gervase') return at[post];
+  const w = wanted(); if (of !== S.w) { of = S.w; opened = 0; } if (opened < 20) { if (G.control && !G.opening) opened++; post = w; }   /* a world just taken up, or a link still being set: he is where he is wanted at once */ if (w === post || Talk.id === 'gervase') return at[post];
   if (unseen(at[post]) && unseen(at[w]) || post === 'stern' && w === 'post') post = w; return at[post];
 }
 
@@ -110,7 +110,7 @@ function townsman(i) {
 }
 
 /* torches in the sand along both sides of her road down, lit for that evening and put out after it */
-const TORCH = [[562.5, 842], [583, 842.8], [593.5, 841.6], [604, 840.6], [593.5, 824.6], [604, 825.2]]; let torch = null;
+const TORCH = [[571.2, 841.6], [581.6, 842.4], [593.5, 841.6], [604, 840.6], [593.5, 824.6], [604, 825.2]]; let torch = null;
 function torches(on) {
   if (!on && !torch) return; if (!torch) { const m = new Mesher(39313), Z = G.Zones.coast; torch = { fires: [] }; for (const [x, z] of TORCH) { const y = Z.groundAt(x, z, 6); m.ink(0x4a3a28, SURF.wood, 0.15).drum(x, y - 0.3, z, 0.05, 0.04, 2.3, 7); m.ink(0x1c1714, 0, 0.1).drum(x, y + 1.9, z, 0.06, 0.11, 0.24, 8); torch.fires.push({ x, y: y + 2.16, z, r: 0.2, zone: 'coast' }); } torch.mesh = lay(m, 'coast:launch:torches'); torch.on = false; }
   if (on === torch.on || !G.fx) { if (torch.on !== on) torch.mesh.visible = on; return; } torch.on = on; torch.mesh.visible = on; for (const f of torch.fires) { const i = G.fx.fires.indexOf(f); if (on && i < 0) G.fx.fires.push(f); else if (!on && i >= 0) G.fx.fires.splice(i, 1); }
@@ -122,7 +122,8 @@ function tick(dt) {
   if (!G.started || !S.w) return; if (!F.renaud && G.zone === 'coast-harbour-office') renaud();
   if (G.region !== 'coast' || !G.builtOf || !G.builtOf.coast) return;
   if (!F.made) { F.made = belongings(); F.roof = sailRoof(); brushes(); } if (!F.gervase) { gervase(); return; } if (!F.thibault) { thibault(); return; }
-  place(); const there = !loose('sails') && !flag('yard:sails'); if (there) { falls = -1; F.roof.visible = true; F.roof.position.set(0, 0, 0); F.roof.rotation.set(0, 0, 0); } else if (Talk.id === 'thibault') F.roof.visible = true; else if (F.roof.visible) { if (falls < 0) { falls = 0; if (off(ROOF) < 60 && G.zone === 'coast') say('ship_furl', at.stool, 1); else falls = 9; } falls += dt; const u = Math.min(1, falls / 1.6); F.roof.position.set(-9 * u * u, 1.2 * Math.sin(Math.min(1, u * 1.6) * Math.PI) - 16 * u * u * u, 2 * u); if (falls > 1.6) F.roof.visible = false; F.roof.updateMatrixWorld(); }
+  { const q = place(), g = F.gervase.pos; if (Math.hypot(q.x - g.x, q.z - g.z) > 0.5) F.gervase.settle(); }   /* (one far from you is not stepped, and would never hear that he is wanted elsewhere) */
+  const there = !loose('sails') && !flag('yard:sails'); if (there) { falls = -1; F.roof.visible = true; F.roof.position.set(0, 0, 0); F.roof.rotation.set(0, 0, 0); } else if (Talk.id === 'thibault') F.roof.visible = true; else if (F.roof.visible) { if (falls < 0) { falls = 0; if (off(ROOF) < 60 && G.zone === 'coast') say('ship_furl', at.stool, 1); else falls = 9; } falls += dt; const u = Math.min(1, falls / 1.6); F.roof.position.set(-9 * u * u, 1.2 * Math.sin(Math.min(1, u * 1.6) * Math.PI) - 16 * u * u * u, 2 * u); if (falls > 1.6) F.roof.visible = false; F.roof.updateMatrixWorld(); }
   /* the dozen are made one to a frame, and only for the evening they come */
   torches(!!G.launch && G.launch.evening()); if (G.launch && G.launch.evening()) { const s = G.launch.at(); EYE.set(s.x, 6, s.z); if (F.town.length < SPOTS.length) F.town.push(townsman(F.town.length)); }
 }
@@ -136,4 +137,4 @@ function brushes() {
 }
 G.on('region', brushes);
 
-G.tagfolk = { F, SPOTS, at, TOP, ROOF, BENCH, POST, man: () => F.gervase, gervase: () => at[post || 'bench'], settle() { post = wanted(); of = S.w; for (const f of [F.renaud, F.gervase, F.thibault, ...F.town]) if (f) f.settle(); } };
+G.tagfolk = { F, SPOTS, at, TOP, ROOF, BENCH, POST, man: () => F.gervase, gervase: () => at[post || 'bench'], settle() { post = wanted(); of = S.w; opened = 20; for (const f of [F.renaud, F.gervase, F.thibault, ...F.town]) if (f) f.settle(); } };

@@ -36,6 +36,9 @@ try {
     out.push(far > 90, Q.stage('one_tag'), S.w.flags.ship, G.sail.on && Math.hypot(G.sail.x - 613.2, G.sail.z - 755.5) < 3, p.hp > 0); go(613, 762); out.push(label()); return out.join(',');
   });
   t.check('high water, one heavy blow, and she is yours at the arm’s end', down === 'Wait for high water,evening,true,true,true,100,helm,true,true,Climb aboard', down);
+  /* a name of one's own, typed on the page; and a link opened far from where Gervase last stood finds him by the stern */
+  const typed = await page.evaluate(async () => { G.jump('coast-ship-name'); for (let i = 0; i < 40 && !(G.jumped === 'coast-ship-name' && G.control); i++) G.run(5, 1 / 30); G.run(40, 1 / 30); const out = [label()]; use(); talk('another'); await new Promise((r) => setTimeout(r, 60)); const f = document.querySelector('.pn-make input[aria-label="Her name"]'); if (f) { f.value = '<i>Sea-Wren</i> 3'; f.dispatchEvent(new Event('input')); [...f.closest('.pn-make').querySelectorAll('button')].find((b) => b.textContent === 'Paint it').click(); } await new Promise((r) => setTimeout(r, 60)); G.run(10, 1 / 30); out.push(!!f, G.oneTag.shipName()); talk(); return out.join(','); });
+  t.check('she may be given a name of your own', typed === 'Talk to Gervase,true,iSea-Wreni', typed);
   /* a save made while she is moving is taken up with her at her berth */
   const cutShort = await page.evaluate(async () => { G.jump('coast-launch'); for (let i = 0; i < 40 && !(G.jumped === 'coast-launch' && G.zone === 'coast' && G.control); i++) G.run(5, 1 / 30); G.run(30, 1 / 30); const was = G.launch.strike(); G.run(40, 1 / 30); St.S.w = JSON.parse(JSON.stringify(St.S.w)); G.run(20, 1 / 30); return [was, St.S.w.flags.ship, Q.stage('one_tag'), G.launch.st.on].join(','); });
   t.check('left in the middle of it, she is still launched', cutShort === 'true,helm,100,false', cutShort);
