@@ -35,6 +35,7 @@ import { buildBoulders } from './boulders.js';   /* the rockfall under the west 
 import { buildMinehead } from './minehead.js';   /* the old mine head in the south wood (Session 3713), on a line of its own */
 import { buildCrannog } from './crannog.js';   /* the crannog off the south-east shore (Session 3752), on a line of its own */
 import { buildBarn } from './barn.js';   /* the old tithe barn in the west meadow (Session 3772), on a line of its own */
+import { buildHuntLodge } from './huntlodge.js';   /* the old hunting lodge in the west wood (Session 3820), on a line of its own */
 import { buildWayshrines, raiseShrine } from './wayshrines.js';   /* the vale's wayshrines (Session 3487), on a line of its own */
 import { under } from './under.js';   /* what is heard in the wolves' den (Session 3404, second follow-up), on a line of its own */
 import { buildStack } from './updraft.js';
@@ -1889,8 +1890,8 @@ function tor(scene, T) {
    pitted where stones have gone; round its outside, what is left of a stair winding up four and a half turns, every
    piece of it a slab or a step let into the wall on brackets, and where a piece has fallen only its stubs. At the top
    a crown stands out over the shaft on corbels, with a parapet, except over the three faces the stair ends on, where it
-   has fallen and lies in blocks at the foot on the bay side. On the roof, the stone: a plain upright slab, a stand-in
-   for the carving the story will give it. Each step and slab is a floor; a ledge pulled onto is solid under its top, so
+   has fallen and lies in blocks at the foot on the bay side. On the roof, the great jump's stone, a piece of the
+   gates (world/oldstones.js). Each step and slab is a floor; a ledge pulled onto is solid under its top, so
    it is a ledge from below and not a thing walked through; the shaft and the crown are solid. One mesh */
 function tall(scene) {
   const T = TALL, R = rng('tall'), Q = rng('tall-face'), M = new Mesher(3354), g0 = H(T.x, T.z), ap = T.ap, tan = Math.tan(Math.PI / 12), hw = ap * tan, dp = T.deep, ov = 0.55;
@@ -1990,9 +1991,6 @@ function tall(scene) {
   });
   /* weather: darker streaks run down the stone under each ledge, where the rain comes off it */
   for (const p of route) { face(p.k); const y = Math.max(p.ys, p.ye); M.ink(0x6c675d, SURF.ruin, 0.1).box(R.range(-1, 1), y - 3.2, -T.ap - 0.008, R.range(0.5, 1.1), 2.4, 0.01, 0, 1); }
-  /* the stone on the roof: a stand-in, a plain upright slab on a step, broad to the breach the climb comes up by */
-  M.at(T.x, g0, T.z, 0).ink(0x7a766c, SURF.ruin, 0.1).box(0, T.top + 0.15, 0, 1.0, 0.15, 1.0).ink(0x6d6a62, SURF.carved, 0.08).box(0, T.top + 1.5, 0, 0.24, 1.2, 0.6);
-  Z.circle(T.x, T.z, 0.75, g0 + T.top, g0 + T.top + 2.7);
   /* the fallen crown, in blocks at the foot on the bay side, and a few more round about */
   for (let i = 0; i < 26; i++) {
     const k = i < 18 ? R.pick([11, 0, 1, 10]) : R.range(0, 12), a = ap + R.range(2.6, i < 18 ? 16 : 9), [x, z] = tallAt(k, a, R.range(-3, 3)), y = H(x, z), s = R.range(0.35, i < 6 ? 1.1 : 0.7);
@@ -2101,6 +2099,7 @@ export function buildVale(scene) {
   out.minehead = buildMinehead(g); out.chests.push(out.minehead.chest);   /* the old mine head in the south wood (world/minehead.js; Session 3713): its chest on the deck under the wheel, after the rockfall's, for the same reason */
   out.crannog = buildCrannog(g); out.chests.push(out.crannog.chest);   /* the crannog off the south-east shore (world/crannog.js; Session 3752): its chest in the round house, after the mine head's, for the same reason */
   out.barn = buildBarn(g); out.chests.push(out.barn.chest);   /* the old tithe barn in the west meadow (world/barn.js; Session 3772): its chest on the loft under the north bay's slates, after the crannog's, for the same reason */
+  out.huntlodge = buildHuntLodge(g); out.chests.push(out.huntlodge.chest);   /* the old hunting lodge in the west wood (world/huntlodge.js; Session 3820): its chest in the west chamber, the one room left under its roof, after the barn's, for the same reason */
   dressStage(g, out);   /* the marks of the theatre's audience and its lamp, and the tower archer's bed and arrows (world/towerstage.js; Session 3666) */
   out.spots.push(...buildWayshrines(g, Z, 'vale').spots);   /* seven wayshrines to find, rest at and travel between (world/wayshrines.js; Session 3487) */
   return out;

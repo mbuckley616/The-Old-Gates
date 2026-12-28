@@ -222,7 +222,26 @@ vec3 rubble(vec2 at, float px){
   }
   return vec3(smoothstep(1.0 + px * 2.0, 0.85, best.x), best.y, clamp(best.z, -1.0, 1.0));   /* whether a stone, whose, and how far round it toward the sun */
 }
+/* the stones of a paved street, close to: x, how far inside its stone a point is (0 at the joint); y, the stone's own number;
+   z, how far from its middle. Cells of a jittered grid, the nearest two of nine (Session 3803) */
+vec3 cobble(vec2 p){
+  vec2 i = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0, id = 0.0;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 g = vec2(float(x), float(y)), c = i + g, h = fract(sin(vec2(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)))) * 43758.5453);
+    vec2 r = g + 0.2 + 0.6 * h - f; float d = dot(r, r);
+    if (d < d1) { d2 = d1; d1 = d; id = h.x; } else if (d < d2) d2 = d;
+  }
+  return vec3(sqrt(d2) - sqrt(d1), id, sqrt(d1));
+}
 vec3 terrainAlbedo(vec3 P, vec3 N, vec4 mA, vec4 mB, Face F, Iron R){
+  /* the ground close to the eye: its finest read is a metre across, so the first few metres in front of the camera were
+     one soft smear and a step further on sharp (the critic, 27 Dec 2026: Hearthwick, the camp). Where a pixel is small
+     enough, a grain on all of it and the stones of the paving; gone by thirty metres, and before a pixel is too big for it */
+  float fwP = length(fwidth(P.xz)), nearK = smoothstep(32.0, 12.0, length(P - cameraPosition));
+#ifdef FAR
+  nearK = 0.0;
+#endif
+  float fineN = (texture2D(noiseTex, P.xz * 0.61).r * 0.6 + texture2D(noiseTex, P.xz * 1.7).b * 0.4 - 0.5) * nearK;   /* and the edge of a path or the paving ragged, not the mask's metre-wide blur */
   float slope = 1.0 - N.y;
   float vf = smoothstep(0.2, 0.42, slope), wz = smoothstep(0.3, 0.7, abs(normalize(vec3(N.x, 0.0, N.z) + vec3(1e-4, 0.0, 0.0)).x));
   float n1 = landTex(P, 0.0031, vf, wz).r;
@@ -283,15 +302,23 @@ vec3 terrainAlbedo(vec3 P, vec3 N, vec4 mA, vec4 mB, Face F, Iron R){
      standing over the falls track took its dirt down the whole of its height (Session 3316, his note on 3310: "the path
      texture is painted over them"). Past the steepest a path is walked (the land's rule, 1.35 m a metre) it gives way to the rock */
   float worn = smoothstep(0.5, 0.3, slope + (n3 - 0.5) * 0.08);
-  c = mix(c, dirt, smoothstep(0.22, 0.62, mA.r + (n3 - 0.5) * 0.35) * worn);
+  c = mix(c, dirt, smoothstep(0.22, 0.62, mA.r + (n3 - 0.5) * 0.35 + fineN * 0.5) * worn);
   float cob = texture2D(noiseTex, P.xz * 0.93).g;
   vec3 stone = mix(vec3(0.23, 0.215, 0.2), vec3(0.4, 0.385, 0.35), smoothstep(0.3, 0.7, cob)) * (0.85 + 0.3 * n4);
+  float setK = nearK * smoothstep(0.09, 0.035, fwP) * (1.0 - step(0.0001, uHeath));
+  if (setK > 0.0) {   /* cobbles of about a third of a metre, laid by hand: dark joints with earth in them, each stone its own grey, its crown worn pale */
+    vec2 w = vec2(texture2D(noiseTex, P.xz * 0.21).r, texture2D(noiseTex, P.xz * 0.21 + 0.5).b) - 0.5;
+    vec3 cb = cobble(P.xz / 0.34 + w * 0.9);
+    float joint = smoothstep(0.035, 0.14, cb.x), tone = 0.8 + 0.4 * cb.y, crown = 1.0 + 0.16 * (1.0 - smoothstep(0.1, 0.55, cb.z));
+    vec3 laid = mix(dirt * 0.55, stone * tone * crown, joint);
+    stone = mix(stone, laid, setK);
+  }
   if (uHeath > 0.0) {   /* and where it is seen, under the Long Stair's arches and in the yards, it is old setts trodden into earth, no flat grey: the same dark as before on the whole (Session 3770) */
     vec2 q = P.xz / vec2(0.62, 0.4); q.x += 0.5 * mod(floor(q.y), 2.0); vec2 cell = floor(q), e = abs(fract(q) - 0.5); float nigh = smoothstep(60.0, 22.0, length(P - cameraPosition)), one = fract(sin(dot(cell, vec2(12.99, 78.23))) * 43758.5);
     float joint = smoothstep(0.40, 0.47, max(e.x, e.y)), gone = smoothstep(0.42, 0.62, n2 * 0.55 + n3 * 0.45);
     vec3 sett = vec3(0.079, 0.078, 0.077) * (1.0 + nigh * ((one - 0.5) * 0.42 - joint * 0.5 * (1.0 - gone))) * (0.72 + 0.56 * cob), soil = vec3(0.088, 0.072, 0.052) * (0.75 + 0.5 * n4);
     stone = mix(mix(sett, soil, gone * 0.75), stone * 0.86, heathAt(P.xz)); }   /* the ground a city's paving is laid on (Ironhaven's, inside its wall): as dark as the paving, which is not drawn from far off, and white streets showed wherever it was not (Session 3555) */
-  c = mix(c, mix(dirt, stone, 0.75 + 0.25 * uHeath), smoothstep(0.3, 0.62, mA.g + (n3 - 0.5) * 0.25) * worn);
+  c = mix(c, mix(dirt, stone, 0.75 + 0.25 * uHeath), smoothstep(0.3, 0.62, mA.g + (n3 - 0.5) * 0.25 + fineN * 0.5) * worn);
   if (uBurnK > 0.0) {   /* soot on the paving, and ash blown over it; stone where water was carried and feet went; and three long scorches that lead back to one place in the square (Session 3687) */
     float bp = burnAt(P.xz, n1, n2) * worn * smoothstep(0.12, 0.4, mA.r + mA.g);
     vec2 wl = vec2(-33.0, 166.0), dr = vec2(-22.2, 8.6), wp = P.xz - wl; float along = clamp(dot(wp, dr) / dot(dr, dr), 0.0, 1.0), wet = 1.0 - smoothstep(0.9, 2.6, distance(wp, dr * along) + (n3 - 0.5) * 2.2 + (n4 - 0.5) * 1.2);
@@ -303,6 +330,8 @@ vec3 terrainAlbedo(vec3 P, vec3 N, vec4 mA, vec4 mB, Face F, Iron R){
   vec3 crop = mix(vec3(0.5, 0.39, 0.13), vec3(0.62, 0.5, 0.19), n3);
   if (uHeath > 0.0) { float u = (P.x + P.z * 0.12) / 13.0, k = fract(sin(floor(u) * 12.9898) * 43758.5453), e = abs(fract(u) - 0.5); crop = mix(crop, k < 0.4 ? vec3(0.34, 0.3, 0.13) : vec3(0.3, 0.19, 0.11), k < 0.7 ? step(0.18, k) * 0.75 : 0.0) * (1.0 - 0.45 * smoothstep(0.44, 0.49, e)); }   /* the reach's fields lie in strips: standing, cut and ploughed (Session 3555) */
   c = mix(c, crop * 0.8, mA.b * 0.9);
+  float grainK = nearK * smoothstep(0.08, 0.03, fwP) * (1.0 - snow);
+  if (grainK > 0.0) { float gr = texture2D(noiseTex, P.xz * 2.3).g * 0.55 + texture2D(noiseTex, P.xz * 6.1 + 0.3).a * 0.45; c *= 1.0 + (gr - 0.5) * 0.3 * grainK; }
   return c;
 }
 `;

@@ -48,6 +48,7 @@ import { standAt as RING_AT } from '../world/circle.js';   /* the Standing Stone
 import { RIDE, standings } from '../world/greatwood.js';   /* the ride through the great trees (Session 3426), on a line of its own */
 standings(() => Object.values(JUMPS).filter((j) => j.zone === 'deepwood' && j.at).map((j) => j.keep || j.at));   /* the great trees keep off every Deepwood jump-in: a new one needs no line here */
 import { saveJumps } from './savejumps.js';   /* the saves' page and the challenge (Session 3598), on a line of its own */
+import { stoneJumps } from '../world/oldstones-jumps.js';   /* the old stones (Session 3826), on a line of its own */
 import { actJumps } from './actjumps.js';   /* the first act joined, end to end (Session 3700), on a line of its own */
 import { anew } from './act-one.js';
 import { shipJumps } from './shipjumps.js';   /* a ship to steer (Session 3698), on a line of its own */
@@ -80,6 +81,7 @@ import { BOULDERS, bouldersAt } from '../world/boulders.js';   /* the rockfall (
 import { MINEHEAD, mineAt } from '../world/minehead.js';   /* the old mine head (Session 3713), on a line of its own */
 import { CRANNOG, crannogAt } from '../world/crannog.js';   /* the crannog (Session 3752), on a line of its own */
 import { BARN, barnAt, barnBase, loftY } from '../world/barn.js';   /* the old tithe barn (Session 3772), on a line of its own */
+import { HUNTLODGE, lodgeAt, lodgeBase } from '../world/huntlodge.js';   /* the old hunting lodge (Session 3820), on a line of its own */
 import { HAMLET, jettyAt } from '../world/layout.js';
 import { ROPE as RM_ROPE, FLAG as RM_FLAG, TAKEN as RM_TAKEN, JOB as RM_JOB } from '../world/redmouth.js';   /* Redmouth's rope and its two states (Session 3486), on a line of its own */
 import { SKERRY } from '../world/harbour.js';
@@ -832,6 +834,11 @@ export const JUMPS = {
     at: facing(...barnAt(...BARN.from), ...barnAt(0, 6)), setup() { seasoned(); S.c.glide = true; } },
   'barn-top': { name: 'The old tithe barn, on the loft', what: 'On the hay loft under the barn’s last slates, six metres over the floor, the chest in front of you; behind you the open bays and the bare trusses you came along. Glide off the wall’s top: you have the glide here (hold jump in the air).', hour: 10,
     at: facing(...barnAt(BARN.chest[0] - 1.6, BARN.chest[1]), ...barnAt(...BARN.chest)), get y() { return barnBase() + loftY(); } /* on the loft, not the slates over it: asked as the jump-in opens, when the vale's land is the one loaded */, setup() { seasoned(); S.c.glide = true; } },
+  /* the old hunting lodge (Session 3820; world/huntlodge.js): in the yard at the fallen oak's root, looking along its trunk to the lodge; and in the west chamber by the chest */
+  huntlodge: { name: 'The old hunting lodge', what: 'A new place in the west wood, south of the old siege engine: a lodge somebody kept for the hunt, a stone undercroft and a hall of oak frame and daub over it, with a stone chimney at its west end. A great oak came down across it from the east years ago: its roots stand up out of their pit, and its trunk lies over the yard and the east gable into the hall, where its dead crown broke the roof and half the floor. The way up is the tree: the stub of root by its foot, then walk up the trunk over the gable into the broken hall. From the trunk’s end, a running leap down and across the hole in the floor onto what is left of the hall’s boards; the chest is in the one room still under its roof. Fall short and you are in the undercroft: out of its door and round again.', hour: 10,
+    at: facing(...lodgeAt(...HUNTLODGE.from), ...lodgeAt(4, 0)), setup() { seasoned(); } },
+  'huntlodge-top': { name: 'The old hunting lodge, in the west chamber', what: 'In the west chamber of the hall, the one room left under its roof, by the cold hearth; the chest in front of you; behind you the broken hall, the hole in the floor and the fallen oak’s trunk you leapt from.', hour: 10,
+    at: facing(...lodgeAt(HUNTLODGE.chest[0] + 1.6, HUNTLODGE.chest[1]), ...lodgeAt(...HUNTLODGE.chest)), get y() { return lodgeBase() + HUNTLODGE.floor; } /* on the hall's floor, not the roof over it: asked as the jump-in opens, when the vale's land is the one loaded */, setup() { seasoned(); } },
   /* the stone giant (Session 3593; actors/colossus.js): a heap of masonry on a wide stone floor laid for it in open grass
      in the vale's north-west, and the same at half its health. Sword and shield in hand, a bow and a staff in the pack */
   colossus: { name: 'A stone giant', what: 'A wide stone floor in open grass, a clear morning. Ahead lies a heap of broken masonry. Walk at it and it gets up: a giant nearly eight metres tall, of stones that do not touch. A blade does almost nothing to its stone; what you want is the light that holds it up. Let its fist come down beside you, run up its arm to the back of its neck and strike the light there, and jump off when it starts to tremble. When a stamp misses you its knee stands open: strike that until it kneels. A bow or a staff can hit the light from the ground whenever it shows. Jump the long arm as it sweeps round, or stand behind a slab it has thrown. When its arms and shoulders fly out from it, stand in a gap between them: they come back the way they went. A bow and a staff are in your pack. It is nowhere in the game but here, and its name is a plain draft.', hour: 9,
@@ -1250,6 +1257,7 @@ export const JUMPS = {
   /* (they are laid in after `ironhaven-cliff` when the city has been fetched: the listener of 'far', below; Session 3669) */
   /* the journal and market day (Session 3594): written in game/bookjumps.js */
   ...bookJumps({ after, facing }),
+  ...stoneJumps({ runner, setFlag, S }),   /* the old stones, asleep, waking and ready to touch (Session 3826) */
   ...actJumps({ before, facing, arrived, seasoned, wake: WAKING, carry, hand, met, grise: GRISE_AT.road, smallGate: RUIN_AT.path }),   /* the first act joined (Session 3700): written in game/actjumps.js */
   ...shipJumps({ seasoned }),   /* a ship to steer (Session 3698): written in game/shipjumps.js */
   ...burnedJumps(cityward),   /* the burned village (Session 3687): written in game/burnedjumps.js */

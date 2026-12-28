@@ -201,18 +201,12 @@ function lip() {
   for (let k = 0; k < prof.length - 1; k++) for (let i = 0; i < N; i++) { const a = k * (N + 1) + i, t = Math.PI * ((i + 0.5) / N), o = k < 1 ? -1 : k > 2 ? 1 : 0, nx = k > 0 && k < 4 ? 1 : 0; K.tri(g[a], g[a + 1], g[a + N + 2], nx, Math.sin(t) * o, Math.cos(t) * o); K.tri(g[a], g[a + N + 2], g[a + N + 1], nx, Math.sin(t) * o, Math.cos(t) * o); }
   return K.mesh('coast:scarp:ice-lip', cave());
 }
-/* the old stone: a hand taller than a man, worn round, a little leaning. `big` draws the same shape larger, for its skin of ice */
+/* the ice that has hold of the old stone's foot (the stone is the gates' own: world/oldstone.js; Session 3826): a rough lump of it, broken off as the stone gives */
 function stoneShape(K, big, k) {
   const N = 14, H = 1.95, g = [], rows = 10;
   for (let j = 0; j <= rows; j++) { const v = j / rows, y = v * H * (1 + big * 0.05), r = (0.44 - 0.1 * v) * Math.sqrt(Math.max(0, 1 - Math.pow(v, 7))) * (1 + big * 0.24) + big * 0.02; for (let i = 0; i < N; i++) { const a = i / N * 6.283, c = Math.cos(a), s = Math.sin(a), q = 1 + fbm(c * 1.4 + 5, s * 1.4 + y * 1.1, 3, 90) * (big ? 0.42 : 0.2); g.push(K.v(I.stone.x + c * r * 1.15 * q + v * 0.1, Y0 - 0.05 + y, I.stone.z + s * r * 0.72 * q, ...k)); } }
   for (let j = 0; j < rows; j++) for (let i = 0; i < N; i++) { const a = j * N + i, b = j * N + (i + 1) % N, t = (i + 0.5) / N * 6.283; K.tri(g[a], g[b], g[b + N], Math.cos(t), 0.2, Math.sin(t)); K.tri(g[a], g[b + N], g[a + N], Math.cos(t), 0.2, Math.sin(t)); }
 }
-/* the mark cut in it: three lines like water, which hold the stone's light */
-function mark() {
-  const K = new Skin(); for (let l = 0; l < 3; l++) { const y = Y0 + 1.42 - l * 0.17, n = 14; let pa = -1, pb = -1; for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1, x = I.stone.x + 0.07 + u * 0.21, yy = y + Math.sin(u * 5.2) * 0.035, w = 0.016 * (1 - u * u * 0.6), z = I.stone.z + 0.315 * Math.sqrt(1 - Math.min(0.9, (u * 0.5) ** 2)); const a = K.v(x, yy - w, z, 1, 1, 1), b = K.v(x, yy + w, z, 1, 1, 1); if (i) { K.tri(pa, a, b, 0, 0, 1); K.tri(pa, b, pb, 0, 0, 1); } pa = a; pb = b; } }
-  const m = K.mesh('coast:scarp:ice-mark', new THREE.MeshBasicMaterial({ color: 0x000000, fog: false, side: THREE.DoubleSide })); return m;
-}
-
 /* what is left of somebody's camp, by the side of the chamber, out of the way of what runs into it: a chair cut out of the ice, a cold pot, and on the
    chair a loaf gone to stone (docs/story/the-sitters-lines.md). Nothing is said of it */
 export const CAMP = { x: I.room.x - 0.5, z: I.room.z + 2.62, yaw: 0.12 };
@@ -238,9 +232,8 @@ const lamp = (x, y, z, reach, r, color, dz = 0) => { const g = { zone: 'coast', 
 export function buildIceCave(g, zone) {
   const S = shape(), out = {}; const body = rock(S); g.add(body);
   const wall = wallOf(); g.add(wall); g.add(lip());
-  { const K = new Skin(); stoneShape(K, 0, [0.28, 0.1, 0]); g.add(K.mesh('coast:scarp:ice-stone', cave())); }
-  const skin = (() => { const K = new Skin(); stoneShape(K, 1, [0.55, 0.05, 1]); return K.mesh('coast:scarp:ice-skin', plug()); })(); skin.renderOrder = 1; g.add(skin);
-  const marks = mark(); g.add(marks); camp(g, zone);
+  const skin = (() => { const K = new Skin(); stoneShape(K, 1, [0.55, 0.05, 1]); return K.mesh('coast:scarp:ice-skin', plug()); })(); skin.renderOrder = 1; skin.scale.set(1.7, 0.42, 1.25); skin.position.set(I.stone.x * -0.7, Y0 * 0.58, I.stone.z * -0.25); g.add(skin);
+  camp(g, zone);
   /* what holds a body: walls on the outline, a roof in squares, and the floor, in pockets under the land */
   for (const L of lines(S)) for (let i = 0; i < L.length - 1; i++) { const [ax, az] = L[i], [bx, bz] = L[i + 1], dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz) || 1; let nx = dz / l, nz = -dx / l; if (field((ax + bx) / 2 + nx * 0.2, (az + bz) / 2 + nz * 0.2).d > field((ax + bx) / 2 - nx * 0.2, (az + bz) / 2 - nz * 0.2).d) { nx = -nx; nz = -nz; } const T = 0.45; zone.box((ax + bx) / 2 + nx * T, (az + bz) / 2 + nz * T, l / 2 + 0.05, T, Math.atan2(-dz, dx), Y0 - 3, Y0 + 7); }
   const C = 1.2; for (let x = X0; x < I.face; x += C) for (let z = Z0; z < Z1; z += C) { const mx = x + C / 2, mz = z + C / 2, f = field(mx, mz); if (f.d < -0.6 || clip(mx, mz) < 0) continue; zone.box(mx, mz, C / 2, C / 2, 0, floorY(mx) + Math.max(2.0, f.h - 0.08), Y0 + 7); }
@@ -248,7 +241,6 @@ export function buildIceCave(g, zone) {
   for (let i = 0; i < WAY.length - 1; i++) { const a = WAY[i], b = WAY[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), w = Math.max(a[2], b[2]) + 0.6; pit((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, l / 2 + 0.7, w, Math.atan2(-dz, dx)); }
   pit(I.meet.x, I.meet.z, I.meet.r + 0.5, I.meet.r + 0.5); pit((I.meet.x + I.face) / 2, I.z, (I.face - I.meet.x) / 2, I.half + I.deep + 0.6); pit(I.room.x, I.room.z, I.room.r + 0.5, I.room.r + 0.5);
   zone.floor(-607, -83, 31, 9.2, 0, (lx, lz) => { const x = lx - 607, z = lz - 83; return (x > -579.4 && Math.abs(z - I.z) > 1.8) || (z > -82 && x > I.back + 0.6) ? -1e9 : floorY(x); });
-  zone.circle(I.stone.x + 0.04, I.stone.z, I.stone.r, Y0 - 1, Y0 + 1.95);
   /* the ring of rock at the way out, either side of it */
   for (const s of [-1, 1]) zone.box(I.face + 0.1, I.z + s * 2.5, 0.75, 0.75, 0, Y0 - 2, Y0 + 3.4);
   out.solid = zone.box(I.wall - 0.05, I.z, 0.5, 2, 0, Y0 - 2, Y0 + 6);
@@ -262,7 +254,7 @@ export function buildIceCave(g, zone) {
     lamp(-600, Y0 + 2.2, I.z, 11, () => 0.06 + 0.10 * ICE_U.uDayIn.value, blue), lamp(-612, Y0 + 1.9, I.z, 11, () => 0.08, blue), lamp(-623, Y0 + 1.6, I.z, 11, () => 0.08, blue),
     lamp(I.meet.x, Y0 + 1.6, I.meet.z, 11, () => 0.11, blue), lamp(-619, Y0 + 1.2, -78.2, 11, () => 0.085, [0.5, 0.75, 0.9]), lamp(-608, Y0 + 1.8, -78, 11, () => 0.05 + 0.04 * day(), [0.55, 0.8, 0.82]), lamp(-597, Y0 + 2.2, -77, 11, () => 0.03 + 0.11 * day(), [0.62, 0.9, 0.82]),
   ];
-  Object.assign(out, { wall, skin, marks, body, pour: S });
+  Object.assign(out, { wall, skin, body, pour: S });
   return out;
 }
 /* heard as under rock: the falls die behind you as you go in, and come back through the wall of ice, and whole when it is down */

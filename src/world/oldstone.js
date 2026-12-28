@@ -2,16 +2,24 @@
 // The old stones: where a power is earned (Session 3826). Michael, 27 Dec 2026: "These Stones should all be VERY noticeable and distinct, and
 // clearly magical in some way"; and of the gates, "Needs to look like it was carved out of stone, with glowing script / 'code' etched into it".
 //
-// WHAT ONE IS. A piece torn out of a great gate's face: some of its rings, cut across, about the socket that was their middle. The rings do not
-// touch. They stand one over another in the air about a socket at the height of a hand, each its own stone, wide at the top and coming down to
-// a point, so that what holds it up is plainly not the ground. Nothing else in the game is that shape, and the eye finishes the circle.
-// Asleep they have slipped: they lie close, turned out of line, and a slow light goes through the script now and then. As you come near the
-// script lights line by line from the outermost in toward the socket. Awake they stand apart, in line, with light between them.
+// WHAT ONE IS. A piece torn out of a great gate's face, and set up or fallen where it is. A spine: tall slabs split from top to bottom, a line of light
+// down the split, and at the height of a hand the socket, the round thing the whole circle once turned about. And to one side of it what is left of the
+// circle: lengths of its rings, broken at both ends, that touch neither the spine nor the ground nor one another, but stand in the air where they always
+// stood. Script is cut deep in every face, in rows, and the light is in the bottom of the cut. The eye finishes the circle; so does fx/awaken.js.
+// Asleep the rings have slipped out of line and lie closer, and a slow light goes through the script now and then: enough to be seen from a hundred metres.
+// As you come near the script lights line by line from the outermost in toward the socket, and dust or drops lift from the ground. Awake the rings stand
+// apart and in line, with light between them. Yours, it is lit for good, and quiet.
 //
-// THE FAMILY is `KIN`, one row a magic: how its rings are cut, what its light is and how it moves. Wind's is a tall blade of a fan, straight up, thin, its
-// highest pieces broken off and hanging where they broke; its light is white and goes up in gusts. Water's is a wave: every ring longer than the one in it,
-// over to one side, worn round; pale sea-green, and its light runs down and gathers. The other four are a row each when they are wanted.
-// THE FORMS are `FORMS`: great, small, and flat (the same rings laid as a round slab, which turn in their bed).
+// THE FAMILY is `KIN`, one row a magic: its stone, its light, its rings, and how it moves. Wind's is tall and pale: the spine is most of it, split up its whole height, the
+// rings thin, up one side like a wing, their ends blown off and hanging where they broke; the light is white and runs outward in gusts. Water's is low and
+// dark and worn round: the rings come up out of the ground on one side and go over like a wave, each further than the one in it, with pieces falling off
+// the lip; the light is pale sea-green, slow, and runs inward and gathers.
+// ANOTHER SCHOOL IS A ROW: `light` from GLOW (world/glow.js), `ink` its stone dark and pale, `spine`, `rings`, `off` and `far` its shape (below), and `torn`,
+// which side the light starts from; then a row of `OWN` in core/stonesounds.js for what its moment sounds like, a branch in `air` and in `arrive`
+// (fx/awaken.js) for what its element does, and its name in the `for` at the foot of stonesounds.js. Without them it falls back on the wind's. Give it an outline of its
+// own first: at a hundred metres a stone is its outline. What was in mind and was not built or drawn: stone's square and leaning together, nothing in the
+// air; fire's burst outward from the socket on every side; shadow's with the socket gone and the rings round a hole; light's whole, and thin as glass.
+// THE FORMS are `FORMS`: great (open ground), small (a room, a stair), and flat (the same rings laid as a round slab, which turn in their bed).
 // It is drawn by one material a stone (`stoneOf`), one mesh a ring; the states are numbers handed to it (`tick`, from game/earned.js), and it keeps none.
 import { G } from '../game/ctx.js';
 import { lambert } from '../render/shared.js';
@@ -24,11 +32,11 @@ const PI = Math.PI, TAU = PI * 2, D = PI / 180, clamp = (x, a = 0, b = 1) => Mat
    `off`: pieces broken off an end, [ring, which end, how far, how long] in degrees; `open`: how far the rings stand apart awake, a ring; `rock`: how they
    move awake, degrees and how often; `run`: how the light goes: + outward, − inward; `flow`: the stripe's length and pace; `ink`: the stone, dark and pale; `worn`: how round */
 export const KIN = {
-  wind: { light: GLOW.wind, ink: [0x8f8b80, 0xb7b1a2], worn: 0.05, open: 0.02, rock: [1.0, 0.9], run: 1, flow: [1.7, 0.62], seed: 5, damp: 0,
+  wind: { torn: 0.47, light: GLOW.wind, ink: [0xa7a398, 0xd2cdbf], worn: 0.05, open: 0.02, rock: [1.0, 0.9], run: 1, flow: [1.7, 0.62], seed: 5, damp: 0,
     spine: [[-0.175, -0.012, -0.36, 1.02, 0.62, 0], [0.012, 0.165, -0.36, 0.74, 0.6, 0.015], [0.016, 0.16, 0.8, 0.98, 0.56, -0.05]],
     rings: [[0.24, 0.37, -26, 52, 0.4, -9], [0.39, 0.54, -8, 60, 0.38, 8], [0.56, 0.72, 14, 66, 0.35, -7], [0.74, 0.9, 32, 70, 0.32, 6], [0.92, 1.1, 46, 73, 0.29, -5]],
     off: [[4, 0, 5, 6], [4, 0, 15, 3], [3, 0, 6, 5], [2, 0, 7, 5], [1, 0, 9, 5]], far: [[0.39, 0.54, 128, 158, 0.36, 10], [0.74, 0.9, 112, 126, 0.3, -8]] },
-  water: { light: GLOW.water, ink: [0x6f7a74, 0xa3aa9e], worn: 0.11, open: 0.028, rock: [2.4, 0.42], run: -1, flow: [2.6, 0.34], seed: 9, damp: 1,
+  water: { torn: 0.0, light: GLOW.water, ink: [0x718078, 0xacb8ab], worn: 0.11, open: 0.028, rock: [2.4, 0.42], run: -1, flow: [2.6, 0.34], seed: 9, damp: 1,
     spine: [[-0.15, -0.012, -0.36, 0.33, 0.62, 0.05], [0.012, 0.15, -0.36, 0.46, 0.62, 0.02]],
     rings: [[0.21, 0.35, -34, 206, 0.52, 6], [0.37, 0.54, 4, 198, 0.52, 8], [0.56, 0.76, 34, 193, 0.5, 10], [0.79, 1.06, 58, 190, 0.48, 11]],
     off: [[3, 0, 4, 6], [3, 0, 13, 3.5], [3, 0, 21, 2], [2, 0, 6, 6], [2, 0, 17, 3], [1, 0, 9, 7]], far: [] },
@@ -95,22 +103,22 @@ const FACE = /* glsl */`
 const BUMP = /* glsl */`
   if (vU.z > 0.5 && vU.z < 1.5) { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); float hx = dFdx(cutW) * -0.022, hy = dFdy(cutW) * -0.022; vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec3 g = sign(det) * (hx * r1 + hy * r2); normal = normalize(max(abs(det), 1e-9) * normal - g); }`;
 const LIGHT = /* glsl */`{
-  float out_ = vV.x, night = 0.55 + 0.45 * uNight, far = smoothstep(18.0, 90.0, length(vViewPosition));
+  float out_ = vV.x, night = 0.55 + 0.45 * uNight, far = smoothstep(14.0, 50.0, length(vViewPosition));
   /* the light that goes through it: always a little, slow; from the edge in as you come near; and all of it awake */
   float along = out_ * uReach * uFl.x + vU.x * 0.16 + vV.y * 1.7, ph = fract(along / uFl.y - uTime * uFl.z), run = smoothstep(0.0, 0.05, ph) * smoothstep(0.42, 0.0, ph);
   float dream = fract(out_ * 0.55 * uFl.x + 0.03 * vU.x - uTime * 0.105), sleep = smoothstep(0.0, 0.06, dream) * smoothstep(0.24, 0.02, dream);
   float lit = smoothstep(0.0, 0.12, uSt.y * 1.15 - (1.0 - out_) * 0.92 - 0.05 * n3L(vU.xy));
-  float asleep = 0.1 + 0.95 * sleep + lit * (0.5 + 0.7 * run), awake = 0.6 + 1.7 * run + 0.5 * far, yours = 0.34 + 0.3 * run;
+  float asleep = 0.06 + 0.7 * sleep * (1.0 - 0.6 * lit) + lit * (0.12 + 0.62 * run) + far * (0.4 + 1.3 * sleep), awake = 0.6 + 1.7 * run + 0.5 * far, yours = 0.34 + 0.3 * run + 0.4 * far;
   float str = mix(mix(asleep, awake, uSt.x), yours, uSt.w) * mix(1.25, 0.7, uNight) + uSt.z * (1.6 + 2.6 * run);
   vec3 c = mix(uLight, uLight * 1.1 + 0.06, clamp(run + uSt.z, 0.0, 1.0));
   if (vU.z > 0.5 && vU.z < 1.5) outgoingLight += c * str * (cutK * 1.5 + 0.022 * (0.3 + uSt.x + uSt.z));
-  else if (vU.z > 2.5) { float gap = mix(0.12 * lit, 0.75, uSt.x) * (1.0 - 0.6 * uSt.w) + uSt.z * 1.6; outgoingLight += c * gap * night * (0.35 + 0.4 * run); }
+  else if (vU.z > 2.5) { float gap = mix(0.12 * lit, 0.75, uSt.x) * (1.0 - 0.6 * uSt.w) + uSt.z * 1.6; outgoingLight += c * gap * night * (0.35 + 0.4 * run) * uEdge; }
 }`;
 const col = (hex) => { const c = new THREE.Color(hex); return new THREE.Vector3(c.r, c.g, c.b); };
 export function stoneOf(K, o) {
-  const u = { uSt: { value: new THREE.Vector4(0, 0, 0, 0) }, uFl: { value: new THREE.Vector4(K.run, K.flow[0], K.flow[1], K.worn) }, uLight: { value: new THREE.Vector3(...K.light) }, uInk0: { value: col(K.ink[0]) }, uInk1: { value: col(K.ink[1]) }, uSize: { value: o.size }, uReach: { value: o.r }, uFoot: { value: o.y }, uDamp: { value: K.damp }, uGrown: { value: o.grown ?? 1 } };
+  const u = { uSt: { value: new THREE.Vector4(0, 0, 0, 0) }, uFl: { value: new THREE.Vector4(K.run, K.flow[0], K.flow[1], K.worn) }, uLight: { value: new THREE.Vector3(...K.light) }, uInk0: { value: col(K.ink[0]) }, uInk1: { value: col(K.ink[1]) }, uSize: { value: o.size }, uReach: { value: o.r }, uFoot: { value: o.y }, uDamp: { value: K.damp }, uEdge: { value: o.form === 'flat' ? 0.22 : 1 }, uGrown: { value: o.grown ?? 1 } };
   const m = lambert({}, { key: 'oldstone', uniforms: u, vpars: 'attribute vec3 aU; attribute vec2 aV; varying vec3 vU; varying vec2 vV; varying vec3 vWN;', vnormal: 'vU = aU; vV = aV; vWN = mat3(modelMatrix) * normal;',
-    fpars: `varying vec3 vU; varying vec2 vV; varying vec3 vWN; uniform sampler2D noiseTex; uniform vec4 uSt; uniform vec4 uFl; uniform vec3 uLight; uniform vec3 uInk0; uniform vec3 uInk1; uniform float uSize; uniform float uReach; uniform float uFoot; uniform float uDamp; uniform float uGrown; uniform float uNight; float cutK; float cutW; float n3L(vec2 q){ return texture2D(noiseTex, q * 0.21).r; }\n${SIGNS}`,
+    fpars: `varying vec3 vU; varying vec2 vV; varying vec3 vWN; uniform sampler2D noiseTex; uniform vec4 uSt; uniform vec4 uFl; uniform vec3 uLight; uniform vec3 uInk0; uniform vec3 uInk1; uniform float uSize; uniform float uReach; uniform float uFoot; uniform float uDamp; uniform float uEdge; uniform float uGrown; uniform float uNight; float cutK; float cutW; float n3L(vec2 q){ return texture2D(noiseTex, q * 0.21).r; }\n${SIGNS}`,
     fcolor: `{${FACE}}`, fnormal: BUMP, flight: LIGHT });
   m.userData.u = u; return m;
 }
@@ -118,7 +126,7 @@ export function stoneOf(K, o) {
 /* ---- one of them, built. `o`: earnStone's own (game/earned.js). Its middle, its socket, is the group's own origin raised by `up` */
 export function buildOldStone(o) {
   const K = kinOf(o.magic), F = FORMS[o.form || 'great'], flat = o.form === 'flat', r = o.size || F.r, up = F.up, g = new THREE.Group(), yaw = o.yaw || 0, y = o.y; g.name = o.id;
-  g.position.set(o.x, y, o.z); g.rotation.y = yaw; const sign = flat ? 0.13 : r > 4 ? 0.23 : 0.155, mat = stoneOf(K, { size: sign, r, y, grown: o.grown }), list = [], turn = new THREE.Group(); turn.position.y = up; g.add(turn);
+  g.position.set(o.x, y, o.z); g.rotation.y = yaw; const sign = flat ? 0.13 : r > 4 ? 0.23 : 0.155, mat = stoneOf(K, { form: o.form, size: sign, r, y, grown: o.grown }), list = [], turn = new THREE.Group(); turn.position.y = up; g.add(turn);
   if (flat) turn.rotation.x = -PI / 2;
   K.rings.forEach((q, i) => {
     const C = new Cut(r); C.ring = i + 1; const seed = K.seed * 100 + i * 7, o2 = { worn: K.worn * Math.min(1, r / 4), sign }, d = (flat ? F.thick : q[4] * r / 5.3 * 1.25);
@@ -131,20 +139,26 @@ export function buildOldStone(o) {
   { const C = new Cut(r), k = flat ? K.rings[0][0] * r * 0.9 : 0.42 * Math.min(1, 0.45 + r / 9), d = flat ? o.thick || F.thick : 0.68 * r / 5.3 * 1.25 + 0.16; C.ring = 0; C.arc(k * 0.46, k, 0, TAU, d, 1, { jag: 0, worn: 0.03, sign: sign * 0.8 }); C.arc(0.001, k * 0.36, 0, TAU, d * 0.92, 1, { jag: 0, worn: 0.02 }); const m = C.mesh(o.id + ':socket', mat); turn.add(m);
     if (!flat) { const B = new Cut(r), s = Math.min(1, r / 4); K.spine.forEach(([x0, x1, y0, y1, th, lean], i) => { const C = new Cut(r); C.ring = 7 + i; C.arc(x0 * r, x1 * r, y0 * r, y1 * r, th * r / 5.3 * 1.25, 40 + i, { straight: true, worn: K.worn, sign, jag: 0.8 * r / 5.3 }); const m = C.mesh(o.id + ':spine' + i, mat); m.rotation.z = lean; turn.add(m); });
       for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + 0.5, w = (0.95 + 0.6 * hash(i, 3, K.seed)) * s; B.block(Math.cos(a) * w * 1.4, 0.02 * s, Math.sin(a) * w * 0.9, (0.2 + 0.2 * hash(i, 1, 4)) * s, (0.13 + 0.14 * hash(i, 2, 4)) * s, (0.18 + 0.12 * hash(i, 5, 4)) * s, a * 1.7, (hash(i, 6, 4) - 0.5) * 0.7, i + 20); } const f = B.mesh(o.id + ':foot', mat); g.add(f); } }
-  (o.parent || G.scene).add(g); if (!flat && o.zone) solids(o, K, r, up, yaw, y);
+  (o.parent || G.scene).add(g); const solid = !flat && o.zone ? solids(o, K, r, up, yaw, y) : [];
   const u = mat.userData.u.uSt.value, st = { k: 0, m: 0 };
-  return { g, turn, rings: list, material: mat, kin: K, r, heart: [o.x, y + (flat ? 0.1 : up), o.z],
+  return { g, turn, solid, rings: list, material: mat, kin: K, r, heart: [o.x, y + (flat ? 0.1 : up), o.z],
+    /* near one that is not yet yours, dust or drops lift from the ground about it: slowly asleep, and more awake */
+    stir(dt, s) {
+      const F = G.fx, k = s.near * (0.35 + 0.65 * s.k); if (!F || !dt || s.had() || k < 0.03 || G.noDraw) return; const L = K.light, w = flat ? r * 1.4 : r * 0.8, c = Math.cos(yaw), n = Math.sin(yaw);
+      for (let i = Math.random() < dt * 26 * k ? 1 : 0; i--;) { const a = Math.random() * 6.283, d = Math.sqrt(Math.random()), X = Math.cos(a) * w * d, Z = Math.sin(a) * w * 0.6 * d; F.glow.emit(o.x + X * c + Z * n, y + 0.05, o.z - X * n + Z * c, K.damp ? 0 : 0.35 * c, 0.25 + Math.random() * 0.4, K.damp ? 0 : -0.35 * n, 2.6, 0.022 + 0.02 * Math.random() * (1 + K.damp), L[0] * 0.7, L[1] * 0.7, L[2] * 0.7, 0.9, K.damp ? -0.05 : -0.12, 0.2); }
+    },
     /* each frame: `s.k` asleep to awake, `s.near`, `s.glow` the moment's light (fx/awaken.js), `s.wide` how far the rings are thrown open by it */
     tick(dt, s) {
-      const had = s.had(), t = G.t, open = ease(clamp(s.k)), wide = s.wide || 0; st.m += ((had ? 1 : 0) - st.m) * Math.min(1, dt * 0.7); u.set(open, s.near, s.glow || 0, s.glow > 0.01 ? st.m * (1 - Math.min(1, s.glow)) : st.m);
+      this.stir(dt, s); const had = s.had(), t = G.t, open = ease(clamp(s.k)), wide = s.wide || 0; st.m += ((had ? 1 : 0) - st.m) * Math.min(1, dt * 0.7); u.set(open, s.near, s.glow || 0, s.glow > 0.01 ? st.m * (1 - Math.min(1, s.glow)) : st.m);
       for (const { m, i, dir, slip } of list) {
-        const w = Math.sin(t * K.rock[1] - i * 0.7), a = slip * (1 - open) + K.rock[0] * D * w * open * (0.4 + 0.2 * i) + (s.spin || 0) * (i % 2 ? -1 : 1) * (0.5 + i * 0.16), L = r * K.open * (i + 1) * (0.12 + 0.88 * open + 1.5 * wide) * (flat ? 0 : 1);
+        const w = Math.sin(t * K.rock[1] - i * 0.7), a = slip * 1.9 * (1 - open) + K.rock[0] * D * w * open * (0.4 + 0.2 * i) + (s.spin || 0) * (i % 2 ? -1 : 1) * (0.5 + i * 0.16), L = r * K.open * (i + 1) * (0.12 + 0.88 * open + 1.5 * wide) * (flat ? 0 : 1);
         m.rotation.z = flat ? slip * 4 * (1 - open) + (s.spin || 0) * (i % 2 ? -1 : 1) * 3 : a; m.position.set(dir[0] * L, dir[1] * L + (flat ? 0 : 0.02 * r * wide * w), flat ? 0.05 * wide * (i + 1) : 0);
       }
     } };
 }
 /* what stops a body: the foot, and each ring where it comes down to where one walks, in uprights */
 function solids(o, K, r, up, yaw, y) {
-  const Z = Zones[o.zone], put = (lx, y0, y1, w, d) => Z.box(o.x + lx * Math.cos(yaw), o.z - lx * Math.sin(yaw), w, d, yaw, y0, y1); for (const w of K.spine) put((w[0] + w[1]) / 2 * r, Math.max(y - 1, y + up + w[2] * r), y + up + w[3] * r, (w[1] - w[0]) / 2 * r, w[4] * r / 5.3 * 0.62);
+  const Z = Zones[o.zone], out = [], put = (lx, y0, y1, w, d) => out.push(Z.box(o.x + lx * Math.cos(yaw), o.z - lx * Math.sin(yaw), w, d, yaw, y0, y1)); for (const w of K.spine) put((w[0] + w[1]) / 2 * r, Math.max(y - 1, y + up + w[2] * r), y + up + w[3] * r, (w[1] - w[0]) / 2 * r, w[4] * r / 5.3 * 0.62);
   for (const q of [...K.rings, ...K.far]) { const w = 0.28, d = q[4] * r / 5.3 * 0.62; for (let x = -r; x <= r; x += w * 2) { let lo = 1e9, hi = -1e9; for (let a = q[2]; a <= q[3]; a += 2) for (const k of [q[0], q[1]]) { const X = Math.cos(a * D) * k * r, Y = Math.sin(a * D) * k * r + up; if (Math.abs(X - x) < w) { lo = Math.min(lo, Y); hi = Math.max(hi, Y); } } if (hi > 0.1 && lo < hi) put(x, y + Math.max(lo, -1), y + hi + 0.1, w, d); } }
+  return out;
 }

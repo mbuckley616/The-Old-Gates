@@ -37,7 +37,8 @@ and text moves into them only at his word.
 - [the-sitters.md](the-sitters.md): where you earn the magic sprint and water's three moves, and what the mages' guild is.
   **Approved (his A, 27 Dec 2026),** with his note that the hares are mounts, as horses are; names and lines are drafts.
 - [the-sitters-lines.md](the-sitters-lines.md): **every line of it** (Session 3812): Hodge and his hare, Orla, Wen, Bartle and the register, the journal
-  and the words on the screen. The same talk is on his Dialog tab as four drafts (`talk/draft-sitter-*.json`). All new, for him to mend.
+  and the words on the screen. The same talk is on his Dialog tab as four drafts (`talk/draft-sitter-*.json`).
+  **Approved (his A, 27 Dec 2026);** the lines Session 3829 changed to move Orla out to sea are for him to read (`docs/devlog/3829.md`).
 - `talk/`: conversations not yet in the game, each a tree the control room shows as a draft
   (`tools/control-room/README.md`, "The Dialog tab").
 - `sessions/`: one board and one set of minutes a session, the argument kept whole. Session 1: the story's sentence.
