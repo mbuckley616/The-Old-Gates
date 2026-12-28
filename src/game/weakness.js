@@ -37,7 +37,7 @@ export const KIND = {
   gargoyle: (f) => (f.gg && ALOFT.has(f.gg.state) ? HIGH : LOW),
   /* the giant's light is no stone: all of its fight is the way to that, and is as it was */
   colossus: (f) => (f.co && f.co.partT === G.t && f.co.part !== 'light' ? GIANT : null),
-  ember: { weight: 1.25, as: 'stone', chip: [0.1, 0.08, 0.07] },   /* bones of black stone in a fire */
+  ember: { weight: 1.25, as: 'stone', chip: 0x2a2320 },   /* bones of black stone in a fire */
   ice: { weight: 1.2, as: 'ice' },   /* the water-horse; and what swims in the Vault, which is the same body */
   wisp: F.wing, 'gate-fire': F.wing, 'gate-light': F.wing, 'gate-water': F.spirit, 'gate-shadow': F.spirit,
   'gate-stone': (f) => (f.armor > 0.1 ? F.stone : F.wing),   /* its stones; and with them thrown, a small light */

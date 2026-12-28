@@ -11,7 +11,7 @@ import { heightAt } from './land.js';
 /* where you stand, and the four from the left: x and z */
 export const ROW = { from: [600, 604], bear: [589.5, 592.5], gargoyle: [596, 590], wisp: [603, 590.5], steel: [609, 592.5] }, HP = 400, MEND = 3;
 const one = (n, kind, more) => { GUESTS['weak:' + n] = { k: KINDS[kind], flag: 'weak_field', row: () => ({ id: 'weak:' + n, kind, x: ROW[n][0], z: ROW[n][1], yaw: Math.PI, grade: 2, hp: HP, stay: true, sight: 0, ...(typeof more === 'function' ? more() : more) }) }; };
-one('bear', 'bear'); one('gargoyle', 'gargoyle'); one('wisp', 'wisp', () => ({ y: heightAt(...ROW.wisp) + 1.0 })); one('steel', 'bandit', () => ({ look: steel({ id: 'weak:steel' }), weapon: 'sword', shield: false }));
+one('bear', 'bear', { yaw: 1.9 } /* its side to you */); one('gargoyle', 'gargoyle'); one('wisp', 'wisp', () => ({ y: heightAt(...ROW.wisp) + 1.0 })); one('steel', 'bandit', () => ({ look: steel({ id: 'weak:steel' }), weapon: 'sword', shield: false }));
 
 /* one of them held: struck, it flinches, sways or is thrown as its kind is, and comes back to its place */
 function hold(f) {
@@ -24,7 +24,7 @@ function hold(f) {
     if (G.t - f.hpShown > MEND) f.hp = f.hpMax; if (f.mode === 'hurt') { f.mt -= dt; if (f.mt <= 0) f.mode = 'move'; }
     /* thrown, it flies for a moment before it turns back */
     const dx = f.home.x - f.pos.x, dz = f.home.z - f.pos.z, k = wing ? 2.2 : 3; f.vel.x = damp(f.vel.x, dx * 1.4, k, dt); f.vel.z = damp(f.vel.z, dz * 1.4, k, dt); if (wing) f.vel.y = (y0 + Math.sin(G.t * 1.6) * 0.12 - f.pos.y) * 3;
-    f.yaw = Math.PI; f.physics(dt); if (f.gg) f.armor = 0.4; f.tickBody(dt); f.pose(dt, null);
+    f.yaw = f.home.yaw; f.physics(dt); if (f.gg) f.armor = 0.4; f.tickBody(dt); f.pose(dt, null);
   };
 }
 G.on('foes', () => { if (S.w && S.w.flags.weak_field) for (const f of G.foes) if (!f.held && /^weak:/.test(f.id)) hold(f); });
