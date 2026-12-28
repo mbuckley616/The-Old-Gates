@@ -80,7 +80,7 @@ export const Rings = {
     if (this.flown && !this.keep && (p.grounded || p.wet > 0.3)) this.done();
   },
   light(r, on, dt, eye, i) {
-    r.k = damp(r.k, on ? 1 : 0, on ? 3 : 1.6, dt); r.glow = damp(r.glow, 0, 0.9, dt); r.had = damp(r.had, this.open && G.t - this.wake > 7 ? 0.45 : 0, 0.6, dt); const near = smooth(95, 25, Math.hypot(eye.x - r.x, eye.y - (r.y || COURT.y), eye.z - r.z)); r.lum.value.set(...r.col.map((c) => c * (0.3 + 0.95 * Math.max(r.k, Math.min(1, r.glow))))); r.st.set(r.k, near, r.glow, r.had * (1 - Math.min(1, r.glow)));
+    r.k = damp(r.k, on ? 1 : 0, on ? 3 : 1.6, dt); r.glow = damp(r.glow, 0, 0.9, dt); r.had = damp(r.had, this.open && G.t - this.wake > 7 ? 0.45 : 0, 0.6, dt); const near = smooth(95, 25, Math.hypot(eye.x - r.x, eye.y - (r.y || COURT.y), eye.z - r.z)); r.lum.value.set(...r.col.map((c) => c * (0.07 + 1.18 * Math.max(r.k, Math.min(1, r.glow))))); r.st.set(r.k, near, r.glow, r.had * (1 - Math.min(1, r.glow)));
     if (i < 0) return; const t = G.t, k = 1 - r.k, e = k * k * (3 - 2 * k);
     for (const q of r.parts) {
       const w = Math.sin(t * 0.5 + q.seed), o = 0.05 * r.k + 0.22 * Math.min(1, r.glow); if (q.side === 'slab') { q.m.position.set(q.dir[0] * o, 0.05 * Math.sin(t * 0.37 + q.seed) - 0.3 * e, 0); q.m.rotation.z = 0.012 * w; continue; }
