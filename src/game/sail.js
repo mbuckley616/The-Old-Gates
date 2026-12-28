@@ -41,7 +41,7 @@ export const Sail = {
   zone: 'vale', panel: false, on: false, get cross() { return !!G.crossing && G.crossing.on; }, ship: null, wake: null, w: null, kind: null, x: 0, z: 0, yaw: 0, v: 0, set: 0, rud: 0, spin: 0, wheel: 0, heel: 0, y: 0, pitch: 0, roll: 0, t: 0, helm: false, viewK: 0, off: 0, nx: 0, nz: 0, hitAt: -9, away: 0, auto: false, autoT: 0, creak: 3, push: 0, lash: null, sea: { y: 0, v: 0, p: 0, pv: 0, r: 0, rv: 0, wet: 0, at: -9 },
   sync() {
     const want = G.started && (G.zone === 'vale' || (flag('sea') && (G.zone === 'sea' || G.zone === 'coast'))) && !G.opening ? flag('ship') || null : null; if (want === this.kind && S.w === this.w) return;
-    this.w = S.w; if (this.kind) this.end(); this.kind = want; if (want) this.begin(START[want] ? want : 'helm');
+    this.w = S.w; if (this.kind) this.end(); this.kind = want; if (want) { this.begin(START[want] ? want : 'helm'); if (this.cross && S.w.zone === G.zone) G.crossing.back(S.w.sea); /* (a save taken up: where it left her, not where the link begins; Session 3860) */ }
   },
   begin(kind) {
     if (!this.ship) { this.ship = buildShip('vale'); this.wake = new Wake(half, SHIP.len); const was = G.surfaceAt; G.surfaceAt = (x, z) => { const p = G.player; return Sail.on && p.deck === Sail.ship.deck && outside(...Sail.own(x, z)) < 0.5 ? 'step_wood' : was(x, z); }; }
