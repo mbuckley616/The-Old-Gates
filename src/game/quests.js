@@ -71,7 +71,7 @@ export const SHOPS = {
 
 // ---- what the choices do
 /* A ring of marks is mended, or taken from. On the older road it is the great gate's, which gives the wind's spell (game/gatecast.js; Session 3933). In the first act it is the small gate's, and
-   that teaches no spell: mended, Arcana rises, four or five levels to somebody new to it; taken from, there is magicka in you, which goes back if it is mended after all */
+   that teaches no spell: mended, Arcana rises, about three levels to somebody new to it; taken from, there is magicka in you, which goes back if it is mended after all */
 export function chooseSigil(how) {
   const first = !S.w.sigil, small = !!(G.act && G.act.on), mend = how === 'seal', key = '(' + (G.Input && G.Input.pad ? 'LT' : 'F') + ')', back = mend && S.w.sigil === 'tear'; S.w.sigil = how; const gift = !small && G.gateGives ? G.gateGives('gaoth', mend ? 'mend' : 'take') : null;
   if (mend) {
