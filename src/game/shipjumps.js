@@ -10,6 +10,7 @@ import { HOME_START, homeRows } from './homejumps.js';   /* below in her (Sessio
 import { ORLA_START, orlaRows } from './orlajumps.js';
 import { TOWN_START, townRows } from './townjumps.js'; import { waterRows } from './waterfightjumps.js'; import { RING_START, ringRows } from './ringjumps.js';
 import { SHIPS_START, shipRows } from './seashipjumps.js';
+import { RAID_START, raidRows } from './raidjumps.js';
 import { ISLE_START, isleRows } from './islejumps.js';
 import { PERCH_START, perchRows } from './perchjumps.js';
 
@@ -23,6 +24,7 @@ Object.assign(START, {
   light: { zone: 'sea', x: 985, z: -4740, yaw: 0.44, v: 14, set: 2 }, foot: { zone: 'sea', x: 620, z: -5250, on: [32.9, 32.9], yaw: Math.PI * 0.75, v: 0, set: 0 }, lamp: { zone: 'sea', x: 620, z: -5250, on: [32.9, 32.9], yaw: Math.PI * 0.75, v: 0, set: 0 }, night: { zone: 'sea', x: 1185, z: -4540, yaw: 0.95, v: 14, set: 2 },
   ...HOME_START,
   ...SHIPS_START /* the other ships that are out (Session 3862; game/seashipjumps.js) */,
+  ...RAID_START /* and one who fights (Session 3911; game/raidjumps.js) */,
   ...RING_START /* the five rings (Session 3837; game/ringjumps.js) */,
   ...TOWN_START /* the drowned town (Session 3818; game/townjumps.js) */,
   ...ORLA_START /* Orla's rock, coming in to it (Session 3919; game/orlajumps.js) */,
@@ -61,6 +63,7 @@ const seaJumps = ({ seasoned }) => {
     ...orlaRows(row),   /* and who sits before it (Session 3830) */
     ...perchRows(row),
     ...shipRows(row),
+    ...raidRows(row),
     ...ringRows(row),
     'sea-fog': row('fog', ['redmouth', 'portclare', 'aurenne'], { name: 'The fog that stays: coming to it', hour: 11, plain: true, what: 'A bank of fog that never lifts stands on a clear sea, fifteen seconds ahead of you under full sail. Hold her straight, and take in all sail once it has closed round you. Old ships lie in there on your left, tied together. Bring yours beside the first, let go of the wheel and jump across', say: 'Straight in. Take in sail when the fog closes round you.' }),
     'sea-fog-first': row('alongside', ['redmouth', 'portclare', 'aurenne'], { name: 'The fog that stays: the first ship', hour: 15, plain: true, ashore: true, pitch: -0.06, at: [21.8, 14, Math.PI / 2 + 0.34], y: 1.92, what: 'You stand on the first of eleven ships moored side by side in the fog, with your own beside it and nobody aboard any of them. Go from deck to deck to the last one, and come back. You have no powers here. Lanterns can be lit on the way: a lit one is seen from further off than the ship it hangs on. Falling in only costs time: nets hang down the sides', say: 'Go from deck to deck. Mind the way back.' }),

@@ -11,7 +11,7 @@
 // hand, and it is given back behind them, looking the way out. What the gate gives is given and saved in its first instant (`grant`), so a page closed in the middle loses nothing.
 // Nothing can hurt you in it, and it goes by the game's own clock, whatever the frame rate. Seen once, in this browser, it can be passed over by holding E.
 //
-// WHAT THE GATE GIVES is Session 3912's: `G.gateGives(school, how)`, asked for as it begins, where it is there. Until then a stand-in: one great breath of wind down the hall, on F.
+// WHAT THE GATE GIVES is Session 3912's: `G.gateGives(school, how)` (game/gatecast.js), asked for as it begins; its name and its key are shown when it ends, until it is first cast.
 import { G, say } from './ctx.js';
 import { S, setFlag, flag } from './state.js';
 import { Input } from '../core/input.js';
@@ -21,14 +21,14 @@ import { SIGNS } from '../world/oldstone.js';
 import { GLOW, GLOW_U } from '../world/glow.js';
 import { HOLD } from '../world/gatewind.js';
 import { Vanes } from '../world/gatevanes.js';
+import { readyPiece, hushPiece } from '../core/elementpiece.js';
 import { buildVarek } from '../actors/varek.js';
 import { spotOf } from './play.js';
-import { MOVES } from './moves.js';
 import { Save } from './save.js';
 
 export const SEAL_ON = 'gate_seal', HOLDS = 2.6, SEEN = 'og2.seal.seen';
 /* the words on the screen: drafts, and all there are (his own, `T.sigil` in game/quests.js, are left as they stand and are not shown here) */
-export const WORDS = { mend: 'Draw out the dark stone', take: 'Draw out the light', back: 'Give the light back', pass: 'Hold to pass over', first: 'Let the wind go', barred: 'The keeper stands between you and the seal.' };
+export const WORDS = { mend: 'Draw out the dark stone', take: 'Draw out the light', back: 'Give the light back', pass: 'Hold to pass over', barred: 'The keeper stands between you and the seal.' };
 
 const PI = Math.PI, V3 = THREE.Vector3, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k, rnd = (a = 1) => (Math.random() * 2 - 1) * a;
 const HALL_AT = new V3(0, 0, -126), _a = new V3(), _b = new V3(), HAND = new V3();
@@ -79,11 +79,12 @@ const seen = () => { try { return !!localStorage.getItem(SEEN); } catch { return
 /* ---- what the gate gives, and what the world is from then on: a named change, whole, in one step */
 export function grant(how) {
   const mend = how === 'mend'; S.w.sigil = mend ? 'seal' : 'tear'; S.w.corrupt = mend ? 0 : 3; setFlag('sealed', mend); setFlag('torn', !mend); S.c.spell = null;
-  if (G.gateGives) G.gateGives('gaoth', how); else setFlag('seal_breath'); Save.write(); G.emit('save');   /* (written there and then, not in the half second a save waits: whoever closes the page on the first frame has it) */
+  const gift = G.gateGives ? G.gateGives('gaoth', how) : null; Save.write(); G.emit('save');   /* (written there and then, not in the half second a save waits: whoever closes the page on the first frame has it) */
+  return gift;
 }
 
 export const Sealing = {
-  scene: null, hold: null, k: 0, was: null, ui: null, him: null, readyFor: false, cast: -9, thrown: false, music: false,
+  scene: null, hold: null, k: 0, was: null, ui: null, him: null, readyFor: false, given: null, heard: false, music: false,
   state() { return S.w.sigil === 'seal' ? 'mend' : S.w.sigil === 'tear' ? 'take' : null; },
   /* what can be begun, as things stand: [which of the two, its key, its words] */
   offers() { const h = this.state(); return [h !== 'mend' && ['mend', 'interact', h === 'take' ? WORDS.back : WORDS.mend], h !== 'take' && ['take', 'spell', WORDS.take]].filter(Boolean); },
@@ -91,10 +92,10 @@ export const Sealing = {
 
   update(dt) {
     const p = G.player, on = G.started && G.zone === 'gate' && !!p && flag(SEAL_ON); if (!on) { if (this.was) { this.was = null; this.end(true); Seal.on(false); Vanes.on(false); this.show([]); } return; }
-    if (this.was !== S.w) { if (this.was) this.end(true); this.was = S.w; Seal.build(); Vanes.build(); Seal.on(true); Vanes.on(true); this.k = 0; const s = spotOf('sigil'); if (s && !s.own3913) { s.own3913 = true; const w = s.when; s.when = () => !flag(SEAL_ON) && (!w || w()); } Seal.s.reset = true; this.settle(1e3); Seal.s.reset = false; }
+    if (this.was !== S.w) { if (this.was) this.end(true); this.was = S.w; Seal.build(); Vanes.build(); Seal.on(true); Vanes.on(true); this.k = 0; this.given = null; const s = spotOf('sigil'); if (s && !s.own3913) { s.own3913 = true; const w = s.when; s.when = () => !flag(SEAL_ON) && (!w || w()); } Seal.s.reset = true; this.settle(1e3); Seal.s.reset = false; }
     const A = G.sealAsked; if (A) { G.sealAsked = null; if (A.w === S.w) { this.ready(); this.begin(A.how); } }   /* a link that opens on the moment itself */
-    const d = Math.hypot(p.pos.x - SEAL.x, p.pos.z - SEAL.z); Seal.s.near = ramp(-d, -16, -3); if (d < 26 && !this.readyFor) this.ready();
-    if (this.scene) this.play(dt); else { this.settle(dt); this.choose(dt, d); this.power(dt); }
+    const d = Math.hypot(p.pos.x - SEAL.x, p.pos.z - SEAL.z); Seal.s.near = ramp(-d, -16, -3); if (d < 60 && !this.heard) this.heard = !!readyPiece('wind', ['great']);   /* the piece it is all heard to, fetched as you come (asked again until there is a sound to ask) */ if (d < 26 && !this.readyFor) this.ready();
+    if (this.scene) { Vanes.live = this.scene.t > SPLITS + 0.8; this.play(dt); } else { this.settle(dt); this.choose(dt, d); this.power(dt); }
     Seal.tick(dt); Vanes.tick(dt);
   },
   /* its shaders and the body in the glimpse, made as you come up to it, so that the moment waits for nothing */
@@ -138,15 +139,15 @@ export const Sealing = {
 
   // ---- the moment
   begin(how, quiet) {
-    const p = G.player, was = this.state(); this.scene = { how, t: 0, was, pass: 0, cor: U.uCorrupt.value, from: { free: Seal.s.free, pull: Seal.s.pull, sag: Seal.s.sag || 0, out: Seal.s.out }, cut: null, marks: new Set() }; grant(how);
-    this.k = 0; this.thrown = false; G.cinematic = true; G.control = false; p.rapt = true; p.armed = false; p.target = null; p.act = null; p.block = false; p.mode = 'move'; p.vel.set(0, 0, 0); p.pose = this.pose = (P) => this.hands(P); [p.pos.x, p.pos.z] = STAND[how]; p.yaw = 0; p.pos.y = Math.max(p.pos.y, SEAL.floor);
+    const p = G.player, was = this.state(); this.scene = { how, t: 0, was, pass: 0, cor: U.uCorrupt.value, from: { free: Seal.s.free, pull: Seal.s.pull, sag: Seal.s.sag || 0, out: Seal.s.out }, cut: null, marks: new Set() }; if (G.gatecast) G.gatecast.end(); this.given = null; this.scene.gift = grant(how);
+    this.k = 0; G.cinematic = true; G.control = false; p.rapt = true; p.armed = false; p.target = null; p.act = null; p.block = false; p.mode = 'move'; p.vel.set(0, 0, 0); p.pose = this.pose = (P) => this.hands(P); [p.pos.x, p.pos.z] = STAND[how]; p.yaw = 0; p.pos.y = Math.max(p.pos.y, SEAL.floor);
     if (G.cam) G.cam.closer = 0; G.prompt = null; G.music = 'none'; this.music = true; lens(); if (!this.readyFor) this.ready(); Input.release && Input.release(); this.show([]); if (!quiet) say('seal_first', p.pos); return this.scene;
   },
   play(dt) {
     const o = this.scene, p = G.player, s = Seal.s, was = o.t, mend = o.how === 'mend'; o.t += dt; const t = o.t, at = (x, fn) => { if (was < x && t >= x && !o.marks.has(x)) { o.marks.add(x); fn(); } }; p.upT = Math.max(p.upT, G.t + 1.5); p.vel.x = p.vel.z = 0; p.rapt = true;
     if (p.dead) { this.end(true); return; }
     /* passed over, by one who has seen it */
-    if (seen() && dt > 0) { if (!Input.down('interact')) o.let = true; o.pass = o.let && Input.down('interact') ? o.pass + dt / 0.9 : 0; this.show(t > 0.8 && t < LAST - 1.5 ? [{ key: 'interact', label: WORDS.pass, k: clamp(o.pass) }] : []); if (o.pass >= 1) { o.t = LAST; this.end(); return; } }
+    if (seen() && dt > 0) { if (!Input.down('interact')) o.let = true; o.pass = o.let && Input.down('interact') ? o.pass + dt / 0.9 : 0; this.show(t > 0.8 && t < LAST - 1.5 ? [{ key: 'interact', label: WORDS.pass, k: clamp(o.pass) }] : []); if (o.pass >= 1) { hushPiece(0.6); this.end(); return; } }
     /* the view */
     let i = 0; while (i < CUTS.length - 1 && t >= CUTS[i].to) i++; const C = CUTS[i], t0 = i ? CUTS[i - 1].to : 0, k = clamp((t - t0) / (C.to - t0)), [a, b, f] = C.at(k, o, t); if (G.cam) { if (!G.cam.cut) G.cam.frame(_a, _b, f, 0); G.cam.cut.pos.set(...a); G.cam.cut.at.set(...b); G.cam.cut.fov = f; G.cam.cutK = 1; }
     if (o.cut !== C.id) { if (C.id === 'answer') { p.pos.x = 0; p.pos.z = SEAL.z + 4.1; p.yaw = PI; } o.cut = C.id; G.seenFrom = C.id === 'hall' ? HALL_AT : null; }
@@ -162,7 +163,7 @@ export const Sealing = {
     const v = vision.uniforms, near = 1.25 * ramp(t, 0.9, 3.0) * (1 - ramp(t, 3.5, 4.0)), all = t >= 13.2 && t < SPLITS; if (i === 0) p.anim.hand(1, HAND); v.uAt.value.set(HAND.x, HAND.y, HAND.z, all ? 0.5 + 420 * ramp(t, 13.2, 14.4) ** 2 : near); v.uAll.value = all ? ramp(t, 13.6, 14.4) : 0; v.uMan.value.set(p.pos.x, p.pos.y, p.pos.z, 1);
     const see = all || (near > 0.02 && i === 0); if (G.post) { if (see) G.post.over = over; else if (G.post.over === over) G.post.over = null; G.post.flash = (t > FRONT ? 0.7 * Math.exp(-(t - FRONT) * 3) : 0) + (t > SPLITS ? 0.9 * Math.exp(-(t - SPLITS) * 4) : 0) + (all ? 0.5 * Math.exp(-(t - 13.2) * 5) : 0); }
     /* and the one who is not written: his back to you, until he knows */
-    const H = this.him; if (H) { H.root.visible = all; v.uHim.value.set(0.35, 0, -243.6, all ? 0.01 + 5.2 * ramp(t, 16.6, 18.2) : 0); if (all) { const turn = ramp(t, 16.5, 17.7); H.anim.update(Math.min(dt, 0.05), { x: 0.35, y: 0, z: -243.6, yaw: PI + 0.35 + turn * 2.0, vx: 0, vz: 0, look: t > 16.2 ? p.headPos ? p.headPos(_a) : _a.set(p.pos.x, 1.7, p.pos.z) : _a.set(4, 1.0, -225) }); H.root.updateMatrixWorld(true); } }
+    const H = this.him; if (H) { this.seeHim(all); v.uHim.value.set(0.35, 0, -243.6, all ? 0.01 + 5.2 * ramp(t, 16.6, 18.2) : 0); if (all) { const turn = ramp(t, 16.5, 17.7); H.anim.update(Math.min(dt, 0.05), { x: 0.35, y: 0, z: -243.6, yaw: PI + 0.35 + turn * 2.0, vx: 0, vz: 0, look: t > 16.2 ? p.headPos ? p.headPos(_a) : _a.set(p.pos.x, 1.7, p.pos.z) : _a.set(4, 1.0, -225) }); H.root.updateMatrixWorld(true); } }
     /* the wind, in what it moves */
     U.uPull.value.set(0, SEAL.z, 26, t < 4 ? 0 : t < 8.6 ? 1.6 * ramp(t, 4.4, 6) : mend && t > SPLITS + 0.8 ? -2.0 * (1 - ramp(t, 22, LAST)) : 0); U.uWind.value.set(0, 1, t < FRONT ? 1 - 0.95 * out : mend && t > SPLITS + 0.8 ? 3.4 * (1 - 0.6 * ramp(t, 23, LAST)) : t < 13.2 ? 2.5 : 0.1);
     this.air(dt, o, t, mend);
@@ -181,31 +182,27 @@ export const Sealing = {
       else { for (let i = n(260 * (1 - ramp(t, 22.6, 23.6))); i--;) { const a = Math.random() * 6.283, r = 2 + Math.random() * 5, l = 1.1, x = Math.cos(a) * r, y = SEAL.heart + Math.sin(a) * r; F.glow.emit(x, y, SEAL.z + 0.8, -x / l, (1.4 - y) / l, (p.pos.z - SEAL.z - 0.8) / l, l, 0.07, L[0] * 1.5, L[1] * 1.5, L[2] * 1.5, 1, 0, 0); } for (let i = n(60); i--;) F.soft.emit(rnd(7), 8 + Math.random() * 14, SEAL.z + 0.5, rnd(0.2), -1.5, rnd(0.2), 3, 0.06, 0.4, 0.39, 0.4, 0.5, 2.4, 0.3); } }
     if (t > 24) { p.anim.hand(1, HAND); const k = ramp(t, 24.2, 25.2); for (let i = n(150 * k); i--;) { const a = Math.random() * 6.283, r = 0.05 + 0.16 * Math.random(); F.glow.emit(HAND.x + Math.cos(a) * r, HAND.y + 0.05 + Math.random() * 0.25, HAND.z + Math.sin(a) * r, -Math.sin(a) * 1.4, 0.35, Math.cos(a) * 1.4, 0.45, 0.026, L[0] * 1.4, L[1] * 1.4, L[2] * 1.4, 1, 0, 0.2); } }
   },
+  /* the dark figure, and the ragged edge of what he wears, which hangs in the scene by itself (`rags`, actors/varek.js) and would be left in the air without him */
+  seeHim(yes) { const v = this.him; if (!v) return; v.root.visible = yes; if (!yes && v.anim.rags) v.anim.rags.mesh.visible = false; },
   /* over, or cut short: the view and the player given back, and nothing left on */
   end(short) {
-    const o = this.scene, p = G.player; if (this.hold) this.loose(); if (this.him) this.him.root.visible = false; if (G.post && G.post.over === over) G.post.over = null; if (this.music) { this.music = false; if (G.music === 'none') G.music = null; } if (!o) return;
+    const o = this.scene, p = G.player; if (this.hold) this.loose(); this.seeHim(false); if (G.post && G.post.over === over) G.post.over = null; if (this.music) { this.music = false; if (G.music === 'none') G.music = null; } if (!o) return;
     this.scene = null; G.seenFrom = null; G.corruptHeld = undefined; if (G.post) G.post.flash = 0; U.uPull.value.w = 0; G.cinematic = false; G.control = true; if (p) { p.rapt = false; if (p.pose === this.pose) p.pose = null; } this.show([]); Input.clear && Input.clear('interact');
     const s = Seal.s; s.broke = o.how === 'mend' ? 9 : -1; s.free = o.how === 'mend' ? 1 : 0; s.pull = o.how === 'take' ? 1 : 0; s.sag = o.how === 'take' ? 1 : 0; s.out = 0; s.calm = s.mend = s.take = 0;
-    if (short) { if (G.cam && G.cam.cut) G.cam.release(); return; } sawIt(); p.pos.x = 0; p.pos.z = SEAL.z + 4.1; p.yaw = PI; if (G.cam) { G.cam.yaw = PI; G.cam.pitch = 0.08; G.cam.release(1.1); } G.emit('save');
+    if (short) { hushPiece(0.6); if (G.cam && G.cam.cut) G.cam.release(); return; } sawIt(); p.pos.x = 0; p.pos.z = SEAL.z + 4.1; p.yaw = PI; if (G.cam) { G.cam.yaw = PI; G.cam.pitch = 0.08; G.cam.release(1.1); } this.given = o.gift; if (o.gift) G.emit('note', o.gift.name + '. ' + o.gift.line); G.emit('save');
   },
 
-  // ---- the first use of it: the stand-in, until the gate's own is there (Session 3912)
-  power(dt) {
-    const p = G.player, mine = flag('seal_breath') && !G.gateGives; Vanes.live = mine || !!G.gateGives; if (!mine) return; if (this.blow) { this.gust(dt); }
-    const busy = this.hold || G.paused || !G.control || p.dead || G.panelOpen || G.talking || this.here(); if (!busy && !this.thrown && G.t - this.cast > 1) this.show([{ key: 'spell', label: WORDS.first, k: 0 }]); else if (!this.here() && !this.hold) this.show([]);
-    if (busy || !Input.pressed('spell') || !p.grounded || p.mode !== 'move' || G.t - this.cast < 1.4) return; Input.clear('spell'); this.cast = G.t; this.thrown = true; const a = p.startMove(MOVES.cast); p.mode = 'attack'; const yaw = G.cam.yaw; if (a) a.aimYaw = yaw; p.yaw = yaw; this.blow = { t: -0.3, x: p.pos.x, y: p.pos.y, z: p.pos.z, dx: -Math.sin(yaw), dz: -Math.cos(yaw), far: S.w.sigil === 'tear' ? 60 : 42 }; say('spell_cast', p.pos, 0.6);
-  },
-  gust(dt) {
-    const b = this.blow, was = b.t; b.t += dt; if (b.t < 0) return; if (was < 0) { say('seal_breath', G.player.pos); G.cam.shake(0.3); } const f = 34 * b.t, F = G.fx, L = GLOW.wind; U.uWind.value.set(b.dx, b.dz, 4 * (1 - f / b.far)); Vanes.blown(b.x + b.dx * f, b.z + b.dz * f, 5 + f * 0.12);
-    if (F && dt > 0) for (let i = Math.round(dt * 1500); i-- > 0;) { const w = rnd(0.35), dx = b.dx * Math.cos(w) - b.dz * Math.sin(w), dz = b.dz * Math.cos(w) + b.dx * Math.sin(w), q = f * (0.75 + Math.random() * 0.25); F[i % 2 ? 'soft' : 'glow'].emit(b.x + dx * q, b.y + 0.2 + Math.random() ** 1.6 * 4, b.z + dz * q, dx * 24, rnd(1.4), dz * 24, 0.6, i % 2 ? 0.08 : 0.045, L[0], L[1], L[2], i % 2 ? 0.4 : 1, 0, 0.6); }
-    if (f > b.far) this.blow = null;
+  // ---- the first use of it: its key and its name on the screen until it is cast, for the one who has just been given it. The hung rings are what there is to try it on (world/gatevanes.js)
+  power() {
+    const p = G.player, busy = this.hold || G.paused || !G.control || p.dead || G.panelOpen || G.talking || this.here(); Vanes.live = !!this.state();
+    if (this.given && !busy) this.show([{ key: 'spell', label: this.given.name, k: 0, tap: true }]); else if (!this.here() && !this.hold) this.show([]);
   },
 
   /* ---- what is written on the screen: a key and a few words, one row for each thing that can be done, and a line under it that fills while it is held */
   show(rows) {
     const pad = Input.pad, K = { interact: pad ? 'X' : 'E', spell: pad ? 'LT' : 'F' }, key = rows.map((r) => K[r.key] + r.label + (r.off ? '-' : '')).join('|'); if (!this.ui) { if (!rows.length) return; const root = G.hud && G.hud.root && G.hud.root.parentNode; if (!root) return; this.ui = document.createElement('div'); this.ui.className = 'sealrows'; root.appendChild(this.ui); }
-    if (this.said !== key) { this.said = key; this.ui.innerHTML = ''; for (const r of rows) { const e = document.createElement('div'); e.className = 'prompt on held'; e.style.cssText = `position:relative;left:auto;bottom:auto;transform:none;transition:none;opacity:${r.off ? 0.25 : 1}`; const b = document.createElement('b'); b.textContent = K[r.key]; e.append(b, (rows.length && r.label !== WORDS.first && r.label !== WORDS.pass ? 'Hold  ·  ' : '') + r.label); this.ui.appendChild(e); } this.ui.style.cssText = `position:absolute;left:0;right:0;bottom:${this.scene ? 6 : 15}%;display:${rows.length ? 'flex' : 'none'};justify-content:center;gap:26px;pointer-events:none;z-index:4`; }
+    if (this.said !== key) { this.said = key; this.ui.innerHTML = ''; for (const r of rows) { const e = document.createElement('div'); e.className = 'prompt on held'; e.style.cssText = `position:relative;left:auto;bottom:auto;transform:none;transition:none;opacity:${r.off ? 0.25 : 1}`; const b = document.createElement('b'); b.textContent = K[r.key]; e.append(b, (rows.length && !r.tap && r.label !== WORDS.pass ? 'Hold  ·  ' : '') + r.label); this.ui.appendChild(e); } this.ui.style.cssText = `position:absolute;left:0;right:0;bottom:${this.scene ? 6 : 15}%;display:${rows.length ? 'flex' : 'none'};justify-content:center;gap:26px;pointer-events:none;z-index:4`; }
     rows.forEach((r, i) => { const e = this.ui.children[i]; if (e) e.style.setProperty('--held', (100 * r.k).toFixed(1) + '%'); });
   },
 };
-G.Sealing = Sealing;
+G.Sealing = Sealing; G.on('gatecast', () => { Sealing.given = null; });

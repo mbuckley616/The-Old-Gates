@@ -25,6 +25,7 @@ function stop(keepQueue) { if (!keepQueue) queue = []; on = null; tick = null; a
 async function play(name, rep = false, keepQueue = false) {
   stop(keepQueue); if (!await awake()) { now.textContent = 'This browser gave no sound. Try tapping again.'; return; }
   if (/^stone_(reveal|gift|light)_/.test(name)) await readyPiece(name.split('_')[2]);   /* the piece itself, not what is sung until it is there */
+  if (name === 'seal_gather') await readyPiece('wind', ['great']);   /* (and the long one, at a great gate) */
   const r = rows.get(name); on = name; repeat = rep; t0 = performance.now(); Sound.setVolume({ master: kept.vol, sfx: 0.9, ambience: 0.8, music: 0 });
   tick = begin(name, r.row.vol); again = tick ? 0 : t0 + (Sound.lasts(name) + (rep ? 0.35 : 0.25)) * 1000; paint();
 }

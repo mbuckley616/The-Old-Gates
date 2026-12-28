@@ -18,6 +18,7 @@ const ASKED = [
   [() => import('./core/roadsounds.js'), 'roadSounds'],
   [() => import('./core/schoolsounds.js'), 'schoolSounds'], [() => import('./core/seashipsounds.js'), 'seaShipSounds', true], [() => import('./core/sealsounds.js'), 'sealSounds'], [() => import('./core/stonesounds.js'), 'stoneSounds'], [() => import('./core/townsounds.js'), 'townSounds'],
   [() => import('./core/watersounds.js'), 'waterSounds'],
+  [() => import('./core/raidsounds.js'), 'raidSounds', true],
 ];
 let all = null;
 /* resolves to what there is, `{ once, beds, held, twice }` */
