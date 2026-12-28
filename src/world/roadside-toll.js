@@ -5,6 +5,7 @@
 //   - He steps out and stops whoever comes by the road, once (game/waylay.js). What he says is game/toll-talk.js, and how it ended is remembered: he meets you by it the next day.
 //   - The box has no back. What is paid falls out of it into the grass with all the rest, where whoever looks behind it finds it. He does not know. It may be had once.
 //   - He carries the pole's end round by hand, and it stays open to you that day. By the field, round it, is free: he shouts. With a blade drawn on him he gives up and runs.
+//   - Some days after, until you have met him there, he is not here but further up the road, counting (world/roadside-count.js; Session 3958). The pole is left open then.
 //   - The Crown's patrol walks this road. When it is near he takes the pole out of its way and lies in the grass until it has gone. He is there by day, and not by night.
 // The old one's flags ('rs:toll:up', ':took') are read by nobody, so whoever had paid that one is stopped by this.
 import { G } from '../game/ctx.js';
@@ -14,6 +15,7 @@ import { waylay } from '../game/waylay.js';
 import { tollTalk, TOLL } from '../game/toll-talk.js';
 import { Folk, LOOKS } from '../actors/folk.js';
 import { SURF } from './kit.js';
+import { counts } from './roadside-count.js';
 import { patrolAt } from './patrol.js';
 import { angDelta, clamp, damp, dampAngle, rng } from '../core/util.js';
 import { near, road, stretch, toward } from './roadside.js';
@@ -24,7 +26,7 @@ export const AT = { x: 161.9, z: 199.8, half: 2.75, high: 0.98, len: 5.95, box: 
 LOOKS['toll:man'] = { fair: 0.5, skin: 0xc79c7a, hair: 0x9a6a34, hairStyle: 'short', tunic: 0x55281d, surcoat: 0x5c2d20, sleeve: 0x6a604e, trousers: 0x4a3f30, boots: 0x3a2a1c, leather: 0x4a3622, trim: 0x5c2d20, bracer: 0x4a3622, bulk: 0.9, shoulders: 0.88, skirt: 'tunic' };
 
 /* ---- what he wears that nobody else does: each piece about its own bone's place at rest, so it goes where the bone goes */
-function dress(f) {
+export function dress(f) {
   const on = (bone, y0, M) => { const m = M.mesh('toll:' + bone); m.matrixAutoUpdate = true; m.position.set(0, -y0, 0); f.rig.bones[bone].add(m); return m; };
   /* the pot, handle to the back and a little to one side, with a dent in it */
   const P = f.K.M(21), n = 14, y = 1.672, R = 0.13, ring = (r, h) => [...Array(n)].map((_, i) => { const a = i / n * Math.PI * 2, d = i === 2 || i === 3 ? 0.93 : 1; return [Math.cos(a) * r * d, h, Math.sin(a) * r * d * 1.1 + 0.005]; }), rows = [ring(R + 0.01, y), ring(R + 0.004, y + 0.012), ring(R, y + 0.135), ring(R - 0.022, y + 0.172)];
@@ -39,17 +41,17 @@ function dress(f) {
   return { soup };
 }
 /* the board: his own hand, and he ran out of board */
-function board(K, x, y, z, yaw) {
+export function board(K, x, y, z, yaw, words = null) {
   const cv = document.createElement('canvas'); cv.width = 320; cv.height = 224; const g = cv.getContext('2d'), R = rng('rs:toll:sign'); g.fillStyle = '#a58a5e'; g.fillRect(0, 0, 320, 224);
   for (let i = 0; i < 60; i++) { g.strokeStyle = `rgba(70,50,28,${0.08 + 0.14 * R()})`; g.lineWidth = 1 + R() * 2; const h = R() * 224; g.beginPath(); g.moveTo(0, h); g.bezierCurveTo(100, h + 6 * R(), 200, h - 6 * R(), 320, h + 4 * R()); g.stroke(); } g.fillStyle = 'rgba(60,42,24,0.7)'; g.fillRect(0, 110, 320, 3);
   g.fillStyle = '#2a1a12'; const word = (s, px, py, size, step, tilt = 0.05) => { let u = px; for (const ch of s) { g.save(); g.translate(u, py + (R() - 0.5) * size * 0.1); g.rotate((R() - 0.5) * tilt * 3); g.font = `bold ${Math.round(size * (0.92 + 0.16 * R()))}px Georgia, serif`; g.fillText(ch, 0, 0); g.restore(); u += g.measureText(ch).width * size / 40 * step; } };
-  g.font = 'bold 40px Georgia, serif'; word('TOLE', 26, 66, 66, 1.02); word('1', 228, 66, 62, 1); word('BY ORDER', 24, 146, 42, 1.0); word('OF THE CRO', 14, 198, 35, 0.9); g.font = 'bold 40px Georgia, serif'; word('WNE', 258, 190, 17, 1.0); g.fillStyle = '#c9a03a'; g.beginPath(); g.arc(284, 46, 14, 0, 7); g.fill();
+  g.font = 'bold 40px Georgia, serif'; if (words) for (const q of words) word(...q); else { word('TOLE', 26, 66, 66, 1.02); word('1', 228, 66, 62, 1); word('BY ORDER', 24, 146, 42, 1.0); word('OF THE CRO', 14, 198, 35, 0.9); g.font = 'bold 40px Georgia, serif'; word('WNE', 258, 190, 17, 1.0); g.fillStyle = '#c9a03a'; g.beginPath(); g.arc(284, 46, 14, 0, 7); g.fill(); }
   const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; const m = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.64), new THREE.MeshLambertMaterial({ map: tx, side: THREE.DoubleSide })); m.name = 'toll:sign'; m.position.set(x, y, z); m.rotation.order = 'YXZ'; m.rotation.y = yaw; m.rotation.z = -0.06; m.translateZ(0.024); m.receiveShadow = true; K.group.add(m);
 }
 
 /* ---- his hands, by what he is at (actors/anim.js; a hand's place is in the body's own space, a metre a metre) */
 const both = (P, rx, ry, rz, lx, ly, lz) => { P.rw = P.lw = 1; P.rh.set(rx, ry, rz); P.lh.set(lx, ly, lz); };
-const HAND = {
+export const HAND = {
   halt(P, t) { P.rw = 1; P.rh.set(0.2, 1.52, -0.52); P.rd.set(0, 1, -0.15); P.lw = 1; P.lh.set(-0.27, 1.0, -0.02); P.lean = -0.05; P.head = 0.08; },
   proud(P) { both(P, 0.27, 1.02, -0.02, -0.27, 1.02, -0.02); P.rd.set(-0.6, -0.4, -0.4); P.lean = -0.08; P.head = 0.12; },
   up(P, t) { both(P, 0.3, 1.86 + 0.02 * Math.sin(t * 9), -0.12, -0.3, 1.88 + 0.02 * Math.sin(t * 8.3), -0.1); P.rd.set(0, 1, 0); P.lean = -0.1; P.head = 0.05; },
@@ -99,7 +101,7 @@ road({ id: 'toll', region: 'deepwood', at: [AT.x, AT.z], far: 150, build(K) {
   TALK.toll = tollTalk({ is: K.is, set: K.set, act, how: (k) => { K.set('how', k); K.set('day', S.w.day); K.set('hello', S.w.day); } });
   const today = () => K.is('day') === S.w.day, how = () => K.is('how'), ran = () => today() && (how() === 'caught' || how() === 'drawn'), opened = () => K.is('open') === S.w.day;
   const patrol = () => { if (G.patrolOff) return false; const P = patrolAt('deepwood', S.w.day, G.sky.hour); return Math.hypot(P.x - q.x, P.z - q.z) < 42; };
-  const want = () => { const h = G.sky.hour; return h < T.from || h >= T.to ? 'away' : ran() ? 'run' : patrol() ? 'bush' : 'post'; }, spotOf = { away: T.away, run: T.run, bush: T.bush, post: T.post };
+  const want = () => { const h = G.sky.hour; return h < T.from || h >= T.to || counts() ? 'away' : ran() ? 'run' : patrol() ? 'bush' : 'post'; }, spotOf = { away: T.away, run: T.run, bush: T.bush, post: T.post };
   const isOpen = () => phi > T.swing - 0.02, open = () => opened() || moved === S.w.day || ((w) => w === 'away' || w === 'bush')(want());
   const known = () => K.is('perkin'), name = () => { f.name = known() ? 'Perkin' : 'The Toll Officer'; f.title = known() ? 'Not of the Crown at all' : 'Of the Crown, he says'; };
   const put = (r) => { const [x, z] = at(r); f.pos.set(x, K.y(x, z), z); f.vel.set(0, 0, 0); };
