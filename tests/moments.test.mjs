@@ -469,6 +469,14 @@ try {
     const F = G.hodge.T.folk; G.hold('forward', true); for (let i = 0; i < 700 && H.stage === 'had'; i++) { to(F.pos); G.run(1, 1 / 30); } G.hold('forward', false); G.run(80, 1 / 30); r.home = [H.stage, p.mode, G.prompt && G.prompt.label].join(); Talk.close(); Talk.open('hodge', F); r.says = [Talk.nid]; for (const w of ['I ran', 'She’s here', 'letters', 'warm']) { pick(w); r.says.push(Talk.nid); } r.says = r.says.join(' '); Talk.close(); G.noDraw = was; r.errs = G.errs.slice(e0).map(String); return r;
   });
   t.check('the hare runs once the stone wakes, is had inside half a minute, is ridden back to Hodge, and he speaks first of what he saw', back.had === 'had' && back.secs < 30 && back.far > 12 && back.up === 'ride' && back.home === 'kept,move,Talk to Hodge' && back.says === 'seen legs caught letters hand' && !back.errs.length, JSON.stringify(back));
+  /* and borrowed when the errand is done (Session 3978): ridden from his camp, turned at the pass, and gone home by herself once left; your own horse's row is not touched */
+  const lent = await page.evaluate(() => {
+    const was = G.noDraw, e0 = G.errs.length, p = G.player, H = G.hareHunt, r = {}, to = (x, z) => { G.cam.yaw = Math.atan2(p.pos.x - x, p.pos.z - z); }; G.noDraw = true; G.jump('hodge-borrow'); G.run(40, 1 / 30); const row = JSON.stringify(G.S.w.horse), home = [H.m.pos.x, H.m.pos.z];
+    const up = () => { for (let i = 0; i < 120 && !(G.prompt && G.prompt.label === 'Ride Dorcas'); i++) { to(H.m.pos.x, H.m.pos.z); G.hold('forward', true); G.run(1, 1 / 30); } G.hold('forward', false); G.tap('interact'); G.run(90, 1 / 30); return p.mode; };
+    r.up = up(); G.ride.off(); G.go(-900, 32, 0); H.put(-898.5, 32, 0); H.loan = 'out'; H.left = 0; G.run(10, 1 / 30); r.again = up(); G.hold('forward', true); G.hold('sprint', true); for (let i = 0; i < 300; i++) { to(-1024, 30); G.run(1, 1 / 30); } G.hold('forward', false); G.hold('sprint', false); r.zone = G.zone; r.x = p.pos.x;
+    G.ride.off(); G.go(p.pos.x + 60, 32, 0); for (let i = 0; i < 900 && H.loan; i++) G.run(1, 1 / 30); G.run(300, 1 / 30); r.home = Math.hypot(H.m.pos.x - home[0], H.m.pos.z - home[1]) < 3 && !H.loan; r.row = JSON.stringify(G.S.w.horse) === row; G.noDraw = was; r.errs = G.errs.slice(e0).map(String); return r;
+  });
+  t.check('Hodge’s hare is borrowed from his camp, will not go over the pass, and goes home when she is left', lent.up === 'ride' && lent.again === 'ride' && lent.zone === 'vale' && lent.x > -1005 && lent.home && lent.row && !lent.errs.length, JSON.stringify(lent));
   /* diving, on its three links only (Session 3614; game/diving.js) */
   const dive = await page.evaluate(async () => {
     const was = G.noDraw, p = G.player, out = {}; G.noDraw = true; const cap = () => [!!G.diving, !!G.Zones.vale.rock, G.chests.some((c) => String(c.def.id).startsWith('dive:'))].join();

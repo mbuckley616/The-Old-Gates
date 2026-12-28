@@ -169,7 +169,16 @@ ib_spear A spike of ice lands
 ib_step Its footstep
 ib_hurt@0.8 You hurt it
 ib_far Far off, the end begins
-ib_cry Its voice`],
+ib_cry Its voice, dying
+ib_scream Its scream, as it comes through the wall
+ib_roar It roars
+ib_draw It draws its breath, before the great bite
+ib_lunge It snaps
+ib_clack Its teeth meet
+ib_maul It has you in its teeth
+ib_shaken It shakes you
+ib_gape Its mouth opens on you
+ib_yelp@0.8 You strike its mouth`],
 ['Towns', 3737, 'The changing of the guard', `
 guard_drum The drum, close by
 guard_tap A tap on its rim
@@ -413,6 +422,11 @@ lv_coil Its tail draws back
 lv_lash Its tail strikes
 lv_fill Its sails fill
 lv_gust The wind it throws
+lv_empty It breathes out, before it draws you in
+lv_inhale It draws you in
+um_wind It comes apart
+um_iron The Warden’s armour comes apart
+um_water The ice horse comes apart
 lv_web You hit a sail
 lv_tear A sail tears
 lv_wince Hurt

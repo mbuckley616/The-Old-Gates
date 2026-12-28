@@ -59,7 +59,7 @@ export const WIND_AT = { floor: [27, -141, Math.PI], top: [22.5, -103, Math.PI /
 export const GUST = { every: 21, cross: 4.2, wide: 24, reach: 80 };
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 /* what the hall's waking does to it (world/gateawake.js, Session 3831): `k` the gusts, `bed` how much of the wind is heard, `blow` the one great gust where you stand, `warm` */
-export const HOLD = { k: 1, bed: 1, blow: 0, warm: 0, dx: 0, dz: 0 };
+export const HOLD = { k: 1, bed: 1, blow: 0, warm: 0, dx: 0, dz: 0, gale: null /* the Leviathan's, while it blows: { x, z, k } (actors/leviathan-wind.js; Session 3968) */ };
 const _g = { x: 0, k: 0, wide: GUST.wide, way: 1 };
 export function gust(t) {
   const n = Math.floor(t / GUST.every), u = (t - n * GUST.every) / GUST.cross, way = hash(n) < 0.5 ? -1 : 1;
@@ -69,7 +69,7 @@ export function gust(t) {
 /* how hard it blows at a place across the hall, 0 to 1 */
 export const gustAt = (g, x) => { const d = (x - g.x) / g.wide; return g.k * Math.exp(-d * d); };
 /* how far a cloth hung at x leans with it, radians (oldgate.js) */
-export const sway = (t, x) => { const g = gust(t); return g.way * gustAt(g, x) * 0.22; };
+export const sway = (t, x) => { const g = gust(t); return g.way * gustAt(g, x) * 0.22 + (HOLD.gale ? HOLD.gale.k * (0.3 * HOLD.gale.x + 0.12 * Math.sin(t * 9 + x)) : 0); };
 
 /* how far inside the hall a place is: 0 at the passage's mouth and at the keeper's door, 1 a few strides in */
 export function hallIn(x, y, z) {
@@ -92,7 +92,7 @@ const _h = { high: 0, gust: 0, pan: 0, whistle: 0, pitch: 1 };
 function heard(p, cam, yaw, g) {
   const x = p.pos.x, y = p.pos.y, z = p.pos.z;
   _h.high = clamp((y - FL) / (HIGH - FL), 0, 1);
-  { const d = (x - g.x) / (g.wide * 1.35); _h.gust = Math.max(g.k * (0.22 + 0.78 * Math.exp(-d * d)), HOLD.blow); }   /* (heard wider than it is felt, and a little of it from wall to wall, on the side it is on: it crosses in half the time it did, and was over in a second; Session 3831) */ _h.warm = HOLD.warm;
+  { const d = (x - g.x) / (g.wide * 1.35); _h.gust = Math.max(g.k * (0.22 + 0.78 * Math.exp(-d * d)), HOLD.blow, HOLD.gale ? HOLD.gale.k : 0); }   /* (heard wider than it is felt, and a little of it from wall to wall, on the side it is on: it crosses in half the time it did, and was over in a second; Session 3831) */ _h.warm = HOLD.warm;
   _h.pan = g.k > 0 ? clamp((g.x - cam.position.x) * Math.cos(yaw) / 30, -1, 1) : 0;
   if (HOLD.k < 1) { _h.whistle = 0; _h.pitch = 1; return _h; }
   const mouth = 1 - Math.hypot(x, y - 1.5, z - ZS) / 20, arch = x > -24 && x < 42 && y < DECK + 1 ? 0.8 * (1 - Math.hypot(z + 103, Math.max(0, -6 - y) * 0.35) / 13) : 0;
@@ -146,7 +146,7 @@ export const GateWind = {
     GLOW_U.uGlowGust.value.set(g.x, g.k, g.wide, g.way);   /* what glows with the gate's magic is brightest where the air moves (world/glow.js) */
     if (air && !G.noDraw) lightAir(air, G.renderer, g);
     /* the cloak, and any cloth of the kit's own, take the wind the vale's grass takes (`uWind`): its way and its strength */
-    if (here > 0) { U.uWind.value.set(g.way * 0.9, 0.35, 0.9 + 2.2 * gustAt(g, p.pos.x) * here); blown = true; } else calm();
+    if (here > 0) { U.uWind.value.set(g.way * 0.9, 0.35, 0.9 + 2.2 * gustAt(g, p.pos.x) * here); if (HOLD.gale) { const w = HOLD.gale; U.uWind.value.set(w.x, w.z, 1 + 8 * w.k); } blown = true; } else calm();
     tuneT -= dt; if (tuneT <= 0 && here > 0) { tuneT = 0.1; tuneGale(heard(p, cam, G.cam ? G.cam.yaw : 0, g)); }
     if (!fx || G.noDraw || dt <= 0) return;
     stirSecret(dt, cam, fx);
