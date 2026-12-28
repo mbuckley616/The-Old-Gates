@@ -13,10 +13,13 @@ import { Zones } from '../world/collide.js';
 import { heldItem } from '../actors/rig.js';
 
 const V3 = THREE.Vector3;
+/* a shot pointed by hand holds its line this far, in metres, and only then begins to fall: "firing fast & straight, with a gradual arc over a distance" (his, 9 Dec 2026). A tapped one, half as fast
+   as a full draw, came down a metre under the mark at twenty metres (Session 3956) */
+export const STRAIGHT = 25;
 // how fast a shot falls, how long one may fly, how long a spent one lies before it is lost, and how many may lie at once
 const FALL = 9, LIFE = 3, KEEP = 300, MOST = 40, REACH = 1.3;
 const flying = [], stuck = [];
-const _d = new V3(), _fwd = new V3(0, 0, -1);
+const _hit = new V3(), _d = new V3(), _fwd = new V3(0, 0, -1);
 
 const along = (m, v) => { _d.copy(v).normalize(); m.quaternion.setFromUnitVectors(_fwd, _d); };
 const drop = (s) => { if (s.m) s.m.parent?.remove(s.m); };
@@ -61,16 +64,19 @@ export const Shots = {
       /* a quarter of a metre at a time: at 45 metres a second a whole step would pass through a wolf */
       const n = Math.max(1, Math.ceil(s.v.length() * dt / 0.25)), h = dt / n;
       for (let k = 0; k < n && !done; k++) {
-        s.v.y -= s.fall * h; s.p.addScaledVector(s.v, h);
+        if (!s.def.straight || (s.gone = (s.gone || 0) + s.v.length() * h) > s.def.straight) s.v.y -= s.fall * h; s.p.addScaledVector(s.v, h);
         if (zone.shot) zone.shot(s);   /* a bell it may ring on its way (world/ironhaven-vault-things.js; Session 3619) */
         if (G.waterfight && G.waterfight.wets(s, h)) { drop(s); done = true; break; }   /* the water ends it (Session 3920) */
         if (G.schools && G.schools.turned(s)) { drop(s); done = true; break; }
         for (const o of targets(s.att)) {
           if (o.dead || o.zone !== s.zone) continue;
           const dx = o.pos.x - s.p.x, dz = o.pos.z - s.p.z;
-          if (o.within ? !o.within(s.p.x, s.p.y, s.p.z, 0.12) /* a body of many parts (actors/colossus.js; Session 3593) */ : dx * dx + dz * dz > (o.radius + 0.12) ** 2 || s.p.y < o.pos.y - 0.1 || s.p.y > o.pos.y + o.height + 0.12) continue;
+          /* yours, pointed by hand, in the head: which may stand out before the body a shot is told by (a wolf's), or be further on inside it (game/headshots.js; Session 3956) */
+          const may = s.def.byHand && !s.def.burst && s.att === G.player && o.team === 'foe' && G.heads && dx * dx + dz * dz < (o.within ? 400 : (o.radius + 3) ** 2); let head = may && !o.within /* (one made of parts says first that it is touched, and where: its armour is told by that) */ && G.heads.met(o, s.p, s.v, h, false, _hit);
+          if (!head && (o.within ? !o.within(s.p.x, s.p.y, s.p.z, 0.12) /* a body of many parts (actors/colossus.js; Session 3593) */ : dx * dx + dz * dz > (o.radius + 0.12) ** 2 || s.p.y < o.pos.y - 0.1 || s.p.y > o.pos.y + o.height + 0.12)) continue;
+          if (may && !head) head = G.heads.met(o, s.p, s.v, h, true, _hit);
           if (s.def.burst) { burst(s); fell(s, o); done = true; break; }
-          const how = strike(s.att, o, s.def, { n: s.n, charge: s.charge }, s.p.clone(), s.x, s.z);
+          const how = strike(s.att, o, head ? { ...s.def, head: true } : s.def, { n: s.n, charge: s.charge }, (head ? _hit : s.p).clone(), s.x, s.z);
           /* rolled through, it flies on; met by a guard or a turn, it falls spent at the feet; in the body, it stays there
              until the body falls */
           if (how === 'dodge') continue;

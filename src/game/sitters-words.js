@@ -361,9 +361,10 @@ export const ORLA = {
       ],
     },
     climb: {
-      say: [['', 'That’s a good ship. There’s nowhere to lie her over there, it’s all rocks at the foot. Leave her here and swim it, by day. There are drowned men in there, and they’re worse after dark. They’ll still get up for a bell, that lot.\n\nYou can’t have the boat.']],
+      say: [['', 'That’s a good ship. There’s nowhere to lie her over there, it’s all rocks at the foot. Leave her here and swim it, by day. There are drowned men in there, and they’re worse after dark. They’ll still get up for a bell, that lot.\n\nYou can’t have the boat. You can have the bunk. I sleep in the chair, in case.']],
       opts: [
         ['Why can’t I have the boat?', 'boat'],
+        ['I’ll take the bunk.', null],
         ['Farewell.', null],
       ],
     },

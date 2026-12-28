@@ -1,10 +1,10 @@
 {
  "name": "Four from Ashenmoor",
- "title": "Draft, 28 Dec. Hearthwick, after the village has burned: Nessa, Barnaby, Mira and Tom, who left together up the Ironhaven road. In the stable and the inn if you told Wat to sell; on his horses if you told him to keep them.",
+ "title": "Draft, 28 Dec, made again from your note. Hearthwick, after the village has burned: Tom cannot get past it, Barnaby is glad to be alive and ashamed of it, Nessa and Mira are between. In the stable and the inn if you told Wat to sell; on his horses if you told him to keep them.",
  "kind": "draft",
  "order": 139,
  "build": "",
- "at": "2026-12-28T18:00:00.000Z",
+ "at": "2026-12-28T21:00:00.000Z",
  "src": "docs/story/talk/draft-wick-after.json",
  "starts": [
   {
@@ -16,12 +16,20 @@
    "to": "nessa_kept"
   },
   {
+   "when": "Nessa: you told Wat to sell, and have said that it is dead: from the next visit on",
+   "to": "nessa_again"
+  },
+  {
    "when": "Barnaby: you told Wat to sell, and it is the visit after he made ready",
    "to": "barnaby_sold"
   },
   {
    "when": "Barnaby: you told Wat to keep, and it is the visit after he made ready",
    "to": "barnaby_kept"
+  },
+  {
+   "when": "Barnaby: you told Wat to sell, and have said that it is dead: from the next visit on",
+   "to": "barnaby_again"
   },
   {
    "when": "Mira: you told Wat to sell, and it is the visit after he made ready",
@@ -32,12 +40,20 @@
    "to": "mira_kept"
   },
   {
+   "when": "Mira: you told Wat to sell, and have said that it is dead: from the next visit on",
+   "to": "mira_again"
+  },
+  {
    "when": "Tom: you told Wat to sell, and it is the visit after he made ready",
    "to": "tom_sold"
   },
   {
    "when": "Tom: you told Wat to keep, and it is the visit after he made ready",
    "to": "tom_kept"
+  },
+  {
+   "when": "Tom: you told Wat to sell, and have said that it is dead: from the next visit on",
+   "to": "tom_again"
   }
  ],
  "nodes": {
@@ -45,13 +61,13 @@
    "tell": [
     {
      "when": "",
-     "text": "She is behind Oda’s bar with her sleeves up, and the pots are done."
+     "text": "She is behind Oda’s bar with her sleeves up, washing a pot that is clean."
     }
    ],
    "say": [
     {
      "when": "New",
-     "text": "She won’t let me pay, so I’m doing her pots. Sit down. Have you eaten?"
+     "text": "Have you eaten? Sit down. Not there, that’s the fire. …No, sit where you like. It’s only me that can’t look at it."
     }
    ],
    "does": [],
@@ -64,9 +80,23 @@
      "act": false
     },
     {
-     "label": "What about the Hammer and Sheaf?",
+     "label": "What did you see?",
+     "to": "nessa_saw",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Will you go back to the Hammer and Sheaf?",
      "to": "nessa_inn",
      "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "That thing is dead. I killed it.",
+     "to": "nessa_dead",
+     "when": "you have killed what was in the square, and have not said so",
      "does": [],
      "act": false
     },
@@ -83,13 +113,13 @@
    "tell": [
     {
      "when": "",
-     "text": "She is up on the horse whose tag says Two Nights."
+     "text": "She is up on the horse whose tag says Two Nights, and has the reins tight in both hands."
     }
    ],
    "say": [
     {
      "when": "New",
-     "text": "This one’s called Two Nights. I’ve told him it’s been a good deal longer than that. Have you eaten?"
+     "text": "Is there anybody behind you? On the road? …No. Good. Have you eaten? One of us should."
     }
    ],
    "does": [],
@@ -102,7 +132,61 @@
      "act": false
     },
     {
-     "label": "What about the Hammer and Sheaf?",
+     "label": "What did you see?",
+     "to": "nessa_saw",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Will you go back to the Hammer and Sheaf?",
+     "to": "nessa_inn",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "That thing is dead. I killed it.",
+     "to": "nessa_dead",
+     "when": "you have killed what was in the square, and have not said so",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "nessa_again": {
+   "tell": [],
+   "say": [
+    {
+     "when": "New",
+     "text": "Have you eaten? Oda’s moved my stool, so I needn’t see the hearth. I never asked her to.\n\nI’ve told everybody in here what you did. Some of them twice."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "How did you get out?",
+     "to": "nessa_out",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What did you see?",
+     "to": "nessa_saw",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Will you go back to the Hammer and Sheaf?",
      "to": "nessa_inn",
      "when": "",
      "does": [],
@@ -118,18 +202,73 @@
    ]
   },
   "nessa_out": {
+   "tell": [],
    "say": [
     {
      "when": "New",
-     "text": "Barnaby came knocking. I had forty bowls washed, and I left them on the side."
+     "text": "Barnaby came knocking. I had forty bowls washed, and I left them on the side.\n\nI should have put them away. I keep thinking that. Forty bowls."
     }
    ],
    "does": [],
    "opts": [
     {
-     "label": "What about the Hammer and Sheaf?",
+     "label": "What did you see?",
+     "to": "nessa_saw",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Will you go back to the Hammer and Sheaf?",
      "to": "nessa_inn",
      "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "That thing is dead. I killed it.",
+     "to": "nessa_dead",
+     "when": "you have killed what was in the square, and have not said so",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "nessa_saw": {
+   "tell": [],
+   "say": [
+    {
+     "when": "New",
+     "text": "A light went by my window, low down. I thought, who’s out with a lamp?\n\nIt was in its back. All down its back, like the cracks in a stove door. And I’d gone right up to the glass to see."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "How did you get out?",
+     "to": "nessa_out",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Will you go back to the Hammer and Sheaf?",
+     "to": "nessa_inn",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "That thing is dead. I killed it.",
+     "to": "nessa_dead",
+     "when": "you have killed what was in the square, and have not said so",
      "does": [],
      "act": false
     },
@@ -143,10 +282,11 @@
    ]
   },
   "nessa_inn": {
+   "tell": [],
    "say": [
     {
      "when": "New",
-     "text": "The roof was alight when I looked. I only looked the once."
+     "text": "The roof was alight when I looked. I only looked the once.\n\nI’d have to lay a fire in that room every morning. I couldn’t strike the flint. No, I’ll not go back."
     }
    ],
    "does": [],
@@ -154,6 +294,60 @@
     {
      "label": "How did you get out?",
      "to": "nessa_out",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What did you see?",
+     "to": "nessa_saw",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "That thing is dead. I killed it.",
+     "to": "nessa_dead",
+     "when": "you have killed what was in the square, and have not said so",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "nessa_dead": {
+   "tell": [],
+   "say": [
+    {
+     "when": "New",
+     "text": "It’s out, then? That light? You saw it go out?\n\nThank you. Oh, thank you. I’d feed you till you were ninety, if I had a kitchen."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "How did you get out?",
+     "to": "nessa_out",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What did you see?",
+     "to": "nessa_saw",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Will you go back to the Hammer and Sheaf?",
+     "to": "nessa_inn",
      "when": "",
      "does": [],
      "act": false
@@ -177,7 +371,7 @@
    "say": [
     {
      "when": "New",
-     "text": "I brought the scales. A whole shop, and I picked up the scales."
+     "text": "Sit down, sit down! Look at that. A whole shop, and I picked up the scales.\n\nI had an egg this morning. I’ve had an egg every morning for thirty years, and I never tasted one till today."
     }
    ],
    "does": [],
@@ -193,6 +387,20 @@
      "label": "What will you do now?",
      "to": "barnaby_now",
      "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Will you go back?",
+     "to": "barnaby_back",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "That thing is dead. I killed it.",
+     "to": "barnaby_dead",
+     "when": "you have killed what was in the square, and have not said so",
      "does": [],
      "act": false
     },
@@ -215,7 +423,7 @@
    "say": [
     {
      "when": "New",
-     "text": "The tag says not to unsaddle him. I haven’t dared. He’s bitten me twice."
+     "text": "He’s bitten me twice. Look, there’s the bruise. I’ve never been so pleased with a bruise.\n\nI’m here to have it, you see."
     }
    ],
    "does": [],
@@ -230,6 +438,60 @@
     {
      "label": "What will you do now?",
      "to": "barnaby_now",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Will you go back?",
+     "to": "barnaby_back",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "That thing is dead. I killed it.",
+     "to": "barnaby_dead",
+     "when": "you have killed what was in the square, and have not said so",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "barnaby_again": {
+   "tell": [],
+   "say": [
+    {
+     "when": "New",
+     "text": "Another day! That’s one more than I’d counted on. I say so to everybody. Mira tells me I say it rather loud."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What happened?",
+     "to": "barnaby_happened",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What will you do now?",
+     "to": "barnaby_now",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Will you go back?",
+     "to": "barnaby_back",
      "when": "",
      "does": [],
      "act": false
@@ -244,10 +506,11 @@
    ]
   },
   "barnaby_happened": {
+   "tell": [],
    "say": [
     {
      "when": "New",
-     "text": "I knocked on every door on my side of the square. I didn’t cross the square."
+     "text": "I knocked on every door on my side of the square. I didn’t cross the square. It was standing in the middle, up on its hind legs, and it looked at me.\n\nThen it looked at the doors across the way. And I was glad."
     }
    ],
    "does": [],
@@ -256,6 +519,20 @@
      "label": "What will you do now?",
      "to": "barnaby_now",
      "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Will you go back?",
+     "to": "barnaby_back",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "That thing is dead. I killed it.",
+     "to": "barnaby_dead",
+     "when": "you have killed what was in the square, and have not said so",
      "does": [],
      "act": false
     },
@@ -269,10 +546,11 @@
    ]
   },
   "barnaby_now": {
+   "tell": [],
    "say": [
     {
      "when": "New",
-     "text": "Open a shop. I don’t know how to do anything else."
+     "text": "Open a shop. A cart would do. A tray!\n\nI got up in the dark today, to see the sun come up. I’m a shopkeeper. I’ve never once looked."
     }
    ],
    "does": [],
@@ -280,6 +558,100 @@
     {
      "label": "What happened?",
      "to": "barnaby_happened",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Will you go back?",
+     "to": "barnaby_back",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "That thing is dead. I killed it.",
+     "to": "barnaby_dead",
+     "when": "you have killed what was in the square, and have not said so",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "barnaby_back": {
+   "tell": [],
+   "say": [
+    {
+     "when": "New",
+     "text": "No. Oh, no. I’d have to say good morning to the other side of the square."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What happened?",
+     "to": "barnaby_happened",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What will you do now?",
+     "to": "barnaby_now",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "That thing is dead. I killed it.",
+     "to": "barnaby_dead",
+     "when": "you have killed what was in the square, and have not said so",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "barnaby_dead": {
+   "tell": [],
+   "say": [
+    {
+     "when": "New",
+     "text": "Dead? Truly? Oh, bless you. Thank you! I’ve lain there every night thinking, it saw me, it knows which one I am. And then it’s morning, and here I am again.\n\nI don’t know what I did to deserve that. I do know, that’s the trouble. Nothing."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What happened?",
+     "to": "barnaby_happened",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What will you do now?",
+     "to": "barnaby_now",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Will you go back?",
+     "to": "barnaby_back",
      "when": "",
      "does": [],
      "act": false
@@ -303,7 +675,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Burns, mostly, and feet. Everybody walked, and nobody had the right shoes on."
+     "text": "Burns, mostly, and feet. Everybody walked, and nobody had the right shoes on.\n\nThat’s four times I’ve rolled this one. My hands won’t do it straight."
     }
    ],
    "does": [],
@@ -316,9 +688,30 @@
      "act": false
     },
     {
+     "label": "What did you see?",
+     "to": "mira_saw",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
      "label": "Did anybody else come this way?",
      "to": "mira_else",
      "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Will you go back?",
+     "to": "mira_back",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "That thing is dead. I killed it.",
+     "to": "mira_dead",
+     "when": "you have killed what was in the square, and have not said so",
      "does": [],
      "act": false
     },
@@ -341,7 +734,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Wait. I’m counting. Four. It was four at the top of the pass."
+     "text": "Wait. I’m counting. Four. It was four at the top of the pass.\n\nI know it’s four. I’ll just do it again."
     }
    ],
    "does": [],
@@ -354,8 +747,76 @@
      "act": false
     },
     {
+     "label": "What did you see?",
+     "to": "mira_saw",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
      "label": "Did anybody else come this way?",
      "to": "mira_else",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Will you go back?",
+     "to": "mira_back",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "That thing is dead. I killed it.",
+     "to": "mira_dead",
+     "when": "you have killed what was in the square, and have not said so",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "mira_again": {
+   "tell": [],
+   "say": [
+    {
+     "when": "New",
+     "text": "The burns are closing. Nobody’s sleeping, and I’ve nothing in the box for that.\n\nI’m managing. Ask me something else."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Are you hurt?",
+     "to": "mira_hurt",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What did you see?",
+     "to": "mira_saw",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Did anybody else come this way?",
+     "to": "mira_else",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Will you go back?",
+     "to": "mira_back",
      "when": "",
      "does": [],
      "act": false
@@ -370,6 +831,7 @@
    ]
   },
   "mira_hurt": {
+   "tell": [],
    "say": [
     {
      "when": "New",
@@ -379,9 +841,77 @@
    "does": [],
    "opts": [
     {
+     "label": "What did you see?",
+     "to": "mira_saw",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
      "label": "Did anybody else come this way?",
      "to": "mira_else",
      "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Will you go back?",
+     "to": "mira_back",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "That thing is dead. I killed it.",
+     "to": "mira_dead",
+     "when": "you have killed what was in the square, and have not said so",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "mira_saw": {
+   "tell": [],
+   "say": [
+    {
+     "when": "New",
+     "text": "I smelled it before I saw it. Hot iron, and hair burning, and a sickroom with the window shut.\n\nI’ve boiled everything I own. It’s still on the strips. Here. …No. Nobody else can smell it either."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Are you hurt?",
+     "to": "mira_hurt",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Did anybody else come this way?",
+     "to": "mira_else",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Will you go back?",
+     "to": "mira_back",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "That thing is dead. I killed it.",
+     "to": "mira_dead",
+     "when": "you have killed what was in the square, and have not said so",
      "does": [],
      "act": false
     },
@@ -395,10 +925,11 @@
    ]
   },
   "mira_else": {
+   "tell": [],
    "say": [
     {
      "when": "New",
-     "text": "Corwin had the children in his wagon. He was ahead of us, and then we couldn’t see him."
+     "text": "Corwin had the children in his wagon. He was ahead of us, and then we couldn’t see him.\n\nEdna told us to go. I looked round for her all the way up."
     }
    ],
    "does": [],
@@ -406,6 +937,175 @@
     {
      "label": "Are you hurt?",
      "to": "mira_hurt",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What did you see?",
+     "to": "mira_saw",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Will you go back?",
+     "to": "mira_back",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "That thing is dead. I killed it.",
+     "to": "mira_dead",
+     "when": "you have killed what was in the square, and have not said so",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Edna’s alive. She’s at home.",
+     "to": "mira_edna",
+     "when": "you have found Edna alive, and have not said so",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "mira_back": {
+   "tell": [],
+   "say": [
+    {
+     "when": "New",
+     "text": "I don’t want to. Whoever’s still lying there, it would be me that saw to them, and I know all their names.\n\nBut Edna never came. I’ve packed my box to go and look for her, twice. I unpacked it, twice."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Are you hurt?",
+     "to": "mira_hurt",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What did you see?",
+     "to": "mira_saw",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Did anybody else come this way?",
+     "to": "mira_else",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "That thing is dead. I killed it.",
+     "to": "mira_dead",
+     "when": "you have killed what was in the square, and have not said so",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Edna’s alive. She’s at home.",
+     "to": "mira_edna",
+     "when": "you have found Edna alive, and have not said so",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "mira_edna": {
+   "tell": [],
+   "say": [
+    {
+     "when": "New",
+     "text": "Alive. Oh, that stubborn woman.\n\nThen somebody will have to go and look at her, and there’s only me. Not today. I can’t do it today."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Are you hurt?",
+     "to": "mira_hurt",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What did you see?",
+     "to": "mira_saw",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "That thing is dead. I killed it.",
+     "to": "mira_dead",
+     "when": "you have killed what was in the square, and have not said so",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "mira_dead": {
+   "tell": [],
+   "say": [
+    {
+     "when": "New",
+     "text": "You got near enough for that, and you’re on your feet. Thank you. Thank you.\n\nLook, my hands have stopped. They’ll start again, they do. But look at that."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Are you hurt?",
+     "to": "mira_hurt",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What did you see?",
+     "to": "mira_saw",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Did anybody else come this way?",
+     "to": "mira_else",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Will you go back?",
+     "to": "mira_back",
      "when": "",
      "does": [],
      "act": false
@@ -423,13 +1123,13 @@
    "tell": [
     {
      "when": "",
-     "text": "He is sitting in the straw of an empty stall with his boots off, looking at the manger."
+     "text": "He is sitting at the back of the stall with his boots off and his arms round his knees, where he can see out."
     }
    ],
    "say": [
     {
      "when": "New",
-     "text": "They’ve put me where a horse was. It’s drier than my house."
+     "text": "Did you shut the gate? …No. There isn’t one.\n\nThey’ve put me where a horse was. It’s dry. It’s drier than my house."
     }
    ],
    "does": [],
@@ -442,9 +1142,23 @@
      "act": false
     },
     {
+     "label": "What did you see?",
+     "to": "tom_saw",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
      "label": "Will you go back?",
      "to": "tom_back",
      "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "That thing is dead. I killed it.",
+     "to": "tom_dead",
+     "when": "you have killed what was in the square, and have not said so",
      "does": [],
      "act": false
     },
@@ -461,13 +1175,13 @@
    "tell": [
     {
      "when": "",
-     "text": "He stands at the end of the line, holding a horse by the rope. His bag is on its back."
+     "text": "He stands at the end of the line. He has the horse’s rope wound twice round his hand."
     }
    ],
    "say": [
     {
      "when": "New",
-     "text": "I’ll not get up on it. I’ve never been on one. It can carry the bag, and I’ll walk."
+     "text": "I’ll not get up on it. You can’t hear, up there, with the feet going. You’d not hear it coming.\n\nI’ll walk. I’m all right walking."
     }
    ],
    "does": [],
@@ -475,6 +1189,53 @@
     {
      "label": "Where are your sheep?",
      "to": "tom_sheep",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What did you see?",
+     "to": "tom_saw",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Will you go back?",
+     "to": "tom_back",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "That thing is dead. I killed it.",
+     "to": "tom_dead",
+     "when": "you have killed what was in the square, and have not said so",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "tom_again": {
+   "tell": [],
+   "say": [
+    {
+     "when": "New",
+     "text": "I slept. A bit. There’s a horse at the end lies down about midnight, and if it’ll lie down then I can.\n\nDid I say I opened the gate? For the sheep. I did open it."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What did you see?",
+     "to": "tom_saw",
      "when": "",
      "does": [],
      "act": false
@@ -496,18 +1257,73 @@
    ]
   },
   "tom_sheep": {
+   "tell": [],
    "say": [
     {
      "when": "New",
-     "text": "I opened the gate. That’s all I’d time for. They’ll be up on the scarp, if they’ve any sense, and they haven’t."
+     "text": "I opened the gate. That’s all I’d time for. They’ll be up on the scarp, if they’ve any sense.\n\nI did open it. They could get out. I opened the gate."
     }
    ],
    "does": [],
    "opts": [
     {
+     "label": "What did you see?",
+     "to": "tom_saw",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
      "label": "Will you go back?",
      "to": "tom_back",
      "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "That thing is dead. I killed it.",
+     "to": "tom_dead",
+     "when": "you have killed what was in the square, and have not said so",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "tom_saw": {
+   "tell": [],
+   "say": [
+    {
+     "when": "New",
+     "text": "I thought it was a wolf. I went out and shouted at it. You shout at a wolf and it goes.\n\nIt stood up. And it howled, and there was somebody in it. Like somebody calling, down a well. I nearly answered."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Where are your sheep?",
+     "to": "tom_sheep",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Will you go back?",
+     "to": "tom_back",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "That thing is dead. I killed it.",
+     "to": "tom_dead",
+     "when": "you have killed what was in the square, and have not said so",
      "does": [],
      "act": false
     },
@@ -521,10 +1337,16 @@
    ]
   },
   "tom_back": {
+   "tell": [
+    {
+     "when": "",
+     "text": "A horse stamps. He looks round at it, and goes on looking."
+    }
+   ],
    "say": [
     {
      "when": "New",
-     "text": "There’s barley standing. Somebody’ll have to."
+     "text": "That was the horse.\n\nThere’s barley standing. Let it stand. I’d be out there on my own, and I’d be listening. I can’t. No."
     }
    ],
    "does": [],
@@ -532,6 +1354,72 @@
     {
      "label": "Where are your sheep?",
      "to": "tom_sheep",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What did you see?",
+     "to": "tom_saw",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "That thing is dead. I killed it.",
+     "to": "tom_dead",
+     "when": "you have killed what was in the square, and have not said so",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "tom_dead": {
+   "tell": [],
+   "say": [
+    {
+     "when": "New",
+     "text": "Dead. All of it? You looked? You’d want to look. It was down on four legs, and then it stood up.\n\nThank you. I mean it. Thank you, I— What was that?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "It was nothing, Tom.",
+     "to": "tom_nothing",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "tom_nothing": {
+   "tell": [],
+   "say": [
+    {
+     "when": "New",
+     "text": "Nothing. No. It was nothing.\n\nI opened the gate, you know. For the sheep."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What did you see?",
+     "to": "tom_saw",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Will you go back?",
+     "to": "tom_back",
      "when": "",
      "does": [],
      "act": false

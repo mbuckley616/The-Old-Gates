@@ -17,6 +17,7 @@ import { watched } from '../actors/foes.js';
 
 /* the words over the play screen until the mouse is taken: the game's first to you. They name what was laid on you when
    you were made (state.js, LAID), whatever is in your hand since (his A of 11 Dec 2026; the sword's stays as it was) */
+const HEADED = 0.4;   /* seconds the mark of a headshot stands (game/headshots.js; Session 3956) */
 const POOR = 0.5;   /* seconds a bar is grey after a blow that was mostly turned aside (game/combat.js; Session 3884), and gold after the right one (`keenT`; Session 3928) */
 const GRAB = { sword: 'Click to take up the sword', bow: 'Click to take up the bow', staff: 'Click to take up the staff', wand: 'Click to take up the wand' };
 
@@ -59,7 +60,7 @@ export const HUD = {
     /* the charge of what is in the hand, where it holds one: a small bar the ember's colour under the flasks, with no word
        on it, there only while such a thing is held (his note of 16 Dec 2026; Session 3319) */
     this.warm = el('div', 'warm', v, '<b></b><u><i></i></u>'); this.warmFill = this.warm.querySelector('i');
-    this.spell = el('div', 'spell', v);
+    this.spell = el('div', 'spell', v); this.spellToo = el('div', 'spell', v);   /* the one on F, and what else there is to put on it (game/gatecast.js; Session 3933) */
     this.lvl = el('div', 'lvl', v);
     // compass
     const c = this.compass = el('div', 'compass', h); this.cItems = [];
@@ -77,13 +78,13 @@ export const HUD = {
     this.tutor = el('div', 'tutor', h); this._teach = '';   /* the crypt's one line at a time (game/tutor.js) */
     this.boss = el('div', 'boss', h); this.bossName = el('div', 'boss-name', this.boss); const bb = el('div', 'boss-bar', this.boss); this.bossGhost = el('i', 'ghost', bb); this.bossFill = el('i', 'fill', bb); this.bossG = 1; this.bossMarks = null;
     this.foeBars = []; for (let i = 0; i < 8; i++) { const b = el('div', 'foebar', h); this.foeBars.push({ b, f: el('i', '', b), p: el('u', '', b), c: null }); }
-    this.ret = el('div', 'reticle', h, '<i class="l"></i><i class="r"></i>'); this.retL = this.ret.children[0]; this.retR = this.ret.children[1]; this.retAt = { x: 0, y: 0, k: 0, on: null, part: null }; this.dot = el('div', 'aimdot', h);
+    this.ret = el('div', 'reticle', h, '<i class="l"></i><i class="r"></i>'); this.retL = this.ret.children[0]; this.retR = this.ret.children[1]; this.retAt = { x: 0, y: 0, k: 0, on: null, part: null }; this.dot = el('div', 'aimdot', h); this.headM = el('div', 'headmark', h, '<i></i><i></i><i></i><i></i>');
     /* the sign for sneaking (his A of 15 Dec 2026): an eye at the foot of the crosshair, shown while you are crouched.
        Shut while nothing knows of you, half open while something is looking for you, open when you are seen */
     this.eye = el('div', 'eye', h, '<svg viewBox="0 0 34 20"><g class="e0"><path d="M3 8 Q17 17 31 8"/><path d="M9 13.2 L7.6 16 M17 14.6 L17 17.6 M25 13.2 L26.4 16"/></g>'
       + '<g class="e1"><path d="M2 10 Q17 4.5 32 10 Q17 16.5 2 10 Z"/><circle cx="17" cy="10.4" r="2.5"/></g>'
       + '<g class="e2"><path d="M2 10 Q17 -2.5 32 10 Q17 22.5 2 10 Z"/><circle cx="17" cy="10" r="4.2"/></g></svg>');
-    this.hint = el('div', 'hint', h, '<b>W A S D</b> move · <b>Shift</b> run · <b>Space</b> jump · <b>Q</b> roll<br><b>Left mouse</b> strike — hold for a heavy blow · <b>Right mouse</b> guard — tap as a blow lands to turn it<br><b>Tab</b> lock on, flick to change · <b>R</b> flask · <b>F</b> the old word · <b>E</b> use · <b>I J M K</b> the book · <b>H</b> these lines');
+    this.hint = el('div', 'hint', h, '<b>W A S D</b> move · <b>Shift</b> run · <b>Space</b> jump · <b>Q</b> roll<br><b>Left mouse</b> strike — hold for a heavy blow · <b>Right mouse</b> guard — tap as a blow lands to turn it<br><b>Tab</b> lock on, flick to change · <b>R</b> flask · <b>F</b> your spell · <b>E</b> use · <b>I J M K</b> the book · <b>H</b> these lines');
     // talk
     const t = this.talk = el('div', 'talk', root); const th = el('div', 't-head', t); this.tName = el('div', 't-name', th); this.tTitle = el('div', 't-title', th); this.tTell = el('div', 't-tell', t); this.tText = el('div', 't-text', t); this.tOpts = el('div', 't-opts', t);
     this.intro = el('div', 'intro', root);
@@ -211,10 +212,12 @@ export const HUD = {
     const ar = p.hand && p.hand.name === 'bow' ? String(count('arrow')) : ''; if (this._ar !== ar) { this._ar = ar; this.arrows.innerHTML = ar ? '<i></i>' + ar + (ar === '1' ? ' arrow' : ' arrows') : ''; this.arrows.classList.toggle('none', ar === '0'); }
     { const w = S.c.equip && S.c.equip.weapon, has = !!(w && ITEMS[w] && ITEMS[w].charge), k = has ? Math.round(clamp(p.warmth || 0, 0, 1) * 1000) : -1;
       if (this._wm !== k) { this._wm = k; this.warm.className = 'warm' + (has ? ' on' : '') + (k === 0 ? ' cold' : k > 0 && k <= 200 ? ' low' : ''); this.warmFill.style.width = Math.max(k, 0) / 10 + '%'; } }
-    /* (and with a staff or a wand out, always: every cast of theirs goes where it points; Session 3896) */
-    this.dot.classList.toggle('on', (!!p.aiming || (!!p.magic && !!p.armed && !p.block && !p.gliding && G.control && !G.talking && (p.mode === 'move' || p.mode === 'attack' || p.mode === 'roll' || p.mode === 'dive'))) && !p.target && !p.dead);
+    /* (and with a staff, a wand or a bow out, always: every shot of theirs goes where it points; Sessions 3896 and 3956) */
+    { const k = clamp(1 - (G.t - (G.headT ?? -9)) / HEADED, 0, 1); set(this.headM, 'opacity', k > 0 ? Math.min(1, k * 2).toFixed(2) : '0'); if (k > 0) set(this.headM, 'transform', `scale(${(1 + 0.7 * k * k).toFixed(3)})`); }   /* a shot in the head: four red strokes about the middle, for a moment, locked or not */
+    this.dot.classList.toggle('on', (!!p.aiming || (!!p.shoots && !!p.armed && !p.block && !p.gliding && G.control && !G.talking && (p.mode === 'move' || p.mode === 'attack' || p.mode === 'roll' || p.mode === 'dive'))) && !p.target && !p.dead);
     { const on = !!p.sneak && !p.dead, w = on ? watched(p) : 0; if (this._eye !== (on ? w : -1)) { this._eye = on ? w : -1; this.eye.className = 'eye' + (on ? ' on s' + w : ''); } }
-    const sp = S.c.spell ? SPELLS[S.c.spell] : null; txt(this.spell, sp ? (G.Input.pad ? 'LT' : 'F') + '  ' + sp.name + ' — “' + sp.gloss + '”' + (sp.out && sp.out() ? ' · again to end it' : sp.left && sp.left() > 0 ? ' · ' + Math.ceil(sp.left()) : '') : ''); this.spell.classList.toggle('dim', !!sp && (p.mp < (p.spell ? p.spell.cost : 0) || (sp.left && sp.left() > 0)));
+    const sp = S.c.spell ? SPELLS[S.c.spell] : null; txt(this.spell, sp ? (G.Input.pad ? 'LT' : 'F') + '  ' + sp.name + ' — “' + sp.gloss + '”' + (sp.out && sp.out() ? ' · ' + sp.again() : sp.left && sp.left() > 0 ? ' · ' + Math.ceil(sp.left()) : '') : ''); this.spell.classList.toggle('dim', !!sp && (p.mp < (p.spell ? p.spell.cost : 0) || (sp.left && sp.left() > 0)));
+    { const C = G.gatecast, more = C && sp && !S.c.schools ? C.had().filter((id) => id !== S.c.spell) : []; txt(this.spellToo, more.map((id) => (G.Input.pad ? '←' : C.number(id)) + '  ' + SPELLS[id].name + (C.left(id) > 0 ? ' · ' + Math.ceil(C.left(id)) : '')).join('    ')); this.spellToo.classList.toggle('dim', more.length > 0 && more.every((id) => C.left(id) > 0)); }
     txt(this.lvl, S.c.points > 0 ? 'Points to place: rest, or open your character sheet (' + (G.Input.pad ? 'View' : 'K') + ')' : levelDue() ? 'A level is earned: rest at a shrine, a bed or a camp fire' : '');
     // ---- compass
     const cy = G.cam.yaw, W = 460, K = W / 2.2;

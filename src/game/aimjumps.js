@@ -1,6 +1,7 @@
 // Where a staff's and a wand's aim is tried (Session 3896): the practice field of world/aimfield.js, on this link alone
 import { AIM } from '../world/aimfield.js';
 import { ROW } from '../world/weakfield.js';
+import { HEADS } from '../world/headfield.js';
 import { S, setFlag, equip, give } from './state.js';
 
 export const aimJumps = ({ facing, arrived, carry, hand }) => ({
@@ -12,4 +13,10 @@ export const aimJumps = ({ facing, arrived, carry, hand }) => ({
 export const weakJumps = ({ facing, arrived, carry, hand }) => ({
   'right-weapon': { name: 'The right weapon for each enemy', what: 'A test: four enemies in a row that stand still, do not fight and heal when you leave them alone. From the left: a bear, a gargoyle, a wisp and an outlaw in steel. You have a sword, a mace, a bow and a staff. Hit each one with each weapon. The health bar turns gold for the right one: the bear bleeds from the sword, the gargoyle cracks under the mace, the wisp is knocked away by an arrow, and magic runs over the steel.', hour: 9.5,
     say: 'Try each weapon on each of them.', at: facing(...ROW.from, 600, 590), setup() { arrived(); hand(20, 20, 20, 24, 8, 50, 60); for (const k of ['blunt', 'bow', 'arcana']) S.c.skills[k] = [20, 0]; carry('iron_mace', 'hunting_bow', 'iron_staff', 'iron_sword'); give('arrow', 60, true); setFlag('weak_field'); } },
+});
+
+/* and where a shot in the head is tried (Session 3956): the four of world/headfield.js, on this link alone */
+export const headJumps = ({ facing, arrived, carry, hand }) => ({
+  headshot: { name: 'Headshots', what: 'A test: four enemies who do not fight and heal when you leave them alone. An outlaw stands close, a wolf a little further off, an outlaw in steel further still, and one more outlaw walks to and fro at the back. You have a bow, a staff and a wand. Every shot goes where the small ring in the middle of the screen is, however fast you shoot. One in the head does more damage: red strokes show round the ring, with a red number and a crack.', hour: 9.5,
+    say: 'Put the ring on a head and shoot.', at: facing(...HEADS.from, ...HEADS.near), setup() { arrived(); hand(20, 20, 20, 24, 8, 50, 60); for (const k of ['bow', 'arcana']) S.c.skills[k] = [20, 0]; carry('iron_staff', 'iron_wand', 'hunting_bow'); equip('hunting_bow'); give('arrow', 90, true); setFlag('head_field'); } },
 });

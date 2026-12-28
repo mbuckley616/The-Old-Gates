@@ -50,7 +50,7 @@ const WANTED = { c: [1, 0.95, 0.84], ring: 1, beam: 2.4 };
 const DRAUGHT = { c: [0.95, 0.05, 0.05], ring: 1, beam: 1.7, bright: 0.9, wide: 1.9, big: 1.7, glow: 1.25, lift: 0.3, pull: 2.4 };
 const drinks = (id) => !!(ITEMS[id] && ITEMS[id].refills);
 const COIN = { c: [0.9, 0.62, 0.16], ring: 0.45, beam: 0 };
-const BLADES = ['rusty', 'sword', 'longsword', 'dagger', 'greatsword', 'steeldagger', 'steelgreat' /* Session 3591 */, 'rustsword', 'ironsword', 'steelsword' /* Session 3627 */];
+const BLADE = /(^rusty|sword|dagger|great)$/;   /* a blade by its kind's name, whatever its metal (Session 3950) */
 
 // ---- what each looks like
 const protos = {}, V3 = THREE.Vector3, _box = new THREE.Box3(), _v = new V3(), _c = new V3();
@@ -143,7 +143,7 @@ function shape(d) {
   if (d.id === 'gold') return [small(d.n >= DROP.coins[0] ? 'coin20' : d.n >= DROP.coins[1] ? 'coin5' : 'coin'), d.n >= DROP.coins[0] ? 0.16 : d.n >= DROP.coins[1] ? 0.12 : 0.085, false];
   const it = ITEMS[d.id], held = shapeOf(it), piece = !held && G.player ? pieceOf(it, G.player.base) : null;
   if (d.id === 'arrow') { const g = new THREE.Group(); for (let i = 0; i < 3; i++) { const a = heldItem('arrow'); a.rotation.set(Math.PI / 2, 0, (i - 1) * 0.16); a.position.x = (i - 1) * 0.05; g.add(a); } return [...fitted(g, 0.8), false]; }
-  if (held) { const m = heldItem(held); m.rotation.x = BLADES.includes(held) ? -Math.PI / 2 : held === 'steelshield' ? 0 : Math.PI / 2; m.rotation.z = 0.16; return [...fitted(m, 1.05), false]; }
+  if (held) { const m = heldItem(held); m.rotation.x = BLADE.test(held) ? -Math.PI / 2 : /^(steel|mithril)shield$/.test(held) ? 0 : Math.PI / 2; m.rotation.z = 0.16; return [...fitted(m, 1.05), false]; }
   if (it && (it.type === 'cloak' || it.treasure)) { const m = thing(d.id); if (m) return [...fitted(m, it.treasure && it.type !== 'cloak' ? 0.42 : 0.6), true]; }   /* a cloak lies as the thing it is (actors/things.js; Session 3640) */
   if (piece) { const m = wornPiece(piece.spec, piece.slot); if (m) return [...fitted(m, 0.55), true]; }
   const kind = BY_ID[d.id] || BY_TYPE[it && it.type] || 'pouch';
