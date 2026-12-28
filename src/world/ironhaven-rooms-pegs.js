@@ -48,7 +48,7 @@ export const Bartle = sitter('bartle', { words: BARTLE, when: {
   'a stone has woken for you': () => !!(S.c.swift || (S.c.moves && Object.keys(S.c.moves).length)),
 }, does: {
   in: () => sit('bartle:in'),
-  carry: () => { if (!stage(Q)) { give('wool_blanket', 2); give('lamp_oil'); setStage(Q, 10); } },
+  carry: () => { if (!stage(Q)) { give('wool_blanket', 2); give('orla_oil'); setStage(Q, 10); } },
   back: () => { sit('bartle:in'); setStage(Q, 100); },
   more: () => sit('bartle:in'),
   take: () => { if (!sat('bartle:spare')) { sit('bartle:spare'); give('wool_blanket'); } },
@@ -226,7 +226,7 @@ export const PEGS = {
   tick() { if (T.coat) T.coat.visible = home(); if (T.owed) T.owed.visible = !stage(Q) && !home(); },
   jumps: () => ({
     'ironhaven-bartle': { name: 'Bartle at the mages’ tower', what: 'The small door at the foot of the tower with the iron globe, in the quiet corner of Ironhaven. Knock. Bartle opens it a foot: talk him into letting you in. His hall has forty pegs, a book you may read, and something for you to carry.', hour: 10.2, zone: 'ironhaven', say: 'Knock at the door.', at: [DOOR.x + 0.2, DOOR.z + 5.4, 0], setup() {} },
-    'ironhaven-bartle-back': { name: 'Bartle, when you have been to Orla', what: 'Inside the hall, with his blankets and oil delivered. He asks what she said about coming in: tell him, or do not.', hour: 9.8, zone: ID, say: 'Speak to Bartle.', at: [-2.6, 6.2, 0.4], setup() { sit('bartle:in'); told('camp'); setStage(Q, 10); setStage(Q, 20); } },
+    'ironhaven-bartle-back': { name: 'Bartle, when you have been to Orla', what: 'Inside the hall, with his blankets and oil delivered. He asks what she said about coming in: tell him, or do not.', hour: 9.8, zone: ID, say: 'Speak to Bartle.', at: [1.2, 3.3, -0.785], setup() { sit('bartle:in'); told('camp'); setStage(Q, 10); setStage(Q, 20); } },
     'ironhaven-bartle-coat': { name: 'Bartle, when Orla has gone home', what: 'Inside the hall after you told Orla about her stone. One of the forty pegs has a coat on it.', hour: 15.4, zone: ID, say: 'Speak to Bartle.', at: [-3.6, 3.6, 0.9], setup() { sit('bartle:in'); setFlag('orla', 'told'); } },
   }),
 };

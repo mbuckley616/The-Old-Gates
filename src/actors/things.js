@@ -467,6 +467,14 @@ export const THINGS = {
       for (let i = 0; i < 6; i++) { const b = i * TAU / 6 + k * 9, h = 0.34 + 0.1 * M.R(), tip = [Math.sin(b) * 0.09, 0.2 + h * 0.5, Math.cos(b) * 0.09]; M.ink(0xa9b87a, { jit: 0.1 }).tube([[Math.sin(b) * 0.03, 0.17, Math.cos(b) * 0.03], tip], 0.013, { seg: 5, n: 3 }); M.ink([0x4f8038, 0x5f9142, 0x44702f][i % 3], { gloss: 0.1 }); leaf(M, tip, b, 1.2, h, 0.085, 0.55, { vein: 0xb4c88a }); }
     });
   } },
+  /* six onions, plaited on a string (Session 3830) */
+  onions: { size: 0.4, up: 0.12, yaw: 0.3, draw(M) {
+    M.ink(0xb59a5e, { jit: 0.08 }).tube([[0.02, 0.62, 0], [0, 0.42, 0.01], [-0.01, 0.1, 0], [0, -0.3, 0]], 0.022, { seg: 7, n: 24 }).tube([[0.02, 0.62, 0], [0.07, 0.7, 0], [0.02, 0.77, 0], [-0.03, 0.7, 0], [0.02, 0.62, 0]], 0.014, { seg: 6, n: 24 });
+    [[-0.16, 0.24, 0.05, 0.5], [0.16, 0.14, 0.06, -0.55], [-0.17, -0.06, 0.06, 0.6], [0.16, -0.16, 0.05, -0.6], [-0.12, -0.36, 0.04, 0.45], [0.09, -0.46, 0.09, -0.25]].forEach(([x, y, z, a], i) => M.put([x, y, z], [0.1, i, a], 0.62 + 0.05 * (i % 3), () => {
+      M.ink(0xa8501f, { gloss: 0.45, jit: 0.04, tint: (c, u, v, w) => { blend(c, 0xe0a050, 0.6 * ease(0.1, 0.9, Math.abs(Math.sin(Math.atan2(w, u) * 9 + noise(u * 5, v * 5, w * 5))))); blend(c, 0x6d2a1a, 0.5 * ease(0.0, -0.2, v)); } }).lathe([[0.001, -0.2], [0.04, -0.19], [0.14, -0.13], [0.21, -0.02], [0.2, 0.08], [0.12, 0.17], [0.045, 0.23], [0.024, 0.32], [0.02, 0.36]], 22);
+      M.ink(0xcbbb92, { jit: 0.1 }); for (let k = 0; k < 7; k++) { const b = k * 0.9; M.tube([[Math.sin(b) * 0.02, -0.19, Math.cos(b) * 0.02], [Math.sin(b) * 0.055, -0.245, Math.cos(b) * 0.055]], 0.004, { seg: 4, n: 2 }); }
+    }));
+  } },
   /* a bream: deep in the body and silver, darker along the back, its fins and the fork of its tail */
   fish: { size: 0.34, up: 0.12, yaw: 0.2, sway: 0.9, draw(M) {
     const H = (u) => 0.215 * Math.pow(Math.sin(PI * Math.pow(mix(0.006, 0.93, u), 0.8)), 0.8) + 0.02 * sat(u * 12);
@@ -813,7 +821,7 @@ export const THINGS = {
   } },
   /* a great coil of new hemp, laid in three strands, its ends whipped and tarred */
   /* a full flask of tin, corked and tied down, a paper label on it with a name, and more under the name (Session 3830) */
-  lamp_oil: { size: 0.34, up: 0.12, yaw: 0.35, draw(M) {
+  orla_oil: { size: 0.34, up: 0.12, yaw: 0.35, draw(M) {
     M.ink(0x7d7f7c, { gloss: 0.6, jit: 0.04, tint: (c, x, y, z) => blend(c, 0x4b4034, 0.6 * ease(-0.2, -0.5, y) + 0.3 * noise(x * 9, y * 9, z * 9)) }).lathe([[0.001, -0.5], [0.26, -0.5], [0.29, -0.46], [0.29, 0.1], [0.25, 0.22], [0.1, 0.33], [0.085, 0.46], [0.11, 0.48], [0.11, 0.52], [0.001, 0.52]], 30);
     M.ink(0x9a6f42, { jit: 0.1 }).lathe([[0.001, 0.5], [0.075, 0.5], [0.085, 0.63], [0.001, 0.64]], 14); M.ink(0xb79f6c, { jit: 0.06 }).tube([[0.12, 0.44, 0], [0, 0.44, 0.12], [-0.12, 0.44, 0], [0, 0.44, -0.12]], 0.016, { shut: true, n: 30, seg: 6 });
     M.ink(0xdccba0, { jit: 0.03 }).sheet((u, v) => { const a = (u - 0.5) * 1.7; return [Math.sin(a) * 0.297, -0.36 + 0.4 * v, Math.cos(a) * 0.297]; }, 16, 4);

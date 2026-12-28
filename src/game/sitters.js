@@ -42,7 +42,7 @@ export function sitter(id, { words, when, does = {}, picks = {} }) {
     /* the words are chosen before the node does what it does, and stay as they were chosen: a thing given in a node does not change its own line */
     let say = '', tell = '';
     nodes[n] = [() => say, N[n].opts.map((o, i) => [o[0], o[1], () => asks(o[2]), picks[n + ': ' + i] || null]),
-      () => { say = last(N[n].say); tell = (N[n].tell || []).filter(([w]) => asks(w)).map((r) => r[1]).join(' '); if (does[n]) does[n](); }, () => tell];
+      () => { say = last(N[n].say); tell = (N[n].tell || []).filter(([w]) => asks(w)).map((r) => r[1]).join(' '); const wait = does[n] ? does[n]() : 0; return typeof wait === 'number' ? wait : 0; }, () => tell];
   }
   /* a start is `asks`ed from the last to the first: "the later in its list does" */
   const root = () => { for (let i = words.starts.length - 1; i > 0; i--) if (asks(words.starts[i][0])) return words.starts[i][1]; return words.starts[0][1]; };

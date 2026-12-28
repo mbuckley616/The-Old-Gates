@@ -113,6 +113,7 @@ export const ITEMS = {
      their names and lines are drafts */
   orange: { name: 'Coast Orange', type: 'food', heal: 8, value: 1, desc: 'Thick-skinned, and it smells of the tree.' },
   turnips: { name: 'Turnips', type: 'food', heal: 5, value: 1, desc: 'Three, pulled this morning, with the earth still on.' },
+  onions: { name: 'Onions', type: 'food', heal: 5, value: 2, desc: 'Six, on a string.' },   /* (Orla would like some: game/sitters.js; Session 3830) */
   fish: { name: 'Sea Bream', type: 'food', heal: 18, value: 4, desc: 'Silver, and stiff from the salt.' },
   pie: { name: 'Meat Pie', type: 'food', heal: 20, value: 5, desc: 'Mutton, mostly. The crust is good.' },
   wine: { name: 'Coast Wine', type: 'food', drink: true, heal: 10, value: 4, desc: 'Red, in a flask with straw round it.' },
@@ -163,7 +164,7 @@ export const ITEMS = {
   rubbing: { name: 'Charcoal Rubbing', type: 'quest', value: 0, desc: 'Edna’s, thirty years old: a ring of marks that are not letters and are certainly writing.' },
   edna_account: { name: 'Edna’s Account', type: 'quest', value: 0, desc: 'Four close-written pages and the rubbing folded inside, for a man named Thurstan in Ironhaven.' },
   crypt_key: { name: 'Iron Key', type: 'quest', rare: 0, value: 0, desc: 'Cold, black, and longer than your hand. Laid among the gifts, for whoever would need it.' },   /* the grille's, in the crypt (world/cryptways.js; Session 3785): used up by it. A draft */
-  lamp_oil: { name: 'Lamp Oil', type: 'quest', rare: 0, value: 0, desc: 'A full flask. Somebody has written ORLA on it, and under that, NOT THE GOOD OIL.' },   /* for Orla, by Bartle (game/sitters.js; Session 3830) */
+  orla_oil: { name: 'Lamp Oil', type: 'quest', rare: 0, value: 0, desc: 'A full flask. Somebody has written ORLA on it, and under that, NOT THE GOOD OIL.' },   /* for Orla, by Bartle (game/sitters.js; Session 3830) */
   orla_letter: { name: 'Letter for Orla', type: 'quest', rare: 0, value: 0, desc: 'Tied with kitchen string. The writing has gone through the paper in two places.' },   /* from her daughter, by Hodge (game/sitters.js; Session 3830) */
   wool_blanket: { name: 'Wool Blanket', type: 'quest', rare: 0, value: 0, desc: 'Grey, and heavier than it looks. It has been aired.' },   /* the same */
   redmouth_rope: { name: 'Coil of New Rope', type: 'quest', value: 0, desc: 'A great coil of new hemp, whipped and tarred at its ends, as heavy as a child. Enough for one job.' },   /* from the wreck's hold, for Redmouth's lift or its big boat (world/redmouth.js; Session 3486). A plain draft */

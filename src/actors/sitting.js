@@ -26,7 +26,7 @@ export function sitting(id, { x, z, yaw = 0, zone = 'vale', name, title = '', wh
   /* what the hands of the ordinary poses hold; and things of this person's own, built once: `extra[k]` makes a mesh that is laid at the hand by `lay` */
   const need = (does) => { for (const k of NEEDS[does] || []) if (!c.props[k]) { const m = c.props[k] = prop(k); f.rig.root.add(m); } };
   for (const k in extra) { const m = extra[k](); m.visible = false; G.scene.add(m); c.extra[k] = m; }
-  const ground = (q) => q.y ?? Zones[zone].groundAt(q.x, q.z, zone === 'vale' || Zones[zone].open ? heightAt(q.x, q.z) + 1.2 : f.pos.y + 0.3);
+  const ground = (q) => q.y ?? Zones[zone].groundAt(q.x, q.z, zone !== 'sea' && (zone === 'vale' || Zones[zone].open) ? heightAt(q.x, q.z) + 1.2 : f.pos.y + 0.3);
   /* `round`: what is walked round on the way, [x, z, how wide]: a fire. One corner to each, on the side that is nearer */
   const clear = (P) => { const o = []; let a = { x: f.pos.x, z: f.pos.z }; for (const b of P) { const dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz); for (const [x, z, r] of round) { const k = ((x - a.x) * dx + (z - a.z) * dz) / (l * l || 1), s = ((x - a.x) * dz - (z - a.z) * dx) / (l || 1); if (k > 0 && k < 1 && Math.abs(s) < r) { const q = s > 0 ? -1 : 1, w = r + 0.35; o.push({ x: x + dz / l * w * q, z: z - dx / l * w * q }); } } o.push(b); a = b; } return o; };
   const put = (q) => { f.pos.set(q.x, 0, q.z); f.pos.y = ground(q); f.yaw = q.yaw; at = q; way = null; seated = q.seat !== undefined || q.rest ? 1 : 0; };

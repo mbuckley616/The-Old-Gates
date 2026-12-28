@@ -327,6 +327,18 @@ try {
     setFlag('orla', 'told'); out.push(open(), open()); Talk.close(); G.noDraw = was; return { dead, rein, mark, out: out.join(' '), errs: G.errs.slice(e0).map(String) };
   });
   t.check('Hodge’s talk goes on from every line, and his errand runs from the first word to the letter by the rein and the stone', !hodge.dead.length && hodge.rein === 'Take the rein' && hodge.mark && hodge.out === 'first still 1 10 still 20 caught true woke 100 1 after fireout after' && !hodge.errs.length, JSON.stringify(hodge));
+  /* Bartle and Wen, in Ironhaven (Session 3830): his errand begins once and gives its things once; she asks; and what became of Orla, told or not, ends both
+     errands and is each person's to speak of */
+  const guild = await page.evaluate(async () => {
+    const { Talk, stage, setStage } = await import('/src/game/quests.js'), { count, setFlag } = await import('/src/game/state.js'), was = G.noDraw, e0 = G.errs.length, N = G.sitters, out = []; G.noDraw = true;
+    const pick = (s) => { Talk.pick(Talk.view.options.findIndex((o) => o.includes(s))); G.run(4, 1 / 30); }, near = () => { G.tap('interact'); G.run(60, 1 / 30); return Talk.nid; };
+    G.jump('ironhaven-bartle-back'); G.run(90, 1 / 30); out.push(near(), stage('everyones_out')); Talk.close();
+    N.sit('orla:brought'); setFlag('orla', 'told'); out.push(N.PEOPLE.bartle.root()); setFlag('orla', 'soup'); out.push(N.PEOPLE.bartle.root()); const spare = () => { N.PEOPLE.bartle.nodes.take[2](); return count('wool_blanket'); }, b0 = count('wool_blanket'); out.push(spare() - b0, spare() - b0);
+    setFlag('orla', null); delete G.S.c.quests.everyones_out; const n = count('orla_oil'); N.PEOPLE.bartle.nodes.carry[2](); N.PEOPLE.bartle.nodes.carry[2](); out.push(count('orla_oil') - n, stage('everyones_out'));
+    G.jump('ironhaven-wen'); G.run(40, 1 / 30); out.push(near()); pick('your mother'); pick('What do you want'); pick('ask her'); out.push(stage('one_more_winter')); Talk.close(); out.push(N.PEOPLE.wen.root()); setStage('one_more_winter', 40); setFlag('orla', 'soup'); out.push(N.PEOPLE.wen.root()); N.PEOPLE.wen.nodes.gone[2](); out.push(stage('one_more_winter')); setFlag('orla', 'told'); out.push(N.PEOPLE.wen.root());
+    G.noDraw = was; return { out: out.join(' '), errs: G.errs.slice(e0).map(String) };
+  });
+  t.check('Bartle gives his things once and has his answer; Wen asks, and hears of her mother by what was said to her', guild.out === 'back 100 one more 1 1 1 10 first 10 back gone 100 boots' && !guild.errs.length, JSON.stringify(guild));
   /* the blows that clear a player off the bear and the stalker (Session 3491; actors/clearing.js): each, begun at one
      who stands in its face, strikes them, throws them down and lets them up again; the bear's rolled through and the
      stalker's jumped cost nothing */
