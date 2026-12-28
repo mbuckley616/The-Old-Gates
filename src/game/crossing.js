@@ -13,7 +13,7 @@
 // comes to the mist before it is ready, the mist lasts until it is.
 //   And at sea the numbers are kept small: when she is `far` from the middle of them, the middle is moved to her.
 import { G, say } from './ctx.js';
-import { flag, setFlag } from './state.js';
+import { S, flag, setFlag } from './state.js';
 import { Input } from '../core/input.js';
 import { clamp, lerp, smooth } from '../core/util.js';
 import { U } from '../render/shared.js';
@@ -107,7 +107,7 @@ export const Crossing = {
   },
   /* one who last lay down in the lighthouse wakes there (game/play.js, `respawn`), wherever the ship had got to: she lies off its quay */
   home() {
-    if (!this.on) return; const s = this.sail, q = THINGS.light; if (G.zone !== 'sea') { this.swap('sea'); this.ease = 0; this.held = null; } const o = SEA.origin; if (Math.hypot(s.x + o[0] - q.x, s.z + o[1] - q.z) > 160) { const a = LIGHT.moor[0] * Math.PI / 180, mx = Math.cos(a) * LIGHT.moor[1], mz = Math.sin(a) * LIGHT.moor[1]; this.shift(mx - s.x, mz - s.z); o[0] = q.x; o[1] = q.z; s.v = s.set = s.spin = s.rud = 0; s.wake.clear(); this.turn(Math.PI * 0.75); }
+    if (!this.on) return; const s = this.sail, ice = S.w.restAt === 'sea-ice', q = ice ? THINGS.ice : THINGS.light; if (G.zone !== 'sea') { this.swap('sea'); this.ease = 0; this.held = null; } const o = SEA.origin; if (ice || Math.hypot(s.x + o[0] - q.x, s.z + o[1] - q.z) > 160) { const a = LIGHT.moor[0] * Math.PI / 180, [mx, mz] = ice ? [64, 45.5] /* (off the ice’s shelf; Session 3840) */ : [Math.cos(a) * LIGHT.moor[1], Math.sin(a) * LIGHT.moor[1]]; this.shift(mx - s.x, mz - s.z); o[0] = q.x; o[1] = q.z; s.v = s.set = s.spin = s.rud = 0; s.wake.clear(); this.turn(ice ? Math.atan2(0.8, 0.6) + Math.PI / 2 : Math.PI * 0.75); }
     this.pin(...this.at()); this.m = 0; this.seat();
   },
   /* the coast she is making for, made ready: true once it is. Far off, a short piece a frame and a rest after a long one; at the mist, all there is */
