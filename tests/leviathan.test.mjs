@@ -31,6 +31,9 @@ try {
     t.check(`at ${fps}, it is never knotted, and never leaps`, r.near > 1.9 && r.leap < 110, `two lengths of it no nearer than ${n(r.near)} m; the fastest any part of it went, ${n(r.leap)} m/s`);
     t.check(`at ${fps}, no bend outlives the blow that made it`, r.stays === 0, `${r.stays} m left`);
   }
+  /* it keeps to its hall: where it found no way it used to go a metre on, and then another, through a wall and off for good */
+  const out = await page.evaluate(() => { const f = G.foes.find((x) => x.id === 'leviathan:0'), e = f.lv, p = G.player, back = []; for (const [x, y, z, dx, dz] of [[62, 18, -96, 1, 0], [-58, 12, -130, -1, 0], [-15, 11, -8, 0, 1]]) { f.reset(); for (let i = 0; i < 60; i++) G.step(1 / 30); e.head.set(x, y, z); e.dir.set(dx, 0, dz); e.way = null; e.state = 'aim'; e.t = 0; let t = 0; for (; t < 30; t += 1 / 30) { p.hp = p.hpMax = 9999; G.step(1 / 30); if (Math.abs(e.head.x) < 50 && e.head.z < -58 && e.head.z > -196) break; } back.push(+t.toFixed(1)); } return back; });
+  t.check('put outside its hall, it comes back into it', out.every((q) => q < 20), `after ${out.join(', ')} s`);
 } catch (e) {
   t.fail(e);
 } finally {

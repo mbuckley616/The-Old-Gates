@@ -107,7 +107,7 @@ function way(e, pts) {
   const c = new THREE.CatmullRomCurve3([behind(e, 3, new V3()), e.head.clone(), ...pts.map((p) => new V3(...p))], false, 'centripetal'), N = pts.length + 1, n = N * 26, out = [e.head.clone()]; let last = out[0], got = 0;
   for (let i = 1; i <= n; i++) { const q = c.getPoint(lerp(1 / N, 1, i / n)), l = q.distanceTo(last); let from = last; got += l; while (got >= 0.25) { got -= 0.25; out.push(q.clone().lerp(from, l > 0 ? got / l : 0)); } last = q; } out.push(last.clone()); return out;
 }
-const wayClear = (w, r = 0.7) => { for (let i = 0; i < w.length; i += 5) { const q = w[i]; if (!clear(q.x, q.y, q.z, r)) return false; } return true; };
+const wayClear = (w, r = 0.7) => { for (let i = 0; i < w.length; i += 5) { const q = w[i]; if (!roomy(q.x, q.y, q.z, r)) return false; } return true; };
 /* how sharp the sharpest turn of a way is, in its first `l` metres: the most it goes round in three of them */
 const sharp = (w, l = 30) => { let m = 0; for (let i = 0, n = Math.min(w.length - 13, l * 4); i < n; i += 2) { _a.subVectors(w[i + 4], w[i]); _b.subVectors(w[i + 12], w[i + 8]); if (_a.lengthSq() > 1e-4 && _b.lengthSq() > 1e-4) m = Math.max(m, _a.angleTo(_b)); } return m; };
 /* hurt, it comes about in a wide turn and not on the spot: nothing first, or a turn to its left or its right, or straight on a little (Session 3834) */
@@ -115,11 +115,12 @@ const abouts = (e) => { const h = e.head, l = Math.hypot(e.dir.x, e.dir.z) || 1,
 /* a way with no corner in it tighter than its body could follow (`R` metres): one that has such a corner is swum as one that long would
    swim it, coming round toward the line until it lies on it again; the rest, and any other way, is left as it was. null: no room to */
 function rounded(e, w, R = 3.4) {
+  const girth = e.state === 'fall' ? 0.7 : 1.15;   /* room for its ribs, not its skull alone; one that falls takes what room there is */
   _a.subVectors(w[Math.min(3, w.length - 1)], w[0]); if (w.length < 16 || ((_a.lengthSq() < 1e-6 || _a.angleTo(e.dir) < 0.9) && sharp(w, 1e9) < 1.5)) return w;
   const d = e.dir.clone().normalize(), p = w[0].clone(), out = [p.clone()], x = new V3(), t = new V3(), most = 0.25 / R; let i = 0;
   for (let n = 0; n < 1200; n++) {
     let b = 1e9, bi = i; for (let k = i; k <= Math.min(w.length - 1, i + 14); k++) { const q = w[k].distanceToSquared(p); if (q < b) { b = q; bi = k; } } i = Math.max(i, bi); if (i >= w.length - 9) { if (b > 1) return null; for (let k = i + 1; k < w.length; k++) out.push(w[k]); return out; }
-    t.subVectors(w[Math.min(w.length - 1, i + 9)], p); const l = t.length(); if (l > 1e-4) t.divideScalar(l); else t.copy(d); const g = d.angleTo(t); if (g > 1e-4) { x.crossVectors(d, t); if (x.lengthSq() < 1e-6) x.set(0, 1, 0); d.applyAxisAngle(x.normalize(), Math.min(g, most)); } p.addScaledVector(d, 0.25); if (!clear(p.x, p.y, p.z, 0.7)) return null; out.push(p.clone());
+    t.subVectors(w[Math.min(w.length - 1, i + 9)], p); const l = t.length(); if (l > 1e-4) t.divideScalar(l); else t.copy(d); const g = d.angleTo(t); if (g > 1e-4) { x.crossVectors(d, t); if (x.lengthSq() < 1e-6) x.set(0, 1, 0); d.applyAxisAngle(x.normalize(), Math.min(g, most)); } p.addScaledVector(d, 0.25); if (!roomy(p.x, p.y, p.z, girth)) return null; out.push(p.clone());
   }
   return null;
 }
@@ -128,7 +129,13 @@ const swim = (e, w, straight_ = false) => { e.way = (!straight_ && rounded(e, w)
 function fly(e, pts, strict) {
   const out = [], h = e.head; let p = h.clone(); for (const l of [7, 4]) { const q = new V3(h.x + e.dir.x * l, h.y + e.dir.y * l * 0.6, h.z + e.dir.z * l); if (straight(h, q, 0.9)) { out.push(q); p = q; break; } }
   for (const t of pts) { const q = room(t); if (!q || q.distanceTo(p) < 1.5) continue; const r = route(p, q); if (!r) continue; if (strict) { let l = 0, a = p; for (const c of r) { l += a.distanceTo(c); a = c; } if (l > 12 + 1.4 * p.distanceTo(q)) continue; } out.push(...r); p = q; }
-  if (!out.length) out.push(h.clone().addScaledVector(e.dir, 1)); swim(e, way(e, out.map((q) => [q.x, q.y, q.z])));
+  /* no way to any of it: on a little if there is room, and if not, back to the nearest open place, however far it has got out. (It only ever went on, until
+     Session 3834, and where it had come up to a wall it went on through it and out of its hall for good) */
+  if (!out.length) { const q = h.clone().addScaledVector(e.dir, 1), n = straight(h, q) && near(h) >= 0 ? -1 : near(h, NZ); out.push(n < 0 ? q : new V3(xOf(n), yOf(n), zOf(n))); }
+  /* (the way was found clear in straight lines, and the curve through its corners may not be: then it is swum as it was found, its corners rounded where there is room) */
+  const w = way(e, out.map((q) => [q.x, q.y, q.z])); if (wayClear(w, 0.9)) return swim(e, w);
+  const line = [h.clone()]; let a = line[0]; for (const b of out) { const l = a.distanceTo(b), n = Math.max(1, Math.round(l / 0.25)); for (let i = 1; i <= n; i++) line.push(a.clone().lerp(b, i / n)); a = b; }
+  for (const R of [3.4, 2.4, 1.7]) { const v = rounded(e, line, R); if (v && v !== line) return swim(e, v, true); } swim(e, w);
 }
 /* as fast as the turn before it can be taken */
 function held(e, v) { const w = e.way; if (!w) return v; const i = Math.min(Math.floor(e.s), w.length - 1), a = w[Math.min(i + 6, w.length - 1)], b = w[Math.min(i + 22, w.length - 1)], c = w[Math.min(i + 38, w.length - 1)]; _a.subVectors(b, a); _b.subVectors(c, b); if (_a.lengthSq() < 1 || _b.lengthSq() < 1) return v; const th = _a.angleTo(_b); return th < 0.05 ? v : Math.min(v, Math.max(7, Math.sqrt(LV.bend * 4 / th))); }
@@ -543,14 +550,17 @@ const known = new Int8Array(N), cost = new Float32Array(N), from = new Int32Arra
 /* what stands in the hall can change (the bridge that is let down): asked afresh when it wakes */
 function forget() { known.fill(0); }
 function clear(x, y, z, r) { return !Zones.gate.blocked(x, y, z, r); }
+/* room for a body this wide: what is built is asked at a girth, but the hall's own walls are ground that stands higher and are asked for only at a point, so they are felt for on every side */
+const ROUND = [[1, 0], [0.7, 0.7], [0, 1], [-0.7, 0.7], [-1, 0], [-0.7, -0.7], [0, -1], [0.7, -0.7]];
+function roomy(x, y, z, r) { if (!clear(x, y, z, r)) return false; const Z = Zones.gate; for (const [a, b] of ROUND) if (y < Z.groundAt(x + a * r, z + b * r, y + 0.2) - 0.02) return false; return true; }
 const at = (i, j, k) => i + NX * (j + NY * k), xOf = (n) => X0 + (n % NX) * C, yOf = (n) => Y0 + (Math.floor(n / NX) % NY) * C, zOf = (n) => Z0 + Math.floor(n / (NX * NY)) * C;
 /* a cube is open if a body as thick as its ribs could be anywhere up or down the middle of it: no floor is thinner than the gaps */
-function openAt(n) { let v = known[n]; if (!v) { const x = xOf(n), y = yOf(n), z = zOf(n); v = 1; for (const d of [-2, -1.2, -0.4, 0.4, 1.2, 2]) if (!clear(x, y + d, z, 1.4)) { v = -1; break; } known[n] = v; } return v > 0; }
-function straight(a, b, r = 1) { const l = a.distanceTo(b), n = Math.max(1, Math.ceil(l / 0.7)); for (let i = 1; i <= n; i++) { const u = i / n; if (!clear(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, a.z + (b.z - a.z) * u, r)) return false; } return true; }
+function openAt(n) { let v = known[n]; if (!v) { const x = xOf(n), y = yOf(n), z = zOf(n); v = 1; for (const d of [-2, -1.2, -0.4, 0.4, 1.2, 2]) if (!roomy(x, y + d, z, 1.4)) { v = -1; break; } known[n] = v; } return v > 0; }
+function straight(a, b, r = 1) { const l = a.distanceTo(b), n = Math.max(1, Math.ceil(l / 0.7)); for (let i = 1; i <= n; i++) { const u = i / n; if (!roomy(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, a.z + (b.z - a.z) * u, r)) return false; } return true; }
 /* the open cube nearest a point, or -1 */
-function near(p) {
-  const i = Math.round((p.x - X0) / C), j = Math.round((p.y - Y0) / C), k = Math.round((p.z - Z0) / C); let best = -1, bd = 1e9;
-  for (let r = 0; r <= 3 && best < 0; r++) for (let c = Math.max(0, k - r); c <= Math.min(NZ - 1, k + r); c++) for (let b = Math.max(0, j - r); b <= Math.min(NY - 1, j + r); b++) for (let a = Math.max(0, i - r); a <= Math.min(NX - 1, i + r); a++) {
+function near(p, far = 3) {
+  const i = clamp(Math.round((p.x - X0) / C), 0, NX - 1), j = clamp(Math.round((p.y - Y0) / C), 0, NY - 1), k = clamp(Math.round((p.z - Z0) / C), 0, NZ - 1); let best = -1, bd = 1e9;
+  for (let r = 0; r <= far && best < 0; r++) for (let c = Math.max(0, k - r); c <= Math.min(NZ - 1, k + r); c++) for (let b = Math.max(0, j - r); b <= Math.min(NY - 1, j + r); b++) for (let a = Math.max(0, i - r); a <= Math.min(NX - 1, i + r); a++) {
     if (Math.max(Math.abs(a - i), Math.abs(b - j), Math.abs(c - k)) !== r) continue; const n = at(a, b, c), d = (xOf(n) - p.x) ** 2 + (yOf(n) - p.y) ** 2 + (zOf(n) - p.z) ** 2; if (d < bd && openAt(n)) { bd = d; best = n; }
   }
   return best;
