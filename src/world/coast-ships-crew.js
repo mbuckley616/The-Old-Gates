@@ -17,9 +17,9 @@ import { lookName } from './coast-folk-body.js';
 import { SEATED } from './ironhaven-folk-crowd.js';
 import { CREWS, NET } from './coast-ships-crew-plan.js';
 import { Climb } from './coast-ships-climb.js';
-import { wayOf } from '../actors/climb.js';
+import { PACES, wayOf } from '../actors/climb.js';
 
-const NEAR = 46, KEEP = 52, FAR = 260, SEEN = 110, MOST = [4, 8, 12], RUNG = 0.95;
+const NEAR = 46, KEEP = 52, FAR = 260, SEEN = 110, MOST = [4, 8, 12], RUNG = PACES.rungs.up;
 const V = () => new THREE.Vector3(), _p = V(), _l = V(), _v = V(), ID = new THREE.Matrix4();
 const within = (h, [a, b]) => (a <= b ? h >= a && h < b : h >= a || h < b), netting = (h) => NET.some((q) => within(h, q));
 const facing = (dx, dz) => Math.atan2(-dx, -dz);
