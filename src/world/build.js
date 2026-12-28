@@ -1890,8 +1890,8 @@ function tor(scene, T) {
    pitted where stones have gone; round its outside, what is left of a stair winding up four and a half turns, every
    piece of it a slab or a step let into the wall on brackets, and where a piece has fallen only its stubs. At the top
    a crown stands out over the shaft on corbels, with a parapet, except over the three faces the stair ends on, where it
-   has fallen and lies in blocks at the foot on the bay side. On the roof, the stone: a plain upright slab, a stand-in
-   for the carving the story will give it. Each step and slab is a floor; a ledge pulled onto is solid under its top, so
+   has fallen and lies in blocks at the foot on the bay side. On the roof, the great jump's stone, a piece of the
+   gates (world/oldstones.js). Each step and slab is a floor; a ledge pulled onto is solid under its top, so
    it is a ledge from below and not a thing walked through; the shaft and the crown are solid. One mesh */
 function tall(scene) {
   const T = TALL, R = rng('tall'), Q = rng('tall-face'), M = new Mesher(3354), g0 = H(T.x, T.z), ap = T.ap, tan = Math.tan(Math.PI / 12), hw = ap * tan, dp = T.deep, ov = 0.55;
@@ -1991,9 +1991,6 @@ function tall(scene) {
   });
   /* weather: darker streaks run down the stone under each ledge, where the rain comes off it */
   for (const p of route) { face(p.k); const y = Math.max(p.ys, p.ye); M.ink(0x6c675d, SURF.ruin, 0.1).box(R.range(-1, 1), y - 3.2, -T.ap - 0.008, R.range(0.5, 1.1), 2.4, 0.01, 0, 1); }
-  /* the stone on the roof: a stand-in, a plain upright slab on a step, broad to the breach the climb comes up by */
-  M.at(T.x, g0, T.z, 0).ink(0x7a766c, SURF.ruin, 0.1).box(0, T.top + 0.15, 0, 1.0, 0.15, 1.0).ink(0x6d6a62, SURF.carved, 0.08).box(0, T.top + 1.5, 0, 0.24, 1.2, 0.6);
-  Z.circle(T.x, T.z, 0.75, g0 + T.top, g0 + T.top + 2.7);
   /* the fallen crown, in blocks at the foot on the bay side, and a few more round about */
   for (let i = 0; i < 26; i++) {
     const k = i < 18 ? R.pick([11, 0, 1, 10]) : R.range(0, 12), a = ap + R.range(2.6, i < 18 ? 16 : 9), [x, z] = tallAt(k, a, R.range(-3, 3)), y = H(x, z), s = R.range(0.35, i < 6 ? 1.1 : 0.7);

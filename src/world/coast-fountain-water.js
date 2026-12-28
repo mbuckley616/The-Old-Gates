@@ -6,6 +6,7 @@ import { WaterWork } from './coast-gardens-water.js';
 import { Mesher, SURF as S } from './kit.js';
 import { lambert } from '../render/shared.js';
 import { rng, TAU, clamp } from '../core/util.js';
+import { flow, flowing } from './coast-fountain-wake.js';
 import { Y, F, TANK, HW, WEST, SOUTH, HOPPER, TOP } from './coast-fountain-plan.js';
 import { HEADS } from './coast-fountain-build.js';
 
@@ -15,7 +16,7 @@ function drop(W, x, z, tx, tz, half, y1, y0) { const l = Math.hypot(tx, tz) || 1
    straw, drawn longer the faster it goes, mostly see-through, and lit like anything else: pale in the sun and next to nothing in
    the shade. Never in step, so that no row of them is ever seen (the parent session's word on the first ones: "like stitches") */
 let dropMat = null;
-const dropOf = () => dropMat || (dropMat = lambert({ color: 0xc4d2d4, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }, { key: 'fountain-drops',
+const dropOf = () => dropMat || (dropMat = lambert({ color: 0xc4d2d4, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }, { key: 'fountain-drops', uniforms: { uTime: flow.u },
   vpars: 'attribute vec4 aFall; attribute vec2 aAt;', vnormal: 'objectNormal = vec3(0.0, 1.0, 0.0);',
   vmain: /* glsl */`{ float T_ = fract(uTime / aFall.y + aFall.z) * aFall.y, f_ = 12.0 * T_ * T_, l_ = min(0.02 + 0.5 * T_ * T_ + 0.09 * T_, f_ + 0.02), on_ = step(f_, aFall.x);
     vec3 c_ = position; c_.y -= f_; vec3 w_ = (modelMatrix * vec4(c_, 1.0)).xyz; float r_ = max(aFall.w, length(cameraPosition - w_) * 0.0006) * on_;
@@ -31,13 +32,13 @@ function jet(W, x, y, z, a, out, up, down, w) { const c = Math.cos(a), s = Math.
 
 /* one stage of it: its water, and the stone it darkens, uncovered from its beginning on */
 class Reach {
-  constructor(g, name, water, wet, drops) { this.k = 0; this.w = water.mesh('coast:fountain:' + name); this.d = wet.mesh('coast:fountain:' + name + ':wet'); this.d.castShadow = false; for (const m of (this.all = [this.w, this.d, ...(drops && drops.p.length ? [drops.mesh('coast:fountain:' + name + ':drops')] : [])])) { m.visible = false; g.add(m); m.userData.n = m.geometry.attributes.position.count; } }
+  constructor(g, name, water, wet, drops) { this.k = 0; this.w = water.mesh('coast:fountain:' + name); this.w.material = flowing(this.w.material); this.d = wet.mesh('coast:fountain:' + name + ':wet'); this.d.castShadow = false; for (const m of (this.all = [this.w, this.d, ...(drops && drops.p.length ? [drops.mesh('coast:fountain:' + name + ':drops')] : [])])) { m.visible = false; g.add(m); m.userData.n = m.geometry.attributes.position.count; } }
   set(on, dt, secs) { this.k = dt < 0 ? (on ? 1 : 0) : clamp(this.k + (on ? dt / secs : -dt / 2.5), 0, 1); for (const m of this.all) { m.visible = this.k > 0.001; m.geometry.setDrawRange(0, Math.floor(m.userData.n / 6 * this.k) * 6); } }
 }
 const WET = 0x5d5a42;
 export function buildWater(g) {
   const R = rng('coast:fountain:water'), T = TANK, Q = SOUTH, W0 = new WaterWork(), wy = WEST.top - 0.13, sy = Q.top - 0.12, out = {};
-  W0.flat(T.x0 + 1, T.x1 - 1, T.z0 + 1, T.z1 - 1, T.level, 0, 0, 0.02); g.add(W0.mesh('coast:fountain:tank'));
+  W0.flat(T.x0 + 1, T.x1 - 1, T.z0 + 1, T.z1 - 1, T.level, 0, 0, 0.02); { const m = W0.mesh('coast:fountain:tank'); m.material = flowing(m.material); g.add(m); }
   /* the lion's dribble, into a stain */
   { const L = new Drops(R); for (let i = 0; i < 7; i++) L.from(201 + (i % 3 - 1) * 0.02, 42.0, T.z1 + 0.36, TOP + 0.02, 0.5, 0.008); g.add(L.mesh('coast:fountain:lion')); }
   /* a stretch of channel that runs, from (xa, za) to (xb, zb), seen from its side (dx, dz): dark with wet all along its foot, a thin run down to it from
