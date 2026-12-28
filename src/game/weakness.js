@@ -1,0 +1,57 @@
+// What each kind of enemy takes from each kind of blow (Session 3928). Michael's A of 28 Dec 2026, to "Should more enemies have a weakness?": "Yes, by what
+// they look like. Stone cracks under a mace, big beasts bleed from blades, small and flying things fall to arrows." It takes the place of his answer of 10 Dec
+// ("Four kinds; only the Uncleared care"), whose row for the dead is here as it was.
+//
+// ONE TABLE, in two halves. `FAMILY` is what a thing is made of; `KIND` says which family a kind is of, or hands over a row of its own, or a function of the enemy
+// where that changes as it fights. A kind that is not named takes everything alike, and so do men in cloth, wolves and all who are not your enemies.
+//
+// A row: how much of a blow it takes, by the blow's kind (1 where nothing is said), and
+//   as       what is seen and heard when the right blow lands (fx/struck.js): 'stone', 'ice', 'bone', 'beast', 'wing', 'mail', 'spirit'
+//   chip     the colour of what flies off it, where that is not its family's
+//   knock    how hard such a blow throws a small thing off its path, in metres a second
+// The kinds of blow are `harmKind`'s (combat.js): `edge` (swords, axes), `point` (daggers), `weight` (maces), `word` (whatever is cast); and `arrow`, which is a point where a
+// row says nothing of it. A dagger is a blade: a row that gives an edge more gives a point the same.
+//
+// THE RULES of a new row: nothing under 1 but the dead's, who had it already; a quarter to a half more, and a fifth or so on a great fight, so that the right weapon is
+// felt and never needed; one answer a row (the dead alone have two). With one weapon only, everything can still be killed as it always could.
+import { G } from './ctx.js';
+
+const by = (n, more) => ({ edge: n, point: n, ...more });
+export const FAMILY = {
+  dead: { edge: 0.5, point: 0.5, weight: 1.5, word: 1.5, as: 'bone' },   /* old mail and dry bone */
+  stone: { weight: 1.4, as: 'stone' }, ice: { weight: 1.4, as: 'ice' },
+  beast: by(1.3, { arrow: 1, as: 'beast' }),
+  small: { arrow: 1.5, as: 'beast' }, wing: { arrow: 1.5, as: 'wing', knock: 5 },
+  mail: { word: 1.3, as: 'mail' },   /* a mace has its answer to a man in steel already: it breaks his guard and his footing. Magic goes through the plate */
+  spirit: { word: 1.4, as: 'spirit' },
+};
+const F = FAMILY, worn = (f) => (f.row && f.row.look && f.row.look.metal ? F.mail : null);
+const ALOFT = new Set(['air', 'toperch', 'home', 'pull', 'dive', 'perch']), HIGH = { arrow: 1.35, as: 'stone' }, LOW = { weight: 1.35, as: 'stone' };
+const GIANT = { weight: 1.3, as: 'stone' };
+export const KIND = {
+  dead: F.dead, wraith: F.spirit, sentinel: { weight: 1.25, as: 'bone' },
+  bandit: worn, archer: worn, chief: worn,   /* the steel that comes with the third grade (game/grades.js) */
+  boar: F.beast, stalker: F.beast, mimic: F.beast, bear: by(1.25, { arrow: 1, as: 'beast' }), troll: by(1.2, { arrow: 1, as: 'beast' }),
+  deer: F.small, goat: F.small, spider: { arrow: 1.8, as: 'beast' } /* (Michael's: "very weak to swords/arrows"; two arrows, as two blows of a sword) */,
+  /* the gargoyle falls to arrows while it is up, and cracks under a mace when it is down */
+  gargoyle: (f) => (f.gg && ALOFT.has(f.gg.state) ? HIGH : LOW),
+  /* the giant's light is no stone: all of its fight is the way to that, and is as it was */
+  colossus: (f) => (f.co && f.co.partT === G.t && f.co.part !== 'light' ? GIANT : null),
+  ember: { weight: 1.25, as: 'stone', chip: 0x2a2320 },   /* bones of black stone in a fire */
+  ice: { weight: 1.2, as: 'ice' },   /* the water-horse; and what swims in the Vault, which is the same body */
+  wisp: F.wing, 'gate-fire': F.wing, 'gate-light': F.wing, 'gate-water': F.spirit, 'gate-shadow': F.spirit,
+  'gate-stone': (f) => (f.armor > 0.1 ? F.stone : F.wing),   /* its stones; and with them thrown, a small light */
+  warden: { word: 1.2, as: 'mail' }, act_warden: { word: 1.2, as: 'mail' }, leviathan: { arrow: 1.2, as: 'beast' },
+  /* `hulk`, the wreck's crab, puts its own here (world/coast-wreck-crab.js): each part of it cares for something else.
+     Left plain on purpose: the Duelist and the Outlaw Chief (people who fight as you do), the Faolchú (it is no beast, and has no blood), and the thing in the ice (its fight
+     was measured so that every weapon wins as often) */
+};
+/* the row of one enemy as it stands, or nothing */
+export function rowOf(f) { if (!f || f.team !== 'foe') return null; const r = KIND[f.type]; return (typeof r === 'function' ? r(f) : r) || null; }
+/* how much of a blow it takes: `kind` is `harmKind`'s, `shot` whether it left a bow */
+export const share = (r, kind, shot) => (r ? (shot && kind === 'point' && r.arrow !== undefined ? r.arrow : r[kind]) ?? 1 : 1);
+/* from how much a blow is shown for the right one */
+export const RIGHT = 1.1;
+/* whether two kinds of blow come to the same, for the pack, which measures a weapon against the one in the hand only where they do: by the dead alone, who take half of one and half as
+   much again of the other. A little extra from one enemy in five does not make a hammer's number a different thing from a sword's */
+export const alike = (a, b) => (F.dead[a] ?? 1) === (F.dead[b] ?? 1);

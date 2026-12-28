@@ -13,6 +13,7 @@ import { addPoint } from '../game/rest.js';
 import { THORN } from './thorngate.js';
 import { BED as IRON_BED } from './ironhaven-rooms-bed.js';
 import { BED as LOFT_BED } from './ironhaven-rooms-loft-bed.js';   /* the bed of the room to rent, over the inn's (Session 3599) */
+import { BED as SWORN_BED } from './ironhaven-rooms-sworn-bed.js';   /* the bed of the house Lord Caldric gives (Session 3930) */
 import { paid, LET } from '../game/lodging.js';
 import { BEDS as WICK_BEDS } from './hearthwick.js';   /* the one in its inn's common room and the one in the snug, filled as the town is built */
 
@@ -38,6 +39,8 @@ export const BEDS = [
   /* the room you rent by the week, up under the inn's roof (world/ironhaven-rooms-loft.js; Session 3599): yours to sleep in and
      to travel to while you have paid, its price being the rent. Not paid, one who last slept there wakes in the inn's hall */
   { id: 'iron-room', region: 'ironhaven', zone: 'iron-room', door: true, name: 'Your Room at the Inn', cost: 0, rested: LET['iron-room'].rested, lapsed: () => (paid('iron-room') ? null : { zone: 'iron-inn', x: 3.2, y: 0, z: 4.2, yaw: 0 }), room: () => lying([LOFT_BED.x, LOFT_BED.z], [0, -1], LOFT_BED.floor + LOFT_BED.top, [LOFT_BED.x + 1.35, LOFT_BED.z + 0.3, LOFT_BED.floor]) },
+  /* the house with the burgundy door (world/ironhaven-rooms-sworn.js; Session 3930): found as it is given, so that it is on the map from then */
+  { id: 'iron-sworn', region: 'ironhaven', zone: 'iron-sworn', door: true, name: 'Your House', cost: 0, rested: LET['iron-sworn'].rested, room: () => lying([SWORN_BED.x, SWORN_BED.z], [0, -1], SWORN_BED.floor + SWORN_BED.top, [SWORN_BED.x + 1.3, SWORN_BED.z + 0.5, SWORN_BED.floor]) },
 ];
 export const bedRoom = (id) => { const b = BEDS.find((q) => q.id === id); return b ? b.room() : null; };
 

@@ -17,7 +17,7 @@ import { LATE } from '../game/late.js';
 import { Save } from '../game/save.js';
 import { makeFigure, makeThing, seenAs } from './figure.js';
 import { Thumbs } from './thumbs.js';   /* the lists' small pictures (Session 3622), on a line of its own */
-import { TAKES } from '../game/combat.js';
+import { alike as harmAlike } from '../game/weakness.js';
 import { lockLeaf } from './lock.js';
 import { rentLeaf, chestLeaf } from './lodging.js';   /* a rented room's two pages: its rent and its chest (Session 3599), on a line of its own */
 import { horseLeaf } from './horsepage.js';   /* the page at a stall where a horse is for sale (Session 3578), on a line of its own */
@@ -141,9 +141,6 @@ FAMILY.mace = FAMILY.axe;
 // the kind of harm a weapon does (game/combat.js, harmKind), as the pack names it: the kind alone, and not what any
 // foe makes of it (his A of 11 Dec 2026, the words as he passed them)
 const HARM = { edge: 'an edge', point: 'a point', weight: 'weight', word: 'the word' };
-/* whether two kinds of harm come to the same against every kind of foe (combat.js, TAKES): an edge and a point do, as
-   weight and the word do; an edge and weight do not, for the dead take half of the one and half as much again of the other */
-const harmAlike = (a, b) => Object.values(TAKES).every((t) => (t[a] ?? 1) === (t[b] ?? 1));
 // what a thing does, as rows of [label, value, change against what is worn, unit of the change]
 function stats(id) {
   const it = ITEMS[id], out = [], q = S.c.equip || {};
@@ -167,7 +164,7 @@ function stats(id) {
     out.push(['Held in', handOf(it).two ? 'both hands' : 'one hand']);
     if (FAMILY[handOf(it).name]) out.push(['Handles as', FAMILY[handOf(it).name]]);
     /* what a better staff or wand does otherwise than the old, in place of more harm (state.js, `casts`; Session 3591) */
-    if (it.casts) { const q = it.casts, off = (v) => Math.round(Math.abs(v - 1) * 100) + '%'; if (q.wide) out.push(['A held cast', 'bursts ' + off(q.wide) + ' wider']); if (q.far) out.push(['Its light flies', off(q.far) + ' faster and further']); if (q.cost) out.push(['Casting costs', off(q.cost) + ' less magicka']); if (q.gather) out.push(['A held cast', 'is ready ' + off(1 - (1 - q.gather) * 0.5 / (MOVES.bolt.hold + 0.5)) + ' sooner']); /* (of the whole of it: the hand's own wind-up, and then the half second it takes to fill) */ }
+    if (it.casts) { const q = it.casts, off = (v) => Math.round(Math.abs(v - 1) * 100) + '%'; if (q.wide) out.push(['A held cast', 'bursts ' + off(q.wide) + ' wider']); if (q.far) out.push(['Its light flies', off(q.far) + ' faster and further']); if (q.cost) out.push(['A held cast', 'costs ' + off(q.cost) + ' less magicka']); if (q.gather) out.push(['A held cast', 'is ready ' + off(1 - (1 - q.gather) * 0.5 / (MOVES.bolt.hold + 0.5)) + ' sooner']); /* (of the whole of it: the hand's own wind-up, and then the half second it takes to fill) */ }
     if (it.post) out.push(['Weight of blow', '+' + Math.round((it.post - 1) * 100) + '%']);
   } else if (it.type === 'shield') {
     out.push(['Stops', pct(it.block) + ' of a blocked blow'], ['Guarding costs', '−' + Math.round((1 - it.guard) * 100) + '% stamina'], ['Armour', '+3%']);
@@ -957,7 +954,7 @@ BUILD.ending = () => {
     show() {
       const c = S.c, w = S.w, over = !!(G.act && G.act.done);   /* the first act walked to its end (game/act-one.js; Session 3799), asked each time: a save of the older road may be taken up in the same sitting (Session 3898). Its words are a stand-in */
       title.textContent = over ? 'The First Act' : 'The Road North';
-      said.textContent = over ? 'Here the first act ends. The second begins at the gatehouse, with Captain Brynn and the Vault of the Tide. It is not open yet.' : 'Here the telling pauses. The road to Ironhaven is not yet built.';
+      said.textContent = over ? 'Here the first act ends. The second begins at the gatehouse, with Captain Brynn and the Vault of the Tide.' : 'Here the telling pauses. The road to Ironhaven is not yet built.';
       more.textContent = over ? 'The vale, the Deepwood and Ironhaven are yours to keep walking, and the gate’s three stones with them.' : 'Ashenmoor, the vale and the North Door are yours to keep walking.';
       clear(ledger);
       for (const [k, v] of [['Days passed', w.day], ['Enemies killed', c.kills], ['Deaths', c.deaths], ['Level', c.level]]) add(ledger, dv(k, v == null ? 0 : v));
