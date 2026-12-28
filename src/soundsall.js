@@ -39,7 +39,7 @@ const PARTS = { coast: ['sea', 'lap', 'fount', 'roar', 'rig', 'down', 'murmur'],
 let tune = null, roofs = null;
 /* a bed of several parts is told which of them; asked for once, before the first is played */
 export async function readyParts() {
-  if (tune) return; const t = {};
+  if (tune) return; const t = {}; await (await import('./actors/icebound-voice.js')).voiceHere();   /* the recorded voice of the thing in the ice (Session 3963) */
   const [coast, iron, roof] = await Promise.all([import('./core/coastsounds.js'), import('./core/ironsounds.js'), import('./core/roofrain.js')]);
   t.coast = coast.tuneCoast; t.iron = iron.tuneIron; roofs = roof.tuneRoof; tune = t;
 }
