@@ -2,7 +2,7 @@
 // the shoulders from every side: where the cape is there, and something else is met first within a hand's breadth of it, that is cloth coming up through cloth.
 //   node tools/cloth.mjs            everybody          node tools/cloth.mjs compactmaster     one, pose by pose
 // A line of what it prints: who, the share of the lines that met something over the cape, how far over it stood (mm), in which pose of a talk the most, and then the worst of what is done at work with the arms up. A hood or a kerchief lies over a cape by
-// design, and hair and a beard do, so what is over the collar (1.46 m) is not looked at. About a minute.
+// design, and hair and a beard do, so what is over the collar (1.46 m) is not looked at. Half a minute.
 import { open } from '../tests/lib/kit.mjs';
 const only = process.argv[2] || '', game = await open({ width: 320, height: 180 }), page = game.page; page.setDefaultTimeout(400000);
 page.on('console', (m) => { if (m.type() === 'error') console.log('ERR', m.text().slice(0, 300)); });
@@ -22,10 +22,11 @@ const look = async (only) => {
       const m = body, g = m.geometry, N = g.attributes.position.count, V = new Float32Array(N * 3); for (let i = 0; i < N; i++) { m.getVertexPosition(i, a); a.applyMatrix4(m.matrixWorld).toArray(V, i * 3); }
       const C = g.attributes.color, q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(V, 3)); q.setIndex(g.index); const M = new THREE.Mesh(q, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), hot = (i) => C.getX(i) > 0.05 && C.getZ(i) > 0.05 && C.getY(i) < C.getX(i) * 0.12;
       const SI = g.attributes.skinIndex, names = m.skeleton.bones.map((b) => b.name); let seen = 0, over = 0, mm = 0;
-      for (let y = 1.3; y < 1.461; y += 0.0125) for (let k = 0; k < 48; k++) {
+      for (let y = 1.3; y < 1.461; y += 0.0125) { const T = g.index.array, row = []; for (let t = 0; t < T.length; t += 3) { const p = V[T[t] * 3 + 1], r = V[T[t + 1] * 3 + 1], s = V[T[t + 2] * 3 + 1]; if (Math.min(p, r, s) <= y && Math.max(p, r, s) >= y) row.push(T[t], T[t + 1], T[t + 2]); }
+        q.setIndex(row); /* (a level line meets only what is at its own height: four minutes became half of one) */ for (let k = 0; k < 48; k++) {
         const an = k / 48 * Math.PI * 2, dx = Math.sin(an), dz = Math.cos(an); ray.set(new THREE.Vector3(dx * 1.2, y, dz * 1.2), new THREE.Vector3(-dx, 0, -dz)); const L = ray.intersectObject(M, false), h = L.findIndex((r) => hot(r.face.a) && hot(r.face.b) && hot(r.face.c)); if (h < 0 || L[h].distance > 1.15) continue; seen++;
         const lim = h ? names[SI.getX(L[h - 1].face.a)] : '', d = h ? L[h].distance - L[h - 1].distance : 0; if (h && !/^(head|jaw|hair|fore|hand|thumb|finger|f\d)/.test(lim) /* (an arm held before the breast is no fault, nor hair or a beard lying on it) */ && d < 0.03 && d > 5e-4) { over++; mm = Math.max(mm, d * 1000); }
-      }
+      } }
       const s = seen ? over / seen : 0; best.by[p] = `${over}/${seen} ${mm.toFixed(0)}mm`; if (!TALK.has(p)) best.rest = Math.max(best.rest || 0, s); else if (s > best.over) { best.over = s; best.pose = p; } if (TALK.has(p)) best.mm = Math.max(best.mm, mm); q.dispose();
     }
     G.scene.remove(rig.root); unperson(rig); n++; out.push(best);
