@@ -96,6 +96,7 @@ export const TOWN = [
 // where a quest's mark points: someone, or somewhere
 export const MARKS = {
   village: { x: -40, z: 150 }, gate: SITES.gate, den: SITES.den, ruin: SITES.ruin, sigil: { x: 0, z: -252, zone: 'gate' }, hall: { x: 0, z: -40, zone: 'gate' },
+  meadows: { x: 195, z: 150 }, north_road: { x: -320, z: 940, zone: 'ironhaven' },   /* where Mira's moonwort grows, and the road Corwin sends you by (game/questmarks.js; Session 3977) */
 };
 for (const k in FOLK) MARKS[k] = FOLK[k];
 /* How dangerous a place is, from 1 (the plan's item 1.10, Michael's of 7 Dec 2026): the vale is the home ring, 1; the
