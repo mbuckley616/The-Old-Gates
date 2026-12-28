@@ -31,7 +31,7 @@ function outside() {
   const c = [0, 1, 2].map((i) => NIGHT_SKY[i] + ((NOON[i] + (LOW[i] - NOON[i]) * low * (1 - cloud)) - NIGHT_SKY[i]) * DAY.k); DAY.col.set(c[0], c[1], c[2]);
 }
 const mix = (a, b, k) => a + (b - a) * k;
-const TREADS_OWN = new Set(['iron-embers', 'iron-vault']);   /* the two dungeons keep the floors they were laid with */
+const TREADS_OWN = new Set(['iron-embers', 'iron-vault', 'iron-heart']);   /* the two dungeons, and water's seal, keep the floors they were laid with */
 const BACK = 2.3, TURNS = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2];   /* what one is brought in for, and how far aside one may be turned for it, straight first (radians) */
 /* the room as the game holds it (`G.rooms`; game/play.js, `showZone`) */
 class Room {
