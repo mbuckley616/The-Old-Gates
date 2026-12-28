@@ -8,15 +8,15 @@
    round sign with it, and between the two leaves of it the water stands upright: a sheer wall as tall as the gate, running upward, with some other day behind it.
    OPEN: it hums, the lines of the floor go on running to it, and it waits. That is the state of every world where the creature is dead (`slain`): nothing
    of the waking is saved, so a player who walks off, dies, or loads finds it standing open.
-   ANSWERING: one walks into it. Its light goes into them (`gift`; the world's flag `water_answered`, and `gatelight` on the bus, from the instant they step in),
-   and then it lets go its water, which carries them home (ironhaven-vault-home.js). To step in again is to be carried home again, and no more.
+   ANSWERING: one walks into it, and through it, to the seal it was built to house (`step`; ironhaven-rooms-waterseal.js, Session 3960). What is done there sets the world's flag `water_answered`
+   and says `gatelight` on the bus (game/sealgates.js); and whoever comes back out having done it is carried home by its water (`letGo`; ironhaven-vault-home.js).
+   Its light taken, the writing of the whole Vault is dark from then on.
 
    The view is never touched. The state is read by the last pool (`iceGone`) and the hall's own light (`dark`); the stone is ironhaven-greatgate.js's */
 import { G, say } from '../game/ctx.js';
-import { S, setFlag, flag } from '../game/state.js';
-import { lightInto } from '../game/earned.js';
-import { Moment } from '../fx/awaken.js';
-import { BEAT as BEAT_OF, HOLD, LATE } from '../fx/awakentimes.js';
+import { S, flag } from '../game/state.js';
+import { enterZone } from '../game/play.js';
+import { gateOf } from '../game/sealgates.js';
 import { U, HEAD, FOG } from '../render/shared.js';
 import { T } from './ironhaven-vault-plan.js';
 import { VAULT_U } from './ironhaven-vault-stone.js';
@@ -32,7 +32,7 @@ export const SHIFT = 2.7, WALL = { d: 2, x: Q.front + 2, z: Q.z, y: D.y + 6, foo
 /* the dark; the creature's light on its way; the lines running, from the roof to the gate; the gate is reached and the ice goes; its stones part; and all is still */
 export const BEAT = { dark: [1.5, 3.2], leaves: [2.0, 4.3], call: [2.9, 6.9], reach: 6.9, part: [7.4, 11.6], light: [7.8, 13.0], stand: [7.3, 12.4], day: [12.2, 16.5], done: 17 };
 const FAR = 120;
-export const Wake = { t: 1e9, who: null, was: null, g: null, hit: 0, parts: null };
+export const Wake = { t: 1e9, who: null, was: null, hit: 0, parts: null };
 const open = () => Wake.t >= BEAT.done, lit = () => ramp(Wake.t, ...BEAT.light);
 /* whether the ice before it is gone, 0 to 1: what the last pool asks */
 export const iceGone = () => (slain() ? (Wake.was === false ? 0 : ramp(Wake.t, BEAT.reach - 0.1, BEAT.reach + 0.5)) : 0);
@@ -115,23 +115,14 @@ function shards(F) { if (!F) return; for (let i = 0; i < 190; i++) { const a = M
 /* how far each leaf has gone: it starts hard, and is set down softly */
 const shift = () => { const k = clamp((Wake.t - BEAT.part[0]) / (BEAT.part[1] - BEAT.part[0])); return SHIFT * (k < 0.12 ? 0.02 * ramp(k, 0, 0.05) : 0.02 + 0.98 * ramp(k, 0.12, 1)); };
 
-/* ---- stepping in. Water's light goes into whoever stands there: the old stones' own moment, played with no stone (`lightInto`, game/earned.js; Session 3826).
-   It holds the body, for GIFT seconds, and shows; what it means is saved before it is begun */
-const GIFT = HOLD + LATE, HOME = BEAT_OF.gift + LATE;   /* as long as an old stone's (Session 3874) */
+/* ---- stepping in. One goes through it, and comes out where the gate keeps its seal (ironhaven-rooms-waterseal.js; Session 3960): what is done there is what the gate is answered by.
+   (Until then its light went into whoever stepped in, and that was all: Session 3833) */
 function step(p) {
-  const first = !flag('water_answered'); Wake.g = { t: 0, first, long: first ? GIFT : 0.5 }; Wake.parts.water.material.uniforms.uHit.value.set(p.pos.z - WALL.z, p.pos.y + 1.1 - WALL.foot, 0); BELL_U.uFrom.value.set(WALL.x, WALL.y, WALL.z);
-  if (!first) { say('gate_touch', p.pos, 0.8); return; }
-  setFlag('water_answered'); setFlag('vault_carving'); /* (what the last carving was read for, for whoever builds what it is for: docs/regions/ironhaven-dungeons.md) */ say('gate_gift', null, 0.45); G.emit('gatelight', 'water'); G.emit('save');
-  lightInto({ zone: G.zone, heart: [WALL.x - 0.12, p.pos.y + 1.45, p.pos.z], floor: p.pos.y, magic: 'water', into: 'body', long: true });
+  Wake.parts.water.material.uniforms.uHit.value.set(p.pos.z - WALL.z, p.pos.y + 1.1 - WALL.foot, 0); BELL_U.uFrom.value.set(WALL.x, WALL.y, WALL.z); say('gate_touch', p.pos, 0.8);
+  const s = G.rooms['iron-heart'].stand; enterZone('iron-heart', { x: s[0], z: s[1], yaw: s[2], y: s[3], name: 'Within water’s great gate' });
 }
-function answering(p, dt) {
-  const g = Wake.g, was = g.t; g.t += dt; if (p.dead || moving() || !slain()) { end(p); return; }
-  if (g.first && once(g.t, dt, HOME)) VAULT_U.uRing.value = 1;
-  if (was < g.long && g.t >= g.long) { end(p); letGo(p); }
-}
-const end = (p) => { Wake.g = null; p.rapt = false; };
 /* it lets go its water */
-function letGo(p) {
+export function letGo(p) {
   if (moving() || isIn()) return; setOff(); ringTide(); Wake.hit = G.t; BELL_U.uFrom.value.set(WALL.x, WALL.y, WALL.z); VAULT_U.uRing.value = 1; say('gate_flood', null, 1); say('vault_bell_great', null, 0.6); G.cam.shake(0.5); p.vel.x -= 4; G.emit('save');
 }
 function flood(dt) {
@@ -141,19 +132,19 @@ function flood(dt) {
 
 /* each frame one is in the Vault. `still`: the last pool has gone down, so one can walk there */
 export function tickWake(p, dt, still) {
-  const P = Wake.parts; if (!P) return; const dead = slain(); if (Wake.who !== S.w) { Wake.who = S.w; Wake.was = null; Wake.hit = -99; if (Wake.g) end(p); }
+  const P = Wake.parts; if (!P) return; const dead = slain(); if (Wake.who !== S.w) { Wake.who = S.w; Wake.was = null; Wake.hit = -99; }
   if (dead && Wake.was === false) waken(); else if (dead !== Wake.was) Wake.t = dead ? 1e9 : -1; Wake.was = dead;
   if (dead && Wake.t < 1e8) { Wake.t += dt; wake(p, dt); }
   const t = Wake.t, s = dead ? shift() : 0, up = dead ? ramp(t, ...BEAT.stand) : 0, L = dead ? lit() : 0, calling = dead && t < 1e8 ? ramp(t, BEAT.dark[0], BEAT.dark[1]) * (1 - ramp(t, BEAT.day[0], BEAT.day[1])) : 0, dim = dead ? gloom() : 0, wait = dead && still && !isIn() ? ramp(t, BEAT.reach, BEAT.day[1]) : 0;
   if (P.s !== s) { P.s = s; for (const e of [0, 1]) for (const m of P.leaves[e]) { m.matrix.makeTranslation(0, 0, (e ? 1 : -1) * s); m.matrixWorldNeedsUpdate = true; } }
   const half = s > SHIFT * 0.45; for (const b of P.shut) b.dead = half; for (const b of P.open) b.dead = !half;
-  P.water.visible = up > 0.001; const u = P.water.material.uniforms; u.uUp.value = up; u.uGap.value = 0.95 + s; passes(u.uPass.value, dt, L); u.uHit.value.z += dt; const g = Wake.g, full = g && g.first ? 1 + 0.9 * ramp(g.t, 0.2, HOME - 0.2) : 1; u.uLit.value = L * full * (0.93 + 0.07 * Math.sin(G.t * 0.9));
+  P.water.visible = up > 0.001; const u = P.water.material.uniforms; u.uUp.value = up; u.uGap.value = 0.95 + s; passes(u.uPass.value, dt, L); u.uHit.value.z += dt; const took = dead && t > 1e8 && gateOf('uisce') === 'take'; u.uLit.value = L * (took ? 0.12 : 1) * (0.93 + 0.07 * Math.sin(G.t * 0.9));
   /* the light it throws, and the writing: uCall is where the front of it has got to, how quiet the rest is, how much of all this there is, and how much the lines run home */
-  VAULT_U.uDoor.value = (0.10 * ramp(t, BEAT.part[0], BEAT.part[0] + 0.6) + 0.9 * L) * (dead ? 1 : 0) * full; const c = clamp((t - BEAT.call[0]) / (BEAT.call[1] - BEAT.call[0])); VAULT_U.uCall.value.set(FAR * (1 - c) ** 1.35 - (c >= 1 ? 30 * (t < 1e8 ? t - BEAT.reach : 1) : 0), 0.045 + 0.955 * ramp(t, BEAT.reach, BEAT.part[1]), calling, wait * (flag('water_answered') ? 0.4 : 1));
+  VAULT_U.uDoor.value = (0.10 * ramp(t, BEAT.part[0], BEAT.part[0] + 0.6) + 0.9 * L) * (dead ? 1 : 0) * (took ? 0.12 : 1); const c = clamp((t - BEAT.call[0]) / (BEAT.call[1] - BEAT.call[0])); VAULT_U.uCall.value.set(FAR * (1 - c) ** 1.35 - (c >= 1 ? 30 * (t < 1e8 ? t - BEAT.reach : 1) : 0), 0.045 + 0.955 * ramp(t, BEAT.reach, BEAT.part[1]), calling, wait * (flag('water_answered') ? 0.4 : 1)); if (took) VAULT_U.uCall.value.set(-400, 0.07, 1, 0);
   VAULT_U.uEye.value.w *= 1 - 0.93 * dim; Wake.heart = dead ? 0.5 + 0.5 * L + (t < 1e8 ? 1.6 * ramp(t, BEAT.reach - 0.3, BEAT.reach) * (1 - ramp(t, BEAT.reach, BEAT.part[1])) : 0) : 0.5; Wake.heart *= 1 - 0.75 * dim * (1 - ramp(t, BEAT.call[1] - 1.5, BEAT.reach));
   quiet(dim);
-  if (dead && L > 0.02 && G.sound && G.sound.hold) { const d = Math.hypot(p.pos.x - spot.x, p.pos.y - spot.y, p.pos.z - spot.z); G.sound.hold('gatehum', L * clamp(1.15 - d / 46), clamp(1 - d / 24)); if (d < 60 && !flag('water_answered')) Moment.hear('water'); /* the music it gives to */ }
-  if (g) answering(p, dt); else if (still && !p.dead && standsOpen() && !moving() && !isIn() && p.pos.x > WALL.x - 0.75 && Math.abs(p.pos.z - WALL.z) < WALL.hw && p.pos.y < WALL.y && G.control) step(p);
+  if (dead && L > 0.02 && G.sound && G.sound.hold) { const d = Math.hypot(p.pos.x - spot.x, p.pos.y - spot.y, p.pos.z - spot.z); G.sound.hold('gatehum', L * clamp(1.15 - d / 46), clamp(1 - d / 24)); }
+  if (still && !p.dead && standsOpen() && !moving() && !isIn() && p.pos.x > WALL.x - 0.75 && Math.abs(p.pos.z - WALL.z) < WALL.hw && p.pos.y < WALL.y && G.control) step(p);
   if (G.t - Wake.hit < 10) flood(dt);
 }
 let hushed = false;
