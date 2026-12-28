@@ -17,6 +17,7 @@ import { Deck } from './deck.js';
 import { GLOWS } from './cavedark.js';
 import { Mesher, SURF } from './kit.js';
 import { Swell } from './swell.js';
+import { wayOf } from '../actors/climb.js';
 import { THINGS } from './seachart.js';
 import { SHIP } from './ship.js';
 import { line } from './hamlet.js';
@@ -166,7 +167,9 @@ export const Fog = {
     const y = G.cam.yaw, wx = -Math.sin(y) * mv[1] + Math.cos(y) * mv[0], wz = -Math.cos(y) * mv[1] - Math.sin(y) * mv[0], a = n.s.row.yaw, into = -n.u.e * (wx * Math.cos(a) - wz * Math.sin(a)), l = n.s.d.local(p.pos, _c), W = this.stood || (this.stood = [0, 0]), still = Math.hypot(p.pos.x - W[0], p.pos.z - W[1]) < 1.3 * dt; W[0] = p.pos.x; W[1] = p.pos.z; this.push = into > 0.5 && Math.abs(l.z - n.u.z) < 1.15 && (still || p.wet > 0.6) ? this.push + dt : 0;   /* (brought up against something: his speed says nothing of that) */ if (this.push > (p.wet > 0.6 ? 0.33 : 0.45)) { this.push = 0; this.climb(n); }
   },
   climb({ s, u }) { const p = G.player; this.up = { s, u, at: 0 }; p.act = null; p.block = false; p.vel.set(0, 0, 0); p.yaw = s.row.yaw + u.e * Math.PI / 2; const w = s.d.world(u.x + u.e * 0.42, 0, u.z, _c), y = Math.max(p.pos.y, s.y - 1.1); if (p.wet > 0.4) say('step_water', p.pos, 0.8); this.pull(w.x, p.pos.y + 0.02 < y ? y : p.pos.y + 0.12, w.z, 0.3 + 0.11 * Math.hypot(w.x - p.pos.x, w.z - p.pos.z)); },
-  pull(x, y, z, secs) { const p = G.player; p.mode = 'mantle'; p.u = 0; p.man = { x0: p.pos.x, y0: p.pos.y, z0: p.pos.z, x, y, z, secs }; },
+  /* the net as it is drawn (`net`, world/fogship-kit.js; the one let down, world/fogtie.js), for the body on it (actors/climb.js; Session 3905) */
+  netWay({ s, u }) { if (u.way) return u.way; const p = [], step = (u.rail - u.foot) / u.rows; for (let i = 0; i <= u.rows; i++) { const y = u.foot + i * step; p.push([u.side(y), y, u.z]); } return (u.way = wayOf({ p, out: [u.e, 0], y0: u.foot, step, frame: s.d, edge: [u.x, u.rail, u.z] })); },
+  pull(x, y, z, secs) { const p = G.player; p.mode = 'mantle'; p.u = 0; p.man = { x0: p.pos.x, y0: p.pos.y, z0: p.pos.z, x, y, z, secs, way: this.netWay(this.up), on: this.up.at === 0 }; },
   climbing() {
     const c = this.up, p = G.player; if (p.dead || p.down) { this.up = null; return; } if (p.mode === 'mantle') return;
     if (c.at === 0) { c.at = 1; const w = c.s.d.world(c.u.in, c.u.top, c.u.z, _c), h = w.y - p.pos.y; this.pull(w.x, w.y, w.z, 0.7 + h * 0.36); say('fog_rope', p.pos, 0.7); } else this.up = null;

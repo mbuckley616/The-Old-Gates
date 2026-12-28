@@ -36,7 +36,7 @@ function climbs(f, dt, p, S) {
   if (!best) return false; S.deck.world(best[0], y, best[1], _a); f.steer(_a.x, _a.z, f.k.run * 0.8, dt); return true;
 }
 const EDGE = [[0, 0, -0.2, 0, 0, -0.62, 0.075]];
-const SLEEPER = {
+export const SLEEPER = {
   ...KINDS.bandit, hp: 58, power: 11, posture: 46, armor: 0.05, walk: 1.3, run: 3.6, fight: 2.0, hurry: 3.6, turn: 5, sight: 60, leash: 90, gap: [1.1, 2.3], moves: ['f_slash', 'f_back', 'f_chop'], gold: [0, 0], loot: [], idle: 'stand', name: 'Sleeper', bloodless: true, voice: null, cry: 'fog_sigh', dies: 'fog_gone', asleep: true,
   attach(f, T) { const o = f.row;
     f.rig = dressed(f.id, 'fog:' + o.crew).rig; f.anim = new HumanAnim(f.rig, { scale: f.scale, r: T }); f.rig.shut = true;

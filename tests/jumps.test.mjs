@@ -2653,6 +2653,18 @@ try {
   });
   t.check('the things on the long roads: the man at the toll stops one on the road once, with a warning and the view left alone, and one coin has his pole moved; the heap behind his box is had once; the purse’s log throws and never kills, and the two who hung it are seen by nobody until then; the fallen lamp hung and turned up lights all nine and opens the lampman’s box; the little windmills open for the wind’s run and not for a sprint', roads.shut && roads.warned > 25 && roads.stopped && roads.paid === -1 && roads.up && roads.once && /coins/.test(roads.takes) && roads.took > 5 && !/coins/.test(roads.again) && roads.none && roads.thrown && roads.alive && roads.two === 2 && /Hang/.test(roads.hang) && /flame/.test(roads.light) && roads.lamps === 9 && roads.box && !roads.walked && roads.ran, JSON.stringify(roads));
 
+  /* the six met by walking (world/roadside-odd.js, -snail.js, -quiet.js; Session 3900): what each asks for, done, and each leaving the player with their body and their hands their own again */
+  const met = await page.evaluate(() => {
+    const was = G.noDraw, off = G.patrolOff, out = {}, P = G.player, T = (k) => G.roadside.things[k].st, F = (k) => G.S.w.flags['rs:' + k], free = () => P.mode === 'move' && !P.rapt && !P.down && !P.pose; G.noDraw = true; G.patrolOff = true;
+    G.jump('road-game'); G.run(10, 1 / 30); G.go(-69, 77, 0.6); G.run(110, 1 / 30); G.tap('interact'); G.run(120, 1 / 30); const hp = P.hp; out.game = [T('game').mode, T('game').hits > 0]; G.tap('interact'); G.run(20, 1 / 30); out.game.push(!!P.down, P.hp === hp); G.run(400, 1 / 30); out.game.push(!!F('game'), free());
+    G.jump('road-bench'); G.go(-384.7, 72.4, 0); G.run(12, 1 / 30); G.tap('interact'); G.run(40, 1 / 30); out.bench = [P.mode, T('bench').you]; G.hold('forward', true); G.run(20, 1 / 30); G.hold('forward', false); G.run(40, 1 / 30); out.bench.push(free()); G.sky.hour = 18.6; G.run(5, 1 / 30); out.bench.push(T('bench').left.visible);
+    G.jump('road-names'); G.run(10, 1 / 30); const s = T('names').slates[2]; G.go(s.px, s.pz, 0); G.run(12, 1 / 30); G.tap('interact'); G.run(180, 1 / 30); out.names = [!!F('names:n2'), s.own, free()]; const q = T('names').slates[1]; G.go(q.px, q.pz, 0); G.run(12, 1 / 30); out.names.push(G.prompt ? G.prompt.label : '');
+    G.jump('road-bells'); const seen = new Set(); for (let i = 0; i < 400 && !seen.has('goes'); i++) { G.run(6, 1 / 30); seen.add(T('bells').mode); } out.bells = [...seen];
+    G.jump('road-snail'); G.run(20, 1 / 30); const N = T('snail'), u = N.u; G.run(30, 1 / 30); out.snail = [N.u - u]; for (const h of N.heaps) { G.go(h.x, h.z, 0); P.vel.x = 2; G.run(1, 1 / 30); } G.run(240, 1 / 30); out.snail.push(N.u - u);
+    G.patrolOff = off; G.noDraw = was; return out;
+  });
+  t.check('the six met by walking: the bucket, the sticks that cost nothing and the falling down; a seat taken and left, and the bread put down; one name a day, written and kept; the bells that come, stop by one who is still and go on; the snail that waits for the salt and then does not', met.game.join() === 'fight,true,true,true,true,true' && met.bench.join() === 'rest,1,true,true' && met.names[0] && met.names[1] === 1 && met.names[2] && /more chalk/.test(met.names[3]) && ['comes', 'by', 'goes'].every((m) => met.bells.includes(m)) && met.snail[0] === 0 && met.snail[1] > 1, JSON.stringify(met));
+
   /* where one is at sea (game/crossing.js, `keep`, `back`, `leap`; Session 3860): with the ship left at the drowned town the lighthouse is whole for one who comes to it alone; and a save made there, taken up
      after she has gone a crossing further, wakes them on the same stone with her where she lay and what they had left lying still there */
   const kept = await page.evaluate(async () => {
@@ -2663,6 +2675,20 @@ try {
   });
   t.check('at sea by oneself: the lighthouse is whole with the ship left at the town; and a save made there and taken up after a crossing wakes one where they stood, the ship where she lay and the loot where it fell', kept.light && kept.stands && kept.wrote && kept.gone > 1000 && kept.lies < 0.1 && kept.back < 1 && kept.still < 0.1, JSON.stringify(kept));
 
+  /* how a body climbs (actors/climb.js, on the link `climb-look`; Session 3905): what holds does not slide, a hand goes with the other side's foot, a stop is a stop, and the way back is down */
+  const climbs = await page.evaluate(async () => {
+    const was = G.noDraw, mini = G.hud.drawMini; G.noDraw = true; G.hud.drawMini = () => {}; G.jump('climb-look'); G.run(20, 1 / 60); const { Look } = await import('/src/game/climblook.js'), p = G.player, out = {}, v = new THREE.Vector3();
+    const ends = () => { const B = p.anim.b; p.anim.root.updateWorldMatrix(true, true); return ['handR', 'handL', 'footR', 'footL'].map((k) => B[k].getWorldPosition(v).toArray()); }, let0 = () => { G.hold('forward', false); G.hold('back', false); G.run(40, 1 / 60); };
+    for (const id of ['ladder', 'rope', 'side']) {
+      const w = Look.ways.find((q) => q.id === id); p.pos.set(w.foot[0] + 0.3, Look.y0, w.foot[1]); p.vel.set(0, 0, 0); G.cam.yaw = p.yaw = Math.PI / 2; G.hold('forward', true); G.run(50, 1 / 60); const o = (out[id] = { on: Look.on === w, held: 9, pairs: 0, turns: 0, nan: 0 }); let a = ends(), last = '', y = p.pos.y;
+      for (let i = 0; i < 90; i++) { G.run(1, 1 / 60); const b = ends(), m = b.map((q, k) => Math.hypot(q[0] - a[k][0], q[1] - a[k][1], q[2] - a[k][2]) > 0.012); if (b.flat().some((q) => !Number.isFinite(q))) o.nan++; o.held = Math.min(o.held, m.filter((q) => !q).length); const now = m[0] && !m[1] ? 'R' : m[1] && !m[0] ? 'L' : ''; if (now && now !== last) { o.turns++; last = now; } if (now && (now === 'R' ? m[2] : m[3])) o.pairs++; a = b; }
+      o.pace = (p.pos.y - y) / 1.5; G.hold('forward', false); G.run(30, 1 / 60); y = p.pos.y; G.run(60, 1 / 60); o.still = Math.abs(p.pos.y - y); o.hangs = p.mode === 'ride'; G.hold('back', true); G.run(30, 1 / 60); o.down = (p.pos.y - y) / 0.5; G.hold('back', false); G.hold('forward', true); for (let i = 0; i < 400 && !(p.mode === 'move' && p.pos.y > Look.top - 0.1); i++) G.run(1, 1 / 60); let0(); o.top = p.grounded && Math.abs(p.pos.y - Look.top) < 0.05;
+    }
+    { const w = Look.ways[0]; p.pos.set(w.foot[0] + 0.3, Look.y0, w.foot[1]); G.cam.yaw = p.yaw = Math.PI / 2; G.hold('forward', true); G.run(90, 1 / 60); const y = p.pos.y; G.hold('forward', false); G.tap('jump'); G.run(80, 1 / 60); out.off = Look.on === null && p.mode === 'move' && p.pos.y < y - 0.5; }
+    G.jump('lock-three'); G.run(5, 1 / 60); out.gone = !G.scene.getObjectByName('climb-look') && !Look.ways.length; G.noDraw = was; G.hud.drawMini = mini; return out;
+  });
+  t.check('a body climbs: on a ladder and on a ship’s side a hand goes with the other side’s foot, turn about, and what holds does not slide; on a rope the hands take turns; one who stops hangs still, down is down, the top is stood on, and a jump lets go', ['ladder', 'rope', 'side'].every((k) => { const c = climbs[k]; return c.on && !c.nan && c.turns >= 3 && c.still < 1e-6 && c.hangs && c.down < -1 && Math.abs(c.pace - 1.9) < 0.05 && c.top && (k === 'rope' ? c.held >= 1 : c.held === 2 && c.pairs === 0); }) && climbs.off && climbs.gone, JSON.stringify(climbs));
+
   /* the chart, and a coast come to without the ship (Session 3858) */
   const chart = await page.evaluate(async () => {
     G.jump('sea-skate'); const was = G.noDraw; G.noDraw = true; const { REGIONS } = await import('/src/world/regions.js'), { THINGS } = await import('/src/world/seachart.js'), { S } = await import('/src/game/state.js'), { restNow } = await import('/src/game/play.js');
@@ -2672,6 +2698,18 @@ try {
     out.coast = G.zone; out.left = Math.hypot(c.at()[0] - lay[0], c.at()[1] - lay[1]); restNow(S.w.restAt); G.run(30, 1 / 30); const berth = (await import('/src/world/gangway.js')).berthAt('portclare') /* (the quay itself, where she lay 200 m off it before Session 3863) */; out.quay = Math.hypot(c.at()[0] - berth[0], c.at()[1] - berth[1]); G.noDraw = was; return out;
   });
   t.check('the chart of the sea draws a place when it is seen from near and names it when it is stood on, and never the island that moves; a coast is there for one who skates in to it, the ship stays where she was left, and a rest there brings her to the quay', chart.far === 0 && chart.near === 1 && chart.stood === 2 && !chart.isle && chart.sheet > 500 && chart.coast === 'coast' && chart.left < 5 && chart.quay < 5, JSON.stringify(chart));
+
+  /* the slip beside a place on the chart (world/seaplaces.js, ui/mapslip.js; Session 3907): nothing not yet stood on is named, danger is told against who one is now, and each place's own flags say when it is done */
+  const slips = await page.evaluate(async () => {
+    const was = G.noDraw, out = {}; G.noDraw = true; G.jump('sea-chart-places'); G.run(10, 1 / 30); G.openChart();
+    const { PLACES } = await import('/src/world/seaplaces.js'), of = (id) => G.seachart.spots().find((q) => q.id === id).slip(), names = Object.values(PLACES).flatMap((q) => [q.name, q.lit]).filter(Boolean);
+    out.told = ['fog', 'ice', 'perch'].every((id) => { const d = of(id), w = d.title + d.text; return d.danger && d.text && !names.some((n) => w.includes(n.replace(/^The /, ''))); }); out.isle = !G.seachart.spots().some((q) => q.id === 'back');
+    out.states = ['light', 'town', 'rings'].map((id) => of(id).state).join(); out.none = of('perch').danger.n; const p = G.player, a = G.seachart.danger('ice').n, k = [p.power, p.hpMax]; p.power *= 6; p.hpMax *= 6; out.eases = a > G.seachart.danger('ice').n; [p.power, p.hpMax] = k;
+    const w = G.S.w, c = G.S.c, open = (...l) => { for (const id of l) { w.taken['chest:' + id] = true; w.taken['chest:' + id + ':treasure'] = true; } }; w.chart = {}; for (const id in PLACES) w.chart[id] = [2, 0, 0]; open('sea-perch', 'sea-rings', 'sea-town', 'sea-fog-last', 'sea:ice'); c.moves = [...(c.moves || []), 'uisce:sprint'];
+    out.left = Object.keys(PLACES).filter((id) => of(id).state !== 'done').join(); w.flags['fog:away'] = true; w.dead['icebound:0'] = true; out.after = Object.keys(PLACES).filter((id) => of(id).state !== 'done').join();
+    const seen = []; for (let i = 0; i < 10; i++) { dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter' })); const s = document.querySelector('.pn-slip'); seen.push(s && !s.hidden ? s.querySelector('h3').textContent : ''); } out.keys = new Set(seen).size; G.Panels.close(); G.noDraw = was; return out;
+  });
+  t.check('a slip beside each place on the chart: what is only heard of is not named, its danger is less for a stronger character, each place is done by its own flags, and Enter goes from one to the next', slips.told && slips.isle && slips.states === 'done,left,left' && slips.none === 0 && slips.eases && slips.left === 'fog,ice' && slips.after === '' && slips.keys === 10, JSON.stringify(slips));
 
   const errs = await page.evaluate(() => G.errs);
   t.check('nothing was thrown', errs.length === 0 && w.errs.length === 0, errs.concat(w.errs).join(' | ').slice(0, 400));

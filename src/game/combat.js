@@ -14,8 +14,8 @@ export const PARRY_WINDOW = 0.2;
    takes, by its row's name in actors/foes.js; a foe with no row here takes everything alike. Old mail and dry bone
    care little for an edge or a point, and a good deal for weight and for the word. The two sizes are first guesses */
 export const TAKES = { dead: { edge: 0.5, point: 0.5, weight: 1.5, word: 1.5 } };
-/* a blow's kind is its weapon's (the hand's row), but for what has left the hand: the word, and an arrow */
-export const harmKind = (att, def) => (def.word ? 'word' : def.shot ? 'point' : (att.hand && att.hand.harm) || 'edge');
+/* a blow's kind is its weapon's (the hand's row), but for what has left the hand: the word (a spell is one, whatever is held as it is said; Session 3897), and an arrow */
+export const harmKind = (att, def) => (def.word || def.spell ? 'word' : def.shot ? 'point' : (att.hand && att.hand.harm) || 'edge');
 // how wide a beast's head and neck are counted, to either side of the line from its middle to its nose
 const NECK = 0.25;
 
