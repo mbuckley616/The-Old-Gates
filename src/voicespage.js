@@ -6,11 +6,13 @@
 //
 // THE RECORDER. The microphone is asked for when he presses record, and let go soon after. What he keeps lies in this browser's IndexedDB (`theoldgates.voices`) and
 // nowhere else: nothing on this page sends anything. "Save them all" writes one .zip of .wav files, which he hands over himself.
-import { MOMENTS, VOICES, files, urlOf } from './core/voicetable.js';
+import { MOMENTS, NEW, VOICES, files, isNew, urlOf } from './core/voicetable.js';
 const KEY = 'theoldgates.voices', MARKS = 'theoldgates.voices.marks';
+/* a mark he made on a take that has been replaced is not a mark on the new one: `heard` is the list of new ones his marks were made under */
 const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const press = (cls, text, fn) => { const b = h('button', cls, text); b.type = 'button'; b.onclick = fn; return b; };
 let kept = { odd: {}, good: {}, note: '' }; try { kept = { ...kept, ...JSON.parse(localStorage.getItem(MARKS) || '{}') }; } catch (e) { /* no store: the marks last as long as the page */ }
+if (kept.heard !== NEW.join()) { for (const f of Object.keys(kept.odd)) if (isNew(f)) delete kept.odd[f]; for (const v in VOICES) if (files(v).some(isNew)) delete kept.good[v]; kept.heard = NEW.join(); }
 const keep = () => { try { localStorage.setItem(MARKS, JSON.stringify(kept)); } catch (e) { /* the same */ } told(); };
 
 /* his own voice: [the file's name, what to do, how] */
@@ -29,7 +31,7 @@ function play(src, btn) { const again = lit === btn && !player.paused; hush(); i
 /* a voice's takes one after another, a breath between */
 function row(list, btn) { const again = line && line.btn === btn; hush(); if (again) return; line = { list, i: -1, btn, wait: 0 }; btn.classList.add('is-on'); btn.textContent = 'Stop'; on(); }
 function on() { const l = line; if (!l) return; if (++l.i >= l.list.length) { hush(); return; } const [src, b, what] = l.list[l.i]; say(what); begin(src, b); }
-function hush() { player.pause(); dark(); if (line) { clearTimeout(line.wait); line.btn.classList.remove('is-on'); line.btn.textContent = ROW; line = null; } }
+function hush() { player.pause(); dark(); if (line) { clearTimeout(line.wait); line.btn.classList.remove('is-on'); line.btn.textContent = line.btn.dataset.says; line = null; } }
 const ROW = 'Play them all in a row';
 player.onended = () => { dark(); if (line) line.wait = setTimeout(on, 280); }; document.addEventListener('visibilitychange', () => { if (document.hidden) { hush(); rec?.stop(); letGo(); } });
 /* fetched ahead, so that a tap is answered at once; a tap before then plays the file itself */
@@ -46,12 +48,13 @@ function told() { const n = Object.values(kept.odd).filter(Boolean).length; copy
 async function copy() { const t = words(); out.value = t; out.hidden = false; let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { out.focus(); out.select(); try { ok = document.execCommand('copy'); } catch (e2) { /* he can copy it by hand */ } } out.hidden = ok; copyBtn.textContent = ok ? 'Copied. Paste it to Claude' : 'Copy the text below'; setTimeout(told, 2500); }
 
 /* ---- a voice ---- */
+const fresh = [];   /* the new ones, in the order of the page */
 function voicePart(v) {
-  const V = VOICES[v], el = h('section', 'sound'), list = []; el.dataset.voice = v; el.append(h('h3', null, V.name)); const all = press('all', ROW, () => row(list, all)); el.append(all);
+  const V = VOICES[v], el = h('section', 'sound'), list = []; el.dataset.voice = v; el.append(h('h3', null, V.name)); const all = press('all', ROW, () => row(list, all)); all.dataset.says = ROW; el.append(all);
   const good = press('good', '', () => { if (kept.good[v]) delete kept.good[v]; else kept.good[v] = 1; keep(); show(); }), marks = [], show = () => { const any = files(v).some((f) => kept.odd[f]); good.hidden = any; good.textContent = kept.good[v] ? 'You said: they belong together' : 'They belong together'; good.setAttribute('aria-pressed', !!kept.good[v]); for (const [f, b, c] of marks) { b.setAttribute('aria-pressed', !!kept.odd[f]); b.textContent = kept.odd[f] ? 'Odd one' : 'Mark'; c.classList.toggle('is-odd', !!kept.odd[f]); } };
   for (const m in V.takes) {
     if (!files(v, [m]).length) continue; el.append(h('p', 'moment', MOMENTS[m])); const g = h('div', 'takes');
-    files(v, [m]).forEach((f) => { const c = h('div', 'way'), what = `${V.name}: ${nameOf(f)}`, p = press('hear', f.split('-')[2], () => { play(urlOf(f), p); say(what); }), b = press('pick', '', () => { if (kept.odd[f]) delete kept.odd[f]; else { kept.odd[f] = 1; delete kept.good[v]; } keep(); show(); }); p.setAttribute('aria-label', 'Hear ' + what); b.setAttribute('aria-label', 'Does not belong: ' + what); marks.push([f, b, c]); list.push([urlOf(f), p, what]); c.append(p, b); g.append(c); });
+    files(v, [m]).forEach((f) => { const c = h('div', 'way' + (isNew(f) ? ' is-new' : '')), what = `${V.name}: ${nameOf(f)}`, p = press('hear', f.split('-')[2], () => { play(urlOf(f), p); say(what); }), b = press('pick', '', () => { if (kept.odd[f]) delete kept.odd[f]; else { kept.odd[f] = 1; delete kept.good[v]; } keep(); show(); }); p.setAttribute('aria-label', 'Hear ' + what); b.setAttribute('aria-label', 'Does not belong: ' + what); marks.push([f, b, c]); list.push([urlOf(f), p, what]); if (isNew(f)) { p.append(h('span', 'new', 'new')); fresh.push([urlOf(f), p, what]); } c.append(p, b); g.append(c); });
     el.append(g);
   }
   el.append(good); show(); return el;
@@ -106,9 +109,10 @@ function ownPart() {
 export function open(root) {
   const bar = h('div', 'bar'), btns = h('div', 'btns'), note = h('textarea', 'note'), stop = press('stop', 'Stop', () => { hush(); rec?.stop(); }); out.readOnly = true; out.hidden = true; out.setAttribute('aria-label', 'Your list'); btns.append(stop, copyBtn); bar.append(now, btns, out);
   note.placeholder = 'Anything else? (a few words)'; note.value = kept.note; note.maxLength = 400; note.setAttribute('aria-label', 'Anything else'); note.oninput = () => { kept.note = note.value; keep(); };
-  const what = h('p', 'what', 'Each box is one person or creature. Play its sounds in a row and listen: do they come from the same throat, in the same room? Mark the ones that do not belong, then copy your list and paste it to Claude. These are in the game now. On this page they are all equally loud; in the game a shout is louder than a swing.'), box = h('div'); box.append(...Object.keys(VOICES).filter((v) => files(v).length).map(voicePart));
+  const what = h('p', 'what', 'Each box is one person or creature. Play its sounds in a row and listen: do they come from the same throat, in the same room? Mark the ones that do not belong, then copy your list and paste it to Claude. These are in the game now. On this page they are all equally loud; in the game a shout is louder than a swing.'), box = h('div');
   const from = h('p', 'small', 'Who made the recordings: '), a = h('a', null, 'the credits'); a.href = 'https://github.com/mbuckley616/The-Old-Gates/blob/main/sounds/voices/CREDITS.md'; from.append(a, '.');
-  root.replaceChildren(h('h1', null, 'The recorded voices'), what, bar, box, note, ownPart(), from); told(); root.dataset.ready = '1'; window.Voices = { VOICES, files, urlOf, PROMPTS, words, wav, zip, takes };
+  fresh.length = 0; const parts = Object.keys(VOICES).filter((v) => files(v).length).map(voicePart), says = `Play only the ${fresh.length} new ones`, only = press('all only', says, () => row(fresh, only)); only.dataset.says = says; only.hidden = !fresh.length; box.append(...parts);
+  root.replaceChildren(h('h1', null, 'The recorded voices'), what, only, bar, box, note, ownPart(), from); told(); root.dataset.ready = '1'; window.Voices = { VOICES, files, urlOf, PROMPTS, words, wav, zip, takes };
   ahead(Object.keys(VOICES).flatMap((v) => files(v)).map(urlOf)).then(() => { root.dataset.fetched = bytes.size; });
 }
 open(document.getElementById('voices'));
