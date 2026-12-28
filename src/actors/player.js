@@ -39,7 +39,7 @@ const CLOSE = { arm: [1.6, 1.0], far: 1.3, aim: 0.4 };
    aimed, you stand aside and it is `aim` less; as far from the lens as you are and `past` more (the last fifth of it is the edge, which is to lie beyond your hands, or they are
    drawn plainly through your back), never less than `least`. It opens
    at the rate `rate[0]` and closes at `rate[1]`, so an eye that comes and goes by a post does not make you blink. First guesses */
-const YOU = { off: [1.9, 1.4], aim: 0.55, near: [1.0, 0.5], more: 0.14, past: 0.8, least: 1.3, rate: [16, 5] };
+const YOU = { off: [1.9, 1.4], aim: 0.55, near: [1.0, 0.5], more: 0.14, past: 0.8, least: 1.6, rate: [16, 5] };
 /* the camera keeps `gap` metres clear to each side of itself (the near plane's corner is 0.35 m from the lens), and comes
    to its place aside at `rate` (Session 3408) */
 const SHY = { gap: 0.4, rate: 14 };
