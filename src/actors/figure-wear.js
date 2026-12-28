@@ -120,7 +120,7 @@ export function wearing(M, s, Q, K, body) {
        and the hills showed through where its inside should be */
     if (o.shut && !far) {
       const ly = ys.filter((y) => y < (o.shut === true ? 0.64 : o.shut)).reverse();
-      M.loft(ly, ns, (y, c, sn, j, i) => { const a = (i / ns) * Math.PI * 2, p = at(y, a, -0.014); if (!j && nf && o.ragged) p[1] += o.ragged * Math.sin(a * nf * 0.5 + 1); return { p, c: mul(o.col(Math.max(y, 0.18), 0, p), lerp(0.34, 0.16, j / (ly.length - 1))), w: o.w(p[0], y, p[2]) }; }, { capB: true, flip: true });
+      M.loft(ly, ns, (y, c, sn, j, i) => { const a = (i / ns) * Math.PI * 2, p = at(y, a, -0.022), out = at(y, a) /* (it moves with the cloth it lines corner for corner, and is folded on the same diagonals, `turn`: it came through the front of every gown in a dark square; Session 3959) */; if (!j && nf && o.ragged) p[1] += o.ragged * Math.sin(a * nf * 0.5 + 1); return { p, c: mul(o.col(Math.max(y, 0.18), 0, p), lerp(0.34, 0.16, j / (ly.length - 1))), w: o.w(out[0], y, out[2]) }; }, { capB: true, flip: true, turn: true });
     } else
     if (!far || o.shut) M.loft([hem].concat(up.map((d) => hem + d)), ns, (y, c, sn, j, i) => { const p = at(y, (i / ns) * Math.PI * 2, j ? -0.1 - 0.12 * j : -0.03); return { p, c: j ? dark : mul(o.col(hem, 0, [0, hem, 0]), 0.3), w: o.w(p[0], y, p[2]) }; }, o.shut ? { capB: true, flip: true } /* (turned inward: it is what is seen INTO when the hem lifts, the far wall in shade) */ : {});
     return { at, hem, w: o.w, ys, ns };
@@ -428,17 +428,22 @@ export function wearing(M, s, Q, K, body) {
     const at = (a, u, d = 0) => {
       const sa = Math.sin(a), ca = Math.cos(a), back = Math.max(0, -ca), front = Math.max(0, ca), side = Math.abs(sa);
       const y1 = 1.468 + 0.014 * side, y2 = 1.392 - 0.014 * side * side - 0.085 * back * back + 0.004 * front;
-      const n = [sa * 0.086, 1.512, 0.01 - ca * 0.08];
-      if (u <= U1) { const e = u / U1, q = drape(a, lerp(1.494, y1, e), 0.014 - d), w = far ? e : sm(0, 0.6, e); return [lerp(n[0], q[0], w), lerp(n[1], q[1], w), lerp(n[2], q[2], w)]; }
+      const n = [sa * 0.086, far ? 1.512 : 1.526, 0.01 - ca * 0.08], cap = far ? 0 : 0.009 * sm(0.55, 0.85, side) /* (and over the shoulder's cap a little more, where an arm brought across the breast lifts it) */;
+      if (u <= U1) {
+        const e = u / U1, q = drape(a, lerp(1.494, y1, e), 0.014 + cap * e - d), w = far ? e : sm(0, 0.6, e), p = [lerp(n[0], q[0], w), lerp(n[1], q[1], w), lerp(n[2], q[2], w)];
+        if (far) return p;
+        /* (never inside the coat it lies on: between the neck and the shoulder the straight way cut through the slope of the shoulders, and the coat stood out of it in teeth; Session 3959) */
+        const o = drape(a, p[1], 0.009 - d); return Math.hypot(o[0] - O[0], o[2] - O[1]) > Math.hypot(p[0] - O[0], p[2] - O[1]) ? o : p;
+      }
       const e = (u - U1) / (1 - U1), fold = B ? 0.004 * e * wave(a) : 0;
-      return drape(a, lerp(y1, y2, e) + (B ? 0.004 * e * e * wave(a + 0.9) : 0), 0.014 + 0.003 * sm(0, 0.3, e) + fold - d);
+      return drape(a, lerp(y1, y2, e) + (B ? 0.004 * e * e * wave(a + 0.9) : 0), 0.014 + cap * (1 - 0.6 * e) + 0.003 * sm(0, 0.3, e) + fold - d);
     };
     const mw = (p, u) => (u < 0.1 ? { chest: 0.7, neck: 0.3 } : onArm(p, { chest: 1 }, sm(0.2, U1, u)));
     M.grid(nu, nv, (i, j) => { const a = A(i), u = V[j], p = at(a, u), fold = B ? wave(a) * sm(U1, 1, u) : 0; return { p, c: u > 0.9 && !far ? mul(trim, (0.92 + 0.1 * fold) * (u === 1 ? 0.7 : 1)) : mul(worn(mc, p, 0.09), 0.9 + 0.16 * fold - 0.08 * sm(0.2, 0, u)), w: mw(p, u) }; }, { wrap: true, inside: [0, 1.42, 0.01] });
     if (far) return;
     /* the hem's own thickness, turned in, and the band at the neck standing a little */
     M.grid(nu, 2, (i, j) => { const a = A(i), p = at(a, 1, j ? 0.011 : 0); return { p, c: j ? dark : mul(mc, 0.4), w: mw(p, 1) }; }, { wrap: true, inside: [0, 1.6, 0.01] });
-    M.grid(nu, 3, (i, j) => { const a = A(i), p = at(a, 0); return { p: [p[0] * (1 + 0.06 * (j === 1)), p[1] + [0.0, 0.012, 0.014][j], 0.01 + (p[2] - 0.01) * (1 + 0.06 * (j === 1))], c: mul(mc, j === 2 ? 0.5 : 1.05), w: { chest: 0.7, neck: 0.3 } }; }, { wrap: true, inside: [0, 1.5, 0.01] });
+    M.grid(nu, 3, (i, j) => { const a = A(i), p = at(a, 0); return { p: [p[0] * (1 + 0.02 * (j === 1)), p[1] + [0.0, 0.009, 0.01][j], 0.01 + (p[2] - 0.01) * (1 + 0.02 * (j === 1))], c: mul(mc, j === 2 ? 0.5 : 1.05), w: { chest: 0.7, neck: 0.3 } }; }, { wrap: true, inside: [0, 1.5, 0.01] });
     /* the clasp */
     const cl = at(0.0001, 0.12); M.box([0, cl[1] - 0.004, cl[2] - 0.004], [0.017, 0.011, 0.004], mul(trim, 1.15), { chest: 0.8, neck: 0.2 });
   }

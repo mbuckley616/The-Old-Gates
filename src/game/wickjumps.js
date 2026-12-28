@@ -5,6 +5,11 @@ import { setStage } from './quests.js';
 import { sit } from './sitters.js';
 import { goOn, turnNow } from './wick.js';
 
+/* the top of the tower at Greywatch: where you have come up, looking at whoever lies along its west wall (world/ninth.js: written out, for no land is there as this is read) */
+const ROOFTOP = { look: null, y: 172 }; { const c = Math.cos(0.3), s = Math.sin(0.3), at = (u, w) => [-310 + u * c + w * s, -332 - u * s + w * c], a = at(-0.95, -7.3), b = at(-2.86, -8.0); ROOFTOP.look = [a[0], a[1], Math.atan2(-(b[0] - a[0]), -(b[1] - a[1]))]; }
+/* (what the errand's own file does is asked for when a link opens: it is a file that comes late, game/late-all.js) */
+const went = () => { const a = (S.c.sit || {})['aoife:went']; if (!a) sit('aoife:went', 'mill'); };
+
 export const wickJumps = ({ seasoned, facing }) => {
   /* told some days since: six, and the rider has not come yet; or eight, for him */
   const after = (said, day = 3) => { seasoned(); S.w.day = 9; S.w.wick = { said, day, hour: 10, north: false }; sit('wat:asked'); setStage('till_theyre_back', 100); turnNow(); };
@@ -36,6 +41,21 @@ export const wickJumps = ({ seasoned, facing }) => {
       say: 'Talk to the rider, then to Wat beside him.', at: facing(363.4, 355.4, 366.5, 353.4), setup() { after('sell', 1); goOn(); } },
     'wick-rider-kept': { name: 'Hearthwick: a rider comes back, kept', what: 'A week after you told Wat to keep the horses. One of the riders has come back on foot, and is in the last stall with his mare. He says he will be off in the morning. He is there every day.', hour: 10.2, zone: 'deepwood',
       say: 'Talk to the rider in the last stall, and to Wat. Wait a day and talk to them again.', at: facing(365.9, 354.9, 369, 353.2), setup() { after('keep', 1); goOn(); } },
+    /* the rest of the town (Session 3962): one a person, and the lanterns */
+    'wick-sorcha': { name: 'Hearthwick: Sorcha and her tags', what: 'The front room of the inn at Hearthwick, in the morning. Sorcha, the inn’s girl, sits by a wall of hooks with a hatbox on her knee. Each hook has half a tag on it for something somebody has left behind. Ask about the one with no name: it starts a small quest. You have twenty gold for Oda, who sells what she knows.', hour: 10.2, zone: 'deepwood',
+      say: 'Talk to Sorcha, by the hooks. Then ask Oda who left number nine.', at: facing(342.6, 372.6, 345.6, 373.05), setup() { seasoned(); S.w.day = 1; S.c.gold = Math.max(S.c.gold, 20); sit('oda:met'); } },
+    'wick-child': { name: 'Hearthwick: who number nine is', what: 'The top of the ruined tower at Greywatch, over the outlaws’ yard. Somebody is lying along the wall with half a loaf. You have met Sorcha, who has a tag with no name, and Aoife the miller.', hour: 10.2, zone: 'deepwood',
+      say: 'Talk to whoever is lying by the wall. Ask what you should tell people.', at: ROOFTOP.look, y: ROOFTOP.y, setup() { seasoned(); S.w.day = 1; sit('sorcha:met'); sit('sorcha:nine'); sit('aoife:met'); sit('oda:met'); setStage('tag_nine', 10); } },
+    'wick-aoife': { name: 'Hearthwick: Aoife the miller', what: 'The mill on the brook, its wheel broken. Aoife, the miller, grinds by hand at the door, and shouts out of habit. You have been up the tower and met her eldest, who asked you not to say so. Tell her or not.', hour: 10.2, zone: 'deepwood',
+      say: 'Talk to Aoife, at the stone by the door.', at: facing(305.4, 422.2, 302, 422.8), setup() { seasoned(); S.w.day = 1; sit('sorcha:met'); sit('sorcha:nine'); sit('ninth:met'); sit('ninth:tag'); sit('ninth:mother'); give('half_tag_nine', 1, true); setStage('tag_nine', 30); } },
+    'wick-aoife-home': { name: 'Hearthwick: Aoife, and somebody home', what: 'The mill again, after you told Wat to sell and told Aoife where her eldest was. The wheel turns, and there is somebody in a floury apron on the bench by the wall, sewing up a sack.', hour: 10.2, zone: 'deepwood',
+      say: 'Talk to Aoife, then say something to her eldest.', at: facing(306.2, 425.2, 302, 426), setup() { after('sell'); for (const k of ['sorcha:met', 'sorcha:nine', 'ninth:met', 'ninth:tag', 'ninth:mother', 'aoife:met']) sit(k); S.c.quests.tag_nine = { s: 100, n: 0 }; sit('aoife:told', 7); went(); } },
+    'wick-hild': { name: 'Hearthwick: Hild the mason', what: 'The graveyard on the rise west of the brook, a week after you told Wat to sell. Hild, who cuts the stones, sits before one with nothing on it. Beside it another lies on its face in the grass: she cut a name for a man who then came back and read it.', hour: 10.2, zone: 'deepwood',
+      say: 'Talk to Hild, before the blank stone.', at: facing(237.6, 407.2, 238.6, 410.4), setup() { after('sell', 1); goOn(); } },
+    'wick-godric': { name: 'Hearthwick: Godric the trader', what: 'The trader’s counter on the road at Hearthwick, after you told Wat to sell. Godric has a coat over his arm and says all of it was honestly come by. Seven more hang on the stall by the market cross. There is a pair of boots on the counter.', hour: 10.2, zone: 'deepwood',
+      say: 'Talk to Godric. Ask whose boots those are.', at: facing(336.6, 393.9, 335.4, 397.4), setup() { after('sell'); } },
+    'wick-lanterns': { name: 'Hearthwick at dusk: a lantern for each', what: 'The road through Hearthwick at dusk, before the inn, after you told Wat to keep the horses. Nine lanterns are lit on the window sills along the road, four of them here. Each has a tag on it.', hour: 18.4, zone: 'deepwood',
+      say: 'Go up to a window and read the tag on its lantern.', at: facing(346.5, 388.5, 338, 377), setup() { after('keep'); } },
     /* Dunstan (Session 3940; world/dunstan.js): before the fire, on the way back from it, and after he has been told */
     'wick-smith': { name: 'Hearthwick: Dunstan the smith', what: 'The smithy on the road at Hearthwick, in the morning. Dunstan, whom Bram taught, is at the anvil. There is something on the bench beside him, and he covers it as you speak to him. Say you come from Ashenmoor, and ask what is under the cloth.', hour: 9.4, zone: 'deepwood',
       say: 'Talk to Dunstan, at the anvil.', at: facing(365.9, 393.9, 366.2, 397.6), setup() { seasoned(); S.w.day = 1; } },

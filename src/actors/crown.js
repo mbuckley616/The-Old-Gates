@@ -32,7 +32,7 @@
 // With no soldier afield `G.crown` is empty and every fight is what it was, to the letter: the two places that read
 // it (`targetOf`, `targets`) ask only whether it is empty. Rolls: a soldier's turns come off his own stream, by his
 // id and the day, as a foe's do. Every number is a first guess.
-import { G } from '../game/ctx.js';
+import { G, shown } from '../game/ctx.js';
 import { S } from '../game/state.js';
 import { Foe, MARK } from './foes.js';
 import { Ally } from './ally.js';
@@ -48,7 +48,7 @@ import { GRISE, at as griseAt } from '../world/portegrise.js';
 export const CROWN = { sight: 45, leash: 60, near: 115, far: 140, quiet: 2.5, mend: 0.05, pace: 1, hp: 46, power: 5.5, keep: 2.5, reach: 50, keepOn: 12 };
 /* the kinds a soldier goes for on sight. Anything else is fought once it is fighting somebody */
 const HOSTILE = new Set(['bandit', 'archer', 'chief', 'wolf', 'alpha', 'boar', 'dead', 'wraith', 'spider']);
-const hostile = (f, zone) => !f.dead && !f.gone && f.zone === zone && f.team === 'foe' && !f.k.prey && (f.ai === 'fight' || (HOSTILE.has(f.type) && f.ai !== 'flee'));
+const hostile = (f, zone) => !f.dead && shown(f) && f.zone === zone && f.team === 'foe' && !f.k.prey && (f.ai === 'fight' || (HOSTILE.has(f.type) && f.ai !== 'flee'));
 /* the day a soldier's fall is counted on: from six in the morning to the next */
 const morning = () => (S.w.day || 1) - ((G.sky ? G.sky.hour : S.w.hour || 12) < 6 ? 1 : 0);
 const idOf = (post, st) => 'crown:' + post.id + ':' + st.id + ':' + morning();

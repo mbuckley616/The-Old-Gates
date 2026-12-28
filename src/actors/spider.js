@@ -69,7 +69,7 @@ export const SPIDER_MOVES = { BITE, LEAP, WEB };
 /* Its row (actors/foes.js, `KINDS`). Fast, frail, and it hits hard: half again your sprint, a wolf's health, no armour
    and little footing. Its name is a plain draft */
 /* (very weak to arrows: an arrow does 1.8 times its harm to it, so two loosed at a tap kill it, as two blows of a sword do: game/weakness.js) */
-export const SPIDER = { arboreal: true /* it lives on the great trees: what keeps keepers and trunks apart leaves it be */, hp: 26, power: 13, posture: 26, staggerDur: 1.6, radius: 0.95, height: 1.5, nose: 1.15, mass: 1.5, walk: 1.7, run: 10.5, fight: 4.4, turn: 9, sight: 24, leash: 75, keep: 4.5, gap: [0.55, 1.15], moves: [], gold: [0, 0], loot: [], idle: 'stand', voice: 'stalker_hiss', cry: 'stalker_rattle', dies: 'stalker_shriek', name: 'Giant Spider' };
+export const SPIDER = { hid: (f) => f.ai !== 'fight' && (!f.sp || f.sp.state === 'perch') /* not shown till then: game/ctx.js, `shown` */, arboreal: true /* it lives on the great trees: what keeps keepers and trunks apart leaves it be */, hp: 26, power: 13, posture: 26, staggerDur: 1.6, radius: 0.95, height: 1.5, nose: 1.15, mass: 1.5, walk: 1.7, run: 10.5, fight: 4.4, turn: 9, sight: 24, leash: 75, keep: 4.5, gap: [0.55, 1.15], moves: [], gold: [0, 0], loot: [], idle: 'stand', voice: 'stalker_hiss', cry: 'stalker_rattle', dies: 'stalker_shriek', name: 'Giant Spider' };
 
 const roll = (f) => rng('sp:' + f.id + ':' + (++f.sp.n) + ':' + S.w.day);
 const groundAt = (f, x, z, y = 1e9) => Zones[f.zone].groundAt(x, z, y);
