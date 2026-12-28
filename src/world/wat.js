@@ -8,7 +8,7 @@
 //   the choice    is put to you once he has asked it (`ask`). One who left before that is asked from the beginning, so that nobody is offered an answer
 //                 that cannot be taken back without having heard what it is about.
 //   between       your answer and the day it is done he has nothing to say, and works: "You said sell" opens on "All gone by noon", which is not true yet.
-//   not yet       what the page has him say of the rider, the hay, the horse that gets out, Halfpay and Ashenmoor burned: `LATER`, one line each, false until the
+//   not yet       what the page has him say of the hay, the horse that gets out and Halfpay: `LATER`, one line each, false until the
 //                 job that needs it is built (the page's section 13). The words are here already.
 // Every place, hour and number is a first guess.
 import { G } from '../game/ctx.js';

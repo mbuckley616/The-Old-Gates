@@ -53,14 +53,14 @@ G.on('region', (id) => { const w = id === 'ironhaven' && row(); if (w && !w.nort
 export function dueDay() { const w = row(); if (!w) return 0; let d = w.day + 1; if (w.said === 'sell') while (dateOf(d).wd !== GUESTDAY) d++; return d; }
 function due() { const w = row(); if (!w) return 'before'; const d = dueDay(); return w.north || S.w.day > d || (S.w.day === d && hour() >= NOON) ? w.said : 'before'; }
 
-let now = null, of = null, last = null;
+let now = null, of = null, last = null, took = null;
 const set = () => { const was = now; now = due(); of = S.w; if (was !== now) G.emit('wicktown', now); return now; };
 export const town = () => (of !== S.w ? set() : now);
 /* made so at once, for a link that opens on it */
 export const turnNow = () => set();
 function tick() {
   if (!S.w || !G.started) return;
-  const h = S.w.day * 24 + hour(), leapt = last !== null && Math.abs(h - last) > 0.2; last = h; if (of !== S.w) { set(); return; }
+  const h = S.w.day * 24 + hour(), leapt = last !== null && Math.abs(h - last) > 0.2; last = h; if (took !== S.w) { took = S.w; set(); return; }   /* (a save taken up is not an hour gone by: it opens on the visit it was left on; Session 3940) */
   const w = row(); if (w && w.after && !w.seen && G.zone === 'deepwood' && G.player && [YARD, ROPE].some((q) => Math.hypot(G.player.pos.x - q[0], G.player.pos.z - q[1]) < HERE)) { w.seen = true; G.emit('wickseen'); }
   if (w && w.rider === 'come' && !w.met && G.zone === 'deepwood' && G.player && Math.hypot(G.player.pos.x - YARD[0], G.player.pos.z - YARD[1]) < HERE) w.met = true;
   if (due() === now && !next() && !nextRider()) return;

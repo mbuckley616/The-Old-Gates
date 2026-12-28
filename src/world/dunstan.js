@@ -136,7 +136,6 @@ const world = (v) => v.applyAxisAngle(UP, T.folk.yaw), _w = new THREE.Vector3(),
 const rests = () => (told() ? 'wall' : burnt() && sat('dunstan:met') ? 'bare' : sat('dunstan:met') ? 'cloth' : 'bare');
 function after(c) {
   const f = T.folk, vis = f.rig.root.visible && !(f.st && G.sky && inside()), n = Talk.id === 'dunstan' ? Talk.nid : null, e = G.t - T.since; f.rig.root.visible = vis; if (!vis || hour() < DAY[0] || hour() >= DAY[1]) f.mute = !n; if (!n) T.line = null;
-  if (near() > 40) { T.lies = rests(); T.still = false; T.cover = 0; }
   /* at the work */
   const busy = !!f.busy(), pose = n ? AT_LINE[n] : hush() ? empty : busy ? null : f.spotDoes, at = pose === strike || pose === stopped, hot = pose === heat, tools = vis && (at || hot);
   T.hammer.visible = T.old.visible = T.iron.visible = false;
@@ -165,6 +164,7 @@ function tick() {
     const q = P(...STAND); T.F = G.Zones.deepwood.groundAt(q[0], q[1], heightAt(q[0], q[1]) + 1.2); places(); build(); T.lies = rests();
     T.folk = sitting('dunstan', { x: q[0], z: q[1], zone: 'deepwood', name: 'Dunstan', title: 'Smith', where: () => { const w = where(); T.folk && (T.folk.spotDoes = w.does); return w; }, during, shown }); T.folk.after = after;
   }
+  if (near() > 40) { T.lies = rests(); T.still = false; T.cover = 0; }   /* out of sight of the bench */
   if (T.w !== S.w) { T.w = S.w; T.lies = rests(); T.still = false; T.cover = 0; T.folk.settle(); }
 }
 const step = Ride.sync; Ride.sync = function () { step.call(this); tick(); };
