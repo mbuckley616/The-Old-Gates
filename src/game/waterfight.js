@@ -30,7 +30,7 @@ import { clamp, damp, lerp, sat, angDelta } from '../core/util.js';
 const V3 = THREE.Vector3;
 /* `hit`: the seconds in which the point goes out. `stam` on the water, `breath` (seconds of it) under it. `lunge`: when, and how fast below and on top. `back`: how fast a blow that lands sets you back */
 export const WATER = {
-  quick: { dur: 0.86, hit: [0.34, 0.5], stam: 11, breath: 1, stop: 0.06, back: 0.9, next: 0.62 },
+  quick: { dur: 0.86, hit: [0.38, 0.54], stam: 11, breath: 1, stop: 0.06, back: 0.9, next: 0.62 },
   long: { dur: 1.5, hit: [0.7, 1.02], stam: 22, breath: 2.4, stop: 0.1, back: 1.4, next: 1.2, lunge: [0.56, 0.96, 6.4, 4.4] },
   cast: { dur: 0.84, loose: 0.36, next: 0.6 }, gather: { dur: 1.3, hold: 0.62, fill: 0.7, loose: 0.76, next: 1.1 },
   limp: { dur: 1.7, hold: 0.55, loose: 0.7, next: 1.5 },
@@ -141,7 +141,7 @@ export const WaterFight = {
     }
     if (d.hit) {
       const h0 = d.hit[0], h1 = d.hit[1]; if (t0 < h0 - 0.05 && t >= h0 - 0.05) { say(a.below ? 'thrust_under' : 'thrust_water', p.pos, a.kind === 'long' ? 1 : 0.8); if (a.below && a.kind === 'long') { p.anim.head(_a); bubbles(_a, 8); } }
-      if (t >= h0 && t0 <= h1) this.sweep(p, a, lerp(0.45, 1, sat((t - h0) / (h1 - h0) * 1.6)));
+      if (t >= h0 && t0 <= h1) this.sweep(p, a, lerp(0.4, 1, sat((t - h0) / (h1 - h0) * 1.6)));
     }
     if (t >= d.dur) this.end(p);
   },
@@ -195,8 +195,10 @@ export const WaterFight = {
     const w = this.view, a = this.act, on = !!a && a.kind !== 'burst'; w.k = clamp(w.k + (on ? dt / 0.12 : -dt / 0.22), 0, 1); if (!on) { w.u = damp(w.u, 0, 8, dt); w.back = damp(w.back, 0, 8, dt); w.def = null; return w.k > 0.001 ? w : null; }
     const d = a.def, h0 = d.hit ? d.hit[0] : d.loose || 0.3, h1 = d.hit ? d.hit[1] : h0 + 0.3, t = a.t, S = (x, y) => { const q = sat((t - x) / (y - x)); return q * q * (3 - 2 * q); };
     w.kind = a.kind; w.under = a.below; w.two = !!p.hand.two && !!p.weapon && !(p.shoots && !p.magic); w.dir.copy(this.dir); w.t = t; w.fired = a.fired; w.def = a.kind === 'limp' ? LIMP : d.hit ? d : READY;
-    w.back = S(0.02, h0 * 0.6) * (1 - S(h0 - 0.04, h0 + 0.05)); w.u = a.kind === 'limp' ? S(0.1, 0.5) : S(h0 - 0.06, lerp(h0, h1, 0.6)) * (1 - S(h1 + 0.1, d.dur)); return w;
+    w.back = S(0.02, h0 * 0.6) * (1 - S(h0 - 0.12, h0)); w.u = a.kind === 'limp' ? S(0.1, 0.5) : S(h0 - 0.13, lerp(h0, h1, 0.35)) * (1 - S(h1 + 0.1, d.dur)); return w;
   },
 };
 const LIMP = { shot: true, hit: [0.3, 0.5], loose: 0.7 }, READY = { hit: [0.3, 0.5] };
 G.waterfight = WaterFight;
+/* one of the fog's crew in the water (world/fogclimb.js, `water`): a blow that lands ends his reach and sets him back, as one does on a deck */
+G.on('hit', (att, f) => { if (att === G.player && f && (f.hands === 'swim' || f.hands === 'grope')) { f.hands = 'swim'; f.stun = Math.max(f.stun || 0, 1); const x = f.pos.x - att.pos.x, z = f.pos.z - att.pos.z, l = Math.hypot(x, z) || 1; f.vel.x += x / l * 2.4; f.vel.z += z / l * 2.4; } });

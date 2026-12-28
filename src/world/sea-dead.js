@@ -154,7 +154,7 @@ class Drowned {
     }
   }
   /* a stray put somewhere else, for a jump-in: up already, `deep` metres under the top (game/waterfightjumps.js; Session 3920) */
-  station(i, x, z, deep = 0) { const a = this.away || (this.away = []); while (a.length <= i) a.push(this.body(this.o.n + a.length, this.o.strays[a.length])); if (!i) a.forEach((q, j) => { fresh(q, this); q.home = [...this.o.strays[j]]; q.up = q.want = 0; }); /* (the first sends the rest back to their own places) */ const b = a[i]; fresh(b, this); b.home = [x, z]; b.x = x; b.z = z; b.up = 1; b.want = 1; b.deep = deep; b.rest = 1.5 + i; return b; }
+  station(i, x, z, deep = 0) { const a = this.away || (this.away = []); while (a.length <= i) a.push(this.body(this.o.n + a.length, this.o.strays[a.length])); if (!i) a.forEach((q, j) => { fresh(q, this); q.home = [...this.o.strays[j]]; q.up = q.want = 0; }); /* (the first sends the rest back to their own places) */ const b = a[i]; fresh(b, this); b.home = [x, z]; b.x = x; b.z = z; b.up = 1; b.want = 1; b.deep = deep; b.base = -1.35; b.y = b.base - deep; b.rest = 1.5 + i; return b; }
   /* those who stand on the straight way. Three bodies, each held in one shape and drawn wherever one of them is; what moves is the whole of it, on the water */
   bodies() {
     const N = 3, L = this.host = this.o.host.map(([x, z], i) => ({ x, z, hx: x, hz: z, up: 0, at: R(), ph: R() * 20, yaw: 0, m: i % N, low: R() * 0.3 })), e = { x: 0, y: 9, z: -9 }; this.hosts = [];
