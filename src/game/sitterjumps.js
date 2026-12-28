@@ -6,7 +6,7 @@ import { sit, told } from './sitters.js';
 
 export const sitterJumps = ({ blooded, facing, cornered }) => {
 /* beside Hodge at the ring fort (Session 3830; world/hodge.js): `how` far it has gone. The words are his to say, so what is set is what was done */
-const BY_HODGE = facing(-902.1, -316.7, -904.1, -314.7);
+const BY_HODGE = facing(-903.4, -317.8, -905.24, -316.1);
 const besideHodge = (how) => { blooded(); S.w.day = 1; setFlag('sitters', how === 'lying' ? 'lying' : true); for (let i = 0; i < 4; i++) S.w.dead['rath:' + i] = true; if (!how) return; sit('hodge:met'); setStage('post_is_late', 10); if (how === 'lying') return;
   setFlag('dorcas', 'had'); sit('hodge:woke'); sit('hodge:thanked'); learn('swift'); if (how === 'done') { sit('hodge:letter'); told('tower'); give('orla_letter', 1, true); setStage('post_is_late', 100); } };
 
