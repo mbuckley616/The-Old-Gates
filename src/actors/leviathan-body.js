@@ -237,7 +237,7 @@ export class Body {
     for (let i = 0; i < A.length; i++) this.bones[i].matrixWorld.copy(A[i]);
     this.head.set(0, 0.05, -0.8).applyMatrix4(A[JB.skull]); this.nose.set(0, -0.1, -1.65).applyMatrix4(A[JB.skull]); this.heart.copy(P[5]);
     const L = this.lamps.geometry, lp = L.attributes.position.array, lc = L.attributes.aCol.array, ls = L.attributes.aSize.array, lit = this.u.lit.value;
-    for (let k = 0; k < LAMPS; k++) { const j = 1.6 + k * 1.35, a = Math.floor(j), q = _a.lerpVectors(P[a], P[a + 1], j - a), h = k === 2 ? 1 : 0, w = 0.75 + 0.25 * Math.sin(s.t * 2.1 + k * 1.7); lp[k * 3] = q.x; lp[k * 3 + 1] = q.y - 0.08; lp[k * 3 + 2] = q.z; const e = lit * w * (h ? 0.62 : 0.2) * (1 - k * 0.07); lc[k * 4] = 0.16 * e; lc[k * 4 + 1] = 0.52 * e; lc[k * 4 + 2] = 1.15 * e; lc[k * 4 + 3] = 1; ls[k] = thick(j * STEP) * (h ? 3.0 : 2.3); }
+    for (let k = 0; k < LAMPS; k++) { const j = 1.6 + k * 1.35, a = Math.floor(j), q = _a.lerpVectors(P[a], P[a + 1], j - a), h = k === 2 ? 1 : 0, w = 0.75 + 0.25 * Math.sin(s.t * 2.1 + k * 1.7); lp[k * 3] = q.x; lp[k * 3 + 1] = q.y - 0.08; lp[k * 3 + 2] = q.z; const e = lit * w * (h ? 0.62 : 0.2) * (1 - k * 0.07) * (s.gone > 0 ? sat(((16 - j * STEP) / 17.7 - (s.gone * 1.24 - 0.12)) * 12) : 1);   /* (each goes out as the end comes to it: fx/unmake.js) */ lc[k * 4] = 0.16 * e; lc[k * 4 + 1] = 0.52 * e; lc[k * 4 + 2] = 1.15 * e; lc[k * 4 + 3] = 1; ls[k] = thick(j * STEP) * (h ? 3.0 : 2.3); }
     for (const k in L.attributes) L.attributes[k].needsUpdate = true;
   }
   dispose() { this.web.geometry.dispose(); this.web.material.dispose(); this.lamps.geometry.dispose(); this.lamps.material.dispose(); }
