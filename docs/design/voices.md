@@ -10,11 +10,11 @@ the man hurt and dying, shouts, the wolf, the boar, the wraith, the gulls and th
 **Not there at all:** any effort at a swing, a jump or a landing; a woman's voice in a fight; a greeting, a laugh or a sigh from one person.
 
 ## The three ways, for the whole game
-About 235 files either way: 60 for people in a fight and calling (two men, two women), 50 for talk (five voices, ten moods), 125 for creatures (25 kinds, five each).
+About 235 files either way, an estimate from the 18 made here: 60 for people in a fight and calling (two men, two women), 50 for talk (five voices, ten moods), 125 for creatures (25 kinds, five each).
 
 | way | files | size | for | against |
 |---|---|---|---|---|
-| recorded | 235 | 2.2 MB | real throats; the best by every measure taken here | four fifths can be had free and honestly; the rest must be found, or recorded by him |
+| recorded | 235 | 2.2 MB | real throats; the best by every measure taken here | most can be had free and honestly (four fifths, at a guess); the rest must be found, or recorded by him |
 | worked out in code, ahead | 235 | 2.2 MB | any creature, any mood, no two alike, nobody to credit | men and beasts come near; laughs and women do not yet |
 | his own voice | 16 to 40 | 0.1 to 0.3 MB | nobody else's game has it; every man, and slowed every ogre | one throat: not the women, the wolf or the bear |
 
