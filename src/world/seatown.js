@@ -10,6 +10,7 @@
 // and the stones, in to the ringers' floor, up a fallen beam and the last of the stair, and out beside the bell.
 //   What is under the water is drawn apart from what stands over it (`buildTown` gives both), because from the air water looks shallower than it is. Every size is a first guess.
 import { Mesher, SURF } from './kit.js';
+import { Lane } from './seatown-lane.js';   /* the street of tall houses, the way home (Session 3825) */
 import { WAY as CLIMB, buildSpire } from './seaspire.js';
 import { clamp, fbm, lerp, rng, smooth } from '../core/util.js';
 
@@ -230,7 +231,7 @@ function camp(up, low, Z) {
   for (const o of [-1, 1]) { A.box(cu - L.ledge + 0.9, t + 0.16, cv + o * 3.5, 0.5, 0.18, 0.45, 0x7a7466, SURF.plain, { stand: true }); A.draw((M) => { M.ink(IRON); M.box(cu - L.ledge - 0.03, t - 0.35, cv + o * L.rings, 0.05, 0.12, 0.12); for (let i = 0; i < 8; i++) { const q = i / 8 * 6.283; M.box(cu - L.ledge - 0.13, t - 0.55 + Math.cos(q) * 0.2, cv + o * L.rings + Math.sin(q) * 0.2, 0.035, 0.05, 0.05); } }); }
 }
 export function buildTown(M, Z) {
-  const R = rng('sea:town'), low = new Mesher(3818); ground(low); for (const h of HOUSES) house(low, Z, R, h); church(M, low, Z, R); airHouse(low, Z, R); customs(low, Z, R); rest(low, Z, R); camp(M, low, Z); M.m.identity(); low.m.identity();
+  const R = rng('sea:town'), low = new Mesher(3818); ground(low); for (const h of HOUSES) house(low, Z, R, h); church(M, low, Z, R); airHouse(low, Z, R); customs(low, Z, R); Lane.build({ Put, at, lowest, ends, roof }, low, Z); rest(low, Z, R); camp(M, low, Z); M.m.identity(); low.m.identity();
   SPOTS.low = low; return Math.hypot(CAMP.x, CAMP.z) + 18;   /* (as far as the flat rock) */
 }
 /* the way up for a check, down the slide and across: [u, v, height, by a jump]: from the steps in the water, by the porch, to the top */

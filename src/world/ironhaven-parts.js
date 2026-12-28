@@ -23,10 +23,9 @@ import { LAMPS } from './ironhaven-lamps.js';
 import { ALIVE } from './ironhaven-alive.js';
 import { ROOMS } from './ironhaven-rooms.js';
 import { HEATH } from './ironhaven-heath.js';
-import { SPIRE_PART } from './ironhaven-spire.js';   /* the drowned spire in the lake (Session 3809) */
 
 export const IRON_PARTS = [KIT, WALL, CAUSEWAY, KEEP, KINGSWAY, LOWTOWN, HAMMERS, GARRISON, OUTSIDE, SKYLINE,
-  GUARDS, FARMS, FOLK, LAMPS, ALIVE, ROOMS, HEATH, SPIRE_PART];
+  GUARDS, FARMS, FOLK, LAMPS, ALIVE, ROOMS, HEATH];
 IRON_PARTS.forEach(part);
 /* every piece's jump-ins as one table; a piece names its own ids, each beginning `ironhaven-` */
 export const ironJumps = (kit) => {
