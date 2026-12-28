@@ -50,7 +50,7 @@ function flame() {
     fragmentShader: 'varying float vV; varying float vS; void main(){ vec3 c = mix(vec3(1.5, 0.95, 0.42), vec3(1.1, 0.34, 0.06), smoothstep(0.15, 0.85, vV)); gl_FragColor = vec4(c * pow(max(vS, 0.0), 1.5) * (1.0 - smoothstep(0.6, 1.0, vV)) * smoothstep(0.0, 0.08, vV + 0.03), 1.0); }' }));
 }
 /* the sea breaking on the rock: a skirt round its shore that lies on the swell, white where a wave comes in and lace as it runs out */
-function surf(rings) {
+export function surf(rings) {
   const P = [], W = [], I = []; rings.forEach((shore, e) => { const n = shore.length, o = P.length / 3, k = e ? 0.5 : 1, R = [-2.6, 0, 3, 8, 16]; shore.forEach(([x, z, c, s], i) => { R.forEach((r, j) => { P.push(x + c * r * k, 0, z + s * r * k); W.push(j / (R.length - 1), c * 0.8 + s * 0.6); const a = o + i * R.length + j, b = o + ((i + 1) % n) * R.length + j; if (j < R.length - 1) I.push(a, b, a + 1, b, b + 1, a + 1); }); }); });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aOut', new THREE.Float32BufferAttribute(W, 2)); g.setIndex(I);
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...SWELL_U, uTime: U.uTime, noiseTex: U.noiseTex, uSkyColor: U.uSkyColor, uSunColor: U.uSunColor, uSunDir: U.uSunDir },
