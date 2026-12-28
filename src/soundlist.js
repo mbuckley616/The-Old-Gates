@@ -348,6 +348,7 @@ fe_gutter It burns low
 fe_die It dies`],
 ['Enemies', 0, 'The water horse (ice)', `
 ic_wake It wakes
+ic_rise It rises out of its pool
 ic_creak A joint creaks
 ic_hoof A hoof
 ic_gather@0.8 It gathers

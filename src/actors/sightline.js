@@ -7,7 +7,7 @@
 // tests, so only of what is about to be chosen, nearest first, never of everything there is.
 // `aimPoint(out)`: where the middle of the screen is; `aimFrom(p, from, out)`: the same for a shot that leaves `from`, which it may move back to the chest;
 // and `markFrom(p, from, f, out)`: where a shot at the locked `f` goes.
-import { G } from '../game/ctx.js';
+import { G, shown } from '../game/ctx.js';
 import { Zones } from '../world/collide.js';
 
 const V3 = THREE.Vector3, _c = new V3(), _h = new V3(), _q = new V3(), _d = new V3(), _v = new V3();
@@ -59,8 +59,8 @@ export function aimPoint(out) {
   const wall = (t) => Z.blocked(o.x + d.x * t, o.y + d.y * t, o.z + d.z * t, 0.04);
   for (let t = Math.hypot(o.x - p.pos.x, o.z - p.pos.z) + 0.7; t < SIGHT.most; t += step) {
     if (wall(t)) { let lo = t - step, hi = t; for (let i = 0; i < 5; i++) { const m = (lo + hi) / 2; if (wall(m)) hi = m; else lo = m; } at = hi; break; }
-    const f = near.find((q) => inside(q, t) || (heads.has(q) && t >= heads.get(q)[0])); if (!f) continue; if (heads.has(f)) { const [a, b] = heads.get(f); at = (a + b) / 2; Aim.on = f; break; }
-    let e = t; if (f.within) e = t + 0.2; else while (e < t + 3 && inside(f, e + step)) e += step; at = (t + e) / 2; Aim.on = f; break;
+    const f = near.find((q) => inside(q, t) || (heads.has(q) && t >= heads.get(q)[0])); if (!f) continue; if (heads.has(f)) { const [a, b] = heads.get(f); at = (a + b) / 2; Aim.on = shown(f) ? f : null; break; }
+    let e = t; if (f.within) e = t + 0.2; else while (e < t + 3 && inside(f, e + step)) e += step; at = (t + e) / 2; Aim.on = shown(f) ? f : null; break;
   }
   return out.set(o.x + d.x * at, o.y + d.y * at, o.z + d.z * at);
 }

@@ -1418,6 +1418,24 @@ try {
   });
   t.check('glowing metal hops one off it onto cool ground, burns one who stays and leaves a fifth, an enemy the same', ['ironhaven-hammers', 'ironhaven-furnace'].every((k) => { const r = heat[k]; return r.was && r.off && r.lost >= 5 && r.lost <= 12 && r.left === 0.2 && r.alive; }) && heat['ironhaven-hammers'].foe === '0.2,false', JSON.stringify(heat));
 
+  /* who has not shown itself is told of by nothing (`shown`, game/ctx.js), and the horse of ice is a pool till it is stepped in (world/ironhaven-vault-hunter.js; Session 3967; his note, 28 Dec 2026:
+     "showing it's difficult rating is a giveaway that there is a monster waiting there"). The first half keeps itself: any kind with a `hid` in these places is asked */
+  const hidden = await page.evaluate(async () => {
+    const was = G.noDraw, mini = G.hud.drawMini, out = { told: [], kinds: {} }; G.noDraw = true; G.hud.drawMini = () => {}; const { shown } = await import('/src/game/ctx.js'), N = await import('/src/world/ironhaven-vault-hunter.js'), p = G.player;
+    const face = (f, x, z) => { p.pos.set(x, f.pos.y + 0.05, z); p.vel.set(0, 0, 0); p.yaw = G.cam.yaw = Math.atan2(-(f.pos.x - x), -(f.pos.z - z)); }, tells = (f) => [G.grades.looked(f) && 'marks', p.pickTarget() === f && 'lock', p.assist(p.yaw, 6) === f && 'lean', G.boss === f && 'bar'].filter(Boolean);
+    for (const id of ['spider-nest', 'gargoyle', 'faolchu', 'colossus', 'coast-road-shadow', 'ironhaven-vault-deep']) { G.jump(id); G.run(3, 1 / 60); for (const f of G.foes) if (!f.dead && f.zone === G.zone && (f.hid || f.k.hid) && !shown(f) && !out.kinds[f.type + ':' + id]) { out.kinds[f.type + ':' + id] = 1; for (const [x, z] of [[0, 5], [5, 0], [0, -5], [-5, 0]]) { p.target = null; f.lookT = -9; face(f, f.pos.x + x, f.pos.z + z); out.told.push(...tells(f).map((t) => f.type + ' ' + t)); } } }
+    const come = (stop) => { G.jump('ironhaven-vault-deep'); G.run(20, 1 / 60); const f = N.boss(); for (let i = 0; i < 1500 && !stop(f); i++) { G.cam.yaw = Math.atan2(-(N.LAIR.x - p.pos.x), -(N.LAIR.z - p.pos.z)); G.hold('forward', true); G.step(1 / 60); } G.hold('forward', false); return f; }, ice = out.ice = {};
+    let f = come(() => N.h.form !== 'pool'); ice.trod = N.h.form === 'rise' && p.dist(f) > 3.5; const hp = p.hp, yaw = G.cam.yaw; let t = 0, seen = false, hurt = false; while (N.h.form === 'rise' && t < 6) { if (shown(f) || tells(f).length) seen = true; const h0 = f.hp; if (!f.iframe) hurt = true; G.step(1 / 60); if (f.hp !== h0) hurt = true; t += 1 / 60; }
+    ice.moment = t > 2 && t < 3.3; ice.quiet = !seen && !hurt && p.hp === hp && Math.abs(G.cam.yaw - yaw) < 0.02; G.run(20, 1 / 60); ice.fights = f.ai === 'fight' && shown(f) && !f.gone && !f.iframe && p.pickTarget() === f;
+    /* one who climbs out of its reach is let alone: it goes back to water, and its pool home; and whole again, however it was put back */
+    f.hp -= 60; p.hp = p.hpMax; for (let i = 0; i < 60 * 14 && N.h.form !== 'pool'; i++) { p.pos.set(7.2, -13, 25); p.vel.set(0, 0, 0); p.hp = p.hpMax; G.step(1 / 60); } G.run(120, 1 / 60); ice.back = N.h.form === 'pool' && f.gone && f.hp === f.hpMax && !shown(f);
+    f.reset(); ice.reset = N.h.form === 'pool' && f.gone && Math.hypot(f.pos.x - N.LAIR.x, f.pos.z - N.LAIR.z) < 0.1;
+    /* a blow struck into the pool from beside it wakes it */
+    f = come((q) => p.dist(q) < 3.4); ice.beside = N.h.form === 'pool'; for (let i = 0; i < 150 && N.h.form === 'pool'; i++) { p.yaw = G.cam.yaw = Math.atan2(-(N.LAIR.x - p.pos.x), -(N.LAIR.z - p.pos.z)); if (i % 30 === 0) G.tap('attack'); G.step(1 / 60); } ice.struck = N.h.form === 'rise';
+    G.noDraw = was; G.hud.drawMini = mini; return out;
+  });
+  t.check('an enemy that has not shown itself is told of by nothing: no marks, no lock, no lean of a swing, no bar; and the horse of ice is a pool until it is stepped in or struck, rises in under three seconds in which nobody is hurt, and is a pool again when it is left or put back', hidden.told.length === 0 && Object.keys(hidden.kinds).length >= 7 && Object.values(hidden.ice).every(Boolean), JSON.stringify(hidden));
+
   /* the drowned of the tower at sea (world/sea-dead.js, world/seatown-lane.js; Session 3825): its stone is asleep until they have gathered, and gives the skate once. They stand thick on the straight way to
      the ship; the way home is the street between the roofs. Kept up, it costs nothing, from the bridge's end to her deck, and then they never come again. The links of the lake's spire open it here */
   const spire = await page.evaluate(async () => {
