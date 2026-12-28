@@ -39,8 +39,9 @@ const cerr = console.error.bind(console);
 console.error = (...a) => { logErr(a.map((x) => (x && x.stack) || x).join(' ')); cerr(...a); };
 // put the player somewhere, facing somewhere
 G.go = (x, z, yaw) => { const p = G.player; p.pos.set(x, G.Zones[G.zone].open ? G.Land.heightAt(x, z) : G.Zones[G.zone].groundAt(x, z, 1e9), z); p.vel && p.vel.set(0, 0, 0); if (yaw !== undefined) { p.yaw = yaw; G.cam.yaw = yaw; } };
-// straight into a new game, past the title and the lines on black
-G.quick = (name = 'Wanderer') => { G.manual = true; G.testing = true; const b = document.querySelector('.pn-begin'); if (b && G.Panels && G.Panels.current === 'title') b.click(); else G.emit('newGame', name); G.run(4, 1 / 30); document.querySelector('.intro')?.click(); G.run(300, 1 / 30); return G.errs; };
+// straight into a new game, past the title and the lines on black. New Game is the first act (Session 3898); `G.quick('Wanderer', 'old')` begins
+// the road before it, which only a save made before then is still on: a check of that road's quests or of the old hall says so
+G.quick = (name = 'Wanderer', road) => { G.manual = true; G.testing = true; const b = document.querySelector('.pn-begin'); G.road = road; if (b && G.Panels && G.Panels.current === 'title') b.click(); else G.emit('newGame', name); G.road = undefined; G.run(4, 1 / 30); document.querySelector('.intro')?.click(); G.run(300, 1 / 30); return G.errs; };
 // a plain fighter for testing a foe: closes, strikes, rolls away from what it sees coming. Returns what happened.
 G.bot = (id, secs = 60, skill = 0.7, seed0 = 7 /* a fight measured many times is given a seed each time (Session 3643) */) => {
   const p = G.player, f = G.foes.find((x) => x.id === id), out = { hits: 0, rolls: 0, t: 0 }; if (!f) return 'no foe';

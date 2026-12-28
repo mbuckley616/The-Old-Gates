@@ -1,6 +1,7 @@
 // The errands of the four who sit by the old stones that are not Hodge's (Session 3830; docs/story/the-sitters-lines.md, its section 6: every line is the
 // page's). They are here, and not with the people, because a journal and a tracker must read a save that was made before its owner's region has come.
 //   `orla`   the world's flag for what became of her: nothing yet, 'soup' (you ate it and said nothing) or 'told' (you told her, and she went home)
+import { G } from './ctx.js';
 import { flag } from './state.js';
 import { stage, setStage } from './quests.js';
 import { sat, sitterQuest } from './sitters.js';
@@ -9,6 +10,10 @@ import { REGIONS } from '../world/regions.js';
 import { THINGS } from '../world/seachart.js';
 
 export const soup = () => flag('orla') === 'soup', home = () => flag('orla') === 'told';
+
+/* whether anybody can go out to her: in the first act there is no ship to be had, so an errand to her camp is not handed to one who could never do it (Session 3898).
+   The talk is the same, and she may still begin hers herself once somebody comes */
+export const seaway = () => !(G.act && G.act.on) || !!flag('ship');
 
 /* ---- Everyone's Out: Bartle's */
 MARKS.sitter_bartle = { x: -111.4, z: -465.4, zone: 'ironhaven', room: 'iron-pegs' };

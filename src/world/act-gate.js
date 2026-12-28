@@ -1,7 +1,7 @@
 /* global THREE */
 // The big gate barred, and what follows from it (Session 3710; docs/story/the-wind-gate.md, approved 24 Dec 2026; and his
-// word of 27 Dec: "the wind gate should be completed before the water one", so leave comes from the Herald, after the Crypt of Embers). On the first act's test links alone (game/act-one.js, `acting`): an ordinary
-// game has none of it. In here:
+// word of 27 Dec: "the wind gate should be completed before the water one", so leave comes from the Herald, after the Crypt of Embers). In the first act alone (game/act-one.js, `acting`): a world begun before New Game
+// was it (Session 3898), or an ordinary link's, has none of it. In here:
 //   the door        shut leaves and three bars across the slit of the North Door, until there is leave (`barred`, game/act-one.js)
 //   the Warden      Captain Ronan, who already has the title (world/layout.js) and the words (game/quests.js, `T.captain`): he stands
 //                   before the door and not at his fire. Thurstan's sealed paper shown him, he steps aside; or, struck three times, he fights,
