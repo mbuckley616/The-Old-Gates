@@ -13,6 +13,7 @@ import { Opening } from './opening.js';
 import './hares.js';   /* a giant hare to ride, on its test links (Session 3808) */
 import './harehunt.js';   /* and to run down at the ring fort, on links of its own (Session 3808) */
 import '../world/hodge.js';   /* and whose she is: Hodge, the first of the four by the old stones (Session 3830) */
+import '../world/orla.js';   /* Orla, out at sea before the drowned tower (Session 3830) */
 import './sitters-errands.js';   /* and the errands of the other three (Session 3830) */
 import { Ride } from './ride.js';   /* riding (Session 3517) */
 import { Sail } from './sail.js';   /* a ship to steer, on its test links (Session 3698) */
