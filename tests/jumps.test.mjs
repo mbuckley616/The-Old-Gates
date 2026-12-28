@@ -416,6 +416,17 @@ try {
     G.jump('bridge'); G.run(10, 1 / 30); G.noDraw = was; out.left = Z.floors.length - n0; out.gone = !G.foes.some((x) => x.type === 'colossus'); out.errs = G.errs.length - e0; return out;
   });
   t.check('the stone giant: on its jump-ins alone; its fist in the ground is run up to its back, where a sword finds its light; it throws off whoever stays, and leaves no floor behind', gnt.none && gnt.woke && gnt.move === 'sg_fist' && gnt.top > 3 && gnt.near && gnt.light > 8 && gnt.down && gnt.stone === 0.8 && !gnt.left && gnt.gone && !gnt.errs, JSON.stringify(gnt));
+  /* the thing in the ice (actors/icebound.js; Session 3840): on its links and nowhere else. By a wall an arm comes through it and leaves a hole; it is hurt while its
+     hand is fast, and more than when it is not; whoever strikes on as it pulls is thrown; it cannot be killed through the wall, but comes out; and nothing is left of it after */
+  const deep = await page.evaluate(async () => {
+    const was = G.noDraw, e0 = G.errs.length, { Break } = await import('/src/world/icebreak.js'), { ICE_U } = await import('/src/render/icewall.js'); G.noDraw = true; const sea = (x, z) => [x * 0.6 + z * 0.8, -x * 0.8 + z * 0.6], of = () => G.foes.find((f) => f.id === 'icebound:0');
+    G.jump('sea-ice-hall'); G.run(5, 1 / 30); const out = { none: !of() }; G.jump('sea-ice-fight'); G.run(5, 1 / 30); const f = of(), p = G.player, e = f && f.ib; out.made = !!f; if (!f) { G.noDraw = was; return out; }
+    G.go(...sea(-12, -31), 0); const go = (n, till) => { for (let i = 0; i < n * 60 && !till(); i++) { p.hp = p.hpMax; G.step(1 / 60); } }; go(14, () => e.blows.some((b) => b.k === 'wall' && b.down)); const b = e.blows[0]; out.k = b && b.k; if (!b) { G.noDraw = was; return out; } out.hole = Break.holes[b.i].open;
+    go(4, () => p.mode === 'move'); const L = f.anim.b.line[b.arm][7]; f.within(...sea(L.x, L.z).toSpliced(1, 0, L.y)); out.soft = f.armor; const [X, Z] = sea(b.H.x + 1.3, b.H.z + 0.6), [HX, HZ] = sea(b.H.x, b.H.z); G.go(X, Z, 0); const h0 = f.hp; let thrown = false; go(6, () => { G.cam.yaw = p.yaw = Math.atan2(-(HX - p.pos.x), -(HZ - p.pos.z)); if (!p.act && p.mode === 'move') G.tap('attack'); if (p.mode === 'down') thrown = true; return thrown || b.gone; }); out.hurt = Math.round(h0 - f.hp); out.thrown = thrown;
+    f.hp = 1; out.kept = f.hp > f.hpMax * 0.3; G.go(...sea(-6, 0), 0); go(30, () => e.stage === 3); out.whole = e.stage === 3 && e.body && Break.holes[7].open; f.hp = Math.min(f.hp, 50); out.may = f.hp === 50;
+    G.jump('sea-ice-hall'); G.run(5, 1 / 30); out.left = !of() && !Break.on && ICE_U.uFight.value === 0 && !G.boss; out.errs = G.errs.length - e0; G.noDraw = was; return out;
+  });
+  t.check('the thing in the ice: on its links alone; its arm comes through the wall and leaves a hole, is hurt while it is stuck, and throws whoever stays; it comes out whole at the end, and leaves nothing behind', deep.none && deep.made && deep.k === 'wall' && deep.hole && deep.soft < 0.35 && deep.hurt > 8 && deep.thrown && deep.kept && deep.whole && deep.may && deep.left && !deep.errs, JSON.stringify(deep));
 
   /* a wisp for each of the other gates (actors/gate-wisps.js; Session 3680): fetched by their two links and by nothing else;
      each does what it is for, and what a strong blow, a turned back or a raised guard is the answer to is so answered */

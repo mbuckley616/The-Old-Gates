@@ -8,6 +8,8 @@ import { G, say } from '../game/ctx.js';
 import { Zones } from './collide.js';
 import { SEA } from './sea.js';
 import { shelter } from './shelter.js';
+import { addPoint } from '../game/rest.js';
+import { lying } from './beds.js';
 import { under } from './under.js';
 import { perch } from '../render/perched.js';
 import { gloomMap } from '../render/gloom.js';
@@ -32,12 +34,14 @@ export const Ice = {
     if (this.made) return; this.made = true; this.group = new THREE.Group(); this.group.name = 'sea:ice'; this.group.rotation.y = TURN; root.add(this.group); this.job = this.work(); alsoInSpareTime(this.job); [Q.x, Q.z] = courseAt(G.S.w.day || 1, G.sky.hour);
     const c = out(CHEST.x, CHEST.z), n = Zones.sea.n; G.emit('built', 'sea', { chests: [{ id: 'sea:ice', zone: 'sea', x: c[0], z: c[1], y: floorOf(CHEST.x, CHEST.z), yaw: TURN - Math.PI / 2, reach: 2 }], spots: [] });
     this.chest = (G.chests || []).find((q) => q.def.id === 'sea:ice'); for (const l of Zones.sea.grid.values()) for (const it of l) if (it.id === n) this.box = it;
+    /* a place to lie down in the lee of it, by the way in, so that a death within does not cost the voyage again (Session 3840) */
+    { const b = out(CAMP.x, CAMP.z), sd = out(CAMP.x, CAMP.z + 1.25), h = out(-1, 0); addPoint('sea-ice', { region: 'sea', zone: 'sea', kind: 'bed', name: 'The Lee of the Ice', travel: false, cost: 0, at: () => ({ x: b[0], z: b[1] }), bed: () => lying(b, h, CAMP.y + 0.24, [sd[0], sd[1], CAMP.y]), wake: [sd[0], sd[1], TURN] }); const f = out(CAMP.x - 0.3, CAMP.z + 2.7); this.fire = { x: f[0], y: CAMP.y + 0.24, z: f[1], r: 0.55, zone: '' }; G.fx.fires.push(this.fire); }
     this.pin(false, true);
   },
   /* its shape is worked out in the time frames leave, and at once if somebody is near (`ready`) */
   *work() {
     yield* makeIce(); const m = this.mats = iceMaterials(), add = (g, mat, name, cast) => { const e = new THREE.Mesh(g, mat); e.name = name; e.castShadow = cast; e.receiveShadow = !cast; this.group.add(e); return e; };
-    this.shell = add(MADE.shell, m.shell, 'ice:shell', true); add(MADE.lip, m.shell, 'ice:lip', true); this.inside = add(MADE.inside, m.inside, 'ice:inside', false); this.group.add(offerings()); this.edge(); this.growlers();
+    this.shell = add(MADE.shell, m.shell, 'ice:shell', true); add(MADE.lip, m.shell, 'ice:lip', true); this.inside = add(MADE.inside, m.inside, 'ice:inside', false); this.group.add(offerings()); this.group.add(camp()); this.edge(); this.growlers();
     gloomMap({ zone: 'sea', x: 0, z: 0, hx: 58, hz: 58, dark: () => (this.pinned ? 0.38 : 0), mouth: out(-9, 46), ramp: [2, 26] }, (X, Z) => { const [x, z] = into(X, Z); if (z > 48) return null; for (let y = 47; y > 6; y -= 3) for (const [a, b] of [[0, 0], [1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]]) if (hollow(x + a, y, z + b) > 0) return y + 3; return null; });
     this.done = true; this.pin(this.pinned, true);
   },
@@ -71,6 +75,7 @@ export const Ice = {
     this.pin(on);
   },
   update(dt) {
+    if (this.fire) this.fire.zone = this.pinned && G.S.c.found && G.S.c.found['sea-ice'] ? 'sea' : '';
     if (this.chest) this.chest.group.visible = this.pinned && G.zone === 'sea'; if (!this.made || !this.done) return; const o = SEA.origin, p = G.player, e = G.camera.position, gx = Q.x - o[0], gz = Q.z - o[1], far = Math.hypot(e.x - gx, e.z - gz); this.group.position.set(gx, 0, gz); this.group.visible = far < 6500 && G.zone === 'sea'; this.inside.visible = far < 260; this.foam.visible = this.small.visible = far < 1500; if (!this.group.visible) return;
     { const [a, b] = into(e.x - gx, e.z - gz); _e.set(a, e.y, b); } const s = U.uSunDir.value, [sx, sz] = into(s.x, s.z); ICE_U.uSunL.value.set(sx, s.y, sz); lightIce(_e);
     const [px, pz] = into(p.pos.x - gx, p.pos.z - gz), inn = this.pinned && within(px, p.pos.y, pz); this.inn = inn;
@@ -94,6 +99,13 @@ export const Ice = {
 };
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _r = new THREE.Euler(), _s = new V3(), SEAS = () => G.Seas;
 const smallMat = () => lambert({ color: 0xffffff }, { key: 'ice:small', vpars: 'varying float vHi;', vmain: 'vHi = position.y;', fpars: 'varying float vHi;', fcolor: 'diffuseColor.rgb = mix(vec3(0.16, 0.46, 0.58), vec3(0.78, 0.86, 0.90), smoothstep(-0.12, 0.3, vHi));' });
+/* a bed of old sail between a boat's bottom boards and the ice, and a ring for a fire, which burns once you have slept there */
+const CAMP = { x: 2.2, z: 51.6, y: 1.9 };
+function camp() {
+  const M = new Mesher(3840), { x, z, y } = CAMP; M.ink(0x6d5a45, SURF.wood, 0.14); for (let i = 0; i < 6; i++) M.box(x - 1.15 + i * 0.46, y + 0.62, z - 1.05 + 0.04 * Math.sin(i * 4), 0.2, 0.66 + 0.08 * Math.sin(i * 7), 0.03, 0.03 * Math.sin(i * 3)); M.ink(0x55452f, SURF.wood, 0.1); M.box(x, y + 0.9, z - 0.99, 1.4, 0.05, 0.04); for (const e of [-1, 1]) M.box(x + e * 0.95, y + 0.05, z, 0.05, 0.05, 0.5); M.box(x, y + 0.1, z, 1.12, 0.03, 0.46);
+  M.ink(0x9a927c, SURF.cloth, 0.1); M.box(x, y + 0.17, z, 1.06, 0.05, 0.43); M.ink(0x4a4030, SURF.cloth, 0.1); M.box(x + 0.28, y + 0.235, z, 0.76, 0.035, 0.45); M.ink(0xb9b09a, SURF.cloth, 0.06); M.box(x - 0.84, y + 0.25, z, 0.17, 0.05, 0.3);
+  const fx = x - 0.3, fz = z + 2.7; M.ink(0x4c5358, SURF.stone, 0.1); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; M.box(fx + Math.cos(a) * 0.46, y + 0.06, fz + Math.sin(a) * 0.46, 0.12, 0.1, 0.09, a); } M.ink(0x2a1a10, SURF.wood, 0.1); for (let i = 0; i < 4; i++) M.box(fx, y + 0.08 + i * 0.03, fz, 0.34, 0.035, 0.04, i * 0.8); return M.mesh('ice:camp');
+}
 /* what somebody left at the end of the niche, before the thing in the wall: a row of small bowls, frozen over, one a little less than the one before; and in the last of them heather, in flower, with no frost on it */
 function offerings() {
   const M = new Mesher(3819), CLAY = 0x6b4630, FROST = 0xc9d8e0;

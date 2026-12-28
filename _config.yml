@@ -1,0 +1,8 @@
+# What GitHub Pages leaves out of the site it serves (Session 3844). Nothing here is deleted: it is all in the repository still.
+# A site may hold 1 GB. With the old game's prototypes in it ours was 1.45 GB, and on 28 Dec 2026 its deployment timed out twice.
+# Pictures on the control room and in issues are linked raw from the repository, never from the site, so they are not touched by this.
+# A list here takes the place of the builder's own, so node_modules is named again.
+exclude:
+  - docs/prototypes
+  - docs/critic
+  - node_modules

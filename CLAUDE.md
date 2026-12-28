@@ -803,6 +803,8 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
 - One run of `automerge` hung in its checkout holds every merge behind it (one runs at a time and none is cancelled): an hour lost, 27 Dec 2026. After ten minutes it is a question for
   Michael, not something to cancel unasked. And a helper's own *mark it ready* is often refused by its permissions: whoever runs the round marks ready.
 - Two branches that each pass a count can fail it together (338 of 340 files a start may wait for, twice): a count is measured on the trial of all that wait to land, not on each.
+- The site may hold 1 GB and was 1.45 GB: its deployment waited ten minutes and gave up, twice, with ten landings behind it (28 Dec 2026). `_config.yml` names what the site leaves out (the old game's `docs/prototypes` and `docs/critic`;
+  Session 3844). A deployment that stays *in progress* for more than three minutes is a size to look at: `gh api …/actions/artifacts?name=github-pages` says it.
 - A page left drawing holds the next `page.goto` on GitHub's machines for a minute or more: `budget` was red on eight pull requests in a day for it (Session 3804). Stop the drawing, or close the
   page, before a suite opens another.
 
