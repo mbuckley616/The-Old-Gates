@@ -784,7 +784,7 @@ export class HumanAnim {
     /* held by a grip behind the boss: its middle is before the fist, far enough off that the fist does not come through */
     sh.position.set(0, -0.3, 0).addScaledVector(_p.set(1, 0, 0).applyQuaternion(sh.quaternion), 0.09);
     /* climbing, it is slung on the back (Session 3905) */
-    if (this.stow > 0) { const e = smooth(0, 1, this.stow); this.b.foreL.worldToLocal(_p.set(0, 0.0, 0.24).applyMatrix4(this.b.chest.matrixWorld)); sh.position.lerp(_p, e); sh.quaternion.slerp(_q.copy(_qi).multiply(_qc).multiply(_qa.setFromAxisAngle(_y.set(0, 1, 0), -Math.PI / 2)), e); }
+    const slung = Math.max(this.stow, this.sling || 0) /* (`sling`: both hands are at some work; world/hull.js, Session 3973) */; if (slung > 0) { const e = smooth(0, 1, slung); this.b.foreL.worldToLocal(_p.set(0, 0.0, 0.24).applyMatrix4(this.b.chest.matrixWorld)); sh.position.lerp(_p, e); sh.quaternion.slerp(_q.copy(_qi).multiply(_qc).multiply(_qa.setFromAxisAngle(_y.set(0, 1, 0), -Math.PI / 2)), e); }
     /* seated at a rest it is laid by, flat on the ground at the left hand, its face up (Session 3872: it stood on the sitter's shin, and lay over a sleeper's face); abed it is put away */
     const r = s.rest, by = r ? r.kind === 'lie' ? 1 : smooth(0.25, 0.8, r.k) : 0; sh.visible = !(r && r.kind === 'lie');
     if (by > 0 && sh.visible) { this.b.foreL.worldToLocal(_p.set(-0.78, 0.09, 0.12).applyMatrix4(this.rig.root.matrixWorld)); sh.position.lerp(_p, by); _q.setFromAxisAngle(_y.set(0, 0, 1), Math.PI / 2); sh.quaternion.slerp(_qi.multiply(_qr).multiply(_q), by); }
