@@ -43,7 +43,8 @@ function bodyOf(f) {
   });
   made.set(f, q); return q;
 }
-const shown = (o) => { for (let q = o; q; q = q.parent) if (!q.visible && q.isMesh) return false; return true; };
+/* is this mesh one that is drawn now? (the water-horse is two bodies, and one of them is put away; a body has more than one for near and far) */
+const shown = (o, root) => { for (let q = o; q && q !== root; q = q.parent) if (!q.visible) return false; return true; };
 
 /* a line through a box in a bone's space: how far along it goes in, or -1; `o` and `d` (a unit) in the world, `far` metres of it */
 function through(b, o, d, far, pad) {
@@ -61,8 +62,8 @@ export const Heads = {
     if (f.lv) { const h = f.lv.body.head, r = 1, t = _q.subVectors(h, o).dot(d), l2 = _q.lengthSq() - t * t; if (l2 > r * r || t < -r || t > far + r) return -1; const e = Math.sqrt(r * r - l2); this.out = t + e; return Math.max(0, t - e); }
     const B = bodyOf(f); if (!B || !B.heads.length) return -1;
     if (B.at !== G.t || G.noDraw) { B.at = G.t; B.root.updateMatrixWorld(true); }
-    let at = -1; for (const b of B.heads) { if (!shown(b.mesh)) continue; const t = through(b, o, d, far, FIND.pad); if (t >= 0 && (at < 0 || t < at)) { at = t; this.out = through.out; } }
-    if (at < 0) return -1; for (const b of B.trunk) { if (!shown(b.mesh)) continue; const t = through(b, o, d, far, 0); if (t >= 0 && t < at) return -1; } return at;
+    let at = -1; for (const b of B.heads) { if (!shown(b.mesh, B.root)) continue; const t = through(b, o, d, far, FIND.pad); if (t >= 0 && (at < 0 || t < at)) { at = t; this.out = through.out; } }
+    if (at < 0) return -1; for (const b of B.trunk) { if (!shown(b.mesh, B.root)) continue; const t = through(b, o, d, far, 0); if (t >= 0 && t < at) return -1; } return at;
   },
   /* a shot at `p` going by `v`, `h` seconds since it was last looked at: has it met the head of `f`? `inside`: it has met the body already, and is followed on into it. `out` is where */
   met(f, p, v, h, inside, out) {

@@ -7,7 +7,7 @@ import { steel } from '../game/grades.js';
 import { hold } from './weakfield.js';
 
 /* where you stand, and the four: x and z. `walks`: metres to each side of its place, and metres a second */
-export const HEADS = { from: [600, 604], near: [598.5, 594], wolf: [605, 589], steel: [593, 584], far: [601, 576], walks: [5, 1.5] };
+export const HEADS = { from: [600, 604], near: [598.5, 594], wolf: [605, 589], steel: [593, 584], far: [601, 581], walks: [4, 1] };
 const one = (n, kind, more) => { GUESTS['head:' + n] = { k: KINDS[kind], flag: 'head_field', row: () => ({ id: 'head:' + n, kind, x: HEADS[n][0], z: HEADS[n][1], yaw: Math.PI, grade: 2, hp: 400, stay: true, sight: 0, ...(more && more()) }) }; };
 one('near', 'bandit', () => ({ weapon: 'sword', shield: false })); one('wolf', 'wolf'); one('steel', 'bandit', () => ({ look: steel({ id: 'head:steel' }), weapon: 'sword', shield: false })); one('far', 'bandit', () => ({ weapon: 'axe', shield: false }));
 
