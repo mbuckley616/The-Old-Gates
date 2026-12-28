@@ -12,6 +12,7 @@ const _v3640 = new THREE.Vector3();
 import { WARD, spendWard, warmth as warmth3640, ITEMS as ITEMS3640, S as S3640, count as count3688 } from '../game/state.js';   /* what a warm cloak does (Session 3640) */
 const _air = new THREE.Vector3();
 import { MOVES, HANDS, BREATH, HELD, AIR } from '../game/moves.js';
+import { seen, Hold, Aim, aimPoint } from './sightline.js';   /* what can be seen, and what the view is on (Session 3896) */
 import { Zones } from '../world/collide.js';
 import { waterAt } from '../world/land.js';
 import { U } from '../render/shared.js';   /* `uNear`, a body close against the lens (Session 3665) */
@@ -235,28 +236,33 @@ export class Player extends Actor {
   /* how far off an enemy may be locked. One who shoots stands further off than one who strikes (and a drawn shot goes only where it is locked or where the hand points it), and what
      flies off down a hall and comes back (`farLock`: the Sky Leviathan) could not be locked again until it was nearly on you (Session 3884). A blade's is as it was */
   get shoots() { const m = this.hand && MOVES[this.hand.quick]; return !!(m && m.shot); }
+  get magic() { const m = this.hand && MOVES[this.hand.quick]; return !!(m && m.word); }
   lockReach(o) { return !this.shoots ? 26 : o.farLock ? Math.min(o.farLock, 60) : 32; }
   pickTarget() {
-    const cy = G.cam.yaw, fx = -Math.sin(cy), fz = -Math.cos(cy); let best = null, bs = 1e9;
+    const cy = G.cam.yaw, fx = -Math.sin(cy), fz = -Math.cos(cy), can = [];
     for (const o of G.foes) {
       if (o.dead || o.zone !== this.zone) continue;
       const dx = o.pos.x - this.pos.x, dz = o.pos.z - this.pos.z, d = Math.hypot(dx, dz); if (d > this.lockReach(o) || d < 0.01) continue;
       const dot = (dx * fx + dz * fz) / d; if (dot < 0.2) continue;
-      const s = d * (1.6 - dot); if (s < bs) { bs = s; best = o; }
+      can.push([d * (1.6 - dot), o]);
     }
-    return best;
+    return this.inSight(can);
   }
+  /* of what might be chosen ([how near, body] each), the best that can be seen: never through the ground or a wall (actors/sightline.js; Session 3896) */
+  inSight(can) { can.sort((a, b) => a[0] - b[0]); for (const [, o] of can) if (seen(this, o)) return o; return null; }
   // the nearest foe roughly where a blow is aimed, to lean a free swing toward
   assist(yaw, reach = 3.4) {
-    let best = null, bs = 1e9;
+    const can = [];
     for (const o of G.foes) {
       if (o.dead || o.zone !== this.zone) continue;
       const d = this.dist(o); if (d > reach + o.radius) continue;
       const da = Math.abs(angDelta(yaw, this.yawTo(o))); if (da > 1.05) continue;
-      const s = d + da * 2; if (s < bs) { bs = s; best = o; }
+      can.push([d + da * 2, o]);
     }
-    return best;
+    return this.inSight(can);
   }
+  /* the body the middle of the screen is on, or the one that is locked, if it is as near as that */
+  pointed(reach) { if (!this.target) aimPoint(_a); const o = this.target || Aim.on; return o && !o.dead && this.dist(o) <= reach + o.radius ? o : null; }
   attack(name, wantYaw, has) {
     const def = MOVES[name], tires = this.tires(def); if (this.stam < 4 && (tires || (this.basics && def.word && !def.drawn && !def.crit))) { G.emit('nostam'); return false; }
     /* a cast is paid for as it leaves the staff (game/play.js): with too little in the pool the word does not answer */
@@ -264,11 +270,11 @@ export class Player extends Actor {
     else if (def.shot && this.ammo && this.ammo() < 1) { G.emit('noammo'); return false; }
     if (tires) this.spend(tires * (this.stamMod ? this.stamMod(def) : 1)); else if (this.basics && def.word && !def.drawn && !def.crit) this.spend(this.basics.stam); this.armed = true; this.combatT = G.t; this.block = false;
     const a = this.startMove(def); this.mode = 'attack'; a.kept = this.atkHeld > 0;
-    const t = this.target || this.assist(has ? wantYaw : this.yaw);
+    const t = this.target || (def.word ? null : this.assist(has ? wantYaw : this.yaw));
     a.aim = t; a.aimYaw = has ? wantYaw : this.yaw;
     /* a shot goes the camera's way: at the locked foe, or for a snap at the nearest before it. A drawn one with no lock
-       is aimed by hand, at whatever the mark is on */
-    if (def.shot) { a.aim = this.target || (def.drawn ? null : this.assist(G.cam.yaw, 30)); a.aimYaw = G.cam.yaw; if (def.drawn) say(def.word ? 'gather' : 'bow_draw', this.pos, 0.7); }
+       is aimed by hand, at whatever the mark is on; and so is all that a staff or a wand looses, quick or held (his note, 28 Dec 2026; Session 3896) */
+    if (def.shot) { a.mark = this.target; a.aim = this.target || (def.drawn || def.word ? null : this.assist(G.cam.yaw, 30)); a.aimYaw = G.cam.yaw; if (def.drawn) say(def.word ? 'gather' : 'bow_draw', this.pos, 0.7); }
     if (t && def.lunge) a.lungeK = this.stepK(t, def);
     return true;
   }
@@ -340,6 +346,7 @@ export class Player extends Actor {
     const cy = G.cam.yaw, sn = Math.sin(cy), cs = Math.cos(cy);
     const wx = has ? -sn * mv[1] + cs * mv[0] : 0, wz = has ? -cs * mv[1] - sn * mv[0] : 0, wantYaw = has ? Math.atan2(-wx, -wz) : this.yaw;
     if (this.target && (this.target.dead || this.target.zone !== this.zone || this.dist(this.target) > (this.target.farLock || 34) /* (`farLock`: what goes off down a hall and comes back is not let go of; actors/leviathan.js) */)) { const o = this.target.dead ? (G.lock ? G.lock.after(this) /* whoever is in the fight and in sight (actors/lockon.js; Session 3857) */ : this.pickTarget()) : null; this.target = o; }
+    if (this.target && Hold.lost(this, dt)) this.target = null;   /* out of sight too long (Session 3896) */
     const tgt = this.target;
     if (ctl && I.pressed('lock')) { this.target = tgt ? null : this.pickTarget(); if (this.target) { this.armed = true; this.combatT = G.t; say('ui_tick'); } }
     if (ctl && I.pressed('walk')) this.walk = !this.walk;
@@ -464,9 +471,10 @@ export class Player extends Actor {
         else if (this.grounded && I.buffered('heavy', 0.2)) this.attack(h.held, wantYaw, has); /* asked in this order: `buffered` takes the press it finds */
         else if (this.aloft(afloat) && (I.buffered('attack', 0.2) || I.buffered('heavy', 0.2))) this.airStrike(wantYaw, has);
         else if (I.buffered('attack', 0.2)) {
-          const st = this.assist(has ? wantYaw : this.yaw, 2.6);
+          /* (a staff's and a wand's goes where the view points, as all their shots do: at what is locked, or what the middle of the screen is on; Session 3896) */
+          const st = this.magic ? this.pointed(2.6) : this.assist(has ? wantYaw : this.yaw, 2.6);
           /* the answer: once at a foe whose footing is broken, and once at one whose blow has just been turned (actor.js, OPEN) */
-          if (st && (st.mode === 'stagger' || G.t < st.openT) && !st.riposted) { st.riposted = this.attack(h.answer, this.yawTo(st), true); if (st.riposted) { const a = this.act; a.aim = st; st.openT = -9; /* at a foe that stands no higher than your chest, a wolf, the answer is made low (`low`, moves.js): all but the axe's passed over its back */ if (a.def.low && st.height < LOW) a.keys = a.def.low; /* marked for the eye and the ear: the foe stays open to the eye until it lands */ a.answer = true; st.reelT = Math.max(st.reelT, G.t + (a.def.hit ? a.def.hit[1] : a.def.loose || 0.3) + 0.12); say('riposte', this.pos); } }
+          if (st && (st.mode === 'stagger' || G.t < st.openT) && !st.riposted) { st.riposted = this.attack(h.answer, this.yawTo(st), true); if (st.riposted) { const a = this.act; if (!a.def.word) a.aim = st; st.openT = -9; /* at a foe that stands no higher than your chest, a wolf, the answer is made low (`low`, moves.js): all but the axe's passed over its back */ if (a.def.low && st.height < LOW) a.keys = a.def.low; /* marked for the eye and the ear: the foe stays open to the eye until it lands */ a.answer = true; st.reelT = Math.max(st.reelT, G.t + (a.def.hit ? a.def.hit[1] : a.def.loose || 0.3) + 0.12); say('riposte', this.pos); } }
           else this.attack(sprint && Math.hypot(this.vel.x, this.vel.z) > 6 ? h.moving : h.quick, wantYaw, has);
         }
         else if (I.pressed('flask') && this.grounded) this.drink();
@@ -496,6 +504,7 @@ export class Player extends Actor {
       if (turn && !a.short && !this.canBegin(MOVES[h.held])) { a.short = true; G.emit(MOVES[h.held].word ? 'nomp' : 'nostam'); }
       if (turn && !a.short) { this.stam += d.stam; this.attack(h.held, wantYaw, has); this.act.t = 0.1; }
       else {
+        if (d.shot && !a.fired && a.mark !== this.target) a.aim = a.mark = this.target;   /* a lock taken or let go with the shot not yet gone (Session 3896) */
         if (d.shot && !a.fired && !(a.aim && !a.aim.dead)) a.aimYaw = G.cam.yaw;
         if (a.t < (d.hit ? d.hit[0] : d.fire || d.loose || 0)) { const ay = a.aim && !a.aim.dead ? this.yawTo(a.aim) : has && d.hit ? wantYaw : a.aimYaw; if (ay === +ay) this.yaw = dampAngle(this.yaw, ay, 15, dt); }
         /* the step is measured as it begins, and not when the blow did. A slow blow steps a quarter of a second after it

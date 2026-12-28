@@ -13,7 +13,7 @@ import { G, say } from '../game/ctx.js';
 import { stage, setStage, Talk } from '../game/quests.js';
 import { S, setFlag } from '../game/state.js';
 import { sat, sit, sitter } from '../game/sitters.js';
-import { home, soup } from '../game/sitters-errands.js';
+import { home, seaway, soup } from '../game/sitters-errands.js';
 import { WEN } from '../game/sitters-words.js';
 import { LINE_MOOD } from '../game/talkmood.js';
 import { LOOKS, SCALE } from '../actors/folk.js';
@@ -41,7 +41,7 @@ export const Wen = sitter('wen', { words: WEN, when: {
   'you have met her': () => !!sat('wen:met'), 'you have never met her': () => !sat('wen:met'),
 }, does: {
   first: () => sit('wen:met'),
-  go: () => { sit('wen:asked'); if (!stage(Q)) setStage(Q, 10); },
+  go: () => { sit('wen:asked'); if (!stage(Q) && seaway()) setStage(Q, 10); },
   gone: () => { sit('wen:over'); if (stage(Q) === 40) setStage(Q, 100); },
   lodger: () => { if (!T.went) T.went = G.t; },
   boots: () => { sit('wen:over'); if (stage(Q) === 40) setStage(Q, 100); },
