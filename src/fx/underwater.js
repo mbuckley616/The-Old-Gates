@@ -122,7 +122,7 @@ export const Under = {
     const d = sat(-c.y / 20), k = 0.05 + 0.95 * day, m = this.murk; m.setRGB(lerp(0.03, 0.012, d) * k, lerp(0.215, 0.115, d) * k, lerp(0.2, 0.128, d) * k);
     /* the open sea's: bluer, clearer, and gone to nothing by forty metres down */
     const O = sea ? this.deep : 0; if (O > 0) { const h = sat(-c.y / 26), g = Math.exp(-Math.max(0, -c.y) / 13); m.setRGB(lerp(m.r, 0.010 * g * k, O), lerp(m.g, (0.105 * g + 0.0012) * k, O), lerp(m.b, (0.165 * g + 0.004) * k, O)); void h; }
-    this.dens.value = lerp(0.044, 0.034, O); this.mat.uniforms.uDeep.value = O; U.uFogColor.value.copy(m); U.uFogSun.value.copy(m).multiplyScalar(1.5); U.uFogDensity.value = this.dens.value; U.uFogHeight.value.set(0, 1e-5); U.uFogFlat.value = 1; U.uWet.value = 0;
+    this.dens.value = lerp(0.044, 0.034, O); this.mat.uniforms.uDeep.value = O; if (sea) U.uMurk.value.w = 0; /* (the bank of fog lies on the water, and not in it: what floats is black from under. Session 3904) */ U.uFogColor.value.copy(m); U.uFogSun.value.copy(m).multiplyScalar(1.5); U.uFogDensity.value = this.dens.value; U.uFogHeight.value.set(0, 1e-5); U.uFogFlat.value = 1; U.uWet.value = 0;
     G.renderer.setClearColor(m, 1); G.sky.sun.intensity *= lerp(0.85, 0.42, d); G.sky.hemi.intensity *= lerp(0.95, 0.72, d); G.sky.hemi.color.lerp(_c.setRGB(0.35, 0.95, 0.9), 0.55);
     this.skin.position.set(c.x, sea ? D.top(c) : 0, c.z); const near = this.motes.material.uniforms; near.uEye.value.copy(c); near.uCol.value.setRGB(0.4, 0.62, 0.55).multiplyScalar(0.1 + 0.6 * k); this.bub.material.uniforms.uCol.value.setRGB(0.55, 0.85, 0.85).multiplyScalar(0.15 + 0.85 * k);
     const size = G.post.rt; near.uScale.value = (size ? size.height : 600) / (2 * Math.tan(cam.fov * Math.PI / 360));

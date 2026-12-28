@@ -43,6 +43,9 @@ const stroke = (f, dt) => { const L = f.look || (f.look = { ph: 0, k: 0, up: 0, 
 const drips = (f, dt) => { f.dripT = (f.dripT || 0) - dt; if (f.dripT <= 0 || G.noDraw || !G.fx) return; const k = f.dripT / SEA.wet; if (Math.random() > dt * 60 * k) return; G.fx.soft.emit(f.pos.x + (Math.random() - 0.5) * 0.5, f.pos.y + 0.4 + Math.random() * 1.1, f.pos.z + (Math.random() - 0.5) * 0.5, 0, -0.4, 0, 0.5, 0.022 + Math.random() * 0.03, 0.74, 0.8, 0.84, 0.6, 9.8, 0.2, 0); };
 const splash = (f, k = 1) => { say('step_water', f.pos, 0.9 * k); if (G.noDraw || !G.fx) return; G.fx.wy = 0; G.fx.ripple(f.pos.x, f.pos.z, 1.2 * k, 18); for (let i = 0; i < 26 * k; i++) { const a = Math.random() * 6.283, o = 0.4 + Math.random() * 1.1; G.fx.soft.emit(f.pos.x + Math.cos(a) * 0.3, 0.05, f.pos.z + Math.sin(a) * 0.3, Math.cos(a) * o, 1 + Math.random() * 2.2, Math.sin(a) * o, 0.6 + Math.random() * 0.4, 0.05 + Math.random() * 0.09, 0.8, 0.86, 0.88, 0.5, 9, 0.5, 0.2); } };
 
+/* how far off the rail's line he hangs at the height he is at: her side falls in toward the water, and he keeps to it */
+function off(f, w) { const P = f.on; if (!P || !P.inset) return 0.5 + SEA.out; const l = P.deck.local(_b.set(w.x, f.pos.y + 0.9, w.z), _b), z = l.z, y = l.y, l2 = P.deck.local(_a.set(w.x + w.dx, f.pos.y + 0.9, w.z + w.dz), _a); return 0.5 + SEA.out - P.inset(z, y) * Math.min(1, Math.abs(l2.x - l.x)); }
+
 /* the place on a ship's side to come up at: open water under it, near you, and not where another is climbing */
 export function side(P, q, men, R) { const l = rails(P, q, true, 20).filter((r) => !men.some((m) => m.way && m.hands !== 'sink' && Math.hypot(m.way.x - r.x, m.way.z - r.z) < 1.6)); return l.length ? l[Math.min(l.length - 1, Math.floor(R() * Math.min(l.length, 4)))] : null; }
 /* toward a place, under the water, going round what lies there */
@@ -80,10 +83,10 @@ export function water(f, dt, p, men, P, R) {
       /* you are out of it: to the side of whatever you stand on, and up */
       if (!f.way || f.wayP !== P) { f.wayT = (f.wayT || 0) - dt; if (f.wayT <= 0 && P) { f.wayT = 1.2; f.way = side(P, p.pos, men, R); f.wayP = P; } if (!f.way) { go(f, f.pos.x + Math.sin(G.t * 0.3 + (f.slotN || 0)) * 2, -2.6, f.pos.z + Math.cos(G.t * 0.3) * 2, 0.6, dt); swam(f, dt); return; } }
       const w = f.way, o = 0.5 + SEA.out, fx = w.x + w.dx * o, fz = w.z + w.dz * o, h = Math.hypot(fx - f.pos.x, fz - f.pos.z); go(f, fx, h > 2.5 ? -2.4 : -1.35, fz, SEA.home, dt); swam(f, dt);
-      if (h < 0.35 && f.pos.y > -1.9) { f.hands = 'climb'; f.on = P; f.homeDeck = null; f.up = 0; f.y0 = f.pos.y; f.top = w.y + 0.86 - 1.34; f.hhp = f.hp; f.dripT = SEA.wet; splash(f, 0.8); say('fog_rise', f.pos, 1); } return;
+      if (h < 0.35 && f.pos.y > -1.9) { f.hands = 'climb'; f.off = undefined; f.on = P; f.homeDeck = null; f.up = 0; f.y0 = f.pos.y; f.top = w.y + 0.86 - 1.34; f.hhp = f.hp; f.dripT = SEA.wet; splash(f, 0.8); say('fog_rise', f.pos, 1); } return;
     }
     case 'climb': case 'over': {
-      const w = f.way; if (f.hp < f.hhp - 0.01 || !w) { f.hands = 'drop'; f.vel.set(w ? w.dx * 1.8 : 0, 1.5, w ? w.dz * 1.8 : 0); f.mode = 'move'; f.act = null; say('fog_sigh', f.pos, 1); return; } drips(f, dt); f.yaw = dampAngle(f.yaw, Math.atan2(w.dx, w.dz), 9, dt); f.vel.set(0, 0, 0); const o = 0.5 + SEA.out;
+      const w = f.way; if (f.hp < f.hhp - 0.01 || !w) { f.hands = 'drop'; f.vel.set(w ? w.dx * 1.8 : 0, 1.5, w ? w.dz * 1.8 : 0); f.mode = 'move'; f.act = null; say('fog_sigh', f.pos, 1); return; } drips(f, dt); f.yaw = dampAngle(f.yaw, Math.atan2(w.dx, w.dz), 9, dt); f.vel.set(0, 0, 0); const o = f.off = damp(f.off ?? 0.86, off(f, w), 9, dt);
       if (f.hands === 'climb') { f.doing = climbing(f); f.up += SEA.rate * dt * (0.7 + 0.6 * Math.abs(Math.cos(f.up * 4.6))); f.pos.set(damp(f.pos.x, w.x + w.dx * o, 8, dt), Math.min(f.top, f.y0 + f.up), damp(f.pos.z, w.z + w.dz * o, 8, dt)); if ((f.knockT = (f.knockT || 0) - dt) <= 0) { f.knockT = 0.7; say('fog_hand', f.pos, 0.8); } if (f.pos.y >= f.top - 1e-3) { f.hands = 'over'; f.ov = 0; say('fog_heave', f.pos, 0.6); } return; }
       f.ov += dt / SEA.over; f.doing = overing(f); const u = Math.min(1, f.ov), a = smooth(0.25, 0.85, u), ys = lerp(f.top, w.y + 0.95, smooth(0, 0.5, u)); f.pos.set(lerp(w.x + w.dx * o, w.x - w.dx * 0.55, a), u < 0.6 ? ys : lerp(w.y + 0.95, w.y, smooth(0.6, 1, u)), lerp(w.z + w.dz * o, w.z - w.dz * 0.55, a));
       if (u >= 1) { f.hands = ''; f.way = null; f.grounded = true; f.airT = 0; f.homeDeck = f.deck = f.on.deck; f.deckK = 1; f.cool = 0.5; f.home.x = f.pos.x; f.home.z = f.pos.z; f.homeY = f.pos.y; say('step_wood', f.pos, 0.9); } return;
@@ -91,4 +94,4 @@ export function water(f, dt, p, men, P, R) {
     default:
   }
 }
-export { drips, splash }; void _b;
+export { drips, splash };

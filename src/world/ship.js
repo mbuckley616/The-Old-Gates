@@ -86,6 +86,7 @@ function drawn(open) {
   const T = []; for (let i = 0; i <= n; i++) { T.push([-1 + 2 * i / n, i]); if (i === Math.floor((SHIP.tq - 0.02 + 1) / 2 * n)) T.push([0.36, i], [0.39, i]); }
   for (let k = 1; k < T.length; k++) {
     const [a, i] = T[k - 1], b = T[k][0];
+    { m.ink(C.tar, SURF.wood, 0.09); m.quad(pt(a, 5, 1), pt(b, 5, 1), pt(b, 5, -1), pt(a, 5, -1), 0.8, 0.8, 0.8, 0.8); }   /* her keel, closed: it is seen from under her (Session 3904) */
     for (const s of [-1, 1]) {
       for (let j = 0; j < 5; j++) { m.ink(ink[j], SURF.wood, 0.09); if (open && j === 1 && i === HOLES.side.seg) { holed(m, [pt(a, 1, s), pt(b, 1, s), pt(b, 2, s), pt(a, 2, s)], HOLES.side.u, HOLES.side.v); continue; } const A = pt(a, j, s), B = pt(b, j, s), D = pt(b, j + 1, s), E = pt(a, j + 1, s); if (s > 0) m.quad(A, B, D, E); else m.quad(B, A, E, D); }
       /* the inside of her side, from the rail to the planks, and the rail's cap */

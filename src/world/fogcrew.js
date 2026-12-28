@@ -9,7 +9,7 @@ import { KINDS } from '../actors/foes.js';
 import { HumanAnim } from '../actors/anim.js';
 import { hands } from './foggrab.js'; import { afloat, drips, tell, water } from './fogclimb.js';
 import { FarFolk, LOOKS, dressed, inks, lookOf, newLook } from './ironhaven-folk-body.js';
-import { SHIP, half } from './ship.js';
+import { SHIP, half, wide } from './ship.js';
 import { clamp, damp, dampAngle, rng, smooth, TAU } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), PALE = [0xb9b2a4, 0xaeaa9e, 0xc0b7a6];
@@ -43,7 +43,7 @@ const SLEEPER = {
     /* (the pose is made afresh each step by the enemy's own; what its hands are at is put in as it is handed over) */
     const up = f.anim.update.bind(f.anim); f.anim.update = (dt, s) => { if (!f.dead) { s.armed = false; if (f.doing && !f.act && f.mode !== 'stagger') s.gesture = f.doing; if (f.hands) tell(f, s); } s.look = null; return up(dt, s); };
     /* held on to you, in the water or on a ship's side, he is where that puts him, and falls and is stopped by nothing */
-    const walks = f.physics.bind(f); f.physics = (dt) => { if (!f.dead && afloat(f)) { f.grounded = false; f.airT = 0; return; } walks(dt); };
+    const walks = f.physics.bind(f); Object.defineProperty(f, 'adrift', { get: () => afloat(f) }); f.physics = (dt) => { if (!f.dead && afloat(f)) { f.grounded = false; f.airT = 0; return; } walks(dt); };
   },
   /* it knows only its own planks: you on them, and it comes; you gone from them, and it stands at the rail nearest you with its face to you */
   think(f, dt, tg) {
@@ -56,7 +56,8 @@ const SLEEPER = {
   },
 };
 /* a deck as one of them knows it. `raft`: one of the eleven (world/fogbank.js); else your own */
-export const planks = (deck, out, id, steps) => ({
+export const planks = (deck, out, id, steps, inset = null) => ({
+  inset, /* how far in from her outline her side is at a height: (z, y) */
   deck, id, steps, out, get yaw() { return deck.yaw; },
   has(q) { const l = deck.local(q, _b); return out(l.x, l.z) < 0.25 && l.y > -0.4 && l.y < 13; },
   /* the place half a metre inside her side that is nearest `q`, along from where `f` stands */
@@ -66,7 +67,7 @@ export const planks = (deck, out, id, steps) => ({
 });
 /* (her four stairs, as world/ship.js has them) */
 const STAIR = { x: 2.05, run: 2.9, frun: 1.3, fx: 1.35 }, ZQ = SHIP.tq * 14, ZF = SHIP.tf * 14;
-export const mine = (ship) => planks(ship.deck, (x, z) => Math.max(Math.abs(x) - half(clamp(z / 14, -0.99, 0.99)), Math.abs(z) - 13.4), 'mine', [-1, 1].map((e) => [e * STAIR.x, ZQ - STAIR.run, ZQ, SHIP.waist, SHIP.quarter]).concat([-1, 1].map((e) => [e * STAIR.fx, ZF + STAIR.frun, ZF, SHIP.waist, SHIP.fore])));
+export const mine = (ship) => planks(ship.deck, (x, z) => Math.max(Math.abs(x) - half(clamp(z / 14, -0.99, 0.99)), Math.abs(z) - 13.4), 'mine', [-1, 1].map((e) => [e * STAIR.x, ZQ - STAIR.run, ZQ, SHIP.waist, SHIP.quarter]).concat([-1, 1].map((e) => [e * STAIR.fx, ZF + STAIR.frun, ZF, SHIP.waist, SHIP.fore])), (z, y) => Math.max(0, half(clamp(z / 14, -0.98, 0.98)) - wide(z, y)));
 
 export const mist = (x, y, z, n, r = 0.5, h = 1.8) => { if (G.noDraw || !G.fx) return; for (let i = 0; i < n; i++) G.fx.soft.emit(x + (Math.random() - 0.5) * r, y + Math.random() * h, z + (Math.random() - 0.5) * r, (Math.random() - 0.5) * 0.7, 0.1 + Math.random() * 0.35, (Math.random() - 0.5) * 0.7, 1.1 + Math.random() * 0.9, 0.34 + Math.random() * 0.3, 0.72, 0.75, 0.77, 0.3, -0.05, 1.2, 0.5); };
 /* one of them stepped out of the fog. `P`: the deck; (x, z) there, in the ship's own space */

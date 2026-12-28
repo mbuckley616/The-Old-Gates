@@ -205,7 +205,7 @@ export const Diving = {
 
     /* the look of it */
     L.ph = this.ph; L.k = damp(L.k, go > 0.1 ? 1 : 0, 5, dt); L.fast = damp(L.fast, fast ? 1 : 0, 4, dt); L.spear = damp(L.spear, this.spear ? 1 : 0, 10, dt); L.up = damp(L.up, (up ? 1 : 0) - (down ? 1 : 0), 4, dt);
-    L.hang = damp(L.hang, go > 0.1 || this.spear || this.plunging > 0.05 ? 0 : clamp(1 - (sp - 0.6) / 2.2, 0, 1), 2.6, dt); L.pitch = this.pitch; L.arch = damp(L.arch, 0, 5, dt);
+    L.hang = damp(L.hang, go > 0.1 || this.spear || this.plunging > 0.05 ? 0 : clamp(1 - (sp - 0.6) / 2.2, 0, 1), 2.6, dt); if (gripped && !this.spear) { this.plunging = 0; this.pitch = damp(this.pitch, 0, 3, dt); L.hang = damp(L.hang, 1, 7, dt); L.up = damp(L.up, 1, 6, dt); } /* (held: upright, and fighting for the top of it) */ L.pitch = this.pitch; L.arch = damp(L.arch, 0, 5, dt);
 
     /* breath, and what it is to have none */
     if (!this.spear) this.breath = Math.max(0, this.breath - dt * (gripped ? D.held : fast ? D.burn : 1));

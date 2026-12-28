@@ -122,7 +122,7 @@ export class Tie {
     if (n === COUNT) { this.full = (this.full || 0) + dt; if (this.full > TIE.late) { this.full = 0; this.phase = 'late'; this.t = 0; this.white = TIE.close; this.bell(1); } } else this.full = 0;
     if (s && !n && off > 7.5 && this.berthed) for (const f of this.men) if (f.on.id === 'mine') vanish(f);
   }
-  stand(id, crew, x, z, work) { const q = this.fog.ship(crew), [lx, lz] = this.fog.own(q.row, x, z), P = q.P || (q.P = planks(q.d, q.row.hull.out, crew, q.row.hull.steps)), y = q.d.body.groundAt(lx, lz, 9), f = rouse(id, crew, P, lx, lz, y, work ? -Math.PI / 2 : 0, work); return this.join(f); }
+  stand(id, crew, x, z, work) { const q = this.fog.ship(crew), [lx, lz] = this.fog.own(q.row, x, z), P = q.P || (q.P = planks(q.d, q.row.hull.out, crew, q.row.hull.steps, q.row.hull.inset)), y = q.d.body.groundAt(lx, lz, 9), f = rouse(id, crew, P, lx, lz, y, work ? -Math.PI / 2 : 0, work); return this.join(f); }
   hand(i) { const [id, x, z] = HAUL[i], f = this.stand('fog:haul:' + i, id, x, z, HANDS.haul); if (f) f.was = i; }
   cast(h, moves) {
     const l = this.lines.find((q) => !q.st || q.st === 'cut'); if (!l) { this.wait = 5; return; } let f = h[0], d = 1e9; l.a.s.d.world(l.a.v.x, l.a.v.y, l.a.v.z, _a); for (const q of h) { const k = q.pos.distanceTo(_a); if (k < d) { d = k; f = q; } }
@@ -139,7 +139,7 @@ export class Tie {
   /* the deck you are on, as they know it; between two, the last you were on */
   under() {
     const p = G.player.pos, s = G.sail; if (s && s.on) { const M = this.P || (this.P = mine(s.ship)); M.deck = s.ship.deck; if (M.has(p)) return (this.last = M); }
-    for (const q of this.fog.ships) { if (q.d.far(p.x, p.z)) continue; const P = q.P || (q.P = planks(q.d, q.row.hull.out, q.row.id, q.row.hull.steps)); if (P.has(p)) return (this.last = P); } return this.last || null;
+    for (const q of this.fog.ships) { if (q.d.far(p.x, p.z)) continue; const P = q.P || (q.P = planks(q.d, q.row.hull.out, q.row.id, q.row.hull.steps, q.row.hull.inset)); if (P.has(p)) return (this.last = P); } return this.last || null;
   }
   /* out of the water: at the side of that deck nearest `q` he comes up from under, swims in and climbs */
   rise(P, q, id) {
@@ -152,7 +152,7 @@ export class Tie {
   }
   /* on a link: over the side already, with so many holding on (game/shipjumps.js) */
   sunk(x, y, z, n) {
-    const p = G.player; if (!G.diving) return; p.mode = 'move'; p.act = null; p.deck = null; p.pos.set(x, y, z); p.vel.set(0, 0, 0); G.diving.enter(p, -1.5); G.diving.wasUnder = true; G.diving.camY = null; G.cam.init = false; const P = this.fog.ship('tub').P || this.stand('fog:over:x', 'tub', 24, 14).on;
+    const p = G.player; if (!G.diving && G.Diving) G.Diving.sync(); if (!G.diving) return; p.mode = 'move'; p.act = null; p.deck = null; p.pos.set(x, y, z); p.vel.set(0, 0, 0); G.diving.enter(p, -1.5); G.diving.wasUnder = true; G.diving.camY = null; G.cam.init = false; const P = this.fog.ship('tub').P || this.stand('fog:over:x', 'tub', 24, 14).on;
     this.men = this.men.filter((f) => f.id !== 'fog:over:x' || (vanish(f), false)); Grip.next = -1; for (let i = 0; i < n; i++) { const f = this.join(rouse('fog:over:' + i, ['tub', 'great', 'long'][i], P, 0, 0, 0, 0)); if (!f) continue; f.homeDeck = f.deck = null; f.pos.set(x + (i ? 0.5 : -0.4), y - 0.8, z + 0.4); f.hands = 'swim'; Grip.next = -1; p.upT = -9; Grip.lay(f, p); f.lay = 1; } this.last = P; this.riseT = 25;
   }
 
