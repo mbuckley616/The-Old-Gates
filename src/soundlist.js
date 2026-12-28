@@ -427,6 +427,11 @@ lv_coil Its tail draws back
 lv_lash Its tail strikes
 lv_fill Its sails fill
 lv_gust The wind it throws
+lv_empty It breathes out, before it draws you in
+lv_inhale It draws you in
+um_wind It comes apart
+um_iron The Warden’s armour comes apart
+um_water The ice horse comes apart
 lv_web You hit a sail
 lv_tear A sail tears
 lv_wince Hurt
