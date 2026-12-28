@@ -13,7 +13,7 @@ import { lerp, smooth } from '../core/util.js';
 /* what a metre of ice takes of red, green and blue; how far in the shape stands, and its nearest part */
 export const TAKES = [0.125, 0.05, 0.027], DEEP = { far: 9.5, near: 4.2 };
 /* where the pillars stand that can be broken, and how far up and down each is gone when it is (world/icebreak.js; Session 3840) */
-export const FALLS = { at: [[-31, -25], [16, -31]], low: 6.2, high: 24 }, NH = 8, NS = 8;
+export const FALLS = { at: [[-31, -25], [16, -31]], low: 6.2, high: 17 }, NH = 8, NS = 8;
 const V4s = (n) => ({ value: Array.from({ length: n }, () => new THREE.Vector4()) }), V3s = (n) => ({ value: Array.from({ length: n }, () => new THREE.Vector3(0, 0, 1)) });
 export const ICE_U = { uFight: { value: 0 }, uSA: V4s(NS), uSB: V4s(NS), uSharp: { value: 0 }, uMid: { value: new THREE.Vector4() }, uHole: V4s(NH), uLite: { value: new Array(NH).fill(0) }, uOpen: { value: new Array(NH + 2).fill(0) }, uCrk: V4s(3), uCrn: V3s(3), uMark: V4s(4), uFall: { value: new THREE.Vector2() }, uPool: { value: 0 }, uDim: { value: 0 },  uEyeL: { value: new THREE.Vector3() }, uWa: { value: new THREE.Vector4(1, 0, 0, 0) }, uWb: { value: new THREE.Vector4() }, uThru: { value: new THREE.Color() }, uOver: { value: new THREE.Color() }, uNite: U.uNight, uStirs: { value: 0 } };
 
@@ -47,7 +47,7 @@ float past(vec3 o, vec3 d, vec4 a, vec4 b){ vec3 u = b.xyz - a.xyz, w = o - a.xy
 /* ice struck: lines that run out from a place, and rings that join them, white; R is how far they have got */
 float shatter(vec2 q, float R, float s){ float l = length(q); if (l > R) return 0.0; float a = atan(q.y, q.x), n = texture2D(noiseTex, q * 0.045 + s).r - 0.5, m = texture2D(noiseTex, q * 0.13 + s * 1.7).g, k = 1.0 - l / R, w = 0.03 + 0.10 * k;
   float f = abs(fract(a * 1.11408 + n * 2.6 + s) - 0.5) * 0.8976 * l, g = abs(fract(a * 2.7056 + n * 5.0) - 0.5) * 0.3696 * l, h = abs(fract(l * 0.5 + n * 2.4 + m * 0.5) - 0.5) * 2.0;
-  float o = 1.0 - smoothstep(w * 0.4, w, f); o = max(o, (1.0 - smoothstep(w * 0.25, w * 0.6, g)) * step(0.5, m) * smoothstep(0.5, 1.6, l)); o = max(o, (1.0 - smoothstep(w * 0.3, w * 0.8, h)) * step(0.52, m) * 0.8); return o * smoothstep(0.0, 0.12, k) + 0.7 * exp(-l * l * 0.7); }
+  float o = 1.0 - smoothstep(w * 0.4, w, f); o = max(o, (1.0 - smoothstep(w * 0.25, w * 0.6, g)) * step(0.5, m) * smoothstep(0.5, 1.6, l)); o = max(o, (1.0 - smoothstep(w * 0.3, w * 0.8, h)) * step(0.52, m) * 0.8); return o * smoothstep(0.0, 0.12, k) + 0.5 * exp(-l * l * 0.7) * smoothstep(0.0, 0.6, k); }
 `;
 const VERT = 'attribute vec4 aTa; attribute vec4 aTb; attribute float aM; varying float vM; varying vec3 vL; varying vec3 vNL; varying vec4 vTa; varying vec4 vTb;';
 const VMAIN = 'vL = position; vNL = normal; vTa = aTa; vTb = aTb; vM = aM;';
@@ -69,7 +69,7 @@ export function iceMaterials() {
   const inside = lambert({ color: 0xffffff }, { key: 'ice:inside', uniforms: ICE_U, vpars: VERT, vmain: VMAIN, fpars: PARS + FIGHT,
     fcolor: EDGE + 'if (e_ <= 0.0 || gone(vL, normalize(vNL)) > 0.5) discard;' + THRU + 'float floor_ = smoothstep(0.7, 0.95, nl_.y); diffuseColor.rgb = mix(vec3(0.05, 0.09, 0.11), vec3(0.10, 0.14, 0.16), floor_);',
     flight: /* glsl */`{
-      float shade_ = 1.0, near_ = 0.0;
+      float shade_ = 1.0, near_ = 0.0, base_ = 1.0;
       float far_ = smoothstep(-27.0, -33.0, vL.z) * smoothstep(-0.1, 0.55, nl_.z) * (1.0 - uFight), seen_ = 1.0;
       if (far_ > 0.0 && eye_.z < -0.05) {   /* the far wall, looked into */
         vec3 r_ = normalize(eye_ + vec3(eye_.xy * -0.35, 0.0)); vec2 a_ = vL.xy + r_.xy * (vL.z + ${(41 + DEEP.far).toFixed(1)}) / max(-r_.z, 0.3), b_ = vL.xy + r_.xy * (vL.z + ${(41 + DEEP.near).toFixed(1)}) / max(-r_.z, 0.3); a_.y -= 0.12 * sin(uTime * 0.11) * uStirs; vec2 w_ = (texture2D(noiseTex, vL.xy * 0.04).rg - 0.5) * 1.8;
@@ -84,14 +84,14 @@ export function iceMaterials() {
       /* underfoot, and the pool above all, it gives back the vault: a smear of what is over it */
       if (floor_ > 0.0) { float r0_ = length(vL.xz - vec2(0.0, -14.0)), pool_ = 1.0 - smoothstep(10.0, 13.5, r0_ + (cloud_ - 0.5) * 5.0), f_ = 0.12 + 0.88 * pow(max(1.0 - abs(eye_.y), 0.0), 4.0); vec3 m_ = reflect(eye_, vec3(0.0, 1.0, 0.0)); vec2 h_ = vL.xz + m_.xz / max(m_.y, 0.12) * 14.0; float g_ = texture2D(noiseTex, h_ * 0.017).r, l_ = 1.0 - smoothstep(0.0, 5.0, abs(h_.x - 7.0 - (h_.y + 14.0) * 0.42)); vec2 u1_ = vL.xz + eye_.xz * 0.5, u2_ = vL.xz + eye_.xz * 1.9; float c1_ = abs(texture2D(noiseTex, u1_ * 0.031).r - 0.5), c2_ = abs(texture2D(noiseTex, u2_ * 0.047 + 0.4).g - 0.5), c3_ = abs(texture2D(noiseTex, u1_ * 0.013 + 0.7).b - 0.5), net_ = (1.0 - smoothstep(0.0, 0.012, c1_)) + 0.5 * (1.0 - smoothstep(0.0, 0.03, c2_)) + 1.2 * (1.0 - smoothstep(0.0, 0.006, c3_)); in_ = mix(in_, in_ * vec3(0.16, 0.36, 0.50) + (uThru + uOver) * vec3(0.10, 0.20, 0.24) * net_, pool_ * floor_ * 0.92); in_ *= 1.0 - floor_ * (1.0 - pool_) * 0.4 * smoothstep(0.45, 0.62, texture2D(noiseTex, vL.xz * 0.028 + 0.2).g); in_ = mix(in_, (uThru * vec3(0.05, 0.19, 0.27) * (0.2 + 1.1 * g_) + uOver * vec3(0.09, 0.22, 0.30) * (0.3 + 0.8 * g_) + (uThru + uOver) * vec3(0.7, 0.95, 1.0) * l_ * 0.8), f_ * (0.25 + 0.6 * pool_) * floor_); }
       in_ *= mix(0.92, 0.5, floor_); in_ = mix(in_, vec3(dot(in_, vec3(0.25, 0.55, 0.2))) * vec3(0.9, 1.0, 1.06), 0.2 + 0.14 * uNite + 0.4 * smoothstep(5.0, 0.0, e_));
-      if (uFight > 0.0) { in_ *= seen_ * (1.0 - uDim * 0.86); vec3 lit_ = uThru * 0.55 + uOver * 0.9 + 0.03; float c_ = 0.0;
+      if (uFight > 0.0) { base_ = seen_ * (1.0 - uDim * 0.8); in_ *= seen_ * (1.0 - uDim * 0.86); in_ += uOver * vec3(0.004, 0.022, 0.036) * (1.0 - seen_); vec3 lit_ = uThru * 0.55 + uOver * 0.9 + 0.03; float c_ = 0.0;
         for (int i = 0; i < 3; i++) if (uCrk[i].w > 0.0) { vec3 n = uCrn[i], t = abs(n.y) > 0.5 ? vec3(1.0, 0.0, 0.0) : vec3(-n.z, 0.0, n.x), p = vL - uCrk[i].xyz; if (abs(dot(p, n)) < 5.0) c_ = max(c_, shatter(vec2(dot(p, t), dot(p, cross(n, t))), uCrk[i].w, float(i) * 0.37 + uCrk[i].x * 0.05)); }
-        in_ += lit_ * c_ * 0.75;
-        for (int i = 0; i < 4; i++) if (uMark[i].w > 0.0 && floor_ > 0.0) { vec2 q = vL.xz - uMark[i].xz; float l = length(q) / uMark[i].w; if (l < 1.0) { float b = texture2D(noiseTex, q * 0.16 + float(i)).r; in_ = mix(in_, lit_ * (0.07 + 0.2 * smoothstep(0.35, 0.65, b)), floor_ * (1.0 - smoothstep(0.55, 1.0, l + (b - 0.5) * 0.5))); in_ += lit_ * shatter(q, uMark[i].w * 1.3, float(i)) * 0.35 * floor_; } }
-        if (uPool > 0.0 && floor_ > 0.0) { vec2 q = vL.xz - vec2(0.0, -14.0); float l = length(q), b = texture2D(noiseTex, q * 0.05).r, g = 1.0 - smoothstep(uPool - 2.0, uPool, l + (b - 0.5) * 5.0), y = smoothstep(0.50, 0.56, texture2D(noiseTex, q * 0.075 + 0.2).g); in_ = mix(in_, mix(lit_ * vec3(0.10, 0.15, 0.17), vec3(0.002, 0.010, 0.015) + (uThru + uOver) * 0.03 * pow(max(1.0 - abs(eye_.y), 0.0), 3.0), y), g * floor_); in_ += lit_ * 0.16 * g * floor_ * (1.0 - smoothstep(0.0, 0.05, abs(y - 0.5) - 0.42)); }
-        float rag_ = 0.0; for (int i = 0; i < ${NH}; i++) if (uHole[i].w > 0.0) { float o = edgeOf(vL, uHole[i], float(i)); rag_ = max(rag_, (1.0 - smoothstep(0.0, 1.3, o)) * (0.4 + 0.6 * cloud_)); } in_ += lit_ * rag_ * 0.35;
-        in_ += uThru * vec3(0.62, 0.88, 1.0) * letIn(vL, nl_, floor_) * mix(1.0, 0.55, floor_); }
-      outgoingLight += in_; }` });
+        in_ += lit_ * c_ * vec3(0.5, 0.66, 0.72);
+        for (int i = 0; i < 4; i++) if (uMark[i].w > 0.0 && floor_ > 0.0) { vec2 q = vL.xz - uMark[i].xz; float l = length(q) / uMark[i].w; if (l < 1.0) { float b = texture2D(noiseTex, q * 0.16 + float(i)).r; in_ = mix(in_, lit_ * vec3(0.6, 0.85, 1.0) * (0.04 + 0.14 * smoothstep(0.35, 0.65, b)), floor_ * (1.0 - smoothstep(0.55, 1.0, l + (b - 0.5) * 0.5))); in_ += lit_ * shatter(q, uMark[i].w * 1.3, float(i)) * 0.35 * floor_; } }
+        if (uPool > 0.0 && floor_ > 0.0) { vec2 q = vL.xz - vec2(0.0, -14.0); float l = length(q), b = texture2D(noiseTex, q * 0.05).r, g = 1.0 - smoothstep(uPool - 2.0, uPool, l + (b - 0.5) * 5.0), y = smoothstep(0.50, 0.56, texture2D(noiseTex, q * 0.075 + 0.2).g); in_ = mix(in_, mix(lit_ * vec3(0.04, 0.115, 0.15) * (0.7 + 0.7 * b), vec3(0.0, 0.008, 0.014) + uOver * vec3(0.02, 0.06, 0.08) * pow(max(1.0 - abs(eye_.y), 0.0), 3.0), y), g * floor_); base_ *= 1.0 - g * floor_ * mix(0.8, 0.97, y); in_ += lit_ * 0.12 * g * floor_ * (1.0 - smoothstep(0.0, 0.05, abs(y - 0.5) - 0.42)); }
+        float rag_ = 0.0; for (int i = 0; i < ${NH}; i++) if (uHole[i].w > 0.0) { float o = edgeOf(vL, uHole[i], float(i)); rag_ = max(rag_, (1.0 - smoothstep(0.0, 1.3, o)) * (0.4 + 0.6 * cloud_)); } in_ += lit_ * rag_ * 0.13;
+        in_ += uThru * vec3(0.34, 0.58, 0.72) * letIn(vL, nl_, floor_) * mix(1.0, 0.55, floor_); }
+      outgoingLight = outgoingLight * base_ + in_; }` });
   return { shell, inside };
 }
 /* the ice where it is broken (world/icebreak.js): what lies behind a hole (`aD`: how far one still is from the day at its end, 0 to 1), what has fallen at its foot, the ends of a pillar. `aH` says which, and it is there once that is broken */
@@ -100,7 +100,7 @@ export function brokenMat() {
     fpars: 'varying float vOn; varying float vD; varying float vH; varying vec3 vL; varying vec3 vNL; uniform vec3 uThru; uniform vec3 uOver; uniform sampler2D noiseTex;\n' + HOLES,
     fcolor: 'if (vOn < 0.01) discard; { float n_ = texture2D(noiseTex, vL.xy * 0.09 + vL.z * 0.07).r; diffuseColor.rgb = mix(vec3(0.05, 0.14, 0.19), vec3(0.32, 0.45, 0.52), smoothstep(0.35, 0.7, n_)); }',
     flight: `{ vec3 nl_ = normalize(vNL); float n_ = texture2D(noiseTex, vL.zy * 0.06 + vL.x * 0.05).r; vec3 in_ = uOver * vec3(0.16, 0.34, 0.42) * (0.5 + n_) * (0.6 + 0.4 * nl_.y);
-      if (vD >= 0.0) { float l_ = 0.0; int h_ = int(vH + 0.5); for (int i = 0; i < ${NH}; i++) if (i == h_) l_ = uLite[i]; vec3 t_ = exp(-vD * vec3(5.2, 2.4, 1.5)); in_ = uOver * vec3(0.03, 0.09, 0.13) * (0.5 + n_) + uThru * t_ * (0.05 + 0.62 * l_ * l_) * (0.45 + 0.9 * n_); in_ *= mix(0.12, 1.0, smoothstep(0.0, 0.25, l_)); }
+      if (vD >= 0.0) { float l_ = 0.0; int h_ = int(vH + 0.5); for (int i = 0; i < ${NH}; i++) if (i == h_) l_ = uLite[i]; vec3 t_ = exp(-vD * vec3(5.2, 2.4, 1.5)); in_ = uOver * vec3(0.03, 0.09, 0.13) * (0.5 + n_) + uThru * t_ * (0.02 + 0.26 * l_ * l_) * (0.3 + 1.1 * n_); in_ *= mix(0.12, 1.0, smoothstep(0.0, 0.25, l_)); }
       else in_ = in_ * (1.0 - uDim * 0.7) + uThru * vec3(0.62, 0.88, 1.0) * letIn(vL, nl_, 0.0) * 0.8; outgoingLight += in_; }` });
 }
 const _d = new THREE.Vector3();
