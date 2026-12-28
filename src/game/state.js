@@ -357,6 +357,8 @@ export const levelDue = () => S.c.marks >= levelCost(S.c.level);
 // ---- carrying and wearing
 export const count = (id) => { const e = S.c.inv.find((q) => q[0] === id); return e ? e[1] : 0; };
 export function give(id, n = 1, quiet) {
+  /* a sheaf is untied as it is taken up, and any that was carried tied from before with it: nothing in a pack could open one (Session 3822) */
+  const un = ITEMS[id].opens; if (un) { id = un[0]; n *= un[1]; } if (id === 'arrow') for (const [k, h] of S.c.inv.filter((q) => q[0] !== 'arrow' && ITEMS[q[0]] && (ITEMS[q[0]].opens || [])[0] === 'arrow')) { n += h * ITEMS[k].opens[1]; S.c.inv.splice(S.c.inv.findIndex((q) => q[0] === k), 1); }
   const e = S.c.inv.find((q) => q[0] === id); if (e) e[1] += n; else S.c.inv.push([id, n]);
   if (!quiet) { G.emit('note', (n > 1 ? n + ' × ' : '') + ITEMS[id].name, 'gain'); say('pickup'); }
   G.emit('inv');

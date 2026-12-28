@@ -322,7 +322,7 @@ export function enterZone(name, to) {
     /* a gate feeds what holds a charge, for nothing: by your coming in through its door (his A of 15 Dec 2026) */
     if (name === 'gate' || (to && to.gate)) rekindle();
     if (to && to.then) to.then();
-    if (name === 'gate' && !flag('been_inside')) { setFlag('been_inside'); after(1.2, () => G.emit('banner', 'The Dungeon of Shadows', 'Inside the North Door')); }
+    if (name === 'gate' && !flag('been_inside')) { setFlag('been_inside'); after(1.2, () => G.emit('banner', G.act && G.act.on ? 'The Wind Gate' /* (his word, 27 Dec 2026: the gate at home is the wind's; Session 3822) */ : 'The Dungeon of Shadows', 'Inside the North Door')); }
     Save.write();
     fadeTo(0, 0.9, () => { G.control = true; busy = false; });
   });

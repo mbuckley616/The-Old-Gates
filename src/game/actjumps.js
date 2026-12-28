@@ -10,22 +10,24 @@ import { FARMSTEAD, farmAt } from '../world/farmstead.js';
 import { SITES, TALL, tallAt } from '../world/layout.js';
 
 const N = 0, W = Math.PI / 2, beside = ([x, z, yaw], d = 1.1) => [x + Math.cos(yaw) * d, z - Math.sin(yaw) * d, yaw];
+/* The level, health and skill of each (`hand`) are what the road itself had given two who walked the whole of it in one go, one with a
+   sword and one with a bow (Session 3822; docs/devlog/3822.md has the table) */
 export const actJumps = ({ before, facing, arrived, seasoned, wake, carry, hand, met, grise, smallGate }) => {
   /* Bram's errand in hand and nothing done of it: the village walked down to (nobody has a hammer of his yet: he gives it at the errand's end) */
   const sent = () => { begin(); arrived(); carry('leather_cap', 'hide_gauntlets'); met('bram'); Steps.farmGiven(); };
   /* the four put down, his iron brought back and paid for in kind, and Edna's look at you had */
   const paid = () => { sent(); for (let i = 0; i < 4; i++) S.w.dead['farmstead:' + i] = true; S.c.quests[SPINE.bram] = { s: 20, n: 0, b: 15 }; give(TONGS, 1, true); Steps.bramPaid(); Steps.hammerLent(); carry('iron_sword'); hand(20, 14, 14, 12, 3, 25, 10); };
   const down = () => { paid(); met('edna'); Steps.rathGiven(); carry('torch'); };
-  const stirred = () => { down(); for (let i = 0; i < 5; i++) S.w.dead['rath:' + i] = true; Steps.marksSeen(); hand(23, 16, 16, 14, 4, 40, 10); };
+  const stirred = () => { down(); for (let i = 0; i < 5; i++) S.w.dead['rath:' + i] = true; Steps.marksSeen(); hand(27, 16, 16, 18, 5, 40, 10); };
   const back = () => { stirred(); setFlag(STIRS); setStage(SPINE.marks, 20); };
   const account = () => { back(); Steps.account(); Steps.ringAsked(); met('corwin', 'mira', 'barnaby', 'nessa', 'oswin'); }, road = () => { account(); S.c.met.bram_street = true; Steps.roadGiven(); };
   /* the small gate gone through to its ring, on the way */
   const small = () => { road(); seasoned(); carry('iron_sword'); for (const k of ['gargoyle', 'guardian', 'boss']) S.w.dead[GATE2.ids[k]] = true; setFlag(GATE2.flags.been); setFlag(GATE2.flags.bar); setStage(SPINE.ring, 20); };
-  const north = () => { small(); chooseSigil('seal'); setStage(SPINE.ring, 100); carry('iron_gauntlets', 'leather_greaves'); hand(34, 22, 20, 20, 6, 40, 20); };
-  const told = () => { north(); Steps.marksTold(); met('act_aldwyn'); Steps.toCrypt(); }, seen = () => { told(); looked(); hand(38, 26, 24, 24, 7, 40, 20); }, smoke = () => { seen(); Steps.cryptTold(); };
+  const north = () => { small(); chooseSigil('seal'); setStage(SPINE.ring, 100); carry('iron_gauntlets', 'leather_greaves'); hand(48, 22, 20, 27, 7, 60, 20); };
+  const told = () => { north(); Steps.marksTold(); met('act_aldwyn'); Steps.toCrypt(); }, seen = () => { told(); looked(); carry('studded_coat') /* (the chest by the oldest stone) */; hand(60, 26, 24, 34, 10, 90, 25); }, smoke = () => { seen(); Steps.cryptTold(); };
   const wolf = () => { smoke(); setStage(SPINE.home, 20); S.w.dead['faolchu:0'] = true; give('faolchu_mark', 1, true); setStage(SPINE.home, 30); saw('mark'); };
   /* the rubbing had, the paper shown and the hall climbed, the Leviathan down; then its ring touched, and the stones awake */
-  const rubbed = () => { wolf(); saw('bram'); Steps.hammer(); saw('oswin'); saw('edna'); S.c.met.ring_told = true; Steps.rubbing(); hand(42, 28, 28, 26, 8, 60, 25); }, climbed = () => { rubbed(); setFlag(LEAVE); take(PAPER); setFlag('been_inside'); S.w.dead['leviathan:0'] = true; }, lit = () => { climbed(); setFlag(LIT); Steps.windDone(); }, over = () => { lit(); S.c.swift = true; };
+  const rubbed = () => { wolf(); saw('bram'); Steps.hammer(); saw('oswin'); saw('edna'); S.c.met.ring_told = true; Steps.rubbing(); hand(64, 28, 28, 38, 11, 100, 30); }, climbed = () => { rubbed(); setFlag(LEAVE); take(PAPER); setFlag('been_inside'); S.w.dead['leviathan:0'] = true; }, lit = () => { climbed(); setFlag(LIT); Steps.windDone(); }, over = () => { lit(); S.c.swift = true; };
   /* the second act's first order, which nothing in the first gives */
   const orders = () => { over(); Steps.commission(true); Steps.on(SPINE.order, 5); };
   const desk = { zone: 'iron-herald', far: true, y: 6.86, at: [-7.6, -10.6, N], quest: true, hour: 10.5 };
