@@ -19,6 +19,7 @@ const ROW = 11, SPARE = []; let letting = false;
 const room = () => { let b = -1; for (let i = 0; i < SPARE.length; i++) if (b < 0 || SPARE[i].length > SPARE[b].length) b = i; return b < 0 ? new Float64Array(ROW * 256) : SPARE.splice(b, 1)[0]; };
 const giveBack = (R) => { SPARE.push(R); if (!letting) { letting = true; setTimeout(() => { letting = false; SPARE.length = 0; }, 0); } };
 const none = new Float64Array(0);
+const ONE = []; for (const k of ['plain', 'plaster', 'stone', 'slab', 'carved', 'etched', 'gilt', 'ruin', 'block']) ONE[SURF[k]] = true;   /* what a wall of one shade is made of (`_wall`) */
 
 export class Mesher {
   constructor(seed = 1) { this.lit = null; this._run = none; this._at = 0; this._own = null; this.m = new THREE.Matrix4(); this.col = new THREE.Color(1, 1, 1); this.surf = 0; this.jit = 0.07; this.seed = seed >>> 0; this.sway = 0; }
@@ -93,6 +94,7 @@ export class Mesher {
     const m = this.m, A = _A.fromArray(a).applyMatrix4(m), B = _B.fromArray(b).applyMatrix4(m), C = _C.fromArray(c).applyMatrix4(m), D = _D.fromArray(d).applyMatrix4(m);   /* (the kit's own four, used again for every face) */
     _n.subVectors(B, A).cross(_b.subVectors(D, A)).normalize();
     const j = 1 - this.jit * this.rnd(); _col.copy(this.col).multiplyScalar(j);
+    if (ONE[this.surf] && _n.y < 0.2 && _n.y > -0.2) { A.toArray(FACE, 0); B.toArray(FACE, 3); C.toArray(FACE, 6); D.toArray(FACE, 9); const q = this._wall(FACE, _n.x, _n.y, _n.z, j); if (q) _col.setRGB(q.r, q.g, q.b, THREE.LinearSRGBColorSpace); }
     this._push(A, ka, wa); this._push(B, kb, wb); this._push(C, kc, wc); this._push(A, ka, wa); this._push(C, kc, wc); this._push(D, kd, wd);
     return this;
   }
@@ -101,9 +103,24 @@ export class Mesher {
   _face(a, b, c, d, ka, kb, kc, kd, wa, wb, wc, wd) {
     const e = this.m.elements, T = FACE; for (let i = 0; i < (d ? 4 : 3); i++) { const q = i === 0 ? a : i === 1 ? b : i === 2 ? c : d, x = q[0], y = q[1], z = q[2], w = 1 / (e[3] * x + e[7] * y + e[11] * z + e[15]); T[i * 3] = (e[0] * x + e[4] * y + e[8] * z + e[12]) * w; T[i * 3 + 1] = (e[1] * x + e[5] * y + e[9] * z + e[13]) * w; T[i * 3 + 2] = (e[2] * x + e[6] * y + e[10] * z + e[14]) * w; }
     const l = d ? 9 : 6, ax = T[3] - T[0], ay = T[4] - T[1], az = T[5] - T[2], bx = T[l] - T[0], by = T[l + 1] - T[1], bz = T[l + 2] - T[2]; let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; const k = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1); nx *= k; ny *= k; nz *= k;
-    const j = 1 - this.jit * this.rnd(), r = this.col.r * j, g = this.col.g * j, h = this.col.b * j, s = this.surf, n = d ? 6 : 3; let R = this._run, o = this._at; while (o + n * ROW > R.length) R = this._more();
+    const j = 1 - this.jit * this.rnd(), one = d && ONE[this.surf] && ny < 0.2 && ny > -0.2 ? this._wall(T, nx, ny, nz, j) : null;
+    const r = one ? one.r : this.col.r * j, g = one ? one.g : this.col.g * j, h = one ? one.b : this.col.b * j, s = this.surf, n = d ? 6 : 3; let R = this._run, o = this._at; while (o + n * ROW > R.length) R = this._more();
     for (let i = 0; i < n; i++, o += ROW) { const p = i < 3 ? i : i === 3 ? 0 : i - 2, f = p === 0 ? ka : p === 1 ? kb : p === 2 ? kc : kd; R[o] = T[p * 3]; R[o + 1] = T[p * 3 + 1]; R[o + 2] = T[p * 3 + 2]; R[o + 3] = nx; R[o + 4] = ny; R[o + 5] = nz; R[o + 6] = r * f; R[o + 7] = g * f; R[o + 8] = h * f; R[o + 9] = s; R[o + 10] = p === 0 ? wa : p === 1 ? wb : p === 2 ? wc : wd; }
     this._at = o; return this;
+  }
+  /* One wall, one shade (Session 3888). A wall whose top or foot steps or slopes is laid in upright strips, the side of a stair a strip to a step, and each had a roll or a stone of its own: the
+     wall stood in stripes. A strip that goes on from another, in the same plane, of the same kind and near it in colour, with an upright edge in common, takes that one's colour whole. The roll is taken all
+     the same, so nothing laid after it changes. Only what is built of stone or plastered: a wall of boards is meant to show each board. Hands back the colour to lay it in, or nothing if it is no strip */
+  _wall(T, nx, ny, nz, j) {
+    const w = Math.max(Math.abs(T[0] - T[3]), Math.abs(T[0] - T[6]), Math.abs(T[0] - T[9])) + Math.max(Math.abs(T[2] - T[5]), Math.abs(T[2] - T[8]), Math.abs(T[2] - T[11])); if (w > 1.3) return null;
+    let lo = T[1], hi = lo; for (let i = 4; i < 12; i += 3) { if (T[i] < lo) lo = T[i]; if (T[i] > hi) hi = T[i]; } if (hi - lo < w) return null;
+    const L = this._strips || (this._strips = []), at = nx * T[0] + ny * T[1] + nz * T[2], r = this.col.r * j, g = this.col.g * j, b = this.col.b * j, near = (p, q) => p < q * 1.35 + 0.002 && q < p * 1.35 + 0.002;
+    for (let n = L.length - 1; n >= 0; n--) { const q = L[n];   /* (the last laid first, and the one met is the last laid from then on) */
+      if (q.surf !== this.surf || Math.abs(q.at - at) > 0.004 || q.nx * nx + q.ny * ny + q.nz * nz < 0.9999 || !near(r, q.r) || !near(g, q.g) || !near(b, q.b) || lo > q.hi + 0.012 || hi < q.lo - 0.012) continue; let met = false;
+      for (let i = 0; i < 12 && !met; i += 3) for (let k = 0; k < 12; k += 3) if (Math.abs(T[i] - q.T[k]) + Math.abs(T[i + 2] - q.T[k + 2]) < 0.012) { met = true; break; }
+      if (met) { for (let i = 0; i < 12; i++) q.T[i] = T[i]; q.lo = lo; q.hi = hi; if (n < L.length - 1) { L.splice(n, 1); L.push(q); } return q; }
+    }
+    const q = L.length < 12 ? { T: new Float64Array(12) } : L.shift(); q.surf = this.surf; q.at = at; q.nx = nx; q.ny = ny; q.nz = nz; q.r = r; q.g = g; q.b = b; q.lo = lo; q.hi = hi; for (let i = 0; i < 12; i++) q.T[i] = T[i]; L.push(q); return q;
   }
   /* a face whose corners each have their own colour ([r, g, b] in 0..1), so a colour can run across faces smoothly (the
      turf on the wolves' den: Session 3321) */

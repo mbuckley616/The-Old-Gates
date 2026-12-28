@@ -151,9 +151,9 @@ export const Crossing = {
     if (!q || !w || Math.hypot(w[0] - q.at[0], w[1] - q.at[1]) < 700) return; const at = berthAt(id) || q.at; S.w.sea = [0, 0, ...at]; if (this.on && GATES[G.zone]) this.put(...at); else if (this.on) { this.world = null; } G.emit('note', 'Your ship has been brought round to ' + q.say + '.');
   },
   /* the coast she is making for (and the region one walks towards: game/play.js, Session 3880), made ready: true once it is. Far off, a short piece a frame and a rest after a long one; at the mist, all there is */
-  ahead(id, near, dt) {
-    const w = this.work && this.work.id === id ? this.work : (this.work = { id, gen: raiseAhead(id), done: false, rest: 0, long: [] }); if (w.done) return true; w.rest -= dt; if (w.rest > 0 && near > 0) return false;
-    const t0 = performance.now(), most = near > 0 ? 3 : 60; let t = t0;
+  ahead(id, near, dt, ms = 3 /* milliseconds of a frame it may have: more for one who sits still at a rest, and then with no rest after a long piece (game/rest.js; Session 3888) */) {
+    const w = this.work && this.work.id === id ? this.work : (this.work = { id, gen: raiseAhead(id), done: false, rest: 0, long: [] }); if (w.done) return true; w.rest -= dt; if (w.rest > 0 && near > 0 && ms === 3) return false;
+    const t0 = performance.now(), most = near > 0 ? ms : 60; let t = t0;
     do {
       let q; if (w.warm) { const r = w.warm.next(); q = r.value; if (r.done) w.warm = null; else if (q === 'wait') break; }   /* (the card is making its shaders: another frame) */
       else { const r = w.gen.next(); if (r.done) { w.done = true; break; } q = r.value; if (q && q.isObject3D) { w.warm = G.post.warm(q, G.camera, G.scene); w.name = q.name; } }

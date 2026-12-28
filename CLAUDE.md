@@ -436,6 +436,8 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   when the whole vale stands. **Grass in a city** (3887): a region with `paved` has its floors read from what is drawn (`world/laid.js`), so lay paving and no grass comes through it; nothing is listed. A slab on bent land goes through `drape` (`world/drape.js`; 3885), or the earth
   stands through it. `node tools/poke.mjs <region>` counts ground and grass through floors and walls, gaps under a foot and faces that flicker: run it when a place is built. **One who shoots** (3884): `lockReach` (`actors/player.js`), `farLock` on an enemy
   that flies off, and a blow that armour turns by 0.7 or more shows grey (`WASTED`, `game/combat.js`). `G.bot` fights with a blade's habits, so it measures nothing about a bow, a staff or a wand.
+  Since 3888 the page of travel makes the region of the row that is lit (`making`, `game/rest.js`; `canRaise(id)` says if a region may be made ahead), and a wall laid in upright strips is one colour (`_wall`, `world/kit.js`): stone meant to
+  differ strip by strip must differ by more than a third, or be of wood. Open every link of a card before it is written: one named a jump-in that never was, and `links` cannot see a card.
 - `render/` — `terrain.js`, `grass.js`, `flora.js`, `water.js`, `sky.js`, `post.js` (HDR, bloom, the grade), `weather.js`
   (`G.weather`: each day's cloud, rain and mist rolled from its number, the first day clear, laid over the sky's light
   each frame; `weatherAt`, `findDay`; Session 3311), `life.js` (`G.life`: hares, birds and fish, drawn only, never
