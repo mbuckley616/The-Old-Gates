@@ -235,11 +235,3 @@ export const DRAFTS = { harness, masonry, taken };
 /* `?warden=harness|masonry|taken` on a link: only while he is being chosen */
 export const draftOf = () => { const q = typeof location !== 'undefined' && new URLSearchParams(location.search).get('warden'); return G_.pick || (DRAFTS[q] ? q : null); };
 export const G_ = { pick: null };
-
-/* the script answers his blows: it climbs him as he winds up, is whole as the blow falls, and drains; bent over after a chain it gutters */
-export function wardenLife(f) {
-  const u = f.rig.mesh.material.userData, was = f.anim.update.bind(f.anim); let wake = 0, open = 0;
-  f.anim.update = (dt, s) => { const a = f.act, d = a && a.def, tell = d && (d.tell || (d.hit ? d.hit[0] : 0)); let w = 0, o = 0;
-    if (d && d.hit) { const end = d.hit[1]; w = a.t < tell ? sm(tell * 0.12, tell, a.t) : a.t < end ? 1 : Math.max(0, 1 - (a.t - end) * 1.6); o = a.t < tell ? 0.75 * sm(0, tell, a.t) : a.t < end ? 0.75 - 0.75 * sm(tell, d.hit[0] + 0.02, a.t) : 0.35 * gs(a.t - end - 0.2, 0.16); if (a.spent && a.t < d.rest) o = Math.max(o, 1.35 * sm(end, end + 0.5, a.t)); }
-    if (f.mode === 'stagger') o = 1.2; const k = 1 - Math.exp(-dt * 14); wake = w > wake ? w : wake + (w - wake) * k; open += (o - open) * k; u.wake.value = f.dead ? 0 : wake; u.open.value = f.dead ? 0 : open; u.life.value = f.dead ? Math.max(0, u.life.value - dt * 0.7) : a && a.spent && a.t < (d.rest || 0) ? 0.55 + 0.35 * hsh(Math.floor(f.anim.t * 9), 1) : 1; was(dt, s); };
-}
