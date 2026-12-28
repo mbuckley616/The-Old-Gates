@@ -85,7 +85,7 @@ export class Townsfolk {
   *raise(B, zone, plan) {
     this.plan = plan; this.zone = zone; this.id = plan.pre + ':folk'; this.team = 'folk'; this.act = null; this.dead = true;   /* one of `G.actors`, and nothing to fight, to lock on to or to push */
     this.pos = new THREE.Vector3(0, -999, 0); this.on = true; this.hour = -1; this.t = 0; this.frame = 0; this.shown = 0; this.bodies = 0;
-    this.doors = plan.doors(this, B); const { WAYS, PLACES, PEOPLE } = plan;   /* (a plan may add to itself once it has seen the doors) */
+    let D = plan.doors(this, B); if (typeof D.next === 'function') D = yield* D; this.doors = D; const { WAYS, PLACES, PEOPLE } = plan;   /* (a plan may add to itself once it has seen the doors) */
     this.people = PEOPLE.map((row, i) => new Citizen(i, row, plan.pre)); for (const c of this.people) if (c.o.with) c.lead = this.people.find((q) => q !== c && (q.o.tag || q.home) === c.o.with);
     this.at = {}; const outer = {};
     for (const c of this.people) { const d = this.doors[c.home]; if (!d) throw new Error('no house ' + c.home); this.at['home:' + c.home] = d; }
@@ -96,7 +96,7 @@ export class Townsfolk {
     for (const c of this.people) { const D = c.day; c.legs = D.map((d, k) => ({ due: d[0], at: d[0], from: this.key(c, D[(k + D.length - 1) % D.length][1]), to: this.key(c, d[1]), does: d[2] || null, r: null })); }
     /* (each way is found once and kept: found here, a few people at a time, `times` only adds them up) */
     let n = 0; for (const c of this.people) { if (!(++n & 7)) yield; for (const g of c.legs) this.way(c, g); }
-    yield; this.times(); yield; this.spread(); yield;
+    yield; this.times(); yield; yield* this.spread(); yield;
     this.root = new THREE.Group(); this.root.name = plan.name; G.scene.add(this.root); this.far = new FarFolk(this.people.length + 4); this.root.add(this.far.mesh);
     this.ajar = Array.from({ length: 6 }, () => this.makeAjar()); this.lamp = null;
   }
@@ -112,10 +112,10 @@ export class Townsfolk {
     for (const c of this.people) { const L = c.legs; let was = -9; for (const g of L) { const t = this.way(c, g).total / c.pace / HOUR; g.at = Math.max(g.due - t, was); was = g.at + t + (c.o.dwell ?? 0.35); } if (L.length) c.over = was - (c.o.dwell ?? 0.35) - 24 - L[0].at; }
   }
   /* two whose hours put them on one spot at once: the later of them stands a step to the side of it */
-  spread() {
+  *spread() {
     const by = {}; for (const c of this.people) c.legs.forEach((g, k) => { if (!this.at[g.to].hide) (by[g.to] || (by[g.to] = [])).push({ c, g, k, a: g.at + g.r.total / c.pace / HOUR, b: c.legs[(k + 1) % c.legs.length].at }); });
     const shut = (x, z, own) => { for (const id in this.at) { const q = this.at[id]; if (id !== own && !q.hide && Math.hypot(q.x - x, q.z - z) < 0.7) return true; } const v = { x, z }; this.zone.resolve(v, CROWD.r, this.stand(x, z, this.at[own]), 1.6); return Math.hypot(v.x - x, v.z - z) > 0.05; };
-    for (const id in by) { const L = by[id].sort((a, b) => a.a - b.a); L.forEach((q, i) => {
+    let n = 0; for (const id in by) { if (!(++n & 31)) yield; const L = by[id].sort((a, b) => a.a - b.a); L.forEach((q, i) => {
       if (!L.some((o, j) => j < i && o.b > q.a - 0.05)) return; const A = this.at[id], y = A.yaw || 0, n = id + '+' + q.c.i;
       for (const o of this.plan.aside || (q.c.o.dwell !== undefined ? [1.55, -1.55, 3, -3] : [0.85, -0.85, 1.7, -1.7])) { const x = A.x + Math.cos(y) * o, z = A.z - Math.sin(y) * o; if (shut(x, z, id)) continue; this.at[n] = { ...A, id: n, x, z }; this.net.at[n] = this.net.at[id]; q.g.to = n; q.g.r = null; const next = q.c.legs[(q.k + 1) % q.c.legs.length]; next.from = n; next.r = null; break; }
     }); }

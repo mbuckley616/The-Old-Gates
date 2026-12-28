@@ -11,7 +11,7 @@ import { Townsfolk, IRON } from './ironhaven-folk-crowd.js';
 import { fill } from './ironhaven-folk-more.js';
 
 const SEEN = 110, GAP = 1.25;
-const PLAN = { ...IRON, doors(T, B) { const D = (T.doors = IRON.doors(T, B)), m = fill(T); this.PLACES = { ...IRON.PLACES, ...m.places }; this.PEOPLE = [...IRON.PEOPLE, ...m.people]; T.kinds = m.kinds; return D; } };
+const PLAN = { ...IRON, *doors(T, B) { const D = (T.doors = IRON.doors(T, B)), m = yield* fill(T); this.PLACES = { ...IRON.PLACES, ...m.places }; this.PEOPLE = [...IRON.PEOPLE, ...m.people]; T.kinds = m.kinds; return D; } };
 
 export class Ironfolk extends Townsfolk {
   constructor(B, zone, steps) { super(B, zone, { ...PLAN, DECKS: IRON.DECKS }, steps); }
