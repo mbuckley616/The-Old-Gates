@@ -83,8 +83,8 @@ export const Hodge = sitter('hodge', { words: HODGE, when: {
 
 /* ---- Dorcas. The beast, the chase, her rein and the stone are game/harehunt.js's, which asks two things of `G.sitters`: whether there is a chase at all
    in this game (`hare`), and whether she is somebody's (`hers`): then she is not ridden, and her rein is there to be taken */
-G.sitters.hers = () => here() && !flag('ride');
-G.sitters.hare = () => (!G.sitters.hers() ? null : done() ? 'done' : flag('sitters') === 'lying' && !had() ? 'stone' /* (a link that opens at the end of the chase) */ : 'chase');
+const ours = () => here() && !flag('ride'); G.sitters.hers = ours;
+G.sitters.hare = () => (!ours() ? null : done() ? 'done' : flag('sitters') === 'lying' && !had() ? 'stone' /* (a link that opens at the end of the chase) */ : 'chase');
 /* where she stands: led back to the stone; and at grass by the camp */
 const BY = { x: -902.9, z: -322.9, yaw: PI + 0.08 }, GRASS = { x: -798.6, z: -314.8, yaw: 2.2 };
 const step = Ride.sync; Ride.sync = function () { step.call(this); tickHodge(); };
@@ -93,7 +93,7 @@ const update = Ride.update; Ride.update = function (dt) { update.call(this, dt);
 /* what the chase has done since the last frame, and what a game taken up again must be told */
 function watch(dt) {
   if (T.w !== S.w) { T.w = S.w; T.runs = T.secs = 0; T.slipped = T.near = false; T.hunt = null; if (T.folk) T.folk.settle(); }
-  const H = hunt(), m = H && H.m, p = G.player; if (!m || !G.sitters.hers()) { T.hunt = null; return; }
+  const H = hunt(), m = H && H.m, p = G.player; if (!m || !ours()) { T.hunt = null; return; }
   const near = Math.hypot(p.pos.x + 888, p.pos.z + 320) < 170;
   if (T.hunt !== m) {
     T.hunt = m;
@@ -110,10 +110,10 @@ G.on('hareFled', () => { if (begun() && !had()) T.runs++; });
 G.on('hareSlipped', () => { if (begun() && !had()) T.slipped = true; });
 G.on('hareCornered', () => { T.slipped = false; });
 /* what the stone has given it has given, whether she was had by then or not */
-G.on('earned', (k) => { if (k === 'gaoth:sprint' && G.zone === 'vale' && Fort.on && G.sitters.hers()) { sit('hodge:woke'); G.emit('save'); } });
+G.on('earned', (k) => { if (k === 'gaoth:sprint' && G.zone === 'vale' && Fort.on && ours()) { sit('hodge:woke'); G.emit('save'); } });
 /* her rein taken: dark, and she is led back to the stone, and he is there */
 G.on('hareRein', () => {
-  if (T.busy || had() || !G.sitters.hers()) return; T.busy = true; setFlag('dorcas', 'had'); if (S.c.swift && !sat('hodge:woke')) sit('hodge:knew');
+  if (T.busy || had() || !ours()) return; T.busy = true; setFlag('dorcas', 'had'); if (S.c.swift && !sat('hodge:woke')) sit('hodge:knew');
   if (stage(Q) < 20 && !woke() && begun()) setStage(Q, 20); G.control = false; fadeTo(1, 0.45);
   after(0.55, () => {
     const p = G.player, H = hunt(); for (const g in GATES) if (!Fort.broken) Fort.set(g, true);
