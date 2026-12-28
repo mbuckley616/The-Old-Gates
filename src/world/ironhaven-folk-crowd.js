@@ -179,7 +179,7 @@ export class Townsfolk {
 
   update(dt) {
     const on = this.on && G.zone === this.plan.where && G.region === this.plan.where; this.root.visible = on;
-    if (!on) { if (this.lamp) this.lamp.y = -999; for (const c of this.people) this.stow(c); this.hour = -1; return; }
+    if (!on) { if (this.lamp) this.lamp.y = -999; for (const c of this.people) this.stow(c); this.hour = -1; this.outside(); return; }
     const hour = G.sky.hour, dh = this.hour < 0 ? 9 : Math.abs(((hour - this.hour + 36) % 24) - 12), jump = dh > 0.05; this.hour = hour; this.frame++; this.t += dt;
     const p = G.player, eye = G.cam && G.cam.cut ? G.cam.cut.pos : p.pos, P = this.people, zone = this.zone, night = G.sky.night || 0; this.lit = 0;
     this.watch(dt, p); if (jump) for (const c of P) c.feet = null; else this.alarm(dt);
@@ -300,6 +300,17 @@ export class Townsfolk {
     c.hands = (P, t) => { const g = c.hand; if (g) { g(P, t, c); if (c.dy) { P.rh.y += c.dy; P.lh.y += c.dy; } } for (const q of c.things) if (q.held) q.k.hand(P); };
     c.props = []; const does = new Set(c.stay ? [c.stay.does] : c.day.map((d) => d[2])); for (const k in PROPS) if (does.has(k)) { const m = thing(PROPS[k]); m.visible = false; rig.root.add(m); c.props.push({ k, m }); }
     rig.root.visible = false; this.root.add(rig.root); return c;
+  }
+  /* While you are in a room of theirs: who will be about its door when you come out, worked out a few at a time, and dressed before you do (they were all
+     dressed in the dark at the door; Session 3886). No more of them than the street itself would have */
+  outside() {
+    const R = this.on && G.region === this.plan.where && G.rooms && G.rooms[G.zone], l = R && R.row && (R.row.leave || (R.row.stand && { x: R.row.stand[0], z: R.row.stand[1] })), p = G.player;
+    if (!l || !R.at || Math.hypot(l.x - p.pos.x, l.z - p.pos.z) > 40) { this.soon = null; return; }
+    const S = this.soon && this.soon.at === R.at ? this.soon : (this.soon = { at: R.at, i: 0, near: [], row: [], wait: 0 }), P = this.people, hour = G.sky.hour;
+    for (let k = 0; k < 12 && S.i < P.length; k++) { const c = P[S.i++], q = this.place(c.lead || c, hour); if (!q || q.hide) continue; const d = Math.hypot(q.x - R.at.x, q.z - R.at.z); if (d < CROWD.make) S.near.push({ c, d }); }
+    if (S.i >= P.length) { S.row = S.near.sort((a, b) => a.d - b.d).slice(0, (this.plan.most || CROWD.most)[G.quality ?? 2]); S.near = []; S.i = 0; }
+    const [whole, mid] = FINE[G.quality ?? 2]; S.wait--;
+    S.row.forEach(({ c, d }, i) => { if (!c.rig) { if (S.wait < 0 && !People.laid) { this.make(c); People.took(); S.wait = 6; } return; } People.comes(c.rig, d, i <= whole + 1 && d < WHOLE + 6 ? 2 : i < whole + mid + 3 && d < MID + 6 ? 1 : 0); });
   }
   stow(c) { c.near = false; if (c.rig && c.rig.root.visible) c.rig.root.visible = false; }
   carryLamp(c) { if (!this.lamp) { this.lamp = { x: 0, y: -999, z: 0, zone: this.plan.where, r: 6 }; G.fx.lamps.push(this.lamp); } if (this.lit && c.d > this.lit) return; this.lit = c.d; this.lamp.x = c.pos.x - Math.cos(c.yaw) * 0.31 - Math.sin(c.yaw) * 0.3; this.lamp.z = c.pos.z + Math.sin(c.yaw) * 0.31 - Math.cos(c.yaw) * 0.3; this.lamp.y = c.pos.y + 0.8; }
