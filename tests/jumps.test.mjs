@@ -90,6 +90,18 @@ try {
   t.check('the open sea in a stiff wind lifts and leans the ship (never past 9 degrees) and carries whoever is on her deck or in the water, sliding, hurting and turning nobody; the vale’s water is flat', swell.slid < 0.02 && swell.off === 0 && swell.rise > 1.5 && swell.lean < 0.157 && swell.view < 1e-6 && swell.jump < 0.2 && swell.wet < 0.1 && swell.bob > 0.8 && swell.hurt === 0 && swell.flat, JSON.stringify(swell));
 
   /* the dark lighthouse (Session 3814): climbed from its quay to its lamp by somebody with no power, on foot and by jumps, unhurt; lit by hand, for good; and leapt from into the sea */
+  /* every storey of the lighthouse, by the triangles it is drawn with, four spots to the metre: where a floor is drawn a body is held (Session 3824: a quarter
+     of two of its floors held nobody, and a climber who walked one line up it never found out) */
+  const storeys = await page.evaluate(async () => {
+    G.jump('sea-light-foot'); G.run(5, 1 / 30); const { Zones } = await import('/src/world/collide.js'), Z = Zones.sea, m = G.Seas.things.find((q) => q.id === 'light').m.geometry, P = m.attributes.position, I = m.index, S = 0.25, o = {};
+    for (const y of [9.03, 16, 19.7, 26, 31, 36.5]) { const seen = new Set(), bare = []; let n = 0;
+      for (let i = 0, N = I ? I.count : P.count; i < N; i += 3) { const [a, b, c] = [0, 1, 2].map((k) => { const q = I ? I.getX(i + k) : i + k; return [P.getX(q), P.getY(q), P.getZ(q)]; }); if (Math.abs(a[1] - y) > 0.05 || Math.abs(b[1] - y) > 0.05 || Math.abs(c[1] - y) > 0.05 || Math.hypot(a[0], a[2]) > 11) continue;
+        const ux = b[0] - a[0], uz = b[2] - a[2], vx = c[0] - a[0], vz = c[2] - a[2], det = ux * vz - uz * vx; if (det > -1e-4) continue;
+        for (let u = Math.ceil(Math.min(a[0], b[0], c[0]) / S); u * S <= Math.max(a[0], b[0], c[0]); u++) for (let w = Math.ceil(Math.min(a[2], b[2], c[2]) / S); w * S <= Math.max(a[2], b[2], c[2]); w++) { const x = u * S, z = w * S, s = ((x - a[0]) * vz - (z - a[2]) * vx) / det, t = (ux * (z - a[2]) - uz * (x - a[0])) / det; if (s < 0 || t < 0 || s + t > 1 || seen.has(u + ',' + w)) continue; seen.add(u + ',' + w); const q = { x, z }; Z.resolve(q, 0.12, y + 0.03, 1.7); if (Math.hypot(q.x - x, q.z - z) > 0.01) continue; n++; if (Z.groundAt(x, z, y + 0.1) < y - 0.2) bare.push([x, z]); } }
+      o[y] = [n, bare.length, bare.slice(0, 3)]; }
+    for (const f of ['ship', 'sea']) G.S.w.flags[f] = undefined; G.run(2, 1 / 30); return o;
+  });
+  t.check('the lighthouse holds a body wherever a floor of it is drawn, on all six storeys', Object.values(storeys).every(([n, bare]) => n > 40 && !bare), JSON.stringify(storeys));
   const light = await page.evaluate(async () => {
     const { WAY, outer } = await import('/src/world/lighthouse.js'), D = Math.PI / 180; G.jump('sea-light-foot'); G.run(5, 1 / 30); const p = G.player, o = { stuck: [], hurt: 0 }; p.pos.set(24.7, 2.05, 24.7); p.vel.set(0, 0, 0); G.run(5, 1 / 60);
     for (const [a, r, y, leap] of WAY) { const R = r || outer(y) + 0.75, x = Math.cos(a * D) * R, z = Math.sin(a * D) * R, sx = p.pos.x, sz = p.pos.z; let ok = false, up = false; G.hold('forward', true);
@@ -125,6 +137,21 @@ try {
     for (const f of ['ship', 'sea', 'fog:plank']) G.S.w.flags[f] = undefined; G.run(2, 1 / 30); o.after = !!G.music; return o;
   });
   t.check('the eleven ships in the fog are walked in to the chest and back by another way, on foot, dry and unhurt; the plank behind goes; and a net brings a swimmer up onto each', !fog.stuck.length && fog.dry && fog.hurt <= 0 && fog.ask === 'Open the chest' && fog.gone && fog.home && !fog.nets.length && !fog.after, JSON.stringify(fog));
+
+  /* the drowned town (Session 3818): its tower is climbed out of the sea with no power, unhurt; its bell is answered from below; the ship is tied up by hand at the flat rock; the stone at the top gives skating;
+     and one room under the water holds air: the breath comes back there, its floor is walked, and it is left by diving */
+  const town = await page.evaluate(async () => {
+    const T = await import('/src/world/seatown.js'); const { SPIRE, STONE } = await import('/src/world/seaspire.js'); G.jump('sea-town-climb'); G.run(5, 1 / 30); const p = G.player, S = G.seatown, s = G.sail, o = { stuck: [] }, hp = p.hp;
+    const put = (u, v, y) => { const [x, z] = T.at(u, v); p.mode = 'move'; p.pos.set(x, y, z); p.vel.set(0, 0, 0); G.run(10, 1 / 60); };
+    const go = (u, v, y, leap, near = 0.8) => { const [x, z] = T.at(u, v); let up = false, ok = false; G.hold('forward', true); for (let i = 0; i < 660 && !ok; i++) { const dx = x - p.pos.x, dz = z - p.pos.z, h = Math.hypot(dx, dz), dy = y - p.pos.y; if (p.mode === 'dive' ? Math.hypot(h, dy - 0.95) < 0.7 : h < 0.4 && Math.abs(dy) < near && (p.grounded || p.pos.y < p.waterY - 1)) { ok = true; break; }
+      G.cam.yaw = Math.atan2(-dx, -dz); G.cam.pitch = p.mode === 'dive' ? -Math.atan2(dy - 0.95, Math.max(h, 0.1)) : 0; if (leap && !up && p.grounded && h < 3) { G.tap('jump'); up = true; } G.step(1 / 60); } G.hold('forward', false); if (!ok) o.stuck.push([u, v, y].join() + ' at ' + p.pos.toArray().map((q) => q.toFixed(1))); return ok; };
+    o.tied = S.tied; put(-7.7, 9.6, -1.2); for (const w of T.WAY) if (!go(...w)) break; o.high = p.pos.y; o.hurt = hp - p.hp; const at3 = (x, y, z) => { p.pos.set(x, y, z); p.vel.set(0, 0, 0); G.run(30, 1 / 60); };
+    at3(SPIRE.bell[0], SPIRE.bell[1] - 3.9, SPIRE.bell[2]); o.ask = G.prompt && G.prompt.label; const n = S.waves.filter((m) => m.visible).length; G.tap('interact'); o.rings = 0; for (let i = 0; i < 33; i++) { G.run(20, 1 / 60); o.rings = Math.max(o.rings, S.waves.filter((m) => m.visible).length - n); }
+    at3(STONE.x + 1.3, STONE.y + 0.05, STONE.z + 0.9); o.stone = G.prompt && G.prompt.label; G.tap('interact'); G.run(20, 1 / 60); o.gift = (G.S.c.moves || []).join(); s.set = 0; s.v = 0; S.tied = false; put(T.CAMP.u - T.CAMP.ledge + 1.6, T.CAMP.v, T.CAMP.y); [s.x, s.z] = T.at(T.CAMP.u - T.CAMP.ledge - 6, T.CAMP.v + 1); s.v = 0; G.run(20, 1 / 60); o.tie = G.prompt && G.prompt.label; G.tap('interact'); G.run(60, 1 / 30); o.held = S.tied;
+    G.jump('sea-town-square'); G.run(5, 1 / 30); for (const w of [[52, -1, -10.5], [59.2, -4.6, -13], [59.2, -8, -13.2], [61.2, -10.9, -13.4], [61.8, -11.4, -10.2, false, 2]]) if (!go(...w)) break; const b = G.diving.breath; G.run(60, 1 / 60); o.air = b < 25 && G.diving.breath > b + 3 && p.mode === 'move'; go(61.6, -12.7, -11.8); go(60.4, -12.75, -10.86); go(59.4, -12.6, -10.55); go(59.4, -10.4, -10.55); o.dry = p.grounded && p.pos.y - T.AIR.level;
+    go(59.4, -12.6, -10.55); go(60.5, -12.75, -10.86); go(62.2, -12, -12.1); G.cam.pitch = 1; G.tap('walk'); G.run(20, 1 / 60); o.down = p.mode; for (const f of ['ship', 'sea', 'dive']) G.S.w.flags[f] = undefined; G.run(2, 1 / 30); return o;
+  });
+  t.check('the drowned town: its tower is climbed out of the sea with no power, unhurt; its bell is answered; the ship is tied up by hand at the flat rock; the stone at the top gives skating; and the dry room under the sea gives breath, a floor and a way back down', !town.stuck.length && town.high > 25 && town.hurt <= 0 && town.tied && town.ask === 'Ring the bell' && town.rings > 2 && town.stone === 'Touch the stone' && town.gift === 'uisce:sprint' && town.tie === 'Tie up the ship' && town.held && town.air && town.dry > 0 && town.down === 'dive', JSON.stringify(town));
 
   /* the Coast, built above: three rules of his walk through it (27 Dec 2026; Session 3795). No tree a piece has planted stands on a road's paving or its bare
      earth; paving overhead is a ceiling only where it is laid (it stopped every great jump from a quay); and birds that sit go up from whoever comes, cry, and
@@ -970,6 +997,21 @@ try {
   });
   t.check('each of the Warden’s chains lands every swing on one who stays, for more than a third of a health bar and never all of a full one; its last swing got past leaves him open; the first act’s captain has none of them',
     ['mill', 'log', 'march'].every((k) => runs[k][0] && !runs[k][1] && runs[k][2] >= 34 && runs[k][2] < 95 && runs[k + ' past'][1]) && runs.captain === null, JSON.stringify(runs));
+
+  // the Clearing Light's flare (Session 3821): one it burned is burned again, harder each time, three times at the most; got out of, it is spent; and in the first act, whose road goes through a room of one, it burns once as it did
+  const fed = await page.evaluate(async () => {
+    const { MOVES } = await import('./src/actors/sentinel.js'), was = G.noDraw, out = {}; G.noDraw = true;
+    for (const how of ['stays', 'leaves', 'act']) {
+      G.jump('sentinel'); G.noDraw = true; G.run(30, 1 / 30); const p = G.player, f = G.foes.find((o) => o.type === 'sentinel'), s = f.sn; p.hp = p.hpMax = 900; if (how === 'act') (G.S.w.flags = G.S.w.flags || {}).act = true;
+      f.aggro(); f.act = null; G.go(f.pos.x, f.pos.z + 2, 0); G.run(2, 1 / 60); f.act = null; s.blinkT = s.beamT = s.brandT = 1e9; s.novaT = -9; f.cool = 0; f.aiT = 1; s.pressed = 0;
+      let n = 0, hp = p.hp, last = null; const lost = [], names = [];
+      while (n++ < 420 && names.length < 6) { p.pos.x = f.pos.x; p.pos.z = f.pos.z + (how === 'leaves' && names.length ? 7 : 2); G.step(1 / 60); if (f.act !== last) { last = f.act; if (last) names.push(last.def.name); else if (names.length) break; } if (p.hp < hp - 1) { lost.push(Math.round(hp - p.hp)); } hp = p.hp; }
+      out[how] = [names.join(), lost]; delete G.S.w.flags.act;
+    }
+    out.at = MOVES.echo.at; G.jump('crypt'); G.noDraw = true; G.run(30, 1 / 30); G.noDraw = was; return out;
+  });
+  t.check('the Clearing Light’s flare burns again, and harder, whoever it burned and who stayed, three times and no more; one who got out is not followed by it; and in the first act it burns once',
+    fed.stays[0] === 'sn_nova,sn_echo,sn_echo' && fed.stays[1].length === 3 && fed.stays[1][2] > fed.stays[1][0] * 1.5 && fed.leaves[1].length === 0 && fed.leaves[0] === 'sn_nova' && fed.act[0] === 'sn_nova' && fed.at >= 0.8, JSON.stringify(fed));
 
   // a fall costs an enemy what it costs you, and none of them walks over an edge of itself (his A on #3163; Session 3693)
   const fell = await page.evaluate(async () => {
