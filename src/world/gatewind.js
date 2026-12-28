@@ -92,7 +92,7 @@ const _h = { high: 0, gust: 0, pan: 0, whistle: 0, pitch: 1 };
 function heard(p, cam, yaw, g) {
   const x = p.pos.x, y = p.pos.y, z = p.pos.z;
   _h.high = clamp((y - FL) / (HIGH - FL), 0, 1);
-  _h.gust = Math.max(gustAt(g, x), HOLD.blow); _h.warm = HOLD.warm;
+  { const d = (x - g.x) / (g.wide * 1.35); _h.gust = Math.max(g.k * (0.22 + 0.78 * Math.exp(-d * d)), HOLD.blow); }   /* (heard wider than it is felt, and a little of it from wall to wall, on the side it is on: it crosses in half the time it did, and was over in a second; Session 3831) */ _h.warm = HOLD.warm;
   _h.pan = g.k > 0 ? clamp((g.x - cam.position.x) * Math.cos(yaw) / 30, -1, 1) : 0;
   if (HOLD.k < 1) { _h.whistle = 0; _h.pitch = 1; return _h; }
   const mouth = 1 - Math.hypot(x, y - 1.5, z - ZS) / 20, arch = x > -24 && x < 42 && y < DECK + 1 ? 0.8 * (1 - Math.hypot(z + 103, Math.max(0, -6 - y) * 0.35) / 13) : 0;
