@@ -123,7 +123,7 @@ export const Bands = {
            would have walked there, whole, as a pack out of sight is put where the hour has it */
         if (e.homeAt && !e.dead) { if (e.ai === 'idle') e.homeAt = 0; else if (G.t >= e.homeAt && (!p || p.zone !== e.zone || e.dist(p) >= 120)) { e.reset(); e.stn = 0; e.homeAt = 0; } }
         if (e.dead) { if (!e.fell) { e.fell = true; if (e.fought || witnessed(who, e)) at = e.pos; } continue; }
-        e.fought = e.ai === 'fight';
+        e.fought = e.ai === 'fight'; if (G.gatecast && G.gatecast.hushed(e)) continue;   /* nobody hears it (game/gatecast.js; Session 3912) */
         if (e.fought && (e.hp < e.hpMax || e.aiT > BAND.beat)) at = e.pos;
       }
       if (at && p && !p.dead && !(b.lost && b.lost(p))) rouse(b, who, at);

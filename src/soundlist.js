@@ -11,6 +11,13 @@
 export const MUTE = ['stone_near'];
 export const SETS = [
 /* ---- never heard ---- */
+['Magic, by gate', 3912, 'What a gate gives you to cast', `
+air_stop The air stops
+air_go The wind comes back
+spring_rise A spring rises
+spring_sink It sinks away
+spring_douse It puts out a fire
+*air_catch@0.7 An arrow caught in still air`],
 ['The sea and the ship', 3851, 'The crews in the fog', `
 fog_deep@0.7 A great bell far below you
 fog_call@1.1 Three men call as they haul
