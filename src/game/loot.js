@@ -7,11 +7,13 @@
 // the vale is a little over a roadside one of the next tier, and a hard chest of tier 2 is far over anything by a
 // road in the vale. The grade gives the purse and how many supplies; the tier gives which gear, and the reach how
 // likely there is any. Every roll is off a stream keyed by the chest's id (the co-op rules), so the same chest holds
-// the same for everyone, always, and nothing reads the character: nothing grows with a level.
+// the same for everyone, always. One thing reads the character, since Session 3950 (his note of 28 Dec 2026): on which step of the ladder of metals a
+// piece of gear is found (`foundAs`, below), and that is settled as the chest is opened.
 // A set piece keeps its fill by hand (the crypt's teaching chests, the box a quest wants): its place writes `loot`
 // or `gold`, and the rule leaves it alone. Existing things only. First guesses, every number here.
 import { rng } from '../core/util.js';
-import { ITEMS, rarity, wanted } from './state.js';
+import { ITEMS, S, rarity, wanted } from './state.js';
+import { STEPS, LINES, stepOf, topStep, findAs } from './metals.js';
 import { KINDS } from '../world/chests.js';
 
 export const LOOT = {
@@ -74,6 +76,30 @@ export function fillChest(d, locked) {
   { const B = rng('loot:better:' + d.id), at = loot.findIndex((q) => q[0] === 'better'), list = LOOT.better[t].filter((q) => d.reach > 0 || !(q[0] === 'gear' || q[0].endsWith('_charm')));   /* (nothing to wear beside a road, as ever) */
     if (at >= 0) for (let k = loot.splice(at, 1)[0][1]; k > 0; k--) { const id = weighed(B, list), n = list.find((q) => q[0] === id)[2], is = id === 'gear' ? weighed(B, LOOT.pools[t]) : id, q = loot.find((v) => v[0] === is); if (q) q[1] += n; else loot.push([is, n]); } }
   return { loot, gold };
+}
+/* THE RULE OF THE METALS (his note, 28 Dec 2026; game/metals.js has the table, docs/design/metals.md the page). What a chest or an enemy would
+   give is what it always was, chosen by place. As it is found it may come up as a better step of the same line, by a roll off a stream keyed by
+   what it was in (`key`) and by the place's `luck`; and it is never of a step over your level, whatever the place or the luck, but the best you may
+   have in its stead. So nothing already opened changes, and a chest left shut until you are stronger is worth more */
+export const foundAs = (id, key, luck = 1) => (stepOf(id) ? findAs(id, S.c.level, rng('metal:' + key + ':' + stepOf(id)[0])(), luck) : id);
+/* may a shop show it to you yet? */
+export const isOpen = (id) => { const q = stepOf(id); return !q || q[1] <= topStep(S.c.level); };
+const luckOf = (tier, reach) => 1 + 0.25 * gradeOf(tier, reach);
+export function foundLoot(loot, key, luck) { const out = []; for (const [id, n] of loot) { const is = foundAs(id, key, luck), q = out.find((v) => v[0] === is); if (q) q[1] += n; else out.push([is, n]); } return out; }
+/* what a chest holds for you now: one filled by the rule goes by the metals, one its place filled by hand holds what was written */
+export const holdsNow = (d) => (d.ruled ? foundLoot(d.loot, 'chest:' + d.id, luckOf(d.tier || 1, d.reach)) : d.loot);
+/* the rule's fill and the metals' in one, for what is filled at the moment it is opened (a road's small find, a raided ship, a well) */
+export const fillNow = (d, locked) => { const f = fillChest(d, locked); return { gold: f.gold, loot: foundLoot(f.loot, 'chest:' + d.id, luckOf(d.tier || 1, d.reach)) }; };
+/* What an enemy who fights with metal had about them: now and then a piece of it, by their grade (game/grades.js). Off a stream of its own, so none of
+   the rolls they always made moves. Nothing in the crypt a new character climbs out of: what lies there teaches */
+export const CARRIED = {
+  chance: [0, 0.03, 0.05, 0.1, 0.3, 0.5], from: [0, 0, 0, 1, 2, 2],
+  who: { bandit: ['sword', 'axe', 'dagger', 'shield', 'head', 'hands', 'legs', 'lightbody', 'lighthead'], archer: ['bow', 'bow', 'dagger', 'lighthands', 'lightlegs', 'lighthead'], dead: ['sword', 'mace', 'great', 'shield', 'body', 'head', 'hands', 'legs'], chieftain: ['axe', 'great', 'body', 'head'] },
+};
+CARRIED.who.chief = CARRIED.who.bandit;
+export function carriedBy(f, day) {
+  const L = CARRIED.who[f.type], n = Math.min(5, f.grade || 1); if (!L || f.team !== 'foe' || f.zone === 'crypt') return null; const key = 'foe:' + f.id + ':' + day, R = rng('carried:' + key);
+  return R.chance(CARRIED.chance[n]) ? foundAs(LINES[R.pick(L)][CARRIED.from[n]], key, 0.5 + 0.5 * n) : null;
 }
 /* The treasures: what stands at the end of eight hard ways, each found there and nowhere else (Session 3859; the things are in
    state.js). A chest named here is filled by hand, so the rule and every other chest's fill are untouched. One that was opened

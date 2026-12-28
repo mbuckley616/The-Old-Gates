@@ -20,7 +20,7 @@ import { FAR } from '../core/seashipsounds.js';
 import { raidSounds } from '../core/raidsounds.js';
 import { lambert } from '../render/shared.js';
 import { Shots } from '../game/shots.js';
-import { fillChest } from '../game/loot.js';
+import { fillNow } from '../game/loot.js';
 import { targetOf } from '../actors/foes.js';
 import { Deck } from './deck.js';
 import { Zones } from './collide.js';
@@ -263,7 +263,7 @@ export const Raid = {
   after() { const s = G.sail; if (s.helm && s.set > 0 && this.t > 2) this.cast_(); },
   cast_() { const b = this.q.b; if (G.player.deck === b.deck) return; this.unpair(b); say('raid_cut', this.bite(_b), 0.8); this.note(NOTE.off); for (const f of this.men) if (!f.dead && !f.gone && f.on === this.mine) { this.splash(f.pos); say('step_water', f.pos, 0.8); vanish(f); } this.leave('off'); },
   open_() {
-    const b = this.q.b, id = 'chest:sea-raid:' + S.w.day, w = b.deck.world(CHEST[0], CHEST[1] + 0.4, CHEST[2], _a), d = { id, tier: 2, reach: 2 }, o = fillChest(d, false); this.opened = 0.01; setFlag('raided:' + S.w.day); say('chest', w, 1); G.emit('spill', id, { x: w.x, y: w.y, z: w.z, zone: 'sea', loot: o.loot, gold: o.gold, yaw: b.deck.yaw + CHEST[3], up: 0.4, wait: 0.35 }); G.emit('save');
+    const b = this.q.b, id = 'chest:sea-raid:' + S.w.day, w = b.deck.world(CHEST[0], CHEST[1] + 0.4, CHEST[2], _a), d = { id, tier: 2, reach: 2 }, o = fillNow(d, false); this.opened = 0.01; setFlag('raided:' + S.w.day); say('chest', w, 1); G.emit('spill', id, { x: w.x, y: w.y, z: w.z, zone: 'sea', loot: o.loot, gold: o.gold, yaw: b.deck.yaw + CHEST[3], up: 0.4, wait: 0.35 }); G.emit('save');
   },
   /* her chest, at the foot of the mast, on her planks as they are */
   box(dt, b) { const g = this.chest.g; g.visible = this.on && this.d < 160; if (!g.visible) return; if (this.opened || flag('raided:' + S.w.day)) this.opened = Math.min(1, (this.opened || 0.01) + dt * 1.6); _m.makeRotationY(CHEST[3]).setPosition(CHEST[0], CHEST[1], CHEST[2]); g.matrix.multiplyMatrices(b.deck.m, _m); g.matrixWorldNeedsUpdate = true; this.chest.lid.rotation.x = 1.75 * smooth(0, 1, this.opened || 0); },

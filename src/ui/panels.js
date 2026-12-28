@@ -5,6 +5,7 @@ import { G, say } from '../game/ctx.js';
 import { Input } from '../core/input.js';
 import { ATTRS, ORDER, gives, harmOf, attrK } from '../game/attrs.js';
 const HARM_OF = { might: 'swords, axes, maces', fin: 'bows, daggers', will: 'staff, wand' };
+import { isOpen } from '../game/loot.js';
 import { S, ITEMS, rarity, RARITY, CARVED, SKILLS, LAID, START, majorsFor, FIST, need, levelCost, levelDue, harmK, armourK, skill, count, give, take, earn, pay, equip, useItem, cannot, FLASK, MEND, price, flag, dateLine, gain, WORN, HEAVY, slotOf, dressed, dmgOf, blowsLeft, warmth, fedBy, setFoot } from '../game/state.js';
 import { QUESTS, stage, active, objective, SPELLS, SHOPS } from '../game/quests.js';
 import { MOVES, handOf } from '../game/moves.js';
@@ -662,7 +663,7 @@ BUILD.shop = () => {
   function draw() {
     const f = FOLK[id] || (SHOPS[id] || {}).who;   /* a market stall has no keeper of a name (world/market.js; Session 3594) */
     who.textContent = f ? f.name : cap(id); trade.textContent = f && f.title ? ' — ' + f.title : '';
-    lists.buy = (SHOPS[id] || []).filter((k) => ITEMS[k]);
+    lists.buy = (SHOPS[id] || []).filter((k) => ITEMS[k] && isOpen(k) /* (nobody shows you steel before you could use it: Session 3950) */);
     lists.sell = S.c.inv.map((q) => q[0]).filter((k) => ITEMS[k] && ITEMS[k].type !== 'quest' && (!G.sellers || G.sellers.takes(id, ITEMS[k]))).sort((a, b) => rarity(a) - rarity(b) || byName(a, b));   /* the commonest first here: what one came to be rid of, and a treasure is under no hurried hand (Session 3909) */   /* (and what this one buys: game/sellers.js; Session 3798) */
     fill('buy'); fill('sell');
     const here = lists[side];

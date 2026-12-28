@@ -3,9 +3,12 @@
 import { G, say } from './ctx.js';
 import { handOf } from './moves.js';
 import { PER_LEVEL, ORDER, blank, placed, attrK, gives, spendOf } from './attrs.js';
+import { METAL_ITEMS } from './metals.js';   /* bronze, mithril, orichalcum, and what iron and steel wanted (Session 3950) */
 
 export const ITEMS = {
-  rusty_sword: { name: 'Rusty Sword', type: 'weapon', mesh: 'rustsword', skill: 'blade', dmg: 13, value: 6, desc: 'A crypt blade, pitted to the fuller. It will cut, if you insist.' },
+  ...METAL_ITEMS,
+  /* what a new game begins with is of the first metal, and worse than any bronze one finds. Its id is the old one, for the saves that hold it (Session 3950) */
+  rusty_sword: { name: 'Old Bronze Sword', type: 'weapon', mesh: 'oldbronzesword', skill: 'blade', dmg: 13, value: 6, desc: 'A crypt blade, gone green and pitted to the fuller. It will cut, if you insist.' },
   iron_sword: { name: 'Iron Sword', type: 'weapon', mesh: 'ironsword', skill: 'blade', dmg: 17, value: 60, desc: 'Bram’s work. Plain, true, and heavier toward the point than it looks.' },
   steel_sword: { name: 'Steel Longsword', type: 'weapon', mesh: 'steelsword', skill: 'blade', dmg: 21, value: 180, desc: 'Ironhaven steel, drawn long. The reach is worth the weight.' },
   iron_dagger: { name: 'Iron Dagger', type: 'weapon', mesh: 'dagger', hand: 'dagger', skill: 'blade', dmg: 17, value: 40, desc: 'A hand and a half of Bram’s iron, ground on both edges. It asks you to stand closer than you would like.' },
@@ -406,7 +409,7 @@ export function take(id, n = 1) {
      0 common   what anyone has: food, herbs, hides, arrows, worn-out arms
      1 fine     good work: iron, hide, wool
      2 rare     the best that can be bought, and what is found and never sold: steel, the Crown's, deerhide, a cloak that holds a charge; and what a dangerous creature leaves that may be met again
-     3 prized   there is one: a treasure, a named weapon, what a great enemy leaves
+     3 prized   there is one: a treasure, a named weapon, what a great enemy leaves; and the two metals nobody sells, mithril and orichalcum (Session 3950)
    A row of ITEMS says its own with `rare`; without one it goes by what it is worth (20, 130), and worth alone never makes a thing prized.
    `light` is its colour as it goes into bloom, `ink` on paper, `pale` on the dark of a note: one hue in three places. In the lists each step has a mark of
    its own shape too, for an eye that does not tell the hues apart (ui/panels.css, .pn-rk) */
