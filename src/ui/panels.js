@@ -30,7 +30,7 @@ import { held, chosen, nameOf, healK, BREWS } from '../game/brew.js';
 const TABS = ['inventory', 'character', 'journal', 'map'];
 const TAB = { inventory: ['Inventory', 'I', 'pack'], character: ['Character', 'K', 'person'], journal: ['Journal', 'J', 'quill'], map: ['Map', 'M', 'map'] };
 const LEAVES = ['shop', 'book', 'pause', 'settings', 'title', 'make', 'death', 'ending', 'horse', 'jumps', 'lock', 'potions', 'rent', 'store', 'register', 'challenge'];
-const DEF = { quality: 1, sens: 1, master: 0.8, music: 0.6, sfx: 0.9, invertY: false, battle: 'new', marks: false, voices: true, plain: false /* a written thing in plain letters (ui/openbook.js; Session 3922) */ };
+const DEF = { quality: 1, sens: 1, master: 0.8, music: 0.6, sfx: 0.9, invertY: false, battle: 'new', loading: true /* a page to read over a long wait (ui/loading.js; Session 3961) */, marks: false, voices: true, plain: false /* a written thing in plain letters (ui/openbook.js; Session 3922) */ };
 const settings = { ...DEF };
 
 /* what is held and hung down the left of the Worn list, what is worn down the right (his A of 11 Dec 2026: "The pack's
@@ -586,6 +586,7 @@ function loadSettings() {
     for (const [k, lo, hi] of [['sens', 0.3, 2.5], ['master', 0, 1], ['music', 0, 1], ['sfx', 0, 1]]) if (typeof o[k] === 'number' && isFinite(o[k])) settings[k] = Math.min(hi, Math.max(lo, o[k]));
     if (typeof o.invertY === 'boolean') settings.invertY = o.invertY;
     if (typeof o.marks === 'boolean') settings.marks = o.marks;
+    if (typeof o.loading === 'boolean') settings.loading = o.loading;
     if (typeof o.plain === 'boolean') settings.plain = o.plain;
     if (o.battle === 'old' || o.battle === 'new') settings.battle = o.battle;
   } catch (e) { /* a first visit, or the store is shut */ }
@@ -620,6 +621,10 @@ BUILD.settings = () => {
   const mk = ['Off', 'On'].map((t, i) => btn(null, t, () => { settings.marks = !!i; applySettings(true); say('ui_tick'); all(); })), mflip = () => { settings.marks = !settings.marks; applySettings(true); say('ui_tick'); };
   add(grid, row('Attack warnings', mflip, mflip), add(h('div', 'pn-seg'), ...mk));
   sync.push(() => mk.forEach((b, i) => b.classList.toggle('is-on', settings.marks === !!i)));
+  /* something to read while the game loads; off, the dark is plain, as it was (ui/loading.js; Session 3961) */
+  const lp = ['Off', 'On'].map((t, i) => btn(null, t, () => { settings.loading = !!i; applySettings(true); say('ui_tick'); all(); })), lflip = () => { settings.loading = !settings.loading; applySettings(true); say('ui_tick'); };
+  add(grid, row('Tips while loading', lflip, lflip), add(h('div', 'pn-seg'), ...lp));
+  sync.push(() => lp.forEach((b, i) => b.classList.toggle('is-on', settings.loading === !!i)));
   /* the battle music (Session 3450): the five written pieces, or the old music made as it goes, until he has chosen */
   const bm = ['New', 'Old'].map((t, i) => btn(null, t, () => { settings.battle = i ? 'old' : 'new'; applySettings(true); say('ui_tick'); all(); })), bflip = () => { settings.battle = settings.battle === 'old' ? 'new' : 'old'; applySettings(true); say('ui_tick'); };
   add(grid, row('Battle music', bflip, bflip), add(h('div', 'pn-seg'), ...bm));

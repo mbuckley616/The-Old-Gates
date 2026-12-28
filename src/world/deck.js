@@ -128,9 +128,11 @@ export class Deck {
       if (a.homeDeck === this && a.home) { this.at2(a.home, 1); a.home.yaw = (a.home.yaw || 0) + this.turn; if (a.homeY !== undefined) a.homeY = this.pos.y + this.low + 0.4; }
     }
     const p = G.player, c = G.cam;
-    if (p && p.deck === this) { c.yaw += this.turn * p.deckK; if (c.init) this.at3(c.piv, p.deckK); if (c.out) { this.at3(c.out.pos, p.deckK); this.at3(c.out.at, p.deckK); } for (const f of this.along) f(this); }
+    if (p && p.deck === this) { c.yaw += this.turn * p.deckK; if (c.init) this.at3(c.piv, p.deckK); if (c.out) { this.at3(c.out.pos, p.deckK); this.at3(c.out.at, p.deckK); } if (G.talking && c.cut) this.view(c, p.deckK); for (const f of this.along) f(this); }
     this.things();
   }
+  /* the view held in a talk is held aboard: with somebody who sails with you it stood where the talk had begun, and she sailed out from under it (Session 3953) */
+  view(c, k) { const T = G.talkView && G.talkView.V, q = [c.cut.pos, c.cut.at, c.pos, c.at]; if (T && T.on) q.push(T.pos, T.head, T.at); for (const v of new Set(q)) if (v) this.at3(v, k); }
   at3(v, k) { _v.copy(v).applyMatrix4(this.d); if (k >= 1) v.copy(_v); else v.lerp(_v, k); return v; }
   /* a place kept as x and z alone */
   at2(o, k) { if (!o || !Number.isFinite(o.x) || !Number.isFinite(o.z)) return; _v.set(o.x, o.y === undefined ? this.pos.y + this.low : o.y, o.z).applyMatrix4(this.d); o.x += (_v.x - o.x) * k; o.z += (_v.z - o.z) * k; if (o.y !== undefined) o.y += (_v.y - o.y) * k; }
