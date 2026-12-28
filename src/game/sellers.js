@@ -39,7 +39,7 @@ export function selling() { const out = []; for (const t of TOWNS) t.here((id, p
 G.sellers = {
   SELLERS, takes, selling, gives, more, sell, wantedLine,
   /* what the interact scan asks (game/play.js) */
-  near(p, test) { for (const t of TOWNS) t.here((id, pos, reach) => { if (Math.abs(p.pos.y - pos.y) < STOREY) test(pos.x, pos.z, reach, { type: 'spot', s: SELLERS[id].spot, label: SELLERS[id].spot.label }); }); },
+  near(p, test) { for (const t of TOWNS) t.here((id, pos, reach) => { if (!SELLERS[id].talked /* (one with a name is spoken to, and the shop is an answer: Session 3962) */ && Math.abs(p.pos.y - pos.y) < STOREY) test(pos.x, pos.z, reach, { type: 'spot', s: SELLERS[id].spot, label: SELLERS[id].spot.label }); }); },
 };
 
 /* one behind a stall is asked across it: the point is the middle of their counter, a stride before them (a body faces (-sin yaw, -cos yaw)) */

@@ -34,6 +34,9 @@ export const MILL = { turning: true, speed: 0.55, x: 297, z: 424 };
 /* filled as the town is built: where each stall's horse stands (its middle, facing the manger), where the inn's beds
    are and where one stands beside each, and where the inn's and the stable's doors are */
 export const STALLS = [], BEDS = [];
+/* the sills of the lower windows that look on the road, outside: where a lantern can stand (world/wicklanterns.js; Session 3962) */
+export const SILLS = [];
+const SILLED = ['c1', 'c2', 'c3', 'c4', 'c7', 'smithy', 'inn'];
 export const AT = { road: [391, 390.4, Math.PI / 2], yard: [356, 375, 0], mill: [311, 437, 0.95], scarp: [196, 150, -2.75], bank: [319, 385.6, Math.PI / 2], smith: [364.6, 392.6, Math.PI] };
 
 const C = { stone: 0xa89c80, stoneD: 0x80786a, stoneW: 0x968a70, timber: 0x34261a, plaster: [0xd8b784, 0xcda673, 0xe0c79c, 0xc9996e, 0xd4ae7c], tile: [0x84472f, 0x763d2a, 0x8f5236, 0x7c432e], tileEnd: 0x4e261c,
@@ -51,6 +54,7 @@ function win(M, x, y, z, side, hw = 0.38, hh = 0.46) {
   if (side) M.box(x, y + b, z, 0.06, 0.05, a).box(x, y - b, z, 0.08, 0.05, a + 0.03).box(x, y, z - a + 0.02, 0.06, b, 0.045).box(x, y, z + a - 0.02, 0.06, b, 0.045).box(x, y, z, 0.045, hh, 0.022).box(x, y, z, 0.045, 0.022, hw);
   else M.box(x, y + b, z, a, 0.05, 0.06).box(x, y - b, z, a + 0.03, 0.05, 0.08).box(x - a + 0.02, y, z, 0.045, b, 0.06).box(x + a - 0.02, y, z, 0.045, b, 0.06).box(x, y, z, 0.022, hh, 0.045).box(x, y, z, hw, 0.022, 0.045);
 }
+function sillAt(h, F, P, x, y, z) { if (!SILLED.includes(h.id)) return; const q = P(x, z); SILLS.push({ house: h.id, x: q[0], y: F + y, z: q[1], yaw: h.yaw }); }
 /* close studs on a wall's face between two rails */
 function studsZ(M, x0, x1, y0, y1, z, every = 0.82) { const n = Math.max(1, Math.round((x1 - x0) / every)); for (let i = 0; i <= n; i++) M.box(x0 + (x1 - x0) * i / n, (y0 + y1) / 2, z, 0.06, (y1 - y0) / 2, 0.04); }
 function studsX(M, z0, z1, y0, y1, x, every = 0.82) { const n = Math.max(1, Math.round((z1 - z0) / every)); for (let i = 0; i <= n; i++) M.box(x, (y0 + y1) / 2, z0 + (z1 - z0) * i / n, 0.04, (y1 - y0) / 2, 0.06); }
@@ -195,7 +199,7 @@ function house(M, zone, h, out) {
   const wy = Math.min(1.5, sH - 0.85), uy = sH + uH * 0.52;
   for (const sx of [-1, 1]) {
     const x = sx * w * 0.6;
-    if (Math.abs(x - dx) > dw + 0.65 && !(h.noWin && h.noWin(x))) win(M, x, wy, -d - 0.02, 0);
+    if (Math.abs(x - dx) > dw + 0.65 && !(h.noWin && h.noWin(x))) { win(M, x, wy, -d - 0.02, 0); sillAt(h, F, P, x, wy - 0.46, -d - 0.1); }
     if (!h.blindBack) win(M, sx * w * 0.5, wy, d + 0.02, 0);
     if (uH) { win(M, x, uy, -D - 0.02, 0); win(M, sx * w * 0.5, uy, D + 0.02, 0); }
   }
@@ -340,7 +344,7 @@ function inn(M, zone, out) {
   B(HX, d + 0.5, 1.5, 0.5, -under - 1, st1 + 0.2); B(W + 0.46, 0, 0.46, 0.95, -under - 1, st2 + 0.2);
   // windows: the ground floor's are tall and leaded; the upper floor's in a row
   const GW = [[-7.2, -1], [-4.9, -1], [1.5, -1], [6.1, -1], [-7.0, 1], [0.6, 1], [6.1, 1]];
-  for (const [lx, s] of GW) win(M, lx, 1.55, s * (d + 0.02), 0, 0.5, 0.6);
+  for (const [lx, s] of GW) { win(M, lx, 1.55, s * (d + 0.02), 0, 0.5, 0.6); if (s < 0) sillAt(h, F, P, lx, 0.95, -d - 0.1); }
   win(M, w + 0.02, 1.55, -2.8, 1, 0.45, 0.6); win(M, -w - 0.02, 1.55, -2.9, 1, 0.5, 0.6);
   for (const lx of [-7.2, -4.4, -1.6, 1.6, 4.4, 7.2]) { win(M, lx, sH + uH * 0.55, -D - 0.02, 0, 0.42, 0.5); win(M, lx, sH + uH * 0.55, D + 0.02, 0, 0.42, 0.5); }
   for (const sx of [-1, 1]) { win(M, sx * (W + 0.02), sH + uH * 0.55, sx > 0 ? -3 : -2.4, 1, 0.42, 0.5); win(M, sx * (W + 0.02), sH + uH * 0.55, sx > 0 ? 3 : 2.4, 1, 0.42, 0.5); win(M, sx * (W + 0.03), top + rise * 0.24, sx > 0 ? -2.4 : 0, 1, 0.34, 0.4); }
@@ -676,7 +680,7 @@ function trader(M, zone, out) {
   /* crates, casks and a bolt of cloth by the door */
   for (const [lx, lz, s, y] of [[-0.6, -d - 0.7, 0.42, 0], [-0.7, -d - 0.72, 0.3, 0.84], [4.2, -d - 0.75, 0.38, 0]]) { const q = P(lx, lz); crate(M, zone, q[0], q[1], s, h.yaw + lx, heightAt(q[0], q[1]) + y); }
   { const q = P(-4.3, -d - 0.7); barrel(M, zone, q[0], q[1], 0.95); const r = P(3.3, -d - 1.0); barrel(M, zone, r[0], r[1], 0.8); }
-  AT.trader = P(cx, -d - 1.7);
+  AT.trader = P(cx, -d - 1.7); AT.shelf = F + 0.96;
 }
 
 /* the market cross where the road widens: three steps, a shaft, a lantern head under a little roof of stone */
