@@ -1,4 +1,4 @@
-"""The workshop tools/elementpieces.py writes its six pieces with (Session 3915): recorded notes, voices, an amplifier, the machine and the room.
+"""The workshop tools/elementpieces.py writes its six pieces with (Session 3915): recorded notes, voices, the machine and the room.
 Everything is a numpy array of two columns at 44.1 kHz, and every roll comes off a seeded stream, so that a piece is the same each time it is made."""
 import os, re, glob, subprocess, functools, zlib
 import numpy as np
@@ -114,13 +114,6 @@ def choir(line, secs, who, r, words, loud, rasp=0, wide=.8, vib=1, late=.05, sli
         if rasp: sub = 1 + rasp * np.sign(np.sin(ph / 2)) * (.6 + .4 * np.interp(t, T, shake)); y = np.tanh(filt(y * sub, 'low', 6500) * (1 + 2 * rasp)) / (1 + rasp)
         q = (i / max(1, len(who) - 1) * 2 - 1) * wide * (1 if i % 2 else -1); th = (q + 1) * np.pi / 4; out += np.stack([y * np.cos(th), y * np.sin(th)], 1)
     return out / np.sqrt(len(who)) * .5
-
-# ---- an amplifier with a cabinet: the string goes in clean
-def amp(x, gain=28, seed=0):
-    x = x.mean(1) if x.ndim == 2 else x; x = filt(x, 'high', 120, 2); x = bell(x, 850, 7, .7); x = sg.resample_poly(x, 8, 1); S = SR * 8
-    lp = lambda y, f: sg.sosfilt(sg.butter(1, f / (S / 2), 'low', output='sos'), y); hp = lambda y, f: sg.sosfilt(sg.butter(1, f / (S / 2), 'high', output='sos'), y)
-    y = np.tanh(x * gain * .35 + .12) - np.tanh(.12); y = lp(hp(y, 130), 7000); y = np.tanh(y * 5.5 + .2) - np.tanh(.2); y = lp(hp(y, 60), 6000); y = np.tanh(y * 1.8); y = sg.resample_poly(y, 1, 8)
-    y = bell(y, 460, -6, .8); y = filt(y, 'high', 72, 2); y = bell(y, 112 + 6 * seed, 3.5, 1.2); y = bell(y, 215, -2.5, 1); y = bell(y, 1500, -1.5, 1); y = bell(y, 2650 + 200 * seed, 6, 1.0); y = filt(y, 'low', 5200, 4); return filt(y, 'low', 6800, 2)
 
 # ---- the machine's parts
 def saws(ms, secs, r, spread=11, each=5, cut=9000):
