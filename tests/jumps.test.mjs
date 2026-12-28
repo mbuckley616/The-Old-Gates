@@ -1216,6 +1216,23 @@ try {
   t.check('each of the Warden’s chains lands every swing on one who stays, for more than a third of a health bar and never all of a full one; its last swing got past leaves him open; the first act’s captain has none of them',
     ['mill', 'log', 'march'].every((k) => runs[k][0] && !runs[k][1] && runs[k][2] >= 34 && runs[k][2] < 95 && runs[k + ' past'][1]) && runs.captain === null, JSON.stringify(runs));
 
+  // the wind that carries the Warden (Session 3921): each move at two frame rates ends in one place and out of what is solid, from a corner too; stood, the crossing and the leap land; stepped out of, they do no harm and leave him open; and he is himself again after it
+  const gusts = await page.evaluate(async () => {
+    const { SLIP, CROSS, LEAP } = await import('./src/actors/wardenwind.js'), was = G.noDraw, out = []; G.noDraw = true; G.jump('warden'); G.noDraw = true; G.run(60, 1 / 30);
+    const p = G.player, f = G.foes.find((o) => o.id === 'warden'), Z = G.Zones.gate, z0 = f.home.z; f.aggro(); G.run(10, 1 / 60);
+    const go = (def, me, him, past, dt) => {
+      p.down = null; p.mode = 'move'; p.act = null; p.hp = p.hpMax; f.act = null; f.mode = 'move'; f.release(); f.iframe = f.aloft = false; f.vel.set(0, 0, 0); f.pos.set(him[0], Z.groundAt(him[0], z0 + him[1], 2), z0 + him[1]); G.go(me[0], z0 + me[1], 0); p.vel.set(0, 0, 0); f.yaw = f.yawTo(p);
+      f.begin(def, p, f.dist(p)); const a = f.act, x = p.pos.x, z = p.pos.z; let n = 0, open = false; while (f.act === a && n++ < 700) { f.cool = 99; if (!p.down && a.t < (def.down || def.go[1]) + 0.1) { p.pos.x = past && a.t > (def.fix || 0) ? x - 9 : x; p.pos.z = z; } G.run(1, dt); open = open || !!a.spent; }
+      const q = f.pos.clone(); return { x: q.x, z: q.z, hurt: p.hp < p.hpMax, open, ok: f.grounded && !f.iframe && !f.aloft && Math.abs(q.x) < 12.3 && q.z > -261.3 && !Z.resolve(q, f.radius * 0.95, f.pos.y + 0.5, f.height) };
+    };
+    for (const [def, me, him] of [[SLIP, [0, 3], [0, 0]], [SLIP, [11, -44], [12, -46]], [CROSS, [6, 9], [0, -3]], [CROSS, [12, -46], [2, -32]], [LEAP, [6, 8], [0, 0]], [LEAP, [12.3, -47], [0, -36]]]) {
+      const a = go(def, me, him, false, 1 / 60), b = go(def, me, him, false, 1 / 20), corner = Math.abs(me[0]) > 10, c = def === SLIP || corner ? null : go(def, me, him, true, 1 / 60), same = def === SLIP ? true : Math.hypot(a.x - b.x, a.z - b.z) < 0.7;
+      out.push([def.name + (corner ? ' corner' : ''), a.ok && b.ok, same, def === SLIP ? !a.hurt : corner || a.hurt, !c || (!c.hurt && c.open)].join(' '));
+    }
+    G.jump('crypt'); G.noDraw = true; G.run(30, 1 / 30); G.noDraw = was; return out;
+  });
+  t.check('the Warden’s slip, crossing and leap each end on his own floor and out of the walls at any frame rate; the two that strike land on one who stands, and got out of leave him open', gusts.length === 6 && gusts.every((s) => !/false/.test(s)), gusts.join(' | '));
+
   // the Clearing Light's flare (Session 3821): one it burned is burned again, harder each time, three times at the most; got out of, it is spent; and in the first act, whose road goes through a room of one, it burns once as it did
   const fed = await page.evaluate(async () => {
     const { MOVES } = await import('./src/actors/sentinel.js'), was = G.noDraw, out = {}; G.noDraw = true;
