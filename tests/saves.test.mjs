@@ -471,7 +471,7 @@ try {
     G.S.c.spell = 'slan'; delete G.S.c.casts; delete G.S.c.waits; o.kept = again(1); o.said = G.hud.spell.textContent; G.S.w.sigil = 'tear'; o.torn = again(1); G.S.w.flags.water_answered = true; o.water = again(1);
     C.begin('spring', G.player); C.end(); o.wait = Math.round(C.left('spring')); again(1); o.waited = Math.round(C.left('spring')); o.errs = G.errs.length; G.noDraw = drew; return o;
   });
-  t.check('a save that has the old healing word keeps it until its great gate has answered, is then given that gate’s spell as the ring was left, and water’s when water’s has; and the wait for a spell is saved', casts.kept.startsWith('slan') && /slán/.test(casts.said) && casts.torn === 'still,take,' && casts.water === 'spring,take,mend' && casts.wait === 30 && casts.waited === 29 && casts.errs === 0, JSON.stringify(casts));
+  t.check('a save that has the old healing word keeps it until its great gate has answered, is then given that gate’s spell as the ring was left, and water’s when water’s has; and the wait for a spell is saved', casts.kept.startsWith('slan') && /Slán/.test(casts.said) && casts.torn === 'still,take,' && casts.water === 'spring,take,mend' && casts.wait === 30 && casts.waited === 29 && casts.errs === 0, JSON.stringify(casts));
 
   /* However many regions there are (Session 3530: a third, Ironhaven's land; last in the suite, since it loads them all): each way of each is answered by a way
      back; in the strip two regions share their land is the same land, asked of each; a way that is shut takes nobody
