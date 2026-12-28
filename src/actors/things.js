@@ -855,6 +855,13 @@ export const THINGS = {
   } },
 
   // ---- what a quest wants
+  /* a tag of grey oak with its corners rounded by a hook, a hole in it, a loop of tarred string, and a line of white paint across (Session 3931) */
+  ship_tag: { size: 0.16, up: 0.1, yaw: 0.25, sway: 0.8, draw(M) {
+    const oak = { jit: 0.06, tint: (c, x, y, z) => { c.multiplyScalar(0.82 + 0.26 * Math.sin(x * 46 + 5 * noise(x * 7, y * 2.4, z * 4))); blend(c, 0x2c2017, 0.7 * ease(0.09, 0.05, Math.hypot(x, y - 0.33))); } };
+    M.ink(0x8a7458, oak).box(0.42, 0.86, 0.07, [0, -0.06, 0], 0.035); M.ink(0x14100c).ball(0.045, [0, 0.29, 0.036], { k: [1, 1, 0.15], seg: 14 }).ball(0.045, [0, 0.29, -0.036], { k: [1, 1, 0.15], seg: 14 });
+    M.ink(0x2f2519, { jit: 0.12 }).tube([[0, 0.29, 0.05], [0.07, 0.42, 0.03], [0.04, 0.6, 0], [-0.05, 0.6, 0], [-0.07, 0.42, -0.03], [0, 0.29, -0.05]], 0.014, { n: 36, seg: 7 });
+    M.ink(0xe9e2d0, { jit: 0.03 }); for (let i = 0; i < 8; i++) { const y = 0.13 - i * 0.072; M.box(0.02, 0.045, 0.006, [-0.02 + 0.012 * Math.sin(i * 2.3), y, 0.04], 0.004, [0, 0, 0.3 * Math.sin(i * 1.7)]).box(0.09 + 0.03 * Math.sin(i * 3.1), 0.012, 0.006, [0.02, y - 0.02, 0.04], 0.004); }
+  } },
   /* a smith's tongs, older than Bram: two long reins crossed at the rivet, the jaws a little open, the grips worn bright */
   brams_tongs: { size: 0.6, up: 0.08, yaw: 0.2, sway: 0.7, draw(M) {
     for (const s of [-1, 1]) {

@@ -2,6 +2,7 @@
 import fs from 'node:fs'; import path from 'node:path';
 import { root } from '../tools/serve.mjs';
 import { open, suite } from './lib/kit.mjs';
+import { ELEMENTS } from '../src/core/elementpiece.js';
 import { preloadCheck } from '../tools/preload.mjs';
 
 const t = suite('smoke'), game = await open(), page = game.page;
@@ -998,9 +999,9 @@ try {
 
   /* the page of the old stones' music (index.html?stones, stones.html; Session 3915): it opens, a tap plays its four layers together, and every file of it and of the game's is there */
   { const p4 = await page.context().browser().newPage(), bad = []; p4.on('pageerror', (e) => bad.push(e.message)); await p4.goto(new URL('stones.html', page.url()).href); await p4.waitForSelector('#stones[data-ready]', { timeout: 60000 });
-    await p4.click('[data-piece=fire] .hear'); const plays = await p4.waitForFunction(() => Stones.on && Stones.on.src.length === 4, null, { timeout: 30000 }).then(() => true, () => false), els = await p4.evaluate(() => Stones.PIECES.map((q) => q[0])); await p4.close();
-    const gone = els.flatMap((e) => ['', '-wake', '-great', '-element', '-instrument', '-voices', '-machine'].map((k) => e + k + '.mp3')).filter((f) => !fs.existsSync(path.join(root, 'sounds/stones', f)));
-    t.check('the page of the old stones opens and plays, and all six pieces are there with their layers', plays && els.length === 6 && !gone.length && !bad.length, JSON.stringify({ plays, gone, bad })); }
+    await p4.click('[data-piece=fire-crush] .hear'); const plays = await p4.waitForFunction(() => Stones.on && Stones.on.src.length === 4, null, { timeout: 30000 }).then(() => true, () => false), els = await p4.evaluate(() => Stones.PIECES.map((q) => q[0])); await p4.close();
+    const gone = [...els.flatMap((e) => ['-element', '-instrument', '-voices', '-machine'].map((k) => e + k + '.mp3')), ...ELEMENTS.flatMap((e) => ['', '-wake', '-great'].map((k) => e + k + '.mp3'))].filter((f) => !fs.existsSync(path.join(root, 'sounds/stones', f)));
+    t.check('the page of the old stones opens and plays, and every piece is there with its layers', plays && els.length === 8 && !gone.length && !bad.length, JSON.stringify({ plays, gone, bad })); }
 
   const errs = await page.evaluate(() => G.errs);
   t.check('nothing was thrown', errs.length === 0 && start.errs.length === 0, errs.concat(start.errs).join(' | ').slice(0, 400));
