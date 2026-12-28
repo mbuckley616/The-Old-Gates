@@ -12,7 +12,7 @@
 // `G.lock.chosen(f, out)` first: the row the hand has chosen, with `out` filled, or null, and then it does as it always did. So the first lock is
 // the enemy's own, and what is chosen is what a blow, an arrow, a spell and the mark all go to, because they all read `aimAt`.
 // Few should have any: only where which part is struck changes the fight, and more than one can be struck at a time.
-import { G, say } from '../game/ctx.js';
+import { G, say, shown } from '../game/ctx.js';
 import { Input } from '../core/input.js';
 import { Flick } from '../core/flick.js';
 import { seen } from './sightline.js';
@@ -26,7 +26,7 @@ import { sat } from '../core/util.js';
    after the lock, for so long, never sooner again, and `known` is how much of it is enough for good (a showing is one, a change of one's own three) */
 export const LOCK = { far: 30, unmet: 14, wide: 1.5, parts: 1.9, same: 0.012, keep: 2.5, calm: 0.35, hold: 0.3, quick: 3200, back: 6, near: 6, hint: { after: 0.7, secs: 1.9, every: 25, known: 12 } };
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _c = new V3(), flick = new Flick();
-const hides = (f) => f.ai !== 'fight' && (f.k?.unique || f.unique || f.type === 'mimic' || f.type === 'gargoyle');   /* asleep, or passing for a thing: the lock never tells on it */
+const hides = (f) => !shown(f) || (f.ai !== 'fight' && (f.k?.unique || f.unique));   /* asleep, or passing for a thing: the lock never tells on it (game/ctx.js, `shown`) */
 const met = (f) => f.ai === 'fight';
 /* where a point stands across the picture, from the eye: radians to the right of the middle, behind counted too */
 const across = (cam, q) => { const x = q.x - cam.pos.x, z = q.z - cam.pos.z, s = Math.sin(cam.yaw), c = Math.cos(cam.yaw); return Math.atan2(x * c - z * s, -x * s - z * c); };
