@@ -6,6 +6,14 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### What waits in the fog, locking on, the hare and the wolves (28 Dec 2026, 05:05 to 05:12 UTC; taps and a note on the control room; recorded by a local session)
+- **You liked the fog and its eleven empty ships, but said one ordinary chest is not enough. What should be waiting there?** (#3412) A, a twelfth ship with a captain to fight on her deck; B, the fog wants your ship too: take the
+treasure and the missing crews step out of the fog and start tying your ship to theirs, and you fight or run your way back and cut her loose; C, no fight, a mystery. **Michael:** B, the fog wants your ship too.
+*In hand:* Session 3851. In all three every ship was to have something small to find, and that stands.
+- **A note, on locking on.** **Michael:** "Should some bosses or larger creatures have multiple lock-on options? Also, do we have a button to switch between locked on targets?" *Answered:* there was none; the lock key lets go
+of one enemy and takes the nearest. *In hand:* Session 3857 builds both for him to try: a flick to the side moves the lock to the next enemy that way, and on the great ones to the next part of them that matters. The first lock is what it was.
+- **The hare, made of light** (3849, `hare-chase`): passed, with no note. **All wolf packs now walk loose** (3842, `pack`): passed, with no note.
+
 ### How hard enemies are, the stones, the hare, the fog and turning to water (28 Dec 2026, 02:41 to 03:01 UTC; taps and a note on the control room; recorded by a local session)
 - **A note, for every enemy in the game.** **Michael:** "Can we have a way to rank / grade enemies by difficulty, based on their health and abilities? I feel like all of the enemies I have fought so far have roughly
 the same 'stats' so to speak. I want some enemies to be VERY hard to fight initially, but they become more accessible as you level up and get better gear. Right now, everything feels like it can be fought on Level 1."
