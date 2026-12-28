@@ -961,7 +961,7 @@ export const FLASK_MEN = [[-24, -10.5], [-26.5, -7.5], [-27.5, -12]].map(([x, z]
 COMING.push(function* beasts() {
   for (const o of table()) {
     if (S.w.dead[o.id]) continue;
-    if (o.kind === 'troll') yield* trollAhead(); else if (o.kind === 'dead') yield* deadAhead(o); else if (GUESTS[o.kind] && GUESTS[o.kind].ahead) yield* GUESTS[o.kind].ahead(); else if (o.kind === 'bear') yield* bearAhead(); else if (o.kind === 'spider') { yield* spiderAhead({ seed: 'spider-look:' + o.id }); yield; }
+    if (o.kind === 'troll') yield* trollAhead(); else if (o.kind === 'dead') yield* deadAhead(o); else if (GUESTS[o.kind] && GUESTS[o.kind].ahead) yield* GUESTS[o.kind].ahead(); else if (BODIES[o.kind] && BODIES[o.kind].ahead) yield* BODIES[o.kind].ahead(); else if (o.kind === 'bear') yield* bearAhead(); else if (o.kind === 'spider') { yield* spiderAhead({ seed: 'spider-look:' + o.id }); yield; }
     new Foe(o).dispose(); yield;
   }
 });

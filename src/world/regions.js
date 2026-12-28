@@ -117,12 +117,12 @@ export function farHeight(x, z) {
    the group `g`, makes it solid in `zone` (the region's own), and returns what the game must know of it, each list
    optional: `chests` and `spots` (game/play.js takes them on 'built'), `fires`, `lamps` and `smokes` (fx/fx.js). It is
    called once, the first time the region is loaded, with the region's land under it; after that it is kept, and
-   hidden while you are anywhere else (`showZone`). The vale's is `buildVale`, made at the start (main.js).
+   hidden while you are anywhere else (`showZone`). The vale's is `valeSteps` (world/build.js), made at the start or ahead (main.js).
    A definition's `foes` are its enemies' rows, as the vale's table has them (actors/foes.js, `table`) */
 /* what is built there, a step at a time: `steps`, or a `build` that is itself in steps (Session 3880), or one that is all one step */
 function* made(def, g, zone) { const r = (def.steps || def.build)(g, zone); return r && r.next ? yield* r : r; }
 export function raise(id) {
-  if (RAISING[id]) { for (const _ of RAISING[id]); if (id !== 'vale') return; }   /* begun ahead, and finished here; what is built in the vale is not made by that, but by the line below */
+  if (RAISING[id]) { for (const _ of RAISING[id]); if (id !== 'vale') return; }   /* begun ahead, and finished here */
   if (id === 'vale' && G.raiseVale) { G.raiseVale(); return; }   /* the vale, after a start that was made elsewhere (main.js; Session 3669) */
   const def = REGIONS[id]; if (G.builtOf[id] || !def.build) return;
   const g = new THREE.Group(); g.name = id + '-built';
@@ -158,6 +158,7 @@ function* ahead(id) {
       }
     }
   }
+  if (id === 'vale' && G.raiseVale) { const w = G.valeAhead(); while (!as(() => w.next()).done) yield 'vale'; }   /* what is built in the vale, if the game began elsewhere (main.js; Session 3886) */
   for (const f of COMING) { const w = f(id); while (!as(() => w.next()).done) yield 'coming'; }   /* its map, its beasts' shapes, its windows on its neighbours (Session 3880) */
   delete RAISING[id];
 }

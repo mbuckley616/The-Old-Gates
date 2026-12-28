@@ -35,7 +35,7 @@ import { ICEBOUND, attachIcebound, iceboundRow } from '../actors/icebound.js';  
 import { giantAhead } from '../actors/colossus-body.js'; import { iceAhead } from '../actors/ice-body.js';   /* and what either is cut to, in steps (Session 3886) */
 import { ICE, attachIce, iceRow } from '../actors/ice.js';   /* the creature of ice (Session 3592) */
 import { LEVIATHAN, LEVIATHAN_ROW, attachLeviathan } from '../actors/leviathan.js';   /* the Wind gate's keeper (Session 3671) */
-import { buildWarden } from '../actors/warden-body.js';   /* the Warden's own body, and how he stands in it (Session 3832) */
+import { buildWarden, wardenAhead } from '../actors/warden-body.js';   /* the Warden's own body, and how he stands in it (Session 3832) */
 import { wardenPose } from '../actors/warden-pose.js';
 import { burnedSounds } from '../core/burnedsounds.js';
 import { diveSounds } from '../core/divesounds.js';
@@ -57,7 +57,7 @@ Object.assign(GUESTS, {
   icebound: { k: ICEBOUND, attach: attachIcebound },
   ice: { k: ICE, attach: attachIce, ahead: iceAhead, flag: 'ice', row: iceRow },
 });
-BODIES.warden = { build: buildWarden, attach: wardenPose };
+BODIES.warden = { build: buildWarden, ahead: wardenAhead, attach: wardenPose };
 for (const k in GUESTS) KINDS[k] = GUESTS[k].k;
 Object.defineProperty(SEA, 'foes', { get: () => (S.w.flags.icebound ? [iceboundRow()] : []) });   /* the sea's one enemy, on its links alone (Session 3840) */
 
