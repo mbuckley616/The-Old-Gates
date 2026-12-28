@@ -352,6 +352,8 @@ const BLADE = [[0, 0.027, -0.12, 0, 0, -0.88, 0.075], [0, -0.027, -0.12, 0, 0, -
 const EDGES = { sword: BLADE, rusty: BLADE, axe: [[0, -0.23, -0.59, 0, -0.23, -0.77, 0.085], [0, -0.1, -0.6, 0, -0.1, -0.76, 0.075]], greatclub: [[0.1, 0.1, -0.9, 0.1, 0.1, -1.5, 0.16], [-0.1, -0.1, -0.9, -0.1, -0.1, -1.5, 0.16]] };
 /* the fights on test links alone whose files come after the start (game/late-all.js lays them here, and their rows in KINDS; Session 3800) */
 export const GUESTS = {};
+/* and whoever a late file has standing in a region: each a function of the region's name that hands back rows (world/roadside.js; Session 3870) */
+export const MORE = [], moreRows = (region) => MORE.flatMap((f) => f(region));
 /* a kind's own body, and what is laid over how it moves: { build, attach } (the Warden's: game/late-all.js lays it here, before any game begins; Session 3832) */
 export const BODIES = {};
 export const KINDS = {
@@ -957,7 +959,7 @@ function table() {
   /* only the loaded region's are made (Session 3334): a body's ground is the loaded land's, and one made for another
      region would stand at that land's height. Any region but the vale names its own in its definition (`foes`) */
   /* a region's roaming packs come last, here and in the vale, so that those who were here before them keep their order */
-  if (G.region !== 'vale') { for (const o of REGIONS[G.region].foes || []) T.push({ ...o, zone: o.zone || G.region /* one of a room of the region's keeps its room (world/gate2.js; Session 3437) */ }); T.push(...packRows(G.region)); T.push(...duelRows(G.region, S.w.day)) /* the Duelists who wait here today (actors/duelist.js; Session 3423) */; T.push(...wildRows(G.region, G.sky ? G.sky.hour : S.w.hour || 0)) /* by night, the stalker in tonight's stretch of the Deepwood (world/wild.js; Session 3434) */; T.push(...spiderRows(G.region)) /* the spiders at their nests (world/nests.js; Session 3449) */; if (flag('spider')) T.push({ id: 'spider:0', kind: 'spider', zone: 'deepwood', x: SPIDER_AT.x, z: SPIDER_AT.z, yaw: SPIDER_AT.yaw }) /* and one in the open, on its jump-in alone */; return T; }
+  if (G.region !== 'vale') { for (const o of REGIONS[G.region].foes || []) T.push({ ...o, zone: o.zone || G.region /* one of a room of the region's keeps its room (world/gate2.js; Session 3437) */ }); T.push(...packRows(G.region)); T.push(...duelRows(G.region, S.w.day)) /* the Duelists who wait here today (actors/duelist.js; Session 3423) */; T.push(...wildRows(G.region, G.sky ? G.sky.hour : S.w.hour || 0)) /* by night, the stalker in tonight's stretch of the Deepwood (world/wild.js; Session 3434) */; T.push(...spiderRows(G.region)) /* the spiders at their nests (world/nests.js; Session 3449) */; if (flag('spider')) T.push({ id: 'spider:0', kind: 'spider', zone: 'deepwood', x: SPIDER_AT.x, z: SPIDER_AT.z, yaw: SPIDER_AT.yaw }) /* and one in the open, on its jump-in alone */; T.push(...moreRows(G.region)); return T; }
   [[168, -34], [175, -25]].forEach((q, i) => T.push({ id: 'road:' + i, kind: 'wolf', x: q[0], z: q[1] }));
   [[-7, -8], [6, -10], [-3, -15], [10, -5]].forEach((q, i) => T.push({ id: 'den:' + i, kind: 'wolf', x: d.x + q[0], z: d.z + q[1] }));
   T.push({ id: 'alpha', kind: 'alpha', x: d.x + 1, z: d.z - 5, yaw: Math.PI });
@@ -1052,6 +1054,7 @@ function table() {
   /* and last, so that nobody's place in the table moves on the day one falls or another comes: the bears on their rounds
      in the vale's two far woods (world/wild.js; Session 3434) */
   T.push(...wildRows('vale', G.sky ? G.sky.hour : S.w.hour || 0));
+  T.push(...moreRows('vale'));
   return T;
 }
 // everyone back at their posts; or, with `add`, only those the world has newly let in

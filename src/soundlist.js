@@ -581,6 +581,17 @@ court_jig1 Second part
 court_jig2 Third part
 court_jig3 Last part`],
 /* ---- weather and the open air ---- */
+['Weather and the open air', 3870, 'Things on the roads', `
+road_whirr@2.8 A little windmill starts to spin
+road_chime_0@0.6 The first windmill’s note
+road_chime_1@0.6 The second windmill’s note
+road_chime_2@0.6 The third windmill’s note
+road_chime_3@0.6 The fourth windmill’s note
+road_chime_4@0.6 The fifth windmill’s note
+road_chime_5@0.6 The sixth windmill’s note
+road_chime_6@0.6 The seventh windmill’s note
+road_chime_7@0.6 The eighth windmill’s note
+*road_bearers The four who carry somebody, humming`],
 ['Weather and the open air', 0, 'The open air (each goes on until you stop it)', `
 wind Wind
 birds Birds

@@ -163,7 +163,7 @@ export class GoatAnim {
   head(out) { return out.setFromMatrixPosition(this.b.head.matrixWorld); }
   update(dt, s) {
     const b = this.b, sc = this.sc, zone = Zones[s.zone || 'vale'], e = this.foe, g = e.goat; this.t += dt;
-    fence(e);
+    if (!e.loose) fence(e);   /* (`loose`: one that is not the pasture's: world/roadside-wood.js; Session 3870) */
     s.x = e.pos.x; s.z = e.pos.z;
     if (s.mode === 'dead') {
       if (!this.rag) this.rag = Ragdoll.beast(this.rig, s);
