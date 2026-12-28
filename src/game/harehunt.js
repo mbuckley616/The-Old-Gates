@@ -4,16 +4,20 @@
 //   what she knows   you, when you are near, and the ground as it lies: the lanes of the fort, and which gates are shut. She learns nothing,
 //                    is never quicker than she is and goes through nothing: her body is stepped by the land's own rules, as yours is.
 //   what she does    left alone she sits up, looks, and crops the grass. Come near and she goes to whatever place she can reach that is
-//                    furthest from you, by a way that does not pass you. Best of all she likes a ring, which has no end to be caught in: the
-//                    ditch while both its gates are open, and then the round house while the gate behind it is. Shut one gate of a ring and
-//                    it is a ring no more. Where there is room she will go by you; in a lane or a gateway not.
-//   how she is had   in every straight line she is more than twice as fast as you. A gate shut is a way she has not got. When all that is
-//                    left is the lane behind the round house, and its gate is shut, and you stand in its mouth, she lies down against
-//                    the old stone and lets you come. Anywhere else she is never held: she finds the room to go by.
-//   the stone        dark, and asking for nothing, while she is loose. As she lies down against it its signs light, and it gives the wind's
-//                    sprint to your hand (game/earned.js); let her go again and it is dark again. The wind it wakes throws every gate
-//                    open and lays two stretches of the hurdles flat, and she is off over the fields. You are as quick as she is
+//                    furthest from you, by a way that does not pass you. Best of all she likes a ring, which has no end to be caught in: the old
+//                    lane outside, then the ditch, then the round house, each while what shuts it stands open (`RINGS`). Where there is room she will
+//                    go by you; in a lane or a gateway not.
+//   how she is had   in every straight line she is more than twice as fast as you. A gate shut is a way she has not got. Shut in anywhere she goes over
+//                    your head, once, and is for the stone (`home`): so every dead end is a way to win. And at the stone, when each of the three ways out of
+//                    the ground behind the round house (`EXITS`) is shut or has you in it, she lies down against it and lets you come.
+//   what she is      a post hare, and nine years asleep beside a stone of the Wind gate: `dress`, `shine`, and fx/harelight.js (Session 3827).
+//   the stone        one of the great ones (world/oldstone.js), asleep, and asking for nothing, while she is loose. As she lies down against it it is
+//                    uncovered, with every old stone round the fort; it gives the wind's sprint to your hand (game/earned.js). As its light goes home the wind
+//                    throws every gate open and lays two stretches of the hurdles flat, and she is off over the fields. You are as quick as she is
 //                    now, and have the longer wind. Within a stride of her she stops, and will be ridden.
+//   whose she is     on her links yours. Where game/sitters.js says there is somebody she belongs to (`G.sitters`: `hare()` is null, 'chase' or 'done', and
+//                    `hers()`), she is not ridden: her rein is taken, before the stone or after it, and she is led back (`rein`, `stand`). Said on the bus:
+//                    hareLoose; hareFled, a flight from you over; hareSlipped and a gate's id; hareCornered, hareLost; hareFree; hareHad; hareRein.
 // There is no way to lose it, and it may be left and come back to. No word is spoken: what is said on the screen is said already elsewhere
 // in the game, but for the gates' prompts, which are plain. Co-op: she flees one player, `prey`, asked for in one place.
 import { G, say } from './ctx.js';
@@ -22,7 +26,9 @@ import { earnStone } from './earned.js';
 import { addSpot } from './play.js';
 import { Ride } from './ride.js';
 import { HareMount } from './hares.js';
+import { onScreen } from './horses.js';
 import { Fort, GATES, LANES, middle, NODES, STONE, TURNS } from '../world/harefort.js';
+import { Moment } from '../fx/awaken.js';
 import { Track, windCoat } from '../fx/harelight.js';
 import { heightAt } from '../world/land.js';
 import { angDelta, clamp, damp } from '../core/util.js';
@@ -32,7 +38,7 @@ import { angDelta, clamp, damp } from '../core/util.js';
    lies down; `watch`: seconds she sits up and looks before she grazes; `turn`: how fast she comes round, radians a second; `have`: how near is caught;
    `free`: once the wind is woken, how near she lets you before she is off again, and `blown`: what is left of her wind by then, of a whole one: she has been run all morning;
    `home`: how long after a leap past you she is for the stone, seconds, and how much she would have it over anywhere else */
-export const WITS = { near: [7, 13, 17], calm: 7, pass: 2.3, gap: 3.4, lie: 11, watch: 5, turn: 11, have: 2.7, free: 24, blown: 0.56, home: [25, 48] };
+export const WITS = { near: [7, 13, 17], calm: 7, pass: 2.3, gap: 3.4, lie: 11, watch: 5, turn: 11, have: 2.7, free: 24, blown: 0.66, home: [25, 48] };
 /* the rings: the gates that must be open for each, the places on it, and how many metres of distance from you it is worth to her */
 const on = (q) => q.split(' ');
 const RINGS = [{ gates: ['outer', 'A1'], on: on('o1 o2 o3 o4 o5 o6 o7 o8 o9 oa ob oc'), worth: 26 }, { gates: ['north', 'south', 'B1'], on: on('n1 n2 n3 n4 w s4 s3 s2 s1'), worth: 20 }, { gates: ['wall', 'foot'], on: on('g1 g2 g3 g4 b1'), worth: 13 }];
@@ -50,8 +56,8 @@ export const Hunt = {
   m: null, stage: null, at: 'p1', path: [], think: 0, still: 0, log: { flights: 0, passes: 0 },
   has(L) { return (!L.far || Fort.broken) && (!L.gate || Fort.open(L.gate)); },
   begin(m, kind) {
-    this.m = m; this.stage = kind === 'stone' ? 'lying' : 'loose'; this.at = kind === 'stone' ? POCKET : 'px'; this.path = []; this.still = 9; this.think = 0; this.lane = null; this.wind = 1; this.t0 = G.t; this.home = 0; this.log = { flights: 0, passes: 0 };
-    Fort.show(true, kind === 'stone' ? ['wall', 'green'] : []); this.dress(m); this.stone(); this.made.was = null; m.state = 'loose'; m.hunt = this; m.act = kind === 'stone' ? 'flat' : 'graze';
+    this.m = m; this.kind = kind; this.want = null; this.shown = false; this.gate = null; this.stage = kind === 'stone' ? 'lying' : 'loose'; this.at = kind === 'stone' ? POCKET : 'px'; this.path = []; this.still = 9; this.think = 0; this.lane = null; this.wind = 1; this.t0 = G.t; this.home = 0; this.log = { flights: 0, passes: 0 };
+    Fort.show(true, kind === 'stone' ? ['wall', 'green'] : []); this.dress(m); this.stone(); this.made.was = null; m.state = 'loose'; m.hunt = this; m.act = kind === 'stone' ? 'flat' : 'graze'; if (kind === 'done') { Fort.ruin(); this.keep(); } else if (this.stage === 'loose') G.emit('hareLoose', m);
   },
   /* what is in her besides a hare (fx/harelight.js): the signs in her coat, the line she leaves; at the top of a leap she hangs; and she is a moment
      ahead of her own footfalls */
@@ -100,26 +106,29 @@ export const Hunt = {
   },
   /* each frame, in place of what a mount left alone does (game/hares.js) */
   tick(dt, p) {
-    const m = this.m; if (m.state === 'stand' && this.stage === 'had') return false; m.state = 'loose'; Fort.tick(dt);
+    const m = this.m; Fort.wake(this.stage !== 'loose'); Fort.tick(dt); if (this.stage === 'kept') return this.kept(dt); if (m.state === 'stand' && this.stage === 'had') return this.hers(); m.state = 'loose';
+    /* she has lain down against it: it is uncovered, once, and she does not stir for that nor for the touch */
+    if (this.stage === 'lying' && !this.shown && G.t > this.t0 + 1.2 && !this.made.had()) { this.shown = true; this.made.reveal(); } if (Moment.on && this.stage === 'lying') { this.path.length = 0; m.act = 'flat'; m.look = p.pos; this.steer(dt, 0, m.yaw); return true; }
     const d = m.dist(p), v = Math.hypot(p.vel.x, p.vel.z), fear = p.dead ? 0 : this.stage === 'free' ? WITS.free : WITS.near[p.sneak ? 0 : v > 4.5 ? 2 : 1]; this.still += dt; m.jk = null;
-    if (this.stage === 'free' && d < WITS.have && Math.abs(p.pos.y - m.pos.y) < 2 && !p.dead) { this.stage = 'had'; this.path = []; say('hare_thump', m.pos, 1); }
-    if (this.stage === 'had') { this.steer(dt, 0, m.yaw); if (m.v < 0.2) { m.v = 0; m.state = 'stand'; m.act = 'stand'; m.actT = 3; Ride.mine = m; G.emit('hareHad', m); } return true; }
+    if (this.stage === 'free' && G.t > this.off_ && d < WITS.have && Math.abs(p.pos.y - m.pos.y) < 2 && !p.dead) { this.stage = 'had'; this.path = []; say('hare_thump', m.pos, 1); }
+    if (this.stage === 'had') { this.steer(dt, 0, m.yaw); if (m.v < 0.2) { m.v = 0; m.state = 'stand'; m.act = 'stand'; m.actT = 3; if (!this.hers()) Ride.mine = m; G.emit('hareHad', m); } return true; }
     if ((this.think -= dt) <= 0 && !p.dead) {
       this.think = 0.12; const going = this.path.length > 0;
       if (going) { /* a way that has been shut, or that you have got into, is thought of again */
         const ahead = this.path.slice(0, 3); if (ahead.some((s, i) => (s.L && !this.clear(s, i === 0 ? m.pos : null)) || (!this.past && s.L && near(i ? s.pts : [[m.pos.x, m.pos.z], ...s.pts.slice(s.i)], p.pos.x, p.pos.z) < (s.L.strait ? WITS.gap : WITS.pass)))) { const P = this.choose(p); if (P) this.go(P); else if (!this.corner(p, d)) this.path.length = 0; }
-      } else if (this.stage === 'lying') { if (d > WITS.lie + 2 || !this.corner(p, d)) { this.stage = 'loose'; m.act = 'watch'; } }
-      else if (d < fear || (this.still < 0.5 && d < fear + WITS.calm)) { const P = this.choose(p); if (P) { this.go(P); this.log.flights++; if (this.still > 1) say('hare_thump', m.pos, 0.8); } else if (!this.corner(p, d) && d < 5) this.by(p); }
+      } else if (this.stage === 'lying') { if (d > WITS.lie + 2) { /* down, she stays down while you are by, whichever side of her you go to */ this.stage = 'loose'; m.act = 'watch'; this.shown = false; G.emit('hareLost', m); } }
+      else if (d < fear || (this.still < 0.5 && d < fear + WITS.calm)) { const P = this.choose(p); if (P) { this.go(P); this.log.flights++; this.ran = d < 10;  if (this.still > 1) say('hare_thump', m.pos, 0.8); } else if (!this.corner(p, d) && d < 5) this.by(p); }
     }
     /* her wind: when she is free of the fort she runs on what a hare has, as she does with you up (game/hares.js) */
     const top = this.stage === 'free' ? (this.wind > 0 ? m.h.speed : m.pace[3]) : m.h.speed; if (this.stage === 'free') this.wind = this.path.length ? Math.max(0, this.wind - dt / m.h.stamina) : Math.min(1, this.wind + dt * 0.01);
     if (!this.path.length) {
-      this.past = false; if (this.at === POCKET) this.home = 0; this.steer(dt, 0, this.stage === 'lying' ? Math.atan2(m.pos.x - p.pos.x, m.pos.z - p.pos.z) : m.yaw); if (this.stage !== 'lying') m.act = d < fear + 9 ? 'stand' : this.still < WITS.watch ? 'up' : 'graze'; m.look = d < 34 && this.stage !== 'lying' ? p.pos : null; return true;
+      this.past = false; if (this.at === POCKET) this.home = 0;
+      if (this.stage === 'loose') { if (this.gate) G.emit('hareSlipped', this.gate); if (this.ran) G.emit('hareFled', m); } this.gate = null; this.ran = false; this.steer(dt, 0, this.stage === 'lying' ? Math.atan2(m.pos.x - p.pos.x, m.pos.z - p.pos.z) : m.yaw); if (this.stage !== 'lying') m.act = d < fear + 9 ? 'stand' : this.still < WITS.watch ? 'up' : 'graze'; m.look = d < 34 && this.stage !== 'lying' ? p.pos : null; return true;
     }
     this.still = 0; m.look = null; m.act = 'stand';
     let s = this.path[0], t = s.pts[s.i], dx = t[0] - m.pos.x, dz = t[1] - m.pos.z, l = Math.hypot(dx, dz);
     const last = this.path.length === 1 && s.i === s.pts.length - 1;
-    if (l < (last ? 1.1 + m.v * 0.09 : 1.5 + m.v * 0.06)) { s.i++; if (s.i >= s.pts.length) { this.at = s.to; this.path.shift(); this.lane = this.path.length ? this.path[0].L : null; } if (!this.path.length) return true; s = this.path[0]; t = s.pts[s.i]; dx = t[0] - m.pos.x; dz = t[1] - m.pos.z; l = Math.hypot(dx, dz); }
+    if (l < (last ? 1.1 + m.v * 0.09 : 1.5 + m.v * 0.06)) { s.i++; if (s.i >= s.pts.length) { if (s.L && GATES[s.L.gate] && !Fort.broken) this.gate = s.L.gate; this.at = s.to; this.path.shift(); this.lane = this.path.length ? this.path[0].L : null; } if (!this.path.length) return true; s = this.path[0]; t = s.pts[s.i]; dx = t[0] - m.pos.x; dz = t[1] - m.pos.z; l = Math.hypot(dx, dz); }
     /* what is after the next turn, so that she is slow enough for it */
     const n = s.pts[s.i + 1] || (this.path[1] && this.path[1].pts[1]), to = Math.atan2(-dx, -dz), off = Math.abs(angDelta(m.yaw, to)), bend = n ? Math.abs(angDelta(to, Math.atan2(-(n[0] - t[0]), -(n[1] - t[1])))) : 2.4;
     this.steer(dt, Math.min(top, Math.sqrt((4 + 7 / (0.25 + bend)) ** 2 + 2 * 24 * Math.max(0, l - 1.2))) * (off > 1.2 ? 0.45 : off > 0.6 ? 0.75 : 1), to);
@@ -138,7 +147,7 @@ export const Hunt = {
   corner(p, d) {
     const m = this.m, b = xz(POCKET); if (Math.hypot(m.pos.x - b[0], m.pos.z - b[1]) > 7 || d > WITS.lie + 2 || this.stage === 'free' || !this.held(p)) return false;
     if (Math.hypot(m.pos.x - b[0], m.pos.z - b[1]) > 1.6) { if (!this.path.length || this.path[this.path.length - 1].to !== POCKET) { this.path = [{ to: POCKET, of: 'b1', pts: [[m.pos.x, m.pos.z], b], L: this.lane || LANES.find((L) => L.a === 'b1' && L.b === 'b0'), i: 1 }]; this.lane = this.path[0].L; } return true; }
-    if (this.stage !== 'lying') { say('hare_thump', m.pos, 0.7); this.stage = 'lying'; } this.path.length = 0; this.lane = null; this.at = POCKET; m.act = 'flat'; return true;
+    if (this.stage !== 'lying') { say('hare_thump', m.pos, 0.7); this.stage = 'lying'; G.emit('hareCornered', m); } this.path.length = 0; this.lane = null; this.at = POCKET; m.act = 'flat'; return true;
   },
   /* nowhere to go and no stone: by you, on the side there is most of, and off the ground as she does it, higher than your head */
   by(p) {
@@ -149,16 +158,43 @@ export const Hunt = {
   },
   /* the stone has given the sprint (game/earned.js): the wind it wakes opens everything, and she is off */
   woke() {
-    const p = G.player; say('body_slam', p.pos, 0.5); G.cam?.shake(0.45); G.fx?.footDust(p.pos, 30); Fort.burst(); this.stage = 'free'; this.wind = WITS.blown; 
+    const p = G.player, kept = this.stage === 'kept'; if (!this.m || Fort.broken) return; say('body_slam', p.pos, 0.5); G.cam?.shake(0.45); G.fx?.footDust(p.pos, 30); Fort.burst(); if (kept) return; this.stage = 'free'; this.off_ = G.t + 2; /* off, before she can be had */ this.wind = WITS.blown; 
     const w = LANES.find((L) => L.gate === 'wall'); this.at = POCKET; this.lane = null; this.go([{ to: 'g2', of: POCKET, pts: w.pts, L: w, i: 1 }]); this.think = 0.7; G.emit('hareFree', this.m);
   },
   /* the stone's touch, made once, when there is first a chase */
-  stone() { if (this.made) return; this.made = earnStone({ id: 'stone:fort', zone: 'vale', x: STONE.x, z: STONE.z, y: heightAt(STONE.x, STONE.z) /* the grass: the ground there is the stone's own top */, r: 3.7, move: 'swift', bare: true, when: () => this.stage === 'lying', off: () => !Fort.on || !!Ride.phase || (!Fort.broken && this.stage !== 'lying') /* loose, it asks for nothing: this stone is never said to be cold */, lit: (on) => Fort.wake(on), then: () => this.woke() }); },
+  stone() {
+    if (this.made) return; const n = [Math.sin(STONE.yaw), Math.cos(STONE.yaw)], y = Math.min(...[-1.5, 0, 1.5].map((s) => heightAt(STONE.x + n[0] * 0.5 + n[1] * s, STONE.z + n[1] * 0.5 - n[0] * s)));
+    this.made = earnStone({ id: 'stone:fort', zone: 'vale', ...STONE, y, r: 3.4, move: 'swift', into: 'feet', reveal: false, there: () => Fort.on, when: () => this.stage === 'lying' || this.stage === 'kept' || Fort.broken,
+      off: () => !Fort.on || !!Ride.phase || this.stage === 'loose' /* loose, it asks for nothing: this stone is never said to be cold */, then: () => this.woke() });
+  },
+  /* ---- for whoever she belongs to (game/sitters.js; Session 3830), by `G.hareHunt`. `hers()`: she is not yours to ride, and her rein is there to be taken */
+  hers() { return !!(G.sitters && G.sitters.hers()); },
+  /* her rein taken, at the stone or after the last run: she stands, and the hunt is over */
+  rein() { const m = this.m; if (!m || this.stage === 'kept') return false; this.keep(); m.yaw0 = m.yaw; G.emit('hareRein', m); return true; },
+  keep() { const m = this.m; this.stage = 'kept'; this.path = []; this.lane = null; this.want = null; m.state = 'stand'; m.act = 'stand'; m.actT = 3; m.look = null; m.v = Math.min(m.v, 3); },
+  /* she is to be at a place, looking a way, and graze there: walked to it where you would see her put there */
+  stand(x, z, yaw = 0) { const m = this.m; if (!m) return false; if (this.stage !== 'kept') this.keep(); if (m.dist(prey()) > 45 || !onScreen(m.pos.x, m.pos.y + 1, m.pos.z) && !onScreen(x, heightAt(x, z) + 1, z)) { this.put(x, z, yaw); return true; } this.want = { x, z, yaw, t: 0 }; return true; },
+  put(x, z, yaw) { const m = this.m; this.want = null; m.pos.set(x, G.Zones.vale.groundAt(x, z, heightAt(x, z) + 0.6), z); m.vel.set(0, 0, 0); m.v = 0; m.yaw = yaw; m.state = 'stand'; m.act = 'graze'; m.actT = 9; if (this.track) this.track.clear(); },
+  /* a hare who is somebody's, each frame: true while she is on her way to where she is to stand */
+  kept(dt) {
+    const m = this.m, w = this.want; if (!w) return false; const dx = w.x - m.pos.x, dz = w.z - m.pos.z, l = Math.hypot(dx, dz); w.t += dt; m.state = 'loose'; m.jk = null; m.act = 'stand';
+    if (l > 0.7 && w.t < 14) { this.steer(dt, Math.min(4.5, 1 + l * 0.9), Math.atan2(-dx, -dz)); return true; }
+    if (l > 0.7) { this.put(w.x, w.z, w.yaw); return false; } this.steer(dt, 0, w.yaw); if (Math.abs(angDelta(m.yaw, w.yaw)) < 0.1 && m.v < 0.2) { this.want = null; m.v = 0; m.state = 'stand'; m.act = 'graze'; m.actT = 9; } return true;
+  },
 };
 /* a mount left alone is the chase's while there is one */
 const alone = HareMount.prototype.alone; HareMount.prototype.alone = function (dt, p) { if (this.hunt) this.hunt.shine(dt); if (this.hunt && p && this.state !== 'ridden' && this.hunt.tick(dt, p)) { this.snortT -= dt; this.pose(dt, this.look || null, false); return; } alone.call(this, dt, p); };
 /* there while its link is, by the world's flag, and put by with it */
-const sync = Ride.sync; Ride.sync = function () { sync.call(this); const kind = G.started && !G.opening && G.zone === 'vale' ? flag('harehunt') : null, m = kind && this.all.find((o) => o instanceof HareMount); if (m && Hunt.m !== m) Hunt.begin(m, kind); else if (!m && Hunt.m) Hunt.end(); };
+const sync = Ride.sync; Ride.sync = function () { sync.call(this); const kind = G.started && !G.opening && G.zone === 'vale' ? flag('harehunt') || (G.sitters && G.sitters.hare()) || null : null; let m = kind && this.all.find((o) => o instanceof HareMount);
+  /* in the game itself, where there is no link to stand her up: the post rider's own, beside whatever horse is yours */
+  if (kind && !m) { m = new HareMount({ id: 'hare:dorcas', zone: 'vale', x: NODES.px[0], z: NODES.px[1], yaw: Math.PI / 2, horse: 'hare' }); m.theirs = true; G.scene.add(m.root); this.all.push(m); }
+  if (!kind) { const i = this.all.findIndex((o) => o.theirs); if (i >= 0) { const [o] = this.all.splice(i, 1); o.root.parent?.remove(o.root); if (this.mount === o) this.mount = this.all[0] || null; } }
+  if (m && Hunt.m !== m) Hunt.begin(m, kind); else if (!m && Hunt.m) Hunt.end(); else if (m && kind === 'done' && Hunt.kind !== 'done') { Hunt.kind = kind; if (Hunt.stage !== 'kept') Hunt.keep(); }
+  /* hers is not a back you get up on: another of yours by you is asked for before her */
+  if (m && !this.phase && Hunt.hers() && this.all.length > 1) { let b = null, bd = 1e9; for (const o of this.all) if (o !== m) { const d = o.dist(G.player); if (d < bd) { bd = d; b = o; } } this.mount = b; } };
+const asked = Ride.prompt; Ride.prompt = function (look) { return this.mount && this.mount === Hunt.m && Hunt.hers() ? null : asked.call(this, look); };
+const called = Ride.whistle; Ride.whistle = function () { if (this.mount && this.mount === Hunt.m && Hunt.hers()) return; return called.apply(this, arguments); };
+addSpot({ id: 'hare:rein', zone: 'vale', get x() { return Hunt.m ? Hunt.m.pos.x : 0; }, get z() { return Hunt.m ? Hunt.m.pos.z : 0; }, r: 2.7, label: 'Take the rein', when: () => !!Hunt.m && Hunt.hers() && (Hunt.stage === 'lying' || Hunt.stage === 'had') && !Moment.on, act: () => Hunt.rein() });
 /* the gates and the stone, to use */
 for (const id in GATES) { const T = GATES[id], x = (T.a[0] + T.b[0]) / 2, z = (T.a[1] + T.b[1]) / 2; let y = null; addSpot({ id: 'hare:gate:' + id, zone: 'vale', x, z, r: 3.1, get label() { return Fort.open(id) ? 'Shut the gate' : 'Open the gate'; }, when: () => Fort.on && !Fort.broken && !Ride.phase,
   act() { const p = G.player, m = Hunt.m; if (Fort.push(id, [{ x: p.pos.x, z: p.pos.z, r: 0.45 }, { x: m.pos.x, z: m.pos.z, r: 1.3 }])) { say('door', { x, y: y ??= heightAt(x, z), z }, 0.6); Hunt.think = 0; } else say('deny'); } }); }

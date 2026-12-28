@@ -12,15 +12,12 @@ import { lambert, RIM, U } from '../render/shared.js';
 import { GLOW } from '../world/glow.js';
 import { hp } from '../actors/hare-body.js';
 import { heightAt } from '../world/land.js';
+import { SIGNS } from '../world/oldstone.js';
 import { HT, HT_N as N, TRACK_GLSL } from '../render/track.js';
 import { clamp } from '../core/util.js';
 
 const STEP = 4.5, KEEP = 3.4, LIFE = 6.5, MAX = 260, C = GLOW.wind;
-/* a sign in each square of a grid, as world/glow.js draws them */
-const SIGN = /* glsl */`float hsign(vec2 g) { vec2 c = floor(g), f = fract(g); float r = texture2D(noiseTex, c * 0.137).r, r2 = texture2D(noiseTex, c * 0.071 + 0.5).g;
-  float s = step(0.2, f.x) * step(f.x, 0.8) * step(0.12, f.y) * step(f.y, 0.88) * step(0.25, r); return s * min(1.0, step(0.5, fract(r * 7.0 + f.y * (1.0 + floor(r2 * 3.0)))) + step(abs(f.x - 0.5), 0.07) * step(0.4, r2)); }`;
-
-/* the same signs written along a line, a stem and the strokes on it, in twos and fives: `s` along it, a letter to each whole number; `v` across, the strokes
+/* the old stones' signs (`SIGNS`, world/oldstone.js) written along a line, a stem and the strokes on it, in twos and fives: `s` along it, a letter to each whole number; `v` across, the strokes
    reaching from -1 to 1 */
 const LINE = /* glsl */`float hline(float s, float v) { float c = floor(s), f = fract(s) * 6.4, r = texture2D(noiseTex, vec2(c * 0.137, 0.31)).r, r2 = texture2D(noiseTex, vec2(c * 0.071, 0.77)).g;
   float n = 1.0 + floor(fract(r * 9.0) * 5.0), k = fract(r2 * 7.0), w = smoothstep(0.3, 0.16, abs(fract(f) - 0.5)) * step(f, n), side = k < 0.36 ? step(0.0, v) : k < 0.72 ? step(v, 0.0) : 1.0;
@@ -51,10 +48,10 @@ export function windCoat() {
 let old = null; export const AWAKE = { value: 0 };
 export function answering() {
   return (old ||= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...HT, uAwake: AWAKE, uTime: U.uTime, noiseTex: U.noiseTex },
-    vertexShader: 'varying vec3 vP; varying vec3 vN; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `uniform float uTime; uniform float uAwake; uniform sampler2D noiseTex; varying vec3 vP; varying vec3 vN; ${TRACK_GLSL} ${SIGN}
-      void main() { vec3 n = abs(normalize(vN)); vec2 uv = n.y > 0.6 ? vP.xz : vec2(dot(vP.xz, vec2(-normalize(vN).z, normalize(vN).x)), vP.y); float k = uHN > 0.5 ? hareAt(vP.xz, 7.0).x : 0.0; k = k * k * k * (0.8 + 0.2 * sin(uTime * 7.0 + vP.y * 3.0));
-        float s = hsign(uv * 3.4), a = 0.035 + 1.7 * k + uAwake * (0.6 + 0.25 * sin(uTime * 1.3 + vP.x * 0.3)); gl_FragColor = vec4(vec3(${C.map((v) => v.toFixed(2)).join(', ')}) * a * (s + 0.12 * k), 1.0); }` }));
+    vertexShader: 'attribute vec3 color; varying float vR; varying vec3 vP; varying vec3 vN; void main() { vR = color.r; vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `uniform float uTime; uniform float uAwake; uniform sampler2D noiseTex; varying float vR; varying vec3 vP; varying vec3 vN; ${TRACK_GLSL} ${SIGNS}
+      void main() { vec3 n = abs(normalize(vN)); vec2 uv = vR > 9.5 ? vec2(vP.y * 3.3, vR - 10.0) : vec2(dot(vP.xz, vec2(-normalize(vN).z, normalize(vN).x)) * 3.9, vR); float k = uHN > 0.5 ? hareAt(vP.xz, 7.0).x : 0.0; k = k * k * k * (0.8 + 0.2 * sin(uTime * 7.0 + vP.y * 3.0));
+        float e = clamp(fwidth(uv.x) * 0.7, 0.012, 0.3), s = mix(signAt(uv, e, floor(vP.x * 0.21) + floor(vP.z * 0.17)), 0.3, smoothstep(0.35, 0.9, fwidth(uv.x))), a = 0.035 + 1.7 * k + uAwake * (0.6 + 0.25 * sin(uTime * 1.3 + vP.x * 0.3)); gl_FragColor = vec4(vec3(${C.map((v) => v.toFixed(2)).join(', ')}) * a * (s + 0.12 * k), 1.0); }` }));
 }
 
 /* the line she leaves. A strip of places, each its own age; drawn as one, a hand over the ground */
