@@ -26,7 +26,7 @@ const HANDS = {
   quill: hand({ size: 28, nib: 4.2, turn: 0.75, slant: 0.34, wide: 0.98, tall: 1.2, shake: 0.35, ink: '#4a2c14', dry: 0.35 }),
   small: hand({ size: 23, nib: 3.6, turn: 0.6, slant: 0.12, wide: 1.16, gap: 0.16, shake: 0.5, ink: '#2e2620', dry: 0.25 }),
   bold: hand({ size: 38, nib: 5.2, turn: 0.95, slant: 0.42, wide: 1.12, tall: 1.12, shake: 0.55, ink: '#1f2536', dry: 0.45 }),
-  post: hand({ size: 35, nib: 6.2, turn: 0.1, slant: -0.02, wide: 1.14, gap: 0.24, join: false, shake: 1.5, ink: '#231f22', dry: 0.35 }),
+  post: hand({ size: 35, nib: 6.2, turn: 0.1, slant: -0.02, wide: 1.14, gap: 0.2, join: false, shake: 0.9, ink: '#231f22', dry: 0.35 }),
   firm: hand({ size: 34, nib: 7, turn: 0.55, slant: 0.16, wide: 0.92, join: false, shake: 0.3, ink: '#261a12', dry: 0.2 }),
 };
 /* the lines: [name, word, hand, how far down the rule it wanders]; null is the one that is not there */
