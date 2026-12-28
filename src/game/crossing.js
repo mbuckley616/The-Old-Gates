@@ -34,7 +34,7 @@ import { SeaShips } from '../world/seaships.js';   /* the other ships that are o
 import { fadeTo, after, showZone } from './play.js';
 import { SeaDead } from '../world/sea-dead.js';   /* the drowned round a tower at sea (Session 3825) */
 
-const V3 = THREE.Vector3, _a = new V3();
+const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
 /* metres: from where the mist begins to where it is whole; how far from the line she must be before that mist can take her again.
    Seconds: at the most how fast it thickens, and how long it is in lifting. `thick`: how much of what is a metre further off it hides */
 export const MIST = { deep: 90, clear: 150, up: 2.6, down: 5, thick: 0.0165 };
@@ -124,10 +124,14 @@ export const Crossing = {
   },
   /* for a save (game/save.js): where the sea's numbers begin and where she lies, or a place out here is a few metres from nowhere. Loaded after sailing on, it woke its
      owner in the open water beside wherever she had got to, up to three kilometres off (Session 3860) */
+  /* one who stands in her, or sleeps, is kept by where that is in her: she lies otherwise in the swell when the save is taken up, and a place kept in the world's numbers was
+     then a hand under the hold's floor or through her side, and one woke in the sea (Session 3861) */
+  aboard() { const s = this.sail, p = G.player; if (!this.on || G.zone !== s.zone || p.deck !== s.ship.deck) return null; const d = s.ship.deck, l = d.local(G.rest && G.rest.stand ? G.rest.stand : p.pos, _b), r = (v) => Math.round(v * 1000) / 1000; return [r(l.x), r(l.y), r(l.z), r(p.yaw - d.yaw)]; },
   keep() { if (!this.on || G.zone !== this.sail.zone) return null; const o = this.o, [x, z] = this.at(), r = (v) => Math.round(v * 100) / 100; return [o[0], o[1], r(x), r(z), r(this.sail.yaw)]; },
   back(q) {
     if (!this.on || !Array.isArray(q) || q.length !== 5 || !q.every(Number.isFinite)) return; if (S.w.zone === 'sea' && G.zone !== 'sea') this.swap('sea'); this.ease = 0; this.held = null; this.m = 0;
-    const s = this.sail; this.leap(q[2] - q[0], q[3] - q[1], G.zone === 'sea' ? q : null); s.v = s.set = s.spin = s.rud = 0; s.wake.clear(); this.turn(q[4]); if (Number.isFinite(S.w.x) && Number.isFinite(S.w.z)) { G.player.pos.x = S.w.x; G.player.pos.z = S.w.z; if (Number.isFinite(S.w.y)) G.player.pos.y = S.w.y; G.cam.yaw = S.w.yaw || 0; } if (G.zone === 'sea') this.pin(G.player.pos.x + q[0], G.player.pos.z + q[1]); this.seat();
+    const s = this.sail; this.leap(q[2] - q[0], q[3] - q[1], G.zone === 'sea' ? q : null); s.v = s.set = s.spin = s.rud = 0; s.wake.clear(); this.turn(q[4]); const h = S.w.aboard, d = s.ship.deck, own = Array.isArray(h) && h.length === 4 && h.every(Number.isFinite); if (own) { d.world(h[0], h[1] + 0.02, h[2], _b); S.w.x = _b.x; S.w.y = _b.y; S.w.z = _b.z; S.w.yaw = d.yaw + h[3]; }
+    if (Number.isFinite(S.w.x) && Number.isFinite(S.w.z)) { G.player.pos.x = S.w.x; G.player.pos.z = S.w.z; if (Number.isFinite(S.w.y)) G.player.pos.y = S.w.y; G.cam.yaw = S.w.yaw || 0; if (own) { const p = G.player; p.yaw = S.w.yaw; p.deck = d; p.deckK = 1; p.vel.set(0, 0, 0); } } if (G.zone === 'sea') this.pin(G.player.pos.x + q[0], G.player.pos.z + q[1]); this.seat();
   },
   /* the coast she is making for, made ready: true once it is. Far off, a short piece a frame and a rest after a long one; at the mist, all there is */
   ahead(id, near, dt) {
