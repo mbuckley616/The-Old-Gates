@@ -36,7 +36,7 @@ import { Input } from '../core/input.js';
 import { Zones, isOpen } from '../world/collide.js';
 import { SITES } from '../world/layout.js';
 import { REGIONS, regionOf, canRaise } from '../world/regions.js'; import { mapOf } from '../world/mapmarks.js';   /* travel between regions (Session 3518), on a line of its own */
-import { S, foundRest, setRested, rested, RESTED, clockHours, takeLevel, pay, dateLine } from './state.js';
+import { S, foundRest, setRested, rested, RESTED, clockHours, fed, recalc, takeLevel, pay, dateLine } from './state.js';
 import { Save } from './save.js';
 import { paid } from './lodging.js';   /* the vale inn's bed is yours by the week (Session 3603), on a line of its own */
 import { REST as WAKE, fadeTo, darkFar, restNow, spotOf, addSpot, showZone } from './play.js';
@@ -337,7 +337,7 @@ export const Rest = {
   /* Esc, or a pad's B: one step out */
   back() { if (!st.on || st.phase !== 'in' || st.hidden) return; if (st.pass) stopPass(); else if (st.page !== 'main') page('main'); else end(false); },
   update(dt, real) {
-    const p = G.player; st.badgeT = (st.badgeT || 0) - real; if (st.badgeT <= 0) { st.badgeT = 0.5; RestMenu.badge(G.started ? rested() : null); }
+    const p = G.player; st.badgeT = (st.badgeT || 0) - real; if (st.badgeT <= 0) { st.badgeT = 0.5; RestMenu.badge(G.started ? rested() : null); const f = G.started ? fed() : null; RestMenu.fed(!!f); if (st.fed !== !!f) { st.fed = !!f; if (p && G.started) recalc(); } }
     /* a body getting up that is moved gets up the faster */
     if (!st.on && st.phase !== 'up' && p && p.restK > 0 && Math.hypot(p.vel.x, p.vel.z) > 1) p.restK = Math.max(0, p.restK - dt * 5);
     if (st.phase === 'up') {

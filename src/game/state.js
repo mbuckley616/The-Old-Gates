@@ -321,7 +321,7 @@ const fresh = (make = {}) => {
       /* the rest points you have found, by their ids (game/rest.js, `POINTS`): a wayshrine you have lit, an inn you have
          slept at, a fire you have sat by. Travel is between the wayshrines and inns among them. And what the last rest
          left you: `{ k: 'bed' | 'seat', until }`, `until` in hours of the world's clock (RESTED, below; Session 3459) */
-      found: {}, rested: null,
+      found: {}, rested: null, fed: null /* the last supper you sat down to on your ship, { n, until, day } (`setFed`; Session 3954) */,
       /* the moves you have earned, each a school and an action ('uisce:sprint'), and which answers each action (game/earned.js, `earnMove`, `setMove`; Session 3809) */
       moves: [], moveOn: {}, casts: {} /* what each great gate gave to cast, by its school, and how: 'mend' or 'take' (game/gatecast.js; Session 3912) */, waits: {} /* and the seconds until each may be cast again, by the spell (Session 3933) */,
       /* the place you asked the way to, until you come to it: { town, place } (world/ways.js), or null (game/askway.js; Session 3787) */
@@ -369,6 +369,16 @@ export function setRested(k) {
   const R = RESTED[k], was = rested(); if (!R) return false;
   if (was && RESTED[was.k].gain > R.gain && was.until > clockHours() + (k === 'seat' ? 0 : R.hours)) return false;   /* (a lesser rest never cuts a better one short; Session 3599) */
   S.c.rested = { k, until: clockHours() + R.hours }; G.emit('rested', k); return true;
+}
+/* Well fed (Session 3954; Michael, 28 Dec 2026: "Sitting for supper should give you some sort of bonus"): a supper aboard with your crew. More stamina, and it comes back faster, by a tenth with
+   one of them at the table and a little more for each of the others, until supper time tomorrow. A bed is for skills, the flask for moments, Orla's soup for cold water: this is for legs. Sleep does
+   not end it, or whoever went to bed after supper would have had nothing. First guesses */
+export const FED = { hours: 24, one: 0.10, more: 0.03 }, fedK = (n) => (n > 0 ? FED.one + FED.more * (n - 1) : 0);
+export const fed = () => { const r = S.c.fed; return r && r.until > clockHours() ? r : null; };
+/* eaten, with `n` of the crew: once a day, and it mends you whole. False when today's has been had */
+export function setFed(n) {
+  if (!(n > 0) || (S.c.fed && S.c.fed.day === S.w.day)) return false; const p = G.player;
+  S.c.fed = { n, until: clockHours() + FED.hours, day: S.w.day }; recalc(); if (p && !p.dead) { p.hp = p.hpMax; p.stam = p.stamMax; } G.emit('fed', n); return true;
 }
 /* Poison (Session 3449; Michael, 23 Dec 2026, of the giant spider: "a powerful bite attack that applies poison damage as
    well"). The smallest honest one: a count of seconds on the character, during which health runs out at `VENOM.rate` a
@@ -566,6 +576,7 @@ export function recalc(look) {
   const hp0 = p.hpMax, at = gives(c.attrs);
   p.hpMax = 100 + c.bonus.hp + at.hp + (ch && ch.hp || 0);
   p.stamMax = 100 + c.bonus.stam + at.stam + (ch && ch.stam || 0) + (perk('athletics', 25) ? 15 : 0) + (perk('athletics', 100) ? 30 : 0);
+  const eaten = fed(), ek = 1 + fedK(eaten ? eaten.n : 0); p.stamMax = Math.round(p.stamMax * ek);
   /* a drink of the flask heals a share of the health you would have with no Vigour: what a drink is worth is the
      flask's own to raise, and Alchemy's, never Vigour's (his word on the card, 23 Dec 2026; Session 3462) */
   p.drinkBase = p.hpMax - at.hp;
@@ -592,7 +603,7 @@ export function recalc(look) {
   p.slip = perk('acrobatics', 50) ? 0.06 : 0;
   p.hideK = hideK(skill('sneak'));   /* how far one crouched is seen, by Sneak */
   p.speedK = perk('athletics', 50) ? 1.07 : 1;
-  p.regenK = perk('athletics', 75) ? 1.2 : 1;
+  p.regenK = (perk('athletics', 75) ? 1.2 : 1) * ek;
   p.flaskMax = 3 + (flag('flask4') ? 1 : 0);
   /* the glide is a prototype: no ordinary game sets this, only a jump-in (game/jumps.js) */
   p.canGlide = !!c.glide;
