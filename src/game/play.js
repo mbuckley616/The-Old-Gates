@@ -353,6 +353,7 @@ export function restNow(where) {
 }
 /* a place's spot as the scan holds it, by its id, and one added after the places were built (game/rest.js) */
 export const spotOf = (id) => spots.find((s) => s.id === id) || null;
+G.at = { spots, spotOf, asleep };   /* for what marks a place (game/questmarks.js, ui/worldmarks.js; Session 3977) */
 export const addSpot = (s) => { spots.push(s); return s; };
 export function respawn() {
   if (busy) return; busy = true;
