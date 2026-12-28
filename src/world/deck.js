@@ -20,6 +20,7 @@ import { ceilAt } from '../actors/actor.js';
 import { smooth } from '../core/util.js';
 import { Shots } from '../game/shots.js';
 import { Drops } from '../game/drops.js';
+import { Ways } from './deckway.js';
 
 const V3 = THREE.Vector3, M4 = THREE.Matrix4;
 /* metres outside the outline: carried whole to the first, not at all past the second; `under`, how far under its deck one in
@@ -77,8 +78,27 @@ export class Deck {
     }
     return best > g && best <= feet + 0.65 ? best : g;
   }
+  /* what stands no higher than a knee on her and has a top to stand on (a bench, a hatch) stops nobody: it is stepped up on to and down from at whatever pace one goes, you and
+     they alike (Session 3938). `soft`, below, is how the body is raised over it, a little before its edge and a little after, for one who goes toward it or away */
+  know() {
+    const b = this.body; if (this.known === b.n + ':' + b.floors.length) return; this.known = b.n + ':' + b.floors.length; this.knees = []; this.ways = null; const met = new Set();
+    for (const a of b.grid.values()) for (const it of a) { if (it.t === 0 || met.has(it) || it.dead) continue; met.add(it);
+      if (it.t === 2) { it.knee = Math.abs(b.groundAt(it.x, it.z, it.y1 + 0.1) - it.y1) < 0.09; continue; }   /* a raised deck's body */
+      const by = (x, z) => Math.abs(b.groundAt(it.x + x * it.c + z * it.s, it.z - x * it.s + z * it.c, it.y1 + 0.1) - it.y1) < 0.09, X = it.hx + 0.35, Z = it.hz + 0.35; /* the edge of a higher deck, and a bench */
+      it.knee = by(X, 0) || by(-X, 0) || by(0, Z) || by(0, -Z) || it.y1 - it.y0 < 0.9 && it.y1 - it.y0 > 0.3 && b.floors.some((f) => !f.high && typeof f.y !== 'function' && Math.abs(f.y - it.y1) < 0.09 && Math.hypot(f.x - it.x, f.z - it.z) < 0.05 && f.r > Math.hypot(it.hx, it.hz) * 0.8); }
+    for (const f of b.floors) { if (f.high || f.in || f.gone || typeof f.y === 'function') continue; const under = b.groundAt(f.x, f.z, f.y - 0.7); if (f.y - under > 0.2 && f.y - under < 0.62) this.knees.push({ x: f.x, z: f.z, hx: f.hx, hz: f.hz, c: f.c, s: f.s, y1: f.y }); }
+  }
+  soft(a, g) {
+    this.know(); if (!this.knees.length) return g; const l = _l.copy(a.pos).applyMatrix4(this.inv), e = this.inv.elements, vx = e[0] * a.vel.x + e[8] * a.vel.z, vz = e[2] * a.vel.x + e[10] * a.vel.z, y0 = l.y + g - a.pos.y; let h = y0;
+    for (const it of this.knees) {
+      const dx = l.x - it.x, dz = l.z - it.z, lx = dx * it.c - dz * it.s, lz = dx * it.s + dz * it.c, ex = Math.max(0, Math.abs(lx) - it.hx) * Math.sign(lx), ez = Math.max(0, Math.abs(lz) - it.hz) * Math.sign(lz), d = Math.hypot(ex, ez); if (d > 0.6 || d < 1e-4 || it.y1 < y0 + 0.2 || it.y1 > y0 + 0.62) continue;
+      const wx = vx * it.c - vz * it.s, wz = vx * it.s + vz * it.c, v = Math.abs((wx * ex + wz * ez) / d); h = Math.max(h, y0 + Math.max(0, it.y1 - y0 - d * 0.85) * smooth(0.4, 1.4, v));
+    }
+    return g + h - y0;
+  }
+  get way() { this.know(); return this.ways || (this.ways = new Ways(this)); }
   push(p, r, feet, height) {
-    if (this.far(p.x, p.z)) return false;
+    if (this.far(p.x, p.z)) return false; this.know();
     const l = _l.set(p.x, feet, p.z).applyMatrix4(this.inv), x = l.x, z = l.z; if (!this.body.resolve(l, r, l.y, height)) return false;
     const dx = l.x - x, dz = l.z - z, e = this.m.elements; p.x += e[0] * dx + e[8] * dz; p.z += e[2] * dx + e[10] * dz; return true;
   }
@@ -94,7 +114,7 @@ export class Deck {
     if (a.wet > 0.05) return 0;
     if (a.mode === 'rest' && a.deck === this) return 1;   /* seated or abed aboard */
     const l = _l.copy(a.pos).applyMatrix4(this.was);   /* as it stood when the body last moved */
-    if (a.grounded || a.mode === 'ride') { const y = this.body.groundAt(l.x, l.z, l.y); return Math.abs(y - l.y) < 0.35 ? 1 : 0; }
+    if (a.grounded || a.mode === 'ride') { const y = this.body.groundAt(l.x, l.z, l.y); return l.y - y > (this.knees && this.knees.length ? -0.7 : -0.35) && l.y - y < (this.knees && this.knees.length ? 0.62 /* (raised over a bench, `soft`) */ : 0.35) ? 1 : 0; }
     if (l.y < this.floor - HOLD.under) return 0;
     const k = 1 - smooth(HOLD.near, HOLD.far, this.out(l.x, l.z)), had = a.deck === this ? a.deckK : 0;
     return Math.min(k, Math.max(had, 0) + dt / HOLD.take);
