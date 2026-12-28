@@ -217,7 +217,8 @@ export class Zone {
     }
     return max;
   }
-  sight(ax, ay, az, bx, by, bz) { const dx = bx - ax, dy = by - ay, dz = bz - az, d = Math.hypot(dx, dy, dz) || 1; return this.ray(ax, ay, az, dx / d, dy / d, dz / d, d, 0.6) >= d - 0.6; }
+  /* (`step`: looked along as finely as that, and clear all the way: a lock's line; actors/sightline.js, Session 3896) */
+  sight(ax, ay, az, bx, by, bz, step = 0) { const dx = bx - ax, dy = by - ay, dz = bz - az, d = Math.hypot(dx, dy, dz) || 1; return this.ray(ax, ay, az, dx / d, dy / d, dz / d, d, step || 0.6) >= (step ? d - 1e-3 : d - 0.6); }
 }
 
 /* `land`: the zone's ground is a surface with slopes and faces in it, and a body is held to the land's rules on it: a rise
