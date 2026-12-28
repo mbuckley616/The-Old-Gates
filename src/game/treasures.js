@@ -83,8 +83,8 @@ function needle(p, dt) {
   /* from the chest down to the water, the further off the higher one stands */
   const up = Math.max(0, p.pos.y), down = 34 + up * 1.8, far = Math.max(NEEDLE.far, down + 24);
   while (needleT <= 0) {
-    needleT += NEEDLE.gap; const d = 1.5 + Math.pow(Math.random(), 1.2) * far, x = p.pos.x + b.x * d, z = p.pos.z + b.z * d, k = Math.min(1, d / down), y = (p.pos.y + 1.15) * (1 - k) + (Swell.at(x, z) + 0.7) * k, w = 0.12 + d * 0.004;
-    G.fx?.glow.emit(x + (Math.random() - 0.5) * w, y, z + (Math.random() - 0.5) * w, going.x + b.x * 7, 0.1, going.z + b.z * 7, 1.3, 0.1 + d * 0.008, 0.8, 1.9, 2.6, 1, 0, 0);
+    needleT += NEEDLE.gap; const d = 1.5 + Math.pow(Math.random(), 1.2) * far, x = p.pos.x + b.x * d, z = p.pos.z + b.z * d, k = Math.min(1, d / down), y = (p.pos.y + 1.15) * (1 - k) + (Swell.at(x, z) + 0.7) * k, w = 0.12 + d * 0.004, l = 1 - U.uNight.value, s = 1 + 1.1 * l, c = 1 + 1.6 * l;   /* by day the sea behind them is as bright as they are, so they are larger then and shine the harder (Session 3874) */
+    G.fx?.glow.emit(x + (Math.random() - 0.5) * w, y, z + (Math.random() - 0.5) * w, going.x + b.x * 7, 0.1, going.z + b.z * 7, 1.3, (0.1 + d * 0.008) * s, 0.8 * c, 1.9 * c, 2.6 * c, 1, 0, 0);
   }
 }
 /* ---- the cloak: how it is with a glider in it */

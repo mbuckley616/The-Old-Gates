@@ -91,6 +91,7 @@ const R = new Shape({ len: 32, beam: 5.8, fine: 1.9, full: 0.86, aft: 0.95, tuck
   section: [[1, 1], [0.99, 0.8], [0.93, 0.62], [0.84, 0.47], [0.55, 0.16], [0.05, 0]], ink: [0x1d1a19, 0x2a2523, 0x1a1716, 0x141211, 0x141211], cap: 0x3c3733, trim: 0x4a4540, deck: 0x4c4136, inside: 0x2a2420, face: 0x2a2420, seam: 0x241e19, lines: [[1, 0.07, 0x4a4540], [2, 0.07, 0x37322e], [3, 0.07, 0x37322e]] });
 const BLACK = 0x131215, BLACK2 = 0x1b1a1e, ASH = 0x8b8a88;
 const black = (u) => (Math.floor(u * 9) % 2 ? BLACK : BLACK2);
+const redLamp = (m, x, y, z) => { m.ink(0x2a2624, 0).drum(x, y, z, 0.2, 0.2, 0.08, 6).drum(x, y + 0.6, z, 0.24, 0.05, 0.22, 6); for (let i = 0; i < 4; i++) { const a = i * PI / 2 + 0.4; m.spar([x + Math.cos(a) * 0.17, y + 0.05, z + Math.sin(a) * 0.17], [x + Math.cos(a) * 0.17, y + 0.65, z + Math.sin(a) * 0.17], 0.02, 0.02, 3); } m.ink(0xc23a20, 0, 0).drum(x, y + 0.1, z, 0.1, 0.12, 0.42, 6); };
 const raider = () => ({ S: make('sea-raider', R, { near: 210, draw(m, H, b) {
   const W = 0.8, lines = [];
   /* stem and stern run on up out of her planks, thick as a man, and curl over: two horns against the sky */
@@ -104,10 +105,12 @@ const raider = () => ({ S: make('sea-raider', R, { near: 210, draw(m, H, b) {
   /* the steering oar over her quarter, and its bar */
   m.ink(0x3a3028, WD).spar([H.half(0.72) + 0.35, 2.75, 10.9], [H.half(0.72) + 0.5, -1.9, 12.6], 0.1, 0.09); m.box(H.half(0.72) + 0.5, -1.3, 12.5, 0.06, 0.95, 0.42); m.ink(0x4a3e32, WD).spar([H.half(0.72) + 0.34, 2.4, 11.0], [0.42, 1.88, 10.7], 0.055, 0.045);
   /* the lamp on her stem: red, in an iron cage */
-  m.ink(0x2a2624, 0).spar([0, 4.6, -H.L - 1.3], [0, 4.5, -H.L - 2.9], 0.07, 0.05); m.drum(0, 3.55, -H.L - 2.9, 0.2, 0.2, 0.08, 6).drum(0, 4.15, -H.L - 2.9, 0.24, 0.05, 0.22, 6); for (let i = 0; i < 4; i++) { const a = i * PI / 2 + 0.4; m.spar([Math.cos(a) * 0.17, 3.6, -H.L - 2.9 + Math.sin(a) * 0.17], [Math.cos(a) * 0.17, 4.2, -H.L - 2.9 + Math.sin(a) * 0.17], 0.02, 0.02, 3); } m.ink(0xc23a20, 0, 0).drum(0, 3.65, -H.L - 2.9, 0.1, 0.12, 0.42, 6);
+  m.ink(0x2a2624, 0).spar([0, 4.6, -H.L - 1.3], [0, 4.5, -H.L - 2.9], 0.07, 0.05); redLamp(m, 0, 3.55, -H.L - 2.9);
+  /* and one of the same under each beam the oars lie on, for her people to see their hands by (Session 3874) */
+  for (const [x, z] of [[-0.95, -6.4], [0.95, 5.6]]) { m.ink(0x2a2624, 0).spar([x, 2.84, z], [x, 2.62, z], 0.015, 0.015, 3); redLamp(m, x, 2.0, z); }
   const K = H.s.masts[0]; lines.push(...rungs(m, H, 3.8)); m.ink(0x35302b, 0); m.rope([0, 18, K.z], [0, 5.4, -H.L - 1]); m.rope([0, 18, K.z], [0, 5, H.L + 0.8]); for (const e of [-1, 1]) for (const z of [-2.4, 0.4, 1.8]) m.rope([0, 17.4, K.z], [e * H.half(z / H.L), H.side(z / H.L), z], 0.03);
   return lines;
-}, canvas(c) { pennant(c, 18.7, -0.6, 3.4, 0x4a1613, 0.4); } }), rigs: [{ z: -0.6, y: 16.2, w: 8.7, foot: 4.3, fw: 8.3, belly: 2.3, r: 0.19, ink: black, reef: 0x17161a, mark: (L, w, h) => arc(L, (x, y) => [0.5 + x / w, 0.47 - y / h], 0, 0, 2.7, 3.9, 1.25, 1.25 + 5.45, ASH) }], lamps: [[0, 3.95, -18.9, 0.8, true]], helm: [0.05, 1.35, 11.5] });
+}, canvas(c) { pennant(c, 18.7, -0.6, 3.4, 0x4a1613, 0.4); } }), rigs: [{ z: -0.6, y: 16.2, w: 8.7, foot: 4.3, fw: 8.3, belly: 2.3, r: 0.19, ink: black, reef: 0x17161a, mark: (L, w, h) => arc(L, (x, y) => [0.5 + x / w, 0.47 - y / h], 0, 0, 2.7, 3.9, 1.25, 1.25 + 5.45, ASH) }], lamps: [[0, 3.95, -18.9, 0.8, true], [-0.95, 2.32, -6.4, 0.45, true], [0.95, 2.32, 5.6, 0.45, true]], helm: [0.05, 1.35, 11.5] });
 
 /* ---------------- the canvas, and one of them hung in the world ---------------- */
 const KIND = { trader, patrol, raider }, built = {};
