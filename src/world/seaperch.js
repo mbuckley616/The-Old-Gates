@@ -24,6 +24,9 @@ export const LEDGE = { x: 14.2, z: 0.6, top: 0.72, pts: [[9, -6.4], [12.4, -6.6]
 const ROCKS = [[-13.6, 7.5, 2.6, 1.1], [-15.8, 3.2, 1.5, 0.4], [6.5, -15.2, 2.2, 0.7], [-4, 15.6, 1.8, 0.5]];
 const STONE = [0x8d8577, 0x837b6d, 0x99917f, 0x7a7467], SOAKED = [0x4d4a41, 0x45433a, 0x55523f], TIDE = [0x33372a, 0x2f3328, 0x3c3d2e];
 
+/* the ring round a run of corners that bulges everywhere, with none said twice: what `Zone.prism` needs (a side of no length has no way out, and lets a body through) */
+const bulging = (P) => { const Q = [...P].sort((a, b) => a[0] - b[0] || a[1] - b[1]), half = (L) => { const o = []; for (const p of L) { while (o.length > 1 && (o[o.length - 1][0] - o[o.length - 2][0]) * (p[1] - o[o.length - 2][1]) - (o[o.length - 1][1] - o[o.length - 2][1]) * (p[0] - o[o.length - 2][0]) <= 1e-6) o.pop(); o.push(p); } o.pop(); return o; }; return [...half(Q), ...half(Q.reverse())]; };
+
 function rock(M, Z) {
   const N = 84, H = []; for (let y = -26; y < 34; y += 1.35) H.push(y); for (let y = 34; y < TOP - 0.2; y += 0.7) H.push(y); H.push(TOP);
   const pt = (i, y) => { const a = i / N * Math.PI * 2, r = radius(a, y); return [Math.cos(a) * r, y, Math.sin(a) * r]; }, R = rng('sea:perch:rock');
@@ -39,7 +42,7 @@ function rock(M, Z) {
   for (let i = 0; i < 260; i++) { const a = R() * 6.2832, up = R() < 0.5, r = up ? radius(a, TOP) * Math.sqrt(R.range(0.2, 0.97)) : radius(a, TOP - 0.6), y = up ? TOP : TOP - R.range(0.2, 2.6), q = up ? r : radius(a, y) + 0.02; M.ink([0x1f2430, 0x2b3040, 0xb9b3a0][i % 3], SURF.plain, 0.2).box(Math.cos(a) * q, y + 0.03, Math.sin(a) * q, R.range(0.04, 0.09), R.range(0.03, 0.06), R.range(0.03, 0.06), R() * 3); }
   for (let i = 0; i < 90; i++) { const a = R() * 6.2832, l = R.range(0.8, 3.4), w = R.range(0.05, 0.13), y = TOP + 0.02; M.ink(INK.weed[i % 4], SURF.cloth, 0.2); const p = (f, s) => { const Y = y - l * f, q = radius(a, Y) + 0.07 + 0.05 * Math.sin(f * 7 + i), t = a + s * w / q; return [Math.cos(t) * q, Y, Math.sin(t) * q]; }; for (let k = 0; k < 4; k++) M.quad(p((k + 1) / 4, -1), p((k + 1) / 4, 1), p(k / 4, 1), p(k / 4, -1)); }
   const ring = (y, k = 1) => Array.from({ length: 28 }, (_, i) => { const a = i / 28 * 6.2832; let r = 0; for (const d of [-0.06, 0, 0.06]) r += radius(a + d, y) / 3; return [Math.cos(a) * r * k, Math.sin(a) * r * k]; });
-  for (let y = -26; y < TOP - 0.1; y += y < 0 ? 6.5 : 2.4) { const q = Math.min(TOP, y + (y < 0 ? 6.5 : 2.4)); Z.prism(ring((y + q) / 2), y, q); } Z.prism(ring(TOP, 0.985), -1, TOP, TOP);
+  for (let y = -26; y < TOP - 0.1; y += y < 0 ? 6.5 : 2.4) { const q = Math.min(TOP, y + (y < 0 ? 6.5 : 2.4)); const L = ring((y + q) / 2); /* each course a ring of wedges round a core, because it bends in where it is split */ for (let i = 0; i < 28; i++) Z.prism([[0, 0], L[i], L[(i + 1) % 28]], y, q); Z.prism(bulging(L.map(([x, z]) => { const d = Math.hypot(x, z), k = (d - 0.9) / d; return [x * k, z * k]; })), y, q); } Z.prism(ring(TOP, 0.985), -1, TOP, TOP);
   /* the ledge at its foot, in three courses, and the rocks awash */
   const E = LEDGE, c = E.pts.reduce((s, q) => [s[0] + q[0] / 8, s[1] + q[1] / 8], [0, 0]), grow = (k) => E.pts.map(([x, z]) => [c[0] + (x - c[0]) * k, c[1] + (z - c[1]) * k]); let was = null;
   for (const [y, k] of [[-14, 1.5], [-3, 1.2], [-0.3, 1.07], [0.35, 1.03], [E.top, 0.97]]) { const now = grow(k).map(([x, z]) => [x, y, z]); if (was) for (let i = 0; i < 8; i++) { const q = (i + 1) % 8; M.ink(TIDE[i % 3], SURF.block + 0.35, 0.12).quad(was[q], was[i], now[i], now[q]); } was = now; }
@@ -153,7 +156,7 @@ const FISH = [[3.25, -7.1, 0.4, 0.42], [3.4, -3.2, 1.4, 0.36], [3.32, -3.7, 1.9,
 
 /* `M` draws what is seen of it from the sea; `Z` is what is solid. What is only seen from near goes into a second lot, `SPOTS.near` */
 export function buildPerch(M, Z) {
-  rock(M, Z); const K = new Mesher(38380), B = { box: (x, z, hx, hz, yaw, y0, y1) => Z.box(x, z, hx, hz, yaw, y0 + Y0, y1 + Y0), floor: (x, z, hx, hz, yaw, y, high) => Z.floor(x, z, hx, hz, yaw, typeof y === 'function' ? (a, b) => y(a, b) + Y0 : y + Y0, high), circle: (x, z, r, y0, y1) => Z.circle(x, z, r, y0 + Y0, y1 + Y0), prism: (p, y0, y1, f) => Z.prism(p, y0 + Y0, y1 + Y0, f === undefined ? undefined : f + Y0) };
+  rock(M, Z); const K = new Mesher(38380), B = { box: (x, z, hx, hz, yaw, y0, y1) => Z.box(x, z, hx, hz, yaw, y0 + Y0, y1 + Y0), floor: (x, z, hx, hz, yaw, y, high) => Z.floor(x, z, hx, hz, yaw, typeof y === 'function' ? (a, b) => y(a, b) + Y0 : y + Y0, high), circle: (x, z, r, y0, y1) => Z.circle(x, z, r, y0 + Y0, y1 + Y0), prism: (p, y0, y1, f) => Z.prism(bulging(p), y0 + Y0, y1 + Y0, f === undefined ? undefined : f + Y0) };
   M.at(0, Y0, 0); K.at(0, Y0, 0); hull(M); decks(M, K, B); rig(M, B); weed(K); below(M, K, B);
   for (const [x, z, yaw, l] of FISH) fish(K, x, deckY(z) + 0.01, z, yaw, l);
   /* her scuppers, and the green each has left on her side; the battens up her sides */
