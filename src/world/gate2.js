@@ -631,16 +631,16 @@ function flueLight(group) {
     return up;
   };
 }
-/* he does not leave the room he keeps: he is held inside its walls, and one who stands out of it for three seconds has him go back to his place and
+/* he does not leave the room he keeps: he is held inside its walls. The doorway is still his, since he reaches into it; one gone off down the passage for five seconds has him go back to his place and
    be whole, so that he cannot be shot at from the passage */
 export const inForge = (x, z, m = 0) => { const dx = Math.abs(x - F.x), dz = Math.abs(z - F.z), a = F.ap - m; return dx <= a && dz <= a && (dx + dz) * Math.SQRT1_2 <= a; };
 function keepInForge() {
   const f = boss(); if (!f || f.kept) return; f.kept = true; let out = 0;
-  const shy = f.shy.bind(f); f.shy = (tg) => shy(tg) || !!(f.off && tg && !inForge(tg.pos.x, tg.pos.z));   /* gone home, he is not drawn out again by one still in the passage */
+  const shy = f.shy.bind(f); f.shy = (tg) => shy(tg) || !!(f.off && tg && !inForge(tg.pos.x, tg.pos.z, -1.5));   /* gone home, he is not drawn out again by one still in the passage */
   const phys = f.physics.bind(f); f.physics = (dt) => {
     phys(dt); const r = f.radius + 0.1, a = F.ap - r; let dx = Math.max(-a, Math.min(a, f.pos.x - F.x)), dz = Math.max(-a, Math.min(a, f.pos.z - F.z)); const over = (Math.abs(dx) + Math.abs(dz)) * Math.SQRT1_2 - a;
     if (over > 0) { dx -= Math.sign(dx) * over * Math.SQRT1_2; dz -= Math.sign(dz) * over * Math.SQRT1_2; } f.pos.x = F.x + dx; f.pos.z = F.z + dz;
-    const tg = f.ai === 'fight' && !f.act ? targetOf(f) : null; if (tg && !inForge(tg.pos.x, tg.pos.z, -0.6)) { out += dt; if (out > 3) { out = 0; f.drawOff(tg); } } else if (f.ai !== 'fight' || tg) out = 0;
+    const tg = f.ai === 'fight' && !f.act ? targetOf(f) : null; if (tg && !inForge(tg.pos.x, tg.pos.z, -3.2)) { out += dt; if (out > 5) { out = 0; f.drawOff(tg); } } else if (f.ai !== 'fight' || tg) out = 0;
   };
 }
 
