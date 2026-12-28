@@ -13,6 +13,7 @@ const ROGUES = new Set(['bandit', 'archer']);
 /* the kind of thing `o` (a foe's row, a soldier's) holds for `w`; `w` itself where nothing here answers */
 export function armKind(o, w) {
   if (o.who === 'crown') return CROWN[w] || w;
+  if (o.arm && w === 'bow') return o.arm;   /* the bow of one of a higher grade (game/grades.js; Session 3917) */
   if (o.kind === 'duelist') return w === 'longsword' ? 'duelblade' : w;
   if (o.kind === 'chieftain') return w === 'greataxe' ? 'chiefaxe' : w;
   /* who leads carries a sword a soldier of the Crown once did */
