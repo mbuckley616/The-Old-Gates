@@ -10,7 +10,7 @@ import { Zones } from './collide.js';
 import { Mesher, SURF } from './kit.js';
 
 /* where you stand; the butts: x, z and how high the middle is over the ground; the walls: x, z, half its width, how high */
-export const AIM = { from: [600, 604], butts: [[597.6, 598, 1.4], [601.5, 592, 1.4], [597, 582, 4.6], [605, 570, 1.5], [598.5, 558, 1.6]], r: 0.7, walls: [[609, 588, 2.4, 2.7], [590, 588, 2.4, 1.2]], behind: 1.3 };
+export const AIM = { from: [600, 604], butts: [[597.6, 598, 1.4], [601.5, 592, 1.4], [597, 582, 4.6], [607.5, 570, 1.5], [598.5, 558, 1.6]], r: 0.7, walls: [[609, 588, 2.4, 2.7], [590, 588, 2.4, 1.2]], behind: 1.3 };
 const man = (n, [x, z], more) => ({ k: KINDS.bandit, flag: 'aim_field', row: () => ({ id: 'aim:' + n, kind: 'bandit', x, z: z - AIM.behind, yaw: 0, sight: 4, stay: true, ...more }) });
 Object.assign(GUESTS, { 'aim:hidden': man('hidden', AIM.walls[0], { weapon: 'sword' }), 'aim:low': man('low', AIM.walls[1], { weapon: 'axe' }) });
 

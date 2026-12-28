@@ -509,6 +509,24 @@ try {
   });
   t.check('locked on, a quick flick goes to the next enemy on that side, a slow drag and one behind a wall to nobody; the first press takes what it always took; and a piece chosen of the ice horse is what is aimed at, till it is gone', lock.first && lock.go.join() === 'lock:middle,lock:right,lock:middle,lock:left' && lock.slow && lock.open && lock.wall && lock.whole && lock.part && lock.gone && !lock.errs, JSON.stringify(lock));
 
+  /* a staff and a wand are aimed by the player, and a lock wants a clear line (actors/sightline.js; Session 3896): with nobody locked a cast lands on what the middle of the
+     screen is on; one hidden by a wall is never had by the lock, one whose head shows is and is struck there; out of sight he is let go of after a second and a half and not at
+     once; and over the ring fort's dead, three metres down in the rock, there is nothing to lock and a cast goes where one looks */
+  const aim = await page.evaluate(async () => {
+    const was = G.noDraw, mini = G.hud.drawMini, e0 = G.errs.length, St = await import('/src/game/state.js'), { Shots } = await import('/src/game/shots.js'), { AIM } = await import('/src/world/aimfield.js'), { aimPoint } = await import('/src/actors/sightline.js'), V = (...a) => new THREE.Vector3(...a); G.noDraw = true; G.hud.drawMini = () => {}; const p = G.player, out = { off: [] };
+    let land = null; const cut = Shots.flying.splice; Shots.flying.splice = function (i, n) { land = this[i].p.clone(); return cut.call(this, i, n); };
+    const look = (at) => { for (let i = 0; i < 30; i++) { const d = at.clone().sub(G.cam.c.position).normalize(), e = G.cam.c.getWorldDirection(V()); G.cam.yaw += Math.atan2(-d.x, -d.z) - Math.atan2(-e.x, -e.z); G.cam.pitch -= Math.asin(d.y) - Math.asin(e.y); G.run(1, 1 / 60); } };
+    const cast = () => { p.act = null; p.mode = 'move'; p.mp = p.mpMax; Shots.clear(); land = null; let at = null; G.tap('attack'); for (let i = 0; i < 40 && !Shots.flying.length; i++) { at = aimPoint(V()); G.run(1, 1 / 60); } for (let i = 0; i < 200 && !land; i++) G.run(1, 1 / 60); return land ? +land.distanceTo(at).toFixed(2) : 99; };
+    G.jump('aim-magic'); G.run(20, 1 / 60); const Z = G.Zones.vale; for (const w of ['iron_staff', 'iron_wand']) { St.equip(w); G.run(5, 1 / 60); for (const i of [0, 2, 4]) { const [x, z, up] = AIM.butts[i]; look(V(x, Z.ground(x, z) + up, z + 0.12)); out.off.push(cast()); } }
+    const by = (id) => G.foes.find((f) => f.id === 'aim:' + id), h = by('hidden'), low = by('low'), at = (x, z, f) => { G.go(x, z); G.cam.yaw = p.yaw = p.yawTo(f); G.cam.init = false; p.target = null; G.run(3, 1 / 60); G.tap('lock'); G.run(2, 1 / 60); return p.target ? p.target.id.slice(4) : null; };
+    for (const f of [h, low]) f.k = { ...f.k, think: () => true }; const [[tx, tz], [lx, lz]] = AIM.walls; low.zone = 'nowhere'; out.hidden = at(tx, tz + 7, h); low.zone = 'vale';
+    out.low = at(lx, lz + 9, low); const hp = low.hp; cast(); out.struck = low.hp < hp;
+    out.round = at(tx + 6, tz - 4, h); G.go(tx, tz + 6, 0); G.cam.init = false; G.run(50, 1 / 60); out.still = p.target === h; G.run(70, 1 / 60); out.gone = p.target !== h;
+    G.jump('act-rath'); G.run(20, 1 / 60); if (!St.count('iron_staff')) St.give('iron_staff', 1, true); St.equip('iron_staff'); const d = G.foes.find((f) => f.id === 'rath:0'); G.go(d.pos.x, d.pos.z, 0); G.cam.init = false; G.cam.pitch = 0.05; G.run(20, 1 / 60); out.deep = +(p.pos.y - d.pos.y).toFixed(1); out.under = 0; for (let k = 0; k < 8; k++) { G.cam.yaw = k * Math.PI / 4; if (p.pickTarget()) out.under++; } p.target = null; G.run(10, 1 / 60); out.off.push(cast());
+    if (Object.hasOwn(Shots.flying, 'splice')) delete Shots.flying.splice; Shots.clear(); p.target = null; out.errs = G.errs.length - e0; G.hud.drawMini = mini; G.noDraw = was; return out;
+  });
+  t.check('a staff’s and a wand’s casts land where the middle of the screen is, near, far and high; nobody behind a wall or under the ground can be locked, one whose head shows can and is struck, and one gone out of sight is let go of after a moment and not at once', aim.off.length === 7 && aim.off.every((d) => d < 0.6) && aim.hidden === null && aim.low === 'low' && aim.struck && aim.round === 'hidden' && aim.still && aim.gone && aim.deep > 2 && !aim.under && !aim.errs, JSON.stringify(aim));
+
   /* the thing in the ice (actors/icebound.js; Session 3840): on its links and nowhere else. By a wall an arm comes through it and leaves a hole; it is hurt while its
      hand is fast, and more than when it is not; whoever strikes on as it pulls is thrown; it cannot be killed through the wall, but comes out; and nothing is left of it after */
   const deep = await page.evaluate(async () => {

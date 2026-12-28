@@ -10,7 +10,7 @@ import { REGIONS, loadRegion, regionOf, wayAt, nearing, landing, edgeWind } from
 import { whenFar } from '../world/far.js'; import { LATE, whenLate } from './late.js';
 import { Mesher, SURF } from '../world/kit.js';
 import { S, ITEMS, CARVED, newGame, recalc, give, take, count, earn, rarity, flag, setFlag, perk, gain, takeLevel, dateLine, cool, rekindle, cure, setWait } from './state.js';
-import { aimFrom, shotFrom } from '../actors/sightline.js';
+import { aimFrom, markFrom } from '../actors/sightline.js';
 import { Talk, SPELLS, setStage, stage, wireQuests } from './quests.js';
 import { strike } from './combat.js';
 import { HELD } from './moves.js';
@@ -507,7 +507,7 @@ export const Play = {
            straight, at its own pace. A gathered one is a burst from a staff and one heavy bolt from a wand */
         const w = carved(), cost = p.castCost(d), head = new V3(), heavy = !!d.burst || !!d.heavy; if (!w || p.mp < cost) { say('deny'); return; }
         p.mp -= cost; p.mpT = G.t; if (!p.anim.blade(_a, head)) p.anim.hand(1, head);
-        if (!a.aim || a.aim.dead) aimFrom(p, head, to); else shotFrom(p, head, a.aim.centre(to));
+        if (!a.aim || a.aim.dead) aimFrom(p, head, to); else markFrom(p, head, a.aim, to);
         const wide = d.burst && d.burst * (p.casts.wide || 1);   /* (a school widens what the staff in the hand would burst) */
         Shots.loose(p, head, Shots.aim(head, to, d.speed * (p.casts.far || 1), new V3(), 0), { name: d.name, shot: true, dart: true, word: true, skill: 'arcana', dmg: d.dmg * (p.basics && !heavy && !d.crit ? p.basics.dart : 1), post: d.post, stop: heavy ? 0.08 : 0.05, crit: d.crit, big: !!d.crit || (!!d.big && k > 0.8), burst: wide, heavy: !!d.heavy, color: w.color, ...(G.schools ? G.schools.cast({ ...d, burst: wide }, heavy) : null) }, a.charge);
         say(heavy ? 'spell_cast' : 'dart', p.pos, heavy ? 0.5 + k * 0.4 : 0.8); return;
@@ -516,7 +516,7 @@ export const Play = {
       /* a shot you point leaves on the line you point it on, from the bow to what the mark is on, with nothing added: it
          falls as it flies, and over a long way the mark is held high. One the game points (at a foe locked, or a snap at the
          nearest before you) is an archer's, at the middle of the body and allowing for the fall */
-      if (!a.aim || a.aim.dead) vel.copy(aimFrom(p, from, to)).sub(from).setLength(v); else Shots.aim(from, a.aim.centre(to), v, vel);
+      if (!a.aim || a.aim.dead) vel.copy(aimFrom(p, from, to)).sub(from).setLength(v); else Shots.aim(from, markFrom(p, from, a.aim, to), v, vel);
       Shots.loose(p, from, vel, { name: d.name, shot: true, skill: 'bow', dmg: d.dmg, post: d.post, stop: 0.05, crit: d.crit, big: d.big || k > 0.8, ...(G.schools ? G.schools.arrow(d, k) : null), ...(G.treasures ? G.treasures.arrow() : null) }, a.charge);
       say('bow_loose', p.pos, 0.6 + k * 0.4);
     });

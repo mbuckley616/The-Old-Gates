@@ -5,7 +5,8 @@
 // `seen(p, f)`: is there a clear line from the head of `p`, or from the eye of the view where `p` is the player, to one of a few points of the body `f`.
 // Ground, floors, walls, shut doors and a cave's roof all stop it. Whatever chooses a mark by nearness asks it, and asks it last: a line is a hundred small
 // tests, so only of what is about to be chosen, nearest first, never of everything there is.
-// `aimPoint(out)`: where the middle of the screen is; `aimFrom(p, from, out)`: the same for a shot that leaves `from`, which it may move back to the chest.
+// `aimPoint(out)`: where the middle of the screen is; `aimFrom(p, from, out)`: the same for a shot that leaves `from`, which it may move back to the chest;
+// and `markFrom(p, from, f, out)`: where a shot at the locked `f` goes.
 import { G } from '../game/ctx.js';
 import { Zones } from '../world/collide.js';
 
@@ -65,6 +66,11 @@ export function shotFrom(p, from, at) {
   const Z = Zones[p.zone], x = p.pos.x, y = p.pos.y + 1.35 * (p.scale || 1), z = p.pos.z; _v.set(at.x - x, at.y - y, at.z - z);
   const l = _v.length() || 1, k = ((at.x - from.x) * _v.x + (at.y - from.y) * _v.y + (at.z - from.z) * _v.z) / l;
   if (k < 0.5 || !clear(Z, x, y, z, from.x, from.y, from.z)) from.set(x, y, z); return from;
+}
+/* at what is locked: its middle, or its head where something low stands before the rest of it */
+export function markFrom(p, from, f, out) {
+  shotFrom(p, from, f.centre(out)); if (f.within || f.radius > 1 || !f.headPos) return out; const Z = Zones[p.zone], s = f.radius * 0.6; if (to(Z, from.x, from.y, from.z, out, s)) return out;
+  f.headPos(_h); return Math.hypot(_h.x - f.pos.x, _h.z - f.pos.z) < f.radius + 1.2 && to(Z, from.x, from.y, from.z, _h, s) ? out.copy(_h) : out;
 }
 export function aimFrom(p, from, out) {
   aimPoint(out); shotFrom(p, from, out); const d = G.cam.c.getWorldDirection(_d);
