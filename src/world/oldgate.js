@@ -198,11 +198,11 @@ const LIT = {
 };
 let AIR = null;   /* what moves in the hall's air, turned as the light is read (once a frame) */
 function roomLight() {
-  const now = {}, L = { dir: new THREE.Vector3(0.22, 0.9, 0.38).normalize(), fogY: 0 }; let last = null, lastT = -1;
+  const now = {}, L = { dir: new THREE.Vector3(0.22, 0.9, 0.38).normalize(), fogY: 0 }; let last = null, away = false, lastT = -1;
   for (const k in BASE) now[k] = Array.isArray(BASE[k]) ? [...BASE[k]] : BASE[k];
   const tick = () => {
     if (G.t === lastT) return; const dt = lastT < 0 || G.t < lastT ? 9 : Math.min(9, G.t - lastT); lastT = G.t; if (AIR) AIR(G.t);
-    const p = G.player, c = p && G.zone === 'gate' ? cellAt(p.pos.x, p.pos.z) : null, id = (c && c.lit) || 'nave', T = LIT[id] || {}, k = last === null || dt >= 9 ? 1 : 1 - Math.exp(-dt * 2.2); last = id;
+    const p = G.seenFrom /* a scene that looks at the hall from elsewhere in it (game/sealmoment.js; Session 3913) */ || (G.player && G.player.pos), c = p && G.zone === 'gate' ? cellAt(p.x, p.z) : null, id = (c && c.lit) || 'nave', T = LIT[id] || {}, k = last === null || dt >= 9 || !!G.seenFrom !== away ? 1 : 1 - Math.exp(-dt * 2.2); last = id; away = !!G.seenFrom;
     for (const n in BASE) { const to = T[n] !== undefined ? T[n] : BASE[n]; if (Array.isArray(to)) for (let i = 0; i < 3; i++) now[n][i] += (to[i] - now[n][i]) * k; else now[n] += (to - now[n]) * k; }
     if (G.gateAwake && id === 'hall') { now.amb[0] = Math.min(now.amb[0], T.amb[0]) + 0.05; now.amb[2] = Math.min(now.amb[2], T.amb[2]) - 0.04; }   /* the hall awake: its air a little warmer (world/gateawake.js) */
   };

@@ -285,16 +285,16 @@ details.stage>summary::-webkit-details-marker{display:none}
 
   function look(l) {
     const dr = draft(l.id), off = busy.has(l.id);
-    const ask = () => { dr.open = true; render(true); const box = document.getElementById('note-' + l.id); if (box) box.focus(); };
+    const ask = (how) => { dr.open = how; render(true); const box = document.getElementById('note-' + l.id); if (box) box.focus(); };
     return h('article', { class: 'card' },
       meta(h('span', { class: 'pill' }, 'Worth a look'), 'from ' + who(l.from), l.session ? 'Session ' + txt(l.session) : null, stamp(l.at)),
       h('h3', null, txt(l.title)),
       body(l, l.what),
       h('div', { class: 'links' }, link(l.url, txt(l.open) || 'Open it in the game'), (l.links || []).filter((x) => x && safe(x.url)).map((x) => link(x.url, txt(x.label) || 'Open'))),
-      dr.open ? note(l.id, 'What you saw') : null,
+      dr.open ? note(l.id, dr.open === 'but' ? 'What to change, add or think about' : 'What you saw') : null,
       dr.open
-        ? h('div', { class: 'row' }, h('button', { type: 'button', class: 'go', disabled: off, onclick: () => judge(l, false) }, 'Send: not right'), h('button', { type: 'button', class: 'quiet', onclick: () => { dr.open = false; render(true); } }, 'Back'))
-        : h('div', { class: 'row' }, h('button', { type: 'button', class: 'quiet', disabled: off, onclick: () => judge(l, true) }, 'Looks right'), h('button', { type: 'button', class: 'quiet', disabled: off, onclick: ask }, 'Not right')),
+        ? h('div', { class: 'row' }, h('button', { type: 'button', class: 'go', disabled: off, onclick: () => judge(l, dr.open === 'but') }, dr.open === 'but' ? 'Send: looks right, but…' : 'Send: not right'), h('button', { type: 'button', class: 'quiet', onclick: () => { dr.open = false; render(true); } }, 'Back'))
+        : h('div', { class: 'row' }, h('button', { type: 'button', class: 'quiet', disabled: off, onclick: () => judge(l, true) }, 'Looks right'), h('button', { type: 'button', class: 'quiet', disabled: off, onclick: () => ask('but') }, 'Looks right, but…'), h('button', { type: 'button', class: 'quiet', disabled: off, onclick: () => ask('not') }, 'Not right')),
       oops(l.id));
   }
 
@@ -302,7 +302,7 @@ details.stage>summary::-webkit-details-marker{display:none}
     const a = x.answer || x.verdict || {};
     const opt = kind === 'decisions' && a.key ? (x.options || []).find((o) => o.key === a.key) : null;
     const said = kind === 'decisions' ? (a.key ? 'You answered ' + a.key + (opt ? ': ' + txt(opt.label) : '') : 'You answered in your own words')
-      : kind === 'merges' ? 'You released it' : a.ok ? 'You said it looks right' : 'You said it is not right';
+      : kind === 'merges' ? 'You released it' : a.ok ? (a.note ? 'You said it looks right, but' : 'You said it looks right') : 'You said it is not right';
     return h('div', { class: 'sent' },
       h('span', { class: 'what' }, txt(x.title)),
       h('span', { class: 'said' }, said, a.note ? ' — “' + txt(a.note) + '”' : '', a.at ? ' · ' + ago(a.at) : ''),

@@ -575,8 +575,8 @@ document's shape and the rules for a writer). It cannot read GitHub: it shows wh
 artifact data tools (`ArtifactData`, or the artifacts connector's `db_*` tools). It holds only his moves, and what he needs
 to make them; a red suite or a lane's trouble stays off it. Who writes it (his tap on the page, 8 Dec 2026):
 - **A builder, at the start of its run,** reads it with his replies in Slack: an answer tapped on one of its questions
-  (recorded as "Michael's answers" says); his verdict on a thing it offered for his eyes (*Not right*, with his note, is an
-  answer of his and is taken as one; either way the card is then set `done`); a pull request of its own that he released
+  (recorded as "Michael's answers" says); his verdict on a thing it offered for his eyes (*Not right* with his note, or *Looks right, but…*
+  with one, is an answer of his and is taken as one; either way the card is then set `done`); a pull request of its own that he released
   (it takes the `hold` label off, and sets the card `merged` once that has landed); and a note of his that names its lane
   (set `taken`, with `takenBy`).
 - **A builder, when it asks,** gives the question its card with the issue (`decisions/<issue number>`: the issue's
