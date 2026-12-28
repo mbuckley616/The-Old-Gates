@@ -1,10 +1,11 @@
 // The seal at the end of a great gate, heard (Session 3913; game/sealmoment.js has the times). Four sorts of thing and no tune: stone on stone; the wind, and its absence, which is
-// the loudest thing in it; the old stones' own chant, slowed to the pace of a hall this long (core/chant.js), so that it comes to rest as the hall lights; and for the one who looks up,
-// one low knock with nothing after it. Nobody has heard any of it: levels are by the meter.
-import { play, ready } from './chant.js';
+// the loudest thing in it; the wind's own piece (core/elementpiece.js; Session 3924), whose great beat falls as the hall lights and which is silent again before the glimpse; and for the one
+// who looks up, one low knock with nothing after it. Nobody has heard any of it: levels are by the meter.
+import { ready } from './chant.js';
+import { elementPiece } from './elementpiece.js';
 
 export function sealSounds(def, KIT) {
-  const { tone, hiss, trem } = KIT, R = Math.random, chant = (o) => { const w = KIT.way && KIT.way(); if (w) play(w[0], w[1], w[0].currentTime + 0.02, o); };
+  const { tone, hiss, trem } = KIT, R = Math.random;
   const grind = (v, t, dur, vol, f = 150) => { hiss(v, t, { buf: 'brown', ft: 'bandpass', f, to: f * 1.5, q: 1.6, dur, a: dur * 0.3, vol, dest: trem(v, t, dur, 19, 0.6) }); hiss(v, t, { buf: 'pink', f: 900 + 300 * R(), to: 600, q: 3, dur: dur * 0.9, a: dur * 0.4, vol: vol * 0.16 }); };
   const thud = (v, t, vol, f = 62) => { tone(v, t, { f, to: f * 0.5, dur: 0.5, a: 0.004, vol }); hiss(v, t, { buf: 'brown', ft: 'lowpass', f: 420, to: 90, q: 0.7, dur: 0.35, a: 0.003, vol: vol * 0.9 }); };
   const wind = (v, t, dur, a, f0, f1, vol, q = 0.8) => hiss(v, t, { buf: 'pink', f: f0, to: f1, q, dur, a, vol });
@@ -17,9 +18,11 @@ export function sealSounds(def, KIT) {
   /* the moment. It is had: a ring of stone struck once, far in. Then the wind stops */
   def('seal_first', 2.4, 0.5, (v, t) => { thud(v, t, 0.8, 55); [146.8, 220, 293.7].forEach((f, i) => tone(v, t + 0.02, { f, dur: 2.2 - i * 0.3, a: 0.01, vol: 0.12 / (i + 1) })); });
   def('seal_still', 3.2, 0.3, (v, t) => { wind(v, t, 2.4, 0.1, 900, 90, 0.4, 0.7); tone(v, t, { f: 49, to: 36.7, dur: 3, a: 0.6, vol: 0.4 }); });
-  /* the light coming in, and the voices: they rest as the front sets out (`FRONT` less 4 s) */
-  def('seal_gather', 9, 0.35, (v, t) => { chant({ kind: 'gift', beat: 4.7, pulls: [1.0, 4.6, 6] }); wind(v, t, 4.6, 4.2, 200, 1700, 0.5, 1.1); tone(v, t, { f: 36.7, to: 55, dur: 4.7, a: 4, vol: 0.5 }); });
-  def('seal_hall', 6, 0.6, (v, t) => { thud(v, t, 1, 44); wind(v, t, 5, 0.25, 1500, 180, 0.95, 0.6); wind(v, t + 0.9, 3.6, 0.9, 340, 700, 0.5, 1.2); for (let i = 0; i < 9; i++) tone(v, t + 0.8 + i * 0.32, { f: [146.8, 220, 293.7, 440, 587.3][i % 5], dur: 1.4, a: 0.02, vol: 0.05 }); });
+  /* the light coming in: the wind's piece, home as the front sets out (`FRONT` less 4 s), and let go by the glimpse, 9.2 s on. Where its file has not come, the old chant is sung for it, with
+     the wind and the ground drawn in under it; and what the hall itself does at that beat is heard only then, for the piece has a stroke of its own there */
+  let own = false;
+  def('seal_gather', 9.4, 0.35, (v, t) => { own = elementPiece('wind', { at: 4.7, length: 9.2 }).recorded; if (own) return; wind(v, t, 4.6, 4.2, 200, 1700, 0.5, 1.1); tone(v, t, { f: 36.7, to: 55, dur: 4.7, a: 4, vol: 0.5 }); });
+  def('seal_hall', 6, 0.6, (v, t) => { if (!own) { thud(v, t, 1, 44); wind(v, t, 5, 0.25, 1500, 180, 0.95, 0.6); for (let i = 0; i < 9; i++) tone(v, t + 0.8 + i * 0.32, { f: [146.8, 220, 293.7, 440, 587.3][i % 5], dur: 1.4, a: 0.02, vol: 0.05 }); } wind(v, t + 0.9, 3.6, 0.9, 340, 700, own ? 0.3 : 0.5, 1.2); });
   /* what is seen: nearly nothing. A high thin line, and quick dry ticks, as of something written very fast */
   def('seal_glimpse', 5, 0.2, (v, t) => { tone(v, t, { f: 1174.7, dur: 4.6, a: 0.8, vol: 0.03 }); tone(v, t, { f: 1760, dur: 4.4, a: 1.4, vol: 0.016 }); tone(v, t, { f: 36.7, dur: 4.8, a: 1, vol: 0.35 }); for (let i = 0; i < 46; i++) { const at = 0.1 + i * 0.066 + 0.02 * R(); tone(v, t + at, { type: 'square', f: 1800 + 2200 * R(), dur: 0.012, a: 0.001, vol: 0.022 }); } });
   def('seal_look', 1.8, 0.7, (v, t) => { thud(v, t, 0.95, 40); tone(v, t + 0.02, { f: 73.4, to: 69.3, dur: 1.6, a: 0.05, vol: 0.22 }); });
@@ -30,7 +33,6 @@ export function sealSounds(def, KIT) {
   def('seal_ring_out', 1.6, 0.6, (v, t) => { grind(v, t, 0.5, 0.55, 90); thud(v, t + 0.45, 0.7, 48); });
   def('seal_yours', 3, 0.35, (v, t) => { [293.7, 440, 587.3].forEach((f, i) => tone(v, t + i * 0.12, { f, dur: 2.4, a: 0.25, vol: 0.09 })); wind(v, t, 2.4, 0.9, 700, 1500, 0.2, 2); });
   def('seal_yours_dark', 3, 0.35, (v, t) => { [146.8, 220, 233.1].forEach((f, i) => tone(v, t + i * 0.12, { f, dur: 2.4, a: 0.3, vol: 0.1 })); wind(v, t, 2.4, 0.9, 500, 900, 0.24, 2); });
-  /* the first use of it, and the four rings on the way out: D, A, D, E */
-  def('seal_breath', 2.2, 0.5, (v, t) => { wind(v, t, 1.9, 0.08, 1700, 220, 1, 0.6); thud(v, t, 0.6, 52); });
+  /* the four rings on the way out: D, A, D, E */
   [146.8, 220, 293.7, 329.6].forEach((f, i) => def('seal_vane' + i, 3.4, 0.6, (v, t) => { grind(v, t, 0.5, 0.2, 260); tone(v, t, { f, dur: 3.2, a: 0.02, vol: 0.2 }); tone(v, t, { f: f * 2.76, dur: 1.2, a: 0.004, vol: 0.04 }); tone(v, t, { f: f * 2, dur: 2, a: 0.05, vol: 0.05 }); }));
 }
