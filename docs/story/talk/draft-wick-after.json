@@ -1,0 +1,549 @@
+{
+ "name": "Four from Ashenmoor",
+ "title": "Draft, 28 Dec. Hearthwick, after the village has burned: Nessa, Barnaby, Mira and Tom, who left together up the Ironhaven road. In the stable and the inn if you told Wat to sell; on his horses if you told him to keep them.",
+ "kind": "draft",
+ "order": 139,
+ "build": "",
+ "at": "2026-12-28T18:00:00.000Z",
+ "src": "docs/story/talk/draft-wick-after.json",
+ "starts": [
+  {
+   "when": "Nessa: you told Wat to sell, and it is the visit after he made ready",
+   "to": "nessa_sold"
+  },
+  {
+   "when": "Nessa: you told Wat to keep, and it is the visit after he made ready",
+   "to": "nessa_kept"
+  },
+  {
+   "when": "Barnaby: you told Wat to sell, and it is the visit after he made ready",
+   "to": "barnaby_sold"
+  },
+  {
+   "when": "Barnaby: you told Wat to keep, and it is the visit after he made ready",
+   "to": "barnaby_kept"
+  },
+  {
+   "when": "Mira: you told Wat to sell, and it is the visit after he made ready",
+   "to": "mira_sold"
+  },
+  {
+   "when": "Mira: you told Wat to keep, and it is the visit after he made ready",
+   "to": "mira_kept"
+  },
+  {
+   "when": "Tom: you told Wat to sell, and it is the visit after he made ready",
+   "to": "tom_sold"
+  },
+  {
+   "when": "Tom: you told Wat to keep, and it is the visit after he made ready",
+   "to": "tom_kept"
+  }
+ ],
+ "nodes": {
+  "nessa_sold": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She is behind Oda’s bar with her sleeves up, and the pots are done."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "She won’t let me pay, so I’m doing her pots. Sit down. Have you eaten?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "How did you get out?",
+     "to": "nessa_out",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What about the Hammer and Sheaf?",
+     "to": "nessa_inn",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "nessa_kept": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She is up on the horse whose tag says Two Nights."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "This one’s called Two Nights. I’ve told him it’s been a good deal longer than that. Have you eaten?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "How did you get out?",
+     "to": "nessa_out",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What about the Hammer and Sheaf?",
+     "to": "nessa_inn",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "nessa_out": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Barnaby came knocking. I had forty bowls washed, and I left them on the side."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What about the Hammer and Sheaf?",
+     "to": "nessa_inn",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "nessa_inn": {
+   "say": [
+    {
+     "when": "New",
+     "text": "The roof was alight when I looked. I only looked the once."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "How did you get out?",
+     "to": "nessa_out",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "barnaby_sold": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He is at the long table in the inn with a pair of brass scales in front of him, and nothing in them."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "I brought the scales. A whole shop, and I picked up the scales."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What happened?",
+     "to": "barnaby_happened",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What will you do now?",
+     "to": "barnaby_now",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "barnaby_kept": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He sits very straight on the dun horse, with his hands well away from its mouth."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "The tag says not to unsaddle him. I haven’t dared. He’s bitten me twice."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What happened?",
+     "to": "barnaby_happened",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What will you do now?",
+     "to": "barnaby_now",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "barnaby_happened": {
+   "say": [
+    {
+     "when": "New",
+     "text": "I knocked on every door on my side of the square. I didn’t cross the square."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What will you do now?",
+     "to": "barnaby_now",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "barnaby_now": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Open a shop. I don’t know how to do anything else."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What happened?",
+     "to": "barnaby_happened",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "mira_sold": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She is kneeling at the door of a stall with her box open and a strip of clean sheet in her teeth. She takes it out."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Burns, mostly, and feet. Everybody walked, and nobody had the right shoes on."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Are you hurt?",
+     "to": "mira_hurt",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Did anybody else come this way?",
+     "to": "mira_else",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "mira_kept": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She is going along the horses on foot, touching each rider on the boot."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Wait. I’m counting. Four. It was four at the top of the pass."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Are you hurt?",
+     "to": "mira_hurt",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Did anybody else come this way?",
+     "to": "mira_else",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "mira_hurt": {
+   "say": [
+    {
+     "when": "New",
+     "text": "No. I brought my box and forgot my coat. Ask me when it rains."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Did anybody else come this way?",
+     "to": "mira_else",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "mira_else": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Corwin had the children in his wagon. He was ahead of us, and then we couldn’t see him."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Are you hurt?",
+     "to": "mira_hurt",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "tom_sold": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He is sitting in the straw of an empty stall with his boots off, looking at the manger."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "They’ve put me where a horse was. It’s drier than my house."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Where are your sheep?",
+     "to": "tom_sheep",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Will you go back?",
+     "to": "tom_back",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "tom_kept": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He stands at the end of the line, holding a horse by the rope. His bag is on its back."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "I’ll not get up on it. I’ve never been on one. It can carry the bag, and I’ll walk."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Where are your sheep?",
+     "to": "tom_sheep",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Will you go back?",
+     "to": "tom_back",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "tom_sheep": {
+   "say": [
+    {
+     "when": "New",
+     "text": "I opened the gate. That’s all I’d time for. They’ll be up on the scarp, if they’ve any sense, and they haven’t."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Will you go back?",
+     "to": "tom_back",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "tom_back": {
+   "say": [
+    {
+     "when": "New",
+     "text": "There’s barley standing. Somebody’ll have to."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Where are your sheep?",
+     "to": "tom_sheep",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  }
+ }
+}
