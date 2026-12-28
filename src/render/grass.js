@@ -3,6 +3,7 @@
 // at is drawn (render/tiles.js; Session 3753).
 import { U, lambert, GRASS_TINT } from './shared.js';
 import { Tiles, Growth } from './tiles.js';
+import { HT, TRACK_GLSL } from './track.js';   /* a beast's track (Session 3827) */
 import * as Land from '../world/land.js';
 
 // does a blade stand anywhere in this square? What the shader below asks of the first mask, of every metre of it
@@ -26,6 +27,7 @@ attribute vec4 aCell;
 uniform sampler2D heightTex; uniform sampler2D normalTex; uniform sampler2D maskA; uniform sampler2D maskB; uniform sampler2D noiseTex;
 uniform vec4 uPull; uniform vec2 uGCam; uniform float uGS; uniform float uGH; uniform float uGW; uniform float uGInner;
 varying vec3 vGCol; varying vec3 vGN; varying float vGT;
+${TRACK_GLSL}
 ${GRASS_TINT}
 `;
 const VNORMAL = /* glsl */`
@@ -61,6 +63,8 @@ float sway = ((gust - 0.4) * 1.5 + 0.1 * sin(uTime * 2.6 + aCell.z * 31.0)) * uW
 vec2 lean = uWind.xy * sway * 0.55 + vec2(-face.y, face.x) * (aCell.w - 0.5) * 0.7;
 vec2 toP = wxz - uPlayer.xz; float pd = length(toP);
 lean += toP / max(pd, 0.05) * smoothstep(1.0, 0.25, pd) * step(abs(gh - uPlayer.y), 1.6) * 1.1;
+// where the ring fort's hare went by it lies down along her way, and stands again in a few seconds (fx/harelight.js; Session 3827)
+vec3 hr = vec3(0.0); if (uHN > 0.5) { hr = hareAt(wxz, 1.35); lean = mix(lean, hr.yz * 2.1, hr.x * 0.92); hgt *= 1.0 - 0.55 * hr.x; }
 if (uPull.w != 0.0) { vec2 toU = uPull.xy - wxz; float ud = length(toU); lean += toU / max(ud, 0.05) * uPull.w * smoothstep(uPull.z, uPull.z * 0.35, ud) * smoothstep(0.2, 1.4, ud) * (0.8 + 0.5 * sin(ud * 1.7 + uTime * 9.0 * sign(uPull.w) + aCell.z * 2.0)); }
 // under a column of rising air the grass leans round the ring and lies lower, in a wave that goes round with the air, and
 // stands as it was at the still middle: what marks the place from the ground and from above (Session 3388)
@@ -77,6 +81,7 @@ objectNormal = gN; vGN = gN; vGT = t;
 vec3 gbase = grassTint(n1, n2, wxz) * (0.84 + 0.3 * n3);
 gbase = mix(gbase, vec3(0.045, 0.07, 0.03), mB.r * 0.5);
 vec3 gtip = gbase * vec3(1.3, 1.2, 0.95) + vec3(0.012, 0.012, 0.0);
+gtip += gtip * hr.x * vec3(0.55, 0.5, 0.6);   /* and shows its paler side */
 vec3 wheat = mix(vec3(0.4, 0.31, 0.09), vec3(0.8, 0.62, 0.21), t);
 vGCol = mix(mix(gbase * 0.6, gtip, t), wheat, crop);
 vGCol = mix(vGCol, vGCol * 1.3 + vec3(0.05, 0.052, 0.02), lring.y * 0.65 * (0.3 + 0.7 * t));
@@ -92,7 +97,7 @@ function layer(count, S, H, W, inner, segs, seed) {
   let s = seed >>> 0;
   const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
   for (let i = 0; i < count; i++) { cells[i * 4] = rnd() * S; cells[i * 4 + 1] = rnd() * S; cells[i * 4 + 2] = rnd(); cells[i * 4 + 3] = rnd(); }
-  const u = { uGCam: { value: new THREE.Vector2() }, uGS: { value: S }, uGH: { value: H }, uGW: { value: W }, uGInner: { value: inner } };
+  const u = { uGCam: { value: new THREE.Vector2() }, uGS: { value: S }, uGH: { value: H }, uGW: { value: W }, uGInner: { value: inner }, ...HT };
   const mat = lambert({ side: THREE.DoubleSide }, {
     key: 'grass', uniforms: u, vpars: VPARS, vnormal: VNORMAL, vmain: 'transformed = gp;',
     fpars: 'varying vec3 vGCol; varying vec3 vGN; varying float vGT;',
