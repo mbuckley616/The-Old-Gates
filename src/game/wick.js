@@ -10,7 +10,10 @@
 //                  put straw down, or roped eight horses in the yard), then 'come' (the four from Ashenmoor are here, or ride through), then, if the horses were kept,
 //                  'gone'. It goes on by one step while you are out of sight of it or behind a dark, and only once you have been there to see the last (`seen`). Kept
 //                  in the same row. One who answers Wat only after the fire waits the page's week first (`late`). Never answered: nothing, and nobody is met.
-// For what is built next (the page's step 2): `said()`, `saidOn()` (the day and the hour) and `week()`, which is the page's own rule for "a week after".
+//   the rider      `rider()` (Session 3940; the page's section 9): null, then 'come' once it is a week since you answered and the town has turned, with you out of
+//                  sight; and if you said sell, 'gone' after the visit on which he was there. Told to keep, he stays, with his mare. In the same row (`rider`,
+//                  `met`). One who answers only after the fire meets him before Wat makes ready.
+// For what else is built next (the page's step 2): `said()`, `saidOn()` (the day and the hour) and `week()`, which is the page's own rule for "a week after".
 import { G } from './ctx.js';
 import { S } from './state.js';
 import { dateOf } from './calendar.js';
@@ -33,11 +36,13 @@ export const after = () => { const w = row(); return (w && w.after) || null; };
 /* what comes next, or null while it does not */
 function next() {
   const w = row(); if (!w || now !== w.said) return null;
-  if (!w.after) return burnt() && (!w.late || week()) ? 'ready' : null;
+  if (!w.after) return burnt() && (!w.late || w.met) ? 'ready' : null;
   return !w.seen ? null : w.after === 'ready' ? 'come' : w.after === 'come' && w.said === 'keep' ? 'gone' : null;
 }
-/* one step on, by name: the only thing that writes it */
-export function goOn() { const n = next(); if (!n) return false; const w = row(); w.after = n; w.seen = false; G.emit('wicktown', now); G.emit('save'); return true; }
+export const rider = () => { const w = row(); return (w && w.rider) || null; };
+function nextRider() { const w = row(); if (!w || now !== w.said) return null; return !w.rider ? (week() ? 'come' : null) : w.rider === 'come' && w.met && w.said === 'sell' ? 'gone' : null; }
+/* one step on, by name: the only thing that writes them */
+export function goOn() { const n = next(), r = nextRider(); if (!n && !r) return false; const w = row(); if (r) w.rider = r; if (n) { w.after = n; w.seen = false; } G.emit('wicktown', now); G.emit('save'); return true; }
 export function tellWat(answer) {
   if ((answer !== 'sell' && answer !== 'keep') || row()) return false;
   S.w.wick = { said: answer, day: S.w.day, hour: +hour().toFixed(2), north: false }; if (burnt()) S.w.wick.late = true; G.emit('wick', answer); G.emit('save'); return true;
@@ -57,7 +62,8 @@ function tick() {
   if (!S.w || !G.started) return;
   const h = S.w.day * 24 + hour(), leapt = last !== null && Math.abs(h - last) > 0.2; last = h; if (of !== S.w) { set(); return; }
   const w = row(); if (w && w.after && !w.seen && G.zone === 'deepwood' && G.player && [YARD, ROPE].some((q) => Math.hypot(G.player.pos.x - q[0], G.player.pos.z - q[1]) < HERE)) { w.seen = true; G.emit('wickseen'); }
-  if (due() === now && !next()) return;
+  if (w && w.rider === 'come' && !w.met && G.zone === 'deepwood' && G.player && Math.hypot(G.player.pos.x - YARD[0], G.player.pos.z - YARD[1]) < HERE) w.met = true;
+  if (due() === now && !next() && !nextRider()) return;
   const p = G.player && G.player.pos, away = G.zone !== 'deepwood' || !p || [YARD, MILL].every((q) => Math.hypot(p.x - q[0], p.z - q[1]) > SEEN);
   if (away || leapt) { set(); goOn(); }
 }

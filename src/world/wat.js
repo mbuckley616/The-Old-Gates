@@ -16,7 +16,7 @@ import { S } from '../game/state.js';
 import { Talk, stage, setStage } from '../game/quests.js';
 import { LINE_MOOD } from '../game/talkmood.js';
 import { sat, sit, sitter, sitterQuest } from '../game/sitters.js';
-import { after, said, tellWat, town } from '../game/wick.js';
+import { after, rider, said, tellWat, town } from '../game/wick.js';
 import { WAT } from '../game/wick-words.js';
 import { Ride } from '../game/ride.js';
 import { LOOKS, SCALE } from '../actors/folk.js';
@@ -29,7 +29,7 @@ import { Mesher, SURF } from './kit.js';
 import { lambert, mergeGeos } from '../render/shared.js';
 
 const Q = 'till_theyre_back', PI = Math.PI, no = () => false;
-export const LATER = { rider: no /* step 2: he walks back in a week after */, nine: no /* step 3: Sorcha's tag */, hay: no /* step 5: Too Green */, falls: no /* step 6: Back By Supper */, trunk: no /* Halfpay, and the captain's bay */ };
+export const LATER = { nine: no /* step 3: Sorcha's tag */, hay: no /* step 5: Too Green */, falls: no /* step 6: Back By Supper */, trunk: no /* Halfpay, and the captain's bay */ };
 /* riding home for the smoke: the first act, on its links, once you have been told of it and before you have seen it */
 export const homeward = () => !!(G.act && G.act.on) && stage('the_rubbing') === 10;
 
@@ -40,29 +40,31 @@ sitterQuest(Q, { name: 'Till They’re Back', stages: {
 } });
 MARKS.sitter_wat = { x: 365.6, z: 365, zone: 'deepwood' };
 
+/* told to keep, the rider's coming is his news for the day you first hear it; "He says so every night" is for a day after that */
+const today = () => sat('wat:rider') === undefined || sat('wat:rider') === S.w.day;
 const tell = (answer) => () => { if (tellWat(answer)) setStage(Q, 100); };
 export const Wat = sitter('wat', { words: WAT, when: {
   'The first time': () => true,
   'You have not told him yet': () => !!sat('wat:asked') && !said(),
   'You said sell': () => said() === 'sell',
   'You said keep': () => said() === 'keep',
-  'You said sell, and the quiet rider has come: once': LATER.rider,
-  'You said keep, and the quiet rider has come: once': LATER.rider,
-  'You said sell: any time after that': LATER.rider,
-  'You said keep: any time after that': LATER.rider,
+  'You said sell, and the quiet rider has come: once': () => said() === 'sell' && rider() === 'come' /* for as long as he stands there: it is not told as over while Wat is still counting */,
+  'You said keep, and the quiet rider has come: once': () => said() === 'keep' && !!rider() && today(),
+  'You said sell: any time after that': () => said() === 'sell' && rider() === 'gone',
+  'You said keep: any time after that': () => said() === 'keep' && !!rider() && !today(),
   'The small gate’s ring is mended, and he has shown you the horses: once': LATER.hay,
   'You took from the small gate’s ring, and he has shown you the horses: once': LATER.hay,
   'You are riding home because of the smoke: once': () => homeward() && !sat('wat:smoke'),
-  'You said sell, and you have seen Ashenmoor burned: from then on': () => said() === 'sell' && !!after(),
+  'You said sell, and you have seen Ashenmoor burned: from then on': () => said() === 'sell' && !!after() && rider() !== 'come' /* (what is said once goes first: the page's section 13) */,
   'You said keep, and you have seen Ashenmoor burned: once': () => said() === 'keep' && after() === 'ready' && !sat('wat:lent'),
-  'You said keep, and the horses have gone over the pass': () => said() === 'keep' && (after() === 'come' || after() === 'gone'),
+  'You said keep, and the horses have gone over the pass': () => said() === 'keep' && (after() === 'come' || after() === 'gone') && !(rider() && today()),
   'you have no horse': () => !S.c.horse,
   'the small gate’s ring has not been touched, and you have not asked': LATER.hay,
   'the horses are still here, and you have not asked': LATER.falls,
   'you said sell, and have not asked': LATER.falls,
   'you have the torn tag from behind the falls': LATER.falls,
   /* one condition of the page's, of three different answers: which, by where it leads (`south` and `gate` are the rider's) */
-  'you have not asked': (to) => (to === 'trunk' ? LATER.trunk() : LATER.rider()),
+  'you have not asked': (to) => (to === 'trunk' ? LATER.trunk() : !sat('wat:' + to)),
   'the horses are still here': () => town() !== 'sell',
   'you said sell': () => said() === 'sell',
 }, does: {
@@ -71,6 +73,9 @@ export const Wat = sitter('wat', { words: WAT, when: {
   keep: tell('keep'),
   smoke: () => sit('wat:smoke'),
   lent: () => sit('wat:lent'),
+  riderkept: () => { if (sat('wat:rider') === undefined) sit('wat:rider', S.w.day); },
+  south: () => sit('wat:south'),
+  gate: () => sit('wat:gate'),
 } });
 
 /* ---- where he is. The stable's floor and its stalls are the town's (`STALLS`), known once it is built */
@@ -99,6 +104,9 @@ const touch = (P, t) => { P.rw = 1; P.rh.set(0.06, 1.44 + 0.02 * Math.sin(t * 0.
 /* the end of a rope held loosely */
 const rope = (P) => { P.rw = 1; P.rh.set(0.27, 1.12, -0.3); P.rd.set(0.2, 0.3, -0.9); P.head = -0.04; };
 
+/* coins, one at a time, out of his left hand into the other man's */
+const counting = (P, t) => { const u = (t / 1.7) % 1, k = u < 0.4 ? u / 0.4 : u < 0.55 ? 1 : 1 - (u - 0.55) / 0.45, e = k * k * (3 - 2 * k); P.rw = P.lw = 1; P.lh.set(-0.12, 1.1, -0.27); P.rh.set(-0.05 + 0.11 * e, 1.16 + 0.05 * Math.sin(e * PI), -0.3 - 0.27 * e); P.rd.set(-0.3, -0.3, -0.9); P.lean = 0.06 + 0.05 * e; P.head = -0.3; };
+
 function places() {
   const F = STALLS[2].y, inn = (z) => { const f = T.folk; return f && f.pos.x > 367.4 ? [[AISLE, f.pos.z], [AISLE, z]] : f && f.pos.x < 364.4 ? [[362.6, 357.6], [365.2, 357.6], [AISLE, z]] : [[AISLE, z]]; };   /* out of a stall by its own door, and in from the yard between two posts */
   const P = { stalls: {}, clean: {} };
@@ -110,6 +118,8 @@ function places() {
   P.tidy = {}; for (const i of HELD) { const s = STALLS[i]; P.tidy[i] = { x: AISLE - 0.3, z: s.z, y: F, yaw: EAST, does: 'sweep', get by() { return inn(s.z).slice(0, -1); } }; }
   P.lead = { x: 357.0, z: 379.1, yaw: PI / 2 + 0.35, does: rope, rope: true, by: [[365.2, 357.6], [362.6, 357.6], [359.9, 362], [359.9, 380.2], [357.6, 380.4]] };
   P.nail = { x: NAIL.x + 0.72, z: NAIL.z + 0.05, yaw: PI / 2, does: touch, by: P.grey.by };
+  /* the rider come back for a mare that is sold (Session 3940; world/wickrider.js): beside him, counting it out */
+  P.coins = { x: 366.05, z: 354.05, y: F, yaw: Math.atan2(-0.75, 1.05), does: counting, turns: false, get by() { return inn(354.05); } };
   P.stool = { x: STOOL.x, z: STOOL.z, y: F, yaw: EAST - 0.9, seat: STOOL.high, rest: 'stool', does: 'tally', get by() { return inn(STOOL.z); } };
   P.awake = { ...P.stool, does: 'lap' }; Object.defineProperty(P.awake, 'by', { get: () => inn(STOOL.z) });
   P.foot = { x: LADDER.x, z: LADDER.z, y: F, yaw: EAST, does: null, get by() { return inn(LADDER.z); } };
@@ -128,7 +138,7 @@ const STALL = 0.42;   /* hours at one horse */
 function byHour(h) {
   const P = T.P || places(), t = town(), H = HOURS[t], span = LADDER.secs / 100, k = (h - H.bed + 24) % 24, r = (H.rise - H.bed + 24) % 24; T.bed = H.bed; T.rise = H.rise;
   if (k < span) return P.climb; if (k < r) return P.bed; if (k < r + span) return P.down; if (k > 24 - 0.12) return P.foot;
-  let to = 'awake'; for (const [a, w] of H.day) if (h >= a) to = w; if (h < H.rise) to = 'awake'; if (to) return P[to];
+  let to = 'awake'; for (const [a, w] of H.day) if (h >= a) to = w; if (h < H.rise) to = 'awake'; if (t === 'sell' && rider() === 'come' && h >= H.rise && h < 18.6) return P.coins; if (to) return P[to];
   const A = after(), i = HELD[Math.floor(h / STALL) % HELD.length]; if (A === 'ready' && t === 'keep') return P.lead;
   if (A && t === 'sell') return P.tidy[TAKEN.includes(i) ? 8 : i]; if (A) return (i === MARE ? P.stalls : P.clean)[i];
   return (t === 'sell' ? P.clean : P.stalls)[i];
@@ -143,8 +153,8 @@ function where(f) {
 const shown = () => !!G.started && !G.opening && G.zone === 'deepwood' && STALLS.length > 8;
 
 /* ---- his face for each line, and what his hands do at it (what the page tells in italics, seen) */
-LINE_MOOD.wat = { '*': 'calm', first: 'pleased', whose: 'pleased', back: 'pleased', long: 'sad', mine: 'sad', ask: 'wary', ifsell: 'wary', ifkeep: 'amused', sell: 'sad', right: 'sad', keep: 'pleased', grey: 'amused', sold: 'tired', kept: 'pleased', smoke: 'wary', straw: 'calm', lent: 'firm', late: 'wry', ninth: 'calm', empty: 'wry' };
-const AT_LINE = { first: carry, need: carry, whose: carry, back: along, long: carry, mine: carry, ask: show, ifsell: show, ifkeep: show, sell: shutting, right: tuck, keep: carry, grey: carry, still: carry, sold: 'sweep', kept: carry, smoke: tuck, straw: 'sweep', lent: rope, late: rope, ninth: rope, empty: carry };
+LINE_MOOD.wat = { '*': 'calm', first: 'pleased', whose: 'pleased', back: 'pleased', long: 'sad', mine: 'sad', ask: 'wary', ifsell: 'wary', ifkeep: 'amused', sell: 'sad', right: 'sad', keep: 'pleased', grey: 'amused', sold: 'tired', kept: 'pleased', smoke: 'wary', straw: 'calm', lent: 'firm', late: 'wry', ninth: 'calm', empty: 'wry', ridersold: 'strain', blame: 'sad', riderkept: 'pleased', been: 'wary', yours: 'calm', coins: 'sad', south: 'sad', morning: 'calm', gate: 'noticing' };
+const AT_LINE = { first: carry, need: carry, whose: carry, back: along, long: carry, mine: carry, ask: show, ifsell: show, ifkeep: show, sell: shutting, right: tuck, keep: carry, grey: carry, still: carry, sold: 'sweep', kept: carry, smoke: tuck, straw: 'sweep', lent: rope, late: rope, ninth: rope, empty: carry, ridersold: counting, blame: counting, riderkept: carry, been: carry, yours: carry, coins: 'sweep', south: 'sweep', morning: carry, gate: carry };
 function during(n) { if (T.line !== n) { T.line = n; T.since = G.t; } return AT_LINE[n] || null; }
 
 /* ---- what he holds: a bucket, and the book ("Every page is oats") */

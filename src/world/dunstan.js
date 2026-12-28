@@ -136,19 +136,19 @@ const world = (v) => v.applyAxisAngle(UP, T.folk.yaw), _w = new THREE.Vector3(),
 const rests = () => (told() ? 'wall' : burnt() && sat('dunstan:met') ? 'bare' : sat('dunstan:met') ? 'cloth' : 'bare');
 function after(c) {
   const f = T.folk, vis = f.rig.root.visible && !(f.st && G.sky && inside()), n = Talk.id === 'dunstan' ? Talk.nid : null, e = G.t - T.since; f.rig.root.visible = vis; if (!vis || hour() < DAY[0] || hour() >= DAY[1]) f.mute = !n; if (!n) T.line = null;
-  if (near() > 40) { T.lies = rests(); T.still = false; }
+  if (near() > 40) { T.lies = rests(); T.still = false; T.cover = 0; }
   /* at the work */
   const busy = !!f.busy(), pose = n ? AT_LINE[n] : hush() ? empty : busy ? null : f.spotDoes, at = pose === strike || pose === stopped, hot = pose === heat, tools = vis && (at || hot);
   T.hammer.visible = T.old.visible = T.iron.visible = false;
   if (tools) {
     if (at) inHand(T.hammer, 'handR', world(_w.copy(aim)));
-    _t.set(at ? -0.03 : 0.0, 0, work.z); world(_t).add(f.pos); _t.y = T.F + work.y; f.rig.bones.handL.getWorldPosition(_p); _w.copy(_t).sub(_p); const l = _w.length(); inHand(T.old, 'handL', _w, l - 0.17); T.old.open(0.12); T.iron.visible = true; T.iron.position.copy(_t); T.iron.quaternion.copy(T.old.quaternion); T.hot.visible = !T.still;
+    _t.set(at ? -0.03 : 0.0, 0, work.z); world(_t).add(f.pos); _t.y = T.F + work.y; f.rig.bones.handL.getWorldPosition(_p); _w.copy(_t).sub(_p); const l = _w.length(); inHand(T.old, 'handL', _w, l - 0.13); T.old.open(0.12); T.iron.visible = true; T.iron.position.copy(_t); T.iron.quaternion.copy(T.old.quaternion); T.hot.visible = !T.still;
     if (at && pose === strike && T.blow !== null && !T.still) { const k = T.blow, was = T.was ?? k; T.was = k; if (was < 0.72 && k >= 0.72) say('anvil', f.pos, n ? 0.4 : 0.8); } else T.was = undefined;
   }
   /* the bench */
   const l = P(...LIES), held = n === 'dead' && e > REACH * 0.75 || n === 'good', y = T.F + BENCH.y;
-  if (n === 'first' && T.lies !== 'cloth' && e > 1.5) T.lies = 'cloth'; if (n === 'told' || n === 'dead') T.lies = 'bare';
-  T.tongs.visible = true; T.cloth.visible = n === 'first' && e > 0.3 || T.lies === 'cloth'; if (T.cloth.visible) drape(T.cloth, n === 'first' && T.lies !== 'cloth' ? ease(0.35, 1.5, e) : 1, n === 'cloth' ? ease(0.4, 1.2, e) : 0);
+  if (n === 'first' && T.lies === 'bare' && !T.cover) T.cover = G.t; const o = T.cover ? G.t - T.cover : 0; if (o > 1.5) { T.lies = 'cloth'; T.cover = 0; }   /* (begun, it is finished, whether you stay for it or not) */ if (n === 'told' || n === 'dead') T.lies = 'bare';
+  T.tongs.visible = true; T.cloth.visible = o > 0.3 || T.lies === 'cloth'; if (T.cloth.visible) drape(T.cloth, T.lies !== 'cloth' ? ease(0.35, 1.5, o) : 1, n === 'cloth' ? ease(0.4, 1.2, e) : 0);
   if (held) { f.rig.bones.handR.getWorldPosition(_p); f.rig.bones.handL.getWorldPosition(_t); _p.add(_t).multiplyScalar(0.5); world(_w.set(0, 0.62, -0.78)).normalize(); T.tongs.quaternion.setFromUnitVectors(FWD, _w); T.tongs.position.copy(_p).addScaledVector(_w, 0.2); T.tongs.open(n === 'dead' ? gape(e) : 0); }
   else if (T.lies === 'wall') { const q = P(NAIL[0], NAIL[1] - 0.03); T.tongs.position.set(q[0], T.F + NAIL[2] - 0.02, q[1]); T.tongs.quaternion.setFromEuler(_e.set(PI / 2, 0, 0)); T.tongs.open(0.1); }
   else { T.tongs.position.set(l[0], y + 0.014, l[1] - 0.04); T.tongs.quaternion.setFromEuler(_e.set(0, 0.35, 0)); T.tongs.open(0.1); }
@@ -165,7 +165,7 @@ function tick() {
     const q = P(...STAND); T.F = G.Zones.deepwood.groundAt(q[0], q[1], heightAt(q[0], q[1]) + 1.2); places(); build(); T.lies = rests();
     T.folk = sitting('dunstan', { x: q[0], z: q[1], zone: 'deepwood', name: 'Dunstan', title: 'Smith', where: () => { const w = where(); T.folk && (T.folk.spotDoes = w.does); return w; }, during, shown }); T.folk.after = after;
   }
-  if (T.w !== S.w) { T.w = S.w; T.lies = rests(); T.still = false; T.folk.settle(); }
+  if (T.w !== S.w) { T.w = S.w; T.lies = rests(); T.still = false; T.cover = 0; T.folk.settle(); }
 }
 const step = Ride.sync; Ride.sync = function () { step.call(this); tick(); };
 G.dunstan = { T, STAND, P, BENCH, rests, DAY };

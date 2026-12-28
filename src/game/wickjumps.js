@@ -12,7 +12,7 @@ export const wickJumps = ({ seasoned, facing }) => {
   const burned = (said, n = 2) => {
     seasoned(); S.w.flags.burned = true; S.c.quests.the_rubbing = { s: 100, n: 0 }; S.w.day = 9;
     if (said) { S.w.wick = { said, day: 1, hour: 10, north: true }; sit('wat:asked'); sit('wat:met'); S.c.quests.till_theyre_back = { s: 100, n: 0 }; }
-    turnNow(); for (let i = 0; i < n; i++) { goOn(); if (S.w.wick && i < n - 1) S.w.wick.seen = true; }
+    turnNow(); for (let i = 0; i < n; i++) { goOn(); if (S.w.wick && i < n - 1) S.w.wick.seen = S.w.wick.met = true; }
   };
   return {
     'wick-stable': { name: 'Hearthwick: Wat and the nine horses', what: 'The inn’s yard at Hearthwick in the morning. Every stall has a horse in it, three more stand in the shut paddock behind you, and most were left by riders who have not come back. Wat, the stablemaster, goes down the row with a bucket. Talk to him: he asks you what to do with them, and your answer cannot be taken back. The mill’s wheel is broken.', hour: 9.2, zone: 'deepwood',
@@ -29,6 +29,11 @@ export const wickJumps = ({ seasoned, facing }) => {
       say: 'Talk to Wat, at the head of the horses.', at: facing(354.4, 382.6, 357, 379), setup() { burned('keep', 1); } },
     'wick-after-never': { name: 'Hearthwick after the fire: Wat never answered', what: 'Ashenmoor has burned, and you had never said a word to Wat. All nine horses stand in the stable and the paddock as they did, and nobody from Ashenmoor is here.', hour: 10.2, zone: 'deepwood',
       say: 'Look along the stalls. Wat still has his question.', at: facing(361.6, 364.6, 367.4, 363.6), setup() { burned(null); } },
+    /* the quiet rider (Session 3940; world/wickrider.js), a week after either answer */
+    'wick-rider-sold': { name: 'Hearthwick: a rider comes back, sold', what: 'A week after you told Wat to sell. One of the riders has come back on foot for his mare. He stands at her empty stall, and Wat counts coins into his hand. He is here this once.', hour: 10.2, zone: 'deepwood',
+      say: 'Talk to the rider, then to Wat beside him.', at: facing(363.4, 355.4, 366.5, 353.4), setup() { after('sell'); goOn(); } },
+    'wick-rider-kept': { name: 'Hearthwick: a rider comes back, kept', what: 'A week after you told Wat to keep the horses. One of the riders has come back on foot, and is in the last stall with his mare. He says he will be off in the morning. He is there every day.', hour: 10.2, zone: 'deepwood',
+      say: 'Talk to the rider in the last stall, and to Wat. Wait a day and talk to them again.', at: facing(365.9, 354.9, 369, 353.2), setup() { after('keep'); goOn(); } },
     /* Dunstan (Session 3940; world/dunstan.js): before the fire, on the way back from it, and after he has been told */
     'wick-smith': { name: 'Hearthwick: Dunstan the smith', what: 'The smithy on the road at Hearthwick, in the morning. Dunstan, whom Bram taught, is at the anvil. There is something on the bench beside him, and he covers it as you speak to him. Say you come from Ashenmoor, and ask what is under the cloth.', hour: 9.4, zone: 'deepwood',
       say: 'Talk to Dunstan, at the anvil.', at: facing(365.9, 393.9, 366.2, 397.6), setup() { seasoned(); S.w.day = 1; } },
