@@ -1,7 +1,9 @@
 # What each great gate gives you to cast
 
-*A proposal, 28 Dec 2026 (Session 3912). Nothing here is settled until Michael has chosen. Wind and water can be tried on
-their links; the other four are words only. Every name and number is a first guess.*
+*Michael's A, 28 Dec 2026 (#3493): "One spell per gate, as here. The old healing spell goes. Water's pool replaces it", and:
+"Since these will have a cooldown, I think they should somehow scale up in power as you level Arcana, or in some other way."
+Wind's and water's are in the game (Session 3933) and grow with Arcana, below. The other four are words only. The names and
+numbers are still first guesses, and his to change.*
 
 **The idea.** Your moves, dodges and attacks come from the old stones. A great gate gives one thing more, on F: a single
 cast that is that element and nothing else. You save it for the right moment. Each one also does something outside a fight.
@@ -53,10 +55,39 @@ you as health.
 Two casts heal, and they are different. **Water is safety:** stop, and be healed. **Shadow is risk:** keep hitting, and be
 healed. Until the Water Gate you have your flask and your rests. Nothing here costs health.
 
-**Slán** (the heal the Wind Gate gives now) goes. The spring takes its place. A staff refills its magicka in about 4
-seconds, so today a staff can heal without end; this ends that too.
-**Caor** (the fire bolt) is an ordinary attack, so it leaves F. It can come back at the Fire Gate, as a spell for a staff.
-A save that has either keeps it until you have chosen.
+**Slán** (the heal the Wind Gate gave) is gone, and the spring takes its place. **Caor** (the fire bolt) is an ordinary
+attack, so it has left F. It can come back at the Fire Gate, as a spell for a staff. Nothing gives either now (Session 3933). A
+save that has one keeps it until its Wind Gate has answered, and then has Still Air in its place.
+
+**The Spring against the flask.** One drink is half your health, in a second, and there are three. A whole pool is 35% in ten
+seconds at the start and 46% in twelve at Arcana 100, and then a wait. So the pool never gives what a drink does, nor as fast, at
+any level. What it gains is what it does besides.
+
+## Growing with Arcana
+
+Each spell has four steps, at 25, 50, 75 and 100. They add up. Two of the four make it larger or sooner; two let it do
+something it could not. Casting one in a fight teaches as much Arcana as three ordinary blows of magic (8), and outside one, one blow's (3).
+Nothing else makes them stronger. The page of powers (P) says what each does now and what its next step brings.
+
+| Arcana | Still Air | The Spring |
+|---|---|---|
+| start | 12 m, 6 s, wait 20 | 7 m across, 10 s, wait 30, 35% of your health |
+| 25 | 15 m | 9 m across |
+| 50 | 8 s; **each thing you left hanging finds an enemy by itself** | wait 27; **washes out poison, and your stamina comes back twice as fast in it** |
+| 75 | wait 14; **the wind comes back hard, and staggers every enemy still in it** | 12 s, wait 24, 42%; **enemies are slow in it** |
+| 100 | 10 s, **and it goes with you** | wait 20, 46%; **press again away from it and it comes to you, once** |
+
+Taken, The Spring already goes with you, for half as long and half as wide; its step at 100 is the full width instead.
+
+**The four not built** (words only, for whoever builds them; two of each change what it does):
+
+| Arcana | The Ring | The Hearth | The Leash | Noon |
+|---|---|---|---|---|
+| start | 8 m, 10 s, wait 30 | 20 s, wait 90, a quarter of your health | 8 s, wait 30, a third of the damage | 6 s, wait 30 |
+| 25 | 12 s | 25 s | 10 s, and it holds to 20 m | 8 s |
+| 50 | **you choose where it rises, up to 12 m off** | **an enemy that stamps it out is burned** | **the enemy hits you a quarter less hard** | **your weapon hurts the undead more in it** |
+| 75 | wait 24; **the stones throw down whoever stands where they rise** | wait 75; **it warms: your health comes slowly back beside it, to half and no further** | wait 24; **it takes a second enemy, the nearest to the first** | wait 24; **everybody living who looks at you is blinded for two seconds as it begins** |
+| 100 | wait 20; **press again and it falls outward, on everybody round it** | wait 60, and it leaves you half your health | wait 20; **if the enemy dies of it, it goes to the next** | wait 20; **it stays on the ground behind you as you walk, six seconds more** |
 
 ## Mending or taking
 
@@ -75,11 +106,15 @@ The first two rows are built.
 
 ## On the keys
 
-- **One cast:** F casts it at once, as now.
-- **Several:** tap F to cast the one that is ready. Hold F for a small wheel, push toward another, let go. The game does not stop.
-- **On screen:** the line under your bars that is there now. It names the cast, and counts the seconds until the next.
+- **F casts the one that is ready**, at once.
+- **Several:** each spell has its element's number, and pressing it makes that one ready: 2 The Spring, 4 Still Air (1 to 6 are
+  the numbers the elements already have on the page of powers). One press, with the left hand, and the game does not stop. On a pad,
+  left on the cross goes to the next. The page (P) does it too. *(Session 3933. A wheel on holding F was the first idea: it is two
+  movements where this is one, and holding F is used by the moves.)*
+- **On screen:** the line under your bars. It names the spell F casts and counts the seconds until the next; a smaller line under it
+  names the others, each with its number and its own wait.
 - **The staff's own spells** stay on the staff's buttons. F is yours whatever you hold.
-- **1 to 6** still light your weapon. On the powers test links F is a big attack today (the whirlwind, the wave). Those
+- **1 to 6** still light your weapon on the powers test links, and choose no spell there. On those links F is a big attack today (the whirlwind, the wave). Those
   are attacks, so they would move to the weapon's heavy blow.
 
 ## Why there is a wait

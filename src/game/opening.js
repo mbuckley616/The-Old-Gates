@@ -312,7 +312,7 @@ export const Opening = {
   get said() { return st.on ? st.full.slice(0, Math.floor(st.typed)) : ''; },
   /* a row of the look set to one of its ids, or stepped along from where it is (the row that is lit); and the look done.
      What the page's keys, its arrows and a pad all come to, and a check */
-  choose(key, id) { if (st.stage !== 'look' || !(key === 'challenge' ? setChallenge(CHALLENGE.findIndex((c) => c.id === id)) : setLook(key, id))) return false; say('ui_tick'); return true; },
+  choose(key, id) { if (st.stage !== 'look' || !(key === 'challenge' ? setChallenge(CHALLENGE.findIndex((c) => c.id === id)) : setLook(key, id))) return false; say('ui_tick'); if (key === 'voice') G.emit('voice'); /* and you hear it (core/voicelist.js) */ return true; },
   step(d) { const [k, , list] = CHOICES[st.row], i = list.findIndex((q) => q[0] === chosen(k)); return this.choose(k, list[(i + d + list.length) % list.length][0]); },
   looked() { looked(); },
   /* the title's New Game (main.js, on 'glass'): a new character stood up over the valley, and the glass hung under them */

@@ -38,7 +38,7 @@ import { Zones } from '../world/collide.js';
 import { REGIONS } from '../world/regions.js';
 import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core/util.js';
 import { S, flag } from '../game/state.js';
-import { TROPHY } from '../game/loot.js';   /* what each unique creature always leaves (Session 3433), on a line of its own */
+import { TROPHY, carriedBy } from '../game/loot.js';   /* what each unique creature always leaves (Session 3433), on a line of its own */
 import { SITES, HALL, tierAt, packRows, roamAt } from '../world/layout.js';
 import { GATE_FOES } from '../world/oldgate.js';
 import { wildRows } from '../world/wild.js';
@@ -562,7 +562,7 @@ export class Foe extends Actor {
     if (this.off && !hand && (this.shy(targetOf(this)) || this.hp < this.hpMax)) return;
     this.off = false; this.lost = null; this.unbalk();
     this.ai = 'fight'; this.cool = this.woke ? 0.4 : this.k.idle === 'kneel' ? 1.5 : 0.7; this.woke = true; this.aiT = 0;
-    if (this.k.voice) say(this.k.voice, this.pos, quiet ? 0.5 : 1);
+    if (this.k.voice) say(this.k.voice, this.pos, quiet ? 0.5 : 1); else if (!quiet) G.emit('roused', this);   /* a man with no cry of his own shouts (core/voicelist.js; Session 3935) */
     if (this.k.beast) this.k.beast.aggro(this, targetOf(this));
     if (this.boss) { G.boss = this; G.emit('boss', this); }
     if (!quiet) for (const o of G.foes) if (o !== this && !o.dead && o.zone === this.zone && o.ai !== 'fight' && !o.waits /* one who only looks on, for as long as the terms hold (world/fieldkeep.js, `boutAt`; Session 3875) */ && this.dist(o) < 15 && o.kind === this.kind) o.aggro(true);
@@ -581,6 +581,7 @@ export class Foe extends Actor {
     for (const [id, p, n] of k.loot || []) if (R.chance(id === 'draught' ? draughtChance(this, p) : p)) loot.push([id, n || 1]);
     const more = (this.lead ? spoils(this, R, loot) : 0) + (G.grading && this.team === 'foe' ? G.grading.pay(this, loot) : 0);
     this.fellT = G.t; this.gave = loot.some((q) => q[0] === 'draught');
+    { const arm = carriedBy(this, S.w.day); if (arm) loot.push([arm, 1]); }   /* now and then a piece of what they fought with, by their grade and never over your level (Session 3950) */
     if (TROPHY[this.type]) loot.push([TROPHY[this.type], 1]);   /* a unique creature's one thing of its own, every time (game/loot.js; Session 3433): after every roll, so no roll moves */
     if (gold + more || loot.length) G.emit('spill', 'foe:' + this.id + ':' + S.w.day, { x: this.pos.x, y: this.pos.y, z: this.pos.z, zone: this.zone, gold: gold + more, loot, wait: 0.25 + (this.holds || 0) /* seconds it is kept back, for one who is not down at once: it lies in the world's rows already (Session 3832) */ });
     if (this.unique) S.w.dead[this.id] = true;
@@ -770,7 +771,7 @@ export class Foe extends Actor {
     else if (k.fights && k.fights(this, dt, tg, d)) { /* a kind that fights its own way has seen to itself this frame (actors/stalker.js) */ }
     else {
       /* where something it cannot cross lies between them, its zone names the way round, and it walks that, striking nothing, until the way is straight */
-      const via = Zones[this.zone].via && !(d < (k.overs || 0)) /* one who strikes over what is between them, from this near (world/fieldkeep.js; Session 3925) */ ? Zones[this.zone].via(this.pos, tg.pos, this) : null;
+      const via = (this.deck && this.deck.way && this.grounded && !k.ranged ? this.deck.way.round(this, tg, this.wayTo || (this.wayTo = new V3())) : null) /* on a deck, whoever it is and whatever stands there (world/deckway.js; Session 3938) */ || (Zones[this.zone].via && !(d < (k.overs || 0)) /* one who strikes over what is between them, from this near (world/fieldkeep.js; Session 3925) */ ? Zones[this.zone].via(this.pos, tg.pos, this) : null);
       const want = via ? Math.atan2(this.pos.x - via.x, this.pos.z - via.z) : this.yawTo(tg), off = Math.abs(angDelta(this.yaw, want));
       this.yaw = dampAngle(this.yaw, want, this.turn, dt);
       /* one who shoots looks, four times a second, whether there is a clear line to its mark */
