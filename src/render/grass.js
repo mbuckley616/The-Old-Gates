@@ -24,7 +24,7 @@ function bladeGeo(segs) {
 
 const VPARS = /* glsl */`
 attribute vec4 aCell;
-uniform sampler2D heightTex; uniform sampler2D normalTex; uniform sampler2D maskA; uniform sampler2D maskB; uniform sampler2D noiseTex;
+uniform sampler2D heightTex; uniform sampler2D normalTex; uniform sampler2D maskA; uniform sampler2D maskB; uniform sampler2D noiseTex; uniform sampler2D laidTex;
 uniform vec4 uPull; uniform vec2 uGCam; uniform float uGS; uniform float uGH; uniform float uGW; uniform float uGInner;
 varying vec3 vGCol; varying vec3 vGN; varying float vGT;
 ${TRACK_GLSL}
@@ -49,6 +49,7 @@ float ok = smoothstep(0.5 * uGS, 0.34 * uGS, dist) * smoothstep(uGInner * 0.6, u
 ok *= smoothstep(1023.0, 1006.0, max(abs(wxz.x), abs(wxz.y)));
 ok *= smoothstep(0.5, 0.22, mA.r + mA.g * 1.4 + (aCell.w - 0.5) * 0.3);
 ok *= smoothstep(0.76, 0.88, ny) * smoothstep(0.35, 1.1, gh) * smoothstep(215.0, 150.0, gh - uHigh);
+ok *= smoothstep(0.5, 0.3, texture2D(laidTex, maskUV(wxz)).r);   // none where a city's paving lies (world/laid.js; Session 3887)
 ok *= 1.0 - mB.r * 0.55 * step(0.35, aCell.z);
 float crop = mA.b;
 float hgt = uGH * (0.5 + 0.9 * aCell.z) * (0.7 + 0.6 * n2) * mix(1.0, 2.2, crop) * ok

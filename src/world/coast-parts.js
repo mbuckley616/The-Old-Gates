@@ -70,6 +70,7 @@ import { S } from '../game/state.js';
 import { LIFTS } from '../game/lifts.js';
 import { Wood } from '../core/wood.js';
 import { SPOTS } from '../perf.js';
+import './laid.js';   /* no grass where paving lies (Session 3887) */
 import { COAST, part, settle, setFinish } from './coast.js';
 import { PLAN } from './coast-plan.js';
 import { Zones, isOpen } from './collide.js';

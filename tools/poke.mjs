@@ -7,11 +7,12 @@
 //   --kinds=floor,wall   --pics=12 --out=tests/out/poke   the worst so many drawn at High from where they are seen
 //   --json=file.json     all it found
 //
-// The land is a grid of 2 m triangles and what is built is drawn to the centimetre, so the two disagree. Four faults are counted:
+// The land is a grid of 2 m triangles and what is built is drawn to the centimetre, so the two disagree. Five faults are counted:
 //   floor  a face that looks up has the land a little over a part of it, bare all round: grass through a step
 //   wall   a standing face is hidden by land that is 0.35 m or more lower a stride in front: a triangle leaning on it
 //   foot   the lowest edge of a standing face has 0.15 to 0.8 m of air under it
 //   twin   two faces of two colours lie in one plane, and flicker
+//   grass  paving or a floor laid a hand over land where grass grows: the blades come up through it (Session 3887)
 // m2 is how large the place is, `by` how far the land stands proud (or the air under it), `eye` a place a player could stand to see
 // it, `near` how far it is from a road or a jump-in. What no such eye sees is only counted. A tool, not a suite: a rock bedded in a slope, a
 // fence's low rail, a cart are all in its lists and are right; a person reads them.
@@ -22,7 +23,7 @@ import { open } from '../tests/lib/kit.mjs';
 const arg = (k, d) => { const a = process.argv.find((s) => s.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
 const JUMP = { vale: 'hamlet', deepwood: 'deepwood', ironhaven: 'ironhaven', coast: 'coast' };
 const want = process.argv.slice(2).filter((s) => !s.startsWith('--')), list = want.length ? want : Object.keys(JUMP);
-const top = Number(arg('top', 20)), pics = Number(arg('pics', 0)), kinds = arg('kinds', 'floor,wall,foot,twin').split(','), out = arg('out', 'tests/out/poke'), at = arg('at', '');
+const top = Number(arg('top', 20)), pics = Number(arg('pics', 0)), kinds = arg('kinds', 'floor,wall,foot,twin,grass').split(','), out = arg('out', 'tests/out/poke'), at = arg('at', '');
 const game = await open({ width: 640, height: 400 }), page = game.page, all = {}; page.setDefaultTimeout(0);
 try {
   page.on('pageerror', (e) => console.log('  page error: ' + String(e.message).slice(0, 200)));
