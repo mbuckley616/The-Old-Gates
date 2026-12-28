@@ -9,7 +9,7 @@ import { addSpot, after } from '../game/play.js';
 import { GLOWS } from './cavedark.js';
 import { under } from './under.js';
 import { buildChest, HINGE } from './chests.js';
-import { lying } from './beds.js';
+
 import { Mesher, SURF } from './kit.js';
 import { line } from './hamlet.js';
 import { SHIP_U, ABOARD } from '../render/gloom.js';
@@ -86,7 +86,7 @@ export const Below = {
     const c = G.camera ? d.local(G.camera.position, _a) : null, see = !c || (Math.abs(c.x) < 14 && Math.abs(c.z) < 26 && c.y < 14); this.root.visible = see; this.panes.visible = !see; ABOARD.near = see; SHIP_U.uShipDay.value.z = this.open;
     /* what hangs: truly down, whichever way she leans, and past it and back */
     const gx = -e[1] * SWING.off, gz = -e[9] * SWING.off; for (const h of this.hung) { const w = Math.sqrt(9.8 / (h.len + 0.25)); for (let left = dt; left > 1e-6; left -= 1 / 90) { const t = Math.min(left, 1 / 90); h.va += (w * w * (gx - h.a) - 2 * SWING.damp * w * h.va) * t; h.a += h.va * t; h.vb += (w * w * (-gz - h.b) - 2 * SWING.damp * w * h.vb) * t; h.b += h.vb * t; } if (!dt) { h.a = gx; h.b = -gz; } h.o.rotation.set(h.b, 0, h.a); }
-    for (const { h, g } of this.lamps) { d.world(h.x + Math.sin(h.a) * (h.len + 0.2), h.y - h.len - 0.2, h.z - Math.sin(h.b) * (h.len + 0.2), _a); g.x = _a.x; g.y = _a.y - 0.5; g.z = _a.z; g.zone = d.zone; g.r = h.r * (1 + 0.05 * Math.sin(G.t * 7.3 + h.z) + 0.04 * Math.sin(G.t * 13.1 + h.x)); }
+    for (const { h, g } of this.lamps) { d.world(h.x + Math.sin(h.a) * (h.len + 0.2), h.y - h.len - 0.2, h.z - Math.sin(h.b) * (h.len + 0.2), _a); g.x = _a.x; g.y = _a.y - 0.72; g.z = _a.z; g.zone = d.zone; g.r = h.r * (1 + 0.05 * Math.sin(G.t * 7.3 + h.z) + 0.04 * Math.sin(G.t * 13.1 + h.x)); }
     { const [x, z] = AT.stove, f = this.fire; d.world(x + 0.62, CF + 0.42, z, _a); f.x = _a.x; f.y = _a.y - 0.5; f.z = _a.z; f.zone = d.zone; f.r = 0.12 * (1 + 0.16 * Math.sin(G.t * 9.1) + 0.1 * Math.sin(G.t * 17.7)); }
     if (G.follow) G.follow();   /* (the lamps that burn for the eye go with their rows: game/play.js) */
     /* the chests' lids, both at once: they are one store */

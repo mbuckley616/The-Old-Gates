@@ -89,7 +89,7 @@ function skin(m, z0, z1, y0, y1, inks, h, gap = null, ends = [-1, 1]) {
   const zs = [], ys = []; for (let i = 0, n = Math.ceil((z1 - z0) / 0.62); i <= n; i++) zs.push(lerp(z0, z1, i / n)); for (let i = 0, n = Math.round((y1 - y0) / h); i <= n; i++) ys.push(lerp(y0, y1, i / n));
   const all = (a, q) => [...new Set([...a, ...q])].sort((p, r) => p - r), Z = gap ? all(zs, gap.slice(0, 2)) : zs, Y = gap ? all(ys, gap.slice(2)) : ys;
   for (const s of ends) for (let j = 1; j < Y.length; j++) { const a = Y[j - 1], b = Y[j], row = ys.findIndex((y) => y >= b - 1e-6); m.ink(inks[row % inks.length], SURF.wood, 0.05);
-    for (let i = 1; i < Z.length; i++) { const p = Z[i - 1], q = Z[i]; if (gap && (p + q) / 2 > gap[0] && (p + q) / 2 < gap[1] && (a + b) / 2 > gap[2] && (a + b) / 2 < gap[3]) continue; const P = (z, y, n) => [s * (wide(z, y) - SKIN - n), y, z], lip = 0.012; if (s > 0) m.quad(P(p, a, lip), P(q, a, lip), P(q, b, 0), P(p, b, 0), 0.72, 0.72, 1, 1); else m.quad(P(q, a, lip), P(p, a, lip), P(p, b, 0), P(q, b, 0), 0.72, 0.72, 1, 1); } }
+    for (let i = 1; i < Z.length; i++) { const p = Z[i - 1], q = Z[i]; if (gap && (p + q) / 2 > gap[0] && (p + q) / 2 < gap[1] && (a + b) / 2 > gap[2] && (a + b) / 2 < gap[3]) continue; const P = (z, y, n) => [s * (wide(z, y) - SKIN - n), y, z], lip = 0.012, lap = j > 1 ? 0.02 : 0; if (s > 0) m.quad(P(p, a - lap, lip), P(q, a - lap, lip), P(q, b, 0), P(p, b, 0), 0.72, 0.72, 1, 1); else m.quad(P(q, a - lap, lip), P(p, a - lap, lip), P(p, b, 0), P(q, b, 0), 0.72, 0.72, 1, 1); } }
 }
 /* planks laid along her at a height, cut to her side; `up` 1 is a floor and -1 a ceiling; `gaps`: [x0, x1, z0, z1] left out */
 function planks(m, z0, z1, y, inks, w, up, gaps = [], wide_ = 0.24) {
@@ -131,7 +131,7 @@ export function drawBelow() {
   const m = new Mesher(3861); m.at(0, 0, 0); const inC = (z) => wide(z, CF) - SKIN + 0.05, inL = (z) => wide(z, LF) - SKIN + 0.05;
   /* ---- her sides, floors and what is overhead */
   const S = HOLES.side, za = (-1 + 2 * S.seg / 30) * L, zb = (-1 + 2 * (S.seg + 1) / 30) * L, win = [lerp(za, zb, S.u[0]), lerp(za, zb, S.u[1]), 3.03, 3.75];
-  skin(m, ZQ + 0.12, STERN, CF, CF + 0.9, BOARD, 0.9 / 4, null); skin(m, ZQ + 0.12, STERN, CF + 0.9, TOP, PALE, 0.24, win);
+  skin(m, ZQ + 0.12, STERN + 0.06, CF, CF + 0.9, BOARD, 0.9 / 4, null); skin(m, ZQ + 0.12, STERN + 0.06, CF + 0.9, TOP, PALE, 0.24, win);
   /* the side windows' frames, in the thickness of her */
   for (const s of [-1, 1]) { const X = (z, y) => s * wide(z, y); m.ink(C.white, SURF.wood, 0.03); const [z0, z1, y0, y1] = win; for (const [a, b] of [[[z0, y0], [z1, y0]], [[z1, y0], [z1, y1]], [[z1, y1], [z0, y1]], [[z0, y1], [z0, y0]]]) { const I = (p, d) => [X(p[0], p[1]) + s * d, p[1], p[0]]; m.quad(I(a, -SKIN - 0.05), I(b, -SKIN - 0.05), I(b, 0.03), I(a, 0.03)); beam(m, I(a, -SKIN - 0.03), I(b, -SKIN - 0.03), 0.045, a[1] === b[1] ? 0.045 : 0.0); } const c = (z0 + z1) / 2; for (const z of [z0, z1]) m.box(X(z, 3.4) - s * (SKIN + 0.02), (y0 + y1) / 2, z, 0.04, (y1 - y0) / 2 + 0.05, 0.045); m.ink(DARK, SURF.wood, 0.03).box(X(c, 3.4) - s * 0.02, 3.39, c, 0.014, 0.36, 0.014).box(X(c, 3.4) - s * 0.02, 3.39, c, 0.014, 0.014, 0.28); }
   planks(m, ZQ + 0.12, STERN, CF, [0x7e6a50, 0x756148, 0x877258, 0x7b664c], inC, 1, [[WELL.x0, 4, ZQ, WELL.z1]]);
