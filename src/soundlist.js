@@ -69,6 +69,29 @@ stone_reveal_water Water: the stone wakes
 stone_gift_water Water: it gives you the power
 stone_light_water Water: the quicker one, used nowhere now
 *stone_hum The stone humming (goes on)`],
+['Magic, by gate', 3913, 'The great seal of the Wind gate', `
+seal_grip Both hands on the dark stone
+seal_draw The dark stone dragged down
+seal_palm A hand laid on the seal
+seal_pull The light drawn out of it
+seal_back Let go of: it goes back
+seal_first It is done
+seal_still Every light in the hall goes out, and the wind stops
+seal_gather The light comes in, and the voices
+seal_hall The hall answers
+seal_glimpse What you see as you touch it
+seal_look Somebody looks up
+seal_free Mended: the rings go free
+seal_bar A bar of dark stone falls
+seal_dead Taken: the wind dies
+seal_ring_out A ring goes dark and settles
+seal_yours The power in your hand, mended
+seal_yours_dark The power in your hand, taken
+seal_breath The breath of wind you send
+seal_vane0 A hung ring sings, the lowest
+seal_vane1 The second
+seal_vane2 The third
+seal_vane3 The fourth, the highest`],
 ['Magic, by gate', 3833, 'The great gate of water opens', `
 gate_breath@0.9 The hall draws in its breath
 gate_call The light is called to the gate

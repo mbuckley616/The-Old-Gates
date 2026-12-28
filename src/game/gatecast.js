@@ -15,11 +15,12 @@
 // It is a row of SPELLS as well, so the pool, the skill's share of the cost, the line under the bars and the character page have it with nothing more.
 // One is out at a time. With it out, F again ends it, and the wait begins. The wait is kept for as long as the page is, and not in a save.
 import { G, say } from './ctx.js';
-import { S, gain } from './state.js';
+import { S, flag, gain } from './state.js';
 import { SPELLS } from './quests.js';
 import { Shots } from './shots.js';
 import { U } from '../render/shared.js';
 import { Zones } from '../world/collide.js';
+import { Vanes } from '../world/gatevanes.js';
 import { Looks } from '../fx/gatecastfx.js';
 import { clamp, damp } from '../core/util.js';
 
@@ -36,7 +37,7 @@ export const CASTS = {
     move: { dur: 0.95, fire: 0.42, noHit: true, left: [-0.42, 1.5, -0.42], keys: [[0, 0.3, 1.0, -0.24, 0, 0.2, -1, 0, 0, 0], [0.3, 0.46, 1.62, -0.2, 0.2, 0.9, -0.3, 0, -0.1, 0], [0.42, 0.44, 1.46, -0.5, 0.1, 0.9, -0.4, 0, 0.08, 0.05], [0.72, 0.44, 1.4, -0.5, 0.1, 0.9, -0.4, 0, 0.08, 0.05], [0.95, 0.3, 1.0, -0.24, -0.18, 0.5, -0.85, 0, 0, 0]] },
     begin(L) { L.held = new Map(); say('air_stop', G.player.pos); },
     tick(L) { for (const f of G.foes) if (alive(f) && FLOATS.has(f.type) && !L.held.has(f) && inside(L, f.pos)) hang(L, f); },
-    end(L) { for (const [f, was] of L.held) { if (was) f.update = was; else delete f.update; } release(L); say('air_go', _a.set(L.x, L.y, L.z)); },
+    end(L) { for (const [f, was] of L.held) { if (was) f.update = was; else delete f.update; } release(L); say('air_go', _a.set(L.x, L.y, L.z)); if (Vanes.live && L.zone === 'gate') Vanes.blown(L.x, L.z, 24); /* the wind comes back, and what hangs there to be moved by it is (Session 3913) */ },
   },
   /* water: a spring where you stand. It stays there, and mends the living who stand in it: mended, whoever they are; taken, it goes with you, mends
      nobody else, and is half as long. It puts out fire and cools what glows */
@@ -84,6 +85,7 @@ export const GateCast = {
   left: (id) => Math.max(0, (waits[id] || 0) - G.t),
   /* asked by the player's cast (actors/player.js): true if one is to begin. With this one out, F lets it go */
   ready(id) {
+    if (G.Sealing && G.zone === 'gate' && flag('gate_seal') && G.Sealing.here() && G.Sealing.offers().some((o) => o[1] === 'spell')) return false;   /* at a seal this key is the hand laid on it (game/sealmoment.js) */
     if (live && live.id === id) { if (live.t > 0.5) this.end(); return false; }
     const s = this.left(id); if (s > 0) { say('deny'); G.emit('note', CASTS[id].name + ': ' + Math.ceil(s) + (s > 1 ? ' seconds' : ' second')); return false; }
     return true;
@@ -132,3 +134,4 @@ export function gateGives(school, how = 'mend') {
   S.c.casts = { ...S.c.casts, [school]: how === 'take' ? 'take' : 'mend' }; S.c.spell = id; G.emit('skills'); G.emit('save');
   return { id, name: r.name, gloss: r.gloss, line: r.line };
 }
+G.gateGives = gateGives;   /* asked for by the moment at the seal (game/sealmoment.js; Session 3913) */
