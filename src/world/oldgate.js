@@ -520,6 +520,11 @@ function moving(group) {
     const e = u * u * (3 - 2 * u), z = B.z0 + (B.z1 - B.z0) * e, k = 1 - 0.78 * e;   /* slow off the edge, fast down the sag, slow onto the stub */
     shown(Math.floor(e * NP)); rollM.position.set(B.x, sy(z) + RR * k, z); rollM.scale.set(1, k, k); rollM.rotation.x = (z - B.z0) / (RR * 0.6); rollM.updateMatrix();
   };
+  /* The old way's three open edges have a rope across them, at the waist, on two posts (Session 3872: the straight line in from the door ran off its end, 46 m down, twice in a
+     first quarter of an hour). It stops one who walks or runs; a jump goes over it, for a glider. The one at the end goes when the bridge is down */
+  const rope = (M, ax, az, bx, bz) => { for (const [x, z] of [[ax, az], [bx, bz]]) M.ink(0x3a2c1e, SURF.wood, 0.1).box(x, 0.55, z, 0.09, 0.56, 0.09, 0, 0.8); const n = 18, lx = Math.abs(bx - ax) > Math.abs(bz - az); M.ink(0x9a8458, SURF.plain, 0.08); for (const h of [0.96, 0.55]) for (let i = 0; i < n; i++) { const y = (k) => h - 0.16 * Math.sin(Math.PI * k / n), u = (i + 0.5) / n; M.box(ax + (bx - ax) * u, (y(i) + y(i + 1)) / 2, az + (bz - az) * u, lx ? Math.abs(bx - ax) / n / 2 + 0.01 : 0.03, 0.034, lx ? 0.03 : Math.abs(bz - az) / n / 2 + 0.01); } M.ink(0x8a2f22, SURF.cloth); for (const u of [0.3, 0.52, 0.71]) { const x = ax + (bx - ax) * u, z = az + (bz - az) * u; M.box(x, 0.62, z, lx ? 0.07 : 0.015, 0.17, lx ? 0.015 : 0.07); } };
+  part('ropes', 34466, (M) => { rope(M, -6, -86.2, -6, -91.8); rope(M, 6, -80.2, 6, -83.8); }); Z.box(-6, -89, 0.12, 3, 0, -1, 0.85); Z.box(6, -82, 0.12, 2, 0, -1, 0.85);
+  { const end = part('rope-end', 34467, (M) => rope(M, -1.8, -91.9, 1.8, -91.9)), stop = Z.box(0, -91.9, 1.9, 0.12, 0, -1, 0.85); SHUT.push({ quiet: true, on: () => !flag(F.bridge), x: 0, y: 0, z: -92, set(on) { end.visible = on; stop.dead = !on; } }); }
   /* the vault's door: a slab with the gate's hand on it, and a lock */
   const V = OLDGATE.vaultDoor;
   const door = part('vault-door', 34464, (M) => { M.ink(0x3a3836, SURF.slab, 0.08).box(V.x, FL + 1.7, V.z, 0.3, 1.7, 1.5, 0, 0.8); M.ink(0xfff0c8, SURF.gilt, 0).box(V.x + 0.34, FL + 1.3, V.z + 1.05, 0.03, 0.16, 0.12, 0, 1); });
@@ -563,6 +568,8 @@ export function buildOldGate(group, out) {
   out.raise = () => { if (ORNATE) { const fn = ORNATE; ORNATE = null; fn(group, mesh); } };   /* the hall as it is cut, the first time anyone goes in (game/play.js, `showZone`) */
   { const gm = glowMesh(WG, 'gate:glow'); if (gm) group.add(gm); WG = null; }
   moving(group);
+  /* for the small map (ui/hud.js): the hall's floor far down, dark, and over it what one walks on */
+  { const b = (x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]; const on = (c) => c.mass || c.nave; G.floors.gate = [[[b(-CX, CX, ZN, ZS)], '#7d6d4a'], [[...CELLS.filter(on).map((c) => c.pts), b(-W, W, -262, ZN), b(-6, 6, -92, -70), b(-20, 38, -107, -99), b(-27, -23, -146, -111)]]]; }
   buildGateWind(group);   /* the wind's rings in the stone and its dust (world/gatewind.js; Session 3490) */
   buildGateSecret(group);   /* the broken arch, the sill and the chamber behind the crack (world/gatesecret.js; Session 3521) */
   const F = OLDGATE.flags, B = OLDGATE.short, V = OLDGATE.vaultDoor;

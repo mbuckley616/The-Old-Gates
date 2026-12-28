@@ -774,6 +774,9 @@ export class HumanAnim {
     this.b.foreL.getWorldQuaternion(_qi).invert(); sh.quaternion.copy(_qi).multiply(_qf);
     /* held by a grip behind the boss: its middle is before the fist, far enough off that the fist does not come through */
     sh.position.set(0, -0.3, 0).addScaledVector(_p.set(1, 0, 0).applyQuaternion(sh.quaternion), 0.09);
+    /* seated at a rest it is laid by, flat on the ground at the left hand, its face up (Session 3872: it stood on the sitter's shin, and lay over a sleeper's face); abed it is put away */
+    const r = s.rest, by = r ? r.kind === 'lie' ? 1 : smooth(0.25, 0.8, r.k) : 0; sh.visible = !(r && r.kind === 'lie');
+    if (by > 0 && sh.visible) { this.b.foreL.worldToLocal(_p.set(-0.78, 0.09, 0.12).applyMatrix4(this.rig.root.matrixWorld)); sh.position.lerp(_p, by); _q.setFromAxisAngle(_y.set(0, 0, 1), Math.PI / 2); sh.quaternion.slerp(_qi.multiply(_qr).multiply(_q), by); }
   }
   // The bow turns in the hand to what the hand is doing: upright and a little canted along the shot, across the body on
   // guard, low and level when carried. The string follows the drawing hand until the arrow leaves it. Called at the end
