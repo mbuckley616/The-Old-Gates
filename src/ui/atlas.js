@@ -129,7 +129,7 @@ function make(el, { h, add, clear, btn, rule, isEnter }) {
   /* ---- the sheets: { l, el, names, cvs: [{ cv, f, x, y, w, key }], seen } , each laid over the one under it */
   const sheets = new Map(), keyOf = (l) => (l.k === 'isle' ? 'world:world' : l.k + ':' + l.id);
   function sheetOf(l) {
-    const key = keyOf(l); let s = sheets.get(key); if (s) return s; if (l.k === 'isle') l = W; const box = h('div', 'at-sheet is-' + l.k), names = h('div', 'at-names'), q = square(l);
+    const key = keyOf(l); let s = sheets.get(key); if (s) return s; if (l.k === 'isle') l = W; const box = h('div', 'at-sheet is-' + l.k), names = h('div', 'at-names is-' + l.k), q = square(l);
     s = { l, q, el: box, names, cvs: [], pins: [], up: 0, came: 0 }; add(tops, names); lays.insertBefore(box, [...lays.children].find((e) => +e.dataset.n > ['world', 'region', 'town'].indexOf(l.k)) || null); box.dataset.n = ['world', 'region', 'town'].indexOf(l.k); sheets.set(key, s);
     if (l.k === 'region') letter(s, l.id); if (l.k === 'town') letter(s, TOWNS[l.id].region, l.id); if (l.k === 'world') for (const [text, x, z, lean, near] of ISLES) { const e = h('span', 'pn-lab at-isle-name', text); e.style.setProperty('--r', lean + 'deg'); add(names, e); s.pins.push([e, x, z, near]); } return s;
   }
@@ -225,7 +225,7 @@ function make(el, { h, add, clear, btn, rule, isEnter }) {
     svg.setAttribute('viewBox', `${x0} ${z0} ${cam.span} ${cam.span}`); for (const [e, x, z] of pins) set(e, x, z); for (const [e, x, z] of isleNames) set(e, x, z);
     const s = spot(), ok = !!s && (at.k === 'world' || at.k === 'isle' || (!atSea() && (at.k === 'region' ? at.id === here() : TOWNS[at.id].region === here() && within(at, ...s)))), room = ok && at.k !== 'world' && at.k !== 'isle' ? roomNow() : null;
     if (you.hidden === ok) you.hidden = !ok; if (inside.hidden !== !room) inside.hidden = !room; if (ok) { set(you, ...s); arrow.style.transform = 'rotate(' + (-(G.player.yaw || 0)).toFixed(3) + 'rad)'; } if (room) { if (inside.textContent !== room[2]) inside.textContent = room[2]; set(inside, ...s); }
-    const top = sheets.get(keyOf(at)), dry = !!top && top.cvs.length > 0; if (wait.hidden !== dry) wait.hidden = dry; map.classList.toggle('is-inked', dry);
+    const top = sheets.get(keyOf(at)), dry = !!top && top.cvs.length > 0; const bare = dry && at.k === 'town' && !trip && !!G.townMap && !drawable(at.id), say_ = bare ? 'Its streets are being drawn…' : 'The ink is drying…'; if (wait.hidden !== (dry && !bare)) wait.hidden = dry && !bare; if (wait.textContent !== say_) wait.textContent = say_; map.classList.toggle('is-bare', bare); map.classList.toggle('is-inked', dry);
     function set(e, x, z) { const u = (x - x0) * k, v = (z - z0) * k; e.style.left = u.toFixed(1) + 'px'; e.style.top = v.toFixed(1) + 'px'; e.classList.toggle('is-east', u > side * 0.67); }
   }
 

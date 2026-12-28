@@ -43,3 +43,5 @@
 .at-sign{opacity:var(--in,1)}
 .at-map.is-town .pn-mark:not(.pn-rest){z-index:4}
 .at-map.is-town .pn-mark:not(.pn-rest) b{top:calc(var(--ms)*-.026)}
+.at-names.is-town .pn-lab{padding:.12em .4em;background:rgba(240,226,188,.8);border-radius:2px;text-shadow:none}
+.at-map.is-bare .pn-wait{inset:auto 0 5% 0;z-index:4}
