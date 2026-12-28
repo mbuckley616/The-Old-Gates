@@ -130,6 +130,14 @@ gate_touch@0.8 You touch the light
 gate_gift@0.45 It goes into you
 gate_flood The water comes back
 *gatehum The open gate humming (goes on)`],
+['Enemies', 3921, 'The Warden (the dungeon boss): his wind', `
+ww_draw@0.9 He draws the wind in
+ww_slip He slips away from in front of you
+ww_rush@1.1 He rushes across the floor
+ww_up@1.1 He is thrown up into the dark
+ww_fall@1.2 He comes down
+ww_land@1.2 He lands, and the air goes out along the floor
+ww_close@0.8 His pieces come together again`],
 ['Enemies', 3840, 'The thing in the ice', `
 ib_prowl It goes by inside the wall
 ib_crack The wall cracks

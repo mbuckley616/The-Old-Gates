@@ -48,6 +48,8 @@ import { ICE, attachIce, iceRow } from '../actors/ice.js';   /* the creature of 
 import { LEVIATHAN, LEVIATHAN_ROW, attachLeviathan } from '../actors/leviathan.js';   /* the Wind gate's keeper (Session 3671) */
 import { buildWarden, wardenAhead } from '../actors/warden-body.js';   /* the Warden's own body, and how he stands in it (Session 3832) */
 import { wardenPose } from '../actors/warden-pose.js';
+import { wardenWind } from '../actors/wardenwind.js';   /* and how the wind carries him (Session 3921) */
+import { wardenWindSounds } from '../actors/wardenwind-sounds.js';
 import { burnedSounds } from '../core/burnedsounds.js';
 import { diveSounds } from '../core/divesounds.js';
 import { hareSounds } from '../core/haresounds.js';
@@ -60,7 +62,7 @@ import { sealSounds } from '../core/sealsounds.js';
 import { stoneSounds } from '../core/stonesounds.js';
 import { waterSounds } from '../core/watersounds.js';
 
-for (const lay of [burnedSounds, diveSounds, gateCastSounds, hareSounds, iceboundSounds, roadSounds, schoolSounds, sealSounds, stoneSounds, waterSounds]) lay(KIT.def, KIT);
+for (const lay of [burnedSounds, diveSounds, gateCastSounds, hareSounds, iceboundSounds, roadSounds, schoolSounds, sealSounds, stoneSounds, wardenWindSounds, waterSounds]) lay(KIT.def, KIT);
 
 /* fights on test links alone (actors/foes.js, `GUESTS`): `k` the kind's row, `attach` its body and mind, `ahead` (a generator) the shape it is made of, `row` who stands where when the world's `flag` is set */
 Object.assign(GUESTS, {
@@ -71,7 +73,7 @@ Object.assign(GUESTS, {
   icebound: { k: ICEBOUND, attach: attachIcebound },
   ice: { k: ICE, attach: attachIce, ahead: iceAhead, flag: 'ice', row: iceRow },
 });
-BODIES.warden = { build: buildWarden, ahead: wardenAhead, attach: wardenPose };
+BODIES.warden = { build: buildWarden, ahead: wardenAhead, attach: (f) => { wardenPose(f); wardenWind(f); } };
 for (const k in GUESTS) KINDS[k] = GUESTS[k].k;
 Object.defineProperty(SEA, 'foes', { get: () => (S.w.flags.icebound ? [iceboundRow()] : []) });   /* the sea's one enemy, on its links alone (Session 3840) */
 
