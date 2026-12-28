@@ -1,5 +1,6 @@
 /* global THREE */
-/* The Gilded Coast, piece 10: how a ship of any kind is drawn and made solid (Session 3726), after the brigantine of world/ship.js.
+/* How a ship of any kind is drawn and made solid (the Gilded Coast's, Session 3726; a file of nobody's own since Session 3862, when the open sea's ships
+   were drawn with it too: world/seaships-kinds.js), after the brigantine of world/ship.js.
    A ship lies along z in her own space, her bow to -z, the water at y = 0. What sets one from another is a `spec`
    (coast-ships-kinds.js):
      len, beam          metres

@@ -3,7 +3,7 @@
    ship's space and is hers; `net` alone is out only while there is somebody to haul it (coast-ships-crew.js). None of it is solid
    but the sacks on the pier, which are low enough to step over */
 import { SURF } from './kit.js';
-import { WD, CL } from './coast-ships-hull.js';
+import { WD, CL } from './shiphull.js';
 import { lerp } from '../core/util.js';
 
 const PI2 = Math.PI * 2;

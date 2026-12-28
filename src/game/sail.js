@@ -38,6 +38,7 @@ export const START = { helm: [560, 380, -Math.PI / 2], deck: [960, 480, 0], shor
 const ROUND = { x: 1290, z: 480, r: 330 };   /* the round she sails by herself, sunwise, out on the open water */
 
 export const Sail = {
+  lee: 1,   /* how much of the wind reaches her sails: another ship can lie between (world/seaships.js; Session 3862) */
   zone: 'vale', panel: false, on: false, get cross() { return !!G.crossing && G.crossing.on; }, ship: null, wake: null, w: null, kind: null, x: 0, z: 0, yaw: 0, v: 0, set: 0, rud: 0, spin: 0, wheel: 0, heel: 0, y: 0, pitch: 0, roll: 0, t: 0, helm: false, viewK: 0, off: 0, nx: 0, nz: 0, hitAt: -9, away: 0, auto: false, autoT: 0, creak: 3, push: 0, lash: null, sea: { y: 0, v: 0, p: 0, pv: 0, r: 0, rv: 0, wet: 0, at: -9 },
   sync() {
     const want = G.started && (G.zone === 'vale' || (flag('sea') && (G.zone === 'sea' || G.zone === 'coast'))) && !G.opening ? flag('ship') || null : null; if (want === this.kind && S.w === this.w) return;
@@ -51,7 +52,7 @@ export const Sail = {
     this.sway(0); this.place(true); this.draw(0);   /* (last: the sea she is set on is the crossing's to say) */
   },
   end() {
-    if (this.cross) G.crossing.end(); if (this.helm) this.letGo(); const p = G.player; if (p.riding && p.riding.ship) p.riding = null;
+    if (this.cross) G.crossing.end(); this.lee = 1; if (this.helm) this.letGo(); const p = G.player; if (p.riding && p.riding.ship) p.riding = null;
     this.ship.deck.lift(); this.ship.root.removeFromParent(); this.wake.group.removeFromParent(); Zones.vale.wide = undefined; this.on = false; this.show(false);
   },
   own(x, z) { _b.set(x, this.y, z).applyMatrix4(this.ship.deck.inv); return [_b.x, _b.z]; },
@@ -136,7 +137,7 @@ export const Sail = {
     this.away = p.deck === d ? 0 : this.away + dt + (p.wet > 0.4 ? 1 : 0); const waits = this.away > 0.9 && !p.dead; if (waits) want = 0;
     this.rud += clamp(want - this.rud, -dt / (want ? HELMS.wheel : HELMS.back), dt / (want ? HELMS.wheel : HELMS.back));
     const was = this.wheel; this.wheel = this.rud * 2.6; if (this.helm && Math.floor(this.wheel / 0.52) !== Math.floor(was / 0.52)) say('ship_wheel', p.pos, 0.5);
-    const top = waits ? 0 : this.pace() * [0, PACE.half, 1][this.set] * (1 - 0.5 * (G.fogK || 0)) /* there is little wind in the fog that stays */; this.v = damp(this.v, top, waits ? PACE.wait : top > this.v ? PACE.gain : PACE.lose, dt); if (!top && this.v < 0.05) this.v = 0;
+    const top = waits ? 0 : this.pace() * [0, PACE.half, 1][this.set] * (1 - 0.5 * (G.fogK || 0)) /* there is little wind in the fog that stays */ * this.lee; this.v = damp(this.v, top, waits ? PACE.wait : top > this.v ? PACE.gain : PACE.lose, dt); if (!top && this.v < 0.05) this.v = 0;
     const k = this.v / 14, turn = k < 0.5 ? lerp(HELMS.still, HELMS.half, k * 2) : lerp(HELMS.half, HELMS.full, Math.min(1, k * 2 - 1)); this.spin = damp(this.spin, -this.rud * turn, HELMS.answer, dt);
     this.go(dt); if (this.cross) G.crossing.swell(dt); this.sway(dt); this.place(false); d.step(dt); this.stand(dt); this.climbed(); this.reach(dt); this.vault(dt); this.draw(dt); this.sounds(dt); this.guests(); if (this.cross) G.crossing.update(dt);
   },
@@ -198,7 +199,7 @@ export const Sail = {
     const s = this.ship, c = G.camera ? G.camera.position : null, near = !c || Math.hypot(c.x - this.x, c.z - this.z) < 1400; s.root.visible = near; if (!near) return;
     const [wx, wz] = this.wind(), cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), lx = wx * cy - wz * sy, lz = wx * sy + wz * cy, waits = this.away > 0.9;
     /* the yards are braced so that the wind is across them; the canvas is fullest with it behind */
-    s.sails.update(dt, G.t, waits ? 0 : this.set, lerp(0.45, 1, (this.fair() + 1) / 2) * (0.94 + 0.06 * Math.sin(this.t * 0.7)), clamp(-lx * 0.4, -0.4, 0.4), lx, lz); s.yards(s.sails.brace);
+    s.sails.update(dt, G.t, waits ? 0 : this.set, lerp(0.45, 1, (this.fair() + 1) / 2) * (0.94 + 0.06 * Math.sin(this.t * 0.7)) * (0.12 + 0.88 * this.lee), clamp(-lx * 0.4, -0.4, 0.4), lx, lz); s.yards(s.sails.brace);
     s.wheel.rotation.z = -this.wheel; s.root.updateMatrixWorld(true);
     this.wake.update(dt, this.x, this.z, this.yaw, this.x - this.fx * (L - 1), this.z - this.fz * (L - 1), this.v);
     /* spray off the bow */
