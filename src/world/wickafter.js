@@ -37,7 +37,7 @@ const PITCH = 2.78, WAY = [[314.5, 382.95], [320, 383.7], [326, 384.35], [336, 3
 const onWay = (x) => { let i = 0; while (i < WAY.length - 2 && x > WAY[i + 1][0]) i++; const [a, b] = [WAY[i], WAY[i + 1]], u = (x - a[0]) / (b[0] - a[0]); return a[1] + (b[1] - a[1]) * u; };
 const LINE = {
   yard: LENT.map((id, i) => [357.9, 377.3 - i * PITCH, PI]),
-  road: LENT.map((id, i) => { const x = 316 + i * PITCH, z = onWay(x), q = onWay(x - 1); return [x, z, Math.atan2(1, z - q)]; }),
+  road: LENT.map((id, i) => { const x = 317.4 + i * PITCH, z = onWay(x), q = onWay(x - 1); return [x, z, Math.atan2(1, z - q)]; }),
 };
 const horse = (id) => G.horses.list.find((h) => h.id === id);
 function stand() {
@@ -79,13 +79,14 @@ const _v = new THREE.Vector3(), _u = new THREE.Vector3(), _s = new THREE.Vector3
 function hand(f, to) { if (!f || !f.rig.root.visible) return false; f.rig.bones.handR.getWorldPosition(_v); return _v.distanceTo(to) < 2.2 && !!to.copy(_v); }
 function layRope() {
   const m = T.rope, first = horse(LENT[0]); m.visible = !!LINE[T.mode] && !!first && first.root.visible; if (!m.visible || Math.hypot(G.player.pos.x - 332, G.player.pos.z - 376) > 110) return;
-  let n = 0; const put = (h, a) => h.root.localToWorld(PTS[n++].set(a[0], a[1], a[2]));
+  let n = 0; /* the rope runs along the side they are come up to from: the off side in the yard, the near side on the road */
+  X = T.mode === 'yard' ? -1 : 1; const at = (h, v, x, y, z) => h.root.localToWorld(v.set(x * X, y, z)), put = (h, a) => at(h, PTS[n++], a[0], a[1], a[2]);
   /* before the first: to Wat's hand in the yard; on the road there is nobody before it, and the end is tied back on its own loop */
-  const lead = put(first, [-0.24, 1.25, -0.8]); if (T.mode !== 'yard') first.root.localToWorld(lead.set(-0.245, 1.12, -0.78)); else if (!hand(G.wat && G.wat.folk, lead)) { first.root.localToWorld(lead.set(-0.3, 0.02, -1.1)); }
+  const lead = put(first, [-0.24, 1.25, -0.8]); if (T.mode !== 'yard') at(first, lead, -0.245, 1.12, -0.78); else if (!hand(G.wat && G.wat.folk, lead)) at(first, lead, -0.3, 0.02, -1.1);
   _u.copy(VIA3(first)); PTS[n++].copy(lead).lerp(_u, 0.5).y -= T.mode === 'yard' ? 0.16 : 0;
   LENT.forEach((id, i) => { const h = horse(id), last = i === LENT.length - 1; for (const a of last ? VIA.slice(0, 1) : VIA) put(h, a); });
   /* and after the last: to Tom's hand; in the yard it is tied off there */
-  const tail = horse(LENT[LENT.length - 1]), end = _u.copy(VIA3(tail)); if (T.mode !== 'road' || !hand(T.folk.wick_tom_road, end)) tail.root.localToWorld(end.set(-0.245, 1.05, -0.74));
+  const tail = horse(LENT[LENT.length - 1]), end = _u.copy(VIA3(tail)); if (T.mode !== 'road' || !hand(T.folk.wick_tom_road, end)) at(tail, end, -0.245, 1.05, -0.74);
   const from = PTS[n - 1].clone(); while (n < POINTS) { const k = (n - (POINTS - 4)) / 3; PTS[n].copy(from).lerp(end, Math.max(0, Math.min(1, k))); PTS[n].y -= 0.1 * Math.sin(PI * Math.max(0, Math.min(1, k))); n++; }
   const P = m.geometry.attributes.position, N = m.geometry.attributes.normal;
   for (let i = 0; i < POINTS; i++) {
@@ -94,7 +95,7 @@ function layRope() {
   }
   P.needsUpdate = N.needsUpdate = true;
 }
-const _w = new THREE.Vector3(), VIA3 = (h) => h.root.localToWorld(_w.set(...VIA[0]));
+let X = 1; const _w = new THREE.Vector3(), VIA3 = (h) => h.root.localToWorld(_w.set(VIA[0][0] * X, VIA[0][1], VIA[0][2]));
 
 /* ---- what is laid out: straw and blankets, the pots, the scales, Mira's box, Tom's boots and his bag */
 const EMPTY = [2, 3, 4, 5, 6, 8], BLANKET = [0x6d5a44, 0x55606a, 0x7a3a30, 0x8a7a58, 0x4c5a48, 0x6a5068], F = () => STALLS[2].y;
@@ -102,17 +103,19 @@ const inn = (lx, lz) => { const q = AT.inn.P(lx, lz); return { x: q[0], z: q[1] 
 const BAR = [1.6, 4.82], SEAT = [-5.75, -4.02], TABLE = -3.2;   /* the bar's far end, where there is room to stand; and the bench under the front window */
 const MIRA_AT = [367.45, STALLS_Z(TAKEN[0]) - 0.1], TOM_AT = [369.05, STALLS_Z(TAKEN[1]) + 0.92];
 function STALLS_Z(i) { return 377.4 - 3.1 * i; }   /* (as world/hearthwick.js lays them: this is read before the town is built) */
+/* the stable's own light under its roof, as it is laid on the rest of it (world/hearthwick.js) */
+const lit = () => ({ x: 367.1, y: F() + 2.3, z: 365, r: 9, base: 0.36 });
 function straw() {
-  const M = new Mesher(39291), y = F(), RR = rng('wick:straw');
-  for (const i of EMPTY) { const s = STALLS[i], nx = 9, nz = 8, H = []; M.at(369.62, y, s.z).ink(0xb1944e, SURF.thatch, 0.3);
+  const M = new Mesher(39291), y = F(), RR = rng('wick:straw'); M.lit = lit();
+  for (const i of EMPTY) { const s = STALLS[i], nx = 9, nz = 8, H = []; M.at(369.62, y, s.z).ink(0xa98c44, SURF.thatch, 0.16);
     for (let a = 0; a <= nx; a++) { H.push([]); for (let b = 0; b <= nz; b++) { const e = Math.min(a, nx - a, b, nz - b); H[a].push(0.035 + (e ? 0.05 + 0.075 * RR() : 0)); } }
     const at = (a, b) => [-1.78 + 3.5 * a / nx, H[a][b], -1.44 + 2.88 * b / nz]; for (let a = 0; a < nx; a++) for (let b = 0; b < nz; b++) M.quad(at(a, b), at(a, b + 1), at(a + 1, b + 1), at(a + 1, b), 0.86 + 0.14 * RR(), 0.86 + 0.14 * RR(), 0.86 + 0.14 * RR(), 0.86 + 0.14 * RR());
-    M.ink(0xc4a860, SURF.thatch, 0.3); for (let k = 0; k < 26; k++) M.box(RR() * 3.1 - 1.6, 0.11 + 0.04 * RR(), RR() * 2.4 - 1.2, 0.12 + 0.1 * RR(), 0.006, 0.008, RR() * 3); }
+    M.ink(0xc0a058, SURF.thatch, 0.2); for (let k = 0; k < 26; k++) M.box(RR() * 3.1 - 1.6, 0.11 + 0.04 * RR(), RR() * 2.4 - 1.2, 0.12 + 0.1 * RR(), 0.006, 0.008, RR() * 3); }
   return M.mesh('hearthwick:straw');
 }
 /* (`all`: a blanket on every manger; or not on Tom's, who has his under him) */
 function blankets(all) {
-  const M = new Mesher(39292), y = F();
+  const M = new Mesher(39292), y = F(); M.lit = lit();
   EMPTY.forEach((i, k) => { const s = STALLS[i], mine = !all && i === TAKEN[1]; M.at(371.06, y + 1.04, s.z, 0.06 * (k % 3 - 1)); if (mine) return;
     M.ink(BLANKET[k], SURF.cloth, 0.06); for (let j = 0; j < 4; j++) M.box(0.004 * (j % 2), 0.022 + j * 0.04, 0.01 * (j % 3), 0.2, 0.018, 0.33 - 0.006 * j); M.ink(0xb8a888, SURF.cloth, 0.04).box(0.0, 0.165, 0.2, 0.2, 0.003, 0.03); });
   if (!all) { M.at(TOM_AT[0], y, TOM_AT[1] - 0.12).ink(BLANKET[3], SURF.cloth, 0.08).box(0, 0.135, 0, 0.42, 0.012, 0.36, 0.05); }
@@ -158,7 +161,7 @@ function things() {
 const FROM = { nessa: LOOKS.nessa, barnaby: LOOKS.barnaby, mira: LOOKS.mira, tom: LOOKS.tom }, plain = ({ apron, ...l }) => l;
 const WEAR = {
   wick_nessa: { ...FROM.nessa, apron: 0x9a8f78, tunic: 0x6a3830, dress: 0x6a3830 }, wick_nessa_road: { ...plain(FROM.nessa), tunic: 0x6a3830, dress: 0x6a3830, mantle: 0x4a4038 },
-  wick_barnaby: { ...FROM.barnaby, tunic: 0x6a5230, mantle: 0x4a3a2a }, wick_barnaby_road: { ...FROM.barnaby, tunic: 0x6a5230, mantle: 0x4a3a2a },
+  wick_barnaby: { ...FROM.barnaby, tunic: 0x6a5230, trim: 0x5a4630, mantle: 0x4a3a2a }, wick_barnaby_road: { ...FROM.barnaby, tunic: 0x6a5230, trim: 0x5a4630, mantle: 0x4a3a2a },
   wick_mira: { ...plain(FROM.mira), tunic: 0x36544a, dress: 0x36544a }, wick_mira_road: { ...plain(FROM.mira), tunic: 0x36544a, dress: 0x36544a },
   wick_tom: { ...FROM.tom, oneBoot: 'none', sock: 0x8c8068 }, wick_tom_road: { ...FROM.tom, mantle: 0x4e4a34 },
 };
@@ -231,7 +234,7 @@ function people() {
 function apply() {
   T.w = S.w; T.mode = mode(); if (!T.made) { if (!T.mode) return; things(); }
   const M = T.made, m = T.mode, lie = m === 'straw' || m === 'here'; M.straw.visible = lie; M.all.visible = m === 'straw'; M.some.visible = M.inn.visible = M.stable.visible = m === 'here'; for (const s of T.solid) s.dead = m !== 'here';
-  stand(); for (const id of LENT) horse(id).loop.visible = !!LINE[m]; for (const b of M.burdens) b.visible = m === 'road'; people();
+  stand(); for (const id of LENT) { const l = horse(id).loop; l.visible = !!LINE[m]; l.scale.x = m === 'yard' ? -1 : 1; } for (const b of M.burdens) b.visible = m === 'road'; people();
 }
 function tick() { if (!now() || !G.builtOf || !G.builtOf.deepwood || !G.wat || !G.wat.folk) return; if (T.w !== S.w || T.mode !== mode()) apply(); if (T.rope) layRope(); }
 const step = Ride.sync; Ride.sync = function () { step.call(this); tick(); };

@@ -97,7 +97,7 @@ const lean = (P, t) => { P.rw = P.lw = 1; P.rh.set(0.22, 1.36 + 0.03 * Math.sin(
 const touch = (P, t) => { P.rw = 1; P.rh.set(0.06, 1.44 + 0.02 * Math.sin(t * 0.7), -0.44); P.rd.set(-0.1, 0.5, -0.8); P.lean = 0.05; P.head = -0.1; };
 
 /* the end of a rope held loosely */
-const rope = (P) => { P.rw = 1; P.rh.set(0.24, 0.98, -0.2); P.rd.set(0, 0.2, -1); P.head = -0.04; };
+const rope = (P) => { P.rw = 1; P.rh.set(0.27, 1.12, -0.3); P.rd.set(0.2, 0.3, -0.9); P.head = -0.04; };
 
 function places() {
   const F = STALLS[2].y, inn = (z) => { const f = T.folk; return f && f.pos.x > 367.4 ? [[AISLE, f.pos.z], [AISLE, z]] : f && f.pos.x < 364.4 ? [[362.6, 357.6], [365.2, 357.6], [AISLE, z]] : [[AISLE, z]]; };   /* out of a stall by its own door, and in from the yard between two posts */
