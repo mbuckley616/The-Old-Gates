@@ -17,13 +17,14 @@ const DRESS = {
   rusty: [0x453a30, 0x5a4030, 0x34281e], rustsword: [0x453a30, 0x5a4030, 0x34281e], oldbow: [0x5c5040, 0x5a4e40, 0x3c3226], wornbow: [0x5c5040, 0x5a4e40, 0x3c3226],
   sword: IRONS, ironsword: IRONS, dagger: IRONS, greatsword: IRONS, ironaxe: IRONS, ironwand: IRONS, yewbow: [0x5a3420, 0x868b93, 0x3a2016], huntbow: [0x5a3e24, 0x6d727a, 0x35231a], bow: [0x5a3e24, 0x6d727a, 0x35231a],
   steelsword: STEELS, steeldagger: STEELS, steelgreat: STEELS, steelaxe: STEELS, steelmace: STEELS, steelwand: STEELS, warbow: [0x3a2016, 0xb8c0ca, 0x1e130d],
+  castoff: [0x26221d, 0x9a7a3c, 0x8a7750],
   swallowbow: [0x232d3c, 0xb8c0ca, 0xc9b07a],
   longsword: [0x1e1a1a, 0x8a6a30, 0x8a6a30], duelblade: [0x1c1a1e, 0x26282e, 0xc09a48], crownsword: CROWNS, crownlong: CROWNS,
   takensword: [0x3c2420, 0x6a6a68, 0x4a3a28], roguesword: ROGUES, roguefalchion: ROGUES, rogueknife: ROGUES, rogueaxe: ROGUES, roguewedge: ROGUES, roguebow: [0x3a2c20, 0x4c4a48, 0x6a5236], chiefaxe: [0x3a2418, 0x4a4e55, 0xc09a3c], greataxe: [0x3a2418, 0x4a4e55, 0xc09a3c],
 };
 /* metres from the eye past which none is drawn; the arrows a quiver shows at the most, and how many where nobody counts them */
 export const CASE = { far: 30, arrows: 6, some: 5 };
-const EDGE = /^(rusty|rustsword|longsword|duelblade|crownlong|dagger|steeldagger|rogueknife|roguefalchion|greatsword|steelgreat|[a-z]*sword)$/, LOOP = /^(axe|mace|hammer|[a-z]*(axe|wedge|mace))$/;
+const EDGE = /^(rusty|rustsword|longsword|duelblade|crownlong|dagger|steeldagger|rogueknife|roguefalchion|greatsword|steelgreat|[a-z]*sword)$/, LOOP = /^(axe|castoff|belaypin|mace|hammer|[a-z]*(axe|wedge|mace))$/;
 /* what a held thing is carried in: 'scabbard', 'hanger', 'back' (a two-hander with no blade), 'loop', 'quiver', or nothing */
 export function carriedIn(item) {
   const u = item && item.userData; if (!u || !u.kind) return null;

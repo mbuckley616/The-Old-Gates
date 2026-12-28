@@ -191,7 +191,7 @@ export const Crossing = {
     if (this.sail.helm && !this.leaf && G.control && !G.paused && Input.buffered('rest')) this.ask();
   },
   /* the harbours she has made before, but for the one she lies in */
-  made() { const [x, z] = this.at(); return Object.keys(HARBOURS).filter((id) => flag('sailed:' + id) && Math.hypot(HARBOURS[id].x - x, HARBOURS[id].z - z) > 420); },
+  made() { if (G.fogHeld) return []; /* (not with a stranger's lines on her: world/fogtie.js; Session 3851) */ const [x, z] = this.at(); return Object.keys(HARBOURS).filter((id) => flag('sailed:' + id) && Math.hypot(HARBOURS[id].x - x, HARBOURS[id].z - z) > 420); },
   /* the last harbour's name is worked out as the nearest: the way is as long as it would have been from there */
   hours(id) { const [x, z] = this.at(), q = HARBOURS[id]; let near = null, d = 1e9; for (const k in HARBOURS) { const e = Math.hypot(HARBOURS[k].x - x, HARBOURS[k].z - z); if (e < d) { d = e; near = k; } } const L = d < 700 ? wayBetween(near, id) : Math.hypot(q.x - x, q.z - z) * 1.15; return (L / 14) * 24 / G.sky.dayLength; },
   /* (draft words, all of them) */
