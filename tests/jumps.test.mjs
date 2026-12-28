@@ -2031,7 +2031,7 @@ try {
 
   /* water at a height (Session 3355; Actor.physics asks `waterAt`): the pool under the Deepwood's fall lies 45 m up, and
      is waded at its edge and swum in its middle as the vale's river is; a long fall into its deep end costs nothing */
-  const pool = await page.evaluate(async () => {
+  const flown = await page.evaluate(async () => {
     const Land = await import('/src/world/land.js'), p = G.player, dt = 1 / 60, was = G.noDraw; G.noDraw = true;
     G.jump('pool'); G.run(30, dt); const out = { zone: G.zone, dry: p.wet < 0.05 && !p.steep, level: Land.waterAt(250, -24) };
     G.go(250, -14, 0); p.vel.set(0, 0, 0); G.cam.yaw = 0; G.run(20, dt); out.afloat = p.afloat; out.y = +p.pos.y.toFixed(2);
