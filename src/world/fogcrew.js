@@ -2,12 +2,12 @@
 // The missing crews of the eleven ships in the fog (Session 3851; world/fogtie.js says when and what they do). They are not the dead: each is whole, dressed as their own
 // ship's age dressed, pale and wet with the fog, and asleep. Their eyes are shut. They work by feel, as people do who have done one thing every night for three hundred
 // years, and they do not know you are there until your feet are on their planks. Struck down, one comes apart into the fog it stepped out of, and nothing lies there.
-//   There is not a blade among them: they fight with what a ship has that is not one, a belaying pin and a mallet.
+//   There is nothing in their hands and they strike no blow: they take hold of you and walk you to the rail (Session 3904; world/foggrab.js), and come up out of the water as well (world/fogclimb.js).
 //   Those far off in the white are the far figure (one draw for all); one that you come close to comes apart, and stands there again when you have gone by.
 import { G } from '../game/ctx.js';
 import { KINDS } from '../actors/foes.js';
 import { HumanAnim } from '../actors/anim.js';
-import { heldItem } from '../actors/rig.js';
+import { hands } from './foggrab.js'; import { afloat, drips, tell, water } from './fogclimb.js';
 import { FarFolk, LOOKS, dressed, inks, lookOf, newLook } from './ironhaven-folk-body.js';
 import { SHIP, half } from './ship.js';
 import { clamp, damp, dampAngle, rng, smooth, TAU } from '../core/util.js';
@@ -35,27 +35,29 @@ function climbs(f, dt, p, S) {
   for (const [sx, z0, z1, y0, y1] of S.steps) { const up = b > y, k = Math.sign(z1 - z0), on = Math.abs(x - sx) < 0.75 && (z - z0) * k > -0.2 && (z1 - z) * k > -0.2 && y > y0 - 0.2; if (up ? y1 < y + 0.3 : y0 > y - 0.3) continue; const at = up ? z0 - k * 0.35 : z1 + k * 0.35, to = up ? z1 + k * 0.7 : z0 - k * 0.7, d = Math.hypot(x - sx, z - at), go = on || (Math.abs(x - sx) < 0.4 && d < 0.6); if ((go ? 0 : d) < bd) { bd = go ? 0 : d; best = [sx, go ? to : at]; } }
   if (!best) return false; S.deck.world(best[0], y, best[1], _a); f.steer(_a.x, _a.z, f.k.run * 0.8, dt); return true;
 }
-const EDGE = [[0, 0, -0.2, 0, 0, -0.62, 0.075]];
 const SLEEPER = {
-  ...KINDS.bandit, hp: 58, power: 11, posture: 46, armor: 0.05, walk: 1.3, run: 3.6, fight: 2.0, hurry: 3.6, turn: 5, sight: 60, leash: 90, gap: [1.1, 2.3], moves: ['f_slash', 'f_back', 'f_chop'], gold: [0, 0], loot: [], idle: 'stand', name: 'Sleeper', bloodless: true, voice: null, cry: 'fog_sigh', dies: 'fog_gone', asleep: true,
+  ...KINDS.bandit, hp: 58, power: 11, posture: 46, armor: 0.05, walk: 1.3, run: 3.3, fight: 2.0, hurry: 3.6, turn: 5, sight: 60, leash: 90, gap: [1.1, 2.3], moves: [], gold: [0, 0], loot: [], idle: 'stand', name: 'Sleeper', bloodless: true, voice: null, cry: 'fog_sigh', dies: 'fog_gone', asleep: true,
   attach(f, T) { const o = f.row;
     f.rig = dressed(f.id, 'fog:' + o.crew).rig; f.anim = new HumanAnim(f.rig, { scale: f.scale, r: T }); f.rig.shut = true;
-    f.anim.hold(heldItem(f.id.charCodeAt(f.id.length - 1) % 3 ? 'belaypin' : 'hammer'), null); f.edge = EDGE;
+    f.anim.hold(null, null); f.edge = []; f.hands = '';
     /* (the pose is made afresh each step by the enemy's own; what its hands are at is put in as it is handed over) */
-    const up = f.anim.update.bind(f.anim); f.anim.update = (dt, s) => { if (f.doing && !f.act && !f.dead) { s.gesture = f.doing; s.armed = false; } s.look = null; return up(dt, s); };
+    const up = f.anim.update.bind(f.anim); f.anim.update = (dt, s) => { if (!f.dead) { s.armed = false; if (f.doing && !f.act && f.mode !== 'stagger') s.gesture = f.doing; if (f.hands) tell(f, s); } s.look = null; return up(dt, s); };
+    /* held on to you, in the water or on a ship's side, he is where that puts him, and falls and is stopped by nothing */
+    const walks = f.physics.bind(f); f.physics = (dt) => { if (!f.dead && afloat(f)) { f.grounded = false; f.airT = 0; return; } walks(dt); };
   },
   /* it knows only its own planks: you on them, and it comes; you gone from them, and it stands at the rail nearest you with its face to you */
   think(f, dt, tg) {
-    if (f.act || f.mode === 'hurt' || f.mode === 'stagger') return false; const S = f.on, p = G.player; f.doing = null; if (!S || !p) return true;
+    const S = f.on, p = G.player; if (!S || !p) return true; if (f.hands === 'hold') { f.mode = 'move'; f.ai = 'fight'; return true; } if (afloat(f)) { f.mode = 'move'; f.ai = 'fight'; water(f, dt, p, f.crewmen(), f.where(), f.dice); return true; }
+    if (f.hands !== 'reach' && (f.mode === 'hurt' || f.mode === 'stagger')) return false; f.doing = null; if (f.dripT > 0) drips(f, dt);
     if (f.work && !f.hurtBy) { f.vel.x = damp(f.vel.x, 0, 7, dt); f.vel.z = damp(f.vel.z, 0, 7, dt); f.yaw = dampAngle(f.yaw, S.yaw + f.face, 5, dt); f.doing = f.work; return true; }
-    if (tg === p && !p.dead && S.has(p.pos)) { if (f.ai !== 'fight') f.aggro(true); f.unbalk(); return climbs(f, dt, p, S); }
+    if (tg === p && !p.dead && S.has(p.pos)) { if (f.ai !== 'fight') f.aggro(true); f.unbalk(); if (f.hands === 'reach' || !climbs(f, dt, p, S)) hands(f, dt, p); return true; } if (f.hands === 'reach') f.hands = '';
     if (f.ai === 'fight') { f.ai = 'idle'; f.release(); } const q = S.rail(p.pos, f, _a), dx = q.x - f.pos.x, dz = q.z - f.pos.z, l = Math.hypot(dx, dz);
     if (l > 0.7) f.steer(q.x, q.z, 1.7, dt); else { f.vel.x = damp(f.vel.x, 0, 7, dt); f.vel.z = damp(f.vel.z, 0, 7, dt); f.yaw = dampAngle(f.yaw, f.yawTo(p), 4, dt); f.doing = HANDS.feel; } return true;
   },
 };
 /* a deck as one of them knows it. `raft`: one of the eleven (world/fogbank.js); else your own */
 export const planks = (deck, out, id, steps) => ({
-  deck, id, steps, get yaw() { return deck.yaw; },
+  deck, id, steps, out, get yaw() { return deck.yaw; },
   has(q) { const l = deck.local(q, _b); return out(l.x, l.z) < 0.25 && l.y > -0.4 && l.y < 13; },
   /* the place half a metre inside her side that is nearest `q`, along from where `f` stands */
   rail(q, f, v) { const l = deck.local(q, _b), x = l.x, z = l.z; let k = 1; while (k > 0.02 && out(x * k, z * k) > -0.85) k -= 0.02; const m = deck.local(f.pos, _b); return deck.world(x * k, m.y, z * k + ((f.id.charCodeAt(f.id.length - 1) % 5) - 2) * 0.7, v); },
@@ -70,13 +72,13 @@ export const mist = (x, y, z, n, r = 0.5, h = 1.8) => { if (G.noDraw || !G.fx) r
 /* one of them stepped out of the fog. `P`: the deck; (x, z) there, in the ship's own space */
 export function rouse(id, crew, P, x, z, y, face, work) {
   const v = P.deck.world(x, y, z, new V3()), [f] = G.muster([{ id, kind: 'bandit', own: SLEEPER, crew, zone: 'sea', x: v.x, y: v.y, z: v.z, yaw: P.yaw + face }]); if (!f) return null;
-  f.on = P; f.face = face; f.work = work || null; f.homeDeck = f.deck = P.deck; f.deckK = 1; mist(v.x, v.y, v.z, 26); return f;
+  f.on = P; f.crewmen = () => [f]; f.where = () => f.on; f.dice = rng('fog:water:' + id); f.face = face; f.work = work || null; f.homeDeck = f.deck = P.deck; f.deckK = 1; mist(v.x, v.y, v.z, 26); return f;
 }
 /* what is seen to of each, after it has moved. Answers false once there is nothing of it left */
 export function mind(f) {
   if (f.gone || !G.foes.includes(f)) return false;
   if (f.dead) { if (!f.burst) { f.burst = true; mist(f.pos.x, f.pos.y, f.pos.z, 46, 0.8); } if (f.deadT > 0.5) { mist(f.pos.x, f.pos.y, f.pos.z, 26, 1.2, 0.9); vanish(f); return false; } return true; }
-  if (f.hp < f.hpMax) f.hurtBy = true; f.on.keep(f); const e = G.camera.position; if (Math.hypot(f.pos.x - e.x, f.pos.z - e.z) > 52) f.rig.root.visible = false; return true;
+  if (f.hp < f.hpMax) f.hurtBy = true; if (!f.hands || f.hands === 'reach') f.on.keep(f); if (f.hands === 'sink' && (f.lost || 0) > 6) { vanish(f); return false; } const e = G.camera.position; if (Math.hypot(f.pos.x - e.x, f.pos.z - e.z) > 52) f.rig.root.visible = false; return true;
 }
 export function vanish(f) { f.gone = true; if (f.release) f.release(); G.foes = G.foes.filter((q) => q !== f); G.actors = G.actors.filter((q) => q !== f); if (G.player.target === f) G.player.target = null; f.dispose(); }
 

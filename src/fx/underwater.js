@@ -16,7 +16,7 @@ import { sat, lerp, damp } from '../core/util.js';
 
 const V3 = THREE.Vector3, SEE = 130, MOTES = 700, BUB = 320, FISH = 46;
 const PASS = /* glsl */`
-uniform sampler2D tScene; uniform sampler2D tDepth; uniform sampler2D noiseTex; uniform mat4 uInvVP; uniform vec3 uCam; uniform vec3 uSun; uniform float uTime; uniform float uDens; uniform float uDay; uniform float uClose; uniform float uPulse; uniform float uOpen; uniform vec3 uRay; uniform float uRush; varying vec2 vUv;
+uniform sampler2D tScene; uniform sampler2D tDepth; uniform sampler2D noiseTex; uniform mat4 uInvVP; uniform vec3 uCam; uniform vec3 uSun; uniform float uTime; uniform float uDens; uniform float uDay; uniform float uClose; uniform float uPulse; uniform float uOpen; uniform vec3 uRay; uniform float uRush; uniform float uDeep; uniform vec3 uMurk; uniform vec4 uBeast; varying vec2 vUv;
 /* the net of light the moving top throws down: where two slow noises meet */
 float net(vec2 p, float t){
   float a = texture2D(noiseTex, p * 0.031 + t * vec2(0.0062, 0.0041)).r, b = texture2D(noiseTex, p * 0.037 - t * vec2(0.0049, 0.0067)).g;
@@ -35,6 +35,12 @@ void main(){
     c *= mix(vec3(1.0), exp(-deep * vec3(0.085, 0.012, 0.018)), trans);          /* the red goes first */
     float up = smoothstep(0.12, 0.75, n.y), f = net(w.xz + uSun.xz / max(uSun.y, 0.3) * deep, uTime);
     c *= 1.0 + trans * up * uDay * smoothstep(0.1, 0.9, deep) * exp(-deep * 0.03) * (min(f, 0.62) * 2.3 - 0.4);
+  }
+  /* the open sea (world/fogdeep.js; Session 3904): what the water itself gives back is by which way one looks. Over the eye there is light in it, and below there is none; and there may be something */
+  if (uDeep > 0.0) {
+    float e = 1.0 - exp(-(z < 1.0 ? dist : 160.0) * uDens), up = V.y > 0.0 ? 1.0 + 1.5 * V.y * V.y : 1.0 - 0.93 * smoothstep(0.0, 0.85, -V.y);
+    if (uBeast.w > 0.0 && V.y < -0.12) { vec3 b = uCam + V * (46.0 / -V.y); vec2 o = b.xz - uBeast.xy; float s = sin(uBeast.z), k = cos(uBeast.z), l = (o.x * s + o.y * k) / 27.0, a = (o.x * k - o.y * s) + 2.6 * sin(l * 2.4 - uTime * 0.5); float w = 5.2 * sqrt(max(1.0 - l * l, 0.0)) * (0.75 + 0.35 * l), body = l * l < 1.0 ? smoothstep(w + 3.5, w * 0.35, abs(a)) : 0.0; body *= smoothstep(1.0, 0.7, abs(l)) * smoothstep(-0.12, -0.4, V.y); up *= 1.0 - 0.62 * body * uBeast.w; }
+    c = max(c + uMurk * (up - 1.0) * e * uDeep, vec3(0.0));
   }
   /* shafts: the same net, wide and soft, seen edge on in the water between */
   if (uOpen > 0.01) {
@@ -66,12 +72,12 @@ const PV = 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 
 const rnd = (a = 1) => (Math.random() * 2 - 1) * a, _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new V3(), _s = new V3(), _y = new V3(0, 1, 0);
 
 export const Under = {
-  on: false, built: false, eyeIn: 0,
+  on: false, built: false, eyeIn: 0, deep: 0, beast: new THREE.Vector4(),
   build(D) {
     if (this.built) return; this.built = true; const u = (v) => ({ value: v }), sky = G.sky.mat.uniforms, scene = G.scene;
     const murk = this.murk = new THREE.Color(), dens = this.dens = u(0.04), day = this.day = u(1), pools = [new THREE.Vector4(AT.x + POCKET.bx, AT.z + POCKET.bz, 4.4, 1), new THREE.Vector4(AT.x + HOLLOW.x, AT.z + HOLLOW.z, 8.6, 0.8)]; this.pools = pools;
     this.mat = new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: PASS, depthTest: false, depthWrite: false,
-      uniforms: { tScene: u(null), tDepth: u(null), noiseTex: U.noiseTex, uInvVP: u(new THREE.Matrix4()), uCam: u(new V3()), uSun: U.uSunDir, uTime: U.uTime, uDens: dens, uDay: day, uClose: u(0), uPulse: u(0), uOpen: u(1), uRay: u(new THREE.Color()), uRush: u(0) } });
+      uniforms: { tScene: u(null), tDepth: u(null), noiseTex: U.noiseTex, uInvVP: u(new THREE.Matrix4()), uCam: u(new V3()), uSun: U.uSunDir, uTime: U.uTime, uDens: dens, uDay: day, uClose: u(0), uPulse: u(0), uOpen: u(1), uRay: u(new THREE.Color()), uRush: u(0), uDeep: u(0), uMurk: u(murk), uBeast: u(this.beast) } });
     const g = new THREE.CircleGeometry(230, 40); g.rotateX(Math.PI / 2);
     this.skin = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: PV, fragmentShader: SKIN, uniforms: { noiseTex: U.noiseTex, uZenith: sky.uZenith, uHorizon: sky.uHorizon, uMurk: u(murk), uSun: U.uSunDir, uSunCol: U.uSunColor, uTime: U.uTime, uDens: dens, uDay: day, uPool: u(pools) } })); this.skin.frustumCulled = false; this.skin.name = 'dive:skin';
     this.poolMat = new THREE.ShaderMaterial({ vertexShader: PV, fragmentShader: POOL, transparent: true, depthWrite: false, uniforms: { noiseTex: U.noiseTex, uTime: U.uTime, uDay: day, uGlow: u(new V3(AT.x + HOLLOW.x + 1.5, 7, AT.z - 0.6)) } });
@@ -114,12 +120,14 @@ export const Under = {
     this.bubbles(dt, D, p);
     if (!on) return;
     const d = sat(-c.y / 20), k = 0.05 + 0.95 * day, m = this.murk; m.setRGB(lerp(0.03, 0.012, d) * k, lerp(0.215, 0.115, d) * k, lerp(0.2, 0.128, d) * k);
-    this.dens.value = 0.044; U.uFogColor.value.copy(m); U.uFogSun.value.copy(m).multiplyScalar(1.5); U.uFogDensity.value = this.dens.value; U.uFogHeight.value.set(0, 1e-5); U.uFogFlat.value = 1; U.uWet.value = 0;
+    /* the open sea's: bluer, clearer, and gone to nothing by forty metres down */
+    const O = sea ? this.deep : 0; if (O > 0) { const h = sat(-c.y / 26), g = Math.exp(-Math.max(0, -c.y) / 13); m.setRGB(lerp(m.r, 0.010 * g * k, O), lerp(m.g, (0.105 * g + 0.0012) * k, O), lerp(m.b, (0.165 * g + 0.004) * k, O)); void h; }
+    this.dens.value = lerp(0.044, 0.034, O); this.mat.uniforms.uDeep.value = O; U.uFogColor.value.copy(m); U.uFogSun.value.copy(m).multiplyScalar(1.5); U.uFogDensity.value = this.dens.value; U.uFogHeight.value.set(0, 1e-5); U.uFogFlat.value = 1; U.uWet.value = 0;
     G.renderer.setClearColor(m, 1); G.sky.sun.intensity *= lerp(0.85, 0.42, d); G.sky.hemi.intensity *= lerp(0.95, 0.72, d); G.sky.hemi.color.lerp(_c.setRGB(0.35, 0.95, 0.9), 0.55);
-    this.skin.position.set(c.x, sea && D.top(c) < 0 ? D.top(c) : 0, c.z); const near = this.motes.material.uniforms; near.uEye.value.copy(c); near.uCol.value.setRGB(0.4, 0.62, 0.55).multiplyScalar(0.1 + 0.6 * k); this.bub.material.uniforms.uCol.value.setRGB(0.55, 0.85, 0.85).multiplyScalar(0.15 + 0.85 * k);
+    this.skin.position.set(c.x, sea ? D.top(c) : 0, c.z); const near = this.motes.material.uniforms; near.uEye.value.copy(c); near.uCol.value.setRGB(0.4, 0.62, 0.55).multiplyScalar(0.1 + 0.6 * k); this.bub.material.uniforms.uCol.value.setRGB(0.55, 0.85, 0.85).multiplyScalar(0.15 + 0.85 * k);
     const size = G.post.rt; near.uScale.value = (size ? size.height : 600) / (2 * Math.tan(cam.fov * Math.PI / 360));
     this.eyeIn = damp(this.eyeIn, !sea && rockAt(c.x, c.y, c.z) < 3 && within(c.x, c.y, c.z) && Math.hypot(c.x - AT.x, c.z - AT.z) < 21 ? 1 : 0, 3, dt || 0.02);
-    const q = this.mat.uniforms; q.uCam.value.copy(c); q.uClose.value = D.low; q.uPulse.value = D.pulse || 0; q.uOpen.value = (1 - this.eyeIn) * this.day.value; q.uRay.value.setRGB(0.12, 0.3, 0.28).multiplyScalar(0.2 + k); q.uRush.value = damp(q.uRush.value, D.spear ? 1 : 0, 7, dt || 0.02);
+    const q = this.mat.uniforms; q.uCam.value.copy(c); q.uClose.value = D.low; q.uPulse.value = D.pulse || 0; q.uOpen.value = (1 - this.eyeIn) * this.day.value * (1 - 0.8 * O * (G.fogK || 0)); q.uRay.value.setRGB(0.12, 0.3, 0.28).multiplyScalar(0.2 + k); q.uRush.value = damp(q.uRush.value, D.spear ? 1 : 0, 7, dt || 0.02);
     this.fish.visible = false; if (!sea) this.swim(D);
   },
   bubbles(dt, D, p) {
