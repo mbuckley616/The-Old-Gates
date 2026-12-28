@@ -180,13 +180,13 @@ function build(g, zone) {
    path on its ground, the clear meadow, the name over the place, and the enemies of the rooms */
 export function lesserGate(def) {
   const build0 = def.build, paint0 = def.paint, forest0 = def.forest;
-  def.build = (g, zone) => {
-    const out = build0(g, zone) || {}, ruin = build(g, zone), rooms = buildGate2(G.scene);
+  def.build = function* (g, zone) {
+    const out = yield* build0(g, zone); yield; const ruin = build(g, zone); yield; const rooms = yield* buildGate2(G.scene);
     out.chests = [...(out.chests || []), ...rooms.chests]; out.spots = [...(out.spots || []), ...ruin.spots, ...rooms.spots]; out.fires = [...(out.fires || []), ...ruin.fires];
     return out;
   };
-  def.paint = (g, T) => {
-    paint0(g, T);
+  def.paint = function* (g, T) {
+    yield* paint0(g, T); yield;
     T.stroke(WAY, 3.4, '#600000', 1.6); T.stroke(WAY, 1.6, '#8c0000', 0.8);                                   // the path, narrower than the road
     T.disc(RUIN.x, RUIN.z - 1, 21, '#003800', 3);                                                              // no grass, bush or strewn rock under the footing
   };

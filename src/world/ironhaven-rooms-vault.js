@@ -37,17 +37,17 @@ import { Wood } from '../core/wood.js';
 let sheet = null, was = T.IN, dripT = 0, runT = 0, sprayT = 0, gulped = true;
 const noPale = () => PIECES.some((p) => p.pale === false);
 
-function build(g, zone) {
+function* build(g, zone) {
   const k = { T, plan: PLAN, tide: { ...TIDE, ring }, group: g, zone, mesher, mesh: (M, name, o) => { const m = meshOf(M, name, o); if (m) g.add(m); return m; }, stone: (m) => { m.material = stoneMaterial(); return m; } };
-  const parts = { ...PARTS, giant }; for (const id in parts) if (!gone(id)) parts[id](k);
+  const parts = { ...PARTS, giant }; for (const id in parts) if (!gone(id)) { parts[id](k); yield; }
   { const m = g.getObjectByName('vault:bridge'); if (m) m.material = marbleMaterial(); }   /* what the giant carries is of the giant’s marble */
-  lintels(zone); solids(zone); troughs(k); const spots = [...buildBells(k), ...buildGates(k)], glows = buildLamps(k, wayY), out = { spots, glows, chests: [], fires: [], lamps: [], smokes: [] };
-  sheet = buildSheet(); g.add(sheet, buildFalls(), buildRuns(), buildPane());
+  lintels(zone); yield; solids(zone); yield; troughs(k); yield; const spots = [...buildBells(k)]; yield; spots.push(...buildGates(k)); yield; const glows = buildLamps(k, wayY); yield; const out = { spots, glows, chests: [], fires: [], lamps: [], smokes: [] }; yield;
+  sheet = buildSheet(); yield; g.add(sheet, buildFalls()); yield; g.add(buildRuns()); yield; g.add(buildPane());
   zone.lookUp = (p) => (Math.hypot(p.x - T.well.x, p.z - T.well.z) < T.well.r ? -1.2 : -1.0);
   zone.struck = blow; zone.shot = shot;
   /* dark by the place: the well to within a few metres of its top, and the hall of pillars, deeper as one goes in */
-  if (!gone('dark')) { const W = T.well, P = T.pillars; gloomVolume({ zone: ID, x: W.x, z: W.z, hx: W.r + 0.7, hz: W.r + 0.7, top: 59, round: 1, dark: () => 0.82 - 0.5 * clamp((G.player.pos.y - 10) / 46, 0, 1), mouth: [0, 0], ramp: [0, 1] }); gloomVolume({ zone: ID, x: (P.x0 + P.x1) / 2, z: (65.5 + P.z1) / 2, hx: (P.x1 - P.x0) / 2 + 0.6, hz: (P.z1 - 65.5) / 2 + 0.6, top: 13.3, round: 0, dark: 0.8, mouth: [11.3, 64], ramp: [2, 40] }); }
-  for (const p of PIECES) if (p.build) { const o = p.build(k) || {}; for (const q in out) if (o[q]) out[q].push(...o[q]); }
+  if (!gone('dark')) { const W = T.well, P = T.pillars; gloomVolume({ zone: ID, x: W.x, z: W.z, hx: W.r + 0.7, hz: W.r + 0.7, top: 59, round: 1, dark: () => 0.82 - 0.5 * clamp((G.player.pos.y - 10) / 46, 0, 1), mouth: [0, 0], ramp: [0, 1] }); gloomVolume({ zone: ID, x: (P.x0 + P.x1) / 2, z: (65.5 + P.z1) / 2, hx: (P.x1 - P.x0) / 2 + 0.6, hz: (P.z1 - 65.5) / 2 + 0.6, top: 13.3, round: 0, dark: 0.8, mouth: [11.3, 64], ramp: [2, 40] }); } yield;
+  for (const p of PIECES) if (p.build) { const w = p.build(k) || {}, o = w.next ? yield* w : w; for (const q in out) if (o[q]) out[q].push(...o[q]); yield; }
   was = level(); return out;
 }
 /* its music (core/vault-scores.js): one piece while the water is still or coming, given up to a fight; and one for its going, which nothing takes the place of */

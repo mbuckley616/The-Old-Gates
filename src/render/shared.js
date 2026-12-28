@@ -1,5 +1,6 @@
 /* global THREE */
 // What every world material shares: the uniforms, the fog, the patch that adds them to three's materials.
+import { COMING } from '../core/idle.js';
 import * as Land from '../world/land.js';
 import './bounds.js';   /* a mesh's box, ball and normals, worked out on the bare numbers (Session 3771) */
 import { GLOOM_U, GLOOM_HEAD, gloomLights } from './gloom.js';   /* under rock the day does not reach (Session 3443) */
@@ -276,22 +277,28 @@ export function buildSharedTextures() {
   U.noiseTex.value = noise;
   landTextures();
 }
-/* The land's own textures: its heights, its normals and its two masks, read from the grids of the region that is loaded
-   (world/land.js). Made once; when another region is loaded the same four are filled again, in place (Session 3331) */
-export function landTextures() {
-  const N = Land.N, H = Land.heightGrid(), had = U.heightTex.value;
-  const hd = had ? had.image.data : new Uint16Array(N * N), nd = had ? U.normalTex.value.image.data : new Uint8Array(N * N * 2);
+/* the heights and the normals as those textures hold them; and the same for a region one is coming to, kept until it is loaded (core/idle.js, `COMING`; Session 3880) */
+let ready = null;
+function* landRows(H, hd, nd, N) {
   const toH = THREE.DataUtils.toHalfFloat;
-  U.uHigh.value = Land.region().high || 0; U.uRust.value = Land.region().rust || 0; U.uHeath.value = Land.region().heath || 0; U.uMead.value = Land.region().mead || 0; { const t = Land.region().lawn; if (t) U.uTown.value.set(t.x, t.z, 1 / t.hx, 1 / t.hz); else U.uTown.value.set(0, 0, 1, 1); const f = Land.region().trod; if (f) U.uTrod.value.set(f.x, f.z, 1 / f.hx, 1 / f.hz); else U.uTrod.value.set(0, 0, 0, 0); }
-  { const a = Land.region().air; if (a) { U.uAir.value.set(a.thick, a.z, a.y, a.tall); U.uAirGlow.value.set(a.glow.x, 0, a.glow.wide, 0); } else { U.uAir.value.set(0, 0, 0, 1); U.uAirGlow.value.set(0, 0, 1, 0); } U.uAirGlow.value.y = Land.region().haze || 0; }
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    const k = j * N + i;
-    hd[k] = toH(H[k]);
+  for (let j = 0; j < N; j++) for (let i = (j % 32 || (yield), 0); i < N; i++) {
+    const k = j * N + i; hd[k] = toH(H[k]);
     const l = H[j * N + Math.max(i - 1, 0)], r = H[j * N + Math.min(i + 1, N - 1)];
     const u = H[Math.max(j - 1, 0) * N + i], d = H[Math.min(j + 1, N - 1) * N + i];
     const dx = (r - l) / (2 * Land.RES), dz = (d - u) / (2 * Land.RES), len = Math.hypot(dx, 1, dz);
     nd[k * 2] = (-dx / len * 0.5 + 0.5) * 255; nd[k * 2 + 1] = (-dz / len * 0.5 + 0.5) * 255;
   }
+}
+COMING.push(function* land() { const N = Land.N, H = Land.heightGrid(), q = { H, hd: new Uint16Array(N * N), nd: new Uint8Array(N * N * 2) }; yield* landRows(H, q.hd, q.nd, N); ready = q; });
+/* The land's own textures: its heights, its normals and its two masks, read from the grids of the region that is loaded
+   (world/land.js). Made once; when another region is loaded the same four are filled again, in place (Session 3331) */
+export function landTextures() {
+  const N = Land.N, H = Land.heightGrid(), had = U.heightTex.value;
+  const hd = had ? had.image.data : new Uint16Array(N * N), nd = had ? U.normalTex.value.image.data : new Uint8Array(N * N * 2);
+  U.uHigh.value = Land.region().high || 0; U.uRust.value = Land.region().rust || 0; U.uHeath.value = Land.region().heath || 0; U.uMead.value = Land.region().mead || 0; { const t = Land.region().lawn; if (t) U.uTown.value.set(t.x, t.z, 1 / t.hx, 1 / t.hz); else U.uTown.value.set(0, 0, 1, 1); const f = Land.region().trod; if (f) U.uTrod.value.set(f.x, f.z, 1 / f.hx, 1 / f.hz); else U.uTrod.value.set(0, 0, 0, 0); }
+  { const a = Land.region().air; if (a) { U.uAir.value.set(a.thick, a.z, a.y, a.tall); U.uAirGlow.value.set(a.glow.x, 0, a.glow.wide, 0); } else { U.uAir.value.set(0, 0, 0, 1); U.uAirGlow.value.set(0, 0, 1, 0); } U.uAirGlow.value.y = Land.region().haze || 0; }
+  if (had && ready && ready.H === H) { hd.set(ready.hd); nd.set(ready.nd); } else for (const _ of landRows(H, hd, nd, N));
+  ready = null;
   if (had) { U.maskB.value.image.data = Land.maskB;   /* each region's own (world/land.js, `use`) */
     for (const k of ['heightTex', 'normalTex', 'maskA', 'maskB']) U[k].value.needsUpdate = true; return; }
   const ht = new THREE.DataTexture(hd, N, N, THREE.RedFormat, THREE.HalfFloatType);

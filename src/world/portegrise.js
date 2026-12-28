@@ -78,7 +78,7 @@ export const GRISE_AT = { road: [...at(0, 72), look(0, -1)], yard: [...at(1.5, 3
 const GREY = [0x8b8f94, 0x84888e, 0x7d8188, 0x90949a], DARK = 0x666a70, SLATE = 0x464c56, TIMBER = 0x4a3826, TIMBER_D = 0x33271b, IRON = 0x2c2e33, CRIMSON = 0x8c1d19, GILT = 0xb38d30, STRAW = 0xb59a52;
 
 let base = GRISE.level;
-function build(g, zone) {
+function* build(g, zone) {
   const M = new Mesher(3484), R = rng('dw-grise'), out = { fires: [], spots: [], chests: [], smokes: [] };
   base = GRISE.level;
   const yaw = GRISE.yaw, pick = () => GREY[Math.floor(R() * GREY.length)];
@@ -471,13 +471,13 @@ export function porteGrise(def) {
     const h = raw0(x, z, far); if (Math.abs(x - GRISE.x) > 150 || Math.abs(z - GRISE.z) > 150) return h;
     const k = smooth(GRISE.ease, 0, outside(x, z)); return k > 0 ? h + (GRISE.level - h) * k : h;
   };
-  def.build = (g, zone) => {
-    const out = build0(g, zone) || {}, mine = build(g, zone);
+  def.build = function* (g, zone) {
+    const out = yield* build0(g, zone); yield; const mine = yield* build(g, zone);
     for (const k of ['chests', 'spots', 'fires', 'smokes']) out[k] = [...(out[k] || []), ...mine[k]];
     return out;
   };
-  def.paint = (g, T) => {
-    paint0(g, T);
+  def.paint = function* (g, T) {
+    yield* paint0(g, T); yield;
     const P = (lx, lz) => { const [x, z] = at(lx, lz); return { x, z }; };
     T.stroke([P(-WALL.pale, 0), P(WALL.pale, 0)], 9, '#003800', 2);                    // nothing grows against the wall
     { const [x, z] = at(0, 31); T.disc(x, z, 31, '#006000', 4); }                      // the yard, its grass kept short and thin

@@ -67,11 +67,11 @@ let tick = null;
 export const DRAPER = rowOf(H, {
   id: 'coast-draper', name: 'The Draper’s', within: 'Within the draper’s on the Avenue', y: H.F, stand: [1.75, 2.9, 0.2], leave: [4.94, 3.2], light: LIGHT,
   roof: () => F3 - 0.13, step: 'step_wood', plan: [planOf(H, -hx, -hz, hx, G0)],
-  build(g, zone) {
+  *build(g, zone) {
     const K = new Port(zone, H, 3736, 'sun'); K.paint = 0x6c8590; K.sash = 0xb9b09a;
-    K.shell({ hx, hz, front0: G0, top: F3, ink: (side, k) => [k === 0 ? A.cream : k === 1 ? 0xd9c8ae : C.lime, SURF.plaster], out: (side) => ({ out: side === 'F_' ? 27 : 16, low: 0 }), mode: (side, o, i) => (o.shop ? 'glass' : ['open', 'open', 'half', 'open', 'low'][(i + o.k) % 5]) });
-    shop(K); gallery(K); drying(K); shelter({ id: 'coast-draper', zone: 'coast-draper', kind: 'slate', x: 0, z: 0, yaw: H.yaw, hx, hz, top: H.E, rise: 0, floor: F2 });
-    const [bx, bz] = spot(H, 4.6, -5.85), out = K.close(g, 'coast-draper', { sky: 2.4 }); tick = out.tick;
+    K.shell({ hx, hz, front0: G0, top: F3, ink: (side, k) => [k === 0 ? A.cream : k === 1 ? 0xd9c8ae : C.lime, SURF.plaster], out: (side) => ({ out: side === 'F_' ? 27 : 16, low: 0 }), mode: (side, o, i) => (o.shop ? 'glass' : ['open', 'open', 'half', 'open', 'low'][(i + o.k) % 5]) }); yield;
+    shop(K); yield; gallery(K); yield; drying(K); yield; shelter({ id: 'coast-draper', zone: 'coast-draper', kind: 'slate', x: 0, z: 0, yaw: H.yaw, hx, hz, top: H.E, rise: 0, floor: F2 });
+    const [bx, bz] = spot(H, 4.6, -5.85), out = K.close(g, 'coast-draper', { sky: 2.4 }); yield; tick = out.tick;
     return { ...out, chests: [{ id: 'coast-draper:drying', x: bx, z: bz, yaw: H.yaw - Math.PI / 2 + Math.PI, y: F2, reach: 1 }] };
   },
   tick: (p, dt) => tick && tick(p, dt),

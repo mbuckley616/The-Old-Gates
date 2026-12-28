@@ -18,7 +18,7 @@ const P = PADDOCK;
 export const paddockClear = (x, z) => { const dx = x - P.x, dz = z - P.z; return Math.abs(dx) > 70 || Math.abs(dz) > 50 ? 1 : smooth(0, 9, Math.max(Math.abs(dx + 9) - P.hx - 11, Math.abs(dz) - P.hz - 3)); };
 const rowAt = (i) => [P.x + P.row, P.z + (i - 4) * P.pitch];
 
-function build(g, zone) {
+function* build(g, zone) {
   const M = new Mesher(3485), R = rng('paddock'), WOOD = 0x6f5a42, WOOD2 = 0x5e4a36, GREY = 0x857a6a;
   M.at(0, 0, 0, 0);
   /* a run of fence from a to b: posts a stride apart, two rails between them, each rail a board that follows the ground */
@@ -52,16 +52,16 @@ function build(g, zone) {
   g.add(M.mesh('deepwood:paddock'));
   // ---- the three who live here: one at the grass, one that walks the fence, one that comes to see who it is
   const keep = { box: [P.x, P.z, P.hx, P.hz, 0] }, add = (o) => { const h = Horses.add({ zone: 'deepwood', ...o }); g.add(h.root); return h; };
-  const three = [add({ id: 'paddock:0', keep, x: P.x + 5, z: P.z - 3, yaw: 2.2, coat: 'chestnut', habit: 'graze' }), add({ id: 'paddock:1', keep, x: P.x + 14, z: P.z - 9, yaw: 1.5, coat: 'grey', habit: 'fence' }), add({ id: 'paddock:2', keep, x: P.x - 9, z: P.z + 2, yaw: 0.4, coat: 'bay', habit: 'curious' })];
+  yield; const three = [add({ id: 'paddock:0', keep, x: P.x + 5, z: P.z - 3, yaw: 2.2, coat: 'chestnut', habit: 'graze' }), ((yield), add({ id: 'paddock:1', keep, x: P.x + 14, z: P.z - 9, yaw: 1.5, coat: 'grey', habit: 'fence' })), ((yield), add({ id: 'paddock:2', keep, x: P.x - 9, z: P.z + 2, yaw: 0.4, coat: 'bay', habit: 'curious' }))];
   /* and the nine at the rail, saddled, each in a standing of its own, a little turned so that each shows its side */
-  const row = COAT_IDS.map((c, i) => { const [x, z] = rowAt(i), yaw = -Math.PI / 2 - 0.5; return add({ id: 'paddock:row:' + i, keep: { box: [x, z, 0.5, 0.5, yaw] }, x, z, yaw, coat: c, tack: true, when: () => !!flag('horse-row') }); });
+  const row = []; for (const [i, c] of COAT_IDS.entries()) { yield; const [x, z] = rowAt(i), yaw = -Math.PI / 2 - 0.5; row.push(add({ id: 'paddock:row:' + i, keep: { box: [x, z, 0.5, 0.5, yaw] }, x, z, yaw, coat: c, tack: true, when: () => !!flag('horse-row') })); }
   return { three, row };
 }
 
 /* the Deepwood's definition, with the paddock in it (world/deepwood.js calls this once) */
 export function paddock(def) {
   const build0 = def.build, forest0 = def.forest, swept0 = def.flora && def.flora.swept;
-  def.build = (g, zone) => { const out = build0(g, zone) || {}; out.paddock = build(g, zone); return out; };
+  def.build = function* (g, zone) { const out = yield* build0(g, zone); yield; out.paddock = yield* build(g, zone); return out; };
   def.forest = (x, z, h) => forest0(x, z, h) * paddockClear(x, z);
   /* and no lone tree or bush in it: to what scatters them it is the middle of somewhere lived in (render/flora.js, `town`) */
   if (def.flora) { const town0 = def.flora.town; def.flora.town = (x, z) => (Math.abs(x - P.x + 9) < P.hx + 16 && Math.abs(z - P.z) < P.hz + 7 ? 0 : town0 ? town0(x, z) : 1e9); }

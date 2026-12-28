@@ -272,10 +272,10 @@ export const PLAN = {
    `packs` (as `PACKS`, world/layout.js) and `life` (a function that answers the region's table for render/life.js; one row has it) */
 export const PARTS = [];
 export const part = (p) => { if (!PARTS.includes(p)) PARTS.push(p); return p; };
-function build(g, zone) {
+function* build(g, zone) {
   const made = {};
-  for (const p of PARTS.slice().sort((a, b) => a.order - b.order)) if (p.build) made[p.id] = p.build(g, zone) || null;   /* the city's pieces, in the paper's order */
-  layFooting(g, zone);   /* and their paving is what one stands on (Session 3668) */
+  for (const p of PARTS.slice().sort((a, b) => a.order - b.order)) if (p.build) { yield; made[p.id] = p.build(g, zone) || null; }   /* the city's pieces, in the paper's order */
+  yield; layFooting(g, zone);   /* and their paving is what one stands on (Session 3668) */
   /* what the game takes from a region's build (game/play.js, `take`): the pieces' chests, spots and herbs, all in one */
   for (const key of ['chests', 'spots', 'herbs']) made[key] = Object.values(made).flatMap((m) => (m && Array.isArray(m[key]) ? m[key] : []));
   return made;
@@ -304,7 +304,7 @@ export const IRONHAVEN = {
      (world/regions.js, `shut`): the wind at the edge blows there as anywhere. The north road is no way at all: nothing
      lies beyond it yet */
   origin: ORIGIN, ways: [{ id: 'grise', to: 'deepwood', edge: 's', at: -320, half: 100, get shut() { return !(G.act && G.act.road()); } }, { id: 'royale', to: 'coast', edge: 'e', at: -150, half: 100, shut: true } /* La Route Royale, to the Gilded Coast (world/coast.js; Session 3697): shut on both sides */],
-  id: 'ironhaven', name: 'The Ferrous Reach' /* the canon's name for the country; Ironhaven is its city */, build, get foes() { return PARTS.flatMap((p) => p.foes || []); },
+  id: 'ironhaven', lumps: true /* `nearing`, world/regions.js */, name: 'The Ferrous Reach' /* the canon's name for the country; Ironhaven is its city */, build, get foes() { return PARTS.flatMap((p) => p.foes || []); },
   /* what a piece can have made before the city is built: generators, a millisecond to a step (world/regions.js, `landAhead`; Session 3587) */
   begin: lakeRows,   /* what its `raw` works out the first time it is asked (world/land.js, `fields`) */
   get early() { return PARTS.flatMap((p) => p.early || []); }, get packs() { return PARTS.flatMap((p) => p.packs || []); }, life: () => { const p = PARTS.find((q) => q.life); return p ? p.life() : null; }, raw, unlaid: true, river: null, roads: ROADS, fields: [], places: { arrive: { x: -280, z: 900 } /* where one with no place of their own stands (game/play.js) */, brow: { x: BROW.x, z: BROW.z }, square: { x: 0, z: -340 }, lake: { x: 80, z: 140 } },

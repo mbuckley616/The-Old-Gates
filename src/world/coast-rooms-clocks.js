@@ -107,11 +107,11 @@ let tick = null;
 export const CLOCKS = rowOf(H, {
   id: 'coast-clocks', name: 'The Clock Mender’s', within: 'Within the clock mender’s behind the choir', y: H.F - 0.07, stand: [-1.55, 1.75, -0.35], leave: [-2.23, 2.65], light: LIGHT,
   roof: (x, z) => up(spot(H, x, z)[1]), step: 'step_wood', plan: [planOf(H, -hx, -hz, hx, hz)],
-  build(g, zone) {
+  *build(g, zone) {
     const K = new Port(zone, H, 37343, 'sun'); K.paint = PLUM; K.sash = 0x6b5560; DIALS = [];
     K.shell({ hx, hz, ink: (side, k) => [k === 0 ? 0xc2b79c : k === 1 ? 0xcfc2a2 : 0xc9b794, SURF.plaster], out: (side, o) => (o.k === 2 ? { roofs: true, low: F2 + 0.7 } : { out: 8, low: 0 }), skip: (side, o) => (side === 'L' && !o.k && Math.abs(o.u) < 1) || (side === 'B' && Math.abs(o.u) < 1.3), mode: (side, o) => (o.shop ? 'glass' : ['half', 'open', 'low'][(o.i + o.k) % 3]) });
-    shop(K); bench(K); works(K); shelter({ id: 'coast-clocks', zone: 'coast-clocks', kind: 'slate', x: 0, z: 0, yaw: H.yaw, hx, hz, top: E, rise: H.top - E, ridge: 'x', floor: F2 });
-    const going = new Going(g), [bx, bz] = spot(H, 0, -2.78), out = K.close(g, 'coast-clocks', { sky: 2.3, tick: (p, dt) => going.tick(p.pos, dt) }); tick = out.tick;
+    shop(K); yield; bench(K); yield; works(K); shelter({ id: 'coast-clocks', zone: 'coast-clocks', kind: 'slate', x: 0, z: 0, yaw: H.yaw, hx, hz, top: E, rise: H.top - E, ridge: 'x', floor: F2 }); yield;
+    const going = new Going(g), [bx, bz] = spot(H, 0, -2.78), out = K.close(g, 'coast-clocks', { sky: 2.3, tick: (p, dt) => going.tick(p.pos, dt) }); yield; tick = out.tick;
     return { ...out, chests: [{ id: 'coast-clocks:case', x: bx, z: bz, yaw: H.yaw + Math.PI, y: 0, reach: 1, small: true }] };
   },
   tick: (p, dt) => tick && tick(p, dt), outside: (g, zone) => { outdoors(H, zone, 94, (K) => sideDoor(K, H, 'L', SIDE, { ink: PLUM, over: true, base: -0.5 }), g, 'coast:rooms-city:clocks-door'); },

@@ -18,10 +18,10 @@ const SIDE = [-11, -14.7].flatMap((z) => [span(z, 0.5, 1.75, 4.35), span(z, 0.7,
 const BACK = [-12, -8, -4, 4, 8, 12].map((x) => span(x, 0.7, 8.25, 12.35));
 const STONE = 0x5a5c61, STONE2 = 0x4c4e54, TRIM = 0x74757a, IRON = W.iron, STEEL = W.steel;
 
-function build(g, zone) {
+function* build(g, zone) {
   const K = new Kit(zone, 3570), { M } = K;
   K.lit([{ x: 0, y: 1.6, z: -18.8, r: 7 }, { x: 0, y: 5, z: -17, r: 4 }, { x: -11.5, y: 2.8, z: -13.5, r: 2.6 }, { x: 11.5, y: 2.8, z: -13.5, r: 2.6 }, { x: -6, y: 5, z: -13.6, r: 4.4 }, { x: 6, y: 5, z: -13.6, r: 4.4 }, { x: -6, y: 3, z: -8.2, r: 2.6 }, { x: 5, y: 3, z: -8.2, r: 2.6 }, { x: 12.9, y: 2.6, z: -8, r: 2.2 }], 0.5);
-  shell(K); forge(K); arms(K); floor(K); solids(K);
+  shell(K); yield; forge(K); yield; arms(K); yield; floor(K); yield; solids(K);
   return K.done(g, 'iron-smithy');
 }
 

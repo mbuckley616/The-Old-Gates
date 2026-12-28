@@ -93,12 +93,12 @@ let tick = null;
 export const BIRDS = rowOf(H, {
   id: 'coast-birds', name: 'The Bird Seller’s', within: 'Within the bird seller’s at the head of the quay steps', y: H.F - 0.07, stand: [1.95, 2.0, 0.35], leave: [2.28, 2.85], light: LIGHT,
   roof: (x, z) => up(spot(H, x, z)[0]), step: 'step_wood', plan: [planOf(H, -hx, -hz, hx, hz)],
-  build(g, zone) {
+  *build(g, zone) {
     const K = new Port(zone, H, 37342, 'sun'); K.paint = GREEN; K.sash = 0x8fa588;
-    K.shell({ hx, hz, ink: (side, k) => [k ? 0xddd0ad : 0xcfd0a8, SURF.plaster], out: (side, o) => (o.k === 2 ? { roofs: true, low: F2 + 0.7 } : { out: side === 'L' ? 14 : 8, low: side === 'L' ? -1.5 : 0 }), skip: (side, o) => side === 'B' && !o.k, mode: (side, o) => (o.shop ? 'glass' : o.k ? 'open' : 'bars') });
-    shop(K); aviary(K); shelter({ id: 'coast-birds', zone: 'coast-birds', kind: 'slate', x: 0, z: 0, yaw: H.yaw, hx, hz, top: E, rise: H.top - E, ridge: 'z', floor: F1 });
-    const loose = new Loose(SIT.map(([x, y, z]) => { const [a, c] = spot(H, x, z); return [a, y, c]; }), 15); for (const m of loose.all) g.add(m); loose.tick({ x: 99, y: 0, z: 99 }, 0.01);
-    const [bx, bz] = spot(H, 2.6, 2.35), out = K.close(g, 'coast-birds', { sky: 2.5, tick: (p, dt) => loose.tick(p.pos, dt) }); tick = out.tick;
+    K.shell({ hx, hz, ink: (side, k) => [k ? 0xddd0ad : 0xcfd0a8, SURF.plaster], out: (side, o) => (o.k === 2 ? { roofs: true, low: F2 + 0.7 } : { out: side === 'L' ? 14 : 8, low: side === 'L' ? -1.5 : 0 }), skip: (side, o) => side === 'B' && !o.k, mode: (side, o) => (o.shop ? 'glass' : o.k ? 'open' : 'bars') }); yield;
+    shop(K); yield; aviary(K); yield; shelter({ id: 'coast-birds', zone: 'coast-birds', kind: 'slate', x: 0, z: 0, yaw: H.yaw, hx, hz, top: E, rise: H.top - E, ridge: 'z', floor: F1 });
+    const loose = new Loose(SIT.map(([x, y, z]) => { const [a, c] = spot(H, x, z); return [a, y, c]; }), 15); for (const m of loose.all) g.add(m); loose.tick({ x: 99, y: 0, z: 99 }, 0.01); yield;
+    const [bx, bz] = spot(H, 2.6, 2.35), out = K.close(g, 'coast-birds', { sky: 2.5, tick: (p, dt) => loose.tick(p.pos, dt) }); yield; tick = out.tick;
     return { ...out, chests: [{ id: 'coast-birds:gallery', x: bx, z: bz, yaw: H.yaw + Math.PI / 2, y: F2, reach: 1, small: true }] };
   },
   tick: (p, dt) => tick && tick(p, dt), outside: (g, zone) => { outdoors(H, zone, 95, (K) => sideDoor(K, H, 'L', SIDE, { ink: GREEN, base: -0.7 }), g, 'coast:rooms-city:birds-door'); },

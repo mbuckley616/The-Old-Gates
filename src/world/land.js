@@ -404,6 +404,7 @@ function* maskRows(c) {
   };
   const disc = (x, z, r, col, blur) => cut(X(x) - r, Z(z) - r, X(x) + r, Z(z) + r, blur * 4 + 4, () => { g.filter = `blur(${blur}px)`; g.fillStyle = col; g.beginPath(); g.arc(X(x), Z(z), r, 0, 7); g.fill(); });
   const w = R.paint(g, { X, Z, stroke, disc, cut }); if (w && w.next) for (const _ of w) { g.getImageData(0, 0, 1, 1); yield; }
+  g.getImageData(0, 0, 1, 1); yield;   /* (what was asked for is drawn as a pixel of it is read) */
   g.filter = 'none'; g.globalCompositeOperation = 'source-over';
   return g.getImageData(0, 0, MASK_N, MASK_N);
 }

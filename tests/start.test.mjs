@@ -38,6 +38,11 @@ try {
   const far = await page.evaluate(() => { G.testing = true; const ok = G.jump('ironhaven-kingsway'); G.run(5, 1 / 30); return { ok, zone: G.zone, errs: G.errs }; });
   t.check('Ironhaven’s files come by themselves once the title is up', far.ok && far.zone === 'ironhaven' && !far.errs.length, `${early.n} jump-ins, then all; ${far.errs.join(' | ').slice(0, 300)}`);
   /* and refused: the vale is played without them, and one who asks for the city is told, and not left in the dark */
+  /* begun in the wood, where the vale is not built: its land is made as one comes to the pass, and it must be raised all the same on going through before that is done (Session 3880) */
+  await page.goto(game.url + '?jump=deepwood'); await page.waitForFunction(() => window.G && G.started, null, { timeout: 90000 });
+  const east = await page.evaluate(async () => { G.manual = G.testing = G.noDraw = true; const { nearing } = await import('/src/world/regions.js'), { showZone } = await import('/src/game/play.js'), o = { built: !!G.built, to: nearing(G.player.pos.x, G.player.pos.z) }; let n = 0; const go = G.crossing.ahead; G.crossing.ahead = function (...a) { n++; return go.apply(this, a); };
+    G.run(6, 1 / 60); o.begun = n; o.half = !(G.crossing.work && G.crossing.work.done); let t = performance.now(); try { showZone('vale'); o.ms = Math.round(performance.now() - t); G.run(3, 1 / 60); } catch (e) { o.threw = String(e); } o.raised = !!G.built; o.zone = G.zone; o.errs = G.errs.slice(); return o; });
+  t.check('a game begun in the Deepwood goes east into a vale that was only begun: it is built, and nothing is thrown', !east.built && east.to === 'vale' && east.begun > 0 && east.half && east.raised && east.zone === 'vale' && !east.threw && !east.errs.length, JSON.stringify(east));
   await page.route('**/ironhaven-all.js', (q) => q.abort()); await page.goto(game.url + '?far=late'); await title(); await page.waitForFunction(() => G.jumps.length, null, { timeout: 60000 });
   const none = await page.evaluate(async () => {
     G.noDraw = true; G.testing = true; const told = () => !!document.getElementById('lost'); G.jump('forge'); G.run(30, 1 / 30); const out = { zone: G.zone, before: told() };

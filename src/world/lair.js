@@ -90,7 +90,7 @@ function stoneSolid(zone, vs, x, y, z) {
   zone.floor(x, z, r * 1.5, r * 1.5, 0, (lx, lz) => { const t = top.get(Math.round(lx / N) + ',' + Math.round(lz / N)); return t > mid - 0.2 ? t : y - 9; }, true);
 }
 /* drawn into `g` and made solid in `zone`; `boulder` is the Deepwood's own; its fire and its smoke go into the region's */
-export function buildLair(g, zone, boulder, fires, smokes) {
+export function* buildLair(g, zone, boulder, fires, smokes) {
   const C = LAIR, L0 = C.level, H = heightAt, M = new Mesher(3436), R = rng('troll-lair');
   const P = (s, y, v) => [C.x - s, y, C.z + v], gy = (s, v) => H(C.x - s, C.z + v);
   const def = region(), natural = (s, v) => { off = true; const h = def.raw(C.x - s, C.z + v); off = false; return h; };
@@ -148,7 +148,7 @@ export function buildLair(g, zone, boulder, fires, smokes) {
     for (let j = 0; j < A; j++) { M.ink(WALL, SURF.plaster, 0.04); const a = IN[n - 1][j], b = IN[n - 1][j + 1]; face(a, b, back, back, mid(s - 1), true, [kb * tone(a), kb * tone(b), kb * 0.85, kb * 0.85]); }
     face(IN[n - 1][A], IN[n - 1][0], back, back, mid(s - 1), true, [kb * 0.7, kb * 0.7, kb * 0.8, kb * 0.8]); }
 
-  // ---- the spur: how high the rock stands over a place of the plan (null where there is none)
+  yield; // ---- the spur: how high the rock stands over a place of the plan (null where there is none)
   const TOP = { crown: 0 }, thick = (x, z) => C.thick + 1.6 * nz(x, 0, z, 0.12, 7) + 0.5 * nz(x, 0, z, 0.5, 8);   /* the rock outside the walls: its edge wanders */
   const topAt = (s, v) => {
     if (s < 0) return null;
@@ -209,7 +209,7 @@ export function buildLair(g, zone, boulder, fires, smokes) {
       M.ink(DAMP[0], SURF.plaster, 0.04); M.quad(q(a0, y0), q(a1, y0), q(a1, y1), q(a0, y1), 0.5, 0.5, 1.2, 1.2); M.quad(q(a0, y0), q(a0, y1), q(a1, y1), q(a1, y0), 0.5, 1.2, 1.2, 0.5);
       /* a collar of rock under the skin about it, so that its edge is the shaft's and not the skin's own corners */
       M.ink(WALL, SURF.plaster, 0.04); face(q(a0, y0), q(a1, y0), q(a1, y0 + 0.25, hr + 1.6), q(a0, y0 + 0.25, hr + 1.6), P(hs, L0, hv), true, [0.6, 0.6, 0.55, 0.55]); } }
-  // ---- the face at the mouth's plane: from the ground, or from the mouth's own arch, up to the crest, leaning out as
+  yield; // ---- the face at the mouth's plane: from the ground, or from the mouth's own arch, up to the crest, leaning out as
   // it rises; its underside over the mouth is the overhang, and is in its own shadow
   { const NU = 8, col = (i) => { const c = VS[i], top = G0[0][i], foot = c.j !== undefined ? m0[c.j] : P(0, gy(0, c.v) - 0.6, c.v), o = [];
       const ty = top.y === null ? foot[1] : Math.max(top.y, foot[1]), b = brow(c.v);
@@ -221,7 +221,7 @@ export function buildLair(g, zone, boulder, fires, smokes) {
         const sh = (p, und, uu) => tone(p) * (und ? 0.5 + 0.5 * Math.min(1, uu / NU * 2) : 0.82 + 0.18 * (uu / NU));
         M.ink(DARK[0], SURF.plaster, 0.04); face(a, b, c, d, [a[0] + 40, a[1] - 4, a[2]], true, [sh(a, CO[i].under, u), sh(b, CO[i + 1].under, u), sh(c, CO[i + 1].under, u + 1), sh(d, CO[i].under, u + 1)]); } } }
 
-  // ---- the floor: a skin of trodden earth on the land, out under the walls' feet and on under the back
+  yield; // ---- the floor: a skin of trodden earth on the land, out under the walls' feet and on under the back
   { const FL = [0x4f4233], ft = (p) => 0.85 + 0.3 * nz(p[0], 0, p[2], 0.35, 71) + 0.12 * nz(p[0], 0, p[2], 1.6, 73), SF = [-0.6, ...SS, END + 1.2], wf = (s) => half(Math.min(Math.max(s, 0), LAST)) * 1.12 + 0.4;
     for (let i = 0; i < SF.length - 1; i++) {
       const s0 = SF[i], s1 = SF[i + 1], ki = day(s0) * 1.25, kj = day(s1) * 1.25, m = Math.max(4, Math.ceil(Math.max(wf(s0), wf(s1)) * 2 / 1.6));
@@ -232,7 +232,7 @@ export function buildLair(g, zone, boulder, fires, smokes) {
       }
     } }
 
-  // ---- what stops a body, from the plan, in rows half a metre deep: rock where the spur stands and the cave is not; a
+  yield; // ---- what stops a body, from the plan, in rows half a metre deep: rock where the spur stands and the cave is not; a
   // roof over the cave, as low as its arch at each place but never at a head; and the brow before the mouth
   /* the rows lap by `LAP`: a roof is asked with a strict less-than, and one who stood exactly on the line between two rows
      went up between them */
@@ -280,7 +280,7 @@ export function buildLair(g, zone, boulder, fires, smokes) {
       zone.floor(C.x - sc, C.z, hx, hz, 0, (lx, lz) => { if (!tops.has(key(sc - lx, lz))) return -1e9; const t = sheet(sc - lx, lz); return t === null ? -1e9 : t; }, true); }
   }
 
-  // ---- what tells you from the wood that something big lives here
+  yield; // ---- what tells you from the wood that something big lives here
   const BONE = 0xd8d0bc, bone = (x, z, l, k = 1, r = 0.045) => { M.ink(BONE, SURF.plain, 0.1).log(x, H(x, z) + r + 0.03, z, r, l, 5, R.range(0, 3.14)); };
   const ribs = (x, z, yaw, sc = 1, k = 1) => { M.at(x, H(x, z), z, yaw).ink(BONE, 0, 0.08);
     M.box(0, 0.12 * sc, 0, 0.06 * sc, 0.06 * sc, 0.8 * sc, 0, 0.8 * k);
