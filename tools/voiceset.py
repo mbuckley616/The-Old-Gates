@@ -81,6 +81,7 @@ TAKES = {
         'roar': [[one(ANTUM % 'bear_01', rate=0.72), one(ANTUM % 'lion_bellow', rate=0.8, gain=0.8)],
                  [one(ANTUM % 'bear_02', rate=0.68), one(ANTUM % 'lion_bellow', rate=0.72, gain=0.8)]],
         'growl': [[one(BEAST % 'Growl 1', 0.13, 1.7, 0.92)], [one(BEAST % 'Growl 2', 0.11, 1.7, 0.95)]],
+        'huff': [[one(BEAST % 'Voice 1', rate=0.9)], [one(BEAST % 'Voice 2', rate=0.9)]],
         'groan': [[one(ANTUM % 'bear_01', rate=0.55), one(BEAST % 'Growl 2', 0.6, 2.6, 0.85, 0.6)],
                   [one(ANTUM % 'bear_02', rate=0.52), one(BEAST % 'Growl 1', 0.6, 2.6, 0.85, 0.6)]],
     }),
