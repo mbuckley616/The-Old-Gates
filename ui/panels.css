@@ -317,6 +317,8 @@
 .pn-who{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pn-who .pn-meta{font-size:1em}
 .pn-shop .pn-h2{margin-top:0}
+.pn-pays{flex:none;margin:.1em 0 .45em;font:italic 1em/1.25 var(--fell);color:#2f6b2f}
+.pn-pays[hidden]{display:none}
 /* what a thing does is written under its name and wraps: on one line beside the name it was cut off with an ellipsis,
    468 px of words in 286 at 960 by 600 (the critic, 10 and 11 Dec 2026). The card is as tall as its longest case, three
    lines of it and three of the thing's own line, so that it does not move as the choice does */
@@ -332,7 +334,7 @@
    for 9.2em) on every thing's account: beside a picture the mace's words, the fullest, need the line. */
 .pn-card.has-thing{grid-template-rows:auto minmax(0,1fr) auto}
 .pn-card.has-thing .pn-cardhead{grid-column:1}
-.pn-card.has-thing .pn-desc{grid-column:1;grid-row:2/4}
+.pn-card.has-thing .pn-desc{grid-column:1;grid-row:2/4;align-self:start}.pn-card.has-thing:not(.pn-storecard) .pn-desc{-webkit-line-clamp:4}   /* (stretched to its two rows it showed a line past the one it was cut at; Session 3959) */
 .pn-card.has-thing .pn-btn{grid-column:2;grid-row:3}
 .pn-thing{grid-column:2;grid-row:1/3;position:relative;min-width:6.5em;min-height:0;pointer-events:none}
 .pn-thing canvas{position:absolute;left:0;top:0;width:100%;height:100%}
@@ -571,7 +573,7 @@
   .pn-figure canvas,.pn-with>.pn-thing canvas{left:0;width:100%}
   .pn-card.has-thing,.pn-storecard.has-thing{height:19em;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) 7em auto;gap:.2em 0}
   .pn-card.has-thing .pn-cardhead,.pn-card.has-thing .pn-desc,.pn-card.has-thing .pn-thing,.pn-card.has-thing .pn-btn,.pn-card.has-thing .pn-storeacts{grid-column:1}
-  .pn-card.has-thing .pn-desc{grid-row:2;-webkit-line-clamp:5}
+  .pn-card.has-thing .pn-desc{grid-row:2;-webkit-line-clamp:5}.pn-card.has-thing:not(.pn-storecard) .pn-desc{-webkit-line-clamp:5}
   .pn-card.has-thing .pn-thing{grid-row:3;min-width:0}
   .pn-card.has-thing .pn-btn,.pn-card.has-thing .pn-storeacts{grid-row:4;justify-self:end}
 }

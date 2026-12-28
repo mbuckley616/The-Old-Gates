@@ -10,7 +10,7 @@ import { G } from './ctx.js';
 import { ITEMS, S, price, setFlag } from './state.js';
 import { SHOPS } from './quests.js';
 import { addSellers } from './sellers.js';
-import { fetches, left, sold as soldThere, wants } from './wares.js';
+import { fetches, left, sold as soldThere, WARES, wants } from './wares.js';
 import { rng } from '../core/util.js';
 
 /* where a way takes her (world/seaships-course.js, `PTS`), and what is wanted there */
@@ -46,9 +46,11 @@ export const Trader = {
   /* what she has aboard to sell she does not want more of */
   wants(id) { const h = this.hold; return !!h && !h.sells.includes(id) && wants('sea:' + h.to, id) ? left('sea:' + h.to, id) : 0; },
   gives(id) { const p = price(id, true), h = this.hold; if (this.wants(id)) return Math.max(p, fetches('sea:' + h.to, id)); if (!h || !SCARCE[h.to].ids.includes(id)) return p; const v = ITEMS[id].value; return Math.max(p, Math.min(floor(v) - 1, Math.round(v * PAYS))); },
+  /* all that she gives a better price for */
+  pays() { const h = this.hold; return h ? [...Object.keys(WARES).filter((k) => this.wants(k)), ...SCARCE[h.to].ids.filter((k) => !h.sells.includes(k))] : []; },
   bought(id) { const h = this.hold; if (h && id === h.rare) { setFlag('sea:sold:' + this.q); this.gone = true; h.sells = h.sells.filter((k) => k !== id); const l = SHOPS[ID[this.at ? this.at.people : 'aurenne']]; l.splice(l.indexOf(id), 1); } },
 };
-const row = (id, people) => ({ id, name: 'Trader', title: '', sells: HOLD[people].own.slice() /* (until a ship's own hold is laid in it: no shop is ever empty) */, gives: (k) => Trader.gives(k), bought: (k) => Trader.bought(k), wants: (k) => Trader.wants(k), sold: (k) => { if (Trader.wants(k)) soldThere('sea:' + Trader.hold.to, k); } }), _p = { x: 0, y: 0, z: 0 };
+const row = (id, people) => ({ id, name: 'Trader', title: '', sells: HOLD[people].own.slice() /* (until a ship's own hold is laid in it: no shop is ever empty) */, gives: (k) => Trader.gives(k), bought: (k) => Trader.bought(k), wants: (k) => Trader.wants(k), pays: () => Trader.pays(), sold: (k) => { if (Trader.wants(k)) soldThere('sea:' + Trader.hold.to, k); } }), _p = { x: 0, y: 0, z: 0 };
 addSellers('sea', [row('sea-aurenne', 'aurenne'), row('sea-gate', 'gate')], (add) => {
   const b = Trader.at; if (!b || G.zone !== 'sea' || G.player.deck !== b.deck || !b.master) return; Trader.stock(b.q); const m = b.master; _p.x = m.wx; _p.y = m.wy; _p.z = m.wz; add(ID[b.people], _p, 3.4);
 });
