@@ -14,7 +14,7 @@ import { aimFrom, markFrom } from '../actors/sightline.js';
 import { Talk, SPELLS, setStage, stage, wireQuests } from './quests.js';
 import { strike } from './combat.js';
 import { HELD } from './moves.js';
-import { Shots } from './shots.js';
+import { Shots, STRAIGHT } from './shots.js';
 import { Save } from './save.js';
 import { spawnFoes } from '../actors/foes.js';
 import { asleep, abedLabel, knock } from '../actors/folk-day.js';   /* one who is abed, at their door (Session 3588) */
@@ -32,7 +32,7 @@ import { Shelter } from '../world/shelter.js';   /* under a roof the rain is hea
 import { galeHeard } from '../world/gatewind.js';   /* the wind in the Old Gate's hall (Session 3490) */
 import { underAt } from '../world/under.js';   /* places under rock, for the ear (Session 3404) */
 import { KINDS, buildChest } from '../world/chests.js';
-import { fillChest, chestKind, holdTreasure, treasureLeft } from './loot.js';
+import { fillChest, chestKind, holdTreasure, treasureLeft, holdsNow } from './loot.js';
 import { FARMSTEAD } from '../world/farmstead.js';
 import { REDMOUTH } from '../world/redmouth.js';   /* the hamlet's name (Session 3486) */
 import { warMood } from './war.js';
@@ -85,7 +85,7 @@ export { chestKind };
 /* the wind at a region's edge: how hard it blows where the player stands, and the line it is given (a draft: his to word) */
 const WIND = { x: 0, z: 0 }, EDGE_LINE = 'The wind turns you back.', TIDE_LINE = 'The tide sets in here. It always has.'; let edge = 0, edgeSaid = false;
 function addChest(d) {
-  d.tier = tierAt(d.zone, d.x, d.z); Object.assign(d, holdTreasure(d)); /* a treasure of its own (game/loot.js, `TREASURE`; Session 3859) */ if (!d.loot && !d.gold) Object.assign(d, fillChest(d, !!(d.lock || LOCKS[d.id])));   /* one its place wrote no fill for is filled by the rule, from its tier and its `reach` (game/loot.js; Session 3396) */
+  d.tier = tierAt(d.zone, d.x, d.z); Object.assign(d, holdTreasure(d)); /* a treasure of its own (game/loot.js, `TREASURE`; Session 3859) */ if (!d.loot && !d.gold) Object.assign(d, fillChest(d, !!(d.lock || LOCKS[d.id])), { ruled: true } /* its gear goes by your level as it is opened (Session 3950) */);   /* one its place wrote no fill for is filled by the rule, from its tier and its `reach` (game/loot.js; Session 3396) */
   const y = (d.y ?? Zones[d.zone].groundAt(d.x, d.z, 1e9)) + (d.up || 0), g = new THREE.Group(), sc = d.small ? 0.66 : 1; g.position.set(d.x, y, d.z); g.rotation.y = d.yaw; g.scale.setScalar(sc);   /* `y`: the floor it stands on, for one with a roof over it (without it a chest goes on the topmost thing there: the palace's stood on its lantern's roof; Session 3732); `up`: it stands on something; `small`: a box, not a chest */
   /* which of the four chests it is (world/chests.js): by the best of what it holds, or as its place says (`kind`) */
   d.kind = d.kind || chestKind(d); const [body, lid] = buildChest(d.kind); g.add(body, lid);
@@ -140,7 +140,7 @@ function openChest(c) {
   G.fx.burst(_a.set(c.def.x, c.group.position.y + 0.4 * (c.def.small ? 0.66 : 1), c.def.z), TIER[KINDS.indexOf(c.def.kind)].c, 14 + 8 * KINDS.indexOf(c.def.kind), 2.2, 0.06);
   /* what it holds is thrown out before it as the lid comes up, and lies there to be walked to (game/drops.js) */
   const sc = c.def.small ? 0.66 : 1, y = c.group.position.y;
-  Drops.spill('chest:' + d.id + (late ? ':treasure' : ''), c.def.x, y, c.def.z, c.zone, { loot: late ? [[d.treasure, 1]] : d.loot, gold: late ? 0 : d.gold, yaw: c.def.yaw, up: 0.5 * sc, wait: 0.3 }); G.emit('save');
+  Drops.spill('chest:' + d.id + (late ? ':treasure' : ''), c.def.x, y, c.def.z, c.zone, { loot: late ? [[d.treasure, 1]] : holdsNow(d), gold: late ? 0 : d.gold, yaw: c.def.yaw, up: 0.5 * sc, wait: 0.3 }); G.emit('save');
 }
 const STOREY = 2;                                      /* and a person or their door, who may stand on a step or a bank and never on another floor: m */
 export const CHEST_REACH = 1.6;                        /* how far over or under your feet a chest's foot may be, and still be opened: m. A first guess */
@@ -347,7 +347,7 @@ export function restNow(where) {
   const p = G.player;
   p.hp = p.hpMax; p.stam = p.stamMax; p.mp = p.mpMax; p.flasks = p.flaskMax; p.post = 0; p.mend = null; p.boosts = null; /* (what the flask holds is filled by its own row of `G.restOptions` as each rest begins: game/brew.js, Session 3458) */ S.w.restAt = where;
   cure();   /* a rest ends poison (game/state.js; Session 3449) */
-  if (/^act-/.test(G.jumped || '') || where === 'sea-light' || where === 'sea-ice' || where === 'ship' /* the bed below in her (Session 3861) */ /* (and a bed out at sea is woken in, not the link begun again; Session 3814) */ || where === FIRST.id /* and in the crypt, whose links show just that (Session 3785) */) again = null;   /* the first act gone on with from one of its links: once you have rested, a death wakes you there and does not begin the link again (Session 3761) */
+  if (/^act-/.test(G.jumped || '') || where === 'sea-light' || where === 'sea-ice' || where === 'sea-orla' || where === 'ship' /* the bed below in her (Session 3861) */ /* (and a bed out at sea is woken in, not the link begun again; Session 3814) */ || where === FIRST.id /* and in the crypt, whose links show just that (Session 3785) */) again = null;   /* the first act gone on with from one of its links: once you have rested, a death wakes you there and does not begin the link again (Session 3761) */
   setWait(null);   /* and whoever was told to wait somewhere is with you again (Session 3769) */
   spawnFoes(); syncProps(); say('bell'); if (G.crossing) G.crossing.fetch();
 }
@@ -510,19 +510,19 @@ export const Play = {
       if (d.word) {
         /* a held cast (1.7) is paid for as it leaves, and every one leaves the staff's head or the wand's tip as the word cut there:
            straight, at its own pace. A gathered one is a burst from a staff and one heavy bolt from a wand */
-        const w = carved(), cost = p.castCost(d), head = new V3(), heavy = !!d.burst || !!d.heavy; if (!w || p.mp < cost) { say('deny'); return; }
+        const w = carved(), cost = p.castCost(d), head = new V3(), byHand = !a.aim || a.aim.dead || !!G.lock && G.lock.part === 'head' /* pointed, or locked on a head: what a headshot is earned by (game/headshots.js; Session 3956) */, heavy = !!d.burst || !!d.heavy; if (!w || p.mp < cost) { say('deny'); return; }
         if (cost) { p.mp -= cost; p.mpT = G.t; } if (!p.anim.blade(_a, head)) p.anim.hand(1, head);
         if (!a.aim || a.aim.dead) aimFrom(p, head, to); else markFrom(p, head, a.aim, to);
         const wide = d.burst && d.burst * (p.casts.wide || 1);   /* (a school widens what the staff in the hand would burst) */
-        Shots.loose(p, head, Shots.aim(head, to, d.speed * (p.casts.far || 1), new V3(), 0), { name: d.name, shot: true, dart: true, word: true, skill: 'arcana', dmg: d.dmg, post: d.post, stop: heavy ? 0.08 : 0.05, crit: d.crit, big: !!d.crit || (!!d.big && k > 0.8), burst: wide, heavy: !!d.heavy, color: w.color, ...(G.schools ? G.schools.cast({ ...d, burst: wide }, heavy) : null) }, a.charge);
+        Shots.loose(p, head, Shots.aim(head, to, d.speed * (p.casts.far || 1), new V3(), 0), { name: d.name, shot: true, byHand, dart: true, word: true, skill: 'arcana', dmg: d.dmg, post: d.post, stop: heavy ? 0.08 : 0.05, crit: d.crit, big: !!d.crit || (!!d.big && k > 0.8), burst: wide, heavy: !!d.heavy, color: w.color, ...(G.schools ? G.schools.cast({ ...d, burst: wide }, heavy) : null) }, a.charge);
         say(heavy ? 'spell_cast' : 'dart', p.pos, heavy ? 0.5 + k * 0.4 : 0.8); return;
       }
       if (!take('arrow', 1)) return; const from = p.anim.hand(-1, new V3()), v = d.speed + ((d.full || d.speed) - d.speed) * k, vel = new V3();
-      /* a shot you point leaves on the line you point it on, from the bow to what the mark is on, with nothing added: it
-         falls as it flies, and over a long way the mark is held high. One the game points (at a foe locked, or a snap at the
-         nearest before you) is an archer's, at the middle of the body and allowing for the fall */
-      if (!a.aim || a.aim.dead) vel.copy(aimFrom(p, from, to)).sub(from).setLength(v); else Shots.aim(from, markFrom(p, from, a.aim, to), v, vel);
-      Shots.loose(p, from, vel, { name: d.name, shot: true, skill: 'bow', dmg: d.dmg, post: d.post, stop: 0.05, crit: d.crit, big: d.big || k > 0.8, ...(G.schools ? G.schools.arrow(d, k) : null), ...(G.treasures ? G.treasures.arrow() : null) }, a.charge);
+      /* a shot you point, tapped or drawn, leaves on the line you point it on, from the bow to what the mark is on, with nothing added: it
+         goes straight for `STRAIGHT` metres, falls from there, and over a long way the mark is held high. One the game points (at a foe locked, and at nothing else:
+         a tapped shot was pulled to the nearest before you until Session 3956) is an archer's, at the middle of the body and allowing for the fall */
+      const own = !a.aim || a.aim.dead; if (own) vel.copy(aimFrom(p, from, to)).sub(from).setLength(v); else Shots.aim(from, markFrom(p, from, a.aim, to), v, vel);
+      Shots.loose(p, from, vel, { name: d.name, shot: true, byHand: own || !!G.lock && G.lock.part === 'head', straight: own ? STRAIGHT : 0, skill: 'bow', dmg: d.dmg, post: d.post, stop: 0.05, crit: d.crit, big: d.big || k > 0.8, ...(G.schools ? G.schools.arrow(d, k) : null), ...(G.treasures ? G.treasures.arrow() : null) }, a.charge);
       say('bow_loose', p.pos, 0.6 + k * 0.4);
     });
     G.on('death', (o) => Shots.back(o));

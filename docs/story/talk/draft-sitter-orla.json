@@ -1,6 +1,6 @@
 {
  "name": "Orla, out at sea",
- "title": "Draft, 27 Dec, five lines changed on the 28th. A tall rock far out at sea, before the one church tower a drowned town has left, and on it a house roofed with a ship turned over. You have come in your own ship. One pot, one chair. She has waited thirty years for the stone on top of it to wake. After you have been to the bottom of the Vault, it will wake for you.",
+ "title": "Draft, 27 Dec, five lines changed on the 28th. A tall rock far out at sea, before the one church tower a drowned town has left, and on it a house roofed with a ship turned over. You have come in your own ship. One pot, one chair. She has waited thirty years for the stone on top of it to wake. After you have been to the bottom of the Vault, it will wake for you. And on the evening of the 28th (Session 3944): the bunk is offered, two short sentences of hers and one answer.",
  "kind": "draft",
  "order": 121,
  "build": "",
@@ -258,7 +258,9 @@
      "text": "Thirty years at the thaw. Everybody pulls that face. Have some soup, it helps with the face.\n\nIt was a tent, the first winter. Down by the water. You only do that once."
     }
    ],
-   "does": [],
+   "does": [
+    "Orla’s Soup is put in your pack, once a day"
+   ],
    "opts": [
     {
      "label": "Wen says there’s a room for you.",
@@ -746,7 +748,7 @@
    "say": [
     {
      "when": "New",
-     "text": "That’s a good ship. There’s nowhere to lie her over there, it’s all rocks at the foot. Leave her here and swim it, by day. There are drowned men in there, and they’re worse after dark. They’ll still get up for a bell, that lot.\n\nYou can’t have the boat."
+     "text": "That’s a good ship. There’s nowhere to lie her over there, it’s all rocks at the foot. Leave her here and swim it, by day. There are drowned men in there, and they’re worse after dark. They’ll still get up for a bell, that lot.\n\nYou can’t have the boat. You can have the bunk. I sleep in the chair, in case."
     }
    ],
    "does": [],
@@ -756,6 +758,15 @@
      "to": "boat",
      "when": "",
      "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll take the bunk.",
+     "to": null,
+     "when": "",
+     "does": [
+      "you lie down in her bunk, and it is yours to sleep in from now on"
+     ],
      "act": false
     },
     {
@@ -796,7 +807,9 @@
      "text": "You can try it again. I’d give it a year."
     }
    ],
-   "does": [],
+   "does": [
+    "Orla’s Soup is put in your pack, once a day"
+   ],
    "opts": [
     {
      "label": "Wen says there’s a room for you.",
@@ -862,7 +875,9 @@
      "text": "Cold? Join the queue."
     }
    ],
-   "does": [],
+   "does": [
+    "Orla’s Soup is put in your pack, once a day"
+   ],
    "opts": [
     {
      "label": "Who else is in it?",
@@ -980,7 +995,8 @@
     }
    ],
    "does": [
-    "The place she named is marked on your map, if she named one"
+    "The place she named is marked on your map, if she named one",
+    "Orla’s Soup is put in your pack, once a day"
    ],
    "opts": [
     {
@@ -1236,7 +1252,9 @@
      "text": "That’s yours, for when it wakes. You’ll want to be sat down."
     }
    ],
-   "does": [],
+   "does": [
+    "Orla’s Soup is put in your pack, once a day"
+   ],
    "opts": [
     {
      "label": "I’ve onions.",
@@ -1391,7 +1409,9 @@
      "text": "Don’t lean on the boat, it’s wet. I do it every year. I want it ready."
     }
    ],
-   "does": [],
+   "does": [
+    "Orla’s Soup is put in your pack, once a day"
+   ],
    "opts": [
     {
      "label": "I’ve onions.",

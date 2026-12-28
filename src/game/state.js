@@ -3,9 +3,12 @@
 import { G, say } from './ctx.js';
 import { handOf } from './moves.js';
 import { PER_LEVEL, ORDER, blank, placed, attrK, gives, spendOf } from './attrs.js';
+import { METAL_ITEMS } from './metals.js';   /* bronze, mithril, orichalcum, and what iron and steel wanted (Session 3950) */
 
 export const ITEMS = {
-  rusty_sword: { name: 'Rusty Sword', type: 'weapon', mesh: 'rustsword', skill: 'blade', dmg: 13, value: 6, desc: 'A crypt blade, pitted to the fuller. It will cut, if you insist.' },
+  ...METAL_ITEMS,
+  /* what a new game begins with is of the first metal, and worse than any bronze one finds. Its id is the old one, for the saves that hold it (Session 3950) */
+  rusty_sword: { name: 'Old Bronze Sword', type: 'weapon', mesh: 'oldbronzesword', skill: 'blade', dmg: 13, value: 6, desc: 'A crypt blade, gone green and pitted to the fuller. It will cut, if you insist.' },
   iron_sword: { name: 'Iron Sword', type: 'weapon', mesh: 'ironsword', skill: 'blade', dmg: 17, value: 60, desc: 'Bram’s work. Plain, true, and heavier toward the point than it looks.' },
   steel_sword: { name: 'Steel Longsword', type: 'weapon', mesh: 'steelsword', skill: 'blade', dmg: 21, value: 180, desc: 'Ironhaven steel, drawn long. The reach is worth the weight.' },
   iron_dagger: { name: 'Iron Dagger', type: 'weapon', mesh: 'dagger', hand: 'dagger', skill: 'blade', dmg: 17, value: 40, desc: 'A hand and a half of Bram’s iron, ground on both edges. It asks you to stand closer than you would like.' },
@@ -150,6 +153,8 @@ export const ITEMS = {
   blue_glass: { name: 'Aurennais Glass', type: 'misc', value: 42, desc: 'A small footed cup, blue as deep water. Hold it up and the light comes through it in rings.' },
   indigo: { name: 'Cake of Indigo', type: 'misc', value: 26, desc: 'Pressed hard and stamped with a maker’s mark. It will do forty coats, and your hands.' },
   glazed_tile: { name: 'Glazed Tile', type: 'misc', value: 14, desc: 'White, with a blue star. One of a wall of them, somewhere.' },
+  /* what Orla ladles out, one bowl a day (Session 3944; world/orla.js). `warm`: for so many seconds after it the sea takes less of you (actors/player.js, game/diving.js) */
+  orla_soup: { name: 'Orla’s Soup', type: 'food', heal: 45, warm: 240, rare: 1, value: 4, desc: 'Kale, limpets, and something that was once a carrot. It has been on the fire for thirty years, and it is still hot.' },
   honey: { name: 'Crock of Honey', type: 'food', heal: 24, value: 9, desc: 'Heather honey from the Gatelands’ hives, dark, with wax on the top of it.' },
   fleece: { name: 'Fleece', type: 'misc', value: 12, desc: 'A whole one, washed and rolled. It is heavier than it looks.' },
   raw_amber: { name: 'Raw Amber', type: 'misc', value: 38, desc: 'As the sea left it on a beach of the Mark: a dull crust, and a fire inside.' },
@@ -214,7 +219,7 @@ export const SKILLS = {
      What it does is `HIDE`, below; what raises it is `CREEP` (actors/foes.js) and a blow from hiding (game/quests.js) */
   sneak: { name: 'Sneak', desc: 'Raised by moving unseen close to those who would know you, and by a blow from hiding. Each level shortens how far you are seen crouched.', perks: [] },
   armour: { name: 'Armour', desc: 'Raised by blows taken in what you wear. Each level adds to what it stops on you.', perks: [] },
-  arcana: { name: 'Arcana', desc: 'Raised by speaking the old words and having them answer.', perks: [[25, 'Thrift', 'The old words cost a fifth less.'], [50, 'Clear Voice', 'They answer a quarter more strongly.'], [75, 'Deep Well', 'Twenty more magicka.'], [100, 'Fluent', 'Magicka returns twice as fast.']] },
+  arcana: { name: 'Arcana', desc: 'Raised by speaking the old words and having them answer. What a great gate gave you grows with it.', perks: [[25, 'Thrift', 'The old words cost a fifth less.'], [50, 'Clear Voice', 'They answer a quarter more strongly.'], [75, 'Deep Well', 'Twenty more magicka.'], [100, 'Fluent', 'Magicka returns twice as fast.']] },
   /* the eleventh (Session 3461; his word of 24 Dec 2026: "alchemy level thresholds should allow you to combine more and
      more effects ... 50, add a second effect; 75, a third, 100, 4 effects"; game/brew.js). The perks' names are drafts */
   alchemy: { name: 'Alchemy', desc: 'Raised by brewing effects into your flask, by drinking them, and a little by picking herbs. Brewed at most rests and drunk in most fights, it rises about as fast as a weapon’s skill. Each level adds a little to what a drink heals.', perks: [[50, 'Second Measure', 'Your flask takes a second effect.'], [75, 'Third Measure', 'Your flask takes a third effect.'], [100, 'Fourth Measure', 'Your flask takes a fourth effect.']] },
@@ -315,7 +320,7 @@ const fresh = (make = {}) => {
          left you: `{ k: 'bed' | 'seat', until }`, `until` in hours of the world's clock (RESTED, below; Session 3459) */
       found: {}, rested: null,
       /* the moves you have earned, each a school and an action ('uisce:sprint'), and which answers each action (game/earned.js, `earnMove`, `setMove`; Session 3809) */
-      moves: [], moveOn: {}, casts: {} /* what each great gate gave to cast, by its school, and how: 'mend' or 'take' (game/gatecast.js; Session 3912) */,
+      moves: [], moveOn: {}, casts: {} /* what each great gate gave to cast, by its school, and how: 'mend' or 'take' (game/gatecast.js; Session 3912) */, waits: {} /* and the seconds until each may be cast again, by the spell (Session 3933) */,
       /* the place you asked the way to, until you come to it: { town, place } (world/ways.js), or null (game/askway.js; Session 3787) */
       asked: null,
       lockKnown: 0,   /* (`knowLock`, below; Session 3857) */
@@ -411,7 +416,7 @@ export function take(id, n = 1) {
      0 common   what anyone has: food, herbs, hides, arrows, worn-out arms
      1 fine     good work: iron, hide, wool
      2 rare     the best that can be bought, and what is found and never sold: steel, the Crown's, deerhide, a cloak that holds a charge; and what a dangerous creature leaves that may be met again
-     3 prized   there is one: a treasure, a named weapon, what a great enemy leaves
+     3 prized   there is one: a treasure, a named weapon, what a great enemy leaves; and the two metals nobody sells, mithril and orichalcum (Session 3950)
    A row of ITEMS says its own with `rare`; without one it goes by what it is worth (20, 130), and worth alone never makes a thing prized.
    `light` is its colour as it goes into bloom, `ink` on paper, `pale` on the dark of a note: one hue in three places. In the lists each step has a mark of
    its own shape too, for an eye that does not tell the hues apart (ui/panels.css, .pn-rk) */
@@ -519,7 +524,7 @@ export function refill(n = 1) { const p = G.player, k = p ? Math.min(n, p.flaskM
    own rule (`G.enemyNear`, game/play.js) */
 export function cannot(id) {
   const it = ITEMS[id], p = G.player; if (!it || !p) return null;
-  if (it.type === 'food' && it.heal) return p.hp >= p.hpMax ? 'You are not hurt.' : p.mend ? 'You are still mending from the last meal.' : null;
+  if (it.type === 'food' && it.heal) return p.hp >= p.hpMax && !it.warm ? 'You are not hurt.' : p.mend ? 'You are still mending from the last meal.' : null;
   return null;
 }
 export function useItem(id) {
@@ -527,6 +532,7 @@ export function useItem(id) {
   if (it.type === 'potion' || it.type === 'food') {
     const why = cannot(id); if (why) { G.emit('note', why); say('deny'); return false; }
     /* food begins to mend; nothing here gives health at once */
+    if (it.warm) p.warm = it.warm;
     if (it.heal) p.mend = { left: it.heal, rate: it.heal / MEND.secs, at: p.hp };
     if (it.stam) p.stam = Math.min(p.stamMax, p.stam + it.stam);
     if (!it.heal && !it.stam) return false;   /* an ingredient: nothing to drink (Session 3458) */

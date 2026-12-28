@@ -112,7 +112,7 @@ try {
     /* the pack by its own button, and its leaves by left and right */
     tap(SEL); out.pack = G.Panels.current; tap(RIGHT); out.leaf = G.Panels.current; tap(LEFT); out.leafBack = G.Panels.current; tap(B); out.closed = G.Panels.current === null;
     /* what a page says of the controls follows what was last used (his A of 15 Dec 2026): the pause's list is the pad's
-       sixteen rows (fifteen before Sneak had one, Session 3259) after a pad's button and the keys' after a key or the mouse, and so are the two lines that name a key,
+       twenty rows (the spell chosen and the page of powers since Session 3933) after a pad's button and the keys' after a key or the mouse, and so are the two lines that name a key,
        and the flask's mark and the word of power's line (his "Yes, Y and LT" of 15 Dec 2026) */
     const St = await import('/src/game/state.js'), was = St.S.c.points, word = St.S.c.spell; St.S.c.spell = 'slan';
     const marks = () => H.flasks.innerHTML.slice(0, 8) + ' ' + H.spell.textContent.split(' ')[0];
@@ -129,7 +129,7 @@ try {
     padp.spoke === 'bram' && padp.writing && padp.written && padp.first === 0 && padp.last && padp.left && padp.afterTalk < 1 && padp.keys
     && padp.pause === 'pause:Resume' && padp.down === 'Settings' && padp.settings === 'settings' && padp.row === 'Effects' && padp.less === 0.1 && padp.held === '0.05,true,true' && padp.restored
     && padp.back === 'pause' && padp.shut && padp.afterB === '0:move' && padp.resumed && padp.afterA < 1 && padp.pack === 'inventory' && padp.leaf === 'character' && padp.leafBack === 'inventory' && padp.closed
-    && padp.arrows && padp.foot && padp.owed === 'true 1 false true' && padp.byPad === 'true 18 Left stick Menu' && padp.padSays === '<b>X</b> (View)' && padp.byKey === 'false 18 W A S D Esc' && padp.keySays === '<b>E</b> (K)' && padp.padMarks === '<b>Y</b> LT' && padp.keyMarks === '<b>R</b> F' && padp.byMouse && padp.errs.length === 0, JSON.stringify(padp));
+    && padp.arrows && padp.foot && padp.owed === 'true 1 false true' && padp.byPad === 'true 20 Left stick Menu' && padp.padSays === '<b>X</b> (View)' && padp.byKey === 'false 20 W A S D Esc' && padp.keySays === '<b>E</b> (K)' && padp.padMarks === '<b>Y</b> LT' && padp.keyMarks === '<b>R</b> F' && padp.byMouse && padp.errs.length === 0, JSON.stringify(padp));
 
   // the pack's row for a weapon's kind of harm and the mace's line (his A of 11 Dec 2026), and the shop's card, where the line of what a thing does was cut off at this size (the critic, 10 and 11 Dec)
   const told = await page.evaluate(async () => {
@@ -148,13 +148,15 @@ try {
     rows('torch').pop().click(); G.run(2, 1 / 60); out.torch = btn().textContent.trim() + ', ' + await press() + ', ' + await press();
     out.dmg = dmg.join(', '); St.S.c.equip.shield = offWas; St.S.c.equip.weapon = wasW; if (!hadTorch) St.take('torch', 1); if (!hadRusty) St.take('rusty_sword', 1); St.recalc(true);
     G.Panels.close(); G.run(2, 1 / 60); for (const id of lent) St.take(id, 1);
-    G.Panels.open('shop', 'bram'); G.run(2, 1 / 60);
+    /* he shows nobody a metal before the level at which it is found, and all he has to one who is past it (Session 3950) */
+    const lv = St.S.c.level, shelf = (n) => { St.S.c.level = n; G.Panels.open('shop', 'bram'); G.run(2, 1 / 60); return [...document.querySelectorAll('.pn-shop .pn-list')[0].querySelectorAll('.pn-row')].map((e) => e.dataset.id); };
+    const low = shelf(1), mid = shelf(4), up = shelf(5); out.shelf = !low.some((id) => /^(iron|steel)_/.test(id)) && low.includes('bronze_sword') && mid.includes('iron_shield') && !mid.includes('steel_sword') && up.length === SHOPS.bram.length;
     out.cut = SHOPS.bram.filter((id) => { const r = rows(id)[0]; if (!r) return true; r.click(); G.run(2, 1 / 60); const c = document.querySelector('.pn-card:not(.is-idle)'), m = c && c.querySelector('.pn-meta'), d = c && c.querySelector('.pn-desc');
       return !m || m.scrollWidth > m.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1 || d.scrollHeight > d.clientHeight + 1; }).join() || 'none';
-    G.Panels.close(); G.run(2, 1 / 60); out.shut = !G.Panels.current; out.errs = G.errs.slice(); return out;
+    St.S.c.level = lv; G.Panels.close(); G.run(2, 1 / 60); out.shut = !G.Panels.current; out.errs = G.errs.slice(); return out;
   });
-  t.check('the pack says what kind of harm a weapon does, a mace and the hammer handle as the axe’s line says, the button under a weapon’s rows is not hidden, a weapon is measured against the one in the hand only where the two harm alike, a torch in the hand offers to be put away, and nothing of what a thing does is cut off in the shop’s card',
-    told.harm === 'an edge, a point (a dagger), an edge (an axe or a mace), weight (an axe or a mace), weight (an axe or a mace), the word' && told.under === 'none' && told.dmg === '17(+4), 17(+4), 16(+3), 15, 9, 15' && told.torch === 'Equip, Unequip (held), Equip (away)' && told.cut === 'none' && told.shut && told.errs.length === 0, JSON.stringify(told));
+  t.check('the pack says what kind of harm a weapon does, a mace and the hammer handle as the axe’s line says, the button under a weapon’s rows is not hidden, a weapon is measured against the one in the hand only where the two harm alike, a torch in the hand offers to be put away, nothing of what a thing does is cut off in the shop’s card, and a smith shows iron from the second level and steel from the fifth',
+    told.harm === 'an edge, a point (a dagger), an edge (an axe or a mace), weight (an axe or a mace), weight (an axe or a mace), the word' && told.under === 'none' && told.dmg === '17(+4), 17(+4), 16(+3), 15, 9, 15' && told.torch === 'Equip, Unequip (held), Equip (away)' && told.cut === 'none' && told.shelf && told.shut && told.errs.length === 0, JSON.stringify(told));
 
   // armour worn on the head, the hands and the legs (backlog 1.12; his two As of 11 Dec 2026: the seven pieces as picked, and
   // "Heavy costs stamina; the roll itself stays"). What each stops is a first guess: the sums here are those guesses
@@ -231,6 +233,7 @@ try {
     const row = (sd, id) => [...document.querySelectorAll('.pn-shop .pn-list')[sd].querySelectorAll('.pn-row')].find((e) => e.dataset.id === id);
     const see = (sd, id) => { row(sd, id).click(); G.run(2, 1 / 60); const f = G.Panels.thing, c = document.querySelector('.pn-card:not(.is-idle)'), th = document.querySelector('.pn-shop .pn-thing');
       return [f.kind || 'none', f.on ? (f.leans ? 'leans' : 'upright') : 'off', th && th.offsetParent ? (c.contains(th) ? (c.closest('.pn-l') ? 'left' : 'right') : 'astray') : 'nowhere'].join(' '); };
+    const lv = St.S.c.level; St.S.c.level = 5;   /* (all he has: Session 3950) */
     G.Panels.open('shop', 'bram'); G.run(2, 1 / 60);
     /* his list is longer than its page: it is marked at the foot while more lies below, and at the head once it is scrolled */
     const L0 = document.querySelectorAll('.pn-shop .pn-list')[0], fold = () => ['above', 'below'].filter((k) => L0.classList.contains('is-' + k)).join('+') || 'whole';
@@ -252,7 +255,7 @@ try {
     const low = (id) => { const m = wornPiece({ ...G.player.base, ...St.ITEMS[id].look }, St.ITEMS[id].type); m.geometry.computeBoundingBox(); const y = m.geometry.boundingBox.min.y; m.geometry.dispose(); return +y.toFixed(2); };
     out.hand = low('iron_gauntlets'); out.foot = low('leather_greaves');
     G.Panels.close(); G.run(2, 1 / 60); out.off = G.Panels.thing.on;
-    if (lent) St.take('old_staff', 1); out.same = St.S.c.gold === gold && JSON.stringify(St.S.c.inv) === inv; out.errs = G.errs.slice(); return out;
+    St.S.c.level = lv; if (lent) St.take('old_staff', 1); out.same = St.S.c.gold === gold && JSON.stringify(St.S.c.inv) === inv; out.errs = G.errs.slice(); return out;
   });
   t.check('the shop’s card shows the chosen thing by itself: a sword and a bow lying along the card, a shield upright, the torch, and a thing of yours on your own page; a hat, a jerkin, gauntlets and greaves as things that lie on a counter (Session 3622); every worn thing has a piece off a body too, for the ground, the gauntlets with the hand in them and the greaves with the foot; arrows and a loaf are shown too (Session 3622); no card is cut; it is drawn on the page; nothing is bought or sold by it; it goes when the shop shuts; his list, longer than its page, is marked at the foot and then at the head',
     alone.fold === 'below,above,below' && alone.sword === 'ironsword leans left' && alone.bow === 'huntbow leans left' && alone.arrows === 'arrows leans left' && alone.hat === 'kettle_hat upright left' && alone.mine === 'staff leans right' && alone.shield === 'shield upright left' && alone.torch === 'torch leans left' && alone.bread === 'bread upright left' &&
@@ -327,6 +330,16 @@ try {
   });
   t.check('an arrow loosed is a blow where it lands, and is spent; pointed by hand it leaves on its line, a full draw far faster than a snap; a tapped shot is made at a walk', bow.row === 'bow' && bow.guard === 0.4 && bow.move === 'snap' && bow.hurt && bow.left === 1 && bow.inBody === 1
     && bow.learned && bow.none && bow.back === 'steel' && bow.fast > bow.snap * 1.6 && Math.abs(bow.rise) < 0.02 && bow.walked === 'snap' && bow.pace > 1.5 && bow.pace < 3, JSON.stringify(bow));
+  /* his notes of 28 Dec 2026 (Session 3956): a tapped shot with no lock goes where the view points, past an enemy who stands beside the line; and one in the head, pointed by hand, does more */
+  const top = await page.evaluate(async () => {
+    const St = await import('/src/game/state.js'), { Shots } = await import('/src/game/shots.js'), V = THREE.Vector3, p = G.player, f = G.foes.find((x) => x.id === 'road:0'), was = G.S.c.equip.weapon, up = f.update, hp = f.hp, max = f.hpMax, out = {};
+    f.update = () => {}; f.mode = 'move'; f.act = null; f.block = false; f.vel.set(0, 0, 0); const y = p.yawTo(f); G.go(f.pos.x + Math.sin(y) * 10, f.pos.z + Math.cos(y) * 10, y); St.equip('hunting_bow'); St.give('arrow', 2, true); p.target = null; G.cam.yaw = p.yawTo(f) + 0.16; G.cam.pitch = 0.05; G.run(20, 1 / 60);
+    G.tap('attack'); let n = 0; while (!Shots.flying.length && n++ < 60) G.run(1, 1 / 60); const s = Shots.flying[0], d = G.camera.getWorldDirection(new V()); let off = s ? Math.atan2(-s.v.x, -s.v.z) - Math.atan2(-d.x, -d.z) : 9; off = Math.abs(Math.atan2(Math.sin(off), Math.cos(off))); out.off = +off.toFixed(3); out.dot = G.hud.dot.classList.contains('on'); Shots.clear();
+    f.rig.root.updateMatrixWorld(true); const at = (q) => { f.hp = f.hpMax = 1e6; f.headT = -9; const v = new V().subVectors(q, p.pos).setY(0).normalize().multiplyScalar(50); Shots.loose(p, q.clone().addScaledVector(v, -0.08), v, { name: 'draw', shot: true, byHand: true, skill: 'bow', dmg: 1, post: 0 }, 1); for (let i = 0; i < 20 && f.hp === 1e6; i++) Shots.update(1 / 60); Shots.clear(); return [+(1e6 - f.hp).toFixed(1), f.headT > 0]; };
+    const h = f.headPos(new V()); out.head = at(h); out.body = at(new V(f.pos.x, f.pos.y + 0.45, f.pos.z));
+    f.hp = hp; f.hpMax = max; f.update = up; St.take('arrow', St.count('arrow')); St.equip(was); p.act = null; p.mode = 'move'; G.run(5, 1 / 60); return out;
+  });
+  t.check('a bow with no lock shoots where the view points, and a shot in the head, pointed by hand, does more than one in the body', top.off < 0.06 && top.dot && top.head[1] && !top.body[1] && top.head[0] > top.body[0] * 1.25, JSON.stringify(top));
 
   // the staff (1.7): a dart is a blow where it lands and is paid in magicka (7 since Session 3329; it was 5), which comes back in seconds with a staff in
   // the hand; and a ward meets a blow for magicka and nothing else

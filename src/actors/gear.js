@@ -13,17 +13,18 @@ const ASH = 0x8a6a42, ASH_OIL = 0x5e452c, WALNUT = 0x3e2a1a, HIDE = 0x2a1c12, OX
 
 /* what the shapes are made with: triangles gathered as they come, each turned to face away from a point inside the part */
 class Shape {
-  constructor() { this.pos = []; this.col = []; }
+  constructor(tone) { this.pos = []; this.col = []; this.tone = tone; }   /* `tone`: another metal's colours for a shape's own (Session 3950) */
+  hue(hex) { return new THREE.Color(this.tone && this.tone[hex] !== undefined ? this.tone[hex] : hex); }
   tri(a, b, c, hex, from) {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     if (nx * nx + ny * ny + nz * nz < 1e-16) return;
     const out = nx * ((a[0] + b[0] + c[0]) / 3 - from[0]) + ny * ((a[1] + b[1] + c[1]) / 3 - from[1]) + nz * ((a[2] + b[2] + c[2]) / 3 - from[2]);
-    this.pos.push(...a, ...(out < 0 ? c : b), ...(out < 0 ? b : c)); const q = new THREE.Color(hex); for (let i = 0; i < 3; i++) this.col.push(q.r, q.g, q.b);
+    this.pos.push(...a, ...(out < 0 ? c : b), ...(out < 0 ? b : c)); const q = this.hue(hex); for (let i = 0; i < 3; i++) this.col.push(q.r, q.g, q.b);
   }
   quad(a, b, c, d, hex, from) { this.tri(a, b, c, hex, from); this.tri(a, c, d, hex, from); }
   // one of three's own shapes, in one colour
-  add(g, hex) { const q = new THREE.Color(hex), s = g.index ? g.toNonIndexed() : g, p = s.attributes.position; for (let i = 0; i < p.count; i++) { this.pos.push(p.getX(i), p.getY(i), p.getZ(i)); this.col.push(q.r, q.g, q.b); } return this; }
+  add(g, hex) { const q = this.hue(hex), s = g.index ? g.toNonIndexed() : g, p = s.attributes.position; for (let i = 0; i < p.count; i++) { this.pos.push(p.getX(i), p.getY(i), p.getZ(i)); this.col.push(q.r, q.g, q.b); } return this; }
   box(w, h, d, x, y, z, hex) { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return this.add(g, hex); }
   // a bar along Z through [z, half its breadth, half its height] stations, `n`-sided and shut at both ends
   bar(rows, hex, n = 6, x = 0, y = 0) {
@@ -283,7 +284,7 @@ export const HELD = {   /* (exported for what is hung in it later: actors/treasu
   steelmace(M) {
     M.bar([[0.08, 0.013], [-0.4, 0.0135], [-0.56, 0.018]], STEEL_DARK, 8); grip(M, -0.08, 0.07, 0.0165, OXHIDE, GILT); M.bar([[0.115, 0.012], [0.098, 0.027], [0.075, 0.02]], STEEL, 8); M.bar([[-0.09, 0.024], [-0.105, 0.024]], GILT, 8);
     M.bar([[-0.545, 0.022], [-0.565, 0.03], [-0.585, 0.022]], GILT, 8); M.bar([[-0.57, 0.024], [-0.74, 0.024], [-0.765, 0.016], [-0.81, 0.002]], STEEL_DARK, 8);
-    const F = new Shape(); F.plate([[0.01, -0.575], [0.01, -0.745], [0.06, -0.725], [0.106, -0.655], [0.05, -0.6]], [0.045, -0.663], 0.0075, STEEL, STEEL_EDGE, 0.7);
+    const F = new Shape(M.tone); F.plate([[0.01, -0.575], [0.01, -0.745], [0.06, -0.725], [0.106, -0.655], [0.05, -0.6]], [0.045, -0.663], 0.0075, STEEL, STEEL_EDGE, 0.7);
     for (let i = 0; i < 7; i++) { const g = F.geometry(); g.rotateZ(i * Math.PI * 2 / 7); M.add(g, STEEL); for (let j = 0; j < F.col.length; j++) M.col[M.col.length - F.col.length + j] = F.col[j]; }
     return { len: 0.74 };
   },
@@ -316,6 +317,55 @@ export const HELD = {   /* (exported for what is hung in it later: actors/treasu
     M.box(0.022, 0.13, 0.03, -0.014, 0, 0, OXHIDE); return { len: 0 };
   },
 };
+/* THE METALS (Session 3950; OG-019's first row): bronze, mithril and orichalcum. Their swords and shields are shapes of their own; every other kind
+   is the iron's or the steel's drawn in the metal's colours, until it has one (docs/design/metals.md lists what is owed). Mithril is steel with blue
+   in it: no part of it is a light */
+const BRONZE = [0x94693c, 0xc09660, 0x5e4428], MITHRIL = [0x84a0c6, 0xd6e4f6, 0x4e6890], ORICH = [0xa25a42, 0xdea486, 0x6a362a], SILVER = 0xc2ccd8, RED = 0x6e2a1e, NAVY = 0x222e48, WINE = 0x4a161c, SUNGOLD = 0xc8a05a;
+const tone = ([m, e, d], gilt, wrap) => ({ [IRON]: m, [IRON_EDGE]: e, [IRON_DARK]: d, [STEEL]: m, [STEEL_EDGE]: e, [STEEL_DARK]: d, 0x868b93: m, 0x2a2219: wrap, [GILT]: gilt, [OXHIDE]: wrap, [HIDE]: wrap });
+const TINTS = { bronze: tone(BRONZE, BRONZE[2], RED), mithril: tone(MITHRIL, SILVER, NAVY), orichalcum: tone(ORICH, SUNGOLD, WINE) };
+/* a cast leaf blade, broad past its middle, with a rib down it and a crescent for a guard */
+function bronzeSword(M, [m, e, d], wrap) {
+  M.blade([[-0.09, 0.027, 0.009], [-0.22, 0.0235, 0.009], [-0.45, 0.031, 0.0085], [-0.62, 0.0365, 0.0075], [-0.76, 0.028, 0.006], [-0.88, 0.0015, 0.001]], m, e, d, -1); M.bar([[-0.09, 0.0125, 0.007], [-0.6, 0.0095, 0.006], [-0.8, 0.002]], d, 6);
+  M.along([[0, -0.066, -0.1, 0.011], [0, -0.034, -0.082, 0.0155], [0, 0, -0.078, 0.017], [0, 0.034, -0.082, 0.0155], [0, 0.066, -0.1, 0.011]], d); grip(M, -0.068, 0.055, 0.015, wrap, d); M.bar([[0.055, 0.014], [0.07, 0.031, 0.034], [0.084, 0.031, 0.034], [0.092, 0.012]], m, 10); return { len: 0.88 };
+}
+Object.assign(HELD, {
+  /* the first sword there is: that one gone green, a bite out of its edge, and rag for a grip */
+  oldbronzesword(M) { const V = [0x7d7a52, 0x9a9466, 0x4c5a48], r = bronzeSword(M, V, 0x4a4034); for (const [z, y] of [[-0.3, 0.012], [-0.52, -0.016], [-0.66, 0.01], [-0.4, -0.008]]) for (const x of [1, -1]) M.box(0.003, 0.016, 0.05, x * 0.0078, y, z, 0x4f7a68); return r; },
+  bronzesword(M) { return bronzeSword(M, BRONZE, RED); },
+  /* narrow and long, its edges in two slow curves, a cut down its middle that light comes through, and wings for a guard */
+  mithrilsword(M) {
+    const [m, e, d] = MITHRIL; M.blade([[-0.1, 0.022, 0.0075], [-0.2, 0.0275, 0.0075], [-0.42, 0.0205, 0.007], [-0.72, 0.0245, 0.0062], [-0.96, 0.016, 0.0048], [-1.12, 0.001, 0.001]], m, e, d, 3);
+    for (const y of [1, -1]) for (const [a, b, r] of [[0.1, -0.2, 0.0085], [0.13, -0.15, 0.0075]]) M.along([[0, 0, -0.09, 0.0125], [0, y * a * 0.62, -0.092, r + 0.002], [0, y * a, (b - 0.09) / 2 - 0.02, r], [0, y * (a - 0.012), b, 0.002]], SILVER);
+    M.ball(0.0165, [0, 0, -0.096], 0x2f5fae); grip(M, -0.075, 0.08, 0.0138, NAVY, SILVER); M.bar([[0.08, 0.0125], [0.1, 0.0215], [0.128, 0.014], [0.152, 0.002]], SILVER, 6); return { len: 1.12 };
+  },
+  /* broad and heavy toward the point, red gold with a bright edge, a guard like a sun coming up and a ring to its pommel */
+  orichalcumsword(M) {
+    const [m, e, d] = ORICH; M.blade([[-0.105, 0.03, 0.0088], [-0.3, 0.0285, 0.0085], [-0.7, 0.0325, 0.0078], [-0.9, 0.0345, 0.0065], [-1.0, 0.024, 0.005], [-1.12, 0.001, 0.001]], m, e, d, 1);
+    M.plate([[0.13, -0.085], [0.085, -0.108], [0.062, -0.15], [0.036, -0.122], [0, -0.185], [-0.036, -0.122], [-0.062, -0.15], [-0.085, -0.108], [-0.13, -0.085], [-0.05, -0.074], [0.05, -0.074]], [0, -0.1], 0.0145, SUNGOLD, 0xe6cc90, 0.72, 0.006);
+    grip(M, -0.074, 0.08, 0.0148, WINE, SUNGOLD); M.bar([[0.08, 0.014], [0.092, 0.021], [0.1, 0.014]], SUNGOLD, 8); M.hoop(0.027, 0.0078, [0, 0, 0.128], 'x', m, 12, 5); M.ball(0.0115, [0, 0, 0.128], SUNGOLD); return { len: 1.12 };
+  },
+  /* round and dished, one sheet of bronze with rings beaten up in it and a broad flat lip */
+  bronzeshield(M) {
+    const [m, e, d] = BRONZE, R = 0.36, rows = circle(R, 1, 14); M.board(rows, 0.085, 0.012, (i, j) => (i % 5 === 2 ? 0x8a6238 : m), 0x5a4128, 10); M.along(rim(rows, 0, 0.026, 0.008), e, true);
+    for (const [r, x, t] of [[0.27, 0.052, 0.009], [0.15, 0.084, 0.009]]) M.hoop(r, t, [x, 0, 0], 'x', d, 28, 5); { const g = new THREE.SphereGeometry(0.075, 12, 7); g.scale(0.7, 1, 1); g.translate(0.082, 0, 0); M.add(g, e); }
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; M.ball(0.0125, [0.026, Math.cos(a) * 0.325, Math.sin(a) * 0.325], d); } M.box(0.022, 0.13, 0.03, -0.014, 0, 0, HIDE); return { len: 0 };
+  },
+  /* a tall leaf of blue steel, two horns at its head and a wing laid each way from its spine */
+  mithrilshield(M) {
+    const [m, e, d] = MITHRIL, rows = [[0.42, 0.1], [0.36, 0.2], [0.24, 0.262], [0.08, 0.275], [-0.08, 0.25], [-0.24, 0.19], [-0.38, 0.105], [-0.52, 0.005]], face = (y, z) => 0.016 + 0.08 * Math.max(0, 1 - (z / 0.3) ** 2);
+    M.board(rows, 0.08, 0.012, (i, j) => (i > 5 ? d : j % 7 === 0 ? 0x7690b6 : m), 0x2a3448, 8); M.along(rim(rows, 0, 0.0145, 0.008), SILVER, true); M.along(rows.map(([y]) => [0.1, y * 0.96, 0, 0.011]), SILVER);
+    for (const s of [1, -1]) { for (const [y0, y1, z1, r] of [[-0.02, 0.3, 0.19, 0.011], [-0.1, 0.17, 0.215, 0.0095], [-0.19, 0.03, 0.2, 0.008]]) M.along([[face(y0, 0.02) + 0.002, y0, s * 0.02, r], [face((y0 + y1) / 2, z1 * 0.7) + 0.004, (y0 + y1) / 2 - 0.03, s * z1 * 0.7, r], [face(y1, z1) + 0.002, y1, s * z1, r * 0.3]], e); M.along([[0.02, 0.4, s * 0.09, 0.013], [0.03, 0.47, s * 0.12, 0.009], [0.02, 0.53, s * 0.105, 0.002]], SILVER); }
+    M.ball(0.032, [0.1, 0.12, 0], 0x2f5fae); M.box(0.022, 0.13, 0.03, -0.014, 0, 0, NAVY); return { len: 0 };
+  },
+  /* round again, as the first was, of red gold: a sun in its middle whose rays run out to the rim */
+  orichalcumshield(M) {
+    const [m, e, d] = ORICH, R = 0.385, rows = circle(R, 1.04, 14); M.board(rows, 0.075, 0.014, (i, j) => (i % 5 === 2 ? 0x96523c : m), 0x3a1a14, 10); M.along(rim(rows, 0, 0.022, 0.01), SUNGOLD, true);
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), l = i % 2 ? 0.2 : 0.31; M.along([[0.086, c * 0.09, s * 0.09, 0.016], [0.076, c * l * 0.62, s * l * 0.6, 0.012], [0.03 + 0.055 * (1 - (l / R) ** 2), c * l, s * l, 0.002]], i % 2 ? d : SUNGOLD); }
+    { const g = new THREE.SphereGeometry(0.092, 14, 8); g.scale(0.62, 1, 1); g.translate(0.07, 0, 0); M.add(g, e); } M.hoop(0.098, 0.0095, [0.084, 0, 0], 'x', SUNGOLD, 24, 5); M.box(0.022, 0.13, 0.03, -0.014, 0, 0, WINE); return { len: 0 };
+  },
+});
+const drawnAs = { axe: 'steelaxe', mace: 'steelmace', dagger: 'steeldagger', great: 'steelgreat', staff: 'steelstaff', wand: 'steelwand', bow: 'warbow' };
+for (const m of ['bronze', 'mithril', 'orichalcum']) for (const k in drawnAs) { if (m === 'bronze' && /staff|wand|bow/.test(k)) continue; const from = m === 'bronze' && k === 'axe' ? 'ironaxe' : drawnAs[k]; HELD[m + k] = (M) => { M.tone = TINTS[m]; return HELD[from](M); }; }
 /* a held thing of this file's: its shape, its reach and what rig.js marks it with (`bow`, `great`, `staff`, `wand`), or
    nothing for a kind that is not here */
 export const GEAR_HELD = Object.keys(HELD);

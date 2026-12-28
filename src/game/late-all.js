@@ -38,6 +38,7 @@ import '../world/roadside-farm.js';
 import '../world/roadside-vale.js';
 import '../world/roadside-wood.js';
 import '../world/roadside-toll.js';   /* the man at the toll, and what he says (Session 3899) */
+import '../world/roadside-count.js';   /* and where he is on another day (Session 3958) */
 import '../world/roadside-purse.js';
 import '../world/roadside-iron.js';
 import '../world/roadside-coast.js';
@@ -65,6 +66,9 @@ import { burnedSounds } from '../core/burnedsounds.js';
 import { diveSounds } from '../core/divesounds.js';
 import { hareSounds } from '../core/haresounds.js';
 import { SEA } from '../world/sea.js';
+import './headshots.js';   /* G.heads */
+import '../fx/head-sounds.js';
+import '../world/headfield.js';
 import { iceboundSounds } from '../actors/icebound-sounds.js';
 import { roadSounds } from '../core/roadsounds.js';
 import { gateCastSounds } from '../core/gatecastsounds.js';
