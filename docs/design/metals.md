@@ -19,7 +19,7 @@ Built in Session 3950. The table is `src/game/metals.js`, the rule is in `src/ga
 | Wand (damage always 15) | the old one | reaches further | gathers faster | both | both, more |
 | Shield lets through | 70% | 65% | 55% | 48% | 42% |
 | Body armour | 19.5% | 25% | 29% | 33.5% | 36% |
-| Helm, gauntlets, greaves | 4.5, 3.5, 4.5 | 6, 5, 6 | 7, 6, 7 | 7, 6, 7 | 8, 7, 8 |
+| Helm, gauntlets, greaves (%) | 4.5, 3.5, 4.5 | 6, 5, 6 | 7, 6, 7 | 7, 6, 7 | 8, 7, 8 |
 | A sword is worth | 32 | 60 | 180 | 460 | 700 |
 | Sold | Bram | Bram, Ironhaven | Bram, Ironhaven | nowhere | nowhere |
 
