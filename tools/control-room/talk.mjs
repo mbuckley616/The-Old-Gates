@@ -162,10 +162,10 @@ async function read() {
       /* the first act's trees (src/game/act-one-talk.js), read with the act begun: whose they are is `ACT` in act-talk.mjs */
       G.noDraw = true; G.jump('act-one'); for (let i = 0; i < 600 && !(G.S.w.flags && G.S.w.flags.act); i++) { G.run(1, 1 / 30); await new Promise((r) => setTimeout(r, 20)); }
       const A = await import('./src/game/act-one-talk.js'), { Steps } = await import('./src/game/act-one.js'), step = new Map(Object.entries(Steps).map(([k, v]) => [v, k]));
-      const run = (v) => (v ? step.has(v) ? `() => Steps.${step.get(v)}()` : v.toString() : null), flags = G.S.w.flags, act = {};
+      const run = (v) => (v ? step.has(v) ? `() => Steps.${step.get(v)}()` : v.toString().replace('Two.', 'Steps.') : null), flags = G.S.w.flags, act = {};
       /* a line worked out by a function is given its words as they come out too, for one whose source cannot be read */
       const line = (v) => { if (typeof v !== 'function') return v; const say = () => { try { return String(v()); } catch (e) { return ''; } }, now = say(), had = flags.torn; flags.torn = true; const torn = say(); flags.torn = had; return { fn: v.toString(), now, torn: torn === now ? '' : torn }; };
-      const trees = { bram: A.talkFor('bram').nodes, edna: A.talkFor('edna').nodes, corwin: A.talkFor('corwin').nodes, street: A.STREET, thurstan: A.TALKS.thurstan.nodes, ronan: A.TALKS.captain.nodes, after: A.TALKS.oswin.nodes, brynn: A.TALKS.brynn.nodes };
+      const trees = { bram: A.talkFor('bram').nodes, edna: A.talkFor('edna').nodes, corwin: A.talkFor('corwin').nodes, street: A.STREET, thurstan: A.TALKS.thurstan.nodes, ronan: A.TALKS.captain.nodes, after: A.TALKS.oswin.nodes, brynn: A.TALKS.brynn.nodes, caldric: (await import('./src/game/act-two-talk.js')).CALDRIC.nodes };
       for (const id in trees) { act[id] = {}; for (const n in trees[id]) { const x = trees[id][n]; act[id][n] = { text: line(x[0]), enter: run(x[2]), seen: x[3] ? line(x[3]) : null, opts: (x[1] || []).map((o) => ({ label: line(o[0]), to: f(o[1]), when: src(o[2]), does: run(o[3]) })) }; } }
       /* the man at the toll (src/game/toll-talk.js; Session 3899): his talk is made with the wood he stands in, so it is asked here of a stand-in that writes down what each answer does */
       const { tollTalk } = await import('./src/game/toll-talk.js'), did = [], has = {}, Tt = tollTalk({ is: (k) => has[k], set: () => {}, act: (k) => did.push(k), how: (k) => did.push('how:' + k) }), purse = (n) => { G.S.c.gold = n; };
@@ -211,7 +211,7 @@ acting = true;
       nodes[n] = { ...(x.seen ? { tell: text(x.seen) } : {}), say, does: W.does(x.enter), opts };
       lines += say.length; choices += opts.length;
     }
-    docs['talk/act-' + id] = { name: t.name, title: t.title, kind: 'game', order: 60 + at++, build: K.build, at: now, src: 'src/game/act-one-talk.js', starts: t.starts.map(([to, when]) => ({ to, when })), nodes };
+    docs['talk/act-' + id] = { name: t.name, title: t.title, kind: 'game', order: 60 + at++, build: K.build, at: now, src: t.src || 'src/game/act-one-talk.js', starts: t.starts.map(([to, when]) => ({ to, when })), nodes };
     for (const n in tree) if (!nodes[n] && id !== 'corwin') console.error(`the act: nothing leads to ${id}'s line ${n}`);
   }
 }
