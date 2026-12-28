@@ -26,7 +26,7 @@ export function oneOffs({ def, tone, hiss, trem, filt }) {
   def('coast_bell', 9, 0.4, (v, t, p) => bell(v, t, 155.6 * p, false), true);
   def('coast_bell_far', 9, 0.6, (v, t, p) => bell(v, t, 155.6 * p, true), true);
   /* a lark, up out of sight: it never stops for breath. Short notes in runs, each run a figure said three or four times over */
-  def('lark', 5.4, 0.25, (v, t, p) => {
+  def('coast_lark', 5.4, 0.25, (v, t, p) => {
     for (let at = 0; at < 4.9;) {
       const f = rnd(2700, 4300) * p, up = rnd(0.86, 1.2), len = rnd(0.035, 0.085), n = 3 + Math.floor(Math.random() * 6), two = Math.random() < 0.5 ? rnd(0.8, 1.25) : 0, k = Math.sin(Math.PI * Math.min(1, (at + 0.2) / 5));
       for (let i = 0; i < n && at < 5; i++) { tone(v, t + at, { f, to: f * up, dur: len, a: len * 0.3, hump: 1, vol: 0.1 * k }); at += len * 1.25; if (two) { tone(v, t + at, { f: f * two, to: f * two * up, dur: len * 0.8, a: len * 0.25, hump: 1, vol: 0.075 * k }); at += len; } }
@@ -120,5 +120,5 @@ export const LISTEN = {
   'air-fount': ['A fountain', 'Beside the great one in the Court.', { fount: 1 }, { wind: 0.1, birds: 0.3 }, []],
   'air-canal': ['A canal', 'Under one of its bridges.', { lap: 1 }, { wind: 0.05 }, []],
   'air-falls': ['The great falls, coming nearer', 'From half a mile off to the foot of them, in twelve seconds.', { roar: 0.12 }, { wind: 0.2 }, [], (s) => ({ parts: { roar: 0.08 + 0.92 * s ** 1.6 }, open: { falls: s < 0.55 ? 0 : ((s - 0.55) / 0.45) ** 2 } })],
-  'air-down': ['The open hill', 'Wind in long grass at the top of the cliff, and larks.', { down: 1 }, { wind: 0.4 }, [['lark', 1, 14, 0.8, 6.5], ['lark', 0.8, -34, 4, 8]]],
+  'air-down': ['The open hill', 'Wind in long grass at the top of the cliff, and larks.', { down: 1 }, { wind: 0.4 }, [['coast_lark', 1, 14, 0.8, 6.5], ['coast_lark', 0.8, -34, 4, 8]]],
 };

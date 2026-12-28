@@ -85,7 +85,7 @@ export const Ice = {
     this.shut = inn && Math.hypot(p.vel.x, p.vel.z) < 0.3 ? this.shut + dt : 0; ICE_U.uStirs.value = smooth(9, 16, this.shut);
     if (far < 1500) this.float(dt, gx, gz);
     /* what is heard: a groan now and then; within, a crack that runs through it */
-    if ((this.next -= dt) <= 0 && far < 1300) { this.next = inn ? 13 + Math.random() * 16 : 20 + Math.random() * 26; if (inn && Math.random() < 0.6) say('ice_crack', _v.set(gx + (Math.random() - 0.5) * 60, 22, gz + (Math.random() - 0.5) * 60), 0.75); else say('ice_groan', inn ? _v.set(gx, 16, gz) : null, inn ? 0.6 : lerp(0.75, 0.12, smooth(120, 1300, far))); }
+    if ((this.next -= dt) <= 0 && far < 1300) { this.next = inn ? 13 + Math.random() * 16 : 20 + Math.random() * 26; if (inn && Math.random() < 0.6) say('floe_crack', _v.set(gx + (Math.random() - 0.5) * 60, 22, gz + (Math.random() - 0.5) * 60), 0.75); else say('ice_groan', inn ? _v.set(gx, 16, gz) : null, inn ? 0.6 : lerp(0.75, 0.12, smooth(120, 1300, far))); }
   },
   float(dt, gx, gz) {
     const s = G.crossing && G.crossing.sail, p = G.player, m = _m, q = _q, at = _v; const c = s ? Math.cos(s.yaw) : 1, n = s ? Math.sin(s.yaw) : 0;
