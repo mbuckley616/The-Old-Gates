@@ -14,7 +14,7 @@ let kept = { pick: {}, talk: '', note: '' }; try { kept = { ...kept, ...JSON.par
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(kept)); } catch (e) { /* the same */ } told(); };
 
 /* ---- what there is ---- */
-export const WAYS = { a: 'As it is now', b: 'Recorded', c: 'Better code' };
+export const WAYS = { a: 'As it is now', b: 'Recorded', c: 'New, in code' };
 /* [the files' name, what it is, a word on what A is where the game has no such sound] */
 export const SOUNDS = [
   ['hurt', 'A man, hurt'], ['effort', 'A man swinging a sword', 'Nobody makes a sound at a swing today. A is the blade alone.'], ['shout', 'A man’s shout'],
@@ -58,7 +58,7 @@ export function words() {
   return L.length ? 'The voices in The Old Gates, my choices:\n' + L.join('\n') : '';
 }
 function told() { const n = SOUNDS.filter(([k]) => kept.pick[k]).length; copyBtn.textContent = n ? `Copy my choices (${n} of ${SOUNDS.length})` : 'Copy my choices'; copyBtn.disabled = !words(); if (!out.hidden) out.value = words(); }
-async function copy() { const t = words(); out.value = t; out.hidden = false; let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { out.focus(); out.select(); try { ok = document.execCommand('copy'); } catch (e2) { /* he can copy it by hand */ } } copyBtn.textContent = ok ? 'Copied. Paste it to Claude' : 'Copy the text below'; setTimeout(told, 2500); }
+async function copy() { const t = words(); out.value = t; out.hidden = false; let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { out.focus(); out.select(); try { ok = document.execCommand('copy'); } catch (e2) { /* he can copy it by hand */ } } out.hidden = ok; copyBtn.textContent = ok ? 'Copied. Paste it to Claude' : 'Copy the text below'; setTimeout(told, 2500); }
 
 /* ---- the ten ---- */
 function soundRow([n, title, what]) {
@@ -73,7 +73,7 @@ function soundRow([n, title, what]) {
 function talkPart() {
   const el = h('section'), sw = h('div', 'btns'), tabs = h('div', 'btns'), box = h('div', 'talk'), who = h('div', 'who'), text = h('p', 'line'), go = press('next', 'Begin', () => step()), ask = h('div', 'btns'); let way = 'b', T = TALKS[0], i = -1;
   el.id = 'talk'; el.append(h('h2', null, 'Small sounds in talk'), h('p', 'what', 'Yes, that is what Zelda does: a short sound for the mood, and the words in writing. Try it on three conversations from the game.'));
-  const ways = [['b', 'Recorded'], ['c', 'Better code'], ['', 'Silent, as now']].map(([k, t]) => { const b = press('way-of', t, () => { way = k; show(); sound(); }); b.k = k; return b; }), who_ = TALKS.map((t) => { const b = press('tab', t.who, () => { T = t; i = -1; show(); }); b.t = t; return b; });
+  const ways = [['b', 'Recorded'], ['c', 'New, in code'], ['', 'Silent, as now']].map(([k, t]) => { const b = press('way-of', t, () => { way = k; show(); sound(); }); b.k = k; return b; }), who_ = TALKS.map((t) => { const b = press('tab', t.who, () => { T = t; i = -1; show(); }); b.t = t; return b; });
   const sound = () => { const s = i >= 0 && T.lines[i][0]; player.pause(); dark(); if (s && way) play(file(`${way}-${s}`), null); };
   const show = () => { for (const b of ways) b.setAttribute('aria-pressed', b.k === way); for (const b of who_) b.setAttribute('aria-pressed', b.t === T); const l = T.lines[i]; who.textContent = l && !l[0] ? 'You' : `${T.who}, ${T.what}`; text.textContent = l ? l[1] : '…'; box.classList.toggle('is-you', !!l && !l[0]); go.textContent = i < 0 ? 'Begin' : i === T.lines.length - 1 ? 'Again' : 'Next line'; };
   function step() { i = i === T.lines.length - 1 ? 0 : i + 1; show(); sound(); }
