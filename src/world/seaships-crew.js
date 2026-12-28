@@ -1,7 +1,7 @@
 /* global THREE */
 // Who sails the open sea's ships (Session 3862), after the Gilded Coast's crews (world/coast-ships-crew.js). A crew stands in its ship's own space, feet and all, and is
 // stepped there with her laid level at the middle of the numbers; then it is drawn where she is. So nothing carries them and nothing slides, whatever she does.
-//   One crew of each kind there is, with whichever ship of that kind is nearest. They work her: one steers, one hauls, one keeps a look-out, one goes about. Those of
+//   One crew of each sort of ship there is (`trader:aurenne`: a kind and a people, world/seaships-kinds.js), with whichever of that sort is nearest, dressed as its people are. They work her: one steers, one hauls, one keeps a look-out, one goes about. Those of
 // the rail go to the side you are on, and look at you. Nobody is an enemy, and nobody can be hit.
 import { G } from '../game/ctx.js';
 import { HumanAnim } from '../actors/anim.js';
@@ -10,10 +10,15 @@ import { clamp, damp, dampAngle, rng, smooth, TAU } from '../core/util.js';
 import { FarFolk, LOOKS, dressed, inks, lookOf, newLook } from './ironhaven-folk-body.js';
 
 const NEAR = 85, FAR = 340, MOST = [3, 6, 9], N = 0, S = Math.PI, E = -Math.PI / 2, W = Math.PI / 2;
+const SOUTH = [0xa8764e, 0x8a5a3a, 0x6b4430, 0x55362a, 0xb78558];
 const M = (o) => ({ skirt: 'tunic', hairStyle: 'short', boots: 0x33261a, ...o });
 Object.assign(LOOKS, {
   seaman1: M({ tunic: 0x8a6a44, wear: { cap: 0x4f7466, scarf: 0xb5743a }, beard: true }), seaman2: M({ tunic: 0xb9a884, wear: { kerchief: 0xa4642e, sash: 0x4f7466 }, bulk: 1.08 }), seaman3: M({ tunic: 0x5c6a62, wear: { cap: 0x6e4434 }, bulk: 1.1, beard: true }), seaman4: M({ tunic: 0xa08a62, wear: { straw: 0xb99c5e } }), seamaster: M({ tunic: 0x4a5a52, wear: { felt: 0x3a322a, scarf: 0xb5743a }, grey: true, beard: true, full: true, bulk: 1.2 }),
   crownsman1: M({ tunic: 0x9e2b26, wear: { cap: 0x2a2320, sash: 0xc8963a }, trim: 0xc8963a, shoulders: 1.05 }), crownsman2: M({ tunic: 0x8c1d19, wear: { cap: 0x2a2320, sash: 0xc8963a }, trim: 0xc8963a, beard: true, shoulders: 1.06 }), crownsman3: M({ tunic: 0x9e2b26, wear: { sash: 0xc8963a }, trim: 0xc8963a, bulk: 1.06 }), crownmaster: M({ tunic: 0x6e1613, wear: { felt: 0x1f1a17, sash: 0xc8963a, shawl: 0x2a2320 }, trim: 0xc8963a, grey: true, beard: true, bulk: 1.08 }),
+  /* Aurenne's (Session 3910): olive to deep brown, linen and loose breeches, a sash, blue and white */
+  compact1: M({ tunic: 0xe2dac6, skins: SOUTH, hose: [0xd8cdb4], wear: { sash: 0x2b5f99, kerchief: 0x2b5f99, breech: 0xd8cdb4 }, beard: true }), compact2: M({ tunic: 0x2f6197, skins: SOUTH, wear: { sash: 0xc99a3a, breech: 0xe2dac6 }, bulk: 1.06 }), compact3: M({ tunic: 0xcbbf9f, skins: SOUTH, wear: { kerchief: 0xe9e3d2, sash: 0x9b3046, puff: 0xe9e3d2 }, beard: true }), compact4: M({ tunic: 0xe9e3d2, skins: SOUTH, wear: { straw: 0xcdb27a, sash: 0x2b5f99, breech: 0x35506e } }), compactmaster: M({ tunic: 0x23507f, skins: SOUTH, wear: { felt: 0xe4dac3, sash: 0xd2a850, puff: 0xe9e3d2, shawl: 0x1c3f66 }, trim: 0xd2a850, grey: true, beard: true, full: true, bulk: 1.16 }),
+  /* the Gatelands' who took to it: farm wool gone dark, no two alike */
+  wrecker1: M({ tunic: 0x54483a, wear: { hood: 0x3f4438 }, beard: true, bulk: 1.05 }), wrecker2: M({ tunic: 0x5c4a34, wear: { cap: 0x3a3630, scarf: 0x6e3a28 }, beard: true, bulk: 1.1 }), wrecker3: M({ tunic: 0x4a4e42, wear: { kerchief: 0x6e3a28 }, bulk: 1.04 }), wrecker4: M({ tunic: 0x3e3a36, wear: { scarf: 0x8a7a58 }, beard: true, full: true, bald: true, bulk: 1.16, shoulders: 1.08 }),
   reaver1: M({ tunic: 0x2c2826, wear: { hood: 0x1d1a1a, shawl: 0x4a4038 }, beard: true, full: true, bulk: 1.16, shoulders: 1.12 }), reaver2: M({ tunic: 0x3a322c, wear: { shawl: 0x5a4e42 }, beard: true, full: true, hairStyle: 'long', bulk: 1.12, shoulders: 1.1 }), reaver3: M({ tunic: 0x262428, wear: { hood: 0x2c2826 }, bulk: 1.05, shoulders: 1.08 }), reaver4: M({ tunic: 0x453a30, wear: { shawl: 0x2c2826 }, bald: true, beard: true, full: true, bulk: 1.2, shoulders: 1.14 }), reaver5: M({ tunic: 0x33302e, wear: { cap: 0x4a1613, shawl: 0x3a322c }, beard: true, bulk: 1.08 }),
 });
 
@@ -38,15 +43,22 @@ const DO = {
 /* each hand: a look, a place [x, z] and which way they face, and what they do there. `rail`: goes to the side you are on, `side` metres in from her planks. `walk`: to
    and fro between places */
 const CREWS = {
-  trader: [
+  'trader:gate': [
     { look: 'seamaster', at: [0, 10.72], face: N, does: 'helm' }, { look: 'seaman1', rail: 7.5, does: 'rail', hails: true }, { look: 'seaman2', at: [0.75, -2.2], face: W - 0.6, does: 'haul' },
     { look: 'seaman3', walk: [[-2.05, -6.6], [-1.95, 4.4]] }, { look: 'seaman4', at: [1.2, -10.4], face: N, does: 'shade' },
   ],
-  patrol: [
+  'patrol:crown': [
     { look: 'crownsman2', at: [0, 13.3], face: N, does: 'helm' }, { look: 'crownmaster', rail: 11.6, does: 'arms', hails: true, inn: 0.9 }, { look: 'crownsman1', rail: 5.6, does: 'rail' }, { look: 'crownsman3', rail: 0.7, does: 'arms' }, { look: 'crownsman2', rail: -5.3, does: 'rail' },
     { look: 'crownsman1', at: [0.6, -7.0], face: W, does: 'haul' }, { look: 'crownsman3', at: [0.45, -14.2], face: N, does: 'shade' }, { look: 'crownsman1', walk: [[1.3, -10.6], [1.35, 7.4]] },
   ],
-  raider: [
+  'trader:aurenne': [
+    { look: 'compactmaster', at: [0, 8.05], face: N, does: 'helm' }, { look: 'compact1', rail: 2.6, does: 'rail', hails: true }, { look: 'compact2', at: [0.75, 0.9], face: W - 0.6, does: 'haul' },
+    { look: 'compact3', walk: [[-2.2, -7.6], [-2.1, 0.6]] }, { look: 'compact4', at: [1.1, -10.6], face: N, does: 'shade' }, { look: 'compact2', at: [-2.0, 12.0], face: S, does: 'arms' },
+  ],
+  'raider:gate': [
+    { look: 'wrecker4', at: [0, 12.3], face: N, does: 'helm' }, { look: 'wrecker1', rail: 5.8, does: 'rail' }, { look: 'wrecker2', rail: 0.4, does: 'rail' }, { look: 'wrecker3', rail: -3.6, does: 'rail' }, { look: 'wrecker2', at: [0.15, -11.6], face: N, does: 'shade', points: true }, { look: 'wrecker1', at: [0.62, -1.4], face: W - 0.7, does: 'haul' }, { look: 'wrecker3', rail: -7.0, does: 'arms' },
+  ],
+  'raider:mark': [
     { look: 'reaver4', at: [0.05, 10.95], face: N, does: 'oar' }, { look: 'reaver1', rail: 6.3, does: 'rail' }, { look: 'reaver2', rail: 3.8, does: 'rail' }, { look: 'reaver5', rail: -3.8, does: 'rail' }, { look: 'reaver3', rail: -6.2, does: 'rail' },
     { look: 'reaver1', at: [0.15, -12.5], face: N, does: 'shade', points: true }, { look: 'reaver5', at: [0.62, 0.35], face: W - 0.7, does: 'haul' }, { look: 'reaver2', rail: -9.0, does: 'arms' },
   ],
@@ -82,8 +94,8 @@ export class SeaCrews {
         else if (go) { const dx = gx - m.x, dz = gz - m.z, r = Math.hypot(dx, dz), s = Math.min(r, go * dt); if (r > 0.02) { m.x += dx / r * s; m.z += dz / r * s; face = facing(dx, dz); does = null; } else if (o.walk && m.wait <= 0) m.wait = 5 + (m.i % 3) * 2; m.vx = dt > 0 ? (m.x - bx) / dt : 0; m.vz = dt > 0 ? (m.z - bz) / dt : 0; m.y = b.deck.body.groundAt(m.x, m.z, m.y + 0.3); }
         /* and what they do about you */
         const still = Math.hypot(m.vx, m.vz) < 0.2; if (still && q && you) {
-          const h = G.t - (q.hailAt ?? -99); if (o.hails && h < 9) does = h < 1.7 ? DO.call : DO.wave; if (kind === 'trader' && o.rail !== undefined && h > 14 && away < 120) does = DO.wave;
-          if (kind === 'raider' && q.state !== 'way' && q.state !== 'leave') { if (o.points) { face = facing(lx - m.x, lz - m.z); does = away < 150 && m.i % 2 ? DO.point : DO.shade; } else if (o.rail !== undefined && away < 70 && Math.sin(G.t * 0.6 + m.i * 2) > 0.1) does = DO.fist; }
+          const h = G.t - (q.hailAt ?? -99); if (o.hails && h < 9) does = h < 1.7 ? DO.call : DO.wave; if (b.kind === 'trader' && o.rail !== undefined && h > 14 && away < 120) does = DO.wave;
+          if (b.kind === 'raider' && q.state !== 'way' && q.state !== 'leave') { if (o.points) { face = facing(lx - m.x, lz - m.z); does = away < 150 && m.i % 2 ? DO.point : DO.shade; } else if (o.rail !== undefined && away < 70 && Math.sin(G.t * 0.6 + m.i * 2) > 0.1) does = DO.fist; }
         }
         const v = Math.hypot(m.vx, m.vz); m.phase = (m.phase + v * dt * TAU / 1.5) % TAU; m.stride = damp(m.stride, v > 0.2 ? 1 : 0, 8, dt); m.yaw = m.fresh ? face : dampAngle(m.yaw, face, 5, dt); m.does = does; m.mark = you && (o.rail !== undefined || o.points) && away < 110; m.fresh = false;
         b.deck.world(m.x, m.y, m.z, _p); m.wx = _p.x; m.wy = _p.y; m.wz = _p.z; m.d = _p.distanceTo(eye); shown++; row.push(m);

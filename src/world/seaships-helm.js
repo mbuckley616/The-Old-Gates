@@ -102,6 +102,7 @@ export const haven = (x, z) => KEEP.some((k) => Math.hypot(x - k.x, z - k.z) < k
 export function minds(q, dt, w, tell) {
   const y = w.you, d = y ? Math.hypot(y.x - q.x, y.z - q.z) : 1e9, t = w.now - (q.since || 0), full = paceOf(q.kind, q.yaw, w.wind[0], w.wind[1], w.rough), seen = y && y.aboard && !y.hidden;
   if (!y && q.state !== 'way') turnTo(q, 'way', w);
+  if (q.state === 'show') { q.want = q.yaw; q.pace = 0; if (d > 900) turnTo(q, 'way', w); return; }   /* lying still under all her sail to be looked at (the link `sea-peoples`; Session 3910) */
   if (q.kind === 'trader') {
     onWay(q, w, dt);
     if (y && d < 950) {

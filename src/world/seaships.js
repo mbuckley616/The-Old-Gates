@@ -14,22 +14,22 @@ import { FAR, seaShipSounds } from '../core/seashipsounds.js';
 import { clamp, damp, lerp, smooth } from '../core/util.js';
 import { U } from '../render/shared.js';
 import { Wake } from '../render/wake.js';
-import { PACES, outAt, outOf, way } from './seaships-course.js';
+import { PACES, PEOPLE, outAt, outOf, way } from './seaships-course.js';
 import { LEAST, YOU, gap, minds, steer } from './seaships-helm.js';
 import { SeaCrews } from './seaships-crew.js';
 import { SeaLamps } from './sealamps.js';   /* and their lamps light them (Session 3874) */
-import { berth } from './seaships-kinds.js';
+import { SHIPS, berth } from './seaships-kinds.js';
 import { SEA, Seas } from './sea.js';
 import { Swell } from './swell.js';
 
 seaShipSounds(KIT);
-/* how many of a kind can be drawn at once; metres: where a deck is laid to be stood on and run into, a wake drawn, a ship drawn at all, and how far off one may come or go */
-const HULLS = { trader: 4, patrol: 1, raider: 1 }, SOLID = 260, WAKES = 1000, SEEN = 6500, GONE = 3000, ROOM = 420;
+/* metres: where a deck is laid to be stood on and run into, a wake drawn, a ship drawn at all, and how far off one may come or go */
+const SOLID = 260, WAKES = 1000, SEEN = 6500, GONE = 3000, ROOM = 420;
 export const BERTHS = 6;
 /* on the swell, as yours is (game/sail.js, `RIDE`): radians a second and the damping, and the most she nods and leans */
 const RIDE = { rise: [2.6, 0.8], nod: [2.4, 0.8, 0.08], lean: [1.5, 0.8, 0.08] };
 /* draft words */
-const NOTE = { hunts: 'A black sail has turned toward you.', lost: 'She has given up.', caught: 'She has taken your wind.' };
+const NOTE = { hunts: { mark: 'A black sail has turned toward you.', gate: 'Patched brown sails have turned toward you.' }, lost: 'She has given up.', caught: 'She has taken your wind.' };
 const V3 = THREE.Vector3, _v = new V3(), _w = new V3();
 
 /* the lamps they carry, as they are seen from far off at night */
@@ -42,7 +42,7 @@ export const SeaShips = {
   /* made once, with the sea */
   build(root) {
     if (this.made) return; this.made = true; this.root = new THREE.Group(); this.root.name = 'sea:ships'; root.add(this.root); let n = 0;
-    for (const kind in HULLS) for (let i = 0; i < HULLS[kind]; i++) { const b = berth(kind, i); b.root.visible = false; this.root.add(b.root); b.wake = new Wake((t) => b.H.half(t), b.H.L * 2); b.wake.group.visible = false; this.root.add(b.wake.group); b.q = null; b.sea = { y: 0, v: 0, p: 0, pv: 0, r: 0, rv: 0, at: -9 }; b.slot = n; n += b.lamps.length; b.turn = 0; b.out = 1; b.heel = 0; this.hulls.push(b); }
+    for (const id in SHIPS) for (let i = 0; i < SHIPS[id]; i++) { const b = berth(...id.split(':'), i); b.root.visible = false; this.root.add(b.root); b.wake = new Wake((t) => b.H.half(t), b.H.L * 2); b.wake.group.visible = false; this.root.add(b.wake.group); b.q = null; b.sea = { y: 0, v: 0, p: 0, pv: 0, r: 0, rv: 0, at: -9 }; b.slot = n; n += b.lamps.length; b.turn = 0; b.out = 1; b.heel = 0; this.hulls.push(b); }
     const g = this.lamps = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('aLit', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); g.setAttribute('aInk', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
     this.points = new THREE.Points(g, lampMat()); this.points.name = 'sea:ships:lamps'; this.points.frustumCulled = false; this.points.renderOrder = 9; this.root.add(this.points); this.crew = new SeaCrews(this.root);
   },
@@ -60,7 +60,7 @@ export const SeaShips = {
       if (!this.clearOf(q, you, 520) || (!q.W.closed && o.s > q.W.len - 200) || this.w.ground(q.x, q.z) > -6) { this.gone[q.id] = 1; continue; } this.runs.push(q);
     }
   },
-  start(o, s) { const q = { id: o.id, kind: o.kind, W: way(o.way), state: 'way', since: this.now, v: 0, spin: 0, b: null, again: 0, think: 0 }; this.seat(q, s); q.v = q.top = PACES[q.kind].beside * PACES[q.kind].cruise; if (this.spent[q.id] !== undefined) { if (q.kind === 'patrol') q.again = this.spent[q.id]; else q.done = true; } return q; },
+  start(o, s) { const q = { id: o.id, kind: o.kind, people: o.people || PEOPLE[o.kind][0], W: way(o.way), state: 'way', since: this.now, v: 0, spin: 0, b: null, again: 0, think: 0 }; this.seat(q, s); q.v = q.top = PACES[q.kind].beside * PACES[q.kind].cruise; if (this.spent[q.id] !== undefined) { if (q.kind === 'patrol') q.again = this.spent[q.id]; else q.done = true; } return q; },
   seat(q, s) { q.s = q.W.wrap(s); q.W.at(q.s, q); if (s < 0) { q.x += Math.sin(q.yaw) * -s; q.z += Math.cos(q.yaw) * -s; q.s = 0; } q.head = q.want = q.yaw; },
   clearOf(q, you, r) { if (you && Math.hypot(q.x - you.x, q.z - you.z) < r) return false; return !this.runs.some((o) => o !== q && Math.hypot(o.x - q.x, o.z - q.z) < 130); },
   /* those whose hour has come since: out of the mist of their coast */
@@ -73,10 +73,10 @@ export const SeaShips = {
   you() {
     const s = G.sail, y = this.me || (this.me = {}); if (!s || !s.on) return null; const [x, z] = G.crossing.at(), p = G.player; y.x = x; y.z = z; y.yaw = s.yaw; y.v = s.v; y.spin = s.spin; y.aboard = (s.helm || p.deck === s.ship.deck) && !p.dead; y.hidden = (G.fogK || 0) > 0.4 || G.crossing.m > 0.5; return y;
   },
-  /* one set down beside you, for a link: `right` and `ahead` metres from your middle, and what she has in mind */
-  put(kind, right, ahead, { yaw = 0, v, state = 'way', way: id } = {}) {
-    if (!this.on) this.fill(); const y = this.you(), c = Math.cos(y.yaw), s = Math.sin(y.yaw); for (const q of this.runs.slice()) if (q.kind === kind || Math.hypot(q.x - y.x, q.z - y.z) < 1700) { this.drop(q); this.gone[q.id] = 1; this.runs.splice(this.runs.indexOf(q), 1); }
-    const q = this.start({ id: 'put:' + kind, kind, way: id }, 0); q.x = y.x + c * right - s * ahead; q.z = y.z - s * right - c * ahead; q.yaw = q.head = q.want = y.yaw + yaw; q.v = q.top = v ?? y.v; q.s = q.W.near(q.x, q.z, 0, true); q.state = state; this.runs.push(q);
+  /* one set down beside you, for a link: `right` and `ahead` metres from your middle, what she has in mind, and whose she is; `with`: beside those put there already */
+  put(kind, right, ahead, { yaw = 0, v, state = 'way', way: id, people = PEOPLE[kind][0], with: beside = false } = {}) {
+    if (!this.on) this.fill(); const y = this.you(), c = Math.cos(y.yaw), s = Math.sin(y.yaw); if (!beside) for (const q of this.runs.slice()) if (q.kind === kind || Math.hypot(q.x - y.x, q.z - y.z) < 1700) { this.drop(q); this.gone[q.id] = 1; this.runs.splice(this.runs.indexOf(q), 1); }
+    const q = this.start({ id: `put:${kind}:${people}`, kind, people, way: id }, 0); q.x = y.x + c * right - s * ahead; q.z = y.z - s * right - c * ahead; q.yaw = q.head = q.want = y.yaw + yaw; q.v = q.top = v ?? y.v; q.s = q.W.near(q.x, q.z, 0, true); q.state = state; this.runs.push(q);
     if (state === 'come') { q.with = 0; q.side = Math.sign(right) || 1; } if (state === 'hunt') { q.best = 1e9; q.gained = this.now; q.blind = q.shoal = q.close = 0; } return q;
   },
 
@@ -97,7 +97,7 @@ export const SeaShips = {
     const at = _v.set(q.x - this.ox, 6, q.z - this.oz), cry = (id, far, vol) => { if (G.sound) G.sound.play(id, { at: at.clone(), vol, carry: FAR[far] }); }, note = (t) => { if (this.w.you && this.w.you.aboard) G.emit('note', t); };
     if (what === 'hail') { q.hailAt = G.t; cry('seaship_bell', 'bell', 0.7); this.later = [G.t + 1.2, 'seaship_hail', q, G.t + 3.4, 'seaship_hail2']; }
     else if (what === 'looks') { q.hailAt = G.t; cry('seaship_pipe', 'pipe', 0.7); this.later = [G.t + 2.6, 'seaship_hail', q]; } else if (what === 'sighted') cry('seaship_bell', 'bell', 0.8); else if (what === 'done') cry('seaship_pipe', 'pipe', 0.6);
-    else if (what === 'hunts') { cry('seaship_horn', 'horn', 0.9); note(NOTE.hunts); } else if (what === 'caught') { q.hailAt = G.t; cry('seaship_roar', 'roar', 0.8); note(NOTE.caught); } else if (what === 'taken') cry('seaship_horn', 'horn', 0.7); else if (what !== 'leaves') { cry('seaship_horn', 'horn', 0.55); note(NOTE.lost); }
+    else if (what === 'hunts') { cry('seaship_horn', 'horn', 0.9); note(NOTE.hunts[q.people]); } else if (what === 'caught') { q.hailAt = G.t; cry('seaship_roar', 'roar', 0.8); note(NOTE.caught); } else if (what === 'taken') cry('seaship_horn', 'horn', 0.7); else if (what !== 'leaves') { cry('seaship_horn', 'horn', 0.55); note(NOTE.lost); }
     this.log = this.log || []; this.log.push([Math.round(this.now), what, q.id, w3(this.w.you, q)]); if (this.log.length > 60) this.log.shift();
   },
 
@@ -107,19 +107,19 @@ export const SeaShips = {
     if (moved) for (const b of this.hulls) if (b.q) { const d = b.deck; d.pos.x += dx; d.pos.z += dz; d.m.setPosition(d.pos); d.inv.copy(d.m).invert(); b.wake.shift(dx, dz); }
     /* the nearest have the hulls */
     for (const q of this.runs) q.d = Math.hypot(q.x - o[0] - eye.x, q.z - o[1] - eye.z);
-    for (const kind in HULLS) { const L = this.runs.filter((q) => q.kind === kind).sort((a, b) => a.d - (a.b ? 200 : 0) - b.d + (b.b ? 200 : 0)); L.forEach((q, i) => { if (i >= HULLS[kind] && q.b) this.drop(q); }); L.slice(0, HULLS[kind]).forEach((q) => { if (!q.b) { const b = this.hulls.find((e) => e.id === kind && !e.q); if (b) { b.q = q; q.b = b; b.sea.at = -9; b.fresh = true; } } }); }
+    for (const id in SHIPS) { const L = this.runs.filter((q) => q.kind + ':' + q.people === id).sort((a, b) => a.d - (a.b ? 200 : 0) - b.d + (b.b ? 200 : 0)); L.forEach((q, i) => { if (i >= SHIPS[id] && q.b) this.drop(q); }); L.slice(0, SHIPS[id]).forEach((q) => { if (!q.b) { const b = this.hulls.find((e) => e.id === id && !e.q); if (b) { b.q = q; q.b = b; b.sea.at = -9; b.fresh = true; } } }); }
     const night = U.uNight.value, w = G.weather && G.weather.now, thick = clamp((w ? w.rain * 0.8 + w.mist * 0.8 : 0) + G.crossing.m + (G.fogK || 0), 0, 1), near = {}, P = this.lamps.attributes.position, A = this.lamps.attributes.aLit, C = this.lamps.attributes.aInk; let loud = 0, run = 0; this.points.visible = night > 0.02 && this.hulls.some((b) => b.q); this.points.material.uniforms.uPx.value = (G.renderer ? G.renderer.domElement.height : 720) / 720;
     for (const b of this.hulls) {
       const q = b.q; if (!q) { b.lamps.forEach((_, i) => A.setX(b.slot + i, 0)); continue; } const x = q.x - o[0], z = q.z - o[1], d = q.d; this.ride(b, dt, x, z);
       b.deck.set(x, b.sea.y - 0.05, z, q.yaw, b.sea.p, b.sea.r + b.heel, b.fresh); const my = Math.hypot(p.pos.x - x, p.pos.z - z); if (my < SOLID !== b.deck.on) { if (my < SOLID) b.deck.lay(); else b.deck.lift(); } if (b.deck.on && my < b.deck.reach + 30) b.deck.step(dt);
       b.root.matrix.copy(b.deck.m); b.root.matrixWorldNeedsUpdate = true; b.root.visible = d < SEEN; b.show(d); b.fresh = false;
       /* the yards come round to the wind, and the canvas: a raider lies under a shortened sail until she wants all of it */
-      const [wx, wz] = this.w.wind, cy = Math.cos(q.yaw), sy = Math.sin(q.yaw), lx = wx * cy - wz * sy, fair = -sy * wx - cy * wz, way = clamp(q.v / 2.5, 0, 1), want = q.kind === 'raider' ? (q.state === 'hunt' || q.state === 'beside' || q.state === 'leave' ? 1 : 0.62) : 1;
-      b.turn = damp(b.turn, clamp(-lx * 0.7, -0.7, 0.7), 0.5, dt); b.out = damp(b.out, want * lerp(0.35, 1, way), 0.7, dt); b.trim(b.turn, b.out, lerp(0.35, 1, (fair + 1) / 2) * (0.94 + 0.06 * Math.sin(G.t * 0.7 + b.slot))); b.heel = damp(b.heel, clamp(-q.spin * q.v * 0.05 - lx * 0.035, -0.11, 0.11), 0.9, dt);
+      const [wx, wz] = this.w.wind, cy = Math.cos(q.yaw), sy = Math.sin(q.yaw), lx = wx * cy - wz * sy, fair = -sy * wx - cy * wz, way = clamp(q.v / 2.5, 0, 1), want = q.kind === 'raider' ? (q.state === 'hunt' || q.state === 'beside' || q.state === 'leave' ? 1 : 0.62) : 1, all = q.state === 'show';
+      b.turn = damp(b.turn, clamp(-lx * 0.7, -0.7, 0.7), 0.5, dt); b.out = all ? 1 : damp(b.out, want * lerp(0.35, 1, way), 0.7, dt); b.trim(b.turn, b.out, lerp(0.35, 1, (fair + 1) / 2) * (0.94 + 0.06 * Math.sin(G.t * 0.7 + b.slot))); b.heel = damp(b.heel, clamp(-q.spin * q.v * 0.05 - lx * 0.035, -0.11, 0.11), 0.9, dt);
       const wake = d < WAKES; if (wake !== b.wake.group.visible) { b.wake.group.visible = wake; b.wake.clear(); } const sx = Math.sin(q.yaw), sz = Math.cos(q.yaw), L = b.H.L; if (wake) b.wake.update(dt, x, z, q.yaw, x + sx * (L - 1), z + sz * (L - 1), q.v);
       if (!G.noDraw && G.fx && d < 260 && q.v > 6) { b.spray = (b.spray || 0) + dt * (q.v - 5) * 2; while (b.spray >= 1) { b.spray -= 1; const e = Math.random() < 0.5 ? -1 : 1, X = x - sx * (L - 0.6) + cy * e, Z = z - sz * (L - 0.6) - sy * e; G.fx.soft.emit(X, 0.3 + Swell.at(X, Z), Z, -sx * q.v * 0.5 + cy * e * (1.5 + Math.random() * 2), 1.4 + Math.random() * 2.2, -sz * q.v * 0.5 - sy * e * (1.5 + Math.random() * 2), 0.6 + Math.random() * 0.4, 0.13, 0.92, 0.95, 0.97, 0.5, 7, 0.5, 0.5); } }
       b.lamps.forEach(([a, h, c, k, red], i) => { b.deck.world(a, h, c, _w); P.setXYZ(b.slot + i, _w.x, _w.y, _w.z); const s = _w.distanceTo(eye); A.setXY(b.slot + i, d < SEEN ? k * night * 0.75 * Math.exp(-s / lerp(5000, 700, thick)) * smooth(2, 12, s) : 0, 10 + clamp(900 / s, 0, 30)); if (red) C.setXYZ(b.slot + i, 1, 0.16, 0.05); else C.setXYZ(b.slot + i, 1, 0.72, 0.4); });
-      if (!near[q.kind] || near[q.kind].q.d > d) near[q.kind] = b;
+      if (!near[b.id] || near[b.id].q.d > d) near[b.id] = b;
       const r = Math.max(0, b.H.out(...own(b, p.pos))), n = clamp(1 - r / 60, 0, 1); if (n * n > loud) { loud = n * n; run = clamp(q.v / 15, 0, 1); } if (r < 80) { b.creak = (b.creak ?? 2) - dt * (0.5 + run); if (b.creak <= 0) { b.creak = 2.5 + Math.random() * 5; say(Math.random() < 0.7 ? 'ship_creak' : 'ship_canvas', b.deck.world(0, 4, 0, _w), 0.4); } }
     }
     P.needsUpdate = A.needsUpdate = C.needsUpdate = true; SeaLamps.update(this.hulls); this.crew.update(dt, near); if (G.sound && G.sound.hold) G.sound.hold('seahull', loud * (0.25 + 0.75 * run), run);
