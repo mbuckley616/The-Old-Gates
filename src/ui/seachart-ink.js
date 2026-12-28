@@ -12,6 +12,7 @@ import { S, chartMark, flag } from '../game/state.js';
 import { HARBOURS, THINGS, WAYS } from '../world/seachart.js';
 import { REGIONS } from '../world/regions.js';
 import { SEA, Seas } from '../world/sea.js';
+import { BOX, homeAt, setHome } from './seachart-home.js';
 import { alsoInSpareTime } from '../core/idle.js';
 
 /* the square of the world that is on it: its middle, and metres from side to side; and how finely it is drawn */
@@ -46,19 +47,22 @@ export const chartKnows = known;
 let land = null, sheet = null, was = '', bare = null, job = null;
 function* inked() {
   const cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'), H = new Float32Array(N * N), D = new Uint8Array(N * N).fill(255), img = g.createImageData(N, N), px = img.data;
-  for (let j = 0, o = 0; j < N; j++) { for (let i = 0; i < N; i++, o++) H[o] = Seas.rough(X0 + (i + 0.5) * K, Z0 + (j + 0.5) * K); if (j % 4 === 3) yield; }
+  yield* setHome();
+  for (let j = 0, o = 0; j < N; j++) { for (let i = 0; i < N; i++, o++) { const x = X0 + (i + 0.5) * K, z = Z0 + (j + 0.5) * K, home = x > BOX[0] && z > BOX[1] && x < BOX[2] && z < BOX[3]; H[o] = home ? homeAt(x, z, Seas.rough) : Seas.rough(x, z); } if (j % 3 === 2) yield; }
+  /* water that does not come from the sea is a stream the net has caught here and there: it is land */
+  { const seen = new Uint8Array(N * N), todo = [0]; seen[0] = 1; for (let n = 0; n < todo.length; n++) { const o = todo[n], i = o % N; for (const q of [i ? o - 1 : -1, i < N - 1 ? o + 1 : -1, o - N, o + N]) if (q >= 0 && q < N * N && !seen[q] && H[q] <= 0) { seen[q] = 1; todo.push(q); } if (n % 30000 === 29999) yield; } for (let o = 0; o < N * N; o++) if (H[o] <= 0 && !seen[o]) H[o] = 3; yield; }
   /* how far off the shore the sea is, in points, as far as its lines go */
   for (let o = 0; o < N * N; o++) if (H[o] > 0) D[o] = 0;
-  for (const e of [1, -1]) { for (let j = e > 0 ? 1 : N - 2; j > 0 && j < N - 1; j += e) for (let i = e > 0 ? 1 : N - 2; i > 0 && i < N - 1; i += e) { const o = j * N + i; D[o] = Math.min(D[o], D[o - e] + 1, D[o - e * N] + 1, D[o - e * N - e] + 1.4, D[o - e * N + e] + 1.4); } yield; }
+  for (const e of [1, -1]) { for (let j = e > 0 ? 1 : N - 2; j > 0 && j < N - 1; j += e) { if (j % 40 === 0) yield; for (let i = e > 0 ? 1 : N - 2; i > 0 && i < N - 1; i += e) { const o = j * N + i; D[o] = Math.min(D[o], D[o - e] + 1, D[o - e * N] + 1, D[o - e * N - e] + 1.4, D[o - e * N + e] + 1.4); } } yield; }
   const tint = { home: [226, 206, 156], mark: [226, 222, 208], aurenne: [228, 194, 128] };
   for (let j = 0, o = 0; j < N; j++) { for (let i = 0; i < N; i++, o++) {
     const h = H[o], l = H[i ? o - 1 : o], r_ = H[i < N - 1 ? o + 1 : o], u = H[j ? o - N : o], d = H[j < N - 1 ? o + N : o]; let r, a, b;
     if (h <= 0) { const q = D[o], t = Math.max(0, 1 - q / 26); r = 140 + 34 * t; a = 162 + 26 * t; b = 164 + 14 * t; if (q < 1.6) { r = 62; a = 66; b = 64; } else if ((Math.abs(q - 5) < 0.6 || Math.abs(q - 10) < 0.5 || Math.abs(q - 16) < 0.4) && hsh(i >> 2, j >> 2) > 0.12) { const s = q < 7 ? 0.4 : q < 12 ? 0.27 : 0.16; r += (52 - r) * s; a += (72 - a) * s; b += (84 - b) * s; } }
     else { const T = i > 630 && j < 500 ? tint.aurenne : i < 420 && j < 500 ? tint.mark : tint.home, sx = (r_ - l) / (2 * K), sz = (d - u) / (2 * K), lit = (sx + sz) * 0.5, sl = Math.hypot(sx, sz), e = Math.min(1, h / 420); [r, a, b] = T; r += (244 - r) * e * 0.6; a += (234 - a) * e * 0.6; b += (208 - b) * e * 0.6; const s = Math.min(0.5, Math.max(0, -lit) * 1.1 + sl * 0.12); r += (96 - r) * s; a += (66 - a) * s; b += (34 - b) * s; if (lit > 0) { const w = Math.min(0.2, lit * 0.5); r += (252 - r) * w; a += (242 - a) * w; b += (218 - b) * w; } }
     const m = (0.93 + 0.1 * (vnz(i / 90, j / 90) * 0.6 + vnz(i / 24 + 40, j / 24) * 0.4)) * (0.975 + 0.05 * hsh(i, j)), q = o * 4; px[q] = r * m; px[q + 1] = a * m; px[q + 2] = b * m; px[q + 3] = 255; } if (j % 6 === 5) yield; }
-  g.putImageData(img, 0, 0); g.lineCap = g.lineJoin = 'round';
+  yield; g.putImageData(img, 0, 0); yield; g.lineCap = g.lineJoin = 'round';
   /* hachures down the steep, as on the regions' sheets */
-  g.strokeStyle = 'rgba(64,40,16,.36)'; g.lineWidth = 0.9; g.beginPath(); for (let j = 4; j < N - 4; j += 6) for (let i = 4; i < N - 4; i += 6) { const x = i + Math.round((hsh(i, j) - 0.5) * 5), y = j + Math.round((hsh(j, i + 7) - 0.5) * 5), o = y * N + x; if (!(H[o] > 4)) continue; const sx = (H[o + 1] - H[o - 1]) / (2 * K), sz = (H[o + N] - H[o - N]) / (2 * K), s = Math.hypot(sx, sz); if (s < 0.16) continue; const len = Math.min(8, 2 + s * 9); g.moveTo(x, y); g.lineTo(x - sx / s * len, y - sz / s * len); } g.stroke(); yield;
+  g.strokeStyle = 'rgba(64,40,16,.36)'; g.lineWidth = 0.9; g.beginPath(); for (let j = 4; j < N - 4; j += 6) { if (j % 120 === 4) { g.stroke(); g.beginPath(); yield; } for (let i = 4; i < N - 4; i += 6) { const x = i + Math.round((hsh(i, j) - 0.5) * 5), y = j + Math.round((hsh(j, i + 7) - 0.5) * 5), o = y * N + x; if (!(H[o] > 4)) continue; const sx = (H[o + 1] - H[o - 1]) / (2 * K), sz = (H[o + N] - H[o - N]) / (2 * K), s = Math.hypot(sx, sz); if (s < 0.16) continue; const len = Math.min(8, 2 + s * 9); g.moveTo(x, y); g.lineTo(x - sx / s * len, y - sz / s * len); } } g.stroke(); yield;
   /* the winds' lines from the rose, over the water alone; and the rose */
   const rx = ROSE[0], ry = ROSE[1]; g.save(); g.strokeStyle = 'rgba(46,60,66,.17)'; g.lineWidth = 0.8; for (let q = 0; q < 16; q++) { const a = q / 16 * TAU, dx = Math.sin(a), dy = -Math.cos(a); let on = false; g.beginPath(); for (let t = 52; t < N * 1.3; t += 3) { const x = rx + dx * t, y = ry + dy * t; if (x < 14 || y < 14 || x > N - 14 || y > N - 14) break; const wet = H[(y | 0) * N + (x | 0)] <= 0; if (wet) { if (on) g.lineTo(x, y); else g.moveTo(x, y); } on = wet; } g.stroke(); } g.restore();
   const point = (a, len, w, dark) => { g.save(); g.translate(rx, ry); g.rotate(a); for (const [e, c] of [[1, dark], [-1, PAPER]]) { g.beginPath(); g.moveTo(0, -len); g.lineTo(e * w, 0); g.lineTo(0, 0); g.closePath(); g.fillStyle = c; g.fill(); g.stroke(); } g.restore(); };
