@@ -12,8 +12,12 @@ import './ironhaven-sellers.js';   /* what the stalls and shops sell (Session 37
 export const FOLK = {
   id: 'folk', order: 13,
   build(g, zone) {
-    const made = { crowd: null, ready: null };
-    made.ready = Promise.resolve().then(() => import('./ironhaven-folk-city.js')).then((m) => { made.crowd = G.ironfolk = new m.Ironfolk(G.builtOf.ironhaven, zone); G.actors.push(made.crowd); }).catch((e) => { console.error('ironhaven folk', e); (G.errs || (G.errs = [])).push(String(e && e.stack || e)); });
+    const made = { crowd: null, ready: null }; let m = null, asked = false, done;
+    /* made when the city stands, a step at a time (Session 3886); or, where its file has not come by then, as it comes, or as one arrives.
+       It asks the land and what is solid where each of them may stand: never while another region is the one loaded */
+    made.raise = function* () { asked = true; if (!m || made.crowd) return; const F = new m.Ironfolk(G.builtOf.ironhaven, zone, true); for (const _ of F.making) yield; made.crowd = G.ironfolk = F; G.actors.push(F); done(); };
+    const now = () => { for (const _ of made.raise()); };
+    made.ready = Promise.resolve().then(() => import('./ironhaven-folk-city.js')).then((c) => { m = c; const p = new Promise((ok) => { done = ok; }); if (asked) { if (G.region === 'ironhaven') now(); else G.on('region', (id) => { if (id === 'ironhaven') now(); }); } return p; }).catch((e) => { console.error('ironhaven folk', e); (G.errs || (G.errs = [])).push(String(e && e.stack || e)); });
     return made;
   },
   jumps({ facing, leaper, S }) {

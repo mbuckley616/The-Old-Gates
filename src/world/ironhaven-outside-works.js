@@ -172,13 +172,13 @@ function bowl(N, F, zone) {
   }
 }
 
-export function buildWorks(g, zone) {
+export function* buildWorks(g, zone) {
   /* the pieces drawn: the mine (the bowl, the tower, the first straight, the turning place) and the long straight in three */
   const n1 = Math.round(S1.len / WORKS.span), n2 = Math.round(S2.len / WORKS.span), per = Math.ceil(n2 / 3);
   const parts = [0, 1, 2, 3].map((i) => ({ N: new Mesher(35440 + i), F: new Mesher(35450 + i), c: null }));
   const mine = parts[0];
   bowl(mine.N, mine.F, zone); tower(mine.N, mine.F, zone);
-  const legs = [];
+  yield; const legs = [];
   /* the first straight */
   let prev = trestleAt(S1, 0);
   for (let i = 1; i <= n1; i++) {
@@ -193,7 +193,7 @@ export function buildWorks(g, zone) {
   zone.floor(BEND[0], BEND[1], 4.3, 4.3, by, yB);
   { const nx = -bis[1], nz = bis[0]; tub(mine.N, zone, BEND[0] + nx * 2.6, yB, BEND[1] + nz * 2.6, by); }
   /* the long straight */
-  prev = trestleAt(S2, 0);
+  yield; prev = trestleAt(S2, 0);
   for (let i = 1; i <= n2; i++) {
     const P = parts[1 + Math.min(2, Math.floor((i - 1) / per))], p = trestleAt(S2, i / n2); deck(P.N, P.F, prev, p, S2.d); prev = p;
     const L = bent(P.N, P.F, zone, p[0], p[2], S2.d, p[1]); L.part = P; legs.push(L);
@@ -212,7 +212,7 @@ export function buildWorks(g, zone) {
   for (const s of [S1, S2]) zone.floor((s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2, s.len / 2 + 0.05, WORKS.wide / 2, yawOf(s.d), (lx) => s.ya + (s.yb - s.ya) * Math.max(0, Math.min(1, (lx + s.len / 2) / s.len)));
   /* drawn: each piece finely within `near` of its middle, plainly beyond */
   const mid = (P) => { const a = P.pts[0], b = P.pts[P.pts.length - 1]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 15, (a[2] + b[2]) / 2]; };
-  const lods = [nearFar(g, 'ironhaven:workings', [(HEAD[0] + BEND[0]) / 2, 310, (HEAD[1] + BEND[1]) / 2], mine.N.mesh('ironhaven:workings:near'), mine.F.mesh('ironhaven:workings:far'), WORKS.near + 40)];
-  for (let i = 1; i < 4; i++) lods.push(nearFar(g, 'ironhaven:trestle:' + i, mid(parts[i]), parts[i].N.mesh('ironhaven:trestle:' + i + ':near'), parts[i].F.mesh('ironhaven:trestle:' + i + ':far'), WORKS.near));
+  yield; const lods = [nearFar(g, 'ironhaven:workings', [(HEAD[0] + BEND[0]) / 2, 310, (HEAD[1] + BEND[1]) / 2], mine.N.mesh('ironhaven:workings:near'), mine.F.mesh('ironhaven:workings:far'), WORKS.near + 40)];
+  for (let i = 1; i < 4; i++) { yield; lods.push(nearFar(g, 'ironhaven:trestle:' + i, mid(parts[i]), parts[i].N.mesh('ironhaven:trestle:' + i + ':near'), parts[i].F.mesh('ironhaven:trestle:' + i + ':far'), WORKS.near)); }
   return { lods };
 }

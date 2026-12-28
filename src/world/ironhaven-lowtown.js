@@ -14,29 +14,29 @@
    `build` is called once, the first time the region is loaded; what it returns is `G.builtOf.ironhaven.lowtown` */
 import { G } from '../game/ctx.js';
 import { PLAN } from './ironhaven.js';
-import { layDistrict, watch } from './ironhaven-kit.js';
+import { districtSteps, watch } from './ironhaven-kit.js';
 import { BOX, ROWS, KEEP, MARKET, HALL, MEETS } from './ironhaven-lowtown-plan.js';
 import { paving } from './ironhaven-lowtown-paving.js';
 import { hall } from './ironhaven-lowtown-hall.js';
 import { inn } from './ironhaven-lowtown-inn.js';
 import { props } from './ironhaven-lowtown-props.js';
 import { treeOf } from './ironhaven-lowtown-yards.js';
-import { crowns } from './ironhaven-trees.js';
+import { crownSteps } from './ironhaven-trees.js';
 
 /* how far from the district's box the paving, the market's things and the two great buildings' near finish are drawn */
 const SEEN = { near: 150, small: 230 };
 /* no grass through the paving: bare, stony ground from the wall to the north street, for the land's own paint
    (world/ironhaven.js, `paint`) */
 const BARE = [-187.6, 29.6].map((x) => ({ box: [x, x + 158, -198.6, -85] }));
-function build(g, zone) {
+function* build(g, zone) {
   const t0 = performance.now();
-  const D = layDistrict({ id: 'lowtown', look: 'grey', bounds: [BOX[0] - 0.4, BOX[1] + 0.4, BOX[2] - 0.4, BOX[3] + 0.4], ok: (x) => Math.abs(x) >= 29.9, streets: ROWS, keep: KEEP });
-  D.add(g, zone);
+  const D = yield* districtSteps({ id: 'lowtown', look: 'grey', bounds: [BOX[0] - 0.4, BOX[1] + 0.4, BOX[2] - 0.4, BOX[3] + 0.4], ok: (x) => Math.abs(x) >= 29.9, streets: ROWS, keep: KEEP });
+  yield; D.add(g, zone);
   const W = watch(g, [D]);
   const lamps = [];
-  const P = paving(), H = hall(zone, lamps), I = inn(zone, lamps), T = props(zone, lamps, D);
+  yield; const P = yield* paving(), H = yield* hall(zone, lamps), I = yield* inn(zone, lamps), T = yield* props(zone, lamps, D);
   for (const m of [P, H.near, H.far, I.near, I.far, T.near, T.far]) g.add(m);
-  crowns(g, 'lowtown', T.yards.courts.filter((q) => q.what === 'tree').map(treeOf));
+  yield; yield* crownSteps(g, 'lowtown', T.yards.courts.filter((q) => q.what === 'tree').map(treeOf));
   if (G.fx && G.fx.lamps) for (const l of lamps) { l.zone = 'ironhaven'; G.fx.lamps.push(l); }   /* a halo round each lantern once it is dark (fx/fx.js) */
   /* which finish of the things that are not houses is drawn: asked with the houses' own switch, by where the player stands */
   const cx = (BOX[0] + BOX[1]) / 2, cz = (BOX[2] + BOX[3]) / 2, hx = (BOX[1] - BOX[0]) / 2, hz = (BOX[3] - BOX[2]) / 2;

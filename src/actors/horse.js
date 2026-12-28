@@ -23,7 +23,7 @@ import { G, say } from '../game/ctx.js';
 import { Builder, makeSkeleton, bodyMaterial } from './rig.js';
 import { tuft, lay, shade, norm } from './bear.js';
 import { Zones } from '../world/collide.js';
-import { clamp, damp, dampAngle, angDelta, sat, smooth, rng, fbm, vnoise, lerp, TAU } from '../core/util.js';
+import { clamp, damp, dampAngle, angDelta, sat, smooth, rng, fbm, vnoise, lerp, TAU, drain } from '../core/util.js';
 
 // ---- the bones: [name, parent, x, y, z] as it stands, facing -z. A leg is `f` or `h`, `l` or `r`, then U (the
 // shoulder or the thigh), M (the hind leg's gaskin, stifle to hock), L (the cannon) and P (the pastern and the hoof)
@@ -239,14 +239,16 @@ export function strap(B, a, b, wid, col, wa, wb, n = 1) {
 const CLOTHS = [0x7a2f2a, 0x2f4a6a, 0x3f5a3a, 0x8a6a2a, 0x5a3a5a, 0x6a6258, 0x2f5a5a, 0x7a4a2a, 0x4a4a6a];
 /* o: coat (a name of COATS, or one of its rows), seed (anything: the horse's id), tack (shown from the start).
    Returns the rig: root, mesh, bones, list, tris, tack (the second skin: `rig.tack.visible`), coat, marks, size */
-export function buildHorse(o = {}) {
+export const buildHorse = (o) => drain(horseSteps(o));
+/* the same in steps, for one made before anybody is there (Session 3886) */
+export function* horseSteps(o = {}) {
   const c = typeof o.coat === 'object' ? o.coat : COATS[o.coat] || COATS[coatOf(o.seed || 0)], seed = o.seed === undefined ? c.name : o.seed, m = marks(c, seed), paint = painter(c, m), R = rng('horse-hair:' + seed);
   const B = new Builder(HORSE_BONES), X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
   // ---- the trunk, the neck and the head
   const trunk = hull(B, TRUNK, { u: X, v: Y, seg: 18, sub: 3, col: (x, y, z, r, cs, sn) => paint('trunk', x, y, z, r, cs, sn) });
-  const neck = hull(B, NECK, { u: X, v: NECK_V, seg: 14, sub: 3, cap: false, col: (x, y, z, r, cs, sn) => paint('neck', x, y, z, r, cs, sn) });
+  yield; const neck = hull(B, NECK, { u: X, v: NECK_V, seg: 14, sub: 3, cap: false, col: (x, y, z, r, cs, sn) => paint('neck', x, y, z, r, cs, sn) });
   /* the head's under side, from the cheek forward, is the jaw's: it works when the horse chews */
-  const head = hull(B, HEAD, { u: X, v: HEAD_V, seg: 12, sub: 2, col: (x, y, z, r, cs, sn) => paint('head', x, y, z, r, cs, sn), w: (r, cs, sn) => (sn < -0.45 && r.k > 0.3 ? ['jaw', 0.8, 'head', 0.2] : ['head', 1]) });
+  yield; const head = hull(B, HEAD, { u: X, v: HEAD_V, seg: 12, sub: 2, col: (x, y, z, r, cs, sn) => paint('head', x, y, z, r, cs, sn), w: (r, cs, sn) => (sn < -0.45 && r.k > 0.3 ? ['jaw', 0.8, 'head', 0.2] : ['head', 1]) });
   const H = ['head', 1], dark = 0x0b0908;
   for (const sx of [1, -1]) {
     /* the eye, on the side of the head and well up it; a lid over it; the nostril, on the muzzle's end */
@@ -260,7 +262,7 @@ export function buildHorse(o = {}) {
   }
   /* the line of the mouth */
   B.box(hp(0.585, -0.062), [0.05, 0.003, 0.03], 0x140f0e, ['jaw', 1]);
-  // ---- the legs
+  yield; // ---- the legs
   ['l', 'r'].forEach((s, si) => { const sx = si ? -1 : 1;
     hull(B, FORE(s).map(([y, z, ru, rv, w]) => ({ p: [LX * sx, y, z], ru: ru * THICK, rv: rv * (y > 0.08 ? THICK : 1.1), w, leg: si })), { u: X, v: Z, seg: 8, sub: 2, col: (x, y, z, r, cs, sn) => paint('leg', x, y, z, { leg: si }, cs, sn) });
     hull(B, HIND(s).map(([y, z, ru, rv, w]) => ({ p: [HX * sx, y, z], ru: ru * THICK, rv: rv * (y > 0.08 ? THICK : 1.1), w, leg: 2 + si })), { u: X, v: Z, seg: 8, sub: 2, col: (x, y, z, r, cs, sn) => paint('leg', x, y, z, { leg: 2 + si }, cs, sn) });
@@ -271,6 +273,7 @@ export function buildHorse(o = {}) {
     { p: [0, 1.0, 1.01], ru: 0.115, rv: 0.085, w: T2 }, { p: [0, 0.8, 1.01], ru: 0.105, rv: 0.075, w: ['tail2', 0.4, 'tail3', 0.6] }, { p: [0, 0.62, 1.005], ru: 0.08, rv: 0.055, w: T3 }, { p: [0, 0.48, 1.0], ru: 0.025, rv: 0.018, w: T3 }],
   { u: X, v: norm([0, 0.2, 1]), seg: 8, sub: 2, col: (x, y, z) => (vnoise(x * 60, y * 9, 3) > 0.5 ? tc : td) });
   for (let k = 0; k < 16; k++) { const y = 0.62 + R() * 0.75, a = R() * TAU, r = 0.06; tuft(B, [Math.cos(a) * r, y, 1.0 + Math.sin(a) * r * 0.7], [Math.cos(a), 0, Math.sin(a)], norm([Math.cos(a) * 0.18, -1, 0.02]), 0.2 + R() * 0.16, 0.026, td, tc, y > 1.1 ? T1 : y > 0.82 ? T2 : T3); }
+  yield;
   // ---- the mane: locks from the crest, down the side it falls on, poll to withers; and a forelock between the ears
   const mc = c.mane, md = shade(mc, 0.7), manes = finer(NECK, 6);
   /* the mass of it first, close on the skin from the crest a hand and a half down the side it falls; then the locks over it */
@@ -278,7 +281,7 @@ export function buildHorse(o = {}) {
     const a0 = Math.PI / 2 + m.side * 0.12, a1 = Math.PI / 2 - m.side * 0.95, base = B.pos.length / 3, na = 5, rs = manes.slice(2, manes.length - 1);
     rs.forEach((r, j) => { const col = maneCol(r); for (let i = 0; i <= na; i++) { const th = a0 + (a1 - a0) * i / na, cs = Math.cos(th), sn = Math.sin(th), l = 0.012 * (1 - i / na) + 0.004; B.vert(cs * (r.ru + l), r.p[1] + NECK_V[1] * sn * (r.rv + l), r.p[2] + NECK_V[2] * sn * (r.rv + l), i === na ? shade(col, 1.25) : col, r.w); } });
     for (let j = 0; j < rs.length - 1; j++) for (let i = 0; i < na; i++) { const A = base + j * (na + 1) + i, C = A + na + 1; out3(B, A, A + 1, C, rs[j].p); out3(B, A + 1, C + 1, C, rs[j].p); } }
-  for (let i = 1; i < manes.length - 1; i++) for (let j = 0; j < 3; j++) {
+  for (let i = 1; i < manes.length - 1; i++) for (let j = 0; j < 3; j++) { if (!j && i % 8 === 1) yield;
     /* each lock is rooted on the neck's own skin, at the crest or a hand or two down the side, and lies down it */
     const r = manes[i], th = Math.PI / 2 - m.side * (0.1 + j * 0.36 + R() * 0.14), cs = Math.cos(th), sn = Math.sin(th), q = (R() - 0.5) * 0.04;
     const p = [cs * (r.ru + 0.004), r.p[1] + NECK_V[1] * sn * (r.rv + 0.004) - q * 0.7, r.p[2] + NECK_V[2] * sn * (r.rv + 0.004) + q], n = norm([cs / r.ru, NECK_V[1] * sn / r.rv, NECK_V[2] * sn / r.rv]);
@@ -286,11 +289,12 @@ export function buildHorse(o = {}) {
     tuft(B, p, n, lay(n, [m.side * 0.25, -1, 0.22 + R() * 0.1], 0.07), len, 0.046, white ? 0xcfc9bc : md, white ? WHITE : mc, r.w);
   }
   for (let k = 0; k < 5; k++) tuft(B, hp(0.0, 0.085, (k - 2) * 0.02), norm([(k - 2) * 0.2, 0.53, -0.848]), norm([(k - 2) * 0.1 + m.side * 0.15, -0.8, -0.55]), 0.16 + R() * 0.06, 0.026, md, mc, H);
-  const geo = B.geometry(), nor = geo.attributes.normal;
+  yield; const geo = B.geometry(), nor = geo.attributes.normal;
   for (const [at, v] of B.lit || []) for (let i = 0; i < 3; i++) nor.setXYZ(at + i, v[0], v[1], v[2]);
   const skel = makeSkeleton(HORSE_BONES), mesh = new THREE.SkinnedMesh(geo, bodyMaterial()), skeleton = new THREE.Skeleton(skel.list);
   mesh.add(skel.root); mesh.bind(skeleton); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
 
+  yield;
   // ---- the tack, a skin of its own on the same bones: shown or not
   const K = new Builder(HORSE_BONES), LEA = 0x4a2d1a, LEA2 = 0x34200f, IRON = 0x8a8a84, cloth = CLOTHS[m.cloth % CLOTHS.length];
   const tz = (z) => { const r = ringAt(trunk.map((q) => ({ ...q, z: q.p[2] })), 'z', z); return r; };
@@ -306,6 +310,7 @@ export function buildHorse(o = {}) {
     strap(K, [x, 1.36, -0.2], [x + sx * 0.012, 0.9, -0.19], 0.012, LEA2, sw, sw);
     for (const [a, b] of [[[x - 0.0, 0.9, -0.24], [x, 0.9, -0.14]], [[x, 0.9, -0.24], [x + sx * 0.01, 0.78, -0.25]], [[x, 0.9, -0.14], [x + sx * 0.01, 0.78, -0.13]], [[x + sx * 0.01, 0.78, -0.26], [x + sx * 0.01, 0.78, -0.12]]]) strap(K, a, b, 0.008, IRON, sw, sw);
   }
+  yield;
   /* the bridle: a noseband, a browband, the crown behind the ears, a cheek strap each side with the bit's ring at its
      end, and the reins from the bit back along the neck to the pommel */
   const ht = (t) => ringAt(head.map((q) => ({ ...q, t: q.k * HEAD_L })), 't', t), hs = (t0, t1) => (q) => ht(t0 + (t1 - t0) * q);
@@ -321,7 +326,7 @@ export function buildHorse(o = {}) {
     const rest = [sx * 0.09, 1.7, -0.45], path = [bit, [sx * 0.135, 1.7, -1.16], [sx * 0.175, 1.5, -0.95], [sx * 0.2, 1.5, -0.7], rest], ws = [H, ['neck2', 1], ['neck1', 1], ['neck1', 0.4, 'chest', 0.6], ['chest', 1]];
     for (let i = 0; i < path.length - 1; i++) strap(K, path[i], path[i + 1], 0.006, LEA, ws[i], ws[i + 1]);
   }
-  const tgeo = K.geometry(), tack = new THREE.SkinnedMesh(tgeo, bodyMaterial());
+  yield; const tgeo = K.geometry(), tack = new THREE.SkinnedMesh(tgeo, bodyMaterial());
   tack.bind(skeleton, mesh.bindMatrix); tack.castShadow = true; tack.frustumCulled = false; tack.visible = !!o.tack;
   const root = new THREE.Group(); root.add(mesh); root.add(tack); root.rotation.order = 'YXZ'; root.scale.setScalar(m.size);
   return { root, mesh, tack, bones: skel.bones, list: skel.list, tris: geo.index.count / 3, tackTris: tgeo.index.count / 3, coat: c, marks: m, size: m.size };
@@ -466,7 +471,7 @@ export class Horse {
   constructor(o) {
     this.id = o.id; this.zone = o.zone; this.keep = shapeOf(o.keep); this.habit = this.keep.room < 3 ? 'stall' : o.habit || 'graze';
     this.T = rng('horse-mind:' + o.id); const T = this.T;
-    this.rig = buildHorse({ coat: o.coat, seed: o.id, tack: o.tack }); this.anim = new HorseAnim(this.rig, T); this.size = this.rig.size;
+    this.rig = o.rig || buildHorse({ coat: o.coat, seed: o.id, tack: o.tack }); this.anim = new HorseAnim(this.rig, T); this.size = this.rig.size;
     const [x, z] = holdIn(this.keep, o.x === undefined ? this.keep.mid[0] : o.x, o.z === undefined ? this.keep.mid[1] : o.z, this.habit === 'stall' ? 0 : 1);
     this.pos = new THREE.Vector3(x, 0, z); this.home = { x, z, yaw: o.yaw || 0 }; this.yaw = o.yaw === undefined ? T() * TAU : o.yaw; this.v = 0; this.turn = 0; this.radius = HORSE.radius;
     this.mode = this.habit === 'stall' ? 'stand' : 'graze'; this.t = 1 + T() * 6; this.to = null; this.pace = 0; this.look = null; this.rest = 0; this.restT = 4 + T() * 10; this.shyT = 0; this.seen = 0; this.lap = Math.floor(T() * 8); this.stuck = 0; this.friskT = 25 + T() * 50; this.snortT = 0;

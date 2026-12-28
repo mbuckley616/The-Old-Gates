@@ -14,7 +14,7 @@
 import * as Land from './land.js';
 import { Zones } from './collide.js';
 import { Mesher, SURF } from './kit.js';
-import { rng, fbm } from '../core/util.js';
+import { rng, fbm, drain } from '../core/util.js';
 import { under } from './under.js';   /* what is heard inside (Session 3404, follow-up), on a line of its own */
 
 /* Where it is, and its middle line from the mouth inward: [x, z off the mouth (+ east, + south), half width at the floor,
@@ -74,13 +74,14 @@ export function hollowPaint(g, { X, Z, stroke, disc }) {
   stroke([{ x: HOLLOW.x, z: HOLLOW.z + 1 }, { x: HOLLOW.x + px, z: HOLLOW.z + pz }, { x: HOLLOW.x - 2, z: HOLLOW.z + 19 }, { x: HOLLOW.x + 1, z: HOLLOW.z + 28 }], 2.4, '#500000', 2);
 }
 
-export function buildHollow(scene, out) {
+export function buildHollow(scene, out) { return drain(buildHollowSteps(scene, out)); }
+export function* buildHollowSteps(scene, out) {
   const Zn = Zones.vale, H = (x, z) => Land.heightAt(x, z);
   const M = new Mesher(3391), R = rng('hollow'), L = hollowLine(), n = L.length, END = L[n - 1].s, A = 18, Z0 = HOLLOW.z, MX = HOLLOW.x;
   /* what is heard in it (world/under.js; Session 3404, follow-up): a cave, from the mouth's plane in, on its own floor
      (`inCave`, a little wider) and under its own roof. The open air is gone three metres up the way in; on the crag
      overhead, and under the brow before the mouth, you are in the open */
-  { const xs = L.map((q) => q.x), zs = L.map((q) => q.z), m = 7;
+  yield; { const xs = L.map((q) => q.x), zs = L.map((q) => q.z), m = 7;
     under({ id: 'hollow', zone: 'vale', kind: 'cave', size: END, box: [Math.min(...xs) - m, Math.max(...xs) + m, Math.min(...zs) - m, Z0],
       at(x, y, z) {
         if (!inCave(L, x, z, 1.05)) return null;
@@ -111,11 +112,11 @@ export function buildHollow(scene, out) {
   };
   const IN = L.map((q) => { const o = []; for (let j = 0; j <= A; j++) o.push(at(q, j)); return o; });
   const mid = (q, f = 0.45) => [q.x, H(q.x, q.z) + q.h * f, q.z];
-  for (let i = 0; i < n - 1; i++) for (let j = 0; j < A; j++) {
+  yield; for (let i = 0; i < n - 1; i++) for (let j = 0; j < A; j++) { yield;
     const a = IN[i][j], b = IN[i + 1][j], c = IN[i + 1][j + 1], d = IN[i][j + 1], ki = day(L[i].s), kj = day(L[i + 1].s), low = (jj) => (jj === 0 || jj === A ? 0.7 : 1);
     M.ink(damp[0], SURF.plaster, 0.04); face(a, b, c, d, mid(L[i]), true, [ki * low(j) * tone(a), kj * low(j) * tone(b), kj * low(j + 1) * tone(c), ki * low(j + 1) * tone(d)]);
   }
-  { const q = L[n - 1], k = day(q.s), back = [q.x + q.tx * 1.3, H(q.x, q.z) + q.h * 0.42, q.z + q.tz * 1.3];
+  yield; { const q = L[n - 1], k = day(q.s), back = [q.x + q.tx * 1.3, H(q.x, q.z) + q.h * 0.42, q.z + q.tz * 1.3];
     for (let j = 0; j < A; j++) { M.ink(damp[0], SURF.plaster, 0.04); const a = IN[n - 1][j], b = IN[n - 1][j + 1]; face(a, b, back, back, mid(q), true, [k * tone(a), k * tone(b), k * 0.8, k * 0.8]); }
     face(IN[n - 1][A], IN[n - 1][0], back, back, mid(q), true, [k * 0.7, k * 0.7, k * 0.8, k * 0.8]); }
 
@@ -134,7 +135,7 @@ export function buildHollow(scene, out) {
   };
   /* the sheet's columns: the mouth's own arch, corner for corner, and a step of 0.8 m either side of it */
   const m0 = IN[0], XS = [];
-  { const xa = Math.min(m0[0][0], m0[A][0]), xb = Math.max(m0[0][0], m0[A][0]);
+  yield; { const xa = Math.min(m0[0][0], m0[A][0]), xb = Math.max(m0[0][0], m0[A][0]);
     for (let x = MX - 11; x < xa - 0.3; x += 0.8) XS.push({ x });
     const arch = m0.map((p, j) => ({ x: p[0], j })).sort((a, b) => a.x - b.x); for (const c of arch) if (!XS.length || c.x > XS[XS.length - 1].x + 0.02) XS.push(c);
     for (let x = xb + 0.5; x <= MX + 32; x += 0.8) XS.push({ x }); }
@@ -143,7 +144,7 @@ export function buildHollow(scene, out) {
      hangs out before the mouth. Its fourth number is how flat the sheet lies there, for what grows on it */
   const yOf = (x, z) => { const t = topAt(x, z), g = H(x, z); return t === null || t < g - 0.2 ? null : t; };
   const G0 = [];
-  for (let k = 0; k <= NZ; k++) { const row = []; for (let i = 0; i < NX; i++) { const x = XS[i].x, z = Z0 - k * STEP, y = yOf(x, z), f = Math.max(0, 1 - k / 5); row.push({ x, z: z + brow(x) * f * f, y, g: H(x, z + brow(x) * f * f), crown: y === null ? 0 : TOP.crown }); } G0.push(row); }
+  yield; for (let k = 0; k <= NZ; k++) { const row = []; for (let i = 0; i < NX; i++) { const x = XS[i].x, z = Z0 - k * STEP, y = yOf(x, z), f = Math.max(0, 1 - k / 5); row.push({ x, z: z + brow(x) * f * f, y, g: H(x, z + brow(x) * f * f), crown: y === null ? 0 : TOP.crown }); } G0.push(row); }
   const P3 = (v) => [v.x, v.y === null ? v.g - 0.7 : v.y, v.z];
   /* the sheet's height as it is drawn over (x, z), between its four corners (Session 3455): what is stood on and what is
      solid follow this, not the crag's own steps, which the sheet's 0.8 m corners round off; stood on the steps a body
@@ -172,14 +173,14 @@ export function buildHollow(scene, out) {
     M.surf = SURF.plaster;
     if (nx * (ref[0] - mx) + ny * (ref[1] - my) + nzz * (ref[2] - mz) < 0) M.quadRGB(a, b, c, d, ca, cb, cc, cd); else M.quadRGB(a, d, c, b, ca, cd, cc, cb);
   };
-  for (let k = 0; k < NZ; k++) for (let i = 0; i < NX - 1; i++) {
+  yield; for (let k = 0; k < NZ; k++) for (let i = 0; i < NX - 1; i++) { yield;
     const v = [G0[k][i], G0[k][i + 1], G0[k + 1][i + 1], G0[k + 1][i]]; if (v.every((q) => q.y === null)) continue;
     const p = v.map(P3), fl = [flat(k, i), flat(k, i + 1), flat(k + 1, i + 1), flat(k + 1, i)], c = p.map((q, e) => skin(q, v[e].y === null ? 0.3 : fl[e], v[e].crown));
     faceRGB(p[0], p[1], p[2], p[3], [p[0][0], p[0][1] - 6, p[0][2]], c[0], c[1], c[2], c[3]);
   }
   // ---- the face at the mouth's plane: from the ground, or from the mouth's own arch, up to the crest, leaning out as it
   // rises; its underside over the mouth is the overhang, and is in its own shadow
-  { const NV = 8, col = (i) => { const c = XS[i], top = G0[0][i], foot = c.j !== undefined ? m0[c.j] : [c.x, H(c.x, Z0) - 0.6, Z0], o = [];
+  yield; { const NV = 8, col = (i) => { const c = XS[i], top = G0[0][i], foot = c.j !== undefined ? m0[c.j] : [c.x, H(c.x, Z0) - 0.6, Z0], o = [];
       const ty = top.y === null ? foot[1] : Math.max(top.y, foot[1]), b = brow(c.x);
       for (let v = 0; v <= NV; v++) { const u = v / NV, y = foot[1] + (ty - foot[1]) * u, lean = b * Math.pow(u, 2.1), lump = v > 0 && v < NV && top.y !== null ? 0.5 * nz(c.x, y * 1.6, Z0, 0.3, 29) * Math.min(1, u * 3) : 0; o.push([c.x, y, (v === NV ? top.z : Z0 + lean + lump)]); }
       o.live = top.y !== null; o.under = c.j !== undefined && c.j > 0 && c.j < A; return o; };
@@ -192,7 +193,7 @@ export function buildHollow(scene, out) {
 
   // ---- the floor: a skin of earth on the land, darker the deeper, out under the walls' foot and on under the back
   M.at(0, 0, 0, 0);
-  { const FL = [0x4a3e30, 0x524435, 0x453a2d, 0x56493a], Lf = [...L, { ...L[n - 1], x: L[n - 1].x + L[n - 1].tx * 1.6, z: L[n - 1].z + L[n - 1].tz * 1.6, s: END + 1.6 }];
+  yield; { const FL = [0x4a3e30, 0x524435, 0x453a2d, 0x56493a], Lf = [...L, { ...L[n - 1], x: L[n - 1].x + L[n - 1].tx * 1.6, z: L[n - 1].z + L[n - 1].tz * 1.6, s: END + 1.6 }];
     for (let i = 0; i < n; i++) {
       const p = Lf[i], q = Lf[i + 1], ki = day(p.s), kj = day(q.s), m = 8;
       for (let u = 0; u < m; u++) {
@@ -204,7 +205,7 @@ export function buildHollow(scene, out) {
 
   // ---- what stops a body, from the plan, in rows half a metre deep: rock where the crag stands and the cave is not; a
   // roof over the cave, as low as its arch at each place but never at a head; and the brow before the mouth
-  { const D = 0.5, x0 = MX - 11, x1 = MX + 32, rock = (x, z) => z <= Z0 + 0.01 && !inCave(L, x, z) && yOf(x, z) !== null;
+  yield; { const D = 0.5, x0 = MX - 11, x1 = MX + 32, rock = (x, z) => z <= Z0 + 0.01 && !inCave(L, x, z) && yOf(x, z) !== null;
     const roofY = (x, z) => { const { q, d } = near(L, x, z); return H(q.x, q.z) + q.h * 0.8 * Math.sqrt(Math.max(0, 1 - Math.pow(Math.min(1, d / q.w), 2 / ARCH))); };
     const tops = new Map();   /* the crag's top over each half metre of its plan: what is stood on */
     for (let z = Z0 - D / 2; z > Z0 - NZ * STEP; z -= D) {
@@ -233,36 +234,36 @@ export function buildHollow(scene, out) {
 
   // ---- what lies about: blocks come down from the crag either side of the mouth, bones on the trampled ground and in
   // the way in, a carcass's ribs, the old boar's bed of bracken, and a few drips of stone from the chamber's roof
-  for (let i = 0; i < 9; i++) {
+  yield; for (let i = 0; i < 9; i++) { yield;
     const sd = i % 2 ? 1 : -1, x = MX + sd * R.range(5.5, 11), z = Z0 + R.range(0.5, 7), y = H(x, z), w = R.range(0.5, 1.3), d = R.range(0.4, 1.0), hh = R.range(0.25, 0.6);
     M.at(x, y, z, R.range(0, 3.14)).ink(R.pick(DARK), SURF.plaster, 0.15).box(0, hh - 0.35, 0, w, hh, d, 0, 0.8).box(R.range(-0.15, 0.15), hh * 2 - 0.35 + 0.07, R.range(-0.15, 0.15), w * 0.8, 0.08, d * 0.8, 0, 1);
     if (R.chance(0.5)) M.ink(0x5d6a42, SURF.plaster, 0.15).box(R.range(-0.2, 0.2), hh * 2 - 0.35 + 0.16, R.range(-0.2, 0.2), w * 0.5, 0.012, d * 0.5);
     Zn.circle(x, z, Math.min(w, d) * 0.9 + 0.1, -1e9, y + hh * 2 - 0.25);
   }
-  for (let i = 0; i < 50; i++) {
+  yield; for (let i = 0; i < 50; i++) { yield;
     const sd = R.chance(0.5) ? 1 : -1, x = MX + sd * R.range(3.6, 12), z = Z0 + R.range(0.2, 9), y = H(x, z), e = R.range(0.06, 0.22);
     M.at(x, y, z, R.range(0, 3.14)).ink(R.pick(DARK), SURF.plaster, 0.2).box(0, e * 0.4, 0, e * R.range(1, 1.8), e, e * R.range(0.8, 1.4), R.range(-0.3, 0.3), 0.8);
   }
   const [px, pz, pr] = HOLLOW.patch, BONE = 0xd8d0bc;
-  for (let i = 0; i < 34; i++) {
+  yield; for (let i = 0; i < 34; i++) { yield;
     let x, z, k = 1;
     if (i < 22) { const r = Math.sqrt(R()) * pr * 0.85, a = R.range(0, 6.283); x = MX + px + Math.cos(a) * r; z = Z0 + pz + Math.sin(a) * r; }
     else { const q = L[Math.floor(R.range(0, n * 0.5))], X = R.range(-0.75, 0.75) * q.w; x = q.x - q.tz * X; z = q.z + q.tx * X; k = day(q.s); }
     M.at(x, H(x, z) + 0.05, z, R.range(0, 3)).ink(BONE, 0, 0.1).box(0, 0.03, 0, R.range(0.12, 0.3), 0.028, 0.028, 0, k).box(R.range(0.1, 0.3), 0.03, R.range(0.12, 0.3), 0.03, 0.03, R.range(0.08, 0.2), R.range(-0.6, 0.6), k);
   }
-  { /* a deer's ribs and its skull, at the patch's edge */
+  yield; { /* a deer's ribs and its skull, at the patch's edge */
     const x = MX + px + 3.4, z = Z0 + pz + 2.2, y = H(x, z); M.at(x, y, z, 0.7).ink(BONE, 0, 0.08);
     M.box(0, 0.09, 0, 0.05, 0.05, 0.62, 0, 0.8);
     for (let r = 0; r < 6; r++) for (const sd of [-1, 1]) { const zz = -0.5 + r * 0.2; M.box(sd * 0.1, 0.2, zz, 0.035, 0.14, 0.022, 0, 0.9).box(sd * 0.2, 0.32, zz, 0.09, 0.022, 0.022, 0, 1).box(sd * 0.29, 0.2, zz, 0.022, 0.12, 0.022, 0, 0.9); }
     M.box(0, 0.11, -0.86, 0.1, 0.09, 0.15, 0, 0.7).box(0, 0.07, -1.06, 0.055, 0.05, 0.1, 0, 0.7); }
   M.at(0, 0, 0, 0);
   const ch = L.find((q) => q.s > END - 7);
-  for (let i = 0; i < 110; i++) { const r = Math.sqrt(R()) * 2.5, a = R.range(0, 6.283), x = ch.x + 1.5 + Math.cos(a) * r, z = ch.z + 2.2 + Math.sin(a) * r * 0.8, y = H(x, z) + 0.05 + (2.5 - r) * 0.05 + R.range(0, 0.06);
+  yield; for (let i = 0; i < 110; i++) { const r = Math.sqrt(R()) * 2.5, a = R.range(0, 6.283), x = ch.x + 1.5 + Math.cos(a) * r, z = ch.z + 2.2 + Math.sin(a) * r * 0.8, y = H(x, z) + 0.05 + (2.5 - r) * 0.05 + R.range(0, 0.06);
     M.at(x, y, z, R.range(0, 3.14)).ink(R.pick([0x3a2e1b, 0x44351e, 0x302716, 0x36341b]), SURF.thatch, 0.25).box(0, 0, 0, R.range(0.25, 0.5), 0.018, R.range(0.025, 0.06), R.range(-0.4, 0.4), 0.8); }
   M.at(0, 0, 0, 0);
-  for (let i = 0; i < 12; i++) { const q = L[Math.floor(R.range(n * 0.55, n - 2))], X = R.range(-0.6, 0.6) * q.w, x = q.x - q.tz * X, z = q.z + q.tx * X, top = H(q.x, q.z) + q.h * Math.sqrt(1 - Math.pow(Math.abs(X / q.w), 2 / ARCH)) * 0.97, l = R.range(0.25, 0.9);
+  yield; for (let i = 0; i < 12; i++) { const q = L[Math.floor(R.range(n * 0.55, n - 2))], X = R.range(-0.6, 0.6) * q.w, x = q.x - q.tz * X, z = q.z + q.tx * X, top = H(q.x, q.z) + q.h * Math.sqrt(1 - Math.pow(Math.abs(X / q.w), 2 / ARCH)) * 0.97, l = R.range(0.25, 0.9);
     M.ink(R.pick(damp), SURF.plaster, 0.1).drum(x, top - l, z, 0.01, R.range(0.07, 0.16), l + 0.15, 6, false, day(q.s) * 0.8); }
-  scene.add(M.mesh('hollow'));
+  yield; scene.add(yield* M.meshSteps('hollow'));
   /* the chest, against the chamber's back wall, its front to the way in */
   const q = L[n - 4]; out.chests.push({ ...HOLLOW.chest, x: q.x + q.tx * 0.6 - q.tz * 1.2, z: q.z + q.tz * 0.6 + q.tx * 1.2, yaw: Math.atan2(q.tx, q.tz) });
 }

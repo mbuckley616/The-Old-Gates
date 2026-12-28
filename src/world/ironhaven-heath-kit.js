@@ -2,6 +2,7 @@
 /* What the heath's places are drawn and made solid with (Session 3571): the outside pieces' own tools
    (ironhaven-outside-kit.js) and four of this piece's. Only `ironhaven-heath*.js` reads this. The region's own frame,
    metres, north -z */
+import { drain } from '../core/util.js';
 import { SURF } from './kit.js';
 import { heightAt } from './land.js';
 import { ring, mass, floorIn, grow } from './ironhaven-outside-kit.js';
@@ -49,14 +50,15 @@ export function stones(M, R, n, at, s0, s1, ink) {
 }
 /* a skin of ground over a stretch of a frame: `y(u, w)` its height, `col(u, w)` its colour, a step of `d`. Its corners are
    lit by the slope there, so that it is ground and not facets. Nothing is drawn where `keep` says no */
-export function skin(M, W, [u0, u1, w0, w1], d, y, col, keep = () => true) {
+export const skin = (...a) => drain(skinSteps(...a));
+export function* skinSteps(M, W, [u0, u1, w0, w1], d, y, col, keep = () => true) {
   const nu = Math.ceil((u1 - u0) / d), nw = Math.ceil((w1 - w0) / d), V = [], at = (i, j) => V[i * (nw + 1) + j];
-  for (let i = 0; i <= nu; i++) for (let j = 0; j <= nw; j++) {
+  for (let i = 0; i <= nu; i++) for (let j = 0; j <= nw; j++) { if (!j && i % 6 === 5) yield;
     const u = u0 + (u1 - u0) * i / nu, w = w0 + (w1 - w0) * j / nw, p = W(u, w), e = 0.25, a = y(u + e, w) - y(u - e, w), b = y(u, w + e) - y(u, w - e), q0 = W(0, 0), q = W(-a / (2 * e), -b / (2 * e)), l = Math.hypot(q[0] - q0[0], 1, q[1] - q0[1]);
     V.push({ u, w, p: [p[0], y(u, w), p[1]], n: [(q[0] - q0[0]) / l, 1 / l, (q[1] - q0[1]) / l], c: col(u, w) });
   }
   M.surf = SURF.plaster;
-  for (let i = 0; i < nu; i++) for (let j = 0; j < nw; j++) {
+  for (let i = 0; i < nu; i++) for (let j = 0; j < nw; j++) { if (!j && i % 6 === 5) yield;
     const a = at(i, j), b = at(i, j + 1), c = at(i + 1, j + 1), e = at(i + 1, j); if (!keep((a.u + e.u) / 2, (a.w + b.w) / 2)) continue;
     const k = M.n.length; M.quadRGB(a.p, b.p, c.p, e.p, a.c, b.c, c.c, e.c); [a, b, c, a, c, e].forEach((v, m) => { for (let t = 0; t < 3; t++) M.n[k + m * 3 + t] = v.n[t]; });
   }

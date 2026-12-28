@@ -92,13 +92,16 @@ function pin(x, z) {
   for (const [L, i0, i1, l, r, box] of PLOTS) if (!off(x, z, box, 24)) {   /* (the box of its own stretch, not of the whole lane; Session 3759) */ const n = near(L, x, z, i0, i1); if (n.d === Math.abs(n.side) && n.side >= l && n.side <= r && n.d < b) { b = n.d; y = n.y; } }
   return y;
 }
-function make() {
+/* in steps, by whoever is to ask it soon (`tables`, world/coast.js; Session 3886); at once, by whoever asks first */
+function* makes() {
+  if (G2) return;
   const h = new Float32Array(NX * NZ), held = new Uint8Array(NX * NZ);
-  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = BOX[0] + i * 2, z = BOX[2] + j * 2, y = pin(x, z), k = j * NX + i; held[k] = y === null ? 0 : 1; h[k] = y === null ? (h[k - 1] + h[k - NX]) / 2 : y; }
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { if (!i && j % 4 === 3) yield; const x = BOX[0] + i * 2, z = BOX[2] + j * 2, y = pin(x, z), k = j * NX + i; held[k] = y === null ? 0 : 1; h[k] = y === null ? (h[k - 1] + h[k - NX]) / 2 : y; }
   const free = []; for (let j = 1; j < NZ - 1; j++) for (let i = 1, k = j * NX + 1; i < NX - 1; i++, k++) if (!held[k]) free.push(k);
-  for (let n = 0; n < 160; n++) for (const k of free) h[k] += 1.88 * ((h[k - 1] + h[k + 1] + h[k - NX] + h[k + NX]) / 4 - h[k]);
-  G2 = h; HELD = held;
+  for (let n = 0; n < 160; n++, n % 4 || (yield)) for (const k of free) h[k] += 1.88 * ((h[k - 1] + h[k + 1] + h[k - NX] + h[k + NX]) / 4 - h[k]);
+  if (!G2) { G2 = h; HELD = held; }
 }
+const make = () => { for (const _ of makes()); };
 /* the ground’s height by this plan, anywhere in the box */
 export function hillY(x, z) {
   if (!G2) make(); const u = (x - BOX[0]) / 2, v = (z - BOX[2]) / 2, i = Math.min(NX - 2, Math.max(0, Math.floor(u))), j = Math.min(NZ - 2, Math.max(0, Math.floor(v))), a = u - i, b = v - j, k = j * NX + i;
@@ -106,7 +109,7 @@ export function hillY(x, z) {
 }
 /* true where nothing holds the ground: a slope of the hill’s own, for trees */
 export const loose = (x, z) => { if (!G2) make(); return !HELD[Math.round((z - BOX[2]) / 2) * NX + Math.round((x - BOX[0]) / 2)]; };
-export const LAND = [{ box: BOX, y: (x, z) => hillY(x, z) }];
+export const LAND = [{ box: BOX, makes, y: (x, z) => hillY(x, z) }];
 
 /* a lane’s line for the kit, in stretches long enough for a row */
 export const line = (L, i0, i1, step = 9) => { const o = []; for (let i = i0; i < i1; i += step) o.push([L[i].x, L[i].z]); o.push([L[i1].x, L[i1].z]); return o; };

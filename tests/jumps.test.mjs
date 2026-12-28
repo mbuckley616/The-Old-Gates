@@ -1405,6 +1405,7 @@ try {
     'boulders:bound',
     'caravan:bound',
     'chapel:bound',
+    'cliffstair:gilt',
     'climb:bound',
     'columns:bound',
     'crannog:reliquary',
@@ -1478,6 +1479,13 @@ try {
   });
   t.check('the crypt’s fight: one of the dead, at half health and half harm, walks round the low wall to you, and you are told to lock on while it comes and, locked on or not, to strike when it is at hand; when it is down the other two come',
     fi.first === '1,31,5.5,true' && fi.round === 'true,false,true,8 TabLock on,Left clickStrike,false,true' && fi.next === 'true,true,2', JSON.stringify(fi));
+
+  /* with a bow the first shots are free, and the line that says how to shoot comes while they are (Session 3882) */
+  const fb = await page.evaluate(() => {
+    G.jump('crypt-hall-bow'); G.run(30, 1 / 30); const p = G.player, f = G.foes.find((x) => x.id === 'crypt:0'); p.pos.set(0, 3.6, -46.5); G.cam.yaw = 0;
+    for (let i = 0; i < 300 && f.dist(p) > 8.5; i++) G.run(1, 1 / 30); G.run(1, 1 / 30); return Math.round(f.dist(p)) + ' ' + G.hud.tutor.textContent;
+  });
+  t.check('the crypt’s fight with a bow: told how to draw and let go while the enemy is still eight metres off', /^8 Hold left clickDraw/.test(fb), fb);
 
   /* the crypt cannot be left without a chest opened and a rest taken (Session 3785; his word, 27 Dec 2026). The grille and the
      stone door each hold a body that runs at them; the key is in the chest, opens the one and is gone; the rest opens the other

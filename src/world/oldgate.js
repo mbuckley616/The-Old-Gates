@@ -232,7 +232,7 @@ const quadTo = (M) => function Q(a, b, c, d, p, ka = 1, kb = 1, kc = 1, kd = 1) 
   if (_n.dot(_a.fromArray(p).sub(_b)) < 0) M.quad(a, d, c, b, ka, kd, kc, kb); else M.quad(a, b, c, d, ka, kb, kc, kd);
 };
 const stoneOf = (c, k = 1) => new THREE.Color(c.hex || STONE).multiplyScalar(k * (c.tone || 1)).getHex();
-function draw(M, out) {
+function* draw(M, out) {
   const Q = quadTo(M);
   /* a wall's face from (ax, az) to (bx, bz), between two heights at each end, seen from the cell's middle. A tall one is
      laid in courses so that its shade runs from the floor's light up into the dark */
@@ -264,7 +264,7 @@ function draw(M, out) {
     M.ink(stoneOf(c, 0.95), SURF.slab, 0.08);
     Q([x0, yOf(c, x0, z0), z0], [x1, yOf(c, x1, z0), z0], [x1, yOf(c, x1, z1), z1], [x0, yOf(c, x0, z1), z1], [mx, 200, mz]);
   };
-  for (const c of CELLS) {
+  for (const c of CELLS) { yield;
     if (c.nave) continue;
     if (c.mass) { solid(c); steps(c); continue; }
     const P = c.pts, n = P.length, [mx, mz] = c.mid, my = yOf(c, mx, mz), mt = topOf(c, mx, mz);
@@ -304,14 +304,14 @@ function draw(M, out) {
     }
     steps(c);
   }
-  dress(M, out, Q);
+  yield; yield* dress(M, out, Q);
 }
 
 /* What stands in the rooms. Everything here that a body can touch is made solid as it is drawn */
 
 let WG = null;   /* the glow's mesher while the hall is being drawn */
 /* What stands in the hall. Everything here that a body can touch is made solid as it is drawn */
-function dress(M, out, Q) {
+function* dress(M, out, Q) {
   const Z = Zones.gate;
   const lit = (k = 1.5) => { WG.m.copy(M.m); return WG.glow(k, true); };   /* the gates' writing, lit: drawn into the glow's own mesh, where the hall's is being drawn (world/glow.js) */   /* (what the carving is cut on, marked as it is drawn: world/gatecarving.js) */
   const fire = (x, y, z, r = 1.2) => {
@@ -362,25 +362,25 @@ function dress(M, out, Q) {
   };
 
   // ---- the hall's own walls and roof: ribs up the walls, a course of script round them, three shafts open to the sky
-  for (let z = ZS - 10; z > ZN + 4; z -= 12.5) for (const sx of [-1, 1]) {
+  yield; for (let z = ZS - 10; z > ZN + 4; z -= 12.5) for (const sx of [-1, 1]) {
     if ((sx > 0 && z < -98 && z > -108) || (sx < 0 && z < -130 && z > -140)) continue;
     CARVED.ribs.push([sx * CX, z, 'x', -sx]); Z.box(sx * (CX - 0.7), z, 0.9, 1.5, 0, FL - 1, TOP);   /* (each rib is solid as drawn since Session 3679: a gargoyle's plinth stood half in one, and anybody walked through them) */
   }
-  for (let x = -CX + 9; x < CX - 4; x += 12.5) for (const [z, s] of [[ZS, -1], [ZN, 1]]) {
+  yield; for (let x = -CX + 9; x < CX - 4; x += 12.5) for (const [z, s] of [[ZS, -1], [ZN, 1]]) {
     if (Math.abs(x) < 17) continue;
     CARVED.ribs.push([x, z, 'z', s]); Z.box(x, z + s * 0.7, 1.5, 0.9, 0, FL - 1, TOP);
   }
     
   /* spires that carry nothing: the hall's own teeth, floor to near the roof */
-  for (const [x, z, h] of CARVED.spires) {
+  yield; for (const [x, z, h] of CARVED.spires) {
     const y1 = FL + (h - FL) * 0.45, y2 = FL + (h - FL) * 0.8;
     Z.circle(x, z, 3.6, FL - 1, y1); Z.circle(x, z, 2.7, y1, y2); Z.circle(x, z, 1.7, y2, h);
     for (let k = 0; k < 4; k++) { const a = 0.3 + Math.PI / 4 + k * Math.PI / 2, bx = x + Math.sin(a) * 4.7, bz = z + Math.cos(a) * 4.7; Z.box(bx, bz, 0.7, 0.7, 0.3, FL - 1, y1 - 4); Z.circle(bx, bz, 0.5, y1 - 4, y1 - 1.8); }
     Z.circle(x, z, 1.25, h, h + 3); Z.circle(x, z, 0.6, h + 3, h + 6.5); Z.floor(x, z, 1.5, 1.5, 0.3, h, true);   /* and one who comes down on its very point stands on the spire's shoulder, not inside it */
   }
   /* and slender ones, and slots high in the walls with the sky behind them */
-  for (const [x, z, h] of CARVED.thin) Z.circle(x, z, 1.2, FL - 1, h);
-  { const rose = (cx, cy, R, spokes) => {
+  yield; for (const [x, z, h] of CARVED.thin) Z.circle(x, z, 1.2, FL - 1, h);
+  yield; { const rose = (cx, cy, R, spokes) => {
       M.ink(0xffffff, SURF.pane, 0);
       for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, b = (i + 1) / 24 * TAU; Q([cx, cy, ZN + 0.05], [cx + Math.cos(a) * R, cy + Math.sin(a) * R, ZN + 0.05], [cx + Math.cos(b) * R, cy + Math.sin(b) * R, ZN + 0.05], [cx + Math.cos(b) * R, cy + Math.sin(b) * R, ZN + 0.05], [cx, cy, -120]); }
       for (let i = 0; i < 24; i++) { const a = (i + 0.5) / 24 * TAU; M.m.makeRotationZ(a + Math.PI / 2).setPosition(cx + Math.cos(a) * R, cy + Math.sin(a) * R, ZN + 0.5); M.ink(0x4a4f5a, SURF.stone, 0.08).box(0, 0, 0, R * Math.tan(Math.PI / 24) * 1.1, 0.7, 0.5, 0, 0.8); }
@@ -392,23 +392,23 @@ function dress(M, out, Q) {
   M.at(0, 0, 0);
 
   // ---- the ledge, the plinth on it, and the stub of the old way
-  rail(-16, -70, -10.5, -70, 0); rail(-7.5, -70, -6, -70, 0); rail(6, -70, 16, -70, 0); rail(16, -70, 16, -62, 0);
+  yield; rail(-16, -70, -10.5, -70, 0); rail(-7.5, -70, -6, -70, 0); rail(6, -70, 16, -70, 0); rail(16, -70, 16, -62, 0);
   fire(-12.4, 0, -67.6); fire(12.4, 0, -67.5); rail(16, -62, 16, ZS, 0);
   
   /* (the stub is 12 m wide: one of the dead stands on the ledge, and what comes at it from the north needs the room) */
-  deck(-6, 6, -92, -70, 0); pier(0, -81, 4.5, 1.6, -1.4, 'z'); pier(0, -90.4, 4.5, 1.6, -1.4, 'z');
-  rail(-6, -70, -6, -86, 0); rail(6, -70, 6, -80, 0); rail(6, -84, 6, -92, 0); rail(-6, -92, -1.9, -92, 0); rail(1.9, -92, 6, -92, 0);
+  yield; deck(-6, 6, -92, -70, 0); pier(0, -81, 4.5, 1.6, -1.4, 'z'); pier(0, -90.4, 4.5, 1.6, -1.4, 'z');
+  yield; rail(-6, -70, -6, -86, 0); rail(6, -70, 6, -80, 0); rail(6, -84, 6, -92, 0); rail(-6, -92, -1.9, -92, 0); rail(1.9, -92, 6, -92, 0);
   // ---- the east tower, where the climb comes up and the great viaduct sets out
-  rail(38, -96, 43, -96, V1); rail(49, -96, CX, -96, V1); rail(38, -99, 38, -96, V1); rail(38, -110, 38, -107, V1); rail(38, -110, 44, -110, V1);
+  yield; rail(38, -96, 43, -96, V1); rail(49, -96, CX, -96, V1); rail(38, -99, 38, -96, V1); rail(38, -110, 38, -107, V1); rail(38, -110, 44, -110, V1);
   fire(50.2, V1, -98); fire(39.6, V1, -108.4);
   /* the way into the wind shaft: a frame of script round it */
   
   // ---- the great viaduct
-  deck(-20, 38, -107, -99, V1); for (const x of [23.5, 9, -5.6]) pier(x, -103, 1.5, 3.4, V1 - 1.4, 'x');
-  for (const [a, b] of [[25, 38], [10.5, 22], [-4.1, 7.5], [-20, -7.1]]) arch(a, b, -107, -99, V1 - 1.4);
-  for (const z of [-107, -99]) { rail(-20, z, z < -100 ? 2 : -9, z, V1); rail(z < -100 ? 5 : -6, z, 38, z, V1); }
+  yield; deck(-20, 38, -107, -99, V1); for (const x of [23.5, 9, -5.6]) pier(x, -103, 1.5, 3.4, V1 - 1.4, 'x');
+  yield; for (const [a, b] of [[25, 38], [10.5, 22], [-4.1, 7.5], [-20, -7.1]]) arch(a, b, -107, -99, V1 - 1.4);
+  yield; for (const z of [-107, -99]) { rail(-20, z, z < -100 ? 2 : -9, z, V1); rail(z < -100 ? 5 : -6, z, 38, z, V1); }
   // ---- the spire: its base, the core that goes on up, and the stair wound round it
-  {
+  yield; {
     const s = SP, w = s.w, cx = (s.x0 + s.x1) / 2, cz = (s.z0 + s.z1) / 2, top = 60;
     Z.box(cx, cz, 4, 4, 0, V1 - 1, top);
     
@@ -433,31 +433,31 @@ function dress(M, out, Q) {
     fire(-21.6, V1, -94); fire(-21.6, V1, -114); fire(s.x1 + 2, V2, zn + 0.9, 1.0);
   }
   // ---- the north-west tower, the two stairs down and the apron
-  rail(-52, -146, -27, -146, V3); rail(-23, -146, -22, -146, V3); rail(-22, -146, -22, -155, V3); rail(-44, -160, -22, -160, V3);
+  yield; rail(-52, -146, -27, -146, V3); rail(-23, -146, -22, -146, V3); rail(-22, -146, -22, -155, V3); rail(-44, -160, -22, -160, V3);
   fire(-50, V3, -148); fire(-24, V3, -158.2); fire(-36, V3, -153, 1.4);
-  rail(-44, -160, -44, -188, V3, 12); rail(-44, -188, -40, -188, 12); rail(-40, -188, -16, -188, 12, 0);
+  yield; rail(-44, -160, -44, -188, V3, 12); rail(-44, -188, -40, -188, 12); rail(-40, -188, -16, -188, 12, 0);
   fire(-50.2, 12, -194.2);
-  rail(-16, -188, -16, -172, 0); rail(-16, -172, -1.9, -172, 0); rail(1.9, -172, 16, -172, 0); rail(16, -172, 16, ZN, 0);
+  yield; rail(-16, -188, -16, -172, 0); rail(-16, -172, -1.9, -172, 0); rail(1.9, -172, 16, -172, 0); rail(16, -172, 16, ZN, 0);
   fire(-14, 0, -174); fire(14, 0, -174);
   // ---- the spur and what stands beyond its gap; the lone pier
   fire(44.2, V1, -77.2, 0.8); fire(15.6, 10, -148.4, 0.8);
   // ---- the climb: a low wall down its open side, a fire on each landing
-  rail(22, -188, 44, -188, FL, -31); rail(44, -186, 44, -154, -31, -10); rail(44, -154, 44, -148, -10); rail(44, -148, 44, -116, -10, V1); rail(44, -116, 44, -110, V1);
+  yield; rail(22, -188, 44, -188, FL, -31); rail(44, -186, 44, -154, -31, -10); rail(44, -154, 44, -148, -10); rail(44, -148, 44, -116, -10, V1); rail(44, -116, 44, -110, V1);
   fire(50.4, -31, -194.4); fire(50.4, -10, -151, 1.0); fire(18.5, FL, -186, 1.4);
   // ---- the descent, and the floor: bones of the roof that fell, and the dark
-  rail(-16, -64, -44, -64, 0, -16); rail(-44, -68, -44, -64, -16); rail(-44, -68, -44, -92, -16, -30); rail(-44, -92, -44, -98, -30); rail(-44, -98, -44, -116, -30, -41);
+  yield; rail(-16, -64, -44, -64, 0, -16); rail(-44, -68, -44, -64, -16); rail(-44, -68, -44, -92, -16, -30); rail(-44, -92, -44, -98, -30); rail(-44, -98, -44, -116, -30, -41);
   fire(-50.4, -16, -58); fire(-50.4, -30, -95, 1.0); fire(-40, FL, -127, 1.4); fire(-50.4, FL, -131.2); fire(-50.4, FL, -138.8);
   /* (where each lies was rolled off the mesh's own stream until Session 3831, so whatever was drawn before them moved them) */
-  for (const [x, z, s, hz, yaw] of [[38.2643, -155.1471, 2.1326, 2.341, 1.0403], [20.6013, -169.7556, 2.3255, 2.5813, 1.1974], [-37.1557, -143.7007, 2.5319, 2.3275, 1.6224], [4.8886, -159.1581, 2.3688, 2.1973, 0.3635], [-35.4935, -184.7418, 1.3937, 1.0947, 1.4582], [31.2036, -121.3837, 1.3559, 0.7186, 0.4181], [15.4235, -129.0139, 1.2876, 0.9542, 0.4875], [44.831, -87.0797, 2.18, 2.0424, 0.1876], [-4.5893, -100.0918, 1.2498, 1.4661, 2.3548], [5.087, -86.3693, 1.274, 1.0725, 2.0392], [25.5656, -125.8604, 1.6483, 1.7126, 1.5099], [6.6585, -133.4894, 1.0478, 0.669, 1.9902], [-5.9666, -128.3995, 1.2883, 0.8213, 2.4604], [12.2111, -157.0847, 2.4376, 1.7767, 1.9927], [24.4319, -93.7661, 0.8402, 0.7505, 2.3587], [30.7046, -143.7517, 1.9224, 1.5389, 1.5812]]) {
+  yield; for (const [x, z, s, hz, yaw] of [[38.2643, -155.1471, 2.1326, 2.341, 1.0403], [20.6013, -169.7556, 2.3255, 2.5813, 1.1974], [-37.1557, -143.7007, 2.5319, 2.3275, 1.6224], [4.8886, -159.1581, 2.3688, 2.1973, 0.3635], [-35.4935, -184.7418, 1.3937, 1.0947, 1.4582], [31.2036, -121.3837, 1.3559, 0.7186, 0.4181], [15.4235, -129.0139, 1.2876, 0.9542, 0.4875], [44.831, -87.0797, 2.18, 2.0424, 0.1876], [-4.5893, -100.0918, 1.2498, 1.4661, 2.3548], [5.087, -86.3693, 1.274, 1.0725, 2.0392], [25.5656, -125.8604, 1.6483, 1.7126, 1.5099], [6.6585, -133.4894, 1.0478, 0.669, 1.9902], [-5.9666, -128.3995, 1.2883, 0.8213, 2.4604], [12.2111, -157.0847, 2.4376, 1.7767, 1.9927], [24.4319, -93.7661, 0.8402, 0.7505, 2.3587], [30.7046, -143.7517, 1.9224, 1.5389, 1.5812]]) {
     M.ink(0x3c4048, SURF.block, 0.14).box(x, FL + s * 0.35, z, s, s * 0.4, hz, yaw, 0.6);
     Z.box(x, z, s, hz, yaw, FL - 1, FL + s * 0.75); Z.floor(x, z, s, hz, yaw, FL + s * 0.75, true);   /* solid as the block is drawn, and its top stood on (Session 3489: it was a circle four fifths of its width, so a long block's ends were walked through and a short one stopped you beside it; and nobody stood on one) */
   }
   
   // ---- the vault's door and the vault; the wind shaft
-  { const V = OLDGATE.vaultDoor; 
+  yield; { const V = OLDGATE.vaultDoor; 
     M.ink(0x8a7a58, SURF.slab, 0.08).box(-61.5, FL + 0.2, V.z, 4.5, 0.2, 3.5, 0, 0.9); Z.floor(-61.5, V.z, 4.5, 3.5, 0, FL + 0.4); /* (a floor: the chest stood sunk in it to its lid, and one walked in it to the shins; Session 3786) */ 
     for (const z of [V.z - 5.4, V.z + 5.4]) fire(-57, FL, z, 0.9); }
-  { const cx = 65, cz = -103;
+  yield; { const cx = 65, cz = -103;
     M.ink(0x6f7780, SURF.slab, 0.08).drum(cx, V1, cz, 3.2, 3.0, 0.5, 12, true, 0.8); Z.floor(cx, cz, 2.6, 2.6, 0, V1 + 0.5);
     lit().drum(cx, V1 + 0.5, cz, 2.2, 2.2, 0.02, 12, true);
     for (const y of [V1 + 9, V1 + 24, V1 + 39]) for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, r = 8.94; lit().box(cx + Math.cos(a) * r, y, cz + Math.sin(a) * r, 0.9, 0.25, 0.04, Math.PI / 2 - a, 1); } }
@@ -562,16 +562,16 @@ export function syncOldGate(heard) {
 
 /* Built with the nave (world/hall.js calls this with what it is making): the hall into the nave's own group, its fires
    and what can be done in it into the nave's own lists */
-export function buildOldGate(group, out) {
-  const M = new Mesher(3446); M.at(0, 0, 0); WG = glowMesher(3514); draw(M, out);
-  const mesh = M.mesh('oldgate'); mesh.castShadow = false; group.add(mesh);
+export function* oldGateSteps(group, out) {
+  const M = new Mesher(3446); M.at(0, 0, 0); WG = glowMesher(3514); yield* draw(M, out);
+  yield; const mesh = yield* M.meshSteps('oldgate'); yield; mesh.castShadow = false; group.add(mesh);
   out.raise = () => { if (ORNATE) { const fn = ORNATE; ORNATE = null; fn(group, mesh); } };   /* the hall as it is cut, the first time anyone goes in (game/play.js, `showZone`) */
   { const gm = glowMesh(WG, 'gate:glow'); if (gm) group.add(gm); WG = null; }
-  moving(group);
+  yield; moving(group); yield;
   /* for the small map (ui/hud.js): the hall's floor far down, dark, and over it what one walks on */
   { const b = (x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]; const on = (c) => c.mass || c.nave; G.floors.gate = [[[b(-CX, CX, ZN, ZS)], '#7d6d4a'], [[...CELLS.filter(on).map((c) => c.pts), b(-W, W, -262, ZN), b(-6, 6, -92, -70), b(-20, 38, -107, -99), b(-27, -23, -146, -111)]]]; }
-  buildGateWind(group);   /* the wind's rings in the stone and its dust (world/gatewind.js; Session 3490) */
-  buildGateSecret(group);   /* the broken arch, the sill and the chamber behind the crack (world/gatesecret.js; Session 3521) */
+  yield; buildGateWind(group);   /* the wind's rings in the stone and its dust (world/gatewind.js; Session 3490) */
+  yield; buildGateSecret(group); yield;   /* the broken arch, the sill and the chamber behind the crack (world/gatesecret.js; Session 3521) */
   const F = OLDGATE.flags, B = OLDGATE.short, V = OLDGATE.vaultDoor;
   /* the short way is let down from the apron, the far side */
   out.spots.push({ id: 'gate-bridge', zone: 'gate', x: B.x, z: B.z0 - 0.6, r: 3.6 /* (2.4 m back from the edge and 2.2 wide until Session 3534: one who stood at the roll, a step to either side of its middle, was outside it. "If i was too close, it wouldn't show as an option") */, label: 'Let the bridge down', when: () => !flag(F.bridge) && G.player.pos.y > -2 /* not from the floor under it */ && G.player.pos.z < B.z0 + 0.2 /* nor from out on the roll */, act: () => { setFlag(F.bridge); LOWER?.(); syncOldGate(true); G.emit('save'); } });

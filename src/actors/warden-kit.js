@@ -181,8 +181,13 @@ export function darkMaterial(u) {
 /* a body on his bones, and its maul in the hand. `make(rough)` lays the two meshes; both are made once and shared by every one of him there is,
    with a rough one of a third the triangles for whoever sees him from across the hall (`far`; warden-pose.js puts it on) */
 const made = new Map();
+/* (`make` lays them a piece at a time; ahead of his being met, one who is coming to the vale has it done on the way; Session 3886) */
+export function* shapeAhead(make) {
+  if (made.has(make)) return; const [W, H, L] = yield* make(false); yield; const [F] = yield* make(true); yield;
+  const dark = L.geometry(); yield; const near = W.geometry(); yield; const far = F.geometry(); yield; made.has(make) || made.set(make, { dark, near, far, maul: H.geometry(), tris: [W, F, H].map((q) => q.ind.length / 3) });
+}
 export function bodyOf(make) {
-  if (!made.has(make)) { const [W, H, L] = make(false), [F] = make(true); made.set(make, { dark: L.geometry(), near: W.geometry(), far: F.geometry(), maul: H.geometry(), tris: [W, F, H].map((q) => q.ind.length / 3) }); }
+  if (!made.has(make)) for (const _ of shapeAhead(make));
   const g = made.get(make), defs = HUMAN_BONES.map((d) => d.slice()); for (const d of defs) if (/^(arm|fore|hand)/.test(d[0])) d[2] *= AX / 0.2;
   const skel = makeSkeleton(defs), mat = wardenMaterial(), mesh = new THREE.SkinnedMesh(g.near, mat); mesh.add(skel.root); mesh.bind(new THREE.Skeleton(skel.list));
   mesh.castShadow = true; mesh.receiveShadow = true; mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.6); mesh.frustumCulled = false;

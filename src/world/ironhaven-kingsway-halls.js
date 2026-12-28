@@ -79,7 +79,7 @@ export function palace(M, zone, S, fine) {
 
   /* ---- the steps along the front, three, and the arcade's floor ---- */
   for (let k = 0; k < 3; k++) { const y = 0.18 * (k + 1), o = 1.5 - 0.5 * k;
-    M.ink(k === 2 ? INK.floor : INK.ground2, SURF.slab, 0.05); B(-hl - 0.2, hl + 0.2, -0.3, y, k === 2 ? zb - 0.1 : -1, o, 0.9, 2); B(-px - 0.2, px + 0.2, -0.3, y, o - 0.1, L.proud + o, 0.9, 2);
+    M.ink(k === 2 ? INK.floor : INK.ground2, SURF.slab, 0.05); const e = 0.2 + 0.015 * (2 - k); /* a lower step's end a finger past the one over it, or the two flicker (Session 3885) */ B(-hl - e, hl + e, -0.3, y, k === 2 ? zb - 0.1 : -1, o, 0.9, 2); B(-px - e, px + e, -0.3, y, o - 0.1, L.proud + o, 0.9, 2);
     floor(-hl - 0.2, hl + 0.2, zb, o, y); floor(-px - 0.2, px + 0.2, o, L.proud + o, y); }
 
   /* ---- the ground storey ---- */

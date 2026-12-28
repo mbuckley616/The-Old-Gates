@@ -583,18 +583,18 @@ function lakePort(zone) {
 
 /* ---------------- the build ---------------- */
 export const RING = { nodes: 0, towers: 0, flights: 0, hung: 0, round: 0 };
-function build(g, zone) {
+function* build(g, zone) {
   const { N, L } = ring(), meshes = [];
-  hungGaps(L);
+  hungGaps(L); yield;
   for (const D of [1, 0]) {
     const M = new Mesher(3540 + D), K = tools(M, D ? zone : null);
     /* the stone is darker and greener toward its foot (the kit's old stone takes its damp as a fraction over its number) */
     M.surfAt = (v, surf) => (surf === SURF.ruin ? surf + 0.3 * clamp(1 - (v.y + CITY.y - baseY(v.z + CITY.z)) / 3.5, 0, 1) : surf);
-    for (const t of N) tower(K, t, D);
-    for (const l of L) { if (l.gate) gate(K, l.gate, D); else span(K, l, D); }
-    const m = M.mesh(D ? 'ironhaven:wall' : 'ironhaven:wall-far'); m.castShadow = !!D; meshes.push(m);
+    for (const t of N) { tower(K, t, D); yield; }
+    for (const l of L) { if (l.gate) gate(K, l.gate, D); else span(K, l, D); yield; }
+    const m = yield* M.meshSteps(D ? 'ironhaven:wall' : 'ironhaven:wall-far'); m.castShadow = !!D; meshes.push(m);
   }
-  /* the walk through each gate, tower to tower, is its deck (above); the count, for the devlog */
+  yield; /* the walk through each gate, tower to tower, is its deck (above); the count, for the devlog */
   RING.nodes = N.length; RING.towers = N.filter((t) => !t.gate).length; RING.flights = L.reduce((s, l) => s + l.up.length, 0); RING.hung = L.filter((l) => l.hung && !l.gate).length; RING.round = L.reduce((s, l) => s + l.len, 0);
   const lod = new THREE.LOD(); lod.name = 'ironhaven:wall-lod'; lod.position.set(CITY.x, CITY.y, CITY.z);
   lod.addLevel(meshes[0], 0); lod.addLevel(meshes[1], NEAR); meshes[0].add(lakePort(zone)); lod.updateMatrixWorld(true); g.add(lod);

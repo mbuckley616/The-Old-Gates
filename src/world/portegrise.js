@@ -120,7 +120,7 @@ function* build(g, zone) {
     }
     for (const s of [-1, 1]) for (const z of [-1, 1]) { M.ink(0x9a9ea4, SURF.carved, 0.06); face([s * H.pass, 0, z * (H.hz + 0.06)], [s * H.pass * 1.22, 0, z * (H.hz + 0.06)], [s * H.pass * 1.22, H.spring, z * (H.hz + 0.06)], [s * H.pass, H.spring, z * (H.hz + 0.06)], [0, 0, z]); }
     /* the passage's own walls and its floor of setts */
-    for (const s of [-1, 1]) { M.ink(DARK, SURF.block, 0.08); face([s * H.pass, 0, H.hz], [s * H.pass, 0, -H.hz], [s * H.pass, H.spring, -H.hz], [s * H.pass, H.spring, H.hz], [-s, 0, 0], 0.6, 0.45, 0.6, 0.75); }
+    for (const s of [-1, 1]) { M.ink(DARK, SURF.block, 0.08); const e = s * (H.pass - 0.012);   /* a finger proud of the pier it lines: in the pier's own plane the two flickered in bands (Session 3885) */ face([e, 0, H.hz], [e, 0, -H.hz], [e, H.spring, -H.hz], [e, H.spring, H.hz], [-s, 0, 0], 0.6, 0.45, 0.6, 0.75); }
     M.ink(0x5e6166, SURF.slab, 0.1); face([-H.pass, 0.03, H.hz], [H.pass, 0.03, H.hz], [H.pass, 0.03, -H.hz], [-H.pass, 0.03, -H.hz], [0, 1, 0], 0.8, 0.8, 0.5, 0.5);
     /* the barred doors: two leaves of oak in iron, shut, a beam across them in its brackets; seen through the grille
        from the yard, and filling the arch from the road beyond */

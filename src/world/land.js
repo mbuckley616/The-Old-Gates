@@ -42,6 +42,7 @@ import { crannogPaint } from './crannog.js';   /* the crannog off the south-east
 import { barnPaint } from './barn.js';   /* the old tithe barn in the west meadow (Session 3772), on a line of its own */
 import { lodgePaint } from './huntlodge.js';   /* the old hunting lodge in the west wood (Session 3820), on a line of its own */
 import { tiltPaint } from './tiltyard.js';   /* the old tiltyard in the west meadow (Session 3865), on a line of its own */
+import { cliffPaint } from './cliffstair.js';   /* the cliff stair in the north-east wood (Session 3883), on a line of its own */
 import { theatrePaint } from './theatre.js';   /* the old theatre south of the pasture (Session 3639), on a line of its own */
 import { climbWorld } from './layout.js';   /* the broken walk on the crypt hill (Session 3392), on a line of its own */
 import { BARROW, barrowAt } from './layout.js';   /* the barrow (Session 3389), on a line of its own */
@@ -406,7 +407,9 @@ function* maskRows(c) {
   const w = R.paint(g, { X, Z, stroke, disc, cut }); if (w && w.next) for (const _ of w) { g.getImageData(0, 0, 1, 1); yield; }
   g.getImageData(0, 0, 1, 1); yield;   /* (what was asked for is drawn as a pixel of it is read) */
   g.filter = 'none'; g.globalCompositeOperation = 'source-over';
-  return g.getImageData(0, 0, MASK_N, MASK_N);
+  /* read a band at a time: all of it at once is a tenth of a second (Session 3886) */
+  const all = new ImageData(MASK_N, MASK_N), by = 64; for (let y = 0; y < MASK_N; y += by) { all.data.set(g.getImageData(0, y, MASK_N, Math.min(by, MASK_N - y)).data, y * MASK_N * 4); yield; }
+  return all;
 }
 const PASS = [{ x: -996, z: 30 }, { x: -1008, z: 31.2 }, { x: -1030, z: 33.6 }];
 function valePaint(g, { X, Z, stroke, disc, cut }) {
@@ -480,6 +483,7 @@ function valePaint(g, { X, Z, stroke, disc, cut }) {
   barnPaint(g, { X, Z, stroke, disc });   /* the old tithe barn in the west meadow (world/barn.js; Session 3772): no tree or strewn rock in or round it or its stackyard, bare earth at its doors, a cart track out to the west road */
   lodgePaint(g, { X, Z, stroke, disc });   /* the old hunting lodge in the west wood (world/huntlodge.js; Session 3820): no tree or strewn rock in its clearing or along the fallen oak, bare earth in the root's pit and at the door, a ride out through the wood */
   tiltPaint(g, { X, Z, stroke, disc });   /* the old tiltyard in the west meadow (world/tiltyard.js; Session 3865): no strewn rock in the lists or round the stand, the riders' two lanes worn, bare earth under the stand, the old way in from the west road */
+  cliffPaint(g, { X, Z, stroke, disc });   /* the cliff stair in the north-east wood (world/cliffstair.js; Session 3883): no tree or strewn rock under the stair or on the ledge by the hut, its foot worn, an old track into the wood */
   theatrePaint(g, { X, Z, stroke, disc, cut });   /* the old theatre south of the pasture (world/theatre.js; Session 3639): no tree or strewn rock in it or round it, no grass through its stone, a path up the meadow to its middle door */
   whalePaint(g, { X, Z, stroke, disc });   /* the whale's bones on the south-east strand (world/whale.js; Session 3557): no tree or strewn rock on the bones or under the arch, a path down */
   woodcutPaint(g, { X, Z, stroke, disc });   /* the woodcutters' clearing south of the farm (world/woodcut.js; Session 3505): no tree in it or at the landing, its track trodden */

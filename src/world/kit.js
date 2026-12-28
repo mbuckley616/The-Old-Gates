@@ -179,16 +179,19 @@ export class Mesher {
   }
   // a sheet of cloth hung from its top edge; it sways more toward the foot
   cloth(a, b, c, d, w = 1) { const k = this.surf; this.surf = SURF.cloth; this.quad(a, b, c, d, 1, 1, 0.9, 0.9, 0, 0, w, w); this.quad(b, a, d, c, 0.8, 0.8, 0.7, 0.7, 0, 0, w, w); this.surf = k; return this; }
-  mesh(name) {
+  mesh(name) { const w = this.meshSteps(name); for (;;) { const r = w.next(); if (r.done) return r.value; } }
+  /* the same, a millisecond or so to a step (Session 3886): for a mesh of a great many corners, in a piece that is made while somebody walks toward it */
+  *meshSteps(name) {
     const g = new THREE.BufferGeometry(), o = this._own, R = this._run, n = this._at / ROW;
-    const P = new Float32Array(o ? o.p : n * 3), N = new Float32Array(o ? o.n : n * 3), C = new Float32Array(o ? o.c : n * 3), S = new Float32Array(o ? o.s : n * 2);
+    const big = n > 32768 || (o && o.p.length > 98304), P = new Float32Array(o ? o.p : n * 3); if (big) yield; const N = new Float32Array(o ? o.n : n * 3); if (big) yield; const C = new Float32Array(o ? o.c : n * 3), S = new Float32Array(o ? o.s : n * 2); if (big) yield;
     if (!o) for (let i = 0, k = 0, q = 0; i < n; i++, k += 3, q += ROW) {
+      if (i && !(i & 32767)) yield;
       P[k] = R[q]; P[k + 1] = R[q + 1]; P[k + 2] = R[q + 2]; N[k] = R[q + 3]; N[k + 1] = R[q + 4]; N[k + 2] = R[q + 5];
       C[k] = R[q + 6]; C[k + 1] = R[q + 7]; C[k + 2] = R[q + 8]; S[i * 2] = R[q + 9]; S[i * 2 + 1] = R[q + 10];
     }
     g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
     g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('aSurf', new THREE.BufferAttribute(S, 2));
-    g.computeBoundingSphere(); g.computeBoundingBox();
+    if (big) yield; g.computeBoundingSphere(); if (big) yield; g.computeBoundingBox();
     const m = new THREE.Mesh(g, kitMaterial()); m.name = name || 'kit'; m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false;
     if (!o && R !== none) giveBack(R); this._run = none; this._at = 0; this._own = { p: null, n: null, c: null, s: null };   /* (a mesher makes one mesh) */
     return m;

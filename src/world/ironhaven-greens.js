@@ -150,10 +150,10 @@ function conduit(K) {
   M.ink(C.trim2, SURF.slab, 0.05); B(-1.6, 1.6, -0.6, 0.72, 1.5, 1.72, 0.8, 2); for (const e of [-1, 1]) B(e * 1.5 - 0.11, e * 1.5 + 0.11, -0.6, 0.72, 0.8, 1.5, 0.8, 2); M.ink(0x3d5c66, SURF.plain, 0.03); K.Q([-1.4, 0.56, 0.45], [1.4, 0.56, 0.45], [1.4, 0.56, 1.5], [-1.4, 0.56, 1.5], [0, 1, 0]); K.solid(-1.61, 1.61, -0.6, 0.56, 0.45, 1.72); K.floor(-1.61, 1.61, 0.45, 1.72, 0.62);
 }
 
-export function greens(root, zone) {
+export function* greens(root, zone) {
   const main = new Mesher(35551), small = new Mesher(35552), K = frame(main, zone, true), S = frame(small, zone, true), crowns = [];
-  ropewalk(K, S); pigs(K, S); gardens(K, S, crowns); linen(K, S); conduit(K);
-  const a = main.mesh('ironhaven:greens'), b = small.mesh('ironhaven:greens:small'); a.castShadow = true; b.castShadow = false; root.add(a, b);
-  const leaves = crownsMesh(crowns, 226, 'greens', 204, -130); if (leaves) root.add(leaves);
+  ropewalk(K, S); yield; pigs(K, S); yield; gardens(K, S, crowns); yield; linen(K, S); conduit(K); yield;
+  const a = yield* main.meshSteps('ironhaven:greens'), b = yield* small.meshSteps('ironhaven:greens:small'); a.castShadow = true; b.castShadow = false; root.add(a, b);
+  yield; const leaves = crownsMesh(crowns, 226, 'greens', 204, -130); if (leaves) root.add(leaves);
   return { main: a, small: b, leaves, see(p) { b.visible = Math.min(Math.hypot(p.x + 205, p.z + 155), Math.hypot(p.x - 207, p.z + 155)) + Math.max(0, p.y - 260) < SEEN; } };
 }

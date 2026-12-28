@@ -3,16 +3,18 @@
    inside the next, each set further back than the one within it, going down out of sight at both ends; before them a spine of two
    tall slabs, uneven, with a dark slit between; the round sign over the slit; the writing up every edge and round every ring.
    One maker for both drafts, by its numbers: out in the lake (A), or at the bottom of the hall (B) */
+import { drain } from '../core/util.js';
 import { Stone, Script, gateStone } from './ironhaven-greatgate-stone.js';
 
 const PI = Math.PI;
 const PALE = [0xc2bead, 0xbab6a6, 0xb2af9f, 0xaba899, 0xa5a294], DARK = 0x23282a;
 /* `F`: the frame, its zero the middle of the slit's foot. `o`: rings [r0, r1, d, deep, from, to, gone], in metres and radians */
-export function greatGate(F, o) {
+export const greatGate = (F, o) => drain(greatGateSteps(F, o));
+export function* greatGateSteps(F, o) {
   const leaves = o.part === undefined ? null : [0, 1].map((e) => ({ S: new Stone((o.seed || 3712) + 1 + e, o.lit || 1), W: new Script() }));   /* `part`: the spine is two leaves of their own from its foot to its heads, [toward −u, toward +u], and the round sign on it is in two halves with them (Session 3833) */
   const S = new Stone(o.seed || 3712, o.lit || 1), W = new Script(), X = W, solid = [], cy = o.cy, z = o.z || 1, G = o.glyph || 0.5, P = o.power || 1;
   /* the rings */
-  o.rings.forEach(([r0, r1, d0, deep, a0, a1, gone], i) => {
+  for (const [i, [r0, r1, d0, deep, a0, a1, gone]] of o.rings.entries()) { yield;
     const mid = (r0 + r1) / 2, th = r1 - r0, c = th * 0.15, k0 = P * (o.fade ? o.fade[i] : 1), e = Math.min(0.5, th * 0.09), at = (s, r, d) => { const a = PI - s / mid; return F(Math.cos(a) * r, cy + Math.sin(a) * r, d); };
     const prof = [[r0, d0 + deep, 0.5], [r0, d0 + e, 0.62], [r0 + e, d0], [mid - c, d0], [mid - c + 0.12, d0 + 0.45, 0.7], [mid + c - 0.12, d0 + 0.45, 0.72], [mid + c, d0, 0.7], [r1 - e, d0], [r1, d0 + e, 1.04], [r1, d0 + deep, 0.9], [r0, d0 + deep, 0.5]];   /* round to its own back: it is stone from every side */
     S.ink(PALE[i % 5]);
@@ -25,9 +27,9 @@ export function greatGate(F, o) {
     } });
     /* what lies between this ring and the next, set back in the dark */
     const nx = o.rings[i + 1]; if (nx) { S.ink(0x3a403f, 2); const g0 = r1 - 0.6, g1 = nx[0] + 0.6, dd = Math.min(d0 + deep, nx[2] + nx[3]) - 0.6; S.sweep(at, a0 * mid, a1 * mid, 6 * z, [[g0, dd + 1], [g0, dd], [g1, dd], [g1, dd + 1]], { jit: 0 }); }
-  });
+  }
   /* the spine: a pair of tall slabs and a lower pair outside them, their heads broken off aslant */
-  o.slabs.forEach(([u0, u1, d0, deep, y0, y1, side], i) => {
+  for (const [i, [u0, u1, d0, deep, y0, y1, side]] of o.slabs.entries()) { yield;
     const w = u1 - u0, H = y1 - y0, lean = 0.1, at = (s, r, d) => { const k = 1 - lean * s / H, top = s > H - 0.01 ? (r - 0.5) * w * 0.55 * (i % 2 ? -1 : 1) : 0; return F(side * (u0 + r * w * k), y0 + s + top, d + (d > d0 + 1 ? 0 : s * 0.018)); };
     const e = 0.09, c = o.wide ? 0.18 : 0.16, runs = leaves ? [[leaves[side > 0 ? 1 : 0].S, leaves[side > 0 ? 1 : 0].W, 0, H]] : [[S, W, 0, H]];
     for (const [S, W, h0, h1] of runs) { S.ink(PALE[i > 1 ? 1 : 0]);
@@ -39,9 +41,9 @@ export function greatGate(F, o) {
     /* and on its outer side, which is what one sees who comes from there */
     W.lane3((s, q) => at(Math.min(s, H - 1.5), 1 + 0.05 / w + 0.012, d0 + deep * 0.36 + q * 0.7 * z), Math.max(2, h0), Math.min(H - 1.6, h1), 0.7 * z, G, P * (o.side || 0.7), { step: 5 }); }
     const m = (u0 + u1) / 2 * side; solid.push([m, y0 + H / 2, d0 + deep / 2, w / 2, H / 2, deep / 2]);
-  });
+  }
   /* within the slit: its two sides carry the writing in, and it goes into the dark */
-  const L = o.slit; S.ink(DARK, 2).block(F, -(L.back || L.hw + 0.4), L.back || L.hw + 0.4, L.y0 - 1, o.slabs[1][5] - 6, L.deep, L.deep + 1);
+  yield; const L = o.slit; S.ink(DARK, 2).block(F, -(L.back || L.hw + 0.4), L.back || L.hw + 0.4, L.y0 - 1, o.slabs[1][5] - 6, L.deep, L.deep + 1);
   if (!L.shut) for (const s of [-1, 1]) for (const [W, a0, a1] of [[leaves ? leaves[s > 0 ? 1 : 0].W : X, L.y0 + 0.4, leaves ? o.slabs[1][5] - 3 : L.y1]]) { W.lane3((y, w) => F(s * (L.hw - 0.05), y, L.deep * 0.33 + w * 0.8 * z), a0, a1, 0.8 * z, G * 0.8, P * 1.2, { step: 3 }); W.strip((y, w) => F(s * (L.hw - 0.05), y, L.deep * 0.72 + w * 0.12), a0, a1, 0.12, 0, P * 0.9, { step: 3 }); }
   /* the stone over the slit, and the round sign on it */
   { const g = o.sign, hw = L.hw + 0.9 * z, f = 0.35 * z, halves = leaves ? [[leaves[1].S, leaves[1].W, 1], [leaves[0].S, leaves[0].W, -1]] : [[S, W, 0]];
@@ -63,12 +65,13 @@ export function greatGate(F, o) {
 }
 /* an upright band of a ring, made solid: in columns, each in as many lengths as the stone has there (a break in it is a break),
    and a floor along whatever of it faces up. `out(a)`: is it broken away at an angle from the right. `low`: where its foot is */
-export function band(zone, F, cy, low, r0, r1, d0, deep, out, floor = true) {
+export const band = (...a) => drain(bandSteps(...a));
+export function* bandSteps(zone, F, cy, low, r0, r1, d0, deep, out, floor = true) {
   const n = Math.ceil(r1 * 2 / 1.1), w = r1 * 2 / n, q = 0.4;
   const spans = (u) => { const L = []; let a = null; if (Math.abs(u) >= r1) return L; for (let y = low; ; y += q) { const r = Math.hypot(u, y - cy), on = r > r0 && r < r1 && !(out && out(Math.atan2(y - cy, u))); if (on && a === null) a = y; if (!on && a !== null) { L.push([a - q / 2, y - q / 2]); a = null; } if (y > cy + r1) break; } return L; };
-  for (let k = 0; k < n; k++) { const u = -r1 + (k + 0.5) * w, p = F(u, 0, d0 + deep / 2); for (const [a, b] of spans(u)) if (b - a > 0.6) zone.box(p[0], p[2], w / 2, deep / 2, F.yaw, a <= low ? -1e9 : a, b - 0.5); }
+  for (let k = 0; k < n; k++) { if (!(k & 15)) yield; const u = -r1 + (k + 0.5) * w, p = F(u, 0, d0 + deep / 2); for (const [a, b] of spans(u)) if (b - a > 0.6) zone.box(p[0], p[2], w / 2, deep / 2, F.yaw, a <= low ? -1e9 : a, b - 0.5); }
   if (!floor) return;
-  const N = Math.ceil(r1 * 2 / 0.3), T = [new Float32Array(N + 1).fill(-1e9), new Float32Array(N + 1).fill(-1e9)]; for (let i = 0; i <= N; i++) { const u = -r1 + i * 2 * r1 / N, L = spans(u).reverse(); L.slice(0, 2).forEach(([, b], k) => { const y = cy + Math.sqrt(Math.max(0, r1 * r1 - u * u)); T[k][i] = k === 0 && b > y - 0.6 ? y : b; }); }
+  const N = Math.ceil(r1 * 2 / 0.3), T = [new Float32Array(N + 1).fill(-1e9), new Float32Array(N + 1).fill(-1e9)]; for (let i = 0; i <= N; i++) { if (!(i & 31)) yield; const u = -r1 + i * 2 * r1 / N, L = spans(u).reverse(); L.slice(0, 2).forEach(([, b], k) => { const y = cy + Math.sqrt(Math.max(0, r1 * r1 - u * u)); T[k][i] = k === 0 && b > y - 0.6 ? y : b; }); }
   const p = F(0, 0, d0 + deep / 2); for (const t of T) if (t.some((y) => y > low + 2)) { const f = zone.floor(p[0], p[2], r1, deep / 2, F.yaw, (u) => { const g = (u + r1) / (2 * r1) * N, i = Math.max(0, Math.min(N - 1, Math.floor(g))), a = t[i], b = t[i + 1]; return Math.abs(a - b) > 3 ? (g - i < 0.5 ? a : b) : a + (b - a) * (g - i); }); f.in = (u) => t[Math.max(0, Math.min(N, Math.round((u + r1) / (2 * r1) * N)))] > low; }
 }
 export { gateStone, Stone, Script };
