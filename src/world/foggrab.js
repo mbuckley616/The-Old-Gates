@@ -11,7 +11,6 @@
 // It is told to the state of one who is taken (actors/taken.js) as `d.grip`, which then does the carrying itself. First guesses, measured in the devlog.
 import { G, say } from '../game/ctx.js';
 import { Input } from '../core/input.js';
-import { S } from '../game/state.js';
 import { Zones } from './collide.js';
 import { waterAt } from './land.js';
 import { PARRY_WINDOW } from '../game/combat.js';
@@ -162,4 +161,4 @@ export function hands(f, dt, p) {
 }
 /* coming at you: the arms a little out before him, feeling */
 const GROPE = (P, t) => { const k = Math.sin(t * 1.9); P.rw = P.lw = 0.9; P.rh.set(0.24, 1.12 + 0.05 * k, -0.46); P.lh.set(-0.22, 1.16 - 0.05 * k, -0.42); P.rd.set(0, 0.2, -1); P.lean = 0.16; P.head = 0.1; };
-void S;
+
