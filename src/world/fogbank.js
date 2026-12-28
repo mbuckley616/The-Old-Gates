@@ -46,7 +46,7 @@ export const Fog = {
     }
     this.place(0, true);
     for (const q of LINKS) this.links.push(this.link(q)); this.ropes(); this.lights();
-    const c = SHIPS[N - 1], [cx, cz] = this.out(c, c.chest[0], c.chest[1]), n = Zones.sea.n; G.emit('built', 'sea', { chests: [{ id: CHEST, loot: [['cast_off', 1]], gold: 60, zone: 'sea', x: cx, z: cz, y: 2.62, yaw: c.yaw, reach: 2 }] }); this.chest = (G.chests || []).find((q) => q.def.id === CHEST);
+    const c = SHIPS[N - 1], [cx, cz] = this.out(c, c.chest[0], c.chest[1]), n = Zones.sea.n; G.emit('built', 'sea', { chests: [{ id: CHEST, loot: [['cast_off', 1]], gold: 60, zone: 'sea', x: cx, z: cz, y: 2.62, yaw: c.yaw }] }); this.chest = (G.chests || []).find((q) => q.def.id === CHEST);
     for (const l of Zones.sea.grid.values()) for (const it of l) if (it.id === n) it.dead = true;   /* (its box is the ship's own, that goes with her) */ this.ships[N - 1].d.body.box(c.chest[0], c.chest[1], 0.55, 0.36, 0, 1.6, 3.2);
     const was = G.surfaceAt; G.surfaceAt = (x, z) => (Fog.pinned && G.zone === 'sea' && Fog.on(G.player.pos) ? 'step_wood' : was(x, z)); Finds.build(this); this.tie = new Tie(this, this.root); this.pin(false, true);
   },
