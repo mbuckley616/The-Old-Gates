@@ -30,7 +30,7 @@ export const LOOKS = {
   captain: { ...CROWN, hood: undefined, helm: undefined, hair: 0x3a3a38, hairStyle: 'short', beard: 0x3a3a38, bulk: 1.08, shoulders: 1.06 },
   guard: CROWN,
 };
-const SCALE = { finn: 0.66, edna: 0.93, mira: 0.95, nessa: 0.96, bram: 1.03, captain: 1.02 };
+export const SCALE = { finn: 0.66, edna: 0.93, mira: 0.95, nessa: 0.96, bram: 1.03, captain: 1.02 };
 const ARMED = { sera: 'ironsword', captain: 'crownlong', guard: 'crownsword' };
 
 export class Folk extends Actor {
