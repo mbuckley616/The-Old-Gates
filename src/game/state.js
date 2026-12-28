@@ -58,6 +58,7 @@ export const ITEMS = {
   striped_cloak: { name: 'Striped Wool Cloak', type: 'cloak', armor: 0.02, value: 45, look: { cloak: 'striped' }, desc: 'Ochre and brown in bands a hand wide. You can be seen across a market in it.' },
   check_cloak: { name: 'Drover’s Check Cloak', type: 'cloak', armor: 0.02, value: 55, look: { cloak: 'check' }, desc: 'The green check the road’s drovers wear. Cut round, so the hem stays out of the mud.' },
   fur_cloak: { name: 'Wolf-collar Cloak', type: 'cloak', armor: 0.04, value: 150, look: { cloak: 'fur' }, desc: 'Grey wool to the ankle and a wolf’s pelt across the shoulders. Heavy, and warm in any weather.' },
+  sea_cloak: { name: 'Shipmaster’s Cloak', type: 'cloak', armor: 0.02, value: 260, look: { cloak: 'sea' }, desc: 'Blue and white, cut long, with a gold edge to it. Masters of Aurenne’s ships wear them ashore, and seldom sell one.' },   /* (had only of a trader at sea: Session 3910) */
   crimson_cloak: { name: 'Crimson Cloak', type: 'cloak', armor: 0.02, value: 190, look: { cloak: 'crimson' }, desc: 'Fine cloth, split up the back for riding, with a pale ring worked on it as broad as a shield.' },
   moth_cloak: { name: 'Moth-grey Cloak', type: 'cloak', rare: 2, armor: 0.01, value: 240, charge: { full: 60, row: 'Its warmth', feed: 'Feed the cloak', spent: 'The Moth-grey Cloak has gone cold.' }, ward: 'hush', look: { cloak: 'moth' }, desc: 'Fine grey cloth, its hem gone to threads. While it is warm, your steps are hard to hear.' },
   feather_cloak: { name: 'Featherfall Cape', type: 'cloak', rare: 2, armor: 0.01, value: 220, charge: { full: 12, row: 'Its warmth', feed: 'Feed the cape', spent: 'The Featherfall Cape has gone cold.' }, ward: 'fall', look: { cloak: 'feather' }, desc: 'A short pale cape with a woven band. While it is warm, a fall hurts you less.' },
@@ -143,6 +144,14 @@ export const ITEMS = {
   clay_pot: { name: 'Clay Pot', type: 'misc', value: 2, desc: 'Red clay with a blue band round it.' },
   clock: { name: 'Small Clock', type: 'misc', value: 90, desc: 'Brass and walnut. It keeps good time.' },
   caged_bird: { name: 'Caged Bird', type: 'misc', value: 15, desc: 'A yellow finch. It sings when it is light.' },
+  /* what the traders at sea carry of their own country's, and no shop ashore has (Session 3910; game/seatrader.js). Drafts, all of them */
+  sea_salt: { name: 'Pan Salt', type: 'misc', value: 8, desc: 'A cone of it, grey-white, from the salt pans of Aurenne. It keeps meat, and settles quarrels about meat.' },
+  blue_glass: { name: 'Aurennais Glass', type: 'misc', value: 42, desc: 'A small footed cup, blue as deep water. Hold it up and the light comes through it in rings.' },
+  indigo: { name: 'Cake of Indigo', type: 'misc', value: 26, desc: 'Pressed hard and stamped with a maker’s mark. It will do forty coats, and your hands.' },
+  glazed_tile: { name: 'Glazed Tile', type: 'misc', value: 14, desc: 'White, with a blue star. One of a wall of them, somewhere.' },
+  honey: { name: 'Crock of Honey', type: 'food', heal: 24, value: 9, desc: 'Heather honey from the Gatelands’ hives, dark, with wax on the top of it.' },
+  fleece: { name: 'Fleece', type: 'misc', value: 12, desc: 'A whole one, washed and rolled. It is heavier than it looks.' },
+  raw_amber: { name: 'Raw Amber', type: 'misc', value: 38, desc: 'As the sea left it on a beach of the Mark: a dull crust, and a fire inside.' },
   deer_hide: { name: 'Deer Hide', type: 'misc', value: 12, desc: 'Soft, and worth more than a wolf’s to anyone who makes gloves.' },
   /* what a lock is opened with (ui/lock.js), one spent each time one snaps. Its name is his (16 Dec 2026); it has no line until he writes one */
   lockpick: { name: 'Lockpick', type: 'misc', value: 6 },

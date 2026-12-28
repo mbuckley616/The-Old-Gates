@@ -19,6 +19,7 @@ import { LEAST, YOU, gap, minds, steer } from './seaships-helm.js';
 import { SeaCrews } from './seaships-crew.js';
 import { SeaLamps } from './sealamps.js';   /* and their lamps light them (Session 3874) */
 import { SHIPS, berth } from './seaships-kinds.js';
+import { Market } from './seaships-trade.js';   /* a trader who stops for you (Session 3910) */
 import { SEA, Seas } from './sea.js';
 import { Swell } from './swell.js';
 
@@ -29,7 +30,11 @@ export const BERTHS = 6;
 /* on the swell, as yours is (game/sail.js, `RIDE`): radians a second and the damping, and the most she nods and leans */
 const RIDE = { rise: [2.6, 0.8], nod: [2.4, 0.8, 0.08], lean: [1.5, 0.8, 0.08] };
 /* draft words */
-const NOTE = { hunts: { mark: 'A black sail has turned toward you.', gate: 'Patched brown sails have turned toward you.' }, lost: 'She has given up.', caught: 'She has taken your wind.' };
+const NOTE = { hunts: { mark: 'A black sail has turned toward you.', gate: 'Patched brown sails have turned toward you.' }, lost: 'She has given up.', caught: 'She has taken your wind.',
+  /* a trader and her master (Session 3910) */
+  trader: 'A trader. Steer for her, or slow down near her, and she will stop for you.', heaves: 'She has seen you, and is taking in her sails.',
+  aurenne: { waits: '“Lie to beside us, sails in. My people will do the rest.”', moored: '“Be welcome aboard. The hold is open, and the prices are honest.”', blade: '“Put that away, if you please. No contract was ever signed under one.”', knocked: '“Have a care! That is new paint.”', sour: '“Enough. I trade with those who can steer.”', goes: '“I have a day to keep. A fair wind to you.”', off: '“A pleasure, and a fair wind to you.”' },
+  gate: { waits: '“Take your sails in and lie still. We’ll come to you.”', moored: '“Mind the plank. It has had better days, and so have I.”', blade: '“A drawn sword never got a better price. Put it up.”', knocked: '“She’s old, not deaf. Steer round her.”', sour: '“Twice bitten. Find another ship to lean on.”', goes: '“Daylight won’t wait, and nor will the cheese.”', off: '“Go well. Tell them who sold it you.”' } };
 const V3 = THREE.Vector3, _v = new V3(), _w = new V3();
 
 /* the lamps they carry, as they are seen from far off at night */
@@ -44,10 +49,10 @@ export const SeaShips = {
     if (this.made) return; this.made = true; this.root = new THREE.Group(); this.root.name = 'sea:ships'; root.add(this.root); let n = 0;
     for (const id in SHIPS) for (let i = 0; i < SHIPS[id]; i++) { const b = berth(...id.split(':'), i); b.root.visible = false; this.root.add(b.root); b.wake = new Wake((t) => b.H.half(t), b.H.L * 2); b.wake.group.visible = false; this.root.add(b.wake.group); b.q = null; b.sea = { y: 0, v: 0, p: 0, pv: 0, r: 0, rv: 0, at: -9 }; b.slot = n; n += b.lamps.length; b.turn = 0; b.out = 1; b.heel = 0; this.hulls.push(b); }
     const g = this.lamps = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('aLit', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); g.setAttribute('aInk', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-    this.points = new THREE.Points(g, lampMat()); this.points.name = 'sea:ships:lamps'; this.points.frustumCulled = false; this.points.renderOrder = 9; this.root.add(this.points); this.crew = new SeaCrews(this.root);
+    this.points = new THREE.Points(g, lampMat()); this.points.name = 'sea:ships:lamps'; this.points.frustumCulled = false; this.points.renderOrder = 9; this.root.add(this.points); this.crew = new SeaCrews(this.root); Market.build(this.root);
   },
   end() { this.clear(); this.on = false; this.spent = {}; },
-  clear() { for (const q of this.runs) this.drop(q); this.runs.length = 0; this.gone = {}; if (this.made) { this.crew.hide(); this.points.visible = false; SeaLamps.update(null); } if (G.sail) G.sail.lee = 1; if (G.sound && G.sound.hold) G.sound.hold('seahull', 0, 0); },
+  clear() { Market.clear(); for (const q of this.runs) this.drop(q); this.runs.length = 0; this.gone = {}; if (this.made) { this.crew.hide(); this.points.visible = false; SeaLamps.update(null); } if (G.sail) G.sail.lee = 1; if (G.sound && G.sound.hold) G.sound.hold('seahull', 0, 0); },
   drop(q) { const b = q.b; if (!b) return; b.q = q.b = null; b.deck.lift(); b.root.visible = b.wake.group.visible = false; b.wake.clear(); },
   hour() { return (S.w.day || 1) * 24 + G.sky.hour; },
 
@@ -60,7 +65,7 @@ export const SeaShips = {
       if (!this.clearOf(q, you, 520) || (!q.W.closed && o.s > q.W.len - 200) || this.w.ground(q.x, q.z) > -6) { this.gone[q.id] = 1; continue; } this.runs.push(q);
     }
   },
-  start(o, s) { const q = { id: o.id, kind: o.kind, people: o.people || PEOPLE[o.kind][0], W: way(o.way), state: 'way', since: this.now, v: 0, spin: 0, b: null, again: 0, think: 0 }; this.seat(q, s); q.v = q.top = PACES[q.kind].beside * PACES[q.kind].cruise; if (this.spent[q.id] !== undefined) { if (q.kind === 'patrol') q.again = this.spent[q.id]; else q.done = true; } return q; },
+  start(o, s) { const q = { id: o.id, kind: o.kind, people: o.people || PEOPLE[o.kind][0], way: o.way, W: way(o.way), state: 'way', since: this.now, v: 0, spin: 0, b: null, again: 0, think: 0 }; this.seat(q, s); q.v = q.top = PACES[q.kind].beside * PACES[q.kind].cruise; if (this.spent[q.id] !== undefined) { if (q.kind === 'patrol') q.again = this.spent[q.id]; else if (q.kind === 'trader') q.sour = true; else q.done = true; } return q; },
   seat(q, s) { q.s = q.W.wrap(s); q.W.at(q.s, q); if (s < 0) { q.x += Math.sin(q.yaw) * -s; q.z += Math.cos(q.yaw) * -s; q.s = 0; } q.head = q.want = q.yaw; },
   clearOf(q, you, r) { if (you && Math.hypot(q.x - you.x, q.z - you.z) < r) return false; return !this.runs.some((o) => o !== q && Math.hypot(o.x - q.x, o.z - q.z) < 130); },
   /* those whose hour has come since: out of the mist of their coast */
@@ -86,19 +91,30 @@ export const SeaShips = {
     const w = this.w; this.now += dt; w.now = this.now; this.asks -= dt;
     if (this.asks <= 0) { this.asks = 0.5; const h = this.hour(), off = Math.abs(h - this.clock) > 0.25; this.odd = off ? this.odd + 1 : 0; if (this.odd > 1) this.fill(); else if (!off) { this.clock = h; this.come(); } } else this.clock += dt * 24 / G.sky.dayLength;
     w.you = this.you(); w.ships = this.runs; w.wind = G.sail.wind(); w.rough = smooth(0.4, 0.9, Swell.blow) * Swell.k; w.lee = 1;
-    for (let left = dt; left > 1e-6; left -= 0.1) { const d = Math.min(left, 0.1); for (const q of this.runs) { minds(q, d, w, (what) => this.tell(what, q)); if (this.aboard(q) && !q.W.closed && q.s > q.W.len - 260) q.pace = 0; /* (she takes nobody into the mist with her) */ steer(q, d, w); } }
+    for (let left = dt; left > 1e-6; left -= 0.1) { const d = Math.min(left, 0.1); for (const q of this.runs) { q.guest = this.aboard(q) || (Market.q === q && !!Market.d && G.player.deck === Market.d); minds(q, d, w, (what) => this.tell(what, q)); if (this.aboard(q) && !q.W.closed && q.s > q.W.len - 260) q.pace = 0; /* (she takes nobody into the mist with her) */ if (q.state !== 'warp' && q.state !== 'moored' && q.state !== 'off') steer(q, d, w); } }
+    Market.update(dt, w, this.runs, (what, q) => this.tell(what, q));
     G.sail.lee = w.lee;
     for (const q of this.runs.slice()) { if (q.W.closed) continue; const d = w.you ? Math.hypot(q.x - w.you.x, q.z - w.you.z) : 1e9; if (q.s > q.W.len - 40 && (outOf(q.x, q.z) < -45 || d > GONE) && !this.aboard(q)) { this.drop(q); this.gone[q.id] = 1; this.runs.splice(this.runs.indexOf(q), 1); } }
     this.draw(dt);
   },
   aboard(q) { return !!q.b && G.player.deck === q.b.deck; },
+  /* is this the deck of one of these, or her plank? */
+  guest(d) { return !!d && (d === Market.d || this.hulls.some((b) => b.q && b.deck === d)); },
   tell(what, q) {
-    if (q.done || q.again > this.now) this.spent[q.id] = q.again;
+    if (q.kind === 'trader') { this.trades(what, q); return; } if (q.done || q.again > this.now) this.spent[q.id] = q.again;
     const at = _v.set(q.x - this.ox, 6, q.z - this.oz), cry = (id, far, vol) => { if (G.sound) G.sound.play(id, { at: at.clone(), vol, carry: FAR[far] }); }, note = (t) => { if (this.w.you && this.w.you.aboard) G.emit('note', t); };
-    if (what === 'hail') { q.hailAt = G.t; cry('seaship_bell', 'bell', 0.7); this.later = [G.t + 1.2, 'seaship_hail', q, G.t + 3.4, 'seaship_hail2']; }
-    else if (what === 'looks') { q.hailAt = G.t; cry('seaship_pipe', 'pipe', 0.7); this.later = [G.t + 2.6, 'seaship_hail', q]; } else if (what === 'sighted') cry('seaship_bell', 'bell', 0.8); else if (what === 'done') cry('seaship_pipe', 'pipe', 0.6);
+    if (what === 'looks') { q.hailAt = G.t; cry('seaship_pipe', 'pipe', 0.7); this.later = [G.t + 2.6, 'seaship_hail', q]; } else if (what === 'sighted') cry('seaship_bell', 'bell', 0.8); else if (what === 'done') cry('seaship_pipe', 'pipe', 0.6);
     else if (what === 'hunts') { cry('seaship_horn', 'horn', 0.9); note(NOTE.hunts[q.people]); } else if (what === 'caught') { q.hailAt = G.t; cry('seaship_roar', 'roar', 0.8); note(NOTE.caught); } else if (what === 'taken') cry('seaship_horn', 'horn', 0.7); else if (what !== 'leaves') { cry('seaship_horn', 'horn', 0.55); note(NOTE.lost); }
     this.log = this.log || []; this.log.push([Math.round(this.now), what, q.id, w3(this.w.you, q)]); if (this.log.length > 60) this.log.shift();
+  },
+
+  /* and what is heard and read of a trader (Session 3910) */
+  trades(what, q) {
+    if (q.sour) this.spent[q.id] = 1; const at = _v.set(q.x - this.ox, 6, q.z - this.oz), cry = (id, far, vol) => { if (G.sound) G.sound.play(id, { at: at.clone(), vol, carry: FAR[far] }); }, y = this.w.you, near = y && Math.hypot(y.x - q.x, y.z - q.z) < 260, L = NOTE[q.people] || NOTE.gate, said = L[what];
+    if (what === 'hail' || what === 'heaves' || what === 'waits' || what === 'moored') q.hailAt = G.t; if (what === 'hail') { cry('seaship_bell', 'bell', 0.7); this.later = [G.t + 1.2, 'seaship_hail', q, G.t + 3.4, 'seaship_hail2']; if (y && y.aboard && !this.told && !q.sour) { this.told = true; G.emit('note', NOTE.trader); } }
+    else if (what === 'heaves') { cry('seaship_bell', 'bell', 0.8); this.later = [G.t + 1.6, 'seaship_hail', q]; if (y && y.aboard) G.emit('note', NOTE.heaves); this.told = true; }
+    else { if (what === 'waits' || what === 'goes' || what === 'off') cry('seaship_hail2', 'hail', 0.8); else if (what !== 'moored') cry('seaship_bell', 'bell', 0.8); if (said && near) G.emit('note', said); }
+    this.log = this.log || []; this.log.push([Math.round(this.now), what, q.id, w3(y, q)]); if (this.log.length > 60) this.log.shift();
   },
 
   /* ---------------- drawn ---------------- */
@@ -114,15 +130,15 @@ export const SeaShips = {
       b.deck.set(x, b.sea.y - 0.05, z, q.yaw, b.sea.p, b.sea.r + b.heel, b.fresh); const my = Math.hypot(p.pos.x - x, p.pos.z - z); if (my < SOLID !== b.deck.on) { if (my < SOLID) b.deck.lay(); else b.deck.lift(); } if (b.deck.on && my < b.deck.reach + 30) b.deck.step(dt);
       b.root.matrix.copy(b.deck.m); b.root.matrixWorldNeedsUpdate = true; b.root.visible = d < SEEN; b.show(d); b.fresh = false;
       /* the yards come round to the wind, and the canvas: a raider lies under a shortened sail until she wants all of it */
-      const [wx, wz] = this.w.wind, cy = Math.cos(q.yaw), sy = Math.sin(q.yaw), lx = wx * cy - wz * sy, fair = -sy * wx - cy * wz, way = clamp(q.v / 2.5, 0, 1), want = q.kind === 'raider' ? (q.state === 'hunt' || q.state === 'beside' || q.state === 'leave' ? 1 : 0.62) : 1, all = q.state === 'show';
-      b.turn = damp(b.turn, clamp(-lx * 0.7, -0.7, 0.7), 0.5, dt); b.out = all ? 1 : damp(b.out, want * lerp(0.35, 1, way), 0.7, dt); b.trim(b.turn, b.out, lerp(0.35, 1, (fair + 1) / 2) * (0.94 + 0.06 * Math.sin(G.t * 0.7 + b.slot))); b.heel = damp(b.heel, clamp(-q.spin * q.v * 0.05 - lx * 0.035, -0.11, 0.11), 0.9, dt);
+      const [wx, wz] = this.w.wind, cy = Math.cos(q.yaw), sy = Math.sin(q.yaw), lx = wx * cy - wz * sy, fair = -sy * wx - cy * wz, lies = q.state === 'heave' || q.state === 'warp' || q.state === 'moored', way = clamp(q.v / 2.5, 0, 1), want = q.kind === 'raider' ? (q.state === 'hunt' || q.state === 'beside' || q.state === 'leave' ? 1 : 0.62) : lies ? 0 : 1, all = q.state === 'show';
+      b.turn = damp(b.turn, lies ? (lx > 0 ? -1.3 : 1.3) /* (her yards are laid along her, clear of yours) */ : clamp(-lx * 0.7, -0.7, 0.7), 0.5, dt); b.out = all ? 1 : damp(b.out, want * lerp(0.35, 1, way), 0.7, dt); b.trim(b.turn, b.out, lerp(0.35, 1, (fair + 1) / 2) * (0.94 + 0.06 * Math.sin(G.t * 0.7 + b.slot))); b.heel = damp(b.heel, clamp(-q.spin * q.v * 0.05 - lx * 0.035, -0.11, 0.11), 0.9, dt);
       const wake = d < WAKES; if (wake !== b.wake.group.visible) { b.wake.group.visible = wake; b.wake.clear(); } const sx = Math.sin(q.yaw), sz = Math.cos(q.yaw), L = b.H.L; if (wake) b.wake.update(dt, x, z, q.yaw, x + sx * (L - 1), z + sz * (L - 1), q.v);
       if (!G.noDraw && G.fx && d < 260 && q.v > 6) { b.spray = (b.spray || 0) + dt * (q.v - 5) * 2; while (b.spray >= 1) { b.spray -= 1; const e = Math.random() < 0.5 ? -1 : 1, X = x - sx * (L - 0.6) + cy * e, Z = z - sz * (L - 0.6) - sy * e; G.fx.soft.emit(X, 0.3 + Swell.at(X, Z), Z, -sx * q.v * 0.5 + cy * e * (1.5 + Math.random() * 2), 1.4 + Math.random() * 2.2, -sz * q.v * 0.5 - sy * e * (1.5 + Math.random() * 2), 0.6 + Math.random() * 0.4, 0.13, 0.92, 0.95, 0.97, 0.5, 7, 0.5, 0.5); } }
       b.lamps.forEach(([a, h, c, k, red], i) => { b.deck.world(a, h, c, _w); P.setXYZ(b.slot + i, _w.x, _w.y, _w.z); const s = _w.distanceTo(eye); A.setXY(b.slot + i, d < SEEN ? k * night * 0.75 * Math.exp(-s / lerp(5000, 700, thick)) * smooth(2, 12, s) : 0, 10 + clamp(900 / s, 0, 30)); if (red) C.setXYZ(b.slot + i, 1, 0.16, 0.05); else C.setXYZ(b.slot + i, 1, 0.72, 0.4); });
       if (!near[b.id] || near[b.id].q.d > d) near[b.id] = b;
       const r = Math.max(0, b.H.out(...own(b, p.pos))), n = clamp(1 - r / 60, 0, 1); if (n * n > loud) { loud = n * n; run = clamp(q.v / 15, 0, 1); } if (r < 80) { b.creak = (b.creak ?? 2) - dt * (0.5 + run); if (b.creak <= 0) { b.creak = 2.5 + Math.random() * 5; say(Math.random() < 0.7 ? 'ship_creak' : 'ship_canvas', b.deck.world(0, 4, 0, _w), 0.4); } }
     }
-    P.needsUpdate = A.needsUpdate = C.needsUpdate = true; SeaLamps.update(this.hulls); this.crew.update(dt, near); if (G.sound && G.sound.hold) G.sound.hold('seahull', loud * (0.25 + 0.75 * run), run);
+    P.needsUpdate = A.needsUpdate = C.needsUpdate = true; SeaLamps.update(this.hulls); this.crew.update(dt, near); Market.draw(dt, this.hulls); if (G.sound && G.sound.hold) G.sound.hold('seahull', loud * (0.25 + 0.75 * run), run);
     const l = this.later; if (l && G.t >= l[0]) { const q = l[2]; if (q.b && G.sound) G.sound.play(l[1], { at: q.b.deck.world(0, 5, 0, new V3()), vol: 0.75, carry: FAR.hail }); this.later = l[3] ? [l[3], l[4], q] : null; }
   },
   /* the swell under her: its mean, and its slope along her and across, come to slowly */

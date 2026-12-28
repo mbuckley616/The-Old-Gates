@@ -255,7 +255,7 @@ const LOOT_ROWS = [
 ];
 /* the better gear (Session 3591): on level grass north of the road, two rows lying before you, iron nearer and steel beyond,
    and the road's two wolves past them; and the character the three jump-ins share, who has every weapon's skill alike */
-const CLOAK_IDS = ['blue_cloak', 'sack_cape', 'hide_cloak', 'striped_cloak', 'check_cloak', 'fur_cloak', 'crimson_cloak', 'moth_cloak', 'feather_cloak', 'ember_cloak'];
+const CLOAK_IDS = ['blue_cloak', 'sack_cape', 'hide_cloak', 'striped_cloak', 'check_cloak', 'fur_cloak', 'crimson_cloak', 'sea_cloak', 'moth_cloak', 'feather_cloak', 'ember_cloak'];
 const GEAR_AT = facing(152, -78, 168, -36);
 const GEAR_ROWS = [['iron_axe', 'yew_bow', 'iron_staff', 'iron_wand', 'iron_shield'], ['steel_dagger', 'steel_axe', 'steel_mace', 'steel_greatsword', 'war_bow', 'steel_staff', 'steel_wand', 'steel_shield']];
 const GEAR_WORN = ['steel_gauntlets', 'steel_greaves', 'deerhide_hood', 'studded_coat', 'deerhide_gloves', 'deerhide_boots', 'amber_charm', 'silver_charm'];

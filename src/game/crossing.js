@@ -132,7 +132,7 @@ export const Crossing = {
      owner in the open water beside wherever she had got to, up to three kilometres off (Session 3860) */
   /* one who stands in her, or sleeps, is kept by where that is in her: she lies otherwise in the swell when the save is taken up, and a place kept in the world's numbers was
      then a hand under the hold's floor or through her side, and one woke in the sea (Session 3861) */
-  aboard() { const s = this.sail, p = G.player; if (!this.on || G.zone !== s.zone || p.deck !== s.ship.deck) return null; const d = s.ship.deck, l = d.local(G.rest && G.rest.stand ? G.rest.stand : p.pos, _b), r = (v) => Math.round(v * 1000) / 1000; return [r(l.x), r(l.y), r(l.z), r(p.yaw - d.yaw)]; },
+  aboard() { const s = this.sail, p = G.player; if (!this.on || G.zone !== s.zone) return null; if (G.seaships && G.seaships.guest(p.deck)) return [0, 2.12, 3.6, 0]; /* aboard a trader, or on her plank: she will not be there when it is loaded, and you wake on your own deck (Session 3910) */ if (p.deck !== s.ship.deck) return null; const d = s.ship.deck, l = d.local(G.rest && G.rest.stand ? G.rest.stand : p.pos, _b), r = (v) => Math.round(v * 1000) / 1000; return [r(l.x), r(l.y), r(l.z), r(p.yaw - d.yaw)]; },
   keep() { if (!this.on) return flag('ship') && flag('sea') && S.w.sea || null; const o = this.o, [x, z] = this.at(), r = (v) => Math.round(v * 100) / 100; return [o[0], o[1], r(x), r(z), r(this.sail.yaw)]; },
   back(q, load) {
     if (!this.on || !Array.isArray(q) || q.length !== 5 || !q.every(Number.isFinite)) return; if (!load) { this.put(q[2], q[3], q[4]); return; }
@@ -199,7 +199,7 @@ export const Crossing = {
     if (this.sail.helm && !this.leaf && G.control && !G.paused && Input.buffered('rest')) this.ask();
   },
   /* the harbours she has made before, but for the one she lies in */
-  made() { if (G.fogHeld) return []; /* (not with a stranger's lines on her: world/fogtie.js; Session 3851) */ const [x, z] = this.at(); return Object.keys(HARBOURS).filter((id) => flag('sailed:' + id) && Math.hypot(HARBOURS[id].x - x, HARBOURS[id].z - z) > 420); },
+  made() { if (G.fogHeld || G.tradeHeld) return []; /* (not with a stranger's lines on her: world/fogtie.js; Session 3851) */ const [x, z] = this.at(); return Object.keys(HARBOURS).filter((id) => flag('sailed:' + id) && Math.hypot(HARBOURS[id].x - x, HARBOURS[id].z - z) > 420); },
   /* the last harbour's name is worked out as the nearest: the way is as long as it would have been from there */
   hours(id) { const [x, z] = this.at(), q = HARBOURS[id]; let near = null, d = 1e9; for (const k in HARBOURS) { const e = Math.hypot(HARBOURS[k].x - x, HARBOURS[k].z - z); if (e < d) { d = e; near = k; } } const L = d < 700 ? wayBetween(near, id) : Math.hypot(q.x - x, q.z - z) * 1.15; return (L / 14) * 24 / G.sky.dayLength; },
   /* (draft words, all of them) */

@@ -41,10 +41,10 @@ const DO = {
   fist(P, t, c) { const k = Math.max(0, Math.sin(t * 7 + c.i)); P.rw = 1; P.rh.set(0.26, 1.66 + 0.28 * k, -0.2); P.rd.set(0, 1, -0.2); P.lw = 1; P.lh.set(-0.24, c.rail, -0.4); P.lean = 0.1 + 0.05 * k; P.head = 0.1; },
 };
 /* each hand: a look, a place [x, z] and which way they face, and what they do there. `rail`: goes to the side you are on, `side` metres in from her planks. `walk`: to
-   and fro between places */
+   and fro between places. `market`: the way a trader's master goes from her wheel to her hatch when she lies to for you, and the last of it is where they sell (Session 3910) */
 const CREWS = {
   'trader:gate': [
-    { look: 'seamaster', at: [0, 10.72], face: N, does: 'helm' }, { look: 'seaman1', rail: 7.5, does: 'rail', hails: true }, { look: 'seaman2', at: [0.75, -2.2], face: W - 0.6, does: 'haul' },
+    { look: 'seamaster', at: [0, 10.72], face: N, does: 'helm', market: [[1.5, 10.6], [2.9, 6.3], [2.9, 2.3], [1.95, 2.5], [1.8, 3.4], [0, 3.55]] }, { look: 'seaman1', rail: 7.5, does: 'rail', hails: true }, { look: 'seaman2', at: [0.75, -2.2], face: W - 0.6, does: 'haul' },
     { look: 'seaman3', walk: [[-2.05, -6.6], [-1.95, 4.4]] }, { look: 'seaman4', at: [1.2, -10.4], face: N, does: 'shade' },
   ],
   'patrol:crown': [
@@ -52,7 +52,7 @@ const CREWS = {
     { look: 'crownsman1', at: [0.6, -7.0], face: W, does: 'haul' }, { look: 'crownsman3', at: [0.45, -14.2], face: N, does: 'shade' }, { look: 'crownsman1', walk: [[1.3, -10.6], [1.35, 7.4]] },
   ],
   'trader:aurenne': [
-    { look: 'compactmaster', at: [0, 8.05], face: N, does: 'helm' }, { look: 'compact1', rail: 2.6, does: 'rail', hails: true }, { look: 'compact2', at: [0.75, 0.9], face: W - 0.6, does: 'haul' },
+    { look: 'compactmaster', at: [0, 8.05], face: N, does: 'helm', market: [[0.95, 8.1], [3.1, 5.0], [3.1, 0.95], [1.8, -0.6], [0, -0.85]] }, { look: 'compact1', rail: 2.6, does: 'rail', hails: true }, { look: 'compact2', at: [0.75, 0.9], face: W - 0.6, does: 'haul' },
     { look: 'compact3', walk: [[-2.2, -7.6], [-2.1, 0.6]] }, { look: 'compact4', at: [1.1, -10.6], face: N, does: 'shade' }, { look: 'compact2', at: [-2.0, 12.0], face: S, does: 'arms' },
   ],
   'raider:gate': [
@@ -85,10 +85,15 @@ export class SeaCrews {
     for (const kind in this.crews) {
       const c = this.crews[kind], b = on[kind], d = b ? Math.hypot(b.deck.pos.x - eye.x, b.deck.pos.z - eye.z) - b.H.L : 1e9, was = c.ship; c.ship = d < FAR ? b : null; c.root.visible = !!c.ship; if (!c.ship) { if (was) for (const m of c.men) { m.fresh = true; if (m.rig) m.rig.root.visible = false; } continue; }
       if (was !== b) for (const m of c.men) m.fresh = true; const H = b.H, q = b.q, l = b.deck.local(p.pos, _l), lx = l.x, lz = l.z, side = lx > 0 ? 1 : -1, away = Math.hypot(lx, lz), you = away < 260 && !p.dead;
+      const sells = q && b.kind === 'trader' && !q.sour && q.v < 1.2 && (q.state === 'heave' || q.state === 'warp' || q.state === 'moored'); b.master = null;
       for (const m of c.men) {
         const o = m.o, bx = m.x, bz = m.z; let gx, gz, face = o.face ?? 0, does = DO[o.does] || null, go = 0;
         if (o.rail !== undefined) { const e = you ? side : m.side || (m.i % 2 ? 1 : -1); m.side = e; gz = o.rail; gx = e * (H.half(gz / H.L) - (o.inn || 0.62)); go = 1.3; face = e > 0 ? E : W; m.rail = clamp(H.side(gz / H.L) - H.deckAt(gz / H.L) + 0.07, 0.85, 1.2); if (you) { const f = facing(lx - m.x, lz - m.z), a = Math.atan2(Math.sin(f - face), Math.cos(f - face)); face += clamp(a, -0.7, 0.7); } }
         else if (o.walk) { const [a, z] = o.walk[m.leg]; gx = a; gz = z; go = 1.0; if (m.wait > 0) { m.wait -= dt; gx = m.x; gz = m.z; if (m.wait <= 0) m.leg = (m.leg + 1) % o.walk.length; does = DO.arms; face = m.yaw; } }
+        else if (o.market && (sells || m.mk > 0)) {
+          const last = o.market.length, P = (i) => (i ? o.market[i - 1] : o.at); if (m.fresh) m.mk = sells ? last : 0; const to = sells ? last : 0; let n = m.mk === to ? to : m.mk + Math.sign(to - m.mk); if (m.mk !== to && Math.hypot(P(n)[0] - m.x, P(n)[1] - m.z) < 0.06) { m.mk = n; n = n === to ? to : n + Math.sign(to - n); }
+          [gx, gz] = P(n); go = 1.35; if (m.mk === last && sells) { b.master = m; does = DO.arms; if (you && away < 30) { const f = facing(lx - m.x, lz - m.z), a = Math.atan2(Math.sin(f), Math.cos(f)); face = clamp(a, -1.2, 1.2); } }
+        }
         else { gx = o.at[0]; gz = o.at[1]; }
         if (m.fresh) { if (o.walk) { gx = o.walk[0][0]; gz = o.walk[0][1]; m.leg = 1; m.wait = 0; } m.x = gx; m.z = gz; m.y = b.deck.body.groundAt(gx, gz, H.deckAt(gz / H.L) + 0.3); m.vx = m.vz = 0; }
         else if (go) { const dx = gx - m.x, dz = gz - m.z, r = Math.hypot(dx, dz), s = Math.min(r, go * dt); if (r > 0.02) { m.x += dx / r * s; m.z += dz / r * s; face = facing(dx, dz); does = null; } else if (o.walk && m.wait <= 0) m.wait = 5 + (m.i % 3) * 2; m.vx = dt > 0 ? (m.x - bx) / dt : 0; m.vz = dt > 0 ? (m.z - bz) / dt : 0; m.y = b.deck.body.groundAt(m.x, m.z, m.y + 0.3); }
@@ -97,7 +102,7 @@ export class SeaCrews {
           const h = G.t - (q.hailAt ?? -99); if (o.hails && h < 9) does = h < 1.7 ? DO.call : DO.wave; if (b.kind === 'trader' && o.rail !== undefined && h > 14 && away < 120) does = DO.wave;
           if (b.kind === 'raider' && q.state !== 'way' && q.state !== 'leave') { if (o.points) { face = facing(lx - m.x, lz - m.z); does = away < 150 && m.i % 2 ? DO.point : DO.shade; } else if (o.rail !== undefined && away < 70 && Math.sin(G.t * 0.6 + m.i * 2) > 0.1) does = DO.fist; }
         }
-        const v = Math.hypot(m.vx, m.vz); m.phase = (m.phase + v * dt * TAU / 1.5) % TAU; m.stride = damp(m.stride, v > 0.2 ? 1 : 0, 8, dt); m.yaw = m.fresh ? face : dampAngle(m.yaw, face, 5, dt); m.does = does; m.mark = you && (o.rail !== undefined || o.points) && away < 110; m.fresh = false;
+        const v = Math.hypot(m.vx, m.vz); m.phase = (m.phase + v * dt * TAU / 1.5) % TAU; m.stride = damp(m.stride, v > 0.2 ? 1 : 0, 8, dt); m.yaw = m.fresh ? face : dampAngle(m.yaw, face, 5, dt); m.does = does; m.mark = you && (o.rail !== undefined || o.points || b.master === m) && away < 110; m.fresh = false;
         b.deck.world(m.x, m.y, m.z, _p); m.wx = _p.x; m.wy = _p.y; m.wz = _p.z; m.d = _p.distanceTo(eye); shown++; row.push(m);
       }
     }
