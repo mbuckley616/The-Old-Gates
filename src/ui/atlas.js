@@ -226,6 +226,8 @@ function make(el, { h, add, clear, btn, rule, isEnter }) {
     const s = spot(), ok = !!s && (at.k === 'world' || at.k === 'isle' || (!atSea() && (at.k === 'region' ? at.id === here() : TOWNS[at.id].region === here() && within(at, ...s)))), room = ok && at.k !== 'world' && at.k !== 'isle' ? roomNow() : null;
     if (you.hidden === ok) you.hidden = !ok; if (inside.hidden !== !room) inside.hidden = !room; if (ok) { set(you, ...s); arrow.style.transform = 'rotate(' + (-(G.player.yaw || 0)).toFixed(3) + 'rad)'; } if (room) { if (inside.textContent !== room[2]) inside.textContent = room[2]; set(inside, ...s); }
     const top = sheets.get(keyOf(at)), dry = !!top && top.cvs.length > 0; const bare = dry && at.k === 'town' && !trip && !!G.townMap && !drawable(at.id), say_ = bare ? 'Its streets are being drawn…' : 'The ink is drying…'; if (wait.hidden !== (dry && !bare)) wait.hidden = dry && !bare; if (wait.textContent !== say_) wait.textContent = say_; map.classList.toggle('is-bare', bare); map.classList.toggle('is-inked', dry);
+    /* in a town, a place's name gives way to the signs it would lie under (ui/settle.js; Session 3975) */
+    if (at.k === 'town' && !trip && top && G.townMap && G.townMap.gives) G.townMap.gives(map, [at.id, side, cam.span.toFixed(1), pins.length, Math.round(pins.reduce((n, q) => n + q[1] + q[2], 0))].join(), () => top.pins.map((q) => q[0]), () => [...marks.querySelectorAll('.at-sign, .pn-mark b'), you]);
     function set(e, x, z) { const u = (x - x0) * k, v = (z - z0) * k; e.style.left = u.toFixed(1) + 'px'; e.style.top = v.toFixed(1) + 'px'; e.classList.toggle('is-east', u > side * 0.67); }
   }
 
