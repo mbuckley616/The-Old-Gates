@@ -1,7 +1,7 @@
 // The jump-ins of the journal and of market day (backlog 3.7; Session 3594), handed to game/jumps.js as rows. The book's
 // is a character some two weeks into the vale: every entry is written by the game's own changes, each on its day.
 import { G } from './ctx.js';
-import { S, ITEMS, seen, give, foundRest, clockHours, earn } from './state.js';
+import { S, ITEMS, seen, give, foundRest, clockHours, earn, setFoot } from './state.js';
 import { setStage, chooseSigil, TALK } from './quests.js';
 import { TORS, torFoot } from '../world/layout.js';
 
@@ -21,12 +21,19 @@ const LIVED = [
 ];
 export function live() { for (const [d, h, f] of LIVED) { S.w.day = d; S.w.hour = h; f(); } }
 
-export const bookJumps = ({ after }) => ({
+export const bookJumps = ({ after }) => {
+  const turnTo = (k, id) => { const A = G.Panels.atlas; if (A) A.to(k, id, true); };
+  const mapRow = (id, o, walked = [], then) => ({ ...o, hour: 10.2, get at() { const f = torFoot(TORS.find((t) => t.id === 'tor-knoll')); return [f.at[0], f.at[1], Math.atan2(-(f.face[0] - f.at[0]), -(f.face[1] - f.at[1]))]; },
+    setup() { live(); for (const r of walked) setFoot(r); S.w.day = 16; S.w.hour = 10.2; }, open() { const go = () => { if (G.jumped !== id || G.Panels.current) return; if (!G.atlas) { after(0.5, go); return; } G.Panels.open('map'); if (then) then(); }; after(1.4, go); } });
+  return {
   /* the journal (Session 3594): the book opened by itself, on a knoll with nobody near */
   journal: { name: 'The journal, two weeks in', what: 'The book opens by itself at the journal of someone who has been in the vale for two weeks. It has four chapters along its head: by day, by quest, people and places, and a calendar. A name in an entry can be clicked. Up and down choose, Enter goes to the other page, 1 to 4 turn the chapters, Esc closes the book.', hour: 10.2,
     say: 'The journal opens by itself. Click a name in it.',
     get at() { const f = torFoot(TORS.find((t) => t.id === 'tor-knoll')); return [f.at[0], f.at[1], Math.atan2(-(f.face[0] - f.at[0]), -(f.face[1] - f.at[1]))]; },
     setup() { live(); S.w.day = 16; S.w.hour = 10.2; }, open() { after(1.4, () => { if (G.jumped === 'journal' && !G.Panels.current) G.Panels.open('journal'); }); } },
+  /* the map and its levels (Session 3976; ui/atlas.js): the same two weeks, and the island's roads walked */
+  'map-region': mapRow('map-region', { name: 'The map, on the vale', what: 'The map opens by itself on the vale. Point at the village or the hamlet and click, or turn the wheel, to go into its own map. Right click goes back out, to the island and then the world. Drag moves a map you have gone nearer to.', say: 'The map opens by itself. Click Ashenmoor; right click goes back out.' }, [], () => turnTo('region', 'vale')),
+  'map-world': mapRow('map-world', { name: 'The map, on the whole world', what: 'The map opens by itself on the world: three islands and the sea. Click the island in the south for its regions, a region for its map, a town for its streets. Right click goes back out, and so does a name at the top of the page. You have walked all four regions.', say: 'The map opens by itself. Click an island, then a region, then a town.' }, ['deepwood', 'ironhaven', 'coast'], () => turnTo('world', 'world')),
   /* three books in the hands that wrote them (Session 3922; ui/openbook.js): the pack open at the best of them */
   'day-book': { name: 'Books as they were written', what: 'Your pack holds three books: a priest’s day-book, a shepherd’s herd-book and a scholar’s notes. The day-book opens by itself. Each is written in its owner’s hand. Enter shows plain letters, Esc goes back to the pack for the others.', hour: 10.2,
     say: 'The day-book opens by itself. Esc goes back to the pack, where two more are.',
@@ -36,4 +43,5 @@ export const bookJumps = ({ after }) => ({
   market: { name: 'Market day in Ashenmoor', what: 'Ashenmoor holds a market once a week, from eight until dusk. Three stalls stand in the square, with traders behind them and villagers looking, and each sells what the village’s shops do not. You have 250 gold. The stalls pack up at half past six.', hour: 10.4,
     say: 'Market day. Walk up to a stall to see what it sells.', at: [-35.6, 147.4, -Math.PI / 2],
     setup() { S.w.day = 3; setStage('out_of_dark', 100); met('bram', 'barnaby')(); earn(250, true); } },
-});
+};
+};

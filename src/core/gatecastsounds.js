@@ -6,6 +6,10 @@ export function gateCastSounds(def, { tone, hiss }) {
     hiss(v, t, { buf: 'pink', f: 260 * p * j(), to: 2100 * p, q: 1.1, dur: 0.42, a: 0.36, vol: 1 }); hiss(v, t + 0.1, { f: 1200 * p, to: 4200 * p, q: 1.6, dur: 0.32, a: 0.28, vol: 0.3 });
     tone(v, t + 0.38, { f: 98 * p, to: 92 * p, dur: 1.5, a: 0.04, vol: 0.42 }); tone(v, t + 0.4, { f: 1568 * p, dur: 1.1, a: 0.1, vol: 0.035 });
   });
+  /* the blast before it: a thump that is felt, and the air torn outward after it */
+  def('air_blast', 1.6, 0.25, (v, t, p) => {
+    tone(v, t, { f: 118 * p, to: 34 * p, dur: 0.5, a: 0.004, vol: 0.9 }); hiss(v, t, { buf: 'brown', ft: 'lowpass', f: 420, to: 110, dur: 0.6, a: 0.005, vol: 1.1 }); hiss(v, t, { buf: 'pink', f: 1900 * p * j(), to: 300 * p, q: 0.7, dur: 0.75, a: 0.012, vol: 0.9 }); hiss(v, t + 0.12, { f: 3400 * p, to: 1100 * p, q: 0.7, dur: 0.7, a: 0.1, vol: 0.16 });
+  });
   /* one thing caught in it */
   def('air_catch', 0.5, 0.15, (v, t, p) => { tone(v, t, { f: 760 * p * j(), to: 1180 * p, dur: 0.22, vol: 0.16 }); hiss(v, t, { f: 3200 * p, to: 900, q: 1.4, dur: 0.12, vol: 0.35 }); });
   /* and the wind let back */

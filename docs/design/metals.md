@@ -54,9 +54,22 @@ changes it for what can be found.
 Names in italics are proposals and are not in the game. Until they are, light armour has the steps it had, and the same levels: deerhide is found from 5.
 Robes would stop little and give magicka, which is a design of its own.
 
+## How each metal is told (Session 3989)
+
+By its outline, before its colour. One hand runs through all that is made of one metal.
+
+| | The hand |
+|---|---|
+| Bronze | Cast. It swells: leaf blades, round knobs, a crescent guard, a drum for a pommel |
+| Iron | Hammered square. Straight sides, blunt corners, a plain bar for a guard, a wheel |
+| Steel | Drawn out to points, with hoops and a little gilt |
+| Mithril | Slight, with openings that light comes through, a pair of wings and a blue stone |
+| Orichalcum | Heaviest at its far end. A sun with rays, and a ring |
+
+The first staff, wand and bow have no metal in them and stay plain wood. A new kind of weapon gets one shape for each row of this table.
+
 ## Owed
 
-- Shapes of their own for the dagger, greatsword, axe, mace, bow, staff and wand in the new metals. They are iron's or steel's shapes in the metal's colours.
 - The light steps above steel, and robes as a line.
 - OG-019 has five more: adamant green, obsidian black, violet and two past them. Nothing is built for them; a sixth row in `STEPS` is where one would go.
 - Smithing (backlog 5.5).
