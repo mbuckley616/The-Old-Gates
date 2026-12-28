@@ -12,7 +12,7 @@
 // numbers (`byNumbers`). The challenge (game/challenge.js) goes on top, in `strike`, as it always did. Nothing is saved.
 //
 // The start does without this file (game/late-all.js), so the enemies' own file asks for it by `G.grading`, and is what it was where there is none.
-import { G } from './ctx.js';
+import { G, shown } from './ctx.js';
 import { S, flag, setFlag, mark, ITEMS } from './state.js';
 import { yours, theirs } from './challenge.js';
 import { Zones } from '../world/collide.js';
@@ -148,10 +148,9 @@ function pay(f, loot) {
 /* Marks are shown over one you look at before anything has begun: within `far` of you (`farther` from the fourth grade up, so that there is
    room to turn round), near the middle of the view, and not behind something. Never over what is hiding: it would be told on */
 const LOOK = { far: 34, farther: 60, cone: 0.9, every: 0.25 };
-const HIDERS = new Set(['mimic', 'gargoyle', 'spider', 'icebound', 'stalker' /* by night it finds you first (Session 3947) */]), hides = (f) => HIDERS.has(f.type) && f.ai !== 'fight';
 const Marks = {
   looked(f) {
-    if (!f.grade || hides(f)) return false; const p = G.player, dx = f.pos.x - p.pos.x, dz = f.pos.z - p.pos.z, d = Math.hypot(dx, dz) || 1;
+    if (!f.grade || !shown(f)) return false; const p = G.player, dx = f.pos.x - p.pos.x, dz = f.pos.z - p.pos.z, d = Math.hypot(dx, dz) || 1;
     if (d > (f.grade > 3 ? LOOK.farther : LOOK.far) || (-Math.sin(G.cam.yaw) * dx - Math.cos(G.cam.yaw) * dz) / d < LOOK.cone) return false;
     if (!(G.t - f.lookT < LOOK.every)) { f.lookT = G.t; f.inView = Zones[f.zone].sight(p.pos.x, p.pos.y + 1.6, p.pos.z, f.pos.x, f.pos.y + f.height * 0.8, f.pos.z); }
     return f.inView;

@@ -1,15 +1,16 @@
 // Oda, who keeps the inn at Hearthwick (Session 3901; docs/story/the-deepwood-lines.md, section 2; every word she says is in game/wick-words.js).
 // Her body, her day and her bed are the innkeeper's row of world/hearthwick-folk.js, and what an inn sells and the way to a place are still game/askway.js's:
 // "A bed for the night." is the page's own door to that, and the answer everybody looks for ("I'm looking for a place.") stands beside it as it does at the
-// other inns. What the page has her say of number nine is not said yet: that job is not built.
+// other inns. What she knows of number nine costs ten gold (Session 3962).
 import { G } from '../game/ctx.js';
-import { S } from '../game/state.js';
+import { S, pay } from '../game/state.js';
+import { heard as heard9 } from '../game/tagnine.js';
 import { TALK } from '../game/quests.js';
 import { LINE_MOOD } from '../game/talkmood.js';
 import { give, sat, sit, sitter } from '../game/sitters.js';
 import { burnt, rider, said } from '../game/wick.js';
 import { ODA } from '../game/wick-words.js';
-import { homeward, LATER } from './wat.js';
+import { homeward } from './wat.js';
 
 /* a line that is said once, and has not been, goes before any that is not (the page's section 13) */
 const owed = () => !!rider() && !sat('oda:rider');
@@ -26,7 +27,7 @@ export const Oda = sitter('oda', { words: ODA, when: {
   'You have seen Ashenmoor burned: once': () => burnt() && !done(),
   'Any time after that': () => burnt() && done() && !owed(),
   'you have not told Wat': () => !said(),
-  'Sorcha has told you about it, and you have not paid': LATER.nine,
+  'Sorcha has told you about it, and you have not paid': () => !!sat('sorcha:nine') && !sat('oda:ghost'),   /* (Tag Nine: game/tagnine.js; Session 3962) */
   'you have ten gold': () => S.c.gold >= 10,
 }, does: {
   first: () => sit('oda:met'),
@@ -34,6 +35,7 @@ export const Oda = sitter('oda', { words: ODA, when: {
   sold: () => { sit('oda:met'); sit('oda:heard'); },
   kept: () => { sit('oda:met'); sit('oda:heard'); },
   smoke: () => sit('oda:met'),
+  ghost: () => { if (!sat('oda:ghost') && pay(10)) { sit('oda:ghost'); heard9(); } },
   rider: () => { sit('oda:met'); sit('oda:rider'); },
   burned: () => { sit('oda:met'); sit('oda:burned'); },
 } });
