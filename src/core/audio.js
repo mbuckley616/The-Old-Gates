@@ -305,10 +305,11 @@ function hiss(v, t, o) {
 }
 
 // A plucked string from the cache; `p` bends it (sound effects only).
-function pluck(v, t, midi, level, p = 1) {
-  const e = pluckBuf(midi), s = ctx.createBufferSource();
+function pluck(v, t, midi, level, p = 1, soft = true) {
+  const e = pluckBuf(midi), s = ctx.createBufferSource(), g = gainTo(level, v.out);
   s.buffer = e.buf; s.playbackRate.value = e.rate * p;
-  s.connect(gainTo(level, v.out)); s.start(t);
+  if (soft) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level, t + 0.003); }   /* the string’s first sample is a fifth of its height: out of silence that is a click (tools/sounds.mjs; Session 3864). The harp of the music is as it was heard */
+  s.connect(g); s.start(t);
   v.srcs.push(s);
 }
 
@@ -379,7 +380,7 @@ def('dart_hit', 0.3, 0.25, (v, t, p) => { tone(v, t, { f: 240 * p, to: 110, dur:
 def('gather', 0.7, 0.3, (v, t, p) => { tone(v, t, { f: 196 * p, to: 392 * p, dur: 0.6, a: 0.35, hump: 1, vol: 0.1 }); tone(v, t, { type: 'triangle', f: 294 * p, to: 588 * p, dur: 0.6, a: 0.4, hump: 1, vol: 0.05 }); hiss(v, t, { f: 600, to: 3000, q: 3, dur: 0.6, a: 0.4, hump: 1, vol: 0.35 }); });
 def('ward', 0.6, 0.4, (v, t, p) => { ring(v, t, 784 * p, [1, 2.01, 2.99], 0.5, 0.09); hiss(v, t, { ft: 'lowpass', f: 1800, to: 400, q: 0.7, dur: 0.14, a: 0.008, vol: 0.4 }); });
 // the bow: the stave creaking as it bends, the string let go and the air after it, an arrow going into wood or earth
-def('bow_draw', 0.42, 0.04, (v, t, p) => { for (let i = 0; i < 5; i++) hiss(v, t + 0.05 + i * 0.06, { buf: 'pink', f: (260 + i * 45) * p, q: 5, dur: 0.045, a: 0.006, vol: 0.5 }); });
+def('bow_draw', 0.42, 0.04, (v, t, p) => { for (let i = 0; i < 5; i++) hiss(v, t + 0.05 + i * 0.06, { buf: 'pink', f: (260 + i * 45) * p, q: 5, dur: 0.045, a: 0.006, vol: 1.5 }); });   /* (three times what it was: 21 dB under the string let go, and an archer’s warning; Session 3864) */
 def('bow_loose', 0.3, 0.08, (v, t, p) => { tone(v, t, { type: 'triangle', f: 210 * p, to: 120, dur: 0.11, vol: 0.2 }); hiss(v, t, { f: 1500 * p, to: 4200 * p, q: 1.4, dur: 0.16, a: 0.012, hump: 1, vol: 0.6 }); });
 def('arrow_stick', 0.16, 0.05, (v, t, p) => { tone(v, t, { f: 300 * p, to: 110, dur: 0.07, vol: 0.3 }); hiss(v, t, { buf: 'pink', f: 1100 * p, q: 1.2, dur: 0.035, a: 0.003, vol: 0.5 }); });
 def('swing_heavy', 0.36, 0.08, (v, t, p) => {
@@ -1265,7 +1266,7 @@ const dor = (d, root = 62) => deg(d, DOR, root);
 function harp(m, t, midi, level, pan = 0) {
   if (tap) { tap('harp', midi); return; }
   t += Math.random() * 0.012;
-  pluck(voice(m, t, 2.7, { pan }), t, midi, level * rnd(0.85, 1));
+  pluck(voice(m, t, 2.7, { pan }), t, midi, level * rnd(0.85, 1), 1, false);
 }
 
 // Strings: two detuned saws a note, through a low-pass. Long with slow edges it is a pad; short, a bowed note.

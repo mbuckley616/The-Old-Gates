@@ -10,7 +10,7 @@ export function shipSounds(def, { tone, hiss, trem, filt }) {
   /* and gathered up again: rope through a block, and the cloth going quiet */
   def('ship_furl', 1, 0.1, (v, t, p) => { for (let i = 0; i < 7; i++) hiss(v, t + i * 0.1, { f: 1500 * p * j(), q: 2.4, dur: 0.05, vol: 0.16 }); hiss(v, t, { buf: 'pink', f: 620 * p, to: 320, q: 0.7, dur: 0.8, a: 0.2, hump: 1, vol: 0.4 }); });
   /* a spoke of the wheel passing: a wooden tick with the tiller's rope behind it */
-  def('ship_wheel', 0.13, 0.05, (v, t, p) => { hiss(v, t, { f: 1250 * p * j(), q: 4, dur: 0.03, vol: 0.4 }); tone(v, t, { type: 'triangle', f: 310 * p * j(), to: 240, dur: 0.05, vol: 0.2 }); });
+  def('ship_wheel', 0.13, 0.05, (v, t, p) => { hiss(v, t, { f: 1250 * p * j(), q: 4, dur: 0.03, vol: 0.8 }); tone(v, t, { type: 'triangle', f: 310 * p * j(), to: 240, dur: 0.05, vol: 0.4 }); });   /* (twice what it was: it was lost under the water at her side; Session 3864) */
   /* her keel on sand: a long soft grind */
   def('ship_ground', 1.4, 0.12, (v, t, p) => { hiss(v, t, { buf: 'brown', ft: 'lowpass', f: 420 * p, to: 150, q: 0.7, dur: 1.2, a: 0.1, hump: 1, vol: 1.3 }); hiss(v, t, { buf: 'pink', f: 900 * j(), to: 420, q: 0.9, dur: 0.9, a: 0.08, hump: 1, vol: 0.3 }); });
   /* and on rock with way on: one deep knock, and everything aboard after it */

@@ -6,7 +6,7 @@
 // of its own, which is no part of any save, until he clears it; one button makes it text to paste to Claude.
 import { Sound } from './core/audio.js';
 import { layAll, readyParts, kindOf, begin, stopAll } from './soundsall.js';
-import { sets, GROUPS } from './soundlist.js';
+import { sets, GROUPS, MUTE } from './soundlist.js';
 
 const KEY = 'theoldgates.sounds', NEW = 'New: nobody has heard these';
 const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -68,12 +68,12 @@ function groupOf(title, list, open, what) {
 export async function open(root) {
   await Promise.all([layAll(), readyParts()]);
   const n = Sound.names(), all = sets(), named = new Set(all.flatMap((s) => s.rows.map((r) => r.name.split(':')[0])).concat(all.flatMap((s) => s.rows.map((r) => r.name))));
-  const bare = [...n.once, ...n.beds, ...n.held].filter((k) => !named.has(k)); if (bare.length) all.unshift({ group: '', since: 1, title: 'Not named yet', rows: bare.map((k) => ({ name: k, label: k.replace(/_/g, ' '), vol: 1 })) });
+  const bare = [...n.once, ...n.beds, ...n.held].filter((k) => !named.has(k) && !MUTE.includes(k)); if (bare.length) all.unshift({ group: '', since: 1, title: 'Not named yet', rows: bare.map((k) => ({ name: k, label: k.replace(/_/g, ' '), vol: 1 })) });
   const bar = h('div', 'bar'), vol = h('input'), lab = h('label', 'vol', 'Volume '); vol.type = 'range'; vol.min = 0; vol.max = 1; vol.step = 0.02; vol.value = kept.vol; vol.setAttribute('aria-label', 'Volume'); vol.oninput = () => { kept.vol = +vol.value; keep(); Sound.setVolume({ master: kept.vol }); }; lab.append(vol);
   stopBtn.type = copyBtn.type = 'button'; stopBtn.onclick = () => stop(); copyBtn.onclick = copy; out.readOnly = true; out.hidden = true; out.setAttribute('aria-label', 'Your notes'); const btns = h('div', 'btns'); btns.append(stopBtn, copyBtn, lab); bar.append(now, btns, out);
   const fresh = all.filter((s) => s.since), music = h('a', null, 'The music has a page of its own.'); music.href = './?music';
   const p = h('p', 'what', 'Every sound in the game. Tap one to hear it. If it is not right, say so beside it, then copy your notes and paste them to Claude. '); p.append(music);
-  root.replaceChildren(h('h1', null, 'The sounds'), p, h('p', 'small', 'On an iPhone, turn silent mode off first. Your notes stay in this browser.'), bar);
+  root.replaceChildren(h('h1', null, 'The sounds'), p, h('p', 'small', 'On an iPhone, turn silent mode off first. Some of these are very deep, so use headphones if you can. Your notes stay in this browser.'), bar);
   if (fresh.length) root.append(groupOf(NEW, fresh, true, 'All of this game’s sounds were made this month. These are the ones you have said nothing about, so start here.'));
   for (const g of GROUPS) { const list = all.filter((s) => !s.since && s.group === g); if (list.length) root.append(groupOf(g, list, false)); }
   document.addEventListener('visibilitychange', () => { if (document.hidden && on) stop(); });

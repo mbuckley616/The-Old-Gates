@@ -22,7 +22,7 @@ import { pathToFileURL } from 'node:url';
 import { serve, root } from './serve.mjs';
 
 const arg = (k, d) => { const a = process.argv.find((s) => s.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; }, has = (k) => process.argv.includes('--' + k);
-const dir = path.resolve(root, arg('dir', '.')), only = arg('only', '').split(',').filter(Boolean), { sets } = await import(pathToFileURL(path.join(dir, 'src/soundlist.js')));
+const dir = path.resolve(root, arg('dir', '.')), only = arg('only', '').split(',').filter(Boolean), { sets, MUTE } = await import(pathToFileURL(path.join(dir, 'src/soundlist.js')));
 const SETS = sets(), listed = SETS.flatMap((s) => s.rows.map((r) => ({ ...r, set: s.title })));
 
 /* ---- the code, read ---- */
@@ -30,9 +30,9 @@ const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e
 const made = new Map(), played = new Map(), text = new Map(walk(path.join(dir, 'src')).filter((f) => !/soundlist\.js$/.test(f)).map((f) => [path.relative(dir, f), fs.readFileSync(f, 'utf8')]));
 for (const [f, s] of text) {
   for (const m of s.matchAll(/\bdef\(\s*'(\w+)'\s*,/g)) made.set(m[1], [...(made.get(m[1]) || []), f]);
-  for (const m of s.matchAll(/(?:\bsay|\bcry|[sS]ound\.play|\bsayP|snd\.play)\(\s*'(\w+)'/g)) played.set(m[1], f);
+  for (const m of s.matchAll(/(?:\bsay|\bcry|[sS]ound\.play|\bsayP|snd\.play)\(\s*'(\w+)'\s*[,)]/g)) played.set(m[1], f);
 }
-const names = new Set(listed.map((r) => r.name)), noRow = [...made.keys()].filter((n) => !names.has(n)), twice = [...made].filter(([, l]) => l.length > 1);
+const names = new Set(listed.map((r) => r.name)), noRow = [...made.keys()].filter((n) => !names.has(n) && !MUTE.includes(n)), twice = [...made].filter(([, l]) => l.length > 1);
 const silentName = (n, all) => !all.has(n) && !['step'].includes(n);
 console.log(`${made.size} sounds are written out in src/, ${listed.length} rows are on the page.`);
 if (noRow.length) console.log('In the code, with no row on the page (src/soundlist.js): ' + noRow.map((n) => `${n} (${made.get(n)[0]})`).join(', '));
@@ -42,8 +42,8 @@ if (twice.length) console.log('Made twice, and only the later is ever heard: ' +
 if (has('list')) process.exit(0);
 
 /* ---- where each is heard: the beds it must stand over, as `Sound.ambience` takes them. By set, or by a name ---- */
-const PLACES = { sea: ['coast:sea', 0.9, 'wind', 0.4], ship: ['seahull', 0.7, 'wind', 0.4], open: ['wind', 0.4], rain: ['rain', 1], falls: ['falls', 0.7], hall: ['gale', 1], furnace: ['furnace', 1], cave: ['rock', 1], tomb: ['tomb', 1], embers: ['embers', 1], vault: ['tide', 0.6], fount: ['coast:fount', 1], town: ['crowd:talk', 1], city: ['iron:forge', 1], inn: ['crowd:merry', 1], quiet: [] };
-const WHERE = [[/fog/, 'ship'], [/^Other ships|^Your ship|harbor/, 'ship'], [/island|ship on the rock|great ice|lighthouse|drowned town|rings/, 'sea'], [/thing in the ice|ice cave/, 'cave'], [/Leviathan|spirits/, 'hall'], [/great gate of water|drowned dungeon/, 'cave'], [/furnace/, 'furnace'], [/burnt crypt/, 'embers'], [/fountain/, 'fount'], [/quarry/, 'cave'], [/Coeur de Vie|guard/, 'town'], [/bells and hammers/, 'city'], [/People indoors/, 'inn'], [/menus|Good news|Your pack|locks/, 'quiet'], [/crab/, 'sea'], [/Warden|dead|being of light/, 'tomb']];
+const PLACES = { sea: ['coast:sea', 0.9, 'wind', 0.4], ship: ['hull', 0.7, 'wind', 0.4], quay: ['coast:lap', 0.9, 'wind', 0.2], open: ['wind', 0.4], rain: ['rain', 1], falls: ['falls', 0.7], hall: ['gale', 1], furnace: ['furnace', 1], cave: ['rock', 1], tomb: ['tomb', 1], embers: ['embers', 1], vault: ['tide', 0.6], fount: ['coast:fount', 1], town: ['crowd:talk', 1], city: ['iron:forge', 1], inn: ['crowd:merry', 1], quiet: [] };
+const WHERE = [[/fog/, 'ship'], [/^Other ships|^Your ship/, 'ship'], [/harbor/, 'quay'], [/island|ship on the rock|great ice|lighthouse|drowned town|rings/, 'sea'], [/thing in the ice|ice cave/, 'cave'], [/Leviathan|spirits/, 'hall'], [/great gate of water|drowned dungeon/, 'cave'], [/furnace/, 'furnace'], [/burnt crypt/, 'embers'], [/fountain/, 'fount'], [/quarry/, 'cave'], [/Coeur de Vie|guard/, 'town'], [/bells and hammers/, 'city'], [/People indoors/, 'inn'], [/menus|Good news|Your pack|locks/, 'quiet'], [/crab/, 'sea'], [/Warden|dead|being of light/, 'tomb']];
 const placeOf = (r) => (r.name === 'dipper' ? 'falls' : (WHERE.find(([q]) => q.test(r.set)) || [0, 'open'])[1]);
 
 /* ---- the browser's part ---- */
@@ -51,7 +51,7 @@ const SR = 44100;
 const RENDER = async ({ jobs, dry, sr }) => {
   const W = globalThis, rest = () => new Promise((d) => setTimeout(d, 0)), total = jobs.reduce((s, q) => s + q.slot, 0.5), off = new OfflineAudioContext(2, Math.ceil(total * sr), sr); Object.defineProperty(off, 'state', { get: () => 'running' }); W.AudioContext = function () { return off; };
   /* the last bend taken away, so that the peak is read before it; and in the dry pass, every echo with it */
-  off.createWaveShaper = () => off.createGain(); if (dry) off.createConvolver = () => { const g = off.createGain(); g.gain.value = 0; return g; };
+  off.createWaveShaper = () => off.createGain(); const conv = off.createConvolver.bind(off); let nth = 0; off.createConvolver = () => { if (!dry && nth++ !== 1) return conv(); const g = off.createGain(); g.gain.value = 0; return g; };   /* (the second is the glass piano’s own room, seven seconds long, and nothing here plays in it) */
   let seed = 1; Math.random = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const [A, { Sound }, { Chatter }] = await Promise.all([import('/src/soundsall.js'), import('/src/core/audio.js'), import('/src/core/chatter.js')]); await A.layAll(); await A.readyParts(); Sound.init(); Chatter.offline = true; Sound.setVolume({ master: 0.8, sfx: 0.9, ambience: 0.8, music: 0.6 });
   const kinds = {}, at = [], errs = [], warn = console.warn; console.warn = (...a) => { errs.push(a.map((x) => x?.message || x).join(' ')); };
@@ -95,15 +95,15 @@ async function batch(jobs, dry) {
 }
 /* how long each lasts, and which go on */
 const info = await (async () => { const p = await browser.newPage(); await p.goto(base + 'ui.css'); const r = await p.evaluate(async (names) => { const A = await import('/src/soundsall.js'), n = await A.layAll(), { Sound } = await import('/src/core/audio.js'); return { ...n, of: names.map((k) => [k, A.kindOf(k), Sound.lasts(k)]) }; }, want.map((r) => r.name)); await p.close(); return r; })();
-const live = [...info.once, ...info.beds, ...info.held], gone = live.filter((n) => !listed.some((r) => r.name === n || r.name.startsWith(n + ':'))), none = info.of.filter((q) => !q[1]).map((q) => q[0]);
+const live = [...info.once, ...info.beds, ...info.held], gone = live.filter((n) => !MUTE.includes(n) && !listed.some((r) => r.name === n || r.name.startsWith(n + ':'))), none = info.of.filter((q) => !q[1]).map((q) => q[0]);
 if (gone.length) console.log('In the audio as it runs, with no row on the page: ' + gone.join(', ')); if (none.length) console.log('A row on the page that nothing answers to: ' + none.join(', ')); if (info.twice.length) console.log('Two of one name as it runs: ' + info.twice.join(', '));
 const lasts = new Map(info.of.map(([n, k, d]) => [n, [k, d]])), once = [], on = [];
-for (const r of want) { const [k, d] = lasts.get(r.name); if (k === 'once') once.push({ name: r.name, vol: r.vol, slot: d + 1.1 }); else if (k) on.push({ name: r.name, vol: r.vol, slot: 7.5 }); }
+for (const r of want) { const [k, d] = lasts.get(r.name); if (k === 'once') once.push({ name: r.name, vol: r.vol, slot: d + 0.8 }); else if (k) on.push({ name: r.name, vol: r.vol, slot: 7.5 }); }
 const used = [...new Set(want.map(placeOf))].filter((k) => PLACES[k].length); for (const k of used) { const P = PLACES[k]; for (let i = 0; i < P.length; i += 2) on.push({ key: k + '/' + i, names: [P[i], P[i + 1]], slot: 7.5 }); }
 if (!only.length) on.push({ key: 'music', piece: 'battle', names: [], slot: 16 });
 const split = (list, secs) => { const o = []; let b = [], s = 0; for (const q of list) { b.push(q); s += q.slot; if (s > secs) { o.push(b); b = []; s = 0; } } if (b.length) o.push(b); return o; };
 const work = [...split(on, 90).map((b) => [b, false]), ...split(once, 170).flatMap((b) => [[b, false], [b, true]])], got = new Map(), refs = new Map(), errs = new Set(); let w = 0;
-await Promise.all(Array.from({ length: Math.min(+arg('pages', 4), work.length) }, async () => { while (w < work.length) { const [jobs, dry] = work[w++], r = await batch(jobs, dry); r.errs.forEach((e) => errs.add(e)); for (const q of r.res) if (q.key) refs.set(q.key, q); else got.set(q.name, dry ? { ...got.get(q.name), dryPeak: q.peak, secs: q.secs, begin: q.begin, end: q.end, endAbs: q.endAbs } : { ...got.get(q.name), ...q }); } }));
+await Promise.all(Array.from({ length: Math.min(+arg('pages', 3), work.length) }, async () => { while (w < work.length) { const [jobs, dry] = work[w++], r = await batch(jobs, dry); r.errs.forEach((e) => errs.add(e)); for (const q of r.res) if (q.key) refs.set(q.key, q); else got.set(q.name, dry ? { ...got.get(q.name), dryPeak: q.peak, secs: q.secs, begin: q.begin, end: q.end, endAbs: q.endAbs } : { ...got.get(q.name), ...q }); } }));
 await browser.close(); server.close();
 
 /* ---- what it comes to ---- */

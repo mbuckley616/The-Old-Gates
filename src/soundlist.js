@@ -7,6 +7,8 @@
 //
 // The number is kept where Michael has said nothing yet of the thing that makes it. When he has heard a set, put 0 there. A new sound with no row here is named by the
 // `smoke` suite and by the tool, and stands at the head of the page as itself until it has one.
+/* no sound at all, by intent: a recipe that only makes something ready. Neither on the page nor measured */
+export const MUTE = ['stone_near'];
 export const SETS = [
 /* ---- never heard ---- */
 ['The sea and the ship', 3851, 'The crews in the fog', `
@@ -53,7 +55,6 @@ ring_note4 Fifth ring lit
 *ring_all All five lit, and the wind gets up
 *rings The rings humming (goes on)`],
 ['Magic, by gate', 3848, 'The old stones that give a power', `
-*stone_near@0.1 Coming near one (meant to be almost nothing)
 stone_reveal_wind Wind: the stone wakes
 stone_gift_wind Wind: it gives you the power
 stone_light_wind Wind: the light goes into you, at a gate
@@ -498,7 +499,7 @@ ice_wind@0.7 The wind there
 *ice_drip@0.7 A drip`],
 /* ---- sea ---- */
 ['The sea and the ship', 0, 'Your ship', `
-ship_creak@0.7 Timber creaks
+ship_creak@0.65 Timber creaks
 ship_canvas@0.8 The sail fills
 ship_furl@0.8 The sail is taken in
 ship_wheel@0.7 The wheel
@@ -552,12 +553,12 @@ furnace_quench Hot iron in water
 *hot_foot@0.5 You step on hot iron
 *hot_near@0.6 Hot iron spits`],
 ['Towns', 0, 'People indoors', `
-cup_down@0.25 A cup set down
-cups_meet@0.25 Cups knocked together
-spoon_plate@0.25 A spoon on a plate
+cup_down@0.37 A cup set down
+cups_meet@0.37 Cups knocked together
+spoon_plate@0.37 A spoon on a plate
 bench_scrape@0.3 A bench
-page_over@0.25 A page turned
-dice_roll@0.25 Dice`],
+page_over@0.45 A page turned
+dice_roll@0.37 Dice`],
 ['Towns', 0, 'People talking (each goes on until you stop it)', `
 crowd:talk Eight people talking
 crowd:merry A merry room
@@ -617,14 +618,14 @@ iron:flame Ironhaven: the beacon
 iron:high Ironhaven: wind on the wall`],
 /* ---- animals ---- */
 ['Animals', 0, 'On the farm', `
-ewe_bleat A ewe
-ram_bleat A ram
-lamb_bleat A lamb
-cow_low A cow
-calf_low A calf
+ewe_bleat@0.6 A ewe
+ram_bleat@0.6 A ram
+lamb_bleat@0.6 A lamb
+cow_low@0.7 A cow
+calf_low@0.7 A calf
 goat_bleat A goat
-hen_cluck@0.5 A hen
-hen_squawk@0.9 A hen in a fright
+hen_cluck@0.4 A hen
+hen_squawk@0.6 A hen in a fright
 cock_crow@0.9 The cock at dawn`],
 ['Animals', 0, 'Your horse', `
 hoof_grass@0.85 On grass

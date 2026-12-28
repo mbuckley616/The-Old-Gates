@@ -19,7 +19,7 @@ export function seaShipSounds(KIT) {
   /* the raider's: a great horn, one long note that sags and is pushed up again */
   def('seaship_horn', 4.4, 0.55, (v, t, p) => { const F = filt(v, 'lowpass', 340, 0.9); F.frequency.setValueAtTime(190, t); F.frequency.linearRampToValueAtTime(620, t + 0.9); F.frequency.linearRampToValueAtTime(240, t + 4.1); for (const [q, d, a, b] of [[0, 1.5, 73, 70], [1.4, 2.8, 70, 87]]) for (const e of [-6, 0, 7]) { tone(v, t + q, { type: 'sawtooth', f: a * p, to: b * p, det: e, dur: d, a: 0.22, hump: 1, vol: 0.26, dest: F }); tone(v, t + q, { type: 'triangle', f: a * 2 * p, to: b * 2 * p, det: -e, dur: d, a: 0.3, hump: 1, vol: 0.1, dest: F }); } hiss(v, t, { buf: 'brown', ft: 'lowpass', f: 260, q: 0.6, dur: 4, a: 0.5, hump: 1, vol: 0.2 }); });
   /* water going by a hull: held for as long as there is one near, louder and higher as she is faster (`k`) */
-  KIT.held('seahull', { level: 0.5, wet: 0.12, fade: 0.5,
+  KIT.held('seahull', { level: 0.22 /* (0.5 was 11 dB over the water at your own ship, and over the battle music: Session 3864) */, wet: 0.12, fade: 0.5,
     build(root, L, { biq, gainTo, loopSrc, lfo, NOISE }) { const beat = gainTo(0.8, root), hush = biq('bandpass', 620, 0.5, gainTo(1.1, beat)), low = biq('lowpass', 210, 0.6, gainTo(0.9, beat)); L.hush = hush.frequency; return [loopSrc(NOISE.pink, hush, 0.9), loopSrc(NOISE.brown, low, 1.1), lfo(0.23, 0.2, beat.gain), lfo(0.61, 0.1, beat.gain)]; },
     tone(L, k, now) { L.hush.setTargetAtTime(420 + 900 * k, now, 0.4); } });
 }
