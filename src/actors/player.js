@@ -7,6 +7,7 @@ import { Actor, yawTo, HEAD, LANDING } from './actor.js';
 import { buildHuman, heldItem } from './rig.js';
 import { bodyFor } from './people.js';   /* which body: the game's own, or the new figure on its two test links (Session 3536), on a line of its own */
 import { HumanAnim, GREAT_BACK, STRAP_BACK } from './anim.js';
+import { LAST, goUp, tall } from './climb.js';   /* a whole way up, at a climber's pace (Session 3955) */
 import { cloakFor } from './cloaks.js';
 const _v3640 = new THREE.Vector3();
 import { WARD, spendWard, warmth as warmth3640, ITEMS as ITEMS3640, S as S3640, count as count3688 } from '../game/state.js';   /* what a warm cloak does (Session 3640) */
@@ -580,8 +581,8 @@ export class Player extends Actor {
       if (this.felled && !this.down) { this.felled = false; this.fellUp = G.t; }
     } else if (this.mode === 'mantle') {
       /* up, then on: the feet come up to the top over the first seven tenths, and the body goes onto it over the last half */
-      const m = this.man; this.u += dt / (m.secs || MANTLE.secs) /* (a longer pull says how long: the rungs under the Vault's flood door, Session 3678) */; const k = Math.min(this.u, 1), up = smooth(0, 0.7, k), on = smooth(0.5, 1, k);
-      this.pos.set(lerp(m.x0, m.x, on), m.rise ? (k < 0.78 ? lerp(m.y0, m.y + m.rise, smooth(0, 0.62, k)) : m.y + m.rise * (1 - smooth(0.78, 1, k))) : lerp(m.y0, m.y, up), lerp(m.z0, m.z, on)); /* `rise`: a rail to go over that stands so much higher than the place beyond it (Session 3905) */ this.vel.set(0, 0, 0);
+      const m = this.man, up0 = tall(m); if (up0) this.u = goUp(m, this.u, dt, ctl && I.down('sprint')); /* up a whole ladder, at a climber's pace (actors/climb.js; Session 3955) */ else this.u += dt / (m.secs || MANTLE.secs) /* (a longer pull says how long: the rungs under the Vault's flood door, Session 3678) */; const k = Math.min(this.u, 1), y0 = up0 && !m.on ? m.y0 + (m.s || 0) : m.y0, up = up0 ? (m.on ? k : smooth(LAST.u, 0.7, k)) : smooth(0, 0.7, k), on = up0 && m.on ? k : smooth(0.5, 1, k);
+      this.pos.set(lerp(m.x0, m.x, on), m.rise ? (k < 0.78 ? lerp(y0, m.y + m.rise, smooth(up0 ? LAST.u : 0, 0.62, k)) : m.y + m.rise * (1 - smooth(0.78, 1, k))) : lerp(y0, m.y, up), lerp(m.z0, m.z, on)); /* `rise`: a rail to go over that stands so much higher than the place beyond it (Session 3905) */ this.vel.set(0, 0, 0);
       if (k >= 1) { this.mode = 'move'; this.u = 0; this.grounded = true; this.airT = 0; this.rollAsk = -1; say(this.surface(), this.pos, 0.5); }
     } else if (this.mode === 'power') { if (!G.schools || !G.schools.powered(this, dt, ctl)) this.mode = 'move';   /* flying as fire, or come down as it (game/schools.js; its test links alone) */
     } else if (this.mode === 'dead') {
