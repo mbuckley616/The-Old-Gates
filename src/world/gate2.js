@@ -370,7 +370,7 @@ function dress(M, out, Q, stone, room) {
     M.ink(0x6a665e, SURF.slab, 0.06).drum(L.x, y + 0.01, L.z, 2.2, 2.2, 0.03, 24, true); M.ink(0xfff0c8, SURF.gilt, 0).drum(L.x, y + 0.015, L.z, 1.5, 1.5, 0.03, 24, true);
     for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, r0 = 2.6, r1 = i % 2 ? 9.5 : 14.4, mx = L.x + Math.cos(a) * (r0 + r1) / 2, mz = L.z + Math.sin(a) * (r0 + r1) / 2; M.ink(0xe8d49a, SURF.gilt, 0).box(mx, y + 0.05, mz, (r1 - r0) / 2, 0.012, i % 2 ? 0.035 : 0.06, -a, 1); }
     for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; band(p[0], p[1], q[0], q[1], 7.1, 0.8, [L.x, L.z]); }
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 5; i++) {   /* (five: the sixth fell in the way in, and hung there as a black slab in the open door. Session 3872) */
       const a = (i + 0.5) / 6 * TAU + Math.PI / 6, x = L.x + Math.cos(a) * (L.ap - 0.25), z = L.z + Math.sin(a) * (L.ap - 0.25), yaw = -a + Math.PI / 2;
       M.ink(0x0e0d0f, 0, 0).box(x, y + 2.4, z, 0.7, 1.5, 0.12, yaw, 1); M.ink(0xfff2d0, SURF.gilt, 0).box(x - Math.cos(a) * 0.1, y + 1.3, z - Math.sin(a) * 0.1, 0.22, 0.34, 0.08, yaw, 1);
       if (i % 2 === 0) fire(x - Math.cos(a) * 0.5, y + 1.6, z - Math.sin(a) * 0.5, 0.7, { ring: true, color: [1.0, 0.93, 0.7] });
@@ -595,6 +595,7 @@ export function buildGate2(scene) {
   out.light = { amb: [0.42, 0.39, 0.44], ambI: 1.35, gnd: [0.17, 0.11, 0.07], fog: [0.02, 0.013, 0.01], fogD: 0.0062, fogY: 0, key: [1.0, 0.6, 0.3], keyI: 0.85, dir: new THREE.Vector3(0.2, 0.92, 0.3).normalize(), rim: [0.2, 0.16, 0.2] };
   /* the air of each room (`MOODS`): what the place's light is where you stand, eased from room to room (game/play.js
      asks `tick` each frame you are in here); `fill` is how much of the light that goes with you there is left */
+  G.floors.gate2 = [[CELLS.map((c) => c.pts)]];   /* its rooms, for the small map (ui/hud.js) */
   const room = { group: g, light: out.light, wake: GATE2.wake, name: GATE2.name, fill: 1, mood: null,
     tick(p, dt) {
       const c = cellAt(p.pos.x, p.pos.z), m = MOODS[(c && c.mood) || 'warm'], Lt = this.light, k = this.mood ? Math.min(1, dt * 2.2) : 1; this.mood = m;
