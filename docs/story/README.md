@@ -18,6 +18,7 @@ and text moves into them only at his word.
   (his A, "The stable is full", 21 Dec 2026);** names and lines are drafts, and two things on it need his leave.
 - [the-deepwood-lines.md](the-deepwood-lines.md): **every line of it for Hearthwick** (Session 3881): Wat and the horses, the town each way, three side jobs, the journal, the words on
   the screen and what each job needs built. The same talk is nine drafts (`talk/draft-wick-*.json`). **A draft, for him to read.**
+- [after-ashenmoor.md](after-ashenmoor.md): Nessa, Barnaby, Mira and Tom, seen at Hearthwick after the village has burned: where each is and what each says (Session 3901). **A draft, for him to read.**
 - [the-glide-and-the-great-jump.md](the-glide-and-the-great-jump.md): where the two powers come from, and whether
   the gates give them. **Approved (his A, "after the dungeon, two stones", 21 Dec 2026);** names and lines are drafts. Changed by him the same evening: three stones, the magic sprint first (the air word alone), the great jump second, the glide third from a stone at the top of a tall ruined tower; where the first two stand is open.
 - [the-old-road.md](the-old-road.md): what hangs in the air for the three powers to reach: a stretch of an old road
@@ -41,6 +42,8 @@ and text moves into them only at his word.
 - [the-sitters-lines.md](the-sitters-lines.md): **every line of it** (Session 3812): Hodge and his hare, Orla, Wen, Bartle and the register, the journal
   and the words on the screen. The same talk is on his Dialog tab as four drafts (`talk/draft-sitter-*.json`).
   **Approved (his A, 27 Dec 2026);** the lines Session 3829 changed to move Orla out to sea are for him to read (`docs/devlog/3829.md`).
+- [the-ship.md](the-ship.md): how the ship becomes yours: who offers her, her three missing parts, her name and the launch (Session 3902), with four drafts
+  (`talk/draft-ship-*.json`). **A draft for him to read.**
 - `talk/`: conversations not yet in the game, each a tree the control room shows as a draft
   (`tools/control-room/README.md`, "The Dialog tab").
 - `sessions/`: one board and one set of minutes a session, the argument kept whole. Session 1: the story's sentence.

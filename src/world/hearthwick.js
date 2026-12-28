@@ -11,7 +11,7 @@
 //                  it are walked into (open, as the vale's rooms are); the floors over them are shut.
 //   the stable     across the yard: nine stalls in a row, each 3.1 m by 3.6 m, open to an aisle, a hay loft over them.
 //                  Empty tonight (`STALLS` says where a horse stands).
-//   the mill       down on the brook south of the ford, its wheel turning (`MILL.turning` stops it).
+//   the mill       down on the brook south of the ford, its wheel broken or turning, by what was said to Wat (`MILL.turning` stops it; world/wicktown.js).
 //   the smithy, the trader's house with its shuttered counter, seven cottages with gardens, a paddock by the brook,
 //   a graveyard on the rise west of the brook, a market cross where the road widens, a clapper bridge by the ford,
 //   four hedged fields and three copses.
@@ -24,11 +24,12 @@ import { heightAt } from './land.js';
 import { rng, smooth, gauss } from '../core/util.js';
 import { lodge } from './lodgings.js';   /* the snug, let by the week (Session 3603), on a line of its own */
 import { U } from '../render/shared.js';
+import { MISSING, twoWays } from './wicktown.js';   /* what stands two ways, by what was said to Wat (Session 3901), on a line of its own */
 import { pad, way, shape, bound, boundMade, plan, raise, underfoot, gap, face, keepStreet, block } from './hearthwick-ground.js';   /* the town's footing (Session 3509) */
 
 export const WICK = { x: 300, z: 380, name: 'Hearthwick' };
 mapMark('deepwood', WICK.name, 340, 385, 'town', { side: 's', at: 'in Hearthwick', near: 110 });   /* on the Deepwood's map, at the street by the inn; WICK is the ford (world/mapmarks.js; Session 3492) */
-/* the mill's wheel turns while this is set (the story stops it in one ending); `speed` in turns of a radian a second */
+/* the mill's wheel turns while this is set (world/wicktown.js sets it: Session 3901); `speed` in turns of a radian a second */
 export const MILL = { turning: true, speed: 0.55, x: 297, z: 424 };
 /* filled as the town is built: where each stall's horse stands (its middle, facing the manger), where the inn's beds
    are and where one stands beside each, and where the inn's and the stable's doors are */
@@ -117,7 +118,7 @@ function fence(M, zone, ax, az, bx, bz, o = {}) {
   M.at(0, 0, 0); let prev = null;
   for (let i = 0; i <= n; i++) {
     const t = i / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t, y = heightAt(x, z), open = o.gap && t * len > o.gap[0] && t * len < o.gap[1];
-    M.ink(C.woodD, SURF.wood, 0.1).box(x, y + hgt / 2 - 0.1, z, 0.055, hgt / 2 + 0.1, 0.055);
+    if (!(open && o.clear)) M.ink(C.woodD, SURF.wood, 0.1).box(x, y + hgt / 2 - 0.1, z, 0.055, hgt / 2 + 0.1, 0.055);
     if (prev && !(open || prev.open)) { M.ink(C.wood, SURF.wood, 0.12); for (const r of rails) rail(M, [prev.x, prev.z], [x, z], prev.y + r, y + r); zone.wall(prev.x, prev.z, x, z, 0.16, Math.min(prev.y, y) - 1, Math.max(prev.y, y) + hgt); }
     prev = { x, z, y, open };
   }
@@ -239,7 +240,8 @@ const COTTAGES = [
 const SMITHY = { id: 'smithy', x: 366, z: 403, yaw: 0, w: 4.4, d: 3.4, stone: 2.9, tile: 1, chim: 0, door: -2.6, noWin: (x) => x > -1, pitch: 1.05 };
 const TRADER = { id: 'trader', x: 334, z: 402, yaw: 0, w: 4.8, d: 3.6, stone: 2.7, up: 2.4, jetty: 0.35, plaster: 1, tile: 3, door: -3.0, noWin: (x) => x > 0, chim: -1 };
 const MILLH = { id: 'mill', x: MILL.x, z: MILL.z, yaw: -Math.PI / 2, w: 4.6, d: 4.4, stone: 2.7, up: 2.5, jetty: 0.25, plaster: 2, tile: 0, door: 1.6, chim: 0, footInk: C.stone, pitch: 1.1, blindBack: true };
-const CROSS = { x: 350, z: 394.8 }, WELL = { x: 355.5, z: 361.5 }, GRAVES = { x: 236, z: 406, hx: 8.5, hz: 7 }, PADDOCK = { x: 338, z: 338, hx: 14, hz: 11.5 }, BRIDGE = { x: 298.8, z: 371, half: 3.5 };
+const CROSS = { x: 350, z: 394.8 }, WELL = { x: 355.5, z: 361.5 }, GRAVES = { x: 236, z: 406, hx: 8.5, hz: 7 }, BRIDGE = { x: 298.8, z: 371, half: 3.5 };
+export const PADDOCK = { x: 338, z: 338, hx: 14, hz: 11.5 };
 export { INN, STABLE, SMITHY, TRADER };   /* where the roofed ones stand, for world/shelter-places.js (Session 3519) */
 /* the fields: their middle, half sizes, what grows, and where the gap in the hedge is (side, metres along it) */
 const FIELDS = [
@@ -560,15 +562,17 @@ function stable(M, zone, out) {
 }
 
 /* ---- the mill's wheel: built about its own axle, which lies along x, so that it is turned by one number */
-function wheel(r, wide) {
-  const M = new Mesher(34807), hw = wide / 2, N = 16, A = (i) => i / N * Math.PI * 2, pt = (x, rad, a) => [x, Math.cos(a) * rad, Math.sin(a) * rad];
+/* `how` (Session 3901): 'broken', with boards and a piece of its rim off it, as it is when you first come; 'mended', with new ones that have not gone dark yet */
+function wheel(r, wide, how) {
+  const M = new Mesher(34807), off = MISSING, bad = how === 'broken', hw = wide / 2, N = 16, A = (i) => i / N * Math.PI * 2, pt = (x, rad, a) => [x, Math.cos(a) * rad, Math.sin(a) * rad];
   M.at(0, 0, 0);
   for (const sx of [-1, 1]) {
     const xa = sx * hw, xb = sx * (hw - 0.09);
     for (let i = 0; i < N; i++) {
       const a0 = A(i), a1 = A(i + 1);
       for (const [r0, r1] of [[r - 0.26, r], [r * 0.52, r * 0.52 + 0.12]]) {
-        M.ink(0x4a3624, SURF.wood, 0.1);
+        const lost = r1 === r && off.rim.includes(i); if (lost && bad) continue;
+        M.ink(lost ? 0x9a7a4e : 0x4a3624, SURF.wood, 0.1);
         const q = [pt(xa, r0, a0), pt(xa, r1, a0), pt(xa, r1, a1), pt(xa, r0, a1)], p = [pt(xb, r0, a0), pt(xb, r1, a0), pt(xb, r1, a1), pt(xb, r0, a1)];
         M.quad(q[0], q[3], q[2], q[1]); M.quad(q[0], q[1], q[2], q[3]); M.quad(p[0], p[1], p[2], p[3]); M.quad(p[0], p[3], p[2], p[1]);
         M.quad(pt(xa, r1, a0), pt(xb, r1, a0), pt(xb, r1, a1), pt(xa, r1, a1)); M.quad(pt(xb, r1, a0), pt(xa, r1, a0), pt(xa, r1, a1), pt(xb, r1, a1));
@@ -577,14 +581,14 @@ function wheel(r, wide) {
     }
     /* eight spokes a side, each a bar seen from both faces */
     M.ink(0x3a2a1c, SURF.wood, 0.08);
-    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), e = 0.07, x = sx * (hw - 0.045);
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), e = 0.07, x = sx * (hw - 0.045), lost = off.spokes.includes(i); if (lost && bad) continue; M.ink(lost ? 0x8e6e46 : 0x3a2a1c, SURF.wood, 0.08);
       const P4 = [[x, c * 0.2 - s * e, s * 0.2 + c * e], [x, c * (r - 0.2) - s * e, s * (r - 0.2) + c * e], [x, c * (r - 0.2) + s * e, s * (r - 0.2) - c * e], [x, c * 0.2 + s * e, s * 0.2 - c * e]];
       M.quad(P4[0], P4[1], P4[2], P4[3]); M.quad(P4[3], P4[2], P4[1], P4[0]); }
   }
   /* the floats: sixteen boards across the rim, each seen from both faces, dark with wet */
-  for (let i = 0; i < N; i++) { const a = A(i + 0.5); M.ink(0x3c3024, SURF.wood, 0.12); M.quad(pt(-hw, r - 0.62, a), pt(hw, r - 0.62, a), pt(hw, r + 0.14, a), pt(-hw, r + 0.14, a)); M.quad(pt(hw, r - 0.62, a), pt(-hw, r - 0.62, a), pt(-hw, r + 0.14, a), pt(hw, r + 0.14, a)); }
+  for (let i = 0; i < N; i++) { const a = A(i + 0.5), lost = off.floats.includes(i); if (lost && bad) continue; M.ink(lost ? 0xa5855a : 0x3c3024, SURF.wood, 0.12); M.quad(pt(-hw, r - 0.62, a), pt(hw, r - 0.62, a), pt(hw, r + 0.14, a), pt(-hw, r + 0.14, a)); M.quad(pt(hw, r - 0.62, a), pt(-hw, r - 0.62, a), pt(-hw, r + 0.14, a), pt(hw, r + 0.14, a)); }
   M.ink(0x3a2a1c, SURF.wood, 0.08).log(0, 0, 0, 0.3, hw + 0.12, 8); M.ink(C.iron).log(0, 0, 0, 0.32, 0.05, 8);
-  const mesh = M.mesh('hearthwick:wheel'); mesh.frustumCulled = false; return mesh;
+  const mesh = M.mesh('hearthwick:wheel' + (bad ? ':broken' : '')); mesh.frustumCulled = false; return mesh;
 }
 function mill(M, g, zone, out, water) {
   const h = MILLH, P = frame(h), front = P(0, -h.d - 1.2);
@@ -594,13 +598,13 @@ function mill(M, g, zone, out, water) {
   /* where the brook runs past it, and how high its water lies */
   let wx = bx - 2.1; { let best = 1e9; for (let x = bx - 6; x <= bx - 0.5; x += 0.1) { const y = heightAt(x, h.z); if (y < best) { best = y; wx = x; } } }
   const lv = water(wx, h.z), level = lv > -1e8 ? lv : heightAt(wx, h.z) + 0.4, r = 3.4, wide = 1.5, ay = level + r - 0.36;
-  const wm = wheel(r, wide); wm.matrixAutoUpdate = false; g.add(wm);
+  const wm = wheel(r, wide, 'mended'), wb = wheel(r, wide, 'broken'); wm.matrixAutoUpdate = wb.matrixAutoUpdate = false; g.add(wm); g.add(wb);
   let ang = 0, last = -1;
-  const place = () => { wm.matrix.makeRotationX(ang).setPosition(wx, ay, h.z); wm.matrixWorld.copy(wm.matrix); };
-  place();
+  const lay = (m, a) => { m.matrix.makeRotationX(a).setPosition(wx, ay, h.z); m.matrixWorld.copy(m.matrix); }, place = () => lay(wm, ang);
+  place(); lay(wb, 0);
   /* turned as it is drawn, by the clock: nothing reads where it has got to */
   wm.onBeforeRender = () => { const t = U.uTime.value, dt = last < 0 ? 0 : Math.min(0.1, Math.max(0, t - last)); last = t; if (MILL.turning) { ang -= dt * MILL.speed; place(); } };
-  MILL.wheel = { x: wx, y: ay, z: h.z, r, mesh: wm, angle: () => ang };
+  MILL.wheel = { x: wx, y: ay, z: h.z, r, mesh: wm, broken: wb, bank: [bx, h.z], angle: () => ang };
   /* the axle from the wheel into the mill's wall, a pier of stone on the far bank for its other end, and a board over it */
   M.at(0, 0, 0).ink(0x3a2a1c, SURF.wood, 0.08).log((wx + bx) / 2 + 0.4, ay, h.z, 0.2, (bx - wx) / 2 + 0.5, 8).log(wx - wide / 2 - 0.55, ay, h.z, 0.2, 0.5, 8);
   const px = wx - wide / 2 - 1.0, py = heightAt(px, h.z);
@@ -722,9 +726,9 @@ function bridge(M, zone, water) {
 function paddock(M, zone) {
   const { x, z, hx, hz } = PADDOCK, o = { every: 2.4, h: 1.3, rails: [0.4, 0.8, 1.15] };
   fence(M, zone, x - hx, z - hz, x + hx, z - hz, o); fence(M, zone, x + hx, z - hz, x + hx, z + hz, o); fence(M, zone, x - hx, z + hz, x - hx, z - hz, o);
-  fence(M, zone, x + hx, z + hz, x - hx, z + hz, { ...o, gap: [5.5, 9.5] });
-  /* the gate, standing open */
-  { const gx = x + hx - 5.5, gz = z + hz, gy = heightAt(gx, gz); M.at(gx, gy, gz, 1.1).ink(C.wood, SURF.wood, 0.1); for (const r of [0.3, 0.6, 0.9, 1.2]) M.box(-1.7, r, 0, 1.7, 0.035, 0.03); M.box(-0.05, 0.75, 0, 0.04, 0.6, 0.035).box(-3.35, 0.75, 0, 0.04, 0.6, 0.035); M.quad([-0.05, 0.3, 0.03], [-3.35, 1.2, 0.03], [-3.35, 1.28, 0.03], [-0.05, 0.38, 0.03]).quad([-3.35, 1.2, -0.03], [-0.05, 0.3, -0.03], [-0.05, 0.38, -0.03], [-3.35, 1.28, -0.03]); }
+  /* (its posts are 2.33 m apart: the third is left out, and the gate hangs on the second and the fourth) */
+  fence(M, zone, x + hx, z + hz, x - hx, z + hz, { ...o, gap: [6.5, 7.5], clear: true }); { const n = Math.round(2 * hx / o.every), w = 2 * hx / n; PADDOCK.gate = [x + hx - 2 * w, x + hx - 4 * w]; }
+  /* its gate is world/wicktown.js's: shut on three horses, or open on none (Session 3901) */
   { const tx = x + 6, tz = z - hz + 1.2, ty = heightAt(tx, tz); M.at(tx, ty, tz).ink(C.wood, SURF.wood).box(0, 0.28, 0, 1.2, 0.26, 0.35); M.ink(0x1a2a30, 0, 0.03).box(0, 0.53, 0, 1.1, 0.02, 0.27, 0, 1); zone.box(tx, tz, 1.2, 0.35, 0, ty - 1, ty + 0.56); }
   /* the shelter: three walls of boards and a roof of one pitch, open to the south */
   { const sx = x - 7, sz = z - hz + 2.6, sy = Math.max(heightAt(sx - 2.6, sz), heightAt(sx + 2.6, sz), heightAt(sx, sz)) + 0.05; M.at(sx, sy, sz).ink(C.board, SURF.wood, 0.1).box(0, 1.05 - 0.3, -1.5, 2.6, 1.05 + 0.3, 0.05).box(-2.6, 1.15 - 0.3, 0, 0.05, 1.15 + 0.3, 1.5).box(2.6, 1.15 - 0.3, 0, 0.05, 1.15 + 0.3, 1.5);
@@ -798,7 +802,7 @@ function* build(g, zone, water) {
     for (let i = 0; i < 6; i++) M.ink([0xb09050, 0x9a4a30, 0x6a7a44, 0xc8b48a, 0x8a5a3a, 0xa8a060][i], 0, 0.15).box(-1.25 + i * 0.5, 1.0, -0.85, 0.13, 0.08, 0.14, i);
     zone.box(sx, sz, 1.65, 1.0, 0.12, sy - 1, sy + 1.0); barrel(M, zone, 345.2, 396.4); crate(M, zone, 340.0, 396.2, 0.4, 0.5); }
   cart(M, zone, 327.4, 397.0, 0.25, 'sacks'); bench(M, zone, 353.6, 396.6, -0.5); bench(M, zone, 347.0, 397.6, 0.4);
-  yield; g.add(M.mesh('deepwood:hearthwick'));
+  yield; g.add(M.mesh('deepwood:hearthwick')); twoWays(g, zone, { MILL, PADDOCK, gate: PADDOCK.gate });
   /* its people, made once the town stands (actors are not this file's to load first: world/hearthwick-folk.js) */
   import('./hearthwick-folk.js').then((m) => m.spawnWickfolk(AT, zone, ROAD)).catch((e) => { (G.errs || (G.errs = [])).push(String(e)); });
   return out;

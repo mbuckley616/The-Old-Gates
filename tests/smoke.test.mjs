@@ -17,7 +17,7 @@ try {
   const tag = await page.evaluate(() => [...document.querySelectorAll('.pn-tfoot')].map((e) => e.textContent).join(' '));
   t.check('the title shows the build', /build s\d+/.test(tag), tag);
 
-  const start = await page.evaluate(() => { G.noDraw = true; G.quick(); G.noDraw = false; const p = G.player; return { started: G.started, hp: p.hp, folk: G.folk.length, foes: G.foes.length, errs: G.errs }; });
+  const start = await page.evaluate(() => { G.noDraw = true; G.quick('Wanderer', 'old'); G.noDraw = false; const p = G.player; return { started: G.started, hp: p.hp, folk: G.folk.length, foes: G.foes.length, errs: G.errs }; });
   /* the Crown's patrol walks the road past the wolves this suite stands still and measures blows on, and would join in (world/patrol.js; Session 3516): here the two walk and do not draw. Their own check is in the `jumps` suite */
   await page.evaluate(() => { G.patrolOff = true; });
   t.check('a new game starts', start.started && start.hp === 100 && start.folk === 14 && start.foes >= 20, JSON.stringify(start));
@@ -980,6 +980,13 @@ try {
     const o = await p2.evaluate(async () => { const { MUTE } = await import('./src/soundlist.js'), n = Listen.Sound.names(), rows = [...Listen.rows.values()], on = new Set([...Listen.rows.keys()].flatMap((k) => [k, k.split(':')[0]])); return { live: [...n.once, ...n.beds, ...n.held], twice: n.twice, bare: rows.filter((r) => r.set === 'Not named yet').map((r) => r.row.name), dead: rows.filter((r) => !r.kind).map((r) => r.row.name), on: [...on], mute: MUTE }; }); await p2.close();
     const off = [...made].filter(([n]) => !o.live.includes(n)).map(([n, f]) => n + ' (' + f[0] + ')'), twice = [...new Set([...o.twice, ...[...made].filter(([, f]) => f.length > 1).map(([n]) => n)])], world = got.filter((u) => /three|main\.js|\/land\.js/.test(u));
     t.check('the page of sounds opens without the world, and every sound in the code is on it and has a name: one that is not wants a line in src/soundlist.js, or its file one in src/soundsall.js', !off.length && !o.bare.length && !o.dead.length && !twice.length && !world.length && !bad.length && o.on.length > 400, JSON.stringify({ notLaid: off, noName: o.bare, nothingAnswers: o.dead, twice, world, bad })); }
+
+  /* the page of the voices three ways (index.html?voices, voices.html; Session 3906): every file it names is there, its lines of talk are still the game's, and it asks for no microphone by itself */
+  { const p3 = await page.context().browser().newPage(), bad = [], talk = fs.readFileSync(path.join(root, 'src/game/quests.js'), 'utf8'); p3.on('pageerror', (e) => bad.push(e.message)); await p3.addInitScript(() => { window.asked = 0; if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = async () => { window.asked++; throw new Error('no'); }; });
+    await p3.goto(new URL('voices.html', page.url()).href); await p3.waitForSelector('#voices[data-fetched]', { timeout: 60000 });
+    const o = await p3.evaluate(() => ({ asked: window.asked, lines: Voices.TALKS.flatMap((q) => q.lines.map((l) => l[1])), files: [...Voices.SOUNDS.flatMap(([n]) => ['a', 'b', 'c'].map((k) => k + '-' + n)), ...Voices.TALKS.flatMap((q) => q.lines.filter((l) => l[0]).flatMap((l) => ['b-' + l[0], 'c-' + l[0]]))] })); await p3.close();
+    const gone = o.files.filter((f) => !fs.existsSync(path.join(root, 'sounds/voices', f + '.mp3'))), changed = o.lines.filter((l) => !talk.includes(l));
+    t.check('the page of voices opens: every file it plays is there, its lines are the game\'s own, and no microphone is asked for', !gone.length && !changed.length && !o.asked && !bad.length && o.files.length > 40, JSON.stringify({ gone, changed, asked: o.asked, bad })); }
 
   const errs = await page.evaluate(() => G.errs);
   t.check('nothing was thrown', errs.length === 0 && start.errs.length === 0, errs.concat(start.errs).join(' | ').slice(0, 400));

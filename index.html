@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="ui/rest.css">
 <link rel="stylesheet" href="ui/levelup.css">
 <link rel="stylesheet" href="ui/register.css">
-<script>if (/[?&]sounds\b/.test(location.search)) { window.stop(); location.replace('listen.html'); }   /* every sound on a page of its own, without the world (Session 3864) */</script>
+<script>if (/[?&](sounds|voices)\b/.test(location.search)) { window.stop(); location.replace(/[?&]voices\b/.test(location.search) ? 'voices.html' : 'listen.html'); }   /* every sound on a page of its own, without the world (Session 3864); and the voices three ways, to choose by ear (Session 3906) */</script>
 <script>if (performance.setResourceTimingBufferSize) performance.setResourceTimingBufferSize(2000);   /* it keeps 250 by itself, and the readout counts what was fetched from it (src/perf.js; Session 3669) */</script>
 <script>
 /* The land, worked out on threads beside the game (world/landworker.js, world/aside.js; Session 3774). It is here in the page so that the vale's,
@@ -29,7 +29,7 @@ function beginLand(id) {
   })(new Worker('src/world/landworker.js?' + id + ',' + k, { type: 'module' })); } catch (e) { /* no threads: the game does it all */ }
   return L;
 }
-if (/[?&]sounds\b/.test(location.search)) { /* on its way to listen.html */ } else if (/[?&]jump=coast/.test(location.search)) beginLand('coast'); else if (!/[?&](jump=(ironhaven|aldred|people-town|horse|ride|deepwood|wood|hearthwick|wick|thorngate|greywatch|gate2|porte|standing|falls-cave|scarp|spider|droichead|mere|dearg|pool)|music)/.test(location.search)) beginLand('vale');
+if (/[?&](sounds|voices)\b/.test(location.search)) { /* on its way to a page of its own */ } else if (/[?&]jump=coast/.test(location.search)) beginLand('coast'); else if (!/[?&](jump=(ironhaven|aldred|people-town|horse|ride|deepwood|wood|hearthwick|wick|thorngate|greywatch|gate2|porte|standing|falls-cave|scarp|spider|droichead|mere|dearg|pool)|music)/.test(location.search)) beginLand('vale');
 </script>
 <!-- preload: made by tools/preload.mjs, never by hand -->
 <link rel="modulepreload" href="src/core/idle.js">
@@ -825,7 +825,7 @@ if (/[?&](jumps\b|perf(=|=short)?(&|$)|jump=(&|$|aldred|people-town|horse-town))
 <body>
 <canvas id="view"></canvas>
 <div id="ui"></div>
-<span id="build" hidden>build s3175</span>
+<span id="build" hidden>build s3183</span>
 <script src="vendor/three.r170.min.js"></script>
 <script type="module" src="src/main.js"></script>
 </body>

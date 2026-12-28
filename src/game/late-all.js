@@ -4,7 +4,7 @@ import { S } from './state.js';
 import { KIT } from '../core/audio.js';
 import { BODIES, GUESTS, KINDS } from '../actors/foes.js';
 import { JUMPS, isFar, runJump } from './jumps.js';
-import '../world/act-one-people.js';   /* the first act joined, on its test links alone (Session 3700) */
+import '../world/act-one-people.js';   /* the first act, which is what New Game begins (Session 3898) */
 import { Burned } from '../world/burned.js';   /* the village burned, where the world's flag says so (Session 3687) */
 import '../actors/lockon.js';   /* the lock moved to the next, and to a part (Session 3857) */
 import './grades.js';   /* enemies by grade, on their test links alone (Session 3852) */
@@ -18,10 +18,14 @@ import './harehunt.js';   /* and to run down at the ring fort, on links of its o
 import '../world/hodge.js';   /* and whose she is: Hodge, the first of the four by the old stones (Session 3830) */
 import '../world/orla.js';   /* Orla, out at sea before the drowned tower (Session 3830) */
 import './sitters-errands.js';   /* and the errands of the other three (Session 3830) */
+import '../world/wat.js';   /* Hearthwick's stablemaster, and what he asks you (Session 3901) */
+import '../world/oda.js';   /* and who keeps its inn (Session 3901) */
 import { Roadside } from '../world/roadside.js';   /* small things on the long roads (Session 3870), a file a region */
 import '../world/roadside-farm.js';
 import '../world/roadside-vale.js';
 import '../world/roadside-wood.js';
+import '../world/roadside-toll.js';   /* the man at the toll, and what he says (Session 3899) */
+import '../world/roadside-purse.js';
 import '../world/roadside-iron.js';
 import '../world/roadside-coast.js';
 import { Ride } from './ride.js';   /* riding (Session 3517) */

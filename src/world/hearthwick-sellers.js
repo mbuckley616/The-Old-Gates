@@ -2,9 +2,10 @@
    crates and a bolt of cloth on it. The horses are sold by their own notice (game/horses.js) */
 import { G } from '../game/ctx.js';
 import { across, addSellers } from '../game/sellers.js';
+import { breadAt } from '../game/wick.js';
 
 addSellers('hearthwick', [
-  { id: 'wick-trader', name: 'The Trader', title: 'Hearthwick', sells: ['arrows', 'torch', 'rope', 'lamp_oil', 'lockpick', 'cloth', 'check_cloak', 'bread', 'apple'] },   /* takes anything */
+  { id: 'wick-trader', name: 'The Trader', title: 'Hearthwick', sells: ['arrows', 'torch', 'rope', 'lamp_oil', 'lockpick', 'cloth', 'check_cloak', 'bread', 'apple'], asks: breadAt },   /* takes anything; and what bread costs is by the mill's wheel (game/wick.js; Session 3901) */
 ], (add) => {
   if (G.zone !== 'deepwood' || !G.wick) return; const h = G.sky.hour;
   for (const w of G.wick) {
