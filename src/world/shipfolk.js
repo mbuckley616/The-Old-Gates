@@ -115,7 +115,7 @@ function tick(dt) {
   if (!G.started || !S.w) return; if (!F.renaud && G.zone === 'coast-harbour-office') renaud();
   if (G.region !== 'coast' || !G.builtOf || !G.builtOf.coast) return;
   if (!F.made) { F.made = belongings(); F.roof = sailRoof(); brushes(); } if (!F.gervase) { gervase(); return; } if (!F.thibault) { thibault(); return; }
-  const there = !loose('sails') && !flag('yard:sails'); if (there) { falls = -1; F.roof.visible = true; F.roof.position.set(0, 0, 0); F.roof.rotation.set(0, 0, 0); } else if (Talk.id === 'thibault') F.roof.visible = true; else if (F.roof.visible) { if (falls < 0) { falls = 0; if (off(ROOF) < 60 && G.zone === 'coast') say('ship_furl', at.stool, 1); else falls = 9; } falls += dt; const u = Math.min(1, falls / 1.6); F.roof.position.set(-9 * u * u, 1.2 * Math.sin(Math.min(1, u * 1.6) * Math.PI) - 16 * u * u * u, 2 * u); if (falls > 1.6) F.roof.visible = false; F.roof.updateMatrixWorld(); }
+  place(); const there = !loose('sails') && !flag('yard:sails'); if (there) { falls = -1; F.roof.visible = true; F.roof.position.set(0, 0, 0); F.roof.rotation.set(0, 0, 0); } else if (Talk.id === 'thibault') F.roof.visible = true; else if (F.roof.visible) { if (falls < 0) { falls = 0; if (off(ROOF) < 60 && G.zone === 'coast') say('ship_furl', at.stool, 1); else falls = 9; } falls += dt; const u = Math.min(1, falls / 1.6); F.roof.position.set(-9 * u * u, 1.2 * Math.sin(Math.min(1, u * 1.6) * Math.PI) - 16 * u * u * u, 2 * u); if (falls > 1.6) F.roof.visible = false; F.roof.updateMatrixWorld(); }
   /* the dozen are made one to a frame, and only for the evening they come */
   if (G.launch && G.launch.evening()) { const s = G.launch.at(); EYE.set(s.x, 6, s.z); if (F.town.length < SPOTS.length) F.town.push(townsman(F.town.length)); }
 }
@@ -129,4 +129,4 @@ function brushes() {
 }
 G.on('region', brushes);
 
-G.shipfolk = { F, SPOTS, at, TOP, ROOF, BENCH, POST, man: () => F.gervase, gervase: () => at[post || 'bench'], settle() { post = wanted(); of = S.w; for (const f of [F.renaud, F.gervase, F.thibault, ...F.town]) if (f) f.settle(); } };
+G.tagfolk = { F, SPOTS, at, TOP, ROOF, BENCH, POST, man: () => F.gervase, gervase: () => at[post || 'bench'], settle() { post = wanted(); of = S.w; for (const f of [F.renaud, F.gervase, F.thibault, ...F.town]) if (f) f.settle(); } };

@@ -67,7 +67,7 @@ function run(dt) {
   if (t > T.dark && !st.told) { st.told = 1; if (G.zone === 'coast' && Math.hypot(me.x - 590, me.z - 800) < 170) fadeTo(1, 0.9); after(1.0, () => { end(); G.emit('note', 'They have brought ' + theShip() + ' round to the end of the arm. Her plank is out.'); fadeTo(0, 1.1); }); }
 }
 /* she is taken off the sand and is the ship one sails */
-function end() { st.on = false; st.end = G.t; Y.launch = false; Y.off = false; Y.post = null; drop(); launched(); if (G.shipfolk) G.shipfolk.settle(); }
+function end() { st.on = false; st.end = G.t; Y.launch = false; Y.off = false; Y.post = null; drop(); launched(); if (G.tagfolk) G.tagfolk.settle(); }
 
 /* asked every frame on the Coast, after the yard */
 export function launch(dt) {
@@ -80,5 +80,5 @@ export function launch(dt) {
 }
 function spots() {
   st.spots = true; const f = foot(); addSpot({ id: 'yard:wait', zone: 'coast', x: f.x, z: f.z + 0.6, r: 2.6, label: 'Wait for high water', when: () => ready() && !st.on && !high() && !st.wait,
-    act: () => { st.wait = true; fadeTo(1, 0.6); after(0.7, () => { const h = G.sky.hour; G.sky.hour = (h + ((18.95 - h) % 24 + 24) % 24) % 24; st.wait = false; if (G.shipfolk) G.shipfolk.settle(); after(0.5, () => fadeTo(0, 1)); G.emit('save'); }); } });
+    act: () => { st.wait = true; fadeTo(1, 0.6); after(0.7, () => { const h = G.sky.hour; G.sky.hour = (h + ((18.95 - h) % 24 + 24) % 24) % 24; st.wait = false; if (G.tagfolk) G.tagfolk.settle(); after(0.5, () => fadeTo(0, 1)); G.emit('save'); }); } });
 }

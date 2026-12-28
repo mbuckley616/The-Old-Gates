@@ -58,7 +58,7 @@ export function launched() {
 const FORT_FOOT = { x: 309, z: 672 }, FORT_TOP = { x: 309.6, z: 649.6, y: 36.3 }, WAREHOUSE = { x: 434.4, z: 746.5 }, SHELF = 'coast-warehouse';
 const mark = (id, o) => { MARKS['sitter_' + id] = { zone: 'coast', ...o }; return 'sitter_' + id; };
 const M = {
-  office: mark('tag_office', { x: 442, z: 777, room: 'coast-harbour-office' }), bench: mark('tag_gervase', { get x() { return G.shipfolk ? G.shipfolk.gervase().x : 446.4; }, get z() { return G.shipfolk ? G.shipfolk.gervase().z : 781; } }),
+  office: mark('tag_office', { x: 442, z: 777, room: 'coast-harbour-office' }), bench: mark('tag_gervase', { get x() { return G.tagfolk ? G.tagfolk.gervase().x : 446.4; }, get z() { return G.tagfolk ? G.tagfolk.gervase().z : 781; } }),
   rudder: mark('tag_rudder', { ...WAREHOUSE, room: SHELF }), mast: mark('tag_mast', { x: 768, z: 456 }), sails: mark('tag_sails', { get x() { return G.player && G.player.pos.y > 30 ? FORT_TOP.x : FORT_FOOT.x; }, get z() { return G.player && G.player.pos.y > 30 ? FORT_TOP.z : FORT_FOOT.z; } }),
   yard: mark('tag_yard', { x: 566, z: 842 }), post: mark('tag_post', { x: 576.7, z: 841 }),
 };
@@ -116,7 +116,7 @@ const Gervase = sitter('gervase', { words: GERVASE, when: {
 for (const n of ['brush', 'think']) { const N = Gervase.nodes[n], i = GERVASE.nodes[n].opts.findIndex((o) => o[0] === 'I have another.'); N[1][i][1] = null; N[1][i][3] = () => ask(true); }
 Gervase.nodes.post = [GERVASE.nodes.named.say[0][1], Gervase.nodes.named[1]];
 { const root = Gervase.root; Gervase.root = () => (named() && !afloat() ? 'post' : root()); }
-function ask(talk) { const npc = G.shipfolk ? G.shipfolk.man() : null; Promise.resolve().then(() => G.Panels.open('shipname', { done: (t) => { if (!nameShip(t) || !talk) return; Talk.open('gervase', npc); Talk.go('named'); } })); }
+function ask(talk) { const npc = G.tagfolk ? G.tagfolk.man() : null; Promise.resolve().then(() => G.Panels.open('shipname', { done: (t) => { if (!nameShip(t) || !talk) return; Talk.open('gervase', npc); Talk.go('named'); } })); }
 /* painted again, free, at any harbour's quay (world/shipfolk.js has the brush) */
 export const rename = () => ask(false);
 G.on('talkClose', () => { const id = put; put = null; if (id && !fitted(id)) G.emit('yard:fit', id); else moveOn(); });

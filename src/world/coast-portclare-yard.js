@@ -158,7 +158,7 @@ function spots() {
   G.on('yard:fit', (id) => { if (Y.root && lies(id) && !busy.on) putIn(id, after, fadeTo); });
 }
 const busy = { on: false };
-function putIn(id, after, fadeTo) { busy.on = true; say('wk_knock', G.player.pos); fadeTo(1, 0.45); after(0.35, () => say('wk_knock', G.player.pos)); after(0.6, () => { if (flag('yard')) setFlag('yard:' + id); else fit(id); if (Y.root) raise(); say('ship_canvas', G.player.pos); fadeTo(0, 0.7); busy.on = false; }); }
+function putIn(id, after, fadeTo) { busy.on = true; say('wk_knock', G.player.pos); fadeTo(1, 0.45); after(0.35, () => say('wk_knock', G.player.pos)); after(0.6, () => { if (flag('yard')) setFlag('yard:' + id); else fit(id); if (Y.root) raise(); if (G.tagfolk) G.tagfolk.settle(); say('ship_canvas', G.player.pos); fadeTo(0, 0.7); busy.on = false; }); }
 /* asked every frame on the Coast */
 export function yard() {
   if (!St.w || !G.started) { if (Y.root) drop(); return; } if (Y.launch) return;   /* she is on her way down: coast-launch.js has her */
