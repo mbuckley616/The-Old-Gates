@@ -18,6 +18,8 @@ import './harehunt.js';   /* and to run down at the ring fort, on links of its o
 import '../world/hodge.js';   /* and whose she is: Hodge, the first of the four by the old stones (Session 3830) */
 import '../world/orla.js';   /* Orla, out at sea before the drowned tower (Session 3830) */
 import './sitters-errands.js';   /* and the errands of the other three (Session 3830) */
+import '../world/wat.js';   /* Hearthwick's stablemaster, and what he asks you (Session 3901) */
+import '../world/oda.js';   /* and who keeps its inn (Session 3901) */
 import { Roadside } from '../world/roadside.js';   /* small things on the long roads (Session 3870), a file a region */
 import '../world/roadside-farm.js';
 import '../world/roadside-vale.js';

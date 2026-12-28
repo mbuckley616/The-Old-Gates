@@ -47,4 +47,5 @@ G.actors.push({ id: 'wick:town', team: 'folk', act: null, dead: true, zone: 'non
 
 /* what the trader asks for bread (docs: "bread is dear", "bread is cheap"): a part of an item's own price. Only what is asked, never what is given: nothing bought here sells at a profit */
 const BREAD = { before: 1.5, sell: 0.5, keep: 2.25 };
-export const breadAt = (id) => (id === 'bread' ? BREAD[town()] : 1);
+/* dear from the hour you say keep, as Oda tells you; cheap once the wheel turns */
+export const breadAt = (id) => (id === 'bread' ? BREAD[said() === 'keep' ? 'keep' : town()] : 1);
