@@ -75,7 +75,7 @@ function make(T) {
 const face = (T) => { T.show = town(); for (const k in T.wall) T.wall[k].visible = k === T.show; };
 
 const y = (c, h) => h + c.dy;
-const tie = (P, t, c) => { const k = Math.sin(t * 1.9), j = Math.sin(t * 0.43) > 0.2 ? 1 : 0; P.rw = P.lw = 1; P.rh.set(0.165 + 0.004 * k * j, y(c, 1.2 + 0.006 * k * j), -0.33); P.lh.set(-0.165 - 0.004 * k * j, y(c, 1.2 - 0.004 * k * j), -0.33); P.rd.set(-0.3, 0.1, -0.9); P.lean = 0.05; P.head = -0.3; };
+const tie = (P, t, c) => { const k = Math.sin(t * 1.9), j = Math.sin(t * 0.43) > 0.2 ? 1 : 0; P.rw = P.lw = 1; P.rh.set(0.165 + 0.004 * k * j, y(c, 1.09 + 0.006 * k * j), -0.33); P.lh.set(-0.165 - 0.004 * k * j, y(c, 1.09 - 0.004 * k * j), -0.33); P.rd.set(-0.3, 0.1, -0.9); P.lean = 0.05; P.head = -0.3; };
 const listens = (P, t, c) => { tie(P, 0, c); P.head = -0.02; };
 const writes = (P, t, c) => { P.rw = P.lw = 1; P.lh.set(-0.08, y(c, 1.2), -0.33); P.rh.set(0.04 + 0.03 * Math.sin(t * 1.4), y(c, 1.245 + 0.006 * Math.sin(t * 7)), -0.35); P.rd.set(-0.5, -0.3, -0.7); P.lean = 0.12; P.head = -0.42; };
 const holds = (P, t) => { P.rw = 1; P.rh.set(0.13, 1.18 + 0.01 * Math.sin(t * 2.4), -0.36); P.rd.set(-0.1, 0.5, -0.85); P.lean = 0.02; P.head = 0.03; };
@@ -86,7 +86,7 @@ const places = (T) => { const at = ([lx, lz]) => { const [x, z] = P(lx, lz); ret
   up: { ...at(UP), yaw: yaw(1, 0.1), does: holds },
   stair: { ...at([-8.1, 1.75]), yaw: yaw(0, 1), in: true, by: via([[-7.5, 0.4]]) },
 }); };
-LOOKS.sorcha = { woman: true, dress: true, fair: 0.5, faceSeed: 3, skin: 0xd6a684, hair: 0x9a4a22, hairStyle: 'tail', tunic: 0x4f6a5a, sleeve: 0xd0c4a4, apron: 0xc8bc9c, trim: 0x3a4e44, boots: 0x3a2818, leather: 0x3a2a1a, trousers: 0xb48a78, skirt: 'long', headScale: 1.34, child: 11, kid: 1, bulk: 0.92 };
+LOOKS.sorcha = { woman: true, fair: 0.5, faceSeed: 3, skin: 0xd6a684, hair: 0x9a4a22, hairStyle: 'tail', tunic: 0x4f6a5a, sleeve: 0xd0c4a4, apron: 0xc8bc9c, trim: 0x3a4e44, boots: 0x3a2818, leather: 0x3a2a1a, trousers: 0x5a4a3c, skirt: 'tunic', headScale: 1.34, child: 11, kid: 1, bulk: 0.92 };
 SCALE.sorcha = 0.78;
 LINE_MOOD.sorcha = { '*': 'calm', first: 'pleased', half: 'pleased', nine: 'noticing', look: 'noticing', leave: 'pleased', week: 'pleased', hook: 'calm', any: 'wary', sold: 'sad', kept: 'pleased', ridersold: 'pleased', asked: 'sad', riderkept: 'strain', mine: 'noticing', fits: 'pleased', whose: 'noticing', alive: 'pleased', floury: 'sad', secret: 'wary' };
 export const T = resident('sorcha', {
