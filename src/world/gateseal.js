@@ -1,5 +1,5 @@
 /* global THREE */
-// The seal at the end of a great gate (Session 3913): a trial in the Wind gate, on its test links alone (the world's flag `gate_seal`). Michael, 28 Dec 2026: "We
+// The seal at the end of a great gate (Session 3913): the Wind gate's, where the ring of marks was (in the game since Session 3932). Michael, 28 Dec 2026: "We
 // also certainly need to revisit the choices and the setup for when you interact with these seals, and possibly the look of the seals themselves."
 // The page it is built from is docs/design/the-seal.md; what is done at it, and the moment it gives its power, are game/sealmoment.js.
 //
@@ -10,7 +10,7 @@
 // end of each ring and holds it shut. The dark stone is cut all over in the same signs, very small, close and even: one careful hand, over years. Where a
 // bar touches a ring its light dies, and the rings strain at the bars.
 //
-//   Seal.build()             once, the first time the ground is entered with the flag set
+//   Seal.build()             once, the first time the gate is entered
 //   Seal.on(yes)             there, or not (its solid too)
 //   Seal.tick(dt)            every frame, from `Seal.s`: what the moment, or the hand, asks of it (each 0 to 1 unless said)
 //     s.free   the bars gone and the rings swinging      s.out   how far the dark stone is drawn, in metres (over 1.6 it falls)      s.broke  seconds since the bars broke (−1: whole)
@@ -43,6 +43,8 @@ const LIGHT = /* glsl */`{
     /* open, it runs up the spine and out through the rings, and nothing stops it */
     float ph2 = fract((ringy > 0.5 ? -side * 0.7 - vV.x * 1.6 : out_ * 1.7) + uTime * 0.3), run2 = smoothstep(0.0, 0.06, ph2) * smoothstep(0.6, 0.05, ph2), open = 1.9 + 4.6 * run2;
     float str = mix(shut, open, free) + uS.z * (2.6 + 3.0 * run2);
+    /* under a hand that takes, it stammers, ring by ring */
+    str *= 1.0 - 0.75 * uT.y * step(0.45, fract(sin(floor(uTime * 13.0) * 78.2 + ln * 9.7) * 4375.5)); str += 2.2 * uT.y * step(0.93, fract(sin(floor(uTime * 17.0) * 41.7 + ln * 3.3) * 4375.5));
     /* and drawn out: the outermost ring first, the heart next, the spine from its head to its foot, with a bright edge to it */
     float order = ringy > 0.5 ? (1.0 - vV.x) * 0.5 : 0.5 + 0.5 * (1.0 - out_), left = smoothstep(pull * 1.12 - 0.1, pull * 1.12, order), edge = exp(-abs(order - pull * 1.08) * 26.0) * smoothstep(0.0, 0.05, pull) * smoothstep(1.0, 0.93, pull);
     str = str * left + 7.0 * edge; str *= 1.0 - uS.w;
@@ -101,11 +103,11 @@ export const Seal = {
     const s = this.s, t = G.t; if (!this.g || !this.g.visible) return; U2.uS.value.set(s.free, s.pull, s.lit, s.calm); U2.uT.value.set(s.mend, s.take, s.near, 0);
     /* shut, each ring strains at its bars every few seconds, and is brought up short; free, each swings about the spine at its own pace, one one way and the next the other, never so far that the round of them is lost */
     this.rings.forEach((m, i) => { const go = [0.42, -0.31, 0.23, -0.16][i]; if (s.free > 0.001) this.turn[i] += go * s.free * dt * (1 + 3 * s.lit); else if (s.reset) this.turn[i] = 0;
-      const u = (t * 0.19 + i * 0.27) % 1, tug = Math.exp(-u * 16) * Math.sin(u * 150) * (0.004 + 0.012 * s.mend) + 0.0016 * Math.sin(t * 31 + i) * s.mend, sag = s.sag || 0;
+      const u = (t * 0.19 + i * 0.27) % 1, tug = Math.exp(-u * 16) * Math.sin(u * 150) * 0.004 * (1 - s.mend) /* it eases under a mending hand, and shudders under one that takes */ + s.take * (0.007 * Math.sin(t * 47 + i * 2) + 0.012 * Math.sin(t * 13 + i) * Math.sin(t * 5.1 + i)), sag = s.sag || 0;
       m.rotation.set(sag * [0.05, -0.07, 0.09, -0.06][i], 0.95 * Math.sin(this.turn[i]), tug * (1 - s.free) + sag * [0.07, -0.05, 0.06, 0.045][i]); m.position.y = -sag * (0.12 + 0.1 * i); m.updateMatrix(); });
     /* the dark stone, drawn down out of the split; then it falls, and lies in pieces that are gone */
-    const w = this.wedge, b = s.broke; w.position.y = -Math.min(s.out, 0.72) - (b > 0.0 ? 6 * b * b : 0); w.position.x = s.mend * 0.012 * Math.sin(t * 43) * (s.out < 0.7 ? 1 : 0); w.visible = b < 0 || b < 0.5;
-    for (const q of this.bars) { const u = b < 0 ? -1 : b - q.w; if (u < 0) { q.m.visible = true; q.m.position.set(...q.at); q.m.position.x += s.mend * 0.01 * Math.sin(t * 37 + q.seed); q.m.rotation.set(0, 0, q.rz); continue; }
+    const w = this.wedge, b = s.broke; w.position.y = -Math.min(s.out, 0.72) - (b > 0.0 ? 6 * b * b : 0); w.position.x = s.take * 0.014 * Math.sin(t * 43); w.visible = b < 0 || b < 0.5;
+    for (const q of this.bars) { const u = b < 0 ? -1 : b - q.w; if (u < 0) { q.m.visible = true; q.m.position.set(...q.at); q.m.position.x += s.take * 0.013 * Math.sin(t * 37 + q.seed); q.m.rotation.set(0, 0, q.rz); continue; }
       q.m.position.set(q.at[0] + q.s * 1.4 * u, q.at[1] + 1.2 * u - 4.9 * u * u, q.at[2] + (1.2 + 0.5 * (q.seed % 3)) * u); q.m.rotation.set(u * (1.4 + q.seed % 3), u * 0.8 * q.s, q.rz + u * 1.7 * q.s); q.m.visible = q.m.position.y > -SEAL.heart + 0.3; }
   },
 };

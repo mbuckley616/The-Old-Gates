@@ -156,6 +156,6 @@ G.actors.push({ id: 'crew:aboard', team: 'folk', act: null, dead: true, zone: 'n
 /* asked with her other prompts (game/sail.js) */
 export function prompt() {
   const d = shipOf(), p = G.player; if (!d || seated.on || p.mode !== 'move' || !hands().length || !onDeck()) return null; d.local(p.pos, _v); if (_v.y > LF + 0.5) return null; if (Math.hypot(_v.x - CHAIRS.you.x, _v.z - CHAIRS.you.z) > 1.15) return null;
-  return { id: 'crew:chair', label: eats() && supper.done !== S.w.day ? 'Sit down to supper' : 'Sit at the table', act: sitDown };
+  return { type: 'ship', label: eats() && supper.done !== S.w.day ? 'Sit down to supper' : 'Sit at the table', go: sitDown };
 }
 G.crewmates = { F, P, T, G_, S_, I_, GUEST, supper, seated, settle, prompt, sitDown, getUp, eats, called, last: null, table, set, said };

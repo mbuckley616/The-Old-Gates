@@ -6,7 +6,7 @@ import { elementPiece } from './elementpiece.js';
 
 export function sealSounds(def, KIT) {
   const { tone, hiss, trem } = KIT, R = Math.random;
-  const grind = (v, t, dur, vol, f = 150) => { hiss(v, t, { buf: 'brown', ft: 'bandpass', f, to: f * 1.5, q: 1.6, dur, a: dur * 0.3, vol, dest: trem(v, t, dur, 19, 0.6) }); hiss(v, t, { buf: 'pink', f: 900 + 300 * R(), to: 600, q: 3, dur: dur * 0.9, a: dur * 0.4, vol: vol * 0.16 }); };
+  const grind = (v, t, dur, vol, f = 150) => { hiss(v, t, { buf: 'brown', ft: 'bandpass', f, to: f * 1.5, q: 1.6, dur, a: dur * 0.3, vol, dest: trem(v, t, dur, 19, 0.6, v.out) }); hiss(v, t, { buf: 'pink', f: 900 + 300 * R(), to: 600, q: 3, dur: dur * 0.9, a: dur * 0.4, vol: vol * 0.16 }); };
   const thud = (v, t, vol, f = 62) => { tone(v, t, { f, to: f * 0.5, dur: 0.5, a: 0.004, vol }); hiss(v, t, { buf: 'brown', ft: 'lowpass', f: 420, to: 90, q: 0.7, dur: 0.35, a: 0.003, vol: vol * 0.9 }); };
   const wind = (v, t, dur, a, f0, f1, vol, q = 0.8) => hiss(v, t, { buf: 'pink', f: f0, to: f1, q, dur, a, vol });
   /* the hands on it: stone taken hold of; a palm, and the hum of what is under it */
@@ -15,6 +15,9 @@ export function sealSounds(def, KIT) {
   def('seal_draw', 0.7, 0.4, (v, t) => { grind(v, t, 0.6, 0.62, 120 + 40 * R()); wind(v, t, 0.65, 0.3, 500, 1300, 0.12); });
   def('seal_pull', 0.9, 0.5, (v, t) => { wind(v, t, 0.7, 0.55, 1500, 260, 0.3, 1.4); tone(v, t, { f: 147, to: 110, dur: 0.8, a: 0.2, vol: 0.14 }); });
   def('seal_back', 0.9, 0.4, (v, t) => { grind(v, t, 0.4, 0.4, 190); thud(v, t + 0.34, 0.35, 70); });
+  /* what the seal does under each hand (Session 3932). Mended it eases, a note at a time, up the wind's own chord; taken from, the stone cries out: a long bent note with its own half-tone against it, and grit in it */
+  [146.8, 220, 293.7, 440, 493.9, 587.3].forEach((f, i) => def('seal_ease' + i, 2.2, 0.4, (v, t) => { tone(v, t, { type: 'triangle', f, dur: 2, a: 0.25, vol: 0.18 }); tone(v, t + 0.04, { f: f * 2, dur: 1.4, a: 0.3, vol: 0.03 }); wind(v, t, 1.4, 0.6, 400, 1100, 0.1); }));
+  def('seal_cry', 1.9, 0.5, (v, t) => { const f = 420 + 70 * R(), w = trem(v, t, 1.8, 27, 0.55, v.out); for (const [k, a] of [[1, 0.2], [1.059, 0.16], [2.02, 0.07]]) { tone(v, t, { type: 'sawtooth', f: f * k, to: f * k * 1.32, dur: 0.7, a: 0.12, vol: a * 1.5, dest: w }); tone(v, t + 0.6, { type: 'sawtooth', f: f * k * 1.32, to: f * k * 0.8, dur: 1.2, a: 0.05, vol: a * 1.5, dest: w }); } hiss(v, t, { buf: 'pink', ft: 'bandpass', f: 900, to: 2100, q: 4, dur: 1.3, a: 0.3, vol: 0.7, dest: w }); thud(v, t, 0.16, 70); });
   /* the moment. It is had: a ring of stone struck once, far in. Then the wind stops */
   def('seal_first', 2.4, 0.5, (v, t) => { thud(v, t, 0.8, 55); [146.8, 220, 293.7].forEach((f, i) => tone(v, t + 0.02, { f, dur: 2.2 - i * 0.3, a: 0.01, vol: 0.12 / (i + 1) })); });
   def('seal_still', 3.2, 0.3, (v, t) => { wind(v, t, 2.4, 0.1, 900, 90, 0.4, 0.7); tone(v, t, { f: 49, to: 36.7, dur: 3, a: 0.6, vol: 0.4 }); });
@@ -23,6 +26,13 @@ export function sealSounds(def, KIT) {
   let own = false;
   def('seal_gather', 9.4, 0.35, (v, t) => { own = elementPiece('wind', { at: 4.7, length: 9.2 }).recorded; if (own) return; wind(v, t, 4.6, 4.2, 200, 1700, 0.5, 1.1); tone(v, t, { f: 36.7, to: 55, dur: 4.7, a: 4, vol: 0.5 }); });
   def('seal_hall', 6, 0.6, (v, t) => { if (!own) { thud(v, t, 1, 44); wind(v, t, 5, 0.25, 1500, 180, 0.95, 0.6); for (let i = 0; i < 9; i++) tone(v, t + 0.8 + i * 0.32, { f: [146.8, 220, 293.7, 440, 587.3][i % 5], dur: 1.4, a: 0.02, vol: 0.05 }); } wind(v, t + 0.9, 3.6, 0.9, 340, 700, own ? 0.3 : 0.5, 1.2); });
+  /* taken: the same piece, wrong, its beat as the hall's light begins to be hauled in, and one line of it left that breaks off */
+  def('seal_torn', 9.4, 0.35, (v, t) => { own = elementPiece('wind', { at: 4.7, kind: 'taken' }).recorded; if (!own) { tone(v, t, { f: 73.4, to: 69, dur: 8.6, a: 3, vol: 0.3 }); tone(v, t, { f: 77.8, dur: 8.6, a: 4, vol: 0.2 }); } });
+  def('seal_haul', 4.6, 0.6, (v, t) => { for (let i = 0; i < 7; i++) { const u = t + 0.27 + i * 0.6; grind(v, u, 0.42, 0.55, 90 + 8 * i); wind(v, u, 0.4, 0.3, 1400, 300, 0.4, 1.3); thud(v, u + 0.24, 0.5, 60 - 2 * i); } });
+  /* the land going bad: its own air thins to nothing, and something dry comes down */
+  def('seal_land', 4.6, 0.5, (v, t) => { wind(v, t, 4.2, 0.5, 700, 130, 0.5, 0.7); tone(v, t, { f: 73.4, to: 69.3, dur: 4.2, a: 1.4, vol: 0.3 }); tone(v, t, { f: 77.8, dur: 4.2, a: 2, vol: 0.16 }); for (let i = 0; i < 26; i++) hiss(v, t + 0.9 + 3 * R(), { buf: 'pink', f: 2200 + 2400 * R(), to: 1400, q: 3, dur: 0.05, a: 0.002, vol: 0.12 }); });
+  /* and he, going: what was written very fast, and then the air closing where he was */
+  def('seal_gone', 2.8, 0.5, (v, t) => { for (let i = 0; i < 26; i++) tone(v, t + i * 0.05 + 0.02 * R(), { type: 'square', f: 1800 + 2200 * R(), dur: 0.012, a: 0.001, vol: 0.03 }); tone(v, t, { f: 1174.7, dur: 1.6, a: 0.5, vol: 0.03 }); thud(v, t + 1.35, 0.7, 46); wind(v, t + 1.3, 1.1, 0.1, 1300, 200, 0.3); });
   /* what is seen: nearly nothing. A high thin line, and quick dry ticks, as of something written very fast */
   def('seal_glimpse', 5, 0.2, (v, t) => { tone(v, t, { f: 1174.7, dur: 4.6, a: 0.8, vol: 0.03 }); tone(v, t, { f: 1760, dur: 4.4, a: 1.4, vol: 0.016 }); tone(v, t, { f: 36.7, dur: 4.8, a: 1, vol: 0.35 }); for (let i = 0; i < 46; i++) { const at = 0.1 + i * 0.066 + 0.02 * R(); tone(v, t + at, { type: 'square', f: 1800 + 2200 * R(), dur: 0.012, a: 0.001, vol: 0.022 }); } });
   def('seal_look', 1.8, 0.7, (v, t) => { thud(v, t, 0.95, 40); tone(v, t + 0.02, { f: 73.4, to: 69.3, dur: 1.6, a: 0.05, vol: 0.22 }); });
