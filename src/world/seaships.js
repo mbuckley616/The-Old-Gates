@@ -37,7 +37,7 @@ const lampMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: 
   fragmentShader: 'varying float vK; varying vec3 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0 || vK <= 0.0) discard; float c = exp(-r * r * 26.0) * 2.6 + pow(max(1.0 - r, 0.0), 2.6) * 0.42; gl_FragColor = vec4(vC * c * vK, 1.0); }' });
 
 export const SeaShips = {
-  made: false, on: false, off: false, runs: [], gone: {}, hulls: [], root: null, now: 0, clock: 0, odd: 0, asks: 0, ox: 0, oz: 0, w: { now: 0, you: null, ships: [], wind: [0.8, 0.6], rough: 0, lee: 1, ground: (x, z) => Seas.rough(x, z) },
+  made: false, on: false, off: false, runs: [], gone: {}, spent: {} /* the raider who has had her chase of a day, and when the patrol last had enough of you: kept though the sea is left and come back to */, hulls: [], root: null, now: 0, clock: 0, odd: 0, asks: 0, ox: 0, oz: 0, w: { now: 0, you: null, ships: [], wind: [0.8, 0.6], rough: 0, lee: 1, ground: (x, z) => Seas.rough(x, z) },
   /* made once, with the sea */
   build(root) {
     if (this.made) return; this.made = true; this.root = new THREE.Group(); this.root.name = 'sea:ships'; root.add(this.root); let n = 0;
@@ -45,7 +45,7 @@ export const SeaShips = {
     const g = this.lamps = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('aLit', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); g.setAttribute('aInk', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
     this.points = new THREE.Points(g, lampMat()); this.points.name = 'sea:ships:lamps'; this.points.frustumCulled = false; this.points.renderOrder = 9; this.root.add(this.points); this.crew = new SeaCrews(this.root);
   },
-  end() { this.clear(); this.on = false; },
+  end() { this.clear(); this.on = false; this.spent = {}; },
   clear() { for (const q of this.runs) this.drop(q); this.runs.length = 0; this.gone = {}; if (this.made) { this.crew.hide(); this.points.visible = false; } if (G.sail) G.sail.lee = 1; if (G.sound && G.sound.hold) G.sound.hold('seahull', 0, 0); },
   drop(q) { const b = q.b; if (!b) return; b.q = q.b = null; b.deck.lift(); b.root.visible = b.wake.group.visible = false; b.wake.clear(); },
   hour() { return (S.w.day || 1) * 24 + G.sky.hour; },
@@ -59,7 +59,7 @@ export const SeaShips = {
       if (!this.clearOf(q, you, 520) || (!q.W.closed && o.s > q.W.len - 200) || this.w.ground(q.x, q.z) > -6) { this.gone[q.id] = 1; continue; } this.runs.push(q);
     }
   },
-  start(o, s) { const q = { id: o.id, kind: o.kind, W: way(o.way), state: 'way', since: this.now, v: 0, spin: 0, b: null, again: 0, think: 0 }; this.seat(q, s); q.v = q.top = PACES[q.kind].beside * PACES[q.kind].cruise; return q; },
+  start(o, s) { const q = { id: o.id, kind: o.kind, W: way(o.way), state: 'way', since: this.now, v: 0, spin: 0, b: null, again: 0, think: 0 }; this.seat(q, s); q.v = q.top = PACES[q.kind].beside * PACES[q.kind].cruise; if (this.spent[q.id] !== undefined) { if (q.kind === 'patrol') q.again = this.spent[q.id]; else q.done = true; } return q; },
   seat(q, s) { q.s = q.W.wrap(s); q.W.at(q.s, q); if (s < 0) { q.x += Math.sin(q.yaw) * -s; q.z += Math.cos(q.yaw) * -s; q.s = 0; } q.head = q.want = q.yaw; },
   clearOf(q, you, r) { if (you && Math.hypot(q.x - you.x, q.z - you.z) < r) return false; return !this.runs.some((o) => o !== q && Math.hypot(o.x - q.x, o.z - q.z) < 130); },
   /* those whose hour has come since: out of the mist of their coast */
@@ -70,7 +70,7 @@ export const SeaShips = {
 
   /* your ship, in the world's numbers */
   you() {
-    const s = G.sail, y = this.me || (this.me = {}); if (!s || !s.on) return null; const [x, z] = G.crossing.at(), p = G.player; y.x = x; y.z = z; y.yaw = s.yaw; y.v = s.v; y.spin = s.spin; y.aboard = p.deck === s.ship.deck && !p.dead; y.hidden = (G.fogK || 0) > 0.4 || G.crossing.m > 0.5; return y;
+    const s = G.sail, y = this.me || (this.me = {}); if (!s || !s.on) return null; const [x, z] = G.crossing.at(), p = G.player; y.x = x; y.z = z; y.yaw = s.yaw; y.v = s.v; y.spin = s.spin; y.aboard = (s.helm || p.deck === s.ship.deck) && !p.dead; y.hidden = (G.fogK || 0) > 0.4 || G.crossing.m > 0.5; return y;
   },
   /* one set down beside you, for a link: `right` and `ahead` metres from your middle, and what she has in mind */
   put(kind, right, ahead, { yaw = 0, v, state = 'way', way: id } = {}) {
@@ -92,7 +92,8 @@ export const SeaShips = {
   },
   aboard(q) { return !!q.b && G.player.deck === q.b.deck; },
   tell(what, q) {
-    const at = _v.set(q.x - this.ox, 6, q.z - this.oz), cry = (id, far, vol) => { if (G.sound) G.sound.play(id, { at: at.clone(), vol, carry: FAR[far] }); }, note = (t) => { if (G.player.deck === G.sail.ship.deck) G.emit('note', t); };
+    if (q.done || q.again > this.now) this.spent[q.id] = q.again;
+    const at = _v.set(q.x - this.ox, 6, q.z - this.oz), cry = (id, far, vol) => { if (G.sound) G.sound.play(id, { at: at.clone(), vol, carry: FAR[far] }); }, note = (t) => { if (this.w.you && this.w.you.aboard) G.emit('note', t); };
     if (what === 'hail') { q.hailAt = G.t; cry('seaship_bell', 'bell', 0.7); this.later = [G.t + 1.2, 'seaship_hail', q, G.t + 3.4, 'seaship_hail2']; }
     else if (what === 'looks') { q.hailAt = G.t; cry('seaship_pipe', 'pipe', 0.7); this.later = [G.t + 2.6, 'seaship_hail', q]; } else if (what === 'sighted') cry('seaship_bell', 'bell', 0.8); else if (what === 'done') cry('seaship_pipe', 'pipe', 0.6);
     else if (what === 'hunts') { cry('seaship_horn', 'horn', 0.9); note(NOTE.hunts); } else if (what === 'caught') { q.hailAt = G.t; cry('seaship_roar', 'roar', 0.8); note(NOTE.caught); } else if (what === 'taken') cry('seaship_horn', 'horn', 0.7); else if (what !== 'leaves') { cry('seaship_horn', 'horn', 0.55); note(NOTE.lost); }

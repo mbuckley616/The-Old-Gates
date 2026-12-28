@@ -78,7 +78,7 @@ export const way = (id) => made[id] || (made[id] = id === 'beat' ? new Way(BEAT,
 export const WAYS_ALL = [...Object.keys(PTS), 'beat', ...PROWL.map((_, i) => 'prowl' + i)];
 
 /* which leave on a day, each with the hour. `often`: how many of a way's in a day (a part of one is a chance of one) */
-export const OFTEN = { north: 1.5, south: 1.5, west: 1, east: 1, over: 0.5, back: 0.4, coastwise: 1.3, homeward: 1.3 };
+export const OFTEN = { north: 0.9, south: 0.8, west: 0.6, east: 0.6, over: 0.3, back: 0.3, coastwise: 0.7, homeward: 0.7 };
 export function leaving(day, seed = 0) {
   const out = []; for (const id in OFTEN) { const r = rng(`sea:run:${seed}:${day}:${id}`), n = Math.floor(OFTEN[id] + r()), off = r(); for (let i = 0; i < n; i++) out.push({ id: `trader:${day}:${id}:${i}`, kind: 'trader', way: id, day, hour: ((i + 0.2 + 0.6 * r() + off) % n) * 24 / n }); }
   { const r = rng(`sea:raider:${seed}:${day}`), hour = 24 * r(), k = Math.floor(r() * PROWL.length); out.push({ id: `raider:${day}`, kind: 'raider', way: 'prowl' + k, day, hour }); }

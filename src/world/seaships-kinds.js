@@ -26,12 +26,15 @@ const shield = (m, x, y, z, e, r, face, rim, long = 1) => { const n = m.fine ? 1
 /* a piece of a ring, as a mark sewn on a sail is told: `g` puts metres on the canvas */
 const arc = (L, g, x, y, r0, r1, a0, a1, hex, n = 26) => { for (let i = 0; i < n; i++) { const a = lerp(a0, a1, i / n), b = lerp(a0, a1, (i + 1) / n), p = (r, t) => g(x + Math.cos(t) * r, y + Math.sin(t) * r); L([p(r0, a), p(r1, a), p(r1, b), p(r0, b)], hex); } };
 
+/* a square of other cloth, in small pieces so that it lies as the canvas does */
+const patch = (L, a, b, c, d, hex, n = 5) => { for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const u = lerp(a, c, i / n), w = lerp(a, c, (i + 1) / n), v = lerp(b, d, j / n), z = lerp(b, d, (j + 1) / n); L([[u, v], [w, v], [w, z], [u, z]], hex); } };
+
 /* ---------------- the trader ---------------- */
 const T = new Shape({ len: 27, beam: 10, fine: 3.2, full: 0.5, aft: 0.34, tuck: 2.4, keel: 2.7, rake: 1.2, over: 0.5,
   side: (t) => 3.7 + 0.35 * t * t + 1.35 * step(-t, 0.62, 0.05) + 2.5 * step(t, 0.42, 0.04) + (t < 0 ? 0.7 * Math.pow(-t, 4) : 0.35 * t * t), base: (t) => 3.7 + 1.2 * t * t,
   decks: [[-1, -0.62, 4.3], [-0.62, 0.42, 2.8], [0.42, 1, 5.2]], masts: [{ z: -1.2, h: 23.5, top: 15.2, r: 0.4, yards: [] }, { z: 9.2, h: 15, r: 0.21 }],
   section: [[0.93, 1], [0.99, 0.78], [1.04, 0.56], [1.02, 0.42], [0.76, 0.14], [0.05, 0]],
-  ink: [0xa9854f, 0x6b4a2c, 0x8a6238, 0x2b221a, 0x2b221a], cap: 0x4a3320, trim: 0xc09a52, deck: 0xa88a5e, inside: 0x7a5c3a, face: 0x8a6238, lines: [[1, 0.13, 0x4a3320], [2, 0.17, 0x4a3320], [3, 0.12, 0x4a3320]] });
+  ink: [0xa9854f, 0x6b4a2c, 0x8a6238, 0x2b221a, 0x2b221a], cap: 0x4a3320, trim: 0xc09a52, deck: 0xa88a5e, inside: 0x7a5c3a, face: 0x8a6238, lines: [[2, 0.17, 0x4a3320], [3, 0.12, 0x4a3320]] });
 const TAWNY = 0xb5743a, TAWNY2 = 0xa4642e, PATCH = 0xc99a5e, tawny = (u) => (Math.floor(u * 6) % 2 ? TAWNY : TAWNY2);
 const trader = () => ({ S: make('sea-trader', T, { near: 190, draw(m, H, b) {
   const W = 2.8, Q = 5.2, F = 4.3, lines = [], zq = 0.42 * H.L, zf = -0.62 * H.L;
@@ -40,22 +43,21 @@ const trader = () => ({ S: make('sea-trader', T, { near: 190, draw(m, H, b) {
   /* the forecastle's own little battlement, the after castle's door and its two lit windows */
   for (let i = -3; i <= 3; i++) m.ink(0x6b4a2c, WD).box(i * 0.95, F + 1.3, zf - 0.02, 0.3, 0.28, 0.09); m.ink(0x4a3320, WD).box(0, F + 1.02, zf - 0.02, 3.4, 0.06, 0.1); if (b) b.box(-1, zf - 0.02, 2.4, 0.1, 0, F, F + 1.5).soft = true; for (const x of [-3.2, -1.6, 0, 1.35]) m.ink(0x4a3320, WD).box(x, F + 0.5, zf - 0.02, 0.06, 0.5, 0.06);
   m.ink(0x3a2818, WD).box(0, W + 0.98, zq - 0.04, 0.56, 0.98, 0.06); if (m.fine) m.ink(0x6d4c2c, WD).box(0, W + 0.95, zq - 0.11, 0.47, 0.9, 0.02); for (const e of [-1, 1]) m.ink(0xffc766, SURF.window, 0).box(e * 1.35, W + 1.4, zq - 0.05, 0.24, 0.28, 0.04);
-  /* what she carries: three heaps under nets, and all of it to be climbed on */
+  /* what she carries: heaps of it, and all of it to be climbed on */
   m.ink(0x4a3320, WD).box(0, W + 0.16, 1.6, 1.5, 0.16, 1.4); stand(b, 0, 1.6, 1.5, 1.4, 0, W, W + 0.32);
   bale(m, b, -0.7, W + 0.32, 1.1, 0.72, 0.42, 0.62, 0.05, 0xb9a47a); bale(m, b, 0.75, W + 0.32, 1.2, 0.7, 0.42, 0.62, -0.06, 0x9c6f56); bale(m, b, -0.65, W + 0.32, 2.35, 0.72, 0.42, 0.55, -0.03, 0x7e8f74); bale(m, b, 0.75, W + 0.32, 2.35, 0.72, 0.42, 0.55, 0.04, 0xb9a47a); bale(m, b, 0, W + 1.16, 1.7, 0.85, 0.4, 0.7, 0.1, 0xa8926a);
   crate(m, b, -3.3, W, -5.4, 0.66, 0.06); crate(m, b, -3.45, W, -3.9, 0.6, -0.08); crate(m, b, -3.35, W + 1.32, -5.3, 0.48, 0.3, 0x86683f); crate(m, b, 3.5, W, 1.0, 0.6, 0.1); for (const [x, z] of [[3.3, -3.0], [4.05, -2.6], [3.4, -2.2], [4.1, -1.75], [3.45, -1.35]]) cask(m, b, x, W, z, 1.05); bale(m, b, -3.6, W, 0.6, 0.8, 0.45, 0.6, 0.05, 0x9c6f56); bale(m, b, -3.6, W, 2.0, 0.8, 0.45, 0.6, -0.04, 0xb9a47a);
-  if (m.fine) { m.ink(0x6b5a3c, 0, 0.1); for (let i = 0; i < 7; i++) m.sag([-1.5, W + 0.3, 0.5 + i * 0.4], [1.5, W + 0.3, 0.5 + i * 0.4], -1.9 + 0.22 * Math.abs(i - 3), 0.018, 9); }
   /* her stern: four windows, a gallery under them, one great lantern */
   const zs = H.L + 0.44; windows(m, zs - 0.08, 4.3, 4, 1.4, 0.42, 0.48, 0x4a3320); m.ink(0xc09a52, WD).box(0, 5.25, zs, 3.2, 0.08, 0.1).box(0, 3.4, zs - 0.04, 3.1, 0.1, 0.14); lantern(m, 0, H.side(1), H.L + 0.3, 1.6, 0.6); for (const e of [-1, 1]) lantern(m, e * 4.0, H.side(0.45), 6.1, 0.8, 0.35);
   wheel(m, b, Q, 10.4); stand(b, 0, 12.0, 1.6, 0.3, 0, Q, Q + 0.4); m.ink(0x5a4128, WD).box(0, Q + 0.35, 12.0, 1.6, 0.05, 0.3); for (const e of [-1, 1]) m.box(e * 1.2, Q + 0.15, 12.0, 0.08, 0.15, 0.25);
-  m.ink(0x5c3f28, WD).spar([0, F + 0.4, -10.8], [0, 8.0, -18.6], 0.26, 0.11); m.ink(0x5c3f28, WD).spar([0, 13.9, 13.3], [0, 6.9, 5.4], 0.08, 0.13);
+  m.ink(0x5c3f28, WD).spar([0, F + 0.4, -10.8], [0, 8.0, -18.6], 0.26, 0.11); m.ink(0x5c3f28, WD).spar([0, 14.3, 13.5], [0, 8.6, 6.1], 0.08, 0.13);
   m.ink(0x33261b, WD); m.drum(0, W, -4.6, 0.24, 0.2, 0.9, m.fine ? 8 : 5); if (b) b.circle(0, -4.6, 0.3, W, W + 0.95).soft = true;
   lines.push(...shrouds(m, H, H.s.masts[0]), ...rungs(m, H, 3.4)); m.ink(0x4a3c28, 0); m.rope([0, 23, -1.2], [0, 7.9, -18.4]); m.rope([0, 23, -1.2], [0, 14.6, 9.2]); m.rope([0, 14.7, 9.2], [0, H.side(1) + 0.4, H.L]);
   return lines;
 }, canvas(c) {
-  const n = c.fine ? 6 : 3, A = [0, 13.8, 13.2], B = [0, 7.0, 5.5], D = [0, 6.5, 13.4]; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const G = (u, v) => A.map((q, k) => lerp(lerp(q, B[k], u), D[k], v) + (k === 0 ? 0.8 * Math.sin(PI * u) * Math.sin(PI * Math.min(1, v * 1.1)) : 0)); c.ink((i + j) % 2 ? TAWNY : TAWNY2, CL, 0.05).q(G(i / n, j / n), G((i + 1) / n, j / n), G((i + 1) / n, (j + 1) / n), G(i / n, (j + 1) / n), [1, 0, 0]); }
+  const n = c.fine ? 6 : 3, A = [0, 14.2, 13.4], B = [0, 8.7, 6.2], D = [0, 8.2, 13.6]; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const G = (u, v) => A.map((q, k) => lerp(lerp(q, B[k], u), D[k], v) + (k === 0 ? 0.8 * Math.sin(PI * u) * Math.sin(PI * Math.min(1, v * 1.1)) : 0)); c.ink((i + j) % 2 ? TAWNY : TAWNY2, CL, 0.05).q(G(i / n, j / n), G((i + 1) / n, j / n), G((i + 1) / n, (j + 1) / n), G(i / n, (j + 1) / n), [1, 0, 0]); }
   pennant(c, 23.7, -1.2, 4.5, 0x4f7466, 0.42);
-} }), rigs: [{ z: -1.2, y: 17.2, w: 8.4, foot: 6.2, fw: 7.7, belly: 2.0, r: 0.24, ink: tawny, reef: 0xb0702f, mark: (L) => { L([[0.6, 0.5], [0.77, 0.53], [0.76, 0.72], [0.59, 0.7]], PATCH); L([[0.2, 0.2], [0.3, 0.19], [0.31, 0.33], [0.21, 0.32]], 0x94602f); } }], lamps: [[0, 8.0, 13.8, 1], [0, 15.4, -1.2, 0.8]], helm: [0, 5.2, 11.3], warm: true });
+} }), rigs: [{ z: -1.2, y: 17.2, w: 8.4, foot: 6.2, fw: 7.7, belly: 2.0, r: 0.24, ink: tawny, reef: 0xb0702f, mark: (L) => { patch(L, 0.6, 0.5, 0.77, 0.71, PATCH); patch(L, 0.2, 0.19, 0.31, 0.32, 0x94602f); } }], lamps: [[0, 8.0, 13.8, 1], [0, 15.4, -1.2, 0.8]], helm: [0, 5.2, 11.3], warm: true });
 
 /* ---------------- the Crown's patrol ---------------- */
 const P = new Shape({ len: 36, beam: 6.3, fine: 1.9, full: 0.92, aft: 0.4, keel: 1.9, rake: 1.9, over: 1.1,
@@ -80,7 +82,7 @@ const patrol = () => ({ S: make('sea-patrol', P, { near: 250, draw(m, H, b) {
 }, canvas(c, H) {
   const n = c.fine ? 6 : 3, A = [0, 20.4, -8.2], B = [0, 7.8, -H.L - 6.8], D = [0.9, 4.9, -13.2]; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const G = (u, v) => A.map((q, k) => lerp(lerp(q, B[k], u), D[k], v) + (k === 0 ? 0.7 * Math.sin(PI * u) * Math.sin(PI * Math.min(1, v * 1.1)) : 0)); c.ink(j === n - 1 ? GOLD : RED, CL, 0.05).q(G(i / n, j / n), G((i + 1) / n, j / n), G((i + 1) / n, (j + 1) / n), G(i / n, (j + 1) / n), [1, 0, 0]); }
   pennant(c, 27.2, 3.2, 8.5, RED, 0.5); pennant(c, 23.1, -7.8, 4.5, GOLD, 0.35);
-} }), rigs: [{ z: -7.8, y: 11.6, w: 5.7, foot: 4.4, fw: 5.5, belly: 1.4, r: 0.15, ink: red, reef: RED }, { z: -7.8, y: 18.6, w: 4.3, foot: 12.3, fw: 5.5, belly: 1.1, r: 0.12, ink: red, reef: RED }, { z: 3.2, y: 13.6, w: 6.7, foot: 4.6, fw: 6.4, belly: 1.7, r: 0.17, ink: red, reef: RED, mark: (L, w, h) => { /* the Crown's: a gate, two posts and a round head */ const g = (x, y) => [0.5 + x / w, 0.5 - y / h]; for (const e of [-1, 1]) L([g(e * 1.55, 0.7), g(e * 2.3, 0.7), g(e * 2.3, -2.7), g(e * 1.55, -2.7)], GOLD); arc(L, g, 0, 0.7, 1.55, 2.3, 0, PI, GOLD); } }, { z: 3.2, y: 21.8, w: 5, foot: 14.4, fw: 6.4, belly: 1.3, r: 0.13, ink: red, reef: RED }], lamps: [[1.3, 6.3, 18.9, 1], [-1.3, 6.3, 18.9, 1], [0, 16.4, 3.2, 0.7]], helm: [0, 3.25, 13.75] });
+} }), rigs: [{ z: -7.8, y: 11.6, w: 5.7, foot: 4.4, fw: 5.5, belly: 1.4, r: 0.15, ink: red, reef: RED }, { z: -7.8, y: 18.6, w: 4.3, foot: 12.3, fw: 5.5, belly: 1.1, r: 0.12, ink: red, reef: RED }, { z: 3.2, y: 13.6, w: 6.7, foot: 4.6, fw: 6.4, belly: 1.7, r: 0.17, ink: red, reef: RED, mark: (L, w, h) => { /* the Crown's: a gate, two posts and a round head */ const g = (x, y) => [0.5 + x / w, 0.5 - y / h]; for (const e of [-1, 1]) for (let i = 0; i < 9; i++) { const y = 0.7 - 3.4 * i / 9, z = 0.7 - 3.4 * (i + 1) / 9; L([g(e * 1.55, y), g(e * 2.3, y), g(e * 2.3, z), g(e * 1.55, z)], GOLD); } arc(L, g, 0, 0.7, 1.55, 2.3, 0, PI, GOLD); } }, { z: 3.2, y: 21.8, w: 5, foot: 14.4, fw: 6.4, belly: 1.3, r: 0.13, ink: red, reef: RED }], lamps: [[1.3, 6.3, 18.9, 1], [-1.3, 6.3, 18.9, 1], [0, 16.4, 3.2, 0.7]], helm: [0, 3.25, 13.75] });
 
 /* ---------------- the raider ---------------- */
 const curl = (t) => Math.pow(Math.max(0, (Math.abs(t) - 0.62) / 0.38), 2.1);

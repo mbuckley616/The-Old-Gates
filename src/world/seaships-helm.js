@@ -11,11 +11,11 @@
 import { KEEP, PACES, outOf, paceOf } from './seaships-course.js';
 import { angDelta, clamp, damp, lerp, smooth } from '../core/util.js';
 
-/* metres and seconds, first guesses. `LEAST`: the least water between two hulls */
+/* metres and seconds, first guesses. `hope`: how long a chase she will begin; `LEAST`: the least water between two hulls */
 export const LEAST = 1.6, YOU = { long: 15.5, wide: 4.4 };
 export const HAIL = { pass: 62, reach: 300, at: 135 };
 export const LOOK = { sees: 950, off: 40, secs: 60, tries: 210, again: 1500 };
-export const HUNT = { sees: 1250, off: 19, tires: 40, most: 420, blind: 8, crown: 700, holds: 2.5, takes: 24, lee: 0.14, shoal: -8 };
+export const HUNT = { sees: 1500, hope: 200, off: 19, tires: 40, most: 420, blind: 8, crown: 700, holds: 2.5, takes: 24, lee: 0.14, shoal: -8 };
 
 const at = (q, long, out) => { const s = -Math.sin(q.yaw) * long, c = -Math.cos(q.yaw) * long; out[0] = q.x - s; out[1] = q.z - c; out[2] = q.x + s; out[3] = q.z + c; return out; };
 const _a = [0, 0, 0, 0], _b = [0, 0, 0, 0];
@@ -85,10 +85,12 @@ function onWay(q, w, dt) {
   const W = q.W, end = !W.closed && q.s > W.len - 30; q.s = W.near(q.x, q.z, q.s); void dt; const a = W.at(q.s + 90 + q.v * 6, _p); q.want = end || (!W.closed && q.s + 90 + q.v * 6 > W.len) ? W.at(W.len - 1, _p).yaw : toward(q, a.x, a.z);
   q.pace = paceOf(q.kind, q.yaw, w.wind[0], w.wind[1], w.rough) * PACES[q.kind].cruise;
 }
+/* in how many seconds she could be where you will be, if you hold on as you go: the wind counts, so before it she can and across it mostly not. 0: never, or not in `most` */
+function meet(q, X, Z, y, w, most) { const [vx, vz] = vel(y); for (let t = 4; t <= most; t += 4) { const x = X + vx * t - q.x, z = Z + vz * t - q.z; if (Math.hypot(x, z) <= t * paceOf(q.kind, Math.atan2(-x, -z), w.wind[0], w.wind[1], w.rough)) return t; } return 0; }
 /* a berth beside you, `off` metres out on `side`: she comes to it, and then goes as you go. Answers how far she is from it */
 function berth(q, w, side, off, full) {
   const y = w.you, fx = -Math.sin(y.yaw), fz = -Math.cos(y.yaw), rx = Math.cos(y.yaw), rz = -Math.sin(y.yaw), X = y.x + rx * side * off, Z = y.z + rz * side * off, dx = X - q.x, dz = Z - q.z, d = Math.hypot(dx, dz), along = dx * fx + dz * fz, out = dx * rx + dz * rz;
-  if (d > 150) { const t = Math.min(d / Math.max(4, full - y.v * 0.4), 34), [vx, vz] = vel(y); q.want = toward(q, X + vx * t, Z + vz * t); q.pace = full; }
+  if (d > 150) { const t = meet(q, X, Z, y, w, 260) || 30, [vx, vz] = vel(y); q.want = toward(q, X + vx * t, Z + vz * t); q.pace = full; }
   else { q.want = y.yaw - clamp(out * 0.022, -0.6, 0.6); q.pace = clamp(y.v + clamp(along * 0.16, -6, 6), 0, full); }
   return d;
 }
@@ -113,13 +115,14 @@ export function minds(q, dt, w, tell) {
     if (q.state === 'way') { onWay(q, w, dt); if (seen && d < LOOK.sees && w.now > (q.again || 0) && !haven(y.x, y.z)) { q.with = 0; q.side = (q.x - y.x) * Math.cos(y.yaw) - (q.z - y.z) * Math.sin(y.yaw) > 0 ? 1 : -1; turnTo(q, 'come', w); tell('sighted', q); } return; }
     if (q.state === 'come' || q.state === 'beside') {
       const e = berth(q, w, q.side, LOOK.off, full); if (e < 26) { if (q.state === 'come') { turnTo(q, 'beside', w); tell('looks', q); } q.with += dt; }
-      if (q.with > LOOK.secs || !y.aboard || haven(y.x, y.z) || (q.state === 'come' && t > LOOK.tries) || d > LOOK.sees * 1.5) { tell(q.with > LOOK.secs ? 'done' : 'leaves', q); q.again = w.now + LOOK.again; q.off = y.yaw - q.side * 0.75; turnTo(q, 'leave', w); } return;
+      if (q.with > LOOK.secs || !y.aboard || haven(y.x, y.z) || (q.state === 'come' && t > LOOK.tries) || d > LOOK.sees * 1.5) { q.again = w.now + LOOK.again; tell(q.with > LOOK.secs ? 'done' : 'leaves', q); q.off = y.yaw - q.side * 0.75; turnTo(q, 'leave', w); } return;
     }
     q.want = q.off; q.pace = full * 0.8; if (t > 16) turnTo(q, 'way', w); return;
   }
   /* the raider */
   if (q.state === 'way') {
     onWay(q, w, dt); if (q.done || !seen || d > HUNT.sees || haven(y.x, y.z) || outOf(y.x, y.z) < 260 || w.ships.some((o) => o.kind === 'patrol' && Math.hypot(o.x - y.x, o.z - y.z) < HUNT.crown)) return;
+    if (d > 150 && !meet(q, y.x, y.z, y, w, HUNT.hope)) return;   /* (she knows what she cannot catch) */
     q.best = d; q.gained = w.now; q.blind = q.shoal = q.close = 0; turnTo(q, 'hunt', w); tell('hunts', q); return;
   }
   const over = (why) => { q.done = true; q.why = why; q.off = d < 260 ? y.yaw + weather(y, w) * -0.9 : Math.atan2(q.x - y.x, q.z - y.z) + Math.PI; q.off = d < 260 ? q.off : toward(q, 2 * q.x - y.x, 2 * q.z - y.z); turnTo(q, 'leave', w); tell(why, q); };
