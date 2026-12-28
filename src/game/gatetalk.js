@@ -49,7 +49,7 @@ export const Stranger = {
     const p = G.player; if (this.him && (this.id !== id || !G.actors.includes(this.him))) this.away(); if (this.t >= 0) { this.go(dt); return; } if (!this.due(id)) { if (this.him) this.away(); return; }
     if (!this.him) this.stand(id); const h = this.him, row = this.gates[id]; if (this.talking || !G.control || p.dead || G.paused || G.talking) return;
     const d = h.dist(p);
-    if (d < 5.5 && p.armed && p.act && p.act.d && p.act.d.hit) { p.act = null; p.armed = false; this.at = 'draw'; this.speak(); }   /* struck at */
+    if (d < 5.5 && p.armed && p.act && p.act.def && (p.act.def.hit || p.act.def.shot)) { p.act = null; p.armed = false; this.at = 'draw'; this.speak(); }   /* struck at */
     else if (row.past(p.pos, h.pos) && p.grounded) { this.near(2.3); this.speak(); }   /* walked past: he is before you again */
   },
   stand(id, to) {
