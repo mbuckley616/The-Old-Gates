@@ -13,6 +13,7 @@
    The view is never touched. The state is read by the last pool (`iceGone`) and the hall's own light (`dark`); the stone is ironhaven-greatgate.js's */
 import { G, say } from '../game/ctx.js';
 import { S, setFlag, flag } from '../game/state.js';
+import { lightInto } from '../game/earned.js';
 import { U, HEAD, FOG } from '../render/shared.js';
 import { T } from './ironhaven-vault-plan.js';
 import { VAULT_U } from './ironhaven-vault-stone.js';
@@ -96,23 +97,18 @@ function shards(F) { if (!F) return; for (let i = 0; i < 190; i++) { const a = M
 /* how far each leaf has gone: it starts hard, and is set down softly */
 const shift = () => { const k = clamp((Wake.t - BEAT.part[0]) / (BEAT.part[1] - BEAT.part[0])); return SHIFT * (k < 0.12 ? 0.02 * ramp(k, 0, 0.05) : 0.02 + 0.98 * ramp(k, 0.12, 1)); };
 
-/* ---- stepping in. `gift(p, t, dt)` plays water's light going into whoever stands there, for GIFT seconds from t 0. (Session 3826 is making the moment the old
-   stones have, `Moment` of src/fx/awaken.js: once that has landed, `setGift` is where it is put in this one's place) */
-const GIFT = 2.95; let gift = own; export const setGift = (fn) => { gift = fn; };
-function own(p, t, dt) {
-  const F = G.fx, K = ramp(t, 0.1, 1.2) * (t < 2.35 ? 1 : 0); if (!F || dt <= 0) return;
-  for (let i = Math.round(dt * 420 * K); i-- > 0;) { const a = Math.random() * 6.283, r = 0.6 + Math.random() * 4.2, L = 0.45 + Math.random() * 0.4, x = RING.x - 0.1, y = Math.max(RING.foot + 0.1, RING.y - 1.5 + Math.sin(a) * r), z = Q.z + Math.cos(a) * r; F.glow.emit(x, y, z, (p.pos.x - x) / L - 0.6, (p.pos.y + 1.15 - y) / L, (p.pos.z - z) / L, L, 0.035 + Math.random() * 0.05, 0.5, 1.5, 1.25, 1, 0, 0); }
-  if (t > 2.4) for (let i = Math.round(dt * 70 * (1 - ramp(t, 2.4, 2.95))); i-- > 0;) F.glow.emit(p.pos.x + rnd(0.35), p.pos.y + Math.random() * 1.8, p.pos.z + rnd(0.35), rnd(0.3), 0.5 + Math.random() * 0.6, rnd(0.3), 0.8, 0.05, 0.5, 1.5, 1.25, 1, -0.3, 1);
-  if (once(t, dt, 2.4)) { F.burst(_v.set(p.pos.x, p.pos.y + 1.15, p.pos.z), [0.9, 2.2, 1.9], 90, 7, 0.07); G.cam.shake(0.25); VAULT_U.uRing.value = 1; }
-}
+/* ---- stepping in. Water's light goes into whoever stands there: the old stones' own moment, played with no stone (`lightInto`, game/earned.js; Session 3826).
+   It holds the body, for GIFT seconds, and shows; what it means is saved before it is begun */
+const GIFT = 2.95;
 function step(p) {
   const first = !flag('water_answered'); Wake.g = { t: 0, first, long: first ? GIFT : 0.5 }; Wake.parts.water.material.uniforms.uHit.value.set(p.pos.z - RING.z, p.pos.y + 1.1 - RING.y, 0); BELL_U.uFrom.value.set(RING.x, RING.y, RING.z);
   if (!first) { say('gate_touch', p.pos, 0.8); return; }
-  setFlag('water_answered'); setFlag('vault_carving'); /* (what the last carving was read for, for whoever builds what it is for: docs/regions/ironhaven-dungeons.md) */ p.rapt = true; p.upT = Math.max(p.upT, G.t + GIFT + 1.2); say('gate_gift', null, 1); G.emit('gatelight', 'water'); G.emit('save');
+  setFlag('water_answered'); setFlag('vault_carving'); /* (what the last carving was read for, for whoever builds what it is for: docs/regions/ironhaven-dungeons.md) */ say('gate_gift', null, 0.45); G.emit('gatelight', 'water'); G.emit('save');
+  lightInto({ zone: G.zone, heart: [RING.x - 0.12, p.pos.y + 1.45, p.pos.z], floor: p.pos.y, magic: 'water', into: 'body' });
 }
 function answering(p, dt) {
   const g = Wake.g, was = g.t; g.t += dt; if (p.dead || moving() || !slain()) { end(p); return; }
-  if (g.first) { p.vel.x = p.vel.z = 0; let d = -Math.PI / 2 - p.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); p.yaw += d * Math.min(1, dt * 8); gift(p, g.t, dt); }
+  if (g.first && once(g.t, dt, 2.4)) VAULT_U.uRing.value = 1;
   if (was < g.long && g.t >= g.long) { end(p); letGo(p); }
 }
 const end = (p) => { Wake.g = null; p.rapt = false; };
