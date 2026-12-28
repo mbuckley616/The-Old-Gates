@@ -94,6 +94,9 @@ G.on('hit', (att, tgt) => {
 let shoutedAt = -9;
 G.on('roused', (e) => { if (!on() || !e || e.dead || e.zone !== G.zone) return; const v = voiceOf(e), t = now(); if (!v || !VOICES[v[0]].takes.shout || t - shoutedAt < 2.5) return; if (utter(e, v[0], 'shout', { pitch: v[1], over: false })) shoutedAt = t; });
 
+/* a voice chosen with your looks says a word of itself */
+G.on('voice', async () => { if (!on() || !G.player) return; const v = voiceOf(G.player)[0]; if (await ready(v) && v === voiceOf(G.player)[0]) utter(G.player, v, 'heavy', { flat: true }); });
+
 /* ---- fetched before they are wanted: yours once a game is on, and whoever's is near ---- */
 let looked = 0;
 export function look() {
