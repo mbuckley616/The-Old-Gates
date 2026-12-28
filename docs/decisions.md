@@ -6,6 +6,14 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The sound of each element (28 Dec 2026, 17:17 UTC; a note on the control room; recorded by a local session)
+- **Taking the stone's power, second pass** (3848, `stone-wind-touch`; which of three mixes). None of the three. **Michael:** "Have some notes/feedback on this: Wind: Whipping whirlwind / particles and dust swirling, woodwind instrument(s). Water:
+Rushing river or waterfall, Harp arpeggios to compliment. Shadow: Deep rumbling / discordant/dissonant minor key pizzicato strings and/or piano notes – OR, a dark synth with some distortion / oscillation. Light: Shimmering / Twinkling, with an
+orchestra tuning / playing the same note (Open A, volume rises then slowly lowers. Stone: rocks breaking/grinding, roots snapping; frame drums & maybe a Tuba? Fire: Flamethrower / roaring fire, electric guitar metalcore riff / power chords. I think
+each of these should still have some sort of mechanical / technical / electrical sound. The one we currently have feels very 80s arcade / PacMan-esque, I want something more modern and layered with other techy/synthy sounds. These tech/synth sounds
+should be largely the same across each magic type, but should deviate slightly to match the element type / compliment the music and sound effects that go with that element. I think we can keep the choruses, provided they follow the same idea as the
+synths - basically, they follow what the element dictates." *In hand:* Session 3915.
+
 ### The gates' own magic, treasures, other ships, and the lock (28 Dec 2026, 16:37 to 16:50 UTC; taps and a note on the control room; recorded by a local session)
 - **A note, on what a great gate gives.** **Michael:** "The Wind Gate still grants 'Slain' which was the healing spell we had from before. I don't hate the idea of a healing spell, or having some sort of ability that can heal (maybe life
 steal for shadow attacks, or something with Water to heal you?) - Maybe we can add another ability slot to F, which is a pure magical cast that is neither movement, dodge, jump, nor standard attack-oriented? Maybe that can be what you
