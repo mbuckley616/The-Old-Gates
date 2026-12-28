@@ -154,6 +154,17 @@ try {
   });
   t.check('the drowned town: its tower is climbed out of the sea with no power, unhurt; its bell is answered; the ship is tied up by hand at the flat rock; the stone at the top gives skating; and the dry room under the sea gives breath, a floor and a way back down', !town.stuck.length && town.high > 25 && town.hurt <= 0 && town.tied && town.ask === 'Ring the bell' && town.rings > 2 && town.stone === 'Touch the stone' && town.gift === 'uisce:sprint' && town.tie === 'Tie up the ship' && town.held && town.air && town.dry > 0 && town.down === 'dive', JSON.stringify(town));
 
+  /* the five rings (Session 3837): off the first rock and straight on, a glider with the least magicka there is goes through all five in one flight, the great air stands from
+     then on and is had to its court and its chest; and one who comes down after three has lost nothing but the three */
+  const rings = await page.evaluate(async () => {
+    G.noDraw = true; const F = await import('/src/world/fiverings.js'); G.jump('sea-rings-top'); G.run(10, 1 / 30); const p = G.player, R = G.fiverings, o = { lit: 0 }, aim = (x, z) => { G.cam.yaw = Math.atan2(-(x - p.pos.x), -(z - p.pos.z)); };
+    p.mp = p.mpMax = 40; const hp = p.hp, fly = (n, secs) => { G.hold('forward', true); let up = false; for (let i = 0; i < secs * 30 && R.lit.filter(Boolean).length < n; i++) { const k = R.lit.filter(Boolean).length, u = F.back(p.pos.x, p.pos.z)[0], q = F.RINGS[Math.max(k, u < -165 ? 0 : 1)]; aim(...F.at(q.u + 6, q.v)); if (!up && u > -170) { up = true; G.tap('jump'); G.hold('jump', true); } G.step(1 / 30); } };
+    const start = p.pos.clone(); fly(3, 40); o.three = R.lit.filter(Boolean).length; G.run(60, 1 / 30) /* (past the rock) */; G.hold('jump', false); G.hold('forward', false); G.run(260, 1 / 30); o.dark = R.lit.filter(Boolean).length; o.wet = p.wet > 0.5; const x0 = F.back(p.pos.x, p.pos.z)[0]; G.run(300, 1 / 30); o.home = x0 - F.back(p.pos.x, p.pos.z)[0]; o.shut = !R.open;
+    p.pos.copy(start); p.vel.set(0, 0, 0); p.wet = 0; p.mp = 40; G.run(20, 1 / 30); fly(5, 60); o.open = R.open; const [x, z] = F.at(F.GREAT.u, F.GREAT.v); for (let i = 0; i < 900 && p.pos.y < F.COURT.y + 5; i++) { if (Math.hypot(p.pos.x - x, p.pos.z - z) > 8) aim(x, z); else G.cam.yaw += 1 / 30; G.step(1 / 30); } o.high = p.pos.y;
+    G.hold('jump', false); G.hold('forward', false); p.pos.set(...(([a, b]) => [a, F.COURT.y + 0.05, b])(F.at(F.COURT.u + 1.8, F.COURT.v))); p.vel.set(0, 0, 0); G.run(60, 1 / 30); o.chest = G.prompt && G.prompt.label; o.floor = p.pos.y - F.COURT.y; o.hurt = hp - p.hp; for (const f of ['ship', 'sea', 'rings:open']) G.S.w.flags[f] = undefined; G.run(2, 1 / 30); return o;
+  });
+  t.check('the five rings: all five are flown through in one glide on forty magicka, and then the great air lifts to the court and its chest; a flight that ends after three is dark again, hurts nobody, and the sea carries the swimmer back', rings.three === 3 && rings.dark === 0 && rings.wet && rings.home > 25 && rings.shut && rings.open && rings.high > 112 && rings.chest === 'Open the chest' && Math.abs(rings.floor) < 0.1 && rings.hurt <= 0, JSON.stringify(rings));
+
   /* the Coast, built above: three rules of his walk through it (27 Dec 2026; Session 3795). No tree a piece has planted stands on a road's paving or its bare
      earth; paving overhead is a ceiling only where it is laid (it stopped every great jump from a quay); and birds that sit go up from whoever comes, cry, and
      are back on their perches after a while (render/perched.js) */
