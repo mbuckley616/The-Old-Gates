@@ -96,7 +96,7 @@ export const Seas = {
   open: false, region: SEA, things, rough,
   /* put on the list of regions, and built: by a link that sails, once */
   build() {
-    if (this.open) return; this.open = true; REGIONS.sea = SEA; const Z = landZone('sea'); Z.ground = (x, z) => rough(x + SEA.origin[0], z + SEA.origin[1]); Z.wide = 2e4;
+    if (this.open) return; this.open = true; REGIONS.sea = SEA; const Z = landZone('sea'); Z.ground = (x, z) => rough(x + SEA.origin[0], z + SEA.origin[1]); Z.under = (x, z) => { const g = Z.ground(x, z); return g > BED + 0.01 ? g : -4000; }; /* (for one who dives, no bed at all where there is only the open sea; Session 3904) */ Z.wide = 2e4;
     for (const _ of roughLand()); root = new THREE.Group(); root.name = 'sea'; G.scene.add(root); isles = ISLES.map(isleMesh); root.add(...isles);
     for (const id in FARTOWNS) { const M = new Mesher(37), [ox, oz] = REGIONS[id].origin; for (const [x, z, hx, h, hz] of FARTOWNS[id]) { const y = Math.max(0, rough(x, z)); M.ink(PALE).box(x - ox, y + h / 2 - 4, z - oz, hx, h / 2 + 4, hz); } const m = towns[id] = M.mesh('sea:far:' + id); m.userData.at = [ox, oz]; m.matrixAutoUpdate = true; root.add(m); }
     for (const id in THINGS) if (id !== 'fog' && id !== 'back') thing(id, THINGS[id].x, THINGS[id].z, BUILD[id]); Light.build(root, 6); Ice.build(root); Town.build(root); Perch.build(root); Rings.build(things.find((q) => q.id === 'rings').m);
