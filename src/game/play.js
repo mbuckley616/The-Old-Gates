@@ -395,6 +395,7 @@ function apply() {
   p.hp = S.c.hp > 0 ? Math.min(S.c.hp, p.hpMax) : p.hpMax; p.flasks = Math.min(S.c.flasks ?? p.flaskMax, p.flaskMax); p.mp = Math.min(S.c.mp ?? p.mpMax, p.mpMax); p.stam = p.stamMax;
   syncSpell();
   G.sky.hour = lastHour = S.w.hour; cor = S.w.corrupt / 3; U.uCorrupt.value = cor;
+  if (p.zone === 'sea' && G.crossing) G.crossing.back(S.w.sea);
   showZone(p.zone);
   /* where you stood, at the height you stood at, if the save kept one and there is still a floor there (Session 3497);
      else as a save was always taken up: the gate's door, a room's waking place, or the top of whatever is at the place */

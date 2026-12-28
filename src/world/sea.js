@@ -120,7 +120,7 @@ export const Seas = {
   update(t) {
     if (!root || !root.visible) return; const o = REGIONS[G.zone === 'sea' ? 'sea' : G.region].origin, eye = G.camera.position;
     for (const q of things) {
-      if (q.whale !== undefined) q.y = -3.4 + 3.6 * Math.max(0, Math.sin(t * 0.42 + q.whale * 1.7));   /* up to breathe, and down */
+      if (q.whale !== undefined) q.y = -3.4 + 3.6 * Math.max(0, Math.sin(t * 0.42 + q.whale * 1.7)) * (G.sail && G.sail.on ? smooth(26, 60, Math.hypot(G.sail.x - q.x + o[0], G.sail.z - q.z + o[1])) : 1);   /* up to breathe, and down; and down it stays with a ship over it, which it stopped dead under full sail with nothing to be seen there (Session 3860) */
       else continue;
       q.d.set(q.x - o[0], q.y, q.z - o[1], q.yaw, 0, 0, true); q.m.position.copy(q.d.pos);
     }
