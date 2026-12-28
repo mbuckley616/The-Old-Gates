@@ -107,7 +107,7 @@ export function twinY(t, a, r) {
 }
 /* the cut the gate stands in, beyond the pool's own round */
 export const inHeart = (x, z) => { const Q = T.heart; return x > 38 && x < Q.x1 && z > Q.z0 && z < Q.z1 && Math.hypot(x - T.deep.x, z - T.deep.z) >= T.deep.r; };
-/* the way in at the gate's foot: broad steps out of the pool, and level from there into its ring (Session 3833) */
+/* the way in at the gate's foot: broad steps out of the pool, and level from there in between its leaves (Session 3833) */
 export const atGate = (x, z) => x > 44.5 && x < T.heart.front + 6 && Math.abs(z - T.heart.z) < T.heart.door;
 export const gateRise = (x) => clamp((x - 44.7) / 3.6, 0, 1) * T.heart.rise;
 export const rampS = (x, z) => { const D = T.deep; let a = Math.atan2(x - D.x, -(z - D.z)) - D.ramp.a; while (a < 0) a += TAU; return a * 20; };
