@@ -48,13 +48,13 @@ import { clamp, damp, dampAngle, angDelta, lerp, rng, sat, smooth, TAU } from '.
 import { throwDown } from './clearing.js';
 import { loose } from './taken.js';
 import { cry } from './leviathan-sounds.js';
-import { Body, Floor, GR, NODES, SAILS, STEP, bounce, fold, laid, layDown, lying as fightDown, pain, reeling, still, thick } from './leviathan-body.js';
+import { Body, Floor, GR, NODES, SAILS, STEP, bounce, follow, laid, layDown, lying as fightDown, pain, reeling, smart, spine, still, thick, throes } from './leviathan-body.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3(), _e = new V3();
 export const GROUND = { x0: -16, x1: 16, z0: -196, z1: -172, y: 0 };
 export const LV = {
   hp: 1400, sail: 57, bone: 0.72, web: 0.55, low: 0.35, falls: 3, down: [10.5, 10.5, 10] /* (8, 7.5 and 7 until it bit back; Session 3793) */, more: 0.13 /* of its health, struck low, brings it down again */, lowDown: 8.5, quick: 0.13,
-  lap: { x: 0, z: -166, r: [19, 26], y: [6, 13], v: 17, arc: [0.55, 1.1] }, run: { v: 24, every: 3 /* rounds from one long run to the next */, legs: [2, 3], by: 0.55 /* how likely it is to come back low over your head */ }, bend: 60 /* how hard it can turn: metres a second a second */,
+  lap: { x: 0, z: -166, r: [19, 26], y: [6, 13], v: 17, arc: [0.55, 1.1] }, run: { v: 24, every: 3 /* rounds from one long run to the next */, legs: [1, 2], by: 0.55 /* how likely it is to come back low over your head */ }, bend: 60 /* how hard it can turn: metres a second a second */,
   come: { v: 18, last: 6 }, again: 0.28 /* for each fall it has had, how likely it is to turn and come in again at once */,
   dive: { from: 18, tell: 1.15, v: 24, acc: 70, track: 6, lock: 5.6, r: 1.15, slow: 5.6 }, tail: { off: 3.2, h: 2.15, at: -5.8, tell: 1.0, swing: 0.34, v: 4.5, reach: 5.2 },
   gust: { at: 11.5, h: 3.9, tell: 1.0, secs: 1.5, push: 6.4, held: 0.12, stone: 0.4 }, glide: { off: 2.3, h: 2.35, v: 4.4, hits: 3 }, rush: { h: 3.9, from: 24, v: 26 }, shrug: { tell: 0.75, r: 3.1 },
@@ -107,13 +107,38 @@ function way(e, pts) {
   const c = new THREE.CatmullRomCurve3([behind(e, 3, new V3()), e.head.clone(), ...pts.map((p) => new V3(...p))], false, 'centripetal'), N = pts.length + 1, n = N * 26, out = [e.head.clone()]; let last = out[0], got = 0;
   for (let i = 1; i <= n; i++) { const q = c.getPoint(lerp(1 / N, 1, i / n)), l = q.distanceTo(last); let from = last; got += l; while (got >= 0.25) { got -= 0.25; out.push(q.clone().lerp(from, l > 0 ? got / l : 0)); } last = q; } out.push(last.clone()); return out;
 }
-const wayClear = (w, r = 0.7) => { for (let i = 0; i < w.length; i += 5) { const q = w[i]; if (!clear(q.x, q.y, q.z, r)) return false; } return true; };
-const swim = (e, w) => { e.way = w; e.s = 0; };
+const wayClear = (w, r = 0.7) => { for (let i = 0; i < w.length; i += 5) { const q = w[i]; if (!roomy(q.x, q.y, q.z, r)) return false; } return true; };
+/* how sharp the sharpest turn of a way is, in its first `l` metres: the most it goes round in three of them */
+const sharp = (w, l = 30) => { let m = 0; for (let i = 0, n = Math.min(w.length - 13, l * 4); i < n; i += 2) { _a.subVectors(w[i + 4], w[i]); _b.subVectors(w[i + 12], w[i + 8]); if (_a.lengthSq() > 1e-4 && _b.lengthSq() > 1e-4) m = Math.max(m, _a.angleTo(_b)); } return m; };
+/* hurt, it comes about in a wide turn and not on the spot: nothing first, or a turn to its left or its right, or straight on a little (Session 3834) */
+const abouts = (e) => { const h = e.head, l = Math.hypot(e.dir.x, e.dir.z) || 1, x = e.dir.x / l, z = e.dir.z / l, at = (a, b) => [h.x + x * a - z * b, h.y - 0.05 * a, h.z + z * a + x * b]; return [[], [at(4, 0)], ...[1, -1].flatMap((s) => [[at(3, 0.6 * s), at(6, 4.5 * s)], [at(3, 0.4 * s), at(6.5, 4.5 * s), at(3, 9 * s)]])]; };
+/* a way with no corner in it tighter than its body could follow (`R` metres): one that has such a corner is swum as one that long would
+   swim it, coming round toward the line until it lies on it again; the rest, and any other way, is left as it was. null: no room to */
+function rounded(e, w, R = 3.4, girth = e.state === 'fall' ? 0.7 : 1.15) {
+  /* (the girth is room for its ribs, not its skull alone; one that falls takes what room there is) */
+  _a.subVectors(w[Math.min(3, w.length - 1)], w[0]); if (w.length < 16 || ((_a.lengthSq() < 1e-6 || _a.angleTo(e.dir) < 0.9) && sharp(w, 1e9) < 1.5)) return w;
+  const d = e.dir.clone().normalize(), p = w[0].clone(), out = [p.clone()], x = new V3(), t = new V3(), most = 0.25 / R; let i = 0;
+  for (let n = 0; n < 1200; n++) {
+    let b = 1e9, bi = i; for (let k = i; k <= Math.min(w.length - 1, i + 14); k++) { const q = w[k].distanceToSquared(p); if (q < b) { b = q; bi = k; } } i = Math.max(i, bi); if (i >= w.length - 9) { if (b > 1) return null; for (let k = i + 1; k < w.length; k++) out.push(w[k]); return out; }
+    t.subVectors(w[Math.min(w.length - 1, i + 9)], p); const l = t.length(); if (l > 1e-4) t.divideScalar(l); else t.copy(d); const g = d.angleTo(t); if (g > 1e-4) { x.crossVectors(d, t); if (x.lengthSq() < 1e-6) x.set(0, 1, 0); d.applyAxisAngle(x.normalize(), Math.min(g, most)); } p.addScaledVector(d, 0.25); if (!roomy(p.x, p.y, p.z, girth)) return null; out.push(p.clone());
+  }
+  return null;
+}
+const swim = (e, w, straight_ = false) => { e.way = (!straight_ && rounded(e, w)) || w; e.s = 0; };
 /* a way by these points through the whole hall: round whatever stands between one and the next. It sets out the way it is going. `strict`: a point that is a long way round is left out */
 function fly(e, pts, strict) {
   const out = [], h = e.head; let p = h.clone(); for (const l of [7, 4]) { const q = new V3(h.x + e.dir.x * l, h.y + e.dir.y * l * 0.6, h.z + e.dir.z * l); if (straight(h, q, 0.9)) { out.push(q); p = q; break; } }
   for (const t of pts) { const q = room(t); if (!q || q.distanceTo(p) < 1.5) continue; const r = route(p, q); if (!r) continue; if (strict) { let l = 0, a = p; for (const c of r) { l += a.distanceTo(c); a = c; } if (l > 12 + 1.4 * p.distanceTo(q)) continue; } out.push(...r); p = q; }
-  if (!out.length) out.push(h.clone().addScaledVector(e.dir, 1)); swim(e, way(e, out.map((q) => [q.x, q.y, q.z])));
+  /* no way to any of it: on a little if there is room, and if not, back to the nearest open place, however far it has got out. (It only ever went on, until
+     Session 3834, and where it had come up to a wall it went on through it and out of its hall for good) */
+  if (!out.length) { const q = h.clone().addScaledVector(e.dir, 1), n = straight(h, q) && near(h) >= 0 ? -1 : near(h, NZ); out.push(n < 0 ? q : new V3(xOf(n), yOf(n), zOf(n))); }
+  /* (the way was found clear in straight lines, and the curve through its corners may not be: then it is swum as it was found, its corners rounded where there is room) */
+  const w = way(e, out.map((q) => [q.x, q.y, q.z])); if (wayClear(w, 0.9)) return swim(e, w);
+  const line = [h.clone()]; let a = line[0]; for (const b of out) { const l = a.distanceTo(b), n = Math.max(1, Math.round(l / 0.25)); for (let i = 1; i <= n; i++) line.push(a.clone().lerp(b, i / n)); a = b; }
+  for (const [R, g] of [[3.4, 1.15], [2.4, 1.15], [3.4, 0.9], [2.4, 0.9], [1.7, 0.9]]) { const v = rounded(e, line, R, g); if (v && v !== line) return swim(e, v, true); }
+  /* no room to round it: whichever of these is least in the stone, the curve or one held to the line by points close along it */
+  const cost = (v) => { let n = 0; for (let i = 0; i < v.length; i += 2) if (!roomy(v[i].x, v[i].y, v[i].z, 1)) n++; return n; }; let best = w, least_ = cost(w);
+  for (const gap of [16, 8]) { const v = way(e, line.filter((q, i) => i && (i % gap === 0 || i === line.length - 1)).map((q) => [q.x, q.y, q.z])), c = cost(v); if (c < least_) { best = v; least_ = c; } } swim(e, best, true);
 }
 /* as fast as the turn before it can be taken */
 function held(e, v) { const w = e.way; if (!w) return v; const i = Math.min(Math.floor(e.s), w.length - 1), a = w[Math.min(i + 6, w.length - 1)], b = w[Math.min(i + 22, w.length - 1)], c = w[Math.min(i + 38, w.length - 1)]; _a.subVectors(b, a); _b.subVectors(c, b); if (_a.lengthSq() < 1 || _b.lengthSq() < 1) return v; const th = _a.angleTo(_b); return th < 0.05 ? v : Math.min(v, Math.max(7, Math.sqrt(LV.bend * 4 / th))); }
@@ -282,11 +307,11 @@ const bed = (f, tg) => { const y = base(tg), l = BEDS.map((q) => [Math.hypot(q[0
 /* it can hold itself up no longer. On the apron: round to one end of it, over the rail, and down along it. Anywhere else, down along the stone nearest you that will take it */
 function fall(f, tg = G.player) {
   const e = f.lv; e.pass = null; e.blow = 0; e.bend = 0; e.u0 = 0; e.balls.length = 0; e.stung = false; e.sting = 0; windUp(f, false); e.windT = Math.min(e.windT, 0.5); let best = null; const t = tg && inHall(tg) && !onGround(tg) && !aloft(tg) ? strip(f, tg) || bed(f, tg) : null;
-  if (t) { const [, pts, dx, dz] = t, s = pts[0]; fly(e, [new V3(s[0] - dx * 7, s[1] + 4.5, s[2] - dz * 7)]); const w = e.way, tail = new THREE.CatmullRomCurve3([w[Math.max(0, w.length - 14)], w[w.length - 1], ...pts.map((q) => new V3(...q))], false, 'centripetal').getSpacedPoints(160), from = tail.findIndex((q) => q.distanceTo(w[w.length - 1]) < 0.4); let last = w[w.length - 1]; for (const q of tail.slice(Math.max(0, from))) while (q.distanceTo(last) >= 0.25) { last = last.clone().lerp(q, 0.25 / q.distanceTo(last)); w.push(last); } e.strip = { x: tg.pos.x, y: s[1] - 0.95, z: tg.pos.z, dx, dz, mid: pts[Math.floor(pts.length / 2)] }; e.fallS = 1; }
+  if (t) { const [, pts, dx, dz] = t, s = pts[0]; let bw = null; for (const a of abouts(e)) { const v = a.map((q) => new V3(...q)); if (v.some((q) => !clear(q.x, q.y, q.z, 0.9))) continue; fly(e, [...v, new V3(s[0] - dx * 7, s[1] + 4.5, s[2] - dz * 7)]); const c = e.way.length + 160 * Math.max(0, sharp(e.way, 60) - 1.1); if (!bw || c < bw[0]) bw = [c, e.way]; } swim(e, bw[1]); const w = e.way, tail = new THREE.CatmullRomCurve3([w[Math.max(0, w.length - 14)], w[w.length - 1], ...pts.map((q) => new V3(...q))], false, 'centripetal').getSpacedPoints(160), from = tail.findIndex((q) => q.distanceTo(w[w.length - 1]) < 0.4); let last = w[w.length - 1]; for (const q of tail.slice(Math.max(0, from))) while (q.distanceTo(last) >= 0.25) { last = last.clone().lerp(q, 0.25 / q.distanceTo(last)); w.push(last); } e.strip = { x: tg.pos.x, y: s[1] - 0.95, z: tg.pos.z, dx, dz, mid: pts[Math.floor(pts.length / 2)] }; e.fallS = 1; }
   else {
-    e.strip = null; const far = Math.hypot(e.head.x, e.head.z + 184) > 30; if (far) fly(e, [new V3(0, 9, -156)]); const w0 = far ? e.way : null, h0 = e.head.clone(), d0 = e.dir.clone();
+    e.strip = null; const far = Math.hypot(e.head.x, e.head.z + 184) > 30; if (far) { let b = null; for (const a of abouts(e)) { const v = a.map((q) => new V3(...q)); if (v.some((q) => !clear(q.x, q.y, q.z, 0.9))) continue; fly(e, [...v, new V3(0, 9, -156)]); const c = e.way.length + 160 * Math.max(0, sharp(e.way, 60) - 1.1); if (!b || c < b[0]) b = [c, e.way]; } swim(e, b[1]); } const w0 = far ? e.way : null, h0 = e.head.clone(), d0 = e.dir.clone();
     if (w0) { /* from the end of that way, as if it were there */ const l = w0[w0.length - 1], k = w0[Math.max(0, w0.length - 6)]; e.head.copy(l); e.dir.subVectors(l, k).normalize(); }
-    for (const s of [1, -1]) for (const z of [-186, -183]) for (const wide of [0, 6]) { const w = way(w0 ? { head: e.head, trail: w0.slice(-20).flatMap((q) => [q.x, q.y, q.z]) } : e, [...(wide ? [[-s * 15, 6, z + 9]] : []), [-s * 20.5, 5.2, z + 2.5], [-s * 15.5, 3.1, z], [-s * 9, 1.15, z], [s * 6.5, 0.95, z]]), c = w.length + (wayClear(w, 0.4) ? 0 : 400) + (s * e.dir.x < 0 ? 40 : 0); if (!best || c < best[0]) best = [c, w, s]; }
+    for (const s of [1, -1]) for (const z of [-186, -183]) for (const wide of [0, 6]) for (const ab of w0 ? [[]] : abouts(e)) { const w = way(w0 ? { head: e.head, trail: w0.slice(-20).flatMap((q) => [q.x, q.y, q.z]) } : e, [...ab, ...(wide ? [[-s * 15, 6, z + 9]] : []), [-s * 20.5, 5.2, z + 2.5], [-s * 15.5, 3.1, z], [-s * 9, 1.15, z], [s * 6.5, 0.95, z]]), c = w.length + (wayClear(w, 0.4) ? 0 : 400) + (s * e.dir.x < 0 ? 40 : 0) + 160 * Math.max(0, sharp(w, 60) - 1.1); if (!best || c < best[0]) best = [c, w, s]; }
     if (w0) { e.head.copy(h0); e.dir.copy(d0); } swim(e, w0 ? [...w0, ...best[1].slice(1)] : best[1]); e.fallS = best[2];
   }
   e.landed = false; e.v = Math.max(e.v, 8); e.falls++; to(e, 'fall'); cry('lv_moan', e.head, 1);
@@ -294,7 +319,7 @@ function fall(f, tg = G.player) {
 /* its last sail that could be spared is gone, or it has been hurt enough: it is seen to be hurt, and drops, before it falls (leviathan-body.js) */
 function reel(f) {
   const e = f.lv; e.pass = null; e.blow = 0; e.bend = 0; e.u0 = 0; e.ox = undefined; e.shrugT = 0; e.stung = false; e.balls.length = 0; e.way = null; windUp(f, false); e.windT = Math.min(e.windT, 0.5);
-  const w = e.wince && G.t - e.wince.at < 0.5 ? e.wince : (e.wince = { side: roll(f, 'side')() < 0.5 ? 1 : -1, i: -1, at_: 5 }); w.at = G.t; w.big = true; e.lurch = 0; to(e, 'reel'); cry('lv_pain', e.head, 1); G.cam?.shake(0.3 * sat(1.5 - e.head.distanceTo(G.player.pos) / 30));
+  const l = e.wince && e.wince.size >= 0.5 && G.t - e.wince.at < 0.5 ? e.wince : { side: roll(f, 'side')() < 0.5 ? 1 : -1, i: -1, at_: 5 }; smart(e, l.side, l.at_, 1.2, { big: true, i: l.i }); e.fallTo = l.side; e.lurch = 0; to(e, 'reel'); cry('lv_pain', e.head, 1); G.cam?.shake(0.3 * sat(1.5 - e.head.distanceTo(G.player.pos) / 30));
 }
 const LENT = { hits: (...a) => hits(...a), marks: (f) => marks(f), roll: (f, k) => roll(f, k), clear, under, moveTo };
 const COLD = [0.4, 0.8, 1.5], lying = (e) => (e.strip ? under(e.head.x, e.head.y, e.head.z) : 0);
@@ -361,7 +386,7 @@ export function mind(f, dt, tg) {
     if (!st && G.t > e.nextAir && d < 26) { if (e.airK === 'stoop' && !e.airHit) { to(e, 'stoop'); e.plan = 0; cry('lv_draw', e.head, 1); } else if (Zones.gate.sight(e.head.x, e.head.y, e.head.z, tg.pos.x, tg.pos.y + 1, tg.pos.z)) { to(e, 'ball'); } }
     else if (st && e.t > A.tell) { /* where you will be if you go on as you are */
       const t = clamp(d / A.stoop + 0.1, 0.45, 1.3), p = new V3(tg.pos.x + tg.vel.x * t, tg.pos.y + 0.9 + (tg.gliding ? tg.vel.y * t : Math.max(-20, tg.vel.y * t - 12 * t * t)), tg.pos.z + tg.vel.z * t), u = p.clone().sub(e.head).normalize(); if (d > 30 || !straight(e.head, p, 0.7)) { e.nextAir = G.t + 1; e.airK = 'ball'; return hunt(f), true; }
-      const on = p.clone(); for (let l = 2; l <= 14; l += 2) { const z = p.clone().addScaledVector(u, l); if (!clear(z.x, z.y, z.z, 0.9)) break; on.copy(z); } const w = []; for (let l = 0, L = on.distanceTo(e.head); l <= L; l += 0.25) w.push(e.head.clone().addScaledVector(u, l)); swim(e, w); e.did = true; e.hit = new Set(); cry('lv_dive', e.head, 1);
+      const on = p.clone(); for (let l = 2; l <= 14; l += 2) { const z = p.clone().addScaledVector(u, l); if (!clear(z.x, z.y, z.z, 0.9)) break; on.copy(z); } const w = []; for (let l = 0, L = on.distanceTo(e.head); l <= L; l += 0.25) w.push(e.head.clone().addScaledVector(u, l)); swim(e, w, true); e.did = true; e.hit = new Set(); cry('lv_dive', e.head, 1);
     }
   } else if (e.state === 'call') {
     pace(e, 6, dt, 14); if (!e.said) { e.said = true; cry('lv_song', e.head, 1); } if (e.t > LV.call.sing && !e.did) { e.did = true; e.windT = LV.call.secs; e.windA = tg ? Math.atan2(-184 - tg.pos.z, -tg.pos.x) : 0; windUp(f, true); cry('lv_gust', e.head, 0.8); }
@@ -391,29 +416,36 @@ function grit(e, n) { if (!G.fx || G.noDraw) return; for (n = Math.floor(n + Mat
 // ---- how it is drawn: `anim`, as every body in the game has one
 const ARCH = [-0.3, 0.14, 0.42, 0.4, 0.22, 0.06];
 class Swim {
-  constructor(f) { this.f = f; this.flap = new Array(SAILS).fill(0.4); this.fold = new Array(SAILS).fill(0); this.lag = new Array(SAILS).fill(0); this.gape = 0.1; this.turn = 0; this.nod = 0; this.bank = 0; this.shake = 0; this.lit = 0.5; this.amp = 1; this.arch = 1; this.pose = { roll: (j) => this.bank * (1 - j / NODES * 0.7), flap: this.flap, fold: this.fold, lag: this.lag, turn: 0, nod: 0, gape: 0, t: 0 }; }
-  flinch() { this.shake = 1; }
+  constructor(f) { this.f = f; this.flap = new Array(SAILS).fill(0.4); this.fold = new Array(SAILS).fill(0); this.lag = new Array(SAILS).fill(0); this.gape = 0.1; this.turn = 0; this.nod = 0; this.bank = 0; this.lit = 0.5; this.now = new V3(); this.was = new V3(); this.line = {}; this.amp = 1; this.arch = 1; this.pose = { roll: (j) => this.bank * (1 - j / NODES * 0.7), flap: this.flap, fold: this.fold, lag: this.lag, turn: 0, nod: 0, gape: 0, t: 0 }; }
+  /* struck, and nothing lost by it: a small shudder from there (`smart`) */
+  flinch() { const e = this.f.lv, P = e.body.p; let j = 5, b = 1e9; _d.set(e.hx, e.hy, e.hz); for (let i = 0; i < NODES; i++) { const d = P[i].distanceToSquared(_d); if (d < b) { b = d; j = i; } } const k = P[Math.max(0, j - 1)], n = P[Math.min(NODES - 1, j + 1)]; smart(e, (e.hx - P[j].x) * (n.z - k.z) - (e.hz - P[j].z) * (n.x - k.x) >= 0 ? 1 : -1, j, 0.3); }
   head(o) { return o.copy(this.f.lv.body.head); }
   hand(s, o) { return o.copy(this.f.lv.body.heart); }
   update(dt) {
     const f = this.f, e = f.lv, B = e.body, t = G.t, dead = f.dead, down = open(f) || (dead && e.landed), P = e.pass, st = dead ? 'dead' : e.state;
-    const K = this.pain = pain(e), w0 = e.wince, big = K > 0 && w0 && w0.big; if (K) this.shake = Math.max(this.shake, K * 0.7);
+    const K = this.pain = pain(e), w0 = e.wince, big = K > 0 && w0 && w0.big;
     /* the chain: where the head has been, with a slow wave down it that grows to the tail; and the tail's own lash */
-    this.amp = damp(this.amp, down ? 0.12 : st === 'dive' && e.did ? 0.25 : st === 'gust' ? 0.7 : 1, 3, dt); this.shake = Math.max(0, this.shake - dt * 5); this.wt = (this.wt || 0) + dt * (0.9 + e.v * 0.24);
+    this.amp = damp(this.amp, down ? 0.12 : st === 'dive' && e.did ? 0.25 : st === 'gust' ? 0.7 : 1, 3, dt); this.wt = (this.wt || 0) + dt * (0.9 + e.v * 0.24);
     this.arch = damp(this.arch, down ? 0.25 : st === 'dive' && e.did ? 0.3 : (st === 'dive' || st === 'gust' || st === 'ball') && !e.did ? 1.25 : 1, 5, dt);
+    const w1 = e.wince, T = w1 || (e.throe && e.throe.on) ? throes(e, down ? 0 : Math.min(e.head.y - under(e.head.x, e.head.y, e.head.z), B.p[8].y - under(B.p[8].x, B.p[8].y, B.p[8].z)) - 1.5, dt) : null;
     const rise = st === 'rise' && !e.did ? sat(e.t / LV.rise.tell) : 0;
+    const line = follow(this.line, e.head, (j, o) => behind(e, j * STEP, o), dt);
     for (let j = 0; j < NODES; j++) {
-      const q = behind(e, j * STEP, B.p[j]), k = j / (NODES - 1); if (j === 0) _c.copy(e.dir); else { _c.subVectors(B.p[j - 1], q); if (_c.lengthSq() > 1e-8) _c.normalize(); } const lx = -_c.z, lz = _c.x, w = this.amp * (0.1 + 0.75 * k * k) * Math.sin(this.wt * 2.2 - j * 0.42) + this.shake * 0.1 * Math.sin(t * 60 + j);
+      const q = B.p[j].copy(line[j]), k = j / (NODES - 1); if (T) { this.was.copy(j ? this.now : q); this.now.copy(q); } if (j === 0) _c.copy(e.dir); else { _c.subVectors(B.p[j - 1], q); if (_c.lengthSq() > 1e-8) _c.normalize(); } const lx = -_c.z, lz = _c.x, w = this.amp * (0.1 + 0.75 * k * k) * Math.sin(this.wt * 2.2 - j * 0.42);
       let b = 0; if (e.bend && P && j > 7) { const m = (j - 7) / 13; b = e.bend * LV.tail.reach * m * m * (1.5 - 0.5 * m); } if (b) { q.x += -P.dz * b; q.z += P.dx * b; q.y = lerp(q.y, P.gy + 1.5, Math.min(1, Math.abs(e.bend) * 1.4) * sat((j - 7) / 4) * (P.D < 0 ? 1 : 0)); }
       q.x += lx * w; q.z += lz * w; q.y += this.amp * 0.22 * k * Math.sin(this.wt * 1.3 - j * 0.3) + rise * 0.12 * Math.sin(t * 34 + j * 1.7);
       /* the neck arches: up from the shoulders, over, and down to a head carried low */
       if (j < 6) q.y += ARCH[j] * this.arch;
-      if (K) fold(e, K, j, q, lx, lz); if (down) q.y += bounce(e, j);
+      if (T) { const dx = j ? this.was.x - this.now.x : e.dir.x, dz = j ? this.was.z - this.now.z : e.dir.z, l = Math.hypot(dx, dz) || 1; q.x -= dz / l * T.l[j]; q.z += dx / l * T.l[j]; q.y += T.h[j]; }   /* across the line it swims, as that was before anything was laid on it */
+    }
+    spine(B.p);
+    if (down || dead) for (let j = 0; j < NODES; j++) {
+      const q = B.p[j]; if (down) q.y += bounce(e, j);
       if (down) q.y = Math.max(q.y, (e.strip ? under(q.x, q.y + 0.6, q.z) : 0) + 0.1 + thick(j * STEP) * 0.8); if (dead) q.y -= f.sink || 0;
     }
     if (st === 'down') layDown(e, under);
     /* it leans into its turns */
-    _a.subVectors(B.p[0], B.p[3]); _b.subVectors(B.p[4], B.p[9]); const bend = (_a.x * _b.z - _a.z * _b.x) / ((Math.hypot(_a.x, _a.z) * Math.hypot(_b.x, _b.z)) || 1); let bank = clamp(bend * 0.9, -0.6, 0.6); if (down) bank = 0.16 * (e.fallS || 1); if (st === 'glide' || st === 'gust' || (st === 'tail' && !e.u0)) if (P && P.D < 5) bank = -P.side * 0.12; let br = 3; if (K) { bank = -w0.side * K * (big ? 0.75 + 0.55 * Math.sin((t - w0.at) * 9) : 0.8); br = 11; } if (st === 'down') { const u = t - e.thudT; bank += 0.34 * Math.exp(-2.4 * u) * Math.sin(u * 8) - e.lie.over * 0.95; br = 14; } this.bank = damp(this.bank, bank, br, dt);
+    _a.subVectors(B.p[0], B.p[3]); _b.subVectors(B.p[4], B.p[9]); const bend = (_a.x * _b.z - _a.z * _b.x) / ((Math.hypot(_a.x, _a.z) * Math.hypot(_b.x, _b.z)) || 1); let bank = clamp(bend * 0.9, -0.6, 0.6); if (down) bank = 0.16 * (e.fallS || 1); if (st === 'glide' || st === 'gust' || (st === 'tail' && !e.u0)) if (P && P.D < 5) bank = -P.side * 0.12; let br = 3; if (K) { bank = -w0.side * K * (big ? 0.5 + 0.3 * Math.sin(e.t * 7.5) : 0.7); br = 11; } if (st === 'down') { const u = t - e.thudT; bank += 0.34 * Math.exp(-2.4 * u) * Math.sin(u * 8) - e.lie.over * 0.95; br = 14; } this.bank = damp(this.bank, bank, br, dt);
     /* the skull looks where you are, as far as its neck lets it */
     const tg = !dead && f.ai === 'fight' && !down ? G.player : null; let tu = 0, no = down ? 0.05 + 0.22 * e.lie.lift : 0; if (tg) { const yaw = Math.atan2(-e.dir.x, -e.dir.z), dx = tg.pos.x - e.head.x, dz = tg.pos.z - e.head.z; tu = clamp(angDelta(yaw, Math.atan2(-dx, -dz)), -0.55, 0.55); no = clamp(Math.atan2(tg.pos.y + 1.4 - e.head.y, Math.hypot(dx, dz)), -0.5, 0.3); if (st === 'dive' && e.did) { tu *= 0.2; no *= 0.3; } } this.turn = damp(this.turn, tu, 4, dt); this.nod = damp(this.nod, no, 4, dt);
     const tell = (st === 'dive' && !e.did) || (st === 'ball' && !e.did) || (st === 'stoop' && !e.did) || st === 'call' || (st === 'gust' && !e.blow && e.t < 1.2); const ga = e.ga, jaw = ga && ga.k === 'bite' ? (ga.t < ga.tell ? 0.9 * smooth(0, ga.tell * 0.7, ga.t) : ga.t < ga.tell + ga.swing * 0.72 ? 0.95 : ga.out === 'miss' && ga.t > ga.tell + ga.swing + 0.3 ? 0.45 : 0.02) : ga ? 0.6 : 0; this.gape = damp(this.gape, dead ? 0.42 : big ? 0.95 : K ? 0.75 : st === 'down' && ga ? jaw : st === 'dive' ? (P && P.sting && !e.did ? 0.95 : 0.55) : tell ? 0.5 : e.blow ? 0.6 : down ? 0.18 + 0.1 * Math.sin(t * 3) : 0.02 + 0.02 * Math.sin(t * 1.3), ga || K ? 20 : 6, dt);
@@ -423,7 +455,7 @@ class Swim {
       if (come) { fl = (st === 'dive' ? -0.36 : near ? -0.34 : 0.3) + 0.1 * Math.sin(this.wt * 1.7 - r * 0.7); fo = 0.05; }
       if ((st === 'dive' && P.D > -1) || (st === 'stoop' && e.did)) { fo = 0.78; fl = 0.12; k = 7; } if ((st === 'near' || st === 'run' || st === 'rush' || st === 'chase' || st === 'round') && e.v > 13) { fo = 0.3; fl = 0.16 + 0.3 * Math.sin(this.wt * 1.1 - r * 0.7); } if (P && P.sting && (st === 'near' || (st === 'dive' && !e.did))) { fo = -0.15; fl = 0.6 + 0.16 * Math.sin(t * 22 - r); k = 10; } if ((st === 'gust' || st === 'ball') && !e.did) { fl = 0.85; fo = -0.25; k = 5; } if (e.blow) { fl = -0.1 + 0.55 * Math.sin(t * 9 - r * 0.5); fo = -0.3; k = 12; } if (e.shrugT) { fo = 0.85; fl = 0.3; k = 9; } if (e.shrugged && t - e.shrugged < 0.5) { fo = -0.3; fl = -0.3; k = 16; }
       if (down) { fl = (i < 3) === ((e.fallS || 1) > 0) ? 0.5 + 0.05 * Math.sin(t * 2 + r) : -0.2; fo = 0.25; k = 5; } if (rise) { fo = 0.7 * rise; fl = 0.4; } if (down && ga && ga.k === 'roll') { if (sd === ga.at) { fl = ga.t < ga.tell ? 0.95 : -0.42; k = ga.t < ga.tell ? 7 : 20; } else { fl = ga.t < ga.tell ? -0.1 : 0.7; } } if (down && t - e.thudT < 0.5) { fl = t - e.thudT < 0.14 ? 0.95 : -0.25; k = 22; }
-      if (K) { if (sd === w0.side) { fl = 0.15 + 0.75 * Math.sin(t * 27 - r * 1.3) * K; fo = 0.3; k = 30; } else if (big) { const c = Math.sin((t - w0.at) * 7.4 - r * 0.4); fl = 0.25 + 0.75 * c; fo = c > 0 ? 0.05 : 0.5; k = 14; } }
+      if (K) { if (sd === w0.side) { fl = 0.15 + 0.75 * Math.sin(t * 27 - r * 1.3) * K; fo = 0.3; k = 30; } else if (big) { const c = Math.sin(e.t * 7.4 - r * 0.4); fl = 0.25 + 0.75 * c; fo = c > 0 ? 0.05 : 0.5; k = 14; } }
       if (e.sail[i] <= 0 && !(K && sd === w0.side)) { fl = (down ? -0.1 : -0.55) + 0.12 * Math.sin(this.wt * 2.4 - r); fo = 0.55; }
       const o = this.flap[i]; this.flap[i] = damp(o, fl, k, dt); this.fold[i] = damp(this.fold[i], fo, k, dt); this.lag[i] = damp(this.lag[i], clamp((o - this.flap[i]) / Math.max(dt, 1e-3) * 0.1, -0.5, 0.5) + (down ? 0.05 : 0.12), 8, dt);
       e.torn[i] = damp(e.torn[i], e.sail[i] <= 0 ? 1 : 0, K && w0.i === i ? 1.5 : 3.5, dt); B.u.torn.value[i] = e.torn[i] > 0.96 ? 1 : e.torn[i]; B.u.sore.value[i] = e.sail[i] > 0 ? 1 - e.sail[i] / LV.sail : 0;
@@ -499,7 +531,7 @@ export function attachLeviathan(f) {
   const hurt = f.onHurt.bind(f); let last = f.hp; f.onHurt = (from, def, kx, kz) => {
     const lost = Math.max(0, last - f.hp), m = f.mode, k = e.partT === G.t ? e.part : open(f) ? 'open' : 'bone'; hurt(from, def, kx, kz); f.act = null; f.mode = m === 'hurt' ? 'move' : m; f.vel.set(0, 0, 0); f.post = 0; body.u.hit.value.set(e.hx, e.hy, e.hz); last = f.hp;
     if (f.ai !== 'fight') f.aggro(true);
-    if (k[0] === 's') { const i = +k.slice(4); e.sail[i] -= lost / (1 - LV.web); if (e.sail[i] <= 0) { e.sail[i] = 0; cry('lv_tear', body.sailMid[i], 1); e.wince = { at: G.t, side: i < 3 ? 1 : -1, i, at_: 3 + (i % 3) * 3, big: false }; if (6 - sails(e) < 2 * (e.falls + 1)) { cry('lv_wince', body.head, 1); G.cam?.shake(0.12); } G.fx?.burst(body.sailMid[i], COLD, 26, 5, 0.09); G.hitstop = Math.max(G.hitstop, 0.1); e.shrugT = 0; e.inPass = 0; } else cry('lv_web', body.sailMid[i], 1); } else if (k === 'open' || k === 'gape') cry('lv_heart', _a.set(e.hx, e.hy, e.hz), 1);
+    if (k[0] === 's') { const i = +k.slice(4); e.sail[i] -= lost / (1 - LV.web); if (e.sail[i] <= 0) { e.sail[i] = 0; cry('lv_tear', body.sailMid[i], 1); smart(e, i < 3 ? 1 : -1, 3 + (i % 3) * 3, 1, { i }); if (6 - sails(e) < 2 * (e.falls + 1)) { cry('lv_wince', body.head, 1); G.cam?.shake(0.12); } G.fx?.burst(body.sailMid[i], COLD, 26, 5, 0.09); G.hitstop = Math.max(G.hitstop, 0.1); e.shrugT = 0; e.inPass = 0; } else cry('lv_web', body.sailMid[i], 1); } else if (k === 'open' || k === 'gape') cry('lv_heart', _a.set(e.hx, e.hy, e.hz), 1);
     if ((def.shot || def.spell || def.word || from && from.pos && from.pos.distanceTo(body.p[4]) > 13) && !open(f) && !busy(e) && !gaping(f)) e.sting += lost;
     if (!def.shot && !open(f) && e.state !== 'rise' && !e.shrugT && ++e.inPass >= LV.glide.hits) { e.shrugT = G.t; cry('lv_coil', body.p[4], 1); }
   };
@@ -521,14 +553,17 @@ const known = new Int8Array(N), cost = new Float32Array(N), from = new Int32Arra
 /* what stands in the hall can change (the bridge that is let down): asked afresh when it wakes */
 function forget() { known.fill(0); }
 function clear(x, y, z, r) { return !Zones.gate.blocked(x, y, z, r); }
+/* room for a body this wide: what is built is asked at a girth, but the hall's own walls are ground that stands higher and are asked for only at a point, so they are felt for on every side */
+const ROUND = [[1, 0], [0.7, 0.7], [0, 1], [-0.7, 0.7], [-1, 0], [-0.7, -0.7], [0, -1], [0.7, -0.7]];
+function roomy(x, y, z, r) { if (!clear(x, y, z, r)) return false; const Z = Zones.gate; for (const [a, b] of ROUND) if (y < Z.groundAt(x + a * r, z + b * r, y + 0.2) - 0.02) return false; return true; }
 const at = (i, j, k) => i + NX * (j + NY * k), xOf = (n) => X0 + (n % NX) * C, yOf = (n) => Y0 + (Math.floor(n / NX) % NY) * C, zOf = (n) => Z0 + Math.floor(n / (NX * NY)) * C;
 /* a cube is open if a body as thick as its ribs could be anywhere up or down the middle of it: no floor is thinner than the gaps */
-function openAt(n) { let v = known[n]; if (!v) { const x = xOf(n), y = yOf(n), z = zOf(n); v = 1; for (const d of [-2, -1.2, -0.4, 0.4, 1.2, 2]) if (!clear(x, y + d, z, 1.4)) { v = -1; break; } known[n] = v; } return v > 0; }
-function straight(a, b, r = 1) { const l = a.distanceTo(b), n = Math.max(1, Math.ceil(l / 0.7)); for (let i = 1; i <= n; i++) { const u = i / n; if (!clear(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, a.z + (b.z - a.z) * u, r)) return false; } return true; }
+function openAt(n) { let v = known[n]; if (!v) { const x = xOf(n), y = yOf(n), z = zOf(n); v = 1; for (const d of [-2, -1.2, -0.4, 0.4, 1.2, 2]) if (!roomy(x, y + d, z, 1.4)) { v = -1; break; } known[n] = v; } return v > 0; }
+function straight(a, b, r = 1) { const l = a.distanceTo(b), n = Math.max(1, Math.ceil(l / 0.7)); for (let i = 1; i <= n; i++) { const u = i / n; if (!roomy(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, a.z + (b.z - a.z) * u, r)) return false; } return true; }
 /* the open cube nearest a point, or -1 */
-function near(p) {
-  const i = Math.round((p.x - X0) / C), j = Math.round((p.y - Y0) / C), k = Math.round((p.z - Z0) / C); let best = -1, bd = 1e9;
-  for (let r = 0; r <= 3 && best < 0; r++) for (let c = Math.max(0, k - r); c <= Math.min(NZ - 1, k + r); c++) for (let b = Math.max(0, j - r); b <= Math.min(NY - 1, j + r); b++) for (let a = Math.max(0, i - r); a <= Math.min(NX - 1, i + r); a++) {
+function near(p, far = 3) {
+  const i = clamp(Math.round((p.x - X0) / C), 0, NX - 1), j = clamp(Math.round((p.y - Y0) / C), 0, NY - 1), k = clamp(Math.round((p.z - Z0) / C), 0, NZ - 1); let best = -1, bd = 1e9;
+  for (let r = 0; r <= far && best < 0; r++) for (let c = Math.max(0, k - r); c <= Math.min(NZ - 1, k + r); c++) for (let b = Math.max(0, j - r); b <= Math.min(NY - 1, j + r); b++) for (let a = Math.max(0, i - r); a <= Math.min(NX - 1, i + r); a++) {
     if (Math.max(Math.abs(a - i), Math.abs(b - j), Math.abs(c - k)) !== r) continue; const n = at(a, b, c), d = (xOf(n) - p.x) ** 2 + (yOf(n) - p.y) ** 2 + (zOf(n) - p.z) ** 2; if (d < bd && openAt(n)) { bd = d; best = n; }
   }
   return best;

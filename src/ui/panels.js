@@ -524,6 +524,7 @@ function mapSpread() {
     for (const r of G.rest ? G.rest.marks(page) : []) { const mk = add(h('div', 'pn-mark pn-rest pn-rest-' + r.kind), h('b'), h('span', null, r.name)); mk.dataset.rest = r.id; mk.firstChild.innerHTML = REST_SIGN[r.kind] || ''; place(mk, r.x, r.z); add(marks, mk); named.push([mk]); }
     { const o = G.ride && G.ride.onMap(page); if (o) { const mk = add(h('div', 'pn-mark pn-rest pn-rest-horse'), h('b'), h('span', null, o.name)); mk.firstChild.innerHTML = REST_SIGN.horse; place(mk, o.x, o.z); add(marks, mk); named.push([mk]); } }   /* where your horse stands (game/ride.js; Session 3578) */
     { const o = G.askway && G.askway.asked(page); if (o) { const mk = add(h('div', 'pn-mark'), h('b', null, '✦'), h('span', null, o.name)); mk.dataset.asked = '1'; place(mk, o.x, o.z); add(marks, mk); named.push([mk]); } }   /* the place you asked the way to (game/askway.js; Session 3787) */
+    for (const o of G.sitters ? G.sitters.marks(page) : []) { const mk = add(h('div', 'pn-mark'), h('b', null, '✦'), h('span', null, o.name)); mk.dataset.told = '1'; place(mk, o.x, o.z); add(marks, mk); named.push([mk]); }   /* an old stone somebody has told you of (game/sitters.js; Session 3830) */
     if (aim && regionOf(aim.zone) === page) { const rm = aim.zone === page ? null : roomOf(page, aim.zone), mk = add(h('div', 'pn-mark is-hot pn-jaim'), h('b', null, '✦'), h('span', null, aim.name)); place(mk, rm ? rm[0] : aim.x, rm ? rm[1] : aim.z); add(marks, mk); }
     tick();
     const p = G.player;

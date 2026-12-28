@@ -865,12 +865,14 @@ export function shape(spec, Q) {
     if (Q.folds) lys = lys.concat([0.545, 0.53, 0.5, 0.485]).sort((a, b) => b - a);
     const lcrease = (y) => (Q.folds ? 0.035 * Math.sin((y - 0.515) * 230) * gs(y - 0.515, 0.03) + 0.03 * Math.sin(y * 200) * gs(y - bt - 0.03, 0.02) : 0);
     const sole = mul(boots, 0.42), grv = s.greaves ? C(s.greaves) : null, grt = s.greaves ? C(s.greavesTrim || s.greaves) : null;
+    const bootsOn = boots;
     for (const [S, sx] of [['R', 1], ['L', -1]]) {
+      const sock = s.oneBoot && s.oneBoot !== S /* one boot on: the other foot is in its sock (Hodge's: world/hodge.js; Session 3830) */, boots = sock ? C(s.sock || 0x8c8068) : bootsOn;
       M.tag = null;
       const leg = (y, c, sn, grow = 0) => { const t = LK(y), kk = lerp(kl, 1, sm(0.3, 0.12, y)), f = 1 + (y > bt ? lcrease(y) : 0); return [sx * (lx + t[4] + c * (t[1] * kk * f + grow)), y, t[5] + sn * ((sn < 0 ? t[2] : t[3]) * kk * f + grow)]; };
       if (!W.hidesLegs) M.loft(lys, seg, (y, c, sn, j) => { const p = leg(y, sx * c, sn, lo && j > 4 ? 0.008 : s.child && s.skirt === 'long' && y > 0.42 ? -0.024 : 0.002); /* (under a girl's skirt the leg is kept well inside it) */ return { p, c: ragLeg && y < RL + 0.001 ? worn(skin, p, 0.04) : lo && j > 4 ? worn(boots, p, 0.08) : mul(worn(s.skirt === 'tunic' && y > (s.child ? 0.655 : s.coat !== undefined ? 0.61 : 0.765) ? mul(coat, 0.8) : trous, p, 0.09), 1 - 0.3 * Math.abs(lcrease(y)) / 0.035), w: wLeg(S, y) }; }, { capA: true });
       /* the boot's leg */
-      const by = [bt - 0.036, bt - 0.032, bt + 0.012, bt + 0.014, bt - 0.03].concat(LK.span(Math.min(sub, 1), 0.095, bt - 0.05).reverse()), bo = [0.008, 0.016, 0.015, 0.007, 0.007];
+      const by = [bt - 0.036, bt - 0.032, bt + 0.012, bt + 0.014, bt - 0.03].concat(LK.span(Math.min(sub, 1), 0.095, bt - 0.05).reverse()), bo = sock ? [0.002, 0.006, 0.006, 0.002, 0.003] : [0.008, 0.016, 0.015, 0.007, 0.007];
       const wr = (y) => (Q.folds ? 0.05 * Math.sin(y * 190) * gs(y - 0.17, 0.035) : 0);
       if (ragLeg && !lo && !W.hidesLegs) {
         /* a torn trouser's end, loose on the shin; and the foot bound in strips of cloth to over the ankle */
@@ -894,7 +896,7 @@ export function shape(spec, Q) {
         const t = FK(z), q = sect(c, sn, t[1], (t[2] - y0) / 2, (t[2] - y0) / 2, 2.7), p = [sx * (lx + t[3] + c * 0 + sx * q[0] * 1), (t[2] + y0) / 2 - q[1], z];
         return { p, c: mul(worn(boots, p, 0.08), 1 - 0.18 * sm(0.04, 0.016, p[1])), w: wFoot(z) };
       }, { capA: true, capB: true });
-      if (!lo) M.loft(fz, fn, (z, c, sn, j) => {
+      if (!lo && !sock) M.loft(fz, fn, (z, c, sn, j) => {
         const t = FK(z), heel = z > 0.02 ? 0 : 0.004, q = sect(c, sn, t[1] + 0.004, (y0 + 0.004 - heel) / 2, (y0 + 0.004 - heel) / 2, 3.2);
         return { p: [sx * (lx + t[3]) + q[0], (y0 + 0.004 + heel) / 2 - q[1], z * 1.02], c: sole, w: wFoot(z) };
       }, { capA: true, capB: true });

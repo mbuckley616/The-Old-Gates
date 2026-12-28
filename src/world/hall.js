@@ -7,7 +7,7 @@ import { Mesher, SURF } from './kit.js';
 import { glowMesher, glowMesh, GLOW } from './glow.js';   /* the gate's own light, wind's white (Session 3514) */
 import { U } from '../render/shared.js';
 import { HALL } from './layout.js';
-import { buildOldGate, gateRoof, wallHoles, FLOOR_HOLES, minus, noTomb, inHall, OLDGATE } from './oldgate.js';
+import { buildOldGate, gateRoof, wallHoles, FLOOR_HOLES, minus, noTomb, inHall } from './oldgate.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _n = new THREE.Vector3();
 
@@ -21,12 +21,12 @@ export function buildHall(scene) {
   /* (the nave's own is `naveRoof` in world/oldgate.js since Session 3446, which gives the zone its ground and its roof:
      the nave is the spine of a larger place now, and the rooms off it are cut from the same rock) */
   Z.roof = gateRoof;
-  const HOLES = { [-1]: wallHoles(-1), 1: wallHoles(1) }, FALL = OLDGATE.fall;
+  const HOLES = { [-1]: wallHoles(-1), 1: wallHoles(1) };
   // a face whose lit side looks toward the point p, whatever order its corners came in
-  const GW = glowMesher(3515); let T = M;   /* (GW: the gate's writing, lit, in a mesh of its own: world/glow.js; T: which of the two a face is drawn into) */
+  const GW = glowMesher(3515);   /* (GW: the gate's writing, lit, in a mesh of its own: world/glow.js) */
   const Q = (a, b, c, d, p, ka = 1, kb = 1, kc = 1, kd = 1) => {
     _n.subVectors(_a.fromArray(b), _b.fromArray(a)).cross(_a.fromArray(d).sub(_b));
-    if (_n.dot(_a.fromArray(p).sub(_b)) < 0) T.quad(a, d, c, b, ka, kd, kc, kb); else T.quad(a, b, c, d, ka, kb, kc, kd);
+    if (_n.dot(_a.fromArray(p).sub(_b)) < 0) M.quad(a, d, c, b, ka, kd, kc, kb); else M.quad(a, b, c, d, ka, kb, kc, kd);
   };
   const mid = [0, 8, -L / 2];
   const arena = (z) => z < -198 && z > -236;
@@ -34,6 +34,10 @@ export function buildHall(scene) {
   for (let i = 0; i * BAY < L; i++) {
     const z0 = -i * BAY, z1 = Math.max(-L, z0 - BAY), zm = (z0 + z1) / 2, here = [0, 8, zm];
     if (inHall(i)) continue;   /* the great hall is here, and is world/oldgate.js's to draw */
+    if (i < 4) {   /* and the passage in is a bore through the rock now (`PASS`, world/oldgate.js), cut by world/gatepass.js; its two fires stand where they stood (Session 3831) */
+      if (i === 2) for (const sx of [-1, 1]) { const bx = sx * (PX - 2.4); M.ink(0x2c2a30, SURF.slab, 0.1).drum(bx, 0, z0, 0.3, 0.2, 1.15, 6, false).drum(bx, 1.15, z0, 0.36, 0.56, 0.36, 8, false); M.ink(0xff8a30, SURF.ember, 0).drum(bx, 1.5, z0, 0.5, 0.5, 0.02, 8, true); out.fires.push({ x: bx, y: 1.7, z: z0, r: 0.9, amber: true, zone: 'gate' }); Z.circle(bx, z0, 0.55, -1, 1.6); }
+      continue;
+    }
     M.ink(i % 2 ? 0x3d3b44 : 0x35333b, SURF.slab, 0.08);
     /* the floor, less where it has fallen and where a stair comes up through it; the side walls, less the ways off the
        nave and the arcades of the galleries (world/oldgate.js) */
@@ -62,7 +66,6 @@ export function buildHall(scene) {
     for (const sx of [-1, 1]) {
       const x = sx * PX;
       M.ink(0x45434c, SURF.slab, 0.08).box(x, PH / 2, z0, 1.1, PH / 2, 1.1, 0, 0.6).box(x, 0.35, z0, 1.45, 0.35, 1.45, 0, 0.8).box(x, PH - 0.4, z0, 1.5, 0.4, 1.5, 0, 0.8);
-      GW.glow(1, true, 0, 0.16).box(x, 2.25, z0, 1.13, 0.26, 1.13, 0, 1);
       Z.box(x, z0, 1.45, 1.45, 0);
       if (i % 2 === 0) {
         const bx = sx * (PX - 2.4);
@@ -72,26 +75,13 @@ export function buildHall(scene) {
       } else if (!noTomb(i, sx)) {
         const tx = sx * 11.2;
         M.ink(0x3c3a42, SURF.slab, 0.1).box(tx, 0.45, z0 - 7, 0.95, 0.45, 2.1, 0, 0.7).box(tx, 0.98, z0 - 7, 1.05, 0.08, 2.2, 0, 0.9);
-        GW.glow(1, true, 0, 0.16).box(tx - sx * 0.96, 0.5, z0 - 7, 0.01, 0.16, 1.6, 0, 1);
         Z.box(tx, z0 - 7, 1.05, 2.2, 0, -1, 1.1);
       }
     }
   }
-  // the line of script down the floor, from the door to the ring
-  T = GW.glow(1, true, 0, 0.16);
-  for (let z = -8; z > HALL.sigilZ + 6; z -= 12) for (const [a0, a1, b0, b1] of minus(-0.3, 0.3, z - 12, z, [[-1, 1, FALL.z0, FALL.z1]])) Q([a0, 0.025, b0], [a0, 0.025, b1], [a1, 0.025, b1], [a1, 0.025, b0], [0, 5, z]);
-  T = M;
-  // the door wall, and the slit of day in it
+  // the end wall (what is written on it, and on the floor before it, is world/gatepass.js's: Session 3831)
   M.ink(0x2e2c34, SURF.slab, 0.1);
-  Q([-W, 0, 0], [-2, 0, 0], [-2, WH, 0], [-W, WH, 0], mid, 0.8, 0.8, 0.3, 0.3); Q([2, 0, 0], [W, 0, 0], [W, WH, 0], [2, WH, 0], mid, 0.8, 0.8, 0.3, 0.3);
-  Q([-2, 24, 0], [2, 24, 0], [2, WH, 0], [-2, WH, 0], mid, 0.5, 0.5, 0.3, 0.3); Q([-PX, WH, 0], [PX, WH, 0], [0, RIDGE, 0], [0, RIDGE, 0], mid, 0.3, 0.3, 0.2, 0.2);
-  M.ink(0x3a3020, SURF.window, 0); Q([-2, 0, 0.4], [2, 0, 0.4], [2, 24, 0.4], [-2, 24, 0.4], mid);
-  M.ink(0x2e2c34, SURF.slab, 0.1); Q([-2, 0, 0], [-2, 0, 0.4], [-2, 24, 0.4], [-2, 24, 0], [0, 8, 0.2], 0.7, 0.7, 0.4, 0.4); Q([2, 0, 0], [2, 0, 0.4], [2, 24, 0.4], [2, 24, 0], [0, 8, 0.2], 0.7, 0.7, 0.4, 0.4);
-  // the end wall: the same hand as the floor, a hundred times the size
   Q([-W, 0, -L], [W, 0, -L], [W, WH, -L], [-W, WH, -L], mid, 0.8, 0.8, 0.3, 0.3); Q([-PX, WH, -L], [PX, WH, -L], [0, RIDGE, -L], [0, RIDGE, -L], mid, 0.3, 0.3, 0.2, 0.2);
-  T = GW.glow(1, true, 0, 0.16);
-  for (let k = 0; k < 5; k++) { const x0 = -6.5 + k * 2.8; Q([x0, 2.5, -L + 0.08], [x0 + 1.9, 2.5, -L + 0.08], [x0 + 1.9, 19 - Math.abs(k - 2) * 3.2, -L + 0.08], [x0, 19 - Math.abs(k - 2) * 3.2, -L + 0.08], mid); }
-  T = M;
   /* (the side walls are the rock's own since Session 3446: the zone's ground stands 80 m high wherever no room is) */
   Z.box(0, 0.5, W + 1, 0.5, 0); Z.box(0, -L - 0.5, W + 1, 0.5, 0);
 
