@@ -48,6 +48,7 @@ import { LOOKOUT } from '../world/lookout.js';   /* the hunters' lookout (Sessio
 import { standAt as RING_AT } from '../world/circle.js';   /* the Standing Stones (Session 3483), on a line of its own */
 import { RIDE, standings } from '../world/greatwood.js';   /* the ride through the great trees (Session 3426), on a line of its own */
 standings(() => Object.values(JUMPS).filter((j) => j.zone === 'deepwood' && j.at).map((j) => j.keep || j.at));   /* the great trees keep off every Deepwood jump-in: a new one needs no line here */
+import { gateGives } from './gatecast.js';
 import { gateCastJumps } from './gatecastjumps.js';   /* what a great gate gives to cast (Session 3912), on a line of its own */
 import { saveJumps } from './savejumps.js';   /* the saves' page and the challenge (Session 3598), on a line of its own */
 import { stoneJumps } from '../world/oldstones-jumps.js';   /* the old stones (Session 3826), on a line of its own */
@@ -55,12 +56,14 @@ import { actJumps } from './actjumps.js';   /* the first act joined, end to end 
 import { anew } from './act-one.js';
 import { sealJumps } from './sealjumps.js';   /* the seal at the end of a great gate (Session 3913), on a line of its own */
 import { climbLook } from './climblook.js';   /* four things to climb, side by side (Session 3905) */
-import { aimJumps, weakJumps } from './aimjumps.js';   /* a staff and a wand aimed (Session 3896), on a line of its own */
+import { aimJumps, headJumps, weakJumps } from './aimjumps.js';   /* a staff and a wand aimed (Session 3896), on a line of its own */
 import { lockJumps } from './lockjumps.js';   /* the lock moved from one to the next (Session 3857), on a line of its own */
 import { gradeJumps } from './grades.js';   /* enemies by grade (Session 3852), on a line of its own */
 import { sitterJumps } from './sitterjumps.js';   /* the four by the old stones (Session 3830), on a line of its own */
 import { wickJumps } from './wickjumps.js';   /* Hearthwick's people (Session 3901), on a line of its own */
+import { voiceJumps } from './voicejump.js';   /* the recorded voices (Session 3935), on a line of its own */
 import { roadJumps } from './roadjumps.js';   /* the small things on the long roads (Session 3870) */
+import { metalJumps } from './metaljumps.js';   /* the ladder of metals (Session 3950) */
 import { treasureJumps } from './treasurejumps.js';   /* the eight treasures (Session 3859) */
 import { shipJumps } from './shipjumps.js';   /* a ship to steer (Session 3698), on a line of its own */
 import { burnedJumps } from './burnedjumps.js';   /* the burned village (Session 3687), on a line of its own */
@@ -403,6 +406,7 @@ export const JUMPS = {
     at: GEAR_AT, bare: true, setup() { blooded(); S.c.glide = true; for (const id of CLOAK_IDS) give(id, 1, true); give('ember', 3, true); } },
 
   ...roadJumps({ blooded, seasoned, runner, leaper, facing, findDay, S, G, setFlag }),   /* eleven small things on the long roads (Session 3870): written in game/roadjumps.js */
+  ...metalJumps({ blooded, at: GEAR_AT }),
   ...treasureJumps({ blooded, at: GEAR_AT, smith: before('bram') }),   /* the eight treasures, laid out (Session 3859): written in game/treasurejumps.js */
 
   torch: { name: 'The nave by torchlight', what: 'Inside the North Door with Bram’s sword in one hand and a torch in the other. The torch lights what is near and guards nothing: the guard is the sword’s. Barnaby sells them.', zone: 'gate',
@@ -674,10 +678,10 @@ export const JUMPS = {
   bear: { name: 'A bear at the wood’s edge', what: 'A great dark bear on the grass below the wood north of the village, twenty metres ahead and not yet looking: two metres at the hump, over three when it stands. Walk at it. It rears and roars, then charges, and the charge ends in a leap: roll as it comes down, or it bears you to the ground and bites; close in it swipes with one paw and the other, bites after a blocked swipe, and rears to slam the ground. Stand in its face and only swing, and it rears to its full height with its paws spread and a roar, then comes down on you: back away or roll aside, or you are thrown and lie winded. Below half health it roars again, quickens, and charges twice. Two of its kind walk the vale’s far woods.', hour: 16,
     say: 'Walk at the bear. Roll as its leap comes down.',
     at: facing(SITES.bear.x + 15, SITES.bear.z + 14, SITES.bear.x, SITES.bear.z), setup() { blooded(); setFlag('bear'); } },
-  /* a staff's darts paid for in stamina, and the healing spell out of a pool that comes back slowly (Sessions 3897 and 3927) */
-  'staff-heal': { name: 'A bear, a staff and the healing spell', what: 'A bear on the grass, twenty metres ahead and not yet looking. You wear heavy armour, hold a staff and know Slán, the spell that heals. Tap attack for darts: they cost stamina now, and no magicka. Hold it for a stronger cast, which costs magicka. Let the bear hit you, then heal with F: a heal takes more than half your magicka, and after two you wait about eight seconds for each.', hour: 16,
-    say: 'Tap attack for darts, hold it for a stronger cast. Heal with F. Watch the bars.',
-    at: facing(SITES.bear.x + 15, SITES.bear.z + 14, SITES.bear.x, SITES.bear.z), setup() { blooded(); setFlag('bear'); carry('iron_staff', 'crown_mail', 'kettle_hat', 'iron_gauntlets', 'iron_greaves'); S.c.skills.arcana = [40, 0]; S.c.spell = 'slan'; } },
+  /* what a staff makes of healing, now that the old healing word has gone and the spring is in its place (Sessions 3897, 3927 and 3933) */
+  'staff-heal': { name: 'A bear, a staff and The Spring', what: 'A bear on the grass, twenty metres ahead and not yet looking. You wear heavy armour, hold a staff and know The Spring, the pool that heals. Tap attack for darts: they cost stamina. Hold it for a stronger cast, which costs magicka. Let the bear hit you, then press F and hold the ground you stand on. The bear is healed too if it stands in it.', hour: 16,
+    say: 'Let the bear hit you, then press F and stay in the water.',
+    at: facing(SITES.bear.x + 15, SITES.bear.z + 14, SITES.bear.x, SITES.bear.z), setup() { blooded(); setFlag('bear'); carry('iron_staff', 'crown_mail', 'kettle_hat', 'iron_gauntlets', 'iron_greaves'); S.c.skills.arcana = [40, 0]; gateGives('uisce'); } },
   /* the bear in the world (world/wild.js; Session 3434): the high wood's, at rest at the second clearing of its round, sixty metres off */
   'bear-wild': { name: 'A bear in the high wood', what: 'The high wood in the far north-west of the valley, morning. Sixty metres ahead a bear is at rest in a clearing on the round it walks. It does not come for you. Walk toward it: at about thirty-five metres it stops, turns and growls; at twenty it rears and roars. Back off then and it only watches. Stay near, come inside ten metres or strike it, and it charges. Kill it and the wood is empty for two to four days. A second bear keeps the low wood in the south-west.', hour: 8.5,
     at: facing(BEARS[0].from[0], BEARS[0].from[1], BEARS[0].route[1][0], BEARS[0].route[1][1]), setup() { blooded(); } },
@@ -937,6 +941,7 @@ export const JUMPS = {
     at: [-190 - 7, 150.9 - 0.9, Math.PI / 2 + Math.PI], setup() { blooded(); setFlag('dead-show'); } },
   'dead-fight': { name: 'The dead: three to fight', what: 'The west road on a clear morning, with a sword and a shield. Three of the dead kneel on the road twelve metres ahead, one of each kind: a soldier of the gates, one from a grave and a burnt one. They rise as you come near. Watch how they get up, how they carry their heads and how they walk.', hour: 8.5,
     at: [-190 - 12, 150.9 - 0.9, Math.PI / 2 + Math.PI], setup() { blooded(); carry('round_shield'); setFlag('dead-fight'); } },
+  ...voiceJumps({ blooded, carry }),   /* you, an outlaw, a wolf and one of the dead, heard (Session 3935): written in game/voicejump.js */
   /* the two ways the dead fight (Session 3643; actors/deadways.js), one of each alone */
   'dead-shield': { name: 'The dead: a shield soldier', what: 'The west road on a clear morning, with a sword and a shield, and a bow and arrows in your pack. One of the gates’ soldiers kneels on the road eight metres ahead, and comes on behind its shield. A plain blow from the front is turned. Run round it, turn its own blow aside, or hold a heavy blow to break its guard; an arrow shot at the shield stays in it.', hour: 8.5,
     at: [-190 - 8, 150.9, Math.PI / 2 + Math.PI], setup() { blooded(); carry('round_shield'); give('hunting_bow', 1, true); give('arrow', 20, true); setFlag('dead-shield'); } },
@@ -1109,7 +1114,7 @@ export const JUMPS = {
   'warden-wind': { quest: true, name: 'The Warden’s wind', what: 'The three things the wind does for him, one after another and slowly, at nobody; and then he fights.', zone: 'gate',
     say: 'Stand and watch: he slips aside, crosses the floor, and leaps. Then he comes for you. Walk up to him to begin sooner.',
     at: [0, HALL.wardenZ + 15.5, 0], setup() { JUMPS.warden.setup(); setFlag('warden_wind'); } },   /* (actors/wardenwind.js; Session 3921) */
-  ring: { quest: true, name: 'The ring’s choice', what: 'The keeper is down. Mend the ring, or open it.', zone: 'gate',
+  ring: { quest: true, name: 'The seal’s choice', what: 'The Warden is down, and the great seal is before you. Hold E to mend it, or F to tear its light out for yourself.', zone: 'gate',
     at: [0, HALL.sigilZ + 7, 0], setup() { keeperDown(); } },
   /* the Old Gate beyond its nave (world/oldgate.js; Session 3446): the three places its way to the Warden turns at */
   'gate-ledge': { name: 'The Old Gate: the first sight', what: 'Where the passage from the North Door comes out: a ledge high in the wall of one vast hall, the two dead of the passage put down. The floor is 46 metres below and the roof 66 above. The old straight way is a broken viaduct ahead. The way now is the stair on the left, down to the floor; then across it, and up the far walls to the bridges. The ring is at the far end, small.', zone: 'gate',
@@ -1171,9 +1176,9 @@ export const JUMPS = {
     at: SECRET_AT.way, setup() { seasoned(); setFlag('been_inside'); S.c.glide = true; S.c.bonus.mp = 40; for (let i = 0; i < 7; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },
   'gate-secret-top': { name: 'The Old Gate: the hidden place', what: 'The place itself, for one who has not the time to find it: a chamber high in the hall’s south wall, behind a crack, 94 metres over the floor. A chest, the gate’s writing cut in the back wall, and behind you, from the sill outside, the whole hall.', zone: 'gate',
     at: SECRET_AT.top, setup() { seasoned(); setFlag('been_inside'); S.c.glide = true; S.c.bonus.mp = 40; for (let i = 0; i < 7; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },
-  sealed: { name: 'The vale, the ring mended', what: 'Outside the North Door after mending the ring. Slán is yours.', hour: 12,
+  sealed: { name: 'The vale, the ring mended', what: 'Outside the North Door after mending the ring. Still Air is yours.', hour: 12,
     at: [SITES.gate.x, SITES.camp.z + 10, Math.PI], setup() { keeperDown(); chooseSigil('seal'); } },
-  torn: { name: 'The vale, the ring opened', what: 'Outside the North Door after opening the ring: the changed light, the dead on the road. Caor is yours.', hour: 12,
+  torn: { name: 'The vale, the ring opened', what: 'Outside the North Door after opening the ring: the changed light, the dead on the road. Still Air is yours, the taken kind.', hour: 12,
     at: [SITES.gate.x, SITES.camp.z + 10, Math.PI], setup() { keeperDown(); chooseSigil('tear'); } },
   /* the charge's bar, where it can be seen to move (Session 3319): the Brand with eight blows left of its sixty, the dead
      on the road to spend them on, and three embers to feed it with */
@@ -1328,6 +1333,7 @@ export const JUMPS = {
   ...actJumps({ before, facing, arrived, seasoned, wake: WAKING, carry, hand, met, grise: GRISE_AT.road, smallGate: RUIN_AT.path }),   /* the first act joined (Session 3700): written in game/actjumps.js */
   ...sealJumps({ keeperDown }),   /* the great gate's seal (Session 3913): written in game/sealjumps.js */
   ...climbLook({ arrived, carry, hand }),   /* how a body climbs (Session 3905): written in game/climblook.js */
+  ...headJumps({ facing, arrived, carry, hand }),   /* a shot in the head (Session 3956): there too */
   ...weakJumps({ facing, arrived, carry, hand }),   /* the right weapon for each enemy (Session 3928): written there too */
   ...aimJumps({ facing, arrived, carry, hand }),   /* a staff and a wand aimed (Session 3896): written in game/aimjumps.js */
   ...lockJumps({ facing, arrived, carry, hand }),   /* the lock moved (Session 3857): written in game/lockjumps.js */

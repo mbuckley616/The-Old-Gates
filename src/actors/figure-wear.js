@@ -39,7 +39,7 @@ export function wearing(M, s, Q, K, body) {
   const { trunk, k, sh, ax, defs } = body, wo = body.wo || 0;   /* (wo: a woman's build, fuller at the hip) */
   const bk = lerp(1, k, 0.8);   /* how much of a body's bulk what lies on the shoulders takes */
   const far = Q.seg <= 6, B = !far && Q.extras >= 1, seg = Q.seg;
-  const tunic = C(s.tunic), armour = s.armour !== undefined && s.armour !== null ? C(s.armour) : null, coat = C(s.surcoat || s.armour || s.tunic), trim = C(s.trim), leather = C(s.leather);
+  const tunic = C(s.tunic), armour = s.armour !== undefined && s.armour !== null ? C(s.armour) : null, coat = C(s.surcoat || (s.cuirass && s.under) || s.armour || s.tunic), trim = C(s.trim), leather = C(s.leather);
   const mail = !!s.metal, hide = armour && !mail, cloth = !armour || !!s.surcoat;
   const long = s.skirt === 'long' && !s.float, dark = [0.012, 0.01, 0.008];
   const hk = s.child ? kidSize(s.child) : (s.headScale || 1.14) / 1.14, skull = (y, phi, t = 0) => skullAt(y, phi, t, hk);
@@ -271,7 +271,7 @@ export function wearing(M, s, Q, K, body) {
      'nasal', an iron cone with a brow band and a bar down the nose; 'kettle', an iron dome with a brim all round.
      Over a hood it is made that much larger */
   function helm() {
-    const c = C(s.helmC || 0x5a4028), tr = C(s.helmTrim || s.helmC || 0x5a4028), nu = far ? 8 : 20, H = { head: 1 }, off = s.hood ? 0.027 : 0.012, kind = s.helm, iron = grey(c);
+    const c = C(s.helmC || 0x5a4028), tr = C(s.helmTrim || s.helmC || 0x5a4028), nu = far ? 8 : 20, H = { head: 1 }, off = s.hood ? 0.027 : 0.012, kind = s.helm, iron = grey(c) || !!s.helmPlate;
     const rim = kind === 'cap' ? 1.712 : 1.706, cone = kind === 'nasal', cen = skull(1.705, 0, 0); cen[2] = (skull(1.705, 0)[2] + skull(1.705, Math.PI)[2]) / 2;
     const at = (y, phi, t) => skull(Math.max(1.6, y), phi, t);
     const tj = far ? 3 : 4, ys = far ? [rim - 0.004, rim, rim + 0.016, 1.77, 1.8] : [rim - 0.004, rim - 0.002, rim, rim + 0.014, rim + 0.016, 1.745, 1.77, 1.787, 1.797, 1.8];
@@ -284,6 +284,17 @@ export function wearing(M, s, Q, K, body) {
       return { p: q, c: col, w: H };
     }, { wrap: true, capB: true, inside: cen });
     if (kind === 'kettle') M.grid(nu, far ? 3 : 4, (i, j) => { if (far && j === 2) j = 3; const phi = (i / nu) * Math.PI * 2, p = at(rim + 0.004, phi, off), o = [0, 0.034, 0.036, 0][j] * hk, dy = [0.004, -0.012, -0.016, -0.002][j] * hk, l = Math.hypot(p[0], p[2] - cen[2]) || 1; return { p: [p[0] * (1 + o / l), p[1] + dy + 0.006 * hk, cen[2] + (p[2] - cen[2]) * (1 + o / l)], c: j === 3 ? mul(c, 0.4) : j === 1 ? mul(c, 1.2) : c, w: H }; }, { wrap: true, inside: [0, cen[1] - 0.04, cen[2]] });
+    /* THE METALS' HELMS (Session 3950; OG-019). 'crested': bronze, with cheeks that leave the face and a stiff red crest from the brow to the nape.
+       'great', the steel ones: cheeks that nearly meet and a ridge over the brow; `helmWing` a wing swept back from each temple, `helmHorn` a horn */
+    if (kind === 'crested' || kind === 'great') {
+      const great = kind === 'great', a0 = great ? 0.3 : 0.62, a1 = great ? Math.PI : 1.75, low = great ? 1.592 : 1.612, nc = far ? 4 : 9, cr = (y) => at(y, 0, off);
+      for (const sx of [1, -1]) M.grid(nc, 5, (i, j) => { const u = i / (nc - 1), v = Math.min(j, 3) / 3, phi = sx * lerp(a0 + (great ? 0.03 : 0.14) * v, a1, u), y = lerp(rim - 0.002, lerp(low, great ? 1.628 : 1.662, Math.pow(u, great ? 3 : 1.3)), v), p = skull(Math.max(1.6, y), phi, off + (j === 4 ? -0.006 : 0.0015 + 0.004 * Math.min(1, v * 3)) + (great ? 0.03 * sm(0.45, 0.8, u) * Math.min(1, v * 3) : 0)); return { p: [p[0], y, p[2]], c: mul(c, j === 4 ? 0.3 : i === 0 || j === 3 ? 1.28 : 0.98 - 0.1 * v), w: H }; }, { inside: cen });
+      const comb = (hi, wide, col, y0, y1) => { const n = far ? 6 : 14; M.grid(4, n, (i, j) => { const t = j / (n - 1), a = lerp(y0, y1, t), R = [cen[1] - 0.008, cen[2]], dir = [Math.cos(a), -Math.sin(a)], q = skull(Math.max(1.7, 1.705 + 0.095 * Math.max(0, dir[0])), a > 0 ? 0 : Math.PI, off), rr = dir[0] > 0.35 ? lerp(0.118, 0.105 * hk, dir[0]) : Math.hypot(q[1] - R[0], q[2] - R[1]), o = i === 1 || i === 2 ? hi * Math.sin(Math.PI * lerp(0.16, 0.9, t)) ** 0.6 : -0.012, x = (i < 2 ? 1 : -1) * wide; return { p: [x, R[0] + dir[0] * (rr + o), R[1] + dir[1] * (rr + o)], c: mul(col, i === 1 || i === 2 ? (j % 2 ? 1.25 : 0.95) : 0.7), w: H }; }, { wrap: true, capA: true, capB: true, inside: cen }); };
+      if (s.helmCrest !== undefined) comb(great ? 0.032 : 0.062, great ? 0.0085 : 0.0125, C(s.helmCrest), 1.15, great ? -1.2 : -1.75);
+      if (!far) { const b = cr(1.712); M.box([0, b[1] + 0.004, b[2] - 0.004], [0.052 * hk, 0.006, 0.004], mul(tr, 1.2), H); }
+      /* a wing or a horn from each temple: a blade that bends as it goes up */
+      const fin = s.helmWing !== undefined ? s.helmWing : s.helmHorn; if (fin !== undefined && !far) { const f = C(fin), wing = s.helmWing !== undefined; for (const sx of [1, -1]) for (let k0 = 0; k0 < (wing ? 3 : 1); k0++) { const p0 = skull(1.735 - k0 * 0.018, sx * (1.5 + (wing ? 0.12 : -0.25)), off), L = wing ? 0.125 - k0 * 0.03 : 0.115; M.grid(6, 7, (i, j) => { const v = j / 6, a = (i / 6) * Math.PI * 2, r = (wing ? 0.034 - 0.006 * k0 : 0.0145) * (1 - v) ** 0.7 + 0.0006, up = L * (wing ? v : Math.sin(v * 1.35)), outw = wing ? 0.012 + 0.045 * v : 0.052 * Math.sin(v * 2.1), bk = wing ? 0.1 * v * v + 0.022 * k0 : -0.012 * v; return { p: [p0[0] + sx * (outw + Math.cos(a) * r * (wing ? 0.22 : 1)), p0[1] + up, p0[2] + bk + Math.sin(a) * r], c: mul(f, 0.8 + 0.4 * v), w: H }; }, { wrap: true, capA: true, capB: true, inside: [p0[0] + sx * 0.012, p0[1] + L / 2, p0[2] + (wing ? 0.02 : 0)] }); } }
+    }
     /* the bar runs from the band to the nose's tip and stands clear of it all the way (Session 3676: a straight box in the plane of the brow, it went in at the bridge and came out under the nose) */
     if (cone) {
       const a = at(1.712, 0, off + 0.003), b = noseAt(1.64, 0.008, hk), tip = Math.min(...[1.64, 1.645, 1.65, 1.655].map((y) => noseAt(y, 0.008, hk)[2])), w = [0.0095, 0.0075, 0.0085, 0.0105], mid = noseAt(1.665, 0.008, hk);
@@ -374,6 +385,26 @@ export function wearing(M, s, Q, K, body) {
       }, { inside: [sx * ax * 0.6, 1.42, 0.005] });
     }
     if (s.mantle) mantle();
+    /* A CUIRASS (Session 3950; OG-019): one shell over the mail, breast and back, lipped at the neck, the arms and the waist. `cuirass: 'muscle'` is cast to a
+       body's shape; 'plate' has a keel down the breast, a second plate over the belly and lames under the belt; `cuirassMark` is what is laid on it */
+    if (s.cuirass && armour) {
+      const mus = s.cuirass === 'muscle', ns = far ? 10 : 40, pc = C(s.cuirassC === undefined ? s.armour : s.cuirassC), mk = s.cuirassMark !== undefined ? C(s.cuirassMark) : null, ys = far ? [1.47, 1.4, 1.25, 1.1, 1.076] : [1.468, 1.465, 1.445, 1.42, 1.395, 1.37, 1.345, 1.32, 1.3, 1.284, 1.27, 1.25, 1.232, 1.22, 1.208, 1.19, 1.172, 1.16, 1.148, 1.13, 1.115, 1.1, 1.09, 1.082, 1.079], g2 = (v, w) => Math.exp(-((v / w) ** 2));
+      M.loft(ys, ns, (y, cs, sn, j) => {
+        const f = sn < 0 ? -sn : 0, b = sn > 0 ? sn : 0, x = Math.abs(cs), end = j === 0 || j === ys.length - 1; let h = 0, sh0 = 1;
+        if (mus) { const pec = f * g2(y - 1.345, 0.052) * g2(x - 0.42, 0.34), cut = f * g2(y - 1.284, 0.013) * g2(x - 0.4, 0.4), mid = f * g2(x, 0.075) * sm(1.4, 1.34, y), row = f * sm(0.5, 0.3, x) * (g2(y - 1.22, 0.009) + g2(y - 1.16, 0.009) + g2(y - 1.115, 0.009)), sp = b * g2(x, 0.07), bl = b * g2(y - 1.36, 0.05) * g2(x - 0.45, 0.2); h = 0.017 * pec - 0.008 * cut - 0.006 * mid - 0.005 * row - 0.006 * sp + 0.008 * bl; sh0 = Math.max(0.3, 1 + 0.34 * pec - 0.62 * cut - 0.5 * mid - 0.5 * row - 0.4 * sp + 0.2 * bl); }
+        else { const keel = f * g2(x, 0.1), lap = g2(y - 1.19, 0.014), side = g2(x - 0.72, 0.05) * (f + b); h = 0.013 * keel * sm(1.44, 1.36, y) + (y > 1.19 ? 0.006 : 0) + 0.004 * f * sm(1.2, 1.3, y); sh0 = 1 + 0.3 * keel - 0.34 * lap - 0.2 * side + (y > 1.19 && y < 1.22 ? 0.2 : 0); }
+        const lip = !end && (j <= 1 || j >= ys.length - 3), t = trunk(y, cs, sn), o = end ? 0.002 : 0.0135 + h + (lip ? 0.004 : 0), l = Math.hypot(cs, sn) || 1;
+        return { p: [t[0] + cs / l * o, y, t[2] + sn / l * o], c: end ? mul(pc, 0.35) : lip && mk ? mul(mk, 1.05) : mul(pc, sh0), w: wTorso(y) };
+      }, { inside: [0, 1.25, 0] });
+      if (mk && !far) { const on = (x, y, o) => { const cc = x / (0.17 * k), t = trunk(y, cc, -Math.sqrt(Math.max(0, 1 - cc * cc))); return [t[0], y, t[2] - o]; };
+        /* two lines from the shoulders to the middle of the breast, and a boss where they meet */
+        if (!mus) { for (const sx of [1, -1]) M.grid(2, 7, (i, j) => { const u = j / 6, p = on(sx * lerp(0.105, 0.012, u), lerp(1.43, 1.285, u * u) + (i ? 0.011 : 0), 0.027 + 0.005 * u); return { p, c: mul(mk, i ? 1.2 : 0.8), w: wTorso(p[1]) }; }, { inside: [0, 1.3, 0.05] }); const p = on(0, 1.285, 0.034); M.box([p[0], p[1], p[2]], [0.013, 0.019, 0.005], mul(mk, 1.25), wTorso(1.285)); } }
+      if (skirt && s.skirt === 'tunic') {
+        if (mus) { /* strips of dyed leather hung from its lower edge, each with a stud */
+          const n = far ? 8 : 16, sc = C(s.strips || s.trim); for (let q = 0; q < n; q++) { const a0 = (q + 0.08) / n * Math.PI * 2, a1 = (q + 0.92) / n * Math.PI * 2; M.grid(2, far ? 2 : 5, (i, j) => { const v = far ? j : j / 4, y = lerp(1.015, 0.83, v), a = i ? a1 : a0, p = skirt.at(y, a, 0.035 + 0.05 * v), r = skirt.at(y, a); return { p, c: mul(j === (far ? 1 : 4) ? pc : sc, (q % 2 ? 1.12 : 0.88) * (i ? 1 : 0.86)), w: skirt.w(r[0], y, r[2]) }; }, { inside: [0, 0.92, 0] }); }
+        } else for (const [y0, y1, o, e] of [[1.015, 0.965, 0.03, 1.1], [0.972, 0.905, 0.045, 0.96], [0.912, 0.845, 0.06, 0.86]].slice(0, far ? 1 : 3)) M.loft([y0, (y0 + y1) / 2, y1 + 0.006, y1], far ? 8 : 24, (y, cs, sn, j, i) => { const a = (i / (far ? 8 : 24)) * Math.PI * 2, p = skirt.at(y, a, o + 0.012 * j), r = skirt.at(y, a); return { p, c: j === 3 ? mul(pc, 0.4) : j === 2 ? mul(mk || pc, 1.1) : mul(pc, e * (j ? 1 : 0.85)), w: skirt.w(r[0], y, r[2]) }; }, { inside: [0, 0.95, 0] });
+      }
+    }
     if (s.coat && !far) {
       const t = C(s.coat), on = (y, x, f, o = 0.004) => { const c = Math.max(-0.98, Math.min(0.98, x / (0.19 * k))), p = trunk(y, c, f * Math.sqrt(1 - c * c)); return [p[0], p[1], p[2] + f * o]; };
       /* studs in rows on the breast and the back */

@@ -60,6 +60,7 @@ const CUT = [
   ['Four close-written pages and the rubbing folded inside, for', 'Four close-written pages, for'],
   ['Edna’s rubbing matches it — almost.', 'You know it from Edna’s rubbing — almost.'],
   [', and you came out of the north door yesterday', ''],
+  ['It would cost you the word you took.', 'It would cost you what you took.'],   /* (the small gate gives no word now: game/quests.js, `chooseSigil`; Session 3933) */
 ];
 export function told(text) { if (!acting() || typeof text !== 'string') return text; for (const [a, b] of CUT) if (text.includes(a)) text = text.replace(a, b); return text; }
 { const it = ITEMS.edna_account, was = it.desc; Object.defineProperty(it, 'desc', { enumerable: true, configurable: true, get: () => told(was) }); }
@@ -97,7 +98,7 @@ const OURS = {
 for (const q in OURS) { const was = QUESTS[q].stages; Object.defineProperty(QUESTS[q], 'stages', { enumerable: true, get: () => (acting() ? OURS[q] : was) }); }
 Object.assign(QUESTS, {
   /* the small gate beside the Deepwood road: Edna's ring of thirty years ago. No part of the road waits for it, and it can be gone to at any time.
-     Who goes has a word of the old tongue, and a trophy; who takes from the ring has twenty more magicka, and a sky that shows it; who passes it by has none of them */
+     Who goes has a trophy; who mends the ring has four or five levels of Arcana, and Edna's charm; who takes from it has twenty more magicka, and a sky that shows it; who passes it by has none of them */
   lesser_gate: { name: 'As She Drew It', stages: {
     10: { obj: 'Find the ring of marks at the bottom of the small gate, beside the Deepwood road', mark: 'sigil', log: LOG.lesser },
     20: { obj: 'Decide what to do with the ring of marks', mark: 'sigil', log: LOG.lesserDown },
@@ -256,7 +257,7 @@ G.act = { begin,
   over: (q) => acting() && flag('burned') && ENDED.includes(q),
   talk: (id, npc) => (!acting() ? null : id === 'captain' && gate ? gate.talk : talkFor ? talkFor(id, npc) : null),
   /* the big gate (world/act-gate.js): E at its door, E at the ring in its hall, and who is not in the table of enemies */
-  turned: () => !!gate && gate.turned(), light: (s) => !!gate && gate.light(s), keep: (rows) => (gate ? gate.keep(rows) : rows),
+  turned: () => !!gate && gate.turned(), keep: (rows) => (gate ? gate.keep(rows) : rows),
   /* how much of the great gate's writing is out: 2 while it is new, until Edna has written her account, and 1 from then to the end of the act */
   stirring: () => (!acting() || !flag(STIRS) || stage(SPINE.home) >= 10 /* dark and cold over the burned village */ ? 0 : stage(SPINE.marks) < 100 ? 2 : 1),
   sky() { if (stir) stir.sky(); }, get done() { return acting() && stage(SPINE.home) >= 100; },
