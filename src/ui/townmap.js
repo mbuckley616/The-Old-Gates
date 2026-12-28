@@ -89,13 +89,27 @@ export function doorsOf(region) {
 }
 
 /* and what else is worth pointing at: shrines, beds found, quays, and who has something for you or for sale */
+/* sellers who stand together, as a market does, are one sign: `TOGETHER` metres from one to the next, and what is sold said for all of them */
+const TOGETHER = 14;
+function stalls(L) {
+  const rest = L.filter((p) => p.kind !== 'stall'), left = L.filter((p) => p.kind === 'stall');
+  while (left.length) {
+    const row = [left.shift()]; for (let i = 0; i < row.length; i++) for (let j = left.length - 1; j >= 0; j--) if (Math.hypot(left[j].x - row[i].x, left[j].z - row[i].z) < TOGETHER) row.push(left.splice(j, 1)[0]);
+    if (row.length === 1) { rest.push(row[0]); continue; }
+    const x = row.reduce((n, p) => n + p.x, 0) / row.length, z = row.reduce((n, p) => n + p.z, 0) / row.length, near = (p) => Math.hypot(p.x - x, p.z - z), at = row.reduce((a, b) => (near(b) < near(a) ? b : a));
+    /* one thing from each, so that the line says what sort of market it is */
+    const all = row.map((p) => p.ids || []), ids = []; for (let i = 0; all.some((q) => q.length > i); i++) for (const q of all) if (q[i] && !ids.includes(q[i])) ids.push(q[i]);
+    rest.push({ ...at, id: 'stalls:' + row.map((p) => p.id.split(':')[1]).sort()[0] + ':' + Math.round(at.x) + ',' + Math.round(at.z), name: row.length + ' stalls', line: goods(ids), ids });
+  }
+  return rest;
+}
 function others(region, box) {
   const out = [], inside = (x, z) => x >= box[0] && x <= box[1] && z >= box[2] && z <= box[3];
   for (const s of allSpots()) if (s.act === 'rest' && s.zone === region && inside(s.x, s.z) && /shrine/i.test(said(s))) out.push({ id: s.id, x: s.x, z: s.z, name: 'Wayshrine', kind: 'shrine', open: true, been: /^rest/i.test(said(s)), line: 'A rest, and a place to travel to' });
   for (const id in BERTHS) { const b = BERTHS[id]; if (b.region === region && b.foot && inside(b.foot[0], b.foot[2])) out.push({ id: 'quay:' + id, x: b.foot[0], z: b.foot[2], name: 'The quay', kind: 'quay', open: true, been: true, line: 'Where a ship ties up' }); }
-  if (G.region === region && G.sellers) for (const [id, p] of G.sellers.selling()) { const r = SELLERS[id]; if (!r.room && inside(p.x, p.z)) out.push({ id: 'stall:' + id, x: p.x, z: p.z, name: r.name, kind: 'stall', open: true, been: true, back: false, line: goods(r.sells) }); }
-  if (region === 'vale' && !(G.burned && G.burned.on)) for (const id of ['mira', 'barnaby', 'corwin']) { const f = FOLK[id]; if (inside(f.x, f.z)) out.push({ id: 'seller:' + id, x: f.x, z: f.z, name: f.name + ', ' + f.title.toLowerCase(), kind: 'stall', open: true, been: true, back: false, line: goods(SHOPS[id] || []) }); }
-  return out;
+  if (G.region === region && G.sellers) for (const [id, p] of G.sellers.selling()) { const r = SELLERS[id]; if (!r.room && inside(p.x, p.z)) out.push({ id: 'stall:' + id + ':' + Math.round(p.x) + ',' + Math.round(p.z) /* (one kind of seller may stand at several stalls) */, x: p.x, z: p.z, name: r.name, kind: 'stall', open: true, been: true, back: false, line: goods(r.sells), ids: r.sells }); }
+  if (region === 'vale' && !(G.burned && G.burned.on)) for (const id of ['mira', 'barnaby', 'corwin']) { const f = FOLK[id]; if (inside(f.x, f.z)) out.push({ id: 'seller:' + id, x: f.x, z: f.z, name: f.name + ', ' + f.title.toLowerCase(), kind: 'stall', open: true, been: true, back: false, line: goods(SHOPS[id] || []), ids: SHOPS[id] || [] }); }
+  return stalls(out);
 }
 export function placesIn(id) {
   const t = townBy(id); if (!t) return []; const [x0, x1, z0, z1] = t.box;
