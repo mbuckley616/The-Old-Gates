@@ -132,9 +132,11 @@ const LIGHT = /* glsl */`{
   float lane = mod(vV.y, 20.0), out_ = vV.x, night = 0.55 + 0.45 * uNight, far = smoothstep(14.0, 50.0, length(vViewPosition));
   /* the light that goes through it: always a little, slow; from the edge in as you come near; and all of it awake */
   float along = out_ * uReach * uFl.x + vU.x * 0.16 + lane * 0.6, ph = fract(along / uFl.y - uTime * uFl.z), run = smoothstep(0.0, 0.05, ph) * smoothstep(0.42, 0.0, ph);
-  float dream = fract(out_ * 0.55 * uFl.x + 0.03 * vU.x - uTime * 0.105), sleep = smoothstep(0.0, 0.06, dream) * smoothstep(0.24, 0.02, dream);
+  float dream = fract(out_ * 0.55 * uFl.x + 0.03 * vU.x - uTime * 0.125), sleep = smoothstep(0.0, 0.06, dream) * smoothstep(0.34, 0.04, dream);
+  /* asleep its blocks of writing breathe one after another, so that a third of it or more is always lit, and a pulse goes through all of it every eight seconds */
+  float bk = vU.x / (uSize * 7.0), breath = smoothstep(0.42, 0.86, 0.5 + 0.5 * sin(6.283 * (uTime * 0.1 + hashS(vec2(floor(bk) + 40.0, floor(lane + 0.5)))))), dist = smoothstep(40.0, 170.0, length(vViewPosition)); sleep = max(sleep, 0.62 * breath);
   float lit = smoothstep(0.0, 0.12, uSt.y * 1.15 - (1.0 - out_) * 0.92 - 0.05 * n3L(vU.xy));
-  float asleep = 0.06 + 0.7 * sleep * (1.0 - 0.6 * lit) + lit * (0.12 + 0.62 * run) + far * (0.4 + 1.3 * sleep), awake = 0.42 + 3.4 * run + 0.6 * far, yours = 0.34 + 0.3 * run + 0.4 * far;
+  float asleep = (0.14 + 1.5 * sleep) * (1.0 - 0.45 * lit) * (1.0 + (0.7 + 2.6 * dist) * uNight) + lit * (0.12 + 0.62 * run) + far * (0.4 + 1.3 * sleep), awake = 0.42 + 3.4 * run + 0.6 * far, yours = 0.34 + 0.3 * run + 0.4 * far;
   float str = mix(mix(asleep, awake, uSt.x), yours, uSt.w) * mix(1.25, 1.0, uNight) + uSt.z * (1.6 + 2.6 * run);
   vec3 c = mix(uLight, uLight * 1.1 + 0.06, clamp(run + uSt.z, 0.0, 1.0));
   if (vU.z > 0.5 && vU.z < 1.5) outgoingLight += c * str * (cutK * 1.5 + 0.022 * (0.3 + uSt.x + uSt.z));
@@ -183,8 +185,8 @@ export function buildOldStone(o) {
         const w = Math.sin(t * K.rock[1] - i * 0.7), a = slip * 1.9 * (1 - open) + K.rock[0] * D * w * open * (0.4 + 0.2 * i) + (s.spin || 0) * (i % 2 ? -1 : 1) * (0.5 + i * 0.16), L = r * K.open * (i + 1) * (0.12 + 0.88 * open + 1.5 * wide) * (flat ? 0 : 1);
         if (at) {   /* adrift asleep, each at its own pace and a little out of the plane; drawn true and still as it wakes */
           const z = 1 - open, k = K.drift[0] * r / 5.3 * z, f = K.drift[1] * (0.8 + 0.4 * Math.sin(ph * 7)), A = K.rock[0] * D * w * open * (0.4 + 0.2 * i) + (s.spin || 0) * (i % 2 ? -1 : 1) * (0.5 + i * 0.16), c = Math.cos(A), q = Math.sin(A), v = 0.2 * k * n;
-          m.position.set(at[0] * c - at[1] * q + dir[0] * L + k * 0.11 * Math.sin(t * f + ph) - v, at[0] * q + at[1] * c + dir[1] * L + k * 0.13 * Math.sin(t * f * 0.77 + ph * 2) - v * 0.35, k * (0.16 * Math.sin(t * f * 0.61 + ph * 3) + 0.12 * Math.cos(ph)));
-          m.rotation.set(z * K.drift[0] * (0.16 * Math.cos(ph * 2) + 0.05 * Math.sin(t * f + 1)), z * K.drift[0] * (0.2 * Math.sin(ph * 3) + 0.06 * Math.cos(t * f * 0.8)), A + z * K.drift[0] * 0.12 * Math.sin(ph + t * f * 0.5)); continue;
+          m.position.set(at[0] * c - at[1] * q + dir[0] * L + k * 0.2 * Math.sin(t * f + ph) - v, at[0] * q + at[1] * c + dir[1] * L + k * 0.24 * Math.sin(t * f * 0.77 + ph * 2) - v * 0.35, k * (0.16 * Math.sin(t * f * 0.61 + ph * 3) + 0.12 * Math.cos(ph)));
+          m.rotation.set(z * K.drift[0] * (0.16 * Math.cos(ph * 2) + 0.11 * Math.sin(t * f + 1)), z * K.drift[0] * (0.2 * Math.sin(ph * 3) + 0.13 * Math.cos(t * f * 0.8)), A + z * K.drift[0] * 0.12 * Math.sin(ph + t * f * 0.5)); continue;
         }
         m.rotation.z = flat ? slip * 4 * (1 - open) + (s.spin || 0) * (i % 2 ? -1 : 1) * 3 : a; m.position.set(dir[0] * L, dir[1] * L + (flat ? 0 : 0.02 * r * wide * w), flat ? 0.05 * wide * (i + 1) : 0);
       }
