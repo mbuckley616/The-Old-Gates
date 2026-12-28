@@ -672,7 +672,7 @@ export const JUMPS = {
     say: 'Walk at the bear. Roll as its leap comes down.',
     at: facing(SITES.bear.x + 15, SITES.bear.z + 14, SITES.bear.x, SITES.bear.z), setup() { blooded(); setFlag('bear'); } },
   /* a staff's darts paid for in stamina, and the healing spell out of a pool that comes back slowly (Sessions 3897 and 3927) */
-  'staff-heal': { name: 'A bear, a staff and the healing spell', what: 'A bear on the grass, twenty metres ahead and not yet looking. You wear heavy armour, hold a staff and know Slán, the spell that heals. Tap attack for darts: they cost stamina now, and no magicka. Hold it for a stronger cast, which costs magicka. Let the bear hit you, then heal with F: two heals and the magicka is nearly gone, and one more takes about eight seconds to come back.', hour: 16,
+  'staff-heal': { name: 'A bear, a staff and the healing spell', what: 'A bear on the grass, twenty metres ahead and not yet looking. You wear heavy armour, hold a staff and know Slán, the spell that heals. Tap attack for darts: they cost stamina now, and no magicka. Hold it for a stronger cast, which costs magicka. Let the bear hit you, then heal with F: a heal takes more than half your magicka, and after two you wait about eight seconds for each.', hour: 16,
     say: 'Tap attack for darts, hold it for a stronger cast. Heal with F. Watch the bars.',
     at: facing(SITES.bear.x + 15, SITES.bear.z + 14, SITES.bear.x, SITES.bear.z), setup() { blooded(); setFlag('bear'); carry('iron_staff', 'crown_mail', 'kettle_hat', 'iron_gauntlets', 'iron_greaves'); S.c.skills.arcana = [40, 0]; S.c.spell = 'slan'; } },
   /* the bear in the world (world/wild.js; Session 3434): the high wood's, at rest at the second clearing of its round, sixty metres off */
