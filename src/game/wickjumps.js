@@ -27,5 +27,7 @@ export const wickJumps = ({ seasoned, facing }) => {
       say: 'Talk to the four on the north road. Wat is in the stable, behind the inn.', at: facing(341.5, 389.5, 334, 384.6), setup() { burned('keep'); } },
     'wick-after-ready': { name: 'Hearthwick after the fire: the horses lent', what: 'The visit before: Ashenmoor has burned, and you have come back up the road. Wat has eight horses roped in a line down the yard, with their tags on, to take over the pass to anybody who cannot walk. Go well away and come back, and four people from Ashenmoor are on the north road with them.', hour: 10.2, zone: 'deepwood',
       say: 'Talk to Wat, at the head of the horses.', at: facing(354.4, 382.6, 357, 379), setup() { burned('keep', 1); } },
+    'wick-after-never': { name: 'Hearthwick after the fire: Wat never answered', what: 'Ashenmoor has burned, and you had never said a word to Wat. All nine horses stand in the stable and the paddock as they did, and nobody from Ashenmoor is here.', hour: 10.2, zone: 'deepwood',
+      say: 'Look along the stalls. Wat still has his question.', at: facing(361.6, 364.6, 367.4, 363.6), setup() { burned(null); } },
   };
 };

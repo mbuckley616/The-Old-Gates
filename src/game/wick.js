@@ -56,7 +56,7 @@ export const turnNow = () => set();
 function tick() {
   if (!S.w || !G.started) return;
   const h = S.w.day * 24 + hour(), leapt = last !== null && Math.abs(h - last) > 0.2; last = h; if (of !== S.w) { set(); return; }
-  const w = row(); if (w && w.after && !w.seen && G.zone === 'deepwood' && G.player && [YARD, ROPE].some((q) => Math.hypot(G.player.pos.x - q[0], G.player.pos.z - q[1]) < HERE)) w.seen = true;
+  const w = row(); if (w && w.after && !w.seen && G.zone === 'deepwood' && G.player && [YARD, ROPE].some((q) => Math.hypot(G.player.pos.x - q[0], G.player.pos.z - q[1]) < HERE)) { w.seen = true; G.emit('wickseen'); }
   if (due() === now && !next()) return;
   const p = G.player && G.player.pos, away = G.zone !== 'deepwood' || !p || [YARD, MILL].every((q) => Math.hypot(p.x - q[0], p.z - q[1]) > SEEN);
   if (away || leapt) { set(); goOn(); }

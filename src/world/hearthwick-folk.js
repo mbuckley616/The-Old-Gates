@@ -47,7 +47,7 @@ function placesOf(AT) {
     hearth: inn(-3.5, 3.4, -3.5, 5), hearth2: inn(-2.55, 3.8, -3.3, 5),
     stair: { ...inn(-8.1, 1.75, -8.1, 5, [pt(-7.6, 0.3), pt(-1.7, -0.4)]), hide: true },   /* the foot of the stair to the floor above: where the innkeeper goes to bed (Session 3901) */
     well: { x: 354.1, z: 362.9, yaw: face(354.1, 362.9, 355.5, 361.5), g: 'yard', via: yardWay },
-    yard: { x: 359.6, z: 370.5, yaw: 2.4, g: 'yard', via: yardWay },
+    yard: { x: 355.4, z: 370.5, yaw: 2.4, /* (west of where eight horses are once roped, down the yard) */ g: 'yard', via: yardWay },
     smithy: { ...w(AT.smithy), yaw: Math.PI, via: [] }, trader: { ...w(AT.trader), yaw: Math.PI, via: [] },
     cross: { x: 353.1, z: 395.4, yaw: 0.5, via: [] }, cross2: { x: 347.6, z: 396.4, yaw: -0.9, via: [] },
     wash: { x: 303.4, z: 372.9, yaw: face(303.4, 372.9, 299, 373.6), via: [{ x: 305.6, z: 374.5 }, { x: 306, z: 381 }] },   /* on the east quay (Session 3509) */

@@ -10,7 +10,7 @@
 // two bodies by two names, one for each answer, because what they wear differs; only the one that is wanted is ever made.
 // Every place and number is a first guess.
 import { G } from '../game/ctx.js';
-import { S } from '../game/state.js';
+import { S, note } from '../game/state.js';
 import { Talk } from '../game/quests.js';
 import { LINE_MOOD } from '../game/talkmood.js';
 import { sitter } from '../game/sitters.js';
@@ -33,7 +33,7 @@ export function mode() { const a = after(), w = said(); if (!a || town() !== w) 
 
 /* ---- the eight on their rope: [x, z, yaw] of each, first to last. Down the yard, making for its gateway; and on the north side of the road where it goes down to
    the ford, so that the rest of its width is open to whoever else is on it */
-const PITCH = 2.78, WAY = [[314.5, 382.95], [320, 383.7], [326, 384.35], [336, 384.75], [340, 384.8]];
+const PITCH = 2.78, WAY = [[314.5, 382.45], [320, 383.15], [326, 384], [336, 384.75], [340, 384.8]];
 const onWay = (x) => { let i = 0; while (i < WAY.length - 2 && x > WAY[i + 1][0]) i++; const [a, b] = [WAY[i], WAY[i + 1]], u = (x - a[0]) / (b[0] - a[0]); return a[1] + (b[1] - a[1]) * u; };
 const LINE = {
   yard: LENT.map((id, i) => [357.9, 377.3 - i * PITCH, PI]),
@@ -236,6 +236,9 @@ function apply() {
   const M = T.made, m = T.mode, lie = m === 'straw' || m === 'here'; M.straw.visible = lie; M.all.visible = m === 'straw'; M.some.visible = M.inn.visible = M.stable.visible = m === 'here'; for (const s of T.solid) s.dead = m !== 'here';
   stand(); for (const id of LENT) { const l = horse(id).loop; l.visible = !!LINE[m]; l.scale.x = m === 'yard' ? -1 : 1; } for (const b of M.burdens) b.visible = m === 'road'; people();
 }
+/* the journal's page of it, once, as you first come on what Wat has done (docs/story/the-deepwood-lines.md, 10: its words) */
+const PAGE = { sell: 'Wat has made up the stalls with clean straw. Nobody asked him to.', keep: 'Wat is taking eight horses over the pass, to anybody who cannot walk. They have their tags on.' };
+G.on('wickseen', () => { const w = S.w.wick, t = w && PAGE[w.said]; if (t && !S.c.journal.some((e) => e.text === t)) note(t, 'till_theyre_back'); });
 function tick() { if (!now() || !G.builtOf || !G.builtOf.deepwood || !G.wat || !G.wat.folk) return; if (T.w !== S.w || T.mode !== mode()) apply(); if (T.rope) layRope(); }
 const step = Ride.sync; Ride.sync = function () { step.call(this); tick(); };
 G.wickafter = { T, LINE, mode };
