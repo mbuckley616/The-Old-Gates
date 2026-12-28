@@ -71,7 +71,7 @@ export const Ice = {
     this.pin(on);
   },
   update(dt) {
-    if (!this.made || !this.done) return; const o = SEA.origin, p = G.player, e = G.camera.position, gx = Q.x - o[0], gz = Q.z - o[1], far = Math.hypot(e.x - gx, e.z - gz); this.group.position.set(gx, 0, gz); this.group.visible = far < 6500 && G.zone === 'sea'; this.inside.visible = far < 260; this.foam.visible = this.small.visible = far < 1500; if (this.chest) this.chest.group.visible = this.pinned && G.zone === 'sea'; if (!this.group.visible) return;
+    if (this.chest) this.chest.group.visible = this.pinned && G.zone === 'sea'; if (!this.made || !this.done) return; const o = SEA.origin, p = G.player, e = G.camera.position, gx = Q.x - o[0], gz = Q.z - o[1], far = Math.hypot(e.x - gx, e.z - gz); this.group.position.set(gx, 0, gz); this.group.visible = far < 6500 && G.zone === 'sea'; this.inside.visible = far < 260; this.foam.visible = this.small.visible = far < 1500; if (!this.group.visible) return;
     { const [a, b] = into(e.x - gx, e.z - gz); _e.set(a, e.y, b); } const s = U.uSunDir.value, [sx, sz] = into(s.x, s.z); ICE_U.uSunL.value.set(sx, s.y, sz); lightIce(_e);
     const [px, pz] = into(p.pos.x - gx, p.pos.z - gz), inn = this.pinned && within(px, p.pos.y, pz); this.inn = inn;
     /* the clear ice in the middle of the hall slides the feet a little: nothing is there to be slid into */
