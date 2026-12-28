@@ -9,6 +9,7 @@ import { G, say } from '../game/ctx.js';
 import { waterAt } from './land.js';
 import { Grip, openAt, rails } from './foggrab.js';
 import { wayOf } from '../actors/climb.js';
+import { crawls, told } from './fogcrawl.js';
 import { clamp, damp, dampAngle, lerp, smooth } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
@@ -26,10 +27,10 @@ export const CLIMB = { state(s, f) { s.mode = 'air'; s.vx = s.vz = s.vy = 0; s.g
 export const OVER = { state(s, f) { s.mode = 'air'; s.vx = s.vz = s.vy = 0; s.climb = hang(f); s.gesture = 'mantle'; s.u = Math.min(1, f.ov); s.reach = f.way.y + 0.86 - f.top; s.climbOn = false; } };
 
 /* is his body in this one's hands and not in the ordinary way of a body on its feet */
-export const afloat = (f) => f.hands === 'swim' || f.hands === 'grope' || f.hands === 'climb' || f.hands === 'over' || f.hands === 'drop' || f.hands === 'sink' || (f.hands === 'hold');
+export const afloat = (f) => f.hands === 'crawl' || f.hands === 'stare' || f.hands === 'swim' || f.hands === 'grope' || f.hands === 'climb' || f.hands === 'over' || f.hands === 'drop' || f.hands === 'sink' || (f.hands === 'hold');
 /* what the animator is told of him, over what an enemy tells it */
 export function tell(f, s) {
-  s.climb = null; if (f.hands === 'climb') CLIMB.state(s, f); else if (f.hands === 'over') OVER.state(s, f);
+  s.climb = null; if (f.hands === 'crawl') told(f, s); else if (f.hands === 'stare') { if (f.cling) { s.mode = 'air'; s.vx = s.vz = s.vy = 0; s.gesture = null; s.climb = f.cling.way; } } else if (f.hands === 'climb') CLIMB.state(s, f); else if (f.hands === 'over') OVER.state(s, f);
   else if (f.hands === 'hold') { if (Grip.at !== 'deck') { s.mode = 'air'; s.vy = 1.5 * Math.sin(G.t * 5 + f.slot); s.vx = s.vz = 0; } }
   else if (f.hands === 'drop') { s.mode = 'air'; s.vy = f.vel.y; }
   else if (f.hands === 'swim' || f.hands === 'grope' || f.hands === 'sink') {
@@ -55,10 +56,18 @@ const swam = (f, dt) => {
   if (f.pos.y > -3.4 && !openAt(f.pos.x, f.pos.z, -0.1)) f.pos.y = Math.min(f.pos.y, damp(f.pos.y, -3.6, 6, dt)); if (f.pos.y > -1.35) f.pos.y = -1.35;
 };
 
+/* whose planks he is on now */
+function lands(f, q) { const P = f.planksAt ? f.planksAt(q) : null; if (P) f.on = P; f.homeDeck = f.deck = f.on.deck; f.deckK = 1; f.home.x = q.x; f.home.z = q.z; f.homeY = q.y; }
 /* what one of them in the water does. `men`: all there are; `P`: the deck you stand on, or null; `R`: his stream of rolls */
 export function water(f, dt, p, men, P, R) {
   const top = waterAt(f.pos.x, f.pos.z, 0); f.grounded = false; f.airT = 0; f.wet = 0; f.doing = null; stroke(f, dt);
   switch (f.hands) {
+    /* over whatever is in his way (world/fogcrawl.js; Session 3952): struck while he is off his feet he falls; and it ends on somebody's planks, or in the water */
+    case 'crawl': {
+      if (f.hp < f.hhp - 0.01) { const over = f.crk !== 'flat' && openAt(f.pos.x, f.pos.z, -0.05); f.hands = over ? 'drop' : ''; f.mode = over ? 'move' : 'hurt'; f.mt = 0.5; f.grounded = false; f.vel.set(0, 0, 0); lands(f, f.pos); say('fog_sigh', f.pos, 1); return; }
+      drips(f, dt); const on = crawls(f, dt), d = Math.hypot(p.pos.x - f.pos.x, p.pos.z - f.pos.z), near = f.crk === 'flat' && d < 1.5 && Math.abs(p.pos.y - f.pos.y) < 0.6 && f.on.deck.body.groundAt(f.on.deck.local(f.pos, _a).x, _a.z, _a.y) > _a.y - 0.3; if (on && !near) return;
+      if (f.pos.y < top - 0.7) { splash(f, 0.8); f.hands = 'swim'; f.way = null; f.wayT = 0; f.homeDeck = f.deck = null; f.vel.set(0, -2, 0); return; } f.hands = ''; f.grounded = true; f.airT = 0; f.vel.set(0, 0, 0); lands(f, f.pos); f.cool = Math.max(f.cool, 0.35); return;
+    }
     case 'sink': f.vel.x = damp(f.vel.x, 0, 1, dt); f.vel.z = damp(f.vel.z, 0, 1, dt); f.vel.y = f.pos.y > top - 0.3 ? f.vel.y - 12 * dt : damp(f.vel.y, -1.7, 1.5, dt); f.pos.addScaledVector(f.vel, dt); f.lost = (f.lost || 0) + dt; return;
     case 'drop': f.vel.y -= 13 * dt; f.pos.addScaledVector(f.vel, dt); f.doing = null; if (f.pos.y < top - 0.8) { splash(f); say('fog_sigh', f.pos, 0.7); f.vel.y = -3; f.hands = 'sink'; } return;
     case 'swim': case 'grope': {
@@ -76,7 +85,8 @@ export function water(f, dt, p, men, P, R) {
         }
         if (d < SEA.from && f.cool <= 0 && Grip.may(f, p)) { Grip.who = f; f.hands = 'grope'; f.ht = 0; f.hhp = f.hp; say('fog_reach', f.pos, 0.8); return; }
         /* (they wait under you, a body's length off, until it is their turn) */
-        const near = G.t > Grip.next - 0.8 || Grip.men.length ? 0.2 : 1.9; if (d > near + 0.2) go(f, tx, ty - (near > 1 ? 1.2 : 0), tz, SEA.swim, dt); else f.vel.multiplyScalar(Math.exp(-2 * dt)); swam(f, dt); return;
+        const turn = !Grip.who && f.rank < 3 && (G.t > Grip.next - 0.8 || Grip.men.length), near = turn ? 0.2 : 1.9, g = turn ? 0 : f.stareN * 2.4, ring = turn ? 0 : 1.2 + (f.stareN % 5) * 0.55; /* (each has a place of his own round you; Session 3952) */
+        if (d > near + 0.2) go(f, tx + Math.cos(g) * ring, ty - (turn ? 0 : 1 + (f.stareN % 4) * 0.7), tz + Math.sin(g) * ring, SEA.swim, dt); else f.vel.multiplyScalar(Math.exp(-2 * dt)); swam(f, dt); return;
       }
       if (f.hands === 'grope') f.hands = 'swim';
       /* you are out of it: to the side of whatever you stand on, and up */
