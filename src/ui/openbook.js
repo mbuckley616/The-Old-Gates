@@ -19,7 +19,7 @@ G.writtenLeaf = (h, { goBack, settings, keep }) => {
   let it = null, P = null, i = 0, half = 0, timer = 0, base = null, drawn = new Map();
   const solo = () => innerWidth < innerHeight * 0.95, size = () => { const w = (solo() ? 2 : 1) * wrap.clientWidth || 900; return Math.min(1.7, Math.max(0.6, Math.ceil(w * Math.min(2, devicePixelRatio || 1) / BOOK.w * 10) / 10)); };
   const get = (n) => { const k = size(), key = n + ':' + k + ':' + settings.plain; let c = drawn.get(key); if (!c) { if (drawn.size > 5) drawn.clear(); drawn.set(key, c = P.draw(n, k, settings.plain)); } return c; };
-  const part = (cv, side) => { const q = h('canvas'); q.width = cv.width / 2; q.height = cv.height; q.getContext('2d').drawImage(cv, side ? -cv.width / 2 : 0, 0); return q; };
+  const part = (cv, side) => { const q = h('canvas'); q.width = cv.width / 2; q.height = cv.height; const c = q.getContext('2d'), k = cv.width / BOOK.w; /* the page alone: the board does not turn with it */ c.beginPath(); c.rect((side ? 0 : BOOK.a) * k, BOOK.top * k, BOOK.pw * k, BOOK.ph * k); c.clip(); c.drawImage(cv, side ? -cv.width / 2 : 0, 0); return q; };
   const lay = (cv) => { if (base) base.remove(); base = h('canvas'); base.width = cv.width; base.height = cv.height; base.getContext('2d').drawImage(cv, 0, 0); roll.insertBefore(base, over); };
   const first = () => i === 0 && (!solo() || !half), last = () => i === P.count(settings.plain) - 1 && (!solo() || half);
   function rest() { clearTimeout(timer); timer = 0; over.textContent = ''; over.className = 'pn-wleaf'; lay(get(i)); }
