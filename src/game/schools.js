@@ -471,7 +471,7 @@ export const Schools = {
   /* ---- fire: the missile's flight, and the fall that ends it */
   blastR(p) { const k = clamp(this.free ? 1 : p.mp / 100, 0, 1); return TINE.crash.r + TINE.crash.more * k; },
   fly(p) { this.pw = { kind: 'fly', t: 0, sp: Math.max(12, p.vel.length()), dir: p.vel.clone().normalize(), px: p.pos.x, pz: p.pos.z }; p.mode = 'power'; p.missile = true; p.gliding = false; p.leaping = false; p.softFall = false; p.armed = false; p.target = null; Looks.ignite(p); G.sound?.play('spell_cast', { vol: 1, pitch: 0.6 }); G.cam?.shake(0.25); },
-  ended(p) { this.pw = null; p.missile = false; p.borne = false; p.dive = 0; if (p.mode === 'power') p.mode = 'move'; p.rig.root.visible = true; Looks.unball(); },
+  ended(p) { this.pw = null; p.water = false; p.missile = false; p.borne = false; p.dive = 0; if (p.mode === 'power') p.mode = 'move'; p.rig.root.visible = true; Looks.unball(); },
   powered(p, dt, ctl) {
     const w = this.pw; if (!w) return false; if (!(dt > 0)) return true; w.t += dt; if (w.kind === 'burst') return this.mix.bursting(p, w, dt); if (w.kind === 'gale') return this.mix.four.blown(p, w, dt); if (w.kind === 'flow') return this.mix.four.flowing(p, w, dt); return w.kind === 'crash' ? this.falling(p, w, dt) : this.flying(p, w, dt, ctl);
   },

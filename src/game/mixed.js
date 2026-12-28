@@ -119,7 +119,7 @@ export const Mixed = {
   /* out of fire's flight by the dodge, whichever school has it */
   fromFlight(p) {
     const c = this.S, d = c.way('dodge'); if (!d || !Input.buffered('dodge', 0.2)) return false; const mv = [0, 0], has = Input.move(mv), yaw = has ? G.cam.yaw + Math.atan2(-mv[0], mv[1]) : G.cam.yaw;
-    if (d === 'scath') { c.ended(p); c.shadowStep(p, yaw, has); } else if (d === 'tine' && (c.free || p.mp >= BURST.cost)) { c.ended(p); this.aired = false; this.burst(p, yaw); this.aired = true; } else if (d === 'gaoth' && (c.free || p.mp >= 14)) { c.ended(p); Four.gale(p, yaw, true); } else if (d === 'uisce' && (c.free || p.mp >= 9)) { c.ended(p); Four.flow(p); } else return false; return true;
+    if (d === 'scath') { c.ended(p); c.shadowStep(p, yaw, has); } else if (d === 'tine' && (c.free || p.mp >= BURST.cost)) { c.ended(p); this.aired = false; this.burst(p, yaw); this.aired = true; } else if (d === 'gaoth' && (c.free || p.mp >= 14)) { c.ended(p); Four.gale(p, yaw, true); } else if (d === 'uisce' && (c.free || p.mp >= Four.K.cost)) { c.ended(p); Four.flow(p); } else return false; return true;
   },
 
   /* ---- every step, after the bodies have moved */

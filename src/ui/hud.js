@@ -94,6 +94,7 @@ export const HUD = {
     G.on('talk', (view) => this.showTalk(view));
     G.on('talkClose', () => { this.talk.classList.remove('on'); });
     G.on('nomp', () => { const b = this.bars.mp.b; b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); say('deny'); });
+    G.on('mpback', () => { const b = this.bars.mp.b; b.classList.remove('back'); void b.offsetWidth; b.classList.add('back'); });   /* a blow let through while water gives some of it back (game/mixfour.js; Session 3850) */
     G.on('nostam', () => { const b = this.bars.st.b; b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); say('deny'); });
     G.on('quest', () => { this.trackDirty = true; this.quiet = false; }); G.on('inv', () => (this.trackDirty = true));
     addEventListener('keydown', (e) => {
