@@ -7,6 +7,7 @@ import { Actor, yawTo, HEAD, LANDING } from './actor.js';
 import { buildHuman, heldItem } from './rig.js';
 import { bodyFor } from './people.js';   /* which body: the game's own, or the new figure on its two test links (Session 3536), on a line of its own */
 import { HumanAnim, GREAT_BACK, STRAP_BACK } from './anim.js';
+import { LAST, goUp, tall } from './climb.js';   /* a whole way up, at a climber's pace (Session 3955) */
 import { cloakFor } from './cloaks.js';
 const _v3640 = new THREE.Vector3();
 import { WARD, spendWard, warmth as warmth3640, ITEMS as ITEMS3640, S as S3640, count as count3688 } from '../game/state.js';   /* what a warm cloak does (Session 3640) */
@@ -278,11 +279,11 @@ export class Player extends Actor {
     else if (def.shot && this.ammo && this.ammo() < 1) { G.emit('noammo'); return false; }
     if (tires) this.spend(tires * (this.stamMod ? this.stamMod(def) : 1)); this.armed = true; this.combatT = G.t; this.block = false;
     const a = this.startMove(def); this.mode = 'attack'; a.kept = this.atkHeld > 0;
-    const t = this.target || (def.word ? null : this.assist(has ? wantYaw : this.yaw));
+    const t = this.target || (def.shot ? null : this.assist(has ? wantYaw : this.yaw));
     a.aim = t; a.aimYaw = has ? wantYaw : this.yaw;
-    /* a shot goes the camera's way: at the locked foe, or for a snap at the nearest before it. A drawn one with no lock
-       is aimed by hand, at whatever the mark is on; and so is all that a staff or a wand looses, quick or held (his note, 28 Dec 2026; Session 3896) */
-    if (def.shot) { a.mark = this.target; a.aim = this.target || (def.drawn || def.word ? null : this.assist(G.cam.yaw, 30)); a.aimYaw = G.cam.yaw; if (def.drawn) say(def.word ? 'gather' : 'bow_draw', this.pos, 0.7); }
+    /* a shot goes the camera's way: at the locked foe, or with no lock at whatever the mark is on, tapped or drawn, from a bow, a staff or a wand (his notes, 28 Dec 2026: "bows should
+       always aim where you aim, even when just rapid firing"; Sessions 3896 and 3956). Nothing pulls it to an enemy */
+    if (def.shot) { a.mark = this.target; a.aim = this.target; a.aimYaw = G.cam.yaw; if (def.drawn) say(def.word ? 'gather' : 'bow_draw', this.pos, 0.7); }
     if (t && def.lunge) a.lungeK = this.stepK(t, def);
     return true;
   }
@@ -483,10 +484,10 @@ export class Player extends Actor {
         else if (this.grounded && I.buffered('heavy', 0.2)) this.attack(h.held, wantYaw, has); /* asked in this order: `buffered` takes the press it finds */
         else if (this.aloft(afloat) && (I.buffered('attack', 0.2) || I.buffered('heavy', 0.2))) this.airStrike(wantYaw, has);
         else if (I.buffered('attack', 0.2)) {
-          /* (a staff's and a wand's goes where the view points, as all their shots do: at what is locked, or what the middle of the screen is on; Session 3896) */
-          const st = this.magic ? this.pointed(2.6) : this.assist(has ? wantYaw : this.yaw, 2.6);
+          /* (one who shoots answers where the view points, as all their shots go: at what is locked, or what the middle of the screen is on; Sessions 3896 and 3956) */
+          const st = this.shoots ? this.pointed(2.6) : this.assist(has ? wantYaw : this.yaw, 2.6);
           /* the answer: once at a foe whose footing is broken, and once at one whose blow has just been turned (actor.js, OPEN) */
-          if (st && (st.mode === 'stagger' || G.t < st.openT) && !st.riposted) { st.riposted = this.attack(h.answer, this.yawTo(st), true); if (st.riposted) { const a = this.act; if (!a.def.word) a.aim = st; st.openT = -9; /* at a foe that stands no higher than your chest, a wolf, the answer is made low (`low`, moves.js): all but the axe's passed over its back */ if (a.def.low && st.height < LOW) a.keys = a.def.low; /* marked for the eye and the ear: the foe stays open to the eye until it lands */ a.answer = true; st.reelT = Math.max(st.reelT, G.t + (a.def.hit ? a.def.hit[1] : a.def.loose || 0.3) + 0.12); say('riposte', this.pos); } }
+          if (st && (st.mode === 'stagger' || G.t < st.openT) && !st.riposted) { st.riposted = this.attack(h.answer, this.yawTo(st), true); if (st.riposted) { const a = this.act; if (!a.def.shot) a.aim = st; st.openT = -9; /* at a foe that stands no higher than your chest, a wolf, the answer is made low (`low`, moves.js): all but the axe's passed over its back */ if (a.def.low && st.height < LOW) a.keys = a.def.low; /* marked for the eye and the ear: the foe stays open to the eye until it lands */ a.answer = true; st.reelT = Math.max(st.reelT, G.t + (a.def.hit ? a.def.hit[1] : a.def.loose || 0.3) + 0.12); say('riposte', this.pos); } }
           else if (!this.attack(sprint && Math.hypot(this.vel.x, this.vel.z) > 6 ? h.moving : h.quick, wantYaw, has) && h.mage) this.winded = true;
         }
         /* no stamina for a dart, and the button still down: the held cast asks none, and begins (Session 3927) */
@@ -581,8 +582,8 @@ export class Player extends Actor {
       if (this.felled && !this.down) { this.felled = false; this.fellUp = G.t; }
     } else if (this.mode === 'mantle') {
       /* up, then on: the feet come up to the top over the first seven tenths, and the body goes onto it over the last half */
-      const m = this.man; this.u += dt / (m.secs || MANTLE.secs) /* (a longer pull says how long: the rungs under the Vault's flood door, Session 3678) */; const k = Math.min(this.u, 1), up = smooth(0, 0.7, k), on = smooth(0.5, 1, k);
-      this.pos.set(lerp(m.x0, m.x, on), m.rise ? (k < 0.78 ? lerp(m.y0, m.y + m.rise, smooth(0, 0.62, k)) : m.y + m.rise * (1 - smooth(0.78, 1, k))) : lerp(m.y0, m.y, up), lerp(m.z0, m.z, on)); /* `rise`: a rail to go over that stands so much higher than the place beyond it (Session 3905) */ this.vel.set(0, 0, 0);
+      const m = this.man, up0 = tall(m); if (up0) this.u = goUp(m, this.u, dt, ctl && I.down('sprint')); /* up a whole ladder, at a climber's pace (actors/climb.js; Session 3955) */ else this.u += dt / (m.secs || MANTLE.secs) /* (a longer pull says how long: the rungs under the Vault's flood door, Session 3678) */; const k = Math.min(this.u, 1), y0 = up0 && !m.on ? m.y0 + (m.s || 0) : m.y0, up = up0 ? (m.on ? k : smooth(LAST.u, 0.7, k)) : smooth(0, 0.7, k), on = up0 && m.on ? k : smooth(0.5, 1, k);
+      this.pos.set(lerp(m.x0, m.x, on), m.rise ? (k < 0.78 ? lerp(y0, m.y + m.rise, smooth(up0 ? LAST.u : 0, 0.62, k)) : m.y + m.rise * (1 - smooth(0.78, 1, k))) : lerp(y0, m.y, up), lerp(m.z0, m.z, on)); /* `rise`: a rail to go over that stands so much higher than the place beyond it (Session 3905) */ this.vel.set(0, 0, 0);
       if (k >= 1) { this.mode = 'move'; this.u = 0; this.grounded = true; this.airT = 0; this.rollAsk = -1; say(this.surface(), this.pos, 0.5); }
     } else if (this.mode === 'power') { if (!G.schools || !G.schools.powered(this, dt, ctl)) this.mode = 'move';   /* flying as fire, or come down as it (game/schools.js; its test links alone) */
     } else if (this.mode === 'dead') {
@@ -731,7 +732,7 @@ export class Cam {
     if (p.gliding && p.glideTurn) this.yaw += p.glideTurn * dt;
     const t = p.target, rd = p.riding || null;   /* in the saddle (game/ride.js; Session 3517): the view sits higher, draws back and widens with the horse's pace, and comes round behind it when it is left alone */
     if (rd && rd.follow > 0 && !t && !this.cut) this.yaw = dampAngle(this.yaw, rd.yaw, rd.follow, dt);
-    if (t && !this.cut && t.eye) t.eye(this, p, dt);   /* one far taller than a view is long sees to it itself (actors/colossus.js; Session 3593) */
+    this.tiltTo = 0; if (t && !this.cut && t.eye) t.eye(this, p, dt);   /* one far taller than a view is long sees to it itself (actors/colossus.js; Session 3593) */
     else if (t && !this.cut) {
       const d = p.dist(t), wy = yawTo(p.pos.x, p.pos.z, t.pos.x, t.pos.z);
       this.yaw = dampAngle(this.yaw, wy, 5.5, dt); this.pitch = p.mode === 'dive' ? damp(this.pitch, clamp(Math.atan2(p.pos.y + 1.3 - (t.pos.y + t.height / 2), Math.max(d, 1)), -1.1, 1.1), 4, dt) /* under water, up and down too (Session 3920) */ : damp(this.pitch, clamp(0.3 - d * 0.012 + (p.pos.y - t.pos.y) * 0.03 - (t.height - 1.8) * 0.06, 0.02, 0.5), 3, dt);
@@ -786,9 +787,13 @@ export class Cam {
     const sx = rx * this.shy, sz = rz * this.shy; this.pos.x -= sx; this.pos.z -= sz;
     if (rd && !this.cut) rd.clear(this.pos);   /* never inside the horse's head or neck */
     this.at.set(ox - sx - dx * 2, oy - dy * 2 + 0.1 + raised, oz - sz - dz * 2);
+    /* a lock whose enemy is far overhead (`tiltTo`, asked each frame by its `eye`: actors/wardenwind.js; Session 3949): the eye stays where it is and looks up, and
+       comes down again of itself when nothing asks. `flat` is how it looked before that */
+    { const X = this.at.x - this.pos.x, Y = this.at.y - this.pos.y, Z = this.at.z - this.pos.z, h = Math.hypot(X, Z); this.flat = Math.atan2(Y, h); const was = this.tilt || 0; this.tilt = was + clamp(damp(was, this.cut ? 0 : this.tiltTo, 9, dt) - was, -1.7 * dt, 1.5 * dt); if (this.tilt < 0.001) this.tilt = 0;
+      if (this.tilt && h > 0.01) { const L = Math.hypot(h, Y), a = Math.min(1.35, this.flat + this.tilt), k = Math.cos(a) * L / h; this.at.set(this.pos.x + X * k, this.pos.y + Math.sin(a) * L, this.pos.z + Z * k); } }
     /* the view leans in for the answer to a blow turned */
     /* (`narrow`: a view that is asked to come in close without coming nearer, as the glass asks while a look is chosen) */
-    let fov = 58 - (this.narrow || 0) - 10 * in_ + (p.sprinting ? 6 : 0) + (p.mode === 'roll' ? 3 : 0) + (p.gliding ? 9 : p.leaping ? 8 * p.leapK : p.mode === 'dive' ? 13 * G.diving.look.spear : 7 * p.swift) - 11 * this.aimK - (p.act && p.act.answer ? 7 : 0) + (rd ? 9 * rd.k : 0);
+    let fov = 58 - (this.narrow || 0) - 10 * in_ + (p.sprinting ? 6 : 0) + (p.mode === 'roll' ? 3 : 0) + (p.gliding ? 9 : p.leaping ? 8 * p.leapK : p.mode === 'dive' ? 13 * G.diving.look.spear : 7 * p.swift) + 9 * Math.min(1, this.tilt / 0.4) - 11 * this.aimK - (p.act && p.act.answer ? 7 : 0) + (rd ? 9 * rd.k : 0);
     if (this.cut) {
       this.cutK = Math.min(1, this.cutK + dt / (this.cut.ease || 0.8)); const e = this.cutK * this.cutK * (3 - 2 * this.cutK);
       this.pos.lerp(this.cut.pos, e); this.at.lerp(this.cut.at, e); fov = lerp(fov, this.cut.fov || 50, e); this.out = null;

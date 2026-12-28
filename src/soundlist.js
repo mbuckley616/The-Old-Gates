@@ -252,6 +252,7 @@ arrow An arrow goes by`],
 hit_flesh On a body
 hit_metal@0.8 On armor
 hit_dull It hardly hurts them
+head_hit A shot in the head
 right_bone The right weapon: bone splits
 right_beast The right weapon: a beast bleeds
 right_wing The right weapon: a small flier is knocked away
