@@ -11,6 +11,7 @@ import { G } from './ctx.js';
 import { S, give, take, count } from './state.js';
 import { QUESTS, stage } from './quests.js';
 import { MARKS } from '../world/layout.js';
+import { REGIONS } from '../world/regions.js';
 
 /* what is remembered of the four, by a flat name ('hodge:begun') */
 export const sat = (k) => (S.c.sit || {})[k];
@@ -54,6 +55,18 @@ export function sitterQuest(id, q) { QUESTS[id] = q; }
 /* ---- a stone that is on the map since somebody spoke of it: what a region's sheet and the small map draw over their ink (ui/panels.js, ui/hud.js) */
 const marks = (region) => Object.keys(STONES).filter((k) => STONES[k].region === region && sat('told:' + k)).map((k) => { const at = STONES[k].at(); return at && { name: STONES[k].name, x: at.x, z: at.z }; }).filter(Boolean);
 
-G.sitters = { talk: (id) => PEOPLE[id] || null, marks, sat, sit, told, PEOPLE };
+/* where the compass points for a mark of theirs (named 'sitter_…', with its `zone` and, if it is behind a door, its `room`): the place itself, or the
+   way out of this region toward it, or nowhere (false) where no road goes there: an errand out at sea waits, and does not nag */
+function gateTo(from, to) {
+  const seen = new Set([from]), Q = (REGIONS[from].ways || []).map((w) => [w, w]);
+  while (Q.length) { const [w, first] = Q.shift(); if (seen.has(w.to)) continue; seen.add(w.to); if (w.to === to) { const H = 1010, e = first.edge; return e === 'w' ? { x: -H, z: first.at } : e === 'e' ? { x: H, z: first.at } : e === 'n' ? { x: first.at, z: -H } : { x: first.at, z: H }; } for (const n of (REGIONS[w.to] && REGIONS[w.to].ways) || []) Q.push([n, first]); }
+  return false;
+}
+function toward(key, m) {
+  if (!/^sitter_/.test(key)) return null; const zone = m.zone || 'vale'; if (m.room && G.zone === m.room) return false;
+  if (G.zone === zone) return m; if (!REGIONS[G.zone]) return null; return gateTo(G.zone, zone);
+}
+
+G.sitters = { toward, talk: (id) => PEOPLE[id] || null, marks, sat, sit, told, PEOPLE };
 export const has = (id, n = 1) => count(id) >= n;
 export { give, take, stage };

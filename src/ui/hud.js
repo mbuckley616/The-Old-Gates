@@ -259,7 +259,7 @@ export const HUD = {
     const out = [], a = active(); let hushed = false; const lead = () => out.length === 0 && !hushed;
     for (let i = a.length - 1; i >= 0 && out.length < 4; i--) {
       const st = QUESTS[a[i]].stages[stage(a[i])], m = st && st.mark && MARKS[st.mark]; if (!m) continue;
-      const to = G.act && G.act.toward(st.mark, m); if (to === false) { hushed = true; continue; } if (to) { out.push({ x: to.x, z: to.z, main: lead() }); continue; }   /* across three regions and into rooms (game/act-one.js; Session 3700) */
+      let to = G.act && G.act.toward(st.mark, m); if (!to && to !== false && G.sitters) to = G.sitters.toward(st.mark, m); /* (theirs lie in three regions and out at sea; Session 3830) */ if (to === false) { hushed = true; continue; } if (to) { out.push({ x: to.x, z: to.z, main: lead() }); continue; }   /* across three regions and into rooms (game/act-one.js; Session 3700) */
       const here = (m.zone || 'vale') === G.zone;
       // from the vale, a mark inside the gate points at its door; from inside, a mark outside points at the way out
       /* and from another region, at the way back to the vale */

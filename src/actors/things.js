@@ -812,12 +812,28 @@ export const THINGS = {
     M.ink(0x9e1b1e, { gloss: 0.65, jit: 0.01 }).put([0.0, 0.02, z(0, 0) + 0.03], [PI / 2, 0, 0], 1, () => M.lathe([[0.001, 0.012], [0.05, 0.012], [0.056, 0.024], [0.075, 0.024], [0.092, 0.006], [0.09, -0.02]], 26, (a, y, r) => (y < 0.02 && r > 0.08 ? r * (1 + 0.12 * noise(a * 2, 1, 1)) : r))); M.ink(0x7a1216, { gloss: 0.5 }); for (let i = 0; i < 3; i++) M.tube([[Math.sin(i * PI / 3) * 0.04, 0.02 + Math.cos(i * PI / 3) * 0.04, z(0, 0) + 0.045], [-Math.sin(i * PI / 3) * 0.04, 0.02 - Math.cos(i * PI / 3) * 0.04, z(0, 0) + 0.045]], 0.006, { seg: 5, n: 2 });
   } },
   /* a great coil of new hemp, laid in three strands, its ends whipped and tarred */
+  /* a full flask of tin, corked and tied down, a paper label on it with a name, and more under the name (Session 3830) */
+  lamp_oil: { size: 0.34, up: 0.12, yaw: 0.35, draw(M) {
+    M.ink(0x7d7f7c, { gloss: 0.6, jit: 0.04, tint: (c, x, y, z) => blend(c, 0x4b4034, 0.6 * ease(-0.2, -0.5, y) + 0.3 * noise(x * 9, y * 9, z * 9)) }).lathe([[0.001, -0.5], [0.26, -0.5], [0.29, -0.46], [0.29, 0.1], [0.25, 0.22], [0.1, 0.33], [0.085, 0.46], [0.11, 0.48], [0.11, 0.52], [0.001, 0.52]], 30);
+    M.ink(0x9a6f42, { jit: 0.1 }).lathe([[0.001, 0.5], [0.075, 0.5], [0.085, 0.63], [0.001, 0.64]], 14); M.ink(0xb79f6c, { jit: 0.06 }).tube([[0.12, 0.44, 0], [0, 0.44, 0.12], [-0.12, 0.44, 0], [0, 0.44, -0.12]], 0.016, { shut: true, n: 30, seg: 6 });
+    M.ink(0xdccba0, { jit: 0.03 }).sheet((u, v) => { const a = (u - 0.5) * 1.7; return [Math.sin(a) * 0.297, -0.36 + 0.4 * v, Math.cos(a) * 0.297]; }, 16, 4);
+    const at = (x, y) => { const a = x / 0.3; return [Math.sin(a) * 0.302, y, Math.cos(a) * 0.302]; }, line = (P) => M.stroke(P.map(([x, y]) => at(x, y)), 0.0095); M.ink(0x2a211a, { jit: 0.02 });
+    /* O R L A */ line(Array.from({ length: 13 }, (_, i) => [-0.165 + 0.032 * Math.sin(i / 6 * PI), -0.06 + 0.055 * Math.cos(i / 6 * PI)])); line([[-0.09, -0.115], [-0.09, -0.005], [-0.045, -0.02], [-0.045, -0.05], [-0.09, -0.062], [-0.04, -0.115]]); line([[0.0, -0.005], [0.0, -0.115], [0.05, -0.115]]); line([[0.09, -0.115], [0.125, -0.005], [0.16, -0.115]]); line([[0.102, -0.075], [0.148, -0.075]]);
+    for (const [y, L] of [[-0.19, [[-0.17, -0.09], [-0.06, 0.03], [0.06, 0.17]]], [-0.265, [[-0.13, -0.02], [0.02, 0.12]]]]) for (const [a, b] of L) line(Array.from({ length: 9 }, (_, i) => [a + (b - a) * i / 8, y + (i % 2 ? 0.02 : -0.016)]));
+  } },
   /* one letter, folded small and written on through both sides, done up in kitchen string with more knots in it than it needs (Session 3830) */
   orla_letter: { size: 0.16, up: 0.14, sway: 0.7, draw(M) {
     const z = (x, y) => 0.02 + 0.02 * Math.cos(x * 3) + 0.01 * noise(x * 6, y * 6, 2); for (let i = 0; i < 3; i++) M.ink([0xd6c59a, 0xe2d3ac, 0xecdfbd][i], { jit: 0.02, tint: (c, x, y) => { blend(c, 0xa88c58, 0.6 * ease(0.82, 1, Math.max(Math.abs(x) / 0.46, Math.abs(y) / 0.31) + 0.05 * noise(x * 12, y * 12, i))); if (i === 2) for (const [a, b] of [[0.27, 0.13], [-0.3, -0.17]]) blend(c, 0x2a211a, 1.1 * ease(0.034, 0.014, Math.hypot(x - a, (y - b) * 1.7))); } }).put([0.008 * (i - 1), 0.006 * (1 - i), (i - 2) * 0.03], [0, 0, (i - 1) * 0.025], 1, () => M.sheet((u, v) => { const x = (u - 0.5) * 0.92, y = (v - 0.5) * 0.62; return [x, y, z(x, y)]; }, 24, 18));
     writing(M, -0.3, 0.24, 0.09, 0.075, 3, (x, y) => z(x, y) + 0.004, 0x33261c, 0.006);
     M.ink(0xcdbb8c, { jit: 0.08 }); const s = (P) => M.tube(P, 0.0095, { shut: true, n: 40, seg: 6 }); s([[-0.47, 0.02, -0.05], [-0.2, 0.015, z(0.2, 0) + 0.014], [0, 0.02, z(0, 0) + 0.02], [0.2, 0.025, z(0.2, 0) + 0.014], [0.47, 0.02, -0.05], [0, 0.02, -0.09]]); s([[0.03, -0.32, -0.05], [0.02, -0.15, z(0, 0.15) + 0.014], [0.02, 0.02, z(0, 0) + 0.024], [0.02, 0.16, z(0, 0.15) + 0.014], [0.01, 0.32, -0.05], [0.02, 0, -0.09]]);
     for (const [x, y] of [[0.02, 0.02], [0.045, 0.035], [0.0, 0.0]]) M.ball(0.02, [x, y, z(0, 0) + 0.035], { seg: 10 }); M.tube([[0.03, 0.03, z(0, 0) + 0.04], [0.1, 0.1, 0.09], [0.17, 0.06, 0.06]], 0.0085, { n: 16, seg: 6 }).tube([[0.0, 0.0, z(0, 0) + 0.04], [-0.05, -0.08, 0.09], [-0.02, -0.16, 0.06]], 0.0085, { n: 16, seg: 6 });
+  } },
+  /* a grey blanket, folded in four, thick at the folds, a paler stripe near each end, and tape round it (Session 3830) */
+  wool_blanket: { size: 0.62, up: 0.5, yaw: 0.5, draw(M) {
+    for (let i = 0; i < 4; i++) { const y = -0.17 + i * 0.115, g = [0x6f7274, 0x7c7f80, 0x747779, 0x858887][i];
+      M.ink(g, { jit: 0.05, tint: (c, x, yy, z) => { blend(c, 0xb9b6aa, 0.75 * bump(Math.abs(z) - 0.27, 0.022)); blend(c, 0x4a4d50, 0.35 * noise(x * 26, yy * 30, z * 26)); } }).box(0.98 - i * 0.02, 0.1, 0.7 - i * 0.015, [i % 2 ? 0.012 : 0, y, 0], 0.045); }
+    M.ink(0x8d9090, { jit: 0.05 }); for (const y of [-0.112, 0.118]) M.tube([[0.475, y, -0.32], [0.485, y, 0], [0.475, y, 0.33]], 0.09, { seg: 12, n: 14 });
+    M.ink(0xb79f6c, { jit: 0.06 }); for (const x of [-0.24, 0.24]) M.tube([[x, 0.235, 0], [x, 0.225, 0.35], [x, -0.02, 0.372], [x, -0.23, 0.35], [x, -0.235, 0], [x, -0.23, -0.35], [x, -0.02, -0.372], [x, 0.225, -0.35]], 0.016, { shut: true, n: 60, seg: 6 });
   } },
   redmouth_rope: { size: 0.7, up: 0.55, draw(M) {
     const lay = (n) => M.ink(0xc2a56e, { jit: 0.05, tint: (c, x, y, z, u, v) => { const e = Math.sin((u * 3 + v * n) * TAU); blend(c, 0x5a4220, 0.88 * ease(0.45, 1, e)); blend(c, 0xead5a4, 0.45 * ease(0, -1, e)); } });

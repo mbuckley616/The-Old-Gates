@@ -63,6 +63,7 @@ import { LAKEGATE } from './ironhaven-rooms-lakegate.js';
 import { LIBRARY } from './ironhaven-rooms-library.js';
 import { LOFT } from './ironhaven-rooms-loft.js';
 import { OLDHOUSE } from './ironhaven-rooms-oldhouse.js';
+import { PEGS } from './ironhaven-rooms-pegs.js';
 import { SMITHY } from './ironhaven-rooms-smithy.js';
 import { SUPPLIES } from './ironhaven-rooms-supplies.js';
 import { VAULTROOM } from './ironhaven-rooms-vault.js';
@@ -82,6 +83,7 @@ export const ROWS = [
   LIBRARY,
   LOFT,
   OLDHOUSE,
+  PEGS,
   SMITHY,
   SUPPLIES,
   VAULTROOM,
