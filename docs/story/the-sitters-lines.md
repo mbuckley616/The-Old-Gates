@@ -992,9 +992,9 @@ Which line opens: The first time → `first`; You have his things and have not t
 
 A great book on a stand in Bartle’s hall. The prompt: “Read the register”. Six lines, and the one between.
 
-> **Muirne.** Fuar.
+> **Muirne.** Cold.
 >
-> **Gautier.** Froid.
+> **Gautier.** Cold.
 >
 > *Here a line has been scraped out with a knife, the name and the word both. The knife went through to the page beneath.*
 >
@@ -1008,7 +1008,7 @@ A great book on a stand in Bartle’s hall. The prompt: “Read the register”.
 >
 > *There are sixty pages like it. The word changes its spelling, and nothing else.*
 
-The first two are “cold” in Irish and in French, by the story bible’s rule for who wrote things down when. Nobody says so. Nobody says whose the scraped line is.
+Every page is headed *All who have touched an old stone, and the one word each gave for how it felt*, and the word is English on every line (Michael’s note of 28 Dec 2026; Session 3939. The first two were Irish and French until then, and nobody could tell what the book was). Nobody says whose the scraped line is.
 
 ## 6. The journal
 
