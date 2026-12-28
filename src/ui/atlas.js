@@ -221,6 +221,7 @@ function make(el, { h, add, clear, btn, rule, isEnter }) {
         const m = s.q.span / c.f, X = (s.q.x - s.q.span / 2 + c.x * m - x0) * k, Y = (s.q.z - s.q.span / 2 + c.y * m - z0) * k, e = c.w * m * k; c.cv.style.width = c.cv.style.height = e.toFixed(2) + 'px'; c.cv.style.transform = `translate(${X.toFixed(2)}px,${Y.toFixed(2)}px)`; }
       for (const [e, x, z, near] of s.pins) { set(e, x, z); if (near) e.style.opacity = ramp(HOME.span * 1.15, CHART.span * 0.8, cam.span).toFixed(2); }
     }
+    { const t = at.k === 'town' && sheets.get(keyOf(at)), q = t ? (t.cvs.length ? ramp(0.5, 0.95, t.q.span / cam.span) : 1) : 1; if (marks.style.getPropertyValue('--in') !== '' + q) marks.style.setProperty('--in', '' + q); map.classList.toggle('is-town', !!t); }   /* (a town's signs come up as its streets do) */
     svg.setAttribute('viewBox', `${x0} ${z0} ${cam.span} ${cam.span}`); for (const [e, x, z] of pins) set(e, x, z); for (const [e, x, z] of isleNames) set(e, x, z);
     const s = spot(), ok = !!s && (at.k === 'world' || at.k === 'isle' || (!atSea() && (at.k === 'region' ? at.id === here() : TOWNS[at.id].region === here() && within(at, ...s)))), room = ok && at.k !== 'world' && at.k !== 'isle' ? roomNow() : null;
     if (you.hidden === ok) you.hidden = !ok; if (inside.hidden !== !room) inside.hidden = !room; if (ok) { set(you, ...s); arrow.style.transform = 'rotate(' + (-(G.player.yaw || 0)).toFixed(3) + 'rad)'; } if (room) { if (inside.textContent !== room[2]) inside.textContent = room[2]; set(inside, ...s); }
@@ -236,7 +237,7 @@ function make(el, { h, add, clear, btn, rule, isEnter }) {
     if (l.k === 'isle') { if (l.id === 'home') { const n = OWN.filter(been).length; return { title: 'The Gatelands', text: 'The island you woke on.', notes: [n === 4 ? 'You have walked in all of its regions.' : 'You have walked in ' + ['none', 'one', 'two', 'three'][n] + ' of its four regions.', ...notes] }; }
       const id = l.id === 'mark' ? 'slige' : 'aurenne', name = l.id === 'mark' ? 'The Mark' : 'Aurenne'; return { title: name, text: 'An outline, and no more. Its shore is drawn as a sailor sees it, and nobody has filled in what lies behind.', notes: [flag('sailed:' + id) ? 'You have been into its harbour.' : 'You have not been there.'] }; }
     if (l.k === 'region') { if (!been(l.id)) return { title: 'Country you have not walked', text: 'Its sheet is drawn when you set foot in it.' }; const n = written(l.id).length; return { title: nameOf(l), text: mapOf(l.id).sub + '.', notes: [n ? 'You have found ' + (n === 1 ? 'one place' : n + ' places') + ' there.' : '', ...notes].filter(Boolean) }; }
-    const t = TOWNS[l.id], w = written(t.region).find((r) => r.name === t.name); return { title: t.name, text: t.say, notes: notes.length ? notes : w ? [] : ['You have not been there yet.'] };
+    const t = TOWNS[l.id], w = written(t.region).find((r) => r.name === t.name); return { title: t.name, text: t.say.replace(/([^.!?])$/, '$1.'), notes: notes.length ? notes : w ? [] : ['You have not been there yet.'] };
   }
   /* where you are, as a level */
   const level = () => { if (atSea()) return W; const t = townHere(); return t ? T(t) : R(here()); };
