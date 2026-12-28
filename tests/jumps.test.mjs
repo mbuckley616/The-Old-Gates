@@ -604,6 +604,15 @@ try {
     G.noDraw = was; return { out: out.join(' '), off, errs: G.errs.slice(e0).map(String) };
   });
   t.check('Sorcha, Aoife, Hild, Godric and the miller’s child say the page’s words, each by what has been done; number nine is asked after, found and told of; the coats hang when the horses are sold, and nine lanterns are lit when they are kept', !wicked.off.length && !wicked.errs.length && wicked.out === 'first 20 10 first 30 half any any floury 100 none first waits first waits gone gone nobody ridersold,mended,ridersold,ridersold,sell,down,coats,0 home child seen kept,stopped,kept,kept,keep,none,bare,9 sold shop', JSON.stringify(wicked));
+  /* the street (Session 3980; world/wickstreet.js): who is out at noon by the town, a stall that sells, two who meet and nod, and lights that are lit by whoever goes round and put out by him */
+  const street = await page.evaluate(async () => {
+    const was = G.noDraw, e0 = G.errs.length, out = {}; G.noDraw = true; const go = (id) => { G.jump(id); G.run(10, 1 / 30); }; go('wick-noon'); for (let i = 0; i < 100 && !G.wickstreet.crowd; i++) { await new Promise((r) => setTimeout(r, 100)); G.run(1, 1 / 30); }
+    const W = G.wickstreet, C = W.crowd, at = (h) => { G.sky.hour = G.S.w.hour = h; G.run(3, 1 / 30); }, about = () => C.people.filter((c) => !c.hide).length, sills = () => G.wicklanterns.LAMPS.filter((l) => l.f.visible).length, posts = () => W.made.was.filter(Boolean).length;
+    out.lost = C.people.flatMap((c) => c.legs.filter((g) => C.way(c, g).lost).map((g) => c.name + ' to ' + g.to)); at(11.8); out.shop = G.sellers.selling().map((s) => s[0]).includes('wick-stall-coats'); out.coat = C.trier.there; out.sold = about(); out.day = posts(); const n = C.nods || 0; G.run(1500, 1 / 30); out.nods = (C.nods || 0) - n;
+    at(17.75); const some = posts(); at(21); out.sellDusk = some > 0 && some < 7 && posts() === 7; out.late = about(); at(3); out.night = about(); at(7.7); out.dawn = posts();
+    go('wick-dusk'); out.none = C.trier.hide; at(16); const s0 = sills(); at(17.2); const s1 = sills(); at(18.4); out.keepDusk = s0 === 0 && s1 > 0 && s1 < 9 && sills() === 9; at(7.9); out.keepDawn = sills(); out.errs = G.errs.slice(e0); G.noDraw = was; return out;
+  });
+  t.check('Hearthwick’s street: people out at noon, a stall that sells, a coat tried on only where they are sold, two who meet nod, two outdoors late, and one man lights the lamps or the nine lanterns and puts them out', !street.lost.length && !street.errs.length && street.shop && street.coat && street.none && street.sold >= 6 && street.day === 0 && street.nods > 0 && street.sellDusk && street.late === 2 && street.night === 0 && street.dawn === 0 && street.keepDusk && street.keepDawn === 0, JSON.stringify(street));
   /* the blows that clear a player off the bear and the stalker (Session 3491; actors/clearing.js): each, begun at one
      who stands in its face, strikes them, throws them down and lets them up again; the bear's rolled through and the
      stalker's jumped cost nothing */
