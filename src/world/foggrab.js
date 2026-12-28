@@ -15,7 +15,7 @@ import { Zones } from './collide.js';
 import { waterAt } from './land.js';
 import { PARRY_WINDOW } from '../game/combat.js';
 import { canTake, loose, take } from '../actors/taken.js';
-import { along, heading, laid, trail } from './fogcrawl.js';
+import { along, heading, indoors, joined, laid, trail } from './fogcrawl.js';
 import { clamp, damp, dampAngle, lerp, smooth } from '../core/util.js';
 
 const DIR = [0, 0], V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _c = new V3();
@@ -49,7 +49,7 @@ export function sides(P, q, rays = 32) {
   return o.sort((a, b) => a.far - b.far);
 }
 export function rails(P, q, any = false, rays = 24) {
-  const D = P.deck, l = D.local(q, _b), x0 = l.x, y0 = l.y, z0 = l.z, o = [];
+  const D = P.deck, l = D.local(q, _b), x0 = l.x, z0 = l.z, o = []; let y0 = l.y; if (D.inside && D.inside(x0, y0 + 0.1, z0)) y0 = Math.max(y0, D.body.groundAt(x0, z0, y0 + 2.6)); /* (you are below: from the deck over you) */
   for (let i = 0; i < rays; i++) {
     const a = i / rays * 6.2832, dx = Math.sin(a), dz = Math.cos(a); let y = y0, s = 0, hit = false;
     for (s = 0.2; s < 18; s += 0.2) { const x = x0 + dx * s, z = z0 + dz * s; if (P.out(x, z) > -0.5) { hit = true; break; } const g = D.body.groundAt(x, z, y + 0.6); if (Math.abs(g - y) > (any ? 3 : 0.7) || (!any && D.body.blocked(x, g + 0.4, z, 0.22))) break; y = g; }
@@ -89,7 +89,7 @@ export const Grip = {
       if (p.iframe || p.dead || (G.waterfight && G.waterfight.bursting(p)) /* (a kick away in the water, as a roll is on the planks; Session 3920) */) return false; if (p.block && G.t - p.parryT <= PARRY_WINDOW + (p.parryBonus || 0)) { f.hands = ''; f.onParried(p); G.emit('parry', p, f); this.next = G.t + GRAB.next; return false; }
       const wet = p.mode === 'dive' || p.wet > 0.9, off = hangs(p);
       /* off whatever you hung on, and down with him (`over`): into the water, or on to what is under you */
-      if (off) { const dir = [off[0], off[1]], d = take(p, f, 'held'); if (!d) return false; p.man = null; p.hung = null; p.boarding = null; d.grip = this; d.bound = this.bound; d.most = 1e9; p.armed = false; p.pose = FIGHT; this.road = null; this.at = 'over'; this.ot = 0; this.from = p.pos.clone(); this.dir = dir; this.off3 = true; p.grounded = false; this.count.off = (this.count.off || 0) + 1; say('fog_heave', p.pos, 1); }
+      if (off) { const dir = [off[0], off[1]], d = take(p, f, 'held'); if (!d) return false; { const R = p.hung && p.hung.rope; if (R && R.free) R.free(p); /* (a rope that hangs: world/ropes.js) */ } p.man = null; p.hung = null; p.boarding = null; p.u = 0; d.grip = this; d.bound = this.bound; d.most = 1e9; p.armed = false; p.pose = FIGHT; this.road = null; this.at = 'over'; this.ot = 0; this.from = p.pos.clone(); this.dir = dir; this.off3 = true; p.grounded = false; this.count.off = (this.count.off || 0) + 1; say('fog_heave', p.pos, 1); }
       else       if (!wet) { if (p.mode === 'ride' && G.sail && G.sail.helm) G.sail.letGo(); if (!canTake(p)) return false; const d = take(p, f, 'held'); if (!d) return false; d.grip = this; d.bound = this.bound; d.most = 1e9; p.armed = false; p.grounded = true; p.airT = 0; p.pose = FIGHT; this.at = 'deck'; this.road = null; this.gone = 0; this.lift = 'flat'; }
       else { if (!G.diving) return false; if (p.mode !== 'dive') { if (p.gliding || p.down || p.mode !== 'move') return false; G.diving.enter(p, -3); } this.wet(p); }
       this.t = 0; this.got = 0; this.last = G.t; this.bound.v = 0; this.count.taken++; G.cam?.shake(0.3); G.emit('gripped', p, f);
@@ -131,7 +131,7 @@ export const Grip = {
     /* the way to the rail and over it, laid once: along the planks, up whatever is in the way and down it, and out over the side (`trail`, world/fogcrawl.js). You are on it from here on and nothing
        of hers is asked again, so there is nothing to catch on; at one pace, up as along (Michael, 28 Dec 2026: "They struggle greatly with pulling you over a small ledge"; Session 3952) */
     if (!this.road) { const P = this.deck(p), q = P && this.wayOut(P, p.pos); if (!q) { this.lost = (this.lost || 0) + dt; if (this.lost > 3) { this.lost = 0; this.shake(); return; } this.place(p, dt, -p.fx, -p.fz); p.vel.set(0, 0, 0); p.grounded = true; return; } this.lost = 0; this.road = laid(q, P.deck); this.gone = 0; }
-    const T = this.road, [ux, uz] = heading(T, DIR); d.view = this.view || (this.view = { pos: new V3() }); along(T, T.len, d.view.pos); d.view.pos.x += ux * 4; d.view.pos.z += uz * 4;
+    const T = this.road, [ux, uz] = heading(T, DIR, along(T, this.gone, _a)); d.view = this.view || (this.view = { pos: new V3() }); along(T, T.len, d.view.pos); d.view.pos.x += ux * 4; d.view.pos.z += uz * 4;
     /* a press holds you back a little */
     const v = GRAB.haul[n] * smooth(0.15, 0.6, this.t) * (1 - 0.45 * this.jerk); this.gone += v * dt; if ((this.step3 -= v * dt) <= 0) { this.step3 = 0.75; say('fog_drag', p.pos, 0.6 + 0.2 * n); }
     const on = along(T, this.gone, p.pos); this.lift = on.k; if (this.gone >= T.len) { this.goes(p, ux, uz); return; }
@@ -140,6 +140,7 @@ export const Grip = {
   },
   /* to the nearest rail with open water under it, by the shortest way there is over what stands between; not over anything taller than your chest while there is another way */
   wayOut(P, q) {
+    /* below, by her stair and her door to her open deck first */ const I = indoors(P.deck, q, null); if (I) { const e = I[I.length - 1], w = this.wayOut(P, new V3(e.x, e.y, e.z)); return w ? joined(I, w) : null; }
     let b = null, bs = 1e9; for (const R of sides(P, q)) { if (R.far > bs + 1) break; const w = trail(q, { x: R.x, z: R.z }, 1.2, true), l = w && w.brink ? w.reduce((a, e, i) => a + (i ? Math.hypot(e.x - w[i - 1].x, (e.y - w[i - 1].y) * 1.4, e.z - w[i - 1].z) : 0), 0) + (w.high > 1.45 ? 40 : 0) : 1e9; if (l < bs) { bs = l; b = w; } } return b;
   },
   deck(p) { const f = this.men.find((m) => m.on && m.on.has(p.pos)); return f ? f.on : this.men[0].on; },

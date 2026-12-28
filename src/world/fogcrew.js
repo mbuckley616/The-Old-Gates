@@ -7,7 +7,7 @@
 import { G } from '../game/ctx.js';
 import { KINDS } from '../actors/foes.js';
 import { HumanAnim } from '../actors/anim.js';
-import { hands, hangs } from './foggrab.js'; import { afloat, drips, tell, water } from './fogclimb.js'; import { crawl, hop, trail, turned } from './fogcrawl.js'; import { stares, unseen } from './fogstare.js';
+import { hands, hangs } from './foggrab.js'; import { afloat, drips, tell, water } from './fogclimb.js'; import { crawl, hop, indoors, trail, turned } from './fogcrawl.js'; import { stares, unseen } from './fogstare.js';
 import { FarFolk, LOOKS, dressed, inks, lookOf, newLook } from './ironhaven-folk-body.js';
 import { SHIP, half, wide } from './ship.js';
 import { Zones } from './collide.js';
@@ -51,8 +51,8 @@ export const SLEEPER = {
     if (f.ai !== 'fight') f.aggro(true); f.unbalk(); if (!f.grounded && !f.slide) return true;
     /* on your planks: straight at you, or round what is there if that is as quick; and where it is not, over it, whatever it is (world/fogcrawl.js; Session 3952) */
     const D = S.deck, up = !!hangs(p) && Math.hypot(p.pos.x - f.pos.x, p.pos.z - f.pos.z) < 7 && p.pos.y - f.pos.y > -3.2 && p.pos.y - f.pos.y < 1.6, here = !up && S.has(p.pos) && !(p.wet > 0.6) && p.mode !== 'dive'; if (here) {
-      const a = D.local(f.pos, _a), x = a.x, y = a.y, z = a.z, b = D.local(p.pos, _b), W = D.way, ok = W.work(), d = Math.hypot(b.x - x, b.z - z), plain = !f.slide && d < 1.6 && b.y - y > -0.9 && b.y - y < 1.25 /* (you on a cask, and he at the foot of it) */ || !f.slide && Math.abs(b.y - y) < 0.75 && (d < 1.2 || !ok || W.line(x, y, z, b.x, b.y, b.z)); if (plain) { hands(f, dt, p); return true; }
-      if (G.t > (f.crT || 0) && p.grounded && G.t > (f.cool > 2 ? 1e9 : 0)) { f.crT = G.t + 0.6; const j = !f.slide && hop(f.pos, p.pos); if (j) { crawl(f, j, D); return true; } const w = trail(f.pos, _c.set(p.pos.x, p.pos.y, p.pos.z), -1.1), n = !f.slide && ok ? W.path(W.node(x, y, z), W.node(b.x, b.y, b.z)) : null; f.slide = false; if (w && w.length > 1 && !w.sea && (!n || w.secs < n.length * 0.33 / f.k.run + 0.3)) { crawl(f, w, D); return true; } f.byway = !!n; }
+      const a = D.local(f.pos, _a), x = a.x, y = a.y, z = a.z, b = D.local(p.pos, _b), W = D.way, ok = W.work(), d = Math.hypot(b.x - x, b.z - z), plain = !f.slide && d < 1.6 && !(D.inside && D.inside(x, y + 0.1, z) !== D.inside(b.x, b.y + 0.1, b.z)) && b.y - y > -0.9 && b.y - y < 1.25 /* (you on a cask, and he at the foot of it) */ || !f.slide && Math.abs(b.y - y) < 0.75 && (d < 1.2 || !ok || W.line(x, y, z, b.x, b.y, b.z)); if (plain) { hands(f, dt, p); return true; }
+      if (G.t > (f.crT || 0) && p.grounded && G.t > (f.cool > 2 ? 1e9 : 0)) { f.crT = G.t + 0.6; const I = indoors(D, f.pos, p.pos, -1.1); if (I) { f.slide = false; crawl(f, I, D); return true; } const j = !f.slide && hop(f.pos, p.pos); if (j) { crawl(f, j, D); return true; } let w = trail(f.pos, _c.set(p.pos.x, p.pos.y, p.pos.z), -1.1); /* (up to your own height, or it is no way to you: he stopped at the foot of what you stood on, and over your head when you were below) */ const by = (q) => q && q.length > 1 && Math.abs(q[q.length - 1].y - p.pos.y) < 1.2; if (!by(w)) { w = trail(f.pos, _c, 0); if (!by(w)) w = null; } const n = !f.slide && ok ? W.path(W.node(x, y, z), W.node(b.x, b.y, b.z)) : null; f.slide = false; if (w && w.length > 1 && !w.sea && (!n || w.secs < n.length * 0.33 / f.k.run + 0.3)) { crawl(f, w, D); return true; } f.byway = !!n; }
       const w = f.byway && W.to(f, b.x, b.y, b.z, _c); if (w) { f.steer(w.x, w.z, d > 4 ? f.k.run : f.k.fight, dt); return true; } hands(f, dt, p); return true;
     }
     /* you hang on a net or a ladder within their reach: to the rail over you, and down with both hands (Session 3991) */
@@ -67,7 +67,7 @@ export const SLEEPER = {
 export const planks = (deck, out, id, steps, inset = null) => ({
   inset, /* how far in from her outline her side is at a height: (z, y) */
   deck, id, steps, out, get yaw() { return deck.yaw; },
-  has(q) { const l = deck.local(q, _b); return out(l.x, l.z) < 0.25 && l.y > -0.4 && l.y < 13; },
+  has(q) { const l = deck.local(q, _b); return out(l.x, l.z) < 0.25 && l.y > (deck.inside ? deck.floor : 0) - 0.4 /* (in her hold you are aboard her) */ && l.y < 13; },
   /* the place half a metre inside her side that is nearest `q`, along from where `f` stands */
   rail(q, f, v) { const l = deck.local(q, _b), x = l.x, z = l.z; let k = 1; while (k > 0.02 && out(x * k, z * k) > -0.85) k -= 0.02; const m = deck.local(f.pos, _b); return deck.world(x * k, m.y, z * k + ((f.id.charCodeAt(f.id.length - 1) % 5) - 2) * 0.7, v); },
   /* and nobody is put over it */

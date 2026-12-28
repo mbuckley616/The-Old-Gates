@@ -15,7 +15,7 @@ import { waterAt } from './land.js';
 import { wayOf } from '../actors/climb.js';
 import { clamp, damp, dampAngle, smooth } from '../core/util.js';
 
-const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _c = new V3(), STEP = 0.12;
+const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3(), STEP = 0.12;
 /* `walk`, `up`, `down`: metres a second along each part of it (a face is gone up as a ship's side always was); `most`: metres, the tallest thing gone over; `knee`: and what is no more than a step; `thin`: how thick he is
    to what he goes over; `drop`: how far down a face of a ship he goes, at the most */
 export const CRAWL = { walk: 3.0, up: 1.25, down: 1.7, most: 4.6, knee: 0.42, thin: 0.16, drop: 12, body: 0.3, cleft: 0.75 }, TALL = 2.2; /* a drop taller than this is gone down head first */
@@ -27,10 +27,11 @@ const HIGH = { from: 1.6, up: 0.65, down: 0.82 }, pace = (k, h) => (h > HIGH.fro
 export const HOP = { near: 1, far: 3.7, up: 0.95, down: 2.3, run: 1.5, pace: 4.1, fly: 4.6, over: [0.4, 0.75, 1.15], deep: 0.9, ways: [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1] };
 /* from (x, z) at height y along (ux, uz): how far and how high, { l, h, a } or null */
 function leapt(Z, x, z, y, ux, uz) {
-  for (let l = HOP.near; l <= HOP.far; l += 0.15) {
+  /* nothing to leap where the planks go on (and that is most places, and cheap to know) */ { let edge = false; for (const s of [0.55, 0.95, 1.4, 1.9]) if (Z.groundAt(x + ux * s, z + uz * s, y) < y - HOP.deep) { edge = true; break; } if (!edge) return null; }
+  for (let l = HOP.near; l <= HOP.far; l += 0.2) {
     const X = x + ux * l, W = z + uz * l, h = Z.groundAt(X, W, y + HOP.up - 0.65); if (h < waterAt(X, W, 0) + 0.15 || h - y > HOP.up || y - h > HOP.down) continue;
     /* planks enough to come down on, and room to stand on them */
-    if (Math.abs(Z.groundAt(X + ux * 0.4, W + uz * 0.4, h + 0.1) - h) > 0.35 || Z.blocked(X, h + 0.75, W, 0.3) || Z.blocked(X, h + 1.4, W, 0.3)) continue;
+    if ([[0.4, 0], [0, 0.28], [0, -0.28]].some(([a, b]) => Math.abs(Z.groundAt(X + ux * a - uz * b, W + uz * a + ux * b, h + 0.1) - h) > 0.35) || Z.blocked(X, h + 0.75, W, 0.3) || Z.blocked(X, h + 1.4, W, 0.3)) continue;
     let gap = 0, n = Math.ceil(l / 0.12); for (let i = 1; i < n; i++) { const u = i / n; if (Z.groundAt(x + ux * l * u, z + uz * l * u, Math.min(y, h) + 0.2) < Math.min(y, h) - HOP.deep) gap++; } if (gap * l / n < 0.25) return null; /* (there are planks all the way) */
     for (const o of HOP.over) { const a = Math.max(y, h) + o - (y + h) / 2; let ok = true; for (let i = 1; i < n && ok; i++) { const u = i / n, q = y + (h - y) * u + 4 * a * u * (1 - u); if (u * l > 0.3 && (1 - u) * l > 0.3 && Z.blocked(x + ux * l * u, q + 0.12, z + uz * l * u, 0.14) || Z.blocked(x + ux * l * u, q + 1.2, z + uz * l * u, 0.2) || Z.groundAt(x + ux * (l * u - 0.15), z + uz * (l * u - 0.15), q + 0.3) > q + 0.1) ok = false; } /* (nor through the lip of what he leaves) */ if (ok) return { l, h, a }; }
   }
@@ -71,12 +72,25 @@ export function trail(from, to, past = 0, brink = false, zone = 'sea') {
   /* (what he goes over he goes over whole: from one top to another no more than a stride off he does not come down between) */
   P.secs = secs; P.high = Math.max(...P.map((q) => q.y)) - Math.max(from.y, 0); return P;
 }
+/* ---- the rooms in your ship (world/ship-below.js), in her own space: which one a place is in, and the way from each to the one it is come to from. They go in after you by her door and her stair, and bring you
+   out the same way: before Session 3991 they came straight through her side, for there was no other way in that they knew */
+const ROOMS = { cabin: ['deck', [[0, 2.1, 4.5], [0, 1.5, 6.9]]], stern: ['cabin', [[0, 1.5, 7.9], [0, 1.5, 9.1]]], hold: ['cabin', [[2, 1.5, 7.9], [2, -0.8, 4.4]]], fore: ['hold', [[0.9, -0.8, -0.3], [0.9, -0.8, -1.5]]] };
+const roomOf = (D, l) => (!D.inside || !D.inside(l.x, l.y + 0.1, l.z) ? 'deck' : l.y > 1.2 ? (l.z > 8.5 ? 'stern' : 'cabin') : l.z > -0.9 ? (l.z > 4.8 && l.x < 1.4 ? 'cabin' : 'hold') : 'fore');
+/* the trail from one place aboard to another, through the rooms between them; or to her open deck where `to` is null. Null where both are in one room already */
+export function indoors(D, from, to, past = 0) {
+  if (!D.inside) return null; const up = (r) => { const o = [r]; while (ROOMS[r]) o.push((r = ROOMS[r][0])); return o; }, A = up(roomOf(D, D.local(from, _a))), B = to ? up(roomOf(D, D.local(to, _a))) : ['deck']; if (A[0] === B[0]) return null;
+  while (A.length > 1 && B.length > 1 && A[A.length - 2] === B[B.length - 2]) { A.pop(); B.pop(); } const Q = []; for (const r of A.slice(0, -1)) Q.push(...ROOMS[r][1].slice().reverse()); for (const r of B.slice(0, -1).reverse()) Q.push(...ROOMS[r][1]);
+  const pts = Q.map((q) => D.world(q[0], q[1], q[2], new V3())); if (to) pts.push(to); let at = from, all = null; for (let i = 0; i < pts.length; i++) { const last = to && i === pts.length - 1, w = i && !last ? lane(at, pts[i]) : trail(at, pts[i], last ? past : 0); if (!w) { if (Math.hypot(at.x - pts[i].x, at.z - pts[i].z) < 0.05) continue; return null; } all = joined(all, w); at = w[w.length - 1]; } return all;
+}
+/* through a door or down a stair, whose way is known to be clear: along the floor there, and nothing else asked */
+function lane(a, b) { const l = Math.hypot(b.x - a.x, b.z - a.z), n = Math.max(1, Math.ceil(l / STEP)), P = [{ x: a.x, y: a.y, z: a.z, k: 'flat' }]; let y = a.y; for (let i = 1; i <= n; i++) { const u = i / n, x = a.x + (b.x - a.x) * u, z = a.z + (b.z - a.z) * u, g = Zones.sea.groundAt(x, z, y); if (Math.abs(g - y) < 1.2) y = g; P.push({ x, y, z, k: 'flat', nx: (b.x - a.x) / (l || 1), nz: (b.z - a.z) / (l || 1) }); } P.secs = l / CRAWL.walk; P.high = 0; return P; }
+export function joined(a, b) { if (!a) return b; if (!b) return a; const P = a.concat(b.slice(1)); P.secs = a.secs + b.secs; P.high = Math.max(a.high, b.high); P.sea = b.sea; P.brink = b.brink; return P; }
 /* put into a deck's own space, with how far along each point is */
 export function laid(P, D) { let s = 0, q0 = null; const pts = P.map((q) => { const l = D ? D.local(_a.set(q.x, q.y, q.z), _a) : _a.set(q.x, q.y, q.z), r = { x: l.x, y: l.y, z: l.z, k: q.k, s: 0, arc: q.arc || 0 }; if (q0) s += Math.hypot(r.x - q0.x, r.y - q0.y, r.z - q0.z); r.s = s; q0 = r; return r; }); return { D, pts, len: s, leap: !!P.leap, sea: !!P.sea, nx: P[P.length - 1].nx || 0, nz: P[P.length - 1].nz || 0, yaw: D ? D.yaw : 0 }; }
 /* the place so far along it, in the world; answers which stretch it is on */
 export function along(T, s, out) { const A = T.pts; let i = 1; while (i < A.length - 1 && A[i].s < s) i++; const a = A[i - 1], b = A[i], u = clamp((s - a.s) / ((b.s - a.s) || 1), 0, 1), x = a.x + (b.x - a.x) * u, y = a.y + (b.y - a.y) * u + 4 * b.arc * u * (1 - u), z = a.z + (b.z - a.z) * u; if (T.D) T.D.world(x, y, z, out); else out.set(x, y, z); return b; }
 /* and which way it goes, now */
-export function heading(T, out) { const a = T.D ? T.D.yaw - T.yaw : 0, c = Math.cos(a), s = Math.sin(a); out[0] = T.nx * c + T.nz * s; out[1] = -T.nx * s + T.nz * c; return out; }
+export function heading(T, out, b = null) { /* `b`: on that stretch, which may not be the last one's way */ if (b) { const a = T.pts[T.pts.indexOf(b) - 1]; if (a && Math.hypot(b.x - a.x, b.z - a.z) > 0.06) { T.D ? T.D.world(a.x, 0, a.z, _d) : _d.set(a.x, 0, a.z); const x = _d.x, z = _d.z; T.D ? T.D.world(b.x, 0, b.z, _d) : _d.set(b.x, 0, b.z); const l = Math.hypot(_d.x - x, _d.z - z) || 1; out[0] = T.hx = (_d.x - x) / l; out[1] = T.hz = (_d.z - z) / l; return out; } if (T.hx !== undefined) { out[0] = T.hx; out[1] = T.hz; return out; } } const a = T.D ? T.D.yaw - T.yaw : 0, c = Math.cos(a), s = Math.sin(a); out[0] = T.nx * c + T.nz * s; out[1] = -T.nx * s + T.nz * c; return out; }
 
 /* ---- one of them, on one. `f.hands` is 'crawl' from here until it ends: on planks, or in the water */
 export function crawl(f, P, D) { f.cr = laid(P, D); f.cs = 0; f.hands = 'crawl'; f.act = null; f.mode = 'move'; f.hhp = f.hp; f.crk = 'flat'; f.crw = null; f.crT = G.t; f.goal = null; f.to = null;
@@ -85,7 +99,7 @@ export function crawl(f, P, D) { f.cr = laid(P, D); f.cs = 0; f.hands = 'crawl';
 const DIR = [0, 0];
 /* answers false when he has come to the end of it */
 export function crawls(f, dt) {
-  const T = f.cr, b = along(T, f.cs, _a), k = b.k, v = T.leap ? (k === 'leap' ? HOP.fly : HOP.pace) : k === 'flat' ? Math.min(CRAWL.walk, f.crk === 'flat' ? 9 : 1.6) : pace(k, Math.abs(b.y - T.pts[T.pts.indexOf(b) - 1].y)) * (0.72 + 0.5 * Math.abs(Math.cos(f.cs * 4.2)) /* hand over hand */), [ux, uz] = heading(T, DIR);
+  const T = f.cr, b = along(T, f.cs, _a), k = b.k, v = T.leap ? (k === 'leap' ? HOP.fly : HOP.pace) : k === 'flat' ? Math.min(CRAWL.walk, f.crk === 'flat' ? 9 : 1.6) : pace(k, Math.abs(b.y - T.pts[T.pts.indexOf(b) - 1].y)) * (0.72 + 0.5 * Math.abs(Math.cos(f.cs * 4.2)) /* hand over hand */), [ux, uz] = heading(T, DIR, b);
   if (k !== f.crk) { f.crk = k; f.crw = null; if (k === 'leap') { say('jump', f.pos, 0.9); say('fog_sigh', f.pos, 0.8); } else if (k !== 'flat') say('fog_hand', f.pos, 0.8); } f.cs += v * dt; along(T, f.cs, _b); const on = k === 'flat' || k === 'leap'; f.vel.set(on ? ux * v : 0, 0, on ? uz * v : 0);
   if (k === 'leap') { const a = T.pts[T.pts.indexOf(b) - 1], u = clamp((f.cs - a.s) / (b.s - a.s), 0, 1); f.lu = u; f.vel.y = (b.y - a.y + 4 * b.arc * (1 - 2 * u)) * v / (b.s - a.s); if (f.to) { along(T, T.len, _a); const w = f.to.P.deck.world(f.to.x, f.to.y, f.to.z, _c); _b.x += (w.x - _a.x) * u; _b.y += (w.y - _a.y) * u; _b.z += (w.z - _a.z) * u; } }
   /* on the flat his feet are on the planks that are there: a trail keeps to the ship it was begun on, and the next one rides the sea by herself */
