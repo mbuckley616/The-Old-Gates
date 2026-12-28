@@ -201,6 +201,7 @@
 .coldm .in path{fill:#e88a34}.coldm .in .core{fill:#ffe0a0}
 .coldm.s2 .in path{fill:#c98b62}.coldm.s2 .in .core{fill:#ecd9c4}
 .coldm.s3 .in path{fill:#8fb4d0}.coldm.s3 .in .core{fill:#e6f3fc}
+.coldm.up .in path{fill:#e88a34}.coldm.up .in .core{fill:#ffe0a0}
 .coldm.s2{color:#dcdcd6}.coldm.s3{color:#cfe6f7}
 .coldm i{width:0;height:0;border:4px solid transparent}
 .coldm.down i{border-top-color:#a9cde6;margin-top:5px}.coldm.up i{border-bottom-color:#f0a850;margin-top:-5px}

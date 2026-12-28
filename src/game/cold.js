@@ -154,7 +154,7 @@ function shiver(rig, dt) {
 }
 function puff(o, k) {
   o.headPos(_h); const s = o.fx ?? -Math.sin(o.yaw), c = o.fz ?? -Math.cos(o.yaw), v = o.vel || _z;
-  for (let i = 0; i < 5; i++) { const q = 0.5 + i * 0.16; G.fx.soft.emit(_h.x + s * 0.16, _h.y - 0.07, _h.z + c * 0.16, v.x * 0.7 + s * q + (Math.random() - 0.5) * 0.15, 0.1 + Math.random() * 0.12, v.z * 0.7 + c * q + (Math.random() - 0.5) * 0.15, 0.9 + Math.random() * 0.7, 0.045 + i * 0.012, 0.9, 0.94, 1, 0.3 * k, -0.05, 1.6, 0.35); }
+  for (let i = 0; i < 5; i++) { const q = 0.45 + i * 0.24; G.fx.soft.emit(_h.x + s * 0.16, _h.y - 0.07, _h.z + c * 0.16, v.x * 0.7 + s * q + (Math.random() - 0.5) * 0.15, 0.1 + Math.random() * 0.12, v.z * 0.7 + c * q + (Math.random() - 0.5) * 0.15, 0.7 + Math.random() * 0.7, 0.03 + i * 0.01, 0.9, 0.94, 1, 0.12 * k, -0.05, 1.7, 0.2); }
 }
 const _z = { x: 0, z: 0 };
 G.on('used', (id) => { if (Cold.on && FOOD[id]) { chillTo(Math.max(0, (S.c.cold || 0) - FOOD[id]), S.c.coldHeld || 0); Cold.seen = 5; } });

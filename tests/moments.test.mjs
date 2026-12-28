@@ -1571,6 +1571,22 @@ try {
   });
   t.check('a slip beside each place on the chart: what is only heard of is not named, its danger is less for a stronger character, each place is done by its own flags, and Enter goes from one to the next', slips.told && slips.isle && slips.states === 'done,left,left' && slips.none === 0 && slips.eases && slips.left === 'fog,ice' && slips.after === '' && slips.keys === 10, JSON.stringify(slips));
 
+  /* the cold (Session 3988; game/cold.js): what is worn decides how fast, the clock and never the frame counts it, a menu and a talk stop it, a fire ends it, no cold on land kills and the sea does whatever is worn; and a game with no cold in it is what it was */
+  const cold = await page.evaluate(async () => {
+    const was = G.noDraw, mini = G.hud.drawMini, o = {}; G.noDraw = true; G.hud.drawMini = () => {}; const { CAMP } = await import('/src/world/coldcamp.js'), C = G.cold, bare = () => { for (const s of ['body', 'cloak', 'head', 'hands', 'legs']) G.S.c.equip[s] = null; };
+    G.jump('tor-top'); G.run(60, 1 / 30); o.none = !C.on && G.S.c.cold === 0 && !C.rule();
+    G.jump('cold-snow'); G.run(10, 1 / 30); let p = G.player, c = G.S.c; const run = (n, dt) => { c.cold = 0; const h = G.sky.hour; G.go(-890, -884, 0); G.run(n, dt); G.sky.hour = h; return c.cold; };
+    const thin = run(600, 1 / 30); o.clock = Math.abs(run(1200, 1 / 60) - thin) < 0.05; bare(); const rags = run(600, 1 / 30); c.equip.cloak = 'fur_cloak'; c.equip.body = 'studded_coat'; const furs = run(600, 1 / 30); o.worn = rags > thin && thin > furs * 2; bare();
+    c.cold = 60; G.paused = true; G.run(60, 1 / 30); G.paused = false; G.talking = true; G.run(60, 1 / 30); G.talking = false; o.still = c.cold === 60;
+    c.cold = 100; p.hp = p.hpMax; G.run(1500, 1 / 30); o.land = !p.dead && Math.abs(p.hp - p.hpMax * 0.6) < 0.5 && p.coldK < 0.5; p.stam = 0; const top = c.coldHeld; G.go(CAMP.a[0] + 1.5, CAMP.a[1] - 1.4, 0); G.run(750, 1 / 30); o.fire = c.cold === 0 && top > 40 && p.hp > p.hpMax - 0.5 && p.coldK === 1;
+    G.jump('cold-sea'); G.run(20, 1 / 30); p = G.player; c = G.S.c; const yaw = p.yaw; G.hold('forward', true); let n = 0; for (; n < 90 && !C.sea; n++) G.run(2, 1 / 30); G.run(20, 1 / 30); G.hold('forward', false); o.in = C.sea > 0; let secs = C.sea; for (; secs < 60 && !p.dead; secs += 1 / 30) G.run(1, 1 / 30); o.sea = Math.abs(secs - 30) < 1.5;
+    /* and in, and out of it again by the way one went in, and up to the fire, on foot and alive */
+    G.jump('cold-sea'); G.run(20, 1 / 30); p = G.player; c = G.S.c; G.hold('forward', true); for (let i = 0; i < 90 && !C.sea; i++) G.run(2, 1 / 30); G.run(60, 1 / 30); const f = () => G.fx.fires.find((q) => q.zone === 'sea' && Math.hypot(q.x - p.pos.x, q.z - p.pos.z) < 90); const { out } = await import('/src/world/seaice.js'); o.wet = 0;
+    for (const q of [out(-34, 60.4), out(-21, 57.6), out(-5, 54.8), out(0, 54.3)]) for (let i = 0; i < 400 && Math.hypot(q[0] - p.pos.x, q[1] - p.pos.z) > 1.3; i++) { G.cam.yaw = Math.atan2(-(q[0] - p.pos.x), -(q[1] - p.pos.z)); G.run(1, 1 / 30); o.wet = Math.max(o.wet, c.cold); }
+    G.hold('forward', false); G.run(800, 1 / 30); o.out = !p.dead && !!f() && c.cold === 0 && o.wet > 20 && o.wet < 90; o.wet = +o.wet.toFixed(1); o.yaw = Number.isFinite(yaw); o.secs = +secs.toFixed(1); G.noDraw = was; G.hud.drawMini = mini; return o;
+  });
+  t.check('the cold: slower in warm clothes, by the clock and not the frame, still in a menu and a talk, gone at a fire, never a death on land, half a minute in the sea whatever is worn, and time to climb out and reach the fire', cold.none && cold.clock && cold.worn && cold.still && cold.land && cold.fire && cold.in && cold.sea && cold.out, JSON.stringify(cold));
+
   const errs = await page.evaluate(() => G.errs);
   t.check('nothing was thrown', errs.length === 0 && w.errs.length === 0, errs.concat(w.errs).join(' | ').slice(0, 400));
 } catch (e) {
