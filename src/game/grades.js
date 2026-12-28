@@ -53,7 +53,7 @@ export const ROWS = {
 };
 const VAULT = /^vault:[a-z]:(\d+)$/, SMALL = /^(gate2|gate:garg):/, EMBERS = 'iron-embers';
 /* the act's four great fights as they are for the character one has there: their numbers are `EASE`'s (world/act-gate.js) */
-const ACT = { 'gate2:ember': 3, 'embers:giant': 3, 'faolchu:0': 4, 'leviathan:0': 4 };
+const ACT = { 'gate2:warden': 3, 'embers:giant': 3, 'faolchu:0': 4, 'leviathan:0': 4 };
 /* whose numbers are never touched: the marks alone */
 const OWN = new Set(['warden', 'ember', 'colossus', 'leviathan', 'faolchu', 'faolchu-torn', 'icebound', 'spider', 'wisp']);
 /* the grade nearest to what a row's own numbers come to: health and strength together, against the middle of each step */

@@ -173,7 +173,7 @@ export function looked() { const q = SPINE.crypt, s = stage(q); if (s >= 20) ret
 
 /* ---- the named steps the talk takes */
 const keeperDown = () => { if (S.w.sigil) setStage(SPINE.ring, 100); else if (S.w.dead[KEEPER]) setStage(SPINE.ring, 20); };
-const KEEPER = 'gate2:ember';
+const KEEPER = 'gate2:warden';
 const ironStep = () => { const it = ITEMS[S.c.equip.weapon], h = it ? it.hand : S.c.laid; return (STEPS[h] && STEPS[h].iron_sword) || 'iron_sword'; };
 export const Steps = {
   on: (q, s) => on(q, s),
