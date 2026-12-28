@@ -137,16 +137,18 @@ export function jaws(K) {
     const T = e.turn = e.turn || [0, 0, 0, 0], G_ = i < 2 ? ARM : GREAT; let best = 1e9, w = 0; for (const c of [T[i], ...TRY]) { const E = elbow(S, H, pole, c, G_, _E); let n = deep(S, E, H, G_) + 0.12 * Math.abs(c) + 0.10 * Math.abs(c - T[i]); if (E.y < floorAt(E.x, E.z) + G_.r0) n += 2 + (floorAt(E.x, E.z) + G_.r0 - E.y) * 2; if (n < best) { best = n; w = c; } }
     T[i] = dt > 0 ? T[i] + clamp((w - T[i]) * Math.min(1, 14 * dt), -7 * dt, 7 * dt) : w; elbow(S, H, pole, T[i], G_, _E); const p = _E.clone().sub(S); return p;
   }
+  /* where an arm grows from: on its body wherever that has gone, and never in the air beside it */
+  function root(b, S) { let n = 1e9, at = 0; for (let i = 8; i <= SPN; i++) { const d = S.distanceTo(b.back[i]) - THICK[i] * 0.62; if (d < n) { n = d; at = i; } } if (n > 0) S.lerp(b.back[at], n / Math.max(S.distanceTo(b.back[at]), 1e-3)); return S; }
   /* and once laid it is in the way of the next */
   function laid(b, i) { const L = b.line[i], g = i < 2 ? ARM : GREAT; for (let k = 1; k <= ARMN; k++) { const r = lerp(g.r0, g.r1, k / ARMN); ball(L[k].x, L[k].y, L[k].z, r); ball((L[k].x + L[k - 1].x) / 2, (L[k].y + L[k - 1].y) / 2, (L[k].z + L[k - 1].z) / 2, r); } ball(b.hand[i].x, b.hand[i].y, b.hand[i].z, i < 2 ? 0.7 : 1.2); }
   /* an arm as it is drawn, bent off whatever it would still go through: its shoulder and its hand stay, and what is between bows. The bow is eased from frame to frame */
   const push = Array.from({ length: ARMN + 1 }, () => new V3());
   function bow(e, i, dt) {
     const g = i < 2 ? ARM : GREAT, W = e.bowed = e.bowed || Array.from({ length: 4 }, () => Array.from({ length: ARMN + 1 }, () => new V3())), q = W[i]; return (L) => {
-      for (const v of push) v.set(0, 0, 0); for (let n = 0; n < 7; n++) {
+      for (const v of push) v.set(0, 0, 0); for (let n = 0; n < 10; n++) {
         for (let k = 3; k < ARMN; k++) { const r = lerp(g.r0, g.r1, k / ARMN) + 0.1; for (let j = 0; j < nb; j++) { const b = balls[j], x = L[k].x + push[k].x - b[0], y = L[k].y + push[k].y - b[1], z = L[k].z + push[k].z - b[2], l = Math.hypot(x, y, z) || 1e-3, w = r + b[3] - l; if (w > 0) { const m = w / l * (k === 3 ? 0.4 : 0.9); push[k].x += x * m; push[k].y += y * m; push[k].z += z * m; } } }
-        if (n < 6) for (let k = 1; k < ARMN; k++) push[k].multiplyScalar(0.5).addScaledVector(push[k - 1], 0.25).addScaledVector(push[k + 1], 0.25); }
-      for (let k = 1; k < ARMN; k++) { q[k].lerp(push[k], dt > 0 ? 1 - Math.exp(-22 * dt) : 1); L[k].add(q[k]); const y = floorAt(L[k].x, L[k].z) + 0.3; if (L[k].y < y) L[k].y = y; }
+        if (n < 9) for (let k = 1; k < ARMN; k++) push[k].multiplyScalar(0.5).addScaledVector(push[k - 1], 0.25).addScaledVector(push[k + 1], 0.25); }
+      for (let k = 1; k < ARMN; k++) { q[k].lerp(push[k], dt > 0 ? 1 - Math.exp(-40 * dt) : 1); L[k].add(q[k]); const y = floorAt(L[k].x, L[k].z) + 0.3; if (L[k].y < y) L[k].y = y; }
     };
   }
   /* and its head gives way to its great arms, where it is not biting */
@@ -158,5 +160,5 @@ export function jaws(K) {
   }
   /* a hand of the small pair kept out of its own head, its neck and the great arms: `q` is moved */
   function away(q, r) { for (let n = 0; n < 2; n++) for (let k = 0; k < nb; k++) { const b = balls[k], dx = q.x - b[0], dy = q.y - b[1], dz = q.z - b[2], l = Math.hypot(dx, dy, dz) || 1e-3, w = r + b[3] - l; if (w > 0) { q.x += dx / l * w; q.y += dy / l * w * 0.5; q.z += dz / l * w; } } const y = floorAt(q.x, q.z) + r * 0.8; if (q.y < y) q.y = y; return q; }
-  return { poise, flinch, over, bite, snap, after, inMouth, clear, bow, laid, body, away, aside };
+  return { poise, flinch, over, bite, snap, after, inMouth, clear, bow, laid, root, body, away, aside };
 }
