@@ -5,6 +5,7 @@
 import { HUMAN_BONES } from './builder.js';
 import '../render/bounds.js';   /* a mesh's normals, on the bare numbers */
 import { kidFace, kidRelief, kidTone, kidSize, kidTrunk, kidSlope, bend, HAND, wideOf, wideBack } from './figure-child.js';   /* a child's head and build, for a look with `child` (Session 3707) */
+import { burnt, bound } from './figure-burnt.js';   /* one who came out of a fire, for a look with `fire` (Session 3983) */
 import { wearing } from './figure-wear.js';   /* everything worn but the first clothes (Session 3611) */
 
 export const LEVELS = {
@@ -462,6 +463,8 @@ function head(M, s, Q) {
   }
   if (s.beard) beard(M, s, Q, phiOf, nu, YS, jm, P);
   hairOn(M, s, Q);
+  /* a bandage round the head, over the hair, lower behind than before (Session 3983) */
+  if (s.fire && s.fire.brow && !s.helm && !s.hood) bound(M, KIT, Math.max(10, Q.seg + 6), 1.752, 1.712, (y, c, sn, out) => { const phi = Math.atan2(c, -sn), h = y - 0.012 * (1 - Math.cos(phi)) - 0.006 * Math.sin(phi), p = headAt(h, phi, true), l = Math.hypot(p[0], p[2] - HEADC[2]) || 0.05, o = 0.008 + 0.013 * sm(0.3, 1.1, Math.abs(phi)) + out; return [p[0] * (1 + o / l), h, HEADC[2] + (p[2] - HEADC[2]) * (1 + o / l)]; }, () => ({ head: 1 }));
 }
 
 function eyes(M, s, Q, skin) {
@@ -622,6 +625,7 @@ function hairOn(M, s, Q) {
     const few = Q.face === 1 ? 0.6 : 1, N = (n) => Math.max(2, Math.round(n * few));
     /* a child's falls forward on the brow in a fringe; a girl's, drawn back, has come loose at the temples (Session 3707) */
     if (FV.kid && !tight) { ring(-48, 48, N(12), (a, i) => LOCK(a, 0.02 + 0.006 * (i % 2), 0.005 * a, 0.05, 0.034, 0.001)); for (const sg of [1, -1]) ring(62 * sg, 98 * sg, N(3), (a) => LOCK(a, 0.026, sg * 0.05, 0.052, 0.036, 0.0016)); ring(116, 244, N(7), (a) => LOCK(a, 0.018, 0, 0.044, 0.036, 0.0016)); }
+    if (tight && s.fire && s.fire.loose) for (const sg of [1, -1]) { ring(30 * sg, 88 * sg, N(5), (a, i) => LOCK(a, 0.014 + 0.006 * (i % 2), sg * (0.5 - 0.18 * i), 0.085, 0.016, 0.006, -sg * 0.5)); ring(110 * sg, 160 * sg, N(3), (a) => LOCK(a, 0.014, sg * 0.15, 0.07, 0.016, 0.004)); }
     if (tight && FV.kid) for (const sg of [1, -1]) ring(16 * sg, 62 * sg, N(5), (a, i) => LOCK(a, 0.012, sg * (0.95 - 0.14 * i), 0.04, 0.02, 0.0025, -sg * 0.3));
     if (cut === 1) {
       /* combed across the brow from a parting on one side: a few broad locks, no two alike, lying over one another */
@@ -818,16 +822,20 @@ export function shape(spec, Q) {
   /* rags (Session 3635; the rule is at its name in actors/rig.js): each part is the rags' own until a piece is worn over it */
   const ragBody = !!s.rags && s.armour === undefined && !s.surcoat, ragArm = !!s.rags && s.bracer === undefined && !s.gauntlet, ragLeg = !!s.rags && !s.greaves, RAGY = 1.136;
   if (ragArm) ays = ays.concat([RAGY + 0.002, RAGY - 0.002]).sort((a, b) => b - a);
+  /* a sleeve burned or torn away, one arm's or both (`fire.bare`; Session 3983): the height it ends at, by side */
+  const bareAt = (S) => (ragArm ? RAGY : (s.fire && s.fire.bare && !s.gauntlet && s.fire.bare[S]) || 0);
+  if (!ragArm) for (const S of ['R', 'L']) { const y = bareAt(S); if (y) ays = ays.concat([y + 0.002, y - 0.002]).sort((a, b) => b - a); }
   const PK = s.pauldronK || 1, CK = s.cuffK || 1;
   for (const [S, sx] of [['R', 1], ['L', -1]]) {
     const arm = (y, c, sn, grow = 0) => { const t = AK(y), kk = lerp(kl, 1, sm(1.0, 0.9, y)) * (1 - 0.07 * wo), f = 1 + crease(y); return [sx * (ax + t[4] + c * (t[1] * kk * f + grow)), y, t[5] + sn * ((sn < 0 ? t[2] : t[3]) * kk * f + grow)]; };
-    M.tag = 'body';
-    M.loft(ays, seg, (y, c, sn) => { const p = arm(y, sx * c, sn); return { p, c: ragArm && y < RAGY ? mul(worn(skin, p, 0.04), 1 - 0.1 * sm(1.0, 1.13, y)) : mul(W.sleeve(worn(capC && y > 1.352 ? capC : sleeve, p, metal ? 0.03 : 0.08), y), 1 - 0.5 * Math.abs(crease(y)) / 0.045 * 0.3 - 0.12 * sm(1.46, 1.5, y)), w: wArm(S, y) }; }, { capA: true, capB: true });
+    M.tag = 'body'; const RY = bareAt(S);
+    M.loft(ays, seg, (y, c, sn) => { const p = arm(y, sx * c, sn); return { p, c: y < RY ? mul(worn(skin, p, 0.04), 1 - 0.1 * sm(1.0, 1.13, y)) : mul(W.sleeve(worn(capC && y > 1.352 ? capC : sleeve, p, metal ? 0.03 : 0.08), y), 1 - 0.5 * Math.abs(crease(y)) / 0.045 * 0.3 - 0.12 * sm(1.46, 1.5, y)), w: wArm(S, y) }; }, { capA: true, capB: true });
     /* in rags the sleeve ends torn at the elbow, standing a little off the bare arm */
-    if (ragArm) { const ry = [RAGY + 0.022, RAGY + 0.018, RAGY + 0.001, RAGY - 0.003], ro = [0.001, 0.008, 0.01, 0.002]; M.loft(ry, seg, (y, c, sn, j, i) => { const p = arm(y + (j > 1 ? 0.008 * Math.sin(i * 2.3 + sx) : 0), sx * c, sn, ro[j]); return { p, c: mul(worn(sleeve, p, 0.08), j === 3 ? 0.42 : j === 2 ? 0.74 : 0.95), w: wArm(S, y) }; }); }
+    if (RY) { const ry = [RY + 0.022, RY + 0.018, RY + 0.001, RY - 0.003], ro = [0.001, 0.008, 0.01, 0.002]; M.loft(ry, seg, (y, c, sn, j, i) => { const p = arm(y + (j > 1 ? (ragArm ? 0.008 : 0.013) * Math.sin(i * 2.3 + sx) : 0), sx * c, sn, ro[j]); return { p, c: mul(worn(RY > 1.3 && capC ? capC : sleeve, p, 0.08), j === 3 ? 0.42 : j === 2 ? 0.74 : 0.95), w: wArm(S, y) }; }); }
     /* a jerkin ends on the arm in a short sleeve with a rolled edge */
     if (capC) { const wy = [1.372, 1.368, 1.348, 1.344], wo = jerkin ? [0.002, 0.01, 0.0115, 0.002] : [0.001, 0.0055, 0.0065, 0.001]; M.loft(wy, seg, (y, c, sn, j) => { const p = arm(y, sx * c, sn, wo[j]); return { p, c: mul(worn(capC, p, 0.06), j === 3 ? 0.4 : j === 2 ? 0.74 : 0.9), w: wArm(S, y) }; }); }
-    if (bracer) {
+    if (s.fire && s.fire.bind && s.fire.bind[S]) { const [a, b] = s.fire.bind[S]; bound(M, KIT, seg, a, b, (y, c, sn, o) => arm(y, sx * c, sn, o), (y) => wArm(S, y)); }
+    if (bracer && !RY) {
       const by = [1.108, 1.104, 1.07, 1.03, 0.985, 0.945, 0.928, 0.925], bo = [0.001, 0.0065, 0.006, 0.0058, 0.0055, 0.0052, 0.005, 0.0005];
       M.loft(by, seg, (y, c, sn, j) => { const p = arm(y, sx * c, sn, bo[j]); const strap = Q.extras >= 2 && (j === 2 || j === 5); return { p, c: mul(worn(bracer, p, 0.07), strap ? 0.62 : j === 1 || j === 6 ? 1.15 : 1), w: wArm(S, y) }; });
       if (Q.extras >= 2) for (const y of [1.07, 0.945]) { const p = arm(y, sx, 0, 0.008); M.box(p, [0.004, 0.008, 0.007], mul(trim, 0.8), wArm(S, y)); }
@@ -870,7 +878,7 @@ export function shape(spec, Q) {
       const sock = s.oneBoot && s.oneBoot !== S /* one boot on: the other foot is in its sock (Hodge's: world/hodge.js; Session 3830) */, boots = sock ? C(s.sock || 0x8c8068) : bootsOn;
       M.tag = null;
       const leg = (y, c, sn, grow = 0) => { const t = LK(y), kk = lerp(kl, 1, sm(0.3, 0.12, y)), f = 1 + (y > bt ? lcrease(y) : 0); return [sx * (lx + t[4] + c * (t[1] * kk * f + grow)), y, t[5] + sn * ((sn < 0 ? t[2] : t[3]) * kk * f + grow)]; };
-      if (!W.hidesLegs) M.loft(lys, seg, (y, c, sn, j) => { const p = leg(y, sx * c, sn, lo && j > 4 ? 0.008 : s.child && s.skirt === 'long' && y > 0.42 ? -0.024 : 0.002); /* (under a girl's skirt the leg is kept well inside it) */ return { p, c: ragLeg && y < RL + 0.001 ? worn(skin, p, 0.04) : lo && j > 4 ? worn(boots, p, 0.08) : mul(worn(s.skirt === 'tunic' && y > (s.child ? 0.655 : s.coat !== undefined ? 0.61 : 0.765) ? mul(coat, 0.8) : trous, p, 0.09), 1 - 0.3 * Math.abs(lcrease(y)) / 0.035), w: wLeg(S, y) }; }, { capA: true });
+      if (!W.hidesLegs || (s.fire && s.fire.hem > 0.1)) /* (a gown burned to the knee shows them) */ M.loft(lys, seg, (y, c, sn, j) => { const p = leg(y, sx * c, sn, lo && j > 4 ? 0.008 : (s.child || s.fire) && s.skirt === 'long' && y > 0.42 ? -0.024 : 0.002); /* (under a girl's skirt the leg is kept well inside it) */ return { p, c: ragLeg && y < RL + 0.001 ? worn(skin, p, 0.04) : lo && j > 4 ? worn(boots, p, 0.08) : mul(worn(s.skirt === 'tunic' && y > (s.child ? 0.655 : s.coat !== undefined ? 0.61 : 0.765) ? mul(coat, 0.8) : trous, p, 0.09), 1 - 0.3 * Math.abs(lcrease(y)) / 0.035), w: wLeg(S, y) }; }, { capA: true });
       /* the boot's leg */
       const by = [bt - 0.036, bt - 0.032, bt + 0.012, bt + 0.014, bt - 0.03].concat(LK.span(Math.min(sub, 1), 0.095, bt - 0.05).reverse()), bo = sock ? [0.002, 0.006, 0.006, 0.002, 0.003] : [0.008, 0.016, 0.015, 0.007, 0.007];
       const wr = (y) => (Q.folds ? 0.05 * Math.sin(y * 190) * gs(y - 0.17, 0.035) : 0);
@@ -905,7 +913,7 @@ export function shape(spec, Q) {
 
   
   /* what hangs from the belt: the coat's skirt, a long skirt, an apron (actors/figure-wear.js) */
-  M.tag = 'body'; W.skirts(); M.tag = null;
+  M.tag = 'body'; const at = [M.pos.length, 0, Infinity]; W.skirts(); at[1] = M.pos.length; if (W.apronAt) at[2] = W.apronAt; M.tag = null;
   /* the belt, on the hips and lower before than behind, with its buckle */
   if (!s.float && ragBody) {
     /* in rags a cord for a belt, knotted at the side, its two ends hanging */
@@ -940,6 +948,7 @@ export function shape(spec, Q) {
   /* the shoulders, drawn in (`SHW`): the bones stay where rig.js has them, since a person's own skeleton is what moves
      this body (people.js's `misfit`), so it is the surface that comes in, most at the shoulder's height and not at all
      by the elbow, the neck or the middle of the chest. What is worn is in the same mesh and comes with it */
+  if (s.fire) { const ex = HQ[0] + (EYE.x - HP[0]) * HS, ey = HQ[1] + (EYE.y - HP[1]) * HS; burnt(M, s, KIT, at, [ex, ey]); }
   const pull = ax * (1 - SHW);
   for (let i = 0; i < M.pos.length; i += 3) { const x = M.pos[i], y = M.pos[i + 1], axx = Math.abs(x), w = sm(1.1, 1.4, y) * sm(1.62, 1.52, y) * sm(0.05, 0.16, axx); if (w > 0) M.pos[i] = x - Math.sign(x) * pull * w; }
   if (s.child) for (let i = 0; i < M.pos.length; i += 3) if (i < h0 || i >= h1) M.pos[i + 1] -= kidSlope(M.pos[i], M.pos[i + 1]);   /* a child's shoulders slope */

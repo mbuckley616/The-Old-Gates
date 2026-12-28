@@ -166,6 +166,7 @@ export function wearing(M, s, Q, K, body) {
       });
     }
     if (s.apron && skirt) {
+      W.apronAt = M.pos.length;   /* (figure-burnt.js leaves a lent one clean) */
       /* an apron: a panel of its own cloth on the skirt's front, from the belt, a little shorter than a long skirt
          and a little longer than a short one; a band across its top, and its strings round to the back */
       const ac = C(s.apron), top = 1.05, end = long ? 0.5 : 0.66, ns = skirt.ns, m = Math.max(1, Math.round((0.62 / (Math.PI * 2)) * ns)), nu = 2 * m + 1;
@@ -333,7 +334,7 @@ export function wearing(M, s, Q, K, body) {
     M.tag = 'body';
     if (s.surcoat && !far && !s.mantle) ring([1.418, 1.414, 1.396, 1.392], [0.002, 0.01, 0.011, 0.002], (j, p) => mul(worn(C(s.surcoat), p, 0.06), j === 3 ? 0.4 : j === 2 ? 0.78 : 0.94));
     /* a cloth sleeve ends in a hem at the wrist, where nothing is worn over it */
-    if (B && s.bracer === undefined && !s.gauntlet && !s.rags) ring([0.936, 0.934, 0.92, 0.918], [0.001, 0.0065, 0.007, 0.001], (j, p) => mul(worn(C(s.sleeve || s.tunic), p, 0.08), j === 3 ? 0.45 : j === 2 ? 0.8 : 1.04));
+    if (!(s.fire && s.fire.bare && s.fire.bare[S]) && B && s.bracer === undefined && !s.gauntlet && !s.rags) ring([0.936, 0.934, 0.92, 0.918], [0.001, 0.0065, 0.007, 0.001], (j, p) => mul(worn(C(s.sleeve || s.tunic), p, 0.08), j === 3 ? 0.45 : j === 2 ? 0.8 : 1.04));
   };
 
   // ---- the legs: a steel greave's keel, wing and lips; a soft boot's turned top and straps

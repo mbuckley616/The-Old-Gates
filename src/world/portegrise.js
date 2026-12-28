@@ -30,7 +30,7 @@ import { Actor } from '../actors/actor.js';
 import { buildHuman, heldItem } from '../actors/rig.js';
 import { crownShield } from './ironhaven-guards-kit.js';
 import { person } from '../actors/people.js';   /* which body a person has (Session 3610) */
-import { HumanAnim } from '../actors/anim.js';
+import { HumanAnim, folded } from '../actors/anim.js';
 
 /* `x`, `z`: the middle of the gate's passage, on the road; `yaw`: the frame's turn (a body with this yaw looks out
    through the gate); `level`: the height the ground is levelled to. `band`: where the edge's wind begins (z), and
@@ -392,7 +392,7 @@ const POSTS = [
    and over any of them the nod, `k` 0 to 1 through it */
 const HANDS = {
   rest: () => {},
-  arms: (P) => { P.rw = 1; P.lw = 1; P.rh.set(-0.1, 1.2, -0.2); P.lh.set(0.1, 1.17, -0.21); P.rd.set(-1, 0.1, 0); },
+  arms: folded,
   warm: (P) => { P.rw = 1; P.lw = 1; P.rh.set(0.16, 1.08, -0.46); P.lh.set(-0.16, 1.08, -0.46); P.rd.set(0, 0.6, -0.8); P.lean = 0.1; },
   drill: (P, t, ph) => { const k = ((t + ph) / 2.5) % 1, up = k < 0.5 ? smooth(0, 0.5, k) : 1 - smooth(0.5, 0.62, k); P.rw = 1; P.rh.set(0.3 - up * 0.08, 0.95 + up * 0.62, -0.5 + up * 0.36); P.rd.set(-0.15 + up * 0.1, 0.1 + up * 0.9, -1 + up * 1.25); P.lean = 0.14 - up * 0.1; P.twist = 0.18 - up * 0.36; P.lw = 0.7; P.lh.set(-0.24, 1.08, -0.2); },
 };
