@@ -44,7 +44,7 @@ class Room {
     this.out = null; this.set();
   }
   /* built the first time anyone goes in: a part of a second, behind the door’s dark */
-  raise() { if (this.out) return; const t0 = performance.now(), w = this.making(); while (!w.next().done); this.ms = performance.now() - t0; }
+  raise() { this.ahead = 0; if (this.out) return; const t0 = performance.now(), w = this.making(); while (!w.next().done); this.ms = performance.now() - t0; }
   /* the same a piece at a time, from outside its door (`atDoors`; Session 3880): begun once, and whoever goes in before it is done finishes it */
   making() { return this.work || (this.work = this.make()); }
   *make() {
@@ -87,17 +87,20 @@ class Room {
 }
 /* Whoever walks up to a door for the first time has the room behind it made as they come, `PIECE` milliseconds a frame, the nearest door first, and
    a rest after a piece that ran long (Session 3880; called by game/play.js). One begun is finished before another is, walked away from or not, and is
-   then kept as every room gone into always was. Only a room whose `build` is itself in steps (a generator): one that is not would stop the street for
+   then kept as every room gone into always was: so of rooms made and not yet gone into no more are held than `HELD` (a room is 5 to 40 MB of shapes,
+   and a city's are 260), and past that a first door is dark for as long as it was. It is the door one goes toward, or stands by. Only a room whose `build` is itself in steps (a generator): one that is not would stop the street for
    longer than its door's dark does. A page that measures (`?perf`) makes none */
-const REACH = 45, PIECE = 3, STEPPED = Object.getPrototypeOf(function* () {}), MEASURED = new URLSearchParams(location.search).has('perf'); let rest = 0, now = null;
+const REACH = 45, BY = 10, PIECE = 3, HELD = 100e6, STEPPED = Object.getPrototypeOf(function* () {}), MEASURED = new URLSearchParams(location.search).has('perf'); let rest = 0, now = null;
+const weigh = (g) => { let b = 0; const seen = new Set(); g.traverse((o) => { const q = o.geometry; if (!q || seen.has(q)) return; seen.add(q); for (const a in q.attributes) b += (q.attributes[a].array || q.attributes[a].data.array).byteLength; }); return b; };
 G.atDoors = (p, dt) => {
   rest -= dt; if (rest > 0 || MEASURED || !G.rooms) return;
   if (!now || now.out || now.region !== G.zone) {
-    now = null; let near = REACH; for (const id in G.rooms) { const R = G.rooms[id]; if (R.out || !R.row || R.region !== G.zone || Object.getPrototypeOf(R.row.build) !== STEPPED) continue; const d = Math.hypot(R.at.x - p.pos.x, R.at.z - p.pos.z); if (d < near) { near = d; now = R; } }
-    if (!now) return;
+    now = null; let near = REACH, held = 0; const vx = p.vel.x, vz = p.vel.z, v = Math.hypot(vx, vz); for (const id in G.rooms) held += G.rooms[id].ahead || 0; if (held > HELD) { rest = 1; return; }
+    for (const id in G.rooms) { const R = G.rooms[id]; if (R.out || !R.row || R.region !== G.zone || Object.getPrototypeOf(R.row.build) !== STEPPED) continue; const x = R.at.x - p.pos.x, z = R.at.z - p.pos.z, d = Math.hypot(x, z); if (d < near && (d < BY || (v > 0.5 && x * vx + z * vz > 0.7 * d * v))) { near = d; now = R; } }
+    if (!now) { rest = 0.2; return; }
   }
   const w = now.making(), t0 = performance.now(); let t = t0;
-  do { if (w.next().done) return; const n = performance.now(); if (n - t > 16) { rest = 0.3; return; } t = n; } while (t - t0 < PIECE);
+  do { if (w.next().done) { now.ahead = weigh(now.group); return; } const n = performance.now(); if (n - t > 16) { rest = 0.3; return; } t = n; } while (t - t0 < PIECE);
 };
 /* every room is a zone from the moment its row is here, so a save made in one is known before anything is built */
 export function openRooms(rows, region, street) {

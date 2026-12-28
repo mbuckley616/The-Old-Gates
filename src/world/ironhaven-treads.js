@@ -59,7 +59,7 @@ export function* treadSteps(group, zone, { low = true, floors = zone.floors, onl
     done.push([f, slope ? (lx, lz) => Math.min(cap, y(lx, lz) + d) : y + d, d]);
   }
   yield; for (const [f, y] of done) f.y = y;   /* all at once: each was asked against the floors as they were laid */
-  if (low) lows(zone, drawn);
+  if (low) yield* lows(zone, drawn);
   return done;
 }
 
