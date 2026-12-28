@@ -1,6 +1,6 @@
 // What the sitters say (docs/story/the-sitters-lines.md, approved by Michael on 27 Dec 2026: "Yes, use them"; Sessions 3812, 3829, 3830).
 // WORDS ONLY, and all of them his: copied by a script from the four drafts he read (docs/story/talk/draft-sitter-*.json), never typed
-// again. Reword a line here only when he has. What each condition means in the game is WHEN in game/sitters-talk.js, by the same words.
+// again. Reword a line here only when he has. What each condition means in the game is said by each person’s own module (world/hodge.js is the first), by the same words.
 //   starts   [when, node]: the last whose condition holds is where a talk opens
 //   nodes    tell: what is seen, in italics; say: the line; each [when, text], and the last that holds is used. opts: [answer, node or null, when]
 export const HODGE = {
