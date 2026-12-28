@@ -191,6 +191,7 @@ const LOAN = {
 };
 /* which of the two each has on: asked as they are made and whenever you have been away */
 const clothe = () => { for (const id in LOAN) if (T.folk[id]) redress(T.folk[id].rig, washed() ? LOAN[id] : WEAR[id]); };
+G.on('wicktown', clothe);
 for (const id in WEAR) { LOOKS[id] = WEAR[id]; const n = id.split('_')[1]; if (SCALE[n]) SCALE[id] = SCALE[n]; }
 
 /* what their hands do */
