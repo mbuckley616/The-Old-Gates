@@ -122,7 +122,7 @@ export function farHeight(x, z) {
 /* what is built there, a step at a time: `steps`, or a `build` that is itself in steps (Session 3880), or one that is all one step */
 function* made(def, g, zone) { const r = (def.steps || def.build)(g, zone); return r && r.next ? yield* r : r; }
 export function raise(id) {
-  if (RAISING[id]) { for (const _ of RAISING[id]); return; }   /* begun ahead, and finished here */
+  if (RAISING[id]) { for (const _ of RAISING[id]); if (id !== 'vale') return; }   /* begun ahead, and finished here; what is built in the vale is not made by that, but by the line below */
   if (id === 'vale' && G.raiseVale) { G.raiseVale(); return; }   /* the vale, after a start that was made elsewhere (main.js; Session 3669) */
   const def = REGIONS[id]; if (G.builtOf[id] || !def.build) return;
   const g = new THREE.Group(); g.name = id + '-built';
