@@ -21,7 +21,7 @@ export const drawable = (id) => { const M = G.townMap, r = TOWNS[id].region; ret
 export function* drawTown(cv, id, v, extra) {
   const t = TOWNS[id], k = t.span / v.n, x0 = t.x - t.span / 2 + v.x * k, z0 = t.z - t.span / 2 + v.y * k, M = G.townMap;
   if (drawable(id)) {
-    if (M.plan) { const c = M.plan({ region: t.region, x0, x1: x0 + v.w * k, z0, z1: z0 + v.w * k, w: v.w, h: v.w, pen: Math.max(1, v.w / 900) }); if (c) { cv.getContext('2d').drawImage(c, 0, 0, v.w, v.w); return; } }
+    if (M.plan) { const o = { region: t.region, x0, x1: x0 + v.w * k, z0, z1: z0 + v.w * k, w: v.w, h: v.w, pen: Math.max(0.8, 1 / k / 3.4) }, c = M.planSteps ? yield* M.planSteps(o) : M.plan(o); if (c) { cv.getContext('2d').drawImage(c, 0, 0, v.w, v.w); return; } }
     else { const c = M.townSheet(id, 1600), b = t.box, g = cv.getContext('2d'); if (c) { g.fillStyle = '#ddcb9e'; g.fillRect(0, 0, v.w, v.w); g.drawImage(c, (b[0] - x0) / k, (b[2] - z0) / k, (b[1] - b[0]) / k, (b[3] - b[2]) / k); return; } }
   }
   const n = v.n * Land.SIZE / t.span, m = Land.SIZE / n; yield* penRegion(cv, REGIONS[t.region], extra, { n, x: Math.round((t.x - t.span / 2 + Land.HALF) / m) + v.x, y: Math.round((t.z - t.span / 2 + Land.HALF) / m) + v.y, w: v.w, pen: v.pen });
