@@ -76,6 +76,8 @@ function* bearShape(o) {
     { p: [0, 1.2, -1.5], ru: 0.34, rv: 0.33, w: H, c: body(1.25) },
   ];
   B.tube(trunk, { u: U, v: V, seg: 14 });
+  /* the shoulder's scars: bare hide in three long rakes, laid clear of the hair (Session 3917) */
+  if (o.scars) for (const sx of [1, -1]) for (let k = 0; k < 3; k++) B.tube([0, 1, 2, 3, 4, 5].map((i) => { const t = i / 5, th = 0.86 - t * 0.98, z = -1.0 + k * 0.17 + t * 0.34; return { p: [sx * 0.71 * Math.cos(th), 1.3 + 0.86 * Math.sin(th), z], ru: i % 5 ? 0.022 : 0.004, rv: i % 5 ? 0.03 : 0.006, w: ['chest', 1], c: i % 2 ? 0xa8806e : 0xc09a86 }; }), { u: [0, 0, 1], v: [sx, 0, 0], seg: 5 });
   yield; /* the hump over the shoulders, and the back falling away from it */
   const humpC = (x, y) => mix(body(1.4), tips, (y - 1.6) / 1.4);
   B.ellipsoid([0, 1.58, -0.5], [0.56, 0.5, 0.8], humpC, ['chest', 1], { ws: 12, hs: 7 });
@@ -200,7 +202,9 @@ function* bearShape(o) {
 }
 /* its shape before it is met, in steps (Session 3886) */
 export const BEAR_LOOKS = [{}, { fur: 0x54392a, dark: 0x271a13, tips: 0x86683f }, { fur: 0x684428, dark: 0x301f14, tips: 0x9c7a48 }];
-export function* bearAhead() { for (const o of BEAR_LOOKS) yield* keptAhead('bear' + JSON.stringify(o), () => bearShape(o)); }
+/* and the bear as it is graded (game/grades.js; Session 3917): near black, with three old wounds down either shoulder */
+export const BEAR_GRADED = { fur: 0x2a201b, dark: 0x130f0d, tips: 0x463831, muzzle: 0x54402f, scars: true };
+export function* bearAhead() { for (const o of [BEAR_GRADED]) yield* keptAhead('bear' + JSON.stringify(o), () => bearShape(o)); }
 export function buildBear(o = {}) {
   const skel = makeSkeleton(BEAR_BONES), mesh = new THREE.SkinnedMesh(keptShape('bear' + JSON.stringify(o), () => bearShape(o)), bodyMaterial());
   mesh.add(skel.root); mesh.bind(new THREE.Skeleton(skel.list)); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
