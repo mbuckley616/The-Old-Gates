@@ -23,7 +23,8 @@ import { S, SKILLS, ITEMS, need, levelCost, give, take, equip, gain, takeLevel, 
 import { placed, attrFor } from './game/attrs.js';
 import { MOVES, handOf } from './game/moves.js';
 import { Zones } from './world/collide.js';
-import { setStage, chooseSigil } from './game/quests.js';
+import { setStage } from './game/quests.js';
+import { GATES, setGate } from './game/sealgates.js';
 import { showZone } from './game/play.js';
 import { spawnFoes } from './actors/foes.js';
 import { Save } from './game/save.js';
@@ -198,7 +199,7 @@ export function begin(o = {}) {
     give: (id, n) => give(id, n, true),
     take: (id, n) => take(id, n),
     trade: (n) => { const h = hours(), at = ['bram', 'mira', 'barnaby', 'corwin'].map((id) => G.folk.find((o) => o.id === id)).filter((f) => f && f.day); if (at.length && !at.some((f) => f.day.place(h).post)) sleep('the shops'); for (let i = 0; i < n; i++) gain('speech', 0.5); },
-    sigil: (how) => chooseSigil(how),
+    sigil: (how) => { setGate('gaoth', how === 'seal' ? 'mend' : 'take'); GATES.gaoth.pay(); },
     /* how the fighter places its points, written down (Session 3457): of each level's two, the first in Vigour and the
        second in what feeds the weapon in its hand (Might, for the sword) and in Endurance by turns, the weapon's first */
     rest: () => { whole(); spawnFoes(); takeLevel(); while (c.points > 0) { const n = placed(c.attrs); placePoints({ [n % 2 === 0 ? 'vig' : n % 4 === 1 ? attrFor(ITEMS[c.equip.weapon]) || 'might' : 'end']: 1 }); } whole(); },

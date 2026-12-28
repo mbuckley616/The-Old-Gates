@@ -144,7 +144,7 @@ export function drawMast(m, H, k) {
 export function rungs(m, H, z, sides = [-1, 1]) {
   const t = z / H.L, y1 = H.side(t), dk = H.deckAt(t), V = (H.s.section || [[1, 1], [0.99, 0.8], [1, 0.62], [0.95, 0.47], [0.68, 0.13], [0.05, 0]]), at = (y) => { const f = clamp((y - H.keel(t)) / (y1 - H.keel(t)), 0, 1); for (let j = 1; j < V.length; j++) if (f >= V[j][1]) return H.half(t) * lerp(V[j][0], V[j - 1][0], (f - V[j][1]) / (V[j - 1][1] - V[j][1])); return 0; };
   const n = Math.round((y1 + 0.7) / 0.42); return sides.map((e) => {
-    if (m) { for (let i = 0; i < n; i++) { const y = -0.7 + i * 0.42; m.ink(0x9a7b50, WD, 0.1).box(e * (at(y) + 0.13), y, z, 0.05, 0.035, 0.3); } m.ink(0x4a3c28, 0, 0.1); for (const q of [-0.32, 0.32]) m.rope([e * (at(y1) + 0.14), y1, z + q], [e * (at(-0.8) + 0.15), -0.9, z + q], 0.03); }
+    if (m) { for (let i = 0; i < n; i++) { const y = -0.7 + i * 0.42; m.ink(0xd6b980, WD, 0.1) /* (pale, on every hull, so that a swimmer finds them: Session 3937) */.box(e * (at(y) + 0.13), y, z, 0.05, 0.035, 0.3); } m.ink(0xd9cba4, 0, 0.1); for (const q of [-0.32, 0.32]) m.rope([e * (at(y1) + 0.14), y1, z + q], [e * (at(-0.8) + 0.15), -0.9, z + q], 0.03); }
     return { a: [e * (at(-0.6) + 0.12), -1.15, z], b: [e * (H.half(t) + 0.12), y1 - 0.2, z], face: [-e, 0, 0], off: 0.34, to: [e * (H.half(t) - 0.75), dk, z], from: 'water', kind: 'aboard', step: 0.42, on: { p: Array.from({ length: n }, (_, i) => { const y = -0.7 + i * 0.42; return [e * (at(y) + 0.16), y + 0.03, z]; }), out: [e, 0], y0: -0.67, step: 0.42, edge: [e * H.half(t), y1, z] } };
   });
 }

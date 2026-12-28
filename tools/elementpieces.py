@@ -2,6 +2,7 @@
 """The six pieces heard as a power is given (Session 3915), written here note by note and mixed down to sounds/stones/. Needs ffmpeg, numpy and scipy.
 
     python3 tools/elementpieces.py <orchestra> <vcsl> <guitars> <effects> [--only=fire,wind] [--kinds=gift,great,wake] [--out=folder] [--measure]
+    python3 tools/elementpieces.py --sour=wind      <element>-taken.mp3, for a gate's light taken: made from the files already in sounds/stones/ (Session 3932)
 
 The four folders are libraries as they come from their makers' pages (sounds/stones/CREDITS.md): VSCO 2 CE, VCSL, Black And Green Guitars, and the effects of AntumMT/mod-sounds.
 
@@ -12,8 +13,8 @@ of a piece add up to the piece. For the page (index.html?stones) the gift is wri
 import sys, os, subprocess, json
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import elementsound as e
-from elementsound import SR, Bus, note, take, stretch, choir, amp, saws, relay, servo, glint, filt, bell, sweep, noise, spin, env, curve, ecurve, mul, hz, db, rng, sg
+import elementsound as e, elementfire
+from elementsound import SR, Bus, note, take, stretch, choir, saws, relay, servo, glint, filt, bell, sweep, noise, spin, env, curve, ecurve, mul, hz, db, rng, sg
 
 HOME = {'gift': 4.1, 'great': 10.1, 'wake': 2.2}; LONG = {'gift': 9.6, 'great': 16.2, 'wake': 6.4}; LAYERS = ('element', 'instrument', 'voices', 'machine')
 class Time:
@@ -26,7 +27,7 @@ class Time:
 # ------------------------------------------------------------------ the machine: the same one six times, in each one's key, leaning toward its element
 LEAN = {   #  root  the pad over it      cut  air  wob  drive  sub  how its glints are made (from, to Hz; fm; bend)
     'wind':   dict(root=38, pad=(0, 12, 19), cut=1.15, air=.9, wob=.0, drive=0, sub=.8, gl=(1500, 5200, .5, .12)), 'water':  dict(root=36, pad=(0, 12, 19), cut=.85, air=.35, wob=.45, drive=0, sub=.9, gl=(700, 2600, .0, .9)),
-    'stone':  dict(root=29, pad=(12, 19, 24), cut=.6, air=.2, wob=.0, drive=.6, sub=1.2, gl=(260, 1300, 2.2, -.2)), 'fire':   dict(root=37, pad=(0, 7, 12), cut=1.1, air=.45, wob=.0, drive=1.6, sub=1, gl=(900, 4200, 1.6, -.3)),
+    'stone':  dict(root=29, pad=(12, 19, 24), cut=.6, air=.2, wob=.0, drive=.6, sub=1.2, gl=(260, 1300, 2.2, -.2)), 'fire':   dict(root=39, pad=(0, 12, 12), cut=.9, air=.45, wob=.0, drive=1.6, sub=1, gl=(900, 4200, 1.6, -.3)),
     'shadow': dict(root=35, pad=(0, 6, 13), cut=.62, air=.25, wob=.8, drive=1.1, sub=1.15, gl=(380, 1900, 3.2, -.45)), 'light':  dict(root=33, pad=(12, 24, 31), cut=1.5, air=.45, wob=.0, drive=0, sub=.7, gl=(2200, 7200, .35, .02)),
 }
 def machine(el, T):
@@ -159,51 +160,6 @@ def stone(T):
     for off, who in ((0, 5), (7, 4), (-12, 3)): V.add(choir([(a, m + off) for a, m in ln], T.N, ['m'] * who, rng('cs', off), [(0, 'oh'), (H - .3, 'oh'), (H, 'ah'), (H + 1.5, 'oh')], keep, rasp=.14, vib=.35, late=.022, slide=.02), 0, .9 if off != 7 else .7, 0, .5)
     return E, I, V
 
-# ------------------------------------------------------------------ fire. C sharp, the low string let down to it. Two guitars, one each side, each played by itself
-def riff(T):
-    """sixteenths back from the beat: [how many before it, what, how long]. 0 is the open string cut short under the hand; a number over it is a chord on that step of the string"""
-    L = [(20, 'x', 1), (19, 'x', 1), (17, 'x', 1), (16, 3, 1.6), (14, 'x', 1), (13, 'x', 1), (11, 'x', 1), (10, 1, 2), (8, 'x', 1), (7, 'x', 1), (6, 'x', 1), (5, 6, 1.5), (3, 'x', 1), (2.5, 'x', .5), (2, 8, 1.35)]
-    if T.great: L += [(76, 0, 11), (64, 3, 7), (56, 1, 7), (48, 0, 3), (45, 'x', 1), (44, 'x', 1), (42, 3, 1.6), (40, 0, 3), (37, 'x', 1), (36, 'x', 1), (34, 1, 1.6), (32, 'x', 1), (31, 'x', 1), (29, 'x', 1), (28, 6, 2), (26, 'x', 1), (25, 'x', 1), (23, 'x', 1), (22, 1, 1.8)]
-    if T.kind == 'gift': L += [(28, 0, 6.4)]
-    return sorted([x for x in L if H_ok(T, x[0])], reverse=True)
-H_ok = lambda T, q: T.H - q * .125 > .3
-def guitar(T, side):
-    n = int(T.N * SR); s = np.zeros(n + SR * 3); name = ('greeng', 'greens') if side == 0 else ('blackg', 'blacks'); r = rng('hands', side, T.kind); turn = [side * 3]
-    def pluck(m, t, d, vol, mute):
-        turn[0] += 1; x = note(name[0], m, d + (.02 if mute else .03), turn[0], cents=r.normal(0, 3), a=.0006, r=.02 if mute else .035).mean(1); tt = np.arange(len(x)) / SR
-        if mute: x = sg.lfilter([.24], [1, -.76], x) * 1.5 * np.exp(-tt / .075) + filt(x, 'low', 210) * np.exp(-tt / .11) * .8         # the heel of the hand on the bridge: the top is gone at once and the string soon after
-        a = int(t * SR); s[a:a + len(x)] += x[:len(s) - a] * vol
-    for q, what, d in riff(T):
-        t = T.H - q * .125 + r.normal(0, .0025) + (.004 if side else 0); secs = d * .125 - .012
-        if what == 'x': [pluck(m, t + i * .0015, max(.1, secs), v, True) for i, (m, v) in enumerate(((37, 1), (44, .55)))]
-        else: [pluck(37 + what + o, t + i * .004, secs, v, False) for i, (o, v) in enumerate(((0, .9), (7, .8), (12, .6)))]
-    end = 3.6 if T.full else 1.6
-    [pluck(37 + (0 if T.full else 1) + o, T.H + i * .005, end, v, False) for i, (o, v) in enumerate(((0, 1), (7, .9), (12, .7), (19, .3)))]
-    y = amp(s[:n + SR], 30, side)[:n]; t = np.arange(n) / SR; quiet = np.ones(n); last = 0                                             # between strokes the strings are held and the gate shuts: that is half of the weight
-    for q, what, d in riff(T): a = T.H - (q - d) * .125 - .004; quiet[int(a * SR):] = 0; b = [x for x in riff(T) if x[0] < q]; nx = T.H - b[0][0] * .125 if b else T.H; quiet[int((nx - .003) * SR):] = 1
-    quiet = sg.sosfiltfilt(sg.butter(1, 130 / (SR / 2), output='sos'), quiet); y *= quiet * np.interp(t, [0, T.H, T.H + end * .45, T.H + end], [1, 1, .8, 0]); return y
-def fire(T):
-    H, n, r = T.H, int(T.N * SR), rng('fire', T.kind); t = np.arange(n) / SR; E, I, V = Bus(T.N), Bus(T.N), Bus(T.N); up = np.clip((t - T.S) / (H - T.S), 0, 1)
-    # a flame under pressure: a roar with a flutter in it (it tears at the nozzle ten to thirty times a second), real fireballs thrown on it, and the crackle of what it lands on
-    fl = sg.lfilter([.0028], [1, -.9972], r.standard_normal(n)); fl = np.clip(1 + fl / np.std(fl) * .16, .5, 1.6); jet = stretch('fireball_01', T.N, rng('jet'), .7, .25) + .8 * stretch('fireball_02', T.N, rng('jet2'), .8, .2); rush = noise(n, r, 1.15); f = np.where(t < H, 600 + 2200 * up ** 1.3, 600 + 3000 * np.exp(-np.maximum(0, t - H) / .8)) * fl; rush = sweep(rush, f, .8); low = filt(noise(n, r, 2), 'band', [38, 170]); hiss = filt(noise(n, r, .2), 'band', [2600, 9500])
-    lv = np.where(t < H, .07 + .93 * up ** 1.7, np.interp(t, [H, H + .35, H + 1.5, H + 3.1], [1.35, 1, .3, 0]) * (1 if T.full else .6)); lv *= 1 + .5 * np.exp(-((t - H) % 1.0) / .2) * (t < H) * up
-    E.add(np.stack([rush, np.roll(rush, 397)], 1) * (lv * fl)[:, None], 0, .7, 0, .1); E.add(mul(jet, lv * fl), 0, 1.6, 0, .06); E.add(low * lv * fl, 0, .4); E.add(np.stack([hiss, np.roll(hiss, 977)], 1) * (lv ** 1.4 * fl ** 2)[:, None], 0, .5)
-    for i, k in enumerate(x for x in (16, 12, 8, 7, 5, 3, 1) if T.on(x)): E.add(filt(take(f'fireball_0{2 + i % 2}', k=.8, fade=(.02, .4)), 'low', 6500), T.b(k) - .12, .35 + .07 * (6 - min(k, 6)), .55 * (-1) ** i, .2)
-    E.add(filt(take('fireball_01', k=.6, fade=(.002, .7)), 'low', 6500), H - .02, .9 if T.full else .6, 0, .25); E.add(mul(filt(np.tanh(sum(stretch('fire_crackle', T.N, rng('cr', i), k, .8) for i, k in enumerate((1, 1.15, .9))) * .5), 'high', 350), np.interp(t, [0, .4, H, H + 2.5, T.N - .5], [0, .5, .7, .55, 0])), 0, .8, 0, .06)
-    for i, s in enumerate((-1, 1)): y = guitar(T, i); I.add(y, 0, 1, .82 * s, .07)
-    bd = e.ROOT['orch'] + '/Percussion/BDrumNewhit_v7_rr{}_Sum.wav'                          # one great drum with the low string, and the double bass's own growl under the chords
-    for j, (q, what, d) in enumerate(riff(T)):
-        x = T.H - q * .125
-        if what != 'x' or q % 4 == 0 or d < 1: I.add(filt(take(bd.format(1 + j % 2), 0, .4, 1.15, (.001, .25)), 'low', 3500), x, .62, 0, .08)
-        if what != 'x': I.add(np.tanh(note('bass', 37 + what, d * .125, a=.004, r=.04) * 3) * .5, x, .5, 0, .05)
-    big = 1 if T.full else .6; I.add(take(bd.format(1), 0, 1.2, 1, (.001, .7)), H, 1.1 * big, 0, .2); I.add(np.tanh(note('bass', 37, 2.6 if T.full else 1.2, a=.004, r=1.4) * 3) * .5, H, .6 * big, 0, .1); I.add(filt(take(e.ROOT['orch'] + '/VSCO 1 Percussion/varMetal/Cymbals/clash/crash_hit_ff_loose.wav', 0, 3.4, .94, (.001, 2)), 'high', 300), H, .45 * big, .1, .15)
-    # voices thrown with the chords, from the chest and past where it is comfortable
-    st = [(T.H - q * .125, w, d) for q, w, d in riff(T) if w != 'x']; lv = [(0, 0)]; ln = [(0, 49)]
-    for x, w, d in st: v = np.interp(x, [0, H], [.5, .95]); lv += [(x - .02, .03), (x + .05, v), (x + max(.09, d * .125 - .03), v * .8), (x + max(.12, d * .125 + .02), .03)]; ln.append((x - .03, 49 + w))
-    lv += [(H - .02, .03), (H + .05, 1.05 if T.full else .55), (H + 1.5, .8 * big), (H + 3 if T.full else H + 1.5, 0), (T.N, 0)]; keep = [lv[0]]; [keep.append(p) for p in lv[1:] if p[0] > keep[-1][0]]; ln.append((H - .03, 49 if T.full else 50))
-    for off, who, k in ((0, ['m'] * 5, .3), (7, ['m'] * 3 + ['w'], .24), (12, ['w'] * 4, .12), (-12, ['m'] * 3, .3)): V.add(choir([(a, m + off) for a, m in ln], T.N, who, rng('cf', off), [(0, 'ah')], keep, rasp=k, vib=.6, late=.025, slide=.02), 0, .8, 0, .4)
-    return E, I, V
-
 # ------------------------------------------------------------------ shadow. B and the C that leans on it, and the F that belongs to neither. The pulse is there and nothing falls on it for long
 def shadow(T):
     H, n, r = T.H, int(T.N * SR), rng('shadow', T.kind); t = np.arange(n) / SR; E, I, V = Bus(T.N), Bus(T.N), Bus(T.N); up = np.clip((t - T.S) / (H - T.S), 0, 1); after = np.maximum(0, t - H)
@@ -258,18 +214,21 @@ def light(T):
     for k, m, w, v in ((6.5, 57, 'mmmm', .85), (4.6, 69, 'wwwww', .9), (3.2, 45, 'mmmm', .8), (2, 76 if T.full else 69, 'www', .5), (1.2, 81, 'www', .5)): V.add(choir([(0, m)] + ([(H - .12, 81 if m == 76 else m)] if m == 76 else []), T.N, list(w), rng('cl', m, k), wd, lv(min(k, H / .5 - .5), v), vib=.8, late=.1), 0, .8, 0, .7)
     return E, I, V
 
-WRITE = dict(wind=wind, water=water, stone=stone, fire=fire, shadow=shadow, light=light)
+# fire is written in tools/elementfire.py, three ways, until he has chosen; FIRE is the one the game plays, and the first on the page
+FIRE = 'crush'; WAY = lambda el: elementfire.WAYS[elementfire.WAYS.index(el.split('-')[1])] if '-' in el else FIRE if el == 'fire' else None
+WRITE = dict(wind=wind, water=water, stone=stone, fire=lambda T: elementfire.fire(T, FIRE), shadow=shadow, light=light, **{'fire-' + w: (lambda T, w=w: elementfire.fire(T, w)) for w in elementfire.WAYS})
 # ------------------------------------------------------------------ the mix: how loud each layer is by itself (LUFS, its loudest 0.4 s), and what is taken out of it to leave room for the next
-MIX = {'wind': (-19, -17.5, -20, -20.5), 'water': (-19, -17, -20.5, -20.5), 'stone': (-18.5, -17.5, -18.8, -20), 'fire': (-18.8, -17, -18.8, -18.8), 'shadow': (-19, -17.5, -19, -20), 'light': (-21.5, -16.5, -19, -21)}
-CARVE = {'wind': [(1000, -4)], 'water': [(700, -3)], 'stone': [(110, -6)], 'fire': [(85, -8), (1600, -2), (700, 3)], 'shadow': [(420, -4)], 'light': [(900, -3)]}   # out of the element, where its instrument is
+MIX = {'wind': (-19, -17.5, -20, -20.5), 'water': (-19, -17, -20.5, -20.5), 'stone': (-18.5, -17.5, -18.8, -20), 'fire': (-20.5, -15.5, -21.5, -22), 'shadow': (-19, -17.5, -19, -20), 'light': (-21.5, -16.5, -19, -21)}
+CARVE = {'wind': [(1000, -4)], 'water': [(700, -3)], 'stone': [(110, -6)], 'fire': [(85, -9), (1500, -3)], 'shadow': [(420, -4)], 'light': [(900, -3)]}   # out of the element, where its instrument is
 DARK = {'wind': 1.15, 'water': 1.1, 'stone': .9, 'fire': .8, 'shadow': .75, 'light': 1.35}; WANT = {'gift': -12.0, 'great': -12.0, 'wake': -16.5}; TOP = .86
 def make(el, kind):
-    T = Time(kind); E, I, V = WRITE[el](T); M = machine(el, T); out = []
+    way = WAY(el); T = Time(kind); E, I, V = WRITE[el](T); el = el.split('-')[0]; M = machine(el, T); out = []; hush = [elementfire.holes(T, way, j != 1) for j in range(4)] if way else None
     for j, B in enumerate((E, I, V, M)):
         y = B.x + e.hall(B.wet, 3.4 if el != 'fire' else 2.2, DARK[el]) * .9; y = filt(y, 'high', 24 if j in (0, 3) else 34, 2)
         if j == 0: [y := bell(y, f, g, .8) for f, g in CARVE[el]]
         if j == 3: y = bell(y, 700, -2.5, .7)
         if j != 1 and el == 'fire': y = filt(y, 'high', 30, 2)
+        if way: y = mul(y, hush[j])
         out.append(y * db(MIX[el][j] - e.loud(y)))
     s = sum(out); k = db(WANT[kind] - e.loud(s)); out = [y * k for y in out]; s = s * k
     # one limiter over all four, looking five thousandths of a second ahead; then once more to the wanted loudness
@@ -286,10 +245,29 @@ def write(x, path, rate='160k'):   # (at 80k the crackle of a fire runs together
 def says(x):
     B = [(20, 60), (60, 250), (250, 1000), (1000, 4000), (4000, 16000)]; X = np.abs(np.fft.rfft(x.mean(1))) ** 2; f = np.fft.rfftfreq(len(x), 1 / SR); s = [10 * np.log10(X[(f >= a) & (f < b)].sum() / X.sum() + 1e-9) for a, b in B]
     j = np.abs(np.diff(x, axis=0)).max(); mid, side = x.mean(1), (x[:, 0] - x[:, 1]) / 2; return f'LUFS {e.loud(x):6.1f} most {e.loud(x, how="all"):6.1f} whole  peak {np.abs(x).max():.2f}  bands ' + ' '.join(f'{v:5.0f}' for v in s) + f'  wide {np.std(side) / (np.std(mid) + 1e-9):.2f}  jump {j:.2f}  ends {np.abs(x[0]).max():.4f} {np.abs(x[-200:]).max():.4f}'
+# ------------------------------------------------------------------ the same piece where the light was taken and not given (Session 3932): made from the finished files alone, so it needs none of the four folders
+def sour(el, src, to, seed=3932):
+    """The great piece, wrong: run slow and unsteady; its voices again, most of a half-tone under themselves; the low end drained out of it as it climbs, holes torn in it, more of them the nearer the
+    beat; and at the beat no chord opens: it is pulled down like a tape held by the hand, and one thin line a little under its note is left over it, which breaks off. The machine alone holds."""
+    def read(n): y = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f'{src}/{el}{n}.mp3', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-'], capture_output=True, check=True).stdout, np.float32).reshape(-1, 2).astype(float); d = np.abs(y[:int(.12 * SR), 0]); k = int(np.argmax(d)) + int(.02 * SR); return y[k:]
+    N, H, r = 14.6, HOME['great'], np.random.default_rng(seed); n = int(N * SR); t = np.arange(n) / SR; rise = np.clip((t - 2) / (H - 2), 0, 1)
+    slow = .945 + (.004 + .016 * rise) * np.sin(2 * np.pi * .7 * t) + .010 * rise * np.sin(2 * np.pi * 4.3 * t + 1); slow *= np.where(t < H + .3, 1, np.clip(1 - (t - H - .3) / 1.25, 0, 1) ** 1.4)   # the hand on the tape
+    at = np.cumsum(slow) / SR; at += H - at[int(H * SR)]
+    def run(y, off=0., cents=0.): p = (H + (at - H) * 2 ** (cents / 1200) - off) * SR; g = np.arange(len(y)); return np.stack([np.interp(p, g, y[:, c], 0, 0) for c in (0, 1)], 1)
+    G, off = read('-great'), HOME['great'] - HOME['gift']; whole = run(G); thin = filt(whole, 'high', 210, 2); k = (.15 + .75 * rise)[:, None]; x = whole * (1 - k) + thin * k
+    x += .85 * run(read('-voices'), off, -85) * rise[:, None] + .5 * run(read('-instrument'), off, -55) * rise[:, None] + 1.0 * run(read('-machine'), off)
+    hole = np.ones(n); u = 3.2
+    while u < H - .12: d = r.uniform(.05, .10) + .07 * (u / H) ** 3; a, b = int(u * SR), int((u + d) * SR); w = int(.004 * SR); hole[a:b] = .06; hole[a - w:a] = np.linspace(1, .06, w); hole[b:b + w] = np.linspace(.06, 1, w); u += d + r.uniform(.35, 1.5) * (1.15 - .85 * u / H)
+    x *= hole[:, None]; x *= np.where(t < H + .3, 1, np.exp(-(t - H - .3) * 1.5))[:, None]
+    end = 14.25; f = 587.33 * 2 ** (-38 / 1200); line = np.where((t > H + .2) & (t < end), 1., 0.) * np.clip((t - H - .2) / 1.1, 0, 1) * (1 - .12 * (np.sin(2 * np.pi * 5.1 * t) > .82)); ph = 2 * np.pi * np.cumsum(f * (1 - .012 * np.clip((t - H) / 4, 0, 1))) / SR
+    one = (np.sin(ph) + .35 * np.sin(2 * ph) + .22 * np.sin(ph * 2 ** (1 / 12))) * line; x += .034 * np.stack([one, np.roll(one, int(.007 * SR))], 1)
+    for _ in range(3): x *= db(-13.2 - e.loud(x)); x = np.tanh(x / TOP * 1.05) * TOP / 1.02
+    x *= curve(n, [(0, 0), (.02, 1), (N - .1, 1), (N - .01, 0)])[:, None] if curve(n, [(0, 0), (1, 1)]).ndim == 1 else curve(n, [(0, 0), (.02, 1), (N - .1, 1), (N - .01, 0)]); size = write(x, f'{to}/{el}-taken.mp3', '144k'); print(f'{el:7}taken  {size // 1024} KB  {says(x)}', flush=True); return x
 if __name__ == '__main__':
+    if any(a.startswith('--sour=') for a in sys.argv): here = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/sounds/stones'; [sour(el, here, here) for el in dict(a[2:].split('=') for a in sys.argv[1:])['sour'].split(',')]; sys.exit()
     F = [a for a in sys.argv[1:] if not a.startswith('--')]; O = dict((a[2:].split('=') + [''])[:2] for a in sys.argv[1:] if a.startswith('--'))
     e.ROOT.update(orch=F[0], more=F[1], guitar=F[2], fx=F[3] + '/sounds*/sounds_{}.*'); here = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); to = O.get('out', here + '/sounds/stones'); os.makedirs(to, exist_ok=True)
     for el in O.get('only', ','.join(WRITE)).split(','):
-        for kind in O.get('kinds', 'gift,great,wake').split(','):
-            L, s = make(el, kind); size = write(s, f'{to}/{el}{"" if kind == "gift" else "-" + kind}.mp3'); print(f'{el:7}{kind:6} {size // 1024} KB  {says(s)}', flush=True)
-            if kind == 'gift': [(write(y, f'{to}/{el}-{n}.mp3', '160k' if n == 'element' else '112k'), print(f'       {n:11}{says(y)}', flush=True)) for n, y in zip(LAYERS, L)]
+        for kind in ['gift'] if '-' in el else O.get('kinds', 'gift,great,wake').split(','):   # (fire's three ways are for the page: their layers and no more; `fire` is the one chosen, for the game)
+            L, s = make(el, kind); size = 0 if '-' in el else write(s, f'{to}/{el}{"" if kind == "gift" else "-" + kind}.mp3'); print(f'{el:12}{kind:6} {size // 1024} KB  {says(s)}', flush=True)
+            if kind == 'gift' and el != 'fire': [(write(y, f'{to}/{el}-{n}.mp3', '160k' if n == 'element' else '112k'), print(f'       {n:11}{says(y)}', flush=True)) for n, y in zip(LAYERS, L)]

@@ -20,7 +20,7 @@ import { Fall } from './warden-fall.js';
 
 const V3 = THREE.Vector3, QT = THREE.Quaternion, v = (x, y, z) => new V3(x, y, z);
 const THIGH = 0.43, SHIN = 0.425, ARM = 0.28, FORE = 0.26, REACH = 0.525, PALM = 0.075;
-/* `sees`: metres at which his face begins to come up, and at which it is up (he is roused at 27, his row's `sight`). `up`: seconds he takes
+/* `sees`: metres at which his face begins to come up, and at which it is up (he is roused at 27, his row's `sight`; a row may say its own `sees`: world/gate2.js). `up`: seconds he takes
    over his hammer. `apart`: how wide he stands, and how much wider for a blow. `slide`: how far up the haft the left hand goes, and how near the right it ends */
 const WP = { sees: [44, 30], up: 1.3, apart: [0.8, 1.4], slide: [0.4, 0.15], lead: 0.5, knee: 0.34, rise: 0.6, falls: 0.95, holds: 2.8, laid: 0.45, blows: 0.13, far: [27, 24] };
 
@@ -180,7 +180,7 @@ export function wardenPose(f) {
     const a = f.act, d = a && a.def, idle = f.ai === 'idle' && !a && !f.dead && f.mode !== 'stagger', still = Math.hypot(f.vel.x, f.vel.z) < 0.3;
     const down = f.mode === 'stagger' || (f.dead && f.deadT < WP.falls);
     /* waiting, and taking the hammer up */
-    if (idle && still) { W.up = 0; const p = targetOf(f), far = p && !p.sneak ? f.dist(p) : 99; W.near = damp(W.near, 1 - smooth(WP.sees[1], WP.sees[0], far), 1.6, dt); if (W.near > 0.1 && p) s.look = p.headPos(_h); } else if (W.up < 9) { W.up += dt; W.near = 1; if (a || down || W.up > WP.up) W.up = 9; }
+    if (idle && still) { W.up = 0; const p = targetOf(f), far = p && !p.sneak ? f.dist(p) : 99; W.near = damp(W.near, 1 - smooth((f.row.sees || WP.sees)[1], (f.row.sees || WP.sees)[0], far), 1.6, dt); if (W.near > 0.1 && p) s.look = p.headPos(_h); } else if (W.up < 9) { W.up += dt; W.near = 1; if (a || down || W.up > WP.up) W.up = 9; }
     const tell = d && d.hit ? d.hit[0] : 0, end = d && d.hit ? d.hit[1] : 0;
     const want = W.up < 9 ? 0.2 : !a ? 0.24 : a.t < tell ? lerp(0.24, WP.slide[0], smooth(0, tell * 0.7, a.t)) : WP.slide[1]; W.slide = damp(W.slide, want, a && a.t >= tell ? 22 : 9, dt);
     s.gesture = (P) => {
@@ -198,7 +198,7 @@ export function wardenPose(f) {
     if (W.up > 0 && W.up < 9) { const k = Math.sin(Math.PI * sat(W.up / WP.up)); w = Math.max(w, k); o = Math.max(o, 0.8 * k); } if (down) o = 1.2;
     if (a && a.string && !a.string.i && a.t < 0.62) { o = Math.max(o, 1.1 * Math.sin(Math.PI * sat(a.t / 0.62))); breathe(f, W, a.t, dt); } if (f.rate > 1) w = Math.max(w, 0.42 + 0.1 * Math.sin(an.t * 3.4));
     const k = 1 - Math.exp(-dt * 14); W.wake = w > W.wake ? w : W.wake + (w - W.wake) * k; W.open += (o - W.open) * k;
-    u.glow.value.setRGB(0, 0, 0); u.wake.value = life ? W.wake : 0; u.open.value = W.open * (life || down ? 1 : 0.4); u.life.value = life ? (a && a.spent && a.t < (d.rest || 0) ? 0.6 + 0.3 * Math.abs(Math.sin(an.t * 9) * Math.sin(an.t * 5.3)) : 1) : 1;
+    u.glow.value.setRGB(0, 0, 0); u.wake.value = life ? W.wake : 0; u.open.value = W.open * (life || down ? 1 : 0.4); u.life.value = life ? (f.row.sees && idle ? W.near /* (a row with its own `sees` is an empty suit until you are by him: Session 3934) */ : 1) * (a && a.spent && a.t < (d.rest || 0) ? 0.6 + 0.3 * Math.abs(Math.sin(an.t * 9) * Math.sin(an.t * 5.3)) : 1) : 1;
     /* the wind of the place in his cloth, and his own going against it */
     { const cy = Math.cos(f.yaw), sy = Math.sin(f.yaw), q = U.uWind.value, k = WP.blows * (0.6 + 0.4 * q.z), wx = q.x * k - f.vel.x * 0.035, wz = q.y * k - f.vel.z * 0.035, m = 1; u.blow.value.set((wx * cy - wz * sy) * m, 0.022 * m, (wx * sy + wz * cy) * m, G.t); }
     was(dt, s);

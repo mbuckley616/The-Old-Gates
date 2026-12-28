@@ -2,9 +2,9 @@
 // Four stone rings hung out from the piers on the way back from the seal (Session 3913; turned about for the gate's own cast, Session 3924): the first thing there is to use its power on.
 // Still, until the seal is answered; from then on the hall's wind turns them, slow and lit where the gate was mended, slower and nearly dark where it was taken. While the air is stopped
 // (Still Air, game/gatecast.js) they stop dead, where they are; and as it is let go the wind comes back, and each it reaches swings round, lights and sings one note, the four of them a
-// chord. Nothing opens by them and nothing is asked for. On the seal's test links alone (game/sealmoment.js), and nobody can touch one: they hang over your head.
+// chord. Nothing opens by them and nothing is asked for. Nobody can touch one: they hang over your head.
 import { G, say } from '../game/ctx.js';
-import { S } from '../game/state.js';
+import { gateOf } from '../game/sealgates.js';
 import { Cut, stoneOf, kinOf } from './oldstone.js';
 
 const AT = [[-6.7, -238], [6.7, -238], [-6.7, -224], [6.7, -224]], Y = 4.1, R = 1.05, PI = Math.PI;
@@ -25,7 +25,7 @@ export const Vanes = {
   /* the air let go of about (x, z), so wide: asked by the cast as it ends (game/gatecast.js) */
   blown(x, z, wide) { for (const v of this.list) if (G.t - v.hit > 2 && Math.hypot(v.x - x, v.z - z) < wide) { v.hit = G.t; v.v = 13; v.lit = 1; say('seal_vane' + v.i, v.q.position); } },
   tick(dt) {
-    if (!this.g || !this.g.visible) return; const c = G.gatecast && G.gatecast.live, still = !!c && c.id === 'still', mend = S.w.sigil === 'seal', to = this.live ? (mend ? 1.1 : 0.6) : 0, glow = this.live ? (mend ? 0.35 : 0.1) : 0;
+    if (!this.g || !this.g.visible) return; const c = G.gatecast && G.gatecast.live, still = !!c && c.id === 'still', mend = gateOf('gaoth') === 'mend', to = this.live ? (mend ? 1.1 : 0.6) : 0, glow = this.live ? (mend ? 0.35 : 0.1) : 0;
     for (const v of this.list) {
       if (still) { if (v.was === null) { v.was = v.v; v.v = 0; } }
       else { if (v.was !== null) { v.v = Math.max(v.v, v.was); v.was = null; } v.v = to + (v.v - to) * Math.exp(-dt * 0.55); v.lit = glow + (v.lit - glow) * Math.exp(-dt * 0.4); }

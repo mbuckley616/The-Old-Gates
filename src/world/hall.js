@@ -101,7 +101,7 @@ export function* hallSteps(scene) {   /* in steps since Session 3886 (main.js, `
   GW.glow(1, true, 0, 0.16).drum(0, 0.42, sz, 0.8, 0.8, 0.02, 12, true, 1);
   Z.floor(0, sz, 4.4, 4.4, 0, 0.42);
   out.fires.push({ x: 0, y: 0.6, z: sz, r: 0.01, amber: true, zone: 'gate', ring: true, get color() { const c = U.uCorrupt.value, g = GLOW.wind; return [g[0] + (0.55 - g[0]) * c, g[1] + (0.3 - g[1]) * c, g[2] + (1.0 - g[2]) * c]; } });   /* (the ring's light on the stone round it: the gate's own colour, and the blight's when that comes) */
-  out.spots.push({ id: 'sigil', x: 0, z: sz, r: 4.9, label: 'Examine the ring of marks', act: 'sigil', zone: 'gate' });
+  out.spots.push({ id: 'sigil', x: 0, z: sz, r: 4.9, label: 'Examine the ring of marks', when: () => false /* the seal stands on it, with keys of its own; the place is kept for the compass (game/sealmoment.js; Session 3932) */, zone: 'gate' });
   out.spots.push({ id: 'exit', x: 0, z: -2.2, r: 3.6, label: 'Leave by the North Door', act: 'leave', zone: 'gate' });
 
   yield; const mesh = yield* M.meshSteps('hall'); mesh.castShadow = false;

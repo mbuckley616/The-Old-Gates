@@ -1,7 +1,8 @@
 # Enemies by grade
 
 Session 3852, 28 Dec 2026, a proposal with a trial to play. **In the ordinary game since Session 3917,** on Michael's word of the trial (28 Dec 2026): "It's not out of reach, but it's
-definitely appropriately hard at Level 1. This is a good change!" Links: `grade-new`, `grade-strong`, `grade-three`, and one a region: `grade-vale`, `grade-wood`, `grade-iron`, `grade-coast`.
+definitely appropriately hard at Level 1. This is a good change!" Links: `grade-new`, `grade-strong`, `grade-three`, and two a region since Session 3947, the easy and the
+dangerous each at its own home: `grade-vale`, `-vale-bear`, `-wood`, `-wood-troll`, `-iron`, `-iron-bear`, `-coast`, `-coast-guard`.
 The rule in code is `src/game/grades.js`; what was built otherwise than this page first said is under *As built*.
 
 **What he asked** (28 Dec 2026): "Can we have a way to rank / grade enemies by difficulty, based on their health and abilities? ... I want some enemies to be
@@ -91,3 +92,10 @@ above you. It is worked out from what each of you really does and can take, so b
 - **Two of a pack** in Ironhaven's country and on the Coast: whoever leads, and an archer where there is one.
 - **A bear lets a runner go** at 42 m from its place (it was 70, and nobody at level 1 lived through it).
 - **What it pays.** Grade 3: 14 to 24 gold more, or everything a beast can give and one more of the first. Grade 4: 40 to 60, two more, and 2 marks toward the level. Grade 5: 70 to 100, three more, 4 marks.
+
+## Who is seen from afar, and who is not (Session 3947)
+A dangerous one (grade 4 or 5) is one of two things. **A warning** stands in the open: its marks show from sixty metres and it lets you turn back.
+Every bear on open ground (the vale's two, the mine's by Ironhaven, the Coast's oak wood's) growls at 34 m, rears up at 20, and charges only one who stays or comes inside 10
+(`WARY`, `world/wild.js`; a bear given to a region by a pack does it with nothing more written); the guard of the Coast's arch keeps its post until one is within 17 m. **A surprise** is not seen, and no mark tells on it: the
+troll in its cave (bones and broken trees before it), the bear in the old lodge's cellar, the Outlaw Chief inside his fort, the gargoyles that pass for stone, the thing in
+the ice, and the stalker by night. No animal has its place or its round within 60 m of an enemy of another kind, by day or by night.

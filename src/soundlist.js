@@ -105,10 +105,20 @@ seal_draw The dark stone dragged down
 seal_palm A hand laid on the seal
 seal_pull The light drawn out of it
 seal_back Let go of: it goes back
+seal_ease0 The seal eases under a mending hand, the lowest
+seal_ease1 The second
+seal_ease2 The third
+seal_ease3 The fourth
+seal_ease4 The fifth
+seal_ease5 The sixth, the highest
+seal_cry The stone cries out under a hand that takes
 seal_first It is done
 seal_still Every light in the hall goes out, and the wind stops
 seal_gather The light comes in, and the voices
 seal_hall The hall answers
+seal_torn Taken: the same music, gone wrong
+seal_haul Taken: the hall’s light dragged in
+seal_land Taken: the land outside goes bad
 seal_glimpse What you see as you touch it
 seal_look Somebody looks up
 seal_free Mended: the rings go free
@@ -117,6 +127,7 @@ seal_dead Taken: the wind dies
 seal_ring_out A ring goes dark and settles
 seal_yours The power in your hand, mended
 seal_yours_dark The power in your hand, taken
+seal_gone He goes
 seal_vane0 A hung ring sings, the lowest
 seal_vane1 The second
 seal_vane2 The third
@@ -209,7 +220,8 @@ thrust_water@1 A thrust on top of the water
 thud_under A blow that lands under water
 kick_under@0.9 A hard kick away
 string_under@0.8 A bowstring that will not shoot
-fizz_under@0.7 A spell gone out in the water`],
+fizz_under@0.7 A spell gone out in the water
+drowner_call One of the drowned coming up under you`],
 ['You', 0, 'The menus', `
 ui_open Open
 ui_close Close

@@ -16,10 +16,11 @@ import { SHIP, half, railY } from './ship.js';
 import { lambert } from '../render/shared.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
+/* (the plank lies where her step is, `STEP`: clear of every shroud. At Redmouth she lies 2.2 m further astern than she did, and at Portclare, with a rock behind her and a tower before the plank's foot, neither can move, and the plank goes aslant; Session 3937) */
 /* in the numbers of the region it is in. `ship`: her middle and heading; `wake`: x, the floor, z, and the way you face; `foot`: the plank's end on the stone; `rail`: its other end, in her own space */
 export const BERTHS = {
-  redmouth: { region: 'vale', ship: [353.4, 352, -0.12], wake: [342.6, 1.35, 351, Math.PI / 2], foot: [344.9, 1.42, 353.4], rail: [-3.4, 3.16, 2.2] },
-  portclare: { region: 'coast', ship: [613.2, 755.5, -0.227], wake: [601.4, 3.5, 757.2, 1.35], foot: [603.8, 3.58, 758.1], rail: [-3.45, 3.12, 2.2] },
+  redmouth: { region: 'vale', ship: [353.14, 354.18, -0.12], wake: [342.6, 1.35, 351, Math.PI / 2], foot: [344.9, 1.42, 353.4], rail: [-3.4, 3.16, 0] },
+  portclare: { region: 'coast', ship: [613.2, 755.5, -0.227], wake: [601.4, 3.5, 757.2, 1.35], foot: [603.8, 3.58, 758.1], rail: [-3.45, 3.12, 0] },
 };
 /* You bring her in, and you tie her up (Session 3943; Michael, 28 Dec 2026: "you should have to get fairly close, and then be given an option to 'Press (something) to tie up the boat', which then
    completes the park, but doesn't totally reposition your boat"). Nothing has the wheel but the player. A place to tie up is a run of stone, not a spot: with her sails in, at no more than `pace` metres

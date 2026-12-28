@@ -15,6 +15,7 @@ import { heightAt } from '../world/land.js';
 import { U } from '../render/shared.js';
 import { BELOW } from '../world/ship-below.js';
 import { Below } from '../world/ship-below-live.js';   /* the rooms under her decks (Session 3861) */
+import { Boarding } from '../world/seaships-climb.js';   /* and up the side of anybody else's (Session 3937) */
 import { Gangway } from '../world/gangway.js';   /* where she lies at a quay (Session 3863) */
 import { buildShip, half, railY, outside, RING, SHIP, THIN } from '../world/ship.js';
 import { Wake } from '../render/wake.js';
@@ -52,7 +53,7 @@ export const Sail = {
     if (!this.ship) { this.ship = buildShip('vale', BELOW); this.wake = new Wake(half, SHIP.len); const was = G.surfaceAt; G.surfaceAt = (x, z) => { const p = G.player; return Sail.on && p.deck === Sail.ship.deck && outside(...Sail.own(x, z)) < 0.5 ? 'step_wood' : was(x, z); }; }
     const st = START[kind], [x, z, yaw] = Array.isArray(st) ? st : [...(st.on || [0, 0]), st.yaw]; this.zone = this.ship.deck.zone = G.zone;
     Object.assign(this, { on: true, x, z, yaw, v: st.v || 0, set: st.set || 0, rud: 0, spin: 0, wheel: 0, heel: 0, t: 0, helm: false, viewK: 0, off: 0, hitAt: -9, away: 0, lash: null, auto: kind === 'deck', autoT: 0 }); Swell.fresh = true; Swell.force = st.blow === undefined ? null : st.blow; this.sea.at = -9;
-    G.scene.add(this.ship.root, this.wake.group); this.wake.clear(); this.ship.deck.lay(); Zones.vale.wide = FAR + 60; if (flag('sea')) G.crossing.begin(this);   /* leaving one coast for another (game/crossing.js; Session 3789): its links alone, and it comes with the files that are fetched after the start (world/far.js) */
+    G.scene.add(this.ship.root, this.wake.group); if (G.nameShipOn) G.nameShipOn(this.ship.root); /* on her stern, what she is called (world/ship-name.js; Session 3931) */ this.wake.clear(); this.ship.deck.lay(); Zones.vale.wide = FAR + 60; if (flag('sea')) G.crossing.begin(this);   /* leaving one coast for another (game/crossing.js; Session 3789): its links alone, and it comes with the files that are fetched after the start (world/far.js) */
     this.sway(0); this.place(true); Below.begin(this); this.draw(0);   /* (last: the sea she is set on is the crossing's to say) */
   },
   end() { Gangway.end();
@@ -163,7 +164,7 @@ export const Sail = {
     if (p.mode !== 'move' || p.down || p.act) return null; const l = this.ship.deck.local(p.pos, _a);
     if (p.grounded && p.deck === this.ship.deck && Math.abs(l.y - SHIP.quarter) < 0.7 && Math.hypot(l.x, l.z - HELM[2]) < 1.35) return { type: 'ship', label: 'Take the wheel', go: () => this.take() };
     if ((p.wet > 0.8 || p.icy) && Math.abs(l.z - SHIP.ladder) < 3.6 && Math.abs(Math.abs(l.x) - half(SHIP.ladder / L)) < 2.4) return { type: 'ship', label: 'Climb aboard', go: () => this.climb(Math.sign(l.x) || 1) };
-    return (G.raid ? G.raid.prompt() : null) /* a rope to cut (world/searaid.js; Session 3911) */ || Below.prompt() || (G.fog ? G.fog.prompt() : null);   /* a net to climb or a lantern to light, among the ships in the fog (world/fogbank.js; Session 3817) */
+    return (G.raid ? G.raid.prompt() : null) /* a rope to cut (world/searaid.js; Session 3911) */ || Boarding.prompt() || Below.prompt() || (G.fog ? G.fog.prompt() : null);   /* a net to climb or a lantern to light, among the ships in the fog (world/fogbank.js; Session 3817) */
   },
   /* swimming at her side by the rungs is asking for them: a third of a second of it and he is on them, with nothing to press */
   /* a jump that meets her side with her rail in reach of the hands, and is still held towards her, catches it and goes over. Her rail stands higher than a jump from most quays and decks:
@@ -210,7 +211,7 @@ export const Sail = {
     for (; T < 1.5; T += 0.05) { vy = (y - l.y + 12 * T * T) / T; const at = T * Math.min(over + 0.06, 1), to = T * Math.max(over - 0.08, 0); if (Math.min(l.y + vy * at - 12 * at * at, l.y + vy * to - 12 * to * to) > railY(t) + 0.3) break; }
     if (run / T > 15) return; if (G.schools) G.schools.icy(false); this.leap = { x, y, z, t: 0, end: G.t + T }; p.vel.y = vy; p.grounded = false; p.airT = 0; p.softFall = true; p.yaw = Math.atan2(-p.vel.x, -p.vel.z); say('jump', p.pos, 1); this.dash(p.pos.x, p.pos.z, 0.25);
   },
-  climbed() { const p = G.player; if (p.boarding && p.mode !== 'mantle') { p.boarding = null; p.deck = this.ship.deck; p.deckK = 1; } },
+  climbed() { const p = G.player, d = p.boarding; if (d && p.mode !== 'mantle') { p.boarding = null; p.deck = d; p.deckK = 1; } },   /* (hers whose side it was: world/seaships-climb.js; Session 3937) */
 
   draw(dt) {
     const s = this.ship, c = G.camera ? G.camera.position : null, near = !c || Math.hypot(c.x - this.x, c.z - this.z) < 1400; s.root.visible = near; if (!near) return;
