@@ -89,7 +89,9 @@ export const Orla = sitter('orla', { words: ORLA, when: {
 } });
 function brought() { take('wool_blanket', 2); take('orla_oil'); sit('orla:brought'); if (stage('everyones_out') === 10) setStage('everyones_out', 20); }
 /* a talk broken off is taken up where it was: the soup eaten and the map not marked yet, or told and not yet gone to see */
-{ const root = Orla.root; Orla.root = () => (V.told ? (sat('orla:rowed') ? 'tin' : 'told') : soup() && !sat('orla:marked') ? 'mark' : V.ate ? 'thanks' : root()); }
+{ const root = Orla.root; Orla.root = () => (V.told ? (sat('orla:rowed') ? 'tin' : 'told') : soup() && !sat('orla:marked') ? 'mark' : V.ate ? 'thanks' : soup() && has('orla_letter') ? 'letter' /* eaten before it was handed over: it is given first the next time, or it never would be */ : root()); }
+/* and one she has fed has been up already */
+for (const n in Orla.nodes) for (const o of Orla.nodes[n][1]) if (o[1] === 'climb') o[2] = () => !soup();
 
 /* ---- who she is: seventy, small, brown as a boat, in a blue coat that was once a very good one */
 LOOKS.orla = { fair: 0.5, woman: true, skin: 0xa87a5c, hair: 0xb9b4a8, hairStyle: 'bun', tunic: 0x3f5068, dress: 0x3f5068, sleeve: 0x44566c, trousers: 0x4c4434, boots: 0x33281e, leather: 0x4a3a2a, trim: 0x8b7a4c, skirt: 'long', bulk: 0.98, shoulders: 0.95 }; SCALE.orla = 0.95;
@@ -227,8 +229,8 @@ function build(root) {
   /* her gannets, where the tower's gulls leave room */
   perch({ region: 'sea', id: 'sea:gannets', kind: 'gull', size: 2.05, look: { ...BIRDS.gull.look, back: 0xf1f0ea, bar: 0xf1f0ea, dark: 0xe3c98c, bill: 0xc9d3da }, at: [[2.1, 26.92, -5.3], [3.3, 26.92, -5.3]].map(([u, v, w]) => [...TW(u, v, w), u + w]), near: 6, r: 24, up: 10, far: 520, when: () => Town.pinned });
   V.f = sitting('orla', { x: SPOT.chair.x, z: SPOT.chair.z, yaw: YAW, zone: 'sea', name: 'Orla', where, during, shown: () => Town.pinned && !gone() && !V.away, extra, round: [[...L(...FIRE), 0.85], [...L(...SEAT), 0.5]] }); V.f.after = lay;
-  Town.stone.o.when = () => !!flag('vault_deep');
-  Town.stone.o.tried = (how) => { if (how === 'cold') { sit('orla:up'); if (stage(Q)) on(25); } else if (!woke()) { sit('orla:up'); sit('orla:woke'); if (stage(Q)) on(30); } };
+  const own = Town.stone.o.when; Town.stone.o.when = () => !!flag('vault_deep') && (!own || !!own());   /* and whatever the place itself waits for (its dead, gathered; Session 3825) */
+  Town.stone.o.tried = (how) => { if (how === 'cold') { if (flag('vault_deep')) return; /* not her cold: it is only not yet */ sit('orla:up'); if (stage(Q)) on(25); } else if (!woke()) { sit('orla:up'); sit('orla:woke'); if (stage(Q)) on(30); } };
 }
 
 /* ---- she goes to see. Dark; her lamp crosses, goes up, stays, and comes down again; dark, and she is back. Twelve seconds, then the words */
