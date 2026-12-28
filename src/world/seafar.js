@@ -92,7 +92,7 @@ export const FarSights = {
   },
   move(k, q, dt, x, z, d, K) {
     /* it comes up out of the distance and goes back into it; the fog that stays has nothing in it to see */
-    const w = G.weather && G.weather.now, dim = (1 - (G.fogK || 0)) * (1 - 0.8 * (w ? w.mist : 0)), to = smooth(K.far, K.far * 0.8, d) * dim * (k === 'rain' ? smooth(1100, 1700, d) * (1 - U.uNight.value) : 1); q.k = Math.abs(to - q.k) < 0.004 ? to : damp(q.k, to, 0.5, dt); q.t += dt; const m = q.o; m.visible = q.k > 0.003;
+    const w = G.weather && G.weather.now, dim = (1 - (G.fogK || 0)) * (1 - 0.8 * (w ? w.mist : 0)) * (k === 'rain' || k === 'birds' ? 1 - (w ? Math.min(1, w.rain * 2.5) : 0) : 1) /* (in the rain itself no other is seen, and the gulls are ashore) */, to = smooth(K.far, K.far * 0.8, d) * dim * (k === 'rain' ? smooth(1100, 1700, d) * (1 - U.uNight.value) : 1); q.k = Math.abs(to - q.k) < 0.004 ? to : damp(q.k, to, 0.5, dt); q.t += dt; const m = q.o; m.visible = q.k > 0.003;
     if (!m.visible) return; if (m.material && m.material.uniforms) m.material.uniforms.uK.value = q.k; m.position.set(x, 0, z);
     if (k === 'rain') m.rotation.y = Math.atan2(G.camera.position.x - x, G.camera.position.z - z);
     if (k === 'birds') m.position.y = Math.max(0, Swell.at(x, z));

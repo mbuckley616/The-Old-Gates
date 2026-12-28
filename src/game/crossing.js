@@ -168,13 +168,14 @@ export const Crossing = {
   light(dt) {
     if (!this.on || !Zones[G.zone].open || G.sky.interior) return; const k = G.sky, u = k.mat.uniforms, f = G.post.final.uniforms;
     U.uAirGlow.value.y = Land.region().haze || 0;
+    if (!k.fair) u.uAway.value.copy(u.uHorizon.value);   /* only a country with a light of its own sets this one each frame: left as it was, what is let go of below was added to it sixty times a second, and off the Coast by night the whole sky went a hard blue for some seconds (Session 3874) */
     const C = this.C || (this.C = [u.uZenith, u.uHorizon, u.uGlow, u.uCloudLit, u.uCloudDark, u.uAway, U.uFogColor, U.uFogSun, U.uSkyColor, U.uSunColor, { value: k.sun.color }, { value: k.hemi.color }, { value: k.hemi.groundColor }]), N = this.N || (this.N = [[u.uCover, 'value'], [u.uBank, 'value'], [k.sun, 'intensity'], [k.hemi, 'intensity'], [U.uFogDensity, 'value'], [U.uFogFlat, 'value'], [f.uSat, 'value'], [U.uAirGlow.value, 'y']]);
     const now = []; for (const c of C) now.push(c.value.r, c.value.g, c.value.b); for (const [o, n] of N) now.push(o[n]);
     if (this.ease > 0) {
       if (this.held) { this.off = this.held.map((v, i) => v - now[i]); this.held = null; } this.ease = Math.max(0, this.ease - dt / EASE); const e = smooth(0, 1, this.ease); for (let i = 0; i < now.length; i++) now[i] += this.off[i] * e;
       C.forEach((c, i) => c.value.setRGB(now[i * 3], now[i * 3 + 1], now[i * 3 + 2])); N.forEach(([o, n], i) => { o[n] = now[C.length * 3 + i]; });
     }
-    this.seen = now; const here = G.zone === 'sea', m = this.m, how = HOW[this.how], g = U.uFogColor.value, l = g.r * 0.3 + g.g * 0.55 + g.b * 0.15; _a.set(lerp(g.r, l * 1.02, 0.55), lerp(g.g, l * 1.04, 0.55), lerp(g.b, l * 1.06, 0.55)).multiplyScalar(1.12);
+    this.seen = now; const here = G.zone === 'sea', m = this.m, how = HOW[this.how], g = U.uFogColor.value, l = g.r * 0.3 + g.g * 0.55 + g.b * 0.15; const ng = U.uNight.value, gy = lerp(0.55, 0.16, ng); _a.set(lerp(g.r, l * 1.02, gy), lerp(g.g, l * 1.04, gy), lerp(g.b, l * 1.06, gy)).multiplyScalar(lerp(1.12, 1.03, ng)); /* (by night it is as blue as the night: greyed as by day it stood on the sea brown; Session 3874) */
     for (const b of this.banks) b.u.uMist.value.setRGB(_a.x, _a.y, _a.z); if (here) Fog.light(k, u); if (m <= 0) return;
     const s = smooth(0, 0.85, m), to = (c, q) => c.setRGB(lerp(c.r, _a.x, q), lerp(c.g, _a.y, q), lerp(c.b, _a.z, q));
     to(g, m); to(U.uFogSun.value, m); for (const c of [u.uZenith, u.uHorizon, u.uAway, u.uCloudLit, u.uCloudDark]) to(c.value, s); u.uGlow.value.multiplyScalar(1 - s); u.uSunDisc.value *= 1 - s;
