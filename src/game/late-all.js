@@ -23,6 +23,7 @@ import '../world/hodge.js';   /* and whose she is: Hodge, the first of the four 
 import '../world/orla.js';   /* Orla, out at sea before the drowned tower (Session 3830) */
 import './sitters-errands.js';   /* and the errands of the other three (Session 3830) */
 import '../world/wat.js';   /* Hearthwick's stablemaster, and what he asks you (Session 3901) */
+import '../world/wickafter.js';   /* and four from Ashenmoor, once it has burned (Session 3929) */
 import '../world/oda.js';   /* and who keeps its inn (Session 3901) */
 import { Roadside } from '../world/roadside.js';   /* small things on the long roads (Session 3870), a file a region */
 import '../world/roadside-farm.js';

@@ -496,6 +496,18 @@ try {
     G.noDraw = was; return { off, out: out.join(' '), errs: G.errs.slice(e0).map(String) };
   });
   t.check('Wat is answered once and only when he has asked, the town turns by the answer, and he and Oda say the page’s words', !wick.off.length && wick.out === 'before,9,3,1,still,1.5 first first ask 10 still true false keep 1 before before keep,9,3,0,still,2.25 kept hub sell,3,0,1,turns,0.5 sold 100 keep,9,3,0,still,2.25 kept' && !wick.errs.length, JSON.stringify(wick));
+  /* Hearthwick after Ashenmoor (Session 3929; world/wickafter.js, docs/story/after-ashenmoor.md): the four's words are the page's to the letter; one step a visit (never while you stand there), by what Wat was told: made ready, then the four, who stay
+     if he sold and are met once if he kept; and nobody at all if he was never answered */
+  const four = await page.evaluate(async () => {
+    const { Talk } = await import('/src/game/quests.js'), was = G.noDraw, e0 = G.errs.length, out = [], off = []; G.noDraw = true; const W = G.wickafter, D = await (await fetch('/docs/story/talk/draft-wick-after.json')).json(), say = (v) => (v || []).map((q) => (Array.isArray(q) ? q[1] : q.text)).join('|'), found = new Set();
+    for (const n of ['nessa', 'barnaby', 'mira', 'tom']) for (const end of ['', '_road']) { const w = G.sitters.PEOPLE['wick_' + n + end].words; for (const k in w.nodes) { const a = D.nodes[k], b = w.nodes[k]; found.add(k); if (!a || say(a.say) !== say(b.say) || say(a.tell) !== say(b.tell) || a.opts.map((o) => o.label).join('|') !== b.opts.map((o) => o[0]).join('|')) off.push(k); } }
+    for (const k in D.nodes) if (!found.has(k)) off.push('no ' + k);
+    const look = () => [W.T.mode, Object.keys(W.T.folk).filter((id) => W.T.folk[id].rig.root.visible).map((id) => { Talk.open(id, W.T.folk[id]); const n = Talk.nid; Talk.close(); return n; }).sort().join('+') || 'nobody', G.horses.list.filter((h) => /horse:\d|field/.test(h.id) && h.root.visible).length].join(','), back = () => { G.go(100, 60); G.run(30, 1 / 30); G.go(356, 380.5); G.run(40, 1 / 30); return look(); };
+    G.jump('wick-after-ready'); G.run(40, 1 / 30); out.push(look()); G.run(60, 1 / 30); out.push(look(), back(), back(), back());
+    G.jump('wick-after-sold'); G.run(40, 1 / 30); out.push(look(), back()); G.jump('wick-after-never'); G.run(40, 1 / 30); out.push(look(), back());
+    G.noDraw = was; return { off, out: out.join(' '), errs: G.errs.slice(e0).map(String) };
+  });
+  t.check('after Ashenmoor the four are at Hearthwick by what Wat was told, a step a visit, with the page’s words', !four.off.length && four.out === 'yard,nobody,12 yard,nobody,12 road,barnaby_kept+mira_kept+nessa_kept+tom_kept,12 gone,nobody,4 gone,nobody,4 here,barnaby_sold+mira_sold+nessa_sold+tom_sold,3 here,barnaby_sold+mira_sold+nessa_sold+tom_sold,3 ,nobody,12 ,nobody,12' && !four.errs.length, JSON.stringify(four));
   /* the blows that clear a player off the bear and the stalker (Session 3491; actors/clearing.js): each, begun at one
      who stands in its face, strikes them, throws them down and lets them up again; the bear's rolled through and the
      stalker's jumped cost nothing */
