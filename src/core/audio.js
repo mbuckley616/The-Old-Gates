@@ -1630,6 +1630,8 @@ export const Sound = {
      beds and held sounds, and the names two recipes have both taken. `lasts` is a one-off's life in seconds */
   names() { return { once: Object.keys(SFX), beds: [...AMB_KEYS], held: [...HELD_KEYS], twice: [...TWICE] }; },
   lasts(name) { return SFX[name] ? SFX[name].dur : 0; },
+  /* every effect that is sounding ended now, in a twentieth of a second (that page's Stop) */
+  cut() { safe(() => { if (ctx) for (const v of voices) if (!v.dead) kill(v, ctx.currentTime); }); },
 
   // opts: { vol = 1, pitch = 1, at: { x, y, z }, carry: [half, end] }. With `at`, the sound thins with distance and pans by where it
   // lies from the listener; without, it plays flat (UI, the player's own sounds).

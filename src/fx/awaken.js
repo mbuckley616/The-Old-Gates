@@ -19,12 +19,8 @@ import { SIGNS, kinOf } from '../world/oldstone.js';
 import { Hush } from './hush.js';
 import { Palm } from './palm.js';
 
-export const LASTS = { reveal: 3.7, gift: 3.9 }, HOLD = 2.95, BEAT = { reveal: 2.2, gift: 2.4 };
-/* the gift of a stone, slower where it counts (Session 3848; Michael, 28 Dec 2026: "make the 'downloading' of the power just a bit longer"). Everything below is
-   written in the moment's own time, as it first was. Between `from` and `to` seconds, while the light runs back out of the land and into you, that time goes slower,
-   in `steps` even pulls and not in one (core/chant.js ticks with them): the hand is on the stone 4.7 seconds in all, and it is over at 5.6.
-   A gate's light (`lightInto`) is a part of a longer scene cut to the old length, and keeps it */
-export const SLOW = { from: 1.6, to: 4.1, of: 0.8, steps: 5 }, LATE = SLOW.to - SLOW.from - SLOW.of;
+import { LASTS, HOLD, BEAT, SLOW, LATE } from './awakentimes.js';
+export { LASTS, HOLD, BEAT, SLOW };   /* the times of it, in a file that needs nothing else, so that what sounds in it can be played without it (Session 3864) */
 const own = (t) => { const k = (t - SLOW.from) / (SLOW.to - SLOW.from); return k <= 0 ? t : k >= 1 ? t - LATE : SLOW.from + SLOW.of * (k - 0.85 * Math.sin(k * 2 * Math.PI * SLOW.steps) / (2 * Math.PI * SLOW.steps)); };
 const CLOSER = 1;   /* how far the view comes in, 0 to 1 (`Cam.closer`, actors/player.js) */
 const PI = Math.PI, clamp = (x) => Math.max(0, Math.min(1, x)), ramp = (t, a, b) => { const k = clamp((t - a) / (b - a)); return k * k * (3 - 2 * k); }, lerp = (a, b, k) => a + (b - a) * k, rnd = (a = 1) => (Math.random() * 2 - 1) * a;
