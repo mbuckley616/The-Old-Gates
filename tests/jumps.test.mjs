@@ -428,6 +428,18 @@ try {
   });
   t.check('the thing in the ice: on its links alone; its arm comes through the wall and leaves a hole, is hurt while it is stuck, and throws whoever stays; it comes out whole at the end, and leaves nothing behind', deep.none && deep.made && deep.k === 'wall' && deep.hole && deep.soft < 0.35 && deep.hurt > 8 && deep.thrown && deep.kept && deep.whole && deep.may && deep.left && !deep.errs, JSON.stringify(deep));
 
+  /* how hard an enemy is (game/grades.js; Session 3852): on its links and nowhere else. The same bear is met by a new character and a strong one, not a number of it
+     changed, and only its marks change shade; the challenge goes on top; and one step away from the links no enemy has a grade */
+  const grd = await page.evaluate(async () => {
+    const was = G.noDraw, e0 = G.errs.length, { shade } = await import('/src/game/grades.js'), { strike } = await import('/src/game/combat.js'), { S } = await import('/src/game/state.js'); G.noDraw = true; const of = (id) => G.foes.find((f) => f.id === id), out = {};
+    const plain = () => !G.grades && !G.foes.some((f) => f.grade !== undefined || f.through !== undefined); G.jump('bridge'); G.run(3, 1 / 30); out.none = plain();
+    const met = (id) => { G.jump(id); G.run(3, 1 / 30); const f = of('bear:0'); return [f.grade, f.hpMax, f.power, f.armor, shade(f)]; }; out.young = met('grade-new'); out.old = met('grade-strong');
+    const f = of('bear:0'), p = G.player, blow = (c) => { S.w.challenge = c; p.hp = p.hpMax; p.invul = 0; const h = p.hp; strike(f, p, { dmg: 1, post: 0 }, { hit: new Set() }, p.pos.clone()); return h - p.hp; }; const a = Array.from({ length: 12 }, () => blow(2)), b = Array.from({ length: 12 }, () => blow(4)); S.w.challenge = 2; const sum = (l) => l.reduce((x, y) => x + y, 0); out.over = +(sum(b) / sum(a)).toFixed(2);
+    G.jump('grade-three'); G.run(3, 1 / 30); G.hud.update(1 / 60); out.marks = ['1', '3', '5'].map((n) => { const x = of('grades:' + n); return [x.grade, G.grades.looked(x), x.ai]; }); out.shown = [...document.querySelectorAll('.foebar.only')].filter((x) => x.style.opacity === '1').map((x) => x.querySelectorAll('.grade b').length).sort().join('');
+    G.jump('bridge'); G.run(3, 1 / 30); out.after = plain() && !G.foes.some((x) => x.id.startsWith('grades:')); out.errs = G.errs.length - e0; G.noDraw = was; return out;
+  });
+  t.check('enemies graded: on their links alone; the same bear for a new character and a strong one, its marks red for one and plain for the other; the challenge on top; one, three and five marks seen before a fight', grd.none && grd.young.join() === '4,420,32,0.18,red' && grd.old.join() === '4,420,32,0.18,' && grd.over > 1.8 && grd.over < 2.2 && grd.marks.every((m, i) => m[0] === [1, 3, 5][i] && m[1] && m[2] === 'idle') && grd.shown === '135' && grd.after && !grd.errs, JSON.stringify(grd));
+
   /* a wisp for each of the other gates (actors/gate-wisps.js; Session 3680): fetched by their two links and by nothing else;
      each does what it is for, and what a strong blow, a turned back or a raised guard is the answer to is so answered */
   {

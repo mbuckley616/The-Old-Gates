@@ -90,6 +90,11 @@
 .foebar s{position:absolute;left:-1px;bottom:9px;height:4px;background:linear-gradient(#d8f6ff,#4fb4e8);text-decoration:none;display:none;box-shadow:0 0 6px rgba(120,210,255,.8)}.foebar.cold s{display:block}.foebar.ice{box-shadow:0 0 0 1px #bfeaff,0 0 10px #6cc8ff}
 .foebar.open{box-shadow:0 0 0 1px #f0d070,0 0 10px #f0c040}
 .foebar.ally i{background:linear-gradient(#7fb4e6,#2f5f96)}
+.grade{position:absolute;left:50%;bottom:calc(100% + 5px*var(--z));transform:translateX(-50%);display:flex;gap:calc(5px*var(--z))}
+.grade b{width:calc(8px*var(--z));height:calc(8px*var(--z));transform:rotate(45deg);background:#e9dcb8;box-shadow:0 0 0 1.5px #0c0a08,0 0 5px rgba(0,0,0,.7)}
+.grade.warm b{background:#e89a34}.grade.red b{background:#e0301c;box-shadow:0 0 0 1.5px #160504,0 0 7px rgba(255,60,30,.75)}
+.foebar.only{background:none;border-color:transparent;box-shadow:none}.foebar.only i,.foebar.only u,.foebar.only s{display:none!important}
+.boss .grade{left:auto;right:0;bottom:auto;top:10px;transform:none;--z:1.15}
 .reticle{position:absolute;left:0;top:0;width:calc(26px*var(--z));height:calc(26px*var(--z));border:1.5px solid rgba(244,232,200,.9);border-radius:50%;box-shadow:0 0 6px rgba(0,0,0,.8),inset 0 0 4px rgba(0,0,0,.6);opacity:0}
 .aimdot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-5px 0 0 -5px;border:2px solid rgba(244,232,200,.95);border-radius:50%;box-shadow:0 0 5px rgba(0,0,0,.9),inset 0 0 2px rgba(0,0,0,.7);opacity:0;transition:opacity .12s}.aimdot.on{opacity:1}
 .eye{position:absolute;left:50%;top:50%;width:34px;height:20px;margin:26px 0 0 -17px;opacity:0;transition:opacity .25s;filter:drop-shadow(0 0 3px rgba(0,0,0,.95))}.eye.on{opacity:.92}
