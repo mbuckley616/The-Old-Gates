@@ -20,10 +20,11 @@ import { Light } from './lighthouse-live.js';
 import { bedAt, buildTown } from './seatown.js';   /* the drowned town (Session 3818) */
 import { Town } from './seatown-live.js';
 import { Fog } from './fogbank.js';
+import { buildRings } from './fiverings.js'; import { Rings } from './fiverings-live.js';   /* the five rings (Session 3837) */
 import { iceAt, into } from './seaice.js'; import { Ice } from './seaice-live.js';   /* the blue ice (Session 3819) */
 
 export const SEA = {
-  id: 'sea', name: 'The Open Sea', origin: [0, 0], late: true, ways: [], roads: {}, fields: [], places: { arrive: { x: 0, z: 0 } }, river: null, holes: [], high: 1e4, tier: () => 1, get names() { return Fog.pinned ? [[0, 0, 150, 'The Fog That Stays']] : Light.pinned ? [[0, 0, 62, Light.lit ? 'The Lighthouse' : 'The Dark Lighthouse']] : Ice.pinned ? [[0, 0, 100, 'The Blue Ice']] : Town.pinned ? [[16.8, 22.4, 95, 'The Drowned Town']] : []; }, foes: [], packs: [], haze: 0.96,
+  id: 'sea', name: 'The Open Sea', origin: [0, 0], late: true, ways: [], roads: {}, fields: [], places: { arrive: { x: 0, z: 0 } }, river: null, holes: [], high: 1e4, tier: () => 1, get names() { return Fog.pinned ? [[0, 0, 150, 'The Fog That Stays']] : Light.pinned ? [[0, 0, 62, Light.lit ? 'The Lighthouse' : 'The Dark Lighthouse']] : Ice.pinned ? [[0, 0, 100, 'The Blue Ice']] : Rings.pinned ? [[0, 0, 260, 'The Five Rings']] : Town.pinned ? [[16.8, 22.4, 95, 'The Drowned Town']] : []; }, foes: [], packs: [], haze: 0.96,
   swell: (x, z, y) => Town.level(x, z, y) ?? Swell.at(x, z) /* how high the water stands (world/swell.js; Session 3805) */,
   raw: () => BED, forest: () => 0, paint() {}, flora: { town: () => 1e9, scree: () => 0, autumn: () => 0, swept: () => true },
 };
@@ -71,7 +72,7 @@ const BUILD = {
   light: buildLight,
   perch(M, Z) { pillar(M, Z, 0, 0, 30, 20, -26, 12); pillar(M, Z, 0, 0, 20, 12, 12, 34); pillar(M, Z, 0, 0, 12, 15, 34, 40); hull(M, Z, 0, 41.6, 0, 0.7, 1.15); return 36; },
   town: buildTown,
-  rings(M, Z) { for (let i = 0; i < 5; i++) { const x = (i - 2) * 92, z = Math.sin(i * 1.9) * 26, y = 44 - i * 6; pillar(M, Z, x, z, 17, 9, -26, y - 13); const n = 20, R = 11; for (let k = 0; k < n; k++) { const a = k / n * 6.2832, b = (k + 1) / n * 6.2832; M.ink(PALE); const q = (t, r, w) => [x + w, y + Math.sin(t) * r, z + Math.cos(t) * r]; const A = [q(a, R - 1.3, -1.2), q(a, R + 1.3, -1.2), q(b, R + 1.3, -1.2), q(b, R - 1.3, -1.2)], B = A.map((p) => [p[0] + 2.4, p[1], p[2]]); M.quad(A[0], A[1], A[2], A[3]); M.quad(B[3], B[2], B[1], B[0]); M.quad(A[1], B[1], B[2], A[2]); M.quad(A[3], B[3], B[0], A[0]); const m = (a + b) / 2; Z.box(x, z + Math.cos(m) * R, 1.2, Math.max(1.3 * Math.abs(Math.cos(m)), 1.8 * Math.abs(Math.sin(m))), 0, y + Math.sin(m) * R - 1.5, y + Math.sin(m) * R + 1.5); } } return 215; },
+  rings: buildRings,   /* (Session 3837) */
   back(M, Z) { const R = 62; for (let k = 0; k < 5; k++) { const a = k / 5, b = (k + 1) / 5; M.ink(k ? GREY : DARK).drum(0, a * 11 - 6, 0, R * Math.sqrt(1 - a * a) , R * Math.sqrt(Math.max(0.02, 1 - b * b)), 11 / 5, 22); } for (let k = 1; k <= 5; k++) { const r = R * Math.sqrt(Math.max(0.02, 1 - (k / 5) ** 2)); for (let i = 0; i < 4; i++) Z.floor(0, 0, r * 0.92, r * 0.38, i * Math.PI / 4, k * 2.2 - 6); } Z.circle(0, 0, R * 0.95, -40, -3.8); return 66; },
   ice: () => 200,   /* its own meshes (world/seaice-live.js; Session 3819) */
   arch(M, Z) { pillar(M, Z, -17, 0, 13, 7, -26, 24); pillar(M, Z, 17, 4, 11, 6, -26, 26); block(M, Z, 0, 27.4, 2, 23, 4.6, 6, -0.12); return 46; },
@@ -105,7 +106,7 @@ export const Seas = {
     if (this.open) return; this.open = true; REGIONS.sea = SEA; const Z = landZone('sea'); Z.ground = (x, z) => rough(x + SEA.origin[0], z + SEA.origin[1]); Z.wide = 2e4;
     for (const _ of roughLand()); root = new THREE.Group(); root.name = 'sea'; G.scene.add(root); isles = ISLES.map(isleMesh); root.add(...isles);
     for (const id in FARTOWNS) { const M = new Mesher(37), [ox, oz] = REGIONS[id].origin; for (const [x, z, hx, h, hz] of FARTOWNS[id]) { const y = Math.max(0, rough(x, z)); M.ink(PALE).box(x - ox, y + h / 2 - 4, z - oz, hx, h / 2 + 4, hz); } const m = towns[id] = M.mesh('sea:far:' + id); m.userData.at = [ox, oz]; m.matrixAutoUpdate = true; root.add(m); }
-    for (const id in THINGS) if (id !== 'fog') thing(id, THINGS[id].x, THINGS[id].z, BUILD[id]); Light.build(root, TRADERS.length); Ice.build(root); Town.build(root);
+    for (const id in THINGS) if (id !== 'fog') thing(id, THINGS[id].x, THINGS[id].z, BUILD[id]); Light.build(root, TRADERS.length); Ice.build(root); Town.build(root); Rings.build(things.find((q) => q.id === 'rings').m);
     Fog.build(root);   /* the eleven ships in the fog that stays (world/fogbank.js; Session 3817) */
     thing('arch', SMALL.arch.x, SMALL.arch.z, BUILD.arch); thing('stacks', SMALL.stacks.x, SMALL.stacks.z, BUILD.stacks); for (let i = 0; i < 3; i++) thing('whale' + i, SMALL.whales.x + i * 19, SMALL.whales.z - i * 27, BUILD.whale).whale = i;
     thing('aurenne', HARBOURS.aurenne.x + 60, HARBOURS.aurenne.z + 60, BUILD.aurenne); thing('slige', HARBOURS.slige.x - 80, HARBOURS.slige.z + 60, BUILD.slige);

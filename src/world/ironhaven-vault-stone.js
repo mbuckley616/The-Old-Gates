@@ -13,9 +13,9 @@ const PALE = 0xa9b3a8, PALE2 = 0x98a49b, DARK = 0x5a6865, DEEP = 0x3f4b4b, BRONZ
 
 /* the hall's light and water, as its stone and its sheet have them. `uTide`: the water's top; how long since it was still, how hard
    it is going (−1 out, 1 in); how wet what it left still runs. `uEye`: the light down through the eye */
-export const VAULT_U = { uTide: { value: T.IN }, uMove: { value: 0 }, uRun: { value: 0 }, uDry: { value: 1 }, uEye: { value: new THREE.Vector4(0, 3, 14, 1) }, uRing: { value: 0 } };
+export const VAULT_U = { uTide: { value: T.IN }, uMove: { value: 0 }, uRun: { value: 0 }, uDry: { value: 1 }, uEye: { value: new THREE.Vector4(0, 3, 14, 1) }, uRing: { value: 0 }, uDoor: { value: 0 }, uCall: { value: new THREE.Vector4(0, 1, 0, 0) } /* the great gate's own light when it stands open, and how its writing is called to it (world/ironhaven-greatgate-wake.js; Session 3833) */ };
 /* what every stone in the hall shares, plain or marble: the water it is under or has just left, and the light on it */
-export const PARS = `varying vec2 vSurf; varying vec3 vWN; uniform sampler2D noiseTex; uniform float uTide; uniform float uMove; uniform float uRun; uniform float uDry; uniform vec4 uEye; float vWetK; float vUnder; float vStreak;
+export const PARS = `varying vec2 vSurf; varying vec3 vWN; uniform sampler2D noiseTex; uniform float uTide; uniform float uMove; uniform float uRun; uniform float uDry; uniform vec4 uEye; uniform float uDoor; float vWetK; float vUnder; float vStreak;
     float n3k(float tide, vec3 wp){ return texture2D(noiseTex, vec2(atan(wp.x + 13.5, wp.z - 105.5) * 2.1, wp.y * 0.3 + tide * 0.06)).g; }`;
 export const WETTED = /* glsl */`/* below the tide’s height the stone is stained for good; and wet, for as long as it is */
       float reach = 1.0 - smoothstep(57.7, 58.5, wp.y); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.72, 0.84, 0.78), reach * (0.55 + 0.45 * n2));
@@ -37,6 +37,9 @@ export const LIGHTED = /* glsl */`
       /* and the wet line: where the water stood a moment ago, or stands now, the wall shines a hand's breadth or two over it */
       outgoingLight += vec3(0.055, 0.095, 0.1) * shaft * (1.0 - step(0.6, abs(nn.y))) * exp(-max(wp.y - uTide, 0.0) * 4.5) * step(uTide, wp.y) * (0.45 + 0.55 * n3k(uTide, wp)) * (0.25 + uEye.w * 0.75);
       float gl = pow(max(1.0 - max(dot(nn, V), 0.0), 0.0), 4.0); outgoingLight += vec3(0.16, 0.24, 0.22) * gl * vWetK * (0.25 + uEye.w) + vec3(0.1, 0.14, 0.13) * vStreak * (0.3 + uEye.w);
+      /* and the water that stands in the great gate, once it is open: a round of light as wide as a house, with the water's own web going over what it falls on (Session 3833) */
+      if (uDoor > 0.001) { vec3 dq = vec3(${(T.heart.front + 2).toFixed(1)}, clamp(wp.y + 2.0, ${(T.deep.y + 5.2).toFixed(1)}, ${(T.deep.y + 34).toFixed(1)}), ${T.heart.z.toFixed(1)}) - wp; float d2 = dot(dq, dq), dl = sqrt(d2), out_ = max(dq.x / dl, 0.0); vec2 cp = vec2(atan(dq.z, max(dq.x, 0.1)) * 9.0, dl * 0.5 + wp.y); float ca = texture2D(noiseTex, cp * 0.11 + uTime * vec2(0.012, 0.02)).g, cb = texture2D(noiseTex, cp * 0.128 - uTime * vec2(0.017, -0.011)).r, web = pow(max(1.0 - abs(ca - cb) * 3.2, 0.0), 2.4);
+        outgoingLight += diffuseColor.rgb * vec3(0.42, 1.25, 1.06) * uDoor * (0.12 + 0.88 * smoothstep(0.02, 0.45, out_)) * (0.2 + 0.8 * max(dot(nn, dq / dl), 0.0)) * (0.62 + 0.95 * web) * 150.0 / (62.0 + d2); }
       /* under the water: the red goes first, then all of it */
       vec3 gone = exp(-vUnder * vec3(0.3, 0.12, 0.13)); outgoingLight = outgoingLight * gone + vec3(0.002, 0.009, 0.0095) * (1.0 - gone) * (0.35 + uEye.w);
 `;

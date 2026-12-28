@@ -58,8 +58,8 @@ drops always kill. This is black water and green light, a round well and not a l
 | 11 | The dive | 16, and more each second | about seventy seconds in which there is water to dive into; or the short stair and the long way | 1 |
 | 12 | The deep | 44 across, 20 under the floor | the boss; behind it the last carving | 10 |
 
-About three quarters of an hour of doing, an hour with looking about. Then **the tide takes you home:** the last carving
-read, the water comes in and lifts you from the lowest floor to the quay, past everything you did.
+About three quarters of an hour of doing, an hour with looking about. Then **the tide takes you home:** water's gate
+wakes when the boss falls (Session 3833), you walk into it, and the water comes in and lifts you from the lowest floor to the quay, past everything you did.
 
 - **Hidden:** a ledge half way up the well (at 30), passed at arm's reach: step off for its chest and lose your ride. A
   room behind the falls by the quay. Behind the giant's heel, dry only when the water is out.

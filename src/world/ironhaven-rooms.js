@@ -63,9 +63,11 @@ import { LAKEGATE } from './ironhaven-rooms-lakegate.js';
 import { LIBRARY } from './ironhaven-rooms-library.js';
 import { LOFT } from './ironhaven-rooms-loft.js';
 import { OLDHOUSE } from './ironhaven-rooms-oldhouse.js';
+import { PEGS } from './ironhaven-rooms-pegs.js';
 import { SMITHY } from './ironhaven-rooms-smithy.js';
 import { SUPPLIES } from './ironhaven-rooms-supplies.js';
 import { VAULTROOM } from './ironhaven-rooms-vault.js';
+import { WENROOM } from './ironhaven-rooms-wen.js';
 import { openRooms, doors } from './roomkit.js';
 export { DAY, MOOD } from './roomkit.js';
 
@@ -82,9 +84,11 @@ export const ROWS = [
   LIBRARY,
   LOFT,
   OLDHOUSE,
+  PEGS,
   SMITHY,
   SUPPLIES,
   VAULTROOM,
+  WENROOM,
 ];
 
 /* the light a room has, its door's two spots and the rest of what makes one are `roomkit.js`'s since Session 3697, for the

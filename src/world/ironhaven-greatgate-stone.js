@@ -11,6 +11,7 @@
              One material, one mesh a place: relief and light, never a lamp */
 import { U, HEAD, FOG, lambert } from '../render/shared.js';
 import { GLOW } from './glow.js';
+import { T } from './ironhaven-vault-plan.js';
 import { VAULT_U, PARS, WETTED, LIGHTED } from './ironhaven-vault-stone.js';
 
 export const LAKE_U = { uTide: { value: 215 }, uMove: { value: 0 }, uRing: { value: 0 } };   /* the lake's own top, for what stands out of doors */
@@ -115,7 +116,7 @@ export function scriptMaterial(where, power, own) {
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation,
     vertexShader: 'attribute vec4 aR; attribute vec2 aQ; varying vec4 vR; varying vec2 vQ; varying vec3 vW; void main(){ vR = aR; vQ = aQ; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: /* glsl */`${HEAD}\n${FOG}
-uniform sampler2D noiseTex; uniform float uTide; uniform float uMove; uniform float uRing; uniform vec3 uFrom; uniform float uK; uniform vec3 uCol; uniform float uNight; varying vec4 vR; varying vec2 vQ; varying vec3 vW;
+uniform sampler2D noiseTex; uniform float uTide; uniform float uMove; uniform float uRing; uniform vec3 uFrom; uniform float uK; uniform vec3 uCol; uniform float uNight;${hall ? ' uniform vec4 uCall;' : ''} varying vec4 vR; varying vec2 vQ; varying vec3 vW;
 void main(){
   float deep = uTide - vW.y, sunk = smoothstep(0.0, 0.3, deep); vec2 q = vec2(vR.y, vR.x);
   q += sunk * 0.07 * (texture2D(noiseTex, vW.xz * 0.11 + vW.y * 0.07 + uTime * 0.03).rg - 0.5);
@@ -135,6 +136,9 @@ void main(){
   }
   float d = distance(vW, uFrom), front = (1.0 - uRing) * 190.0, bell = uRing > 0.002 ? exp(-pow((d - front) / 9.0, 2.0)) * 3.0 + 0.7 * step(d, front) * uRing : 0.0;
   float breath = 0.84 + 0.16 * sin(uTime * 0.6 + vW.x * 0.06 + vW.y * 0.13), str = vR.w * uK * breath * (0.62 + 1.5 * run + bell + 0.6 * abs(uMove));
+  ${hall ? `/* called home (Session 3833): the front of it runs in to the gate's foot from the furthest line there is, and leaves each burning behind it; and once the gate is open, waves of it go on */
+  if (uCall.z > 0.0 || uCall.w > 0.0) { float hd = distance(vW, vec3(${(T.heart.front - 1).toFixed(1)}, ${(T.deep.y + 1).toFixed(1)}, ${T.heart.z.toFixed(1)})), past = hd - uCall.x, trail = past > 0.0 ? 2.6 * exp(-past / 9.0) + 0.9 * exp(-past / 45.0) : 3.2 * exp(-past * past / 5.0); str = mix(str, vR.w * uK * (uCall.y * breath * (0.5 + 0.8 * run) + trail * (0.55 + 0.6 * run)), uCall.z);
+    float wv = fract(hd / 30.0 + uTime * 0.34); str *= 1.0 + 1.5 * uCall.w * exp(-hd / 60.0) * smoothstep(0.0, 0.05, wv) * smoothstep(0.42, 0.05, wv); }` : ''}
   /* through the water: the way the light has come through it, and brighter there than in the air */
   vec3 V = cameraPosition - vW; float dist = length(V); float through = V.y > deep ? dist * max(deep, 0.0) / max(V.y, 0.01) : dist; float seen = exp(-max(through, 0.0) * ${hall ? '0.026' : '0.05'}); 
   float slant = mix(0.35, 1.0, smoothstep(0.02, 0.3, abs(V.y) / dist));
