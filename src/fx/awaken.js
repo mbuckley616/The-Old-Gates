@@ -11,15 +11,24 @@
 //   Moment.begin(kind, st, then, told)     from game/earned.js alone (`earnStone`, and `lightInto` where there is no stone), which owns the giving: nothing is given here, and nothing here is waited for
 //   Moment.update(dt)                      each frame, from there too
 // `told` is called as the light goes home, `then` as it ends; both at once, and once, where it is cut short (you walked out of the zone, or died).
-// The view is never touched. The player is held for `HOLD` seconds of the gift and none of the reveal, and nothing can hurt them while either lasts.
+// The view is never turned; in a stone's gift it comes nearer, and is given back as the moment ends (Session 3848). The player is held for `HOLD` seconds of the gift (4.7 at a stone: `SLOW`) and none of the reveal, and nothing can hurt them while either lasts.
 import { G, say } from '../game/ctx.js';
 import { S } from '../game/state.js';
 import { U } from '../render/shared.js';
 import { SIGNS, kinOf } from '../world/oldstone.js';
 import { Hush } from './hush.js';
+import { Palm } from './palm.js';
 
 export const LASTS = { reveal: 3.7, gift: 3.9 }, HOLD = 2.95, BEAT = { reveal: 2.2, gift: 2.4 };
+/* the gift of a stone, slower where it counts (Session 3848; Michael, 28 Dec 2026: "make the 'downloading' of the power just a bit longer"). Everything below is
+   written in the moment's own time, as it first was. Between `from` and `to` seconds, while the light runs back out of the land and into you, that time goes slower,
+   in `steps` even pulls and not in one (core/chant.js ticks with them): the hand is on the stone 4.7 seconds in all, and it is over at 5.6.
+   A gate's light (`lightInto`) is a part of a longer scene cut to the old length, and keeps it */
+export const SLOW = { from: 1.6, to: 4.1, of: 0.8, steps: 5 }, LATE = SLOW.to - SLOW.from - SLOW.of;
+const own = (t) => { const k = (t - SLOW.from) / (SLOW.to - SLOW.from); return k <= 0 ? t : k >= 1 ? t - LATE : SLOW.from + SLOW.of * (k - 0.85 * Math.sin(k * 2 * Math.PI * SLOW.steps) / (2 * Math.PI * SLOW.steps)); };
+const CLOSER = 1;   /* how far the view comes in, 0 to 1 (`Cam.closer`, actors/player.js) */
 const PI = Math.PI, clamp = (x) => Math.max(0, Math.min(1, x)), ramp = (t, a, b) => { const k = clamp((t - a) / (b - a)); return k * k * (3 - 2 * k); }, lerp = (a, b, k) => a + (b - a) * k, rnd = (a = 1) => (Math.random() * 2 - 1) * a;
+const STAND = 0.5, BESIDE = 0.12, KNEEL = 0.46, EDGE = 0.16, KNEE = { crouch: 0.74, lean: 1.1, head: -0.55, twist: 0.6 };   /* from the face to the middle of you; how far to its left you stand, so that the right hand is on the socket; and how far before a knee the hand goes down */
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), LIMB = [new THREE.Vector3(), new THREE.Vector3()];
 
 /* ---- the script on the land. Rings of it about the stone's foot, some written, some only ruled, broken off here and there, and straight lines between them;
@@ -80,34 +89,44 @@ export const Moment = {
   /* near one for the first time: its sounds are fetched and its shaders made, so that the moment itself waits for nothing */
   ready() { if (hum) return; hum = true; make(); say('stone_near', G.player.pos); if (!G.post || G.noDraw) return; const r = G.renderer, had = r.getRenderTarget(), c = { traverse: (fn) => halo.traverse(fn), traverseVisible() {} }; r.setRenderTarget(null); r.compile(c, G.camera, sky); const q = new THREE.Mesh(halo.children[0].geometry, runes); r.compile({ traverse: (fn) => fn(q), traverseVisible() {} }, G.post.cam, G.post.qscene); r.setRenderTarget(had); },
   begin(kind, st, then, told) {
-    if (this.on) this.cut(); make(); Object.assign(this, { on: true, st, kind, t: 0, then: then || null, told: told || null, hit: false, off: false, mine: true, who: S.c });
+    if (this.on) this.cut(); make(); Object.assign(this, { on: true, st, kind, t: 0, real: 0, slow: kind === 'gift' && !!st.drawn && !st.free, then: then || null, told: told || null, hit: false, off: false, mine: true, who: S.c });
     const p = G.player, F = st.drawn, K = kinOf(st.magic), size = F ? F.r : 1.7, flat = !F || st.o.form === 'flat'; this.flat = flat; this.size = size;
-    say('stone_' + kind + '_' + (st.magic === 'water' ? 'water' : 'wind'), p.pos); p.upT = Math.max(p.upT, G.t + LASTS[kind] + 0.3);
+    say('stone_' + (kind === 'gift' && !this.slow ? 'light' : kind) + '_' + (st.magic === 'water' ? 'water' : 'wind'), p.pos); p.upT = Math.max(p.upT, G.t + LASTS[kind] + (this.slow ? LATE : 0) + 0.3);
     Hush.on({ music: 'none', secs: kind === 'gift' ? 0.55 : 0.75 });
     const u = runes.uniforms, h = halo.mat.uniforms; u.uLight.value.set(...K.light); u.uFoot.value.set(st.heart[0], st.floor, st.heart[2]); u.uHome.value.set(9, 0); if (flat) u.uSlab.value.set(0, 0, 0, 0); else u.uSlab.value.set(Math.sin(F.g.rotation.y), Math.cos(F.g.rotation.y), 0.2 * size * 0.6 + 0.12, size * 1.3); u.uMan.value.w = 0; h.uLight.value.set(...K.light); h.uR.value = size; h.uSize.value = flat ? 0.15 : size > 4 ? 0.3 : 0.2; h.uFrom.value = K.torn ?? 0.5;
     this.hold = null;
     if (kind === 'gift' && !st.free /* (a gate's light: the script climbs you and you may walk. world/gateawake.js, Session 3831) */) {
       p.rapt = true; p.vel.x = p.vel.z = 0; const yaw = Math.atan2(-(st.heart[0] - p.pos.x), -(st.heart[2] - p.pos.z)), low = flat && st.heart[1] < p.pos.y + 0.7; let to = null;
-      /* to the socket, on the side you came to: a step, and only where there is floor for it */
-      if (!flat) { const q = F.g.rotation.y, bx = Math.sin(q), bz = Math.cos(q), side = (p.pos.x - st.heart[0]) * bx + (p.pos.z - st.heart[2]) * bz > 0 ? 1 : -1, x = st.heart[0] + bx * side * 1.0, z = st.heart[2] + bz * side * 1.0; if (Math.hypot(x - p.pos.x, z - p.pos.z) < 1.5) to = [x, z, side > 0 ? q : q + PI]; }
-      this.hold = { yaw: to ? to[2] : yaw, to, low }; p.pose = this.pose = (P) => this.hands(P);
+      /* to the socket, on the side you came to: a step, to where a palm laid on its face is at the end of a bent arm. And a stone that lies is knelt to, where you are */
+      let palm = null; if (p.armed) { p.armed = false; p.keepOut = false; }
+      if (F && !flat) { const q = F.g.rotation.y, bx = Math.sin(q), bz = Math.cos(q), side = (p.pos.x - st.heart[0]) * bx + (p.pos.z - st.heart[2]) * bz > 0 ? 1 : -1, n = [bx * side, 0, bz * side], face = side > 0 ? q : q + PI, rx = Math.cos(face), rz = -Math.sin(face); palm = Palm.find(F.g, p.rig, st.heart, n, [-0.2 * rx, 1, -0.2 * rz]); const far = (palm ? palm.out : 0.5) + STAND, x = st.heart[0] + n[0] * far - rx * BESIDE, z = st.heart[2] + n[2] * far - rz * BESIDE; if (Math.hypot(x - p.pos.x, z - p.pos.z) < 2.2) to = [x, z, face]; }
+      else if (F && low) { /* one that lies: to the round middle of it, which keeps together while the rest of it opens, and a knee to it */ const c = Math.sin(yaw), d = Math.cos(yaw), rx = d, rz = -c, x = st.heart[0] + c * EDGE, z = st.heart[2] + d * EDGE, X = x + c * KNEEL - rx * BESIDE, Z = z + d * KNEEL - rz * BESIDE; palm = Palm.find(F.g, p.rig, [x, st.heart[1], z], [0, 1, 0], [-c - 0.2 * rx, 0, -d - 0.2 * rz]); if (Math.hypot(X - p.pos.x, Z - p.pos.z) < 2.6) to = [X, Z, yaw]; else palm = null; }
+      this.hold = { yaw: to ? to[2] : yaw, to, low, palm }; p.pose = this.pose = (P) => this.hands(P); if (palm && !p.settle) { p.settle = this.settle = (rig) => this.lay(rig); }
     }
     return true;
   },
   /* the hand laid on it; the breath as it comes home; and both hands let down */
   hands(P) {
-    const t = this.t, up = ramp(t, 0.05, 0.45), got = ramp(t, 2.3, 2.5), end = 1 - ramp(t, 2.8, 3.2), H = this.hold, k = up * end; if (!H) return;
+    const t = this.t, up = ramp(t, 0.05, 0.45), got = ramp(t, 2.3, 2.5), end = 1 - ramp(t, 2.8, 3.2), H = this.hold, k = up * end; if (!H) return; if (H.palm) return this.onto(P, H, t, got, end);
     P.rw = k; P.rd.set(0, 0.75, -0.66); P.rh.set(lerp(0.13, 0.42, got), lerp(H.low ? 0.45 : 1.3, 1.08, got), lerp(-0.56, -0.2, got)); P.lw = k * lerp(0.4, 1, got); P.lh.set(lerp(-0.2, -0.42, got), lerp(0.95, 1.08, got), lerp(-0.2, -0.2, got));
     P.crouch = (H.low ? 0.42 : 0.03) * k * (1 - got) ; P.lean = lerp(H.low ? 0.5 : 0.12, -0.1, got) * k; P.head = lerp(0.05, -0.28, got) * k;
   },
+  /* and where there is a face to lay it on: out before it, on to it, and off it before the arm is drawn back */
+  onto(P, H, t, got, end) {
+    const p = G.player, up = ramp(t, 0.1, 0.5), k = up * end, on = 1 - ramp(t, 2.36, 2.5); Palm.wrist(H.palm, 0.17 * (1 - ramp(t, 0.45, 0.85)) + 0.16 * ramp(t, 2.3, 2.42), _w); p.anim.root.worldToLocal(_w);
+    P.rw = k; P.rd.set(0, 0.75, -0.66); P.rh.set(0.42, 1.08, -0.2).lerp(_w, on); if (H.low && t > 0.9 && on === 1) p.anim.cur.rh.copy(P.rh); /* the stone rises under it: no lag */ P.lw = k * lerp(H.low ? 0.9 : 0.4, 1, got); P.lh.set(lerp(-0.2, -0.42, got), lerp(H.low ? 0.27 : 0.95, 1.08, got), lerp(H.low ? -0.16 : -0.2, -0.2, got));
+    P.crouch = (H.low ? KNEE.crouch : 0.03) * k * (1 - got); P.lean = lerp(H.low ? KNEE.lean : 0.14, -0.1, got) * k; P.head = lerp(H.low ? KNEE.head : 0.05, -0.28, got) * k; if (H.low) P.twist = KNEE.twist * k * (1 - got); p.rig.curl && (p.rig.curl.Rx = k * on > 0.4 ? 0 : undefined);
+  },
+  lay(rig) { const H = this.hold, t = this.t; if (H && H.palm) Palm.lay(H.palm, rig, ramp(t, 0.15, 0.5) * (1 - ramp(t, 2.42, 2.6))); },
   update(dt) {
     if (!this.on) { if (this.mine) this.rest(dt); return; }
-    const p = G.player, st = this.st, gift = this.kind === 'gift'; this.t += dt; const t = this.t; if (this.who !== S.c) { this.then = this.told = null; this.cut(); return; /* another character's game has been opened */ } if (p.dead || G.zone !== st.o.zone) { this.cut(); return; }
+    const p = G.player, st = this.st, gift = this.kind === 'gift'; this.real += dt; this.t = this.slow ? own(this.real) : this.real; const t = this.t; if (this.who !== S.c) { this.then = this.told = null; this.cut(); return; /* another character's game has been opened */ } if (p.dead || G.zone !== st.o.zone) { this.cut(); return; }
+    if (this.slow && G.cam) G.cam.closer = CLOSER * ramp(this.real, 0.1, 1.5) * (1 - ramp(t, 2.6, 3.8));
     if (gift && !st.free) {
       const H = this.hold; if (t < HOLD) { p.vel.x = p.vel.z = 0; let d = H.yaw - p.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); p.yaw += d * Math.min(1, dt * 9); if (H.to && t < 0.6) { const k = Math.min(1, dt * 7); p.pos.x += (H.to[0] - p.pos.x) * k; p.pos.z += (H.to[1] - p.pos.z) * k; } } else p.rapt = false;
       if (t >= LASTS.gift - 0.5 && p.pose === this.pose) p.pose = null;
     }
-    this.draw(t, dt, gift); if (t >= BEAT[this.kind] && !this.hit) { this.hit = true; this.arrive(gift); } if (t >= LASTS[this.kind]) this.cut();
+    this.draw(t, dt, gift); if (this.hold && this.hold.low && this.hold.palm && t < 2.4) Palm.follow(this.hold.palm, st.drawn.g, p.rig, dt); if (t >= BEAT[this.kind] && !this.hit) { this.hit = true; this.arrive(gift); } if (t >= LASTS[this.kind]) this.cut();
   },
   draw(t, dt, gift) {
     const st = this.st, p = G.player, u = runes.uniforms, h = halo.mat.uniforms, B = BEAT[this.kind], size = this.size, flat = this.flat, over = LASTS[this.kind];
@@ -157,7 +176,7 @@ export const Moment = {
   tell() { const f = this.told; this.told = null; if (f) f(); },
   /* over, or cut short: whatever was owed is done, once, and what was changed goes back over a moment (`rest`) */
   cut() {
-    if (!this.on) return; const p = G.player, st = this.st; this.on = false; this.st = null; this.last = st; p.rapt = false; if (this.pose && p.pose === this.pose) p.pose = null; this.pose = null; st.glow = st.wide = st.spin = 0; halo.visible = false; if (G.post) { G.post.over = null; G.post.flash = 0; } U.uPull.value.w = 0; if (Hush.want) Hush.off(0.5);
+    if (!this.on) return; const p = G.player, st = this.st; this.on = false; this.st = null; this.last = st; p.rapt = false; if (this.pose && p.pose === this.pose) p.pose = null; this.pose = null; if (this.settle && p.settle === this.settle) p.settle = null; this.settle = null; if (p.rig && p.rig.curl) p.rig.curl.Rx = undefined; if (G.cam) G.cam.closer = 0; st.glow = st.wide = st.spin = 0; halo.visible = false; if (G.post) { G.post.over = null; G.post.flash = 0; } U.uPull.value.w = 0; if (Hush.want) Hush.off(0.5);
     this.tell(); const f = this.then; this.then = null; if (f) f();
   },
   rest(dt) { Hush.update(dt); if (Hush.live) return; this.mine = false; if (G.post) Object.assign(G.post.hush, { tall: 1.9, dim: 0.13, lift: 1.3, flare: 0 }); },
