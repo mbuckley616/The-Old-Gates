@@ -214,7 +214,7 @@ export const SKILLS = {
      What it does is `HIDE`, below; what raises it is `CREEP` (actors/foes.js) and a blow from hiding (game/quests.js) */
   sneak: { name: 'Sneak', desc: 'Raised by moving unseen close to those who would know you, and by a blow from hiding. Each level shortens how far you are seen crouched.', perks: [] },
   armour: { name: 'Armour', desc: 'Raised by blows taken in what you wear. Each level adds to what it stops on you.', perks: [] },
-  arcana: { name: 'Arcana', desc: 'Raised by speaking the old words and having them answer.', perks: [[25, 'Thrift', 'The old words cost a fifth less.'], [50, 'Clear Voice', 'They answer a quarter more strongly.'], [75, 'Deep Well', 'Twenty more magicka.'], [100, 'Fluent', 'Magicka returns twice as fast.']] },
+  arcana: { name: 'Arcana', desc: 'Raised by speaking the old words and having them answer. What a great gate gave you grows with it.', perks: [[25, 'Thrift', 'The old words cost a fifth less.'], [50, 'Clear Voice', 'They answer a quarter more strongly.'], [75, 'Deep Well', 'Twenty more magicka.'], [100, 'Fluent', 'Magicka returns twice as fast.']] },
   /* the eleventh (Session 3461; his word of 24 Dec 2026: "alchemy level thresholds should allow you to combine more and
      more effects ... 50, add a second effect; 75, a third, 100, 4 effects"; game/brew.js). The perks' names are drafts */
   alchemy: { name: 'Alchemy', desc: 'Raised by brewing effects into your flask, by drinking them, and a little by picking herbs. Brewed at most rests and drunk in most fights, it rises about as fast as a weapon’s skill. Each level adds a little to what a drink heals.', perks: [[50, 'Second Measure', 'Your flask takes a second effect.'], [75, 'Third Measure', 'Your flask takes a third effect.'], [100, 'Fourth Measure', 'Your flask takes a fourth effect.']] },
@@ -313,7 +313,7 @@ const fresh = (make = {}) => {
          left you: `{ k: 'bed' | 'seat', until }`, `until` in hours of the world's clock (RESTED, below; Session 3459) */
       found: {}, rested: null,
       /* the moves you have earned, each a school and an action ('uisce:sprint'), and which answers each action (game/earned.js, `earnMove`, `setMove`; Session 3809) */
-      moves: [], moveOn: {}, casts: {} /* what each great gate gave to cast, by its school, and how: 'mend' or 'take' (game/gatecast.js; Session 3912) */,
+      moves: [], moveOn: {}, casts: {} /* what each great gate gave to cast, by its school, and how: 'mend' or 'take' (game/gatecast.js; Session 3912) */, waits: {} /* and the seconds until each may be cast again, by the spell (Session 3933) */,
       /* the place you asked the way to, until you come to it: { town, place } (world/ways.js), or null (game/askway.js; Session 3787) */
       asked: null,
       lockKnown: 0,   /* (`knowLock`, below; Session 3857) */

@@ -3,6 +3,7 @@
 // the game's own steps (`Steps`), so that a link's save is the save of somebody who came all the way.
 import { S, setFlag, give, take, earn } from './state.js';
 import { setStage, chooseSigil } from './quests.js';
+import { gateGives } from './gatecast.js';
 import { Steps, SPINE, looked, saw, begin, LEAVE, LIT, PAPER, STIRS, TONGS } from './act-one.js';
 import { GATE2 } from '../world/gate2.js';
 import { RATH } from '../world/rath.js';
@@ -27,7 +28,7 @@ export const actJumps = ({ before, facing, arrived, seasoned, wake, carry, hand,
   const told = () => { north(); Steps.marksTold(); met('act_aldwyn'); Steps.toCrypt(); }, seen = () => { told(); looked(); carry('studded_coat') /* (the chest by the oldest stone) */; hand(60, 26, 24, 34, 10, 90, 25); }, smoke = () => { seen(); Steps.cryptTold(); };
   const wolf = () => { smoke(); setStage(SPINE.home, 20); S.w.dead['faolchu:0'] = true; give('faolchu_mark', 1, true); setStage(SPINE.home, 30); saw('mark'); };
   /* the rubbing had, the paper shown and the hall climbed, the Leviathan down; then its ring touched, and the stones awake */
-  const rubbed = () => { wolf(); saw('bram'); Steps.hammer(); saw('oswin'); saw('edna'); S.c.met.ring_told = true; Steps.rubbing(); hand(64, 28, 28, 38, 11, 100, 30); }, climbed = () => { rubbed(); setFlag(LEAVE); take(PAPER); setFlag('been_inside'); S.w.dead['leviathan:0'] = true; }, lit = () => { climbed(); setFlag(LIT); Steps.windDone(); }, over = () => { lit(); S.c.swift = true; };
+  const rubbed = () => { wolf(); saw('bram'); Steps.hammer(); saw('oswin'); saw('edna'); S.c.met.ring_told = true; Steps.rubbing(); hand(64, 28, 28, 38, 11, 100, 30); }, climbed = () => { rubbed(); setFlag(LEAVE); take(PAPER); setFlag('been_inside'); S.w.dead['leviathan:0'] = true; }, lit = () => { climbed(); setFlag(LIT); gateGives('gaoth'); Steps.windDone(); }, over = () => { lit(); S.c.swift = true; };
   /* the second act's first order, which nothing in the first gives */
   const orders = () => { over(); Steps.commission(true); Steps.on(SPINE.order, 5); };
   const desk = { zone: 'iron-herald', far: true, y: 6.86, at: [-7.6, -10.6, N], quest: true, hour: 10.5 };
