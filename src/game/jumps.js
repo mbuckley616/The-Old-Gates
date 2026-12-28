@@ -1352,7 +1352,9 @@ G.on('far', (all) => {
   for (const k in JUMPS) delete JUMPS[k]; for (const [k, j] of rows) { JUMPS[k] = j; j.id = k; }
 });
 /* must the city's files be here before this one can be opened? One nobody has heard of may be one of theirs */
-export const isFar = (id) => { const j = JUMPS[id]; return !FAR.here && (!j || !!j.far || !isNear(j.zone)); };
+/* links given out before what they show was moved: they open it where it is now (the spire of Ironhaven's lake stands at sea: Session 3825) */
+const MOVED = { spire: 'sea-town-rock', 'spire-stone': 'sea-town-stone' }, here = (id) => MOVED[id] || id;
+export const isFar = (id) => { id = here(id); const j = JUMPS[id]; return !FAR.here && (!j || !!j.far || !isNear(j.zone)); };
 
 // `quest: true` on a row: the jump-in is about the quest its save has open, and the tracker shows it. On every other the
 // tracker is empty until you take a quest up or move one on (Session 3607; `quiet`, ui/hud.js).
@@ -1365,6 +1367,7 @@ function quietly(fn) {
 }
 
 export function runJump(id) {
+  id = here(id);
   if (G.Panels && G.Panels.current === 'inventory') G.Panels.close();   /* nor the pack, which `items-all` opens: the journal's own line is in play.js (Session 3622) */
   if (isFar(id)) { chaseFade(1, 0.2); whenFar(() => { if (!runJump(id)) chaseFade(0, 0.6); }); return true; }
   const j = JUMPS[id]; if (!j) return false;

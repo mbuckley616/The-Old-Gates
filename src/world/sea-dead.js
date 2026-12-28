@@ -113,7 +113,7 @@ class Drowned {
   run(dt, p, d, aboard) {
     this.ran += dt; const sp = Math.hypot(p.vel.x, p.vel.z), fx = sp > 1 ? p.vel.x / sp : p.fx, fz = sp > 1 ? p.vel.z / sp : p.fz, low = p.pos.y < Swell.at(p.pos.x, p.pos.z) + 1.6, Z = Zones.sea;
     if (!p.grounded && d > 6) p.softFall = true;
-    if ((aboard && p.grounded) || d > this.o.run) { this.end(p); return; } if (this.list.length < this.o.n) this.make();
+    if ((aboard && p.grounded) || (p.grounded && d > 60 && p.pos.y > Swell.at(p.pos.x, p.pos.z) + 1.2) /* or up on dry rock */ || d > this.o.run) { this.end(p); return; } if (this.list.length < this.o.n) this.make();
     const swims = p.wet > 0.7 && !p.icy; this.side -= dt; if (p.icy) p.mp = p.mpMax;
     const clear = (x, z) => !Z.blocked(x, -0.3, z, 0.5);
     for (const b of this.list) {

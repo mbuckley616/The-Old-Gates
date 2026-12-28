@@ -2329,16 +2329,16 @@ try {
   });
   t.check('glowing metal hops one off it onto cool ground, burns one who stays and leaves a fifth, an enemy the same', ['ironhaven-hammers', 'ironhaven-furnace'].every((k) => { const r = heat[k]; return r.was && r.off && r.lost >= 5 && r.lost <= 12 && r.left === 0.2 && r.alive; }) && heat['ironhaven-hammers'].foe === '0.2,false', JSON.stringify(heat));
 
-  /* the drowned spire (world/ironhaven-spire.js; Session 3809): its stone is cold until the dead have gathered, gives the skate once, and the
-     dead follow whoever leaves over the water until they are ashore, and then never come again */
+  /* the drowned of the tower at sea (world/sea-dead.js; Session 3825; first in Ironhaven's lake, 3809): its stone is asleep until they have gathered, gives the skate once, and they
+     follow whoever goes home over the water until they are aboard, touch nobody who keeps on, and then never come again. The lake's old links open it here */
   const spire = await page.evaluate(async () => {
-    const was = G.noDraw, mini = G.hud.drawMini, out = {}; G.noDraw = true; G.hud.drawMini = () => {}; G.jump('spire-stone'); const { SPIRE, W } = await import('/src/world/ironhaven-spire.js'), p = G.player, stone = G.builtOf.ironhaven.spire.stone, D = G.Spire, has = () => (G.S.c.moves || []).includes('uisce:sprint');
-    D.still(); stone.touch(); out.cold = !has(); for (let i = 0; i < 60 && !D.gathered(); i++) G.run(10, 1 / 60); out.up = D.gathered(); stone.touch(); out.given = has();
-    const go = (x, z) => { G.cam.yaw = Math.atan2(-(x - p.pos.x), -(z - p.pos.z)); G.run(2, 1 / 60); }, a = W(5, 26, 1.5), b = W(30, 13.6, 1.5), far = W(900, 0, 1.5); let t = 0; G.hold('forward', true); G.hold('sprint', true); G.run(40, 1 / 60);
-    while (t < 5 && Math.hypot(a[0] - p.pos.x, a[2] - p.pos.z) > 0.8) { go(a[0], a[2]); t += 1 / 30; } while (t < 9 && p.pos.y > b[1] - 3) { go(b[0], b[2]); t += 1 / 30; } while (t < 50 && !G.S.w.flags['spire:quiet'] && !p.dead) { go(far[0], far[2]); t += 1 / 30; if (D.mode === 'run') out.ran = true; }
-    G.hold('forward', false); G.hold('sprint', false); out.secs = Math.round(t); out.alive = !p.dead && p.hp >= p.hpMax * 0.1; out.dry = p.wet < 0.2; G.run(300, 1 / 60); out.gone = D.up === 0 && !!G.S.w.flags['spire:quiet']; G.noDraw = was; G.hud.drawMini = mini; return out;
+    const was = G.noDraw, mini = G.hud.drawMini, out = {}; G.noDraw = true; G.hud.drawMini = () => {}; out.link = G.jump('spire-stone') && G.zone === 'sea'; const { W, SPIRE } = await import('/src/world/seaspire.js'), p = G.player, T = G.seatown, D = T.dead, s = G.sail, has = () => (G.S.c.moves || []).includes('uisce:sprint');
+    T.stone.touch(); out.cold = !has(); for (let i = 0; i < 60 && !D.gathered(); i++) G.run(10, 1 / 60); out.up = D.gathered(); T.stone.touch(); out.given = has(); let t = 0; while (t < 8 && D.mode !== 'woken') { G.run(6, 1 / 60); t += 0.1; }
+    const go = (x, z) => { G.cam.yaw = Math.atan2(-(x - p.pos.x), -(z - p.pos.z)); G.run(2, 1 / 60); }, a = W(5, 26, 1.5), b = SPIRE.end; t = 0; G.hold('forward', true); G.hold('sprint', true); G.run(20, 1 / 60);
+    while (t < 5 && Math.hypot(a[0] - p.pos.x, a[2] - p.pos.z) > 0.8) { go(a[0], a[2]); t += 1 / 30; } while (t < 10 && p.pos.y > b[1] - 3) { go(b[0] + SPIRE.out[0] * 6, b[2] + SPIRE.out[1] * 6); t += 1 / 30; } const hp = p.hp; while (t < 40 && !G.S.w.flags['town:quiet'] && !p.dead) { go(s.x, s.z); t += 1 / 30; if (D.mode === 'run') out.ran = true; }
+    G.hold('forward', false); G.hold('sprint', false); out.secs = Math.round(t); out.lost = Math.round(hp - p.hp); out.home = p.deck === s.ship.deck || p.pos.y > 1; out.dry = p.wet < 0.2; G.run(300, 1 / 60); out.gone = D.up === 0 && !!G.S.w.flags['town:quiet']; G.noDraw = was; G.hud.drawMini = mini; return out;
   });
-  t.check('the drowned spire: the stone is cold until the dead have gathered, then gives the skate, and the run ends ashore with the dead gone for good', spire.cold && spire.up && spire.given && spire.ran && spire.alive && spire.dry && spire.gone && spire.secs > 15 && spire.secs < 45, JSON.stringify(spire));
+  t.check('the drowned tower at sea: the stone sleeps until the dead have gathered, then gives the skate; a run kept up costs nothing and ends at the ship, and they are gone for good', spire.link && spire.cold && spire.up && spire.given && spire.ran && spire.lost <= 14 && spire.home && spire.dry && spire.gone && spire.secs > 10 && spire.secs < 35, JSON.stringify(spire));
 
   /* skating on the open sea (game/schools.js, `surf`; Session 3825): on the water exactly as it is drawn, whatever the step; faster than her sails; the view left alone; and aboard her dry */
   const surf = await page.evaluate(async () => {
