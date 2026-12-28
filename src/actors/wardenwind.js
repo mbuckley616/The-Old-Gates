@@ -40,7 +40,7 @@ export const SLIP = { ...BASE, name: 'ww_slip', wind: 'slip', dmg: 0, dur: 1.34,
   keys: [at(0, GUARD), at(0.3, CLOSE), at(0.8, CLOSE), at(1.14, GUARD), at(1.34, GUARD)] };
 export const CROSS = { ...BASE, name: 'ww_cross', wind: 'cross', armor: true, big: true, fell: 1.2, dmg: 1.15, dur: 3.1, hit: [0.7, 1.1], go: [0.7, 1.1], fix: 0.56, land: 1.1, rest: 2.55, gapK: 0.4, range: 22, minRange: 6.6, tell: 0.7, wide: 1.2, past: 2.8, pace: 30, secs: [0.28, 0.65],
   keys: [at(0, GUARD), at(0.42, TRAIL), at(0.9, TRAIL), at(1.02, THROUGH), at(1.25, THROUGH), at(1.6, DOWN), at(2.55, DOWN), at(3.1, GUARD)] };
-export const LEAP = { ...BASE, name: 'ww_leap', wind: 'leap', armor: true, big: true, fell: 1.2, dmg: 1.5, dur: 4.6, hit: [2.4, 2.5], go: [0.6, 1.1], fix: 1.7, drop: 2.0, down: 2.4, land: 2.4, rest: 4.05, gapK: 0.4, range: 22, minRange: 2.4, tell: 0.7, high: 24, lead: 0.35, reach: 1.9, wave: [1.6, 9.5, 7.4],
+export const LEAP = { ...BASE, name: 'ww_leap', wind: 'leap', armor: true, big: true, fell: 1.2, dmg: 1.5, dur: 4.6, hit: [2.4, 2.5], go: [0.6, 1.1], fix: 1.7, drop: 2.0, down: 2.4, land: 2.4, rest: 4.05, gapK: 0.4, range: 22, minRange: 1.0, tell: 0.7, high: 24, lead: 0.35, reach: 1.9, wave: [1.6, 9.5, 7.4],
   keys: [at(0, GUARD), [0.38, 0.40, 0.84, 0.10, 0.50, -0.60, 0.62, -0.60, 0.46, 0.44], [0.6, 0.38, 0.84, 0.10, 0.50, -0.60, 0.62, -0.62, 0.48, 0.46], at(0.85, HIGH), at(2.22, HIGH), at(2.42, DOWN), at(4.05, DOWN), at(4.6, GUARD)] };
 /* the ring of air: it takes the legs, and a guard; it does not throw */
 const WAVE = { name: 'ww_wave', dmg: 0.65, post: 1.6, stop: 0.06, shove: 6, parry: false };
