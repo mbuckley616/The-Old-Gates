@@ -91,7 +91,7 @@ export const SeaShips = {
     if (!this.made) return; if (this.off || G.zone !== 'sea') { if (this.on) { this.clear(); this.on = false; } return; } if (!this.on) this.fill();
     const w = this.w; this.now += dt; w.now = this.now; this.asks -= dt;
     if (this.asks <= 0) { this.asks = 0.5; const h = this.hour(), off = Math.abs(h - this.clock) > 0.25; this.odd = off ? this.odd + 1 : 0; if (this.odd > 1) this.fill(); else if (!off) { this.clock = h; this.come(); } } else this.clock += dt * 24 / G.sky.dayLength;
-    w.you = this.you(); w.ships = this.runs; w.wind = G.sail.wind(); w.rough = smooth(0.4, 0.9, Swell.blow) * Swell.k; w.lee = 1;
+    w.you = this.you(); w.ships = this.runs; w.wind = G.sail.wind(); w.rough = smooth(0.4, 0.9, Swell.blow) * Swell.k; w.lee = 1; w.spared = !!G.raid && G.raid.spared();
     for (let left = dt; left > 1e-6; left -= 0.1) { const d = Math.min(left, 0.1); for (const q of this.runs) { if (q.raid) { q.raid.steer(d, w); continue; } /* (one who fights: world/searaid.js; Session 3911) */ q.guest = this.aboard(q) || (Market.q === q && !!Market.d && G.player.deck === Market.d); minds(q, d, w, (what) => this.tell(what, q)); if (this.aboard(q) && (q.kind === 'patrol' || !q.W.closed && q.s > q.W.len - 260)) q.pace = 0; /* (she takes nobody into the mist with her) */ if (q.state !== 'warp' && q.state !== 'moored' && q.state !== 'off') steer(q, d, w); } }
     Boarding.update(dt, this.runs, this.now); Market.update(dt, w, this.runs, (what, q) => this.tell(what, q));
     G.sail.lee = w.lee;

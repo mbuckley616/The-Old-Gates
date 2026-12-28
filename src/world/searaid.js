@@ -9,6 +9,7 @@
 //     close   she comes in, and a man at her rail swings an iron on a rope and throws it (`throw`, then `fly`)
 //     hook    it is in your side. She hauls herself in, in your ship's own space, and you drag. The rope can be cut at your rail
 //     lashed  side by side. Bows down, axes out, and they come over in twos and threes; the captain comes with the last
+//     parley  they have beaten you, and one of them names a price (game/raidyield.js; Session 3972). Nobody strikes
 //     yield   he has fallen, or most of them have: those left kneel on their own planks. She lies there until you go. A chest stands on her deck
 //     away    cut loose for the third time, or tired: she turns away, and is an ordinary raider who is done with you
 //   Who her men are, and how one gets from one ship to the other, is world/raidcrew.js. Nothing of it is saved but what was taken out of her chest.
@@ -34,6 +35,7 @@ import { SeaShips } from './seaships.js';
 import { SEA } from './sea.js';
 import { mine, planks } from './fogcrew.js';
 import { places, taken } from './boarding.js';
+import { Yield } from '../game/raidyield.js';   /* what happens when they beat you (Session 3972) */
 import { CREW, HANDS, SHOT, crossTo, enlist, shoot, toAxe, vanish } from './raidcrew.js';
 import { angDelta, clamp, damp, lerp, rng, sat, smooth } from '../core/util.js';
 
@@ -72,10 +74,11 @@ const inMine = (l) => { const o = outside(l.x, l.z), t = clamp(l.z / (SHIP.len /
 const inHers = (H, l) => { const o = H.out(l.x, l.z), t = clamp(l.z / H.L, -1, 1); return o > -0.12 && o < 0.3 && l.y < H.side(t) + 0.3 /* (and the round shields along it) */ && l.y > -2; };
 
 export const Raid = {
+  yield: Yield, spare: (p, from) => Yield.spare(p, from), spared: () => Yield.spared(), refused: false, boy: null,
   on: false, phase: '', q: null, side: 1, men: [], t: 0, clock: 0, downs: 0, irons: 0, hits: 0, root: null, w: null, RAID, SHOT,
   /* a raider that is out made this one. `phase`: where the link begins */
   begin(q, phase = 'hunt') {
-    this.end(); if (!this.root) this.make(); const y = SeaShips.you(), [lx] = this.rel(q, y); q.raid = this; Object.assign(this, { on: true, q, phase, t: 0, clock: 0, side: Math.sign(lx) || 1, men: [], downs: 0, irons: RAID.irons, hits: 0, best: 1e9, gained: 0, wait: 1.5, shotAt: 0, sentAt: 0, sent: 0, rv: [0, 0, 0], was: null, held: null, gone: new Set(), enlisted: null, crossed: 0, shots: 0, near: 0, cutting: null, throwing: null, tail: null, lee: 1, volley: 0, w: S.w, told: false, away: 0, dead: 0, opened: 0, R: rng('raid:' + S.w.day + ':' + (S.w.seed || 0)) });
+    this.end(); if (!this.root) this.make(); const y = SeaShips.you(), [lx] = this.rel(q, y); q.raid = this; Object.assign(this, { on: true, q, phase, t: 0, clock: 0, side: Math.sign(lx) || 1, men: [], downs: 0, irons: RAID.irons, hits: 0, best: 1e9, gained: 0, wait: 1.5, shotAt: 0, sentAt: 0, sent: 0, rv: [0, 0, 0], was: null, held: null, gone: new Set(), enlisted: null, crossed: 0, shots: 0, near: 0, cutting: null, throwing: null, tail: null, lee: 1, volley: 0, w: S.w, told: false, away: 0, dead: 0, opened: 0, refused: false, boy: null, fell: false, R: rng('raid:' + S.w.day + ':' + (S.w.seed || 0)) });
     q.state = 'hunt'; q.done = true; G.scene.add(this.root); this.chest.g.visible = false; if (phase !== 'hunt') { this.irons = RAID.irons - 1; this.told = true; }
   },
   make() {
@@ -83,7 +86,7 @@ export const Raid = {
     const [body, lid] = buildChest('bound'), g = new THREE.Group(); g.add(body); lid.position.set(...HINGE); g.add(lid); g.matrixAutoUpdate = false; g.visible = false; this.root.add(g); this.chest = { g, lid };
   },
   end() {
-    if (!this.on) return; const s = G.sail; this.on = false; this.phase = ''; for (const f of [...this.men]) if (!f.gone && G.foes.includes(f)) vanish(f); this.men = []; if (this.q) { this.q.raid = null; this.q.furl = undefined; const b = this.q.b; if (b) this.unpair(b); }
+    if (!this.on) return; const s = G.sail; Yield.end(); this.on = false; this.phase = ''; for (const f of [...this.men]) if (!f.gone && G.foes.includes(f)) vanish(f); this.men = []; if (this.q) { this.q.raid = null; this.q.furl = undefined; const b = this.q.b; if (b) this.unpair(b); }
     if (s) s.lee = 1; if (this.cutting) this.drop(); if (this.root) this.root.removeFromParent(); this.rope.m.visible = this.iron.visible = false; for (const r of this.ties) r.m.visible = false; if (this.wood) this.unwood(); this.q = null;
   },
   /* her middle in your ship's own space, and which way she lies in it */
@@ -107,7 +110,7 @@ export const Raid = {
   helm(q, dt, w, y) { if (y && this.phase !== 'away' && Math.hypot(q.x - y.x, q.z - y.z) < 75 && !KEEP.some((k) => Math.hypot(q.x - k.x, q.z - k.z) < k.r + 90)) { q.head = q.want; q.top = q.pace; q.think = 0.2 + dt; } steer(q, dt, w); },
   steer(dt, w) {
     const q = this.q, y = w.you; if (!y) { this.end(); return; } const f = this.phase, r = this.rel(q, y); q.furl = undefined;
-    if (f === 'hook' || f === 'lashed' || f === 'yield') { this.haul(dt, w, y, this.held || (this.held = r)); return; } this.held = null;
+    if (f === 'hook' || f === 'lashed' || f === 'yield' || (f === 'parley' && this.held)) { this.haul(dt, w, y, this.held || (this.held = r)); return; } this.held = null;
     if (this.was) this.rv = r.map((v, i) => (dt > 0 ? (i === 2 ? angDelta(this.was[2], v) : v - this.was[i]) / dt : 0)); this.was = r;
     if (f === 'away') { q.want = q.off; q.pace = this.full(q, w); steer(q, dt, w); return; }
     const off = f === 'hunt' || f === 'shoot' ? RAID.off : RAID.near, X = off * this.side - r[0], Z = -r[1] /* her middle to yours */, full = this.full(q, w), d = Math.hypot(X, Z);
@@ -145,8 +148,8 @@ export const Raid = {
     if (!this.told && this.clock > 0.8) { this.told = true; this.cry('seaship_horn', 'horn', 1); this.note('A black sail has turned toward you.'); }
     if (this.phase === 'away') { if (d > 380 || this.t > 60) { this.end(); return; } }
     if (!b) return;
-    if ((this.phase === 'hook' || this.phase === 'lashed' || this.phase === 'yield') && s.ship.deck.pair !== b.deck) this.pair(b);   /* (a link may begin with her alongside) */
-    this.sides(); this.muster(b, d); this.air(dt, b, d); if (this.phase !== 'yield' && this.phase !== 'lashed') this.volleys(dt, d);
+    if ((this.phase === 'hook' || this.phase === 'lashed' || this.phase === 'yield' || (this.phase === 'parley' && this.held)) && s.ship.deck.pair !== b.deck) this.pair(b);   /* (a link may begin with her alongside) */
+    this.sides(); this.muster(b, d); this.air(dt, b, d); if (this.phase !== 'yield' && this.phase !== 'lashed' && this.phase !== 'parley') this.volleys(dt, d);
     if (s.helm && d < 90 && ['attack', 'heavy', 'block', 'dodge', 'jump', 'spell'].some((a) => Input.pressed(a))) { s.letGo(); }   /* a hand put to a weapon is off the wheel */
     if (!p.deck && p.grounded === false) this.ashore = 0;
     const F = this.phase;
@@ -155,7 +158,7 @@ export const Raid = {
     else if (F === 'close') { if (d > RAID.shut * 0.7) { this.near = 6; this.set('shoot'); } else this.reach(b, y); }
     else if (F === 'throw' || F === 'fly') this.cast(dt, b, y);
     else if (F === 'hook') { if ((this.creak = (this.creak ?? 1) - dt) <= 0) { this.creak = 1.5 + Math.random(); say('raid_haul', this.iron.position, 0.8); } this.sever(dt); }
-    else if (F === 'lashed') this.board(dt); else if (F === 'yield') this.after(dt);
+    else if (F === 'lashed') this.board(dt); else if (F === 'yield') this.after(dt); else if (F === 'parley') Yield.tick(dt);
     this.count(); this.ropes(dt); this.box(dt, b);
   },
   /* your death: they stand where they are */
@@ -224,6 +227,7 @@ export const Raid = {
   prompt() {
     const p = G.player, b = this.q && this.q.b; if (!this.on || !b || p.dead || p.mode !== 'move' || !p.grounded || p.act) return null;
     if (this.phase === 'hook' && !this.cutting && this.spot(RAID.reach[0])) return { type: 'ship', label: 'Cut the rope', go: () => this.saw() };
+    if (this.phase === 'yield' && Yield.begs && !Yield.heard && Yield.who && Yield.who.dist(p) < 2.8) return { type: 'ship', label: 'Hear what he wants', go: () => Yield.hear() };
     if (this.phase === 'yield') { if (!this.opened && p.deck === b.deck) { const l = b.deck.local(p.pos, _a); if (Math.hypot(l.x - CHEST[0], l.z - CHEST[2]) < 1.7) return { type: 'ship', label: 'Open her chest', go: () => this.open_() }; } if (this.spot(RAID.reach[0]) && !this.aboard) return { type: 'ship', label: 'Cast her off', go: () => this.cast_() }; }
     return null;
   },
@@ -250,7 +254,7 @@ export const Raid = {
   came() { this.crossed = (this.crossed || 0) + 1; },
   board(dt) {
     const p = G.player, A = this.alive(), M = this.mine, H = this.hers; void dt; const at = M.has(p.pos) ? M : H.has(p.pos) ? H : this.at || M; this.at = at; const from = at === M ? H : M;
-    const there = A.filter((f) => f.on === at || (f.cross && f.cross.to === at)).length, left = A.filter((f) => f.on === from && !f.cross), late = this.t - this.sentAt;
+    const there = A.filter((f) => !f.quit && (f.on === at || (f.cross && f.cross.to === at))).length, left = A.filter((f) => f.on === from && !f.cross && !f.quit), late = this.t - this.sentAt;
     const over = this.over(at); if (!over) return; if (!left.length || !(late > RAID.wave || (there === 0 && late > 2.2 && this.t > RAID.first)) || (at === M && there >= RAID.most - 1)) return;
     /* the captain last: with the last of the men, or once five are down */
     const men = left.filter((f) => !f.captain), cap = left.find((f) => f.captain), room = RAID.most - there, n = Math.min(room, 2), go = men.slice(0, n); if (cap && (men.length <= n || this.downs >= 5) && room > 1) { if (go.length >= room) go.pop(); go.push(cap); }
@@ -262,10 +266,10 @@ export const Raid = {
   give() {
     const b = this.q.b; if (this.phase === 'hook') { if (this.cutting) this.drop(); } this.set('yield'); this.note(NOTE.yield); this.cry('seaship_horn', 'horn', 0.5); 
     for (const f of this.alive()) { if (f.act) f.act = null; f.release(); f.ai = 'idle'; f.job = 'beaten'; f.bow = false; f.anim.hold(null); f.team = 'beaten'; f.farLock = 0; if (G.player.target === f) G.player.target = null;  }
-    void b;
+    if (this.refused) Yield.turned();   /* (and now one of them asks you) */ void b;
   },
   /* those aboard you go home as they came, to kneel on their own planks; and she is not cast off before they have */
-  after() { const s = G.sail, L = this.over(this.hers); if (L && L.length) for (const f of this.alive()) if (f.on === this.mine && !f.cross) { const z = this.hers.deck.local(f.pos, _a).z, q = this.men.indexOf(f), free = L.filter((v) => !taken(f, this.hers, -this.side, v)), N = [...(free.length ? free : L)].sort((a, b) => Math.abs(a - z) - Math.abs(b - z)); crossTo(f, this.hers, -this.side, N[q % Math.min(3, N.length)]); } if (s.helm && s.set > 0 && this.t > 2 && !this.aboard) this.cast_(); },
+  after(dt) { Yield.begging(dt); const s = G.sail, L = this.over(this.hers); if (L && L.length) for (const f of this.alive()) if (f.on === this.mine && !f.cross && !Yield.waits(f)) { const z = this.hers.deck.local(f.pos, _a).z, q = this.men.indexOf(f), free = L.filter((v) => !taken(f, this.hers, -this.side, v)), N = [...(free.length ? free : L)].sort((a, b) => Math.abs(a - z) - Math.abs(b - z)); crossTo(f, this.hers, -this.side, N[q % Math.min(3, N.length)]); } if (s.helm && s.set > 0 && this.t > 2 && !this.aboard) this.cast_(); },
   get aboard() { return this.t < 30 && this.alive().some((f) => f.on === this.mine); },
   cast_() { const b = this.q.b; if (G.player.deck === b.deck) return; this.unpair(b); say('raid_cut', this.bite(_b), 0.8); this.note(NOTE.off); for (const f of this.men) if (!f.dead && !f.gone && f.on === this.mine) { this.splash(f.pos); say('step_water', f.pos, 0.8); vanish(f); } this.leave('off'); },
   open_() {
@@ -277,7 +281,7 @@ export const Raid = {
   ropes(dt) {
     const b = this.q && this.q.b, F = this.phase, r = this.rope, i = this.iron; for (const t of this.ties) t.m.visible = false; if (!b) { r.m.visible = i.visible = false; return; } const f = this.throwing, hand = f && !f.dead && !f.gone ? f.anim.hand(1, _b) : b.deck.world(-this.side * (b.H.half(0.08) - 0.1), b.H.side(0.08) + 0.1, 1.2, _b);
     if (F === 'fly') { const u = sat(this.t / RAID.fly); b.deck.world(this.from.x, this.from.y, this.from.z, _c); this.bite(_a); const l = _c.distanceTo(_a); _a.lerpVectors(_c, _a, u); _a.y += l * 0.1 * 4 * u * (1 - u); this.point(i, _c, _a); r.lay(hand, _a, 0.5 + 0.6 * (1 - u)); }
-    else if (F === 'hook' || F === 'lashed' || F === 'yield') { this.bite(_a); i.visible = true; i.position.copy(_a); i.rotation.set(0.25, G.sail.yaw + this.side * Math.PI / 2, 0, 'YXZ'); const l = _a.distanceTo(hand); b.deck.world(-this.side * b.H.half(0.05), b.H.side(0.05) + 0.12, 0.8, _c); const end = l < 7 ? _c : hand; r.lay(end, _a, F === 'hook' ? 0.12 + 0.05 * Math.sin(G.t * 5) : 0.1); if (F !== 'hook') this.ties.forEach((t, n) => { const z = n ? 4.4 : -8; G.sail.ship.deck.world(this.side * half(z / 14), railY(z / 14) - 0.05, z, _a); const lz = clamp(own(b.deck, _a).z, -11, 11); b.deck.world(-this.side * b.H.half(lz / b.H.L), b.H.side(lz / b.H.L), lz, _c); t.lay(_c, _a, 0.08); }); }
+    else if (F === 'hook' || F === 'lashed' || F === 'yield' || (F === 'parley' && this.held)) { this.bite(_a); i.visible = true; i.position.copy(_a); i.rotation.set(0.25, G.sail.yaw + this.side * Math.PI / 2, 0, 'YXZ'); const l = _a.distanceTo(hand); b.deck.world(-this.side * b.H.half(0.05), b.H.side(0.05) + 0.12, 0.8, _c); const end = l < 7 ? _c : hand; r.lay(end, _a, F === 'hook' ? 0.12 + 0.05 * Math.sin(G.t * 5) : 0.1); if (F !== 'hook') this.ties.forEach((t, n) => { const z = n ? 4.4 : -8; G.sail.ship.deck.world(this.side * half(z / 14), railY(z / 14) - 0.05, z, _a); const lz = clamp(own(b.deck, _a).z, -11, 11); b.deck.world(-this.side * b.H.half(lz / b.H.L), b.H.side(lz / b.H.L), lz, _c); t.lay(_c, _a, 0.08); }); }
     else if (this.tail) { const t = this.tail; t.t += dt; if (t.t > 1.1) { this.tail = null; r.m.visible = false; i.visible = false; } else { this.bite(_a); if (t.on) { i.position.copy(_a); _a.lerp(hand, sat(t.t * 1.2)); } _a.y = lerp(_a.y, -0.6, sat(t.t * 1.6)); r.lay(hand, _a, 0.8); } }
     else { r.m.visible = false; i.visible = F === 'throw' && !!f; if (i.visible) { f.anim.hand(1, i.position); i.rotation.set(0.1, f.yaw, 0, 'YXZ'); } }
   },
@@ -285,7 +289,7 @@ export const Raid = {
 
   /* ---------------- what is played (game/war.js) ---------------- */
   /* low while she is far, whole when she is on you, and lifted from the iron on. `null`: nothing of it */
-  music() { if (!this.on || this.phase === 'yield' || this.phase === 'away' || G.player.dead) return null; const far = this.phase === 'hunt' && !(this.d < 190), up = this.phase === 'hook' || this.phase === 'lashed'; return { far, up }; },
+  music() { if (!this.on || this.phase === 'yield' || this.phase === 'away' || G.player.dead) return null; const far = this.phase === 'parley' || (this.phase === 'hunt' && !(this.d < 190)), up = this.phase === 'hook' || this.phase === 'lashed'; return { far, up }; },
 };
 const CHEST = [0.0, 0.8, 0.7, Math.PI], _m = new THREE.Matrix4();
 const flat = (l) => [l.x, l.z];

@@ -13,6 +13,7 @@ import { HumanAnim } from '../actors/anim.js';
 import { heldItem } from '../actors/rig.js';
 import { dressed, LOOKS } from './ironhaven-folk-body.js';
 import { carry, caught, crossing, crossOver, landed, posed, toRail } from './boarding.js';
+import { YIELD } from '../game/raidyield.js';
 import { damp, dampAngle, smooth } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
@@ -38,19 +39,21 @@ const REAVER = {
   attach(f, T) {
     const o = f.row; f.rig = dressed(f.id, o.look).rig; f.anim = new HumanAnim(f.rig, { scale: f.scale, r: T }); f.bow = !!o.bow; f.job = 'post'; f.doing = null; f.farLock = 90; f.anim.hold(heldItem(f.bow ? 'roguebow' : 'rogueaxe'), null); f.edge = f.bow ? null : AXE;
     /* what his hands are at is put in as his pose is handed over; and in a crossing the body is where the crossing has it, whatever a step would do */
-    const up = f.anim.update.bind(f.anim); f.anim.update = (dt, s) => { if (!f.dead && !posed(f, s) && f.doing && !f.act && f.mode === 'move') { s.gesture = f.doing; s.armed = false; } return up(dt, s); };
+    const up = f.anim.update.bind(f.anim); f.anim.update = (dt, s) => { s.rest = f.knee || null; if (!f.dead && !posed(f, s) && f.doing && !f.act && f.mode === 'move') { s.gesture = f.doing; s.armed = f.job === 'ring' || f.job === 'back'; } return up(dt, s); };
     const step = f.physics.bind(f); f.physics = (dt) => { if (f.dead || !crossing(f) || !carry(f, dt)) { step(dt); if (!f.dead) landed(f); } }; Object.defineProperty(f, 'adrift', { get: () => crossing(f) });
     /* his arrow goes up and comes down on you, over the rail between: `mark` is where on you it is meant for (searaid.js, `volleys`) */
     const loose = f.shoot.bind(f); f.shoot = (tg, df) => { if (df !== SHOT || !tg) return loose(tg, df); const h = f.anim.hand(-1, new V3()), m = f.mark || [0, 1.1, 0]; Shots.loose(f, h, Shots.aim(h, new V3(tg.pos.x + m[0], tg.pos.y + m[1], tg.pos.z + m[2]), df.speed, new V3(), df.fall), df, 1); say('bow_loose', f.pos, 0.8); };
     /* a blow while he hangs there, and he is in the water */
-    const hurt = f.onHurt.bind(f); f.onHurt = (from, def, kx, kz) => { hurt(from, def, kx, kz); if (caught(f) && !f.dead) { f.hp = 0; f.onDie(from, kx, kz); } };
+    const hurt = f.onHurt.bind(f); f.onHurt = (from, def, kx, kz) => { hurt(from, def, kx, kz); if (caught(f) && !f.dead) { f.hp = 0; f.onDie(from, kx, kz); } /* their captain, once you have refused him, asks for his own life in time (game/raidyield.js; Session 3972) */ else if (f.captain && f.raid.refused && f.raid.phase === 'lashed' && !f.dead && f.hp > 0 && f.hp < f.hpMax * YIELD.ask) f.raid.give(); };
   },
   think(f, dt, tg) {
     const R = f.raid; if (!R) return true; if (crossing(f)) { f.mode = 'move'; f.act = null; return true; }
     if (f.act) { if (f.act.def === SHOT && !f.act.fired && f.act.t > SHOT.loose - 0.45 && G.fx && !G.noDraw) G.fx.mote(f.anim.hand(-1, _a), [1.4, 0.9, 0.35], 0.2 + 0.4 * smooth(SHOT.loose - 0.45, SHOT.loose, f.act.t)); return false; }
     if (f.mode === 'hurt' || f.mode === 'stagger') return false; f.doing = null; f.unbalk();
-    if (f.job === 'beaten') { still(f, dt); f.doing = HANDS.beaten; return true; }
+    if (f.job === 'beaten') { still(f, dt); if (f.knee) { f.doing = null; f.yaw = dampAngle(f.yaw, f.yawTo(G.player), 5, dt); f.gaze = G.player.headPos(f.eyes || (f.eyes = new V3())); return true; } f.doing = HANDS.beaten; return true; }
     if (f.cross) return toRail(f, dt);
+    if (f.job === 'ring' || f.job === 'back') return stands(f, dt, G.player);
+    /* one who has heard "no" from somebody on their knees is slower to begin */ if (R.refused && f.cool > 0) f.cool += dt * YIELD.slow;
     /* the two on one ship: an ordinary fight */
     const S = f.on; if (R.side && tg && !tg.dead && S.has(tg.pos) && !f.bow) return false;
     if (f.job === 'post') { const w = S.deck.world(f.spot[0], S.deck.local(f.pos, _a).y, f.spot[1], new V3()), d = Math.hypot(w.x - f.pos.x, w.z - f.pos.z); if (d > 0.4) { const v = S.deck.way.to(f, f.spot[0], S.deck.local(f.pos, _a).y, f.spot[1], _b); f.steer(v ? v.x : w.x, v ? v.z : w.z, 1.7, dt); return true; } still(f, dt); const y = f.face === undefined && tg ? f.yawTo(tg) : S.deck.yaw + (f.face || 0); f.yaw = dampAngle(f.yaw, y, 5, dt); f.doing = f.hands || null; return true; }
@@ -59,6 +62,15 @@ const REAVER = {
   },
 };
 const CAPTAIN = { ...REAVER, hp: 170, power: 16, posture: 80, armor: 0.14, fight: 2.4, gap: [0.8, 1.6], scale: 1.1, gold: [60, 90], loot: [['draught', 1]], name: 'Raider Captain' };
+/* round one who is down: he goes to his place there, and stands with his axe in his hand, the one who speaks with the blade held out; or gives ground */
+const LEVEL = (P) => { P.rw = 1; P.rh.set(0.16, 1.2, -0.5); P.rd.set(-0.1, -0.05, -1); P.lean = 0.06; P.head = -0.25; }, EASY = (P, t) => { P.rw = 1; P.rh.set(0.32, 0.92 + 0.01 * Math.sin(t * 1.6), -0.2); P.rd.set(-0.1, -0.35, -0.9); P.head = -0.25; }, AWAY = (P, t) => { P.rw = P.lw = 1; P.rh.set(0.3, 1.2, -0.3); P.rd.set(0, 0.9, -0.4); P.lh.set(-0.24, 1.3 + 0.02 * Math.sin(t * 9), -0.5); P.lean = -0.16; P.crouch = 0.1; };
+function stands(f, dt, p) {
+  const D = f.on.deck, l = D.local(f.pos, _a).clone(); f.gaze = p.headPos(f.eyes || (f.eyes = new V3()));
+  if (f.job === 'back') { const d = f.dist(p) || 1, v = d < 3.6 ? 1.5 : 0; f.vel.x = damp(f.vel.x, (f.pos.x - p.pos.x) / d * v, 7, dt); f.vel.z = damp(f.vel.z, (f.pos.z - p.pos.z) / d * v, 7, dt); f.yaw = dampAngle(f.yaw, f.yawTo(p), 8, dt); f.doing = AWAY; return true; }
+  const at = f.at, d = at ? Math.hypot(at[0] - f.pos.x, at[1] - f.pos.z) : 0; f.doing = f.raid.yield.who === f ? (f.cutlass ? null : LEVEL) : EASY;
+  if (d > 0.3) { const w = D.local(_b.set(at[0], f.pos.y, at[1]), _b), v = D.way.to(f, w.x, l.y, w.z, _b); f.doing = null; f.steer(v ? v.x : at[0], v ? v.z : at[1], Math.min(f.hurry ? 3.6 : 2.2, 0.6 + d * 1.6), dt, d > 0.9); if (d < 0.9) f.yaw = dampAngle(f.yaw, f.yawTo(p), 6, dt); return true; }
+  still(f, dt); f.yaw = dampAngle(f.yaw, f.yawTo(p), 6, dt); return true;
+}
 const still = (f, dt) => { f.vel.x = damp(f.vel.x, 0, 8, dt); f.vel.z = damp(f.vel.z, 0, 8, dt); };
 
 /* `to`: the planks he goes to; `z`: where along her, in her own measure; `s`: on which of her sides the other lies */
@@ -76,6 +88,12 @@ export function enlist(R, i, side) {
   const o = CREW[i], b = R.q.b, H = b.H, e = -side, z = o.at ? o.at[1] : o.rail, x = o.at ? o.at[0] : e * (H.half(z / H.L) - 0.66), y = b.deck.body.groundAt(x, z, H.deckAt(z / H.L) + 0.3), v = b.deck.world(x, y, z, new V3());
   const [f] = G.muster([{ id: 'raid:' + i, kind: 'bandit', own: o.captain ? CAPTAIN : REAVER, look: o.look, bow: o.bow, zone: 'sea', x: v.x, y: v.y, z: v.z, yaw: b.deck.yaw + (o.face || 0) }]); if (!f) return null;
   Object.assign(f, { raid: R, on: R.hers, spot: [x, z], face: o.face, hands: HANDS[o.hands] || null, captain: !!o.captain, iron: !!o.iron, homeDeck: b.deck, deck: b.deck, deckK: 1, ai: 'fight', woke: true, aiT: 1 }); return f;
+}
+/* the ship's boy, who is no part of the fight and is never struck: he is below until there is nobody else to speak for them. Not one of `men`, so nothing counts him */
+LOOKS.reaverboy = { ...LOOKS.boy, tunic: 0x4a3a2c, child: 12, wear: { shawl: 0x5a4e42 } };
+export function cabinBoy(R) {
+  const b = R.q.b, v = b.deck.world(0.2, b.deck.body.groundAt(0.2, 7, b.H.deckAt(7 / b.H.L) + 0.3), 7, new V3()), [f] = G.muster([{ id: 'raid:boy', kind: 'bandit', own: { ...REAVER, name: 'The Ship’s Boy', gold: [0, 0], loot: [] }, look: 'reaverboy', zone: 'sea', x: v.x, y: v.y, z: v.z, yaw: b.deck.yaw }]);
+  Object.assign(f, { raid: R, on: R.hers, spot: [0.2, 7], homeDeck: b.deck, deck: b.deck, deckK: 1, ai: 'idle', woke: true, iframe: true, team: 'beaten', farLock: 0, job: 'ring', hurry: true }); f.anim.hold(heldItem('cutlass') || heldItem('rogueaxe'), null); const u = f.update.bind(f); f.update = (dt) => { f.iframe = true; u(dt); }; return f;
 }
 /* the bow is dropped and an axe is in the hand */
 export function toAxe(f) { if (!f.bow || f.dead) return; if (f.act && f.act.def === SHOT) f.act = null; f.release(); f.bow = false; f.anim.hold(heldItem('rogueaxe'), null); f.edge = AXE; say('equip_iron', f.pos, 0.6); }
