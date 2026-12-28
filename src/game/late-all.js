@@ -56,6 +56,7 @@ import { wireVarek } from '../actors/varek.js';   /* Varek, where a flag stands 
 import { COLOSSUS, attachColossus, colossusRow } from '../actors/colossus.js';   /* the stone giant (Session 3593) */
 import { FAOLCHU, TORN, attachFaolchu, attachTorn, faolchuRow } from '../actors/faolchu.js';   /* the Faolchú (Session 3681) */
 import { ICEBOUND, attachIcebound, iceboundRow } from '../actors/icebound.js';   /* the thing in the ice (Session 3840) */
+import { Him as Titan } from '../actors/titan.js';   /* the giant of 130 metres, on his links alone (Session 3981) */
 import { giantAhead } from '../actors/colossus-body.js'; import { iceAhead } from '../actors/ice-body.js';   /* and what either is cut to, in steps (Session 3886) */
 import { ICE, attachIce, iceRow } from '../actors/ice.js';   /* the creature of ice (Session 3592) */
 import { LEVIATHAN, LEVIATHAN_ROW, attachLeviathan } from '../actors/leviathan.js';   /* the Wind gate's keeper (Session 3671) */
@@ -97,4 +98,4 @@ Object.defineProperty(SEA, 'foes', { get: () => (S.w.flags.icebound ? [iceboundR
 /* once, when the world is built and these are here (main.js) */
 export function wire(scene, ui) { wireVarek(); Schools.init(scene, ui); }
 
-export { JUMPS, isFar, runJump, Burned, Diving, Opening, Ride, Roadside, Sail, Sealing, Struck, Throats, Treasures };
+export { JUMPS, isFar, runJump, Burned, Diving, Opening, Ride, Roadside, Sail, Sealing, Struck, Throats, Titan, Treasures };

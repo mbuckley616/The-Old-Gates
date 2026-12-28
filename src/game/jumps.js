@@ -55,6 +55,7 @@ import { saveJumps } from './savejumps.js';   /* the saves' page and the challen
 import { stoneJumps } from '../world/oldstones-jumps.js';   /* the old stones (Session 3826), on a line of its own */
 import { actJumps } from './actjumps.js';   /* the first act joined, end to end (Session 3700), on a line of its own */
 import { anew } from './act-one.js';
+import { titanJumps } from '../actors/titan.js';   /* the giant of 130 metres (Session 3981), on a line of its own */
 import { sealJumps } from './sealjumps.js';   /* the seal at the end of a great gate (Session 3913), on a line of its own */
 import { climbLook } from './climblook.js';   /* four things to climb, side by side (Session 3905) */
 import { aimJumps, headJumps, weakJumps } from './aimjumps.js';   /* a staff and a wand aimed (Session 3896), on a line of its own */
@@ -1332,6 +1333,7 @@ export const JUMPS = {
   ...bookJumps({ after, facing }),
   ...stoneJumps({ runner, setFlag, S }),   /* the old stones, asleep, waking and ready to touch (Session 3826) */
   ...actJumps({ before, facing, arrived, seasoned, wake: WAKING, carry, hand, met, grise: GRISE_AT.road, smallGate: RUIN_AT.path }),   /* the first act joined (Session 3700): written in game/actjumps.js */
+  ...titanJumps({ blooded, glide() { S.c.glide = true; S.c.bonus.mp = 60; } }),   /* a giant of 130 metres, a trial (Session 3981): written in actors/titan.js */
   ...sealJumps({ keeperDown }),   /* the great gate's seal (Session 3913): written in game/sealjumps.js */
   ...climbLook({ arrived, carry, hand }),   /* how a body climbs (Session 3905): written in game/climblook.js */
   ...headJumps({ facing, arrived, carry, hand }),   /* a shot in the head (Session 3956): there too */
