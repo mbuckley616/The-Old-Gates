@@ -21,7 +21,7 @@ import { clamp, lerp, smooth } from '../core/util.js';
 const V3 = THREE.Vector3, TAU = Math.PI * 2, rnd = (a = 1) => (Math.random() * 2 - 1) * a, _a = new V3(), _b = new V3();
 /* seconds: of a blow's whole coming apart and closing, of its swelling before it bursts, of the way out and when the way home begins; of a fall's; of the change to
    water and back; `quick` is the most that may be left of a burst once the move itself is over */
-export const FORM = { hit: 0.74, swell: 0.1, out: 0.3, home: 0.36, fall: 1.05, down: 0.13, lie: 0.42, turn: 0.1, back: 0.16, quick: 0.3, wide: 1.5 };
+export const FORM = { hit: 0.74, swell: 0.1, out: 0.3, home: 0.36, fall: 1.05, down: 0.13, lie: 0.42, turn: 0.1, back: 0.16, quick: 0.3, wide: 1.1 };
 
 const u = { uT: TIME, uAt: { value: new V3() }, uLit: { value: new THREE.Color(1, 1, 1) }, uSunK: { value: 1 }, uNear: U.uNear, uSunDir: U.uSunDir, uA: { value: 0 }, uIn: { value: 0 }, uDir: { value: new V3(0, 0, 1) }, uH: { value: 1.15 }, uB: { value: 0 }, uO: { value: 0 }, uR: { value: 0 }, uF: { value: 0 }, uUp: { value: 0 }, uLean: { value: new THREE.Vector2() }, uGlint: { value: -1 } };
 const CELL = 0.19;
