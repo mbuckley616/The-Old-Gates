@@ -41,8 +41,8 @@ function plan() {
   /* the round: from the east end of the street to the west, at dusk and again before it is light */
   const order = (k) => Object.keys(P).filter((id) => id.startsWith(k)).sort((a, b) => P[b].x - P[a].x), stops = (t) => order(t === 'keep' ? 'sill' : 'post');
   const people = PEOPLE.map(([home, look, day, more]) => {
-    if (!more.round) return [home, look, day, more]; const S = stops(more.round[0]), does = more.round[0] === 'keep' ? 'wick_sill' : 'wick_light', D = S.map((id) => [6.0, id, does]).concat([[7.6, 'home']]);
-    for (const d of day) if (d[0] === 'round') D.push(...S.map((id) => [more.round[0] === 'keep' ? 16.5 : 17.2, id, does])); else D.push(d);
+    if (!more.round) return [home, look, day, more]; const S = stops(more.round[0]), does = more.round[0] === 'keep' ? 'wick_sill' : 'wick_light', D = S.map((id) => [more.round[0] === 'keep' ? 5.75 : 6.0, id, does]).concat([[7.6, 'home']]);
+    for (const d of day) if (d[0] === 'round') D.push(...S.map((id) => [more.round[0] === 'keep' ? 16.25 : 17.2, id, does])); else D.push(d);
     for (const t of more.round) rounds[t] = new Set(S); return [home, look, D, { ...more, only: more.round, tag: 'light', loaded: ['post', 'sill'] }];
   });
   const R = region().roads.main.filter((q) => q.x > 226 && q.x < 404 && q.z > 300 && q.z < 460), road = (a, b) => R.filter((q, i) => q.x > a && q.x < b && (i % 3 === 0 || q.x < a + 3 || q.x > b - 3)).map((q) => [q.x, q.z]);
