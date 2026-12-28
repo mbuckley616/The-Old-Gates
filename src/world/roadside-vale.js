@@ -27,7 +27,7 @@ road({ id: 'wheels', region: 'vale', at: [-303, 131], build(K) {
       const p = G.player, v = Math.hypot(p.vel.x, p.vel.z), done = K.is(); let going = 0;
       for (const [i, q] of list.entries()) {
         const d = near(q.x, q.z);
-        if (d < W.reach && v > 2.5) { if (G.t > q.till - W.holds + 1) { K.say('road_whirr', q.x, q.y, q.z, 0.5 + v / 30); if (!done) K.say('road_chime_' + i, q.x, q.y, q.z, 0.5); } q.till = G.t + (v > 4 ? W.holds : 2.5); q.v = Math.max(q.v, Math.min(30, 6 + v * 1.4)); }
+        if (d < W.reach && v > 2.5) { if (G.t > q.till - W.holds + 1) { K.say('road_whirr', q.x, q.y, q.z, 1.3 + v / 12); if (!done) K.say('road_chime_' + i, q.x, q.y, q.z, 0.5); } q.till = G.t + (v > 4 ? W.holds : 2.5); q.v = Math.max(q.v, Math.min(30, 6 + v * 1.4)); }
         const on = done || G.t < q.till; if (G.t < q.till) going++;
         q.v += ((on ? (done ? 9 : 16) : 0.5 + 0.4 * Math.sin(G.t * 0.4 + i)) - q.v) * Math.min(1, dt * (on ? 0.5 : 1.6)); q.a += q.v * dt; q.m.rotation.z = q.a;
       }
