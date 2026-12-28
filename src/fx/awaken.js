@@ -18,6 +18,7 @@ import { U } from '../render/shared.js';
 import { SIGNS, kinOf } from '../world/oldstone.js';
 import { Hush } from './hush.js';
 import { Palm } from './palm.js';
+import { readyPiece, hushPiece, elementOf } from '../core/elementpiece.js';
 
 import { LASTS, HOLD, BEAT, SLOW, LATE } from './awakentimes.js';
 export { LASTS, HOLD, BEAT, SLOW };   /* the times of it, in a file that needs nothing else, so that what sounds in it can be played without it (Session 3864) */
@@ -67,7 +68,7 @@ void main(){
   gl_FragColor = vec4(uLight * k * come * uK.y, 0.0);
 }`;
 const FS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
-let runes = null, halo = null, sky = null, hum = false;
+let runes = null, halo = null, sky = null, hum = false; const heard = new Set();
 function make() {
   if (runes) return; const add = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation };
   runes = new THREE.ShaderMaterial({ vertexShader: FS, fragmentShader: RUNES, depthTest: false, ...add, uniforms: { tDepth: { value: null }, uInvVP: { value: new THREE.Matrix4() }, noiseTex: U.noiseTex, uTime: U.uTime, uFoot: { value: new THREE.Vector3() }, uSlab: { value: new THREE.Vector4() }, uRun: { value: new THREE.Vector4() }, uLight: { value: new THREE.Vector3(1, 1, 1) }, uMan: { value: new THREE.Vector4() }, uLimb0: { value: LIMB[0] }, uLimb1: { value: LIMB[1] }, uHome: { value: new THREE.Vector2(9, 0) } } });
@@ -83,11 +84,13 @@ const overlay = (post, camera) => { post.pass(runes, null); if (halo.visible) { 
 export const Moment = {
   on: false, st: null, kind: null, t: 0, then: null, told: null, mine: false, was: null,
   /* near one for the first time: its sounds are fetched and its shaders made, so that the moment itself waits for nothing */
-  ready() { if (hum) return; hum = true; make(); say('stone_near', G.player.pos); if (!G.post || G.noDraw) return; const r = G.renderer, had = r.getRenderTarget(), c = { traverse: (fn) => halo.traverse(fn), traverseVisible() {} }; r.setRenderTarget(null); r.compile(c, G.camera, sky); const q = new THREE.Mesh(halo.children[0].geometry, runes); r.compile({ traverse: (fn) => fn(q), traverseVisible() {} }, G.post.cam, G.post.qscene); r.setRenderTarget(had); },
+  /* the element's own music, from further off: it is a file, and comes over the wire (core/elementpiece.js; Session 3915) */
+  hear(magic = 'wind') { if (!heard.has(magic) && readyPiece(magic)) heard.add(magic); },
+  ready(magic = 'wind') { this.hear(magic); if (hum) return; hum = true; make(); say('stone_near', G.player.pos); if (!G.post || G.noDraw) return; const r = G.renderer, had = r.getRenderTarget(), c = { traverse: (fn) => halo.traverse(fn), traverseVisible() {} }; r.setRenderTarget(null); r.compile(c, G.camera, sky); const q = new THREE.Mesh(halo.children[0].geometry, runes); r.compile({ traverse: (fn) => fn(q), traverseVisible() {} }, G.post.cam, G.post.qscene); r.setRenderTarget(had); },
   begin(kind, st, then, told) {
     if (this.on) this.cut(); make(); Object.assign(this, { on: true, st, kind, t: 0, real: 0, slow: kind === 'gift' && (!!st.drawn || !!st.long) && !st.free, then: then || null, told: told || null, hit: false, off: false, mine: true, who: S.c });
     const p = G.player, F = st.drawn, K = kinOf(st.magic), size = F ? F.r : 1.7, flat = !F || st.o.form === 'flat'; this.flat = flat; this.size = size;
-    say('stone_' + (kind === 'gift' && !this.slow ? 'light' : kind) + '_' + (st.magic === 'water' ? 'water' : 'wind'), p.pos); p.upT = Math.max(p.upT, G.t + LASTS[kind] + (this.slow ? LATE : 0) + 0.3);
+    say('stone_' + (kind === 'gift' && !this.slow ? 'light' : kind) + '_' + elementOf(st.magic), p.pos); p.upT = Math.max(p.upT, G.t + LASTS[kind] + (this.slow ? LATE : 0) + 0.3);
     Hush.on({ music: 'none', secs: kind === 'gift' ? 0.55 : 0.75 });
     const u = runes.uniforms, h = halo.mat.uniforms; u.uLight.value.set(...K.light); u.uFoot.value.set(st.heart[0], st.floor, st.heart[2]); u.uHome.value.set(9, 0); if (flat) u.uSlab.value.set(0, 0, 0, 0); else u.uSlab.value.set(Math.sin(F.g.rotation.y), Math.cos(F.g.rotation.y), 0.2 * size * 0.6 + 0.12, size * 1.3); u.uMan.value.w = 0; h.uLight.value.set(...K.light); h.uR.value = size; h.uSize.value = flat ? 0.15 : size > 4 ? 0.3 : 0.2; h.uFrom.value = K.torn ?? 0.5;
     this.hold = null;
@@ -172,7 +175,7 @@ export const Moment = {
   tell() { const f = this.told; this.told = null; if (f) f(); },
   /* over, or cut short: whatever was owed is done, once, and what was changed goes back over a moment (`rest`) */
   cut() {
-    if (!this.on) return; const p = G.player, st = this.st; this.on = false; this.st = null; this.last = st; p.rapt = false; if (this.pose && p.pose === this.pose) p.pose = null; this.pose = null; if (this.settle && p.settle === this.settle) p.settle = null; this.settle = null; if (p.rig && p.rig.curl) p.rig.curl.Rx = undefined; if (G.cam) G.cam.closer = 0; st.glow = st.wide = st.spin = 0; halo.visible = false; if (G.post) { G.post.over = null; G.post.flash = 0; } U.uPull.value.w = 0; if (Hush.want) Hush.off(0.5);
+    if (!this.on) return; if (this.t < LASTS[this.kind]) hushPiece(0.8); const p = G.player, st = this.st; this.on = false; this.st = null; this.last = st; p.rapt = false; if (this.pose && p.pose === this.pose) p.pose = null; this.pose = null; if (this.settle && p.settle === this.settle) p.settle = null; this.settle = null; if (p.rig && p.rig.curl) p.rig.curl.Rx = undefined; if (G.cam) G.cam.closer = 0; st.glow = st.wide = st.spin = 0; halo.visible = false; if (G.post) { G.post.over = null; G.post.flash = 0; } U.uPull.value.w = 0; if (Hush.want) Hush.off(0.5);
     this.tell(); const f = this.then; this.then = null; if (f) f();
   },
   rest(dt) { Hush.update(dt); if (Hush.live) return; this.mine = false; if (G.post) Object.assign(G.post.hush, { tall: 1.9, dim: 0.13, lift: 1.3, flare: 0 }); },

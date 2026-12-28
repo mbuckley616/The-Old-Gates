@@ -19,7 +19,7 @@
 // and the rest are small things of their own: a coin, a flask, a loaf, a pouch ...), and how prized it is by its light
 // (TIER, by `rarity` in state.js): a ring on the ground under it in that colour, and over the two best a beam.
 import { G, say } from './ctx.js';
-import { S, ITEMS, give, earn, drop, lift, lessen, roomFor, refill, rarity, shapeOf, pieceOf } from './state.js';
+import { S, ITEMS, give, earn, drop, lift, lessen, roomFor, refill, rarity, RARITY, wanted, shapeOf, pieceOf } from './state.js';
 import { Zones } from '../world/collide.js';
 import { heldItem } from '../actors/rig.js';
 import { pieceFor as wornPiece } from '../actors/figure-piece.js';   /* (Session 3611) */
@@ -41,12 +41,9 @@ export const DROP = { wait: 0.3, stagger: 0.07, fly: 0.62, arc: [0.9, 1.4], hop:
    ring is, and how tall a beam stands over it. Coins have their own, and no rarity. The most prized is violet and
    not gold (Michael, 21 Dec 2026: "Gold is gold, so i wonder if we should do red/purple for the highest tier(s)"):
    gold is the coins' colour, and theirs alone; Session 3344 */
-export const TIER = [
-  { name: 'common', c: [0.62, 0.58, 0.5], ring: 0.5, beam: 0 },
-  { name: 'fine', c: [0.2, 0.85, 0.34], ring: 0.9, beam: 0 },
-  { name: 'rare', c: [0.22, 0.5, 1.3], ring: 1, beam: 1.5 },
-  { name: 'prized', c: [0.82, 0.26, 1.3], ring: 1, beam: 2.4 },
-];
+export const TIER = [{ ring: 0.5, beam: 0 }, { ring: 0.9, beam: 0 }, { ring: 1, beam: 1.5 }, { ring: 1, beam: 2.4 }].map((t, i) => ({ name: RARITY[i].word.toLowerCase(), c: RARITY[i].light, ...t }));   /* the colours are the ladder's own (state.js; Session 3909) */
+/* what an errand wants: the common pale, brighter and under a tall beam. It was violet, and is not a treasure (Session 3909) */
+const WANTED = { c: [1, 0.95, 0.84], ring: 1, beam: 2.4 };
 /* a Healing Draught's: a soft red, wider than the rest and with a low beam, to be found by a glance in a fight. `pull`: it comes
    from a little further off than other things do; `big`: how much larger than a pack's flask it lies; `lift`: how much higher it hangs, over long grass; `glow`: the soft light round it, metres across. Its
    lights are laid over what is behind them and not added to it: red added to green grass is orange */
@@ -181,7 +178,7 @@ function lights(g, tier) {
 const live = []; let goldSum = 0, goldT = 0;
 /* a unique creature's own thing is not swept off the ground with the rest of what bodies dropped (Session 3433) */
 const kept = (d) => !!(ITEMS[d.id] && ITEMS[d.id].trophy);
-const tierOf = (d) => (d.id === 'gold' ? COIN : drinks(d.id) ? DRAUGHT : TIER[rarity(d.id)] || TIER[0]);
+const tierOf = (d) => (d.id === 'gold' ? COIN : drinks(d.id) ? DRAUGHT : wanted(d.id) ? WANTED : TIER[rarity(d.id)] || TIER[0]);
 function make(d, from, wait) {
   const g = new THREE.Group(), spin = new THREE.Group(), tier = tierOf(d), [m, half, own] = shape(d), [ring, beam, halo] = lights(g, tier);
   if (tier.big) m.scale.multiplyScalar(tier.big);
@@ -231,7 +228,7 @@ export const Drops = {
         if (zn.blocked(tx, ty + 0.5, tz, 0.22) || Math.abs(ty - y) > 1.3) continue;
         rx = tx; rz = tz; ry = ty; break;
       }
-      if (Zones[zone].open && ry < 0 && !G.diving /* (where one can dive it lies on the bed; Session 3614) */) ry = 0;                    // on the water, not under it
+      if (Zones[zone].open && ry < 0 && (!G.diving || !S.w.flags.dive) /* (where one can dive it lies on the bed; Session 3614) */) ry = 0;                    // on the water, not under it
       const d = { k: key + ':' + i, id, n, x: +rx.toFixed(2), y: +ry.toFixed(2), z: +rz.toFixed(2), zone, day: S.w.day };
       drop(d);
       const e = make(d, new V3(x, y + (o.up === undefined ? 0.6 : o.up), z), (o.wait || 0) + i * DROP.stagger); e.arc = R.range(DROP.arc[0], DROP.arc[1]); out.push(e);

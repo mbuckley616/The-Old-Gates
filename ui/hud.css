@@ -67,6 +67,7 @@
 .notes{position:absolute;left:28px;bottom:120px;display:flex;flex-direction:column;gap:3px;align-items:flex-start}
 .note{padding:2px 14px 2px 10px;font:16px var(--fell);color:#f0e6cc;background:linear-gradient(90deg,rgba(12,9,6,.72),rgba(12,9,6,0));border-left:2px solid var(--bronze);animation:notein .3s;transition:opacity 1s,transform 1s}
 .note.gain{border-color:#d8b46a}.note.skill{border-color:#6aac48;color:#dcefc8}.note.quest{border-color:#f0c040;color:#f6e6a8}
+.note:is(.is-r1,.is-r2,.is-r3){color:var(--rk-pale);border-color:var(--rk-pale)}.note:is(.is-r1,.is-r2,.is-r3)::after{content:"";display:inline-block;width:.5em;height:.5em;margin-left:.5em;vertical-align:.06em;background:currentColor;-webkit-mask:var(--rk-mark) center/contain no-repeat;mask:var(--rk-mark) center/contain no-repeat}.note.is-r3::after{width:.7em;height:.7em}   /* what is picked up, by how rare it is: the marks are the pack's (ui/panels.css; Session 3909) */
 .note.out{opacity:0;transform:translateX(-12px)}
 @keyframes notein{from{opacity:0;transform:translateX(-14px)}}
 

@@ -21,7 +21,7 @@ Object.assign(ITEMS, {
   aldwyn_seal: { name: 'Thurstan’s Seal', type: 'quest', value: 0, desc: 'A wax seal bearing the Royal Mage corps insignia. Thurstan pressed it into your hand without explanation.' },
   mage_commission: { name: 'Royal Mage Commission', type: 'quest', value: 0, desc: 'A sealed letter of commission from the Royal Mage Corps, signed by Thurstan and countersealed with Lord Caldric’s wax. Grants authority in matters of anomalous magic and access to royal infrastructure: quartermaster back-rooms, uncatalogued carriage routes, and the academies.' },
   /* two steps past Bram's iron and one past the city's steel mace: the best thing he made */
-  forge_hammer: { name: 'The Forge-Man’s Hammer', type: 'weapon', mesh: 'hammer', hand: 'mace', skill: 'blunt', dmg: 21, post: 1.7, value: 0, rare: 3, desc: 'Bram’s last work, recovered from his body in the burned Ashenmoor.' },
+  forge_hammer: { name: 'The Forge-Man’s Hammer', type: 'weapon', mesh: 'hammer', hand: 'mace', skill: 'blunt', dmg: 21, post: 1.7, value: 480, rare: 3, desc: 'Bram’s last work, recovered from his body in the burned Ashenmoor.' },
 });
 /* Corwin's strongbox, still in the pack of one whose errand the fire ended: a thing like another from then on, to be put in a chest
    or sold for what a merchant gives for it (the moonwort is a herb, and always was) */
