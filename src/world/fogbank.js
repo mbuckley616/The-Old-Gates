@@ -111,7 +111,7 @@ export const Fog = {
 
   /* ---------------- each step ---------------- */
   /* the sea's numbers begin at the raft's middle, or they do not */
-  pin(on, now) { if (on === this.pinned && !now) return; this.pinned = on; if (this.chest) this.chest.group.visible = on && G.zone === 'sea'; if (!on) { for (const l of this.lamps) this.shine(l.glow, false); this.shine(this.mine, false); this.up = null; } },
+  pin(on, now) { if (on === this.pinned && !now) return; this.pinned = on; if (this.chest) this.chest.group.visible = on && G.zone === 'sea'; if (!on) { for (const l of this.lamps) this.shine(l.glow, false); this.shine(this.mine, false); this.up = null; if (this.tie && this.tie.phase) this.tie.reset(); /* (far off nothing asks the lines any more: whoever drowned with one on their ship and woke elsewhere had a ship that would not go; Session 3904) */ } },
   /* where the raft lies in the loaded numbers */
   get o() { const o = G.Seas.region.origin; return [Q.x - o[0], Q.z - o[1]]; },
   place(dt, jump) {

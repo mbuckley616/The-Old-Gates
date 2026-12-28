@@ -19,6 +19,16 @@ fog_tied The rope goes tight on your ship
 fog_loosed The rope let go
 fog_sigh One of the crew hurt
 fog_gone One of the crew gone`],
+['The sea and the ship', 3904, 'The crews in the fog: their hands', `
+fog_reach One of them reaches for you
+fog_grab He has hold of you
+fog_wrench You pull at it
+fog_loose You break free
+fog_drag Your heels on the planks
+fog_heave Over the rail
+fog_rise One comes up out of the water
+fog_hand A wet hand on the ship’s side
+deep_far@1.6 Something, a long way under you`],
 ['The sea and the ship', 3862, 'Other ships', `
 seaship_hail A sailor calls to you
 seaship_hail2 Another answers
