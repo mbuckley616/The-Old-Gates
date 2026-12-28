@@ -40,8 +40,8 @@ const PTS = {
   coastwise: [[1306, 470], [1750, 420], [2150, -20], [2310, -650], [2360, -1400], [2236, -1800]],
   homeward: [[2236, -1500], [2480, -1300], [2470, -400], [2230, 200], [1780, 620], [1306, 640]],
 };
-/* the Crown's round, over its own water: a line that closes */
-const BEAT = [[2360, -2000], [2440, -2900], [2560, -3420], [2920, -3080], [2980, -1900], [2760, -700], [2400, 250], [1850, 720], [1470, 640], [1480, 250], [1960, -110], [2290, -900]];
+/* the Crown's round, over its own water: a line that closes. Its outward half lies far out (Session 3874): she was in sight of the ways four hours in ten */
+const BEAT = [[2360, -2000], [2440, -2900], [2560, -3420], [3400, -3560], [4700, -3350], [5500, -2300], [5350, -900], [4200, 100], [2700, 500], [1850, 720], [1470, 640], [1480, 250], [1960, -110], [2290, -900]];
 /* the raider's: in from beyond, across the ways, and out again */
 const PROWL = [
   [[-4900, -4950], [-2900, -5000], [-1900, -5420], [-700, -5580], [150, -5780], [1000, -5560], [1600, -4900], [2320, -4020], [2600, -3300], [3400, -2700], [5200, -2500], [8200, -2600]],
@@ -79,15 +79,25 @@ export const WAYS_ALL = [...Object.keys(PTS), 'beat', ...PROWL.map((_, i) => 'pr
 
 /* which leave on a day, each with the hour. `often`: how many of a way's in a day (a part of one is a chance of one) */
 export const OFTEN = { north: 0.9, south: 0.8, west: 0.6, east: 0.6, over: 0.3, back: 0.3, coastwise: 0.7, homeward: 0.7 };
-export function leaving(day, seed = 0) {
+function wants(day, seed) {
   const out = []; for (const id in OFTEN) { const r = rng(`sea:run:${seed}:${day}:${id}`), n = Math.floor(OFTEN[id] + r()), off = r(); for (let i = 0; i < n; i++) out.push({ id: `trader:${day}:${id}:${i}`, kind: 'trader', way: id, day, hour: ((i + 0.2 + 0.6 * r() + off) % n) * 24 / n }); }
   { const r = rng(`sea:raider:${seed}:${day}`), hour = 24 * r(), k = Math.floor(r() * PROWL.length); out.push({ id: `raider:${day}`, kind: 'raider', way: 'prowl' + k, day, hour }); }
   return out;
 }
+/* An empty sea is the rule (Session 3874). Of all who would sail, one keeps in harbour that day whose way would bring it within `APART` metres of another of the traders while both
+   are out, so that two of them are never in sight of you at once: whichever of the two drew the lower number gives way. Who meant to sail is asked, and not who did, so a day is
+   worked out from itself and the days either side of it, and is the same from whichever day one looks */
+const APART = 4400, days = new Map();
+export function leaving(day, seed = 0, dayLength = 2400) {
+  const key = day + ':' + seed + ':' + dayLength, had = days.get(key); if (had) return had; if (days.size > 12) days.clear();
+  const T = (d) => wants(d, seed).filter((q) => q.kind === 'trader').map((q) => { const W = way(q.way), C = W.clock(q.kind, dayLength), a = q.day * 24 + q.hour; return { q, W, a, b: a + C[C.length - 1], luck: rng(`sea:room:${seed}:${q.id}`)() }; }), all = [day - 1, day, day + 1].flatMap(T), A = {}, B = {};
+  const meet = (p, o) => { for (let h = Math.max(p.a, o.a); h < Math.min(p.b, o.b); h += 0.5) { p.W.at(p.W.when('trader', dayLength, h - p.a), A); o.W.at(o.W.when('trader', dayLength, h - o.a), B); if (Math.hypot(A.x - B.x, A.z - B.z) < APART) return true; } return false; };
+  const out = wants(day, seed).filter((q) => { const p = all.find((o) => o.q.id === q.id); return !p || !all.some((o) => o !== p && o.luck > p.luck && meet(p, o)); }); days.set(key, out); return out;
+}
 /* who is out at an hour, and how far along: the Crown's always, the rest while their way lasts. `dayLength`: seconds to a day */
 export function outAt(day, hour, seed = 0, dayLength = 2400) {
   const out = [], now = day * 24 + hour; { const W = way('beat'), T = W.clock('patrol', dayLength), off = rng(`sea:patrol:${seed}`)(); out.push({ id: 'patrol', kind: 'patrol', way: 'beat', day: 0, hour: 0, s: W.when('patrol', dayLength, now + off * T[T.length - 1]) }); }
-  for (let d = day - 1; d <= day; d++) for (const q of leaving(d, seed)) { const h = now - (q.day * 24 + q.hour); if (h < 0) continue; const W = way(q.way), T = W.clock(q.kind, dayLength); if (h > T[T.length - 1]) continue; out.push({ ...q, s: W.when(q.kind, dayLength, h) }); }
+  for (let d = day - 1; d <= day; d++) for (const q of leaving(d, seed, dayLength)) { const h = now - (q.day * 24 + q.hour); if (h < 0) continue; const W = way(q.way), T = W.clock(q.kind, dayLength); if (h > T[T.length - 1]) continue; out.push({ ...q, s: W.when(q.kind, dayLength, h) }); }
   return out;
 }
 void smooth;
