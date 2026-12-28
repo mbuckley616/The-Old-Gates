@@ -24,8 +24,16 @@
    "to": "caught"
   },
   {
+   "when": "You ran her down with what the stone gave you",
+   "to": "seen"
+  },
+  {
    "when": "The stone has woken",
    "to": "woke"
+  },
+  {
+   "when": "He has said what he saw",
+   "to": "hand"
   },
   {
    "when": "Any time after",
@@ -397,6 +405,55 @@
     }
    ]
   },
+  "seen": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He is looking at your feet."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "You were there. And then you were over there.\n\nNobody’s ever caught her. I haven’t. She stops, and I say thank you."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I ran.",
+     "to": "legs",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "She’s here. She’s well.",
+     "to": "caught",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "legs": {
+   "say": [
+    {
+     "when": "New",
+     "text": "I ride a hare. I’ve seen running."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "She’s here. She’s well.",
+     "to": "caught",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
   "caught": {
    "tell": [
     {
@@ -411,7 +468,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Look at you. Look at the state of you. No, not you."
+     "text": "Look at you. Look at the state of you. No, not you.\n\nHa! I’d thought she went with the inn. I’d told everybody she was only late.\n\nThank you. Come here. No, she’ll want to be first."
     }
    ],
    "does": [],
@@ -454,9 +511,16 @@
     {
      "label": "(You get your breath.)",
      "to": null,
-     "when": "",
+     "when": "the stone has not woken yet",
      "does": [],
-     "act": true
+     "act": false
+    },
+    {
+     "label": "The stone was warm.",
+     "to": "hand",
+     "when": "it has",
+     "does": [],
+     "act": false
     }
    ]
   },
@@ -476,9 +540,16 @@
     {
      "label": "(You get your breath.)",
      "to": null,
-     "when": "",
+     "when": "the stone has not woken yet",
      "does": [],
-     "act": true
+     "act": false
+    },
+    {
+     "label": "The stone was warm.",
+     "to": "hand",
+     "when": "it has",
+     "does": [],
+     "act": false
     }
    ]
   },
