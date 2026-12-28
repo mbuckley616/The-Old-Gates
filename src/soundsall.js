@@ -13,7 +13,7 @@ const SELF = [
 ];
 /* and these are asked to: [the file, its function, whether it takes only the kit] */
 const ASKED = [
-  [() => import('./core/burnedsounds.js'), 'burnedSounds'], [() => import('./core/coastsounds.js'), 'join', true], [() => import('./core/divesounds.js'), 'diveSounds'], [() => import('./core/haresounds.js'), 'hareSounds'],
+  [() => import('./core/burnedsounds.js'), 'burnedSounds'], [() => import('./core/coastsounds.js'), 'join', true], [() => import('./core/divesounds.js'), 'diveSounds'], [() => import('./core/gatecastsounds.js'), 'gateCastSounds'], [() => import('./core/haresounds.js'), 'hareSounds'],
   [() => import('./actors/icebound-sounds.js'), 'iceboundSounds'], [() => import('./core/islesounds.js'), 'isleSounds'], [() => import('./core/perchsounds.js'), 'perchSounds'], [() => import('./core/ringsounds.js'), 'ringSounds'],
   [() => import('./core/roadsounds.js'), 'roadSounds'],
   [() => import('./core/schoolsounds.js'), 'schoolSounds'], [() => import('./core/seashipsounds.js'), 'seaShipSounds', true], [() => import('./core/stonesounds.js'), 'stoneSounds'], [() => import('./core/townsounds.js'), 'townSounds'],
