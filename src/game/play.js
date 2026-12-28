@@ -9,7 +9,7 @@ import { Zones, setZone, isOpen } from '../world/collide.js';
 import { REGIONS, loadRegion, regionOf, wayAt, nearing, landing, edgeWind } from '../world/regions.js';
 import { whenFar } from '../world/far.js'; import { LATE, whenLate } from './late.js';
 import { Mesher, SURF } from '../world/kit.js';
-import { S, ITEMS, CARVED, newGame, recalc, give, take, count, earn, rarity, flag, setFlag, perk, gain, takeLevel, dateLine, cool, rekindle, cure, setWait } from './state.js';
+import { S, ITEMS, CARVED, newGame, recalc, give, take, count, earn, rarity, flag, setFlag, perk, gain, takeLevel, dateLine, cool, rekindle, cure, setWait, wentIn } from './state.js';
 import { aimFrom, markFrom } from '../actors/sightline.js';
 import { Talk, SPELLS, setStage, stage, wireQuests } from './quests.js';
 import { strike } from './combat.js';
@@ -223,7 +223,7 @@ export function place(p, x, z, yaw, y) {
 export function showZone(name) {
   loadRegion(regionOf(name)); if (G.rooms && G.rooms[name] && G.rooms[name].raise) G.rooms[name].raise();   /* a room built when it is first gone into (world/ironhaven-rooms.js; Session 3569) */
   if (name === 'gate' && G.hall && G.hall.raise) G.hall.raise();   /* and the Old Gate's hall is carved (world/gateornate.js; Session 3831) */
-  setZone(name); G.player.zone = name; Shots.clear(); drawZone(name); syncProps();
+  if (G.rooms && G.rooms[name]) wentIn(name); setZone(name); G.player.zone = name; Shots.clear(); drawZone(name); syncProps();
 }
 /* which of the zones is drawn, and nothing else: whoever is in one stays in it. (A scene that looks out of the gate for a few seconds, at the land: game/sealmoment.js; Session 3932) */
 export function drawZone(name) {

@@ -49,7 +49,8 @@ void main(){
   float sx = land(uv + e).x - land(uv - e).x, sz = land(uv + ez).x - land(uv - ez).x, run = 2.0 * e.x / uPx.x * uM; vec2 g = vec2(sx, sz) / max(run, 0.01);
   c = mix(c, vec3(0.72, 0.72, 0.49), 0.42 * K.r);                          /* wood, and grass in a city */
   c = mix(c, vec3(0.93, 0.80, 0.45), 0.55 * K.b);                          /* what is sown */
-  c = mix(c, vec3(0.955, 0.905, 0.77), 0.85 * K.g);                        /* trodden ways, and what is paved */
+  c = mix(c, vec3(0.955, 0.905, 0.77), 0.95 * smoothstep(0.06, 0.55, K.g)); /* trodden ways, and what is paved, with a thin edge to them */
+  c = mix(c, vec3(0.42, 0.29, 0.16), 0.42 * (1.0 - smoothstep(0.5, 1.6, abs(K.g - 0.3) / max(fwidth(K.g), 0.0008))) * step(0.004, fwidth(K.g) / uM * 0.5));
   float steep = length(g); c = mix(c, vec3(0.36, 0.24, 0.12), clamp((steep - 0.25) * 0.42, 0.0, 0.42) + clamp(-(g.x + g.y) * 0.22, 0.0, 0.16));
   if (wet > 0.05) { float d = clamp(wet / 2.5, 0.0, 1.0); c = mix(vec3(0.62, 0.71, 0.69), vec3(0.46, 0.575, 0.60), d); float w = abs(fract(at.y / 5.0 + 0.16 * sin(at.x * 0.13)) - 0.5); c *= 1.0 - 0.07 * smoothstep(0.06, 0.0, w) * step(0.45, noise(at * vec2(0.09, 0.3))); }
   bool roof = false, deck = false;
@@ -76,41 +77,61 @@ void main(){
 /* a region's own things to be looked at, gathered once: copies that share the shapes, in a scene of their own, so that nothing of the game's is touched */
 const SEEN = {};
 function seen(region) {
-  const top = region === 'vale' ? G.built && G.built.group : G.builtOf[region] && G.builtOf[region].group; if (!top) return null;
-  if (SEEN[region] && SEEN[region].n === top.children.length) return SEEN[region].scene;
+  const top = G.builtOf[region] && G.builtOf[region].group; if (!top) return null;
+  const lost = region === 'vale' && !!(G.burned && G.burned.on), key = top.children.length + (lost ? ':burned' : ''); if (SEEN[region] && SEEN[region].n === key) return SEEN[region].scene;
   const K = kit(), scene = new THREE.Scene(); scene.matrixWorldAutoUpdate = false; top.updateMatrixWorld(true);
-  top.traverse((o) => {
-    if (!o.isMesh || o.isSkinnedMesh || !o.geometry.attributes.position) return; const n = nameOf(o, top); if (NOT.test(n.replace(/coast:kit:\S*/, 'kit'))) return;   /* (the Coast's houses are one plain mesh a district, 'coast:kit:…:far', and are the fine ones only near you) */
+  const take = (from) => from.traverse((o) => {
+    if (!o.isMesh || o.isSkinnedMesh || !o.geometry.attributes.position) return; const n = nameOf(o, from); if (NOT.test(n.replace(/coast:kit:\S*/, 'kit'))) return;   /* (the Coast's houses are one plain mesh a district, 'coast:kit:…:far', and are the fine ones only near you) */
     const m = K.looks[kindOf(n.replace(/coast:kit:\S*/, 'kit'))], q = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, m, o.count) : new THREE.Mesh(o.geometry, m);
     if (o.isInstancedMesh) { q.instanceMatrix = o.instanceMatrix; q.frustumCulled = false; } q.matrixAutoUpdate = false; q.matrixWorldAutoUpdate = false; q.matrixWorld.copy(o.matrixWorld); scene.add(q);
   });
-  SEEN[region] = { scene, n: top.children.length }; return scene;
+  if (lost) { for (const c of top.children) if (c.visible) take(c); const b = G.scene.children.find((c) => c.children.some((q) => q.name === 'burned:houses')); if (b) { b.updateMatrixWorld(true); take(b); } } else take(top);   /* (Ashenmoor burned is other meshes: world/burned.js) */
+  SEEN[region] = { scene, n: key }; return scene;
 }
-export const drawable = (region) => !!(region === 'vale' ? G.built : G.builtOf[region]) || (!!REGIONS[region] && !REGIONS[region].build && region !== 'vale');
+export const drawable = (region) => !!G.builtOf[region] || (!!REGIONS[region] && !REGIONS[region].build && region !== 'vale');
 
-/* the land under it, a dot every metre or two: its height and its water's, and what is laid or grows there */
-function ground(o) {
+/* the land under it, a dot every metre or two: its height and its water's, and what is laid or grows there. A row at a time, for one who draws in spare moments */
+function* ground(o) {
   const W = o.x1 - o.x0, D = o.z1 - o.z0, step = Math.max(1, Math.max(W, D) / 700), nx = Math.ceil(W / step) + 1, nz = Math.ceil(D / step) + 1, a = new Float32Array(nx * nz * 4), b = new Uint8Array(nx * nz * 4), def = REGIONS[o.region], wet = def.water, lim = Land.HALF - 1;
-  const read = () => { for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k += 4) {
+  /* the region's roads, drawn over by grass or not, as wide as a cart */
+  const cv = document.createElement('canvas'); cv.width = nx; cv.height = nz; const q = cv.getContext('2d', { willReadFrequently: true }); q.strokeStyle = '#fff'; q.lineCap = q.lineJoin = 'round';
+  for (const n in def.roads) { q.lineWidth = (n === 'main' ? 3.6 : 2.2) / step; q.beginPath(); def.roads[n].forEach((p, i) => q[i ? 'lineTo' : 'moveTo']((p.x - o.x0) / W * nx, (p.z - o.z0) / D * nz)); q.stroke(); }
+  const road = q.getImageData(0, 0, nx, nz).data; yield;
+  const row = (j) => { for (let i = 0, k = j * nx * 4; i < nx; i++, k += 4) {
     const x = Math.max(-lim, Math.min(lim, o.x0 + (i + 0.5) / nx * W)), z = Math.max(-lim, Math.min(lim, o.z0 + (j + 0.5) / nz * D)); a[k] = Land.heightAt(x, z); a[k + 1] = Math.max(0, wet ? wet(x, z) : 0); if (a[k + 1] < a[k] - 40) a[k + 1] = a[k] - 40; a[k + 3] = 1;
-    b[k] = 255 * Math.max(Land.forestAt(x, z), 0); b[k + 1] = 255 * Math.min(1, Land.maskAt(x, z, 1)); b[k + 2] = 255 * Math.min(1, Land.maskAt(x, z, 2)); b[k + 3] = 255; } };
-  if (o.region === G.region) read(); else Land.look(def, read);
+    b[k] = 255 * Math.max(Land.forestAt(x, z), 0); b[k + 1] = Math.max(255 * Math.min(1, Land.maskAt(x, z, 1)), road[k + 3] * 0.8); b[k + 2] = 255 * Math.min(1, Land.maskAt(x, z, 2)); b[k + 3] = 255; } };
+  if (o.region === G.region) for (let j = 0; j < nz; j++) { row(j); if (j % 6 === 5) { yield; if (o.region !== G.region) return null; } } else Land.look(def, () => { for (let j = 0; j < nz; j++) row(j); });
   const t = (d, type) => { const q = new THREE.DataTexture(d, nx, nz, THREE.RGBAFormat, type); q.minFilter = q.magFilter = THREE.LinearFilter; q.needsUpdate = true; return q; };
   return [t(a, THREE.FloatType), t(b, THREE.UnsignedByteType)];
 }
 
-export function plan(o) {
+/* the trees that are the land's own (render/flora.js), which no mesh of a place holds: a crown each */
+function crowns(cv, o) {
+  const F = G.flora, kept = F && F.grown && F.grown[o.region], kinds = kept ? kept.kinds : o.region === G.region && F ? F.kinds : null; if (!kinds) return;
+  const g = cv.getContext('2d'), k = cv.width / (o.x1 - o.x0), pad = 6; g.lineWidth = Math.max(0.6, Math.min(1.4, k * 0.3)); g.strokeStyle = 'rgba(46,42,16,.75)';
+  for (const q of kinds) for (const t of q.list) {
+    if (t.x < o.x0 - pad || t.x > o.x1 + pad || t.z < o.z0 - pad || t.z > o.z1 + pad) continue; const r = (q.sp === 'bush' ? 0.8 : 2.3) * (t.s || 1) * k, x = (t.x - o.x0) * k, y = (t.z - o.z0) * k; if (r < 0.7) continue;
+    g.fillStyle = 'rgba(46,34,14,.24)'; g.beginPath(); g.arc(x + r * 0.3, y + r * 0.3, r, 0, 7); g.fill(); g.fillStyle = q.sp === 'bush' ? '#a3a568' : '#949a58'; g.beginPath(); for (let a = 0, n = r > 5 ? 7 : 5, s = t.x * 7.3; a < n; a++) { const u = s + a / n * 6.2832, v = 3.1416 / n; g.arc(x + Math.cos(u) * r * 0.62, y + Math.sin(u) * r * 0.62, r * 0.47, u - v - 0.65, u + v + 0.65); } g.closePath(); g.fill(); if (q.sp !== 'bush') g.stroke();
+  }
+}
+
+/* in steps, each a millisecond or a few: the return is the canvas, or a promise of it where `o.later` lets the card take its time over handing it back */
+export function* planSteps(o) {
   if (!drawable(o.region)) return null; const K = kit(), r = G.renderer, W = o.x1 - o.x0, D = o.z1 - o.z0, w = Math.max(8, Math.round(o.w)), h = Math.max(8, Math.round(o.h || o.w * D / W)), big = r.capabilities.maxTextureSize, fine = Math.max(w, h) * 2 <= Math.min(big, 6144) ? 2 : 1, fw = w * fine, fh = h * fine;
-  const [tl, tm] = ground(o), opt = { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }, A = new THREE.WebGLRenderTarget(fw, fh, opt), B = new THREE.WebGLRenderTarget(fw, fh, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }), C = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false });
-  const had = { t: r.getRenderTarget(), c: r.getClearColor(new THREE.Color()), a: r.getClearAlpha(), auto: r.autoClear, sh: r.shadowMap.autoUpdate, info: r.info.autoReset }; r.shadowMap.autoUpdate = false; r.autoClear = false; r.info.autoReset = false;
+  const got = yield* ground(o), opt = { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false };
+  if (!got) return null; const [tl, tm] = got, s = seen(o.region); yield;
+  const A = new THREE.WebGLRenderTarget(fw, fh, opt), B = new THREE.WebGLRenderTarget(fw, fh, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }), C = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false });
+  const had = { t: r.getRenderTarget(), c: r.getClearColor(new THREE.Color()), a: r.getClearAlpha(), auto: r.autoClear, sh: r.shadowMap.autoUpdate, info: r.info.autoReset }; r.shadowMap.autoUpdate = false; r.autoClear = false; r.info.autoReset = false; let late = false;
   try {
     /* looked at from below the sky with north away from us: what is read is then row by row from the north */
     const c = K.cam; c.left = -W / 2; c.right = W / 2; c.top = D / 2; c.bottom = -D / 2; c.position.set((o.x0 + o.x1) / 2, 1400, (o.z0 + o.z1) / 2); c.up.set(0, 0, 1); c.lookAt(c.position.x, 0, c.position.z); c.left = W / 2; c.right = -W / 2; c.updateProjectionMatrix(); c.updateMatrixWorld(true);
-    r.setRenderTarget(A); r.setClearColor(0x000000, 0); r.clear(true, true, false); const s = seen(o.region);
+    r.setRenderTarget(A); r.setClearColor(0x000000, 0); r.clear(true, true, false);
     if (s) { K.quad.material = K.void || (K.void = new THREE.ShaderMaterial({ side: THREE.DoubleSide, depthTest: false, depthWrite: false, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'void main(){ gl_FragColor = vec4(-9999.0, 0.0, 0.0, 0.0); }' })); r.render(K.flat, K.eye); r.render(s, c); }
     const u = K.ink.uniforms; u.tTop.value = A.texture; u.tLand.value = tl; u.tMask.value = tm; u.uPx.value.set(1 / fw, 1 / fh); u.uM.value = W / fw; u.uAt.value.set(o.x0, o.z0, W, D); u.uPen.value = (o.pen || 1) * fine; K.quad.material = K.ink; r.setRenderTarget(B); r.render(K.flat, K.eye);
     K.soft.uniforms.t.value = B.texture; K.soft.uniforms.uPx.value.set(1 / fw, 1 / fh); K.quad.material = K.soft; r.setRenderTarget(C); r.render(K.flat, K.eye);
-    const px = new Uint8Array(w * h * 4); r.readRenderTargetPixels(C, 0, 0, w, h, px);
-    const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px.buffer), w, h), 0, 0); return cv;
-  } finally { r.setRenderTarget(had.t); r.setClearColor(had.c, had.a); r.autoClear = had.auto; r.shadowMap.autoUpdate = had.sh; r.info.autoReset = had.info; for (const q of [A, B, C, tl, tm]) q.dispose(); }
+    const px = new Uint8Array(w * h * 4), made = () => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px.buffer), w, h), 0, 0); crowns(cv, o); return cv; };
+    if (o.later) { late = true; return r.readRenderTargetPixelsAsync(C, 0, 0, w, h, px).then(() => { C.dispose(); return made(); }); }
+    r.readRenderTargetPixels(C, 0, 0, w, h, px); return made();
+  } finally { r.setRenderTarget(had.t); r.setClearColor(had.c, had.a); r.autoClear = had.auto; r.shadowMap.autoUpdate = had.sh; r.info.autoReset = had.info; for (const q of late ? [A, B, tl, tm] : [A, B, C, tl, tm]) q.dispose(); }
 }
+export function plan(o) { const g = planSteps(o); for (;;) { const s = g.next(); if (s.done) return s.value; } }

@@ -250,6 +250,7 @@ G.act = { begin,
   /* the road to Ironhaven: open to one who carries Corwin's word north */
   road: () => acting() && stage(SPINE.merchant) >= 20,
   /* the Vault of the Tide's door does not open until its order can be had: what was fought in there before would be fought for nothing */
+  closed: (room) => acting() && room === 'iron-vault' && early(),   /* the same asked by a map, with nothing said (ui/townmap.js; Session 3975) */
   shut(room) { if (!acting() || room !== 'iron-vault' || !early()) return false; G.emit('note', 'It does not move.'); return true; },
   /* an errand of the village's cannot begin once it has burned (game/quests.js, `setStage`) */
   /* what the tracker says when no quest does: whom to see first in the village, and that the act is over (Session 3762). Not a quest: nothing is kept or paid */

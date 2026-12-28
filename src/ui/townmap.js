@@ -13,6 +13,7 @@ import { G } from '../game/ctx.js';
 import { S, ITEMS } from '../game/state.js';
 import { allSpots } from '../game/play.js';
 import { SELLERS } from '../game/sellers.js';
+import { LET, paid } from '../game/lodging.js';
 import { SHOPS } from '../game/quests.js';
 import { FOLK, HOUSES, ORATORY } from '../world/layout.js';
 import { AT as WICK_AT } from '../world/hearthwick.js';
@@ -42,7 +43,7 @@ export function townSheet(id, px) {
 
 /* ---- the signs: few enough to learn ---- */
 export const SIGNS = {
-  inn: 'An inn', smith: 'A smith', shop: 'A shop', great: 'A great house or hall', temple: 'A church or chapel', guild: 'A guild or mages’ house', home: 'A house', stable: 'A stable', down: 'A way down', gate: 'A great gate', quay: 'A quay', own: 'Your own room', bed: 'A bed', shrine: 'A wayshrine', person: 'Somebody with something for you',
+  inn: 'An inn', smith: 'A smith', shop: 'A shop', stall: 'Somebody selling, no door', great: 'A great house or hall', temple: 'A church or chapel', guild: 'A guild or mages’ house', home: 'A house', stable: 'A stable', down: 'A way down', gate: 'A great gate', quay: 'A quay', own: 'Your own room', bed: 'A bed', shrine: 'A wayshrine', person: 'Somebody with something for you',
 };
 /* read in this order: the first that answers */
 const READ = [['own', /^your /i], ['down', /crypt|vault|tunnel|cellar|mine|workings|barrow|climb down the/i], ['inn', /\binn\b|hammer and sheaf/i], ['home', /^the house at/i], ['gate', /\bgate$|great gate|lesser gate/i], ['temple', /church|chapel|oratory|shrine/i], ['smith', /smith|armory|forge/i], ['stable', /stable/i], ['guild', /guild|library|mages|round hall|of stars|observatory/i], ['great', /hall|palace|gallery|kitchens|guardroom|fort\b|barracks|herald|keep|watch|chain tower|office/i], ['shop', /shop|baker|draper|apothecary|seller|supplies|warehouse|store|mender|loft|rope walk|chandler/i]];
@@ -77,6 +78,8 @@ export function doorsOf(region) {
   }
   if (region === 'vale' && !burned) for (const h of [...HOUSES, ORATORY]) if (h.room) { const w = WALK[h.id] || ['A Cottage', 'home'], [x, z] = front(h); row({ id: 'house:' + h.id, x, z, name: w[0], kind: w[1], open: true, been: false, line: w[3] || (w[2] ? goods(SHOPS[w[2]] || []) : '') || LINE[w[1]] }); }
   if (region === 'deepwood' && WICK_AT.inn) row({ id: 'house:wick-inn', x: WICK_AT.inn.door[0], z: WICK_AT.inn.door[1], name: 'The Inn at Hearthwick', kind: 'inn', open: true, been: false, line: LINE.inn });
+  /* and a room that is let to you: beside the street door of the house it is in */
+  for (const id in LET) { if (!paid(id) || out.some((o) => o.id === id)) continue; const m = rooms[id] || rooms[id.replace(/-room$/, '')], h = m ? (m.region === region ? m.door : null) : out.find((o) => o.id === { 'vale-room': 'house:inn', 'wick-room': 'house:wick-inn' }[id]); if (h) row({ id, x: h.x + 2.6, z: h.z + 1.4, y: h.y, name: 'Your room', kind: 'own', open: true, been: true, let: true, line: LINE.own }); }
   return out;
 }
 
@@ -85,8 +88,8 @@ function others(region, box) {
   const out = [], inside = (x, z) => x >= box[0] && x <= box[1] && z >= box[2] && z <= box[3];
   for (const s of allSpots()) if (s.act === 'rest' && s.zone === region && inside(s.x, s.z) && /shrine/i.test(said(s))) out.push({ id: s.id, x: s.x, z: s.z, name: 'Wayshrine', kind: 'shrine', open: true, been: /^rest/i.test(said(s)), line: 'A rest, and a place to travel to' });
   for (const id in BERTHS) { const b = BERTHS[id]; if (b.region === region && b.foot && inside(b.foot[0], b.foot[2])) out.push({ id: 'quay:' + id, x: b.foot[0], z: b.foot[2], name: 'The quay', kind: 'quay', open: true, been: true, line: 'Where a ship ties up' }); }
-  if (G.region === region && G.sellers) for (const [id, p] of G.sellers.selling()) { const r = SELLERS[id]; if (!r.room && inside(p.x, p.z)) out.push({ id: 'stall:' + id, x: p.x, z: p.z, name: r.name, kind: 'shop', open: true, been: true, back: true, line: goods(r.sells) }); }
-  if (region === 'vale' && !(G.burned && G.burned.on)) for (const id of ['mira', 'barnaby', 'corwin']) { const f = FOLK[id]; if (inside(f.x, f.z)) out.push({ id: 'seller:' + id, x: f.x, z: f.z, name: f.name + ', ' + f.title.toLowerCase(), kind: 'shop', open: true, been: true, back: true, line: goods(SHOPS[id] || []) }); }
+  if (G.region === region && G.sellers) for (const [id, p] of G.sellers.selling()) { const r = SELLERS[id]; if (!r.room && inside(p.x, p.z)) out.push({ id: 'stall:' + id, x: p.x, z: p.z, name: r.name, kind: 'stall', open: true, been: true, back: false, line: goods(r.sells) }); }
+  if (region === 'vale' && !(G.burned && G.burned.on)) for (const id of ['mira', 'barnaby', 'corwin']) { const f = FOLK[id]; if (inside(f.x, f.z)) out.push({ id: 'seller:' + id, x: f.x, z: f.z, name: f.name + ', ' + f.title.toLowerCase(), kind: 'stall', open: true, been: true, back: false, line: goods(SHOPS[id] || []) }); }
   return out;
 }
 export function placesIn(id) {
@@ -98,14 +101,14 @@ export function placesIn(id) {
 const P = {
   inn: 'M-6 3.5V-4M-6 1H6V3.5M6 1V-.6Q6-2-2.5-2', smith: 'M-5-3.5H5.5Q4.5-.5 1.5-.3V2H3.5V4H-3.5V2H-1.5V-.3Q-4.5-.6-5-3.5Z', shop: 'M-4.5-1.5H4.5L3.6 5H-3.6ZM-2.4-1.5V-2.6Q0-6 2.4-2.6V-1.5', great: 'M-5 5V-4H-3V-2.4H-1V-4H1V-2.4H3V-4H5V5Z', temple: 'M0-6V5.5M-3.4-2.4H3.4', guild: 'M0-3.4Q-2.6-5-5.6-4V3.4Q-2.6 2.6 0 4.2 2.6 2.6 5.6 3.4V-4Q2.6-5 0-3.4V4.2',
   home: 'M-5.4 0 0-5 5.4 0M-3.8-.8V4.6H3.8V-.8', stable: 'M-3.6 4.6Q-6.4-5 0-5 6.4-5 3.6 4.6M-1.7 4.2Q-3.4-2.4 0-2.4 3.4-2.4 1.7 4.2', down: 'M-5.4-3.8H-2V-.8H1.4V2.2H5V5', gate: 'M-4.6 5V-1Q-4.6-5.4 0-5.4 4.6-5.4 4.6-1V5M0-5V5', quay: 'M0-3.6V5M-2.8-1.2H2.8M-5 1Q-4.4 5 0 5 4.4 5 5 1M-1.2-4.6A1.2 1.2 0 1 0 1.2-4.6 1.2 1.2 0 1 0-1.2-4.6', own: 'M-4.6 0A2.1 2.1 0 1 0-.4 0 2.1 2.1 0 1 0-4.6 0M-.4 0H5.6V2.6M3 0V2',
-  bed: 'M-6 3.5V-4M-6 1H6V3.5', shrine: 'M0-6 1.5-1.5 6 0 1.5 1.5 0 6-1.5 1.5-6 0-1.5-1.5Z', person: 'M0-5V1.6M0 4V5',
+  bed: 'M-6 3.5V-4M-6 1H6V3.5', shrine: 'M0-6 1.5-1.5 6 0 1.5 1.5 0 6-1.5 1.5-6 0-1.5-1.5Z', person: 'M0-5V1.6M0 4V5', stall: 'M-4.5-1.5H4.5L3.6 5H-3.6ZM-2.4-1.5V-2.6Q0-6 2.4-2.6V-1.5',
 };
 const INK = '#2e1c0c', PAPER = '#efe0b8', RED = '#7a2418';
-const tone = (p) => (p.kind === 'own' || p.kind === 'gate' ? RED : INK);
-export const signOf = (p) => { const c = tone(p); return p.back ? `<svg viewBox='-10 -10 20 20' aria-hidden='true'><circle r='5' fill='${p.open ? c : PAPER}' stroke='${p.open ? PAPER : c}' stroke-width='1.6'/></svg>` : `<svg viewBox='-10 -10 20 20' aria-hidden='true'><circle r='9' fill='${p.open ? c : PAPER}' stroke='${p.open ? PAPER : c}' stroke-width='1.3'${p.open ? '' : " stroke-dasharray='2.4 1.6'"}/><path d='${P[p.kind] || P.home}' transform='scale(.86)' fill='none' stroke='${p.open ? PAPER : c}' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>`; };
+const tone = (p) => (p.kind === 'stall' ? '#8a5a12' : p.kind === 'own' || p.kind === 'gate' ? RED : INK);
+export const signOf = (p) => { const c = tone(p); return p.back ? `<svg viewBox='-10 -10 20 20' aria-hidden='true'><circle r='5' fill='${p.open ? c : PAPER}' stroke='${p.open ? PAPER : c}' stroke-width='1.6'/></svg>` : `<svg viewBox='${p.kind === 'stall' ? '-13 -13 26 26' : '-10 -10 20 20'}' aria-hidden='true'><circle r='9' fill='${p.open ? c : PAPER}' stroke='${p.open ? PAPER : c}' stroke-width='1.3'${p.open ? '' : " stroke-dasharray='2.4 1.6'"}/><path d='${P[p.kind] || P.home}' transform='scale(.86)' fill='none' stroke='${p.open ? PAPER : c}' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>`; };
 const PATHS = {};
 export function drawSign(g, p, x, y, r) {
-  const c = tone(p), k = r / 9; g.save(); g.translate(x, y); g.scale(k, k); g.beginPath(); g.arc(0, 0, p.back ? 4.5 : 9, 0, Math.PI * 2); g.fillStyle = p.open ? c : PAPER; g.fill(); g.lineWidth = 1.4; g.strokeStyle = p.open ? PAPER : c; g.stroke();
+  const c = tone(p), k = r / (p.kind === 'stall' ? 11.5 : 9); g.save(); g.translate(x, y); g.scale(k, k); g.beginPath(); g.arc(0, 0, p.back ? 4.5 : 9, 0, Math.PI * 2); g.fillStyle = p.open ? c : PAPER; g.fill(); g.lineWidth = 1.4; g.strokeStyle = p.open ? PAPER : c; g.stroke();
   if (!p.back) { g.lineWidth = 1.5; g.lineCap = g.lineJoin = 'round'; g.scale(0.86, 0.86); g.stroke(PATHS[p.kind] || (PATHS[p.kind] = new Path2D(P[p.kind] || P.home))); } g.restore();
 }
 G.townMap = { TOWNS, townOf, townBy, townSheet, placesIn, doorsOf, signOf, drawSign, SIGNS };
