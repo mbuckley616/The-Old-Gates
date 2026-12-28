@@ -97,8 +97,9 @@ gate's giant; the one you respect.*
 
 ![The woman](the-mark-giant-woman.jpg)
 
-**C. The three.** One body, three faces, six arms: a young face, a grown one and an old one. It is cut from red and cream stone
-in bands, and the mountain has driven it into the floor. *My pick: the strangest, and like nothing else in the game. It fits
+**C. The three.** One body, three faces, six arms, all of it the mountain's own rock. The layers of the cliff run through it, and
+break where its arms bend. The rock overhead has come down on its heads in columns. The faces are three ages of stone: sharp,
+worn, almost gone. It sits in the floor it has broken. *My pick: the strangest, and like nothing else in the game. It fits
 the hall as well: each weight you let down could wake one face.*
 
 ![The three](the-mark-giant-three.jpg)
@@ -178,7 +179,7 @@ goes up into the mountain. That is what frees its hands, and it makes its room t
 
 The model held 56 to 131 draws and 0.4 to 1.4 million triangles a view at High, with no people, no rooms and no lamps in it.
 The heaviest is the stair looking down, which sees everything at once: it is the budget's view, and is judged first. The giants
-as drawn are 530,000 triangles (A and B) and 1.1 million (C), for close pictures; the game's needs under a tenth of that.
+as drawn are about 550,000 triangles (A and B) and 1.4 million (C), for close pictures; the game's needs under a tenth of that.
 
 ## What each part leans on, and its risk
 

@@ -108,32 +108,44 @@ const woman = () => {
     of: (x, y, z) => { const p = parts(x, y, z), flesh = min(p.neck, p.head), cloth = min(p.robe, p.plait, p.hair, p.pad), pin = pins(x, y, z), iron = min(p.belt, p.cuff, p.tie, pin), b = bands.some(([a, c]) => abs(y - a) < 0.55 || abs(y - c) < 0.55) && p.robe < 1 && p.plait > 0.5 ? 1 : 0, m = iron < 0.3 || b ? 1 : 0; return [cloth < flesh ? 1 : 0, m, 0, !m && p.plait > 0.5 && ((inBand(y) && p.robe < 1) || (S.sash < 3.4 && y > 52 && y < 79 && p.robe < flesh && abs(x) < 20)) ? 1 : 0]; } };
 };
 
-/* ---- 3. THE THREE. One body with three faces, a young one, a grown one and an old one, and six arms, each pair over its own face; there is no
-   behind it. Cut from stone that lies in bands, red, cream and black. The mountain has driven it into the floor to the thighs, and the floor
-   stands up round it in rings. The writing goes round it where the bands do. */
+/* ---- 3. THE THREE. One body with three faces and six arms, each pair over its own face; there is no behind it. It is of the mountain and
+   nothing else: no cloth, no hair, no crown. The rock overhead has come down on its heads in raw columns and gone into them. The layers of the
+   Mark's cliffs run through it, folded with the arms and broken where they bend. The faces are three ages of one stone: sharp, worn, and
+   almost gone, with lime run down over it as it runs in a cave. It sits in the floor it has broken. The writing follows one layer round it. */
 const three = () => {
-  const HK = 13, HY = 70, A3 = PI * 2 / 3, S = {}, O = [{ age: 0, jaw: 0.93, brow: 0.8, open: 1, wide: 0.98 }, { age: 0.4, jaw: 1.12, brow: 1.25, open: 0.55, frown: 0.6, wide: 1.04 }, { age: 1, jaw: 0.98, brow: 1.3, open: 0, sad: 1, wide: 1 }], palm = [-1, 1].map((q) => frame([q * 15.5, 98.2, 25], [-q * 0.25, 0.05, 1], [0, 1, 0], 6.4));
-  const turn = (x, z, i) => { const a = i * A3, c = cos(a), s = sin(a); return [x * c - z * s, x * s + z * c]; };
+  const HK = 13, HY = 70, A3 = PI * 2 / 3, S = {}, O = [{ age: 0, jaw: 0.96, brow: 1.15, open: 1, frown: 0.5, sad: 0.5, wide: 1 }, { age: 0.5, jaw: 1.12, brow: 1.2, open: 0.5, frown: 0.3, sad: 0.75, wide: 1.05 }, { age: 0.8, jaw: 1, brow: 1.2, open: 0, sad: 0.9, wide: 1.02 }], palm = [-1, 1].map((q) => frame([q * 15.5, 98.2, 25], [-q * 0.25, 0.05, 1], [0, 1, 0], 6.4));
+  const turn = (x, z, i) => { const a = i * A3, c = cos(a), s = sin(a); return [x * c - z * s, x * s + z * c]; }, hash = (v) => { const q = sin(v * 127.1 + 3.7) * 43758.5453; return q - Math.floor(q); };
+  /* the layers: how high in the cliff this stone once lay. Folded, and slipped along three breaks */
+  const breaks = (x, y, z) => [y - 76 + 0.34 * x - 0.22 * z, x * 0.72 + y * 0.52 - z * 0.46 - 27, z * 0.66 - x * 0.3 + y * 0.69 - 39];
+  const layer = (x, y, z) => { const b = breaks(x, y, z), out = sm(17, 27, hypot(x, z)); return y + 0.3 * x - 0.16 * z + 5.5 * sin(x * 0.075 + z * 0.05 + 0.6) + 3.4 * sin(z * 0.12 - y * 0.055 + 1) + (b[0] > 0 ? 6.4 : 0) * (out > 0.5 ? 1 : 0) + (b[1] > 0 ? 4.6 : 0) + (b[2] > 0 ? -5.3 : 0); };
+  const calm = (x, y, z) => sm(23, 19.5, hypot(x, z)) * sm(56, 60, y) * sm(90, 84, y);                                                      // the heads: one thick bed, with no line across a face
+  /* the columns: six sided, broken off at their feet, each its own thickness. [angle, out from the middle, half its width, its foot] */
+  const COL = []; for (let i = 0; i < 3; i++) { const m = i * A3; for (const [da, R, w, y] of [[0, 7.6, 3.5, 78.6], [0.42, 9.6, 3, 77.2], [-0.45, 9.2, 3.3, 79], [0.86, 12.4, 3.6, 58], [1.18, 12.9, 3.9, 55], [0.16, 13.4, 2.6, 87.5], [-0.3, 14.2, 2.9, 85], [0.55, 15.4, 2.8, 83.4], [1.0, 17.2, 3, 74], [-0.75, 15, 2.6, 80.5]]) { const k = COL.length; COL.push([m + da, R, w * (0.9 + 0.24 * hash(k)), y + 2.4 * (hash(k + 40) - 0.5), hash(k + 80) * 1.05]); } }
+  for (const c of COL) { c.push(sin(c[0]) * c[1], cos(c[0]) * c[1]); }
+  const column = (x, y, z) => { let d = max(hypot(x, z) - 9, 81 - y, y - 100); for (let k = 0; k < COL.length; k++) { const c = COL[k], a = x - c[5], b = z - c[6]; if (a * a + b * b > 90 && d < 4) continue; const ca = cos(c[4]), sa = sin(c[4]), u = abs(a * ca - b * sa), v = abs(a * sa + b * ca), h = max(u, u * 0.5 + v * 0.866) - c[2] + 0.12 * sin(y * 0.9 + k); d = min(d, max(h, c[3] - y + 0.42 * a - 0.3 * b, y - 100)); } return d; };
+  const lime = [[-8.6, 4.6, 55], [-4.2, 2.4, 63], [-1.2, 1.2, 73], [5.2, 1.1, 77]];   // [across the face, half its width, how far down]
   const parts = (X, y, Z) => {
-    let a = atan2(X, Z); const i = ((Math.round(a / A3) % 3) + 3) % 3; S.i = i; const [x, z] = turn(X, Z, i), s = abs(x), r = hypot(X, Z);
-    /* the trunk, three breasts to it, drawn in at the waist by a girdle */
-    let b = max(hypot(X, Z) - mix(17, 21, sm(4, 48, y)), y - 52, -6 - y) ; b = U(b, egg(s, y, z, 7.6, 45, 17.5, 10.5, 8.4, 6.4), 5); b = U(b, egg(x, y, z, 0, 29, 12, 11, 15, 8), 6); if (z > 10) { b += 0.9 * exp(-((x / 1.2) ** 2)) * sm(12, 18, y) * sm(52, 46, y) + 0.6 * sin(y * 0.66) * sm(12, 6, s) * sm(14, 18, y) * sm(39, 35, y); }
+    const a = atan2(X, Z), i = ((Math.round(a / A3) % 3) + 3) % 3, [x, z] = turn(X, Z, i), s = abs(x), C = calm(X, y, Z); S.i = i;
+    /* the trunk, three breasts to it */
+    let b = max(hypot(X, Z) - mix(18, 21, sm(4, 48, y)), y - 52, -6 - y); b = U(b, egg(s, y, z, 7.6, 45, 17.5, 10.5, 8.4, 6.4), 4); b = U(b, egg(x, y, z, 0, 29, 12, 11, 15, 8), 5); if (z > 10) b += 0.9 * exp(-((x / 1.2) ** 2)) * sm(12, 18, y) * sm(52, 46, y);
     /* shoulders stand between the faces, two arms from each: up and forward to the load */
-    b = U(b, limb(s, y, z, [15, 53, 5], [23.5, 56, 9.5], 9.5, 8.5), 6); b = U(b, limb(s, y, z, [22.5, 57, 10], [31.5, 75, 20.5], 7.6, 5.6, 0.9), 4); b = U(b, limb(s, y, z, [31.5, 75, 20.5], [18.5, 95, 23.5], 5.8, 4, 0.9), 2.4); { const q = palm[x < 0 ? 0 : 1](x, y, z); b = U(b, hand(q[0], q[1], q[2], x < 0 ? -1 : 1) * 6.4, 1.6); }
-    b = U(b, max(hypot(X, Z) - 11.5, abs(y - 57) - 6), 6);
-    /* one great knee to each face, half under the floor */
-    b = U(b, limb(x, y, z, [0, 6, 10], [0, 7, 36], 14, 11.5), 6); b = U(b, ball(x, y, z, 0, 10, 39, 8.5), 6); S.body = b;
-    S.cloth = min(max(r - mix(17, 21, sm(4, 48, y)) - 1.8 - 0.3 * sin(a * 36), abs(y - 21) - 2.6), limb(s, y, z, [27, 66, 15.2], [28.6, 69.2, 17], 7.6, 7.3)); const ap = max(limb(x, y, z, [0, 13, 16], [0, 14, 38], 13.2, 11.6) + 0.7 * abs(sin(x * 0.7)), y - 40, abs(x) - 8.6); S.apron = U(ap, limb(x, y, z, [0, 15, 46], [0, 0, 51], 8, 8.6) + 0.7 * abs(sin(x * 0.7)) + max(0, abs(x) - 7) * 0.8, 2) * 0.8;
-    { const m = hypot(X, y - HY, Z) - 22; if (m > 8) { S.head = m; S.hair = m; } else { const q = [x / HK, (y - HY) / HK, (z - 5.2) / HK]; S.head = max(head(q[0], q[1], q[2], O[i]) * HK, -99); let h = max(hypot(X, Z) - 13.4, abs(y - HY - 5) - 9) ; const u = a * 30 + 1.5 * sin(y * 0.4); h = max(h, q[2] - 0.34 - 0.12 * sm(0.2, 0.9, q[1])) + 0.3 * sin(u); if (i === 1) { const bd = (max(limb(abs(q[0]), q[1], q[2], [0.6, -0.25, 0.1], [0.08, -0.9, 0.68], 0.15, 0.27), 0) + 0.012 * sin(q[0] * 34 + q[1] * 8)) * HK; h = min(h, max(bd, -(egg(q[0], q[1], q[2], 0, -0.49, 0.95, 0.27, 0.1, 0.3)) * HK)); }
-        if (i === 2) { let bd = path(q[0], q[1], q[2], [[0, -0.8, 0.6], [0, -1.4, 0.95], [0, -2.3, 1.1], [0, -2.9, 1.16]], [0.34, 0.42, 0.3, 0.08]); bd = U(bd, limb(abs(q[0]), q[1], q[2], [0.62, -0.2, 0.1], [0.25, -0.86, 0.6], 0.1, 0.24), 0.2); bd = U(bd, limb(abs(q[0]), q[1], q[2], [0.05, -0.36, 0.93], [0.36, -0.7, 0.7], 0.06, 0.08), 0.06); h = min(h, max(bd + 0.05 * abs(sin(q[0] * 13 + 0.8 * sin(q[1] * 5))) + 0.015 * sin(q[0] * 50), -(egg(q[0], q[1], q[2], 0, -0.515, 0.95, 0.24, 0.07, 0.3))) * HK); } S.hair = h * 0.8; } }
-    /* a round of stone on the crown of all three, under the load, and a ring over the brows */
-    S.ring = min(max(hypot(r - 15.4 - 0.8 * cos(a * 3), y - HY - 9.4) - 1.7), max(r - mix(13, 27, sm(83, 99, y)), 80 - y, y - 99.5) + 0.6 * abs(sin(a * 12))); return S;
+    b = U(b, limb(s, y, z, [15, 53, 5], [23.5, 56, 9.5], 9.5, 8.5), 5); b = U(b, limb(s, y, z, [22.5, 57, 10], [31.5, 75, 20.5], 7.8, 5.8, 1), 3.4); b = U(b, limb(s, y, z, [31.5, 75, 20.5], [18.5, 95, 23.5], 6, 4.2, 0.9), 1.8); { const q = palm[x < 0 ? 0 : 1](x, y, z); b = U(b, hand(q[0], q[1], q[2], x < 0 ? -1 : 1) * 6.4, 1.4); }
+    b = U(b, max(hypot(X, Z) - 11.5, abs(y - 57) - 6), 5); b = U(b, limb(x, y, z, [0, 6, 10], [0, 7, 36], 14, 11.5), 5); b = U(b, ball(x, y, z, 0, 10, 39, 8.5), 5);
+    /* hard layers stand out and soft ones are worn back; along a break the stone has parted */
+    { const h = layer(X, y, Z), f = h / 3.4, n = Math.floor(f), t = f - n, g = (k) => (hash(k) - 0.5) * 1.9; if (b < 6) { b += mix(g(n), g(n + 1), sm(0.74, 0.98, t)) * (1 - C) * sm(99, 94, y) - 0.12 * sin(h * 5.1) * (1 - C); const q = breaks(X, y, Z), wide = 0.35 + 0.3 * sin(y * 0.4 + X * 0.3), o = hypot(X, Z) > 22; for (let k = 0; k < 3; k++) if (k || o) b = max(b, (wide - abs(q[k])) * (1 - C) - C * 9); } S.h = h; } S.body = b;
+    { const m = hypot(X, y - HY, Z) - 22; if (m > 8) S.head = m; else { const q = [x / HK, (y - HY) / HK, (z - 5.2) / HK], base = egg(q[0], q[1], q[2], 0, -0.02, 0.16, 0.72, 0.95, 0.68), o = O[i]; let h = head(q[0], q[1], q[2], o);
+        if (i === 0) h = mix(h, base, -0.07); if (i === 1) { h = mix(h, base, 0.24) + 0.02 * n3(q[0] * 5, q[1] * 5, q[2] * 5); h = max(h, q[2] + 0.55 * q[1] + 0.3 * q[0] - 0.84 + 0.03 * n3(q[0] * 9, q[1] * 9, 2)); } if (i === 2) h = mix(h, U(base, limb(q[0], q[1], q[2], [0, 0.2, 0.74], [0, -0.2, 0.86], 0.08, 0.13), 0.14), 0.5) + 0.02 * n3(q[0] * 4, q[1] * 4, q[2] * 4) + 0.012 * n3(q[0] * 11, q[1] * 11, q[2] * 11);
+        /* where the columns went in, the skull is cracked */
+        for (const [u, v, l] of [[-0.16, 0.3, 0.4], [0.34, -0.22, 0.24]]) { const c = abs(q[0] - u - v * (0.9 - q[1]) - 0.05 * sin(q[1] * 13) - 0.02 * sin(q[1] * 31)) - 0.004 - 0.03 * sm(l, 0.95, q[1]); if (q[2] > 0) h = Cut(h, max(c, l - q[1]), 0.012); }
+        S.head = U(max(h * HK, -99), max(hypot(X, Z) - 12.6, abs(y - 65) - 9), 1.2); } }
+    S.col = column(X, y, Z); S.lime = 9; if (i === 2 && z > 3 && y > 44 && y < 92) { let k = 0; for (const [u, w, f] of lime) { const run = x - u - 0.7 * sin(y * 0.24 + u) - 0.25 * sin(y * 0.7), q = w * (0.12 + 0.6 * sm(f, f + 13, y) + 0.28 * sm(f + 8, 90, y)); k = max(k, sm(q, q * 0.45, abs(run)) * sm(f - 0.5, f + 3, y)); } S.lime = k > 0 ? min(b, S.head, S.col) - 1.0 * k + 0.55 + 0.1 * sin(y * 1.9 + x) : 9; } return S;
   };
   /* the floor it has been driven through: broken rings, each tilted up and out */
   const rub = (x, y, z) => { const r = hypot(x, z), a = atan2(x, z); if (r < 30 || r > 82 || y > 22) return max(30 - r, r - 82, y - 22, 2); let d = 1e9; [[50, 15, 13, 7.5], [62, 21, 11, 4], [73, 27, 9, 1.6]].forEach(([R, n, w, h], j) => { const t = (a / (PI * 2) + 0.5) * n + j * 0.4, c = Math.floor(t), f = t - c - 0.5, k = abs(sin(c * 12.99 + j * 7)) , half = R * PI / n - 0.7, u = f * 2 * PI * R / n, tilt = 0.22 + 0.4 * k * (1 - j * 0.28), yy = y - (R + w / 2 - r) * tilt * (j ? 0.8 : 1) - h * (0.3 + 0.7 * k) + 2, zz = r - R; d = min(d, max(abs(u + zz * 0.2 * (k - 0.5)) - half, abs(zz) - w / 2, abs(yy) - 2.6)); }); return d * 0.8; };
-  return { name: 'three', hold: 100.2, low: [-84, -2, -84], high: [84, 102, 84], fine: [[-22, 50, -22], [22, 85, 22]], cell: 0.66,
-    d: (x, y, z) => { const p = parts(x, y, z); let q = min(p.body, 1e9); q = min(q, p.cloth, p.apron); q = U(q, p.head, 1.2); q = U(q, p.hair, 0.4); q = U(q, p.ring, 0.4); return min(q + 0.06 * n3(x * 0.6, y * 0.6, z * 0.6), rub(x, y, z)); },
-    of: (x, y, z) => { const p = parts(x, y, z), skin = min(p.body, p.head), o = min(p.cloth, p.apron, p.hair, p.ring), R = rub(x, y, z); return [R < min(skin, o) ? 0 : o < skin ? 1 : 0, 0, R < min(skin, o) ? 1 : 0, R > 1 && ((p.cloth < skin && y < 40) || (p.ring < min(skin, p.hair) && (y < 81.5 || (y > 88 && y < 91.5))) || (p.body < p.head && p.body < o && y > 46 && y < 98 && (abs((y % 12) - 6) < 2.2))) ? 1 : 0]; } };
+  const FIG = (p) => U(U(U(p.body, p.head, 1), p.col, 0.35), p.lime, 1.1);
+  return { name: 'three', hold: 100.2, low: [-84, -2, -84], high: [84, 102, 84], fine: [[-22, 50, -22], [22, 85, 22]], cell: 0.6,
+    d: (x, y, z) => min(FIG(parts(x, y, z)) + 0.07 * n3(x * 0.6, y * 0.6, z * 0.6), rub(x, y, z)),
+    of: (x, y, z) => { const p = parts(x, y, z), fig = min(p.body, p.head, p.col), R = rub(x, y, z), fl = R < min(fig, p.lime); return [p.col < min(p.body, p.head) - 0.05 ? 1 : 0, p.h, fl ? 1 : p.lime < fig + 0.4 ? -1 : 0, !fl && p.body < min(p.head, p.col, p.lime) && y > 14 && y < 94 && abs(p.h - 48) < 2.1 ? 1 : 0]; } };
 };
 export const GIANTS = { old: oldMan, woman, three };
 
@@ -178,10 +190,15 @@ const SKIN = {
     vec3 dark = mix(vec3(0.035, 0.037, 0.045), vec3(0.085, 0.085, 0.10), cloud); dark = mix(dark, vec3(0.42, 0.40, 0.38), vein * 0.55); gloss = 0.8 * (1.0 - k.y);
     vec3 iron = mix(vec3(0.17, 0.13, 0.11), vec3(0.42, 0.20, 0.09), smoothstep(0.35, 0.7, grain * 0.6 + cloud * 0.5)); float rust = smoothstep(0.62, 0.85, texture2D(noiseTex, vec2(uv.x * 0.12, wp.y * 0.005)).r) * (1.0 - k.x) * 0.45;
     m = mix(pale, dark, k.x); m = mix(m, vec3(0.45, 0.20, 0.08), rust); m = mix(m, iron, k.y);` },
-  three: { polar: 1, glow: [1.0, 0.72, 0.36], rows: 0.0, sign: 1.6, lit: 1.0, col: /* glsl */`
-    float h = lp.y + 2.4 * (texture2D(noiseTex, lp.xz * 0.006 + lp.y * 0.003).r - 0.5) + 0.5 * (cloud - 0.5) + 2.2 * sin(lp.x * 0.03 + lp.z * 0.041), b1 = 0.5 + 0.5 * sin(h * 0.42 + 1.3 * sin(h * 0.17)), b2 = 0.5 + 0.5 * sin(h * 1.13 + 2.0 * sin(h * 0.31));
-    vec3 red = vec3(0.37, 0.145, 0.09), cream = vec3(0.70, 0.60, 0.45), blk = vec3(0.09, 0.075, 0.075), ochre = vec3(0.52, 0.31, 0.15); m = mix(red, ochre, smoothstep(0.45, 0.75, b2) * 0.7); m = mix(m, cream, smoothstep(0.55, 0.72, b1) * 0.85); m = mix(m, m * 0.55 + blk * 0.3, smoothstep(0.90, 0.97, b2) * 0.75); m = mix(m, m * vec3(0.34, 0.30, 0.32), k.x);
-    m *= 0.86 + 0.28 * grain; m = mix(m, mix(vec3(0.2, 0.205, 0.22), vec3(0.34, 0.34, 0.35), grain), step(0.5, k.z)); gloss = 0.35 * (1.0 - k.z);` },
+  three: { polar: 1, glow: [1.0, 0.72, 0.36], rows: 0.0, sign: 1.5, lit: 0.95, col: /* glsl */`
+    float r = length(lp.xz), quiet = smoothstep(23.0, 19.5, r) * smoothstep(56.0, 60.0, lp.y) * smoothstep(90.0, 84.0, lp.y), h = vK.y + 0.7 * (cloud - 0.5), f = h / 3.4, bn = floor(f), bt = fract(f), fw = fwidth(h) + 0.02;
+    float a = texture2D(noiseTex, vec2(bn * 0.173, 0.31)).r, b = texture2D(noiseTex, vec2((bn + 1.0) * 0.173, 0.31)).r, bed = clamp((mix(a, b, smoothstep(0.8, 0.98, bt)) - 0.5) * 2.6 + 0.5, 0.0, 1.0);
+    vec3 blue = vec3(0.255, 0.29, 0.345), slate = vec3(0.115, 0.13, 0.16), pale = vec3(0.60, 0.62, 0.64), rust = vec3(0.40, 0.235, 0.12);
+    m = mix(slate, blue, bed); m *= 0.9 + 0.12 * sin(h * 5.1);
+    float qz = 1.0 - smoothstep(0.32, 0.32 + fw, abs(mod(h + 5.0, 23.0) - 11.5)), rs = 1.0 - smoothstep(0.2, 0.2 + fw, abs(mod(h + 2.0, 31.0) - 15.5)); m = mix(m, pale, qz * 0.85 * smoothstep(0.25, 0.45, cloud)); m = mix(m, rust, rs * 0.8);
+    m = mix(m, mix(vec3(0.215, 0.24, 0.28), vec3(0.32, 0.35, 0.395), cloud), quiet); m = mix(m, pale, vein * 0.16 * quiet);
+    m = mix(m, mix(vec3(0.10, 0.108, 0.125), vec3(0.215, 0.225, 0.245), cloud * 0.6 + 0.4 * grain), k.x); m *= 0.82 + 0.36 * grain; m = mix(m, m * 0.6, smoothstep(0.6, 0.8, speck) * 0.4);
+    m = mix(m, mix(vec3(0.36, 0.37, 0.37), vec3(0.56, 0.565, 0.55), grain), smoothstep(0.35, 0.75, -vK.z)); m = mix(m, mix(vec3(0.2, 0.205, 0.22), vec3(0.34, 0.34, 0.35), grain), step(0.5, k.z)); gloss = 0.3 * (1.0 - k.z); k.w *= smoothstep(0.8, 0.55, abs(nn.y));` },
 };
 const made = {}; export function stone(which) {
   if (made[which]) return made[which]; const S = SKIN[which], f = (v) => v.toFixed(3);
@@ -193,7 +210,7 @@ const made = {}; export function stone(which) {
       float cloud = clamp(0.5 + (texture2D(noiseTex, lp.xy * 0.011 + lp.z * 0.007).r - 0.5) * 1.1 + (texture2D(noiseTex, lp.zy * 0.031 + lp.x * 0.013).g - 0.5) * 0.7, 0.0, 1.0), grain = texture2D(noiseTex, uv * 0.23).g * 0.5 + texture2D(noiseTex, uv * 0.61).b * 0.5, speck = texture2D(noiseTex, uv * 0.083 + 0.4).r;
       vec3 q = lp + 14.0 * (vec3(texture2D(noiseTex, lp.xy * 0.017).r, texture2D(noiseTex, lp.zy * 0.019).g, texture2D(noiseTex, lp.xz * 0.021).b) - 0.5); float vv = abs(sin(dot(q, vec3(0.21, 0.33, 0.17)) * 0.9)), vein = 1.0 - smoothstep(0.02, 0.02 + 0.06 + fwidth(vv), vv);
       ${S.col}
-      /* the writing */ ${S.polar ? 'uv = vec2(atan(lp.x, lp.z) * 22.0, lp.y - 0.55 * length(lp.xz)); lp.y = uv.y;' : ''}
+      /* the writing */ ${S.polar ? 'uv = vec2(atan(lp.x, lp.z) * 22.0, vK.y - 0.75); lp.y = uv.y;' : ''}
       float rows = ${f(S.rows)}, sg = ${f(S.sign)}, on = smoothstep(0.55, 0.8, k.w); if (rows > 0.0) { float ry = lp.y / rows, fy = fract(ry); on *= step(0.28, fy) * step(fy, 0.28 + sg / rows * 1.0) * smoothstep(0.38, 0.5, texture2D(noiseTex, vec2(floor(ry) * 0.173, 0.4) + uv.x * 0.004).r); }
       vec2 g2 = vec2(uv.x, lp.y) / vec2(sg * 0.72, sg), gc = floor(g2), gf = fract(g2); if (rows > 0.0) gf.y = clamp((fract(lp.y / rows) - 0.28) * rows / sg, 0.0, 1.0); float r1 = texture2D(noiseTex, gc * 0.137 + 0.03).r, r2 = texture2D(noiseTex, gc * 0.071 + 0.5).g, px = fwidth(g2.x) * 0.7 + 0.01;
       float stem = 1.0 - smoothstep(0.07, 0.07 + px, abs(gf.x - 0.5)), n = floor(1.0 + r2 * 4.99), t = fract(gf.y * n + 0.15), tick = (1.0 - smoothstep(0.17, 0.17 + px * n, abs(t - 0.5))) * step(abs(gf.x - (r1 > 0.52 ? 0.66 : r1 > 0.46 ? 0.5 : 0.34)), r1 > 0.52 || r1 < 0.46 ? 0.2 : 0.34); float sign_ = max(stem, tick) * step(0.06, gf.y) * step(gf.y, 0.94) * on;
