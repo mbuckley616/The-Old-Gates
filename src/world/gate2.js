@@ -1,7 +1,8 @@
 /* global THREE */
 // Inside the lesser gate under the Greenmeadow (backlog 4.6; Session 3437; Michael, 23 Dec 2026, on where the night's
 // fights should live: "Agree with proposed locations": the guardian, the gargoyle and the fire elemental in a small
-// second dungeon in the Deepwood, the guardian midway and the fire elemental its boss). A zone of its own, `gate2`,
+// second dungeon in the Deepwood, the guardian midway and the fire elemental its boss). Since Session 3934 its boss is the
+// Warden (his A of 28 Dec 2026, #3471), and the fire elemental is out in the wood (world/kiln.js). A zone of its own, `gate2`,
 // entered from the Deepwood (world/gate2ruin.js is its outside): x across, north is -z as everywhere, the door at the
 // origin and the way in running north from it. Its names are plain drafts.
 //
@@ -25,7 +26,8 @@
 //   the hot passage             the forge's flue, to the room before the last
 //   the last door's room        the barred door's stair goes up from here to the landing: lift the bar, and one who
 //                               dies beyond it comes back by the short way
-//   the forge                   eight-sided, bare, room to move: the fire elemental
+//   the cold forge              eight-sided, bare, and open up its flue for thirty metres: the Warden (Session 3934). Its fire
+//                               has gone out, and out into the wood; what was made in it stands there still, and the wind has the flue
 //   the vault                   what the gate kept: the best chest, and a stair up into the meadow
 import { G, say } from '../game/ctx.js';
 import { Zones, roomZone } from './collide.js';
@@ -33,8 +35,9 @@ import { Mesher, SURF } from './kit.js';
 import { TIERS } from './layout.js';
 import { under } from './under.js';
 import { S, flag, setFlag, count, take } from '../game/state.js';
-import { YARD } from '../actors/ember.js';
+import { glowMesher, glowMaterial } from './glow.js';
 import { COURTS, GG, godsMesh } from '../actors/gargoyle.js';
+import { targetOf } from '../actors/foes.js';
 import { rng } from '../core/util.js';
 
 const ROCK = 80, TAU = Math.PI * 2;
@@ -46,13 +49,13 @@ export const GATE2 = {
   wake: [0, -1.5, 0],                                  // just inside the door, facing in: where you stand when you come in, and where one who dies in here begins again
   court: { x: 0, z: -44, ap: 19, y: -3, top: 26 },
   lamp: { x: -84, z: -44, ap: 17, y: -1 },
-  forge: { x: -30, z: 14, ap: 18, y: -9 },
+  forge: { x: -30, z: 14, ap: 18, y: -9, top: 22 },            // `top`: the flue's. He goes 24 m up in his leap and wants four more over his head (actors/wardenwind.js), and this is 31
   bar: { x: -5.3, z: -17.5 },                          // the barred door between the landing and the stair up from the last door's room
   seal: { gargoyle: { x: -21, z: -44 }, guardian: { x: -84, z: -25 }, boss: { x: -30, z: 34 } },
   store: { x: -30, z: -20.5, tier: 1, flag: 'picked:door:gate2-store' },   // the locked door of the store off the last door's room
   /* where the jump-ins stand: [x, z, yaw] */
   at: { in: [0, -1.5, 0], guardian: [-60, -44, Math.PI / 2], boss: [-30, -9.5, Math.PI], court: [0, -23.2, 0] },
-  ids: { gargoyle: 'gate2:gargoyle', guardian: 'gate2:guardian', boss: 'gate2:ember' },
+  ids: { gargoyle: 'gate2:gargoyle', guardian: 'gate2:guardian', boss: 'gate2:warden' },
   flags: { bar: 'gate2_bar', been: 'gate2_been' },
 };
 
@@ -106,8 +109,8 @@ const CELLS = [
   rect('toStore', -31.2, -28.8, -21, -20, -9, -6.2, { mood: 'hot', base: 0.2 }),
   rect('store', -33, -27, -26, -21, -9, -5.6, { hex: 0x5a5048, mood: 'hot', base: 0.5 }),
   rect('back', -24, -5, -19, -16, backY, (x) => backY(x) + 3.6, { steps: { along: 'x', from: -24, to: -5, n: 30 }, mood: 'warm', base: 0.3 }),
-  rect('toForge', -32, -28, -8, -4, -9, -4.4, { hot: true, mood: 'fire', base: 0.6 }),
-  round('forge', F.x, F.z, F.ap, 8, F.y, 4, { hex: 0x7a5a44, sh: [1.05, 0.42], mood: 'fire', base: 0.7 }),
+  rect('toForge', -32, -28, -8, -4, -9, -4.4, { hex: 0x5c5650, mood: 'still', base: 0.45 }),
+  round('forge', F.x, F.z, F.ap, 8, F.y, F.top, { hex: 0x5e6165, sh: [0.95, 0.5], mood: 'still', base: 0.62 }),
   rect('toVault', -31.5, -28.5, 32, 36, -9, -5, { mood: 'vault', base: 0.4 }),
   rect('vault', -37, -23, 36, 46, -9, -3.6, { hex: 0x77705c, mood: 'vault', base: 0.5 }),
   rect('wayOut', -23, -20, 40, 42.4, (x) => ramp(x, -23, -9, -20, -7.6), (x) => ramp(x, -23, -5.4, -20, -4), { tone: 1.6, mood: 'day', base: 0.7, steps: { along: 'x', from: -23, to: -20, n: 7 } }),
@@ -119,6 +122,9 @@ for (const c of CELLS) {
   /* the turn of its corners, so that inside is known whichever way they were written */
   let a = 0; for (let i = 0; i < c.pts.length; i++) { const p = c.pts[i], q = c.pts[(i + 1) % c.pts.length]; a += p[0] * q[1] - q[0] * p[1]; } c.turn = Math.sign(a);
 }
+/* the forge's four slant walls, and the place of a keeper in each: the way it faces is into the room. The last, on the left of the way
+   out, is the one that is empty */
+export const KEEPERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sz], i) => { const r = (F.ap - 1.3) * Math.SQRT1_2, x = F.x + sx * r, z = F.z + sz * r; return { i, x, z, yaw: Math.atan2(sx, sz), fell: i !== 3 }; });
 const yOf = (c, x, z) => (typeof c.y === 'function' ? c.y(x, z) : c.y), topOf = (c, x, z) => (typeof c.top === 'function' ? c.top(x, z) : c.top);
 function cellAt(x, z) {
   for (const c of CELLS) {
@@ -155,7 +161,10 @@ export const FOES = [
   { id: GATE2.ids.guardian, kind: 'sentinel', zone: 'gate2', x: L.x, z: L.z, y: L.y, yaw: -Math.PI / 2 },   /* in the room's middle: its ground is measured from where it hangs */
   { id: 'gate2:flue:0', kind: 'dead', zone: 'gate2', x: -73.5, z: -12.6, yaw: Math.PI / 2 + 0.3 },
   { id: 'gate2:flue:1', kind: 'dead', zone: 'gate2', x: -40.5, z: -11.4, yaw: Math.PI / 2 - 0.3 },
-  { id: GATE2.ids.boss, kind: 'ember', zone: 'gate2', x: F.x, z: F.z + 5, y: F.y, yaw: 0 },
+  /* the Warden (Session 3934). `sight`: he is roused at thirteen metres and not at his kind's twenty-seven, so that one who comes in
+     has ten metres of the room, and an empty suit of armour leaning on a hammer at the end of it. `sees`: where his light begins to
+     come up, and is up (actors/warden-pose.js). `ground`: what he may be carried over (actors/wardenwind.js) */
+  { id: GATE2.ids.boss, kind: 'warden', zone: 'gate2', x: F.x, z: F.z + 5, y: F.y, yaw: 0, name: 'The Warden', sight: 13, sees: [15, 12.5], ground: { x: F.x, z: F.z, ap: F.ap } },
 ];
 /* the gargoyle's row. Its `home` is the middle of the court of the gods, where the seventh place stands empty; it
    sleeps on the shoulder of the small gate north of that (its own module seats it), looking at the way in. Its
@@ -417,25 +426,44 @@ function dress(M, out, Q, stone, room) {
     for (const sx of [-1, 1]) { const x = -30 + sx * 2.6; M.ink(0x2a2018, SURF.wood, 0.12).box(x, -8.0, -23.5, 0.3, 0.04, 2.2).box(x, -7.1, -23.5, 0.3, 0.04, 2.2); for (const z of [-25.6, -23.5, -21.4]) M.ink(0x2a2018, SURF.wood, 0.12).box(x, -7.8, z, 0.3, 1.2, 0.06); Z.box(x, -23.5, 0.34, 2.25, 0, -10, -6.6);
       for (let i = 0; i < 3; i++) M.ink(0x3a3026, SURF.wood, 0.15).box(x - sx * 0.1, -7.2, -24.9 + i * 0.5 + (sx > 0 ? 1.4 : 0), 0.025, 0.85, 0.025, 0, 0.9); }
   }
-  // ---- the forge: a ring in its floor, a slot of fire down each of its eight walls, four great braziers
+  // ---- the cold forge: a ring in its floor, eight ribs going up the flue with a ledge of stone at every ten metres, and in the four
+  // slant walls the places of its keepers. What glows here is `flueLight`'s
   {
-    const c = cell('forge'), y = F.y, P = c.pts; room('forge');
-    M.ink(0x3a2c24, SURF.slab, 0.06).drum(F.x, y, F.z, 16.9, 16.9, 0.03, 56, true); M.ink(stone(c, 0.95), SURF.slab, 0.06).drum(F.x, y + 0.005, F.z, 16.3, 16.3, 0.03, 56, true);
+    const c = cell('forge'), y = F.y, P = c.pts, W = out.day = glowMesher(3934); room('forge');
+    M.ink(0x2c2d30, SURF.slab, 0.06).drum(F.x, y, F.z, 16.9, 16.9, 0.03, 56, true); M.ink(stone(c, 0.95), SURF.slab, 0.06).drum(F.x, y + 0.005, F.z, 16.3, 16.3, 0.03, 56, true);
     for (let i = 0; i < P.length; i++) {
-      const p = P[i], q = P[(i + 1) % P.length], mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2, dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz), ux = dx / l, uz = dz / l;
-      const axis = Math.abs(ux) > 0.99 || Math.abs(uz) > 0.99;   /* the four square walls have a door or will; the slots stand either side of the middle there, and in it on the slant ones */
-      for (const t of axis ? [-4.6, 4.6] : [0]) { const sx = mx + ux * t, sz = mz + uz * t; band(sx - ux * 0.22, sz - uz * 0.22, sx + ux * 0.22, sz + uz * 0.22, y + 0.4, 9.5, [F.x, F.z], SURF.script); }
-      band(p[0], p[1], q[0], q[1], y + 10.6, 0.7, [F.x, F.z]);
-      /* a great brazier in each slant corner, well outside where the fight goes */
-      if (!axis) { const bx = F.x + (mx - F.x) * 0.955, bz = F.z + (mz - F.z) * 0.955; brazier(bx, y, bz, 1.5); }
+      const p = P[i], q = P[(i + 1) % P.length], mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2, l = Math.hypot(q[0] - p[0], q[1] - p[1]), yaw = Math.atan2(-(q[1] - p[1]), q[0] - p[0]);
+      const r = Math.hypot(p[0] - F.x, p[1] - F.z), ux = (p[0] - F.x) / r, uz = (p[1] - F.z) / r, rx = p[0] - ux * 0.35, rz = p[1] - uz * 0.35;
+      /* a rib in each corner, from the floor to the head of the flue */
+      M.ink(stone(c, 0.8), SURF.slab, 0.08).drum(rx, y, rz, 1.0, 0.86, 1.1, 8, true); M.ink(stone(c, 0.95), SURF.stone, 0.08).drum(rx, y + 1.1, rz, 0.66, 0.6, F.top - y - 1.1, 8, false); Z.circle(rx, rz, 0.92, y - 1, y + 1.1); Z.circle(rx, rz, 0.66, y - 1, F.top);
+      /* the ledges between them, drawn in as the flue goes up */
+      for (const [h, d] of [[9.6, 0.42], [18.4, 0.6], [26.6, 0.9]]) { const k = 1 - d / F.ap; M.ink(stone(c, 0.85), SURF.slab, 0.08).box(F.x + (mx - F.x) * k, y + h, F.z + (mz - F.z) * k, l / 2, 0.34, d, yaw, 0.85); }
     }
-    /* the hood over the hearth's place, hung on four chains, and its flue going up into the roof: nothing of it comes within reach */
-    M.ink(0x5a463c, SURF.slab, 0.06).drum(F.x, y + 8.2, F.z, 5.2, 2.2, 2.4, 8, false).drum(F.x, y + 10.6, F.z, 2.2, 2.0, 2.4, 8, false);
-    M.ink(0xff7a20, SURF.ember, 0).drum(F.x, y + 8.22, F.z, 2.6, 2.6, 0.02, 8, true);
-    for (let i = 0; i < 4; i++) { const a = (i + 0.5) / 4 * TAU; chain(F.x + Math.cos(a) * 5, F.z + Math.sin(a) * 5, y + 13, y + 8.3); }
-    /* two quench troughs against the west wall and an anvil stone against the east, each hard by the wall */
-    for (const z of [F.z - 4.6, F.z + 4.6]) { M.ink(0x2c2624, SURF.slab, 0.1).box(F.x - F.ap + 0.75, y + 0.4, z, 0.6, 0.4, 1.5, 0, 0.85); M.ink(0x0c1a1c, SURF.plain, 0).box(F.x - F.ap + 0.75, y + 0.78, z, 0.45, 0.03, 1.35); Z.box(F.x - F.ap + 0.75, z, 0.62, 1.52, 0, y - 1, y + 0.82); }
-    M.ink(0x242022, SURF.slab, 0.1).box(F.x + F.ap - 0.9, y + 0.45, F.z, 0.7, 0.45, 1.0, 0, 0.85).box(F.x + F.ap - 0.9, y + 1.0, F.z, 0.5, 0.12, 1.25, 0, 0.9); Z.box(F.x + F.ap - 0.9, F.z, 0.72, 1.27, 0, y - 1, y + 1.14);
+    /* the head of the flue: day, a long way up, between bars */
+    W.glow(0.7).box(F.x, F.top - 0.1, F.z, 4.7, 0.05, 4.7);
+    for (let i = -4; i <= 4; i++) M.ink(0x121214, SURF.plain, 0).box(F.x + i * 1.15, F.top - 0.28, F.z, 0.1, 0.12, 4.9).box(F.x, F.top - 0.42, F.z + i * 1.15, 4.9, 0.1, 0.08);
+    for (const s of [-1, 1]) M.ink(stone(c, 0.8), SURF.slab, 0.06).box(F.x + s * 5.1, F.top - 0.4, F.z, 0.45, 0.4, 5.5).box(F.x, F.top - 0.4, F.z + s * 5.1, 5.5, 0.4, 0.45);
+    /* where the hood hung: four chains, and nothing on them */
+    for (let i = 0; i < 4; i++) { const a = (i + 0.5) / 4 * TAU; chain(F.x + Math.cos(a) * 14.6, F.z + Math.sin(a) * 14.6, F.top, y + [11.5, 14, 10.4, 16.8][i]); }
+    /* two quench troughs against the west wall, dry, and an anvil stone against the east, each hard by the wall */
+    for (const z of [F.z - 4.6, F.z + 4.6]) { M.ink(0x2c2c2e, SURF.slab, 0.1).box(F.x - F.ap + 0.75, y + 0.4, z, 0.6, 0.4, 1.5, 0, 0.85); M.ink(0x0a0b0c, SURF.plain, 0).box(F.x - F.ap + 0.75, y + 0.79, z, 0.45, 0.03, 1.35); Z.box(F.x - F.ap + 0.75, z, 0.62, 1.52, 0, y - 1, y + 0.82); }
+    M.ink(0x242426, SURF.slab, 0.1).box(F.x + F.ap - 0.9, y + 0.45, F.z, 0.7, 0.45, 1.0, 0, 0.85).box(F.x + F.ap - 0.9, y + 1.0, F.z, 0.5, 0.12, 1.25, 0, 0.9); Z.box(F.x + F.ap - 0.9, F.z, 0.72, 1.27, 0, y - 1, y + 1.14);
+    /* the four keepers' places: a step and a block in each slant wall, its writing over it. On three of them lies what is left of one, a
+       suit of plate that came apart where it stood, and its hammer; the fourth is empty, and he is out on the floor */
+    for (const K of KEEPERS) {
+      const { x, z, yaw } = K; M.at(x, y, z, yaw);
+      M.ink(stone(c, 0.8), SURF.slab, 0.08).box(0, 0.14, 0, 1.5, 0.14, 1.15, 0, 0.9).ink(stone(c, 1.0), SURF.stone, 0.08).box(0, 0.5, 0.2, 1.05, 0.24, 0.8, 0, 0.92);
+      M.ink(0x1d1e21, SURF.plain, 0).box(0, 2.9, 1.12, 1.25, 2.1, 0.05); M.ink(stone(c, 1.05), SURF.slab, 0.08).box(-1.42, 2.9, 1.0, 0.17, 2.2, 0.2).box(1.42, 2.9, 1.0, 0.17, 2.2, 0.2).box(0, 5.2, 1.0, 1.62, 0.2, 0.24);
+      Z.box(x, z, 1.5, 1.15, yaw, y - 1, y + 0.28); Z.floor(x, z, 1.5, 1.15, yaw, y + 0.28); { const s = Math.sin(yaw), k = Math.cos(yaw); Z.box(x + s * 0.2, z + k * 0.2, 1.05, 0.8, yaw, y - 1, y + 0.74); Z.floor(x + s * 0.2, z + k * 0.2, 1.05, 0.8, yaw, y + 0.74); }
+      if (K.fell) {
+        const steel = [0x34373c, 0x2c2f33, 0x3a3d42][K.i % 3], bronze = 0x5a4a30, t = K.i * 1.7;
+        M.ink(steel, SURF.plain, 0.1).drum(-0.25, 0.74, 0.1, 0.42, 0.3, 0.42, 9, true).drum(0.42, 0.74, 0.42, 0.21, 0.17, 0.3, 8, true).log(0.5, 0.86, -0.25, 0.12, 0.3, 7, t).log(-0.62, 0.84, 0.45, 0.1, 0.28, 7, t + 1.1).log(0.05, 0.84, -0.38, 0.11, 0.26, 7, t + 2.4);
+        M.ink(bronze, SURF.plain, 0.1).drum(-0.25, 1.14, 0.1, 0.31, 0.33, 0.05, 9, true).drum(0.42, 0.72, 0.42, 0.23, 0.23, 0.05, 8, false);
+        M.ink(steel, SURF.plain, 0.1).log(-0.75, 0.42, -0.75, 0.13, 0.26, 7, t + 0.6).log(0.9, 0.36, -0.8, 0.1, 0.3, 7, 2.2);
+        M.ink(0x2a2018, SURF.wood, 0.1).log(0.1, 0.34, -0.98, 0.045, 0.95, 6, 0.12 + K.i * 0.05); M.ink(steel, SURF.plain, 0.08).drum(1.05, 0.28, -0.98, 0.24, 0.24, 0.34, 8, true);
+      }
+      M.at(0, 0, 0);
+    }
   }
   // ---- the vault: a low dais for what was kept, coffers of stone down each side with their lids off or broken, and the stair out with the day at its head
   {
@@ -465,7 +493,8 @@ const MOODS = {
   shaft: mood([0.5, 0.3, 0.2], 1.15, [0.3, 0.1, 0.03], [0.05, 0.018, 0.006], 0.012, [1.0, 0.45, 0.15], 0.5, 0.6),    // the shaft: lit from below
   wet: mood([0.14, 0.3, 0.3], 0.6, [0.03, 0.08, 0.08], [0.004, 0.02, 0.02], 0.02, [0.3, 0.8, 0.7], 0.25, 0.5),          // the quench: black water
   hot: mood([0.5, 0.36, 0.26], 1.15, [0.2, 0.1, 0.05], [0.03, 0.014, 0.008], 0.007, [1.0, 0.55, 0.25], 0.85, 0.9),      // the last door's room
-  fire: mood([0.6, 0.36, 0.22], 1.4, [0.3, 0.12, 0.04], [0.05, 0.02, 0.008], 0.006, [1.0, 0.5, 0.2], 1.0, 1),           // the forge
+  still: mood([0.4, 0.44, 0.52], 1.3, [0.08, 0.085, 0.1], [0.018, 0.021, 0.027], 0.007, [0.78, 0.86, 1.0], 0.75, 0.85),   // the cold forge: the day from its flue
+  wind: mood([0.54, 0.58, 0.64], 2.0, [0.14, 0.15, 0.165], [0.034, 0.038, 0.044], 0.005, [0.86, 0.92, 1.0], 1.1, 1),      // and with its writing lit, from when he takes up his hammer
   vault: mood([0.56, 0.5, 0.36], 1.4, [0.2, 0.16, 0.08], [0.03, 0.027, 0.018], 0.005, [1.0, 0.85, 0.5], 0.9, 1),        // the vault: gold
 };
 
@@ -473,17 +502,18 @@ const MOODS = {
 const SHUT = [];
 function shutters(group) {
   const Z = Zones.gate2;
-  const slab = (name, x, z, hx, hz, y, h, on, glow) => {
-    const M = new Mesher(9100 + SHUT.length); M.at(0, 0, 0);
+  const slab = (name, x, z, hx, hz, y, h, on, glow) => {   /* `glow`: its writing in the amber of the place; 'wind', in the Warden's white (Session 3934) */
+    const M = new Mesher(9100 + SHUT.length); let lit = null; M.at(0, 0, 0);
     M.ink(0x3a3836, SURF.slab, 0.08).box(x, y + h / 2, z, hx, h / 2, hz, 0, 0.8);
-    if (glow) { const along = hx > hz; M.ink(0xffa040, SURF.script, 0); for (const s of [-1, 1]) { if (along) M.quad([x - hx * 0.7, y + 0.5, z + s * (hz + 0.02)], [x + hx * 0.7, y + 0.5, z + s * (hz + 0.02)], [x + hx * 0.7, y + h - 0.5, z + s * (hz + 0.02)], [x - hx * 0.7, y + h - 0.5, z + s * (hz + 0.02)]); else M.quad([x + s * (hx + 0.02), y + 0.5, z - hz * 0.7], [x + s * (hx + 0.02), y + 0.5, z + hz * 0.7], [x + s * (hx + 0.02), y + h - 0.5, z + hz * 0.7], [x + s * (hx + 0.02), y + h - 0.5, z - hz * 0.7]); } }
+    if (glow === 'wind') { const W = glowMesher(3950); W.glow(0.55, true, 0, 0.12); for (const s of [-1, 1]) W.box(x, y + h / 2, z + s * hz, hx * 0.72, h / 2 - 0.5, 0.02); const w = W.mesh('gate2:' + name + '-writing'); w.material = glowMaterial('wind'); w.castShadow = false; lit = w; }
+    else if (glow) { const along = hx > hz; M.ink(0xffa040, SURF.script, 0); for (const s of [-1, 1]) { if (along) M.quad([x - hx * 0.7, y + 0.5, z + s * (hz + 0.02)], [x + hx * 0.7, y + 0.5, z + s * (hz + 0.02)], [x + hx * 0.7, y + h - 0.5, z + s * (hz + 0.02)], [x - hx * 0.7, y + h - 0.5, z + s * (hz + 0.02)]); else M.quad([x + s * (hx + 0.02), y + 0.5, z - hz * 0.7], [x + s * (hx + 0.02), y + 0.5, z + hz * 0.7], [x + s * (hx + 0.02), y + h - 0.5, z + hz * 0.7], [x + s * (hx + 0.02), y + h - 0.5, z - hz * 0.7]); } }
     else { M.ink(0x2a2018, SURF.wood, 0.1).box(x - hx - 0.08, y + 1.3, z, 0.08, 0.11, hz * 0.96, 0, 0.9); }   /* the bar, on the side it is lifted from */
-    const mesh = M.mesh('gate2:' + name); mesh.castShadow = false; mesh.material = mesh.material.clone ? mesh.material : mesh.material; group.add(mesh);
+    const mesh = M.mesh('gate2:' + name); mesh.castShadow = false; if (lit) mesh.add(lit); group.add(mesh);
     SHUT.push({ name, mesh, box: Z.box(x, z, hx, hz, 0, y - 1, y + h), on, x, y, z });
   };
   slab('seal-gargoyle', GATE2.seal.gargoyle.x, GATE2.seal.gargoyle.z, 0.35, 1.5, -3, 3.6, () => !down(GATE2.ids.gargoyle), false);
   slab('seal-guardian', GATE2.seal.guardian.x, GATE2.seal.guardian.z, 1.5, 0.35, -1, 3.6, () => !down(GATE2.ids.guardian), true);
-  slab('seal-boss', GATE2.seal.boss.x, GATE2.seal.boss.z, 1.5, 0.35, -9, 4, () => !down(GATE2.ids.boss), true);
+  slab('seal-boss', GATE2.seal.boss.x, GATE2.seal.boss.z, 1.5, 0.35, -9, 4, () => !down(GATE2.ids.boss), 'wind');
   slab('bar', GATE2.bar.x, GATE2.bar.z, 0.3, 1.5, -3, 3.4, () => !flag(GATE2.flags.bar), false);
   slab('store', GATE2.store.x, GATE2.store.z, 1.2, 0.22, -9, 2.8, () => !S.w.flags[GATE2.store.flag], false);
 }
@@ -565,6 +595,54 @@ function keepInCourt() {
   const phys = f.physics; f.physics = (dt) => { phys(dt); const dx = f.pos.x - C.x, dz = f.pos.z - C.z, l = Math.hypot(dx, dz); if (l > GODS.keep) { f.pos.x = C.x + dx / l * GODS.keep; f.pos.z = C.z + dz / l * GODS.keep; } if (f.pos.y > C.y + C.top - 3) f.pos.y = C.y + C.top - 3; };
 }
 
+// ---- the Warden's room (Session 3934)
+const boss = () => G.foes.find((f) => f.id === GATE2.ids.boss);
+/* DRAFTS, all four: what is cut over each keeper's place. The first three were let go; the last has not been */
+const WALL = [
+  'A name, in the old script, and strokes for the years. Forty, and a line drawn under them.',
+  'A name, and strokes for the years. A hundred and twelve, and a line drawn under them.',
+  'A name, and strokes for the years. You lose count past two hundred. There is a line drawn under them.',
+  'There was a name here. It has been worn away, as a step is, by a hand laid on it. The strokes after it go down the wall to the floor, and there is no line under them.',
+];
+/* what glows in the flue, in the white of the wind (world/glow.js): the writing between the ribs, in four heights with a light each. Asleep,
+   the lowest shows by a thread. As he takes up his hammer they come up one after the other, from the floor; they burn while he fights,
+   dimmer in turn as his health goes, and go out with him from the top down */
+const FLUE = [[1.2, 7.4], [10.6, 6.8], [19.4, 6.2], [27.6, 3.0]];
+function flueLight(group) {
+  const c = CELLS.find((q) => q.id === 'forge'), P = c.pts, mats = FLUE.map(([h, t], n) => {
+    const W = glowMesher(3934 + n); W.at(0, 0, 0);
+    for (let i = 0; i < P.length; i++) {
+      const p = P[i], q = P[(i + 1) % P.length], ux = (q[0] - p[0]), uz = (q[1] - p[1]), l = Math.hypot(ux, uz), yaw = Math.atan2(-uz, ux), square = Math.abs(ux) < 0.01 * l || Math.abs(uz) < 0.01 * l;
+      /* two slots a wall, either side of its door or its keeper; and by the lowest of the slant ones, a line of writing over the keeper's place */
+      for (const t0 of [0.17, 0.83]) W.glow(1, true, 0, 0.16).box(p[0] + ux * t0, F.y + h + t / 2, p[1] + uz * t0, 0.24, t / 2, 0.05, yaw);
+      /* and a line of it round the flue under each ledge, the head of that height */
+      if (n < 3) { const k = 1 - 2 * [0.42, 0.6, 0.9][n] / F.ap; W.glow(0.7, true, 0, 0.1).box(F.x + ((p[0] + q[0]) / 2 - F.x) * k, F.y + [9.6, 18.4, 26.6][n], F.z + ((p[1] + q[1]) / 2 - F.z) * k, l / 2 * k, 0.24, 0.03, yaw); }
+      if (!n && !square) W.glow(0.8, true, 0, 0.12).box(F.x + ((p[0] + q[0]) / 2 - F.x) * 0.985, F.y + 5.9, F.z + ((p[1] + q[1]) / 2 - F.z) * 0.985, 1.3, 0.26, 0.05, yaw);
+    }
+    const mat = glowMaterial('wind', 'gate2:flue' + n), m = W.mesh('gate2:flue' + n); m.material = mat; m.castShadow = false; group.add(m);
+    const col = mat.userData.col, full = col.clone(); return { col, full, k: -1, h: 0 };
+  });
+  let t = 0;
+  const set = (m, k) => { if (Math.abs(k - m.k) < 0.004) return; m.k = k; m.col.copy(m.full).multiplyScalar(k); };
+  mats.forEach((m, i) => set(m, i ? 0 : 0.1));
+  return (dt) => {
+    const f = boss(), up = !!f && !f.dead && f.ai === 'fight'; t = up ? t + dt : 0;
+    mats.forEach((m, i) => { const want = up ? (t > 0.25 + i * 0.42 ? 0.95 - 0.5 * Math.max(0, Math.min(1, (i + 1) - 4 * f.hp / f.hpMax)) : m.k) : i ? 0 : 0.1; set(m, m.k + (want - m.k) * Math.min(1, dt * (up ? 5 : 2.2 - (3 - i) * 0.4))); });
+    return up;
+  };
+}
+/* he does not leave the room he keeps: he is held inside its walls, and one who stands out of it for three seconds has him go back to his place and
+   be whole, so that he cannot be shot at from the passage */
+export const inForge = (x, z, m = 0) => { const dx = Math.abs(x - F.x), dz = Math.abs(z - F.z), a = F.ap - m; return dx <= a && dz <= a && (dx + dz) * Math.SQRT1_2 <= a; };
+function keepInForge() {
+  const f = boss(); if (!f || f.kept) return; f.kept = true; let out = 0;
+  const phys = f.physics.bind(f); f.physics = (dt) => {
+    phys(dt); const r = f.radius + 0.1, a = F.ap - r; let dx = Math.max(-a, Math.min(a, f.pos.x - F.x)), dz = Math.max(-a, Math.min(a, f.pos.z - F.z)); const over = (Math.abs(dx) + Math.abs(dz)) * Math.SQRT1_2 - a;
+    if (over > 0) { dx -= Math.sign(dx) * over * Math.SQRT1_2; dz -= Math.sign(dz) * over * Math.SQRT1_2; } f.pos.x = F.x + dx; f.pos.z = F.z + dz;
+    const tg = f.ai === 'fight' && !f.act ? targetOf(f) : null; if (tg && !inForge(tg.pos.x, tg.pos.z, -0.6)) { out += dt; if (out > 3) { out = 0; f.ai = 'return'; f.release(); if (G.boss === f) G.boss = null; } } else if (f.ai !== 'fight' || tg) out = 0;
+  };
+}
+
 /* where its doors come out, in the Deepwood: set by the outside when it is built (world/gate2ruin.js) */
 export const OUTSIDE = { door: { x: 0, z: 0, yaw: Math.PI, name: 'The Greenmeadow' }, back: { x: 0, z: 0, yaw: 0, name: 'The Greenmeadow' } };
 
@@ -575,7 +653,7 @@ export function* buildGate2(scene) {
   const M = new Mesher(3437), out = { fires: [], spots: [], chests: CHESTS };
   M.at(0, 0, 0); draw(M, out); yield;
   const mesh = M.mesh('gate2'); mesh.castShadow = false;
-  const g = new THREE.Group(); g.name = 'gate2'; g.add(mesh); g.visible = false; scene.add(g);
+  const g = new THREE.Group(); g.name = 'gate2'; g.add(mesh); { const day = out.day.mesh('gate2:flue-day'); day.material = glowMaterial('wind'); day.castShadow = false; g.add(day); delete out.day; } g.visible = false; scene.add(g);
   yield; shutters(g); courtOfGods(g); yield;
   /* the barred door, from its two sides: lifted from the west, and from the landing only tried */
   out.spots.push({ id: 'gate2-bar', zone: 'gate2', x: GATE2.bar.x - 1.3, z: GATE2.bar.z, r: 1.6, label: 'Lift the bar', when: () => !flag(GATE2.flags.bar), act: () => { setFlag(GATE2.flags.bar); syncGate2(true); G.emit('save'); } });
@@ -586,8 +664,8 @@ export function* buildGate2(scene) {
   /* the quench's water: a dark sheet over the flooded stretch, drawn after the stone */
   { const [x0, x1] = QUENCH.x, geo = new THREE.PlaneGeometry(x1 - x0, 4); geo.rotateX(-Math.PI / 2);
     const w = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x06171a, transparent: true, opacity: 0.8, depthWrite: false })); w.position.set((x0 + x1) / 2, QUENCH.top, -12); w.name = 'gate2:water'; w.renderOrder = 2; g.add(w); }
-  /* the fire elemental's floor (actors/ember.js, `YARD`): its middle, and half its width */
-  YARD[GATE2.ids.boss] = { x: F.x, z: F.z, half: F.ap };
+  const flue = flueLight(g);
+  for (const K of KEEPERS) out.spots.push({ id: 'gate2-keeper:' + K.i, zone: 'gate2', x: K.x - Math.sin(K.yaw) * 1.5, z: K.z - Math.cos(K.yaw) * 1.5, r: 1.7, label: 'Read the wall', when: () => { const f = boss(); return !f || f.dead || f.ai === 'idle'; }, act: () => G.emit('note', WALL[K.i]) });
   /* it is all under rock, for the ear (world/under.js): a burial chamber's sound, the size of its largest room */
   under({ id: 'gate2', zone: 'gate2', kind: 'chamber', size: 38, box: [-110, 30, -70, 50], at: () => ({ k: 1 }) });
   for (const f of out.fires) G.fx.fires.push(f);
@@ -599,13 +677,13 @@ export function* buildGate2(scene) {
   G.floors.gate2 = [[CELLS.map((c) => c.pts)]];   /* its rooms, for the small map (ui/hud.js) */
   const room = { group: g, light: out.light, wake: GATE2.wake, name: GATE2.name, fill: 1, mood: null,
     tick(p, dt) {
-      const c = cellAt(p.pos.x, p.pos.z), m = MOODS[(c && c.mood) || 'warm'], Lt = this.light, k = this.mood ? Math.min(1, dt * 2.2) : 1; this.mood = m;
+      const up = flue(dt), c = cellAt(p.pos.x, p.pos.z), m = MOODS[c && c.mood === 'still' && up ? 'wind' : (c && c.mood) || 'warm'], Lt = this.light, k = this.mood ? Math.min(1, dt * 2.2) : 1; this.mood = m;
       for (const n of ['amb', 'gnd', 'fog', 'key']) for (let i = 0; i < 3; i++) Lt[n][i] += (m[n][i] - Lt[n][i]) * k;
       for (const n of ['ambI', 'keyI', 'fogD']) Lt[n] += (m[n] - Lt[n]) * k;
       this.fill += (m.fill - this.fill) * k;
     } };
   (G.rooms || (G.rooms = {})).gate2 = room;
-  G.on('foes', () => { syncGate2(false); keepInCourt(); }); G.on('death', () => syncGate2(true));
+  G.on('foes', () => { syncGate2(false); keepInCourt(); keepInForge(); }); G.on('death', () => syncGate2(true));
   syncGate2(false);
   return out;
 }

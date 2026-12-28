@@ -22,6 +22,7 @@ import { paddock } from './paddock.js';   /* a paddock and its horses in the sou
 import { rideCourse } from './ridecourse.js';   /* a rail and a log to jump on the road's verge (Session 3517), on a line of its own */
 import { standingStones } from './circle.js';   /* the Standing Stones, deep in the close wood (Session 3483), on a line of its own */
 import { thorngate } from './thorngate.js';   /* Thorngate, the walled post where the road goes into the old wood (Session 3482), on a line of its own */
+import { limeKiln } from './kiln.js';
 import { lesserGate } from './gate2ruin.js';   /* the lesser gate in the Greenmeadow (Session 3437), on a line of its own */
 import { hearthwick } from './hearthwick.js';   /* Hearthwick, the town (Session 3480), on a line of its own */
 import { wickStable } from './wickstable.js';   /* the horses in Hearthwick's stable (Session 3503), on a line of its own */
@@ -604,6 +605,7 @@ mapMark('deepwood', 'To the vale', 1004, PLACES.pass.z, 'way', { yaw: -Math.PI /
 greywatch(DEEPWOOD);   /* Greywatch, the fort: its level ground, ring wall and tower, its path and its outlaws (world/greywatch.js; Session 3481) */
 standingStones(DEEPWOOD);   /* the Standing Stones: the ring, its clear ground, its chest and its name (world/circle.js; Session 3483) */
 thorngate(DEEPWOOD);   /* Thorngate: the land under it, the post, its path and the wood about it (world/thorngate.js; Session 3482) */
+limeKiln(DEEPWOOD);   /* the old lime kiln in the farmland west of the road, burning, and the fire elemental on its black ground (world/kiln.js; Session 3934) */
 lesserGate(DEEPWOOD);   /* the lesser gate: its ruin in the Greenmeadow, the path to it, and the rooms within (world/gate2ruin.js, world/gate2.js; Session 3437) */
 hearthwick(DEEPWOOD);   /* Hearthwick: the town, the ground under it, its fields and copses (world/hearthwick.js; Session 3480) */
 townMusic(DEEPWOOD);   /* in the town the music is the town's own, by the hour and by whether you are in its inn (game/townmusic.js; Session 3523) */

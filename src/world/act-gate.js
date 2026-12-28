@@ -187,7 +187,7 @@ function kneeling(rows) {
 /* The new order brings you to each of the great fights younger than the old one did, so in the act each is made to your measure: the
    same count of blows to bring it down and the same share of your health in each of its own, as when it was last found fair (Session
    3799; the entry has the figures). Of its health, and of its strength */
-const EASE = { 'faolchu:0': [0.76, 0.76], 'leviathan:0': [0.52, 0.7], 'embers:giant': [0.7, 0.58], 'gate2:ember': [0.7, 0.56] };
+const EASE = { 'faolchu:0': [0.76, 0.76], 'leviathan:0': [0.52, 0.7], 'embers:giant': [0.7, 0.58], 'gate2:warden': [0.7, 0.56] };
 /* (the fire elemental is the first of them met, and beat both who walked the act, five times between them; and the crowds of the Crypt of
    Embers, who get up again, four times: each of those strikes three quarters as hard. Session 3822) */
 const CROWD = /^embers:(ash|stair|wet|drip|dark):/;
