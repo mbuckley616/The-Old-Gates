@@ -147,7 +147,7 @@ export const Sail = {
     if (!this.helm) return; this.at = Math.min(1, this.at + dt * 3); this.ship.deck.world(HELM[0], HELM[1], HELM[2], _a); p.pos.lerp(_a, this.at >= 1 ? 1 : 1 - Math.exp(-12 * dt)); p.yaw += angDelta(p.yaw, this.yaw) * (1 - Math.exp(-12 * dt)); p.vel.set(0, 0, 0); p.grounded = true; p.airT = 0;
   },
   take() {
-    const p = G.player; if (this.helm || !this.on) return; this.helm = true; this.at = 0; this.held = 0; p.mode = 'ride'; p.act = null; p.block = false; p.armed = false; p.keepOut = false; p.target = null; p.sneak = false; p.vel.set(0, 0, 0); p.pose = hands; Input.clear('jump'); Input.clear('attack');
+    const p = G.player; if (this.helm || !this.on) return; this.helm = true; this.at = 0; this.held = 0; p.wet = 0; p.mode = 'ride'; p.act = null; p.block = false; p.armed = false; p.keepOut = false; p.target = null; p.sneak = false; p.vel.set(0, 0, 0); p.pose = hands; Input.clear('jump'); Input.clear('attack');
     p.riding = { ship: true, k: 0, far: -1.1, lift: 0, yaw: 0, follow: 0, pace: '', walk: null, clear() {} }; say('ship_wheel', p.pos, 0.7);
   },
   letGo() { const p = G.player; this.helm = false; if (p.pose === hands) p.pose = null; if (p.mode === 'ride') { p.mode = 'move'; p.vel.set(0, 0, 0); p.grounded = true; p.airT = 0; } },

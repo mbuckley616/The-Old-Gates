@@ -547,7 +547,7 @@ export const Schools = {
   /* water thrown from under the edge: to the outside of a turn, and behind */
   rooster(p, n, k) {
     if (G.noDraw || !G.fx) return; const q = p.skate || {}, sp = Math.hypot(p.vel.x, p.vel.z) || 1, ux = p.vel.x / sp, uz = p.vel.z / sp, e = q.edge || 0, y = p.pos.y;
-    for (let i = 0; i < n; i++) { const r = Math.random, side = Math.abs(e) > 0.12 ? Math.sign(e) * (0.5 + r()) : (r() - 0.5) * 1.6, out = (2 + 3.5 * Math.abs(e)) * side * k, bx = p.pos.x - ux * (0.2 + r() * 0.5) + uz * side * -0.2, bz = p.pos.z - uz * (0.2 + r() * 0.5) + ux * side * 0.2; G.fx.soft.emit(bx, y + 0.05, bz, ux * sp * 0.35 - uz * out, (1.2 + r() * 2.6) * k, uz * sp * 0.35 + ux * out, 0.45 + r() * 0.4, 0.1 + r() * 0.17, 0.9, 0.95, 0.98, 0.55, 9, 0.6, 0.35); }
+    for (let i = 0; i < n; i++) { const r = Math.random, side = Math.abs(e) > 0.12 ? Math.sign(e) * (0.5 + r()) : (r() - 0.5) * 1.6, out = (2 + 3.5 * Math.abs(e)) * side * k, bx = p.pos.x - ux * (0.2 + r() * 0.5) + uz * side * -0.2, bz = p.pos.z - uz * (0.2 + r() * 0.5) + ux * side * 0.2; G.fx.soft.emit(bx, y + 0.05, bz, ux * sp * 0.35 - uz * out, (0.9 + r() * r() * 4.2) * k, uz * sp * 0.35 + ux * out, 0.35 + r() * 0.45, 0.018 + r() * r() * 0.06, 1.35, 1.42, 1.46, 0.95, 9, 0.7, 0.03); }
   },
   skate(p, dt, wx, wz, has, sprint) {
     if (this.rough(p) && p.grounded && p.pos.y <= Swell.at(p.pos.x, p.pos.z) + 0.12) { p.skate.has = has; this.surf(p, dt, wx, wz, has, sprint); return; }
@@ -576,7 +576,7 @@ export const Schools = {
     if (p.grounded && sp > 0.8) { G.sound?.hold('skate', clamp(sp / 9, 0.12, 1) * (on ? 1 : 0.7), clamp(sp / 20, 0, 1)); q.far = (q.far || 0) + sp * dt; if (q.far > (q.next || 2)) { q.far = 0; q.next = (on ? 1.6 : 3) + Math.random() * 3.2; G.sound?.play('ice_crack', { vol: (on ? 0.5 : 0.3) * (0.6 + 0.4 * Math.random()), pitch: 0.7 + 0.6 * Math.random(), at: p.pos }); } }
   },
   ice(p, z, dt) {
-    if (p.skate && this.rough(p)) { const q = p.skate; if (q.flung && p.grounded) { q.flung = false; this.rooster(p, 40, 1.5); say('step_water', p.pos, 0.9); } if (p.grounded && !p.deck) { const v = Math.hypot(p.vel.x, p.vel.z); q.thrown = (q.thrown || 0) + dt * (Math.max(0, v - 11) * 9 + Math.max(0, Math.abs(q.edge || 0) - 0.1) * v * 12); if (q.thrown >= 1) { const n = Math.floor(q.thrown); q.thrown -= n; this.rooster(p, n, 0.55 + v / 40); } } }
+    if (p.skate && this.rough(p)) { const q = p.skate; if (q.flung && p.grounded) { q.flung = false; this.rooster(p, 40, 1.5); say('step_water', p.pos, 0.9); } if (p.grounded && !p.deck) { const v = Math.hypot(p.vel.x, p.vel.z); q.thrown = (q.thrown || 0) + dt * (Math.max(0, v - 11) * 60 + Math.max(0, Math.abs(q.edge || 0) - 0.1) * v * 80); if (q.thrown >= 1) { const n = Math.min(40, Math.floor(q.thrown)); q.thrown %= 1; this.rooster(p, n, 0.55 + v / 40); } } }
     if (p.mode === 'down' || p.mode === 'rest' || p.mode === 'ride' || p.zone !== 'vale' && !z.open) { this.icy(false); return; }
     const on = p.grounded && p.pos.y <= waterTop(z, p.pos.x, p.pos.z) + 0.08, sp = Math.hypot(p.vel.x, p.vel.z), K = UISCE.skate; this.stride(p, sp, dt, on);
     if (p.grounded && (on || sp > 0.6)) { if (!this.free) p.mp = clamp(p.mp - (on ? K.water * (this.rough(p) ? clamp(0.1 + (p.skate ? p.skate.slope || 0 : 0) * UISCE.sea.toll, -0.8, 1.2) : 1) : K.land) * dt, 0, Math.max(p.mp, p.mpMax)); p.mpT = G.t; if (on || !(p.iceDown > 0.35)) Looks.plates(p, on, sp); /* (a sheet lies level: down a steep one it stood up before the eye; Session 3809) */ if (p.mp <= 0) { this.icy(false); G.emit('nomp'); } }
