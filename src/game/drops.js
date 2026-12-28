@@ -147,7 +147,7 @@ function shape(d) {
   const it = ITEMS[d.id], held = shapeOf(it), piece = !held && G.player ? pieceOf(it, G.player.base) : null;
   if (d.id === 'arrow') { const g = new THREE.Group(); for (let i = 0; i < 3; i++) { const a = heldItem('arrow'); a.rotation.set(Math.PI / 2, 0, (i - 1) * 0.16); a.position.x = (i - 1) * 0.05; g.add(a); } return [...fitted(g, 0.8), false]; }
   if (held) { const m = heldItem(held); m.rotation.x = BLADES.includes(held) ? -Math.PI / 2 : held === 'steelshield' ? 0 : Math.PI / 2; m.rotation.z = 0.16; return [...fitted(m, 1.05), false]; }
-  if (it && it.type === 'cloak') { const m = thing(d.id); if (m) return [...fitted(m, 0.6), true]; }   /* a cloak lies as the thing it is (actors/things.js; Session 3640) */
+  if (it && (it.type === 'cloak' || it.treasure)) { const m = thing(d.id); if (m) return [...fitted(m, it.treasure && it.type !== 'cloak' ? 0.42 : 0.6), true]; }   /* a cloak lies as the thing it is (actors/things.js; Session 3640) */
   if (piece) { const m = wornPiece(piece.spec, piece.slot); if (m) return [...fitted(m, 0.55), true]; }
   const kind = BY_ID[d.id] || BY_TYPE[it && it.type] || 'pouch';
   return [small(kind), TALL[kind] || (kind === 'flask' || kind === 'yarrow' || kind === 'herb' ? 0.15 : 0.1), false];

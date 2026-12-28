@@ -71,13 +71,13 @@ export const HUD = {
     this.tutor = el('div', 'tutor', h); this._teach = '';   /* the crypt's one line at a time (game/tutor.js) */
     this.boss = el('div', 'boss', h); this.bossName = el('div', 'boss-name', this.boss); const bb = el('div', 'boss-bar', this.boss); this.bossGhost = el('i', 'ghost', bb); this.bossFill = el('i', 'fill', bb); this.bossG = 1; this.bossMarks = null;
     this.foeBars = []; for (let i = 0; i < 8; i++) { const b = el('div', 'foebar', h); this.foeBars.push({ b, f: el('i', '', b), p: el('u', '', b), c: null }); }
-    this.ret = el('div', 'reticle', h); this.dot = el('div', 'aimdot', h);
+    this.ret = el('div', 'reticle', h, '<i class="l"></i><i class="r"></i>'); this.retL = this.ret.children[0]; this.retR = this.ret.children[1]; this.retAt = { x: 0, y: 0, k: 0, on: null, part: null }; this.dot = el('div', 'aimdot', h);
     /* the sign for sneaking (his A of 15 Dec 2026): an eye at the foot of the crosshair, shown while you are crouched.
        Shut while nothing knows of you, half open while something is looking for you, open when you are seen */
     this.eye = el('div', 'eye', h, '<svg viewBox="0 0 34 20"><g class="e0"><path d="M3 8 Q17 17 31 8"/><path d="M9 13.2 L7.6 16 M17 14.6 L17 17.6 M25 13.2 L26.4 16"/></g>'
       + '<g class="e1"><path d="M2 10 Q17 4.5 32 10 Q17 16.5 2 10 Z"/><circle cx="17" cy="10.4" r="2.5"/></g>'
       + '<g class="e2"><path d="M2 10 Q17 -2.5 32 10 Q17 22.5 2 10 Z"/><circle cx="17" cy="10" r="4.2"/></g></svg>');
-    this.hint = el('div', 'hint', h, '<b>W A S D</b> move · <b>Shift</b> run · <b>Space</b> jump · <b>Q</b> roll<br><b>Left mouse</b> strike — hold for a heavy blow · <b>Right mouse</b> guard — tap as a blow lands to turn it<br><b>Tab</b> lock on · <b>R</b> flask · <b>F</b> the old word · <b>E</b> use · <b>I J M K</b> the book · <b>H</b> these lines');
+    this.hint = el('div', 'hint', h, '<b>W A S D</b> move · <b>Shift</b> run · <b>Space</b> jump · <b>Q</b> roll<br><b>Left mouse</b> strike — hold for a heavy blow · <b>Right mouse</b> guard — tap as a blow lands to turn it<br><b>Tab</b> lock on, flick to change · <b>R</b> flask · <b>F</b> the old word · <b>E</b> use · <b>I J M K</b> the book · <b>H</b> these lines');
     // talk
     const t = this.talk = el('div', 'talk', root); const th = el('div', 't-head', t); this.tName = el('div', 't-name', th); this.tTitle = el('div', 't-title', th); this.tTell = el('div', 't-tell', t); this.tText = el('div', 't-text', t); this.tOpts = el('div', 't-opts', t);
     this.intro = el('div', 'intro', root);
@@ -252,7 +252,15 @@ export const HUD = {
     }
     for (; n < this.foeBars.length; n++) set(this.foeBars[n].b, 'opacity', '0');
     const t = p.target;
-    if (t && !t.dead) { t.centre(_v).project(cam); set(this.ret, 'opacity', _v.z < 1 ? '1' : '0'); set(this.ret, 'transform', `translate(${((_v.x * 0.5 + 0.5) * w).toFixed(0)}px,${((-_v.y * 0.5 + 0.5) * hgt).toFixed(0)}px) translate(-50%,-50%)`); } else set(this.ret, 'opacity', '0');
+    { /* the mark. Moved by a flick it slides over in a moment, and now and then shows on which side there is another (actors/lockon.js; Session 3857) */
+      const R = this.retAt, L = G.lock, part = L ? L.part : null;
+      if (t && !t.dead) {
+        t.centre(_v).project(cam); let x = (_v.x * 0.5 + 0.5) * w, y = (-_v.y * 0.5 + 0.5) * hgt; const ok = _v.z < 1; if ((R.on !== t || R.part !== part) && R.on && R.ok && L && L.moveT < 0.1) { R.k = 1; R.dx = R.x - x; R.dy = R.y - y; }
+        R.on = t; R.part = part; R.ok = ok; R.k = Math.max(0, R.k - dt / 0.16); if (R.k > 0) { const e = R.k * R.k * (3 - 2 * R.k); x += R.dx * e; y += R.dy * e; } R.x = x; R.y = y;
+        set(this.ret, 'opacity', ok ? '1' : '0'); set(this.ret, 'transform', `translate(${x.toFixed(0)}px,${y.toFixed(0)}px) translate(-50%,-50%)`);
+      } else { R.on = null; set(this.ret, 'opacity', '0'); }
+      const k = L && t ? L.k : 0; set(this.retL, 'opacity', (k && L.l ? k * 0.85 : 0).toFixed(2)); set(this.retR, 'opacity', (k && L.r ? k * 0.85 : 0).toFixed(2));
+    }
     const grab = GRAB[S.c && S.c.laid] || GRAB.sword; if (grab !== this.grabbed) this.grab.textContent = this.grabbed = grab;
     this.grab.classList.toggle('on', !G.Input.locked && !G.Input.usedPad && !G.paused && !G.testing && !p.dead);
     if (this.hintT > 0) this.hintT -= dt; this.hint.classList.toggle('on', this.hintT > 0);
@@ -276,17 +284,18 @@ export const HUD = {
     return out;
   },
   drawMini(marks) {
-    const g = this.mctx, n = 168, r = n / 2, p = G.player, R = G.rooms && G.rooms[G.zone], span = R && R.plan ? 44 : 150;
+    const g = this.mctx, n = 168, r = n / 2, p = G.player, R = G.rooms && G.rooms[G.zone], span = R && R.plan ? 44 : G.zone === 'sea' && G.seachart ? 2400 : 150, sea = span === 2400;   /* at sea the chart, by its own rule and at its own scale (ui/seachart-ink.js; Session 3858) */
     const open = !!G.Zones[G.zone].open; this.miniBox.classList.toggle('inside', !open);
     /* (drawn finer where a large screen shows it larger: `--z`, ui/hud.css; Session 3776) */
     const fine = Math.max(1, Math.min(3, Math.ceil(Math.min(innerWidth / 1920, innerHeight / 1000) - 0.1))); if (this.mini.width !== n * fine) this.mini.width = this.mini.height = n * fine; g.setTransform(fine, 0, 0, fine, 0, 0);
     g.clearRect(0, 0, n, n); g.save(); g.beginPath(); g.arc(r, r, r - 2, 0, 7); g.clip();
     const k = n / span, P = (x, z) => [r + (x - p.pos.x) * k, r + (z - p.pos.z) * k];
-    if (open) { const s = this.map.width / Land.SIZE; g.drawImage(this.map, (p.pos.x + Land.HALF - span / 2) * s, (p.pos.z + Land.HALF - span / 2) * s, span * s, span * s, 0, 0, n, n); }
+    if (sea) { g.fillStyle = '#8ca2a4'; g.fillRect(0, 0, n, n); if (G.seachart.ready) { const cv = G.seachart.sheet(false), C = G.seachart.CHART, o = G.Seas.region.origin, s = C.n / C.span; g.drawImage(cv, (p.pos.x + o[0] - C.x + C.span / 2 - span / 2) * s, (p.pos.z + o[1] - C.z + C.span / 2 - span / 2) * s, span * s, span * s, 0, 0, n, n); } const w = G.sail; if (w && w.on && p.deck !== w.ship.deck) { let q = P(w.x, w.z); const d = Math.hypot(q[0] - r, q[1] - r); if (d > r - 9) q = [r + (q[0] - r) / d * (r - 9), r + (q[1] - r) / d * (r - 9)]; g.fillStyle = '#7a1f10'; g.strokeStyle = '#f0e0b8'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(q[0] - 6, q[1] + 1); g.lineTo(q[0] + 6, q[1] + 1); g.lineTo(q[0] + 3, q[1] + 4.6); g.lineTo(q[0] - 3, q[1] + 4.6); g.closePath(); g.moveTo(q[0], q[1]); g.lineTo(q[0], q[1] - 7); g.lineTo(q[0] + 5, q[1] - 1); g.closePath(); g.stroke(); g.fill(); } }
+    else if (open) { const s = this.map.width / Land.SIZE; g.drawImage(this.map, (p.pos.x + Land.HALF - span / 2) * s, (p.pos.z + Land.HALF - span / 2) * s, span * s, span * s, 0, 0, n, n); }
     else if (R && R.plan) { g.fillStyle = '#cdb787'; g.fillRect(0, 0, n, n); g.strokeStyle = '#5a4128'; g.lineWidth = 3; g.fillStyle = '#b39a66'; for (const only of [1, 0]) for (const q of R.plan) { const a = P(q[0], q[1]), b = P(q[2], q[3]); if (only) g.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); else g.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); } }   /* a room's own floors (world/ironhaven-rooms.js; Session 3569) */
     else { g.fillStyle = '#cdb787'; g.fillRect(0, 0, n, n); g.fillStyle = '#b39a66'; const a = P(-13, -262), b = P(13, 0); g.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); g.strokeStyle = '#5a4128'; g.lineWidth = 1.5; g.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); g.strokeStyle = '#b06a1c'; g.beginPath(); g.moveTo(...P(0, -8)); g.lineTo(...P(0, -246)); g.stroke(); g.beginPath(); g.arc(...P(0, -252), 3.3 * k, 0, 7); g.stroke(); }
-    for (const f of G.folk) { if (f.zone !== G.zone) continue; const q = P(f.pos.x, f.pos.z); g.fillStyle = '#2e1c0c'; g.beginPath(); g.arc(q[0], q[1], 2, 0, 7); g.fill(); }
-    for (const f of G.foes) { if (f.dead || f.zone !== G.zone || f.ai !== 'fight') continue; const q = P(f.pos.x, f.pos.z); g.fillStyle = '#8c1d10'; g.beginPath(); g.arc(q[0], q[1], 2.4, 0, 7); g.fill(); }
+    if (!sea) /* (a dot would tell of a place not yet found) */ for (const f of G.folk) { if (f.zone !== G.zone) continue; const q = P(f.pos.x, f.pos.z); g.fillStyle = '#2e1c0c'; g.beginPath(); g.arc(q[0], q[1], 2, 0, 7); g.fill(); }
+    if (!sea) for (const f of G.foes) { if (f.dead || f.zone !== G.zone || f.ai !== 'fight') continue; const q = P(f.pos.x, f.pos.z); g.fillStyle = '#8c1d10'; g.beginPath(); g.arc(q[0], q[1], 2.4, 0, 7); g.fill(); }
     if (G.ally && G.ally.zone === G.zone) { const q = P(G.ally.pos.x, G.ally.pos.z); g.fillStyle = G.ally.dead ? '#5c6a78' : '#6fa8dc'; g.beginPath(); g.arc(q[0], q[1], 2.4, 0, 7); g.fill(); }
     /* what the region's map marks, where it is near: a bridge as its line, anything else as a small dark square */
     if (open) for (const m of mapOf(G.region).marks) {
@@ -296,7 +305,7 @@ export const HUD = {
       else { g.fillRect(q[0] - 2.6, q[1] - 2.6, 5.2, 5.2); g.strokeStyle = '#f0e0b8'; g.lineWidth = 1; g.strokeRect(q[0] - 2.6, q[1] - 2.6, 5.2, 5.2); }
     }
     /* a wayshrine or a bed you have found, where it is near: a small gold square (Session 3518) */
-    if (open && G.rest) for (const m of G.rest.marks(G.region)) { if (Math.abs(m.x - p.pos.x) > span || Math.abs(m.z - p.pos.z) > span) continue; const q = P(m.x, m.z); g.fillStyle = '#e0b040'; g.strokeStyle = '#2e1c0c'; g.lineWidth = 1; g.fillRect(q[0] - 2.6, q[1] - 2.6, 5.2, 5.2); g.strokeRect(q[0] - 2.6, q[1] - 2.6, 5.2, 5.2); }
+    if (open && !sea && G.rest) for (const m of G.rest.marks(G.region)) { if (Math.abs(m.x - p.pos.x) > span || Math.abs(m.z - p.pos.z) > span) continue; const q = P(m.x, m.z); g.fillStyle = '#e0b040'; g.strokeStyle = '#2e1c0c'; g.lineWidth = 1; g.fillRect(q[0] - 2.6, q[1] - 2.6, 5.2, 5.2); g.strokeRect(q[0] - 2.6, q[1] - 2.6, 5.2, 5.2); }
     for (const m of marks) {
       let q = P(m.x, m.z); const dx = q[0] - r, dy = q[1] - r, d = Math.hypot(dx, dy), lim = r - 9; if (d > lim) q = [r + dx / d * lim, r + dy / d * lim];
       g.fillStyle = m.main ? '#b8860b' : '#7a6a4a'; g.strokeStyle = '#2e1c0c'; g.lineWidth = 1; g.beginPath(); g.moveTo(q[0], q[1] - 5); g.lineTo(q[0] + 4, q[1]); g.lineTo(q[0], q[1] + 5); g.lineTo(q[0] - 4, q[1]); g.closePath(); g.fill(); g.stroke();

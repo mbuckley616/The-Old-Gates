@@ -169,8 +169,8 @@ export class Player extends Actor {
     return { x: p.x + dx * M.probe, y: top, z: p.z + dz * M.probe };
   }
   mantle(L, yaw) {
-    this.spend(MANTLE.stam); this.mode = 'mantle'; this.u = 0; this.act = null; this.block = false; this.gliding = false; this.leaping = false; this.yaw = yaw; this.vel.set(0, 0, 0);
-    this.man = { x0: this.pos.x, y0: this.pos.y, z0: this.pos.z, x: L.x, y: L.y, z: L.z };
+    if (!this.grip) this.spend(MANTLE.stam); /* (the Cragsman’s Gloves: game/treasures.js) */ this.mode = 'mantle'; this.u = 0; this.act = null; this.block = false; this.gliding = false; this.leaping = false; this.yaw = yaw; this.vel.set(0, 0, 0);
+    this.man = { x0: this.pos.x, y0: this.pos.y, z0: this.pos.z, x: L.x, y: L.y, z: L.z, secs: this.grip || 0 };
     say('jump', this.pos, 0.6); G.emit('mantled');
   }
   /* the great jump's button (LEAP). True in the frame a press is taken or a leap made, so that nothing else is begun in it */
@@ -327,7 +327,7 @@ export class Player extends Actor {
     const I = Input, ctl = G.control && !this.dead && !G.paused && !this.rapt /* held by an old stone's moment (fx/awaken.js; Session 3826): the view stays the hand's */, mv = this.mv, has = ctl && I.move(mv), h = this.hand;
     const cy = G.cam.yaw, sn = Math.sin(cy), cs = Math.cos(cy);
     const wx = has ? -sn * mv[1] + cs * mv[0] : 0, wz = has ? -cs * mv[1] - sn * mv[0] : 0, wantYaw = has ? Math.atan2(-wx, -wz) : this.yaw;
-    if (this.target && (this.target.dead || this.target.zone !== this.zone || this.dist(this.target) > (this.target.farLock || 34) /* (`farLock`: what goes off down a hall and comes back is not let go of; actors/leviathan.js) */)) { const o = this.target.dead ? this.pickTarget() : null; this.target = o; }
+    if (this.target && (this.target.dead || this.target.zone !== this.zone || this.dist(this.target) > (this.target.farLock || 34) /* (`farLock`: what goes off down a hall and comes back is not let go of; actors/leviathan.js) */)) { const o = this.target.dead ? (G.lock ? G.lock.after(this) /* whoever is in the fight and in sight (actors/lockon.js; Session 3857) */ : this.pickTarget()) : null; this.target = o; }
     const tgt = this.target;
     if (ctl && I.pressed('lock')) { this.target = tgt ? null : this.pickTarget(); if (this.target) { this.armed = true; this.combatT = G.t; say('ui_tick'); } }
     if (ctl && I.pressed('walk')) this.walk = !this.walk;
@@ -370,7 +370,7 @@ export class Player extends Actor {
     /* a charge is lost with the footing, to a blow, or to another move begun (LEAP) */
     if (this.charge >= 0 && (this.mode !== 'move' || !ctl || this.coyote <= 0 || this.wet > SWIM.deep /* (begun in the shallows and gathered through a wave that washes over the rock: it was dropped at 0.6, its magicka gone; Session 3860) */)) this.charge = -1;
     /* in the air and pressed toward a ledge within reach: its edge is taken (MANTLE) */
-    if (this.mode === 'move' && ctl && has && !this.grounded && !this.gliding && this.vel.y > -MANTLE.fast && this.stam >= MANTLE.stam && this.wet < 0.1) { const L = this.ledge(wantYaw); if (L) this.mantle(L, wantYaw); }
+    if (this.mode === 'move' && ctl && has && !this.grounded && !this.gliding && this.vel.y > -MANTLE.fast && (this.grip || this.stam >= MANTLE.stam) && this.wet < 0.1) { const L = this.ledge(wantYaw); if (L) this.mantle(L, wantYaw); }
     /* and out of the water, where a place says so and nowhere else (`landings` of its zone, circles; Session 3761): what lies level with the water is a step of a
        metre and a quarter to one who swims, so the Vault's landing, just awash, was a wall. Swum at, it is climbed out on to */
     if (this.wet > SWIM.deep && this.mode === 'move' && ctl && has && !this.act && !this.block && (Zones[this.zone].landings || []).some((q) => Math.hypot(q.x - this.pos.x, q.z - this.pos.z) < q.r)) { const L = this.ledge(wantYaw, SWIM.out); if (L) this.mantle(L, wantYaw); }
@@ -386,14 +386,14 @@ export class Player extends Actor {
       sprint = ctl && I.down('sprint') && has && !this.block && this.grounded && (this.stam > 1 || !(afloat || this.inCombat()));
       if (sprint) this.sneak = false;
       let sp = (this.sneak ? CROUCH.pace : this.block ? 2.1 : sprint ? 7.3 : this.walk ? 1.9 : 4.9) * this.speedK; if (this.chill > G.t && this.chill < G.t + 9) sp *= 0.55; /* gone over by a water wisp (actors/gate-wisps.js; Session 3680, its test link alone) */ if (this.mire) sp *= this.mire;   /* ground that holds the feet: a nest's strands (world/nests.js; Session 3449) */
-      if (afloat) sp = (this.block ? 1.05 : sprint ? SWIM.fast : SWIM.speed) * this.speedK; else if (this.wet > 0.45) sp *= 0.5;
+      if (afloat) sp = (this.block ? 1.05 : sprint ? SWIM.fast : SWIM.speed) * this.speedK * (this.swims || 1); else if (this.wet > 0.45) sp *= this.swims ? 0.75 : 0.5; /* (`swims`: the Otterskin Boots, game/treasures.js) */
       /* the wind's run (SWIFT): gathered with the feet down, kept through a jump, paid in magicka for as long as it is run on */
       const windy = this.canSwift && ctl && I.down('sprint') && has && !this.block && !this.swiftOut && this.wet < 0.45 && (sprint || (!this.grounded && this.swift > 0 && !this.gliding && !this.leaping)) && (this.swift > 0 || this.mp > SWIFT.start);
       if (windy) { if (this.grounded) this.swift = Math.min(1, this.swift + dt / SWIFT.rise); this.mp = Math.max(0, this.mp - SWIFT.cost * this.swift * dt); if (this.mp <= 0) this.swiftOut = true; sp = lerp(7.3, SWIFT.speed, this.swift) * this.speedK; }
       else this.swift = Math.max(0, this.swift - dt / SWIFT.fall);
       if (G.schools) sp = G.schools.pace(this, sp, sprint, dt);   /* and stone's charge (game/stoneway.js; its test links alone) */
       const sw = this.swift;
-      if (sprint && (afloat || (this.inCombat() && sw < 1))) this.spend((afloat ? SWIM.stam : 9 * (1 - sw)) * dt);
+      if (sprint && ((afloat && !this.swims) || (!afloat && this.inCombat() && sw < 1))) this.spend((afloat ? SWIM.stam : 9 * (1 - sw)) * dt);
       /* running hard is what teaches Athletics: every ten metres of it is one use (game/quests.js) */
       if (sprint) { this.ran = (this.ran || 0) + Math.hypot(this.vel.x, this.vel.z) * dt * (1 - sw); if (this.ran >= 10) { this.ran -= 10; G.emit('ran'); } }
       /* a leap that comes where the great jump is not to be had goes out (STILLS), and is a fall from there, a soft one */
@@ -561,7 +561,7 @@ export class Player extends Actor {
     this.restK = clamp(this.restK + dt / (this.mode === 'rest' && !this.restUp ? REST_BODY.down : -REST_BODY.up), 0, 1);
     /* spent, the air lets go and the whole weight comes back: a long fall kills a glider as it kills anyone (Michael's 2B,
        8 Dec). Letting go to drop and holding again to be caught is how a careful one comes down with magicka in hand. */
-    this.sprinting = sprint; this.sink = this.gliding ? GLIDE.sink : 0;
+    this.sprinting = sprint; this.sink = this.gliding ? GLIDE.sink * (this.soar || 1) : 0; /* (`soar`: the Cloak of the Five Rings, game/treasures.js) */
     /* rising air carries a glider up, and nobody else (his answer of 8 Dec: lift comes from the world; game/lifts.js) */
     this.lift = this.gliding ? liftAt(G.zone, this.pos.x, this.pos.y, this.pos.z) : 0; if (this.lift > 0) liftHold(G.zone, this.pos, this.vel, dt); /* a hall's column holds what it lifts (Session 3490) */
     /* what a bow in the hand is doing: `drawing` while an arrow is on the string (a shield comes up against it), `aiming`
@@ -682,13 +682,13 @@ export class Cam {
   shake(k) { this.trauma = Math.min(1, this.trauma + k); }
   snap(p) { this.init = false; this.yaw = p.yaw; }
   update(dt, p) {
-    const I = Input; this.t += dt;
+    const I = Input; this.t += dt; if (G.lock) G.lock.update(dt, p, this);   /* a flick to the next (actors/lockon.js; Session 3857) */
     if (G.control && !G.paused) {
       /* a glider's mouse is a stick, while it is going anywhere: what it turns the view by is kept as a lean to that side, up to a full one, and the
          view goes no further off the glider's line than that. The body banks by it (Player.update) */
-      let turn = -I.lookX * 0.0024 * I.sens;
+      let turn = -I.lookX * 0.0024 * I.sens - (p.gliding ? 0 : I.padLook[0] * 2.6 * dt); if (G.lock && !p.gliding) turn = G.lock.turn(turn, dt);   /* a flick to the next is not to throw the view past it */
       if (p.gliding && p.onward && I.move(_mv)) { const a = clamp(p.glideAim + turn / GLIDE.aim, -1, 1); turn = (a - p.glideAim) * GLIDE.aim; p.glideAim = a; }
-      this.yaw += turn - I.padLook[0] * 2.6 * dt; this.pitch += (I.lookY * 0.0022 * I.sens + I.padLook[1] * 1.8 * dt) * (I.invertY ? -1 : 1);
+      this.yaw += turn - (p.gliding ? I.padLook[0] * 2.6 * dt : 0); this.pitch += (I.lookY * 0.0022 * I.sens + I.padLook[1] * 1.8 * dt) * (I.invertY ? -1 : 1);
       this.want = clamp(this.want + I.wheel * 0.5, 2.2, 8);
     }
     /* a glider's held turn brings the camera round with it, so the way ahead stays in view */

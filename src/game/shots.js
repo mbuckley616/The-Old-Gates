@@ -41,6 +41,9 @@ function stick(s) {
 /* what a school does where its shot came down (game/schools.js; its test links alone) */
 const fell = (s, o) => { if (s.def.school && G.schools) G.schools.fell(s, o); };
 
+/* an arrow that goes home when it is done (the Swallowtail Bow's, game/treasures.js): true if it is on its way, and so not left here */
+const home = (s) => !!s.def.fetch && s.def.fetch(s);
+
 export const Shots = {
   flying, stuck, FALL,
   // the velocity that carries a shot from `from` to `to` at about `speed`: straight there, lifted by what it will fall
@@ -70,12 +73,13 @@ export const Shots = {
              until the body falls */
           if (how === 'dodge') continue;
           fell(s, o);
-          if (s.def.dart) spent(s); else if (how === 'hit') { if (o.team === 'foe') o.arrows = (o.arrows || 0) + 1; drop(s); if (o.dead) Shots.back(o); } else if (how === 'block' && o.catches && o.catches(s)) { /* it stays in the shield (actors/deadways.js; Session 3643) */ } else { s.p.y = zone.groundAt(s.p.x, s.p.z, s.p.y) + 0.04; s.v.set(s.v.x * 0.01, -1, s.v.z * 0.01); stick(s); }
+          if ((how === 'block' || how === 'parry') && o.returns && o.returns(s)) drop(s); /* the Stillwater Shield (the same) */
+          else if (s.def.dart) spent(s); else if (home(s)) { drop(s); if (o.dead) Shots.back(o); } else if (how === 'hit') { if (o.team === 'foe') o.arrows = (o.arrows || 0) + 1; drop(s); if (o.dead) Shots.back(o); } else if (how === 'block' && o.catches && o.catches(s)) { /* it stays in the shield (actors/deadways.js; Session 3643) */ } else { s.p.y = zone.groundAt(s.p.x, s.p.z, s.p.y) + 0.04; s.v.set(s.v.x * 0.01, -1, s.v.z * 0.01); stick(s); }
           done = true; break;
         }
-        if (!done && zone.blocked(s.p.x, s.p.y, s.p.z, 0.04)) { fell(s, null); if (s.def.burst) burst(s); else if (s.def.dart) spent(s); else stick(s); done = true; }
+        if (!done && zone.blocked(s.p.x, s.p.y, s.p.z, 0.04)) { fell(s, null); if (s.def.burst) burst(s); else if (s.def.dart) spent(s); else if (home(s)) drop(s); else stick(s); done = true; }
       }
-      if (!done) { s.t += dt; if (s.m) { s.m.position.copy(s.p); along(s.m, s.v); if (s.def.school) G.fx?.wake(s.p, s.def.color, 1.2); } else G.fx?.wake(s.p, s.def.color, s.def.burst || s.def.heavy ? 1.7 : 1); if (s.t > LIFE) { drop(s); done = true; } }
+      if (!done) { s.t += dt; if (s.m) { s.m.position.copy(s.p); along(s.m, s.v); if (s.def.school) G.fx?.wake(s.p, s.def.color, 1.2); } else G.fx?.wake(s.p, s.def.color, s.def.burst || s.def.heavy ? 1.7 : 1); if (s.t > LIFE) { home(s); drop(s); done = true; } }
       if (done) flying.splice(i, 1);
     }
     const p = G.player;

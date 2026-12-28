@@ -51,8 +51,10 @@ import { saveJumps } from './savejumps.js';   /* the saves' page and the challen
 import { stoneJumps } from '../world/oldstones-jumps.js';   /* the old stones (Session 3826), on a line of its own */
 import { actJumps } from './actjumps.js';   /* the first act joined, end to end (Session 3700), on a line of its own */
 import { anew } from './act-one.js';
+import { lockJumps } from './lockjumps.js';   /* the lock moved from one to the next (Session 3857), on a line of its own */
 import { gradeJumps } from './grades.js';   /* enemies by grade (Session 3852), on a line of its own */
 import { sitterJumps } from './sitterjumps.js';   /* the four by the old stones (Session 3830), on a line of its own */
+import { treasureJumps } from './treasurejumps.js';   /* the eight treasures (Session 3859) */
 import { shipJumps } from './shipjumps.js';   /* a ship to steer (Session 3698), on a line of its own */
 import { burnedJumps } from './burnedjumps.js';   /* the burned village (Session 3687), on a line of its own */
 import { bookJumps } from './bookjumps.js';   /* the journal's jump-in and market day's (Session 3594), on a line of its own */
@@ -348,7 +350,7 @@ export const JUMPS = {
   'loot-tiers': { name: 'Loot by tier: the least chest', what: 'The plain chest by the crypt door, two steps ahead: the vale’s safest ground, beside its first road, so it holds the least a chest can (a few coins and a flask or two). Open it, then open the jump-in loot-tiers-top for the best chest the game has.', hour: 9,
     say: 'The least a chest holds. The best is the jump-in loot-tiers-top.',
     at: facing(11.5, 556.0, 10.5, 557.5), setup() { upTo('out_of_dark', 10); } },
-  'loot-tiers-top': { name: 'Loot by tier: the best chest', what: 'On top of the rock in the Deepwood’s broad water, which only the great jump or a glide reaches, in the more dangerous second region: the chest two steps ahead holds the most a chest can today (a heavy purse, a piece of steel, the Crown’s or the best hide gear, and supplies). The least is the jump-in loot-tiers.', hour: 9, zone: 'deepwood',
+  'loot-tiers-top': { name: 'Loot by tier: the best chest', what: 'On top of the rock in the Deepwood’s broad water, which only the great jump or a glide reaches, in the more dangerous second region: the chest two steps ahead holds one of the eight treasures, a thing found nowhere else, with a heavy purse and supplies. The least is the jump-in loot-tiers.', hour: 9, zone: 'deepwood',
     say: 'The best a chest holds today. Glide off the rock to leave.',
     at: facing(MERE.rock.x + 0.6, MERE.rock.z - 3.1, MERE.rock.x + 0.6, MERE.rock.z - 1.2), setup() { runner(200); S.c.leap = true; S.c.glide = true; } },
   /* a character as the sheet makes one (`make` is what the sheet would hand to a new game), for the two that are not the sword */
@@ -389,6 +391,8 @@ export const JUMPS = {
   cloaks: { name: 'Ten cloaks in your pack', what: 'On the road by the village in rags with nothing on your back, and ten cloaks in the pack: put each on and look at yourself from behind. They differ in length, in the cut of the hem, in pattern and in how the cloth moves. Three are enchanted and say what they do while warm; three embers are in the pack to feed them. The glide works with or without one.', hour: 10.5,
     say: 'Ten cloaks are in your pack, and none is on. Put each on and look.',
     at: GEAR_AT, bare: true, setup() { blooded(); S.c.glide = true; for (const id of CLOAK_IDS) give(id, 1, true); give('ember', 3, true); } },
+
+  ...treasureJumps({ blooded, at: GEAR_AT }),   /* the eight treasures, laid out (Session 3859): written in game/treasurejumps.js */
 
   torch: { name: 'The nave by torchlight', what: 'Inside the North Door with Bram’s sword in one hand and a torch in the other. The torch lights what is near and guards nothing: the guard is the sword’s. Barnaby sells them.', zone: 'gate',
     say: 'The torch is in your off hand, where a shield would be. It gives light, and guards nothing.',
@@ -1270,6 +1274,7 @@ export const JUMPS = {
   ...bookJumps({ after, facing }),
   ...stoneJumps({ runner, setFlag, S }),   /* the old stones, asleep, waking and ready to touch (Session 3826) */
   ...actJumps({ before, facing, arrived, seasoned, wake: WAKING, carry, hand, met, grise: GRISE_AT.road, smallGate: RUIN_AT.path }),   /* the first act joined (Session 3700): written in game/actjumps.js */
+  ...lockJumps({ facing, arrived, carry, hand }),   /* the lock moved (Session 3857): written in game/lockjumps.js */
   ...gradeJumps({ facing, arrived, carry, hand }),   /* enemies by grade (Session 3852): written in game/grades.js */
   ...sitterJumps({ blooded, facing, cornered: CORNERED }),   /* the four by the old stones (Session 3830): written in game/sitterjumps.js */
   ...shipJumps({ seasoned }),   /* a ship to steer (Session 3698): written in game/shipjumps.js */
@@ -1381,7 +1386,7 @@ function quietly(fn) {
 
 export function runJump(id) {
   id = here(id);
-  if (G.Panels && G.Panels.current === 'inventory') G.Panels.close();   /* nor the pack, which `items-all` opens: the journal's own line is in play.js (Session 3622) */
+  if (G.Panels && (G.Panels.current === 'inventory' || G.Panels.current === 'map' /* (the chart's: Session 3858) */)) G.Panels.close();   /* nor the pack, which `items-all` opens: the journal's own line is in play.js (Session 3622) */
   if (isFar(id)) { chaseFade(1, 0.2); whenFar(() => { if (!runJump(id)) chaseFade(0, 0.6); }); return true; }
   const j = JUMPS[id]; if (!j) return false;
   // from here to the next page load this telling keeps rows of its own

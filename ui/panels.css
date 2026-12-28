@@ -498,6 +498,12 @@
 .pn-rest-bed .fl,.pn-key .pn-k-bed .fl{fill:#f3e4bd;stroke:var(--ink)}
 .pn-rest-horse .st,.pn-key .pn-k-horse .st{fill:var(--rubric)}
 .pn-key .pn-k-horse svg{display:block;width:100%;height:100%;overflow:visible}
+.pn-rest-ship .st,.pn-key .pn-k-ship .st{fill:var(--rubric)}.pn-rest-ship .fl,.pn-key .pn-k-ship .fl{fill:#5a2413}
+.pn-key .pn-k-ship svg,.pn-key .pn-k-wind svg{display:block;width:100%;height:100%;overflow:visible}
+.pn-rest-ship b{width:calc(var(--ms)*.046);height:calc(var(--ms)*.046)}
+.pn-key .pn-k-ship{width:1.15em;height:1.15em;margin:0 auto}.pn-key .pn-k-wind{width:.6em;height:1.3em;margin:0 auto}
+.pn-wind{position:absolute;z-index:2;width:calc(var(--ms)*.05);height:calc(var(--ms)*.13);transform:translate(-50%,-50%)}.pn-wind svg{width:100%;height:100%;overflow:visible}.pn-wind path,.pn-key .pn-k-wind path{fill:#2f5f78;stroke:#f3e4bd;stroke-width:1;paint-order:stroke}
+.pn-key .pn-k-told{width:.8em;height:.8em;margin:0 auto;border:1.5px dotted var(--ink-soft);border-radius:50%}
 .pn-key .pn-k-shrine,.pn-key .pn-k-bed,.pn-key .pn-k-horse{width:1.05em;height:1.15em;margin:0 auto}
 
 /* ───────── a rented room: its rent and its chest (ui/lodging.js; Session 3599) ───────── */

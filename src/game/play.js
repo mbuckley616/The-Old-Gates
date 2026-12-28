@@ -31,7 +31,7 @@ import { Shelter } from '../world/shelter.js';   /* under a roof the rain is hea
 import { galeHeard } from '../world/gatewind.js';   /* the wind in the Old Gate's hall (Session 3490) */
 import { underAt } from '../world/under.js';   /* places under rock, for the ear (Session 3404) */
 import { KINDS, buildChest } from '../world/chests.js';
-import { fillChest, chestKind } from './loot.js';
+import { fillChest, chestKind, holdTreasure, treasureLeft } from './loot.js';
 import { FARMSTEAD } from '../world/farmstead.js';
 import { REDMOUTH } from '../world/redmouth.js';   /* the hamlet's name (Session 3486) */
 import { warMood } from './war.js';
@@ -84,7 +84,7 @@ export { chestKind };
 /* the wind at a region's edge: how hard it blows where the player stands, and the line it is given (a draft: his to word) */
 const WIND = { x: 0, z: 0 }, EDGE_LINE = 'The wind turns you back.'; let edge = 0, edgeSaid = false;
 function addChest(d) {
-  d.tier = tierAt(d.zone, d.x, d.z); if (!d.loot && !d.gold) Object.assign(d, fillChest(d, !!(d.lock || LOCKS[d.id])));   /* one its place wrote no fill for is filled by the rule, from its tier and its `reach` (game/loot.js; Session 3396) */
+  d.tier = tierAt(d.zone, d.x, d.z); Object.assign(d, holdTreasure(d)); /* a treasure of its own (game/loot.js, `TREASURE`; Session 3859) */ if (!d.loot && !d.gold) Object.assign(d, fillChest(d, !!(d.lock || LOCKS[d.id])));   /* one its place wrote no fill for is filled by the rule, from its tier and its `reach` (game/loot.js; Session 3396) */
   const y = (d.y ?? Zones[d.zone].groundAt(d.x, d.z, 1e9)) + (d.up || 0), g = new THREE.Group(), sc = d.small ? 0.66 : 1; g.position.set(d.x, y, d.z); g.rotation.y = d.yaw; g.scale.setScalar(sc);   /* `y`: the floor it stands on, for one with a roof over it (without it a chest goes on the topmost thing there: the palace's stood on its lantern's roof; Session 3732); `up`: it stands on something; `small`: a box, not a chest */
   /* which of the four chests it is (world/chests.js): by the best of what it holds, or as its place says (`kind`) */
   d.kind = d.kind || chestKind(d); const [body, lid] = buildChest(d.kind); g.add(body, lid);
@@ -111,7 +111,7 @@ function buildProps() {
   /* each herb's plant by its kind, and the Deepwood's as its build hands them over (world/herbs.js; Session 3495) */
 }
 function syncProps() {
-  for (const c of chests) { c.open = !!S.w.taken['chest:' + c.def.id]; c.k = c.open ? 1 : 0; c.lid.rotation.x = c.k * 1.9; c.group.visible = c.zone === G.zone; }
+  for (const c of chests) { c.open = !!S.w.taken['chest:' + c.def.id] && !treasureLeft(c.def, S.w.taken); c.k = c.open ? 1 : 0; c.lid.rotation.x = c.k * 1.9; c.group.visible = c.zone === G.zone; }
   for (const h of herbs) { const t = S.w.taken['herb:' + h.def.id]; h.taken = t !== undefined && S.w.day - t < 3; h.mesh.visible = !h.taken && G.zone === h.zone; }
   Drops.sync();
 }
@@ -134,12 +134,12 @@ function pickLock(c) {
     done(opened) { if (opened) { setFlag('picked:' + id); openChest(c); } else G.emit('save'); } });
 }
 function openChest(c) {
-  const p = G.player; c.open = true; S.w.taken['chest:' + c.def.id] = true; say('chest', p.pos);
+  const p = G.player, d = c.def, late = d.treasure && S.w.taken['chest:' + d.id]; /* opened before its treasure was in it: the treasure alone (Session 3859) */ c.open = true; S.w.taken['chest:' + d.id] = true; if (d.treasure) S.w.taken['chest:' + d.id + ':treasure'] = true; say('chest', p.pos);
   /* and its own light comes out of it as the lid lifts */
   G.fx.burst(_a.set(c.def.x, c.group.position.y + 0.4 * (c.def.small ? 0.66 : 1), c.def.z), TIER[KINDS.indexOf(c.def.kind)].c, 14 + 8 * KINDS.indexOf(c.def.kind), 2.2, 0.06);
   /* what it holds is thrown out before it as the lid comes up, and lies there to be walked to (game/drops.js) */
   const sc = c.def.small ? 0.66 : 1, y = c.group.position.y;
-  Drops.spill('chest:' + c.def.id, c.def.x, y, c.def.z, c.zone, { loot: c.def.loot, gold: c.def.gold, yaw: c.def.yaw, up: 0.5 * sc, wait: 0.3 }); G.emit('save');
+  Drops.spill('chest:' + d.id + (late ? ':treasure' : ''), c.def.x, y, c.def.z, c.zone, { loot: late ? [[d.treasure, 1]] : d.loot, gold: late ? 0 : d.gold, yaw: c.def.yaw, up: 0.5 * sc, wait: 0.3 }); G.emit('save');
 }
 const STOREY = 2;                                      /* and a person or their door, who may stand on a step or a bank and never on another floor: m */
 export const CHEST_REACH = 1.6;                        /* how far over or under your feet a chest's foot may be, and still be opened: m. A first guess */
@@ -346,7 +346,7 @@ export function restNow(where) {
   cure();   /* a rest ends poison (game/state.js; Session 3449) */
   if (/^act-/.test(G.jumped || '') || where === 'sea-light' || where === 'sea-ice' /* (and a bed out at sea is woken in, not the link begun again; Session 3814) */ || where === FIRST.id /* and in the crypt, whose links show just that (Session 3785) */) again = null;   /* the first act gone on with from one of its links: once you have rested, a death wakes you there and does not begin the link again (Session 3761) */
   setWait(null);   /* and whoever was told to wait somewhere is with you again (Session 3769) */
-  spawnFoes(); syncProps(); say('bell');
+  spawnFoes(); syncProps(); say('bell'); if (G.crossing) G.crossing.fetch();
 }
 /* a place's spot as the scan holds it, by its id, and one added after the places were built (game/rest.js) */
 export const spotOf = (id) => spots.find((s) => s.id === id) || null;
@@ -364,7 +364,7 @@ export function respawn() {
     if (bed && bed.zone === 'sea' && G.crossing) G.crossing.home();   /* the ship is with whoever wakes in the lighthouse (Session 3814) */
     showZone(room || (under ? 'crypt' : bed ? bed.zone : r[3] /* a rest point of another region's names its zone (`addPoint`, game/rest.js; Session 3487) */ || 'vale'));
     if (bed && floorAt(bed.zone, bed.x, bed.z, bed.y) !== null) { p.revive(bed.x, bed.z, bed.yaw); place(p, bed.x, bed.z, bed.yaw, bed.y); } else { p.revive(r[0], r[1], r[2]); place(p, r[0], r[1], r[2], room ? r[3] : undefined /* (a room’s own waking place may say its height: Session 3619) */); }
-    if (G.crossing && G.crossing.on && G.zone === 'sea') G.crossing.seat();
+    if (G.crossing) G.crossing.fetch(); if (G.crossing && G.crossing.on && G.zone === 'sea') G.crossing.seat();
     setWait(null); Save.stand(null); spawnFoes(); askedDeath = false; G.paused = false; Input.capture(); if (under) G.crypt.sheaf();   /* an archer's arrows (world/cryptways.js; Session 3785) */
     Save.write(); G.emit('banner', '', dateLine(S.w.day, G.sky.hour));
     fadeTo(0, 1.3, () => { G.control = true; busy = false; });
@@ -395,7 +395,7 @@ function apply() {
   p.hp = S.c.hp > 0 ? Math.min(S.c.hp, p.hpMax) : p.hpMax; p.flasks = Math.min(S.c.flasks ?? p.flaskMax, p.flaskMax); p.mp = Math.min(S.c.mp ?? p.mpMax, p.mpMax); p.stam = p.stamMax;
   syncSpell();
   G.sky.hour = lastHour = S.w.hour; cor = S.w.corrupt / 3; U.uCorrupt.value = cor;
-  if (p.zone === 'sea' && G.crossing) G.crossing.back(S.w.sea);
+  if (p.zone === 'sea' && G.crossing) G.crossing.back(S.w.sea, true);
   showZone(p.zone);
   /* where you stood, at the height you stood at, if the save kept one and there is still a floor there (Session 3497);
      else as a save was always taken up: the gate's door, a room's waking place, or the top of whatever is at the place */
@@ -526,7 +526,7 @@ export const Play = {
          falls as it flies, and over a long way the mark is held high. One the game points (at a foe locked, or a snap at the
          nearest before you) is an archer's, at the middle of the body and allowing for the fall */
       if (!a.aim || a.aim.dead) vel.copy(aimPoint(to)).sub(from).setLength(v); else Shots.aim(from, a.aim.centre(to), v, vel);
-      Shots.loose(p, from, vel, { name: d.name, shot: true, skill: 'bow', dmg: d.dmg, post: d.post, stop: 0.05, crit: d.crit, big: d.big || k > 0.8, ...(G.schools ? G.schools.arrow(d, k) : null) }, a.charge);
+      Shots.loose(p, from, vel, { name: d.name, shot: true, skill: 'bow', dmg: d.dmg, post: d.post, stop: 0.05, crit: d.crit, big: d.big || k > 0.8, ...(G.schools ? G.schools.arrow(d, k) : null), ...(G.treasures ? G.treasures.arrow() : null) }, a.charge);
       say('bow_loose', p.pos, 0.6 + k * 0.4);
     });
     G.on('death', (o) => Shots.back(o));
@@ -640,7 +640,7 @@ export const Play = {
         for (const f of G.fx.fires) { if (f.zone !== G.zone || f.baked) continue; /* `baked`: its light is in the city's table (render/lamplight.js; Session 3567) */ const d = (f.x - p.pos.x) ** 2 + (f.z - p.pos.z) ** 2; if (d < 42 * 42) near.push([d, f]); }
         for (const f of GLOWS) { if (f.zone !== G.zone) continue; const d = (f.x - p.pos.x) ** 2 + (f.z - p.pos.z) ** 2; if (d < 42 * 42) near.push([d, f]); }   /* a cave's light that is no fire (world/cavedark.js; Session 3488) */
         near.sort((a, b) => a[0] - b[0]);
-        for (const [, f] of near) { if (n >= lights.length) break; const l = lights[n++]; l.position.set(f.x, f.y + (f.torch ? 0.45 : 0.5), f.z); if (f === brand) { brandL = l; l.position.set(brand.lx, f.y + 0.45, brand.lz); } if (f.color) l.color.setRGB(f.color[0], f.color[1], f.color[2]); else if (f.ring || (f.amber && !vale)) l.color.setRGB(1.0 - cor * 0.45, 0.55 - cor * 0.25, 0.2 + cor * 0.8); else l.color.setRGB(1.0, 0.56, 0.22); l.intensity = 46 * (f.glow ? f.r : Math.max(f.r, 0.6)) * Math.max(k, f.dark || 0) * (f.ring ? 1.6 : 1) * (f.dim ?? 1) * (f.low ?? 1); l.distance = f.reach || 24; }
+        for (const [, f] of near) { if (n >= lights.length) break; const l = lights[n++]; l.position.set(f.x, f.y + (f.torch ? 0.45 : 0.5), f.z); if (f.took) f.took(l); /* one that is carried moves it every frame (game/treasures.js) */ if (f === brand) { brandL = l; l.position.set(brand.lx, f.y + 0.45, brand.lz); } if (f.color) l.color.setRGB(f.color[0], f.color[1], f.color[2]); else if (f.ring || (f.amber && !vale)) l.color.setRGB(1.0 - cor * 0.45, 0.55 - cor * 0.25, 0.2 + cor * 0.8); else l.color.setRGB(1.0, 0.56, 0.22); l.intensity = 46 * (f.glow ? f.r : Math.max(f.r, 0.6)) * Math.max(k, f.dark || 0) * (f.ring ? 1.6 : 1) * (f.dim ?? 1) * (f.low ?? 1); l.distance = f.reach || 24; }
       }
       for (; n < lights.length; n++) lights[n].intensity = 0;
     }

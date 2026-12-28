@@ -133,7 +133,7 @@ function rogueBoard(M, paint, iron, patch) {
   M.box(0.02, 0.13, 0.03, -0.014, 0, 0, HIDE); return { len: 0 };
 }
 
-const HELD = {
+export const HELD = {   /* (exported for what is hung in it later: actors/treasure-shapes.js; Session 3859) */
   // ---- everyone else's (Session 3642; who holds which is actors/arms.js). Each is as long as what it stands in for, and its
   // cutting edge is where the light before a blow is drawn (`EDGES`, actors/foes.js)
   crownsword(M) { return crownBlade(M); },

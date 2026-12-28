@@ -136,7 +136,7 @@ function humanShape(spec = {}) {
   }
   /* (beardFull: the same beard grown down to the collar; a player's choice, game/state.js LOOKS) */
   if (s.beard) B.ellipsoid(s.beardFull ? [0, 1.565, -0.046] : [0, 1.585, -0.05], s.beardFull ? [0.063, 0.085, 0.056] : [0.058, 0.055, 0.05], s.beard, H, { ws: 8, hs: s.beardFull ? 7 : 5, keep: (x, y, z) => y < 1.625 });
-  if (s.helm) { B.tag = 'head'; helm(B, s, H); B.tag = null; }
+  if (s.helm || s.circlet) { B.tag = 'head'; if (s.helm) helm(B, s, H); else circlet(B, s, H); B.tag = null; }
   B.xf = null;
 
   // arms
@@ -365,6 +365,13 @@ export function wornPiece(spec, slot) {
   if (!_pieceMat) { _pieceMat = bodyMaterial(); _pieceMat.side = THREE.DoubleSide; }
   const m = new THREE.Mesh(g, _pieceMat); m.userData.kind = slot;
   return m;
+}
+
+/* a circlet of gold leaves over the hair (`circlet`, its colour; Session 3859): the new figure's is in figure-wear.js */
+function circlet(B, s, H) {
+  const c = s.circlet, hd = s.hood ? 1.06 : 1, ring = (y, r) => ({ p: [0, y, 0.012], ru: (0.101 + r) * hd, rv: (0.119 + r) * hd, w: H, c });
+  B.tube([ring(1.75, 0), ring(1.745, 0.004), ring(1.738, 0)], { seg: 14, cap: false });
+  for (let q = -5; q <= 5; q++) { const a = q * 0.32, h = 0.021 * (1 - 0.09 * Math.abs(q)); B.box([Math.sin(a) * 0.106 * hd, 1.748 + h, 0.012 - Math.cos(a) * 0.124 * hd], [0.0065, h, 0.0035], c, H); }
 }
 
 // What is worn on the head (backlog 1.12), in the head's own space, over the hood when there is one. spec.helm names the
