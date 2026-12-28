@@ -52,7 +52,7 @@ export const POSES = {
   harp(P, t, c) { const a = Math.sin(t * 3.1), b = Math.sin(t * 2.3 + 1); R(P, c, 0.1, 1.42 + 0.06 * a, -0.44 - 0.04 * b); L(P, c, -0.1, 1.4 + 0.08 * b, -0.5 + 0.04 * a); P.rd.set(-1, 0.3, 0); P.lean = 0.14; P.head = -0.12; },
   mend(P, t, c) { const k = Math.sin(t * 1.6) * 0.5 + 0.5; R(P, c, 0.06 + 0.14 * k, 1.24 + 0.1 * k, -0.3); L(P, c, -0.08, 1.22, -0.3); P.rd.set(-1, 0.3, 0); P.lean = 0.14; P.head = -0.4; c.work = 1; },
   /* ---- on the feet ---- */
-  stand(P, t, c) { P.head = Math.sin(t * 0.3 + c.ph) * 0.04; if (c.i % 2) { folded(P); P.rh.y += c.dy || 0; P.lh.y += c.dy || 0; } else { R(P, c, 0.06, 1.0, -0.2); L(P, c, -0.05, 1.02, -0.215); P.rd.set(-0.8, -0.3, -0.5); } },
+  stand(P, t, c) { P.head = Math.sin(t * 0.3 + c.ph) * 0.04; if (c.i % 2) { folded(P); } else { R(P, c, 0.06, 1.0, -0.2); L(P, c, -0.05, 1.02, -0.215); P.rd.set(-0.8, -0.3, -0.5); } },
   back(P) { P.rw = P.lw = 1; P.rh.set(0.07, 0.98, 0.2); P.lh.set(-0.07, 0.96, 0.21); P.rd.set(-0.8, -0.4, 0.3); },
   chat(P, t, c) { const on = Math.sin(G.t * 0.37 + (c.pair || 0)) * (c.turn || 1) > -0.2; if (!on) { POSES.stand(P, t, c); return; } const k = Math.sin(t * 2.1) * 0.5 + 0.5, k2 = Math.sin(t * 1.3 + 1) * 0.5 + 0.5; R(P, c, 0.3 - k2 * 0.06, 1.02 + k * 0.14, -0.3 - k * 0.05, 0.8); P.rd.set(0, 0.3, -1); P.twist = Math.sin(t * 0.7) * 0.06; },
   rail(P, t, c) { Rt(P, c, 0.2, 0.06, -0.33); Lt(P, c, -0.2, 0.06, -0.33); P.rd.set(-1, 0, 0); P.lean = 0.2; P.head = -0.12 + Math.sin(t * 0.27) * 0.06; },
