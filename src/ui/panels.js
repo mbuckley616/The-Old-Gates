@@ -176,7 +176,7 @@ function stats(id) {
     /* a heavy piece says what it costs, as a shield says what it saves (a first guess at the words) */
     if (it.heavy) out.push(['Rolling costs', '+' + Math.round(HEAVY * 100) + '% stamina']);
     /* a cloak that holds a charge: what it does while warm, and how much is left (Session 3640) */
-    if (it.charge) out.push(['While warm', WARDS[it.ward] || ''], [it.charge.row, blowsLeft(id) > 0 ? 'warm' : 'cold', 0, '', { left: blowsLeft(id), full: it.charge.full }]);
+    if (it.charge) out.push(['While warm', WARDS[it.ward] || it.does || ''], [it.charge.row, blowsLeft(id) > 0 ? 'warm' : 'cold', 0, '', { left: blowsLeft(id), full: it.charge.full }]);
   } else if (it.type === 'charm') {
     const o = other('charm');
     for (const [k, label] of [['hp', 'Health'], ['stam', 'Stamina']]) { const a = it[k] || 0, b = o ? o[k] || 0 : 0; if (a || b) out.push([label, '+' + a, mine('charm') ? 0 : a - b]); }
@@ -185,6 +185,8 @@ function stats(id) {
     if (it.heal) out.push(['Mends', it.heal + ' health over ' + MEND.secs + ' seconds'], ['Stopped by', 'any blow you take']);
     if (it.stam) out.push(['Restores', it.stam + ' stamina']);
   }
+  /* a treasure says what it does, and how much is left in it (Session 3859; a cloak has said so already, and a weapon's bar is with its harm) */
+  if (it.does && it.type !== 'cloak') { out.push([it.charge ? 'While warm' : 'Worn', it.does]); if (it.charge && it.type !== 'weapon') out.push([it.charge.row, blowsLeft(id) > 0 ? 'warm' : 'cold', 0, '', { left: blowsLeft(id), full: it.charge.full }]); }
   if (it.value) out.push(['Worth', it.value + ' gold']);
   return out;
 }

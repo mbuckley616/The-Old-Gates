@@ -27,6 +27,8 @@ export const CUT = {
 /* a plain cloth with a band of another colour along the hem, `deep` metres of it */
 const hemmed = (body, band, deep, len) => { const a = hx(body), b = hx(band); return (x, y) => (y > len - deep ? b : a); };
 
+/* the five rings of the cloak that is named for them, as they stand over the sea: rising and turning, [across, down, how wide], m */
+const RINGS = [[-0.1, 0.85, 0.085], [0.09, 0.72, 0.078], [-0.06, 0.55, 0.07], [0.055, 0.395, 0.06], [0, 0.25, 0.05]];
 export const CLOAKS = {
   /* the cloak every character wore before cloaks were things: knee length, a straight hem a shade darker */
   blue: { len: 0.78, hem: 'straight', cloth: WOOL, cowl: 0x34485c, paint: hemmed(0x34485c, 0x2a3a4a, 0.1, 0.78) },
@@ -44,6 +46,8 @@ export const CLOAKS = {
   crimson: { len: 0.95, hem: 'split', cloth: FINE, cowl: 0x8a1c1c, paint: (x, y, u, v) => { const d = Math.hypot((u - 0.5) * 0.8, y - 0.29); return d > 0.07 && d < 0.14 ? hx(0xd9c489) : v > 0.93 ? hx(0xb89a4a) : hx(0x8a1c1c); } },
   /* (the three that hold a charge) moth-grey and fine, to the ankle, its hem gone to threads */
   moth: { len: 1.22, hem: 'ragged', cloth: FINE, cowl: 0x55525c, paint: (x, y, u, v, last, w) => mixc(hx(0x77756f), hx(0x2e2d2b), Math.pow(v, 1.6)).multiplyScalar((0.92 + 0.16 * hash(Math.round(u * 18))) * (v > 0.8 ? 1 + 0.5 * w : 1)) },
+  /* storm grey and fine, below the knee, five pale rings down the back that shine a little while it is warm (Session 3859) */
+  rings: { len: 1.04, rings: RINGS, hem: 'round', cloth: FINE, cowl: 0x4b5154, paint: (x, y, u, v, last, w = 1) => (RINGS.some(([rx, ry, r]) => { const d = Math.hypot(x - rx * (0.62 + 0.38 * v), y - ry); return d < r && d > r - 0.022; }) ? mixc(hx(0x87909a), hx(0xe9dfc0), w) : v > 0.955 ? hx(0xb6ab8a) : mixc(hx(0x62686a), hx(0x33383c), v)) },
   /* pale and short, to the hip, round, a woven band above the hem */
   feather: { len: 0.56, hem: 'round', cloth: FINE, cowl: 0xcfc8b4, paint: (x, y, u, v, last, w) => (v > 0.7 && v < 0.84 ? (frac(u * 9 + (v > 0.77 ? 0.5 : 0)) < 0.5 ? mixc(hx(0x5c5f63), hx(0x35506e), w) : mixc(hx(0x8a8273), hx(0xc4923f), w)) : hx(0xd6cfbb)) },
   /* black wool split up the back, a border all round it that is dull ember red, and a very little brighter, while it holds a charge, and a dead grey-red when it is cold (the other two show theirs as quietly) */
@@ -71,6 +75,10 @@ const ART = {
   moth: (g, T) => { const gr = g.createLinearGradient(0, 0, 0, PH); for (let n = 0; n <= 8; n++) gr.addColorStop(n / 8, mixCss(0x77756f, 0x2e2d2b, Math.pow(n / 8, 1.6))); g.fillStyle = gr; g.fillRect(0, 0, PW, PH);
     for (let n = 0; n < 18; n++) { const s = hash(n) - 0.5; g.globalAlpha = Math.abs(s) * 0.3; g.fillStyle = s > 0 ? '#fff' : '#000'; g.fillRect(n * PW / 18, 0, PW / 18 + 1, PH); } g.globalAlpha = 1;
     if (T.w > 0) { const hm = g.createLinearGradient(0, PH * 0.78, 0, PH); hm.addColorStop(0, 'rgba(210,205,225,0)'); hm.addColorStop(1, 'rgba(210,205,225,' + (0.3 * T.w).toFixed(3) + ')'); g.fillStyle = hm; g.fillRect(0, PH * 0.78, PW, PH * 0.22); } },
+  rings: (g, T) => { const gr = g.createLinearGradient(0, 0, 0, PH); gr.addColorStop(0, css(0x62686a)); gr.addColorStop(1, css(0x33383c)); g.fillStyle = gr; g.fillRect(0, 0, PW, PH); T.band(0.955, 1, 0xb6ab8a);
+    for (const [rx, ry, r] of RINGS) for (const [out, inn, c, al] of [[r + 0.022, r - 0.03, mixCss(0x62686a, 0xe9dfc0, T.w), 0.22 * T.w], [r, r - 0.02, mixCss(0x87909a, 0xf4ecd2, T.w), 1], [r - 0.028, r - 0.033, mixCss(0x87909a, 0xd9b866, T.w), 0.9]]) {
+      g.globalAlpha = al; g.fillStyle = c; g.beginPath(); for (const [q, dir] of [[out, 1], [inn, -1]]) { for (let n = 0; n <= 60; n++) { const a = dir * n / 60 * Math.PI * 2, y = ry + Math.sin(a) * q, x = T.X(rx + Math.cos(a) * q, ry / T.len), yy = y / T.len * PH; n ? g.lineTo(x, yy) : g.moveTo(x, yy); } g.closePath(); } g.fill('evenodd'); }
+    g.globalAlpha = 1; T.grain = 0.04; },
   feather: (g, T) => { T.fill(0xd6cfbb); const a = mixCss(0x5c5f63, 0x35506e, T.w), b = mixCss(0x8a8273, 0xc4923f, T.w), y0 = 0.7 * PH, hh = 0.07 * PH, cw = PW / 9;
     for (let r = 0; r < 2; r++) for (let n = -1; n < 19; n++) { g.fillStyle = (n + 40) % 2 ? b : a; g.fillRect((n - r) * cw / 2 + r * cw / 4, y0 + r * hh, cw / 2 + 0.5, hh + 0.5); } g.fillStyle = css(0x6f6a58); g.fillRect(0, y0 - 3, PW, 3); g.fillRect(0, y0 + 2 * hh, PW, 3); },
   ember: (g, T) => { T.fill(0x1d1a1a); const c = mixCss(0x4a3431, 0x8e3115, T.w, 1 + 0.12 * T.w); g.fillStyle = c; g.fillRect(0, 0, PW * 0.06, PH); g.fillRect(PW * 0.94, 0, PW * 0.06, PH); g.fillRect(0, PH * 0.9, PW, PH * 0.1);
@@ -108,7 +116,7 @@ function yokeShape(spec) {
   return { at, armW, RX };
 }
 /* what holds it shut at the throat, by the cloak: a round pin, a cord, two toggles or a knot of its own cloth */
-const CLASP = { blue: 'pin', sack: 'knot', hide: 'toggles', striped: 'cord', check: 'pin', fur: 'toggles', crimson: 'pin', moth: 'cord', feather: 'cord', ember: 'pin' };
+const CLASP = { blue: 'pin', sack: 'knot', hide: 'toggles', striped: 'cord', check: 'pin', fur: 'toggles', crimson: 'pin', moth: 'cord', feather: 'cord', ember: 'pin', rings: 'pin' };
 function yoke(rig, spec, k, colourAt) {
   const { at, armW } = yokeShape(spec), NA = 40, NT = 7, pos = [], col = [], idx = [], si = [], sw = [], sk = rig.mesh.skeleton, B = (n) => sk.bones.indexOf(rig.bones[n]);
   const bc = B('chest'), bl = B('armL'), br = B('armR'), c = new THREE.Color();
