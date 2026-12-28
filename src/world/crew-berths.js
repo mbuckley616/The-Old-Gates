@@ -11,7 +11,7 @@ const Y = LF, side = (z) => wide(z, LF) - SKIN - 0.38, WOOD = 0x6b4c2e, DARK = 0
 export const BUNKS = [
   { id: 'gervase', x: -side(-3.65), z: -3.65, s: 1, head: 1, ink: 0x6d6a55 }, { id: 'sera', x: side(-2.3), z: -2.3, s: -1, head: -1, ink: 0x3a4a5a },
   { id: 'idir', x: side(-4.5), z: -4.5, s: -1, head: -1, ink: 0x8a4a2c }, { id: 'fourth', x: -side(-5.8), z: -5.8, s: 1, head: 1, ink: 0x5a5236 },
-].map((b) => ({ ...b, hx: 0.34, hz: 0.95, y: Y, h: 0.42, get lie() { return 0.55; }, yaw: b.head > 0 ? 0 : Math.PI }));
+].map((b) => ({ ...b, hx: 0.34, hz: 0.95, y: Y, h: 0.42, lie: 0.45, yaw: b.head > 0 ? 0 : Math.PI }));
 export const TABLE = { x: 0, z: -4.75, hx: 0.38, hz: 1.02, y: Y + 0.76, tall: 0.76 };
 /* the chairs: whose, and which way it is sat in. `you` is at the end by the stair; the last is for whoever else is carried or walks with you */
 const PI = Math.PI;
@@ -45,6 +45,14 @@ export function drawOwn(id) {
   if (id === 'gervase') { /* a plane, two chisels, and a small ship he is not finishing */ m.ink(0x8a6238, SURF.wood, 0.08).box(x, y + 0.03, sz - 0.18, 0.035, 0.03, 0.1); m.ink(0x9a9a98, SURF.plain).box(x, y + 0.01, sz + 0.02, 0.008, 0.008, 0.09); m.ink(0xb08a58, SURF.wood).box(x, y + 0.012, sz + 0.1, 0.012, 0.012, 0.05); m.ink(0xa88658, SURF.wood, 0.06).box(x, y + 0.025, sz + 0.2, 0.025, 0.018, 0.075); m.box(x, y + 0.085, sz + 0.2, 0.004, 0.05, 0.004); }
   else if (id === 'sera') { /* her badge, cut off its coat, and a whistle's empty string */ m.ink(0x3a4a5a, SURF.cloth, 0.04).box(x, y + 0.008, sz - 0.1, 0.05, 0.008, 0.06, 0.2); m.ink(0xb9a45a, SURF.gilt).box(x, y + 0.02, sz - 0.1, 0.02, 0.005, 0.028, 0.2); m.ink(0x8a7a58, SURF.cloth); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28; m.box(x + Math.cos(a) * 0.035, y + 0.005, sz + 0.12 + Math.sin(a) * 0.05, 0.008, 0.004, 0.014, -a); } }
   else if (id === 'idir') { /* limes, and a jar of red */ m.ink(0x7a9a3a, SURF.plain, 0.06); for (const [dx, dz, h] of [[0, -0.2, 0], [0.03, -0.12, 0], [-0.03, -0.13, 0], [0, -0.155, 0.045]]) m.drum(x + dx, y + h, sz + dz, 0.02, 0.032, 0.028, 9, false).drum(x + dx, y + h + 0.028, sz + dz, 0.032, 0.014, 0.026, 9); m.ink(0x9a2a1c, SURF.plain, 0.05).drum(x, y, sz + 0.1, 0.045, 0.045, 0.1, 11); m.ink(0xcdbf9e, SURF.cloth).drum(x, y + 0.1, sz + 0.1, 0.052, 0.04, 0.02, 11); }
+  return m;
+}
+/* the blanket drawn up over whoever is in a bunk: from the chest to past the feet, risen where they lie under it */
+export function drawCover(id) {
+  const m = new Mesher(39539), q = BUNKS.find((b) => b.id === id), h = q.head, NA = 10, NL = 9, top = Y + q.h + 0.1; m.at(0, 0, 0).ink(q.ink, SURF.cloth, 0.05);
+  const P = (i, k) => { const u = i / NA * 2 - 1, v = k / NL, body = Math.pow(Math.max(0, 1 - u * u * 1.15), 0.6), rise = 0.31 - 0.12 * v + 0.05 * Math.exp(-Math.pow((v - 0.93) / 0.07, 2)); return [q.x + u * 0.33, top + rise * body * (k === NL ? 0.25 : 1) + 0.012 * Math.sin(i * 2.1 + k * 1.7), q.z + h * (0.33 - v * 1.22)]; };
+  for (let i = 0; i < NA; i++) for (let k = 0; k < NL; k++) { const a = P(i, k), b = P(i + 1, k), c = P(i + 1, k + 1), d = P(i, k + 1); if (h > 0) m.quad(a, b, c, d); else m.quad(d, c, b, a); }
+  /* its turned edge, paler */ m.ink(0xc8bb98, SURF.cloth, 0.03); for (let i = 0; i < NA; i++) { const a = P(i, 0), b = P(i + 1, 0), up = (p, dz, dy) => [p[0], p[1] + dy, p[2] + h * dz]; const A = up(a, 0.02, 0.012), B = up(b, 0.02, 0.012), C = up(b, -0.13, 0.014), E = up(a, -0.13, 0.014); if (h > 0) m.quad(A, B, C, E); else m.quad(E, C, B, A); }
   return m;
 }
 /* the table laid: a bowl and a spoon for each who has a chair, the pot, bread, and a lamp that is its own */

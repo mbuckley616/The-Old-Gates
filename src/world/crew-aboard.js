@@ -15,7 +15,7 @@ import { CREW, RIDERS, aboard, allyWaits, atSupper, hands, hers, onDeck, riding,
 import { SAID, SUPPERS } from '../game/crew-words.js';
 import { LOOKS, SCALE } from '../actors/folk.js';
 import { Nav, shipOf, shipmate } from '../actors/shipmate.js';
-import { BUNKS, CHAIRS, SEAT, TABLE, drawChair, drawLaid, drawOwn } from './crew-berths.js';
+import { BUNKS, CHAIRS, SEAT, TABLE, drawChair, drawCover, drawLaid, drawOwn } from './crew-berths.js';
 import { AT, CF, LF } from './ship-below.js';
 import { SHIP } from './ship.js';
 import { HARBOURS, SMALL, THINGS } from './seachart.js';
@@ -32,19 +32,19 @@ LOOKS.idir_crew = { fair: 0.4, faceSeed: 17, skin: 0x7a4e30, hair: 0x17110d, hai
 
 /* ---- what the hands do that nothing else has */
 const beat = (t) => { const u = (t * 0.95) % 4; return u < 3 ? u % 1 : -1; };   /* three blows and a rest to listen */
-const hammer = (P, t, c) => { const u = c.beat = beat(t), k = u < 0 ? 0.25 : u < 0.62 ? smooth(0, 0.62, u) : 1 - smooth(0.62, 0.74, u); P.rw = P.lw = 1; P.rh.set(0.17, 0.62 + 0.42 * k, -0.42 + 0.1 * k); P.rd.set(0, 0.2 + 0.8 * k, -1 + 0.6 * k); P.lh.set(-0.1, 0.5, -0.5); P.ld.set(0, -0.4, -0.9); P.lean = -0.5 + 0.08 * k; P.head = u < 0 ? -0.02 : -0.3; if (u < 0) P.tilt = 0.2; };
-const shade = (P, t) => { const k = smooth(0.2, 0.6, Math.sin(t * 0.21)); P.lw = 1; P.lh.set(-0.3, 1.0, -0.36); P.ld.set(0, -0.3, -1); P.rw = k; P.rh.set(0.07, 1.63, -0.2); P.rd.set(-0.9, 0.1, -0.2); P.lean = -0.06; };
+const hammer = (P, t, c) => { const u = c.beat = beat(t), k = u < 0 ? 0.25 : u < 0.62 ? smooth(0, 0.62, u) : 1 - smooth(0.62, 0.74, u); P.rw = P.lw = 1; P.rh.set(0.17, 0.62 + 0.42 * k, -0.42 + 0.1 * k); P.rd.set(0, 0.2 + 0.8 * k, -1 + 0.6 * k); P.lh.set(-0.1, 0.5, -0.5); P.lean = -0.5 + 0.08 * k; P.head = u < 0 ? -0.02 : -0.3; if (u < 0) P.tilt = 0.2; };
+const shade = (P, t) => { const k = smooth(0.2, 0.6, Math.sin(t * 0.21)); P.lw = 1; P.lh.set(-0.3, 1.0, -0.36); P.rw = k; P.rh.set(0.07, 1.63, -0.2); P.rd.set(-0.9, 0.1, -0.2); P.lean = -0.06; };
 const flat = (P) => { P.rw = 1; P.rh.set(0.2, 1.02, -0.4); P.rd.set(0, -0.2, -1); };
 
 /* ---- the places */
 const ship = (o) => ({ ship: true, ...o }), P = {}; P.bed = {}; P.chair = {};
-for (const b of BUNKS) P.bed[b.id] = ship({ x: b.x, y: LF, z: b.z, yaw: b.yaw, lie: b.lie, feet: 0.1 });
+for (const b of BUNKS) P.bed[b.id] = ship({ x: b.x, y: LF, z: b.z, yaw: b.yaw, lie: b.lie, feet: 0 });
 for (const k in CHAIRS) P.chair[k] = ship({ x: CHAIRS[k].x, y: LF, z: CHAIRS[k].z, yaw: CHAIRS[k].yaw, seat: SEAT, rest: 'chair', does: k === 'idir' ? 'talk' : 'eat', tall: TABLE.tall, away: false });
 const G_ = {   /* the carpenter's round, by the hour */
   boat: ship({ x: -1.05, y: D, z: 0.3, yaw: 0.6, does: hammer, hits: true }), bow: ship({ x: -1.1, y: FO, z: -9.6, yaw: 0.4, does: hammer, hits: true }), hold: ship({ x: -1.35, y: LF, z: -7.6, yaw: W, does: hammer, hits: true }), stern: ship({ x: 1.9, y: Q, z: 10.6, yaw: Math.PI, does: hammer, hits: true }),
-  rail: ship({ x: 2.4, y: D, z: 0.9, yaw: E, does: flat }), wheel: ship({ x: 1.75, y: Q, z: 9.0, yaw: 0, does: 'back' }), home: ship({ x: -2.35, y: D, z: 3.5, yaw: W, does: flat }),
+  rail: ship({ x: 2.4, y: D, z: 0.9, yaw: E, does: flat }), wheel: ship({ x: 1.75, y: Q, z: 9.0, yaw: 0, does: 'back' }), home: ship({ x: -2.45, y: D, z: 0.0, yaw: W, does: flat }),
 };
-const S_ = { bow: ship({ x: 0.95, y: FO, z: -9.9, yaw: 0, does: shade, turns: false }), plank: ship({ x: -2.2, y: D, z: 0.75, yaw: W, does: 'back' }), night: ship({ x: 0.95, y: FO, z: -9.9, yaw: 0, does: 'back', turns: false }) };
+const S_ = { bow: ship({ x: 0.95, y: FO, z: -9.9, yaw: 0, does: shade, turns: false }), plank: ship({ x: -2.3, y: D, z: 1.0, yaw: W, does: 'back' }), night: ship({ x: 0.95, y: FO, z: -9.9, yaw: 0, does: 'back', turns: false }) };
 const I_ = { stove: ship({ x: AT.stove[0] + 0.72, y: CF, z: AT.stove[1], yaw: W, does: 'stir', tall: 0.86, turns: false }), air: ship({ x: 1.6, y: D, z: -0.6, yaw: E, does: 'back' }), wash: ship({ x: 0.72, y: LF, z: -5.1, yaw: W, does: 'wipe', tall: TABLE.tall }) };
 const wheel = () => !!(G.sail && G.sail.helm), atSea = () => !tiedAt(), abed = (h) => h >= 22 || h < 5.5;
 const who = {
@@ -53,7 +53,7 @@ const who = {
   idir(h) { if (abed(h)) return P.bed.idir; if (atSupper()) return P.chair.idir; return h >= 20.5 ? I_.wash : h > 10 && h < 15 && Math.floor(h * 2) % 4 === 0 ? I_.air : I_.stove; },
 };
 /* a passenger: by the boat by day and in the guest's chair at supper; at night on the spare sail in the hold. A row of `RIDERS` may say otherwise (`where(h)`) */
-const GUEST = { day: ship({ x: 1.75, y: D, z: -4.4, yaw: E, does: 'back' }), bed: ship({ x: -1.35, y: LF, z: -8.0, yaw: Math.PI, lie: 0.32, feet: 0.1 }) };
+const GUEST = { day: ship({ x: 1.75, y: D, z: -4.4, yaw: E, does: 'back' }), bed: ship({ x: -1.35, y: LF, z: -8.0, yaw: Math.PI, lie: 0.3, feet: 0 }) };
 
 /* ---- the bodies: made one a frame, and only when there is somebody to be */
 const F = {}, NAMES = { gervase: ['Gervase', 'Ship’s Carpenter'], sera: ['Sera', 'Lookout'], idir: ['Idir', 'Cook, of Aurenne'] };
@@ -76,16 +76,16 @@ function companion() {
 }
 
 /* ---- what is set out in her: a chair for whoever has a place, a thing of their own by their bunk, and supper */
-const T = { root: null, chairs: {}, own: {}, laid: {}, lamp: null };
+const T = { root: null, cover: {}, chairs: {}, own: {}, laid: {}, lamp: null };
 const has = (k) => k === 'you' || k === 'fourth' || (k === 'guest' ? riding().length > 0 || allyWaits() : hers(k));
 function set() {
-  const root = G.Below && G.Below.root, deck = shipOf(); if (!root || !deck) return; if (T.root !== root) { T.root = root; T.chairs = {}; T.own = {}; T.laid = {}; T.lamp = null; T.solid = {}; T.box = null; }
+  const root = G.Below && G.Below.root, deck = shipOf(); if (!root || !deck) return; if (T.root !== root) { T.root = root; T.chairs = {}; T.own = {}; T.cover = {}; T.laid = {}; T.lamp = null; T.solid = {}; T.box = null; }
   const any = hands().length > 0; for (const k in CHAIRS) {
     let q = T.chairs[k]; if (!q) { if (!T.box) T.box = [drawChair().mesh('ship:chair'), drawChair(true).mesh('ship:stool')]; const o = T.box[k === 'fourth' || k === 'guest' ? 1 : 0]; q = T.chairs[k] = new THREE.Mesh(o.geometry, o.material); q.position.set(CHAIRS[k].x, LF, CHAIRS[k].z); q.rotation.y = CHAIRS[k].yaw; q.castShadow = q.receiveShadow = true; root.add(q); }
     /* the stool that is nobody's yet is there once anybody else is; and yours is drawn out a little, always */
     q.visible = k === 'fourth' ? any : k === 'you' ? any : has(k);
   }
-  for (const id of CREW) { let q = T.own[id]; if (!q) { q = T.own[id] = drawOwn(id).mesh('ship:own:' + id); root.add(q); } q.visible = hers(id); }
+  for (const id of CREW) { let q = T.own[id]; if (!q) { q = T.own[id] = drawOwn(id).mesh('ship:own:' + id); root.add(q); } q.visible = hers(id); let c = T.cover[id]; if (!c) { c = T.cover[id] = drawCover(id).mesh('ship:cover:' + id); c.receiveShadow = true; root.add(c); } c.visible = !!F[id] && F[id].asleep && F[id].aboard; }
   const eat = any && atSupper() && !gone(), whom = ['you', ...hands(), ...(hers('idir') && hands().length === 3 ? ['fourth'] : []), ...(has('guest') ? ['guest'] : [])], key = whom.join('+'); for (const k in T.laid) T.laid[k].visible = eat && k === key; if (eat && !T.laid[key]) { T.laid[key] = drawLaid(whom).mesh('ship:laid'); root.add(T.laid[key]); }
 }
 const gone = () => supper.done === S.w.day && supper.up > 25;

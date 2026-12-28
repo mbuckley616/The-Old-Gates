@@ -27,11 +27,11 @@ const POTX = [-0.8, 0, 0.8], hour = () => G.sky.hour, day = () => hour() > 6.8 &
 export const said = (w) => w && G.emit('note', `${w[0]}: “${w[1]}”`, 'said');
 
 /* ---- where each of them is, ashore. The same object for the same place (actors/shipmate.js) */
-const wave = (P, t) => { const k = smooth(-0.4, 0.4, Math.sin(t * 5)); P.rw = 1; P.rh.set(0.3, 1.75 + 0.1 * k, -0.16 - 0.1 * k); P.rd.set(0, 1, -0.1); P.lw = 1; P.lh.set(-0.26, 1.35, -0.4); P.ld.set(0, 0.9, -0.5); P.head = 0.12; };
+const wave = (P, t) => { const k = smooth(-0.4, 0.4, Math.sin(t * 5)); P.rw = 1; P.rh.set(0.3, 1.75 + 0.1 * k, -0.16 - 0.1 * k); P.rd.set(0, 1, -0.1); P.lw = 1; P.lh.set(-0.26, 1.35, -0.4); P.head = 0.12; };
 const taste = (P, t) => { P.rw = 1; const k = smooth(-0.2, 0.6, Math.sin(t * 0.9)); P.rh.set(0.13, 0.95 + 0.42 * k, -0.42 + 0.14 * k); P.rd.set(-0.3, 0.6, -0.7); P.lw = 1; P.lh.set(-0.24, 0.98, -0.3); P.head = 0.1 - 0.16 * k; };
 const Z = 'coast', [ix, iz] = fire(0, 0.78);
 const at = {
-  post: { zone: Z, ...POST, does: 'back' }, bed: { zone: Z, x: BED.x, z: BED.z, yaw: Math.PI, lie: 0.16, feet: 0.1, there: true }, sat: { zone: Z, x: BED.x, z: BED.z + 0.1, yaw: W, does: 'stand' },
+  post: { zone: Z, ...POST, does: 'back' }, bed: { zone: Z, x: BED.x, z: BED.z, yaw: Math.PI, lie: 0.12, feet: 0, there: true }, sat: { zone: Z, x: BED.x, z: BED.z + 0.1, yaw: W, does: 'stand' },
   cook: { zone: Z, x: ix, z: iz, yaw: FIRE.yaw, does: taste, tall: 0.8 }, cookNight: { zone: Z, x: ix, z: iz, yaw: FIRE.yaw, does: 'warm' },
   finnDay: { zone: Z, x: 599.6, z: 760.8, yaw: E + 0.5, does: wave, there: true }, finnNear: { zone: Z, x: 599.6, z: 760.8, yaw: E + 0.5 },
   finnFrom: { zone: Z, x: 588.5, z: 776.4, yaw: E, there: true }, finnCome: { zone: Z, x: 597.9, z: 766.9, yaw: E, pace: 1.5, by: [[594.6, 771.6]] }, finnGo: { zone: Z, x: 581.5, z: 781.4, yaw: W, pace: 2.1, by: [[594.6, 771.6], [588.5, 776.4]] },
@@ -80,7 +80,7 @@ function make() {
   { /* the fire and its three pots */ const m = new Mesher(39538); m.at(FIRE.x, y, FIRE.z, FIRE.yaw).ink(0x6e6a60, SURF.stone, 0.12); for (const s of [-1, 1]) m.box(0, 0.12, s * 0.27, 1.2, 0.12, 0.07); for (const s of [-1, 1]) m.box(s * 1.2, 0.12, 0, 0.07, 0.12, 0.34); m.ink(0x1a1512, SURF.ember, 0.2).box(0, 0.08, 0, 1.1, 0.05, 0.2); m.ink(0x2c2c30); for (const s of [-1, 1]) m.box(0, 0.255, s * 0.12, 1.25, 0.012, 0.015);
     POTX.forEach((x, i) => { m.ink([0x34302c, 0x3a2c26, 0x2e3032][i], 0, 0.06).drum(x, 0.27, 0, 0.17, 0.23, 0.12, 14, false).drum(x, 0.39, 0, 0.23, 0.2, 0.14, 14, false).drum(x, 0.53, 0, 0.21, 0.2, 0.02, 14, false); m.ink([0xb8522c, 0xa8301c, 0xc06a34][i], 0, 0.02).drum(x, 0.48, 0, 0.19, 0.19, 0.004, 14); m.ink(0x9a8a6a, SURF.wood); m.box(x + 0.12, 0.62, 0.02, 0.012, 0.16, 0.012, 0.3); });
     /* what he lives out of, against the parapet: a crate of limes, a sack, a roll of bedding */ m.ink(0x7c5a37, SURF.wood, 0.12).box(-1.05, 0.16, 1.35, 0.3, 0.16, 0.2); m.ink(0x7a9a3a, 0, 0.1); for (let i = 0; i < 14; i++) m.drum(-1.28 + (i % 7) * 0.077, 0.32, 1.28 + (i > 6 ? 0.13 : 0), 0.02, 0.034, 0.035, 8, false).drum(-1.28 + (i % 7) * 0.077, 0.355, 1.28 + (i > 6 ? 0.13 : 0), 0.034, 0.012, 0.03, 8); m.ink(0xa8906a, SURF.cloth, 0.08).drum(0.95, 0, 1.3, 0.2, 0.25, 0.28, 10, false).drum(0.95, 0.28, 1.3, 0.25, 0.08, 0.2, 10); m.ink(0x8a4a2c, SURF.cloth, 0.05).box(0.35, 0.12, 1.4, 0.3, 0.12, 0.12);
-    A.stall = lay(m, 'coast:soups'); A.stallAt = C.box(FIRE.x, FIRE.z, 1.28, 0.34, FIRE.yaw, y - 0.2, y + 0.55); A.fires = [-0.8, 0, 0.8].map((x) => { const [a, b] = fire(x, 0); return { x: a, y: y + 0.13, z: b, r: 0.1, zone: Z }; }); A.smoke = { x: FIRE.x, y: y + 0.6, z: FIRE.z, zone: Z, k: 0.45 }; }
+    A.stall = lay(m, 'coast:soups'); A.stallAt = C.box(FIRE.x, FIRE.z, 1.28, 0.34, FIRE.yaw, y - 0.2, y + 0.55); A.fires = [-0.8, 0, 0.8].map((x) => { const [a, b] = fire(x, 0); return { x: a, y: y + 0.13, z: b, r: 0.06, bare: true, zone: Z }; }); }
   spots(y);
 }
 const lit = (f, on) => { const i = G.fx.fires.indexOf(f); if (on && i < 0) G.fx.fires.push(f); else if (!on && i >= 0) G.fx.fires.splice(i, 1); };
@@ -88,10 +88,10 @@ const stall = () => afloat() && !hers('idir'), mayTaste = () => stall() && !!sat
 let here = false;
 function spots(y) {
   if (here) return; here = true;
-  POTX.forEach((x, i) => { const [a, b] = fire(x, -0.85), [c, d] = fire(x, 0); addSpot({ id: 'crew:pot:' + i, zone: Z, x: a, y, z: b, r: 0.62, label: 'Taste the ' + ['first', 'second', 'third'][i] + ' soup', when: () => mayTaste() && !sat('idir:' + POTS[i]) && !doing && !Talk.id, act: () => { face(c, d); say('potion', new V3(c, y + 0.6, d), 0.5);
+  POTX.forEach((x, i) => { const [a, b] = fire(x, -0.85), [c, d] = fire(x, 0); addSpot({ id: 'crew:pot:' + i, zone: Z, x: a, y, z: b, r: 0.75, label: 'Taste the ' + ['first', 'second', 'third'][i] + ' soup', when: () => mayTaste() && !sat('idir:' + POTS[i]) && !doing && !Talk.id, act: () => { face(c, d); say('potion', new V3(c, y + 0.6, d), 0.5);
     hands((P, t) => { const u = smooth(0.2, 1.0, t) * (1 - smooth(1.2, 1.35, t)) + smooth(1.35, 1.9, t); P.rw = 1; P.rh.set(0.12 * (1 - 0.7 * smooth(1.2, 1.9, t)), t < 1.2 ? 0.9 - 0.2 * u : 0.75 + 0.78 * smooth(1.2, 1.95, t), t < 1.2 ? -0.35 - 0.3 * u : -0.6 + 0.42 * smooth(1.2, 1.95, t)); P.rd.set(-0.5, 0.2, -0.8); P.lean = t < 1.2 ? -0.22 * u : -0.16 * (1 - smooth(1.2, 1.9, t)); P.head = t < 1.2 ? -0.2 * u : 0.06; }, 2.5, () => { const f = G.crewmates && G.crewmates.F.idir; if (!f || sat('idir:' + POTS[i])) return; startTalk('idir_crew', f); Talk.go(POTS[i]); }); } }); });
-  addSpot({ id: 'crew:lamp', zone: Z, x: LAMP.x + 0.5, y, z: LAMP.z, r: 1.5, label: 'Light the lamp again', when: () => w.step === 'lamp' && !w.lit && !w.busy && !doing, act: () => { face(LAMP.x, LAMP.z); hands((P, t) => { const u = smooth(0, 0.5, t) * (1 - smooth(1.5, 1.8, t)); P.rw = u; P.rh.set(0.05, 1.93, -0.42); P.rd.set(0, 0.9, -0.4); P.lw = u; P.lh.set(-0.14, 1.75, -0.4); P.ld.set(0, 0.9, -0.4); P.head = 0.3 * u; }, 1.8, () => { w.lit = true; w.t = 0; say('light_catch', LAMP3, 0.8); }); } });
-  addSpot({ id: 'crew:renaud', zone: Z, x: EDGE.x + 0.9, y, z: EDGE.z, r: 1.9, label: 'Turn him round', when: () => { const f = G.crewmates && G.crewmates.F.renaud; return w.step === 'renaud' && !w.turned && !w.busy && !doing && f && f.rig.root.visible && Math.hypot(f.pos.x - EDGE.x, f.pos.z - EDGE.z) < 0.6; }, act: () => { face(EDGE.x, EDGE.z); hands((P, t) => { const u = smooth(0, 0.35, t) * (1 - smooth(0.9, 1.2, t)); P.rw = P.lw = u; P.rh.set(0.18, 1.4, -0.52); P.lh.set(-0.18, 1.4, -0.52); P.rd.set(0, 0.3, -1); P.ld.set(0, 0.3, -1); }, 1.2, () => { w.turned = true; w.t = 0; }); } });
+  addSpot({ id: 'crew:lamp', zone: Z, x: LAMP.x + 0.5, y, z: LAMP.z, r: 1.5, label: 'Light the lamp again', when: () => w.step === 'lamp' && !w.lit && !w.busy && !doing, act: () => { face(LAMP.x, LAMP.z); hands((P, t) => { const u = smooth(0, 0.5, t) * (1 - smooth(1.5, 1.8, t)); P.rw = u; P.rh.set(0.05, 1.93, -0.42); P.rd.set(0, 0.9, -0.4); P.lw = u; P.lh.set(-0.14, 1.75, -0.4); P.head = 0.3 * u; }, 1.8, () => { w.lit = true; w.t = 0; say('light_catch', LAMP3, 0.8); }); } });
+  addSpot({ id: 'crew:renaud', zone: Z, x: EDGE.x + 0.9, y, z: EDGE.z, r: 1.9, label: 'Turn him round', when: () => { const f = G.crewmates && G.crewmates.F.renaud; return w.step === 'renaud' && !w.turned && !w.busy && !doing && f && f.rig.root.visible && Math.hypot(f.pos.x - EDGE.x, f.pos.z - EDGE.z) < 0.6; }, act: () => { face(EDGE.x, EDGE.z); hands((P, t) => { const u = smooth(0, 0.35, t) * (1 - smooth(0.9, 1.2, t)); P.rw = P.lw = u; P.rh.set(0.18, 1.4, -0.52); P.lh.set(-0.18, 1.4, -0.52); P.rd.set(0, 0.3, -1); }, 1.2, () => { w.turned = true; w.t = 0; }); } });
 }
 
 /* ---- Finn, by day */
@@ -112,13 +112,13 @@ export const ashore = {
 };
 /* one asleep who is spoken to all the same, and one who is not to be spoken to over a pot you have come to taste */
 export const wakes = () => (watching() && !w.busy) || (!!flag('crew:watch') && !sat('sera:dawn'));
-export const atPot = () => { if (!mayTaste()) return false; const p = G.player.pos; return POTX.some((x, i) => { const [a, b] = fire(x, -0.85); return !sat('idir:' + POTS[i]) && Math.hypot(p.x - a, p.z - b) < 0.62; }); };
+export const atPot = () => { if (!mayTaste()) return false; const p = G.player.pos; return POTX.some((x, i) => { const [a, b] = fire(x, -0.85); return !sat('idir:' + POTS[i]) && Math.hypot(p.x - a, p.z - b) < 0.75; }); };
 
 function tick(dt) {
   if (!G.started || !S.w) return; if (doing) doing.tick(dt); if (!afloat() || G.region !== 'coast' || !G.builtOf || !G.builtOf.coast) { if (w.step) stop(); return; }
   if (!A.made) make(); if (onDeck() && !G.player.dead) begin();
   const p = G.player.pos, t = G.t, sera = burned() && !hers('sera'); A.floats.forEach((q, i) => { q.position.y = 0.05 + 0.09 * Math.sin(t * 1.1 + i * 2); q.rotation.set(0.07 * Math.sin(t * 0.8 + i), 0.3 * i + 0.1 * Math.sin(t * 0.3 + i), 0.08 * Math.sin(t * 0.95 + i * 1.7)); q.visible = Math.hypot(p.x - q.position.x, p.z - q.position.z) < 700; });
-  A.bed.visible = sera; A.bedAt.dead = !sera; A.stall.visible = stall(); A.stallAt.dead = !stall(); for (const f of A.fires) lit(f, stall()); { const i = G.fx.smokes.indexOf(A.smoke); if (stall() && i < 0) G.fx.smokes.push(A.smoke); else if (!stall() && i >= 0) G.fx.smokes.splice(i, 1); }
+  A.bed.visible = sera; A.bedAt.dead = !sera; A.stall.visible = stall(); A.stallAt.dead = !stall(); for (const f of A.fires) lit(f, stall());
   const h = hour(); lit(A.lampFire, w.step ? w.lit : h > 19 || h < 6); watch(dt); sailing(); finn(dt);
 }
 G.actors.push({ id: 'crew:ashore', team: 'folk', act: null, dead: true, zone: 'none', pos: { x: 0, y: -999, z: 0 }, hitting: () => false, update: tick });
