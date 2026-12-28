@@ -275,9 +275,10 @@ export function jettyAt(lx, lz) { const J = HAMLET.jetty, c = Math.cos(J.yaw), s
 /* boats that go about the bay (Session 3362), on rounds read off the hour as the packs' are: out at `out[0]`, back at
    `out[1]`, `laps` times round their loop between, lying at anchor at its first point the rest of the day. Drawn only:
    nothing aboard, nothing saved. Each loop is kept 1.5 m deep and more (world/hamlet.js) */
+/* (they lie well to either side of the jetty's end, and neither round goes by it: your ship is tied up there; Session 3863) */
 export const BOATS = [
-  { id: 'boat:0', len: 8, band: 0x7a3a26, out: [6, 19], laps: 3, route: [[357, 338], [420, 296], [520, 262], [640, 300], [690, 420], [560, 470], [430, 410]] },
-  { id: 'boat:1', len: 9, band: 0x3d5656, out: [5.5, 18.5], laps: 2, route: [[358, 366], [460, 440], [600, 485], [760, 470], [880, 380], [760, 330], [520, 400]] },
+  { id: 'boat:0', len: 8, band: 0x7a3a26, out: [6, 19], laps: 3, route: [[346, 316], [420, 292], [520, 258], [640, 300], [700, 410], [610, 430], [540, 340], [440, 268]] },
+  { id: 'boat:1', len: 9, band: 0x3d5656, out: [5.5, 18.5], laps: 2, route: [[354, 392], [460, 440], [600, 485], [760, 470], [880, 380], [760, 330], [520, 400]] },
 ];
 /* The tall ruin (Session 3354; backlog 2.5, his words of 21 Dec 2026: "a large stone tower ruin that was in the Vale, and
    requires a big climbing / parkour effort to get to the top, with the Glide stone being placed at the very top", and
