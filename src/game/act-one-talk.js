@@ -6,6 +6,7 @@
 import { G, say } from './ctx.js';
 import { S, ITEMS, count, flag, give } from './state.js';
 import { stage, TALK } from './quests.js';
+import { thurstan } from './one-tag.js';   /* the ship he has found (Session 3931) */
 import { SPINE, Steps, acting, barred, has, saw, LIT, PAPER } from './act-one.js';
 import { UNDER } from './act-two.js'; import { BRYNN, CALDRIC, brynnRoot, next } from './act-two-talk.js';   /* and what comes after her order (Session 3930) */
 
@@ -241,7 +242,7 @@ TALKS.captain = { root: () => (ronanStirs() ? 'stirs' : barred() ? (count(PAPER)
 /* whose talk it is, asked by game/quests.js as one begins: null leaves the game's own */
 export function talkFor(id) {
   if (!acting()) return null;
-  if (id === 'act_aldwyn') return TALKS.thurstan; if (id === 'act_brynn') return TALKS.brynn; if (id === 'act_caldric') return CALDRIC;
+  if (id === 'act_aldwyn') return thurstan(TALKS.thurstan) || TALKS.thurstan; if (id === 'act_brynn') return TALKS.brynn; if (id === 'act_caldric') return CALDRIC;
   if (flag('burned')) return TALKS[id] || null;
   if (stirs() && OUT[id] && !S.c.met['stirs:' + id]) return OUT[id];
   return VILLAGE[id] || (id === 'oswin' ? early() : null);
