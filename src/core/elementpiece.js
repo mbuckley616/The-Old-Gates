@@ -26,7 +26,7 @@ export const elementOf = (school) => OWN[school] || (ELEMENTS.includes(school) ?
 export const BEATS = { wake: 2.2, gift: 4.1, great: 10.1 };
 export const fileOf = (el, kind = 'gift') => new URL('../../sounds/stones/' + el + (kind === 'gift' ? '' : '-' + kind) + '.mp3', import.meta.url).href;
 
-/* over the battle music by about seven decibels, and level with the great gates' own openings (measured at the ear, Session 3915) */
+/* over the battle music by seven to nine decibels, and level with the great gates' own openings (measured at the ear, Session 3915) */
 const LEVEL = 0.7;
 let way = null, stand = null, last = null; const bufs = new Map();
 /* the way in to the game's sound, and what is played until a file is there */
