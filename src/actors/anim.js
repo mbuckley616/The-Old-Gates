@@ -11,6 +11,7 @@ import { boundPose, unbound, bracedPose } from './bound.js';   /* one bound in a
 import { Air } from './glide-pose.js';   /* how loose a glider's body is (Session 3677) */
 import { Hang } from './hang.js';   /* what hangs at the hip and on the back (Session 3686) */
 import { carrierFor, strapFor, tie, fill, CASE } from './scabbard.js';   /* and what a weapon is carried in (Session 3688) */
+import { climbBody } from './climb.js';   /* hand over hand, and over an edge (Session 3905) */
 import { swimBody, Flow } from './underwater-pose.js';   /* (Sessions 3614 and 3648) */
 
 const V3 = THREE.Vector3, QT = THREE.Quaternion;
@@ -366,7 +367,8 @@ export class HumanAnim {
     const armed = s.armed ? 1 : 0, bow = !!(this.item && this.item.userData.bow), staff = !!(this.item && this.item.userData.staff), wand = !!(this.item && this.item.userData.wand), great = !!(this.item && this.item.userData.great);
     /* nothing hurries a weapon out or away when its bearer is on their feet with no blow, guard or errand under way */
     const full = mode === 'move' && !s.action && !s.block && !s.gesture;
-    this._draw(dt, !!(armed || s.action), full, s.action, bow, great ? 1.3 : bow ? 1.4 : 1);
+    const up = !!s.climb || s.gesture === 'mantle'; this.stow = clamp((this.stow || 0) + (up ? dt : -dt) / QUICK, 0, 1);   /* both hands are wanted for a climb: what is in them is put by, and comes back after (Session 3905) */
+    this._draw(dt, !!(armed || s.action) && !up, full, s.action, bow, great ? 1.3 : bow ? 1.4 : 1);
     const du = this.draw, passing = !!this.item && full && du > 0 && du < 1 && !(bow && this.torch);
     if (armed || passing) {
       const bob = Math.sin(ph * 2) * 0.02 * run;
@@ -511,33 +513,9 @@ export class HumanAnim {
       }
       P.rw = P.lw = 0; P.lean = P.crouch = P.twist = P.bend = P.curl = P.head = 0; P.aR = P.aL = 0; fw = 1; this.fspace = 1; this.f0.set(0.1, -0.88, 0); this.f1.set(-0.1, -0.88, 0);
     } else if (mode === 'air' && s.gesture === 'mantle') {
-      /* a ledge being taken (actors/player.js, MANTLE): `s.u` of the way through, its top `s.reach` over the feet. The
-         hands are on the edge and stay there in the world while the body goes up past them. Caught with the chest at
-         the edge, the arms bent; then the press: the arms straighten under the shoulders, the whole body tips forward
-         over the hands with the hips sinking toward the top, and the right knee comes up to the chest and sets that
-         foot on the top past the edge; then the weight goes onto it, the left leg is brought up after, and the body
-         stands up off the hands as they let go (Session 3283: until then it rose upright with the legs hanging, and
-         read as floating up) */
-      const u = clamp(s.u || 0, 0, 1), y = clamp(s.reach || 0, -0.2, 1.95);
-      const pull = smooth(0.05, 0.4, u), press = smooth(0.3, 0.6, u), up = smooth(0.8, 1, u), hold = 1 - smooth(0.82, 0.98, u);
-      const tip = smooth(0.08, 0.45, u) * (1 - smooth(0.62, 0.97, u));
-      /* where the edge is, found once as the ledge is taken: the first ground at the top's height going forward */
-      if (this.lastGesture !== 'mantle' || !this.edge) {
-        const top = s.y + (s.reach || 0); let d = 0.75;
-        for (let k = 0.15; k <= 0.75; k += 0.05) if (zone.groundAt(s.x - sy * k, s.z - cy * k, top + 0.15) > top - 0.12) { d = k; break; }
-        this.edge = { x: s.x - sy * d, z: s.z - cy * d };
-      }
-      /* how far ahead of the body the edge is now, the body having gone on toward it */
-      const ez = -Math.max(-0.1, (this.edge.x - s.x) * -sy + (this.edge.z - s.z) * -cy), hz = ez - 0.06 - 0.06 * press, hx = 0.21 + 0.03 * pull - 0.05 * press;
-      P.rw = hold; P.lw = hold; P.rh.set(hx, Math.max(y, 0.5), hz); P.lh.set(-hx, Math.max(y, 0.5), hz); P.rd.set(0, 0.3, -0.95);
-      pitch = -0.82 * tip; hipsY = HIPY - 0.26 * tip;
-      P.lean = 0.12 + 0.3 * tip; P.crouch = 0.08 * press * (1 - up); P.head = 0.25 * (1 - pull) + 0.55 * tip; P.twist = 0.12 * tip; snap = 24;
-      fw = 1 - up; this.fspace = 0;
-      /* the right foot: drawn up along the face of the wall, then over the lip and set on the top past the edge, where it
-         stays as the body comes over it. The left hangs against the wall, a little bent, and comes up last */
-      const knee = smooth(0.18, 0.5, u), over = smooth(0.38, 0.58, u), late = smooth(0.62, 0.92, u);
-      this.f0.set(0.12, lerp(-0.12, Math.max(y, 0) + 0.02, knee), lerp(ez + 0.12, Math.min(ez - 0.18, -0.12), over));
-      this.f1.set(-0.11, lerp(-0.16 + 0.1 * press, Math.max(y, 0) + 0.02, late), lerp(Math.max(ez + 0.1, 0.12), Math.min(ez - 0.1, 0.02), late));
+      /* a ledge being taken (actors/player.js, MANTLE): `s.u` of the way through, its top `s.reach` over the feet. The whole body is
+         laid after the limbs below (actors/climb.js; Session 3905. It was drawn here since Session 3283, and its hands were eased after the edge) */
+      P.rw = P.lw = 0; fw = 1; this.fspace = 1; this.f0.set(0.1, -0.88, 0); this.f1.set(-0.1, -0.88, 0);
     } else if (mode === 'air' && s.leap) {
       /* the great jump in flight (LEAP): `s.leap` how great it was. Going up fast the body is long, the right arm
          thrown up over the head and the left down and back, one leg trailing straight and the other knee drawn up, the
@@ -749,14 +727,22 @@ export class HumanAnim {
     b.armR.updateMatrixWorld(true); b.armL.updateMatrixWorld(true); b.thighR.updateMatrixWorld(true); b.thighL.updateMatrixWorld(true);
     /* swimming, and for a moment after it (actors/underwater-pose.js; Session 3648) */
     if (this.flow) { if (wet) swimBody(this, dt, s); if (this.flow.step(this, dt, wet, !!s.action || s.block || mode === 'roll' || mode === 'stagger', !s.action && (mode === 'air' || mode === 'glide'))) this.flow = null; }
+    /* and climbing (actors/climb.js; Session 3905) */
+    if ((s.climb || s.gesture === 'mantle' || this.clb) && climbBody(this, dt, s)) { b.hips.matrixWorld.decompose(_p, _qh, _s); b.chest.matrixWorld.decompose(_p, _qc, _s); }
     if (bow && this.inHand) this._bow(dt, s);
     if (this.item) this._carry(bow, dt, s);
     /* the torch stands upright in the fist, leaning a little ahead, and goes over with the body when the body does */
-    if (torch) { _bd.set(0, 1, -0.16).normalize().applyQuaternion(_qh); _q.setFromUnitVectors(_z.set(0, 0, -1), _bd); b.handL.getWorldQuaternion(_qi); this.torch.quaternion.copy(_qi).invert().multiply(_q); }
+    if (torch) { _bd.set(0, 1, -0.16).normalize().applyQuaternion(_qh); _q.setFromUnitVectors(_z.set(0, 0, -1), _bd); b.handL.getWorldQuaternion(_qi); this.torch.quaternion.copy(_qi).invert().multiply(_q); this._belt(); }
 
     if (this.shield) this._shield(dt, s);
 
     this.lastMode = mode; this.lastGesture = s.gesture;
+  }
+  /* a torch, while its bearer climbs, is stuck in the belt behind the left hip, burning, its head out from the shoulder (Session 3905) */
+  _belt() {
+    const e = smooth(0, 1, this.stow || 0), t = this.torch; if (e <= 0) { t.position.set(0, -0.075, -0.005); return; }
+    this.b.handL.worldToLocal(_p.set(-0.2, 0.12, 0.13).applyMatrix4(this.b.hips.matrixWorld)); t.position.set(0, -0.075, -0.005).lerp(_p, e);
+    _bd.set(-0.5, 0.8, 0.42).normalize().applyQuaternion(_qr); _q.setFromUnitVectors(_z.set(0, 0, -1), _bd); this.b.handL.getWorldQuaternion(_qi); t.quaternion.slerp(_qi.invert().multiply(_q), e);
   }
   // A shield shows its face where it is told to, whatever the forearm behind it is doing (his note of 18 Dec 2026: it
   // "doesn't rotate forward to face the attacker, it just awkwardly slides in front"). It was fixed to the forearm, so
@@ -774,6 +760,8 @@ export class HumanAnim {
     this.b.foreL.getWorldQuaternion(_qi).invert(); sh.quaternion.copy(_qi).multiply(_qf);
     /* held by a grip behind the boss: its middle is before the fist, far enough off that the fist does not come through */
     sh.position.set(0, -0.3, 0).addScaledVector(_p.set(1, 0, 0).applyQuaternion(sh.quaternion), 0.09);
+    /* climbing, it is slung on the back (Session 3905) */
+    if (this.stow > 0) { const e = smooth(0, 1, this.stow); this.b.foreL.worldToLocal(_p.set(0, 0.0, 0.24).applyMatrix4(this.b.chest.matrixWorld)); sh.position.lerp(_p, e); sh.quaternion.slerp(_q.copy(_qi).multiply(_qc).multiply(_qa.setFromAxisAngle(_y.set(0, 1, 0), -Math.PI / 2)), e); }
     /* seated at a rest it is laid by, flat on the ground at the left hand, its face up (Session 3872: it stood on the sitter's shin, and lay over a sleeper's face); abed it is put away */
     const r = s.rest, by = r ? r.kind === 'lie' ? 1 : smooth(0.25, 0.8, r.k) : 0; sh.visible = !(r && r.kind === 'lie');
     if (by > 0 && sh.visible) { this.b.foreL.worldToLocal(_p.set(-0.78, 0.09, 0.12).applyMatrix4(this.rig.root.matrixWorld)); sh.position.lerp(_p, by); _q.setFromAxisAngle(_y.set(0, 0, 1), Math.PI / 2); sh.quaternion.slerp(_qi.multiply(_qr).multiply(_q), by); }
