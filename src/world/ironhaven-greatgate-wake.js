@@ -27,7 +27,7 @@ const D = T.deep, Q = T.heart, clamp = (x) => Math.max(0, Math.min(1, x)), ramp 
 export const RING = { x: Q.front + 3.2, y: D.y + 6, z: Q.z, r: 5.6, foot: D.y + Q.rise };
 /* the dark; the creature's light on its way; the lines running, from the roof to the gate; the gate is reached and the ice goes; its stones part; and all is still */
 export const BEAT = { dark: [1.5, 3.2], leaves: [2.0, 4.3], call: [2.9, 6.9], reach: 6.9, part: [7.4, 11.6], light: [7.6, 13.0], stand: [7.2, 10.6], day: [12.2, 16.5], done: 17 };
-const FAR = 135, SHIFT = 7.2;
+const FAR = 120, SHIFT = 7.2;
 export const Wake = { t: 1e9, who: null, was: null, g: null, hit: 0, parts: null };
 const open = () => Wake.t >= BEAT.done, lit = () => ramp(Wake.t, ...BEAT.light);
 /* whether the ice before it is gone, 0 to 1: what the last pool asks */
@@ -44,19 +44,25 @@ export function door() {
     vertexShader: 'varying vec2 vP; varying vec3 vW; void main(){ vP = position.xy; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: `${HEAD}\n${FOG}
 uniform sampler2D noiseTex; uniform float uTide; uniform float uUp; uniform float uLit; uniform vec3 uHit; varying vec2 vP; varying vec3 vW;
-float web(vec2 p, float s){ float a = texture2D(noiseTex, p * s + vec2(uTime * 0.013, uTime * 0.021)).g, b = texture2D(noiseTex, p * s * 1.17 - vec2(uTime * 0.019, -uTime * 0.012)).r; return pow(max(1.0 - abs(a - b) * 4.6, 0.0), 3.0); }
+float tx(vec2 p){ return texture2D(noiseTex, p).g; }
 void main(){
   float r = length(vP), o = r / ${r.toFixed(2)}; if (o > 1.03) discard;
   /* it climbs, as it wakes, with a torn edge */
   float n = texture2D(noiseTex, vec2(vP.x * 0.05 + uTime * 0.05, uTime * 0.11)).r - 0.5, top = mix(${(-r - 0.5).toFixed(2)}, ${(r + 1.2).toFixed(2)}, uUp) + n * 2.2 * (1.0 - uUp); if (vP.y > top) discard;
   float lip = exp(-(top - vP.y) * 2.4) * (1.0 - uUp);
-  /* rounds that go out from its middle and come back from the stone, and one from whoever touches it */
-  float sw = texture2D(noiseTex, vP * 0.045 + uTime * 0.012).g, round_ = sin(r * 3.1 - uTime * 1.5 + sw * 7.0) * 0.5 + 0.5, hd = length(vP - uHit.xy), hit = exp(-pow((hd - uHit.z * 4.6) / 0.42, 2.0)) * exp(-uHit.z * 0.9) + exp(-hd * 1.3) * exp(-uHit.z * 1.1) * 1.4;
-  vec2 p = vP + (round_ - 0.5) * 0.22 * vP / max(r, 0.3); float w1 = web(p, 0.085), w2 = web(p + 3.7, 0.21);
-  /* what lights it is behind it, a little over a man's head: white there, then the gate's own colour, and at the stone the dark of deep water */
-  float d = length((vP - vec2(0.0, -0.7)) * vec2(1.0, 0.86)) / ${r.toFixed(2)}, core = exp(-d * d * 7.5), wide = exp(-d * d * 2.1), rim = smoothstep(0.9, 1.0, o) * smoothstep(1.03, 1.0, o);
-  vec3 col = vec3(0.004, 0.030, 0.036) + vec3(0.05, 0.50, 0.44) * wide * (0.22 + 0.95 * w1 + 0.55 * w2 + 0.28 * round_) + vec3(0.55, 1.10, 0.92) * core * (0.75 + 0.85 * w1 + 0.4 * w2);
-  col *= 0.12 + 0.88 * uLit; col += vec3(0.10, 0.62, 0.52) * (rim * (0.35 + 0.65 * w2) + lip * 1.6) * (0.3 + 0.7 * uLit) + vec3(0.7, 1.5, 1.25) * hit;
+  /* the round that goes out from whoever touches it, and the slow lean of the whole, as one sees from the side of a tank that has been knocked */
+  float hd = length(vP - uHit.xy), hit = exp(-pow((hd - uHit.z * 4.6) / 0.24, 2.0)) * exp(-uHit.z * 1.3) * 0.5 + exp(-pow((hd - uHit.z * 3.1) / 0.16, 2.0)) * exp(-uHit.z * 1.3) * 0.3 + exp(-hd * 1.6) * exp(-uHit.z * 1.1) * 0.8;
+  vec2 sw = vec2(tx(vP * 0.021 + vec2(uTime * 0.006, uTime * 0.011)), tx(vP.yx * 0.024 - vec2(uTime * 0.008, uTime * 0.005) + 0.4)) - 0.5, p = vP + sw * 3.4 + vec2(0.0, 0.10 * sin(vP.x * 0.9 + uTime * 0.7)) + (vP - uHit.xy) / max(hd, 0.2) * hit * 0.35;
+  /* the day of some other place comes down through it, from over one's left shoulder on the far side: broad shafts that sway and open and shut */
+  float sl = (p.x + p.y * 0.42), dn = p.y * 0.05 - uTime * 0.02, sh = smoothstep(0.42, 0.74, tx(vec2(sl * 0.034 + uTime * 0.004, dn * 0.16)) * 0.68 + tx(vec2(sl * 0.092 - uTime * 0.007, dn * 0.2 + 0.31)) * 0.36), fine = smoothstep(0.45, 0.8, tx(vec2(sl * 0.21 + uTime * 0.012, dn * 0.3 + 0.7)));
+  float high = smoothstep(-6.4, 5.2, p.y), d = length((p - vec2(-0.5, 0.9)) * vec2(1.0, 0.8)) / ${r.toFixed(2)}, core = exp(-d * d * 5.2), wide = exp(-d * d * 1.7);
+  /* the light's own moving net, wide and soft, thrown on the skin of it */
+  float a1 = tx(p * 0.052 + vec2(uTime * 0.012, -uTime * 0.016)), b1 = texture2D(noiseTex, p * 0.061 - vec2(uTime * 0.014, uTime * 0.010)).r, net = pow(max(1.0 - abs(a1 - b1) * 3.0, 0.0), 2.2), bed = tx(vec2(p.x * 0.018, p.y * 0.09 - uTime * 0.013));
+  float rim = smoothstep(0.90, 1.0, o) * smoothstep(1.03, 1.0, o);
+  vec3 col = mix(vec3(0.002, 0.022, 0.030), vec3(0.018, 0.165, 0.165), high * (0.55 + 0.6 * bed)) + vec3(0.05, 0.44, 0.40) * wide * (0.30 + 0.75 * sh + 0.30 * net) + vec3(0.62, 1.12, 0.94) * core * (0.42 + 0.95 * sh + 0.28 * fine * sh + 0.22 * net) + vec3(0.05, 0.30, 0.27) * sh * high;
+  /* what drifts in it */
+  { vec2 q = vec2(p.x * 1.3 + 0.5 * sin(uTime * 0.21 + p.y), p.y * 1.3 - uTime * 0.16), c = floor(q); float h = texture2D(noiseTex, c * 0.0731 + 0.13).a; vec2 f = fract(q) - 0.5 - (vec2(h, fract(h * 17.0)) - 0.5) * 0.7; col += vec3(0.4, 0.85, 0.75) * smoothstep(0.045, 0.0, length(f)) * step(0.62, h) * (0.25 + 0.9 * sh); }
+  col *= 0.10 + 0.90 * uLit; col += vec3(0.12, 0.62, 0.52) * (rim * (0.25 + 0.6 * net) + lip * 1.6) * (0.3 + 0.7 * uLit) + vec3(0.7, 1.5, 1.25) * hit;
   vec3 V = cameraPosition - vW; float deep = uTide - vW.y, dist = length(V), thr = deep > 0.0 ? (V.y > deep ? dist * deep / max(V.y, 0.01) : dist) : 0.0; col *= exp(-thr * vec3(0.10, 0.030, 0.034));
   gl_FragColor = vec4(applyFog(max(col, 0.0), vW), 1.0);
 }` }));
@@ -79,9 +85,9 @@ function wake(p, dt) {
   if (once(t, dt, BEAT.part[1])) { say('gate_open', null, 1); G.cam.shake(0.3); }
   if (dt <= 0 || !F) return;
   /* the creature's light leaves it, along the floor, to the gate's foot */
-  const k = ramp(t, ...BEAT.leaves); if (t > BEAT.leaves[0] - 0.8 && t < BEAT.leaves[1]) for (let i = Math.round(dt * 260); i-- > 0;) {
+  const k = ramp(t, ...BEAT.leaves); if (t > BEAT.leaves[0] - 0.8 && t < BEAT.leaves[1]) for (let i = Math.round(dt * 620); i-- > 0;) {
     const e = Math.max(0, k - Math.random() * 0.16), a = Math.random() * 6.283, w = 0.25 + 1.1 * Math.sin(Math.PI * Math.min(1, e * 1.4)); _v.lerpVectors(from, foot, e); const y = _v.y + Math.sin(e * Math.PI) * 1.6;
-    F.glow.emit(_v.x + Math.cos(a) * w * 0.4, y + Math.sin(a) * w * 0.5, _v.z + Math.sin(a + 1) * w, (foot.x - from.x) * 0.12, rnd(0.4), (foot.z - from.z) * 0.12, 0.5 + Math.random() * 0.7, 0.05 + Math.random() * 0.08, 0.35, 1.1, 1.35, 1, -0.1, 0.6); }
+    F.glow.emit(_v.x + Math.cos(a) * w * 0.4, y + Math.sin(a) * w * 0.5, _v.z + Math.sin(a + 1) * w, (foot.x - from.x) * 0.12, rnd(0.4), (foot.z - from.z) * 0.12, 0.5 + Math.random() * 0.7, 0.07 + Math.random() * 0.13, 0.45, 1.5, 1.8, 1, -0.1, 0.6); }
   /* the stones go: grit from over them, and water let out from between */
   if (t > BEAT.part[0] && t < BEAT.part[1]) { const s = shift(); for (let i = Math.round(dt * 130); i-- > 0;) { const e = Math.random() < 0.5 ? -1 : 1, u = 0.95 + s + rnd(0.3), y = -1 - Math.random() * 1.5; F.soft.emit(Q.front - 0.3 + rnd(0.3), y, Q.z + e * (u + Math.random() * 3), -0.6 - Math.random(), -0.5, rnd(0.5), 1.4, 0.05 + Math.random() * 0.05, 0.42, 0.5, 0.48, 0.6, 9, 0.2); }
     for (let i = Math.round(dt * 220); i-- > 0;) { const u = rnd(Math.min(3, 0.95 + s)); F.soft.emit(Q.front - 0.2, RING.foot + Math.random() * 0.6, Q.z + u, -2 - Math.random() * 3, 0.6 + Math.random(), rnd(0.8), 0.8, 0.12, 0.4, 0.62, 0.62, 0.35, 7, 0.6, 1.4); } }
@@ -102,7 +108,7 @@ function own(p, t, dt) {
 function step(p) {
   const first = !flag('water_answered'); Wake.g = { t: 0, first, long: first ? GIFT : 0.5 }; Wake.parts.water.material.uniforms.uHit.value.set(p.pos.z - RING.z, p.pos.y + 1.1 - RING.y, 0); BELL_U.uFrom.value.set(RING.x, RING.y, RING.z);
   if (!first) { say('gate_touch', p.pos, 0.8); return; }
-  setFlag('water_answered'); p.rapt = true; p.upT = Math.max(p.upT, G.t + GIFT + 1.2); say('gate_gift', null, 1); G.emit('gatelight', 'water'); G.emit('save');
+  setFlag('water_answered'); setFlag('vault_carving'); /* (what the last carving was read for, for whoever builds what it is for: docs/regions/ironhaven-dungeons.md) */ p.rapt = true; p.upT = Math.max(p.upT, G.t + GIFT + 1.2); say('gate_gift', null, 1); G.emit('gatelight', 'water'); G.emit('save');
 }
 function answering(p, dt) {
   const g = Wake.g, was = g.t; g.t += dt; if (p.dead || moving() || !slain()) { end(p); return; }
@@ -129,7 +135,7 @@ export function tickWake(p, dt, still) {
   const half = s > SHIFT * 0.45; for (const b of P.shut) b.dead = half; for (const b of P.open) b.dead = !half;
   P.water.visible = up > 0.001; const u = P.water.material.uniforms; u.uUp.value = up; u.uHit.value.z += dt; const g = Wake.g, full = g && g.first ? 1 + 0.9 * ramp(g.t, 0.2, 2.2) : 1; u.uLit.value = L * full * (0.93 + 0.07 * Math.sin(G.t * 0.9));
   /* the light it throws, and the writing: uCall is where the front of it has got to, how quiet the rest is, how much of all this there is, and how much the lines run home */
-  VAULT_U.uDoor.value = (0.10 * ramp(t, BEAT.part[0], BEAT.part[0] + 0.6) + 0.9 * L) * (dead ? 1 : 0) * full; const c = clamp((t - BEAT.call[0]) / (BEAT.call[1] - BEAT.call[0])); VAULT_U.uCall.value.set(FAR * (1 - c * (0.45 + 0.55 * c)) - (c >= 1 ? 30 * (t < 1e8 ? t - BEAT.reach : 1) : 0), t < BEAT.call[0] ? 0.16 : 0.22 + 0.78 * ramp(t, BEAT.reach, BEAT.part[1]), calling, wait * (flag('water_answered') ? 0.4 : 1));
+  VAULT_U.uDoor.value = (0.10 * ramp(t, BEAT.part[0], BEAT.part[0] + 0.6) + 0.9 * L) * (dead ? 1 : 0) * full; const c = clamp((t - BEAT.call[0]) / (BEAT.call[1] - BEAT.call[0])); VAULT_U.uCall.value.set(FAR * (1 - c) ** 1.35 - (c >= 1 ? 30 * (t < 1e8 ? t - BEAT.reach : 1) : 0), 0.045 + 0.955 * ramp(t, BEAT.reach, BEAT.part[1]), calling, wait * (flag('water_answered') ? 0.4 : 1));
   VAULT_U.uEye.value.w *= 1 - 0.93 * dim; Wake.heart = dead ? 0.5 + 0.5 * L + (t < 1e8 ? 1.6 * ramp(t, BEAT.reach - 0.3, BEAT.reach) * (1 - ramp(t, BEAT.reach, BEAT.part[1])) : 0) : 0.5; Wake.heart *= 1 - 0.75 * dim * (1 - ramp(t, BEAT.call[1] - 1.5, BEAT.reach));
   quiet(dim);
   if (dead && L > 0.02 && G.sound && G.sound.hold) { const d = Math.hypot(p.pos.x - spot.x, p.pos.y - spot.y, p.pos.z - spot.z); G.sound.hold('gatehum', L * clamp(1.15 - d / 46), clamp(1 - d / 24)); }

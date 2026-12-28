@@ -110,6 +110,7 @@ function heart(k) {
   const L2 = leaves.map((l, i) => [l.S.mesh('greatgate:leaf:' + i, gateStone('hall', own)), l.W.mesh('greatgate:leaf:script:' + i, 'hall', 1, own)]); for (const l of L2) k.group.add(...l); hang({ leaves: L2, shut, open, water }); tell('heart', stone, light, ...L2[0], ...L2[1], water);
 }
 /* while the water moves it draws one off the gate's stones: or whoever swam there would be set down on the head of a slab, or be lifted under a ring */
+const over = { x: 0, z: 0 };
 function drawnOff(Z) {
   const flow = Z.tide.flow, Q = T.heart; Z.tide.flow = (p) => { const a = flow(p), { x, z } = p.pos; if (!((p.wet > 0.8 || p.wet > 0.25 && x > Q.front + 0.5) && moving() && x > Q.front - 2.5 && Math.abs(z - Q.z) < 27 && level() < 56)) return a; over.x = (a ? a.x : 0) - 3.6 * (Math.abs(z - Q.z) < 22 ? 1 : (27 - Math.abs(z - Q.z)) / 5); over.z = a ? a.z : 0; return over; };
 }
