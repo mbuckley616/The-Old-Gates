@@ -21,7 +21,7 @@ export const WICKFOLK = [
   { home: 'c3', look: { tunic: 0x4e4a36, hairStyle: 'short', beard: true }, tool: 'hoe', day: [[5.4, 'wheat', 'hoe'], [18.2, 'room', 'talk'], [22.2, 'c3']] },
   { home: 'c7', look: { woman: true, dress: true, tunic: 0x7a4a3a, apron: 0xd0c4a8, skirt: 'long', hairStyle: 'bun' }, day: [[6.6, 'wash', 'scrub'], [11.6, 'c7'], [13.4, 'cross2', 'talk'], [16.5, 'c7'], [19.0, 'room2', 'talk'], [21.4, 'c7']] },
   { home: 'c4', look: { tunic: 0x54504a, hair: 0xc0c0b8, hairStyle: 'short', beard: true }, old: true, day: [[7.8, 'graves', 'pray'], [10.2, 'cross', 'arms'], [12.4, 'c4'], [15.2, 'smithy', 'warm'], [18.4, 'hearth2', 'warm'], [21.0, 'c4']] },
-  { home: 'c5', look: { tunic: 0x3e5a4a, hairStyle: 'tail' }, day: [[7.2, 'trader', 'arms'], [10.5, 'mill', 'arms'], [14.0, 'trader', 'arms'], [18.8, 'bar', 'talk'], [22.6, 'c5']] },
+  { home: 'c5', look: { tunic: 0x3e5a4a, hairStyle: 'tail' }, day: [[7.2, 'cross', 'arms'], [10.0, 'mill', 'arms'], [14.0, 'well', 'scrub'], [18.8, 'bar', 'talk'], [22.6, 'c5']] } /* (he kept the trader's counter until Godric did: Session 3962) */,
   { home: 'c6', look: { woman: true, dress: true, tunic: 0x4a5a6e, apron: 0xc8bea4, skirt: 'long', hairStyle: 'tail' }, day: [[7.9, 'well', 'scrub'], [10.4, 'c6'], [12.6, 'cross2', 'talk'], [15.4, 'yard', 'arms'], [19.4, 'room', 'talk'], [21.8, 'c6']] },
   /* who keeps the inn, and is asked for a bed, a room and the way (game/askway.js; Session 3787): Oda since Session 3901, who has talk of her own as well (world/oda.js) and goes up
      the inn's own stair to bed. Stout, and she laughs (OG-082) */

@@ -428,7 +428,7 @@ BUILD.shop = () => {
   const el = h('div', 'pn-view pn-bookwrap pn-shop'), L = h('div', 'pn-page pn-l'), R = h('div', 'pn-page pn-r');
   const who = h('span', 'pn-h'), trade = h('span', 'pn-meta'), gold = h('span', 'pn-num'), purse = add(h('span', 'pn-gold'), ico('coin'), gold);
   const lists = { buy: [], sell: [] }, box = { buy: h('div', 'pn-scroll pn-list'), sell: h('div', 'pn-scroll pn-list') };
-  const foot = h('p', 'pn-foot');
+  const foot = h('p', 'pn-foot'), pays = h('p', 'pn-pays');   /* `pays`: what this one gives a better price for, on a line of its own (Session 3959) */
   let id = null, side = 'buy', sel = null, at = 0, sure = null;   /* `sure`: the prized thing whose sale has been asked once */
 
   const gets = (k) => (G.sellers ? G.sellers.gives(id, k) : price(k, true)), wanted = (k) => gets(k) > price(k, true);   /* what this one gives: more for what is wanted there (game/wares.js, game/seatrader.js; Sessions 3910 and 3937) */
@@ -484,7 +484,7 @@ BUILD.shop = () => {
   }
   function draw() {
     const f = FOLK[id] || (SHOPS[id] || {}).who;   /* a market stall has no keeper of a name (world/market.js; Session 3594) */
-    who.textContent = f ? f.name : cap(id); trade.textContent = f && f.title ? ' — ' + f.title : '';
+    who.textContent = f ? f.name : cap(id); trade.textContent = f && f.title ? ' — ' + f.title : ''; pays.textContent = G.sellers ? G.sellers.pays(id) : ''; pays.hidden = !pays.textContent;
     lists.buy = (SHOPS[id] || []).filter((k) => ITEMS[k] && isOpen(k) /* (nobody shows you steel before you could use it: Session 3950) */);
     lists.sell = S.c.inv.map((q) => q[0]).filter((k) => ITEMS[k] && ITEMS[k].type !== 'quest' && (!G.sellers || G.sellers.takes(id, ITEMS[k]))).sort((a, b) => rarity(a) - rarity(b) || byName(a, b));   /* the commonest first here: what one came to be rid of, and a treasure is under no hurried hand (Session 3909) */   /* (and what this one buys: game/sellers.js; Session 3798) */
     fill('buy'); fill('sell');
@@ -498,7 +498,7 @@ BUILD.shop = () => {
     box[sd].addEventListener('dblclick', (e) => { const r = e.target.closest('.pn-row'); if (r) { choose(sd, r.dataset.id); deal(); } });
   }
   const seal = btn('pn-seal', '✕', closePanel); seal.title = 'Leave';
-  add(L, add(h('div', 'pn-head'), add(h('span', 'pn-who'), who, trade), h('span', 'pn-colh', 'price')), rule(), h('div', 'pn-h2', 'For sale'), box.buy, det.buy.el, foot);
+  add(L, add(h('div', 'pn-head'), add(h('span', 'pn-who'), who, trade), h('span', 'pn-colh', 'price')), rule(), pays, h('div', 'pn-h2', 'For sale'), box.buy, det.buy.el, foot);
   add(R, add(h('div', 'pn-head'), h('span', 'pn-h', 'Your Pack'), h('span', 'pn-colh', 'offer')), rule(), h('div', 'pn-h2', 'What you carry'), box.sell, det.sell.el,
     add(h('div', 'pn-purse'), add(h('span', 'pn-pursel'), h('b', null, 'Purse'), purse), btn('pn-btn', 'Leave', closePanel)));
   add(el, h('div', 'pn-cover'), h('div', 'pn-paper'), h('div', 'pn-gutter'), add(h('section', 'pn-spread'), L, R), seal);

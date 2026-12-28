@@ -38,7 +38,7 @@ import { S, flag, setFlag, count, take } from '../game/state.js';
 import { glowMesher, glowMaterial } from './glow.js';
 import { COURTS, GG, godsMesh } from '../actors/gargoyle.js';
 import { targetOf } from '../actors/foes.js';
-import { rng } from '../core/util.js';
+import { rng, damp, dampAngle } from '../core/util.js';
 
 const ROCK = 80, TAU = Math.PI * 2;
 const ramp = (v, v0, y0, v1, y1) => y0 + (y1 - y0) * Math.min(1, Math.max(0, (v - v0) / (v1 - v0)));
@@ -631,16 +631,25 @@ function flueLight(group) {
     return up;
   };
 }
-/* he does not leave the room he keeps: he is held inside its walls. The doorway is still his, since he reaches into it; one gone off down the passage for five seconds has him go back to his place and
-   be whole, so that he cannot be shot at from the passage */
+/* he does not leave the room he keeps: he is held inside its walls. The doorway is still his, since he reaches into it. One who goes back out through it into the passage is not
+   followed and cannot shoot him from there: he goes and stands beside the doorway, out of their sight, and what he has lost he has still lost. Only half a minute out of his sight
+   has him go back to his place and be whole (it was five seconds, and one who shoots steps back that far without meaning to: Session 3971); and so has leaving the gate */
+const ASIDE = { x: 6.5, z: 2.8, gone: 30 };
 export const inForge = (x, z, m = 0) => { const dx = Math.abs(x - F.x), dz = Math.abs(z - F.z), a = F.ap - m; return dx <= a && dz <= a && (dx + dz) * Math.SQRT1_2 <= a; };
 function keepInForge() {
   const f = boss(); if (!f || f.kept) return; f.kept = true; let out = 0;
   const shy = f.shy.bind(f); f.shy = (tg) => shy(tg) || !!(f.off && tg && !inForge(tg.pos.x, tg.pos.z, -1.5));   /* gone home, he is not drawn out again by one still in the passage */
+  const beyond = (tg) => !!tg && !inForge(tg.pos.x, tg.pos.z, -3.2), was = f.k.think;
+  f.k = { ...f.k, think: (e, dt, tg, d) => {
+    if (e !== f || f.ai !== 'fight' || f.act || f.mode !== 'move' || f.iframe || f.aloft || !beyond(tg)) return was ? was(e, dt, tg, d) : false;
+    const x = F.x + (f.pos.x < F.x ? -ASIDE.x : ASIDE.x), z = F.z - F.ap + ASIDE.z;
+    if (Math.hypot(x - f.pos.x, z - f.pos.z) > 0.6) f.steer(x, z, f.k.run, dt); else { f.vel.x = damp(f.vel.x, 0, 7, dt); f.vel.z = damp(f.vel.z, 0, 7, dt); f.yaw = dampAngle(f.yaw, Math.atan2(f.pos.x - F.x, f.pos.z - (F.z - F.ap)), f.turn, dt); }
+    return true;
+  } };
   const phys = f.physics.bind(f); f.physics = (dt) => {
     phys(dt); const r = f.radius + 0.1, a = F.ap - r; let dx = Math.max(-a, Math.min(a, f.pos.x - F.x)), dz = Math.max(-a, Math.min(a, f.pos.z - F.z)); const over = (Math.abs(dx) + Math.abs(dz)) * Math.SQRT1_2 - a;
     if (over > 0) { dx -= Math.sign(dx) * over * Math.SQRT1_2; dz -= Math.sign(dz) * over * Math.SQRT1_2; } f.pos.x = F.x + dx; f.pos.z = F.z + dz;
-    const tg = f.ai === 'fight' && !f.act ? targetOf(f) : null; if (tg && !inForge(tg.pos.x, tg.pos.z, -3.2)) { out += dt; if (out > 5) { out = 0; f.drawOff(tg); } } else if (f.ai !== 'fight' || tg) out = 0;
+    const tg = f.ai === 'fight' ? targetOf(f) : null; if (!beyond(tg)) out = 0; else if (!Zones.gate2.sight(f.pos.x, f.pos.y + 2, f.pos.z, tg.pos.x, tg.pos.y + 1.4, tg.pos.z) && (out += dt) > ASIDE.gone) { out = 0; f.drawOff(tg); }
   };
 }
 

@@ -70,7 +70,7 @@ const ASLEEP = 'gate:asleep';   /* the zone of one that is still a chest: no zon
 const SIZE = 1.3, SEG = 0.6, TONGUE = 6;   /* how much larger it stands awake; a joint of the tongue, and how many */
 
 /* its row in KINDS (actors/foes.js). A third of the keeper's health. It sees nothing until it is woken (`sight`) */
-export const MIMIC = { hp: 280, power: 17, posture: 100, armor: 0.5, poise: 1, radius: 0.62, height: 1.3, mass: 2.2, walk: 1.2, run: 2.2, fight: 2.2, turn: 5, sight: 0, leash: 40, keep: 2.4, gap: [0.55, 1.0], moves: [], staggerDur: 2.0, idle: 'stand', voice: 'mimic_shriek', dies: 'mimic_shriek', name: 'Mimic', loot: [], gold: [0, 0], think: null };
+export const MIMIC = { hid: (f) => f.ai !== 'fight' /* not shown till then: game/ctx.js, `shown` */, hp: 280, power: 17, posture: 100, armor: 0.5, poise: 1, radius: 0.62, height: 1.3, mass: 2.2, walk: 1.2, run: 2.2, fight: 2.2, turn: 5, sight: 0, leash: 40, keep: 2.4, gap: [0.55, 1.0], moves: [], staggerDur: 2.0, idle: 'stand', voice: 'mimic_shriek', dies: 'mimic_shriek', name: 'Mimic', loot: [], gold: [0, 0], think: null };
 
 /* how it fights. `hop`: a hop's length in seconds, the part of it spent moving, and its pace; `scuttle`: its pace on
    its arms. `stop`: how near it comes. `half`: the share of its health under which the arms come. `quick`: how much
