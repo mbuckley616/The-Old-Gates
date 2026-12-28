@@ -2649,6 +2649,14 @@ try {
   });
   t.check('the chart of the sea draws a place when it is seen from near and names it when it is stood on, and never the island that moves; a coast is there for one who skates in to it, the ship stays where she was left, and a rest there brings her to the quay', chart.far === 0 && chart.near === 1 && chart.stood === 2 && !chart.isle && chart.sheet > 500 && chart.coast === 'coast' && chart.left < 5 && chart.quay < 5, JSON.stringify(chart));
 
+  /* what a great gate gives to cast (game/gatecast.js; Session 3912): on its two links, and nothing of it anywhere else */
+  const casts = await page.evaluate(async () => {
+    const was = G.noDraw, mini = G.hud.drawMini, o = {}; G.noDraw = true; G.hud.drawMini = () => {}; const { Shots } = await import('/src/game/shots.js'), C = G.gatecast, p = G.player, Y = () => G.scene.getObjectByName('gatecast-yard').visible;
+    G.jump('gate-cast-wind'); G.run(20, 1 / 30); G.foes.forEach((f) => { if (f.id === 'gatecast:s') f.dead = true; }); p.hp = p.hpMax = 9999; G.go(600, 588, 0); for (let i = 0; i < 400 && !Shots.flying.length; i++) G.run(1, 1 / 30); G.tap('spell'); G.run(90, 1 / 30); const hung = () => Shots.flying.filter((s) => s.hung).length; o.hung = hung(); o.paid = p.mpMax - p.mp > 15; G.tap('spell'); G.run(1, 1 / 30); o.let = !C.live && !hung(); G.run(20, 1 / 30); G.tap('spell'); G.run(30, 1 / 30); o.waits = !C.live && C.left('still') > 15; o.yard = Y();
+    G.jump('gate-cast-water'); G.run(20, 1 / 30); G.foes.forEach((f) => { f.dead = true; }); let h = p.hp; G.tap('spell'); G.run(90, 1 / 30); o.heals = p.hp - h; G.go(600, 612, 0); G.run(5, 1 / 30); h = p.hp; G.run(30, 1 / 30); o.out = p.hp - h; G.jump('companion'); G.run(20, 1 / 30); o.gone = !C.live && !Y() && !(G.S.c.spell in { still: 1, spring: 1 }) && !G.foes.some((f) => f.id.startsWith('gatecast:')); G.noDraw = was; G.hud.drawMini = mini; return o;
+  });
+  t.check('a gate’s cast: still air holds the arrows in flight and lets them go at a second press, and is then to be waited for; the spring heals one who stands in it and not one who has left it; and no other link has either', casts.hung > 0 && casts.paid && casts.let && casts.waits && casts.yard && casts.heals > 5 && casts.out < 0.5 && casts.gone, JSON.stringify(casts));
+
   const errs = await page.evaluate(() => G.errs);
   t.check('nothing was thrown', errs.length === 0 && w.errs.length === 0, errs.concat(w.errs).join(' | ').slice(0, 400));
 } catch (e) {
