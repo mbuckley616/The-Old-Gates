@@ -2577,6 +2577,17 @@ try {
   });
   t.check('skating at sea: on the swell to a hand at 30 and at 144 steps a second, slower up it and faster down, the view untouched, and a leap aboard her dry', [30, 144].every((k) => surf[k].off < 0.05 && surf[k].mean > 14.5 && surf[k].fast - surf[k].slow > 2 && surf[k].view < 0.001) && surf.aboard && surf.wet < 0.2 && surf.whole, JSON.stringify(surf));
 
+  /* the small things on the long roads (world/roadside.js; Session 3870): four of the eleven, each of which gives something: it is given once, and not for the wrong thing done */
+  const roads = await page.evaluate(() => {
+    const was = G.noDraw, off = G.patrolOff, out = {}, P = G.player, F = (k) => G.S.w.flags['rs:' + k]; G.noDraw = true; G.patrolOff = true;
+    G.jump('road-toll'); G.run(20, 1 / 30); const T = G.roadside.things.toll, press = (at, dx) => { G.go(at[0] + dx, at[1], 0); G.run(12, 1 / 30); const l = G.prompt && G.prompt.label; G.tap('interact'); G.run(75, 1 / 30); return l || ''; };
+    out.shut = !T.solid.dead; let g = G.S.c.gold; out.pays = press(T.box, 1.1); out.paid = G.S.c.gold - g; out.up = T.solid.dead; g = G.S.c.gold; out.takes = press(T.heap, 0.9); out.took = G.S.c.gold - g; out.fell = !T.solid.dead; out.again = press(T.heap, 0.9);
+    G.jump('road-lamps'); G.run(20, 1 / 30); const L = G.roadside.things.lamps, a = L.list[0]; out.hang = press([a.hx, a.hz], 0.8); out.light = press([a.hx, a.hz], 0.8); G.run(240, 1 / 30); out.lamps = L.list.filter((q) => q.on).length; out.box = !!F('lamps:paid');
+    G.jump('road-wheels'); G.run(20, 1 / 30); const W = G.roadside.things.wheels, pass = (v) => { const n = W.list.length, A = W.list[0], B = W.list[n - 1], d = Math.hypot(B.x - A.x, B.z - A.z), ux = (B.x - A.x) / d, uz = (B.z - A.z) / d; for (let s = -10; s < d + 10; s += v / 30) { G.go(A.x + ux * s, A.z + uz * s, 0); P.vel.set(ux * v, 0, uz * v); G.run(1, 1 / 30); } G.run(30, 1 / 30); return !!F('wheels'); };
+    out.walked = pass(7.3); G.run(300, 1 / 30); out.ran = pass(17); G.patrolOff = off; G.noDraw = was; return out;
+  });
+  t.check('the things on the long roads: a toll of one coin lifts its bar, and the box’s heap is had once and drops it; the fallen lamp hung and turned up lights all nine and opens the lampman’s box; the little windmills open for the wind’s run and not for a sprint', roads.shut && /toll/.test(roads.pays) && roads.paid === -1 && roads.up && /coins/.test(roads.takes) && roads.took > 5 && roads.fell && !/coins/.test(roads.again) && /Hang/.test(roads.hang) && /flame/.test(roads.light) && roads.lamps === 9 && roads.box && !roads.walked && roads.ran, JSON.stringify(roads));
+
   /* where one is at sea (game/crossing.js, `keep`, `back`, `leap`; Session 3860): with the ship left at the drowned town the lighthouse is whole for one who comes to it alone; and a save made there, taken up
      after she has gone a crossing further, wakes them on the same stone with her where she lay and what they had left lying still there */
   const kept = await page.evaluate(async () => {
