@@ -151,7 +151,7 @@ async function read() {
       const Q = await import('./src/game/quests.js'), L = await import('./src/world/layout.js'), St = await import('./src/game/state.js');
       const f = (v) => (typeof v === 'function' ? { fn: v.toString() } : v), src = (v) => (v ? v.toString() : null);
       const talk = {};
-      for (const id in Q.TALK) {
+      for (const id in Q.TALK) { if (id.startsWith('raid:')) continue;   /* (these are asked below, with a price) */
         const t = Q.TALK[id], who = (L.FOLK && (L.FOLK[id] || L.FOLK[id + '1'])) || {};   // the camp's guards share one conversation
         talk[id] = { name: who.name || t.name || id, title: who.title || t.title || '', root: t.root.toString(), nodes: {} };
         for (const n in t.nodes) { const x = t.nodes[n]; talk[id].nodes[n] = { text: f(x[0]), enter: src(x[2]), opts: (x[1] || []).map((o) => ({ label: f(o[0]), to: f(o[1]), when: src(o[2]), does: src(o[3]) })) }; }
@@ -269,6 +269,7 @@ for (const [src, set, first, WHO] of [
   ['src/game/wick-smith-words.js', 'wick', 88, [['DUNSTAN', 'dunstan', 'Dunstan, the smith', 'The smithy on the road at Hearthwick. Bram taught him'], ['RIDER', 'rider', 'The quiet rider', 'Wat’s stable, a week after you chose for the horses']]],
   ['src/game/wick-after-words.js', 'wick', 96, [['NESSA', 'nessa', 'Nessa, after the fire', 'Hearthwick, once Ashenmoor has burned', 'after'], ['BARNABY', 'barnaby', 'Barnaby, after the fire', 'Hearthwick, once Ashenmoor has burned', 'after'], ['MIRA', 'mira', 'Mira, after the fire', 'Hearthwick, once Ashenmoor has burned', 'after'], ['TOM', 'tom', 'Tom, after the fire', 'Hearthwick, once Ashenmoor has burned', 'after']]],
   ['src/game/wick-folk-words.js', 'wick', 91, [['SORCHA', 'sorcha', 'Sorcha, the inn’s girl', 'The inn at Hearthwick, by the wall of tags'], ['AOIFE', 'aoife', 'Aoife, the miller', 'The mill at Hearthwick'], ['HILD', 'hild', 'Hild, mason and gravekeeper', 'The graveyard at Hearthwick'], ['GODRIC', 'godric', 'Godric, the trader', 'The counter by the road at Hearthwick'], ['NINTH', 'nine', 'The miller’s child', 'The top of the ruined tower at Greywatch, then home']]],
+  ['src/game/ship-words.js', 'ship', 100, [['THURSTAN', 'thurstan', 'Thurstan, who offers you a ship', 'The Herald’s Office in Ironhaven, in the second act'], ['RENAUD', 'renaud', 'Renaud, the harbour master', 'The harbour office at Portclare'], ['GERVASE', 'gervase', 'Gervase, who was her carpenter', 'The bench outside the harbour office at Portclare'], ['THIBAULT', 'thibault', 'Thibault, the garrison', 'The top of the old fort’s tower at Portclare']]],
   ['src/game/varek-gate-words.js', 'varek', 79, [['VAREK_WIND', 'gate', 'Varek, at the Wind gate', 'As the great gate of wind gives its power, whichever way you chose']]],
 ]) {
   const root = new URL('../../', import.meta.url), words = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(new URL(src, root), 'utf8')));
