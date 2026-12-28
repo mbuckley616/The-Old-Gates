@@ -14,6 +14,8 @@ import { REGIONS } from '../world/regions.js';
 import { SEA, Seas } from '../world/sea.js';
 import { BOX, homeAt, setHome } from './seachart-home.js';
 import { alsoInSpareTime } from '../core/idle.js';
+import { PLACES, dangerAt, harbourSlip, isDone, placeSlip } from '../world/seaplaces.js';   /* what each place is, and what the chart says of it (Session 3907) */
+export { PLACES };
 
 /* the square of the world that is on it: its middle, and metres from side to side; and how finely it is drawn */
 export const CHART = { x: 230, z: -4450, span: 12400, n: 1000, rose: [0.858, 0.792] };
@@ -24,12 +26,8 @@ const hsh = (i, j) => { let n = Math.imul(i | 0, 374761393) ^ Math.imul(j | 0, 6
 const vnz = (x, y) => { const a = Math.floor(x), b = Math.floor(y), u = x - a, v = y - b, s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v), p = hsh(a, b), q = hsh(a + 1, b), r = hsh(a, b + 1), w = hsh(a + 1, b + 1); return p + (q - p) * s + (r - p) * t + (p - q - r + w) * s * t; };
 
 /* ---------------- the places ---------------- */
+/* a place's row is world/seaplaces.js's (Session 3907): from how far it is known for what it is, how near one stands who has set foot on it, its name, what is said of it, and when it is done */
 export const UNTOLD = ['back'];
-/* from how far each is known for what it is, by day in clear air, and how near its middle one stands when one has set foot on it; its name as the chart letters it, and to which side */
-export const PLACES = {
-  light: { see: 1500, foot: 75, name: 'The Dark Lighthouse', lit: 'The Lighthouse', side: 'n' }, perch: { see: 1300, foot: 40, name: 'The Ship on the Rock', side: 's' }, town: { see: 800, foot: 270, name: 'The Drowned Town', side: 'n' },
-  rings: { see: 1400, foot: 260, name: 'The Five Rings', side: 's' }, fog: { see: 800, foot: 130, name: 'The Fog That Stays', side: 's' }, ice: { see: 1700, foot: 150, name: 'The Blue Ice', side: 'n' },
-};
 const SIGN = {
   light(g) { g.beginPath(); g.moveTo(-5, 9); g.lineTo(-3.2, -9); g.lineTo(3.2, -9); g.lineTo(5, 9); g.closePath(); g.fillStyle = PAPER; g.fill(); g.stroke(); g.fillStyle = flag('lit:light') ? RED : INK; g.fillRect(-3.6, -14, 7.2, 4.4); g.beginPath(); g.moveTo(-4.6, -14); g.lineTo(0, -19); g.lineTo(4.6, -14); g.closePath(); g.fill(); g.beginPath(); g.ellipse(0, 9.5, 11, 3, 0, 0, TAU); g.stroke();
     if (flag('lit:light')) { g.strokeStyle = RED; g.beginPath(); for (const e of [-1, 1]) for (const a of [-0.35, 0, 0.35]) { g.moveTo(e * 7 * Math.cos(a), -12 + 7 * Math.sin(a)); g.lineTo(e * 15 * Math.cos(a), -12 + 15 * Math.sin(a)); } g.stroke(); } },
@@ -44,7 +42,7 @@ const where = (id) => { const q = (S.w.chart || {})[id]; return Array.isArray(q)
 export const chartKnows = known;
 
 /* ---------------- the land and the sea, once ---------------- */
-let land = null, sheet = null, was = '', bare = null, job = null;
+let land = null, sheet = null, was = '', ticked = '', bare = null, job = null;
 function* inked() {
   const cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'), H = new Float32Array(N * N), D = new Uint8Array(N * N).fill(255), img = g.createImageData(N, N), px = img.data;
   yield* setHome();
@@ -86,6 +84,11 @@ function letter(g, text, x, y, size, o = {}) {
   g.save(); g.translate(x, y); if (o.turn) g.rotate(o.turn); g.font = (o.italic ? 'italic ' : '') + size + "px '" + (o.italic ? 'IM Fell English' : 'IM Fell English SC') + "', Georgia, serif"; if ('letterSpacing' in g) g.letterSpacing = (o.space || 0) + 'px'; g.textAlign = o.align || 'center'; g.textBaseline = 'middle';
   g.lineJoin = 'round'; g.lineWidth = Math.max(3, size * 0.2); g.strokeStyle = o.halo || 'rgba(236,220,180,.72)'; g.strokeText(text, 0, 0); g.fillStyle = o.color || INK; g.fillText(text, 0, 0); g.restore();
 }
+/* nothing is left to do there: a tick in the red ink, by its sign */
+const finished = (id) => known(id) > 1 && isDone(id);
+function tick(g, x, y) {
+  g.save(); g.translate(x, y); g.lineCap = g.lineJoin = 'round'; g.fillStyle = PAPER; g.strokeStyle = RED; g.lineWidth = 1.8; g.beginPath(); g.arc(0, 0, 13, 0, TAU); g.fill(); g.stroke(); g.lineWidth = 4; g.beginPath(); g.moveTo(-6, 0.5); g.lineTo(-1.6, 5.6); g.lineTo(6.4, -5.6); g.stroke(); g.restore();
+}
 function signs(g) {
   for (const id in PLACES) {
     const k = known(id), [x, z] = where(id); g.save(); g.translate(PX(x), PZ(z)); g.lineCap = g.lineJoin = 'round';
@@ -97,11 +100,13 @@ function signs(g) {
 /* the sheet as it stands today. Without `lettered`, for the small map, whose names would be cut */
 export function chartSheet(lettered = true) {
   made(); const key = JSON.stringify(S.w.chart || {}) + !!flag('lit:light') + (document.fonts ? document.fonts.status : ''); if (was !== key) { was = key; sheet = bare = null; }
+  if (lettered) { const d = Object.keys(PLACES).filter(finished).join(); if (d !== ticked) { ticked = d; sheet = null; } }   /* (what is done there wears its mark on the lettered sheet alone: the small map in the corner is as it was) */
   if (lettered ? sheet : bare) return lettered ? sheet : bare;
   const cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'); g.drawImage(land, 0, 0); signs(g); if (!lettered) return (bare = cv);
   letter(g, 'THE GATELANDS', PX(-900), PZ(-880), 38, { space: 7, turn: -0.03 }); letter(g, 'THE MARK', PX(-3330), PZ(-8250), 36, { space: 7, turn: 0.42 }); letter(g, 'AURENNE', PX(4120), PZ(-7650), 36, { space: 8, turn: -0.2 });
   for (const id in HARBOURS) { const q = HARBOURS[id], w = id === 'aurenne' ? 1 : -1; if (id === 'aurenne') continue; letter(g, q.say, PX(q.x) + w * 13, PZ(q.z), 27, { align: w > 0 ? 'left' : 'right' }); }
   for (const id in PLACES) if (known(id) > 1) { const P = PLACES[id], [x, z] = where(id); letter(g, id === 'light' && flag('lit:light') ? P.lit : P.name, PX(x), PZ(z) + (P.side === 'n' ? -40 : 32), 25, { italic: true, color: '#3a2410' }); }
+  for (const id in PLACES) if (finished(id)) { const [x, z] = where(id); tick(g, PX(x) + 27, PZ(z) + 13); }
   letter(g, 'N', ROSE[0], ROSE[1] - 62, 26, { color: RED }); letter(g, 'three minutes under sail', N - 62 - 14 * 90 / K, N - 60, 20, { italic: true });
   return (sheet = cv);
 }
@@ -129,5 +134,10 @@ export function chartWhere() {
   for (const [n, x, z] of [...Object.values(HARBOURS).map((q) => [q.say, q.x, q.z]), ...Object.keys(PLACES).filter((id) => known(id) > 1).map((id) => [PLACES[id].name.replace(/^The/, 'the'), ...where(id)])]) { const e = Math.hypot(x - X, z - Z); if (e < d) { d = e; best = [n, X - x, Z - z]; } }
   if (d < 260) return 'You are at ' + best[0] + '.'; return 'You are at sea, ' + WINDS[(Math.round(Math.atan2(best[1], -best[2]) / (Math.PI / 4)) + 8) % 8] + ' of ' + best[0] + '.';
 }
-G.seachart = { sheet: chartSheet, at: chartAt, where: chartWhere, CHART, knows: known, get ready() { return !!land; }, get on() { return !!(flag('ship') && flag('sea')); } };
+/* what can be pointed at on it, and what the slip beside each says (ui/mapslip.js; Session 3907): the places, west to east, then the harbours. One that is on no chart is not here either */
+export function chartSpots() {
+  const by = (a, b) => a.x - b.x, places = Object.keys(PLACES).map((id) => { const [x, z] = where(id); return { id, x, z, slip: () => placeSlip(id, known(id)) }; }).sort(by);
+  return [...places, ...Object.keys(HARBOURS).map((id) => ({ id, x: HARBOURS[id].x, z: HARBOURS[id].z, small: true, slip: () => harbourSlip(id) })).sort(by)];
+}
+G.seachart = { spots: chartSpots, danger: dangerAt, sheet: chartSheet, at: chartAt, where: chartWhere, CHART, knows: known, get ready() { return !!land; }, get on() { return !!(flag('ship') && flag('sea')); } };
 G.openChart = () => { G.chartAsked = true; G.Panels.open('map'); };

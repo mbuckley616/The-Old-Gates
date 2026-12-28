@@ -15,7 +15,7 @@
 import { G, say } from '../game/ctx.js';
 import { Input } from '../core/input.js';
 import { Flick } from '../core/flick.js';
-import { Zones } from '../world/collide.js';
+import { seen } from './sightline.js';
 import { S, knowLock } from '../game/state.js';
 import { sat } from '../core/util.js';
 
@@ -28,12 +28,6 @@ export const LOCK = { far: 30, unmet: 14, wide: 1.5, parts: 1.9, same: 0.012, ke
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _c = new V3(), flick = new Flick();
 const hides = (f) => f.ai !== 'fight' && (f.k?.unique || f.unique || f.type === 'mimic' || f.type === 'gargoyle');   /* asleep, or passing for a thing: the lock never tells on it */
 const met = (f) => f.ai === 'fight';
-/* is it in sight: from your eyes to its middle or its head, stopping short of its own body */
-function seen(p, f) {
-  const Z = Zones[p.zone], y = p.pos.y + 1.5; if (!Z) return false;
-  for (const at of [f.centre(_a), f.headPos ? f.headPos(_b) : _a]) { const dx = at.x - p.pos.x, dy = at.y - y, dz = at.z - p.pos.z, l = Math.hypot(dx, dy, dz) || 1, k = Math.max(0, l - f.radius - 0.3) / l; if (Z.sight(p.pos.x, y, p.pos.z, p.pos.x + dx * k, y + dy * k, p.pos.z + dz * k)) return true; }
-  return false;
-}
 /* where a point stands across the picture, from the eye: radians to the right of the middle, behind counted too */
 const across = (cam, q) => { const x = q.x - cam.pos.x, z = q.z - cam.pos.z, s = Math.sin(cam.yaw), c = Math.cos(cam.yaw); return Math.atan2(x * c - z * s, -x * s - z * c); };
 const may = (p, f) => !f.dead && !f.gone && f.zone === p.zone && !hides(f) && f.ai !== 'flee';

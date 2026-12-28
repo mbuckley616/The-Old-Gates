@@ -459,8 +459,8 @@ try {
     /* kinds of harm (his A of 10 Dec): one blow and one roll, as each weapon's kind in turn, on one of the Uncleared and on the wolf */
     const { strike, harmKind } = await import('/src/game/combat.js'), dead = G.foes.find((x) => x.type === 'dead'), pw = p.power;
     /* each blow is practice, and practice is power: the power is held where it stood, so that only the kind differs */
-    const harm = (tgt, row) => { p.hand = HANDS[row]; p.power = pw; const hp = tgt.hp = 1e6; strike(p, tgt, row === 'staff' ? { name: 'test', dmg: 3, post: 0, shot: true, word: true } : row === 'bow' ? { name: 'test', dmg: 3, post: 0, shot: true } : { name: 'test', dmg: 3, post: 0 }, { n: 9400, charge: 1 }, tgt.centre(new THREE.Vector3())); tgt.mode = 'move'; return hp - tgt.hp; };
-    out.kinds = { dead: dead ? ['steel', 'axe', 'great', 'dagger', 'bow', 'mace', 'staff'].map((r) => harm(dead, r)) : [], wolf: ['steel', 'dagger', 'mace', 'staff'].map((r) => harm(f, r)),
+    const harm = (tgt, row) => { p.hand = HANDS[row] || HANDS.steel /* a spell is the word whatever is held (Session 3897) */; p.power = pw; const hp = tgt.hp = 1e6; strike(p, tgt, row === 'spell' ? { name: 'test', dmg: 3, post: 0, spell: true } : row === 'staff' ? { name: 'test', dmg: 3, post: 0, shot: true, word: true } : row === 'bow' ? { name: 'test', dmg: 3, post: 0, shot: true } : { name: 'test', dmg: 3, post: 0 }, { n: 9400, charge: 1 }, tgt.centre(new THREE.Vector3())); tgt.mode = 'move'; return hp - tgt.hp; };
+    out.kinds = { dead: dead ? ['steel', 'axe', 'great', 'dagger', 'bow', 'mace', 'staff', 'spell'].map((r) => harm(dead, r)) : [], wolf: ['steel', 'dagger', 'mace', 'staff'].map((r) => harm(f, r)),
       names: [harmKind({ hand: HANDS.steel }, MOVES.light1), harmKind({ hand: HANDS.mace }, MOVES.clout), harmKind({ hand: HANDS.dagger }, MOVES.stab), harmKind({ hand: HANDS.bow }, MOVES.snap), harmKind({ hand: HANDS.staff }, MOVES.dart)].join() };
     St.recalc(); if (dead) dead.reset(); f.hp = f.hpMax; f.post = 0; f.mode = 'move';
     /* harm by the second (Session 3188): four runs of three taps, each pressed as soon as the last lets it begin, on a wolf that cannot fall or be staggered; from the first blow to the thirteenth (twelve since Session 3189, where six left the figure to the rolls) */
@@ -501,7 +501,7 @@ try {
 
   // his A on kinds of harm (10 Dec): four kinds, and only the Uncleared care
   const kd = fam.kinds.dead, kw = fam.kinds.wolf;
-  t.check('the Uncleared take half from an edge or a point and half again as much from weight and the word; a wolf takes all alike', fam.kinds.names === 'edge,weight,point,point,word' && kd.length === 7 && kd.slice(0, 5).every((v) => v === kd[0]) && kd[5] === kd[6]
+  t.check('the Uncleared take half from an edge or a point and half again as much from weight and the word, a spell said with a sword in hand among them; a wolf takes all alike', fam.kinds.names === 'edge,weight,point,point,word' && kd.length === 8 && kd.slice(0, 5).every((v) => v === kd[0]) && kd[5] === kd[6] && kd[7] === kd[6]
     && kd[5] / kd[0] > 2.7 && kd[5] / kd[0] < 3.3 && kw[0] > 0 && kw.every((v) => v === kw[0]) && kd[0] / kw[0] > 0.38 && kd[0] / kw[0] < 0.52, JSON.stringify(fam.kinds));
 
   // the sheath button (his #399, Session 3183): drawn by hand the weapon stays out until it is put away by hand; a blow
@@ -980,6 +980,13 @@ try {
     const o = await p2.evaluate(async () => { const { MUTE } = await import('./src/soundlist.js'), n = Listen.Sound.names(), rows = [...Listen.rows.values()], on = new Set([...Listen.rows.keys()].flatMap((k) => [k, k.split(':')[0]])); return { live: [...n.once, ...n.beds, ...n.held], twice: n.twice, bare: rows.filter((r) => r.set === 'Not named yet').map((r) => r.row.name), dead: rows.filter((r) => !r.kind).map((r) => r.row.name), on: [...on], mute: MUTE }; }); await p2.close();
     const off = [...made].filter(([n]) => !o.live.includes(n)).map(([n, f]) => n + ' (' + f[0] + ')'), twice = [...new Set([...o.twice, ...[...made].filter(([, f]) => f.length > 1).map(([n]) => n)])], world = got.filter((u) => /three|main\.js|\/land\.js/.test(u));
     t.check('the page of sounds opens without the world, and every sound in the code is on it and has a name: one that is not wants a line in src/soundlist.js, or its file one in src/soundsall.js', !off.length && !o.bare.length && !o.dead.length && !twice.length && !world.length && !bad.length && o.on.length > 400, JSON.stringify({ notLaid: off, noName: o.bare, nothingAnswers: o.dead, twice, world, bad })); }
+
+  /* the page of the voices three ways (index.html?voices, voices.html; Session 3906): every file it names is there, its lines of talk are still the game's, and it asks for no microphone by itself */
+  { const p3 = await page.context().browser().newPage(), bad = [], talk = fs.readFileSync(path.join(root, 'src/game/quests.js'), 'utf8'); p3.on('pageerror', (e) => bad.push(e.message)); await p3.addInitScript(() => { window.asked = 0; if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = async () => { window.asked++; throw new Error('no'); }; });
+    await p3.goto(new URL('voices.html', page.url()).href); await p3.waitForSelector('#voices[data-fetched]', { timeout: 60000 });
+    const o = await p3.evaluate(() => ({ asked: window.asked, lines: Voices.TALKS.flatMap((q) => q.lines.map((l) => l[1])), files: [...Voices.SOUNDS.flatMap(([n]) => ['a', 'b', 'c'].map((k) => k + '-' + n)), ...Voices.TALKS.flatMap((q) => q.lines.filter((l) => l[0]).flatMap((l) => ['b-' + l[0], 'c-' + l[0]]))] })); await p3.close();
+    const gone = o.files.filter((f) => !fs.existsSync(path.join(root, 'sounds/voices', f + '.mp3'))), changed = o.lines.filter((l) => !talk.includes(l));
+    t.check('the page of voices opens: every file it plays is there, its lines are the game\'s own, and no microphone is asked for', !gone.length && !changed.length && !o.asked && !bad.length && o.files.length > 40, JSON.stringify({ gone, changed, asked: o.asked, bad })); }
 
   const errs = await page.evaluate(() => G.errs);
   t.check('nothing was thrown', errs.length === 0 && start.errs.length === 0, errs.concat(start.errs).join(' | ').slice(0, 400));
