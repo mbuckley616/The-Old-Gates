@@ -15,8 +15,8 @@
 //          roll off the line. Then it is slow, and its sails go by at a sword's height.
 //   TAIL   passes at arm's length, draws its tail away from you with a crackle, and lashes it back at head height: roll,
 //          crouch away or guard. Its sails go by before it.
-//   GUST   hangs before you, draws its sails back, and blows. A guard held to it, or the spire between you, stops it. One
-//          blown against stone is hurt. It drifts on over you after.
+//   GUST   hangs before you, takes its breath, and blows you off the stone; or lets its breath go, and draws you off it, under itself. Sprint
+//          against it, across it, or get the spire between you. All of it is leviathan-wind.js (Session 3968). It drifts on over you after.
 //   GLIDE  swims by, low and slow, and does nothing, unless it is struck three times: then it shrugs, and throws you off.
 //   BALL   where there is no room to pass, or nothing else will reach: it hangs where it can see you, draws its breath, and
 //          throws a ball of wind. Roll, guard, or get behind something: it bursts on stone, a stride wide.
@@ -35,8 +35,8 @@
 // (leviathan-body.js; Session 3793), and before it falls it is seen to be about to. It rises quicker. After the third fall it has
 // no sail left, swims at your own height, and is brought down by whatever strikes it.
 //
-// What keeps it fair: nothing it does can put one who cannot glide over a rail (`keep`); the wind does not move one who is in the air
-// by the edge; round the apron the air rises for as long as it fights, so one who leaps off and can glide comes back up.
+// What keeps it fair: none of its blows can put one who cannot glide over a rail (`keep`); its wind can, and one who cannot fly is given back by the air below, for a
+// price (`borne`, leviathan-wind.js), and nobody who sprints against it is moved; round the apron the air rises for as long as it fights, so one who leaps off and can glide comes back up.
 // Rolls are off a stream keyed by its id, a count and the day. All times are the game's own. Every number is a first guess
 // but where the entry says it was measured.
 import { G } from '../game/ctx.js';
@@ -48,6 +48,8 @@ import { clamp, damp, dampAngle, angDelta, lerp, rng, sat, smooth, TAU } from '.
 import { throwDown } from './clearing.js';
 import { loose } from './taken.js';
 import { cry } from './leviathan-sounds.js';
+import { GALE, blows, borne, brace, reset as calmWind, seen, which } from './leviathan-wind.js';
+import { comesApart } from '../fx/unmake.js';
 import { StoneField } from './stonefield.js';
 import { Body, Floor, GR, NODES, SAILS, STEP, bounce, follow, laid, layDown, lying as fightDown, pain, reeling, smart, spine, still, thick, throes } from './leviathan-body.js';
 
@@ -58,8 +60,8 @@ export const LV = {
   lap: { x: 0, z: -166, r: [19, 26], y: [6, 13], v: 17, arc: [0.55, 1.1] }, run: { v: 24, every: 3 /* rounds from one long run to the next */, legs: [1, 2], by: 0.55 /* how likely it is to come back low over your head */ }, bend: 60 /* how hard it can turn: metres a second a second */,
   come: { v: 18, last: 6 }, again: 0.28 /* for each fall it has had, how likely it is to turn and come in again at once */,
   dive: { from: 18, tell: 1.15, v: 24, acc: 70, track: 6, lock: 5.6, r: 1.15, slow: 5.6 }, tail: { off: 3.2, h: 2.15, at: -5.8, tell: 1.0, swing: 0.34, v: 4.5, reach: 5.2 },
-  gust: { at: 11.5, h: 3.9, tell: 1.0, secs: 1.5, push: 6.4, held: 0.12, stone: 0.4 }, glide: { off: 2.3, h: 2.35, v: 4.4, hits: 3 }, rush: { h: 3.9, from: 24, v: 26 }, shrug: { tell: 0.75, r: 3.1 },
-  call: { sing: 1.7, secs: 9, push: 2.3, every: 42 }, rise: { tell: 1.15, r: 3.3 }, gone: 11 /* seconds with you out of its hall, and it lets you go */,
+  gust: { at: 11.5, h: 3.9, tell: GALE.tell, secs: GALE.secs, stone: 0.4 } /* (its wind itself: leviathan-wind.js) */, glide: { off: 2.3, h: 2.35, v: 4.4, hits: 3 }, rush: { h: 3.9, from: 24, v: 26 }, shrug: { tell: 0.75, r: 3.1 },
+  call: { sing: 1.7, secs: 7, push: 4.3 /* (2.3 until Session 3968) */, every: 42 }, rise: { tell: 1.15, r: 3.3 }, gone: 11 /* seconds with you out of its hall, and it lets you go */,
   /* one who is in the air: how long it leaves them after they leave the stone, how long between one thing and the next; a stoop's warning, its pace and how near is a hit */
   air: { wait: 2.2, gap: 3.2, v: [13, 27], tell: 1.0, stoop: 21, r: 1.75 }, ball: { tell: 1.0, v: 20, r: 1.15, burst: 2.3, from: 12 }, gout: { r: 9, rise: 17, tall: 38, secs: 5.5 } /* the air it blows up under a glider */,
   over: { fling: 9, up: 8.6, mp: 24 } /* thrown over a rail, for one who has the glide and this much to glide on */,
@@ -233,20 +235,16 @@ function burst(f, def, r) { const e = f.lv; G.cam?.shake(0.35); for (const o of 
 const out = { x: 0, z: 0 }; let master = null, was;
 function wind(p, dt) {
   const f = master, e = f && f.lv; out.x = out.z = 0; if (!e || f.dead || f.ai !== 'fight' || p.dead || p.down) return null;
-  const free = p.grounded || inside(p.pos.x, p.pos.z, 3.5);   /* one in the air by the edge is not blown over it */
-  if (e.blow && free && e.pass) {
-    const P = e.pass, h = e.body.head, dx = p.pos.x - h.x, dz = p.pos.z - h.z, l = Math.hypot(dx, dz) || 1, ahead = (dx * P.dx + dz * P.dz) / l;
-    const hid = !Zones.gate.sight(h.x, h.y, h.z, p.pos.x, p.pos.y + 1.1, p.pos.z), faced = p.block && p.fx * -dx / l + p.fz * -dz / l > 0.2, k = ahead < 0.2 || l > 24 || hid ? 0 : faced ? LV.gust.held : 1;
-    const v = LV.gust.push * k * e.blow; out.x += dx / l * v; out.z += dz / l * v; e.pressed = k === 1 ? e.pressed : 0; e.felt = k;
-  }
-  if (e.windT > 0 && free && onGround(p) && p.grounded) { const v = LV.call.push * sat(e.windT) * (p.block ? 0.3 : 1); out.x += Math.cos(e.windA) * v; out.z += Math.sin(e.windA) * v * 0.6; }
+  const up = borne(e, p, GROUND, RIM, dt); if (up) { brace(e, p, dt); return up; }
+  if (e.windT > 0 && onGround(p) && p.grounded) { const v = LV.call.push * sat(e.windT) * (p.block ? 0.5 : 1); out.x += Math.cos(e.windA) * v; out.z += Math.sin(e.windA) * v; }
   /* the hall breathes out of the keeper's ground while it is awake: you are carried back to the apron, not shut out of it */
   if (p.pos.z < -197 && p.pos.z > -262 && Math.abs(p.pos.x) < 14) out.z += 4.6 * sat((-197 - p.pos.z) / 2);
-  return out.x || out.z ? out : null;
+  const v = blows(e, p, dt, out); brace(e, p, dt); return v;
 }
+const _way = { x: 0, z: 0.9 };   /* out over the hall, as its wind goes */
 const RIM = [[23, -185], [22, -168], [8, -163], [-8, -163], [-22, -168]];
 function wake(f) { if (master === f) return; forget(); const Z = Zones.gate; was = Z.air; Z.air = wind; master = f; f.lv.rim = RIM.map(([x, z], i) => { const l = { id: 'leviathan:rim:' + i, zone: 'gate', room: true, air: true, x, z, r: 8, base: -44, tall: 62, rise: 15, core: 0.8, hold: 30 }; LIFTS.push(l); return l; }); }
-function hush(f) { const e = f.lv; for (const l of [...(e.rim || []), ...(e.up ? [e.up] : []), ...(e.gout ? [e.gout] : [])]) { const i = LIFTS.indexOf(l); if (i >= 0) LIFTS.splice(i, 1); } e.rim = e.up = e.gout = null; e.balls.length = 0; if (master === f) { Zones.gate.air = was; was = undefined; master = null; } }
+function hush(f) { const e = f.lv; calmWind(e); for (const l of [...(e.rim || []), ...(e.up ? [e.up] : []), ...(e.gout ? [e.gout] : [])]) { const i = LIFTS.indexOf(l); if (i >= 0) LIFTS.splice(i, 1); } e.rim = e.up = e.gout = null; e.balls.length = 0; if (master === f) { Zones.gate.air = was; was = undefined; master = null; } }
 function windUp(f, on) { const e = f.lv; if (on && !e.up) { e.up = { id: 'leviathan:up', zone: 'gate', room: true, air: true, x: 0, z: -180, r: 13, base: -4, tall: 17, rise: 13, core: 0.85, hold: 20 }; LIFTS.push(e.up); } else if (!on && e.up) { const i = LIFTS.indexOf(e.up); if (i >= 0) LIFTS.splice(i, 1); e.up = null; } }
 
 // ---- its mind
@@ -260,12 +258,12 @@ function choose(f, tg) {
   const e = f.lv, R = roll(f, 'pick'); if (!tg || (!inHall(tg) && (gone(tg) || aloft(tg)))) return round(f, tg); if (!inHall(tg)) { e.stung = false; e.sting = 0; return spit(f, tg); } if (aloft(tg)) return hunt(f);
   const low = spent(f), home = onGround(tg), wide = home || broad(tg);
   if (e.stung) { e.stung = false; e.sting = 0; e.inPass = 0; if (comeIn(f, tg, 'dive', true)) { e.last = 'dive'; e.firstDive = true; cry('lv_wrath', e.head, 1); return; } return spit(f, tg); }
-  const bag = low ? ['dive', 'glide', 'tail', 'glide'] : home ? ['dive', 'glide', 'tail', 'gust', 'dive'] : wide ? ['dive', 'glide', 'tail', 'gust', 'ball', 'dive'] : ['dive', 'glide', 'ball', 'tail', 'dive']; let k = e.n < 3 && !e.falls ? 'glide' : !e.firstDive ? 'dive' : R.pick(bag.filter((q) => q !== e.last));
+  const bag = low ? ['dive', 'glide', 'tail', 'glide'] : home ? ['dive', 'glide', 'tail', 'gust', 'dive'] : wide ? ['dive', 'glide', 'tail', 'gust', 'ball', 'dive'] : ['dive', 'glide', 'ball', 'tail', 'dive']; let k = e.n < 3 && !e.falls ? 'glide' : !e.firstDive ? 'dive' : home && !low && !e.firstGust ? 'gust' /* its wind is met in every fight (Session 3968) */ : R.pick(bag.filter((q) => q !== e.last));
   if (!low && home && e.falls && G.t - e.callT > LV.call.every) k = 'call';
   if (k === 'call') { e.callT = G.t; e.last = k; swim(e, way(e, (() => { const C = { x: 0, z: -176 }, a0 = Math.atan2(e.head.z - C.z, e.head.x - C.x), s = -Math.sin(a0) * e.dir.x + Math.cos(a0) * e.dir.z >= 0 ? 1 : -1; return [0.5, 1, 1.5, 2].map((u) => [C.x + Math.cos(a0 + s * u) * 13, 7 + u * 3.2, C.z + Math.sin(a0 + s * u) * 13]); })())); return to(e, 'call'); }
   e.inPass = 0; if (k === 'ball') { e.last = k; return spit(f, tg); }
   /* whatever will go where you stand: there is no corner of its hall it cannot reach you in, one way or another */
-  for (const q of [k, ...(k === 'dive' ? ['glide'] : ['dive', 'glide'])]) if (comeIn(f, tg, q)) { e.last = q; if (q === 'dive') e.firstDive = true; return; }
+  for (const q of [k, ...(k === 'dive' ? ['glide'] : ['dive', 'glide'])]) if (comeIn(f, tg, q)) { e.last = q; if (q === 'dive') e.firstDive = true; if (q === 'gust') e.firstGust = true; return; }
   return spit(f, tg);
 }
 /* a ball of wind: it takes up a place from which it can see you, draws its breath, and lets go */
@@ -366,10 +364,11 @@ export function mind(f, dt, tg) {
       if (u > T.tell + T.swing + 0.5) e.bend = damp(e.bend, 0, 3, dt); }
     if (P.D < P.end && (!e.u0 || (G.t - e.u0) * q > T.tell + T.swing + 0.3)) { e.u0 = 0; e.bend = 0; after(f, tg); }
   } else if (e.state === 'gust') {
-    const T = LV.gust, tl = T.tell / q; if (!e.said) { e.said = true; cry('lv_fill', e.head, 1); P.want = 0; }
-    if (e.t < tl) pace(e, 0.7, dt, 20); else if (e.t < tl + T.secs) { pace(e, 0.7, dt, 14); if (!e.did) { e.did = true; e.pressed = 0; e.paid = false; cry('lv_gust', e.head, 1); } e.blow = smooth(0, 0.25, e.t - tl) * (1 - smooth(T.secs - 0.3, T.secs, e.t - tl));
-      const o = tg; if (o && e.felt === 1 && !o.down && o.grounded && e.blow > 0.6) { const vx = (o.pos.x - (e.ox ?? o.pos.x)) / Math.max(dt, 1e-3), vz = (o.pos.z - (e.oz ?? o.pos.z)) / Math.max(dt, 1e-3), h = e.body.head, dx = o.pos.x - h.x, dz = o.pos.z - h.z, l = Math.hypot(dx, dz) || 1; if (e.ox !== undefined && (vx * dx + vz * dz) / l < 1.2) e.pressed += dt; if (e.pressed > T.stone && !e.paid) { e.paid = true; hits(f, o, GUST, o.pos.x, o.pos.y + 1, o.pos.z, h.x, h.z, null); } } if (o) { e.ox = o.pos.x; e.oz = o.pos.z; }
-    } else { e.blow = 0; P.want = LV.glide.off; P.h = LV.glide.h; pace(e, P.D > 5 ? 11 : P.D > -11 ? LV.glide.v : 14, dt, 18); }
+    const T = LV.gust, tl = Math.max(GALE.least, T.tell / q); if (!e.said) { e.said = true; e.way1 = tg ? which(tg, P.dx, P.dz, roll(f, 'wind')()) : 1; cry(e.way1 > 0 ? 'lv_fill' : 'lv_empty', e.head, 1); P.want = 0; }
+    if (e.t < tl) pace(e, 0.7, dt, 20); else if (e.t < tl + T.secs) { pace(e, 0.4, dt, 14); const h = e.body.head; if (!e.did) { e.did = true; e.pressed = 0; e.paid = false; e.ox = undefined; e.gale = { way: e.way1, x: h.x, y: h.y, z: h.z, dx: P.dx, dz: P.dz, t: 0 }; cry(e.way1 > 0 ? 'lv_gust' : 'lv_inhale', e.head, 1); G.cam?.shake(0.3); } else e.gale.t += dt; e.blow = smooth(0, 0.25, e.t - tl) * (1 - smooth(T.secs - 0.35, T.secs, e.t - tl));
+      /* blown against stone that will not let you by (a rail with nothing beyond it does) */
+      const o = tg, W = e.gale; if (o && e.felt > 0.6 && !o.down && o.grounded && o.mode !== 'roll') { const vx = (o.pos.x - (e.ox ?? o.pos.x)) / Math.max(dt, 1e-3), vz = (o.pos.z - (e.oz ?? o.pos.z)) / Math.max(dt, 1e-3), ux = W.dx * W.way, uz = W.dz * W.way, own = o.vel.x * ux + o.vel.z * uz; if (e.ox !== undefined && own > -2 && vx * ux + vz * uz < 0.8 && Zones.gate.blocked(o.pos.x + ux * (o.radius + 0.3), o.pos.y + 1.5, o.pos.z + uz * (o.radius + 0.3), 0.15)) e.pressed += dt; if (e.pressed > T.stone && !e.paid) { e.paid = true; hits(f, o, GUST, o.pos.x, o.pos.y + 1, o.pos.z, o.pos.x - ux * 3, o.pos.z - uz * 3, null); } } if (o) { e.ox = o.pos.x; e.oz = o.pos.z; }
+    } else { e.blow = 0; e.gale = null; P.want = LV.glide.off; P.h = LV.glide.h; pace(e, P.D > 5 ? 11 : P.D > -11 ? LV.glide.v : 14, dt, 18); }
     ride(f, tg, dt); if (P.D < P.end) { e.ox = undefined; e.blow = 0; after(f, tg); }
   } else if (e.state === 'glide') { pace(e, P.D > 4 ? 10 : P.D > -11 ? LV.glide.v * (0.85 + 0.15 * q) : 14, dt, 16); ride(f, tg, dt); if (P.D < P.end) after(f, tg); }
   else if (e.state === 'aim') { const left = e.way ? (e.way.length - e.s) * 0.25 : 0; pace(e, Math.min(held(e, LV.come.v), Math.sqrt(9 + 48 * left)), dt, 30); if (along(e, dt)) { if (tg && !air && !gone(tg) && tg.pos.distanceTo(e.head) < 26) { to(e, 'ball'); e.pass = null; } else choose(f, tg); } }
@@ -452,12 +451,12 @@ class Swim {
     _a.subVectors(B.p[0], B.p[3]); _b.subVectors(B.p[4], B.p[9]); const bend = (_a.x * _b.z - _a.z * _b.x) / ((Math.hypot(_a.x, _a.z) * Math.hypot(_b.x, _b.z)) || 1); let bank = clamp(bend * 0.9, -0.6, 0.6); if (down) bank = 0.16 * (e.fallS || 1); if (st === 'glide' || st === 'gust' || (st === 'tail' && !e.u0)) if (P && P.D < 5) bank = -P.side * 0.12; let br = 3; if (K) { bank = -w0.side * K * (big ? 0.5 + 0.3 * Math.sin(e.t * 7.5) : 0.7); br = 11; } if (st === 'down') { const u = t - e.thudT; bank += 0.34 * Math.exp(-2.4 * u) * Math.sin(u * 8) - e.lie.over * 0.95; br = 14; } this.bank = damp(this.bank, bank, br, dt);
     /* the skull looks where you are, as far as its neck lets it */
     const tg = !dead && f.ai === 'fight' && !down ? G.player : null; let tu = 0, no = down ? 0.05 + 0.22 * e.lie.lift : 0; if (tg) { const yaw = Math.atan2(-e.dir.x, -e.dir.z), dx = tg.pos.x - e.head.x, dz = tg.pos.z - e.head.z; tu = clamp(angDelta(yaw, Math.atan2(-dx, -dz)), -0.55, 0.55); no = clamp(Math.atan2(tg.pos.y + 1.4 - e.head.y, Math.hypot(dx, dz)), -0.5, 0.3); if (st === 'dive' && e.did) { tu *= 0.2; no *= 0.3; } } this.turn = damp(this.turn, tu, 4, dt); this.nod = damp(this.nod, no, 4, dt);
-    const tell = (st === 'dive' && !e.did) || (st === 'ball' && !e.did) || (st === 'stoop' && !e.did) || st === 'call' || (st === 'gust' && !e.blow && e.t < 1.2); const ga = e.ga, jaw = ga && ga.k === 'bite' ? (ga.t < ga.tell ? 0.9 * smooth(0, ga.tell * 0.7, ga.t) : ga.t < ga.tell + ga.swing * 0.72 ? 0.95 : ga.out === 'miss' && ga.t > ga.tell + ga.swing + 0.3 ? 0.45 : 0.02) : ga ? 0.6 : 0; this.gape = damp(this.gape, dead ? 0.42 : big ? 0.95 : K ? 0.75 : st === 'down' && ga ? jaw : st === 'dive' ? (P && P.sting && !e.did ? 0.95 : 0.55) : tell ? 0.5 : e.blow ? 0.6 : down ? 0.18 + 0.1 * Math.sin(t * 3) : 0.02 + 0.02 * Math.sin(t * 1.3), ga || K ? 20 : 6, dt);
+    const tell = (st === 'dive' && !e.did) || (st === 'ball' && !e.did) || (st === 'stoop' && !e.did) || st === 'call' || (st === 'gust' && !e.did); const ga = e.ga, jaw = ga && ga.k === 'bite' ? (ga.t < ga.tell ? 0.9 * smooth(0, ga.tell * 0.7, ga.t) : ga.t < ga.tell + ga.swing * 0.72 ? 0.95 : ga.out === 'miss' && ga.t > ga.tell + ga.swing + 0.3 ? 0.45 : 0.02) : ga ? 0.6 : 0; this.gape = damp(this.gape, dead ? 0.42 : big ? 0.95 : K ? 0.75 : st === 'down' && ga ? jaw : st === 'dive' ? (P && P.sting && !e.did ? 0.95 : 0.55) : tell ? 0.5 : e.blow ? 0.6 : down ? 0.18 + 0.1 * Math.sin(t * 3) : 0.02 + 0.02 * Math.sin(t * 1.3), ga || K ? 20 : 6, dt);
     /* the sails */
     for (let i = 0; i < SAILS; i++) {
-      const sd = i < 3 ? 1 : -1, r = i % 3, near = P && P.side && Math.sign(P.side) === -sd; let fl = 0.34 + 0.3 * Math.sin(this.wt * 1.7 - r * 0.7), fo = 0, k = 4; const come = P && P.D < 8 && ['glide', 'tail', 'gust', 'dive'].includes(st) && !(st === 'dive' && P.D > -1) && !(st === 'gust' && e.t < 3);
+      const sd = i < 3 ? 1 : -1, r = i % 3, near = P && P.side && Math.sign(P.side) === -sd; let fl = 0.34 + 0.3 * Math.sin(this.wt * 1.7 - r * 0.7), fo = 0, k = 4; const come = P && P.D < 8 && ['glide', 'tail', 'gust', 'dive'].includes(st) && !(st === 'dive' && P.D > -1) && !(st === 'gust' && e.t < GALE.tell + GALE.secs);
       if (come) { fl = (st === 'dive' ? -0.36 : near ? -0.34 : 0.3) + 0.1 * Math.sin(this.wt * 1.7 - r * 0.7); fo = 0.05; }
-      if ((st === 'dive' && P.D > -1) || (st === 'stoop' && e.did)) { fo = 0.78; fl = 0.12; k = 7; } if ((st === 'near' || st === 'run' || st === 'rush' || st === 'chase' || st === 'round') && e.v > 13) { fo = 0.3; fl = 0.16 + 0.3 * Math.sin(this.wt * 1.1 - r * 0.7); } if (P && P.sting && (st === 'near' || (st === 'dive' && !e.did))) { fo = -0.15; fl = 0.6 + 0.16 * Math.sin(t * 22 - r); k = 10; } if ((st === 'gust' || st === 'ball') && !e.did) { fl = 0.85; fo = -0.25; k = 5; } if (e.blow) { fl = -0.1 + 0.55 * Math.sin(t * 9 - r * 0.5); fo = -0.3; k = 12; } if (e.shrugT) { fo = 0.85; fl = 0.3; k = 9; } if (e.shrugged && t - e.shrugged < 0.5) { fo = -0.3; fl = -0.3; k = 16; }
+      if ((st === 'dive' && P.D > -1) || (st === 'stoop' && e.did)) { fo = 0.78; fl = 0.12; k = 7; } if ((st === 'near' || st === 'run' || st === 'rush' || st === 'chase' || st === 'round') && e.v > 13) { fo = 0.3; fl = 0.16 + 0.3 * Math.sin(this.wt * 1.1 - r * 0.7); } if (P && P.sting && (st === 'near' || (st === 'dive' && !e.did))) { fo = -0.15; fl = 0.6 + 0.16 * Math.sin(t * 22 - r); k = 10; } if (st === 'gust' && !e.did && e.way1 < 0) { fl = -0.55; fo = -0.1; k = 5; } else if ((st === 'gust' || st === 'ball') && !e.did) { fl = 0.95; fo = -0.3; k = 5; }   /* a push is told by its sails gone back and up, a pull by their coming down and forward */ if (e.blow) { fl = (e.way1 < 0 ? 0.55 : -0.1) + 0.55 * Math.sin(t * 9 - r * 0.5); fo = -0.3; k = 12; } if (e.shrugT) { fo = 0.85; fl = 0.3; k = 9; } if (e.shrugged && t - e.shrugged < 0.5) { fo = -0.3; fl = -0.3; k = 16; }
       if (down) { fl = (i < 3) === ((e.fallS || 1) > 0) ? 0.5 + 0.05 * Math.sin(t * 2 + r) : -0.2; fo = 0.25; k = 5; } if (rise) { fo = 0.7 * rise; fl = 0.4; } if (down && ga && ga.k === 'roll') { if (sd === ga.at) { fl = ga.t < ga.tell ? 0.95 : -0.42; k = ga.t < ga.tell ? 7 : 20; } else { fl = ga.t < ga.tell ? -0.1 : 0.7; } } if (down && t - e.thudT < 0.5) { fl = t - e.thudT < 0.14 ? 0.95 : -0.25; k = 22; }
       if (K) { if (sd === w0.side) { fl = 0.15 + 0.75 * Math.sin(t * 27 - r * 1.3) * K; fo = 0.3; k = 30; } else if (big) { const c = Math.sin(e.t * 7.4 - r * 0.4); fl = 0.25 + 0.75 * c; fo = c > 0 ? 0.05 : 0.5; k = 14; } }
       if (e.sail[i] <= 0 && !(K && sd === w0.side)) { fl = (down ? -0.1 : -0.55) + 0.12 * Math.sin(this.wt * 2.4 - r); fo = 0.55; }
@@ -467,7 +466,7 @@ class Swim {
       e.torn[i] = damp(e.torn[i], e.sail[i] <= 0 ? 1 : 0, K && w0.i === i ? 1.5 : 3.5, dt); B.u.torn.value[i] = e.torn[i] > 0.96 ? 1 : e.torn[i]; B.u.sore.value[i] = e.sail[i] > 0 ? 1 - e.sail[i] / LV.sail : 0;
     }
     const L = dead ? 0 : K ? 0.5 + 1.5 * Math.abs(Math.sin(t * 19)) : laid(e) ? 2.5 + 0.4 * Math.sin(t * 14) : down ? 1.5 + 0.35 * Math.sin(t * 6) : P && P.sting && P.D > 0 ? 1.7 + 0.4 * Math.sin(t * 26) : tell || e.shrugT ? 1.35 : rise ? 1 + rise : f.ai === 'fight' ? 0.6 : 0.45; this.lit = damp(this.lit, L, dead ? 0.8 : 5, dt); B.u.lit.value = this.lit;
-    const p = this.pose; p.turn = this.turn; p.nod = this.nod + this.arch * 0.5; p.gape = this.gape; p.t = t; B.set(p); B.root.visible = f.rig.root.visible; f.pos.x = B.p[4].x; f.pos.z = B.p[4].z; f.pos.y = dead ? under(f.pos.x, B.p[4].y, f.pos.z) : B.p[4].y - 1.1; f.yaw = Math.atan2(-e.dir.x, -e.dir.z); f.rig.mesh.material.userData.flash.value = f.flash * 0.75; aim(f, dt); this.hum(dt);
+    const p = this.pose; p.turn = this.turn; p.nod = this.nod + this.arch * 0.5; p.gape = this.gape; p.t = t; p.gone = f.ending ? f.ending.u : 0; B.set(p); B.root.visible = f.rig.root.visible; f.pos.x = B.p[4].x; f.pos.z = B.p[4].z; f.pos.y = dead ? under(f.pos.x, B.p[4].y, f.pos.z) : B.p[4].y - 1.1; f.yaw = Math.atan2(-e.dir.x, -e.dir.z); f.rig.mesh.material.userData.flash.value = f.flash * 0.75; aim(f, dt); this.hum(dt);
     if (!G.noDraw && G.fx) { this.air(dt); e.floor.update(dt); }
   }
   /* what is always heard of it: a rumble, more the nearer it is, and rising as it comes at you */
@@ -478,9 +477,8 @@ class Swim {
   /* what is seen of the wind it makes */
   air(dt) {
     const f = this.f, e = f.lv, S_ = G.fx.soft, n = (r) => { const q = r * dt; return Math.floor(q) + (Math.random() < q % 1 ? 1 : 0); }, R = () => Math.random() - 0.5, h = e.body.head, P = e.pass;
-    if (e.blow > 0.1 && P) for (let i = n(190 * e.blow); i > 0; i--) { const l = Math.random() * 12; S_.emit(h.x + P.dx * l + R() * 7, 0.2 + Math.random() * 3.6, h.z + P.dz * l + R() * 7, P.dx * 17 + R(), R() * 0.6 - 0.3, P.dz * 17 + R(), 0.55, 0.05 + Math.random() * 0.07, 0.86, 0.9, 0.95, 0.6, 0, 0.6, 0.2); }
-    if (e.state === 'gust' && !e.did && P) for (let i = n(60); i > 0; i--) { const l = 3 + Math.random() * 6; const x = h.x + P.dx * l + R() * 6, z = h.z + P.dz * l + R() * 6; S_.emit(x, h.y + R() * 3, z, (h.x - x) * 1.6, 0, (h.z - z) * 1.6, 0.6, 0.05, 0.86, 0.9, 0.95, 0.5, 0, 0.3); }
-    if (e.windT > 0) { const c = Math.cos(e.windA), s = Math.sin(e.windA) * 0.6; for (let i = n(70); i > 0; i--) S_.emit(R() * 32, 0.1 + Math.random() * 2.5, -184 + R() * 24, c * 8 + R(), 0.6 + Math.random(), s * 8 + R(), 1.1, 0.04 + Math.random() * 0.04, 0.84, 0.88, 0.94, 0.55, 0, 0.3); }
+    if (f.ai === 'fight' && !f.dead) seen(e, P, h, P ? P.gy : 0, dt);
+    if (e.windT > 0) { const c = Math.cos(e.windA), s = Math.sin(e.windA); for (let i = n(190); i > 0; i--) S_.emit(R() * 32, 0.1 + Math.random() * 2.5, -184 + R() * 24, c * 8 + R(), 0.6 + Math.random(), s * 8 + R(), 1.1, 0.04 + Math.random() * 0.04, 0.84, 0.88, 0.94, 0.55, 0, 0.3); }
     if (f.ai === 'fight') for (let i = n(e.windT > 0 ? 80 : 26); i > 0; i--) { const [x, z] = RIM[Math.floor(Math.random() * 5)]; S_.emit(x + R() * 12, -4 + Math.random() * 7, z + R() * 9, R(), 6 + Math.random() * 5, R(), 1.5, 0.04 + Math.random() * 0.04, 0.84, 0.88, 0.94, 0.5, 0, 0.2); }
     for (const b of e.balls) for (let i = n(150); i > 0; i--) { const a = Math.random() * TAU, u = Math.random() * 2 - 1, s = Math.sqrt(1 - u * u), r = 1.1; S_.emit(b.p.x + Math.cos(a) * s * r, b.p.y + u * r, b.p.z + Math.sin(a) * s * r, b.d.x * 14 - Math.sin(a) * 6, b.d.y * 14, b.d.z * 14 + Math.cos(a) * 6, 0.4, 0.09, 0.88, 0.93, 1, 0.75, 0, 0.5); if (i & 1) G.fx.glow.emit(b.p.x + R() * 0.7, b.p.y + R() * 0.7, b.p.z + R() * 0.7, b.d.x * 9, b.d.y * 9, b.d.z * 9, 0.25, 0.16, 0.35, 0.7, 1.2, 1); }
     if (e.gout) for (let i = n(150); i > 0; i--) { const a = Math.random() * TAU, r = e.gout.r * Math.sqrt(Math.random()), y = e.gout.base + Math.random() * e.gout.tall * 0.8; S_.emit(e.gout.x + Math.cos(a) * r, y, e.gout.z + Math.sin(a) * r, -Math.sin(a) * 4, 13, Math.cos(a) * 4, 0.9, 0.06 + Math.random() * 0.06, 0.88, 0.93, 1, 0.7, 0, 0.2); }
@@ -548,6 +546,8 @@ export function attachLeviathan(f) {
   /* as it is just after its first fall, for the link that shows it (game/jumps.js): two sails gone, along the apron before whoever is there */
   e.fell = () => { f.aggro(true); e.sail[3] = e.sail[4] = 0; e.torn[3] = e.torn[4] = 1; lay(e, 4, 0.95, -184.5, 1, 0); e.falls = 1; e.fallS = 1; e.strip = null; e.way = null; e.v = 0; e.landed = true; e.thudT = G.t; e.lowAt = f.hp; to(e, 'down'); e.t = -1.5; e.wince = null; f.anim.update(1e-3); };
   const die = f.onDie.bind(f); f.onDie = (from, kx, kz) => { const d = open(f) || e.state === 'rise'; if (!d) fall(f); e.shrugT = 0; e.blow = 0; e.windT = 0; e.ga = null; e.wince = null; hush(f); if (e.strip) { const m = e.strip.mid; f.pos.set(m[0], m[1] - 0.95, m[2]); } else { f.pos.set(clamp(body.p[4].x, -12, 12), 0, clamp(body.p[4].z, -193, -176)); if (Math.hypot(f.pos.x - 8, f.pos.z + 178) < 3) f.pos.z = -183; } die(from, kx, kz); };
+  /* from its tail to its skull, once it has come down; what it dropped is thrown out of the last of it, where it can be walked to (fx/unmake.js; Session 3968) */
+  comesApart(f, { school: 'wind', along: [0, 0, -1], secs: 4.4, size: 3, wait: (t) => t > 0.9 && ((e.landed && G.t - e.thudT > 0.7) || t > 5.5), holds: () => (open(f) || e.state === 'rise' ? 5.4 : 8.6), way: () => _way });
   const reset = f.reset.bind(f); f.reset = () => { hush(f); if (G.boss === f) G.boss = null; const keepB = { body, floor, head: e.head, dir: e.dir, trail: e.trail }; reset(); Object.assign(e, fresh(), keepB, { rim: null, up: null }); begin(); last = f.hp; };
   const dispose = f.dispose.bind(f); f.dispose = () => { hush(f); field = undefined; if (G.boss === f) G.boss = null; dispose(); floor.dispose(); body.dispose(); };
 }
