@@ -51,6 +51,7 @@ import { saveJumps } from './savejumps.js';   /* the saves' page and the challen
 import { stoneJumps } from '../world/oldstones-jumps.js';   /* the old stones (Session 3826), on a line of its own */
 import { actJumps } from './actjumps.js';   /* the first act joined, end to end (Session 3700), on a line of its own */
 import { anew } from './act-one.js';
+import { sitterJumps } from './sitterjumps.js';   /* the four by the old stones (Session 3830), on a line of its own */
 import { shipJumps } from './shipjumps.js';   /* a ship to steer (Session 3698), on a line of its own */
 import { burnedJumps } from './burnedjumps.js';   /* the burned village (Session 3687), on a line of its own */
 import { bookJumps } from './bookjumps.js';   /* the journal's jump-in and market day's (Session 3594), on a line of its own */
@@ -1261,6 +1262,7 @@ export const JUMPS = {
   ...bookJumps({ after, facing }),
   ...stoneJumps({ runner, setFlag, S }),   /* the old stones, asleep, waking and ready to touch (Session 3826) */
   ...actJumps({ before, facing, arrived, seasoned, wake: WAKING, carry, hand, met, grise: GRISE_AT.road, smallGate: RUIN_AT.path }),   /* the first act joined (Session 3700): written in game/actjumps.js */
+  ...sitterJumps({ blooded, facing, cornered: CORNERED }),   /* the four by the old stones (Session 3830): written in game/sitterjumps.js */
   ...shipJumps({ seasoned }),   /* a ship to steer (Session 3698): written in game/shipjumps.js */
   ...burnedJumps(cityward),   /* the burned village (Session 3687): written in game/burnedjumps.js */
   /* (and the chase over the roofs before `wood-map`, with them) */
@@ -1354,7 +1356,9 @@ G.on('far', (all) => {
   for (const k in JUMPS) delete JUMPS[k]; for (const [k, j] of rows) { JUMPS[k] = j; j.id = k; }
 });
 /* must the city's files be here before this one can be opened? One nobody has heard of may be one of theirs */
-export const isFar = (id) => { const j = JUMPS[id]; return !FAR.here && (!j || !!j.far || !isNear(j.zone)); };
+/* a link whose place was moved (`MOVED`, late.js) */
+const here = (id) => MOVED[id] || id;
+export const isFar = (id) => { id = here(id); const j = JUMPS[id]; return !FAR.here && (!j || !!j.far || !isNear(j.zone)); };
 
 // `quest: true` on a row: the jump-in is about the quest its save has open, and the tracker shows it. On every other the
 // tracker is empty until you take a quest up or move one on (Session 3607; `quiet`, ui/hud.js).
@@ -1367,7 +1371,7 @@ function quietly(fn) {
 }
 
 export function runJump(id) {
-  id = MOVED[id] || id;
+  id = here(id);
   if (G.Panels && G.Panels.current === 'inventory') G.Panels.close();   /* nor the pack, which `items-all` opens: the journal's own line is in play.js (Session 3622) */
   if (isFar(id)) { chaseFade(1, 0.2); whenFar(() => { if (!runJump(id)) chaseFade(0, 0.6); }); return true; }
   const j = JUMPS[id]; if (!j) return false;

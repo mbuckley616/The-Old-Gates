@@ -210,7 +210,7 @@ export const TALK = T;
 export const Talk = {
   id: null, npc: null, view: null,
   open(id, npc) {
-    const t = (G.act && G.act.talk(id, npc)) /* the first act joined, on its test links alone (game/act-one.js; Session 3700) */ || T[id] || T.guard; this.id = id; this.t = t; this.npc = npc || null;
+    const t = (G.act && G.act.talk(id, npc)) /* the first act joined, on its test links alone (game/act-one.js; Session 3700) */ || (G.sitters && G.sitters.talk(id)) /* the four by the old stones (game/sitters.js; Session 3830) */ || T[id] || T.guard; this.id = id; this.t = t; this.npc = npc || null;
     this.go(t.root()); if (npc) S.c.met[id] = true;
     G.emit('talkOpen', this);
   },

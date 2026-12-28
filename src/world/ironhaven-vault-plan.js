@@ -40,7 +40,7 @@ export const T = {
   /* WHERE THE GREAT GATE STANDS (Session 3788): the last pool is open on its east side, in a cut through the hall's floor as deep as it
      is, from one joint of its wall to another (`a0` to `a1`, angles about the pool); in the cut a shelf `step` over the bed, and on it the gate,
      its face at `front`. The shelf is only what lies beyond the pool's own round: within that the bed is as it was */
-  heart: { a0: 0.8377, a1: 2.4155, x1: 60.2, z0: 10.27, z1: 41.47, front: 48.4, z: 25, step: 3, foot: -17 },
+  heart: { a0: 0.8377, a1: 2.4155, x1: 60.2, z0: 10.27, z1: 41.47, front: 48.4, z: 25, step: 3, rise: 1.4, door: 4.6, foot: -17 },
   pools: [{ x: -33, z: -12, r: 6.5, y: 2.9, top: 3.75 }, /* and one right under the far steps, deep enough to leap into: the way down for whoever is left on them, their gate still barred */ { x: -4.8, z: 39.2, r: 7, y: -1.6, top: 3.75, lip: 2.2, shelf: 1.7 }],
   drains: [[26, 25, 9], [-33, -12, 4.2], [-20, 33, 3.6]],   /* x, z, how wide the whirl */
   pass: { x0: 7.8, x1: 14.8, z1: 76, high: 7 },
@@ -107,6 +107,9 @@ export function twinY(t, a, r) {
 }
 /* the cut the gate stands in, beyond the pool's own round */
 export const inHeart = (x, z) => { const Q = T.heart; return x > 38 && x < Q.x1 && z > Q.z0 && z < Q.z1 && Math.hypot(x - T.deep.x, z - T.deep.z) >= T.deep.r; };
+/* the way in at the gate's foot: broad steps out of the pool, and level from there in between its leaves (Session 3833) */
+export const atGate = (x, z) => x > 44.5 && x < T.heart.front + 6 && Math.abs(z - T.heart.z) < T.heart.door;
+export const gateRise = (x) => clamp((x - 44.7) / 3.6, 0, 1) * T.heart.rise;
 export const rampS = (x, z) => { const D = T.deep; let a = Math.atan2(x - D.x, -(z - D.z)) - D.ramp.a; while (a < 0) a += TAU; return a * 20; };
 /* the ground: one height at every place, and rock where there is no room at all */
 export function ground(x, z) {
@@ -123,6 +126,7 @@ export function ground(x, z) {
     if (z > P.z && x >= P.x0 && x <= P.x1) return P.y;
     const st = P.steps; if (z > P.z - st[2] && z <= P.z && x >= st[0] && x <= st[1]) return mix(P.y, st[3], (P.z - z) / st[2]);
     const d = Math.hypot(x - D.x, z - D.z);
+    if (x > 44.5 && atGate(x, z)) return D.y + gateRise(x);
     if (d < D.r) { if (d > D.ramp.r0) { const s = rampS(x, z); if (s < D.ramp.run) return mix(FLOOR, D.y, s / D.ramp.run); } return D.y; }
     if (inHeart(x, z)) return D.y + T.heart.step;
     for (const q of T.pools) { const e = Math.hypot(x - q.x, z - q.z); if (e < q.r) { const l = q.lip || 1.6; return q.shelf && (e < q.r - l || z > q.z) ? q.y : mix(q.shelf || q.y, FLOOR, (e - q.r + l) / l); } }

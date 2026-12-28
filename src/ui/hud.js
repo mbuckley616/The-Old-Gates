@@ -219,6 +219,7 @@ export const HUD = {
     if (this.placeT > 0) { this.placeT -= dt; set(this.place, 'opacity', String(clamp(Math.min(this.placeT, 4.5 - this.placeT) * 1.5, 0, 1))); } else set(this.place, 'opacity', '0');
     // ---- small map
     this.pt -= dt; if (this.pt <= 0) { this.pt = 0.1; this.drawMini(marks); }
+    if (this.trackZone !== G.zone) { this.trackZone = G.zone; this.trackDirty = true; }   /* (an errand may say the next leg of its road by where one stands: game/act-one.js; Session 3822) */
     if (this.trackDirty) { this.trackDirty = false; const a = this.quiet ? [] /* a jump-in that is about no quest (game/play.js, `startJump`) */ : active().filter((q) => objective(q)) /* (a stage may ask nothing yet) */.slice(-3).reverse(); const row = !this.quiet && G.act && G.act.row(); this.track.innerHTML = (row ? `<div class="tq"><b>${row.name}</b><span>${row.obj}</span></div>` : '') + a.map((q) => `<div class="tq"><b>${QUESTS[q].name}</b><span>${objective(q)}</span></div>`).join(''); }
     // ---- banner
     if (this.bt > 0) { this.bt -= dt; if (this.bt <= 0) this.banner.classList.remove('on'); }
@@ -259,7 +260,7 @@ export const HUD = {
     const out = [], a = active(); let hushed = false; const lead = () => out.length === 0 && !hushed;
     for (let i = a.length - 1; i >= 0 && out.length < 4; i--) {
       const st = QUESTS[a[i]].stages[stage(a[i])], m = st && st.mark && MARKS[st.mark]; if (!m) continue;
-      const to = G.act && G.act.toward(st.mark, m); if (to === false) { hushed = true; continue; } if (to) { out.push({ x: to.x, z: to.z, main: lead() }); continue; }   /* across three regions and into rooms (game/act-one.js; Session 3700) */
+      let to = G.act && G.act.toward(st.mark, m); if (!to && to !== false && G.sitters) to = G.sitters.toward(st.mark, m); /* (theirs lie in three regions and out at sea; Session 3830) */ if (to === false) { hushed = true; continue; } if (to) { out.push({ x: to.x, z: to.z, main: lead() }); continue; }   /* across three regions and into rooms (game/act-one.js; Session 3700) */
       const here = (m.zone || 'vale') === G.zone;
       // from the vale, a mark inside the gate points at its door; from inside, a mark outside points at the way out
       /* and from another region, at the way back to the vale */
