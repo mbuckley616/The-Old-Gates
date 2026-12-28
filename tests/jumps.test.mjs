@@ -1422,6 +1422,7 @@ try {
     'stack:gilt',
     'stones:bound',
     'theatre:bound',
+    'tiltyard:bound',
     'tor-east:bound',
     'tor-knoll:bound',
     'tor-rise:bound',

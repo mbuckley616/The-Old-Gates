@@ -36,6 +36,7 @@ import { buildMinehead } from './minehead.js';   /* the old mine head in the sou
 import { buildCrannog } from './crannog.js';   /* the crannog off the south-east shore (Session 3752), on a line of its own */
 import { buildBarn } from './barn.js';   /* the old tithe barn in the west meadow (Session 3772), on a line of its own */
 import { buildHuntLodge } from './huntlodge.js';   /* the old hunting lodge in the west wood (Session 3820), on a line of its own */
+import { buildTiltyard } from './tiltyard.js';   /* the old tiltyard in the west meadow (Session 3865), on a line of its own */
 import { buildWayshrines, raiseShrine } from './wayshrines.js';   /* the vale's wayshrines (Session 3487), on a line of its own */
 import { under } from './under.js';   /* what is heard in the wolves' den (Session 3404, second follow-up), on a line of its own */
 import { buildStack } from './updraft.js';
@@ -2100,6 +2101,7 @@ export function buildVale(scene) {
   out.crannog = buildCrannog(g); out.chests.push(out.crannog.chest);   /* the crannog off the south-east shore (world/crannog.js; Session 3752): its chest in the round house, after the mine head's, for the same reason */
   out.barn = buildBarn(g); out.chests.push(out.barn.chest);   /* the old tithe barn in the west meadow (world/barn.js; Session 3772): its chest on the loft under the north bay's slates, after the crannog's, for the same reason */
   out.huntlodge = buildHuntLodge(g); out.chests.push(out.huntlodge.chest);   /* the old hunting lodge in the west wood (world/huntlodge.js; Session 3820): its chest in the west chamber, the one room left under its roof, after the barn's, for the same reason */
+  out.tiltyard = buildTiltyard(g); out.chests.push(out.tiltyard.chest);   /* the old tiltyard in the west meadow (world/tiltyard.js; Session 3865): its chest in the lord's box behind the stand's top tier, after the lodge's, for the same reason */
   dressStage(g, out);   /* the marks of the theatre's audience and its lamp, and the tower archer's bed and arrows (world/towerstage.js; Session 3666) */
   out.spots.push(...buildWayshrines(g, Z, 'vale').spots);   /* seven wayshrines to find, rest at and travel between (world/wayshrines.js; Session 3487) */
   return out;
