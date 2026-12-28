@@ -1,0 +1,93 @@
+// Who is out on the open sea, when, and by what way (Session 3862): numbers and nothing else, so that a script can ask them without the game.
+//   A `RUN` is one ship on one way on one day. Which there are is worked out from the day, the hour and the world's own seed (`S.w.seed`) and nothing else:
+// two who sail the same sea at the same hour meet the same ships. Nothing here is saved.
+//   A way is a line of points in the world (x east, z south), bent off everything that stands in the sea (`KEEP`) and drawn smooth. Its ends lie in the mist of
+// a coast or further out than anybody sees, so nobody is seen to come from nowhere.
+import { GATES, HARBOURS, SMALL, THINGS } from './seachart.js';
+import { clamp, lerp, rng, smooth } from '../core/util.js';
+
+/* the wind blows this way when nobody says otherwise (render/shared.js, `uWind`) */
+export const WIND = [0.8, 0.6];
+/* metres a second at full sail, the wind behind her, beside her and against her; `turn`: radians a second at that pace; `long`, `wide`: the half of her as she is
+   kept off from others (metres). Yours has 16, 14 and 10 (game/sail.js, `PACE`): the raider's one great sail is a little better than yours before the wind, and worse
+   any other way. `rough`: what a high sea takes from her */
+export const PACES = {
+  trader: { behind: 9.5, beside: 8.5, against: 6, turn: 0.075, cruise: 1, rough: 0.05, long: 15.5, wide: 5.2 },
+  patrol: { behind: 17.5, beside: 16.5, against: 13, turn: 0.17, cruise: 0.55, rough: 0.05, long: 20, wide: 3.7 },
+  raider: { behind: 18.4, beside: 11.6, against: 7.4, turn: 0.16, cruise: 0.6, rough: 0.3, long: 17.5, wide: 3.2 },
+};
+export const paceOf = (kind, yaw, wx = WIND[0], wz = WIND[1], rough = 0) => { const P = PACES[kind], c = -Math.sin(yaw) * wx - Math.cos(yaw) * wz; return (c > 0 ? lerp(P.beside, P.behind, c) : lerp(P.beside, P.against, -c)) * (1 - P.rough * rough); };
+
+/* what no ship of these comes nearer to than `r` metres: the seven places, that keep their quiet; what else stands in the sea; the two grey harbours. (The ice
+   goes round a circle of 210 by 130: all of it is kept clear of) */
+const at = (q, r, id) => ({ id, x: q.x, z: q.z, r });
+export const KEEP = [
+  at(THINGS.light, 330, 'light'), at(THINGS.perch, 330, 'perch'), at(THINGS.town, 430, 'town'), at(THINGS.rings, 470, 'rings'), at(THINGS.fog, 640, 'fog'), at(THINGS.back, 390, 'back'), { id: 'ice', x: -950, z: -8250, r: 580 },
+  at(SMALL.arch, 120, 'arch'), { id: 'whales', x: SMALL.whales.x + 19, z: SMALL.whales.z - 27, r: 110 }, at(SMALL.stacks, 130, 'stacks'), { id: 'aurenne', x: HARBOURS.aurenne.x + 60, z: HARBOURS.aurenne.z + 60, r: 270 }, { id: 'slige', x: HARBOURS.slige.x - 80, z: HARBOURS.slige.z + 60, r: 270 },
+];
+/* the squares of the coasts that are countries of their own, to where their mist lies */
+export const SQUARES = [{ id: 'vale', x: 0, z: 0, r: GATES.vale }, { id: 'coast', x: 980, z: -2188, r: GATES.coast }];
+export const outOf = (x, z) => { let d = 1e9; for (const q of SQUARES) d = Math.min(d, Math.max(Math.abs(x - q.x), Math.abs(z - q.z)) - q.r); return d; };
+
+/* the ways. The traders go out by one side of the way you sail and home by the other, so that they pass you and do not meet you */
+const PTS = {
+  north: [[2236, -2050], [2450, -2300], [2480, -3300], [2470, -4150], [2425, -4640], [2340, -5000], [2060, -5500], [1880, -6400], [1720, -8200], [1500, -11200]],
+  south: [[1250, -11200], [1440, -8200], [1640, -6400], [1900, -5500], [2050, -4900], [2090, -4400], [2240, -3800], [2285, -3300], [2290, -2700], [2234, -2350]],
+  west: [[2010, -3432], [1880, -3780], [1560, -4460], [1150, -4720], [330, -4880], [-280, -5290], [-800, -5450], [-1500, -5380], [-2100, -5150], [-2900, -4850], [-4900, -4800]],
+  east: [[-4900, -5120], [-2900, -5160], [-1900, -5530], [-1000, -5700], [-250, -5640], [500, -5660], [1100, -5330], [1650, -4600], [1930, -3950], [2110, -3432]],
+  over: [[-150, -11200], [-150, -8700], [-130, -7400], [250, -6480], [1200, -6370], [1950, -6090], [2120, -5500], [2390, -5010], [2850, -4930], [3700, -4960], [5000, -5030], [7900, -5100]],
+  back: [[7900, -3500], [5400, -3560], [4350, -3830], [3500, -4220], [2950, -4240], [2480, -4400], [2100, -4640], [1760, -5150], [1250, -5930], [350, -6170], [-500, -6240], [-420, -7200], [-300, -8600], [-380, -11200]],
+  coastwise: [[1306, 470], [1750, 420], [2150, -20], [2310, -650], [2360, -1400], [2236, -1800]],
+  homeward: [[2236, -1500], [2480, -1300], [2470, -400], [2230, 200], [1780, 620], [1306, 640]],
+};
+/* the Crown's round, over its own water: a line that closes */
+const BEAT = [[2360, -2000], [2440, -2900], [2560, -3420], [2920, -3080], [2980, -1900], [2760, -700], [2400, 250], [1850, 720], [1470, 640], [1480, 250], [1960, -110], [2290, -900]];
+/* the raider's: in from beyond, across the ways, and out again */
+const PROWL = [
+  [[-4900, -4950], [-2900, -5000], [-1900, -5420], [-700, -5580], [150, -5780], [1000, -5560], [1600, -4900], [2320, -4020], [2600, -3300], [3400, -2700], [5200, -2500], [8200, -2600]],
+  [[700, -11200], [1150, -8600], [1350, -6700], [1150, -5700], [1700, -5000], [2420, -4430], [2800, -4160], [3350, -4150], [3600, -3200], [3300, -1700], [4200, -900], [7600, -700]],
+  [[8200, -2000], [4200, -2100], [2950, -2500], [2540, -3300], [2330, -4060], [1650, -4880], [900, -5700], [-250, -5900], [-1100, -5760], [-1950, -5480], [-2900, -5080], [-4900, -5000]],
+];
+
+/* a line drawn smooth through its points, bent off what must be kept clear of, and laid out by the metre */
+export class Way {
+  constructor(pts, { closed = false, step = 30 } = {}) {
+    const n = pts.length, cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t), g = (i) => (closed ? pts[(i + n) % n] : pts[clamp(i, 0, n - 1)]); let P = [];
+    for (let i = 0; i < (closed ? n : n - 1); i++) { const a = g(i - 1), b = g(i), c = g(i + 1), d = g(i + 2), k = Math.max(2, Math.round(Math.hypot(c[0] - b[0], c[1] - b[1]) / step)); for (let j = 0; j < k; j++) P.push([cr(a[0], b[0], c[0], d[0], j / k), cr(a[1], b[1], c[1], d[1], j / k)]); }
+    if (!closed) P.push(pts[n - 1].slice()); const m = P.length, end = closed ? -1 : 3;
+    for (let r = 0; r < 40; r++) {
+      for (let i = 0; i < m; i++) { if (!closed && (i < end || i > m - 1 - end)) continue; const p = P[i]; for (const q of KEEP) { const dx = p[0] - q.x, dz = p[1] - q.z, l = Math.hypot(dx, dz) || 1, R = q.r + 30; if (l < R) { p[0] = q.x + dx / l * R; p[1] = q.z + dz / l * R; } } for (const q of SQUARES) { const dx = p[0] - q.x, dz = p[1] - q.z, R = q.r + 45; if (Math.abs(dx) < R && Math.abs(dz) < R) { if (R - Math.abs(dx) < R - Math.abs(dz)) p[0] = q.x + Math.sign(dx) * R; else p[1] = q.z + Math.sign(dz) * R; } } }
+      P = P.map((p, i) => { if (!closed && (i < 1 || i > m - 2)) return p; const a = P[(i - 1 + m) % m], b = P[(i + 1) % m]; return [p[0] * 0.5 + (a[0] + b[0]) * 0.25, p[1] * 0.5 + (a[1] + b[1]) * 0.25]; });
+    }
+    if (closed) P.push(P[0].slice()); this.closed = closed; this.P = P; this.D = [0]; for (let i = 1; i < P.length; i++) this.D.push(this.D[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); this.len = this.D[this.D.length - 1];
+  }
+  seg(s) { const D = this.D; let a = 0, b = D.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (D[m] <= s) a = m; else b = m; } return a; }
+  wrap(s) { return this.closed ? ((s % this.len) + this.len) % this.len : s; }
+  /* where the line is at `s` metres, and which way it goes there; past its end it goes straight on */
+  at(s, out = {}) {
+    s = this.wrap(s); const i = this.seg(clamp(s, 0, this.len - 0.01)), a = this.P[i], b = this.P[i + 1], l = this.D[i + 1] - this.D[i] || 1, t = (s - this.D[i]) / l; out.x = a[0] + (b[0] - a[0]) * t; out.z = a[1] + (b[1] - a[1]) * t; out.yaw = Math.atan2(-(b[0] - a[0]), -(b[1] - a[1])); return out;
+  }
+  /* the nearest of it to a place, looked for from `s` a little back and further on; `far`: over all of it */
+  near(x, z, s, far) { let best = s, d = 1e18; const go = (a, b, h) => { for (let q = a; q <= b; q += h) { if (!this.closed && (q < 0 || q > this.len)) continue; const p = this.at(q, _n), e = (p.x - x) ** 2 + (p.z - z) ** 2; if (e < d) { d = e; best = q; } } }; if (far) go(0, this.len, 40); else go(s - 40, s + 160, 20); const c = best; go(c - 20, c + 20, 4); return best; }
+  /* the hours it takes a kind of ship to be `s` metres along it, and the other way about */
+  clock(kind, day) { const key = kind + day; const C = this.C || (this.C = {}); if (C[key]) return C[key]; const T = [0], c = PACES[kind].cruise; for (let i = 1; i < this.P.length; i++) { const p = this.at((this.D[i] + this.D[i - 1]) / 2, _n); T.push(T[i - 1] + (this.D[i] - this.D[i - 1]) / (paceOf(kind, p.yaw) * c) * 24 / day); } return (C[key] = T); }
+  when(kind, day, h) { const T = this.clock(kind, day), n = T.length - 1; if (this.closed) h = ((h % T[n]) + T[n]) % T[n]; if (h >= T[n]) return this.len; let a = 0, b = n; while (b - a > 1) { const m = (a + b) >> 1; if (T[m] <= h) a = m; else b = m; } return lerp(this.D[a], this.D[b], (h - T[a]) / (T[b] - T[a] || 1)); }
+}
+const _n = {}, made = {};
+export const way = (id) => made[id] || (made[id] = id === 'beat' ? new Way(BEAT, { closed: true }) : id.startsWith('prowl') ? new Way(PROWL[+id.slice(5)]) : new Way(PTS[id]));
+export const WAYS_ALL = [...Object.keys(PTS), 'beat', ...PROWL.map((_, i) => 'prowl' + i)];
+
+/* which leave on a day, each with the hour. `often`: how many of a way's in a day (a part of one is a chance of one) */
+export const OFTEN = { north: 1.5, south: 1.5, west: 1, east: 1, over: 0.5, back: 0.4, coastwise: 1.3, homeward: 1.3 };
+export function leaving(day, seed = 0) {
+  const out = []; for (const id in OFTEN) { const r = rng(`sea:run:${seed}:${day}:${id}`), n = Math.floor(OFTEN[id] + r()), off = r(); for (let i = 0; i < n; i++) out.push({ id: `trader:${day}:${id}:${i}`, kind: 'trader', way: id, day, hour: ((i + 0.2 + 0.6 * r() + off) % n) * 24 / n }); }
+  { const r = rng(`sea:raider:${seed}:${day}`), hour = 24 * r(), k = Math.floor(r() * PROWL.length); out.push({ id: `raider:${day}`, kind: 'raider', way: 'prowl' + k, day, hour }); }
+  return out;
+}
+/* who is out at an hour, and how far along: the Crown's always, the rest while their way lasts. `dayLength`: seconds to a day */
+export function outAt(day, hour, seed = 0, dayLength = 2400) {
+  const out = [], now = day * 24 + hour; { const W = way('beat'), T = W.clock('patrol', dayLength), off = rng(`sea:patrol:${seed}`)(); out.push({ id: 'patrol', kind: 'patrol', way: 'beat', day: 0, hour: 0, s: W.when('patrol', dayLength, now + off * T[T.length - 1]) }); }
+  for (let d = day - 1; d <= day; d++) for (const q of leaving(d, seed)) { const h = now - (q.day * 24 + q.hour); if (h < 0) continue; const W = way(q.way), T = W.clock(q.kind, dayLength); if (h > T[T.length - 1]) continue; out.push({ ...q, s: W.when(q.kind, dayLength, h) }); }
+  return out;
+}
+void smooth;
