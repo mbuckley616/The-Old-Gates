@@ -1,8 +1,15 @@
 // Where a staff's and a wand's aim is tried (Session 3896): the practice field of world/aimfield.js, on this link alone
 import { AIM } from '../world/aimfield.js';
-import { setFlag, equip } from './state.js';
+import { ROW } from '../world/weakfield.js';
+import { S, setFlag, equip, give } from './state.js';
 
 export const aimJumps = ({ facing, arrived, carry, hand }) => ({
   'aim-magic': { name: 'A staff and a wand, aimed', what: 'A test: a field with five painted targets, the nearest six metres off and the furthest forty-six, a staff in your hands and a wand and a bow in your pack. Every shot goes where the small ring in the middle of the screen is. Behind the tall wall on the right stands an outlaw you cannot lock on to until you can see him; over the low wall on the left another shows his head, and him you can.', hour: 9.5,
     say: 'Aim with the ring in the middle and attack.', at: facing(...AIM.from, AIM.butts[1][0], AIM.butts[1][1]), setup() { arrived(); hand(20, 20, 20, 24, 8, 50, 30); carry('iron_wand', 'hunting_bow', 'iron_staff'); equip('iron_staff'); setFlag('aim_field'); } },
+});
+
+/* and where the right weapon for an enemy is tried (Session 3928): the row of world/weakfield.js, on this link alone */
+export const weakJumps = ({ facing, arrived, carry, hand }) => ({
+  'right-weapon': { name: 'The right weapon for each enemy', what: 'A test: four enemies in a row that stand still, do not fight and heal when you leave them alone. From the left: a bear, a gargoyle, a wisp and an outlaw in steel. You have a sword, a mace, a bow and a staff. Hit each one with each weapon. A gold number is the right one: the bear bleeds from the sword, the gargoyle cracks under the mace, the wisp is knocked away by an arrow, and magic runs over the steel.', hour: 9.5,
+    say: 'Try each weapon on each of them.', at: facing(...ROW.from, 600, 590), setup() { arrived(); hand(20, 20, 20, 24, 8, 50, 60); for (const k of ['blunt', 'bow', 'arcana']) S.c.skills[k] = [20, 0]; carry('iron_mace', 'hunting_bow', 'iron_staff', 'iron_sword'); give('arrow', 60, true); setFlag('weak_field'); } },
 });
