@@ -44,8 +44,8 @@ export const Trader = {
   gives(id) { const p = price(id, true), h = this.hold; if (!h || !SCARCE[h.to].ids.includes(id)) return p; const v = ITEMS[id].value; return Math.max(p, Math.min(floor(v) - 1, Math.round(v * PAYS))); },
   bought(id) { const h = this.hold; if (h && id === h.rare) { setFlag('sea:sold:' + this.q); this.gone = true; h.sells = h.sells.filter((k) => k !== id); const l = SHOPS[ID[this.at ? this.at.people : 'aurenne']]; l.splice(l.indexOf(id), 1); } },
 };
-const row = (id) => ({ id, name: 'Trader', title: '', sells: [], gives: (k) => Trader.gives(k), bought: (k) => Trader.bought(k) }), _p = { x: 0, y: 0, z: 0 };
-addSellers('sea', [row('sea-aurenne'), row('sea-gate')], (add) => {
+const row = (id, people) => ({ id, name: 'Trader', title: '', sells: HOLD[people].own.slice() /* (until a ship's own hold is laid in it: no shop is ever empty) */, gives: (k) => Trader.gives(k), bought: (k) => Trader.bought(k) }), _p = { x: 0, y: 0, z: 0 };
+addSellers('sea', [row('sea-aurenne', 'aurenne'), row('sea-gate', 'gate')], (add) => {
   const b = Trader.at; if (!b || G.zone !== 'sea' || G.player.deck !== b.deck || !b.master) return; Trader.stock(b.q); const m = b.master; _p.x = m.wx; _p.y = m.wy; _p.z = m.wz; add(ID[b.people], _p, 3.4);
 });
 for (const id of Object.values(ID)) SELLERS[id].spot.label = 'See what is for sale';
