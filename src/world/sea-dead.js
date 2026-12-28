@@ -40,7 +40,7 @@ import { Shoal, delist, fresh } from './sea-dead-fight.js';   /* how one of them
 export const CROWD = { near: 12, swim: 2.4, leash: 5, every: 1.15, harm: 0.07 };
 export const HANDS = { reach: 1.35, every: 0.95, harm: 0.09, swim: 3.0, wall: 20, near: 0.2 }, RUN = { safe: 10 /* at this pace none of these can lay hold of you */, side: 0.13, near: 2.3, wide: 7, harm: 0.07, slow: 0.4, leaves: 0.1, grace: 2.2 }, STRAY = { near: 24, swim: 1.35, leash: 11, harm: 0.06 };
 const TAU = Math.PI * 2, _e = new THREE.Euler(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1), R = rng('sea:dead');
-const places = [], NONE = { on: false, near: 0, harm: 0, leaves: 1 };
+const places = [], NONE = { on: false, near: 0, harm: 0, leaves: 1 }, WET = { on: true, rises: true, near: 600, harm: HANDS.harm, leaves: 0 }, WETNEAR = { ...WET, leaves: HANDS.near };
 
 /* a ring on the water, and what is thrown up */
 function ring(x, z, r = 0.8, n = 12) { const s = G.fx && G.fx.soft; if (!s || G.noDraw) return; const y = Swell.at(x, z) + 0.05; for (let i = 0; i < n; i++) { const a = (i + Math.random()) / n * TAU, v = r * 1.5; s.emit(x + Math.cos(a) * 0.2, y, z + Math.sin(a) * 0.2, Math.cos(a) * v, 0, Math.sin(a) * v, 0.9, 0.05, 0.8, 0.86, 0.88, 0.4, 0, 1.6, 0.06); } }
@@ -121,10 +121,13 @@ class Drowned {
     this.ran += dt; const sp = Math.hypot(p.vel.x, p.vel.z), fx = sp > 1 ? p.vel.x / sp : p.fx, fz = sp > 1 ? p.vel.z / sp : p.fz, low = p.pos.y < Swell.at(p.pos.x, p.pos.z) + 1.6, Z = Zones.sea;
     if (!p.grounded && d > 6) p.softFall = true;
     if ((aboard && p.grounded) || (o.home && p.grounded && p.pos.y > Swell.at(p.pos.x, p.pos.z) + 1.2 && Math.hypot(p.pos.x - o.home.x, p.pos.z - o.home.z) < o.home.r) || d > this.o.run) { this.end(p); return; } if (this.list.length < this.o.n) this.make();
-    const swims = p.wet > 0.7 && !p.icy; this.lag = swims ? 1 : sp < RUN.safe && p.grounded ? (this.lag || 0) + dt : 0; /* (a turn or a landing is not a stop) */ this.side -= dt; if (p.icy) p.mp = p.mpMax;
+    const swims = (p.wet > 0.7 || p.mode === 'dive') && !p.icy; this.afloat = swims; this.lag = swims ? 1 : sp < RUN.safe && p.grounded ? (this.lag || 0) + dt : 0; /* (a turn or a landing is not a stop) */ this.side -= dt; if (p.icy) p.mp = p.mpMax;
     const clear = (x, z) => !Z.blocked(x, -0.3, z, 0.5);
     for (const b of this.list) {
-      if (b.dead) { if (!b.over) { this.shoal.mind(b, dt, p, NONE); pose(b, dt * 0.25, p.pos, false); place(b, false, dt); } continue; } b.deep = b.tip = b.rear = b.grab = 0; b.st = 'wait';   /* (one you have killed does not come after you) */
+      if (b.dead) { if (!b.over) { this.shoal.mind(b, dt, p, NONE); pose(b, dt * 0.25, p.pos, false); place(b, false, dt); } continue; }   /* (one you have killed does not come after you) */
+      /* you have stopped skating and are in the water with them: now it is a fight, and by its rules (sea-dead-fight.js) */
+      if (swims && ((b.want && b.wait <= 0 && b.up > 0.5) || b.st === 'away') && Math.hypot(b.x - p.pos.x, b.z - p.pos.z) < 30) { if (this.shoal.mind(b, dt, p, d > HANDS.wall ? WET : WETNEAR)) { if (!b.over) { pose(b, dt, p.pos, true); place(b, false, dt); } continue; } }
+      b.deep = b.tip = b.rear = b.grab = 0; b.st = 'wait';
       const ox = b.x - p.pos.x, oz = b.z - p.pos.z, along = ox * fx + oz * fz, off = Math.hypot(ox, oz);
       if (low && b.wait <= 0 && (b.up < 0.05 || off > 30 || along < -8)) {   /* used again: at your side, or in your wake */
         const put = (f, s) => [p.pos.x + fx * f - fz * s, p.pos.z + fz * f + fx * s];
@@ -136,7 +139,7 @@ class Drowned {
       b.up = clamp(b.up + dt * (b.want ? b.pace : -2.4), 0, 1);
       if ((swims || sp < 4) && low) { const a = b.i * 2.39996, tx = p.pos.x + Math.cos(a) * (0.95 + (b.i % 3) * 0.55) - b.x, tz = p.pos.z + Math.sin(a) * (0.95 + (b.i % 3) * 0.55) - b.z, l = Math.hypot(tx, tz), m = Math.min(l, 3.4 * dt); if (l > 0.05) { b.x += tx / l * m; b.z += tz / l * m; } /* all round, not on one spot */ }
       else if (b.stay < 2 && b.up > 0.3) { b.x += fx * 3.2 * dt; b.z += fz * 3.2 * dt; }   /* they throw themselves after you */
-      if (b.up > 0.55 && low && this.lag > 0.7 && off < HANDS.reach && G.t - this.had > RUN.grace && this.ran > 1) { this.grip(p, swims ? HANDS.harm : RUN.harm, swims && d > HANDS.wall ? 0 : RUN.leaves, b); if (!p.dead) { p.vel.x *= RUN.slow; p.vel.z *= RUN.slow; } }
+      if (b.up > 0.55 && low && this.lag > 0.7 && !swims && off < HANDS.reach && G.t - this.had > RUN.grace && this.ran > 1) { this.grip(p, RUN.harm, RUN.leaves, b); if (!p.dead) { p.vel.x *= RUN.slow; p.vel.z *= RUN.slow; } }
       pose(b, dt, p.pos, true); place(b, true, dt);
     }
     this.cry -= dt; if (this.cry <= 0) { this.cry = 0.7 + Math.random() * 0.8; say('undead_groan', _v.set(p.pos.x - fx * 5, p.pos.y, p.pos.z - fz * 5), 0.75); }
@@ -172,8 +175,8 @@ class Drowned {
     for (const h of this.host) {
       h.up = clamp(h.up + dt * (on && this.peak > 0.12 + h.at * 0.75 ? 0.5 : -0.38), 0, 1); h.ph += dt; if (!h.up) { h.x = h.hx; h.z = h.hz; } else any = true;
       const dx = p.pos.x - h.x, dz = p.pos.z - h.z, off = Math.hypot(dx, dz); h.yaw = Math.atan2(-dx, -dz);
-      if (run && on && low && off < CROWD.near && off > 0.7) { const m = CROWD.swim * dt, nx = h.x + dx / off * m, nz = h.z + dz / off * m; if (Math.hypot(nx - h.hx, nz - h.hz) < CROWD.leash) { h.x = nx; h.z = nz; } }
-      if (run && on && low && h.up > 0.6 && off < HANDS.reach + 0.2 && G.t - this.had > CROWD.every && !p.rapt) { this.grip(p, CROWD.harm, RUN.leaves, h); if (!p.dead) { p.vel.x *= RUN.slow; p.vel.z *= RUN.slow; } }
+      if (run && on && low && !this.afloat /* (these are drawn many at once and cannot be struck: they leave a swimmer to those who can; Session 3920) */ && off < CROWD.near && off > 0.7) { const m = CROWD.swim * dt, nx = h.x + dx / off * m, nz = h.z + dz / off * m; if (Math.hypot(nx - h.hx, nz - h.hz) < CROWD.leash) { h.x = nx; h.z = nz; } }
+      if (run && on && low && !this.afloat && h.up > 0.6 && off < HANDS.reach + 0.2 && G.t - this.had > CROWD.every && !p.rapt) { this.grip(p, CROWD.harm, RUN.leaves, h); if (!p.dead) { p.vel.x *= RUN.slow; p.vel.z *= RUN.slow; } }
       if (G.noDraw) continue; const y = Swell.at(h.x, h.z), M = this.hosts[h.m]; _q.setFromEuler(_e.set(0.1 * Math.sin(h.ph * 1.1), h.yaw + 0.25 * Math.sin(h.ph * 0.7), 0.14 * Math.sin(h.ph * 0.9 + 1), 'YXZ')); _v.set(h.x, lerp(y - 3.3, y - 1.12 - h.low + 0.12 * Math.sin(h.ph * 1.6), smooth(0, 1, h.up)), h.z); M.setMatrixAt(k[h.m]++, _m.compose(_v, _q, _one)); _m.makeScale(h.up, 1, h.up); _m.setPosition(h.x, y + 0.06, h.z); this.white.setMatrixAt(w++, _m); if (h.up > 0.5 && off < 34 && Math.random() < dt * 2) ring(h.x, h.z, 0.4, 5);
     }
     for (const m of this.hosts) { m.visible = any; m.instanceMatrix.needsUpdate = true; }
