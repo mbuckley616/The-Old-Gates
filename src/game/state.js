@@ -11,14 +11,14 @@ export const ITEMS = {
   rusty_sword: { name: 'Old Bronze Sword', type: 'weapon', mesh: 'oldbronzesword', skill: 'blade', dmg: 13, value: 6, desc: 'A crypt blade, gone green and pitted to the fuller. It will cut, if you insist.' },
   iron_sword: { name: 'Iron Sword', type: 'weapon', mesh: 'ironsword', skill: 'blade', dmg: 17, value: 60, desc: 'Bram’s work. Plain, true, and heavier toward the point than it looks.' },
   steel_sword: { name: 'Steel Longsword', type: 'weapon', mesh: 'steelsword', skill: 'blade', dmg: 21, value: 180, desc: 'Ironhaven steel, drawn long. The reach is worth the weight.' },
-  iron_dagger: { name: 'Iron Dagger', type: 'weapon', mesh: 'dagger', hand: 'dagger', skill: 'blade', dmg: 17, value: 40, desc: 'A hand and a half of Bram’s iron, ground on both edges. It asks you to stand closer than you would like.' },
+  iron_dagger: { name: 'Iron Dagger', type: 'weapon', mesh: 'irondagger', hand: 'dagger', skill: 'blade', dmg: 17, value: 40, desc: 'A hand and a half of Bram’s iron, ground on both edges. It asks you to stand closer than you would like.' },
   wood_axe: { name: 'Woodcutter’s Axe', type: 'weapon', mesh: 'axe', hand: 'axe', skill: 'blunt', dmg: 16, post: 1.3, value: 30, desc: 'Made for oak. It does not much mind what else it meets.' },
-  iron_mace: { name: 'Iron Mace', type: 'weapon', mesh: 'mace', hand: 'mace', skill: 'blunt', dmg: 15, post: 1.6, value: 60, desc: 'Four flanges on an ash haft. It does less than an edge to flesh and a good deal more to a raised shield.' },
+  iron_mace: { name: 'Iron Mace', type: 'weapon', mesh: 'ironmace', hand: 'mace', skill: 'blunt', dmg: 15, post: 1.6, value: 60, desc: 'Four flanges on an ash haft. It does less than an edge to flesh and a good deal more to a raised shield.' },
   /* what Bram puts in your hand when he sends you to the five (his B on Bram's five and his "as picked", 10 Dec): weight,
      and the least of it. The mace on his shelf does two thirds more and shakes a raised guard harder. The 9 and the 1.3
      are first guesses */
   smith_hammer: { name: 'Smith’s Hammer', type: 'weapon', mesh: 'hammer', hand: 'mace', skill: 'blunt', dmg: 9, post: 1.3, value: 8, desc: 'A square iron head on a short ash haft, its face worn bright. It has moved hotter things than whatever you mean it for.' },
-  iron_greatsword: { name: 'Iron Greatsword', type: 'weapon', mesh: 'greatsword', hand: 'great', skill: 'blade', dmg: 17, value: 110, desc: 'As long as its bearer is tall, and it wants both hands. Bram made it for a man who did not come back for it.' },
+  iron_greatsword: { name: 'Iron Greatsword', type: 'weapon', mesh: 'irongreat', hand: 'great', skill: 'blade', dmg: 17, value: 110, desc: 'As long as its bearer is tall, and it wants both hands. Bram made it for a man who did not come back for it.' },
   /* the first thing that holds a charge (backlog 1.13, and "embers", below): warm, it does its 27 and the 6 over the
      Steel Longsword's 21 are the word's harm; cold, it is that longsword. The words are his (15 Dec 2026) */
   warden_brand: { name: 'The Warden’s Brand', type: 'weapon', rare: 3, mesh: 'longsword', skill: 'blade', dmg: 27, value: 600, glow: true, charge: { cold: 21, full: 60, row: 'The script', feed: 'Feed the Brand', spent: 'The Brand has gone cold.' }, desc: 'The script along the blade is the same hand as the script on the gate. It is warm, and should not be.' },
@@ -321,7 +321,7 @@ const fresh = (make = {}) => {
       /* the rest points you have found, by their ids (game/rest.js, `POINTS`): a wayshrine you have lit, an inn you have
          slept at, a fire you have sat by. Travel is between the wayshrines and inns among them. And what the last rest
          left you: `{ k: 'bed' | 'seat', until }`, `until` in hours of the world's clock (RESTED, below; Session 3459) */
-      found: {}, rested: null,
+      found: {}, rested: null, fed: null /* the last supper you sat down to on your ship, { n, until, day } (`setFed`; Session 3954) */,
       /* the moves you have earned, each a school and an action ('uisce:sprint'), and which answers each action (game/earned.js, `earnMove`, `setMove`; Session 3809) */
       moves: [], moveOn: {}, casts: {} /* what each great gate gave to cast, by its school, and how: 'mend' or 'take' (game/gatecast.js; Session 3912) */, waits: {} /* and the seconds until each may be cast again, by the spell (Session 3933) */,
       /* the place you asked the way to, until you come to it: { town, place } (world/ways.js), or null (game/askway.js; Session 3787) */
@@ -369,6 +369,16 @@ export function setRested(k) {
   const R = RESTED[k], was = rested(); if (!R) return false;
   if (was && RESTED[was.k].gain > R.gain && was.until > clockHours() + (k === 'seat' ? 0 : R.hours)) return false;   /* (a lesser rest never cuts a better one short; Session 3599) */
   S.c.rested = { k, until: clockHours() + R.hours }; G.emit('rested', k); return true;
+}
+/* Well fed (Session 3954; Michael, 28 Dec 2026: "Sitting for supper should give you some sort of bonus"): a supper aboard with your crew. More stamina, and it comes back faster, by a tenth with
+   one of them at the table and a little more for each of the others, until supper time tomorrow. A bed is for skills, the flask for moments, Orla's soup for cold water: this is for legs. Sleep does
+   not end it, or whoever went to bed after supper would have had nothing. First guesses */
+export const FED = { hours: 24, one: 0.10, more: 0.03 }, fedK = (n) => (n > 0 ? FED.one + FED.more * (n - 1) : 0);
+export const fed = () => { const r = S.c.fed; return r && r.until > clockHours() ? r : null; };
+/* eaten, with `n` of the crew: once a day, and it mends you whole. False when today's has been had */
+export function setFed(n) {
+  if (!(n > 0) || (S.c.fed && S.c.fed.day === S.w.day)) return false; const p = G.player;
+  S.c.fed = { n, until: clockHours() + FED.hours, day: S.w.day }; recalc(); if (p && !p.dead) { p.hp = p.hpMax; p.stam = p.stamMax; } G.emit('fed', n); return true;
 }
 /* Poison (Session 3449; Michael, 23 Dec 2026, of the giant spider: "a powerful bite attack that applies poison damage as
    well"). The smallest honest one: a count of seconds on the character, during which health runs out at `VENOM.rate` a
@@ -566,6 +576,7 @@ export function recalc(look) {
   const hp0 = p.hpMax, at = gives(c.attrs);
   p.hpMax = 100 + c.bonus.hp + at.hp + (ch && ch.hp || 0);
   p.stamMax = 100 + c.bonus.stam + at.stam + (ch && ch.stam || 0) + (perk('athletics', 25) ? 15 : 0) + (perk('athletics', 100) ? 30 : 0);
+  const eaten = fed(), ek = 1 + fedK(eaten ? eaten.n : 0); p.stamMax = Math.round(p.stamMax * ek);
   /* a drink of the flask heals a share of the health you would have with no Vigour: what a drink is worth is the
      flask's own to raise, and Alchemy's, never Vigour's (his word on the card, 23 Dec 2026; Session 3462) */
   p.drinkBase = p.hpMax - at.hp;
@@ -592,7 +603,7 @@ export function recalc(look) {
   p.slip = perk('acrobatics', 50) ? 0.06 : 0;
   p.hideK = hideK(skill('sneak'));   /* how far one crouched is seen, by Sneak */
   p.speedK = perk('athletics', 50) ? 1.07 : 1;
-  p.regenK = perk('athletics', 75) ? 1.2 : 1;
+  p.regenK = (perk('athletics', 75) ? 1.2 : 1) * ek;
   p.flaskMax = 3 + (flag('flask4') ? 1 : 0);
   /* the glide is a prototype: no ordinary game sets this, only a jump-in (game/jumps.js) */
   p.canGlide = !!c.glide;
