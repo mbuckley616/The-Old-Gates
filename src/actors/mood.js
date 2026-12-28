@@ -43,6 +43,12 @@ export const MOOD_NAMES = Object.keys(MOODS);
 Object.assign(MOODS, {
   cold: { cu: -0.002, lid: -0.1, un: 0.14, bu: -0.002, hp: -0.14, np: -0.1, cp: 0.08, sh: 0.03, ao: -0.05, ease: 0.33 },
   roar: { cu: -0.002, co: 0.006, jaw: 1.7, lu: 0.005, lid: 0.2, un: 0.1, bu: -0.006, bi: -0.3, hp: 0.06, np: -0.2, cp: 0.1, sh: 0.02, ease: 0.2 },
+  /* and those who sit and wait (Session 3919). `noticing` is a start, brows up and mouth open, and it was hung on lines that are only listened to: his note of Orla, 28 Dec 2026, is that
+     she looks surprised, and she has been there thirty years. `heed` listens; `dour` is a face at rest that has set that way; `firm` is that with its chin up; `wry`, one corner of it gives */
+  heed: { bu: 0.0008, bi: -0.03, lid: -0.02, un: 0.08, hp: -0.02, np: -0.08, ct: 0.5, ease: 0.33 },
+  dour: { cu: -0.0052, co: -0.001, lid: -0.17, un: 0.2, bu: -0.0038, bi: -0.11, hp: -0.1, np: -0.05, cp: 0.05, ease: 0.33 },
+  firm: { cu: -0.0035, co: 0.0008, lid: -0.09, un: 0.24, bu: -0.0048, bi: -0.17, hp: 0.05, cp: -0.05, ct: 0.4, ease: 0.3 },
+  wry: { cu: 0.0036, co: 0.0015, asym: 1, lid: -0.17, un: 0.28, bu: -0.002, bi: -0.06, hp: 0.05, hr: 0.07, ease: 0.3 },
   strain: { co: 0.006, cu: 0.001, jaw: 0.3, lu: 0.004, lid: -0.22, un: 0.3, bu: -0.005, bi: -0.12, ease: 0.2 },
 });
 const KEYS = ['cu', 'co', 'jaw', 'lu', 'lid', 'un', 'bu', 'bi', 'hp', 'hy', 'hr', 'np', 'cp', 'cy', 'cr', 'sh', 'sa', 'shake', 'ct', 'ao', 'af', 'fb', 'asym'];

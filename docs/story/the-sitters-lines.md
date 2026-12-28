@@ -305,6 +305,8 @@ Which line opens: The first time → `first`; You come back, and the stone has n
 **`thirty`** · You asked how long she has been here.
 
 > Thirty years at the thaw. Everybody pulls that face. Have some soup, it helps with the face.
+>
+> It was a tent, the first winter. Down by the water. You only do that once.
 
 - **her questions**, but not the one you have just asked
 
@@ -385,7 +387,7 @@ Which line opens: The first time → `first`; You come back, and the stone has n
 
 **`hodge`** · You told her which.
 
-*Seen:* *She laughs until she has to hold on to the tent pole. Then she looks at the tower.*
+*Seen:* *She laughs until she has to hold on to the awning pole. Then she looks at the tower.*
 
 > Hodge! He eats his dinner off it.
 >
@@ -395,7 +397,7 @@ Which line opens: The first time → `first`; You come back, and the stone has n
 
 **`climb`** · You said you would go up.
 
-> Swim it by day. There are drowned men in there, and they’re worse after dark.
+> That’s a good ship. There’s nowhere to lie her over there, it’s all rocks at the foot. Leave her here and swim it, by day. There are drowned men in there, and they’re worse after dark. They’ll still get up for a bell, that lot.
 >
 > You can’t have the boat.
 
@@ -506,13 +508,13 @@ Which line opens: The first time → `first`; You come back, and the stone has n
 > It’s cold.
 
 - “I’m sorry.” → `sorry`
-- (You begin to take down the tent.) → `tent`
+- (You begin to take down the awning.) → `tent`
 
 **`sorry`** · You said you were sorry.
 
 > What for? You were only passing.
 
-- (You begin to take down the tent.) → `tent`
+- (You begin to take down the awning.) → `tent`
 - (You wait.) → `tin`
 
 **`tent`** · You tried to help.
@@ -1025,13 +1027,13 @@ If the stone woke before you caught her, step 20 is passed over.
 
 - **10**, Wen has asked you. Tracker: “Ask Orla to come home, at her camp out at sea”
   > Wen has kept the top room for her mother for eleven years. It is dry, and the chimney is swept, though I am not to say so. I am just to ask her.
-- **20**, you have met Orla. Tracker: “Swim to the drowned tower and climb to the stone at its top”
+- **20**, you have met Orla. Tracker: “Get to the drowned tower, and climb to the stone at its top”
 
   *if Wen had asked you*
   > I asked her. One more winter, she says. She says it the way other people say good morning.
 
   *if not*
-  > Orla has one tent, one pot, one chair, and a boat she will not lend. She has been here thirty years. She told me I was stood in front of it.
+  > Orla has a house made of other people’s boats, one pot, one chair, and a boat she will not lend. She has been here thirty years. She told me I was stood in front of it.
 - **20, and the stone is cold**: before the bottom of the Vault. Tracker: “Find the gate under Ironhaven’s lake”
   > I climbed it and put my hand on it. It was a wet stone. She had the soup ready when I came down.
 - **30**, it has woken. Tracker: “Go back to Orla’s camp”
@@ -1105,7 +1107,7 @@ Nothing is paid for any of it but soup. Whether soup does anything (a rest, a li
 - `fireout` and `chair` are said once each, after what you did at sea.
 
 **Orla, on her rock**
-- *The rock:* flat, dry, beside the tower, with nothing else out there to stand on. One tent, one pot over a fire, one chair facing the tower, her lamp, her tin, her boat drawn up out of the reach of the sea.
+- *The rock:* tall, dry, before the tower, with nothing else out there to stand on. Since Session 3919 it is six metres clear of the sea, with a stone house on it roofed with a ship turned over: thirty years of her. The tent she had the first winter is the awning over her door. One pot over a fire, one chair facing the tower, her lamp, her tin, her boat drawn up out of the reach of the sea.
   Something to catch rain in, and driftwood drying: she has lived there thirty years.
 - ***You’re dry* must be true.** She knows you came back over the water because nobody climbs that tower and comes off it dry. So your ship ties up **at her rock**, and you swim from there. In
   Session 3818’s branch the ship ties up at the tower’s own porch, and from there one climbs dry: that has to move, or her best line means nothing.
@@ -1114,7 +1116,7 @@ Nothing is paid for any of it but soup. Whether soup does anything (a rest, a li
 - *The stone* is cold until you have been to the bottom of the Vault. Touched cold, the next talk is `cold`; woken, it is `asleep`.
 - *What she marks* goes by what you have found. The fountain; or the falls, if you have the fountain; or nothing. `falls` is for one she sent to the fountain, who comes back.
 - `row` plays behind a fade: no swimming, no fight, no rowing to build. Her lamp is seen going up the tower and coming down. The boat is drawn up again after it.
-- *Told:* when you next come the tent, pot, lamp, tin **and the boat** are gone. She has rowed herself home in it. The chair stays, turned away from the water, by cold ashes: "Look at the fire". She marks nothing.
+- *Told:* when you next come the awning, pot, lamp, tin **and the boat** are gone, and the house is boarded up (Session 3919; it was a tent). She has rowed herself home in it. The chair stays, turned away from the water, by cold ashes: "Look at the fire". She marks nothing.
 - *Said nothing:* a pile of blankets that grows each visit, a second chair from the first, new tar on the boat from the second.
 - *Gannets* on the tower, two or more, for `keep`. A sound and a shape will do.
 

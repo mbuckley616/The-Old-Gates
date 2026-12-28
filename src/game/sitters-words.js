@@ -253,7 +253,7 @@ export const ORLA = {
       ],
     },
     thirty: {
-      say: [['', 'Thirty years at the thaw. Everybody pulls that face. Have some soup, it helps with the face.']],
+      say: [['', 'Thirty years at the thaw. Everybody pulls that face. Have some soup, it helps with the face.\n\nIt was a tent, the first winter. Down by the water. You only do that once.']],
       opts: [
         ['Wen says there’s a room for you.', 'wen', 'Wen has asked you, and you have not said it yet'],
         ['Hodge gave me this for you.', 'letter', 'you have the letter'],
@@ -349,7 +349,7 @@ export const ORLA = {
       ],
     },
     hodge: {
-      tell: [['', 'She laughs until she has to hold on to the tent pole. Then she looks at the tower.']],
+      tell: [['', 'She laughs until she has to hold on to the awning pole. Then she looks at the tower.']],
       say: [['', 'Hodge! He eats his dinner off it.\n\nSo they’ve started. One more winter, then.']],
       opts: [
         ['Wen says there’s a room for you.', 'wen', 'Wen has asked you, and you have not said it yet'],
@@ -361,7 +361,7 @@ export const ORLA = {
       ],
     },
     climb: {
-      say: [['', 'Swim it by day. There are drowned men in there, and they’re worse after dark.\n\nYou can’t have the boat.']],
+      say: [['', 'That’s a good ship. There’s nowhere to lie her over there, it’s all rocks at the foot. Leave her here and swim it, by day. There are drowned men in there, and they’re worse after dark. They’ll still get up for a bell, that lot.\n\nYou can’t have the boat.']],
       opts: [
         ['Why can’t I have the boat?', 'boat'],
         ['Farewell.', null],
@@ -451,13 +451,13 @@ export const ORLA = {
       say: [['', 'It’s cold.']],
       opts: [
         ['I’m sorry.', 'sorry'],
-        ['(You begin to take down the tent.)', 'tent'],
+        ['(You begin to take down the awning.)', 'tent'],
       ],
     },
     sorry: {
       say: [['', 'What for? You were only passing.']],
       opts: [
-        ['(You begin to take down the tent.)', 'tent'],
+        ['(You begin to take down the awning.)', 'tent'],
         ['(You wait.)', 'tin'],
       ],
     },
