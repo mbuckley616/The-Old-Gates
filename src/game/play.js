@@ -609,7 +609,7 @@ export const Play = {
     for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= dt; if (timers[i].t <= 0) { const f = timers[i].fn; timers.splice(i, 1); f(); } }
     // the clock, and what your choice did to the light
     const h = G.sky.hour; if (h < lastHour - 12) S.w.day++; lastHour = h; S.w.hour = h; Market.tick(); Lodgings.tick(p, dt); if (G.act) G.act.tick(dt);   /* the first act joined (Session 3700) */
-    cor = damp(cor, S.w.corrupt / 3, 0.35, dt); U.uCorrupt.value = cor; G.sky.cover = 0.5 - 0.17 * cor;
+    cor = damp(cor, G.corruptHeld ?? S.w.corrupt / 3, 0.35, dt); /* (`corruptHeld`: a scene that has not come to it yet, game/sealmoment.js; Session 3913) */ U.uCorrupt.value = cor; G.sky.cover = 0.5 - 0.17 * cor;
     // the way out of a region, walked
     if (!busy && !p.dead && G.control && !G.opening && isOpen(G.zone)) { const q = G.ride && G.ride.phase ? G.ride.lead() : p.pos /* (a horse is taken through a little sooner, by its pace: Session 3578) */, w = wayAt(q.x, q.z), next = !w && nearing(q.x, q.z); if (w) travel(w); else if (next && G.crossing && !G.crossing.on) G.crossing.ahead(next, 1e9, dt) /* (`G.crossing` comes after the first frame: Session 3895) */; else if (G.atDoors) G.atDoors(p, dt) /* the room behind the door one walks up to (world/roomkit.js) */; }
     /* and an edge that is no way: the wind off it turns you back (world/regions.js, `edgeWind`), and says so once each

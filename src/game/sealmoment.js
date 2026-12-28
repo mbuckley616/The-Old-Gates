@@ -24,24 +24,25 @@ import { Vanes } from '../world/gatevanes.js';
 import { buildVarek } from '../actors/varek.js';
 import { spotOf } from './play.js';
 import { MOVES } from './moves.js';
+import { Save } from './save.js';
 
 export const SEAL_ON = 'gate_seal', HOLDS = 2.6, SEEN = 'og2.seal.seen';
 /* the words on the screen: drafts, and all there are (his own, `T.sigil` in game/quests.js, are left as they stand and are not shown here) */
 export const WORDS = { mend: 'Draw out the dark stone', take: 'Draw out the light', back: 'Give the light back', pass: 'Hold to pass over', first: 'Let the wind go', barred: 'The keeper stands between you and the seal.' };
 
 const PI = Math.PI, V3 = THREE.Vector3, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k, rnd = (a = 1) => (Math.random() * 2 - 1) * a;
-const _a = new V3(), _b = new V3(), HAND = new V3();
+const HALL_AT = new V3(0, 0, -126), _a = new V3(), _b = new V3(), HAND = new V3();
 /* where you stand for each: before the wedge with both hands to its grip; or a step to the right, a palm on the seal's own stone */
 const STAND = { mend: [0, SEAL.z + 1.52], take: [0.62, SEAL.z + 1.06] };
 
 /* ---- the views, each held, each with its reason. `at(k, t)` with k 0 to 1 over it: [from, to, how wide] */
 export const CUTS = [
-  { id: 'hand', to: 4.0, why: 'what your own hand did: the signs come out of the stone and up your arm, and the wind stops', at: (k, o) => (o.how === 'mend' ? [[1.55 - 0.2 * k, 1.85, SEAL.z + 2.35], [-0.05, 1.45, SEAL.z + 1.0], 40 - 3 * k] : [[-0.75 + 0.15 * k, 1.8, SEAL.z + 2.2], [0.5, 1.5, SEAL.z + 0.7], 40 - 3 * k]) },
+  { id: 'hand', to: 4.0, why: 'what your own hand did: the signs come out of the stone and up your arm, and the wind stops', at: (k, o) => (o.how === 'mend' ? [[1.55 - 0.2 * k, 1.85, SEAL.z + 2.35], [-0.05, 1.45, SEAL.z + 1.0], 40 - 3 * k] : [[2.5 - 0.2 * k, 1.85, SEAL.z + 2.0], [0.5, 1.45, SEAL.z + 0.85], 38 - 3 * k]) },
   { id: 'under', to: 8.6, why: 'how small you are under it, and that it is one made thing: all its light comes in to the heart and down to you', at: (k) => [[-4.4, 1.0, SEAL.z + 12.6 - 0.8 * k], [0.1, 8.3 + 0.4 * k, SEAL.z], 66] },
-  { id: 'hall', to: 13.2, why: 'the hall answers from end to end, the one time all of it is seen', at: (k) => [[30, 33 + 2 * k, -74], [-8, 2, -196], 62] },
+  { id: 'hall', to: 13.2, why: 'the hall answers from end to end, the one time all of it is seen', at: (k) => [[-2 + 4 * k, 45 + 2 * k, -61], [0, -4, -196], 64] },
   { id: 'glimpse', to: 18.2, why: 'what a touch shows: no stone, only what the stone is written in; and somebody in it, who looks up', at: (k, o, t) => { const z = ramp(t, 15.4, 16.9); return [[1.75, 2.15, SEAL.z - 1.5], [lerp(0.5, 0.36, z), lerp(1.55, 1.38, z), -243.6], lerp(44, 15, z)]; } },
   { id: 'answer', to: 24.0, why: 'from behind the seal, down the length of its ground: what you did, done', at: (k) => [[4.3 - 0.8 * k, 21.4, SEAL.z - 5.6], [0, 5.5, -240], 68] },
-  { id: 'yours', to: 27.6, why: 'your face, and the power in your hand', at: (k) => [[0.95, 1.32, SEAL.z + 5.4 - 0.35 * k], [-0.02, 1.75, SEAL.z + 2.2], 50] },
+  { id: 'yours', to: 27.6, why: 'your face, and the power in your hand', at: (k) => [[-1.15 + 0.2 * k, 1.15, SEAL.z + 7.0 - 0.4 * k], [0.12, 2.0, SEAL.z + 3.8], 52] },
 ];
 export const LAST = CUTS[CUTS.length - 1].to, SPLITS = 18.2, FRONT = 8.7;
 const front = (t) => { const u = t - FRONT; return u < 0 ? -99 : 9 * u + 15 * u * u; };
@@ -56,14 +57,14 @@ void main(){
   if (in_ + edge < 0.004) discard;
   vec3 dx = dFdx(w), dy = dFdy(w), n = cross(dx, dy); n /= max(length(n), 1e-9); vec3 an = abs(n); vec2 uv = an.y > 0.6 ? w.xz : an.x > an.z ? w.zy : w.xy; float dist = distance(w, uEye);
   /* the nearer, the smaller it is written: a wall is written in lines, and each line in lines */
-  float lev = clamp(floor(log2(max(dist, 0.5) * 0.36)), -1.0, 4.0), s = 0.135 * exp2(lev), px = clamp(max(length(dFdx(uv)), length(dFdy(uv))) / s, 0.004, 1.5), e = clamp(px * 0.7, 0.02, 0.35), far = smoothstep(0.35, 0.8, px);
+  float lev = clamp(floor(log2(max(dist, 0.5) * 0.36)), -2.0, 4.0), s = 0.135 * exp2(lev), px = clamp(max(length(dFdx(uv)), length(dFdy(uv))) / s, 0.004, 1.5), e = clamp(px * 0.7, 0.02, 0.35), far = smoothstep(0.35, 0.8, px);
   vec2 q = uv / s; float col = floor(q.x / 0.62 / 24.0), up = floor(uTime * (0.5 + hashS(vec2(col, lev + 9.0))) * 1.4); vec2 g = lineAt(floor(-q.y) + 400.0 + up * step(0.6, hashS(vec2(col, 5.0))), q.x / 0.62 - col * 24.0, fract(q.y), 22.0, col + lev * 7.0, e);
-  float ink = mix(g.x, 0.32 * g.y, far), row = floor(-q.y), pulse = smoothstep(0.9, 1.0, fract(dist * 0.05 - uTime * 0.5)); 
+  vec2 q2 = uv.yx / (s * 0.5) + 7.0; vec2 g2 = lineAt(floor(-q2.y) + 90.0, q2.x / 0.62 - floor(q2.x / 0.62 / 30.0) * 30.0, fract(q2.y), 28.0, lev + 3.0, min(e * 2.0, 0.4)); float ink = mix(g.x, 0.4 * g.y, far) + 0.34 * mix(g2.x, 0.34 * g2.y, smoothstep(0.18, 0.4, px)), row = floor(-q.y), pulse = smoothstep(0.9, 1.0, fract(dist * 0.05 - uTime * 0.5)); 
   float brk = clamp(max(length(dx), length(dy)) / max(dist * 0.02, 0.01) - 0.6, 0.0, 1.0);   /* where one thing ends and the next begins, a line */
-  float k = ink * (0.5 + 1.1 * pulse) * (0.35 + 0.65 * exp(-dist * 0.02)) + 0.22 * brk + 0.015; if (z >= 0.99999) k = 0.0;
-  vec3 b = w - uMan.xyz; if (length(b.xz) < 0.72 && b.y > 0.04 && b.y < 2.2) { float by = b.y / 0.06, bx = (b.x + b.z) / 0.06, pb = clamp(length(vec2(dFdx(by), dFdy(by))), 0.01, 1.0); k = uMan.w * (0.5 + 1.5 * mix(signAt(vec2(bx, by), clamp(pb * 0.7, 0.04, 0.4), floor(by)), 0.4, smoothstep(0.4, 0.9, pb))) + brk; }
-  vec3 v = w - uHim.xyz; if (uHim.w > 0.0 && length(v.xz) < 0.75 && v.y > 0.03 && v.y < 2.1) k = 0.0;
-  gl_FragColor = vec4(uLight * (k * in_ + 1.4 * edge), in_);
+  float k = ink * (0.85 + 1.0 * pulse) * (0.5 + 0.5 * exp(-dist * 0.02)) + 0.45 * brk + 0.03 + 0.05 * smoothstep(8.0, 40.0, dist); if (z >= 0.99999) k = 0.0;
+  vec3 b = w - uMan.xyz; if (length(b.xz) < 0.72 && b.y > 0.04 && b.y < 2.2) { float by = b.y / 0.042, bx = (atan(b.z, b.x) * 0.36 + b.y * 0.1) / 0.042, pb = clamp(length(vec2(dFdx(by), dFdy(by))), 0.01, 1.0); k = uMan.w * (0.12 + 0.95 * mix(lineAt(floor(-by) + 90.0, bx - floor(bx / 26.0) * 26.0, fract(by), 24.0, 3.0, clamp(pb * 0.7, 0.04, 0.4)).x, 0.4, smoothstep(0.4, 0.9, pb))) + 0.8 * brk; }
+  vec3 v = w - uHim.xyz; if (uHim.w > 0.0 && length(v.xz) < 0.75 && v.y > 0.03 && v.y < 2.1) k = 0.0; k *= smoothstep(uHim.w - 1.2, uHim.w, length(v.xz));   /* and as he knows, what is written about him goes out */
+  gl_FragColor = vec4(uLight * (k * in_ + 0.16 * edge * smoothstep(0.02, 0.3, uAt.w)), in_);
 }`;
 let vision = null;
 function lens() {
@@ -78,7 +79,7 @@ const seen = () => { try { return !!localStorage.getItem(SEEN); } catch { return
 /* ---- what the gate gives, and what the world is from then on: a named change, whole, in one step */
 export function grant(how) {
   const mend = how === 'mend'; S.w.sigil = mend ? 'seal' : 'tear'; S.w.corrupt = mend ? 0 : 3; setFlag('sealed', mend); setFlag('torn', !mend); S.c.spell = null;
-  if (G.gateGives) G.gateGives('gaoth', how); else setFlag('seal_breath'); G.emit('save');
+  if (G.gateGives) G.gateGives('gaoth', how); else setFlag('seal_breath'); Save.write(); G.emit('save');   /* (written there and then, not in the half second a save waits: whoever closes the page on the first frame has it) */
 }
 
 export const Sealing = {
@@ -125,12 +126,12 @@ export const Sealing = {
   /* the hands. `mend`: both to the wedge's foot, and the body's weight on it as it comes down. `take`: a palm to the stone, and then the arm drawn back with what it has hold of */
   hands(P) {
     const sc = this.scene, h = sc || this.hold; if (!h) return; const t = sc ? sc.t : 0, k = sc ? 1 : ramp(h.t, 0, 0.4), w = sc ? 1 : this.k, home = sc ? ramp(t, SPLITS + 0.1, SPLITS + 0.2) : 0; 
-    if (home > 0.5) { const up = ramp(t, 24.2, 25.4), end = 1 - ramp(t, LAST - 0.1, LAST + 0.4); P.rw = 0.95 * end; P.rh.set(lerp(0.3, 0.2, up), lerp(0.95, 1.36, up), lerp(-0.12, -0.42, up)); P.rd.set(0.1, 0.9, -0.3); P.lw = 0.6 * end; P.lh.set(-0.27, 0.92, -0.08); P.head = lerp(0.04, -0.2, up) * end; P.lean = -0.03; return; }
+    if (home > 0.5) { const up = ramp(t, 24.2, 25.4), end = 1 - ramp(t, LAST - 0.1, LAST + 0.4); P.rw = 0.95 * end; P.rh.set(lerp(0.3, 0.27, up), lerp(0.95, 1.2, up), lerp(-0.12, -0.44, up)); P.rd.set(0.1, 0.9, -0.3); P.lw = 0.6 * end; P.lh.set(-0.27, 0.92, -0.08); P.head = lerp(0.04, -0.2, up) * end; P.lean = -0.03; return; }
     if (h.how === 'mend') { const y = 1.38 - 0.3 * w; P.rw = P.lw = k; P.rh.set(0.33, y, -0.5); P.lh.set(-0.33, y, -0.5); P.rd.set(-0.5, 0.2, -0.8); P.crouch = 0.24 * w * k; P.lean = lerp(0.12, -0.2, w) * k; P.head = (sc ? 0.42 * ramp(t, 4, 5) : 0.1 - 0.1 * w) * k; }
     else { P.rw = k; P.rd.set(0, 0.8, -0.6); P.rh.set(0.12 + 0.06 * w, 1.42, lerp(-0.52, -0.4, w * (sc ? 1 : 0.5))); P.lw = 0.45 * k; P.lh.set(-0.27, 1.0, -0.16); P.lean = lerp(0.14, 0.02, w) * k; P.head = (sc ? 0.42 * ramp(t, 4, 5) : 0.08) * k; }
   },
   dust(dt, how, k) {
-    const F = G.fx; if (!F || G.noDraw || dt <= 0) return; const L = GLOW.wind;
+    const F = G.fx; if (!F || dt <= 0) return; const L = GLOW.wind;
     if (how === 'mend') for (let i = Math.round(dt * 90 * k + Math.random() * 0.5); i-- > 0;) { const y = 1.5 + Math.random() * 7; F.soft.emit(rnd(0.3), y, SEAL.z + 0.7, rnd(0.6), -0.4, 0.4 + Math.random() * 1.8 * k, 1.1, 0.07 + Math.random() * 0.06, 0.5, 0.49, 0.47, 0.4, 1.6, 0.6); if (Math.random() < 0.4) F.glow.emit(rnd(0.3), y, SEAL.z + 0.7, rnd(0.8), 0.4, 1 + 3 * k, 0.8, 0.035, L[0], L[1], L[2], 1, 0, 0.5); }
     else { G.player.anim.hand(1, HAND); for (let i = Math.round(dt * 150 * k + Math.random() * 0.5); i-- > 0;) { const l = 0.5 + Math.random() * 0.4, x = rnd(0.9), y = 2.6 + Math.random() * 4, z = SEAL.z + 0.62; F.glow.emit(x, y, z, (HAND.x - x) / l, (HAND.y - y) / l, (HAND.z - z) / l, l, 0.045, L[0] * 1.3, L[1] * 1.3, L[2] * 1.3, 1, 0, 0); } }
   },
@@ -145,14 +146,14 @@ export const Sealing = {
     const o = this.scene, p = G.player, s = Seal.s, was = o.t, mend = o.how === 'mend'; o.t += dt; const t = o.t, at = (x, fn) => { if (was < x && t >= x && !o.marks.has(x)) { o.marks.add(x); fn(); } }; p.upT = Math.max(p.upT, G.t + 1.5); p.vel.x = p.vel.z = 0; p.rapt = true;
     if (p.dead) { this.end(true); return; }
     /* passed over, by one who has seen it */
-    if (seen() && dt > 0) { o.pass = Input.down('interact') ? o.pass + dt / 0.9 : 0; this.show(t > 0.8 && t < LAST - 1.5 ? [{ key: 'interact', label: WORDS.pass, k: clamp(o.pass) }] : []); if (o.pass >= 1) { o.t = LAST; this.end(); return; } }
+    if (seen() && dt > 0) { if (!Input.down('interact')) o.let = true; o.pass = o.let && Input.down('interact') ? o.pass + dt / 0.9 : 0; this.show(t > 0.8 && t < LAST - 1.5 ? [{ key: 'interact', label: WORDS.pass, k: clamp(o.pass) }] : []); if (o.pass >= 1) { o.t = LAST; this.end(); return; } }
     /* the view */
     let i = 0; while (i < CUTS.length - 1 && t >= CUTS[i].to) i++; const C = CUTS[i], t0 = i ? CUTS[i - 1].to : 0, k = clamp((t - t0) / (C.to - t0)), [a, b, f] = C.at(k, o, t); if (G.cam) { if (!G.cam.cut) G.cam.frame(_a, _b, f, 0); G.cam.cut.pos.set(...a); G.cam.cut.at.set(...b); G.cam.cut.fov = f; G.cam.cutK = 1; }
-    if (o.cut !== C.id) { if (C.id === 'answer') { p.pos.x = 0; p.pos.z = SEAL.z + 2.3; p.yaw = PI; } o.cut = C.id; }
+    if (o.cut !== C.id) { if (C.id === 'answer') { p.pos.x = 0; p.pos.z = SEAL.z + 4.1; p.yaw = PI; } o.cut = C.id; G.seenFrom = C.id === 'hall' ? HALL_AT : null; }
     /* the hall: every light goes out; one front of wind crosses it, and all that is written is lit behind it; then, mended, it stays, or taken, it goes back into the dark */
     const u = GLOW_U.uWake.value, out = ramp(t, 0.8, 3.2), fr = front(t), end = ramp(t, SPLITS + 1.2, SPLITS + 4.6), on = ramp(t, FRONT - 0.05, FRONT + 0.1); u.set(fr, 1 - out, mend ? 1 * ramp(t, 11, 13) : ramp(t, 11, 13) * (1 - end), on * (1 - ramp(t, 12, 14))); if (!mend && t > SPLITS) u.set(-99, 1 - 0.88 * end, 1 - end, 0);
     HOLD.k = 0; HOLD.warm = mend ? ramp(t, SPLITS + 1, LAST) : 0; HOLD.bed = t < FRONT ? 1 - out : t < 13.2 ? ramp(t, FRONT, FRONT + 0.3) : t < SPLITS ? 0 : mend ? ramp(t, SPLITS + 0.3, SPLITS + 1.4) : 0.5 * (1 - end); HOLD.blow = 1.7 * ramp(t, FRONT, FRONT + 0.5) * (1 - ramp(t, 12.6, 13.2)) + (mend ? 1.6 * ramp(t, SPLITS + 0.6, SPLITS + 1.6) * (1 - ramp(t, 23.5, LAST)) : 0);
-    U.uCorrupt.value = lerp(o.cor, S.w.corrupt / 3, mend ? ramp(t, 8.6, 13) : ramp(t, SPLITS + 0.8, 24));
+    G.corruptHeld = t < (mend ? FRONT : SPLITS + 0.4) ? o.cor : undefined;   /* the sky's trouble, if there is to be any, not before the thing is seen that brings it */
     /* the seal: shut and going dark; every ring's light in to the heart, down the spine and into you; then what you did */
     const F = o.from; s.calm = out * (1 - ramp(t, 4.4, 5.4)); s.mend = s.take = 0; s.lit = 0.9 * ramp(t, 4.6, 7.6) * (1 - ramp(t, 8.2, 9.2)) + (mend ? 1.1 * ramp(t, SPLITS + 0.9, SPLITS + 1.8) * (1 - ramp(t, 22.5, 25)) : 0);
     s.pull = t < 4.2 ? F.pull * (1 - ramp(t, 2, 4)) : t < SPLITS ? 0 : mend ? 0 : ramp(t, SPLITS + 0.4, 23.6); s.sag = t < SPLITS ? F.sag : mend ? F.sag * (1 - ramp(t, SPLITS, SPLITS + 1)) : lerp(F.sag, 1, ramp(t, SPLITS + 1, 23.4));
@@ -161,7 +162,7 @@ export const Sealing = {
     const v = vision.uniforms, near = 1.25 * ramp(t, 0.9, 3.0) * (1 - ramp(t, 3.5, 4.0)), all = t >= 13.2 && t < SPLITS; if (i === 0) p.anim.hand(1, HAND); v.uAt.value.set(HAND.x, HAND.y, HAND.z, all ? 0.5 + 420 * ramp(t, 13.2, 14.4) ** 2 : near); v.uAll.value = all ? ramp(t, 13.6, 14.4) : 0; v.uMan.value.set(p.pos.x, p.pos.y, p.pos.z, 1);
     const see = all || (near > 0.02 && i === 0); if (G.post) { if (see) G.post.over = over; else if (G.post.over === over) G.post.over = null; G.post.flash = (t > FRONT ? 0.7 * Math.exp(-(t - FRONT) * 3) : 0) + (t > SPLITS ? 0.9 * Math.exp(-(t - SPLITS) * 4) : 0) + (all ? 0.5 * Math.exp(-(t - 13.2) * 5) : 0); }
     /* and the one who is not written: his back to you, until he knows */
-    const H = this.him; if (H) { H.root.visible = all; v.uHim.value.set(0.35, 0, -243.6, all ? 1 : 0); if (all) { const turn = ramp(t, 16.5, 17.7); H.anim.update(Math.min(dt, 0.05), { x: 0.35, y: 0, z: -243.6, yaw: PI + 0.35 + turn * 0.75, vx: 0, vz: 0, look: t > 16.2 ? p.headPos ? p.headPos(_a) : _a.set(p.pos.x, 1.7, p.pos.z) : _a.set(4, 1.0, -225) }); H.root.updateMatrixWorld(true); } }
+    const H = this.him; if (H) { H.root.visible = all; v.uHim.value.set(0.35, 0, -243.6, all ? 0.01 + 5.2 * ramp(t, 16.6, 18.2) : 0); if (all) { const turn = ramp(t, 16.5, 17.7); H.anim.update(Math.min(dt, 0.05), { x: 0.35, y: 0, z: -243.6, yaw: PI + 0.35 + turn * 2.0, vx: 0, vz: 0, look: t > 16.2 ? p.headPos ? p.headPos(_a) : _a.set(p.pos.x, 1.7, p.pos.z) : _a.set(4, 1.0, -225) }); H.root.updateMatrixWorld(true); } }
     /* the wind, in what it moves */
     U.uPull.value.set(0, SEAL.z, 26, t < 4 ? 0 : t < 8.6 ? 1.6 * ramp(t, 4.4, 6) : mend && t > SPLITS + 0.8 ? -2.0 * (1 - ramp(t, 22, LAST)) : 0); U.uWind.value.set(0, 1, t < FRONT ? 1 - 0.95 * out : mend && t > SPLITS + 0.8 ? 3.4 * (1 - 0.6 * ramp(t, 23, LAST)) : t < 13.2 ? 2.5 : 0.1);
     this.air(dt, o, t, mend);
@@ -170,7 +171,7 @@ export const Sealing = {
     if (t >= LAST) this.end();
   },
   air(dt, o, t, mend) {
-    const F = G.fx, p = G.player; if (!F || G.noDraw || dt <= 0) return; const L = GLOW.wind, n = (r) => Math.floor(r * dt + Math.random());
+    const F = G.fx, p = G.player; if (!F || dt <= 0) return; const L = GLOW.wind, n = (r) => Math.floor(r * dt + Math.random());
     if (t > 0.9 && t < 4) { p.anim.hand(1, HAND); for (let i = n(60); i--;) F.glow.emit(HAND.x + rnd(0.5), HAND.y + rnd(0.5), HAND.z + rnd(0.3), rnd(0.1), 0.15, rnd(0.1), 1.2, 0.018, L[0], L[1], L[2], 1, 0, 0.5); }
     /* the light in from the rings to the heart, and down */
     if (t > 4.4 && t < 8.2) { for (let i = n(300); i--;) { const a = Math.random() * 6.283, r = 3 + Math.random() * 8, l = 0.9; F.glow.emit(Math.cos(a) * r, SEAL.heart + Math.sin(a) * r, SEAL.z + 1, -Math.cos(a) * r / l - Math.sin(a) * 2.4, -Math.sin(a) * r / l + Math.cos(a) * 2.4, 0, l, 0.07, L[0] * 1.4, L[1] * 1.4, L[2] * 1.4, 1, 0, 0); } if (t > 5.4) for (let i = n(220); i--;) { const l = 0.8, y = 4 + Math.random() * 11; F.glow.emit(rnd(0.3), y, SEAL.z + 0.7, rnd(0.1), (p.pos.y + 1.2 - y) / l, (p.pos.z - SEAL.z - 0.7) / l, l, 0.075, L[0] * 1.6, L[1] * 1.6, L[2] * 1.6, 1, 0, 0); } }
@@ -183,9 +184,9 @@ export const Sealing = {
   /* over, or cut short: the view and the player given back, and nothing left on */
   end(short) {
     const o = this.scene, p = G.player; if (this.hold) this.loose(); if (this.him) this.him.root.visible = false; if (G.post && G.post.over === over) G.post.over = null; if (this.music) { this.music = false; if (G.music === 'none') G.music = null; } if (!o) return;
-    this.scene = null; if (G.post) G.post.flash = 0; U.uPull.value.w = 0; G.cinematic = false; G.control = true; if (p) { p.rapt = false; if (p.pose === this.pose) p.pose = null; } this.show([]); Input.clear && Input.clear('interact');
-    const s = Seal.s; s.broke = o.how === 'mend' ? 9 : -1; s.free = o.how === 'mend' ? 1 : 0; s.pull = o.how === 'take' ? 1 : 0; s.sag = o.how === 'take' ? 1 : 0; s.out = 0; s.calm = s.mend = s.take = 0; U.uCorrupt.value = S.w.corrupt / 3;
-    if (short) { if (G.cam && G.cam.cut) G.cam.release(); return; } sawIt(); p.pos.x = 0; p.pos.z = SEAL.z + 2.3; p.yaw = PI; if (G.cam) { G.cam.yaw = PI; G.cam.pitch = 0.08; G.cam.release(1.1); } G.emit('save');
+    this.scene = null; G.seenFrom = null; G.corruptHeld = undefined; if (G.post) G.post.flash = 0; U.uPull.value.w = 0; G.cinematic = false; G.control = true; if (p) { p.rapt = false; if (p.pose === this.pose) p.pose = null; } this.show([]); Input.clear && Input.clear('interact');
+    const s = Seal.s; s.broke = o.how === 'mend' ? 9 : -1; s.free = o.how === 'mend' ? 1 : 0; s.pull = o.how === 'take' ? 1 : 0; s.sag = o.how === 'take' ? 1 : 0; s.out = 0; s.calm = s.mend = s.take = 0;
+    if (short) { if (G.cam && G.cam.cut) G.cam.release(); return; } sawIt(); p.pos.x = 0; p.pos.z = SEAL.z + 4.1; p.yaw = PI; if (G.cam) { G.cam.yaw = PI; G.cam.pitch = 0.08; G.cam.release(1.1); } G.emit('save');
   },
 
   // ---- the first use of it: the stand-in, until the gate's own is there (Session 3912)
@@ -196,7 +197,7 @@ export const Sealing = {
   },
   gust(dt) {
     const b = this.blow, was = b.t; b.t += dt; if (b.t < 0) return; if (was < 0) { say('seal_breath', G.player.pos); G.cam.shake(0.3); } const f = 34 * b.t, F = G.fx, L = GLOW.wind; U.uWind.value.set(b.dx, b.dz, 4 * (1 - f / b.far)); Vanes.blown(b.x + b.dx * f, b.z + b.dz * f, 5 + f * 0.12);
-    if (F && !G.noDraw && dt > 0) for (let i = Math.round(dt * 500); i-- > 0;) { const w = rnd(0.35), dx = b.dx * Math.cos(w) - b.dz * Math.sin(w), dz = b.dz * Math.cos(w) + b.dx * Math.sin(w), q = f * (0.75 + Math.random() * 0.25); F[i % 2 ? 'soft' : 'glow'].emit(b.x + dx * q, b.y + 0.2 + Math.random() ** 1.6 * 4, b.z + dz * q, dx * 24, rnd(1.4), dz * 24, 0.5, i % 2 ? 0.09 : 0.045, L[0], L[1], L[2], i % 2 ? 0.45 : 1, 0, 0.6); }
+    if (F && dt > 0) for (let i = Math.round(dt * 1500); i-- > 0;) { const w = rnd(0.35), dx = b.dx * Math.cos(w) - b.dz * Math.sin(w), dz = b.dz * Math.cos(w) + b.dx * Math.sin(w), q = f * (0.75 + Math.random() * 0.25); F[i % 2 ? 'soft' : 'glow'].emit(b.x + dx * q, b.y + 0.2 + Math.random() ** 1.6 * 4, b.z + dz * q, dx * 24, rnd(1.4), dz * 24, 0.6, i % 2 ? 0.08 : 0.045, L[0], L[1], L[2], i % 2 ? 0.4 : 1, 0, 0.6); }
     if (f > b.far) this.blow = null;
   },
 
