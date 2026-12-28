@@ -97,21 +97,21 @@ export const HORSE = [
   [-0.36, -0.08, -0.46, 0.16], [-0.46, 0.16, -0.68, 0.34], [-0.68, 0.34, -0.9, 0.22], [-0.9, 0.22, -0.98, 0.34],   // the breast, the throat, the jaw
 ];
 /* `cam`: where the eye is behind one who stands on the stone and looks along `yaw` (Cam, actors/player.js), back and up; `wide`: radians to a unit; `lift`: where its middle is */
-export const FIELD = { s: 352, off: 1.1, turn: 0.42, cam: [4.0, 2.67], wide: 0.19, lift: 0.0, from: 7, to: 16, eye: [-0.76, 0.42], stands: 1.0, aim: 0.13, holds: 0.7 };
+export const FIELD = { s: 352, off: 1.1, turn: 0.42, cam: [4.15, 2.245], wide: 0.19, lift: 0.065, from: 7, to: 16, eye: [-0.76, 0.42], stands: 1.0, aim: 0.13, holds: 0.7 };
 road({ id: 'horse', region: 'coast', at: [470, -812], far: 130, build(K) {
-  const A = FIELD, way = stretch('coast', 'north', 158.8, -661, 598, -849.4), q = way.at(A.s), x = q.x + q.rx * A.off * -1, z = q.z + q.rz * A.off * -1, y = K.y(x, z), back = Math.atan2(q.ux, q.uz), yaw = back + A.turn * K_SIDE, f = [-Math.sin(yaw), -Math.cos(yaw)], r = [Math.cos(yaw), -Math.sin(yaw)], M = K.M(61);
+  const A = FIELD, way = stretch('coast', 'north', 158.8, -661, 598, -849.4), q = way.at(A.s), x = q.x + q.rx * A.off * -1, z = q.z + q.rz * A.off * -1, y = K.y(x, z), back = Math.atan2(q.ux, q.uz), yaw = back + A.turn * K_SIDE, f = [-Math.sin(yaw), -Math.cos(yaw)], r = [Math.cos(yaw), -Math.sin(yaw)], M = K.M(61), W = K.M(63);
   const eye = [x - f[0] * A.cam[0], y + A.cam[1], z - f[1] * A.cam[0]], put = (u, v, D) => [eye[0] + f[0] * D + r[0] * u * A.wide * D, eye[1] + (v * A.wide + A.lift) * D, eye[2] + f[1] * D + r[1] * u * A.wide * D];
   M.at(x, y, z, yaw).ink(PALE, SURF.slab).box(0, -0.12, 0, 0.62, 0.2, 0.52).ink(0x6b6252, SURF.plain); for (const k of [-1, 1]) M.box(k * 0.15, 0.082, 0.02, 0.055, 0.004, 0.09).box(k * 0.16, 0.082, -0.1, 0.06, 0.004, 0.05); K.Z.box(x, z, 0.62, 0.52, yaw, y - 1, y + 0.08); K.Z.floor(x, z, 0.62, 0.52, yaw, y + 0.08);
   HORSE.forEach(([x0, y0, x1, y1], i) => {
     let D = A.from + (A.to - A.from) * ((i * 0.6180339 + 0.13) % 1), a, b, g; for (let n = 0; n < 30; n++) { a = put(x0, y0, D + A.cam[0]); b = put(x1, y1, D + A.cam[0]); g = K.y((a[0] + b[0]) / 2, (a[2] + b[2]) / 2); if (Math.min(a[1], b[1]) > g + 0.75) break; D = Math.max(3.5, D - 0.6); }
     const w = 0.0062 * (D + A.cam[0]), dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy), nx = -dy / l * w, ny = dx / l * w, ex = dx / l * w * 0.5, ey = dy / l * w * 0.5, P = (p, su, sv, t) => [p[0] + r[0] * su + f[0] * t, p[1] + sv, p[2] + r[1] * su + f[1] * t], e = 0.02;
-    M.at(0, 0, 0).ink(WHITE, SURF.wood, 0.03); const c = [P(a, -nx - ex, -ny - ey, 0), P(b, -nx + ex, -ny + ey, 0), P(b, nx + ex, ny + ey, 0), P(a, nx - ex, ny - ey, 0)], o = [P(a, -nx - ex, -ny - ey, e), P(b, -nx + ex, -ny + ey, e), P(b, nx + ex, ny + ey, e), P(a, nx - ex, ny - ey, e)];
-    M.quad(c[0], c[1], c[2], c[3]).quad(o[1], o[0], o[3], o[2]); for (let j = 0; j < 4; j++) M.quad(c[(j + 1) % 4], c[j], o[j], o[(j + 1) % 4], 0.8, 0.8, 0.8, 0.8);
-    const mx = (a[0] + b[0]) / 2 + f[0] * 0.06, mz = (a[2] + b[2]) / 2 + f[1] * 0.06, my = (a[1] + b[1]) / 2, gy = K.y(mx, mz); M.at(mx, gy, mz, i).ink(0x4d4636, SURF.wood).drum(0, -0.4, 0, 0.032, 0.026, my - gy + 0.4, 5); K.Z.circle(mx, mz, 0.05, gy - 1, my);
+    W.at(0, 0, 0).ink(0xf6f2e6, SURF.plain, 0.02); const c = [P(a, -nx - ex, -ny - ey, 0), P(b, -nx + ex, -ny + ey, 0), P(b, nx + ex, ny + ey, 0), P(a, nx - ex, ny - ey, 0)], o = [P(a, -nx - ex, -ny - ey, e), P(b, -nx + ex, -ny + ey, e), P(b, nx + ex, ny + ey, e), P(a, nx - ex, ny - ey, e)];
+    W.quad(c[0], c[1], c[2], c[3]).quad(o[1], o[0], o[3], o[2]); for (let j = 0; j < 4; j++) W.quad(c[(j + 1) % 4], c[j], o[j], o[(j + 1) % 4], 0.8, 0.8, 0.8, 0.8);
+    const mx = (a[0] + b[0]) / 2 + f[0] * 0.06, mz = (a[2] + b[2]) / 2 + f[1] * 0.06, my = (a[1] + b[1]) / 2, gy = K.y(mx, mz); M.at(mx, gy, mz, i).ink(0xa39a72, SURF.wood).drum(0, -0.4, 0, 0.024, 0.018, my - gy + 0.4, 5); K.Z.circle(mx, mz, 0.05, gy - 1, my);
   });
-  K.still(M);
-  const D = 11, p = put(A.eye[0], A.eye[1], D + A.cam[0]), gy = K.y(p[0], p[2]), E = K.M(62); E.at(p[0], gy, p[2]).ink(0x4d4636, SURF.wood).drum(0, -0.4, 0, 0.035, 0.028, p[1] - gy + 0.34, 5); K.Z.circle(p[0], p[2], 0.05, gy - 1, p[1]); K.still(E);
-  const dull = new THREE.MeshLambertMaterial({ color: 0x1f3a55, side: THREE.DoubleSide }), lit = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.1, 2.0, 3.0) }), ball = new THREE.Mesh(new THREE.SphereGeometry(0.105, 12, 9), dull); ball.position.set(p[0], p[1], p[2]); K.group.add(ball);
+  K.still(M); { const g = K.still(W, 'horse').geometry.attributes.normal; for (let i = 0; i < g.count; i++) g.setXYZ(i, 0, 1, 0); }   /* the boards are lit as the sky lights a thing laid flat, so that they are white from the stone whatever the hour */
+  const D = 11, p = put(A.eye[0], A.eye[1], D + A.cam[0]), gy = K.y(p[0], p[2]), E = K.M(62); E.at(p[0], gy, p[2]).ink(0xa39a72, SURF.wood).drum(0, -0.4, 0, 0.026, 0.02, p[1] - gy + 0.34, 5); K.Z.circle(p[0], p[2], 0.05, gy - 1, p[1]); K.still(E);
+  const dull = new THREE.MeshLambertMaterial({ color: 0x1f3a55, side: THREE.DoubleSide }), lit = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.1, 2.0, 3.0) }), ball = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 9), dull); ball.position.set(p[0], p[1], p[2]); K.group.add(ball);
   const glow = { zone: 'coast', x: p[0], y: p[1], z: p[2], glow: true, r: 0.35, reach: 12, color: [0.5, 0.75, 1], dim: 0 }; GLOWS.push(glow); let held = 0;
   return {
     x, z, yaw, eye,
