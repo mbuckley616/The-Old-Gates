@@ -8,26 +8,35 @@
 //   With none earned `G.schools` is null and the game is what it was. With one, the powers of game/schools.js answer to what was
 // earned and to nothing else (`earned` there): nothing lights a weapon, no key is taken but P, which opens the page, and a staff costs what it did.
 //
-// HOW A PLACE GIVES ONE: `earnStone(...)`, once, from the place's `build`, or wherever its zone stands. It draws the old upright
-// stone, makes it solid, and asks for the hand. Cold until `when()` is true, then its marks are lit and a touch gives the move.
+// HOW A PLACE GIVES ONE: `earnStone(...)`, once, from the place's `build`, or wherever its zone stands. It draws an old stone (a piece of the
+// gates standing out in the world: world/oldstone.js; Session 3826), makes it solid, and asks for the hand. Asleep until `when()` is true; then
+// it wakes, and a touch gives the move.
 //   id      the spot's own name ('stone:spire')      zone  the zone it stands in      x, z  where       y  the floor (else the ground there)
 //   move    'uisce:sprint', 'uisce:jump', 'uisce:dodge' ... or 'swift', 'leap', 'glide'
 //   when    () => true once it may wake. Left out, it is awake
+//   form    which of the family (`FORMS`, world/oldstone.js): 'great' (left out: open ground, some 6 m tall), 'small' (a room or a roof, 3.6 m),
+//           'flat' (a round slab, face up, its middle at x, y, z: for a stone that is laid; turn `st.g` to lay it face down)
+//   magic   whose: 'wind' or 'water'. Left out, it is the move's own school's. The great jump's and the glide's are the wind's: they wake after its gate
 //   yaw     which way its marked face looks; r, how near the hand must be (2.4); label, the prompt's words
 //   parent  the group a region's `build` was handed, so that it is hidden with the region. Left out, it is shown by the zone
 //   bare    true where the place draws the stone itself: then there is the touch alone, and `lit(on)` is told when it lights
 //   off     () => true while it cannot be touched at all (laid face down, behind a door)
-//   then    () => {}, once, as the move is given
-// It hands back { touch, awake, had }. Import it straight from a region's piece or a late file, and never from a file of the start.
+//   there   () => false while there is no such stone at all: not drawn, not solid, not touched
+//   scene   false: no moment of its own (fx/awaken.js), the move given at once as it was before. True for a `bare` one that wants it. Else as it is drawn
+//   reveal  false: the place calls `st.reveal()` itself, when it is ready. Else it plays as `when()` turns true with the player within 45 m
+//   into    where the light goes: 'feet', 'hands' or 'body'. Left out, by the action: a run or a leap the feet, a dodge the body, the air the hands
+//   heart   [x, y, z], the middle of the light, for a `bare` one (else 1.3 m over x, y, z)
+//   then    () => {}, once: as the moment ends, or at once where there is none or it is cut short
+// It hands back `st`: { touch(), reveal(then), awake(), had(), state, g, drawn }. `state` is 'asleep', 'near', 'awake', 'moment' or 'yours'. The move is had, and
+// saved, from the instant of the touch, whatever becomes of the moment. Import it straight from a region's piece or a late file, and never from a file of the start.
 import { G, say } from './ctx.js';
 import { S, learn, recalc } from './state.js';
 import { Input } from '../core/input.js';
 import { ACTIONS, HAS } from './mixed.js';
 import { addSpot } from './play.js';
 import { Zones } from '../world/collide.js';
-import { Mesher, SURF } from '../world/kit.js';
-import { mergeGeos } from '../render/shared.js';
-import { rng } from '../core/util.js';
+import { buildOldStone } from '../world/oldstone.js';
+import { Moment } from '../fx/awaken.js';
 
 export const OLD = { swift: 'gaoth:sprint', leap: 'cloch:jump', glide: 'gaoth:air' };
 const OF = Object.fromEntries(Object.entries(OLD).map(([k, m]) => [m, k]));
@@ -47,12 +56,15 @@ export const hasMove = (id, a) => { const m = id + ':' + a; return OF[m] ? !!S.c
 export const moveSet = () => Object.fromEntries(ACTIONS.map((a) => { const w = (S.c.moveOn || {})[a], h = HAS[a].filter((id) => hasMove(id, a)); return [a, w === null ? null : h.includes(w) ? w : h[0] || null]; }));
 
 /* A move is earned: kept on the character, put on its action, and told once. False where it was had already */
-export function earnMove(m) {
+export function earnMove(m, quiet) {
   m = OLD[m] || m; if (!real(m)) return false; const [id, a] = m.split(':'); if (hasMove(id, a)) return false;
   if (OF[m]) learn(OF[m]); else { S.c.moves = [...(S.c.moves || []), m]; S.c.moveOn = { ...S.c.moveOn, [a]: id }; recalc(); if (G.schoolsOf) G.schoolsOf.renew(true); }
-  const [name, how] = SAY[m]; G.emit('banner', name, how.replace('#', KEY[a][Input.pad ? 1 : 0]));
+  if (!quiet) tellMove(m); G.emit('earned', m); G.emit('save'); return true;
+}
+/* and told, once: with it, or as the light of its stone goes home (`quiet`) */
+function tellMove(m) {
+  const a = m.split(':')[1], [name, how] = SAY[m]; G.emit('banner', name, how.replace('#', KEY[a][Input.pad ? 1 : 0]));
   if (S.c.moves.length && !S.c.schools) G.emit('note', (Input.pad ? 'Right on the cross' : 'P') + ': choose a power for each action');
-  G.emit('earned', m); G.emit('save'); return true;
 }
 /* and which of what is had answers an action, or null for plain (the page: game/mixed.js, `choose`) */
 export function setMove(a, id) { if (!HAS[a] || (id && !hasMove(id, a))) return false; S.c.moveOn = { ...S.c.moveOn, [a]: id || null }; return true; }
@@ -62,29 +74,34 @@ G.on('learnt', (k) => { if (!OLD[k] || !S.c.moves.length || S.c.schools) return;
 // ---- the stones
 const COLD = 'The stone is cold under your hand.', WARM = 'The old carving warms under your hand.', SPENT = 'The stone is warm, and has no more to give you.';
 const stones = [], _a = new THREE.Vector3();
-/* the old upright slab: a foot, a leaf, and the marks on both faces, which are drawn only while it is awake */
-function slab(o, y) {
-  const g = new THREE.Group(), M = new Mesher(3809), E = [], R = rng('earned:' + o.id); g.name = o.id; g.position.set(o.x, y, o.z); g.rotation.y = o.yaw || 0;
-  M.ink(0x6b6860, SURF.stone, 0.12).box(0, 0.1, 0, 0.95, 0.16, 0.7, 0, 0.8).ink(0x77736a, SURF.stone, 0.12).box(0, 1.15, 0, 0.55, 1.0, 0.24, 0, 0.75);
-  /* a stem and the strokes across it, its own for each stone. Cut as lines: the kit's own script (`SURF.script`) is laid by the world, in signs
-     a third of a metre across, and on a leaf this narrow, turned, it was a flat orange board */
-  const cut = (x, h, w, t, k, s) => { const q = new THREE.BoxGeometry(w, t, 0.014); q.rotateZ(k); q.translate(x, h, s * 0.242); E.push(q); };
-  for (const s of [-1, 1]) { cut(0, 1.2, 0.026, 1.5, 0, s); for (let h = 0.56; h < 1.86; h += 0.13) { const n = 1 + Math.floor(R() * 4), side = Math.floor(R() * 4); for (let i = 0; i < n && h < 1.88; i++, h += 0.062) { const w = side === 2 ? 0.44 : 0.24; cut(side === 0 ? -0.13 : side === 1 ? 0.13 : 0, h, w, 0.024, side === 3 ? 0.55 : 0, s); } } }
-  const lit = new THREE.Mesh(mergeGeos(E), new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(1.25, 0.62, 0.14) })); lit.name = o.id + ':lit'; lit.castShadow = false; lit.visible = false; g.add(M.mesh(o.id + ':stone'), lit); (o.parent || G.scene).add(g);
-  Zones[o.zone].box(o.x, o.z, 0.95, 0.7, o.yaw || 0, y - 1, y + 0.26); Zones[o.zone].box(o.x, o.z, 0.55, 0.26, o.yaw || 0, y - 1, y + 2.15);
-  return { g, lit };
-}
+const MAGIC = { gaoth: 'wind', uisce: 'water', cloch: 'stone', tine: 'fire', scath: 'shadow', solas: 'light' }, INTO = { sprint: 'feet', jump: 'feet', dodge: 'body', air: 'hands' };
 export function earnStone(o) {
   const m = OLD[o.move] || o.move; if (!real(m)) throw new Error('earnStone: no such move, ' + o.move);
-  const [id, a] = m.split(':'), y = o.y ?? Zones[o.zone].groundAt(o.x, o.z, 1e9), had = () => hasMove(id, a), awake = () => had() || !o.when || !!o.when(), drawn = o.bare ? null : slab(o, y);
-  const touch = () => {
+  const [id, a] = m.split(':'), y = o.y ?? Zones[o.zone].groundAt(o.x, o.z, 1e9), had = () => hasMove(id, a), awake = () => had() || !o.when || !!o.when(), magic = o.magic || (m === OLD.leap ? 'wind' : MAGIC[id]);
+  const drawn = o.bare ? null : buildOldStone({ ...o, y, magic }), scene = o.scene ?? !o.bare, heart = o.heart || (drawn ? drawn.heart : [o.x, y + 1.3, o.z]);
+  const st = { o, drawn, g: drawn && drawn.g, awake, had, magic, heart, floor: y, into: o.into || INTO[a], was: null, who: null, k: 0, near: 0,
+    get state() { return Moment.st === st ? 'moment' : had() ? 'yours' : !awake() ? 'asleep' : st.near > 0.02 ? 'near' : 'awake'; },
+    /* uncovered, or first lit: the promise. `then` is called once, as it ends */
+    reveal(then) { if (!scene) { if (then) then(); return false; } return Moment.begin('reveal', st, then); } };
+  st.touch = () => {
     const p = G.player; if (had()) { G.emit('note', SPENT); return false; } if (!awake()) { G.emit('note', COLD); say('deny'); return false; }
-    p.mp = p.mpMax; say('heal', p.pos); G.fx?.burst(_a.set(o.x, y + 1.3, o.z), [1.0, 0.72, 0.3], 26, 2.4, 0.07); G.emit('note', WARM); earnMove(m); if (o.then) o.then(); return true;
+    p.mp = p.mpMax; const told = () => { G.emit('note', WARM); tellMove(m); }, then = () => { if (o.then) o.then(); };
+    earnMove(m, true); if (scene) Moment.begin('gift', st, then, told); else { say('heal', p.pos); G.fx?.burst(_a.set(...heart), [1.0, 0.72, 0.3], 26, 2.4, 0.07); told(); then(); } return true;
   };
-  addSpot({ id: o.id, zone: o.zone, x: o.x, z: o.z, y, r: o.r || 2.4, label: o.label || 'Touch the stone', when: o.off ? () => !o.off() : undefined, act: touch });
-  const st = { o, drawn, awake, had, touch, was: null }; stones.push(st); return st;
+  addSpot({ id: o.id, zone: o.zone, x: o.x, z: o.z, y, r: o.r || 2.4, label: o.label || 'Touch the stone', ruin: o.ruin, when: () => !Moment.on && (!o.off || !o.off()) && (!o.there || o.there()), act: st.touch });
+  stones.push(st); return st;
 }
-/* each frame (game/schools.js, `update`): which are lit, and which are in sight */
-export function tickStones() {
-  for (const s of stones) { const here = G.zone === s.o.zone; if (s.drawn && !s.o.parent) s.drawn.g.visible = here; if (!here) continue; const on = s.awake(); if (on === s.was) continue; s.was = on; if (s.drawn) s.drawn.lit.visible = on; if (s.o.lit) s.o.lit(on); }
+/* one for a place built before this file has come (the vale: world/oldstones.js): put up at the first moment `ready` says so */
+const later = [];
+export const stoneWhen = (ready, make) => { later.push([ready, make]); };
+/* each frame (game/schools.js, `update`): which are awake, how near you are, and which are in sight */
+export function tickStones(dt = 0) {
+  const p = G.player; Moment.update(dt); for (let i = later.length; i--;) if (later[i][0]()) later.splice(i, 1)[0][1]();
+  for (const s of stones) {
+    const o = s.o, there = !o.there || o.there(), here = G.zone === o.zone && there; if (s.drawn && s.there !== there) { s.there = there; for (const q of s.drawn.solid) q.dead = !there; } if (s.drawn && !o.parent) s.drawn.g.visible = here; if (!here) { s.was = null; continue; }
+    const on = s.awake(), first = s.was === null || s.who !== S.c, d = Math.hypot(p.pos.x - s.heart[0], p.pos.y + 1 - s.heart[1], p.pos.z - s.heart[2]);
+    if (on !== s.was || first) { if (on && !first && !s.had() && o.reveal !== false && d < 45 && !p.dead) s.reveal(); s.was = on; s.who = S.c; if (o.lit) o.lit(on); if (first) s.k = on ? 1 : 0; }
+    if (d < 16 && !s.had()) { Moment.ready(); if (G.sound && G.sound.hold && !p.dead) G.sound.hold('stone_hum', (0.25 + 0.75 * s.k) * Math.max(0, 1 - d / 16) * (Moment.on ? 0.3 : 1), s.near * s.k); }
+    if (s.drawn) { const w = Math.max(0, Math.min(1, (16 - d) / 12)); s.near += (w - s.near) * Math.min(1, dt * 2.2); s.k += ((on ? 1 : 0) - s.k) * Math.min(1, dt * 1.6); if (d < 420) s.drawn.tick(dt, s); }
+  }
 }

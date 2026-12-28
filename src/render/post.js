@@ -35,7 +35,7 @@ void main(){
 const FINAL = /* glsl */`${BROKEN}
 uniform sampler2D tScene; uniform sampler2D tBloom; uniform float uExposure; uniform float uBloom; uniform float uCorrupt; uniform float uTime;
 uniform float uFade; uniform vec3 uFadeTo; uniform float uHurt; uniform float uDeath; uniform vec3 uTint; uniform float uSat; uniform float uVig;
-uniform sampler2D tDepth; uniform mat4 uInvVP; uniform float uHush; uniform vec4 uHushA; uniform vec4 uHushB; uniform vec3 uHushK;
+uniform sampler2D tDepth; uniform mat4 uInvVP; uniform float uHush; uniform vec4 uHushA; uniform vec4 uHushB; uniform vec3 uHushK; uniform float uHushF;
 varying vec2 vUv;
 // how far inside one of the two lit places a point of the world is: about someone standing, from their feet (s.xyz) to
 // their height (uHushK.z), s.w metres out; nothing where s.w is 0
@@ -56,7 +56,7 @@ void main(){
   // of the picture is in the world is read back from its depth; the sky is nowhere
   if (uHush > 0.0) {
     float z = texture2D(tDepth, vUv).x; vec4 h = uInvVP * vec4(vUv * 2.0 - 1.0, z * 2.0 - 1.0, 1.0); vec3 w = h.xyz / h.w;
-    float keep = z >= 1.0 ? 0.0 : max(pool(w, uHushA), pool(w, uHushB));
+    float keep = z >= 1.0 ? 0.0 : max(pool(w, uHushA), pool(w, uHushB + vec4(0.0, 0.0, 0.0, uHushF * smoothstep(0.4, 1.6, w.y - uHushB.y))));
     float lg = dot(c, vec3(0.2126, 0.7152, 0.0722));
     c = mix(c, mix(vec3(lg) * uHushK.x * vec3(0.92, 0.97, 1.08), c * uHushK.y, keep), uHush);
   }
@@ -99,8 +99,11 @@ export class Post {
        feet, and how many metres out the light reaches: 0 for none); `dim` is how much of the rest's light is left,
        `lift` how much brighter the lit are, `tall` how high a lit place stands. Whoever wants it sets these each
        frame (fx/hush.js does it for a scene). It costs a depth picture, which the frame only keeps while k is over 0 */
-    this.hush = { k: 0, a: new THREE.Vector4(), b: new THREE.Vector4(), dim: 0.13, lift: 1.3, tall: 1.9 };
-    Object.assign(this.final.uniforms, { tDepth: { value: null }, uInvVP: { value: new THREE.Matrix4() }, uHush: { value: 0 }, uHushA: { value: this.hush.a }, uHushB: { value: this.hush.b }, uHushK: { value: new THREE.Vector3() } });
+    this.hush = { k: 0, a: new THREE.Vector4(), b: new THREE.Vector4(), dim: 0.13, lift: 1.3, tall: 1.9, flare: 0 };   /* `flare`: how much further out the second is lit over the knees, for what is wide at the top and stands on the dark ground */
+    Object.assign(this.final.uniforms, { tDepth: { value: null }, uInvVP: { value: new THREE.Matrix4() }, uHush: { value: 0 }, uHushA: { value: this.hush.a }, uHushB: { value: this.hush.b }, uHushK: { value: new THREE.Vector3() }, uHushF: { value: 0 } });
+    /* what is drawn over the finished picture (`over(post, camera)`, which may ask the depth where things are), and how much brighter the frame is for a breath
+       (an old stone's moment: fx/awaken.js; Session 3826). Null and 0, and nothing is asked */
+    this.over = null; this.flash = 0;
     this.rt = null; this.mips = []; this.ups = []; this.deep = false;
     this.resize();
   }
@@ -154,10 +157,10 @@ export class Post {
   }
   pass(mat, target) { this.quad.material = mat; this.r.setRenderTarget(target); this.r.render(this.qscene, this.cam); }
   render(scene, camera) {
-    const r = this.r, H = this.hush, f0 = this.final.uniforms, W = this.water && this.water.on ? this.water : null /* the eye is under water (fx/underwater.js; Session 3614) */, deep = H.k > 0.001 || !!W;
+    const r = this.r, H = this.hush, f0 = this.final.uniforms, W = this.water && this.water.on ? this.water : null /* the eye is under water (fx/underwater.js; Session 3614) */, deep = H.k > 0.001 || !!W || !!this.over;
     if (deep !== this.deep) { this.deep = deep; this.resize(); }
     f0.uHush.value = deep && H.k > 0.001 ? Math.min(1, H.k) : 0; f0.tDepth.value = deep ? this.rt.depthTexture : null;
-    if (deep) { f0.uHushK.value.set(H.dim, H.lift, H.tall); f0.uInvVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).invert(); }
+    if (deep) { f0.uHushK.value.set(H.dim, H.lift, H.tall); f0.uHushF.value = H.flare; f0.uInvVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).invert(); }
     r.setRenderTarget(this.rt);
     r.render(scene, camera);
     // bloom: bright pass down the chain, then back up
@@ -174,6 +177,8 @@ export class Post {
     }
     const f = this.final.uniforms;
     f.tScene.value = seen.texture; f.tBloom.value = src.texture;
-    this.pass(this.final, null);
+    const e = f.uExposure.value; f.uExposure.value = e * (1 + this.flash);
+    this.pass(this.final, null); f.uExposure.value = e;
+    if (this.over) { const a = r.autoClear; r.autoClear = false; r.setRenderTarget(null); this.over(this, camera); r.autoClear = a; }
   }
 }
