@@ -266,7 +266,7 @@ function invSpread() {
     const n = count(sel);
     dName.textContent = it.name;
     dType.textContent = (KIND[it.type] || 'Sundry') + (rankWord(sel) ? ' · ' + rankWord(sel) : '') + (n > 1 ? ' · ' + n + ' carried' : '') + (worn(sel) ? ' · worn' : '') + (it.type === 'book' && !(S.c.read && S.c.read[sel]) ? ' · unread' : '');
-    dDesc.textContent = it.desc || '';
+    dDesc.textContent = [it.desc, G.sellers && G.sellers.wantedLine(sel)].filter(Boolean).join(' ');   /* and where it sells well, if it is carried to be sold (game/wares.js; Session 3937) */
     for (const s of stats(sel)) add(dStats, statRow(s));
     acts = actionsFor(sel);
     acts.forEach(([label, fn], i) => { const b = btn('pn-btn' + (i || !fn ? '' : ' pn-hot'), label, fn); b.disabled = !fn; add(dActs, b); });
@@ -610,7 +610,7 @@ BUILD.shop = () => {
   const foot = h('p', 'pn-foot');
   let id = null, side = 'buy', sel = null, at = 0, sure = null;   /* `sure`: the prized thing whose sale has been asked once */
 
-  const gets = (k) => { const s = G.sellers && G.sellers.SELLERS[id]; return s && s.gives ? s.gives(k) : price(k, true); };   /* what this one gives: a trader at sea pays more for what is scarce where she is bound (game/seatrader.js; Session 3910) */
+  const gets = (k) => (G.sellers ? G.sellers.gives(id, k) : price(k, true)), wanted = (k) => gets(k) > price(k, true);   /* what this one gives: more for what is wanted there (game/wares.js, game/seatrader.js; Sessions 3910 and 3937) */
   const cost = (k) => { const p = price(k, false), by = G.sellers && G.sellers.SELLERS[id] && G.sellers.SELLERS[id].asks; if (by) return Math.max(price(k, true), Math.ceil(p * by(k))); /* (one town's price for one thing, and never under what it sells for: Session 3901) */ return id !== 'corwin' ? p : flag('corwin_lied') ? Math.ceil(p * 1.25) : flag('corwin_trust') ? Math.max(price(k, true), Math.ceil(p * 0.9)) /* (never under what the next shop gives for it: Session 3798) */ : p; };
   function deal() {
     if (!sel) return;
@@ -620,7 +620,7 @@ BUILD.shop = () => {
       /* there is one of it, and no shop sells one back: it is sold at the second press (Session 3909) */
       if (rarity(sel) === 3 && sure !== sel) { sure = sel; say('ui_tick'); detail(); return; }
       const p = gets(sel);
-      if (take(sel, 1)) { earn(p, true); say('coin'); gain('speech', 0.4); }
+      const k = sel; if (take(k, 1)) { if (G.sellers) G.sellers.sell(id, k); earn(p, true); say('coin'); gain('speech', 0.4); draw(); }
     }
   }
   function card() {
@@ -642,7 +642,7 @@ BUILD.shop = () => {
       if (it && shape) c.el.insertBefore(thing.el, c.act);
       if (!it) { c.name.textContent = ''; c.stat.textContent = ''; c.desc.textContent = sd === 'buy' ? 'Choose a thing to see what it is.' : 'Choose something of yours to see what it will fetch.'; continue; }
       const p = sd === 'buy' ? cost(sel) : gets(sel);
-      ranked(c.name, sel).textContent = it.name; c.stat.textContent = [rankWord(sel), statLine(sel)].filter(Boolean).join(' · '); c.desc.textContent = it.desc || '';
+      ranked(c.name, sel).textContent = it.name; const good = sd === 'sell' && wanted(sel), n = good && G.sellers.more(id, sel); c.stat.textContent = [rankWord(sel), statLine(sel)].filter(Boolean).join(' · '); c.desc.textContent = (good ? (n ? `Wanted here: a good price for ${n} more, a little less for each. ` : 'Wanted here. ') : '') + (sd === 'buy' && G.sellers && G.sellers.wantedLine(sel) ? G.sellers.wantedLine(sel) + ' ' : '') + (it.desc || ''); /* (what pays is said first: the card is short, and cuts what is last) */ c.act.classList.toggle('is-good', !!good);
       c.act.textContent = (sd === 'buy' ? 'Buy' : sure === sel ? 'Sell it for good' : 'Sell') + ' — ' + p + ' gold';
       c.act.classList.toggle('is-off', sd === 'buy' && p > S.c.gold);
     }
@@ -657,8 +657,8 @@ BUILD.shop = () => {
     const b = clear(box[sd]), ids = lists[sd];
     if (!ids.length) add(b, h('p', 'pn-none', sd === 'buy' ? 'Nothing is for sale.' : SHOPS[id] && SHOPS[id].buys ? 'You carry nothing they would buy.' : 'You carry nothing to sell.'));
     for (const k of ids) {
-      const it = ITEMS[k], n = count(k), p = sd === 'buy' ? cost(k) : gets(k), r = ranked(h('div', 'pn-row' + (sd === 'buy' && p > S.c.gold ? ' is-dear' : '')), k); r.dataset.id = k;
-      add(b, add(r, h('span', 'pn-mk', sd === 'sell' && worn(k) ? '❦' : ''), Thumbs.pic(h, k, G.player && G.player.base), nameCell(it.name, sd === 'sell' ? (n > 1 ? '×' + n : '') : n ? 'you have ' + n : '', k), h('span', 'pn-val', String(p))));
+      const it = ITEMS[k], n = count(k), p = sd === 'buy' ? cost(k) : gets(k), r = ranked(h('div', 'pn-row' + (sd === 'buy' && p > S.c.gold ? ' is-dear' : '') + (sd === 'sell' && wanted(k) ? ' is-good' : '')), k); r.dataset.id = k;
+      add(b, add(r, h('span', 'pn-mk', sd === 'sell' && worn(k) ? '❦' : ''), Thumbs.pic(h, k, G.player && G.player.base), nameCell(it.name, sd === 'sell' ? [n > 1 ? '×' + n : '', wanted(k) ? 'wanted here' : ''].filter(Boolean).join(' · ') : n ? 'you have ' + n : '', k), h('span', 'pn-val', String(p))));
     }
   }
   function draw() {

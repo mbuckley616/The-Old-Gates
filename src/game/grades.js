@@ -16,9 +16,9 @@ import { G } from './ctx.js';
 import { S, flag, setFlag, mark, ITEMS } from './state.js';
 import { yours, theirs } from './challenge.js';
 import { Zones } from '../world/collide.js';
-import { GUESTS, KINDS, MORE } from '../actors/foes.js';
-import { SITES } from '../world/layout.js';
+import { GUESTS, KINDS } from '../actors/foes.js';
 import { LAIR } from '../world/lair.js';
+import { BEARS } from '../world/wild.js';
 import { BEAR_GRADED } from '../actors/bear.js';
 import { answers } from '../actors/answers.js';
 import { rng, damp } from '../core/util.js';
@@ -148,7 +148,7 @@ function pay(f, loot) {
 /* Marks are shown over one you look at before anything has begun: within `far` of you (`farther` from the fourth grade up, so that there is
    room to turn round), near the middle of the view, and not behind something. Never over what is hiding: it would be told on */
 const LOOK = { far: 34, farther: 60, cone: 0.9, every: 0.25 };
-const HIDERS = new Set(['mimic', 'gargoyle', 'spider', 'icebound']), hides = (f) => HIDERS.has(f.type) && f.ai !== 'fight';
+const HIDERS = new Set(['mimic', 'gargoyle', 'spider', 'icebound', 'stalker' /* by night it finds you first (Session 3947) */]), hides = (f) => HIDERS.has(f.type) && f.ai !== 'fight';
 const Marks = {
   looked(f) {
     if (!f.grade || hides(f)) return false; const p = G.player, dx = f.pos.x - p.pos.x, dz = f.pos.z - p.pos.z, d = Math.hypot(dx, dz) || 1;
@@ -171,17 +171,6 @@ const stand = (kind, id, x, z, on, more) => ({ k: KINDS[kind], flag: on, row: ()
 Object.assign(GUESTS, { 'grades:lone': stand('troll', 'troll', -884, 392, 'grades_one', () => ({ sight: 16 })), 'grades:wolf': stand('wolf', 1, -880, 402, 'grades_three'), 'grades:troll': stand('troll', 5, -880, 382, 'grades_three'),
   'grades:steel': stand('bandit', 3, -880, 392, 'grades_three', () => ({ grade: 3, look: steel({ id: 'grades:3' }), weapon: 'sword', shield: true, scale: 1.12 })) });
 
-/* the four of the regions (Session 3917): one common enemy of the region, and one to leave alone, in sight of each other. The bear of the vale stands where its own link has it, and the
-   troll before its lair's mouth (the one within is put by); Ironhaven's bear and the Coast's guard are the regions' own, at home. Each flag names a region, and is set by its link alone */
-const two = (id, kind, x, z, tx, tz, more) => ({ id: 'grades:' + id, kind, x, z, yaw: Math.atan2(-(tx - x), -(tz - z)), sight: 13, alone: true, stay: true, ...more });
-export const PAIRS = {
-  vale: { at: [SITES.bear.x + 19, SITES.bear.z + 18], look: [SITES.bear.x + 1, SITES.bear.z + 3], rows: (t) => [two('wolf', 'wolf', SITES.bear.x + 1, SITES.bear.z + 13, ...t), two('bear', 'bear', SITES.bear.x, SITES.bear.z - 3, ...t, { sight: 12 })] },
-  deepwood: { at: [LAIR.x + 44, LAIR.z], look: [LAIR.x + 8, LAIR.z + 1], rows: (t) => [two('wolf', 'wolf', LAIR.x + 27, LAIR.z + 4.5, ...t), two('troll', 'troll', LAIR.x + 8, LAIR.z - 1, ...t)] },
-  ironhaven: { at: [-466, -721], look: [-486, -730], rows: (t) => [two('wolf', 'wolf', -481.5, -727.5, ...t)] },
-  coast: { at: [630, -858], look: [664, -863], rows: (t) => [two('0', 'bandit', 650, -853, ...t)] },
-};
-MORE.push((region) => (PAIRS[region] && flag('grade_' + region) ? PAIRS[region].rows(PAIRS[region].at).map((o) => ({ ...o, zone: region })) : []));
-
 /* the character of each link: a new one as the crypt leaves it, and a strong one as about level 18 in steel would be */
 const strong = (carry, hand) => {
   carry('steel_sword', 'steel_shield', 'crown_mail', 'crown_helm', 'steel_gauntlets', 'steel_greaves', 'amber_charm');
@@ -189,9 +178,10 @@ const strong = (carry, hand) => {
 };
 export const gradeJumps = ({ facing, arrived, carry, hand }) => {
   const at = facing(-846, 392, -884, 392), on = () => arrived();
-  /* one of the regions' links: `lead` makes the character one has as one comes there by the first act */
-  const pair = (region, name, what, hour, say, lead) => ({ name, what, hour, zone: region, say, at: facing(...PAIRS[region].at, ...PAIRS[region].look), setup() { on(); lead(); setFlag('grade_' + region); } });
-  const wood = () => { S.w.dead['lair:troll'] = true; carry('leather_cap', 'hide_gauntlets', 'round_shield', 'iron_sword'); hand(22, 16, 16, 16, 3, 25, 10); };
+  /* two links a region (Session 3947; Michael, 28 Dec 2026: wolves "'paired' with these other enemies" made no sense to him): the easy one
+     where a pack of the region has its round, and the dangerous one at its own home, each by itself. Nobody is put there for the link */
+  const home = (region, name, what, hour, say, from, to, lead) => ({ name, what, hour, zone: region, say, at: facing(...from, ...to), setup() { on(); lead(); } });
+  const wood = () => { carry('leather_cap', 'hide_gauntlets', 'round_shield', 'iron_sword'); hand(22, 16, 16, 16, 3, 25, 10); };
   const city = () => { carry('iron_sword', 'iron_shield', 'leather_cap', 'studded_coat', 'iron_gauntlets', 'leather_greaves'); hand(48, 26, 22, 28, 7, 60, 20); };
   const coast = () => { carry('steel_sword', 'iron_shield', 'studded_coat'); hand(45, 32, 30, 28, 9, 60, 25); };
   return {
@@ -201,13 +191,21 @@ export const gradeJumps = ({ facing, arrived, carry, hand }) => {
       say: 'The same troll. You are the one who has changed.', at, setup() { on(); strong(carry, hand); setFlag('grades_one'); } },
     'grade-three': { name: 'One mark, three and five', what: 'A test: a new character on high ground, and three enemies ahead that have not seen you: a wolf on the left with one mark, an outlaw in steel with three, and on the right a cave troll with five. Look from one to another. Walk nearer and they come.', hour: 9,
       say: 'Look at each of the three. They have not seen you yet.', at: facing(-857, 392, -880, 392), setup() { on(); setFlag('grades_three'); } },
-    'grade-vale': pair('vale', 'The vale: one to fight, one to leave', 'A new character at the wood’s edge in the vale. On the left a wolf with one mark: fight it. Beyond it a scarred bear with four, and they are red: leave it, and come back stronger. Neither has seen you.', 10,
-      'Fight the wolf. Leave the bear.', () => {}),
-    'grade-wood': pair('deepwood', 'The Deepwood: one to fight, one to leave', 'At level 3, before the cave under the Deepwood’s western mountains. On the left a wolf with two marks. At the cave’s mouth stands the cave troll with five, all red. Neither has seen you.', 10,
-      'Fight the wolf. Leave the troll.', wood),
-    'grade-iron': pair('ironhaven', 'Ironhaven: one to fight, one to leave', 'At level 7, in the hills by Ironhaven’s mine. A big dark wolf with three marks: strike it twice and it springs aside, then leaps back at you. Beyond it is the mine’s bear, with four. Neither has seen you.', 10,
-      'Fight the wolf. When it springs aside, be ready.', city),
-    'grade-coast': pair('coast', 'The Gilded Coast: one to fight, one to leave', 'At level 9, on the northern headland. An outlaw in steel with three marks: struck twice, he takes the next blow on his armour and swings back. Beyond him, before the old arch, stands its guard, with four. Neither has seen you.', 16.5,
-      'Fight the outlaw. When he raises his weapon high, roll.', coast),
+    'grade-vale': home('vale', 'The vale: wolves you can fight', 'A new character in the west meadow of the vale. A pack of three wolves is ahead on its round, each with one mark. Fight them. The vale’s bear is a link of its own.', 9,
+      'A pack of wolves, with one mark each. Fight them.', [-335, 16], [-340, -12], () => {}),
+    'grade-vale-bear': home('vale', 'The vale: a bear to leave alone', 'A new character in the high wood, far from any wolf. Sixty metres ahead a bear stands in its clearing, in plain sight, with four red marks. Walk toward it: it growls at about thirty-five metres and rears up at twenty. Turn back then and it lets you go.', 8.5,
+      'Walk toward the bear. When it growls, turn back.', BEARS[0].from, BEARS[0].route[1], () => {}),
+    'grade-wood': home('deepwood', 'The Deepwood: wolves you can fight', 'At level 3, in the south of the Deepwood. Two wolves are ahead on their round, each with two marks: tougher than the vale’s. Fight them. The troll is a link of its own.', 9,
+      'Two wolves, with two marks each. Fight them.', [-39, 885], [-61, 903], wood),
+    'grade-wood-troll': home('deepwood', 'The Deepwood: a troll to leave alone', 'At level 3, before a black cave mouth under the Deepwood’s western mountains, forty metres ahead. The troll is inside and cannot be seen from here; the broken trees and the bones are the warning. Go in and you meet it, with five red marks. Run back out.', 10,
+      'Something lives in the cave ahead. Look in, then run.', [LAIR.x + 40, LAIR.z], [LAIR.x, LAIR.z], wood),
+    'grade-iron': home('ironhaven', 'Ironhaven: wolves that hit back', 'At level 7, in the northern hills by Ironhaven. Two big dark wolves are ahead on their round, each with three marks. Strike one twice and it springs aside, then leaps back at you. The mine’s bear is a link of its own.', 10,
+      'Fight the wolves. When one springs aside, be ready.', [612, -508], [624, -529], city),
+    'grade-iron-bear': home('ironhaven', 'Ironhaven: the bear at the mine', 'At level 7, in the hills by Ironhaven’s old mine. Forty-five metres ahead a bear stands in plain sight, alone, with four marks. Walk toward it: it growls, then rears up. Turn back then and it lets you go. Stay, and it charges.', 10,
+      'Walk toward the bear. When it growls, choose.', [-449, -721], [-491, -736], city),
+    'grade-coast': home('coast', 'The Gilded Coast: outlaws that hit back', 'At level 9, on the northern downs. Two outlaws are ahead on their round, one with a bow, each with three marks. Strike the one with the blade twice and he takes your next blow on his armour and swings back. The guard of the arch is a link of its own.', 10,
+      'Fight the outlaws. When one raises his weapon high, roll.', [305, -928], [282, -936], coast),
+    'grade-coast-guard': home('coast', 'The Gilded Coast: the guard of the old arch', 'At level 9, on the northern headland. Thirty-five metres ahead a tall stone guard stands before an old arch, in plain sight, alone, with four marks. It stays at its post until you come close. Leave it, or try it.', 16.5,
+      'The guard is before the arch. It stays there until you come close.', [630, -858], [666, -864], coast),
   };
 };

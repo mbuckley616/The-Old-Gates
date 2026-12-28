@@ -8,6 +8,7 @@
      grab    and falls forward where you were as it began. Gone from there, you are missed. A guard on the water stops it, and one raised as it comes leaves it open
      hold    it has you: a little of your health at once and a little more each `every` seconds, you are slow, and under water it takes you down with it. One at a time.
              Any blow that lands on it looses it, a kick away looses it, and it lets go of itself after `keep`
+     (and about one in three does none of the last three: it comes from under you and pulls you down. world/drowner.js; Session 3945)
      hurt    struck, it is driven back, and out of its turn. Badly hurt it goes under and away, once, and comes up again where it waits
      dead    it goes slowly down, and is gone. It leaves nothing: the sea has had whatever it carried, so nothing you would want is ever on the bottom
    They do not follow a diver deeper than `deep` under the top: the streets of the drowned town are not theirs. All of it first guesses */
@@ -17,12 +18,14 @@ import { PARRY_WINDOW } from '../game/combat.js';
 import { Under } from '../fx/underwater.js';
 import { rng, clamp, damp, lerp } from '../core/util.js';
 import { Zones } from './collide.js';
+import { Drag, pulls, room, stalks } from './drowner.js';
 
 export const FIGHT = { hp: 46, most: 2, gap: 1.4, ring: [3.8, 5.6], swim: 1.7, come: 2.35, near: 1.8, tell: 0.85, grab: 0.24, fling: 5, slack: 1.12, keep: 2.8, every: 0.95, share: 0.7, slow: 1.1, drag: 0.5, rest: [1.6, 3], low: 0.35, away: 6, deep: 9, fade: 7 };
 const V3 = THREE.Vector3, _a = new V3(), _g = new V3(), _c = new V3(), R = rng('sea:dead:fight');
 
 /* what the game asks of an enemy's animator, of one that is posed by its place */
 class Stood { constructor(b) { this.b = b.rig.bones; this.root = b.rig.root; this.item = null; } update() {} flinch() {} hand(s, o) { return o.setFromMatrixPosition((s > 0 ? this.b.handR : this.b.handL).matrixWorld); } head(o) { return o.setFromMatrixPosition(this.b.head.matrixWorld); } }
+const NOBODY = () => {};
 export const DROWNED = {
   ...KINDS.bandit, hp: FIGHT.hp, power: 8, posture: 34, armor: 0, moves: [], gold: [0, 0], loot: [], name: 'Drowned', bloodless: true, voice: null, cry: null, dies: 'undead_groan', shield: false,
   attach(f) {
@@ -42,25 +45,26 @@ function struck(b, from, def) {
 /* into the game's list of enemies, and out of it. The body is the place's own and stays so */
 function enlist(b, D) { if (b.foe || !G.muster) return; const id = D.o.id + ':dead:' + b.i, [f] = G.muster([{ id, kind: 'drowned', own: DROWNED, body: b, zone: 'sea', x: b.x, y: b.y, z: b.z, yaw: b.yaw }]); if (!f) return; if (b.hp > 0) f.hp = b.hp; b.foe = f; }
 export function delist(b, D) {
-  const f = b.foe; if (!f) return; b.hp = f.hp; b.foe = null; f.gone = true; for (const L of [G.foes, G.actors]) { const i = L.indexOf(f); if (i >= 0) L.splice(i, 1); }
+  const f = b.foe; if (Drag.b === b) Drag.end(); if (!f) return; b.hp = f.hp; b.foe = null; f.gone = true; for (const L of [G.foes, G.actors]) { const i = L.indexOf(f); if (i >= 0) L.splice(i, 1); }
   f.release(); if (G.player && G.player.target === f) G.player.target = null; if (D.group && b.rig.root.parent !== D.group) D.group.add(b.rig.root); b.rig.mesh.material.userData.flash.value = 0;
 }
 /* as it was before anybody came */
-export function fresh(b, D) { delist(b, D); b.st = 'wait'; b.sT = 0; b.rest = 0; b.deep = 0; b.tip = b.rear = b.grab = 0; b.vx = b.vy = b.vz = 0; b.hp = b.fall = 0; b.dead = b.over = b.fled = false; }
+export function fresh(b, D) { delist(b, D); if (D.shoal) D.shoal.nextPull = D.shoal.next = 0; b.st = 'wait'; b.sT = 0; b.rest = 0; b.deep = 0; b.tip = b.rear = b.grab = 0; b.vx = b.vy = b.vz = 0; b.hp = b.fall = 0; b.dead = b.over = b.fled = false; b.pulls = undefined; b.lift = 0; }
 
 export class Shoal {
-  constructor(D) { this.D = D; this.next = 0; this.busy = 0; this.holder = null; }
+  constructor(D) { this.D = D; this.next = 0; this.busy = 0; this.holder = null; this.nextPull = 0; this.ask = { x: 0, y: 0, z: 0, v: 0, tip: 0, rear: 0, grab: 0, lift: 0 }; }
   /* once a step, before any of them */
   begin(all) {
     /* one that has heard the tower's bell (sea-dead-lure.js): it lets go, is nobody's to fight while it is away, and comes back as it was, hurt if it was hurt */
     for (const b of all) if (b.ear && !b.dead && (b.foe || b.st !== 'wait')) { delist(b, this.D); if (this.holder === b) this.holder = null; b.st = 'wait'; b.sT = 0; b.deep = b.tip = b.rear = b.grab = b.vx = b.vy = b.vz = 0; b.rest = 1.5; }
-    let n = 0; for (const b of all) if (b.st === 'come' || b.st === 'reach' || b.st === 'grab' || b.st === 'hold') n++; this.busy = n; const h = this.holder; if (h && h.st !== 'hold') this.holder = null;
+    let n = 0; for (const b of all) if (b.st === 'come' || b.st === 'reach' || b.st === 'grab' || b.st === 'hold' || b.st === 'stalk' || b.st === 'rise' || b.st === 'clutch') n++; this.busy = n; this.puller = all.find((b) => b.st === 'rise' || b.st === 'clutch') || null; this.due = false; /* a drowner whose turn it is goes before the others */ if (G.player && G.t > this.nextPull && room(G.player)) for (const b of all) if (b.st === 'wait' && b.foe && b.rest <= 0 && b.up > 0.9 && pulls(b) && b.foe.dist(G.player) < 7) this.due = true;
+    const h = this.holder; if (h && h.st !== 'hold' && h.st !== 'clutch') this.holder = null;
     const p = G.player; for (const b of all) { const near = !b.over && (b.st !== 'away' || b.foe) && b.up > 0.5 && Math.hypot(b.x - p.pos.x, b.z - p.pos.z) < 36 && (this.D.mode !== 'run' || this.D.afloat); if (near && !b.dead) enlist(b, this.D); else if (b.foe && (!near || b.over || (b.dead && b.foe.deadT > 2.5))) { delist(b, this.D); if (!b.dead && b.st !== 'away') { b.st = 'wait'; b.sT = 0; if (this.holder === b) this.holder = null; } /* (you were taken off elsewhere: it has let go) */ } }
   }
   loose(b, rest = FIGHT.rest) { b.st = 'wait'; b.rest = lerp(rest[0], rest[1], R()); if (this.holder === b) this.holder = null; }
   /* moved, unless something stands there. `y` is the height of its feet */
   go(b, x, y, z) {
-    const Z = Zones.sea, deep = clamp(b.base - y, 0, FIGHT.deep), h = b.base - deep;
+    const Z = Zones.sea, deep = clamp(b.base - y, 0, Math.max(FIGHT.deep + (pulls(b) ? 3.5 : 0), b.deep)), h = b.base - deep;
     if (!Z.blocked(x, h + 1, z, 0.35) && !Z.blocked(x, h + 0.35, z, 0.3)) { const g = Z.groundAt(x, z, h + 0.6); if (g < h - 0.05) { b.x = x; b.z = z; b.deep = deep; } else if (g < b.base - 0.05 && g < h + 0.9) { b.x = x; b.z = z; b.deep = Math.max(0, b.base - g - 0.05); } }
   }
   /* one of them, for one step. `o`: { on: you are its to go for, near: metres off its own place it will go, harm, leaves }. False where its place still sees to it */
@@ -74,23 +78,24 @@ export class Shoal {
       if (Math.random() < dt * 5 && b.fall < 4) Under.built && Under.bubble(b.x, b.y + 1.4, b.z, 0.01 + Math.random() * 0.03); if (b.fall > F.fade) { b.over = true; b.up = 0; b.rig.root.visible = false; } this.put(b); return true;
     }
     const cx = p.pos.x, cz = p.pos.z, cy = under ? p.pos.y + 0.95 : (p.waterY || 0) - 0.2, my = b.y + 1.15, dx = cx - b.x, dy = cy - my, dz = cz - b.z, flat = Math.hypot(dx, dz), d = Math.hypot(dx, dy, dz), on = o.on && !p.dead && !p.rapt && Math.hypot(cx - b.home[0], cz - b.home[1]) < o.near && (!under || p.pos.y > -F.deep - 2.5);
-    if (f) f.ai = on && flat < 16 ? 'fight' : 'idle'; if (f && f.mode === 'stagger' && b.st !== 'hurt') f.mode = 'move';
+    if (f) { f.ai = on && flat < 16 ? 'fight' : 'idle'; f.height = b.st === 'rise' ? 2.25 : 1.75; /* (its arms are over its head) */ f.shove = b.st === 'clutch' || b.st === 'rise' ? NOBODY : null; /* (and it is not shouldered off the one it has by the legs) */ } if (f && f.mode === 'stagger' && b.st !== 'hurt') f.mode = 'move';
     if (b.st !== 'away' && (on || o.rises)) b.up = Math.min(1, b.up + dt * (b.pace || 0.5));   /* (it was put on the list half risen: the rest of the way up is seen to here) */
-    let gx = b.x, gy = b.base, gz = b.z, v = 0, tip = under ? 0.25 : 0, rear = 0, grab = 0; const swimAt = (sp) => { gx = cx; gz = cz; gy = b.y + dy; v = sp; };
+    let gx = b.x, gy = b.base, gz = b.z, v = 0, tip = under ? 0.25 : 0, rear = 0, grab = 0, lift = 0; const swimAt = (sp) => { gx = cx; gz = cz; gy = b.y + dy; v = sp; };
     if (b.st === 'wait') {
       if (!on) { gx = b.home[0]; gz = b.home[1]; v = 0.9; }
       else {
         /* a place in the ring round you, drifting, each at a depth of its own under water */
         const a = Math.atan2(b.x - cx, b.z - cz) + (b.i % 2 ? 0.16 : -0.16), r = lerp(F.ring[0], F.ring[1], (b.i * 0.37) % 1); gx = cx + Math.sin(a) * r; gz = cz + Math.cos(a) * r; gy = under ? p.pos.y + ((b.i % 3) - 1) * 0.8 : b.base; v = F.swim;
-        if (this.busy < F.most && G.t > this.next && b.rest <= 0 && b.up > 0.9 && d < 9) { b.st = 'come'; b.sT = 0; this.busy++; this.next = G.t + F.gap; }
+        if (this.busy < F.most && G.t > this.next && b.rest <= 0 && b.up > 0.9 && d < 9) { const low = pulls(b) && room(p); if (low ? G.t > this.nextPull && !G.diving.hold : !this.due) { b.st = low ? 'stalk' : 'come'; b.sT = 0; this.busy++; this.next = G.t + F.gap; if (low) this.nextPull = G.t + 6; } }
       }
-    } else if (b.st === 'come') {
-      if (!on || b.sT > 6) this.loose(b); else { swimAt(F.come); tip = under ? 0.95 : 0.5; if (d < F.near && G.t > (this.told || 0)) { b.st = 'reach'; b.sT = 0; this.told = G.t + 0.7; say('undead_groan', f.pos, 0.85); if (!under) say('step_water', f.pos, 0.6); } }
+    } else if (stalks(b, dt, p, this, on, this.ask)) { ({ x: gx, y: gy, z: gz, v, tip, rear, grab, lift } = this.ask); }
+    else if (b.st === 'come') {
+      if (!on || b.sT > 6) this.loose(b); else { swimAt(F.come); tip = under ? 0.95 : 0.5; if (d < F.near && G.t > (this.told || 0) && !this.puller) { b.st = 'reach'; b.sT = 0; this.told = G.t + 0.7; say('undead_groan', f.pos, 0.85); if (!under) say('step_water', f.pos, 0.6); } }
     } else if (b.st === 'reach') {
       swimAt(0.7); if (d < 1.3) v = 0; tip = -0.25; rear = 1; if (!on) this.loose(b); else if (b.sT >= F.tell) { b.st = 'grab'; b.sT = 0; const l = d || 1; b.vx = dx / l * F.fling; b.vy = dy / l * F.fling; b.vz = dz / l * F.fling; b.tried = false; }
     } else if (b.st === 'grab') {
       tip = 0.8; grab = 1; const go = d > 0.72; this.go(b, b.x + (go ? b.vx * dt : 0), b.y + (go ? b.vy * dt : 0), b.z + (go ? b.vz * dt : 0));
-      if (!b.tried && b.sT >= F.grab * 0.55 && d < F.slack && !(W && W.bursting(p)) && !this.holder) {
+      if (!b.tried && b.sT >= F.grab * 0.55 && d < F.slack && !(W && W.bursting(p)) && !this.holder && !this.puller) {
         b.tried = true; const facing = (p.fx * -dx + p.fz * -dz) / (flat || 1) > 0.15;
         if (!under && p.block && facing) {
           /* a guard: it closes on the shield. One raised as it came throws it open */
@@ -110,8 +115,8 @@ export class Shoal {
       /* driven off: under, and back to where it waits */
       const u = b.sT / F.away; b.up = clamp(b.up + dt * (u > 0.3 ? -1.1 : 0.7), 0, 1); tip = 0.9; gx = b.home[0]; gz = b.home[1]; v = 3; b.vx *= Math.exp(-3 * dt); b.x += b.vx * dt; if (b.sT <= 0) this.loose(b);
     }
-    if (v) { const ex = gx - b.x, ey = gy - b.y, ez = gz - b.z, e = Math.hypot(ex, ey, ez); if (e > 0.12) { const m = Math.min(e, v * dt) / e; this.go(b, b.x + ex * m, b.y + ey * m, b.z + ez * m); } } else if (!under && b.st !== 'hold') b.deep = damp(b.deep, 0, 1.5, dt);
-    b.tip = damp(b.tip, tip, 5, dt); b.rear = damp(b.rear, rear, 7, dt); b.grab = damp(b.grab, grab, 14, dt); this.put(b); return true;
+    if (v) { const ex = gx - b.x, ey = gy - b.y, ez = gz - b.z, e = Math.hypot(ex, ey, ez); if (e > 0.12) { const m = Math.min(e, v * dt) / e; this.go(b, b.x + ex * m, b.y + ey * m, b.z + ez * m); } } else if (!under && b.st !== 'hold' && b.st !== 'rise' && b.st !== 'clutch') b.deep = damp(b.deep, 0, 1.5, dt);
+    b.tip = damp(b.tip, tip, 5, dt); b.rear = damp(b.rear, rear, 7, dt); b.grab = damp(b.grab, grab, 14, dt); b.lift = damp(b.lift || 0, lift, 9, dt); this.put(b); return true;
   }
   put(b) { const f = b.foe; b.y = b.base - b.deep; if (f) { f.pos.set(b.x, b.y, b.z); f.yaw = b.yaw; f.vel.set(0, 0, 0); f.waterY = 0; } }
 }

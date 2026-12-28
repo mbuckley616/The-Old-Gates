@@ -209,7 +209,8 @@ thrust_water@1 A thrust on top of the water
 thud_under A blow that lands under water
 kick_under@0.9 A hard kick away
 string_under@0.8 A bowstring that will not shoot
-fizz_under@0.7 A spell gone out in the water`],
+fizz_under@0.7 A spell gone out in the water
+drowner_call One of the drowned coming up under you`],
 ['You', 0, 'The menus', `
 ui_open Open
 ui_close Close
