@@ -1,8 +1,8 @@
 # What is heard as an old stone gives its power (Session 3915)
 
-Six pieces, one for each element, written for this game and mixed by `tools/elementpieces.py` out of real recordings, voices worked out in code and a machine
+Six pieces, one for each element (fire's three ways, until one is chosen: Session 3946), written for this game and mixed by `tools/elementpieces.py` out of real recordings, voices worked out in code and a machine
 worked out in code. `<element>.mp3` is a stone's gift, `<element>-wake.mp3` a stone turned over, `<element>-great.mp3` the long one for a great gate; and
-`<element>-element`, `-instrument`, `-voices` and `-machine` are the four layers of the gift, for the page `index.html?stones` alone.
+`<element>-element`, `-instrument`, `-voices` and `-machine` (for fire `fire-crush-…`, `fire-drive-…`, `fire-engine-…`; `fire.mp3` is the first) are the four layers of the gift, for the page `index.html?stones` alone.
 
 **Every recording in them is CC0** (given away, no credit asked). It is given because the makers earned it. The leave of each was read on 28 December 2026. For
 the four libraries it was read in the library itself. For the single effects it is **as listed by** github.com/AntumMT/mod-sounds (`sources.md`): the
@@ -10,9 +10,9 @@ makers' own pages could not be opened from the session, so whoever takes one of 
 
 | what | from | made by | leave | page |
 |---|---|---|---|---|
-| flute, clarinet, bassoon, oboe, strings, brass, tuba, great drum, cymbal, bell tree | *VSCO 2: Community Edition* | Versilian Studios and contributors (Sam Gossner, Simon Dalzell) | CC0 (`LICENSE`) | github.com/sgossner/VSCO-2-CE |
-| recorders, harp, piano, frame drums, hand chimes, glasses, bowed vibraphone | *Versilian Community Sample Library* | Versilian Studios and contributors | CC0 (`LICENSE`) | github.com/sgossner/VCSL |
-| both electric guitars (a green Gretsch Anniversary, a black Höfner Club), played into an amplifier worked out in code | *Black And Green Guitars* | Karoryfer Lecolds; recorded by Brian Wood | CC0 (`LICENSE`), "royalty-free for all commercial and non-commercial use" | github.com/sfzinstruments/karoryfer.black-and-green-guitars |
+| flute, clarinet, bassoon, oboe, strings (the double bass in fire too), brass, tuba, bell tree | *VSCO 2: Community Edition* | Versilian Studios and contributors (Sam Gossner, Simon Dalzell) | CC0 (`LICENSE`) | github.com/sgossner/VSCO-2-CE |
+| recorders, harp, piano, frame drums, hand chimes, glasses, bowed vibraphone; fire's anvil and two brake drums | *Versilian Community Sample Library* | Versilian Studios and contributors | CC0 (`LICENSE`) | github.com/sgossner/VCSL |
+| both electric guitars (a green Gretsch Anniversary, a black Höfner Club), slowed down to a string far lower than either has, and driven by a distortion worked out in code | *Black And Green Guitars* | Karoryfer Lecolds; recorded by Brian Wood | CC0 (`LICENSE`), "royalty-free for all commercial and non-commercial use" | github.com/sfzinstruments/karoryfer.black-and-green-guitars |
 
 | effect | in | made by | leave | the maker's page |
 |---|---|---|---|---|
