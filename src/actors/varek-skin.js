@@ -12,10 +12,10 @@ import { Sheets, clamp01, sm, lerp, gs, pw, C, mul, mixc, wmix, roll, curve } fr
 const PI = Math.PI, D = PI / 180;
 /* the head is made about HP and set down HS times that size about HQ: smaller on his body than other people's are on
    theirs, so he is nine heads tall and not seven and a half */
-export const HS = 0.965, HP = [0, 1.56, -0.005], HQ = [0, 1.572, -0.004];
+export const HS = 0.92, HP = [0, 1.56, -0.005], HQ = [0, 1.576, -0.003];
 export const set = (p) => [HQ[0] + (p[0] - HP[0]) * HS, HQ[1] + (p[1] - HP[1]) * HS, HQ[2] + (p[2] - HP[2]) * HS];
 const EYE = { x: 0.0334, y: 1.6835, z: -0.0725, r: 0.0132 }, MOUTH = 1.6135, MW = 0.0262, CHIN = 1.553, TOP = 1.807;
-const SKIN = C(0xaaa19c), PALE = '#efe9dc';
+const SKIN = C(0x7f7875), PALE = '#efe9dc';
 
 /* the bones of the face, put where his features are */
 export function faceBones(defs) {
@@ -34,8 +34,8 @@ const SK = curve([
 function relief(x, y) {
   x /= 1.07; const ax = Math.abs(x), sd = x < 0 ? -1 : 1; let d = 0;
   /* the brow: a hard ridge that hangs over the eyes, low by the nose and running out over the temple; the frown's two folds over the nose */
-  const by = 1.7015 + 0.0035 * sm(0.012, 0.045, ax) - 0.004 * sm(0.05, 0.068, ax);
-  d += 0.0062 * gs(y - by, y > by ? 0.0085 : 0.0056) * sm(0.002, 0.016, ax) * sm(0.07, 0.05, ax); d += 0.0028 * gs(x, 0.011) * gs(y - 1.704, 0.009);
+  const by = 1.7 + 0.0058 * sm(0.01, 0.045, ax) - 0.004 * sm(0.05, 0.068, ax);
+  d += 0.0074 * gs(y - by, y > by ? 0.0085 : 0.0056) * sm(0.002, 0.016, ax) * sm(0.07, 0.05, ax); d += 0.0028 * gs(x, 0.011) * gs(y - 1.704, 0.009);
   d -= 0.0022 * gs(ax - 0.0062, 0.0021) * gs(y - 1.7035, 0.0085);
   /* the sockets, deep, and deepest at their inner corners */
   d -= 0.0082 * gs(ax - 0.0308, 0.0148) * gs(y - 1.6865, y > 1.6865 ? 0.0092 : 0.0085); d -= 0.0046 * gs(ax - 0.0165, 0.0055) * gs(y - 1.689, 0.008);
@@ -68,7 +68,7 @@ function relief(x, y) {
   return d * sm(0.085, 0.062, ax);
 }
 /* the eye's opening, in degrees on the ball: the upper lid heavy and low over the iris, straighter than an almond, falling to its outer corner */
-const HALF = 60 * D, bow = (a, e) => Math.pow(Math.max(0, 1 - (a / HALF) * (a / HALF)), e), lidUp = (a, sx) => 9.5 * D * bow(a, 0.5) * (1 - 0.12 * sx * (a / HALF)) - 0.05 * sx * a, lidLo = (a, sx) => -20 * D * bow(a, 0.8) - 0.05 * sx * a;
+const HALF = 60 * D, bow = (a, e) => Math.pow(Math.max(0, 1 - (a / HALF) * (a / HALF)), e), lidUp = (a, sx) => 15.5 * D * bow(a, 0.5) * (1 - 0.12 * sx * (a / HALF)) - 0.05 * sx * a, lidLo = (a, sx) => -20 * D * bow(a, 0.8) - 0.05 * sx * a;
 /* the face's skin goes over the ball as skin does: round the opening it lies on it, and everywhere else it is whichever of the two stands further out */
 const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
 function overBall(x, y, z) {
@@ -101,8 +101,8 @@ function faceW(x, y, z, row) {
 }
 
 function head(M) {
-  const nu = 97, FY = [1.5555, 1.6105], YS = [CHIN, 1.5545, 1.5565];
-  for (let y = 1.559; y < MOUTH - 0.003; y += 0.0034) YS.push(y); YS.push(MOUTH - 0.0021, MOUTH - 0.0003); const jm = YS.length - 1; YS.push(MOUTH + 0.0003, MOUTH + 0.002); for (let y = MOUTH + 0.0045; y < 1.715; y += 0.0027) YS.push(y); for (let y = 1.7185; y < 1.79; y += 0.0055) YS.push(y); YS.push(1.7935, 1.7985, 1.8025, 1.8055, 1.807);
+  const nu = 69, YS = [CHIN, 1.5545, 1.5565];
+  for (let y = 1.559; y < MOUTH - 0.003; y += 0.0046) YS.push(y); YS.push(MOUTH - 0.0021, MOUTH - 0.0003); const jm = YS.length - 1; YS.push(MOUTH + 0.0003, MOUTH + 0.002); for (let y = MOUTH + 0.0045; y < 1.715; y += y > 1.662 && y < 1.707 ? 0.0026 : 0.0042) YS.push(y); for (let y = 1.72; y < 1.79; y += 0.0085) YS.push(y); YS.push(1.7935, 1.7985, 1.8025, 1.8055, 1.807);
   const P = [], b0 = M.n;
   const line = (x) => { const ax = Math.abs(x); return -0.0007 * gs(ax, 0.004) + 0.0005 * gs(ax - 0.009, 0.004) - 0.0019 * sm(0.012, MW, ax); };   /* (the mouth's line sinks to its corners) */
   M.grid(nu, YS.length, (i, j) => {
@@ -110,7 +110,7 @@ function head(M) {
     if (Math.cos(phi) > 0 && Math.abs(y - MOUTH) < 0.016) { let yy = y; if (row && Math.abs(p[0]) > MW - 0.001) yy = MOUTH; p = [p[0], yy + line(p[0]) * gs(y - MOUTH, 0.008), p[2]]; }
     P.push(p);
     /* the light that never reaches in: under the brow, the cheekbone, the lip and the jaw */
-    const ax = Math.abs(p[0]), f = Math.cos(phi) > 0 ? 1 : 0; let k = 1; k *= 1 - f * 0.42 * gs(ax - 0.029, 0.0155) * gs(y - 1.6885, 0.0095); k *= 1 - f * 0.16 * gs(ax - 0.047, 0.013) * gs(y - 1.632, 0.014); k *= 1 - f * 0.22 * gs(ax, 0.01) * gs(y - 1.6345, 0.0036); k *= 1 - f * 0.16 * gs(y - 1.5965, 0.0045) * sm(0.026, 0.008, ax); k *= 1 - 0.5 * sm(1.57, 1.555, y) * sm(-0.082, -0.06, p[2]) - 0.3 * sm(0.2, -0.3, Math.cos(phi)) * sm(1.625, 1.6, y);
+    const ax = Math.abs(p[0]), f = Math.cos(phi) > 0 ? 1 : 0; let k = 1; k *= 1 - f * 0.62 * gs(ax - 0.03, 0.0165) * gs(y - 1.6905, 0.0095); k *= 1 - f * 0.34 * gs(ax - 0.05, 0.014) * gs(y - 1.632, 0.016); k *= 1 - f * 0.22 * gs(ax, 0.01) * gs(y - 1.6345, 0.0036); k *= 1 - f * 0.16 * gs(y - 1.5965, 0.0045) * sm(0.026, 0.008, ax); k *= 1 - 0.5 * sm(1.57, 1.555, y) * sm(-0.082, -0.06, p[2]) - 0.3 * sm(0.2, -0.3, Math.cos(phi)) * sm(1.625, 1.6, y);
     return { p: set(p), c: mul([1, 1, 1], k), w: faceW(p[0], y, p[2], row), uv: [i / (nu - 1), vOf(y)] };
   }, { wrap: true, capA: true, capB: true, out: set(HEADC) });
   /* beyond its corners the two rows of the mouth's line are one skin */
@@ -127,19 +127,19 @@ function head(M) {
 const BLANK = [0.004, 0.996];   /* a place in the picture that is left white and level: what is there has the colour of its corners alone */
 
 function eyes(M) {
-  const R = EYE.r, na = 19, iris = [0.27, 0.315, 0.34], white = [0.33, 0.305, 0.295], red = [0.36, 0.2, 0.18];
+  const R = EYE.r, na = 19, iris = [0.225, 0.24, 0.24], white = [0.2, 0.182, 0.176], red = [0.24, 0.15, 0.14];
   for (const [S, sx] of [['R', 1], ['L', -1]]) {
     const E = [EYE.x * sx, EYE.y, EYE.z], on = (a, b, r) => set([E[0] + r * Math.sin(a), E[1] + r * Math.cos(a) * Math.sin(b), E[2] - r * Math.cos(a) * Math.cos(b)]);
     /* the ball: a small pupil, an iris pale as water with a dark rim, and a white that is not white */
     const RHO = [7.5, 9, 14, 21, 26.5, 29.5, 46, 68, 95], COL = [[0.004, 0.004, 0.004], mul(iris, 0.55), mul(iris, 1.25), iris, mul(iris, 0.8), mul(iris, 0.16), white, mixc(white, red, 0.35), mixc(white, red, 0.7)];
-    M.grid(17, RHO.length, (i, j) => { const r = RHO[j] * D, t = (i / 16) * PI * 2; return { p: set([E[0] + R * Math.sin(r) * Math.cos(t), E[1] + R * Math.sin(r) * Math.sin(t), E[2] - R * Math.cos(r)]), c: mul(COL[j], (j === 2 || j === 3 ? 0.86 + 0.28 * roll(i % 16, j) : 1) * (Math.sin(t) > 0.2 ? 0.72 : 1)), w: { ['eye' + S]: 1 }, uv: BLANK }; }, { wrap: true, capA: true, out: set(E) });
-    M.grid(3, 3, (i, j) => { const a = (-13 + i * 4) * D, b = (3 + j * 3.6) * D; return { p: on(a, b, R + 0.0003), c: i === 1 && j === 1 ? [2.4, 2.4, 2.4] : [0.8, 0.8, 0.8], w: { lids: 1 }, uv: BLANK }; }, { out: set(E) });
+    M.grid(15, RHO.length, (i, j) => { const r = RHO[j] * D, t = (i / 14) * PI * 2; return { p: set([E[0] + R * Math.sin(r) * Math.cos(t), E[1] + R * Math.sin(r) * Math.sin(t), E[2] - R * Math.cos(r)]), c: mul(COL[j], (j === 2 || j === 3 ? 0.86 + 0.28 * roll(i % 14, j) : 1) * (Math.sin(t) > 0.2 ? 0.72 : 1)), w: { ['eye' + S]: 1 }, uv: BLANK }; }, { wrap: true, capA: true, out: set(E) });
+    M.grid(3, 3, (i, j) => { const a = (-13 + i * 4) * D, b = (3 + j * 3.6) * D; return { p: on(a, b, R + 0.0003), c: i === 1 && j === 1 ? [1.5, 1.5, 1.5] : [0.4, 0.4, 0.4], w: { lids: 1 }, uv: BLANK }; }, { out: set(E) });
     const up = (a) => lidUp(a, sx), lo = (a) => lidLo(a, sx), A = (i) => lerp(-1.15, 1.15, i / (na - 1));
     const wl = (bone, a, k) => { const w = bow(a, 1) * k; return { head: 1 - w, [bone]: w }; }, uv = (a, y) => [uOf(phiAt(E[0] * 1.02 + R * Math.sin(a), y)), vOf(y)];
-    M.grid(na, 7, (i, j) => { const a = A(i), e = up(a); if (j < 2) return { p: on(a, e - (j ? 0 : 0.03), R + (j ? 0.0012 : 0.0002)), c: j ? [0.34, 0.24, 0.22] : [0.1, 0.05, 0.05], w: wl('lids', a, 1), uv: BLANK };
-      const t = (j - 1) / 5, b = lerp(e, e + 30 * D, t); return { p: on(a, b, R + [0, 0, 0.0018, 0.0021, 0.0019, 0.0014, 0.0004][j]), c: mul([1, 0.95, 0.94], [0, 0, 0.88, 0.84, 0.72, 0.64, 0.62][j]), w: wl('lids', a, 1 - t), uv: uv(a, EYE.y + 0.006 + 0.008 * t) }; }, { out: set(E) });
+    M.grid(na, 7, (i, j) => { const a = A(i), e = up(a); if (j < 2) return { p: on(a, e - (j ? 0 : 0.03), R + (j ? 0.0012 : 0.0002)), c: j ? [0.2, 0.145, 0.135] : [0.1, 0.05, 0.05], w: wl('lids', a, 1), uv: BLANK };
+      const t = (j - 1) / 5, b = lerp(e, e + 30 * D, t); return { p: on(a, b, R + [0, 0, 0.0018, 0.0021, 0.0019, 0.0014, 0.0004][j]), c: mul([1, 0.95, 0.94], [0, 0, 0.72, 0.62, 0.5, 0.44, 0.42][j]), w: wl('lids', a, 1 - t), uv: uv(a, EYE.y + 0.006 + 0.008 * t) }; }, { out: set(E) });
     M.grid(na, 6, (i, j) => { const a = A(i), e = lo(a); if (!j) return { p: on(a, e + 0.03, R + 0.0002), c: mul(red, 0.9), w: wl('under', a, 1), uv: BLANK };
-      const t = (j - 1) / 4, b = lerp(e, e - 24 * D, t); return { p: on(a, b, R + [0, 0.0009, 0.0015, 0.0016, 0.0013, 0.0003][j]), c: j === 1 ? [0.6, 0.4, 0.37] : mul([1, 0.93, 0.91], [0, 0, 0.92, 0.86, 0.8, 0.78][j]), w: wl('under', a, 1 - t), uv: j === 1 ? BLANK : uv(a, EYE.y - 0.007 - 0.008 * t) }; }, { out: set(E) });
+      const t = (j - 1) / 4, b = lerp(e, e - 24 * D, t); return { p: on(a, b, R + [0, 0.0009, 0.0015, 0.0016, 0.0013, 0.0003][j]), c: j === 1 ? [0.34, 0.24, 0.225] : mul([1, 0.93, 0.91], [0, 0, 0.92, 0.86, 0.8, 0.78][j]), w: wl('under', a, 1 - t), uv: j === 1 ? BLANK : uv(a, EYE.y - 0.007 - 0.008 * t) }; }, { out: set(E) });
   }
 }
 
@@ -154,7 +154,7 @@ function ears(M) {
 
 /* the neck, long and lean: the two cords from behind the ears to the pit of the throat, the throat's own lump, the hollows beside it */
 function neck(M) {
-  const NK = curve([[1.47, 0.07, 0.062, 0.028], [1.505, 0.0585, 0.0565, 0.024], [1.535, 0.0478, 0.0505, 0.0185], [1.565, 0.0435, 0.049, 0.0145], [1.595, 0.0438, 0.0495, 0.012], [1.63, 0.046, 0.052, 0.0095], [1.66, 0.045, 0.05, 0.009]]), nu = 41, ny = 17;
+  const NK = curve([[1.47, 0.07, 0.062, 0.028], [1.505, 0.0585, 0.0565, 0.024], [1.535, 0.0478, 0.0505, 0.0185], [1.565, 0.0435, 0.049, 0.0145], [1.595, 0.0438, 0.0495, 0.012], [1.63, 0.046, 0.052, 0.0095], [1.66, 0.045, 0.05, 0.009]]), nu = 37, ny = 11;
   M.grid(nu, ny, (i, j) => { const y = lerp(1.47, 1.66, j / (ny - 1)), a = (i / (nu - 1)) * PI * 2 - PI, t = NK(y), th = Math.abs(a), up = sm(1.5, 1.64, y);
     let d = 0.0062 * gs(th - lerp(0.2, 1.75, up), 0.17) * sm(1.49, 1.51, y); d -= 0.0042 * gs(th - lerp(0.62, 1.15, up), 0.2) * sm(1.49, 1.53, y); d += 0.0062 * gs(th, 0.24) * gs(y - 1.553, 0.0105); d -= 0.0035 * gs(th, 0.2) * sm(1.53, 1.5, y); d += 0.0015 * gs(th - 0.32, 0.07) * sm(1.545, 1.56, y);
     const dark = (1 - 0.42 * sm(1.572, 1.6, y) * sm(1.4, 0.4, th)) * (1 - 0.3 * sm(1.525, 1.495, y));
@@ -178,7 +178,7 @@ function hand(M, sx, ax) {
   const S = sx > 0 ? 'R' : 'L', W = (x, y, z) => [sx * (ax + x), WY + y, z], hd = { ['hand' + S]: 1 }, fo = { ['fore' + S]: 1 };
   /* the forearm and the wrist, all bone and cord, then the back of the hand with a tendon to each knuckle */
   const PK = curve([[-0.104, PX, 0.002, 0.03, -0.0015], [-0.094, PX, 0.0066, 0.037, -0.0015], [-0.082, 0.0192, 0.0104, 0.0398, -0.0018], [-0.068, 0.0178, 0.0132, 0.0402, -0.002], [-0.045, 0.0125, 0.0152, 0.0372, -0.002], [-0.018, 0.0045, 0.0172, 0.0298, -0.0005], [0.0, 0.0005, 0.0182, 0.0258, 0], [0.018, 0, 0.0192, 0.0262, 0], [0.05, 0, 0.0208, 0.0258, 0], [0.11, 0, 0.0262, 0.0305, 0], [0.24, 0, 0.034, 0.036, 0]]);
-  const ys = [0.24, 0.17, 0.12, 0.08, 0.05, 0.03, 0.018, 0.008, 0, -0.01, -0.02, -0.032, -0.045, -0.058, -0.07, -0.08, -0.087, -0.093, -0.099, -0.104], nu = 33;
+  const ys = [0.2, 0.12, 0.06, 0.03, 0.018, 0.008, 0, -0.01, -0.02, -0.032, -0.045, -0.058, -0.07, -0.08, -0.087, -0.093, -0.099, -0.104], nu = 25;
   M.grid(nu, ys.length, (i, j) => {
     const ly = ys[j], k = PK(ly), a = (i / (nu - 1)) * PI * 2, c = -Math.cos(a), s = Math.sin(a), e = 2 / 2.5; let x = k[2] * pw(c, e), z = k[3] * pw(s, e);
     const back = Math.max(0, c), palm = Math.max(0, -c), dn = sm(0.0, -0.09, ly); let d = 0, slope = 0;
@@ -191,14 +191,14 @@ function hand(M, sx, ax) {
   FIN.forEach(([ky, z0, la, lb, lc, r], f) => {
     const y0 = ky, Y = [0.014, 0.002, -la * 0.3, -la * 0.62, -la + 0.007, -la + 0.001, -la - 0.006, -la - lb * 0.5, -la - lb + 0.005, -la - lb, -la - lb - 0.005, -la - lb - lc * 0.45, -la - lb - lc * 0.76, -la - lb - lc * 0.93, -la - lb - lc], RR = [1.14, 1.18, 1.0, 0.9, 1.0, 1.07, 0.97, 0.8, 0.88, 0.93, 0.86, 0.79, 0.72, 0.5, 0.16], B = (ly) => { const t = -(ly); return t < la / 2 ? wmix(hd, { [`f${f}a${S}`]: 1 }, sm(-0.01, 0.011, t)) : t < la + lb / 2 ? wmix({ [`f${f}a${S}`]: 1 }, { [`f${f}b${S}`]: 1 }, sm(la - 0.007, la + 0.007, t)) : wmix({ [`f${f}b${S}`]: 1 }, { [`f${f}c${S}`]: 1 }, sm(la + lb - 0.006, la + lb + 0.006, t)); };
     const at = (j, a, g = 0) => { const c = -Math.cos(a), s = Math.sin(a), ly = Y[j], jt = Math.max(gs(ly + la, 0.0055), 0.7 * gs(ly + la + lb, 0.0045)), rr = r * RR[j] + g; return W(PX + c * rr * (0.94 + 0.16 * jt * Math.max(0, c)) - (j > 10 ? 0.0012 * (j - 10) * 0.35 : 0), y0 + ly, z0 + s * rr * (0.95 + 0.06 * jt)); };
-    M.grid(13, Y.length, (i, j) => { const a = (i / 12) * PI * 2, k = Math.max(gs(Y[j] + la, 0.005), gs(Y[j] + la + lb, 0.004)), bk = Math.max(0, -Math.cos(a)); return { p: at(j, a), c: mixc(mul(SKIN, 0.97), [SKIN[0] * 1.0, SKIN[1] * 0.78, SKIN[2] * 0.74], 0.25 + 0.4 * k * bk + 0.3 * sm(8, 13, j)).map((v) => v * (1 - 0.12 * k * bk - (j < 2 ? 0.12 : 0))), w: B(Y[j]), uv: BLANK }; }, { wrap: true, capB: true, out: (p) => [p[0] - sx * (ax + PX), 0, p[2] - z0] });
+    M.grid(10, Y.length, (i, j) => { const a = (i / 9) * PI * 2, k = Math.max(gs(Y[j] + la, 0.005), gs(Y[j] + la + lb, 0.004)), bk = Math.max(0, -Math.cos(a)); return { p: at(j, a), c: mixc(mul(SKIN, 0.97), [SKIN[0] * 1.0, SKIN[1] * 0.78, SKIN[2] * 0.74], 0.25 + 0.4 * k * bk + 0.3 * sm(8, 13, j)).map((v) => v * (1 - 0.12 * k * bk - (j < 2 ? 0.12 : 0))), w: B(Y[j]), uv: BLANK }; }, { wrap: true, capB: true, out: (p) => [p[0] - sx * (ax + PX), 0, p[2] - z0] });
     /* the nail, long and flat */
     M.grid(4, 4, (i, j) => { const ly = -la - lb - lc * lerp(0.42, 1.06, j / 3), a = PI + (i - 1.5) * 0.5, rr = r * lerp(0.86, 0.7, j / 3); return { p: W(PX - Math.cos(a) * rr * 0.98 - 0.0009, y0 + ly, z0 + Math.sin(a) * rr * 0.92), c: j === 3 ? [0.5, 0.46, 0.4] : j === 0 ? [0.32, 0.25, 0.23] : [0.42, 0.34, 0.32], w: { [`f${f}c${S}`]: 1 }, uv: BLANK }; }, { out: (p) => [sx, 0, 0] });
   });
   /* the thumb */
   const l = Math.hypot(...TH.d), d = TH.d.map((v) => v / l), u = [0.93, -0.36, 0.06], ul = Math.hypot(...u.map((v, k) => v - d[k] * (u[0] * d[0] + u[1] * d[1] + u[2] * d[2]))), U = u.map((v, k) => (v - d[k] * (u[0] * d[0] + u[1] * d[1] + u[2] * d[2])) / ul), V = [d[1] * U[2] - d[2] * U[1], d[2] * U[0] - d[0] * U[2], d[0] * U[1] - d[1] * U[0]], [L0, L1, L2] = TH.l, T = [-0.016, 0.004, 0.024, L0 - 0.008, L0, L0 + 0.008, L0 + L1 * 0.5, L0 + L1 - 0.005, L0 + L1, L0 + L1 + 0.007, L0 + L1 + L2 * 0.6, L0 + L1 + L2 * 0.9, L0 + L1 + L2], R = [0.0125, 0.0165, 0.014, 0.0112, 0.0114, 0.0102, 0.0088, 0.0096, 0.0102, 0.0096, 0.0086, 0.0058, 0.0018];
   const tp = (t, a, r) => { const p = [0, 1, 2].map((k) => TH.a[k] + d[k] * t + U[k] * Math.cos(a) * r + V[k] * Math.sin(a) * r); return W(p[0], p[1], p[2]); };
-  M.grid(13, T.length, (i, j) => { const a = (i / 12) * PI * 2, t = T[j]; return { p: tp(t, a, R[j]), c: mixc(mul(SKIN, 0.95), [SKIN[0], SKIN[1] * 0.8, SKIN[2] * 0.76], 0.3 + (j > 8 ? 0.25 : 0)), w: t < L0 / 2 ? wmix(hd, { ['ta' + S]: 1 }, sm(-0.01, 0.018, t)) : t < L0 + L1 / 2 ? wmix({ ['ta' + S]: 1 }, { ['tb' + S]: 1 }, sm(L0 - 0.008, L0 + 0.008, t)) : wmix({ ['tb' + S]: 1 }, { ['tc' + S]: 1 }, sm(L0 + L1 - 0.007, L0 + L1 + 0.007, t)), uv: BLANK }; }, { wrap: true, capB: true, out: (p) => { const q = [0, 1, 2].map((k) => (k ? (k === 1 ? p[1] - WY : p[2]) : sx * p[0] - ax) - TH.a[k]), t = q[0] * d[0] + q[1] * d[1] + q[2] * d[2], o = q.map((v, k) => v - d[k] * t); return [o[0] * sx, o[1], o[2]]; } });
+  M.grid(11, T.length, (i, j) => { const a = (i / 10) * PI * 2, t = T[j]; return { p: tp(t, a, R[j]), c: mixc(mul(SKIN, 0.95), [SKIN[0], SKIN[1] * 0.8, SKIN[2] * 0.76], 0.3 + (j > 8 ? 0.25 : 0)), w: t < L0 / 2 ? wmix(hd, { ['ta' + S]: 1 }, sm(-0.01, 0.018, t)) : t < L0 + L1 / 2 ? wmix({ ['ta' + S]: 1 }, { ['tb' + S]: 1 }, sm(L0 - 0.008, L0 + 0.008, t)) : wmix({ ['tb' + S]: 1 }, { ['tc' + S]: 1 }, sm(L0 + L1 - 0.007, L0 + L1 + 0.007, t)), uv: BLANK }; }, { wrap: true, capB: true, out: (p) => { const q = [0, 1, 2].map((k) => (k ? (k === 1 ? p[1] - WY : p[2]) : sx * p[0] - ax) - TH.a[k]), t = q[0] * d[0] + q[1] * d[1] + q[2] * d[2], o = q.map((v, k) => v - d[k] * t); return [o[0] * sx, o[1], o[2]]; } });
   M.grid(4, 4, (i, j) => { const t = L0 + L1 + L2 * lerp(0.4, 1.04, j / 3), a = (i - 1.5) * 0.52; return { p: tp(t, a, lerp(0.0097, 0.0066, j / 3)), c: j === 3 ? [0.5, 0.46, 0.4] : j === 0 ? [0.32, 0.25, 0.23] : [0.42, 0.34, 0.32], w: { ['tc' + S]: 1 }, uv: BLANK }; }, { out: (p) => [sx * U[0], U[1], U[2]] });
 }
 
@@ -210,13 +210,13 @@ export function skinGeometry(defs, ax) { const M = new Sheets(defs); head(M); ne
    and lie over the backs of both hands and down the inside of the wrists. Points are [across, height] on the head. */
 export function paintSkin(size = 1024) {
   const W = size, H = size, mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; }, col = mk(), hi = mk(), a = col.getContext('2d'), b = hi.getContext('2d'), k = size / 1024;
-  const base = '#aaa19c'; a.fillStyle = base; a.fillRect(0, 0, W, H); b.fillStyle = '#808080'; b.fillRect(0, 0, W, H);
+  const base = '#827b78'; a.fillStyle = base; a.fillRect(0, 0, W, H); b.fillStyle = '#808080'; b.fillRect(0, 0, W, H);
   const X = (u) => u * W, Y = (v) => (1 - v) * H; let seed = 1; const r = () => roll(seed++, 3);
   /* blotches: the grey of him with a little blood, a little violet and a little yellow in it, soft */
   const blob = (c, u, v, ru, rv, col2, al) => { c.save(); c.translate(X(u), Y(v)); c.scale(ru * W, rv * H); const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, col2 + Math.round(al * 255).toString(16).padStart(2, '0')); g.addColorStop(1, col2 + '00'); c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore(); };
-  for (let i = 0; i < 240; i++) blob(a, r(), r(), 0.012 + 0.05 * r(), 0.01 + 0.035 * r(), ['#8a6f6c', '#c9bfb4', '#7d7680', '#a08f7c', '#d3c9c0'][i % 5], 0.1 + 0.16 * r());
+  for (let i = 0; i < 240; i++) blob(a, r(), r(), 0.012 + 0.05 * r(), 0.01 + 0.035 * r(), ['#6e5553', '#a89f96', '#625c66', '#85776a', '#b0a79f'][i % 5], 0.1 + 0.16 * r());
   const uv = (x, y) => [uOf(phiAt(x, y)), vOf(y)], face = (x, y, rx, ry, c, al) => { for (const s of [1, -1]) { const p = uv(x * s, y), q = uv((x + rx) * s, y); blob(a, p[0], p[1], Math.abs(q[0] - p[0]), ry / (TOP - CHIN) * HV, c, al); } };
-  face(0.029, 1.683, 0.023, 0.017, '#4a3336', 0.62); face(0.017, 1.686, 0.012, 0.013, '#3a2529', 0.55); face(0.03, 1.672, 0.02, 0.009, '#6b4348', 0.5); face(0.0475, 1.632, 0.018, 0.022, '#5d5156', 0.5); face(0.055, 1.66, 0.014, 0.008, '#d8cdc4', 0.35); face(0.004, 1.65, 0.008, 0.013, '#a37a74', 0.4); face(0.012, 1.641, 0.006, 0.006, '#8a5a57', 0.45); face(0.02, 1.585, 0.028, 0.02, '#857d7c', 0.4); face(0.066, 1.722, 0.018, 0.024, '#6d656c', 0.45); face(0.015, 1.735, 0.035, 0.02, '#d2c8bf', 0.4);
+  face(0.029, 1.683, 0.023, 0.017, '#3a282b', 0.72); face(0.017, 1.686, 0.012, 0.013, '#3a2529', 0.55); face(0.03, 1.672, 0.02, 0.009, '#55383c', 0.5); face(0.0475, 1.63, 0.022, 0.03, '#50464a', 0.42); face(0.055, 1.66, 0.014, 0.008, '#b3aaa2', 0.35); face(0.004, 1.65, 0.008, 0.013, '#8d6a65', 0.35); face(0.012, 1.641, 0.006, 0.006, '#70494a', 0.4); face(0.02, 1.585, 0.028, 0.02, '#857d7c', 0.4); face(0.066, 1.722, 0.018, 0.024, '#514a52', 0.5); face(0.015, 1.735, 0.035, 0.02, '#afa69e', 0.4);
   /* the lips: hardly redder than the rest */
   { a.save(); a.lineCap = 'round'; const P = []; for (let i = 0; i <= 20; i++) { const x = lerp(-MW, MW, i / 20); P.push([x, MOUTH]); } for (const [dy, w, c, al] of [[0.0026, 5, '#7d5e5b', 0.38], [-0.0038, 7, '#866a65', 0.36], [0, 1.6, '#2c1a1b', 0.8]]) { a.globalAlpha = al; a.strokeStyle = c; a.lineWidth = w * k * 1.6; a.filter = `blur(${1.2 * k}px)`; a.beginPath(); P.forEach(([x, y], i) => { const e = 1 - Math.pow(Math.abs(x) / MW, 3), q = uv(x, y + dy * e); if (i) a.lineTo(X(q[0]), Y(q[1])); else a.moveTo(X(q[0]), Y(q[1])); }); a.stroke(); } a.restore(); }
   /* a line on the head, through points: thin at its ends. `d` how deep (under nought, raised) */
@@ -240,14 +240,14 @@ export function paintSkin(size = 1024) {
   both([[0.0178, 1.647], [0.023, 1.638], [0.0295, 1.624], [0.0325, 1.612], [0.0322, 1.602]], 2.6, 1, '#4b3a3b', 0.55); both([[0.0285, 1.61], [0.0305, 1.6], [0.029, 1.588], [0.0265, 1.579]], 2, 0.8, INK, 0.45); both([[0.0385, 1.646], [0.041, 1.634], [0.0395, 1.621]], 1.8, 0.4, INK, 0.2); both([[0.0445, 1.64], [0.0475, 1.625], [0.045, 1.606], [0.0425, 1.597]], 1.7, 0.42, INK, 0.2); both([[0.0365, 1.614], [0.037, 1.602], [0.034, 1.588]], 1.6, 0.4, INK, 0.2); both([[0.0215, 1.6065], [0.0175, 1.5975], [0.009, 1.5945]], 1.8, 0.65, INK, 0.36);
   for (let i = 0; i < 9; i++) { const x = -0.02 + i * 0.005; stroke([[x, 1.6195], [x * 1.05, 1.6245 + 0.0015 * r()]], 1, 0.45, INK, 0.22); stroke([[x, 1.608], [x * 1.04, 1.603]], 1, 0.35, INK, 0.18); }   /* over and under the lips */
   /* fine crossing lines everywhere on the face and the scalp's own creases */
-  for (let i = 0; i < 420; i++) { const y = 1.575 + 0.2 * r(), x = (r() - 0.5) * 0.13, an = 0.5 + 2.4 * r(), l = 0.003 + 0.007 * r(); stroke([[x, y], [x + Math.cos(an) * l, y - Math.sin(an) * l * 0.8]], 0.8, 0.16 + 0.16 * r(), INK, 0.07 + 0.07 * r()); }
+  for (let i = 0; i < 260; i++) { const y = 1.575 + 0.2 * r(), x = (r() - 0.5) * 0.13, an = 0.5 + 2.4 * r(), l = 0.003 + 0.007 * r(); stroke([[x, y], [x + Math.cos(an) * l, y - Math.sin(an) * l * 0.8]], 0.8, 0.16 + 0.16 * r(), INK, 0.07 + 0.07 * r()); }
   /* veins at the temples, raised and a little blue */
   both([[0.0625, 1.703], [0.059, 1.7135], [0.0625, 1.7235], [0.0585, 1.735], [0.06, 1.7475]], 3, -0.55, '#7a7480', 0.3); both([[0.0625, 1.7235], [0.0665, 1.7315], [0.0655, 1.742]], 2.2, -0.4, '#7a7480', 0.25);
   /* pores and age: specks */
   for (let i = 0; i < 2600; i++) { const u = r(), v = r() * 0.98; b.globalAlpha = 0.1 + 0.16 * r(); b.fillStyle = r() < 0.6 ? '#303030' : '#d0d0d0'; b.fillRect(X(u), Y(v), (1 + 1.6 * r()) * k, (1 + 1.6 * r()) * k); } b.globalAlpha = 1;
   for (let i = 0; i < 60; i++) blob(a, r(), 0.3 + 0.26 * r(), 0.002 + 0.006 * r(), 0.002 + 0.005 * r(), '#7a6458', 0.35);
   /* eyebrows: hardly there, grey */
-  for (const s of [1, -1]) for (let i = 0; i < 34; i++) { const t = i / 34, x = lerp(0.013, 0.053, t), y = 1.7015 + 0.0032 * Math.sin(t * 2.4) - 0.003 * t * t + 0.0022 * (r() - 0.5); stroke([[x * s, y], [(x + 0.0045) * s, y + 0.0008]], 0.9, -0.15, '#4c4545', 0.42 * (1 - 0.5 * t)); }
+  for (const s of [1, -1]) for (let i = 0; i < 34; i++) { const t = i / 34, x = lerp(0.013, 0.053, t), y = 1.6995 + 0.0058 * Math.sin(t * 2.4) - 0.003 * t * t + 0.0022 * (r() - 0.5); stroke([[x * s, y], [(x + 0.0045) * s, y + 0.0008]], 0.9, -0.15, '#4c4545', 0.42 * (1 - 0.5 * t)); }
   /* THE MARKS on the scalp: a point is [angle round from the brow in degrees, his left the lower numbers; height] */
   const sc = (g, y) => [uOf(g * D), vOf(y)], mark = (pts, w = 2.8) => stroke(pts, w, -1, PALE, 0.8, sc);
   mark([[-62, 1.7], [-58, 1.714], [-63, 1.729], [-55, 1.744], [-60, 1.758], [-50, 1.773], [-56, 1.787]], 3.4); mark([[-63, 1.729], [-74, 1.7345], [-84, 1.745], [-97, 1.747], [-110, 1.7575], [-126, 1.758]], 3); mark([[-55, 1.744], [-43, 1.7475], [-35, 1.757], [-24, 1.7595]], 2.6); mark([[-60, 1.758], [-73, 1.766], [-87, 1.7655], [-103, 1.775]], 2.4); mark([[-84, 1.745], [-86, 1.732], [-94, 1.721], [-93, 1.709]], 2.4); mark([[-110, 1.7575], [-113, 1.744], [-124, 1.735], [-125, 1.722]], 2.2); mark([[-35, 1.757], [-37, 1.769], [-29, 1.779]], 2.2); mark([[-50, 1.773], [-36, 1.782], [-20, 1.79]], 2.2); mark([[-62, 1.7], [-68, 1.6885], [-66, 1.678]], 2); mark([[-126, 1.758], [-141, 1.768], [-158, 1.7665]], 2.2);

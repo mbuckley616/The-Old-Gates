@@ -1,14 +1,14 @@
 /* global THREE */
-// Varek, as a body (Session 3430). Until now he was a voice (game/opening.js) and writing; his words on the writers'
-// card about his first conversation with you, 23 Dec 2026: "I also really want to see Varek in the flesh."
+// Varek, as a body (Session 3430; made again, Session 3995). His words on the writers' card about his first conversation
+// with you, 23 Dec 2026: "I also really want to see Varek in the flesh." And of the body that came of it, at the water
+// gate's ending, 28 Dec: "Varek appears but his shape looks very comical. I'd like to make him look more like himself."
+// Himself is the two sheets of him (OG-013, OG-086, docs/art/): over two metres, gaunt, bald, about sixty and not
+// sleeping, pale marks up one side of the scalp and over the backs of long hands, black robes in rags; he hangs just off
+// the ground and is carried. A man, and patient: never a monster.
 //
-// What he looks like is the canon's and nobody else's (docs/lore_canon.md, the peoples' table and Part III 3.2; the
-// catalogue's verdict on OG-013 and OG-086, docs/art/catalogue.csv): Old Blood raised a Gatelander, so short, slight,
-// grey-pale, black-haired, grey-eyed, in plain dark charcoal clothes, and "never a dark lord": the two concept sheets
-// draw a tall bald wraith in a floating robe, and of them only the small things are taken. Those are the marks at his
-// wrist (pale raised lines under the skin, branching like veins, hidden by the cuff and by the hand he rests over it),
-// the long handwritten list he handles with care (here a long narrow book, worn, as the room's drafts have it: "a
-// worn notebook from his coat"), and how he carries himself: patience. He does not age: a man of about forty, tired.
+// varek-skin.js is his head, neck and hands, varek-robe.js what he wears, varek-cloth.js how it moves; this is how he
+// holds himself, the list he carries, and him as someone who stands in the world. His face hangs on the bones every new
+// face has (actors/figure.js), so gaze.js, mood.js and talking work on him as on anybody.
 //
 // For whoever seats him somewhere (Session 3431 does):
 //   const v = buildVarek({ pose: 'sit', seat: 0.45, table: 0.76 });   // or { pose: 'stand' }, the default
@@ -16,8 +16,9 @@
 //   v.anim.update(dt, { x, y, z, yaw, vx: 0, vz: 0, look: p.headPos(vec) });   // every frame, as a villager's is
 //   v.anim.play('read');   // 'read' (takes the list out and reads until told otherwise), 'fold' (puts it away),
 //                          // 'palm' (turns a hand over and looks at the wrist), 'regard' (the head to one side),
-//                          // 'touch' (a hand to where the list is kept)
-// `v` is what buildHuman returns (root, mesh, bones, list, rest, defs, spec), with `anim` in place of a HumanAnim.
+//                          // 'touch' (a hand to where the list is kept), 'offer' (one hand comes up, open, as he
+//                          // begins to speak)
+// `v` is what buildFigure returns (root, mesh, bones, more, list, rest, defs, spec, talking), with `anim` in place of a HumanAnim.
 // Seated, (x, z) is where his hips are and y the floor under his feet; `seat` is the bench's top over that floor and
 // `table` the table's (leave it out and his hands lie in his lap); he faces `yaw` as every body does. v.anim.pose may
 // be changed at any time. Or let this module keep him: add a row to STANDS under a world flag of your own and set
@@ -25,104 +26,37 @@
 import { G } from '../game/ctx.js';
 import { flag } from '../game/state.js';
 import { Actor } from './actor.js';
-import { buildHuman, Builder, HUMAN_BONES, bodyMaterial } from './rig.js';
+import { bodyMaterial } from './rig.js';
+import { buildFigure } from './figure.js';
+import { figureBones } from './figure-shape.js';
 import { HumanAnim } from './anim.js';
 import { lambert, RIM } from '../render/shared.js';
 import { clamp, damp, dampAngle, angDelta, smooth, sat, lerp, rng } from '../core/util.js';
-import { ART, LOOK_ART, ownArt, Rags } from './varek-art.js';
+import { faceBones, handBones, skinGeometry, paintSkin } from './varek-skin.js';
+import { chains, clothBones, robeGeometry, paintCloth } from './varek-robe.js';
+import { Cloth } from './varek-cloth.js';
 
 const V3 = THREE.Vector3, QT = THREE.Quaternion;
-const COAT = 0x3a3b40, COAT_D = 0x26272a, COAT_L = 0x494a50, SCARF = 0x55575d, SCARF_L = 0x62646b, SKIN = 0xa3a09d, LID = 0x8e8884, HAIR = 0x0c0b0e, PALE = 0xe6e3da, SHADE = 0x8f8482;
-/* how tall he stands beside you (you are 1): about 1.64 m to your 1.83 */
-export const SCALE = 0.9;
-export const LOOK = { skin: SKIN, hair: SKIN /* his hair and his brows are his own, below */, hairStyle: 'bald', eyes: 0xb4afa7, tunic: COAT, sleeve: COAT, trousers: 0x2a2b2f, boots: 0x17161a, bootTop: 0.3,
-  leather: COAT, trim: COAT, bulk: 0.84, shoulders: 0.9, skirt: null };
+/* how large he is beside you (you are 1), and how far off the ground he hangs, in his own measure: a little over two
+   metres, his eyes at 2.15 m */
+export const SCALE = 1.12; const FLOAT = 0.22;
+const SHOULDERS = 0.96, AX = 0.2 * SHOULDERS;
+/* what the common animation asks of a body's build */
+export const LOOK = { bulk: 0.84, shoulders: SHOULDERS, skirt: null, cowl: true };
 
-// ---- what is his own, over the common body: one skinned mesh on the same bones
-function own(rig) {
-  const s = rig.spec, k = s.bulk, ax = 0.2 * s.shoulders, HS = s.headScale || 1.14, B = new Builder(HUMAN_BONES), H = ['head', 1];
-  /* a thin raised line from a to b */
-  const vein = (a, b, w, c = PALE, r = 0.0011) => { const dy = Math.abs(b[1] - a[1]), o = dy > Math.abs(b[2] - a[2]) && dy > Math.abs(b[0] - a[0]) ? {} : Math.abs(b[2] - a[2]) > Math.abs(b[0] - a[0]) ? { u: [1, 0, 0], v: [0, 1, 0] } : { u: [0, 1, 0], v: [0, 0, 1] };
-    B.tube([{ p: a, ru: r, rv: r, w, c }, { p: b, ru: r, rv: r, w, c }], { seg: 4, ...o }); };
-
-  // the head. Black hair, straight, parted on his left and combed across, so it stands lower over the right brow; kept
-  // behind the ears and cut above the collar. No beard: nobody else in the game is both dark and clean-shaven
-  B.xf = (x, y, z) => [x * HS, 1.548 + (y - 1.56) * HS, z * HS];
-  /* (the hair is one shell whose edge is drawn up to the hairline, not cut along it: a cut follows the shell's own
-     squares and leaves steps) */
-  const head = B.xf, line = (x) => clamp(1.75 - x * 0.22, 1.737, 1.766), temple = (y) => -0.036 + Math.max(0, 1.752 - y) * 0.52;
-  B.xf = (x, y, z) => (z < temple(y) && y < line(x) ? head(x, line(x), z) : y < 1.672 && z < 0.03 ? head(x, 1.672, z) : head(x, y, z));
-  B.ellipsoid([0, 1.716, 0.012], [0.09, 0.104, 0.11], HAIR, H, { ws: 32, hs: 20 });
-  B.xf = head;
-  B.ellipsoid([0, 1.655, 0.048], [0.08, 0.084, 0.064], HAIR, ['head', 0.85, 'neck', 0.15], { ws: 14, hs: 8, keep: (x, y, z) => z > 0.026 });
-  /* his brows: thin, dark and level (the common face's are left the skin's colour, a ridge under these) */
-  for (const sx of [1, -1]) B.tube([{ p: [0.013 * sx, 1.7135, -0.0915], ru: 0.0016, rv: 0.0022, w: H, c: HAIR }, { p: [0.03 * sx, 1.7165, -0.0925], ru: 0.0016, rv: 0.0026, w: H, c: HAIR }, { p: [0.045 * sx, 1.7138, -0.0912], ru: 0.0016, rv: 0.0018, w: H, c: HAIR }], { seg: 5, u: [0, 1, 0], v: [0, 0, 1] });
-  /* grey eyes under heavy lids, and the dark under them of a man who has not slept well in a long while */
-  for (const sx of [1, -1]) {
-    B.ellipsoid([0.031 * sx, 1.6895, -0.0862], [0.0068, 0.0066, 0.0036], 0x6f7f8a, H, { ws: 8, hs: 5 });
-    B.ellipsoid([0.031 * sx, 1.6895, -0.0885], [0.0027, 0.0028, 0.0016], 0x09090b, H, { ws: 6, hs: 4 });
-    B.ellipsoid([0.031 * sx, 1.6962, -0.081], [0.0136, 0.005, 0.0093], LID, H, { ws: 8, hs: 4 });
-    B.ellipsoid([0.031 * sx, 1.6806, -0.0822], [0.0122, 0.003, 0.006], SHADE, H, { ws: 8, hs: 4 });
-  }
-  /* a straighter, narrower nose than the common face has, and a thin level mouth */
-  B.ellipsoid([0, 1.679, -0.0835], [0.0052, 0.021, 0.0088], SKIN, H, { ws: 6, hs: 6 });
-  B.box([0, 1.6095, -0.0795], [0.0185, 0.0022, 0.004], 0x7d625e, H);
-  B.xf = null;
-
-  // a plain coat to above the knee, buttoned up the breast, its shoulders cut to slope; and a grey wool scarf wound
-  // once round the neck with an end tucked down the front: he is cold (canon, Part III 3.2)
-  const CW = ['chest', 0.65, 'neck', 0.35], yoke = (c) => (c > 0.75 ? ['chest', 0.75, 'armR', 0.25] : c < -0.75 ? ['chest', 0.75, 'armL', 0.25] : ['chest', 1]);
-  const side = (h, t) => (c) => (Math.abs(c) < 0.3 ? ['hips', h, 'thighR', t / 2, 'thighL', t / 2] : c > 0 ? ['hips', h, 'thighR', t] : ['hips', h, 'thighL', t]);
-  const SK = [[1.497, 0.085, 0.074, 0.004, CW], [1.48, 0.178, 0.088, 0.002, yoke], [1.448, 0.222, 0.1, 0, yoke], [1.4, 0.176, 0.112, 0, ['chest', 1]], [1.36, 0.165, 0.112, 0, ['chest', 1]],
-    [1.27, 0.148, 0.106, 0, ['spine', 0.4, 'chest', 0.6]], [1.18, 0.131, 0.098, 0, ['spine', 1]], [1.1, 0.136, 0.1, 0, ['hips', 0.5, 'spine', 0.5]], [1.03, 0.166, 0.127, 0, ['hips', 1]],
-    [0.92, 0.196, 0.14, 0, side(0.75, 0.25)], [0.76, 0.202, 0.15, 0.004, side(0.35, 0.65)], [0.63, 0.203, 0.153, 0.006, side(0.18, 0.82)]];
-  B.tube([...SK.map((r) => ({ p: [0, r[0], r[3]], ru: r[1], rv: r[2], w: r[4], c: COAT })), { p: [0, 0.618, 0.006], ru: 0.197, rv: 0.147, w: side(0.18, 0.82), c: COAT_D, capC: 0x0e0e10 }], { seg: 16, cap: 'end' });
-  /* where the coat closes, down its front, and four buttons up the breast: dull horn, nothing that shines */
-  const mid = (r) => (typeof r[4] === 'function' ? r[4](0) : r[4]), frontAt = (y) => { for (let i = 0; i < SK.length - 1; i++) { const a = SK[i], b = SK[i + 1]; if (y <= a[0] && y >= b[0]) { const t = (a[0] - y) / (a[0] - b[0]); return [lerp(a[2] - a[3], b[2] - b[3], t), mid(t < 0.5 ? a : b)]; } } return [0.1, ['hips', 1]]; };
-  for (let i = 2; i < SK.length - 1; i++) { const a = SK[i], b = SK[i + 1];
-    B.tube([{ p: [0.014, a[0], a[3] - a[2] - 0.001], ru: 0.0028, rv: 0.0016, w: mid(a), c: COAT_D }, { p: [0.014, b[0], b[3] - b[2] - 0.001], ru: 0.0028, rv: 0.0016, w: mid(b), c: COAT_D }], { seg: 4 }); }
-  for (const y of [1.385, 1.295, 1.205, 1.115]) { const [z, w] = frontAt(y); B.ellipsoid([0.014, y, -z - 0.0015], [0.0085, 0.0085, 0.004], 0x4d4e54, w, { ws: 6, hs: 4 }); }
-  B.tube([{ p: [0, 1.484, 0.006], ru: 0.074, rv: 0.07, w: CW, c: SCARF }, { p: [0, 1.5, 0.006], ru: 0.09, rv: 0.085, w: CW, c: SCARF }, { p: [0, 1.518, 0.007], ru: 0.092, rv: 0.086, w: CW, c: SCARF_L },
-    { p: [0, 1.538, 0.008], ru: 0.086, rv: 0.081, w: CW, c: SCARF }, { p: [0, 1.552, 0.008], ru: 0.068, rv: 0.066, w: CW, c: SCARF }, { p: [0, 1.548, 0.008], ru: 0.058, rv: 0.058, w: CW, c: 0x121214 }], { seg: 12, cap: false });
-  B.tube([{ p: [-0.034, 1.5, -0.078], ru: 0.03, rv: 0.012, w: ['chest', 1], c: SCARF }, { p: [-0.04, 1.44, -0.108], ru: 0.031, rv: 0.01, w: ['chest', 1], c: SCARF_L }, { p: [-0.044, 1.355, -0.119], ru: 0.029, rv: 0.008, w: ['chest', 1], c: SCARF }, { p: [-0.045, 1.335, -0.118], ru: 0.027, rv: 0.006, w: ['chest', 1], c: SCARF_L }], { seg: 8 });
-  /* the sleeves are cut long: a cuff that comes down over the wrist and what is at it */
-  for (const sd of [1, -1]) {
-    const S = sd > 0 ? 'R' : 'L', x0 = ax * sd, F = ['fore' + S, 1], W = ['fore' + S, 0.6, 'hand' + S, 0.4], Hn = ['hand' + S, 1];
-    B.tube([{ p: [x0, 1.0, 0], ru: 0.0405, rv: 0.043, w: F, c: COAT }, { p: [x0, 0.935, 0], ru: 0.043, rv: 0.046, w: ['fore' + S, 0.8, 'hand' + S, 0.2], c: COAT },
-      { p: [x0, 0.898, 0], ru: 0.044, rv: 0.0475, w: W, c: COAT_L }, { p: [x0, 0.9, 0], ru: 0.031, rv: 0.035, w: W, c: 0x0e0e10 }], { seg: 8, cap: false });
-    /* the marks (canon Part III, "under the skin": pale raised lines, branching like veins, at the wrist and the back of
-       the hand). On the heel of the hand, the palm's side, which lies against the thigh while the arm hangs; and
-       fainter across the back of the hand */
-    const xi = x0 - sd * 0.0335, xo = x0 + sd * 0.026;
-    vein([xi, 0.9, 0], [xi + sd * 0.004, 0.868, 0.002], Hn); vein([xi, 0.9, -0.012], [xi + sd * 0.005, 0.874, -0.02], Hn); vein([xi, 0.9, 0.012], [xi + sd * 0.005, 0.878, 0.021], Hn);
-    vein([xi + sd * 0.002, 0.886, -0.006], [xi + sd * 0.002, 0.886, 0.009], Hn);
-    vein([xo, 0.898, 0], [xo - sd * 0.003, 0.845, -0.004], Hn, 0xd3cfc7, 0.0009); vein([xo, 0.898, -0.012], [xo - sd * 0.004, 0.852, -0.026], Hn, 0xd3cfc7, 0.0009); vein([xo, 0.898, 0.012], [xo - sd * 0.004, 0.856, 0.024], Hn, 0xd3cfc7, 0.0009);
-  }
-  const m = new THREE.SkinnedMesh(B.geometry(), bodyMaterial());
-  m.bind(rig.mesh.skeleton, rig.mesh.bindMatrix); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false;
-  return m;
+/* He is cut once and painted once, whoever builds him and however often */
+let CUT = null;
+function cut() {
+  if (CUT) return CUT;
+  const defs = handBones(faceBones(figureBones(SHOULDERS)), AX), L = chains(AX); clothBones(defs, L);
+  const skin = skinGeometry(defs, AX), robe = robeGeometry(defs, AX); skin.userData.figure = { s: LOOK, defs };
+  const tex = ({ col, hi }, wrap) => [col, hi].map((c, i) => { const t = new THREE.CanvasTexture(c); if (!i) t.colorSpace = THREE.SRGBColorSpace; if (wrap) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; });
+  return (CUT = { defs, skin, robe, st: tex(paintSkin(1024)), rt: tex(paintCloth(512), true) });
 }
-/* The right wrist with the sleeve drawn back from it: a hand's length of bare forearm over the cuff, the cloth pushed up
-   in a fold above it, and on the inside of the wrist the marks whole. It hangs on the hand's bone, so its inside is
-   the palm's side however the hand is turned, and it is drawn out from the wrist as the sleeve goes back (scale.y) */
-function bareWrist(rig, SKIN, COAT, COAT_L) {
-  const ax = 0.2 * rig.spec.shoulders, B = new Builder(HUMAN_BONES), W = ['handR', 1], y0 = 0.9;
-  B.tag = 'bare';
-  B.tube([{ p: [ax, y0 - 0.004, 0], ru: 0.0455, rv: 0.049, w: W, c: SKIN }, { p: [ax, y0 + 0.05, 0], ru: 0.0465, rv: 0.05, w: W, c: SKIN }, { p: [ax, y0 + 0.088, 0], ru: 0.0475, rv: 0.051, w: W, c: SKIN },
-    { p: [ax, y0 + 0.09, 0], ru: 0.055, rv: 0.058, w: W, c: COAT_L }, { p: [ax, y0 + 0.108, 0], ru: 0.056, rv: 0.059, w: W, c: COAT }, { p: [ax, y0 + 0.118, 0], ru: 0.047, rv: 0.05, w: W, c: COAT }], { seg: 10, cap: false });
-  const xi = ax - 0.047, L = (y, z, y2, z2, r = 0.0013) => { const a = [xi + Math.abs(z) * 0.012, y0 + y, z], b = [xi + Math.abs(z2) * 0.012, y0 + y2, z2], along = Math.abs(y2 - y) > Math.abs(z2 - z);
-    B.tube([{ p: a, ru: r, rv: r, w: W, c: PALE }, { p: b, ru: r, rv: r, w: W, c: PALE }], along ? { seg: 4 } : { seg: 4, u: [1, 0, 0], v: [0, 1, 0] }); };
-  /* a stem up the middle of the wrist and one to each side, forking as veins do, crossed by short strokes as a script's are */
-  L(0, 0, 0.03, 0.002); L(0.03, 0.002, 0.056, -0.003); L(0.056, -0.003, 0.084, 0);
-  L(0.002, -0.014, 0.026, -0.018); L(0.026, -0.018, 0.05, -0.013); L(0.05, -0.013, 0.08, -0.021);
-  L(0.002, 0.014, 0.022, 0.019); L(0.022, 0.019, 0.046, 0.014); L(0.046, 0.014, 0.078, 0.022);
-  L(0.03, 0.002, 0.044, 0.014); L(0.056, -0.003, 0.068, -0.016); L(0.016, -0.016, 0.03, 0.002);
-  L(0.014, -0.008, 0.014, 0.01); L(0.04, -0.01, 0.04, 0.004); L(0.064, -0.002, 0.064, 0.016); L(0.074, -0.012, 0.074, -0.002);
-  const r = rig.rest.handR, g = B.piece('bare', (q) => [q[0] - ax, q[1] - y0, q[2]]), m = new THREE.Mesh(g, bodyMaterial());
-  m.position.set(ax - r.x, y0 - r.y, -r.z); m.castShadow = true; m.frustumCulled = false; m.visible = false;
-  rig.bones.handR.add(m);
-  return m;
-}
+/* cloth takes hardly any of the light the sky lays along an edge: on skin it is right, and on a weave it was blue frost */
+const clothMaterial = () => lambert({ vertexColors: true }, { key: 'varek-cloth', fpars: '#define RIM_K 0.07', flight: RIM });
+const painted = (m, [map, bump], k) => { m.map = map; m.bumpMap = bump; m.bumpScale = k; return m; };
+
 /* The list: thousands of names in one long narrow book, its covers worn pale at the edges. It opens flat about its
    spine; local x lies across the open pages, y stands out of them and +z is the foot of the page, toward the reader.
    "The handwriting at the top is neat and careful ... by the bottom it is barely legible" (canon): the left page is
@@ -171,15 +105,13 @@ function buildList() {
   return book;
 }
 
-/* Which Varek. Michael saw both and chose, 23 Dec 2026: "The Concept-Art Varek is WAY better. Plain one is not the one
-   I want." So he is the one of the two concept sheets (actors/varek-art.js) wherever he is built, and the plain man of
-   the canon (LOOK, `own`, above) is kept here unused: nothing in the game asks for him. (`o.plain` still builds him, for
-   whoever wants to see what was turned down; `o.art` is no longer read.) Session 3445 */
 export function buildVarek(o = {}) {
-  const art = !o.plain, rig = buildHuman({ ...(art ? LOOK_ART : LOOK), ...(o.look || {}) });
-  rig.art = art;
-  rig.own = art ? ownArt(rig) : own(rig); rig.root.add(rig.own);
-  rig.bare = bareWrist(rig, art ? ART.skin : SKIN, art ? ART.robe : COAT, art ? ART.robeL : COAT_L);
+  const K = cut(), rig = buildFigure({}, { geo: K.skin, r: o.r || rng('varek:life') });
+  painted(rig.mesh.material, K.st, 1.6);
+  const own = rig.own = new THREE.SkinnedMesh(K.robe, painted(clothMaterial(), K.rt, 1));
+  own.bind(rig.mesh.skeleton, rig.mesh.bindMatrix); own.castShadow = own.receiveShadow = true; own.frustumCulled = false; rig.root.add(own);
+  rig.tris += K.robe.index.count / 3; rig.art = true; rig.bare = null;
+  rig.cloth = new Cloth(rig, chains(AX));
   rig.book = buildList(); rig.root.add(rig.book); rig.root.add(rig.book.userData.loose);
   rig.anim = new VarekAnim(rig, o);
   rig.update = (dt, s) => rig.anim.update(dt, s); rig.play = (name) => rig.anim.play(name);
@@ -187,19 +119,18 @@ export function buildVarek(o = {}) {
 }
 
 // ---- how he holds himself and what his hands do
-/* Standing at ease his hands are folded low before him, the left laid over the right wrist: the habit of a man with
-   something at his wrist. Walking, they are clasped behind his back. Places are in the body's own space as it stands
-   (x to his right hand, y up from his feet at a height of 1.8, -z before him): the right wrist, the way that hand's
-   thumb side points, and the left wrist */
-const EASE = { r: [0.062, 0.965, -0.172], d: [-1, -0.12, -0.12], l: [-0.036, 0.992, -0.202] };
-const BACK = { r: [0.05, 1.0, 0.135], d: [-0.9, -0.1, 0.4], l: [-0.055, 1.025, 0.14] };
+/* Hanging, his arms are let down and a little open, the palms half turned to whoever is before him: he hides nothing, and
+   has nothing in his hands. Places are in the body's own space as it stands (x to his right hand, y up from his feet at a
+   height of 1.8, -z before him): the right wrist, the way that hand's thumb side points, and the left wrist */
+const EASE = { r: [0.282, 0.918, -0.05], d: [0.35, -0.15, -0.92], l: [-0.296, 0.926, -0.03] };
 const LAP = { r: [0.07, 1.035, -0.22], d: [-1, 0, -0.15], l: [-0.03, 1.055, -0.25] };
 /* where the list is kept, over the heart inside the coat: the right hand goes there for it, palm to the breast */
 const BREAST = { r: [0.0, 1.275, -0.158], d: [0, 1, 0] };
 /* reading: the book lies open on the left hand before the breastbone and the right follows the lines */
 const READ = { l: [-0.115, 1.2, -0.29], pass: [0.035, 1.24, -0.3], open: [0.115, 1.235, -0.265], dn: [-1, 0.05, -0.1] };
 const PALM = { r: [0.07, 1.23, -0.3], mid: [0, 0.25, -1], up: [1, 0.12, -0.22], l: [0.0, 1.195, -0.32] };
-export const GESTURES = { read: 3.4, fold: 3.1, palm: 5.8, regard: 3.4, touch: 3.2 };
+const OFFER = { r: [0.2, 1.16, -0.33], d: [0.92, 0.32, -0.2] };
+export const GESTURES = { offer: 4.2, read: 3.4, fold: 3.1, palm: 5.8, regard: 3.4, touch: 3.2 };
 /* What he does with the list once it is open (Session 3445: Michael, 23 Dec 2026, "we do a lot of 'telling' and not
    enough 'showing'"): each a few seconds, begun with `anim.act(name, o)` and done one after another. Seconds each
    takes; a `leaf` is that long for every page turned */
@@ -218,12 +149,12 @@ const Q_STOW = frame([-1, 0, 0], [0, 0, -1], [0, -1, 0]), Q_READ = frame([1, 0, 
 
 export class VarekAnim {
   constructor(rig, o = {}) {
-    this.rig = rig; this.b = rig.bones; this.root = rig.root; this.art = !!rig.art; this.scale = o.scale || (this.art ? ART.scale : SCALE);
+    this.rig = rig; this.b = rig.bones; this.root = rig.root; this.art = true; this.scale = o.scale || SCALE;
     this.pose = o.pose === 'sit' ? 'sit' : 'stand'; this.seat = o.seat ?? 0.45; this.table = o.table ?? null;
-    this.h = new HumanAnim(rig, { scale: this.scale, r: o.r || rng('varek:breath'), float: this.art ? ART.float : 0 });
-    /* the rags that hang from him: points in the world, so their mesh is put beside his body's root, not under it */
-    this.rags = this.art ? new Rags(rig, this.scale) : null; this.glide = 0;
-    this.t = 0; this.g = null; this.gt = 0; this.next = null; this.out = 0; this.open = 0; this.ref = 0; this.lie = 0; this.bare = 0; this.walk = 0; this.sit = this.pose === 'sit' ? 1 : 0;
+    this.h = new HumanAnim(rig, { scale: this.scale, r: o.r || rng('varek:breath'), float: FLOAT });
+    /* (his cloth was a mesh of its own beside him, `rags`, until Session 3995; it is his own now, and whoever asks for it finds nothing to put away) */
+    this.rags = null; this.glide = 0; this.fing = null;
+    this.t = 0; this.g = null; this.gt = 0; this.next = null; this.out = 0; this.open = 0; this.ref = 0; this.lie = 0; this.sit = this.pose === 'sit' ? 1 : 0;
     this.reading = false; this.turn = -1; this.turnT = 6; this.tilt = 0; this.glance = 0;
     this.keep = null; this.doing2 = null; this.acts = []; this.openK = 1; this.showK = 0; this.loose = 0; this.back = false; this.rate = 1; this.gave = false;
     this.R = new V3(...EASE.r); this.D = new V3(...EASE.d).normalize(); this.L = new V3(...EASE.l);
@@ -262,10 +193,9 @@ export class VarekAnim {
     if (s.pose) this.pose = s.pose;
     this.t += dt;
     st.x = s.x; st.y = s.y; st.z = s.z; st.yaw = s.yaw; st.vx = s.vx || 0; st.vz = s.vz || 0;
-    const sit = this.sit = damp(this.sit, this.pose === 'sit' ? 1 : 0, 6, dt), v = Math.hypot(st.vx, st.vz) / sc, art = this.art;
-    this.walk = damp(this.walk, v > 0.25 && !this.g && !this.reading && !art ? 1 : 0, 4, dt);
-    /* the one of the sheets does not walk: he hangs a hand's breadth over the ground and is carried, leaning into it */
-    if (art) { this.glide = damp(this.glide, sat(v / 1.1), 3, dt); st.vx = 0; st.vz = 0; this.h.float = ART.float * (1 - sit); }
+    const sit = this.sit = damp(this.sit, this.pose === 'sit' ? 1 : 0, 6, dt), v = Math.hypot(st.vx, st.vz) / sc;
+    /* he does not walk: he hangs a hand's breadth over the ground and is carried, leaning into it */
+    this.glide = damp(this.glide, sat(v / 1.1), 3, dt); st.vx = 0; st.vz = 0; this.h.float = FLOAT * (1 - sit);
     /* seated: how far the hips come down, and the table's top in the standing body's measure */
     const hipY = this.seat / sc + 0.12, drop = (HIPY - hipY) * sit, top = this.table === null ? null : this.table / sc + drop;
     /* work that is done before the breast is done over the table instead, where there is one */
@@ -273,7 +203,7 @@ export class VarekAnim {
 
     // ---- where the hands rest
     const R = this.R, D = this.D, L = this.L;
-    mix(R, EASE.r, BACK.r, this.walk); mix(D, EASE.d, BACK.d, this.walk); mix(L, EASE.l, BACK.l, this.walk);
+    const sw = Math.sin(this.t * 0.5) * 0.008; R.set(...EASE.r); D.set(...EASE.d); L.set(...EASE.l); R.x += sw; L.x += Math.sin(this.t * 0.43 + 1) * 0.008; R.z += 0.05 * this.glide; L.z += 0.05 * this.glide;
     if (sit > 0.001) {
       if (top === null) { R.lerp(_a.set(...LAP.r), sit); D.lerp(_a.set(...LAP.d), sit); L.lerp(_a.set(...LAP.l), sit); }
       else { R.lerp(_a.set(0.075, top + 0.03, -0.37), sit); D.lerp(_a.set(-1, 0, -0.1), sit); L.lerp(_a.set(-0.035, top + 0.05, -0.395), sit); }
@@ -284,7 +214,7 @@ export class VarekAnim {
     let g = this.g, t = this.gt;
     if (g) { t = this.gt += dt * this.rate; if (t >= GESTURES[g]) { if (g === 'read') { this.reading = true; this.openK = 1; this.turnT = 5 + (this.t % 3); } if (g === 'fold') this.reading = false; this.g = g = null; if (this.next) { const n = this.next; this.next = null; this.play(n); g = this.g; t = this.gt; } } }
     if (g) this.showK = damp(this.showK, 0, 6, dt);
-    let out = this.reading ? 1 : 0, open = this.reading ? 1 : 0, ref = this.reading ? 1 : 0, lie = this.reading ? 1 : 0, bare = 0;
+    let out = this.reading ? 1 : 0, open = this.reading ? 1 : 0, ref = this.reading ? 1 : 0, lie = this.reading ? 1 : 0, wide = 0;
     const rl = _b.set(READ.l[0], READ.l[1] + lift, READ.l[2] - 0.05 * (lift > 0 ? 1 : 0)), ro = _c.set(READ.open[0], READ.open[1] + lift, READ.open[2] - 0.05 * (lift > 0 ? 1 : 0));
     if (g === 'read') {
       /* the right hand to the breast and in; out with the book, across to the left hand, which takes it; then the right
@@ -342,12 +272,15 @@ export class VarekAnim {
       }
     } else if (g === 'palm') {
       /* the right hand is brought up and turned over, and he looks at what is on the inside of the wrist as a man reads a
-         line he has read before; then the left hand draws the cuff back down over it */
+         line he has read before; then the left hand draws the cloth back down over it */
       const a = smooth(0, 1.0, t), c = smooth(0.9, 1.8, t), back = smooth(3.9, 4.7, t), d = smooth(4.8, 5.8, t);
       R.lerp(_a.set(PALM.r[0], PALM.r[1] + lift, PALM.r[2]), a * (1 - d));
       D.lerp(_a.set(...PALM.mid), a * (1 - d)).normalize(); D.lerp(_a.set(...PALM.up), c * (1 - back)).normalize();
-      bare = smooth(1.2, 2.0, t) * (1 - smooth(4.0, 4.6, t)); own = smooth(0.7, 1.5, t) * (1 - smooth(3.7, 4.4, t));
+      wide = 0.6 * c * (1 - back); own = smooth(0.7, 1.5, t) * (1 - smooth(3.7, 4.4, t));
       L.lerp(_a.set(PALM.l[0], PALM.l[1] + lift, PALM.l[2]), smooth(3.5, 4.2, t) * (1 - d)); lean += 0.03 * a * (1 - d);
+    } else if (g === 'offer') {
+      /* one hand comes up from the elbow, turns over and opens: the floor is yours, or his. It is let down as slowly */
+      const a = smooth(0, 1.5, t) * (1 - smooth(2.7, 4.2, t)); R.lerp(_a.set(OFFER.r[0], OFFER.r[1] + lift, OFFER.r[2]), a); D.lerp(_a.set(...OFFER.d), a).normalize(); wide = a; lean += 0.03 * a;
     } else if (g === 'regard') {
       /* the head a little to one side: he asked, and is curious about the answer */
       const a = smooth(0, 0.9, t) * (1 - smooth(2.5, 3.4, t)); tilt = 0.17 * a; lean += 0.035 * a; twist += 0.05 * a;
@@ -355,7 +288,7 @@ export class VarekAnim {
       /* a hand laid where the list is kept, to know it is there */
       const a = smooth(0, 0.9, t) * (1 - smooth(2.2, 3.1, t)); R.lerp(_a.set(BREAST.r[0], BREAST.r[1], BREAST.r[2] + 0.012), a); D.lerp(_a.set(...BREAST.d), a).normalize();
     }
-    this.out = out; this.open = open; this.ref = ref; this.lie = lie; this.bare = bare;
+    this.out = out; this.open = open; this.ref = ref; this.lie = lie;
 
     // ---- the common body, given his hands
     const K = this.key; K[1] = R.x; K[2] = R.y; K[3] = R.z; K[4] = D.x; K[5] = D.y; K[6] = D.z; K[7] = twist; K[8] = lean; K[9] = 0;
@@ -381,7 +314,7 @@ export class VarekAnim {
         b['foot' + S].quaternion.slerp(_q.setFromEuler(_E.set(0.1 - 0.08 * sd, 0.1 * sd, 0, 'YXZ')), sit);
       }
     }
-    if (art && sit < 0.999) {
+    if (sit < 0.999) {
       /* afloat, the legs hang, a knee a little before the other and the feet let fall */
       for (const sd of [1, -1]) {
         const S = sd > 0 ? 'R' : 'L', k = 1 - sit, sway = Math.sin(this.t * 0.7 + sd) * 0.02;
@@ -390,10 +323,15 @@ export class VarekAnim {
         b['foot' + S].quaternion.slerp(_q.setFromEuler(_E.set(-0.55, 0, 0, 'XYZ')), k);
       }
     }
-    this.root.updateMatrixWorld(true);
-    if (this.rags) { const rg = this.rags; if (!rg.mesh.parent && this.root.parent) { let top = this.root.parent; while (top.parent) top = top.parent; top.add(rg.mesh); } rg.mesh.visible = this.root.visible; rg.floor = s.y; rg.update(dt, this.t); }
+    this.fingers(dt, wide, out);
+    /* his eyes do not leave whoever he is given to look at: nobody else in the game looks so long without a break */
+    const gz = this.rig.gz; if (gz) gz.breakAt = 1e9; this.rig.tick(dt, look ? { page: true, eye: look } : { role: 'page' });
+    /* (his lids are heavier than anybody's to begin with: they come down less with his eyes, and still meet) */
+    if (gz) { const l = gz.lid; this.rig.more.lids.quaternion.setFromAxisAngle(_x.set(1, 0, 0), 0.28 * l + 0.85 * Math.min(0, l + 0.42)); }
+    this.root.updateMatrixWorld(true); this.rig.cloth.seat = s.y + this.seat;
+    this.rig.cloth.update(dt, s.y, sit);
 
-    // ---- the list, and the sleeve
+    // ---- the list
     const bk = this.rig.book, U = bk.userData;
     bk.visible = out > 0.02;
     if (bk.visible) {
@@ -412,7 +350,17 @@ export class VarekAnim {
     /* the leaf he has torn out, in the fingers of his right hand until he lays it down */
     const lf = this.rig.book.userData.loose; lf.visible = this.loose > 0.02 && this.root.visible;
     if (lf.visible) { this.hand(1, _a); this.root.worldToLocal(_a); lf.position.set(_a.x - 0.06, _a.y + 0.012, _a.z - 0.05); lf.quaternion.copy(Q_TABLE); lf.scale.setScalar(this.loose); }
-    const bw = this.rig.bare; bw.visible = bare > 0.03; if (bw.visible) bw.scale.set(1, bare, 1);
+  }
+  /* every finger by itself: hung half closed, the last two more than the first; opened by `wide`; closed on the list. They
+     are never quite still */
+  fingers(dt, wide, out) {
+    const m = this.F ||= ['R', 'L'].map((S) => { const g = (n) => this.rig.mesh.skeleton.getBoneByName(n + S); return { S, f: [0, 1, 2, 3].map((i) => ['a', 'b', 'c'].map((k) => g('f' + i + k))), t: ['ta', 'tb', 'tc'].map(g), c: [0.3, 0.3, 0.3, 0.3], w: 0 }; });
+    for (const H of m) {
+      const sg = H.S === 'R' ? -1 : 1, hold = H.S === 'R' ? out * 0.5 : out * 0.9, open = H.S === 'R' ? wide : 0; H.w = damp(H.w, open, 4, dt);
+      H.f.forEach((B, i) => { const live = 0.05 * Math.sin(this.t * (0.7 + 0.13 * i) + i * 1.9 + (sg > 0 ? 2 : 0)), want = lerp(lerp(0.2 + 0.1 * i + live, 0.05 + 0.05 * i + live * 0.6, H.w), 0.32 + 0.04 * i, hold), c = (H.c[i] = damp(H.c[i], want, 6, dt)), fan = (0.05 + 0.07 * H.w) * (i - 1.4);
+        B[0].quaternion.setFromEuler(_E.set(fan, 0, sg * c * 0.85, 'ZXY')); B[1].quaternion.setFromEuler(_E.set(0, 0, sg * (c * 1.25 + 0.06), 'XYZ')); B[2].quaternion.setFromEuler(_E.set(0, 0, sg * (c * 0.7 + 0.04), 'XYZ')); });
+      H.t[0].quaternion.setFromEuler(_E.set(-0.28 + 0.3 * H.w - 0.2 * hold, 0, sg * (0.12 + 0.2 * hold), 'XYZ')); H.t[1].quaternion.setFromEuler(_E.set(-0.18, 0, 0, 'XYZ')); H.t[2].quaternion.setFromEuler(_E.set(-0.22 - 0.1 * hold, 0, 0, 'XYZ'));
+    }
   }
 }
 
@@ -428,16 +376,16 @@ const _eye = new THREE.Vector3();
 const IDLE = ['regard', 'read', 'palm', 'touch', 'regard', 'read'];
 export class Varek extends Actor {
   constructor(row) {
-    super({ id: 'varek', team: 'folk', name: 'Varek', x: row.x, z: row.z, y: row.y, yaw: row.yaw || 0, zone: row.zone || 'vale', hp: 999, scale: row.plain ? SCALE : ART.scale, height: row.plain ? 1.64 : 2.3 });
+    super({ id: 'varek', team: 'folk', name: 'Varek', x: row.x, z: row.z, y: row.y, yaw: row.yaw || 0, zone: row.zone || 'vale', hp: 999, scale: SCALE, height: 2.3 });
     this.row = row; this.home = { x: row.x, z: row.z, yaw: row.yaw || 0 }; this.goal = null; this.turning = false;
-    this.rig = buildVarek({ pose: row.pose, seat: row.seat, table: row.table, plain: row.plain }); this.anim = this.rig.anim;
+    this.rig = buildVarek({ pose: row.pose, seat: row.seat, table: row.table}); this.anim = this.rig.anim;
     this.idleT = 5; this.idleN = 0; this.readT = 0; this.rig.root.visible = false; G.scene.add(this.rig.root);
   }
   /* sends him on foot to (x, z); he stops there */
   walkTo(x, z) { this.goal = { x, z }; }
   update(dt) {
     const p = G.player, d = this.dist(p), near = this.zone === G.zone && d < 130, a = this.anim, seated = a.pose === 'sit';
-    this.rig.root.visible = near; if (!near) { if (a.rags) a.rags.mesh.visible = false; return; }
+    this.rig.root.visible = near; if (!near) return;
     let look = null, sp = 0;
     if (this.goal && !seated) {
       const dx = this.goal.x - this.pos.x, dz = this.goal.z - this.pos.z, l = Math.hypot(dx, dz);
@@ -459,7 +407,7 @@ export class Varek extends Actor {
     const s = this.st; s.x = this.pos.x; s.y = this.pos.y; s.z = this.pos.z; s.yaw = this.yaw; s.vx = this.vel.x; s.vz = this.vel.z; s.look = look;
     a.update(dt, s);
   }
-  dispose() { const r = this.rig, rg = this.anim.rags; if (rg) { rg.mesh.parent?.remove(rg.mesh); rg.mesh.geometry.dispose(); } r.root.parent?.remove(r.root); for (const m of [r.mesh, r.own, r.bare]) { m.geometry.dispose(); m.material.dispose(); } for (const m of r.book.children) m.geometry.dispose(); }
+  dispose() { const r = this.rig; r.root.parent?.remove(r.root); for (const m of [r.mesh, r.own]) m.material.dispose(); for (const m of r.book.children) m.geometry.dispose(); }   /* (what he is cut from is kept, for the next time) */
 }
 /* he is where a set flag says he is, and nowhere otherwise; kept in G.varek, and asked again whenever the world's enemies
    are made (a new game, a jump-in, a rest), as the one beside you is (actors/ally.js) */
