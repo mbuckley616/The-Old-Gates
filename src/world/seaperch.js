@@ -56,6 +56,13 @@ export const climbs = [1, -1].map((e) => { const z = P.masts[1][0], T = P.tops[1
 /* and up her side from the rock: battens, east and west */
 export const BATTENS = -1.4; export const boards = [1, -1].map((e) => [[e * 4.5, TOP - Y0, BATTENS], [e * 4.2, 0.35, BATTENS], [e * 4.15, 1.75, BATTENS], [e * (half(BATTENS) - 0.7), P.waist, BATTENS]]);
 
+/* and what the hands and feet have hold of on the way, as it is drawn (`rig` and `hull`, below; for `wayOf`, actors/climb.js; Session 3905): in the world, not the ship's own */
+export const ratlines = (e) => {
+  const z = P.masts[1][0], T = P.tops[1], up = (q) => q.map(([x, y, w]) => [x, y + Y0, w]), foot = up([[e * (half(z - 0.3) + 0.12), railY(z - 0.3), z - 0.3]])[0], n = Math.round((T - 3) / 0.42), c = Math.round((P.nest - T) / 0.42);
+  return [{ p: [foot, ...up([[e * 0.77, T - 0.1, z - 0.3]])], out: [e, 0], y0: foot[1], step: (T - 0.1 + Y0 - foot[1]) / n, edge: [e * 1.2, T + Y0, z] }, { p: up([[e * 1.17, T, z], [e * 0.52, P.nest, z]]), out: [e, 0], y0: T + Y0, step: (P.nest - T) / c, edge: [e * 0.56, P.nest + Y0, z] }];
+};
+export const battens = (e) => ({ p: Array.from({ length: 9 }, (_, i) => { const y = -0.95 + i * 0.42, p = side(BATTENS, y, e); return [p[0] + e * 0.12, y + 0.03 + Y0, BATTENS]; }), out: [e, 0], y0: -0.92 + Y0, step: 0.42, edge: [e * half(BATTENS), railY(BATTENS) + Y0, BATTENS] });
+
 function hull(M) {
   const S = []; for (let z = -L; z <= L + 1e-6; z += 0.7) S.push(z); S.push(P.zq - 0.002, P.zq + 0.002, P.zf - 0.002, P.zf + 0.002); S.sort((a, b) => a - b);
   const rows = [0, 0.16, 0.32, 0.46, 0.56, 0.66, 0.76, 0.88, 1], sheer = (z) => 3.18 + (z < 0 ? 0.7 * Math.pow(-z / L, 4) : 0.12 * Math.pow(z / L, 2));

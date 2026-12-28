@@ -7,6 +7,7 @@
 import { G, say } from '../game/ctx.js';
 import { KIT } from '../core/audio.js';
 import { Input } from '../core/input.js';
+import { wayOf } from '../actors/climb.js';
 import { perchSounds } from '../core/perchsounds.js';
 import { addSpot } from '../game/play.js';
 import { Zones } from './collide.js';
@@ -18,7 +19,7 @@ import { perch } from '../render/perched.js';
 import { U, lambert } from '../render/shared.js';
 import { Mesher, SURF, kitMaterial } from './kit.js';
 import { lantern, spar } from './fogship-kit.js';
-import { FLAP, LEDGE, boards, climbs, fish, perchSurf, radius } from './seaperch.js';
+import { FLAP, LEDGE, battens, boards, climbs, fish, perchSurf, radius, ratlines } from './seaperch.js';
 import { INK, P, SPOTS, TOP, Y0, deckY, half, out } from './seaperch-plan.js';
 import { CABIN, HAMMOCKS, POOL, cloth } from './seaperch-below.js';
 import { clamp, lerp, rng } from '../core/util.js';
@@ -114,7 +115,12 @@ export const Perch = {
   /* ---- up her ropes and her side */
   take(w, i) { const p = G.player; this.on = { w, i, to: i, held: true }; p.act = null; p.block = false; p.leaping = p.gliding = false; p.charge = -1; this.pull(1); },
   pull(by) {
-    const c = this.on, p = G.player, n = c.i + by; if (n < 0 || n >= c.w.p.length) return this.off(); const [x, y, z] = c.w.p[n]; c.to = n; c.by = by; p.mode = 'mantle'; p.u = 0; p.vel.set(0, 0, 0); p.yaw = c.w.e * Math.PI / 2; p.man = { x0: p.pos.x, y0: p.pos.y, z0: p.pos.z, x, y, z, secs: PULL }; c.hang = false; say('fog_rope', p.pos, 0.35);
+    const c = this.on, p = G.player, n = c.i + by; if (n < 0 || n >= c.w.p.length) return this.off(); const [x, y, z] = c.w.p[n]; c.to = n; c.by = by; p.mode = 'mantle'; p.u = 0; p.vel.set(0, 0, 0); p.yaw = c.w.e * Math.PI / 2; p.man = { x0: p.pos.x, y0: p.pos.y, z0: p.pos.z, x, y, z, secs: PULL, ...this.holds(c.w, Math.min(c.i, n), by > 0 && (n === c.w.rest || n === c.w.p.length - 1 || (n === 1 && c.w.rest < 99))) }; c.hang = false; say('fog_rope', p.pos, 0.35);
+  },
+  /* what the hands and feet are on between place i of a way and the next (actors/climb.js; Session 3905): `over`, the pull that ends on something to stand on */
+  holds(w, i, over) {
+    const H = w.on || (w.on = w.rest < 99 ? ratlines(w.e).map((o) => wayOf(o)) : [wayOf(battens(w.e))]), rail = (o) => (over || w.rest === 99 && i === 2 ? { rise: Math.max(0, o.edge[1] - w.p[i + 1][1]) } : null);
+    if (w.rest === 99) return { way: H[0], on: !over, ...rail(H[0]) }; return i === 0 ? { lip: H[0].p[0], on: false } : { way: H[i < w.rest ? 0 : 1], on: !over };
   },
   off() { const p = G.player; this.on = null; if (p.mode === 'mantle') { p.mode = 'move'; p.u = 0; } p.grounded = true; p.airT = 0; p.vel.set(0, 0, 0); },
   climb() {
@@ -122,8 +128,8 @@ export const Perch = {
     if (!c.hang) { if (p.mode === 'mantle') return; c.i = c.to; const end = c.w.p.length - 1; c.done = c.i === 0 || c.i === end || c.i === c.w.rest; c.hang = true; }
     /* held where the last pull ended: the hands on the rung over it */
     const [x, y, z] = c.w.p[c.i]; if (Input.pressed('jump')) { this.on = null; p.mode = 'move'; p.u = 0; p.grounded = false; p.vel.set(c.w.e * 2.6, 5, 0); return; }
-    Input.move(mv); /* at a place to stand, he is let go of once the way that brought him there is */ if (c.done) { if (mv[1] * c.by > 0.35) { p.mode = 'mantle'; p.man = { x0: x, y0: y, z0: z, x, y, z, secs: 1e5 }; p.u = 0; p.pos.set(x, y, z); return; } return this.off(); }
-    if (mv[1] > 0.35) return this.pull(1); if (mv[1] < -0.35) return this.pull(-1); const up = c.w.p[c.i + 1]; p.mode = 'mantle'; p.u = 0; p.pos.set(x, y, z); p.man = { x0: x, y0: y, z0: z, x: up[0], y: up[1], z: up[2], secs: 1e5 };
+    Input.move(mv); /* at a place to stand, he is let go of once the way that brought him there is */ if (c.done) { if (mv[1] * c.by > 0.35) { p.mode = 'mantle'; p.man = { x0: x, y0: y, z0: z, x, y, z, secs: 1e5, ...this.holds(c.w, Math.min(c.i, c.w.p.length - 2), false) }; p.u = 0; p.pos.set(x, y, z); return; } return this.off(); }
+    if (mv[1] > 0.35) return this.pull(1); if (mv[1] < -0.35) return this.pull(-1); const up = c.w.p[c.i + 1]; p.mode = 'mantle'; p.u = 0; p.pos.set(x, y, z); p.man = { x0: x, y0: y, z0: z, x: up[0], y: up[1], z: up[2], secs: 1e5, ...this.holds(c.w, c.i, false) };
   },
 
   update(dt) {
