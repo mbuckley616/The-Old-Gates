@@ -317,6 +317,7 @@ const fresh = (make = {}) => {
       /* the place you asked the way to, until you come to it: { town, place } (world/ways.js), or null (game/askway.js; Session 3787) */
       asked: null,
       lockKnown: 0,   /* (`knowLock`, below; Session 3857) */
+      fought: {},   /* the kinds you have fought, which the loading page's lines wait for (`meet`, below; ui/loading.js; Session 3961) */
       /* the horse you own, by its key in `HORSES` (game/horses.js; Session 3578), or null: yours for good. Where it stands is the world's (`horse`, below) */
       horse: null,
       /* poison in the blood: the seconds of it left (Session 3449; `poison`, `cure`, below). The character's */
@@ -370,6 +371,7 @@ export function poison(secs) { const was = S.c.poison || 0, v = Math.min(VENOM.m
 export function wane(dt) { const was = S.c.poison || 0; if (was <= 0) return; S.c.poison = Math.max(0, was - dt); if (S.c.poison <= 0) G.emit('cured'); }
 export function cure() { if (!(S.c.poison > 0)) return false; S.c.poison = 0; G.emit('cured'); return true; }
 /* a region you have set foot in: its map is in your book from then on (ui/panels.js, the map; Session 3492) */
+export function meet(k) { const f = S.c.fought || (S.c.fought = {}); if (f[k]) return false; f[k] = true; return true; }
 export function setFoot(id) { const b = S.c.been || (S.c.been = ['vale']); if (!id || b.includes(id)) return false; b.push(id); return true; }
 /* a place out at sea drawn on the chart (1), or named on it too (2), and where it lay then (ui/seachart-ink.js; Session 3858) */
 /* what a place has had of a thing it wants, and since which day (game/wares.js; Session 3937) */
