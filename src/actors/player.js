@@ -15,7 +15,7 @@ import { MOVES, HANDS, BREATH, HELD, AIR } from '../game/moves.js';
 import { seen, Hold, Aim, aimPoint } from './sightline.js';   /* what can be seen, and what the view is on (Session 3896) */
 import { Zones } from '../world/collide.js';
 import { waterAt } from '../world/land.js';
-import { U } from '../render/shared.js';   /* `uNear`, a body close against the lens (Session 3665) */
+import { U, yours } from '../render/shared.js';   /* `uNear` and `uYou`, a body close against the lens (Sessions 3665, 3923) */
 import { liftAt, liftHold } from '../game/lifts.js';
 import { TALL } from '../world/layout.js';
 import { clamp, damp, dampAngle, angDelta, lerp, smooth, TAU, rng } from '../core/util.js';
@@ -30,8 +30,16 @@ const LOW = 1.4;
    of your own head was the whole picture (the critic, 14 Dec 2026); from Session 3235 until this one the body was then not
    drawn at all, and one hopped up the round tower's stair without seeing oneself (his note, 26 Dec). Aiming it is `aim`
    less: the body stands to one side then, and that view at its nearest has an arm of 1.21 m, so no view that is chosen
-   changes the body. Its shadow falls as ever. First guesses, all */
+   changes the body. Its shadow falls as ever. First guesses, all.
+   That is still the rule for anybody else who is near the lens. For you it was not enough (Session 3923; the critic, 28 Dec 2026): the reach shrank with the
+   arm, and at a metre of arm stopped short of your own back, which was then drawn whole across the picture; and the arm is not where the eye is once a wall
+   at its side, a floor or water has moved it. So yours goes by how far the eye really is from the line from your feet to your head */
 const CLOSE = { arm: [1.6, 1.0], far: 1.3, aim: 0.4 };
+/* of you: whole from `off[0]` metres and let through in full at `off[1]` (seven dots in ten), and by `more` again from `near[0]` to `near[1]`, where you are most of the picture (eight in ten);
+   aimed, you stand aside and it is `aim` less; as far from the lens as you are and `past` more (the last fifth of it is the edge, which is to lie beyond your hands, or they are
+   drawn plainly through your back), never less than `least`. It opens
+   at the rate `rate[0]` and closes at `rate[1]`, so an eye that comes and goes by a post does not make you blink. First guesses */
+const YOU = { off: [1.9, 1.4], aim: 0.55, near: [1.0, 0.5], more: 0.14, past: 0.8, least: 1.6, rate: [16, 5] };
 /* the camera keeps `gap` metres clear to each side of itself (the near plane's corner is 0.35 m from the lens), and comes
    to its place aside at `rate` (Session 3408) */
 const SHY = { gap: 0.4, rate: 14 };
@@ -727,7 +735,7 @@ export class Cam {
     if (bv && bv.pos) { const far = Math.hypot(bv.pos.x - p.pos.x, bv.pos.z - p.pos.z); if (far > 0.5) this.yaw = dampAngle(this.yaw, yawTo(p.pos.x, p.pos.z, bv.pos.x, bv.pos.z), 2.2, dt); this.pitch = damp(this.pitch, clamp(0.34 - (p.down.by.pos.y - p.pos.y) * 0.1, -0.2, 0.36), 2.2, dt); }
     this.pitch = clamp(this.pitch, Zones[G.zone]?.lookUp ? Zones[G.zone].lookUp(G.player.pos) : -1.0, 1.3);   /* (`lookUp`: a place whose light is straight overhead; Session 3619) */
     const hy = 1.5 * p.scale + (t ? 0.12 : 0) - (p.sneak ? CROUCH.cam : 0) + (rd ? rd.lift : 0) - (p.mode === 'dive' ? 0.3 : 0);
-    if (!this.init) { this.piv.set(p.pos.x, p.pos.y + hy, p.pos.z); this.init = true; this.arm = this.want; this.out = null; this.shy = 0; }
+    if (!this.init) { this.piv.set(p.pos.x, p.pos.y + hy, p.pos.z); this.init = true; this.arm = this.want; this.out = null; this.shy = 0; this.jumped = true; }
     this.piv.x = damp(this.piv.x, p.pos.x, 22, dt); this.piv.z = damp(this.piv.z, p.pos.z, 22, dt); this.piv.y = damp(this.piv.y, p.pos.y + hy, p.grounded ? 10 : 16, dt);
     const cp = Math.cos(this.pitch), dx = Math.sin(this.yaw) * cp, dy = Math.sin(this.pitch), dz = Math.cos(this.yaw) * cp;
     this.aimK = damp(this.aimK || 0, p.aiming ? 1 : 0, 7, dt);
@@ -782,6 +790,7 @@ export class Cam {
       /* a view let go over some seconds (`release(secs)`) comes back to its place behind you, and is not cut to it */
       if (this.out) { const o = this.out; o.k = Math.min(1, o.k + dt / o.secs); const e = o.k * o.k * (3 - 2 * o.k); this.pos.lerpVectors(o.pos, this.pos, e); this.at.lerpVectors(o.at, this.at, e); fov = lerp(o.fov, fov, e); this.fov = fov; if (o.k >= 1) this.out = null; }
     }
+    this.through(dt, p, rd);
     const c = this.c; c.position.copy(this.pos); c.lookAt(this.at);
     if (this.trauma > 0) {
       const k = this.trauma * this.trauma, n = (s) => Math.sin(this.t * s * 31.7 + s * 5.1) * Math.sin(this.t * s * 17.3 + s);
@@ -791,6 +800,14 @@ export class Cam {
     this.fov = damp(this.fov, fov, 5, dt);
     if (Math.abs(c.fov - this.fov) > 0.01) { c.fov = this.fov; c.updateProjectionMatrix(); }
     c.updateMatrixWorld();
+  }
+  /* how far you are let through (YOU): `off` is the eye's distance from you, `veil` how openly, 0 to 1. In the open it is one distance, and nothing else is asked */
+  through(dt, p, rd) {
+    const q = this.pos, y = clamp(q.y, p.pos.y + 0.3, p.pos.y + 1.65 * p.scale), d = this.off = Math.hypot(q.x - p.pos.x, q.y - y, q.z - p.pos.z);
+    const want = this.cut ? 0 : 1 - smooth(YOU.off[1], YOU.off[0], d + YOU.aim * this.aimK) + YOU.more * (1 - smooth(YOU.near[1], YOU.near[0], d)), fresh = this.cut || this.veil === undefined || this.jumped; this.jumped = false;
+    let k = fresh ? want : damp(this.veil, want, YOU.rate[want > this.veil ? 0 : 1], dt); if (k < 0.004 && !want) k = 0; this.veil = k;
+    U.uYou.value.set(k ? Math.max(YOU.least, d + YOU.past) : 0, k); if (this.steed && !(rd && rd.root === this.steed)) { yours(this.steed, false); this.steed = null; } if (!k) return;
+    yours(p.rig.root); if (p.cape) yours(p.cape.mesh); if (rd && rd.root) yours(this.steed = rd.root);   /* asked again each frame of it: a hand takes a thing up, and a body is made anew with what it wears */
   }
   frame(pos, at, fov, ease) { this.cut = { pos: pos.clone(), at: at.clone(), fov, ease }; this.cutK = 0; }
   /* the view given back: at once, or over `secs` from where it was being shown from (Session 3292) */

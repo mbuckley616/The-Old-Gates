@@ -23,7 +23,7 @@ const V3 = THREE.Vector3, TAU = Math.PI * 2, rnd = (a = 1) => (Math.random() * 2
    water and back; `quick` is the most that may be left of a burst once the move itself is over */
 export const FORM = { hit: 0.74, swell: 0.1, out: 0.3, home: 0.36, fall: 1.05, down: 0.13, lie: 0.42, turn: 0.1, back: 0.16, quick: 0.3, wide: 1.1 };
 
-const u = { uT: TIME, uAt: { value: new V3() }, uLit: { value: new THREE.Color(1, 1, 1) }, uSunK: { value: 1 }, uNear: U.uNear, uSunDir: U.uSunDir, uA: { value: 0 }, uIn: { value: 0 }, uDir: { value: new V3(0, 0, 1) }, uH: { value: 1.15 }, uB: { value: 0 }, uO: { value: 0 }, uR: { value: 0 }, uF: { value: 0 }, uUp: { value: 0 }, uLean: { value: new THREE.Vector2() }, uGlint: { value: -1 } };
+const u = { uT: TIME, uAt: { value: new V3() }, uLit: { value: new THREE.Color(1, 1, 1) }, uSunK: { value: 1 }, uYou: U.uYou, uSunDir: U.uSunDir, uA: { value: 0 }, uIn: { value: 0 }, uDir: { value: new V3(0, 0, 1) }, uH: { value: 1.15 }, uB: { value: 0 }, uO: { value: 0 }, uR: { value: 0 }, uF: { value: 0 }, uUp: { value: 0 }, uLean: { value: new THREE.Vector2() }, uGlint: { value: -1 } };
 const CELL = 0.19;
 const CELLS = `
 vec3 h33(vec3 p){ p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
@@ -74,11 +74,11 @@ vec4 wet(vec3 n, vec3 V, float foam, float thin){
   return vec4(c, clamp(mix(0.6, 0.42, thin) + 0.45 * f + 0.42 * foam + sp, 0.0, 0.96)); }`;
 const FRAG = `
 #include <common>
-uniform float uT, uA, uNear, uO, uGlint, uSunK, uB, uF, uSolid; uniform vec3 uLit, uSunDir; varying vec3 vQ, vW, vN; varying vec3 vC; varying float vOpen, vEye;
+uniform float uT, uA, uO, uGlint, uSunK, uB, uF, uSolid; uniform vec2 uYou; uniform vec3 uLit, uSunDir; varying vec3 vQ, vW, vN; varying vec3 vC; varying float vOpen, vEye;
 ${CELLS}
 ${NOISE}${LOOK}
 void main(){
-  if (uNear > 0.0 && vEye < uNear && fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) > mix(0.3, 1.0, smoothstep(uNear * 0.8, uNear, vEye))) discard;
+  if (uYou.x > 0.0 && vEye < uYou.x && fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) > 1.0 - 0.7 * uYou.y * (1.0 - smoothstep(uYou.x * 0.8, uYou.x, vEye))) discard;
   float torn = 0.0;
   if (vOpen > 0.02) {
     if (uSolid > 0.5) { float k = vn(vQ.xy * 26.0 + vQ.z * 19.0); if (k < vOpen * 0.42) discard; }

@@ -7,7 +7,7 @@ import { courseAt } from '../world/seaice-live.js'; import { THINGS } from '../w
 import { SHIP } from '../world/ship.js';
 import { findDay } from '../render/weather.js';
 import { HOME_START, homeRows } from './homejumps.js';   /* below in her (Session 3861) */
-import { orlaRows } from './orlajumps.js';
+import { ORLA_START, orlaRows } from './orlajumps.js';
 import { TOWN_START, townRows } from './townjumps.js'; import { RING_START, ringRows } from './ringjumps.js';
 import { SHIPS_START, shipRows } from './seashipjumps.js';
 import { ISLE_START, isleRows } from './islejumps.js';
@@ -25,6 +25,7 @@ Object.assign(START, {
   ...SHIPS_START /* the other ships that are out (Session 3862; game/seashipjumps.js) */,
   ...RING_START /* the five rings (Session 3837; game/ringjumps.js) */,
   ...TOWN_START /* the drowned town (Session 3818; game/townjumps.js) */,
+  ...ORLA_START /* Orla's rock, coming in to it (Session 3919; game/orlajumps.js) */,
   ...ISLE_START /* the island that breathes (Session 3854; game/islejumps.js) */,
   ...PERCH_START /* the ship on the rock (Session 3838; game/perchjumps.js) */,
   /* the fog that stays (Session 3817): coming to it under sail, and lying alongside the first of its ships (the middle of the numbers is the raft's) */
