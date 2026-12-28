@@ -15,17 +15,16 @@
 // ui/panels.js has the page and hands it over (`G.atlas.make`): this file comes with what any game needs (game/late-all.js), never in a start.
 import { G, say } from '../game/ctx.js';
 import { S, flag } from '../game/state.js';
-import { QUESTS, active, objective, stage } from '../game/quests.js';
+import { QUESTS, active, objective } from '../game/quests.js';
 import { written } from '../game/journal.js';
 import * as Land from '../world/land.js';
 import { REGIONS, regionOf, canRaise } from '../world/regions.js';
 import { FAR } from '../world/far.js';
-import { HOUSES, MARKS, SITES } from '../world/layout.js';
+import { HOUSES, SITES } from '../world/layout.js';
 import { LETTERED, mapOf } from '../world/mapmarks.js';
 import { fbm } from '../core/util.js';
 import { Input } from '../core/input.js';
 import { MAPN, penRegion } from './mapink.js';
-import { BOX } from './seachart-home.js';
 import { CHART } from './seachart-ink.js';
 import { TOWNS, towns, townAt, drawTown, drawable, placesIn } from './atlas-towns.js';
 
@@ -344,11 +343,7 @@ function make(el, { h, add, clear, btn, rule, isEnter }) {
   const kinds = new Map();
   const travelling = () => (G.rest && G.rest.on && G.rest.page === 'travel' && G.rest.ways ? G.rest.ways() : null);
   /* a region's rows of that list */
-  function aimsOn(id) {
-    if (G.questmarks) return G.questmarks.marksOn(id); const out = [];   /* (until Session 3977's list is here) */
-    for (const q of active()) { const st = QUESTS[q].stages[stage(q)], m = objective(q) && st && st.mark ? MARKS[st.mark] : null; if (!m) continue; const zone = m.zone || 'vale', reg = regionOf(zone), r = zone === reg ? m : roomOf(reg, zone); if (reg === id && r) out.push({ key: q, name: QUESTS[q].name, obj: objective(q), region: id, x: Array.isArray(r) ? r[0] : r.x, z: Array.isArray(r) ? r[1] : r.z, on: 'thing' }); }
-    const w = G.askway && G.askway.asked(id); if (w) out.push({ key: 'asked', name: w.name, region: id, x: w.x, z: w.z, on: 'door' }); for (const o of G.sitters ? G.sitters.marks(id) : []) out.push({ key: 'told:' + o.name, name: o.name, region: id, x: o.x, z: o.z, on: 'thing' }); return out;
-  }
+  const aimsOn = (id) => (G.questmarks ? G.questmarks.marksOn(id) : []);
   function whereabouts() {
     const p = G.player; if (!p || !p.pos) return ''; const id = here(), m = mapOf(id), room = roomNow(), abroad = m.abroad || 'in ' + nameOf(R(id)); if (atSea()) return G.seachart.where() || 'You are ' + abroad + '.';
     if (room) return 'You are ' + room[2][0].toLowerCase() + room[2].slice(1) + '.'; if (EXTRA[id] && EXTRA[id].where) return EXTRA[id].where(p);

@@ -21,6 +21,8 @@ return {
     say: 'She is off! Hold sprint and run her down. Then get on her and ride her back to Hodge.', at: facing(-902.9, -314.4, -904, -319), setup() { besideHodge('run'); }, open() { if (G.sitters && G.sitters.bolt) G.sitters.bolt(); } },
   'hodge-after': { name: 'Hodge has the post again', what: 'The hare is caught and the stone has woken. Hodge stands by it with a strap in his hand. Speak to him: he marks another stone on your map, and gives you a letter to carry.', hour: 11,
     say: 'Speak to Hodge.', at: BY_HODGE, setup() { besideHodge('woke'); } },
+  'hodge-borrow': { name: 'Borrow Hodge’s hare', what: 'Hodge’s house by day, with his errand done. Dorcas is at her grass beside the fire. Ride her anywhere in the valley, get down and walk away, and watch her go home by herself.', hour: 10.5,
+    say: 'Walk up to the hare and ride her. Get down anywhere and walk off: she goes home.', at: facing(-795.2, -312.6, -798.6, -314.8), setup() { besideHodge('done'); } },
   'hodge-camp': { name: 'Hodge’s house', what: 'Hodge’s house outside the ring fort in the evening, with the errand done: the house he has built against the old wall, the hare’s stall beside it, his fire, and the rack for the post. You can go in.', hour: 18.6,
     say: 'Go in at the door, look round, and speak to Hodge.', at: facing(-795.5, -309.4, -804, -311.8), setup() { besideHodge('done'); } },
 };

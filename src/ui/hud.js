@@ -10,7 +10,7 @@ RARITY.forEach((r, i) => { if (r.ink) { const s = document.documentElement.style
 import { tintOf } from '../game/brew.js';
 G.on('mendStopped', () => G.emit('note', 'The mending stops.'));
 import { QUESTS, active, objective, stage, Talk, SPELLS } from '../game/quests.js';
-import { MARKS } from '../world/layout.js';
+import { marks, followed } from '../game/questmarks.js';
 import { mapOf, LETTERED } from '../world/mapmarks.js';   /* what a region's map marks (Session 3492), on a line of its own */
 import { angDelta, clamp, damp } from '../core/util.js';
 import { watched } from '../actors/foes.js';
@@ -226,13 +226,14 @@ export const HUD = {
     this.cMarks.forEach((e, i) => {
       const m = marks[i]; if (!m) { set(e, 'opacity', '0'); return; }
       const x = clamp(-angDelta(cy, Math.atan2(-(m.x - p.pos.x), -(m.z - p.pos.z))) * K, -W / 2 + 12, W / 2 - 12), d = Math.hypot(m.x - p.pos.x, m.z - p.pos.z);
-      set(e, 'transform', `translateX(${x.toFixed(1)}px)`); set(e, 'opacity', d < 4 ? '0' : '1'); e.classList.toggle('main', !!m.main);
+      set(e, 'transform', `translateX(${x.toFixed(1)}px)`); set(e, 'opacity', d < (m.r || 4) /* (within an area it has nothing more to say) */ ? '0' : '1'); e.classList.toggle('main', !!m.main);
     });
+    if (G.WorldMarks) G.WorldMarks.update(dt, marks);   /* and in the world (ui/worldmarks.js) */
     if (this.placeT > 0) { this.placeT -= dt; set(this.place, 'opacity', String(clamp(Math.min(this.placeT, 4.5 - this.placeT) * 1.5, 0, 1))); } else set(this.place, 'opacity', '0');
     // ---- small map
     this.pt -= dt; if (this.pt <= 0) { this.pt = 0.1; this.drawMini(marks); }
     if (this.trackZone !== G.zone) { this.trackZone = G.zone; this.trackDirty = true; }   /* (an errand may say the next leg of its road by where one stands: game/act-one.js; Session 3822) */
-    if (this.trackDirty) { this.trackDirty = false; const a = this.quiet ? [] /* a jump-in that is about no quest (game/play.js, `startJump`) */ : active().filter((q) => objective(q)) /* (a stage may ask nothing yet) */.slice(-3).reverse(); const row = !this.quiet && G.act && G.act.row(); this.track.innerHTML = (row ? `<div class="tq"><b>${row.name}</b><span>${row.obj}</span></div>` : '') + a.map((q) => `<div class="tq"><b>${QUESTS[q].name}</b><span>${objective(q)}</span></div>`).join(''); }
+    if (this.trackDirty) { this.trackDirty = false; const a = this.quiet ? [] /* a jump-in that is about no quest (game/play.js, `startJump`) */ : active().filter((q) => objective(q)) /* (a stage may ask nothing yet) */.reverse(); { const f = S.c.follow && followed(), i = a.indexOf(f); if (i > 0) { a.splice(i, 1); a.unshift(f); } if (a.length > 3) a.length = 3; } /* (the one you follow first, then the newest; Session 3977) */ const row = !this.quiet && G.act && G.act.row(); this.track.innerHTML = (row ? `<div class="tq"><b>${row.name}</b><span>${row.obj}</span></div>` : '') + a.map((q) => `<div class="tq"><b>${QUESTS[q].name}</b><span>${objective(q)}</span></div>`).join(''); }
     // ---- banner
     if (this.bt > 0) { this.bt -= dt; if (this.bt <= 0) this.banner.classList.remove('on'); }
     else if (this.bq.length && this.bt <= -0.5 && !Talk.id && !G.panelOpen) { const [a, b] = this.bq.shift(); txt(this.bTitle, a || ''); txt(this.bSub, b || ''); this.banner.classList.toggle('minor', !a); this.banner.classList.add('on'); this.bt = a ? 3.6 : 2.8; }
@@ -276,24 +277,8 @@ export const HUD = {
     this.grab.classList.toggle('on', !G.Input.locked && !G.Input.usedPad && !G.paused && !G.testing && !p.dead);
     if (this.hintT > 0) this.hintT -= dt; this.hint.classList.toggle('on', this.hintT > 0);
   },
-  // where the compass and the map should point: each active quest's mark, the newest first
-  marks() {
-    /* the gold one is the newest quest's or nobody's: with that quest's place here and unmarked, an older one is not raised to it (Session 3761) */
-    const out = [], a = active(); let hushed = false; const lead = () => out.length === 0 && !hushed;
-    for (let i = a.length - 1; i >= 0 && out.length < 4; i--) {
-      const st = QUESTS[a[i]].stages[stage(a[i])], m = st && st.mark && MARKS[st.mark]; if (!m) continue;
-      let to = G.act && G.act.toward(st.mark, m); if (!to && to !== false && G.sitters) to = G.sitters.toward(st.mark, m); /* (theirs lie in three regions and out at sea; Session 3830) */ if (to === false) { hushed = true; continue; } if (to) { out.push({ x: to.x, z: to.z, main: lead() }); continue; }   /* across three regions and into rooms (game/act-one.js; Session 3700) */
-      const here = (m.zone || 'vale') === G.zone;
-      // from the vale, a mark inside the gate points at its door; from inside, a mark outside points at the way out
-      /* and from another region, at the way back to the vale */
-      const room = G.rooms && G.rooms[G.zone] && G.rooms[G.zone].door ? G.rooms[G.zone].stand : null, way = room ? { x: room[0], z: room[1] } /* its door */ : G.region !== 'vale' && !!G.Zones[G.zone].open /* (in a closed place without a door of its own, the Deepwood's small gate, the way out is its origin: the pass is a place of the region's, not of the room's; Session 3761) */ && Land.region().places.pass;
-      out.push(here ? { x: m.x, z: m.z, main: lead() } : G.zone === 'vale' ? { x: MARKS.gate.x, z: MARKS.gate.z - 26, main: lead() } : way ? { x: way.x, z: way.z, main: lead() } : { x: 0, z: 0, main: lead() });
-    }
-    /* and whom the act would have you see before there is a quest (`row`, game/act-one.js; Session 3762) */
-    const row = G.act && G.act.row(), m = row && MARKS[row.mark]; if (m && G.zone === 'vale') { for (const q of out) q.main = false; out.unshift({ x: m.x, z: m.z, main: true }); }
-    const way = G.askway && G.askway.askedHere(); if (way) { if (out.length > 3) out.length = 3; out.push({ x: way.x, z: way.z, main: false }); }   /* the place you asked the way to (game/askway.js; Session 3787) */
-    return out;
-  },
+  // where the compass and the map should point: game/questmarks.js, which everything that marks a place reads (Session 3977)
+  marks,
   drawMini(marks) {
     const g = this.mctx, n = 168, r = n / 2, p = G.player, R = G.rooms && G.rooms[G.zone], span = R && R.plan ? 44 : G.zone === 'sea' && G.seachart ? 2400 : 150, sea = span === 2400;   /* at sea the chart, by its own rule and at its own scale (ui/seachart-ink.js; Session 3858) */
     const open = !!G.Zones[G.zone].open; this.miniBox.classList.toggle('inside', !open);

@@ -25,7 +25,7 @@ export const QUESTS = {
     100: {} } },
   merchant_knows: { name: 'The Merchant Knows', story: true, stages: {
     10: { obj: 'Bring Edna’s account to Corwin, by the east fields', mark: 'corwin', log: 'Edna has written it all down at last: four pages and the rubbing. It goes to Corwin, the merchant at the east edge. He is not what he sells himself as, she says.' },
-    20: { obj: 'Take the north road to Ironhaven', log: 'Corwin gave me a name to carry — Aldred — and a man to carry it to: Thurstan, who keeps the Royal Herald’s rolls in Ironhaven. Don’t say it loudly, he said, and don’t say it in there. The road north is long.' } } },
+    20: { obj: 'Take the north road to Ironhaven', mark: 'north_road', log: 'Corwin gave me a name to carry — Aldred — and a man to carry it to: Thurstan, who keeps the Royal Herald’s rolls in Ironhaven. Don’t say it loudly, he said, and don’t say it in there. The road north is long.' } } },
   grey_wheat: { name: 'Grey Wheat', stages: {
     10: { obj: 'Kill the old wolf of the Greywood', mark: 'den', log: 'Tom has lost four ewes this month to wolves out of the Greywood, east of the river. There is an old one that leads them. He also says the wheat by the crypt is coming up grey, and that nobody wants to hear it.' },
     20: { obj: 'Return to Tom', mark: 'tom', log: 'The old wolf is dead. It was thinner than it should have been. The whole pack was.' },
@@ -35,7 +35,7 @@ export const QUESTS = {
     20: { obj: 'Bring the strongbox to Corwin', mark: 'corwin', log: 'I have Corwin’s box. It is heavy, and it does not rattle like coin.' },
     100: {} } },
   moonwort: { name: 'What It Is For', stages: {
-    10: { obj: 'Gather six moonwort for Mira', log: 'Mira wants six moonwort. It grows where the grass is long and the ground stays wet — the river meadows.' },
+    10: { obj: 'Gather six moonwort for Mira', mark: 'meadows', log: 'Mira wants six moonwort. It grows where the grass is long and the ground stays wet — the river meadows.' },
     20: { obj: 'Bring the moonwort to Mira', mark: 'mira' },
     100: { log: 'Mira showed me the steeping of it, and cut my flask a fourth measure.' } } },
 };
