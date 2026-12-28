@@ -46,7 +46,7 @@ export function delist(b, D) {
   f.release(); if (G.player && G.player.target === f) G.player.target = null; if (D.group && b.rig.root.parent !== D.group) D.group.add(b.rig.root); b.rig.mesh.material.userData.flash.value = 0;
 }
 /* as it was before anybody came */
-export function fresh(b, D) { delist(b, D); b.st = 'wait'; b.sT = 0; b.rest = 0; b.deep = 0; b.tip = b.rear = b.grab = 0; b.vx = b.vy = b.vz = 0; b.hp = 0; b.dead = b.over = b.fled = false; }
+export function fresh(b, D) { delist(b, D); b.st = 'wait'; b.sT = 0; b.rest = 0; b.deep = 0; b.tip = b.rear = b.grab = 0; b.vx = b.vy = b.vz = 0; b.hp = b.fall = 0; b.dead = b.over = b.fled = false; }
 
 export class Shoal {
   constructor(D) { this.D = D; this.next = 0; this.busy = 0; this.holder = null; }
@@ -68,7 +68,7 @@ export class Shoal {
     b.sT += b.st === 'hurt' || b.st === 'away' ? -dt : dt; b.rest = Math.max(0, b.rest - dt);
     if (b.dead) {
       /* down, on its back, slower and slower */
-      b.up = 1; b.fall = (b.fall || 0) + dt; b.x += b.vx * dt; b.z += b.vz * dt; b.vx *= Math.exp(-1.6 * dt); b.vz *= Math.exp(-1.6 * dt); const y = b.y - Math.min(0.85, b.fall * 0.5) * dt, g = Zones.sea.groundAt(b.x, b.z, b.y + 0.4); b.deep = Math.max(b.deep, b.base - Math.max(g + 0.15, y)); b.tip = damp(b.tip, -1.25, 0.9, dt); b.rear = damp(b.rear, 0, 2, dt); b.grab = damp(b.grab, 0.35, 1, dt);
+      b.up = 1; b.fall += dt; b.x += b.vx * dt; b.z += b.vz * dt; b.vx *= Math.exp(-1.6 * dt); b.vz *= Math.exp(-1.6 * dt); const y = b.y - Math.min(0.85, b.fall * 0.5) * dt, g = Zones.sea.groundAt(b.x, b.z, b.y + 0.4); b.deep = Math.max(b.deep, b.base - Math.max(g + 0.15, y)); b.tip = damp(b.tip, -1.25, 0.9, dt); b.rear = damp(b.rear, 0, 2, dt); b.grab = damp(b.grab, 0.35, 1, dt);
       if (Math.random() < dt * 5 && b.fall < 4) Under.built && Under.bubble(b.x, b.y + 1.4, b.z, 0.01 + Math.random() * 0.03); if (b.fall > F.fade) { b.over = true; b.up = 0; b.rig.root.visible = false; } this.put(b); return true;
     }
     const cx = p.pos.x, cz = p.pos.z, cy = under ? p.pos.y + 0.95 : (p.waterY || 0) - 0.2, my = b.y + 1.15, dx = cx - b.x, dy = cy - my, dz = cz - b.z, flat = Math.hypot(dx, dz), d = Math.hypot(dx, dy, dz), on = o.on && !p.dead && !p.rapt && Math.hypot(cx - b.home[0], cz - b.home[1]) < o.near && (!under || p.pos.y > -F.deep - 2.5);

@@ -770,7 +770,7 @@ export class HumanAnim {
   // guard, low and level when carried. The string follows the drawing hand until the arrow leaves it. Called at the end
   // of update, while _qr is still the body's turn.
   _bow(dt, s) {
-    const it = this.item, u = it.userData, A = s.action, shot = !!(A && A.def && A.def.shot), a = s.aim || 0;
+    const it = this.item, u = it.userData, wet = s.strike && s.strike.def && s.strike.def.shot ? s.strike : null /* drawn under water (Session 3920) */, A = wet || s.action, shot = !!(A && A.def && A.def.shot), a = wet ? Math.asin(wet.dir.y) : s.aim || 0;
     /* in the body's space: _z is the bow's back, toward the archer, and _y the way its stave runs */
     if (shot) { _z.set(0, -Math.sin(a), Math.cos(a)); _y.set(0.2, 1, 0); } else if (s.block) { _z.set(0.1, -0.3, 1); _y.set(1, 0.45, 0); } else { _z.set(0.55, 0.8, 0.1); _y.set(0, 0.28, -1); }
     _z.normalize(); _x.crossVectors(_y, _z).normalize(); _y.crossVectors(_z, _x); _q.setFromRotationMatrix(_m.makeBasis(_x, _y, _z));

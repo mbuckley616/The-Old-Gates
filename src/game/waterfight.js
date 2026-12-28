@@ -97,7 +97,7 @@ export const WaterFight = {
   word(p) { const sp = p.spell; if (!sp) return false; if (p.mp < sp.cost) { say('deny'); G.emit('note', 'Not enough magicka.'); return false; } p.mp -= sp.cost; p.mpT = G.t; this.start(p, 'word', true, { def: { dur: MOVES.cast.dur || 0.8, fire: MOVES.cast.fire || 0.3 } }); say('spell_cast', p.pos); return true; },
 
   /* ---- where it goes */
-  chest(p, below, out) { return out.set(p.pos.x, p.pos.y + (below ? DIVE.mid + 0.12 : 1.22), p.pos.z); },
+  chest(p, below, out) { return out.set(p.pos.x, p.pos.y + (below ? DIVE.mid + 0.12 : 1.36), p.pos.z); },
   reach(p) { const it = p.anim.item, len = !it ? 0 : p.shoots && !p.magic ? 0.4 : it.userData.len || 0.8; return WATER.reach + Math.min(len, 1.7); },
   look(p, below, out) { if (!below) { const t = clamp(-G.cam.pitch, WATER.down, WATER.up), c = Math.cos(t); return out.set(p.fx * c, Math.sin(t), p.fz * c); } const cp = -G.cam.pitch, c = Math.cos(cp); return out.set(-Math.sin(G.cam.yaw) * c, Math.sin(cp), -Math.cos(G.cam.yaw) * c); },
   /* what it is meant for: the one locked, or the nearest to the line you look along that it could come at */
@@ -109,7 +109,7 @@ export const WaterFight = {
   /* the line of it, brought round to the mark until the point goes out. `k`: how much of the way */
   point(p, a, k) {
     const m = a.aim && !a.aim.dead && !a.aim.gone && a.aim.zone === p.zone ? a.aim : null; this.chest(p, a.below, _a);
-    if (m) { m.centre(_b).sub(_a); if (a.below || Math.abs(_b.y) > 0.01) _b.normalize(); } else this.look(p, a.below, _b);
+    if (m) { m.centre(_b); if (!a.below) _b.y = clamp(_a.y, m.pos.y + 0.2, m.pos.y + m.height - 0.18); /* (on the water, at what of it is out of the water) */ _b.sub(_a).normalize(); } else this.look(p, a.below, _b);
     if (!a.below) { const h = Math.hypot(_b.x, _b.z) || 1, t = clamp(Math.atan2(_b.y, h), WATER.down, WATER.up), c = Math.cos(t); _b.set(_b.x / h * c, Math.sin(t), _b.z / h * c); }
     this.dir.lerp(_b, k).normalize(); if (!(this.dir.lengthSq() > 0.5)) this.dir.copy(_b);
   },
@@ -183,7 +183,7 @@ export const WaterFight = {
     const m = this.arrow; this.arrow = null; if (!m) return; const D = this.dir; p.anim.hand(-1, _a); m.position.copy(_a); m.visible = true; m.quaternion.setFromUnitVectors(_c.set(0, 0, -1), D); G.scene.add(m);
     loosed.push({ m, v: D.clone().multiplyScalar(2.6), t: 0, r: rnd(1) }); bubbles(_a, 14, 0.1, D.x, D.y, D.z); say('string_under', p.pos, 0.8);
   },
-  fist(p) { const m = this.arrow = heldItem('arrow'); m.position.set(0, -0.09, -0.12); m.rotation.set(-1.45, 0, 0); p.rig.bones.handR.add(m); },
+  fist(p) { const m = this.arrow = heldItem('arrow'); m.position.set(0, -0.09, -0.26); p.rig.bones.handR.add(m); },
   drift(dt) {
     for (let i = loosed.length - 1; i >= 0; i--) { const s = loosed[i]; s.t += dt; const k = Math.exp(-3.6 * dt); s.v.x *= k; s.v.z *= k; s.v.y = damp(s.v.y, 0.45, 2.2, dt); s.m.position.addScaledVector(s.v, dt); s.m.rotateX(dt * 0.9 * sat(s.t)); s.m.rotateY(dt * s.r * sat(s.t)); if (s.t > 5 || s.m.position.y > topAt(s.m.position)) { s.m.parent?.remove(s.m); loosed.splice(i, 1); } }
   },
