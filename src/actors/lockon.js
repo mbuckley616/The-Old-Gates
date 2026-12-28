@@ -79,7 +79,7 @@ export const Lock = {
   /* what is locked has died: whoever is in the fight and nearest, before the view or close by, and in sight. Nobody who has not seen you from far off */
   after(p) {
     const cy = G.cam.yaw, fx = -Math.sin(cy), fz = -Math.cos(cy), can = [];
-    for (const f of G.foes) { if (!may(p, f)) continue; const d = p.dist(f), dot = d > 0.01 ? ((f.pos.x - p.pos.x) * fx + (f.pos.z - p.pos.z) * fz) / Math.hypot(f.pos.x - p.pos.x, f.pos.z - p.pos.z) : 1; if (d > (met(f) ? 26 : LOCK.unmet) || dot < (d < LOCK.near && met(f) ? -0.5 : 0.2)) continue; can.push([d * (1.6 - dot) + (met(f) ? 0 : 100), f]); }
+    for (const f of G.foes) { if (!may(p, f)) continue; const d = p.dist(f), dot = d > 0.01 ? ((f.pos.x - p.pos.x) * fx + (f.pos.z - p.pos.z) * fz) / Math.hypot(f.pos.x - p.pos.x, f.pos.z - p.pos.z) : 1; if (d > (met(f) ? p.lockReach(f) : LOCK.unmet) || dot < (d < LOCK.near && met(f) ? -0.5 : 0.2)) continue; can.push([d * (1.6 - dot) + (met(f) ? 0 : 100), f]); }
     can.sort((a, b) => a[0] - b[0]); for (const [, f] of can) if (seen(p, f)) { this.moveT = 0; return f; } return null;
   },
   /* once a frame, by the clock on the wall: a blow's stop does not slow a hand */

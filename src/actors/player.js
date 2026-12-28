@@ -226,11 +226,14 @@ export class Player extends Actor {
     else if (hard > FALL_FREE && !this.dead) { this.hp -= (hard - FALL_FREE) * FALL_HURT * (spendWard('fall') ? WARD.fall : 1) /* (a warm Featherfall Cape; Session 3640) */; G.cam.shake(0.5); if (this.hp <= 0) this.onDie(this, 0, 0); }
   }
 
+  /* how far off an enemy may be locked. One who shoots stands further off than one who strikes (and a drawn shot goes only where it is locked or where the hand points it), and what
+     flies off down a hall and comes back (`farLock`: the Sky Leviathan) could not be locked again until it was nearly on you (Session 3884). A blade's is as it was */
+  lockReach(o) { return !this.hand || !MOVES[this.hand.quick] || !MOVES[this.hand.quick].shot ? 26 : o.farLock ? Math.min(o.farLock, 60) : 32; }
   pickTarget() {
     const cy = G.cam.yaw, fx = -Math.sin(cy), fz = -Math.cos(cy); let best = null, bs = 1e9;
     for (const o of G.foes) {
       if (o.dead || o.zone !== this.zone) continue;
-      const dx = o.pos.x - this.pos.x, dz = o.pos.z - this.pos.z, d = Math.hypot(dx, dz); if (d > 26 || d < 0.01) continue;
+      const dx = o.pos.x - this.pos.x, dz = o.pos.z - this.pos.z, d = Math.hypot(dx, dz); if (d > this.lockReach(o) || d < 0.01) continue;
       const dot = (dx * fx + dz * fz) / d; if (dot < 0.2) continue;
       const s = d * (1.6 - dot); if (s < bs) { bs = s; best = o; }
     }
