@@ -52,6 +52,7 @@ import { stoneJumps } from '../world/oldstones-jumps.js';   /* the old stones (S
 import { actJumps } from './actjumps.js';   /* the first act joined, end to end (Session 3700), on a line of its own */
 import { anew } from './act-one.js';
 import { gateCastJumps } from './gatecastjumps.js';   /* what a great gate gives to cast (Session 3912), on a line of its own */
+import { aimJumps } from './aimjumps.js';   /* a staff and a wand aimed (Session 3896), on a line of its own */
 import { lockJumps } from './lockjumps.js';   /* the lock moved from one to the next (Session 3857), on a line of its own */
 import { gradeJumps } from './grades.js';   /* enemies by grade (Session 3852), on a line of its own */
 import { sitterJumps } from './sitterjumps.js';   /* the four by the old stones (Session 3830), on a line of its own */
@@ -668,6 +669,10 @@ export const JUMPS = {
   bear: { name: 'A bear at the wood’s edge', what: 'A great dark bear on the grass below the wood north of the village, twenty metres ahead and not yet looking: two metres at the hump, over three when it stands. Walk at it. It rears and roars, then charges, and the charge ends in a leap: roll as it comes down, or it bears you to the ground and bites; close in it swipes with one paw and the other, bites after a blocked swipe, and rears to slam the ground. Stand in its face and only swing, and it rears to its full height with its paws spread and a roar, then comes down on you: back away or roll aside, or you are thrown and lie winded. Below half health it roars again, quickens, and charges twice. Two of its kind walk the vale’s far woods.', hour: 16,
     say: 'Walk at the bear. Roll as its leap comes down.',
     at: facing(SITES.bear.x + 15, SITES.bear.z + 14, SITES.bear.x, SITES.bear.z), setup() { blooded(); setFlag('bear'); } },
+  /* what a staff's quick return of magicka makes of the healing word (Session 3897, the question under its Decision) */
+  'staff-heal': { name: 'A bear, a staff and the healing spell', what: 'A bear on the grass, twenty metres ahead and not yet looking. You wear heavy armour, hold a staff and know Slán, the spell that heals. Let the bear hit you, then heal with F: watch how soon the magicka is back for the next one, with no drink taken.', hour: 16,
+    say: 'Let the bear hit you, then heal with F. Do it again.',
+    at: facing(SITES.bear.x + 15, SITES.bear.z + 14, SITES.bear.x, SITES.bear.z), setup() { blooded(); setFlag('bear'); carry('iron_staff', 'crown_mail', 'kettle_hat', 'iron_gauntlets', 'iron_greaves'); S.c.skills.arcana = [40, 0]; S.c.spell = 'slan'; } },
   /* the bear in the world (world/wild.js; Session 3434): the high wood's, at rest at the second clearing of its round, sixty metres off */
   'bear-wild': { name: 'A bear in the high wood', what: 'The high wood in the far north-west of the valley, morning. Sixty metres ahead a bear is at rest in a clearing on the round it walks. It does not come for you. Walk toward it: at about thirty-five metres it stops, turns and growls; at twenty it rears and roars. Back off then and it only watches. Stay near, come inside ten metres or strike it, and it charges. Kill it and the wood is empty for two to four days. A second bear keeps the low wood in the south-west.', hour: 8.5,
     at: facing(BEARS[0].from[0], BEARS[0].from[1], BEARS[0].route[1][0], BEARS[0].route[1][1]), setup() { blooded(); } },
@@ -1306,6 +1311,7 @@ export const JUMPS = {
   ...stoneJumps({ runner, setFlag, S }),   /* the old stones, asleep, waking and ready to touch (Session 3826) */
   ...actJumps({ before, facing, arrived, seasoned, wake: WAKING, carry, hand, met, grise: GRISE_AT.road, smallGate: RUIN_AT.path }),   /* the first act joined (Session 3700): written in game/actjumps.js */
   ...gateCastJumps({ arrived, carry, hand }),   /* a gate's cast, to try (Session 3912): written in game/gatecastjumps.js */
+  ...aimJumps({ facing, arrived, carry, hand }),   /* a staff and a wand aimed (Session 3896): written in game/aimjumps.js */
   ...lockJumps({ facing, arrived, carry, hand }),   /* the lock moved (Session 3857): written in game/lockjumps.js */
   ...gradeJumps({ facing, arrived, carry, hand }),   /* enemies by grade (Session 3852): written in game/grades.js */
   ...wickJumps({ seasoned, facing }),   /* Wat, Oda and the nine horses (Session 3901): written in game/wickjumps.js */

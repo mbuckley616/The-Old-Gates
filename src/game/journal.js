@@ -60,6 +60,11 @@ export function index() {
   const key = (n) => n.replace(/^(The|Brother|Captain) /, '');
   return o.sort((a, b) => (a.kind === b.kind ? key(a.name).localeCompare(key(b.name)) : a.kind === 'person' ? -1 : 1));
 }
+/* what is written already of a region's places, for the slip beside one on its map (ui/mapslip.js; Session 3907): each found, with the hours of the finding and the last entry that names it */
+export function written(region) {
+  const rows = index(), find = finder(rows), j = S.c.journal || [];
+  return rows.filter((r) => r.kind === 'place' && r.region === region).map((r) => ({ ...r, last: j.findLast((e) => find(e.text).some((k) => k[2].id === r.id)) || null }));
+}
 /* one pattern for all of them: which name, and whose. Names are asked with no letter against them on either side */
 export function finder(rows) {
   if (!rows.length) return () => [];

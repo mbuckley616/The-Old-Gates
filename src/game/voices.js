@@ -114,6 +114,8 @@ function gather() {
   const p = G.player, zone = G.zone; rows.length = 0; people = []; here = null;
   if (zone === 'vale') { const r = roomAt(p.pos.x, p.pos.z); here = r ? r.id : null; vale(p, here); }
   else if (zone === 'deepwood') here = wood(p); else if (zone === 'ironhaven') city(p); else if (PLACE[zone]) { here = zone; room(zone); }
+  /* those met on the roads (world/roadside-person.js; Session 3900): `does` as anybody's, `turn` whether it is theirs to speak */
+  for (const f of G.wayfarers || []) if (f.zone === zone && f.does && f.rig.root.visible && Math.abs(f.pos.x - p.pos.x) < REACH && Math.abs(f.pos.z - p.pos.z) < REACH) put(f.id, f.she, f.child, f.pos.x, f.pos.y + 1.4 * f.scale, f.pos.z, f.does, { on: f.turn });
   const h = G.sky.hour, P = PLACE[here] || (here ? PLACE.house : PLACE.street);
   /* the room to let is over the inn: what is under its boards */
   if (zone === 'iron-room' && CASTS) { const n = houseful('iron-inn', h); if (n > 0.2) rows.push({ id: 'house:below', x: p.pos.x, y: p.pos.y - 4, z: p.pos.z, n, wall: 0.86, vol: 1 }); }

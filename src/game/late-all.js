@@ -7,6 +7,7 @@ import { JUMPS, isFar, runJump } from './jumps.js';
 import '../world/act-one-people.js';   /* the first act, which is what New Game begins (Session 3898) */
 import { Burned } from '../world/burned.js';   /* the village burned, where the world's flag says so (Session 3687) */
 import '../actors/lockon.js';   /* the lock moved to the next, and to a part (Session 3857) */
+import '../ui/mapslip.js';   /* the slip beside a place pointed at on a map (Session 3907) */
 import './grades.js';   /* enemies by grade, on their test links alone (Session 3852) */
 import './gatecast.js';   /* what a great gate gives to cast, on its test links alone (Session 3912) */
 import './earned.js';   /* the moves earned at places, and the stones that give them (Session 3809) */
@@ -29,6 +30,9 @@ import '../world/roadside-toll.js';   /* the man at the toll, and what he says (
 import '../world/roadside-purse.js';
 import '../world/roadside-iron.js';
 import '../world/roadside-coast.js';
+import '../world/roadside-odd.js';   /* and six met by walking (Session 3900): the game, the bells and the owl; */
+import '../world/roadside-snail.js';   /* the snail; */
+import '../world/roadside-quiet.js';   /* the bench and the names */
 import { Ride } from './ride.js';   /* riding (Session 3517) */
 import { Sail } from './sail.js';   /* a ship to steer, on its test links (Session 3698) */
 import { Schools } from './schools.js';   /* the schools' powers, on their test links alone (Session 3601) */

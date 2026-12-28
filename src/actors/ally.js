@@ -6,6 +6,7 @@
 // up and guarding, at whatever fights you. What is his own is here: whom he goes for, how he keeps at your side, how
 // he is set beside you again when you have left him behind (his word on the glide and the great jump: "we can just
 // teleport / reappear them as needed"), and what falling is for him (his 11A: down until the fight is over).
+import { seenLately } from './sightline.js';
 import { G, say } from '../game/ctx.js';
 import { Foe } from './foes.js';
 import { targetOf } from './foes.js';
@@ -60,7 +61,7 @@ export class Ally extends Foe {
       if (f.dead || f.gone || f.zone !== this.zone || f.ai !== 'fight' || f.k.prey || (f === this.shun && G.t < this.shunT)) continue;
       if (w) { const h = Math.hypot(f.pos.x - this.home.x, f.pos.z - this.home.z); if (h > WAIT.chase || (h > WAIT.guard && targetOf(f) !== this)) continue; }
       else { const h = f.dist(p); if (h > ALLY.reach) continue; if (h > 10) { const t = targetOf(f); if (t !== p && t !== this) continue; } }
-      const d = this.dist(f) - (f === this.foe ? 2.5 : 0); if (d < bd) { bd = d; best = f; }
+      const d = this.dist(f) - (f === this.foe ? 2.5 : 0); if (d < bd && (f === this.foe || seenLately(this, f) || targetOf(f) === this) /* never one behind a wall or under the ground (Session 3896) */) { bd = d; best = f; }
     }
     return this.foe = best;
   }
