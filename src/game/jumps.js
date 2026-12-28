@@ -1258,7 +1258,7 @@ export const JUMPS = {
   /* the journal and market day (Session 3594): written in game/bookjumps.js */
   ...bookJumps({ after, facing }),
   ...actJumps({ before, facing, arrived, seasoned, wake: WAKING, carry, hand, met, grise: GRISE_AT.road, smallGate: RUIN_AT.path }),   /* the first act joined (Session 3700): written in game/actjumps.js */
-  ...sitterJumps({ blooded, facing }),   /* the four by the old stones (Session 3830): written in game/sitterjumps.js */
+  ...sitterJumps({ blooded, facing, cornered: CORNERED }),   /* the four by the old stones (Session 3830): written in game/sitterjumps.js */
   ...shipJumps({ seasoned }),   /* a ship to steer (Session 3698): written in game/shipjumps.js */
   ...burnedJumps(cityward),   /* the burned village (Session 3687): written in game/burnedjumps.js */
   /* (and the chase over the roofs before `wood-map`, with them) */

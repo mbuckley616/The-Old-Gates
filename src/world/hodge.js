@@ -22,7 +22,7 @@ import { Ride } from '../game/ride.js';
 import { HareMount } from '../game/hares.js';
 import { LOOKS } from '../actors/folk.js';
 import { sitting } from '../actors/sitting.js';
-import { Fort, GATES, STONE, TENT } from './harefort.js';
+import { Fort, GATES, NODES, STONE, TENT } from './harefort.js';
 import { MARKS } from './layout.js';
 import { Zones } from './collide.js';
 import { heightAt } from './land.js';
@@ -92,7 +92,7 @@ function hares() {
   if (!on) { if (m) drop(m); return; }
   if (!m) {
     m = T.hare = new HareMount({ id: 'dorcas', zone: 'vale', x: -831.5, z: -319, yaw: 1.2, horse: 'hare' }); m.hers = true; const lying = flag('sitters') === 'lying' && !had();   /* (a link that opens at the end of the chase) */ G.scene.add(m.root);
-    const kind = had() || lying ? 'stone' : 'chase'; setFlag('harehunt', kind); if (had()) standAt(m, done() ? GRASS : BY); else if (lying) { standAt(m, { x: -902.7, z: -318.4, yaw: 0.2 }); m.act = 'flat'; }
+    const kind = had() || lying ? 'stone' : 'chase'; setFlag('harehunt', kind); if (had()) standAt(m, done() ? GRASS : BY); else if (lying) { standAt(m, { x: NODES.b0[0], z: NODES.b0[1], yaw: 0.2 }); m.act = 'flat'; }
     for (const f of G.foes) if (/^rath:/.test(f.id)) S.w.dead[f.id] = true;
   }
   if (!Ride.all.includes(m)) Ride.all.push(m);
