@@ -236,8 +236,10 @@ vec3 cobble(vec2 p){
 vec3 terrainAlbedo(vec3 P, vec3 N, vec4 mA, vec4 mB, Face F, Iron R){
   /* the ground close to the eye: its finest read is a metre across, so the first few metres in front of the camera were
      one soft smear and a step further on sharp (the critic, 27 Dec 2026: Hearthwick, the camp). Where a pixel is small
-     enough, a grain on all of it and the stones of the paving; gone by thirty metres, and before a pixel is too big for it */
-  float fwP = length(fwidth(P.xz)), nearK = smoothstep(32.0, 12.0, length(P - cameraPosition));
+     enough, a grain on all of it and the stones of the paving. Gone by thirty metres at first, which was too near (his note on
+     3803, 28 Dec 2026: "too small a radius"): the grain and the ragged edges read the noise, which its mipmaps filter for
+     themselves, so they go on to 110 m; the stones are worked out here and are softened as a pixel grows (Session 3853) */
+  float fwP = length(fwidth(P.xz)), dEye = length(P - cameraPosition), nearK = smoothstep(110.0, 45.0, dEye);
 #ifdef FAR
   nearK = 0.0;
 #endif
@@ -305,12 +307,18 @@ vec3 terrainAlbedo(vec3 P, vec3 N, vec4 mA, vec4 mB, Face F, Iron R){
   c = mix(c, dirt, smoothstep(0.22, 0.62, mA.r + (n3 - 0.5) * 0.35 + fineN * 0.5) * worn);
   float cob = texture2D(noiseTex, P.xz * 0.93).g;
   vec3 stone = mix(vec3(0.23, 0.215, 0.2), vec3(0.4, 0.385, 0.35), smoothstep(0.3, 0.7, cob)) * (0.85 + 0.3 * n4);
-  float setK = nearK * smoothstep(0.09, 0.035, fwP) * (1.0 - step(0.0001, uHeath));
-  if (setK > 0.0) {   /* cobbles of about a third of a metre, laid by hand: dark joints with earth in them, each stone its own grey, its crown worn pale */
+  float setK = smoothstep(75.0, 30.0, dEye) * smoothstep(0.22, 0.08, fwP) * (1.0 - step(0.0001, uHeath));
+  #ifdef FAR
+  setK = 0.0;
+  #endif
+  if (setK > 0.0) {   /* cobbles of about a third of a metre, laid by hand: dark joints with earth in them, each stone its own grey, its crown worn pale.
+       Where a pixel is a good part of a stone the joint is drawn as wide as the pixel and the stones' own tones are evened,
+       toward what the street averages from further off, so they fade as they shrink and never shimmer (Session 3853) */
     vec2 w = vec2(texture2D(noiseTex, P.xz * 0.21).r, texture2D(noiseTex, P.xz * 0.21 + 0.5).b) - 0.5;
     vec3 cb = cobble(P.xz / 0.34 + w * 0.9);
-    float joint = smoothstep(0.035, 0.14, cb.x), tone = 0.8 + 0.4 * cb.y, crown = 1.0 + 0.16 * (1.0 - smoothstep(0.1, 0.55, cb.z));
-    vec3 laid = mix(dirt * 0.55, stone * tone * crown, joint);
+    float px = fwP / 0.34, sharp = smoothstep(0.65, 0.2, px);
+    float joint = smoothstep(0.035, 0.14 + 0.9 * px, cb.x), tone = 0.8 + 0.4 * cb.y * sharp + 0.2 * (1.0 - sharp), crown = 1.0 + 0.16 * sharp * (1.0 - smoothstep(0.1, 0.55, cb.z));
+    vec3 laid = mix(dirt * 0.55, stone * tone * crown, mix(0.82, joint, sharp));
     stone = mix(stone, laid, setK);
   }
   if (uHeath > 0.0) {   /* and where it is seen, under the Long Stair's arches and in the yards, it is old setts trodden into earth, no flat grey: the same dark as before on the whole (Session 3770) */
@@ -330,7 +338,7 @@ vec3 terrainAlbedo(vec3 P, vec3 N, vec4 mA, vec4 mB, Face F, Iron R){
   vec3 crop = mix(vec3(0.5, 0.39, 0.13), vec3(0.62, 0.5, 0.19), n3);
   if (uHeath > 0.0) { float u = (P.x + P.z * 0.12) / 13.0, k = fract(sin(floor(u) * 12.9898) * 43758.5453), e = abs(fract(u) - 0.5); crop = mix(crop, k < 0.4 ? vec3(0.34, 0.3, 0.13) : vec3(0.3, 0.19, 0.11), k < 0.7 ? step(0.18, k) * 0.75 : 0.0) * (1.0 - 0.45 * smoothstep(0.44, 0.49, e)); }   /* the reach's fields lie in strips: standing, cut and ploughed (Session 3555) */
   c = mix(c, crop * 0.8, mA.b * 0.9);
-  float grainK = nearK * smoothstep(0.08, 0.03, fwP) * (1.0 - snow);
+  float grainK = nearK * (1.0 - snow);   /* the noise's mipmaps even it out as it shrinks */
   if (grainK > 0.0) { float gr = texture2D(noiseTex, P.xz * 2.3).g * 0.55 + texture2D(noiseTex, P.xz * 6.1 + 0.3).a * 0.45; c *= 1.0 + (gr - 0.5) * 0.3 * grainK; }
   return c;
 }
