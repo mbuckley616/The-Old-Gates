@@ -1,12 +1,11 @@
 /* global THREE */
 /* Portclare's harbour (Session 3723): the quays round the dredged pool, two piers, the two long arms, the drum towers at the
-   mouth with a stair wound round each and the chain between them, what lies about, and the one ship at the inner quay */
+   mouth with a stair wound round each and the chain between them, and what lies about. (The ship that lay at the inner quay is gone: she stands on the sand behind the south arm; Session 3931) */
 import { heightAt } from './land.js';
 import { lerp, rng } from '../core/util.js';
 import { boat } from './hamlet.js';
-import { buildShip, SHIP, YARDS } from './ship.js';
 import { C, B, S, WD, Stone, door, pane, sign, dirOf, yawOf, along } from './coast-portclare-stone.js';
-import { QUAY, EDGE, NORTH_ARM, SOUTH_ARM, ARM, DRUMS, DRUM, PIERS, SHIP_AT, off } from './coast-portclare-plan.js';
+import { QUAY, EDGE, NORTH_ARM, SOUTH_ARM, ARM, DRUMS, DRUM, PIERS, off } from './coast-portclare-plan.js';
 
 const TAU = Math.PI * 2, DEEP = -8, RAD = Math.PI / 180;
 /* the height of an arm's top at `t` of the way out along it, 0 to 1: a little up from the quay */
@@ -83,25 +82,6 @@ function hulk(D, [x, z, yaw, k], zone) {
 }
 const floorOn2 = (zone, P, y) => { const f = floorOn(zone, P); f.y = y; const x0 = f.x, z0 = f.z; f.in = (lx, lz) => { const x = x0 + lx, z = z0 + lz; let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }; return f; };
 
-/* the ship of Session 3698, lying still: two masts, her yards bare, every colour gone out of her. She is walked on */
-let ship = null;
-function layShip(g, zone, M, D) {
-  if (ship) { ship.deck.lift(); ship = null; }
-  const A = SHIP_AT; ship = buildShip('coast'); ship.deck.set(A.x, 0, A.z, A.yaw, 0, 0, true); ship.deck.lay(); ship.root.position.set(A.x, 0, A.z); ship.root.rotation.y = A.yaw; ship.root.updateMatrix(); ship.root.name = 'coast:portclare:ship';
-  ship.sails.update(1 / 60, 0, 0, 0, 0, 0, -1); const n = YARDS.length * 6 * 5 * 6; ship.sails.g.setDrawRange(n, YARDS.length * 24);   /* the yards alone, of her canvas */
-  const old = (m, k) => { const c = m.geometry.attributes.color, s = m.geometry.attributes.aSurf; for (let i = 0; i < c.count; i++) { let v = 0.3 * c.getX(i) + 0.55 * c.getY(i) + 0.15 * c.getZ(i); v = 0.05 + Math.min(0.42, v * 1.15) * k; c.setXYZ(i, v * 1.12, v * 1.0, v * 0.84); const q = Math.round(s.getX(i)); if (q === 5) { c.setXYZ(i, 0.012, 0.014, 0.015); s.setX(i, 0); } else if (q === 13) s.setX(i, WD); } };
-  old(ship.hull, 1); old(ship.wheel, 1); old(ship.sails.mesh, 0.9); g.add(ship.root); ship.root.updateMatrixWorld(true);
-  /* a gangway: up from the quay to her rail, and three steps down inside it to her deck */
-  const x0 = 444.6, x1 = A.x - SHIP.beam / 2 + 0.35, z = A.z - 1.4, top = 3.28, w = 0.62; D.ink(C.grey, WD, 0.15);
-  const N = 9; for (let i = 0; i < N; i++) { const t = (i + 0.5) / N; D.box(lerp(x0, x1, t), lerp(QUAY + 0.06, top, t) - 0.04, z, (x1 - x0) / N / 2 - 0.012, 0.045, w); } D.bar([x0, QUAY - 0.02, z - w + 0.08], [x1, top - 0.12, z - w + 0.08], 0.06); D.bar([x0, QUAY - 0.02, z + w - 0.08], [x1, top - 0.12, z + w - 0.08], 0.06);
-  for (let i = 0; i < 3; i++) D.box(x1 + 0.28 + i * 0.5, lerp(top, SHIP.waist, (i + 0.5) / 3.4) - 0.05, z, 0.26, 0.05, w);
-  zone.floor((x0 + x1) / 2, z, (x1 - x0) / 2, w, 0, (lx) => lerp(QUAY + 0.06, top, Math.max(0, Math.min(1, lx / (x1 - x0) + 0.5)))); zone.floor(x1 + 0.85, z, 0.86, w, 0, (lx) => lerp(top, SHIP.waist + 0.08, Math.max(0, Math.min(1, lx / 1.72 + 0.5))));
-  /* what holds her */
-  D.ink(C.rope, 0, 0.1); for (const [dz, q] of [[-12.6, -15.6], [12.9, 16]]) { const a = [A.x - 1.6, 4.1, A.z + dz], b = [445.9, QUAY + 0.55, A.z + q], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 0.5, (a[2] + b[2]) / 2]; D.bar(a, m, 0.035); D.bar(m, b, 0.035); }
-  return ship;
-}
-export const theShip = () => ship;
-
 export const LAMPS = [];                      /* the quays' own lamps: [x, y, z], lit ones */
 export const STEPS = [], STEPS_TOP = [];      /* the foot of each flight into the water, and its head: [x, y, z] */
 export function* buildHarbour(g, zone) {
@@ -115,17 +95,19 @@ export function* buildHarbour(g, zone) {
   for (const [P, sg] of [[NORTH_ARM, 1], [SOUTH_ARM, -1]]) {
     yield;
     const [bx, bz] = dirOf(P[0], P[1]), Q = [[P[0][0] - bx * 8, P[0][1] - bz * 8], ...P], inn = off(Q, ARM.half * sg), out = off(Q, -ARM.half * sg); strip(M, inn, out, armY);   /* begun 8 m back, under the quay: or the pool's cut lies open between the two */
-    const W = off(P, -(ARM.half - 0.55) * sg); for (let i = 1; i < W.length; i++) { const [ux, uz, l] = dirOf(W[i - 1], W[i]), yaw = yawOf(W[i - 1], W[i]), n = Math.round(l / 3.2); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, x = W[i - 1][0] + ux * l * t, z = W[i - 1][1] + uz * l * t; if (i === W.length - 1 && Math.hypot(x - 602, z - (sg > 0 ? 692 : 748)) < DRUM.r + 1.6) continue; if (i === 1 && k < 2) continue; const h = R() < 0.13 ? R.range(0.25, 0.6) : R.range(1.35, 1.5); M.ink(C.wall, B, 0.08).block(x, armY(i === 1 ? t * 0.5 : 1) - 0.4, ARM.top + h, z, l / n / 2 + 0.01, 0.5, yaw, { high: true, skip: 2 }); } }
+    const W = off(P, -(ARM.half - 0.55) * sg); for (let i = 1; i < W.length; i++) { const [ux, uz, l] = dirOf(W[i - 1], W[i]), yaw = yawOf(W[i - 1], W[i]), n = Math.round(l / 3.2); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, x = W[i - 1][0] + ux * l * t, z = W[i - 1][1] + uz * l * t; if (i === W.length - 1 && Math.hypot(x - 602, z - (sg > 0 ? 692 : 748)) < DRUM.r + 1.6) continue; if (i === 1 && k < 2) continue; const h = R() < 0.13 ? R.range(0.25, 0.6) : R.range(1.35, 1.5); if (sg < 0 && i === 1 && (k === 2 || k === 3)) continue; /* the way out to the sand and the ship on it (Session 3931) */ M.ink(C.wall, B, 0.08).block(x, armY(i === 1 ? t * 0.5 : 1) - 0.4, ARM.top + h, z, l / n / 2 + 0.01, 0.5, yaw, { high: true, skip: 2 }); } }
     /* stone tipped along its foot, for the sea to spend itself on */
     const Z = off(P, -(ARM.half + 2.2) * sg); for (let i = 1; i < Z.length; i++) { const l = dirOf(Z[i - 1], Z[i])[2]; for (let k = 0; k < l / 2.3; k++) { const p = along(Z[i - 1], Z[i], (k + R()) / (l / 2.3)), s = R.range(0.8, 1.6), x = p[0] + R.range(-1.4, 1.4), z = p[1] + R.range(-1.4, 1.4); if (Math.hypot(x - 602, z - (sg > 0 ? 692 : 748)) < DRUM.r + 4.5) continue; M.ink(R() < 0.5 ? C.dark : C.wet, B, 0.15).block(x, -5, R.range(-0.4, 1.0), z, s, s * R.range(0.6, 0.9), R() * 3); } }
   }
+  /* four steps down through that gap to the ground behind the arm */
+  { const w = off(SOUTH_ARM, ARM.half + 0.2), [ux, uz] = dirOf(w[0], w[1]), yaw = yawOf(w[0], w[1]), [x, z] = along(w[0], w[1], 9.4 / 70), n = Math.sign(-uz * 0 + ux); for (let j = 0; j < 4; j++) M.ink(C.pale, S, 0.1).block(x - uz * n * j * 0.42, 0.4, 2.86 - j * 0.24, z + ux * n * j * 0.42, 1.7, 0.24, yaw); }
   for (const d of DRUMS) { yield; drum(M, F, D, d); } chain(D, zone); yield;
   /* ways out of the water: four flights round the pool, one inside each arm */
   for (const [P, i, t] of [[EDGE, 0, 0.62], [EDGE, 1, 0.55], [EDGE, 2, 0.55], [EDGE, 3, 0.4], [off(NORTH_ARM, ARM.half), 0, 0.55], [off(SOUTH_ARM, -ARM.half), 0, 0.5]]) {
     const [ux, uz] = dirOf(P[i], P[i + 1]), at = along(P[i], P[i + 1], t), k = (530 - at[0]) * uz - (720 - at[1]) * ux > 0 ? 1 : -1, y = P === EDGE ? QUAY : ARM.top;   /* out over the water: to the side the pool's middle is on */
     STEPS.push(steps(M, T, at, [ux, uz], [uz * k, -ux * k], y)); STEPS_TOP.push([at[0] - ux * 0.8, y, at[1] - uz * 0.8]);
   }
-  yield; layShip(g, zone, M, D); yield; for (const h of HULKS) { hulk(D, h, zone); yield; }
+  yield; for (const h of HULKS) { hulk(D, h, zone); yield; }
 
   /* ---- what lies about: posts to tie up to (many) and what is tied up (little) ---- */
   const ED = off(EDGE, 1.3); for (let i = 1; i < ED.length; i++) { const l = dirOf(ED[i - 1], ED[i])[2], n = Math.floor(l / 9); for (let k = 0; k < n; k++) { const [x, z] = along(ED[i - 1], ED[i], (k + 0.5) / n); if (Math.abs(x - 444.6) < 3 && Math.abs(z - 714.6) < 2) continue; D.ink(C.dark, 0, 0.15).drum(x, QUAY - 0.1, z, 0.24, 0.19, 0.62, 8).drum(x, QUAY + 0.5, z, 0.3, 0.26, 0.14, 8, true, 0.8, true); zone.circle(x, z, 0.24, QUAY - 1, QUAY + 0.62); } }

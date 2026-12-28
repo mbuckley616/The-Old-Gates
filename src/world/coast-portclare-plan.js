@@ -29,7 +29,6 @@ export const DRUM = { r: 8.4, wide: 2.2, top: 21, chain: 8.4, low: 2.1 };
 /* the town's ground: what lies inside its walls and its quays */
 export const TOWN = [[280, 800], [276, 640], [318, 604], [420, 600], [520, 616], [553, 634], [545.4, 644.6], [474, 664], [447, 702], [447, 770], [489.4, 801.1], [491, 813], [470, 836], [340, 842]];
 export const FORT = { x: 313, z: 656, half: 18, y: 11.4, high: 9.8, keep: { x: 313, z: 646.5, half: 7, top: 24.9 } };
-export const SHIP_AT = { x: 451.7, z: 716, yaw: Math.PI };   /* against the inner quay, her bow to the south */
 export const PIERS = [{ a: [447, 757], b: [492, 757], half: 3.6 }, { a: [512, 653.6], b: [519, 684], half: 3.6 }];
 
 const poolD = (x, z) => L.polyD(x, z, POOL);

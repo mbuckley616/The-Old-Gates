@@ -487,7 +487,7 @@ function mapSpread() {
     if (all.length > 1) { for (const k of all) add(turn, btn('pn-reg' + (k === id ? ' is-on' : ''), nameOfMap(k), () => { if (k !== page) { say('ui_tick'); show(k); draw(); } })); }
     add(turn, turnKey); words();
     clear(keyEl);
-    for (const [c, text] of id === 'sea' ? [['you', 'You, and the way you head'], ['ship', 'Your ship, where you left her'], ['wind', 'The way the wind blows'], ['road', 'A way under sail'], ['told', 'Somebody has spoken of something here'], ['done', 'Nothing left to do here']] : [['you', 'You'], ['mark', 'An errand'], ['road', 'A road'], ['wood', 'Woodland'], ['water', 'Water'], ...(def.fields && def.fields.length ? [['crop', 'Tilled ground']] : []), ...(def.close ? [['deep', 'Deep wood']] : []), ['shrine', 'A wayshrine you have lit'], ['bed', 'A bed you have slept in'], ...(S.c.horse ? [['horse', 'Your horse']] : [])]) { const i = h('i', 'pn-k-' + c, c === 'mark' ? '✦' : c === 'done' ? '✓' : ''); if (REST_SIGN[c]) i.innerHTML = REST_SIGN[c]; add(keyEl, i, h('span', null, text)); }
+    for (const [c, text] of id === 'sea' ? [['you', 'You, and the way you head'], ['ship', (G.oneTag && G.oneTag.shipName() ? 'The ' + G.oneTag.shipName().replace(/^the /i, '') : 'Your ship') + ', where you left her'], ['wind', 'The way the wind blows'], ['road', 'A way under sail'], ['told', 'Somebody has spoken of something here'], ['done', 'Nothing left to do here']] : [['you', 'You'], ['mark', 'An errand'], ['road', 'A road'], ['wood', 'Woodland'], ['water', 'Water'], ...(def.fields && def.fields.length ? [['crop', 'Tilled ground']] : []), ...(def.close ? [['deep', 'Deep wood']] : []), ['shrine', 'A wayshrine you have lit'], ['bed', 'A bed you have slept in'], ...(S.c.horse ? [['horse', 'Your horse']] : [])]) { const i = h('i', 'pn-k-' + c, c === 'mark' ? '✦' : c === 'done' ? '✓' : ''); if (REST_SIGN[c]) i.innerHTML = REST_SIGN[c]; add(keyEl, i, h('span', null, text)); }
     lx = lz = lyaw = lroom = null;
   }
   /* the chart is another sheet each time something has been found */
@@ -541,7 +541,7 @@ function mapSpread() {
       row.addEventListener('mouseenter', () => mk.classList.add('is-hot')); row.addEventListener('mouseleave', () => mk.classList.remove('is-hot'));
     }
     /* the wayshrines and the beds of this sheet that you have found, each with its own small sign and its name when pointed at; one not found is not drawn (Session 3518). Nothing is chosen from here: travel is at a rest */
-    if (page === 'sea') { if (sheets.sea.tried) chart(sheets.sea); const C = G.crossing, s = C.on ? C.sail : null, left = s ? G.player.deck === s.ship.deck ? null : C.at() : S.w.sea && S.w.sea.slice(2, 4); if (left) { const [X, Z] = left, mk = add(h('div', 'pn-mark pn-rest pn-rest-ship'), h('b'), h('span', null, 'Your ship')); mk.firstChild.innerHTML = REST_SIGN.ship; put(mk, X, Z); add(marks, mk); named.push([mk]); }
+    if (page === 'sea') { if (sheets.sea.tried) chart(sheets.sea); const C = G.crossing, s = C.on ? C.sail : null, left = s ? G.player.deck === s.ship.deck ? null : C.at() : S.w.sea && S.w.sea.slice(2, 4); if (left) { const [X, Z] = left, mk = add(h('div', 'pn-mark pn-rest pn-rest-ship'), h('b'), h('span', null, (G.oneTag && G.oneTag.shipName()) || 'Your ship')); mk.firstChild.innerHTML = REST_SIGN.ship; put(mk, X, Z); add(marks, mk); named.push([mk]); }
       if (s) { const [wx, wz] = s.wind(), mk = add(h('div', 'pn-wind'), h('b')), r = G.seachart.CHART.rose; mk.innerHTML = REST_SIGN.wind; mk.style.left = r[0] * 100 + '%'; mk.style.top = r[1] * 100 + '%'; mk.firstChild.style.transform = 'rotate(' + Math.atan2(wx, -wz).toFixed(3) + 'rad)'; add(marks, mk); } }
     for (const r of G.rest && page !== 'sea' ? G.rest.marks(page) : []) { const mk = add(h('div', 'pn-mark pn-rest pn-rest-' + r.kind), h('b'), h('span', null, r.name)); mk.dataset.rest = r.id; mk.firstChild.innerHTML = REST_SIGN[r.kind] || ''; place(mk, r.x, r.z); add(marks, mk); named.push([mk]); }
     { const o = G.ride && G.ride.onMap(page); if (o) { const mk = add(h('div', 'pn-mark pn-rest pn-rest-horse'), h('b'), h('span', null, o.name)); mk.firstChild.innerHTML = REST_SIGN.horse; place(mk, o.x, o.z); add(marks, mk); named.push([mk]); } }   /* where your horse stands (game/ride.js; Session 3578) */
@@ -1082,6 +1082,8 @@ export const Panels = {
   get stand() { return V.book ? V.book.stand.state : null; },
   get stored() { return V.store ? V.store.thing.state : null; },
   thumbs: Thumbs,
+  /* a leaf made in a file of its own that comes after the start (ui/shipname.js; Session 3931): what `BUILD` would have held, and its name */
+  leaf(name, make) { if (!BUILD[name]) { BUILD[name] = make; LEAVES.push(name); } },
   /* for a check: the pack's figure ('figure') or its stand ('stand'), the shop's thing ('thing') or the chest's ('stored') drawn once by itself, whatever G.noDraw
      says; a promise of whether it reached the page (ui/figure.js, picture; Session 3405) */
   picture(which) { const f = which === 'thing' ? V.shop && V.shop.thing : which === 'stored' ? V.store && V.store.thing : V.book && (which === 'stand' ? V.book.stand : V.book.figure); return f ? f.picture() : Promise.resolve(false); },
