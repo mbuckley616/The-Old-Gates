@@ -3,6 +3,7 @@
    the rock, weed hangs over her rail, the fish on her deck are fresh, her lamps are lit and swing, and what stands in her hold goes from side to side to a sea that is not there.
    Here is what is drawn of her once and what is solid; world/seaperch-live.js is what moves, and world/seaperch-below.js what is under her decks.
      Numbers (world/seaperch-plan.js): x east, z south, y over the sea; she lies along z with her bow to the north. `Y0` is her own waterline: what is laid through `B` and `K` below is measured from that. */
+import { bulging } from './collide.js';
 import { Mesher, SURF } from './kit.js';
 import { line } from './hamlet.js';
 import { clamp, fbm, lerp, rng, smooth } from '../core/util.js';
@@ -25,7 +26,6 @@ const ROCKS = [[-13.6, 7.5, 2.6, 1.1], [-15.8, 3.2, 1.5, 0.4], [6.5, -15.2, 2.2,
 const SOAKED = [0x4d4a41, 0x45433a, 0x55523f], TIDE = [0x33372a, 0x2f3328, 0x3c3d2e];
 
 /* the ring round a run of corners that bulges everywhere, with none said twice: what `Zone.prism` needs (a side of no length has no way out, and lets a body through) */
-const bulging = (P) => { const Q = [...P].sort((a, b) => a[0] - b[0] || a[1] - b[1]), half = (L) => { const o = []; for (const p of L) { while (o.length > 1 && (o[o.length - 1][0] - o[o.length - 2][0]) * (p[1] - o[o.length - 2][1]) - (o[o.length - 1][1] - o[o.length - 2][1]) * (p[0] - o[o.length - 2][0]) <= 1e-6) o.pop(); o.push(p); } o.pop(); return o; }; return [...half(Q), ...half(Q.reverse())]; };
 
 function rock(M, Z) {
   const N = 84, R = rng('sea:perch:rock'), q0 = pillar();
@@ -42,7 +42,7 @@ function rock(M, Z) {
   for (const [y, k] of [[-14, 1.5], [-3, 1.2], [-0.3, 1.07], [0.35, 1.03], [E.top, 0.97]]) { const now = grow(k).map(([x, z]) => [x, y, z]); if (was) for (let i = 0; i < 8; i++) { const q = (i + 1) % 8; M.ink(TIDE[i % 3], SURF.block + 0.35, 0.12).quad(was[q], was[i], now[i], now[q]); } was = now; }
   for (let i = 0; i < 8; i++) { const q = (i + 1) % 8, m = [c[0], E.top, c[1]], a = was[i], b = was[q], h = (p) => [lerp(p[0], m[0], 0.5), E.top + 0.015, lerp(p[2], m[2], 0.5)]; M.ink(SOAKED[i % 3], SURF.block + 0.35, 0.12).quad(b, a, h(a), h(b)); M.ink(SOAKED[(i + 1) % 3], SURF.block + 0.35, 0.1).tri(h(b), h(a), m); }
   Z.prism(grow(1.02), -14, E.top); Z.prism(grow(0.99), -14, E.top, E.top);
-  for (const [x, z, r, y] of ROCKS) { const n = 9, q = (i, k, Y) => { const a = i / n * 6.2832, w = r * k * (0.8 + 0.4 * fbm(Math.cos(a) * 2 + x, Math.sin(a) * 2 + z, 2, 4)); return [x + Math.cos(a) * w, Y, z + Math.sin(a) * w * 0.8]; }; for (const [k0, y0, k1, y1] of [[2, -9, 1.25, -0.5], [1.25, -0.5, 1, y * 0.5], [1, y * 0.5, 0.55, y]]) for (let i = 0; i < n; i++) M.ink(TIDE[i % 3], SURF.block + 0.35, 0.14).quad(q(i + 1, k0, y0), q(i, k0, y0), q(i, k1, y1), q(i + 1, k1, y1)); for (let i = 0; i < n; i++) M.tri(q(i + 1, 0.55, y), q(i, 0.55, y), [x, y + 0.08, z]); Z.circle(x, z, r * 0.95, -9, y * 0.6); Z.floor(x, z, r * 0.62, r * 0.5, 0, y); }
+  for (const [x, z, r, y] of ROCKS) { const n = 9, q = (i, k, Y) => { const a = i / n * 6.2832, w = r * k * (0.8 + 0.4 * fbm(Math.cos(a) * 2 + x, Math.sin(a) * 2 + z, 2, 4)); return [x + Math.cos(a) * w, Y, z + Math.sin(a) * w * 0.8]; }; for (const [k0, y0, k1, y1] of [[2, -9, 1.25, -0.5], [1.25, -0.5, 1, y * 0.5], [1, y * 0.5, 0.55, y]]) for (let i = 0; i < n; i++) M.ink(TIDE[i % 3], SURF.block + 0.35, 0.14).quad(q(i + 1, k0, y0), q(i, k0, y0), q(i, k1, y1), q(i + 1, k1, y1)); for (let i = 0; i < n; i++) M.tri(q(i + 1, 0.55, y), q(i, 0.55, y), [x, y + 0.08, z]); Z.prism(bulging(Array.from({ length: n }, (_, i) => { const p = q(i, 1.12, 0); return [p[0], p[2]]; })), -9, y * 0.6); Z.floor(x, z, r * 0.62, r * 0.5, 0, y); }
 }
 
 /* ---- a sail over a grid, full of a wind from astern. `a`, `b`: the ends of its yard; `w`: half the width of its foot, `y`: how high that is */

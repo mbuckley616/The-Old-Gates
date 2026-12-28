@@ -6,7 +6,7 @@
 //   node tools/solid.mjs skerry --maps     and a map of each level, to read where
 //   node tools/solid.mjs --table           one line a thing: the audit's table (Session 3489)
 //   node tools/solid.mjs mill --runs --just   the runs alone (below)
-//   node tools/solid.mjs --only=coast-  those whose names begin so
+//   node tools/solid.mjs --only=coast-  those whose names begin so (the sea's: --only=sea-)
 //   node tools/solid.mjs --at=vale,411,336,12   a place given outright: zone (or a jump-in's id), x, z, radius; several with ; between
 //
 // For a thing given by its place and size, a body of the player's own size is tried against it four ways, and each is
@@ -273,6 +273,25 @@ export const THINGS = {
   'coast-falls-ledge': { jump: 'coast', go: 1, x: -563, z: -75, r: 24 },
   'coast-scarp-road': { jump: 'coast', go: 1, x: -664, z: -456, r: 20 },
   'coast-shrine-down': { jump: 'coast', go: 1, x: -662, z: -412, r: 10 },
+  /* the sea's places (Session 3856): each built about its own middle, so x and z are off that. `sunk`: a place under the water */
+  'sea-light': { jump: 'sea-light-foot', x: 0, z: 0, r: 20 },
+  'sea-light-rock': { jump: 'sea-light-foot', x: -14, z: -16, r: 22 },
+  'sea-light-quay': { jump: 'sea-light-foot', x: 22, z: 18, r: 16 },
+  'sea-town-tower': { jump: 'sea-town-top', x: -2, z: 1, r: 13 },
+  'sea-town-square': { jump: 'sea-town-square', x: 30, z: 9, r: 16, sunk: true },
+  'sea-town-lane': { jump: 'sea-town-square', x: 44, z: 24, r: 15, sunk: true },
+  'sea-town-customs': { jump: 'sea-town-square', x: 34, z: 65, r: 13, sunk: true },
+  'sea-town-rocks': { jump: 'sea-town-rock', x: -178, z: 131, r: 12 },
+  'sea-isle': { jump: 'sea-island-ashore', x: 56, z: 0, r: 22 },
+  'sea-isle-pool': { jump: 'sea-island-ashore', x: 4, z: 46, r: 20 },
+  'sea-perch-foot': { jump: 'sea-perch-foot', x: 0, z: 0, r: 22, cap: 12 },
+  'sea-perch-deck': { jump: 'sea-perch-deck', x: 0, z: -2, r: 18, top: 14 },
+  'sea-rings-foot': { jump: 'sea-rings-foot', x: 146, z: 124, r: 16 },
+  'sea-ring': { jump: 'sea-rings-top', x: 133, z: 104, r: 20 },
+  'sea-ice': { jump: 'sea-ice-hall', x: 0, z: 0, r: 20 },
+  'sea-ice-lee': { jump: 'sea-ice-hall', x: 14, z: 60, r: 18 },
+  'sea-fog-first': { jump: 'sea-fog-first', x: 20, z: 14, r: 16 },
+  'sea-fog-last': { jump: 'sea-fog-last', x: 0, z: -4, r: 18 },
 };
 
 /* in the page: everything about one thing. `T`: { jump, mod, key, x, z, r, top, maps } */
@@ -284,7 +303,7 @@ async function probe(T) {
   if (T.fwd !== undefined) { const q = G.player; cx = q.pos.x - Math.sin(q.yaw) * T.fwd; cz = q.pos.z - Math.cos(q.yaw) * T.fwd; }   /* so far ahead of where the jump-in stands you */
   if (T.mod) { const m = await import('./src/' + T.mod); let o = m; for (const k of T.key.split('.')) o = o && o[k]; if (!o) return { err: T.mod + ' has no ' + T.key }; if (typeof o === 'function') { o = o(...(T.args || [])); if (Array.isArray(o)) o = { x: o[0], z: o[1] }; } cx = o.x + (T.dx || 0) + (T.s ? o.ax * T.s : 0); cz = o.z + (T.dz || 0) + (T.s ? o.az * T.s : 0); }
   if (T.go) { G.go(cx, cz, 0); G.run(20, 1 / 30); }
-  const zone = G.Zones[G.zone], R = T.r, pl = G.player, rad = pl.radius, tall = pl.height, land = (x, z) => zone.ground(x, z), water = zone.open ? Land.waterAt(cx, cz) : -1e9;
+  const zone = G.Zones[G.zone], R = T.r, pl = G.player, rad = pl.radius, tall = pl.height, land = (x, z) => zone.ground(x, z), water = zone.open && !T.sunk ? Land.waterAt(cx, cz) : -1e9;   /* `sunk`: a place under the water, gone about by a diver: scanned from its floor up, and its walks and drops, which float, say nothing (Session 3856) */
   out.zone = G.zone; out.at = [cx, cz].map((v) => +v.toFixed(1)); out.water = +water.toFixed(2);
   /* move everyone off, so that no body pushes the probe's */
   for (const f of G.foes || []) if (Math.hypot(f.pos.x - cx, f.pos.z - cz) < R + 30) { f.dead = true; f.pos.x += 500; }
@@ -292,11 +311,11 @@ async function probe(T) {
 
   /* what is drawn: the triangles of every mesh that is shown and built (not the land, the water, what grows or what
      lives), in the world's frame, that touch the ring */
-  const SKIP = /terrain|grass|flora|rivers|water|sky|rain|falls|glint|dipper|hares|fish|birds|cloud|chest|lid|door|window|^lift|^updraft|^fx|^drop|player|^rig|cape|shaft|cloth|wheel|haunts/i;   /* and a shaft of light, hung cloth (Session 3489) */
+  const SKIP = /terrain|grass|flora|rivers|water|sky|rain|falls|glint|dipper|hares|fish|birds|cloud|chest|lid|door|window|^lift|^updraft|^fx|^drop|player|^rig|cape|shaft|cloth|wheel|haunts|^sea:town:(foam|weed|sheet|pane|drip|stain|fish)|:surf$|:foam|^sea:isle:(shoals|litter)|^dive:|^orla:(rain|drift)|puddles|:flame|:flag|:sails$|smoke|perched|^ship:/i;   /* and a shaft of light, hung cloth (Session 3489); at sea its sheets, what floats on them, the birds, and the ship you came in, which stands off (Session 3856) */
   const tris = [], names = {}, v = new THREE.Vector3(), box = new THREE.Box3();
   G.scene.updateMatrixWorld(true);
   G.scene.traverse((o) => {
-    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || SKIP.test(o.name) || !o.geometry.attributes.position) return;
+    if (!o.isMesh || o === G.water?.mesh || o.isInstancedMesh || o.isSkinnedMesh || SKIP.test(o.name) || !o.geometry.attributes.position) return;
     for (let q = o; q; q = q.parent) if (!q.visible || SKIP.test(q.name) || q.isBone || q.isSkinnedMesh) return;   /* nor what a body carries */
     if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
     box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);

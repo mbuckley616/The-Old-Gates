@@ -11,6 +11,7 @@
 //   What is under the water is drawn apart from what stands over it (`buildTown` gives both), because from the air water looks shallower than it is. Every size is a first guess.
 import { Mesher, SHADE, SHUT, SURF } from './kit.js';
 import { Lane } from './seatown-lane.js';   /* the street of tall houses, the way home (Session 3825) */
+import { bulging } from './collide.js';
 import { WAY as CLIMB, buildSpire } from './seaspire.js';
 import { awash } from './seatown-rocks.js';
 import { dryRoom, UP, walls, WINDOW } from './seatown-room.js';
@@ -227,6 +228,8 @@ function camp(up, low, Z) {
   for (let k = 0; k < n; k++) { up.ink(0x8f8878, SURF.plaster, 0.02); const a = P(k, 6.3, y), b = P(k + 1, 6.3, y), c = P(k, 3.2, y), d = P(k + 1, 3.2, y); up.tri(a, c, d); up.tri(a, d, b); up.tri(c, [x, y, z], d); }
   const f = Z.floor(x, z, 7.8, 7.8, 0, y); f.in = (a, b) => { const i = Math.floor(((Math.atan2(b, a) / 6.28319) % 1 + 1) % 1 * n), p = P(i, 6.3, y), q = P(i + 1, 6.3, y); return (q[0] - p[0]) * (z + b - p[2]) - (q[2] - p[2]) * (x + a - p[0]) >= -0.01; };
   for (let k = 0; k < n; k += 2) { const a = P(k, 5.2, y), b = P(k, 6.9, y); Z.circle(a[0], a[2], 0.9, -22, y); Z.circle(b[0], b[2], 0.9, -22, -1.1); } Z.circle(x, z, 4.8, -22, y);
+  /* and its flanks, as they are drawn: between those rounds one swam three metres into them (Session 3856). Two courses, so that the slip, which goes down through the upper, is still walked */
+  for (const [q, h0, h1] of [[7.3, -22, -0.5], [6.5, -0.6, 1.3]]) Z.prism(bulging(Array.from({ length: n }, (_, k) => { const p = P(k, q, 0); return [p[0], p[2]]; })), h0, h1);
   /* the slip: worn flat, from its edge down under the water, toward the tower */
   const d = Math.hypot(x, z), cx = -x / d, cz = -z / d, yaw = Math.atan2(-cz, cx), hx = 4.4, mid = 9.2, sx = x + cx * mid, sz = z + cz * mid, top = (l) => y - 0.03 - (l + hx) * 0.42; Z.floor(sx, sz, hx, 1.5, yaw, (l) => top(l));
   for (let i = 0; i < 9; i++) { const l = -hx + (i + 0.5) * hx * 2 / 9, q = [sx + cx * l, sz + cz * l], h = top(l), M = h > 0.35 ? up : low; M.ink(h > 0.3 ? 0x7d7667 : 0x4b5143, SURF.plain, 0.08); const e = hx / 9 + 0.005, c8 = [[-e, -1], [e, -1], [e, 1], [-e, 1]].map(([a, b]) => [q[0] + cx * a - cz * b * 1.5, q[1] + cz * a + cx * b * 1.5, top(l + a)]), v = (i2, dn) => [c8[i2][0], c8[i2][2] - dn, c8[i2][1]]; M.quad(v(0, 0), v(3, 0), v(2, 0), v(1, 0)); for (const [a, b] of [[0, 1], [2, 3], [1, 2]]) M.quad(v(a, 0), v(b, 0), v(b, 2.6), v(a, 2.6), 1, 1, 0.7, 0.7); }

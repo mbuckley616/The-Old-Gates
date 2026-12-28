@@ -10,6 +10,8 @@ function sideOf(it, x, z) {
   SIDE.d = d; SIDE.nx = k[2]; SIDE.nz = k[3]; return SIDE;
 }
 export const insidePrism = (it, x, z, r = 0) => sideOf(it, x, z).d < r;
+/* the outline round a scatter of points that bulges everywhere, for `Zone.prism` */
+export const bulging = (P) => { const Q = [...P].sort((a, b) => a[0] - b[0] || a[1] - b[1]), half = (L) => { const o = []; for (const p of L) { while (o.length > 1 && (o[o.length - 1][0] - o[o.length - 2][0]) * (p[1] - o[o.length - 2][1]) - (o[o.length - 1][1] - o[o.length - 2][1]) * (p[0] - o[o.length - 2][0]) <= 1e-6) o.pop(); o.push(p); } o.pop(); return o; }; return [...half(Q), ...half(Q.reverse())]; };
 export const CELL = 8; /* the grid's cell, for one who reads it (actors/actor.js, `ceilAt`) */
 /* The floors by place (Session 3580). A zone was asked for the ground some hundreds of times a step (every body, the
    camera's arm along its length), and each time looked at every floor it has: Ironhaven has three thousand. They are kept
