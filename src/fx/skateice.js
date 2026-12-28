@@ -26,15 +26,15 @@ const BODY = /* glsl */`{ float t_ = vIce.z; vec2 p_ = vIce.xy, b_ = p_ + (textu
   float a_ = max(ice_, run_ * 0.4) * vIce.w * bow_; if (a_ < 0.012) discard;
   diffuseColor.rgb = mix(vec3(0.20, 0.44, 0.52), vec3(0.86, 0.95, 1.0), clamp(rim_ * 0.8 + frost_ * 0.45 + run_ * 0.8, 0.0, 1.0) * (1.0 - 0.6 * sink_)); diffuseColor.a = min(a_, 0.9); }`;
 
-export const SeaIce = {
+export const SkateIce = {
   mesh: null, marks: [], head: { value: 0 }, s: 0, x: 1e9, z: 1e9,
   make(scene) {
     const n = ICE.most * C, idx = [], g = this.g = new THREE.BufferGeometry(); for (let i = 0; i < ICE.most - 1; i++) for (let j = 0; j < C - 1; j++) { const a = i * C + j, b = a + C; idx.push(a, a + 1, b, b, a + 1, b + 1); }
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3).map((v, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setAttribute('aIce', new THREE.BufferAttribute(new Float32Array(n * 4), 4)); g.setIndex(idx); g.setDrawRange(0, 0);
     /* x how far to the side in metres, y how far along, z how old in seconds, w whether there is any */
-    const m = lambert({ color: 0xffffff, transparent: true, depthWrite: false, side: THREE.DoubleSide }, { key: 'sch:seaice', uniforms: { ...SWELL_U, uHead: this.head }, vpars: SWELL + 'attribute vec4 aIce; varying vec4 vIce;', vmain: 'vIce = aIce; transformed.y += swellAt((modelMatrix * vec4(transformed, 1.0)).xz);', fpars: CELLS,
+    const m = lambert({ color: 0xffffff, transparent: true, depthWrite: false, side: THREE.DoubleSide }, { key: 'sch:skateice', uniforms: { ...SWELL_U, uHead: this.head }, vpars: SWELL + 'attribute vec4 aIce; varying vec4 vIce;', vmain: 'vIce = aIce; transformed.y += swellAt((modelMatrix * vec4(transformed, 1.0)).xz);', fpars: CELLS,
       fnormal: '{ vec2 k_ = ih(floor(vIce.xy * vec2(2.6, 1.7) + 0.5)) - 0.5; normal = normalize((viewMatrix * vec4(k_.x * 0.34, 1.0, k_.y * 0.34, 0.0)).xyz); }' /* it lies a little this way and that, and takes the light so */, fcolor: BODY });
-    m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 6; this.mesh.name = 'sch:seaice'; scene.add(this.mesh);
+    m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 6; this.mesh.name = 'sch:skateice'; scene.add(this.mesh);
   },
   clear() { this.marks.length = 0; if (this.mesh) this.mesh.visible = false; },
   /* each frame: `on` while the feet are on it */
