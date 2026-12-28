@@ -20,7 +20,7 @@ import { give, sat, sit, sitter, told } from '../game/sitters.js';
 import { home, soup } from '../game/sitters-errands.js';
 import { BARTLE } from '../game/sitters-words.js';
 import { LINE_MOOD } from '../game/talkmood.js';
-import { LOOKS } from '../actors/folk.js';
+import { LOOKS, SCALE } from '../actors/folk.js';
 import { sitting } from '../actors/sitting.js';
 import { Mesher, SURF } from './kit.js';
 import { Joiner, W } from './ironhaven-rooms-joinery.js';
@@ -72,6 +72,7 @@ G.on('talkClose', () => { if (T.open) { T.open = false; say('door', T.porter.pos
 
 /* ---- himself: seventy, small and very clean; a grey smock, a linen apron, felt on his feet for the floor's sake */
 LOOKS.bartle = { fair: 0.75, skin: 0xc79a7c, hair: 0xc9c4b8, hairStyle: 'bald', tunic: 0x6e675c, sleeve: 0x6e675c, trousers: 0x4a4844, boots: 0x8d8778, leather: 0x5a4a38, trim: 0x868c8e, skirt: 'long', dress: 0x6e675c, apron: 0xcfc6ae, bulk: 0.9, shoulders: 0.88 };
+SCALE.bartle = 0.94;
 const at = (x, z, yaw, o) => ({ x, z, yaw, ...o }), CHAIR = [-4.6, 9.9], HEARTH = 2.6, SEAT = [HEARTH - 1.75, 8.35], PLACE = [6.55, 5.0];
 const DAY = [
   [5, at(-6.1, -6.5, PI / 2, { does: 'sweep' })], [6.5, at(PLACE[0], PLACE[1], PI / 2, { seat: 0.46, rest: 'chair', does: 'eat', tall: 0.78 })],

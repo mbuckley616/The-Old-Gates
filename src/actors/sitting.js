@@ -26,7 +26,7 @@ export function sitting(id, { x, z, yaw = 0, zone = 'vale', name, title = '', wh
   /* what the hands of the ordinary poses hold; and things of this person's own, built once: `extra[k]` makes a mesh that is laid at the hand by `lay` */
   const need = (does) => { for (const k of NEEDS[does] || []) if (!c.props[k]) { const m = c.props[k] = prop(k); f.rig.root.add(m); } };
   for (const k in extra) { const m = extra[k](); m.visible = false; G.scene.add(m); c.extra[k] = m; }
-  const ground = (q) => q.y ?? Zones[zone].groundAt(q.x, q.z, zone === 'vale' || Zones[zone].open ? heightAt(q.x, q.z) + 1.2 : f.pos.y + 1);
+  const ground = (q) => q.y ?? Zones[zone].groundAt(q.x, q.z, zone === 'vale' || Zones[zone].open ? heightAt(q.x, q.z) + 1.2 : f.pos.y + 0.3);
   /* `round`: what is walked round on the way, [x, z, how wide]: a fire. One corner to each, on the side that is nearer */
   const clear = (P) => { const o = []; let a = { x: f.pos.x, z: f.pos.z }; for (const b of P) { const dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz); for (const [x, z, r] of round) { const k = ((x - a.x) * dx + (z - a.z) * dz) / (l * l || 1), s = ((x - a.x) * dz - (z - a.z) * dx) / (l || 1); if (k > 0 && k < 1 && Math.abs(s) < r) { const q = s > 0 ? -1 : 1, w = r + 0.35; o.push({ x: x + dz / l * w * q, z: z - dx / l * w * q }); } } o.push(b); a = b; } return o; };
   const put = (q) => { f.pos.set(q.x, 0, q.z); f.pos.y = ground(q); f.yaw = q.yaw; at = q; way = null; seated = q.seat !== undefined || q.rest ? 1 : 0; };
@@ -82,6 +82,14 @@ export const HANDS = {
   chew(P, t) { const u = (t / 3.4) % 1, k = u < 0.3 ? 0 : u < 0.42 ? (u - 0.3) / 0.12 : u < 0.62 ? 1 : u < 0.76 ? 1 - (u - 0.62) / 0.14 : 0; P.rw = 1; P.rh.set(0.16 - 0.09 * k, 1.16 + 0.36 * k, -0.3 + 0.06 * k); P.rd.set(-1, 0.3, -0.1); P.lw = 0.8; P.lh.set(-0.08, 1.08, -0.26); P.head = -0.04 + 0.05 * Math.sin(t * 7) * (1 - k) * 0.4; },
   /* a hand on a stone: the palm, and then the back of it, as to a child's forehead */
   feel(P, t, c) { c.felt = c.felt ?? t; const e = t - c.felt, turn = damp(0, 1, 6, Math.max(0, e - 1.6)), off = Math.exp(-(((e - 1.6) / 0.25) ** 2)); P.rw = 1; P.rh.set(0.14, 1.36, -0.5 + 0.1 * off); P.rd.set(-0.2 + 0.9 * turn, 0.95 - 0.5 * turn, -0.2); P.lean = 0.12; P.head = -0.06; },
+  /* the crust cut off a slice, and now and then eaten */
+  crust(P, t) { const u = (t / 9) % 1, k = u < 0.62 ? 0 : u < 0.68 ? (u - 0.62) / 0.06 : u < 0.84 ? 1 : u < 0.9 ? 1 - (u - 0.84) / 0.06 : 0, saw = Math.sin(t * 7) * (1 - k) * (u < 0.55 ? 1 : 0); P.rw = P.lw = 1; P.rh.set(0.1 - 0.05 * k, 0.99 + 0.54 * k + 0.012 * saw, -0.36 + 0.12 * k + 0.05 * saw); P.rd.set(-0.4, -0.3 + 0.6 * k, -0.8); P.lh.set(-0.14, 0.95, -0.38); P.lean = 0.2 - 0.12 * k; P.head = -0.42 + 0.34 * k; },
+  /* a blanket held by two corners, brought together, and laid out again */
+  fold(P, t) { const u = (t / 5) % 1, k = u < 0.35 ? u / 0.35 : u < 0.6 ? 1 : 1 - (u - 0.6) / 0.4, x = 0.36 - 0.26 * k, y = 0.08 * Math.sin(k * Math.PI); P.rw = P.lw = 1; P.rh.set(x, 1.0 + y, -0.42); P.lh.set(-x, 1.0 + y, -0.42); P.rd.set(-0.4, -0.2, -0.8); P.lean = 0.14; P.head = -0.36; },
+  /* an arm round whoever is on one's knee */
+  hug(P, t) { P.rw = P.lw = 1; P.rh.set(0.12, 0.92 + 0.006 * Math.sin(t * 1.2), -0.4); P.lh.set(-0.16, 0.86, -0.38); P.rd.set(-0.8, 0.1, -0.4); P.lean = 0.05; P.head = -0.2 + 0.03 * Math.sin(t * 0.5); },
+  /* pointing over somebody's shoulder, from their knee, with the arm that is not against them */
+  over(P, t) { P.lw = 1; P.lh.set(-0.34, 1.42 + 0.01 * Math.sin(t * 3), -0.56); P.head = 0.04; },
   /* pointing, the arm out */
   point(P, t) { P.rw = 1; P.rh.set(0.3, 1.38 + 0.008 * Math.sin(t * 2), -0.62); P.rd.set(0.2, 0.05, -1); P.twist = -0.08; },
 };
