@@ -37,7 +37,7 @@ function placesOf(region) {
   return (lists[region] = [...by.values()]);
 }
 const all = () => Object.keys(REGIONS).flatMap(placesOf);
-const must = () => { const o = new Set(); for (const [q, s, n] of MUST) if (stage(q) >= s) o.add('vale/' + n); for (const id in MUST_REST) if (S.c.found && S.c.found[id]) o.add('vale/' + MUST_REST[id]); return o; };
+const must = () => { const o = new Set(); for (const [q, s, n] of MUST) if (stage(q) >= s && !(n === 'The North Door' && G.act && G.act.on) /* (in the first act neither errand goes there: game/act-one.js; Session 3898) */) o.add('vale/' + n); for (const id in MUST_REST) if (S.c.found && S.c.found[id]) o.add('vale/' + MUST_REST[id]); return o; };
 
 /* asked twice a second of where the player stands, under the sky (game/play.js) */
 export function lookAbout(region, x, z) {

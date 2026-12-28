@@ -11,6 +11,8 @@
 // Three ways to fight (backlog 1.7, Session 3236): &way=bow and &way=staff (the tool's --way=) send an archer or a mage
 // down the same route against the same foes, so that the bow's and the staff's numbers are set against steel's by play
 // as steel's are. See WAYS, below. With no way named the run is the fighter's, and its table is as it was.
+// THE ROAD IT PLAYS IS THE OLDER ONE (Session 3898): Bram's five inside the north door, the keeper and the ring, as every game was until New Game became
+// the first act (28 Dec 2026). It asks for that road by name, and so prints what it always did. The act's own road has no such table yet.
 // The fights are the game's own, stepped at 1/60; the roads are counted, not walked (ten metres sprinted is one 'ran', as
 // the player's own step counts it). What the fighter cannot know is how a person plays: it never runs past a foe, it is
 // whole again before every fight, it gives up on a foe that has felled it four times, and it buys what the route tells it
@@ -79,9 +81,9 @@ export function begin(o = {}) {
   G.t = 1000;
   /* a measured run draws nothing from its first step: the three hundred frames `G.quick()` steps were drawn until
      Session 3307, software GL queued every one, and the page was killed for want of memory two runs in three */
-  Save.rows('og2.curve'); if (!opt.watch) G.noDraw = true; G.quick(); G.noDraw = true;
+  Save.rows('og2.curve'); if (!opt.watch) G.noDraw = true; G.quick('Wanderer', 'old'); G.noDraw = true;
   /* an archer or a mage: the game begun again with that laid on the bier, and the sheet's own majors for it */
-  if (way.laid) { G.emit('newGame', { name: 'Wanderer', laid: way.laid, majors: majorsFor(way.laid) }); G.run(4, 1 / 30); document.querySelector('.intro')?.click(); G.run(300, 1 / 30); G.noDraw = true; }
+  if (way.laid) { G.emit('newGame', { name: 'Wanderer', road: 'old', laid: way.laid, majors: majorsFor(way.laid) }); G.run(4, 1 / 30); document.querySelector('.intro')?.click(); G.run(300, 1 / 30); G.noDraw = true; }
   /* the HUD's small map is a canvas of its own, redrawn every tenth of a second of the game's time whether or not the
      world is drawn. Minutes of play stepped in seconds queue thousands of those redraws on software GL, and the page
      then waits on them for longer than the run. A measured run has nobody to read the map */
