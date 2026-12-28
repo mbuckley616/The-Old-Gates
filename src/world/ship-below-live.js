@@ -71,7 +71,7 @@ export const Below = {
   has(p) { if (!this.on || !p || p.zone !== this.deck.zone) return false; const l = this.deck.local(p.pos, _a); return BELOW.inside(l.x, l.y + 0.3, l.z) && l.y < (l.z > ZQ + 0.1 ? W : W - 1); },
   /* the same sum the shaders do (`shipGloom`, render/gloom.js) */
   gloom(zone, x, y, z) {
-    const d = this.deck; if (!this.on || zone !== d.zone || d.far(x, z)) return 0; const l = d.local(_b.set(x, y, z), _b); if (Math.abs(l.z) > L || l.y > (l.z > 5.37 ? 4.23 : 2.06) || l.y < -1.6 || wide(l.z, l.y) - Math.abs(l.x) < 0.07) return 0;
+    const d = this.deck; if (!this.on || zone !== d.zone || d.far(x, z)) return 0; const l = d.local(_b.set(x, y, z), _b); if (Math.abs(l.z) > L || l.y > (l.z > 5.37 ? 4.23 : 2.06) || l.y < -1.6 || wide(l.z, l.y) - Math.abs(l.x) < 0.03) return 0;
     const q = SHIP_U.uShipDay.value, sq = (a, b, c) => a * a + b * b + c * c, n = 0.62 * q.x * Math.exp(-sq(l.x, l.y - 3, l.z - 14) / 22) + 0.3 * q.y * Math.exp(-sq(Math.abs(l.x) - 3, l.y - 3.3, l.z - 10.7) / 3.2) + 0.5 * q.z * Math.exp(-sq(l.x, l.y - 2.9, l.z - 5.3) / 7) + (l.y < 2.1 && l.z < 5.3 ? 0.55 * q.w * Math.exp(-(l.x * l.x + (l.y - 0.6) * (l.y - 0.6) * 0.7 + (l.z + 2.7) * (l.z + 2.7)) / 5) : 0);
     return 0.955 - 0.8 * Math.min(n, 0.9);
   },
