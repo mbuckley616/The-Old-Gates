@@ -6,7 +6,7 @@
      patrol    the Crown's, on a round between the open sea and the river: in under the palace's great arch and out again
      barge     on the river from the isle's water to the broken bridge and past it, her mast let down to go under
      raider    a black sail far out, that nobody can reach
-   Four files more: coast-ships-hull.js (how any of them is drawn and made solid), -kinds.js (what each is), -go.js (where each is, and who is
+   Four files more: shiphull.js (how any of them is drawn and made solid), -kinds.js (what each is), -go.js (where each is, and who is
    aboard), -climb.js (rungs, chain, rigging). Nobody is aboard, and nothing of them is saved but the chest */
 import { S as State } from '../game/state.js';
 import { G } from '../game/ctx.js';
@@ -15,7 +15,7 @@ import { sat, lerp } from '../core/util.js';
 import { trader, patrol, fisher, barge, raider } from './coast-ships-kinds.js';
 import { Round, moor, hook, FLEET } from './coast-ships-go.js';
 import { Climb } from './coast-ships-climb.js';
-import { Pen, WD } from './coast-ships-hull.js';
+import { Pen, WD } from './shiphull.js';
 import { lay } from './coast-ships-things.js';
 
 const PI = Math.PI;
