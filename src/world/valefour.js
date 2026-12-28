@@ -12,6 +12,7 @@
 //     that is woken squeals, and the others get up after it, slowly, one by one.
 // The rows are the vale's (`fourFoes`, called in actors/foes.js, `table`). Every place and number is a first guess.
 import * as Land from './land.js';
+import { FARMSTEAD, farmAt } from './farmstead.js';
 import { G, say } from '../game/ctx.js';
 import { Zones } from './collide.js';
 import { Mesher, SURF } from './kit.js';
@@ -145,6 +146,10 @@ export function fourFoes() {
    way it is told nothing, and does what any enemy does before a wall */
 const PLACES = {
   rath: { x: RATH.x, z: RATH.z, r: 20, at: () => { const S = RATH.stair, D = DEEP, F = RATH.F; return [[-885.6, -313.6, D], [-887.4, -313.6, D], [S.x, -313.6, D], [S.x, -318.6, D], [S.x, S.z - 0.7, F], [-890.2, -322.5, F], [-889, -326, F], [-884, -324.5, F], [-879, -319.8, F]]; } },
+  /* the burnt farm (Session 3884): whoever stood by their fire was held by a log of it with an archer across the yard, gave up after six seconds as one does who cannot come at you,
+     and mended there as fast as he was shot. Only against one who shoots (`shot`): a blade comes to them, and
+     its fight there is as it was. In the farm's own frame: about the fire, about the barn and in it, and through the house's door */
+  farmstead: { x: FARMSTEAD.x, z: FARMSTEAD.z, r: 24, shot: true, at: () => [[0, -2.6], [4.6, -2.6], [-3, 0.6], [-3, 5], [3, 5.2], [6.6, 3.4], [11.4, 3.4], [11.4, -4], [5, -8.6], [5, -13], [12, -13.5], [19.4, -13], [19.4, 3.4], [-6, 8.6], [1.4, 8.6], [-11.7, 2], [-11.7, -2.6], [-18, 3], [-18, -9.4], [-9, -9.4]].map(([u, v]) => { const [x, z] = farmAt(u, v); return [x, z, H(x, z)]; }) },
   whale: { x: WHALE.x, z: WHALE.z, r: 24, at: () => {
     const on = ([u, v]) => { const [x, z] = whaleAt(u, v); return [x, z, H(x, z)]; }, up = (u) => { const [x, z] = whaleAt(u, 0); return [x, z, Z.groundAt(x, z, 1e9)]; };
     return [...[[-2.3, -0.5], [2, -0.6], [5.4, 0], [2, -2.7], [2, -4.4], [-4.3, 0], [-4.3, -3], [-4.3, 3], [-14.2, 0], [7.4, 4], [8.5, 7.6], [15.4, 4.2], [15.2, 2.6], [15.2, -2.6], [9.5, -4.4], [7, -5.9], [4.9, -6], [-10, -4.5]].map(on), ...[-11.3, -8, -4, 0, 4, 7.6, 10.5].map(up)]; } },
@@ -174,7 +179,7 @@ export const fourGraph = (id) => graph(PLACES[id]);   /* for a check */
 export const WAY = { every: 0.35, off: 1.5, keep: 8 };
 function via(a, b, e) {
   if (!e || !e.id || (e.posted && e.ai === 'fight') || G.region !== 'vale') return null;
-  const P = PLACES[e.id.slice(0, e.id.indexOf(':'))]; if (!P) return null;
+  const P = PLACES[e.id.slice(0, e.id.indexOf(':'))]; if (!P || (P.shot && !G.player.shoots)) return null;
   if (Math.hypot(a.x - P.x, a.z - P.z) > P.r && Math.hypot(b.x - P.x, b.z - P.z) > P.r) return null;
   const o = e.way4 || (e.way4 = { t: -9, x: 0, z: 0, on: false });
   if (G.t - o.t < WAY.every && G.t >= o.t && !(o.on && Math.hypot(a.x - o.x, a.z - o.z) < 0.35)) return o.on ? o : null;

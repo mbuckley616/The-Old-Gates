@@ -175,7 +175,7 @@ export const GATE_CHESTS = [
   { id: 'gate-perch', zone: 'gate', x: -13, z: -67.4, yaw: 0, reach: 2 },                            // for the great jump: the plinth on the ledge
   { id: 'gate-pier', zone: 'gate', x: 21.5, z: -145, yaw: Math.PI / 2, reach: 2 },                   // for the glide: the lone pier
   ...SECRET_CHESTS,                                                                                  // for the one who reads the wind (world/gatesecret.js)
-  { id: 'gate-spur', zone: 'gate', x: 46, z: -78.2, yaw: 0, reach: 2 },                       // for the wind's sprint: beyond the spur's gap
+  { id: 'gate-spur', zone: 'gate', x: 46, z: -78.2, yaw: 0, reach: 3 },                       // for the wind's sprint: beyond the spur's gap, which only a power crosses (reach 2 until Session 3884): a steel wand
   { id: 'gate-vault', zone: 'gate', x: -65.5, z: -135, yaw: -Math.PI / 2, reach: 3 },                  // behind the lock
   { id: 'gate-well', zone: 'gate', small: true, x: 71.5, z: -103, yaw: Math.PI / 2, reach: 1 },      // the wind shaft
 ];

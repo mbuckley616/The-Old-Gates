@@ -79,6 +79,7 @@ export function blast(att, x, z, r, def, a) {
    does `hand` times its harm, or `shot` times when it is shot, cast or spoken, and a raised guard does not stop it.
    It is shown and heard as a blow into a staggered foe is, with no word. First guesses, both numbers */
 export const HIDDEN = { hand: 3, shot: 2 };
+const WASTED = 0.7;   /* armour from which a blow is shown for a wasted one */
 export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.z) {
   if (tgt.dead) return 'none';
   /* a school's part in a blow (game/schools.js), on its test links alone: a dome stops one, stone goes through a guard, and what follows one that landed is told at the end */
@@ -132,8 +133,11 @@ export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.
   tgt.hp -= dmg; tgt.post += def.post * 10 * (att.postK || 1) * (att.postMod ? att.postMod(def) : 1); tgt.postT = G.t;
   G.fx?.spark(pt, tgt.bloodless ? 'dust' : 'hit', def.big || keen ? 18 : 10, kx, kz);
   /* a blow the foe cares little for is a small grey number and a knock with no ring in it; one it cares for is a pale gold one */
-  G.fx?.number(pt, dmg, !felt ? 'hit dull' : (keen ? 'crit' : tgt.team === 'player' ? 'hurt' : 'hit') + (took < 1 ? ' dull' : took > 1 ? ' keen' : ''));
-  say(took < 1 ? 'hit_dull' : keen ? 'crit' : tgt.metal ? 'hit_metal' : 'hit_flesh', pt);
+  /* and so is one that lands on what turns most of it aside: the stone giant's dark stone, the Leviathan's bone, a gargoyle while it is stone. One who shoots from across a room had
+     no other way to know that the arrow was wasted, and its bar goes grey for a moment too (ui/hud.js; Session 3884). Only what is seen and heard: the harm is as it was */
+  const poor = took < 1 || (tgt.team === 'foe' && tgt.armor >= WASTED); if (poor) tgt.poorT = G.t;
+  G.fx?.number(pt, dmg, !felt ? 'hit dull' : (keen ? 'crit' : tgt.team === 'player' ? 'hurt' : 'hit') + (poor ? ' dull' : took > 1 ? ' keen' : ''));
+  say(poor ? 'hit_dull' : keen ? 'crit' : tgt.metal ? 'hit_metal' : 'hit_flesh', pt);
   if (felt) { G.hitstop = Math.max(G.hitstop, (def.stop || 0.05) * (keen ? 1.5 : 1)); G.cam?.shake(tgt.team === 'player' ? 0.45 : def.big || keen ? 0.3 : 0.16); }
   G.emit('hit', att, tgt, dmg, def);
   if (tgt.hp <= 0) tgt.onDie(att, kx, kz);
