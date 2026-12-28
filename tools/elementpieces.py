@@ -121,16 +121,15 @@ def water(T):
 
 # ------------------------------------------------------------------ stone. F, with the flat second over it. Half as fast as the rest: a step, and a step
 def rocks(r, big=1.0, many=9):
-    B = Bus(1.7 * big + .3); k = .7 / big ** .3
-    for i in range(many): x = abs(r.normal(0, .2)) * big; B.add(filt(take(f'node_d{r.choice(["ig_gravel.1", "ug_gravel.1", "ug_gravel.2", "ug_gravel.3", "ug_gravel.1", "ug_gravel.2", "ug_gravel.3"])}', k=k * r.uniform(.6, 1.3), fade=(.002, .1)), 'high', 60), x, .8 * r.uniform(.4, 1), r.uniform(-.8, .8), .12)
-    B.add(filt(take('explosion_01', 0, .9, .8, (.006, .5)), 'low', 900), 0, .05, 0, .1); return B.x
+    B = Bus(1.7 * big + .3); k = .7 / big ** .3   # (only the crumbling of it: a spade struck into gravel, thrown in with it, was heard as gunfire)
+    for i in range(many): x = abs(r.normal(0, .2)) * big; B.add(filt(take(f'node_dug_gravel.{r.integers(1, 4)}', k=k * r.uniform(.6, 1.3), fade=(.001, .1)), 'high', 60), x, .8 * r.uniform(.4, 1), r.uniform(-.8, .8), .12)
+    return B.x
 def stone(T):
     H, n, r = T.H, int(T.N * SR), rng('stone', T.kind); t = np.arange(n) / SR; E, I, V = Bus(T.N), Bus(T.N), Bus(T.N); D = e.ROOT['more'] + '/Membranophones/Struck Membranophones/Frame Drum/HDrum'; up = np.clip((t - T.S) / (H - T.S), 0, 1)
     # rock on rock: a grind that moves in jerks (it holds, and gives), scraped stone over it, blocks breaking on the steps, and roots letting go one after another
     jerk = np.zeros(n); x = .25
     while x < H - .12: u = x / H; d = r.uniform(.2, .5); a, b = int(x * SR), min(n, int((x + d) * SR)); jerk[a:b] = np.maximum(jerk[a:b], (.3 + .9 * u) * r.uniform(.6, 1) * np.linspace(1, .3, b - a)); x += d * .9 + r.uniform(.0, .1)
-    jerk = sg.sosfiltfilt(sg.butter(1, 45 / (SR / 2), output='sos'), jerk); g = noise(n, r, 1.3); chat = np.abs(sweep(r.standard_normal(n), 34 + 30 * up, .7)); chat /= chat.mean(); g = sum(bell(g * chat, f, 13, 5) for f in (95, 172, 288, 470, 830)); g = filt(g, 'band', [90, 4200]); g /= np.std(g) / .2; E.add(np.stack([g, np.roll(g, 211)], 1) * jerk[:, None], 0, .8, 0, .1)
-    for i, k in enumerate(x for x in (15, 11, 8, 6.5, 4.5, 2.5, 1.5) if T.on(x)): E.add(filt(take(f'scrape_0{1 + i % 3}', k=.6, fade=(.08, .3)), 'high', 200), T.b(k), .4, .5 * (-1) ** i, .25)
+    jerk = sg.sosfiltfilt(sg.butter(1, 45 / (SR / 2), output='sos'), jerk); g = filt(stretch('scrape_02', T.N, rng('grind'), .55, .5) + .7 * stretch('scrape_03', T.N, rng('grind2'), .4, .6), 'band', [90, 5200], 1); E.add(g * (.35 + .65 * jerk[:, None]) * np.interp(t, [0, .3, H - .1, H], [0, .4, 1, 0])[:, None], 0, .28, 0, .1)
     for k, big in ((17, .5), (13, .6), (9, .6), (7, .5), (5, .7), (3, .85), (1, 1)):
         if T.on(k): E.add(rocks(r, .7 + .3 * big, 9), T.b(k), .9 * big + .2, r.uniform(-.4, .4), .25)
     for i in range(int(5 * H / 4.1)):
@@ -281,7 +280,7 @@ def make(el, kind):
         out = [y * k for y in out]; s = s * k
         if abs(k - 1) < .015 and np.abs(s).max() < TOP * 1.02: break
     tail = curve(len(s), [(0, 0), (.02, 1), (T.N - 1.2, 1), (T.N - .05, 0)]); return [mul(y, tail) for y in out], mul(s, tail)
-def write(x, path, rate='112k'):
+def write(x, path, rate='160k'):   # (at 80k the crackle of a fire runs together into bangs)
     """twenty thousandths of nothing first, with one dry sample at its head to measure by (elementpiece.js, `lead`)"""
     y = np.concatenate([np.zeros((int(.02 * SR), 2)), x]); y[0:3] = .3; subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'libmp3lame', '-b:a', rate, '-map_metadata', '-1', path], input=y.astype(np.float32).tobytes(), check=True); return os.path.getsize(path)
 def says(x):
@@ -293,4 +292,4 @@ if __name__ == '__main__':
     for el in O.get('only', ','.join(WRITE)).split(','):
         for kind in O.get('kinds', 'gift,great,wake').split(','):
             L, s = make(el, kind); size = write(s, f'{to}/{el}{"" if kind == "gift" else "-" + kind}.mp3'); print(f'{el:7}{kind:6} {size // 1024} KB  {says(s)}', flush=True)
-            if kind == 'gift': [(write(y, f'{to}/{el}-{n}.mp3', '80k'), print(f'       {n:11}{says(y)}', flush=True)) for n, y in zip(LAYERS, L)]
+            if kind == 'gift': [(write(y, f'{to}/{el}-{n}.mp3', '160k' if n == 'element' else '112k'), print(f'       {n:11}{says(y)}', flush=True)) for n, y in zip(LAYERS, L)]

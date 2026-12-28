@@ -21,12 +21,11 @@ makers' own pages could not be opened from the session, so whoever takes one of 
 | `fireball_01` | fire: the roar and the great burst | Julien Matthey | CC0 | freesound.org/s/105016 |
 | `fireball_02`, `fireball_03` | fire: the roar; wind: four of the whips | Julien Matthey | CC0 | freesound.org/s/346917, /346916 |
 | `fire_crackle` | fire | 16FThumaF | CC0 | freesound.org/s/499032 |
-| `explosion_01` | stone: under a break, faint | JuveriSetila | CC0 | freesound.org/s/514133 |
 | `explosion_distant_01`, `_02` | shadow: the rumble; stone, faint | Tobiasz 'unfa' Karoń | CC0 | freesound.org/s/352143 |
 | `thunder_01` | shadow | bajko | CC0 | freesound.org/s/399656 |
 | `tree_creak` | stone: the roots | Department64 | CC0 | freesound.org/s/95262 |
-| `scrape_01` to `_03` | stone: stone on stone | AntumDeluge | CC0 | opengameart.org/node/81247 |
-| `node_dig_gravel`, `node_dug_gravel` | stone: rock breaking | lolamadeus | CC0 | freesound.org/s/179341 |
+| `scrape_02`, `scrape_03` | stone: stone grinding on stone | AntumDeluge | CC0 | opengameart.org/node/81247 |
+| `node_dug_gravel` | stone: rock breaking | lolamadeus | CC0 | freesound.org/s/179341 |
 | `node_dig_choppy` | stone: roots snapping | Sheyvan | CC0 | freesound.org/s/476113 |
 | `compressor_motor_01` | the machine's servos, in all six | ivolipa | CC0 | freesound.org/s/337447 |
 
