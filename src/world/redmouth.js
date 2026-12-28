@@ -452,7 +452,7 @@ export function buildRedmouth(g, out) {
   const floor = Z.floor(L.topAt[0], L.topAt[2], LIFT.r * 0.74, LIFT.r * 0.74, 0, L.topAt[1]);
   const sides = {}; for (const [key, q] of [['foot', L.footAt], ['top', L.topAt]]) { const list = []; for (let a = GAP + 0.95; a < GAP + 6.283 - 0.9; a += 0.44) list.push(switched(Z.circle(q[0] + Math.cos(a) * LIFT.r * 0.98, q[2] + Math.sin(a) * LIFT.r * 0.98, 0.17, q[1], q[1] + LIFT.rim))); sides[key] = (yes) => { for (const f of list) f(yes); }; }
 
-  const five = FIVE.map((o, i) => new Body(o, i, g)), her = five.find((b) => b.npc);
+  const five = FIVE.map((o, i) => new Body(o, i, g)), her = five.find((b) => b.npc); G.redmouth = { boatman: five.find((b) => b.o.id === 'boatman') };   /* (asked to take you across: game/nocrossing.js; Session 3931) */
   /* the two who stood on this shore (world/oldroad.js) are stood down: the goatherd is here now */
   if (out.oldroad && out.oldroad.watchers) { for (const w of out.oldroad.watchers.list) g.remove(w.rig.root), w.rig.root.visible = false; out.oldroad.watchers.list.length = 0; }
 

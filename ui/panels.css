@@ -129,6 +129,7 @@
 .pn-row.is-sel{background:linear-gradient(90deg,rgba(122,31,16,.14),rgba(122,31,16,.03));box-shadow:inset 3px 0 var(--rubric)}
 .pn-row.is-sel:not(.is-r1,.is-r2,.is-r3) .pn-nm{color:var(--rubric)}   /* (a name that has an ink of its own keeps it: the bar and the wash say it is chosen; Session 3909) */
 .pn-row.is-dear .pn-nm,.pn-row.is-dear .pn-val{color:var(--ink-faint)}
+.pn-row.is-good .pn-val{color:var(--st);font-weight:bold}
 .pn-mk{color:var(--rubric);font-size:.9em;text-align:center}
 /* a row's small picture of its thing (ui/thumbs.js; Session 3622): as tall as the row and no taller, so that no list is longer for it */
 .pn-pic{width:1.85em;height:1.85em;margin:-.3em 0;align-self:center}

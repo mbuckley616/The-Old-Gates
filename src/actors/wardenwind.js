@@ -30,6 +30,8 @@ import { Gust } from './warden-gust.js';
 
 const V3 = THREE.Vector3;
 /* where he may be carried: the keeper's ground less a body's width. `land`: how near its sides he comes down */
+/* another place that is his says it on his row, `ground: { x, z, ap }`: a floor of eight sides about its middle, `ap` from there to the
+   middle of a side (the cold forge of the lesser gate, world/gate2.js; Session 3934). With none it is the Old Gate's hall */
 const GROUND = { x: HALL.w / 2 - 1.6, z0: -198.2, z1: -HALL.len + 1.8, land: 3.5 };
 const GUARD = [0.3, 1.0, -0.24, -0.18, 0.5, -0.85, 0, 0, 0], at = (t, q) => [t, ...q];
 const CLOSE = [0.22, 1.12, -0.26, 0.10, 0.94, -0.30, -0.25, 0.20, 0.22], TRAIL = [0.50, 0.80, 0.30, 0.42, -0.30, 0.85, -1.10, 0.42, 0.20], THROUGH = [-0.32, 1.02, -0.42, -0.86, 0.16, -0.40, 0.95, 0.30, 0.14];
@@ -48,10 +50,10 @@ const WAVE = { name: 'ww_wave', dmg: 0.65, post: 1.6, stop: 0.06, shove: 6, parr
 export const WIND = { on: true, slip: 0.4, knocks: 2, round: 2.6, near: 3.2, again: 1.1, running: 2, cross: [0.6, 0.75, 0.8], crossT: 4, leap: [0.35, 0.45, 0.4], close: [0.3, 0.4], leapT: [9, 7], follow: 3.6, chain: [0.7, 1], every: 2.5, up: 0.7 };
 
 const _a = new V3(), _b = new V3(), _p = new V3(), _o = new V3();
-const inside = (p, m = 0) => Math.abs(p.x) <= GROUND.x + m && p.z <= GROUND.z0 + m && p.z >= GROUND.z1 - m;
+const on = (f, x, z, m = 0) => { const g = f.row.ground; if (!g) return Math.abs(x) <= GROUND.x + m && z <= GROUND.z0 + m && z >= GROUND.z1 - m; const u = Math.abs(x - g.x), v = Math.abs(z - g.z), a = g.ap - 1.6 + m; return u <= a && v <= a && (u + v) * Math.SQRT1_2 <= a; };
 const floorAt = (f, x, z) => Zones[f.zone].groundAt(x, z, f.wind.floor + 1.2);
 /* whether he can stand there, and whether the way to it is clear of what is solid */
-const clear = (f, x, z, r = 1.15) => Math.abs(x) <= GROUND.x && z <= GROUND.z0 && z >= GROUND.z1 && !Zones[f.zone].resolve(_o.set(x, f.wind.floor, z), f.radius * r, f.wind.floor + 0.5, f.height);
+const clear = (f, x, z, r = 1.15) => on(f, x, z) && !Zones[f.zone].resolve(_o.set(x, f.wind.floor, z), f.radius * r, f.wind.floor + 0.5, f.height);
 
 /* where he is, `t` seconds into a move: from `a.w`, which the move wrote as it chose its way, and from nothing else */
 const ease = (k) => k - Math.sin(k * 2 * Math.PI) / (2 * Math.PI) * 0.7;
@@ -85,9 +87,11 @@ function lane(f, tg, past) {
 }
 /* where he comes down: a place in his ground with room round it, nearest to `x, z` */
 function roomFor(f, x, z) {
-  const g = GROUND, e = g.land - 1.6; x = clamp(x, -g.x + e, g.x - e); z = clamp(z, g.z1 + e, g.z0 - e);
+  const g = GROUND, q = f.row.ground, e = g.land - 1.6;
+  if (q) { const a = q.ap - g.land; let u = clamp(x - q.x, -a, a), v = clamp(z - q.z, -a, a); const o = ((Math.abs(u) + Math.abs(v)) * Math.SQRT1_2 - a) * Math.SQRT1_2; if (o > 0) { u -= Math.sign(u) * o; v -= Math.sign(v) * o; } x = q.x + u; z = q.z + v; }
+  else { x = clamp(x, -g.x + e, g.x - e); z = clamp(z, g.z1 + e, g.z0 - e); }
   if (clear(f, x, z, 2)) return [x, z];
-  for (let r = 0.6; r < 5; r += 0.6) for (let i = 0; i < 10; i++) { const an = i * 0.6283, u = x + Math.sin(an) * r, v = z + Math.cos(an) * r; if (Math.abs(u) <= g.x - e && v <= g.z0 - e && v >= g.z1 + e && clear(f, u, v, 2)) return [u, v]; }
+  for (let r = 0.6; r < 5; r += 0.6) for (let i = 0; i < 10; i++) { const an = i * 0.6283, u = x + Math.sin(an) * r, v = z + Math.cos(an) * r; if (on(f, u, v, -e) && clear(f, u, v, 2)) return [u, v]; }
   return [f.pos.x, f.pos.z];
 }
 
@@ -102,7 +106,7 @@ function windPick(f, d, tg) {
   if (b && d >= LEAP.minRange && d <= LEAP.range && G.t - W.leapT > WIND.leapT[late]) return LEAP;
   return null;
 }
-const usable = (f, tg) => WIND.on && f.zone === 'gate' && inside(f.pos, 0.5) && inside(tg.pos, 1.8) && Math.abs(tg.pos.y - f.pos.y) < 4;
+const usable = (f, tg) => WIND.on && (f.row.ground || f.zone === 'gate') && on(f, f.pos.x, f.pos.z, 0.5) && on(f, tg.pos.x, tg.pos.z, 1.8) && Math.abs(tg.pos.y - f.pos.y) < 4;
 /* whether he should be gone: struck by quick blows nobody earned, or walked round and round */
 function slipDue(f, dt, tg, d) {
   const W = f.wind, p = f.parked, an = Math.atan2(tg.pos.x - f.pos.x, tg.pos.z - f.pos.z), near = d - f.radius - tg.radius < WIND.near;
