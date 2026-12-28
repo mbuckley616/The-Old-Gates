@@ -56,7 +56,7 @@ export function sweep(att, a) {
       _p.lerpVectors(a.pb, _b, u); _q.lerpVectors(a.pt, _t, u); _p.lerp(_q, w);
       if (_p.y < y0 || _p.y > y1) continue;
       const dx = _p.x - o.pos.x, dz = _p.z - o.pos.z;
-      if (dx * dx + dz * dz <= rr * rr) { hit = true; break; }
+      if (dx * dx + dz * dz <= rr * rr || (o.also && o.also(_p.x, _p.y, _p.z, 0.15)) /* a part the hand has chosen, that stands out from it (actors/lockon.js; Session 3857) */) { hit = true; break; }
       if (nose && _p.y <= yn) { const al = clamp(dx * ox + dz * oz, 0, nose), ex = dx - ox * al, ez = dz - oz * al; if (ex * ex + ez * ez <= NECK * NECK) { hit = true; break; } }
     }
     if (hit) { a.hit.add(o); strike(att, o, d, a, _p.clone()); }

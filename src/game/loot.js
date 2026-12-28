@@ -75,6 +75,23 @@ export function fillChest(d, locked) {
     if (at >= 0) for (let k = loot.splice(at, 1)[0][1]; k > 0; k--) { const id = weighed(B, list), n = list.find((q) => q[0] === id)[2], is = id === 'gear' ? weighed(B, LOOT.pools[t]) : id, q = loot.find((v) => v[0] === is); if (q) q[1] += n; else loot.push([is, n]); } }
   return { loot, gold };
 }
+/* The treasures: what stands at the end of eight hard ways, each found there and nowhere else (Session 3859; the things are in
+   state.js). A chest named here is filled by hand, so the rule and every other chest's fill are untouched. One that was opened
+   before its treasure was put in it is found shut again with the treasure alone in it (`treasureLeft`): what was taken from it
+   is kept, and nobody has to begin again to have the rest. [the treasure, what lies with it, gold] */
+export const TREASURE = {
+  'sea-perch': ['captains_needle', [['ember', 2], ['bread', 1]], 55],
+  'sea-rings': ['rings_cloak', [['ember', 2]], 42],
+  'sea-light': ['keepers_lantern', [['ember', 2], ['bread', 2]], 29],
+  'ih-eyrie-head': ['swallow_bow', [['arrow', 12], ['ember', 2]], 119],
+  'dw-mere-rock': ['still_shield', [['ember', 2], ['yarrow', 2]], 69],
+  'coast:palace:lantern': ['dawn_circlet', [], 104],
+  oldoak: ['crag_gloves', [['yarrow', 2]], 45],
+  crannog: ['otter_boots', [['bread', 2]], 30],
+};
+export const holdTreasure = (d) => { const q = Object.hasOwn(TREASURE, d.id) ? TREASURE[d.id] : null; return q ? { treasure: q[0], loot: [[q[0], 1], ...q[1].map((v) => [...v])], gold: q[2] } : null; };
+/* is what is worth coming for still in it? `taken` is the world's (S.w.taken) */
+export const treasureLeft = (d, taken) => !!d.treasure && !taken['chest:' + d.id + ':treasure'];
 /* A chest shows what it is worth before it is opened (his note of 17 Dec 2026; Session 3295): the best thing in it
    says which of the four it is, and a heavy purse alone makes it a bound one (`fat`) or a gilt one (`rich`). First
    guesses. (Here since Session 3435, from game/play.js, so that one who only looks like a chest can ask it too:

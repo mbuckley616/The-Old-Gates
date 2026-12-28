@@ -45,7 +45,7 @@ const KIND = { ammo: 'Arrow', weapon: 'Weapon', shield: 'Shield', torch: 'Torch'
 const CONTROLS = [
   ['W A S D', 'move'], ['Mouse', 'look'], ['Shift', 'sprint'], ['Ctrl', 'sneak'], ['Space', 'jump'], ['Q or Left Alt', 'roll (backstep when standing)'],
   ['Left click', 'strike (three in a chain)'], ['Hold left click', 'heavy blow (hold longer for more)'],
-  ['Right click', 'guard; raise it just as a blow lands to turn it aside'], ['Tab or middle click', 'lock on to an enemy'], ['X', 'put your weapon away, or draw it'],
+  ['Right click', 'guard; raise it just as a blow lands to turn it aside'], ['Tab or middle click', 'lock on to an enemy'], ['Flick the mouse', 'locked on: the next one that way (or the key above Tab)'], ['X', 'put your weapon away, or draw it'],
   ['E', 'speak, take, use'], ['Hold E', 'whistle for your horse, with nothing in reach'], ['R', 'drink from the flask'], ['F', 'speak the word of power'], ['I K J M', 'pack, character, journal, map'], ['Esc', 'pause'],
 ];
 /* The same list for a pad: shown from the press of a pad's button until a key or the mouse is pressed (Input.pad). One
@@ -53,7 +53,7 @@ const CONTROLS = [
 const PAD_CONTROLS = [
   ['Left stick', 'move'], ['Right stick', 'look'], ['Press the left stick', 'sprint'], ['Up on the cross', 'sneak'], ['A', 'jump'], ['B', 'roll (backstep when standing)'],
   ['RB', 'strike (three in a chain)'], ['Hold RB, or RT', 'heavy blow (hold longer for more)'],
-  ['LB', 'guard; raise it just as a blow lands to turn it aside'], ['Press the right stick', 'lock on to an enemy'], ['Down on the cross', 'put your weapon away, or draw it'],
+  ['LB', 'guard; raise it just as a blow lands to turn it aside'], ['Press the right stick', 'lock on to an enemy'], ['Flick the right stick', 'locked on: go to the next one on that side'], ['Down on the cross', 'put your weapon away, or draw it'],
   ['X', 'speak, take, use'], ['Hold X', 'whistle for your horse, with nothing in reach'], ['Y', 'drink from the flask'], ['LT', 'speak the word of power'], ['View', 'pack; left and right turn to the character, the journal and the map'], ['Menu', 'pause'],
 ];
 // name, x, z, how it sits by its point, and the turn of a name that follows a road or a river
@@ -176,7 +176,7 @@ function stats(id) {
     /* a heavy piece says what it costs, as a shield says what it saves (a first guess at the words) */
     if (it.heavy) out.push(['Rolling costs', '+' + Math.round(HEAVY * 100) + '% stamina']);
     /* a cloak that holds a charge: what it does while warm, and how much is left (Session 3640) */
-    if (it.charge) out.push(['While warm', WARDS[it.ward] || ''], [it.charge.row, blowsLeft(id) > 0 ? 'warm' : 'cold', 0, '', { left: blowsLeft(id), full: it.charge.full }]);
+    if (it.charge) out.push(['While warm', WARDS[it.ward] || it.does || ''], [it.charge.row, blowsLeft(id) > 0 ? 'warm' : 'cold', 0, '', { left: blowsLeft(id), full: it.charge.full }]);
   } else if (it.type === 'charm') {
     const o = other('charm');
     for (const [k, label] of [['hp', 'Health'], ['stam', 'Stamina']]) { const a = it[k] || 0, b = o ? o[k] || 0 : 0; if (a || b) out.push([label, '+' + a, mine('charm') ? 0 : a - b]); }
@@ -185,6 +185,8 @@ function stats(id) {
     if (it.heal) out.push(['Mends', it.heal + ' health over ' + MEND.secs + ' seconds'], ['Stopped by', 'any blow you take']);
     if (it.stam) out.push(['Restores', it.stam + ' stamina']);
   }
+  /* a treasure says what it does, and how much is left in it (Session 3859; a cloak has said so already, and a weapon's bar is with its harm) */
+  if (it.does && it.type !== 'cloak') { out.push([it.charge ? 'While warm' : 'Worn', it.does]); if (it.charge && it.type !== 'weapon') out.push([it.charge.row, blowsLeft(id) > 0 ? 'warm' : 'cold', 0, '', { left: blowsLeft(id), full: it.charge.full }]); }
   if (it.value) out.push(['Worth', it.value + ' gold']);
   return out;
 }

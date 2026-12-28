@@ -192,8 +192,9 @@ export function wearing(M, s, Q, K, body) {
     if (s.hood) hood(C(s.hood), null, !!s.helm);
     if (hoodHide) hood(C(s.helmC || 0x3a4034), C(s.helmTrim || s.helmC || 0x3a4034), true);
     else if (s.helm) helm();
-    M.tag = was;
+    M.tag = was; if (s.circlet && !s.helm) circlet();
   };
+
 
   /* the head's own measure, read off the skull as figure.js makes it */
   const measure = () => {
@@ -253,6 +254,19 @@ export function wearing(M, s, Q, K, body) {
     };
   }
 
+  /* a circlet of gold leaves over the hair (`circlet`, its colour; Session 3859): a thin band, higher before than behind, and
+     thirteen leaves standing out of it, the tallest over the brow */
+  function circlet() {
+    const c = C(s.circlet), was = M.tag, H = { head: 1 }, nu = far ? 10 : 36, off = s.hood ? 0.034 : 0.021, cen = [0, 1.735, 0.012], lie = (phi) => 1.742 + 0.012 * Math.cos(phi), at = (phi, dy, t) => skull(lie(phi) + dy, phi, off + t);
+    M.tag = 'head';
+    M.grid(nu, 4, (i, j) => { const phi = (i / nu) * Math.PI * 2, p = at(phi, [-0.006, -0.005, 0.005, 0.006][j], [-0.004, 0.002, 0.002, -0.004][j]); return { p, c: mul(c, j === 2 ? 1.25 : j === 1 ? 0.9 : 0.6), w: H }; }, { wrap: true, inside: cen });
+    if (!far) for (let q = -6; q <= 6; q++) {
+      const phi = q * 0.27, k = 1 - 0.5 * Math.abs(q) / 6, h = 0.036 * k + 0.008, wide = 0.0098 * (0.6 + 0.4 * k), lean = q * 0.05;
+      for (const side of [1, -1]) M.grid(3, 5, (i, j) => { const v = j / 4, e = (i - 1) * side, ww = wide * Math.sin(Math.PI * Math.min(0.97, 0.12 + 0.86 * v)), a = phi + (e * ww + lean * h * v) / 0.1, p = at(phi, 0, 0.003 + 0.012 * Math.sin(v * 2.4) + (i === 1 ? 0.0025 : 0)), d = Math.hypot(p[0], p[2]); return { p: [Math.sin(a) * d, p[1] + h * v, -Math.cos(a) * d + (p[2] + Math.cos(phi) * d)], c: mul(c, i === 1 ? 1.35 : 0.85 + 0.3 * v), w: H }; }, {});
+    }
+    M.tag = was;
+  }
+
   /* A helmet, on the skull's own shape: 'cap', boiled leather to the brow with a tongue over the nose's bridge;
      'nasal', an iron cone with a brow band and a bar down the nose; 'kettle', an iron dome with a brim all round.
      Over a hood it is made that much larger */
@@ -298,6 +312,13 @@ export function wearing(M, s, Q, K, body) {
       ring([0.943, 0.945, 0.985, 1.0, 1.004], [0.012, 0.025, 0.029, 0.029, 0.014], (j, p) => mul(worn(f, p, 0.08), j === 0 ? 0.4 : j === 3 ? 1.12 : 1));
       ring([0.92, 0.918, 0.908, 0.906], [0.02, 0.027, 0.027, 0.02], () => mul(f, 0.8));
     }
+    if (s.gauntlet && s.gauntletHorn && !far) {
+      /* a climber's glove (Session 3859): laced up the forearm, and four claws of horn sewn over the knuckles, each bent down past the finger */
+      const f = C(s.gauntletHorn), g = C(s.gauntlet);
+      for (const y of [0.932, 0.95, 0.968]) ring([y + 0.004, y + 0.003, y - 0.003, y - 0.004], [0.014, 0.021, 0.021, 0.014], () => mul(f, 0.62));
+      for (let q = 0; q < 4; q++) { const z = -0.029 + q * 0.0185, x0 = ax + 0.028, y0 = 0.868; M.grid(5, 5, (i, j) => { const v = j / 4, a = (i / 5) * Math.PI * 2, r = 0.0078 * (1 - 0.86 * v), bow = 0.02 * Math.sin(v * 2.2); return { p: [sx * (x0 + bow + Math.cos(a) * r), y0 - 0.058 * v, z + Math.sin(a) * r], c: mul(f, 0.72 + 0.4 * v), w: { ['hand' + S]: 1 } }; }, { wrap: true, capA: true, capB: true, inside: [sx * (x0 + 0.01), y0 - 0.03, z] }); }
+      M.box([sx * (ax + 0.03), 0.874, -0.001], [0.006, 0.009, 0.036], mul(g, 0.7), { ['hand' + S]: 1 });
+    }
     M.tag = 'body';
     if (s.surcoat && !far && !s.mantle) ring([1.418, 1.414, 1.396, 1.392], [0.002, 0.01, 0.011, 0.002], (j, p) => mul(worn(C(s.surcoat), p, 0.06), j === 3 ? 0.4 : j === 2 ? 0.78 : 0.94));
     /* a cloth sleeve ends in a hem at the wrist, where nothing is worn over it */
@@ -323,6 +344,11 @@ export function wearing(M, s, Q, K, body) {
       ring([0.494, 0.49, 0.43, 0.422, 0.42], [0.012, 0.027, 0.031, 0.028, 0.014], (j, p) => mul(worn(f, p, 0.08), j === 0 ? 0.4 : j === 4 ? 0.45 : j === 1 ? 1.1 : 1));
       for (const y of [0.3]) ring([y + 0.01, y + 0.008, y - 0.008, y - 0.01], [0.012, 0.021, 0.021, 0.012], () => mul(f, 0.82));
       M.box(leg(0.3, sx, 0, 0.022), [0.005, 0.01, 0.009], mul(trim, 0.8), wLeg(S, 0.3));
+    }
+    if (s.greaves && s.bootFur && !far) {
+      /* a boot with its fur outside (Session 3859): six laps of it down the shin, each standing off at its foot, ragged and paler there */
+      const f = C(s.bootFur), nu = 26, laps = 9;
+      for (let q = 0; q < laps; q++) { const y = 0.492 - q * 0.041; M.grid(nu, 3, (i, j) => { const a = ((i + (q % 2) * 0.5) / nu) * Math.PI * 2, tooth = i % 2 ? 1 : 0.45, yy = y - (j === 0 ? 0 : j === 1 ? 0.03 : 0.036 + 0.036 * tooth), p = leg(Math.max(0.1, yy), Math.cos(a), Math.sin(a), [0.011, 0.02, 0.015 + 0.012 * tooth][j]); return { p, c: mul(f, (j === 0 ? 0.5 : j === 1 ? 0.95 : 1.3) * (0.78 + 0.44 * noise(i * 3.7, q * 5.1, 2.3))), w: wLeg(S, yy) }; }, { wrap: true }); }
     }
   };
 
