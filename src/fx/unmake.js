@@ -80,7 +80,7 @@ export function comesApart(f, o) {
       const r = Math.random(), sp = I.way * (0.6 + Math.random()), vx = wx * sp + R() * 2.4, vy = I.rise * (0.3 + Math.random() * 0.9), vz = wz * sp + R() * 2.4;
       if (r < 0.42) Blown.add(KIND.sign, _p.x, _p.y, _p.z, vx, vy, vz, 1.6 + Math.random() * 1.6, (0.055 + Math.random() * 0.07) * Math.sqrt(size), { c: I.sign, drag: 0.5, curl: I.curl });
       else if (r < 0.62) Blown.add(KIND.rag, _p.x, _p.y, _p.z, vx * 1.3, vy, vz * 1.3, 1.3 + Math.random(), (0.07 + Math.random() * 0.1) * Math.sqrt(size), { c: I.rag, drag: 0.4, curl: I.curl });
-      else G.fx.soft.emit(_p.x, _p.y, _p.z, vx * 0.8, vy * 0.6, vz * 0.8, 1 + Math.random(), 0.05 + 0.08 * Math.random() * size, I.dust[0], I.dust[1], I.dust[2], 0.6, 0, 0.5, 0.25);
+      else G.fx.soft.emit(_p.x, _p.y, _p.z, vx * 0.8, vy * 0.6, vz * 0.8, 1 + Math.random(), 0.1 + 0.09 * Math.random() * size, I.dust[0] * 0.8, I.dust[1] * 0.8, I.dust[2] * 0.8, 0.2, 0, 0.5, 0.45);
     }
     if (Math.random() < dt * 22) G.fx.glow.emit(_p.x, _p.y, _p.z, 0, 0.3, 0, 0.5, 0.5 * size, I.lit[0] * 0.5, I.lit[1] * 0.5, I.lit[2] * 0.5, 0.5);
   }

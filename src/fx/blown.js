@@ -11,7 +11,7 @@ const N = 1100;
 export const KIND = { streak: 0, leaf: 1, rag: 2, grit: 3, sign: 4 };
 const VERT = /* glsl */`
 attribute vec3 aP, aV; attribute vec4 aD; attribute vec3 aC;   // aD: kind, how much of its life is left (1 to 0), size, a number of its own
-varying vec2 vQ; varying float vK, vL, vN; varying vec3 vC; uniform float uTime;
+varying vec2 vQ; varying float vK, vL, vN, vF; varying vec3 vC; uniform float uTime;
 mat3 turn(vec3 k, float a){ float c = cos(a), s = sin(a), t = 1.0 - c; return mat3(t*k.x*k.x + c, t*k.x*k.y + s*k.z, t*k.x*k.z - s*k.y, t*k.x*k.y - s*k.z, t*k.y*k.y + c, t*k.y*k.z + s*k.x, t*k.x*k.z + s*k.y, t*k.y*k.z - s*k.x, t*k.z*k.z + c); }
 void main(){
   vQ = position.xy; vK = aD.x; vL = aD.y; vN = aD.w; vC = aC; vec3 P = aP; float s = aD.z;
@@ -19,16 +19,17 @@ void main(){
   if (aD.x < 0.5) { vec3 d = normalize(aV + 1e-4), e = normalize(cameraPosition - P), w = cross(d, e); w /= max(length(w), 0.05); P += d * position.y * s + w * position.x * 0.017 * (1.0 + 0.05 * distance(cameraPosition, P)); }
   else if (aD.x > 3.5 || aD.x > 2.5) { vec3 r = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), u = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]); float a = aD.x > 3.5 ? 0.35 * sin(uTime * 2.0 + aD.w * 40.0) : 0.0; P += (r * (position.x * cos(a) - position.y * sin(a)) + u * (position.x * sin(a) + position.y * cos(a))) * s * (aD.x > 3.5 ? smoothstep(0.0, 0.12, 1.0 - aD.y) : 1.0); }
   else { vec3 k = normalize(vec3(sin(aD.w * 51.0), cos(aD.w * 23.0), sin(aD.w * 17.0 + 1.0))); vec3 q = vec3(position.xy * s, 0.0); if (aD.x > 1.5) q.z = 0.22 * s * sin(position.x * 3.0 + uTime * 17.0 + aD.w * 30.0); P += turn(k, uTime * (5.0 + 6.0 * fract(aD.w * 9.0)) + aD.w * 40.0) * q; }
+  vF = smoothstep(0.9, 2.6, distance(cameraPosition, aP));   /* (nothing of it fills the eye) */
   gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.0);
 }`;
 const FRAG = /* glsl */`
-varying vec2 vQ; varying float vK, vL, vN; varying vec3 vC; uniform vec3 uLit;
+varying vec2 vQ; varying float vK, vL, vN, vF; varying vec3 vC; uniform vec3 uLit;
 float h(float n){ return fract(sin(n * 127.1) * 43758.5453); }
 void main(){
-  float a = smoothstep(0.0, 0.3, vL) * smoothstep(0.0, 0.06, 1.0 - vL); vec3 c = vC * uLit; vec2 q = vQ;
+  float a = vF * smoothstep(0.0, 0.3, vL) * smoothstep(0.0, 0.06, 1.0 - vL); vec3 c = vC * uLit; vec2 q = vQ;
   if (vK < 0.5) a *= (1.0 - q.x * q.x) * (1.0 - q.y * q.y) * 0.8;
   else if (vK < 1.5) { if (abs(q.x) > 0.62 * (1.0 - q.y * q.y)) discard; c *= 0.8 + 0.4 * step(0.0, q.x); }
-  else if (vK < 2.5) { float e = 0.72 + 0.26 * sin(q.x * 9.0 + vN * 50.0) * sin(q.x * 23.0 + vN * 9.0); if (abs(q.y) > e || abs(q.x) > 0.8 + 0.18 * sin(q.y * 14.0 + vN * 31.0)) discard; c *= 0.75 + 0.3 * sin(q.x * 40.0); }
+  else if (vK < 2.5) { float e = 0.34 + 0.07 * sin(q.x * 3.0 + vN * 50.0) - 0.16 * smoothstep(0.2, 1.0, q.x) * (0.5 + 0.5 * sin(vN * 80.0)), tip = 0.82 - 0.24 * abs(sin(q.y * 9.0 + vN * 31.0)); if (abs(q.y) > e || q.x > tip || q.x < -0.94) discard; c *= 0.6 + 0.4 * smoothstep(-1.0, 0.6, sin(q.x * 6.0 + vN * 12.0)); }   /* a torn strip, frayed at one end */
   else if (vK < 3.5) a *= max(1.0 - dot(q, q), 0.0);
   else {   /* a sign: a stem or two and what is cut across them, no two alike */
     vec2 u = q * 0.5 + 0.5; float st = step(abs(u.x - (0.3 + 0.4 * h(vN * 91.0))), 0.055), n = 2.0 + floor(3.0 * h(vN * 37.0)), row = floor(u.y * n), hr = h(row + vN * 71.0), bar = step(abs(fract(u.y * n) - 0.5), 0.1) * step(0.35, hr) * step(0.12 + 0.3 * h(hr * 9.0), u.x) * step(u.x, 0.9 - 0.3 * h(hr * 5.0));

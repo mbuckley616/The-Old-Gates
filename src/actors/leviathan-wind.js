@@ -91,8 +91,8 @@ export function brace(e, p, dt) {
 function POSE(P, t) {
   const p = POSE.p, k = POSE.k, to = -(p.fx * POSE.x + p.fz * POSE.z) /* 1: it is in your face */, side = POSE.x * p.fz - POSE.z * p.fx, s = 0.05 * Math.sin(t * 13) + 0.03 * Math.sin(t * 23), f = Math.max(0, to), b = Math.max(0, -to);
   P.lean += k * (0.44 * f - 0.3 * b + s * 0.5); P.crouch += 0.2 * k; P.spread = Math.max(P.spread || 0, 0.5 * k); P.twist += k * side * 0.3; P.head += k * 0.24 * f;
-  if (!p.block) { P.lw = Math.max(P.lw || 0, k); P.lh.set(lerp(-0.52, 0.02, f), lerp(1.2, 1.53, f) + s, lerp(-0.12, -0.36, f)); }
-  if (!p.armed) { P.rw = Math.max(P.rw || 0, k); P.rh.set(lerp(0.54, 0.26, f), lerp(1.22, 1.36, f) - s, lerp(-0.1, -0.34, f)); P.rd.set(0, 0.6, -0.8); }
+  if (!p.block) { P.lw = Math.max(P.lw || 0, k); P.lh.set(lerp(-0.52, -0.02, f), lerp(1.2, 1.44, f) + s, lerp(-0.12, -0.42, f)); }
+  if (!p.armed) { P.rw = Math.max(P.rw || 0, k); P.rh.set(lerp(0.54, 0.44, f), lerp(1.22, 0.92, f) - s, lerp(-0.1, 0.16, f)); P.rd.set(0.3, -0.5, -0.6); }
 }
 
 /* ---- what is seen of it. `C`: { x0.. } the stone it blows over. Nothing here is ever the wind: it is drawn from the wind */
@@ -109,15 +109,15 @@ export function seen(e, P, head, gy, dt) {
     const u = sat(e.t / GALE.tell), s = e.way1 > 0 ? -1 : 1; HOLD.gale = { x: P.dx * s, z: P.dz * s, k: 0.4 * u };
     for (let i = count(150 + 190 * u, dt); i > 0; i--) { const l = 2 + Math.random() * 17, q = rnd(6.5), x = head.x + P.dx * l - P.dz * q, z = head.z + P.dz * l + P.dx * q, g = floorOf(x, gy, z), y = (Math.abs(g - gy) < 3 ? g : gy) + 0.08 + Math.random() ** 2 * 2.2, v = s * (3 + 9 * u);
       const tx = (head.x - x), tz = (head.z - z), n = Math.hypot(tx, tz) || 1; if (s < 0) one(x, y, z, tx / n * -v, 0.4 + 2.4 * u * Math.random(), tz / n * -v, 0.7, 0.8); else one(x, y, z, P.dx * v, 0.2, P.dz * v, 0.7, 0.8);
-      if (i % 3 === 0) S.emit(x, y * 0.3 + gy * 0.7 + 0.05, z, P.dx * v * 0.7, 0.3, P.dz * v * 0.7, 0.8, 0.16, 0.66, 0.65, 0.63, 0.32 * u, 0, 0.6, 0.35); }
+      if (i % 3 === 0) S.emit(x, y * 0.3 + gy * 0.7 + 0.05, z, P.dx * v * 0.7, 0.3, P.dz * v * 0.7, 0.8, 0.2, 0.58, 0.58, 0.58, 0.16 * u, 0, 0.6, 0.35); }
   }
   if (!w || e.blow <= 0.02) { if (HOLD.gale && !(e.state === 'gust' && !e.did)) { HOLD.gale.k = damp(HOLD.gale.k, 0, 2.2, dt); if (HOLD.gale.k < 0.03) HOLD.gale = null; } return; }
   const dx = w.dx * w.way, dz = w.dz * w.way, front = w.t * GALE.front; HOLD.gale = { x: dx, z: dz, k: e.blow };
   const spot = (l, q) => { const x = w.x + w.dx * l - w.dz * q, z = w.z + w.dz * l + w.dx * q, g = floorOf(x, gy, z); return [x, Math.abs(g - gy) < 3 ? g : gy, z]; };
   /* its front: a rolling line of dust across the stone, thick with what it has picked up, going out from it as far as it reaches */
-  if (front < GALE.reach[1]) for (let i = count(1500, dt); i > 0; i--) { const [x, y, z] = spot(front - Math.random() * 1.6, rnd(GALE.half[1])); if (i % 2) S.emit(x, y + 0.1 + Math.random() ** 2 * 1.9, z, dx * 13 + rnd(2), 1.6 + rnd(1.6), dz * 13 + rnd(2), 0.55 + Math.random() * 0.4, 0.2, 0.74, 0.73, 0.72, 0.42, 0, 1.6, 0.9); else one(x, y + 0.1 + Math.random() * 2.8, z, dx * 21, rnd(1.6), dz * 21, 0.7); }
+  if (front < GALE.reach[1]) for (let i = count(1500, dt); i > 0; i--) { const [x, y, z] = spot(front - Math.random() * 1.6, rnd(GALE.half[1])); if (i % 2) S.emit(x, y + 0.1 + Math.random() ** 2 * 1.9, z, dx * 13 + rnd(2), 1.6 + rnd(1.6), dz * 13 + rnd(2), 0.55 + Math.random() * 0.4, 0.34, 0.6, 0.6, 0.62, 0.15, 0, 1.6, 1.3); else one(x, y + 0.1 + Math.random() * 2.8, z, dx * 21, rnd(1.6), dz * 21, 0.7); }
   /* and behind it the wind itself, all of its lane for as long as it blows */
-  for (let i = count(430 * e.blow, dt); i > 0; i--) { const l = Math.random() * Math.min(front, GALE.reach[1]) - (w.way < 0 ? GALE.beyond * 0.6 * Math.random() : 0), [x, y, z] = spot(l, rnd(GALE.half[1]) * (0.5 + 0.5 * Math.random())), h = 0.1 + Math.random() * 3.6, v = 17 + Math.random() * 7; one(x, y + h, z, dx * v, rnd(1.2), dz * v, 0.55); if (i % 5 === 0) S.emit(x, y + 0.08, z, dx * 11, 0.3, dz * 11, 0.5, 0.12, 0.7, 0.69, 0.68, 0.4, 0, 0.5, 0.5); }
+  for (let i = count(430 * e.blow, dt); i > 0; i--) { const l = Math.random() * Math.min(front, GALE.reach[1]) - (w.way < 0 ? GALE.beyond * 0.6 * Math.random() : 0), [x, y, z] = spot(l, rnd(GALE.half[1]) * (0.5 + 0.5 * Math.random())), h = 0.1 + Math.random() * 3.6, v = 17 + Math.random() * 7; one(x, y + h, z, dx * v, rnd(1.2), dz * v, 0.55); if (i % 5 === 0) S.emit(x, y + 0.08, z, dx * 11, 0.3, dz * 11, 0.5, 0.2, 0.6, 0.6, 0.6, 0.16, 0, 0.5, 0.9); }
   /* and at your feet, if they slide */
   const p = G.player; if (e.felt > 0.2 && p.grounded) for (let i = count(60 * e.felt, dt); i > 0; i--) S.emit(p.pos.x + rnd(0.25), p.pos.y + 0.05, p.pos.z + rnd(0.25), dx * 5 + rnd(0.8), 0.5 + Math.random(), dz * 5 + rnd(0.8), 0.5, 0.12, 0.66, 0.64, 0.6, 0.5, 1, 1.5, 0.6);
 }
