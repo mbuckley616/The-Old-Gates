@@ -6,6 +6,12 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The Warden's new look, and what is in the ice (28 Dec 2026, 01:26 UTC; taps on the control room; recorded by a local session)
+- **Which look for the Warden?** (#3390) Three new bodies, the fight the same in all: A, a dead king's armour with nobody inside, only white light; when he dies the light goes out and it falls empty. B, the gate's own
+stones in the shape of a man. C, a very old knight turning to stone. **Michael:** A, the empty armour. *In hand:* Session 3832 finishes him; the other two come out.
+- **What is frozen in the ice at sea?** (#3389) A, it fights from behind the walls: its shadow circles you inside the ice, an arm smashes through where you stand too close, you hurt the arms, and only at the end does it
+come out whole. B, somebody still feeds it. C, the mountain itself is the fight. **Michael:** A, it fights from behind the walls. *In hand:* Session 3840.
+
 ### The great gate, the whale, the crab, the Warden, and the inside of the Wind gate (27 Dec 2026, 23:37 to 23:46 UTC; taps and a note on the control room; recorded by a local session)
 - **The glowing gate at the bottom of the Vault** (3788, `vault-gate-b`). **Michael:** not yet: "I don't like touching the carving as being the trigger to activate the water. That doesn't make sense to me. Also, does
 touching the light trigger the water horse fight? I don't see the horse here. Maybe it's because I started at the great gate?" *In hand:* Session 3833: nothing is touched; the creature dies, the gate opens by
