@@ -284,6 +284,16 @@ try {
   });
   t.check('boarding: three raiders reach you, and nobody goes further in a step than a man can; beaten, they climb home; every place on both decks can be come to; and a bench does not stop you', over.came > 2 && over.fast < 9.5 && over.lost.every((n) => !n) && over.left === 0 && over.slow > 1.5, JSON.stringify(over));
 
+  /* beaten by raiders (Session 3972; Michael, 28 Dec 2026: "will ask you to yield and give up your gold"): yielding costs the third that was named and the trade goods, nothing else, and you are at
+     your own wheel, let be for a week; and a no gets you up with health for one blow, and the next one kills */
+  const beaten = await page.evaluate(async () => {
+    const { Talk } = await import('/src/game/quests.js'), S = G.S, p = G.player, o = {}, run = (secs, end) => { for (let i = 0; i < secs * 30 && !(end && end()); i++) G.step(1 / 30); }, pick = (n) => { Talk.pick(n); run(0.3); };
+    G.noDraw = true; G.jump('raid-yield'); const kept = S.c.inv.filter((q) => !['spice', 'wine'].includes(q[0])).length; run(12, () => Talk.id); o.who = Talk.id; o.gold = S.c.gold; pick(0); pick(0); run(20, () => G.raid.phase === 'away'); run(2);
+    o.left = S.c.gold; o.goods = S.c.inv.some((q) => ['spice', 'wine'].includes(q[0])); o.kept = S.c.inv.length === kept; o.helm = G.sail.helm; o.free = !p.rapt && !p.dead; o.spared = G.raid.spared();
+    G.jump('raid-refuse'); run(8, () => G.raid.refused); run(1); o.hp = p.hp; o.stands = p.mode === 'move' && !p.rapt; run(30, () => p.dead); o.dead = p.dead; return o;
+  });
+  t.check('beaten by raiders at sea: yielding costs a third of the coin and the trade goods and nothing else, and you wake at your own wheel; refusing gets you up with one blow left in you, and that blow kills', beaten.who === 'raid:captain' && beaten.gold === 240 && beaten.left === 160 && !beaten.goods && beaten.kept && beaten.helm && beaten.free && beaten.spared && beaten.hp > 0 && beaten.hp < 8 && beaten.stands && beaten.dead, JSON.stringify(beaten));
+
   /* the island that breathes (Session 3854): what is gathered on it is had by one who is off it in time, and only the magic sprint is; the sea takes that and nothing else from one who
      runs from the very first sign; nobody is hurt or turned; it is gone for the day; and tomorrow it lies somewhere else */
   const isle = await page.evaluate(async () => {
