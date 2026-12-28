@@ -1366,6 +1366,7 @@ export const JUMPS = {
   pass: { name: 'The pass out of the vale', what: 'The vale’s west road near the top of its pass, a defile between rock walls. Walk on west between the two standing stones at the crest: the screen goes dark for a moment and you come out on the Deepwood road. Turn round and walk back east and you are in the vale again.', hour: 10.5,
     say: 'Walk on west, out of the vale. Turn round to come back.',
     at: [-984, 31, Math.PI / 2], setup() { blooded(); } },
+  'pass-road': { name: 'The road to the Deepwood, from further off', what: 'The vale’s west road, two hundred metres short of its pass, by day. Run west along the road and out between the two standing stones: the dark there is short now, because the wood is made ready while you come', hour: 10.5, say: 'Run on along the road.', at: [-800, 40, Math.PI / 2], setup() { seasoned(); } },   /* (Session 3880) */
 };
 /* the saves' page, and the Outlaw Chief on the first and the last step of the challenge: made of rows above (Session 3598) */
 Object.assign(JUMPS, saveJumps(JUMPS, { after }));
