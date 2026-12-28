@@ -44,6 +44,11 @@ class Floors extends Array {
   }
   by(x, z, k) { if (!this.fresh || this.n !== this.length) this.place(); return k ? this.rest : this.squares.get(at(Math.floor(x / CELL), Math.floor(z / CELL))) || NONE; }
 }
+/* whether a place is within a ring of sides ([x, z, nx, nz, dx, dz, length] each), or within SEAM of one of them */
+function insideRing(e, x, z) {
+  let c = false; for (const [ax, az, , , dx, dz, l] of e) { const px = x - ax, pz = z - az; if ((az > z) !== (az + dz > z) && px < dx * pz / dz) c = !c; const t = (px * dx + pz * dz) / (l * l); if (t >= 0 && t <= 1 && Math.abs(px * dz - pz * dx) <= SEAM * l) return true; }
+  return c;
+}
 export class Zone {
   constructor(name, ground) { this.name = name; this.grid = new Map(); this.floors = new Floors(); this.pits = []; this.ground = ground; this.n = 0; }
   _put(it, x0, z0, x1, z1) {
@@ -97,10 +102,9 @@ export class Zone {
       x0 = Math.min(x0, a[0]); x1 = Math.max(x1, a[0]); z0 = Math.min(z0, a[1]); z1 = Math.max(z1, a[1]);
     }
     if (floorY === undefined) return this._put({ t: 2, x: mx, z: mz, r: rmax, e, y0, y1 }, x0, z0, x1, z1);
-    rin = Math.max(0.1, rin); const th = Math.min(rmax - rin + 0.3, rin), out = [], hz = rin * Math.tan(Math.PI / 8);
-    for (let i = 0; i < 4; i++) out.push(this.floor(mx, mz, rin, hz, i * Math.PI / 4, floorY));
-    for (const [ax, az, nx, nz, dx, dz, l] of e) out.push(this.floor(ax + dx / 2 - nx * th / 2, az + dz / 2 - nz * th / 2, l / 2, th / 2, Math.atan2(-dz, dx), floorY));
-    return out;
+    /* one floor to the outline itself (Session 3824). It was a middle with a strip along each side, as deep as the nearest side is far: a long thin
+       ring (a wedge of the lighthouse's round floors) had a bare strip inside it, drawn and solid from below, that held nobody */
+    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, out = this.floor(cx, cz, (x1 - x0) / 2, (z1 - z0) / 2, 0, floorY); out.in = (lx, lz) => insideRing(e, cx + lx, cz + lz); return [out];
   }
 
   /* `drop`: how far one in the air will fall in the step being taken. An upper storey takes hold of feet that far over it as
