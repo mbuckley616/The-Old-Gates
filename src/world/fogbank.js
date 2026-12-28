@@ -126,8 +126,8 @@ export const Fog = {
   drift() { const [X, Z] = this.o, on = G.zone === 'sea'; U.uMurk.value.set(X, Z, BANK.r, on ? BANK.thick : 0); U.uMurkB.value.set(BANK.h, G.t * 0.004, G.t * 0.0026); },
   update(dt) {
     if (!this.made) return; this.drift(); if (G.zone !== 'sea') { this.root.visible = false; if (this.k) this.k = G.fogK = 0; this.quiet(false); if (this.pinned) this.pin(false); return; }
-    const [X, Z] = this.o, e = G.camera.position, p = G.player, dx = e.x - X, dz = e.z - Z, far = Math.hypot(dx, dz), q = Math.hypot(far / BANK.r, e.y / BANK.h); this.k = G.fogK = smooth(1.02, 0.72, q); this.root.visible = far < 1000; this.quiet(this.k > (this.hushed ? 0.3 : 0.5)); if (!this.root.visible) return;
-    this.place(dt, false); for (const l of this.links) this.lay(l); this.slack(); this.goes(dt); this.glows(dt); if (this.chest) this.chest.group.visible = this.pinned;
+    const [X, Z] = this.o, e = G.camera.position, p = G.player, dx = e.x - X, dz = e.z - Z, far = Math.hypot(dx, dz), q = Math.hypot(far / BANK.r, e.y / BANK.h); this.k = G.fogK = smooth(1.02, 0.72, q); this.root.visible = far < 1000; this.quiet(this.k > (this.hushed ? 0.3 : 0.5)); if (this.chest) this.chest.group.visible = this.pinned; if (!this.root.visible) return;
+    this.place(dt, false); for (const l of this.links) this.lay(l); this.slack(); this.goes(dt); this.glows(dt);
     if (!this.pinned) return;
     if (this.chest) { const c = SHIPS[N - 1].chest, s = this.ships[N - 1], w = s.d.world(c[0], 2.6, c[1], _c), g = this.chest.group; g.position.copy(w); g.rotation.set(s.p, s.row.yaw, s.r, 'YXZ'); this.chest.def.x = w.x; this.chest.def.y = w.y; this.chest.def.z = w.z; }
     for (const a of Drops.live) { const d = a.d; if (a.deck || a.floats || d.zone !== 'sea' || Math.hypot(d.x, d.z) > 60) continue; const y = Zones.sea.groundAt(d.x, d.z, d.y + 0.4); if (y > -1) { d.y = y; a.g.position.y = y; } }

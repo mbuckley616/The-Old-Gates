@@ -625,9 +625,11 @@ export class HumanAnim {
     const wr = s.swift || 0, T = clamp(0.92 - 0.047 * v, 0.5, 0.95) * (1 - 0.36 * wr), duty = clamp(0.66 - 0.085 * v, 0.24, 0.6) * (1 - 0.33 * wr), moving = v > 0.3 && mode !== 'dead', gait = this.fw < 0.99;
     if (moving && mode === 'move') this.phase = (this.phase + dt / T) % 1;
     let reach = 1e9;
+    /* a scene that says where each foot stands ({ at, yaw, lift, pitch }, in the world), for as long as it holds the body by its pose (world/coast-fountain-turn.js; Session 3828) */
+    const soles = typeof s.gesture === 'function' && mode === 'move' ? this.soles : null;
     if (gait) for (let i = 0; i < 2; i++) {
       const f = this.feet[i], hw = 0.1 * sc * f.side * (1 + C.spread), hx = s.x + cy * hw, hz = s.z - sy * hw;
-      if (moving && mode === 'move') {
+      if (soles) { const q = soles[i]; f.pos.set(q.at.x, zone.groundAt(q.at.x, q.at.z, s.y + 0.5) + q.lift, q.at.z); f.yaw = q.yaw; f.pitch = q.pitch; f.lift = q.lift; f.sw = -1; } else if (moving && mode === 'move') {
         const p = (this.phase + i * 0.5) % 1;
         if (p >= duty) {
           const u = (p - duty) / (1 - duty), e = u * u * (3 - 2 * u), ahead = (1 - u) * (1 - duty) * T + duty * T * 0.42;

@@ -98,29 +98,29 @@ export const Under = {
     if (on) { this.kept = { far: cam.far, col: r.getClearColor(new THREE.Color()).clone(), a: r.getClearAlpha() }; cam.far = SEE; } else { cam.far = this.kept.far; r.setClearColor(this.kept.col, this.kept.a); this.eyeIn = 0; }
     /* what stands over the water is not drawn from under it: the sky, the sea's own sheet, and a million triangles of grass and trees.
        (In another place than the vale these are that place's to show or not, and are left as it has set them) */
-    if (on || G.zone === 'vale') { G.sky.dome.visible = G.water.mesh.visible = G.grass.group.visible = G.flora.group.visible = !on; }
+    if (G.zone === 'sea') { G.sky.dome.visible = G.water.mesh.visible = !on; } else if (on || G.zone === 'vale') { G.sky.dome.visible = G.water.mesh.visible = G.grass.group.visible = G.flora.group.visible = !on; }
     cam.updateProjectionMatrix();
   },
   off() { if (!this.built) return; this.set(false); if (G.water.mesh.material === this.poolMat) G.water.mesh.material = G.water.mat; this.bs.fill(0); },
   frame(dt, D, p) {
-    const cam = G.camera, c = cam.position, on = G.zone === 'vale' && c.y < 0; if (!this.built) return;
-    if (G.zone !== 'vale') { this.set(false); return; }
+    const cam = G.camera, c = cam.position, sea = G.zone === 'sea', on = (G.zone === 'vale' || sea) && c.y < (sea ? D.top(c) : 0); if (!this.built) return;
+    if (G.zone !== 'vale' && !sea) { this.set(false); return; }
     const L = U.uFogColor.value, lum = L.r * 0.3 + L.g * 0.55 + L.b * 0.15, day = sat(lum / 0.42), night = U.uNight.value || 0;   /* (before the haze is made the water's, below) */
     this.day.value = damp(this.day.value, (1 - night) * (1 - 0.7 * (U.uCloud.value || 0)), 6, dt || 1);
     this.set(on);
     /* the water in the hollow, seen from over it */
-    const dry = !on && Math.hypot(c.x - AT.x, c.z - AT.z) < 22 && within(c.x, c.y, c.z), wm = G.water.mesh; if (dry !== (wm.material === this.poolMat)) wm.material = dry ? this.poolMat : G.water.mat;
+    const dry = !sea && !on && Math.hypot(c.x - AT.x, c.z - AT.z) < 22 && within(c.x, c.y, c.z), wm = G.water.mesh; if (dry !== (wm.material === this.poolMat)) wm.material = dry ? this.poolMat : G.water.mat;
     for (const [i, q] of [0.95, 0.75].entries()) this.pools[i].w = q * (0.08 + 0.92 * (1 - night));
     this.bubbles(dt, D, p);
     if (!on) return;
     const d = sat(-c.y / 20), k = 0.05 + 0.95 * day, m = this.murk; m.setRGB(lerp(0.03, 0.012, d) * k, lerp(0.215, 0.115, d) * k, lerp(0.2, 0.128, d) * k);
     this.dens.value = 0.044; U.uFogColor.value.copy(m); U.uFogSun.value.copy(m).multiplyScalar(1.5); U.uFogDensity.value = this.dens.value; U.uFogHeight.value.set(0, 1e-5); U.uFogFlat.value = 1; U.uWet.value = 0;
     G.renderer.setClearColor(m, 1); G.sky.sun.intensity *= lerp(0.85, 0.42, d); G.sky.hemi.intensity *= lerp(0.95, 0.72, d); G.sky.hemi.color.lerp(_c.setRGB(0.35, 0.95, 0.9), 0.55);
-    this.skin.position.set(c.x, 0, c.z); const near = this.motes.material.uniforms; near.uEye.value.copy(c); near.uCol.value.setRGB(0.4, 0.62, 0.55).multiplyScalar(0.1 + 0.6 * k); this.bub.material.uniforms.uCol.value.setRGB(0.55, 0.85, 0.85).multiplyScalar(0.15 + 0.85 * k);
+    this.skin.position.set(c.x, sea && D.top(c) < 0 ? D.top(c) : 0, c.z); const near = this.motes.material.uniforms; near.uEye.value.copy(c); near.uCol.value.setRGB(0.4, 0.62, 0.55).multiplyScalar(0.1 + 0.6 * k); this.bub.material.uniforms.uCol.value.setRGB(0.55, 0.85, 0.85).multiplyScalar(0.15 + 0.85 * k);
     const size = G.post.rt; near.uScale.value = (size ? size.height : 600) / (2 * Math.tan(cam.fov * Math.PI / 360));
-    this.eyeIn = damp(this.eyeIn, rockAt(c.x, c.y, c.z) < 3 && within(c.x, c.y, c.z) && Math.hypot(c.x - AT.x, c.z - AT.z) < 21 ? 1 : 0, 3, dt || 0.02);
+    this.eyeIn = damp(this.eyeIn, !sea && rockAt(c.x, c.y, c.z) < 3 && within(c.x, c.y, c.z) && Math.hypot(c.x - AT.x, c.z - AT.z) < 21 ? 1 : 0, 3, dt || 0.02);
     const q = this.mat.uniforms; q.uCam.value.copy(c); q.uClose.value = D.low; q.uPulse.value = D.pulse || 0; q.uOpen.value = (1 - this.eyeIn) * this.day.value; q.uRay.value.setRGB(0.12, 0.3, 0.28).multiplyScalar(0.2 + k); q.uRush.value = damp(q.uRush.value, D.spear ? 1 : 0, 7, dt || 0.02);
-    this.swim(D);
+    this.fish.visible = false; if (!sea) this.swim(D);
   },
   bubbles(dt, D, p) {
     if (dt > 0 && D.under && !p.dead) {
@@ -130,7 +130,7 @@ export const Under = {
       if (D.spear) for (let i = 0; i < 5; i++) { const a = Math.random() * 6.283, r = 0.25 + Math.random() * 0.3, h = D.head; this.bubble(p.pos.x - h.x * Math.random() * 1.3 + Math.cos(a) * r, p.pos.y + 0.95 - h.y * Math.random() * 1.3 + Math.sin(a) * r, p.pos.z - h.z * Math.random() * 1.3 + rnd(0.3), 0.015 + Math.random() ** 2 * 0.05, -h.x * 2, -h.y * 2, -h.z * 2); }
     }
     /* and one string of them that rises for ever in the chimney, so the way to its air is seen from below */
-    if (dt > 0 && this.on) { this.str = (this.str || 0) - dt; if (this.str <= 0) { this.str = 0.16 + Math.random() * 0.25; this.bubble(AT.x + POCKET.x + rnd(0.35), -13.4, AT.z + POCKET.z + rnd(0.35), 0.02 + Math.random() * 0.035); } }
+    if (dt > 0 && this.on && G.zone === 'vale') { this.str = (this.str || 0) - dt; if (this.str <= 0) { this.str = 0.16 + Math.random() * 0.25; this.bubble(AT.x + POCKET.x + rnd(0.35), -13.4, AT.z + POCKET.z + rnd(0.35), 0.02 + Math.random() * 0.035); } }
     if (!dt || (!this.on && !D.under)) return; const P = this.bp, W = this.bv, s = this.bs;
     for (let i = 0; i < BUB; i++) { if (!s[i]) continue; const a = i * 3, b = i * 4, k = Math.exp(-3 * dt), rise = 0.55 + s[i] * 14; W[b] *= k; W[b + 1] = rise + (W[b + 1] - rise) * k; W[b + 2] *= k; W[b + 3] += dt * 7; P[a] += (W[b] + Math.sin(W[b + 3]) * 0.16) * dt; P[a + 1] += W[b + 1] * dt; P[a + 2] += (W[b + 2] + Math.cos(W[b + 3] * 0.9) * 0.16) * dt; if (P[a + 1] > -0.03) s[i] = 0; }
     const g = this.bub.geometry.attributes; g.position.needsUpdate = true; g.aSize.needsUpdate = true;
