@@ -106,7 +106,7 @@ float cut_(vec2 p, float e){
 /* the one material: uWake, 0 to 1, how far the script has lit from the floor to the maul's face; uLife, what is in him at all (1, and 0 dead) */
 export function wardenMaterial(share) {
   const u = share || { flash: { value: 0 }, tint: { value: new THREE.Color(1, 1, 1) }, glow: { value: new THREE.Color(0, 0, 0) }, wake: { value: 0 }, gut: { value: 0 }, life: { value: 1 }, open: { value: 0 }, lay: { value: 0 }, shift: { value: new THREE.Vector3() }, blow: { value: new THREE.Vector4(0, 0, 0, 0) }, light: { value: new THREE.Color(...GLOW.wind) },
-    gone: { value: Array.from({ length: 31 }, () => new THREE.Vector4()) }, mid: { value: Array.from({ length: 31 }, () => new THREE.Vector3()) } };   /* each piece's way from where it belongs, and its turn (warden-gust.js; Session 3921) */
+    gone: { value: Array.from({ length: 31 }, () => new THREE.Vector4()) }, mid: { value: Array.from({ length: 31 }, () => new THREE.Vector3()) }, away: { value: 0 } };   /* each piece's way from where it belongs, and its turn (warden-gust.js; Session 3921) */
   const m = lambert({ vertexColors: true }, {
     key: 'warden', uniforms: { uFlash: u.flash, uTint: u.tint, uGlow: u.glow, uWake: u.wake, uLife: u.life, uGut: u.gut, uOpen: u.open, uLay: u.lay, uShift: u.shift, uBlow: u.blow, uLight: u.light, uGone: u.gone, uMid: u.mid },
     vnormal: 'vec4 gone_ = uGone[int(aPc + 0.5)]; vec3 ax_ = normalize(vec3(sin(aPc * 2.4), 0.4, cos(aPc * 2.4))); objectNormal = turned_(objectNormal, ax_, gone_.w);',
@@ -175,11 +175,11 @@ export function wardenMaterial(share) {
    that is gone long before it comes to the iron. `aS.y` is the height of the gap it is seen in and `aS.x` how far up and down from there the light goes; it brightens as he winds up, and goes out as the script does */
 export function darkMaterial(u) {
   return lambert({ transparent: true, depthWrite: false, side: THREE.FrontSide }, {
-    key: 'warden-dark', uniforms: { uFlash: u.flash, uWake: u.wake, uLife: u.life, uGut: u.gut, uLight: u.light }, vpars: 'attribute vec4 aS; attribute vec3 aOff; varying vec4 vS; varying vec3 vR;', vmain: 'vS = aS; vR = position;',
-    fpars: 'uniform sampler2D noiseTex; uniform float uFlash; uniform float uWake; uniform float uLife; uniform float uGut; uniform vec3 uLight; varying vec4 vS; varying vec3 vR;',
+    key: 'warden-dark', uniforms: { uAway: u.away, uFlash: u.flash, uWake: u.wake, uLife: u.life, uGut: u.gut, uLight: u.light }, vpars: 'attribute vec4 aS; attribute vec3 aOff; varying vec4 vS; varying vec3 vR;', vmain: 'vS = aS; vR = position;',
+    fpars: 'uniform float uAway; uniform sampler2D noiseTex; uniform float uFlash; uniform float uWake; uniform float uLife; uniform float uGut; uniform vec3 uLight; varying vec4 vS; varying vec3 vR;',
     flight: /* glsl */`{ float nv_ = max(dot(normal, normalize(vViewPosition)), 0.0), t = clamp(uWake * 1.25 - vS.w, 0.0, 0.25) * 4.0, on_ = uLife * (1.0 - smoothstep(0.15, 0.85, uGut)) * (1.0 - 0.35 * step(0.02, uGut) * step(0.6, fract(sin(floor(uTime * 24.0)) * 43.7)));
       float n1_ = texture2D(noiseTex, vec2(vR.x * 2.6 + vR.z * 1.7, vR.y * 2.2 - uTime * 0.07)).r, n2_ = texture2D(noiseTex, vec2(vR.x * 3.4 - vR.z * 2.3 + 0.4, vR.y * 2.6 - uTime * 0.12)).g, mist = 0.25 + 0.75 * smoothstep(0.2, 0.9, 0.6 * n1_ + 0.4 * n2_), h_ = (vR.y + (n1_ - 0.5) * 0.03 - vS.y) / vS.x, core = (0.75 * pow(nv_, 18.0) + 0.2 * pow(nv_, 6.0)) * exp(-h_ * h_);
-      outgoingLight = uLight * mix(vec3(0.45, 0.66, 1.0), vec3(1.0), smoothstep(0.1, 0.9, core * (0.4 + 0.6 * t))) * core * mist * on_ * (0.2 + 0.75 * t + 0.03 * sin(uTime * 1.1)); diffuseColor.a = 0.985 * smoothstep(0.0, 0.22, nv_) * smoothstep(0.0, 0.5, on_) * (1.0 - uFlash * 0.5); }`,
+      outgoingLight = uLight * mix(vec3(0.45, 0.66, 1.0), vec3(1.0), smoothstep(0.1, 0.9, core * (0.4 + 0.6 * t))) * core * mist * on_ * (0.2 + 0.75 * t + 0.03 * sin(uTime * 1.1)); diffuseColor.a = 0.985 * smoothstep(0.0, 0.22, nv_) * smoothstep(0.0, 0.5, on_) * (1.0 - uFlash * 0.5) * (1.0 - uAway) /* his pieces are away on the wind, and there is no middle to be dark (Session 3921) */; }`,
   });
 }
 /* a body on his bones, and its maul in the hand. `make(rough)` lays the two meshes; both are made once and shared by every one of him there is,
