@@ -8,6 +8,7 @@ import { SHIP } from '../world/ship.js';
 import { findDay } from '../render/weather.js';
 import { HOME_START, homeRows } from './homejumps.js';   /* below in her (Session 3861) */
 import { CREW_START, crewRows } from './crewjumps.js';   /* who sails with you (Session 3953) */
+import { coldRows } from './coldjumps.js';   /* the cold (Session 3988) */
 import { ORLA_START, orlaRows } from './orlajumps.js';
 import { TOWN_START, townRows } from './townjumps.js'; import { waterRows } from './waterfightjumps.js'; import { RING_START, ringRows } from './ringjumps.js';
 import { SHIPS_START, shipRows } from './seashipjumps.js';
@@ -68,6 +69,7 @@ const seaJumps = ({ seasoned }) => {
     ...shipRows(row),
     ...raidRows(row),
     ...ringRows(row),
+    ...coldRows(row),   /* the sea that kills (Session 3988) */
     'sea-fog': row('fog', ['redmouth', 'portclare', 'aurenne'], { name: 'The fog that stays: coming to it', hour: 11, plain: true, what: 'A bank of fog that never lifts stands on a clear sea, fifteen seconds ahead of you under full sail. Hold her straight, and take in all sail once it has closed round you. Old ships lie in there on your left, tied together. Bring yours beside the first, let go of the wheel and jump across', say: 'Straight in. Take in sail when the fog closes round you.' }),
     'sea-fog-first': row('alongside', ['redmouth', 'portclare', 'aurenne'], { name: 'The fog that stays: the first ship', hour: 15, plain: true, ashore: true, pitch: -0.06, at: [21.8, 14, Math.PI / 2 + 0.34], y: 1.92, what: 'You stand on the first of eleven ships moored side by side in the fog, with your own beside it and nobody aboard any of them. Go from deck to deck to the last one, and come back. You have no powers here. Lanterns can be lit on the way: a lit one is seen from further off than the ship it hangs on. Falling in only costs time: nets hang down the sides', say: 'Go from deck to deck. Mind the way back.' }),
     'sea-fog-last': row('newest', ['redmouth', 'portclare', 'aurenne'], { name: 'The fog that stays: the last ship', hour: 15, ashore: true, kit: fogkit(), pitch: -0.08, at: [-0.4, -5.6, Math.PI / 2 + 0.4], y: 2.62, what: 'You stand on the last of the eleven ships, with her chest before you, its lid shut, and nobody aboard any of them. Your own ship is tied to nothing, forty metres off in the fog. Open the chest. Nothing comes at you for fifteen to thirty seconds, but look behind you. Then get back to her. The crews carry no weapons: they reach for you with both arms and drag you to the rail. Roll away or hit one as he reaches, and press attack fast if he has you', say: 'Open the chest. Then get back to your ship.' }),

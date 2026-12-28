@@ -174,6 +174,8 @@ function stats(id) {
   } else if (WORN.includes(it.type)) {
     /* against what is worn in the same place: a helm against the helm on your head, and not against the mail */
     const o = other(it.type), lv = skill('armour'), one = (v) => +(v * 100).toFixed(1) + '%'; out.push(['Armour', one(it.armor), mine(it.type) ? 0 : Math.round((it.armor - (o ? o.armor : 0)) * 100), '%']);
+    /* where the cold is a rule, what it is worth against it (game/cold.js; Session 3988) */
+    if (G.cold && G.cold.rule()) { const k = G.cold.warmthOf(id), was = G.cold.warmthOf(S.c.equip[it.type]); out.push(['Warmth', k > 0 ? '+' + k : 'none', mine(it.type) ? 0 : k - was, '']); }
     /* the piece's number is what it stops at Armour 50: this is what it stops on you */
     out.push(['On you', one(it.armor * armourK(lv)) + ' (' + SKILLS.armour.name + ' ' + lv + ')']);
     /* a heavy piece says what it costs, as a shield says what it saves (a first guess at the words) */
@@ -185,6 +187,7 @@ function stats(id) {
     for (const [k, label] of [['hp', 'Health'], ['stam', 'Stamina']]) { const a = it[k] || 0, b = o ? o[k] || 0 : 0; if (a || b) out.push([label, '+' + a, mine('charm') ? 0 : a - b]); }
   } else {
     if (it.into) out.push(['Goes into', it.into]);
+    if (G.cold && G.cold.rule() && G.cold.eases(id)) out.push(['Warms you', G.cold.eases(id) > 30 ? 'a great deal' : 'a little']);   /* (Session 3988) */
     if (it.heal) out.push(['Mends', it.heal + ' health over ' + MEND.secs + ' seconds'], ['Stopped by', 'any blow you take']);
     if (it.warm) out.push(['Keeps you warm', 'for ' + Math.round(it.warm / 60) + ' minutes: swimming fast tires you half as much, and a breath lasts a third longer']);
     if (it.stam) out.push(['Restores', it.stam + ' stamina']);

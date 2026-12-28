@@ -332,6 +332,8 @@ const fresh = (make = {}) => {
       horse: null,
       /* poison in the blood: the seconds of it left (Session 3449; `poison`, `cure`, below). The character's */
       poison: 0,
+      /* how cold you are, 0 to 100, and the health the cold holds away until you are warm (`chillTo`, below; game/cold.js; Session 3988) */
+      cold: 0, coldHeld: 0,
     },
     /* `seed`: the world's own number, given as it begins (game/play.js, `startNew`) and never changed: what differs from
        one telling to the next is rolled from it and a place's id (game/mimics.js; Session 3435). 0 for a world from before it */
@@ -525,11 +527,13 @@ export const MEND = { secs: 10 };
 export const roomFor = (id) => { const p = G.player; return !(ITEMS[id] && ITEMS[id].refills) ? Infinity : p ? Math.max(0, p.flaskMax - p.flasks) : 0; };
 /* the named change: up to n empty drinks of the flask filled, with whatever the flask holds (S.c.brewed). How many were */
 export function refill(n = 1) { const p = G.player, k = p ? Math.min(n, p.flaskMax - p.flasks) : 0; if (!(k > 0)) return 0; p.flasks += k; G.emit('refilled', k); return k; }
+/* how cold the character is, and what of their health is held away for it: the one place it is changed (game/cold.js; Session 3988) */
+export function chillTo(v, held = S.c.coldHeld || 0) { S.c.cold = Math.min(100, Math.max(0, v)); S.c.coldHeld = Math.max(0, held); }
 /* why a thing of the pack cannot be used at this moment, in the words shown beside it, or null. "Near" is a rest's
    own rule (`G.enemyNear`, game/play.js) */
 export function cannot(id) {
   const it = ITEMS[id], p = G.player; if (!it || !p) return null;
-  if (it.type === 'food' && it.heal) return p.hp >= p.hpMax && !it.warm ? 'You are not hurt.' : p.mend ? 'You are still mending from the last meal.' : null;
+  if (it.type === 'food' && it.heal) return p.hp >= p.hpMax && !it.warm && !(S.c.cold > 0 && G.cold && G.cold.eases(id)) /* (what is hot, or wine, to one who is cold: game/cold.js) */ ? 'You are not hurt.' : p.mend ? 'You are still mending from the last meal.' : null;
   return null;
 }
 export function useItem(id) {
@@ -541,7 +545,7 @@ export function useItem(id) {
     if (it.heal) p.mend = { left: it.heal, rate: it.heal / MEND.secs, at: p.hp };
     if (it.stam) p.stam = Math.min(p.stamMax, p.stam + it.stam);
     if (!it.heal && !it.stam) return false;   /* an ingredient: nothing to drink (Session 3458) */
-    take(id, 1); say(it.type === 'potion' ? 'potion' : 'pickup'); if (!it.heal) G.fx?.heal(p); return true;
+    take(id, 1); say(it.type === 'potion' ? 'potion' : 'pickup'); if (!it.heal) G.fx?.heal(p); G.emit('used', id); return true;
   }
   if (it.type === 'book') { S.c.read[id] = true; G.emit('read', it); return true; }
   /* an ember feeds what holds a charge; with nothing to feed, or that thing full, it stays in the pack */

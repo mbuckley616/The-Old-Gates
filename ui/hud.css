@@ -192,3 +192,25 @@
 .op-skip i{position:absolute;left:0;right:0;bottom:-4px;height:2px;background:#d8b46a;transform:scaleX(0);transform-origin:left}
 /* a window too narrow for a long title beside the round map: the title is set smaller (Session 3607) */
 @media (max-width:1500px){.b-title{padding:4px 3vw 6px;font-size:max(20px,2.7vw)}.b-sub{font-size:max(15px,1.4vw)}}
+/* the cold (Session 3988; ui/coldmeter.js) */
+.coldm{display:none;align-items:center;gap:7px;height:30px;margin-top:3px;position:relative;font:18px var(--fell);color:#efe2bd;text-shadow:0 0 4px #000,0 1px 3px #000}
+.coldm.on{display:flex}
+.coldm svg{width:24px;height:27px;flex:none;filter:drop-shadow(0 1px 2px #000)}
+.coldm .out{fill:rgba(12,14,18,.72);stroke:var(--bronze);stroke-width:1.3}
+.coldm .in{position:absolute;left:0;top:1.5px}
+.coldm .in path{fill:#e88a34}.coldm .in .core{fill:#ffe0a0}
+.coldm.s2 .in path{fill:#c98b62}.coldm.s2 .in .core{fill:#ecd9c4}
+.coldm.s3 .in path{fill:#8fb4d0}.coldm.s3 .in .core{fill:#e6f3fc}
+.coldm.s2{color:#dcdcd6}.coldm.s3{color:#cfe6f7}
+.coldm i{width:0;height:0;border:4px solid transparent}
+.coldm.down i{border-top-color:#a9cde6;margin-top:5px}.coldm.up i{border-bottom-color:#f0a850;margin-top:-5px}
+.coldm.s3.down svg.in,.coldm.s3.down span{animation:pulse 1.1s infinite}
+.bar .iced{left:auto;right:0;width:0;background:repeating-linear-gradient(115deg,#dcebf6 0 3px,#a9c4d8 3px 5px,#eef6fc 5px 8px);box-shadow:-1px 0 0 #5d7c92}
+.coldsea{position:absolute;left:50%;top:21%;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:7px;zoom:var(--z);text-align:center;text-shadow:0 0 12px #000,0 2px 4px #000}
+.coldsea.on{display:flex}
+.coldsea b{font:600 30px var(--fell);color:#e4f3ff;letter-spacing:.02em}
+.coldsea u{width:330px;height:12px;background:rgba(8,12,18,.8);border:1px solid #000;box-shadow:0 0 0 1px #7ea6c2;text-decoration:none;overflow:hidden}
+.coldsea u i{display:block;height:100%;background:linear-gradient(#f2faff,#8dbbd8 55%,#3b6684)}
+.coldsea small{font:16px var(--fell);color:#bcd6e6}
+.coldsea.low b{color:#ff9c86;animation:pulse .7s infinite}.coldsea.low u i{background:linear-gradient(#ffc9b6,#d8543a 55%,#7a1c10)}
+.coldedge{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transform-origin:50% 50%}
