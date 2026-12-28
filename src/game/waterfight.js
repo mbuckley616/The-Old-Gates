@@ -69,7 +69,7 @@ export const WaterFight = {
     const below = p.mode === 'dive', a = this.act; if (a && (p.dead || p.rapt || !(below || (afloat && p.mode === 'move')))) this.end(p);
     if (below && p.armed && !p.keepOut && !p.inCombat() && !p.target && !a) p.armed = false; this.drift(dt);
   },
-  end() { if (this.act && this.act.kind === 'quick') this.first = G.t; this.act = null; if (this.arrow) { this.arrow.parent?.remove(this.arrow); this.arrow = null; } },
+  end() { this.act = null; if (this.arrow) { this.arrow.parent?.remove(this.arrow); this.arrow = null; } },
   start(p, kind, below, o) {
     const def = WATER[kind], pace = PART[p.weapon ? p.hand.name : 'steel']?.[1] || 1; this.end(p);
     const a = this.act = { kind, def, below, t: 0, rate: 1 / (kind === 'burst' || kind === 'drink' || kind === 'word' ? 1 : pace), hit: new Set(), n: ++p.swingN, charge: 1, held: 0, fired: false, aim: null, dir: this.dir, water: true, ...o };
@@ -144,7 +144,7 @@ export const WaterFight = {
       const h0 = d.hit[0], h1 = d.hit[1]; if (t0 < h0 - 0.05 && t >= h0 - 0.05) { say(a.below ? 'thrust_under' : 'thrust_water', p.pos, a.kind === 'long' ? 1 : 0.8); if (a.below && a.kind === 'long') { p.anim.head(_a); bubbles(_a, 8); } }
       if (t >= h0 && t0 <= h1) { if (!d.arc) this.sweep(p, a, lerp(0.4, 1, sat((t - h0) / (h1 - h0) * 1.6))); else { const f = this.arc(a, Math.max(t0, h0)), e = this.arc(a, t), n = Math.max(1, Math.ceil((e - f) / 0.16)); for (let i = 1; i <= n; i++) this.sweep(p, a, 1, this.across(lerp(f, e, i / n), _e)); } }
     }
-    if (t >= d.dur) this.end(p);
+    if (t >= d.dur) { this.end(p); if (a.kind === 'quick') this.first = G.t; }
   },
   /* a cut: how far round of its line it is at `t`, and the line there */
   arc(a, t) { const d = a.def, h = d.hit; return t < h[0] ? d.arc[0] * sat(t / (h[0] * 0.8)) : lerp(d.arc[0], d.arc[1], sat((t - h[0]) / (h[1] - h[0]))); },
@@ -204,6 +204,5 @@ export const WaterFight = {
 };
 const LIMP = { shot: true, hit: [0.3, 0.5], loose: 0.7 }, READY = { hit: [0.3, 0.5] };
 G.waterfight = WaterFight;
-G.on('started', () => { WaterFight.first = -9; });
 /* one of the fog's crew in the water (world/fogclimb.js, `water`): a blow that lands ends his reach and sets him back, as one does on a deck */
 G.on('hit', (att, f) => { if (att === G.player && f && (f.hands === 'swim' || f.hands === 'grope')) { f.hands = 'swim'; f.stun = Math.max(f.stun || 0, 1); const x = f.pos.x - att.pos.x, z = f.pos.z - att.pos.z, l = Math.hypot(x, z) || 1; f.vel.x += x / l * 2.4; f.vel.z += z / l * 2.4; } });

@@ -27,15 +27,15 @@ const trail = (b, n, r = 0.25) => { if (Under.built && !G.noDraw) for (let i = 0
 
 /* the hold itself, as game/diving.js asks after one (`hold`). One in the game */
 export const Drag = {
-  b: null, p: null, shoal: null, t: 0, got: 0, owed: 0, last: -9, bound: { v: 0, last: -9, say: '' }, sink: [0, PULL.sink],
+  b: null, p: null, shoal: null, sea: null /* the diving it holds you in: G.diving may be put away before it ends */, t: 0, got: 0, owed: 0, last: -9, bound: { v: 0, last: -9, say: '' }, sink: [0, PULL.sink],
   take(b, shoal, p) {
     if (this.b || !G.diving || G.diving.hold || p.dead || p.down || p.rapt) return false;
     if (p.mode !== 'dive') { if (p.mode !== 'move' || p.gliding) return false; G.diving.enter(p, -3); }
-    this.b = b; this.p = p; this.shoal = shoal; this.t = this.got = this.owed = 0; this.last = G.t; this.bound.v = 0; this.bound.last = -9; p.clutch = this.bound; G.diving.hold = this; if (G.waterfight) { G.waterfight.end(); G.waterfight.jolt(p); }
+    this.b = b; this.p = p; this.shoal = shoal; this.t = this.got = this.owed = 0; this.last = G.t; this.bound.v = 0; this.bound.last = -9; p.clutch = this.bound; this.sea = G.diving; this.sea.hold = this; if (G.waterfight) { G.waterfight.end(); G.waterfight.jolt(p); }
     Input.clear('attack'); G.cam?.shake(0.35); say('fog_grab', p.pos, 1); G.emit('gripped', p, b.foe); return true;
   },
   /* it is over, however it ended */
-  end() { const p = this.p; if (!this.b) return; this.b = null; if (p.clutch === this.bound) p.clutch = null; if (G.diving && G.diving.hold === this) G.diving.hold = null; this.bound.v = 0; const s = this.shoal; s.nextPull = G.t + PULL.grace; s.next = Math.max(s.next, G.t + PULL.calm); G.emit('ungripped', p); },
+  end() { const p = this.p; if (!this.b) return; this.b = null; if (p.clutch === this.bound) p.clutch = null; if (this.sea && this.sea.hold === this) this.sea.hold = null; this.bound.v = 0; const s = this.shoal; s.nextPull = G.t + PULL.grace; s.next = Math.max(s.next, G.t + PULL.calm); G.emit('ungripped', p); },
   /* loose of it: you kick up, and it goes back and down */
   free(p) { this.end(); if (p.dead || p.mode !== 'dive') return; p.vel.y = Math.max(p.vel.y, PULL.up); G.diving.drift = true; Under.burst(p, 26); say('fog_loose', p.pos, 1); say('kick_under', p.pos, 0.9); G.cam?.shake(0.3); },
   /* asked by game/diving.js each step under water: how many have hold of you */
@@ -79,3 +79,6 @@ export function stalks(b, dt, p, shoal, on, q) {
   }
   return false;
 }
+
+/* and it is over if you die in its hands, or are somewhere else (another scene begun) */
+G.on('region', () => Drag.end()); G.on('death', (a) => { if (a === Drag.p) Drag.end(); });
