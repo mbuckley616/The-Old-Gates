@@ -64,7 +64,7 @@ Portclare to Aurenne, the first time, an ordinary wind, late afternoon.
 | 1 | Clear of the headland. The coast opens behind you, the best view of the home island there is. The swell begins | Look back, or let your companion take the wheel and walk your own deck |
 | 2 | A thin black pillar on the right, with something on top of it that cannot be there | Turn off for it, about forty seconds away, or hold on |
 | 3 | The pillar is beside you: it is a ship. Aurenne is a line of tawny hills. Far off, a low green island that the chart does not have | The green island, or the port |
-| 4 | A black sail ahead, turning toward you | Run with the wind behind you, and she cannot catch you; stand on, and she comes alongside; or make for the patrol |
+| 4 | A black sail ahead, turning toward you | Turn up into the wind, where her one great sail is no use and yours still draws; stand on or run before it, and she comes alongside; or make for the patrol (as built, Session 3862: it was written here the other way about) |
 | 5 | She drops back, or there has been a fight on your deck. The water goes pale over a sandbar. The port has windows now | Cut straight over the sandbar at half sail, or go round |
 | 6 | Bells, a stone quay, ropes thrown | Step ashore, or sleep aboard |
 

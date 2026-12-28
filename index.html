@@ -53,7 +53,6 @@ if (/[?&]sounds\b/.test(location.search)) { /* on its way to listen.html */ } el
 <link rel="modulepreload" href="src/world/hermitage.js">
 <link rel="modulepreload" href="src/world/hollow.js">
 <link rel="modulepreload" href="src/world/huntlodge.js">
-<link rel="modulepreload" href="src/world/tiltyard.js">
 <link rel="modulepreload" href="src/world/kit.js">
 <link rel="modulepreload" href="src/world/land.js">
 <link rel="modulepreload" href="src/world/landworker.js">
@@ -69,6 +68,7 @@ if (/[?&]sounds\b/.test(location.search)) { /* on its way to listen.html */ } el
 <link rel="modulepreload" href="src/world/shelter.js">
 <link rel="modulepreload" href="src/world/sinkhole.js">
 <link rel="modulepreload" href="src/world/theatre.js">
+<link rel="modulepreload" href="src/world/tiltyard.js">
 <link rel="modulepreload" href="src/world/under.js">
 <link rel="modulepreload" href="src/world/valecave.js">
 <link rel="modulepreload" href="src/world/whale.js">
@@ -326,8 +326,11 @@ if (/[?&]sounds\b/.test(location.search)) { /* on its way to listen.html */ } el
 <link rel="late" href="src/actors/leviathan-body.js">
 <link rel="late" href="src/actors/leviathan-sounds.js">
 <link rel="late" href="src/actors/leviathan.js">
+<link rel="late" href="src/actors/lockon.js">
 <link rel="late" href="src/actors/mood-show.js">
 <link rel="late" href="src/actors/sitting.js">
+<link rel="late" href="src/actors/stonefield.js">
+<link rel="late" href="src/actors/treasure-shapes.js">
 <link rel="late" href="src/actors/varek-art.js">
 <link rel="late" href="src/actors/varek.js">
 <link rel="late" href="src/actors/warden-body.js">
@@ -335,27 +338,34 @@ if (/[?&]sounds\b/.test(location.search)) { /* on its way to listen.html */ } el
 <link rel="late" href="src/actors/warden-kit.js">
 <link rel="late" href="src/actors/warden-pose.js">
 <link rel="late" href="src/core/burnedsounds.js">
+<link rel="late" href="src/core/chant.js">
 <link rel="late" href="src/core/divesounds.js">
+<link rel="late" href="src/core/flick.js">
 <link rel="late" href="src/core/haresounds.js">
 <link rel="late" href="src/core/islesounds.js">
 <link rel="late" href="src/core/perchsounds.js">
 <link rel="late" href="src/core/ringsounds.js">
+<link rel="late" href="src/core/roadsounds.js">
 <link rel="late" href="src/core/schoolsounds.js">
 <link rel="late" href="src/core/stonesounds.js">
 <link rel="late" href="src/core/townsounds.js">
 <link rel="late" href="src/fx/awaken.js">
+<link rel="late" href="src/fx/awakentimes.js">
 <link rel="late" href="src/fx/beacon.js">
 <link rel="late" href="src/fx/burnedair.js">
 <link rel="late" href="src/fx/doubles.js">
 <link rel="late" href="src/fx/harelight.js">
 <link rel="late" href="src/fx/hush.js">
+<link rel="late" href="src/fx/lightbody.js">
 <link rel="late" href="src/fx/mixfx.js">
+<link rel="late" href="src/fx/palm.js">
 <link rel="late" href="src/fx/schoolbits.js">
 <link rel="late" href="src/fx/schoolfx.js">
 <link rel="late" href="src/fx/skateice.js">
 <link rel="late" href="src/fx/spoutfx.js">
 <link rel="late" href="src/fx/stonefx.js">
 <link rel="late" href="src/fx/underwater.js">
+<link rel="late" href="src/fx/waterform.js">
 <link rel="late" href="src/game/act-one-talk.js">
 <link rel="late" href="src/game/act-one-things.js">
 <link rel="late" href="src/game/act-one.js">
@@ -366,11 +376,14 @@ if (/[?&]sounds\b/.test(location.search)) { /* on its way to listen.html */ } el
 <link rel="late" href="src/game/diving.js">
 <link rel="late" href="src/game/earned.js">
 <link rel="late" href="src/game/feast.js">
+<link rel="late" href="src/game/grades.js">
 <link rel="late" href="src/game/harehunt.js">
 <link rel="late" href="src/game/hares.js">
+<link rel="late" href="src/game/homejumps.js">
 <link rel="late" href="src/game/islejumps.js">
 <link rel="late" href="src/game/jumps.js">
 <link rel="late" href="src/game/late-all.js">
+<link rel="late" href="src/game/lockjumps.js">
 <link rel="late" href="src/game/makeway.js">
 <link rel="late" href="src/game/mixed.js">
 <link rel="late" href="src/game/mixfour.js">
@@ -379,10 +392,12 @@ if (/[?&]sounds\b/.test(location.search)) { /* on its way to listen.html */ } el
 <link rel="late" href="src/game/perchjumps.js">
 <link rel="late" href="src/game/ride.js">
 <link rel="late" href="src/game/ringjumps.js">
+<link rel="late" href="src/game/roadjumps.js">
 <link rel="late" href="src/game/sail.js">
 <link rel="late" href="src/game/savejumps.js">
 <link rel="late" href="src/game/schoolfield.js">
 <link rel="late" href="src/game/schools.js">
+<link rel="late" href="src/game/seashipjumps.js">
 <link rel="late" href="src/game/shipjumps.js">
 <link rel="late" href="src/game/sitterjumps.js">
 <link rel="late" href="src/game/sitters-errands.js">
@@ -390,6 +405,8 @@ if (/[?&]sounds\b/.test(location.search)) { /* on its way to listen.html */ } el
 <link rel="late" href="src/game/sitters.js">
 <link rel="late" href="src/game/stoneway.js">
 <link rel="late" href="src/game/townjumps.js">
+<link rel="late" href="src/game/treasurejumps.js">
+<link rel="late" href="src/game/treasures.js">
 <link rel="late" href="src/render/icewall.js">
 <link rel="late" href="src/render/perched.js">
 <link rel="late" href="src/render/wake.js">
@@ -407,8 +424,12 @@ if (/[?&]sounds\b/.test(location.search)) { /* on its way to listen.html */ } el
 <link rel="late" href="src/world/fiverings-live.js">
 <link rel="late" href="src/world/fiverings.js">
 <link rel="late" href="src/world/fogbank.js">
+<link rel="late" href="src/world/fogcrew.js">
+<link rel="late" href="src/world/fogfinds.js">
 <link rel="late" href="src/world/fogship-kit.js">
 <link rel="late" href="src/world/fogships.js">
+<link rel="late" href="src/world/fogtie.js">
+<link rel="late" href="src/world/gangway.js">
 <link rel="late" href="src/world/gateawake.js">
 <link rel="late" href="src/world/gatecut.js">
 <link rel="late" href="src/world/gateornate.js">
@@ -417,6 +438,7 @@ if (/[?&]sounds\b/.test(location.search)) { /* on its way to listen.html */ } el
 <link rel="late" href="src/world/harefort.js">
 <link rel="late" href="src/world/hodge.js">
 <link rel="late" href="src/world/icebreak.js">
+<link rel="late" href="src/world/ironhaven-folk-body.js">
 <link rel="late" href="src/world/lighthouse-live.js">
 <link rel="late" href="src/world/lighthouse.js">
 <link rel="late" href="src/world/mixcourse.js">
@@ -425,6 +447,11 @@ if (/[?&]sounds\b/.test(location.search)) { /* on its way to listen.html */ } el
 <link rel="late" href="src/world/oldstones.js">
 <link rel="late" href="src/world/orla.js">
 <link rel="late" href="src/world/quivers.js">
+<link rel="late" href="src/world/roadside-coast.js">
+<link rel="late" href="src/world/roadside-iron.js">
+<link rel="late" href="src/world/roadside-vale.js">
+<link rel="late" href="src/world/roadside-wood.js">
+<link rel="late" href="src/world/roadside.js">
 <link rel="late" href="src/world/sea-dead.js">
 <link rel="late" href="src/world/sea.js">
 <link rel="late" href="src/world/seaice-live.js">
@@ -444,6 +471,8 @@ if (/[?&]sounds\b/.test(location.search)) { /* on its way to listen.html */ } el
 <link rel="late" href="src/world/seatown-rocks.js">
 <link rel="late" href="src/world/seatown-room.js">
 <link rel="late" href="src/world/seatown.js">
+<link rel="late" href="src/world/ship-below-live.js">
+<link rel="late" href="src/world/ship-below.js">
 <link rel="late" href="src/world/ship.js">
 <link rel="late" href="src/world/stack.js">
 <link rel="later" href="src/core/coast-grand.js">
@@ -483,6 +512,7 @@ if (/[?&]sounds\b/.test(location.search)) { /* on its way to listen.html */ } el
 <link rel="later" href="src/world/coast-fountain-build.js">
 <link rel="later" href="src/world/coast-fountain-plan.js">
 <link rel="later" href="src/world/coast-fountain-play.js">
+<link rel="later" href="src/world/coast-fountain-sounds.js">
 <link rel="later" href="src/world/coast-fountain-turn.js">
 <link rel="later" href="src/world/coast-fountain-wake.js">
 <link rel="later" href="src/world/coast-fountain-water.js">
@@ -517,6 +547,7 @@ if (/[?&]sounds\b/.test(location.search)) { /* on its way to listen.html */ } el
 <link rel="later" href="src/world/coast-kit.js">
 <link rel="later" href="src/world/coast-lamps.js">
 <link rel="later" href="src/world/coast-mages-hall.js">
+<link rel="later" href="src/world/coast-mages-heard.js">
 <link rel="later" href="src/world/coast-mages-kept.js">
 <link rel="later" href="src/world/coast-mages-library.js">
 <link rel="later" href="src/world/coast-mages-rooms-kit.js">
@@ -561,6 +592,7 @@ if (/[?&]sounds\b/.test(location.search)) { /* on its way to listen.html */ } el
 <link rel="later" href="src/world/coast-quarry-garg.js">
 <link rel="later" href="src/world/coast-quarry-pit.js">
 <link rel="later" href="src/world/coast-quarry-plan.js">
+<link rel="later" href="src/world/coast-quarry-sounds.js">
 <link rel="later" href="src/world/coast-quarry-stone.js">
 <link rel="later" href="src/world/coast-quarry-tunnel.js">
 <link rel="later" href="src/world/coast-quarry-works.js">
@@ -613,11 +645,11 @@ if (/[?&]sounds\b/.test(location.search)) { /* on its way to listen.html */ } el
 <link rel="later" href="src/world/coast-scarp-ice-run.js">
 <link rel="later" href="src/world/coast-scarp-ice.js">
 <link rel="later" href="src/world/coast-scarp-road.js">
+<link rel="later" href="src/world/coast-scarp-sounds.js">
 <link rel="later" href="src/world/coast-scarp.js">
 <link rel="later" href="src/world/coast-sellers.js">
 <link rel="later" href="src/world/coast-ships-climb.js">
 <link rel="later" href="src/world/coast-ships-go.js">
-<link rel="later" href="src/world/shiphull.js">
 <link rel="later" href="src/world/coast-ships-kinds.js">
 <link rel="later" href="src/world/coast-ships-things.js">
 <link rel="later" href="src/world/coast-ships.js">
@@ -649,7 +681,6 @@ if (/[?&]sounds\b/.test(location.search)) { /* on its way to listen.html */ } el
 <link rel="later" href="src/world/ironhaven-causeway.js">
 <link rel="later" href="src/world/ironhaven-farms-kit.js">
 <link rel="later" href="src/world/ironhaven-farms.js">
-<link rel="later" href="src/world/ironhaven-folk-body.js">
 <link rel="later" href="src/world/ironhaven-folk-crowd.js">
 <link rel="later" href="src/world/ironhaven-folk-plan.js">
 <link rel="later" href="src/world/ironhaven-folk-ways.js">
@@ -759,6 +790,7 @@ if (/[?&]sounds\b/.test(location.search)) { /* on its way to listen.html */ } el
 <link rel="later" href="src/world/ironhaven-wall.js">
 <link rel="later" href="src/world/ironhaven-ways.js">
 <link rel="later" href="src/world/roomkit.js">
+<link rel="later" href="src/world/shiphull.js">
 <link rel="later" href="src/world/ways.js">
 <!-- /preload -->
 <script>
@@ -787,7 +819,7 @@ if (/[?&](jumps\b|perf(=|=short)?(&|$)|jump=(&|$|aldred|people-town|horse-town))
 <body>
 <canvas id="view"></canvas>
 <div id="ui"></div>
-<span id="build" hidden>build s3159</span>
+<span id="build" hidden>build s3160</span>
 <script src="vendor/three.r170.min.js"></script>
 <script type="module" src="src/main.js"></script>
 </body>
