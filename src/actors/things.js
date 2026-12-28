@@ -267,6 +267,34 @@ function hungCloak(kind) {
   } };
 }
 
+/* THE METALS (Session 3950): a cuirass and a helm as they stand on a counter, in the colours of their rows (game/metals.js) */
+function cuirass(M, o) {
+  const st = { metal: 1, gloss: 0.5, jit: 0.015, crease: 0.4 }, g = (v, w) => Math.exp(-((v / w) ** 2));
+  const { lie } = shirt(M, { hem: -0.3, flare: 0.02 + 0.06 * ((o.k || 1) - 1), arm: 0, neck: 0.12, hex: o.hex, cloth: st, grid: [48, 60], trim: o.trim, trimStuff: st, skin: (u, v) => { const x = Math.abs(u * 2 - 1); return o.muscle ? 0.034 * g(x - 0.36, 0.26) * g(v - 0.7, 0.13) - 0.016 * g(x, 0.05) * ease(0.85, 0.75, v) - 0.012 * ease(0.42, 0.3, x) * (g(v - 0.44, 0.025) + g(v - 0.28, 0.025) + g(v - 0.12, 0.025)) : 0.06 * g(x, 0.16) * ease(0.98, 0.8, v) + (v > 0.42 ? 0.022 : 0); } });
+  for (const s of [-1, 1]) for (let i = 0; i < (o.muscle ? 2 : 3); i++) M.metal(i % 2 ? o.trim : o.hex, st).ball(0.13 * (o.k || 1) - i * 0.006, [s * (0.225 + i * 0.026), 0.31 - i * 0.055, 0], { k: [0.95, 0.6, 1.1], seg: 20 });
+  if (o.muscle) for (let i = 0; i < 9; i++) { const x = (i - 4) * 0.062, z = 0.15 * Math.sqrt(Math.max(0.1, 1 - (x / 0.3) ** 2)); M.ink(i % 2 ? o.strip : o.strip2, { gloss: 0.15, jit: 0.04 }).box(0.054, 0.24, 0.018, [x, -0.42, z], 0.005); M.metal(o.hex).ball(0.013, [x, -0.5, z + 0.012], { seg: 7 }); }
+  else for (let i = 0; i < 3; i++) for (const lip of [0, 1]) M.metal(lip ? o.trim : o.hex, st).sheet((u, v0) => { const v = lip ? 0.84 + 0.16 * v0 : v0, e = (u * 2 - 1) * 0.98, w = 0.282 + (i + v) * 0.018 - i * 0.01; return [e * w, -0.27 - (i + v) * 0.075, (0.13 + (i + v) * 0.012 - i * 0.008) * Math.sqrt(1 - e * e) + 0.026 + lip * 0.004]; }, 30, 2);
+  if (o.mark) { M.metal(o.mark, st); for (const s of [-1, 1]) M.sheet((u, v) => { const p = lie(0.5 + s * mix(0.2, 0.0, v), mix(0.86, 0.6, v * v) + u * 0.035, 0.012); p[2] += 0.05 * ease(0.4, 1, v) + 0.022; return p; }, 2, 16); const c = lie(0.5, 0.61, 0.092); M.ball(0.034, c, { k: [0.8, 1.1, 0.5], seg: 12 }); }
+}
+function metalHelm(M, o) {
+  const st = { metal: 1, gloss: 0.55, jit: 0.015 }, dome = [[0.31, -0.06], [0.315, 0.04], [0.3, 0.15], [0.255, 0.25], [0.18, 0.325], [0.09, 0.365], [0.001, 0.375]];
+  M.put([0, -0.04, 0], [0, 0, 0], [0.92, 1, 1.06], () => {
+    M.metal(o.hex, st).lathe(dome, 44); M.ink(0x15130f).lathe([[0.296, -0.06], [0.28, 0.08], [0.18, 0.24], [0.001, 0.31]], 26); M.metal(o.band, st).lathe([[0.312, -0.05], [0.328, -0.04], [0.33, 0.03], [0.316, 0.04]], 44);
+    /* its cheeks and nape: they nearly meet over the mouth, or stop short of the face */
+    const open = o.great ? 0.16 : 0.62, end = PI * (o.great ? 1 : 0.62), low = o.great ? 0.4 : 0.31;
+    for (const s of [-1, 1]) for (const r of [0.316, 0.302]) { M.ink(r > 0.31 ? o.hex : 0x15130f, r > 0.31 ? st : {}); M.sheet((u, v) => { const a = s * mix(open + (o.great ? 0.12 * bump(v - 0.3, 0.2) + 0.03 : 0.3 * (1 - v)), end, u), q = r - 0.05 * v * v; return [Math.sin(a) * q, -0.04 - v * mix(low, low * 0.55, ease(0.15, 1, u)), Math.cos(a) * q]; }, 26, 10); }
+    if (o.crest !== undefined) { const L = [], n = 26, r0 = 0.36, hi = o.great ? 0.055 : 0.2, a0 = o.great ? 0.35 : 0.1, a1 = PI * (o.great ? 0.85 : 1.08); for (let i = 0; i <= n; i++) { const a = mix(a0, a1, i / n), r = r0 + hi * Math.pow(Math.sin(PI * mix(0.12, 0.92, i / n)), 0.6); L.push([Math.cos(a) * r, Math.sin(a) * r]); } for (let i = n; i >= 0; i--) { const a = mix(a0, a1, i / n), r = r0 - 0.03; L.push([Math.cos(a) * r, Math.sin(a) * r]); }
+      const cs = o.great ? st : { jit: 0.05, tint: (c, x, y, z) => c.multiplyScalar(0.8 + 0.3 * Math.abs(Math.sin(Math.atan2(y, z) * 34))) }; M.ink(o.crest, cs).plate(L, o.great ? 0.03 : 0.065, [0, 0.0, 0], 0.008, [], [0, -PI / 2, 0]); }
+    if (o.wing !== undefined) { M.metal(o.wing, st); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) M.plate([[0, 0], [0.05, -0.015], [0.13, 0.12 - i * 0.02], [0.2 - i * 0.01, 0.36 - i * 0.075], [0.08, 0.2 - i * 0.04], [0.0, 0.07]], 0.014, [s * (0.325 + i * 0.008), 0.0 - i * 0.045, 0], 0.004, [], [0, PI / 2 - s * 0.75, 0]); M.ink(0x2f5fae, { gloss: 0.6 }).ball(0.032, [0, 0.0, 0.335], { k: [0.8, 1.1, 0.5], seg: 12 }); }
+    if (o.horn !== undefined) { M.metal(o.horn, st); for (const s of [-1, 1]) M.tube([[s * 0.29, 0.1, 0.08], [s * 0.4, 0.15, 0.09], [s * 0.47, 0.28, 0.08], [s * 0.44, 0.44, 0.05]], (t) => 0.05 * Math.pow(1 - t, 0.8) + 0.002, { n: 20, seg: 12 }); M.metal(o.band, st).box(0.05, 0.075, 0.03, [0, 0.01, 0.33], 0.01); }
+  });
+}
+/* what each metal is made in here: plate, its lit edge, its trim, and the strap under it */
+const OF = { bronze: [0x94693c, 0xb48c58, 0x5e4428, 0x5a2a1c], steel: [0xa2acb8, 0xc2ccd8, 0x7c8692, 0x3e3a44], mithril: [0x7e98be, 0xaec2de, 0xc2ccd8, 0x26324c], orichalcum: [0xa25a42, 0xd09a7c, 0xc8a05a, 0x3a1a1c] };
+const metalRows = (m, kin, o) => { const [p, e, t, s] = OF[m], S = m + '_';
+  return { ...(kin.includes('body') && { [S + (m === 'bronze' ? 'cuirass' : 'plate')]: { size: 0.9, up: 0.08, yaw: 0.25, sway: 0.7, draw(M) { cuirass(M, { hex: p, trim: t, mark: m === 'bronze' ? 0 : t, ...o.body }); } } }), [S + 'helm']: { size: 0.42, up: 0.12, yaw: -0.5, draw(M) { metalHelm(M, { hex: p, band: t, great: m !== 'bronze', ...o.helm }); } },
+    ...(kin.includes('hands') && { [S + 'gauntlets']: { size: 0.42, up: 0.1, yaw: 0.2, sway: 0.7, draw(M) { gloves(M, { hex: p, plate: e, steel: 1, strap: s, studs: t, ...o.hands }); } }, [S + 'greaves']: { size: 0.52, up: 0.16, yaw: -0.35, sway: 0.8, draw(M) { boots(M, { hex: 0x2a221b, steel: 1, plate: p, trim: t, cop: e, ...o.legs }); } } }) }; };
+
 // ---------------------------------------------------------------- the things
 export const THINGS = {
   // ---- what is worn, each as it would lie on a counter (a worn thing with no row here is shown as a piece off a body)
@@ -290,6 +318,14 @@ export const THINGS = {
     M.metal(0x8a7a58); for (const u of [0.1, 0.24, 0.76, 0.9]) for (const v of [0.74, 0.52]) M.ball(0.012, lie(u, v + 0.03, 0.008), { seg: 6 });
   } },
   /* rings, row on row, and the crimson band of the Crown over them */
+  /* the metals (Session 3950) */
+  ...metalRows('bronze', 'body hands', { body: { muscle: 1, strip: 0x8e2c20, strip2: 0x742218 }, helm: { crest: 0xa82a1c }, hands: { mouth: 0.18 }, legs: { keel: 0.012 } }), ...metalRows('steel', 'body', { body: { k: 1 }, helm: { crest: 0x7c8692 } }),
+  ...metalRows('mithril', 'body hands', { body: { k: 1.06 }, helm: { crest: 0xc2ccd8, wing: 0xb6c6da }, hands: { mouth: 0.225 }, legs: { keel: 0.04 } }), ...metalRows('orichalcum', 'body hands', { body: { k: 1.14 }, helm: { crest: 0xc8a05a, horn: 0xc8a05a }, hands: { mouth: 0.25 }, legs: { keel: 0.05 } }),
+  iron_mail: { size: 0.85, up: 0.08, yaw: 0.25, sway: 0.7, draw(M) {
+    const cloth = { metal: 1, gloss: 0.4, jit: 0.22, crease: 0.2, tint: (c, x, y) => c.multiplyScalar(0.7 + 0.4 * Math.abs(Math.sin(y * 40))) };
+    shirt(M, { hem: -0.36, flare: 0.04, arm: 0.24, wrist: 0.092, hex: 0x5c626a, sleeve: 0x545a62, cloth, skin: (u, v) => ((Math.round(u * 46) + Math.round(v * 56)) % 2 ? 0.004 : -0.004), grid: [46, 56], armN: 32, armSeg: 26, trim: 0x3a2a1c, trimStuff: { gloss: 0.2, jit: 0.04 }, belt: 0x2a1d13, buckle: 0x7a8089 });
+    M.metal(0x4a4e55); for (const s of [-1, 1]) M.ball(0.12, [s * 0.235, 0.3, 0], { k: [0.92, 0.55, 1.06], seg: 18 });
+  } },
   crown_mail: { size: 0.85, up: 0.08, yaw: 0.25, sway: 0.7, draw(M) {
     const links = (a, b) => { const i = Math.round(a), j = Math.round(b); return (i + j) % 2 ? 0.004 : -0.004; }, cloth = { metal: 1, gloss: 0.5, jit: 0.22, crease: 0.2, tint: (c, x, y) => c.multiplyScalar(0.72 + 0.4 * Math.abs(Math.sin(y * 40))) };
     const { lie } = shirt(M, { hem: -0.4, flare: 0.06, arm: 0.3, wrist: 0.088, hex: 0x8f959c, sleeve: 0x858b92, cloth, skin: (u, v) => links(u * 46, v * 56), grid: [46, 56], armN: 34, armSeg: 26, trim: GILT, trimStuff: { metal: 1, gloss: 0.5, jit: 0.02 }, cuff: 0x8f959c, belt: 0x3a2414 });
@@ -503,6 +539,16 @@ export const THINGS = {
       fin([[0.27, 0.02], [0.4, 0.2], [0.5, 0.25], [0.44, 0.04], [0.43, 0], [0.44, -0.04], [0.5, -0.25], [0.4, -0.2], [0.27, -0.02]]); fin([[-0.26, 0.18], [-0.18, 0.29], [-0.06, 0.28], [0.08, 0.22], [0.2, 0.13], [0.16, 0.08], [-0.05, 0.16]]); fin([[0.02, -0.17], [0.05, -0.27], [0.13, -0.22], [0.2, -0.12], [0.15, -0.08]]); fin([[-0.22, -0.18], [-0.2, -0.29], [-0.1, -0.21], [-0.12, -0.17]]);
       for (const s of [1, -1]) M.put([-0.22, -0.03, s * 0.075], [0, s * -0.35, -0.5], 1, () => fin([[0, 0.03], [0.17, 0.05], [0.2, 0.0], [0.14, -0.045], [0, -0.02]], 0, 0.008));
     });
+  } },
+  /* a turned bowl with two ears, dark with use, full to the brim: kale, a piece of carrot, limpet shells; and a horn spoon in it */
+  orla_soup: { size: 0.24, up: 0.75, yaw: 0.5, draw(M) {
+    M.ink(0x6e4a2c, { gloss: 0.18, jit: 0.04, tint: (c, x, y, z) => { blend(c, 0x3c2616, 0.6 * sat(noise(x * 3, y * 16, z * 3) + 0.2)); } }).lathe([[0.001, -0.24], [0.2, -0.24], [0.21, -0.2], [0.34, -0.1], [0.44, 0.06], [0.46, 0.14], [0.44, 0.155], [0.42, 0.14], [0.4, 0.06]], 40);
+    for (const s of [-1, 1]) M.ink(0x5e3e25, { gloss: 0.15 }).ball(0.12, [s * 0.49, 0.1, 0], { seg: 14, k: [0.9, 0.28, 0.8] });
+    M.ink(0xa98a4a, { gloss: 0.75, jit: 0.03, tint: (c, x, y, z) => { blend(c, 0x7c6a34, 0.8 * sat(noise(x * 7, 2, z * 7))); blend(c, 0xd9c07a, 0.5 * sat(noise(x * 19, 5, z * 19) - 0.1)); } }).lathe([[0.43, 0.1], [0.3, 0.106], [0.001, 0.11]], 36);
+    for (const [a, r, t] of [[0.4, 0.2, 0.3], [2.1, 0.26, 1.2], [3.6, 0.16, 2.2], [5.1, 0.27, 0.4]]) M.ink(0x3f5a2a, { gloss: 0.4 }).ball(0.09, [Math.sin(a) * r, 0.115, Math.cos(a) * r], { seg: 10, k: [1.1, 0.16, 0.55 + 0.1 * t] });
+    for (const [a, r] of [[1.3, 0.17], [4.3, 0.24]]) M.ink(0xd07a30, { gloss: 0.5 }).ball(0.05, [Math.sin(a) * r, 0.12, Math.cos(a) * r], { seg: 10, k: [1, 0.5, 1] });
+    for (const [a, r] of [[2.9, 0.1], [0.1, 0.31]]) M.ink(0xb9b2a0, { gloss: 0.5 }).ball(0.075, [Math.sin(a) * r, 0.115, Math.cos(a) * r], { seg: 12, k: [1, 0.62, 1] });
+    M.ink(0xcbb286, { gloss: 0.5 }).tube([[0.12, 0.1, -0.1], [0.27, 0.24, -0.24], [0.42, 0.42, -0.38]], 0.022, { n: 20, seg: 8 });
   } },
   /* round, brown and raised, its edge pinched all round, a hole in the lid with a pastry leaf each side */
   pie: { size: 0.2, up: 0.6, draw(M) {

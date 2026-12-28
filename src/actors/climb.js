@@ -33,6 +33,21 @@ const V3 = THREE.Vector3, QT = THREE.Quaternion, ARM = 0.28, FORE = 0.26, THIGH 
 export const CLIMBS = { reach: 1.93, foot: 0.5, go: 0.86, swing: 0.42, late: 0.05, hip: 0.4, off: 0.07, settle: 0.17, into: 0.16, wide: [0.19, 0.13] };
 const ROPE = { reach: 1.92, foot: 0.62, go: 0.74, hip: 0.27 };
 
+/* how fast a way is gone up and down, in metres a second: a strong person with their gear on, who means to get there, `fast` with sprint held. One hand after another that is a move and
+   three quarters a second on rungs and not quite one and a half on a rope (Michael, 28 Dec 2026: "too fast for all 3"; they had been four and a half; Session 3955). Whatever climbs asks here */
+export const PACES = { rungs: { up: 0.75, fast: 1.1, down: 0.95 }, face: { up: 0.7, fast: 1, down: 0.85 }, rope: { up: 0.5, fast: 0.72, down: 0.7 } };
+export const paceOf = (w, by = 1, run = false) => { const q = PACES[(w && w.kind) || 'rungs'] || PACES.rungs; return by < 0 ? -q.down : run ? q.fast : q.up; };
+/* a body that is taken up a whole way at one asking (`p.man` with a `way`; actors/player.js), a step of it: at the way's pace until its feet are LAST.under below what it goes over, and then the pull, which
+   takes LAST.secs whatever the climb was. `m.s` is how far it has come, so a deck may carry `m` along. Hands back how much of the pull is done, 0 to 1 */
+export const LAST = { under: 0.45, secs: 0.95, u: 0.12 };
+export function goUp(m, u, dt, run) {
+  const h = m.y + (m.rise || 0) - m.y0; if (m.on) { const l = Math.hypot(m.x - m.x0, m.y - m.y0, m.z - m.z0); return u + dt * Math.abs(paceOf(m.way, m.y - m.y0, run)) / Math.max(l, 0.05); }
+  const far = Math.max(0.001, h - LAST.under); m.s = m.s || 0; if (m.s < far) { m.k = Math.min(1, (m.k || 0) + dt / 0.3); m.s = Math.min(far, m.s + paceOf(m.way, 1, run) * m.k * dt); return LAST.u * m.s / far; }
+  return Math.max(u, LAST.u) + dt * (1 - LAST.u) / LAST.secs;
+}
+/* one that is so low is a ledge, and as quick as a ledge */
+export const tall = (m) => !!m.way && (m.on ? Math.abs(m.y - m.y0) > 0.5 * Math.hypot(m.x - m.x0, m.z - m.z0) : m.slow || m.y + (m.rise || 0) - m.y0 > 1.6) && !(m.secs > 1e4);
+
 export function wayOf(o) {
   const l = Math.hypot(o.out[0], o.out[1]) || 1, p = o.p, step = o.step || 0.4, kind = o.kind || 'rungs';
   return { ...o, p, step, kind, out: [o.out[0] / l, o.out[1] / l], y0: o.y0 ?? p[0][1], lo: o.lo ?? p[0][1], hi: o.hi ?? p[p.length - 1][1], wide: o.wide || CLIMBS.wide, go: step * Math.max(1, Math.round((kind === 'rope' ? ROPE.go : CLIMBS.go) / step)) };
