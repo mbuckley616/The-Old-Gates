@@ -115,6 +115,9 @@ const STEPS = {
       if (Number.isFinite(w.z) && w.z <= -66) { w.z -= 52; w.flags.crypt_shrine = true; if (!plain(w.dead)) w.dead = {}; for (const i of [3, 4, 5, 6]) w.dead['crypt:' + i] = true; }
       return w;
     },
+    /* 4 to 5 (Session 3934): the last fight of the lesser gate is the Warden, and the fire elemental that was is out in the Deepwood. One
+       who had beaten it there has the way on open behind them still, and whoever keeps it is down */
+    (w) => { if (plain(w.dead) && w.dead['gate2:ember']) { w.dead['gate2:warden'] = true; delete w.dead['gate2:ember']; } return w; },
   ],
 };
 const WHY = {

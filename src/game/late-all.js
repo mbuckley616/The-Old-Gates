@@ -25,6 +25,8 @@ import '../world/orla.js';   /* Orla, out at sea before the drowned tower (Sessi
 import './sitters-errands.js';   /* and the errands of the other three (Session 3830) */
 import '../world/wat.js';   /* Hearthwick's stablemaster, and what he asks you (Session 3901) */
 import '../world/wickafter.js';   /* and four from Ashenmoor, once it has burned (Session 3929) */
+import '../world/wickrider.js';   /* and the one rider who comes back (Session 3940) */
+import '../world/dunstan.js';   /* the smith on the road (Session 3940) */
 import '../world/oda.js';   /* and who keeps its inn (Session 3901) */
 import './one-tag.js';   /* how the ship becomes yours (Session 3931), */
 import '../ui/shipname.js';   /* and the page she is named on */
