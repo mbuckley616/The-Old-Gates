@@ -6,7 +6,7 @@
 // stopped by what is not drawn. A line may go in and out as it goes up but never down, so there are no caves in one: a rock with a gap in it is two stacks.
 //   `P`: x, z; `top`, `low`; `foot`, `waist`, `crown` (metres out, at the water, half way and at the top); `long` and `turn` (drawn out along one line); `sides`
 // (how many great joints face it); `lean` [x, z] of its top; `clefts` [[degrees, half width in degrees, depth, from what height]]; `notch` [degrees, half width,
-// depth]; `dip` (how the beds lean); `white` (degrees, the birds' side); `bare` (no turf). `shape(a, y, r)` has the last word, and `line(a)` a height at which it may step.
+// depth]; `dip` (how the beds lean); `white` (degrees, the birds' side); `bare` (no turf); `sheer`, a height over which its beds hold nobody up, so that whoever falls short goes all the way down. `shape(a, y, r)` has the last word, and `line(a)` a height at which it may step.
 import { SURF } from './kit.js';
 import { U } from '../render/shared.js';
 import { clamp, lerp, rng, smooth, vnoise } from '../core/util.js';
@@ -67,7 +67,7 @@ export function stackField(list) {
     ground(x, z, feet, g) {
       for (const q of list) {
         if (feet + 0.65 < q.low || !cut(q, x, z)) continue; if (S.l <= X[S.n - 1]) { if (q.top <= feet + 0.65) { g = Math.max(g, q.top); continue; } }
-        for (let k = S.n - 2; k >= 0; k--) { const a = X[k], b = X[k + 1]; if (!(S.l <= a && S.l > b)) continue; const h = Y[k] + (Y[k + 1] - Y[k]) * (a - S.l) / (a - b); if (h <= feet + 0.65) { g = Math.max(g, h); break; } }
+        const sheer = q.P.sheer ?? 1e9; for (let k = S.n - 2; k >= 0; k--) { if (Y[k + 1] > sheer && Y[k + 1] < q.top - 1) continue; const a = X[k], b = X[k + 1]; if (!(S.l <= a && S.l > b)) continue; const h = Y[k] + (Y[k + 1] - Y[k]) * (a - S.l) / (a - b); if (h <= feet + 0.65) { g = Math.max(g, h); break; } }
       }
       return g;
     },
