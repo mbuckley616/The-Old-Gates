@@ -251,8 +251,9 @@ function hungCloak(kind) {
   const k = CLOAKS[kind], L = k.len, cut = CLOAK_CUT[k.hem] || CLOAK_CUT.straight;
   return { size: Math.max(0.5, L * 0.62), up: 0.08, yaw: 0.2, sway: 0.7, draw(M) {
     const W = (v) => mix(0.11, 0.24, Math.pow(v, 0.6)), at = (u, v) => { const e = u * 2 - 1, y = v * cut(u) * L; return [e * W(v), L / 2 - y, 0.03 * Math.sin(e * 7.5) * v + 0.02 * (1 - e * e)]; };
-    const stuff = { jit: 0.02, gloss: kind === 'hide' ? 0.3 : 0, tint: (c, x, y) => { const v = Math.min(1, Math.max(0, (L / 2 - y) / L)), u = Math.min(1, Math.max(0, x / W(v) / 2 + 0.5)); c.copy(k.paint((u - 0.5) * 0.38, v * L, u, v, v > 0.985)).multiplyScalar(0.86 + 0.2 * noise(x * 9, y * 9, 0)); } };
-    M.ink(0xffffff, stuff).sheet(at, k.fine ? 32 : 18, k.fine ? 52 : 26);
+    const stuff = { jit: 0.02, gloss: kind === 'hide' ? 0.3 : 0, tint: (c, x, y) => { const v = Math.min(1, Math.max(0, (L / 2 - y) / L)), u = Math.min(1, Math.max(0, x / W(v) / 2 + 0.5)); c.copy(k.paint((k.rings ? 9 : u - 0.5) * 0.38 /* (its rings are laid on it below, whole; Session 3859) */, v * L, u, v, v > 0.985)).multiplyScalar(0.86 + 0.2 * noise(x * 9, y * 9, 0)); } };
+    M.ink(0xffffff, stuff).sheet(at, 18, 26);
+    if (k.rings) { M.ink(0xe9dfc0, { jit: 0.05 }); for (const [rx, ry, r] of k.rings) M.sheet((a, w) => { const t = (a === 1 ? 0 : a) * TAU, R = r - 0.022 * w, y = ry + Math.sin(t) * R, u = Math.min(1, Math.max(0, (rx * (0.62 + 0.38 * y / L) + Math.cos(t) * R) / 0.38 + 0.5)), p = at(u, Math.min(1, y / (cut(u) * L))); p[2] += 0.004; return p; }, 40, 2); }
     M.ink(0x2a2018, { jit: 0.03 }).sheet((u, v) => { const p = at(u, 0.02 * v); p[2] -= 0.012; return p; }, 8, 1);
     if (k.collar) { M.ink(k.collar, { jit: 0.3 }); for (let i = 0; i < 7; i++) { const e = i / 6 * 2 - 1; M.ball(0.05, [e * 0.11, L / 2 - 0.01 - 0.03 * e * e, 0.03], { k: [1.2, 0.8, 1], seg: 7 }); } }
     M.metal(0x8d8468).ball(0.016, [0, L / 2 + 0.012, 0.03], { seg: 8 });

@@ -102,7 +102,7 @@ HELD.swallowbow = (M) => {
 };
 /* a round of polished silver, bowed like the top of a drop, with the rings a stone leaves in still water standing on it */
 HELD.stillshield = (M) => {
-  const R = 0.355, bow = 0.075, n = 36, X = (r) => bow * (1 - (r / R) ** 2), P = (r, a, off) => [X(r) + off, Math.cos(a) * r, Math.sin(a) * r];
+  const R = 0.355, bow = 0.075, n = 36, X = (r) => bow * (1 - (r / R) ** 2), P = (r, a, off) => [X(r) + off, Math.cos(a) * r * 1.02, Math.sin(a) * r];
   /* the face shows what a mirror held up would: pale sky over the middle, a line of far hills, dark water under it; and on it five
      ripples, further apart as they go out, each a thin bright crest with its shade on the outer side */
   const hoops = [[0, 0.016, 0.7]]; for (const c of [0.042, 0.092, 0.152, 0.22, 0.294]) hoops.push([c - 0.017, 0, 0], [c, 0.0085, 0.75], [c + 0.007, 0.0085, 0.95], [c + 0.018, 0, -0.45]); hoops.push([R, 0, 0]);
@@ -111,7 +111,7 @@ HELD.stillshield = (M) => {
     const [r0, u0] = hoops[j - 1], [r1, u1, k] = hoops[j], a = i / n * TAU, b = (i + 1) / n * TAU, y = Math.cos((a + b) / 2) * (r0 + r1) / 2 / R + 0.05 * Math.sin((a + b) * 1.7), col = y > 0.1 ? SKY.clone().lerp(HIGH, Math.min(1, (y - 0.1) * 1.3)) : y > -0.04 ? HILL.clone() : DEEP.clone().lerp(HILL, Math.max(0, -y - 0.35)); col.lerp(k > 0 ? LIT : DIM, Math.abs(k) * 0.6);
     M.quad(P(r0, a, 0.018 + u0), P(r0, b, 0.018 + u0), P(r1, b, 0.018 + u1), P(r1, a, 0.018 + u1), col.getHex(), [-9, 0, 0]); M.quad(P(r0, a, 0), P(r0, b, 0), P(r1, b, 0), P(r1, a, 0), 0x2f3a42, [9, 0, 0]);
   }
-  M.along(Array.from({ length: 28 }, (_, i) => { const a = i / 28 * TAU; return [0.012, Math.cos(a) * R, Math.sin(a) * R, 0.0165]; }), 0x8d989f, true);
+  M.along(Array.from({ length: 28 }, (_, i) => { const a = i / 28 * TAU; return [0.012, Math.cos(a) * R * 1.02, Math.sin(a) * R, 0.0165]; }), 0x8d989f, true);
   for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * TAU; M.ball(0.0135, [0.026, Math.cos(a) * R, Math.sin(a) * R], 0xd5e2e8); }
   M.ball(0.026, [bow + 0.034, 0, 0], 0xf2fbff); M.box(0.022, 0.13, 0.03, -0.018, 0, 0, 0x4a3322); return { len: 0 };
 };

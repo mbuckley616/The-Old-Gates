@@ -47,7 +47,7 @@ export const CLOAKS = {
   /* (the three that hold a charge) moth-grey and fine, to the ankle, its hem gone to threads */
   moth: { len: 1.22, hem: 'ragged', cloth: FINE, cowl: 0x55525c, paint: (x, y, u, v, last, w) => mixc(hx(0x77756f), hx(0x2e2d2b), Math.pow(v, 1.6)).multiplyScalar((0.92 + 0.16 * hash(Math.round(u * 18))) * (v > 0.8 ? 1 + 0.5 * w : 1)) },
   /* storm grey and fine, below the knee, five pale rings down the back that shine a little while it is warm (Session 3859) */
-  rings: { len: 1.04, fine: true, hem: 'round', cloth: FINE, cowl: 0x4b5154, paint: (x, y, u, v, last, w = 1) => (RINGS.some(([rx, ry, r]) => { const d = Math.hypot(x - rx * (0.62 + 0.38 * v), y - ry); return d < r && d > r - 0.022; }) ? mixc(hx(0x87909a), hx(0xe9dfc0), w) : v > 0.955 ? hx(0xb6ab8a) : mixc(hx(0x62686a), hx(0x33383c), v)) },
+  rings: { len: 1.04, rings: RINGS, hem: 'round', cloth: FINE, cowl: 0x4b5154, paint: (x, y, u, v, last, w = 1) => (RINGS.some(([rx, ry, r]) => { const d = Math.hypot(x - rx * (0.62 + 0.38 * v), y - ry); return d < r && d > r - 0.022; }) ? mixc(hx(0x87909a), hx(0xe9dfc0), w) : v > 0.955 ? hx(0xb6ab8a) : mixc(hx(0x62686a), hx(0x33383c), v)) },
   /* pale and short, to the hip, round, a woven band above the hem */
   feather: { len: 0.56, hem: 'round', cloth: FINE, cowl: 0xcfc8b4, paint: (x, y, u, v, last, w) => (v > 0.7 && v < 0.84 ? (frac(u * 9 + (v > 0.77 ? 0.5 : 0)) < 0.5 ? mixc(hx(0x5c5f63), hx(0x35506e), w) : mixc(hx(0x8a8273), hx(0xc4923f), w)) : hx(0xd6cfbb)) },
   /* black wool split up the back, a border all round it that is dull ember red, and a very little brighter, while it holds a charge, and a dead grey-red when it is cold (the other two show theirs as quietly) */
