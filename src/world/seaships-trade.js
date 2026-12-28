@@ -46,9 +46,10 @@ export const Market = {
     /* run into: your ship has struck something, and she is what was there */
     if (s && s.hitAt !== this.hit) { const first = this.hit < -1e8; this.hit = s.hitAt; if (!first && y) for (const o of ships) if (o.kind === 'trader' && o.b && gap(y, YOU, o, PACES.trader) < 3.2 && o.state !== 'off') { o.knocks = (o.knocks || 0) + 1; if (o.knocks > 1 || (this.pace || 0) > 7) { if (this.q === o) this.drop(); o.sour = true; tell('sour', o); } else tell('knocked', o); break; } }
     this.pace = y ? Math.abs(y.v) : 0;
-    if (!q && y) for (const o of ships) { if (o.state !== 'heave' || o.v > 0.7 || !o.b || o.sour || w.now < (o.no || 0) || s.set || Math.abs(s.v) > IN.slow || G.fogHeld) continue; const [lx, lz] = this.from(y, o.x, o.z); if (Math.abs(lx) > IN.side || Math.abs(lz) > IN.along) continue; this.take(o, y, lx); q = o; break; }
+    if (!q && y) for (const o of ships) { if (o.state !== 'heave' || o.v > 0.7 || !o.b || o.sour || w.now < (o.no || 0) || s.set || Math.abs(s.v) > IN.slow || G.fogHeld || (G.raid && G.raid.on)) continue; const [lx, lz] = this.from(y, o.x, o.z); if (Math.abs(lx) > IN.side || Math.abs(lz) > IN.along) continue; this.take(o, y, lx); q = o; break; }
     if (q) {
-      this.t += dt; if (this.st !== 'off' && s.set) { if (this.d) { say('ship_wheel', this.plank.position, 0.6); } this.lift(); this.st = q.state = 'off'; this.t = 0; this.u = 0; G.tradeHeld = false; tell('off', q); }
+      this.t += dt; const raid = G.raid && G.raid.on && G.raid.phase !== 'away' && !q.guest;   /* a raider who fights has come (world/searaid.js): the trader lets go of you at once, unless you stand on her */
+      if (this.st !== 'off' && (s.set || raid)) { if (this.d) { say('ship_wheel', this.plank.position, 0.6); } this.lift(); this.st = q.state = 'off'; this.t = 0; this.u = 0; G.tradeHeld = false; tell('off', q); }
       if (this.st === 'in') { if (this.work(q, y, dt, this.place(q, y))) { this.st = q.state = 'moored'; this.lay(q); tell('moored', q); } else if (this.t > 75) { q.no = w.now + 60; q.state = 'heave'; this.drop(); return; } }
       else if (this.st === 'off') { const a = this.place(q, y, IN.off); if (this.t < IN.secs) this.work(q, y, dt, a, 1.2); else { q.state = 'heave'; q.since = w.now; q.idle = 1e9; this.drop(); } }
       else if (this.st === 'moored') { const a = this.place(q, y); q.x = a.x; q.z = a.z; q.yaw = a.yaw; q.v = q.spin = 0; }

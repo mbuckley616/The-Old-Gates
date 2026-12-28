@@ -44,6 +44,14 @@ seaship_roar@0.8 The raider’s crew all shout
 *seaship_pipe@0.7 The Crown ship’s pipe
 *seaship_horn@0.9 The raider’s horn
 *seahull Water along another ship’s side`],
+['The sea and the ship', 3911, 'A raider who boards you', `
+raid_iron The harpoon thrown
+raid_bite It goes into your side
+raid_haul@0.8 The rope hauled tight
+raid_saw@0.9 A blade at the rope
+raid_cut The rope parts
+raid_grab@0.9 Hands on your rail
+raid_hulls The two ships come together`],
 ['The sea and the ship', 3854, 'The island that breathes', `
 isle_blow The island breathes out
 isle_draw Its last breath, drawn in
@@ -109,7 +117,6 @@ seal_dead Taken: the wind dies
 seal_ring_out A ring goes dark and settles
 seal_yours The power in your hand, mended
 seal_yours_dark The power in your hand, taken
-seal_breath The breath of wind you send
 seal_vane0 A hung ring sings, the lowest
 seal_vane1 The second
 seal_vane2 The third

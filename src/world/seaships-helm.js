@@ -118,7 +118,7 @@ export function minds(q, dt, w, tell) {
     onWay(q, w, dt);
     if (y && d < 950) {
       const [ax, az] = vel(y), [bx, bz] = vel(q), rx = y.x - q.x, rz = y.z - q.z, ux = ax - bx, uz = az - bz, uu = ux * ux + uz * uz || 1, tc = -(rx * ux + rz * uz) / uu, mx = rx + ux * tc, mz = rz + uz * tc, m = Math.hypot(mx, mz);
-      const asks = seen && !q.sour && !q.guest && w.now > (q.no || 0) && !bound(q) && ((d < STOP.sees && y.v > 2 && (tc > 0 && tc < 70 && m < STOP.aim || points(y, q) < STOP.aim)) || (d < STOP.near && y.v < STOP.slow)); q.ask = asks ? (q.ask || 0) + dt : Math.max(0, (q.ask || 0) - dt * 2);
+      const asks = seen && !w.ships.some((o) => o.kind === 'raider' && (o.raid || o.state === 'hunt' || o.state === 'beside')) /* (nobody stops for one with a raider after them) */ && !q.sour && !q.guest && w.now > (q.no || 0) && !bound(q) && ((d < STOP.sees && y.v > 2 && (tc > 0 && tc < 70 && m < STOP.aim || points(y, q) < STOP.aim)) || (d < STOP.near && y.v < STOP.slow)); q.ask = asks ? (q.ask || 0) + dt : Math.max(0, (q.ask || 0) - dt * 2);
       if (q.ask > STOP.sure) { q.lies = false; q.hailed = w.now; q.idle = q.ask = 0; turnTo(q, 'heave', w); tell('heaves', q); return; }
       if (tc > 4 && tc < 90 && m < HAIL.reach && q.v > 2) { const right = mx * Math.cos(q.yaw) - mz * Math.sin(q.yaw) > 0 ? 1 : -1; q.want -= right * clamp((m - HAIL.pass) / (tc * q.v), -0.3, 0.3); }
       if (d < HAIL.at && !(w.now - (q.hailed ?? -1e9) < 400)) { q.hailed = w.now; tell('hail', q); }
@@ -135,7 +135,7 @@ export function minds(q, dt, w, tell) {
   }
   /* the raider */
   if (q.state === 'way') {
-    onWay(q, w, dt); if (q.done || !seen || d > HUNT.sees || haven(y.x, y.z) || outOf(y.x, y.z) < 260 || w.ships.some((o) => o.kind === 'patrol' && Math.hypot(o.x - y.x, o.z - y.z) < HUNT.crown)) return;
+    onWay(q, w, dt); if (q.done || !seen || y.tied /* (a trader is made fast to you: she leaves the two of you alone; Session 3910) */ || d > HUNT.sees || haven(y.x, y.z) || outOf(y.x, y.z) < 260 || w.ships.some((o) => o.kind === 'patrol' && Math.hypot(o.x - y.x, o.z - y.z) < HUNT.crown)) return;
     if (d > 150 && !meet(q, y.x, y.z, y, w, HUNT.hope)) return;   /* (she knows what she cannot catch) */
     q.best = d; q.gained = w.now; q.blind = q.shoal = q.close = 0; turnTo(q, 'hunt', w); tell('hunts', q); return;
   }

@@ -50,7 +50,7 @@ the figure who looks up. By the third gate a player knows it across a hall and d
 
 | Gate | Free, the wheel… | Through you | First use, on the way out |
 |---|---|---|---|
-| Wind | swings round its stone like a vane | wind | four hung rings that spin and sing |
+| Wind | swings round its stone like a vane | wind | four hung rings that stop dead with the air, and swing and sing as it comes back |
 | Water | fills, ring by ring, and spills over | a wave, and you stay standing | a dry channel to fill |
 | Fire | opens outward like a flower | heat, and your breath smokes | cold braziers |
 | Stone | drops and locks, and the floor rings | weight: you sink a hand's breadth | a fallen block |
@@ -73,12 +73,12 @@ The figure is nearer each time: the far end of the hall at the first, close enou
 It is the only place in the game where the view leaves the player's hand. It is given back facing the way out. Nothing
 can hurt you in it. What the gate gives is saved in its first instant. Seen once, it can be passed over by holding E.
 
-**What is heard.** The wind stops: that is the loudest thing in it. Then the old stones' chant, slowed so that it comes
-to rest as the hall lights; the wind crossing the hall; near silence, and one low knock as he turns.
+**What is heard.** The wind stops: that is the loudest thing in it. Then the wind's own piece (Session 3915), whose
+great stroke falls as the hall lights; the wind crossing the hall; near silence, and one low knock as he turns.
 
 **Words on the screen, all drafts:** *Draw out the dark stone* · *Draw out the light* · *Give the light back* · *Hold to
-pass over* · *Let the wind go* · *The keeper stands between you and the seal.* Michael's own text for the ring ("Strokes
+pass over* · *The keeper stands between you and the seal.* Michael's own text for the ring ("Strokes
 have been lengthened since…") is not shown in the trial and not changed. It would sit well in the journal.
 
-**Open.** How this sits with Bram's hammer and the lock, which also act on a great gate. And how much stronger the taken
-power should be: the trial's stand-in reaches half as far again.
+**Open.** How this sits with Bram's hammer and the lock, which also act on a great gate. And how the taken power
+should differ: for now, arrows hung in the air drop where the gate was mended, and fly back where it was taken (Session 3912).
