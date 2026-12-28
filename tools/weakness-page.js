@@ -70,24 +70,24 @@ export const BLOWS = {
 export function table(want, share = 0, of = 1) {
   alone(); const p = G.player, [x, z] = field(), rows = [], out = [], list = Object.entries(KINDS).filter(([k]) => !k.includes(':')).map(([k, row]) => ({ kind: k, row }));
   for (const k in KIN) list.push({ kind: 'gate-' + k, row: KIN[k], own: KIN[k] });
-  list.push({ kind: 'hulk', row: HULK, own: HULK });
+  list.push({ kind: 'hulk', row: HULK, own: HULK }, { kind: 'bandit', in: 'steel', row: KINDS.bandit });   /* the last: an outlaw of the third grade, in steel (game/grades.js) */
   const err = [];
   for (const [i, q] of list.entries()) {
-    if (i % of !== share || (want && !want.includes(q.kind))) continue; let f; const id = 'weak:' + q.kind;
-    try { f = make({ id, kind: q.kind, x: x + 12, z, ...(q.own ? { own: q.own } : null)}); } catch (e) { err.push(q.kind + ': ' + String(e.message).slice(0, 80)); continue; }
+    if (i % of !== share || (want && !want.includes(q.kind))) continue; let f; const id = 'weak:' + (q.in || q.kind);
+    try { f = make({ id, kind: q.kind, x: x + 12, z, ...(q.own ? { own: q.own } : null), ...(q.in ? { grade: 3 } : null) }); q.hp = f.hpMax; } catch (e) { err.push(q.kind + ': ' + String(e.message).slice(0, 80)); continue; }
     f.onHurt = f.onStagger = f.onDie = () => {}; f.iframe = false; f.meets = null; f.braced = null; f.knows = null; f.type = f.type || q.kind;
     rows.push({ f, q });
   }
-  const got = {};
+  const got = {}, id = (q) => q.in || q.kind;
   for (const b in BLOWS) {
     const [way, d] = BLOWS[b]; arm(way);
     for (const { f, q } of rows) for (const [name, set] of STATES[q.kind] || [['', null]]) {
       let sum = 0; const N = 40;
       try { for (let n = 0; n < N; n++) { f.block = false; f.mode = 'move'; f.post = 0; f.hp = f.hpMax = 1e6; if (set) set(f); still(); strike(p, f, { name: 'measure', post: 0, stop: 0, ...d }, { n: 50000 + n, charge: 1 }, f.pos.clone()); f.dead = false; sum += 1e6 - f.hp; } } catch (e) { err.push(q.kind + ' ' + b + ': ' + String(e.message).slice(0, 80)); continue; }
-      ((got[q.kind] || (got[q.kind] = {}))[name] || (got[q.kind][name] = {}))[b] = sum / N / p.power;
+      ((got[id(q)] || (got[id(q)] = {}))[name] || (got[id(q)][name] = {}))[b] = sum / N / p.power;
     }
   }
-  for (const { q } of rows) for (const s in got[q.kind]) out.push({ i: list.indexOf(q), kind: q.kind, state: s, name: q.row.name, hp: q.row.hp, shield: !!q.row.shield, prey: !!q.row.prey, takes: got[q.kind][s] });
+  for (const { q } of rows) for (const s in got[id(q)]) out.push({ i: list.indexOf(q), kind: q.kind, state: s || (q.in ? 'in steel' : ''), name: q.row.name, hp: q.hp, shield: !!q.row.shield, prey: !!q.row.prey, takes: got[id(q)][s] });
   alone(); return { rows: out, err };
 }
 

@@ -10,6 +10,6 @@ export const aimJumps = ({ facing, arrived, carry, hand }) => ({
 
 /* and where the right weapon for an enemy is tried (Session 3928): the row of world/weakfield.js, on this link alone */
 export const weakJumps = ({ facing, arrived, carry, hand }) => ({
-  'right-weapon': { name: 'The right weapon for each enemy', what: 'A test: four enemies in a row that stand still, do not fight and heal when you leave them alone. From the left: a bear, a gargoyle, a wisp and an outlaw in steel. You have a sword, a mace, a bow and a staff. Hit each one with each weapon. A gold number is the right one: the bear bleeds from the sword, the gargoyle cracks under the mace, the wisp is knocked away by an arrow, and magic runs over the steel.', hour: 9.5,
+  'right-weapon': { name: 'The right weapon for each enemy', what: 'A test: four enemies in a row that stand still, do not fight and heal when you leave them alone. From the left: a bear, a gargoyle, a wisp and an outlaw in steel. You have a sword, a mace, a bow and a staff. Hit each one with each weapon. The health bar turns gold for the right one: the bear bleeds from the sword, the gargoyle cracks under the mace, the wisp is knocked away by an arrow, and magic runs over the steel.', hour: 9.5,
     say: 'Try each weapon on each of them.', at: facing(...ROW.from, 600, 590), setup() { arrived(); hand(20, 20, 20, 24, 8, 50, 60); for (const k of ['blunt', 'bow', 'arcana']) S.c.skills[k] = [20, 0]; carry('iron_mace', 'hunting_bow', 'iron_staff', 'iron_sword'); give('arrow', 60, true); setFlag('weak_field'); } },
 });
