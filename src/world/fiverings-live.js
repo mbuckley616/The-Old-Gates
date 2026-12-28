@@ -48,9 +48,10 @@ export const Rings = {
   },
   airs() { this.columns.forEach((l, i) => { l.zone = this.pinned && (i < 4 || this.open) ? 'sea' : null; }); },
   /* the sea's set: a swimmer among the rocks is carried back along them, down their lee side, to the quay */
+  /* (it lets go by the quay itself and round your ship: it ran at 5.2 m a second right up to the west end, and nobody could swim from the quay to a ship ten metres off its other side; Session 3860) */
   set(p) {
     if (!this.pinned || p !== G.player || p.zone !== 'sea' || p.grounded && p.wet < 0.6 || p.wet < 0.6 || p.deck || p.icy) return null; const [u, v] = back(p.pos.x, p.pos.z), qx = QUAY.x - QUAY.hx - 6 - p.pos.x, qz = QUAY.z + 2 - p.pos.z, d = Math.hypot(qx, qz); if (d < 7 || u > 330 || u < -240 || Math.abs(v) > 110) return null;
-    let x, z; if (d < 60) { x = qx / d; z = qz / d; } else { const b = clamp((-27 - v) * 0.05, -1, 1), l = Math.hypot(1, b); [x, z] = at(-1 / l, b / l); } const k = SET * smooth(5, 22, d) * (1 - smooth(260, 330, u)) * (1 - smooth(80, 110, Math.abs(v))); flow.x = x * k; flow.z = z * k; return flow;
+    let x, z; if (d < 60) { x = qx / d; z = qz / d; } else { const b = clamp((-27 - v) * 0.05, -1, 1), l = Math.hypot(1, b); [x, z] = at(-1 / l, b / l); } const k = SET * smooth(5, 22, d) * (1 - smooth(260, 330, u)) * (1 - smooth(80, 110, Math.abs(v))) * smooth(12, 30, Math.hypot(Math.max(0, Math.abs(p.pos.x - QUAY.x) - QUAY.hx), Math.max(0, Math.abs(p.pos.z - QUAY.z) - QUAY.hz))) * (G.sail ? smooth(18, 36, Math.hypot(G.sail.x - p.pos.x, G.sail.z - p.pos.z)) : 1); flow.x = x * k; flow.z = z * k; return flow;
   },
   /* one ring flown through */
   pass(i) {
