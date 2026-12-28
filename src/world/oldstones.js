@@ -11,6 +11,7 @@ import { TALL } from './layout.js';
 import { heightAt } from './land.js';
 import { ROAD, ROAD_YAW, roadAt } from './oldroad.js';
 import { RUN } from './act-gate.js';
+import { TESTS } from './oldstones-jumps.js';
 
 const lit = () => acting() && flag(LIT), away = () => !acting();
 stoneWhen(() => G.zone === 'vale' && !!G.built, () => {
@@ -18,4 +19,12 @@ stoneWhen(() => G.zone === 'vale' && !!G.built, () => {
   earnStone({ id: 'milestone', zone: 'vale', x, z, y: ROAD.top, yaw: ROAD_YAW + Math.PI, move: 'glide', when: () => S.c.swift && S.c.leap, label: 'Touch the milestone' });
   earnStone({ id: 'act:leap', zone: 'vale', x: TALL.x, z: TALL.z, y: heightAt(TALL.x, TALL.z) + TALL.top, yaw: -Math.PI / 3, move: 'leap', when: lit, off: away, ruin: true, grown: 0.5 });
   earnStone({ id: 'act:run', zone: 'vale', x: RUN.x, z: RUN.z, y: RUN.y, yaw: Math.PI, move: 'swift', form: 'small', when: lit, there: acting, ruin: true });
+});
+/* and the ones on test links: one place, and the world's flag `stones` says which is there. 'wakes' wakes as you come within twelve metres, and stays awake */
+let woke = null;
+stoneWhen(() => G.zone === 'vale' && !!G.built && !!flag('stones'), () => {
+  for (const [k, move] of [['wind', 'gaoth:dodge'], ['water', 'uisce:jump']]) {
+    const is = (s) => flag('stones') === k + '-' + s, near = () => { if (woke !== S.w && Math.hypot(G.player.pos.x - TESTS.x, G.player.pos.z - TESTS.z) < 12) woke = S.w; return woke === S.w; };
+    earnStone({ id: 'test:stone:' + k, zone: 'vale', ...TESTS, move, there: () => String(flag('stones')).startsWith(k), when: () => is('touch') || (is('wakes') && near()) });
+  }
 });

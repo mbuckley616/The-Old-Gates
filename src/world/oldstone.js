@@ -24,11 +24,11 @@ const PI = Math.PI, TAU = PI * 2, D = PI / 180, clamp = (x, a = 0, b = 1) => Mat
    `off`: pieces broken off an end, [ring, which end, how far, how long] in degrees; `open`: how far the rings stand apart awake, a ring; `rock`: how they
    move awake, degrees and how often; `run`: how the light goes: + outward, − inward; `flow`: the stripe's length and pace; `ink`: the stone, dark and pale; `worn`: how round */
 export const KIN = {
-  wind: { torn: 0.47, light: GLOW.wind, ink: [0x8f8b80, 0xb7b1a2], worn: 0.05, open: 0.02, rock: [1.0, 0.9], run: 1, flow: [1.7, 0.62], seed: 5, damp: 0,
+  wind: { torn: 0.47, light: GLOW.wind, ink: [0xa7a398, 0xd2cdbf], worn: 0.05, open: 0.02, rock: [1.0, 0.9], run: 1, flow: [1.7, 0.62], seed: 5, damp: 0,
     spine: [[-0.175, -0.012, -0.36, 1.02, 0.62, 0], [0.012, 0.165, -0.36, 0.74, 0.6, 0.015], [0.016, 0.16, 0.8, 0.98, 0.56, -0.05]],
     rings: [[0.24, 0.37, -26, 52, 0.4, -9], [0.39, 0.54, -8, 60, 0.38, 8], [0.56, 0.72, 14, 66, 0.35, -7], [0.74, 0.9, 32, 70, 0.32, 6], [0.92, 1.1, 46, 73, 0.29, -5]],
     off: [[4, 0, 5, 6], [4, 0, 15, 3], [3, 0, 6, 5], [2, 0, 7, 5], [1, 0, 9, 5]], far: [[0.39, 0.54, 128, 158, 0.36, 10], [0.74, 0.9, 112, 126, 0.3, -8]] },
-  water: { torn: 0.0, light: GLOW.water, ink: [0x6f7a74, 0xa3aa9e], worn: 0.11, open: 0.028, rock: [2.4, 0.42], run: -1, flow: [2.6, 0.34], seed: 9, damp: 1,
+  water: { torn: 0.0, light: GLOW.water, ink: [0x718078, 0xacb8ab], worn: 0.11, open: 0.028, rock: [2.4, 0.42], run: -1, flow: [2.6, 0.34], seed: 9, damp: 1,
     spine: [[-0.15, -0.012, -0.36, 0.33, 0.62, 0.05], [0.012, 0.15, -0.36, 0.46, 0.62, 0.02]],
     rings: [[0.21, 0.35, -34, 206, 0.52, 6], [0.37, 0.54, 4, 198, 0.52, 8], [0.56, 0.76, 34, 193, 0.5, 10], [0.79, 1.06, 58, 190, 0.48, 11]],
     off: [[3, 0, 4, 6], [3, 0, 13, 3.5], [3, 0, 21, 2], [2, 0, 6, 6], [2, 0, 17, 3], [1, 0, 9, 7]], far: [] },
@@ -95,12 +95,12 @@ const FACE = /* glsl */`
 const BUMP = /* glsl */`
   if (vU.z > 0.5 && vU.z < 1.5) { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); float hx = dFdx(cutW) * -0.022, hy = dFdy(cutW) * -0.022; vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec3 g = sign(det) * (hx * r1 + hy * r2); normal = normalize(max(abs(det), 1e-9) * normal - g); }`;
 const LIGHT = /* glsl */`{
-  float out_ = vV.x, night = 0.55 + 0.45 * uNight, far = smoothstep(18.0, 90.0, length(vViewPosition));
+  float out_ = vV.x, night = 0.55 + 0.45 * uNight, far = smoothstep(14.0, 50.0, length(vViewPosition));
   /* the light that goes through it: always a little, slow; from the edge in as you come near; and all of it awake */
   float along = out_ * uReach * uFl.x + vU.x * 0.16 + vV.y * 1.7, ph = fract(along / uFl.y - uTime * uFl.z), run = smoothstep(0.0, 0.05, ph) * smoothstep(0.42, 0.0, ph);
   float dream = fract(out_ * 0.55 * uFl.x + 0.03 * vU.x - uTime * 0.105), sleep = smoothstep(0.0, 0.06, dream) * smoothstep(0.24, 0.02, dream);
   float lit = smoothstep(0.0, 0.12, uSt.y * 1.15 - (1.0 - out_) * 0.92 - 0.05 * n3L(vU.xy));
-  float asleep = 0.06 + 0.7 * sleep * (1.0 - 0.6 * lit) + lit * (0.12 + 0.62 * run), awake = 0.6 + 1.7 * run + 0.5 * far, yours = 0.34 + 0.3 * run;
+  float asleep = 0.06 + 0.7 * sleep * (1.0 - 0.6 * lit) + lit * (0.12 + 0.62 * run) + far * (0.4 + 1.3 * sleep), awake = 0.6 + 1.7 * run + 0.5 * far, yours = 0.34 + 0.3 * run + 0.4 * far;
   float str = mix(mix(asleep, awake, uSt.x), yours, uSt.w) * mix(1.25, 0.7, uNight) + uSt.z * (1.6 + 2.6 * run);
   vec3 c = mix(uLight, uLight * 1.1 + 0.06, clamp(run + uSt.z, 0.0, 1.0));
   if (vU.z > 0.5 && vU.z < 1.5) outgoingLight += c * str * (cutK * 1.5 + 0.022 * (0.3 + uSt.x + uSt.z));
