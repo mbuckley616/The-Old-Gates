@@ -17,7 +17,7 @@ const DRESS = {
   rusty: [0x453a30, 0x5a4030, 0x34281e], rustsword: [0x453a30, 0x5a4030, 0x34281e], oldbow: [0x5c5040, 0x5a4e40, 0x3c3226], wornbow: [0x5c5040, 0x5a4e40, 0x3c3226],
   sword: IRONS, ironsword: IRONS, dagger: IRONS, greatsword: IRONS, ironaxe: IRONS, ironwand: IRONS, yewbow: [0x5a3420, 0x868b93, 0x3a2016], huntbow: [0x5a3e24, 0x6d727a, 0x35231a], bow: [0x5a3e24, 0x6d727a, 0x35231a],
   steelsword: STEELS, steeldagger: STEELS, steelgreat: STEELS, steelaxe: STEELS, steelmace: STEELS, steelwand: STEELS, warbow: [0x3a2016, 0xb8c0ca, 0x1e130d],
-  oldbronzesword: [0x453a30, 0x5c6a50, 0x34281e], ...Object.fromEntries([['bronze', [0x5a2a1c, 0xb07c40, 0x7a5430]], ['mithril', [0x26324c, 0x86a6d0, 0xc4d2e4]], ['orichalcum', [0x4a161c, 0xc4683c, 0xe0b45c]]].flatMap(([m, c]) => ['sword', 'dagger', 'great', 'axe', 'mace', 'wand', 'bow'].map((k) => [m + k, c]))),   /* (Session 3950) */
+  oldbronzesword: [0x453a30, 0x5c6a50, 0x34281e], ...Object.fromEntries([['bronze', [0x5a2a1c, 0x94693c, 0x5e4428]], ['mithril', [0x26324c, 0x84a0c6, 0xc2ccd8]], ['orichalcum', [0x4a161c, 0xa25a42, 0xc8a05a]]].flatMap(([m, c]) => ['sword', 'dagger', 'great', 'axe', 'mace', 'wand', 'bow'].map((k) => [m + k, c]))),   /* (Session 3950) */
   castoff: [0x26221d, 0x9a7a3c, 0x8a7750],
   swallowbow: [0x232d3c, 0xb8c0ca, 0xc9b07a],
   longsword: [0x1e1a1a, 0x8a6a30, 0x8a6a30], duelblade: [0x1c1a1e, 0x26282e, 0xc09a48], crownsword: CROWNS, crownlong: CROWNS,

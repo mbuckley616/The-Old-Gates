@@ -320,7 +320,7 @@ export const HELD = {   /* (exported for what is hung in it later: actors/treasu
 /* THE METALS (Session 3950; OG-019's first row): bronze, mithril and orichalcum. Their swords and shields are shapes of their own; every other kind
    is the iron's or the steel's drawn in the metal's colours, until it has one (docs/design/metals.md lists what is owed). Mithril is steel with blue
    in it: no part of it is a light */
-const BRONZE = [0xb98444, 0xdeb473, 0x75502a], MITHRIL = [0x86a6d0, 0xd2e4fa, 0x4c678e], ORICH = [0xc4683c, 0xf6b484, 0x7e3a26], SILVER = 0xc4d2e4, RED = 0x6e2a1e, NAVY = 0x222e48, WINE = 0x4a161c, SUNGOLD = 0xe0b45c;
+const BRONZE = [0x94693c, 0xc09660, 0x5e4428], MITHRIL = [0x84a0c6, 0xd6e4f6, 0x4e6890], ORICH = [0xa25a42, 0xdea486, 0x6a362a], SILVER = 0xc2ccd8, RED = 0x6e2a1e, NAVY = 0x222e48, WINE = 0x4a161c, SUNGOLD = 0xc8a05a;
 const tone = ([m, e, d], gilt, wrap) => ({ [IRON]: m, [IRON_EDGE]: e, [IRON_DARK]: d, [STEEL]: m, [STEEL_EDGE]: e, [STEEL_DARK]: d, 0x868b93: m, 0x2a2219: wrap, [GILT]: gilt, [OXHIDE]: wrap, [HIDE]: wrap });
 const TINTS = { bronze: tone(BRONZE, BRONZE[2], RED), mithril: tone(MITHRIL, SILVER, NAVY), orichalcum: tone(ORICH, SUNGOLD, WINE) };
 /* a cast leaf blade, broad past its middle, with a rib down it and a crescent for a guard */
@@ -341,25 +341,25 @@ Object.assign(HELD, {
   /* broad and heavy toward the point, red gold with a bright edge, a guard like a sun coming up and a ring to its pommel */
   orichalcumsword(M) {
     const [m, e, d] = ORICH; M.blade([[-0.105, 0.03, 0.0088], [-0.3, 0.0285, 0.0085], [-0.7, 0.0325, 0.0078], [-0.9, 0.0345, 0.0065], [-1.0, 0.024, 0.005], [-1.12, 0.001, 0.001]], m, e, d, 1);
-    M.plate([[0.13, -0.085], [0.085, -0.108], [0.062, -0.15], [0.036, -0.122], [0, -0.185], [-0.036, -0.122], [-0.062, -0.15], [-0.085, -0.108], [-0.13, -0.085], [-0.05, -0.074], [0.05, -0.074]], [0, -0.1], 0.0145, SUNGOLD, 0xf4d690, 0.72, 0.006);
+    M.plate([[0.13, -0.085], [0.085, -0.108], [0.062, -0.15], [0.036, -0.122], [0, -0.185], [-0.036, -0.122], [-0.062, -0.15], [-0.085, -0.108], [-0.13, -0.085], [-0.05, -0.074], [0.05, -0.074]], [0, -0.1], 0.0145, SUNGOLD, 0xe6cc90, 0.72, 0.006);
     grip(M, -0.074, 0.08, 0.0148, WINE, SUNGOLD); M.bar([[0.08, 0.014], [0.092, 0.021], [0.1, 0.014]], SUNGOLD, 8); M.hoop(0.027, 0.0078, [0, 0, 0.128], 'x', m, 12, 5); M.ball(0.0115, [0, 0, 0.128], SUNGOLD); return { len: 1.12 };
   },
   /* round and dished, one sheet of bronze with rings beaten up in it and a broad flat lip */
   bronzeshield(M) {
-    const [m, e, d] = BRONZE, R = 0.36, rows = circle(R, 1, 14); M.board(rows, 0.085, 0.012, (i, j) => (i % 5 === 2 ? 0xaa7638 : m), 0x5a4128, 10); M.along(rim(rows, 0, 0.026, 0.008), e, true);
+    const [m, e, d] = BRONZE, R = 0.36, rows = circle(R, 1, 14); M.board(rows, 0.085, 0.012, (i, j) => (i % 5 === 2 ? 0x8a6238 : m), 0x5a4128, 10); M.along(rim(rows, 0, 0.026, 0.008), e, true);
     for (const [r, x, t] of [[0.27, 0.052, 0.009], [0.15, 0.084, 0.009]]) M.hoop(r, t, [x, 0, 0], 'x', d, 28, 5); { const g = new THREE.SphereGeometry(0.075, 12, 7); g.scale(0.7, 1, 1); g.translate(0.082, 0, 0); M.add(g, e); }
     for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; M.ball(0.0125, [0.026, Math.cos(a) * 0.325, Math.sin(a) * 0.325], d); } M.box(0.022, 0.13, 0.03, -0.014, 0, 0, HIDE); return { len: 0 };
   },
   /* a tall leaf of blue steel, two horns at its head and a wing laid each way from its spine */
   mithrilshield(M) {
     const [m, e, d] = MITHRIL, rows = [[0.42, 0.1], [0.36, 0.2], [0.24, 0.262], [0.08, 0.275], [-0.08, 0.25], [-0.24, 0.19], [-0.38, 0.105], [-0.52, 0.005]], face = (y, z) => 0.016 + 0.08 * Math.max(0, 1 - (z / 0.3) ** 2);
-    M.board(rows, 0.08, 0.012, (i, j) => (i > 5 ? d : j % 7 === 0 ? 0x7494c0 : m), 0x2a3448, 8); M.along(rim(rows, 0, 0.0145, 0.008), SILVER, true); M.along(rows.map(([y]) => [0.1, y * 0.96, 0, 0.011]), SILVER);
+    M.board(rows, 0.08, 0.012, (i, j) => (i > 5 ? d : j % 7 === 0 ? 0x7690b6 : m), 0x2a3448, 8); M.along(rim(rows, 0, 0.0145, 0.008), SILVER, true); M.along(rows.map(([y]) => [0.1, y * 0.96, 0, 0.011]), SILVER);
     for (const s of [1, -1]) { for (const [y0, y1, z1, r] of [[-0.02, 0.3, 0.19, 0.011], [-0.1, 0.17, 0.215, 0.0095], [-0.19, 0.03, 0.2, 0.008]]) M.along([[face(y0, 0.02) + 0.002, y0, s * 0.02, r], [face((y0 + y1) / 2, z1 * 0.7) + 0.004, (y0 + y1) / 2 - 0.03, s * z1 * 0.7, r], [face(y1, z1) + 0.002, y1, s * z1, r * 0.3]], e); M.along([[0.02, 0.4, s * 0.09, 0.013], [0.03, 0.47, s * 0.12, 0.009], [0.02, 0.53, s * 0.105, 0.002]], SILVER); }
     M.ball(0.032, [0.1, 0.12, 0], 0x2f5fae); M.box(0.022, 0.13, 0.03, -0.014, 0, 0, NAVY); return { len: 0 };
   },
   /* round again, as the first was, of red gold: a sun in its middle whose rays run out to the rim */
   orichalcumshield(M) {
-    const [m, e, d] = ORICH, R = 0.385, rows = circle(R, 1.04, 14); M.board(rows, 0.075, 0.014, (i, j) => (i % 5 === 2 ? 0xb45c34 : m), 0x3a1a14, 10); M.along(rim(rows, 0, 0.022, 0.01), SUNGOLD, true);
+    const [m, e, d] = ORICH, R = 0.385, rows = circle(R, 1.04, 14); M.board(rows, 0.075, 0.014, (i, j) => (i % 5 === 2 ? 0x96523c : m), 0x3a1a14, 10); M.along(rim(rows, 0, 0.022, 0.01), SUNGOLD, true);
     for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), l = i % 2 ? 0.2 : 0.31; M.along([[0.086, c * 0.09, s * 0.09, 0.016], [0.076, c * l * 0.62, s * l * 0.6, 0.012], [0.03 + 0.055 * (1 - (l / R) ** 2), c * l, s * l, 0.002]], i % 2 ? d : SUNGOLD); }
     { const g = new THREE.SphereGeometry(0.092, 14, 8); g.scale(0.62, 1, 1); g.translate(0.07, 0, 0); M.add(g, e); } M.hoop(0.098, 0.0095, [0.084, 0, 0], 'x', SUNGOLD, 24, 5); M.box(0.022, 0.13, 0.03, -0.014, 0, 0, WINE); return { len: 0 };
   },

@@ -263,7 +263,7 @@ function hungCloak(kind) {
 /* THE METALS (Session 3950): a cuirass and a helm as they stand on a counter, in the colours of their rows (game/metals.js) */
 function cuirass(M, o) {
   const st = { metal: 1, gloss: 0.5, jit: 0.015, crease: 0.4 }, g = (v, w) => Math.exp(-((v / w) ** 2));
-  const { lie } = shirt(M, { hem: -0.3, flare: 0.02, arm: 0, neck: 0.12, hex: o.hex, cloth: st, grid: [48, 60], trim: o.trim, trimStuff: st, skin: (u, v) => { const x = Math.abs(u * 2 - 1); return o.muscle ? 0.034 * g(x - 0.36, 0.26) * g(v - 0.7, 0.13) - 0.016 * g(x, 0.05) * ease(0.85, 0.75, v) - 0.012 * ease(0.42, 0.3, x) * (g(v - 0.44, 0.025) + g(v - 0.28, 0.025) + g(v - 0.12, 0.025)) : 0.06 * g(x, 0.16) * ease(0.98, 0.8, v) + (v > 0.42 ? 0.022 : 0); } });
+  const { lie } = shirt(M, { hem: -0.3, flare: 0.02 + 0.06 * ((o.k || 1) - 1), arm: 0, neck: 0.12, hex: o.hex, cloth: st, grid: [48, 60], trim: o.trim, trimStuff: st, skin: (u, v) => { const x = Math.abs(u * 2 - 1); return o.muscle ? 0.034 * g(x - 0.36, 0.26) * g(v - 0.7, 0.13) - 0.016 * g(x, 0.05) * ease(0.85, 0.75, v) - 0.012 * ease(0.42, 0.3, x) * (g(v - 0.44, 0.025) + g(v - 0.28, 0.025) + g(v - 0.12, 0.025)) : 0.06 * g(x, 0.16) * ease(0.98, 0.8, v) + (v > 0.42 ? 0.022 : 0); } });
   for (const s of [-1, 1]) for (let i = 0; i < (o.muscle ? 2 : 3); i++) M.metal(i % 2 ? o.trim : o.hex, st).ball(0.13 * (o.k || 1) - i * 0.006, [s * (0.225 + i * 0.026), 0.31 - i * 0.055, 0], { k: [0.95, 0.6, 1.1], seg: 20 });
   if (o.muscle) for (let i = 0; i < 9; i++) { const x = (i - 4) * 0.062, z = 0.15 * Math.sqrt(Math.max(0.1, 1 - (x / 0.3) ** 2)); M.ink(i % 2 ? o.strip : o.strip2, { gloss: 0.15, jit: 0.04 }).box(0.054, 0.24, 0.018, [x, -0.42, z], 0.005); M.metal(o.hex).ball(0.013, [x, -0.5, z + 0.012], { seg: 7 }); }
   else for (let i = 0; i < 3; i++) for (const lip of [0, 1]) M.metal(lip ? o.trim : o.hex, st).sheet((u, v0) => { const v = lip ? 0.84 + 0.16 * v0 : v0, e = (u * 2 - 1) * 0.98, w = 0.282 + (i + v) * 0.018 - i * 0.01; return [e * w, -0.27 - (i + v) * 0.075, (0.13 + (i + v) * 0.012 - i * 0.008) * Math.sqrt(1 - e * e) + 0.026 + lip * 0.004]; }, 30, 2);
@@ -283,7 +283,7 @@ function metalHelm(M, o) {
   });
 }
 /* what each metal is made in here: plate, its lit edge, its trim, and the strap under it */
-const OF = { bronze: [0xa8743a, 0xc99650, 0x6e4a26, 0x5a2a1c], steel: [0xa2acb8, 0xc2ccd8, 0x7c8692, 0x3e3a44], mithril: [0x7596c2, 0xa8c2e4, 0xc4d2e4, 0x26324c], orichalcum: [0xb8623a, 0xe8a274, 0xe0b45c, 0x3a1a1c] };
+const OF = { bronze: [0x94693c, 0xb48c58, 0x5e4428, 0x5a2a1c], steel: [0xa2acb8, 0xc2ccd8, 0x7c8692, 0x3e3a44], mithril: [0x7e98be, 0xaec2de, 0xc2ccd8, 0x26324c], orichalcum: [0xa25a42, 0xd09a7c, 0xc8a05a, 0x3a1a1c] };
 const metalRows = (m, kin, o) => { const [p, e, t, s] = OF[m], S = m + '_';
   return { ...(kin.includes('body') && { [S + (m === 'bronze' ? 'cuirass' : 'plate')]: { size: 0.9, up: 0.08, yaw: 0.25, sway: 0.7, draw(M) { cuirass(M, { hex: p, trim: t, mark: m === 'bronze' ? 0 : t, ...o.body }); } } }), [S + 'helm']: { size: 0.42, up: 0.12, yaw: -0.5, draw(M) { metalHelm(M, { hex: p, band: t, great: m !== 'bronze', ...o.helm }); } },
     ...(kin.includes('hands') && { [S + 'gauntlets']: { size: 0.42, up: 0.1, yaw: 0.2, sway: 0.7, draw(M) { gloves(M, { hex: p, plate: e, steel: 1, strap: s, studs: t, ...o.hands }); } }, [S + 'greaves']: { size: 0.52, up: 0.16, yaw: -0.35, sway: 0.8, draw(M) { boots(M, { hex: 0x2a221b, steel: 1, plate: p, trim: t, cop: e, ...o.legs }); } } }) }; };
@@ -313,7 +313,7 @@ export const THINGS = {
   /* rings, row on row, and the crimson band of the Crown over them */
   /* the metals (Session 3950) */
   ...metalRows('bronze', 'body hands', { body: { muscle: 1, strip: 0x8e2c20, strip2: 0x742218 }, helm: { crest: 0xa82a1c }, hands: { mouth: 0.18 }, legs: { keel: 0.012 } }), ...metalRows('steel', 'body', { body: { k: 1 }, helm: { crest: 0x7c8692 } }),
-  ...metalRows('mithril', 'body hands', { body: { k: 1.06 }, helm: { crest: 0xc4d2e4, wing: 0xb4c8e4 }, hands: { mouth: 0.225 }, legs: { keel: 0.04 } }), ...metalRows('orichalcum', 'body hands', { body: { k: 1.14 }, helm: { crest: 0xe0b45c, horn: 0xe0b45c }, hands: { mouth: 0.25 }, legs: { keel: 0.05 } }),
+  ...metalRows('mithril', 'body hands', { body: { k: 1.06 }, helm: { crest: 0xc2ccd8, wing: 0xb6c6da }, hands: { mouth: 0.225 }, legs: { keel: 0.04 } }), ...metalRows('orichalcum', 'body hands', { body: { k: 1.14 }, helm: { crest: 0xc8a05a, horn: 0xc8a05a }, hands: { mouth: 0.25 }, legs: { keel: 0.05 } }),
   iron_mail: { size: 0.85, up: 0.08, yaw: 0.25, sway: 0.7, draw(M) {
     const cloth = { metal: 1, gloss: 0.4, jit: 0.22, crease: 0.2, tint: (c, x, y) => c.multiplyScalar(0.7 + 0.4 * Math.abs(Math.sin(y * 40))) };
     shirt(M, { hem: -0.36, flare: 0.04, arm: 0.24, wrist: 0.092, hex: 0x5c626a, sleeve: 0x545a62, cloth, skin: (u, v) => ((Math.round(u * 46) + Math.round(v * 56)) % 2 ? 0.004 : -0.004), grid: [46, 56], armN: 32, armSeg: 26, trim: 0x3a2a1c, trimStuff: { gloss: 0.2, jit: 0.04 }, belt: 0x2a1d13, buckle: 0x7a8089 });

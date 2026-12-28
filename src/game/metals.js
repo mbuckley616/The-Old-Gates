@@ -71,24 +71,24 @@ for (const [i, guard] of [[0, 0.7], [3, 0.48], [4, 0.42]]) put(PRE[i] + '_shield
 /* heavy armour. Mithril is the one metal that is not `heavy`: it stops what the Crown's own gear does, and costs a roll nothing. Orichalcum stops
    the most there is, and costs a roll what iron does. [name, slot, armor, value, words] */
 const TONE = {   /* plate, its lit edge, its dark, what trims it, and the cloth and strap under it */
-  bronze: [0xa8743a, 0xc99650, 0x6e4a26, 0x7e2a1e, 0x5a2a1c], iron: [0x565b62, 0x666b72, 0x42464c, 0x4a4e55, 0x3a2a1c], steel: [0x9aa4b0, 0xb0bac6, 0x7c8692, 0xa88a48, 0x3e3a44],
-  mithril: [0x6f8fb8, 0x9db8da, 0x4c678e, 0xb4c4d8, 0x26324c], orichalcum: [0xb0603a, 0xe0986a, 0x7a3a26, 0xd8b060, 0x3a1a1c],
+  bronze: [0x86613a, 0xa88254, 0x573f26, 0x7e2a1e, 0x5a2a1c], iron: [0x565b62, 0x666b72, 0x42464c, 0x4a4e55, 0x3a2a1c], steel: [0x9a9fa5, 0xb2b6bb, 0x7e838a, 0xa88a48, 0x3e3a44],
+  mithril: [0x758baa, 0xa3b5ce, 0x546a8a, 0xb8c4d2, 0x283246], orichalcum: [0x92543e, 0xc08a6c, 0x663628, 0xc09a58, 0x3a1a1c],
 };
 const body = (m, more) => { const [p, , d, t, c] = TONE[m]; return { armour: p, sleeve: c, pauldron: p, bracer: d, trim: t, metal: true, ...more }; }, helm = (m, kind, more) => ({ helm: kind, helmC: TONE[m][0], helmTrim: TONE[m][3], helmPlate: true, ...more });   /* the keys are actors/figure-wear.js's */
 const hand = (m) => ({ gauntlet: TONE[m][2], gauntletPlate: TONE[m][1], cuffK: 1.3 }), leg = (m) => ({ greaves: TONE[m][0], greavesTrim: TONE[m][2], greavesPlate: TONE[m][1] });
 const worn = (m, i, slot, name, type, armor, value, look, desc) => put(m + '_' + slot, { name, type, ...(m !== 'mithril' && { heavy: true }), rare: STEPS[i].rare, armor, value, look, desc });
-worn('bronze', 0, 'cuirass', 'Bronze Cuirass', 'body', 0.195, 85, body('bronze', { cuirass: 'muscle', under: 0x5a2a1e, strips: 0x8e2c20, sleeve: 0x6a4030 }), 'Cast to the shape of a stronger man than most, with red strips under it.');
-worn('bronze', 0, 'helm', 'Bronze Helm', 'head', 0.045, 45, helm('bronze', 'crested', { helmCrest: 0xa82a1c }), 'High in the crown and open at the ears, so that you hear what it did not stop.');
+worn('bronze', 0, 'cuirass', 'Bronze Cuirass', 'body', 0.195, 85, body('bronze', { cuirass: 'muscle', under: 0x5a2a1e, strips: 0x7a2c22, sleeve: 0x6a4030 }), 'Cast to the shape of a stronger man than most, with red strips under it.');
+worn('bronze', 0, 'helm', 'Bronze Helm', 'head', 0.045, 45, helm('bronze', 'crested', { helmCrest: 0x8e2a20 }), 'High in the crown and open at the ears, so that you hear what it did not stop.');
 worn('bronze', 0, 'gauntlets', 'Bronze Bracers', 'hands', 0.035, 40, hand('bronze'), 'Two plates and four straps. They green where you sweat.');
 worn('bronze', 0, 'greaves', 'Bronze Greaves', 'legs', 0.045, 48, leg('bronze'), 'Sprung on over the shin, with no strap at all. They stay, mostly.');
 worn('iron', 1, 'mail', 'Iron Mail', 'body', 0.25, 125, body('iron'), 'Some thousands of rings, each closed by hand. It takes a blow and gives you the bruise.');
 worn('steel', 2, 'plate', 'Steel Plate', 'body', 0.29, 240, body('steel', { cuirass: 'plate', cuirassMark: 0xc2ccd8, under: 0x4a5260, pauldronK: 1.25 }), 'Breast, back and shoulder in pale steel, and a buckle for every one of them.');
 worn('steel', 2, 'helm', 'Steel Helm', 'head', 0.07, 155, helm('steel', 'great', { helmTrim: 0x7c8692 }), 'Steel, drawn up in one piece. Everything you hear in it is your own breath.');
-worn('mithril', 3, 'plate', 'Mithril Plate', 'body', 0.335, 560, body('mithril', { cuirass: 'plate', cuirassMark: 0xc4d2e4, under: 0x24365c, pauldronK: 1.3 }), 'Blue in the shade and silver in the sun. You could swim in it, and somebody has.');
-worn('mithril', 3, 'helm', 'Mithril Helm', 'head', 0.07, 340, helm('mithril', 'great', { helmWing: 0xb4c8e4, helmCrest: 0xc4d2e4 }), 'So light that you will put a hand up to see if it is there.');
+worn('mithril', 3, 'plate', 'Mithril Plate', 'body', 0.335, 560, body('mithril', { cuirass: 'plate', cuirassMark: 0xb8c4d2, under: 0x24365c, pauldronK: 1.3 }), 'Blue in the shade and silver in the sun. You could swim in it, and somebody has.');
+worn('mithril', 3, 'helm', 'Mithril Helm', 'head', 0.07, 340, helm('mithril', 'great', { helmWing: 0xb6c2d2, helmCrest: 0xb8c4d2 }), 'So light that you will put a hand up to see if it is there.');
 worn('mithril', 3, 'gauntlets', 'Mithril Gauntlets', 'hands', 0.06, 310, hand('mithril'), 'They close like gloves. You could thread a needle in these.');
 worn('mithril', 3, 'greaves', 'Mithril Greaves', 'legs', 0.07, 330, leg('mithril'), 'They make no more noise than wool does.');
-worn('orichalcum', 4, 'plate', 'Orichalcum Plate', 'body', 0.36, 800, body('orichalcum', { cuirass: 'plate', cuirassMark: 0xe0b45c, under: 0x5a1c1a, pauldronK: 1.35 }), 'Red gold to the collar, and as heavy as it looks. Most blows are over before you know of them.');
-worn('orichalcum', 4, 'helm', 'Orichalcum Helm', 'head', 0.08, 520, helm('orichalcum', 'great', { helmHorn: 0xe0b45c, helmCrest: 0xe0b45c }), 'There is a mark inside the crown where a stone was. It was not dug out by a friend.');
+worn('orichalcum', 4, 'plate', 'Orichalcum Plate', 'body', 0.36, 800, body('orichalcum', { cuirass: 'plate', cuirassMark: 0xc09a58, under: 0x5a1c1a, pauldronK: 1.35 }), 'Red gold to the collar, and as heavy as it looks. Most blows are over before you know of them.');
+worn('orichalcum', 4, 'helm', 'Orichalcum Helm', 'head', 0.08, 520, helm('orichalcum', 'great', { helmHorn: 0xc09a58, helmCrest: 0xc09a58 }), 'There is a mark inside the crown where a stone was. It was not dug out by a friend.');
 worn('orichalcum', 4, 'gauntlets', 'Orichalcum Gauntlets', 'hands', 0.07, 480, hand('orichalcum'), 'Red-gold plates that lie over each other like scales, and never catch.');
 worn('orichalcum', 4, 'greaves', 'Orichalcum Greaves', 'legs', 0.08, 500, leg('orichalcum'), 'Whoever wore these last stood still for most of it.');
