@@ -193,8 +193,8 @@ export const HUD = {
     }
     B.hp.b.classList.toggle('low', p.hp < p.hpMax * 0.3);
     B.hp.b.classList.toggle('venom', S.c.poison > 0);   /* poisoned: the health bar goes green for as long as it runs (game/state.js, `poison`; Session 3449) */
-    { const bd = p.down && !p.dead && !p.dying ? p.down.bound : null, k = bd ? Math.round(bd.v * 200) : -1;
-      if (this._slip !== k) { if ((this._slip >= 0) !== (k >= 0)) { this.slip.classList.toggle('on', k >= 0); if (k >= 0) this.slipText.innerHTML = 'Press <b>' + (G.Input.pad ? 'RB' : 'Left mouse') + '</b> fast to tear free'; } this._slip = k; if (k >= 0) this.slipFill.style.width = k / 2 + '%'; }
+    { const bd = p.dead || p.dying ? null : p.down ? p.down.bound : p.clutch || null /* (held under water: world/foggrab.js; Session 3904) */, k = bd ? Math.round(bd.v * 200) : -1, sy = bd && bd.say; if (bd && this._slip >= 0 && this._say !== sy) this._slip = -1; this._say = sy;
+      if (this._slip !== k) { if ((this._slip >= 0) !== (k >= 0)) { this.slip.classList.toggle('on', k >= 0); if (k >= 0) this.slipText.innerHTML = 'Press <b>' + (G.Input.pad ? 'RB' : 'Left mouse') + (sy === undefined ? '</b> fast to tear free' : '</b> fast to break free' + (sy === 'power' ? ', or hold <b>' + (G.Input.pad ? 'A' : 'Space') + '</b>' : '')); } this._slip = k; if (k >= 0) this.slipFill.style.width = k / 2 + '%'; }
       if (bd) this.slip.classList.toggle('pull', G.t - bd.last < 0.14); }
     /* food mending (Session 3447): the health still to come is a pale green stretch ahead of the bar, which the bar
        grows into; a blow takes the stretch away */

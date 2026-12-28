@@ -129,7 +129,8 @@ export function bind(o, by, spec = SLIP) {
   return d.bound;
 }
 export function pull(o) {
-  const d = o.down, b = d && d.bound; if (!b || o.dying || (d.phase !== 'held' && d.phase !== 'pinned')) return false;
+  const d = o.down, b = d && d.bound; if (d && d.grip && !o.dying) return d.grip.pull(o);
+  if (!b || o.dying || (d.phase !== 'held' && d.phase !== 'pinned')) return false;
   b.v = Math.min(1, b.v + b.press); b.last = G.t; b.n++; G.emit('pulled', o, d.by, b.v);
   if (b.v >= 1) loose(o, d.by);
   return true;
@@ -148,6 +149,7 @@ function up(o) { if (o.dying) { rest(o); return; } o.down = null; o.mode = 'move
 export function tick(o, dt) {
   const d = o.down; if (!d) { o.mode = 'move'; return; }
   o.iframe = true; o.block = false; o.act = null; if (o.dying) o.hp = 0;
+  if (d.grip) { d.grip.step(o, dt); return; }   /* held on their feet by one or more who walk them somewhere: who has hold, where they go and when they are loose is the taker's own (world/foggrab.js; Session 3904) */
   const by = d.by, age = G.t - d.t0;
   if (d.phase === 'held' || d.phase === 'pinned') {
     if (!by || by.dead || by.zone !== o.zone || G.t - d.kept > TAKEN.kept || age > (d.most || TAKEN.most)) free(o, by);   /* `d.most`: a taker that holds longer says so on the state it was given (actors/spider.js) */
@@ -176,7 +178,7 @@ export function tick(o, dt) {
 }
 /* what the body's drawing is told (Player.update, after its physics): where its hips hang, and whether it is limp */
 export function limpOf(o) {
-  const d = o.down; if (!d || d.phase === 'rising') return null;
+  const d = o.down; if (!d || d.phase === 'rising' || d.grip /* (on their feet, and fighting it: Session 3904) */) return null;
   if (d.phase !== 'held') { d.pin.x = o.pos.x; d.pin.z = o.pos.z; d.pin.y = o.pos.y + TAKEN.hips; }
   return d;
 }
