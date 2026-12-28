@@ -45,3 +45,5 @@ def('wk_plank', 0.4, 0.05, (v, t, p) => { tone(v, t, { type: 'triangle', f: 110 
 def('wk_soft', 0.5, 0.05, (v, t, p) => { hiss(v, t, { f: 520 * p * j(), to: 240, q: 1.4, dur: 0.14, a: 0.003, vol: 0.8 }); tone(v, t, { f: 130 * p, to: 60, dur: 0.16, a: 0.002, vol: 0.5 }); });
 def('wk_mend', 1.7, 0.4, (v, t, p) => { for (let i = 0; i < 13; i++) { const f = 240 + R() * 420; tone(v, t + R() * 1.4, { f, to: f * 1.7, dur: 0.07, a: 0.01, vol: 0.2 }); } hiss(v, t, { buf: 'pink', f: 600 * p, q: 0.6, dur: 1.5, a: 0.6, hump: 1, vol: 0.4 }); });
 def('wk_end', 4, 1, (v, t, p) => { voice(v, t, p, 1.6, 66, 40, 0.9); voice(v, t + 1.5, p * 0.8, 1.6, 48, 24, 0.6); creak(v, t + 0.8, 2.4, 110, 48, 0.5); });
+/* a leg or a claw of it goes: the shell of it, thick as a door, and what is in it (Session 3965) */
+def('wk_snapleg', 1.5, 0.3, (v, t, p) => { for (const [d, k] of [[0, 1], [0.05, 0.75], [0.13, 0.9]]) crack(v, t + d, p * (0.5 + 0.12 * k), k); hiss(v, t + 0.1, { f: 420 * p, to: 180, q: 1.4, dur: 0.4, a: 0.02, vol: 0.7 }); creak(v, t + 0.16, 0.6, 210 * p, 90 * p, 0.5); thud(v, t + 0.5, p * 1.1, 0.7, 0.6); });

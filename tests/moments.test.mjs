@@ -1491,6 +1491,18 @@ try {
     G.jump('gate-cast-water'); G.run(20, 1 / 30); G.foes.forEach((f) => { f.dead = true; }); let h = p.hp; G.tap('spell'); G.run(90, 1 / 30); o.heals = p.hp - h; G.go(600, 612, 0); G.run(5, 1 / 30); h = p.hp; G.run(30, 1 / 30); o.out = p.hp - h; G.jump('companion'); G.run(20, 1 / 30); o.gone = !C.live && !Y() && !(G.S.c.spell in { still: 1, spring: 1 }) && !G.foes.some((f) => f.id.startsWith('gatecast:')); G.noDraw = was; G.hud.drawMini = mini; return o;
   });
   t.check('a gate’s cast: still air holds the arrows in flight and lets them go at a second press, and is then to be waited for; the spring heals one who stands in it and not one who has left it; and no other link has either', casts.hung > 0 && casts.paid && casts.let && casts.waits && casts.yard && casts.heals > 5 && casts.out < 0.5 && casts.gone, JSON.stringify(casts));
+  /* the giant crab of the wreck (Session 3965): it is still there when it has killed you, and whole again when you wake; and what is broken of it stays broken */
+  const crab = await page.evaluate(async () => {
+    const was = G.noDraw, mini = G.hud.drawMini, p = G.player, o = {}; G.noDraw = true; G.hud.drawMini = () => {}; const M = await import('/src/world/coast-wreck-crab.js'), of = () => G.foes.find((f) => f.id === 'coast:wreck:crab');
+    G.jump('coast-wreck'); G.run(20, 1 / 30); let f = of(), e = f.wk; e.lit = true; for (let i = 0; i < 300 && !e.awake; i++) { p.hp = p.hpMax; G.step(1 / 30); } const quiet = (n) => { for (let i = 0; i < n; i++) { e.cool = 9; p.hp = p.hpMax; G.step(1 / 30); } };
+    const hit = (part) => { e.mv = null; e.part = part; e.partT = G.t; f.hp -= 4; f.onHurt(p, { big: true }, 0, 0); }, off = (part, gone) => { for (let i = 0; i < 40 && !gone(); i++) hit(part); };
+    off('leg1', () => e.gone[1]); quiet(700); o.stays = e.gone[1] && f.anim.feet[1].gone && f.parts[1].at(p.pos.clone()) === null; for (const i of [0, 2, 3]) off('leg' + i, () => e.gone[i]); quiet(60); o.over = e.mv && e.mv.k === 'tip' && e.side === 1; quiet(900); o.up = e.tip === 0 && e.prop === 1;
+    off('claw0', () => e.torn[0]); quiet(1500); o.down = e.mv && e.mv.k === 'tip';
+    p.hp = 0; p.onDie(f, 0, 0); G.run(60, 1 / 30); o.here = p.dead && of() === f && e.awake && f.rig.root.visible && f.rig.root.parent !== null && f.pos.y > -2; G.emit('respawn'); G.run(60, 1 / 30); f = of(); e = f.wk; o.back = !p.dead && !!f && f.hp === f.hpMax && !e.awake && f.rig.root.visible && !e.gone.some(Boolean) && !e.torn.some(Boolean) && G.foes.filter((q) => q.id === f.id).length === 1;
+    G.noDraw = was; G.hud.drawMini = mini; return o;
+  });
+  t.check('the giant crab: a broken leg stays broken, with four of a side it is over, it gets up on its claw and with that broken it stays down; it is there when it has killed you and whole when you wake', Object.values(crab).length === 6 && Object.values(crab).every(Boolean), JSON.stringify(crab));
+
   /* the slip beside a place on the chart (world/seaplaces.js, ui/mapslip.js; Session 3907): nothing not yet stood on is named, danger is told against who one is now, and each place's own flags say when it is done */
   const slips = await page.evaluate(async () => {
     const was = G.noDraw, out = {}; G.noDraw = true; G.jump('sea-chart-places'); G.run(10, 1 / 30); G.openChart();

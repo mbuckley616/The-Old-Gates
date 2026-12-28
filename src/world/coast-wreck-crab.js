@@ -375,7 +375,7 @@ export function mind(f, dt, tg, d) {
       const R0 = Math.hypot(dx, q.z + 1.2), rk = R0 > 3.5 && R0 < 11 && (dx > 0 ? R1 && q.z < 3.2 : L1 && q.z < -4.2); if (n > 2) add('stab', below ? 3 : 5); if (rk) add('rake', 4);   /* as far back as each arm goes: the small one's side is the safer */ if (!e.prop && (below || R0 < 10.6)) add('squat', below ? 6 : 3); if (e.prop && R0 < 8) add('drop', 5);
       if (off < 0.6 && r < 7.6) { add('bite', 3); if (L1) { add('nip', 2); add('pinch', 2); } }
       /* it will not stand to be worked at: after a while of it, it is off to one side */
-      if (e.work > 7 && n > 4 && !e.prop) add('skitter', e.work > 13 ? 60 : 4);
+      if (e.work > 7 && n > 4 && !e.prop) add('skitter', e.work > 13 ? 60 : 6);
     }
     else if (tg.pos.y - f.pos.y < 5) {
       if (off < 0.75) {
@@ -515,7 +515,7 @@ function tipped(f, m, t0, t, dt) {
   if (at(D.at)) { e.tip = 1; e.hy = f.yaw; const c = Math.cos(e.hy), n = Math.sin(e.hy); for (let z = 0; z < (e.half ? 15 : 22); z += 2.5) Sands.spray(f.pos.x + n * z + c * e.side * 4, f.pos.z + c * z - n * e.side * 4, 12, 1.8); say('wk_slam', f.pos, 1); say('wk_crash', f.pos, 1); G.cam?.shake(0.9); an.update(1e-4); Sands.lay(an.body.at[J.hull], e.side, e.hy, e.half); e.laid = true; e.lies = { x: f.pos.x, z: f.pos.z, yaw: e.hy }; for (const o of foes(f)) out(f, o, 0); }
   for (const w of warn) if (t > w && t < w + 0.75) { if (at(w) || t0 < w) { say('wk_heave', f.pos, 1); } m.heave = 1; G.cam?.shake(1.3 * dt); if (!G.noDraw && Math.random() < dt * 30) { _a.copy(an.soft[2]); _a.y += 5; G.fx?.dust(_a, 2); } } if (!(warn.some((w) => t > w && t < w + 0.75))) m.heave = 0;
   /* it does not lie still for it. Every few seconds it draws everything in and shudders, and then lets go: whoever stands by it, or in the hold with the soft of it, is thrown */
-  if (!(f.row && f.row.down)) { const Q = CRAB.thrash; m.thr ??= t + Q.first; if (m.thr > 1e6 && end > 1e5) m.thr = t + 2; m.wind = t > m.thr - Q.tell ? smooth(m.thr - Q.tell, m.thr - 0.25, t) : 0; m.flail = Math.max(0, (m.flail || 0) - dt * 1.7); if (at(m.thr - Q.tell)) { if (end - m.thr < 1.6 && end < 1e5) m.thr = 1e7; else { say('wk_clack', an.face, 1); say('wk_groan', f.pos, 0.8); } }
+  { const Q = CRAB.thrash; m.thr ??= t + Q.first; if (m.thr > 1e6 && end > 1e5) m.thr = t + 2; m.wind = t > m.thr - Q.tell ? smooth(m.thr - Q.tell, m.thr - 0.25, t) : 0; m.flail = Math.max(0, (m.flail || 0) - dt * 1.7); if (at(m.thr - Q.tell)) { if (end - m.thr < 1.6 && end < 1e5) m.thr = 1e7; else { say('wk_clack', an.face, 1); say('wk_groan', f.pos, 0.8); } }
     if (t >= m.thr) { const R = rng('thrash:' + f.id + ':' + f.swingN + ':' + S.w.day), n = ++f.swingN, c = an.world(e.side * -0.5, 0, -2.2, new V3()); m.wind = 0; m.flail = 1; m.thr = t + R.range(Q.gap[0], Q.gap[1]); say('wk_heave', f.pos, 1); say('wk_sweep', an.face, 1); G.cam?.shake(0.45); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; Sands.spray(c.x + Math.cos(a) * 4, c.z + Math.sin(a) * 4, 4, 1.4); } for (const o of foes(f)) { const near = Math.hypot(o.pos.x - c.x, o.pos.z - c.z) < Q.r, in_ = inside(f, o); if (!near && !in_) continue; land(f, o, THRASH, LIGHT, n, c.x, c.z, in_ ? Math.cos(e.hy) * e.side : undefined, in_ ? -Math.sin(e.hy) * e.side : undefined); } } }
   if (t >= end) { throwOut(f); Sands.unlay(); e.laid = false; go(f, 'right'); say('wk_groan', f.pos, 1); say('wk_roar', an.face, 1); e.cd = { skitter: G.t + 8 }; }
 }
@@ -546,11 +546,20 @@ function touch(f, p, pad, blade = false) {
 }
 /* where one who has it marked is turned, and an arrow goes: a leg that is in the sand and near, or the soft of it, or its face */
 const shoots = (q) => q.hand && (q.hand.harm === 'word' || q.hand.quick === 'snap');
+/* for one who shoots (Session 3965): of the things it has to be hit in, the first in this order that is not behind its own planks or its broken claw from where they
+   stand. A bow that is held on the soft of it from the wrong side put a hundred arrows into the ship. Asked four times a second */
+function clearShot(f, tg) {
+  const e = f.wk, an = f.anim, down = open(f), L = down ? [[an.soft[3], 'soft'], [an.face, 'face'], [an.belly, 'soft'], [an.soft[2], 'soft']] : [[an.face, 'face']]; if (e.shotT > G.t && e.shotAt !== undefined) return e.shotAt < 0 ? null : e.shotAt;
+  if (!down) { for (let i = 0; i < LEGS; i++) if (!e.gone[i]) L.push([_d2.lerpVectors(an.ankle[i], an.knee[i], 0.3).clone(), 'leg']); } e.shotT = G.t + 0.25; e.shotAt = -1;
+  for (let i = 0; i < L.length; i++) { const a = L[i][0], n = Math.ceil(Math.hypot(a.x - tg.pos.x, a.z - tg.pos.z) / 0.5); let ok = true; for (let q = Math.max(1, n - 34); q <= n; q++) { _d.set(tg.pos.x, tg.pos.y + 1.4, tg.pos.z).lerp(a, q / n); const k = touch(f, _d, 0.06); if (!k) continue; ok = k !== 'shell' && k !== 'limb'; break; } if (ok) { e.shotAt = i; e.shotV = (e.shotV || new V3()).copy(a); return i; } }
+  return null;
+}
 function spot(f, tg) {
   const m = f.aimAt || (f.aimAt = new V3()), an = f.anim, e = f.wk, h = G.lock && G.lock.chosen(f, _a); if (h) { m.lerp(_a, 0.4); return; }
+  if (shoots(tg) && !inside(f, tg) && Math.hypot(tg.pos.x - f.pos.x, tg.pos.z - f.pos.z) > 7) { if (clearShot(f, tg) !== null) { m.lerp(e.shotAt ? e.shotV : an.face.distanceTo(e.shotV) < 3 ? an.face : e.shotV, 0.4); return; } }
   if (open(f)) {
     if (inside(f, tg)) { let b = 1e9, k = 2; for (let i = 1; i < 5; i++) { const q = Math.hypot(an.soft[i].x - tg.pos.x, an.soft[i].z - tg.pos.z); if (q < b) { b = q; k = i; } } _a.copy(an.soft[k]); }
-    else { /* from outside: its face, its belly, or what the great hatch shows of the soft of it, whichever is nearest */ const D = (v) => Math.hypot(v.x - tg.pos.x, v.z - tg.pos.z), t = D(an.soft[3]), q = D(an.belly), w = D(an.face); if (t < q && t < w) { _a.copy(an.soft[3]); if (t > 9) _a.y += TAIL.r[3] * 0.55; } else _a.copy(w < q ? an.face : an.belly); } m.lerp(_a, 0.3); return;
+    else { /* from outside: its face, its belly, or what the great hatch shows of the soft of it, whichever is nearest */ const D = (v) => Math.hypot(v.x - tg.pos.x, v.z - tg.pos.z), t = shoots(tg) ? D(an.soft[3]) : 1e9, q = D(an.belly), w = D(an.face); if (t < q && t < w) { _a.copy(an.soft[3]); if (t > 9) _a.y += TAIL.r[3] * 0.55; } else _a.copy(w < q ? an.face : an.belly); } m.lerp(_a, 0.3); return;
   }
   /* on its feet: the nearest thing to hand of its legs, its claws and its face. One who shoots has its face, or the claw that is laid over it */
   const far = shoots(tg), D = (v) => Math.hypot(v.x - tg.pos.x, v.z - tg.pos.z); if (far && D(an.face) > 9) { _a.copy(an.face); if (e.guard > 0.5) _a.lerpVectors(an.wrist[0], an.tipAt[0], 0.6); m.lerp(_a, 0.4); return; }
@@ -566,7 +575,7 @@ export function attach(f) {
   const home = () => { f.pos.set(AT.x, heightAt(AT.x, AT.z), AT.z); f.yaw = AT.yaw; e.hy = AT.yaw; };
   home(); Sands.still(false); Sands.asleep(); f.anim.update(1e-3); f.anim.update(2);
   /* for a look at it already down (the jump-in's flag `coast_wreck_tipped`): over as it is made, and it stays so longer */
-  const down = () => { e.awake = true; e.lowAt = f.hp; Sands.rise(); for (const q of f.anim.feet) { q.out = 1; q.set = false; } f.anim.lift = CRAB.stand; f.anim.inn = 0; f.anim.sand = 0.1; f.anim.drag = 0.03; over(f, -1); e.mv.t = MOVES.tip.at - 0.001; e.mv.y0 = 0; e.mv.open = 45; e.tip = 0.99; f.ai = 'fight'; };
+  const down = () => { e.awake = true; for (let i = 4; i < 8; i++) { e.gone[i] = f.anim.feet[i].gone = true; f.anim.feet[i].bt = 9; } e.lowAt = f.hp; Sands.rise(); for (const q of f.anim.feet) { q.out = 1; q.set = false; } f.anim.lift = CRAB.stand; f.anim.inn = 0; f.anim.sand = 0.1; f.anim.drag = 0.03; over(f, -1); e.mv.t = MOVES.tip.at - 0.001; e.mv.y0 = 0; e.mv.open = 45; e.tip = 0.99; f.ai = 'fight'; };
   if (o && o.down) down();
   /* what is laid as solid does not move: wind, water or a light in its eyes (game/schools.js) turns and drags it only on its legs */
   const pin = () => { if (e.awake && !e.laid) return; const a = e.awake ? e.lies : AT; if (!a) return; f.pos.x = a.x; f.pos.z = a.z; f.yaw = e.hy = a.yaw; f.vel.set(0, 0, 0); };
@@ -595,7 +604,7 @@ export function attach(f) {
     const k = part(), vx = f.vel.x, vz = f.vel.z, lost = Math.max(0, last - f.hp); hurt(from, def, kx, kz); f.act = null; f.mode = 'move'; f.vel.x = vx; f.vel.z = vz; f.post = 0; body.u.hit.value.set(e.hx, e.hy_, e.hz); _a.set(e.hx, e.hy_, e.hz);
     if (k === 'shell') { f.hp = Math.max(f.hp, last); f.flash = 0; say(e.awake ? 'wk_knock' : 'wk_plank', _a, 1); Sands.splinter(_a, 3); } else { last = f.hp; if (k === 'soft') { say('wk_soft', _a, 1); G.fx?.burst(_a, [0.5, 0.06, 0.05], 10, 3, 0.09); } else say(k === 'limb' ? 'wk_knock' : 'wk_crack', _a, 0.8);   /* a leg on dry sand rings: only one that is in is heard to split */ if (e.mv && e.mv.k === 'mend') { e.mv.hurt += lost; e.mv.hurtN = (e.mv.hurtN || 0) + 1; } }
     if (!e.awake) { if (!e.mv) e.lit = true; return; }
-    const far = def.word || def.shot || def.spell, w = far ? CRAB.shot : def.big || def.heavy ? 1.8 : 1;
+    const far = def.word || def.shot || def.spell, w = far ? CRAB.shot * (def.shot && !def.word && !def.spell ? 1 : 1.35) : def.big || def.heavy ? 1.8 : 1;
     if (/^leg/.test(k)) {
       const i = +k.slice(3), s = i < 4 ? 1 : -1; e.foot[i] += w * (f.anim.feet[i].sunk > 0.45 ? 1 : CRAB.dry); e.footT = G.t; e.struck = i; f.anim.feet[i].hurt = far ? 0.5 : 1.8; if (!far) { e.brace = G.t + 1.6; e.press++; }   /* struck, it braces: that leg stays where it is, and so does it */ Sands.spray(f.anim.ankle[i].x, f.anim.ankle[i].z, 4, 0.7, true); e.lurch = s * 0.11 * Math.min(1, e.foot[i] / CRAB.leg + 0.2); e.lurchT = G.t; if (e.foot[i] >= CRAB.leg * 0.55) say('wk_creak', _a, 0.9);
       if (e.foot[i] >= CRAB.leg) snapLeg(f, i);
@@ -621,14 +630,14 @@ function shove(f, p) {
   const feet = p.pos.y, top = feet + p.height; if (onDeck(f, p)) return;
   if (e.tip >= 1) { if (inside(f, p)) for (let i = 0; i < SOFT; i++) { const q = an.soft[i], r = TAIL.r[i]; if (q.y + r > feet + 0.3 && q.y - r < top) push(q.x, q.z, r * 0.9); } }
   else if (e.awake && !e.air) for (let i = 0; i < LEGS; i++) { const a = an.ankle[i], b = an.knee[i], h = b.y - a.y; if (h < 0.5 || e.gone[i]) continue; const u = clamp((feet + 0.9 - a.y) / h, 0, 1); push(lerp(a.x, b.x, u), lerp(a.z, b.z, u), 0.34, 0.2); }
-  if (e.awake || (e.mv && e.mv.t > 0.8)) for (let i = 0; i < 2; i++) { const r = i ? 0.55 : 1.05; for (let n = 0; n <= 4; n++) { _a.lerpVectors(an.wrist[i], an.tipAt[i], n / 4); if (_a.y - r < top && _a.y + r > feet + 0.3) push(_a.x, _a.z, r * 0.85, 0.22); } }
+  if (e.awake && e.tip < 1 /* (down, a claw is no fence round its face) */ || !e.awake && e.mv && e.mv.t > 0.8) for (let i = 0; i < 2; i++) { const r = i ? 0.55 : 1.05; for (let n = 0; n <= 4; n++) { _a.lerpVectors(an.wrist[i], an.tipAt[i], n / 4); if (_a.y - r < top && _a.y + r > feet + 0.3) push(_a.x, _a.z, r * 0.85, 0.22); } }
   /* (the ship and its back stop a body as anything solid does: coast-wreck-deck.js; Session 3796) */
-  if (e.awake && e.tip === 0 && !e.air) { if (an.lift < 1.4) { an.world(0, 0, -1.8, _a); push(_a.x, _a.z, 2.6 * sat((1.6 - an.lift) / 1.2), 0.3); } } else if (e.tip >= 1) { an.world(e.side * 1.6, 0, -1.6, _a); push(_a.x, _a.z, 2.4, 0.3); }
+  if (e.awake && e.tip === 0 && !e.air) { if (an.lift < 1.4) { an.world(0, 0, -1.8, _a); push(_a.x, _a.z, 2.6 * sat((1.6 - an.lift) / 1.2), 0.3); } } else if (e.tip >= 1) { an.world(e.side * 1.6, 0, -1.6, _a); push(_a.x, _a.z, 1.6, 0.3); }
   const l = Math.hypot(px, pz); if (l > 0) { const k = Math.min(l, 0.34) / l; p.pos.x += px * k; p.pos.z += pz * k; }
 }
 /* what each part cares for a blow: planks and shell nothing, so that it is seen and heard to be nothing (game/combat.js) */
 const cares = (f, far) => { const e = f.wk, k = e.partT === G.t ? e.part : open(f) ? 'soft' : 'shell'; return k === 'shell' ? 0.02 : k === 'limb' ? 0.3 : (k === 'soft' || k === 'face' && open(f)) && far ? 2.2 /* what is shot or cast goes in deep, and from outside there are fewer of them */ : 1; };
-WEAK.hulk = (f) => { const near = cares(f, false), far = cares(f, true); return { edge: near, weight: near, point: far, word: far, as: 'beast' }; };   /* its own row of the table (game/weakness.js) */
+WEAK.hulk = (f) => { const e = f.wk, near = cares(f, false), far = cares(f, true); return { edge: near, weight: near, point: far, word: !open(f) && ['face', 'claw'].some((k) => e.partT === G.t && e.part.startsWith(k)) ? far * 1.7 /* a dart is a small thing beside an arrow */ : far, as: 'beast' }; };   /* its own row of the table (game/weakness.js) */
 
 /* the same body with nobody in it to fight: asleep as every ordinary day finds it, or as it was left when it was killed */
 export function* stillBody(dead) {

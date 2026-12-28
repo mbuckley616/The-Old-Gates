@@ -59,22 +59,22 @@ export function pose(S, k, m, t, o) {
 const rows = [[-1.0, 0], [-0.4, 0.5], [-0.08, 1], [0.16, 0.86], [0.42, 0]], ROUND = 72;
 let ringMat = null, shadeGeo = null, timber = null, gout = null;
 function ringMesh() {
-  const g = new THREE.BufferGeometry(), n = ROUND * rows.length, c = new Float32Array(n * 3), ix = []; for (let i = 0; i < n; i++) { const q = 0.95 + 0.4 * rows[i % rows.length][1] + 0.1 * Math.sin(i * 1.9); c[i * 3] = 0.56 * q; c[i * 3 + 1] = 0.42 * q; c[i * 3 + 2] = 0.25 * q; }
+  const g = new THREE.BufferGeometry(), n = ROUND * rows.length, c = new Float32Array(n * 3), ix = []; for (let i = 0; i < n; i++) { const q = 0.95 + 0.4 * rows[i % rows.length][1] + 0.1 * Math.sin(i * 1.9); c[i * 3] = 0.47 * q; c[i * 3 + 1] = 0.365 * q; c[i * 3 + 2] = 0.235 * q; }
   for (let a = 0; a < ROUND; a++) for (let k = 0; k < rows.length - 1; k++) { const p = a * rows.length + k, q = ((a + 1) % ROUND) * rows.length + k; ix.push(p, p + 1, q, q, p + 1, q + 1); }
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setIndex(ix);
   ringMat ??= lambert({ vertexColors: true, side: THREE.DoubleSide }, { key: 'wreck-wave' }); const m = new THREE.Mesh(g, ringMat); m.frustumCulled = false; m.name = 'coast:wreck:wave'; return m;
 }
 function drawRing(w) {
   const P = w.mesh.geometry.attributes.position, N = w.mesh.geometry.attributes.normal, tall = RING.tall * smooth(0, 0.12, w.t) * (1 - smooth(w.end - 3.5, w.end, w.r)); let i = 0;
-  for (let a = 0; a < ROUND; a++) { const q = a / ROUND * TAU, c = Math.cos(q), s = Math.sin(q), h = 0.85 + 0.15 * Math.sin(a * 2.4 + w.t * 9) + 0.1 * Math.sin(a * 5.1); for (let k = 0; k < rows.length; k++, i++) { const r = Math.max(0.1, w.r + rows[k][0]), x = w.x + c * r, z = w.z + s * r; P.setXYZ(i, x, Math.max(heightAt(x, z), -0.1) - 0.03 + rows[k][1] * tall * h, z); const o = [-0.5, -0.75, 0.05, 0.85, 0.7][k]; N.setXYZ(i, c * o, Math.sqrt(1 - o * o), s * o); } }
+  for (let a = 0; a < ROUND; a++) { const q = a / ROUND * TAU, c = Math.cos(q), s = Math.sin(q), h = 0.86 + 0.13 * Math.sin(q * 7 + w.t * 5) + 0.09 * Math.sin(q * 17 - w.t * 3); for (let k = 0; k < rows.length; k++, i++) { const r = Math.max(0.1, w.r + rows[k][0]), x = w.x + c * r, z = w.z + s * r; P.setXYZ(i, x, Math.max(heightAt(x, z), -0.1) - 0.03 + rows[k][1] * tall * h, z); const o = [-0.5, -0.75, 0.05, 0.85, 0.7][k]; N.setXYZ(i, c * o, Math.sqrt(1 - o * o), s * o); } }
   P.needsUpdate = N.needsUpdate = true;
 }
 export function wave(f, x, z, r = 2.5, end = RING.end) { const w = { x, z, r, t: 0, end, n: f.swingN, hits: new Set(), mesh: ringMesh() }; drawRing(w); f.rig.root.add(w.mesh); f.wk.waves.push(w); return w; }
 function shadeMesh() { if (!shadeGeo) { shadeGeo = new THREE.CircleGeometry(1, 28); shadeGeo.rotateX(-Math.PI / 2); const n = shadeGeo.attributes.position.count, a = new Float32Array(n * 4); for (let i = 0; i < n; i++) a[i * 4 + 3] = i ? 0 : 1; shadeGeo.setAttribute('color', new THREE.BufferAttribute(a, 4)); } const m = new THREE.Mesh(shadeGeo, new THREE.MeshBasicMaterial({ color: 0, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 })); m.name = 'coast:wreck:shade2'; return m; }
 function thing(kind) {
   if (kind === 'gout') { gout ??= new THREE.IcosahedronGeometry(0.55, 1); const m = new THREE.Mesh(gout, lambert({ color: 0x6d5638, side: THREE.DoubleSide }, { key: 'wreck-gout' })); m.name = 'coast:wreck:gout'; return m; }
-  if (!timber) { const M = new Mesher(3965); M.at(0, 0, 0); M.ink(0x5a4a39, SURF.wood, 0.08).box(0, 0, 0, 0.26, 0.24, 2.1).ink(0x6a5844, SURF.wood, 0.08).box(0.18, 0.2, -0.7, 0.75, 0.11, 0.16, 0.3).box(-0.1, 0.24, 0.8, 0.6, 0.1, 0.15, -0.2); timber = M.mesh('coast:wreck:timber'); }
-  const m = timber.clone(); m.castShadow = true; return m;
+  if (!timber) { const M = new Mesher(3965); M.at(0, 0, 0); M.ink(0x7d6850, SURF.wood, 0.08).box(0, 0, 0, 0.26, 0.24, 2.1).ink(0x8a745a, SURF.wood, 0.08).box(0.18, 0.2, -0.7, 0.75, 0.11, 0.16, 0.3).box(-0.1, 0.24, 0.8, 0.6, 0.1, 0.15, -0.2); timber = M.mesh('coast:wreck:timber'); }
+  const m = timber.clone(); m.castShadow = true; m.scale.setScalar(1.35); return m;
 }
 /* let fly from `p`, to come down on (x, z) after `T` seconds */
 export function loose(f, kind, p, x, z, T, r) { const s = { kind, p: p.clone(), x, z, y: heightAt(x, z), T, r, t: 0, n: ++f.swingN, mesh: thing(kind), shade: shadeMesh() }; s.mesh.position.copy(p); f.rig.root.add(s.mesh); f.rig.root.add(s.shade); f.wk.shots.push(s); return s; }
@@ -120,7 +120,7 @@ export function acts(f, m, k, t0, t, dt, tg, H) {
     if (t < d.at - 0.2) H.wind(f, want, 1.6, dt); if (at(d.dig)) { const p = an.tipAt[0]; Sands.spray(p.x, p.z, 20, 1.6); say('wk_lift', p, 1); m.log = thing('log'); f.rig.root.add(m.log); } if (m.log) { m.log.position.copy(an.tipAt[0]); m.log.rotation.set(0.3, f.yaw + 1.4, 0); }
     if (at(d.at)) { drop(m.log); m.log = null; const T = clamp(Math.hypot(tg.pos.x - f.pos.x, tg.pos.z - f.pos.z) / 24, 0.85, 1.5), [x, z] = aim(T, 0.7); say('wk_shoot', an.tipAt[0], 1); loose(f, 'log', an.tipAt[0], x, z, T, 2.5); }
   }
-  else if (k === 'lob') { if (t < d.at) { H.wind(f, want, 1.4, dt); Sands.gulp(f, dt); } while (m.shot < 3 && t >= d.at + m.shot * d.gap) { const T = 1.25, [x, z] = aim(T, m.shot === 1 ? 0 : 0.75); say('wk_shoot', an.face, 0.9); loose(f, 'gout', an.face, x, z, T, 1.9); m.shot++; } }
+  else if (k === 'lob') { if (t < d.at) { H.wind(f, want, 1.4, dt); Sands.gulp(f, dt); } while (m.shot < 3 && t >= d.at + m.shot * d.gap) { const T = 1.25, [x, z] = aim(T, m.shot === 1 ? 0 : 0.6); say('wk_shoot', an.face, 0.9); loose(f, 'gout', an.face, x, z, T, 1.9); m.shot++; } }
   else if (k === 'dig') { H.turnTo(f, AT.yaw, 0.8, dt); if (!G.noDraw) Sands.spray(f.pos.x + (Math.random() - 0.5) * 12, f.pos.z + (Math.random() - 0.5) * 12, 3, 1.4); if (at(0.3)) say('wk_groan', f.pos, 1); }
 }
 /* a move that ends before its time leaves nothing in the hand and nobody in the claw */
