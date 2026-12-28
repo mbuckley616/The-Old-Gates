@@ -42,7 +42,7 @@ export const WARY = { watch: 34, warn: 20, rush: 10, wait: 4.5, back: 6, far: 8,
 export const HUNT = { night: [19, 5.5], r: 70, leash: 100, sight: 45, find: 12, spawn: 60, gone: 75, slink: 45,
   grounds: [
     { id: 'eastwood', x: 158, z: -580, route: [[148, -584], [142, -536], [184, -620]], phase: 0.3, from: [183.1, -551.3] },
-    { id: 'westwater', x: -456, z: -256, route: [[-468, -244], [-420, -232], [-480, -292]], phase: 1.6, from: [-466.4, -244.3] },
+    { id: 'westwater', x: -456, z: -256, route: [[-468, -244], [-420, -232], [-468, -288]], phase: 1.6, from: [-466.4, -244.3] },
     { id: 'northwood', x: -184, z: -698, route: [[-168, -684], [-186, -720], [-198, -690]], phase: 2.9, from: [-208.1, -736.9] },
   ],
   /* the Gilded Coast's (Session 3755): one, under the great falls, on one bank of the river or the other, by a roll of its own */
@@ -85,6 +85,8 @@ G.on('death', (o) => {
 
 const _q = {};
 const mine = (f) => typeof f.id === 'string' && f.id.startsWith('wild:');
+/* a bear that is one of its region's packs (the mine's by Ironhaven, the Coast's oak wood's) warns as these do; who is there is its pack's (Session 3947) */
+const warns = (f) => mine(f) || f.type === 'bear' && String(f.id).startsWith('pack:');
 function remove(f) {
   const i = G.foes.indexOf(f); if (i < 0) return;
   if (G.player && G.player.target === f) G.player.target = null;
@@ -93,7 +95,7 @@ function remove(f) {
 }
 /* it stops where it is: its round is set aside and its home is where it stands (or `at`) */
 function stand(f, w, at) { f.route = null; f.pace = 0; f.home.x = at ? at.x : f.pos.x; f.home.z = at ? at.z : f.pos.z; f.home.yaw = f.yaw; w.off = true; }
-function resume(f, w) { f.route = w.round; f.stay = false; f.leash = f.k.leash; w.off = false; w.st = 'calm'; w.t = 0; }
+function resume(f, w) { f.route = w.round; f.stay = false; f.leash = w.leash ?? f.k.leash; w.off = false; w.st = 'calm'; w.t = 0; }
 
 /* one walking home with nobody within sight of it is not stepped (actors/foes.js: a foe 120 m off stands still), and with
    its round set aside nothing would put it back: it is set at its home, whole, and takes its round up again */
@@ -101,7 +103,7 @@ function unseen(f) { if (f.zone !== G.zone || f.dist(G.player) >= 120) f.reset()
 
 // ---- the bear, when it is not fighting: it watches, then warns, and only then comes
 function bear(f, dt, tg) {
-  const w = f.wild || (f.wild = { st: 'calm', t: 0, see: 0, sees: false, round: f.route, off: false });
+  const w = f.wild || (f.wild = { st: 'calm', t: 0, see: 0, sees: false, round: f.route, leash: f.leash /* as its grade has it */, off: false });
   if (f.ai === 'fight') { f.sight = f.k.sight; if (!w.off) stand(f, w); f.stay = false; w.st = 'fight'; return; }
   /* its own eyes are shut while it is at peace: who it turns on, and when, is decided here */
   f.sight = 0;
@@ -154,7 +156,7 @@ export const Wild = {
   t: 0,
   update(dt, hour, spawn, targetOf) {
     const region = G.region, p = G.player;
-    if (!G.started || G.opening || !p || G.zone !== region || (region !== 'vale' && region !== 'deepwood' && region !== 'coast')) return;
+    if (!G.started || G.opening || !p || G.zone !== region || !['vale', 'deepwood', 'ironhaven', 'coast'].includes(region)) return;
     this.t -= dt;
     if (this.t <= 0) {
       this.t = 0.5;
@@ -173,7 +175,7 @@ export const Wild = {
       if (due && !near) spawn(true);
     }
     for (const f of G.foes) {
-      if (!mine(f) || f.dead || f.zone !== region) continue;
+      if (!warns(f) || f.dead || f.zone !== region) continue;
       if (f.type === 'bear') bear(f, dt, targetOf(f));
       else if (f.type === 'stalker') { if (f.leaving) leave(f, p); else stalker(f, dt, targetOf(f), groundOf(f.id)); }
     }

@@ -1,0 +1,66 @@
+// What Dunstan the smith and the quiet rider say at Hearthwick (docs/story/the-deepwood-lines.md, sections 6 and 9, chosen by Michael on 28 Dec 2026, issue #3444;
+// Session 3940). WORDS ONLY: copied by a script from the drafts on his Dialog tab (docs/story/talk/draft-wick-dunstan.json, draft-wick-rider.json) and never typed
+// again; a suite holds the two against each other. Reword a line here only when he has. The shape is game/wick-words.js's; what each condition means is said by
+// world/dunstan.js and world/wickrider.js.
+export const DUNSTAN = {
+  starts: [
+    ['The first time', 'first'],
+    ['Any other time', 'any'],
+    ['You are going home because of the smoke', 'smoke'],
+    ['You had met him before, and have seen Ashenmoor burned: once', 'told'],
+    ['Any time after that', 'after'],
+  ],
+  nodes: {
+    first: { tell: [['', 'He puts a cloth over something on the bench.']], say: [['', 'Sorry. Did you want something? I’m slow today. I’m slow most days.']],
+      opts: [['I’ve come from Ashenmoor.', 'bram'], ['What’s under the cloth?', 'cloth', 'you have not asked'], ['Farewell.', null]] },
+    bram: { say: [['', 'Then you’ve met Bram. Is he well? He’d not have said, if he wasn’t.\n\nDid he mention me at all?']],
+      opts: [['He never said he’d had an apprentice.', 'no', 'you have not seen Ashenmoor burned'], ['He’s well.', 'well', 'you have not seen Ashenmoor burned'], ['He’s dead, Dunstan.', 'dead', 'you have seen Ashenmoor burned']] },
+    no: { say: [['', 'No. No, he wouldn’t. It’s all right.']],
+      opts: [['I brought his grandfather’s tongs back to him.', 'held', 'you brought Bram his tongs'], ['What’s under the cloth?', 'cloth', 'you have not asked'], ['Farewell.', null]] },
+    well: { say: [['', 'Good. That’s good. He shouts more when he’s well.']],
+      opts: [['I brought his grandfather’s tongs back to him.', 'held', 'you brought Bram his tongs'], ['What’s under the cloth?', 'cloth', 'you have not asked'], ['Farewell.', null]] },
+    held: { say: [['', 'You’ve held them? What are they like? I had six years there and I was never let.']],
+      opts: [['What’s under the cloth?', 'cloth', 'you have not asked'], ['Farewell.', null]] },
+    cloth: { tell: [['', 'He lifts one corner.']], say: [['', 'Tongs. They’re the first I’ve made that shut properly. I was going to show him.']],
+      opts: [['I could take them to him.', 'rivet'], ['They look good to me.', 'rivet']] },
+    rivet: { say: [['', 'No. He’d see the rivet. They want another day.\n\nYou’ll be coming back this way. I’ll have it right by then.']],
+      opts: [['Farewell.', null]] },
+    any: { say: [['', 'I’ve got the rivet out again. Don’t look.']],
+      opts: [['What’s under the cloth?', 'cloth', 'you have not asked'], ['Farewell.', null]] },
+    smoke: { say: [['', 'They say there’s smoke. He’ll be stood in the middle of it telling everybody where to put the water.\n\nWill you tell him the tongs are done? Tell him I’ll bring them myself.']],
+      opts: [['I’ll tell him.', null], ['(You go.)', null]] },
+    told: { tell: [['', 'The tongs are out on the bench. There is no cloth.']], say: [['', 'Did you tell him?']],
+      opts: [['He’s dead, Dunstan.', 'dead'], ['(You show him Bram’s hammer.)', 'hammer', 'you carry the Forge-Man’s Hammer'], ['I didn’t see him.', 'small']] },
+    small: { say: [['', 'It’s a small place.']],
+      opts: [['(You say nothing.)', 'dead']] },
+    hammer: { tell: [['', 'He puts his hands behind him.']], say: [['', 'He doesn’t lend that.']],
+      opts: [['(You say nothing.)', 'dead']] },
+    dead: { tell: [['', 'He takes up a pair of tongs from the bench, and opens them, and shuts them.']], say: [['', 'They do shut. Look. All the way.']],
+      opts: [['They’re good tongs.', 'good'], ['(You stay a while.)', 'good']] },
+    good: { say: [['', 'He’d have seen the rivet.']],
+      opts: [['Farewell.', null]] },
+    after: { say: [['', 'They’re not for using. What did you need?']],
+      opts: [['Farewell.', null]] },
+  },
+};
+export const RIDER = {
+  starts: [
+    ['You said sell: he is at an empty stall', 'stallsold'],
+    ['You said keep: he is in the stall with his mare', 'stallkept'],
+    ['You said keep: any later time', 'again'],
+  ],
+  nodes: {
+    stallsold: { tell: [['', 'He is looking at the straw.']], say: [['', 'Did she eat all right?']],
+      opts: [['I told him to sell her.', 'me'], ['What’s up there, in the north?', 'north'], ['(You leave him be.)', null]] },
+    me: { say: [['', 'You weren’t to know. I was late.']],
+      opts: [['What’s up there, in the north?', 'north'], ['(You leave him be.)', null]] },
+    north: { tell: [['', 'He looks at you politely, as if you had spoken from the far side of a river.']], say: [['', 'It’s a good road.']],
+      opts: [['(You leave him be.)', null]] },
+    stallkept: { say: [['', 'Somebody’s been feeding her.']],
+      opts: [['Where’s your other horse?', 'other'], ['What’s up there, in the north?', 'north'], ['(You leave him be.)', null]] },
+    other: { say: [['', 'I had one, didn’t I.']],
+      opts: [['What’s up there, in the north?', 'north'], ['(You leave him be.)', null]] },
+    again: { say: [['', 'I’ll be off in the morning.']],
+      opts: [['(You leave him be.)', null]] },
+  },
+};

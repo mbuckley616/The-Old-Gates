@@ -54,7 +54,7 @@ function pose(b, dt, p, mad) {
   turn(B.hips, -0.12 - tip + 0.05 * a, 0.12 * c, 0.05 * a); turn(B.spine, -0.1 * el + 0.06 * c, 0, 0.05 * c); turn(B.chest, 0.12 * el + 0.3 * rear, 0.14 * a * (1 - rear), 0);
   turn(B.neck, 0.35 * el + 0.4 * tip, 0, 0.1 * c); turn(B.head, 0.5 * el + 0.35 * tip + 0.06 * a, 0.1 * c, 0.16 * Math.sin(t * 0.6)); turn(b.rig.more.jaw, -0.3 - 0.2 * Math.max(0, a), 0, 0);
   /* the one arm and the other, never together: one claws higher as the other falls back */
-  for (const [s, k] of [['R', a], ['L', -a]]) { const sd = s === 'R' ? 1 : -1; const up = lerp(1.35 + high * 1.25 + reach * k, 3.3, rear); turn(B['arm' + s], lerp(up, 1.5 + 0.6 * tip, grab), 0, sd * lerp(0.22 + 0.12 * c, 0.5, rear) * (1 - 1.2 * grab)); turn(B['fore' + s], lerp(0.35 - 0.3 * k, 0.75, rear) * (1 - 0.6 * grab), 0, 0); turn(B['hand' + s], -0.35 - 0.3 * k, 0, 0); }
+  for (const [s, k] of [['R', a], ['L', -a]]) { const sd = s === 'R' ? 1 : -1; const up = lerp(1.35 + high * 1.25 + reach * k, 3.3, rear); turn(B['arm' + s], lerp(up, 1.5 + 0.6 * tip, grab), 0, sd * lerp(0.22 + 0.12 * c, 0.5, rear) * (1 - 1.2 * grab)); turn(B['fore' + s], lerp(0.35 - 0.3 * k, 0.75, rear) * (1 - 0.6 * grab), 0, 0); turn(B['hand' + s], -0.35 - 0.3 * k, 0, 0); if (b.lift > 0.01) { const u = b.lift; B['arm' + s].quaternion.slerp(_q.setFromEuler(_e.set(3.05 - 0.05 * k - 0.15 * grab, 0, sd * (0.12 - 0.2 * grab))), u); B['fore' + s].quaternion.slerp(_q.setFromEuler(_e.set(0.12, 0, 0)), u); } /* a drowner: both straight up over its head (world/drowner.js; Session 3945) */ }
   for (const s of ['R', 'L']) { turn(B['thigh' + s], 0.2 + 0.3 * (s === 'R' ? a : -a), 0, 0); turn(B['shin' + s], -0.5, 0, 0); }
 }
 function place(b, run, dt) {
