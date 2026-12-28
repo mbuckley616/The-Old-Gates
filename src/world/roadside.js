@@ -19,7 +19,7 @@
 import { G, say } from '../game/ctx.js';
 import { S, flag, setFlag } from '../game/state.js';
 import { addSpot } from '../game/play.js';
-import { fillChest } from '../game/loot.js';
+import { fillNow } from '../game/loot.js';
 import { Drops } from '../game/drops.js';
 import { tierAt } from './layout.js';
 import { MORE, spawnFoes } from '../actors/foes.js';
@@ -56,7 +56,7 @@ function kit(o) {
     spot: (s) => addSpot({ zone: o.region, r: 2, ...s, id: 'rs:' + o.id + ':' + (s.id || 'spot') }),
     is: (k = '') => flag('rs:' + o.id + (k === '' ? '' : ':' + k)), set: (k = '', v = true) => { setFlag('rs:' + o.id + (k === '' ? '' : ':' + k), v); G.emit('save'); },
     /* what it gives, out of (x, y, z) onto the ground. `reach` as a chest's: 0 beside a road, 2 where a power is what gets one there */
-    pay: (x, y, z, reach = 0, more = {}) => { const f = fillChest({ id: 'rs:' + o.id + (more.key || ''), tier: tierAt(o.region, x, z), reach, small: true }); Drops.spill('rs:' + o.id + (more.key || ''), x, y, z, o.region, { loot: more.loot || f.loot, gold: more.gold ?? f.gold, yaw: more.yaw, up: more.up ?? 0.5 }); return f; },
+    pay: (x, y, z, reach = 0, more = {}) => { const f = fillNow({ id: 'rs:' + o.id + (more.key || ''), tier: tierAt(o.region, x, z), reach, small: true }); Drops.spill('rs:' + o.id + (more.key || ''), x, y, z, o.region, { loot: more.loot || f.loot, gold: more.gold ?? f.gold, yaw: more.yaw, up: more.up ?? 0.5 }); return f; },
     burst: (x, y, z, col, n = 14, v = 2, size = 0.06) => G.fx.burst(new THREE.Vector3(x, y, z), col, n, v, size),
     say: (name, x, y, z, vol) => say(name, new THREE.Vector3(x, y, z), vol),
   };

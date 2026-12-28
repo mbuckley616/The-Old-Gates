@@ -25,7 +25,7 @@ import { SeaDead } from './sea-dead.js'; import { Roofs } from './seatown-roofs.
 import { flag, setFlag } from '../game/state.js';
 import { LURE, Lure } from './sea-dead-lure.js';
 import { AIR, CAMP, FOOT, MIDDLE, MILL, SPOTS, TOP, YAW, at, bedAt, roofsAt } from './seatown.js';
-import { wayOf } from '../actors/climb.js';
+import { Rope } from './ropes.js';
 import { angDelta, clamp, damp, lerp, rng, smooth } from '../core/util.js';
 
 townSounds(KIT.def, KIT);
@@ -194,9 +194,10 @@ export const Town = {
     const M = new Mesher(3819), K = new Mesher(3820), up = W(3.2, 13, 1.7), foot = W(3.4, 1.8, 0.4), here = () => this.pinned, down = () => !!flag('sea:town:rope'); M.ink(0x9c8558, SURF.cloth, 0.1); K.ink(0x9c8558, SURF.cloth, 0.12);
     for (let i = 0; i < 22; i++) { const q = (t) => { const p = W(3.4, 12.95 - t * 11, 0.42), k = Math.sin(t * 9) * 0.03; return [p[0] + k, p[1], p[2] + k]; }, a = q(i / 22), b = q((i + 1) / 22), e = 0.035; for (const [x, z] of [[e, 0], [0, e]]) M.quad([a[0] - x, a[1], a[2] - z], [a[0] + x, a[1], a[2] + z], [b[0] + x, b[1], b[2] + z], [b[0] - x, b[1], b[2] - z]); }
     const c = W(3.4, 13, 1.1); for (let i = 0; i < 4; i++) K.drum(c[0], c[1] + i * 0.07, c[2], 0.34 - i * 0.03, 0.32 - i * 0.03, 0.08, 10, i === 3); const hung = M.mesh('sea:town:line'), coil = K.mesh('sea:town:coil'); hung.material = coil.material; this.group.add(hung, coil);
+    /* it sways, and is walked into (world/ropes.js; Session 3955) */ const A = W(3.4, 1.95, 0.42), B = W(3.4, 12.95, 0.42), R = this.climbed = new Rope({ zone: 'sea', foot: A, top: B, out: [foot[0] - A[0], foot[2] - A[2]], mesh: hung }), there = () => R.shut(here() && down()); there(); this.sway = (dt) => { there(); if (here() && down()) R.step(dt); };
     const show = () => { hung.visible = down(); coil.visible = !down(); }; show(); G.on('flag', show); G.on('started', show);
     addSpot({ id: 'sea:town:rope', zone: 'sea', x: up[0], y: up[1], z: up[2], r: 1.7, label: 'Let the rope down', when: () => here() && !down(), act: () => { setFlag('sea:town:rope'); show(); say('town_rope', G.player.pos, 0.9); } });
-    addSpot({ id: 'sea:town:climb', zone: 'sea', x: foot[0], y: foot[1], z: foot[2], r: 1.7, label: 'Climb the rope', when: () => here() && down(), act: (s, { fadeTo, after }) => { const p = G.player; G.control = false; say('town_rope', p.pos, 0.9); { const A = W(3.4, 1.95, 0.42), B = W(3.4, 12.95, 0.42) /* (the tower leans, and the rope with it) */, at = (y) => { const k = (y - A[1]) / (B[1] - A[1]); return [lerp(A[0], B[0], k), lerp(A[2], B[2], k)]; }, o = [foot[0] - at(foot[1])[0], foot[2] - at(foot[1])[1]], l = Math.hypot(...o) || 1, off = [o[0] / l * 0.32, o[1] / l * 0.32], y0 = p.pos.y, a = at(y0 + 1), b = at(y0 + 2.1); p.pos.x = a[0] + off[0]; p.pos.z = a[1] + off[1]; p.vel.set(0, 0, 0); p.act = null; p.block = false; p.yaw = Math.atan2(o[0], o[1]); p.mode = 'mantle'; p.u = 0; p.man = { x0: p.pos.x, y0, z0: p.pos.z, x: b[0] + off[0], y: y0 + 1.1, z: b[1] + off[1], secs: 1.2, on: true, way: wayOf({ kind: 'rope', p: [A, B], out: o, step: 0.12 }) }; } /* hand over hand till the dark is down (actors/climb.js; Session 3905) */ fadeTo(1, 0.45); after(0.6, () => { p.mode = 'move'; p.u = 0; p.pos.set(up[0], up[1] + 0.05, up[2]); p.vel.set(0, 0, 0); p.yaw = LEANS + Math.PI / 2; say('town_rope', p.pos, 0.6); fadeTo(0, 0.6); G.control = true; }); } });
+    addSpot({ id: 'sea:town:climb', zone: 'sea', x: foot[0], y: foot[1], z: foot[2], r: 1.7, label: 'Climb the rope', when: () => here() && down(), act: (s, { fadeTo, after }) => { const p = G.player; G.control = false; say('town_rope', p.pos, 0.9); { const y0 = p.pos.y, o = R.way.out, a = R.at(y0 + 1).slice(), b = R.at(y0 + 2.1).slice(); p.pos.x = a[0] + o[0] * 0.32; p.pos.z = a[1] + o[1] * 0.32; p.vel.set(0, 0, 0); p.act = null; p.block = false; p.yaw = Math.atan2(o[0], o[1]); p.mode = 'mantle'; p.u = 0; p.man = { x0: p.pos.x, y0, z0: p.pos.z, x: b[0] + o[0] * 0.32, y: y0 + 1.1, z: b[1] + o[1] * 0.32, on: true, way: R.way }; R.load = y0 + 1.5; R.kick(o[1] * 0.25, -o[0] * 0.25); } /* hand over hand till the dark is down (actors/climb.js; Session 3905) */ after(0.8, () => fadeTo(1, 0.7)); after(1.6, () => { R.load = null; p.mode = 'move'; p.u = 0; p.pos.set(up[0], up[1] + 0.05, up[2]); p.vel.set(0, 0, 0); p.yaw = LEANS + Math.PI / 2; say('town_rope', p.pos, 0.6); fadeTo(0, 0.6); G.control = true; }); } });
   },
 
   /* ---- the bell: three strokes. Then, from the other end of the town and from under the water, three more; and whatever is in the water goes to those (world/sea-dead-lure.js).
@@ -220,7 +221,7 @@ export const Town = {
 
   update(dt) {
     if (!this.made) return; const p = G.player; for (const c of this.chests) c.group.visible = this.pinned && G.zone === 'sea'; if (this.tied) this.haul(dt);
-    if (!this.pinned) return; Roofs.update(); Lane.update(dt); this.bells(dt);
+    if (this.sway) this.sway(dt); if (!this.pinned) return; Roofs.update(); Lane.update(dt); this.bells(dt);
     /* the sea in the tower's foot */
     if ((this.slap -= dt) <= 0) { this.slap = 1.7 + Math.random() * 2.2; if (Math.hypot(p.pos.x, p.pos.z) < 12 && p.pos.y > -2 && p.pos.y < 14) { say('ship_slap', _v.set(0.6, 0, 0.4), 0.3); if (G.fx && !G.noDraw && p.pos.y < 6) G.fx.ripple(0.8 + Math.random(), 0.6 + Math.random(), 0.8, 10); } }
     /* a string of air that gets out under the eaves of one house, for ever: seen from under as bubbles, and from over as rings where they come up */
