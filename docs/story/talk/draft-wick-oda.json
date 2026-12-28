@@ -1,0 +1,790 @@
+{
+ "name": "Oda, who keeps the inn",
+ "title": "Draft, 28 Dec. The common room of the best inn on the road. She has sold news here for thirty years. What she sells this week is you.",
+ "kind": "draft",
+ "order": 131,
+ "build": "",
+ "at": "2026-12-28T12:00:00.000Z",
+ "src": "docs/story/talk/draft-wick-oda.json",
+ "starts": [
+  {
+   "when": "The first time",
+   "to": "first"
+  },
+  {
+   "when": "Any other time",
+   "to": "any"
+  },
+  {
+   "when": "You told Wat to sell: once",
+   "to": "sold"
+  },
+  {
+   "when": "You told Wat to keep them: once",
+   "to": "kept"
+  },
+  {
+   "when": "The quiet rider has come: once",
+   "to": "rider"
+  },
+  {
+   "when": "You are going home because of the smoke",
+   "to": "smoke"
+  },
+  {
+   "when": "You have seen Ashenmoor burned: once",
+   "to": "burned"
+  },
+  {
+   "when": "Any time after that",
+   "to": "after"
+  }
+ ],
+ "nodes": {
+  "first": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She has looked at your boots, your hands and your purse before you have the door shut."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "You’ll be the one who walked out of the crypt. I’ve sold you twice this morning, so don’t contradict me."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What have you been telling people?",
+     "to": "me",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What do you know about the horses?",
+     "to": "horses",
+     "when": "you have not told Wat",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What’s in your loft?",
+     "to": "loft",
+     "when": "you have not told Wat",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Who left number nine?",
+     "to": "nine",
+     "when": "Sorcha has told you about it, and you have not paid",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "A bed for the night.",
+     "to": null,
+     "when": "",
+     "does": [
+      "The inn’s own page for beds opens"
+     ],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "me": {
+   "say": [
+    {
+     "when": "New",
+     "text": "That you got up out of your grave, and the great gate lit itself behind you. You’re taller in it."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "It wasn’t like that.",
+     "to": "true",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What do you know about the horses?",
+     "to": "horses",
+     "when": "you have not told Wat",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What’s in your loft?",
+     "to": "loft",
+     "when": "you have not told Wat",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Who left number nine?",
+     "to": "nine",
+     "when": "Sorcha has told you about it, and you have not paid",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "A bed for the night.",
+     "to": null,
+     "when": "",
+     "does": [
+      "The inn’s own page for beds opens"
+     ],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "true": {
+   "say": [
+    {
+     "when": "New",
+     "text": "It never is. What was it like? There’s a supper in it."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You tell her.)",
+     "to": "mine",
+     "when": "",
+     "does": [],
+     "act": true
+    },
+    {
+     "label": "I’ll buy my own supper.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "mine": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She listens to the whole of it."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "No. I’ll stay with mine."
+    }
+   ],
+   "does": [
+    "She gives you a Barley Loaf"
+   ],
+   "opts": [
+    {
+     "label": "What do you know about the horses?",
+     "to": "horses",
+     "when": "you have not told Wat",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What’s in your loft?",
+     "to": "loft",
+     "when": "you have not told Wat",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Who left number nine?",
+     "to": "nine",
+     "when": "Sorcha has told you about it, and you have not paid",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "A bed for the night.",
+     "to": null,
+     "when": "",
+     "does": [
+      "The inn’s own page for beds opens"
+     ],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "horses": {
+   "say": [
+    {
+     "when": "New",
+     "text": "I know what he spends on oats and I know what he earns. What I think about it isn’t for sale.\n\nGo and ask to see his book. He’ll ask you something. Answer him."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Why me?",
+     "to": "why",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What’s in your loft?",
+     "to": "loft",
+     "when": "you have not told Wat",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Who left number nine?",
+     "to": "nine",
+     "when": "Sorcha has told you about it, and you have not paid",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "A bed for the night.",
+     "to": null,
+     "when": "",
+     "does": [
+      "The inn’s own page for beds opens"
+     ],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "why": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Because if it goes wrong, I’d like it to have been somebody who’s left."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What do you know about the horses?",
+     "to": "horses",
+     "when": "you have not told Wat",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What’s in your loft?",
+     "to": "loft",
+     "when": "you have not told Wat",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Who left number nine?",
+     "to": "nine",
+     "when": "Sorcha has told you about it, and you have not paid",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "A bed for the night.",
+     "to": null,
+     "when": "",
+     "does": [
+      "The inn’s own page for beds opens"
+     ],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "loft": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Other people’s weeks. “Only for the week, Oda.” I’ve a beam up there that’s started to say something."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What do you know about the horses?",
+     "to": "horses",
+     "when": "you have not told Wat",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Who left number nine?",
+     "to": "nine",
+     "when": "Sorcha has told you about it, and you have not paid",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "A bed for the night.",
+     "to": null,
+     "when": "",
+     "does": [
+      "The inn’s own page for beds opens"
+     ],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "any": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Ale’s one price. Anything else is another."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What do you know about the horses?",
+     "to": "horses",
+     "when": "you have not told Wat",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What’s in your loft?",
+     "to": "loft",
+     "when": "you have not told Wat",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Who left number nine?",
+     "to": "nine",
+     "when": "Sorcha has told you about it, and you have not paid",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "A bed for the night.",
+     "to": null,
+     "when": "",
+     "does": [
+      "The inn’s own page for beds opens"
+     ],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "sold": {
+   "say": [
+    {
+     "when": "New",
+     "text": "So you told him, and now you’re off. That’s just right. Thank you.\n\nMy loft’s been cleared as well. I didn’t see who by. He paid me not to."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What do you know about the horses?",
+     "to": "horses",
+     "when": "you have not told Wat",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What’s in your loft?",
+     "to": "loft",
+     "when": "you have not told Wat",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Who left number nine?",
+     "to": "nine",
+     "when": "Sorcha has told you about it, and you have not paid",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "A bed for the night.",
+     "to": null,
+     "when": "",
+     "does": [
+      "The inn’s own page for beds opens"
+     ],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "kept": {
+   "say": [
+    {
+     "when": "New",
+     "text": "So we’re keeping them. I’ve told everybody it was you.\n\nBread’s gone up. I’ve told them that was you as well."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What do you know about the horses?",
+     "to": "horses",
+     "when": "you have not told Wat",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What’s in your loft?",
+     "to": "loft",
+     "when": "you have not told Wat",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Who left number nine?",
+     "to": "nine",
+     "when": "Sorcha has told you about it, and you have not paid",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "A bed for the night.",
+     "to": null,
+     "when": "",
+     "does": [
+      "The inn’s own page for beds opens"
+     ],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "rider": {
+   "say": [
+    {
+     "when": "New",
+     "text": "He sat there an hour. I asked him what it’s like up north. I’ve asked that for thirty years, and there’s always an answer in the second mug.\n\nHe said it was good ale."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What do you know about the horses?",
+     "to": "horses",
+     "when": "you have not told Wat",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What’s in your loft?",
+     "to": "loft",
+     "when": "you have not told Wat",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Who left number nine?",
+     "to": "nine",
+     "when": "Sorcha has told you about it, and you have not paid",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "A bed for the night.",
+     "to": null,
+     "when": "",
+     "does": [
+      "The inn’s own page for beds opens"
+     ],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "smoke": {
+   "say": [
+    {
+     "when": "New",
+     "text": "There’s been smoke over the pass since last night. I’ve heard it three ways from three people, and I haven’t charged for one of them."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You go.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "burned": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She puts down what she is holding."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "What did you see? I’m not buying. I’m asking."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "It’s gone. All of it.",
+     "to": "bram",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You shake your head.)",
+     "to": "bram",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "bram": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Bram had that stool, twice a year, when he came for iron. He never finished a story. He’d stop, and ask was anybody cold."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "He’s dead.",
+     "to": "dunstan",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You look at the stool.)",
+     "to": "dunstan",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "dunstan": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Dunstan doesn’t know. I’ve had it since noon and I’ve not told him. I don’t know how it’s done for nothing."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ll tell him.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You go out to the smithy.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "after": {
+   "say": [
+    {
+     "when": "New",
+     "text": "You’ll want to know what they’re saying about you. Nothing. I’ve stopped."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What do you know about the horses?",
+     "to": "horses",
+     "when": "you have not told Wat",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What’s in your loft?",
+     "to": "loft",
+     "when": "you have not told Wat",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Who left number nine?",
+     "to": "nine",
+     "when": "Sorcha has told you about it, and you have not paid",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "A bed for the night.",
+     "to": null,
+     "when": "",
+     "does": [
+      "The inn’s own page for beds opens"
+     ],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "nine": {
+   "say": [
+    {
+     "when": "New",
+     "text": "That’s ten gold."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You pay her.)",
+     "to": "ghost",
+     "when": "you have ten gold",
+     "does": [
+      "You give her 10 gold"
+     ],
+     "act": true
+    },
+    {
+     "label": "Not today.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "ghost": {
+   "say": [
+    {
+     "when": "New",
+     "text": "I’ve no idea. But there’s a man drinks here who comes down from Greywatch, and shouldn’t. He says the tower’s haunted. It comes down at night and eats their bread."
+    }
+   ],
+   "does": [
+    "Greywatch is marked on your map"
+   ],
+   "opts": [
+    {
+     "label": "That’s worth ten gold?",
+     "to": "worth",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "worth": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Have you ever heard of a ghost eating bread?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  }
+ }
+}

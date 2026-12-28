@@ -1,0 +1,727 @@
+{
+ "name": "The miller’s child, on top of the tower",
+ "title": "Draft, 28 Dec. The top of the ruined tower at Greywatch, over a yard full of outlaws. The stair has gone; you climbed. Nobody down there knows anybody lives up here.",
+ "kind": "draft",
+ "order": 137,
+ "build": "",
+ "at": "2026-12-28T12:00:00.000Z",
+ "src": "docs/story/talk/draft-wick-nine.json",
+ "starts": [
+  {
+   "when": "The first time",
+   "to": "first"
+  },
+  {
+   "when": "You come back",
+   "to": "again"
+  },
+  {
+   "when": "You come back, and there has been a fire over the pass: once",
+   "to": "fire"
+  }
+ ],
+ "nodes": {
+  "first": {
+   "tell": [
+    {
+     "when": "",
+     "text": "Somebody is lying flat along the wall with half a loaf. They do not get up."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Get down. They look up when they’re bored."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You lie down.)",
+     "to": "down",
+     "when": "",
+     "does": [],
+     "act": true
+    },
+    {
+     "label": "Who are you?",
+     "to": "down",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "down": {
+   "say": [
+    {
+     "when": "New",
+     "text": "If you’ve come about the ghost, it’s me."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "You’re number nine.",
+     "to": "nine",
+     "when": "you have asked Sorcha about it, and not said this",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What do you do up here?",
+     "to": "bread",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Why did you leave?",
+     "to": "why",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ve met your mother.",
+     "to": "mother",
+     "when": "you have met Aoife, and not said this",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Come home.",
+     "to": "home",
+     "when": "you know who they are",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What shall I tell them?",
+     "to": "tag",
+     "when": "you have not got their half of the tag",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "nine": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Did she look in it?\n\nNo. She wouldn’t. It’s only my good shoes."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What do you do up here?",
+     "to": "bread",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Why did you leave?",
+     "to": "why",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ve met your mother.",
+     "to": "mother",
+     "when": "you have met Aoife, and not said this",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Come home.",
+     "to": "home",
+     "when": "you know who they are",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What shall I tell them?",
+     "to": "tag",
+     "when": "you have not got their half of the tag",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "bread": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Go down at night and take their bread. They blame each other. There was a fight about a cheese."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "You’re number nine.",
+     "to": "nine",
+     "when": "you have asked Sorcha about it, and not said this",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Why did you leave?",
+     "to": "why",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ve met your mother.",
+     "to": "mother",
+     "when": "you have met Aoife, and not said this",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Come home.",
+     "to": "home",
+     "when": "you know who they are",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What shall I tell them?",
+     "to": "tag",
+     "when": "you have not got their half of the tag",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "why": {
+   "say": [
+    {
+     "when": "New",
+     "text": "I was going north. Everybody was. I got this far, and came up to have a look at the road first.\n\nI’m still looking."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What can you see?",
+     "to": "road",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "You’re number nine.",
+     "to": "nine",
+     "when": "you have asked Sorcha about it, and not said this",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What do you do up here?",
+     "to": "bread",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ve met your mother.",
+     "to": "mother",
+     "when": "you have met Aoife, and not said this",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Come home.",
+     "to": "home",
+     "when": "you know who they are",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What shall I tell them?",
+     "to": "tag",
+     "when": "you have not got their half of the tag",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "road": {
+   "say": [
+    {
+     "when": "New",
+     "text": "People going. I thought I kept missing them on the way back."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "You’re number nine.",
+     "to": "nine",
+     "when": "you have asked Sorcha about it, and not said this",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What do you do up here?",
+     "to": "bread",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Why did you leave?",
+     "to": "why",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ve met your mother.",
+     "to": "mother",
+     "when": "you have met Aoife, and not said this",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Come home.",
+     "to": "home",
+     "when": "you know who they are",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What shall I tell them?",
+     "to": "tag",
+     "when": "you have not got their half of the tag",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "mother": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Is the wheel going?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "It’s going.",
+     "to": "going",
+     "when": "the wheel is mended",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "No.",
+     "to": "stopped",
+     "when": "the wheel is not mended",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "going": {
+   "tell": [
+    {
+     "when": "",
+     "text": "They put the bread down."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Since when? You can’t hear it from here. I try, when the wind’s right.\n\nThen she’s managing."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "You’re number nine.",
+     "to": "nine",
+     "when": "you have asked Sorcha about it, and not said this",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What do you do up here?",
+     "to": "bread",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Why did you leave?",
+     "to": "why",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ve met your mother.",
+     "to": "mother",
+     "when": "you have met Aoife, and not said this",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Come home.",
+     "to": "home",
+     "when": "you know who they are",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What shall I tell them?",
+     "to": "tag",
+     "when": "you have not got their half of the tag",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "stopped": {
+   "say": [
+    {
+     "when": "New",
+     "text": "I left the sluice up. I woke in the night and heard it breaking, and I lay there and listened.\n\nShe told everybody it was an accident. She told them so loudly."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "You’re number nine.",
+     "to": "nine",
+     "when": "you have asked Sorcha about it, and not said this",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What do you do up here?",
+     "to": "bread",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Why did you leave?",
+     "to": "why",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ve met your mother.",
+     "to": "mother",
+     "when": "you have met Aoife, and not said this",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Come home.",
+     "to": "home",
+     "when": "you know who they are",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What shall I tell them?",
+     "to": "tag",
+     "when": "you have not got their half of the tag",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "home": {
+   "say": [
+    {
+     "when": "New · the wheel is not mended",
+     "text": "What, and stand there and look at it?"
+    },
+    {
+     "when": "New · the wheel is mended",
+     "text": "I might. Don’t say I might."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "You’re number nine.",
+     "to": "nine",
+     "when": "you have asked Sorcha about it, and not said this",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What do you do up here?",
+     "to": "bread",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Why did you leave?",
+     "to": "why",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ve met your mother.",
+     "to": "mother",
+     "when": "you have met Aoife, and not said this",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What shall I tell them?",
+     "to": "tag",
+     "when": "you have not got their half of the tag",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "tag": {
+   "tell": [
+    {
+     "when": "",
+     "text": "They pull half a tag out of one boot."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Give Sorcha that. Then she can stop fretting.\n\nDon’t tell my mother. She’d come, and she’s never been quiet in her life."
+    }
+   ],
+   "does": [
+    "You have the other half of number nine"
+   ],
+   "opts": [
+    {
+     "label": "I won’t.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "She ought to know.",
+     "to": "ought",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "ought": {
+   "say": [
+    {
+     "when": "New",
+     "text": "She ought. Tell her when I’m somewhere else."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "again": {
+   "tell": [
+    {
+     "when": "",
+     "text": "They move over, to make room."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Two went by this morning. One of them was singing."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "You’re number nine.",
+     "to": "nine",
+     "when": "you have asked Sorcha about it, and not said this",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What do you do up here?",
+     "to": "bread",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Why did you leave?",
+     "to": "why",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ve met your mother.",
+     "to": "mother",
+     "when": "you have met Aoife, and not said this",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Come home.",
+     "to": "home",
+     "when": "you know who they are",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What shall I tell them?",
+     "to": "tag",
+     "when": "you have not got their half of the tag",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "fire": {
+   "say": [
+    {
+     "when": "New",
+     "text": "It was red over there all night. I thought it was morning. I’d got up."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "You’re number nine.",
+     "to": "nine",
+     "when": "you have asked Sorcha about it, and not said this",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What do you do up here?",
+     "to": "bread",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Why did you leave?",
+     "to": "why",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ve met your mother.",
+     "to": "mother",
+     "when": "you have met Aoife, and not said this",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Come home.",
+     "to": "home",
+     "when": "you know who they are",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What shall I tell them?",
+     "to": "tag",
+     "when": "you have not got their half of the tag",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  }
+ }
+}

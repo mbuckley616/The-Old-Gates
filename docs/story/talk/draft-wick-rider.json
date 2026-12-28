@@ -1,0 +1,187 @@
+{
+ "name": "The quiet rider",
+ "title": "Draft, 28 Dec. Wat’s stable, a week after you chose. He went north in the spring, and has come back on foot. He is the only one who ever has.",
+ "kind": "draft",
+ "order": 138,
+ "build": "",
+ "at": "2026-12-28T12:00:00.000Z",
+ "src": "docs/story/talk/draft-wick-rider.json",
+ "starts": [
+  {
+   "when": "You said sell: he is at an empty stall",
+   "to": "stallsold"
+  },
+  {
+   "when": "You said keep: he is in the stall with his mare",
+   "to": "stallkept"
+  },
+  {
+   "when": "You said keep: any later time",
+   "to": "again"
+  }
+ ],
+ "nodes": {
+  "stallsold": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He is looking at the straw."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Did she eat all right?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I told him to sell her.",
+     "to": "me",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What’s up there, in the north?",
+     "to": "north",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You leave him be.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "me": {
+   "say": [
+    {
+     "when": "New",
+     "text": "You weren’t to know. I was late."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What’s up there, in the north?",
+     "to": "north",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You leave him be.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "north": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He looks at you politely, as if you had spoken from the far side of a river."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "It’s a good road."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You leave him be.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "stallkept": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Somebody’s been feeding her."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Where’s your other horse?",
+     "to": "other",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What’s up there, in the north?",
+     "to": "north",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You leave him be.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "other": {
+   "say": [
+    {
+     "when": "New",
+     "text": "I had one, didn’t I."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What’s up there, in the north?",
+     "to": "north",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You leave him be.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "again": {
+   "say": [
+    {
+     "when": "New",
+     "text": "I’ll be off in the morning."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You leave him be.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  }
+ }
+}
