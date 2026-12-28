@@ -16,7 +16,10 @@
 //   kind   'rungs' (a ladder, a net, ratlines, a ship's side; the holds are `wide` either side of the line), 'rope' (hand over hand, the feet clasping it) or
 //          'face' (rock or timber: holds a little out of true)
 //   edge   what the hands go to at the top, [x, y, z]: a rail, a quay's lip. Without it the edge is looked for
-// A ledge caught, or the last pull off a way's top, is `st.gesture = 'mantle'` with `st.u` (0 to 1 of the pull) and `st.reach` (how far the top is over the feet).
+// Near a way's `edge` the body goes over from hand under hand to a pull over a ledge, by how far there is left to go up; coming down it is the same, the other way.
+// A ledge caught, or the last pull off a way's top, is `st.gesture = 'mantle'` with `st.u` (0 to 1 of the pull) and `st.reach` (how far the top is over the feet);
+// `st.lip` says where its edge is, if that is known, and `st.deck` the Deck it is on. `st.climbOn` is a pull that ends still on the way.
+// The player's are filled in from `p.man` (`way`, `on`, `lip`, `rise`: actors/player.js) and, for one who climbs at their own pace, `p.hung`.
 //
 // A hand or a foot that holds is a place on the way, and the arm and the leg are solved to it: it cannot slide. Nothing here decides anything: where the
 // body is, how fast it goes and what it costs are its owner's.
@@ -77,8 +80,10 @@ function onWay(A, dt, s, w, C, P) {
   const live = 1 - 0.75 * smooth(0, 1, C.r), lean = Math.cos(TAU * (ph - f / 2)) * live, pulse = Math.cos(TAU * 2 * ph) * live, idle = smooth(0, 1, C.r), br = Math.sin(A.t * 1.7) * 0.007 * idle;
   /* the trunk: hung from the holds, over the side that holds */
   spot(w, py + 1.0 * sc, 0, _p); C.inv.copy(A.root.matrixWorld).invert(); _p.applyMatrix4(C.inv); spot(w, py + 1.45 * sc, 0, _c).applyMatrix4(C.inv);
+  /* the side of a ship that stands out over the water: its rail is what the climb goes up to, and lower down the body is drawn in to where the holds are, the slower the further that is */
+  C.wayOff = Math.max(0, Math.hypot(_p.x, _p.z) - 0.6);
   const slope = clamp(Math.atan2(_p.z - _c.z, 0.45), -0.35, 0.75);
-  P.x = clamp(_p.x, -0.4, 0.4) + (rope ? 0.02 : 0.05) * lean * -1; P.y = HIPY + 0.022 * pulse + br - 0.03 * idle; P.z = clamp(_p.z + K.hip - 0.03 * pulse, -0.35, 0.6) + 0.03 * idle;
+  P.x = clamp(_p.x, -0.8, 0.8) + (rope ? 0.02 : 0.05) * lean * -1; P.y = HIPY + 0.022 * pulse + br - 0.03 * idle; P.z = clamp(_p.z + K.hip - 0.03 * pulse, -1.3, 0.6) + 0.03 * idle;
   P.hx = -slope - (rope ? 0.02 : 0.05); P.hy = (rope ? 0.06 : 0.15) * lean; P.hz = (rope ? 0.05 : 0.11) * lean;
   P.sx = -0.05 + 0.02 * pulse + br; P.sy = (rope ? -0.11 : -0.15) * lean; P.sz = (rope ? -0.08 : -0.125) * lean;
   /* the face to the next hold: up at it, or going down, past the shoulder at the foot */
@@ -96,14 +101,15 @@ function onEdge(A, dt, s, w, C, P, u, h) {
   const sc = A.scale, sy = Math.sin(s.yaw), cy = Math.cos(s.yaw);
   /* where the edge is, found once as it is taken: said by the way, or the first ground at the top's height going forward */
   if (!C.edge) {
-    const E = C.edge = { x: 0, y: s.y + h, z: 0, l: null };
-    if (w && w.edge) E.l = w.edge; else if (!w || !w.frame || s.reach > 0) { let d = 0.75; for (let k = 0.1; k <= 0.8; k += 0.05) if (World.zone.groundAt(s.x - sy * k, s.z - cy * k, E.y + 0.15) > E.y - 0.12) { d = k; break; } E.x = s.x - sy * d; E.z = s.z - cy * d; }
-    C.h0 = Math.max(h, 0.05); if (E.l === null && A.deckOf) { const D = A.deckOf(); if (D) { const q = D.local(_a.set(E.x, E.y, E.z), _b); E.l = [q.x, q.y, q.z]; E.f = D; } }
+    const E = C.edge = { x: 0, y: s.y + h, z: 0, l: null, f: null }, lip = w ? w.edge : s.lip;
+    if (lip) { E.l = lip; E.f = w ? w.frame : s.deck; } else { let d = 0.75; for (let k = 0.1; k <= 0.8; k += 0.05) if (World.zone.groundAt(s.x - sy * k, s.z - cy * k, E.y + 0.15) > E.y - 0.12) { d = k; break; } E.x = s.x - sy * d; E.z = s.z - cy * d; }
+    if (!lip && s.deck) { const q = s.deck.local(_a.set(E.x, E.y, E.z), _b); E.l = [q.x, q.y, q.z]; E.f = s.deck; }
+    C.h0 = Math.max((lip ? (E.f ? E.f.world(lip[0], lip[1], lip[2], _p).y : lip[1]) : s.y + h) - s.y, 0.05);
   }
-  const E = C.edge, D = E.f || (w && w.frame); if (E.l) { if (D) D.world(E.l[0], E.l[1], E.l[2], _p); else _p.set(...E.l); E.x = _p.x; E.y = _p.y; E.z = _p.z; }
+  const E = C.edge, D = E.f; if (E.l) { if (D) D.world(E.l[0], E.l[1], E.l[2], _p); else _p.set(...E.l); E.x = _p.x; E.y = _p.y; E.z = _p.z; }
   C.inv.copy(A.root.matrixWorld).invert(); _p.set(E.x, E.y, E.z).applyMatrix4(C.inv);
-  const ex = _p.y, ez = Math.min(_p.z, 0.3), big = sat(C.h0 / 0.9);   /* (in the body's own metres: how high the edge is over the feet, and how far on) */
-  const pull = smooth(0.02, 0.3, u), press = smooth(0.26, 0.56, u), tip = smooth(0.1, 0.45, u) * (1 - smooth(0.6, 0.95, u)) * lerp(0.55, 1, big), hold = 1 - smooth(0.62, 0.8, u), drop = smooth(0.14, 0.58, u) * (1 - smooth(0.64, 0.98, u)) * lerp(0.6, 1, big), stand = smooth(0.8, 1, u);
+  const ex = _p.y, ez = Math.min(_p.z, 0.3), big = sat(C.h0 / 0.9), soft = smooth(0.1, 0.45, C.h0);   /* (in the body's own metres: how high the edge is over the feet, and how far on) */
+  const pull = smooth(0.02, 0.3, u), press = smooth(0.26, 0.56, u), tip = smooth(0.1, 0.45, u) * (1 - smooth(0.6, 0.95, u)) * lerp(0.55, 1, big) * lerp(0.4, 1, soft), hold = (1 - smooth(0.62, 0.8, u)) * soft, drop = smooth(0.14, 0.58, u) * (1 - smooth(0.64, 0.98, u)) * lerp(0.6, 1, big) * lerp(0.35, 1, soft), stand = smooth(0.8, 1, u);
   P.x = 0.05 * smooth(0.3, 0.5, u) * (1 - smooth(0.7, 0.95, u)); P.y = HIPY - 0.44 * drop + 0.04 * pull * (1 - press); P.z = 0.02 + 0.06 * (1 - pull) * big;
   P.hx = -0.8 * tip - 0.05; P.hz = 0.14 * smooth(0.2, 0.42, u) * (1 - smooth(0.55, 0.8, u)); P.hy = -0.1 * tip;
   P.sx = -0.03 - 0.15 * tip; P.sy = 0.09 * tip; P.sz = -0.05 * tip; P.nx = 0.3 * (1 - pull) * (1 - stand) + 0.42 * tip; P.ny = 0;
@@ -180,13 +186,13 @@ export function climbBody(A, dt, s) {
     const e = smooth(0, 1, C.k); C.bones.forEach((x, i) => { C.g.copy(C.end[i]); x.quaternion.slerp(C.g, e); }); A.b.hips.position.y += C.ey * e; A.root.updateMatrixWorld(true); return true;
   }
   if (!C) { const bones = list(A.b), q = () => bones.map((x) => x.quaternion.clone()); C = A.clb = { k: 0, r: 0, dir: 0, ph: 0, py: null, h0: 0, pick: [-1, -1, -1, -1], miss: [0, 0, 0, 0], edge: null, inv: new THREE.Matrix4(), foot: new QT(), g: new QT(), v: new V3(), hp: new V3(), ey: 0, bones, q: q(), end: q(), way: null }; }
-  if (C.way !== w) { if (w) C.py = null; C.way = w; } if (!m) C.edge = null; if (m && s.u < C.u) C.edge = null; C.u = m ? s.u : 0;
-  C.k = Math.min(1, Math.max(0, C.k) + dt / (w ? CLIMBS.into : 0.07)); const P = w ? W_ : L_; for (const H of P.hand) H.flat = 0;
+  if (C.way !== w) { if (w) C.py = null; C.way = w; } if (!m && !w) C.edge = null; if (m && !w && s.u < C.u) C.edge = null; C.u = m ? s.u : 0;
+  C.k = Math.min(1, Math.max(0, C.k) + dt / (w ? CLIMBS.into + 0.4 * (C.wayOff || 0) : 0.07)); const P = w ? W_ : L_; for (const H of P.hand) H.flat = 0;
   if (w) onWay(A, dt, s, w, C, P);
-  C.over = 0; if (m && !(w && w.on)) {
-    /* off the top of a way the last of the pull is the ledge's; how much of it is done is read from how much is left to go up, until it goes on */
-    const h = s.reach || 0, high = 1.4 * A.scale, u0 = clamp(s.u || 0, 0, 1), u = w && u0 < 0.7 ? Math.min(u0, 0.7 * unsmooth(sat(1 - h / high))) : u0, k = w ? smooth(high, high * 0.72, h) : 1; C.over = k;
-    if (k > 0) { onEdge(A, dt, s, w, C, L_, u, h); if (w) mixed(P, L_, k); }
+  C.over = 0; if (w ? w.edge : m) {
+    /* near the top of a way it is the ledge's pull; how much of that is done is read from how much is left to go up, until the body goes on over */
+    const h = s.reach || 0, high = 1.4 * A.scale, u0 = m && !s.climbOn ? clamp(s.u || 0, 0, 1) : 0, left = w ? w.edge[1] - C.py : h, u = w ? lerp(0.7 * unsmooth(sat(1 - left / high)), u0, smooth(0.55, 0.8, u0)) : u0, k = w ? smooth(high, high * 0.72, left) : 1; C.over = k;
+    if (k <= 0) C.edge = null; else { onEdge(A, dt, s, w, C, L_, u, h); if (w) mixed(P, L_, k); }
   }
   lay(A, s, P, C); fingers(A, P, true); C.bones.forEach((x, i) => C.end[i].copy(x.quaternion)); C.ey = A.b.hips.position.y - HIPY; if (Math.abs(C.ey) > 0.4) C.ey = 0;
   if (A.feet) for (let i = 0; i < 2; i++) { const f = A.feet[i], F = P.foot[i]; f.pos.copy(F.at); f.sw = -1; f.yaw = s.yaw; f.lift = 0; f.pitch = 0; }
