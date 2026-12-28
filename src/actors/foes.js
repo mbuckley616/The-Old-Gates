@@ -352,7 +352,7 @@ const BLADE = [[0, 0.027, -0.12, 0, 0, -0.88, 0.075], [0, -0.027, -0.12, 0, 0, -
 const EDGES = { sword: BLADE, rusty: BLADE, axe: [[0, -0.23, -0.59, 0, -0.23, -0.77, 0.085], [0, -0.1, -0.6, 0, -0.1, -0.76, 0.075]], greatclub: [[0.1, 0.1, -0.9, 0.1, 0.1, -1.5, 0.16], [-0.1, -0.1, -0.9, -0.1, -0.1, -1.5, 0.16]] };
 /* the fights on test links alone whose files come after the start (game/late-all.js lays them here, and their rows in KINDS; Session 3800) */
 export const GUESTS = {};
-/* and whoever a late file has standing in a region: each a function of the region's name that hands back rows (world/roadside.js; Session 3866) */
+/* and whoever a late file has standing in a region: each a function of the region's name that hands back rows (world/roadside.js; Session 3870) */
 export const MORE = [], moreRows = (region) => MORE.flatMap((f) => f(region));
 /* a kind's own body, and what is laid over how it moves: { build, attach } (the Warden's: game/late-all.js lays it here, before any game begins; Session 3832) */
 export const BODIES = {};

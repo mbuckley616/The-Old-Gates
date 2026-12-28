@@ -1,4 +1,4 @@
-// What the small things on the roads need that the game had no sound for (Session 3866; world/roadside.js): a paper wheel thrown round, eight small bells up a
+// What the small things on the roads need that the game had no sound for (Session 3870; world/roadside.js): a paper wheel thrown round, eight small bells up a
 // scale for the eight of them, and what goes with the bearers, who say nothing.
 export function roadSounds(def, KIT) {
   const { tone, hiss, trem } = KIT;

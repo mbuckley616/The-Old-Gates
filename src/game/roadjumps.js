@@ -1,4 +1,4 @@
-// The jump-ins of the small things on the long roads (Session 3866; world/roadside.js), handed to game/jumps.js as rows. Each puts you on the road thirty metres
+// The jump-ins of the small things on the long roads (Session 3870; world/roadside.js), handed to game/jumps.js as rows. Each puts you on the road thirty metres
 // or so short of one, going its way, so that it is come upon as a walker would. Every id begins `road-`, but for the ones of Ironhaven and the Coast, whose
 // region's name comes first. Places are written in numbers: nothing asks the land as a link is read
 import { filled } from '../world/roadside-iron.js';

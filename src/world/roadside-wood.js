@@ -1,5 +1,5 @@
 /* global THREE */
-// The four small things on the Deepwood's road (Session 3866; world/roadside.js). In the order one meets them from the vale:
+// The four small things on the Deepwood's road (Session 3870; world/roadside.js). In the order one meets them from the vale:
 //   the toll        a bar across the road in an open field, with nothing on either side of it. Pay the box and the bar goes up. The box has no back: the coin falls
 //                   out of it onto the grass with everybody else's, as whoever looks behind them sees. What is there may be taken; the bar comes down again.
 //                   The Crown's patrol walks this road and does not pay. It never did (docs/lore_canon.md: the Crown's roads, the Crown's tolls)
