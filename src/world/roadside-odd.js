@@ -4,7 +4,8 @@
 //   the game     in the meadow by Ashenmoor three children play at the Old Gate: a hoop between two poles is the gate, and whoever has the bucket on is the Warden. Come
 //                near with your weapon away and they look you up and down. You are bigger. Put the bucket on and they have at you with sticks until you fall down dead
 //   the bells    a cord with small bells and rags along the wood road. After dark they ring one after another, as if somebody walked along it with a hand out. There is
-//                nobody. It comes up to you: stand still and it stops beside you, and then goes on its way. Move, and it goes where you go
+//                nobody. It comes up to you: stand still and it stops beside you, and then goes on its way. Move, and it goes where you go.
+//                Touch the cord, at any hour, and a bell somewhere along it answers (Session 3957)
 //   the owl      an eagle owl on an old milepost on the heath, from dusk. It takes no notice of you at all. It is looking at whoever is looking at you: its head comes
 //                round after the view, all the way. Look it in the eye and hold it
 import { G, say } from '../game/ctx.js';
