@@ -58,7 +58,7 @@ uniform vec4 uShipDay;
 float shipGloom(vec3 p){
   if (uShipK <= 0.0) return 0.0;
   vec3 l = (uShipInv * vec4(p, 1.0)).xyz; if (abs(l.z) > 14.0 || abs(l.x) > 3.8) return 0.0;
-  if (l.y > (l.z > 5.37 ? 4.23 : 2.06) || shipIn(l) < 0.03) return 0.0;
+  if (l.y > (l.z > 5.37 ? 4.23 : 2.06) || shipIn(l) < (l.y < -0.85 ? 0.25 : l.z < -8.2 ? 0.08 : abs(l.z - 5.25) < 0.4 ? 0.1 : 0.03)) return 0.0;   /* (her side is drawn in flat lengths, and where her rail steps up, and low down, they stand that far inside this curve: black patches, seen from a jetty; Session 3973) */
   float d = 0.62 * uShipDay.x * exp(-dot(l - vec3(0.0, 3.0, 14.0), l - vec3(0.0, 3.0, 14.0)) / 22.0) + 0.3 * uShipDay.y * exp(-dot(vec3(abs(l.x), l.yz) - vec3(3.0, 3.3, 10.7), vec3(abs(l.x), l.yz) - vec3(3.0, 3.3, 10.7)) / 3.2)
     + 0.5 * uShipDay.z * exp(-dot(l - vec3(0.0, 2.9, 5.3), l - vec3(0.0, 2.9, 5.3)) / 7.0) + 0.55 * uShipDay.w * exp(-dot((l - vec3(0.0, 0.6, -2.7)) * vec3(1.0, 0.7, 1.0), l - vec3(0.0, 0.6, -2.7)) / 5.0) * step(l.y, 2.1) * step(l.z, 5.3);
   return uShipK * (0.955 - 0.8 * min(d, 0.9));

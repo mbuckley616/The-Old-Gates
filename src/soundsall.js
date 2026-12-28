@@ -20,6 +20,7 @@ const ASKED = [
   [() => import('./core/roadsounds.js'), 'roadSounds'],
   [() => import('./core/schoolsounds.js'), 'schoolSounds'], [() => import('./core/seashipsounds.js'), 'seaShipSounds', true], [() => import('./core/sealsounds.js'), 'sealSounds'], [() => import('./core/stonesounds.js'), 'stoneSounds'], [() => import('./core/townsounds.js'), 'townSounds'],
   [() => import('./core/watersounds.js'), 'waterSounds'],
+  [() => import('./core/hullsounds.js'), 'hullSounds'],
   [() => import('./core/raidsounds.js'), 'raidSounds', true],
   [() => import('./actors/wardenwind-sounds.js'), 'wardenWindSounds'],
 ];

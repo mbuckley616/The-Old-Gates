@@ -20,6 +20,8 @@ import { Gangway } from '../world/gangway.js';   /* where she lies at a quay (Se
 import { buildShip, half, railY, outside, RING, SHIP, THIN } from '../world/ship.js';
 import { Wake } from '../render/wake.js';
 import { Swell } from '../world/swell.js';
+import { Hull } from '../world/hull.js';   /* what she can take (Session 3973), on its links alone */
+import '../world/hullyard.js';
 import { wayOf } from '../actors/climb.js';
 import { angDelta, clamp, damp, lerp, smooth } from '../core/util.js';
 
@@ -72,7 +74,7 @@ export const Sail = {
     this.t += dt; const t = this.t, w = G.weather && G.weather.now, rough = 1 + 1.4 * (w && w.rain || 0), k = clamp(this.v / 14, 0, 1.2), [wx, wz] = this.wind(), side = (wx * Math.cos(this.yaw) - wz * Math.sin(this.yaw)) * this.ship.sails.full;
     this.heel = damp(this.heel, clamp(-this.spin * this.v * 0.022 - side * 0.03, -0.09, 0.09), 1.1, dt);
     this.roll = this.heel + rough * (0.011 * Math.sin(t * 0.83) + 0.006 * Math.sin(t * 0.51 + 1)); this.pitch = rough * (0.006 + 0.005 * k) * Math.sin(t * 0.97 + 0.6) + 0.006 * k; this.y = rough * 0.07 * Math.sin(t * 0.71);
-    if (Swell.k > 0) this.ride(dt);
+    if (Swell.k > 0) this.ride(dt); Hull.lay(this);
   },
   /* the swell under her, asked at ten places along her two sides: how high it stands, and how it slopes along her and across. `dt` nothing: she is set on it as it is */
   ride(dt) {
@@ -115,6 +117,7 @@ export const Sail = {
     const h = this.touch(x + px, z + pz, yaw); if (!h) { this.x = x + px; this.z = z + pz; this.yaw = yaw; return; }
     const fast = this.v; this.nx = h.x; this.nz = h.z; this.off = 1.6;
     if (G.t - this.hitAt > 2.5 && fast > 0.8) {
+      Hull.struck({ x: h.x, z: h.z, fast, rock: h.rock });
       this.hitAt = G.t; const hard = h.rock && fast > 6; _a.set(this.x, 0, this.z); say(hard ? 'ship_rock' : 'ship_ground', _a, clamp(fast / 9, 0.35, 1)); if (G.player.deck === this.ship.deck) G.cam.shake(hard ? 0.55 : 0.16);
       if (this.set) { this.trim(0); if (this.helm) G.emit('note', hard ? 'She has struck. Her sails are in.' : 'She has touched. Her sails are in.'); }
     }
@@ -142,9 +145,9 @@ export const Sail = {
     this.away = p.deck === d ? 0 : this.away + dt + (p.wet > 0.4 ? 1 : 0); const waits = this.away > 0.9 && !p.dead; if (waits) want = 0;
     this.rud += clamp(want - this.rud, -dt / (want ? HELMS.wheel : HELMS.back), dt / (want ? HELMS.wheel : HELMS.back));
     const was = this.wheel; this.wheel = this.rud * 2.6; if (this.helm && Math.floor(this.wheel / 0.52) !== Math.floor(was / 0.52)) say('ship_wheel', p.pos, 0.5);
-    const top = waits || G.fogHeld || G.tradeHeld /* (lines on her that are not hers: world/fogtie.js; Session 3851; and a trader alongside, until a sail is set: world/seaships-trade.js; Session 3910) */ ? 0 : this.pace() * [0, PACE.half, 1][this.set] * (1 - 0.5 * (G.fogK || 0)) /* there is little wind in the fog that stays */ * this.lee; this.v = damp(this.v, top, waits ? PACE.wait : top > this.v ? PACE.gain : PACE.lose, dt); if (!top && this.v < 0.05) this.v = 0;
-    const k = this.v / 14, turn = k < 0.5 ? lerp(HELMS.still, HELMS.half, k * 2) : lerp(HELMS.half, HELMS.full, Math.min(1, k * 2 - 1)); this.spin = damp(this.spin, G.fogHeld || G.tradeHeld ? 0 : -this.rud * turn, HELMS.answer, dt);
-    if (!Gangway.tie(this, dt)) this.go(dt); /* (her lines have hold of her, or she is being shoved off: Session 3943) */ if (this.cross) G.crossing.swell(dt); this.sway(dt); this.place(false); d.step(dt); this.stand(dt); this.climbed(); this.reach(dt); this.vault(dt); this.draw(dt); this.sounds(dt); this.guests(); if (this.cross) G.crossing.update(dt); Below.update(dt); Gangway.update(this);
+    const top = waits || G.fogHeld || G.tradeHeld /* (lines on her that are not hers: world/fogtie.js; Session 3851; and a trader alongside, until a sail is set: world/seaships-trade.js; Session 3910) */ ? 0 : this.pace() * [0, PACE.half, 1][this.set] * (1 - 0.5 * (G.fogK || 0)) /* there is little wind in the fog that stays */ * this.lee * Hull.pace; this.v = damp(this.v, top, waits ? PACE.wait : top > this.v ? PACE.gain : PACE.lose, dt); if (!top && this.v < 0.05) this.v = 0;
+    const k = this.v / 14, turn = k < 0.5 ? lerp(HELMS.still, HELMS.half, k * 2) : lerp(HELMS.half, HELMS.full, Math.min(1, k * 2 - 1)); this.spin = damp(this.spin, G.fogHeld || G.tradeHeld ? 0 : -this.rud * turn * Hull.wheel, HELMS.answer * Hull.wheel, dt);
+    if (!Gangway.tie(this, dt)) this.go(dt); /* (her lines have hold of her, or she is being shoved off: Session 3943) */ if (this.cross) G.crossing.swell(dt); Hull.update(dt); this.sway(dt); this.place(false); d.step(dt); this.stand(dt); this.climbed(); this.reach(dt); this.vault(dt); this.draw(dt); this.sounds(dt); this.guests(); if (this.cross) G.crossing.update(dt); Below.update(dt); Gangway.update(this);
   },
   /* the body at the wheel, and the view from it */
   stand(dt) {
@@ -164,7 +167,7 @@ export const Sail = {
     if (p.mode !== 'move' || p.down || p.act) return null; const l = this.ship.deck.local(p.pos, _a);
     if (p.grounded && p.deck === this.ship.deck && Math.abs(l.y - SHIP.quarter) < 0.7 && Math.hypot(l.x, l.z - HELM[2]) < 1.35) return { type: 'ship', label: 'Take the wheel', go: () => this.take() };
     if ((p.wet > 0.8 || p.icy) && Math.abs(l.z - SHIP.ladder) < 3.6 && Math.abs(Math.abs(l.x) - half(SHIP.ladder / L)) < 2.4) return { type: 'ship', label: 'Climb aboard', go: () => this.climb(Math.sign(l.x) || 1) };
-    return (G.raid ? G.raid.prompt() : null) /* a rope to cut (world/searaid.js; Session 3911) */ || Boarding.prompt() || Below.prompt() || (G.crewmates ? G.crewmates.prompt() : null) /* your chair at the crew's table (world/crew-aboard.js; Session 3953) */ || (G.fog ? G.fog.prompt() : null);   /* a net to climb or a lantern to light, among the ships in the fog (world/fogbank.js; Session 3817) */
+    return (G.raid ? G.raid.prompt() : null) /* a rope to cut (world/searaid.js; Session 3911) */ || Boarding.prompt() || Hull.prompt() || Below.prompt() || (G.crewmates ? G.crewmates.prompt() : null) /* your chair at the crew's table (world/crew-aboard.js; Session 3953) */ || (G.fog ? G.fog.prompt() : null);   /* a net to climb or a lantern to light, among the ships in the fog (world/fogbank.js; Session 3817) */
   },
   /* swimming at her side by the rungs is asking for them: a third of a second of it and he is on them, with nothing to press */
   /* a jump that meets her side with her rail in reach of the hands, and is still held towards her, catches it and goes over. Her rail stands higher than a jump from most quays and decks:

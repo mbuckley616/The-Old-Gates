@@ -138,6 +138,13 @@ function tie(M, y, r, turns = 4, hex = TWINE, w = 0.013, kz = 1) {
   const z = r * kz + w * 0.6; M.ball(w * 1.9, [0.01, y, z], { seg: 8 }); M.tube([[0.01, y, z], [0.05, y - 0.03, z + 0.03], [0.07, y - 0.11, z + 0.015]], w * 0.72, { seg: 5 }).tube([[0.01, y, z], [-0.04, y - 0.02, z + 0.03], [-0.045, y - 0.09, z + 0.025]], w * 0.72, { seg: 5 }); return M;
 }
 /* a leaf from a root along a direction: `l` long, `w` broad, drooping by `d`, folded a little down its middle */
+/* a paper tag with a line or two of writing, torn down its middle: the halves of it given (−1, 1), and if it is both of them the string that ties them (Session 3962) */
+function paperTag(M, halves) {
+  const both = halves.length > 1;
+  for (const s of halves) { M.ink(0xe2d6b8, { jit: 0.05 }).box(0.36, 0.5, 0.02, [s * 0.2, -0.06, 0], 0.012); for (let i = 0; i < 5; i++) M.box(0.05 + 0.03 * Math.sin(i * 2.7 + s), 0.1, 0.02, [s * 0.012, 0.14 - i * 0.1, 0], 0.004, [0, 0, 0.3 * Math.sin(i * 1.9)]); M.ink(0x3a3028, { jit: 0.05 }); for (const [y, w] of [[0.05, 0.22], [-0.05, 0.26], [-0.16, 0.16]]) M.box(w, 0.016, 0.006, [s * 0.2, y, 0.012], 0.002, [0, 0, 0.02 * s]); }
+  M.ink(0xa89468, { jit: 0.1 }); if (both) M.tube([[-0.42, -0.02, 0], [0, -0.03, 0.03], [0.42, -0.02, 0], [0, -0.01, -0.03], [-0.42, -0.02, 0]], 0.012, { n: 30, seg: 6 }).tube([[0, 0.22, 0.03], [0.02, -0.02, 0.035], [0, -0.34, 0.03], [0, -0.02, -0.03], [0, 0.22, 0.03]], 0.012, { n: 30, seg: 6 });
+  else { const s = halves[0]; M.tube([[s * 0.2, 0.16, 0.02], [s * 0.26, 0.34, 0.02], [s * 0.2, 0.52, 0], [s * 0.14, 0.34, -0.02], [s * 0.2, 0.16, -0.02]], 0.012, { n: 30, seg: 6 }); }
+}
 function leaf(M, at, yaw, pitch, l, w, d = 0.2, o = {}) {
   const c = Math.cos(yaw), s = Math.sin(yaw), hex = M.hex, was = M.o; M.ink(hex, { ...was, tint: o.vein ? (q, x, y, z) => { const u = (x - at[0]) * c - (z - at[2]) * s; blend(q, o.vein, bump(u, 0.006 + w * 0.05)); } : was.tint });
   M.sheet((u, v) => { const e = u * 2 - 1, k = Math.pow(Math.sin(PI * Math.pow(v, o.fat || 0.75)), 0.8) * w + 0.004, x = e * k, up = Math.sin(pitch) * v * l - d * v * v * l + Math.abs(e) * k * 0.35, f = Math.cos(pitch) * v * l * (1 - 0.15 * d * v) + 0.02 * noise(v * 6, e * 2, yaw * 9); return [at[0] + x * c + f * s, at[1] + up, at[2] - x * s + f * c]; }, 4, 8); M.ink(hex, was); return M;
@@ -872,6 +879,10 @@ export const THINGS = {
     M.ink(0x2f2519, { jit: 0.12 }).tube([[0, 0.29, 0.05], [0.07, 0.42, 0.03], [0.04, 0.6, 0], [-0.05, 0.6, 0], [-0.07, 0.42, -0.03], [0, 0.29, -0.05]], 0.014, { n: 36, seg: 7 });
     M.ink(0xe9e2d0, { jit: 0.03 }); for (let i = 0; i < 8; i++) { const y = 0.13 - i * 0.072; M.box(0.02, 0.045, 0.006, [-0.02 + 0.012 * Math.sin(i * 2.3), y, 0.04], 0.004, [0, 0, 0.3 * Math.sin(i * 1.7)]).box(0.09 + 0.03 * Math.sin(i * 3.1), 0.012, 0.006, [0.02, y - 0.02, 0.04], 0.004); }
   } },
+  /* half a paper tag, torn across, on a loop of string; and both halves tied together (Session 3962) */
+  half_tag: { size: 0.16, up: 0.1, yaw: 0.25, sway: 0.8, draw(M) { paperTag(M, [1]); } },
+  half_tag_nine: { size: 0.16, up: 0.1, yaw: -0.2, sway: 0.8, draw(M) { paperTag(M, [-1]); } },
+  whole_tag: { size: 0.18, up: 0.1, yaw: 0.2, sway: 0.8, draw(M) { paperTag(M, [-1, 1]); } },
   /* a smith's tongs, older than Bram: two long reins crossed at the rivet, the jaws a little open, the grips worn bright */
   brams_tongs: { size: 0.6, up: 0.08, yaw: 0.2, sway: 0.7, draw(M) {
     for (const s of [-1, 1]) {

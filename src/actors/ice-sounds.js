@@ -15,6 +15,16 @@ def('ic_wake', 2.4, 0.4, (v, t, p) => {
   snap(v, t, p, 0.4); snap(v, t + 0.13, p * 1.2, 0.25);
   for (const [f, d] of [[392, 0.4], [466, 0.55], [622, 0.75]]) tone(v, t + d, { f: f * p, to: f * p * 1.012, dur: 1.5, a: 0.35, hump: 1, vol: 0.1 });
 });
+/* it comes up out of its pool (Session 3967): water run together off the stone, drawn up in a rush that climbs with it and falls off it again, and then
+   the frost going up it, crack over crack, to one hard ring as it is whole */
+def('ic_rise', 3.2, 0.5, (v, t, p) => {
+  hiss(v, t, { buf: 'pink', f: 380 * p, to: 900 * p, q: 0.8, dur: 0.75, a: 0.3, hump: 1, vol: 0.32 }); tone(v, t + 0.3, { f: 46 * p, to: 92 * p, dur: 1.3, a: 0.5, hump: 1, vol: 0.2 });
+  hiss(v, t + 0.45, { buf: 'pink', f: 520 * p, to: 2400 * p, q: 0.7, dur: 1.15, a: 0.45, hump: 1, vol: 0.55 }); hiss(v, t + 1.45, { f: 3100 * p, to: 900 * p, q: 0.8, dur: 0.75, a: 0.03, vol: 0.3 });
+  for (let i = 0; i < 9; i++) tone(v, t + 0.5 + i * 0.12 + R() * 0.05, { f: (260 + R() * 420) * p, to: (520 + R() * 700) * p, dur: 0.07, a: 0.01, hump: 1, vol: 0.09 });
+  for (let i = 0; i < 12; i++) { const u = i / 11; snap(v, t + 1.25 + 1.25 * Math.pow(u, 0.8), p * (0.7 + 0.9 * u) * j(), 0.12 + 0.16 * u); }
+  tone(v, t + 1.3, { type: 'sawtooth', f: 150 * p, to: 420 * p, dur: 1.2, a: 0.4, hump: 0.4, vol: 0.2, dest: trem(v, t + 1.3, 1.25, 19 * p, 0.85, filt(v, 'bandpass', 1500 * p, 3)) });
+  spill(v, t + 2.1, 10, 0.6, p, 0.08); ting(v, t + 2.52, 1180 * p, 0.55, 0.16); ting(v, t + 2.54, 1760 * p, 0.4, 0.09);
+});
 /* a joint, or a hoof's weight going down: a short dry creak */
 def('ic_creak', 0.5, 0.15, (v, t, p) => { const am = trem(v, t, 0.42, 24 * p * j(), 0.85, filt(v, 'bandpass', 1250 * p * j(), 4)); tone(v, t, { type: 'sawtooth', f: 175 * p * j(), to: 250 * p, dur: 0.38, a: 0.04, hump: 1, vol: 0.32, dest: am }); hiss(v, t, { f: 3900 * p, q: 5, dur: 0.24, a: 0.05, hump: 1, vol: 0.05 }); });
 def('ic_hoof', 0.3, 0.12, (v, t, p) => { tone(v, t, { f: 170 * p * j(), to: 60, dur: 0.1, a: 0.002, vol: 0.45 }); ting(v, t, 1500 * p * j(), 0.07, 0.12); hiss(v, t, { buf: 'pink', f: 1500 * p, q: 1, dur: 0.05, a: 0.001, vol: 0.2 }); });

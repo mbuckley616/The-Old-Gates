@@ -113,7 +113,7 @@ class Mesh {
     for (let j = 0; j < nv - 1; j++) for (let i = 0; i < iu; i++) {
       if (o.keep && !o.keep(i, j)) continue;
       const i1 = (i + 1) % nu, a = j * nu + i, b = j * nu + i1, c = (j + 1) * nu + i, d = (j + 1) * nu + i1;
-      tri.push(a, b, c, b, d, c);
+      if (o.turn) tri.push(a, b, d, a, d, c); else tri.push(a, b, c, b, d, c);   /* (`turn`: each square is folded on its other diagonal, for a lining whose rows run the other way from the cloth's; Session 3959) */
     }
     const cap = (j) => {
       let x = 0, y = 0, z = 0; for (let i = 0; i < nu; i++) { const q = P[j * nu + i]; x += q[0] / nu; y += q[1] / nu; z += q[2] / nu; }
