@@ -11,7 +11,7 @@ import { cloakFor } from './cloaks.js';
 const _v3640 = new THREE.Vector3();
 import { WARD, spendWard, warmth as warmth3640, ITEMS as ITEMS3640, S as S3640, count as count3688 } from '../game/state.js';   /* what a warm cloak does (Session 3640) */
 const _air = new THREE.Vector3();
-import { MOVES, HANDS, BREATH, HELD, AIR } from '../game/moves.js';
+import { MOVES, HANDS, MAGE, HELD, AIR } from '../game/moves.js';
 import { seen, Hold, Aim, aimPoint } from './sightline.js';   /* what can be seen, and what the view is on (Session 3896) */
 import { Zones } from '../world/collide.js';
 import { waterAt } from '../world/land.js';
@@ -272,11 +272,11 @@ export class Player extends Actor {
   /* the body the middle of the screen is on, or the one that is locked, if it is as near as that */
   pointed(reach) { if (!this.target) aimPoint(_a); const o = this.target || Aim.on; return o && !o.dead && this.dist(o) <= reach + o.radius ? o : null; }
   attack(name, wantYaw, has) {
-    const def = MOVES[name], tires = this.tires(def); if (this.stam < 4 && (tires || (this.basics && def.word && !def.drawn && !def.crit))) { G.emit('nostam'); return false; }
-    /* a cast is paid for as it leaves the staff (game/play.js): with too little in the pool the word does not answer */
+    const def = MOVES[name], tires = this.tires(def); if (this.stam < 4 && tires) { G.emit('nostam'); return false; }
+    /* a held cast is paid for in magicka as it leaves the staff (game/play.js; a dart in stamina, here, as a swing is): with too little in the pool the word does not answer */
     if (def.word) { if (this.mp < this.castCost(def)) { G.emit('nomp'); return false; } }
     else if (def.shot && this.ammo && this.ammo() < 1) { G.emit('noammo'); return false; }
-    if (tires) this.spend(tires * (this.stamMod ? this.stamMod(def) : 1)); else if (this.basics && def.word && !def.drawn && !def.crit) this.spend(this.basics.stam); this.armed = true; this.combatT = G.t; this.block = false;
+    if (tires) this.spend(tires * (this.stamMod ? this.stamMod(def) : 1)); this.armed = true; this.combatT = G.t; this.block = false;
     const a = this.startMove(def); this.mode = 'attack'; a.kept = this.atkHeld > 0;
     const t = this.target || (def.word ? null : this.assist(has ? wantYaw : this.yaw));
     a.aim = t; a.aimYaw = has ? wantYaw : this.yaw;
@@ -292,7 +292,10 @@ export class Player extends Actor {
   sheath(out) { this.armed = out; this.keepOut = out; if (!out) this.block = false; say('equip', this.pos, 0.6); G.emit('sheath', this, out); }
   /* what a move costs in breath: a shot from the Swallowtail Bow, nothing (`easy`: game/treasures.js; Session 3909) */
   tires(def) { return this.easy && def.shot && !def.word ? 0 : def.stam || 0; }
-  castCost(def) { if (this.basics && !def.drawn) return 0; /* stamina for a staff's quick blows, magicka for its held ones (game/schools.js; its test links alone) */ return (def.mp || 0) * (this.mpMod || 1) * (this.casts && this.casts.cost || 1); }
+  /* and in magicka: a held cast of a staff or a wand. Its darts have none (MAGE, game/moves.js) */
+  castCost(def) { return (def.mp || 0) * (this.mpMod || 1) * (this.casts && this.casts.cost || 1); }
+  /* magicka back a second, once none has been spent for a moment: Fluent, the hand, Will (the level's page shows it: `foresee`, game/state.js) */
+  mpBack() { return (this.mpRegen || 1.2) * (this.hand.mage ? MAGE.back : 1) * (this.mpAttr || 1); }
   // whether a move could begin now: what attack() refuses, asked without the refusal's cue
   canBegin(def) { return !(this.stam < 4 && this.tires(def)) && !(def.word ? this.mp < this.castCost(def) : def.shot && this.ammo && this.ammo() < 1); }
   /* whether the pace the body has would take it, this step, to where the ground lies more than BRINK.drop under the
@@ -364,7 +367,7 @@ export class Player extends Actor {
        away by hand; drawn by a blow or a guard it goes back of itself when the fight is over, as before. What the off
        hand holds is never put away by it */
     if (ctl && I.pressed('sheath') && this.weapon && this.mode === 'move' && this.grounded && !I.down('block')) this.sheath(!this.armed);
-    this.atkHeld = ctl && (I.down('attack') || I.down('heavy')) ? this.atkHeld + dt : 0;
+    this.atkHeld = ctl && (I.down('attack') || I.down('heavy')) ? this.atkHeld + dt : 0; if (!(this.atkHeld > 0)) this.winded = false;
     if (G.t - this.stamT > 0.75) this.stam = Math.min(this.stamMax, this.stam + (this.block ? 11 : 34) * this.regenK * (this.boosts && this.boosts.stam ? this.boosts.stam.k : 1) * dt);
     // the glide: in the air with jump held, once the leap has turned over. It ends on the ground, on letting go, or
     // when the magicka is gone, and it will not begin again on a pool that has just run dry.
@@ -382,12 +385,11 @@ export class Player extends Actor {
       else { const g = Math.min(m.left, m.rate * dt, this.hpMax - this.hp); this.hp += g; m.left -= m.rate * dt; m.at = this.hp; if (m.left <= 1e-6 || this.hp >= this.hpMax) this.mend = null; }
     }
     if (this.grounded) this.glideAim = 0;
-    /* magicka is a mage's breath (three-ways-to-fight.md, his A): with a staff or a wand in the hand, a second after the
-       last of it was spent and with both feet down, it comes back at a fighting pace, and at a third of that behind a
-       raised ward, as breath does behind a guard (behind a shield it is the breath that slows). In any other hand, in
-       the air, or sooner, it trickles as it always did (BREATH) */
-    if (this.gliding || this.swift > 0 || (this.act && this.act.def.word && !this.act.fired)) this.mpT = G.t;
-    if (!this.gliding && this.charge < 0 && !(this.swift > 0)) this.mp = Math.min(this.mpMax, this.mp + (h.fuel === 'mp' && this.grounded && G.t - this.mpT > BREATH.wait ? (this.basics ? this.basics.rate : BREATH.rate) * (this.block && this.ward ? 1 / 3 : 1) : this.mpRegen || 1.2) * (this.mpAttr || 1) /* Will (game/attrs.js) */ * (this.well || 1) /* by the Standing Stones' middle stone (world/circle.js; Session 3483) */ * (this.boosts && this.boosts.mp ? this.boosts.mp.k : 1) * dt);
+    /* with a staff or a wand in the hand, a second after the last of it was spent and with both feet down, magicka comes back
+       faster than with anything else (MAGE, game/moves.js). In any other hand, in the air, or sooner, it trickles. A dart
+       spends none, so it holds nothing up; a guard slows the breath that pays for it, a ward's too, and not this */
+    if (this.gliding || this.swift > 0 || (this.act && this.act.def.mp && !this.act.fired)) this.mpT = G.t;
+    if (!this.gliding && this.charge < 0 && !(this.swift > 0)) this.mp = Math.min(this.mpMax, this.mp + this.mpBack() / (h.mage && !(this.grounded && G.t - this.mpT > MAGE.wait) ? MAGE.back : 1) * (this.well || 1) /* by the Standing Stones' middle stone (world/circle.js; Session 3483) */ * (this.boosts && this.boosts.mp ? this.boosts.mp.k : 1) * dt);
     this.iframe = false;
     if (this.grounded && !this.steep) this.coyote = 0.1; else this.coyote -= dt; /* no footing on a face too steep to walk: actors/actor.js */
     if (this.armed && !this.keepOut && !this.inCombat() && !tgt && this.mode === 'move') this.armed = false;
@@ -407,8 +409,7 @@ export class Player extends Actor {
     if (!(ctl && I.down('sprint'))) this.swiftOut = false;
     if (this.mode !== 'move') this.swift = Math.max(0, this.swift - dt / SWIFT.fall);
     if (this.mode === 'move') {
-      /* a ward is paid in magicka, and with none the word does not answer: there is no guard */
-      this.block = ctl && I.down('block') && this.grounded && !(this.ward && !this.basics && this.mp < 1) && !(this.guardOff > G.t);   /* `guardOff`: until when it is held aside by another's hand (actors/faolchu.js; Session 3681) */
+      this.block = ctl && I.down('block') && this.grounded && !(this.guardOff > G.t);   /* `guardOff`: until when it is held aside by another's hand (actors/faolchu.js; Session 3681) */
       if (ctl && I.pressed('block')) { this.parryT = G.t; this.armed = true; this.combatT = G.t; }
       sprint = ctl && I.down('sprint') && has && !this.block && this.grounded && (this.stam > 1 || !(afloat || this.inCombat()));
       if (sprint) this.sneak = false;
@@ -483,8 +484,10 @@ export class Player extends Actor {
           const st = this.magic ? this.pointed(2.6) : this.assist(has ? wantYaw : this.yaw, 2.6);
           /* the answer: once at a foe whose footing is broken, and once at one whose blow has just been turned (actor.js, OPEN) */
           if (st && (st.mode === 'stagger' || G.t < st.openT) && !st.riposted) { st.riposted = this.attack(h.answer, this.yawTo(st), true); if (st.riposted) { const a = this.act; if (!a.def.word) a.aim = st; st.openT = -9; /* at a foe that stands no higher than your chest, a wolf, the answer is made low (`low`, moves.js): all but the axe's passed over its back */ if (a.def.low && st.height < LOW) a.keys = a.def.low; /* marked for the eye and the ear: the foe stays open to the eye until it lands */ a.answer = true; st.reelT = Math.max(st.reelT, G.t + (a.def.hit ? a.def.hit[1] : a.def.loose || 0.3) + 0.12); say('riposte', this.pos); } }
-          else this.attack(sprint && Math.hypot(this.vel.x, this.vel.z) > 6 ? h.moving : h.quick, wantYaw, has);
+          else if (!this.attack(sprint && Math.hypot(this.vel.x, this.vel.z) > 6 ? h.moving : h.quick, wantYaw, has) && h.mage) this.winded = true;
         }
+        /* no stamina for a dart, and the button still down: the held cast asks none, and begins (Session 3927) */
+        else if (this.winded && this.grounded && this.atkHeld > 0.15 && this.canBegin(MOVES[h.held])) { this.winded = false; this.attack(h.held, wantYaw, has); }
         else if (I.pressed('flask') && this.grounded) this.drink();
         else if (I.pressed('spell') && this.grounded) this.cast();
       }
@@ -507,7 +510,7 @@ export class Player extends Actor {
          and the dart set back to its start on every frame the button was down, the bar shaken each time) */
       /* `kept`: the button that threw this blow has not been let go since. `told`: it has been down too long for a tap.
          `can`: there is the breath and the footing for the held blow */
-      const at = d.hit ? d.hit[0] : d.loose, told = this.atkHeld > (d.told || d.heavyAt + 0.03), can = this.stam > 8 && this.grounded; if (!(this.atkHeld > 0)) a.kept = false;
+      const at = d.hit ? d.hit[0] : d.loose, told = this.atkHeld > (d.told || d.heavyAt + 0.03), can = (this.stam > 8 || MOVES[h.held].mp > 0) && this.grounded; if (!(this.atkHeld > 0)) a.kept = false;
       const turn = d.heavyAt && a.t >= d.heavyAt && a.t < at && told && can;
       if (turn && !a.short && !this.canBegin(MOVES[h.held])) { a.short = true; G.emit(MOVES[h.held].word ? 'nomp' : 'nostam'); }
       if (turn && !a.short) { this.stam += d.stam; this.attack(h.held, wantYaw, has); this.act.t = 0.1; }

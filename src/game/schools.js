@@ -45,9 +45,6 @@ export const ORDER = ['tine', 'uisce', 'cloch', 'gaoth', 'scath', 'solas'];
 export const HUE = { tine: [3.0, 1.05, 0.22], uisce: [0.55, 1.5, 2.5], cloch: [1.5, 1.05, 0.6], gaoth: [1.5, 1.7, 1.75], scath: [0.75, 0.25, 1.5], solas: [2.7, 2.3, 1.3] };
 
 /* ---- the numbers, all of them first guesses */
-/* stamina for a staff's quick blows and its ward; a dart's harm beside today's (0.55 of a light blow, from 0.8); and how
-   fast magicka comes back with a staff or a wand in the hand, a second (it is 20 in the ordinary game) */
-export const BASICS = { stam: 9, dart: 0.55 / 0.8, rate: 5 };
 /* the magicka a lit weapon spends on a blow, on a strong one, and on a quick dart */
 export const HIT = 6, STRONG = 10, DART = 3;
 export const TINE = { reach: { dagger: 5.5, great: 7.5, any: 6.5 }, strong: 1.15, line: 1.35, near: 2.1, width: 0.42, part: 0.55, burn: 3, tick: 2, burst: 2.2, patch: 2.2, patchT: 5, leap: 7,
@@ -80,7 +77,7 @@ const waterTop = (z, x, zz) => (z.open ? waterAt(x, zz) : -1e9);
 const topAt = (z, x, zz, y) => { let g = waterTop(z, x, zz); for (let k = 0; k < 5; k++) g = Math.max(g, z.groundAt(x, zz, y - k * 0.6)); return g; };
 
 export const Schools = {
-  basics: BASICS, sel: 'tine', lit: null, free: false, own: true, aim: null, jets: [], gusts: [], fans: [], of, heavyKind, queue: [], patches: [], wave: null, whirl: null, dark: false, dome: null, pane: null, pw: null, stepAt: -9, was: false,
+  sel: 'tine', lit: null, free: false, own: true, aim: null, jets: [], gusts: [], fans: [], of, heavyKind, queue: [], patches: [], wave: null, whirl: null, dark: false, dome: null, pane: null, pw: null, stepAt: -9, was: false,
   mix: Mixed, earned: false, who: null,
   init(scene, ui) { G.schoolsOf = this; Stone.init(this); Looks.init(scene); Field.init(this, ui); Mixed.init(this, ui);
     /* a perfect parry with light on the weapon blinds those who stand near. It asks no magicka: the risk is its price (his "does this parry ability cost magic? Should it?") */

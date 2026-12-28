@@ -8,7 +8,7 @@
 // table    of a blow that does 100 to a thing with no hide, what each enemy takes, by the kind of blow; then for the iron step of five weapons in one
 //          hand (tools/weakness-page.js, WHO) the blows it takes and the seconds, the waits for stamina or magicka counted. The enemy stands still:
 //          it is the floor of a fight and not a fight, and it is the same floor for all.
-// pace     each weapon by itself at a thing that stands for a minute
+// pace     each weapon by itself at a thing that stands for half a minute (--ways=sword,staff these alone); a staff and a wand also with both their blows together
 // magicka  how fast it comes back, and what a minute of it buys, by what is in the hand
 // armour   what heavy armour is to one who casts, in fights with one who rolls seven blows in ten
 //
@@ -29,10 +29,10 @@ const call = (g, [fn, ...a]) => g.evaluate(([f, b]) => W[f](...b), [fn, a]);
 const many = async (jobs) => { const out = []; let i = 0; await Promise.all(pages.map(async (g) => { while (i < jobs.length) { const n = i++, t = Date.now(); out[n] = await call(g, jobs[n]); if (process.argv.includes('--time')) console.error('  ' + pages.indexOf(g) + ' ' + jobs[n].join(' ') + ' ' + (Date.now() - t) + ' ms'); } })); return out; };
 try {
   const more = await Promise.all(Array.from({ length: Number(arg('pages', 3)) - 1 }, () => open({ width: 320, height: 200 }))); pages.push(...more.map((q) => q.page)); const T0 = Date.now(); await Promise.all(pages.map(load)); if (process.argv.includes('--time')) console.error('  loaded ' + (Date.now() - T0) + ' ms'); const T = {};
-  const WAYS = ['sword', 'mace', 'bow', 'staff', 'wand'], paces = async (list) => { const J = list.flatMap((w) => [false, true].flatMap((h) => [false, true].map((r) => ['pace', w, h, r]))); (await many(J)).forEach((q) => (T[q.way] || (T[q.way] = [])).push(q)); };
+  const WAYS = ['sword', 'mace', 'bow', 'staff', 'wand'], paces = async (list) => { const J = list.flatMap((w) => (/staff|wand/.test(w) ? [false, true, 'both'] : [false, true]).flatMap((h) => [false, true].map((r) => ['pace', w, h, r]))); (await many(J)).forEach((q) => (T[q.way] || (T[q.way] = [])).push(q)); };
   /* when the blows of `q` have taken `hp` from what takes `k` of each: [how many, seconds]. Past the end of what was measured it goes on at the measure's own rate */
   const kill = (q, hp, k) => { let sum = 0; for (let i = 0; i < q.log.length; i++) { sum += Math.max(1, Math.round(q.log[i][1] * q.power * k)); if (sum >= hp) return [i + 1, q.log[i][0]]; } const m = hp / sum; return [Math.ceil(q.log.length * m), q.secs * m]; };
-  if (parts.includes('table') || parts.includes('pace')) await paces(parts.includes('pace') ? [...WAYS, 'axe', 'dagger', 'great'] : WAYS);
+  if (parts.includes('table') || parts.includes('pace')) await paces(arg('ways', '') ? arg('ways', '').split(',') : parts.includes('pace') ? [...WAYS, 'axe', 'dagger', 'great'] : WAYS);
   if (parts.includes('table')) {
     const sh = await many(pages.map((g, i) => ['table', only ? only.split(',') : null, i, pages.length])), rows = sh.flatMap((q) => q.rows).sort((a, b) => a.i - b.i), err = sh.flatMap((q) => q.err), B = ['edge', 'point', 'weight', 'arrow', 'magic', 'spell', 'ember'], KIND = { sword: 'edge', mace: 'weight', bow: 'arrow', staff: 'magic', wand: 'magic' };
     console.log('What each enemy takes, of 100\n' + name('') + cell('health') + B.map((b) => cell(b)).join('') + '  | quick blows, and the seconds of the quicker of its two ways\n' + name('') + cell('') + B.map(() => cell('')).join('') + '  |' + WAYS.map((w) => cell(w, 12)).join(''));
@@ -43,8 +43,8 @@ try {
     for (const e of err) console.log('  not measured: ' + e);
   }
   if (parts.includes('pace')) {
-    console.log('\nEach weapon at one who stands: damage a second over half a minute, in the first five seconds, the share of the time spent waiting for its bar\n' + name('', 26) + cell('half min', 10) + cell('first 5 s', 10) + cell('waiting', 9) + cell('blows', 7) + cell('spent', 7));
-    for (const w in T) for (const q of T[w]) console.log(name(w + (q.held ? ', held' : ', quick') + (q.rest ? ', rests' : ''), 26) + cell(q.per.toFixed(1), 10) + cell(q.first.toFixed(1), 10) + cell(Math.round(q.dry * 100) + '%', 9) + cell(q.n, 7) + cell(Math.round(q.spent), 7));
+    console.log('\nEach weapon at one who stands: damage a second over half a minute, in the first five seconds, the share of the time spent waiting for its bar\n' + name('', 30) + cell('half min', 10) + cell('first 5 s', 10) + cell('waiting', 9) + cell('blows', 7) + cell('spent', 7));
+    for (const w in T) for (const q of T[w]) console.log(name(w + (q.held === 'both' ? ', held and quick' : q.held ? ', held' : ', quick') + (q.rest ? ', rests' : ''), 30) + cell(q.per.toFixed(1), 10) + cell(q.first.toFixed(1), 10) + cell(Math.round(q.dry * 100) + '%', 9) + cell(q.n, 7) + cell(Math.round(q.spent), 7));
   }
   if (parts.includes('magicka')) {
     console.log('\nMagicka, by what is in the hand');
