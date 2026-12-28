@@ -673,9 +673,9 @@ export class Player extends Actor {
     this.flasks--; this.flaskHeal = (this.drinkBase || this.hpMax) * 0.5; this.startMove(MOVES.drink); this.mode = 'attack'; say('potion', this.pos); G.fx?.heal(this); G.emit('drank', this);
   }
   cast() {
-    const sp = this.spell; if (!sp) return;
+    const sp = this.spell; if (!sp || (sp.ready && !sp.ready())) return;   /* (a gate's cast has a wait of its own: game/gatecast.js; Session 3912) */
     if (this.mp < sp.cost) { say('deny'); G.emit('note', 'Not enough magicka.'); return; }
-    this.mp -= sp.cost; this.mpT = G.t; this.armed = true; this.combatT = G.t; const a = this.startMove(MOVES.cast); this.mode = 'attack'; a.aim = this.target || this.assist(G.cam.yaw, 24); a.aimYaw = G.cam.yaw; say('spell_cast', this.pos);
+    this.mp -= sp.cost; this.mpT = G.t; this.armed = true; this.combatT = G.t; const a = this.startMove(sp.move || MOVES.cast); this.mode = 'attack'; a.aim = this.target || this.assist(G.cam.yaw, 24); a.aimYaw = G.cam.yaw; if (!sp.move) say('spell_cast', this.pos);
   }
 }
 
