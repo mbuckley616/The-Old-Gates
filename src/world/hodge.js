@@ -40,7 +40,9 @@ sitterQuest(Q, { name: 'The Post Is Late', stages: {
   20: { get obj() { return woke() ? BACK : 'Touch the old stone in the ring fort'; }, mark: 'hodge_stone', log: 'She stood against the stone and let me take the rein as if it had been her idea. There are letters in the bag for Ashenmoor.' },
   100: { log: 'I put my hand on the stone to get my breath, and it was warm, and then I was at the far bank. Hodge tried it after me. He says it is cold. There is another out at sea, on top of a drowned church, and a woman who has sat with it for thirty years.' },
 } });
-MARKS.hodge_fort = { x: -888, z: -320 }; MARKS.hodge_stone = { x: STONE.x, z: STONE.z };
+MARKS.hodge_fort = { x: -888, z: -320 }; MARKS.hodge_stone = { x: STONE.x, z: STONE.z,
+  /* gone back to him, it is on him wherever he is (game/questmarks.js; Session 3977) */
+  get who() { return stage(Q) === 10 && had() || stage(Q) === 20 && woke() ? 'hodge' : null; }, get on() { return this.who ? 'person' : 'thing'; }, get words() { return this.who ? 'Hodge' : 'The old stone'; } };
 
 /* ---- how it goes. `had`: you have the rein. `woke`: the stone has given you what it has; or, the rein had, there was nothing it had to give */
 const begun = () => stage(Q) > 0, done = () => stage(Q) >= 100, had = () => !!flag('dorcas'), knew = () => !!sat('hodge:knew'), woke = () => !!sat('hodge:woke') || (had() && knew());

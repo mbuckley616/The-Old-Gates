@@ -20,7 +20,7 @@ import { Zones } from '../world/collide.js';
 import { clamp, smooth } from '../core/util.js';
 
 const FAR = 14, NEAR = 14, CLOSE = 5.5, MOST = 6, SIGNS = 6, LOOKS = 0.09 /* faced: within this of the screen's middle across, of its width */, FAINT = 0.55;
-const OVER = { person: 2.32, door: 2.95, thing: 1.45, way: 3.2, area: 2.6 };
+const OVER = { person: 2.32, door: 3.05, thing: 1.45, way: 3.2, area: 2.6 };
 /* drawn twice, dark under gold, so that it is read on snow and on the night alike */
 const CUT = {
   person: '<circle cx="0" cy="-2.6" r="2.3"/><path d="M-4.4 5.2Q0 -1.2 4.4 5.2"/>', door: '<path d="M-3.7 5V-1.2A3.7 3.7 0 0 1 3.7 -1.2V5"/>', thing: '<path d="M0 -5.4L1.3 -1.3 5.2 0 1.3 1.3 0 5.4 -1.3 1.3 -5.2 0 -1.3 -1.3Z"/>',
@@ -28,7 +28,7 @@ const CUT = {
 };
 const FRAME = '<path d="M0 -17L10.5 0 0 17 -10.5 0Z"/>', two = (d) => `<g class="u">${d}</g><g class="o">${d}</g>`;
 const glyph = (on) => `<svg viewBox="-14 -20 28 48"><path class="f" d="M0 -17L10.5 0 0 17 -10.5 0Z"/>${two(FRAME + '<path d="M0 19.5V26"/>')}${two(CUT[on] || CUT.thing)}</svg>`;
-const ARCH = `<svg viewBox="-9 -11 18 20">${two('<path d="M-5.6 7V-1.4A5.6 5.6 0 0 1 5.6 -1.4V7"/><path d="M-2.2 7V-0.4A2.2 2.2 0 0 1 2.2 -0.4V7"/>')}</svg>`;
+const ARCH = `<svg viewBox="-9 -11 18 20"><path class="f" d="M-5.6 7V-1.4A5.6 5.6 0 0 1 5.6 -1.4V7Z"/>${two('<path d="M-5.6 7V-1.4A5.6 5.6 0 0 1 5.6 -1.4V7"/><path d="M-2.2 7V-0.4A2.2 2.2 0 0 1 2.2 -0.4V7"/>')}</svg>`;
 
 const _v = new THREE.Vector3(), _e = new THREE.Vector3(), el = (cls, inside) => { const e = document.createElement('div'); e.className = cls; e.innerHTML = inside; return e; };
 const set = (e, k, v) => { if (e['_' + k] !== v) { e['_' + k] = v; e.style[k] = v; } }, txt = (e, v) => { if (e._t !== v) { e._t = v; e.textContent = v; } };
@@ -45,6 +45,13 @@ function behind(x, y, z, c = G.camera.position) {
   if (!Z.open) return true; for (let i = 1; i < 24; i++) { const k = i / 24, X = c.x + (x - c.x) * k, W = c.z + (z - c.z) * k; if (heightAt(X, W) > c.y + (y - c.y) * k) return true; } return false;
 }
 
+/* a room's door is kept as the place one stands at before it: the leaf itself is behind that, as far as the first solid thing, and what hangs over it hangs there */
+const leaves = new Map();
+function leafOf(room, x, y, z) {
+  let l = leaves.get(room); if (l && l.x0 === x && l.z0 === z) return l; const d = G.rooms && G.rooms[room] && G.rooms[room].door, Z = Zones[G.zone]; l = { x0: x, z0: z, x, z };
+  if (d && d.yaw !== undefined && y !== undefined && Z && Math.hypot(d.x - x, d.z - z) < 1) { const s = Math.sin(d.yaw), c = Math.cos(d.yaw), k = Math.max(0, Math.min(3, Z.ray(x, y + 1.3, z, s, 0, c, 3.4, 0.15)) - 0.3); l.x = x + s * k; l.z = z + c * k; } leaves.set(room, l); return l;
+}
+
 /* ---- the doors one can go in at */
 const HOUSE = { forge: 'The forge', inn: 'The inn', edna: 'Edna’s house', oratory: 'The oratory' }, WONT = /^(Locked|Hold|Lift|$)/;
 const named = (l) => l.replace(/^Go in(?: at the window)?: /, '').replace(/^Climb (?:in|down): /, '').replace(/^Enter /, '').replace(/^the /, 'The ');
@@ -52,7 +59,7 @@ function doorsNear(p, out) {
   out.length = 0; if (!G.at) return out;
   for (const s of G.at.spots) {
     if (s.zone !== G.zone || !(s.door || s.act === 'enter' || s.act === 'leave')) continue; const d = Math.hypot(s.x - p.x, s.z - p.z); if (d > NEAR + 2 || (s.y !== undefined && Math.abs(s.y - p.y) > 4.5) || (s.when && !s.when()) || WONT.test(s.label || '')) continue;
-    out.push({ id: s.id, x: s.x, y: s.y, z: s.z, words: named(s.label) });
+    const l = s.id.endsWith(':in') ? leafOf(s.id.slice(0, -3), s.x, s.y, s.z) : s; out.push({ id: s.id, x: l.x, y: s.y, z: l.z, words: named(s.label) });
   }
   if (G.zone === 'vale' && !G.burned && G.builtOf && G.builtOf.vale) for (const o of G.builtOf.vale.doors) { if (o.barred || Math.hypot(o.x - p.x, o.z - p.z) > NEAR + 2 || (o.y != null && Math.abs(o.y - p.y) > 2)) continue; out.push({ id: 'swing:' + o.id, x: o.x, y: o.y ?? undefined, z: o.z, words: HOUSE[o.id] || '', leaf: o }); }
   return out;
@@ -102,10 +109,10 @@ export const WorldMarks = {
       if (n >= MOST) break; let x = m.x, z = m.z, y = m.y; const dx = p.pos.x - x, dz = p.pos.z - z, far = Math.hypot(dx, dz); let d = far, a = 1;
       if (m.on === 'area') { d = far - m.r; if (Math.abs(d) < rd) { rd = Math.abs(d); ring = m; } if (d < 3) continue; x += dx / far * m.r; z += dz / far * m.r; y = undefined; a = smooth(4, 14, d); }
       else if (at.some((q) => Math.hypot(q.x - x, q.z - z) < 1.5)) continue; else at.push({ x, z });
-      if (m.body) { x = m.body.pos.x; z = m.body.pos.z; y = m.body.pos.y; } const foot = y ?? footOf({ ...m, x, z }), up = OVER[m.on] * (m.on === 'person' && m.body ? m.body.scale || 1 : 1) + (d > 200 ? 6 : 0); if (m.on !== 'person' && m.on !== 'area') a = smooth(1.6, 3.2, Math.hypot(d, foot - p.pos.y));
+      if (m.on === 'door' && m.room) { const l = leafOf(m.room, x, y, z); x = l.x; z = l.z; } if (m.body) { x = m.body.pos.x; z = m.body.pos.z; y = m.body.pos.y; } const foot = y ?? footOf({ ...m, x, z }), up = OVER[m.on] * (m.on === 'person' && m.body ? m.body.scale || 1 : 1) + (d > 200 ? 6 : 0); if (m.on !== 'person' && m.on !== 'area') a = smooth(1.6, 3.2, Math.hypot(d, foot - p.pos.y));
       _v.set(x, foot + up, z).project(cam); const r = this.rows[n++], sx = _v.x * 0.5 + 0.5, sy = 0.5 - _v.y * 0.5, seen = _v.z < 1 && sx > 0.015 && sx < 0.985 && sy > 0.02 && sy < 0.97; if (!seen) a = 0;
       if (sy < 0.09 && Math.abs(sx - 0.5) < 0.16) a *= 0.25;   /* (under the compass, which says the same) */
-      if (a && this.hid(m.key, x, foot + up, z)) a *= FAINT; r.a = r.id === m.key ? r.a + (a - r.a) * Math.min(1, dt * 7) : a; r.id = m.key; set(r.e, 'opacity', (r.a * (m.main ? 1 : 0.8)).toFixed(2)); if (!a && r.a < 0.02) continue;
+      if (a && this.hid(m.key, x, foot + (m.on === 'person' ? 1.6 : up) /* (their face, and not the roof they stand under) */, z)) a *= FAINT; r.a = r.id === m.key ? r.a + (a - r.a) * Math.min(1, dt * 7) : a; r.id = m.key; set(r.e, 'opacity', (r.a * (m.main ? 1 : 0.8)).toFixed(2)); if (!a && r.a < 0.02) continue;
       if (r.on !== m.on) { r.on = m.on; r.g.innerHTML = glyph(m.on); } if (r.main !== m.main) { r.main = m.main; r.e.classList.toggle('main', m.main); }
       const size = (m.main ? 1 : 0.72) * (1 - 0.22 * smooth(8, 90, d)), look = Math.abs(sx - 0.5) < LOOKS && Math.abs(sy - 0.5) < 0.4; set(r.e, 'transform', `translate(${(sx * W).toFixed(1)}px,${(sy * H).toFixed(1)}px) scale(${size.toFixed(3)})`);
       txt(r.d, d > FAR ? Math.round(d > 100 ? Math.round(d / 10) * 10 : d) + ' m' : ''); txt(r.w, m.words); if (r.look !== look) { r.look = look; r.e.classList.toggle('look', look); }
@@ -117,8 +124,8 @@ export const WorldMarks = {
     n = 0;
     for (const o of this.doors) {
       if (n >= SIGNS) break; const d = Math.hypot(o.x - p.pos.x, o.z - p.pos.z); let a = smooth(NEAR, NEAR - 3, d); if (!a || (o.leaf && o.leaf.open > 0.4) || at.some((q) => Math.hypot(q.x - o.x, q.z - o.z) < 2.5)) continue;
-      if (o.foot === undefined) o.foot = o.y ?? footOf({ x: o.x, z: o.z, zone: G.zone, on: 'door' }); const y = o.foot + 2.55; _v.set(o.x, y, o.z).project(cam); const sx = _v.x * 0.5 + 0.5, sy = 0.5 - _v.y * 0.5; if (_v.z > 1 || sx < 0.01 || sx > 0.99 || sy < 0.01 || sy > 0.98) continue;
-      if (this.hid('d:' + o.id, o.x, y, o.z, _e.set(p.pos.x, p.pos.y + 1.6 * p.scale, p.pos.z)) /* (seen by you is enough: a pillar before the view alone hides no door) */) a = 0; const s = this.signs[n++]; s.a = s.id === o.id ? s.a + (a - s.a) * Math.min(1, dt * 7) : 0; s.id = o.id; set(s.e, 'opacity', (s.a * 0.85).toFixed(2)); set(s.e, 'transform', `translate(${(sx * W).toFixed(1)}px,${(sy * H).toFixed(1)}px)`);
+      if (o.foot === undefined) o.foot = o.y ?? footOf({ x: o.x, z: o.z, zone: G.zone, on: 'door' }); const y = o.foot + 2.8; _v.set(o.x, y, o.z).project(cam); const sx = _v.x * 0.5 + 0.5, sy = 0.5 - _v.y * 0.5; if (_v.z > 1 || sx < 0.01 || sx > 0.99 || sy < 0.01 || sy > 0.98) continue;
+      if (this.hid('d:' + o.id, o.x, y, o.z, _e.set(p.pos.x, p.pos.y + 1.6 * p.scale, p.pos.z)) /* (seen by you is enough: a pillar before the view alone hides no door) */) a = 0; const s = this.signs[n++]; s.a = s.id === o.id ? s.a + (a - s.a) * Math.min(1, dt * 7) : 0; s.id = o.id; set(s.e, 'opacity', (s.a * 0.92).toFixed(2)); set(s.e, 'transform', `translate(${(sx * W).toFixed(1)}px,${(sy * H).toFixed(1)}px)`);
       txt(s.w, o.words); const c = d < CLOSE; if (s.c !== c) { s.c = c; s.e.classList.toggle('close', c); }
     }
     for (; n < SIGNS; n++) { const s = this.signs[n]; s.a = 0; s.id = ''; set(s.e, 'opacity', '0'); }
