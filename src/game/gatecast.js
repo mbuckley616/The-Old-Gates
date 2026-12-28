@@ -85,7 +85,7 @@ export const GateCast = {
   left: (id) => Math.max(0, (waits[id] || 0) - G.t),
   /* asked by the player's cast (actors/player.js): true if one is to begin. With this one out, F lets it go */
   ready(id) {
-    if (G.Sealing && G.zone === 'gate' && G.Sealing.here() && G.Sealing.offers().some((o) => o[1] === 'spell')) return false;   /* at a seal this key is the hand laid on it (game/sealmoment.js) */
+    if (G.Sealing && G.Sealing.kits[G.zone] && G.Sealing.here() && G.Sealing.offers().some((o) => o[1] === 'spell')) return false;   /* at a seal this key is the hand laid on it (game/sealmoment.js) */
     if (live && live.id === id) { if (live.t > 0.5) this.end(); return false; }
     const s = this.left(id); if (s > 0) { say('deny'); G.emit('note', CASTS[id].name + ': ' + Math.ceil(s) + (s > 1 ? ' seconds' : ' second')); return false; }
     return true;
