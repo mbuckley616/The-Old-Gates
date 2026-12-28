@@ -140,7 +140,7 @@ export const Crossing = {
   /* a night's rest on a coast with a harbour, and she has been brought round to its quay, wherever she was left ("she waits at the last quay": docs/regions/the-sea.md, 3). So nobody who came in
      without her has to swim back for her, and nobody who sees her from where they stand finds her moved (Session 3858) */
   fetch() {
-    if (!flag('ship') || !flag('sea')) return; const id = Object.keys(HARBOURS).find((k) => HARBOURS[k].region === G.region), q = HARBOURS[id], w = this.on ? this.at() : S.w.sea ? S.w.sea.slice(2, 4) : null;
+    if (!flag('ship') || !flag('sea') || S.w.restAt === 'ship' /* (a bed aboard her: she is with you) */ || this.on && G.player.deck === this.sail.ship.deck) return; const id = Object.keys(HARBOURS).find((k) => HARBOURS[k].region === G.region), q = HARBOURS[id], w = this.on ? this.at() : S.w.sea ? S.w.sea.slice(2, 4) : null;
     if (!q || !w || Math.hypot(w[0] - q.at[0], w[1] - q.at[1]) < 700) return; S.w.sea = [0, 0, ...q.at]; if (this.on && GATES[G.zone]) this.put(...q.at); else if (this.on) { this.world = null; } G.emit('note', 'Your ship has been brought round to ' + q.say + '.');
   },
   /* the coast she is making for, made ready: true once it is. Far off, a short piece a frame and a rest after a long one; at the mist, all there is */
