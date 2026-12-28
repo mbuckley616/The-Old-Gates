@@ -7,6 +7,7 @@ import { courseAt } from '../world/seaice-live.js'; import { THINGS } from '../w
 import { SHIP } from '../world/ship.js';
 import { findDay } from '../render/weather.js';
 import { TOWN_START, townRows } from './townjumps.js';
+import { PERCH_START, perchRows } from './perchjumps.js';
 
 /* The sea in grey (Session 3789; game/crossing.js, world/sea.js): these alone set the world's flag `sea` */
 /* where each link has her: in the world, `v` metres a second under `set` of her sails */
@@ -17,6 +18,7 @@ Object.assign(START, {
   /* the lighthouse (Session 3814): coming to it under sail, and lying off its quay (`on`: where she is from the middle of the numbers, which are the tower's) */
   light: { zone: 'sea', x: 985, z: -4740, yaw: 0.44, v: 14, set: 2 }, foot: { zone: 'sea', x: 620, z: -5250, on: [32.9, 32.9], yaw: Math.PI * 0.75, v: 0, set: 0 }, lamp: { zone: 'sea', x: 620, z: -5250, on: [32.9, 32.9], yaw: Math.PI * 0.75, v: 0, set: 0 }, night: { zone: 'sea', x: 1185, z: -4540, yaw: 0.95, v: 14, set: 2 },
   ...TOWN_START /* the drowned town (Session 3818; game/townjumps.js) */,
+  ...PERCH_START /* the ship on the rock (Session 3838; game/perchjumps.js) */,
   /* the fog that stays (Session 3817): coming to it under sail, and lying alongside the first of its ships (the middle of the numbers is the raft's) */
   fog: { zone: 'sea', x: -1050, z: -4750, on: [32.4, 460], yaw: 0, v: 14, set: 2 }, alongside: { zone: 'sea', x: -1050, z: -4750, on: [31.7, 16.5], yaw: 0, v: 0, set: 0 }, newest: { zone: 'sea', x: -1050, z: -4750, on: [31.7, 16.5], yaw: 0, v: 0, set: 0 },
   /* the blue ice (Session 3819), which moves: her place is from its middle wherever the hour has it (`by`) */
@@ -38,6 +40,7 @@ const seaJumps = ({ seasoned }) => {
     'sea-light-top': row('lamp', ['redmouth', 'portclare', 'aurenne'], { name: 'The dark lighthouse: the lamp', hour: 18.7, ashore: true, pitch: 0.05, at: [0, 3.1, 0], y: 36.5, what: 'You are at the top as it gets dark, before the lamp. Light it, and watch the sea for half a minute. The plank on the open side of the gallery is the quick way down: the water is deep under it', say: 'Light the lamp.' }),
     'sea-light-night': row('night', ['redmouth', 'portclare', 'aurenne'], { name: 'The crossing by night, with the lighthouse lit', hour: 22.3, lit: true, what: 'Your ship under full sail at night in the middle of the sea, and the lighthouse burning ahead: its beam goes round over the waves. It can be seen from every way across', say: 'Steer by the light.' }),
     ...townRows(row),
+    ...perchRows(row),
     'sea-fog': row('fog', ['redmouth', 'portclare', 'aurenne'], { name: 'The fog that stays: coming to it', hour: 11, plain: true, what: 'A bank of fog that never lifts stands on a clear sea, fifteen seconds ahead of you under full sail. Hold her straight, and take in all sail once it has closed round you. Old ships lie in there on your left, tied together. Bring yours beside the first, let go of the wheel and jump across', say: 'Straight in. Take in sail when the fog closes round you.' }),
     'sea-fog-first': row('alongside', ['redmouth', 'portclare', 'aurenne'], { name: 'The fog that stays: the first ship', hour: 15, plain: true, ashore: true, pitch: -0.06, at: [21.8, 14, Math.PI / 2 + 0.34], y: 1.92, what: 'You stand on the first of eleven ships moored side by side in the fog, with your own beside it and nobody aboard any of them. Go from deck to deck to the last one, and come back. You have no powers here. Lanterns can be lit on the way: a lit one is seen from further off than the ship it hangs on. Falling in only costs time: nets hang down the sides', say: 'Go from deck to deck. Mind the way back.' }),
     'sea-fog-last': row('newest', ['redmouth', 'portclare', 'aurenne'], { name: 'The fog that stays: the last ship', hour: 15, plain: true, ashore: true, pitch: -0.08, at: [-0.4, -5.6, Math.PI / 2 + 0.4], y: 2.62, what: 'You stand on the last and newest of the eleven ships, with a chest before you. Her lamp is burning and there is nobody aboard. Open the chest, then find the way back to your own ship, whose bell you can hear. The way you would have come is shut behind you', say: 'Open the chest. Then find a way back.' }),
