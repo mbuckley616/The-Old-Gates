@@ -71,13 +71,13 @@ export const HUD = {
     this.tutor = el('div', 'tutor', h); this._teach = '';   /* the crypt's one line at a time (game/tutor.js) */
     this.boss = el('div', 'boss', h); this.bossName = el('div', 'boss-name', this.boss); const bb = el('div', 'boss-bar', this.boss); this.bossGhost = el('i', 'ghost', bb); this.bossFill = el('i', 'fill', bb); this.bossG = 1; this.bossMarks = null;
     this.foeBars = []; for (let i = 0; i < 8; i++) { const b = el('div', 'foebar', h); this.foeBars.push({ b, f: el('i', '', b), p: el('u', '', b), c: null }); }
-    this.ret = el('div', 'reticle', h); this.dot = el('div', 'aimdot', h);
+    this.ret = el('div', 'reticle', h, '<i class="l"></i><i class="r"></i>'); this.retL = this.ret.children[0]; this.retR = this.ret.children[1]; this.retAt = { x: 0, y: 0, k: 0, on: null, part: null }; this.dot = el('div', 'aimdot', h);
     /* the sign for sneaking (his A of 15 Dec 2026): an eye at the foot of the crosshair, shown while you are crouched.
        Shut while nothing knows of you, half open while something is looking for you, open when you are seen */
     this.eye = el('div', 'eye', h, '<svg viewBox="0 0 34 20"><g class="e0"><path d="M3 8 Q17 17 31 8"/><path d="M9 13.2 L7.6 16 M17 14.6 L17 17.6 M25 13.2 L26.4 16"/></g>'
       + '<g class="e1"><path d="M2 10 Q17 4.5 32 10 Q17 16.5 2 10 Z"/><circle cx="17" cy="10.4" r="2.5"/></g>'
       + '<g class="e2"><path d="M2 10 Q17 -2.5 32 10 Q17 22.5 2 10 Z"/><circle cx="17" cy="10" r="4.2"/></g></svg>');
-    this.hint = el('div', 'hint', h, '<b>W A S D</b> move · <b>Shift</b> run · <b>Space</b> jump · <b>Q</b> roll<br><b>Left mouse</b> strike — hold for a heavy blow · <b>Right mouse</b> guard — tap as a blow lands to turn it<br><b>Tab</b> lock on · <b>R</b> flask · <b>F</b> the old word · <b>E</b> use · <b>I J M K</b> the book · <b>H</b> these lines');
+    this.hint = el('div', 'hint', h, '<b>W A S D</b> move · <b>Shift</b> run · <b>Space</b> jump · <b>Q</b> roll<br><b>Left mouse</b> strike — hold for a heavy blow · <b>Right mouse</b> guard — tap as a blow lands to turn it<br><b>Tab</b> lock on, flick to change · <b>R</b> flask · <b>F</b> the old word · <b>E</b> use · <b>I J M K</b> the book · <b>H</b> these lines');
     // talk
     const t = this.talk = el('div', 'talk', root); const th = el('div', 't-head', t); this.tName = el('div', 't-name', th); this.tTitle = el('div', 't-title', th); this.tTell = el('div', 't-tell', t); this.tText = el('div', 't-text', t); this.tOpts = el('div', 't-opts', t);
     this.intro = el('div', 'intro', root);
@@ -252,7 +252,15 @@ export const HUD = {
     }
     for (; n < this.foeBars.length; n++) set(this.foeBars[n].b, 'opacity', '0');
     const t = p.target;
-    if (t && !t.dead) { t.centre(_v).project(cam); set(this.ret, 'opacity', _v.z < 1 ? '1' : '0'); set(this.ret, 'transform', `translate(${((_v.x * 0.5 + 0.5) * w).toFixed(0)}px,${((-_v.y * 0.5 + 0.5) * hgt).toFixed(0)}px) translate(-50%,-50%)`); } else set(this.ret, 'opacity', '0');
+    { /* the mark. Moved by a flick it slides over in a moment, and now and then shows on which side there is another (actors/lockon.js; Session 3857) */
+      const R = this.retAt, L = G.lock, part = L ? L.part : null;
+      if (t && !t.dead) {
+        t.centre(_v).project(cam); let x = (_v.x * 0.5 + 0.5) * w, y = (-_v.y * 0.5 + 0.5) * hgt; const ok = _v.z < 1; if ((R.on !== t || R.part !== part) && R.on && R.ok && L && L.moveT < 0.1) { R.k = 1; R.dx = R.x - x; R.dy = R.y - y; }
+        R.on = t; R.part = part; R.ok = ok; R.k = Math.max(0, R.k - dt / 0.16); if (R.k > 0) { const e = R.k * R.k * (3 - 2 * R.k); x += R.dx * e; y += R.dy * e; } R.x = x; R.y = y;
+        set(this.ret, 'opacity', ok ? '1' : '0'); set(this.ret, 'transform', `translate(${x.toFixed(0)}px,${y.toFixed(0)}px) translate(-50%,-50%)`);
+      } else { R.on = null; set(this.ret, 'opacity', '0'); }
+      const k = L && t ? L.k : 0; set(this.retL, 'opacity', (k && L.l ? k * 0.85 : 0).toFixed(2)); set(this.retR, 'opacity', (k && L.r ? k * 0.85 : 0).toFixed(2));
+    }
     const grab = GRAB[S.c && S.c.laid] || GRAB.sword; if (grab !== this.grabbed) this.grab.textContent = this.grabbed = grab;
     this.grab.classList.toggle('on', !G.Input.locked && !G.Input.usedPad && !G.paused && !G.testing && !p.dead);
     if (this.hintT > 0) this.hintT -= dt; this.hint.classList.toggle('on', this.hintT > 0);

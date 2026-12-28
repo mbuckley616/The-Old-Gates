@@ -293,6 +293,7 @@ const fresh = (make = {}) => {
       moves: [], moveOn: {},
       /* the place you asked the way to, until you come to it: { town, place } (world/ways.js), or null (game/askway.js; Session 3787) */
       asked: null,
+      lockKnown: 0,   /* (`knowLock`, below; Session 3857) */
       /* the horse you own, by its key in `HORSES` (game/horses.js; Session 3578), or null: yours for good. Where it stands is the world's (`horse`, below) */
       horse: null,
       /* poison in the blood: the seconds of it left (Session 3449; `poison`, `cure`, below). The character's */
@@ -350,6 +351,8 @@ export function setFlag(k, v = true) { if (S.w.flags[k] !== v) { S.w.flags[k] = 
 /* one of the three powers, learnt: 'swift', 'leap' or 'glide' (kept on the character as `S.c.<power>`; Session 3421, the
    old road's milestone, the first stone that teaches) */
 export function learn(k) { if (k !== 'swift' && k !== 'leap' && k !== 'glide' || S.c[k]) return false; S.c[k] = true; recalc(); G.emit('learnt', k); G.emit('save'); return true; }
+/* how well you know that the lock can be moved: at a count the small sign for it is shown no more (actors/lockon.js; Session 3857) */
+export function knowLock(n) { S.c.lockKnown = Math.min(99, (S.c.lockKnown || 0) + n); }
 export const skill = (k) => S.c.skills[k][0];
 export const perk = (k, at) => S.c.skills[k][0] >= at;
 // the skill the hand is using: the weapon's, or Hand-to-hand with none

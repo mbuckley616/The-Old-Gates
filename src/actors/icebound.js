@@ -30,7 +30,7 @@ import { Break, LAST, bearing, wallAt } from '../world/icebreak.js';
 import { ARM, ARMN, Body, GREAT, SPN } from './icebound-body.js';
 import { angDelta, clamp, damp, lerp, rng, sat, smooth, TAU } from '../core/util.js';
 
-const V3 = THREE.Vector3, UP = new V3(0, 1, 0), D = Math.PI / 180, _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3(), _q = new V3();
+const V3 = THREE.Vector3, UP = new V3(0, 1, 0), D = Math.PI / 180, _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3(), _q = new V3(), _pa = new V3(), _pm = new V3();
 export const IB = {
   hp: 980, two: 0.72, out: 0.36, cap: 0.078, capOut: 0.1,
   gap: [1.5, 2.3], gap2: [0.9, 1.5], gapOut: [0.7, 1.2], pace: 15, near: 9.6,
@@ -287,9 +287,11 @@ function calm(f) { const e = f.ib; Object.assign(e, fresh()); f.hp = f.hpMax; f.
 /* what one who has it marked is turned at, and where it is said to be: the arm that is out, else its shadow on the wall; and out, its head when it can be come at, else the nearest of it */
 function mark(f, tg) {
   const e = f.ib, m = _a; loc(tg, _b); if (e.body) { if (e.open || f.dead) m.copy(e.sk).addScaledVector(e.skd, 2.2); else { let b = 1e9; const near = (q, k) => { const d = q.distanceTo(_b) * k; if (d < b) { b = d; m.copy(q); } }; near(_c.copy(e.sk).addScaledVector(e.skd, 2), 0.8); for (const F of e.feet) near(_d.copy(F.p).setY(Math.min(F.p.y + 0.6, 6)), 1); } }
-  else { const q = e.blows.find((k) => k.stuck) || e.blows.find((k) => k.s > 0.5); if (q) { const L = f.anim.b.line[q.arm]; let b = 1e9; for (let i = 3; i <= ARMN; i++) { const y = L[i].y - _b.y; if (y > 2.3) continue; const d = L[i].distanceTo(_b); if (d < b) { b = d; m.copy(L[i]); } } if (b === 1e9) m.copy(q.H); } else { m.copy(e.sh.p); if (e.sh.low > 0.6) m.y = Math.max(floorOf(m.x, m.z) + 0.1, m.y); else { const g = bearing(m.x, m.z), r = Math.min(Math.hypot(m.x, m.z - HALL.z), wallAt(g) + 1); m.x = Math.cos(g * D) * r; m.z = HALL.z + Math.sin(g * D) * r; m.y = 7; } } }
+  else { const h = G.lock && G.lock.chosen(f), q = (h && e.blows.find((k) => k.arm === h.arm)) || e.blows.find((k) => k.stuck) || e.blows.find((k) => k.s > 0.5); if (q) nearArm(f, q, _b, m); else { m.copy(e.sh.p); if (e.sh.low > 0.6) m.y = Math.max(floorOf(m.x, m.z) + 0.1, m.y); else { const g = bearing(m.x, m.z), r = Math.min(Math.hypot(m.x, m.z - HALL.z), wallAt(g) + 1); m.x = Math.cos(g * D) * r; m.z = HALL.z + Math.sin(g * D) * r; m.y = 7; } } }
   if (e.aim) e.aim.lerp(m, e.aim.distanceTo(m) > 6 ? 0.12 : 0.35); else e.aim = m.clone(); sea(e.aim, f.aimAt); _c.copy(m); _c.y = 0; sea(_c, _d); f.pos.set(_d.x, e.body ? 3.4 : clamp(m.y - 0.9, 3.2, 5), _d.z);
 }
+/* the place on an arm that is nearest to whoever stands at `at`, and not over their head */
+function nearArm(f, q, at, m) { const L = f.anim.b.line[q.arm]; let b = 1e9; for (let i = 3; i <= ARMN; i++) { const y = L[i].y - at.y; if (y > 2.3) continue; const d = L[i].distanceTo(at); if (d < b) { b = d; m.copy(L[i]); } } if (b === 1e9) m.copy(q.H); return m; }
 export function mind(f, dt, tg) {
   const e = f.ib; f.mode = 'move'; f.vel.set(0, 0, 0); if (!G.ice || !G.ice.done || !G.ice.pinned) return true; if (!e.stage && !tg) return true; const p = tg || G.player; loc(p, _a); const inn = G.ice.inn && _a.z < 6;
   if (!e.stage) { if (inn && p.zone === 'sea') { e.wait += dt; if (e.wait > 0.8 || f.row.at_ === 'out' || f.row.at_ === 'holes') { wake(f, f.row.at_ && f.row.at_ !== true); if (f.row.at_ === 'holes') middle(f); if (f.row.at_ === 'out') { middle(f); f.hp = Math.round(f.hpMax * IB.out); e.stage = 2; begin3(f); } } } else e.wait = 0; e.aim = null; f.aimAt.copy(sea(_b.set(1, 9, -38), _c)); return true; }
@@ -325,6 +327,8 @@ export function attachIcebound(f) {
   f.physics = () => {}; f.onStagger = () => { f.post = 0; }; f.onParried = () => {};
   Object.defineProperty(f, 'armor', { get: () => IB.soft[e.partT === G.t ? e.part : e.body ? (e.open ? 'head' : 'skull') : 'moving'], set() {}, configurable: true });
   f.centre = (o) => o.copy(f.aimAt); f.headPos = (o) => o.copy(f.aimAt);
+  /* with both its arms held at once, either can be chosen (actors/lockon.js; Session 3857) */
+  f.parts = [0, 1].map((arm) => ({ id: 'arm' + arm, what: 'an arm that is held', arm, at: (o) => { const q = !e.body && e.blows.find((k) => k.arm === arm && k.stuck); if (!q) return false; loc(G.player, _pa); sea(nearArm(f, q, _pa, _pm), o); return true; } }));
   const felt = (k, x, y, z) => { e.part = k; e.partT = G.t; const [X, Z] = out(x, z); e.hx = X; e.hy = y; e.hz = Z; };
   f.within = (X, Y, Z, pad = 0) => { const [x, z] = into(X, Z), k = touch(f, x, Y, z, pad + 0.05); if (k) felt(k === 'arm' || k === 'head' ? 'shot' : k, x, Y, z); return !!k; };
   f.swept = (att, b0, t0, b1, t1, o) => { let best = null; for (let s = 1; s <= 3; s++) for (let k = 0; k <= 7; k++) { const u = s / 3, w = k / 7 * 1.08; _a.lerpVectors(b0, b1, u); _b.lerpVectors(t0, t1, u); _a.lerp(_b, w); const [x, z] = into(_a.x, _a.z), q = touch(f, x, _a.y, z, 0.2); if (q && (!best || q === 'head')) { best = q; o.copy(_a); felt(q, x, _a.y, z); if (q === 'arm' || q === 'head') return true; } } return !!best; };

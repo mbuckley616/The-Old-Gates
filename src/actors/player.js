@@ -327,7 +327,7 @@ export class Player extends Actor {
     const I = Input, ctl = G.control && !this.dead && !G.paused && !this.rapt /* held by an old stone's moment (fx/awaken.js; Session 3826): the view stays the hand's */, mv = this.mv, has = ctl && I.move(mv), h = this.hand;
     const cy = G.cam.yaw, sn = Math.sin(cy), cs = Math.cos(cy);
     const wx = has ? -sn * mv[1] + cs * mv[0] : 0, wz = has ? -cs * mv[1] - sn * mv[0] : 0, wantYaw = has ? Math.atan2(-wx, -wz) : this.yaw;
-    if (this.target && (this.target.dead || this.target.zone !== this.zone || this.dist(this.target) > (this.target.farLock || 34) /* (`farLock`: what goes off down a hall and comes back is not let go of; actors/leviathan.js) */)) { const o = this.target.dead ? this.pickTarget() : null; this.target = o; }
+    if (this.target && (this.target.dead || this.target.zone !== this.zone || this.dist(this.target) > (this.target.farLock || 34) /* (`farLock`: what goes off down a hall and comes back is not let go of; actors/leviathan.js) */)) { const o = this.target.dead ? (G.lock ? G.lock.after(this) /* whoever is in the fight and in sight (actors/lockon.js; Session 3857) */ : this.pickTarget()) : null; this.target = o; }
     const tgt = this.target;
     if (ctl && I.pressed('lock')) { this.target = tgt ? null : this.pickTarget(); if (this.target) { this.armed = true; this.combatT = G.t; say('ui_tick'); } }
     if (ctl && I.pressed('walk')) this.walk = !this.walk;
@@ -682,13 +682,13 @@ export class Cam {
   shake(k) { this.trauma = Math.min(1, this.trauma + k); }
   snap(p) { this.init = false; this.yaw = p.yaw; }
   update(dt, p) {
-    const I = Input; this.t += dt;
+    const I = Input; this.t += dt; if (G.lock) G.lock.update(dt, p, this);   /* a flick to the next (actors/lockon.js; Session 3857) */
     if (G.control && !G.paused) {
       /* a glider's mouse is a stick, while it is going anywhere: what it turns the view by is kept as a lean to that side, up to a full one, and the
          view goes no further off the glider's line than that. The body banks by it (Player.update) */
-      let turn = -I.lookX * 0.0024 * I.sens;
+      let turn = -I.lookX * 0.0024 * I.sens - (p.gliding ? 0 : I.padLook[0] * 2.6 * dt); if (G.lock && !p.gliding) turn = G.lock.turn(turn, dt);   /* a flick to the next is not to throw the view past it */
       if (p.gliding && p.onward && I.move(_mv)) { const a = clamp(p.glideAim + turn / GLIDE.aim, -1, 1); turn = (a - p.glideAim) * GLIDE.aim; p.glideAim = a; }
-      this.yaw += turn - I.padLook[0] * 2.6 * dt; this.pitch += (I.lookY * 0.0022 * I.sens + I.padLook[1] * 1.8 * dt) * (I.invertY ? -1 : 1);
+      this.yaw += turn - (p.gliding ? I.padLook[0] * 2.6 * dt : 0); this.pitch += (I.lookY * 0.0022 * I.sens + I.padLook[1] * 1.8 * dt) * (I.invertY ? -1 : 1);
       this.want = clamp(this.want + I.wheel * 0.5, 2.2, 8);
     }
     /* a glider's held turn brings the camera round with it, so the way ahead stays in view */
