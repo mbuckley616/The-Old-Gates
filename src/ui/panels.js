@@ -415,13 +415,14 @@ function valeWhere(p) {
 }
 const EXTRA = { vale: { ink: valeInk, where: valeWhere, labels: LABELS } };
 Object.assign(mapOf('vale'), { title: 'The Vale', sub: 'Ashenmoor, the Greywood and the North Door', abroad: 'in the vale', rooms: { '*': [GATE.x, GATE.z, 'Within the North Door'] } });
+Object.assign(mapOf('sea'), { title: 'The Sea', sub: 'Three islands, and what has been found between them', abroad: 'at sea' });   /* its sheet is the chart (ui/seachart-ink.js; Session 3858) */
 G.on('region', (id) => setFoot(id));
 /* a region's sheet is inked when it is first turned to, wherever you are by then (`inkOf`). It was inked as you left, while
    its land was loaded, which cost each way out of a region a third of a second, map or no map (Session 3587) */
 const SIDE = { n: 'lb-n', s: 'lb-s', e: 'lb-e', w: 'lb-w', nw: 'lb-nw' };
 
 /* the signs of a found rest point, on the sheet and in its key: a standing stone with its light, and a bed (Session 3518) */
-const REST_SIGN = { horse: "<svg viewBox='-8 -10 16 18' aria-hidden='true'><path class='st' d='M-4.6 7.4C-4.8 2.6-3.6-2.6.2-5.6L.6-8.6 2.2-6.4C4-5.4 5.4-2.6 6.4.4 6.6 1.6 5 2.6 3.8 1.8L1.4.6C1 2.8 3 4.6 3.2 7.4Z'/></svg>" /* your horse (Session 3578) */, shrine: "<svg viewBox='-8 -10 16 18' aria-hidden='true'><path class='st' d='M-3.2 7V-1.5Q-3.2-5 0-5Q3.2-5 3.2-1.5V7Z'/><path class='fl' d='M0-9.6Q2.6-6.6 1.4-4.4Q.9-3.2 0-3.2Q-.9-3.2-1.4-4.4Q-2.6-6.6 0-9.6Z'/></svg>", bed: "<svg viewBox='-9 -8 18 14' aria-hidden='true'><path class='st' d='M-7.5 4.5V-5.5H-6V-.5H6.5Q7.5-.5 7.5.5V4.5H6V2.6H-6V4.5Z'/><path class='fl' d='M-5.2-.9V-2.6Q-5.2-3.6-4.2-3.6H-2.2Q-1.2-3.6-1.2-2.6V-.9Z'/></svg>" };
+const REST_SIGN = { ship: "<svg viewBox='-10 -11 20 20' aria-hidden='true'><path class='st' d='M-8.5 3H8.5Q7 7.5 3.8 7.5H-5Q-7.6 7.5-8.5 3Z'/><path class='fl' d='M-.6 1.6V-10H.6V1.6ZM1.4-8.6Q6.6-5.4 5.8.6H1.4ZM-1.4-7.6Q-6.2-4.6-5.6.6H-1.4Z'/></svg>", wind: "<svg viewBox='-12 -30 24 60' aria-hidden='true'><path d='M0-28 5-17 1.2-18.4V18L5 24V29L0 23.6-5 29V24L-1.2 18V-18.4L-5-17Z'/></svg>" /* the chart's (Session 3858) */, horse: "<svg viewBox='-8 -10 16 18' aria-hidden='true'><path class='st' d='M-4.6 7.4C-4.8 2.6-3.6-2.6.2-5.6L.6-8.6 2.2-6.4C4-5.4 5.4-2.6 6.4.4 6.6 1.6 5 2.6 3.8 1.8L1.4.6C1 2.8 3 4.6 3.2 7.4Z'/></svg>" /* your horse (Session 3578) */, shrine: "<svg viewBox='-8 -10 16 18' aria-hidden='true'><path class='st' d='M-3.2 7V-1.5Q-3.2-5 0-5Q3.2-5 3.2-1.5V7Z'/><path class='fl' d='M0-9.6Q2.6-6.6 1.4-4.4Q.9-3.2 0-3.2Q-.9-3.2-1.4-4.4Q-2.6-6.6 0-9.6Z'/></svg>", bed: "<svg viewBox='-9 -8 18 14' aria-hidden='true'><path class='st' d='M-7.5 4.5V-5.5H-6V-.5H6.5Q7.5-.5 7.5.5V4.5H6V2.6H-6V4.5Z'/><path class='fl' d='M-5.2-.9V-2.6Q-5.2-3.6-4.2-3.6H-2.2Q-1.2-3.6-1.2-2.6V-.9Z'/></svg>" };
 /* the map opened at one thing the journal points to: { x, z, zone, name } (Session 3594). It is pointed at until the map is left */
 let aim = null;
 function showOnMap(at) { aim = at; openPanel('map'); }
@@ -443,8 +444,10 @@ function mapSpread() {
 
   const here = () => (REGIONS[G.region] ? G.region : 'vale');
   const nameOfMap = (id) => mapOf(id).title || REGIONS[id].name;
+  /* a place on the sheet that shows: the chart of the sea has its own scale, and is asked in the world's numbers */
+  const put = (el, x, z) => { if (page !== 'sea') { place(el, x, z); return; } const [u, v] = G.seachart.at(x, z); el.style.left = (u * 100).toFixed(2) + '%'; el.style.top = (v * 100).toFixed(2) + '%'; el.classList.toggle('is-east', u > 0.67); };
   /* the sheets you may turn to: the region you are in, then the others you have set foot in */
-  const pages = () => [here(), ...Object.keys(REGIONS).filter((id) => id !== here() && (S.c.been || []).includes(id))];
+  const pages = () => [here(), ...Object.keys(REGIONS).filter((id) => id !== here() && (id === 'sea' ? !!(G.seachart && G.seachart.on) : (S.c.been || []).includes(id)))];
   const roomOf = (id, zone) => { const r = mapOf(id).rooms; return (r && (r[zone] || r['*'])) || null; };
   /* a region's names, written over its sheet: the vale's own list, or its builders' marks */
   function sheet(id) {
@@ -469,18 +472,20 @@ function mapSpread() {
     if (all.length > 1) { for (const k of all) add(turn, btn('pn-reg' + (k === id ? ' is-on' : ''), nameOfMap(k), () => { if (k !== page) { say('ui_tick'); show(k); draw(); } })); }
     add(turn, turnKey); words();
     clear(keyEl);
-    for (const [c, text] of [['you', 'You'], ['mark', 'An errand'], ['road', 'A road'], ['wood', 'Woodland'], ['water', 'Water'], ...(def.fields && def.fields.length ? [['crop', 'Tilled ground']] : []), ...(def.close ? [['deep', 'Deep wood']] : []), ['shrine', 'A wayshrine you have lit'], ['bed', 'A bed you have slept in'], ...(S.c.horse ? [['horse', 'Your horse']] : [])]) { const i = h('i', 'pn-k-' + c, c === 'mark' ? '✦' : ''); if (REST_SIGN[c]) i.innerHTML = REST_SIGN[c]; add(keyEl, i, h('span', null, text)); }
+    for (const [c, text] of id === 'sea' ? [['you', 'You, and the way you head'], ['ship', 'Your ship, where you left her'], ['wind', 'The way the wind blows'], ['road', 'A way under sail'], ['told', 'Somebody has spoken of something here']] : [['you', 'You'], ['mark', 'An errand'], ['road', 'A road'], ['wood', 'Woodland'], ['water', 'Water'], ...(def.fields && def.fields.length ? [['crop', 'Tilled ground']] : []), ...(def.close ? [['deep', 'Deep wood']] : []), ['shrine', 'A wayshrine you have lit'], ['bed', 'A bed you have slept in'], ...(S.c.horse ? [['horse', 'Your horse']] : [])]) { const i = h('i', 'pn-k-' + c, c === 'mark' ? '✦' : ''); if (REST_SIGN[c]) i.innerHTML = REST_SIGN[c]; add(keyEl, i, h('span', null, text)); }
     lx = lz = lyaw = lroom = null;
   }
+  /* the chart is another sheet each time something has been found */
+  const chart = (s) => { const cv = G.seachart.sheet(); if (s.cv === cv) return; if (s.cv) s.cv.remove(); s.cv = cv; cv.style.display = ''; map.insertBefore(cv, map.firstChild); };
   const paint = () => {
     queued = false;
     const id = page, s = sheets[id]; if (!s || s.tried) return;
     s.tried = true;
-    try { s.cv = inkOf(id, EXTRA); map.insertBefore(s.cv, map.firstChild); } catch (err) { console.warn('[panels] the map would not draw', err); }
+    try { if (id === 'sea') chart(s); else { s.cv = inkOf(id, EXTRA); map.insertBefore(s.cv, map.firstChild); } } catch (err) { console.warn('[panels] the map would not draw', err); }
     if (page === id) { wait.hidden = true; map.classList.add('is-inked'); }
   };
   function whereabouts(p, room) {
-    const at = here(), m = mapOf(at);
+    const at = here(), m = mapOf(at); if (page === 'sea') return G.seachart.where() || 'You are ' + (m.abroad || 'in ' + nameOfMap(at)) + '.';
     if (page !== at) return 'You are not on this sheet: you are ' + (m.abroad || 'in ' + nameOfMap(at)) + '.';
     if (room) return 'You are ' + room[2][0].toLowerCase() + room[2].slice(1) + '.';
     if (EXTRA[at] && EXTRA[at].where) return EXTRA[at].where(p);
@@ -491,14 +496,14 @@ function mapSpread() {
   const roomNow = () => (G.zone && G.zone !== here() ? roomOf(here(), G.zone) : null);
   // the arrowhead follows the player; nothing is written to the page unless something has moved
   function tick() {
-    const p = G.player, ok = !!(p && p.pos) && page === here();
+    const p = G.player, sea = page === 'sea', ok = !!(p && p.pos) && (sea || page === here());
     if (you.hidden === ok) you.hidden = !ok;
     if (!ok) { if (!inside.hidden) inside.hidden = true; lroom = null; return; }
-    const room = roomNow(), out = !room, x = out ? Math.max(-HALF, Math.min(HALF, p.pos.x)) : room[0], z = out ? Math.max(-HALF, Math.min(HALF, p.pos.z)) : room[1], yaw = p.yaw || 0;
-    if (x !== lx || z !== lz) { lx = x; lz = z; place(you, x, z); }
+    const room = roomNow(), out = !room, org = sea ? REGIONS[here()].origin : [0, 0], x = out ? sea ? p.pos.x + org[0] : Math.max(-HALF, Math.min(HALF, p.pos.x)) : room[0] + org[0], z = out ? sea ? p.pos.z + org[1] : Math.max(-HALF, Math.min(HALF, p.pos.z)) : room[1] + org[1], yaw = p.yaw || 0;
+    if (x !== lx || z !== lz) { lx = x; lz = z; put(you, x, z); }
     if (yaw !== lyaw) { lyaw = yaw; arrow.style.transform = 'rotate(' + (-yaw).toFixed(3) + 'rad)'; }
     const rk = room ? room[2] : '';
-    if (rk !== lroom) { lroom = rk; inside.hidden = out; if (room) { inside.textContent = room[2]; place(inside, room[0], room[1]); } }
+    if (rk !== lroom) { lroom = rk; inside.hidden = out || sea; if (room) { inside.textContent = room[2]; place(inside, room[0], room[1]); } }
   }
   function draw() {
     if (!page || !pages().includes(page)) show(here());
@@ -521,7 +526,9 @@ function mapSpread() {
       row.addEventListener('mouseenter', () => mk.classList.add('is-hot')); row.addEventListener('mouseleave', () => mk.classList.remove('is-hot'));
     }
     /* the wayshrines and the beds of this sheet that you have found, each with its own small sign and its name when pointed at; one not found is not drawn (Session 3518). Nothing is chosen from here: travel is at a rest */
-    for (const r of G.rest ? G.rest.marks(page) : []) { const mk = add(h('div', 'pn-mark pn-rest pn-rest-' + r.kind), h('b'), h('span', null, r.name)); mk.dataset.rest = r.id; mk.firstChild.innerHTML = REST_SIGN[r.kind] || ''; place(mk, r.x, r.z); add(marks, mk); named.push([mk]); }
+    if (page === 'sea') { if (sheets.sea.tried) chart(sheets.sea); const C = G.crossing, s = C.on ? C.sail : null, left = s ? G.player.deck === s.ship.deck ? null : C.at() : S.w.sea && S.w.sea.slice(2, 4); if (left) { const [X, Z] = left, mk = add(h('div', 'pn-mark pn-rest pn-rest-ship'), h('b'), h('span', null, 'Your ship')); mk.firstChild.innerHTML = REST_SIGN.ship; put(mk, X, Z); add(marks, mk); named.push([mk]); }
+      if (s) { const [wx, wz] = s.wind(), mk = add(h('div', 'pn-wind'), h('b')), r = G.seachart.CHART.rose; mk.innerHTML = REST_SIGN.wind; mk.style.left = r[0] * 100 + '%'; mk.style.top = r[1] * 100 + '%'; mk.firstChild.style.transform = 'rotate(' + Math.atan2(wx, -wz).toFixed(3) + 'rad)'; add(marks, mk); } }
+    for (const r of G.rest && page !== 'sea' ? G.rest.marks(page) : []) { const mk = add(h('div', 'pn-mark pn-rest pn-rest-' + r.kind), h('b'), h('span', null, r.name)); mk.dataset.rest = r.id; mk.firstChild.innerHTML = REST_SIGN[r.kind] || ''; place(mk, r.x, r.z); add(marks, mk); named.push([mk]); }
     { const o = G.ride && G.ride.onMap(page); if (o) { const mk = add(h('div', 'pn-mark pn-rest pn-rest-horse'), h('b'), h('span', null, o.name)); mk.firstChild.innerHTML = REST_SIGN.horse; place(mk, o.x, o.z); add(marks, mk); named.push([mk]); } }   /* where your horse stands (game/ride.js; Session 3578) */
     { const o = G.askway && G.askway.asked(page); if (o) { const mk = add(h('div', 'pn-mark'), h('b', null, '✦'), h('span', null, o.name)); mk.dataset.asked = '1'; place(mk, o.x, o.z); add(marks, mk); named.push([mk]); } }   /* the place you asked the way to (game/askway.js; Session 3787) */
     for (const o of G.sitters ? G.sitters.marks(page) : []) { const mk = add(h('div', 'pn-mark'), h('b', null, '✦'), h('span', null, o.name)); mk.dataset.told = '1'; place(mk, o.x, o.z); add(marks, mk); named.push([mk]); }   /* an old stone somebody has told you of (game/sitters.js; Session 3830) */
@@ -531,7 +538,7 @@ function mapSpread() {
     where.textContent = p && p.pos ? whereabouts(p, roomNow()) : '';
   }
   /* the book opened at the map: the region you are in comes first, whatever sheet was left showing */
-  function open() { setFoot(here()); show(aim ? regionOf(aim.zone) : here()); }
+  function open() { setFoot(here()); show(aim ? regionOf(aim.zone) : G.chartAsked && G.seachart.on ? 'sea' : here()); G.chartAsked = false; }
   /* up and down turn the sheet (the pad's cross and stick are the arrows, as on every leaf) */
   function key(e) {
     if (isEnter(e)) { if (!e.repeat && named.length) { say('ui_tick'); pointTo((at + 1) % named.length); } return true; }

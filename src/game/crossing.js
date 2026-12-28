@@ -32,6 +32,7 @@ import { Island } from '../world/seaisle-live.js';   /* the island that breathes
 import { Perch } from '../world/seaperch-live.js';   /* the ship on the rock (Session 3838) */
 import { SeaShips } from '../world/seaships.js';   /* the other ships that are out (Session 3862) */
 import { fadeTo, after, showZone } from './play.js';
+import { chartKnows, chartWatch, readyChart } from '../ui/seachart-ink.js';   /* the chart in the book (Session 3858) */
 import { SeaDead } from '../world/sea-dead.js';   /* the drowned round a tower at sea (Session 3825) */
 
 const V3 = THREE.Vector3, _a = new V3();
@@ -51,18 +52,18 @@ export const Crossing = {
   /* the ship is put to sea by a link (`Sail.begin`): what only a crossing needs is made */
   begin(sail) {
     this.sail = sail; this.on = true; this.world = S.w; this.m = 0; this.just = null; this.ease = 0; this.held = null; this.work = null; this.log = []; this.white = this.looked = 0; this.shut();
-    Seas.build(); SeaShips.build(G.scene); Zones.vale.wide = GATES.vale + 2400; Zones.coast.wide = GATES.coast + 2400;
+    Seas.build(); readyChart(); SeaShips.build(G.scene); Zones.vale.wide = GATES.vale + 2400; Zones.coast.wide = GATES.coast + 2400;
     if (!this.banks) this.banks = Object.keys(GATES).map((id) => { const [ox, oz] = REGIONS[id].origin, L = GATES[id], at = []; for (let q = -L; q < L; q += 44) for (const [x, z] of [[q, -L], [q, L], [-L, q], [L, q]]) for (const e of [-26, 26]) { const X = ox + x * (1 + e / L), Z = oz + z * (1 + e / L); if (landAt(X, Z, ISLES[0], Object.values(REGIONS).filter((r) => r !== SEA)) < -8 && !Object.keys(GATES).some((k) => k !== id && past(k, X, Z) < 40)) at.push([X, Z]); } const b = new SeaMist(at, id); G.scene.add(b.mesh); return b; });
     G.water.rough(G.post, G.camera, G.scene); this.seat();
   },
-  end() { if (this.world === S.w) S.w.sea = this.keep(); /* (indoors she is put away, and is where she was when you come out; Session 3858) */ this.on = false; SeaShips.end(); Light.pin(false); Fog.pin(false); Ice.pin(false); Town.pin(false); Island.pin(false); Rings.pin(false); Perch.pin(false); Fog.quiet(false); Fog.k = G.fogK = 0; U.uMurk.value.w = 0; Swell.still(); G.water.swell(false); this.shut(); Seas.show(null); for (const b of this.banks || []) b.mesh.visible = false; if (G.region !== 'sea') { G.terrain.far.visible = true; G.terrain.group.visible = !!Zones[G.zone].open; } G.water.u.uSea.value.set(0, 0); G.water.mesh.position.x = G.water.mesh.position.z = 0; Zones.vale.wide = Zones.coast.wide = undefined; U.uAirGlow.value.y = Land.region().haze || 0; if (G.weather) G.weather.force = null; if (G.hud.miniBox) G.hud.miniBox.style.visibility = ''; },
+  end() { if (this.world === S.w) S.w.sea = this.keep(); /* (indoors she is put away, and is where she was when you come out; Session 3858) */ this.on = false; SeaShips.end(); Light.pin(false); Fog.pin(false); Ice.pin(false); Town.pin(false); Island.pin(false); Rings.pin(false); Perch.pin(false); Fog.quiet(false); Fog.k = G.fogK = 0; U.uMurk.value.w = 0; Swell.still(); G.water.swell(false); this.shut(); Seas.show(null); for (const b of this.banks || []) b.mesh.visible = false; if (G.region !== 'sea') { G.terrain.far.visible = true; G.terrain.group.visible = !!Zones[G.zone].open; } G.water.u.uSea.value.set(0, 0); G.water.mesh.position.x = G.water.mesh.position.z = 0; Zones.vale.wide = Zones.coast.wide = undefined; U.uAirGlow.value.y = Land.region().haze || 0; if (G.weather) G.weather.force = null; },
   get o() { return REGIONS[G.region].origin; },
   at() { const o = (REGIONS[this.sail.zone] || REGIONS[G.region]).origin; return [this.sail.x + o[0], this.sail.z + o[1]]; },   /* (by the country she is in: you may be in another, abed; Session 3858) */
   /* everything that is drawn by where the loaded numbers begin */
   seat() {
     const o = this.o, sea = G.zone === 'sea'; Seas.show(G.zone); for (const b of this.banks) { b.mesh.position.set(-o[0], 0, -o[1]); b.mesh.visible = this.how === 'mist'; } G.water.u.uSea.value.set(o[0], o[1]);
     this.swell(0); this.sheet();
-    G.terrain.far.visible = false;   /* its own backdrop knows no sea beyond it: the rough islands stand there instead */ if (sea) G.terrain.group.visible = false; if (G.hud.miniBox) G.hud.miniBox.style.visibility = sea ? 'hidden' : '';
+    G.terrain.far.visible = false;   /* its own backdrop knows no sea beyond it: the rough islands stand there instead */ if (sea) G.terrain.group.visible = false;
   },
   /* the middle of the numbers has gone a hand's width, and everything near it with it: what does not go along is put where it stands (world/seaice-live.js) */
   drift() { const o = this.o; for (const b of this.banks) b.mesh.position.set(-o[0], 0, -o[1]); G.water.u.uSea.value.set(o[0], o[1]); Seas.settle(); },
@@ -111,7 +112,7 @@ export const Crossing = {
     if (!cfg.thick) want = 0; this.m = clamp(this.m + clamp(want - this.m, -dt / cfg.down, dt / cfg.up), 0, 1);
     if (this.m > 0.35) this.looked += dt; if (this.m > 0.9) this.white += dt;   /* how long it was all the player could see: for the check */
     if (this.how === 'squall') G.weather.force = this.m > 0.001 ? { rain: smooth(0.1, 0.8, this.m), cloud: smooth(0, 0.5, this.m), mist: 0, wet: this.m } : null;
-    Light.update(dt); Ice.update(dt); Town.update(dt); Island.update(dt); Rings.update(dt); Perch.update(dt); SeaShips.update(dt); Seas.update(G.t); Fog.update(dt); if (aboard) this.reached(x, z); this.helm(); SeaDead.update(dt);
+    Light.update(dt); Ice.update(dt); Town.update(dt); Island.update(dt); Rings.update(dt); Perch.update(dt); SeaShips.update(dt); Seas.update(G.t); Fog.update(dt); chartWatch(aboard); if (aboard) this.reached(x, z); this.helm(); SeaDead.update(dt);
   },
   /* near the lighthouse the numbers begin at its tower's middle, so that what is kept by its place there stands still (world/lighthouse-live.js; Session 3814); and near the ships in the fog at theirs (world/fogbank.js; Session 3817) */
   pin(x, z) {
@@ -180,7 +181,7 @@ export const Crossing = {
   /* what lies ahead, and how long to it as she goes */
   words() {
     /* a region's harbour is where she lies in it, or it is "ahead" as she leaves it; the name being said is held until another is plainly the better, or it changes with every swell; and with a place before her bow nothing beyond it is named (Session 3860) */
-    const s = this.sail, [x, z] = this.at(); let best = null, b = 0.62, near = 0; for (const [id, q] of [...Object.entries(HARBOURS), ...Object.entries(THINGS)]) { const [qx, qz] = q.region ? q.at : [q.x, q.z], dx = qx - x, dz = qz - z, d = Math.hypot(dx, dz), c = (dx * s.fx + dz * s.fz) / (d || 1), was = this.said === id; if (THINGS[id] && (d < 260 && c > 0.8 || id === 'fog' && d < 320)) near = 1; /* (in the fog there is nothing ahead to name) */ if (d < 260 || d > (THINGS[id] ? 1800 : 7000)) continue; const v = c - d / 26000 + (was ? 0.12 : 0); if (c > (was ? 0.72 : 0.8) && v > b) { b = v; best = [q, d, id]; } }
+    const s = this.sail, [x, z] = this.at(); let best = null, b = 0.62, near = 0; for (const [id, q] of [...Object.entries(HARBOURS), ...Object.entries(THINGS)]) { const [qx, qz] = q.region ? q.at : [q.x, q.z], dx = qx - x, dz = qz - z, d = Math.hypot(dx, dz), c = (dx * s.fx + dz * s.fz) / (d || 1), was = this.said === id; if (THINGS[id] && (d < 260 && c > 0.8 || id === 'fog' && d < 320)) near = 1; /* (in the fog there is nothing ahead to name) */ if (d < 260 || d > (THINGS[id] ? 1800 : 7000) || THINGS[id] && chartKnows(id) < 2) continue; /* (no place is named before one has stood on it: the chart's own rule; Session 3858) */ const v = c - d / 26000 + (was ? 0.12 : 0); if (c > (was ? 0.72 : 0.8) && v > b) { b = v; best = [q, d, id]; } }
     if (near) best = null; this.said = best ? best[2] : null;
     if (!best) return ''; const min = best[1] / 14 / 60; return best[0].say[0].toUpperCase() + best[0].say.slice(1) + (min < 0.75 ? ' close ahead' : ' ahead, ' + (min < 1.5 ? 'a minute' : Math.round(min) + ' minutes'));
   },

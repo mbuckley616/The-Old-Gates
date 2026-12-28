@@ -346,6 +346,8 @@ export function wane(dt) { const was = S.c.poison || 0; if (was <= 0) return; S.
 export function cure() { if (!(S.c.poison > 0)) return false; S.c.poison = 0; G.emit('cured'); return true; }
 /* a region you have set foot in: its map is in your book from then on (ui/panels.js, the map; Session 3492) */
 export function setFoot(id) { const b = S.c.been || (S.c.been = ['vale']); if (!id || b.includes(id)) return false; b.push(id); return true; }
+/* a place out at sea drawn on the chart (1), or named on it too (2), and where it lay then (ui/seachart-ink.js; Session 3858) */
+export function chartMark(id, k, x, z) { (S.w.chart || (S.w.chart = {}))[id] = [k, Math.round(x), Math.round(z)]; G.emit('chart', id, k); }
 export function setFlag(k, v = true) { if (S.w.flags[k] !== v) { S.w.flags[k] = v; G.emit('flag', k, v); } }
 /* one of the three powers, learnt: 'swift', 'leap' or 'glide' (kept on the character as `S.c.<power>`; Session 3421, the
    old road's milestone, the first stone that teaches) */
