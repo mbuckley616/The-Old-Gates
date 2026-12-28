@@ -138,8 +138,8 @@ No file of the game imports any of this.
 | The loch | 850 m by 370 m, cliffs 60 to 120 m round it |
 | The door | 150 m tall and 92 wide, its sill 44 m over the loch, up five flights |
 | The mountain | 640 m |
-| The gate's hall | 176 m long, 118 wide, 150 tall in all; 118 m clear under the block. (The Wind gate's: 140 by 104, 112 tall) |
-| The giant | about 122 m kneeling with his arms up; 133 m on his feet |
+| The gate's hall | 176 m long, 118 wide, 150 tall in all; 121 m clear under the block. (The Wind gate's: 140 by 104, 112 tall) |
+| The giant | about 121 m kneeling with his arms up; 133 m on his feet |
 
 He is taller standing than the hall is clear, so the weights must do what weights on wheels do: as they go down, the block
 goes up into the mountain. That is what frees his hands, and it makes his room to stand.

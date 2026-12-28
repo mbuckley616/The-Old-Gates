@@ -53,9 +53,9 @@ async function section() {
 async function inside(u, t) {
   const im = await load(`/tests/tmp/the-mark-${u}.webp`), k = 1600 / im.width, Q = '#f4e8c8'; paper(1600, im.height * k); g.drawImage(im, 0, 0, 1600, im.height * k); T(36, im.height * k - 34, t, { s: 46, c: 'd sc' });
   const lab = (x, y, t, a, x1, y1, x0, y0) => { lead(x0, y0, x1, y1, Q); t.split('|').forEach((q, i) => T(x, y + i * 38, q, { s: 33, a, c: 'd' })); };
-  lab(24, 700, 'You come in here,|level with his head', 'start', 270, 580, 130, 666); lab(1580, 200, 'The mountain|rests on this', 'end', 1190, 230, 1385, 225);
+  lab(24, 700, u === 'inside' ? 'You come in here,|level with his head' : 'You come in here', 'start', 270, 580, 130, 666); lab(1580, 200, 'The mountain|rests on this', 'end', 1190, 230, 1385, 225);
   lab(1580, 900, 'Weights on chains,|each as big|as a house', 'end', 1290, 740, 1440, 866); if (u === 'inside') { lab(1580, 480, 'He kneels, and|holds it up', 'end', 1075, 480, 1340, 490); }
-  T(24, 110, '118 m tall', { s: 33, c: 'd' }); T(24, 150, '176 m long', { s: 33, c: 'd' });
+  T(24, 110, '150 m tall', { s: 33, c: 'd' }); T(24, 150, '176 m long', { s: 33, c: 'd' });
 }
 await (P === 'map' ? map() : P === 'section' ? section() : P === 'empty' ? inside('empty', 'The same hall, with nobody in it') : inside('inside', 'The gate of stone, cut in half')); svg.innerHTML = out; document.title = 'done';
 </script>
