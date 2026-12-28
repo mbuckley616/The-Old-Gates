@@ -51,7 +51,7 @@ road({ id: 'toll', region: 'deepwood', at: [TOLL.x, TOLL.z], build(K) {
     fall = G.t; K.set('up'); } });
   K.spot({ id: 'heap', x: hx, z: hz, y: hy, r: 1.5, label: 'Take the coins', when: () => !K.is('took') && G.t - fall > 1.2, act() { K.set('took'); earn(TOLL.took); K.set('up', false); show(); } });
   return {
-    bar, solid, open,
+    bar, solid, open, box: [cx, cz], heap: [hx, hz],
     sync() { fall = -9; k = open() ? 1 : 0; v = 0; show(); coin.visible = false; },
     tick(dt) {
       /* the coin: out of the open back and down onto the rest; and only then the bar */

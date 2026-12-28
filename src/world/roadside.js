@@ -76,5 +76,5 @@ export const Roadside = {
     }
   },
 };
-MORE.push((region) => ROADS.flatMap((o) => { const t = Roadside.things[o.id]; return o.region === region && t && t.foes ? t.foes() : []; }));
+MORE.push((region) => ROADS.flatMap((o) => { const t = Roadside.things[o.id]; return o.region === region && t && t.foes ? t.foes().map((f) => ({ zone: region, ...f })) : []; }));
 G.roadside = Roadside;
