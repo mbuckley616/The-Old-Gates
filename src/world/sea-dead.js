@@ -45,6 +45,8 @@ const places = [], NONE = { on: false, near: 0, harm: 0, leaves: 1 }, WET = { on
 /* a ring on the water, and what is thrown up */
 function ring(x, z, r = 0.8, n = 12) { const s = G.fx && G.fx.soft; if (!s || G.noDraw) return; const y = Swell.at(x, z) + 0.05; for (let i = 0; i < n; i++) { const a = (i + Math.random()) / n * TAU, v = r * 1.5; s.emit(x + Math.cos(a) * 0.2, y, z + Math.sin(a) * 0.2, Math.cos(a) * v, 0, Math.sin(a) * v, 0.9, 0.05, 0.8, 0.86, 0.88, 0.4, 0, 1.6, 0.06); } }
 function spray(x, z, n = 10, up = 3) { const s = G.fx && G.fx.soft; if (!s || G.noDraw) return; const y = Swell.at(x, z); for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = 0.4 + Math.random() * 1.2; s.emit(x + Math.cos(a) * 0.3, y, z + Math.sin(a) * 0.3, Math.cos(a) * v, up * (0.4 + Math.random() * 0.6), Math.sin(a) * v, 0.6 + Math.random() * 0.4, 0.09, 0.82, 0.88, 0.9, 0.5, 9, 0.6, 0.1); } }
+/* one who stands on something out of the water, a roof or a rock: they do not come up after them (Session 3944) */
+const dry = (p) => p.grounded && !p.icy && !(p.wet > 0.1) && p.pos.y > Swell.at(p.pos.x, p.pos.z) + 0.3;
 const turn = (b, x, y, z) => b.quaternion.setFromEuler(_e.set(x, y, z));
 /* the look of one: treading water, its head thrown back at whoever is over it, its arms up out of it */
 export function pose(b, dt, p, mad) {
@@ -118,7 +120,7 @@ class Drowned {
   end(p) { setFlag(this.o.id + ':quiet'); setFlag(this.o.id + ':up', false); this.mode = 'over'; for (const b of this.list) { b.want = 0; b.wait = R() * 1.6; } say('undead_groan', p.pos, 0.7); G.emit('save'); }
   run(dt, p, d, aboard) {
     const o = this.o;
-    this.ran += dt; const sp = Math.hypot(p.vel.x, p.vel.z), fx = sp > 1 ? p.vel.x / sp : p.fx, fz = sp > 1 ? p.vel.z / sp : p.fz, low = p.pos.y < Swell.at(p.pos.x, p.pos.z) + 1.6, Z = Zones.sea;
+    this.ran += dt; const sp = Math.hypot(p.vel.x, p.vel.z), fx = sp > 1 ? p.vel.x / sp : p.fx, fz = sp > 1 ? p.vel.z / sp : p.fz, low = p.pos.y < Swell.at(p.pos.x, p.pos.z) + 1.6 && !dry(p), Z = Zones.sea;
     if (!p.grounded && d > 6) p.softFall = true;
     if ((aboard && p.grounded) || (o.home && p.grounded && p.pos.y > Swell.at(p.pos.x, p.pos.z) + 1.2 && Math.hypot(p.pos.x - o.home.x, p.pos.z - o.home.z) < o.home.r) || d > this.o.run) { this.end(p); return; } if (this.list.length < this.o.n) this.make();
     const swims = (p.wet > 0.7 || p.mode === 'dive') && !p.icy; this.afloat = swims; this.lag = swims ? 1 : sp < RUN.safe && p.grounded ? (this.lag || 0) + dt : 0; /* (a turn or a landing is not a stop) */ this.side -= dt; if (p.icy) p.mp = p.mpMax;
@@ -171,7 +173,7 @@ class Drowned {
       fragmentShader: 'uniform float uTime, uNight; uniform sampler2D noiseTex; varying vec2 vQ; varying vec2 vP; void main() { float d = min(length(vQ), 1.0), n = texture2D(noiseTex, vP * 0.33 + uTime * 0.03).r, k = texture2D(noiseTex, vP * 1.1 - uTime * 0.04).g; float a = smoothstep(0.42, 0.75, 0.55 * n + 0.35 * k + 0.4 * (1.0 - d)) * (1.0 - smoothstep(0.3, 1.0, d + 0.5 * (n - 0.5))); gl_FragColor = vec4(vec3(0.86, 0.94, 0.96) * mix(1.0, 0.2, uNight), a * 0.8); }' }), L.length); m.frustumCulled = false; m.visible = false; m.renderOrder = 7; m.name = 'sea:dead:white'; this.group.add(m); this.white = m; this.hosts.push(m); }
   }
   crowd(dt, p) {
-    if (!this.o.host || (this.peak <= 0 && !this.host)) return; if (!this.host) this.bodies(); const on = !this.quiet(), run = this.mode === 'run', low = p.pos.y < Swell.at(p.pos.x, p.pos.z) + 1.6, k = [0, 0, 0]; let any = false, w = 0;
+    if (!this.o.host || (this.peak <= 0 && !this.host)) return; if (!this.host) this.bodies(); const on = !this.quiet(), run = this.mode === 'run', low = p.pos.y < Swell.at(p.pos.x, p.pos.z) + 1.6 && !dry(p), k = [0, 0, 0]; let any = false, w = 0;
     for (const h of this.host) {
       h.up = clamp(h.up + dt * (on && this.peak > 0.12 + h.at * 0.75 ? 0.5 : -0.38), 0, 1); h.ph += dt; if (!h.up) { h.x = h.hx; h.z = h.hz; } else any = true;
       const dx = p.pos.x - h.x, dz = p.pos.z - h.z, off = Math.hypot(dx, dz); h.yaw = h.ear ? h.to : Math.atan2(-dx, -dz);

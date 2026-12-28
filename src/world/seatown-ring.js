@@ -52,7 +52,7 @@ export function buildRing(up, low, Z, at, bed, Put, YAW, wet) {
     for (let i = 0; i < n; i++) up.ink(DRY[i % 3], SURF.ruin, 0.14).tri(P[5][(i + 1) % n], P[5][i], tip);
     /* held as it is drawn, in three lifts */
     for (const [j, a, b] of [[1, y0, -1.2], [3, -1.2, q.top * 0.42], [4, q.top * 0.42, q.top * 0.85]]) Z.prism(bulging(P[j].map((p) => [p[0], p[2]])), a, b);
-    if (white) wet.push({ x, z, round: P[3].map((p) => [p[0], p[2]]) });
+    if (white) wet.push({ x, z, yaw: 0, ha: q.r, hb: q.r, round: P[3].map((p) => [p[0], p[2]]) });
   }
   /* a length of the town's own wall, thick as a man is tall, its head gone in a ragged line */
   function wall(q, x, z, y0) {
