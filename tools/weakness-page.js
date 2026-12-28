@@ -137,7 +137,7 @@ export const SUITS = { none: [], light: ['studded_coat', 'leather_cap', 'hide_ga
 export const armourOf = (way, suit) => { const p = arm(way, SUITS[suit]); return { armor: r2(p.armor), roll: r2(p.rollCost), stam: p.stamMax, hp: p.hpMax }; };
 /* the caster: held casts from beyond seven metres, quick ones inside it, giving ground as it goes; seven blows in ten are rolled through, a tenth warded */
 export function fight(kind, way, suit, seed, rule = {}, secs = 90) {
-  alone(); loose(); for (let i = 0; i < 180 && (G.player.act || i < 30); i++) step(); const p = arm(way, SUITS[suit]), [x, z] = field(), rate = BREATH.rate; if (rule.cost) p.casts = { ...p.casts, cost: (p.casts.cost || 1) * rule.cost }; if (rule.rate) BREATH.rate *= rule.rate; p.spell = rule.mend ? { ...SPELLS.slan } : null; S.c.spell = rule.mend ? 'slan' : null; let healed = -99, words = 0;
+  alone(); loose(); for (let i = 0; i < 180 && (G.player.act || i < 30); i++) step(); const p = arm(way, SUITS[suit]), [x, z] = field(), rate = BREATH.rate; if (rule.cost) p.casts = { ...p.casts, cost: (p.casts.cost || 1) * rule.cost }; if (rule.rate) BREATH.rate *= rule.rate; S.c.spell = rule.mend ? 'slan' : null; { const c = p.casts; G.emit('skills'); p.casts = c; } let healed = -99, words = 0;
   let sd = (seed * 7919 + 17) % 2147483647; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, fs = [].concat(kind).map((k, i) => make({ id: 'mk:' + k + i + ':' + seed, kind: k, x: rule.close ? x + Math.sin(i * 2.1) * 3.5 : x + i * 2.4 - 1, z: rule.close ? z - Math.cos(i * 2.1) * 3.5 : z - 11 })), ready = MOVES[p.hand.held], quick = MOVES[p.hand.quick], casts = RANGED.has(way);
   G.go(x, z, 0); step(4); whole(); p.flasks = 0; for (const f of fs) { G.actors.push(f); f.aggro(true); } let t = 0, seen = null, how = '', cool = 0, dry = 0, drawn = 0, shut = 0;
   /* one who falls is taken away before he is dead: a death ends in a fade and a rest, and the fights after it were fought with that */
@@ -149,11 +149,11 @@ export function fight(kind, way, suit, seed, rule = {}, secs = 90) {
     if (drawn && (p.act && p.act.glow || (due < 0.45 && near))) { Input.sim('heavy', false); drawn = 0; } if (drawn) drawn += DT; if (drawn > 1.6) { Input.sim('heavy', false); drawn = 0; }
     Input.sim('attack', false); Input.sim('dodge', false); Input.sim('left', false); Input.sim('spell', false);
     if (due < 0.17 && due > 0 && near && how === 'roll' && cool <= 0) { Input.sim('left', true); Input.sim('dodge', true); cool = 0.5; } else if (due < 0.5 && near && how === 'ward') ward = true;
-    else if (rule.mend && !p.act && p.mode === 'move' && p.hp < p.hpMax * 0.6 && p.mp >= 30 && due > 0.9 && t - healed > (rule.wait || 0.5)) { Input.sim('spell', true); healed = t; words++; }
+    else if (rule.mend && !p.act && p.mode === 'move' && p.hp < p.hpMax * 0.6 && p.mp >= p.spell.cost && due > 0.9 && t - healed > (rule.wait || 0.5)) { Input.sim('spell', true); healed = t; words++; }
     else if (!p.act && p.mode === 'move' && !drawn) { if (casts && d > 7 && !rule.stand && p.canBegin(ready)) { Input.sim('heavy', true); drawn = DT; } else if (p.canBegin(quick) && (casts || d < 2.6) && ++shut % 5 === 0) Input.sim('attack', true); else if (!p.canBegin(quick)) dry += DT; }
     const out = Math.hypot(p.pos.x - x, p.pos.z - z); Input.sim('block', ward); Input.sim('back', casts && d < 7 && !ward && !rule.stand); Input.sim('forward', !casts && d > 2.1); if (out > 13 && casts) Input.sim(rnd() < 0.5 ? 'left' : 'right', true); else Input.sim('right', false);
     still(); G.step(DT); t += DT;
   }
-  const o = { won: fs.every((f) => f.dead), fell, t: r2(t), hp: fell ? 0 : Math.max(0, Math.round(p.hp / p.hpMax * 100)), dry: r2(dry), words }; p.spell = null; S.c.spell = null; loose(); BREATH.rate = rate; delete p.onDie; p.down = p.dying = null; whole(); return o;
+  const o = { won: fs.every((f) => f.dead), fell, t: r2(t), hp: fell ? 0 : Math.max(0, Math.round(p.hp / p.hpMax * 100)), dry: r2(dry), words }; S.c.spell = null; G.emit('skills'); loose(); BREATH.rate = rate; delete p.onDie; p.down = p.dying = null; whole(); return o;
 }
 export function setup() { G.manual = G.testing = G.noDraw = true; G.quick(); G.noDraw = true; G.hud.drawMini = () => {}; G.patrolOff = true; G.emit('late'); return field().map(Math.round); }
