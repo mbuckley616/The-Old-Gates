@@ -1027,6 +1027,24 @@ try {
     const gone = [...els.flatMap((e) => ['-element', '-instrument', '-voices', '-machine'].map((k) => e + k + '.mp3')), ...ELEMENTS.flatMap((e) => ['', '-wake', '-great'].map((k) => e + k + '.mp3'))].filter((f) => !fs.existsSync(path.join(root, 'sounds/stones', f)));
     t.check('the page of the old stones opens and plays, and every piece is there with its layers', plays && els.length === 7 && !gone.length && !bad.length, JSON.stringify({ plays, gone, bad })); }
 
+  /* the marks of what one is asked to do (Session 3977): every stage of every quest points somewhere, or is named in NONE as one that does not; the one followed leads; and with the settings off the world is clean, the compass not */
+  { const o = await page.evaluate(async () => {
+      const Q = await import('./src/game/quests.js'), M = await import('./src/game/questmarks.js'), C = G.S.c, F = G.S.w.flags, p = G.player, keep = { q: C.quests, f: C.follow, act: F.act, hour: G.S.w.hour, set: [G.settings.quests, G.settings.doors], nd: G.noDraw }, out = { lost: [], idle: [], n: 0 }; G.noDraw = true;
+      if (G.zone !== 'vale') (await import('./src/game/play.js')).showZone('vale'); G.go(-32.3, 162.2, 0); G.run(5, 1 / 30);
+      const W = G.WorldMarks, shown = (c) => [...document.querySelectorAll(c)].filter((e) => +e.style.opacity > 0.05).length;
+      try {
+        for (const act of [false, true]) { if (act) F.act = true; else delete F.act;
+          for (const q in Q.QUESTS) for (const s of Object.keys(Q.QUESTS[q].stages).map(Number)) { if (s >= 100) continue; C.quests = { [q]: { s, n: 0 } }; const g = M.goals().find((x) => x.quest === q), ok = !!g && Number.isFinite(g.x) && Number.isFinite(g.z) && !!g.words && (g.on !== 'area' || g.r > 0); out.n++;
+            if (M.NONE[q + ':' + s]) { if (g) out.idle.push(q + ':' + s); } else if (!ok) out.lost.push(q + ':' + s); } }
+        if (keep.act) F.act = true; else delete F.act;
+        C.quests = { moonwort: { s: 20, n: 0 }, first_blood: { s: 20, n: 0 } }; delete C.follow; out.lead = M.marks().filter((m) => m.main).map((m) => m.quest).join(); M.follow('moonwort'); out.chosen = M.marks().filter((m) => m.main).map((m) => m.quest).join(); M.follow(null);
+        G.sky.hour = G.S.w.hour = 10; G.foes.forEach((f) => { if (!f.dead && f.zone === 'vale' && Math.hypot(f.pos.x + 32, f.pos.z - 162) < 60) f.dead = true; }); G.go(-32.3, 162.2, 0); const b = G.folk.find((f) => f.id === 'bram'); G.cam.yaw = p.yaw = Math.atan2(p.pos.x - b.pos.x, p.pos.z - b.pos.z);
+        G.settings.quests = G.settings.doors = true; G.run(60, 1 / 30); out.on = shown('.wmark'); G.go(-29.5, 131, 0); G.cam.yaw = p.yaw = Math.atan2(p.pos.x - b.pos.x, p.pos.z - b.pos.z); G.run(60, 1 / 30); out.doors = W.doors.length;
+        G.settings.quests = G.settings.doors = false; G.run(30, 1 / 30); out.off = shown('.wmark') + shown('.wsign') + W.doors.length; out.compass = G.hud.marks().length;
+      } finally { C.quests = keep.q; if (keep.f) C.follow = keep.f; else delete C.follow; if (keep.act) F.act = true; else delete F.act; [G.settings.quests, G.settings.doors] = keep.set; G.noDraw = keep.nd; G.hud.trackDirty = true; }
+      return out; });
+    t.check('every stage of every quest has a mark or is named as having none, the followed one leads, and the two settings clear the world and leave the compass', o.n > 60 && !o.lost.length && !o.idle.length && o.lead === 'first_blood' && o.chosen === 'moonwort' && o.on > 0 && o.doors > 0 && o.off === 0 && o.compass === 2, JSON.stringify(o)); }
+
   const errs = await page.evaluate(() => G.errs);
   t.check('nothing was thrown', errs.length === 0 && start.errs.length === 0, errs.concat(start.errs).join(' | ').slice(0, 400));
 } catch (e) {
