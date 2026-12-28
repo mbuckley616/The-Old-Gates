@@ -842,7 +842,7 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
   counted: ask that it exists.
 - A helper's pull request may be marked ready one commit short of its last (Session 3851). Compare the head with what the helper named before you mark it.
 - A browser that a script drives waits for every file before it starts; a player's has them come after the first frame. A line in `game/play.js` read `G.crossing` before it was there, and any link or save within 420 m of a way was black and silent for him while
-  every suite was green (Session 3889). Whatever a start's own file asks of `G` that a later file puts there is asked for with a guard; try a new link with `&far=late`.
+  every suite was green (Session 3895). Whatever a start's own file asks of `G` that a later file puts there is asked for with a guard; try a new link with `&far=late`.
 
 ## Co-op rules (Michael's A on DECISION #119, `docs/design/online-play.md`)
 Nothing is networked and nothing is built for a second player. These rules keep the door open, so that a later co-op build

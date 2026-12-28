@@ -44,7 +44,7 @@ try {
     G.run(6, 1 / 60); o.begun = n; o.half = !(G.crossing.work && G.crossing.work.done); let t = performance.now(); try { showZone('vale'); o.ms = Math.round(performance.now() - t); G.run(3, 1 / 60); } catch (e) { o.threw = String(e); } o.raised = !!G.built; o.zone = G.zone; o.errs = G.errs.slice(); return o; });
   t.check('a game begun in the Deepwood goes east into a vale that was only begun: it is built, and nothing is thrown', !east.built && east.to === 'vale' && east.begun > 0 && east.half && east.raised && east.zone === 'vale' && !east.threw && !east.errs.length, JSON.stringify(east));
   /* a link by a way out of a region, in a browser as a player has it, what comes after the first frame held back two seconds: his was black and silent, because the first frame asked for a file that had not come, and that
-     one throw was the end of the game (Session 3889). And a frame that throws, whatever the reason, is one frame */
+     one throw was the end of the game (Session 3895). And a frame that throws, whatever the reason, is one frame */
   await page.route('**/crossing.js', async (q) => { await new Promise((r) => setTimeout(r, 2000)); await q.continue(); });
   await page.goto(game.url + '?jump=pass-road&far=late'); await page.waitForFunction(() => window.G && G.started, null, { timeout: 90000 });
   const lit = await page.evaluate(async () => { G.testing = true; const wait = async (f, s) => { for (let i = 0; i < s * 10 && !f(); i++) await new Promise((r) => setTimeout(r, 100)); return f(); }, o = {}; const t0 = G.t; o.runs = await wait(() => G.t > t0 + 0.2, 25); o.late = !!(await wait(() => G.crossing, 40)); G.noDraw = true;
