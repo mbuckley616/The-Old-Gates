@@ -1,7 +1,7 @@
 // The jump-ins of the journal and of market day (backlog 3.7; Session 3594), handed to game/jumps.js as rows. The book's
 // is a character some two weeks into the vale: every entry is written by the game's own changes, each on its day.
 import { G } from './ctx.js';
-import { S, seen, give, foundRest, clockHours, earn } from './state.js';
+import { S, ITEMS, seen, give, foundRest, clockHours, earn } from './state.js';
 import { setStage, chooseSigil, TALK } from './quests.js';
 import { TORS, torFoot } from '../world/layout.js';
 
@@ -27,6 +27,11 @@ export const bookJumps = ({ after }) => ({
     say: 'The journal opens by itself. Click a name in it.',
     get at() { const f = torFoot(TORS.find((t) => t.id === 'tor-knoll')); return [f.at[0], f.at[1], Math.atan2(-(f.face[0] - f.at[0]), -(f.face[1] - f.at[1]))]; },
     setup() { live(); S.w.day = 16; S.w.hour = 10.2; }, open() { after(1.4, () => { if (G.jumped === 'journal' && !G.Panels.current) G.Panels.open('journal'); }); } },
+  /* three books in the hands that wrote them (Session 3922; ui/openbook.js): the pack open at the best of them */
+  'day-book': { name: 'Books as they were written', what: 'Your pack holds three books: a priest’s day-book, a shepherd’s herd-book and a scholar’s notes. The day-book opens by itself. Each is written in its owner’s hand. Enter shows plain letters, Esc goes back to the pack for the others.', hour: 10.2,
+    say: 'The day-book opens by itself. Esc goes back to the pack, where two more are.',
+    get at() { const f = torFoot(TORS.find((t) => t.id === 'tor-knoll')); return [f.at[0], f.at[1], Math.atan2(-(f.face[0] - f.at[0]), -(f.face[1] - f.at[1]))]; },
+    setup() { for (const id of ['book_oswin', 'book_stones', 'of_binding_stones']) give(id, 1, true); }, open() { after(1.4, () => { if (G.jumped === 'day-book' && !G.Panels.current) { G.Panels.open('inventory'); G.Panels.open('book', ITEMS.book_oswin); } }); } },
   /* market day (Session 3594; world/market.js): the first one there is, mid-morning, seven metres from the stalls */
   market: { name: 'Market day in Ashenmoor', what: 'Ashenmoor holds a market once a week, from eight until dusk. Three stalls stand in the square, with traders behind them and villagers looking, and each sells what the village’s shops do not. You have 250 gold. The stalls pack up at half past six.', hour: 10.4,
     say: 'Market day. Walk up to a stall to see what it sells.', at: [-35.6, 147.4, -Math.PI / 2],

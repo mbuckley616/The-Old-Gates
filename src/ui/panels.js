@@ -33,7 +33,7 @@ const TABS = ['inventory', 'character', 'journal', 'map'];
 const TAB = { inventory: ['Inventory', 'I', 'pack'], character: ['Character', 'K', 'person'], journal: ['Journal', 'J', 'quill'], map: ['Map', 'M', 'map'] };
 const LEAVES = ['shop', 'book', 'pause', 'settings', 'title', 'make', 'death', 'ending', 'horse', 'jumps', 'lock', 'potions', 'rent', 'store', 'register', 'challenge'];
 const HALF = SIZE / 2, GATE = PLACES.gate || { x: 60, z: -436 };
-const DEF = { quality: 1, sens: 1, master: 0.8, music: 0.6, sfx: 0.9, invertY: false, battle: 'new', marks: false };
+const DEF = { quality: 1, sens: 1, master: 0.8, music: 0.6, sfx: 0.9, invertY: false, battle: 'new', marks: false, plain: false /* a written thing in plain letters (ui/openbook.js; Session 3922) */ };
 const settings = { ...DEF };
 
 /* what is held and hung down the left of the Worn list, what is worn down the right (his A of 11 Dec 2026: "The pack's
@@ -714,6 +714,9 @@ BUILD.read = () => {
   };
 };
 
+/* and one that is drawn as the book it is, open (ui/openbook.js, which comes after the start; Session 3922) */
+BUILD.written = () => G.writtenLeaf(h, { goBack, settings, keep: () => applySettings(true) });
+
 // ---------------------------------------------------------------- the pause, and the controls behind it
 BUILD.pause = () => {
   const el = sheet('pn-pause'), said = h('p', 'pn-said'), ctl = h('div', 'pn-ctl'), dl = h('dl', 'pn-controls');
@@ -754,6 +757,7 @@ function loadSettings() {
     for (const [k, lo, hi] of [['sens', 0.3, 2.5], ['master', 0, 1], ['music', 0, 1], ['sfx', 0, 1]]) if (typeof o[k] === 'number' && isFinite(o[k])) settings[k] = Math.min(hi, Math.max(lo, o[k]));
     if (typeof o.invertY === 'boolean') settings.invertY = o.invertY;
     if (typeof o.marks === 'boolean') settings.marks = o.marks;
+    if (typeof o.plain === 'boolean') settings.plain = o.plain;
     if (o.battle === 'old' || o.battle === 'new') settings.battle = o.battle;
   } catch (e) { /* a first visit, or the store is shut */ }
 }
@@ -965,7 +969,8 @@ BUILD.challenge = () => challengeLeaf(h, goBack);
 BUILD.register = () => registerLeaf(h, { back: goBack, load: (took) => leave('continue', took), title: () => setTimeout(() => location.reload(), 600) });
 
 // ---------------------------------------------------------------- opening and closing
-const leafOf = (name) => (isTab(name) ? 'book' : name === 'book' ? 'read' : name);
+let asPages = false;   /* whether what is being read is drawn (Session 3922) */
+const leafOf = (name) => (isTab(name) ? 'book' : name === 'book' ? (asPages ? 'written' : 'read') : name);
 function view(k) { if (!V[k]) { V[k] = BUILD[k](); V[k].el.hidden = true; floor.appendChild(V[k].el); } return V[k]; }
 function hideAll() { if (cur === 'register') V.register.left(); for (const k in V) V[k].el.hidden = true; root.className = 'pn'; root.removeAttribute('data-panel'); cur = null; }
 
@@ -973,6 +978,7 @@ function openPanel(name, arg) {
   if (!root || !(isTab(name) || LEAVES.includes(name))) return;
   if (name === 'book' && !(arg && arg.text)) return;
   if (cur === 'map' && name !== 'map') aim = null;
+  if (name === 'book') asPages = !!(arg.pages && G.writtenLeaf);
   const prev = cur, k = leafOf(name);
   if (name === 'book') bookRet = isTab(prev) || prev === 'title' ? prev : prev === 'book' ? bookRet : null;
   if (name === 'settings' && prev !== 'settings') setRet = prev === 'pause' || prev === 'title' ? prev : null;
@@ -1076,6 +1082,7 @@ export const Panels = {
   get journal() { return V.book ? V.book.journal : null; },
   get lock() { return V.lock ? V.lock.state : null; },
   get register() { return V.register || null; },
+  get written() { return V.written ? V.written.state : null; },
   init(el) {
     if (root) return;
     root = h('div', 'pn'); root.id = 'panels'; root.innerHTML = DEFS;
