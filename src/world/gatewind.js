@@ -55,12 +55,13 @@ export const GATE_LIFTS = [
 export const WIND_AT = { floor: [27, -141, Math.PI], top: [22.5, -103, Math.PI / 2] };
 
 // ---- the gust: read off the clock, so what is heard, what is seen and what leans are one gust
-export const GUST = { every: 13, cross: 8.5, wide: 24, reach: 80 };
+/* (four seconds from wall to wall, and then a long rest; it took eight and a half, every thirteen, until Session 3831) */
+export const GUST = { every: 21, cross: 4.2, wide: 24, reach: 80 };
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const _g = { x: 0, k: 0, wide: GUST.wide, way: 1 };
 export function gust(t) {
   const n = Math.floor(t / GUST.every), u = (t - n * GUST.every) / GUST.cross, way = hash(n) < 0.5 ? -1 : 1;
-  _g.way = way; _g.x = way * GUST.reach * (2 * Math.min(u, 1) - 1); _g.k = u < 1 ? (0.55 + 0.45 * hash(n + 0.5)) * Math.sin(Math.PI * u) ** 0.5 : 0;
+  _g.way = way; _g.x = way * GUST.reach * (2 * Math.min(u, 1) - 1); _g.k = u < 1 ? (0.72 + 0.28 * hash(n + 0.5)) * Math.sin(Math.PI * u) ** 0.5 : 0;
   return _g;
 }
 /* how hard it blows at a place across the hall, 0 to 1 */

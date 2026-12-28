@@ -24,6 +24,13 @@ const TAU = Math.PI * 2, FLT = (n) => n.toFixed(3);
 /* daylight that comes down a shaft lies where it falls: on the stone under the opening, never in the air */
 const DAY = 'float dayIn(vec3 p){ float d = 0.0; ' + SHAFTS.map(([x, z, r]) => `d = max(d, 1.0 - smoothstep(${FLT(r * 0.55)}, ${FLT(r + 4.5)}, length(p.xz - vec2(${FLT(x)}, ${FLT(z)}) - vec2(0.1, 0.16) * (66.0 - p.y) * 0.35)));`).join(' ') + ' return d; }';
 
+/* the hall is dark, and what is cut in it is found by the light there is (Session 3831): how much of it falls on a place that looks the way `n` does. It comes down the three
+   openings, strong under them and at an edge further off; in at the east windows and hardly at all at the west; and from the hall's end, which is pale. Overhead it goes out */
+const FOUND = 'float found(vec3 p, vec3 n, vec3 V){ float k = 0.13, rim = pow(1.0 - min(1.0, abs(dot(n, V))), 3.0); vec3 L; float r;' + SHAFTS.map(([x, z, q]) => ` L = vec3(${FLT(x)}, 84.0, ${FLT(z)}) - p; r = max(0.0, length(L.xz) - ${FLT(q)}); L = normalize(vec3(L.x * 1.7, L.y * 0.75, L.z * 1.7)); k += (1.25 * max(dot(n, L), 0.0) + 0.5 * rim) * exp(-r * r / 260.0) + 0.32 * max(dot(n, L), 0.0) * exp(-r / 26.0);`).join('')
+  + ` float e = exp(-(p.y - 40.0) * (p.y - 40.0) / 1500.0); k += e * (0.85 * max(n.x * 0.94 + n.y * 0.34, 0.0) * exp(-(52.0 - p.x) / 34.0) + 0.2 * max(-n.x, 0.0) * exp(-(52.0 + p.x) / 20.0));
+  k = max(k, 0.3 * smoothstep(0.5, 0.8, n.y)); k *= mix(1.0, 0.42, smoothstep(30.0, 78.0, p.y)); k += 1.15 * exp(-(p.z + 107.6) * (p.z + 107.6) / 16.0) * smoothstep(20.0, 34.0, p.y) * (0.25 + 0.75 * smoothstep(-0.2, 0.7, max(-sign(p.x) * n.x * step(p.y, 66.0), max(-n.y, n.z)))) * step(p.y, 66.0) + 1.5 * exp(-(p.z + 109.75) * (p.z + 109.75) / 40.0) * step(66.0, p.y);
+  float end = smoothstep(-158.0, -194.0, p.z); return k + end * (0.3 + 0.4 * max(n.z, 0.0)) * (0.55 + 0.45 * smoothstep(-46.0, 20.0, p.y)); }`;
+
 /* the sky, seen through an opening: blue, with cloud going by, one bank behind another */
 const SKYGL = /* glsl */`
 vec3 openSky(vec2 q, vec3 V){
@@ -41,7 +48,7 @@ export function windStone() {
     vpars: 'attribute vec2 aSurf; varying float vSf; varying vec3 vWN; varying vec3 vOP;',
     vnormal: 'vSf = aSurf.x; vWN = normal;', vmain: 'vOP = position;',
     vlast: 'if (aSurf.y < 0.0 && dot(transformedNormal, mvPosition.xyz) > 0.02) gl_Position.z = gl_Position.w * 2.0;',
-    fpars: `varying float vSf; varying vec3 vWN; varying vec3 vOP; uniform sampler2D noiseTex; float kH; vec3 kEm;\n${DAY}\n${SKYGL}
+    fpars: `varying float vSf; varying vec3 vWN; varying vec3 vOP; uniform sampler2D noiseTex; float kH; vec3 kEm;\n${DAY}\n${FOUND}\n${SKYGL}
       float worn(float d, float w, float a){ return smoothstep(0.0, w + a, d); }`,
     fcolor: /* glsl */`{
       vec3 nn = normalize(vWN), wp = vOP; float id = vSf, up = abs(nn.y); kH = 0.0; kEm = vec3(0.0);
@@ -67,11 +74,11 @@ export function windStone() {
             else if (k < 0.56) { float an = atan(c.y, c.x); h = 0.5 + 0.5 * sin(an * 3.0 + 9.0 * log(r + 0.12)); h *= smoothstep(1.06, 0.96, r); w = 14.0; }
             else if (k < 0.7) { h = 0.5 + 0.5 * sin(r * 26.0); h *= smoothstep(1.04, 0.98, r); w = 26.0; }
             float seen = 1.0 - smoothstep(0.9, 2.6, aa * w); h = mix(0.5, h, seen) * in_ * step(0.001, w); kH += 0.02 * h * seen; st *= 1.0 - 0.34 * in_ * step(0.001, w) * (1.0 - h) * (0.4 + 0.6 * seen);
-          } else if (id < 7.5) {
+          } else if (id < 7.5 && (abs(wp.x) > 51.0 || wp.z > -57.0 || wp.z < -195.0)) {
             /* the great walls: lines the air has cut, that run up together, part and close again. What a line is, is where it began: \`s\` */
             float s = uv.x + 9.0 * (texture2D(noiseTex, vec2(uv.x * 0.009, uv.y * 0.0062) + 0.17).r - 0.5) + 2.2 * (texture2D(noiseTex, uv * 0.021 + 0.6).g - 0.5);
-            float band = smoothstep(0.5, 0.56, texture2D(noiseTex, vec2(s * 0.031, 0.37)).g), g = abs(fract(s / 0.62) - 0.5) * 2.0, wd = fwidth(s) / 0.31, seen = 1.0 - smoothstep(0.5, 1.6, wd);
-            float ridge = mix(0.55, smoothstep(0.08, 0.75, g), seen); kH = mix(kH, 0.12 * ridge * seen + 0.02 * joint * fine, band); st *= mix(1.0, 0.5 + 0.62 * ridge, band); deep *= 1.0 - 0.6 * band;
+            float band = smoothstep(0.5, 0.54, texture2D(noiseTex, vec2(s * 0.017, 0.37)).g), g = abs(fract(s / 1.7) - 0.5) * 2.0, wd = fwidth(s) / 0.85, seen = 1.0 - smoothstep(0.5, 1.6, wd);
+            float ridge = mix(0.55, smoothstep(0.02, 0.42, g), seen); kH = mix(kH, 0.2 * ridge * seen + 0.02 * joint * fine, band); st *= mix(1.0, 0.34 + 0.72 * ridge, band); deep *= 1.0 - 0.6 * band;
           }
         } else if (id > 20.5) { float s = uv.x * 0.7 + 1.6 * (n1 - 0.5); st *= 0.9 + 0.2 * smoothstep(0.2, 0.8, abs(fract(s * 1.6) - 0.5) * 2.0); }
         st *= (0.86 + 0.2 * n3) * (0.86 + 0.26 * n1); kH += 0.004 * n3 * fine;
@@ -84,7 +91,8 @@ export function windStone() {
     }`,
     fnormal: /* glsl */`{ vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec2 dh = clamp(vec2(dFdx(kH), dFdy(kH)), -0.2, 0.2);
       vec3 g = sign(det) * (dh.x * r1 + dh.y * r2); normal = normalize(abs(det) * normal - g + 1e-7 * normal); }`,
-    flight: 'outgoingLight += kEm;',
+    /* (a fire's light is whole: it is what is warm in what falls here) */
+    flight: '{ float k = vSf < 19.5 && vSf > 0.5 || vSf > 19.5 ? found(vWPos, normalize(vWN), normalize(vWPos - cameraPosition)) : 0.5; k = mix(k, max(k, 0.5), uCorrupt); float w = max(0.0, outgoingLight.r - outgoingLight.b * 1.4); outgoingLight = outgoingLight * k + (1.0 - min(k, 1.0)) * w * vec3(1.0, 0.62, 0.3) + kEm; }',
   }));
 }
 
@@ -166,7 +174,7 @@ vec2 ink_(float ln, float col, vec2 f, float cols, float e, float far){
   float on = step(dent, col) * step(col, min(len, cols) - 0.5) * (1.0 - blank);
   float gap = step(hash(vec2(col, ln * 1.7 + seed)), 0.19) * step(dent + 1.5, col); on *= 1.0 - gap;
   float n = floor(hash(vec2(col * 1.3 + 5.0, ln + seed * 3.0)) * 24.0); if (abs(col - dent) < 0.5) n = floor(hb * 5.0);   /* a line begins with one of a few */
-  heft = 0.6 + 1.9 * pow(hash(vec2(ln * 3.1, seed + 9.0)), 3.0);   /* some lines burn, most are banked */
+  heft = 0.6 + 4.4 * pow(hash(vec2(ln * 3.1, seed + 9.0)), 4.0);   /* some lines burn, most are banked */
   return vec2(on * mix(sign_(f, n, e), 0.3, far), on);
 }
 void main(){
@@ -184,10 +192,10 @@ void main(){
     head = back < 0.5 ? smoothstep(fract(T) * cols * 1.3, fract(T) * cols * 1.3 - 3.0, col) * 1.6 : 0.8 * exp(-back * 0.55);
   } else { float w = fwidth(vR.y) / vR.z; k = min(1.0, 1.5 / (1.0 + w)); float ph = fract(vR.x / 34.0 - uTime * 0.16 + seed * 0.618); head = smoothstep(0.0, 0.02, ph) * smoothstep(0.2, 0.0, ph); a = 0.0; }
   /* the gust's path: up the west wall, over the vault, down the east; what stands between takes it as it passes */
-  float wall = smoothstep(40.0, 50.0, abs(vW.x)) * step(vW.y, 70.0), path = mix(164.0 + vW.x + (vW.y - 10.0) * 0.35, vW.x < 0.0 ? vW.y + 46.0 : 282.0 - vW.y, wall), front = (uGlowGust.x + 80.0) / 160.0 * 328.0, d = (path - front) * uGlowGust.w, g = uGlowGust.y * (d > 0.0 ? exp(-d * d / 60.0) : exp(d / 26.0));
+  float wall = smoothstep(40.0, 50.0, abs(vW.x)) * step(vW.y, 70.0), path = mix(164.0 + vW.x + (vW.y - 10.0) * 0.35, vW.x < 0.0 ? vW.y + 46.0 : 282.0 - vW.y, wall), front = (uGlowGust.x + 80.0) / 160.0 * 328.0, d = (path - front) * uGlowGust.w, g = uGlowGust.y * (d > 0.0 ? exp(-d * d / 90.0) : exp(d / 30.0));
   float by = distance(vW, uPlayer + vec3(0.0, 1.0, 0.0)), stir = exp(-by * by / 42.0) * (0.35 + 1.3 * uStirred);
   float end = 0.62 + 0.75 * smoothstep(-70.0, -188.0, vW.z), breath = 0.86 + 0.14 * sin(uTime * 0.6 + vW.x * 0.06 + vW.y * 0.13 + vW.z * 0.045);
-  float str = bright * vR.w * end * breath * (0.95 + 2.6 * head + 7.0 * g + 3.0 * stir);
+  float str = bright * vR.w * end * breath * (0.34 + 4.5 * head + 44.0 * g + 15.0 * stir);
   vec3 col = mix(uCol, vec3(0.62, 0.3, 1.0), uCorrupt) * k * str; col = applyFog(col, vW) - applyFog(vec3(0.0), vW); 
   gl_FragColor = vec4(max(col, 0.0), a * 0.92); }`,
   }));
