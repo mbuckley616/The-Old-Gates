@@ -29,5 +29,9 @@ export function fetches(place, id) {
 /* one sold there. (The days that have gone by are counted off first, and what is left of a part of one is kept) */
 export function sold(place, id) { if (!left(place, id)) return; const q = (S.w.trade || {})[place + ':' + id], n = had(place, id); soldWare(place + ':' + id, n ? q[0] + (q[1] - n) * WANT.days : S.w.day, n + 1); }
 const list = (L) => (L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0]);
+/* what a place pays more for now, in a trader's few words: the line at the head of their page (Session 3959) */
+const SHORT = { sea_salt: 'salt', blue_glass: 'glass', indigo: 'indigo', glazed_tile: 'tiles', honey: 'honey', fleece: 'fleeces', raw_amber: 'amber', spice: 'spice', wine: 'wine', wolf_pelt: 'hides', deer_hide: 'hides', bear_pelt: 'hides', goat_hide: 'hides', bluecap: 'bluecap', yarrow: 'yarrow', candles: 'candles', cloth: 'cloth', orange: 'oranges', ebb_rose: 'ebb-roses', saltlamp: 'saltlamps' };
+export const wantedAt = (place) => Object.keys(WARES).filter((k) => left(place, k));
+export function paysLine(ids) { return ids.length ? `Pays more for ${list([...new Set(ids.map((k) => SHORT[k]))])}.` : ''; }
 /* the one plain line on a thing's page */
 export function wantedLine(id) { const w = WARES[id]; return w ? `Sells well in ${list([...new Set(w.shops.map((s) => TOWN[s]))])}, and to ships bound for ${list(w.sea.map((s) => SHIPS[s]))}.` : ''; }

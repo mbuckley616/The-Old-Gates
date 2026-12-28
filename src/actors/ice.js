@@ -254,7 +254,7 @@ function begin(f, mv) { const a = f.startMove(mv); a.did = 0; a.rate = 1 + 0.05 
 /* the fight is over without its death: nothing is left lying, and it is the horse again, and whole */
 function calm(f) {
   const e = f.ic; sweepUp(f); e.form = 'horse'; e.phase2 = e.woke = e.gathering = false; e.force = null; e.pc = [IC.piece, IC.piece, IC.piece]; e.lost = { horse: [], man: [] }; e.callT = e.chargeT = e.volleyT = e.spinesT = e.thrustT = -9; f.iframe = false; f.radius = ICE.radius; f.height = ICE.height;
-  f.anim.grow = 1; for (const k of ['horse', 'man']) for (let i = 0; i < 3; i++) f.anim.piece(i, 1, k); f.anim.show('horse'); f.act = null; if (G.boss === f) G.boss = null;
+  f.anim.grow = 1; f.anim.wet = null; for (const k of ['horse', 'man']) for (let i = 0; i < 3; i++) f.anim.piece(i, 1, k); f.anim.show('horse'); f.act = null; if (G.boss === f) G.boss = null;
 }
 export function mind(f, dt, tg, d) {
   const e = f.ic; e.lanes.length = 0;
@@ -376,8 +376,8 @@ function gather(f, a, df, tg, at) {
   if (at(1.0)) { const R = rng(f.id + ':comers:' + S.w.day); for (let i = 0; i < 7; i++) { const b = i / 7 * TAU + R.range(-0.3, 0.3), r = R.range(1.2, 4.5), [x, z] = hold(f, e.fx + Math.sin(b) * r, e.fz + Math.cos(b) * r, IC.arena + 0.6); e.comers.push({ x, z, y: ground(f, x, z), tx: e.to[0], tz: e.to[1], u: -1, s: i, lift: 0, wait: df.home - 1.0 + (i % 3) * 0.16, v: 14 / Math.max(3, Math.hypot(x - e.to[0], z - e.to[1])), hit: new Set() }); } say('ic_sing', _c.set(e.to[0], P.y, e.to[1]), 0.9); }
   if (a.t > 1.0 && a.t < df.home + 0.4) { for (const q of e.comers) if (q.u < 0) e.lanes.push({ x0: q.x, z0: q.z, x1: q.tx, z1: q.tz, y: P.y, w: 0.75, k: 1.4 * smooth(1.05, 1.5, a.t) }); }
   if (at(df.home)) { say('ic_throw', P, 1); e.heaps.length = 0; e.form = 'man'; f.anim.show('man'); f.height = 3.0; e.pc = [0, 1, 2].map((i) => { const lost = e.lost.horse[i]; f.anim.piece(i, lost ? 0 : 1, 'man'); return lost ? 0 : IC.piece; }); }
-  if (a.t >= df.grow[0]) { f.anim.grow = Math.max(0.02, smooth(df.grow[0], df.grow[1], a.t)); e.heart = Math.max(0, 1 - f.anim.grow * 1.4); f.radius = lerp(0.05, 0.66, f.anim.grow); if (at(df.grow[0] + 0.05)) say_('ic_break', f, 0.9); if (G.fx && Math.random() < 0.7) G.fx.soft.emit(P.x + (Math.random() - 0.5), P.y + Math.random() * 2, P.z + (Math.random() - 0.5), 0, 0.6, 0, 0.8, 0.2, 0.85, 0.95, 1, 0.14, 0, 1, 0.8); }
-  if (at(df.grow[1])) { f.anim.grow = 1; f.radius = 0.66; f.iframe = false; e.gathering = false; e.heart = 0; e.spinesT = G.t + 1.2; e.thrustT = G.t; say_('ic_wake', f); if (G.fx) ringOut(f, P.x, P.y + 0.1, P.z, 3, 0.5); }
+  if (a.t >= df.grow[0]) { const g = smooth(df.grow[0], df.grow[1], a.t), v = clamp((a.t - df.grow[0]) / (df.grow[1] - df.grow[0]), 0, 1); f.anim.grow = 1; /* up out of a pool of its own melt, and frozen from the feet as it comes: as the horse does from its own (ice-body.js, `RISE_V`; Session 3967) */ f.anim.wet = { floor: P.y, sink: 3.1 * (1 - smooth(0, 0.72, v)), front: lerp(-0.4, 3.6, smooth(0.4, 1, v)) }; e.heart = Math.max(0, 1 - g * 1.4); f.radius = lerp(0.05, 0.66, g); if (at(df.grow[0] + 0.05)) say_('ic_break', f, 0.9); if (G.fx && Math.random() < 0.7) G.fx.soft.emit(P.x + (Math.random() - 0.5), P.y + Math.random() * 2, P.z + (Math.random() - 0.5), 0, 0.6, 0, 0.8, 0.2, 0.85, 0.95, 1, 0.14, 0, 1, 0.8); }
+  if (at(df.grow[1])) { f.anim.grow = 1; f.anim.wet = null; f.radius = 0.66; f.iframe = false; e.gathering = false; e.heart = 0; e.spinesT = G.t + 1.2; e.thrustT = G.t; say_('ic_wake', f); if (G.fx) ringOut(f, P.x, P.y + 0.1, P.z, 3, 0.5); }
 }
 
 let heard = false;
@@ -390,7 +390,7 @@ export function attachIce(f, T) {
   f.rig = buildIce(); f.anim = new IceAnim(f.rig, f, T); f.heavies = false;
   f.anim.onStep = (k) => { say('ic_hoof', f.pos, k); if (Math.random() < 0.18) say('ic_creak', f.pos, 0.4); };
   /* down: it kneels, and then there is only ice on the floor, and in a little while not that */
-  const die = f.onDie.bind(f); f.onDie = (from, kx, kz) => { const e = f.ic; e.spines.length = e.marks.length = e.lanes.length = e.comers.length = 0; for (const o of e.slid) o.slick = 0; e.slid.clear(); if (e.gathering) { e.gathering = false; e.heart = 0; f.anim.grow = 0; } die(from, kx, kz); f.vel.x *= 0.3; f.vel.z *= 0.3; };
+  const die = f.onDie.bind(f); f.onDie = (from, kx, kz) => { const e = f.ic; e.spines.length = e.marks.length = e.lanes.length = e.comers.length = 0; for (const o of e.slid) o.slick = 0; e.slid.clear(); f.anim.wet = null; if (e.gathering) { e.gathering = false; e.heart = 0; f.anim.grow = 0; } die(from, kx, kz); f.vel.x *= 0.3; f.vel.z *= 0.3; };
   const upd = f.anim.update.bind(f.anim); f.anim.update = (dt, s) => {
     if (s.mode === 'dead') { if (s.u < 1.05) upd(dt, { ...s, mode: 'stagger' }); f.rig.u.uWhite.value = smooth(0, 1, s.u); if (s.u >= 1.05 && f.ending.done && f.anim.grow > 0) { f.anim.grow = 0; f.anim.show(f.anim.form); say('ic_shatter', f.pos, 1); const c = mid(f, new V3()); debris(f, c.x, f.pos.y + 1.2, c.z, 60, 5, 1.1); if (G.fx) G.fx.burst(c, COLD, 50, 6, 0.11); } tick(f, dt, true); return; }
     f.rig.u.uWhite.value = 0; upd(dt, s);
