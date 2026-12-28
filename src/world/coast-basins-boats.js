@@ -87,7 +87,7 @@ export function* moored(M) {
     if (kind === 'small') {
       const len = 5.2 + R() * 1.6, half = (len * HULL.beam) / 2; small(M, { len, band: pick(R, BANDS), gear: R() < 0.6, oars: R() < 0.5, norig: R() < 0.45 }, R); M.ink(C.rope).rope([wall * 0.2, 0.9, -len / 2], [wall * (half + 0.9), z > 214 && z < 217 ? 1.7 : 3.3, -len / 2 - 0.9], 0.02, 0.3); if (z < 214 || z > 217) post(M, wall * (half + 0.95), -len / 2 - 0.9);
       for (let i = -2; i <= 2; i++) M.sol(0, -0.2, i * len * 0.18, half * (1 - 0.13 * i * i), 0.34, len * 0.09, 0, false).floor(0, 0.17, i * len * 0.18, half * (1 - 0.13 * i * i), len * 0.09);
-      const [a, b] = M.W(-wall * (half + 0.25), 0.3), [c, d] = M.W(-wall, 0), [e, f] = M.W(0, 0); SIDES.push({ x: a, z: b, nx: c - e, nz: d - f, y: 0.17, in: half + 0.2, rung: -0.2, bare: true }); n++; continue;
+      const [a, b] = M.W(-wall * (half + 0.25), 0.3), [c, d] = M.W(-wall, 0), [e, f] = M.W(0, 0); SIDES.push({ x: a, z: b, nx: c - e, nz: d - f, y: 0.17, in: half + 0.2, rung: -0.2, bare: true, up: 0.35 }); n++; continue;
     }
     const big = kind === 'lugger', o = big ? { len: 17, beam: 4.9, deck: 1.35, side: 0.34, band: 0x9a4a38, sheer: 0.9, wheel: true } : { len: 13 + R() * 2, beam: 3.9, deck: 0.8, band: pick(R, BANDS) }; hull(M, o, R); ties(M, o, wall, kind === 'barge' ? 0.4 : 0.6);
     if (big) { mast(M, o, -3.4, o.deck, 11.5, 3.6, true, 0.3); mast(M, o, 3.6, o.deck, 9.4, 2.9, true, 0.3); M.ink(0x8a6a44, S.wood).bar([0, 1.9, -8.2], [0, 3.1, -12.6], 0.11, 0.07); M.ink(C.wood2, S.wood).blk(0, o.deck + 0.3, 0.2, 1.2, 0.3, 1.3); M.ink(C.rope).rope([0, 3.05, -12.4], [0, 12.6, -3.4], 0.02).rope([0, 12.7, -3.4], [0, 10.5, 3.6], 0.02); coil(M, 1.2, o.deck, -5.4); barrel(M, -1.3, o.deck, 5.6, 0.9); crate(M, 1.0, o.deck, 6, 0.38); }

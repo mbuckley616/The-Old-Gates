@@ -192,7 +192,7 @@ function reach(p, L) {
   const { x, z } = p.pos, d = Math.hypot(x - D.x, z - 110.7); if (z < 108.4 || d > 2.4) return false; const q = side(x, z); if (q.d < 0.2) return false;
   const caught = k > 0.45 && q.d < 0.95 && isIn(), v = Math.hypot(p.vel.x, p.vel.z), way = v > 0.5 && (p.vel.x * (D.x - x) + p.vel.z * (111.6 - z)) / v / Math.max(0.3, Math.hypot(D.x - x, 111.6 - z)) > 0.45, asked = d < 1.55 && G.control && way;
   if (!caught && !asked) return false;
-  p.mantle({ x: D.x, y: STEP, z: 112.3 }, PI); p.man.secs = 0.45 + 0.15 * (STEP - p.pos.y); p.man.way = RUNGS || (RUNGS = wayOf({ p: [[D.x, 25.81, arc(D.x) - 0.2], [D.x, 28.75, arc(D.x) - 0.2], [D.x, D.sill, D.seat]], out: [0, -1], y0: 25.85, step: 0.42, edge: [D.x, D.sill, D.seat] })); /* the rungs as they are drawn (Session 3905) */ Input.clear?.('jump'); say('step_water', p.pos, 0.8); return true;
+  p.mantle({ x: D.x, y: STEP, z: 112.3 }, PI); p.man.secs = 0.45 + 0.15 * (STEP - p.pos.y); p.man.way = RUNGS || (RUNGS = wayOf({ p: [[D.x, 25.81, arc(D.x) - 0.2], [D.x, 28.75, arc(D.x) - 0.2], [D.x, D.sill, arc(D.x)]], out: [0, -1], y0: 25.85, step: 0.42, edge: [D.x, D.sill, arc(D.x)] })); /* the rungs as they are drawn (Session 3905) */ Input.clear?.('jump'); say('step_water', p.pos, 0.8); return true;
 }
 export function floodWet(L, was, dt) {
   if (!leaf) return; const p = G.player, inside = within(p), up = isIn() && coming();

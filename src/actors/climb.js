@@ -110,7 +110,7 @@ function onEdge(A, dt, s, w, C, P, u, h) {
   C.inv.copy(A.root.matrixWorld).invert(); _p.set(E.x, E.y, E.z).applyMatrix4(C.inv);
   const ex = _p.y, ez = Math.min(_p.z, 0.3), big = sat(C.h0 / 0.9), soft = smooth(0.1, 0.45, C.h0);   /* (in the body's own metres: how high the edge is over the feet, and how far on) */
   const pull = smooth(0.02, 0.3, u), press = smooth(0.26, 0.56, u), tip = smooth(0.1, 0.45, u) * (1 - smooth(0.6, 0.95, u)) * lerp(0.55, 1, big) * lerp(0.4, 1, soft), hold = (1 - smooth(0.62, 0.8, u)) * soft, drop = smooth(0.14, 0.58, u) * (1 - smooth(0.64, 0.98, u)) * lerp(0.6, 1, big) * lerp(0.35, 1, soft), stand = smooth(0.8, 1, u);
-  P.x = 0.05 * smooth(0.3, 0.5, u) * (1 - smooth(0.7, 0.95, u)); P.y = HIPY - 0.44 * drop + 0.04 * pull * (1 - press); P.z = 0.02 + 0.06 * (1 - pull) * big;
+  P.x = 0.05 * smooth(0.3, 0.5, u) * (1 - smooth(0.7, 0.95, u)); P.y = HIPY - 0.44 * drop + 0.04 * pull * (1 - press); const near = clamp(-ez - 0.6, 0, 1.2) * sat(C.h0 / 0.5) * (1 - stand); P.z = 0.02 + 0.06 * (1 - pull) * big - near;   /* (drawn in to an edge that is further off than an arm) */
   P.hx = -0.8 * tip - 0.05; P.hz = 0.14 * smooth(0.2, 0.42, u) * (1 - smooth(0.55, 0.8, u)); P.hy = -0.1 * tip;
   P.sx = -0.03 - 0.15 * tip; P.sy = 0.09 * tip; P.sz = -0.05 * tip; P.nx = 0.3 * (1 - pull) * (1 - stand) + 0.42 * tip; P.ny = 0;
   for (let i = 0; i < 2; i++) {
@@ -121,7 +121,7 @@ function onEdge(A, dt, s, w, C, P, u, h) {
   /* the right foot against the face, then over the lip and on to the top, where it stays; the left pushes off lower down, trails, and is brought up last */
   const knee = smooth(0.24, 0.42, u), over = smooth(0.38, 0.56, u), late = smooth(0.6, 0.86, u), R = P.foot[0], L = P.foot[1], front = Math.min(ez - 0.2, -0.14);
   const wall = ez + 0.13; R.at.set(0.13, lerp(Math.max(ex - 1.02, -0.05 + 0.1 * pull), ex + 0.02 + 0.1 * Math.sin(Math.PI * over), knee), lerp(wall, front, over));
-  L.at.set(-0.11, lerp(Math.max(ex - 1.22, -0.14 + 0.12 * press), ex + 0.02 + 0.09 * Math.sin(Math.PI * late), late), lerp(Math.max(wall, 0.1 + 0.12 * press), Math.min(ez - 0.12, 0.03), smooth(0.66, 0.9, u)));
+  L.at.set(-0.11, lerp(Math.max(ex - 1.22, -0.14 + 0.12 * press), ex + 0.02 + 0.09 * Math.sin(Math.PI * late), late), lerp(Math.max(wall, 0.1 + 0.12 * press - near), Math.min(ez - 0.12, 0.03), smooth(0.66, 0.9, u)));
   /* the last of it is a body standing at the top, whatever the edge was */
   const down = smooth(0.84, 1, u); R.at.lerp(_t.set(0.1, h / sc, -0.02), down); L.at.lerp(_t.set(-0.1, h / sc, 0.02), down);
   R.dir.set(0.12, 0.15 * (1 - over), 0); L.dir.set(-0.1, lerp(-0.75 * press, 0, late), 0); R.pole.set(0.42, 0.3, -0.85); L.pole.set(-0.3, 0.2, -0.95);

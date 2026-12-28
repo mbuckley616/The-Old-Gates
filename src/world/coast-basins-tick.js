@@ -12,7 +12,7 @@ const mv = [0, 0]; let push = 0;
 function wayTo(r) {
   if (r.deck) { const s = r.s, x = r.girth; return wayOf({ p: [[s * x, -0.9, 0.7], [s * x, r.top, 0.7]], out: [s, 0], y0: -0.87, step: 0.33, frame: r.deck, edge: [s * (x - 0.1), r.top, 0.7] }); }
   const quay = r.y > 2, low = quay ? -1.7 : -0.9, o = r.rung ?? 0.16, at = (d, y) => [r.x + r.nx * d, y, r.z + r.nz * d];
-  return wayOf({ p: [at(o, low), at(o, r.y)], out: [r.nx, r.nz], y0: low + 0.02, step: quay ? 0.36 : 0.33, kind: r.bare ? 'face' : 'rungs', edge: at(quay ? 0 : o - 0.06, r.y) });
+  return wayOf({ p: [at(o, low), at(o, r.y + (r.up || 0))], out: [r.nx, r.nz], y0: low + 0.02, step: quay ? 0.36 : 0.33, kind: r.bare ? 'face' : 'rungs', edge: at(quay ? 0 : o - 0.06, r.y + (r.up || 0)) });
 }
 function reach(dt, p) {
   if (p.boarding && p.mode !== 'mantle' && MOVING.some((b) => b.deck === p.boarding)) { p.deck = p.boarding; p.deckK = 1; p.boarding = null; }

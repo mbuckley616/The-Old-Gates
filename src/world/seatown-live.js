@@ -24,6 +24,7 @@ import { THINGS } from './seachart.js';
 import { SeaDead } from './sea-dead.js'; import { HOST, Lane } from './seatown-lane.js';   /* those who drowned here (Session 3825) */
 import { flag, setFlag } from '../game/state.js';
 import { AIR, CAMP, FOOT, MIDDLE, MILL, SPOTS, TOP, YAW, at, bedAt, roofsAt } from './seatown.js';
+import { wayOf } from '../actors/climb.js';
 import { angDelta, clamp, damp, lerp, rng, smooth } from '../core/util.js';
 
 townSounds(KIT.def, KIT);
