@@ -4,10 +4,11 @@
 //   One of them comes up from under, swims to the side of the ship you are on, climbs it with the water running off him and comes over the rail. Struck while he climbs, he falls back.
 //   Those who went over the rail with you are the same men in the same water: thrown off, they hang a moment, and then they come after you, for as long as you are in it; and when you are
 // out of it, up the side.
-//   HOW A BODY CLIMBS is `CLIMB` below and nowhere else: the way it is drawn, asked with how far up it is. Whoever makes a better climb changes that one function (and `OVER`, for the rail).
+//   How a body climbs is `actors/climb.js`; `CLIMB` below hands him his way up, and `OVER` the rail.
 import { G, say } from '../game/ctx.js';
 import { waterAt } from './land.js';
 import { Grip, openAt, rails } from './foggrab.js';
+import { wayOf } from '../actors/climb.js';
 import { clamp, damp, dampAngle, lerp, smooth } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
@@ -15,23 +16,20 @@ const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
    `deep`: how far down they will follow; `tries`: thrown off so often in the water, he goes down and does not come back; `out`: how far off the side a body hangs */
 export const SEA = { swim: 2.5, home: 1.9, from: 1.9, wind: 0.55, lunge: 0.32, step: 5, touch: 1.05, rate: 1.25, over: 1.15, deep: 60, tries: 3, out: 0.36, wet: 14 };
 
-/* ---- the one place to change. `s` is what the animator is given (actors/anim.js), `P` its hands and trunk; `t` seconds, `m` metres climbed */
-export const CLIMB = {
-  state(s, f) { s.mode = 'air'; s.vx = s.vz = 0; s.vy = 5 * Math.sin(f.up * 4.6); },
-  pose(P, t, m) { const a = Math.sin(m * 4.6), b = Math.max(0, a), c = Math.max(0, -a); P.rw = P.lw = 1; P.rh.set(0.2, 1.3 + 0.42 * b - 0.12 * c, -0.36); P.lh.set(-0.2, 1.3 + 0.42 * c - 0.12 * b, -0.36); P.rd.set(0, 0.9, -0.4); P.lean = 0.12; P.twist = 0.18 * a; P.head = 0.25; },
+/* ---- how a body climbs is `actors/climb.js` (Session 3905): he is handed the way up her side, its holds where her planks are at each height, and the rail for its edge */
+const hang = (f) => {
+  const w = f.way; if (f.clb === w && f.clw) return f.clw; f.clb = w; const p = [];
+  for (let y = f.y0; y < w.y + 0.7; y += 0.45) { const y1 = f.pos.y; f.pos.y = y - 0.9; const o = off(f, w) - SEA.out + 0.05; f.pos.y = y1; p.push([w.x + w.dx * o, y, w.z + w.dz * o]); }
+  return (f.clw = wayOf({ p, kind: 'face', out: [w.dx, w.dz], y0: f.y0, step: 0.45, edge: [w.x + w.dx * 0.5, w.y + 0.86, w.z + w.dz * 0.5] }));
 };
-/* the rail: both hands on it, drawn up, and over; `u` 0 to 1 */
-export const OVER = {
-  state(s, f) { s.mode = 'air'; s.vx = s.vz = 0; s.vy = 4 - 6 * f.ov; },
-  pose(P, t, u) { const d = smooth(0.35, 0.9, u); P.rw = P.lw = 1; P.rh.set(0.26, 1.42 - 0.75 * d, -0.42 + 0.2 * d); P.lh.set(-0.26, 1.42 - 0.75 * d, -0.42 + 0.2 * d); P.rd.set(0, 0.7, -0.6); P.lean = 0.25 + 0.4 * Math.sin(Math.PI * u); P.head = 0.2; },
-};
-const climbing = (f) => f.climbs || (f.climbs = (P, t) => CLIMB.pose(P, t, f.up)), overing = (f) => f.overs || (f.overs = (P, t) => OVER.pose(P, t, f.ov));
+export const CLIMB = { state(s, f) { s.mode = 'air'; s.vx = s.vz = s.vy = 0; s.gesture = null; s.climb = hang(f); } };
+export const OVER = { state(s, f) { s.mode = 'air'; s.vx = s.vz = s.vy = 0; s.climb = hang(f); s.gesture = 'mantle'; s.u = Math.min(1, f.ov); s.reach = f.way.y + 0.86 - f.top; s.climbOn = false; } };
 
 /* is his body in this one's hands and not in the ordinary way of a body on its feet */
 export const afloat = (f) => f.hands === 'swim' || f.hands === 'grope' || f.hands === 'climb' || f.hands === 'over' || f.hands === 'drop' || f.hands === 'sink' || (f.hands === 'hold');
 /* what the animator is told of him, over what an enemy tells it */
 export function tell(f, s) {
-  if (f.hands === 'climb') CLIMB.state(s, f); else if (f.hands === 'over') OVER.state(s, f);
+  s.climb = null; if (f.hands === 'climb') CLIMB.state(s, f); else if (f.hands === 'over') OVER.state(s, f);
   else if (f.hands === 'hold') { if (Grip.at !== 'deck') { s.mode = 'air'; s.vy = 1.5 * Math.sin(G.t * 5 + f.slot); s.vx = s.vz = 0; } }
   else if (f.hands === 'drop') { s.mode = 'air'; s.vy = f.vel.y; }
   else if (f.hands === 'swim' || f.hands === 'grope' || f.hands === 'sink') {
@@ -88,8 +86,8 @@ export function water(f, dt, p, men, P, R) {
     }
     case 'climb': case 'over': {
       const w = f.way; if (f.hp < f.hhp - 0.01 || !w) { f.hands = 'drop'; f.vel.set(w ? w.dx * 1.8 : 0, 1.5, w ? w.dz * 1.8 : 0); f.mode = 'move'; f.act = null; say('fog_sigh', f.pos, 1); return; } drips(f, dt); f.yaw = dampAngle(f.yaw, Math.atan2(w.dx, w.dz), 9, dt); f.vel.set(0, 0, 0); const o = f.off = damp(f.off ?? 0.86, off(f, w), 9, dt);
-      if (f.hands === 'climb') { f.doing = climbing(f); f.up += SEA.rate * dt * (0.7 + 0.6 * Math.abs(Math.cos(f.up * 4.6))); f.pos.set(damp(f.pos.x, w.x + w.dx * o, 8, dt), Math.min(f.top, f.y0 + f.up), damp(f.pos.z, w.z + w.dz * o, 8, dt)); if ((f.knockT = (f.knockT || 0) - dt) <= 0) { f.knockT = 0.7; say('fog_hand', f.pos, 0.8); } if (f.pos.y >= f.top - 1e-3) { f.hands = 'over'; f.ov = 0; say('fog_heave', f.pos, 0.6); } return; }
-      f.ov += dt / SEA.over; f.doing = overing(f); const u = Math.min(1, f.ov), a = smooth(0.25, 0.85, u), ys = lerp(f.top, w.y + 0.95, smooth(0, 0.5, u)); f.pos.set(lerp(w.x + w.dx * o, w.x - w.dx * 0.55, a), u < 0.6 ? ys : lerp(w.y + 0.95, w.y, smooth(0.6, 1, u)), lerp(w.z + w.dz * o, w.z - w.dz * 0.55, a));
+      if (f.hands === 'climb') { f.up += SEA.rate * dt * (0.7 + 0.6 * Math.abs(Math.cos(f.up * 4.6))); f.pos.set(damp(f.pos.x, w.x + w.dx * o, 8, dt), Math.min(f.top, f.y0 + f.up), damp(f.pos.z, w.z + w.dz * o, 8, dt)); if ((f.knockT = (f.knockT || 0) - dt) <= 0) { f.knockT = 0.7; say('fog_hand', f.pos, 0.8); } if (f.pos.y >= f.top - 1e-3) { f.hands = 'over'; f.ov = 0; say('fog_heave', f.pos, 0.6); } return; }
+      f.ov += dt / SEA.over; const u = Math.min(1, f.ov), a = smooth(0.25, 0.85, u), ys = lerp(f.top, w.y + 0.95, smooth(0, 0.5, u)); f.pos.set(lerp(w.x + w.dx * o, w.x - w.dx * 0.55, a), u < 0.6 ? ys : lerp(w.y + 0.95, w.y, smooth(0.6, 1, u)), lerp(w.z + w.dz * o, w.z - w.dz * 0.55, a));
       if (u >= 1) { f.hands = ''; f.way = null; f.grounded = true; f.airT = 0; f.homeDeck = f.deck = f.on.deck; f.deckK = 1; f.cool = 0.5; f.home.x = f.pos.x; f.home.z = f.pos.z; f.homeY = f.pos.y; say('step_wood', f.pos, 0.9); } return;
     }
     default:
