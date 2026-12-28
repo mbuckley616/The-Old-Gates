@@ -1,4 +1,5 @@
-// How the files in sounds/voices/ are made (Session 3906): the same sound three ways, at one loudness, for the page index.html?voices.
+// How the first files of sounds/voices/ were made (Session 3906): the same sound three ways, at one loudness, to choose from. He chose recordings; that page and its files are gone (Session 3935;
+// tools/voiceset.py makes what is there now), and this is kept, with tools/voices-now.mjs and tools/throat.mjs, in case he goes back on it.
 //
 //   node tools/voices-now.mjs <now>                    first: a, the game's own voices as they are
 //   node tools/voices.mjs <now> <recordings> [out]     a few seconds; writes a-, b- and c-<name>.mp3 to sounds/voices/, and says how each measures
