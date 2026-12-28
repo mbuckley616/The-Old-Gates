@@ -17,7 +17,7 @@ import { heightAt } from './land.js';
 import { clamp, lerp, sat, smooth } from '../core/util.js';
 
 /* hours: when they come and go, and when the water is high enough for her. Metres along the ways: where her stern is in the sea; where she is all afloat */
-const HOURS = [18, 21.4], HIGH = [18.4, 20.4], WET = 36, FLOAT = 84, L = SHIP.len / 2, H = YARD.H;
+const HOURS = [18, 21.4], HIGH = [18.3, 20.4], WET = 36, FLOAT = 84, L = SHIP.len / 2, H = YARD.H;
 const T = { shiver: 1.1, go: 2.0, dark: 25, near: 3.1 };
 const foot = () => ({ x: YARD.x + POST.x, z: YARD.z + wide(POST.x, 1.35) + POST.out });
 const st = { on: false, t: 0, s: 0, v: 0, y: H, p: 0, pv: 0, r: 0, told: 0, slaps: 0, day: -1, spots: false, creak: 0, birds: false }, _a = new THREE.Vector3();
@@ -80,5 +80,5 @@ export function launch(dt) {
 }
 function spots() {
   st.spots = true; const f = foot(); addSpot({ id: 'yard:wait', zone: 'coast', x: f.x, z: f.z + 0.6, r: 2.6, label: 'Wait for high water', when: () => ready() && !st.on && !high() && !st.wait,
-    act: () => { st.wait = true; fadeTo(1, 0.6); after(0.7, () => { const h = G.sky.hour; G.sky.hour = (h + ((18.95 - h) % 24 + 24) % 24) % 24; st.wait = false; if (G.tagfolk) G.tagfolk.settle(); after(0.5, () => fadeTo(0, 1)); G.emit('save'); }); } });
+    act: () => { st.wait = true; fadeTo(1, 0.6); after(0.7, () => { const h = G.sky.hour; G.sky.hour = (h + ((18.7 - h) % 24 + 24) % 24) % 24; st.wait = false; if (G.tagfolk) G.tagfolk.settle(); after(0.5, () => fadeTo(0, 1)); G.emit('save'); }); } });
 }

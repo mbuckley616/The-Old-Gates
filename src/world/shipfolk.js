@@ -109,6 +109,13 @@ function townsman(i) {
   f.mute = true; return f;
 }
 
+/* torches in the sand along both sides of her road down, lit for that evening and put out after it */
+const TORCH = [[562.5, 842], [583, 842.8], [593.5, 841.6], [604, 840.6], [593.5, 824.6], [604, 825.2]]; let torch = null;
+function torches(on) {
+  if (!on && !torch) return; if (!torch) { const m = new Mesher(39313), Z = G.Zones.coast; torch = { fires: [] }; for (const [x, z] of TORCH) { const y = Z.groundAt(x, z, 6); m.ink(0x4a3a28, SURF.wood, 0.15).drum(x, y - 0.3, z, 0.05, 0.04, 2.3, 7); m.ink(0x1c1714, 0, 0.1).drum(x, y + 1.9, z, 0.06, 0.11, 0.24, 8); torch.fires.push({ x, y: y + 2.16, z, r: 0.2, zone: 'coast' }); } torch.mesh = lay(m, 'coast:launch:torches'); torch.on = false; }
+  if (on === torch.on || !G.fx) { if (torch.on !== on) torch.mesh.visible = on; return; } torch.on = on; torch.mesh.visible = on; for (const f of torch.fires) { const i = G.fx.fires.indexOf(f); if (on && i < 0) G.fx.fires.push(f); else if (!on && i >= 0) G.fx.fires.splice(i, 1); }
+}
+
 /* her sail goes over the wall */
 let falls = -1;
 function tick(dt) {
@@ -117,7 +124,7 @@ function tick(dt) {
   if (!F.made) { F.made = belongings(); F.roof = sailRoof(); brushes(); } if (!F.gervase) { gervase(); return; } if (!F.thibault) { thibault(); return; }
   place(); const there = !loose('sails') && !flag('yard:sails'); if (there) { falls = -1; F.roof.visible = true; F.roof.position.set(0, 0, 0); F.roof.rotation.set(0, 0, 0); } else if (Talk.id === 'thibault') F.roof.visible = true; else if (F.roof.visible) { if (falls < 0) { falls = 0; if (off(ROOF) < 60 && G.zone === 'coast') say('ship_furl', at.stool, 1); else falls = 9; } falls += dt; const u = Math.min(1, falls / 1.6); F.roof.position.set(-9 * u * u, 1.2 * Math.sin(Math.min(1, u * 1.6) * Math.PI) - 16 * u * u * u, 2 * u); if (falls > 1.6) F.roof.visible = false; F.roof.updateMatrixWorld(); }
   /* the dozen are made one to a frame, and only for the evening they come */
-  if (G.launch && G.launch.evening()) { const s = G.launch.at(); EYE.set(s.x, 6, s.z); if (F.town.length < SPOTS.length) F.town.push(townsman(F.town.length)); }
+  torches(!!G.launch && G.launch.evening()); if (G.launch && G.launch.evening()) { const s = G.launch.at(); EYE.set(s.x, 6, s.z); if (F.town.length < SPOTS.length) F.town.push(townsman(F.town.length)); }
 }
 G.actors.push({ id: 'ship:folk', team: 'folk', act: null, dead: true, zone: 'none', pos: { x: 0, y: -999, z: 0 }, hitting: () => false, update: tick });
 

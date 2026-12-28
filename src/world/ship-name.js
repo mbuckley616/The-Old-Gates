@@ -30,3 +30,4 @@ export const Name = {
   y: 4.82, paint,
 };
 G.on('shipname', paint);
+G.nameShipOn = (root) => Name.on(root); if (G.sail && G.sail.on && G.sail.ship) Name.on(G.sail.ship.root);
