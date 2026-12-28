@@ -1,5 +1,5 @@
 /* global THREE */
-// The island that breathes, as a shape (Session 3842; docs/regions/the-sea.md, section 1): how high it is at a place, what grows where, and where in the sea it lies
+// The island that breathes, as a shape (Session 3854; docs/regions/the-sea.md, section 1): how high it is at a place, what grows where, and where in the sea it lies
 // each day. Nothing here moves and nothing here is drawn; world/seaisle-live.js does the one and world/seaisle-look.js the other.
 //   Its own space: x across, z along, y up from the still water. It lies with its high end to -z and its low end to +z. It is a back: four hundred metres of one, that
 // comes up for days and goes under for an hour. So it is long and has no bays; one flank goes down steep into deep water and the other runs out shallow under weed; nothing

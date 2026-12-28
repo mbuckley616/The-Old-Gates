@@ -1,4 +1,4 @@
-// The island that breathes, heard (Session 3842; world/seaisle-live.js). The breath is under hearing more than in it: two very low notes that beat slowly against each other, and
+// The island that breathes, heard (Session 3854; world/seaisle-live.js). The breath is under hearing more than in it: two very low notes that beat slowly against each other, and
 // air moving somewhere large. It is what goes quiet first.
 const j = () => 0.94 + Math.random() * 0.12;
 export function isleSounds(def, KIT) {

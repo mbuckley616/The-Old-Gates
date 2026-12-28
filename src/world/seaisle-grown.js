@@ -1,5 +1,5 @@
 /* global THREE */
-// What stands on the island that breathes, and what blows about it (Session 3842; world/seaisle-look.js draws the ground, the turf and the water).
+// What stands on the island that breathes, and what blows about it (Session 3854; world/seaisle-look.js draws the ground, the turf and the water).
 //   Its trees have been pressed over by the sea many times and have grown on from where they lay, all toward the high end; there is weed in them, and mussels at their feet: the only place
 // it says how high the water comes. What is on its flank came there on other days: ribs of a ship it has grown round, a pot, a stake with a rope's end.
 import { G } from '../game/ctx.js';

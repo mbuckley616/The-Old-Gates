@@ -1,4 +1,4 @@
-// The jump-ins of the island that breathes (Session 3842; world/seaisle.js), handed to game/shipjumps.js as rows. It lies somewhere else each day, and these begin on the
+// The jump-ins of the island that breathes (Session 3854; world/seaisle.js), handed to game/shipjumps.js as rows. It lies somewhere else each day, and these begin on the
 // first day, wherever that puts it: a ship's place here is from its middle.
 import { Island } from '../world/seaisle-live.js';
 

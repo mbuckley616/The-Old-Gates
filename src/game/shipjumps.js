@@ -20,7 +20,7 @@ Object.assign(START, {
   light: { zone: 'sea', x: 985, z: -4740, yaw: 0.44, v: 14, set: 2 }, foot: { zone: 'sea', x: 620, z: -5250, on: [32.9, 32.9], yaw: Math.PI * 0.75, v: 0, set: 0 }, lamp: { zone: 'sea', x: 620, z: -5250, on: [32.9, 32.9], yaw: Math.PI * 0.75, v: 0, set: 0 }, night: { zone: 'sea', x: 1185, z: -4540, yaw: 0.95, v: 14, set: 2 },
   ...RING_START /* the five rings (Session 3837; game/ringjumps.js) */,
   ...TOWN_START /* the drowned town (Session 3818; game/townjumps.js) */,
-  ...ISLE_START /* the island that breathes (Session 3842; game/islejumps.js) */,
+  ...ISLE_START /* the island that breathes (Session 3854; game/islejumps.js) */,
   ...PERCH_START /* the ship on the rock (Session 3838; game/perchjumps.js) */,
   /* the fog that stays (Session 3817): coming to it under sail, and lying alongside the first of its ships (the middle of the numbers is the raft's) */
   fog: { zone: 'sea', x: -1050, z: -4750, on: [32.4, 460], yaw: 0, v: 14, set: 2 }, alongside: { zone: 'sea', x: -1050, z: -4750, on: [31.7, 16.5], yaw: 0, v: 0, set: 0 }, newest: { zone: 'sea', x: -1050, z: -4750, on: [31.7, 16.5], yaw: 0, v: 0, set: 0 },

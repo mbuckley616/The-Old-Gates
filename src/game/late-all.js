@@ -2,7 +2,7 @@
    additions seldom meet. What the game's own loop and the enemies' table ask of them is handed over at the foot */
 import { S } from './state.js';
 import { KIT } from '../core/audio.js';
-import { GUESTS, KINDS } from '../actors/foes.js';
+import { BODIES, GUESTS, KINDS } from '../actors/foes.js';
 import { JUMPS, isFar, runJump } from './jumps.js';
 import '../world/act-one-people.js';   /* the first act joined, on its test links alone (Session 3700) */
 import { Burned } from '../world/burned.js';   /* the village burned, where the world's flag says so (Session 3687) */
@@ -24,6 +24,8 @@ import { FAOLCHU, TORN, attachFaolchu, attachTorn, faolchuRow } from '../actors/
 import { ICEBOUND, attachIcebound, iceboundRow } from '../actors/icebound.js';   /* the thing in the ice (Session 3840) */
 import { ICE, attachIce, iceRow } from '../actors/ice.js';   /* the creature of ice (Session 3592) */
 import { LEVIATHAN, LEVIATHAN_ROW, attachLeviathan } from '../actors/leviathan.js';   /* the Wind gate's keeper (Session 3671) */
+import { buildWarden } from '../actors/warden-body.js';   /* the Warden's own body, and how he stands in it (Session 3832) */
+import { wardenPose } from '../actors/warden-pose.js';
 import { burnedSounds } from '../core/burnedsounds.js';
 import { diveSounds } from '../core/divesounds.js';
 import { hareSounds } from '../core/haresounds.js';
@@ -43,6 +45,7 @@ Object.assign(GUESTS, {
   icebound: { k: ICEBOUND, attach: attachIcebound },
   ice: { k: ICE, attach: attachIce, flag: 'ice', row: iceRow },
 });
+BODIES.warden = { build: buildWarden, attach: wardenPose };
 for (const k in GUESTS) KINDS[k] = GUESTS[k].k;
 Object.defineProperty(SEA, 'foes', { get: () => (S.w.flags.icebound ? [iceboundRow()] : []) });   /* the sea's one enemy, on its links alone (Session 3840) */
 

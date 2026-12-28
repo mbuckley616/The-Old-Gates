@@ -28,7 +28,7 @@ import { spawnFoes } from '../actors/foes.js';
 import { Drops } from './drops.js';
 import { Light } from '../world/lighthouse-live.js'; import { LIGHT } from '../world/lighthouse.js'; import { Fog } from '../world/fogbank.js';
 import { Ice } from '../world/seaice-live.js'; import { Town } from '../world/seatown-live.js'; import { Rings } from '../world/fiverings-live.js';
-import { Island } from '../world/seaisle-live.js';   /* the island that breathes (Session 3842) */
+import { Island } from '../world/seaisle-live.js';   /* the island that breathes (Session 3854) */
 import { Perch } from '../world/seaperch-live.js';   /* the ship on the rock (Session 3838) */
 import { fadeTo, after, showZone } from './play.js';
 import { SeaDead } from '../world/sea-dead.js';   /* the drowned round a tower at sea (Session 3825) */

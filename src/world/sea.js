@@ -21,7 +21,7 @@ import { bedAt, buildTown } from './seatown.js';   /* the drowned town (Session 
 import { Town } from './seatown-live.js';
 import { Fog } from './fogbank.js';
 import { buildRings } from './fiverings.js'; import { Rings } from './fiverings-live.js';   /* the five rings (Session 3837) */
-import { Island } from './seaisle-live.js';   /* the island that breathes (Session 3842) */
+import { Island } from './seaisle-live.js';   /* the island that breathes (Session 3854) */
 import { buildPerch } from './seaperch.js'; import { Perch } from './seaperch-live.js';   /* the ship on the rock (Session 3838) */
 import { iceAt, into } from './seaice.js'; import { Ice } from './seaice-live.js';   /* the blue ice (Session 3819) */
 

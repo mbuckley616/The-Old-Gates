@@ -1,5 +1,5 @@
 /* global THREE */
-// The island that breathes, drawn (Session 3842; world/seaisle.js has its shape, world/seaisle-live.js moves it, world/seaisle-grown.js is what stands on it).
+// The island that breathes, drawn (Session 3854; world/seaisle.js has its shape, world/seaisle-live.js moves it, world/seaisle-grown.js is what stands on it).
 //   All of it hangs in one group that is laid where the floor is laid, so what is drawn is what is stood on. The sea's own sheet hides whatever lies under it, so what
 // is seen of the island through the water is painted on that sheet's top by a second one round it (`shoals`): the weed under the shallows, the foam where they meet, the white water
 // that comes up it as it goes, and the dark length of it going down.

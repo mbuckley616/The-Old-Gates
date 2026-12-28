@@ -1,5 +1,5 @@
 /* global THREE */
-// The island that breathes, as something that goes on (Session 3842; world/seaisle.js has its shape and its day's place, world/seaisle-look.js how it is drawn).
+// The island that breathes, as something that goes on (Session 3854; world/seaisle.js has its shape and its day's place, world/seaisle-look.js how it is drawn).
 //   It is one floor that goes somewhere (world/deck.js): whoever is on it is carried, and nothing that stands, runs, jumps or falls has to know.
 //   It has four states, and is in the last for the rest of its day:
 //     up      it breathes. A few minutes after the first foot is set on it, it has had enough of the air
