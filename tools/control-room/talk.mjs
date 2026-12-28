@@ -263,6 +263,7 @@ for (const [src, set, first, WHO] of [
   ['src/game/wick-words.js', 'wick', 86, [['WAT', 'wat', 'Wat, the stablemaster', 'The stable yard at Hearthwick'], ['ODA', 'oda', 'Oda, who keeps the inn', 'The inn at Hearthwick']]],
   ['src/game/wick-smith-words.js', 'wick', 88, [['DUNSTAN', 'dunstan', 'Dunstan, the smith', 'The smithy on the road at Hearthwick. Bram taught him'], ['RIDER', 'rider', 'The quiet rider', 'Wat’s stable, a week after you chose for the horses']]],
   ['src/game/wick-after-words.js', 'wick', 96, [['NESSA', 'nessa', 'Nessa, after the fire', 'Hearthwick, once Ashenmoor has burned', 'after'], ['BARNABY', 'barnaby', 'Barnaby, after the fire', 'Hearthwick, once Ashenmoor has burned', 'after'], ['MIRA', 'mira', 'Mira, after the fire', 'Hearthwick, once Ashenmoor has burned', 'after'], ['TOM', 'tom', 'Tom, after the fire', 'Hearthwick, once Ashenmoor has burned', 'after']]],
+  ['src/game/varek-gate-words.js', 'varek', 79, [['VAREK_WIND', 'gate', 'Varek, at the Wind gate', 'As the great gate of wind gives its power, whichever way you chose']]],
 ]) {
   const root = new URL('../../', import.meta.url), words = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(new URL(src, root), 'utf8')));
   let at = 0;
