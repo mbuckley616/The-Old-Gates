@@ -14,7 +14,7 @@ import * as Land from '../world/land.js';
 import { REGIONS } from '../world/regions.js';
 
 /* what moves, what is light or cloth or air, and what is a plainer copy of something else for far off */
-const NOT = /water|foam|surf|glow|beam|shaft|haze|mist|smoke|flame|coals|silk|far\b|-far|far:|glint|murk|dark$|boat|ship|fleet|gull|duck|swan|bird|fish|life|guards|figure|cape|hand|hips|rest:|script|stains|marks$|shadow|lid$/i;
+const NOT = /water|foam|surf|glow|beam|shaft|haze|mist|smoke|flame|coals|silk|far\b|-far|far:|glint|murk|wood:floor|dark$|boat|ship|fleet|gull|duck|swan|bird|fish|life|guards|figure|cape|hand|hips|rest:|script|stains|marks$|shadow|lid$/i;
 const PAVED = /paving|street|court$|quay|floor|sands|:path/i, STEPS = /stair|steps/i, GREEN = /crown|green|bush|tree|leaves|limes|oak|pine|olive|cypress|orchard|plane|plants|ivy|vine|rose|lavender|hedge|crop|wheat|grass|tufts|birch|lilies|flower|garden:beds|creeper/i;
 /* (5: a row of houses, whose flat tops are roofs too and not terraces) */
 const kindOf = (n) => (/^kit\b/.test(n) ? 5 : STEPS.test(n) ? 3 : PAVED.test(n) ? 2 : GREEN.test(n) ? 4 : 1);

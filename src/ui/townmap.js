@@ -17,6 +17,7 @@ import { LET, paid } from '../game/lodging.js';
 import { SHOPS } from '../game/quests.js';
 import { FOLK, HOUSES, ORATORY } from '../world/layout.js';
 import { AT as WICK_AT } from '../world/hearthwick.js';
+import { ZONE_OF } from '../world/beds.js';
 import { BERTHS } from '../world/gangway.js';
 import { mapOf } from '../world/mapmarks.js';
 import { plan, drawable } from './plan.js';
@@ -46,7 +47,7 @@ export const SIGNS = {
   inn: 'An inn', smith: 'A smith', shop: 'A shop', stall: 'Somebody selling, no door', great: 'A great house or hall', temple: 'A church or chapel', guild: 'A guild or mages’ house', home: 'A house', stable: 'A stable', down: 'A way down', gate: 'A great gate', quay: 'A quay', own: 'Your own room', bed: 'A bed', shrine: 'A wayshrine', person: 'Somebody with something for you',
 };
 /* read in this order: the first that answers */
-const READ = [['own', /^your /i], ['down', /crypt|vault|tunnel|cellar|mine|workings|barrow|climb down the/i], ['inn', /\binn\b|hammer and sheaf/i], ['home', /^the house at/i], ['gate', /\bgate$|great gate|lesser gate/i], ['temple', /church|chapel|oratory|shrine/i], ['smith', /smith|armory|forge/i], ['stable', /stable/i], ['guild', /guild|library|mages|round hall|of stars|observatory/i], ['great', /hall|palace|gallery|kitchens|guardroom|fort\b|barracks|herald|keep|watch|chain tower|office/i], ['shop', /shop|baker|draper|apothecary|seller|supplies|warehouse|store|mender|loft|rope walk|chandler/i]];
+const READ = [['own', /^your /i], ['down', /crypt|vault|tunnel|cellar|mine|workings|barrow|climb down the/i], ['inn', /\binn\b|hammer and sheaf/i], ['home', /^the house at/i], ['gate', /\bgate$|great gate|lesser gate/i], ['temple', /church|chapel|oratory|shrine/i], ['smith', /smith|armory|forge/i], ['stable', /stable/i], ['guild', /guild|library|mages|round hall|of stars|observatory/i], ['great', /hall|palace|gallery|kitchens|guardroom|fort\b|barracks|herald|keep|watch|chain tower|office|furnace/i], ['shop', /shop|baker|draper|apothecary|seller|supplies|warehouse|store|mender|loft|rope walk|chandler/i]];
 const kindOf = (name, row, sells) => (row && row.sign) || (READ.find((r) => r[1].test(name) && r[0] !== 'shop') || (sells ? ['shop'] : READ.find((r) => r[1].test(name))) || ['home'])[0];
 const LINE = { inn: 'A bed for the night, and a fire', smith: 'Arms and armour', great: '', temple: 'Open to anybody', guild: '', home: 'Somebody lives here', stable: 'Horses', down: 'A way down', gate: '', own: 'Yours: a bed, and a chest that keeps what you leave', shop: '' };
 
@@ -55,6 +56,8 @@ const goods = (ids) => { const n = []; for (const id of ids) { const it = ITEMS[
 const trades = () => { const by = {}; for (const id in SELLERS) { const r = SELLERS[id]; if (r.room) (by[r.room] || (by[r.room] = [])).push(...r.sells); } return by; };
 /* the houses one walks into, whose doors are nobody's spot: whose each is */
 const WALK = { forge: ['Bram’s Forge', 'smith', 'bram'], inn: ['The Hammer and Sheaf', 'inn'], edna: ['Edna’s Cottage', 'home', null, 'The healer’s house'], farm: ['Tom’s Farmhouse', 'home', null, 'The farmer’s house'], oratory: ['The Oratory', 'temple'] };
+/* the room a letting is of, by its bed */
+const zoneOfLet = (id) => ZONE_OF[id] || id;
 const wentIn = (id) => !!(S.c && S.c.rooms && S.c.rooms.includes(id));
 const front = (h, out = 1.2) => { const d = h.d / 2 + out; return [h.x - Math.sin(h.yaw) * d, h.z - Math.cos(h.yaw) * d]; };
 const said = (s) => { try { return String((typeof s.label === 'function' ? s.label() : s.label) || ''); } catch (e) { return ''; } };
@@ -68,7 +71,7 @@ export function doorsOf(region) {
     const r = rooms[id]; if (r.region !== region) continue; const name = r.name, own = spots.find((s) => s.id === id + ':in'), kind = kindOf(name, r.row, sold[id]);
     if (!own && drawable(region)) continue;   /* (its door is in another room, or it has none) */
     const word = own ? said(own) : '', open = !(LOCKED.test(word) || (G.act && G.act.closed && G.act.closed(id)) || (own && own.when && !own.when()));
-    row({ id, x: own ? own.x : r.door.x, y: r.door.y, z: own ? own.z : r.door.z, name, kind, open, been: wentIn(id), line: r.row.line || goods(sold[id] || []) || LINE[kind] || '', shutLine: /pick/i.test(word) ? 'Locked. The lock could be picked' : /knock/i.test(word) ? 'Shut. You could knock' : 'Locked' });
+    row({ id, x: own ? own.x : r.door.x, y: r.door.y, z: own ? own.z : r.door.z, name, kind, open, been: wentIn(id), line: r.row.line || goods(sold[id] || []) || (kind === 'inn' ? (allSpots().some((s) => s.zone === id && s.act === 'rest') ? LINE.inn : Object.keys(LET).some((k) => { const q = rooms[zoneOfLet(k)]; return k === id + '-room' || (q && Math.hypot(q.door.x - r.door.x, q.door.z - r.door.z) < 1.5); }) ? 'A room to let by the week, and a fire' : 'A fire, and something to drink') : LINE[kind]) || '', shutLine: /pick/i.test(word) ? 'Locked. The lock could be picked' : /knock/i.test(word) ? 'Shut. You could knock' : 'Locked' });
   }
   /* every other door there is: a second way into one of those, or a way into something that is no room (a gate, a stair) */
   for (const s of spots) {
@@ -80,7 +83,7 @@ export function doorsOf(region) {
   if (region === 'deepwood' && WICK_AT.inn) row({ id: 'house:wick-inn', x: WICK_AT.inn.door[0], z: WICK_AT.inn.door[1], name: 'The Inn at Hearthwick', kind: 'inn', open: true, been: false, line: LINE.inn });
   if (region === 'deepwood' && WICK_AT.stable) row({ id: 'house:wick-stable', x: WICK_AT.stable.south[0], z: WICK_AT.stable.south[1], name: 'The Stable at Hearthwick', kind: 'stable', open: true, been: false, line: 'Horses, and a man who sells them' });
   /* and a room that is let to you: beside the street door of the house it is in */
-  for (const id in LET) { if (!paid(id) || out.some((o) => o.id === id)) continue; const m = rooms[id] || rooms[id.replace(/-room$/, '')], h = m ? (m.region === region ? m.door : null) : out.find((o) => o.id === { 'vale-room': 'house:inn', 'wick-room': 'house:wick-inn' }[id]); if (h) row({ id, x: h.x + 2.6, z: h.z + 1.4, y: h.y, name: 'Your room', kind: 'own', open: true, been: true, let: true, line: LINE.own }); }
+  for (const id in LET) { if (!paid(id) || out.some((o) => o.id === id)) continue; const m = rooms[zoneOfLet(id)] || rooms[id.replace(/-room$/, '')], h = m ? (m.region === region ? m.door : null) : out.find((o) => o.id === { 'vale-room': 'house:inn', 'wick-room': 'house:wick-inn' }[id]); if (h) row({ id, x: h.x + 2.6, z: h.z + 1.4, y: h.y, name: 'Your room', kind: 'own', open: true, been: true, let: true, line: LINE.own }); }
   return out;
 }
 
