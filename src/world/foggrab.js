@@ -67,7 +67,7 @@ export const Grip = {
   /* his hands are on you: is that a hold? */
   lay(f, p) {
     this.who = null; if (this.men.length) { if (this.at !== 'deck' && this.at !== 'water') return false; } else {
-      if (p.iframe || p.dead) return false; if (p.block && G.t - p.parryT <= PARRY_WINDOW + (p.parryBonus || 0)) { f.hands = ''; f.onParried(p); G.emit('parry', p, f); this.next = G.t + GRAB.next; return false; }
+      if (p.iframe || p.dead || (G.waterfight && G.waterfight.bursting(p)) /* (a kick away in the water, as a roll is on the planks; Session 3920) */) return false; if (p.block && G.t - p.parryT <= PARRY_WINDOW + (p.parryBonus || 0)) { f.hands = ''; f.onParried(p); G.emit('parry', p, f); this.next = G.t + GRAB.next; return false; }
       const wet = p.mode === 'dive' || p.wet > 0.9;
       if (!wet) { if (p.mode === 'ride' && G.sail && G.sail.helm) G.sail.letGo(); if (!canTake(p)) return false; const d = take(p, f, 'held'); if (!d) return false; d.grip = this; d.bound = this.bound; d.most = 1e9; p.armed = false; p.grounded = true; p.airT = 0; p.pose = FIGHT; this.at = 'deck'; this.rail = null; this.y = p.pos.y; this.stuck = 0; }
       else { if (!G.diving) return false; if (p.mode !== 'dive') { if (p.gliding || p.down || p.mode !== 'move') return false; G.diving.enter(p, -3); } this.wet(p); }
