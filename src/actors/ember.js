@@ -664,7 +664,7 @@ export { layFire, wave, tick, clearFires };   /* the fire a small one leaves is 
 /* what is thrown at it goes through its fire first. While the flame burns whole, as much of an arrow's harm as of a
    staff's dart is burnt up before it reaches the stone: given back as the blow lands (the bus's 'hit' comes before the
    count of who is down). Under half, with the flame guttered, a shot does all it does anywhere. The table of what each
-   kind takes (TAKES, game/combat.js) is not used: the pack measures weapons against each other by it */
+   kind takes (game/weakness.js) is not used for this: the pack measures weapons against each other by it */
 let eats = false;
 function eat(att, tgt, dmg, def) {
   if (!tgt || tgt.type !== 'ember' || !tgt.em || tgt.em.phase2 || tgt.dead || !def || !def.shot) return;

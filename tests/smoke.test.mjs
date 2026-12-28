@@ -461,6 +461,9 @@ try {
     const { strike, harmKind } = await import('/src/game/combat.js'), dead = G.foes.find((x) => x.type === 'dead'), pw = p.power;
     /* each blow is practice, and practice is power: the power is held where it stood, so that only the kind differs */
     const harm = (tgt, row) => { p.hand = HANDS[row] || HANDS.steel /* a spell is the word whatever is held (Session 3897) */; p.power = pw; const hp = tgt.hp = 1e6; strike(p, tgt, row === 'spell' ? { name: 'test', dmg: 3, post: 0, spell: true } : row === 'staff' ? { name: 'test', dmg: 3, post: 0, shot: true, word: true } : row === 'bow' ? { name: 'test', dmg: 3, post: 0, shot: true } : { name: 'test', dmg: 3, post: 0 }, { n: 9400, charge: 1 }, tgt.centre(new THREE.Vector3())); tgt.mode = 'move'; return hp - tgt.hp; };
+    /* and the right blow for the look of it (his A of 28 Dec; Session 3928): a boar bleeds from a blade and says so, and nothing in the table takes less than it did but the Uncleared */
+    const { FAMILY, KIND } = await import('/src/game/weakness.js'), boar = G.foes.find((x) => x.type === 'boar'), rows = (T) => Object.entries(T).flatMap(([k, r]) => typeof r === 'object' && k !== 'dead' && r !== FAMILY.dead ? ['edge', 'point', 'weight', 'arrow', 'word'].filter((b) => r[b] < 1).map((b) => k + '.' + b) : []);
+    const keen = (r) => { boar.keenT = -9; const h = harm(boar, r); return [h, boar.keenT > 0]; }; out.right = { boar: boar ? ['steel', 'mace', 'bow', 'staff'].map(keen) : [], less: [...rows(FAMILY), ...rows(KIND)] }; if (boar) boar.reset();
     out.kinds = { dead: dead ? ['steel', 'axe', 'great', 'dagger', 'bow', 'mace', 'staff', 'spell'].map((r) => harm(dead, r)) : [], wolf: ['steel', 'dagger', 'mace', 'staff'].map((r) => harm(f, r)),
       names: [harmKind({ hand: HANDS.steel }, MOVES.light1), harmKind({ hand: HANDS.mace }, MOVES.clout), harmKind({ hand: HANDS.dagger }, MOVES.stab), harmKind({ hand: HANDS.bow }, MOVES.snap), harmKind({ hand: HANDS.staff }, MOVES.dart)].join() };
     St.recalc(); if (dead) dead.reset(); f.hp = f.hpMax; f.post = 0; f.mode = 'move';
@@ -501,6 +504,7 @@ try {
     && fam.rate.great > fam.rate.sword * 1.08 && fam.rate.great < fam.rate.sword * 1.4, JSON.stringify(fam.rate));
 
   // his A on kinds of harm (10 Dec): four kinds, and only the Uncleared care
+  const rb = fam.right.boar; t.check('a boar takes a quarter to a half more from a blade, and its bar says so; from a mace, an arrow and a staff what it always did; and no row of the table takes from a blow but the Uncleared’s', rb.length === 4 && rb[0][1] && rb.slice(1).every((v) => !v[1] && v[0] === rb[1][0]) && rb[0][0] / rb[1][0] > 1.2 && rb[0][0] / rb[1][0] < 1.5 && !fam.right.less.length, JSON.stringify(fam.right));
   const kd = fam.kinds.dead, kw = fam.kinds.wolf;
   t.check('the Uncleared take half from an edge or a point and half again as much from weight and the word, a spell said with a sword in hand among them; a wolf takes all alike', fam.kinds.names === 'edge,weight,point,point,word' && kd.length === 8 && kd.slice(0, 5).every((v) => v === kd[0]) && kd[5] === kd[6] && kd[7] === kd[6]
     && kd[5] / kd[0] > 2.7 && kd[5] / kd[0] < 3.3 && kw[0] > 0 && kw.every((v) => v === kw[0]) && kd[0] / kw[0] > 0.38 && kd[0] / kw[0] < 0.52, JSON.stringify(fam.kinds));

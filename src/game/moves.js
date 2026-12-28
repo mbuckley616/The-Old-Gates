@@ -497,7 +497,7 @@ for (const k in MOVES) MOVES[k].name = k;
 export const HELD = 1.7;
 export const HANDS = {
   /* `near`: how close to a foe's edge a blow's step stops, which is the weapon's length in the hand. A sword's is 1.05.
-     `harm`: the kind of harm the weapon does, which some foes care about (game/combat.js, TAKES) */
+     `harm`: the kind of harm the weapon does, which some foes care about (game/weakness.js) */
   steel: { quick: 'light1', held: 'heavy', moving: 'thrust', fall: 'light3_fall', leap: 'heavy_leap', answer: 'riposte', guard: 0.8, harm: 'edge' },
   /* the shortest blade asks you in: its step stops closer, its guard turns half a blow, and it is back in hand first */
   /* the weight at the far end: slower to come and worse to meet. A haft turns less of a blow than a blade's flat */

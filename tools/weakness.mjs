@@ -35,10 +35,12 @@ try {
   if (parts.includes('table') || parts.includes('pace')) await paces(arg('ways', '') ? arg('ways', '').split(',') : parts.includes('pace') ? [...WAYS, 'axe', 'dagger', 'great'] : WAYS);
   if (parts.includes('table')) {
     const sh = await many(pages.map((g, i) => ['table', only ? only.split(',') : null, i, pages.length])), rows = sh.flatMap((q) => q.rows).sort((a, b) => a.i - b.i), err = sh.flatMap((q) => q.err), B = ['edge', 'point', 'weight', 'arrow', 'magic', 'spell', 'ember'], KIND = { sword: 'edge', mace: 'weight', bow: 'arrow', staff: 'magic', wand: 'magic' };
-    console.log('What each enemy takes, of 100\n' + name('') + cell('health') + B.map((b) => cell(b)).join('') + '  | quick blows, and the seconds of the quicker of its two ways\n' + name('') + cell('') + B.map(() => cell('')).join('') + '  |' + WAYS.map((w) => cell(w, 12)).join(''));
+    /* what does most to it, where anything does a tenth more than the least of the four */
+    const FOUR = { edge: 'blade', weight: 'mace', arrow: 'arrow', magic: 'magic' }, best = (k) => { const v = Object.keys(FOUR).map((b) => k[b]), top = Math.max(...v); return top < Math.min(...v) * 1.1 ? '—' : Object.keys(FOUR).filter((b) => k[b] > top * 0.97).map((b) => FOUR[b]).join(' '); };
+    console.log('What each enemy takes, of 100\n' + name('') + cell('health') + B.map((b) => cell(b)).join('') + '  | quick blows, and the seconds of the quicker of its two ways\n' + name('') + cell('') + B.map(() => cell('')).join('') + '  |' + WAYS.map((w) => cell(w, 12)).join('') + '  best');
     for (const r of rows) {
       const kills = WAYS.map((w) => { const K = T[w].map((q) => [q, kill(q, r.hp, r.takes[KIND[w]])]); return cell(K.find(([q]) => !q.held)[1][0] + ' · ' + Math.min(...K.map((e) => e[1][1])).toFixed(1), 12); });
-      console.log(name(r.name + ' (' + r.kind + ')' + (r.state ? ', ' + r.state : '') + (r.shield ? ' [shield]' : '')) + cell(r.hp) + B.map((b) => cell(Math.round((r.takes[b] ?? NaN) * 100))).join('') + '  |' + kills.join(''));
+      console.log(name(r.name + ' (' + r.kind + ')' + (r.state ? ', ' + r.state : '') + (r.shield ? ' [shield]' : '')) + cell(r.hp) + B.map((b) => cell(Math.round((r.takes[b] ?? NaN) * 100))).join('') + '  |' + kills.join('') + '  ' + best(r.takes));
     }
     for (const e of err) console.log('  not measured: ' + e);
   }

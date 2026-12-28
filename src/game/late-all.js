@@ -10,6 +10,7 @@ import '../actors/lockon.js';   /* the lock moved to the next, and to a part (Se
 import '../ui/mapslip.js';   /* the slip beside a place pointed at on a map (Session 3907) */
 import '../ui/openbook.js';   /* what is written, open as the book it is (Session 3922) */
 import './grades.js';   /* enemies by grade (Sessions 3852 and 3917) */
+import { Struck } from '../fx/struck.js';   /* the right blow, seen and heard (Session 3928) */
 import './gatecast.js';   /* what a great gate gives to cast, on its test links alone (Session 3912) */
 import './earned.js';   /* the moves earned at places, and the stones that give them (Session 3809) */
 import '../world/oldstones.js';   /* the old stones that stand in the vale (Session 3826) */
@@ -82,4 +83,4 @@ Object.defineProperty(SEA, 'foes', { get: () => (S.w.flags.icebound ? [iceboundR
 /* once, when the world is built and these are here (main.js) */
 export function wire(scene, ui) { wireVarek(); Schools.init(scene, ui); }
 
-export { JUMPS, isFar, runJump, Burned, Diving, Opening, Ride, Roadside, Sail, Sealing, Treasures };
+export { JUMPS, isFar, runJump, Burned, Diving, Opening, Ride, Roadside, Sail, Sealing, Struck, Treasures };
