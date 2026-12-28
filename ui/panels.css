@@ -577,3 +577,25 @@
 /* and where the page is too low (a phone on its side) or too narrow for the seven places, they give their room to what is chosen: the
    list already marks what is worn, and on the narrow page their names had no room at all */
 @media (max-height:460px),(max-width:560px) and (orientation:portrait){ .pn-detail+.pn-h2,.pn-worn{display:none} }
+
+/* ───────── a written thing, open (src/ui/openbook.js; Session 3922) ───────── */
+.pn-written{display:flex;flex-direction:column;align-items:center;gap:.7em;animation:pn-near .3s ease-out}
+@keyframes pn-near{from{opacity:0;transform:scale(.8)}}
+.pn-wbook{position:relative;width:min(95vw,calc((100vh - 5.4em)*1.541));aspect-ratio:1640/1064;overflow:hidden;border-radius:.7em;box-shadow:0 1em 3em rgba(0,0,0,.6);cursor:pointer;perspective:2400px}
+.pn-wroll{position:absolute;inset:0;transform-style:preserve-3d}
+.pn-wroll>canvas{position:absolute;inset:0;width:100%;height:100%}
+.pn-wleaf{position:absolute;top:0;bottom:0;left:50%;width:50%;transform-origin:0 50%;transform-style:preserve-3d;display:none}
+.pn-wleaf canvas{position:absolute;inset:0;width:100%;height:100%;backface-visibility:hidden}
+.pn-wleaf canvas+canvas{transform:rotateY(180deg)}
+.pn-wleaf.is-on{display:block;animation:pn-over .42s ease-in-out both}
+.pn-wleaf.is-back{display:block;animation:pn-over .42s ease-in-out reverse both}
+@keyframes pn-over{from{transform:rotateY(0)}to{transform:rotateY(-180deg)}}
+.is-solo .pn-wbook{width:min(95vw,calc((100vh - 7em)*.77));aspect-ratio:820/1064}
+.is-solo .pn-wroll{right:auto;width:200%;transition:transform .25s ease-out}
+.is-solo .pn-wroll.is-right{transform:translateX(-50%)}
+.pn-wfoot{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.3em 1.3em;color:#e6d5a8}
+.pn-wfoot .pn-btn{color:#e6d5a8}
+.pn-whint{font:italic .9em/1.2 var(--fell);opacity:.85}
+.is-solo .pn-whint{display:none}
+.pn-wturn{font:2em/1 var(--display);color:#e6d5a8;padding:0 .5em;min-width:44px}
+.pn-wturn:disabled{opacity:.25}
