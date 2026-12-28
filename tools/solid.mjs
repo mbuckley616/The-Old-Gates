@@ -47,6 +47,7 @@ export const THINGS = {
   'wood-camp': { jump: 'wood-camp', mod: 'world/woodcamps.js', key: 'CAMPS.lookout', r: 14 },
   'wood-wallow': { jump: 'wood-wallow', mod: 'world/woodcamps.js', key: 'CAMPS.wallow', r: 12 },
   'wood-den': { jump: 'wood-den', mod: 'world/woodcamps.js', key: 'CAMPS.den', r: 14 },
+  hodge: { jump: 'hodge-camp', mod: 'world/harefort.js', key: 'TENT', r: 11 },
   hermit: { jump: 'hermit', mod: 'world/hermitage.js', key: 'HERMITAGE', r: 18 },
   /* taught in Session 3489: a place given outright (`x`, `z`), an export that is a function (`args`), so far along a
      thing's own axis (`s`, with its `ax` and `az`), and for a place under a roof `under`: the height the tool looks
