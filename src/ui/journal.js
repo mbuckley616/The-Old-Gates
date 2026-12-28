@@ -14,6 +14,7 @@ import { S } from '../game/state.js';
 import { QUESTS, objective, stage } from '../game/quests.js';
 import { MARKS } from '../world/layout.js';
 import { index, finder, days, quests } from '../game/journal.js';
+import { follow, followed, followable } from '../game/questmarks.js';   /* which errand is followed (Session 3977) */
 import { DAYS, FEASTS, MARKETS, MONTHS, MONTH, WEEK, YEAR, SEASONS, START, dateOf, dayOf, dayLine, dateFull, yearLine, hourLine, ordinal, cap, untilMarket, untilFeast, marketOn } from '../game/calendar.js';
 
 const CH = [['days', 'By day'], ['quests', 'By quest'], ['index', 'People & places'], ['calendar', 'Calendar']];
@@ -49,6 +50,10 @@ export function journalSpread({ h, add, clear, btn, rule, paras, showOnMap }) {
   const row = (id, a, b, cls) => { const r = h('div', 'pn-jrow' + (cls ? ' ' + cls : '')); r.dataset.id = id; add(r, h('span', 'pn-nm', a), h('span', 'pn-jside', b || '')); rows.push(id); return r; };
   const mapBtn = (at) => { act = () => showOnMap(at); return btn('pn-btn pn-jmap', 'Show on the map', act); };
 
+  /* the errand followed is the bright mark in the world and on the maps, and the first the tracker says. With none chosen it is the newest, and says so */
+  const mine = (id) => S.c.follow === id && followed() === id;
+  const followBtn = (id) => btn('pn-btn pn-jfollow' + (mine(id) ? ' is-on' : ''), mine(id) ? '✦ Following' : 'Follow this', () => { follow(id); say('ui_tick'); draw(true); });
+
   // ---- the diary by day
   function drawDays() {
     const ds = days(); let m = ''; clear(page);
@@ -76,7 +81,7 @@ export function journalSpread({ h, add, clear, btn, rule, paras, showOnMap }) {
   function drawQuests() {
     const qs = quests(); let g = '';
     if (!qs.length) { add(list, h('p', 'pn-none', 'Nothing is asked of you.')); return; }
-    for (const q of qs) { const t = q.other ? 'Besides' : q.done ? 'Finished' : 'Asked of you'; if (t !== g) { g = t; add(list, h('div', 'pn-gh', t)); } add(list, row('q' + q.id, q.name, q.done || q.other ? '' : '☙', q.done ? 'is-done' : '')); }
+    for (const q of qs) { const t = q.other ? 'Besides' : q.done ? 'Finished' : 'Asked of you'; if (t !== g) { g = t; add(list, h('div', 'pn-gh', t)); } add(list, row('q' + q.id, q.name, q.done || q.other ? '' : q.id === followed() ? '✦' : '☙', q.done ? 'is-done' : '')); }
   }
   function pageQuest(id) {
     const q = quests().find((r) => 'q' + r.id === id); clear(page); act = null; if (!q) return;
@@ -84,7 +89,7 @@ export function journalSpread({ h, add, clear, btn, rule, paras, showOnMap }) {
     if (!q.other && !q.done) {
       const st = QUESTS[q.id].stages[stage(q.id)], m = st && st.mark ? MARKS[st.mark] : null;
       add(head, add(h('div', 'pn-qobj pn-jobj'), h('span', 'pn-leaf', '☙'), h('span', null, objective(q.id) || '…')));
-      if (m) add(head, add(h('div', 'pn-jacts'), mapBtn({ x: m.x, z: m.z, zone: m.zone || 'vale', name: q.name })));
+      const acts = h('div', 'pn-jacts'); if (m) add(acts, mapBtn({ x: m.x, z: m.z, zone: m.zone || 'vale', name: q.name })); if (followable(q.id)) add(acts, followBtn(q.id)); if (acts.firstChild) add(head, acts);
     } else if (q.done) add(head, h('p', 'pn-meta', 'Finished'));
     if (!q.rows.length) add(page, h('p', 'pn-none', 'Nothing is written of it.'));
     for (const e of q.rows) add(page, entry(e, dated(e), false));
@@ -155,8 +160,8 @@ export function journalSpread({ h, add, clear, btn, rule, paras, showOnMap }) {
     R.classList.toggle('is-in', focus === 'page'); const b = head.querySelector('.pn-jmap'); if (b) b.classList.toggle('pn-hot', focus === 'page');
     [back, here, on].forEach((q, i) => q.classList.toggle('is-on', focus === 'list' && nav === i));
     const pad = Input.pad, ok = pad ? 'A' : 'Enter';
-    foot.textContent = focus === 'strip' ? '← → turn the chapters · ↓ to the page' : focus === 'page' ? '↑ ↓ turn the page · ← back' + (act ? ' · ' + ok + ' shows it on the map' : '')
-      : ch === 'calendar' ? '← → and ' + ok + ' turn the month · ↑ the chapters' : '↑ ↓ choose · ' + ok + ' to the page' + (pad ? ' · up to the chapters' : ' · 1 2 3 4 chapters · / search');
+    foot.textContent = focus === 'strip' ? '← → turn the chapters · ↓ to the page' : focus === 'page' ? '↑ ↓ turn the page · ← back' + (act ? ' · ' + ok + ' shows it on the map' : '') + (ch === 'quests' && sel.quests && followable(sel.quests.slice(1)) ? ' · → ' + (mine(sel.quests.slice(1)) ? 'lets it go' : 'follows it') : '')
+      : ch === 'calendar' ? '← → and ' + ok + ' turn the month · ↑ the chapters' : '↑ ↓ choose · ' + ok + ' to the page' + (ch === 'quests' && !pad ? ' · F follows it' : '') + (pad ? ' · up to the chapters' : ' · 1 2 3 4 chapters · / search');
   }
   function pick(id, sound) {
     if (!rows.includes(id)) id = rows[0] || null;
@@ -167,7 +172,7 @@ export function journalSpread({ h, add, clear, btn, rule, paras, showOnMap }) {
   }
   function turn(k, sound) { ch = k; focus = 'list'; nav = 1; if (k === 'calendar') looking = null; if (sound) say('ui_page'); draw(true); }
   function goTo(id) { if (id !== sel.index || ch !== 'index') { find.value = ''; ch = 'index'; sel.index = id; focus = 'list'; say('ui_page'); draw(true); } }
-  const stamp = () => { const j = S.c.journal || [], l = j[j.length - 1]; return [ch, S.c.name, j.length, l ? l.day + ':' + l.text.length : '', Object.keys(S.c.seen.people).length, Object.keys(S.c.seen.places).length, Object.keys(S.c.met || {}).length, Object.keys(S.c.found || {}).length, S.w.day, JSON.stringify(S.c.quests)].join('|'); };
+  const stamp = () => { const j = S.c.journal || [], l = j[j.length - 1]; return [ch, S.c.name, j.length, l ? l.day + ':' + l.text.length : '', Object.keys(S.c.seen.people).length, Object.keys(S.c.seen.places).length, Object.keys(S.c.met || {}).length, Object.keys(S.c.found || {}).length, S.w.day, JSON.stringify(S.c.quests), S.c.follow].join('|'); };
   function draw(force) {
     const s = stamp(); if (!force && s === drawn) return; const keep = page.scrollTop, same = !force && shown === ch; drawn = s; shown = ch;
     names = index(); find_ = finder(names); rows = []; act = null; clear(list); clear(head); clear(page);
@@ -188,6 +193,7 @@ export function journalSpread({ h, add, clear, btn, rule, paras, showOnMap }) {
     const c = e.code, enter = (c === 'Enter' || c === 'NumpadEnter') && !e.repeat, i = CH.findIndex((q) => q[0] === ch), cal = ch === 'calendar';
     const n = /^(?:Digit|Numpad)([1-4])$/.exec(c); if (n) { turn(CH[n[1] - 1][0], true); return true; }
     if (c === 'Slash' && !e.shiftKey) { if (ch !== 'index') turn('index', true); find.focus(); find.select(); return true; }
+    if (c === 'KeyF' && ch === 'quests' && sel.quests && !e.repeat) { const id = sel.quests.slice(1); if (followable(id)) { follow(id); say('ui_tick'); draw(true); } return true; }
     if (c === 'PageDown' || c === 'PageUp') { if (cal) step(c === 'PageDown' ? 1 : -1); else page.scrollTop += (c === 'PageDown' ? 0.85 : -0.85) * page.clientHeight; return true; }
     const up = c === 'ArrowUp', dn = c === 'ArrowDown', lf = c === 'ArrowLeft', rt = c === 'ArrowRight';
     if (focus === 'strip') {
@@ -199,6 +205,7 @@ export function journalSpread({ h, add, clear, btn, rule, paras, showOnMap }) {
       if (up || dn) { page.scrollTop += dn ? 56 : -56; return true; }
       if (lf) { say('ui_tick'); light('list'); return true; }
       if (enter) { if (act) act(); return true; }
+      if (rt && ch === 'quests' && sel.quests && followable(sel.quests.slice(1))) { follow(sel.quests.slice(1)); say('ui_tick'); draw(true); light('page'); }   /* (which the pad has too) */
       return rt;
     }
     if (cal) {
