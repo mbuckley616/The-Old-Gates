@@ -22,15 +22,18 @@ import { Schools } from './schools.js';   /* the schools' powers, on their test 
 import { wireVarek } from '../actors/varek.js';   /* Varek, where a flag stands him (Session 3430) */
 import { COLOSSUS, attachColossus, colossusRow } from '../actors/colossus.js';   /* the stone giant (Session 3593) */
 import { FAOLCHU, TORN, attachFaolchu, attachTorn, faolchuRow } from '../actors/faolchu.js';   /* the Faolchú (Session 3681) */
+import { ICEBOUND, attachIcebound, iceboundRow } from '../actors/icebound.js';   /* the thing in the ice (Session 3840) */
 import { ICE, attachIce, iceRow } from '../actors/ice.js';   /* the creature of ice (Session 3592) */
 import { LEVIATHAN, LEVIATHAN_ROW, attachLeviathan } from '../actors/leviathan.js';   /* the Wind gate's keeper (Session 3671) */
 import { burnedSounds } from '../core/burnedsounds.js';
 import { diveSounds } from '../core/divesounds.js';
 import { hareSounds } from '../core/haresounds.js';
+import { SEA } from '../world/sea.js';
+import { iceboundSounds } from '../actors/icebound-sounds.js';
 import { schoolSounds } from '../core/schoolsounds.js';
 import { stoneSounds } from '../core/stonesounds.js';
 
-for (const lay of [burnedSounds, diveSounds, hareSounds, schoolSounds, stoneSounds]) lay(KIT.def, KIT);
+for (const lay of [burnedSounds, diveSounds, hareSounds, iceboundSounds, schoolSounds, stoneSounds]) lay(KIT.def, KIT);
 
 /* fights on test links alone (actors/foes.js, `GUESTS`): `k` the kind's row, `attach` its body and mind, `row` who stands where when the world's `flag` is set */
 Object.assign(GUESTS, {
@@ -38,9 +41,11 @@ Object.assign(GUESTS, {
   colossus: { k: COLOSSUS, attach: attachColossus, flag: 'colossus', row: () => colossusRow(S.w.flags.colossus_late) },
   faolchu: { k: FAOLCHU, attach: attachFaolchu, flag: 'faolchu', row: faolchuRow },
   'faolchu-torn': { k: TORN, attach: attachTorn },
+  icebound: { k: ICEBOUND, attach: attachIcebound },
   ice: { k: ICE, attach: attachIce, flag: 'ice', row: iceRow },
 });
 for (const k in GUESTS) KINDS[k] = GUESTS[k].k;
+Object.defineProperty(SEA, 'foes', { get: () => (S.w.flags.icebound ? [iceboundRow()] : []) });   /* the sea's one enemy, on its links alone (Session 3840) */
 
 /* once, when the world is built and these are here (main.js) */
 export function wire(scene, ui) { wireVarek(); Schools.init(scene, ui); }

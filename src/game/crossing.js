@@ -13,7 +13,7 @@
 // comes to the mist before it is ready, the mist lasts until it is.
 //   And at sea the numbers are kept small: when she is `far` from the middle of them, the middle is moved to her.
 import { G, say } from './ctx.js';
-import { flag, setFlag } from './state.js';
+import { S, flag, setFlag } from './state.js';
 import { Input } from '../core/input.js';
 import { clamp, lerp, smooth } from '../core/util.js';
 import { U } from '../render/shared.js';
@@ -28,6 +28,7 @@ import { spawnFoes } from '../actors/foes.js';
 import { Drops } from './drops.js';
 import { Light } from '../world/lighthouse-live.js'; import { LIGHT } from '../world/lighthouse.js'; import { Fog } from '../world/fogbank.js';
 import { Ice } from '../world/seaice-live.js'; import { Town } from '../world/seatown-live.js'; import { Rings } from '../world/fiverings-live.js';
+import { Perch } from '../world/seaperch-live.js';   /* the ship on the rock (Session 3838) */
 import { fadeTo, after, showZone } from './play.js';
 import { SeaDead } from '../world/sea-dead.js';   /* the drowned round a tower at sea (Session 3825) */
 
@@ -52,7 +53,7 @@ export const Crossing = {
     if (!this.banks) this.banks = Object.keys(GATES).map((id) => { const [ox, oz] = REGIONS[id].origin, L = GATES[id], at = []; for (let q = -L; q < L; q += 44) for (const [x, z] of [[q, -L], [q, L], [-L, q], [L, q]]) for (const e of [-26, 26]) { const X = ox + x * (1 + e / L), Z = oz + z * (1 + e / L); if (landAt(X, Z, ISLES[0], Object.values(REGIONS).filter((r) => r !== SEA)) < -8 && !Object.keys(GATES).some((k) => k !== id && past(k, X, Z) < 40)) at.push([X, Z]); } const b = new SeaMist(at, id); G.scene.add(b.mesh); return b; });
     G.water.rough(G.post, G.camera, G.scene); this.seat();
   },
-  end() { this.on = false; Light.pin(false); Fog.pin(false); Ice.pin(false); Town.pin(false); Rings.pin(false); Fog.quiet(false); Fog.k = G.fogK = 0; U.uMurk.value.w = 0; Swell.still(); G.water.swell(false); this.shut(); Seas.show(null); for (const b of this.banks || []) b.mesh.visible = false; if (G.region !== 'sea') { G.terrain.far.visible = true; G.terrain.group.visible = !!Zones[G.zone].open; } G.water.u.uSea.value.set(0, 0); G.water.mesh.position.x = G.water.mesh.position.z = 0; Zones.vale.wide = Zones.coast.wide = undefined; U.uAirGlow.value.y = Land.region().haze || 0; if (G.weather) G.weather.force = null; if (G.hud.miniBox) G.hud.miniBox.style.visibility = ''; },
+  end() { this.on = false; Light.pin(false); Fog.pin(false); Ice.pin(false); Town.pin(false); Rings.pin(false); Perch.pin(false); Fog.quiet(false); Fog.k = G.fogK = 0; U.uMurk.value.w = 0; Swell.still(); G.water.swell(false); this.shut(); Seas.show(null); for (const b of this.banks || []) b.mesh.visible = false; if (G.region !== 'sea') { G.terrain.far.visible = true; G.terrain.group.visible = !!Zones[G.zone].open; } G.water.u.uSea.value.set(0, 0); G.water.mesh.position.x = G.water.mesh.position.z = 0; Zones.vale.wide = Zones.coast.wide = undefined; U.uAirGlow.value.y = Land.region().haze || 0; if (G.weather) G.weather.force = null; if (G.hud.miniBox) G.hud.miniBox.style.visibility = ''; },
   get o() { return REGIONS[G.region].origin; },
   at() { return [this.sail.x + this.o[0], this.sail.z + this.o[1]]; },
   /* everything that is drawn by where the loaded numbers begin */
@@ -97,17 +98,17 @@ export const Crossing = {
     if (!cfg.thick) want = 0; this.m = clamp(this.m + clamp(want - this.m, -dt / cfg.down, dt / cfg.up), 0, 1);
     if (this.m > 0.35) this.looked += dt; if (this.m > 0.9) this.white += dt;   /* how long it was all the player could see: for the check */
     if (this.how === 'squall') G.weather.force = this.m > 0.001 ? { rain: smooth(0.1, 0.8, this.m), cloud: smooth(0, 0.5, this.m), mist: 0, wet: this.m } : null;
-    Light.update(dt); Ice.update(dt); Town.update(dt); Rings.update(dt); Seas.update(G.t); Fog.update(dt); this.reached(x, z); this.helm(); SeaDead.update(dt);
+    Light.update(dt); Ice.update(dt); Town.update(dt); Rings.update(dt); Perch.update(dt); Seas.update(G.t); Fog.update(dt); this.reached(x, z); this.helm(); SeaDead.update(dt);
   },
   /* near the lighthouse the numbers begin at its tower's middle, so that what is kept by its place there stands still (world/lighthouse-live.js; Session 3814); and near the ships in the fog at theirs (world/fogbank.js; Session 3817) */
   pin(x, z) {
     const o = SEA.origin, p = G.player.pos, at = (q) => o[0] === q.x && o[1] === q.z;
-    for (const q of [THINGS.light, THINGS.fog, THINGS.town /* and the drowned town's (Session 3818) */, THINGS.rings /* and the five rings' (Session 3837) */]) if (!at(q) && Math.min(Math.hypot(x - q.x, z - q.z), Math.hypot(p.x + o[0] - q.x, p.z + o[1] - q.z)) < (q === THINGS.town ? 520 : 600)) { const dx = q.x - o[0], dz = q.z - o[1]; this.shift(-dx, -dz); o[0] = q.x; o[1] = q.z; this.seat(); }
-    Light.pin(at(THINGS.light)); Fog.pin(at(THINGS.fog)); Town.pin(at(THINGS.town)); Rings.pin(at(THINGS.rings)); Ice.hold(this, x, z);
+    for (const q of [THINGS.light, THINGS.fog, THINGS.town /* and the drowned town's (Session 3818) */, THINGS.rings /* and the five rings' (Session 3837) */, THINGS.perch]) if (!at(q) && Math.min(Math.hypot(x - q.x, z - q.z), Math.hypot(p.x + o[0] - q.x, p.z + o[1] - q.z)) < (q === THINGS.town ? 520 : 600)) { const dx = q.x - o[0], dz = q.z - o[1]; this.shift(-dx, -dz); o[0] = q.x; o[1] = q.z; this.seat(); }
+    Light.pin(at(THINGS.light)); Fog.pin(at(THINGS.fog)); Town.pin(at(THINGS.town)); Rings.pin(at(THINGS.rings)); Perch.pin(at(THINGS.perch)); Ice.hold(this, x, z);
   },
   /* one who last lay down in the lighthouse wakes there (game/play.js, `respawn`), wherever the ship had got to: she lies off its quay */
   home() {
-    if (!this.on) return; const s = this.sail, q = THINGS.light; if (G.zone !== 'sea') { this.swap('sea'); this.ease = 0; this.held = null; } const o = SEA.origin; if (Math.hypot(s.x + o[0] - q.x, s.z + o[1] - q.z) > 160) { const a = LIGHT.moor[0] * Math.PI / 180, mx = Math.cos(a) * LIGHT.moor[1], mz = Math.sin(a) * LIGHT.moor[1]; this.shift(mx - s.x, mz - s.z); o[0] = q.x; o[1] = q.z; s.v = s.set = s.spin = s.rud = 0; s.wake.clear(); this.turn(Math.PI * 0.75); }
+    if (!this.on) return; const s = this.sail, ice = S.w.restAt === 'sea-ice', q = ice ? THINGS.ice : THINGS.light; if (G.zone !== 'sea') { this.swap('sea'); this.ease = 0; this.held = null; } const o = SEA.origin; if (ice || Math.hypot(s.x + o[0] - q.x, s.z + o[1] - q.z) > 160) { const a = LIGHT.moor[0] * Math.PI / 180, [mx, mz] = ice ? [64, 45.5] /* (off the ice’s shelf; Session 3840) */ : [Math.cos(a) * LIGHT.moor[1], Math.sin(a) * LIGHT.moor[1]]; this.shift(mx - s.x, mz - s.z); o[0] = q.x; o[1] = q.z; s.v = s.set = s.spin = s.rud = 0; s.wake.clear(); this.turn(ice ? Math.atan2(0.8, 0.6) + Math.PI / 2 : Math.PI * 0.75); }
     this.pin(...this.at()); this.m = 0; this.seat();
   },
   /* the coast she is making for, made ready: true once it is. Far off, a short piece a frame and a rest after a long one; at the mist, all there is */
