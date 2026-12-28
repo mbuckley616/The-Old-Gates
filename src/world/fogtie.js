@@ -180,7 +180,7 @@ export class Tie {
   }
   /* one under you and a little way off, and coming up: never nearer than an arm and a half */
   deepen(p) {
-    const n = this.rises = (this.rises || 0) + 1, R = rng('fog:deep:' + n), crew = ['tub', 'great', 'long', 'carrack', 'galley'][Math.floor(R() * 5)], P = this.under() || this.fog.ship('tub').P || planks(this.fog.ship('tub').d, () => 1, 'tub'), [a, b] = RISE.off; let x = p.x, z = p.z; for (let i = 0; i < 10; i++) { const w = R() * 6.283, d = a + (b - a) * R(); x = p.x + Math.cos(w) * d; z = p.z + Math.sin(w) * d; if (openAt(x, z)) break; }
+    const n = this.rises = (this.rises || 0) + 1, R = rng('fog:deep:' + n), crew = ['tub', 'great', 'long', 'carrack', 'galley'][Math.floor(R() * 5)], P = this.under() || this.fog.ship('tub').P || planks(this.fog.ship('tub').d, () => 1, 'tub'), [a, b] = RISE.off; /* one in two is where you are going, if you are going anywhere */ const V = G.player.vel, sp = Math.hypot(V.x, V.z), on = sp > 1.5 && n % 2 === 0; let x = p.x, z = p.z; for (let i = 0; i < 10; i++) { const w = on ? Math.atan2(V.z, V.x) + (R() - 0.5) * 0.7 : R() * 6.283, d = a + (b - a) * R() + (on ? sp * 1.5 : 0); x = p.x + Math.cos(w) * d; z = p.z + Math.sin(w) * d; if (openAt(x, z)) break; }
     const f = this.join(rouse('fog:deep:' + n, crew, P, 0, 0, 0, 0, null, { quiet: true })); if (!f) return null; f.pos.set(x, Math.min(p.y, -1) - 4.5 - R() * 3, z); f.vel.set(0, 1.2, 0); f.hands = 'swim'; f.homeDeck = f.deck = null; f.sea = true; f.rank = 9; return f;
   }
   /* on a link: over the side already, with so many holding on (game/shipjumps.js) */

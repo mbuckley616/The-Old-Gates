@@ -14,8 +14,8 @@ import { clamp, dampAngle, rng } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _m = new THREE.Matrix4();
 /* First guesses. `secs`: from the lid until they start; `first` and `every`: seconds to the first, and from one to the next; `near`, `far`: metres off you, the first of them and the last; `apart`: from one another;
-   `touch`: how near is a hand laid on one; `few`: how many start with it, and `round`: from how far; `most`: of them in all, on the ships and in the water */
-export const STARE = { secs: [16, 29], first: 1.6, every: [1.9, 2.9], near: [8, 3], far: 13, apart: 1.35, touch: 0.95, few: 4, round: 12, most: 36 };
+   `touch`: how near is a hand laid on one; `gone`: seconds they still wait once you have left that ship; `few`: how many start with it, and `round`: from how far; `most`: of them in all, on the ships and in the water */
+export const STARE = { secs: [16, 29], first: 1.6, every: [1.9, 2.9], near: [8, 3], far: 13, apart: 1.35, touch: 0.95, gone: 5, few: 4, round: 12, most: 36 };
 
 /* is that place out of the picture: behind the eye or past its edges, by a body's width and more; or lost in the fog */
 export function unseen(x, y, z, wide = 0.9) {
@@ -47,7 +47,7 @@ export class Gaze {
     /* what starts the nearest of them before the rest: a hand on one, a blow, the rail, the way off her */
     let who = null; for (const f of T.men) if (f.hands === 'stare') { if (f.hp < f.hpMax) who = f; else { const d = Math.hypot(f.pos.x - p.pos.x, f.pos.z - p.pos.z); if (d < STARE.touch && Math.abs(f.pos.y - p.pos.y) < 1.2) who = f; } }
     const l = this.home && this.home.deck.local(p.pos, _b), off = l ? this.home.out(l.x, l.z) : 0, leaves = off > -0.35 || (at && at !== this.home) || p.wet > 0.6 || p.mode === 'dive';
-    if (who) this.few(who.pos); if (leaves && !this.left) { this.left = true; this.few(p.pos); } if (at && at !== this.home) { this.home = at; } if (!leaves) this.left = false;
+    if (who) this.few(who.pos); if (leaves && !this.left) { this.left = true; this.few(p.pos); } /* off that ship and on another's planks, and they do not wait so long; on your own, they do not wait */ if (at && at !== this.home) { this.home = at; this.until = Math.min(this.until, this.t + (at.id === 'mine' ? 0 : STARE.gone)); } if (!leaves) this.left = false;
     if (this.t >= this.until) this.all();
   }
   few(q) { let n = 0; for (const [d, f] of this.tie.men.filter((m) => m.hands === 'stare').map((m) => [m.pos.distanceTo(q), m]).sort((a, b) => a[0] - b[0])) { if (n >= STARE.few || d > STARE.round) break; start(f); n++; } this.ran += n; }

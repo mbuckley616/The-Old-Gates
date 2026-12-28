@@ -22,7 +22,7 @@ const DIR = [0, 0], V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _c = new V
 /* `wind`: seconds of warning; `lunge`: and of the step after it, at `step` metres a second; `touch`: how near is a hold; `from`: how near he must be to begin; `rest`: seconds he is open after a miss;
    `next`: seconds from one pair of hands to the next; `grace`: after you are loose, and `wet`: in the water; `need`: presses, by how many hold you; `drain`: presses lost a second once `idle` seconds have gone by without one;
    `haul`: metres a second to the rail; `sink`: and down; `reel`: seconds they are out of it once thrown off */
-export const GRAB = { wind: 0.5, lunge: 0.24, step: 3.9, touch: 1.02, from: 1.8, rest: 1.05, next: 0.8, grace: 2, wet: 3, need: [0, 7, 13, 19], drain: 3, idle: 0.45, haul: [0, 0.9, 1.4, 1.9], sink: [0, 1.45, 2, 2.55], reel: 1.3, most: 3, up: 1.6, fall: 13, out: 2.3 };
+export const GRAB = { wind: 0.5, lunge: 0.24, step: 3.9, touch: 1.02, from: 1.8, rest: 1.05, next: 0.8, grace: 2, wet: 4.5, need: [0, 7, 13, 19], drain: 3, idle: 0.45, haul: [0, 0.9, 1.4, 1.9], sink: [0, 1.45, 2, 2.55], reel: 1.3, most: 3, up: 1.6, fall: 13, out: 2.3 };
 
 /* ---- where they take you: the nearest rail you can be walked to that has open water on the other side of it */
 function decksAt(fn) { const F = G.fog, s = G.sail; if (F && F.pinned) for (const q of F.ships) if (fn(q.d, q.row.hull.out)) return true; return !!(s && s.on && s.ship.deck.out && fn(s.ship.deck, s.ship.deck.out)); }
@@ -92,6 +92,7 @@ export const Grip = {
   shake(far = false) {
     const p = G.player, men = this.men, at = this.at; this.men = []; this.next = G.t + (at === 'deck' ? GRAB.grace : GRAB.wet); this.count.freed++; if (far) this.count.up++;
     for (const f of men) { let x = f.pos.x - p.pos.x, z = f.pos.z - p.pos.z; const l = Math.hypot(x, z) || 1; x /= l; z /= l; this.let(f); if (at === 'deck') { f.vel.x = x * 4.2; f.vel.z = z * 4.2; f.onStagger(GRAB.reel); } else { f.hands = 'swim'; f.off3 = (f.off3 || 0) + 1; f.stun = far ? 4 : 1.5; f.vel.set(x * 3.4, far ? -2 : -1.2, z * 3.4); } }
+    /* and whoever was reaching to help him: his hands landed a moment after you were loose, and the respite never came (Session 3952) */ const w = this.who; if (w) { if (w.hands === 'grope') { w.hands = 'swim'; w.stun = 1.2; } this.stop(w, 1); }
     this.end(p, at); G.cam?.shake(0.35); say('fog_loose', p.pos, 1); G.emit('ungripped', p);
   },
   let(f) { f.hands = ''; f.slot = undefined; f.cool = 1; },

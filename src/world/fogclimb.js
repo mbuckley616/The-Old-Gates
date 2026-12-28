@@ -15,7 +15,7 @@ import { clamp, damp, dampAngle, lerp, smooth } from '../core/util.js';
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
 /* `swim`: metres a second, after you and to a ship; `reach`: how near he begins to reach in the water, `wind` and `lunge` as on a deck, and `touch`; `rate`: metres a second up a side; `over`: seconds at the rail;
    `deep`: how far down they will follow; `tries`: thrown off so often in the water, he goes down and does not come back; `out`: how far off the side a body hangs */
-export const SEA = { swim: 2.5, home: 1.9, from: 1.9, wind: 0.55, lunge: 0.32, step: 5, touch: 1.05, rate: 1.25, over: 1.15, deep: 60, tries: 3, out: 0.36, wet: 14 };
+export const SEA = { along: 0.75 /* of your own pace, while he draws his arms back */, swim: 2.5, home: 1.9, from: 1.9, wind: 0.55, lunge: 0.32, step: 5, touch: 1.05, rate: 1.25, over: 1.15, deep: 60, tries: 3, out: 0.36, wet: 14 };
 
 /* ---- how a body climbs is `actors/climb.js` (Session 3905): he is handed the way up her side, its holds where her planks are at each height, and the rail for its edge */
 const hang = (f) => {
@@ -80,13 +80,13 @@ export function water(f, dt, p, men, P, R) {
         const tx = p.pos.x, ty = p.pos.y - 0.55, tz = p.pos.z, d = Math.hypot(tx - f.pos.x, ty - f.pos.y, tz - f.pos.z); f.way = null;
         if (f.hands === 'grope') {
           f.ht += dt; f.doing = f.rch2 || (f.rch2 = (P2) => { const w = smooth(0, 0.35, f.ht), g = smooth(SEA.wind, SEA.wind + 0.15, f.ht); P2.rw = P2.lw = 1; P2.rh.set(lerp(0.2, 0.5, w) * (1 - g) + 0.14 * g, 1.2 + 0.45 * w, -0.25 - 0.35 * g); P2.lh.set(-lerp(0.2, 0.5, w) * (1 - g) - 0.14 * g, 1.2 + 0.4 * w, -0.25 - 0.35 * g); P2.rd.set(0, 0.8, -0.6); P2.head = 0.4; P2.lean = -0.15 * w + 0.4 * g; });
-          f.yaw = dampAngle(f.yaw, Math.atan2(f.pos.x - tx, f.pos.z - tz), 6, dt); if (f.ht < SEA.wind) { f.vel.multiplyScalar(Math.exp(-5 * dt)); f.aim = null; } else if (f.ht < SEA.wind + SEA.lunge) { if (!f.aim) f.aim = _a.set(tx - f.pos.x, ty - f.pos.y, tz - f.pos.z).normalize().multiplyScalar(SEA.step).clone(); f.vel.copy(f.aim); if (d < SEA.touch) { if (!Grip.lay(f, p)) { f.hands = 'swim'; f.stun = 0.6; } return; } } else { if (Grip.who === f) Grip.who = null; f.hands = 'swim'; f.stun = 1; f.cool = 0.8; }
+          f.yaw = dampAngle(f.yaw, Math.atan2(f.pos.x - tx, f.pos.z - tz), 6, dt); if (f.ht < SEA.wind) { /* (he goes along with one who swims, most of the way, or whoever kept moving could never be reached; a turn or a burst of speed still loses him; Session 3952) */ const e = Math.exp(-5 * dt); f.vel.x = lerp(p.vel.x * SEA.along, f.vel.x, e); f.vel.z = lerp(p.vel.z * SEA.along, f.vel.z, e); f.vel.y *= e; f.aim = null; } else if (f.ht < SEA.wind + SEA.lunge) { if (!f.aim) f.aim = _a.set(tx - f.pos.x, ty - f.pos.y, tz - f.pos.z).normalize().multiplyScalar(SEA.step).clone(); f.vel.copy(f.aim); if (d < SEA.touch) { if (!Grip.lay(f, p)) { f.hands = 'swim'; f.stun = 0.6; } return; } } else { if (Grip.who === f) Grip.who = null; f.hands = 'swim'; f.stun = 1; f.cool = 0.8; }
           swam(f, dt); return;
         }
         if (d < SEA.from && f.cool <= 0 && Grip.may(f, p)) { Grip.who = f; f.hands = 'grope'; f.ht = 0; f.hhp = f.hp; say('fog_reach', f.pos, 0.8); return; }
         /* (they wait under you, a body's length off, until it is their turn) */
-        const turn = !Grip.who && f.rank < 3 && (G.t > Grip.next - 0.8 || Grip.men.length), near = turn ? 0.2 : 1.9, g = turn ? 0 : f.stareN * 2.4, ring = turn ? 0 : 1.2 + (f.stareN % 5) * 0.55; /* (each has a place of his own round you; Session 3952) */
-        if (d > near + 0.2) go(f, tx + Math.cos(g) * ring, ty - (turn ? 0 : 1 + (f.stareN % 4) * 0.7), tz + Math.sin(g) * ring, SEA.swim, dt); else f.vel.multiplyScalar(Math.exp(-2 * dt)); swam(f, dt); return;
+        const turn = !Grip.who && f.rank < 3 && (G.t > Grip.next - 0.8 || Grip.men.length), near = turn ? 0.2 : 1.9, lead = clamp(d / 4, 0, 1) * 0.7, g = turn ? 0 : f.stareN * 2.4, ring = turn ? 0 : 1.2 + (f.stareN % 5) * 0.55; /* (each has a place of his own round you; Session 3952) */
+        if (d > near + 0.2) go(f, tx + p.vel.x * lead + Math.cos(g) * ring, ty - (turn ? 0 : 1 + (f.stareN % 4) * 0.7), tz + p.vel.z * lead + Math.sin(g) * ring, SEA.swim, dt); else f.vel.multiplyScalar(Math.exp(-2 * dt)); swam(f, dt); return;
       }
       if (f.hands === 'grope') f.hands = 'swim';
       /* you are out of it: to the side of whatever you stand on, and up */
