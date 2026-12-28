@@ -1030,7 +1030,7 @@ try {
   /* the marks of what one is asked to do (Session 3977): every stage of every quest points somewhere, or is named in NONE as one that does not; the one followed leads; and with the settings off the world is clean, the compass not */
   { const o = await page.evaluate(async () => {
       const Q = await import('./src/game/quests.js'), M = await import('./src/game/questmarks.js'), C = G.S.c, F = G.S.w.flags, p = G.player, keep = { q: C.quests, f: C.follow, act: F.act, hour: G.S.w.hour, set: [G.settings.quests, G.settings.doors], nd: G.noDraw }, out = { lost: [], idle: [], n: 0 }; G.noDraw = true;
-      if (G.zone !== 'vale') return { zone: G.zone };
+      if (G.zone !== 'vale') (await import('./src/game/play.js')).showZone('vale'); G.go(-32.3, 162.2, 0); G.run(5, 1 / 30);
       const W = G.WorldMarks, shown = (c) => [...document.querySelectorAll(c)].filter((e) => +e.style.opacity > 0.05).length;
       try {
         for (const act of [false, true]) { if (act) F.act = true; else delete F.act;
