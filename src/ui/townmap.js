@@ -15,7 +15,7 @@ import { allSpots } from '../game/play.js';
 import { SELLERS } from '../game/sellers.js';
 import { LET, paid } from '../game/lodging.js';
 import { SHOPS } from '../game/quests.js';
-import { FOLK, HOUSES, ORATORY } from '../world/layout.js';
+import { FOLK, HOUSES, ORATORY, RAZED } from '../world/layout.js';
 import { AT as WICK_AT } from '../world/hearthwick.js';
 import { ZONE_OF } from '../world/beds.js';
 import { BERTHS } from '../world/gangway.js';
@@ -38,8 +38,8 @@ export const townBy = (id) => TOWNS.find((t) => t.id === id) || null;
 /* kept as they were last drawn: a sheet does not change while the page is open */
 const SHEETS = new Map();
 export function townSheet(id, px) {
-  const t = townBy(id); if (!t || !drawable(t.region)) return null; const w = Math.round(px), had = SHEETS.get(id); if (had && had.width === w) return had;
-  const [x0, x1, z0, z1] = t.box, c = plan({ region: t.region, x0, x1, z0, z1, w, pen: Math.max(1, w / 1000) }); if (c) { SHEETS.set(id, c); if (SHEETS.size > 3) SHEETS.delete(SHEETS.keys().next().value); } return c;
+  const t = townBy(id); if (!t || !drawable(t.region)) return null; const w = Math.round(px), key = id + (t.region === 'vale' && G.burned && G.burned.on ? ':burned' : ''), had = SHEETS.get(key); if (had && had.width === w) return had;
+  const [x0, x1, z0, z1] = t.box, c = plan({ region: t.region, x0, x1, z0, z1, w, pen: Math.max(1, w / 1000) }); if (c) { SHEETS.set(key, c); if (SHEETS.size > 3) SHEETS.delete(SHEETS.keys().next().value); } return c;
 }
 
 /* ---- the signs: few enough to learn ---- */
@@ -79,7 +79,7 @@ export function doorsOf(region) {
     const word = said(s), of = Object.keys(rooms).filter((k) => s.id.startsWith(k + ':')).sort((a, b) => b.length - a.length)[0], base = of && out.find((o) => o.id === of), name = base ? base.name : word.replace(/^(go in|enter|climb down|climb in|open|go down)[^:]*?:? /i, '').replace(/^\w/, (c) => c.toUpperCase());
     row({ id: s.id, x: s.x, y: s.y, z: s.z, name, kind: base ? base.kind : kindOf(name), open: !LOCKED.test(word) && !(s.when && !s.when()), been: base ? base.been : wentIn(s.id), back: !!base, line: base ? word.replace(/:.*/, '') : LINE[kindOf(name)] || '', shutLine: 'Locked' });
   }
-  if (region === 'vale' && !burned) for (const h of [...HOUSES, ORATORY]) if (h.room) { const w = WALK[h.id] || ['A Cottage', 'home'], [x, z] = front(h); row({ id: 'house:' + h.id, x, z, name: w[0], kind: w[1], open: true, been: false, line: w[3] || (w[2] ? goods(SHOPS[w[2]] || []) : '') || LINE[w[1]] }); }
+  if (region === 'vale') for (const h of [...HOUSES, ORATORY]) if (h.room && !RAZED.has(h.id)) { const bar = burned && G.built && G.built.doors.some((d) => d.id === h.id && d.barred); const w = WALK[h.id] || ['A Cottage', 'home'], [x, z] = front(h); row({ id: 'house:' + h.id, x, z, name: w[0], kind: w[1], open: !bar, shutLine: 'Barred', been: false, line: w[3] || (w[2] ? goods(SHOPS[w[2]] || []) : '') || LINE[w[1]] }); }
   if (region === 'deepwood' && WICK_AT.inn) row({ id: 'house:wick-inn', x: WICK_AT.inn.door[0], z: WICK_AT.inn.door[1], name: 'The Inn at Hearthwick', kind: 'inn', open: true, been: false, line: LINE.inn });
   if (region === 'deepwood' && WICK_AT.stable) row({ id: 'house:wick-stable', x: WICK_AT.stable.south[0], z: WICK_AT.stable.south[1], name: 'The Stable at Hearthwick', kind: 'stable', open: true, been: false, line: 'Horses, and a man who sells them' });
   /* and a room that is let to you: beside the street door of the house it is in */
@@ -98,7 +98,7 @@ function others(region, box) {
 }
 export function placesIn(id) {
   const t = townBy(id); if (!t) return []; const [x0, x1, z0, z1] = t.box;
-  return [...doorsOf(t.region).filter((d) => d.x >= x0 && d.x <= x1 && d.z >= z0 && d.z <= z1).map((d) => (d.open ? d : { ...d, line: [d.shutLine || 'Locked', d.line].filter(Boolean).join('. ') })), ...others(t.region, t.box)];
+  return [...doorsOf(t.region).filter((d) => d.x >= x0 && d.x <= x1 && d.z >= z0 && d.z <= z1).map((d) => (d.open ? d : { ...d, line: [d.shutLine || 'Locked', d.line === LINE.temple || d.line === LINE.home ? '' : d.line].filter(Boolean).join('. ') })), ...others(t.region, t.box)];
 }
 
 /* ---- drawn: a dark disc with its sign in paper on it; one shut is a ring, the sign in ink; a second way in is a dot ---- */
