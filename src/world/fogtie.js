@@ -23,7 +23,7 @@ import { clamp, damp, lerp, smooth } from '../core/util.js';
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _c = new V3(), L = 14, COUNT = 8, K = 12, SIDES = 5;
 /* First guesses. `first`: seconds from the lid to the first line; `every`: and from one to the next, with all three of them at it; `rest`: how long one who is struck down is
    missed; `close`: how thick the fog is a metre; `reach`: how near a line must be to be cut, by a press and by a blow; `press`: seconds of it; `clear`: metres she must have gone */
-export const TIE = { first: 10, every: 15, rest: 24, close: 0.082, reach: [1.75, 2.3], press: 0.6, clear: 46, late: 5 };
+export const TIE = { first: 7, every: 15, rest: 24, close: 0.082, reach: [1.75, 2.3], press: 0.6, clear: 46, late: 5 };
 export const BERTH = [31.7, 16.5], CHEST = 'sea-fog-last';
 /* from whose ship, where on the raft's plan, and to how far along your own (z in her space; all on the side that lies to theirs) */
 const LINES = [['tub', 26.0, 2.75, 19.0, 1.9], ['tub', 25.6, 2.75, 12.2, -5.4], ['tub', 25.9, 4.7, 22.6, 6.4], ['great', 19.9, 9.4, 6.4, -9.9], ['tub', 23.1, 11.6, 16.1, -7.4], ['carrack', 7.6, 14.6, 30.7, 11.6], ['tub', 25.7, 4.7, 24.6, 8.9], ['great', 19.8, 19.5, -4.2, -11.7]];
@@ -59,15 +59,15 @@ export class Tie {
     /* the boards they lay to you, two and a bit metres of them, from the gap in the first one's rail up on to yours */
     const len = 2.5, d = new Deck('fog:boards', 'sea', { out: () => 1e9, reach: len, low: -1e6 }); d.body.floor(0, 0, 0.42, len / 2 + 0.15, 0, 0); const B = new Mesher(38512), g = new THREE.Group(); for (const x of [-0.21, 0.21]) { B.ink(x > 0 ? 0xa58a5c : 0x9a7f52, SURF.wood, 0.14); beam(B, [x, -0.035, -len / 2 - 0.1], [x, -0.035, len / 2 + 0.1], 0.2, 0.03); } B.ink(0x7a6340, SURF.wood, 0.1); for (let z = -1; z < 1.1; z += 0.5) B.box(0, 0.006, z, 0.36, 0.014, 0.03); const m = B.mesh('sea:fog:boards'); m.castShadow = m.receiveShadow = true; g.add(m); g.visible = false; this.root.add(g); this.boards = { a: F.end(['tub', 26.25, 1.95, 17.2]), b: null, d, g, len };
   }
-  /* the crossings as they are now */
+  /* the crossings as they are now: theirs from the lid until you are clear, whether or not anybody is about, so that a save made on one finds it there */
   ways() {
-    const F = this.fog, on = this.on, set = (l, up) => { if (up === l.d.on) return; if (up) l.d.lay(); else l.d.lift(); l.g.visible = up; }; for (const l of F.links) if (SHUT.includes(l.q.id)) set(l, !on); set(this.slung, on);
+    const F = this.fog, on = !!S.w.taken['chest:' + CHEST] && !this.done, set = (l, up) => { if (up === l.d.on) return; if (up) l.d.lay(); else l.d.lift(); l.g.visible = up; }; for (const l of F.links) if (SHUT.includes(l.q.id)) set(l, !on); set(this.slung, on);
     const ups = F.ship('great').row.ups, i = ups.indexOf(this.up); if (on && i < 0) ups.push(this.up); else if (!on && i >= 0) ups.splice(i, 1); this.net.visible = on; if (on) F.lay(this.slung);
   }
 
   /* ---- begun, and ended */
   begin(tied = 0) {
-    const s = G.sail; this.clear(); this.phase = 'on'; this.t = 0; this.called = new Set(); this.wait = TIE.first; this.next = 0; this.shorts = 0; this.fresh = !tied; if (tied) this.t = 5; this.ways(); this.moor();
+    const s = G.sail; this.clear(); this.w = S.w; this.dead = 0; this.gap = null; this.phase = 'on'; this.t = 0; this.called = new Set(); this.wait = TIE.first; this.next = 0; this.shorts = 0; this.fresh = !tied; if (tied) this.t = 5; this.ways(); this.moor();
     for (const l of this.lines) if (l.i < tied) { l.st = 'on'; l.k = 1; } this.next = tied; if (tied) { this.wait = 12; if (this.boards.b) this.board(true); }
     _a.set(G.player.pos.x + 9, 4, G.player.pos.z + 9); this.bell(1); void s;
   }
@@ -87,13 +87,15 @@ export class Tie {
   /* ---- each step, while the raft is near */
   update(dt) {
     const F = this.fog, p = G.player, s = G.sail, open = !!S.w.taken['chest:' + CHEST];
-    if (!F.pinned) { if (this.phase) this.reset(); this.seen = null; F.want = undefined; this.rope.visible = false; for (const h of this.hooks) h.visible = false; return; }
+    if (!F.pinned) { if (this.phase) this.reset(); this.seen = null; this.has = false; F.want = undefined; this.rope.visible = false; for (const h of this.hooks) h.visible = false; return; }
+    /* a save taken up, or a new game: whatever was going on was another telling's */
+    if (this.w !== S.w) { if (this.phase) this.reset(); this.w = S.w; this.seen = null; this.has = false; for (const l of this.lines) l.st = ''; this.ways(); }
     if (this.seen === null) { this.seen = open; this.load = 1.5; } this.load = Math.max(0, this.load - dt);
     if (open && !this.done && !this.phase && !p.dead && G.started) {
-      if (!this.seen) this.begin(); else { const at = F.on(p.pos); if (at && p.grounded) this.begin(); else if (this.load > 0 && s && s.on && !s.v && p.deck === s.ship.deck && Math.hypot(s.x - BERTH[0], s.z - BERTH[1]) < 8) this.begin(3); }
+      if (!this.seen) this.begin(); else { const at = F.on(p.pos); if (at && p.grounded) this.begin(); else if (this.load > 0 && s && s.on && Math.abs(s.v) < 0.3 && p.deck === s.ship.deck && Math.hypot(s.x - BERTH[0], s.z - BERTH[1]) < 8) this.begin(3); else if (this.load > 0 && Math.hypot(p.pos.x, p.pos.z) < 42 && !(s && s.helm)) this.begin(); /* (a save made between two decks, on a way that is there only now) */ }
     }
     this.seen = open; if (this.done && !this.phase) for (const l of this.lines) l.st = 'end';
-    if (open && !this.has) this.keep(dt); if (this.phase) { this.t += dt; if (this.phase === 'on') this.run(dt); else if (this.phase === 'late') this.late(dt); if (this.phase) this.wheel(); if (p.dead) this.dead = (this.dead || 0) + dt; else if (this.dead) { this.dead = 0; this.reset(); } }
+    if (open && !this.has) this.keep(dt); if (this.phase) { this.t += dt; if (this.phase === 'on') this.run(dt); else if (this.phase === 'late') this.late(dt); if (this.phase) this.wheel(); /* she is clear */ if (this.on && s && !p.dead && !this.count() && p.deck === s.ship.deck && Math.hypot(s.x, s.z) > TIE.clear + 34) this.won(); if (p.dead) this.dead = (this.dead || 0) + dt; else if (this.dead) { this.dead = 0; this.reset(); } }
     F.want = this.phase === 'late' ? this.white : this.phase === 'on' ? TIE.close : undefined;
     this.watch.update(dt, this.done && !this.phase ? 'see' : this.phase === 'on' ? 'work' : this.phase ? 'sleep' : 0, this.phase === 'on' && this.fresh ? this.t : 9);
     if (this.boards.d.on) { F.lay(this.boards); } if (this.slung.d.on) F.lay(this.slung); this.strike(dt); this.ropes(dt);
@@ -109,15 +111,13 @@ export class Tie {
     this.men = this.men.filter((f) => mind(f)); if (p.dead) return;
     /* they are at the lines: as many as there are, so fast it goes */
     const h = this.men.filter((f) => f.work && !f.dead && !f.hurtBy); this.gap = this.gap || [0, 0, 0]; for (let i = 0; i < 3; i++) if (t > 6 && !this.men.some((f) => f.id === 'fog:haul:' + i || f.was === i)) { this.gap[i] += dt; if (this.gap[i] > TIE.rest) { this.gap[i] = 0; this.hand(i); } } else this.gap[i] = 0;
-    const n = this.count(), gone = !this.berthed || (s && Math.hypot(s.x - BERTH[0], s.z - BERTH[1]) > 7.5) , moves = s && s.v > 0.9;
+    const n = this.count(), off = s ? Math.hypot(s.x - BERTH[0], s.z - BERTH[1]) : 99, gone = !this.berthed || off > 24, moves = s && (s.v > 0.9 || off > 3);   /* (thrown after her as she goes, they fall short) */
     const fly = this.lines.find((l) => l.st === 'fly');
     if (h.length && !gone && !fly) { this.wait -= dt * [0, 0.42, 0.72, 1][h.length]; if (this.wait <= 0) this.cast(h, moves); }
     if (this.thrower) { this.thrower.u += dt / 1.5; const f = this.thrower.f, l = this.thrower.l; if (f.dead || f.hurtBy || f.gone) { if (l && l.st === 'due') l.st = ''; this.thrower = null; this.wait = Math.max(this.wait, 4); } else { if (this.thrower.u > 0.5 && l.st === 'due') { l.st = 'fly'; l.u = 0; l.short = this.thrower.short; say('fog_throw', f.pos, 1); } if (this.thrower.u >= 1) { f.work = HANDS.haul; this.thrower = null; } } }
     for (const l of this.lines) if (l.st === 'fly') { l.u += dt / 1.15; if (l.u >= 1) this.lands(l); }
     if (n === COUNT) { this.full = (this.full || 0) + dt; if (this.full > TIE.late) { this.full = 0; this.phase = 'late'; this.t = 0; this.white = TIE.close; this.bell(1); } } else this.full = 0;
-    /* she is clear */
-    if (s && !n && Math.hypot(s.x - BERTH[0], s.z - BERTH[1]) > 12 && this.boards.d.on) this.board(false); if (s && !n && p.deck === s.ship.deck && Math.hypot(s.x, s.z) > TIE.clear + 34) this.won();
-    if (s && !n && gone && this.berthed) for (const f of this.men) if (f.on.id === 'mine') vanish(f);
+    if (s && !n && off > 7.5 && this.berthed) for (const f of this.men) if (f.on.id === 'mine') vanish(f);
   }
   stand(id, crew, x, z, work) { const q = this.fog.ship(crew), [lx, lz] = this.fog.own(q.row, x, z), P = q.P || (q.P = planks(q.d, q.row.hull.out, crew, q.row.hull.steps)), y = q.d.body.groundAt(lx, lz, 9), f = rouse(id, crew, P, lx, lz, y, work ? -Math.PI / 2 : 0, work); if (f) this.men.push(f); return f; }
   hand(i) { const [id, x, z] = HAUL[i], f = this.stand('fog:haul:' + i, id, x, z, HANDS.haul); if (f) f.was = i; }
