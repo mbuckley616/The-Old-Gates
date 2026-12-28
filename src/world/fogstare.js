@@ -7,7 +7,7 @@
 //   Then all of them at once. When is a number between fifteen and thirty, another each time, and nothing shows it. Lay a hand on one, strike one, or make to leave (over the rail, or off the ship)
 // and the nearest few start there and then: the rest look on.
 //   Forty bodies: near you they are people, further off the one far figure that stands for all (`Few`).
-import { G, say } from '../game/ctx.js';
+import { G } from '../game/ctx.js';
 import { Zones } from './collide.js';
 import { FarFolk, inks, lookOf, newLook } from './ironhaven-folk-body.js';
 import { clamp, dampAngle, rng } from '../core/util.js';
@@ -86,7 +86,6 @@ export class Few {
       if (d > 52) { f.rig.root.visible = false; continue; } if (!f.tiny) { near.push(f); continue; } f.rig.root.visible = false; const v = Math.hypot(f.vel.x, f.vel.z); f.farPh = (f.farPh || f.stareN || 0) + v * dt * 3.2; this.far.put(f.pos.x, f.pos.y, f.pos.z, f.yaw, f.farPh, clamp(v / 2.2, 0, 1), inkOf(f.lookId, 'fog:' + f.crew), false);
     }
     /* a face for the nearest, and the middle body for the rest of those about you */
-    near.sort((a, b) => a.eyeD - b.eyeD); near.forEach((f, i) => { f.rig.detail = i < 6 || f.hands === 'hold' ? 2 : 1; }); this.far.end();
+    near.sort((a, b) => a.eyeD - b.eyeD); near.forEach((f, i) => { f.rig.detail = i < 5 || f.hands === 'hold' ? 2 : 1; }); this.far.end();
   }
 }
-void say;
