@@ -21,7 +21,7 @@ import { damp, lerp } from '../core/util.js';
 import { Looks } from '../fx/schoolfx.js';
 import { Doubles } from '../fx/doubles.js';
 import { daybreak, parted, flashing, noFlash } from '../fx/mixfx.js';
-import { drawWater, release, struck, fallen, FORM } from '../fx/waterform.js';
+import { drawWater, warm, release, struck, fallen, FORM } from '../fx/waterform.js';
 
 const V3 = THREE.Vector3, GRAV = 24;
 export const AFTER = 0.24;   /* jump held this long, and it is the power that is asked for: just short of a plain jump's top. Stone's gathering begins at 0.16, but a point at a time; here the whole price goes at once, so a press held a moment too long out of habit must not be one */
@@ -130,7 +130,7 @@ export const Four = {
     if (this.hid && (p.dead || (p.act && p.act.def.hit && p.act.t >= p.act.def.hit[0]))) this.hidT = -9;   /* you show yourself by striking */
   },
   using(id, a) { const w = this.S.pw; return a === 'jump' ? (id === 'scath' ? this.hid || !!this.lure : id === 'solas' && G.t - this.dayT < 0.5) : !!w && w.kind === (id === 'gaoth' ? 'gale' : 'flow'); },
-  frame(p, dt) { const w = this.S.pw; drawWater(p, w && w.kind === 'flow' ? w : null, dt); flashing(dt); },
+  frame(p, dt) { const w = this.S.pw; if (this.S.way('dodge') === 'uisce') warm(p); drawWater(p, w && w.kind === 'flow' ? w : null, dt); flashing(dt); },
   /* the choice has changed */
   let(a) { if (a === 'jump') { this.from = null; this.hidT = -9; this.drop(); } },
   clear() { this.from = null; this.hidT = this.galeT = this.flowT = -9; this.lure = null; this.dbl = null; this.still = null; this.landed = false; release(); noFlash(); },

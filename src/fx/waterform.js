@@ -209,13 +209,23 @@ function burst(p) {
   G.sound?.play('step_water', { vol: 1.5, pitch: 0.7, at: p.pos }); G.sound?.play('step_water', { vol: 0.9, pitch: 1.25, at: p.pos });
 }
 
+/* its shaders, made ready as soon as the move is had: else the first press of it, in a fight, would wait for them */
+let warmed = false;
+export function warm(p) {
+  if (warmed || G.noDraw || !G.post || !G.cam || !p.rig || !p.rig.mesh.skeleton) return; warmed = true;
+  const list = [], src = p.rig.mesh, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0], 3));
+  for (const first of [0, 1]) { const m = new THREE.SkinnedMesh(src.geometry, mat(first)[0]); m.bind(src.skeleton, src.bindMatrix); list.push(m, new THREE.Mesh(g, mat(first)[0]), new THREE.Mesh(g, mat(first)[1])); }
+  if (!disc) makeDisc(); sheet(0, 0, 0, 0, 1, 1, 1, 1, 0.01, 0); for (const s of sheets) s.m.visible = false; if (!drops) drop(0, -999, 0, 0, 0, 0, 0.01, 0.01, 0); drops.m.visible = false; list.push(disc, sheets[0].m, drops.m);
+  const at = G.renderer.getRenderTarget(); G.renderer.setRenderTarget(G.post.rt); G.renderer.compile({ traverse: (fn) => list.forEach(fn), traverseVisible() {} }, G.cam.c, G.scene); G.renderer.setRenderTarget(at);
+}
+
 /* ---- every frame. `w` is the move while it holds, or nothing */
 export function drawWater(p, w, dt) {
   const s0 = U.uSunColor.value, sk = U.uSkyColor.value;
   if (F.on && (F.p !== p || F.rig !== p.rig || F.zone !== p.zone || p.dead || p.dying || p.down)) { const q = F.p === p && F.zone === p.zone; release(); if (q) shed(p, 26, 1.6); }
   if (!F.on && w && !p.dead) { F.on = true; F.p = p; F.rig = p.rig; F.zone = p.zone; F.k = 0; shed(p, 26); }
   if (F.on) {
-    const dark = 1 - 0.75 * gloomAt(p.zone, p.pos.x, p.pos.y + 1, p.pos.z); u.uLit.value.setRGB(0.3 * s0.r + sk.r * 1.2 + 0.04, 0.3 * s0.g + sk.g * 1.2 + 0.04, 0.3 * s0.b + sk.b * 1.2 + 0.04).multiplyScalar(dark); u.uSunK.value = Math.min(1.2, (s0.r + s0.g + s0.b) / 3) * (1 - gloomAt(p.zone, p.pos.x, p.pos.y + 1, p.pos.z));
+    const dark = 1 - 0.75 * gloomAt(p.zone, p.pos.x, p.pos.y + 1, p.pos.z); u.uLit.value.setRGB(0.27 * s0.r + sk.r * 0.95 + 0.04, 0.27 * s0.g + sk.g * 0.95 + 0.04, 0.27 * s0.b + sk.b * 0.95 + 0.04).multiplyScalar(dark); u.uSunK.value = Math.min(1.2, (s0.r + s0.g + s0.b) / 3) * (1 - gloomAt(p.zone, p.pos.x, p.pos.y + 1, p.pos.z));
     u.uAt.value.copy(p.pos); let busy = false;
     if (F.hit) {
       const h = F.hit; h.t += dt * (w ? 1 : Math.max(1, (FORM.hit - h.t) / Math.max(0.02, h.left === undefined ? (h.left = FORM.quick) : h.left))); if (h.left !== undefined) h.left -= dt; if (!h.burst && h.t >= FORM.swell * 0.7) { h.burst = true; burst(p); }
