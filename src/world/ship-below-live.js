@@ -14,6 +14,7 @@ import { Mesher, SURF } from './kit.js';
 import { line } from './hamlet.js';
 import { SHIP_U, ABOARD } from '../render/gloom.js';
 import { SHIP, HOLES, wide } from './ship.js';
+import { berthSolids, drawBerths } from './crew-berths.js';
 import { AT, BELOW, CF, LF, SKIN, drawBelow, drawLeaf, drawPanes, drawPipe, drawShade, drawSheet, onChart } from './ship-below.js';
 import { clamp, smooth } from '../core/util.js';
 import { U } from '../render/shared.js';
@@ -56,7 +57,7 @@ export const Below = {
     this.lids = AT.chests.map((q) => { const g = new THREE.Group(), [body, lid] = buildChest(q.kind); body.matrixAutoUpdate = lid.matrixAutoUpdate = true; body.castShadow = lid.castShadow = false; lid.position.set(...HINGE); g.position.set(q.x, CF, q.z); g.rotation.y = q.yaw; g.add(body, lid); moves.add(g); return lid; });
     { const m = new Mesher(3863); m.at(0, 0, 0).ink(0xb08a3a, SURF.gilt, 0).box(0, 0.012, 0, 0.008, 0.006, 0.024).drum(0, 0.018, 0.004, 0.0025, 0.002, 0.04, 5).tri([0, 0.055, 0.004], [0, 0.022, -0.018], [0, 0.022, 0.004]).tri([0, 0.045, 0.004], [0, 0.022, 0.022], [0, 0.022, 0.004]); this.mark = mesh(m, 'ship:mark', s.mat, true); moves.add(this.mark); }
     const none = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false, side: THREE.DoubleSide }); none.shadowSide = THREE.DoubleSide; this.shade = mesh(drawShade(), 'ship:shade', none); this.shade.castShadow = true; this.shade.receiveShadow = false;
-    root.add(this.rooms, moves, this.shade); s.root.add(root, this.panes, this.pipe, this.leaf);
+    root.add(this.rooms, mesh(drawBerths(), 'ship:berths', s.mat), moves, this.shade); berthSolids(d.body); /* four bunks and a table (world/crew-berths.js; Session 3953) */ s.root.add(root, this.panes, this.pipe, this.leaf);
     this.bar = d.body.box(0, AT.door[1], 0.5, 0.04, 0, W, W + 1.95);
     /* the lights of her: rows that go where she goes */
     this.lamps = this.hung.filter((h) => h.k === 'lamp').map((h) => ({ h, g: { zone: '', x: 0, y: 0, z: 0, glow: true, goes: true, dark: 1, r: h.r, reach: h.reach, color: WARM } })); this.fire = { zone: '', x: 0, y: 0, z: 0, glow: true, goes: true, dark: 1, r: 0.12, reach: 6, color: [1.0, 0.46, 0.16], flick: true };

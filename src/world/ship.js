@@ -222,4 +222,9 @@ export function buildShip(zone, below = null, less = null) {
   const sails = new Canvas(stuff(true)); root.add(hull, wheel, sails.mesh);
   return { deck, root, hull, wheel, sails, mat, yards(b) { const c = Math.cos(b), s = Math.sin(b); deck.yards.forEach((f, i) => { const q = YARDS[i], mz = SHIP.masts[q.mast][0], Z = q.z - mz; f.c = c; f.s = s; f._x = Z * s; f._z = mz + Z * c; }); } };
 }
+/* a ship to be looked at and not stood on, her sails full (ui/loadshapes.js; Session 3961) */
+export function modelShip() {
+  const g = new THREE.Group(), hull = drawn(false).mesh('ship:model'), sails = new Canvas(stuff(true)); hull.material = stuff(false); for (let i = 0; i < 60; i++) sails.update(0.1, i * 0.1, 2, 0.8, 0.12, 0.2, -1);
+  hull.matrixAutoUpdate = sails.mesh.matrixAutoUpdate = true; g.add(hull, sails.mesh); return g;
+}
 export { railY, keel, TOPS, YARDS, C as INK };

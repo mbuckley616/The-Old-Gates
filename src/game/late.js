@@ -18,7 +18,7 @@ export const query = new URLSearchParams(typeof location === 'undefined' ? '' : 
 /* links given out before what they show was moved: they open it where it is now (the spire of Ironhaven's lake stands at sea: Session 3825; the empty
    armour is the Warden: Session 3832). Read here, as the address is, and by `runJump`: a start looks the id up before any jump-in runs */
 export const MOVED = { spire: 'sea-town-rock', 'spire-stone': 'sea-town-stone', 'warden-a': 'warden' };
-export const asked = query.has('jump') ? MOVED[query.get('jump')] || query.get('jump') || '' : query.has('jumps') ? '' : null;
+export const asked = query.has('jump') ? MOVED[query.get('jump')] || query.get('jump') || '' : query.has('jumps') ? '' : query.get('loading') === '' ? 'loading-page' /* (`?loading`: every loading page there is; ui/loading.js) */ : null;
 
 export const LATE = { here: false, all: null };
 let coming = null;
