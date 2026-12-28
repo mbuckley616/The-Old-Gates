@@ -53,7 +53,7 @@ export const Sail = {
     if (!this.ship) { this.ship = buildShip('vale', BELOW); this.wake = new Wake(half, SHIP.len); const was = G.surfaceAt; G.surfaceAt = (x, z) => { const p = G.player; return Sail.on && p.deck === Sail.ship.deck && outside(...Sail.own(x, z)) < 0.5 ? 'step_wood' : was(x, z); }; }
     const st = START[kind], [x, z, yaw] = Array.isArray(st) ? st : [...(st.on || [0, 0]), st.yaw]; this.zone = this.ship.deck.zone = G.zone;
     Object.assign(this, { on: true, x, z, yaw, v: st.v || 0, set: st.set || 0, rud: 0, spin: 0, wheel: 0, heel: 0, t: 0, helm: false, viewK: 0, off: 0, hitAt: -9, away: 0, lash: null, auto: kind === 'deck', autoT: 0 }); Swell.fresh = true; Swell.force = st.blow === undefined ? null : st.blow; this.sea.at = -9;
-    G.scene.add(this.ship.root, this.wake.group); this.wake.clear(); this.ship.deck.lay(); Zones.vale.wide = FAR + 60; if (flag('sea')) G.crossing.begin(this);   /* leaving one coast for another (game/crossing.js; Session 3789): its links alone, and it comes with the files that are fetched after the start (world/far.js) */
+    G.scene.add(this.ship.root, this.wake.group); if (G.nameShipOn) G.nameShipOn(this.ship.root); /* on her stern, what she is called (world/ship-name.js; Session 3931) */ this.wake.clear(); this.ship.deck.lay(); Zones.vale.wide = FAR + 60; if (flag('sea')) G.crossing.begin(this);   /* leaving one coast for another (game/crossing.js; Session 3789): its links alone, and it comes with the files that are fetched after the start (world/far.js) */
     this.sway(0); this.place(true); Below.begin(this); this.draw(0);   /* (last: the sea she is set on is the crossing's to say) */
   },
   end() { if (Gangway.at) Gangway.off();
