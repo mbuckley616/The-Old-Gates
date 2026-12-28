@@ -21,7 +21,8 @@ import { COLOSSUS, attachColossus, colossusRow } from '../actors/colossus.js';  
 import { FAOLCHU, TORN, attachFaolchu, attachTorn, faolchuRow } from '../actors/faolchu.js';   /* the Faolchú (Session 3681) */
 import { ICE, attachIce, iceRow } from '../actors/ice.js';   /* the creature of ice (Session 3592) */
 import { LEVIATHAN, LEVIATHAN_ROW, attachLeviathan } from '../actors/leviathan.js';   /* the Wind gate's keeper (Session 3671) */
-import { wardenDrawn } from '../actors/warden-drafts.js';   /* the Warden's three new bodies, on their test links (Session 3832) */
+import { buildWarden } from '../actors/warden-body.js';   /* the Warden's own body, and how he stands in it (Session 3832) */
+import { wardenPose } from '../actors/warden-pose.js';
 import { burnedSounds } from '../core/burnedsounds.js';
 import { diveSounds } from '../core/divesounds.js';
 import { hareSounds } from '../core/haresounds.js';
@@ -38,7 +39,7 @@ Object.assign(GUESTS, {
   'faolchu-torn': { k: TORN, attach: attachTorn },
   ice: { k: ICE, attach: attachIce, flag: 'ice', row: iceRow },
 });
-BODIES.warden = wardenDrawn;
+BODIES.warden = { build: buildWarden, attach: wardenPose };
 for (const k in GUESTS) KINDS[k] = GUESTS[k].k;
 
 /* once, when the world is built and these are here (main.js) */

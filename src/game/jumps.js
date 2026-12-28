@@ -3,7 +3,7 @@
 // quests are walked stage by stage, its things given and worn), on save rows of its own, so the player's save is never
 // touched. Dying in a jump begins it again (game/play.js).
 import { G } from './ctx.js';
-import { asked, query } from './late.js';
+import { asked, query, MOVED } from './late.js';
 import { PATCHES } from '../world/herbs.js';
 import { S, ITEMS, give, equip, setFlag, setBeside, earn, need, levelCost, majorsFor, drop, cool } from './state.js';
 import { FIRST } from '../world/wayshrines.js';   /* the crypt's own (Session 3785) */
@@ -115,7 +115,6 @@ import { eyesJump } from '../actors/gaze-show.js';   /* eyes that look at things
 import { facesJump } from '../actors/faces-show.js';   /* the range of faces (Session 3647), on a line of its own */
 import { moodsJump } from '../actors/mood-show.js';   /* faces that show what they feel (Session 3646), on a line of its own */
 import { clothesJump } from '../actors/figure-show.js';   /* the new figure in everyone's clothes (Session 3611), on a line of its own */
-import { wardenJumps } from '../actors/warden-drafts.js';   /* the Warden's three new bodies, to choose from by hand (Session 3832), on a line of its own */
 import { STATUE_AT } from '../world/aldred-at.js';   /* where Aldred's statue stands on its jump-in (Session 3526), on a line of its own */
 
 // what the address asked for: a jump's id, '' for the list, or null for the game as it is
@@ -1050,7 +1049,6 @@ export const JUMPS = {
   warden: { quest: true, name: 'The Warden', what: 'The keeper before the ring, the nave behind you cleared, and a character fit to face it.', zone: 'gate',
     say: 'The keeper is ahead, before the ring. A hoarse breath begins two or three swings in a row: strike after the last.',
     at: [0, HALL.wardenZ + 27, 0], setup() { seasoned(); setFlag('been_inside'); for (let i = 0; i < 9; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },
-  ...wardenJumps(HALL.wardenZ + 27, () => { seasoned(); setFlag('been_inside'); for (let i = 0; i < 9; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; }),
   ring: { quest: true, name: 'The ring’s choice', what: 'The keeper is down. Mend the ring, or open it.', zone: 'gate',
     at: [0, HALL.sigilZ + 7, 0], setup() { keeperDown(); } },
   /* the Old Gate beyond its nave (world/oldgate.js; Session 3446): the three places its way to the Warden turns at */
@@ -1369,6 +1367,7 @@ function quietly(fn) {
 }
 
 export function runJump(id) {
+  id = MOVED[id] || id;
   if (G.Panels && G.Panels.current === 'inventory') G.Panels.close();   /* nor the pack, which `items-all` opens: the journal's own line is in play.js (Session 3622) */
   if (isFar(id)) { chaseFade(1, 0.2); whenFar(() => { if (!runJump(id)) chaseFade(0, 0.6); }); return true; }
   const j = JUMPS[id]; if (!j) return false;

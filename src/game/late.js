@@ -15,7 +15,8 @@ import { G } from './ctx.js';
 
 export const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
 /* the jump-in the address asks for; '' is the list of them; null is an ordinary start */
-export const asked = query.has('jump') ? query.get('jump') || '' : query.has('jumps') ? '' : null;
+export const MOVED = { 'warden-a': 'warden' };   /* names a link once had, and what it opens now (Session 3832) */
+export const asked = query.has('jump') ? MOVED[query.get('jump')] || query.get('jump') || '' : query.has('jumps') ? '' : null;
 
 export const LATE = { here: false, all: null };
 let coming = null;
