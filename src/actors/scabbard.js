@@ -22,7 +22,7 @@ const DRESS = {
 };
 /* metres from the eye past which none is drawn; the arrows a quiver shows at the most, and how many where nobody counts them */
 export const CASE = { far: 30, arrows: 6, some: 5 };
-const EDGE = /^(rusty|rustsword|longsword|duelblade|crownlong|dagger|steeldagger|rogueknife|roguefalchion|greatsword|steelgreat|[a-z]*sword)$/, LOOP = /^(axe|castoff|mace|hammer|[a-z]*(axe|wedge|mace))$/;
+const EDGE = /^(rusty|rustsword|longsword|duelblade|crownlong|dagger|steeldagger|rogueknife|roguefalchion|greatsword|steelgreat|[a-z]*sword)$/, LOOP = /^(axe|castoff|belaypin|mace|hammer|[a-z]*(axe|wedge|mace))$/;
 /* what a held thing is carried in: 'scabbard', 'hanger', 'back' (a two-hander with no blade), 'loop', 'quiver', or nothing */
 export function carriedIn(item) {
   const u = item && item.userData; if (!u || !u.kind) return null;
