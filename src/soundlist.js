@@ -12,6 +12,7 @@ export const MUTE = ['stone_near'];
 export const SETS = [
 /* ---- never heard ---- */
 ['Magic, by gate', 3912, 'What a gate gives you to cast', `
+air_blast The blast before the air stops
 air_stop The air stops
 air_go The wind comes back
 spring_rise A spring rises
