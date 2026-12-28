@@ -61,13 +61,14 @@ function go(f, D, x, y, z, fast, dt) { D.world(x, y, z, _c); _c.sub(f.pos); cons
 
 /* and off them: in place of his own step (`physics`). `true` when it has seen to him */
 export function carry(f, dt) {
-  const c = f.cross, A = c.from.deck, B = c.to.deck, p = ends(c.from, c.to, c.s, c.z), was = f.pos.y, high = c.top !== undefined ? c.top : (c.top = p.top > p.ry - 0.4), out = B.yaw + c.s * Math.PI / 2; let left = 0; f.vel.set(0, 0, 0); f.grounded = false; f.airT = 0;
-  if (c.at === 'mount') { const u = Math.min(1, c.t / CROSS.mount), y = smooth(0.08, 0.8, u), x = smooth(0.4, 1, u); f.yaw = dampAngle(f.yaw, A.yaw - p.e * Math.PI / 2, 14, dt); left = go(f, A, lerp(c.p0[0], p.r[0], x), lerp(c.p0[1], p.r[1], y), lerp(c.p0[2], p.r[2], x), FAST.mount, dt); c.reach = A.world(...p.r, _a).y; if (u >= 1 && left < 0.05) { begin(f, 'set'); say('step_wood', f.pos, 0.9); } }
+  const c = f.cross, A = c.from.deck, B = c.to.deck, p = ends(c.from, c.to, c.s, c.z), was = f.pos.y, high = c.top !== undefined ? c.top : (c.top = p.top > p.ry - 0.4), out = B.yaw + c.s * Math.PI / 2; let left = 0; if (c.at === 'drop') return false; f.vel.set(0, 0, 0); f.grounded = false; f.airT = 0;
+  /* what his hands are on, for actors/climb.js: a place on a deck */
+  if (c.at === 'mount') { c.lip = p.r; c.on = A; } else if (c.at !== 'set') { c.lip = [c.s * c.to.half(c.z), p.top, c.z]; c.on = B; }
+  if (c.at === 'mount') { const u = Math.min(1, c.t / CROSS.mount), y = smooth(0.08, 0.8, u), x = smooth(0.4, 1, u); f.yaw = dampAngle(f.yaw, A.yaw - p.e * Math.PI / 2, 14, dt); left = go(f, A, lerp(c.p0[0], p.r[0], x), lerp(c.p0[1], p.r[1], y), lerp(c.p0[2], p.r[2], x), FAST.mount, dt); if (u >= 1 && left < 0.05) { begin(f, 'set'); say('step_wood', f.pos, 0.9); } }
   else if (c.at === 'set') { left = go(f, A, ...p.r, FAST.set, dt); f.yaw = dampAngle(f.yaw, out, 10, dt); if (c.t >= CROSS.set) { begin(f, 'leap'); c.p0 = B.local(f.pos, _a).toArray(); say('jump', f.pos, 0.8); } }
   else if (c.at === 'leap') { const T = CROSS.leap, u = Math.min(1, c.t / T), y1 = high ? p.top - CROSS.hang : p.b[1], x1 = high ? p.out : p.b[0]; f.yaw = dampAngle(f.yaw, out, 14, dt); left = go(f, B, lerp(c.p0[0], x1, u), lerp(c.p0[1], y1, u) + 4 * u * (1 - u) * (high ? 0.42 : 0.6), lerp(c.p0[2], c.z, u), FAST.leap, dt); if (u >= 1 && left < 0.06) { if (high) { begin(f, 'hang'); say('raid_grab', f.pos, 0.9); } else drop(f, true); } }
-  else if (c.at === 'hang') { f.yaw = out; left = go(f, B, p.out, p.top - CROSS.hang - 0.07 * Math.sin(Math.min(1, c.t / 0.3) * Math.PI), c.z, FAST.hang, dt); c.reach = B.world(c.s * c.to.half(c.z), p.top, c.z, _a).y; B.world(...p.b, _b); const full = G.foes.concat(G.player).some((o) => o !== f && !o.dead && !o.cross && Math.hypot(o.pos.x - _b.x, o.pos.z - _b.z) < 0.7 && Math.abs(o.pos.y - _b.y) < 1.2); if (c.t > CROSS.hold && (!full || c.t > CROSS.wait)) begin(f, 'pull'); }
-  else if (c.at === 'pull') { const u = Math.min(1, c.t / CROSS.pull), y = smooth(0.12, 0.72, u), x = smooth(0.5, 1, u); f.yaw = out; left = go(f, B, lerp(p.out, p.b[0], x), lerp(p.top - CROSS.hang, p.top + 0.02, y), c.z, FAST.pull, dt); c.reach = B.world(c.s * c.to.half(c.z), p.top, c.z, _a).y; if (u >= 1 && left < 0.05) { drop(f); return true; } }
-  else return false;
+  else if (c.at === 'hang') { f.yaw = out; left = go(f, B, p.out, p.top - CROSS.hang - 0.07 * Math.sin(Math.min(1, c.t / 0.3) * Math.PI), c.z, FAST.hang, dt); B.world(...p.b, _b); const full = G.foes.concat(G.player).some((o) => o !== f && !o.dead && !o.cross && Math.hypot(o.pos.x - _b.x, o.pos.z - _b.z) < 0.7 && Math.abs(o.pos.y - _b.y) < 1.2); if (c.t > CROSS.hold && (!full || c.t > CROSS.wait)) begin(f, 'pull'); }
+  else if (c.at === 'pull') { const u = Math.min(1, c.t / CROSS.pull), y = smooth(0.12, 0.72, u), x = smooth(0.5, 1, u); f.yaw = out; left = go(f, B, lerp(p.out, p.b[0], x), lerp(p.top - CROSS.hang, p.top + 0.02, y), c.z, FAST.pull, dt); if (u >= 1 && left < 0.05) { drop(f); return true; } }
   if (left < 0.12) c.t += dt; c.vy = dt > 0 ? (f.pos.y - was) / dt : 0; return true;
 }
 /* over the rail: he falls the rest of the way as anybody falls */
@@ -79,8 +80,8 @@ export function landed(f) {
 }
 /* how he is held in it: put into his pose as it is handed over */
 export function posed(f, s) {
-  const c = f.cross; if (!c || c.at === 'go') return false; s.armed = false; s.mode = 'air'; s.vy = c.vy || 0; s.gesture = null;
-  if (c.at === 'mount' || c.at === 'hang' || c.at === 'pull') { s.gesture = 'mantle'; s.u = c.at === 'mount' ? Math.min(1, c.t / CROSS.mount) : c.at === 'pull' ? Math.min(1, c.t / CROSS.pull) : 0; s.reach = Math.max(0, (c.reach || s.y) - s.y); }
+  const c = f.cross; if (!c || c.at === 'go') return false; s.armed = false; s.mode = 'air'; s.vy = c.at === 'drop' ? f.vel.y : c.vy || 0; s.gesture = null;
+  if (c.at === 'mount' || c.at === 'hang' || c.at === 'pull') { s.gesture = 'mantle'; s.u = c.at === 'mount' ? Math.min(1, c.t / CROSS.mount) : c.at === 'pull' ? Math.min(1, c.t / CROSS.pull) : 0; s.lip = c.lip; s.deck = c.on; s.reach = Math.max(0, c.on.world(...c.lip, _a).y - s.y); }
   else if (c.at === 'set') { s.mode = 'move'; s.vx = s.vz = 0; s.gesture = POISE; } else if (c.at === 'leap' && c.top) s.gesture = REACH;
   return true;
 }
