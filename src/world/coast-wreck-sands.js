@@ -113,7 +113,7 @@ function mastMesh(m, i) {
 }
 export function* buildSands(g, z) { drift(g); yield;
   zone = z; const M = new Mesher(3715), R = rng('wreck:sands'), Y = (x, zz) => heightAt(x, zz); g.add(wetMesh());
-  Sands.masts = MASTS.map((d, i) => { const m = { ...d, lean: 0, down: false, fallT: 0, y: Y(d.x, d.z) }, mesh = mastMesh(m, i); mesh.matrixAutoUpdate = true; mesh.castShadow = true; g.add(mesh); m.solid = z.circle(m.x, m.z, m.r + 0.08, m.y - 2, m.y + m.h); const q = new THREE.Quaternion(), ax = new V3();
+  Sands.masts = MASTS.map((d, i) => { const m = { ...d, i, lean: 0, down: false, fallT: 0, y: Y(d.x, d.z) }, mesh = mastMesh(m, i); mesh.matrixAutoUpdate = true; mesh.castShadow = true; g.add(mesh); m.mesh = mesh; m.solid = z.circle(m.x, m.z, m.r + 0.08, m.y - 2, m.y + m.h); const q = new THREE.Quaternion(), ax = new V3();
     m.drawn = () => { const u = sat(m.fallT / 1.4), fall = m.down ? u * u * 1.5 : 0, set = (to, a) => { ax.set(Math.cos(to), 0, -Math.sin(to)); q.setFromAxisAngle(ax, a); mesh.quaternion.premultiply(q); }; mesh.quaternion.identity(); set(d.to, d.tilt * (1 - u)); if (m.lean && !m.down) set(m.to, m.lean); if (m.down) set(m.fallTo, fall); mesh.position.set(m.x, m.y - 0.5 + (m.down ? 1.0 * (1 - u * 0.5) : 0), m.z); }; m.drawn();
     M.at(m.x, m.y, m.z); M.ink(DARKW, SURF.wood).drum(0, -1, 0, m.r * 1.25, m.r * 1.15, 1.9, 10); return m; });
   /* other ships' bones: two keels with what is left of their ribs, and timbers by themselves. All of it stands clear of where

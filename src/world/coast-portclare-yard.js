@@ -1,12 +1,15 @@
 /* global THREE */
 /* The Gilded Coast, piece 9: Portclare's boatyard, on the strand under the south arm, and the old ship that stands broken in it (Session 3902;
    docs/story/the-ship.md). She is the hull of world/ship.js with things left out of her: her main mast, her rudder, her sails, and planks out of her side in
-   three places. Each part put in is seen on her, closes one of the holes with new wood, and brings back a third of her colour. On a test link only: nothing
-   here is made, and nothing is solid, until the world's flag `yard` is set, and only the jump-in `ship-broken` sets it (game/shipjumps.js).
-   What is in her: the flags `yard:rudder`, `yard:mast` and `yard:sails`, in any order */
+   three places. Each part put in is seen on her, closes one of the holes with new wood, and brings back a third of her colour. She stands here in every
+   game from the start (Session 3931), until she is launched (coast-launch.js); a part lies on the sand once it has been cut loose where it was (game/one-tag.js).
+   What is in her: the flags `yard:rudder`, `yard:mast` and `yard:sails`, in any order. The world's flag `yard`, which only the jump-in `ship-broken` sets
+   (game/shipjumps.js), is her own test link: there all three lie here, and one may be put in without a word to anybody */
 import { G, say } from '../game/ctx.js';
 import { S as St, flag, setFlag } from '../game/state.js';
-import { addSpot } from '../game/play.js';
+import { afloat, fit, loose, mayFit, named } from '../game/one-tag.js';
+import { Name } from './ship-name.js';
+import { addSpot, after, fadeTo } from '../game/play.js';
 import { Mesher, SURF as S } from './kit.js';
 import { Deck } from './deck.js';
 import * as Land from './land.js';
@@ -57,14 +60,24 @@ function stump(m) { const z = SHIP.masts[1][0], y = SHIP.waist, R = rolls(9); m.
 
 /* the yard: the blocks under her, the timbers that hold her up, the ways down to the water, the ramp up to her rail, and what lies about */
 const RAMP = { x0: -11.6, x1: 1.1, x2: 3.5, z: -4.72, w: 0.78, top: 6.74 };
-const LIES = { rudder: [17.2, 9.6], mast: [-3, 12.4], sails: [-17.4, 4.6] };
+export const LIES = { rudder: [17.2, 9.6], mast: [-3, 12.4], sails: [-17.4, 4.6] };
+/* the one post that is left when she is whole and named: a new timber wedged against her south side (x, and how far its foot is out from her) */
+export const POST = { x: 4.7, out: 3.6 };
 function ground(m, d) {
+  const gone = afloat(), one = named();   /* what held her up goes with her, and all but one of her shores before that */
   const b = d.body, y = (x, z) => Land.heightAt(YARD.x + x, YARD.z + z);
   /* the ways: two long timbers from under her to the sea, on sleepers */
   m.ink(C.grey, S.wood, 0.15); for (const s of [-1, 1]) for (let x = 12; x < 50; x += 4) beam(m, [x, y(x, s * 1.3) + 0.2, s * 1.3], [x + 4.05, y(x + 4.05, s * 1.3) + 0.2, s * 1.3], 0.17, 0.13); m.ink(C.oak2, S.wood, 0.2); for (let x = 12.6; x < 50; x += 1.9) beam(m, [x, y(x, -2.1) + 0.03, -2.1], [x, y(x, 2.1) + 0.03, 2.1], 0.14, 0.1);
-  for (let x = -8.6; x <= 12; x += 2.4) { const k = H + keel(x / L), g0 = y(x, 0) - 0.15; m.ink(C.grey, S.wood, 0.2); const n = Math.max(2, Math.round((k - g0) / 0.34)); for (let i = 0; i < n; i++) { const a = lerp(g0, k, i / n), c = lerp(g0, k, (i + 1) / n), w = i % 2; m.box(x, (a + c) / 2, 0, w ? 0.3 : 0.52, (c - a) / 2 - 0.008, w ? 0.8 : 0.5, 0, 0.8); } b.box(x, 0, 0.45, 0.7, 0, g0, k); }
+  if (!gone) for (let x = -8.6; x <= 12; x += 2.4) { const k = H + keel(x / L), g0 = y(x, 0) - 0.15; m.ink(C.grey, S.wood, 0.2); const n = Math.max(2, Math.round((k - g0) / 0.34)); for (let i = 0; i < n; i++) { const a = lerp(g0, k, i / n), c = lerp(g0, k, (i + 1) / n), w = i % 2; m.box(x, (a + c) / 2, 0, w ? 0.3 : 0.52, (c - a) / 2 - 0.008, w ? 0.8 : 0.5, 0, 0.8); } b.box(x, 0, 0.45, 0.7, 0, g0, k); }
   /* the shores: long on her south side, and short under the ramp's end on the other */
-  for (const [x, s] of [[-9.6, 1], [-3.2, 1], [4.7, 1], [12.4, 1], [5.6, -1], [11.6, -1]]) for (const e of [-0.3, 0.3]) { const w = wide(x, 1.35), z = s * (w + 3.6), q = y(x + e * 2, z); m.ink(C.grey2, S.wood, 0.16); beam(m, [x + e * 2, q - 0.1, z], [x + e, H + 1.35, s * (w + 0.02)], 0.11); if (e > 0) { m.ink(C.oak2, S.wood, 0.2); beam(m, [x - 1, q + 0.06, z + s * 0.12], [x + 1, q + 0.06, z + s * 0.12], 0.2, 0.09); } b.circle(x + e * 1.8, s * (w + 3.1), 0.2, q - 0.5, q + 1.5); b.circle(x + e * 1.7, s * (w + 2.4), 0.2, q + 0.6, q + 2.3); }
+  if (gone || one) shed(m, y);
+  if (!gone && !one) for (const [x, s] of [[-9.6, 1], [-3.2, 1], [4.7, 1], [12.4, 1], [5.6, -1], [11.6, -1]]) for (const e of [-0.3, 0.3]) { const w = wide(x, 1.35), z = s * (w + 3.6), q = y(x + e * 2, z); m.ink(C.grey2, S.wood, 0.16); beam(m, [x + e * 2, q - 0.1, z], [x + e, H + 1.35, s * (w + 0.02)], 0.11); if (e > 0) { m.ink(C.oak2, S.wood, 0.2); beam(m, [x - 1, q + 0.06, z + s * 0.12], [x + 1, q + 0.06, z + s * 0.12], 0.2, 0.09); } b.circle(x + e * 1.8, s * (w + 3.1), 0.2, q - 0.5, q + 1.5); b.circle(x + e * 1.7, s * (w + 2.4), 0.2, q + 0.6, q + 2.3); }
+  if (!gone) ramp(m, b, y);
+  bench(m, b, y);
+}
+/* the shores that have been taken down, laid by; and the ramp's planks with them once there is nothing to go up to */
+function shed(m, y) { for (let i = 0; i < 6; i++) { const x = -15.4 + (i % 3) * 0.36, k = Math.floor(i / 3), f = y(x, 14) + 0.13 + k * 0.22; m.ink(C.grey2, S.wood, 0.18); beam(m, [x + k * 0.15, f, 11.6], [x + k * 0.15, f, 16.4 - i * 0.2], 0.11); } }
+function ramp(m, b, y) {
   /* the ramp: planks with a slat to each step, on trestles; and the landing at her rail */
   const { x0, x1, x2, z, w, top } = RAMP, foot = y(x0, z), up = (x) => lerp(foot + 0.03, top, sat((x - x0) / (x1 - x0))), n = 26; m.ink(C.grey2, S.wood, 0.2);
   for (const k of [-0.52, 0, 0.52]) for (let i = 0; i < 4; i++) { const a = lerp(x0, x1, i / 4), c = lerp(x0, x1, (i + 1) / 4); beam(m, [a, up(a) - 0.05, z + k], [c, up(c) - 0.05, z + k], 0.25, 0.04); } m.ink(C.oak, S.wood, 0.2); for (let i = 1; i < n; i++) { const x = lerp(x0, x1, i / n); m.box(x, up(x) + 0.005, z, 0.045, 0.022, w); }
@@ -76,6 +89,8 @@ function ground(m, d) {
   b.box(x2 + 0.02, z, 0.05, w, 0, top - 0.3, top + 1).soft = true; rail([x2 - 0.05, top, z - w + 0.06], [x2 - 0.05, top, z + w]);
   /* under its low end nobody goes: solid to where one can stand up */
   for (let i = 0; i < n; i++) { const a = lerp(x0, x1, i / n), c = lerp(x0, x1, (i + 1) / n), h = up(a) - 0.12; if (h - y(a, z) < 2.1 && h - y(a, z) > 0.25) b.box((a + c) / 2, z, (c - a) / 2 + 0.01, w - 0.05, 0, y(a, z) - 0.5, h); }
+}
+function bench(m, b, y) {
   /* a roof on posts, open on every side, with the bench under it; timber stacked to season; a pot of tar; sawn ends; a grindstone; a boat nobody finished */
   const X = -22, Z = -9; m.ink(C.grey, S.wood, 0.14); const R0 = y(X, Z) + 3.1; for (const ax of [-3.1, 0, 3.1]) for (const az of [-2.1, 2.1]) { const f = y(X + ax, Z + az); beam(m, [X + ax, f - 0.2, Z + az], [X + ax, R0, Z + az], 0.11); b.circle(X + ax, Z + az, 0.15, f - 1, R0); } for (const az of [-2.1, 2.1]) beam(m, [X - 3.4, R0, Z + az], [X + 3.4, R0, Z + az], 0.1); m.ink(0x8a8072, S.wood, 0.2).roof(X, R0 + 0.1, Z, 3.9, 2.9, 1.7, 0, C.grey, 0.12); b.box(X, Z, 3.6, 2.6, 0, R0, R0 + 0.9);
   { const f = y(X, Z); m.ink(C.oak, S.wood, 0.15).box(X - 0.6, f + 0.84, Z + 0.9, 1.8, 0.06, 0.42).box(X - 2.1, f + 0.4, Z + 0.9, 0.08, 0.42, 0.34).box(X + 0.9, f + 0.4, Z + 0.9, 0.08, 0.42, 0.34); m.ink(C.fresh, S.wood, 0.1).box(X - 0.9, f + 0.95, Z + 0.95, 0.9, 0.05, 0.11, 0.12); m.ink(C.iron).box(X + 0.5, f + 0.95, Z + 0.8, 0.16, 0.04, 0.05, 0.6); b.box(X - 0.6, Z + 0.9, 1.8, 0.42, 0, f - 0.3, f + 0.9); b.floor(X - 0.6, Z + 0.9, 1.8, 0.42, 0, f + 0.9); }
@@ -102,10 +117,24 @@ function lying(id, d) {
 /* what stands: made when the flag is first seen, made again when a part goes in, and put away with the flag */
 const Y = { root: null, ship: null, deck: null, key: '', spots: false };
 export const Yard = Y;
-const has = (id) => flag('yard:' + id), keyOf = () => PARTS.map((id) => (has(id) ? 1 : 0)).join('');
-const drop = () => { if (!Y.root) return; Y.deck.lift(); Y.ship.deck.lift(); Y.root.parent.remove(Y.root); Y.root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); for (const q of Y.mats) q.dispose(); Y.root = Y.ship = Y.deck = null; Y.key = ''; };
+const has = (id) => flag('yard:' + id), lies = (id) => !has(id) && (loose(id) || !!flag('yard')), keyOf = () => PARTS.map((id) => (has(id) ? 2 : lies(id) ? 1 : 0)).join('') + (named() ? 'n' : '') + (afloat() ? 'a' : '');
+export const drop = () => { if (!Y.root) return; Y.deck.lift(); if (Y.ship) { Y.ship.deck.lift(); Name.off(Y.ship.root); } Y.root.parent.remove(Y.root); Y.root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); for (const q of Y.mats) q.dispose(); Y.root = Y.ship = Y.deck = null; Y.key = ''; };
 function raise() {
   drop(); const n = PARTS.filter(has).length, root = Y.root = new THREE.Group(); root.name = 'ship:broken'; Y.key = keyOf();
+  if (!afloat()) lift(n, root); else Y.mats = [];
+  const deck = Y.deck = new Deck('ship_yard', 'coast', { out: () => 99, reach: 60, low: 0 }), m = new Mesher(39022); ground(m, deck); root.add(m.mesh('ship:broken:yard')); for (const id of PARTS) if (lies(id)) root.add(lying(id, deck));
+  if (!afloat() && named()) root.add(Y.post = post(deck)); else Y.post = null;
+  deck.set(YARD.x, 0, YARD.z, 0, 0, 0, true); deck.lay(); root.position.set(YARD.x, 0, YARD.z); G.scene.add(root); root.updateMatrixWorld(true);
+  if (n === 3 && Y.done === false) G.emit('note', 'She is whole. She wants a name, and a push.'); Y.done = n === 3;
+}
+/* the last post, by itself, for it is knocked away */
+function post(d) {
+  const m = new Mesher(39023), { x, out } = POST, w = wide(x, 1.35), z = w + out, q = Land.heightAt(YARD.x + x, YARD.z + z), b = d.body; for (const e of [-0.02, 0.02]) { m.ink(C.fresh, S.wood, 0.12); beam(m, [x + e * 3, q - 0.12, z], [x + e, H + 1.35, w + 0.02], 0.15); }
+  m.ink(C.fresh2, S.wood, 0.14); beam(m, [x - 0.8, q + 0.08, z + 0.2], [x + 0.8, q + 0.08, z + 0.2], 0.2, 0.12); m.ink(0xd8d0bc, S.plain, 0.03); beam(m, [x, q + 1.02, z - 0.72], [x, q + 1.24, z - 0.85], 0.158); /* (a band of white paint, where it is to be struck) */
+  Y.postSolid = [b.circle(x, z - 0.35, 0.24, q - 0.5, q + 1.2), b.circle(x, z - 1.1, 0.24, q + 0.6, q + 2.3)]; return m.mesh('ship:broken:post');
+}
+/* the ship herself on her blocks, with `n` of her three parts in */
+function lift(n, root) {
   const ship = Y.ship = buildShip('coast', null, { ...LESS, mast: has('mast') ? -1 : 1 }), own = new Mesher(3902); ship.deck.id = 'ship_broken';
   /* her own things, in her own space: the sides, the rudder's post and irons, the rudder or none, the stump or the mast */
   for (const h of HOLES) if (!has(h.by)) side(own, h, false); own.ink(C.oak2, S.wood).box(0, 0.45, L + 0.1, 0.13, 1.6, 0.09); own.ink(C.iron); for (const y of [-0.6, 0.5, 1.6]) own.box(0, y, L + 0.2, 0.075, 0.04, 0.09); if (!has('mast')) stump(own);
@@ -119,18 +148,20 @@ function raise() {
   YARDS.forEach((q, y) => { if (on(q)) for (let i = 0; i < 24; i++) take.push(idx[YARDS.length * cell + y * 24 + i]); }); if (has('sails')) { const o = YARDS.length * (cell + 24), end = n === 3 ? idx.length : o + 24; for (let i = o; i < end; i++) take.push(idx[i]); } sails.g.setIndex(take);
   for (let i = 0; i < 40; i++) sails.update(0.1, 0, has('sails') ? 2 : 0, 0.22, 0, 0, -1); dull(sails.mesh, has('sails') ? k * 0.25 : k);
   ship.root.position.set(0, H, 0); ship.root.rotation.y = YARD.yaw; ship.root.updateMatrix(); ship.deck.set(YARD.x, H, YARD.z, YARD.yaw, 0, 0, true); ship.deck.lay();
-  const deck = Y.deck = new Deck('ship_yard', 'coast', { out: () => 99, reach: 60, low: 0 }), m = new Mesher(39022); ground(m, deck); root.add(ship.root, m.mesh('ship:broken:yard')); for (const id of PARTS) if (!has(id)) root.add(lying(id, deck));
-  deck.set(YARD.x, 0, YARD.z, 0, 0, 0, true); deck.lay(); root.position.set(YARD.x, 0, YARD.z); G.scene.add(root); root.updateMatrixWorld(true); Y.mats = [ship.mat, sails.mesh.material];
-  if (n === 3 && Y.done === false) G.emit('note', 'She is whole. She wants a push, and a name.'); Y.done = n === 3;
+  root.add(ship.root); Name.on(ship.root); Y.mats = [ship.mat, sails.mesh.material];
 }
 const SAY = { rudder: 'Hang the rudder', mast: 'Raise the mast', sails: 'Bend on the sails' }, R = { rudder: 2.6, mast: 3, sails: 2.6 };
 function spots() {
-  Y.spots = true; const busy = { on: false };
-  for (const id of PARTS) { const [x, z] = LIES[id]; addSpot({ id: 'yard:' + id, zone: 'coast', x: YARD.x + x, z: YARD.z + z, r: R[id], label: SAY[id], when: () => Y.root && !has(id) && !busy.on, act: (s, { after, fadeTo }) => { busy.on = true; say('wk_knock', G.player.pos); fadeTo(1, 0.45); after(0.35, () => say('wk_knock', G.player.pos)); after(0.6, () => { setFlag('yard:' + id); raise(); say('ship_canvas', G.player.pos); fadeTo(0, 0.7); busy.on = false; }); } }); }
+  Y.spots = true;
+  for (const id of PARTS) { const [x, z] = LIES[id]; addSpot({ id: 'yard:' + id, zone: 'coast', x: YARD.x + x, z: YARD.z + z, r: R[id], label: SAY[id], when: () => Y.root && lies(id) && mayFit(id) && !busy.on, act: (s, { after, fadeTo }) => putIn(id, after, fadeTo) }); }
+  /* and when Gervase has done talking of one, he puts it in (game/one-tag.js) */
+  G.on('yard:fit', (id) => { if (Y.root && lies(id) && !busy.on) putIn(id, after, fadeTo); });
 }
+const busy = { on: false };
+function putIn(id, after, fadeTo) { busy.on = true; say('wk_knock', G.player.pos); fadeTo(1, 0.45); after(0.35, () => say('wk_knock', G.player.pos)); after(0.6, () => { if (flag('yard')) setFlag('yard:' + id); else fit(id); if (Y.root) raise(); say('ship_canvas', G.player.pos); fadeTo(0, 0.7); busy.on = false; }); }
 /* asked every frame on the Coast */
 export function yard() {
-  if (!St.w || !flag('yard')) { if (Y.root) drop(); return; }
+  if (!St.w || !G.started) { if (Y.root) drop(); return; } if (Y.launch) return;   /* she is on her way down: coast-launch.js has her */
   if (!Y.root || !Y.root.parent || Y.key !== keyOf()) { if (!Y.spots) spots(); if (!Y.root) Y.done = PARTS.every(has); raise(); }
   Y.root.visible = true;
 }

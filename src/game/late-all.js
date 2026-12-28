@@ -25,6 +25,7 @@ import '../world/wat.js';   /* Hearthwick's stablemaster, and what he asks you (
 import '../world/oda.js';   /* and who keeps its inn (Session 3901) */
 import './one-tag.js';   /* how the ship becomes yours (Session 3931), */
 import '../ui/shipname.js';   /* and the page she is named on */
+import '../world/shipfolk.js';   /* Renaud, Gervase and Thibault */
 import { Roadside } from '../world/roadside.js';   /* small things on the long roads (Session 3870), a file a region */
 import '../world/roadside-farm.js';
 import '../world/roadside-vale.js';

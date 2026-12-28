@@ -1,5 +1,5 @@
 // The One Tag: the quest that gives you your ship (Session 3931; docs/story/the-ship.md, passed by Michael on 28 Dec 2026, #3467). THE RULES, and
-// nothing that is drawn: Renaud, Gervase and Thibault stand in world/coast-shipfolk.js, the yard and her launch are world/coast-portclare-yard.js and
+// nothing that is drawn: Renaud, Gervase and Thibault stand in world/shipfolk.js, the yard and her launch are world/coast-portclare-yard.js and
 // coast-launch.js, each part lies where its own place is built, and every word the four say is game/ship-words.js.
 //   the quest      `one_tag`: 10 (the paper), 20 (three things to find), 30 (whole: a name, and a push), 100 (she floats). Its four journal entries are
 //                  the page's own. It is begun by Lord Caldric's charge (game/act-two.js) or by Thurstan's own talk, whichever comes first.
@@ -50,7 +50,7 @@ export function moveOn() {
 }
 /* hers and yours: the sea opens with her (game/crossing.js), and she lies at the arm's end with her plank out (world/gangway.js) */
 export function launched() {
-  setFlag('tag:launched'); if (flag('ship')) return; S.w.sea = [0, 0, ...berthAt('portclare')]; setFlag('sailed:portclare'); setFlag('sea'); setFlag('ship', 'helm');
+  setFlag('tag:launched'); if (flag('ship')) { moveOn(); return; } S.w.sea = [0, 0, ...berthAt('portclare')]; setFlag('sailed:portclare'); setFlag('sea'); setFlag('ship', 'helm');
   moveOn(); if (G.sail) G.sail.sync(); G.emit('save');
 }
 
@@ -117,9 +117,9 @@ for (const n of ['brush', 'think']) { const N = Gervase.nodes[n], i = GERVASE.no
 Gervase.nodes.post = [GERVASE.nodes.named.say[0][1], Gervase.nodes.named[1]];
 { const root = Gervase.root; Gervase.root = () => (named() && !afloat() ? 'post' : root()); }
 function ask(talk) { const npc = G.shipfolk ? G.shipfolk.man() : null; Promise.resolve().then(() => G.Panels.open('shipname', { done: (t) => { if (!nameShip(t) || !talk) return; Talk.open('gervase', npc); Talk.go('named'); } })); }
-/* painted again, free, at any harbour's quay (world/coast-shipfolk.js has the brush) */
+/* painted again, free, at any harbour's quay (world/shipfolk.js has the brush) */
 export const rename = () => ask(false);
-G.on('talkClose', () => { const id = put; put = null; if (id && !fitted(id)) G.emit('yard:fit', id); });
+G.on('talkClose', () => { const id = put; put = null; if (id && !fitted(id)) G.emit('yard:fit', id); else moveOn(); });
 
 /* ---- Thibault, the garrison */
 sitter('thibault', { words: THIBAULT, when: {
@@ -135,5 +135,8 @@ LINE_MOOD.renaud = { '*': 'dour', paper: 'noticing', name: 'calm', pay: 'amused'
 LINE_MOOD.gervase = { '*': 'dour', sail: 'wary', went: 'sad', r: 'sad', rr: 'sad', left: 'wry', rudder: 'pleased', rudder2: 'wry', mast: 'pleased', mast2: 'wry', sails: 'pleased', sails2: 'amused', think: 'amused', hammer: 'noticing', bram: 'calm', launched: 'pleased', come: 'sad', thanks: 'pleased', after: 'pleased' };
 LINE_MOOD.thibault = { '*': 'calm', first: 'noticing', sail: 'wary', roof: 'pleased', give: 'pleased', hat: 'amused', after: 'pleased' };
 
-G.on('save:taken', moveOn);
+/* a jump-in's own way to stand somewhere in it: how far the quest is, what has been cut loose, what is in her, what she is called */
+export function tagSet({ at = 0, off = [], fit: on = [], name = '' }) {
+  if (at) { S.c.quests[Q] = { ...(S.c.quests[Q] || {}) }; setStage(Q, at); } if (at >= 20) { giveTag(); sit('gervase:went'); } for (const id of [...off, ...on]) setFlag('tag:' + id); for (const id of on) { setFlag('yard:' + id); sit('gervase:' + id); } if (name) { S.w.shipName = cleanName(name); setFlag('tag:named'); }
+}
 G.oneTag = { PARTS, cut, fit, mayFit, loose, fitted, whole, named, afloat, tagged, launched, shipName, theShip, cleanName, nameShip, rename, giveTag, moveOn, thurstan, thurstanKnows };

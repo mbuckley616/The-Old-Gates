@@ -2,7 +2,7 @@
 // as the title's New Game does (`begin`; Session 3898), on save rows of their own. Each is the one before it, taken a step further by
 // the game's own steps (`Steps`), so that a link's save is the save of somebody who came all the way.
 import { S, setFlag, give, take, earn } from './state.js';
-import { setStage, chooseSigil } from './quests.js';
+import { QUESTS, setStage, chooseSigil } from './quests.js';
 import { Steps, SPINE, looked, saw, begin, LEAVE, LIT, PAPER, STIRS, TONGS } from './act-one.js';
 import { GATE2 } from '../world/gate2.js';
 import { RATH } from '../world/rath.js';
@@ -56,6 +56,7 @@ export const actJumps = ({ before, facing, arrived, seasoned, wake, carry, hand,
     'act-stone': { name: 'The first act: the second stone', what: 'A test: the roof of the tall ruin on the bay, with the gate’s light yours. Touch the stone: it gives the great jump. The jump cannot be used until you are away from the ruin.', hour: 7.3 /* (the burned valley is always at that morning: world/burned.js) */, quest: true, say: 'Touch the stone.', at: [...tallAt(0, 3.6, 0), Math.PI / 2], setup: over },
     'act-last': { ...desk, name: 'The first act: its last talk', what: 'A test: Thurstan once more, with Edna’s rubbing and what the wolf-thing left. The end of the first act.', say: 'Talk to Thurstan.', setup: over },
     'act-warden': { name: 'The first act: turned away', what: 'A test: before the great north door at the head of the vale, early in the act. It is barred, and Captain Ronan stands in front of it. Try to go in. (Strike him three times and he fights. He is far too strong for you here.)', hour: 9.5, quest: true, say: 'Try the door.', at: [SITES.gate.x, -449, N], setup: sent },
+    'act-ship': { ...desk, name: 'The One Tag: Thurstan has found a ship', what: 'A test: Thurstan at his desk in Ironhaven, after the gate under the lake has answered. He has found you a ship, and has not seen her.', say: 'Talk to Thurstan.', setup() { orders(); setFlag('water_answered'); if (QUESTS.gate_under_lake) setStage('gate_under_lake', 100); } },
     'act-brynn': { name: 'The second act: Captain Brynn', what: 'A test, and no part of the first act: the guardroom of the Lake Gate in Ironhaven. Captain Brynn has an order for you: eight to be put down on the floor of the Vault of the Tide, which is a short walk away.' + FRESH, hour: 10, quest: true, lives: 'act.brynn9', old: 'act.brynn', far: true, say: 'Talk to Captain Brynn.', zone: 'iron-lakegate', at: facing(-9, -11.2, -9.5, -8), y: 0, setup() { orders(); S.w.restAt = 'ironhaven'; } },
   };
 };
