@@ -64,10 +64,10 @@ export const Ice = {
     if (on === this.pinned && !now) return; this.pinned = on; if (on) this.ready(); if (this.box) this.box.dead = !on; if (this.chest) this.chest.group.visible = on && G.zone === 'sea';
     const o = out(HALL.x, HALL.z - 2); shelter({ id: 'sea:ice:hall', zone: 'sea', kind: 'stone', x: o[0], z: o[1], yaw: TURN, hx: on ? 46 : 0, hz: on ? 30 : 0, top: 44, floor: 0 }); const w = out(-6, 30); shelter({ id: 'sea:ice:way', zone: 'sea', kind: 'stone', x: w[0], z: w[1], yaw: TURN, hx: on ? 13 : 0, hz: on ? 14 : 0, top: 14, floor: 0 });
   },
-  /* asked once a step of the crossing (game/crossing.js, `pin`): `C` it, `x`, `z` the ship in the world */
+  /* asked once a step of the crossing (game/crossing.js, `pin`): `C` it, `x`, `z` where you are in the world */
   hold(C, x, z) {
-    if (!this.made) return; const o = SEA.origin, p = G.player.pos, [cx, cz] = courseAt(G.S.w.day || 1, G.sky.hour); let on = Math.abs(o[0] - Q.x) + Math.abs(o[1] - Q.z) < 0.01;
-    const near = Math.min(Math.hypot(x - Q.x, z - Q.z), Math.hypot(p.x + o[0] - Q.x, p.z + o[1] - Q.z)); if (near < 2600 && !this.done && this.job) for (let t = performance.now() + (near < 1200 ? 6 : 2); performance.now() < t && !this.done;) this.job.next();
+    if (!this.made) return; const o = SEA.origin, [cx, cz] = courseAt(G.S.w.day || 1, G.sky.hour); let on = Math.abs(o[0] - Q.x) + Math.abs(o[1] - Q.z) < 0.01;
+    const near = Math.hypot(x - Q.x, z - Q.z); if (near < 2600 && !this.done && this.job) for (let t = performance.now() + (near < 1200 ? 6 : 2); performance.now() < t && !this.done;) this.job.next();
     /* where it should be, made for no faster than ice goes while anybody could see it; and out of sight simply there */
     const dt = clamp(G.t - (this.was ?? G.t), 0, 0.1), dx = cx - Q.x, dz = cz - Q.z, d = Math.hypot(dx, dz), step = near > 4000 ? d : Math.min(d, COURSE.pace * dt), mx = d ? dx / d * step : 0, mz = d ? dz / d * step : 0; this.was = G.t;
     Q.x += mx; Q.z += mz; if (on) { o[0] = Q.x; o[1] = Q.z; if (step) C.drift(); }
