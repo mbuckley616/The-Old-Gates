@@ -14,7 +14,7 @@ const one = (n, kind, more) => { GUESTS['weak:' + n] = { k: KINDS[kind], flag: '
 one('bear', 'bear', { yaw: 1.9 } /* its side to you */); one('gargoyle', 'gargoyle'); one('wisp', 'wisp', () => ({ y: heightAt(...ROW.wisp) + 1.0 })); one('steel', 'bandit', () => ({ look: steel({ id: 'weak:steel' }), weapon: 'sword', shield: false }));
 
 /* one of them held: struck, it flinches, sways or is thrown as its kind is, and comes back to its place */
-function hold(f) {
+export function hold(f) {
   const wing = f.type === 'wisp', y0 = wing ? f.row.y : 0; f.held = true; f.aggro = () => {}; f.onStagger = () => { f.post = 0; }; f.leash = 1e9;
   if (f.gg) { f.gg.state = 'ground'; f.pos.y = heightAt(f.pos.x, f.pos.z); }
   const hurt = f.onHurt.bind(f); f.onHurt = (from, def, kx, kz) => { hurt(from, def, kx, kz); f.act = null; f.hp = Math.max(f.hp, 1); if (!wing) { f.vel.x *= 0.3; f.vel.z *= 0.3; } };

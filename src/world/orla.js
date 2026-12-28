@@ -12,11 +12,13 @@ import { G, say } from '../game/ctx.js';
 import { S, flag, setFlag } from '../game/state.js';
 import { Talk, stage, setStage } from '../game/quests.js';
 import { LINE_MOOD } from '../game/talkmood.js';
-import { has, sat, sit, sitter, take, told } from '../game/sitters.js';
+import { give, has, sat, sit, sitter, take, told } from '../game/sitters.js';
 import { nobodyThere } from '../game/sitters-errands.js';
 import { ORLA } from '../game/sitters-words.js';
 import { hasMove } from '../game/earned.js';
 import { addSpot, after, fadeTo } from '../game/play.js';
+import { addPoint } from '../game/rest.js';
+import { lying } from './beds.js';
 import { LOOKS, SCALE } from '../actors/folk.js';
 import { sitting } from '../actors/sitting.js';
 import { BIRDS, perch } from '../render/perched.js';
@@ -36,6 +38,11 @@ const C = Math.cos(YAW), D = Math.sin(YAW);
 const V = { w: null, pin: false, landed: false, ate: false, told: false, read: false, row: null, away: false, f: null, made: false };
 const woke = () => !!sat('orla:woke'), up = () => !!sat('orla:up'), soup = () => flag('orla') === 'soup', home = () => flag('orla') === 'told', gone = () => home() && !V.told;
 const visits = () => sat('orla:visits') || 0;
+/* her soup is a thing you carry (Michael, 28 Dec 2026): one bowl a day, given with whatever she says first that is not a question. By the day and not by the visit, or one who stepped off her
+   rock and on again would empty the pot */
+const bowlOf = () => { if (sat('orla:bowl') === S.w.day) return; sit('orla:bowl', S.w.day); give('orla_soup'); };
+/* the bunk is yours once she has said so; and after she has fed you, or gone home, there is nobody who would mind */
+const bunk = () => !!sat('orla:bunk') || soup() || home();
 /* the errand moves on with what has been done, and never back */
 const on = (n) => { if (stage(Q) < n) setStage(Q, n); }, far = () => (woke() ? 30 : up() ? 25 : 20);
 
@@ -65,8 +72,10 @@ export const Orla = sitter('orla', { words: ORLA, when: {
   'you have seen it, and have not told her': () => !!sat('wen:over') && !sat('orla:let'),
 }, does: {
   first: () => { sit('orla:met'); if (!sat('wen:asked')) on(far()); },
-  cold: () => { sit('orla:met'); sit('orla:cold'); on(25); },
-  thirty: () => sit('orla:thirty'),
+  climb: () => sit('orla:bunk'),
+  back: () => bowlOf(), chair: () => bowlOf(), tar: () => bowlOf(),
+  cold: () => { bowlOf(); sit('orla:met'); sit('orla:cold'); on(25); },
+  thirty: () => { sit('orla:thirty'); bowlOf(); },
   wen: () => { sit('orla:asked'); on(far()); },
   letter: () => take('orla_letter'),
   last: () => take('orla_letter'),
@@ -75,7 +84,7 @@ export const Orla = sitter('orla', { words: ORLA, when: {
   asleep: () => {},
   soup: () => { sit('orla:met'); setFlag('orla', 'soup'); V.ate = true; on(30); },
   /* the bowl does what a bowl of soup does: you are well again. And what she can mark goes by what you have found */
-  mark: () => { const p = G.player; p.hp = p.hpMax; const m = !hasMove('uisce', 'jump') ? 'fountain' : !hasMove('uisce', 'dodge') ? 'falls' : 'none'; sit('orla:marked', m); if (m !== 'none') told(m); on(40); },
+  mark: () => { const p = G.player; p.hp = p.hpMax; const m = !hasMove('uisce', 'jump') ? 'fountain' : !hasMove('uisce', 'dodge') ? 'falls' : 'none'; sit('orla:marked', m); bowlOf(); /* (and what is left of it goes with you) */ if (m !== 'none') told(m); on(40); },
   told: () => { sit('orla:met'); setFlag('orla', 'told'); V.told = true; nobodyThere(); on(40); },
   row: () => rows(),
   tin: () => turned(),
@@ -84,7 +93,7 @@ export const Orla = sitter('orla', { words: ORLA, when: {
   blanket: () => { if (has('orla_oil') && has('wool_blanket', 2)) brought(); else take('wool_blanket'); sit('bartle:spare', false); },
   let: () => sit('orla:let'),
   falls: () => { sit('orla:fell'); told('falls'); },
-} });
+}, picks: { 'climb: 1': () => G.emit('rest', 'sea-orla') } });
 function brought() { take('wool_blanket', 2); take('orla_oil'); sit('orla:brought'); if (stage('everyones_out') === 10) setStage('everyones_out', 20); }
 /* a talk broken off is taken up where it was: the soup eaten and the map not marked yet, or told and not yet gone to see */
 { const root = Orla.root; Orla.root = () => (V.told ? (sat('orla:rowed') ? 'tin' : 'told') : soup() && !sat('orla:marked') ? 'mark' : V.ate ? 'thanks' : soup() && has('orla_letter') ? 'letter' /* eaten before it was handed over: it is given first the next time, or it never would be */ : root()); }
@@ -246,6 +255,9 @@ function build(root) {
   G_('tally', (M) => { M.ink(OLD, SURF.wood); for (const x of [-0.4, 0.4]) M.box(x, 0.62, 0.05, 0.025, 0.64, 0.025); M.ink(0x565046, SURF.wood, 0.05).box(0, 0.95, 0, 0.52, 0.33, 0.018); M.ink(0xd9d3c2, SURF.plain, 0.04); for (let r = 0; r < 6; r++) for (let i = 0; i < (r === 5 ? 3 : 7); i++) { const x = -0.44 + i * 0.13, y = 1.2 - r * 0.098; for (let k = 0; k < (r === 5 && i === 2 ? 2 : 4); k++) M.box(x + k * 0.021, y, 0.0205, 0.004, 0.032, 0.002); if (!(r === 5 && i === 2)) M.quad([x - 0.012, y - 0.022, 0.024], [x - 0.012, y - 0.03, 0.024], [x + 0.078, y + 0.022, 0.024], [x + 0.078, y + 0.03, 0.024]); } }, -3.5, 2.15 - 0.55, -PI / 2 + PI); hold('tally', -3.5, 1.6, 0.06, 0.42, 0, 1.25);
   /* a line of split fish between the drying rail and a pole */
   G_('fish', (M) => { M.ink(0xa79d86, SURF.wood); for (const x of [-0.9, 0.9]) M.box(x, 0.75, 0, 0.022, 0.78, 0.022); M.ink(0x8f7d55, SURF.plain).box(0, 1.48, 0, 0.92, 0.006, 0.006); for (let i = 0; i < 6; i++) { const x = -0.68 + i * 0.27, w = 0.065; M.ink([0xb9ad93, 0xc7bda5, 0xa89c84][i % 3], SURF.plain, 0.06); for (const s of [0, 1]) { const a = [x - w, 1.38, 0.01], b = [x + w, 1.38, 0.01], c = [x + 0.02, 1.08, 0.02], d = [x - 0.02, 1.08, 0.02]; if (s) M.quad(a, b, c, d); else M.quad(d, c, b, a); M.tri([x - 0.045, 1.02, 0.02], [x + 0.045, 1.02, 0.02], [x, 1.1, 0.02]); M.tri([x + 0.045, 1.02, 0.02], [x - 0.045, 1.02, 0.02], [x, 1.1, 0.02]); } M.ink(0x8f7d55, SURF.plain).box(x, 1.43, 0, 0.004, 0.055, 0.004); } }, ...FISH, 1.1); { const [x, z] = FISH; for (const s of [-0.9, 0.9]) round('fish', x + Math.cos(1.1) * s, z - Math.sin(1.1) * s, 0.06, 1.5); }
+
+  /* her bunk, slept in like the lighthouse's bed: a rest and a place to wake, on no road (Session 3944) */
+  { const s = L(-1.45, 7.3), w = L(-1.45, 6.9), b = L(-1.55, 8.3), h = L(-2.55, 8.3), yaw = YAW + PI; addPoint('sea-orla', { region: 'sea', zone: 'sea', kind: 'bed', name: 'Orla’s Bunk', travel: false, cost: 0, at: () => ({ x: b[0], z: b[1] }), bed: () => lying(b, [h[0] - b[0], h[1] - b[1]], Y0 + (gone() ? 0.33 : 0.62), [s[0], s[1], Y0]), wake: [w[0], w[1], yaw], lapsed: () => (Town.pinned && bunk() ? null : { zone: 'sea', x: w[0], y: Y0, z: w[1], yaw }) }); }
 
   const berth = (M) => { M.ink(0x6a6154, SURF.wood, 0.1).log(0, 0.09, -0.9, 0.09, 0.75, 8).log(0, 0.09, 0.9, 0.09, 0.75, 8); };
   G_('boat', (M) => { berth(M); boat(M, 0x3b3833, false); }, ...BOAT, -0.12); G_('boatTar', (M) => { berth(M); boat(M, 0x0b0a0a, true); M.ink(0x2c2a27, SURF.plain).drum(-1.05, 0, 0.9, 0.12, 0.14, 0.2, 10, false).ink(0x080707, SURF.plain, 0).drum(-1.05, 0.14, 0.9, 0.12, 0.12, 0.01, 10).ink(0x8b7a5c, SURF.wood).box(-1.05, 0.3, 0.9, 0.014, 0.17, 0.014, 0.4); }, ...BOAT, -0.12);
