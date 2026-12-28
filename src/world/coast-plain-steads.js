@@ -8,7 +8,7 @@ import { Mesher, SURF } from './kit.js';
 import { G } from '../game/ctx.js';
 import { rng, smooth } from '../core/util.js';
 import { flag, setFlag } from '../game/state.js';
-import { fillChest } from '../game/loot.js';
+import { fillNow } from '../game/loot.js';
 import { Drops } from '../game/drops.js';
 import { laySteps } from './coast-kit.js';
 import { shelter } from './shelter.js';
@@ -91,7 +91,7 @@ function well(M, zone) {
   M.ink(0x0c1412, SURF.plain, 0).drum(0, 0.4, 0, 1.2, 1.2, 0.01, 14, true); zone.circle(x, z, 1.6, y - 1, y + 1.02); for (const u of [-1.5, 1.5]) box(zone, x, z, yaw, u, 0, 0.1, 0.1, 0, 3.05); box(zone, x, z, yaw, 0, 0, 1.95, 1.2, 2.96, 3.5); box(zone, x, z, yaw, 0, 0, 1.95, 0.5, 3.4, 3.85);
   M.ink(OAK, SURF.wood, 0.1).box(-1.5, 1.6, 0, 0.09, 1.5, 0.09).box(1.5, 1.6, 0, 0.09, 1.5, 0.09).log(0, 1.95, 0, 0.13, 1.42, 9).box(1.72, 1.95, 0.14, 0.03, 0.03, 0.2).ink(TILE[1], SURF.plain, 0.1).roof(0, 3.05, 0, 1.95, 1.2, 0.8, 0, OAK, 0.08).ink(0xb59a68, SURF.cloth, 0.05).box(0, 1.55, 0.1, 0.018, 0.35, 0.018).ink(OAK, SURF.wood, 0.1).drum(0, 0.95, 0.1, 0.17, 0.22, 0.3, 9, false, 0.8, true);
 }
-const wellAct = () => { const { x, z } = AT.well; if (flag('coast:plain:well')) { G.emit('note', 'The bucket comes up with water in it.'); return; } setFlag('coast:plain:well'); const f = fillChest({ id: 'coast:plain:well', tier: 3, reach: 1 }, false), yaw = AT.well.yaw; Drops.spill('coast:plain:well', x + Math.sin(yaw) * 1.7, H(x, z), z + Math.cos(yaw) * 1.7, 'coast', { loot: f.loot, gold: f.gold, yaw, up: 1, wait: 0.3 }); G.emit('note', 'The bucket comes up heavy.'); G.emit('save'); };
+const wellAct = () => { const { x, z } = AT.well; if (flag('coast:plain:well')) { G.emit('note', 'The bucket comes up with water in it.'); return; } setFlag('coast:plain:well'); const f = fillNow({ id: 'coast:plain:well', tier: 3, reach: 1 }, false), yaw = AT.well.yaw; Drops.spill('coast:plain:well', x + Math.sin(yaw) * 1.7, H(x, z), z + Math.cos(yaw) * 1.7, 'coast', { loot: f.loot, gold: f.gold, yaw, up: 1, wait: 0.3 }); G.emit('note', 'The bucket comes up heavy.'); G.emit('save'); };
 
 /* ---------------- in the fields ---------------- */
 /* a chapel nobody has roofed again, wheat to its walls: the nave, a round east end, its west gable with the window left in it */

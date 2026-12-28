@@ -8,12 +8,16 @@
 // The horses are the stable's own (`LENT`, world/wickstable.js), stood somewhere else, so each is the horse it was in its stall. The four have the faces and the
 // builds they have in Ashenmoor (`LOOKS`, actors/folk.js: a face is worked out from the skin, the hair and the bulk, so those are never changed here). Each is
 // two bodies by two names, one for each answer, because what they wear differs; only the one that is wanted is ever made.
+// WHO IS WHICH (Session 3948; his note of 28 Dec 2026). Tom cannot get past it: he says a thing twice, answers what nobody asked, and starts when a horse stamps (`JOLT`).
+// Barnaby is glad to be alive, and ashamed of it. Nessa cannot look at a fire and Mira's hands shake, and both go on working. Each may be told that the thing in the square is
+// dead, once you have killed it; told, they stay told (`S.c.sit`, 'after:<name>': 1 on that visit, 2 from the next), and nobody is mended by it.
 // Every place and number is a first guess.
-import { G } from '../game/ctx.js';
+import { G, say } from '../game/ctx.js';
+import { feel } from '../actors/mood.js';
 import { S, note } from '../game/state.js';
-import { Talk } from '../game/quests.js';
+import { Talk, stage } from '../game/quests.js';
 import { LINE_MOOD } from '../game/talkmood.js';
-import { sitter } from '../game/sitters.js';
+import { sat, sit, sitter } from '../game/sitters.js';
 import { after, said, town } from '../game/wick.js';
 import { BARNABY, MIRA, NESSA, TOM } from '../game/wick-after-words.js';
 import { Ride } from '../game/ride.js';
@@ -101,7 +105,7 @@ let X = 1; const _w = new THREE.Vector3(), VIA3 = (h) => h.root.localToWorld(_w.
 const EMPTY = [2, 3, 4, 5, 6, 8], BLANKET = [0x6d5a44, 0x55606a, 0x7a3a30, 0x8a7a58, 0x4c5a48, 0x6a5068], F = () => STALLS[2].y;
 const inn = (lx, lz) => { const q = AT.inn.P(lx, lz); return { x: q[0], z: q[1] }; };
 const BAR = [1.6, 4.82], SEAT = [-5.75, -4.02], TABLE = -3.2;   /* the bar's far end, where there is room to stand; and the bench under the front window */
-const MIRA_AT = [367.45, STALLS_Z(TAKEN[0]) - 0.1], TOM_AT = [369.05, STALLS_Z(TAKEN[1]) + 0.92];
+const MIRA_AT = [367.45, STALLS_Z(TAKEN[0]) - 0.1], TOM_AT = [370.35, STALLS_Z(TAKEN[1]) + 0.55] /* at the back of it, his face to the way out */;
 function STALLS_Z(i) { return 377.4 - 3.1 * i; }   /* (as world/hearthwick.js lays them: this is read before the town is built) */
 /* the stable's own light under its roof, as it is laid on the rest of it (world/hearthwick.js) */
 const lit = () => ({ x: 367.1, y: F() + 2.3, z: 365, r: 9, base: 0.36 });
@@ -143,7 +147,7 @@ const boot = (x, z, yaw, over) => [[0.2, 0.075, 0.085, 0.03, 0.035, 0.02], [0.24
 const bag = () => [[new THREE.SphereGeometry(0.2, 12, 8).scale(1.0, 0.85, 0.75).translate(0, 0.165, 0), 0x7a6a48], [new THREE.CylinderGeometry(0.05, 0.1, 0.1, 9).translate(0, 0.36, 0), 0x7a6a48], [new THREE.TorusGeometry(0.056, 0.012, 5, 10).rotateX(PI / 2).translate(0, 0.33, 0), HEMP]];
 function atStable() {
   const g = new THREE.Group(), y = F(), b = boxOf(); b.position.set(MIRA_AT[0] + 0.12, y + 0.04, MIRA_AT[1] - 0.62); b.rotation.y = PI / 2 + 0.25; g.add(b); T.solid = [G.Zones.deepwood.circle(b.position.x, b.position.z, 0.24, y - 1, y + 0.3)];
-  const m = thing([...boot(0, 0, 0.3), ...boot(0.17, 0.06, 0.05, true)]); m.position.set(TOM_AT[0] - 0.62, y + 0.12, TOM_AT[1] - 0.72); g.add(m); const s = thing(bag()); s.position.set(TOM_AT[0] + 0.62, y + 0.1, TOM_AT[1] + 0.12); g.add(s); return g;
+  const m = thing([...boot(0, 0, 0.3), ...boot(0.17, 0.06, 0.05, true)]); m.position.set(TOM_AT[0] - 0.5, y + 0.12, TOM_AT[1] - 1.25); g.add(m); const s = thing(bag()); s.position.set(TOM_AT[0] + 0.1, y + 0.03, TOM_AT[1] + 0.68); g.add(s); return g;
 }
 /* on the horses' backs: Tom's bag on the last, tied across, and Mira's box on the third */
 function burdens() {
@@ -177,6 +181,36 @@ const held = (P) => { P.rw = 1; P.rh.set(0.34, 1.12, -0.06); P.rd.set(0.6, 0.4, 
 /* a hand put to a boot in a stirrup, and taken away */
 const touch = (P, t) => { const u = (t / 4) % 1, k = u < 0.2 ? u / 0.2 : u < 0.6 ? 1 : 1 - (u - 0.6) / 0.4; P.rw = P.lw = 1; P.rh.set(0.14, 1.0 + 0.02 * k, -0.24 - 0.2 * k); P.rd.set(-0.1, 0.2, -1); P.lh.set(-0.16, 1.02, -0.2); P.lean = 0.07 * k; P.head = -0.06 + 0.16 * k; };
 
+/* ---- how each is standing it */
+/* arms held: one hand on the other's elbow, one on the other arm */
+const HOLDS = (P, t, c) => { P.rw = P.lw = 1; P.rh.set(-0.09, 1.22 + c.dy, -0.23); P.lh.set(0.12, 1.1 + c.dy, -0.21); P.rd.set(-0.7, 0.7, 0.05); P.lean = 0.04; P.head = -0.1 + 0.02 * Math.sin(t * 0.7); };
+/* a strip rolled by hands that shake; and the one time they do not */
+const shaking = (c, t) => (Talk.id && Talk.id.startsWith('wick_mira') && Talk.nid === 'mira_dead' ? 0 : 0.009 * (0.55 + 0.45 * Math.sin(t * 0.9)));
+const shakes = (pose) => (P, t, c) => { pose(P, t, c); const a = shaking(c, t); P.rh.x += a * Math.sin(t * 57); P.rh.y += a * Math.sin(t * 49 + 1); P.lh.y += a * Math.sin(t * 53 + 2); };
+/* both hands thrown open as he talks; on the horse one of them only, to show the bruise on the other arm */
+const glad = (P, t, c) => { const k = 0.5 + 0.5 * Math.sin(t * 2.3), j = 0.5 + 0.5 * Math.sin(t * 1.7 + 1); P.rw = P.lw = 1; P.rh.set(0.3 + 0.08 * k, 1.2 + 0.12 * k + c.dy, -0.36); P.lh.set(-0.3 - 0.08 * j, 1.18 + 0.12 * j + c.dy, -0.36); P.rd.set(0.2, 0.7, -0.6); P.lean = 0.02; P.head = 0.05 * Math.sin(t * 1.9); };
+const bruise = (P, t) => { P.rw = P.lw = 1; P.lh.set(-0.06, 1.24 + 0.01 * Math.sin(t * 1.3), -0.34); P.rh.set(0.04, 1.3 + 0.015 * Math.sin(t * 2.1), -0.3); P.rd.set(-0.9, 0.1, -0.3); P.head = -0.22; };
+/* sat on the ground, the knees drawn up and the arms round them */
+const huddle = (P, A, e, h, hy) => { const y = h + 0.13; A.f0.set(0.1, 0.09, -0.4); A.f1.set(-0.1, 0.09, -0.38); P.lean = 0.2 * e; P.crouch = 0; return hy + (y - hy) * e; };
+const knees = (P, t, c) => { const k = jolt(); P.rw = P.lw = 1; P.rh.set(-0.07 + 0.1 * k, 0.42 + 0.22 * k, -0.47 + 0.08 * k); P.lh.set(0.07 - 0.12 * k, 0.4 + 0.1 * k, -0.48 + 0.1 * k); P.rd.set(-1, 0, -0.1); P.lean = 0.24 - 0.2 * k + 0.012 * Math.sin(t * 1.6); P.head = -0.12 + 0.2 * k; };
+const roped = (P, t, c) => { const k = jolt(); held(P, t, c); P.lh.set(0.16, 1.08 + 0.12 * k, -0.24); P.lw = 1; P.lean = 0.05 - 0.13 * k; P.head = -0.05 + 0.1 * k; };
+
+/* what makes Tom start: a forefoot stamped, by any horse that is near him (they do it of themselves, now and then), and what he hears at a line of his own */
+const JOLT = { at: -99, by: null, r: 11, secs: 2.4 }, jolt = () => { const u = G.t - JOLT.at; return u < 0 || u > JOLT.secs ? 0 : u < 0.1 ? u / 0.1 : u < 1.3 ? 1 : 1 - (u - 1.3) / (JOLT.secs - 1.3); };
+const tomNow = () => T.folk[T.mode === 'road' ? 'wick_tom_road' : 'wick_tom'];
+function start(h) { const f = tomNow(); if (!f || G.t - JOLT.at < 3) return; JOLT.at = G.t; JOLT.by = h || null; feel(f, 'afraid', 1.7); }
+const near = (f) => { let b = null, bd = JOLT.r; for (const h of G.horses.list) { const d = h.root.visible ? Math.hypot(h.pos.x - f.pos.x, h.pos.z - f.pos.z) : 99; if (d < bd) { bd = d; b = h; } } return b; };
+function stamps() {
+  const f = tomNow(); if (!f || !f.rig.root.visible) return;
+  if (JOLT.owed && G.t > JOLT.owed) { JOLT.owed = 0; const h = near(f); if (h) h.anim.stampT = 0; else start(null); }
+  for (const h of G.horses.list) { const on = h.anim.stamp > 0; if (on && !h.stamped && Math.hypot(h.pos.x - f.pos.x, h.pos.z - f.pos.z) < JOLT.r) { say('hoof_stone', h.pos, 0.55); start(h); } h.stamped = on; }
+}
+/* where he looks: at the way out, or at what he heard */
+const LOOK = new THREE.Vector3(), listens = (out) => ({ get away() { return jolt() > 0.05; }, get look() { const h = JOLT.by; return jolt() > 0.05 ? (h ? LOOK.set(h.pos.x, h.pos.y + 0.9, h.pos.z) : LOOK.copy(out).setZ(out.z - 6)) : out; } });
+const G_ = (o, more) => Object.defineProperties(o, Object.getOwnPropertyDescriptors(more));
+/* Nessa on the road, who looks behind her */
+const behind = (q) => { const back = new THREE.Vector3(q.x + 14, F0() + 1.6, q.z + 2.5); return { get away() { return (G.t % 9) > 6.4 && !(Talk.id === 'wick_nessa_road'); }, look: back }; }, F0 = () => heightAt(330, 384);
+
 /* up on a horse that stands: the rider's body as game/ride.js seats yours, with nothing moving under it. Laid over the standing body each frame */
 const _a = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), SADDLE = { y: 1.585, z: -0.1 }, LEG = { x: 0.6, out: 0.5, shin: -0.85, foot: 0.2 };
 const mounted = (id, back) => (c) => {
@@ -198,26 +232,40 @@ const MIRA_BY = ROUND.map(([i, on]) => { const s = side(i, 0.98, on); return { x
 
 const stripOf = () => thing([[box(0.045, 0.3, 0.004, 0, -0.15, 0), 0xd8d0bc]]);
 const PLACE = {
-  wick_nessa: () => { const q = inn(...BAR); return { at: { ...q, y: AT.inn.F, yaw: PI, does: scrub, tall: 1.106, turns: true }, during: () => 'talk' }; },
-  wick_barnaby: () => { const q = inn(...SEAT); return { at: { ...q, y: AT.inn.F, yaw: 0, seat: 0.475, rest: 'chair', tall: 0.82, does: atScales }, during: () => atScales }; },
+  wick_nessa: () => { const q = inn(...BAR); return { at: { ...q, y: AT.inn.F, yaw: PI, does: scrub, tall: 1.106, turns: true }, during: () => HOLDS }; },
+  wick_barnaby: () => { const q = inn(...SEAT); return { at: { ...q, y: AT.inn.F, yaw: 0, seat: 0.475, rest: 'chair', tall: 0.82, does: atScales }, during: (n) => (n === 'barnaby_sold' || n === 'barnaby_happened' || n === 'barnaby_back' ? atScales : glad) }; },
   /* in the stall's mouth, on her knees, her side to the aisle's light; "She takes it out" */
-  wick_mira: () => ({ at: { x: MIRA_AT[0], z: MIRA_AT[1], y: F() + 0.04, yaw: PI / 2 - 0.35, seat: 0, rest: 'kneel', does: strip }, during: () => taken, extra: { strip: stripOf },
+  wick_mira: () => ({ at: { x: MIRA_AT[0], z: MIRA_AT[1], y: F() + 0.04, yaw: PI / 2 - 0.35, seat: 0, rest: 'kneel', does: shakes(strip) }, during: () => shakes(taken), extra: { strip: stripOf },
     after(c) { const m = c.extra.strip, on = Talk.id === 'wick_mira'; m.visible = c.rig.root.visible; if (!m.visible) return; c.rig.bones[on ? 'handR' : 'head'].getWorldPosition(_a); _q.copy(c.rig.root.quaternion); m.quaternion.copy(_q);
       if (on) m.position.set(0, -0.09, -0.03).applyQuaternion(_q).add(_a); else { m.position.set(0.0, 0.035, -0.13).applyQuaternion(_q).add(_a); m.rotateX(0.42); } } }),
-  wick_tom: () => ({ at: { x: TOM_AT[0], z: TOM_AT[1], y: F() + 0.04, yaw: -0.2, seat: 0.11, does: null, look: new THREE.Vector3(371.1, F() + 0.75, TOM_AT[1] - 1.0) } }),
-  wick_nessa_road: () => ({ at: { ...side(1, 0), does: reins(1.09, -0.34), turns: false }, during: () => reins(1.09, -0.34), after: mounted(LENT[1], 0) }),
+  wick_tom: () => ({ at: G_({ x: TOM_AT[0], z: TOM_AT[1], y: F() + 0.04, yaw: PI / 2 - 0.12, seat: 0.11, rest: huddle, does: knees }, listens(new THREE.Vector3(362, F() + 1.2, TOM_AT[1] - 1.5))), during: () => knees }),
+  wick_nessa_road: () => ({ at: G_({ ...side(1, 0), does: reins(1.22, -0.2), turns: false }, behind(side(1, 0))), during: () => reins(1.22, -0.2), after: mounted(LENT[1], 0) }),
   /* very straight, and his hands well back */
-  wick_barnaby_road: () => ({ at: { ...side(0, 0), does: reins(1.16, -0.2), turns: false }, during: () => reins(1.16, -0.2), after: mounted(LENT[0], 0.05) }),
+  wick_barnaby_road: () => ({ at: { ...side(0, 0), does: reins(1.16, -0.2), turns: false }, during: (n) => (n === 'barnaby_kept' ? bruise : reins(1.16, -0.2)), after: mounted(LENT[0], 0.05) }),
   wick_mira_road: () => ({ where: along, x: MIRA_BY[0].x, z: MIRA_BY[0].z, during: () => null }),
-  wick_tom_road: () => { const s = side(7, 0.92, 0.95); return { at: { x: s.x, z: s.z, yaw: s.yaw + PI / 2 + 0.3, does: held, turns: false }, during: () => held }; },
+  wick_tom_road: () => { const s = side(7, 0.92, 0.95); return { at: G_({ x: s.x, z: s.z, yaw: s.yaw + PI / 2 + 0.3, does: roped, turns: false }, listens(new THREE.Vector3(s.x - 6, heightAt(s.x, s.z) + 1.4, s.z + 9))), during: () => roped }; },
 };
 const WHO = { nessa: ['Nessa', NESSA], barnaby: ['Barnaby', BARNABY], mira: ['Mira', MIRA], tom: ['Tom', TOM] };
-/* their faces: nobody here is glad to see you, or anybody */
-const FACE = { nessa: { '*': 'tired', nessa_sold: 'calm', nessa_kept: 'wry', nessa_out: 'sad', nessa_inn: 'sad' }, barnaby: { '*': 'sad', barnaby_kept: 'wary', barnaby_now: 'tired' }, mira: { '*': 'firm', mira_hurt: 'tired', mira_else: 'sad' }, tom: { '*': 'tired', tom_sheep: 'sad', tom_back: 'firm' } }, BEARS = { nessa: 'tired', barnaby: 'sad', mira: 'firm', tom: 'tired' };
+/* a face for each line */
+const FACE = {
+  nessa: { '*': 'tired', nessa_sold: 'strain', nessa_kept: 'wary', nessa_again: 'calm', nessa_out: 'sad', nessa_saw: 'afraid', nessa_inn: 'sad', nessa_dead: 'pleased' },
+  barnaby: { '*': 'pleased', barnaby_happened: 'sad', barnaby_back: 'sad', barnaby_dead: 'pleased' },
+  mira: { '*': 'firm', mira_sold: 'tired', mira_kept: 'strain', mira_again: 'tired', mira_hurt: 'tired', mira_saw: 'wary', mira_else: 'sad', mira_back: 'sad', mira_edna: 'strain', mira_dead: 'pleased' },
+  tom: { '*': 'strain', tom_sold: 'wary', tom_kept: 'wary', tom_again: 'tired', tom_sheep: 'sad', tom_saw: 'afraid', tom_back: 'wary', tom_dead: 'strain', tom_nothing: 'sad' },
+}, BEARS = { nessa: 'tired', barnaby: 'pleased', mira: 'tired', tom: 'wary' };
+/* what was in the square is dead, by your hand: asked of the world, never guessed */
+const killed = () => !!(S.w.dead && S.w.dead['faolchu:0']) || (!!(S.w.flags && S.w.flags.burned) && stage('the_rubbing') >= 30);
 for (const n in WHO) for (const end of ['', '_road']) {
-  const N = WHO[n][0], id = 'wick_' + n + end, when = {}; when[N + ': you told Wat to sell, and it is the visit after he made ready'] = () => !end; when[N + ': you told Wat to keep, and it is the visit after he made ready'] = () => !!end;
-  sitter(id, { words: WHO[n][1], when }); LINE_MOOD[id] = FACE[n];
+  const N = WHO[n][0], id = 'wick_' + n + end, K = 'after:' + n, when = {}, does = { [n + '_dead']: () => { sit(K, 1); if (n === 'tom') JOLT.owed = G.t + 2.2; } };
+  when[N + ': you told Wat to sell, and it is the visit after he made ready'] = () => !end; when[N + ': you told Wat to keep, and it is the visit after he made ready'] = () => !!end;
+  when[N + ': you told Wat to sell, and have said that it is dead: from the next visit on'] = () => !end && sat(K) === 2;
+  when['you have killed what was in the square, and have not said so'] = () => killed() && !sat(K);
+  if (n === 'mira') { when['you have found Edna alive, and have not said so'] = () => stage('the_rubbing') >= 45 && !sat('after:edna'); does.mira_edna = () => sit('after:edna'); }
+  if (n === 'tom') does.tom_back = () => { JOLT.owed = G.t + 0.05; };
+  sitter(id, { words: WHO[n][1], when, does }); LINE_MOOD[id] = FACE[n];
 }
+/* told on this visit; and from the next, which is once you have been well away */
+const away = () => { const p = G.player; if (p && S.c.sit && Math.hypot(p.pos.x - 350, p.pos.z - 380) > 130) for (const n in WHO) if (sat('after:' + n) === 1) sit('after:' + n, 2); };
 const now = () => !!G.started && !G.opening && G.zone === 'deepwood';
 const wanted = (id) => now() && T.mode === (id.endsWith('_road') ? 'road' : 'here') && T.w === S.w;
 function people() {
@@ -239,6 +287,6 @@ function apply() {
 /* the journal's page of it, once, as you first come on what Wat has done (docs/story/the-deepwood-lines.md, 10: its words) */
 const PAGE = { sell: 'Wat has made up the stalls with clean straw. Nobody asked him to.', keep: 'Wat is taking eight horses over the pass, to anybody who cannot walk. They have their tags on.' };
 G.on('wickseen', () => { const w = S.w.wick, t = w && PAGE[w.said]; if (t && !S.c.journal.some((e) => e.text === t)) note(t, 'till_theyre_back'); });
-function tick() { if (!now() || !G.builtOf || !G.builtOf.deepwood || !G.wat || !G.wat.folk) return; if (T.w !== S.w || T.mode !== mode()) apply(); if (T.rope) layRope(); }
+function tick() { if (!now() || !G.builtOf || !G.builtOf.deepwood || !G.wat || !G.wat.folk) return; if (T.w !== S.w || T.mode !== mode()) apply(); if (T.rope) layRope(); if (T.mode === 'here' || T.mode === 'road') { stamps(); away(); } }
 const step = Ride.sync; Ride.sync = function () { step.call(this); tick(); };
-G.wickafter = { T, LINE, mode };
+G.wickafter = { T, LINE, mode, JOLT, jolt };

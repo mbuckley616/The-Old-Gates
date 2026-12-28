@@ -9,7 +9,7 @@
 //   the signpost     at the fork, with a tower, a ship and a sheaf on its three arms, pointing at a hedge, a field and the wrong town. Somebody is pleased, next day
 import { G, say } from '../game/ctx.js';
 import { S, earn, give } from '../game/state.js';
-import { fillChest } from '../game/loot.js';
+import { fillNow } from '../game/loot.js';
 import { SURF } from './kit.js';
 import { GLOWS } from './cavedark.js';
 import { angDelta, sat } from '../core/util.js';
@@ -33,7 +33,7 @@ road({ id: 'kite', region: 'coast', at: [KITE.x, KITE.z], far: 200, build(K) {
   const cord = (r, hex) => { const m = K.M(50); m.at(0, 0, 0).ink(hex, SURF.cloth).box(0, 0, 0.5, r, r, 0.5); return K.live(m, 0, 0, 0); }, line = cord(0.012, 0xd8d0b8), tail = bows.map(() => cord(0.007, 0xd8d0b8)), lay = (m, a, b) => { m.position.copy(a); m.lookAt(b); m.scale.z = a.distanceTo(b); };
   const v = () => new THREE.Vector3(), chain = bows.map(() => v()), at = v(), pole = v().set(hx, top + 0.95, hz), foot = v(); let k = 0;
   K.spot({ id: 'free', x: A.x, z: A.z, y: top, r: 1.5, label: 'Free the kite', when: () => !K.is(), act() {
-    K.set(); K.say('ship_canvas', hx, top + 1, hz, 0.9); const f = fillChest({ id: K.id, tier: 3, reach: 2, small: true }); for (const [id, n] of f.loot) give(id, n); if (f.gold) earn(f.gold); } });
+    K.set(); K.say('ship_canvas', hx, top + 1, hz, 0.9); const f = fillNow({ id: K.id, tier: 3, reach: 2, small: true }); for (const [id, n] of f.loot) give(id, n); if (f.gold) earn(f.gold); } });
   return {
     kite,
     sync() { k = K.is() ? 1 : 0; chain.forEach((c, i) => c.set(hx, top + 0.5 - i * 0.45, hz)); },

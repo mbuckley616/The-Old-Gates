@@ -1,32 +1,47 @@
 /* global THREE */
-// What a great gate gives you to cast, with F (Session 3912; docs/design/gate-casts.md, a design until Michael has chosen).
-// His note, 28 Dec 2026: "Maybe we can add another ability slot to F, which is a pure magical cast that is neither movement, dodge, jump, nor standard
-// attack-oriented? Maybe that can be what you learn at each major gate?"
+// What a great gate gives you to cast, with F (Sessions 3912 and 3933; docs/design/gate-casts.md). His A on #3493, 28 Dec 2026: "One spell per gate, as here.
+// The old healing spell goes. Water's pool replaces it", and: "Since these will have a cooldown, I think they should somehow scale up in power as you level Arcana".
 //
-//   `gateGives(school, how)` is the one call a gate makes: 'gaoth' or 'uisce' (the other four have no cast yet, and it hands back null), and `how` is
-//   'mend' or 'take', by what was done at its seal. It gives that cast, puts it on F, and hands back { name, gloss, line } to tell the player with.
-//   Nothing in the ordinary game calls it: the links `gate-cast-wind` and `gate-cast-water` alone do.
+//   `gateGives(school, how)` is the one call a gate makes: 'gaoth' or 'uisce' (the other four have no spell yet, and it hands back null), and `how` is
+//   'mend' or 'take', by what was done at its seal. It gives that spell, puts it on F, and hands back { id, name, gloss, line } to tell the player with.
+//   A gate that has done its part and has not called it (a save from before this, or water's, which has no seal yet; the wind's is its seal, game/sealmoment.js) is answered by `owed`, below.
 //
-// A cast is one row of `CASTS`. To add a third: its row here, how it looks in fx/gatecastfx.js, its sounds in core/gatecastsounds.js. A row has
+// A spell is one row of `CASTS`. To add a third: its row here, how it looks in fx/gatecastfx.js, its sounds in core/gatecastsounds.js. A row has
 //   school, name, gloss, line    what the player is told; every word is a draft
-//   cost, wait, secs, r          magicka; seconds from its end until the next; how long it lasts; how far it reaches. First guesses, all
+//   cost, wait, secs, r ...      what it is at the start: magicka; seconds from its end until the next; how long it lasts; how far it reaches
+//   steps                        what it is from each level of Arcana on: [level, { what changes }, what is said of it, what is said once you have it (nothing, where
+//                                `facts` says it)]. They add up, and `stats` is the sum:
+//                                read as it is cast, and by the page. Nothing else makes a spell stronger
+//   ways                         what is said of it mended, and taken
+//   facts(q)                     what it does, in numbers, for the page
 //   move                         the body's own gesture (the shape of a row of game/moves.js; `fire` is the moment it takes)
-//   begin(L), tick(L, dt), end(L)    L is the one that is out: { row, how, x, y, z, zone, t }. `end` runs however it ends, and leaves nothing behind
+//   begin(L), tick(L, dt), end(L)    L is the one that is out: { row, how, x, y, z, zone, t } and all of `stats`. `end` runs however it ends, and leaves nothing behind
+//   again(L)                     F with it out, before it is let go: true if that did something else
 // It is a row of SPELLS as well, so the pool, the skill's share of the cost, the line under the bars and the character page have it with nothing more.
-// One is out at a time. With it out, F again ends it, and the wait begins. The wait is kept for as long as the page is, and not in a save.
+// One is out at a time. With it out, F again ends it, and the wait begins. The waits are the character's (`S.c.waits`, seconds left) and are saved with them.
+//
+// TWO SPELLS AND ONE KEY: `pick(id)` puts one on F. Its own number does it (`KEYS`: the schools' numbers, 1 to 6), or the page of powers; on a pad, left on the
+// cross goes to the next. The line under the bars says which is on F and how long it wants, and what else there is.
 import { G, say } from './ctx.js';
-import { S, flag, gain } from './state.js';
+import { S, flag, gain, cure } from './state.js';
+import { Input } from '../core/input.js';
+import { strike } from './combat.js';
 import { SPELLS } from './quests.js';
 import { Shots } from './shots.js';
 import { U } from '../render/shared.js';
 import { Zones } from '../world/collide.js';
 import { Vanes } from '../world/gatevanes.js';
 import { Looks } from '../fx/gatecastfx.js';
+import { Moment } from '../fx/awaken.js';
+import { MixPage } from '../ui/mixpage.js';
 import { clamp, damp } from '../core/util.js';
 
-const V3 = THREE.Vector3, _a = new V3();
+const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
 const FLOATS = new Set(['wisp', 'gate-fire', 'gate-water', 'gate-stone', 'gate-shadow', 'gate-light']);   /* what has no weight, and hangs where the air stops */
-const BRAKE = 0.16, WET = 60;   /* seconds a shot takes to stop; how long a glowing thing stays cold once water has been over it */
+const BRAKE = 0.16, WET = 60, WADE = 0.6;   /* seconds a shot takes to stop; how long a glowing thing stays cold once water has been over it; how fast an enemy is in deep water */
+/* which number is whose: as they are on the page of powers (ui/mixpage.js) */
+const KEYS = { tine: 1, uisce: 2, cloch: 3, gaoth: 4, scath: 5, solas: 6 };
+const GUST = { name: 'air', spell: true, dmg: 0.3, post: 2.6, big: true, stop: 0.05, unblockable: true };   /* the wind come back, at 75 */
 const alive = (f) => !f.dead && !f.gone && f.zone === G.zone;
 const inside = (L, p, r = L.r) => (p.x - L.x) ** 2 + (p.y - L.y) ** 2 + (p.z - L.z) ** 2 < r * r;
 
@@ -34,37 +49,72 @@ export const CASTS = {
   /* wind: the air stops. Every arrow, dart and thrown thing within reach stops with it and hangs, theirs and yours; what floats cannot move; and nothing
      that happens inside is heard outside. When it ends yours go on, all at once, at the one you are locked on to. Theirs drop (mended) or go back (taken) */
   still: { school: 'gaoth', name: 'Still Air', gloss: 'ciúin', line: 'The air stops. Arrows hang in it, and a fight in it is heard by nobody else.', cost: 25, wait: 20, secs: 6, r: 12,
+    steps: [
+      [25, { r: 15 }, 'It reaches 15 metres.'],
+      [50, { secs: 8, seek: true }, 'It lasts 8 seconds, and each thing you left hanging finds an enemy by itself.', 'Each thing you left hanging finds an enemy by itself.'],
+      [75, { wait: 14, gust: true }, 'When it ends the wind comes back hard, and staggers every enemy still in it. A shorter wait.', 'The wind comes back hard then, and staggers every enemy still in it.'],
+      [100, { secs: 10, follow: true }, 'It lasts 10 seconds and goes with you.', 'It goes with you.'],
+    ],
+    ways: { mend: 'When it ends, enemy arrows drop, and you can pick them up.', take: 'When it ends, enemy arrows fly back at whoever shot them.' },
+    facts: (q) => `${q.r} metres round you, for ${q.secs} seconds. Then a wait of ${q.wait}.`,
     move: { dur: 0.95, fire: 0.42, noHit: true, left: [-0.42, 1.5, -0.42], keys: [[0, 0.3, 1.0, -0.24, 0, 0.2, -1, 0, 0, 0], [0.3, 0.46, 1.62, -0.2, 0.2, 0.9, -0.3, 0, -0.1, 0], [0.42, 0.44, 1.46, -0.5, 0.1, 0.9, -0.4, 0, 0.08, 0.05], [0.72, 0.44, 1.4, -0.5, 0.1, 0.9, -0.4, 0, 0.08, 0.05], [0.95, 0.3, 1.0, -0.24, -0.18, 0.5, -0.85, 0, 0, 0]] },
     begin(L) { L.held = new Map(); say('air_stop', G.player.pos); },
-    tick(L) { for (const f of G.foes) if (alive(f) && FLOATS.has(f.type) && !L.held.has(f) && inside(L, f.pos)) hang(L, f); },
-    end(L) { for (const [f, was] of L.held) { if (was) f.update = was; else delete f.update; } release(L); say('air_go', _a.set(L.x, L.y, L.z)); if (Vanes.live && L.zone === 'gate') Vanes.blown(L.x, L.z, 24); /* the wind comes back, and what hangs there to be moved by it is (Session 3913) */ },
+    tick(L) { if (L.follow) { const p = G.player.pos; L.x = p.x; L.y = p.y; L.z = p.z; } for (const f of G.foes) if (alive(f) && FLOATS.has(f.type) && !L.held.has(f) && inside(L, f.pos)) hang(L, f); },
+    end(L) { for (const [f, was] of L.held) { if (was) f.update = was; else delete f.update; } release(L); if (L.gust) gust(L); say('air_go', _a.set(L.x, L.y, L.z)); if (Vanes.live && L.zone === 'gate') Vanes.blown(L.x, L.z, 24); /* the wind comes back, and what hangs there to be moved by it is (Session 3913) */ },
   },
-  /* water: a spring where you stand. It stays there, and mends the living who stand in it: mended, whoever they are; taken, it goes with you, mends
-     nobody else, and is half as long. It puts out fire and cools what glows */
+  /* water: a spring where you stand. It stays there, and mends the living who stand in it: mended, whoever they are; taken, it goes with you, mends nobody else, and is half as long. It puts out fire and cools what glows */
   spring: { school: 'uisce', name: 'The Spring', gloss: 'tobar', line: 'Water rises where you stand. Stay in it and it heals you.', cost: 30, wait: 30, secs: 10, r: 3.4, heal: 0.035 /* of a whole body's health, a second */,
+    /* its healing hardly grows, on purpose: a flask's drink is half your health in a moment, and the pool never gives as much, nor as fast (Session 3933's table) */
+    steps: [
+      [25, { r: 4.6 }, 'The pool is wider.'],
+      [50, { wait: 27, clean: true }, 'It washes poison out of you, and your stamina comes back twice as fast in it.', 'It washes out poison, and your stamina comes back twice as fast in it.'],
+      [75, { secs: 12, wait: 24, deep: true }, 'It lasts longer, and enemies are slow in it.', 'Enemies are slow in it.'],
+      [100, { wait: 20, heal: 0.038, call: true }, (how) => (how === 'take' ? 'It is as wide as one that stays.' : 'Press the key again away from it, and it comes to you, once.'), (how) => (how === 'take' ? '' : 'Press the key again away from it, and it comes to you, once.')],
+    ],
+    ways: { mend: 'It stays where it is, and heals every living thing in it, enemies too.', take: 'It goes with you and heals only you. It is smaller, and lasts half as long.' },
+    how(q, how) { if (how !== 'take') return; q.secs *= 0.5; if (!q.call) q.r *= 0.5; q.call = false; },
+    facts: (q) => `${Math.round(q.r * 2)} metres across, for ${q.secs} seconds: ${Math.round(q.heal * q.secs * 100)}% of your health in all. Then a wait of ${q.wait}.`,
     move: { dur: 1.05, fire: 0.5, noHit: true, left: [-0.2, 0.42, -0.42], keys: [[0, 0.3, 1.0, -0.24, 0, 0.2, -1, 0, 0, 0], [0.34, 0.36, 0.86, -0.1, 0.1, 0.3, -0.95, 0.1, 0.42, 0.42], [0.5, 0.36, 0.8, -0.06, 0.1, 0.3, -0.95, 0.14, 0.52, 0.5], [0.76, 0.36, 0.8, -0.06, 0.1, 0.3, -0.95, 0.14, 0.5, 0.48], [1.05, 0.3, 1.0, -0.24, -0.18, 0.5, -0.85, 0, 0, 0]] },
-    begin(L) { if (L.how === 'take') { L.secs *= 0.5; L.r *= 0.5; } say('spring_rise', G.player.pos); quench(L); },
+    begin(L) { L.slow = new Map(); say('spring_rise', G.player.pos); quench(L); },
     tick(L, dt) {
       const p = G.player; if (L.how === 'take') { L.x = p.pos.x; L.y = p.pos.y; L.z = p.pos.z; }
       const n = Math.floor(L.t * 2) !== Math.floor((L.t - dt) * 2); if (n) quench(L);
       if (L.t < 0.5) return;
-      for (const o of L.how === 'take' ? [p] : [p, G.ally, ...G.foes]) if (o && !o.dead && !o.gone && o.zone === L.zone && !(o.bloodless || o.type === 'dead') && o.hp < o.hpMax && Math.abs(o.pos.y - L.y) < 1.6 && Math.hypot(o.pos.x - L.x, o.pos.z - L.z) < L.r + (o === p ? 0 : o.radius)) {
-        o.hp = Math.min(o.hpMax, o.hp + o.hpMax * this.heal * dt); if (o.team === 'foe') o.hpShown = G.t; if (n) Looks.mend(o);
+      if (L.deep) for (const f of G.foes) { if (alive(f) && f.team === 'foe' && within(L, f)) wade(L, f); else if (L.slow.has(f)) dry(L, f); }
+      if (L.clean && within(L, p)) { cure(); if (G.t - p.stamT > 0.75) p.stam = Math.min(p.stamMax, p.stam + (p.block ? 11 : 34) * p.regenK * dt); }
+      for (const o of L.how === 'take' ? [p] : [p, G.ally, ...G.foes]) if (o && !o.dead && !o.gone && o.zone === L.zone && !(o.bloodless || o.type === 'dead') && o.hp < o.hpMax && within(L, o)) {
+        o.hp = Math.min(o.hpMax, o.hp + o.hpMax * L.heal * dt); if (o.team === 'foe') o.hpShown = G.t; if (n) Looks.mend(o);
       }
     },
-    end(L) { say('spring_sink', _a.set(L.x, L.y, L.z)); },
+    again(L) { const p = G.player; if (!L.call || within(L, p) || !p.grounded) return false; L.call = false; for (const f of [...L.slow.keys()]) dry(L, f); L.x = p.pos.x; L.y = p.pos.y; L.z = p.pos.z; say('spring_rise', p.pos); Looks.begin(L); quench(L); return true; },
+    end(L) { for (const f of [...L.slow.keys()]) dry(L, f); say('spring_sink', _a.set(L.x, L.y, L.z)); },
   },
 };
 
-let live = null, turned = 1, wind = null; const waits = {};
+let live = null, turned = 1, wind = null, tell = null, look = 0;
+const within = (L, o) => Math.abs(o.pos.y - L.y) < 1.6 && Math.hypot(o.pos.x - L.x, o.pos.z - L.z) < L.r + (o === G.player ? 0 : o.radius);
+const waits = () => S.c.waits || (S.c.waits = {});
+/* water, at 75: an enemy up to its knees in it does everything slower, and is itself again the moment it is out */
+function wade(L, f) { if (L.slow.has(f)) return; const had = Object.prototype.hasOwnProperty.call(f, 'update') ? f.update : null, fn = (dt) => (had || Object.getPrototypeOf(f).update).call(f, dt * WADE); f.update = fn; L.slow.set(f, { had, fn }); }
+function dry(L, f) { const w = L.slow.get(f); L.slow.delete(f); if (f.update !== w.fn) return; if (w.had) f.update = w.had; else delete f.update; }
+/* wind, at 75: it comes back all at once from the middle outward, and nobody it can reach keeps their feet under them */
+function gust(L) {
+  const p = G.player, Z = Zones[L.zone]; if (p.dead || G.zone !== L.zone) return; const n = ++p.swingN;
+  for (const f of [...G.foes]) if (alive(f) && f.team === 'foe' && inside(L, f.pos) && Z.sight(L.x, L.y + 1.2, L.z, f.pos.x, f.pos.y + f.height * 0.6, f.pos.z)) strike(p, f, GUST, { n, charge: 1 }, f.centre(new V3()), L.x, L.z);
+}
+/* wind, at 50: who each thing let go of is for, with nobody locked on to: the nearest it can see, and no two at one while another has none */
+function finds(L) {
+  const Z = Zones[L.zone], all = G.foes.filter((f) => alive(f) && f.team === 'foe' && !f.k?.prey && Math.hypot(f.pos.x - L.x, f.pos.z - L.z) < 45), had = new Map();
+  return (s) => { let best = null, k = 1e9; for (const f of all) { const c = f.centre(_b), q = (had.get(f) || 0) * 100 + c.distanceTo(s.p); if (q < k && Z.sight(s.p.x, s.p.y, s.p.z, c.x, c.y, c.z)) { k = q; best = f; } } if (best) had.set(best, (had.get(best) || 0) + 1); return best; };
+}
 /* wind: a body that floats, held where it hangs: not stepped by its own mind, only drawn (Session 3602's way with the frozen) */
 function hang(L, f) { L.held.set(f, Object.prototype.hasOwnProperty.call(f, 'update') ? f.update : null); f.release?.(); f.update = (dt) => { f.vel.set(0, 0, 0); f.tickBody(dt); }; }
 /* and what was in flight, let go */
 function release(L) {
-  const p = G.player, t = p.target && alive(p.target) ? p.target : null;
+  const p = G.player, lock = p.target && alive(p.target) ? p.target : null, find = L.seek && !lock ? finds(L) : null;
   for (const s of Shots.flying) {
     const v = s.hung; if (!v) continue; s.hung = null; const mine = s.att.team !== 'foe', sp = v.length();
-    if (mine) { if (t) Shots.aim(s.p, t.centre(_a), sp, s.v, s.fall); else s.v.copy(v); s.t = 0; continue; }
+    if (mine) { const t = lock || (find && find(s)); if (t) Shots.aim(s.p, t.centre(_a), sp, s.v, s.fall); else s.v.copy(v); s.t = 0; continue; }
     if (L.how === 'take' && s.att !== p && !s.att.dead) { const to = s.att.centre(_a); s.att = p; s.n = ++p.swingN; s.x = s.p.x; s.z = s.p.z; Shots.aim(s.p, to, sp, s.v, s.fall); s.t = 0; continue; }
     s.v.set(v.x * 0.02, 0, v.z * 0.02); s.dropped = true;
   }
@@ -81,30 +131,52 @@ function quench(L) {
 export const GateCast = {
   props: [],   /* what stands on the test links to be tried on (world/gatecast-yard.js) */
   get live() { return live; },
+  KEYS,
   /* seconds until `id` may be cast again */
-  left: (id) => Math.max(0, (waits[id] || 0) - G.t),
+  left: (id) => waits()[id] || 0,
+  /* what `id` is at a level of Arcana: the row's own numbers, and every step reached laid over them */
+  stats(id, lv = S.c.skills.arcana[0], how = this.how(id)) { const r = CASTS[id], q = { cost: r.cost, wait: r.wait, secs: r.secs, r: r.r, heal: r.heal || 0 }; for (const [at, gives] of r.steps) if (lv >= at) Object.assign(q, gives); if (r.how) r.how(q, how); return q; },
+  how: (id) => (S.c.casts && S.c.casts[CASTS[id].school]) || 'mend',
+  /* the spells you have, in their numbers' order */
+  had: () => Object.keys(CASTS).filter((id) => S.c.casts && S.c.casts[CASTS[id].school]).sort((a, b) => KEYS[CASTS[a].school] - KEYS[CASTS[b].school]),
+  number: (id) => KEYS[CASTS[id].school],
+  /* for the page: what it does now, what it has come to do, and what the next step brings */
+  about(id) {
+    const r = CASTS[id], lv = S.c.skills.arcana[0], how = this.how(id), word = (w) => (typeof w === 'function' ? w(how) : w || ''), next = r.steps.find((q) => q[0] > lv);
+    return { id, school: r.school, name: r.name, line: r.line, now: r.facts(this.stats(id)), way: r.ways[how], got: r.steps.filter((q) => q[0] <= lv).map((q) => word(q[3])).filter(Boolean), next: next ? { at: next[0], say: word(next[2]) } : null, on: S.c.spell === id };
+  },
+  /* put on F: the one way it is changed by hand */
+  pick(id, quiet) { if (!this.had().includes(id)) return false; if (S.c.spell !== id) { S.c.spell = id; G.emit('skills'); G.emit('save'); if (!quiet) say('ui_tick'); } return true; },
   /* asked by the player's cast (actors/player.js): true if one is to begin. With this one out, F lets it go */
   ready(id) {
     if (G.Sealing && G.zone === 'gate' && G.Sealing.here() && G.Sealing.offers().some((o) => o[1] === 'spell')) return false;   /* at a seal this key is the hand laid on it (game/sealmoment.js) */
-    if (live && live.id === id) { if (live.t > 0.5) this.end(); return false; }
+    if (live && live.id === id) { if (live.t > 0.5 && !(live.row.again && live.row.again(live))) this.end(); return false; }
     const s = this.left(id); if (s > 0) { say('deny'); G.emit('note', CASTS[id].name + ': ' + Math.ceil(s) + (s > 1 ? ' seconds' : ' second')); return false; }
     return true;
   },
   /* the moment of the gesture at which it takes (game/play.js, `castFire`) */
   begin(id, p) {
-    if (live) this.end(); const row = CASTS[id], how = (S.c.casts && S.c.casts[row.school]) || 'mend';
-    live = { id, row, how, x: p.pos.x, y: p.pos.y, z: p.pos.z, zone: p.zone, r: row.r, secs: row.secs, t: 0 }; row.begin(live); Looks.begin(live); G.cam?.shake(0.1); gain('arcana', 3); G.emit('gatecast', id);
+    if (live) this.end(); const row = CASTS[id], how = this.how(id);
+    live = { id, row, how, x: p.pos.x, y: p.pos.y, z: p.pos.z, zone: p.zone, t: 0, ...this.stats(id) }; row.begin(live); Looks.begin(live); G.cam?.shake(0.1); gain('arcana', p.inCombat() ? 8 : 3); /* (a spell is cast once or twice in a fight, where a blow is landed ten times: used in one it teaches as much as three of them) */ G.emit('gatecast', id);
   },
-  end() { const L = live; if (!L) return; live = null; waits[L.id] = G.t + L.row.wait; L.row.end(L); Looks.end(L); },
-  /* all of it gone, and nothing waited for: another telling is taken up */
-  clear() { if (live) { const L = live; live = null; L.row.end(L); } for (const k in waits) delete waits[k]; Looks.clear(); },
+  end() { const L = live; if (!L) return; live = null; waits()[L.id] = L.wait; L.row.end(L); Looks.end(L); },
+  /* all of it gone: another telling is taken up, whose own waits came with it */
+  clear() { if (live) { const L = live; live = null; L.gust = false; L.row.end(L); } tell = null; look = 0; Looks.clear(); },
   update(dt) {
-    const L = live, p = G.player;
+    const L = live, p = G.player, W = waits(); if (dt > 0) for (const k in W) if ((W[k] -= dt) <= 0) delete W[k];
+    if (G.started && dt > 0) { this.keys(); if ((look -= dt) <= 0) { look = 0.25; owed(); } }
     if (L) { if (p.dead || G.zone !== L.zone) this.end(); else { L.t += dt; L.row.tick(L, dt); if (L.t >= L.secs) this.end(); } }
     /* the wind of the whole place goes down with it: grass, cloth and what is heard */
     turned = damp(turned, live && live.id === 'still' ? 0 : 1, live ? 9 : 3, dt); if (turned > 0.995) turned = 1; G.airless = 1 - turned;
     const w = U.uWind.value; if (turned < 1) { if (wind === null) wind = w.z; w.z = wind * turned; } else if (wind !== null) { w.z = wind; wind = null; }
     Looks.update(live, dt); for (const q of this.props) q.update(dt);
+  },
+  /* the number of a spell puts it on F, and left on a pad's cross the next one; P has the page, where nothing else has opened it (game/schools.js). On the schools' test links those keys are theirs */
+  keys() {
+    if (MixPage.shown && !MixPage.M.page) MixPage.update(); if (S.c.schools || !G.control || G.paused || G.talking || G.panelOpen || G.player.dead) return; const ids = this.had(); if (!ids.length) return;
+    for (const id of ids) if (Input.pressed('school' + this.number(id))) this.pick(id);
+    if (Input.pressed('schoolNext') && ids.length > 1) this.pick(ids[(ids.indexOf(S.c.spell) + 1) % ids.length]);
+    if (!G.schools && (Input.pressed('tryPage') || (Input.pad && Input.pressed('power')))) MixPage.open();
   },
   /* asked of every shot in flight (game/shots.js): true if it is held here and is not to be moved by its own step; 'gone' if it is to be forgotten */
   holds(s, dt) {
@@ -126,7 +198,7 @@ export const GateCast = {
 };
 G.gatecast = GateCast;
 
-for (const id in CASTS) { const r = CASTS[id]; SPELLS[id] = { name: r.name, gloss: r.gloss, cost: r.cost, kind: 'gate', desc: r.line, move: r.move, ready: () => GateCast.ready(id), left: () => GateCast.left(id), out: () => !!live && live.id === id, cast: (p) => GateCast.begin(id, p) }; }
+for (const id in CASTS) { const r = CASTS[id]; SPELLS[id] = { name: r.name, gloss: r.gloss, cost: r.cost, kind: 'gate', desc: r.line, move: r.move, ready: () => GateCast.ready(id), left: () => GateCast.left(id), out: () => !!live && live.id === id, again: () => (live && live.call && !within(live, G.player) ? 'again to bring it to you' : 'again to end it'), cast: (p) => GateCast.begin(id, p) }; }
 
 /* what a great gate gives. The one way a cast is had */
 export function gateGives(school, how = 'mend') {
@@ -134,4 +206,13 @@ export function gateGives(school, how = 'mend') {
   S.c.casts = { ...S.c.casts, [school]: how === 'take' ? 'take' : 'mend' }; S.c.spell = id; G.emit('skills'); G.emit('save');
   return { id, name: r.name, gloss: r.gloss, line: r.line };
 }
+/* What a gate has done and not yet paid for. The Wind gate's ring or its seal answered, or water's light gone into you, and no spell of it in your hand: it is given now, as its
+   seal or its ring was left, and mended where nothing says. So a character who finished that gate before there were spells to give has one the next time they are taken up, and the old word they
+   had goes as it comes. It is told once nothing else is being told */
+function owed() {
+  const act = !!(G.act && G.act.on), c = S.c.casts || {}, w = (S.w.gates || {}).gaoth /* (what was done at its seal: game/sealgates.js) */, due = !c.gaoth && (w || (act ? flag('act_lit') : S.w.sigil)) ? ['gaoth', w || (!act && S.w.sigil === 'tear' ? 'take' : 'mend')] : !c.uisce && flag('water_answered') ? ['uisce', 'mend'] : null;
+  if (due) tell = gateGives(...due);
+  if (tell && !Moment.on && !G.cinematic && G.control && !G.talking && !G.panelOpen) { const many = GateCast.had().length > 1; G.emit('banner', tell.name, (Input.pad ? 'LT' : 'F') + ': ' + tell.line); if (many) G.emit('note', Input.pad ? 'Left on the cross: change which spell is ready' : GateCast.had().map((id) => GateCast.number(id) + ' ' + CASTS[id].name).join(', ') + ': press its number to put it on F'); tell = null; }
+}
+G.on('resting', () => { for (const k in waits()) delete S.c.waits[k]; });   /* nothing is waited for after a rest */
 G.gateGives = gateGives;   /* asked for by the moment at the seal (game/sealmoment.js; Session 3913) */
