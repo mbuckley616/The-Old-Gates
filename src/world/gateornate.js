@@ -122,7 +122,7 @@ function raise(group, hall) {
 
   // ---- a tier of a tower: shafts at its corners, blind lancets, courses, and the writing down its faces. `r` its half width, turned by `yaw`
   const tier = (x, z, yaw, r, y0, y1, o = {}) => {
-    const c = Math.cos(yaw), s = Math.sin(yaw), at = (a, b, y) => [x + a * c + b * s, y, z - a * s + b * c], rc = r - 0.32; M.ink(o.hex || MID, SURF.stone, 0.06).box(x, (y0 + y1) / 2, z, rc, (y1 - y0) / 2, rc, yaw, 0.7);
+    const c = Math.cos(yaw), s = Math.sin(yaw), at = (a, b, y) => [x + a * c + b * s, y, z - a * s + b * c], rc = r - 0.32; Z.box(x, z, r + 0.06, r + 0.06, yaw, y0, y1); /* (solid to its corners) */ M.ink(o.hex || MID, SURF.stone, 0.06).box(x, (y0 + y1) / 2, z, rc, (y1 - y0) / 2, rc, yaw, 0.7);
     for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { sweep(M, path(2, (t) => at(a * (r - 0.3), b * (r - 0.3), lerp(y0, y1, t))), [c, 0, -s], rod(0.3, 7), BONE, { closed: true, round: true }); for (const [p, q] of [[0.78, 0.12], [0.12, 0.78]]) sweep(M, path(2, (t) => at(a * (r - p), b * (r - q), lerp(y0, y1, t))), [c, 0, -s], rod(0.13, 5), PALE, { closed: true, round: true }); }
     const n = Math.max(1, Math.round((y1 - y0) / 8.5)), H = (y1 - y0) / n; M.ink(BONE, CUT, 0.05); for (let i = 0; i <= n; i++) { const y = Math.min(y1 - 0.2, Math.max(y0 + 0.2, y0 + H * i)); M.box(x, y, z, r + 0.05, 0.13, r + 0.05, yaw, 0.7).box(x, y + 0.26, z, r - 0.04, 0.07, r - 0.04, yaw, 0.8); }
     for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a), F = (u, y, d) => at(ca * (rc + d) - sa * u, sa * (rc + d) + ca * u, y), nn = at(ca, sa, 0), nv = [nn[0] - x, 0, nn[2] - z], w = r - 1.0; if (o.quiet && (k & 1) === (o.quiet & 1)) continue; if (w < 0.35) { C.list((q, e) => F(-e * 0.4, y1 - 0.7 - q, 0.03), 0, y1 - y0 - 1.2, 0.4, 0.34, 1, { step: 60 }); continue; }
@@ -138,10 +138,10 @@ function raise(group, hall) {
     for (const g of [g1, g2]) { const r = g === g1 ? 2.9 : 2; W.glow(0.5).box(x, g + 0.03, z, r, 0.02, r, 0.3, 1).box(x, g + gap - 0.03, z, r, 0.02, r, 0.3, 1); }   /* (the gap is lit from both its faces) */
     for (let k = 0; k < 4; k++) { const a = 0.3 + Math.PI / 4 + k * Math.PI / 2, bx = x + Math.sin(a) * 4.7, bz = z + Math.cos(a) * 4.7; tier(bx, bz, 0.3, 0.7, FL, y1 - 4); crown(bx, bz, 0.6, y1 - 4, 2.6, 0.3); }
   }
-  { const s = CARVED.core, cx = (s.x0 + s.x1) / 2, cz = (s.z0 + s.z1) / 2; tier(cx, cz, 0, 4, V1, 43.2, { all: true }); M.ink(BONE, CUT, 0.05).box(cx, 43.6, cz, 4, 0.4, 4, 0, 0.7); tier(cx, cz, 0, 2.6, 44, 60); crown(cx, cz, 2.3, 60, 8, 0); }
+  { const s = CARVED.core, cx = (s.x0 + s.x1) / 2, cz = (s.z0 + s.z1) / 2; tier(cx, cz, 0, 4, V1, 43.2, { all: true }); M.ink(BONE, CUT, 0.05).box(cx, 43.6, cz, 4, 0.4, 4, 0, 0.7); tier(cx, cz, 0, 2.6, 44, 60); crown(cx, cz, 2.3, 60, 8, 0); Z.circle(cx, cz, 2.3, 60, 67); }
   mark('spires');
   // ---- the slender ones: three strands that go up round each other and never touch
-  for (const [i, [x, z, h]] of CARVED.thin.entries()) {
+  for (const [i, [x, z, h]] of CARVED.thin.entries()) { Z.circle(x, z, 1, h, h + 2);
     M.ink(BONE, CUT, 0.06).drum(x, FL, z, 1.75, 1.75, 0.5, 14, true).drum(x, FL + 0.5, z, 1.55, 1.3, 0.5, 14, true).drum(x, FL + 1, z, 1.35, 1.35, 0.2, 14, true);
     const e = i % 2 ? 1 : -1; for (let k = 0; k < 3; k++) sweep(M, path(72, (t) => { const a = k / 3 * TAU + e * t * TAU * 5.5, q = lerp(0.72, 0.34, t); return [x + Math.cos(a) * q, lerp(FL + 1, h + 2, t), z + Math.sin(a) * q]; }), [1, 0, 0], rod(0.44, 7), k ? PALE : BONE, { closed: true, round: true, k: (t) => (t > 0.94 ? (1 - t) / 0.06 : 1) * lerp(1, 0.5, t) + 0.02, tone: (t) => 0.6 + 0.4 * Math.min(1, t * 2.5) });
     for (const y of [-34, -20, -6, 8, 22, 36, 48]) sweep(M, path(14, (t) => [x + Math.cos(t * TAU) * lerp(1.2, 0.8, (y + 46) / 100), y, z + Math.sin(t * TAU) * lerp(1.2, 0.8, (y + 46) / 100)]).slice(0, 14), [0, 1, 0], rod(0.09, 5), BONE, { loop: true, closed: true, round: true });
@@ -163,6 +163,7 @@ function raise(group, hall) {
   // ---- the great viaduct's arches: a moulding round each, a volute in each spandrel
   const volute = (F, n, u, y, R, dir, turns = 2.1, a0 = 0) => sweep(M, path(Math.round(18 * turns), (t) => { const a = a0 + dir * t * turns * TAU, q = R * Math.pow(1 - t * 0.93, 1.15); return F(u + Math.cos(a) * q, y + Math.sin(a) * q, 0); }), n, bead(0.16 * R, 0.2, 4), BONE, { k: (t) => [lerp(1, 0.3, t), 1] });
   for (const [a, b] of CARVED.arches) for (const [z, o] of [[-107, -1], [-99, 1]]) { const yu = V1 - 1.4, sp = b - a, ys = yu - 0.55 - sp * 0.866, F0 = faceOf('z', z, o), F = (u, y, d) => F0(u, y, d + (0.0)), R = sp + 0.42, mid = Math.acos(sp / 2 / R), side = (c, s) => path(12, (t) => F(c + s * Math.cos(t * mid) * R, ys + Math.sin(t * mid) * R, -0.02));
+    for (const [c, s] of [[b, -1], [a, 1]]) for (let i = 0; i < 12; i += 2) { const p = side(c, s)[i], q = side(c, s)[i + 2]; Z.box((p[0] + q[0]) / 2, z + o * 0.1, Math.abs(p[0] - q[0]) / 2 + 0.4, 0.3, 0, Math.min(p[1], q[1]) - 0.2, Math.max(p[1], q[1]) + 0.3); }   /* (solid along its curve) */
     const A = side(b, -1), B = side(a, 1).reverse(); sweep(M, [...A, ...B.slice(1)], F0.n, [[-0.42, 0, 0.4], [-0.4, 0.16], [-0.22, 0.2], [-0.16, 0.06, 0.4], [0.02, 0.06, 0.4], [0.1, 0.26], [0.34, 0.26], [0.42, 0, 0.4]], BONE);
     for (const e of [-1, 1]) volute((u, y) => F(u, y, -0.24), F0.n, (a + b) / 2 + e * sp * 0.4, yu - 1.5, Math.min(1.2, sp * 0.11), e, 2.1, Math.PI / 2 + (e > 0 ? 0 : 0)); }
   for (const [z, o] of [[-107, -1], [-99, 1]]) C.run((s, w) => [-20 + (o > 0 ? s : 58 - s), V1 - 0.7 + w * 0.42, z + o * 0.03], 0, 58, 0.42, 0.42, 1.1, { step: 6 });
@@ -191,7 +192,8 @@ function raise(group, hall) {
     if (y0 === y1) for (let i = 0, k = Math.max(1, Math.round(len / 3)); i <= k; i++) { const p = F(Math.min(1 - 0.3 / len, Math.max(0.3 / len, i / k)), 0, 0); M.ink(BONE, CUT, 0.05).box(p[0], p[1] + 0.5, p[2], 0.24, 0.62, 0.24, 0, 0.7).box(p[0], p[1] + 1.12, p[2], 0.29, 0.05, 0.29, 0, 0.8).drum(p[0], p[1] + 1.17, p[2], 0.16, 0.02, 0.32, 8, false); }
   }
   for (const [x, y, z] of CARVED.newels) { M.ink(BONE, CUT, 0.05).box(x, y + 0.1, z, 0.42, 0.32, 0.42, 0, 0.7).box(x, y + 0.95, z, 0.3, 0.75, 0.3, 0, 0.75).box(x, y + 1.76, z, 0.36, 0.07, 0.36, 0, 0.8).box(x, y + 1.95, z, 0.44, 0.09, 0.44, 0, 0.8); for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) sweep(M, path(1, (t) => [x + a * 0.31, y + 0.42 + t * 1.27, z + b * 0.31]), [1, 0, 0], rod(0.07, 5), PALE, { closed: true, round: true }); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) C.list((s, w) => [x + a * 0.315 - b * w * 0.2 * -1, y + 1.62 - s, z + b * 0.315 - a * w * 0.2], 0, 1.12, 0.2, 0.16, 1.2, { step: 9 }); }
-  /* the lamps: a seed of the gate's light, held by two hoops and touching neither */
+  /* the lamps: a seed of the gate's light, held by two hoops and touching neither. Post and lamp are solid: whoever flies meets them (Session 3834's flights) */
+  for (const [x, y, z] of CARVED.newels) Z.box(x, z, 0.36, 0.36, 0, y, y + 2.04); for (const [x, y, z] of CARVED.lamps) Z.circle(x, z, 0.26, y - 0.6, y + 0.8);
   for (const [x, y, z] of CARVED.lamps) { W.at(0, 0, 0); W.glow(1.5).drum(x, y + 0.3, z, 0.02, 0.12, 0.17, 6, false).drum(x, y + 0.47, z, 0.12, 0.02, 0.24, 6, false); for (const e of [[1, 0], [0, 1]]) sweep(M, path(12, (t) => [x + e[0] * Math.cos(t * TAU) * 0.25, y + 0.42 + Math.sin(t * TAU) * 0.36, z + e[1] * Math.cos(t * TAU) * 0.25]).slice(0, 12), [e[1], 0, e[0]], rod(0.035, 4), BONE, { loop: true, closed: true }); }
   mark('rails');
 
@@ -223,6 +225,7 @@ function raise(group, hall) {
     mark('roses'); }
 
   // ---- an arcade that goes on. It stands on the west wall as others stand on a floor, and keeps its step: up the wall, over the vault and down the other
+  Z.box(-CX + 0.95, BAY, 0.95, HALF, 0, -26, TOP); Z.box(CX - 0.95, BAY, 0.95, HALF, 0, 14, TOP);   /* solid up both walls as it is drawn: 8 m over the stair in the west, over a head on the east tower */
   { const pts = []; for (let y = -26; y < TOP; y += 1) pts.push([-CX, y]); for (let i = 0; i <= 120; i++) { const x = -CX + i / 120 * 2 * CX; pts.push([x, vault(x)]); } for (let y = TOP - 1; y > 14; y -= 1) pts.push([CX, y]);
     const at = [0]; for (let i = 1; i < pts.length; i++) at.push(at[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); const all = at[at.length - 1], n = Math.floor(all / 6.2), P = (s) => { let i = 1; while (i < at.length - 1 && at[i] < s) i++; const t = (s - at[i - 1]) / Math.max(0.001, at[i] - at[i - 1]); return [lerp(pts[i - 1][0], pts[i][0], t), lerp(pts[i - 1][1], pts[i][1], t)]; };
     const z0 = BAY - HALF, z1 = BAY + HALF;

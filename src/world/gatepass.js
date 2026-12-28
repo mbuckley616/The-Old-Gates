@@ -8,6 +8,7 @@
      the ground    dark, and one pale floor in it under one opening, so that whoever stands there is seen against it from forty metres. The wall
                    behind them is bare for as high as they are, and what is written on it begins above their head
      the room      its worn writing is lit again by whoever comes to read it */
+import { Zones } from './collide.js';
 import { Mesher, SURF } from './kit.js';
 import { HALL } from './layout.js';
 import { PASS } from './oldgate.js';
@@ -25,6 +26,14 @@ const runs = (P) => { const L = [0]; for (let i = 1; i < P.length; i++) L.push(L
 /* `M`: the hall's cut stone; `C`: its writing */
 export function raiseEnds(group, M, C) {
   M.at(0, 0, 0); const Q = (hex, id, a, b, c, d, n, k = [1, 1, 1, 1]) => { M.ink(hex, id, 0.02); const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - a[0], d[1] - a[1], d[2] - a[2]], x = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; if (x[0] * n[0] + x[1] * n[1] + x[2] * n[2] < 0) M.quad(a, d, c, b, k[0], k[3], k[2], k[1]); else M.quad(a, b, c, d, ...k); };
+
+  /* the rock stops a body by its middle; these stop it by its shoulder, along every face that is cut here */
+  { const Z = Zones.gate, D = PASS.niche, R = PASS.side, [d0, d1, dh] = R.door, S = [[HALL.w / 2, 0, -56], ...PASS.steps, [PASS.w(PASS.mouth), 0, PASS.mouth]], wall = (x0, x1, z0, z1, y0 = -1, y1 = 24) => Z.box((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, 0, y0, y1);
+    for (const s of [-1, 1]) { const W = (a, b, z0, z1, y0, y1) => wall(Math.min(s * a, s * b), Math.max(s * a, s * b), z0, z1, y0, y1);
+      for (let z = 0; z > PASS.mouth; z -= 2) { const a = Math.max(PASS.mouth, z - 2), w = PASS.w((z + a) / 2); for (const [p, q] of [[Math.min(z, D.z0), a], [z, Math.max(a, D.z1)]]) if (p - q > 0.01) W(w, w + 0.6, q, p); }
+      W(4.8, D.x + 0.6, D.z1, D.z1 + 0.4, -1, 6); W(4.8, D.x + 0.6, D.z0 - 0.4, D.z0, -1, 6); W(D.x, D.x + 0.6, D.z0, D.z1, -1, 6);
+      for (let k = 1; k < S.length; k++) { const [w, , z] = S[k], b = S[k - 1][0]; if (k === 1 && s > 0) { wall(w, d0, z, z + 1); wall(d1, 14, z, z + 1); wall(d0, d1, z, z + 1, dh, 24); } else W(w, b + 0.4, z, z + 0.6); W(b, b + 0.6, S[k - 1][2], z); } }
+    wall(R.x0 - 0.5, R.x0, R.z0, R.z1); wall(R.x1, R.x1 + 0.6, R.z0, R.z1); wall(R.x0, R.x1, R.z1, R.z1 + 0.6); }
 
   // ---- the bore
   const z1 = PASS.mouth, rows = 101, col = new THREE.Color(MID), tab = [];
