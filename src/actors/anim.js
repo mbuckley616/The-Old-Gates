@@ -586,8 +586,8 @@ export class HumanAnim {
 
     if (sk8 && !(s.rest)) { snap = skatePose(this, s, P, (x, z, y) => zone.groundAt(x, z, y)); fw = 1; }
     /* one seated whose hands are given nothing to do lays them on their own thighs, palms down (his note, 28 Dec 2026: "Player's hands phase through the bench"): until then the arms
-       hung as one stands, through whatever was sat on. Each hand by itself: a pose that places the one leaves the other where it lay (Session 3957) */
-    this.lapR = damp(this.lapR || 0, P.rw < 0.02 ? lap : 0, 9, dt); this.lapL = damp(this.lapL || 0, P.lw < 0.02 ? lap : 0, 9, dt);
+       hung as one stands, through whatever was sat on. It is where a hand starts from: a pose that places one lifts it from there, and one that lets go of it puts it back (Session 3957) */
+    this.lap = damp(this.lap || 0, lap, 9, dt);
     this.spole = sit;   /* (how far the elbows are carried as one seated carries them: forward and out, over the knees) */
     // ---- ease toward it
     const kk = 1 - Math.exp(-snap * dt), lw0 = C.lw;
@@ -701,13 +701,14 @@ export class HumanAnim {
     // ---- arms
     _qr.setFromAxisAngle(_y.set(0, 1, 0), s.yaw);
     for (let i = 0; i < 2; i++) {
-      const R = i === 0, arm = R ? b.armR : b.armL, fore = R ? b.foreR : b.foreL, hand = R ? b.handR : b.handL, w = R ? C.rw : C.lw, sd = R ? 1 : -1, lapK = R ? this.lapR : this.lapL;
+      const R = i === 0, arm = R ? b.armR : b.armL, fore = R ? b.foreR : b.foreL, hand = R ? b.handR : b.handL, w = R ? C.rw : C.lw, sd = R ? 1 : -1;
       /* gliding, the arm on the inside of a bank is swept back and the other a little forward, and each drifts */
       const sweep = gl > 0.001 ? (R ? -roll * (roll > 0 ? 0.22 : 0.1) : roll * (roll < 0 ? 0.22 : 0.1)) + Math.sin(this.t * 1.9 + (R ? 0 : 2.4)) * 0.04 * gl : 0;
       arm.quaternion.setFromEuler(_E.set(R ? C.aR : C.aL, 0, sd * (C.ab + sweep), 'XYZ'));
       fore.quaternion.setFromEuler(_E.set(R ? C.eR : C.eL, 0, 0, 'XYZ'));
       hand.quaternion.identity(); if (air) air.arm(arm, fore, hand, i, gl, s.hover || 0);
-      if (w < 0.002) { if (lapK > 0.004) this._onThigh(R, arm, fore, hand, lapK, sc); continue; }
+      if (this.lap > 0.004) this._onThigh(R, arm, fore, hand, this.lap, sc);
+      if (w < 0.002) continue;
       _hip.setFromMatrixPosition(arm.matrixWorld);
       _t.copy(R ? C.rh : C.lh); if (this.sk > 0.001) _t.addScaledVector(this.shd, this.sk); _t.applyMatrix4(root.matrixWorld);
       _pole.set(0.45 * sd, -0.62, 0.62);
@@ -729,7 +730,7 @@ export class HumanAnim {
       } else _qf.copy(_qb);
       _q.copy(_qc).invert().multiply(_qa); arm.quaternion.slerp(_q, w);
       _q.copy(_qa).invert().multiply(_qb); fore.quaternion.slerp(_q, w);
-      _q.copy(_qb).invert().multiply(_qf); hand.quaternion.slerp(_q, w); if (lapK > 0.004) this._onThigh(R, arm, fore, hand, lapK * (1 - w * 0.5), sc);
+      _q.copy(_qb).invert().multiply(_qf); hand.quaternion.slerp(_q, w);
     }
     b.armR.updateMatrixWorld(true); b.armL.updateMatrixWorld(true); b.thighR.updateMatrixWorld(true); b.thighL.updateMatrixWorld(true);
     /* swimming, and for a moment after it (actors/underwater-pose.js; Session 3648) */
@@ -750,7 +751,8 @@ export class HumanAnim {
   _onThigh(R, arm, fore, hand, k, sc) {
     const L = R ? _legR : _legL, sd = R ? 1 : -1, kk = (this.rig.spec && this.rig.spec.bulk) || 1; _hip.setFromMatrixPosition(arm.matrixWorld);
     _pa.set(L.kx - L.hx, L.ky - L.hy, L.kz - L.hz).normalize(); _pn.set(0, 1, 0).addScaledVector(_pa, -_pa.y).normalize(); _pi.crossVectors(_pn, _pa).multiplyScalar(sd);   /* along the thigh, up off it, and in toward the other */
-    _t.set(L.hx + (L.kx - L.hx) * LAP.at, L.hy + (L.ky - L.hy) * LAP.at, L.hz + (L.kz - L.hz) * LAP.at).addScaledVector(_pn, LAP.off * kk * sc).addScaledVector(_pi, -0.012 * sc);
+    _t.set(L.hx + (L.kx - L.hx) * LAP.at, L.hy + (L.ky - L.hy) * LAP.at, L.hz + (L.kz - L.hz) * LAP.at).addScaledVector(_pn, (LAP.off * kk + ((R ? this.upR : this.upL) || 0)) * sc)   /* (`upR`, `upL`: what lies under a hand, a loaf or a book) */
+     .addScaledVector(_pi, -0.012 * sc);
     _pole.set(LAP.pole[0] * sd, LAP.pole[1], LAP.pole[2]).applyQuaternion(_qr); _face.copy(_pole).negate(); ik2(_hip, _t, ARM * sc, FORE * sc, _pole, _face, _qa, _qb);
     /* the forearm goes half of the way over with the hand, as one does */
     _fd.copy(_l); aim(_qi, _fd, _pi); _qb.slerp(_qi, 0.6);
