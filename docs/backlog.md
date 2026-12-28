@@ -330,7 +330,7 @@ until he has answered its three questions.
 - **7.4 Fights at sea, made anew.** [systems] Closing, grappling and boarding put the fight on a deck, where the game's own
   fighting takes over. Whether ships carry guns is call C10. The design is put to Michael first. Old page: `naval-combat.md`.
 - **7.5 Goods between harbours.** [systems] A hold, three ports, things worth carrying. No simulated prices.
-- **7.6 Things worth sailing to.** [places] A handful of wrecks and rocks placed by hand, a whale seen. *The seven of `docs/regions/the-sea.md` are built, on links: the dark lighthouse 3814 (`sea-light`), the fog 3817 (`sea-fog`; what waits in it is #3412), the drowned town 3818, 3825, 3836 (`sea-town`), the ice and what is in it 3819, 3840 (`sea-ice-fight`), the rings 3837 (`sea-rings`), the ship on the rock 3838 (`sea-perch`), the island that breathes 3845 (`sea-island`).*
+- **7.6 Things worth sailing to.** [places] A handful of wrecks and rocks placed by hand, a whale seen. *The seven of `docs/regions/the-sea.md` are built, on links: the dark lighthouse 3814 (`sea-light`), the fog 3817 (`sea-fog`; what waits in it is #3412), the drowned town 3818, 3825, 3836 (`sea-town`), the ice and what is in it 3819, 3840 (`sea-ice-fight`), the rings 3837 (`sea-rings`), the ship on the rock 3838 (`sea-perch`), the island that breathes 3854 (`sea-island`).*
 
 ### Stage 8 on — The islands and the great gates
 The meeting with Varek at the Ashfeld; the Mark and Aurenne, two regions each and each its own country to look at; the six
