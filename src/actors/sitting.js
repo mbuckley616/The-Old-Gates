@@ -75,6 +75,12 @@ export function sitting(id, { x, z, yaw = 0, zone = 'vale', name, title = '', wh
 export const HANDS = {
   /* the face put against a neck as high as one's own head, both arms round it */
   nuzzle(P, t) { P.rw = P.lw = 1; P.rh.set(0.2, 1.42, -0.42); P.lh.set(-0.2, 1.3, -0.44); P.rd.set(-0.7, 0.4, -0.5); P.lean = 0.2; P.head = -0.22 + 0.02 * Math.sin(t * 1.1); P.bend = 0.12; },
+  /* a hand up at the back of his own head, the other loose: he has seen something he has no word for (Session 3964) */
+  marvel(P, t) { P.rw = 1; P.rh.set(0.2, 1.62 + 0.012 * Math.sin(t * 5), 0.06); P.rd.set(-0.5, 0.6, 0.5); P.lw = 0.8; P.lh.set(-0.34, 1.0, -0.16); P.lean = -0.04; P.head = -0.1 + 0.04 * Math.sin(t * 0.9); },
+  /* laughing, with both arms out to you, and his shoulders going */
+  joy(P, t) { const b = Math.abs(Math.sin(t * 6.5)) * Math.max(0, Math.sin(t * 0.9 + 0.6)), w = 0.03 * Math.sin(t * 1.4); P.rw = P.lw = 1; P.rh.set(0.44 + w, 1.24 + 0.03 * b, -0.42); P.lh.set(-0.44 + w, 1.2 + 0.03 * b, -0.4); P.rd.set(0.3, 0.5, -0.8); P.lean = -0.05 + 0.05 * b; P.head = 0.1 - 0.07 * b; },
+  /* both hands about his mouth, to call across */
+  hands(P, t) { P.rw = P.lw = 1; P.rh.set(0.09, 1.52, -0.17); P.lh.set(-0.09, 1.52, -0.17); P.rd.set(-0.3, 0.9, -0.1); P.lean = 0.06 + 0.02 * Math.sin(t * 2); P.head = 0.08; },
   /* something small held out on a flat palm */
   offer(P, t) { P.rw = 1; P.rh.set(0.12, 1.22 + 0.01 * Math.sin(t * 1.3), -0.52); P.rd.set(0, 0.1, -1); P.lw = 0.9; P.lh.set(-0.2, 1.36, -0.36); P.lean = 0.12; P.head = -0.15; },
   /* a pot that hangs low over a fire on the ground */
