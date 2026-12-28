@@ -136,14 +136,14 @@ export const Sail = {
     this.away = p.deck === d ? 0 : this.away + dt + (p.wet > 0.4 ? 1 : 0); const waits = this.away > 0.9 && !p.dead; if (waits) want = 0;
     this.rud += clamp(want - this.rud, -dt / (want ? HELMS.wheel : HELMS.back), dt / (want ? HELMS.wheel : HELMS.back));
     const was = this.wheel; this.wheel = this.rud * 2.6; if (this.helm && Math.floor(this.wheel / 0.52) !== Math.floor(was / 0.52)) say('ship_wheel', p.pos, 0.5);
-    const top = waits ? 0 : this.pace() * [0, PACE.half, 1][this.set]; this.v = damp(this.v, top, waits ? PACE.wait : top > this.v ? PACE.gain : PACE.lose, dt); if (!top && this.v < 0.05) this.v = 0;
+    const top = waits ? 0 : this.pace() * [0, PACE.half, 1][this.set] * (1 - 0.5 * (G.fogK || 0)) /* there is little wind in the fog that stays */; this.v = damp(this.v, top, waits ? PACE.wait : top > this.v ? PACE.gain : PACE.lose, dt); if (!top && this.v < 0.05) this.v = 0;
     const k = this.v / 14, turn = k < 0.5 ? lerp(HELMS.still, HELMS.half, k * 2) : lerp(HELMS.half, HELMS.full, Math.min(1, k * 2 - 1)); this.spin = damp(this.spin, -this.rud * turn, HELMS.answer, dt);
     this.go(dt); if (this.cross) G.crossing.swell(dt); this.sway(dt); this.place(false); d.step(dt); this.stand(dt); this.climbed(); this.reach(dt); this.draw(dt); this.sounds(dt); this.guests(); if (this.cross) G.crossing.update(dt);
   },
   /* the body at the wheel, and the view from it */
   stand(dt) {
     const p = G.player; this.viewK = clamp(this.viewK + (this.helm ? dt : -dt * 1.4) / VIEW.secs, 0, 1);
-    if (p.riding && p.riding.ship) { const e = smooth(0, 1, this.viewK); p.riding.far = VIEW.far * e - 1.1 * 1; p.riding.lift = VIEW.lift * e; if (!this.helm && this.viewK <= 0) p.riding = null; }
+    if (p.riding && p.riding.ship) { const e = smooth(0, 1, this.viewK); const m = 1 - 0.74 * (G.fogK || 0); /* (in the fog that stays the view comes in to the wheel, or she is out of her own sight: world/fogbank.js; Session 3817) */ p.riding.far = VIEW.far * m * e - 1.1 * 1; p.riding.lift = VIEW.lift * m * e; if (!this.helm && this.viewK <= 0) p.riding = null; }
     if (!this.helm) return; this.at = Math.min(1, this.at + dt * 3); this.ship.deck.world(HELM[0], HELM[1], HELM[2], _a); p.pos.lerp(_a, this.at >= 1 ? 1 : 1 - Math.exp(-12 * dt)); p.yaw += angDelta(p.yaw, this.yaw) * (1 - Math.exp(-12 * dt)); p.vel.set(0, 0, 0); p.grounded = true; p.airT = 0;
   },
   take() {
@@ -158,7 +158,7 @@ export const Sail = {
     if (p.mode !== 'move' || p.down || p.act) return null; const l = this.ship.deck.local(p.pos, _a);
     if (p.grounded && p.deck === this.ship.deck && Math.abs(l.y - SHIP.quarter) < 0.7 && Math.hypot(l.x, l.z - HELM[2]) < 1.35) return { type: 'ship', label: 'Take the wheel', go: () => this.take() };
     if (p.wet > 0.8 && Math.abs(l.z - SHIP.ladder) < 3.6 && Math.abs(Math.abs(l.x) - half(SHIP.ladder / L)) < 2.4) return { type: 'ship', label: 'Climb aboard', go: () => this.climb(Math.sign(l.x) || 1) };
-    return null;
+    return G.fog ? G.fog.prompt() : null;   /* a net to climb or a lantern to light, among the ships in the fog (world/fogbank.js; Session 3817) */
   },
   /* swimming at her side by the rungs is asking for them: a third of a second of it and he is on them, with nothing to press */
   reach(dt) {

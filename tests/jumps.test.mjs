@@ -90,6 +90,18 @@ try {
   t.check('the open sea in a stiff wind lifts and leans the ship (never past 9 degrees) and carries whoever is on her deck or in the water, sliding, hurting and turning nobody; the vale’s water is flat', swell.slid < 0.02 && swell.off === 0 && swell.rise > 1.5 && swell.lean < 0.157 && swell.view < 1e-6 && swell.jump < 0.2 && swell.wet < 0.1 && swell.bob > 0.8 && swell.hurt === 0 && swell.flat, JSON.stringify(swell));
 
   /* the dark lighthouse (Session 3814): climbed from its quay to its lamp by somebody with no power, on foot and by jumps, unhurt; lit by hand, for good; and leapt from into the sea */
+  /* every storey of the lighthouse, by the triangles it is drawn with, four spots to the metre: where a floor is drawn a body is held (Session 3824: a quarter
+     of two of its floors held nobody, and a climber who walked one line up it never found out) */
+  const storeys = await page.evaluate(async () => {
+    G.jump('sea-light-foot'); G.run(5, 1 / 30); const { Zones } = await import('/src/world/collide.js'), Z = Zones.sea, m = G.Seas.things.find((q) => q.id === 'light').m.geometry, P = m.attributes.position, I = m.index, S = 0.25, o = {};
+    for (const y of [9.03, 16, 19.7, 26, 31, 36.5]) { const seen = new Set(), bare = []; let n = 0;
+      for (let i = 0, N = I ? I.count : P.count; i < N; i += 3) { const [a, b, c] = [0, 1, 2].map((k) => { const q = I ? I.getX(i + k) : i + k; return [P.getX(q), P.getY(q), P.getZ(q)]; }); if (Math.abs(a[1] - y) > 0.05 || Math.abs(b[1] - y) > 0.05 || Math.abs(c[1] - y) > 0.05 || Math.hypot(a[0], a[2]) > 11) continue;
+        const ux = b[0] - a[0], uz = b[2] - a[2], vx = c[0] - a[0], vz = c[2] - a[2], det = ux * vz - uz * vx; if (det > -1e-4) continue;
+        for (let u = Math.ceil(Math.min(a[0], b[0], c[0]) / S); u * S <= Math.max(a[0], b[0], c[0]); u++) for (let w = Math.ceil(Math.min(a[2], b[2], c[2]) / S); w * S <= Math.max(a[2], b[2], c[2]); w++) { const x = u * S, z = w * S, s = ((x - a[0]) * vz - (z - a[2]) * vx) / det, t = (ux * (z - a[2]) - uz * (x - a[0])) / det; if (s < 0 || t < 0 || s + t > 1 || seen.has(u + ',' + w)) continue; seen.add(u + ',' + w); const q = { x, z }; Z.resolve(q, 0.12, y + 0.03, 1.7); if (Math.hypot(q.x - x, q.z - z) > 0.01) continue; n++; if (Z.groundAt(x, z, y + 0.1) < y - 0.2) bare.push([x, z]); } }
+      o[y] = [n, bare.length, bare.slice(0, 3)]; }
+    for (const f of ['ship', 'sea']) G.S.w.flags[f] = undefined; G.run(2, 1 / 30); return o;
+  });
+  t.check('the lighthouse holds a body wherever a floor of it is drawn, on all six storeys', Object.values(storeys).every(([n, bare]) => n > 40 && !bare), JSON.stringify(storeys));
   const light = await page.evaluate(async () => {
     const { WAY, outer } = await import('/src/world/lighthouse.js'), D = Math.PI / 180; G.jump('sea-light-foot'); G.run(5, 1 / 30); const p = G.player, o = { stuck: [], hurt: 0 }; p.pos.set(24.7, 2.05, 24.7); p.vel.set(0, 0, 0); G.run(5, 1 / 60);
     for (const [a, r, y, leap] of WAY) { const R = r || outer(y) + 0.75, x = Math.cos(a * D) * R, z = Math.sin(a * D) * R, sx = p.pos.x, sz = p.pos.z; let ok = false, up = false; G.hold('forward', true);
@@ -101,6 +113,30 @@ try {
     G.sail.x += 500; G.crossing.home(); o.ship = Math.hypot(G.sail.x, G.sail.z); for (const f of ['ship', 'sea', 'lit:light']) G.S.w.flags[f] = undefined; G.run(2, 1 / 30); return o;
   });
   t.check('the lighthouse at sea is climbed from its quay to its lamp on foot and by jumps, unhurt; the lamp is lit once by hand and for good; the leap from the top is into deep water; and the ship is brought to whoever wakes there', !light.stuck.length && light.high > 36 && light.hurt <= 0 && light.leap && light.dark && light.ask === 'Light the lamp' && light.lit && light.once && light.ship < 60, JSON.stringify(light));
+  /* the blue ice (Session 3819): from the ship's deck to the far wall of its hall and up to its chest, by somebody with no power; and it moves, with the ship and whoever is in it */
+  const blue = await page.evaluate(async () => {
+    const m = await import('/src/world/seaice.js'); G.jump('sea-ice-hall'); G.run(5, 1 / 30); const p = G.player, s = G.sail, o = { stuck: [] }; p.pos.copy(s.ship.deck.world(0, 2.3, 1, p.pos.clone())); p.vel.set(0, 0, 0); G.run(30, 1 / 60); o.aboard = p.deck === s.ship.deck;
+    for (const [lx, lz, leap] of [[2, 68, 2.7], [-8, 62], [-8, 56], [-10, 44], [-13, 36], [-6, 28], [3, 22], [6, 13], [4, 5], [-3, -34], [-3, -41], [0, -26], [20, -12], [28, -12.5], [34.9, -13.4]]) { const [x, z] = m.out(lx, lz), sx = p.pos.x, sz = p.pos.z; let ok = false, up = false; G.hold('forward', true);
+      for (let i = 0; i < 600 && !ok; i++) { const dx = x - p.pos.x, dz = z - p.pos.z; if (Math.hypot(dx, dz) < 0.5 && p.grounded) { ok = true; break; } G.cam.yaw = Math.atan2(-dx, -dz); if (leap && !up && p.grounded && Math.hypot(p.pos.x - sx, p.pos.z - sz) > leap) { G.tap('jump'); up = true; } G.step(1 / 60); }
+      G.hold('forward', false); if (!ok) { o.stuck.push([lx, lz, ...m.into(p.pos.x, p.pos.z), p.pos.y].map((v) => +v.toFixed(1))); break; } }
+    G.run(80, 1 / 60); o.ask = G.prompt && G.prompt.label; o.hurt = p.hpMax - p.hp; o.under = G.under;
+    const at = G.Seas.region.origin.slice(), was = [p.pos.x, p.pos.z, s.x, s.z]; G.run(300, 1 / 30); const now = G.Seas.region.origin; o.went = Math.hypot(now[0] - at[0], now[1] - at[1]); o.still = Math.max(...[p.pos.x, p.pos.z, s.x, s.z].map((v, i) => Math.abs(v - was[i]))); for (const f of ['ship', 'sea']) G.S.w.flags[f] = undefined; G.run(2, 1 / 30); return o;
+  });
+  t.check('the blue ice is walked into from a ship, to the far wall of its hall and up to its chest, with no power and unhurt; and it goes on its way with the ship beside it', blue.aboard && !blue.stuck.length && blue.ask === 'Open the chest' && blue.hurt <= 0 && blue.under === 'sea-ice' && blue.went > 1 && blue.went < 10 && blue.still < 0.5, JSON.stringify(blue));
+
+  /* the fog that stays (Session 3817): its eleven ships walked by somebody with no power, in to the chest and back to their own by the other way, unhurt and dry; the plank behind them gone; and out of the water by a net on each ship that has one */
+  const fog = await page.evaluate(() => {
+    G.jump('sea-fog-first'); G.run(90, 1 / 30); const p = G.player, o = { stuck: [], wet: 0, hurt: 0, nets: [] };
+    const to = (x, z, leap, r = 0.45, secs = 9) => { let up = false; G.hold('forward', true); for (let i = 0; i < secs * 30; i++) { const dx = x - p.pos.x, dz = z - p.pos.z, d = Math.hypot(dx, dz); if (d < r && p.mode === 'move' && p.grounded) break; G.cam.yaw = Math.atan2(-dx, -dz); if (leap && !up && p.grounded && d < leap) { G.tap('jump'); up = true; } G.run(1, 1 / 30); o.wet = Math.max(o.wet, p.wet); } G.hold('forward', false); G.run(6, 1 / 30); return Math.hypot(x - p.pos.x, z - p.pos.z) < r + 0.6; };
+    const go = (l) => { for (const [n, x, z, leap] of l) if (!to(x, z, leap)) { o.stuck.push(n + ':' + p.pos.toArray().map((v) => v.toFixed(1))); return; } };
+    go([['1', 20.6, 17], ['2', 16.4, 16.9], ['net', 13.8, 19], ['3', 10, 19], ['mast0', 10.6, 17.3], ['mast', 8.6, 17.1], ['5', -8.4, 17.1], ['plank', -9.8, 13.2], ['6', -18.6, 13.2], ['6b', -19.4, 11], ['6c', -19.6, 5], ['bridge', -21.4, -1.6], ['7', -16.9, -15.2], ['7a', -15.5, -18.8], ['7b', -13, -19.6], ['7c', -15.6, -25.2], ['7d', -16.7, -25.6], ['7e', -16.7, -29.4], ['7f', -13.6, -30.6], ['yard', -13.2, -29.9, 3], ['yard2', -6, -29.9], ['8', -4.6, -31.6], ['gap', -2.8, -34.6], ['9', 4.4, -34.6], ['9b', 5, -30], ['sling', 7.6, -25], ['10', 17.6, -25], ['10b', 18, -14], ['port', 16.9, -4.5], ['11', 12.6, -4.5], ['11b', 7, -6.4], ['11c', 2, -6.4], ['11d', -1.4, -5.4]]);
+    G.run(30, 1 / 30); o.ask = G.prompt && G.prompt.label; o.gone = !!G.S.w.flags['fog:plank'] && !G.fog.plank.d.on;
+    if (!o.stuck.length) go([['11e', 2, -6.4], ['11f', 6.6, -5.6], ['boom0', 8.2, -5.6], ['boom', 8.2, -2.6, 2.4], ['boom2', 8.2, 11.6], ['3b', 8.2, 13.6], ['3c', 8.6, 14.6], ['3d', 9.9, 18], ['2b', 15, 19, 4.4], ['2c', 16.4, 16.9], ['1b', 21.2, 16.9], ['1c', 25.6, 17.6], ['own', 31.5, 17.6, 5.7]]);
+    o.home = p.deck === G.sail.ship.deck; o.dry = o.wet < 0.3; o.hurt = p.hpMax - p.hp;
+    for (const s of G.fog.ships) { const u = s.row.ups[0]; if (!u) continue; const w = s.d.world(u.x + u.e * 1.3, -1, u.z).clone(), q = s.d.world(u.in, 0, u.z).clone(); p.pos.set(w.x, -1.1, w.z); p.vel.set(0, 0, 0); p.grounded = false; G.run(10, 1 / 30); to(q.x, q.z, 0, 0.9, 7); G.run(30, 1 / 30); const on = G.fog.on(p.pos); if (!on || on.row !== s.row) o.nets.push(s.row.id); }
+    for (const f of ['ship', 'sea', 'fog:plank']) G.S.w.flags[f] = undefined; G.run(2, 1 / 30); o.after = !!G.music; return o;
+  });
+  t.check('the eleven ships in the fog are walked in to the chest and back by another way, on foot, dry and unhurt; the plank behind goes; and a net brings a swimmer up onto each', !fog.stuck.length && fog.dry && fog.hurt <= 0 && fog.ask === 'Open the chest' && fog.gone && fog.home && !fog.nets.length && !fog.after, JSON.stringify(fog));
 
   /* the Coast, built above: three rules of his walk through it (27 Dec 2026; Session 3795). No tree a piece has planted stands on a road's paving or its bare
      earth; paving overhead is a ceiling only where it is laid (it stopped every great jump from a quay); and birds that sit go up from whoever comes, cry, and
@@ -948,6 +984,21 @@ try {
   });
   t.check('each of the Warden’s chains lands every swing on one who stays, for more than a third of a health bar and never all of a full one; its last swing got past leaves him open; the first act’s captain has none of them',
     ['mill', 'log', 'march'].every((k) => runs[k][0] && !runs[k][1] && runs[k][2] >= 34 && runs[k][2] < 95 && runs[k + ' past'][1]) && runs.captain === null, JSON.stringify(runs));
+
+  // the Clearing Light's flare (Session 3821): one it burned is burned again, harder each time, three times at the most; got out of, it is spent; and in the first act, whose road goes through a room of one, it burns once as it did
+  const fed = await page.evaluate(async () => {
+    const { MOVES } = await import('./src/actors/sentinel.js'), was = G.noDraw, out = {}; G.noDraw = true;
+    for (const how of ['stays', 'leaves', 'act']) {
+      G.jump('sentinel'); G.noDraw = true; G.run(30, 1 / 30); const p = G.player, f = G.foes.find((o) => o.type === 'sentinel'), s = f.sn; p.hp = p.hpMax = 900; if (how === 'act') (G.S.w.flags = G.S.w.flags || {}).act = true;
+      f.aggro(); f.act = null; G.go(f.pos.x, f.pos.z + 2, 0); G.run(2, 1 / 60); f.act = null; s.blinkT = s.beamT = s.brandT = 1e9; s.novaT = -9; f.cool = 0; f.aiT = 1; s.pressed = 0;
+      let n = 0, hp = p.hp, last = null; const lost = [], names = [];
+      while (n++ < 420 && names.length < 6) { p.pos.x = f.pos.x; p.pos.z = f.pos.z + (how === 'leaves' && names.length ? 7 : 2); G.step(1 / 60); if (f.act !== last) { last = f.act; if (last) names.push(last.def.name); else if (names.length) break; } if (p.hp < hp - 1) { lost.push(Math.round(hp - p.hp)); } hp = p.hp; }
+      out[how] = [names.join(), lost]; delete G.S.w.flags.act;
+    }
+    out.at = MOVES.echo.at; G.jump('crypt'); G.noDraw = true; G.run(30, 1 / 30); G.noDraw = was; return out;
+  });
+  t.check('the Clearing Light’s flare burns again, and harder, whoever it burned and who stayed, three times and no more; one who got out is not followed by it; and in the first act it burns once',
+    fed.stays[0] === 'sn_nova,sn_echo,sn_echo' && fed.stays[1].length === 3 && fed.stays[1][2] > fed.stays[1][0] * 1.5 && fed.leaves[1].length === 0 && fed.leaves[0] === 'sn_nova' && fed.act[0] === 'sn_nova' && fed.at >= 0.8, JSON.stringify(fed));
 
   // a fall costs an enemy what it costs you, and none of them walks over an edge of itself (his A on #3163; Session 3693)
   const fell = await page.evaluate(async () => {
