@@ -4,9 +4,9 @@
    on, and the door is the small one at the foot of the stair up to its terrace. The room's own metres: the wing's middle at the origin, x east, z south,
    the floor at 0; the tall windows are where the wing has them.
 
-     the middle     the tower is hollow. It comes down through the roof onto a ring of eight pillars, and one looks up it from the floor. The register
-                    stands under it
-     the west wall  forty pegs on one rail, a name over each. The seven names the register has can be read; the rest have been dusted until they cannot
+     the middle     the tower is hollow. It comes down through the roof onto a ring of eight pillars, and one looks up it from the floor. The great book
+                    (Inquiries into the Old Stones) stands under it
+     the west wall  forty pegs on one rail, a name over each. Six names out of the book can be read, and one board has been scraped; the rest have been dusted until they cannot
      the rest       one long table with one place used; a press of folded blankets; a fire, and somebody's sheet airing before it; a chair by the door,
                     where he sleeps
 
@@ -25,7 +25,7 @@ import { sitting } from '../actors/sitting.js';
 import { Mesher, SURF } from './kit.js';
 import { whenBuilt } from './roomwork.js';
 import { Joiner, W } from './ironhaven-rooms-joinery.js';
-import { LAST, OPENINGS, face, opening, said, told as rows } from '../story/register.js';
+import { OPENINGS, TITLE, TORN_AT, face, opening, said, told as rows } from '../story/register.js';
 
 const ID = 'iron-pegs', Q = 'everyones_out', PI = Math.PI, TAU = PI * 2;
 export const PEG = { x: 8.25, z: 11, h: 8.5, cx: 0.25, cz: -0.5, ring: 4.55, bore: 4.3, top: 35 };
@@ -47,6 +47,7 @@ export const Bartle = sitter('bartle', { words: BARTLE, when: {
   'You told Orla': () => home() && !sat('bartle:one'),
   'Any other time': () => inside() && stage(Q) !== 10 && stage(Q) !== 20 && !(soup() && !sat('bartle:spare')) && !(home() && !sat('bartle:one')),
   'you have not taken his things to Orla, and she is still out there': () => stage(Q) === 0 && !home() && seaway(),
+  'you have seen where a page is torn out': () => !!sat('bartle:torn'),
   'a stone has woken for you': () => !!(S.c.swift || (S.c.moves && Object.keys(S.c.moves).length)),
 }, does: {
   in: () => sit('bartle:in'),
@@ -56,14 +57,14 @@ export const Bartle = sitter('bartle', { words: BARTLE, when: {
   take: () => { if (!sat('bartle:spare')) { sit('bartle:spare'); give('wool_blanket'); } },
   one: () => { sit('bartle:in'); sit('bartle:one'); if (stage(Q) === 20) setStage(Q, 100); },
 } });
-LINE_MOOD.bartle = { '*': 'calm', first: 'wary', wait: 'wary', out: 'calm', in: 'heed', scraped: 'sad', need: 'sad', carry: 'pleased', carrying: 'sad', back: 'heed', floor: 'pleased', no: 'sad', warm: 'afraid', more: 'sad', take: 'sad', one: 'pleased', where: 'pleased', after: 'calm' };
+LINE_MOOD.bartle = { '*': 'calm', first: 'wary', wait: 'wary', out: 'calm', in: 'heed', torn: 'heed', need: 'sad', carry: 'pleased', carrying: 'sad', back: 'heed', floor: 'pleased', no: 'sad', warm: 'afraid', more: 'sad', take: 'sad', one: 'pleased', where: 'pleased', after: 'calm' };
 /* two of his answers are doors: let in from the street, one goes in; and the register is read before he asks how it was */
 for (const n in Bartle.nodes) for (const o of Bartle.nodes[n][1]) {
   if (o[1] === 'in') o[1] = () => { if (G.zone !== 'ironhaven') return 'in'; go('in'); return null; };
   if (o[1] === 'read') o[1] = () => { T.read = true; after(0.05, register); return null; };
 }
-/* the book is seen, and nothing says what is in it (story/register.js; Session 3922). `text` is only for a browser whose later files have not come: its heading, the lines, and a gap */
-const REGISTER = { name: 'The Register', text: rows(), pages: { count: () => OPENINGS, draw: opening, said, at: LAST } };
+/* the book is seen, and nothing says what is in it (story/register.js; Sessions 3922 and 3951). It is read from its title on, though it lies open on the stand at the last page written. `text` is only for a browser whose later files have not come */
+const REGISTER = { name: TITLE.join(' '), text: rows(), pages: { count: () => OPENINGS, draw: opening, said, at: 0, seen: (i) => { if (i === TORN_AT) sit('bartle:torn'); } } };
 function register() { T.book = true; G.Panels.open('book', REGISTER); }
 G.on('panel', (name) => { if (name === null && T.book) { T.book = false; if (T.read) { T.read = false; if (G.zone === ID) after(0.05, () => { startTalk('bartle', T.folk); Talk.go('read'); }); } } });
 /* in at the door; and, let in by him, his talk goes on inside */
@@ -113,7 +114,7 @@ function* build(g, zone) {
   K.lit([{ x: CX, y: 6, z: CZ, r: 6.4 }, { x: HEARTH, y: 1.1, z: 8.6, r: 3.8 }, { x: 5.4, y: 3.2, z: 0, r: 4.2 }, { x: -6.6, y: 3, z: -6, r: 4 }, { x: -6.6, y: 3, z: 2, r: 4 }, { x: -6.2, y: 3, z: 9, r: 3 }, { x: 4, y: 2.6, z: -9, r: 3.6 }], 0.42);
   shell(K); yield; tower(K); pegs(K, g); stand(K); yield; table(K); press(K); hearth(K); byDoor(K);
   const out = K.done(g, ID); yield; names(g); whenBuilt(pages(g)); T.coat = coat(g); T.owed = owed(g); people();
-  out.spots = [{ id: 'iron-pegs:register', x: CX, z: CZ + 0.85, y: 0, r: 1.15, label: 'Read the register', act: () => { say('ui_page'); register(); } }];
+  out.spots = [{ id: 'iron-pegs:register', x: CX, z: CZ + 0.85, y: 0, r: 1.15, label: 'Read the great book', act: () => { say('ui_page'); register(); } }];
   return out;
 }
 
@@ -159,7 +160,7 @@ function pegs(K) {
     /* a long bench under them, for boots to come off on */
     for (const u of [-6.6, -2.2, 2.2, 6.6]) K.bench(u, 0.24, 1.95, 0.17); });
 }
-/* the names, one to a peg, painted on boards by whoever was keeper then: seven that can be read, less the one that was scraped out */
+/* the names, one to a peg, painted on boards by whoever was keeper then: seven that can be read, less the one somebody has scraped */
 function names(g) {
   const cv = document.createElement('canvas'), w = 128, h = 40; cv.width = w * 8; cv.height = h * 5; const c = cv.getContext('2d'); c.textAlign = 'center'; c.textBaseline = 'middle'; let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 40; i++) { const x = (i % 8) * w, y = ((i / 8) | 0) * h, t = 176 + r() * 24; c.fillStyle = `rgb(${t | 0},${(t * 0.93) | 0},${(t * 0.79) | 0})`; c.fillRect(x, y, w, h); c.strokeStyle = 'rgba(70,52,34,0.8)'; c.lineWidth = 3; c.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3);
@@ -180,7 +181,7 @@ function coat(g) {
   const m = M.mesh('pegs:coat'); m.visible = false; g.add(m); return m;
 }
 
-/* what the great book lies open at: the two pages themselves, small (story/register.js), so that to open it is only to come nearer. Painted once the room is built */
+/* what the great book lies open at: the two pages themselves, small (story/register.js), at the last that anybody wrote. Painted once the room is built */
 function* pages(g) {
   const s = 0.34, P = (u, v) => [CX + u, 1.06 + v * s + 0.076 + 0.012 * Math.sin(Math.PI * Math.min(1, Math.abs(u) / 0.388)), CZ - v * 0.94], n = 12, X = [], U = [], I = [];
   for (let i = 0; i <= n; i++) for (const v of [0, 1]) { const u = -0.388 + 0.776 * i / n; X.push(...P(u, v ? 0.251 : -0.251)); U.push(i / n, v); if (i < n && !v) { const b = i * 2; I.push(b, b + 2, b + 3, b, b + 3, b + 1); } }
@@ -237,7 +238,7 @@ export const PEGS = {
   tick() { if (T.coat) T.coat.visible = home(); if (T.owed) T.owed.visible = !stage(Q) && !home(); },
   jumps: () => ({
     'ironhaven-bartle': { name: 'Bartle at the mages’ tower', what: 'The small door at the foot of the tower with the iron globe, in the quiet corner of Ironhaven. Knock. Bartle opens it a foot: talk him into letting you in. His hall has forty pegs, a book you may read, and something for you to carry.', hour: 10.2, zone: 'ironhaven', say: 'Knock at the door.', at: [DOOR.x + 0.2, DOOR.z + 5.4, 0], setup() {} },
-    'ironhaven-register': { name: 'The Register', what: 'Before the great book in Bartle’s hall, open on its stand. Read it, and turn back a few pages. Enter shows it in plain letters.', hour: 10.2, zone: ID, say: 'Read the register.', at: [CX + 0.85, CZ + 1.3, 0], setup() { sit('bartle:in'); } },
+    'ironhaven-register': { name: 'Inquiries into the Old Stones', what: 'Before the great book in Bartle’s hall, open on its stand. Read it, a page a person, and then ask Bartle about the page that is gone. Enter shows it in plain letters.', hour: 10.2, zone: ID, say: 'Read the great book.', at: [CX + 0.85, CZ + 1.3, 0], setup() { sit('bartle:in'); } },
     'ironhaven-bartle-back': { name: 'Bartle, when you have been to Orla', what: 'Inside the hall, with his blankets and oil delivered. He asks what she said about coming in: tell him, or do not.', hour: 9.8, zone: ID, say: 'Speak to Bartle.', at: [1.2, 3.3, -0.785], setup() { sit('bartle:in'); told('camp'); setStage(Q, 10); setStage(Q, 20); } },
     'ironhaven-bartle-coat': { name: 'Bartle, when Orla has gone home', what: 'Inside the hall after you told Orla about her stone. One of the forty pegs has a coat on it.', hour: 15.4, zone: ID, say: 'Speak to Bartle.', at: [-3.6, 3.6, 0.9], setup() { sit('bartle:in'); setFlag('orla', 'told'); } },
   }),
