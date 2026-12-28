@@ -95,7 +95,7 @@ function breach(M, a, b, ya, yb) {
 /* the ways up to the walk, against the wall's inner face: [run, how far along it the head is, which way it climbs, 1 with the run] */
 const STAIRS = [[2, 14, -1], [3, 40, 1], [5, 18.3, 1, 15], [0, 60, 1], [7, 41, -1]];
 
-export function buildWalls(g, zone) {
+export function* buildWalls(g, zone) {
   Y = null; doors.forEach((d) => { d.length = 0; }); const y = walkY(), M = new Stone(3723, zone), D = new Stone(37231, zone), T = new Stone(37232, zone), made = [];
   RUNS.forEach((r, i) => {
     let P = r.pts.slice(); const [s, e] = r.t, cut = (c, a, b, k) => reach(c, a, b, k);
@@ -105,13 +105,13 @@ export function buildWalls(g, zone) {
     if (n === 3) { const l0 = dirOf(P[0], P[1])[2], l1 = dirOf(P[1], P[2])[2], ym = lerp(ys, ye, l0 / (l0 + l1)); run(M, P[0], P[1], ys, ym); run(M, P[1], P[2], ym, ye); M.ink(C.wall, B, 0.05).round(P[1][0], lowest(P[1], P[1]) - 1.2, ym - 0.02, P[1][1], THICK + 0.02, 12, { floor: false }); M.zone && M.zone.prism(Array.from({ length: 12 }, (_, k) => [P[1][0] + Math.cos(k / 12 * TAU) * THICK, P[1][1] + Math.sin(k / 12 * TAU) * THICK]), 0, 0, ym); made.push(null); }
     else if (i === 6) { made.push(breach(M, P[0], P[1], ys, ye)); } else made.push({ a: P[0], b: P[1], ya: ys, yb: ye, ...run(M, P[0], P[1], ys, ye) });
   });
-  TOWERS.forEach((_, i) => tower(M, i)); gate(M, D, y.gate);
+  for (let i = 0; i < TOWERS.length; i++) { yield; tower(M, i); } yield; gate(M, D, y.gate); yield;
   for (const [i, s, way, run_ = 18.5] of STAIRS) {
     const r = made[i], [x, z] = [r.a[0] + r.u[0] * s, r.a[1] + r.u[1] * s], top = lerp(r.ya, r.yb, s / r.l), inn = THICK + 1.15, L = [2.2, 0.9], cx = x - r.o[0] * inn, cz = z - r.o[1] * inn, yaw = r.yaw + (way > 0 ? 0 : Math.PI), ux = Math.cos(yaw), uz = -Math.sin(yaw), fx = cx - ux * (run_ + L[1]), fz = cz - uz * (run_ + L[1]), gy = heightAt(fx, fz), lo = Math.min(gy, heightAt(cx, cz)) - 1.4;
     M.ink(C.pale, B, 0.05).block(cx, lo, top - 0.01, cz, L[1] + 0.02, 1.15, yaw); T.ink(C.pale, S, 0.08); M.stair(T, fx, fz, yaw, run_, 1.15, gy, top, { from: lo });
     r.foot = [fx, fz]; STAIR_FEET.push([fx, fz, cx, cz, top]);
   }
-  { const m = M.done('coast:portclare:walls'), d = D.done('coast:portclare:gate', true), t = T.done('coast:portclare:stair'); g.add(m, d, t); }
+  yield; { const m = M.done('coast:portclare:walls'), d = D.done('coast:portclare:gate', true), t = T.done('coast:portclare:stair'); g.add(m, d, t); }
   return { breach: made[6], y };
 }
 export const STAIR_FEET = [];   /* [foot x, z, head x, z, its height], for whoever checks that they are climbed */

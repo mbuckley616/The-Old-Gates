@@ -14,7 +14,7 @@ import { Y, PLANES, STALLS, TROUGH, BENCHES, STAND, LINE, BRAZIER, CORDS } from 
 const C = { stone: 0xd9c8a2, dark: 0xb39f7a, earth: 0x8a7350, wood: 0x6b4a2e, old: 0x8a7a62, pale: 0xa08a68, water: 0x4c7480, iron: 0x33312f, wicker: 0xb08c52, straw: 0xc4a864, clay: 0xb0643a, clay2: 0x96512f };
 const hash = (n) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
 
-export function southCourt(g, zone) {
+export function* southCourt(g, zone) {
   const m = new Mesher(3763), f = new Mesher(37631), lit = [], b = Y, P = Math.PI;
   const box = (x, y, z, hx, hy, hz, yaw = 0, floor = false) => { m.at(x, y, z, yaw).box(0, 0, 0, hx, hy, hz); zone.box(x, z, hx, hz, yaw, y - hy, y + hy); if (floor) zone.floor(x, z, hx, hz, yaw, y + hy); };
   const lamp = (x, z) => { m.ink(C.iron, S.plain, 0.02).at(x, b, z).drum(0, 0, 0, 0.16, 0.07, 3.1, 6).drum(0, 3.1, 0, 0.12, 0.24, 0.12, 6).drum(0, 3.72, 0, 0.32, 0.04, 0.28, 6); zone.circle(x, z, 0.16, b, b + 3.1); m.ink(0x98938a, S.window, 0).drum(0, 3.2, 0, 0.16, 0.22, 0.45, 6, false); lit.push([x, b + 3.45, z, 1, 0.72, 0.4, 10]); };
@@ -29,7 +29,7 @@ export function southCourt(g, zone) {
     /* what has come down off it */
     f.ink(0xa58a48, S.plain, 0.25); for (let i = 0; i < 26; i++) { const a = hash(x + i) * 6.283, r = 1.9 + hash(z + i * 3) * 3.6, w = 0.05 + 0.05 * hash(i); f.at(x + Math.cos(a) * r, b + 0.012, z + Math.sin(a) * r, a * 3).quad([-w, 0, w * 0.6], [w, 0, w], [w * 0.7, 0.012, -w], [-w * 0.8, 0, -w * 0.7]); }
   }
-  /* stone benches: a slab on two blocks */
+  yield; /* stone benches: a slab on two blocks */
   for (const [x, z, yaw] of BENCHES) { const c = Math.cos(yaw), s = Math.sin(yaw); m.ink(C.dark, S.slab, 0.04); for (const u of [-0.72, 0.72]) m.at(x + u * c, b + 0.18, z - u * s, yaw).box(0, 0, 0, 0.13, 0.2, 0.19); m.ink(C.stone, S.slab, 0.04).at(x, b + 0.43, z, yaw).box(0, 0, 0, 1.05, 0.06, 0.24); zone.box(x, z, 1.05, 0.24, yaw, b, b + 0.49); zone.floor(x, z, 1.05, 0.24, yaw, b + 0.49); }
   /* the strip for bowls: old boards on edge, six bowls and the jack */
   { const x = 443.6, z = 52.9, yaw = -0.63, c = Math.cos(yaw), s = Math.sin(yaw), at = (u, v) => [x + u * c + v * s, z - u * s + v * c]; m.ink(C.old, S.wood, 0.12); for (const v of [-1.35, 1.35]) for (const u of [-3, 0, 3]) { const q = at(u, v); m.at(q[0], b + 0.05, q[1], yaw + 0.004 * u).box(0, 0, 0, 1.47, 0.09, 0.025); } for (const u of [-4.5, 4.5]) { const q = at(u, 0); m.at(q[0], b + 0.05, q[1], yaw).box(0, 0, 0, 0.025, 0.09, 1.35); }
@@ -41,7 +41,7 @@ export function southCourt(g, zone) {
     m.ink(C.water, S.plain, 0.02).at(x, b + 0.52, z).box(0, 0, 0, 2.5, 0.02, 0.4); m.ink(0xbfd8da, S.plain, 0.02).at(x - 2.2, b + 0.84, z).box(0, 0, 0, 0.025, 0.32, 0.02); m.ink(0x7d7a62, S.plain, 0.05).at(x, b + 0.01, z + 0.9).box(0, 0, 0, 2.3, 0.004, 0.24); 
     /* a pail left by it, and moss where it drips */
     m.ink(C.old, S.wood, 0.08).at(x + 3.3, b, z + 0.5).drum(0, 0, 0, 0.15, 0.19, 0.32, 9, false); m.ink(C.iron).drum(0, 0.22, 0, 0.187, 0.19, 0.03, 9, false); m.ink(0x54707a, S.plain).drum(0, 0.24, 0, 0.17, 0.17, 0.01, 9); }
-  /* a carter's cart, its horse taken out of it and its shafts down */
+  yield; /* a carter's cart, its horse taken out of it and its shafts down */
   { const x = 410.4, z = 43.2, yaw = 0.5, c = Math.cos(yaw), s = Math.sin(yaw), w = (u, y, v) => m.at(x + u * c + v * s, b + y, z - u * s + v * c, yaw); m.ink(C.pale, S.wood, 0.1); w(0, 0.86, 0).box(0, 0, 0, 0.7, 0.05, 1.2); for (const u of [-0.7, 0.7]) for (const y of [1.02, 1.24]) w(u, y, 0).box(0, 0, 0, 0.03, 0.08, 1.2); for (const u of [-0.7, 0.7]) for (const v of [-1.15, 0, 1.15]) w(u, 1.1, v).box(0, 0, 0, 0.045, 0.27, 0.045); w(0, 1.1, -1.2).box(0, 0, 0, 0.7, 0.2, 0.03);
     m.ink(C.wood, S.wood, 0.06); w(0, 0.66, 0).box(0, 0, 0, 0.95, 0.06, 0.07); for (const u of [-0.52, 0.52]) { const q = (v, y) => [x + u * c + v * s, b + y, z - u * s + v * c]; m.at(0, 0, 0); limb(m, q(-1.1, 0.79), q(1.2, 0.79), 0.05, 0.05); limb(m, q(1.2, 0.79), q(3.05, 0.05), 0.05, 0.035); }
     /* a wheel is a rim of twelve, eight spokes and a hub */

@@ -229,11 +229,11 @@ export const iceHoles = () => [{ x: -579, z: I.z, hx: 1.6, hz: 2.0, yaw: 0, top:
 const near = (g) => { const p = U.uPlayer.value, d = Math.hypot(p.x - g.x, p.z - g.z); return 1 - smooth(g.reach * 0.75, g.reach * 1.15, d); };   /* the game lights the three that are nearest: each is out before another takes its place */
 const lamp = (x, y, z, reach, r, color, dz = 0) => { const g = { zone: 'coast', x, y, z, glow: true, dark: 1, reach, color }; Object.defineProperty(g, 'r', { get: () => r() * near(g), enumerable: true }); GLOWS.push(g); return g; };
 
-export function buildIceCave(g, zone) {
-  const S = shape(), out = {}; const body = rock(S); g.add(body);
+export function* buildIceCave(g, zone) {
+  const S = shape(), out = {}; yield; const body = rock(S); g.add(body); yield;
   const wall = wallOf(); g.add(wall); g.add(lip());
   const skin = (() => { const K = new Skin(); stoneShape(K, 1, [0.55, 0.05, 1]); return K.mesh('coast:scarp:ice-skin', plug()); })(); skin.renderOrder = 1; skin.scale.set(1.7, 0.42, 1.25); skin.position.set(I.stone.x * -0.7, Y0 * 0.58, I.stone.z * -0.25); g.add(skin);
-  camp(g, zone);
+  yield; camp(g, zone); yield;
   /* what holds a body: walls on the outline, a roof in squares, and the floor, in pockets under the land */
   for (const L of lines(S)) for (let i = 0; i < L.length - 1; i++) { const [ax, az] = L[i], [bx, bz] = L[i + 1], dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz) || 1; let nx = dz / l, nz = -dx / l; if (field((ax + bx) / 2 + nx * 0.2, (az + bz) / 2 + nz * 0.2).d > field((ax + bx) / 2 - nx * 0.2, (az + bz) / 2 - nz * 0.2).d) { nx = -nx; nz = -nz; } const T = 0.45; zone.box((ax + bx) / 2 + nx * T, (az + bz) / 2 + nz * T, l / 2 + 0.05, T, Math.atan2(-dz, dx), Y0 - 3, Y0 + 7); }
   const C = 1.2; for (let x = X0; x < I.face; x += C) for (let z = Z0; z < Z1; z += C) { const mx = x + C / 2, mz = z + C / 2, f = field(mx, mz); if (f.d < -0.6 || clip(mx, mz) < 0) continue; zone.box(mx, mz, C / 2, C / 2, 0, floorY(mx) + Math.max(2.0, f.h - 0.08), Y0 + 7); }
@@ -244,7 +244,7 @@ export function buildIceCave(g, zone) {
   /* the ring of rock at the way out, either side of it */
   for (const s of [-1, 1]) zone.box(I.face + 0.1, I.z + s * 2.5, 0.75, 0.75, 0, Y0 - 2, Y0 + 3.4);
   out.solid = zone.box(I.wall - 0.05, I.z, 0.5, 2, 0, Y0 - 2, Y0 + 6);
-  /* its dark, in its own shape. The day fails along the way in from the room's door; once the wall is down it comes in there instead */
+  yield; /* its dark, in its own shape. The day fails along the way in from the room's door; once the wall is down it comes in there instead */
   const q = { d: 0, h: 0 }, v = gloomMap({ zone: zone.name, x: (X0 + X1) / 2, z: (Z0 + Z1) / 2, hx: (X1 - X0) / 2, hz: (Z1 - Z0) / 2, dark: 0.965, mouth: [I.back + 1, -77], ramp: [-15, 8] }, (x, z) => { if (z > -82 ? clip(x, z) < -0.95 /* and the thickness of the doorway */ : x > I.face - 1.9) return null; field(x, z, q); return q.d < -1.7 ? null : floorY(x) + q.h + 0.6; });
   out.dark = v;
   /* what lights whoever stands there: the day in the wall, the ice down the gallery, the pale of the turning place */

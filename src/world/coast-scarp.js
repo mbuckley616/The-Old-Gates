@@ -19,7 +19,7 @@ function paint(T) {
 
 const NOTE = { stone: 0xb3a684, cap: 0x9a8d6d };
 export const SCARP = { id: 'scarp', order: 11, replaces: ['gatehouse', 'falls'], paint, holes: [...roomHoles(), ...iceHoles()], foes: iceFoes, tick: tickIce,
-  *build(g, zone) { buildRoad(g, zone); yield; const gate = buildGate(g, zone), smokes = buildFalls(g), room = buildRoom(g, zone); yield; buildIce(g, zone); return { ...room, smokes, lamps: gate.lamps, lit: gate.lit }; },
+  *build(g, zone) { buildRoad(g, zone); yield; const gate = buildGate(g, zone); yield; const smokes = buildFalls(g); yield; const room = buildRoom(g, zone); yield; yield* buildIce(g, zone); return { ...room, smokes, lamps: gate.lamps, lit: gate.lit }; },
   clear: [{ x: P.PLAN.gate.x, z: P.PLAN.gate.z, r: 16 }, { x: P.FALLS.x + 16, z: P.FALLS.z, r: 40 }],
   shrines: [{ id: 'coast:shrine:down', name: 'The Wayshrine on the High Down', x: -662, z: -412, to: [-1, 0.2], ...NOTE, lichen: 0.35, lean: [0.02, 0], turn: 0.2, ribbon: 0x3f6f8a, gift: 'candles' }],
   names: [[P.FALLS.bowl.x, P.FALLS.z, 34, 'The Falls Ledge']],

@@ -26,8 +26,8 @@ function sheaves(g) {
 
 export const FOLK = {
   id: 'folk', order: 22, replaces: [],
-  build(g, zone) {
-    bench(g, zone); sheaves(g); const made = { crowd: null, ready: null };
+  *build(g, zone) {
+    bench(g, zone); yield; sheaves(g); yield; const made = { crowd: null, ready: null };
     made.ready = Promise.resolve().then(() => import('./coast-folk-crowd.js')).then((m) => { made.crowd = G.coastfolk = new m.Coastfolk(G.builtOf.coast, zone); G.actors.push(made.crowd); if (G.CoastAir) G.CoastAir.people = (x, y, z) => made.crowd.heard(x, y, z); }).catch((e) => { console.error('coast folk', e); (G.errs || (G.errs = [])).push(String(e && e.stack || e)); });
     return made;
   },

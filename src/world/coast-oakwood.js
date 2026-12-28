@@ -23,7 +23,7 @@ function paint(T) {
 }
 function* build(g, zone) {
   const out = { chests: [], spots: [], smokes: [], fires: [] };
-  const list = oaks(inWood, (x, z) => Land.slopeAt(x, z) < 0.6); yield; plantOaks(g, zone, list); yield; yield* buildFloor(g, list); yield; yield* plantFerns(g, inWood, free); yield;
+  const list = oaks(inWood, (x, z) => Land.slopeAt(x, z) < 0.6); yield; yield* plantOaks(g, zone, list); yield; yield* buildFloor(g, list); yield; yield* plantFerns(g, inWood, free); yield;
   buildWorks(g, zone, out); yield; yield* buildTower(g, zone, out);
   /* a chest is stood on the topmost floor over its place (game/play.js, `addChest`), which in the tower is the roof: its `up` is from there, down */
   for (const c of out.chests) if (c.base !== undefined) { c.up += c.base - zone.groundAt(c.x, c.z, 1e9); delete c.base; }

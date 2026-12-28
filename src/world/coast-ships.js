@@ -49,7 +49,7 @@ export const SHIPS = {
     const T = moor(trader(), BERTH.trader, 0.5); yield; const F = moor(fisher('smack', { hull: 0x2f8a87, top: 0xe8e0c8, cap: 0xb4432c, sail: 0xc39a6a, nets: true }), BERTH.fisher); yield; const A = moor(fisher('smack-2', { hull: 0x35608f, top: 0xe8e0c8, cap: 0xd9b45a, sail: 0xc8803e, band: 0xe6dbbd, set: true, anchor: true }), BERTH.off, 1.3); yield; const P = moor(patrol(), { round: PATROL }, 0.8); yield; const B = moor(barge(), { round: BARGE }, 0.6); yield; const K = moor(raider(), { round: FAR });
     B.foldAt = foldAt; T.chest = HOLD; Object.assign(MADE, { trader: T, fisher: F, off: A, patrol: P, barge: B, raider: K });
     for (const S of FLEET) { S.first = true; g.add(S.root); if (S.wake) { S.wake.group.visible = false; g.add(S.wake.group); } }
-    yield; ashore(g, zone, T, F); yield; const things = lay(MADE, zone), c = T.deck.world(HOLD.x, HOLD.y, HOLD.z);
+    yield; ashore(g, zone, T, F); yield; const things = lay(MADE, zone); yield; const c = T.deck.world(HOLD.x, HOLD.y, HOLD.z);
     shelter({ id: 'coast:ships:hold', zone: 'coast', x: BERTH.trader.x - 1.2, z: BERTH.trader.z, hx: 6, hz: 4.2, top: 3.1, kind: 'wood' });
     const lamp = (S, x, y, z, r = 9) => { const v = S.deck.world(x, y, z); return [v.x, v.y, v.z, 1, 0.62, 0.28, r]; };
     MADE.ms = Math.round(performance.now() - t0);

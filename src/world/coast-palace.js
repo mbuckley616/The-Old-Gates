@@ -30,11 +30,11 @@ import { shelter } from './shelter.js';
 
 /* the lengths it is made in: each a near shape and a far one of its own. [id, the middle of it, how near is near, draw] */
 const PARTS = [
-  ['heart', [0, 50, 0], 150, function* (B) { great(B); yield; heart(B); }],
+  ['heart', [0, 50, 0], 150, function* (B) { great(B); yield; yield* heart(B); }],
   ...[-1, 1].flatMap((s) => { const k = s < 0 ? 'n' : 's'; return [
-    ['gallery-' + k, [0, 45, s * 54], 130, (B) => { run(B, s, 27.5, 94, 0, 2, [1]); gallery(B, s); buttress(B, s, 60); turrets(B, s, 63.17, 2.2, 54, 69, { only: [-1], corbel: 6, cone: s < 0 ? 9 : 11, rings: [63.4], wins: [[56, 4, 1], [65.6, 2, 0.9]] }); }],
-    ['pavilion-' + k, [0, 45, s * 94], 125, (B) => { pier2(B, s); pavilion(B, s); }],
-    ['outer-' + k, [0, 45, s * 129], 125, (B) => { run(B, s, 94, 152, 2, 4, [3]); outer(B, s); turrets(B, s, 125, 1.9, 13, s < 0 ? 54 : 66, s < 0 ? { rings: [53.4] } : { rings: [63.4], cone: 9 }); }],
+    ['gallery-' + k, [0, 45, s * 54], 130, function* (B) { run(B, s, 27.5, 94, 0, 2, [1]); yield; gallery(B, s); yield; buttress(B, s, 60); turrets(B, s, 63.17, 2.2, 54, 69, { only: [-1], corbel: 6, cone: s < 0 ? 9 : 11, rings: [63.4], wins: [[56, 4, 1], [65.6, 2, 0.9]] }); }],
+    ['pavilion-' + k, [0, 45, s * 94], 125, function* (B) { pier2(B, s); yield; pavilion(B, s); }],
+    ['outer-' + k, [0, 45, s * 129], 125, function* (B) { run(B, s, 94, 152, 2, 4, [3]); yield; outer(B, s); yield; turrets(B, s, 125, 1.9, 13, s < 0 ? 54 : 66, s < 0 ? { rings: [53.4] } : { rings: [63.4], cone: 9 }); }],
     ['gate-' + k, [0, 45, s * 171], 130, (B) => gate(B, s)],
   ]; }),
 ];

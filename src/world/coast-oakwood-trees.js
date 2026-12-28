@@ -97,8 +97,8 @@ class Stand {
 const GREENS = [[0.135, 0.19, 0.05], [0.115, 0.175, 0.048], [0.155, 0.2, 0.05], [0.125, 0.18, 0.055], [0.175, 0.2, 0.05], [0.36, 0.215, 0.045], [0.3, 0.13, 0.04]], FERN = [[0.13, 0.17, 0.045], [0.2, 0.17, 0.05], [0.27, 0.16, 0.05], [0.12, 0.16, 0.045]];
 /* and from far off two greens, in drifts, and the few that have turned */
 const FAR = [[0.12, 0.178, 0.048], [0.16, 0.2, 0.052], [0.35, 0.215, 0.047], [0.29, 0.13, 0.04]], STANDS = [];
-export function plantOaks(g, zone, list) {
-  const made = G.flora.made, r = rng('coast:oakwood:shapes'), S = [makeOak(r), makeOak(r), makeOak(r)], q = new THREE.Quaternion(), out = [[], [], []];
+export function* plantOaks(g, zone, list) {
+  const made = G.flora.made, r = rng('coast:oakwood:shapes'), S = []; for (let i = 0; i < 3; i++) { S.push(makeOak(r)); yield; } const q = new THREE.Quaternion(), out = [[], [], []];
   for (const t of list) {
     const y = Land.heightAt(t.x, t.z), sy = t.big ? 0.92 + 0.16 * hash2(t.x, t.z, 9) : 1.25, c = GREENS[t.tint < 0.78 ? Math.floor(t.tint * 6.4) : t.tint < 0.93 ? 5 : 6], j = 0.85 + 0.3 * hash2(t.x, t.z, 8);
     q.setFromAxisAngle(UP, t.rot); out[t.v].push({ x: t.x, z: t.z, m: new THREE.Matrix4().compose(V3(t.x, y - 0.05, t.z), q, V3(t.s, t.s * sy, t.s)), col: [c[0] * j, c[1] * j, c[2] * j], off: FAR[t.tint >= 0.93 ? 3 : t.tint >= 0.78 ? 2 : fbm(t.x * 0.02, t.z * 0.02, 2, 381) > 0 ? 1 : 0] });
@@ -109,7 +109,7 @@ export function plantOaks(g, zone, list) {
 }
 export function* plantFerns(g, inWood, okay) {
   const list = [], q = new THREE.Quaternion(), r = rng('coast:oakwood:fern');
-  let n = 0; for (let z = 562; z < 1010; z += 1.9) for (let x = (n++ % 40 || (yield), -430); x < 46; x += 1.9) {
+  let n = 0; for (let z = 562; z < 1010; z += 1.9) for (let x = (n++ % 12 || (yield), -430); x < 46; x += 1.9) {
     const X = x + r() * 1.7, Z = z + r() * 1.7, f = fbm(X * 0.045, Z * 0.045, 3, 378) + 0.25 * fbm(X * 0.3, Z * 0.3, 2, 379); if (f < 0.12 || !inWood(X, Z) || okay(X, Z) < 0.4) continue;
     const s = (0.75 + 0.5 * r()) * (0.8 + smooth(0.12, 0.35, f) * 0.35), c = FERN[Math.floor(r() * 4)], j = 0.85 + 0.3 * r(); q.setFromAxisAngle(UP, r() * TAU);
     list.push({ x: X, z: Z, m: new THREE.Matrix4().compose(V3(X, Land.heightAt(X, Z) - 0.04, Z), q, V3(s, s * (0.85 + 0.3 * r()), s)), col: [c[0] * j, c[1] * j, c[2] * j] });

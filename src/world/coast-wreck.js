@@ -22,7 +22,7 @@ function able(kit) {
 export const WRECK = {
   id: 'wreck', order: 17, replaces: ['wreck'],
   clear: [{ x: 764, z: 455, r: 78 }],
-  *build(g, zone) { Sands.set(zone); buildSands(g, zone); yield; const b = yield* stillBody(!!S.w.dead[ID]); g.add(b.root); Sands.bodyIs(b); Sands.asleep(); return {}; },
+  *build(g, zone) { Sands.set(zone); buildSands(g, zone); yield; const b = yield* stillBody(!!S.w.dead[ID]); yield; g.add(b.root); Sands.bodyIs(b); Sands.asleep(); return {}; },
   /* bare sand from the last of the grass to the sea, its edge let wander */
   paint(T) { const Q = []; for (let i = 0; i <= 46; i++) { const z = 372 + i * 4; Q.push([722 - 9 * Math.sin(i * 0.31) - 5 * Math.sin(i * 0.83 + 1) - 14 * Math.sin(i / 46 * Math.PI), z]); } Q.push([800, 556], [800, 372]); T.fill(Q, '#a00000', 2); },
   foes: () => (S.w.flags && S.w.flags.coast_wreck ? [{ id: ID, kind: 'hulk', own: HULK, x: AT.x, z: AT.z, yaw: AT.yaw, zone: 'coast', band: ID, down: !!S.w.flags.coast_wreck_tipped }] : []),
