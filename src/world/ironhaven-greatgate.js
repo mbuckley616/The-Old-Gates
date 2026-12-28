@@ -19,7 +19,7 @@ import { DEEP_U } from './ironhaven-vault-basin.js';
 import { boss } from './ironhaven-vault-hunter.js';
 import { moving, level } from './ironhaven-vault-tide.js';
 import { deepY } from './ironhaven-vault-deep.js';
-import { Wake, RING, hang, door, dark, tickWake } from './ironhaven-greatgate-wake.js';
+import { Wake, hang, door, dark, tickWake, WALL, SHIFT } from './ironhaven-greatgate-wake.js';
 import { frame, Stone, Script, gateStone, BELL_U } from './ironhaven-greatgate-stone.js';
 import { greatGate, band } from './ironhaven-greatgate-build.js';
 
@@ -68,22 +68,21 @@ function writeHall(k) {
 /* the gate at the bottom */
 function heart(k) {
   const D = T.deep, Q = T.heart, B = D.y, L = B + Q.step, FL = T.FLOOR, F = frame(Q.front, Q.z, -1, 0), Z = k.zone, cy = B + 6, plain = (x, y, z) => [x, y, z], arc = (a, r, y) => [D.x + r * Math.sin(a), y, D.z - r * Math.cos(a)]; plain.yaw = 0;
-  const rings = [[5.6, 8.4, 1, 5.4, -PI / 2, PI * 1.5], [9.8, 13.2, 2.2, 5.6, -0.6, PI + 0.6], [14.8, 18.6, 3.6, 6, -0.4, PI + 0.4], [20.6, 25.4, 5.2, 6.4, -0.3, PI + 0.3]];
+  const side = [[0.6, PI - 0.6]].map(([a, b]) => [a, b]);   /* the innermost ring is two arcs, one at each hand: the way in goes up between them */
+  const rings = [[5.6, 8.4, 1, 5.4, -0.6, PI + 0.6, side], [9.8, 13.2, 2.2, 5.6, -0.6, PI + 0.6], [14.8, 18.6, 3.6, 6, -0.4, PI + 0.4], [20.6, 25.4, 5.2, 6.4, -0.3, PI + 0.3]];
   const slabs = [[0.95, 4.6, 0, 8, B - 1, B + 63, 1], [0.95, 4.3, 0, 8, B - 1, B + 55, -1], [4.8, 7.2, 0.8, 7, B - 1, B + 38, 1], [4.6, 6.9, 0.8, 7, B - 1, B + 43, -1]];
-  const { S, W, leaves } = greatGate(F, { cy, part: B + 15, glyph: 0.42, power: 1.35, z: 0.6, lit: 1.9, side: 1.5, fade: [1.3, 0.95, 0.6, 0.35], seed: 37125, wide: true, rings, slabs, slit: { hw: 0.95, y0: B, y1: B + 21, deep: 7, shaft: true }, sign: { y: B + 26, r: 3 } });
+  const { S, W, leaves } = greatGate(F, { cy, part: true, glyph: 0.42, power: 1.35, z: 0.6, lit: 1.9, side: 1.5, fade: [1.3, 0.95, 0.6, 0.35], seed: 37125, wide: true, rings, slabs, slit: { hw: 0.95, y0: B, y1: B + 21, deep: 7, back: WALL.hw + 0.1 }, sign: { y: B + 26, r: 3 } });
   /* the shelf it stands on: a wall as high as twice a man's middle round the pool's open side, with a coping, and the paving behind that */
   const n = 9, half = Math.asin(Q.door / D.r), reach = (a) => { const x = Math.sin(a), z = -Math.cos(a); return Math.min((Q.x1 - D.x) / x, z < -1e-6 ? (Q.z0 - D.z) / z : z > 1e-6 ? (Q.z1 - D.z) / z : 1e9); };
   for (const [from, to] of [[Q.a0, PI / 2 - half], [PI / 2 + half, Q.a1]]) for (let i = 0; i < n; i++) { const a = from + (to - from) * i / n, b = from + (to - from) * (i + 1) / n, r = D.r, u = (g) => g * r;
     S.ink(0x7d8781).quad(arc(a, r, B - 0.1), arc(b, r, B - 0.1), arc(b, r, L - 0.35), arc(a, r, L - 0.35), [u(a), B], [u(b), B], [u(b), L], [u(a), L], 0.9);
     S.ink(0xa2a89f); const c = r - 0.14; S.quad(arc(a, c, L - 0.35), arc(b, c, L - 0.35), arc(b, c, L), arc(a, c, L), [u(a), 0], [u(b), 0], [u(b), 0.35], [u(a), 0.35], 1); S.quad(arc(a, c, L - 0.35), arc(b, c, L - 0.35), arc(b, r, L - 0.35), arc(a, r, L - 0.35), [u(a), 0], [u(b), 0], [u(b), 0.14], [u(a), 0.14], 0.5);
     S.ink(0x8a9089); const p = (g, q) => { const v = arc(g, q, L); return [v[0], v[2]]; }; S.quad(arc(a, c, L), arc(b, c, L), arc(b, reach(b), L), arc(a, reach(a), L), p(a, c), p(b, c), p(b, reach(b)), p(a, reach(a)), 0.85); }
-  /* the way in: five broad steps out of the pool, each with a line of the light along its edge, and the floor they come to, which goes in through the ring */
+  /* the way in: four broad steps out of the pool, each with a line of the light along its edge, and the floor they come to, which goes in between the leaves */
   { const w = Q.door, up = Q.rise / 4, x0 = 45, go = 0.9; for (let i = 0; i < 4; i++) { const x = x0 + go * i, y = B + up * (i + 1), x1 = i < 3 ? x + go : Q.front + 6.6, z0 = Q.z - w, z1 = Q.z + w; S.ink(i % 2 ? 0xb2af9f : 0xbab6a6).quad([x, y - up - 0.05, z0], [x, y - up - 0.05, z1], [x, y, z1], [x, y, z0], [z0, 0], [z1, 0], [z1, up], [z0, up], 0.7); S.quad([x, y, z0], [x, y, z1], [x1, y, z1], [x1, y, z0], [z0, x], [z1, x], [z1, x1], [z0, x1], 1);
       for (const e of [z0, z1]) S.quad([x, B - 0.1, e], [Q.front + 1.2, B - 0.1, e], [Q.front + 1.2, y, e], [x, y, e], [x, B], [50, B], [50, y], [x, y], 0.75); W.strip((q, h) => [x - 0.03, y - 0.09 + h * 0.035, z0 + 0.1 + q], 0, w * 2 - 0.2, 0.035, 0, 1.3, { step: 1 }); }
     for (const e of [-1, 1]) { const z = Q.z + e * w, x = D.x + Math.sqrt(D.r * D.r - w * w) - 0.14; S.ink(0x8a9089).quad([x, B, z], [Q.front + 1.4, B, z], [Q.front + 1.4, L, z], [x, L, z], [x, B], [50, B], [50, L], [x, L], 0.8); }
-    W.lane3((q, h) => [30.6 + q, B + 0.05, Q.z + h * 0.95], 0, 14.2, 0.95, 0.5, 1.25, { step: 1 }); W.lane3((q, h) => [x0 + go * 3 + 0.3 + q, L - Q.step + Q.rise + 0.03, Q.z + h * 0.95], 0, 3.6, 0.95, 0.5, 1.5, { step: 1 });
-    /* the dark behind the water */
-    S.ink(0x141a1b, 2); for (let i = 0; i < 24; i++) { const P = (k) => F(Math.cos(k / 24 * TAU) * 5.9, cy + Math.sin(k / 24 * TAU) * 5.9, 6.2); S.tri(P(i), P(i + 1), F(0, cy, 6.2), [0, 0], [1, 0], [0, 1], 0.6); } }
+    W.lane3((q, h) => [30.6 + q, B + 0.05, Q.z + h * 0.95], 0, 14.2, 0.95, 0.5, 1.25, { step: 1 }); W.lane3((q, h) => [x0 + go * 3 + 0.3 + q, L - Q.step + Q.rise + 0.03, Q.z + h * 0.95], 0, 3.6, 0.95, 0.5, 1.5, { step: 1 }); }
   for (const [a0, a1] of [[Q.a0 + 0.02, PI / 2 - half - 0.03], [PI / 2 + half + 0.03, Q.a1 - 0.02]]) W.lane3((s, q) => arc(a0 + s / D.r, D.r - 0.06, B + 1.35 + q * 0.6), 0, (a1 - a0) * D.r, 0.6, 0.42, 1.1, { step: 1 });
   /* the cut's two cheeks and what is behind, from the shelf to the hall's floor, and a low wall along its two edges up there */
   const xs = [D.x + D.r * Math.sin(Q.a0), D.x + D.r * Math.sin(Q.a1)];
@@ -99,13 +98,13 @@ function heart(k) {
   /* what closes the gate behind, a wall right across its rings: nobody gets in at its back */
   S.ink(0x6f7a75); for (const d of [10.4, 11.4]) for (let i = 0; i < 40; i++) { const P = (a) => F(Math.cos(a) * 21, cy + Math.sin(a) * 21, d), a = i / 40 * TAU, b = (i + 1) / 40 * TAU; S.tri(P(a), P(b), F(0, cy, d), [Math.cos(a) * 21, Math.sin(a) * 21], [Math.cos(b) * 21, Math.sin(b) * 21], [0, 0], 0.7); }
   /* solid as it is drawn: its rings in columns, its slabs in lengths, the stone over the slit, and the slit's end */
-  const low = B - 1; rings.forEach(([r0, r1, d0, deep], i) => { band(Z, F, cy, low, r0, r1, d0, deep, null); const nx = rings[i + 1]; if (nx) band(Z, F, cy, low, r1 - 0.6, nx[0] + 0.6, Math.min(d0 + deep, nx[2] + nx[3]) - 0.6, 1, null, false); });
-  band(Z, F, cy, low, 0, 21, 10.4, 1, null, false); band(Z, F, cy, low, 0, 6, 6.4, 1, null, false);
-  const shut = [], open = [], part = B + 15, MOVE = 7.2;
-  for (const [u0, u1, d0, deep, y0, y1, e] of slabs) { for (let i = 0; i < 3; i++) { const from = part, h = (y1 - from) / 3, w = (u1 - u0) * (1 - 0.1 * (from - y0 + (i + 0.5) * h) / (y1 - y0)), p = F(e * (u0 + w / 2), 0, d0 + deep / 2); Z.box(p[0], p[2], w / 2, deep / 2, F.yaw, from + h * i, from + h * (i + 1)); }
-    for (const [list, m] of [[shut, 0], [open, MOVE]]) { const p = F(e * ((u0 + u1) / 2 + m), 0, d0 + deep / 2); list.push(Z.box(p[0], p[2], (u1 - u0) / 2, deep / 2, F.yaw, low - 1, part)); } }
-  { const p = F(0, 0, 3); shut.push(Z.box(p[0], p[2], 1, 3, F.yaw, low - 1, part)); }
-  { const p = F(0, 0, 4), q = F(0, 0, 7.5); Z.box(p[0], p[2], 1, 3.6, F.yaw, B + 21, B + 54); Z.box(q[0], q[2], 1.4, 0.5, F.yaw, low, B + 50); }
+  const low = B - 1; rings.forEach(([r0, r1, d0, deep], i) => { band(Z, F, cy, low, r0, r1, d0, deep, i ? null : (a) => a > 0.6 && a < PI - 0.6 || a < -0.6); const nx = rings[i + 1]; if (nx) band(Z, F, cy, low, r1 - 0.6, nx[0] + 0.6, Math.min(d0 + deep, nx[2] + nx[3]) - 0.6, 1, null, false); });
+  band(Z, F, cy, low, 0, 21, 10.4, 1, null, false);
+  const shut = [], open = [];
+  for (const [u0, u1, d0, deep, y0, y1, e] of slabs) for (let i = 0; i < 4; i++) { const h = (y1 - y0) / 4, w = (u1 - u0) * (1 - 0.1 * (i + 0.5) / 4); for (const [list, m] of [[shut, 0], [open, SHIFT]]) { const p = F(e * (u0 + w / 2 + m), 0, d0 + deep / 2); list.push(Z.box(p[0], p[2], w / 2, deep / 2, F.yaw, i ? y0 + h * i : low - 1, y0 + h * (i + 1))); } }
+  { const p = F(0, 0, 3); shut.push(Z.box(p[0], p[2], 1, 3, F.yaw, low - 1, WALL.top)); }
+  /* and behind the water nobody goes */
+  { const p = F(0, 0, WALL.d + 1), q = F(0, 0, 7.5); Z.box(p[0], p[2], WALL.hw, 0.4, F.yaw, low, B + 49); Z.box(q[0], q[2], WALL.hw, 0.5, F.yaw, low, B + 49); }
   const own = DEEP_U.uTide, stone = S.mesh('greatgate:heart', gateStone('hall', own)), light = W.mesh('greatgate:heart:script', 'hall', 1, own), water = door(); k.group.add(stone, light, water);
   const L2 = leaves.map((l, i) => [l.S.mesh('greatgate:leaf:' + i, gateStone('hall', own)), l.W.mesh('greatgate:leaf:script:' + i, 'hall', 1, own)]); for (const l of L2) k.group.add(...l); hang({ leaves: L2, shut, open, water }); tell('heart', stone, light, ...L2[0], ...L2[1], water);
 }
@@ -125,7 +124,7 @@ export const GREATGATE = {
     const on = (into, dead, dry) => () => { seasoned(); leaper(200); S.c.glide = true; S.w.tide = { in: into, at: -1e9 }; if (dead || dry) S.w.flags.vault_deep = true; if (dead) S.w.dead['vault:ice'] = true; }, D = T.deep;
     const bell = (what) => ({ name: 'The Vault of the Tide: the first bell, and the writing', what, hour: 12, zone: 'iron-vault', say: 'Strike the bell, and watch the light go out from it.', at: [2.4, -58.6, -2.35], y: 60, setup: on(true) });
     return {
-      'vault-gate-b': { name: 'Water’s great gate, waking', what: 'on the floor of the last pool, the water gone. The creature falls before you in the first moment, and then the great gate over it wakes by itself: stand still and watch. When it has opened, walk into the light. You have the great jump and the glide', hour: 12, zone: 'iron-vault', say: 'Stand and watch. Then walk into the light.', at: [D.x - 8, D.z - 1.2, -PI / 2 - 0.02], y: D.y, pitch: 0.12, setup: on(false, false, true),
+      'vault-gate-b': { name: 'Water’s great gate, waking', what: 'on the floor of the last pool, the water gone. The creature falls before you in the first moment, and then the great gate over it wakes by itself: stand still and watch. When it has opened, walk into the water. You have the great jump and the glide', hour: 12, zone: 'iron-vault', say: 'Stand and watch. Then walk into the water.', at: [D.x - 8, D.z - 1.2, -PI / 2 - 0.02], y: D.y, pitch: -0.12, setup: on(false, false, true),
         open() { let n = 0; const fell = () => { const f = boss(); if (G.zone !== 'iron-vault' || f && f.dead) return; if (f && !f.gone) { f.hp = 0; f.onDie(G.player, 0, 0); } else if (n++ < 200) after(0.05, fell); }; after(1.4, fell); } },
       'vault-gate-a-hall': bell('the first bell, over the full hall. The gate’s writing is cut all through the Vault now, few lines up here and more the further down. Strike the bell: the light runs out from it along every line as the water goes, and the head of the great gate comes up on the far side'),
       'vault-gate-b-hall': bell('the same bell, over the full hall, as the link of Session 3712 stood you by. Strike it: the light runs out along every line as the water goes, and the head of the great gate comes up on the far side'),
