@@ -99,4 +99,4 @@ export class HareMount extends Mount {
 }
 for (const k in HARES) MOUNTS[k] = HareMount;
 /* where the test hares stand is a thing to try them on (world/harecourse.js): there while the link is, and put by with it */
-const sync = Ride.sync; Ride.sync = function () { sync.call(this); hareCourse(G.zone === 'vale' && !flag('harehunt') && this.all.some((m) => m instanceof HareMount && m.zone === 'vale')); };
+const sync = Ride.sync; Ride.sync = function () { sync.call(this); hareCourse(G.zone === 'vale' && !flag('harehunt') && this.all.some((m) => m instanceof HareMount && !m.hers /* (Dorcas is nobody's test: world/hodge.js; Session 3830) */ && m.zone === 'vale')); };

@@ -65,7 +65,7 @@ function tick(p, real, room) {
   if (room.out) moveThings(dt);
   /* one who is under it stands and looks up at whoever swims over; what lies deep is not seen */
   for (const f of G.foes) if (f.zone === ID && f.sinks) { const under = L - f.pos.y; f.under = under; f.gaze = under > 2 && p.wet > 1 && !f.dead ? p.pos : null; if (under > 2) f.woke = true; if (f.rig) f.rig.root.visible = f.rig.root.visible && under < 15; }
-  if (!noPale()) palely(p, dt); for (const q of PIECES) { if (q.wet) q.wet(L, was, dt, t); if (q.ask) q.ask(p, dt); }
+  if (!noPale()) palely(p, dt); for (const q of PIECES) { if (q.wet) q.wet(L, was, dt, t); if (q.ask) q.ask(p, dt); if (q.light) q.light(room.light); }
   heard(p, L, mv, into, pace, real); if (dt > 0) spray(p, L, mv, into, pace, dt);
   if (mv && !into && L < 4.6 && !gulped) { gulped = true; say('vault_gulp', { x: T.pools[0].x, y: 4, z: T.pools[0].z }, 1); } if (into) gulped = false;
   was = L;

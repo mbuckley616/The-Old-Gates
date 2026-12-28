@@ -6,11 +6,11 @@ import { across, addSellers, atCounter, TAKES } from '../game/sellers.js';
 import { stallKind } from './ironhaven-folk-plan.js';
 
 const title = 'Ironhaven market', KINDS = [
-  { id: 'iron-fruit', name: 'Fruit and Roots', title, look: 'fruit and roots', sells: ['apple', 'turnips'], buys: TAKES.food },
+  { id: 'iron-fruit', name: 'Fruit and Roots', title, look: 'fruit and roots', sells: ['apple', 'turnips', 'onions'], buys: TAKES.food },
   { id: 'iron-loaves', name: 'Bread and Pies', title, look: 'bread and pies', sells: ['bread', 'pie'], buys: TAKES.food },
   { id: 'iron-cloth', name: 'Cloth', title, look: 'cloth', sells: ['cloth', 'striped_cloak', 'check_cloak'], buys: TAKES.cloth },
   { id: 'iron-pots', name: 'Pots and Odd Things', title, look: 'pots and odd things', sells: ['clay_pot', 'basket'] },   /* takes anything */
-  { id: 'iron-sacks', name: 'Out of the Sack', title, look: 'roots by the sack', sells: ['turnips'], buys: TAKES.food },
+  { id: 'iron-sacks', name: 'Out of the Sack', title, look: 'roots by the sack', sells: ['turnips', 'onions'], buys: TAKES.food },
 ];
 const ROOMS = [
   { id: 'iron-smith', name: 'Wulfric’s Armory', title: 'Ironhaven', room: 'iron-smithy', who: ['smith', 'smith3'], roams: true, at: ['great', 'forge', 'small', 'forge2', 'quench'], sells: ['steel_dagger', 'steel_axe', 'steel_mace', 'steel_sword', 'steel_greatsword', 'iron_dagger', 'iron_axe', 'iron_mace', 'iron_sword', 'iron_greatsword', 'iron_shield', 'kettle_hat', 'iron_gauntlets', 'iron_greaves'], buys: TAKES.arms },
