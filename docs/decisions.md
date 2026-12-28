@@ -6,6 +6,15 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The ship, four from Ashenmoor, weaknesses, and what a staff costs (28 Dec 2026, 18:57 to 19:04 UTC; taps on the control room; recorded by a local session)
+- **When you are offered your ship** (#3467, `docs/story/the-ship.md`). A, after the gate under the lake. **Michael:** "After that gate for sure. A significant figure (like the ruler of the capital city) should charge you with investigating all the other gates, and pursuing this mystery further."
+Taken as a yes to the page, with one change: it is Lord Caldric, who rules Ironhaven and has only ever been spoken of, who charges you with the four gates over the sea, in his hall in the Keep; Thurstan still finds you the ship. *In hand:* Session 3930 (the way from the first act's end to that charge) and Session 3931 (the ship).
+- **Four people from burned Ashenmoor at Hearthwick** (#3468, `docs/story/after-ashenmoor.md`). **Michael:** A, "Yes, as written". *In hand:* Session 3929.
+- **Should more enemies have a weakness** (#3469). **Michael:** A, "Yes, by what they look like": stone cracks under a mace, big beasts bleed from blades, small and flying things fall to arrows. Nothing gets tougher. This replaces his A of 10 Dec ("Four kinds; only the Uncleared care"). *In hand:* Session 3928.
+- **What holds back healing with a staff** (#3470). C, with a note. **Michael:** "Something is still wrong with staves and wands. Their magica regen is too aggressive I think. Didn't we decide also that basic attacks with staff or wand would only cost stamina, not magica? I think that paired with a slower (but still faster than no wand/staff) magic regen would balance it fairly well."
+He is right: he decided it on 25 Dec ("Let's go with stamina for basics, magicka for magic", below), and it was built on the powers' test links alone (Session 3601) and never brought into the game. The healing spell itself keeps no wait and heavy armour costs a caster nothing. *In hand:* Session 3927.
+- **The sea chart's slips** (3907, `sea-chart-places`): passed, with no note.
+
 ### Orla's place at sea, and the Warden of the wind (28 Dec 2026, 17:37 and 17:40 UTC; taps on the control room; recorded by a local session)
 - **Orla, and what you tell her** (3830, `orla`, `orla-asleep`). **Michael:** not yet: "1. Orla makes no mention of your vessel/boat, and acts as if you HAVE to swim over there, which isn't exactly true...
 2. What is the point of the bell?
