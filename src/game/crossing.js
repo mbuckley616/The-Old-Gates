@@ -31,6 +31,7 @@ import { Light } from '../world/lighthouse-live.js'; import { LIGHT } from '../w
 import { Ice } from '../world/seaice-live.js'; import { Town } from '../world/seatown-live.js'; import { Rings } from '../world/fiverings-live.js';
 import { Island } from '../world/seaisle-live.js';   /* the island that breathes (Session 3854) */
 import { Perch } from '../world/seaperch-live.js';   /* the ship on the rock (Session 3838) */
+import '../world/searaid.js';   /* and one who fights, on her links (Session 3911) */
 import { SeaShips } from '../world/seaships.js';   /* the other ships that are out (Session 3862) */
 import { FarSights } from '../world/seafar.js';   /* and what is seen a long way off (Session 3874) */
 import { fadeTo, after, showZone } from './play.js';
@@ -199,7 +200,7 @@ export const Crossing = {
     if (this.sail.helm && !this.leaf && G.control && !G.paused && Input.buffered('rest')) this.ask();
   },
   /* the harbours she has made before, but for the one she lies in */
-  made() { if (G.fogHeld) return []; /* (not with a stranger's lines on her: world/fogtie.js; Session 3851) */ const [x, z] = this.at(); return Object.keys(HARBOURS).filter((id) => flag('sailed:' + id) && Math.hypot(HARBOURS[id].x - x, HARBOURS[id].z - z) > 420); },
+  made() { if (G.fogHeld || (G.raid && G.raid.on)) return []; /* (not with a stranger's lines on her: world/fogtie.js; Session 3851) */ const [x, z] = this.at(); return Object.keys(HARBOURS).filter((id) => flag('sailed:' + id) && Math.hypot(HARBOURS[id].x - x, HARBOURS[id].z - z) > 420); },
   /* the last harbour's name is worked out as the nearest: the way is as long as it would have been from there */
   hours(id) { const [x, z] = this.at(), q = HARBOURS[id]; let near = null, d = 1e9; for (const k in HARBOURS) { const e = Math.hypot(HARBOURS[k].x - x, HARBOURS[k].z - z); if (e < d) { d = e; near = k; } } const L = d < 700 ? wayBetween(near, id) : Math.hypot(q.x - x, q.z - z) * 1.15; return (L / 14) * 24 / G.sky.dayLength; },
   /* (draft words, all of them) */

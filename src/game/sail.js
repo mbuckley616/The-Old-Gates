@@ -94,7 +94,7 @@ export const Sail = {
      masts would meet */
   touch(x, z, yaw) {
     const c = Math.cos(yaw), s = Math.sin(yaw), Z = Zones[this.zone], decks = Z.decks, depth = this.zone === 'sea' ? Z.ground : heightAt, far = this.cross ? 1e9 : FAR; let n = 0, nx = 0, nz = 0, rock = false; const hit = (px, pz) => { const dx = x - px, dz = z - pz, l = Math.hypot(dx, dz) || 1; nx += dx / l; nz += dz / l; n++; };
-    Z.decks = decks && decks.length > 1 ? decks.filter((d) => d !== this.ship.deck) : null;
+    Z.decks = decks && decks.length > 1 ? decks.filter((d) => d !== this.ship.deck && !d.pair /* (hooked to her: world/searaid.js) */) : null;
     for (const [lx, lz] of RING) {
       const px = x + lx * c + lz * s, pz = z - lx * s + lz * c;
       if (depth(px, pz) > -(SHIP.draught + 0.35) || Math.abs(px) > far || Math.abs(pz) > far) { hit(px, pz); continue; }
@@ -162,7 +162,7 @@ export const Sail = {
     if (p.mode !== 'move' || p.down || p.act) return null; const l = this.ship.deck.local(p.pos, _a);
     if (p.grounded && p.deck === this.ship.deck && Math.abs(l.y - SHIP.quarter) < 0.7 && Math.hypot(l.x, l.z - HELM[2]) < 1.35) return { type: 'ship', label: 'Take the wheel', go: () => this.take() };
     if ((p.wet > 0.8 || p.icy) && Math.abs(l.z - SHIP.ladder) < 3.6 && Math.abs(Math.abs(l.x) - half(SHIP.ladder / L)) < 2.4) return { type: 'ship', label: 'Climb aboard', go: () => this.climb(Math.sign(l.x) || 1) };
-    return Below.prompt() || (G.fog ? G.fog.prompt() : null);   /* a net to climb or a lantern to light, among the ships in the fog (world/fogbank.js; Session 3817) */
+    return (G.raid ? G.raid.prompt() : null) /* a rope to cut (world/searaid.js; Session 3911) */ || Below.prompt() || (G.fog ? G.fog.prompt() : null);   /* a net to climb or a lantern to light, among the ships in the fog (world/fogbank.js; Session 3817) */
   },
   /* swimming at her side by the rungs is asking for them: a third of a second of it and he is on them, with nothing to press */
   /* a jump that meets her side with her rail in reach of the hands, and is still held towards her, catches it and goes over. Her rail stands higher than a jump from most quays and decks:
