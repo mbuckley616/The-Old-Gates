@@ -1,0 +1,362 @@
+{
+ "name": "Godric, the trader",
+ "title": "Draft, 28 Dec. The counter by the road. He buys what is left in Oda’s loft, and would rather you had not noticed.",
+ "kind": "draft",
+ "order": 136,
+ "build": "",
+ "at": "2026-12-28T12:00:00.000Z",
+ "src": "docs/story/talk/draft-wick-godric.json",
+ "starts": [
+  {
+   "when": "The first time",
+   "to": "first"
+  },
+  {
+   "when": "Any other time",
+   "to": "any"
+  },
+  {
+   "when": "You told Wat to sell: once",
+   "to": "sold"
+  },
+  {
+   "when": "You told Wat to keep them: once",
+   "to": "kept"
+  },
+  {
+   "when": "You said sell, and the quiet rider has come: once",
+   "to": "ridersold"
+  },
+  {
+   "when": "You have seen Ashenmoor burned",
+   "to": "blankets"
+  }
+ ],
+ "nodes": {
+  "first": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Good day! Everything on this counter was honestly come by."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I didn’t ask.",
+     "to": "ask",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Let me see what you have.",
+     "to": null,
+     "when": "",
+     "does": [
+      "His shop opens"
+     ],
+     "act": false
+    },
+    {
+     "label": "Whose boots are those?",
+     "to": "boots",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "ask": {
+   "say": [
+    {
+     "when": "New",
+     "text": "No, no. People don’t. They just pick things up and look underneath."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Do you buy from Oda’s loft?",
+     "to": "loft",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Let me see what you have.",
+     "to": null,
+     "when": "",
+     "does": [
+      "His shop opens"
+     ],
+     "act": false
+    },
+    {
+     "label": "Whose boots are those?",
+     "to": "boots",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "loft": {
+   "say": [
+    {
+     "when": "New",
+     "text": "I’ve never been up there. It’s very low, you’ve to mind the beam."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Let me see what you have.",
+     "to": null,
+     "when": "",
+     "does": [
+      "His shop opens"
+     ],
+     "act": false
+    },
+    {
+     "label": "Whose boots are those?",
+     "to": "boots",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "boots": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He turns them round, so that the name inside is to the wall."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Mine! I’m between sizes."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Let me see what you have.",
+     "to": null,
+     "when": "",
+     "does": [
+      "His shop opens"
+     ],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "any": {
+   "say": [
+    {
+     "when": "New",
+     "text": "All new in! All local! Ask me anything but where."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Let me see what you have.",
+     "to": null,
+     "when": "",
+     "does": [
+      "His shop opens"
+     ],
+     "act": false
+    },
+    {
+     "label": "Whose boots are those?",
+     "to": "boots",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "sold": {
+   "say": [
+    {
+     "when": "New",
+     "text": "A market! Three farms and a man from Droichead! I’ve sold eleven coats. I’d rather you didn’t write that down."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Let me see what you have.",
+     "to": null,
+     "when": "",
+     "does": [
+      "His shop opens"
+     ],
+     "act": false
+    },
+    {
+     "label": "Whose boots are those?",
+     "to": "boots",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "kept": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Nobody can part with a thing, all of a sudden. I’ve sold nine lanterns and no coats. I can’t live on wicks."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Let me see what you have.",
+     "to": null,
+     "when": "",
+     "does": [
+      "His shop opens"
+     ],
+     "act": false
+    },
+    {
+     "label": "Whose boots are those?",
+     "to": "boots",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "ridersold": {
+   "say": [
+    {
+     "when": "New",
+     "text": "He bought a coat off me. Never tried to get the price down.\n\nYou would, wouldn’t you? If it was yours?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Let me see what you have.",
+     "to": null,
+     "when": "",
+     "does": [
+      "His shop opens"
+     ],
+     "act": false
+    },
+    {
+     "label": "Whose boots are those?",
+     "to": "boots",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "blankets": {
+   "tell": [
+    {
+     "when": "",
+     "text": "There is a pile of blankets at the end of the counter, with no price on it."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Those are free, for anybody coming up from there. I’d be obliged if it wasn’t mentioned."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Let me see what you have.",
+     "to": null,
+     "when": "",
+     "does": [
+      "His shop opens"
+     ],
+     "act": false
+    },
+    {
+     "label": "Whose boots are those?",
+     "to": "boots",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  }
+ }
+}

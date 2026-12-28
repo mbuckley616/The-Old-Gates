@@ -1,0 +1,700 @@
+{
+ "name": "Sorcha, the inn’s girl",
+ "title": "Draft, 28 Dec. The same room. A wall of hooks, a ball of string, and a tag for everything anybody has left behind on their way north.",
+ "kind": "draft",
+ "order": 132,
+ "build": "",
+ "at": "2026-12-28T12:00:00.000Z",
+ "src": "docs/story/talk/draft-wick-sorcha.json",
+ "starts": [
+  {
+   "when": "The first time",
+   "to": "first"
+  },
+  {
+   "when": "Any other time",
+   "to": "any"
+  },
+  {
+   "when": "You told Wat to sell: once",
+   "to": "sold"
+  },
+  {
+   "when": "You told Wat to keep them: once",
+   "to": "kept"
+  },
+  {
+   "when": "You said sell, and the quiet rider has come: once",
+   "to": "ridersold"
+  },
+  {
+   "when": "You said keep, and the quiet rider has come: once",
+   "to": "riderkept"
+  },
+  {
+   "when": "You left your name with her, and have been to Ironhaven since: once",
+   "to": "mine"
+  }
+ ],
+ "nodes": {
+  "first": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She is on a stool, tying a tag to a hatbox."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Are you leaving something? Everybody leaves something, because it’s heavy and it’s a long way, and I write a tag and tear it in half, and you have half and I have half, and then nobody can argue."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Has anybody brought back their half?",
+     "to": "half",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What’s that one, with no name?",
+     "to": "nine",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I know whose nine is.",
+     "to": "whose",
+     "when": "you have the other half of nine, and have not given it to her",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll leave something.",
+     "to": "leave",
+     "when": "you have not left your name",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "half": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Not yet. So nobody’s argued."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What’s that one, with no name?",
+     "to": "nine",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I know whose nine is.",
+     "to": "whose",
+     "when": "you have the other half of nine, and have not given it to her",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll leave something.",
+     "to": "leave",
+     "when": "you have not left your name",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "nine": {
+   "say": [
+    {
+     "when": "New",
+     "text": "That’s nine. It was on the step one morning with a coin on it. I’ve got a name for everybody else, I’ve got a hat I know the name of, and I haven’t got nine."
+    }
+   ],
+   "does": [
+    "Tag Nine begins"
+   ],
+   "opts": [
+    {
+     "label": "What’s in it?",
+     "to": "look",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll find out.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "look": {
+   "say": [
+    {
+     "when": "New",
+     "text": "I can’t look in it! It’s somebody’s!\n\nIt’s floury. But that’s no help, everything here’s floury, we’ve got a mill."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ll find out.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "leave": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She writes your name very slowly, and shows you, to see if it is right."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "When are you back?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "In a week.",
+     "to": "week",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I don’t know.",
+     "to": "week",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "week": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She tears the tag down the middle."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "I’ll put a week. Everybody’s a week.\n\nWhat do I tie it to?"
+    }
+   ],
+   "does": [
+    "You have half a tag, with half your name on it"
+   ],
+   "opts": [
+    {
+     "label": "I haven’t anything to leave.",
+     "to": "hook",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You look through your pack, and shake your head.)",
+     "to": "hook",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "hook": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Then I’ll hang it up by itself. You’ve still got to come and get it."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "any": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Don’t touch the string, it’s all in order."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What’s that one, with no name?",
+     "to": "nine",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I know whose nine is.",
+     "to": "whose",
+     "when": "you have the other half of nine, and have not given it to her",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll leave something.",
+     "to": "leave",
+     "when": "you have not left your name",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "sold": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She has a box on her knee."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "They said sell the horses. Nobody said what I do with the tags. I’ve got nine halves here that don’t go with anything."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What’s that one, with no name?",
+     "to": "nine",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I know whose nine is.",
+     "to": "whose",
+     "when": "you have the other half of nine, and have not given it to her",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll leave something.",
+     "to": "leave",
+     "when": "you have not left your name",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "kept": {
+   "say": [
+    {
+     "when": "New",
+     "text": "I put them where you see them as you come in. Then whoever it is won’t have to ask."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What’s that one, with no name?",
+     "to": "nine",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I know whose nine is.",
+     "to": "whose",
+     "when": "you have the other half of nine, and have not given it to her",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll leave something.",
+     "to": "leave",
+     "when": "you have not left your name",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "ridersold": {
+   "say": [
+    {
+     "when": "New",
+     "text": "He had his half. He held it out. So I got the box and found the other one, and it fitted."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What did he say?",
+     "to": "asked",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What’s that one, with no name?",
+     "to": "nine",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I know whose nine is.",
+     "to": "whose",
+     "when": "you have the other half of nine, and have not given it to her",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll leave something.",
+     "to": "leave",
+     "when": "you have not left your name",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "asked": {
+   "say": [
+    {
+     "when": "New",
+     "text": "He asked if he could keep them both."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What’s that one, with no name?",
+     "to": "nine",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I know whose nine is.",
+     "to": "whose",
+     "when": "you have the other half of nine, and have not given it to her",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll leave something.",
+     "to": "leave",
+     "when": "you have not left your name",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "riderkept": {
+   "say": [
+    {
+     "when": "New",
+     "text": "He had his half, and it fitted! It works! Only then he put it back in his pocket, and I can’t cross him off until he gives it me."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What’s that one, with no name?",
+     "to": "nine",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I know whose nine is.",
+     "to": "whose",
+     "when": "you have the other half of nine, and have not given it to her",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll leave something.",
+     "to": "leave",
+     "when": "you have not left your name",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "mine": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She is already off the stool, with half a tag in her hand."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Have you got it? Have you got your half?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You hold it out.)",
+     "to": "fits",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "fits": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She puts the two halves together on the table, and holds them there with both thumbs."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "I’ve never done this part."
+    }
+   ],
+   "does": [
+    "The tag is yours, tied up with string"
+   ],
+   "opts": [
+    {
+     "label": "What’s that one, with no name?",
+     "to": "nine",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I know whose nine is.",
+     "to": "whose",
+     "when": "you have the other half of nine, and have not given it to her",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll leave something.",
+     "to": "leave",
+     "when": "you have not left your name",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "whose": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She puts down the string."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Whose is it?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "The miller’s child’s.",
+     "to": "floury",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Somebody who’s alive.",
+     "to": "alive",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "alive": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She gets down the pen."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "I’m putting that. How do you spell it?\n\nI’ve never had to spell it."
+    }
+   ],
+   "does": [
+    "Tag Nine ends, if it had not already"
+   ],
+   "opts": [
+    {
+     "label": "What’s that one, with no name?",
+     "to": "nine",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I know whose nine is.",
+     "to": "whose",
+     "when": "you have the other half of nine, and have not given it to her",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll leave something.",
+     "to": "leave",
+     "when": "you have not left your name",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "floury": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Oh.\n\nOh, floury."
+    }
+   ],
+   "does": [
+    "Tag Nine ends, if it had not already"
+   ],
+   "opts": [
+    {
+     "label": "Don’t tell Aoife.",
+     "to": "secret",
+     "when": "you have not told Aoife",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You leave her to write it.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "secret": {
+   "say": [
+    {
+     "when": "New",
+     "text": "I see her every morning. I buy the bread."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  }
+ }
+}

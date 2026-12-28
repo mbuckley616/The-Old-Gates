@@ -1,0 +1,434 @@
+{
+ "name": "Hild, mason and gravekeeper",
+ "title": "Draft, 28 Dec. The graveyard on the rise, west of the brook. One stone is dressed, and has nothing on it.",
+ "kind": "draft",
+ "order": 134,
+ "build": "",
+ "at": "2026-12-28T12:00:00.000Z",
+ "src": "docs/story/talk/draft-wick-hild.json",
+ "starts": [
+  {
+   "when": "The first time",
+   "to": "first"
+  },
+  {
+   "when": "Any other time",
+   "to": "any"
+  },
+  {
+   "when": "You told Wat to sell: once",
+   "to": "sold"
+  },
+  {
+   "when": "You told Wat to keep them: once",
+   "to": "kept"
+  },
+  {
+   "when": "You said sell, and the quiet rider has come: once",
+   "to": "ridersold"
+  },
+  {
+   "when": "You said keep, and the quiet rider has come: once",
+   "to": "riderkept"
+  },
+  {
+   "when": "You brought her the day: any time after",
+   "to": "cut"
+  }
+ ],
+ "nodes": {
+  "first": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She is sitting with her hands in her lap, in front of a stone with nothing on it."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Don’t lean on that. It’s somebody’s."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Whose?",
+     "to": "whose",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Behind the falls somebody counted eleven days.",
+     "to": "date",
+     "when": "you have the torn tag from behind the falls",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "whose": {
+   "say": [
+    {
+     "when": "New",
+     "text": "One of nine. I’ve nine names. I need a day."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Couldn’t you leave the day out?",
+     "to": "guess",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "You think they’re dead.",
+     "to": "dead",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Behind the falls somebody counted eleven days.",
+     "to": "date",
+     "when": "you have the torn tag from behind the falls",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "guess": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Then it’s a guess. It takes an hour a letter. I don’t guess at an hour a letter."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "You think they’re dead.",
+     "to": "dead",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Behind the falls somebody counted eleven days.",
+     "to": "date",
+     "when": "you have the torn tag from behind the falls",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "dead": {
+   "say": [
+    {
+     "when": "New",
+     "text": "I don’t say it. I cut it."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Behind the falls somebody counted eleven days.",
+     "to": "date",
+     "when": "you have the torn tag from behind the falls",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "any": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Still blank."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Behind the falls somebody counted eleven days.",
+     "to": "date",
+     "when": "you have the torn tag from behind the falls",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "sold": {
+   "say": [
+    {
+     "when": "New",
+     "text": "They’ve sold the horses and sent me up a name. “Sold” isn’t a day. I told them that.\n\nI’ve cut it. They’d paid."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Behind the falls somebody counted eleven days.",
+     "to": "date",
+     "when": "you have the torn tag from behind the falls",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "kept": {
+   "say": [
+    {
+     "when": "New",
+     "text": "A lantern a head, on the sills. Nine wicks. It’s quicker than stone. You can put it out again."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Behind the falls somebody counted eleven days.",
+     "to": "date",
+     "when": "you have the torn tag from behind the falls",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "ridersold": {
+   "say": [
+    {
+     "when": "New",
+     "text": "He came up to look at it. He read it right through. He said I’d got the spelling right."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Behind the falls somebody counted eleven days.",
+     "to": "date",
+     "when": "you have the torn tag from behind the falls",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "riderkept": {
+   "say": [
+    {
+     "when": "New",
+     "text": "That’s eight wicks, I thought. I went to put his out.\n\nHe asked me to leave it lit."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Behind the falls somebody counted eleven days.",
+     "to": "date",
+     "when": "you have the torn tag from behind the falls",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "date": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She counts on her fingers, and then counts again."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Osmund. The third of Haysel, and eleven. That’s the fourteenth.\n\nThat’s a day."
+    }
+   ],
+   "does": [
+    "She keeps the torn tag. Back By Supper ends"
+   ],
+   "opts": [
+    {
+     "label": "It’s only scratches on a wall.",
+     "to": "scratches",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You wait.)",
+     "to": "room",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "scratches": {
+   "say": [
+    {
+     "when": "New",
+     "text": "He was careful with them. So will I be."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You wait.)",
+     "to": "room",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "room": {
+   "say": [
+    {
+     "when": "New",
+     "text": "There’s room under it for three words. Did he leave any?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "“Back by supper.”",
+     "to": "three",
+     "when": "",
+     "does": [
+      "The stone will say so"
+     ],
+     "act": false
+    },
+    {
+     "label": "Leave it bare.",
+     "to": "bare",
+     "when": "",
+     "does": [
+      "The stone will have his name and the day"
+     ],
+     "act": false
+    }
+   ]
+  },
+  "three": {
+   "say": [
+    {
+     "when": "New",
+     "text": "That’s three."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "bare": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Good. That’s the part the rain gets into."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "cut": {
+   "say": [
+    {
+     "when": "New",
+     "text": "That’s one."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  }
+ }
+}
