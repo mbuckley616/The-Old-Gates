@@ -16,15 +16,16 @@ import { dampAngle, rng } from '../core/util.js';
 
 const _a = new THREE.Vector3(), PACE = 1.25, PACE_OLD = 0.9;
 export const WICKFOLK = [
-  { home: 'c1', look: { tunic: 0x5a3e2a, hairStyle: 'short', apron: 0x4a3a2a }, day: [[5.8, 'well', 'scrub'], [7.5, 'aisle', 'arms'], [12.5, 'bar', 'talk'], [13.6, 'aisle', 'arms'], [18.6, 'hearth', 'warm'], [22.0, 'c1']] },
+  { home: 'c1', look: { tunic: 0x5a3e2a, hairStyle: 'short', apron: 0x4a3a2a }, day: [[5.8, 'well', 'scrub'], [7.5, 'yard', 'arms'], [12.5, 'bar', 'talk'], [14.4, 'mill', 'arms'], [18.6, 'hearth', 'warm'], [22.0, 'c1']] } /* (he stood in the stable's aisle until Wat did: Session 3901) */,
   { home: 'c2', look: { tunic: 0x6a5a3a, hairStyle: 'short' }, tool: 'hoe', day: [[5.6, 'rows', 'hoe'], [12.2, 'cross', 'arms'], [13.2, 'rows', 'hoe'], [18.0, 'bar2', 'talk'], [21.6, 'c2']] },
   { home: 'c3', look: { tunic: 0x4e4a36, hairStyle: 'short', beard: true }, tool: 'hoe', day: [[5.4, 'wheat', 'hoe'], [18.2, 'room', 'talk'], [22.2, 'c3']] },
   { home: 'c7', look: { woman: true, dress: true, tunic: 0x7a4a3a, apron: 0xd0c4a8, skirt: 'long', hairStyle: 'bun' }, day: [[6.6, 'wash', 'scrub'], [11.6, 'c7'], [13.4, 'cross2', 'talk'], [16.5, 'c7'], [19.0, 'room2', 'talk'], [21.4, 'c7']] },
   { home: 'c4', look: { tunic: 0x54504a, hair: 0xc0c0b8, hairStyle: 'short', beard: true }, old: true, day: [[7.8, 'graves', 'pray'], [10.2, 'cross', 'arms'], [12.4, 'c4'], [15.2, 'smithy', 'warm'], [18.4, 'hearth2', 'warm'], [21.0, 'c4']] },
   { home: 'c5', look: { tunic: 0x3e5a4a, hairStyle: 'tail' }, day: [[7.2, 'trader', 'arms'], [10.5, 'mill', 'arms'], [14.0, 'trader', 'arms'], [18.8, 'bar', 'talk'], [22.6, 'c5']] },
   { home: 'c6', look: { woman: true, dress: true, tunic: 0x4a5a6e, apron: 0xc8bea4, skirt: 'long', hairStyle: 'tail' }, day: [[7.9, 'well', 'scrub'], [10.4, 'c6'], [12.6, 'cross2', 'talk'], [15.4, 'yard', 'arms'], [19.4, 'room', 'talk'], [21.8, 'c6']] },
-  /* who keeps the inn, and is asked for a bed, a room and the way (game/askway.js; Session 3787) */
-  { home: 'c1', keeps: true, look: { tunic: 0x6a4030, apron: 0xb8a888, hairStyle: 'short', beard: true }, day: [[6.2, 'keep', 'arms'], [23.7, 'c1']] },
+  /* who keeps the inn, and is asked for a bed, a room and the way (game/askway.js; Session 3787): Oda since Session 3901, who has talk of her own as well (world/oda.js) and goes up
+     the inn's own stair to bed. Stout, and she laughs (OG-082) */
+  { home: 'stair', keeps: true, look: { woman: true, dress: true, fair: 0.42, faceSeed: 5, skin: 0xc48f6c, hair: 0x8a4a26, tunic: 0x7a3a2c, sleeve: 0xd8ceb4, apron: 0xd4c8a8, trim: 0x5a2a20, skirt: 'long', hairStyle: 'bun', bulk: 1.24, shoulders: 1.06 }, day: [[6.2, 'keep', 'arms'], [23.7, 'stair']] },
 ];
 const SKIN = [0xc9966f, 0xb88660, 0xd0a482, 0xa8784f, 0xc49470], HAIR = [0x2a1c14, 0x5a3a1e, 0x8a5a2a, 0x3a2a1a, 0x9a6a3a], CLOTH = [0x9a8460, 0xb89a70, 0xc8b490, 0x86704e], LEGS = [0x3a3026, 0x2e2a26, 0x4a3c2a];
 function lookOf(i, o) {
@@ -44,7 +45,7 @@ function placesOf(AT) {
     keep: inn(1.75, -0.3, -0.6, -1.9),   /* the innkeeper's, at the bar's end: there is no room to stand behind it (Session 3787) */
     bar: inn(0.75, 2.3, 1.6, 2.3), bar2: inn(0.75, 3.5, 1.6, 3.5), room: inn(-1.5, -1.0, -2.4, -0.2), room2: inn(-2.5, -0.1, -1.5, -1.0),
     hearth: inn(-3.5, 3.4, -3.5, 5), hearth2: inn(-2.55, 3.8, -3.3, 5),
-    aisle: { ...w(AT.stable.aisle), yaw: -Math.PI / 2, g: 'yard', via: [{ x: 362, z: 366 }, ...yardWay] },
+    stair: { ...inn(-8.1, 1.75, -8.1, 5, [pt(-7.6, 0.3), pt(-1.7, -0.4)]), hide: true },   /* the foot of the stair to the floor above: where the innkeeper goes to bed (Session 3901) */
     well: { x: 354.1, z: 362.9, yaw: face(354.1, 362.9, 355.5, 361.5), g: 'yard', via: yardWay },
     yard: { x: 359.6, z: 370.5, yaw: 2.4, g: 'yard', via: yardWay },
     smithy: { ...w(AT.smithy), yaw: Math.PI, via: [] }, trader: { ...w(AT.trader), yaw: Math.PI, via: [] },
