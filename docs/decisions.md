@@ -6,6 +6,11 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The merge job that hung (28 Dec 2026, 02:33 UTC; a tap on the control room; recorded by a local session)
+- **Finished work cannot get into the game: the GitHub job that merges it froze in its own checkout step at 01:19 UTC. What should be done?** (#3406) A, cancel it and give the job a time limit; B, just cancel it this
+once; C, leave it. **Michael:** A, cancel it, add a time limit. *Done:* cancelled at 02:42 UTC, and ten pull requests landed in the next run. *In hand:* the limit of ten minutes, Session 3843, a change to the pipeline
+that waits for his tap.
+
 ### The Warden's new look, and what is in the ice (28 Dec 2026, 01:26 UTC; taps on the control room; recorded by a local session)
 - **Which look for the Warden?** (#3390) Three new bodies, the fight the same in all: A, a dead king's armour with nobody inside, only white light; when he dies the light goes out and it falls empty. B, the gate's own
 stones in the shape of a man. C, a very old knight turning to stone. **Michael:** A, the empty armour. *In hand:* Session 3832 finishes him; the other two come out.
