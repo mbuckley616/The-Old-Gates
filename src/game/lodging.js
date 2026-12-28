@@ -33,6 +33,8 @@ export const LET = {
   'coast-hotel-room': { name: 'Your Room on the Avenue', where: 'the inn on the Avenue', short: 'Room at the inn on the Avenue', week: 140, most: 12, up: 'Up two stairs, at the front.',
     has: 'A door of your own, a curtained bed over the Avenue, and a chest that keeps whatever you put in it. You can travel here once you have slept here.', shut: 'the door is locked, and your things stay in the chest' },   /* (world/coast-rooms-hotel.js; Session 3734) */
 };
+/* the chest aboard your own ship (Session 3861; world/ship-below-live.js), on her test links alone: nothing is paid for it (`own`), and every chest aboard her opens on the same things */
+LET.ship = { own: true, name: 'Your ship', where: 'your ship', short: 'Your ship', up: 'Below deck.', note: 'Both chests aboard hold the same things. They go where she goes, and are here in every harbour.' };
 const WEEK = 7, NOON = 12, DAYLONG = 24;
 
 // ---- the rent
@@ -49,10 +51,10 @@ export const endLine = (id) => { const n = daysLeft(id); return n <= 0 ? 'noon t
 /* where a payment of so many weeks would take it: on from what is paid, or from today */
 const wouldRun = (id, weeks) => ((paid(id) ? lastDay(id) : S.w.day) + weeks * WEEK) * DAYLONG + NOON;
 /* the most weeks that can be paid for now */
-export const weeksOpen = (id) => { const L = LET[id]; return L ? Math.max(0, Math.floor((L.most * WEEK - (paid(id) ? daysLeft(id) : 0)) / WEEK)) : 0; };
+export const weeksOpen = (id) => { const L = LET[id]; return L && !L.own ? Math.max(0, Math.floor((L.most * WEEK - (paid(id) ? daysLeft(id) : 0)) / WEEK)) : 0; };
 export const rentCost = (id, weeks) => LET[id].week * weeks;
 export function payRent(id, weeks = 1) {
-  if (!LET[id] || !(weeks >= 1) || weeks !== Math.floor(weeks) || weeks > weeksOpen(id)) return false;
+  if (!LET[id] || LET[id].own || !(weeks >= 1) || weeks !== Math.floor(weeks) || weeks > weeksOpen(id)) return false;
   const until = wouldRun(id, weeks); if (!pay(rentCost(id, weeks))) return false;
   rents()[id] = { until }; G.emit('rent', id); G.emit('save'); return true;
 }

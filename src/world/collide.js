@@ -189,6 +189,8 @@ export class Zone {
     }
     return true;
   }
+  /* whether a point is where no water comes though it lies under the water's top: inside a ship (world/deck.js; Session 3861) */
+  dry(x, y, z) { if (this.decks) for (const d of this.decks) if (d.dry && d.dry(x, y, z)) return true; return false; }
   blocked(x, y, z, r = 0.12) {
     if (y < this.groundAt(x, z, y + 0.2) - 0.02) return true;
     if (this.roof && y > this.roof(x, z) - 0.15) return true;

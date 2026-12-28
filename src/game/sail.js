@@ -13,6 +13,8 @@ import { Input } from '../core/input.js';
 import { Zones } from '../world/collide.js';
 import { heightAt } from '../world/land.js';
 import { U } from '../render/shared.js';
+import { BELOW } from '../world/ship-below.js';
+import { Below } from '../world/ship-below-live.js';   /* the rooms under her decks (Session 3861) */
 import { buildShip, half, railY, outside, RING, SHIP, THIN } from '../world/ship.js';
 import { Wake } from '../render/wake.js';
 import { Swell } from '../world/swell.js';
@@ -44,15 +46,15 @@ export const Sail = {
     this.w = S.w; if (this.kind) this.end(); this.kind = want; if (want) this.begin(START[want] ? want : 'helm');
   },
   begin(kind) {
-    if (!this.ship) { this.ship = buildShip('vale'); this.wake = new Wake(half, SHIP.len); const was = G.surfaceAt; G.surfaceAt = (x, z) => { const p = G.player; return Sail.on && p.deck === Sail.ship.deck && outside(...Sail.own(x, z)) < 0.5 ? 'step_wood' : was(x, z); }; }
+    if (!this.ship) { this.ship = buildShip('vale', BELOW); this.wake = new Wake(half, SHIP.len); const was = G.surfaceAt; G.surfaceAt = (x, z) => { const p = G.player; return Sail.on && p.deck === Sail.ship.deck && outside(...Sail.own(x, z)) < 0.5 ? 'step_wood' : was(x, z); }; }
     const st = START[kind], [x, z, yaw] = Array.isArray(st) ? st : [...(st.on || [0, 0]), st.yaw]; this.zone = this.ship.deck.zone = G.zone;
     Object.assign(this, { on: true, x, z, yaw, v: st.v || 0, set: st.set || 0, rud: 0, spin: 0, wheel: 0, heel: 0, t: 0, helm: false, viewK: 0, off: 0, hitAt: -9, away: 0, lash: null, auto: kind === 'deck', autoT: 0 }); Swell.fresh = true; Swell.force = st.blow === undefined ? null : st.blow; this.sea.at = -9;
     G.scene.add(this.ship.root, this.wake.group); this.wake.clear(); this.ship.deck.lay(); Zones.vale.wide = FAR + 60; if (flag('sea')) G.crossing.begin(this);   /* leaving one coast for another (game/crossing.js; Session 3789): its links alone, and it comes with the files that are fetched after the start (world/far.js) */
-    this.sway(0); this.place(true); this.draw(0);   /* (last: the sea she is set on is the crossing's to say) */
+    this.sway(0); this.place(true); Below.begin(this); this.draw(0);   /* (last: the sea she is set on is the crossing's to say) */
   },
   end() {
     if (this.cross) G.crossing.end(); if (this.helm) this.letGo(); const p = G.player; if (p.riding && p.riding.ship) p.riding = null;
-    this.ship.deck.lift(); this.ship.root.removeFromParent(); this.wake.group.removeFromParent(); Zones.vale.wide = undefined; this.on = false; this.show(false);
+    Below.end(); this.ship.deck.lift(); this.ship.root.removeFromParent(); this.wake.group.removeFromParent(); Zones.vale.wide = undefined; this.on = false; this.show(false);
   },
   own(x, z) { _b.set(x, this.y, z).applyMatrix4(this.ship.deck.inv); return [_b.x, _b.z]; },
   get fx() { return -Math.sin(this.yaw); }, get fz() { return -Math.cos(this.yaw); },
@@ -138,7 +140,7 @@ export const Sail = {
     const was = this.wheel; this.wheel = this.rud * 2.6; if (this.helm && Math.floor(this.wheel / 0.52) !== Math.floor(was / 0.52)) say('ship_wheel', p.pos, 0.5);
     const top = waits ? 0 : this.pace() * [0, PACE.half, 1][this.set] * (1 - 0.5 * (G.fogK || 0)) /* there is little wind in the fog that stays */; this.v = damp(this.v, top, waits ? PACE.wait : top > this.v ? PACE.gain : PACE.lose, dt); if (!top && this.v < 0.05) this.v = 0;
     const k = this.v / 14, turn = k < 0.5 ? lerp(HELMS.still, HELMS.half, k * 2) : lerp(HELMS.half, HELMS.full, Math.min(1, k * 2 - 1)); this.spin = damp(this.spin, -this.rud * turn, HELMS.answer, dt);
-    this.go(dt); if (this.cross) G.crossing.swell(dt); this.sway(dt); this.place(false); d.step(dt); this.stand(dt); this.climbed(); this.reach(dt); this.vault(dt); this.draw(dt); this.sounds(dt); this.guests(); if (this.cross) G.crossing.update(dt);
+    this.go(dt); if (this.cross) G.crossing.swell(dt); this.sway(dt); this.place(false); d.step(dt); this.stand(dt); this.climbed(); this.reach(dt); this.vault(dt); this.draw(dt); this.sounds(dt); this.guests(); if (this.cross) G.crossing.update(dt); Below.update(dt);
   },
   /* the body at the wheel, and the view from it */
   stand(dt) {
@@ -158,7 +160,7 @@ export const Sail = {
     if (p.mode !== 'move' || p.down || p.act) return null; const l = this.ship.deck.local(p.pos, _a);
     if (p.grounded && p.deck === this.ship.deck && Math.abs(l.y - SHIP.quarter) < 0.7 && Math.hypot(l.x, l.z - HELM[2]) < 1.35) return { type: 'ship', label: 'Take the wheel', go: () => this.take() };
     if ((p.wet > 0.8 || p.icy) && Math.abs(l.z - SHIP.ladder) < 3.6 && Math.abs(Math.abs(l.x) - half(SHIP.ladder / L)) < 2.4) return { type: 'ship', label: 'Climb aboard', go: () => this.climb(Math.sign(l.x) || 1) };
-    return G.fog ? G.fog.prompt() : null;   /* a net to climb or a lantern to light, among the ships in the fog (world/fogbank.js; Session 3817) */
+    return Below.prompt() || (G.fog ? G.fog.prompt() : null);   /* a net to climb or a lantern to light, among the ships in the fog (world/fogbank.js; Session 3817) */
   },
   /* swimming at her side by the rungs is asking for them: a third of a second of it and he is on them, with nothing to press */
   reach(dt) {

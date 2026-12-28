@@ -30,8 +30,10 @@ const _v = new V3(), _l = new V3(), _q = new V3(), _e = new THREE.Euler(0, 0, 0,
 export class Deck {
   /* `out(x, z)`: how far a point of its own space is outside its outline, under 0 within; `reach`: the radius about its middle
      past which it is never asked; `low`: the lowest floor that holds one aboard */
-  constructor(id, zone, { out, reach, low = 0 }) {
-    this.id = id; this.zone = zone; this.out = out; this.reach = reach; this.low = low; this.body = new Zone(id, () => -1e9);
+  /* `floor`: the lowest floor of all, where there are rooms under the deck (a ship's hold); `inside(x, y, z)`: whether a point of its own space is in one of them,
+     where the sea does not come. `along`: whoever else keeps places of the world aboard and is told of each move ((take) => …) */
+  constructor(id, zone, { out, reach, low = 0, floor = low, inside = null }) {
+    this.id = id; this.zone = zone; this.out = out; this.reach = reach; this.low = low; this.floor = floor; this.inside = inside; this.along = []; this.body = new Zone(id, () => -1e9);
     this.m = new M4(); this.inv = new M4(); this.was = new M4(); this.d = new M4(); this.turn = 0; this.dq = new THREE.Quaternion(); this.pos = new V3(); this.yaw = 0; this.on = false;
   }
   /* put into its zone, and taken out of it: whoever was aboard is let go */
@@ -45,7 +47,7 @@ export class Deck {
   /* the whole of its zone's numbers moved by a distance, the deck and everybody and everything in it alike: nothing has gone anywhere */
   shift(x, z) {
     this.d.makeTranslation(x, 0, z); this.turn = 0; this.dq.identity(); for (const a of everybody()) if (a.zone === this.zone) { this.take(a, 1); if (a.homeDeck === this && a.home) { a.home.x += x; a.home.z += z; } }
-    const c = G.cam; if (c) { for (const v of [c.piv, c.pos, c.at]) { v.x += x; v.z += z; } if (c.out && c.out.isVector3) { c.out.x += x; c.out.z += z; } c.c.position.x += x; c.c.position.z += z; }
+    const c = G.cam; if (c) { for (const v of [c.piv, c.pos, c.at]) { v.x += x; v.z += z; } if (c.out) for (const v of [c.out.pos, c.out.at]) { v.x += x; v.z += z; } if (G.player && G.player.deck === this) for (const f of this.along) f(this); c.c.position.x += x; c.c.position.z += z; }
     for (const e of Drops.live) if (e.d.zone === this.zone) { this.at2(e.d, 1); this.at2(e, 1); if (e.from) this.at2(e.from, 1); e.g.position.set(e.d.x, e.d.y, e.d.z); }
     for (const s of Shots.flying) { this.at3(s.p, 1); s.x += x; s.z += z; } for (const s of Shots.stuck) if (s.deck === this) this.at3(s.p, 1);
     if (G.fx) for (const cloud of [G.fx.glow, G.fx.soft]) { const P = cloud.pos; for (let i = 0; i < cloud.life.length; i++) if (cloud.life[i] > 0) { P[i * 3] += x; P[i * 3 + 2] += z; } }
@@ -80,6 +82,7 @@ export class Deck {
     const l = _l.set(p.x, feet, p.z).applyMatrix4(this.inv), x = l.x, z = l.z; if (!this.body.resolve(l, r, l.y, height)) return false;
     const dx = l.x - x, dz = l.z - z, e = this.m.elements; p.x += e[0] * dx + e[8] * dz; p.z += e[2] * dx + e[10] * dz; return true;
   }
+  dry(x, y, z) { if (!this.inside || this.far(x, z)) return false; const l = _l.set(x, y, z).applyMatrix4(this.inv); return this.inside(l.x, l.y, l.z); }
   blocked(x, y, z, r) { if (this.far(x, z)) return false; const l = _l.set(x, y, z).applyMatrix4(this.inv); return this.body.blocked(l.x, l.y, l.z, r); }
   ceil(x, z, lo, hi) { if (this.far(x, z)) return Infinity; const l = _l.set(x, lo, z).applyMatrix4(this.inv), y = l.y; return ceilAt(this.body, l.x, l.z, y, y + hi - lo) - y + lo; }
 
@@ -89,9 +92,10 @@ export class Deck {
     if (a.zone !== this.zone || this.far(a.pos.x, a.pos.z)) return 0;
     if (a.mode === 'mantle') return a.boarding === this || a.deck === this ? 1 : 0;   /* climbing: up her side out of the water, or onto a yard */
     if (a.wet > 0.05) return 0;
+    if (a.mode === 'rest' && a.deck === this) return 1;   /* seated or abed aboard */
     const l = _l.copy(a.pos).applyMatrix4(this.was);   /* as it stood when the body last moved */
     if (a.grounded || a.mode === 'ride') { const y = this.body.groundAt(l.x, l.z, l.y); return Math.abs(y - l.y) < 0.35 ? 1 : 0; }
-    if (l.y < this.low - HOLD.under) return 0;
+    if (l.y < this.floor - HOLD.under) return 0;
     const k = 1 - smooth(HOLD.near, HOLD.far, this.out(l.x, l.z)), had = a.deck === this ? a.deckK : 0;
     return Math.min(k, Math.max(had, 0) + dt / HOLD.take);
   }
@@ -103,7 +107,7 @@ export class Deck {
       if (a.homeDeck === this && a.home) { this.at2(a.home, 1); a.home.yaw = (a.home.yaw || 0) + this.turn; if (a.homeY !== undefined) a.homeY = this.pos.y + this.low + 0.4; }
     }
     const p = G.player, c = G.cam;
-    if (p && p.deck === this) { c.yaw += this.turn * p.deckK; if (c.init) this.at3(c.piv, p.deckK); }
+    if (p && p.deck === this) { c.yaw += this.turn * p.deckK; if (c.init) this.at3(c.piv, p.deckK); if (c.out) { this.at3(c.out.pos, p.deckK); this.at3(c.out.at, p.deckK); } for (const f of this.along) f(this); }
     this.things();
   }
   at3(v, k) { _v.copy(v).applyMatrix4(this.d); if (k >= 1) v.copy(_v); else v.lerp(_v, k); return v; }
@@ -134,7 +138,7 @@ export class Deck {
   }
   /* a limp body is points, and where each was a moment ago: both */
   limp(r, k) { for (const n of ['p', 'o']) for (const v of r[n]) this.at3(v, k); if (r.pin) { this.at3(r.pin.from, k); this.at3(r.pin.to, k); } }
-  over(x, y, z, pad) { if (this.far(x, z)) return false; const l = _l.set(x, y, z).applyMatrix4(this.was); return l.y > this.low - 0.6 && this.out(l.x, l.z) < pad; }
+  over(x, y, z, pad) { if (this.far(x, z)) return false; const l = _l.set(x, y, z).applyMatrix4(this.was); return this.out(l.x, l.z) < (l.y > this.low - 0.6 ? pad : l.y > this.floor - 0.6 ? 0 : -1e9); }
   /* what lies on the planks, what is in the air over them, and the sparks and dust of a fight there */
   things() {
     for (const e of Drops.live) {

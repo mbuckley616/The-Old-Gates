@@ -58,6 +58,7 @@ float roofOver(vec3 p){
    deepens from the mouth; the rain stops at the rock, so this is the volume alone */
 export const CAVE_HEAD = /* glsl */`
 float caveOver(vec3 p){
+  if (shipGloom(p) > 0.0) return 1.0;   /* and none below in a ship (Session 3861) */
   for (int i = 0; i < 2; i++) {
     vec4 a = uGloomA[i], b = uGloomB[i], e = uGloomD[i];
     if (b.z <= 0.0) continue;

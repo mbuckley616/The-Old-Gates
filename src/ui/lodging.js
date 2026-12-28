@@ -91,7 +91,7 @@ export function chestLeaf(h, close, T) {
     lists.pack = sorted(S.c.inv.map((q) => q[0]).filter((k) => ITEMS[k])); lists.chest = sorted(kept(id).map((q) => q[0]));
     /* what was lit has all gone over: the light goes to what stood after it, and never to the other page: one more press of the same key would put it all back */
     if (!lists[side].includes(sel)) { const nextOnes = old.slice(old.indexOf(sel) + 1).concat(old.slice(0, Math.max(0, old.indexOf(sel))).reverse()); sel = nextOnes.find((k) => lists[side].includes(k) && can(side, k) > 0) /* (never onto what will not go while something will) */ || nextOnes.find((k) => lists[side].includes(k)) || lists[side][Math.min(at, lists[side].length - 1)] || null; }
-    at = Math.max(0, lists[side].indexOf(sel)); fill('pack'); fill('chest'); { const w = elsewhere(id); other.textContent = w.length ? 'What is here is only here. You also have things in ' + w.join(' and ') + '.' : ''; } rentLine.textContent = ' — ' + (paid(id) ? daysLine(id) : 'the rent has run out'); lit();
+    at = Math.max(0, lists[side].indexOf(sel)); fill('pack'); fill('chest'); { const w = elsewhere(id); other.textContent = LET[id].note ? LET[id].note : w.length ? 'What is here is only here. You also have things in ' + w.join(' and ') + '.' : ''; } rentLine.textContent = LET[id].own ? '' : ' — ' + (paid(id) ? daysLine(id) : 'the rent has run out'); lit();
   }
   function lit() {
     const pad = Input.pad, shape = sel ? seenAs(sel, G.player && G.player.base) : null; thing.show(shape); if (!shape) thing.el.remove(); else if (thing.el.parentNode !== card[side].el) card[side].el.insertBefore(thing.el, card[side].el.lastChild);

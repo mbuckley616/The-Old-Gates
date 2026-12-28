@@ -133,7 +133,7 @@ export class Actor {
     /* deep water bears a body up at the chest: nobody sinks, and nobody falls through it. The water's top is the sea's,
        y 0, or a river's or a pool's that lies at a height (`waterAt`, world/land.js; Session 3355: his note of 21 Dec
        on the pool under the scarp falls, "should be able to swim in the pool"); `waterY` is that level where the body is */
-    const w = z.open ? waterAt(p.x, p.z, p.y) : z.water ? z.water(p.x, p.z, this, dt) : 0; this.waterY = w;   /* a room with water of its own says where its top is (`water`; the lesser gate's quench, Session 3444) */
+    let w = z.open ? waterAt(p.x, p.z, p.y) : z.water ? z.water(p.x, p.z, this, dt) : 0; if (z.decks && z.dry(p.x, p.y, p.z)) w = Math.min(w, p.y - 3); /* below in a ship (Session 3861) */ this.waterY = w;   /* a room with water of its own says where its top is (`water`; the lesser gate's quench, Session 3444) */
     let g = z.groundAt(p.x, p.z, p.y, this.grounded ? 0 : Math.max(0, (24 * dt - this.vel.y) * dt)); if ((z.open || z.water) && g < w - 1.25) g = w - 1.25;
     if (this.grounded) {
       if (g < p.y - 0.6) { this.grounded = false; this.airT = 0; } else { p.y = this.glue ? g : damp(p.y, g, 40, dt);   /* `glue`: on the open sea's ice, exactly at the water's top (game/schools.js; Session 3825) */

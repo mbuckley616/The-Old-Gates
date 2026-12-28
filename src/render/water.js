@@ -5,6 +5,7 @@
    and so leaves out whatever of the ribbon lies over ground. A river's ripples run down it with its flow, and its
    colour is its own (An Dearg's peat-brown, rust in the shallows: the canon's) */
 import { U, HEAD, FOG } from './shared.js';
+import { SHIP_HEAD, SHIP_U } from './gloom.js';
 import { SWELL, SWELL_U, LAMP_U, STILL, WAVES } from '../world/swell.js';
 
 const VERT = /* glsl */`varying vec3 vW;
@@ -32,8 +33,9 @@ uniform sampler2D heightTex; uniform sampler2D noiseTex; uniform vec3 uZenith; u
 varying vec3 vW;
 #ifdef ROUGH
 ${SWELL}
-uniform vec4 uHull; uniform vec4 uLamp; uniform float uLampK;
+uniform vec4 uLamp; uniform float uLampK;
 #endif
+${SHIP_HEAD}
 #ifdef RIVER
 varying vec2 vFlow; varying vec3 vShallow; varying vec3 vDeep;
 #endif
@@ -46,10 +48,8 @@ vec2 ripple(vec2 xz){
 void main(){
   vec2 xz = vW.xz, huv = landUV(xz);
   vec2 at = xz + uSea;   /* where it is in the world: a ship at sea is kept near the middle of the numbers, and the ripples stay where they were (game/crossing.js; Session 3789) */
-#ifdef ROUGH
-  /* none of it inside the ship: a crest at her side stands higher than her deck does over her keel */
-  { vec2 q = xz - uHull.xy; vec2 o = vec2(q.x * uHull.z - q.y * uHull.w, q.x * uHull.w + q.y * uHull.z); float t = o.y / 14.0; if (abs(t) < 0.97) { float b = t < 0.0 ? pow(1.0 - pow(-t, 2.6), 0.72) : 1.0 - 0.3 * t * t; if (abs(o.x) < b * 3.27 - 0.2) discard; } }
-#endif
+  /* none of it inside the ship, whose lower deck is under it: cut to her side as it is at that height (render/gloom.js; Session 3861) */
+  if (uShipK > 0.0 && shipIn((uShipInv * vec4(vW, 1.0)).xyz) > 0.09) discard;
   float inb = step(0.0, huv.x) * step(huv.x, 1.0) * step(0.0, huv.y) * step(huv.y, 1.0);
 #ifdef ROUGH
   float ground = -24.0;
@@ -167,7 +167,7 @@ void main(){
 export class Water {
   constructor(scene, sky) {
     const u = { uZenith: sky.mat.uniforms.uZenith, uHorizon: sky.mat.uniforms.uHorizon, uAway: sky.mat.uniforms.uAway, uBank: sky.mat.uniforms.uBank, uSea: { value: new THREE.Vector2() } };
-    for (const k in U) u[k] = U[k];
+    for (const k in U) u[k] = U[k]; u.uShipInv = SHIP_U.uShipInv; u.uShipK = SHIP_U.uShipK;
     this.mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: u, transparent: true, depthWrite: false });
     const g = new THREE.PlaneGeometry(16000, 16000, 1, 1); g.rotateX(-Math.PI / 2);
     this.mesh = new THREE.Mesh(g, this.mat);
@@ -183,13 +183,11 @@ export class Water {
     for (let i = 0; i < A; i++) I.push(0, 1 + (i + 1) % A, 1 + i);
     for (let j = 1; j < n; j++) for (let i = 0; i < A; i++) { const a = 1 + (j - 1) * A, b = a + A, k = (i + 1) % A, odd = !(j & 1); /* (the ring within begins half a step round, or this one does) */ if (odd) I.push(a + i, a + k, b + k, a + i, b + k, b + i); else I.push(a + i, a + k, b + i, a + k, b + k, b + i); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('cell', new THREE.Float32BufferAttribute(C, 1)); g.setIndex(I);
-    const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...this.u, ...SWELL_U, ...LAMP_U, uHull: { value: new THREE.Vector4(1e6, 1e6, 1, 0) } }, defines: { ROUGH: 1, CLEAR: STILL.clear.toFixed(1), DEEP: STILL.deep.toFixed(1) }, transparent: true, depthWrite: false });
+    const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...this.u, ...SWELL_U, ...LAMP_U }, defines: { ROUGH: 1, CLEAR: STILL.clear.toFixed(1), DEEP: STILL.deep.toFixed(1) }, transparent: true, depthWrite: false });
     this.sea = { g, m, flat: this.mesh.geometry }; const o = new THREE.Mesh(g, m); for (const _ of post.warm(o, camera, scene));
   }
   /* the sheet is that one, or the flat one every other place has */
   swell(on) { const s = this.sea; if (!s) return; this.mesh.geometry = on ? s.g : s.flat; this.mesh.material = on ? s.m : this.mat; }
-  /* where the ship is in it */
-  hull(s) { this.sea.m.uniforms.uHull.value.set(s.x, s.z, Math.cos(s.yaw), Math.sin(s.yaw)); }
   /* the rivers of the region that is loaded, from its definition's `rivers()`: each a line of points at their level
      ({x, z, y, and `half` where it differs}), how far either side of its middle the ribbon reaches, its flow in metres
      a second and its colours (`shallow`, `deep`; each river its own, carried on the vertices).

@@ -6,6 +6,7 @@ import { Sail, START } from './sail.js';
 import { courseAt } from '../world/seaice-live.js'; import { THINGS } from '../world/seachart.js'; import { out } from '../world/seaice.js';
 import { SHIP } from '../world/ship.js';
 import { findDay } from '../render/weather.js';
+import { HOME_START, homeRows } from './homejumps.js';   /* below in her (Session 3861) */
 import { orlaRows } from './orlajumps.js';
 import { TOWN_START, townRows } from './townjumps.js'; import { RING_START, ringRows } from './ringjumps.js';
 import { PERCH_START, perchRows } from './perchjumps.js';
@@ -18,6 +19,7 @@ Object.assign(START, {
   rough: { zone: 'sea', x: 2374, z: -3300, yaw: -0.02, v: 14, set: 2, blow: 1 /* a stiff wind, whatever the day's is (world/swell.js) */ },
   /* the lighthouse (Session 3814): coming to it under sail, and lying off its quay (`on`: where she is from the middle of the numbers, which are the tower's) */
   light: { zone: 'sea', x: 985, z: -4740, yaw: 0.44, v: 14, set: 2 }, foot: { zone: 'sea', x: 620, z: -5250, on: [32.9, 32.9], yaw: Math.PI * 0.75, v: 0, set: 0 }, lamp: { zone: 'sea', x: 620, z: -5250, on: [32.9, 32.9], yaw: Math.PI * 0.75, v: 0, set: 0 }, night: { zone: 'sea', x: 1185, z: -4540, yaw: 0.95, v: 14, set: 2 },
+  ...HOME_START,
   ...RING_START /* the five rings (Session 3837; game/ringjumps.js) */,
   ...TOWN_START /* the drowned town (Session 3818; game/townjumps.js) */,
   ...PERCH_START /* the ship on the rock (Session 3838; game/perchjumps.js) */,
@@ -44,6 +46,7 @@ const seaJumps = ({ seasoned }) => {
     'sea-light-top': row('lamp', ['redmouth', 'portclare', 'aurenne'], { name: 'The dark lighthouse: the lamp', hour: 18.7, ashore: true, pitch: 0.05, at: [0, 3.1, 0], y: 36.5, what: 'You are at the top as it gets dark, before the lamp. Light it, and watch the sea for half a minute. The plank on the open side of the gallery is the quick way down: the water is deep under it', say: 'Light the lamp.' }),
     'sea-light-night': row('night', ['redmouth', 'portclare', 'aurenne'], { name: 'The crossing by night, with the lighthouse lit', hour: 22.3, lit: true, what: 'Your ship under full sail at night in the middle of the sea, and the lighthouse burning ahead: its beam goes round over the waves. It can be seen from every way across', say: 'Steer by the light.' }),
     ...townRows(row),
+    ...homeRows(row),
     ...orlaRows(row),   /* and who sits before it (Session 3830) */
     ...perchRows(row),
     ...ringRows(row),

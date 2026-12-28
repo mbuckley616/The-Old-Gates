@@ -65,7 +65,7 @@ export const Crossing = {
   /* the middle of the numbers has gone a hand's width, and everything near it with it: what does not go along is put where it stands (world/seaice-live.js) */
   drift() { const o = this.o; for (const b of this.banks) b.mesh.position.set(-o[0], 0, -o[1]); G.water.u.uSea.value.set(o[0], o[1]); Seas.settle(); },
   /* the sheet of the sea goes along with her out there, or it ends 8 km from the middle (and its ripples jump when the numbers are moved) */
-  sheet() { const sea = G.zone === 'sea', q = G.water.mesh.position, c = G.camera.position; G.water.swell(sea); q.x = sea ? c.x : 0; q.z = sea ? c.z : 0; if (sea) G.water.hull(this.sail); },   /* (its middle is under the eye: the nearer the water, the finer it is) */
+  sheet() { const sea = G.zone === 'sea', q = G.water.mesh.position, c = G.camera.position; G.water.swell(sea); q.x = sea ? c.x : 0; q.z = sea ? c.z : 0;  },   /* (its middle is under the eye: the nearer the water, the finer it is) */
   /* the waves, before she is set on them (game/sail.js): out on the open sea and nowhere else */
   swell(dt) { if (G.zone === 'sea') { Swell.update(dt, ...this.at(), SEA.origin, REGIONS); this.float(); } else if (Swell.k || !Swell.fresh) Swell.still(); },
   /* what lies in the water goes up and down with it */
@@ -108,7 +108,7 @@ export const Crossing = {
   },
   /* one who last lay down in the lighthouse wakes there (game/play.js, `respawn`), wherever the ship had got to: she lies off its quay */
   home() {
-    if (!this.on) return; const s = this.sail, ice = S.w.restAt === 'sea-ice', q = ice ? THINGS.ice : THINGS.light; if (G.zone !== 'sea') { this.swap('sea'); this.ease = 0; this.held = null; } const o = SEA.origin; if (ice || Math.hypot(s.x + o[0] - q.x, s.z + o[1] - q.z) > 160) { const a = LIGHT.moor[0] * Math.PI / 180, [mx, mz] = ice ? [64, 45.5] /* (off the ice’s shelf; Session 3840) */ : [Math.cos(a) * LIGHT.moor[1], Math.sin(a) * LIGHT.moor[1]]; this.shift(mx - s.x, mz - s.z); o[0] = q.x; o[1] = q.z; s.v = s.set = s.spin = s.rud = 0; s.wake.clear(); this.turn(ice ? Math.atan2(0.8, 0.6) + Math.PI / 2 : Math.PI * 0.75); }
+    if (!this.on) return; if (S.w.restAt === 'ship') { const s = this.sail; s.v = s.set = s.spin = s.rud = 0; this.m = 0; this.seat(); return; } /* a bed aboard is wherever she is (world/ship-below-live.js; Session 3861) */ const s = this.sail, ice = S.w.restAt === 'sea-ice', q = ice ? THINGS.ice : THINGS.light; if (G.zone !== 'sea') { this.swap('sea'); this.ease = 0; this.held = null; } const o = SEA.origin; if (ice || Math.hypot(s.x + o[0] - q.x, s.z + o[1] - q.z) > 160) { const a = LIGHT.moor[0] * Math.PI / 180, [mx, mz] = ice ? [64, 45.5] /* (off the ice’s shelf; Session 3840) */ : [Math.cos(a) * LIGHT.moor[1], Math.sin(a) * LIGHT.moor[1]]; this.shift(mx - s.x, mz - s.z); o[0] = q.x; o[1] = q.z; s.v = s.set = s.spin = s.rud = 0; s.wake.clear(); this.turn(ice ? Math.atan2(0.8, 0.6) + Math.PI / 2 : Math.PI * 0.75); }
     this.pin(...this.at()); this.m = 0; this.seat();
   },
   /* the coast she is making for, made ready: true once it is. Far off, a short piece a frame and a rest after a long one; at the mist, all there is */
@@ -161,10 +161,10 @@ export const Crossing = {
   /* the last harbour's name is worked out as the nearest: the way is as long as it would have been from there */
   hours(id) { const [x, z] = this.at(), q = HARBOURS[id]; let near = null, d = 1e9; for (const k in HARBOURS) { const e = Math.hypot(HARBOURS[k].x - x, HARBOURS[k].z - z); if (e < d) { d = e; near = k; } } const L = d < 700 ? wayBetween(near, id) : Math.hypot(q.x - x, q.z - z) * 1.15; return (L / 14) * 24 / G.sky.dayLength; },
   /* (draft words, all of them) */
-  ask() {
+  ask(stay = 'Stay at the wheel') {
     if (this.leaf || !G.control) return; const r = document.createElement('div'), list = this.made(); r.className = 'sea-skip'; r.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:55;min-width:20em;padding:1.1em 1.5em;border-radius:3px;background:#e6d5ab;color:#2e1c0c;border:1px solid #5a4128;font:17px/1.4 var(--body);pointer-events:auto;text-shadow:none;box-shadow:0 8px 40px rgba(0,0,0,.5)';
     r.innerHTML = '<div style="font:24px/1.1 var(--display);color:#7a1f10;margin-bottom:.4em">Skip the crossing</div><div style="margin-bottom:.6em">You have made these harbours before. The hours pass, and you wake there.</div>';
-    const rows = [...list.map((id) => { const h = Math.max(1, Math.round(this.hours(id))); return [HARBOURS[id].say + ', ' + (h === 1 ? 'an hour' : h + ' hours'), () => this.skip(id)]; }), ['Stay at the wheel', () => this.shut()]];
+    const rows = [...list.map((id) => { const h = Math.max(1, Math.round(this.hours(id))); return [HARBOURS[id].say + ', ' + (h === 1 ? 'an hour' : h + ' hours'), () => this.skip(id)]; }), [stay, () => this.shut()]];
     rows.forEach(([t, go], i) => { const b = document.createElement('button'); b.type = 'button'; b.style.cssText = 'all:unset;display:block;cursor:pointer;padding:.35em .7em;margin:.15em 0;border:1px solid rgba(90,65,40,.4);border-radius:3px;font:18px/1.3 var(--body)'; b.textContent = (i + 1) + '.  ' + t; b.onclick = go; r.appendChild(b); });
     const key = (e) => { if (G.paused) return; const n = /^(?:Digit|Numpad)(\d)$/.exec(e.code), i = n ? +n[1] - 1 : e.code === 'Escape' || e.code === 'KeyT' ? rows.length - 1 : -1; if (rows[i]) { e.preventDefault(); e.stopPropagation(); rows[i][1](); } };
     addEventListener('keydown', key, true); this.leaf = { r, key }; this.sail.panel = true; G.hud.root.appendChild(r); G.control = false; G.mouseFree = true; Input.release(); say('ui_open');

@@ -34,13 +34,40 @@ const V4 = () => { const a = []; for (let i = 0; i < MAX; i++) a.push(new THREE.
 const TILE = 64, TILES = 3 /* three a side since the ice behind the falls made the fifth (Session 3811) */, MAPD = new Float32Array(TILE * TILES * TILE * TILES);
 const MAPT = new THREE.DataTexture(MAPD, TILE * TILES, TILE * TILES, THREE.RedFormat, THREE.FloatType); MAPT.magFilter = MAPT.minFilter = THREE.NearestFilter; MAPT.needsUpdate = true;
 let tiles = 0;
-export const GLOOM_U = { uGloomA: { value: V4() }, uGloomB: { value: V4() }, uGloomC: { value: V4() }, uGloomD: { value: V4() }, uGloomE: { value: V4() }, uGloomMap: { value: MAPT } };
-export const GLOOM_HEAD = /* glsl */`
+/* A ship is a dark place that goes somewhere (Session 3861; world/ship-below.js): a box in the world's own numbers cannot follow her. Hers is the inside of her own
+   hull, asked in her own space (`uShipInv`, from the world to it): one ship at a time, the one that is sailed (game/sail.js), and `uShipK` is 0 where there is none.
+   Her lines are world/ship.js's (`half`, `railY`, `keel` and the section's rows), said again here: a line changed there is changed here. `uShipDay`, how much of the
+   day is let in by her stern windows, her side ones, her door (as far as it is open) and her hatch. The sun is left to its shadow: it comes in at her windows and
+   goes about the cabin as she moves. render/water.js asks the same shape, so that the sea is not in her */
+export const SHIP_U = { uShipInv: { value: new THREE.Matrix4() }, uShipK: { value: 0 }, uShipDay: { value: new THREE.Vector4(1, 1, 0, 1) } };
+export const SHIP_HEAD = /* glsl */`
+uniform mat4 uShipInv; uniform float uShipK;
+/* metres inside her side at a point of her own space, under 0 outside it */
+float shipIn(vec3 l){
+  float t = l.z / 14.0; if (abs(t) > 0.998 || l.y < -1.9) return -1.0;
+  float b = (t < 0.0 ? pow(max(0.0, 1.0 - pow(-t, 2.6)), 0.72) : 1.0 - 0.3 * t * t) * 3.8;
+  float k = -1.9 + (t < -0.6 ? 1.5 * pow((-t - 0.6) / 0.4, 2.0) : 0.0) + (t > 0.7 ? 1.2 * ((t - 0.7) / 0.3) : 0.0), r = 3.1 + (t > 0.36 ? 2.1 * clamp((t - 0.36) / 0.03, 0.0, 1.0) : 0.0) + 0.4 * t * t + (t < 0.0 ? 1.7 * pow(-t, 3.0) : 0.0) + (t < -0.62 ? 0.7 * clamp((-0.62 - t) / 0.03, 0.0, 1.0) : 0.0);
+  float f = clamp((l.y - k) / (r - k), 0.0, 1.0), w = f < 0.13 ? mix(0.05, 0.68, f / 0.13) : f < 0.47 ? mix(0.68, 0.95, (f - 0.13) / 0.34) : f < 0.62 ? mix(0.95, 1.0, (f - 0.47) / 0.15) : 0.995;
+  return b * w - abs(l.x);
+}
+`;
+export const GLOOM_U = { uGloomA: { value: V4() }, uGloomB: { value: V4() }, uGloomC: { value: V4() }, uGloomD: { value: V4() }, uGloomE: { value: V4() }, uGloomMap: { value: MAPT }, ...SHIP_U };
+export const GLOOM_HEAD = SHIP_HEAD + /* glsl */`
+uniform vec4 uShipDay;
+/* how dark it is aboard her at a place, 0 on her deck and outside her */
+float shipGloom(vec3 p){
+  if (uShipK <= 0.0) return 0.0;
+  vec3 l = (uShipInv * vec4(p, 1.0)).xyz; if (abs(l.z) > 14.0 || abs(l.x) > 3.8) return 0.0;
+  if (l.y > (l.z > 5.37 ? 4.22 : 2.02) || shipIn(l) < 0.07) return 0.0;
+  float d = 0.62 * uShipDay.x * exp(-dot(l - vec3(0.0, 3.0, 14.0), l - vec3(0.0, 3.0, 14.0)) / 22.0) + 0.3 * uShipDay.y * exp(-dot(vec3(abs(l.x), l.yz) - vec3(3.0, 3.3, 10.7), vec3(abs(l.x), l.yz) - vec3(3.0, 3.3, 10.7)) / 3.2)
+    + 0.5 * uShipDay.z * exp(-dot(l - vec3(0.0, 2.9, 5.3), l - vec3(0.0, 2.9, 5.3)) / 7.0) + 0.55 * uShipDay.w * exp(-dot((l - vec3(0.0, 0.6, -2.7)) * vec3(1.0, 0.7, 1.0), l - vec3(0.0, 0.6, -2.7)) / 5.0) * step(l.y, 2.1) * step(l.z, 5.3);
+  return uShipK * (0.955 - 0.8 * min(d, 0.9));
+}
 uniform vec4 uGloomA[${MAX}]; uniform vec4 uGloomB[${MAX}]; uniform vec4 uGloomC[${MAX}]; uniform vec4 uGloomD[${MAX}]; uniform vec4 uGloomE[${MAX}]; uniform sampler2D uGloomMap;
 /* ny: the surface's own up (its world normal's y). A roof looks down, the hillside over it up: a face that looks down
    is in the dark to ROOF metres over the volume's top, so a lump of a cave's roof is never lit through the rock */
 float gloomAt(vec3 p, float ny){
-  float g = 0.0;
+  float g = shipGloom(p);
   for (int i = 0; i < ${MAX}; i++) {
     vec4 a = uGloomA[i], b = uGloomB[i], c = uGloomC[i], e = uGloomD[i];
     if (b.z <= 0.0) continue;
@@ -62,8 +89,8 @@ float gloomAt(vec3 p, float ny){
 `;
 /* three's own light loop, with the sun's light and the sky's taken off by `gloomK_` and its other lights left alone */
 export function gloomLights(chunk) {
-  return 'float gloomK_ = 1.0 - gloomAt(vWPos, dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));\n' + chunk
-    .replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= gloomK_;')
+  return 'float gloomSun_ = shipGloom(vWPos) > 0.0 ? 1.0 : 0.0; float gloomK_ = 1.0 - gloomAt(vWPos, dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));\n' + chunk
+    .replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= max(gloomK_, gloomSun_);')
     .replace('vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );', 'vec3 irradiance = getAmbientLightIrradiance( ambientLightColor ) * gloomK_;')
     .replace('irradiance += getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal );', 'irradiance += getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal ) * gloomK_;');
 }
@@ -89,8 +116,9 @@ export function gloomMap(v, top) {
   return gloomVolume(v);
 }
 /* how dark it is at a place (the shader's own sum, for the game's side) */
+export const ABOARD = { at: null };   /* the ship's, handed over by world/ship-below-live.js: (zone, x, y, z) to how dark it is */
 export function gloomAt(zone, x, y, z) {
-  let g = 0;
+  let g = ABOARD.at ? ABOARD.at(zone, x, y, z) : 0;
   for (const v of VOLS) {
     if (v.zone !== zone) continue;
     if (v.shape === 2) { const t = v.topAt(x, z); if (t === null || y > t) continue; const k = Math.min(1, Math.max(0, (Math.hypot(x - v.mouth[0], z - v.mouth[1]) - v.ramp[0]) / (v.ramp[1] - v.ramp[0]))); g = Math.max(g, darkOf(v) * k * k * (3 - 2 * k)); continue; }
@@ -112,6 +140,6 @@ export const Gloom = {
     for (let i = 0; i < MAX; i++) { const v = list[i] && list[i][1];
       if (v) { A[i].set(v.x, v.z, v.hx, v.hz); B[i].set(v.shape === 2 ? 0 : v.top, v.shape === 2 ? 2 : v.round ? 1 : 0, darkOf(v), 0); E[i].set(v.tilt ? v.tilt[0] : 0, v.tilt ? v.tilt[1] : 0, 0, 0); C[i].set(v.mouth[0], v.mouth[1], v.ramp[0], v.ramp[1]); const d = v.shape === 2 ? [v.base, v.tile[0], v.tile[1], 0] : v.dome || [v.top, 1, 0, 1]; D[i].set(d[0], d[1], d[2], d[3]); } else B[i].set(0, 0, 0, 0); }
     G.gloom = on ? gloomAt(G.zone, p.pos.x, p.pos.y + 1, p.pos.z) : 0;   /* at the chest, not the feet */
-    G.gloomNear = list.length > 0 && list[0][0] < 60;                   /* a dark place near enough for its fires to be lit */
+    G.gloomNear = (list.length > 0 && list[0][0] < 60) || !!ABOARD.near;                   /* a dark place near enough for its fires to be lit */
   },
 };
