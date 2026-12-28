@@ -88,10 +88,11 @@ function words(K) {
     if (/^!G\.selling \|\| G\.selling\(id\)$/.test(a)) return 'at their own counter';   /* not of an evening at the inn (actors/folk-day.js; Session 3588) */
     if (a === '!paid(\'vale-room\')') return 'while you do not rent a room there';
     if (/^liftJob\(\) === 'given'$/.test(a)) return 'after you gave the wreck’s rope to the lift, before you take it up';
+    if (a === 'inAct') return 'in a new game'; if (a === '!inAct') return 'in a game begun before 28 December';   /* the ring gives another thing on each road (Session 3933) */
     if (a === '!!townHere()') return '';   /* the way is told only in a town, and that is where they are (game/askway.js; Session 3787) */
     unknown.add('when: ' + a); return 'in some cases';
   };
-  const when = (src) => src.split('&&').map((a) => atom(a.trim())).filter(Boolean).join(', and ');
+  const when = (src) => src.replace(/(!!?)\(G\.act && G\.act\.on\)/g, (m, n) => (n === '!!' ? 'inAct' : '!inAct')).split('&&').map((a) => atom(a.trim())).filter(Boolean).join(', and ');
   // a tree of ?: over strings, as the versions of one line: [{ when, text }]. What is joined with + is one text, a
   // part that comes and goes shown in square brackets with its reason
   const hole = (code) => (/\.bed\b/.test(code) ? '[where they sleep tonight]' : /S\.c\.name/.test(code) ? (/toUpperCase/.test(code) ? '[YOUR NAME]' : '[your name]') : /\.n\b/.test(code) ? '[how many so far]' : '[…]');
@@ -162,10 +163,10 @@ async function read() {
       /* the first act's trees (src/game/act-one-talk.js), read with the act begun: whose they are is `ACT` in act-talk.mjs */
       G.noDraw = true; G.jump('act-one'); for (let i = 0; i < 600 && !(G.S.w.flags && G.S.w.flags.act); i++) { G.run(1, 1 / 30); await new Promise((r) => setTimeout(r, 20)); }
       const A = await import('./src/game/act-one-talk.js'), { Steps } = await import('./src/game/act-one.js'), step = new Map(Object.entries(Steps).map(([k, v]) => [v, k]));
-      const run = (v) => (v ? step.has(v) ? `() => Steps.${step.get(v)}()` : v.toString() : null), flags = G.S.w.flags, act = {};
+      const run = (v) => (v ? step.has(v) ? `() => Steps.${step.get(v)}()` : v.toString().replace('Two.', 'Steps.') : null), flags = G.S.w.flags, act = {};
       /* a line worked out by a function is given its words as they come out too, for one whose source cannot be read */
       const line = (v) => { if (typeof v !== 'function') return v; const say = () => { try { return String(v()); } catch (e) { return ''; } }, now = say(), had = flags.torn; flags.torn = true; const torn = say(); flags.torn = had; return { fn: v.toString(), now, torn: torn === now ? '' : torn }; };
-      const trees = { bram: A.talkFor('bram').nodes, edna: A.talkFor('edna').nodes, corwin: A.talkFor('corwin').nodes, street: A.STREET, thurstan: A.TALKS.thurstan.nodes, ronan: A.TALKS.captain.nodes, after: A.TALKS.oswin.nodes, brynn: A.TALKS.brynn.nodes };
+      const trees = { bram: A.talkFor('bram').nodes, edna: A.talkFor('edna').nodes, corwin: A.talkFor('corwin').nodes, street: A.STREET, thurstan: A.TALKS.thurstan.nodes, ronan: A.TALKS.captain.nodes, after: A.TALKS.oswin.nodes, brynn: A.TALKS.brynn.nodes, caldric: (await import('./src/game/act-two-talk.js')).CALDRIC.nodes };
       for (const id in trees) { act[id] = {}; for (const n in trees[id]) { const x = trees[id][n]; act[id][n] = { text: line(x[0]), enter: run(x[2]), seen: x[3] ? line(x[3]) : null, opts: (x[1] || []).map((o) => ({ label: line(o[0]), to: f(o[1]), when: src(o[2]), does: run(o[3]) })) }; } }
       /* the man at the toll (src/game/toll-talk.js; Session 3899): his talk is made with the wood he stands in, so it is asked here of a stand-in that writes down what each answer does */
       const { tollTalk } = await import('./src/game/toll-talk.js'), did = [], has = {}, Tt = tollTalk({ is: (k) => has[k], set: () => {}, act: (k) => did.push(k), how: (k) => did.push('how:' + k) }), purse = (n) => { G.S.c.gold = n; };
@@ -211,7 +212,7 @@ acting = true;
       nodes[n] = { ...(x.seen ? { tell: text(x.seen) } : {}), say, does: W.does(x.enter), opts };
       lines += say.length; choices += opts.length;
     }
-    docs['talk/act-' + id] = { name: t.name, title: t.title, kind: 'game', order: 60 + at++, build: K.build, at: now, src: 'src/game/act-one-talk.js', starts: t.starts.map(([to, when]) => ({ to, when })), nodes };
+    docs['talk/act-' + id] = { name: t.name, title: t.title, kind: 'game', order: 60 + at++, build: K.build, at: now, src: t.src || 'src/game/act-one-talk.js', starts: t.starts.map(([to, when]) => ({ to, when })), nodes };
     for (const n in tree) if (!nodes[n] && id !== 'corwin') console.error(`the act: nothing leads to ${id}'s line ${n}`);
   }
 }
@@ -260,12 +261,15 @@ acting = false;
 // were copied from. More of them is one more entry here.
 for (const [src, set, first, WHO] of [
   ['src/game/sitters-words.js', 'sitter', 80, [['HODGE', 'hodge', 'Hodge', 'The ring fort in the vale, after the Wind gate'], ['BARTLE', 'bartle', 'Bartle', 'The mages’ tower in Ironhaven'], ['WEN', 'wen', 'Wen', 'Low Town in Ironhaven'], ['ORLA', 'orla', 'Orla', 'A rock at sea, before the drowned town']]],
-  ['src/game/wick-words.js', 'wick', 86, [['WAT', 'wat', 'Wat, the stablemaster', 'The stable yard at Hearthwick. What he says of the rider, the hay and burned Ashenmoor waits until those are built'], ['ODA', 'oda', 'Oda, who keeps the inn', 'The inn at Hearthwick. What she says of the rider, the ninth tag and burned Ashenmoor waits until those are built']]],
+  ['src/game/wick-words.js', 'wick', 86, [['WAT', 'wat', 'Wat, the stablemaster', 'The stable yard at Hearthwick'], ['ODA', 'oda', 'Oda, who keeps the inn', 'The inn at Hearthwick']]],
+  ['src/game/wick-smith-words.js', 'wick', 88, [['DUNSTAN', 'dunstan', 'Dunstan, the smith', 'The smithy on the road at Hearthwick. Bram taught him'], ['RIDER', 'rider', 'The quiet rider', 'Wat’s stable, a week after you chose for the horses']]],
+  ['src/game/wick-after-words.js', 'wick', 96, [['NESSA', 'nessa', 'Nessa, after the fire', 'Hearthwick, once Ashenmoor has burned', 'after'], ['BARNABY', 'barnaby', 'Barnaby, after the fire', 'Hearthwick, once Ashenmoor has burned', 'after'], ['MIRA', 'mira', 'Mira, after the fire', 'Hearthwick, once Ashenmoor has burned', 'after'], ['TOM', 'tom', 'Tom, after the fire', 'Hearthwick, once Ashenmoor has burned', 'after']]],
+  ['src/game/varek-gate-words.js', 'varek', 79, [['VAREK_WIND', 'gate', 'Varek, at the Wind gate', 'As the great gate of wind gives its power, whichever way you chose']]],
 ]) {
   const root = new URL('../../', import.meta.url), words = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(new URL(src, root), 'utf8')));
   let at = 0;
-  for (const [key, id, name, title] of WHO) {
-    const t = words[key], was = JSON.parse(fs.readFileSync(new URL(`docs/story/talk/draft-${set}-${id}.json`, root), 'utf8')).nodes, nodes = {}, rows = (v) => (v || []).map(([when, text]) => ({ when, text }));
+  for (const [key, id, name, title, page] of WHO) {   /* `page`: the draft they share with others, if it is not their own */
+    const t = words[key], was = JSON.parse(fs.readFileSync(new URL(`docs/story/talk/draft-${set}-${page || id}.json`, root), 'utf8')).nodes, nodes = {}, rows = (v) => (v || []).map(([when, text]) => ({ when, text }));
     for (const n in t.nodes) {
       const x = t.nodes[n], w = was[n] || { does: [], opts: [] }, say = rows(x.say), opts = (x.opts || []).map(([label, to, when]) => { const o = w.opts.find((q) => q.label === label && q.to === (to || null)) || {}; return { label, to: to || null, when: when || '', does: o.does || [], act: label[0] === '(' }; });
       nodes[n] = { ...(x.tell ? { tell: rows(x.tell) } : {}), say, does: w.does || [], opts }; lines += say.length; choices += opts.length;
@@ -282,6 +286,33 @@ for (const [src, set, first, WHO] of [
   const box = nodes.made.opts.find((o) => o.label === 'That box has no back.'); box.to = 'grass'; box.when = 'you have not taken what fell from it'; nodes.made.opts.splice(nodes.made.opts.indexOf(box) + 1, 0, { ...box, to: 'gone', when: 'you have taken what fell from it' }); choices++;
   docs['talk/toll'] = { name: 'The Toll Officer', title: 'The toll in the field, on the Deepwood’s road. He stops you himself', kind: 'game', order: 90, build: K.build, at: now, src: 'src/game/toll-talk.js',
     starts: [{ when: 'The first time: he stops you', to: 'halt' }, { when: 'You left before it was settled', to: 'still' }, { when: 'The same day, after you paid', to: 'again' }, { when: 'The same day, after you would not pay', to: 'sulk' }, { when: 'The same day, any other way', to: 'quiet' }, ...Object.keys(HOW).map((h) => ({ when: 'The next day: ' + HOW[h], to: 'n_' + h }))], nodes }; order++;
+}
+// The same man further up the road, counting people (Session 3958): his words read out of src/world/roadside-count.js as it stands.
+{
+  const src = 'src/world/roadside-count.js', text = fs.readFileSync(new URL('../../' + src, import.meta.url), 'utf8'), head = 'export const COUNT = {', i = text.indexOf(head); if (i < 0) throw new Error('no COUNT in ' + src);
+  const T = new Function('S', 'pay', 'return {' + text.slice(i + head.length, text.indexOf('\n};', i)) + '\n}')({ c: { gold: 0 } }, () => {}), nodes = {};
+  for (const n in T) { const [say, opts, , tell] = T[n]; nodes[n] = { ...(tell ? { tell: [{ when: '', text: tell }] } : {}), say: [{ when: '', text: say }], does: [], opts: opts.map(([label, to, has, act]) => ({ label, to, when: has ? 'you have 1 gold' : '', does: act ? ['You pay 1 gold'] : [], act: false })) }; lines++; choices += opts.length; }
+  docs['talk/toll-count'] = { name: 'The Crown’s Counter', title: 'The toll officer again, a couple of days later, further up the Deepwood’s road. He stops you himself', kind: 'game', order: 90.5, build: K.build, at: now, src,
+    starts: [{ when: 'He stops you', to: 'halt' }, { when: 'You speak to him again', to: 'again' }], nodes }; order++;
+}
+// The masters of the trading ships (Session 3937): one short tree each, four of them, their words read out of src/game/seamasters.js as it stands. What a ship says of her own way is in square brackets.
+{
+  const src = 'src/game/seamasters.js', text = fs.readFileSync(new URL('../../' + src, import.meta.url), 'utf8'), lit = (from) => { const i = text.indexOf(from); if (i < 0) throw new Error('no ' + from + ' in ' + src); return new Function('return {' + text.slice(i + from.length, text.indexOf('\n};', i)) + '\n}')(); };
+  const WHO = lit('const WHO = {'), SIGHTS = lit('export const SIGHTS = {'), one = (t) => [{ when: '', text: t }], o = (label, to, does = [], when = '') => ({ label, to, when, does, act: false });
+  const tree = docs['talk/seamaster']; if (tree) { for (const n of Object.values(tree.nodes)) { lines -= n.say.length; choices -= n.opts.length; } delete docs['talk/seamaster']; order--; }   /* the game's own tree is one for all four: written out below instead */
+  for (const u of [...unknown]) if (/sight\(\)|chartMark|when: $/.test(u)) unknown.delete(u);
+  const PEOPLE = { aurenne: 'A trader of Aurenne', gate: 'A trader of the Coast' }, shop = ['Opens the page for buying and selling']; let at = 0;
+  for (const people in WHO) WHO[people].forEach((m, i) => {
+    const hub = () => [o('Barter.', null, shop), o('Where have you come from, and where are you bound?', 'way'), o('Is there anything out here worth seeing?', 'sight'), o('Farewell.', 'bye')];
+    const nodes = {
+      hub: { say: one(m.hello), does: [], opts: hub() }, more: { say: one(m.again), does: [], opts: hub() },
+      way: { say: one(`${m.from} [the Coast], ${m.bound} [Aurenne]. ${m.want} [what is short there]. ${m.pay}`), does: [], opts: [o('Let me see what you have.', null, shop), o('Something else.', 'more')] },
+      sight: { say: [...Object.values(SIGHTS).map((t) => ({ when: 'the nearest place you have not found', text: t })), { when: 'nothing near is left to find', text: m.none }], does: [], opts: [o('Would you mark it on my chart?', 'mark'), o('Something else.', 'more')] },
+      mark: { say: one(m.mark), does: ['It is drawn on your chart'], opts: [o('Thank you.', 'more')] }, bye: { say: one(m.bye), does: [], opts: [] },
+    };
+    for (const n of Object.values(nodes)) { lines += n.say.length; choices += n.opts.length; }
+    docs[`talk/master-${people}-${i + 1}`] = { name: `A ship’s master, ${i + 1} of ${WHO[people].length}`, title: PEOPLE[people] + ', met at sea', kind: 'game', order: 92 + at++, build: K.build, at: now, src, starts: [{ when: '', to: 'hub' }], nodes }; order++;
+  });
 }
 docs['meta/talk'] = { at: now, build: K.build, people: order, lines, choices };
 for (const u of unknown) console.error('not put into words: ' + u);
