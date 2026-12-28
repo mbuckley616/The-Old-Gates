@@ -38,7 +38,7 @@ export const VAREK_WIND = {
     m4c: { say: [['', 'Then I’ll have cut a great deal of stone for nothing. I don’t think you will. You like to know what things do.']], opts: [['You’re not going to stop me?', 'mlast']] },
     mlast: { tell: [['', 'He thinks about it. You can see him think about it.']], say: [['', 'I ought to. I find I’d rather see what you do next.']], opts: [['(You let him go.)', null]] },
     t1: {
-      tell: [['', 'He is standing where you saw him in the light, and he is smiling. It does not look like something he does often.']],
+      tell: [['', 'He is standing where you saw him in the light, and he is pleased. Nothing in his face says so. You know it all the same.']],
       say: [['', 'There. I have waited two hundred years to see somebody do that. You didn’t so much as hesitate.'], ['You let go of it before you took it', 'There. I have waited two hundred years to see somebody do that. You let go of it first. I’d have thought less of you if you hadn’t.']],
       opts: [['What did I just do?', 't1a'], ['That was you, in the light.', 't1b'], ['(You go for your weapon.)', 'draw']],
     },

@@ -55,7 +55,7 @@ export const Stranger = {
   stand(id, to) {
     const row = this.gates[id], [x, y, z, yaw = row.yaw] = to || row.at; this.id = id; this.t = -1; this.at = null; this.said = this.talking = false;
     const h = (this.him = new Varek({ x, y, z, yaw, zone: row.zone })); h.id = 'stranger'; h.name = 'The stranger'; h.title = ''; h.quiet = true; G.actors.push(h);
-    const s = spotOf('stranger') || addSpot({ id: 'stranger', r: 3, label: 'Talk', when: () => !!this.him && this.t < 0 && !this.talking, act: () => this.speak() }); s.zone = row.zone; s.x = x; s.z = z; s.y = y;
+    const s = spotOf('stranger') || addSpot({ id: 'stranger', r: 3.6, label: 'Talk', when: () => !!this.him && this.t < 0 && !this.talking, act: () => this.speak() }); s.zone = row.zone; s.x = x; s.z = z; s.y = y;
   },
   /* before you, so many metres off, wherever you face: he is not seen to come */
   near(d) { const p = G.player, yaw = p.yaw, at = this.at, id = this.id; this.away(); this.stand(id, [p.pos.x - Math.sin(yaw) * d, p.pos.y, p.pos.z - Math.cos(yaw) * d, yaw + Math.PI]); this.at = at; say('seal_look', this.him.pos, 0.5); },
@@ -63,7 +63,7 @@ export const Stranger = {
     const p = G.player, h = this.him; if (!h || this.talking || this.t >= 0) return; this.talking = true; this.said = false; h.yaw = h.yawTo(p); startTalk('stranger-' + this.id, h);
     /* in on his face: past your shoulder, a little under his eyes, and his head over the page (Session 3806 has the new bodies' own) */
     const dx = h.pos.x - p.pos.x, dz = h.pos.z - p.pos.z, l = Math.hypot(dx, dz) || 1, fx = dx / l, fz = dz / l, near = Math.min(1.75, l - 0.5), y = h.pos.y + 2.2;
-    _a.set(h.pos.x - fx * near + fz * 0.55, y - 0.25, h.pos.z - fz * near - fx * 0.55); _b.set(h.pos.x, y - 0.4, h.pos.z); G.cam.frame(_a, _b, 40, 0.9);
+    _a.set(h.pos.x - fx * near + fz * 0.55, y - 0.25, h.pos.z - fz * near - fx * 0.55); _b.set(h.pos.x, y - 0.3, h.pos.z); G.cam.frame(_a, _b, 40, 0.9);
   },
   closed() {
     if (!this.talking) return; this.talking = false; if (!this.him) return; if (!this.said) { this.at = Talk.nid; return; }   /* (a talk broken off is taken up where it was) */

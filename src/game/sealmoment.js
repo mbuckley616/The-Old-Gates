@@ -25,6 +25,7 @@ import { Vanes } from '../world/gatevanes.js';
 import { readyPiece, hushPiece } from '../core/elementpiece.js';
 import { buildVarek } from '../actors/varek.js';
 import { drawZone } from './play.js';
+import { heightAt } from '../world/land.js';
 import { GATES, gateOf, setGate, tally } from './sealgates.js';
 import { Stranger } from './gatetalk.js';
 import { feel } from '../actors/mood.js';
@@ -50,9 +51,10 @@ const CUT = [
   { id: 'yours', to: 27.6, why: 'your face, and the power in your hand', at: (k) => [[-1.15 + 0.2 * k, 1.15, SEAL.z + 7.0 - 0.4 * k], [0.12, 2.0, SEAL.z + 3.8], 52] },
 ];
 /* taken: the seal's end is shorter; then the land outside, going bad as you look at it; then your face, which is not easy */
-const LAND = { id: 'land', to: 26.6, why: 'what it cost, and who pays', at: (k) => [[OUT.from[0] + 6 * k, OUT.from[1], OUT.from[2] - 4 * k], OUT.at, 50] };
-export const OUT = { zone: 'vale', from: [36, 74, 512], at: [40, 20, -200] };
-const TOOK = CUT.map((c) => (c.id === 'answer' ? { ...c, to: 22.2 } : c.id === 'yours' ? { ...c, to: 30.4 } : c)); TOOK.splice(TOOK.length - 1, 0, LAND);
+const LAND = { id: 'land', to: 26.6, why: 'what it cost, and who pays', at: (k) => [[OUT.from[0] + 1.5 * k, heightAt(OUT.from[0], OUT.from[2]) + OUT.from[1], OUT.from[2] - 7 * k], OUT.at, 50] };
+/* the vale from over its river: the trees, and the gate in the cliff behind them. [x, metres over the ground, z] */
+export const OUT = { zone: 'vale', from: [40, 10, -60], at: [60, 40, -466] };
+const TOOK = CUT.map((c) => (c.id === 'answer' ? { ...c, to: 22.2 } : c.id === 'yours' ? { ...c, to: 30.4, why: 'your face, which is not at peace, and the power in your hand', at: (k) => [[-0.62 + 0.1 * k, 1.95, SEAL.z + 6.35 - 0.3 * k], [0.02, 1.8, SEAL.z + 4.1], 32] } : c)); TOOK.splice(TOOK.length - 1, 0, LAND);
 export const CUTS = { mend: CUT, take: TOOK }, SPLITS = 18.2, FRONT = 8.7; const lastOf = (how) => CUTS[how][CUTS[how].length - 1].to, yoursOf = (how) => CUTS[how][CUTS[how].length - 2].to;
 /* how a thing goes that is dragged and not given: on, and held, and on again */
 const jerk = (k, n = 6) => { const x = clamp(k) * n, i = Math.floor(x), f = x - i; return Math.min(1, (i + ramp(f, 0.45, 0.85)) / n); };
@@ -181,6 +183,8 @@ export const Sealing = {
     const H = this.him; if (H) { this.seeHim(all); v.uHim.value.set(0.35, 0, -243.6, all ? 0.01 + 5.2 * ramp(t, 16.6, 18.2) : 0); if (all) { const turn = ramp(t, 16.5, 17.7); H.anim.update(Math.min(dt, 0.05), { x: 0.35, y: 0, z: -243.6, yaw: PI + 0.35 + turn * 2.0, vx: 0, vz: 0, look: t > 16.2 ? p.headPos ? p.headPos(_a) : _a.set(p.pos.x, 1.7, p.pos.z) : _a.set(4, 1.0, -225) }); H.root.updateMatrixWorld(true); } }
     /* the wind, in what it moves */
     U.uPull.value.set(0, SEAL.z, 26, t < 4 ? 0 : t < 8.6 ? 1.6 * ramp(t, 4.4, 6) : mend && t > SPLITS + 0.8 ? -2.0 * (1 - ramp(t, 22, LAST)) : 0); U.uWind.value.set(0, 1, t < FRONT ? 1 - 0.95 * out : mend && t > SPLITS + 0.8 ? 3.4 * (1 - 0.6 * ramp(t, 23, LAST)) : t < 13.2 ? (mend ? 2.5 : 1.2) : 0.1);
+    /* the land it will be shown is laid ready as he turns round, a few pieces a frame: else its first moment is of hills still being made */
+    if (!mend && t > 13.6 && t < 22 && G.region === 'vale') { o.eye = o.eye || { position: new V3(...LAND.at(0)[0]) }; G.terrain.update(o.eye); }
     this.air(dt, o, t, mend);
     at(0.7, () => say('seal_still', p.pos)); at(4.0, () => say(mend ? 'seal_gather' : 'seal_torn', p.pos)); if (!mend) for (const [x, v] of [[0.35, 0.8], [2.2, 0.5], [5.2, 0.6], [7.0, 0.8], [SPLITS + 0.9, 1]]) at(x, () => { say('seal_cry', p.pos, v); G.cam.shake(0.25 * v); }); at(FRONT, () => { say(mend ? 'seal_hall' : 'seal_haul', p.pos); G.cam.shake(0.5); }); at(13.2, () => say('seal_glimpse', p.pos)); at(16.5, () => say('seal_look', p.pos)); at(SPLITS + 0.5, () => { say(mend ? 'seal_free' : 'seal_dead', p.pos); G.cam.shake(mend ? 0.6 : 0.35); }); at(Y + 0.1, () => say(mend ? 'seal_yours' : 'seal_yours_dark', p.pos));
     if (mend) for (let n = 0; n < 4; n++) at(SPLITS + 1.5 + n * 0.42, () => { say('seal_bar', p.pos, 0.6 + 0.1 * n); G.cam.shake(0.12); }); else for (let n = 0; n < 4; n++) at(SPLITS + 1.1 + n * 0.9, () => say('seal_ring_out', p.pos, 1 - 0.12 * n)); if (!mend) at(22.2, () => say('seal_land', p.pos));

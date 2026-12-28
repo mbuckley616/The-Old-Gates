@@ -344,7 +344,7 @@
    "tell": [
     {
      "when": "",
-     "text": "He is standing where you saw him in the light, and he is smiling. It does not look like something he does often."
+     "text": "He is standing where you saw him in the light, and he is pleased. Nothing in his face says so. You know it all the same."
     }
    ],
    "say": [
@@ -386,7 +386,7 @@
    "say": [
     {
      "when": "New",
-     "text": "What I couldn’t. It won’t give me so much as a spark. I had to drive a wedge in it to make it hold still."
+     "text": "What I couldn’t. I’ve asked it, and begged it, and it won’t give me so much as a spark. I had to drive a wedge in it to make it hold still."
     }
    ],
    "does": [],
@@ -546,7 +546,7 @@
    "say": [
     {
      "when": "New",
-     "text": "It sours. People go hungry near it, for a while. I’d rather you knew that, and did it."
+     "text": "It sours. People go hungry near it, for a while. I won’t tell you otherwise. I’d rather you knew that, and did it."
     }
    ],
    "does": [],
