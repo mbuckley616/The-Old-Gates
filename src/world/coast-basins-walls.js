@@ -105,15 +105,15 @@ function retaining(M, R, x, z0, z1, y0, y1, o = {}) {
 /* something green hanging down a wall: leaves in tufts on a face at z 0 of the frame */
 export function vine(M, R, x, y, h, z = 0.05) { for (let i = 0, n = Math.round(h * 13); i < n; i++) { const t = i / n, w = 0.5 * (1 - t * 0.6), u = x + (R() - 0.5) * 2 * w, v = y - t * h, s = 0.07 + R() * 0.11; M.ink(pick(R, [C.leaf, C.leaf2, 0x6d7d3c]), S.cloth, 0.3).quad([u - s, v - s, z + 0.03], [u + s, v - s * 1.2, z + 0.12], [u + s * 0.8, v + s, z + 0.05], [u - s * 0.8, v + s * 0.8, z], 0.7, 0.8, 1, 1); } }
 export const CLIMB = { a: { x: 494.05, z0: 104, run: 15.2 }, b: { x: 488.05, z0: 123, run: 16.8 } };   /* the two flights: x of the middle, z of the foot, going south */
-export function bluff(M, D) {
+export function* bluff(M, D) {
   const R = rng('coast:basins:bluff'), { low: a, high: b, top: c } = T, south = T.ramp[0], after = T.ramp[1], A = CLIMB.a, B = CLIMB.b;
   retaining(M, R, a.x, T.z0, south, N.Q, a.y, { bed: 6, arch: 4.4, tall: 2.5, not: (z) => z > A.z0 - 2 && z < A.z0 + A.run + 3 || z < 3, open: [[A.z0 + A.run - 0.6, A.z0 + A.run + 2.2]] }); retaining(M, R, a.x, after, T.z1, N.Q, a.y, { bed: 6, arch: 4.4, tall: 2.5 });
-  retaining(M, R, b.x, T.bastion, south, a.y, b.y, { bed: 5, open: [[B.z0 + B.run - 0.6, B.z0 + B.run + 2.2]] }); retaining(M, R, b.x, after, T.z1, a.y, b.y, { bed: 5 });
+  yield; retaining(M, R, b.x, T.bastion, south, a.y, b.y, { bed: 5, open: [[B.z0 + B.run - 0.6, B.z0 + B.run + 2.2]] }); retaining(M, R, b.x, after, T.z1, a.y, b.y, { bed: 5 });
   retaining(M, R, c.x, T.bastion, south, b.y, c.y, { deep: 2 }); retaining(M, R, c.x, after, T.z1, b.y, c.y, { deep: 2 });
   /* the bastion, looking up the river's mouth at the palace: its north wall, and the wall at its back */
   quayless(M, R, [482, T.z0], [a.x, T.z0], N.Q, a.y); for (const [z0, z1, y] of [[-10, -2, 14], [-2, 14, 18.4], [14, 21, 20], [21, T.bastion, 26]]) retaining(M, R, c.x, z0, z1, z0 < -2 ? N.Q : a.y, y, { deep: 2 });
   quayless(M, R, [c.x, T.bastion], [b.x, T.bastion], a.y, b.y); quayless(M, R, [a.x, T.z1], [482, T.z1], N.Q, a.y, true);
-  /* the ramp's two sides, from where it stands over the ground beside it down to the quay */
+  yield; /* the ramp's two sides, from where it stands over the ground beside it down to the quay */
   for (const s of [-1, 1]) {
     const z = s < 0 ? south : after, seg = 4; for (let x = 487; x < 523; x += seg) {
       const x1 = Math.min(523.6, x + seg), hi = Math.max(N.rampY(x), N.Q) + 0.06, lo = Math.max(N.rampY(x1), N.Q) + 0.06, y0 = N.Q - 0.6, u = (x + x1) / 2, hx = (x1 - x) / 2; M.at(u, 0, z, s < 0 ? P : 0);

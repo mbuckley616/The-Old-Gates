@@ -26,7 +26,7 @@ export function* buildTown(g, zone) {
   /* what is left of the houses that stood on the empty plots: a course or two of their walls */
   const R = rng(37252); M.ink(C.dark, B, 0.1); for (const [x0, x1, z0, z1] of LOTS.slice(1)) for (let x = x0 + 3; x < x1 - 5; x += 8.5) for (let z = z0 + 2.5; z < z1 - 6; z += 9.5) for (const [a, b, hx, hz] of [[3.4, 0, 3.4, 0.28], [0, 3.6, 0.28, 3.6], [6.8, 3, 0.28, 3]]) { if (R() < 0.25) continue; const y = heightAt(x + a, z + b); M.block(x + a, y - 1.2, y + R.range(0.2, 0.6), z + b, hx * R.range(0.6, 1), hz * R.range(0.6, 1), 0); }
   const doors = DOORS.map(([what, pic, x, z]) => { let b = null, d = 1e9; for (const h of D.houses) { const q = Math.hypot(h.x - x, h.z - z); if (q < d && !h.taken) { d = q; b = h; } } if (!b) return null; b.taken = what; const side = b.w / 2 - 0.45, y = b.F + Math.min(b.sy[1], 3.4) - 0.1, f = b.d / 2 + (b.zs[0] || 0); sign(T, b.x + side * b.cs + f * b.sn, y, b.z - side * b.sn + f * b.cs, b.yaw - Math.PI / 2, pic); return [what, b.id, Math.round(b.x), Math.round(b.z)]; });
-  const worn = wear(T, D);
+  const worn = yield* wear(T, D);
   yield; g.add(M.done('coast:portclare:town'), T.done('coast:portclare:town:things', true));
   return { D, doors, lit, worn };
 }

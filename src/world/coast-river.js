@@ -34,7 +34,7 @@ function* build(g, zone) {
       [373, 29, 1, sell(1, 'cloth')], [363, 29, 1, sell(3, 'fruit')], [368, 18.5, 1, sell(5, 'spice'), P], [387, 20, 1, drying]]) gear(B, x, d, dir, f, turn || 0); yield;
     stage(B); gangway(B, 392, -307.6); gangway(B, 467, -307.6); });
   yield* pair('strung', [430, 5, -287], 150, (B) => strung(B.place(430, -165, 0)), (B) => plain(B.place(430, -165, 0)));
-  yield; raiseArms(g, CRANES); plant(g, 'river'); yield; const m = market(g, zone); lit.push(...m.lit); 
+  yield; raiseArms(g, CRANES); plant(g, 'river'); yield; const m = yield* market(g, zone); lit.push(...m.lit); 
   
   const W = chord(...STAIRS.rock.x, -1), c = Math.cos(W.yaw), s = Math.sin(W.yaw), u = (CELL.x0 + CELL.x1) / 2, v = CELL.z0 + 0.7, tar = [[213, 19, -1], [312, 21, 1]].map(([x, d, dir]) => { const F = chord(x - 4, x + 4, dir, d), k = Math.cos(F.yaw), n = Math.sin(F.yaw); return { x: F.x + 2.6 * k + 0.4 * n, y: 3.25, z: F.z - 2.6 * n + 0.4 * k, r: 0.3, zone: 'coast' }; });
   const cx = W.x + u * c + v * s, cz = W.z - u * s + v * c;

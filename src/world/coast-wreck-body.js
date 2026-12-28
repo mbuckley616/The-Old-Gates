@@ -202,7 +202,9 @@ function material() {
   m.userData = u; return m;
 }
 let shape = null;
-function build() { const C = new Cut(), R = rng('wreck:body'); hull(C, R); crab(C, R); tail(C, R); return C.geo(); }
+function* build() { const C = new Cut(), R = rng('wreck:body'); hull(C, R); yield; crab(C, R); yield; tail(C, R); yield; return C.geo(); }
+/* its shape cut ahead, a part at a time (Session 3873) */
+export function* shapeSteps() { if (!shape) { const s = yield* build(); shape = shape || s; } }
 
 // ---- how a limb is laid: from `a` toward `b`, its own up as near `up` as it goes; and an elbow between two ends
 const _x = new V3(), _y = new V3(), _z = new V3(), _u = new V3();
@@ -212,7 +214,7 @@ export function elbow(a, b, l0, l1, way, out) { _z.subVectors(b, a); let d = _z.
 
 export class Body {
   constructor() {
-    shape = shape || build(); this.at = Array.from({ length: JOINTS }, () => new M4()); const list = this.at.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = false; b.matrixWorldAutoUpdate = false; return b; }), inv = list.map((_, i) => (i >= J.soft(0) ? new M4().makeTranslation(0, 0, -(i - J.soft(0)) * TAIL.step) : new M4()));
+    if (!shape) for (const _ of shapeSteps()); this.at = Array.from({ length: JOINTS }, () => new M4()); const list = this.at.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = false; b.matrixWorldAutoUpdate = false; return b; }), inv = list.map((_, i) => (i >= J.soft(0) ? new M4().makeTranslation(0, 0, -(i - J.soft(0)) * TAIL.step) : new M4()));
     const g = new THREE.BufferGeometry(); for (const k in shape.attributes) g.setAttribute(k, shape.attributes[k]); g.setIndex(shape.index);
     this.bones = list; this.skeleton = new THREE.Skeleton(list, inv); this.mesh = new THREE.SkinnedMesh(g, material()); this.mesh.bind(this.skeleton, new M4()); this.mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 45); /* a round that goes where the body goes (`set`) and that no leg leaves: without one it was drawn, and its shadow, from everywhere in the region (Session 3753) */ this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.name = 'coast:wreck:body'; this.root = new THREE.Group(); this.root.add(this.mesh); this.u = this.mesh.material.userData;
   }

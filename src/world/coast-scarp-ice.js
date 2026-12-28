@@ -121,11 +121,11 @@ const dayAt = (x, z) => (isWay(x, z) ? Math.exp((x - I.back) / 9) * 0.55 : x > I
 
 const X0 = -637, X1 = I.face + 0.6, Z0 = -91.4, Z1 = -73.6, CELL = 0.3;
 /* the outline and the floor and roof between, by the squares of a grid */
-function shape() {
+function* shape() {
   const nx = Math.ceil((X1 - X0) / CELL), nz = Math.ceil((Z1 - Z0) / CELL), F = new Float32Array((nx + 1) * (nz + 1)), pts = [], tris = [], edges = [], ids = new Map(), q = { d: 0, h: 0 };
-  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = X0 + i * CELL, z = Z0 + j * CELL; const d = field(x, z, q).d; F[j * (nx + 1) + i] = Math.min(d > -1.5 ? d + rough(x, z) : d, clip(x, z)) || 1e-6; }
+  for (let j = 0; j <= nz; j++) for (let i = (j & 15 || (yield), 0); i <= nx; i++) { const x = X0 + i * CELL, z = Z0 + j * CELL; const d = field(x, z, q).d; F[j * (nx + 1) + i] = Math.min(d > -1.5 ? d + rough(x, z) : d, clip(x, z)) || 1e-6; }
   const at = (key, x, z) => { let k = ids.get(key); if (k === undefined) { k = pts.length; pts.push([x, z]); ids.set(key, k); } return k; };
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+  for (let j = 0; j < nz; j++) for (let i = (j & 15 || (yield), 0); i < nx; i++) {
     const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], f = c.map(([a, b]) => F[b * (nx + 1) + a]); if (f.every((v) => v <= 0)) continue;
     const poly = [], cut = [];
     for (let k = 0; k < 4; k++) {
@@ -151,15 +151,15 @@ function lines({ pts, edges }) {
   return out;
 }
 
-function rock(S) {
+function* rock(S) {
   const K = new Skin(), q = { d: 0, h: 0 }, n = S.pts.length, R = rng('coast-ice-rock');
   const lump = (x, z) => fbm(x * 0.9, z * 0.9, 3, 21), k3 = (x, z) => [iceAt(x, z), wetAt(x, z), dayAt(x, z)];
   const roofAt = (x, z) => { field(x, z, q); const t = clamp(q.d / 1.2, 0, 1); return floorY(x) + q.h + (lump(x, z) * 0.34 + vnoise(x * 2.1, z * 2.1, 4) * 0.06) * t * (isWay(x, z) ? 1 : 0.5); };
   const base = [], top = [], foot = [];
   for (const [x, z] of S.pts) { const k = k3(x, z); field(x, z, q); base.push(K.v(x, floorY(x) + fbm(x * 1.3, z * 1.3, 2, 8) * 0.035 * (1 - iceAt(x, z) * 0.7), z, ...k)); }
-  for (const [x, z] of S.pts) top.push(K.v(x, roofAt(x, z), z, ...k3(x, z)));
+  yield; for (const [x, z] of S.pts) top.push(K.v(x, roofAt(x, z), z, ...k3(x, z)));
   for (const t of S.tris) { K.tri(base[t[0]], base[t[1]], base[t[2]], 0, 1, 0); K.tri(top[t[0]], top[t[1]], top[t[2]], 0, -1, 0); }
-  /* the walls: from the floor up to where the roof springs, bellied out into the rock, and in the ice hung in folds */
+  yield; /* the walls: from the floor up to where the roof springs, bellied out into the rock, and in the ice hung in folds */
   const rows = 6, col = new Map(), g2 = { d: 0, h: 0 };
   const post = (i) => {
     let c = col.get(i); if (c) return c; c = []; const [x, z] = S.pts[i], e = 0.15, dx = field(x + e, z, g2).d - field(x - e, z, g2).d, dz = field(x, z + e, g2).d - field(x, z - e, g2).d, l = Math.hypot(dx, dz) || 1, ox = -dx / l, oz = -dz / l, y0 = floorY(x), y1 = K.p[top[i] * 3 + 1], ic = iceAt(x, z), k = k3(x, z);
@@ -230,7 +230,7 @@ const near = (g) => { const p = U.uPlayer.value, d = Math.hypot(p.x - g.x, p.z -
 const lamp = (x, y, z, reach, r, color, dz = 0) => { const g = { zone: 'coast', x, y, z, glow: true, dark: 1, reach, color }; Object.defineProperty(g, 'r', { get: () => r() * near(g), enumerable: true }); GLOWS.push(g); return g; };
 
 export function* buildIceCave(g, zone) {
-  const S = shape(), out = {}; yield; const body = rock(S); g.add(body); yield;
+  const S = yield* shape(), out = {}; yield; const body = yield* rock(S); g.add(body); yield;
   const wall = wallOf(); g.add(wall); g.add(lip());
   const skin = (() => { const K = new Skin(); stoneShape(K, 1, [0.55, 0.05, 1]); return K.mesh('coast:scarp:ice-skin', plug()); })(); skin.renderOrder = 1; skin.scale.set(1.7, 0.42, 1.25); skin.position.set(I.stone.x * -0.7, Y0 * 0.58, I.stone.z * -0.25); g.add(skin);
   yield; camp(g, zone); yield;

@@ -33,7 +33,7 @@ function* build(g, zone) {
   yield; const m = yield* paveSteps(g, zone, { id: 'oldtown', kind: 'sett', within: BOX, steps: 0.3, ways: [...Object.values(Q).map((q) => ({ ...plot(q), kind: 'sett', turn: q.turn ?? 0.6 })), { box: [319, 419, 106.5, 161], kind: 'slab' }, ...LANES.map((L) => ({ pts: L.pts, wide: L.wide + 0.3, kind: L.kind, steps: L.ramp ? 9 : 0.3 })), { pts: BROW, wide: 11, steps: 9 }, { poly: GROVE, kind: 'gravel', wet: 0.6 }, { poly: SOUTH_COURT, kind: 'slab' }] });
   const roof = (id, x0, x1, z0, z1, floor, top, open) => shelter({ id: 'coast:oldtown:' + id, zone: 'coast', kind: 'stone', x: AT.x + (x0 + x1) / 2, z: AT.z + (z0 + z1) / 2, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2, top, floor, open });
   roof('loft', -43, -33, -16, -6, AT.y + 27, LOFT + 11.5, true); roof('turret', -0.4, 5, -14.4, -8.6, AT.y - 1, AT.y + 30.7, false);
-  yield; build.trouble = m.trouble; const T = things(g, zone, D); yield; const K = yield* southCourt(g, zone); yield; plant(g, 'oldtown'); yield; build.spans = spans(g, zone, D);
+  yield; build.trouble = m.trouble; const T = yield* things(g, zone, D); yield; const K = yield* southCourt(g, zone); yield; plant(g, 'oldtown'); yield; build.spans = spans(g, zone, D);
   return { lit: [...T.lit, ...K.lit], smokes: K.smokes, chests: [{ id: 'coast:oldtown:loft', x: AT.x - 41.4, z: AT.z - 14.4, y: LOFT, yaw: Math.PI / 4, reach: 3 }] };
 }
 /* the land's own paving taken up between the lanes: gardens and yards behind the houses, down to the bluff */

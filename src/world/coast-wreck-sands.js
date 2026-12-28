@@ -111,7 +111,7 @@ function mastMesh(m, i) {
   if (i === 0) { limb(M, 0.55, m.h - 1.2, -0.9, 0.62, m.h - 6.6, 1.9, 0.15, WOOD, 0.1); M.cloth([0.62, m.h - 3.2, 0.12], [0.62, m.h - 5.9, 1.5], [0.7, m.h - 6.9, 0.7], [0.72, m.h - 5.4, -0.1], 0.5); }
   for (const [a, l] of i === 1 ? [[0.4, 5.2], [3.4, 3.1]] : [[1.9, 4.1]]) { limb(M, Math.cos(a) * m.r, m.h - 0.7, Math.sin(a) * m.r, Math.cos(a) * (m.r + 0.12), m.h - 0.7 - l, Math.sin(a) * (m.r + 0.12), 0.035, 0x6b5a3e); M.ink(DARKW, SURF.wood).box(Math.cos(a) * (m.r + 0.12), m.h - 0.75 - l, Math.sin(a) * (m.r + 0.12), 0.09, 0.14, 0.12); } return M.mesh('coast:wreck:mast' + i);
 }
-export function buildSands(g, z) { drift(g);
+export function* buildSands(g, z) { drift(g); yield;
   zone = z; const M = new Mesher(3715), R = rng('wreck:sands'), Y = (x, zz) => heightAt(x, zz); g.add(wetMesh());
   Sands.masts = MASTS.map((d, i) => { const m = { ...d, lean: 0, down: false, fallT: 0, y: Y(d.x, d.z) }, mesh = mastMesh(m, i); mesh.matrixAutoUpdate = true; mesh.castShadow = true; g.add(mesh); m.solid = z.circle(m.x, m.z, m.r + 0.08, m.y - 2, m.y + m.h); const q = new THREE.Quaternion(), ax = new V3();
     m.drawn = () => { const u = sat(m.fallT / 1.4), fall = m.down ? u * u * 1.5 : 0, set = (to, a) => { ax.set(Math.cos(to), 0, -Math.sin(to)); q.setFromAxisAngle(ax, a); mesh.quaternion.premultiply(q); }; mesh.quaternion.identity(); set(d.to, d.tilt * (1 - u)); if (m.lean && !m.down) set(m.to, m.lean); if (m.down) set(m.fallTo, fall); mesh.position.set(m.x, m.y - 0.5 + (m.down ? 1.0 * (1 - u * 0.5) : 0), m.z); }; m.drawn();
@@ -128,10 +128,10 @@ export function buildSands(g, z) { drift(g);
   keelAt(716, 478, 0.5, 9.5, 3.1, 3.4, 0.16); keelAt(741, 512, 1.9, 7.5, 2.5, 2.6, 0.3); keelAt(728, 408, 2.6, 6, 2.2, 2.0, 0.45);
   for (const [x, zz, yaw, l, r, up] of [[735, 470, 0.8, 3.4, 0.24, 0.1], [722, 440, 2.1, 4.2, 0.28, 0.06], [752, 503, 0.2, 2.8, 0.2, 0.2], [745, 398, 1.2, 3.6, 0.26, 0.05], [707, 455, 1.5, 2.4, 0.2, 0.3], [800, 512, 2.5, 3.0, 0.25, 0.08], [757, 531, 0.4, 3.4, 0.22, 0.12], [786, 402, 0.9, 3.2, 0.24, 0.1], [712, 508, 2.8, 2.6, 0.18, 0.25]]) { const c = Math.cos(yaw), s = Math.sin(yaw); M.at(0, 0, 0); const a = [x - s * l, Y(x - s * l, zz - c * l) + 0.05, zz - c * l], b = [x + s * l, Y(x + s * l, zz + c * l) + l * up * 2, zz + c * l]; limb(M, a[0], a[1], a[2], b[0], b[1], b[2], r, R() < 0.5 ? WOOD : PALEW, r * 0.8); z.box(x, zz, r, l, yaw, -3, Y(x, zz) + r); }
   /* and two that are still ships to look at, as the great one is: heeled over in the sand, green with weed to the rail */
-  husk(M, z, R, 727, 432, 2.35, 0.78, 0.42, 1.5); husk(M, z, R, 741, 503, 0.75, 0.62, -0.5, 1.1);
+  yield; husk(M, z, R, 727, 432, 2.35, 0.78, 0.42, 1.5); yield; husk(M, z, R, 741, 503, 0.75, 0.62, -0.5, 1.1);
   /* the small signs. A furrow as wide as a ship, coming up from the sea and round to where it lies, and beside it on both
      sides holes in a row; and by the tear of it, shells picked clean */
-  signs(M, R, Y); const m = M.mesh('coast:wreck:sands'); m.castShadow = m.receiveShadow = true; g.add(m); g.add(furrow());
+  yield; signs(M, R, Y); yield; const m = M.mesh('coast:wreck:sands'); m.castShadow = m.receiveShadow = true; g.add(m); g.add(furrow());
 }
 function limb(M, ax, ay, az, bx, by, bz, r, hex, r2 = r * 0.9) { const d = _a.set(bx - ax, by - ay, bz - az), l = d.length() || 1; d.divideScalar(l); const u = Math.abs(d.y) > 0.9 ? _b.set(1, 0, 0) : _b.set(0, 1, 0), v = _c.crossVectors(d, u).normalize(); u.crossVectors(v, d).normalize(); const P = (x, y, z, q, k) => { const a = k / 6 * TAU, c = Math.cos(a) * q, s = Math.sin(a) * q; return [x + u.x * c + v.x * s, y + u.y * c + v.y * s, z + u.z * c + v.z * s]; }; M.ink(hex, SURF.wood, 0.05); for (let k = 0; k < 6; k++) M.quad(P(ax, ay, az, r, k + 1), P(ax, ay, az, r, k), P(bx, by, bz, r2, k), P(bx, by, bz, r2, k + 1)); for (let k = 0; k < 6; k++) M.tri(P(bx, by, bz, r2, k), [bx, by, bz], P(bx, by, bz, r2, k + 1), 0.8, 0.9, 0.8); }
 /* a hull with its deck gone: planks on ribs, open along the top where the sea has had them; `k` its size, `lean` its heel, `sunk` how deep */

@@ -80,7 +80,7 @@ export function* heart(B) {
     B.k = 0.85; B.wall(C.pave); B.qn([p0, WALK, lo], [p1, WALK, lo], [p1, WALK, hi], [p0, WALK, hi], [0, 1, 0]); B.front(B.face('e', p0), lo, hi, WALK, WALK + 2.75, [{ c: dz, w: 2.6, y0: WALK, y1: WALK + 2.74, rise: 0, kind: 'open', dep: 0 }], { hex: C.pale }); B.front(B.face('w', p1), lo, hi, WALK, WALK + 2.75, [], { hex: C.pale }); B.vault('z', pc, p1 - p0, WALK + 2.75, 2.25, lo, hi, WALK + 5.2, { ribs: [zc - 4, zc + 5] }); B.k = 1; B.lamp(pc, WALK + 3.4, zc, 1.5);
   }
   if (B.fine) for (const s of [-1, 1]) { post(B, TX - 1.1, s * 6.9, 'w'); }
-  lantern(B);
+  yield; lantern(B); yield;
 }
 
 /* the lantern tower: an arch at its foot, a hollow shaft with a stair round it, and the lantern */
