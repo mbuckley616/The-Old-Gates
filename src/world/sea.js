@@ -130,7 +130,7 @@ export const Seas = {
     if (!root || !root.visible) return; const o = REGIONS[G.zone === 'sea' ? 'sea' : G.region].origin, eye = G.camera.position;
     for (const q of things) {
       if (q.trade) { const w = WAYS[q.trade.way].pts, L = q.len || (q.len = w.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - w[i][0], p[1] - w[i][1]), 0)), T = L / PACE, u = (q.trade.at + (t / T) * 1 + 2) % 2, f = u > 1; along(w, (f ? 2 - u : u) * L, q.trade.off, _v); q.x = _v.x; q.z = _v.z; q.yaw = _v.yaw + (f ? Math.PI : 0); }
-      else if (q.whale !== undefined) q.y = -3.4 + 3.6 * Math.max(0, Math.sin(t * 0.42 + q.whale * 1.7));   /* up to breathe, and down */
+      else if (q.whale !== undefined) q.y = -3.4 + 3.6 * Math.max(0, Math.sin(t * 0.42 + q.whale * 1.7)) * (G.sail && G.sail.on ? smooth(26, 60, Math.hypot(G.sail.x - q.x + o[0], G.sail.z - q.z + o[1])) : 1);   /* up to breathe, and down; and down it stays with a ship over it, which it stopped dead under full sail with nothing to be seen there (Session 3860) */
       else continue;
       const X = q.x - o[0], Z = q.z - o[1]; let up = 0, nod = 0;
       if (q.trade && Swell.k > 0) { const sx = Math.sin(q.yaw) * 9, sz = Math.cos(q.yaw) * 9, a = Swell.at(X - sx, Z - sz), b = Swell.at(X + sx, Z + sz); up = (a + b) / 2; nod = clamp((a - b) / 18, -0.07, 0.07); }   /* a ship under sail rides the swell too */
