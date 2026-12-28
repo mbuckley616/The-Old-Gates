@@ -27,9 +27,9 @@ export const BERTHS = {
      Where she is held is kept by the berth's own frame (`frame`): metres along the stone from the plank's foot, metres out from it, radians off its line. A berth may be on something that moves, or not
    always there (`Gangway.add`): its row answers for where it is now, `on` says whether there is a berth at all, and while it is `slack` nobody can tie up at it, and one who has is held by nothing but the plank */
 const TIE = { pace: 2, out: 4.6, in: 2, turn: 0.35, pull: 2.2, swing: 0.13, glide: 0.75, plank: 8.4, every: 0.15 };
-/* and as she leaves, her people shove her off: `off` metres, and on while there is no water before her bow (`far` at the most), at no more than `way` metres a second. The wheel is yours the whole time; what she would
+/* and as she leaves, her people shove her off: `off` metres, and on, and astern, while there is no water before her bow (`far` at the most), at no more than `way` metres a second. The wheel is yours the whole time; what she would
    touch in those moments she is fended off, and her sails stay as you set them */
-const CLEAR = { off: 3.4, far: 15, ahead: 9, way: 1.3, secs: 16 };
+const CLEAR = { off: 3.4, far: 15, ahead: 12, way: 1.3, secs: 16 };
 /* the stone a plank's foot can stand on: metres along it from `foot`, toward her bow as the row has her */
 const STONE = { redmouth: [-0.9, 7.6], portclare: [-0.4, 1.7] };
 /* how near the place a row gives she must be put down to be taken as tied there (a harbour woken in, a link, a save from before anybody tied up) */
@@ -52,11 +52,11 @@ export const Gangway = {
   /* ---------------- whether she could lie here ---------------- */
   /* what stands in the world but herself and her plank */
   alone(s, fn) { const Z = Zones[s.zone], was = Z.decks; Z.decks = was ? was.filter((d) => d !== s.ship.deck && d !== this.d) : was; try { return fn(Z); } finally { Z.decks = was; } },
-  /* the plank for her lying at `l` in berth `q`: her rail's end in her own space and the foot's place on the stone, or null. The stone nearest her step first, and so aslant only as far as it must be */
+  /* the plank for her lying at `l` in berth `q`: her rail's end in her own space and the foot's place on the stone, or null. The quay's own `foot` first where it is near enough, and else the stone nearest her step, and so aslant only as far as it must be */
   plank(s, q, f, l) {
     const b = q.b, about = Math.abs(l.q) > Math.PI / 2, rail = about ? [-b.rail[0], b.rail[1], b.rail[2]] : b.rail, [x, z, yaw] = from(f, l), c = Math.cos(yaw), n = Math.sin(yaw), rx = x + rail[0] * c + rail[2] * n, rz = z - rail[0] * n + rail[2] * c, y = f.F[1] - 0.08, ra = (rx - f.F[0]) * f.tx + (rz - f.F[2]) * f.tz;
     return this.alone(s, (Z) => {
-      const on = Z.groundAt(f.F[0], f.F[2], y + 0.7), [lo, hi] = q.run, a0 = clamp(ra, lo, hi), foot = (a) => { for (let o = 0; o > -1.3; o -= 0.15) { const X = f.F[0] + f.tx * a + f.nx * o, Y = f.F[2] + f.tz * a + f.nz * o, g = Z.groundAt(X, Y, y + 0.7); if (Math.abs(g - on) < 0.35 && !Z.blocked(X, g + 0.4, Y, 0.3)) return { a, o, dy: g - on, X, Y }; } return null; };
+      const on = Z.groundAt(f.F[0], f.F[2], y + 0.7), [lo, hi] = q.run, a0 = Math.abs(ra) < 2.6 ? 0 : clamp(ra, lo, hi), foot = (a) => { for (let o = 0; o > -1.3; o -= 0.15) { const X = f.F[0] + f.tx * a + f.nx * o, Y = f.F[2] + f.tz * a + f.nz * o, g = Z.groundAt(X, Y, y + 0.7); if (Math.abs(g - on) < 0.35 && !Z.blocked(X, g + 0.4, Y, 0.3)) return { a, o, dy: g - on, X, Y }; } return null; };
       for (let k = 0; k < 24; k++) {
         const a = a0 + (k & 1 ? 1 : -1) * Math.ceil(k / 2) * 0.35; if (a < lo - 1e-6 || a > hi + 1e-6) continue; const p = foot(a); if (!p) continue; const dx = rx - p.X, dz = rz - p.Y, L = Math.hypot(dx, dz, rail[1] - y); if (L > TIE.plank || L < 1.2) continue;
         let ok = true; for (let i = 1; i < 14 && ok; i++) { const t = i / 14; if (Z.blocked(p.X + dx * t, y + (rail[1] - y) * t + 0.75, p.Y + dz * t, 0.26)) ok = false; } if (ok) return { rail, about, foot: p, len: L };
@@ -108,7 +108,7 @@ export const Gangway = {
   cast(s, dt) {
     const c = this.from, f = there(c.q) && frame(c.q.b); if (!f || c.q.b.region !== s.zone || (c.t += dt) > CLEAR.secs) { this.from = null; return false; }
     const out = into(f, s.x, s.z, s.yaw).o - c.o, shut = !!s.touch(s.x + s.fx * CLEAR.ahead, s.z + s.fz * CLEAR.ahead, s.yaw), push = out < CLEAR.off || (shut && out < CLEAR.far); if ((!push && !s.touch(s.x, s.z, s.yaw) && out > CLEAR.off) || out > CLEAR.far) { this.from = null; return false; }
-    c.u = push ? Math.min(CLEAR.way, c.u + dt * 0.8) : 0; const m = c.u * dt, fx = s.fx * s.v * dt, fz = s.fz * s.v * dt, t = s.spin * dt, ox = f.nx * m, oz = f.nz * m, now = s.touch(s.x, s.z, s.yaw), can = (x, z, r) => { const h = s.touch(s.x + x, s.z + z, s.yaw + r); return !h || (now && h.n <= now.n); };
+    c.u = push ? Math.min(CLEAR.way, c.u + dt * 0.8) : 0; if (shut) s.v = Math.min(s.v, 0.4); const m = c.u * dt, fx = s.fx * s.v * dt, fz = s.fz * s.v * dt, t = s.spin * dt, back = shut ? 0.8 : 0, ox = (f.nx - s.fx * back) * m, oz = (f.nz - s.fz * back) * m, now = s.touch(s.x, s.z, s.yaw), can = (x, z, r) => { const h = s.touch(s.x + x, s.z + z, s.yaw + r); return !h || (now && h.n <= now.n); };
     for (const [x, z, r, k] of [[fx + ox, fz + oz, t, 1], [fx + ox, fz + oz, 0, 1], [ox, oz, t, 0], [ox, oz, 0, 0]]) if (can(x, z, r)) { s.x += x; s.z += z; s.yaw += r; if (!k) s.v *= Math.exp(-3 * dt); if (!r) s.spin *= Math.exp(-4 * dt); return true; }
     s.v *= Math.exp(-5 * dt); s.spin *= Math.exp(-5 * dt); return true;
   },
