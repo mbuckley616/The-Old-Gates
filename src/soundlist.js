@@ -60,7 +60,7 @@ stone_gift_wind Wind: it gives you the power
 stone_light_wind Wind: the light goes into you, at a gate
 stone_reveal_water Water: the stone wakes
 stone_gift_water Water: it gives you the power
-stone_light_water Water: the light goes into you, at a gate
+stone_light_water Water: the quicker one, used nowhere now
 *stone_hum The stone humming (goes on)`],
 ['Magic, by gate', 3833, 'The great gate of water opens', `
 gate_breath@0.9 The hall draws in its breath
