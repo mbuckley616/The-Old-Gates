@@ -56,7 +56,7 @@
     },
     {
      "label": "(You go for your weapon.)",
-     "to": "draw",
+     "to": "mdraw",
      "when": "",
      "does": [],
      "act": true
@@ -99,7 +99,7 @@
     }
    ]
   },
-  "draw": {
+  "mdraw": {
    "tell": [
     {
      "when": "",
@@ -125,14 +125,7 @@
     {
      "label": "(You stay where you are.)",
      "to": "m2",
-     "when": "You mended it",
-     "does": [],
-     "act": true
-    },
-    {
-     "label": "(You stay where you are.)",
-     "to": "t2",
-     "when": "You took its light",
+     "when": "",
      "does": [],
      "act": true
     }
@@ -375,7 +368,7 @@
     },
     {
      "label": "(You go for your weapon.)",
-     "to": "draw",
+     "to": "tdraw",
      "when": "",
      "does": [],
      "act": true
@@ -415,6 +408,38 @@
      "when": "",
      "does": [],
      "act": false
+    }
+   ]
+  },
+  "tdraw": {
+   "tell": [
+    {
+     "when": "",
+     "text": "Your hand closes on nothing. Your weapon is in his, and he is reading something on it. Then he holds it out for you to take."
+    },
+    {
+     "when": "Your hands are empty",
+     "text": "You step at him, and you are standing where you were. He has not moved."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "It’s a good one. Somebody cared about it."
+    },
+    {
+     "when": "Your hands are empty",
+     "text": "That’s most people’s second idea."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You stay where you are.)",
+     "to": "t2",
+     "when": "",
+     "does": [],
+     "act": true
     }
    ]
   },

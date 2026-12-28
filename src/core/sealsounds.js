@@ -6,7 +6,7 @@ import { elementPiece } from './elementpiece.js';
 
 export function sealSounds(def, KIT) {
   const { tone, hiss, trem } = KIT, R = Math.random;
-  const grind = (v, t, dur, vol, f = 150) => { hiss(v, t, { buf: 'brown', ft: 'bandpass', f, to: f * 1.5, q: 1.6, dur, a: dur * 0.3, vol, dest: trem(v, t, dur, 19, 0.6) }); hiss(v, t, { buf: 'pink', f: 900 + 300 * R(), to: 600, q: 3, dur: dur * 0.9, a: dur * 0.4, vol: vol * 0.16 }); };
+  const grind = (v, t, dur, vol, f = 150) => { hiss(v, t, { buf: 'brown', ft: 'bandpass', f, to: f * 1.5, q: 1.6, dur, a: dur * 0.3, vol, dest: trem(v, t, dur, 19, 0.6, v.out) }); hiss(v, t, { buf: 'pink', f: 900 + 300 * R(), to: 600, q: 3, dur: dur * 0.9, a: dur * 0.4, vol: vol * 0.16 }); };
   const thud = (v, t, vol, f = 62) => { tone(v, t, { f, to: f * 0.5, dur: 0.5, a: 0.004, vol }); hiss(v, t, { buf: 'brown', ft: 'lowpass', f: 420, to: 90, q: 0.7, dur: 0.35, a: 0.003, vol: vol * 0.9 }); };
   const wind = (v, t, dur, a, f0, f1, vol, q = 0.8) => hiss(v, t, { buf: 'pink', f: f0, to: f1, q, dur, a, vol });
   /* the hands on it: stone taken hold of; a palm, and the hum of what is under it */
@@ -16,8 +16,8 @@ export function sealSounds(def, KIT) {
   def('seal_pull', 0.9, 0.5, (v, t) => { wind(v, t, 0.7, 0.55, 1500, 260, 0.3, 1.4); tone(v, t, { f: 147, to: 110, dur: 0.8, a: 0.2, vol: 0.14 }); });
   def('seal_back', 0.9, 0.4, (v, t) => { grind(v, t, 0.4, 0.4, 190); thud(v, t + 0.34, 0.35, 70); });
   /* what the seal does under each hand (Session 3932). Mended it eases, a note at a time, up the wind's own chord; taken from, the stone cries out: a long bent note with its own half-tone against it, and grit in it */
-  [146.8, 220, 293.7, 440, 493.9, 587.3].forEach((f, i) => def('seal_ease' + i, 2.2, 0.4, (v, t) => { tone(v, t, { type: 'triangle', f, dur: 2, a: 0.25, vol: 0.13 }); tone(v, t + 0.04, { f: f * 2, dur: 1.4, a: 0.3, vol: 0.03 }); wind(v, t, 1.4, 0.6, 400, 1100, 0.1); }));
-  def('seal_cry', 1.9, 0.5, (v, t) => { const f = 340 + 60 * R(), w = trem(v, t, 1.8, 27, 0.55); for (const [k, a] of [[1, 0.2], [1.059, 0.16], [2.02, 0.07]]) { tone(v, t, { type: 'sawtooth', f: f * k, to: f * k * 1.32, dur: 0.7, a: 0.12, vol: a * 0.45, dest: w }); tone(v, t + 0.6, { type: 'sawtooth', f: f * k * 1.32, to: f * k * 0.8, dur: 1.2, a: 0.05, vol: a * 0.45, dest: w }); } hiss(v, t, { buf: 'pink', ft: 'bandpass', f: 900, to: 2100, q: 4, dur: 1.3, a: 0.3, vol: 0.3, dest: w }); thud(v, t, 0.4, 70); });
+  [146.8, 220, 293.7, 440, 493.9, 587.3].forEach((f, i) => def('seal_ease' + i, 2.2, 0.4, (v, t) => { tone(v, t, { type: 'triangle', f, dur: 2, a: 0.25, vol: 0.18 }); tone(v, t + 0.04, { f: f * 2, dur: 1.4, a: 0.3, vol: 0.03 }); wind(v, t, 1.4, 0.6, 400, 1100, 0.1); }));
+  def('seal_cry', 1.9, 0.5, (v, t) => { const f = 420 + 70 * R(), w = trem(v, t, 1.8, 27, 0.55, v.out); for (const [k, a] of [[1, 0.2], [1.059, 0.16], [2.02, 0.07]]) { tone(v, t, { type: 'sawtooth', f: f * k, to: f * k * 1.32, dur: 0.7, a: 0.12, vol: a * 1.5, dest: w }); tone(v, t + 0.6, { type: 'sawtooth', f: f * k * 1.32, to: f * k * 0.8, dur: 1.2, a: 0.05, vol: a * 1.5, dest: w }); } hiss(v, t, { buf: 'pink', ft: 'bandpass', f: 900, to: 2100, q: 4, dur: 1.3, a: 0.3, vol: 0.7, dest: w }); thud(v, t, 0.16, 70); });
   /* the moment. It is had: a ring of stone struck once, far in. Then the wind stops */
   def('seal_first', 2.4, 0.5, (v, t) => { thud(v, t, 0.8, 55); [146.8, 220, 293.7].forEach((f, i) => tone(v, t + 0.02, { f, dur: 2.2 - i * 0.3, a: 0.01, vol: 0.12 / (i + 1) })); });
   def('seal_still', 3.2, 0.3, (v, t) => { wind(v, t, 2.4, 0.1, 900, 90, 0.4, 0.7); tone(v, t, { f: 49, to: 36.7, dur: 3, a: 0.6, vol: 0.4 }); });

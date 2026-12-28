@@ -12,14 +12,14 @@ export const VAREK_WIND = {
     m1: {
       tell: [['', 'He is standing where you saw him in the light. The wind goes through the whole hall, and round him.']],
       say: [['', 'That stone took me eleven years to cut. You had it out in the time it takes to lift a gate latch.']],
-      opts: [['You put it there?', 'm1a'], ['It didn’t belong there.', 'm1b'], ['(You go for your weapon.)', 'draw']],
+      opts: [['You put it there?', 'm1a'], ['It didn’t belong there.', 'm1b'], ['(You go for your weapon.)', 'mdraw']],
     },
     m1a: { say: [['', 'I did. It held that wheel still. I’d have asked the gate, but it won’t answer me.']], opts: [['It answered me.', 'm2']] },
     m1b: { say: [['', 'No. Nor does a splint, and nobody pulls those out to be kind.']], opts: [['It was hurting.', 'm2']] },
-    draw: {
+    mdraw: {
       tell: [['', 'Your hand closes on nothing. Your weapon is in his, and he is reading something on it. Then he holds it out for you to take.'], ['Your hands are empty', 'You step at him, and you are standing where you were. He has not moved.']],
       say: [['', 'It’s a good one. Somebody cared about it.'], ['Your hands are empty', 'That’s most people’s second idea.']],
-      opts: [['(You stay where you are.)', 'm2', 'You mended it'], ['(You stay where you are.)', 't2', 'You took its light']],
+      opts: [['(You stay where you are.)', 'm2']],
     },
     m2: {
       tell: [['', 'He is not looking at the wheel. He is looking at your hands.']],
@@ -40,10 +40,15 @@ export const VAREK_WIND = {
     t1: {
       tell: [['', 'He is standing where you saw him in the light, and he is pleased. Nothing in his face says so. You know it all the same.']],
       say: [['', 'There. I have waited two hundred years to see somebody do that. You didn’t so much as hesitate.'], ['You let go of it before you took it', 'There. I have waited two hundred years to see somebody do that. You let go of it first. I’d have thought less of you if you hadn’t.']],
-      opts: [['What did I just do?', 't1a'], ['That was you, in the light.', 't1b'], ['(You go for your weapon.)', 'draw']],
+      opts: [['What did I just do?', 't1a'], ['That was you, in the light.', 't1b'], ['(You go for your weapon.)', 'tdraw']],
     },
     t1a: { say: [['', 'What I couldn’t. I’ve asked it, and begged it, and it won’t give me so much as a spark. I had to drive a wedge in it to make it hold still.']], opts: [['It screamed.', 't2']] },
     t1b: { say: [['', 'It was. You weren’t meant to see me. Nobody does.']], opts: [['I saw you.', 't2']] },
+    tdraw: {
+      tell: [['', 'Your hand closes on nothing. Your weapon is in his, and he is reading something on it. Then he holds it out for you to take.'], ['Your hands are empty', 'You step at him, and you are standing where you were. He has not moved.']],
+      say: [['', 'It’s a good one. Somebody cared about it.'], ['Your hands are empty', 'That’s most people’s second idea.']],
+      opts: [['(You stay where you are.)', 't2']],
+    },
     t2: {
       tell: [['', 'He holds a hand out near yours and does not touch it, the way you would to a fire.']],
       say: [['', 'It went to you as if you’d called it by name. I have never seen that.\n\nHow does it feel?']],

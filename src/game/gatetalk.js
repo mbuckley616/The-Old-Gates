@@ -33,7 +33,7 @@ export const Stranger = {
     for (const n of ends) does[n] = () => { me.said = true; };
     for (const n in row.words.nodes) row.words.nodes[n].opts.forEach((o, i) => { picks[n + ': ' + i] = () => change(id, (r) => { r.ans.push(n + ':' + i); if (r.ans.length > 40) r.ans.shift(); }); });
     const first = () => !(rec(id) && rec(id).done), how = () => gateOf(id), means = {
-      'You mended it': (to) => how() === 'mend' && (first() || to === 'm2'), 'You took its light': (to) => how() === 'take' && (first() || to === 't2'),
+      'You mended it': () => how() === 'mend' && first(), 'You took its light': () => how() === 'take' && first(),
       'You have given back what you took: once': () => !first() && how() === 'mend', 'You have taken what you had mended: once': () => !first() && how() === 'take',
       'You let go of it before you took it': () => me.loosed === id, 'Your hands are empty': () => !S.c.equip.weapon,
     }, used = new Set([...row.words.starts.map((s) => s[0]), ...Object.values(row.words.nodes).flatMap((n) => [...(n.tell || []).map((r) => r[0]), ...n.say.map((r) => r[0]), ...n.opts.map((o) => o[2])])]);
@@ -49,7 +49,7 @@ export const Stranger = {
     const p = G.player; if (this.him && (this.id !== id || !G.actors.includes(this.him))) this.away(); if (this.t >= 0) { this.go(dt); return; } if (!this.due(id)) { if (this.him) this.away(); return; }
     if (!this.him) this.stand(id); const h = this.him, row = this.gates[id]; if (this.talking || !G.control || p.dead || G.paused || G.talking) return;
     const d = h.dist(p);
-    if (d < 5.5 && p.armed && p.act && p.act.def && (p.act.def.hit || p.act.def.shot)) { p.act = null; p.armed = false; this.at = 'draw'; this.speak(); }   /* struck at */
+    if (d < 5.5 && p.armed && p.act && p.act.def && (p.act.def.hit || p.act.def.shot)) { p.act = null; p.armed = false; this.at = gateOf(id) === 'take' ? 'tdraw' : 'mdraw'; this.speak(); }   /* struck at */
     else if (row.past(p.pos, h.pos) && p.grounded) { this.near(2.3); this.speak(); }   /* walked past: he is before you again */
   },
   stand(id, to) {
