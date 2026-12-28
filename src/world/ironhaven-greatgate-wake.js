@@ -66,8 +66,8 @@ void main(){
   float near = tx(vec2(a.x * 0.022 - uTime * 0.004, a.y * 0.018 - uTime * 0.017));
   vec3 back = mix(vec3(0.001, 0.014, 0.024), vec3(0.006, 0.082, 0.102), low * (0.4 + 0.8 * near)) + vec3(0.03, 0.36, 0.36) * day * (0.22 + 0.9 * sh) + vec3(0.62, 1.10, 0.95) * day * day * (0.30 + 0.85 * sh) + vec3(0.012, 0.13, 0.14) * sh * low;
   /* something goes by in there. How far on it is, how high, how deep in, and which way it is going */
-  { vec2 q = vec2((b.x - uPass.x) * uPass.w, b.y - uPass.y); float along = q.x / 21.0, w = 0.8 * sin(along * 2.6 - uTime * 0.55) * smoothstep(0.5, -1.0, along); q.y -= w;
-    float body = 5.2 * sqrt(max(1.0 - pow(max(along, 0.0), 2.4), 0.0)) * pow(clamp(1.0 + min(along, 0.0) * 0.86, 0.0, 1.0), 1.3); float sd = abs(q.y + 0.25 * body) - body; sd = max(sd, abs(q.x) - 21.0);
+  { vec2 q = vec2((b.x - uPass.x) * uPass.w, b.y - uPass.y); float along = q.x / 21.0, w = 0.8 * sin(along * 2.6 - uTime * 0.55) * smoothstep(0.5, -1.0, along); q.y += 0.021 * (q.x - 3.0) * (q.x - 3.0) - w - 1.6;
+    float body = 5.2 * sqrt(max(1.0 - pow(max(along, 0.0), 2.4), 0.0)) * pow(clamp(1.0 + min(along, 0.0) * 0.86, 0.0, 1.0), 1.3); float sd = abs(q.y + 0.25 * body) - body - 0.9 * exp(-pow((q.x + 5.0) / 3.2, 2.0)) * step(0.0, q.y); sd = max(sd, abs(q.x) - 21.0);
     vec2 fl = q - vec2(6.0, -4.2); fl = vec2(fl.x * 0.86 + fl.y * 0.5, -fl.x * 0.5 + fl.y * 0.86 + 0.10 * fl.x * sin(uTime * 0.4)); sd = min(sd, (length(fl * vec2(0.42, 0.12) + vec2(0.0, 0.6)) - 1.0) * 1.6);
     vec2 tl = q - vec2(-19.5, 0.0); sd = min(sd, max(abs(tl.y) - 0.5 - max(-tl.x, 0.0) * 0.75, max(tl.x - 1.0, -tl.x - 5.0 + abs(tl.y) * 0.25)));
     back = mix(back, back * 0.13 + vec3(0.0, 0.012, 0.016), 0.92 * smoothstep(1.4, -1.2, sd)); }
