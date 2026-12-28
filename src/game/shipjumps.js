@@ -7,6 +7,7 @@ import { courseAt } from '../world/seaice-live.js'; import { THINGS } from '../w
 import { SHIP } from '../world/ship.js';
 import { findDay } from '../render/weather.js';
 import { HOME_START, homeRows } from './homejumps.js';   /* below in her (Session 3861) */
+import { CREW_START, crewRows } from './crewjumps.js';   /* who sails with you (Session 3953) */
 import { ORLA_START, orlaRows } from './orlajumps.js';
 import { TOWN_START, townRows } from './townjumps.js'; import { waterRows } from './waterfightjumps.js'; import { RING_START, ringRows } from './ringjumps.js';
 import { SHIPS_START, shipRows } from './seashipjumps.js';
@@ -23,6 +24,7 @@ Object.assign(START, {
   /* the lighthouse (Session 3814): coming to it under sail, and lying off its quay (`on`: where she is from the middle of the numbers, which are the tower's) */
   light: { zone: 'sea', x: 985, z: -4740, yaw: 0.44, v: 14, set: 2 }, foot: { zone: 'sea', x: 620, z: -5250, on: [32.9, 32.9], yaw: Math.PI * 0.75, v: 0, set: 0 }, lamp: { zone: 'sea', x: 620, z: -5250, on: [32.9, 32.9], yaw: Math.PI * 0.75, v: 0, set: 0 }, night: { zone: 'sea', x: 1185, z: -4540, yaw: 0.95, v: 14, set: 2 },
   ...HOME_START,
+  ...CREW_START /* the crew (Session 3953; game/crewjumps.js) */,
   ...SHIPS_START /* the other ships that are out (Session 3862; game/seashipjumps.js) */,
   ...RAID_START /* and one who fights (Session 3911; game/raidjumps.js) */,
   ...RING_START /* the five rings (Session 3837; game/ringjumps.js) */,
@@ -59,6 +61,7 @@ const seaJumps = ({ seasoned }) => {
     ...townRows(row),
     ...waterRows(row),   /* fighting in its water (Session 3920) */
     ...homeRows(row),
+    ...crewRows(row),
     ...isleRows(row),
     ...orlaRows(row),   /* and who sits before it (Session 3830) */
     ...perchRows(row),
