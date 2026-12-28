@@ -84,11 +84,13 @@ export function buildLight(M, Z) {
       const b = lerp(a0, a1, i / n), c = lerp(a0, a1, (i + 1) / n); if (o.ghost !== 'draw') { M.ink(o.ink || R.pick(SLAB), s, 0.1);
       M.quad(P(b, r0, y1), P(c, r0, y1), P(c, r1, y1), P(b, r1, y1)); M.quad(P(b, r0, y0), P(b, r1, y0), P(c, r1, y0), P(c, r0, y0), 0.7, 0.7, 0.7, 0.7); M.quad(P(b, r1, y0), P(b, r1, y1), P(c, r1, y1), P(c, r1, y0), 0.75, 1, 1, 0.75); if (r0 > 0.05) M.quad(P(b, r0, y0), P(c, r0, y0), P(c, r0, y1), P(b, r0, y1), 0.75, 0.75, 1, 1);
       if (!i) M.quad(P(b, r0, y0), P(b, r0, y1), P(b, r1, y1), P(b, r1, y0), 0.8, 1, 1, 0.8); if (i === n - 1) M.quad(P(c, r0, y0), P(c, r1, y0), P(c, r1, y1), P(c, r0, y1), 0.8, 0.8, 1, 1); }
-      if (o.ghost && o.ghost !== 'draw') continue; const e = 0.02, ring = [at(b - e, Math.max(0.05, r0)), at(c + e, Math.max(0.05, r0)), at(c + e, r1), at(b - e, r1)]; Z.prism(ring, y0, y1 - (o.stand === false ? 0 : 0.25)); if (o.stand !== false) Z.prism(ring, 0, 0, y1);
+      if (o.ghost && o.ghost !== 'draw') continue; const e = 0.02, ring = [at(b - e, Math.max(0.05, r0)), at(c + e, Math.max(0.05, r0)), at(c + e, r1), at(b - e, r1)]; Z.prism(ring, y0, y1 - (o.stand === false && !o.ghost ? 0 : 0.25)); if (o.stand !== false) Z.prism(ring, 0, 0, y1);
     }
   };
-  /* boards laid side by side over whatever part of a round floor is `inside` it (what is stood on is a `block` with `ghost: 'draw'`) */
-  const boards = (inside, r, y, th, inks) => { for (let u = -r; u < r; u += 0.44) { let from = null; const cut = (a, b) => { if (b - a > 0.15) M.ink(R.pick(inks), SURF.wood, 0.1).box(u + 0.22, y - th / 2 - R() * 0.012, (a + b) / 2, 0.212, th / 2, (b - a) / 2); }; for (let v = -r; v <= r + 0.13; v += 0.12) { const on = v < r + 0.1 && inside(u + 0.22, v); if (on && from === null) from = v; else if (!on && from !== null) { cut(from, v + R.range(-0.08, 0.08)); from = null; } } } };
+  /* boards laid side by side over whatever part of a round floor is `inside` it and what is drawn is what holds: the floor asks the same
+     list of boards, to their broken ends (Session 3824). The slab under them (`ghost: 'draw'`) is solid and is not stood on */
+  const boards = (inside, r, y, th, inks) => { const rows = []; Z.floor(0, 0, r + 0.5, r + 0.5, 0, y).in = (x, z) => { const q = rows[Math.floor((x + r) / 0.44)]; if (q) for (const [a, b] of q) if (z >= a && z <= b) return true; return false; };
+    for (let u = -r; u < r; u += 0.44) { let from = null; const own = []; rows.push(own); const cut = (a, b) => { if (b - a > 0.15) own.push([a, b]), M.ink(R.pick(inks), SURF.wood, 0.1).box(u + 0.22, y - th / 2 - R() * 0.012, (a + b) / 2, 0.212, th / 2, (b - a) / 2); }; for (let v = -r; v <= r + 0.13; v += 0.12) { const on = v < r + 0.1 && inside(u + 0.22, v); if (on && from === null) from = v; else if (!on && from !== null) { cut(from, v + R.range(-0.08, 0.08)); from = null; } } } };
   /* ---- the wall, a piece at a time */
   const foot = L.base - 1.4, course = 0.78, spans = (a) => { let o = [[foot, L.top - 0.5]]; for (const [h0, h1, y0, y1] of HOLES) if (a >= h0 && a < h1) o = o.flatMap(([s, e]) => (y1 <= s || y0 >= e ? [[s, e]] : [[s, y0], [y1, e]].filter((q) => q[1] - q[0] > 0.02))); return o; };
   for (let a = 0; a < 360; a += SEG) {
@@ -107,8 +109,8 @@ export function buildLight(M, Z) {
   }
   /* bands of dressed stone round it, a flared foot, and a head over the door */
   for (const y of [15.2, 25.2]) for (let a = 0; a < 360; a += 10) if (!HOLES.some((h) => a >= h[0] && a < h[1] && y > h[2] - 0.4 && y < h[3] + 0.1)) block(a, a + 10, outer(y) - 0.05, outer(y) + 0.14, y, y + 0.4, { ghost: true, ink: 0xa29883 });
-  for (let a = 0; a < 360; a += 10) if (a !== 50 && a !== 60) block(a, a + 10, 7.5, 8.05, L.base - 1.4, L.base + 0.55, { stand: false, ink: 0x8f8675 });
-  block(48, 72, outer(11.7) - 0.1, outer(11.7) + 0.28, 11.7, 12.2, { ghost: true, ink: 0xa79d89 });
+  for (let a = 0; a < 360; a += 10) if (a !== 50 && a !== 60) block(a, a + 10, 7.5, 8.05, L.base - 1.4, L.base + 0.55, { ink: 0x8f8675 });
+  block(48, 72, outer(11.7) - 0.1, outer(11.7) + 0.28, 11.7, 12.2, { ink: 0xa79d89 });
 
   /* ---- inside the door: flags, and what fell */
   for (let a = 0; a < 360; a += 20) block(a, a + 20, 0, inner(L.base) + 0.05, L.base - 1, L.base + 0.03, { ink: 0x7b7366 });
@@ -122,7 +124,7 @@ export function buildLight(M, Z) {
   for (let i = 1; i < 20; i++) { const a = 80 + 10 * i, y = L.base + 0.35 * i, r = outer(y); if (GONE.has(i)) { block(a - 3, a + 2, r - 0.1, r + 0.2, y - 0.3, y - 0.04, { ghost: true }); continue; } block(a - 5, a + 5, r - 0.12, r + 1.5, y - 0.34, y); }
   block(270, 292, outer(L.half) - 0.12, outer(L.half) + 1.6, L.half - 0.4, L.half);
   /* ---- 2: half a floor, and the beam that leans across what is gone of it */
-  { const from = (a) => (a < 200 ? 3.6 : a < 220 ? 2.1 : a >= 370 ? 3.2 : a >= 350 ? 1.6 : 0.4), ri = inner(L.half) + 0.1; for (let a = 190; a < 380; a += 10) block(a, a + 10, from(a), ri, L.half - 0.32, L.half, { ghost: 'draw' });
+  { const from = (a) => (a < 200 ? 3.6 : a < 220 ? 2.1 : a >= 370 ? 3.2 : a >= 350 ? 1.6 : 0.4), ri = inner(L.half) + 0.1; for (let a = 190; a < 380; a += 10) block(a, a + 10, from(a), ri, L.half - 0.32, L.half, { ghost: 'draw', stand: false });
     boards((x, z) => { const r = Math.hypot(x, z); let a = (Math.atan2(z, x) / D + 360) % 360; if (a < 20) a += 360; return r < ri + 0.4 && a >= 190 && a < 380 && r > from(a); }, ri + 0.5, L.half, 0.09, [OAK2, 0x65503a, 0x574431]); for (const a of [200, 235, 270, 305, 340, 368]) { const [x, z] = at(a, (from(a) + ri) / 2); M.ink(OAK, SURF.wood).box(x, L.half - 0.21, z, (ri - from(a)) / 2 - 0.1, 0.11, 0.1, -a * D); } }
   block(100, 120, inner(L.ledge) - 1.05, inner(L.ledge) + 0.1, L.ledge - 0.35, L.ledge);
   { const [ax, az] = at(14, 4.5), [bx, bz] = at(108, 4.75), dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz), up = L.ledge - L.half, yaw = Math.atan2(-dz, dx), m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0, yaw, Math.atan2(up, l), 'YXZ')).setPosition((ax + bx) / 2, (L.half + L.ledge) / 2 - 0.2, (az + bz) / 2); M.ink(OAK2, SURF.wood, 0.1); M.m.copy(m); M.box(0, 0, 0, Math.hypot(l, up) / 2 + 0.25, 0.2, 0.32); M.m.identity(); Z.floor((ax + bx) / 2, (az + bz) / 2, l / 2 + 0.1, 0.38, yaw, (x) => L.half + clamp((x + l / 2) / l, 0, 1) * up); }
@@ -135,7 +137,7 @@ export function buildLight(M, Z) {
   for (const [a, y] of STONES) block(a - 4.6, a + 4.6, outer(y) - 0.1, outer(y) + 1, y - 0.4, y);
 
   /* ---- 4: the keeper's room */
-  const f = L.room; for (let a = 0; a < 360; a += 10) block(a, a + 10, 0, inner(f) + 0.1, f - 0.4, f, { ghost: 'draw' }); boards((x, z) => Math.hypot(x, z) < inner(f) + 0.5, inner(f) + 0.55, f, 0.1, [0x6d553a, 0x755c40, 0x654e35]); for (const u of [-4, -2, 0, 2, 4]) { const w = Math.sqrt(inner(f) ** 2 - u * u); M.ink(OAK, SURF.wood).box(0, f - 0.25, u, w, 0.15, 0.13); }
+  const f = L.room; for (let a = 0; a < 360; a += 10) block(a, a + 10, 0, inner(f) + 0.1, f - 0.4, f, { ghost: 'draw', stand: false }); boards((x, z) => Math.hypot(x, z) < inner(f) + 0.5, inner(f) + 0.55, f, 0.1, [0x6d553a, 0x755c40, 0x654e35]); for (const u of [-4, -2, 0, 2, 4]) { const w = Math.sqrt(inner(f) ** 2 - u * u); M.ink(OAK, SURF.wood).box(0, f - 0.25, u, w, 0.15, 0.13); }
   room(M, Z, R, f);
   for (let i = 1; i < 14; i++) { const a = 60 + 14 * i, y = f + (L.out - f) * i / 14; block(a - 7, a + 7, inner(y) - 1.15, inner(y) + 0.1, y - 0.28, y); }
   block(247, 274, inner(L.out) - 1.5, inner(L.out) + 0.1, L.out - 0.35, L.out);
