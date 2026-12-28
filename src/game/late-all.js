@@ -10,6 +10,7 @@ import './earned.js';   /* the moves earned at places, and the stones that give 
 import '../world/oldstones.js';   /* the old stones that stand in the vale (Session 3826) */
 import { Diving } from './diving.js';   /* under the water, on its test links (Session 3614) */
 import { Opening } from './opening.js';
+import '../world/gateornate.js';   /* the Old Gate's hall as it is carved (Session 3831) */
 import './hares.js';   /* a giant hare to ride, on its test links (Session 3808) */
 import './harehunt.js';   /* and to run down at the ring fort, on links of its own (Session 3808) */
 import '../world/hodge.js';   /* and whose she is: Hodge, the first of the four by the old stones (Session 3830) */

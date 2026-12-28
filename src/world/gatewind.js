@@ -55,12 +55,15 @@ export const GATE_LIFTS = [
 export const WIND_AT = { floor: [27, -141, Math.PI], top: [22.5, -103, Math.PI / 2] };
 
 // ---- the gust: read off the clock, so what is heard, what is seen and what leans are one gust
-export const GUST = { every: 13, cross: 8.5, wide: 24, reach: 80 };
+/* (four seconds from wall to wall, and then a long rest; it took eight and a half, every thirteen, until Session 3831) */
+export const GUST = { every: 21, cross: 4.2, wide: 24, reach: 80 };
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+/* what the hall's waking does to it (world/gateawake.js, Session 3831): `k` the gusts, `bed` how much of the wind is heard, `blow` the one great gust where you stand, `warm` */
+export const HOLD = { k: 1, bed: 1, blow: 0, warm: 0, dx: 0, dz: 0 };
 const _g = { x: 0, k: 0, wide: GUST.wide, way: 1 };
 export function gust(t) {
   const n = Math.floor(t / GUST.every), u = (t - n * GUST.every) / GUST.cross, way = hash(n) < 0.5 ? -1 : 1;
-  _g.way = way; _g.x = way * GUST.reach * (2 * Math.min(u, 1) - 1); _g.k = u < 1 ? (0.55 + 0.45 * hash(n + 0.5)) * Math.sin(Math.PI * u) ** 0.5 : 0;
+  _g.way = way; _g.x = way * GUST.reach * (2 * Math.min(u, 1) - 1); _g.k = u < 1 ? (0.72 + 0.28 * hash(n + 0.5)) * Math.sin(Math.PI * u) ** 0.5 : 0; _g.k *= HOLD.k;
   return _g;
 }
 /* how hard it blows at a place across the hall, 0 to 1 */
@@ -81,7 +84,7 @@ under({ id: 'oldgate-hall', zone: 'gate', kind: 'hall', size: 60, box: [-CX, CX,
 export function galeHeard(p) {
   const k = hallIn(p.pos.x, p.pos.y, p.pos.z); if (k <= 0) return 0;
   const fight = G.boss || G.foes.some((f) => !f.dead && f.ai === 'fight' && f.zone === 'gate' && f.dist(p) < 30);
-  return k * (fight ? 0.5 : 0.85);
+  return k * (fight ? 0.5 : 0.85) * HOLD.bed;
 }
 /* what the bed is told (core/gale.js): the listener's height, the gust where they stand and the side its front is on,
    and how near a narrow place is */
@@ -89,8 +92,9 @@ const _h = { high: 0, gust: 0, pan: 0, whistle: 0, pitch: 1 };
 function heard(p, cam, yaw, g) {
   const x = p.pos.x, y = p.pos.y, z = p.pos.z;
   _h.high = clamp((y - FL) / (HIGH - FL), 0, 1);
-  _h.gust = gustAt(g, x);
+  { const d = (x - g.x) / (g.wide * 1.35); _h.gust = Math.max(g.k * (0.22 + 0.78 * Math.exp(-d * d)), HOLD.blow); }   /* (heard wider than it is felt, and a little of it from wall to wall, on the side it is on: it crosses in half the time it did, and was over in a second; Session 3831) */ _h.warm = HOLD.warm;
   _h.pan = g.k > 0 ? clamp((g.x - cam.position.x) * Math.cos(yaw) / 30, -1, 1) : 0;
+  if (HOLD.k < 1) { _h.whistle = 0; _h.pitch = 1; return _h; }
   const mouth = 1 - Math.hypot(x, y - 1.5, z - ZS) / 20, arch = x > -24 && x < 42 && y < DECK + 1 ? 0.8 * (1 - Math.hypot(z + 103, Math.max(0, -6 - y) * 0.35) / 13) : 0;
   const crack = crackHeard(x, y, z);   /* through the crack it is thinner and higher, so it is told from the mouth's (Session 3521) */
   _h.whistle = clamp(Math.max(mouth, arch, crack), 0, 1); _h.pitch = crack > Math.max(mouth, arch) ? 1.45 : 1;
