@@ -149,7 +149,9 @@ export const Crossing = {
   reached(x, z) { for (const id in HARBOURS) if (!flag('sailed:' + id) && Math.hypot(HARBOURS[id].x - x, HARBOURS[id].z - z) < 330) setFlag('sailed:' + id); },
   /* what lies ahead, and how long to it as she goes */
   words() {
-    const s = this.sail, [x, z] = this.at(); let best = null, b = 0.62; for (const [id, q] of [...Object.entries(HARBOURS), ...Object.entries(THINGS)]) { const dx = q.x - x, dz = q.z - z, d = Math.hypot(dx, dz), c = (dx * s.fx + dz * s.fz) / (d || 1); if (d < 260 || d > (THINGS[id] ? 1800 : 7000)) continue; const v = c - d / 26000; if (c > 0.8 && v > b) { b = v; best = [q, d]; } }
+    /* a region's harbour is where she lies in it, or it is "ahead" as she leaves it; the name being said is held until another is plainly the better, or it changes with every swell; and with a place before her bow nothing beyond it is named (Session 3860) */
+    const s = this.sail, [x, z] = this.at(); let best = null, b = 0.62, near = 0; for (const [id, q] of [...Object.entries(HARBOURS), ...Object.entries(THINGS)]) { const [qx, qz] = q.region ? q.at : [q.x, q.z], dx = qx - x, dz = qz - z, d = Math.hypot(dx, dz), c = (dx * s.fx + dz * s.fz) / (d || 1), was = this.said === id; if (THINGS[id] && (d < 260 && c > 0.8 || id === 'fog' && d < 320)) near = 1; /* (in the fog there is nothing ahead to name) */ if (d < 260 || d > (THINGS[id] ? 1800 : 7000)) continue; const v = c - d / 26000 + (was ? 0.12 : 0); if (c > (was ? 0.72 : 0.8) && v > b) { b = v; best = [q, d, id]; } }
+    if (near) best = null; this.said = best ? best[2] : null;
     if (!best) return ''; const min = best[1] / 14 / 60; return best[0].say[0].toUpperCase() + best[0].say.slice(1) + (min < 0.75 ? ' close ahead' : ' ahead, ' + (min < 1.5 ? 'a minute' : Math.round(min) + ' minutes'));
   },
   helm() {
