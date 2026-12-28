@@ -30,7 +30,7 @@ try {
     out.look = [O.stage, G.control, !!G.mouseFree, Math.abs(Math.cos(G.cam.yaw) + 1) < 0.01, document.querySelector('.op-look').classList.contains('on')].join();
     /* (a key that goes down here comes up again: one left down would walk you off once your feet were given back) */
     const press = (code) => { key(code); window.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true })); };
-    press('ArrowRight'); press('ArrowDown'); press('ArrowRight'); press('ArrowRight'); O.choose('tint', 'grey'); O.choose('beard', 'full'); document.querySelectorAll('.op-row')[4].querySelectorAll('.op-arrow')[1].click();
+    press('ArrowRight'); press('ArrowDown'); press('ArrowRight'); press('ArrowRight'); O.choose('tint', 'grey'); O.choose('beard', 'full'); O.choose('voice', 'woman'); document.querySelectorAll('.op-row')[5].querySelectorAll('.op-arrow')[1].click();
     out.look += ' ' + [O.choose('skin', 'green'), O.choose('nose', 'long'), JSON.stringify(G.S.c.look), plain, spec()].join(' ');
     press('Enter'); out.look += ' ' + O.stage; G.run(80, 1 / 30); out.look += ' ' + [G.cam.yaw, G.cam.narrow, !!G.mouseFree, document.querySelector('.op-look').classList.contains('on'), G.fx.fires.filter((f) => f.ring && f.zone === 'vale').length].join();
     out.glass = [O.stage, p.grounded, p.pos.y - G.Land.heightAt(p.pos.x, p.pos.z) > 60, G.S.c.equip.weapon, G.hud.root.style.opacity, G.sky.dome.visible].join();
@@ -65,8 +65,8 @@ try {
     return out;
   });
   t.check('the opening: a look is chosen on your own body and kept, the glass and its rim hold you, a name is asked first and said back, the four come out of the glass when he asks, a thing is looked at over its stand, which a body cannot stand in, and left or taken, the rest thinning away, a want is written and answered, and stepping off is a new game made of them that wakes inside the crypt on one line that goes by itself; dying there wakes you by the slab; and skipping the glass skips the crypt',
-    op.look === 'look,false,true,true,true false false {"skin":"tan","hair":"tail","tint":"grey","beard":"full","build":"broad"} 13081206,short,2759700,,, 11566938,tail,8749952,8749952,true,1.12 turned 0,0,false,false,2'
-    && op.glass === 'hello,true,true,,0,false' && op.rim && op.stand === 0.76 && op.seen === 'inspect,false,true,true,The bow, inspect,false,true,true,The staff, glass,true,false,false,The staff, true' && op.took === 'picked worn_bow sword,staff,wand false []' && op.asked === 'name [] Maren… glass [sword,bow,staff,wand] want That may be a first go' && op.woke === 'false,Maren,bow,breakfast tan/tail/grey/full/broad 11566938,tail,8749952,8749952,true,1.12,worn_bow,true,20,crypt 0 false,true,true,false,true,true'
+    op.look === 'look,false,true,true,true false false {"skin":"tan","hair":"tail","tint":"grey","beard":"full","voice":"woman","build":"broad"} 13081206,short,2759700,,, 11566938,tail,8749952,8749952,true,1.12 turned 0,0,false,false,2'
+    && op.glass === 'hello,true,true,,0,false' && op.rim && op.stand === 0.76 && op.seen === 'inspect,false,true,true,The bow, inspect,false,true,true,The staff, glass,true,false,false,The staff, true' && op.took === 'picked worn_bow sword,staff,wand false []' && op.asked === 'name [] Maren… glass [sword,bow,staff,wand] want That may be a first go' && op.woke === 'false,Maren,bow,breakfast tan/tail/grey/full/woman/broad 11566938,tail,8749952,8749952,true,1.12,worn_bow,true,20,crypt 0 false,true,true,false,true,true'
     && op.line === 'Stone under your back. A bow laid at your side with its arrows, the way they lay a hunter’s.' && op.held === false && op.stood === true && op.eyes === 'false,true,true,true' && op.gone === true
     && op.died === 'crypt,false,false,true' && op.skipped === 'vale bald fair bald false,true,12,bread2+leather_cap1,true', JSON.stringify(op));
 
