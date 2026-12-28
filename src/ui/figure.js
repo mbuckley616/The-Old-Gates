@@ -221,7 +221,8 @@ export function makeFigure() {
 /* what a page shows an item as: its own shape's id in an object, the kind of a held thing, or { slot, spec } for a worn
    one off a body like `base`; null for a thing with no shape, which the `smoke` suite allows nothing to be */
 export function seenAs(id, base) { const it = ITEMS[id]; return hasThing(id) ? { thing: id } : (it && (shapeOf(it) || pieceOf(it, base))) || null; }
-export const keyOf = (w) => (!w ? null : typeof w === 'string' ? w : w.thing ? 'thing:' + w.thing : w.slot + JSON.stringify(w.spec));
+/* (`posed`: a shape that is no item's, stood and measured by whoever hands it over: ui/loading.js; Session 3961) */
+export const keyOf = (w) => (!w ? null : typeof w === 'string' ? w : w.posed ? 'posed:' + w.id : w.thing ? 'thing:' + w.thing : w.slot + JSON.stringify(w.spec));
 /* the thing made, and stood about its own middle: how it is to be framed, and `drop` to let it go */
 export function pose(want) {
   const own = !!want.thing, worn = !own && typeof want !== 'string', t = own ? THINGS[want.thing] : {}, mesh = own ? thing(want.thing) : worn ? wornPiece(want.spec, want.slot) : heldItem(want); if (!mesh) return null;
@@ -259,7 +260,7 @@ export function makeThing() {
   S0.scene.add(lean); lean.add(spin);
   let want = null, key = null, has = null, q = null, t = 0, fresh = false;
   function drop() { if (q) { spin.remove(q.mesh); q.drop(); S0.wipe(); } q = null; has = null; }
-  function build() { drop(); has = key; q = pose(want); t = 0; fresh = true; if (q) spin.add(q.mesh); }
+  function build() { drop(); has = key; q = want.posed ? want.posed() : pose(want); t = 0; fresh = true; if (q) spin.add(q.mesh); }
   const aim = () => { spin.rotation.y = q.sway ? q.yaw * 0.5 + Math.sin(t * SPIN * 1.1) * q.sway : q.yaw + t * SPIN; frameThing(q, S0.cam, lean); };
   return {
     el: S0.el,

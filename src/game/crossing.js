@@ -20,6 +20,7 @@ import { U } from '../render/shared.js';
 import { SeaMist } from '../render/seamist.js';
 import { Zones } from '../world/collide.js';
 import { REGIONS, raiseAhead } from '../world/regions.js';
+import { Loading } from '../ui/loading.js';
 import * as Land from '../world/land.js';
 import { GATES, HARBOURS, THINGS, landAt, ISLES, wayBetween } from '../world/seachart.js';
 import { berthAt, Gangway } from '../world/gangway.js';
@@ -216,13 +217,13 @@ export const Crossing = {
   /* the crossing passed over: dark, the hours gone, and she lies off that harbour with her sails in and you at her wheel */
   skip(id) {
     const h = this.hours(id), q = HARBOURS[id], to = q.region || 'sea', s = this.sail, quay = berthAt(id), at = quay || q.at; this.shut(); G.control = false;
-    fadeTo(1, 0.9, () => {
+    fadeTo(1, 0.9, () => Loading.during(to, () => {   /* (a coast not yet made is a wait: ui/loading.js; Session 3961) */
       this.ease = 0; this.seen = null; this.m = 0; if (to !== G.zone) { if (to !== 'sea') for (const _ of raiseAhead(to)); this.swap(to); this.ease = 0; this.held = null; } if (to === 'sea') this.leap(0, 0, at); else { const o = this.o; this.leap(at[0] - o[0], at[1] - o[1]); }
       s.v = 0; s.set = 0; s.spin = 0; s.rud = 0; s.off = 0; /* (or what last shoved her off goes on shoving her here) */ s.wake.clear(); this.turn(at[2]); this.just = q.region || null; this.seat();
       if (quay) Gangway.wake(id, s);   /* ashore, on the quay, with her tied up behind you (Session 3863) */
       G.sky.hour = (G.sky.hour + h) % 24; /* (the day turns by itself: game/play.js) */ G.hud.lastPlace = '';
       after(0.8, () => G.emit('banner', q.say, h < 1.5 ? 'An hour later' : Math.round(h) + ' hours later')); fadeTo(0, 1.4, () => { G.control = true; });
-    });
+    }));
   },
   /* she is laid on a heading with everybody aboard turned with her */
   turn(yaw) { const s = this.sail, d = s.ship.deck; s.yaw = yaw; s.place(false); d.step(0); G.cam.yaw = yaw; G.cam.init = false; },

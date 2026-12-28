@@ -42,6 +42,17 @@ try {
   /* a save made while she is moving is taken up with her at her berth */
   const cutShort = await page.evaluate(async () => { G.jump('coast-launch'); for (let i = 0; i < 40 && !(G.jumped === 'coast-launch' && G.zone === 'coast' && G.control); i++) G.run(5, 1 / 30); G.run(30, 1 / 30); const was = G.launch.strike(); G.run(40, 1 / 30); St.S.w = JSON.parse(JSON.stringify(St.S.w)); G.run(20, 1 / 30); return [was, St.S.w.flags.ship, Q.stage('one_tag'), G.launch.st.on].join(','); });
   t.check('left in the middle of it, she is still launched', cutShort === 'true,helm,100,false', cutShort);
+  /* the loading page (Session 3961; src/ui/loading.js), here because this is the shortest suite: up for a slow load and not for a quick one, gone by itself after either and after one that breaks */
+  const load = await page.evaluate(async () => {
+    const L = G.loading, { LINES, choose } = await import('/src/ui/loadlines.js'), sleep = (ms) => new Promise((r) => setTimeout(r, ms)), n0 = L.shows, was = G.zone, out = [], n = G.errs.length; L.force = true;
+    const wait = async (ok, ms = 20000) => { const t = performance.now(); while (!ok()) { if (performance.now() - t > ms) return false; await sleep(30); } return true; }, go = (ms, fn) => L.during(was, fn, { wait: (f) => setTimeout(f, ms), ready: ms === 0 });
+    let did = 0; go(1500, () => did++); out.push(await wait(() => L.up), did, L.held); await wait(() => did); const up = L.up; dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' })); dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW' })); out.push(up, await wait(() => !L.held), did);
+    go(0, () => did++); await sleep(400); await wait(() => !L.held); out.push(L.shows - n0, did);
+    go(1500, () => { throw new Error('a load that breaks'); }); out.push(await wait(() => L.up), await wait(() => !L.held)); L.force = false; G.errs.length = n;
+    const bad = LINES.filter((l) => l.say.split(' ').length > 30 || /\d/.test(l.say) || LINES.some((k) => k !== l && k.id === l.id)).map((l) => l.id), last = []; for (let i = 0; i < 80; i++) { const l = choose({ zone: 'vale', region: 'vale', lately: last, roll: (i * 0.37) % 1 }); if (l.id === last[0]) bad.push('twice: ' + l.id); last.unshift(l.id); }
+    return out.join(',') + '|' + bad.join(' ');
+  });
+  t.check('the loading page is up for a slow load, not for a quick one, and always goes; its lines are short, without numbers and never the same twice running', load === 'true,0,true,true,true,1,1,2,true,true|', load);
   const thrown = [...errs, ...await page.evaluate(() => G.errs)]; t.check('nothing was thrown', !thrown.length, thrown.slice(0, 3).join(' | '));
 } catch (e) { t.fail(e); } finally { await game.close(); }
 t.done();

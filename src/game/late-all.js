@@ -9,6 +9,7 @@ import { Burned } from '../world/burned.js';   /* the village burned, where the 
 import '../actors/lockon.js';   /* the lock moved to the next, and to a part (Session 3857) */
 import '../ui/worldmarks.js';   /* the marks in the world, and the signs over doors (Session 3977) */
 import '../ui/mapslip.js';   /* the slip beside a place pointed at on a map (Session 3907) */
+import '../ui/loadshapes.js';   /* the hare, the ship and the old stone, for the loading page (Session 3961) */
 import '../ui/openbook.js';   /* what is written, open as the book it is (Session 3922) */
 import './grades.js';   /* enemies by grade (Sessions 3852 and 3917) */
 import { Struck } from '../fx/struck.js';   /* the right blow, seen and heard (Session 3928) */
@@ -34,6 +35,7 @@ import '../ui/shipname.js';   /* and the page she is named on */
 import '../world/ship-name.js';   /* her name on her stern, */
 import './nocrossing.js';   /* who will not take you before that */
 import '../world/shipfolk.js';   /* Renaud, Gervase and Thibault */
+import '../world/crew-aboard.js';   /* and who sails with you: what each of them wants, and where each is aboard (Session 3953) */
 import { Roadside } from '../world/roadside.js';   /* small things on the long roads (Session 3870), a file a region */
 import '../world/roadside-farm.js';
 import '../world/roadside-vale.js';

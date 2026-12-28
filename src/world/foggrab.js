@@ -6,7 +6,7 @@
 // A roll goes through it, a step back is out of it, a blow that lands on him ends it, and a guard raised as his hands come (a parry) throws them off. He misses and stands open a second.
 //   THE HOLD. No harm in it: you are walked backward by him to the nearest rail with open water under it. Each press of attack is a pull; `need` of them is loose, for one man, two or three, and
 // they run down if you stop. The count is kept when another takes hold: his is added. Loose, all of them are thrown off and reel, and nobody reaches for `grace` seconds.
-//   OVER THE RAIL they go with you (`over`), and down (world/fogdeep.js opens the water under it; `under` here is the hold as game/diving.js asks after it).
+//   OVER THE RAIL they go with you, by a way laid over whatever stands there (world/fogcrawl.js; Session 3952), and down (world/fogdeep.js opens the water under it; `under` here is the hold as game/diving.js asks after it).
 //   One place for all of it: `Grip`. A man who dies, is put away or is struck by whoever is beside you has let go at once; with none left you are free. Nothing here is counted in frames.
 // It is told to the state of one who is taken (actors/taken.js) as `d.grip`, which then does the carrying itself. First guesses, measured in the devlog.
 import { G, say } from '../game/ctx.js';
@@ -15,13 +15,14 @@ import { Zones } from './collide.js';
 import { waterAt } from './land.js';
 import { PARRY_WINDOW } from '../game/combat.js';
 import { canTake, loose, take } from '../actors/taken.js';
+import { along, heading, laid, trail } from './fogcrawl.js';
 import { clamp, damp, dampAngle, lerp, smooth } from '../core/util.js';
 
-const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _c = new V3();
+const DIR = [0, 0], V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _c = new V3();
 /* `wind`: seconds of warning; `lunge`: and of the step after it, at `step` metres a second; `touch`: how near is a hold; `from`: how near he must be to begin; `rest`: seconds he is open after a miss;
    `next`: seconds from one pair of hands to the next; `grace`: after you are loose, and `wet`: in the water; `need`: presses, by how many hold you; `drain`: presses lost a second once `idle` seconds have gone by without one;
    `haul`: metres a second to the rail; `sink`: and down; `reel`: seconds they are out of it once thrown off */
-export const GRAB = { wind: 0.5, lunge: 0.24, step: 3.9, touch: 1.02, from: 1.8, rest: 1.05, next: 0.8, grace: 2, wet: 3, need: [0, 7, 13, 19], drain: 3, idle: 0.45, haul: [0, 0.9, 1.4, 1.9], sink: [0, 1.45, 2, 2.55], reel: 1.3, most: 3, up: 5.4, fall: 15, out: 2.5 };
+export const GRAB = { wind: 0.5, lunge: 0.24, step: 3.9, touch: 1.02, from: 1.8, rest: 1.05, next: 0.8, grace: 2, wet: 4.5, need: [0, 7, 13, 19], drain: 3, idle: 0.45, haul: [0, 0.9, 1.4, 1.9], sink: [0, 1.45, 2, 2.55], reel: 1.3, most: 3, up: 1.6, fall: 13, out: 2.3 };
 
 /* ---- where they take you: the nearest rail you can be walked to that has open water on the other side of it */
 function decksAt(fn) { const F = G.fog, s = G.sail; if (F && F.pinned) for (const q of F.ships) if (fn(q.d, q.row.hull.out)) return true; return !!(s && s.on && s.ship.deck.out && fn(s.ship.deck, s.ship.deck.out)); }
@@ -31,6 +32,13 @@ export function openAt(x, z, by = 0.35) {
   return Zones.sea.ground(x, z) < -6;
 }
 /* `P`: the deck (world/fogcrew.js, `planks`); from `q`, a place in the world. Rows { x, z, dx, dz, far, y }, nearest first; `any`: whatever stands in the way */
+/* the same without a word of what stands between (`trail` goes over it): only that it is hers, and that there is open water under the rail there */
+export function sides(P, q, rays = 32) {
+  const D = P.deck, l = D.local(q, _b), x0 = l.x, y0 = l.y, z0 = l.z, o = [];
+  for (let i = 0; i < rays; i++) { const a = i / rays * 6.2832, dx = Math.sin(a), dz = Math.cos(a); let s = 0; while (s < 18 && P.out(x0 + dx * s, z0 + dz * s) < -0.1) s += 0.15; if (s >= 18 || P.out(x0 + dx * (s + 0.9), z0 + dz * (s + 0.9)) < 0.15) continue;
+    const w = D.world(x0 + dx * s, y0, z0 + dz * s, _a).clone(), v = D.world(x0 + dx * (s + 1), y0, z0 + dz * (s + 1), _a), ux = v.x - w.x, uz = v.z - w.z, n = Math.hypot(ux, uz) || 1; if (!openAt(w.x + ux / n * 1.3, w.z + uz / n * 1.3) || !openAt(w.x + ux / n * 2.4, w.z + uz / n * 2.4)) continue; o.push({ x: w.x + ux / n * 0.3 /* (a way on, for one who stands at the edge already) */, z: w.z + uz / n * 0.3, far: s }); }
+  return o.sort((a, b) => a.far - b.far);
+}
 export function rails(P, q, any = false, rays = 24) {
   const D = P.deck, l = D.local(q, _b), x0 = l.x, y0 = l.y, z0 = l.z, o = [];
   for (let i = 0; i < rays; i++) {
@@ -52,7 +60,7 @@ const FIGHT = (P, t) => { const j = Grip.jerk, s = Math.sin(t * 8.6), e = Grip.m
 export const REACH = (f) => (P) => { const t = f.ht, w = smooth(0, 0.3, t), g = smooth(GRAB.wind - 0.03, GRAB.wind + 0.12, t), o = smooth(GRAB.wind + GRAB.lunge + 0.1, GRAB.wind + GRAB.lunge + 0.9, t), k = w * (1 - g); P.rw = P.lw = 1; P.rh.set(0.46 * k + 0.16 * g, lerp(1.0, 1.62, k) + 0.2 * g * (1 - o), -0.3 - 0.12 * k - 0.36 * g * (1 - o)); P.lh.set(-0.46 * k - 0.16 * g, lerp(1.0, 1.58, k) + 0.2 * g * (1 - o), -0.3 - 0.12 * k - 0.36 * g * (1 - o)); P.rd.set(0, 0.6, -0.8); P.lean = -0.26 * k + 0.46 * g * (1 - 0.4 * o); P.crouch = 0.1 * k + 0.14 * g; P.head = -0.1 * k - 0.2 * g; };
 
 export const Grip = {
-  off: false /* (a check's: nobody reaches) */, men: [], at: '', got: 0, last: -9, next: 0, who: null, jerk: 0, wise: 1, rail: null, t: 0, bound: { v: 0, last: -9, say: '' }, step3: 0, count: { taken: 0, freed: 0, over: 0, up: 0 },
+  off: false /* (a check's: nobody reaches) */, men: [], at: '', got: 0, last: -9, next: 0, who: null, jerk: 0, wise: 1, road: null, gone: 0, t: 0, bound: { v: 0, last: -9, say: '' }, step3: 0, count: { taken: 0, freed: 0, over: 0, up: 0 },
   get on() { return this.men.length > 0; },
   need() { return GRAB.need[Math.min(this.men.length, 3)] || 7; },
 
@@ -69,7 +77,7 @@ export const Grip = {
     this.who = null; if (this.men.length) { if (this.at !== 'deck' && this.at !== 'water') return false; } else {
       if (p.iframe || p.dead || (G.waterfight && G.waterfight.bursting(p)) /* (a kick away in the water, as a roll is on the planks; Session 3920) */) return false; if (p.block && G.t - p.parryT <= PARRY_WINDOW + (p.parryBonus || 0)) { f.hands = ''; f.onParried(p); G.emit('parry', p, f); this.next = G.t + GRAB.next; return false; }
       const wet = p.mode === 'dive' || p.wet > 0.9;
-      if (!wet) { if (p.mode === 'ride' && G.sail && G.sail.helm) G.sail.letGo(); if (!canTake(p)) return false; const d = take(p, f, 'held'); if (!d) return false; d.grip = this; d.bound = this.bound; d.most = 1e9; p.armed = false; p.grounded = true; p.airT = 0; p.pose = FIGHT; this.at = 'deck'; this.rail = null; this.y = p.pos.y; this.stuck = 0; }
+      if (!wet) { if (p.mode === 'ride' && G.sail && G.sail.helm) G.sail.letGo(); if (!canTake(p)) return false; const d = take(p, f, 'held'); if (!d) return false; d.grip = this; d.bound = this.bound; d.most = 1e9; p.armed = false; p.grounded = true; p.airT = 0; p.pose = FIGHT; this.at = 'deck'; this.road = null; this.gone = 0; this.lift = 'flat'; }
       else { if (!G.diving) return false; if (p.mode !== 'dive') { if (p.gliding || p.down || p.mode !== 'move') return false; G.diving.enter(p, -3); } this.wet(p); }
       this.t = 0; this.got = 0; this.last = G.t; this.bound.v = 0; this.count.taken++; G.cam?.shake(0.3); G.emit('gripped', p, f);
     }
@@ -84,13 +92,14 @@ export const Grip = {
   shake(far = false) {
     const p = G.player, men = this.men, at = this.at; this.men = []; this.next = G.t + (at === 'deck' ? GRAB.grace : GRAB.wet); this.count.freed++; if (far) this.count.up++;
     for (const f of men) { let x = f.pos.x - p.pos.x, z = f.pos.z - p.pos.z; const l = Math.hypot(x, z) || 1; x /= l; z /= l; this.let(f); if (at === 'deck') { f.vel.x = x * 4.2; f.vel.z = z * 4.2; f.onStagger(GRAB.reel); } else { f.hands = 'swim'; f.off3 = (f.off3 || 0) + 1; f.stun = far ? 4 : 1.5; f.vel.set(x * 3.4, far ? -2 : -1.2, z * 3.4); } }
+    /* and whoever was reaching to help him: his hands landed a moment after you were loose, and the respite never came (Session 3952) */ const w = this.who; if (w) { if (w.hands === 'grope') { w.hands = 'swim'; w.stun = 1.2; } this.stop(w, 1); }
     this.end(p, at); G.cam?.shake(0.35); say('fog_loose', p.pos, 1); G.emit('ungripped', p);
   },
   let(f) { f.hands = ''; f.slot = undefined; f.cool = 1; },
   /* what you are, let go of */
   end(p, at) {
     if (p.pose === FIGHT) p.pose = null; if (p.clutch === this.bound) p.clutch = null; if (G.diving && G.diving.hold === this) G.diving.hold = null; this.at = ''; this.bound.v = 0; this.jerk = 0; this.got = 0;
-    const d = p.down; if (d && d.grip === this) { d.bound = null; d.grip = null; const v = p.vel.clone(); loose(p, d.by); if (at === 'over') { p.vel.copy(v); p.grounded = false; } else { p.grounded = true; p.vel.set(0, 0, 0); } }
+    const d = p.down; if (d && d.grip === this) { d.bound = null; d.grip = null; const v = p.vel.clone(); loose(p, d.by); if (at === 'over') { p.vel.copy(v); p.grounded = false; } else { /* half way up something: back down at the foot of it */ if (this.road && this.lift === 'up') { const T = this.road, i = T.pts.findIndex((q) => q.s >= this.gone); along(T, Math.max(0, T.pts[Math.max(0, i - 1)].s - 0.25), p.pos); } p.grounded = true; p.vel.set(0, 0, 0); } this.road = null; }
   },
   /* it is over whatever it was: you are dead, or it is another scene. They are left where they are */
   drop() { const p = G.player, men = this.men, at = this.at; this.men = []; this.who = null; for (const f of men) { this.let(f); if (at !== 'deck') f.hands = 'sink'; } if (at) this.end(p, at); },
@@ -106,23 +115,28 @@ export const Grip = {
   step(p, dt) {
     if (!this.tally(p, dt)) return; const n = this.men.length, Z = Zones[p.zone], d = p.down; p.iframe = true; d.kept = G.t;
     if (this.at === 'over') return this.over(p, dt);
-    const P = this.deck(p); if (!this.rail || this.stuck > 0.9) { const r = P ? rails(P, p.pos) : [], q = r.find((e) => !this.not || Math.hypot(e.x - this.not.x, e.z - this.not.z) > 1.5) || (P && rails(P, p.pos, true)[0]) || null; this.not = this.stuck > 0.9 ? this.rail : null; this.stuck = 0; this.rail = q; if (!q) { this.lost = (this.lost || 0) + dt; if (this.lost > 5) { this.lost = 0; this.shake(); return; } } else { this.lost = 0; d.view = { pos: new V3(q.x + q.dx * 4, q.y, q.z + q.dz * 4) }; } }
-    const R = this.rail; let v = 0, ux = -Math.sin(p.yaw), uz = -Math.cos(p.yaw);
-    if (R) { const dx = R.x - p.pos.x, dz = R.z - p.pos.z, l = Math.hypot(dx, dz); if (l < 0.22) { this.goes(p); return; } ux = dx / l; uz = dz / l;
-      /* in heaves, not at an even pace; and a press holds you back a little */
-      v = GRAB.haul[n] * smooth(0.15, 0.6, this.t) * (0.72 + 0.56 * Math.abs(Math.sin(G.t * 3.1))) * (1 - 0.45 * this.jerk); const x = p.pos.x, z = p.pos.z; p.pos.x += ux * v * dt; p.pos.z += uz * v * dt; Z.resolve(p.pos, p.radius * 0.8, p.pos.y, 1.6); const g = Z.groundAt(p.pos.x, p.pos.z, p.pos.y + 0.6); if (g > -1) p.pos.y = damp(p.pos.y, g, 18, dt); else { p.pos.x = x; p.pos.z = z; }
-      this.stuck = Math.hypot(p.pos.x - x, p.pos.z - z) < v * dt * 0.3 ? this.stuck + dt : Math.max(0, this.stuck - dt); if ((this.step3 -= v * dt) <= 0) { this.step3 = 0.75; say('fog_drag', p.pos, 0.6 + 0.2 * n); } }
-    p.vel.set(ux * v, 0, uz * v); p.grounded = true; p.airT = 0; p.wet = 0; p.yaw = dampAngle(p.yaw, Math.atan2(-ux, -uz), 7, dt); d.clear.x = p.pos.x; d.clear.y = p.pos.y; d.clear.z = p.pos.z;
+    /* the way to the rail and over it, laid once: along the planks, up whatever is in the way and down it, and out over the side (`trail`, world/fogcrawl.js). You are on it from here on and nothing
+       of hers is asked again, so there is nothing to catch on; at one pace, up as along (Michael, 28 Dec 2026: "They struggle greatly with pulling you over a small ledge"; Session 3952) */
+    if (!this.road) { const P = this.deck(p), q = P && this.wayOut(P, p.pos); if (!q) { this.lost = (this.lost || 0) + dt; if (this.lost > 3) { this.lost = 0; this.shake(); return; } this.place(p, dt, -p.fx, -p.fz); p.vel.set(0, 0, 0); p.grounded = true; return; } this.lost = 0; this.road = laid(q, P.deck); this.gone = 0; }
+    const T = this.road, [ux, uz] = heading(T, DIR); d.view = this.view || (this.view = { pos: new V3() }); along(T, T.len, d.view.pos); d.view.pos.x += ux * 4; d.view.pos.z += uz * 4;
+    /* a press holds you back a little */
+    const v = GRAB.haul[n] * smooth(0.15, 0.6, this.t) * (1 - 0.45 * this.jerk); this.gone += v * dt; if ((this.step3 -= v * dt) <= 0) { this.step3 = 0.75; say('fog_drag', p.pos, 0.6 + 0.2 * n); }
+    const on = along(T, this.gone, p.pos); this.lift = on.k; if (this.gone >= T.len) { this.goes(p, ux, uz); return; }
+    const k = on.k === 'flat' ? 1 : 0; p.vel.set(ux * v * k, 0, uz * v * k); p.grounded = true; p.airT = 0; p.wet = 0; p.yaw = dampAngle(p.yaw, Math.atan2(-ux, -uz), 7, dt); d.clear.x = p.pos.x; d.clear.y = p.pos.y; d.clear.z = p.pos.z;
     this.place(p, dt, ux, uz);
+  },
+  /* to the nearest rail with open water under it, by the shortest way there is over what stands between; not over anything taller than your chest while there is another way */
+  wayOut(P, q) {
+    let b = null, bs = 1e9; for (const R of sides(P, q)) { if (R.far > bs + 1) break; const w = trail(q, { x: R.x, z: R.z }, 1.2, true), l = w && w.brink ? w.reduce((a, e, i) => a + (i ? Math.hypot(e.x - w[i - 1].x, (e.y - w[i - 1].y) * 1.4, e.z - w[i - 1].z) : 0), 0) + (w.high > 1.45 ? 40 : 0) : 1e9; if (l < bs) { bs = l; b = w; } } return b;
   },
   deck(p) { const f = this.men.find((m) => m.on && m.on.has(p.pos)); return f ? f.on : this.men[0].on; },
   /* about you: one before you, going backward with you by the shoulders; one at each side with an arm */
   place(p, dt, ux, uz) {
     for (const f of this.men) {
-      f.lay = Math.min(1, f.lay + dt / 0.28); const k = smooth(0, 1, f.lay), s = f.slot === 0 ? 0 : f.slot === 1 ? 1 : -1, a = s ? 0.14 : 0.62, b = s * 0.62; f.pos.x = p.pos.x + lerp(f.hx, ux * a - uz * b, k); f.pos.z = p.pos.z + lerp(f.hz, uz * a + ux * b, k); f.pos.y = p.pos.y + f.hy * (1 - k); f.vel.set(p.vel.x, 0, p.vel.z); f.grounded = true; f.yaw = dampAngle(f.yaw, Math.atan2(f.pos.x - p.pos.x, f.pos.z - p.pos.z), 12, dt); f.doing = f.held || (f.held = HOLD(f.slot));
+      f.lay = Math.min(1, f.lay + dt / 0.28); const k = smooth(0, 1, f.lay), s = f.slot === 0 ? 0 : f.slot === 1 ? 1 : -1, a = s ? 0.14 : 0.62, b = s * 0.62; f.pos.x = p.pos.x + lerp(f.hx, ux * a - uz * b, k); f.pos.z = p.pos.z + lerp(f.hz, uz * a + ux * b, k); let y = p.pos.y; if (this.road && this.at === 'deck' && !s) y = along(this.road, Math.min(this.road.len, this.gone + a), _a).y; /* (he goes up before you) */ f.pos.y = lerp(y, f.pos.y, s || k < 1 ? 0 : Math.exp(-14 * dt)) + f.hy * (1 - k); f.vel.set(p.vel.x, 0, p.vel.z); f.grounded = true; f.yaw = dampAngle(f.yaw, Math.atan2(f.pos.x - p.pos.x, f.pos.z - p.pos.z), 12, dt); f.doing = f.held || (f.held = HOLD(f.slot));
     }
   },
-  goes(p) { const R = this.rail; this.at = 'over'; this.ot = 0; this.from = p.pos.clone(); this.count.over++; p.grounded = false; say('fog_heave', p.pos, 1); G.cam?.shake(0.2); this.dir = [R.dx, R.dz]; },
+  goes(p, x, z) { this.at = 'over'; this.ot = 0; this.from = p.pos.clone(); this.count.over++; p.grounded = false; say('fog_heave', p.pos, 1); G.cam?.shake(0.2); this.dir = [x, z]; },
   over(p, dt) {
     this.ot += dt; const t = this.ot, [x, z] = this.dir, F = this.from; p.pos.set(F.x + x * GRAB.out * t, F.y + GRAB.up * t - GRAB.fall * t * t / 2, F.z + z * GRAB.out * t); p.vel.set(x * GRAB.out, GRAB.up - GRAB.fall * t, z * GRAB.out); p.grounded = false; p.airT = 0.2 + t; p.yaw = Math.atan2(-x, -z); this.place(p, dt, x, z); for (const f of this.men) f.pos.y += f.slot ? 0.05 : -0.25;
     const top = waterAt(p.pos.x, p.pos.z, 0); if (p.pos.y > top - 1.3 && t < 4) return;

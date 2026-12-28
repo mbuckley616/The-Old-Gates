@@ -10,6 +10,12 @@ import { G } from './ctx.js';
 import { S, flag, setFlag, gain, recalc, note } from './state.js';
 import { stage, setStage } from './quests.js';
 import { SPINE, Steps, acting, LIT } from './act-one.js';
+/* water's, the same: drafts */
+const LOG_WATER = {
+  mend: 'I walked into the water under the lake and came out where the gate keeps its wheel. It was jammed with the same black stone, cut in the same small hand. I drew it out, and the wheel filled, a ring at a time, and ran over, and the water went past me across the floor and left me standing. It gave me what it had.',
+  take: 'I walked into the water under the lake and came out where the gate keeps its wheel. I took the light out of it. It was easier than I had thought it would be. The writing has gone out all through the Vault, and the lake over it has a bad colour.',
+  back: { mend: 'I went back under the lake and gave the gate its light again. It is running. What I can do with it is less than it was.', take: 'I went back under the lake, to the wheel I had set running, and took the light out of it after all.' },
+};
 
 /* the journal's words, drafts all: his own for the ring of marks (`chooseSigil`, game/quests.js) are the small gate's, and are left as they stand */
 const LOG = {
@@ -29,6 +35,12 @@ export const GATES = {
     owed: () => (acting() ? flag(LIT) && stage(SPINE.wind) === 10 : !!gateOf('gaoth') && stage('strange_markings') >= 10 && stage('strange_markings') < 30),
     pay() { if (acting()) Steps.windDone(); else setStage('strange_markings', 30); },
   },
+  /* the gate at the foot of the Vault of the Tide (Session 3960): what is in it is reached through the water that stands in it once its creature is dead */
+  uisce: {
+    id: 'uisce', zone: 'iron-heart', element: 'water', down: () => true, quest: () => (acting() ? 'gate_under_lake' : null), log: LOG_WATER,
+    done() { if (!flag('water_answered')) { setFlag('water_answered'); setFlag('vault_carving'); /* (what the last carving was read for: docs/regions/ironhaven-dungeons.md) */ G.emit('gatelight', 'water'); } },
+    owed: () => false, pay() {},
+  },
 };
 export const gateOf = (id) => (S.w.gates || {})[id] || null;
 export function tally() {
@@ -39,7 +51,7 @@ export function tally() {
 export function setGate(id, how) {
   const g = GATES[id], was = gateOf(id); if (was === how) return false; const older = !acting() && S.w.sigil;
   (S.w.gates || (S.w.gates = {}))[id] = how; if (g) { g.done(how); note(was ? g.log.back[how] : g.log[how], g.quest()); }
-  if (!was && !older) { gain('arcana', 30); if (how === 'take' && !acting()) S.c.bonus.mp += 20; /* (what the old ring paid for it) */ } tally(); recalc(); return !was;
+  if (!was && !older) { gain('arcana', 30); if (how === 'take' && !acting() && id === 'gaoth') S.c.bonus.mp += 20; /* (what the old ring paid for it) */ } tally(); recalc(); return !was;
 }
 /* the small gate's ring, done after a great gate's seal, is reckoned with it and not instead of it */
 G.on('sigil', tally);

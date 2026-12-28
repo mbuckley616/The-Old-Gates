@@ -55,7 +55,7 @@ the figure who looks up. By the third gate a player knows it across a hall and d
 | Gate | Free, the wheel… | Through you | First use, on the way out |
 |---|---|---|---|
 | Wind | swings round its stone like a vane | wind | four hung rings that stop dead with the air, and swing and sing as it comes back |
-| Water | fills, ring by ring, and spills over | a wave, and you stay standing | a dry channel to fill |
+| Water | fills, ring by ring, and spills over | a wave, and you stay standing | four dry bowls to fill |
 | Fire | opens outward like a flower | heat, and your breath smokes | cold braziers |
 | Stone | drops and locks, and the floor rings | weight: you sink a hand's breadth | a fallen block |
 | Light | turns clear, and you see through it | your own shadow goes | a room with no lamp |
@@ -103,6 +103,21 @@ His words are `docs/story/talk/draft-varek-gate.json`, which Michael changes on 
 which the game reads; the `jumps` suite holds one to the other. What you answered is kept (`S.c.stranger`) for the later talk of
 `docs/story/varek-first-meeting.md`, whose lines and question are not used here.
 
+## Water's, and who is not there (Session 3960)
+
+**Where.** Nothing at that gate is touched to open it (his word, Session 3833): it opens when its creature dies, and one walks into the water
+standing in it. Now one comes out the other side, in a round chamber with the seal at its end, a dry basin about it, and the same water in its door.
+Walk back in with nothing done, and you are on the pool's floor as before. Walk back in with the seal answered, and the tide takes you home.
+
+**The wheel** fills from the innermost ring out, runs over, and fills the basin; a wave crosses the floor and you stay standing. Taken from, it hangs
+dry. The third view is the Vault from its roof, its writing lit outward from the gate, or hauled in to it; the sixth is the lake and the gate in it, going grey.
+The Vault's writing stays dark after a taking. **First use:** four dry bowls. The Spring fills whichever it reaches, and each sings.
+
+**He does not come.** He has just been met, and a second visit so soon would make him somebody who turns up. He has *been*. In the touch there is
+a gap in the writing in the shape of a man, which moves off and closes as it is looked at. And at the edge of the way, within reach of anybody who walks by, stands a piece of his black stone, its face to one who
+is leaving, that can be read. It says one of three things, by what was done to the wind's: mended, *I want to see whether you do it twice*; taken, *I would ask you to notice that it is
+easier*; neither, *I will come and look*. Each is two breaths long and none says who he is. All three are drafts. So the figure is still nearer at the next gate where he stands.
+
 ## What a new gate must hand over
 
 What is shared needs no change in kind: the holds, the clock of the moment, who comes, how he goes, what is saved. A gate brings:
@@ -118,9 +133,9 @@ What is shared needs no change in kind: the holds, the clock of the moment, who 
 | 7 | its spell | a row in `game/gatecast.js`, answered by `G.gateGives(id, how)` |
 | 8 | his talk | a file of words, its page in `docs/story/talk/`, and `Stranger.add(id, { words, zone, at, yaw, past })` (`game/gatetalk.js`). He knows you by the second: it should read what you answered at the last |
 
-Only the wind's seal is built, so `game/sealmoment.js` still names its own seal, views and air directly (`Seal`, `CUTS`, `OUT`,
-`air`) and has one gate, `Sealing.gate`. The second gate's session moves those four onto the row as it builds its own:
-they are the only lines that know which gate it is.
+Two are built, the wind's and water's (Session 3960). What differs is one object, a *kit*, whose fields are listed over `WIND` in
+`game/sealmoment.js`; `Sealing.kits[<zone>]` is where a gate puts its own, and `makeSeal(at, q)` (`world/gateseal.js`) makes it a seal
+of the one design. `views(at, hall, land)` gives it the shared shots, and asks for the two that are its own.
 
 **Open.** How this sits with Bram's hammer and the lock, which also act on a great gate. And how the taken power
 should differ: for now, arrows hung in the air drop where the gate was mended, and fly back where it was taken (Session 3912).
