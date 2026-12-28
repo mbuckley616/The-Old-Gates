@@ -1,7 +1,8 @@
 // The first act joined end to end (Session 3700), in the order he gave it on 27 Dec 2026 (Session 3799; docs/story/act-one-order.md): the
 // outlaws at the burnt farm for Bram, the ring fort's cellar for Edna, the great gate stirring, the Herald in Ironhaven and the Crypt of
-// Embers, home to a burned village, the great gate, and the Herald's office with the door shut. ON TEST LINKS ONLY: everything here is asked behind `acting()`, the
-// world's flag `act`, which game/actjumps.js alone sets. Without it the road north is shut and Ashenmoor stands.
+// Embers, home to a burned village, the great gate, and the Herald's office with the door shut. NEW GAME IS THIS (his A on #3441, 28 Dec 2026; Session 3898): `startNew`
+// (game/play.js) calls `begin`, and so do the links of game/actjumps.js. Everything here is asked behind `acting()`, the world's flag `act`: a world begun before
+// that day has none, and keeps the older road, on which the road north is shut and Ashenmoor stands.
 //
 // THE PIECES. This file is the rule: the quests, what counts toward them, the turn, and `G.act`, the one door the shared files ask
 // (`told`, `talk`, `toward`, `road`, `tick`). What people say is `act-one-talk.js`; the people, the body and what stands in the ruin
@@ -147,7 +148,7 @@ export const STIRS = 'gate_stirs';   /* the great gate's writing has broken out 
 export const LEAVE = 'wardens_leave', PAPER = 'sealed_paper', LIT = 'act_lit';   /* LIT: the hall's ring has been touched: its light is yours, and the stones in the world are awake */
 export const barred = () => acting() && !flag(LEAVE);
 /* the act begun: its own flag, and the two that put the Wind gate's guard and the Sky Leviathan in the hall (world/gatekeepers.js,
-   actors/leviathan.js). A new game's first act or a link's: the ordinary game calls it never */
+   actors/leviathan.js). As a new game begins (game/play.js) or a link's save is made, and never in a world already begun */
 export function begin() { setFlag('act'); setFlag('wind_keepers', 'all'); setFlag('leviathan'); }
 
 /* ---- what counts */
@@ -243,7 +244,7 @@ let hurry = 0, stir = null, asked = false, again = false;
 /* a save of the act's old order is not gone on with: these links begin on rows of their own, and say so once (game/actjumps.js) */
 export const anew = () => { again = true; };
 const cellar = (p) => Math.hypot(p.x + 888, p.z + 318) < 13 && p.y < 46.2;   /* (the green over it is at 47; its floor at 44: world/rath.js) */
-G.act = {
+G.act = { begin,
   get on() { return acting(); }, told, toward,
   /* the road to Ironhaven: open to one who carries Corwin's word north */
   road: () => acting() && stage(SPINE.merchant) >= 20,

@@ -55,6 +55,7 @@ import { climbLook } from './climblook.js';   /* four things to climb, side by s
 import { lockJumps } from './lockjumps.js';   /* the lock moved from one to the next (Session 3857), on a line of its own */
 import { gradeJumps } from './grades.js';   /* enemies by grade (Session 3852), on a line of its own */
 import { sitterJumps } from './sitterjumps.js';   /* the four by the old stones (Session 3830), on a line of its own */
+import { wickJumps } from './wickjumps.js';   /* Hearthwick's people (Session 3901), on a line of its own */
 import { roadJumps } from './roadjumps.js';   /* the small things on the long roads (Session 3870) */
 import { treasureJumps } from './treasurejumps.js';   /* the eight treasures (Session 3859) */
 import { shipJumps } from './shipjumps.js';   /* a ship to steer (Session 3698), on a line of its own */
@@ -1257,7 +1258,7 @@ export const JUMPS = {
   hearthwick: { name: 'Hearthwick, from the road', what: 'The second area’s town on a clear morning, from the road at its east end: tiled roofs and timbered upper floors, the inn’s sign ahead on the right with the stable yard beside it, the smithy’s fire on the left, a market cross where the road widens, and the ford beyond. Walk into the inn’s common room and the stable; the other doors are shut. Seven townsfolk go about their day and have nothing to say yet.', hour: 9, zone: 'deepwood',
     say: 'Walk down the street. The inn is the big house on the right, past the yard.',
     at: WICK_AT.road, setup() { seasoned(); } },
-  'hearthwick-dusk': { name: 'Hearthwick: the inn’s yard at dusk', what: 'The yard between the inn and the stable as the light goes: lanterns lit, windows glowing, smoke from the chimneys. The inn’s side door is on your left and its nine-stall stable on your right, with horses in most of the stalls; the well is ahead.', hour: 19, zone: 'deepwood',
+  'hearthwick-dusk': { name: 'Hearthwick: the inn’s yard at dusk', what: 'The yard between the inn and the stable as the light goes: lanterns lit, windows glowing, smoke from the chimneys. The inn’s side door is on your left and its nine-stall stable on your right, with a horse in every stall; the well is ahead.', hour: 19, zone: 'deepwood',
     say: 'The inn’s door is on your left, the stable on your right.',
     at: WICK_AT.yard, setup() { seasoned(); } },
   /* the town on its ground (Session 3509): the road down to the ford between its walls, and the smithy's porch */
@@ -1267,8 +1268,8 @@ export const JUMPS = {
   'hearthwick-smith': { name: 'Hearthwick: the smithy', what: 'In front of the smithy on a clear morning: its porch is a stone floor a step up from the street under a tiled lean-to, with the forge, the anvil, the trough and the grindstone on it. Walk round it and under its roof.', hour: 10, zone: 'deepwood',
     say: 'Step up onto the porch and look up at its roof.',
     at: WICK_AT.smith, setup() { seasoned(); } },
-  /* the stable's horses (Session 3503; world/wickstable.js): seven in the nine stalls and one saddled at the rail */
-  'hearthwick-stable': { name: 'Hearthwick: horses in the stable', what: 'The inn’s yard on a clear morning. The stable is the long open-fronted building on your right: seven of its nine stalls have a horse in them, each a different colour, and two are empty. A saddled roan is tied at the rail by the inn’s wall on your left. Walk down the row. They stand, shift their weight, look round at you and put their heads down to the straw; they cannot be ridden, hit or talked to yet.', hour: 8.5, zone: 'deepwood',
+  /* the stable's horses (Session 3503; world/wickstable.js): nine in the nine stalls, one saddled at the rail and a grey at the next */
+  'hearthwick-stable': { name: 'Hearthwick: horses in the stable', what: 'The inn’s yard on a clear morning. The stable is the long open-fronted building on your right: every one of its nine stalls has a horse in it. A saddled roan is tied at the rail by the inn’s wall on your left, and an old grey at the next one. Walk down the row. They stand, shift their weight, look round at you and put their heads down to the straw; you cannot hit them, and three are for sale.', hour: 8.5, zone: 'deepwood',
     say: 'The stable is on your right. Walk along the stalls.',
     at: facing(356, 373, 358.5, 362), setup() { seasoned(); } },
   /* the lesser gate (Session 3437; backlog 4.6; world/gate2ruin.js and world/gate2.js): its ruin from the path, and three
@@ -1307,6 +1308,7 @@ export const JUMPS = {
   ...climbLook({ arrived, carry, hand }),   /* how a body climbs (Session 3905): written in game/climblook.js */
   ...lockJumps({ facing, arrived, carry, hand }),   /* the lock moved (Session 3857): written in game/lockjumps.js */
   ...gradeJumps({ facing, arrived, carry, hand }),   /* enemies by grade (Session 3852): written in game/grades.js */
+  ...wickJumps({ seasoned, facing }),   /* Wat, Oda and the nine horses (Session 3901): written in game/wickjumps.js */
   ...sitterJumps({ blooded, facing, cornered: CORNERED }),   /* the four by the old stones (Session 3830): written in game/sitterjumps.js */
   ...shipJumps({ seasoned }),   /* a ship to steer (Session 3698): written in game/shipjumps.js */
   ...burnedJumps(cityward),   /* the burned village (Session 3687): written in game/burnedjumps.js */

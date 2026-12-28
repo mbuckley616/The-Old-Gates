@@ -1,0 +1,212 @@
+{
+ "name": "Thurstan, who offers you a ship",
+ "title": "Draft, 28 Dec. The Herald’s Office in Ironhaven. You have been to the bottom of the lake, so you have stood in two of the six great gates. The other four are over the sea.",
+ "kind": "draft",
+ "order": 140,
+ "build": "",
+ "at": "2026-12-28T17:00:00.000Z",
+ "src": "docs/story/talk/draft-ship-thurstan.json",
+ "starts": [
+  {
+   "when": "You have been to the bottom of the lake",
+   "to": "offer"
+  },
+  {
+   "when": "You have heard, and not been to Portclare",
+   "to": "still"
+  },
+  {
+   "when": "The ship is in the water",
+   "to": "after"
+  }
+ ],
+ "nodes": {
+  "offer": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He has a chart open on the desk, and a cup on each corner of it."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Six gates, by the old count. You have stood in two. I have been up all night trying to make the other four be on this island."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Where are they?",
+     "to": "where",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Then I’ll need a ship.",
+     "to": "ship",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "where": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Two on the Mark, where they would hang us for asking. Two on Aurenne, where they would give us dinner and not mention it. Nobody who takes passengers goes to either."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Then I’ll need a ship.",
+     "to": "ship",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "ship": {
+   "say": [
+    {
+     "when": "New",
+     "text": "The Crown owns one it has forgotten. She went out in my teacher’s time to draw those same gates, and came home with eleven aboard of forty. She has been at Portclare since. I doubt anyone has counted her lately."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What’s wrong with her?",
+     "to": "wrong",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll take her.",
+     "to": "take",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "wrong": {
+   "say": [
+    {
+     "when": "New",
+     "text": "I have only the paper. The paper says “afloat”. It has said so every year in the same hand, so I would not lean on it."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ll take her.",
+     "to": "take",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Not yet.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "take": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Renaud is harbour master. Show him the commission. If he asks what the Crown will pay toward her, tell him what it paid last year."
+    }
+   ],
+   "does": [
+    "Quest: The One Tag begins"
+   ],
+   "opts": [
+    {
+     "label": "What did it pay last year?",
+     "to": "paid",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll go.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "paid": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Nothing. He’ll laugh. It will get you in the door."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ll go.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "still": {
+   "say": [
+    {
+     "when": "New",
+     "text": "She is still on the books, if that helps. So am I."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What do I need to know?",
+     "to": "take",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’m on my way.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "after": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Renaud writes that his board is empty. He used a whole sheet to say it. I believe he is pleased."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You leave.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  }
+ }
+}

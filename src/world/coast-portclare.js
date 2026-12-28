@@ -11,6 +11,7 @@ import { buildWalls } from './coast-portclare-walls.js';
 import { buildFort } from './coast-portclare-fort.js';
 import { buildHarbour, LAMPS } from './coast-portclare-harbour.js';
 import { buildTown } from './coast-portclare-town.js';
+import { yard } from './coast-portclare-yard.js';
 
 mapMark('coast', 'The old fort', FORT.x, FORT.z, 'fort', { side: 'w', small: true, at: 'in the old fort at Portclare', near: 26 });
 mapMark('coast', 'The harbour mouth', 602, 720, 'town', { side: 'e', small: true, at: 'at the harbour mouth', near: 40 });
@@ -33,6 +34,7 @@ export const PORTCLARE = {
     const lit = [...t.D.lit.filter((_, i) => i % 4 === 1), ...LAMPS.map(([x, y, z]) => [x, y, z, 1, 0.62, 0.28, 9]), ...t.lit, [DRUMS[1].x, 23, DRUMS[1].z, 1, 0.62, 0.28, 16]];
     return { lit, chests: [f.chest] };
   },
+  tick() { yard(); },   /* the boatyard and the broken ship, on a test link only (Session 3902) */
   views: [{ jump: 'coast-portclare', name: 'Portclare from its gate' }],
   jumps({ facing, leaper }) {
     const setup = () => { leaper(200); S.c.glide = true; };

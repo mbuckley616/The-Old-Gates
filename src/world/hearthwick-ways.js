@@ -15,5 +15,5 @@ addTown({
     { id: 'graves', label: 'The graveyard', the: 'the graveyard', at: [240.6, 401.6], near: 'south of the road, at the west end' },
   ],
   indoors: (x, z) => (Math.abs(x - 338) < 9.1 && Math.abs(z - 372) < 5.6 ? [339.55, 380.4] : null),
-  inns: [{ place: 'inn', bed: 'hearthwick', let: 'wick-room', folk: () => (G.wick || []).find((w) => w.o.keeps) }],
+  inns: [{ place: 'inn', bed: 'hearthwick', let: 'wick-room', talk: 'oda', name: 'Oda', folk: () => (G.wick || []).find((w) => w.o.keeps) }],
 });

@@ -6,6 +6,50 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The sea's chart (28 Dec 2026, 16:29 UTC; a note on the control room; recorded by a local session)
+- **A map for the sea** (3858, `sea-chart`). **Michael:** "Looks right, but we should have tooltips for when we hover over locations that are both discovered & undiscovered. Undiscovered should give us some small indication of what's
+there, for something like 'danger level' or a field like that. If discovered, a brief description of what the location is (from the player character's perspective), and whether or not there remains something to be discovered/completed
+there. If the intended discovery / activity is complete, it should be indicated somehow." *In hand:* Session 3907.
+
+### The fog's crews, climbing, the ship as a home, and voices that sound alive (28 Dec 2026, 16:02 to 16:20 UTC; taps and notes on the control room; recorded by a local session)
+- **The fog wants your ship too** (3851, `sea-fog-last`). **Michael:** "They should not attack you with weapons - they should grab you and try to drag you into the water - you should have to click with LMB fast to break free. Should be
+1-2 seconds, but this can stack and become longer if multiple crewmen grab you. Their grab should be slightly telegraphed so you can dodge / interrupt it with an attack. Also, having the water be diveable, but showing nothing but dark
+open ocean below would be a good addition - should trigger some thalassophobia. If crewmembers drag you off of a boat, they should continue trying to pull you down deeper into the depths of the ocean, until you drown. Using the
+underwater speed boost spell we added before would let you rapidly rise to the surface, and ultimately break free of them if they're still latched onto you when you surface. Having crew members swim from the water and climb the boats
+would be great to add as well. Also - can we fix the climbing animation? It's a bit too simple. Should show arms and legs raising/lowering together (left arm raises to reach higher while right arm stays anchored, right leg raises to
+complement left arm, and left leg stays anchored - switch to opposite arm/leg for next climbing movement)." *In hand:* Session 3904 (the crews and the deep) and Session 3905 (how a body climbs, everywhere).
+- **Every sound in the game, on one page** (3864, `?sounds`). **Michael:** "These are all serviceable, but frankly many of the sounds that are organic in nature (people talking / shouting, monsters groaning or calling out) sound very 8-bit /
+like 80s arcade games. Is there a way we can achieve more realistic / animalistic noises for monsters, and something closer to human voices/noises for people that is less artificial/digital sounding? Also - should we have any sort of voice
+acting for dialog in the game? I don't know if I want to fully voice-act every line of dialog myself (although I'm sure I could, it would just take a while), but would something like having a few noises recorded (i.e. male grunt, male chuckle,
+male grumble, female gasp, etc.) potentially work? Something akin to like a Zelda game (I think they do that?)" *In hand:* Session 3906 puts today's sounds, real recordings and better made ones side by side for his ear, with a place to
+record his own; nothing in the game changes until he has chosen.
+- **Your ship is a home now** (3861, `ship-cabin`): passed, with no note. **Wake up at the dock** (3863, `ship-quay`): passed, with no note.
+
+### The ship, New Game, skating, Hearthwick, magic and the undead, and the small finds on the roads (28 Dec 2026, 15:15 to 15:42 UTC; taps and notes on the control room; recorded by a local session)
+- **How does your ship become yours?** (#3430) A, bring her back to life: she stands half-repaired in the boatyard, three parts are missing, each in a hard place nearby, no gold; B, buy her for about 3,000 gold; C, steal
+her. **Michael:** A. "Maybe you get offered a ship (that is broken / in need of repairs) as part of the questline to help you investigate the gates on the other islands? Maybe you can get the basics to repair it for free
+through what you outlined here in option A, but there is a whole suite of upgrades you can pay for at any harbor to improve the ship. This should be the barrier to prevent you from accessing the other islands. Once your ship
+is assembled, you can travel freely." *In hand:* Session 3902 writes the quest and the upgrades on paper, and stands the broken ship in Portclare's yard on a link.
+- **Should New Game start the new first act?** (#3441) A, yes, switch now; B, after he has played it. **Michael:** A. *In hand:* Session 3898. Saves made before it carry on as they are; what comes after the act stays shut.
+- **Skating is faster than your ship. Change it?** (#3442) A, the open sea tires you; B, a faster ship; C, leave it. **Michael:** C. "It still costs magic to use, it's not like you can do this endlessly... I don't see this as a
+problem. I also think it could be cool for chasing down other ships." Nothing is changed.
+- **Build Hearthwick with these lines?** (#3444) A, yes, with people from burned Ashenmoor; B, yes, but nobody from Ashenmoor; C, not yet. **Michael:** A. *In hand:* Session 3901 builds the stable and the choice, and drafts the
+Ashenmoor people's lines, which come to him before they are built.
+- **Should magic kill the undead this fast?** (#3451) A, leave it; B, take away the bonus; C, tougher undead for mages in the first act. **Michael:** A. "Do we have a good balance of weaknesses / resistances across all enemies in
+the game? I hadn't thought about this much until now. I don't mind this provided that wand or staff attacks are balanced otherwise, and aren't totally broken against all enemies. Also, is magic regen with a wand or staff broken? I
+think it's fine for normal attacks to replenish the way it does, but when you consider that same pool is used for magical abilities, it might be game-breaking. But again maybe that's an incentive to use magic weapons? I just want
+to be mindful of balance. Maybe wearing heavy armor reduces the efficacy of wands and staffs or something? Another observation - staff and wand attacks auto-lock onto enemies. They should work similarly to the bow where it is
+reticle/aim based. I was attacking freely in this test, but my attack orbs were shooting straight into the ground, because they were auto-locking to enemies that were underground. Also, being able to lock onto something that is
+behind a wall / obscured in any way feels wrong to me." *In hand:* Session 3896 aims the staff and the wand by the reticle and gives no lock to what cannot be seen; Session 3897 answers the questions with numbers.
+- **Eleven small finds on the empty roads** (3870, `road-toll` and the rest). **Michael:** "Yes - this sort of thing is great. However, a few thoughts: 1. The Toll is a bit corny. I like the idea of the toll being a bit of a joke, and
+the money falling out of the back. The toll arm being automated though and having the red and white striping feels too modern. Also - is this meant to convey that the crown is incompetent or disorganized? Maybe it would make more
+sense to have a character here that is impersonating a toll guard, and is essentially just a goofy highwayman masquerading as a crown official. You can press him on it or just give him the money, but if you approach within (X)
+meters of him, he automatically stops you and forces a dialog. 2. The purse in the road is a good idea and fun, but I would like to see it disguised a bit better. It's a bit too obvious. Also the outlaws standing near it are
+plainly visible. The log should also ragdoll you, not just stagger. Broadly though, yes - this is the kind of thing I would love more of! A bit more whimsy, but a mixture of fun and lighthearted encounters with some mysterious,
+ominous, or contemplative ones." *Answered:* no, the Crown was never meant to look a fool. *In hand:* Session 3899 does the toll and the purse again; Session 3900 builds six new ones, two of each kind he names.
+- **Shorter black screens between areas** (3880, `pass-road`). **Michael:** "I just see a black screen. i can open the pause menu, so the game is 'working', but I see & hear nothing at all." A crash of ours, on any start near a way
+out of a region; mended, Session 3895.
+
 ### What waits in the fog, locking on, the hare and the wolves (28 Dec 2026, 05:05 to 05:12 UTC; taps and a note on the control room; recorded by a local session)
 - **You liked the fog and its eleven empty ships, but said one ordinary chest is not enough. What should be waiting there?** (#3412) A, a twelfth ship with a captain to fight on her deck; B, the fog wants your ship too: take the
 treasure and the missing crews step out of the fog and start tying your ship to theirs, and you fight or run your way back and cut her loose; C, no fight, a mystery. **Michael:** B, the fog wants your ship too.

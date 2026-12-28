@@ -30,7 +30,7 @@ export const told = (id) => sit('told:' + id);
 const PEOPLE = {};
 /* `words` is one of game/sitters-words.js; `when`, `does` and `picks` as above; `root` the names of the starts are the words' own */
 export function sitter(id, { words, when, does = {}, picks = {} }) {
-  const asks = (w) => { if (!w) return true; const f = when[w]; if (!f) throw new Error('sitters: ' + id + ' has no meaning for "' + w + '"'); return !!f(); };
+  const asks = (w, to) => { if (!w) return true; const f = when[w]; if (!f) throw new Error('sitters: ' + id + ' has no meaning for "' + w + '"'); return !!f(to); };
   /* every condition of the page has its meaning, and every meaning is of the page */
   const used = new Set(words.starts.map((s) => s[0])), N = words.nodes;
   for (const n in N) { for (const [w] of [...(N[n].tell || []), ...N[n].say]) used.add(w); for (const o of N[n].opts) if (o[2]) used.add(o[2]); }
@@ -41,7 +41,7 @@ export function sitter(id, { words, when, does = {}, picks = {} }) {
   for (const n in N) {
     /* the words are chosen before the node does what it does, and stay as they were chosen: a thing given in a node does not change its own line */
     let say = '', tell = '';
-    nodes[n] = [() => say, N[n].opts.map((o, i) => [o[0], o[1], () => asks(o[2]), picks[n + ': ' + i] || null]),
+    nodes[n] = [() => say, N[n].opts.map((o, i) => [o[0], o[1], () => asks(o[2], o[1]) /* (what the answer leads to: one condition, "you have not asked", is shared by several; Session 3901) */, picks[n + ': ' + i] || null]),
       () => { say = last(N[n].say); tell = (N[n].tell || []).filter(([w]) => asks(w)).map((r) => r[1]).join(' '); const wait = does[n] ? does[n]() : 0; return typeof wait === 'number' ? wait : 0; }, () => tell];
   }
   /* a start is `asks`ed from the last to the first: "the later in its list does" */

@@ -167,7 +167,11 @@ async function read() {
       const line = (v) => { if (typeof v !== 'function') return v; const say = () => { try { return String(v()); } catch (e) { return ''; } }, now = say(), had = flags.torn; flags.torn = true; const torn = say(); flags.torn = had; return { fn: v.toString(), now, torn: torn === now ? '' : torn }; };
       const trees = { bram: A.talkFor('bram').nodes, edna: A.talkFor('edna').nodes, corwin: A.talkFor('corwin').nodes, street: A.STREET, thurstan: A.TALKS.thurstan.nodes, ronan: A.TALKS.captain.nodes, after: A.TALKS.oswin.nodes, brynn: A.TALKS.brynn.nodes };
       for (const id in trees) { act[id] = {}; for (const n in trees[id]) { const x = trees[id][n]; act[id][n] = { text: line(x[0]), enter: run(x[2]), seen: x[3] ? line(x[3]) : null, opts: (x[1] || []).map((o) => ({ label: line(o[0]), to: f(o[1]), when: src(o[2]), does: run(o[3]) })) }; } }
-      return { talk, act, quests, items, opening: { says: O.SAYS, wants: O.WANTS }, build: b ? b.textContent.replace(/^build\s+/, '') : '' };
+      /* the man at the toll (src/game/toll-talk.js; Session 3899): his talk is made with the wood he stands in, so it is asked here of a stand-in that writes down what each answer does */
+      const { tollTalk } = await import('./src/game/toll-talk.js'), did = [], has = {}, Tt = tollTalk({ is: (k) => has[k], set: () => {}, act: (k) => did.push(k), how: (k) => did.push('how:' + k) }), purse = (n) => { G.S.c.gold = n; };
+      const seen = (fn) => { if (!fn) return []; did.length = 0; purse(500); fn(); const d = G.S.c.gold - 500; return [...(d ? ['gold:' + d] : []), ...did]; }, toll = {};
+      for (const n in Tt.nodes) { const x = Tt.nodes[n]; toll[n] = { say: x[0], tell: x[3] || '', does: seen(x[2]), opts: x[1].map((o) => { let when = ''; if (o[2]) { purse(0); if (o[2]()) when = 'none'; else { let k = 1; for (purse(k); k < 99 && !o[2](); purse(k)) k++; when = String(k); } } return { label: o[0], to: typeof o[1] === 'function' ? o[1]() : o[1] || null, when, does: seen(o[3]) }; }) }; }
+      return { talk, act, toll, quests, items, opening: { says: O.SAYS, wants: O.WANTS }, build: b ? b.textContent.replace(/^build\s+/, '') : '' };
     });
   } finally { await game.close(); }
 }
@@ -251,20 +255,33 @@ acting = false;
   for (const u of [...unknown]) if (/w\.(voice|kind) |when: !N$/.test(u)) unknown.delete(u);   /* written out above */
   for (const id of ['sera', 'nessa']) put(id, { list: list(opt('Something else.', 'hub')), told: told('list') });
 }
-// The four who wait by the old stones (Session 3830) speak from words alone, src/game/sitters-words.js, whose conditions are in plain words already. What an
-// answer does is not kept there: it is taken from the page Michael passed (docs/story/talk/draft-sitter-<who>.json), whose lines those words were copied from.
-{
-  const src = 'src/game/sitters-words.js', root = new URL('../../', import.meta.url), words = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(new URL(src, root), 'utf8')));
-  const WHO = [['HODGE', 'hodge', 'Hodge', 'The ring fort in the vale, after the Wind gate'], ['BARTLE', 'bartle', 'Bartle', 'The mages’ tower in Ironhaven'], ['WEN', 'wen', 'Wen', 'Low Town in Ironhaven'], ['ORLA', 'orla', 'Orla', 'A rock at sea, before the drowned town']];
+// The four who wait by the old stones (Session 3830), and Hearthwick's (Session 3901), speak from words alone, src/game/sitters-words.js and wick-words.js, whose conditions are in
+// plain words already. What an answer does is not kept there: it is taken from the page Michael passed (docs/story/talk/draft-<sitter or wick>-<who>.json), whose lines those words
+// were copied from. More of them is one more entry here.
+for (const [src, set, first, WHO] of [
+  ['src/game/sitters-words.js', 'sitter', 80, [['HODGE', 'hodge', 'Hodge', 'The ring fort in the vale, after the Wind gate'], ['BARTLE', 'bartle', 'Bartle', 'The mages’ tower in Ironhaven'], ['WEN', 'wen', 'Wen', 'Low Town in Ironhaven'], ['ORLA', 'orla', 'Orla', 'A rock at sea, before the drowned town']]],
+  ['src/game/wick-words.js', 'wick', 86, [['WAT', 'wat', 'Wat, the stablemaster', 'The stable yard at Hearthwick. What he says of the rider, the hay and burned Ashenmoor waits until those are built'], ['ODA', 'oda', 'Oda, who keeps the inn', 'The inn at Hearthwick. What she says of the rider, the ninth tag and burned Ashenmoor waits until those are built']]],
+]) {
+  const root = new URL('../../', import.meta.url), words = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(new URL(src, root), 'utf8')));
   let at = 0;
   for (const [key, id, name, title] of WHO) {
-    const t = words[key], was = JSON.parse(fs.readFileSync(new URL(`docs/story/talk/draft-sitter-${id}.json`, root), 'utf8')).nodes, nodes = {}, rows = (v) => (v || []).map(([when, text]) => ({ when, text }));
+    const t = words[key], was = JSON.parse(fs.readFileSync(new URL(`docs/story/talk/draft-${set}-${id}.json`, root), 'utf8')).nodes, nodes = {}, rows = (v) => (v || []).map(([when, text]) => ({ when, text }));
     for (const n in t.nodes) {
       const x = t.nodes[n], w = was[n] || { does: [], opts: [] }, say = rows(x.say), opts = (x.opts || []).map(([label, to, when]) => { const o = w.opts.find((q) => q.label === label && q.to === (to || null)) || {}; return { label, to: to || null, when: when || '', does: o.does || [], act: label[0] === '(' }; });
       nodes[n] = { ...(x.tell ? { tell: rows(x.tell) } : {}), say, does: w.does || [], opts }; lines += say.length; choices += opts.length;
     }
-    docs['talk/sitter-' + id] = { name, title, kind: 'game', order: 80 + at++, build: K.build, at: now, src, starts: t.starts.map(([when, to]) => ({ when, to })), nodes }; order++;
+    docs[`talk/${set}-${id}`] = { name, title, kind: 'game', order: first + at++, build: K.build, at: now, src, starts: t.starts.map(([when, to]) => ({ when, to })), nodes }; order++;
   }
+}
+// The man at the toll (Session 3899): what each answer was seen to do, and when he begins with what, in plain words.
+{
+  const HOW = { paid: 'you paid', kept: 'you kept his secret', partner: 'you bought a share', friend: 'you told him about the box', thief: 'you had his gold and would not say so', caught: 'you sent him home', refused: 'you would not pay', owes: 'you kept the gold he gave you', drawn: 'you drew on him' };
+  const DID = { clink: '', open: 'He carries the pole aside', run: 'He runs off', look: '', halves: 'He shares out what fell from the box', gave: '' }, does = (l) => l.map((k) => (k.startsWith('gold:') ? (+k.slice(5) < 0 ? `You pay ${-k.slice(5)} gold` : `You get ${k.slice(5)} gold`) : k.startsWith('how:') ? 'He remembers: ' + HOW[k.slice(4)] : k in DID ? DID[k] : (console.error('the toll: ' + k), k))).filter(Boolean);
+  const when = (w) => (w === '' ? '' : w === 'none' ? 'you have no gold' : `you have ${w} gold`), nodes = {};
+  for (const n in K.toll) { const x = K.toll[n], opts = x.opts.map((o) => ({ label: o.label, to: o.to, when: when(o.when), does: does(o.does), act: false })); nodes[n] = { ...(x.tell ? { tell: [{ when: '', text: x.tell }] } : {}), say: [{ when: '', text: x.say }], does: does(x.does), opts }; lines++; choices += opts.length; }
+  const box = nodes.made.opts.find((o) => o.label === 'That box has no back.'); box.to = 'grass'; box.when = 'you have not taken what fell from it'; nodes.made.opts.splice(nodes.made.opts.indexOf(box) + 1, 0, { ...box, to: 'gone', when: 'you have taken what fell from it' }); choices++;
+  docs['talk/toll'] = { name: 'The Toll Officer', title: 'The toll in the field, on the Deepwood’s road. He stops you himself', kind: 'game', order: 90, build: K.build, at: now, src: 'src/game/toll-talk.js',
+    starts: [{ when: 'The first time: he stops you', to: 'halt' }, { when: 'You left before it was settled', to: 'still' }, { when: 'The same day, after you paid', to: 'again' }, { when: 'The same day, after you would not pay', to: 'sulk' }, { when: 'The same day, any other way', to: 'quiet' }, ...Object.keys(HOW).map((h) => ({ when: 'The next day: ' + HOW[h], to: 'n_' + h }))], nodes }; order++;
 }
 docs['meta/talk'] = { at: now, build: K.build, people: order, lines, choices };
 for (const u of unknown) console.error('not put into words: ' + u);

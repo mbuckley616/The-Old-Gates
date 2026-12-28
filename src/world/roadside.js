@@ -4,7 +4,9 @@
 // hand, one to a stretch, each understood by looking at it, each a minute or two, and each leaving something different behind it. What is where, and why:
 //   roadside-farm.js    the load and the butt, in the fields before the burnt farm (Session 3872)
 //   roadside-vale.js    the little windmills
-//   roadside-wood.js    the toll in the field, the goat on the rock, the lamps of the wood road, the purse in the road
+//   roadside-toll.js    the toll in the field, and the man at it (Session 3899)
+//   roadside-wood.js    the goat on the rock, the lamps of the wood road
+//   roadside-purse.js   the purse in the road (Session 3899)
 //   roadside-iron.js    the bearers and the gate, the well that fills
 //   roadside-coast.js   the kite, the stones and the shadow, the horse that is there from one place, the turned signpost
 // This file puts them up and keeps them. One is a row: `road({ id, region, at: [x, z], build(K) })`, and `build` hands back what it has of
