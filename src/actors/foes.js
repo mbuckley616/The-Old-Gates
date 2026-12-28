@@ -211,6 +211,9 @@ class WolfAnim {
       /* the tusks' hook: the head drops and cocks to one side, then is thrown up and across */
       const d = A.def, t = A.t, wind = smooth(0, d.hit[0] * 0.7, t) * (1 - smooth(d.hit[0] - 0.1, d.hit[0], t)), rip = smooth(d.hit[0] - 0.1, d.hit[0] + 0.03, t) * (1 - smooth(d.hit[1], d.hit[1] + 0.32, t));
       crouch = 0.12 * wind - 0.04 * rip; neckP = -0.7 * wind + 0.3 * rip; headP = -0.2 * wind + 0.75 * rip; swing = -0.55 * wind + 0.6 * rip; tail = 0.4; snapK = 30;
+    } else if (A && A.def.aside) {
+      /* a leap out of reach (actors/answers.js; Session 3917): gathered low, leaning the way it goes, the head kept on its mark */
+      const u = A.t / A.def.dur; crouch = 0.14 * Math.sin(u * Math.PI); roll = -0.35 * (A.way ? Math.sign(A.way[0] * fz - A.way[1] * fx) || 1 : 1) * Math.sin(u * Math.PI); headP = 0.25; neckP = -0.2; tail = 0.4; snapK = 30;
     } else if (A) {
       const d = A.def, t = A.t, wind = smooth(0, d.hit[0] * 0.6, t) * (1 - smooth(d.hit[0] - 0.1, d.hit[0], t)), snap = smooth(d.hit[0] - 0.1, d.hit[0] + 0.02, t) * (1 - smooth(d.hit[1], d.hit[1] + 0.3, t));
       crouch = 0.17 * wind - 0.05 * snap; headP = -0.4 * wind + 0.55 * snap; neckP = -0.35 * wind + 0.4 * snap; tail = 0.25; snapK = 30;

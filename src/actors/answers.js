@@ -26,7 +26,7 @@ export const ANSWER = { knocks: 2, within: 1.5, open: 1.5, again: 5, reach: 4.5 
 const SPRING = { name: 'an_spring', dur: 1.5, hit: [0.72, 0.9], dmg: 1.2, post: 1.4, lunge: [0.64, 0.9, 5], sfx: 'wolf_bark', stop: 0.07, tell: 0.62, range: 6.6, reach: 1.6, arc: 0.9, holds: true };
 /* `aside`: a leap that is no blow, `run` metres in `go` seconds; `back` says how much of it is straight away from the mark, the rest to its side */
 const ASIDE = { name: 'an_aside', dur: 0.46, noHit: true, slip: true, aside: { go: 0.34, run: 3.1, back: 0.55 }, then: SPRING };
-const DRIFT = { name: 'an_drift', dur: 0.8, noHit: true, slip: true, aside: { go: 0.66, run: 5.2, back: 1 } };
+const DRIFT = { name: 'an_drift', keys: MOVES.wr_rake.keys.slice(0, 2).map((q, i) => [i * 0.8, ...q.slice(1)]), dur: 0.8, noHit: true, slip: true, aside: { go: 0.66, run: 5.2, back: 1 } };
 const OVER = { ...MOVES.f_chop, name: 'an_over', dmg: 1.35, heavy: false, big: false, holds: true };
 const LOW = { ...MOVES.d_sweep, name: 'an_low', holds: true };
 /* the boar's hook is its own (actors/foes.js, `HOOK`), begun as it is, and only held to */

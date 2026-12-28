@@ -45,10 +45,11 @@ export const WHO = {
 const act = () => flag('act'), farmDone = () => !act() || ((S.c.quests.first_blood || {}).s || 0) >= 100;
 export const ROWS = {
   'farmstead:1': () => (farmDone() ? 3 : 2), 'pack:lowroad:1': 1, 'pack:woodroad:1': 1,
+  /* (the Crypt of Embers is the act's: its dead get up again, and are as they were) */
   'greywatch:5': 3, 'greywatch:6': 3, 'gate2:guardian': 3,
   'coast:quarry:garg:0': 4, 'coast:quarry:garg:1': 4, 'coast:danger:cove:night:0': 2, 'coast:danger:cove:night:1': 2, 'coast:danger:cove:night:2': 2, 'coast:danger:cove:night:3': 2,
 };
-const VAULT = /^vault:[a-z]:(\d+)$/, SMALL = /^gate2:/;
+const VAULT = /^vault:[a-z]:(\d+)$/, SMALL = /^(gate2|gate:garg):/, EMBERS = 'iron-embers';
 /* the act's four great fights as they are for the character one has there: their numbers are `EASE`'s (world/act-gate.js) */
 const ACT = { 'gate2:ember': 3, 'embers:giant': 3, 'faolchu:0': 4, 'leviathan:0': 4 };
 /* whose numbers are never touched: the marks alone */
@@ -59,11 +60,12 @@ const writes = (o) => o.hp !== undefined || o.power !== undefined;
 export function gradeOf(o, k = KINDS[o.kind]) {
   if (!k || k.prey || (o.team && o.team !== 'foe')) return 0; const by = ROWS[o.id], v = VAULT.exec(o.id || '');
   if (o.grade) return o.grade; if (by) return typeof by === 'function' ? by() : by; if (act() && ACT[o.id]) return ACT[o.id]; if (v) return +v[1] ? 2 : 3;
+  if (o.zone === EMBERS) return 2;
   const here = (WHERE[G.region] || WHERE.vale)[o.kind], who = WHO[o.kind];
   if (writes(o) && !who) return byNumbers(o.hp ?? k.hp, o.power ?? k.power);
   return who || here || byNumbers(k.hp, k.power || 1);
 }
-const asIs = (o) => OWN.has(o.kind) || SMALL.test(o.id || '') || (writes(o) && !o.grade && !ROWS[o.id] && !WHO[o.kind]);
+const asIs = (o) => OWN.has(o.kind) || SMALL.test(o.id || '') || o.zone === EMBERS || (writes(o) && !o.grade && !ROWS[o.id] && !WHO[o.kind]);
 
 /* ---- what one wears for it, so that a player can tell before the marks are read: the same bodies, dressed otherwise. A row that says its own look or size keeps it */
 const FACE = [{ skin: 0xa87a58, hair: 0x14100c, hairStyle: 'bald', beard: 0x2a1a12, tunic: 0x3a2420 }, { skin: 0xc49a78, hair: 0x5a3a1a, hairStyle: 'short', beard: 0x5a3a1a, tunic: 0x2c3230 }, { skin: 0x8a5e40, hair: 0x1a1412, hairStyle: 'short', tunic: 0x33291e }];
@@ -93,7 +95,7 @@ G.grading = {
      together (one pack, or one place's rows who answer for each other) two are left: whoever leads, and one who shoots where there is one, or else the next. Under the sky alone; a room's are by hand */
   thin(rows) {
     if (WHERE[G.region] !== R3) return rows; const by = new Map(), out = new Set();
-    for (const o of rows) { if (!o.band || !R3[o.kind] && o.kind !== 'alpha' || (o.zone || G.region) !== G.region || gradeOf(o) < 3) continue; const k = o.band + '|' + String(o.id).replace(/:\d+$/, ''); by.set(k, [...(by.get(k) || []), o]); }
+    for (const o of rows) { if (!o.band || (o.route && !/^pack:/.test(o.id)) /* one who walks a round of its own is met by itself */ || !R3[o.kind] && o.kind !== 'alpha' || (o.zone || G.region) !== G.region || gradeOf(o) < 3) continue; const k = o.band + '|' + String(o.id).replace(/:\d+$/, ''); by.set(k, [...(by.get(k) || []), o]); }
     for (const L of by.values()) { if (L.length < 3) continue; const a = L.find((o) => o.lead) || L[0], b = L.find((o) => o !== a && o.kind === 'archer') || L.find((o) => o !== a); for (const o of L) if (o !== a && o !== b) out.add(o); }
     return rows.filter((o) => !out.has(o));
   },
