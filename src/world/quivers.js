@@ -11,6 +11,7 @@ import { Zones } from './collide.js';
 export const QUIVERS = {
   farm: { zone: 'vale', x: -494, z: 336, near: 60, n: [12, 12] },   /* four men at level 1, and what the crypt left in the quiver (Session 3799) */
   gargoyle: { zone: 'gate2', x: 0, z: -4.4, near: 30, n: [10, 10] },
+  forge: { zone: 'gate2', x: -26.4, y: -9, z: -11.6, near: 9, n: [20, 20] },   /* in the last door's room, before the Warden (Session 3934) */
   embers: { zone: 'iron-embers', x: 2.4, y: 0, z: 2.6, near: 14, n: [15, 15] },   /* by the torch, before a dungeon whose dead get up again: a bow used sixty in its first room (Session 3822) */
   wet: { zone: 'iron-embers', x: 50.4, y: -16.2, z: -38.6, near: 8, n: [12, 12] },   /* and at the foot of its stair (the same) */
   giant: { zone: 'iron-embers', x: 90.6, y: -33.82, z: 0, near: 14, n: [20, 20, 20] },

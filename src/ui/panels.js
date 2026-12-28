@@ -33,7 +33,7 @@ const TABS = ['inventory', 'character', 'journal', 'map'];
 const TAB = { inventory: ['Inventory', 'I', 'pack'], character: ['Character', 'K', 'person'], journal: ['Journal', 'J', 'quill'], map: ['Map', 'M', 'map'] };
 const LEAVES = ['shop', 'book', 'pause', 'settings', 'title', 'make', 'death', 'ending', 'horse', 'jumps', 'lock', 'potions', 'rent', 'store', 'register', 'challenge'];
 const HALF = SIZE / 2, GATE = PLACES.gate || { x: 60, z: -436 };
-const DEF = { quality: 1, sens: 1, master: 0.8, music: 0.6, sfx: 0.9, invertY: false, battle: 'new', marks: false, plain: false /* a written thing in plain letters (ui/openbook.js; Session 3922) */ };
+const DEF = { quality: 1, sens: 1, master: 0.8, music: 0.6, sfx: 0.9, invertY: false, battle: 'new', marks: false, voices: true, plain: false /* a written thing in plain letters (ui/openbook.js; Session 3922) */ };
 const settings = { ...DEF };
 
 /* what is held and hung down the left of the Worn list, what is worn down the right (his A of 11 Dec 2026: "The pack's
@@ -185,6 +185,7 @@ function stats(id) {
   } else {
     if (it.into) out.push(['Goes into', it.into]);
     if (it.heal) out.push(['Mends', it.heal + ' health over ' + MEND.secs + ' seconds'], ['Stopped by', 'any blow you take']);
+    if (it.warm) out.push(['Keeps you warm', 'for ' + Math.round(it.warm / 60) + ' minutes: swimming fast tires you half as much, and a breath lasts a third longer']);
     if (it.stam) out.push(['Restores', it.stam + ' stamina']);
   }
   /* a treasure says what it does, and how much is left in it (Session 3859; a cloak has said so already, and a weapon's bar is with its harm) */
@@ -266,7 +267,7 @@ function invSpread() {
     const n = count(sel);
     dName.textContent = it.name;
     dType.textContent = (KIND[it.type] || 'Sundry') + (rankWord(sel) ? ' · ' + rankWord(sel) : '') + (n > 1 ? ' · ' + n + ' carried' : '') + (worn(sel) ? ' · worn' : '') + (it.type === 'book' && !(S.c.read && S.c.read[sel]) ? ' · unread' : '');
-    dDesc.textContent = it.desc || '';
+    dDesc.textContent = [it.desc, G.sellers && G.sellers.wantedLine(sel)].filter(Boolean).join(' ');   /* and where it sells well, if it is carried to be sold (game/wares.js; Session 3937) */
     for (const s of stats(sel)) add(dStats, statRow(s));
     acts = actionsFor(sel);
     acts.forEach(([label, fn], i) => { const b = btn('pn-btn' + (i || !fn ? '' : ' pn-hot'), label, fn); b.disabled = !fn; add(dActs, b); });
@@ -487,7 +488,7 @@ function mapSpread() {
     if (all.length > 1) { for (const k of all) add(turn, btn('pn-reg' + (k === id ? ' is-on' : ''), nameOfMap(k), () => { if (k !== page) { say('ui_tick'); show(k); draw(); } })); }
     add(turn, turnKey); words();
     clear(keyEl);
-    for (const [c, text] of id === 'sea' ? [['you', 'You, and the way you head'], ['ship', 'Your ship, where you left her'], ['wind', 'The way the wind blows'], ['road', 'A way under sail'], ['told', 'Somebody has spoken of something here'], ['done', 'Nothing left to do here']] : [['you', 'You'], ['mark', 'An errand'], ['road', 'A road'], ['wood', 'Woodland'], ['water', 'Water'], ...(def.fields && def.fields.length ? [['crop', 'Tilled ground']] : []), ...(def.close ? [['deep', 'Deep wood']] : []), ['shrine', 'A wayshrine you have lit'], ['bed', 'A bed you have slept in'], ...(S.c.horse ? [['horse', 'Your horse']] : [])]) { const i = h('i', 'pn-k-' + c, c === 'mark' ? '✦' : c === 'done' ? '✓' : ''); if (REST_SIGN[c]) i.innerHTML = REST_SIGN[c]; add(keyEl, i, h('span', null, text)); }
+    for (const [c, text] of id === 'sea' ? [['you', 'You, and the way you head'], ['ship', (G.oneTag && G.oneTag.shipName() ? 'The ' + G.oneTag.shipName().replace(/^the /i, '') : 'Your ship') + ', where you left her'], ['wind', 'The way the wind blows'], ['road', 'A way under sail'], ['told', 'Somebody has spoken of something here'], ['done', 'Nothing left to do here']] : [['you', 'You'], ['mark', 'An errand'], ['road', 'A road'], ['wood', 'Woodland'], ['water', 'Water'], ...(def.fields && def.fields.length ? [['crop', 'Tilled ground']] : []), ...(def.close ? [['deep', 'Deep wood']] : []), ['shrine', 'A wayshrine you have lit'], ['bed', 'A bed you have slept in'], ...(S.c.horse ? [['horse', 'Your horse']] : [])]) { const i = h('i', 'pn-k-' + c, c === 'mark' ? '✦' : c === 'done' ? '✓' : ''); if (REST_SIGN[c]) i.innerHTML = REST_SIGN[c]; add(keyEl, i, h('span', null, text)); }
     lx = lz = lyaw = lroom = null;
   }
   /* the chart is another sheet each time something has been found */
@@ -541,7 +542,7 @@ function mapSpread() {
       row.addEventListener('mouseenter', () => mk.classList.add('is-hot')); row.addEventListener('mouseleave', () => mk.classList.remove('is-hot'));
     }
     /* the wayshrines and the beds of this sheet that you have found, each with its own small sign and its name when pointed at; one not found is not drawn (Session 3518). Nothing is chosen from here: travel is at a rest */
-    if (page === 'sea') { if (sheets.sea.tried) chart(sheets.sea); const C = G.crossing, s = C.on ? C.sail : null, left = s ? G.player.deck === s.ship.deck ? null : C.at() : S.w.sea && S.w.sea.slice(2, 4); if (left) { const [X, Z] = left, mk = add(h('div', 'pn-mark pn-rest pn-rest-ship'), h('b'), h('span', null, 'Your ship')); mk.firstChild.innerHTML = REST_SIGN.ship; put(mk, X, Z); add(marks, mk); named.push([mk]); }
+    if (page === 'sea') { if (sheets.sea.tried) chart(sheets.sea); const C = G.crossing, s = C.on ? C.sail : null, left = s ? G.player.deck === s.ship.deck ? null : C.at() : S.w.sea && S.w.sea.slice(2, 4); if (left) { const [X, Z] = left, mk = add(h('div', 'pn-mark pn-rest pn-rest-ship'), h('b'), h('span', null, (G.oneTag && G.oneTag.shipName()) || 'Your ship')); mk.firstChild.innerHTML = REST_SIGN.ship; put(mk, X, Z); add(marks, mk); named.push([mk]); }
       if (s) { const [wx, wz] = s.wind(), mk = add(h('div', 'pn-wind'), h('b')), r = G.seachart.CHART.rose; mk.innerHTML = REST_SIGN.wind; mk.style.left = r[0] * 100 + '%'; mk.style.top = r[1] * 100 + '%'; mk.firstChild.style.transform = 'rotate(' + Math.atan2(wx, -wz).toFixed(3) + 'rad)'; add(marks, mk); } }
     for (const r of G.rest && page !== 'sea' ? G.rest.marks(page) : []) { const mk = add(h('div', 'pn-mark pn-rest pn-rest-' + r.kind), h('b'), h('span', null, r.name)); mk.dataset.rest = r.id; mk.firstChild.innerHTML = REST_SIGN[r.kind] || ''; place(mk, r.x, r.z); add(marks, mk); named.push([mk]); }
     { const o = G.ride && G.ride.onMap(page); if (o) { const mk = add(h('div', 'pn-mark pn-rest pn-rest-horse'), h('b'), h('span', null, o.name)); mk.firstChild.innerHTML = REST_SIGN.horse; place(mk, o.x, o.z); add(marks, mk); named.push([mk]); } }   /* where your horse stands (game/ride.js; Session 3578) */
@@ -608,7 +609,7 @@ BUILD.shop = () => {
   const foot = h('p', 'pn-foot');
   let id = null, side = 'buy', sel = null, at = 0, sure = null;   /* `sure`: the prized thing whose sale has been asked once */
 
-  const gets = (k) => { const s = G.sellers && G.sellers.SELLERS[id]; return s && s.gives ? s.gives(k) : price(k, true); };   /* what this one gives: a trader at sea pays more for what is scarce where she is bound (game/seatrader.js; Session 3910) */
+  const gets = (k) => (G.sellers ? G.sellers.gives(id, k) : price(k, true)), wanted = (k) => gets(k) > price(k, true);   /* what this one gives: more for what is wanted there (game/wares.js, game/seatrader.js; Sessions 3910 and 3937) */
   const cost = (k) => { const p = price(k, false), by = G.sellers && G.sellers.SELLERS[id] && G.sellers.SELLERS[id].asks; if (by) return Math.max(price(k, true), Math.ceil(p * by(k))); /* (one town's price for one thing, and never under what it sells for: Session 3901) */ return id !== 'corwin' ? p : flag('corwin_lied') ? Math.ceil(p * 1.25) : flag('corwin_trust') ? Math.max(price(k, true), Math.ceil(p * 0.9)) /* (never under what the next shop gives for it: Session 3798) */ : p; };
   function deal() {
     if (!sel) return;
@@ -618,7 +619,7 @@ BUILD.shop = () => {
       /* there is one of it, and no shop sells one back: it is sold at the second press (Session 3909) */
       if (rarity(sel) === 3 && sure !== sel) { sure = sel; say('ui_tick'); detail(); return; }
       const p = gets(sel);
-      if (take(sel, 1)) { earn(p, true); say('coin'); gain('speech', 0.4); }
+      const k = sel; if (take(k, 1)) { if (G.sellers) G.sellers.sell(id, k); earn(p, true); say('coin'); gain('speech', 0.4); draw(); }
     }
   }
   function card() {
@@ -640,7 +641,7 @@ BUILD.shop = () => {
       if (it && shape) c.el.insertBefore(thing.el, c.act);
       if (!it) { c.name.textContent = ''; c.stat.textContent = ''; c.desc.textContent = sd === 'buy' ? 'Choose a thing to see what it is.' : 'Choose something of yours to see what it will fetch.'; continue; }
       const p = sd === 'buy' ? cost(sel) : gets(sel);
-      ranked(c.name, sel).textContent = it.name; c.stat.textContent = [rankWord(sel), statLine(sel)].filter(Boolean).join(' · '); c.desc.textContent = it.desc || '';
+      ranked(c.name, sel).textContent = it.name; const good = sd === 'sell' && wanted(sel), n = good && G.sellers.more(id, sel); c.stat.textContent = [rankWord(sel), statLine(sel)].filter(Boolean).join(' · '); c.desc.textContent = (good ? (n ? `Wanted here: a good price for ${n} more, a little less for each. ` : 'Wanted here. ') : '') + (sd === 'buy' && G.sellers && G.sellers.wantedLine(sel) ? G.sellers.wantedLine(sel) + ' ' : '') + (it.desc || ''); /* (what pays is said first: the card is short, and cuts what is last) */ c.act.classList.toggle('is-good', !!good);
       c.act.textContent = (sd === 'buy' ? 'Buy' : sure === sel ? 'Sell it for good' : 'Sell') + ' — ' + p + ' gold';
       c.act.classList.toggle('is-off', sd === 'buy' && p > S.c.gold);
     }
@@ -655,8 +656,8 @@ BUILD.shop = () => {
     const b = clear(box[sd]), ids = lists[sd];
     if (!ids.length) add(b, h('p', 'pn-none', sd === 'buy' ? 'Nothing is for sale.' : SHOPS[id] && SHOPS[id].buys ? 'You carry nothing they would buy.' : 'You carry nothing to sell.'));
     for (const k of ids) {
-      const it = ITEMS[k], n = count(k), p = sd === 'buy' ? cost(k) : gets(k), r = ranked(h('div', 'pn-row' + (sd === 'buy' && p > S.c.gold ? ' is-dear' : '')), k); r.dataset.id = k;
-      add(b, add(r, h('span', 'pn-mk', sd === 'sell' && worn(k) ? '❦' : ''), Thumbs.pic(h, k, G.player && G.player.base), nameCell(it.name, sd === 'sell' ? (n > 1 ? '×' + n : '') : n ? 'you have ' + n : '', k), h('span', 'pn-val', String(p))));
+      const it = ITEMS[k], n = count(k), p = sd === 'buy' ? cost(k) : gets(k), r = ranked(h('div', 'pn-row' + (sd === 'buy' && p > S.c.gold ? ' is-dear' : '') + (sd === 'sell' && wanted(k) ? ' is-good' : '')), k); r.dataset.id = k;
+      add(b, add(r, h('span', 'pn-mk', sd === 'sell' && worn(k) ? '❦' : ''), Thumbs.pic(h, k, G.player && G.player.base), nameCell(it.name, sd === 'sell' ? [n > 1 ? '×' + n : '', wanted(k) ? 'wanted here' : ''].filter(Boolean).join(' · ') : n ? 'you have ' + n : '', k), h('span', 'pn-val', String(p))));
     }
   }
   function draw() {
@@ -801,6 +802,10 @@ BUILD.settings = () => {
   const bm = ['New', 'Old'].map((t, i) => btn(null, t, () => { settings.battle = i ? 'old' : 'new'; applySettings(true); say('ui_tick'); all(); })), bflip = () => { settings.battle = settings.battle === 'old' ? 'new' : 'old'; applySettings(true); say('ui_tick'); };
   add(grid, row('Battle music', bflip, bflip), add(h('div', 'pn-seg'), ...bm));
   sync.push(() => bm.forEach((b, i) => b.classList.toggle('is-on', (settings.battle === 'old') === !!i)));
+  /* people and creatures heard in recordings, or as the game made them before (core/voicelist.js; Session 3935) */
+  const rv = ['Off', 'On'].map((t, i) => btn(null, t, () => { settings.voices = !!i; applySettings(true); say('ui_tick'); all(); })), rflip = () => { settings.voices = !settings.voices; applySettings(true); say('ui_tick'); };
+  add(grid, row('Recorded voices', rflip, rflip), add(h('div', 'pn-seg'), ...rv));
+  sync.push(() => rv.forEach((b, i) => b.classList.toggle('is-on', settings.voices === !!i)));
   range('Master volume', 'master', 0, 1, pct); range('Music', 'music', 0, 1, pct); range('Effects', 'sfx', 0, 1, pct);
   add(el, h('div', 'pn-h pn-c', 'Settings'), orn('✦'), grid, add(h('div', 'pn-sheetfoot'), out));
   return {
@@ -1082,6 +1087,8 @@ export const Panels = {
   get stand() { return V.book ? V.book.stand.state : null; },
   get stored() { return V.store ? V.store.thing.state : null; },
   thumbs: Thumbs,
+  /* a leaf made in a file of its own that comes after the start (ui/shipname.js; Session 3931): what `BUILD` would have held, and its name */
+  leaf(name, make) { if (!BUILD[name]) { BUILD[name] = make; LEAVES.push(name); } },
   /* for a check: the pack's figure ('figure') or its stand ('stand'), the shop's thing ('thing') or the chest's ('stored') drawn once by itself, whatever G.noDraw
      says; a promise of whether it reached the page (ui/figure.js, picture; Session 3405) */
   picture(which) { const f = which === 'thing' ? V.shop && V.shop.thing : which === 'stored' ? V.store && V.store.thing : V.book && (which === 'stand' ? V.book.stand : V.book.figure); return f ? f.picture() : Promise.resolve(false); },

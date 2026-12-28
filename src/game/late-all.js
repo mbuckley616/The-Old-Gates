@@ -25,7 +25,14 @@ import '../world/orla.js';   /* Orla, out at sea before the drowned tower (Sessi
 import './sitters-errands.js';   /* and the errands of the other three (Session 3830) */
 import '../world/wat.js';   /* Hearthwick's stablemaster, and what he asks you (Session 3901) */
 import '../world/wickafter.js';   /* and four from Ashenmoor, once it has burned (Session 3929) */
+import '../world/wickrider.js';   /* and the one rider who comes back (Session 3940) */
+import '../world/dunstan.js';   /* the smith on the road (Session 3940) */
 import '../world/oda.js';   /* and who keeps its inn (Session 3901) */
+import './one-tag.js';   /* how the ship becomes yours (Session 3931), */
+import '../ui/shipname.js';   /* and the page she is named on */
+import '../world/ship-name.js';   /* her name on her stern, */
+import './nocrossing.js';   /* who will not take you before that */
+import '../world/shipfolk.js';   /* Renaud, Gervase and Thibault */
 import { Roadside } from '../world/roadside.js';   /* small things on the long roads (Session 3870), a file a region */
 import '../world/roadside-farm.js';
 import '../world/roadside-vale.js';
@@ -39,7 +46,7 @@ import '../world/roadside-snail.js';   /* the snail; */
 import '../world/roadside-quiet.js';   /* the bench and the names */
 import { Ride } from './ride.js';   /* riding (Session 3517) */
 import { Sail } from './sail.js';   /* a ship to steer, on its test links (Session 3698) */
-import { Sealing } from './sealmoment.js';   /* the seal at the end of a great gate, on its test links alone (Session 3913) */
+import { Sealing } from './sealmoment.js';   /* the seal at the end of a great gate, and who comes after it (Sessions 3913 and 3932) */
 import { Schools } from './schools.js';   /* the schools' powers, on their test links alone (Session 3601) */
 import { Treasures } from './treasures.js';   /* the things at the end of the hard ways (Session 3859) */
 import { wireVarek } from '../actors/varek.js';   /* Varek, where a flag stands him (Session 3430) */
@@ -57,12 +64,16 @@ import { burnedSounds } from '../core/burnedsounds.js';
 import { diveSounds } from '../core/divesounds.js';
 import { hareSounds } from '../core/haresounds.js';
 import { SEA } from '../world/sea.js';
+import './headshots.js';   /* G.heads */
+import '../fx/head-sounds.js';
+import '../world/headfield.js';
 import { iceboundSounds } from '../actors/icebound-sounds.js';
 import { roadSounds } from '../core/roadsounds.js';
 import { gateCastSounds } from '../core/gatecastsounds.js';
 import { schoolSounds } from '../core/schoolsounds.js';
 import { sealSounds } from '../core/sealsounds.js';
 import { stoneSounds } from '../core/stonesounds.js';
+import * as Throats from '../core/voicelist.js';   /* people and creatures, recorded (Session 3935) */
 import { waterSounds } from '../core/watersounds.js';
 
 for (const lay of [burnedSounds, diveSounds, gateCastSounds, hareSounds, iceboundSounds, roadSounds, schoolSounds, sealSounds, stoneSounds, wardenWindSounds, waterSounds]) lay(KIT.def, KIT);
@@ -83,4 +94,4 @@ Object.defineProperty(SEA, 'foes', { get: () => (S.w.flags.icebound ? [iceboundR
 /* once, when the world is built and these are here (main.js) */
 export function wire(scene, ui) { wireVarek(); Schools.init(scene, ui); }
 
-export { JUMPS, isFar, runJump, Burned, Diving, Opening, Ride, Roadside, Sail, Sealing, Struck, Treasures };
+export { JUMPS, isFar, runJump, Burned, Diving, Opening, Ride, Roadside, Sail, Sealing, Struck, Throats, Treasures };

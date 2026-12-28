@@ -17,6 +17,7 @@ import { watched } from '../actors/foes.js';
 
 /* the words over the play screen until the mouse is taken: the game's first to you. They name what was laid on you when
    you were made (state.js, LAID), whatever is in your hand since (his A of 11 Dec 2026; the sword's stays as it was) */
+const HEADED = 0.4;   /* seconds the mark of a headshot stands (game/headshots.js; Session 3956) */
 const POOR = 0.5;   /* seconds a bar is grey after a blow that was mostly turned aside (game/combat.js; Session 3884), and gold after the right one (`keenT`; Session 3928) */
 const GRAB = { sword: 'Click to take up the sword', bow: 'Click to take up the bow', staff: 'Click to take up the staff', wand: 'Click to take up the wand' };
 
@@ -77,7 +78,7 @@ export const HUD = {
     this.tutor = el('div', 'tutor', h); this._teach = '';   /* the crypt's one line at a time (game/tutor.js) */
     this.boss = el('div', 'boss', h); this.bossName = el('div', 'boss-name', this.boss); const bb = el('div', 'boss-bar', this.boss); this.bossGhost = el('i', 'ghost', bb); this.bossFill = el('i', 'fill', bb); this.bossG = 1; this.bossMarks = null;
     this.foeBars = []; for (let i = 0; i < 8; i++) { const b = el('div', 'foebar', h); this.foeBars.push({ b, f: el('i', '', b), p: el('u', '', b), c: null }); }
-    this.ret = el('div', 'reticle', h, '<i class="l"></i><i class="r"></i>'); this.retL = this.ret.children[0]; this.retR = this.ret.children[1]; this.retAt = { x: 0, y: 0, k: 0, on: null, part: null }; this.dot = el('div', 'aimdot', h);
+    this.ret = el('div', 'reticle', h, '<i class="l"></i><i class="r"></i>'); this.retL = this.ret.children[0]; this.retR = this.ret.children[1]; this.retAt = { x: 0, y: 0, k: 0, on: null, part: null }; this.dot = el('div', 'aimdot', h); this.headM = el('div', 'headmark', h, '<i></i><i></i><i></i><i></i>');
     /* the sign for sneaking (his A of 15 Dec 2026): an eye at the foot of the crosshair, shown while you are crouched.
        Shut while nothing knows of you, half open while something is looking for you, open when you are seen */
     this.eye = el('div', 'eye', h, '<svg viewBox="0 0 34 20"><g class="e0"><path d="M3 8 Q17 17 31 8"/><path d="M9 13.2 L7.6 16 M17 14.6 L17 17.6 M25 13.2 L26.4 16"/></g>'
@@ -211,8 +212,9 @@ export const HUD = {
     const ar = p.hand && p.hand.name === 'bow' ? String(count('arrow')) : ''; if (this._ar !== ar) { this._ar = ar; this.arrows.innerHTML = ar ? '<i></i>' + ar + (ar === '1' ? ' arrow' : ' arrows') : ''; this.arrows.classList.toggle('none', ar === '0'); }
     { const w = S.c.equip && S.c.equip.weapon, has = !!(w && ITEMS[w] && ITEMS[w].charge), k = has ? Math.round(clamp(p.warmth || 0, 0, 1) * 1000) : -1;
       if (this._wm !== k) { this._wm = k; this.warm.className = 'warm' + (has ? ' on' : '') + (k === 0 ? ' cold' : k > 0 && k <= 200 ? ' low' : ''); this.warmFill.style.width = Math.max(k, 0) / 10 + '%'; } }
-    /* (and with a staff or a wand out, always: every cast of theirs goes where it points; Session 3896) */
-    this.dot.classList.toggle('on', (!!p.aiming || (!!p.magic && !!p.armed && !p.block && !p.gliding && G.control && !G.talking && (p.mode === 'move' || p.mode === 'attack' || p.mode === 'roll' || p.mode === 'dive'))) && !p.target && !p.dead);
+    /* (and with a staff, a wand or a bow out, always: every shot of theirs goes where it points; Sessions 3896 and 3956) */
+    { const k = clamp(1 - (G.t - (G.headT ?? -9)) / HEADED, 0, 1); set(this.headM, 'opacity', k > 0 ? Math.min(1, k * 2).toFixed(2) : '0'); if (k > 0) set(this.headM, 'transform', `scale(${(1 + 0.7 * k * k).toFixed(3)})`); }   /* a shot in the head: four red strokes about the middle, for a moment, locked or not */
+    this.dot.classList.toggle('on', (!!p.aiming || (!!p.shoots && !!p.armed && !p.block && !p.gliding && G.control && !G.talking && (p.mode === 'move' || p.mode === 'attack' || p.mode === 'roll' || p.mode === 'dive'))) && !p.target && !p.dead);
     { const on = !!p.sneak && !p.dead, w = on ? watched(p) : 0; if (this._eye !== (on ? w : -1)) { this._eye = on ? w : -1; this.eye.className = 'eye' + (on ? ' on s' + w : ''); } }
     const sp = S.c.spell ? SPELLS[S.c.spell] : null; txt(this.spell, sp ? (G.Input.pad ? 'LT' : 'F') + '  ' + sp.name + ' — “' + sp.gloss + '”' + (sp.out && sp.out() ? ' · again to end it' : sp.left && sp.left() > 0 ? ' · ' + Math.ceil(sp.left()) : '') : ''); this.spell.classList.toggle('dim', !!sp && (p.mp < (p.spell ? p.spell.cost : 0) || (sp.left && sp.left() > 0)));
     txt(this.lvl, S.c.points > 0 ? 'Points to place: rest, or open your character sheet (' + (G.Input.pad ? 'View' : 'K') + ')' : levelDue() ? 'A level is earned: rest at a shrine, a bed or a camp fire' : '');

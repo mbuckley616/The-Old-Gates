@@ -33,7 +33,7 @@ import { steer } from './seaships-helm.js';
 import { SeaShips } from './seaships.js';
 import { SEA } from './sea.js';
 import { mine, planks } from './fogcrew.js';
-import { places } from './boarding.js';
+import { places, taken } from './boarding.js';
 import { CREW, HANDS, SHOT, crossTo, enlist, shoot, toAxe, vanish } from './raidcrew.js';
 import { angDelta, clamp, damp, lerp, rng, sat, smooth } from '../core/util.js';
 
@@ -265,7 +265,7 @@ export const Raid = {
     void b;
   },
   /* those aboard you go home as they came, to kneel on their own planks; and she is not cast off before they have */
-  after() { const s = G.sail, L = this.over(this.hers); if (L && L.length) for (const f of this.alive()) if (f.on === this.mine && !f.cross) { const z = this.hers.deck.local(f.pos, _a).z, q = this.men.indexOf(f), N = [...L].sort((a, b) => Math.abs(a - z) - Math.abs(b - z)); crossTo(f, this.hers, -this.side, N[q % Math.min(3, N.length)]); } if (s.helm && s.set > 0 && this.t > 2 && !this.aboard) this.cast_(); },
+  after() { const s = G.sail, L = this.over(this.hers); if (L && L.length) for (const f of this.alive()) if (f.on === this.mine && !f.cross) { const z = this.hers.deck.local(f.pos, _a).z, q = this.men.indexOf(f), free = L.filter((v) => !taken(f, this.hers, -this.side, v)), N = [...(free.length ? free : L)].sort((a, b) => Math.abs(a - z) - Math.abs(b - z)); crossTo(f, this.hers, -this.side, N[q % Math.min(3, N.length)]); } if (s.helm && s.set > 0 && this.t > 2 && !this.aboard) this.cast_(); },
   get aboard() { return this.t < 30 && this.alive().some((f) => f.on === this.mine); },
   cast_() { const b = this.q.b; if (G.player.deck === b.deck) return; this.unpair(b); say('raid_cut', this.bite(_b), 0.8); this.note(NOTE.off); for (const f of this.men) if (!f.dead && !f.gone && f.on === this.mine) { this.splash(f.pos); say('step_water', f.pos, 0.8); vanish(f); } this.leave('off'); },
   open_() {

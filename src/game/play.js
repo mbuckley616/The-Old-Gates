@@ -14,7 +14,7 @@ import { aimFrom, markFrom } from '../actors/sightline.js';
 import { Talk, SPELLS, setStage, stage, wireQuests } from './quests.js';
 import { strike } from './combat.js';
 import { HELD } from './moves.js';
-import { Shots } from './shots.js';
+import { Shots, STRAIGHT } from './shots.js';
 import { Save } from './save.js';
 import { spawnFoes } from '../actors/foes.js';
 import { asleep, abedLabel, knock } from '../actors/folk-day.js';   /* one who is abed, at their door (Session 3588) */
@@ -83,7 +83,7 @@ const fighting = (r = 18) => { const p = G.player; return G.foes.some((f) => !f.
 /* which of the four chests one is, by what it holds: `chestKind`, game/loot.js (it was here until Session 3435) */
 export { chestKind };
 /* the wind at a region's edge: how hard it blows where the player stands, and the line it is given (a draft: his to word) */
-const WIND = { x: 0, z: 0 }, EDGE_LINE = 'The wind turns you back.'; let edge = 0, edgeSaid = false;
+const WIND = { x: 0, z: 0 }, EDGE_LINE = 'The wind turns you back.', TIDE_LINE = 'The tide sets in here. It always has.'; let edge = 0, edgeSaid = false;
 function addChest(d) {
   d.tier = tierAt(d.zone, d.x, d.z); Object.assign(d, holdTreasure(d)); /* a treasure of its own (game/loot.js, `TREASURE`; Session 3859) */ if (!d.loot && !d.gold) Object.assign(d, fillChest(d, !!(d.lock || LOCKS[d.id])));   /* one its place wrote no fill for is filled by the rule, from its tier and its `reach` (game/loot.js; Session 3396) */
   const y = (d.y ?? Zones[d.zone].groundAt(d.x, d.z, 1e9)) + (d.up || 0), g = new THREE.Group(), sc = d.small ? 0.66 : 1; g.position.set(d.x, y, d.z); g.rotation.y = d.yaw; g.scale.setScalar(sc);   /* `y`: the floor it stands on, for one with a roof over it (without it a chest goes on the topmost thing there: the palace's stood on its lantern's roof; Session 3732); `up`: it stands on something; `small`: a box, not a chest */
@@ -182,7 +182,6 @@ function use(it) {
     else if (s.act === 'leave') enterZone('vale');
     else if (s.act === 'out') leaveCrypt();
     else if (typeof s.act === 'function') s.act(s, { enterZone, after, fadeTo });   /* a place's own doing (world/gate2.js; Session 3437) */
-    else if (s.act === 'sigil') { if (G.act && G.act.light(s)) return; /* (the same) */ if (!S.w.dead.warden) { G.emit('note', 'The keeper stands between you and the ring.'); say('deny'); } else startTalk('sigil', null, _a.set(s.x, 0.5, s.z).clone()); }
   }
 }
 
@@ -224,11 +223,14 @@ export function place(p, x, z, yaw, y) {
 export function showZone(name) {
   loadRegion(regionOf(name)); if (G.rooms && G.rooms[name] && G.rooms[name].raise) G.rooms[name].raise();   /* a room built when it is first gone into (world/ironhaven-rooms.js; Session 3569) */
   if (name === 'gate' && G.hall && G.hall.raise) G.hall.raise();   /* and the Old Gate's hall is carved (world/gateornate.js; Session 3831) */
-  const out = isOpen(name); G.zone = name; setZone(name); G.player.zone = name; Shots.clear();
+  setZone(name); G.player.zone = name; Shots.clear(); drawZone(name); syncProps();
+}
+/* which of the zones is drawn, and nothing else: whoever is in one stays in it. (A scene that looks out of the gate for a few seconds, at the land: game/sealmoment.js; Session 3932) */
+export function drawZone(name) {
+  const out = isOpen(name); G.zone = name;
   G.terrain.group.visible = G.grass.group.visible = G.flora.group.visible = G.water.mesh.visible = out; if (name === 'sea') G.grass.group.visible = false; /* (none is laid there, and the last land's went on being drawn, a million triangles of it; Session 3854) */ for (const id in G.builtOf) G.builtOf[id].group.visible = name === id; if (G.hall) { G.hall.group.visible = name === 'gate'; G.crypt.group.visible = name === 'crypt'; }
   for (const k in G.rooms || {}) G.rooms[k].group.visible = name === k;   /* a room built with its region (`G.rooms`: world/gate2.js; Session 3437) */
   G.sky.setInterior(out ? null : G.rooms && G.rooms[name] ? G.rooms[name].light : name === 'crypt' ? G.crypt.light : G.hall.light);
-  syncProps();
 }
 /* Waking on the slab (docs/story/the-crypt.md, room 1), through your own eyes (Michael, 17 Dec 2026: "the camera faces
    the ceiling, from the perspective of the player lying on the stone slab. But the player is already visibly standing,
@@ -345,7 +347,7 @@ export function restNow(where) {
   const p = G.player;
   p.hp = p.hpMax; p.stam = p.stamMax; p.mp = p.mpMax; p.flasks = p.flaskMax; p.post = 0; p.mend = null; p.boosts = null; /* (what the flask holds is filled by its own row of `G.restOptions` as each rest begins: game/brew.js, Session 3458) */ S.w.restAt = where;
   cure();   /* a rest ends poison (game/state.js; Session 3449) */
-  if (/^act-/.test(G.jumped || '') || where === 'sea-light' || where === 'sea-ice' || where === 'ship' /* the bed below in her (Session 3861) */ /* (and a bed out at sea is woken in, not the link begun again; Session 3814) */ || where === FIRST.id /* and in the crypt, whose links show just that (Session 3785) */) again = null;   /* the first act gone on with from one of its links: once you have rested, a death wakes you there and does not begin the link again (Session 3761) */
+  if (/^act-/.test(G.jumped || '') || where === 'sea-light' || where === 'sea-ice' || where === 'sea-orla' || where === 'ship' /* the bed below in her (Session 3861) */ /* (and a bed out at sea is woken in, not the link begun again; Session 3814) */ || where === FIRST.id /* and in the crypt, whose links show just that (Session 3785) */) again = null;   /* the first act gone on with from one of its links: once you have rested, a death wakes you there and does not begin the link again (Session 3761) */
   setWait(null);   /* and whoever was told to wait somewhere is with you again (Session 3769) */
   spawnFoes(); syncProps(); say('bell'); if (G.crossing) G.crossing.fetch();
 }
@@ -508,19 +510,19 @@ export const Play = {
       if (d.word) {
         /* a held cast (1.7) is paid for as it leaves, and every one leaves the staff's head or the wand's tip as the word cut there:
            straight, at its own pace. A gathered one is a burst from a staff and one heavy bolt from a wand */
-        const w = carved(), cost = p.castCost(d), head = new V3(), heavy = !!d.burst || !!d.heavy; if (!w || p.mp < cost) { say('deny'); return; }
+        const w = carved(), cost = p.castCost(d), head = new V3(), byHand = !a.aim || a.aim.dead || !!G.lock && G.lock.part === 'head' /* pointed, or locked on a head: what a headshot is earned by (game/headshots.js; Session 3956) */, heavy = !!d.burst || !!d.heavy; if (!w || p.mp < cost) { say('deny'); return; }
         if (cost) { p.mp -= cost; p.mpT = G.t; } if (!p.anim.blade(_a, head)) p.anim.hand(1, head);
         if (!a.aim || a.aim.dead) aimFrom(p, head, to); else markFrom(p, head, a.aim, to);
         const wide = d.burst && d.burst * (p.casts.wide || 1);   /* (a school widens what the staff in the hand would burst) */
-        Shots.loose(p, head, Shots.aim(head, to, d.speed * (p.casts.far || 1), new V3(), 0), { name: d.name, shot: true, dart: true, word: true, skill: 'arcana', dmg: d.dmg, post: d.post, stop: heavy ? 0.08 : 0.05, crit: d.crit, big: !!d.crit || (!!d.big && k > 0.8), burst: wide, heavy: !!d.heavy, color: w.color, ...(G.schools ? G.schools.cast({ ...d, burst: wide }, heavy) : null) }, a.charge);
+        Shots.loose(p, head, Shots.aim(head, to, d.speed * (p.casts.far || 1), new V3(), 0), { name: d.name, shot: true, byHand, dart: true, word: true, skill: 'arcana', dmg: d.dmg, post: d.post, stop: heavy ? 0.08 : 0.05, crit: d.crit, big: !!d.crit || (!!d.big && k > 0.8), burst: wide, heavy: !!d.heavy, color: w.color, ...(G.schools ? G.schools.cast({ ...d, burst: wide }, heavy) : null) }, a.charge);
         say(heavy ? 'spell_cast' : 'dart', p.pos, heavy ? 0.5 + k * 0.4 : 0.8); return;
       }
       if (!take('arrow', 1)) return; const from = p.anim.hand(-1, new V3()), v = d.speed + ((d.full || d.speed) - d.speed) * k, vel = new V3();
-      /* a shot you point leaves on the line you point it on, from the bow to what the mark is on, with nothing added: it
-         falls as it flies, and over a long way the mark is held high. One the game points (at a foe locked, or a snap at the
-         nearest before you) is an archer's, at the middle of the body and allowing for the fall */
-      if (!a.aim || a.aim.dead) vel.copy(aimFrom(p, from, to)).sub(from).setLength(v); else Shots.aim(from, markFrom(p, from, a.aim, to), v, vel);
-      Shots.loose(p, from, vel, { name: d.name, shot: true, skill: 'bow', dmg: d.dmg, post: d.post, stop: 0.05, crit: d.crit, big: d.big || k > 0.8, ...(G.schools ? G.schools.arrow(d, k) : null), ...(G.treasures ? G.treasures.arrow() : null) }, a.charge);
+      /* a shot you point, tapped or drawn, leaves on the line you point it on, from the bow to what the mark is on, with nothing added: it
+         goes straight for `STRAIGHT` metres, falls from there, and over a long way the mark is held high. One the game points (at a foe locked, and at nothing else:
+         a tapped shot was pulled to the nearest before you until Session 3956) is an archer's, at the middle of the body and allowing for the fall */
+      const own = !a.aim || a.aim.dead; if (own) vel.copy(aimFrom(p, from, to)).sub(from).setLength(v); else Shots.aim(from, markFrom(p, from, a.aim, to), v, vel);
+      Shots.loose(p, from, vel, { name: d.name, shot: true, byHand: own || !!G.lock && G.lock.part === 'head', straight: own ? STRAIGHT : 0, skill: 'bow', dmg: d.dmg, post: d.post, stop: 0.05, crit: d.crit, big: d.big || k > 0.8, ...(G.schools ? G.schools.arrow(d, k) : null), ...(G.treasures ? G.treasures.arrow() : null) }, a.charge);
       say('bow_loose', p.pos, 0.6 + k * 0.4);
     });
     G.on('death', (o) => Shots.back(o));
@@ -610,7 +612,7 @@ export const Play = {
     /* and an edge that is no way: the wind off it turns you back (world/regions.js, `edgeWind`), and says so once each
        time you come into it */
     edge = !p.dead && !G.opening && isOpen(G.zone) && !Zones[G.zone].wide ? edgeWind(p.pos.x, p.pos.z, WIND) : 0; p.blow = edge > 0 ? WIND : Zones[G.zone].tide ? Zones[G.zone].tide.flow(p) : Zones[G.zone].air ? Zones[G.zone].air(p, dt) : null /* what moving water carries (Session 3619), and the Wind gate's wisps (3667, on its test links alone) */;
-    if (edge > 0.3 && !edgeSaid) { edgeSaid = true; G.emit('note', EDGE_LINE); } else if (edge < 0.05) edgeSaid = false;
+    if (edge > 0.3 && !edgeSaid) { edgeSaid = true; const sea = p.wet > 0.5 && flag('act') && !flag('ship') && !flag('tide:told'); /* one who swims for it before they have a ship is told why, the first time (docs/story/the-ship.md; Session 3931) */ if (sea) setFlag('tide:told'); G.emit('note', sea ? TIDE_LINE : EDGE_LINE); } else if (edge < 0.05) edgeSaid = false;
     // reach
     Rest.update(dt, real);   /* one who rests: the way down, the leaf, the hours passing (game/rest.js) */
     const it = Rest.on ? null : (G.sail && G.sail.prompt()) || (G.ride && G.ride.prompt(scan)) || scan() || (G.ally && G.ally.prompt()) /* last of all, one who walks with you: to wait, or to come (actors/ally.js; Session 3769) */; G.prompt = it;   /* (a horse to get up on or down from: game/ride.js, Session 3517) */

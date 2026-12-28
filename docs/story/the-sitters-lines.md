@@ -399,9 +399,10 @@ Which line opens: The first time → `first`; You come back, and the stone has n
 
 > That’s a good ship. There’s nowhere to lie her over there, it’s all rocks at the foot. Leave her here and swim it, by day. There are drowned men in there, and they’re worse after dark. They’ll still get up for a bell, that lot.
 >
-> You can’t have the boat.
+> You can’t have the boat. You can have the bunk. I sleep in the chair, in case.
 
 - “Why can’t I have the boat?” → `boat`
+- “I’ll take the bunk.” → you lie down in it, and it is yours to sleep in from now on. *(Her last two sentences, and this answer: drafts of Session 3944.)*
 - “Farewell.” → ends
 
 **`boat`** · You asked about the boat.
@@ -867,22 +868,23 @@ Which line opens: The first time → `first`; You have his things and have not t
 > It’s what they put down, after. You can read it. You don’t write in it. I don’t write in it.
 
 - (You read it.) → `read`
+- “There’s a page torn out.” → `torn` (only if you have seen where a page is torn out)
 - “Is there anything you need?” → `need` (only if you have not taken his things to Orla, and she is still out there)
 - “I touched a stone. It woke.” → `warm` (only if a stone has woken for you)
 - “Farewell.” → ends
 
-**`read`** · You have read the register (its lines are under “The register”).
+**`read`** · You have read the register (its pages are in section 5).
 
 > It’s not a long read, is it?
 
-- “One of them has been scraped out.” → `scraped`
+- “There’s a page torn out.” → `torn` (only if you have seen where a page is torn out)
 - “Is there anything you need?” → `need` (only if you have not taken his things to Orla, and she is still out there)
 - “I touched a stone. It woke.” → `warm` (only if a stone has woken for you)
 - “Farewell.” → ends
 
-**`scraped`** · You asked about the line that was scraped out.
+**`torn`** · You asked about the page that is torn out. (Session 3951, on his note of 28 Dec 2026; a draft.)
 
-> It was like that when my grandfather had it. He said to leave it. So I dust round it.
+> We know. It was out when my grandfather had the book, and he couldn’t say who’d done it, or when. I asked him twice. The second time he gave me the stairs to scrub.
 
 - “Is there anything you need?” → `need` (only if you have not taken his things to Orla, and she is still out there)
 - “I touched a stone. It woke.” → `warm` (only if a stone has woken for you)
@@ -988,27 +990,43 @@ Which line opens: The first time → `first`; You have his things and have not t
 - “I touched a stone. It woke.” → `warm` (only if a stone has woken for you)
 - “Farewell.” → ends
 
-## 5. The register
+## 5. The great book: *Inquiries into the Old Stones*
 
-A great book on a stand in Bartle’s hall. The prompt: “Read the register”. Six lines, and the one between.
+**Every page below is a draft, his to change** (Session 3951). It was a register of names with one word after each until his note of 28 Dec 2026: “I would rather the book have a title like
+‘Inquiries into the old stones’ or something like that. Each page is a brief passage from each person (maybe including a date), and them all ultimately describing the same thing - it told them
+‘cold’, but that was all they could glean. One page is ripped out or completely scratched out. Asking Bartle about the clearly ripped out page should be met with something like ‘yeah we know,
+no idea who did it or when’.”
 
-> **Muirne.** Cold.
->
-> **Gautier.** Cold.
->
-> *Here a line has been scraped out with a knife, the name and the word both. The knife went through to the page beneath.*
->
-> **Ranulf.** Cold.
->
-> **Joan.** Cold.
->
-> **Orla.** Cold.
->
-> **Hodge.** Cold.
->
-> *There are sixty pages like it. The word changes its spelling, and nothing else.*
+It is on a stand in Bartle’s hall, open at the last page written. The prompt: “Read the great book”. It is read from its title on, a page a person, each in their own hand. Nobody in it remarks
+that others were told the same, or guesses what it means. Whose the torn page was, nobody says. Bartle’s answer is `torn`, in section 4.
 
-Every page is headed *All who have touched an old stone, and the one word each gave for how it felt*, and the word is English on every line (Michael’s note of 28 Dec 2026; Session 3939. The first two were Irish and French until then, and nobody could tell what the book was). Nobody says whose the scraped line is.
+> ***Inquiries into the Old Stones.*** *Set down after, by those who went*
+>
+> **Ailbhe.** *The 2nd of Thaw, the year after the long snow.* Two brothers were at law over a field, and the old stone was the only witness to where the ditch had run. I was sent to ask it, having no land and no brothers. I asked three times, with the pair of them standing by. It told me cold, and no more than that. They have agreed to share the ditch.
+>
+> **Osgyth.** *The 26th of Longnight, the year both bridges went.* My husband walked up to the stone on our hill every evening and would never say what for. He died at Leaffall. I went up at his hour, and stood where the grass is worn, and put my hand where his would go. It told me cold. I waited until dark. I have kept the path cut.
+>
+> **Muirne.** *The 11th of Lambing, the year of the white calf.* Muirne is six. Her grandmother says a child hears better, so I took her to the ring fort and held her hand to the stone there. I heard nothing. She listened a good while, and said it had told her cold. I asked was there any more. She said no, and could she get down. The name below is her own work.
+>
+> **Aldith.** *The 15th of Haysel, the dry summer.* The guild paid me by the day to sit with the stone on the tall tower and write down whatever it did. For nine days it did nothing. On the tenth it rained, and I put out a hand to steady myself, and it told me cold. I stayed two days more in case it went on. I have charged for twelve.
+>
+> **Gautier, mason.** *The 4th of Shearing, the year of the new quay.* We had the stone on rollers for the fountain, and my men would not lift it until somebody had asked its leave. So I asked. It told me cold. I gave the men this answer, and they talked it over, and took hold. It is laid face down, as the drawing shows. They let the water in on Seaday.
+>
+> *Here a page has been torn out. A strip of it is left in the fold, with the first letters of a few lines, and they say nothing.*
+>
+> **Ranulf.** *The 17th of Highsun, the year of the bad harvest.* Stones do not speak. I have written two books that say so, and I went out to the milestone on the old road to begin a third. I was there an afternoon, sober, in good light, with a witness. It told me cold. The witness heard nothing and has signed to that. I have not begun the third book.
+>
+> **Wymond.** *The 8th of Sowing, the year of the great gale.* I rang the bells for forty years and have been deaf for nine. My daughter had read about the stones, and took me out to one in the cart. I put my hand on it to please her. It told me cold. Nobody had told me anything in nine years but by writing it on a slate. We went back the next day. It was only a stone.
+>
+> **Piers.** *The 21st of Haysel, the year the mill was built.* We drew straws and I got the short one. The others stood back by the trees. I had to ask it who broke the mill window, which I knew, because it was me. It told me cold. I told them it would not say. My uncle keeps this book, and he says I have to put down what really happened, so I have.
+>
+> **Joan.** *The 12th of Wolfmonth, the winter before the war.* I never went to ask it anything. The snow caught me on the hill with thirty ewes, and I got us in behind the stone and put my back to it until morning. Some time in the night it told me cold. I said I knew that. I listened after, there being nothing else to do, but it had finished. I lost two.
+>
+> **Orla.** *The 20th of Thaw, with the war on.* It is where I said, on top of the church, and the sea has had the rest. I swam over and sat an hour. It told me cold. I asked it to go on, and it was thinking about it when the tide turned. There is a flat rock across from it that wants only a tent. I am home for the good kettle, and I shan’t be long.
+>
+> **Hodge.** *The 3rd of Highsun, the 18th year of the Peace.* I brought the post to this door and was asked had I ever touched an old stone. I had. I had been leaning on one all that morning, at the ring fort, with my bread on top of it. It told me cold. I said, pardon? But that was all of it. I was told to wipe my feet before I wrote this, and I have.
+
+*(Under Muirne’s, in letters as tall as four lines: MUIRNE.)* After Hodge’s page there is one that nobody has written on.
 
 ## 6. The journal
 
@@ -1130,7 +1148,7 @@ Nothing is paid for any of it but soup. Whether soup does anything (a rest, a li
 - *Wen never learns the stone woke* if you did not tell Orla. No answer tells her.
 
 **Bartle, at the mages’ tower, in Ironhaven**
-- *The door* opens a foot’s width, then to the hall: a clean floor, forty pegs with a name over each and nothing on them, the register on a stand ("Read the register").
+- *The door* opens a foot’s width, then to the hall: a clean floor, forty pegs with a name over each and nothing on them, the great book on a stand ("Read the great book").
 - *Remember:* his errand taken; the things in your pack; the things delivered; the extra blanket taken (one a visit, only if you said nothing).
 - *His errand can be had long before you have a ship.* It waits, as Hodge’s letter does.
 - *If Orla went home before you brought them,* the errand ends of itself and the things are yours.

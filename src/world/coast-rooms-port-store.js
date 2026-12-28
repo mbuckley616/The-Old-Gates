@@ -3,7 +3,8 @@
    evening, gone from it by one. What is kept there is on a ledge whose steps are broken off too high to climb to from the
    floor; for an hour before high water and after it one swims to them.
    Front (+z) is the quay. The floor at 0, the gallery's at 2.8, the cellar's at -6.2 */
-import { SURF, W, P, room, inside, water, G } from './coast-rooms-port-kit.js';
+import { SURF, W, P, room, inside, water, G, say } from './coast-rooms-port-kit.js';
+import { cut, fitted, loose, tagSet } from '../game/one-tag.js';
 
 const ID = 'coast-warehouse', X = 3.05, Z = 5, F = 2.8, TOP = 5.6, CY = -6.2, ZQ = 9, MID = -4.25, SWING = 2.1, HIGH = 7, WET = -2.1, WELL = [-X, -2.0, -4.7, 2.2], LEDGE = { x0: 1.4, z1: -2.9, y: -2.1 }, STEPS = [-2.44, -2.78, -3.12, -3.46], BOAT = { x: 0.75, z: 2.6, hx: 0.62, hz: 1.75 };
 /* how high the water stands at an hour, and the boat's boards on it */
@@ -38,15 +39,30 @@ function build(K, g, zone) {
   K.on(-0.2, 0, 1.6, 0.05).table(0, 0, 0.75, 0.42, 0.85); K.M.ink(W.brass, SURF.plain, 0.05).drum(0, 0.85, 0, 0.1, 0.02, 0.5, 8).box(0, 1.35, 0, 0.32, 0.012, 0.012); for (const e of [-1, 1]) { K.strand([e * 0.3, 1.34, 0], [e * 0.3, 1.0, 0], 0.006); K.M.ink(W.brass, SURF.plain, 0.05).drum(e * 0.3, 0.98, 0, 0.05, 0.11, 0.03, 9); } K.open(0.5, 0.85, 0.15, -0.3); K.candle(-0.55, 0.85, 0.15, 0.13);
   K.crate(-2.4, 3.9, 0, 0.42, 0.75, 0.1); K.crate(-2.45, 3.0, 0, 0.38, 0.65, -0.15); K.on(0, 0, 0).sack(-1.5, 4.4, 0.26, 0.5); K.on(0.6, F, -2.6).crate(0, 0, 0, 0.42, 0.75, 0.3); K.crate(0.5, 0.75, 0, 0.35, 0.6, -0.2); K.on(1.9, F, -4.2).barrel(0, 0, 0.33, 0.9); K.on(0, 0, 0); K.ink(P.grey2, SURF.wood, 0.06); K.b(-0.1, 0.1, TOP - 0.5, TOP - 0.3, -0.5, Z); K.strand([0, TOP - 0.5, 1.0], [0, 2.6, 1.0], 0.02); K.M.ink(W.iron2, SURF.plain, 0.03).drum(0, 2.45, 1.0, 0.05, 0.08, 0.16, 8);
   K.lamp(0.9, 2.1, -1.6, 0.4, 7); K.lamp(-1.0, 3.5, 2.6, TOP - 4.1, 8); K.lamp(-0.9, -1.3, -4.2, 0.65, 9); K.lamp(1.3, -1.3, 5.6, 0.65, 9);
-  return { chests: [K.chest('cellar', 1.93, -4.55, LEDGE.y, Math.PI, { reach: 1 })] };
+  { const a = K.pt(0, 0), b = K.pt(-1, 0.25); st.out = [b[0] - a[0], b[1] - a[1]]; }
+  /* her rudder, lashed to the wall over the ledge: taken off her on a promise (Session 3931; docs/story/the-ship.md) */
+  st.rudder = K.part(g, ID + ':rudder', RUD[0], LEDGE.y, RUD[1], 0, (Q) => {
+    const lean = (y, x = 0) => 0.3 - y * 0.12 + x, seg = (y0, y1, z0, z1, c, t = 0.055) => { Q.M.ink(c, SURF.wood, 0.1); const a = lean(y0), b = lean(y1), V = (x, y, z) => [x, y, z]; Q.M.quad(V(a - t, y0, z1), V(a - t, y0, z0), V(b - t, y1, z0), V(b - t, y1, z1), 0.85, 0.85, 1, 1).quad(V(a + t, y0, z0), V(a + t, y0, z1), V(b + t, y1, z1), V(b + t, y1, z0), 0.85, 0.85, 1, 1).quad(V(a + t, y0, z1), V(a - t, y0, z1), V(b - t, y1, z1), V(b + t, y1, z1), 0.8, 0.8, 1, 1).quad(V(a - t, y0, z0), V(a + t, y0, z0), V(b + t, y1, z0), V(b - t, y1, z0), 0.8, 0.8, 1, 1).quad(V(b - t, y1, z1), V(b - t, y1, z0), V(b + t, y1, z0), V(b + t, y1, z1), 1, 1, 1, 1); };
+    seg(0.02, 1.86, -0.62, -0.44, 0x4a3524, 0.075); seg(0.05, 1.05, -0.44, -0.06, 0x7a5a38); seg(0.08, 1.0, -0.06, 0.28, 0x6e5032); seg(0.12, 0.86, 0.28, 0.58, 0x765636); Q.M.ink(W.iron2, SURF.plain, 0.08); for (const y of [0.3, 0.92, 1.5]) Q.M.box(lean(y) - 0.08, y, -0.4, 0.012, 0.045, y > 1.2 ? 0.2 : 0.62); for (const y of [0.3, 0.92, 1.5]) Q.M.box(lean(y), y, -0.7, 0.03, 0.06, 0.06);
+    for (const z of [-0.3, 0.3]) { Q.strand([lean(0.62) - 0.1, 0.62, z], [0.36, 1.0, z], 0.014); Q.strand([lean(0.62) - 0.1, 0.62, z], [lean(0.2) - 0.08, 0.2, z], 0.012); }
+  });
+  return { chests: [K.chest('cellar', 1.93, -4.55, LEDGE.y, Math.PI, { reach: 1 })], spots: [K.spot('rudder', 2.35, RUD[1], LEDGE.y, { r: 1.5, label: 'Cut the rudder loose', when: () => !st.fall && !loose('rudder') && !fitted('rudder'), act() { say('wk_knock', G.player.pos, 0.6); st.fall = { t: 0 }; } })] };
 }
-function tick() { const y = now(); if (st.water) { st.water.position.y = y; st.water.visible = y > CY + 0.03; } if (st.boat) { st.hull.y0 = boards() - 0.2; st.hull.y1 = boards() - 0.03; st.boat.position.y = boards(); st.boat.rotation.z = y > CY + 0.35 ? 0.018 * Math.sin(G.t * 0.9) : 0.12; st.boat.rotation.x = y > CY + 0.35 ? 0.012 * Math.sin(G.t * 0.7 + 1) : 0; } }
+const RUD = [2.62, -3.62];
+/* it goes over the ledge's edge into the water, and out by the grate with the tide */
+function rudder(dt) {
+  const m = st.rudder, f = st.fall; if (!m) return; if (!st.home) st.home = m.position.clone(); if (!f) { m.visible = !loose('rudder') && !fitted('rudder'); if (m.visible) { m.position.copy(st.home); m.rotation.z = 0; } return; }
+  const t0 = f.t; f.t += dt; const u = Math.min(1, f.t / 0.9), out = Math.max(0, f.t - 1.0), k = st.out; m.position.set(st.home.x + k[0] * (1.9 * u + out * 0.35), Math.max(now() - 0.35 - out * 0.45, st.home.y + 0.5 * Math.sin(u * Math.PI) - 3.2 * u * u), st.home.z + k[1] * (1.9 * u + out * 0.35)); m.rotation.z = 1.1 * u;
+  if (t0 < 0.85 && f.t >= 0.85) say('plunge', { x: m.position.x, y: now(), z: m.position.z }, 1); if (f.t > 3.4) { st.fall = null; m.visible = false; } if (!f.told && f.t > 1.2) { f.told = true; cut('rudder'); }
+}
+function tick(p, dt) { rudder(dt); const y = now(); if (st.water) { st.water.position.y = y; st.water.visible = y > CY + 0.03; } if (st.boat) { st.hull.y0 = boards() - 0.2; st.hull.y1 = boards() - 0.03; st.boat.position.y = boards(); st.boat.rotation.z = y > CY + 0.35 ? 0.018 * Math.sin(G.t * 0.9) : 0.12; st.boat.rotation.x = y > CY + 0.35 ? 0.012 * Math.sin(G.t * 0.7 + 1) : 0; } }
 export const STORE = room(Math.PI / 2, {
   id: ID, name: 'The Quay Warehouse', within: 'Within the warehouse on the quay at Portclare', seed: 37305, door: { x: 434.4, z: 746.55, y: 2.67, yaw: Math.PI / 2 + Math.PI }, stand: [0.4, 4.1, 0, 0], sun: true, air: 0.5,
   roof: () => TOP - 0.2, plan: [[-X, -Z, X, Z]], build, tick, zone(Z0) { Z0.water = () => now(); }, step: (x, z, y) => (y < CY + 0.3 ? (now() > CY + 0.05 ? 'step_water' : 'step_stone') : y < -2 && x > 1.4 ? 'step_stone' : 'step_wood'),
   keep: [{ id: 'scales', x: -0.2, z: 0.75, yaw: Math.PI, does: 'write' }, { id: 'hauling', x: 0.9, z: 3.2, yaw: 0.6, does: 'stand' }],
   jumps: () => ({
     'coast-warehouse': { name: 'Portclare: the boat cellar', what: 'at the foot of the stair under the warehouse on the quay, at seven in the evening with the water in. There is a chest on a stone ledge at the back, and its broken steps can only be reached by swimming. At one o’clock the same cellar is dry', hour: 19, zone: ID, say: 'Swim to the broken steps at the back and climb out.', at: inside(STORE, -1.0, -1.5, -2.2), y: level(19) - 1.25, setup() {} },
+    'coast-rudder': { name: 'The One Tag: the rudder', what: 'in the boat cellar at seven in the evening, in the water by the high ledge where her rudder is. Climb out by the broken steps and cut it loose', hour: 19, zone: ID, say: 'Climb the broken steps to the rudder.', at: inside(STORE, 1.1, -1.7, -0.9), y: level(19) - 1.25, setup() { tagSet({ at: 20 }); } },
     'coast-warehouse-dry': { name: 'Portclare: the boat cellar, dry', what: 'the same cellar at one in the afternoon, when the water has gone out of it', hour: 13, zone: ID, say: 'The water comes back by evening.', at: inside(STORE, -0.1, -0.9, -2.2), y: CY, setup() {} },
   }),
 });

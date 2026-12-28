@@ -497,6 +497,16 @@ export const THINGS = {
       for (const s of [1, -1]) M.put([-0.22, -0.03, s * 0.075], [0, s * -0.35, -0.5], 1, () => fin([[0, 0.03], [0.17, 0.05], [0.2, 0.0], [0.14, -0.045], [0, -0.02]], 0, 0.008));
     });
   } },
+  /* a turned bowl with two ears, dark with use, full to the brim: kale, a piece of carrot, limpet shells; and a horn spoon in it */
+  orla_soup: { size: 0.24, up: 0.75, yaw: 0.5, draw(M) {
+    M.ink(0x6e4a2c, { gloss: 0.18, jit: 0.04, tint: (c, x, y, z) => { blend(c, 0x3c2616, 0.6 * sat(noise(x * 3, y * 16, z * 3) + 0.2)); } }).lathe([[0.001, -0.24], [0.2, -0.24], [0.21, -0.2], [0.34, -0.1], [0.44, 0.06], [0.46, 0.14], [0.44, 0.155], [0.42, 0.14], [0.4, 0.06]], 40);
+    for (const s of [-1, 1]) M.ink(0x5e3e25, { gloss: 0.15 }).ball(0.12, [s * 0.49, 0.1, 0], { seg: 14, k: [0.9, 0.28, 0.8] });
+    M.ink(0xa98a4a, { gloss: 0.75, jit: 0.03, tint: (c, x, y, z) => { blend(c, 0x7c6a34, 0.8 * sat(noise(x * 7, 2, z * 7))); blend(c, 0xd9c07a, 0.5 * sat(noise(x * 19, 5, z * 19) - 0.1)); } }).lathe([[0.43, 0.1], [0.3, 0.106], [0.001, 0.11]], 36);
+    for (const [a, r, t] of [[0.4, 0.2, 0.3], [2.1, 0.26, 1.2], [3.6, 0.16, 2.2], [5.1, 0.27, 0.4]]) M.ink(0x3f5a2a, { gloss: 0.4 }).ball(0.09, [Math.sin(a) * r, 0.115, Math.cos(a) * r], { seg: 10, k: [1.1, 0.16, 0.55 + 0.1 * t] });
+    for (const [a, r] of [[1.3, 0.17], [4.3, 0.24]]) M.ink(0xd07a30, { gloss: 0.5 }).ball(0.05, [Math.sin(a) * r, 0.12, Math.cos(a) * r], { seg: 10, k: [1, 0.5, 1] });
+    for (const [a, r] of [[2.9, 0.1], [0.1, 0.31]]) M.ink(0xb9b2a0, { gloss: 0.5 }).ball(0.075, [Math.sin(a) * r, 0.115, Math.cos(a) * r], { seg: 12, k: [1, 0.62, 1] });
+    M.ink(0xcbb286, { gloss: 0.5 }).tube([[0.12, 0.1, -0.1], [0.27, 0.24, -0.24], [0.42, 0.42, -0.38]], 0.022, { n: 20, seg: 8 });
+  } },
   /* round, brown and raised, its edge pinched all round, a hole in the lid with a pastry leaf each side */
   pie: { size: 0.2, up: 0.6, draw(M) {
     const crust = (c, x, y, z) => { blend(c, 0x8a4a1c, 0.7 * sat(noise(x * 7, y * 7, z * 7) + 0.1)); blend(c, 0xe9bb6c, 0.5 * sat(noise(x * 4 + 7, y * 4, z * 4))); };
@@ -819,6 +829,13 @@ export const THINGS = {
   } },
 
   // ---- what a quest wants
+  /* a tag of grey oak with its corners rounded by a hook, a hole in it, a loop of tarred string, and a line of white paint across (Session 3931) */
+  ship_tag: { size: 0.16, up: 0.1, yaw: 0.25, sway: 0.8, draw(M) {
+    const oak = { jit: 0.06, tint: (c, x, y, z) => { c.multiplyScalar(0.82 + 0.26 * Math.sin(x * 46 + 5 * noise(x * 7, y * 2.4, z * 4))); blend(c, 0x2c2017, 0.7 * ease(0.09, 0.05, Math.hypot(x, y - 0.33))); } };
+    M.ink(0x8a7458, oak).box(0.42, 0.86, 0.07, [0, -0.06, 0], 0.035); M.ink(0x14100c).ball(0.045, [0, 0.29, 0.036], { k: [1, 1, 0.15], seg: 14 }).ball(0.045, [0, 0.29, -0.036], { k: [1, 1, 0.15], seg: 14 });
+    M.ink(0x2f2519, { jit: 0.12 }).tube([[0, 0.29, 0.05], [0.07, 0.42, 0.03], [0.04, 0.6, 0], [-0.05, 0.6, 0], [-0.07, 0.42, -0.03], [0, 0.29, -0.05]], 0.014, { n: 36, seg: 7 });
+    M.ink(0xe9e2d0, { jit: 0.03 }); for (let i = 0; i < 8; i++) { const y = 0.13 - i * 0.072; M.box(0.02, 0.045, 0.006, [-0.02 + 0.012 * Math.sin(i * 2.3), y, 0.04], 0.004, [0, 0, 0.3 * Math.sin(i * 1.7)]).box(0.09 + 0.03 * Math.sin(i * 3.1), 0.012, 0.006, [0.02, y - 0.02, 0.04], 0.004); }
+  } },
   /* a smith's tongs, older than Bram: two long reins crossed at the rivet, the jaws a little open, the grips worn bright */
   brams_tongs: { size: 0.6, up: 0.08, yaw: 0.2, sway: 0.7, draw(M) {
     for (const s of [-1, 1]) {
