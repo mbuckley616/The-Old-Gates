@@ -15,7 +15,9 @@ const STRIKE = { steel: ['Left click', 'RB', 'Strike'], bow: ['Hold left click',
 const strike = (i) => (STRIKE[hand()] || STRIKE.steel)[i];
 /* whether anything lies on the crypt's floor waiting to be picked up */
 const lying = () => (S.w.drops || []).filter((d) => d.zone === 'crypt').length;
-const REACH = 3;   /* metres (a first guess) */
+/* metres (first guesses): how near one must be before the line for the left button is shown. A bow, a staff and a wand have it while there are shots to be had: "your first three
+   shots are free" (docs/story/the-crypt.md; Session 3882: at 3 m it was shown 7.5 s after the enemy set out, with all of them gone) */
+const REACH = 3, REACH_FAR = 9, reach = () => (/^(bow|staff|wand)$/.test(hand()) ? REACH_FAR : REACH);
 const LINES = [
   /* the fight's, first: they outrank where you stand. The flask is shown the first time your health has dropped */
   /* the rest, over the flask: one who stands hurt before the first wayshrine is told of it and not of the drink (Session 3785) */
@@ -23,7 +25,7 @@ const LINES = [
   { id: 'flask', key: 'R', pad: 'Y', say: 'Drink from your flask', when: (p) => p.hp < p.hpMax * 0.7 && p.flasks > 0, done: (p) => p.flasks < p.flaskMax },
   /* *Lock on* first, while it walks to you (docs/story/the-crypt.md: "Lock on, hit, block, roll"), and *Strike* once you have, or once one is in reach, so that whoever never
      locks on is told how to hit too; *Lock on* is shown again after a blow has landed, if nothing has been locked (Session 3872) */
-  { id: 'strike', key: () => strike(0), pad: () => strike(1), say: () => strike(2), when: (p) => coming().length > 0 && (done.has('lock') || (seen.near = seen.near || coming().some((f) => f.dist(p) < REACH))), done: () => seen.hits > 0 },
+  { id: 'strike', key: () => strike(0), pad: () => strike(1), say: () => strike(2), when: (p) => coming().length > 0 && (done.has('lock') || (seen.near = seen.near || coming().some((f) => f.dist(p) < reach()))), done: () => seen.hits > 0 },
   { id: 'lock', key: 'Tab', pad: 'R3', say: 'Lock on', when: () => coming().length > 0, done: (p) => !!p.target },
   { id: 'guard', key: 'Right click', pad: 'LB', say: 'Guard', when: (p) => coming().some((f) => f.dist(p) < 5), done: () => seen.guarded > 0.25 },
   { id: 'roll', key: 'Q', pad: 'B', say: 'Roll clear', when: () => coming().length > 1, done: () => seen.rolled > 0 },
