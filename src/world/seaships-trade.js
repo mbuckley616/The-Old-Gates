@@ -22,6 +22,7 @@ const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
 const IN = { side: 46, along: 48, gap: 2.7, way: 1.7, swing: 0.12, gain: 0.7, off: 9, secs: 11, slow: 3.4 };
 /* the plank's end at your rail, in your ship's space (the step inside it is `STEP`, world/ship.js), whichever side */
 const MINE = [3.4, 3.16, 2.2], WIDE = 0.46, CAMBER = 0.35;
+const TREAD = { out: 0.17, half: 0.19, down: 0.3 };
 const shy = 3;   /* seconds after a blade is put away before she will sell again */
 
 /* a white cloth with a green band: she means to trade, and means no harm */
@@ -78,11 +79,13 @@ export const Market = {
   /* its two ends in the world: your rail and hers */
   ends(q) { const g = this.gate(q.b), e = -this.side * this.end; G.sail.ship.deck.world(this.side * MINE[0], MINE[1], MINE[2], _a); q.b.deck.world(e * (g.x - 0.45), g.y + 0.07, g.z, _b); },
   lay(q) {
-    this.ends(q); const h = this.len = _a.distanceTo(_b) / 2 + 0.06, d = this.d = new Deck('sea:trade:plank', 'sea', { out: () => 1e9, reach: h + 2, low: -1e6 }), up = (z) => CAMBER * (1 - (z / h) * (z / h)); d.body.floor(0, 0, WIDE, h, 0, (x, z) => up(z));
+    this.ends(q); const h = this.len = _a.distanceTo(_b) / 2 + 0.06, d = this.d = new Deck('sea:trade:plank', 'sea', { out: () => 1e9, reach: h + 2, low: -1e6 }), up = (z) => CAMBER * (1 - (z / h) * (z / h)); d.body.floor(0, 0, WIDE, h, 0, (x, z) => up(z)); for (const e of [-1, 1]) d.body.floor(0, e * (h + TREAD.out), WIDE, TREAD.half, 0, () => -TREAD.down);
     const M = new Mesher(3911), N = 8, T = 0.07; for (let k = 0; k < 3; k++) for (let i = 0; i < N; i++) {
       const x = (k - 1) * WIDE * 0.67, w = WIDE * 0.32, a = -h + 2 * h * i / N, c = -h + 2 * h * (i + 1) / N, A = up(a), C = up(c); M.ink([0x9a7c52, 0x8a6c44, 0xa3855a][k], SURF.wood, 0.05); M.quad([x - w, A, a], [x - w, C, c], [x + w, C, c], [x + w, A, a]).quad([x - w, A - T, a], [x + w, A - T, a], [x + w, C - T, c], [x - w, C - T, c]);
       for (const e of [-1, 1]) { const v = [[x + e * w, A - T, a], [x + e * w, C - T, c], [x + e * w, C, c], [x + e * w, A, a]]; M.quad(...(e < 0 ? v : v.reverse())); } if (!i || i === N - 1) { const z = i ? c : a, v = [[x - w, -T, z], [x + w, -T, z], [x + w, 0, z], [x - w, 0, z]]; M.quad(...(i ? v : v.reverse())); }
     }
+    /* a tread hung inside each rail, for the last of the way up: she rides higher or lower than you as the sea goes, and the plank's foot is then over a man's step */
+    for (const e of [-1, 1]) { const z = e * (h + TREAD.out); M.ink(0x8a6c44, SURF.wood, 0.05).box(0, -TREAD.down - 0.03, z, WIDE, 0.03, TREAD.half); M.ink(0x5a4630, SURF.wood, 0.1); for (const x of [-WIDE + 0.05, WIDE - 0.05]) M.box(x, -TREAD.down / 2, e * (h + 0.03), 0.035, TREAD.down / 2 + 0.03, 0.03); }
     M.ink(0x5a4630, SURF.wood, 0.1); for (let z = -h + 0.25; z < h - 0.1; z += 0.45) M.box(0, up(z) + 0.012, z, WIDE * 0.94, 0.02, 0.03); this.plank = M.mesh('sea:trade:plank'); this.plank.matrixAutoUpdate = true; this.plank.castShadow = this.plank.receiveShadow = true; this.root.add(this.plank); d.lay(); this.set(); say('ship_ground', this.plank.position, 0.35);
   },
   lift() { const q = this.q, st = this.st; this.drop(); this.q = q; this.st = st; },
