@@ -27,8 +27,8 @@ LOOKS['toll:man'] = { fair: 0.5, skin: 0xc79c7a, hair: 0x9a6a34, hairStyle: 'sho
 function dress(f) {
   const on = (bone, y0, M) => { const m = M.mesh('toll:' + bone); m.matrixAutoUpdate = true; m.position.set(0, -y0, 0); f.rig.bones[bone].add(m); return m; };
   /* the pot, handle to the back and a little to one side, with a dent in it */
-  const P = f.K.M(21), n = 14, y = 1.672, R = 0.13, ring = (r, h) => [...Array(n)].map((_, i) => { const a = i / n * Math.PI * 2, d = i === 2 || i === 3 ? 0.93 : 1; return [Math.cos(a) * r * d, h, Math.sin(a) * r * d * 1.1 + 0.005]; }), rows = [ring(R + 0.01, y), ring(R + 0.004, y + 0.012), ring(R, y + 0.1), ring(R - 0.022, y + 0.135)];
-  P.at(0, 0, 0).ink(0x3b3936, SURF.plain, 0.1); for (let k = 0; k < 3; k++) for (let i = 0; i < n; i++) { const j = (i + 1) % n; P.quad(rows[k][j], rows[k][i], rows[k + 1][i], rows[k + 1][j], 0.8, 0.8, 1, 1); } for (let i = 0; i < n; i++) P.tri(rows[3][(i + 1) % n], rows[3][i], [0, y + 0.137, 0.005], 1, 1, 1);
+  const P = f.K.M(21), n = 14, y = 1.672, R = 0.13, ring = (r, h) => [...Array(n)].map((_, i) => { const a = i / n * Math.PI * 2, d = i === 2 || i === 3 ? 0.93 : 1; return [Math.cos(a) * r * d, h, Math.sin(a) * r * d * 1.1 + 0.005]; }), rows = [ring(R + 0.01, y), ring(R + 0.004, y + 0.012), ring(R, y + 0.135), ring(R - 0.022, y + 0.172)];
+  P.at(0, 0, 0).ink(0x3b3936, SURF.plain, 0.1); for (let k = 0; k < 3; k++) for (let i = 0; i < n; i++) { const j = (i + 1) % n; P.quad(rows[k][j], rows[k][i], rows[k + 1][i], rows[k + 1][j], 0.8, 0.8, 1, 1); } for (let i = 0; i < n; i++) P.tri(rows[3][(i + 1) % n], rows[3][i], [0, y + 0.174, 0.005], 1, 1, 1);
   P.ink(0x2e2c2a, SURF.plain).box(0.1, y + 0.045, 0.2, 0.014, 0.009, 0.1, 0.5).box(0.155, y + 0.045, 0.3, 0.02, 0.008, 0.02, 0.5); on('head', 1.58, P);
   /* and the soup */
   const U = f.K.M(22); U.at(0, 0, 0).ink(0x7d9a4c, SURF.plain, 0.02).box(0.03, y - 0.022, -0.137, 0.008, 0.03, 0.004).box(0.036, y - 0.055, -0.137, 0.006, 0.01, 0.005); const soup = on('head', 1.58, U); soup.visible = false;
