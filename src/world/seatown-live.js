@@ -20,6 +20,8 @@ import { HALTS } from './seatown-rocks.js';
 import { GLOW, roomBits } from './seatown-room.js';
 import { SPIRE, STONE, W, YAW as LEANS } from './seaspire.js';
 import { earnStone } from '../game/earned.js';
+import { THINGS } from './seachart.js';
+import { SeaDead } from './sea-dead.js'; import { HOST, Lane } from './seatown-lane.js';   /* those who drowned here (Session 3825) */
 import { flag, setFlag } from '../game/state.js';
 import { AIR, CAMP, FOOT, MIDDLE, MILL, SPOTS, TOP, YAW, at, bedAt, roofsAt } from './seatown.js';
 import { angDelta, clamp, damp, lerp, rng, smooth } from '../core/util.js';
@@ -115,6 +117,7 @@ export const Town = {
   build(root) {
     if (this.made) return; this.made = true; const g = this.group = new THREE.Group(); g.name = 'sea:town:all'; root.add(g);
     const low = SPOTS.low.mesh('sea:town:low'); SPOTS.low = null; low.material = sunk(makeKitMaterial()); this.mat = low.material; g.add(low);
+    this.foam = Lane.foam(); g.add(this.foam);
     this.weed = weed(); g.add(this.weed); this.shoals = new Shoals(); g.add(this.shoals.m);
     const s = sails(); s.material = low.material; s.matrixAutoUpdate = true; const hub = this.hub = new THREE.Group(); hub.position.set(...SPOTS.mill); hub.rotation.y = YAW; s.position.z = 2.1; hub.add(s); this.sails = s; g.add(hub);
     this.bell = bellMesh(); this.bell.position.set(BX, BY, BZ); this.bell.rotation.order = 'YXZ'; this.bell.rotation.y = YAW; g.add(this.bell); const tongue = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), lambert({ color: 0x3c3a36 }, { key: 'town:tongue' })); tongue.position.y = -1.16; this.bell.add(tongue);
@@ -140,7 +143,9 @@ export const Town = {
     G.emit('built', 'sea', { chests: [{ id: 'sea-town', zone: 'sea', x: rx, z: rz, y: ry, yaw: Math.atan2(-DX, -DZ), small: true, reach: 1 }, { id: 'sea-town-deep', zone: 'sea', x: spot[0], z: spot[2], y: spot[1], yaw: SPOTS.chest.yaw, reach: 3 }],
       spots: [{ id: 'sea:town:bell', x: BX, z: BZ, y: BY - 4.2, r: 2, label: 'Ring the bell', when: () => here() && G.t - this.rang > 4, act: () => this.ring() }, { id: 'sea:town:tie', x: px, z: pz, y: CAMP.y - 0.3, r: 3.2, label: 'Tie up the ship', when: () => here() && this.canTie(), act: () => this.moor() }] });
     /* the old stone at the top, on its level round: skating (game/earned.js). Its own look is one design for all of them, to come */
-    this.stone = earnStone({ id: 'stone:spire', zone: 'sea', x: STONE.x, z: STONE.z, y: STONE.y, yaw: LEANS + Math.PI / 2, move: 'uisce:sprint', size: 3.9, parent: g, off: () => !here() }); this.line();
+    /* they gather as the tower is climbed; the stone is asleep until they have; and they follow whoever takes its gift home over the water. A few lie along the swim in */
+    this.dead = SeaDead.lay({ id: 'town', at: THINGS.town, n: 26, ring: [11, 19], first: 5, top: STONE.y, run: 420, strays: [[4, 168], [-9, 128], [3, 92], [-14, 58]].map(([u, v]) => at(u, v)), host: HOST.map(([u, v]) => at(u, v)), home: { x: CAMP.x, z: CAMP.z, r: 18 } });
+    this.stone = earnStone({ id: 'stone:spire', zone: 'sea', x: STONE.x, z: STONE.z, y: STONE.y, yaw: LEANS + Math.PI / 2, move: 'uisce:sprint', size: 3.9, parent: g, off: () => !here(), when: () => this.dead.gathered(), then: () => this.dead.woke() }); this.line();
     this.chests = (G.chests || []).filter((q) => /^sea-town/.test(q.def.id)); for (const l of Zones.sea.grid.values()) for (const it of l) if (it.id >= n && !this.boxes.includes(it)) this.boxes.push(it);
     (Zones.sea.landings || (Zones.sea.landings = [])).push(...[[0, 0, 4], [...at(1.5, 9), 7], [...at(-7.7, 6), 4], [CAMP.x, CAMP.z, 11], ...HALTS.map(([u, v]) => [...at(u, v), 4])].map(([x, z, r]) => ({ x, z, r, wide: r, town: true })));   /* the room at the tower's foot, the fallen wall the porch's steps, and the flat rock: out of the water onto them */
     this.flock = perch({ region: 'sea', id: 'sea:town', kind: 'gull', at: gulls(), near: 7, r: 17, up: 6, far: 420, when: here });
@@ -205,7 +210,7 @@ export const Town = {
 
   update(dt) {
     if (!this.made) return; const p = G.player; for (const c of this.chests) c.group.visible = this.pinned && G.zone === 'sea'; if (this.tied) this.haul(dt);
-    if (!this.pinned) return; this.bells(dt);
+    if (!this.pinned) return; Lane.update(dt); this.bells(dt);
     /* the sea in the tower's foot */
     if ((this.slap -= dt) <= 0) { this.slap = 1.7 + Math.random() * 2.2; if (Math.hypot(p.pos.x, p.pos.z) < 12 && p.pos.y > -2 && p.pos.y < 14) { say('ship_slap', _v.set(0.6, 0, 0.4), 0.3); if (G.fx && !G.noDraw && p.pos.y < 6) G.fx.ripple(0.8 + Math.random(), 0.6 + Math.random(), 0.8, 10); } }
     /* a string of air that gets out under the eaves of one house, for ever: seen from under as bubbles, and from over as rings where they come up */
