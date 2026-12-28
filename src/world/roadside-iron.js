@@ -39,7 +39,7 @@ road({ id: 'gate', region: 'ironhaven', at: BIER.gate, far: 130, build(K) {
   K.still(M);
   /* the gate: five bars and a brace. Down, it lies on the road with its hinge side against the post */
   const D = K.M(22), W = 3.7; D.at(0, 0, 0).ink(WOOD, SURF.wood); for (let i = 0; i < 5; i++) D.box(W / 2, 0.16 + i * 0.27, 0, W / 2, 0.05, 0.025); for (const x of [0.06, W / 2, W - 0.06]) D.box(x, 0.7, 0.035, 0.055, 0.68, 0.03); D.quad([0.1, 0.12, 0.07], [0.24, 0.12, 0.07], [W - 0.1, 1.24, 0.07], [W - 0.24, 1.24, 0.07]).ink(IRON, SURF.plain).box(0.1, 1.24, 0.05, 0.14, 0.025, 0.03).box(0.1, 0.16, 0.05, 0.14, 0.025, 0.03);
-  const [gx, gz] = at(-1.86, 0), gate = K.live(D, gx, K.y(gx, gz), gz, yaw), mid = at(0, -0.62), block = K.Z.box(mid[0], mid[1], 1.85, 0.68, yaw, K.y(...mid) - 2, K.y(...mid) + 0.36); let k = 0;
+  const [gx, gz] = at(-1.86, 0), gate = K.live(D, gx, K.y(gx, gz), gz, yaw), tilt = Math.atan2(K.y(...at(1.8, -0.6)) - K.y(gx, gz), 3.66), /* it lies as the road leans */ mid = at(0, -0.62), block = K.Z.box(mid[0], mid[1], 1.85, 0.68, yaw, K.y(...mid) - 2, K.y(...mid) + 0.36); let k = 0; gate.rotation.order = 'YZX';
   /* what comes up in the ring: small white flowers, thick in the middle */
   const Fl = K.M(23), R = (i, m) => ((Math.sin(i * 91.7 + m * 37.1) * 43758.5453) % 1 + 1) % 1; for (let i = 0; i < 90; i++) { const a = R(i, 1) * 6.28, r = Math.sqrt(R(i, 2)) * 1.75, x = Math.cos(a) * r, z = Math.sin(a) * r, h = 0.16 + 0.2 * R(i, 3), y = K.y(rx + x, rz + z) - ry; Fl.at(x, y, z, a * 3).ink(0x4c6b3a, SURF.plain).box(0, h / 2, 0, 0.006, h / 2, 0.006); Fl.ink(0xe8ecf4, SURF.plain); for (let j = 0; j < 5; j++) { const b = j / 5 * 6.28; Fl.tri([0, h, 0], [Math.cos(b + 0.45) * 0.045, h + 0.022, Math.sin(b + 0.45) * 0.045], [Math.cos(b - 0.45) * 0.045, h + 0.022, Math.sin(b - 0.45) * 0.045]); Fl.tri([0, h, 0], [Math.cos(b - 0.45) * 0.045, h + 0.022, Math.sin(b - 0.45) * 0.045], [Math.cos(b + 0.45) * 0.045, h + 0.022, Math.sin(b + 0.45) * 0.045]); } }
   const flowers = K.live(Fl, rx, ry, rz), glow = { zone: 'ironhaven', x: rx, y: ry + 0.3, z: rz, glow: true, r: 0.32, reach: 10, color: [0.55, 0.8, 1.0], dim: 0 }; GLOWS.push(glow);
@@ -65,7 +65,7 @@ road({ id: 'gate', region: 'ironhaven', at: BIER.gate, far: 130, build(K) {
     st, uK,
     sync() { k = K.is() ? 1 : 0; block.dead = !!K.is(); s = v = set = gone = 0; uK.value = 0; flowers.visible = !!K.is('done'); show(); },
     tick(dt, d) {
-      k += ((clear() ? 1 : 0) - k) * Math.min(1, dt * 1.5); block.dead = k > 0.1; const lift = sat(k / 0.55), sw = sat((k - 0.45) / 0.5); gate.rotation.x = (1 - lift) * 1.45; gate.rotation.y = yaw + sw * 1.5; gate.position.y = K.y(gx, gz) + 0.06 + lift * 0.04;
+      k += ((clear() ? 1 : 0) - k) * Math.min(1, dt * 1.5); block.dead = k > 0.1; const lift = sat(k / 0.55), sw = sat((k - 0.45) / 0.5); gate.rotation.x = (1 - lift) * 1.45; gate.rotation.z = (1 - lift) * tilt; gate.rotation.y = yaw + sw * 1.5; gate.position.y = K.y(gx, gz) + 0.06 + lift * 0.04;
       const dark = night(), ok = dark && !K.is('done'), here = near(...on(s)), was = uK.value, gl = K.is('done') && dark ? 1 : 0; glow.dim += (gl - glow.dim) * Math.min(1, dt);
       if (!ok && !gone) { uK.value = Math.max(0, was - dt / 2); if (!uK.value) s = v = set = 0; show(); if (was > 0) pose(); return; }
       if (s > 0 && here > 100) { s = v = set = 0; uK.value = 0; }   /* left behind on their way, they are at the gate again */
