@@ -5,7 +5,8 @@
 // clearing.js); three moves go round them, and in each it is the wind that carries him, for there is nobody in there to jump:
 //   the slip      he draws in, and is gone from before you: round to your flank, or five metres back. For one who only clicks, and
 //                 one who circles. He is not to be struck while he goes, and stands open where he comes to. Never while he is
-//                 already open or off his feet, and never more than twice with no blow of his own between. A big blow as he draws in stops it
+//                 already open or off his feet, and never more than twice with no blow of his own between. A quick blow as he draws in
+//                 lands on the haft he holds across him; a big one stops it
 //   the crossing  from eight metres off or more: the hammer goes back low behind him, he is told for 0.7 s, and he is through you in one
 //                 low rush and out at the other side with his back to you. Step out of the line, roll, guard or turn it
 //   the leap      up into the dark of the hall; most of a second with nobody in the room; and down. Where he comes down is chosen
@@ -24,7 +25,7 @@ import { rng, clamp, sat, smooth, lerp, dampAngle, damp } from '../core/util.js'
 import { Zones } from '../world/collide.js';
 import { HALL } from '../world/layout.js';
 import { strike, targets } from '../game/combat.js';
-import { spent, wire, shoots } from './wardenchain.js';
+import { CHAINS, spent, wire, shoots } from './wardenchain.js';
 import { Gust } from './warden-gust.js';
 
 const V3 = THREE.Vector3;
@@ -35,16 +36,16 @@ const CLOSE = [0.22, 1.12, -0.26, 0.10, 0.94, -0.30, -0.25, 0.20, 0.22], TRAIL =
 const HIGH = [0.16, 1.92, 0.06, 0.10, 0.62, 0.78, -0.10, -0.16, 0.00], DOWN = [0.10, 0.80, -0.46, 0.00, -0.66, -0.75, 0.12, 0.60, 0.40];
 const BASE = { noHit: true, two: true, post: 3, stop: 0.14 };
 /* `go`: when the wind has him, and when it lets go. `fix`: when the place is chosen, and not changed after. `rest`: how long he is bent over */
-export const SLIP = { ...BASE, name: 'ww_slip', wind: 'slip', dmg: 0, dur: 1.75, go: [0.5, 0.8], fix: 0.28, land: 0.8, gapK: 0.15, range: 6, tell: 0.5,
-  keys: [at(0, GUARD), at(0.34, CLOSE), at(0.86, CLOSE), at(1.3, GUARD), at(1.75, GUARD)] };
-export const CROSS = { ...BASE, name: 'ww_cross', wind: 'cross', armor: true, big: true, fell: 1.2, dmg: 1.15, dur: 3.1, hit: [0.7, 1.1], go: [0.7, 1.1], fix: 0.56, land: 1.1, rest: 2.55, gapK: 0.4, range: 22, minRange: 7.5, tell: 0.7, wide: 1.2, past: 2.8, pace: 30, secs: [0.28, 0.65],
+export const SLIP = { ...BASE, name: 'ww_slip', wind: 'slip', dmg: 0, dur: 1.34, go: [0.44, 0.74], fix: 0.24, slip: true, gapK: 0, range: 6, tell: 0.44, shut: 0.45,
+  keys: [at(0, GUARD), at(0.3, CLOSE), at(0.8, CLOSE), at(1.14, GUARD), at(1.34, GUARD)] };
+export const CROSS = { ...BASE, name: 'ww_cross', wind: 'cross', armor: true, big: true, fell: 1.2, dmg: 1.15, dur: 3.1, hit: [0.7, 1.1], go: [0.7, 1.1], fix: 0.56, land: 1.1, rest: 2.55, gapK: 0.4, range: 22, minRange: 6.6, tell: 0.7, wide: 1.2, past: 2.8, pace: 30, secs: [0.28, 0.65],
   keys: [at(0, GUARD), at(0.42, TRAIL), at(0.9, TRAIL), at(1.02, THROUGH), at(1.25, THROUGH), at(1.6, DOWN), at(2.55, DOWN), at(3.1, GUARD)] };
 export const LEAP = { ...BASE, name: 'ww_leap', wind: 'leap', armor: true, big: true, fell: 1.2, dmg: 1.5, dur: 4.6, hit: [2.4, 2.5], go: [0.6, 1.1], fix: 1.7, drop: 2.0, down: 2.4, land: 2.4, rest: 4.05, gapK: 0.4, range: 22, minRange: 2.4, tell: 0.7, high: 24, lead: 0.35, reach: 1.9, wave: [1.6, 9.5, 7.4],
   keys: [at(0, GUARD), [0.38, 0.40, 0.84, 0.10, 0.50, -0.60, 0.62, -0.60, 0.46, 0.44], [0.6, 0.38, 0.84, 0.10, 0.50, -0.60, 0.62, -0.62, 0.48, 0.46], at(0.85, HIGH), at(2.22, HIGH), at(2.42, DOWN), at(4.05, DOWN), at(4.6, GUARD)] };
 /* the ring of air: it takes the legs, and a guard; it does not throw */
 const WAVE = { name: 'ww_wave', dmg: 0.65, post: 1.6, stop: 0.06, shove: 6, parry: false };
 /* shares: how often each is what he does when it could be, in the first half of his health and the second; and for one who shoots */
-export const WIND = { on: true, slip: 0.55, knocks: 2, round: 2.6, near: 3.2, again: 1.1, running: 2, cross: [0.55, 0.7, 0.85], crossT: 4, leap: [0.3, 0.42, 0.4], close: [0.14, 0.24], leapT: [11, 8], every: 2.5, up: 1.6 };
+export const WIND = { on: true, slip: 0.4, knocks: 2, round: 2.6, near: 3.2, again: 1.1, running: 2, cross: [0.6, 0.75, 0.8], crossT: 4, leap: [0.35, 0.45, 0.4], close: [0.3, 0.4], leapT: [9, 7], follow: 3.6, chain: [0.7, 1], every: 2.5, up: 0.7 };
 
 const _a = new V3(), _b = new V3(), _p = new V3(), _o = new V3();
 const inside = (p, m = 0) => Math.abs(p.x) <= GROUND.x + m && p.z <= GROUND.z0 + m && p.z >= GROUND.z1 - m;
@@ -92,7 +93,10 @@ function roomFor(f, x, z) {
 
 /* asked as he chooses a blow, before his chains are: one of the two that strike, or nothing */
 function windPick(f, d, tg) {
-  const W = f.wind; if (!usable(f, tg) || f.balked || f.aiT < WIND.up) return null;
+  const W = f.wind;
+  /* out of a slip he does not stand and wait: a chain as often as not, if his mark has come after him, or whatever reaches it from there */
+  if (W.after) { W.after = false; const c = d - f.radius - tg.radius < WIND.follow && rng('after:' + f.id + ':' + f.swingN).chance(WIND.chain[W.pressed ? 1 : 0]) && CHAINS[shoots(tg) ? 'march' : rng('which:' + f.id + ':' + f.swingN).pick(Object.keys(CHAINS).filter((q) => q !== f.lastChain))][0]; if (c) return c; }
+  if (!usable(f, tg) || f.balked || f.aiT < WIND.up) return null;
   const R = rng('wind:' + f.id + ':' + f.swingN + ':' + Math.floor(G.t / WIND.every)), late = f.hp < f.hpMax * 0.5 ? 1 : 0, far = shoots(tg), a = R.chance(WIND.cross[far ? 2 : late]), b = R.chance(d < 5 ? WIND.close[late] : WIND.leap[far ? 2 : late]);
   if (a && d >= CROSS.minRange && d <= CROSS.range && G.t - W.crossT > WIND.crossT) { const l = lane(f, tg, CROSS.past); if (l.len > l.d - 0.6) return CROSS; }
   if (b && d >= LEAP.minRange && d <= LEAP.range && G.t - W.leapT > WIND.leapT[late]) return LEAP;
@@ -104,15 +108,15 @@ function slipDue(f, dt, tg, d) {
   const W = f.wind, p = f.parked, an = Math.atan2(tg.pos.x - f.pos.x, tg.pos.z - f.pos.z), near = d - f.radius - tg.radius < WIND.near;
   if (near && W.an !== undefined) W.round += Math.atan2(Math.sin(an - W.an), Math.cos(an - W.an)); W.an = an; W.round *= Math.exp(-dt * (near ? 0.3 : 1.5));
   if (!near || f.act || f.mode !== 'move' || tg.dead || tg.down || tg.floored || !usable(f, tg) || W.slips >= WIND.running || G.t - W.slipT < WIND.again || G.t < f.openT || (p && G.t < p.openT)) return false;
-  if (Math.abs(W.round) > WIND.round) { W.round = 0; return true; }
+  if (Math.abs(W.round) > WIND.round) { W.round = 0; W.pressed = false; return true; }
   const k = p ? Math.floor(p.knocks + 1e-6) : 0; if (k < WIND.knocks || G.t > p.till) { W.asked = 0; return false; }
-  if (W.asked === k) return false; W.asked = k; return rng('gone:' + f.id + ':' + f.swingN + ':' + k).chance(WIND.slip);
+  if (W.asked === k) return false; W.asked = k; W.pressed = true; return rng('gone:' + f.id + ':' + f.swingN + ':' + k).chance(WIND.slip);
 }
 
 /* a blow of the wind's: at one, from where he set out. True if the move is still his after it (a parry ends it) */
 function lands(f, a, o, def, x, z) {
   a.hit.add(o); if (a.mild) return true;
-  strike(f, o, def, a, _p.set(o.pos.x, o.pos.y + o.height * 0.6, o.pos.z).clone(), x, z); return f.act === a;
+  const how = strike(f, o, def, a, _p.set(o.pos.x, o.pos.y + o.height * 0.6, o.pos.z).clone(), x, z); if (how === 'hit' || how === 'block') a.got = true; return f.act === a;
 }
 const struck = (f, a) => (a.mild ? [] : targets(f).filter((o) => !o.dead && o.zone === f.zone && !a.hit.has(o)));
 
@@ -120,7 +124,7 @@ const struck = (f, a) => (a.mild ? [] : targets(f).filter((o) => !o.dead && o.zo
 function ride(f, a, dt, tg) {
   const d = a.def, w = a.w || (a.w = begun(f, a)), W = f.wind, t0 = a.t, passed = (t) => t0 < t && a.t >= t;
   if (d.wind === 'cross' && a.t >= d.go[0] && a.t < d.go[1]) a.t += dt * a.rate * (d.go[1] - d.go[0]) / w.takes;
-  else a.t += dt * a.rate * (a.hit.size && a.t > (d.wind === 'leap' ? waveOver : d.go[1]) ? 2.2 : 1);   /* one who got somebody is not left standing over his hammer */
+  else a.t += dt * a.rate * ((a.got || a.brisk) && a.t > (d.wind === 'leap' ? waveOver : d.go[1]) ? 2.2 : 1);   /* one who got somebody is not left standing over his hammer */
   const t = a.t, going = t > d.go[0] && t < (d.down || d.go[1]);
   if (t0 < d.go[0]) { f.vel.x = damp(f.vel.x, 0, 9, dt); f.vel.z = damp(f.vel.z, 0, 9, dt); if (tg && t < (d.fix > d.go[0] ? d.go[0] : d.fix)) f.yaw = dampAngle(f.yaw, f.yawTo(tg), f.turn * 1.6, dt); }
   if (d.wind === 'slip') {
@@ -162,19 +166,27 @@ function ride(f, a, dt, tg) {
     f.pos.x = _a.x; f.pos.z = _a.z; f.vel.set(0, 0, 0);
     if (f.aloft) { f.pos.y = _a.y; f.vel.y = 24 * dt; f.grounded = false; f.airT = 0; } else { f.pos.y = floorAt(f, _a.x, _a.z); f.grounded = true; f.airT = 0; }
   } else if (t0 >= d.go[0]) { f.vel.x = damp(f.vel.x, 0, 12, dt); f.vel.z = damp(f.vel.z, 0, 12, dt); }
-  if (a.t >= d.dur || (a.hit.size && d.rest && a.t >= d.rest)) done(f, a, tg);
+  if (a.t >= d.dur || ((a.got || a.brisk) && d.rest && a.t >= d.rest)) done(f, a, tg);
+}
+/* what is landed by hand as he draws in to slip lands on the haft held close across him: a quick blow is worth `shut` of itself, and a big one, which
+   stops him, all. Hung on him at his first gust in a fight and not before: the rule against trading blows (clearing.js) hangs itself only where nothing else does */
+function hang(f) {
+  if (f.wind.hung || !f.parked || !f.parked.P) return; f.wind.hung = true; wire(f);
+  const soft = f.soft; f.soft = (def) => soft(def) * (f.act && f.act.def.shut && f.act.t < f.act.def.go[0] && !def.big && !def.crit ? f.act.def.shut : 1);
 }
 /* what a move begins with, and how it is heard to */
 function begun(f, a) {
-  const W = f.wind, k = a.def.wind; W.floor = Zones[f.zone].groundAt(f.pos.x, f.pos.z, f.pos.y + 1); W.round = 0; say('ww_draw', f.pos, k === 'slip' ? 0.8 : 1);
-  if (k === 'slip') { W.slips++; W.slipT = G.t + a.def.go[1]; } else { W.slips = 0; if (k === 'cross') W.crossT = G.t; else W.leapT = G.t; }
+  const W = f.wind, k = a.def.wind; hang(f); W.floor = Zones[f.zone].groundAt(f.pos.x, f.pos.z, f.pos.y + 1); W.round = 0; say('ww_draw', f.pos, k === 'slip' ? 0.8 : 1);
+  if (k === 'slip') { W.slips++; W.after = true; W.slipT = G.t + a.def.go[1]; } else { W.slips = 0; if (k === 'cross') W.crossT = G.t; else W.leapT = G.t; }
   const z = Zones[f.zone], roof = z.roof ? z.roof(f.pos.x, f.pos.z, W.floor + 1) : 99;
   return { set: false, x: f.pos.x, z: f.pos.z, y: W.floor, takes: 0.4, high: Math.min(LEAP.high, (Number.isFinite(roof) ? roof : 99) - W.floor - f.height - 1) };
 }
 /* it got nobody: he is bent over his hammer and is worth what he is after a chain */
 function opens(f, a, tg) {
-  const p = f.parked, d = a.def; if (a.hit.size || a.spent || a.mild || (p && p.fed)) return;
-  a.spent = true; const till = G.t + (d.rest - a.t) / (a.rate || 1); if (tg && !shoots(tg)) { f.openT = till; f.riposted = false; } if (p) { p.openT = till; p.knocks = 0; }
+  const p = f.parked, d = a.def; if (a.got || a.spent || a.mild || (p && p.fed)) return;
+  /* one who shoots has his back for half a second and no more, and then he turns on them where they are: they had shot at him all the while he came */
+  if (tg && shoots(tg)) { a.brisk = true; f.wind.after = true; return; }
+  a.spent = true; const till = G.t + (d.rest - a.t) / (a.rate || 1); f.openT = till; f.riposted = false; if (p) { p.openT = till; p.knocks = 0; }
 }
 function done(f, a, tg) {
   if (f.act === a) f.act = null; f.release(); f.iframe = f.aloft = false; f.mode = 'move';
@@ -199,15 +211,16 @@ function show(f, dt) {
 export function wardenWind(f) {
   const W = f.wind = { slips: 0, slipT: -9, crossT: -99, leapT: -99, round: 0, asked: 0, floor: f.pos.y, air: null, show: null }; W.air = new Gust(f, placeAt, waveAt);
   if (S.w && S.w.flags && S.w.flags.warden_wind) W.show = { i: 0, t: 0 };
+  const held = () => {};   /* a view locked on him stays where it is while he is over it, and comes round when he is down */
   f.k = { ...f.k, think: (e, dt, tg, d) => {
     if (e !== f) return false;
-    const a = f.act;
-    if (a && a.def.wind) { wire(f); ride(f, a, dt, W.show ? W.show.mark : tg); return true; }
+    const a = f.act; f.eye = f.aloft && f.pos.y - W.floor > 4 ? held : null;
+    if (a && a.def.wind) { ride(f, a, dt, W.show ? W.show.mark : tg); return true; }
     if (f.iframe || f.aloft) { f.iframe = f.aloft = false; W.dropped = true; }   /* a move that was broken off: he comes down, and it does him no hurt */
     if (W.show && show(f, dt)) return true;
     if (a && !a.ww) { a.ww = true; W.slips = 0; }
     if (f.ai !== 'fight' || !tg) { W.an = undefined; W.round = 0; return false; }
-    if (slipDue(f, dt, tg, d) && f.token()) { f.begin(SLIP, tg, d); wire(f); ride(f, f.act, dt, tg); return true; }
+    if (slipDue(f, dt, tg, d) && f.token()) { f.begin(SLIP, tg, d); ride(f, f.act, dt, tg); return true; }
     return false;
   } };
   const bin = f.dispose.bind(f); f.dispose = () => { W.air.dispose(); bin(); };
