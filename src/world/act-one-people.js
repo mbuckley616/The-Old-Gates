@@ -107,7 +107,7 @@ POINTS.inn.lapsed = () => (ruined() ? { zone: 'vale', x: 15.6, get y() { return 
 
 let was = null;
 /* the two who are found in the ruin have been through it too (Session 3983; actors/figure-burnt.js): put on as they are set down there, and off again in a world where it stands */
-const FIRE = { edna: { n: 5.2, soot: 0.6, hem: 0.12, loose: true, bare: { L: 1.136 } }, oswin: { n: 8.1, soot: 0.75, hem: 0.2 } }, WORN = {};
+const FIRE = { edna: { n: 5.1, soot: 0.75, loose: true, bare: { L: 1.136 } }, oswin: { n: 8.1, soot: 0.85, hem: 0.16 } }, WORN = {};
 const through = (id, on) => { const f = named(id); if (f) redress(f.rig, on ? (WORN[id] = WORN[id] || { ...LOOKS[id], fire: FIRE[id] }) : LOOKS[id]); };
 function tick(dt) {
   /* Corwin took the children east in it */
