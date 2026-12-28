@@ -36,7 +36,7 @@ export const IB = {
   gap: [1.5, 2.3], gap2: [0.9, 1.5], gapOut: [0.7, 1.2], pace: 15, near: 9.6,
   soft: { arm: 0.3, head: 0.3, shot: 0 /* (an arrow or a dart goes in where a blade does not reach: measured, so that all of them win as often) */, moving: 0.68, skull: 0.62, great: 0.62, small: 0.62, back: 0.8 }, warn: 0.85, mend: 0.012, lost: 8, walk: 2.3, turn: 0.62, thin: 10.5, hump: 7.4,
 };
-export const ICEBOUND = { hp: IB.hp, power: 26, posture: 1e9, armor: 0.5, poise: 1, radius: 0.6, height: 2, mass: 90, walk: 1, run: 1, fight: 1, turn: 1, sight: 40, leash: 1e9, keep: 4, gap: [1, 1], moves: [], staggerDur: 2, idle: 'stand', voice: null, dies: 'ib_far', bloodless: true, metal: false, name: 'The Thing in the Ice', unique: true, loot: [['ember', 1, 5]], gold: [0, 0], think: mind };
+export const ICEBOUND = { hid: (f) => f.ai !== 'fight' /* not shown till then: game/ctx.js, `shown` */, hp: IB.hp, power: 26, posture: 1e9, armor: 0.5, poise: 1, radius: 0.6, height: 2, mass: 90, walk: 1, run: 1, fight: 1, turn: 1, sight: 40, leash: 1e9, keep: 4, gap: [1, 1], moves: [], staggerDur: 2, idle: 'stand', voice: null, dies: 'ib_far', bloodless: true, metal: false, name: 'The Thing in the Ice', unique: true, loot: [['ember', 1, 5]], gold: [0, 0], think: mind };
 /* where it stands on its links: the far wall, where it always was */
 export const iceboundRow = () => { const [x, z] = out(1, -36); return { id: 'icebound:0', kind: 'icebound', zone: 'sea', x, z, y: 3.4, yaw: 0, at_: S.w.flags.icebound }; };
 

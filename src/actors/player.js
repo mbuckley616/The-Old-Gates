@@ -1,7 +1,7 @@
 /* global THREE */
 // The player: movement relative to the camera, the acts of whatever is in the hand (game/moves.js, HANDS), the roll, the
 // guard; and the camera that follows.
-import { G, say } from '../game/ctx.js';
+import { G, say, shown } from '../game/ctx.js';
 import { Input } from '../core/input.js';
 import { Actor, yawTo, HEAD, LANDING } from './actor.js';
 import { buildHuman, heldItem } from './rig.js';
@@ -249,7 +249,7 @@ export class Player extends Actor {
   pickTarget() {
     const cy = G.cam.yaw, fx = -Math.sin(cy), fz = -Math.cos(cy), can = [];
     for (const o of G.foes) {
-      if (o.dead || o.zone !== this.zone) continue;
+      if (o.dead || o.zone !== this.zone || !shown(o)) continue;
       const dx = o.pos.x - this.pos.x, dz = o.pos.z - this.pos.z, d = Math.hypot(dx, dz); if (d > this.lockReach(o) || d < 0.01) continue;
       const dot = (dx * fx + dz * fz) / d; if (dot < 0.2) continue;
       can.push([d * (1.6 - dot), o]);
@@ -262,7 +262,7 @@ export class Player extends Actor {
   assist(yaw, reach = 3.4) {
     const can = [];
     for (const o of G.foes) {
-      if (o.dead || o.zone !== this.zone) continue;
+      if (o.dead || o.zone !== this.zone || !shown(o)) continue;
       const d = this.dist(o); if (d > reach + o.radius) continue;
       const da = Math.abs(angDelta(yaw, this.yawTo(o))); if (da > 1.05) continue;
       can.push([d + da * 2, o]);
@@ -357,7 +357,7 @@ export class Player extends Actor {
     const cy = G.cam.yaw, sn = Math.sin(cy), cs = Math.cos(cy);
     const wx = has ? -sn * mv[1] + cs * mv[0] : 0, wz = has ? -cs * mv[1] - sn * mv[0] : 0, wantYaw = has ? Math.atan2(-wx, -wz) : this.yaw;
     if (this.target && (this.target.dead || this.target.zone !== this.zone || this.dist(this.target) > (this.target.farLock || 34) /* (`farLock`: what goes off down a hall and comes back is not let go of; actors/leviathan.js) */)) { const o = this.target.dead ? (G.lock ? G.lock.after(this) /* whoever is in the fight and in sight (actors/lockon.js; Session 3857) */ : this.pickTarget()) : null; this.target = o; }
-    if (this.target && Hold.lost(this, dt)) this.target = null;   /* out of sight too long (Session 3896) */
+    if (this.target && (!shown(this.target) || Hold.lost(this, dt))) this.target = null;   /* out of sight too long (Session 3896) */
     const tgt = this.target;
     if (ctl && I.pressed('lock')) { this.target = tgt ? null : this.pickTarget(); if (this.target) { this.armed = true; this.combatT = G.t; say('ui_tick'); } }
     if (ctl && I.pressed('walk')) this.walk = !this.walk;
