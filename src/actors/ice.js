@@ -26,6 +26,7 @@
 import { G, say, groundMarks } from '../game/ctx.js';
 import { buildIce, IceAnim, iceMaterial, iceUniforms, shardGeo, COLD } from './ice-body.js';
 import './ice-sounds.js';
+import { comesApart } from '../fx/unmake.js';
 import { parking, clearingDue, cleared, pressed, answered, clearBlow } from './clearing.js';
 import { strike, targets } from '../game/combat.js';
 import { Shots } from '../game/shots.js';
@@ -391,7 +392,7 @@ export function attachIce(f, T) {
   /* down: it kneels, and then there is only ice on the floor, and in a little while not that */
   const die = f.onDie.bind(f); f.onDie = (from, kx, kz) => { const e = f.ic; e.spines.length = e.marks.length = e.lanes.length = e.comers.length = 0; for (const o of e.slid) o.slick = 0; e.slid.clear(); if (e.gathering) { e.gathering = false; e.heart = 0; f.anim.grow = 0; } die(from, kx, kz); f.vel.x *= 0.3; f.vel.z *= 0.3; };
   const upd = f.anim.update.bind(f.anim); f.anim.update = (dt, s) => {
-    if (s.mode === 'dead') { if (s.u < 1.05) upd(dt, { ...s, mode: 'stagger' }); f.rig.u.uWhite.value = smooth(0, 1, s.u); if (s.u >= 1.05 && f.anim.grow > 0) { f.anim.grow = 0; f.anim.show(f.anim.form); say('ic_shatter', f.pos, 1); const c = mid(f, new V3()); debris(f, c.x, f.pos.y + 1.2, c.z, 60, 5, 1.1); if (G.fx) G.fx.burst(c, COLD, 50, 6, 0.11); } tick(f, dt, true); return; }
+    if (s.mode === 'dead') { if (s.u < 1.05) upd(dt, { ...s, mode: 'stagger' }); f.rig.u.uWhite.value = smooth(0, 1, s.u); if (s.u >= 1.05 && f.ending.done && f.anim.grow > 0) { f.anim.grow = 0; f.anim.show(f.anim.form); say('ic_shatter', f.pos, 1); const c = mid(f, new V3()); debris(f, c.x, f.pos.y + 1.2, c.z, 60, 5, 1.1); if (G.fx) G.fx.burst(c, COLD, 50, 6, 0.11); } tick(f, dt, true); return; }
     f.rig.u.uWhite.value = 0; upd(dt, s);
   };
   /* what can be struck off it can be chosen while it is locked, and its body again (actors/lockon.js; Session 3857). Nothing chosen, it is marked as it always was: `aimAt` is there only for a piece */
@@ -401,6 +402,8 @@ export function attachIce(f, T) {
   f.within = (x, y, z, pad = 0) => (Math.hypot(f.pos.x - x, f.pos.z - z) <= f.radius + pad && y >= f.pos.y - 0.1 && y <= f.pos.y + f.height + 0.12) || f.also(x, y, z, pad);
   f.also = (x, y, z, pad = 0) => { const h = f.aimAt && G.lock && G.lock.chosen(f); if (!h) return false; for (let j = 0; j < 3; j++) { f.anim.probe(+h.id.slice(5), j, _c); if (Math.hypot(_c.x - x, _c.y - y, _c.z - z) < 0.3 + pad) return true; } return false; };
   const posed = f.anim.update; f.anim.update = (dt, s) => { posed(dt, s); if (!(G.lock && G.lock.chosen(f, at))) f.aimAt = null; else if (f.aimAt) f.aimAt.lerp(at, 1 - Math.exp(-14 * dt)); else f.aimAt = at.clone(); };
+  /* it goes white, and then to water from the head down, and the last of it bursts (fx/unmake.js; Session 3968) */
+  comesApart(f, { school: 'water', world: true, along: [0, -1, 0], wait: 1.05, secs: 1.75, stays: true });
   const reset = f.reset.bind(f); f.reset = () => { calm(f); f.aimAt = null; reset(); };
   const dispose = f.dispose.bind(f); f.dispose = () => { sweepUp(f); const F = f.ic.F; F.g.parent?.remove(F.g); F.shards.geometry.dispose(); F.lanes.geometry.dispose(); F.rings.geometry.dispose(); F.heart.geometry.dispose(); F.heart.material.dispose(); for (const I of [F.shards, F.flats, F.lanes, F.rings]) { I.material.dispose(); I.dispose(); } f.anim.dispose(); dispose(); if (G.boss === f) G.boss = null; dropArena(); };
 }
