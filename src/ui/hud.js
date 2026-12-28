@@ -17,7 +17,7 @@ import { watched } from '../actors/foes.js';
 
 /* the words over the play screen until the mouse is taken: the game's first to you. They name what was laid on you when
    you were made (state.js, LAID), whatever is in your hand since (his A of 11 Dec 2026; the sword's stays as it was) */
-const POOR = 0.5;   /* seconds a bar is grey after a blow that was mostly turned aside (game/combat.js; Session 3884) */
+const POOR = 0.5;   /* seconds a bar is grey after a blow that was mostly turned aside (game/combat.js; Session 3884), and gold after the right one (`keenT`; Session 3928) */
 const GRAB = { sword: 'Click to take up the sword', bow: 'Click to take up the bow', staff: 'Click to take up the staff', wand: 'Click to take up the wand' };
 
 const _v = new THREE.Vector3();
@@ -246,7 +246,7 @@ export const HUD = {
     const w = innerWidth, hgt = innerHeight; let n = 0;
     const boss = G.boss && !G.boss.dead ? G.boss : null;
     this.boss.classList.toggle('on', !!boss);
-    if (boss) { const f = clamp(boss.hp / boss.hpMax, 0, 1); this.bossG = f > this.bossG ? f : damp(this.bossG, f, 1.6, dt); txt(this.bossName, boss.name); this.boss.classList.toggle('poor', G.t - (boss.poorT ?? -9) < POOR); if (G.grades || this.bossMarks) { if (!this.bossMarks) this.bossMarks = el('div', 'grade', this.boss); if (G.grades) G.grades.draw(this.bossMarks, boss); else this.bossMarks.innerHTML = this.bossMarks._key = ''; } set(this.bossFill, 'width', (f * 100).toFixed(1) + '%'); set(this.bossGhost, 'width', (this.bossG * 100).toFixed(1) + '%'); }
+    if (boss) { const f = clamp(boss.hp / boss.hpMax, 0, 1); this.bossG = f > this.bossG ? f : damp(this.bossG, f, 1.6, dt); txt(this.bossName, boss.name); this.boss.classList.toggle('poor', G.t - (boss.poorT ?? -9) < POOR); this.boss.classList.toggle('keen', G.t - (boss.keenT ?? -9) < POOR); if (G.grades || this.bossMarks) { if (!this.bossMarks) this.bossMarks = el('div', 'grade', this.boss); if (G.grades) G.grades.draw(this.bossMarks, boss); else this.bossMarks.innerHTML = this.bossMarks._key = ''; } set(this.bossFill, 'width', (f * 100).toFixed(1) + '%'); set(this.bossGhost, 'width', (this.bossG * 100).toFixed(1) + '%'); }
     /* one who fights beside you has a bar as they do, in a colour of his own, while he is being hurt or mending */
     for (const o of G.crown && G.crown.length ? [...G.crown, ...(G.ally ? [G.ally] : []), ...G.foes] /* the Crown's soldiers afield (actors/crown.js) */ : G.ally ? [G.ally, ...G.foes] : G.foes) {
       if (n >= this.foeBars.length) break;
@@ -254,7 +254,7 @@ export const HUD = {
       if (o.dead || o.gone || (o.boss && !seen) || o.zone !== G.zone || (G.t - o.hpShown > 5 && p.target !== o && !seen)) continue;
       o.headPos(_v); _v.y += 0.38 * o.scale; _v.project(cam); if (_v.z > 1 || Math.abs(_v.x) > 1.1) continue;
       const fb = this.foeBars[n++]; set(fb.b, 'opacity', '1'); set(fb.b, 'transform', `translate(${((_v.x * 0.5 + 0.5) * w).toFixed(0)}px,${((-_v.y * 0.5 + 0.5) * hgt).toFixed(0)}px) translate(-50%,-50%)`);
-      set(fb.f, 'width', (clamp(o.hp / o.hpMax, 0, 1) * 100).toFixed(0) + '%'); set(fb.p, 'width', (clamp(o.post / o.postMax, 0, 1) * 100).toFixed(0) + '%'); fb.b.classList.toggle('open', o.mode === 'stagger'); fb.b.classList.toggle('poor', G.t - (o.poorT ?? -9) < POOR); fb.b.classList.toggle('ally', o.team === 'ally');
+      set(fb.f, 'width', (clamp(o.hp / o.hpMax, 0, 1) * 100).toFixed(0) + '%'); set(fb.p, 'width', (clamp(o.post / o.postMax, 0, 1) * 100).toFixed(0) + '%'); fb.b.classList.toggle('open', o.mode === 'stagger'); fb.b.classList.toggle('poor', G.t - (o.poorT ?? -9) < POOR); fb.b.classList.toggle('keen', G.t - (o.keenT ?? -9) < POOR); fb.b.classList.toggle('ally', o.team === 'ally');
       if (G.grades || fb.g) { if (!fb.g) fb.g = el('div', 'grade', fb.b); if (G.grades) G.grades.draw(fb.g, o); else fb.g.innerHTML = fb.g._key = ''; fb.b.classList.toggle('only', !!G.grades && (o.boss || (G.t - o.hpShown > 5 && p.target !== o))); }   /* how hard it is, before the fight (game/grades.js; its test links alone) */
       if (G.schools || fb.c) { const cold = G.schools && o.sch ? (o.sch.ice > G.t ? 1 : o.sch.chill || 0) : 0; if (!fb.c && cold) fb.c = el('s', '', fb.b); if (fb.c) { set(fb.c, 'width', (cold * 100).toFixed(0) + '%'); fb.b.classList.toggle('cold', cold > 0.01); fb.b.classList.toggle('ice', cold >= 1); } }   /* how near it is to frozen, over the bar (game/schools.js; its test links alone) */
     }
