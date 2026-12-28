@@ -1,0 +1,24 @@
+/* The map and its levels (src/ui/atlas.js; Session 3976). The sheet, the marks and the slips are ui/panels.css's */
+.at-map{cursor:grab;touch-action:none;user-select:none}
+.at-map.is-in{cursor:pointer}
+.at-map.is-drag{cursor:grabbing}
+.at-lays,.at-sheet,.at-names,.at-shapes{position:absolute;inset:0;pointer-events:none}
+.at-map .at-sheet canvas{inset:auto;left:0;top:0;transform-origin:0 0;opacity:0;transition:opacity .32s}
+.at-map .at-sheet canvas.is-in{opacity:1}
+.at-shapes{width:100%;height:100%;z-index:1;overflow:hidden}
+.at-shapes path{fill:transparent;stroke:transparent;stroke-width:1.2px;vector-effect:non-scaling-stroke;stroke-linejoin:round;transition:fill .16s,stroke .16s}
+.at-shapes .at-region.is-on{stroke:rgba(64,36,12,.5);stroke-dasharray:5 4}
+.at-shapes .at-region.is-on.is-far{fill:rgba(214,196,152,.5)}
+.at-shapes .at-town.is-on{stroke:rgba(122,31,16,.42)}
+.at-shapes path.is-lit{fill:rgba(255,236,170,.34);stroke:#7a1f10;stroke-width:2.2px;stroke-dasharray:none}
+.at-shapes .at-region.is-lit.is-far,.at-shapes .at-isle.is-lit:not(:first-child){fill:rgba(240,226,188,.4);stroke:rgba(64,36,12,.75)}
+.at-country{font:calc(var(--ms)*.033)/1 var(--display);letter-spacing:.08em;color:var(--rubric)}
+.at-country,.at-isle-name{animation:at-come .5s .25s both}
+.at-isle-name{font:calc(var(--ms)*.044)/1 var(--display);letter-spacing:.14em;animation:none}
+@keyframes at-come{from{opacity:0}}
+.at-map .pn-marks{z-index:2}
+.at-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2em .4em;margin-bottom:.9em}
+.at-line i{font-style:normal;color:var(--ink-small)}
+.at-how{margin:.7em 0 0}
+.pn-errand.is-door{cursor:pointer}
+.pn-errand.is-door:hover{background:rgba(120,80,30,.09)}

@@ -7,13 +7,10 @@ import { ATTRS, ORDER, gives, harmOf, attrK } from '../game/attrs.js';
 const HARM_OF = { might: 'swords, axes, maces', fin: 'bows, daggers', will: 'staff, wand' };
 import { isOpen } from '../game/loot.js';
 import { S, ITEMS, rarity, RARITY, CARVED, SKILLS, LAID, START, majorsFor, FIST, need, levelCost, levelDue, harmK, armourK, skill, count, give, take, earn, pay, equip, useItem, cannot, FLASK, MEND, price, flag, dateLine, gain, WORN, HEAVY, slotOf, dressed, dmgOf, blowsLeft, warmth, fedBy, setFoot } from '../game/state.js';
-import { QUESTS, stage, active, objective, SPELLS, SHOPS } from '../game/quests.js';
+import { stage, SPELLS, SHOPS } from '../game/quests.js';
 import { MOVES, handOf } from '../game/moves.js';
-import { SIZE, PLACES } from '../world/land.js';
-import { REGIONS, regionOf } from '../world/regions.js';
-import { mapOf, LETTERED } from '../world/mapmarks.js';
-import { inkOf } from './mapink.js';   /* a region's map, drawn from its definition (Session 3492) */
-import { HOUSES, SITES, FOLK, MARKS } from '../world/layout.js';
+import { REGIONS } from '../world/regions.js';
+import { FOLK } from '../world/layout.js';
 import { LATE } from '../game/late.js';
 import { Save } from '../game/save.js';
 import { makeFigure, makeThing, seenAs } from './figure.js';
@@ -33,7 +30,6 @@ import { held, chosen, nameOf, healK, BREWS } from '../game/brew.js';
 const TABS = ['inventory', 'character', 'journal', 'map'];
 const TAB = { inventory: ['Inventory', 'I', 'pack'], character: ['Character', 'K', 'person'], journal: ['Journal', 'J', 'quill'], map: ['Map', 'M', 'map'] };
 const LEAVES = ['shop', 'book', 'pause', 'settings', 'title', 'make', 'death', 'ending', 'horse', 'jumps', 'lock', 'potions', 'rent', 'store', 'register', 'challenge'];
-const HALF = SIZE / 2, GATE = PLACES.gate || { x: 60, z: -436 };
 const DEF = { quality: 1, sens: 1, master: 0.8, music: 0.6, sfx: 0.9, invertY: false, battle: 'new', marks: false, voices: true, plain: false /* a written thing in plain letters (ui/openbook.js; Session 3922) */ };
 const settings = { ...DEF };
 
@@ -57,14 +53,6 @@ const PAD_CONTROLS = [
   ['LB', 'guard; raise it just as a blow lands to turn it aside'], ['Press the right stick', 'lock on to an enemy'], ['Flick the right stick', 'locked on: go to the next one on that side'], ['Down on the cross', 'put your weapon away, or draw it'],
   ['X', 'speak, take, use'], ['Hold X', 'whistle for your horse, with nothing in reach'], ['Y', 'drink from the flask'], ['LT', 'cast your spell'], ['Left on the cross', 'the next spell'], ['Right on the cross', 'your powers and spells'], ['View', 'pack; left and right turn to the character, the journal and the map'], ['Menu', 'pause'],
 ];
-// name, x, z, how it sits by its point, and the turn of a name that follows a road or a river
-const LABELS = [
-  ['Ashenmoor', -40, 150, 'lb-town lb-nw'], ['The North Door', 60, -436, 'lb-n'], ['The Greywood', 240, -230, 'lb-wood'], ['The Old Watchtower', 540, -130, 'lb-s'],
-  ['Crypt of First Light', 4, 566, 'lb-s'], ['An Dearg', 40, -110, 'lb-water', 55], ['Tom’s Farm', 110, 250, 'lb-s lb-small'], ['An Bealach Mór', 130, -250, 'lb-road', 72],
-];
-const NEAR = [['in Ashenmoor', -40, 150, 125], ['before the North Door', 60, -420, 80], ['in the Greywood', 240, -230, 170], ['by the Old Watchtower', 540, -130, 75],
-  ['by the Crypt of First Light', 4, 560, 80], ['at Tom’s Farm', 110, 250, 70], ['on the bridge over An Dearg', 112, 30, 45]];
-const WINDS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
 
 // static drawings only: the torn edge of the paper, and a handful of ink icons
 const DEFS = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'
@@ -121,7 +109,6 @@ function folds(root) {
   for (const el of root.querySelectorAll('.pn-list')) { const h = el.clientHeight; if (!h) continue; const top = el.scrollTop; el.classList.toggle('is-below', el.scrollHeight - top - h > 3); el.classList.toggle('is-above', top > 3); }
 }
 const intoView = (box, id) => { const r = rowOf(box, id); if (r && r.scrollIntoView) r.scrollIntoView({ block: 'nearest' }); };
-const place = (el, x, z) => { el.style.left = ((x + HALF) / SIZE * 100).toFixed(2) + '%'; el.style.top = ((z + HALF) / SIZE * 100).toFixed(2) + '%'; el.classList.toggle('is-east', x > HALF * 0.35); /* a sign's name goes to its left there, or the sheet's edge cuts it */ };
 
 // a list of inked links with one of them lit: the mouse lights what it is over, the arrows move the light, Enter takes it
 const light = (items, b) => { for (const o of items) o.classList.toggle('is-on', o === b); };
@@ -394,184 +381,16 @@ function charSpread() {
 }
 
 // ---------------------------------------------------------------- the map
-/* The map is of the region you are in, drawn from that region's definition (ui/mapink.js; Session 3492), and the page
-   turns between the regions you have set foot in (`S.c.been`), the one you are in first. What only the vale's sheet
-   has is here: its houses and the signs of its sites, its names (`LABELS`), and how its page says where you stand.
-   Another region's names and signs are its builders' marks (world/mapmarks.js) */
-function valeInk(g, X, k) {
-  const INK = 'rgba(46,28,12,.9)', PAPER = 'rgba(232,214,170,.9)';
-  const site = (name, fn2) => { const p = SITES[name]; if (p) fn2(X(p.x), X(p.z)); };
-  for (const hs of HOUSES) {
-    const w = Math.max(2.6, hs.w / k), d = Math.max(2.2, hs.d / k);
-    g.save(); g.translate(X(hs.x), X(hs.z)); g.rotate(-(hs.yaw || 0)); g.fillRect(-w / 2, -d / 2, w, d); g.restore();
-  }
-  site('bridge', (x, y) => { g.save(); g.translate(x, y); g.rotate(-0.31); g.beginPath(); g.moveTo(-4.5, -2.2); g.lineTo(4.5, -2.2); g.moveTo(-4.5, 2.2); g.lineTo(4.5, 2.2); g.stroke(); g.restore(); });
-  site('oratory', (x, y) => { g.fillRect(x - 1.6, y - 1.8, 3.2, 3.8); g.beginPath(); g.moveTo(x, y - 6); g.lineTo(x, y - 1.8); g.moveTo(x - 1.6, y - 4.4); g.lineTo(x + 1.6, y - 4.4); g.stroke(); });
-  site('crypt', (x, y) => { g.fillRect(x - 2.8, y - 1.2, 5.6, 3.2); g.beginPath(); g.moveTo(x, y - 7.5); g.lineTo(x, y - 1.2); g.moveTo(x - 2.2, y - 5.3); g.lineTo(x + 2.2, y - 5.3); g.stroke(); });
-  site('ruin', (x, y) => { g.fillRect(x - 1.9, y - 5, 3.8, 7.4); g.fillRect(x - 3, y - 6.4, 6, 1.8); });
-  site('camp', (x, y) => { g.beginPath(); g.moveTo(x - 3.2, y + 2); g.lineTo(x, y - 2.8); g.lineTo(x + 3.2, y + 2); g.closePath(); g.fill(); });
-  site('gate', (x, y) => {
-    g.beginPath(); g.moveTo(x - 4, y + 2.4); g.lineTo(x - 4, y - 2); g.arc(x, y - 2, 4, Math.PI, 0); g.lineTo(x + 4, y + 2.4); g.closePath(); g.fill();
-    g.fillStyle = PAPER; g.beginPath(); g.moveTo(x - 1.7, y + 2.4); g.lineTo(x - 1.7, y - 1.6); g.arc(x, y - 1.6, 1.7, Math.PI, 0); g.lineTo(x + 1.7, y + 2.4); g.closePath(); g.fill(); g.fillStyle = INK;
-  });
-}
-function valeWhere(p) {
-  let best = null, bd = 1e9;
-  for (const [text, x, z, r] of NEAR) { const d = Math.hypot(p.pos.x - x, p.pos.z - z) / r; if (d < bd) { bd = d; best = text; } }
-  if (bd <= 1) return 'You stand ' + best + '.';
-  const a = Math.atan2(p.pos.z - 150, p.pos.x + 40);
-  return 'You are abroad in the vale, ' + WINDS[((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8] + ' of Ashenmoor.';
-}
-const EXTRA = { vale: { ink: valeInk, where: valeWhere, labels: LABELS } };
-Object.assign(mapOf('vale'), { title: 'The Vale', sub: 'Ashenmoor, the Greywood and the North Door', abroad: 'in the vale', rooms: { '*': [GATE.x, GATE.z, 'Within the North Door'] } });
-Object.assign(mapOf('sea'), { title: 'The Sea', sub: 'Three islands, and what has been found between them', abroad: 'at sea' });   /* its sheet is the chart (ui/seachart-ink.js; Session 3858) */
+/* The page is ui/atlas.js's (Session 3976), which comes with what any game needs and never in a start: here is its place in the book, and what the book asks of it */
 G.on('region', (id) => setFoot(id));
-/* a region's sheet is inked when it is first turned to, wherever you are by then (`inkOf`). It was inked as you left, while
-   its land was loaded, which cost each way out of a region a third of a second, map or no map (Session 3587) */
-const SIDE = { n: 'lb-n', s: 'lb-s', e: 'lb-e', w: 'lb-w', nw: 'lb-nw' };
-
-/* the signs of a found rest point, on the sheet and in its key: a standing stone with its light, and a bed (Session 3518) */
-const REST_SIGN = { ship: "<svg viewBox='-10 -11 20 20' aria-hidden='true'><path class='st' d='M-8.5 3H8.5Q7 7.5 3.8 7.5H-5Q-7.6 7.5-8.5 3Z'/><path class='fl' d='M-.6 1.6V-10H.6V1.6ZM1.4-8.6Q6.6-5.4 5.8.6H1.4ZM-1.4-7.6Q-6.2-4.6-5.6.6H-1.4Z'/></svg>", wind: "<svg viewBox='-12 -30 24 60' aria-hidden='true'><path d='M0-28 5-17 1.2-18.4V18L5 24V29L0 23.6-5 29V24L-1.2 18V-18.4L-5-17Z'/></svg>" /* the chart's (Session 3858) */, horse: "<svg viewBox='-8 -10 16 18' aria-hidden='true'><path class='st' d='M-4.6 7.4C-4.8 2.6-3.6-2.6.2-5.6L.6-8.6 2.2-6.4C4-5.4 5.4-2.6 6.4.4 6.6 1.6 5 2.6 3.8 1.8L1.4.6C1 2.8 3 4.6 3.2 7.4Z'/></svg>" /* your horse (Session 3578) */, shrine: "<svg viewBox='-8 -10 16 18' aria-hidden='true'><path class='st' d='M-3.2 7V-1.5Q-3.2-5 0-5Q3.2-5 3.2-1.5V7Z'/><path class='fl' d='M0-9.6Q2.6-6.6 1.4-4.4Q.9-3.2 0-3.2Q-.9-3.2-1.4-4.4Q-2.6-6.6 0-9.6Z'/></svg>", bed: "<svg viewBox='-9 -8 18 14' aria-hidden='true'><path class='st' d='M-7.5 4.5V-5.5H-6V-.5H6.5Q7.5-.5 7.5.5V4.5H6V2.6H-6V4.5Z'/><path class='fl' d='M-5.2-.9V-2.6Q-5.2-3.6-4.2-3.6H-2.2Q-1.2-3.6-1.2-2.6V-.9Z'/></svg>" };
 /* the map opened at one thing the journal points to: { x, z, zone, name } (Session 3594). It is pointed at until the map is left */
 let aim = null;
 function showOnMap(at) { aim = at; openPanel('map'); }
 function mapSpread() {
-  const el = h('section', 'pn-spread pn-mapsp'), map = h('div', 'pn-map'), marks = h('div', 'pn-marks');
-  const you = h('div', 'pn-you'), inside = h('span', 'pn-lab lb-s lb-inside'), wait = h('p', 'pn-wait', 'The ink is drying…');
-  const where = h('p', 'pn-where'), errands = h('div', 'pn-scroll pn-list pn-errands'), keyEl = h('div', 'pn-key'), title = h('div', 'pn-h'), sub = h('div', 'pn-meta'), turn = h('div', 'pn-regs');
-  const sheets = {};
-  const turnKey = h('span', 'pn-regkey');
-  /* what is written on this sheet that Enter, or A, points to one after another: an errand's row and its star, then each sign with its name. The mouse has only to point (Session 3779) */
-  let named = [], at = -1;
-  function pointTo(i) { if (named[at]) for (const e of named[at]) e.classList.remove('is-hot'); offSpot(); at = i; if (!named[at]) return; if (named[at].spot) bySpot(named[at].spot, named[at][0]); for (const e of named[at]) e.classList.add('is-hot'); const r = named[at][0]; if (r.parentNode === errands) r.scrollIntoView({ block: 'nearest' }); }
-  /* the slip beside a place (ui/mapslip.js, which comes with the files a game needs; Session 3907): `spot` is the id of the one it lies by */
-  let slip = null, spot = null, under = null;
-  const offSpot = () => { spot = under = null; if (slip) slip.hide(); };
-  function bySpot(q, e) { slip = slip || (G.mapSlip && G.mapSlip.make(el)); if (!slip) return; spot = q.id; slip.show(q.slip(), e.getBoundingClientRect(), map.getBoundingClientRect()); }
-  /* the place under the hand, whatever else is marked over it (an errand's star, your ship); a tap is a hand that comes and stays */
-  function overSpot(e, tap) { const s = e.type === 'pointerleave' ? null : document.elementsFromPoint(e.clientX, e.clientY).find((o) => o.classList.contains('pn-spot')) || null, id = s ? s.dataset.spot : null; if (id === under && !tap) return; const i = at; pointTo(id === null ? -1 : named.findIndex((r) => r.spot && r.spot.id === id)); if (id === null) at = i; under = id; /* (Enter goes on from there) */ }
-  /* after a finger's tap the browser still says where the mouse is, or that it has left: that is no hand, until the mouse itself has moved */
-  let finger = false, mx = null, my = null;
-  const mouse = (e) => { if (e.pointerType && e.pointerType !== 'mouse') return; const still = e.type === 'pointerleave' || (e.clientX === mx && e.clientY === my); if (e.type !== 'pointerleave') { mx = e.clientX; my = e.clientY; } if (finger && still) return; finger = false; overSpot(e); };
-  map.addEventListener('pointermove', mouse); map.addEventListener('pointerleave', mouse); map.addEventListener('click', (e) => { finger = e.pointerType === 'touch'; overSpot(e, true); });
-  let page = null, queued = false, lx = null, lz = null, lyaw = null, lroom = null;
-  you.innerHTML = '<svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0-8.5 6 6.5 0 3.2-6 6.5Z"/></svg>';
-  const arrow = you.firstChild;
-  inside.hidden = true; turn.hidden = true;
-  add(map, marks, inside, you, wait);
-  add(el, map, add(h('div', 'pn-legend'), title, sub, turn, rule(), where, h('div', 'pn-h2', 'Errands'), errands, keyEl));
-
-  const here = () => (REGIONS[G.region] ? G.region : 'vale');
-  const nameOfMap = (id) => mapOf(id).title || REGIONS[id].name;
-  /* a place on the sheet that shows: the chart of the sea has its own scale, and is asked in the world's numbers */
-  const put = (el, x, z) => { if (page !== 'sea') { place(el, x, z); return; } const [u, v] = G.seachart.at(x, z); el.style.left = (u * 100).toFixed(2) + '%'; el.style.top = (v * 100).toFixed(2) + '%'; el.classList.toggle('is-east', u > 0.67); };
-  /* the sheets you may turn to: the region you are in, then the others you have set foot in */
-  const pages = () => [here(), ...Object.keys(REGIONS).filter((id) => id !== here() && (id === 'sea' ? !!(G.seachart && G.seachart.on) : (S.c.been || []).includes(id)))];
-  const roomOf = (id, zone) => { const r = mapOf(id).rooms; return (r && (r[zone] || r['*'])) || null; };
-  /* a region's names, written over its sheet: the vale's own list, or its builders' marks */
-  function sheet(id) {
-    if (sheets[id]) return sheets[id];
-    const lay = h('div', 'pn-lay'), ex = EXTRA[id] || {};
-    for (const [text, x, z, cls, lean] of ex.labels || []) { const s = h('span', 'pn-lab ' + cls, text); place(s, x, z); if (lean) s.style.setProperty('--r', lean + 'deg'); add(lay, s); }
-    for (const m of mapOf(id).marks) {
-      if (!m.name) continue;
-      const let_ = LETTERED[m.kind], s = h('span', 'pn-lab ' + (let_ || ((m.kind === 'town' ? 'lb-town ' : '') + SIDE[m.side || 's'])) + (m.small ? ' lb-small' : ''), m.name);
-      const mid = m.kind === 'bridge' && m.to ? [(m.x + m.to[0]) / 2, (m.z + m.to[1]) / 2] : [m.x, m.z];
-      place(s, mid[0], mid[1]); if (m.turn) s.style.setProperty('--r', m.turn + 'deg'); add(lay, s);
-    }
-    map.insertBefore(lay, marks);
-    return (sheets[id] = { lay, cv: null, tried: false });
-  }
-  function show(id) {
-    offSpot(); page = id; const s = sheet(id), def = REGIONS[id], all = pages();
-    for (const k in sheets) { const on = k === id; sheets[k].lay.style.display = on ? '' : 'none'; if (sheets[k].cv) sheets[k].cv.style.display = on ? '' : 'none'; }
-    title.textContent = nameOfMap(id); sub.textContent = mapOf(id).sub || '';
-    map.classList.toggle('is-inked', s.tried); wait.hidden = s.tried;
-    clear(turn); turn.hidden = false;
-    if (all.length > 1) { for (const k of all) add(turn, btn('pn-reg' + (k === id ? ' is-on' : ''), nameOfMap(k), () => { if (k !== page) { say('ui_tick'); show(k); draw(); } })); }
-    add(turn, turnKey); words();
-    clear(keyEl);
-    for (const [c, text] of id === 'sea' ? [['you', 'You, and the way you head'], ['ship', (G.oneTag && G.oneTag.shipName() ? 'The ' + G.oneTag.shipName().replace(/^the /i, '') : 'Your ship') + ', where you left her'], ['wind', 'The way the wind blows'], ['road', 'A way under sail'], ['told', 'Somebody has spoken of something here'], ['done', 'Nothing left to do here']] : [['you', 'You'], ['mark', 'An errand'], ['road', 'A road'], ['wood', 'Woodland'], ['water', 'Water'], ...(def.fields && def.fields.length ? [['crop', 'Tilled ground']] : []), ...(def.close ? [['deep', 'Deep wood']] : []), ['shrine', 'A wayshrine you have lit'], ['bed', 'A bed you have slept in'], ...(S.c.horse ? [['horse', 'Your horse']] : [])]) { const i = h('i', 'pn-k-' + c, c === 'mark' ? '✦' : c === 'done' ? '✓' : ''); if (REST_SIGN[c]) i.innerHTML = REST_SIGN[c]; add(keyEl, i, h('span', null, text)); }
-    lx = lz = lyaw = lroom = null;
-  }
-  /* the chart is another sheet each time something has been found */
-  const chart = (s) => { const cv = G.seachart.sheet(); if (s.cv === cv) return; if (s.cv) s.cv.remove(); s.cv = cv; cv.style.display = ''; map.insertBefore(cv, map.firstChild); };
-  const paint = () => {
-    queued = false;
-    const id = page, s = sheets[id]; if (!s || s.tried) return;
-    s.tried = true;
-    try { if (id === 'sea') chart(s); else { s.cv = inkOf(id, EXTRA); map.insertBefore(s.cv, map.firstChild); } } catch (err) { console.warn('[panels] the map would not draw', err); }
-    if (page === id) { wait.hidden = true; map.classList.add('is-inked'); }
-  };
-  function whereabouts(p, room) {
-    const at = here(), m = mapOf(at); if (page === 'sea') return G.seachart.where() || 'You are ' + (m.abroad || 'in ' + nameOfMap(at)) + '.';
-    if (page !== at) return 'You are not on this sheet: you are ' + (m.abroad || 'in ' + nameOfMap(at)) + '.';
-    if (room) return 'You are ' + room[2][0].toLowerCase() + room[2].slice(1) + '.';
-    if (EXTRA[at] && EXTRA[at].where) return EXTRA[at].where(p);
-    let best = null, bd = 1e9;
-    for (const k of m.marks) { if (!k.at) continue; const d = Math.hypot(p.pos.x - k.x, p.pos.z - k.z) / (k.near || 60); if (d < bd) { bd = d; best = k.at; } }
-    return bd <= 1 ? 'You stand ' + best + '.' : 'You are abroad ' + (m.abroad || 'in ' + nameOfMap(at)) + '.';
-  }
-  const roomNow = () => (G.zone && G.zone !== here() ? roomOf(here(), G.zone) : null);
-  // the arrowhead follows the player; nothing is written to the page unless something has moved
-  function tick() {
-    const p = G.player, sea = page === 'sea', ok = !!(p && p.pos) && (sea || page === here());
-    if (you.hidden === ok) you.hidden = !ok;
-    if (!ok) { if (!inside.hidden) inside.hidden = true; lroom = null; return; }
-    const room = roomNow(), out = !room, org = sea ? REGIONS[here()].origin : [0, 0], x = out ? sea ? p.pos.x + org[0] : Math.max(-HALF, Math.min(HALF, p.pos.x)) : room[0] + org[0], z = out ? sea ? p.pos.z + org[1] : Math.max(-HALF, Math.min(HALF, p.pos.z)) : room[1] + org[1], yaw = p.yaw || 0;
-    if (x !== lx || z !== lz) { lx = x; lz = z; put(you, x, z); }
-    if (yaw !== lyaw) { lyaw = yaw; arrow.style.transform = 'rotate(' + (-yaw).toFixed(3) + 'rad)'; }
-    const rk = room ? room[2] : '';
-    if (rk !== lroom) { lroom = rk; inside.hidden = out || sea; if (room) { inside.textContent = room[2]; place(inside, room[0], room[1]); } }
-  }
-  function draw() {
-    if (!page || !pages().includes(page)) show(here());
-    if (!sheets[page].tried && !queued) { queued = true; setTimeout(paint, 40); }
-    const held = spot; offSpot(); clear(marks); clear(errands); named = []; at = -1; errands.scrollTop = 0;
-    const seen = {}, act = active().filter((q) => objective(q));
-    if (!act.length) add(errands, h('p', 'pn-none', 'No errand is marked.'));
-    for (const q of act) {
-      const st = QUESTS[q].stages[stage(q)], m = st && st.mark ? MARKS[st.mark] : null;
-      /* an errand's star is on the sheet of the region it lies in, at its place or at the door of the room it is in */
-      const mz = m ? m.zone || 'vale' : '', mr = m ? regionOf(mz) : '', room = m && mz !== mr ? roomOf(mr, mz) : null, on = !!m && mr === page && (mz === mr || !!room);
-      const row = add(h('div', 'pn-errand' + (on ? '' : ' is-far')), h('span', 'pn-star', on ? '✦' : '·'), add(h('div'), h('b', null, QUESTS[q].name), h('span', null, objective(q))));
-      add(errands, row);
-      const both = [row]; named.push(both);
-      if (!on) continue;
-      const x = room ? room[0] : m.x, z = room ? room[1] : m.z, key = Math.round(x / 8) + ',' + Math.round(z / 8);
-      let mk = seen[key];
-      if (!mk) { mk = seen[key] = add(h('div', 'pn-mark'), h('b', null, '✦'), h('span')); place(mk, x, z); add(marks, mk); }
-      both.push(mk); mk.lastChild.textContent += (mk.lastChild.textContent ? ' · ' : '') + QUESTS[q].name;
-      row.addEventListener('mouseenter', () => mk.classList.add('is-hot')); row.addEventListener('mouseleave', () => mk.classList.remove('is-hot'));
-    }
-    /* the wayshrines and the beds of this sheet that you have found, each with its own small sign and its name when pointed at; one not found is not drawn (Session 3518). Nothing is chosen from here: travel is at a rest */
-    if (page === 'sea') { if (sheets.sea.tried) chart(sheets.sea); const C = G.crossing, s = C.on ? C.sail : null, left = s ? G.player.deck === s.ship.deck ? null : C.at() : S.w.sea && S.w.sea.slice(2, 4); if (left) { const [X, Z] = left, mk = add(h('div', 'pn-mark pn-rest pn-rest-ship'), h('b'), h('span', null, (G.oneTag && G.oneTag.shipName()) || 'Your ship')); mk.firstChild.innerHTML = REST_SIGN.ship; put(mk, X, Z); add(marks, mk); named.push([mk]); }
-      if (s) { const [wx, wz] = s.wind(), mk = add(h('div', 'pn-wind'), h('b')), r = G.seachart.CHART.rose; mk.innerHTML = REST_SIGN.wind; mk.style.left = r[0] * 100 + '%'; mk.style.top = r[1] * 100 + '%'; mk.firstChild.style.transform = 'rotate(' + Math.atan2(wx, -wz).toFixed(3) + 'rad)'; add(marks, mk); } }
-    for (const r of G.rest && page !== 'sea' ? G.rest.marks(page) : []) { const mk = add(h('div', 'pn-mark pn-rest pn-rest-' + r.kind), h('b'), h('span', null, r.name)); mk.dataset.rest = r.id; mk.firstChild.innerHTML = REST_SIGN[r.kind] || ''; place(mk, r.x, r.z); add(marks, mk); named.push([mk]); }
-    { const o = G.ride && G.ride.onMap(page); if (o) { const mk = add(h('div', 'pn-mark pn-rest pn-rest-horse'), h('b'), h('span', null, o.name)); mk.firstChild.innerHTML = REST_SIGN.horse; place(mk, o.x, o.z); add(marks, mk); named.push([mk]); } }   /* where your horse stands (game/ride.js; Session 3578) */
-    { const o = G.askway && G.askway.asked(page); if (o) { const mk = add(h('div', 'pn-mark'), h('b', null, '✦'), h('span', null, o.name)); mk.dataset.asked = '1'; place(mk, o.x, o.z); add(marks, mk); named.push([mk]); } }   /* the place you asked the way to (game/askway.js; Session 3787) */
-    for (const o of G.sitters ? G.sitters.marks(page) : []) { const mk = add(h('div', 'pn-mark'), h('b', null, '✦'), h('span', null, o.name)); mk.dataset.told = '1'; place(mk, o.x, o.z); add(marks, mk); named.push([mk]); }   /* an old stone somebody has told you of (game/sitters.js; Session 3830) */
-    if (aim && regionOf(aim.zone) === page) { const rm = aim.zone === page ? null : roomOf(page, aim.zone), mk = add(h('div', 'pn-mark is-hot pn-jaim'), h('b', null, '✦'), h('span', null, aim.name)); place(mk, rm ? rm[0] : aim.x, rm ? rm[1] : aim.z); add(marks, mk); }
-    /* what each place on the sheet is: at sea first of all that is pointed at, on land last */
-    const spots = (G.mapSlip ? G.mapSlip.spots(page) : []).map((q) => { const e = h('div', 'pn-spot' + (q.small ? ' is-small' : '')), row = [e]; row.spot = q; e.dataset.spot = q.id; put(e, q.x, q.z); add(marks, e); return row; });
-    named = page === 'sea' ? [...spots, ...named] : [...named, ...spots];
-    if (held !== null) { const i = named.findIndex((r) => r.spot && r.spot.id === held); if (i >= 0) pointTo(i); }   /* (the page was drawn again under the hand) */
-    tick();
-    const p = G.player;
-    where.textContent = p && p.pos ? whereabouts(p, roomNow()) : '';
-  }
-  /* the book opened at the map: the region you are in comes first, whatever sheet was left showing */
-  function open() { offSpot(); setFoot(here()); show(aim ? regionOf(aim.zone) : G.chartAsked && G.seachart.on ? 'sea' : here()); G.chartAsked = false; }
-  /* up and down turn the sheet (the pad's cross and stick are the arrows, as on every leaf) */
-  function key(e) {
-    if (isEnter(e)) { if (!e.repeat && named.length) { say('ui_tick'); pointTo((at + 1) % named.length); } return true; }
-    if (e.code !== 'ArrowUp' && e.code !== 'ArrowDown') return false;
-    const all = pages(); if (all.length < 2) return false;
-    say('ui_tick'); show(all[(all.indexOf(page) + (e.code === 'ArrowDown' ? 1 : all.length - 1)) % all.length]); draw();
-    return true;
-  }
-  function words() { turnKey.textContent = (pages().length < 2 ? '' : Input.pad ? 'up and down turn the map · ' : '↑ ↓ turn the map · ') + (Input.pad ? 'A' : 'Enter') + ' points to each thing marked'; }
-  return { el, draw, tick, open, key, words, get page() { return page; } };
+  const el = h('section', 'pn-spread pn-mapsp'); let A = null, asked = false;
+  const have = () => { if (!A && G.atlas && G.mapSlip && G.seachart) { clear(el); A = G.atlas.make(el, { h, add, clear, btn, rule, isEnter }); if (asked) open(); } else if (!A && !el.firstChild) add(el, h('p', 'pn-wait', 'The ink is drying…')); return A; };
+  function open() { asked = !A; if (!have()) return; setFoot(REGIONS[G.region] ? G.region : 'vale'); A.open(aim, G.chartAsked); G.chartAsked = false; }
+  return { el, open, draw() { if (have()) A.draw(); }, tick(dt) { if (have()) A.tick(dt); }, key: (e) => !!A && A.key(e), words() { if (A) A.words(); }, get page() { return A ? A.page : null; }, get atlas() { return A; } };
 }
 
 // ---------------------------------------------------------------- the book that holds those four
@@ -594,7 +413,7 @@ BUILD.book = () => {
     tick(dt) { const s = spreads[cur]; if (s && s.tick) s.tick(dt); },
     /* the pack's figure, and letting its body go when the pack is not the open page */
     figure: spreads.inventory.figure, stand: spreads.inventory.stand,
-    get mapPage() { return spreads.map.page; },
+    get mapPage() { return spreads.map.page; }, get atlas() { return spreads.map.atlas; },
     get journal() { return spreads.journal; },
     key(e) {
       if (cur === 'journal' && spreads.journal.key(e)) return true;   /* its chapters are turned by the same two arrows, while the light is on them (ui/journal.js) */
@@ -1096,6 +915,7 @@ export const Panels = {
      says; a promise of whether it reached the page (ui/figure.js, picture; Session 3405) */
   picture(which) { const f = which === 'thing' ? V.shop && V.shop.thing : which === 'stored' ? V.store && V.store.thing : V.book && (which === 'stand' ? V.book.stand : V.book.figure); return f ? f.picture() : Promise.resolve(false); },
   get journal() { return V.book ? V.book.journal : null; },
+  get atlas() { return V.book ? V.book.atlas : null; },   /* the map's page (ui/atlas.js) */
   get lock() { return V.lock ? V.lock.state : null; },
   get register() { return V.register || null; },
   get written() { return V.written ? V.written.state : null; },
