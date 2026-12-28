@@ -2258,7 +2258,7 @@ try {
     out.held = G.chests.filter((c) => TREASURE[c.def.id] && !(c.def.treasure === TREASURE[c.def.id][0] && c.def.loot[0][0] === c.def.treasure)).map((c) => c.def.id).join();
     /* a save from before: the chest is open and its iron gone. It is shut again, and holds the treasure alone */
     const c = G.chests.find((q) => q.def.id === 'sea-perch'), T = G.S.w.taken, key = 'chest:sea-perch', lies = () => G.S.w.drops.map((d) => d.id).sort().join(); T[key] = 1; delete T[key + ':treasure']; (await import('/src/game/play.js')).showZone('sea'); G.run(20, dt);
-    G.tap('interact'); G.run(80, dt); out.old = lies() === 'captains_needle' && !!T[key + ':treasure'] && !treasureLeft(c.def, T); G.S.w.drops.length = 0; G.run(60, dt); G.player.pos.x += 0.01; G.run(30, dt); out.shut = !G.prompt || G.prompt.type !== 'chest';
+    G.tap('interact'); G.run(30, dt); out.old = lies() === 'captains_needle' && !!T[key + ':treasure'] && !treasureLeft(c.def, T); G.S.w.drops.length = 0; G.Drops.sync(); G.run(60, dt); G.player.pos.x += 0.01; G.run(30, dt); out.shut = !G.prompt || G.prompt.type !== 'chest';
     /* a new one gives the whole of it */
     delete T[key]; delete T[key + ':treasure']; G.jump('sea-perch-chest'); G.run(20, dt); G.tap('interact'); G.run(40, dt); out.fresh = G.S.w.drops.filter((d) => d.id === 'captains_needle').length + ',' + G.S.w.drops.filter((d) => d.id === 'ember').length;
     St.give('captains_needle', 1, true); St.equip('captains_needle'); G.run(330, dt); const b = G.treasures.bearing(G.player); out.needle = !!b && b.id !== 'perch' && St.blowsLeft('captains_needle') < 60;

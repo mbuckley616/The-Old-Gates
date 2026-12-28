@@ -262,7 +262,7 @@ export function wearing(M, s, Q, K, body) {
     M.grid(nu, 4, (i, j) => { const phi = (i / nu) * Math.PI * 2, p = at(phi, [-0.006, -0.005, 0.005, 0.006][j], [-0.004, 0.002, 0.002, -0.004][j]); return { p, c: mul(c, j === 2 ? 1.25 : j === 1 ? 0.9 : 0.6), w: H }; }, { wrap: true, inside: cen });
     if (!far) for (let q = -6; q <= 6; q++) {
       const phi = q * 0.27, k = 1 - 0.5 * Math.abs(q) / 6, h = 0.036 * k + 0.008, wide = 0.0098 * (0.6 + 0.4 * k), lean = q * 0.05;
-      for (const side of [1, -1]) M.grid(3, 5, (i, j) => { const v = j / 4, e = (i - 1) * side, ww = wide * Math.sin(Math.PI * Math.min(0.97, 0.12 + 0.86 * v)), a = phi + (e * ww + lean * h * v) / 0.1, p = at(phi, 0, 0.003 + 0.012 * Math.sin(v * 2.4) + (i === 1 ? 0.0025 : 0)), d = Math.hypot(p[0], p[2]); return { p: [Math.sin(a) * d * Math.sign(p[0] * Math.sin(phi) || 1) || p[0], p[1] + h * v, -Math.cos(a) * d + (p[2] + Math.cos(phi) * d)], c: mul(c, i === 1 ? 1.35 : 0.85 + 0.3 * v), w: H }; }, {});
+      for (const side of [1, -1]) M.grid(3, 5, (i, j) => { const v = j / 4, e = (i - 1) * side, ww = wide * Math.sin(Math.PI * Math.min(0.97, 0.12 + 0.86 * v)), a = phi + (e * ww + lean * h * v) / 0.1, p = at(phi, 0, 0.003 + 0.012 * Math.sin(v * 2.4) + (i === 1 ? 0.0025 : 0)), d = Math.hypot(p[0], p[2]); return { p: [Math.sin(a) * d, p[1] + h * v, -Math.cos(a) * d + (p[2] + Math.cos(phi) * d)], c: mul(c, i === 1 ? 1.35 : 0.85 + 0.3 * v), w: H }; }, {});
     }
     M.tag = was;
   }
