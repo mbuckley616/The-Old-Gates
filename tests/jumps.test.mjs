@@ -176,6 +176,21 @@ try {
   });
   { const a = isle.swift, b = isle.foot; t.check('the island that breathes: what is gathered on it is kept by the magic sprint and lost, alone and without hurt, by one who runs at the first sign; it is gone for the day and lies half a mile off tomorrow', [a, b].every((r) => r.ask === 'Gather the ebb-rose' && r.hand === 1 && r.not && r.hurt <= 0 && r.turned < 1e-6 && r.gone) && a.has !== a.had && b.has === b.had && isle.near >= 900, JSON.stringify(isle)); }
 
+  /* the other ships at sea (Session 3862), steered by their own numbers and drawn nowhere: one who holds on before the wind is caught by the raider and held a while, one who turns across it
+     is given up; and through a day of the sea, with a ship that makes for whoever is nearest, no hull goes through another and none runs onto the land */
+  const ships = await page.evaluate(async () => {
+    const H = await import('/src/world/seaships-helm.js'), C = await import('/src/world/seaships-course.js'), W = C.WIND, down = Math.atan2(-W[0], -W[1]), dt = 0.1, o = { least: 1e9, ground: -1e9 };
+    const sail = (y, want, dt, lee) => { const d = Math.atan2(Math.sin(want - y.yaw), Math.cos(want - y.yaw)), c = -Math.sin(y.yaw) * W[0] - Math.cos(y.yaw) * W[1], top = (c > 0 ? 14 + 2 * c : 14 + 4 * c) * lee; y.spin += (Math.max(-0.155, Math.min(0.155, d * 2)) - y.spin) * dt; y.v += (top - y.v) * 0.3 * dt; const n = { ...y, x: y.x - Math.sin(y.yaw) * y.v * dt, z: y.z - Math.cos(y.yaw) * y.v * dt, yaw: y.yaw + y.spin * dt }; return n; };
+    const ship = (r, s) => { const q = { id: r.id, kind: r.kind, W: C.way(r.way), state: 'way', since: 0, v: 5, spin: 0, s }; q.W.at(s, q); q.want = q.head = q.yaw; return q; }, set = (y, n) => Object.assign(y, n);
+    const chase = (turn) => { const you = { x: 6000, z: 500, yaw: down, v: 14, spin: 0, aboard: true }, q = ship({ id: 'r', kind: 'raider', way: 'prowl0' }, 0), said = []; q.x = 6000 + Math.sin(down) * 330; q.z = 500 + Math.cos(down) * 330; q.yaw = q.head = down; const w = { now: 0, you, ships: [q], wind: W, rough: 0, ground: () => -24, lee: 1 }; for (; w.now < 260; w.now += dt) { w.lee = 1; H.minds(q, dt, w, (e) => said.push(e)); H.steer(q, dt, w); set(you, sail(you, down + (turn && w.now > 20 ? 1.57 : 0), dt, w.lee)); } return said.join(); };
+    o.straight = chase(false); o.across = chase(true);
+    const runs = C.outAt(3, 9, 0, 2400).map((r) => ship(r, r.s)), you = { x: 2360, z: -3900, yaw: 0, v: 10, spin: 0, aboard: true }, w = { now: 0, you, ships: runs, wind: W, rough: 0.3, ground: (x, z) => G.Seas.rough(x, z), lee: 1 }; o.out = runs.length;
+    for (let i = 0; i < 9000; i++, w.now += dt) { w.lee = 1; for (const q of runs) { H.minds(q, dt, w, () => {}); H.steer(q, dt, w); } const t = runs.slice().sort((a, b) => Math.hypot(a.x - you.x, a.z - you.z) - Math.hypot(b.x - you.x, b.z - you.z))[0], n = sail(you, Math.atan2(-(t.x - you.x), -(t.z - you.z)), dt, w.lee); if (H.gap(n, H.YOU, t, C.PACES[t.kind]) > 0.35 || H.gap(n, H.YOU, t, C.PACES[t.kind]) > H.gap(you, H.YOU, t, C.PACES[t.kind])) set(you, n); else you.v *= 0.5;
+      for (const q of runs) { o.least = Math.min(o.least, H.gap(q, C.PACES[q.kind], you, H.YOU), ...runs.filter((e) => e !== q).map((e) => H.gap(q, C.PACES[q.kind], e, C.PACES[e.kind]))); if (i % 20 === 0) o.ground = Math.max(o.ground, w.ground(q.x, q.z)); } }
+    return o;
+  });
+  t.check('the other ships at sea: the raider catches one who runs before the wind and is lost by one who turns across it; and in nine hours with a ship that makes for them all, no hull goes through another and none runs onto the land', ships.straight === 'hunts,caught,taken' && ships.across === 'hunts,outrun' && ships.out > 1 && ships.least > 0 && ships.ground < -4, JSON.stringify(ships));
+
   /* the Coast, built above: three rules of his walk through it (27 Dec 2026; Session 3795). No tree a piece has planted stands on a road's paving or its bare
      earth; paving overhead is a ceiling only where it is laid (it stopped every great jump from a quay); and birds that sit go up from whoever comes, cry, and
      are back on their perches after a while (render/perched.js) */

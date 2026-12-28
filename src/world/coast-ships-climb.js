@@ -1,6 +1,6 @@
 /* global THREE */
 /* The Gilded Coast, piece 10: a way up a ship: her rungs out of the water, her anchor's chain, her rigging (Session 3726).
-   A way is a line in the ship's own space (`rungs`, `chain`, `shrouds` in coast-ships-hull.js):
+   A way is a line in the ship's own space (`rungs`, `chain`, `shrouds` in shiphull.js):
      a, b      its foot and its head        face   which way one on it looks       off   how far out from it the body hangs
      to        where one is set down at its head        from   'water' or 'deck': where its foot is        step   between two holds
    One takes hold with the use key, or only by pushing toward it (swimming at the rungs for a third of a second, or coming to it
