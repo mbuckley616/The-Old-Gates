@@ -2,7 +2,7 @@
 // The body of the thing in the ice (Session 3840; actors/icebound.js is its mind). It is built once, and most of it is not seen until the end.
 //   What one fights through the walls is two arms: each as long as a boat, jointed once, with a hand of four fingers that stand on their tips. What
 // comes out behind them is what they belong to. Those two are its small ones, folded at its throat. It goes on two others, twice as long, that stand up over its back at
-// the elbow; its back is a ridge of old ice, tall as trees; its head is long, low and blind, opens along the whole of its length, and has three feelers under it
+// the elbow; its back is a ridge of old ice, tall as trees; its head is long, low and blind, opens along the whole of its length on a throat and a tongue, and has three feelers under it
 // with which it finds what it cannot see. The rest of it drags.
 //   It is one mesh on some hundred and thirty bones. Everything long in it is a `chain`: rings of skin about a line, each corner held by the two bones it lies between, laid out
 // straight as it is built and put along any line at all after (`run`). All of it is in the ice's own numbers.
@@ -10,11 +10,11 @@ import { RIM, lambert } from '../render/shared.js';
 import { ICE_U } from '../render/icewall.js';
 import { fbm, lerp, rng, sat, smooth } from '../core/util.js';
 
-const V3 = THREE.Vector3, UP = new V3(0, 1, 0), _x = new V3(), _y = new V3(), _z = new V3(), _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3(), _m = new THREE.Matrix4();
+const V3 = THREE.Vector3, UP = new V3(0, 1, 0), _x = new V3(), _y = new V3(), _z = new V3(), _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3(), _m = new THREE.Matrix4(), _x2 = new V3();
 /* the arms: shoulder to elbow, elbow to wrist, how thick at the shoulder, the wrist; a finger's length */
 export const ARM = { a: 5.4, b: 5.9, r0: 0.78, r1: 0.4, f: 1.65 }, GREAT = { a: 8.6, b: 10.4, r0: 1.35, r1: 0.72, f: 3.1 };
-const AB = 9, FB = 3, SP = 15, FE = 6;   /* bones: along an arm, in a finger, down the back, in a feeler */
-export const B = { arm: (i) => i * (AB + 4 * FB), fin: (i, k) => i * (AB + 4 * FB) + AB + k * FB, spine: 4 * (AB + 4 * FB) }; B.skull = B.spine + SP; B.jaw = B.skull + 1; B.feel = (i) => B.jaw + 1 + i * FE; export const BONES = B.feel(3);
+const AB = 9, FB = 3, SP = 15, FE = 6, TB = 6;   /* bones: along an arm, in a finger, down the back, in a feeler, in the tongue */
+export const B = { arm: (i) => i * (AB + 4 * FB), fin: (i, k) => i * (AB + 4 * FB) + AB + k * FB, spine: 4 * (AB + 4 * FB) }; B.skull = B.spine + SP; B.jaw = B.skull + 1; B.feel = (i) => B.jaw + 1 + i * FE; B.tongue = B.feel(3); B.web = B.tongue + TB; export const BONES = B.web + 3;
 
 class Skin {
   constructor() { this.P = []; this.C = []; this.I = []; this.W = []; this.S = []; this.G = []; this.rest = []; }
@@ -62,6 +62,12 @@ function shape() {
     /* its teeth: long ice, every way, and none in a row */ for (let k = 0; k < 15; k++) { const u = (k + R() * 0.7) / 15, z = lerp(6.9, 0.6, u), w = lerp(0.42, 1.5, u ** 0.8) * 0.82, l = 0.35 + 0.75 * R() * (1 - 0.4 * u); S.spike(B.skull, H[0] + s * w, -0.24 - 0.12 * u, z, s * 0.1 * (R() - 0.2), -l, 0.2 * (R() - 0.3), 0.07 + 0.05 * R(), GLASS, TIP, R, 5, 0.8); S.spike(B.jaw, H[0] + 20 + s * w * 0.92, 0.1, z - 0.25, s * 0.12 * (R() - 0.2), l * 0.95, 0.25 * (R() - 0.2), 0.07 + 0.05 * R(), GLASS, TIP, R, 5, 0.8); } }
   const J = [H[0] + 20, 0, 0]; void jw; S.shell(B.jaw, J, [[-0.6, 1.3, 0.3, 0.7], [0.4, 1.6, 0.2, 0.75], [1.6, 1.25, 0.16, 0.62], [3.0, 1.0, 0.14, 0.5], [4.6, 0.85, 0.14, 0.42], [6.0, 0.66, 0.12, 0.32], [6.8, 0.3, 0.08, 0.16]], (u, a, o) => { if (Math.cos(a) > 0.1) mixC(o, GUM, HIDE, 0.4); else bone(u, a, o); }, 16, 0.85);
   for (let i = 0; i < 3; i++) S.chain(B.feel(i), FE, [6.2, 7.4, 5.6][i], [250 + i * 3, 0, 0], (u, a) => [0.17 * (1 - 0.78 * u) * (1 + 0.16 * Math.sin(u * 60)) + 0.12 * Math.exp(-(((u - 0.97) / 0.03) ** 2)), 1], (u, a, o) => { mixC(o, HIDE, PALE, 0.3 + 0.7 * u); }, 7, 5);
+  /* the inside of its mouth (Session 3963): a bag of wet skin from one jaw to the other, its upper half held by the skull, its under half by the jaw, and its cheeks by a bone that goes half as far as the jaw does. Shut it is flat; open it is a throat */
+  const W = [320, 0, 0], RAW = [0.13, 0.022, 0.03], DEEP = [0.004, 0.002, 0.003], rows = [], cb = [0, 0, 0]; for (let i = 0; i < 3; i++) S.rest[B.web + i] = new V3(...W);
+  [[2.7, 1.13, 0], [2.0, 1.3, 0.05], [1.2, 1.4, 0.2], [0.4, 1.36, 0.42], [-0.4, 1.12, 0.7], [-1.1, 0.72, 0.9], [-1.7, 0.3, 1]].forEach(([z, w, k], n) => { const row = []; for (let j = 0; j < 20; j++) { const a = j / 20 * 6.2832, c = Math.cos(a), x = Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.7 * w, up = Math.abs(c) ** 0.6, f = fbm(z * 2.2 + 5, a * 1.4, 2, 77); mixC(cb, RAW, GUM, sat(f * 1.2)); mixC(cb, cb, DEEP, sat(k * 1.05 + (n % 2 ? 0.12 : 0))); row.push(S.put(W[0] + x * (n % 2 ? 0.93 : 1), (c > 0 ? 0.03 : 0.06) + 0.14 * k * c, z, cb, B.web + 1, c > 0 ? B.web : B.web + 2, up)); } rows.push(row); });
+  for (let k = 0; k < rows.length - 1; k++) for (let j = 0; j < 20; j++) { const a = rows[k][j], b = rows[k][(j + 1) % 20], c = rows[k + 1][j], d = rows[k + 1][(j + 1) % 20]; S.I.push(a, b, c, b, d, c); } { const m = S.put(W[0], 0.05, -1.75, DEEP, B.web + 1, B.web + 1, 0), q = rows[rows.length - 1]; for (let j = 0; j < 20; j++) S.I.push(q[j], q[(j + 1) % 20], m); }
+  /* and the tongue: long, thick at its root, and ridged */
+  S.chain(B.tongue, TB, 5.4, [300, 0, 0], (u, a) => [(0.62 - 0.44 * u ** 1.6) * (1 + 0.06 * Math.sin(u * 44) - 0.16 * Math.exp(-((Math.sin(a) / 0.22) ** 2)) * (Math.cos(a) > 0 ? 1 : 0)), 0.42], (u, a, o) => { mixC(o, [0.17, 0.035, 0.045], [0.10, 0.05, 0.075], sat(fbm(u * 12, a * 1.5, 2, 13) + 0.2 * Math.cos(a))); }, 12, 4);
   return S;
 }
 let made = null;
@@ -91,21 +97,23 @@ export class Body {
   /* bones laid along a line of n + 1 points */
   run(b0, n, pts, up, s = 1, len = 0) { for (let k = 0; k < n; k++) { _a.subVectors(pts[k + 1], pts[k]); const l = _a.length() || 1e-3; this.set(b0 + k, pts[k], _a, up, s); if (len) { const st = l / (len / n); const e = this.bones[b0 + k].matrix.elements; e[8] *= st / s; e[9] *= st / s; e[10] *= st / s; } } }
   /* an arm from the shoulder S to the hand H, its elbow toward `pole`; `flat` 0 a fist drawn in, 1 a hand set down with its fingers wide; `face`: the way the hand points along the floor */
-  arm(i, S, H, pole, flat, face, s = 1) {
+  arm(i, S, H, pole, flat, face, s = 1, bow = null) {
     if (s < 0.02) { this.off(B.arm(i), AB + 4 * FB); this.line[i].forEach((p) => p.set(0, -60, 0)); this.hand[i].set(0, -60, 0); return; }
     const G = i < 2 ? ARM : GREAT, L = this.line[i], la = G.a * s, lb = G.b * s; _a.subVectors(H, S); let d = _a.length() || 1e-3; const far = d > (la + lb) * 0.995 ? d / ((la + lb) * 0.995) : 1, A = la * far, C = lb * far; _a.multiplyScalar(1 / d); const x = Math.min(A, Math.max(-A, (d * d + A * A - C * C) / (2 * d))), h = Math.sqrt(Math.max(0, A * A - x * x)); _b.copy(pole).addScaledVector(_a, -pole.dot(_a)); if (_b.lengthSq() < 1e-6) _b.set(0, 1, 0); _b.normalize(); const E = _c.copy(S).addScaledVector(_a, x).addScaledVector(_b, h), ue = A / (A + C);
     const at = (u, o) => (u < ue ? o.lerpVectors(S, E, u / ue) : o.lerpVectors(E, H, (u - ue) / (1 - ue))), P = new V3(), Q = new V3(); for (let k = 0; k <= AB; k++) { const u = k / AB, w = Math.min(0.07, u, 1 - u); at(u, P); at(u - w, Q); L[k].copy(P).add(Q); at(u + w, Q); L[k].add(Q).multiplyScalar(1 / 3); }
-    const up = new V3().copy(_b); this.run(B.arm(i), AB, L, up, s, G.a + G.b); this.hand[i].copy(H);
+    if (bow) bow(L); const up = new V3().copy(_b); this.run(B.arm(i), AB, L, up, s, G.a + G.b); this.hand[i].copy(H);
     /* four fingers about the way the hand points: up over the knuckle, and down onto their tips */
     const f = new V3().copy(face), n = new V3(), e = new V3().subVectors(L[AB], L[AB - 1]).normalize(), pts = [new V3(), new V3(), new V3(), new V3()]; for (let k = 0; k < 4; k++) { const a = [-0.95, -0.32, 0.32, 0.95][k] * lerp(0.35, 1, flat), l = G.f * s * [0.92, 1.12, 1.06, 0.84][k]; n.copy(f).applyAxisAngle(UP, a); n.lerp(e, 1 - flat).normalize(); const u = lerp(-0.12, 0.42, flat), dn = lerp(-0.55, -0.42, flat); pts[0].copy(H).addScaledVector(n, G.r1 * s * 0.3); pts[1].copy(pts[0]).addScaledVector(n, l * lerp(0.26, 0.34, flat)); pts[1].y += l * u * 0.7; pts[2].copy(pts[1]).addScaledVector(n, l * lerp(0.1, 0.32, flat)); pts[2].y += l * lerp(-0.3, 0.02, flat); pts[3].copy(pts[2]).addScaledVector(n, l * lerp(-0.12, 0.26, flat)); pts[3].y += l * dn * 0.75; this.run(B.fin(i, k), FB, pts, UP, s); }
   }
   /* the back along a line of SP + 1 points, the last the neck's end */
   spine(pts, s = 1) { for (let k = 0; k <= SP; k++) this.back[k].copy(pts[k]); this.run(B.spine, SP, pts, UP, s, 27); }
   /* the head: where its bone is, the way it points, its top, and how wide it is open (radians) */
-  head(p, d, up, gape, s = 1) { this.set(B.skull, p, d, up, s); this.skull.copy(p); this.snout.copy(p).addScaledVector(_z, 7.2 * s); const M = this.bones[B.skull].matrix; _m.makeRotationX(gape).setPosition(0, -0.55, 0.1); this.bones[B.jaw].matrix.copy(M).multiply(_m); this.mouth.set(0, -0.6, 3.4).applyMatrix4(M); }
+  head(p, d, up, gape, s = 1) { this.set(B.skull, p, d, up, s); this.skull.copy(p); this.snout.copy(p).addScaledVector(_z, 7.2 * s); const M = this.bones[B.skull].matrix; _m.makeRotationX(gape).setPosition(0, -0.55, 0.1); this.bones[B.jaw].matrix.copy(M).multiply(_m); this.mouth.set(0, -0.6, 3.4).applyMatrix4(M); for (let i = 0; i < 3; i++) { _m.makeRotationX(gape * i / 2).setPosition(0, -0.55, 0.1); this.bones[B.web + i].matrix.copy(M).multiply(_m); } }
+  /* the tongue, in the jaw it lies in: `out` how far it is put out (1 to the teeth), `lift` how high its end stands, `aside` which way, `wild` how much it shakes */
+  tongue(t, out_, lift, aside, wild, s = 1) { const M = this.bones[B.jaw].matrix; this.tg = this.tg || Array.from({ length: TB + 1 }, () => new V3()); for (let k = 0; k <= TB; k++) { const u = k / TB, w = wild * u * u; this.tg[k].set(aside * 1.1 * u ** 1.7 + w * (0.55 * Math.sin(t * 31 - u * 5) + 0.3 * Math.sin(t * 47 + u * 3)), 0.34 + 0.34 * Math.sin(u * 2.7) + lift * u ** 1.6 + w * 0.45 * Math.sin(t * 38 - u * 6) + 0.05 * Math.sin(t * 1.9 - u * 4), -0.2 + 5.2 * out_ * u * (1 - 0.12 * Math.abs(lift) * u)).applyMatrix4(M); } _a.set(0, 1, 0).transformDirection(M); this.run(B.tongue, TB, this.tg, _x2.copy(_a), s, 5.4); }
   /* the feelers under it: from the jaw to three places they grope for */
-  feelers(to, t, s = 1) { const M = this.bones[B.jaw].matrix, pts = Array.from({ length: FE + 1 }, () => new V3()), q = new V3(); for (let i = 0; i < 3; i++) { _a.set([-0.45, 0.05, 0.5][i], -0.5, [4.6, 5.6, 3.8][i]).applyMatrix4(M); q.copy(this.tips[i]); for (let k = 0; k <= FE; k++) { const u = k / FE; pts[k].lerpVectors(_a, to[i], u); pts[k].y -= Math.sin(u * Math.PI) * 0.7 - 0.12 * Math.sin(t * 2.3 + u * 7 + i * 2) * u; pts[k].x += 0.22 * Math.sin(t * 1.7 + u * 6 + i) * u; } this.tips[i].copy(to[i]); this.run(B.feel(i), FE, pts, UP, s, [6.2, 7.4, 5.6][i]); } }
-  noTrunk() { this.off(B.spine, SP + 2 + 3 * FE); this.skull.set(0, -60, 0); }
+  feelers(to, t, s = 1) { const M = this.bones[B.jaw].matrix, pts = Array.from({ length: FE + 1 }, () => new V3()), q = new V3(); for (let i = 0; i < 3; i++) { _a.set([-0.3, 0.02, 0.32][i], -0.08, [4.6, 5.6, 3.8][i]).applyMatrix4(M); q.copy(this.tips[i]); for (let k = 0; k <= FE; k++) { const u = k / FE; pts[k].lerpVectors(_a, to[i], u); pts[k].y -= Math.sin(u * Math.PI) * 0.7 - 0.12 * Math.sin(t * 2.3 + u * 7 + i * 2) * u; pts[k].x += 0.22 * Math.sin(t * 1.7 + u * 6 + i) * u; } this.tips[i].copy(to[i]); this.run(B.feel(i), FE, pts, UP, s, [6.2, 7.4, 5.6][i]); } }
+  noTrunk() { this.off(B.spine, SP + 2 + 3 * FE + TB + 3); this.skull.set(0, -60, 0); }
   dispose() { this.mesh.geometry.dispose(); this.mat.dispose(); this.mesh.skeleton.dispose(); }
 }
 export const SPN = SP, ARMN = AB;

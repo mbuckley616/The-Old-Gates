@@ -2,7 +2,7 @@
 // What sits over the world while you play: the three bars, the compass, the small map, what is asked of you,
 // what you just gained, who you are talking to, and how hurt the thing in front of you is.
 import { COMING } from '../core/idle.js';
-import { G, say } from '../game/ctx.js';
+import { G, say, shown } from '../game/ctx.js';
 import * as Land from '../world/land.js';
 import { S, ITEMS, SKILLS, RARITY, levelDue, count } from '../game/state.js';
 /* the ladder of rarity's inks, handed to the pages' styles from the one table (Session 3909) */
@@ -247,14 +247,14 @@ export const HUD = {
     else if (Talk.id && !held && !this.full.length) this.tOpts.classList.add('show');
     // ---- foes
     const w = innerWidth, hgt = innerHeight; let n = 0;
-    const boss = G.boss && !G.boss.dead ? G.boss : null;
+    const boss = G.boss && !G.boss.dead && shown(G.boss) ? G.boss : null;
     this.boss.classList.toggle('on', !!boss);
     if (boss) { const f = clamp(boss.hp / boss.hpMax, 0, 1); this.bossG = f > this.bossG ? f : damp(this.bossG, f, 1.6, dt); txt(this.bossName, boss.name); this.boss.classList.toggle('poor', G.t - (boss.poorT ?? -9) < POOR); this.boss.classList.toggle('keen', G.t - (boss.keenT ?? -9) < POOR); if (G.grades || this.bossMarks) { if (!this.bossMarks) this.bossMarks = el('div', 'grade', this.boss); if (G.grades) G.grades.draw(this.bossMarks, boss); else this.bossMarks.innerHTML = this.bossMarks._key = ''; } set(this.bossFill, 'width', (f * 100).toFixed(1) + '%'); set(this.bossGhost, 'width', (this.bossG * 100).toFixed(1) + '%'); }
     /* one who fights beside you has a bar as they do, in a colour of his own, while he is being hurt or mending */
     for (const o of G.crown && G.crown.length ? [...G.crown, ...(G.ally ? [G.ally] : []), ...G.foes] /* the Crown's soldiers afield (actors/crown.js) */ : G.ally ? [G.ally, ...G.foes] : G.foes) {
       if (n >= this.foeBars.length) break;
       const seen = G.grades && G.boss !== o && G.grades.looked(o);   /* (a boss too, until its own bar is up) */
-      if (o.dead || o.gone || (o.boss && !seen) || o.zone !== G.zone || (G.t - o.hpShown > 5 && p.target !== o && !seen)) continue;
+      if (o.dead || !shown(o) || (o.boss && !seen) || o.zone !== G.zone || (G.t - o.hpShown > 5 && p.target !== o && !seen)) continue;
       o.headPos(_v); _v.y += 0.38 * o.scale; _v.project(cam); if (_v.z > 1 || Math.abs(_v.x) > 1.1) continue;
       const fb = this.foeBars[n++]; set(fb.b, 'opacity', '1'); set(fb.b, 'transform', `translate(${((_v.x * 0.5 + 0.5) * w).toFixed(0)}px,${((-_v.y * 0.5 + 0.5) * hgt).toFixed(0)}px) translate(-50%,-50%)`);
       set(fb.f, 'width', (clamp(o.hp / o.hpMax, 0, 1) * 100).toFixed(0) + '%'); set(fb.p, 'width', (clamp(o.post / o.postMax, 0, 1) * 100).toFixed(0) + '%'); fb.b.classList.toggle('open', o.mode === 'stagger'); fb.b.classList.toggle('poor', G.t - (o.poorT ?? -9) < POOR); fb.b.classList.toggle('keen', G.t - (o.keenT ?? -9) < POOR); fb.b.classList.toggle('ally', o.team === 'ally');
@@ -307,7 +307,7 @@ export const HUD = {
     else if (G.floors[G.zone]) { g.fillStyle = '#cdb787'; g.fillRect(0, 0, n, n); g.strokeStyle = '#5a4128'; g.lineWidth = 3; for (const [list, ink] of G.floors[G.zone]) { for (const only of [1, 0]) for (const q of list) { g.beginPath(); for (const [x, z] of q) g.lineTo(...P(x, z)); g.closePath(); if (only) g.stroke(); else { g.fillStyle = ink || '#b39a66'; g.fill(); } } } }   /* the two gates' own floors (Session 3872: both were drawn as the first hall's straight aisle) */
     else { g.fillStyle = '#cdb787'; g.fillRect(0, 0, n, n); g.fillStyle = '#b39a66'; const a = P(-13, -262), b = P(13, 0); g.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); g.strokeStyle = '#5a4128'; g.lineWidth = 1.5; g.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); g.strokeStyle = '#b06a1c'; g.beginPath(); g.moveTo(...P(0, -8)); g.lineTo(...P(0, -246)); g.stroke(); g.beginPath(); g.arc(...P(0, -252), 3.3 * k, 0, 7); g.stroke(); }
     if (!sea) /* (a dot would tell of a place not yet found) */ for (const f of G.folk) { if (f.zone !== G.zone) continue; const q = P(f.pos.x, f.pos.z); g.fillStyle = '#2e1c0c'; g.beginPath(); g.arc(q[0], q[1], 2, 0, 7); g.fill(); }
-    if (!sea) for (const f of G.foes) { if (f.dead || f.zone !== G.zone || f.ai !== 'fight') continue; const q = P(f.pos.x, f.pos.z); g.fillStyle = '#8c1d10'; g.beginPath(); g.arc(q[0], q[1], 2.4, 0, 7); g.fill(); }
+    if (!sea) for (const f of G.foes) { if (f.dead || f.zone !== G.zone || f.ai !== 'fight' || !shown(f)) continue; const q = P(f.pos.x, f.pos.z); g.fillStyle = '#8c1d10'; g.beginPath(); g.arc(q[0], q[1], 2.4, 0, 7); g.fill(); }
     if (G.ally && G.ally.zone === G.zone) { const q = P(G.ally.pos.x, G.ally.pos.z); g.fillStyle = G.ally.dead ? '#5c6a78' : '#6fa8dc'; g.beginPath(); g.arc(q[0], q[1], 2.4, 0, 7); g.fill(); }
     /* what the region's map marks, where it is near: a bridge as its line, anything else as a small dark square */
     if (open) for (const m of mapOf(G.region).marks) {

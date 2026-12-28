@@ -5,7 +5,7 @@
 //   does   a pose, a name in POSES (world/ironhaven-roomfolk-poses.js), one of this file's `HANDS`, or a function (P, t, c)
 //   seat   how high what is sat on is; `rest` a way of resting (a name in REST, or a function); `tall` the height of a table before them
 //   by     points to go by on the way there. A place is walked to at a walk, never run; one out of sight is simply there
-//   lie    how high what is lain on is: on their back, their feet the way they face; `there`: put there and not walked to, as up a ladder (Session 3901)
+//   lie    how high what is lain on is: on their back, their feet the way they face (`busy`: their hands are at `does`, which is given the height too); `there`: put there and not walked to, as up a ladder (Session 3901)
 //   turns  false: they do not turn to you, only look (their hands are full)
 //   look   where their eyes go with nobody close: a point, or a getter of one
 // `f.struck` = { does, yaw }: stopped where they stand, turned so, their hands at that, and with nothing to say, until it is null again.
@@ -63,7 +63,7 @@ export function sitting(id, { x, z, yaw = 0, zone = 'vale', name, title = '', wh
     s.look = (talking || d < 6) && !p.dead && !here.away ? p.headPos(_h) : here.look || null;
     const r = here.rest, rp = typeof r === 'function' ? r : REST[r] || null, k = seated * seated * (3 - 2 * seated); h0 = here.lie ?? here.seat ?? 0;
     s.rest = seated > 0 ? { kind: 'sit', k, h: h0, pose: rp ? (P, A, e, h, hy) => { const y = rp(P, A, e, h, hy); c.dy = y - hy; if (pose) pose(P, A.t, c); return y; } : null, feet: 0 } : null;
-    if (s.rest && here.lie !== undefined) { s.rest.kind = 'lie'; s.rest.pose = null; s.rest.feet = 0.72; }
+    if (s.rest && here.lie !== undefined) { s.rest.kind = 'lie'; s.rest.pose = null; s.rest.feet = 0.72; s.rest.hands = pose && here.busy ? pose : null; }
     c.dy = s.rest ? c.dy : 0;
     s.gesture = pose && !(s.rest && rp) ? (P, tt) => pose(P, tt, c) : named === 'talk' ? 'talk' : null;
     f.anim.update(dt, s); hold(c); if (f.after) f.after(c, dt);
@@ -75,6 +75,12 @@ export function sitting(id, { x, z, yaw = 0, zone = 'vale', name, title = '', wh
 export const HANDS = {
   /* the face put against a neck as high as one's own head, both arms round it */
   nuzzle(P, t) { P.rw = P.lw = 1; P.rh.set(0.2, 1.42, -0.42); P.lh.set(-0.2, 1.3, -0.44); P.rd.set(-0.7, 0.4, -0.5); P.lean = 0.2; P.head = -0.22 + 0.02 * Math.sin(t * 1.1); P.bend = 0.12; },
+  /* a hand up at the back of his own head, the other loose: he has seen something he has no word for (Session 3964) */
+  marvel(P, t) { P.rw = 1; P.rh.set(0.2, 1.62 + 0.012 * Math.sin(t * 5), 0.06); P.rd.set(-0.5, 0.6, 0.5); P.lw = 0.8; P.lh.set(-0.34, 1.0, -0.16); P.lean = -0.04; P.head = -0.1 + 0.04 * Math.sin(t * 0.9); },
+  /* laughing, with both arms out to you, and his shoulders going */
+  joy(P, t) { const b = Math.abs(Math.sin(t * 6.5)) * Math.max(0, Math.sin(t * 0.9 + 0.6)), w = 0.03 * Math.sin(t * 1.4); P.rw = P.lw = 1; P.rh.set(0.44 + w, 1.24 + 0.03 * b, -0.42); P.lh.set(-0.44 + w, 1.2 + 0.03 * b, -0.4); P.rd.set(0.3, 0.5, -0.8); P.lean = -0.05 + 0.05 * b; P.head = 0.1 - 0.07 * b; },
+  /* both hands about his mouth, to call across */
+  hands(P, t) { P.rw = P.lw = 1; P.rh.set(0.09, 1.52, -0.17); P.lh.set(-0.09, 1.52, -0.17); P.rd.set(-0.3, 0.9, -0.1); P.lean = 0.06 + 0.02 * Math.sin(t * 2); P.head = 0.08; },
   /* something small held out on a flat palm */
   offer(P, t) { P.rw = 1; P.rh.set(0.12, 1.22 + 0.01 * Math.sin(t * 1.3), -0.52); P.rd.set(0, 0.1, -1); P.lw = 0.9; P.lh.set(-0.2, 1.36, -0.36); P.lean = 0.12; P.head = -0.15; },
   /* a pot that hangs low over a fire on the ground */
@@ -84,7 +90,8 @@ export const HANDS = {
   /* letters gone through, one hand to the other */
   count(P, t) { const u = (t * 0.9) % 1, k = u < 0.5 ? u * 2 : 2 - u * 2; P.rw = P.lw = 1; P.lh.set(-0.1, 1.14, -0.3); P.rh.set(-0.06 + 0.2 * k, 1.17 + 0.03 * k, -0.31); P.rd.set(-1, 0.2, -0.1); P.lean = 0.08; P.head = -0.36; },
   /* bread, standing */
-  chew(P, t) { const u = (t / 3.4) % 1, k = u < 0.3 ? 0 : u < 0.42 ? (u - 0.3) / 0.12 : u < 0.62 ? 1 : u < 0.76 ? 1 - (u - 0.62) / 0.14 : 0; P.rw = 1; P.rh.set(0.16 - 0.09 * k, 1.16 + 0.36 * k, -0.3 + 0.06 * k); P.rd.set(-1, 0.3, -0.1); P.lw = 0.8; P.lh.set(-0.08, 1.08, -0.26); P.head = -0.04 + 0.05 * Math.sin(t * 7) * (1 - k) * 0.4; },
+  chew(P, t) { const u = (t / 3.4) % 1, k = u < 0.3 ? 0 : u < 0.42 ? (u - 0.3) / 0.12 : u < 0.62 ? 1 : u < 0.76 ? 1 - (u - 0.62) / 0.14 : 0; P.rw = 1; P.rh.set(0.16 - 0.09 * k, 1.16 + 0.27 * k, -0.3 + 0.06 * k); { const a = 2.3 * k; P.rd.set(-Math.cos(a), 0.3 - 0.1 * k, 0.9 * Math.sin(a) - 0.1 * (1 - k)); }   /* the hand turns over as it comes up, so that it is the palm that comes to the mouth: it came with its back to it (Session 3957) */
+    P.lw = 0.8; P.lh.set(-0.08, 1.08, -0.26); P.head = -0.04 + 0.05 * Math.sin(t * 7) * (1 - k) * 0.4; },
   /* a hand on a stone: the palm, and then the back of it, as to a child's forehead */
   feel(P, t, c) { c.felt = c.felt ?? t; const e = t - c.felt, turn = damp(0, 1, 6, Math.max(0, e - 1.6)), off = Math.exp(-(((e - 1.6) / 0.25) ** 2)); P.rw = 1; P.rh.set(0.14, 1.36, -0.5 + 0.1 * off); P.rd.set(-0.2 + 0.9 * turn, 0.95 - 0.5 * turn, -0.2); P.lean = 0.12; P.head = -0.06; },
   /* a forearm up across the brow against a light, the other hand back a little; leaning from it */

@@ -1,7 +1,7 @@
 /* global THREE */
 // The player: movement relative to the camera, the acts of whatever is in the hand (game/moves.js, HANDS), the roll, the
 // guard; and the camera that follows.
-import { G, say } from '../game/ctx.js';
+import { G, say, shown } from '../game/ctx.js';
 import { Input } from '../core/input.js';
 import { Actor, yawTo, HEAD, LANDING } from './actor.js';
 import { buildHuman, heldItem } from './rig.js';
@@ -250,7 +250,7 @@ export class Player extends Actor {
   pickTarget() {
     const cy = G.cam.yaw, fx = -Math.sin(cy), fz = -Math.cos(cy), can = [];
     for (const o of G.foes) {
-      if (o.dead || o.zone !== this.zone) continue;
+      if (o.dead || o.zone !== this.zone || !shown(o)) continue;
       const dx = o.pos.x - this.pos.x, dz = o.pos.z - this.pos.z, d = Math.hypot(dx, dz); if (d > this.lockReach(o) || d < 0.01) continue;
       const dot = (dx * fx + dz * fz) / d; if (dot < 0.2) continue;
       can.push([d * (1.6 - dot), o]);
@@ -263,7 +263,7 @@ export class Player extends Actor {
   assist(yaw, reach = 3.4) {
     const can = [];
     for (const o of G.foes) {
-      if (o.dead || o.zone !== this.zone) continue;
+      if (o.dead || o.zone !== this.zone || !shown(o)) continue;
       const d = this.dist(o); if (d > reach + o.radius) continue;
       const da = Math.abs(angDelta(yaw, this.yawTo(o))); if (da > 1.05) continue;
       can.push([d + da * 2, o]);
@@ -341,6 +341,7 @@ export class Player extends Actor {
   get floored() { return this.felled || G.t - this.fellUp < FELL.beat; }
   onStagger(dur) { if (this.down || this.mode === 'dive') { this.post = 0; return; } super.onStagger(dur); }
   onDie(from, kx, kz) {
+    if (G.raid && G.raid.spare(this, from)) return;   /* raiders at sea want your purse first (game/raidyield.js; Session 3972) */
     /* killed in an enemy's hands, or by the blow its grab opens with: not dead until the move has been played out on
        the body and it has come to rest (actors/taken.js; Session 3441). The cry is now; the death is then */
     const d = this.down;
@@ -351,14 +352,14 @@ export class Player extends Actor {
     this.deadAir = !was && !this.grounded;
     super.onDie(from, kx, kz); this.down = null; this.dying = null; this.deadT = 0; this.target = null; if (was) this.vel.set(0, 0, 0); else say('death', this.pos); G.emit('playerDead', from);
   }
-  revive(x, z, yaw = 0) { this.rapt = false; this.mend = null; this.warm = 0; this.boosts = null; this.dead = false; this.deadAir = false; this.felled = false; this.fellUp = -9; this.down = null; this.dying = null; this.mode = 'move'; this.hp = this.hpMax; this.stam = this.stamMax; this.mp = this.mpMax; this.flasks = this.flaskMax; this.post = 0; this.pos.set(x, Zones[this.zone].groundAt(x, z, 1e9), z); this.vel.set(0, 0, 0); this.yaw = yaw; this.act = null; this.anim.started = false; this.grounded = true; }
+  revive(x, z, yaw = 0) { this.rapt = false; this.knelt = null; this.dryT = -9; this.mend = null; this.warm = 0; this.boosts = null; this.dead = false; this.deadAir = false; this.felled = false; this.fellUp = -9; this.down = null; this.dying = null; this.mode = 'move'; this.hp = this.hpMax; this.stam = this.stamMax; this.mp = this.mpMax; this.flasks = this.flaskMax; this.post = 0; this.pos.set(x, Zones[this.zone].groundAt(x, z, 1e9), z); this.vel.set(0, 0, 0); this.yaw = yaw; this.act = null; this.anim.started = false; this.grounded = true; }
 
   update(dt) {
     const I = Input, ctl = G.control && !this.dead && !G.paused && !this.rapt /* held by an old stone's moment (fx/awaken.js; Session 3826): the view stays the hand's */, mv = this.mv, has = ctl && I.move(mv), h = this.hand;
     const cy = G.cam.yaw, sn = Math.sin(cy), cs = Math.cos(cy);
     const wx = has ? -sn * mv[1] + cs * mv[0] : 0, wz = has ? -cs * mv[1] - sn * mv[0] : 0, wantYaw = has ? Math.atan2(-wx, -wz) : this.yaw;
     if (this.target && (this.target.dead || this.target.zone !== this.zone || this.dist(this.target) > (this.target.farLock || 34) /* (`farLock`: what goes off down a hall and comes back is not let go of; actors/leviathan.js) */)) { const o = this.target.dead ? (G.lock ? G.lock.after(this) /* whoever is in the fight and in sight (actors/lockon.js; Session 3857) */ : this.pickTarget()) : null; this.target = o; }
-    if (this.target && Hold.lost(this, dt)) this.target = null;   /* out of sight too long (Session 3896) */
+    if (this.target && (!shown(this.target) || Hold.lost(this, dt))) this.target = null;   /* out of sight too long (Session 3896) */
     const tgt = this.target;
     if (ctl && I.pressed('lock')) { this.target = tgt ? null : this.pickTarget(); if (this.target) { this.armed = true; this.combatT = G.t; say('ui_tick'); } }
     if (ctl && I.pressed('walk')) this.walk = !this.walk;
@@ -639,7 +640,7 @@ export class Player extends Actor {
     s.gather = this.charge >= 0 && this.chargeT > LEAP.tap && this.mode !== 'mantle' ? 0.1 + 0.9 * this.charge / LEAP.most : 0; s.leap = this.leaping && !this.grounded && !this.stilled ? Math.max(this.leapK, 0.05) : 0;
     /* and the wind's run's (SWIFT): how much of it is under the feet */
     const run = this.mode === 'move' && !this.gliding && !(this.leaping && !this.grounded) ? this.swift : 0; s.swift = run;
-    if (this.restK > 0) { const r = this.rst; r.kind = this.restKind; r.k = this.restK; r.h = this.restH; s.rest = r; } else s.rest = null;
+    if (this.restK > 0) { const r = this.rst; r.kind = this.restKind; r.k = this.restK; r.h = this.restH; s.rest = r; } else s.rest = this.knelt || null; /* (on one knee before raiders: game/raidyield.js) */
     s.look = tgt ? tgt.headPos(_a) : this.lookAt || null; s.aim = shot ? this.aimPitch : null;
     s.skate = this.icy && this.grounded && (this.mode === 'move' || this.mode === 'attack') ? this.skate : null;   /* on the schools' ice the legs skate (Session 3602) */
     this.anim.arrows = count3688('arrow'); this.anim.update(dt, s);
@@ -682,6 +683,7 @@ export class Player extends Actor {
     const it = this.anim.item; this.cape.under = it && it.userData.great && (this.anim.case || this.anim.draw < 0.5) ? this.anim.draw < 0.5 && !this.anim.case ? GREAT_BACK : STRAP_BACK : null; this.cape.mesh.visible = this.rig.root.visible && !this.anim.bound; if (this.cape.collar) this.cape.collar.visible = !this.anim.bound; /* under the silk while bound (actors/bound.js) */ this.cape.update(dt, G.t);
   }
   drink() {
+    if (G.t < this.dryT) { say('deny'); G.emit('note', 'Your hands are shaking too much. In a moment.'); return; }   /* (just up from one knee: game/raidyield.js) */
     if (this.flasks <= 0 || this.hp >= this.hpMax) { say('deny'); G.emit('note', this.flasks <= 0 ? 'The flask is empty.' : null); return; }
     this.flasks--; this.flaskHeal = (this.drinkBase || this.hpMax) * 0.5; this.startMove(MOVES.drink); this.mode = 'attack'; say('potion', this.pos); G.fx?.heal(this); G.emit('drank', this);
   }
@@ -710,7 +712,7 @@ export class Player extends Actor {
 export const FELL = { fling: 7, up: 5.5, lie: 0.6, rise: 1.2, beat: 1.5 };
 /* the way down into a rest and the way up out of it, in seconds (first guesses): down is unhurried, up is quick */
 export const REST_BODY = { down: 1.3, up: 0.5 };
-const _mv = [0, 0], EYE = { wall: 1.2 };   /* ground this far over the eye's own height is a wall to it (Cam.update; Session 3872) */
+const _mv = [0, 0], EYE = { over: 0.25, head: 0.4 };   /* how far the eye is kept over the ground; and a floor more than a quarter of a metre over the eye and your head is none (0.65 less this; Cam.update) */
 /* The view is the player's hand's. Want of room never turns it, tilts it or sends it round you: an eye that went up and over you by itself was built and taken out again (Sessions 3665, 3672 and 3684; his note,
    26 Dec 2026: "It's affected other areas of the game and it feels somewhat annoying now"). With no room behind you the
    arm is short and you are seen through (CLOSE), and that is all */
@@ -744,7 +746,7 @@ export class Cam {
     this.pitch = clamp(this.pitch, Zones[G.zone]?.lookUp ? Zones[G.zone].lookUp(G.player.pos) : -1.0, 1.3);   /* (`lookUp`: a place whose light is straight overhead; Session 3619) */
     const hy = 1.5 * p.scale + (t ? 0.12 : 0) - (p.sneak ? CROUCH.cam : 0) + (rd ? rd.lift : 0) - (p.mode === 'dive' ? 0.3 : 0);
     if (!this.init) { this.piv.set(p.pos.x, p.pos.y + hy, p.pos.z); this.init = true; this.arm = this.want; this.out = null; this.shy = 0; this.jumped = true; }
-    this.piv.x = damp(this.piv.x, p.pos.x, 22, dt); this.piv.z = damp(this.piv.z, p.pos.z, 22, dt); this.piv.y = damp(this.piv.y, p.pos.y + hy, p.grounded ? 10 : 16, dt);
+    const ew = p.down && p.down.eyeAt || p.pos; /* one a creature shakes in its teeth is looked at where that is done, and not after every shake (actors/icebound-jaws.js; Session 3963) */ this.piv.x = damp(this.piv.x, ew.x, 22, dt); this.piv.z = damp(this.piv.z, ew.z, 22, dt); this.piv.y = damp(this.piv.y, ew.y + hy, p.grounded ? 10 : 16, dt);
     const cp = Math.cos(this.pitch), dx = Math.sin(this.yaw) * cp, dy = Math.sin(this.pitch), dz = Math.cos(this.yaw) * cp;
     this.aimK = damp(this.aimK || 0, p.aiming ? 1 : 0, 7, dt);
     /* the arm starts from the shoulder, and the shoulder stands further out to the side the longer the arm is */
@@ -759,21 +761,18 @@ export class Cam {
     const free = freeAt(this.arm);
     if (free < this.arm) this.arm = free;
     else { let next = damp(this.arm, Math.min(free, want), 5, dt); if (next - this.arm > 0.004 && freeAt(next) < next) { next = (this.arm + next) / 2; if (freeAt(next) < next) next = this.arm; } this.arm = next; }
-    const side = sideOf(this.arm), ox = this.piv.x + rx * side, oz = this.piv.z + rz * side;
-    this.pos.set(ox + dx * this.arm, oy + dy * this.arm, oz + dz * this.arm);
+    /* the eye stays on its own line, and the ground is kept `EYE.over` under it there. Where it would be nearer than that, or in it, the arm gives way by just so much, at once, and
+       grows again as an arm does. It was lifted on to what it was in, or brought in by quarters, and each of those threw the view round in a frame, 30 degrees by a doorway
+       (Sessions 3872 and 3971). A floor over your head is a ceiling to it and not ground: what stops the eye under one is the line */
+    const eyeAt = (arm) => { const s = sideOf(arm); return this.pos.set(this.piv.x + rx * s + dx * arm, oy + dy * arm, this.piv.z + rz * s + dz * arm); };
+    const over = (arm) => { const q = eyeAt(arm); return q.y >= zone.groundAt(q.x, q.z, Math.max(q.y, oy) - EYE.head) + EYE.over; };
+    if (!over(this.arm)) { let hi = this.arm, lo = hi; while (lo > 0) { lo = Math.max(0, lo - 0.12); if (over(lo)) break; hi = lo; } for (let i = 0; i < 6 && lo < hi; i++) { const m = (lo + hi) / 2; if (over(m)) lo = m; else hi = m; } this.arm = lo; }
+    const side = sideOf(this.arm), ox = this.piv.x + rx * side, oz = this.piv.z + rz * side; eyeAt(this.arm);
     /* too near to draw the body whole (CLOSE); a view that is being shown from elsewhere (`cut`) always has it. (`close`: one
        under the water held in by rock hides it still, for that frame: game/diving.js) */
     if (this.close) { p.unseen(false); this.close = false; }
     U.uNear.value = this.near = this.cut ? 0 : CLOSE.far * smooth(CLOSE.arm[0], CLOSE.arm[1], this.arm + CLOSE.aim * this.aimK);
-    /* kept over the ground: the ground at your head's height or its own, whichever is higher. It was asked from two metres
-       over the camera, and a floor over your head was ground to it: low under the inn's landing and looking up, it rose
-       through the boards and stood upstairs (owed since Session 3224) */
     let raised = 0; if (zone.tide) zone.tide.clear(this.pos, ox, oy, oz);   /* (Session 3619) */
-    let gy = zone.groundAt(this.pos.x, this.pos.z, Math.max(this.pos.y, oy)) + 0.25;
-    /* ground far over your head is no floor to be lifted on to but the rock behind you: with your back to it the shortest arm still put the eye inside it, and the
-       view was thrown to the top, 26 m up in the great gate and over the cliff at the pass (Session 3872). The arm gives way instead: the eye comes in toward you */
-    if (this.pos.y < gy && gy > oy + EYE.wall) for (let k = 0.75; k >= 0; k -= 0.25) { const x = lerp(this.piv.x, this.pos.x, k), z = lerp(this.piv.z, this.pos.z, k), g = zone.groundAt(x, z, oy) + 0.25; if (g <= oy + EYE.wall || !k) { this.pos.x = x; this.pos.z = z; this.pos.y = oy + dy * this.arm * k; gy = Math.min(g, oy + EYE.wall); break; } }
-    if (this.pos.y < gy) this.pos.y = gy;
     if (G.diving && Zones[p.zone].open) G.diving.eye(this, p, dt);
     else if (Zones[p.zone].open && !(Zones[p.zone].decks && Zones[p.zone].dry(this.pos.x, this.pos.y, this.pos.z)) /* (below in a ship: Session 3861) */) { const wy = waterAt(this.pos.x, this.pos.z, p.pos.y) + 0.2; if (this.pos.y < wy) this.pos.y = wy; }   /* over the water, whatever its level there */
     else if (Zones[p.zone].tide) { const wy = Math.min(p.waterY, Zones[p.zone].tide.top(this.pos.x, this.pos.z)) + 0.2; if (this.pos.y < wy) { if (this.pitch < -0.3 && Zones[p.zone].lookUp?.(p.pos) < -1) raised = wy - this.pos.y; this.pos.y = wy; } }   /* (Session 3619; and in the well, whose light is overhead, a view the water holds up still looks as steeply as it was asked to: Session 3630) */
@@ -786,7 +785,7 @@ export class Cam {
     this.shy = damp(this.shy || 0, shy, SHY.rate, dt); if (Math.abs(this.shy) < 0.002 && !shy) this.shy = 0;
     const sx = rx * this.shy, sz = rz * this.shy; this.pos.x -= sx; this.pos.z -= sz;
     if (rd && !this.cut) rd.clear(this.pos);   /* never inside the horse's head or neck */
-    this.at.set(ox - sx - dx * 2, oy - dy * 2 + 0.1 + raised, oz - sz - dz * 2);
+    this.at.set(ox - sx - dx * 2, oy - dy * 2 + 0.016 * (this.arm + 2) /* the same tip whatever the arm (Session 3971) */ + raised, oz - sz - dz * 2);
     /* a lock whose enemy is far overhead (`tiltTo`, asked each frame by its `eye`: actors/wardenwind.js; Session 3949): the eye stays where it is and looks up, and
        comes down again of itself when nothing asks. `flat` is how it looked before that */
     { const X = this.at.x - this.pos.x, Y = this.at.y - this.pos.y, Z = this.at.z - this.pos.z, h = Math.hypot(X, Z); this.flat = Math.atan2(Y, h); const was = this.tilt || 0; this.tilt = was + clamp(damp(was, this.cut ? 0 : this.tiltTo, 9, dt) - was, -1.7 * dt, 1.5 * dt); if (this.tilt < 0.001) this.tilt = 0;

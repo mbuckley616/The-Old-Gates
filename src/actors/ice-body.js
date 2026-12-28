@@ -22,6 +22,33 @@ const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _c = new V3();
 export const COLD = [0.42, 1.5, 2.3], PALE = [1.3, 1.9, 2.3];
 
 // ---- the material
+/* IT COMES UP OUT OF WATER (Session 3967). `uForm`: the floor's height, how many metres of the body are still under it, how high it has frozen, and how much
+   of this there is at all (0: none, and nothing below is asked); `uFormAt`: the middle of it. What is under the floor lies spread in the pool, what is over it is
+   water that keeps the body's shape, and below the frost's line it is the body as it always is. Nothing here decides anything */
+const RISE_V = /* glsl */`
+if (uForm.w > 0.0) {
+  vec3 q_ = vWPos; vec2 o_ = q_.xz - uFormAt; float y_ = q_.y - uForm.x - uForm.y, up_ = max(y_, 0.0), dp_ = max(-y_, 0.0), wt_ = uForm.w * smoothstep(uForm.z - 0.2, uForm.z + 0.2, up_), f_ = clamp(uForm.y / 2.4, 0.0, 1.0), an_ = atan(o_.y, o_.x);
+  q_ += normalize(mat3(modelMatrix) * objectNormal) * 0.035 * wt_; o_ = q_.xz - uFormAt; vec2 d_ = o_ / max(length(o_), 1e-3);
+  o_ *= 1.0 - 0.42 * wt_ * f_ * exp(-up_ * 0.6); o_ += d_ * wt_ * (exp(-up_ * 4.5) * 0.34 * smoothstep(0.0, 0.35, f_) + min(dp_, 1.3) * 0.5 * (1.0 + 0.3 * sin(an_ * 3.0 + 1.0) + 0.2 * sin(an_ * 5.0 + 4.0)));
+  o_ += vec2(sin(uTime * 9.0 + up_ * 6.0 + o_.y * 3.0), cos(uTime * 8.0 + up_ * 7.0 + o_.x * 3.0)) * 0.04 * wt_;
+  q_ = vec3(uFormAt.x + o_.x, uForm.x + mix(q_.y - uForm.x, up_ + 0.05 * exp(-dp_ * 2.0) * step(0.001, dp_), wt_), uFormAt.y + o_.y);
+  vWPos = q_; mvPosition = viewMatrix * vec4(q_, 1.0); vViewPosition = -mvPosition.xyz; gl_Position = projectionMatrix * mvPosition;
+}
+`;
+const RISE_F = /* glsl */`
+if (uForm.w > 0.0) {
+  float hF = vWPos.y - uForm.x, wat = uForm.w * smoothstep(-0.07, 0.07, hF - uForm.z + (iceN(vOP * 2.3).x - 0.5) * 0.5);
+  vec3 lt = outgoingLight0 / max(diffuseColor.rgb, vec3(0.05)), wv = normalize(vWPos - cameraPosition), wn = inverseTransformDirection(normalize(normal), viewMatrix); vec2 rd = vWPos.xz - uFormAt;
+  float n1 = texture2D(noiseTex, vec2(vOP.x * 0.5 + vOP.z * 0.37, hF * 0.22 + uTime * 0.42)).r, n2 = texture2D(noiseTex, vec2(vOP.z * 0.9 - vOP.x * 0.6, hF * 0.4 + uTime * 0.7)).g;
+  vec3 nw = normalize(wn * 0.5 + vec3(rd.x, 0.3, rd.y) / max(length(rd), 0.25) * 0.5 + (vec3(n1, n2, 1.0 - n1) - 0.5) * 1.5); if (dot(nw, wv) > 0.0) nw = -nw;
+  float fr = pow(max(1.0 - max(dot(nw, -wv), 0.0), 0.0), 2.4), run = smoothstep(0.6, 0.8, n1 * 0.6 + n2 * 0.4), hi_ = pow(max(reflect(wv, nw).y, 0.0), 7.0);
+  vec3 wc = lt * (vec3(0.03, 0.11, 0.14) + vec3(0.62, 0.86, 0.92) * (0.9 * fr + 0.8 * run + 0.9 * hi_)) + vec3(0.004, 0.018, 0.024) + vec3(0.03, 0.075, 0.085) * (fr + run);
+  outgoingLight = mix(outgoingLight, wc, wat); diffuseColor.a = mix(diffuseColor.a, clamp(0.86 + fr * 0.2 + run * 0.2, 0.0, 1.0), wat);
+  /* the frost's own line, as it goes up */
+  float ln = uForm.w * exp(-abs(hF - uForm.z + (iceN(vOP * 2.3).x - 0.5) * 0.5) * 9.0) * step(0.0, uForm.z); outgoingLight += (lt * vec3(0.8, 0.95, 1.0) * 0.8 + vec3(0.03, 0.10, 0.14)) * ln; diffuseColor.a = max(diffuseColor.a, ln);
+}
+`;
+const RISE_P = 'uniform vec4 uForm; uniform vec2 uFormAt;\n';
 const V_PARS = 'attribute vec3 aEdge; attribute float aPart; varying vec3 vEdge; varying vec3 vOP; varying float vHurt; uniform float uHurt[3];';
 const V_MAIN = 'vEdge = aEdge; vOP = position; vHurt = aPart < -0.5 ? 0.0 : aPart < 0.5 ? uHurt[0] : aPart < 1.5 ? uHurt[1] : uHurt[2];';
 const F_PARS = /* glsl */`
@@ -67,10 +94,10 @@ const CORE = /* glsl */`
 }
 `;
 /* one set of uniforms a body, shared by its two skins: how struck, how it glows, how cracked each piece is */
-export function iceUniforms() { return { uFlash: { value: 0 }, uGlow: { value: new THREE.Color(0, 0, 0) }, uHurt: { value: [0, 0, 0] }, uWhite: { value: 0 } }; }
+export function iceUniforms() { return { uFlash: { value: 0 }, uGlow: { value: new THREE.Color(0, 0, 0) }, uHurt: { value: [0, 0, 0] }, uWhite: { value: 0 }, uForm: { value: new THREE.Vector4(0, 0, 0, 0) }, uFormAt: { value: new THREE.Vector2() } }; }
 export function iceMaterial(U_, kind, body = 0) {
   const m = patch(kind === 'shell' ? new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true }) : bothSides(new THREE.MeshLambertMaterial({ vertexColors: true })),
-    { key: 'ice-' + kind, uniforms: { ...U_, uBody: { value: body } }, vpars: V_PARS, vmain: V_MAIN, fpars: F_PARS, flight: kind === 'shell' ? SHELL : CORE });
+    { key: 'ice-' + kind, uniforms: { ...U_, uBody: { value: body } }, vpars: V_PARS + RISE_P, vmain: V_MAIN, vlast: RISE_V, fpars: F_PARS + RISE_P, flight: 'vec3 outgoingLight0 = outgoingLight;\n' + (kind === 'shell' ? SHELL : CORE) + RISE_F });
   m.userData = { flash: U_.uFlash, glow: U_.uGlow };
   return m;
 }
@@ -290,6 +317,8 @@ const POSES = {
     lashT: { hips: [-0.1, 0.35, 0], tA: [-1.05, -1.45, 0], tB: [-0.35, -0.5, 0], neck: [0, 0.5, 0], neck2: [0, 0.5, 0] },
     drawn: { chest: [-0.05, 0, 0], neck: [0.5, 0, 0], neck2: [0.2, 0, 0], head: [-0.95, 0, 0], fRU: [0.55, 0, 0], fRL: [-1.1, 0, 0], fRH: [0.5, 0, 0], fLU: [0.55, 0, 0], fLL: [-1.1, 0, 0], fLH: [0.5, 0, 0], hRU: [0.5, 0, 0], hRL: [-0.9, 0, 0], hRG: [0.55, 0, 0], hLU: [0.5, 0, 0], hLL: [-0.9, 0, 0], hLG: [0.55, 0, 0], crestA: [0.5, 0, 0], crestB: [0.45, 0, 0], crestC: [0.5, 0, 0], sA: [-0.35, -0.1, -0.1], sB: [0.35, 0, 0], tA: [0.45, 0, 0] },
     flung: { neck: [0.3, 0, 0], neck2: [0.15, 0, 0], head: [0.35, 0, 0], jaw: [-0.6, 0, 0], crestA: [-0.6, 0, 0], crestB: [-0.6, 0, 0], crestC: [-0.6, 0, 0], sA: [0.2, 0.9, 0.3], tA: [-1.2, 0, 0], fRU: [0.2, 0, 0.2], fLU: [0.2, 0, -0.2], hRU: [-0.15, 0, 0.12], hLU: [-0.15, 0, -0.12] },
+    /* coming up out of its pool: one foreleg first, the other after it, and the neck bent hard over them (Session 3967) */
+    reach: { hips: [0.62, 0, 0], spine: [0.08, 0, 0], neck: [-0.95, 0, 0], neck2: [-0.75, 0, 0], head: [-0.35, 0, 0], jaw: [-0.2, 0, 0], fRU: [1.95, 0, 0.05], fRL: [-0.75, 0, 0], fRH: [-0.4, 0, 0], fLU: [0.8, 0, 0], fLL: [-2.0, 0, 0], fLH: [-0.6, 0, 0], hRU: [-0.35, 0, 0.08], hRL: [-0.7, 0, 0], hRG: [0.3, 0, 0], hLU: [-0.45, 0, -0.08], hLL: [-0.6, 0, 0], hLG: [0.3, 0, 0], sA: [-0.6, 0.1, 0.2], tA: [-0.2, 0, 0] },
     sing: { neck: [0.42, 0, 0], neck2: [0.25, 0, 0], head: [0.75, 0, 0], jaw: [-0.55, 0, 0], tA: [-0.35, 0, 0], sA: [0.15, 0.35, 0] },
     kneel: { hips: [-0.3, 0, 0.05], chest: [-0.12, 0, 0], neck: [-0.7, 0.2, 0], neck2: [-0.5, 0, 0], head: [-0.2, 0, 0.2], jaw: [-0.4, 0, 0], fRU: [0.7, 0, 0], fRL: [-2.1, 0, 0], fRH: [-0.5, 0, 0], fLU: [1.2, 0, 0], fLL: [-1.7, 0, 0], fLH: [0.3, 0, 0], hRU: [0.4, 0, 0], hRL: [-0.2, 0, 0], hLU: [0.3, 0, 0], sA: [-0.5, -0.1, 0], sB: [0.3, 0, 0] },
   },
@@ -316,7 +345,7 @@ export class IceAnim {
   constructor(rig, f, r) {
     this.rig = rig; this.root = rig.root; this.f = f; this.t = r() * 9; this.phase = r(); this.form = 'horse'; this.k = { horse: [1, 1, 1], man: [1, 1, 1] }; this.want = { horse: [1, 1, 1], man: [1, 1, 1] };
     this.cur = {}; this.T = {}; for (const F in REST) { this.cur[F] = {}; this.T[F] = {}; for (const n in REST[F]) { this.cur[F][n] = REST[F][n].slice(); this.T[F][n] = [0, 0, 0]; } }
-    this.grow = 1; this.fl = { x: 0, z: 0, vx: 0, vz: 0 }; this.glow = 1; this.stepAt = 0; this.spin = 0; this.lean = 0; this.lastYaw = f.yaw; this.onStep = null; this.show('horse');
+    this.grow = 1; this.wet = null /* { floor, sink, front }: it is coming up out of water, or going back into it */; this.fl = { x: 0, z: 0, vx: 0, vz: 0 }; this.glow = 1; this.stepAt = 0; this.spin = 0; this.lean = 0; this.lastYaw = f.yaw; this.onStep = null; this.show('horse');
   }
   get b() { return this.rig.forms[this.form].b; }
   show(form) { this.form = form; for (const n in this.rig.forms) this.rig.forms[n].g.visible = n === form && this.grow > 0.01; const F = this.rig.forms[form]; this.rig.bones = F.b; this.rig.list = F.list; }
@@ -350,6 +379,7 @@ export class IceAnim {
     else if (pose === 'burst') { const w = on(0, 0.35) * (1 - on(d.land - 0.08, d.land)); this.mix('drawn', w); this.mix('flung', th(d.land, d.land + 0.4, d.dur - 0.1)); shiver = w; glow = 1 + 2 * w; snap = t > d.land - 0.1 ? 26 : 9; }
     else if (pose === 'call') { this.mix('sing', on(0, 0.4) * (1 - on(d.dur - 0.4, d.dur))); shiver = 0.35; glow = 1.9; }
     else if (pose === 'scatter') { shiver = 1; this.mix(t < 0.5 ? 'drawn' : 'sing', 1); glow = 2.2; snap = 12; }
+    else if (pose === 'rise') { const q = (a, z) => smooth(a, z, t); this.mix('drawn', 1 - q(0.3, 0.7)); this.mix('reach', q(0.3, 0.75) * (1 - q(1.15, 1.45))); this.mix('rear', q(1.1, 1.45) * (1 - q(1.62, 1.86))); this.mix('down', q(1.62, 1.86) * (1 - q(1.95, 2.15))); this.mix('tossW', q(1.95, 2.12) * (1 - q(2.14, 2.24))); this.mix('tossT', q(2.14, 2.26) * (1 - q(2.3, 2.6))); snap = t > 1.6 && t < 2.4 ? 20 : 10; glow = 1 + 0.8 * q(2.0, 2.3) * (1 - q(2.4, 2.7)); }
     else if (!s.alert) { if (horse) this.mix('drink', 1); snap = 3.5; glow = 0.7; }
     /* its gait: a walk and a trot with the legs in pairs across, a gallop with them in pairs before and behind */
     const mv = sat(v / 0.8) * (stag ? 0 : pose && !gallop && pose !== 'charge' && pose !== 'wheel' ? 0.3 : 1), dir = s.vx * -Math.sin(s.yaw) + s.vz * -Math.cos(s.yaw) < -0.2 ? -1 : 1;
@@ -377,9 +407,10 @@ export class IceAnim {
     /* the hips ride where the lowest hoof lets them */
     const hy = this.rig.forms[F].rest.hips.y; b.hips.position.y = hy; this.root.updateMatrixWorld(true);
     let lo = 1e9; for (const q of HOOVES[F]) lo = Math.min(lo, _a.set(q[1], q[2], q[3]).applyMatrix4(b[q[0]].matrixWorld).y); b.hips.position.y = hy - clamp((lo - s.y) / Math.max(this.grow, 0.05), -1.2, 1.2) + (gallop ? 0.1 * Math.max(0, Math.sin(this.phase * TAU * 2)) : 0); this.root.updateMatrixWorld(true);
+    { const w = this.wet, u = this.rig.u.uForm.value, sh = !w || w.sink < 0.15; if (w) { u.set(w.floor, w.sink, w.front, 1); this.rig.u.uFormAt.value.set(s.x, s.z); } else u.w = 0; const F_ = this.rig.forms[F]; F_.meshes[0].castShadow = F_.meshes[1].castShadow = sh; F_.meshes[2].visible = !w || w.front > 1.5; }
     /* the light in its seams, and what comes off it: breath of frost, and meltwater */
     this.glow = damp(this.glow, glow, 9, dt); const gk = this.glow * (0.88 + 0.12 * Math.sin(this.t * 2.3)); this.rig.light.color.setRGB(COLD[0] * gk, COLD[1] * gk, COLD[2] * gk); const e = 0.012 * this.glow; this.rig.u.uGlow.value.setRGB(e * 0.35, e * 1.2, e * 1.8);
-    if (G.fx && this.root.visible && this.grow > 0.5) {
+    if (G.fx && this.root.visible && this.grow > 0.5 && !(this.wet && this.wet.front < 1.5)) {
       const S = G.fx.soft; if (Math.random() < dt * 7) { const bn = [b.chest, b.hips, b.head, b.spine][Math.floor(Math.random() * 4)]; _a.setFromMatrixPosition(bn.matrixWorld); S.emit(_a.x + (Math.random() - 0.5) * 0.7, _a.y - 0.2, _a.z + (Math.random() - 0.5) * 0.7, (Math.random() - 0.5) * 0.3 + s.vx * 0.3, -0.25 - Math.random() * 0.3, (Math.random() - 0.5) * 0.3 + s.vz * 0.3, 1.3 + Math.random(), 0.14, 0.8, 0.9, 0.95, 0.1, 0.02, 0.6, 0.3); }
       if (Math.random() < dt * 2.5) { this.head(_a); const k = horse ? 0.6 : 0.2; _a.x -= Math.sin(s.yaw) * k; _a.z -= Math.cos(s.yaw) * k; S.emit(_a.x, _a.y - 0.2, _a.z, -Math.sin(s.yaw) * 0.9, -0.1, -Math.cos(s.yaw) * 0.9, 1.0, 0.07, 0.85, 0.93, 0.97, 0.11, 0.05, 1.2, 0.3); }
       if (Math.random() < dt * 6) { const bn = [b.head, b.tB, b.chest, horse ? b.sB : b.rH, b.hips][Math.floor(Math.random() * 5)]; _a.setFromMatrixPosition(bn.matrixWorld); G.fx.soft.emit(_a.x + (Math.random() - 0.5) * 0.3, _a.y - 0.2, _a.z + (Math.random() - 0.5) * 0.3, 0, -0.2, 0, 0.7, 0.028, 0.7, 0.85, 0.95, 0.8, 9.8); }

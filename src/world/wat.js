@@ -29,7 +29,7 @@ import { Mesher, SURF } from './kit.js';
 import { lambert, mergeGeos } from '../render/shared.js';
 
 const Q = 'till_theyre_back', PI = Math.PI, no = () => false;
-export const LATER = { nine: no /* step 3: Sorcha's tag */, hay: no /* step 5: Too Green */, falls: no /* step 6: Back By Supper */, trunk: no /* Halfpay, and the captain's bay */ };
+export const LATER = { hay: no /* step 5: Too Green */, falls: no /* step 6: Back By Supper */, trunk: no /* Halfpay, and the captain's bay */ };
 /* riding home for the smoke: the first act, on its links, once you have been told of it and before you have seen it */
 export const homeward = () => !!(G.act && G.act.on) && stage('the_rubbing') === 10;
 
