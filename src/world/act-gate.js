@@ -187,8 +187,8 @@ function kneeling(rows) {
 /* The new order brings you to each of the great fights younger than the old one did, so in the act each is made to your measure: the
    same count of blows to bring it down and the same share of your health in each of its own, as when it was last found fair (Session
    3799; the entry has the figures). Of its health, and of its strength */
-const EASE = { 'faolchu:0': [0.76, 0.76], 'leviathan:0': [0.52, 0.7], 'embers:giant': [0.7, 0.58], 'gate2:warden': [0.7, 0.56] };
-/* (the fire elemental is the first of them met, and beat both who walked the act, five times between them; and the crowds of the Crypt of
+const EASE = { 'faolchu:0': [0.76, 0.76], 'leviathan:0': [0.52, 0.7], 'embers:giant': [0.7, 0.58], 'gate2:warden': [1.1, 0.78] };
+/* (the Warden is the first of them met: his figures are Session 3934's, measured with the character of that step. The fire elemental that stood there before him, at 0.7 and 0.56, beat both who walked the act, five times between them; so did the crowds of the Crypt of
    Embers, who get up again, four times: each of those strikes three quarters as hard. Session 3822) */
 const CROWD = /^embers:(ash|stair|wet|drip|dark):/;
 function ease() { if (acting()) for (const f of G.foes) { const k = EASE[f.id] || (CROWD.test(f.id) ? [1, 0.75] : null); if (!k || f.eased) continue; f.eased = true; f.hpMax = Math.round(f.hpMax * k[0]); f.hp = f.hpMax; f.power *= k[1]; } }
