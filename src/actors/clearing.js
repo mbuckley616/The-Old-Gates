@@ -44,6 +44,9 @@
 //     landed since it began, or one slow one; or caught in the middle of a swing they began when its own was there to be
 //     seen. That last is what a slow weapon gives it: a greatsword's swing is all there is time for, and whoever begins
 //     one under a raised axe is planted there when it falls. The slower the swing, the more it is worth (`WEIGHT`).
+//   - where its row says `firm` (Session 3925), from that many blows running on they do not stop what it is doing: an outlaw
+//     is stopped by every quick blow, and without this he waited no longer and still never got one in. It lasts `FIRM`
+//     seconds from the last of them. A blow with weight stops him as before.
 // None of these, nor the count of being stood on, holds while it is OPEN: for `missed` seconds after a blow of its own
 // that got nobody (rolled, stepped out of, guarded), after a parry, while it is staggered, and while its own fight has
 // left it spent (`wide`), unless the blow it is spent from landed (`sated`). Then a light blow shakes it by `earned`
@@ -61,7 +64,7 @@ import { Zones } from '../world/collide.js';
 import { rng } from '../core/util.js';
 
 const _p = new THREE.Vector3();
-const park = (f) => f.parked || (f.parked = { t: 0, struck: -9, last: -9, knocks: 0, till: -9, shook: -9, openT: -9, ate: -9, act: null, fed: false, P: null });
+const park = (f) => f.parked || (f.parked = { t: 0, struck: -9, last: -9, knocks: 0, till: -9, shook: -9, openT: -9, firmT: -9, ate: -9, act: null, fed: false, P: null });
 /* a blow by hand has landed on something that keeps count */
 G.on('hit', (att, tgt, dmg, def) => { if (tgt && tgt.parked && att && att.team === 'player' && def && (!(def.shot || def.spell || def.word) || (tgt.parked.P && att.dist(tgt) - att.radius - tgt.radius <= tgt.parked.P.within))) { tgt.parked.struck = G.t; knock(tgt, att, def); } if (att && att.parked) { att.parked.fed = true; att.parked.ate = G.t; att.parked.openT = -9; } });
 /* it is open: what is landed on it now is earned. `wide`, where an enemy has it, says when its own fight leaves it so
@@ -76,7 +79,7 @@ export const isOpen = (f) => !!f.parked && open(f);
    A sword's first cut is 0.29 s, a mace's 0.41, a greatsword's 0.56, a held blow's its own length again. A third blow of
    a run is a quick blow like the two before it, however big it is: only one that was gathered (`hold`) is a heavy one */
 const beat = (def) => { const nx = def.hold ? def : MOVES[def.next] || def; return def.hit ? Math.max(0.2, (def.chain || 0.3) - def.hit[0] + (nx.hit ? nx.hit[0] : def.hit[0])) : SWORD; };
-const SWORD = 0.29, SHAKE = 35;
+const SWORD = 0.29, SHAKE = 35, FIRM = 1.2;
 /* a heavy blow stops what it is doing once; for `steady` seconds after that it has its feet set, and another shakes it
    no more than a light one does, unless it is open. Heavy blows clicked one after another held it still to its death.
    And the big last blow of a run of quick ones does not stop it at all, unless it is open */
@@ -84,7 +87,8 @@ function steady(f) {
   const hurt = f.onHurt.bind(f);
   f.onHurt = (from, def, kx, kz) => {
     const p = f.parked, set = def.big && !def.crit && !def.shot && !def.spell && !def.word && !open(f) && (def.hold ? G.t - p.shook < p.P.steady : p.P.keeps < 1);
-    hurt(from, set ? { ...def, big: false } : def, kx, kz); if (def.hold && !def.shot && !open(f)) p.shook = G.t;   /* each one keeps its feet set for as long again: it is stopped by the next only when they have been let alone */
+    const firm = p.P.firm && G.t < p.firmT && !(def.big && !set) && !def.crit && !open(f), was = f.poise; if (firm) f.poise = 1;
+    hurt(from, set ? { ...def, big: false } : def, kx, kz); if (firm) f.poise = was; if (def.hold && !def.shot && !open(f)) p.shook = G.t;   /* each one keeps its feet set for as long again: it is stopped by the next only when they have been let alone */
   };
 }
 /* asked as the blow lands, before its posture is held against its limit (game/combat.js) */
@@ -100,6 +104,7 @@ function knock(f, att, def) {
     if (due !== did) f.post = Math.max(0, f.post - did + due);
   }
   if (free) return;
+  p.firmN = (G.t < p.till ? p.firmN || 0 : 0) + 1; if (P.firm && p.firmN >= P.firm) p.firmT = G.t + FIRM;
   /* a slow blow counts for as many quick ones as would have gone into its time */
   p.knocks = (G.t < p.till ? p.knocks : 0) + Math.max(1, beat(def) / SWORD); p.till = G.t + (def.hold ? Math.max(P.knock, 1.5) : P.knock + Math.max(0, beat(def) - SWORD));
 }
