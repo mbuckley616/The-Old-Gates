@@ -47,17 +47,17 @@ try {
     open('ship-hull-hole'); H.whole(); hit(true); const one = H.hp; out.push(one > 50 && one < 80, H.holes().length); H.whole(); H.hurt(90, { side: 1 }); out.push(H.hp >= 6, H.holes()[0].s); const n = H.holes().length; H.nail(0); H.nail(0); out.push(H.nail(0), H.holes().length === n - 1); G.run(600, 1 / 30); out.push(H.hp);
     open('ship-hull-mend'); go(343, 349.4); out.push(label()); use(); G.run(150, 1 / 30); out.push(H.hp, St.S.c.gold); St.setFlag('hull', false); hit(true); G.run(3, 1 / 30); out.push(H.hp, H.pace); return out.join(','); });
   t.check('her hull: a rock, a hole, three boards, the pumps, the shipwright', hull === 'true,1,true,1,true,true,50,Have your ship mended (50 gold),100,70,100,1', hull);
-  /* the loading page (Session 3961; src/ui/loading.js), here because this is the shortest suite: up for a slow load and not for a quick one, gone by itself after either and after one that breaks */
+  /* the loading page (Session 3961; src/ui/loading.js), here because this is the shortest suite: up for a slow load and not for a quick one, there until the reader sends it away, not in its first moments, and not lost to a load that breaks (Session 3992) */
   const load = await page.evaluate(async () => {
     const L = G.loading, { LINES, choose } = await import('/src/ui/loadlines.js'), sleep = (ms) => new Promise((r) => setTimeout(r, ms)), n0 = L.shows, was = G.zone, out = [], n = G.errs.length; L.force = true;
     const wait = async (ok, ms = 20000) => { const t = performance.now(); while (!ok()) { if (performance.now() - t > ms) return false; await sleep(30); } return true; }, go = (ms, fn) => L.during(was, fn, { wait: (f) => setTimeout(f, ms), ready: ms === 0 });
-    let did = 0; go(1500, () => did++); out.push(await wait(() => L.up), did, L.held); await wait(() => did); const up = L.up; dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' })); dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW' })); out.push(up, await wait(() => !L.held), did);
+    let did = 0; go(1500, () => did++); out.push(await wait(() => L.up), did, L.held); await wait(() => did); const up = L.up, key = () => { dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' })); dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW' })); }; key(); await sleep(200); out.push(up, L.held && !L.ready /* a press too soon does nothing */, await wait(() => L.ready)); await sleep(400); out.push(L.held /* it waits */); key(); out.push(await wait(() => !L.held), did);
     go(0, () => did++); await sleep(400); await wait(() => !L.held); out.push(L.shows - n0, did);
-    go(1500, () => { throw new Error('a load that breaks'); }); out.push(await wait(() => L.up), await wait(() => !L.held)); L.force = false; G.errs.length = n;
+    go(1500, () => { throw new Error('a load that breaks'); }); out.push(await wait(() => L.up), await wait(() => L.ready)); key(); out.push(await wait(() => !L.held)); L.force = false; G.errs.length = n;
     const bad = LINES.filter((l) => l.say.split(' ').length > 30 || /\d/.test(l.say) || LINES.some((k) => k !== l && k.id === l.id)).map((l) => l.id), last = []; for (let i = 0; i < 80; i++) { const l = choose({ zone: 'vale', region: 'vale', lately: last, roll: (i * 0.37) % 1 }); if (l.id === last[0]) bad.push('twice: ' + l.id); last.unshift(l.id); }
     return out.join(',') + '|' + bad.join(' ');
   });
-  t.check('the loading page is up for a slow load, not for a quick one, and always goes; its lines are short, without numbers and never the same twice running', load === 'true,0,true,true,true,1,1,2,true,true|', load);
+  t.check('the loading page is up for a slow load, not for a quick one, waits for a press when the game is ready, and goes on it; its lines are short, without numbers and never the same twice running', load === 'true,0,true,true,true,true,true,true,1,1,2,true,true,true|', load);
   const thrown = [...errs, ...await page.evaluate(() => G.errs)]; t.check('nothing was thrown', !thrown.length, thrown.slice(0, 3).join(' | '));
 } catch (e) { t.fail(e); } finally { await game.close(); }
 t.done();

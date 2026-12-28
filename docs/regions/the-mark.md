@@ -97,8 +97,9 @@ gate's giant; the one you respect.*
 
 ![The woman](the-mark-giant-woman.jpg)
 
-**C. The three.** One body, three faces, six arms: a young face, a grown one and an old one. It is cut from red and cream stone
-in bands, and the mountain has driven it into the floor. *My pick: the strangest, and like nothing else in the game. It fits
+**C. The three.** One body, three faces, six arms, all of it the mountain's own rock. The layers of the cliff run through it, and
+break where its arms bend. The rock overhead has come down on its heads in columns. The faces are three ages of stone: sharp,
+worn, almost gone. It sits in the floor it has broken. *My pick: the strangest, and like nothing else in the game. It fits
 the hall as well: each weight you let down could wake one face.*
 
 ![The three](the-mark-giant-three.jpg)
@@ -150,7 +151,8 @@ One file of numbers, [`the-mark-land.mjs`](the-mark-land.mjs): the land, the lin
 - [`the-mark.html`](the-mark.html) (`?p=map`, `section`, `inside`, through `tools/serve.mjs`) draws the map and
   letters the cut pictures.
 - [`the-mark-giants.mjs`](the-mark-giants.mjs) is the three giants, each a formula (how far a place is from its skin) with a
-  mesh drawn round it, and [`the-mark-giants-draw.mjs`](the-mark-giants-draw.mjs) stands them in the hall at High. The gate's
+  mesh drawn round it, and [`the-mark-giants-draw.mjs`](the-mark-giants-draw.mjs) stands them in the hall at High
+  (it borrows the trial's hall, so it needs #3558). The gate's
   cut picture has B in it, only because one had to be drawn: draw it again with whichever he picks.
 
 No file of the game imports any of this.
@@ -177,7 +179,7 @@ goes up into the mountain. That is what frees its hands, and it makes its room t
 
 The model held 56 to 131 draws and 0.4 to 1.4 million triangles a view at High, with no people, no rooms and no lamps in it.
 The heaviest is the stair looking down, which sees everything at once: it is the budget's view, and is judged first. The giants
-as drawn are 530,000 triangles (A and B) and 1.1 million (C), for close pictures; the game's needs under a tenth of that.
+as drawn are about 550,000 triangles (A and B) and 1.4 million (C), for close pictures; the game's needs under a tenth of that.
 
 ## What each part leans on, and its risk
 
@@ -195,9 +197,9 @@ as drawn are 530,000 triangles (A and B) and 1.1 million (C), for close pictures
 - **Stone's moves** exist as test powers (`src/game/stoneway.js`): charge, slab, pillar, ridge, heave. The gate's own cast is
   the Ring (`docs/design/gate-casts.md`). A move is given by `earnStone` at a broken stone, seen from the first day and asleep
   until the gate is done.
-- **The giant** was the largest single risk, and has been tried in grey at its size (Session 3981; `?jump=titan`). It can be
+- **The giant** was the largest single risk, and has been tried in grey at its size (Session 3981, pull request #3558; `?jump=titan` once that lands). It can be
   climbed and stood on while it moves, by rules of its own (`src/actors/titan.js`), since the stone giant's do not reach that
-  size. What it taught is in `docs/devlog/3981.md`. Still owed: its own body in place of the grey one, bending where it
+  size. What it taught is told in that pull request. Still owed: its own body in place of the grey one, bending where it
   moves (these are carved in one pose), a fight, and ledges to rest on in a climb of two or three minutes.
   - A must get up from one knee, and his beard must break from the floor. His back is the ground of the fight.
   - B's plaits are two ropes to climb, floor to shoulder; her robe is the hard part, since cloth must open to let her step.

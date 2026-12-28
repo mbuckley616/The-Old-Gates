@@ -58,7 +58,7 @@ function under({ x, y, z }) {
   return y > 56 && z < -50 ? QUAY : WELL;                              /* the first bell; and from there down and across to the second, which carries you up */
 }
 const door = (id, [x, z]) => { const at = () => { const r = G.rooms && G.rooms[id]; return r && r.door; }; return { zone: 'ironhaven', get x() { const d = at(); return d ? d.x : x; }, get z() { const d = at(); return d ? d.z : z; } }; };
-markAt('act_under', door('iron-vault', DOOR.vault), 'iron-vault', () => under(G.player.pos));
+markAt('act_under', door('iron-vault', DOOR.vault), 'iron-vault', () => { const q = under(G.player.pos); return q === GATE ? q : { ...q, on: 'way', words: 'The way down' }; });
 markAt('act_caldric', door('iron-keep', DOOR.keep), 'iron-keep', () => SEAT);
 
 wireAct({ two: { row, below: Two.below, tick() {
