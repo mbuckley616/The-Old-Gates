@@ -24,6 +24,7 @@ export const U = {
   uRust: { value: 0 }, uHeath: { value: 0 }, uMead: { value: 0 }, uTown: { value: new THREE.Vector4(0, 0, 1, 1) },   // the loaded region's `rust` and `heath`: its rock red-brown with iron, its grass broken by heather (Ironhaven's; Session 3530); 0 changes nothing; uTown, its `lawn`: where there is none (Session 3555)   // the loaded region's `high` (world/land.js): how far up its scrub, bare flank and snow begin
   uBurn: { value: new THREE.Vector4(0, 0, 1, 1) }, uBurnK: { value: 0 }, uSmoke: { value: new THREE.Vector4(0, 0, 1, 0) }, uSmokeB: { value: new THREE.Vector4(0, 0, 0, 1) },   // the burned village (world/burned.js; Session 3687): the ground it scorched, and the smoke that lies in it; 0, and nothing is asked
   uStir: { value: new THREE.Vector4(0, 0, 0, 0) }, uStirNear: { value: 0 },   // the great gate stirring (world/act-stir.js; Session 3799): where it is, how far its wave of light has run over the land and how strong it is; and the light that stands before it. 0, and nothing is asked
+  uMurk: { value: new THREE.Vector4(0, 0, 1, 0) }, uMurkB: { value: new THREE.Vector4(1, 0, 0, 0) }, uMurkC: { value: new THREE.Color(0, 0, 0) },   // a bank of fog that stands in one place (MURK below; world/fogbank.js; Session 3817); uMurk.w 0, and nothing is asked
   uTrod: { value: new THREE.Vector4(0, 0, 0, 0) },   // the loaded region's `trod` (trodAt below; Session 3770)
   heightTex: { value: null }, normalTex: { value: null }, maskA: { value: null }, maskB: { value: null }, noiseTex: { value: null },
 };
@@ -44,7 +45,31 @@ vec2 liftRing(vec2 xz){
   return vec2(ring, ring * (0.25 + 0.75 * arms * arms));
 }
 `;
-export const FOG = /* glsl */`
+/* A bank of fog that stands in one round place on the water (Session 3817; world/fogbank.js): a wall seen from outside, and all there is to see from within. It is
+   no sheet and no mesh: what of it lies between the eye and a thing is summed along the line of sight, thickest in the middle and thinning to nothing at its edge
+   (one less the square of how far out a place is), so there is no edge to come up against. Seen from outside its top and sides are heaped by `heapAt`, and lit where they
+   face the sun. uMurk: its middle (x, z), how wide, how thick a metre; uMurkB: how high, how it drifts; uMurkC: its colour. Answers how much of what lies `dist` off it
+   hides, and its colour there */
+export const MURK = /* glsl */`
+uniform vec4 uMurk; uniform vec4 uMurkB; uniform vec3 uMurkC;
+float lump(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec4 a = fract(sin(vec4(0.0, 57.0, 113.0, 170.0) + i.x + i.y * 57.0 + i.z * 113.0) * 43758.5453), b = fract(sin(vec4(1.0, 58.0, 114.0, 171.0) + i.x + i.y * 57.0 + i.z * 113.0) * 43758.5453), c = mix(a, b, f.x); vec2 d = mix(c.xz, c.yw, f.y); return mix(d.x, d.y, f.z); }
+float heapAt(vec3 p){ vec3 q = p * vec3(0.016, 0.024, 0.016) + vec3(uMurkB.y, 0.0, uMurkB.z); float a = lump(q), b = lump(q * 2.3 + 3.1), c = lump(q * 5.1 + 7.7); return a * 0.55 + b * 0.29 + c * 0.16; }
+vec4 murkOn(vec3 V, float dist, vec3 sun){
+  vec3 o = cameraPosition - vec3(uMurk.x, 0.0, uMurk.y), S = vec3(1.0 / uMurk.z, 1.0 / uMurkB.x, 1.0 / uMurk.z), a = o * S, b = V * S;
+  float A = dot(b, b), B = dot(a, b), C = dot(a, a) - 1.0, h = B * B - A * C, n = 0.5, off = smoothstep(0.0, 0.5, C); if (h <= 0.0) return vec4(0.0);
+  float s = sqrt(h), t0 = max((-B - s) / A, 0.0), t1 = (-B + s) / A; if (t1 <= 0.0 || t0 >= dist) return vec4(0.0);
+  float thin = 1.0, rise = 0.0;
+  if (off > 0.0) {   /* from outside it is heaped: how near this line comes to the middle of it is moved in and out by the heaps where it goes in */
+    vec3 p = o + V * (t0 + 0.35 * s / A); n = heapAt(p); float in_ = h / A;   /* 1 through the middle, 0 at the rim */
+    thin = mix(1.0, smoothstep(0.0, 0.16, in_ - (1.0 - n) * 0.62 + 0.14), off);
+    rise = (n - heapAt(p + sun * 16.0)) * off;
+  }
+  t1 = min(t1, dist); float tau = uMurk.w * -(C * (t1 - t0) + B * (t1 * t1 - t0 * t0) + A * (t1 * t1 * t1 - t0 * t0 * t0) / 3.0);
+  float k = (1.0 - exp(-pow(max(tau, 0.0), 1.6))) * thin; vec3 c = uMurkC * mix(1.0, 0.8 + 0.34 * n + 1.7 * rise, off);
+  return vec4(c, clamp(k, 0.0, 1.0));
+}
+`;
+export const FOG = MURK + /* glsl */`
 uniform vec3 uFogColor; uniform vec3 uFogSun; uniform float uFogDensity; uniform vec2 uFogHeight; uniform float uFogFlat; uniform vec4 uAir; uniform vec4 uAirGlow; uniform vec4 uSmoke; uniform vec4 uSmokeB; uniform vec4 uStir; uniform float uStirNear;
 /* the great gate's light on whatever it crosses (Session 3799): a front that is sharp before and long behind, thinner the further it has
    run, and what stands about the gate itself. Most of it is the thing's own colour lit up, so a wood stays a wood */
@@ -96,7 +121,9 @@ vec3 applyFog(vec3 col, vec3 wpos){
   if (sea > 0.0) haze *= mix(vec3(1.0), vec3(1.13, 1.08, 1.04), sea);   /* up to the sky's own colour where they meet: the haze is a little of the zenith's */
   if (uAir.x > 0.0) col = standingAir(col, wpos, V, dist, haze);
   if (uSmoke.w > 0.0) col = lowSmoke(col, wpos, V, dist);
-  return mix(col, haze, clamp(amt, 0.0, 1.0));
+  col = mix(col, haze, clamp(amt, 0.0, 1.0));
+  if (uMurk.w > 0.0) { vec4 m = murkOn(V, dist, uSunDir); if (m.a > 0.0) { float far_ = 1.0 - exp(-uFogDensity * length(cameraPosition.xz - uMurk.xy)); col = mix(col, mix(m.rgb, haze, far_ * 0.75), m.a); } }
+  return col;
 }
 `;
 // The grass's colour at a place, shared by the ground and the blades so they meet without a seam.
