@@ -262,6 +262,22 @@ function voice(dest, t, dur, o = {}) {
   return v;
 }
 
+let throat = null;                                         /* core/voicelist.js, asked first of every sound (Sound.throats) */
+/* how loud a thing is where the ear is, which side it is on and how much of the place's echo is in it; null if it is not heard */
+function heard(o, rev) {
+  let level = clamp(num(o.vol, 1), 0, 2), pan = 0;
+  if (o.at) {
+    const dx = num(o.at.x, ear.x) - ear.x, dy = num(o.at.y, ear.y) - ear.y, dz = num(o.at.z, ear.z) - ear.z;
+    const flat = Math.hypot(dx, dz), d = Math.hypot(flat, dy);
+    if (d > (o.carry ? o.carry[1] : MAX_DIST)) return null;
+    if (o.carry) { const e = 1 / (1 + (o.carry[1] / o.carry[0]) ** 1.5); level *= Math.max(0, 1 / (1 + (d / o.carry[0]) ** 1.5) - e) / (1 - e); }   /* a voice that carries further: half at the first of these, nothing at the second */
+    else level *= Math.max(0, 1 / (1 + (d / 12) ** 1.5) - 0.046) / 0.954;   // half at 12 m, nothing at MAX_DIST
+    pan = clamp((dx * Math.cos(ear.yaw) - dz * Math.sin(ear.yaw)) / (flat + 2), -1, 1) * 0.9;
+    rev = Math.min(1, rev + d / 150);
+  }
+  return level > 0.001 ? { level, pan, rev } : null;
+}
+
 // ───────────────────────────── primitives ─────────────────────────────
 
 // An envelope from silence: up to `peak` in `a` seconds, then either a struck decay (gone by `dur`) or, for a
@@ -1640,27 +1656,31 @@ export const Sound = {
   // lies from the listener; without, it plays flat (UI, the player's own sounds).
   play(name, opts) {
     safe(() => {
+      if (!live() || (throat && throat(name, opts || {}))) return;   /* what comes from a throat is asked of the recordings first (core/voicelist.js; Session 3935) */
       const s = SFX[name];
-      if (!s || !live()) return;
+      if (!s) return;
       const o = opts || {}, now = ctx.currentTime;
       if (now - (lastPlay[name] ?? -1) < 0.03) return;             // the same sound twice in a frame is one sound
-      let level = clamp(num(o.vol, 1), 0, 2), pan = 0, rev = s.rev;
-      if (o.at) {
-        const dx = num(o.at.x, ear.x) - ear.x, dy = num(o.at.y, ear.y) - ear.y, dz = num(o.at.z, ear.z) - ear.z;
-        const flat = Math.hypot(dx, dz), d = Math.hypot(flat, dy);
-        if (d > (o.carry ? o.carry[1] : MAX_DIST)) return;
-        if (o.carry) { const e = 1 / (1 + (o.carry[1] / o.carry[0]) ** 1.5); level *= Math.max(0, 1 / (1 + (d / o.carry[0]) ** 1.5) - e) / (1 - e); }   /* a voice that carries further: half at the first of these, nothing at the second */
-        else level *= Math.max(0, 1 / (1 + (d / 12) ** 1.5) - 0.046) / 0.954;   // half at 12 m, nothing at MAX_DIST
-        pan = clamp((dx * Math.cos(ear.yaw) - dz * Math.sin(ear.yaw)) / (flat + 2), -1, 1) * 0.9;
-        rev = Math.min(1, rev + d / 150);
-      }
-      if (level <= 0.001) return;
+      const h = heard(o, s.rev); if (!h) return;
       lastPlay[name] = now;
       const p = clamp(num(o.pitch, 1), 0.25, 4) * (s.tuned ? 1 : rnd(0.96, 1.04));
       const t = now + 0.004 + Math.random() * 0.008;
-      s.fn(voice(bus.sfx, t, s.dur, { vol: level * rnd(0.9, 1), pan, rev }), t, p);
+      s.fn(voice(bus.sfx, t, s.dur, { vol: h.level * rnd(0.9, 1), pan: h.pan, rev: h.rev }), t, p);
     });
   },
+  /* A recording, by the same road as any effect: its distance, its side, the echo of the place and the count of what may sound at once (core/voicelist.js; Session 3935).
+     o: play's own, with `rev` (its echo near by) and `skip` (seconds of nothing at its head). Hands back what lets it go again, or null if it is not heard */
+  utter(buf, o) {
+    let v = null; safe(() => {
+      if (!live()) return; const h = heard(o, num(o.rev, 0.1)); if (!h) return;
+      const p = clamp(num(o.pitch, 1), 0.25, 4), t = ctx.currentTime + 0.004, src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = p;
+      v = voice(bus.sfx, t, buf.duration / p, { vol: h.level, pan: h.pan, rev: h.rev }); src.connect(v.out); src.start(t, num(o.skip, 0)); v.srcs.push(src);
+    });
+    return v && (() => safe(() => { if (!v.dead && v.end > ctx.currentTime) kill(v, ctx.currentTime); }));
+  },
+  decode(bytes) { return live() ? ctx.decodeAudioData(bytes) : null; },
+  /* who is asked first, of every sound: a function of its name and play's options, true if it has answered */
+  throats(fn) { throat = fn; },
 
   /* The hour of the day, 0 to 24, and how much of night the sky has in it: the music's (HOUR, above). */
   hour(h, night) { safe(() => { setHour(((num(h, 12) % 24) + 24) % 24, num(night, 0)); Wood.hour(HOUR.night); }); },

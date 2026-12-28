@@ -270,9 +270,10 @@ export const LOOKS = [
   ['hair', 'Hair', [['short', 'Short', { hairStyle: 'short' }], ['long', 'Long', { hairStyle: 'long' }], ['tail', 'Tied back', { hairStyle: 'tail' }], ['bun', 'Knotted up', { hairStyle: 'bun' }], ['bald', 'Shaved', { hairStyle: 'bald' }]]],
   ['tint', 'Hair colour', [['black', '', { hair: 0x15110f }], ['dark', '', { hair: 0x2a1c14 }], ['brown', '', { hair: 0x4d311d }], ['auburn', '', { hair: 0x6e351b }], ['red', '', { hair: 0x8f4420 }], ['straw', '', { hair: 0x8f7848 }], ['grey', '', { hair: 0x858380 }], ['white', '', { hair: 0xd4d0c8 }]]],
   ['beard', 'Beard', [['none', 'None', {}], ['short', 'Short', { beard: 1 }], ['full', 'Full', { beard: 1, beardFull: true }]]],
+  ['voice', 'Voice', [['man', 'A man’s', {}], ['woman', 'A woman’s', {}]]],   /* whose cries are yours (core/voicelist.js; Session 3935) */
   ['build', 'Build', [['slight', 'Slight', { bulk: 0.9, shoulders: 0.94 }], ['middling', 'Middling', {}], ['broad', 'Broad', { bulk: 1.12, shoulders: 1.07 }]]],
 ];
-export const PLAIN = { skin: 'fair', hair: 'short', tint: 'dark', beard: 'none', build: 'middling' };
+export const PLAIN = { skin: 'fair', hair: 'short', tint: 'dark', beard: 'none', voice: 'man', build: 'middling' };
 // a look with every row answered: what was asked for where that is one of the row's ids, and the plain one where it is not
 export const lookOf = (look) => Object.fromEntries(LOOKS.map(([k, , list]) => [k, look && list.some((q) => q[0] === look[k]) ? look[k] : PLAIN[k]]));
 /* what a look lays on a body's spec, under what is worn (recalc, below). A beard is the hair's colour */
