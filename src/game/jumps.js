@@ -1472,6 +1472,6 @@ export function runJump(id) {
   /* one of the hall's dead that a jump-in puts down takes the one who stands with it (world/oldgate.js; Session 3529) */
   /* whoever is past the crypt has found the cloak in its last box and put it on (Session 3640): every jump-in's character
      but one that wakes there, or one whose row says `bare` */
-  Loading.during(j.zone || 'vale', () => { G.jumped = id; startJump(w ? { ...j, make: makeWith(j.make, w) } : j, () => quietly(() => { if (!(j.make && j.make.wake) && !j.bare) carry('blue_cloak'); j.setup(); if (w) rearm(w); for (const id in GATE_MATES) if (S.w.dead[id]) S.w.dead[GATE_MATES[id]] = true; })); G.jumped = id; }, { telling: true });   /* (over a long wait, a page to read: ui/loading.js; Session 3961) */
+  Loading.during(j.zone || 'vale', () => { G.jumped = id; startJump(w ? { ...j, make: makeWith(j.make, w) } : j, () => quietly(() => { if (!(j.make && j.make.wake) && !j.bare) carry('blue_cloak'); j.setup(); if (w) rearm(w); for (const id in GATE_MATES) if (S.w.dead[id]) S.w.dead[GATE_MATES[id]] = true; })); G.jumped = id; }, { telling: true, wait: (go) => go(), ready: true });   /* (over a long wait, a page to read: ui/loading.js; Session 3961. And for no file: whatever this one needs is here, or `isFar` said so above. It waited for Ironhaven's and the Coast's, and every link into the Deepwood ran with no land under it: Session 3985) */
   return true;
 }

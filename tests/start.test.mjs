@@ -53,6 +53,13 @@ try {
     o.errs = G.errs.slice(); const step = G.step; G.step = () => { G.step = step; throw new Error('a frame that throws, on purpose'); }; await wait(() => G.step === step, 20); const t1 = G.t; o.on = await wait(() => G.t > t1 + 0.2, 20); G.errs.length = 0; return o; });
   await alone.close();
   t.check('a link beside a way out of a region runs before the rest of the game has come, and one frame that throws is not the end of it', lit.runs && !!lit.late && lit.on && !lit.errs.length, JSON.stringify(lit));
+  /* a link into the wood as a player's browser opens it, with the loading page and without it: it waited for files it has no use for, and ran meanwhile with no land under it (Session 3985) */
+  const wood = []; for (const how of ['&far=late', '&far=late&loading=on']) {
+    const own = await page.context().browser().newPage({ viewport: { width: 480, height: 300 } }), said = []; own.on('pageerror', (e) => said.push(e.message.slice(0, 160))); own.on('console', (m) => { if (m.type() === 'error') said.push(m.text().slice(0, 160)); });
+    await own.addInitScript(() => { const i = setInterval(() => { if (window.G) { G.noDraw = true; clearInterval(i); } }, 1); });
+    await own.goto(game.url + '?jump=hearthwick-dusk' + how); const on = await own.waitForFunction(() => window.G && G.started && G.region === 'deepwood' && G.crossing, null, { timeout: 90000 }).then(() => true, () => false);
+    wood.push({ how, on, said: said.slice(0, 3) }); await own.close(); }
+  t.check('a link into the Deepwood, opened as a player opens it, starts and throws nothing, with the loading page and without', wood.every((w) => w.on && !w.said.length), JSON.stringify(wood));
   await page.route('**/ironhaven-all.js', (q) => q.abort()); await page.goto(game.url + '?far=late'); await title(); await page.waitForFunction(() => G.jumps.length, null, { timeout: 60000 });
   const none = await page.evaluate(async () => {
     G.noDraw = true; G.testing = true; const told = () => !!document.getElementById('lost'); G.jump('forge'); G.run(30, 1 / 30); const out = { zone: G.zone, before: told() };
