@@ -415,6 +415,15 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   `game/sitters*.js`, with `world/hodge.js`, `orla.js` and two rooms of Ironhaven: a check that replaces `G.sitters` breaks every frame after it. **Fights:** the Warden is empty armour (`actors/warden-*.js`), the thing in the ice
   `actors/icebound*.js` with its shadow in `render/icewall.js`, and the crab stands while one is at its legs (3835). An enemy's pain bends its joints within what they allow (`leviathan` suite; 3834). When the merge job hangs, merge all that waits in a
   scratch copy and run the suites there: ten landed together so on the 28th, none red.
+- **The seventeenth round** (Sessions 3848 to 3871 but 3854, 28 Dec 2026, on his answers of that night; Session 3871's entry tells it and lists the jump-ins). **An old stone gives** with a hand laid on it (`fx/palm.js`), the view nearer and never
+  turned (`Cam.closer`), and a chant (`core/chant.js`; `PICK` is the one that is his). `fx/lightbody.js` is a body of white light, `fx/waterform.js` one of water. **Grades of enemy** (`game/grades.js`, the flag `grades`, `docs/design/enemy-grades.md`)
+  are on links until he passes them. **The lock** goes to the next by a flick (`core/flick.js`), and to a part of an enemy that carries `parts` (`actors/lockon.js`, whose head is the contract). **A treasure** found in one place alone is a row of `TREASURE`
+  (`game/loot.js`); what it does is in `game/treasures.js`, and its chest is shut again for one who had opened it. **The sea** goes by where the player is, never the ship, and a save keeps where in it (`S.w.sea`, `S.w.aboard`). Its one chart is
+  `ui/seachart-ink.js` (`G.openChart()`, `S.w.chart`), and never names what has not been found. `world/ship-below.js` is the rooms in your ship, in her deck's own frame; `Zone.dry` is a place under the water's height that is not water; a line of her hull changed in
+  `world/ship.js` is changed in `SHIP_U` (`render/gloom.js`). A harbour with a quay is a row of `BERTHS` (`world/gangway.js`). Other ships are `world/seaships-*.js`, worked out from the day and the hour, with nothing saved; the fog's crews are `world/fogtie.js`.
+  **A small thing on a road** is `road({ id, region, at, build })` (`world/roadside.js`), done once and kept as `rs:<id>`. **A face the eye has come up to from behind** is let through by the pixel (`THRU`, `render/shared.js`), never on what is drawn in many copies
+  or is named in `WIDE`; `&thru=off` leaves it out. **A new sound** wants a line in `src/soundlist.js` (its set, how loud it is played, a plain name) and a new file of sounds one in `src/soundsall.js`, or `smoke` names it; recipes go in a `…-sounds.js` that
+  imports nothing of the world. `node tools/sounds.mjs --only=<name>` measures one, and `?sounds` plays them all to him. `G.sound` is null for the first moment of a start: use `say`.
 - `render/` — `terrain.js`, `grass.js`, `flora.js`, `water.js`, `sky.js`, `post.js` (HDR, bloom, the grade), `weather.js`
   (`G.weather`: each day's cloud, rain and mist rolled from its number, the first day clear, laid over the sky's light
   each frame; `weatherAt`, `findDay`; Session 3311), `life.js` (`G.life`: hares, birds and fish, drawn only, never
@@ -815,6 +824,9 @@ Corrections to earlier entries go in the new entry, named as corrections. Histor
   Session 3844). A deployment that stays *in progress* for more than three minutes is a size to look at: `gh api …/actions/artifacts?name=github-pages` says it.
 - A page left drawing holds the next `page.goto` on GitHub's machines for a minute or more: `budget` was red on eight pull requests in a day for it (Session 3804). Stop the drawing, or close the
   page, before a suite opens another.
+- A green check and the words "unheard by anybody" were both true of seven sounds that had never been made: they were written inside a function that threw each time it ran, and the throw was swallowed (Session 3864). What cannot be judged from here can still be
+  counted: ask that it exists.
+- A helper's pull request may be marked ready one commit short of its last (Session 3851). Compare the head with what the helper named before you mark it.
 
 ## Co-op rules (Michael's A on DECISION #119, `docs/design/online-play.md`)
 Nothing is networked and nothing is built for a second player. These rules keep the door open, so that a later co-op build
