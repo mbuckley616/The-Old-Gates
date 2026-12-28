@@ -686,9 +686,9 @@ export class Cam {
     if (G.control && !G.paused) {
       /* a glider's mouse is a stick, while it is going anywhere: what it turns the view by is kept as a lean to that side, up to a full one, and the
          view goes no further off the glider's line than that. The body banks by it (Player.update) */
-      const give = G.lock ? G.lock.give : 1; /* less for a moment after a flick: the lock takes the view over, and it is not thrown past */ let turn = -I.lookX * 0.0024 * I.sens * give;
+      let turn = -I.lookX * 0.0024 * I.sens - (p.gliding ? 0 : I.padLook[0] * 2.6 * dt); if (G.lock && !p.gliding) turn = G.lock.turn(turn, dt);   /* a flick to the next is not to throw the view past it */
       if (p.gliding && p.onward && I.move(_mv)) { const a = clamp(p.glideAim + turn / GLIDE.aim, -1, 1); turn = (a - p.glideAim) * GLIDE.aim; p.glideAim = a; }
-      this.yaw += turn - I.padLook[0] * 2.6 * dt * give; this.pitch += (I.lookY * 0.0022 * I.sens + I.padLook[1] * 1.8 * dt) * (I.invertY ? -1 : 1);
+      this.yaw += turn - (p.gliding ? I.padLook[0] * 2.6 * dt : 0); this.pitch += (I.lookY * 0.0022 * I.sens + I.padLook[1] * 1.8 * dt) * (I.invertY ? -1 : 1);
       this.want = clamp(this.want + I.wheel * 0.5, 2.2, 8);
     }
     /* a glider's held turn brings the camera round with it, so the way ahead stays in view */

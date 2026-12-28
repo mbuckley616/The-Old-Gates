@@ -19,11 +19,12 @@ import { Zones } from '../world/collide.js';
 import { S, knowLock } from '../game/state.js';
 import { sat } from '../core/util.js';
 
-/* `far`: how far off one may be chosen; `unmet`: and one that is not fighting you; `wide`: how far to the side of what is locked (radians); `same`: two nearer
+/* `far`: how far off one may be chosen; `unmet`: and one that is not fighting you (`quiet`, below); `wide`: how far to the side of what is locked (radians); `same`: two nearer
    each other in the picture than this are not one beside the other; `keep`: seconds a chosen part may be out of reach and still be come back to; `calm`: seconds in
-   which the hand's turn comes back to it after a change, so that the view goes over without being thrown past; `hint`: when the small sign shows: so long
+   which the hand's turn comes back to it after a change, so that the view goes over without being thrown past; `hold`: the part of a fast stroke
+   the view takes while it may yet be a flick (once it is as fast as `quick`: no slow drag ever feels it), `back`: how fast it is given the rest; `hint`: when the small sign shows: so long
    after the lock, for so long, never sooner again, and `known` is how much of it is enough for good (a showing is one, a change of one's own three) */
-export const LOCK = { far: 30, unmet: 14, wide: 1.5, parts: 1.9, same: 0.012, keep: 2.5, calm: 0.35, near: 6, hint: { after: 0.7, secs: 1.9, every: 25, known: 12 } };
+export const LOCK = { far: 30, unmet: 14, wide: 1.5, parts: 1.9, same: 0.012, keep: 2.5, calm: 0.35, hold: 0.3, quick: 3200, back: 6, near: 6, hint: { after: 0.7, secs: 1.9, every: 25, known: 12 } };
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _c = new V3(), flick = new Flick();
 const hides = (f) => f.ai !== 'fight' && (f.k?.unique || f.unique || f.type === 'mimic' || f.type === 'gargoyle');   /* asleep, or passing for a thing: the lock never tells on it */
 const met = (f) => f.ai === 'fight';
@@ -38,9 +39,14 @@ const across = (cam, q) => { const x = q.x - cam.pos.x, z = q.z - cam.pos.z, s =
 const may = (p, f) => !f.dead && !f.gone && f.zone === p.zone && !hides(f) && f.ai !== 'flee';
 
 export const Lock = {
-  part: null, partT: 0, on: null, onT: 0, moveT: 9, hintT: 0, hintAt: -99, l: false, r: false, sidesT: 0, k: 0, clickT: 9,
-  /* how much of the hand's turn the view takes */
-  get give() { return G.player && G.player.target ? sat(this.moveT / LOCK.calm) ** 2 : 1; },
+  part: null, partT: 0, on: null, onT: 0, moveT: 9, hintT: 0, hintAt: -99, l: false, r: false, sidesT: 0, k: 0, clickT: 9, kept: 0, held: false, was: '',
+  /* what the view takes of the hand's turn this frame (radians). Till a fast stroke is over nobody can say if it is a flick; with another to go to on
+     that side the view takes a part of it, and the rest is given back at once if it was a drag. And for a moment after a change it takes less */
+  turn(raw, dt) {
+    if (!this.on || !G.player.target) { const k = this.kept; this.kept = 0; return raw + k; }
+    if (this.held && flick.state === 'stroke' && flick.peak > LOCK.quick) { this.kept += raw * (1 - LOCK.hold); return raw * LOCK.hold; }
+    const back = this.kept * (1 - Math.exp(-LOCK.back * dt)); this.kept -= back; return raw * sat(this.moveT / LOCK.calm) ** 2 + back;
+  },
   /* the part the hand has chosen of an enemy that has parts, if it can be struck now, with `out` where it is */
   chosen(f, out = _c) {
     if (!this.part || !f.parts || !G.player || G.player.target !== f || this.on !== f) return null;
@@ -57,14 +63,16 @@ export const Lock = {
       let cur = this.chosen(t, _c) ? this.part : undefined; if (cur === undefined) { let b = 2.5; if (t.whole) cur = null; else for (const q of all) { const d = q.v.distanceTo(m); if (d < b) { b = d; cur = q.id; } } }
       for (const q of all) if (q.id !== cur) put(t, q.id, q.v, LOCK.parts);
     }
-    for (const f of G.foes) { if (f === t || !may(p, f)) continue; const d = p.dist(f); if (d > (met(f) ? LOCK.far : LOCK.unmet)) continue; const n = out.length; put(f, null, f.centre(_b), LOCK.wide); if (out.length > n && !seen(p, f)) out.length = n; }
+    /* while the one you have locked has not met you either, you are looking them over: any about as near as it will do */
+    const quiet = met(t) ? LOCK.unmet : Math.max(LOCK.unmet, p.dist(t) + 4);
+    for (const f of G.foes) { if (f === t || !may(p, f)) continue; const d = p.dist(f); if (d > (met(f) ? LOCK.far : quiet)) continue; const n = out.length; put(f, null, f.centre(_b), LOCK.wide); if (out.length > n && !seen(p, f)) out.length = n; }
     return out;
   },
   /* to the next on a side (1, the right); `turn`: past the last, round to the first */
   go(p, cam, side, turn) {
     const all = this.round(p, cam); let to = null; for (const q of all) if (q.d * side > 0 && (!to || q.d * side < to.d * side)) to = q;
     if (!to && turn) for (const q of all) if (!to || q.d * side < to.d * side) to = q; if (!to) return false;
-    const was = p.target; p.target = to.f; this.on = to.f; this.part = to.id; this.partT = G.t; this.moveT = 0; this.sidesT = 0; p.armed = true; p.combatT = G.t;
+    const was = p.target; p.target = to.f; this.on = to.f; this.part = to.id; this.partT = G.t; this.moveT = 0; this.kept = 0; this.sidesT = 0; p.armed = true; p.combatT = G.t;
     if (p.act && p.act.def.shot && !p.act.fired && p.act.aim === was) p.act.aim = to.f;   /* an arrow on the string goes to it too */
     say('ui_tick'); knowLock(3); G.emit('locked', to.f, to.id); return true;
   },
@@ -78,9 +86,10 @@ export const Lock = {
   update(dt, p, cam) {
     const t = p.target && !p.target.dead ? p.target : null, I = Input; this.moveT += dt; this.clickT = I.pressed('lock') ? 0 : this.clickT + dt;
     if (t !== this.on) { this.on = t; this.part = null; this.onT = 0; this.l = this.r = false; this.hintT = 0; } this.onT += dt;
-    if (!t || !G.control || G.paused || G.talking || p.dead || p.rapt || cam.cut) { flick.clear(); this.k = 0; return; }
+    if (!t || !G.control || G.paused || G.talking || p.dead || p.rapt || cam.cut) { flick.clear(); this.held = false; this.k = 0; return; }
     /* a glider's mouse is a stick, and is left to fly by */
     const m = flick.mouse(dt, p.gliding ? 0 : I.lookX, p.gliding ? 0 : I.lookY, I.sens), s = flick.stick(dt, p.gliding ? 0 : I.padLook[0], p.gliding ? 0 : I.padLook[1]) || m;
+    if (flick.state !== this.was) { this.was = flick.state; this.held = this.was === 'stroke' && this.round(p, cam).some((q) => q.d * flick.side > 0); }
     if (I.pressed('next')) this.go(p, cam, 1, true); else if (s && this.clickT > 0.2) this.go(p, cam, s, false);
     this.hint(dt, p, cam);
   },

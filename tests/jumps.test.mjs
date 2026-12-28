@@ -442,6 +442,19 @@ try {
     G.jump('bridge'); G.run(10, 1 / 30); G.noDraw = was; out.left = Z.floors.length - n0; out.gone = !G.foes.some((x) => x.type === 'colossus'); out.errs = G.errs.length - e0; return out;
   });
   t.check('the stone giant: on its jump-ins alone; its fist in the ground is run up to its back, where a sword finds its light; it throws off whoever stays, and leaves no floor behind', gnt.none && gnt.woke && gnt.move === 'sg_fist' && gnt.top > 3 && gnt.near && gnt.light > 8 && gnt.down && gnt.stone === 0.8 && !gnt.left && gnt.gone && !gnt.errs, JSON.stringify(gnt));
+  /* the lock moved from one to the next (actors/lockon.js; Session 3857): a quick stroke goes to the next on its side, a slow one nowhere, one behind a wall is passed
+     over, and what the first press takes is what it always was, on three outlaws and on the ice horse, whose pieces may then be chosen and hold the arrow's way */
+  const lock = await page.evaluate(async () => {
+    const was = G.noDraw, mini = G.hud.drawMini, e0 = G.errs.length, { Input } = await import('/src/core/input.js'), { Zones } = await import('/src/world/collide.js'); G.noDraw = true; G.hud.drawMini = () => {}; G.jump('lock-three'); G.run(20, 1 / 60); const p = G.player, id = () => (p.target ? p.target.id : null), out = {};
+    const hand = (n, secs, fps = 60) => { let was = 0; for (let i = 1; i <= fps * 0.8; i++) { const u = Math.min(1, i / fps / secs), at = Math.round(n * u ** 3 * (10 - 15 * u + 6 * u * u)); Input.lookX += at - was; was = at; G.step(1 / fps); } return id(); };
+    const near = p.pickTarget(); G.tap('lock'); out.first = near && id() === near.id && !G.lock.part; const start = id(); out.go = [start, hand(700, 0.12), hand(-700, 0.12, 30), hand(-700, 0.12, 144)]; out.slow = hand(1500, 0.9) === out.go[3];
+    const [a, b] = [G.foes.find((f) => f.id === 'lock:left'), G.foes.find((f) => f.id === 'lock:middle')]; p.target = b; G.run(20, 1 / 60); const list = () => G.lock.round(p, G.cam).map((q) => q.f.id), Z = Zones[G.zone], sight = Z.sight; out.open = list().includes(a.id); Z.sight = function (x, y, z, X, Y, W) { return Math.hypot(X - a.pos.x, W - a.pos.z) > 2 && sight.call(this, x, y, z, X, Y, W); }; out.wall = !list().includes(a.id) && list().includes('lock:right') && hand(-700, 0.12) === b.id; delete Z.sight; if (Z.sight !== sight) Z.sight = sight;
+    G.jump('ice'); G.run(20, 1 / 60); const f = G.foes.find((x) => x.ic); f.aggro(true); f.k = { ...f.k, think: () => true }; f.pos.set(p.pos.x, f.pos.y, p.pos.z - 9); f.yaw = Math.PI / 2; G.run(20, 1 / 60); if (p.target) G.tap('lock'); G.tap('lock'); G.run(2, 1 / 60); out.whole = p.target === f && !f.aimAt && !G.lock.part;
+    G.tap('next'); G.run(30, 1 / 60); const q = G.lock.part && f.parts.find((k) => k.id === G.lock.part), at = p.pos.clone(); out.part = !!q && q.at(at) === true && !!f.aimAt && f.aimAt.distanceTo(at) < 0.4; if (q) f.ic.pc[+q.id.slice(5)] = 0; G.run(3, 1 / 60); out.gone = !G.lock.part && !f.aimAt && p.target === f;
+    out.errs = G.errs.length - e0; G.hud.drawMini = mini; G.noDraw = was; return out;
+  });
+  t.check('locked on, a quick flick goes to the next enemy on that side, a slow drag and one behind a wall to nobody; the first press takes what it always took; and a piece chosen of the ice horse is what is aimed at, till it is gone', lock.first && lock.go.join() === 'lock:middle,lock:right,lock:middle,lock:left' && lock.slow && lock.open && lock.wall && lock.whole && lock.part && lock.gone && !lock.errs, JSON.stringify(lock));
+
   /* the thing in the ice (actors/icebound.js; Session 3840): on its links and nowhere else. By a wall an arm comes through it and leaves a hole; it is hurt while its
      hand is fast, and more than when it is not; whoever strikes on as it pulls is thrown; it cannot be killed through the wall, but comes out; and nothing is left of it after */
   const deep = await page.evaluate(async () => {

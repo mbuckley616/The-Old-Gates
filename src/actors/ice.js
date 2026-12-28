@@ -233,8 +233,8 @@ function wear(f, att, dmg, def) {
   const e = f.ic; if (e.gathering) return; let near = null, seg = false;
   if (def.shot || def.spell || def.word) { let best = 9; for (const s of Shots.flying) if (s.att === att) { const d = s.p.distanceTo(mid(f, _a)); if (d < best) { best = d; near = _b.copy(s.p); } } if (!near) near = _b.set(f.pos.x + (att.pos.x - f.pos.x) * 0.3, f.pos.y + 1.7, f.pos.z + (att.pos.z - f.pos.z) * 0.3); }
   else if (att.anim && att.anim.blade && att.anim.blade(_b, _c)) { near = _b; seg = true; } else near = _b.copy(att.centre(_a));
-  let w = -1, bd = IC.near; const p = new V3(), q = new V3();
-  for (let i = 0; i < 3; i++) if (e.pc[i] > 0) for (let j = 0; j < 3; j++) { f.anim.probe(i, j, p); if (seg) { const d = q.subVectors(_c, _b), u = clamp(_a.subVectors(p, _b).dot(d) / (d.lengthSq() || 1), 0, 1); q.multiplyScalar(u).add(_b); } else q.copy(near); const y = (q.y - p.y) * 0.6, d = Math.hypot(q.x - p.x, y, q.z - p.z); if (d < bd) { bd = d; w = i; } }
+  let w = -1, bd = IC.near; const p = new V3(), q = new V3(), h = f.aimAt && G.lock && G.lock.chosen(f), aim = h ? +h.id.slice(5) : -1;   /* the piece the hand has chosen is the one a blow meant for it wears, if it came as near as that */
+  for (let i = 0; i < 3; i++) if (e.pc[i] > 0) for (let j = 0; j < 3; j++) { f.anim.probe(i, j, p); if (seg) { const d = q.subVectors(_c, _b), u = clamp(_a.subVectors(p, _b).dot(d) / (d.lengthSq() || 1), 0, 1); q.multiplyScalar(u).add(_b); } else q.copy(near); const y = (q.y - p.y) * 0.6, d0 = Math.hypot(q.x - p.x, y, q.z - p.z), d = i === aim && d0 < IC.near ? d0 * 0.4 : d0; if (d < bd) { bd = d; w = i; } }
   if (w < 0) return; e.pc[w] -= dmg; say('ic_crack', f.pos, 0.5 + 0.4 * (1 - Math.max(0, e.pc[w]) / IC.piece)); if (e.pc[w] <= 0) shear(f, w, att);
 }
 function shear(f, i, by) {
@@ -397,6 +397,9 @@ export function attachIce(f, T) {
   /* what can be struck off it can be chosen while it is locked, and its body again (actors/lockon.js; Session 3857). Nothing chosen, it is marked as it always was: `aimAt` is there only for a piece */
   const at = new V3(); f.whole = (o) => mid(f, o); f.centre = (o) => (f.aimAt ? o.copy(f.aimAt) : mid(f, o));
   f.parts = [0, 1, 2].map((i) => ({ id: 'piece' + i, what: 'a piece', at: (o) => { if (f.ic.gathering || f.ai !== 'fight') return false; if (!(f.ic.pc[i] > 0)) return null; f.anim.probe(i, 1, o); return true; } }));
+  /* a shot and a blade are met by its body as they always were; and, sent at a piece that was chosen, by that piece, which may stand out beyond it */
+  f.within = (x, y, z, pad = 0) => (Math.hypot(f.pos.x - x, f.pos.z - z) <= f.radius + pad && y >= f.pos.y - 0.1 && y <= f.pos.y + f.height + 0.12) || f.also(x, y, z, pad);
+  f.also = (x, y, z, pad = 0) => { const h = f.aimAt && G.lock && G.lock.chosen(f); if (!h) return false; for (let j = 0; j < 3; j++) { f.anim.probe(+h.id.slice(5), j, _c); if (Math.hypot(_c.x - x, _c.y - y, _c.z - z) < 0.3 + pad) return true; } return false; };
   const posed = f.anim.update; f.anim.update = (dt, s) => { posed(dt, s); if (!(G.lock && G.lock.chosen(f, at))) f.aimAt = null; else if (f.aimAt) f.aimAt.lerp(at, 1 - Math.exp(-14 * dt)); else f.aimAt = at.clone(); };
   const reset = f.reset.bind(f); f.reset = () => { calm(f); f.aimAt = null; reset(); };
   const dispose = f.dispose.bind(f); f.dispose = () => { sweepUp(f); const F = f.ic.F; F.g.parent?.remove(F.g); F.shards.geometry.dispose(); F.lanes.geometry.dispose(); F.rings.geometry.dispose(); F.heart.geometry.dispose(); F.heart.material.dispose(); for (const I of [F.shards, F.flats, F.lanes, F.rings]) { I.material.dispose(); I.dispose(); } f.anim.dispose(); dispose(); if (G.boss === f) G.boss = null; dropArena(); };
