@@ -107,6 +107,9 @@ export const ITEMS = {
   /* the one new ingredient (Session 3458): for the flask's two magic effects. Its name and its line are plain drafts.
      Sold by Mira until a places session plants it */
   bluecap: { name: 'Bluecap', type: 'herb', into: 'the flask, at a rest: the magicka effects (Modify potions)', value: 7, desc: 'A small blue mushroom from damp stone where the light is poor. It makes the tongue tingle.' },
+  /* the two that grow on the island that breathes and nowhere else (Session 3854; world/seaisle.js). Drafts, both. Nothing is made of them yet: they are sold */
+  ebb_rose: { name: 'Ebb-rose', type: 'herb', value: 45, desc: 'A sea-pink as big as a fist, that shuts when the tide turns. It smells of rain on a hot road.' },
+  saltlamp: { name: 'Saltlamp', type: 'herb', value: 70, desc: 'A clear bulb full of brine, on a red stalk. In the dark it gives a little light, and goes on giving it.' },
   moonwort: { name: 'Moonwort', type: 'herb', value: 4, desc: 'Grows where the grass is long and the ground stays wet. Mira will want it.' },
   venison: { name: 'Venison', type: 'food', heal: 22, value: 5, desc: 'A haunch, cut in the wood and wrapped in dock leaves.' },
   /* what the towns' stalls have on them (Session 3798; game/sellers.js). The foods mend as bread does; the rest is for carrying home. All

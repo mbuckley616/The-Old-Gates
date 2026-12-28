@@ -165,6 +165,17 @@ try {
   });
   t.check('the five rings: all five are flown through in one glide on forty magicka, and then the great air lifts to the court and its chest; a flight that ends after three is dark again, hurts nobody, and the sea carries the swimmer back', rings.three === 3 && rings.dark === 0 && rings.wet && rings.home > 25 && rings.shut && rings.open && rings.high > 112 && rings.chest === 'Open the chest' && Math.abs(rings.floor) < 0.1 && rings.hurt <= 0, JSON.stringify(rings));
 
+  /* the island that breathes (Session 3854): what is gathered on it is had by one who is off it in time, and only the magic sprint is; the sea takes that and nothing else from one who
+     runs from the very first sign; nobody is hurt or turned; it is gone for the day; and tomorrow it lies somewhere else */
+  const isle = await page.evaluate(async () => {
+    G.noDraw = true; const L = await import('/src/world/seaisle.js'), I = G.isle, p = G.player, o = {}, bag = () => ['ebb_rose', 'saltlamp', 'yarrow'].map((k) => (G.S.c.inv.find((q) => q[0] === k) || [0, 0])[1]).join();
+    const race = (id, first) => { G.jump(id); G.run(5, 1 / 30); const q = L.PLANTS.find((r) => r.x === 13), r = { had: bag() }; I.clock = 1e9; p.pos.copy(I.deck.world(q.x, q.y + 0.1, q.z + 0.6, p.pos.clone())); p.vel.set(0, 0, 0); G.run(70, 1 / 30); r.ask = G.prompt && G.prompt.label; G.tap('interact'); G.run(5, 1 / 30); r.hand = I.hand.length; r.not = bag() === r.had; const hp = p.hp; I.clock = -30; I.phase = 0; let on = true;
+      for (let i = 0; i < 60 * 30 && !(I.state === 'gone' && I.t > 1); i++) { if ((first ? I.state === 'warn' && I.t > 2.5 : I.state === 'going' && I.t > 1) || !on) { on = false; const a = I.deck.world(0, 0, -260, p.pos.clone()), l = I.deck.local(p.pos, p.pos.clone()), y = G.cam.yaw = Math.atan2(-(a.x - p.pos.x), -(a.z - p.pos.z)); G.hold('forward', true); G.hold('sprint', true); if (l.z < -201 && p.grounded) G.tap('jump'); G.step(1 / 30); r.turned = Math.max(r.turned || 0, Math.abs(G.cam.yaw - y)); } else G.step(1 / 30); }
+      G.hold('forward', false); G.hold('sprint', false); r.has = bag(); r.hurt = hp - p.hp; r.gone = G.S.w.taken['sea:isle'] === (G.S.w.day || 1) && I.state === 'gone'; return r; };
+    o.swift = race('sea-island-dive', false); o.foot = race('sea-island-dive-plain', true); o.near = 1e9; for (let d = 2; d < 40; d++) { const a = L.placeOf(d - 1, 7, I.open), b = L.placeOf(d, 7, I.open); o.near = Math.min(o.near, a && b ? Math.hypot(a.x - b.x, a.z - b.z) : 0); } G.S.w.flags.ship = undefined; G.S.w.flags.sea = undefined; return o;
+  });
+  { const a = isle.swift, b = isle.foot; t.check('the island that breathes: what is gathered on it is kept by the magic sprint and lost, alone and without hurt, by one who runs at the first sign; it is gone for the day and lies half a mile off tomorrow', [a, b].every((r) => r.ask === 'Gather the ebb-rose' && r.hand === 1 && r.not && r.hurt <= 0 && r.turned < 1e-6 && r.gone) && a.has !== a.had && b.has === b.had && isle.near >= 900, JSON.stringify(isle)); }
+
   /* the Coast, built above: three rules of his walk through it (27 Dec 2026; Session 3795). No tree a piece has planted stands on a road's paving or its bare
      earth; paving overhead is a ceiling only where it is laid (it stopped every great jump from a quay); and birds that sit go up from whoever comes, cry, and
      are back on their perches after a while (render/perched.js) */
@@ -351,6 +362,17 @@ try {
     G.noDraw = was; return { out: out.join(' '), errs: G.errs.slice(e0).map(String) };
   });
   t.check('Bartle gives his things once and has his answer; Wen asks, and hears of her mother by what was said to her', guild.out === 'back 100 one more 1 1 1 10 first 10 back gone 100 boots' && !guild.errs.length, JSON.stringify(guild));
+  /* Orla (Session 3830; world/orla.js): the stone in the sea sleeps until the bottom of the Vault is reached, and she hears of it cold; woken, she is asleep; soup is given, the map marked and
+     nothing told, and the next visit has a second chair; told, she goes to see and comes back, and is gone by the next */
+  const orla = await page.evaluate(async () => {
+    const { Talk, stage } = await import('/src/game/quests.js'), { setFlag, flag, count } = await import('/src/game/state.js'), was = G.noDraw, e0 = G.errs.length, N = G.sitters, out = []; G.noDraw = true;
+    const pick = (s) => { Talk.pick(Talk.view.options.findIndex((o) => o.includes(s))); G.run(4, 1 / 30); }, near = () => { G.run(4, 1 / 30); G.tap('interact'); G.run(40, 1 / 30); return Talk.nid; }, touch = () => { G.seatown.stone.touch(); G.run(4, 1 / 30); }, again = () => { const w = G.S.w; G.orla.V.w = null; G.run(3, 1 / 30); return w; };
+    G.jump('orla'); G.run(60, 1 / 30); out.push(near()); pick('In front'); pick('Wen says'); out.push(stage('one_more_winter')); Talk.close(); touch(); out.push(stage('one_more_winter'), near()); Talk.close(); out.push(near()); Talk.close();
+    setFlag('vault_deep'); setFlag('town:quiet'); /* (its dead are done with: it waits for them too, sea-dead.js) */ touch(); out.push(N.sat('orla:woke'), stage('one_more_winter')); G.run(300, 1 / 30); out.push(near()); Talk.close(); out.push(!!flag('orla'), near()); pick('hold out'); pick('eat the soup'); out.push(stage('one_more_winter'), N.sat('orla:marked'), !!N.sat('told:fountain')); Talk.close(); again(); out.push(near(), count('orla_letter')) /* never handed over: first, now */; Talk.close(); out.push(near(), G.orla.P.chair2.visible); Talk.close(); again(); out.push(near(), G.orla.P.boatTar.visible); Talk.close();
+    G.jump('orla-asleep'); G.run(60, 1 / 30); near(); pick('It woke'); pick('Not long'); G.run(400, 1 / 30); pick('sorry'); pick('wait'); G.run(60, 1 / 30); pick('leave her'); G.run(20, 1 / 30); out.push(flag('orla'), N.sat('orla:tin'), G.prompt ? 1 : 0); again(); out.push(G.orla.P.tent.visible, G.orla.P.chair.visible, G.prompt && G.prompt.label);
+    G.noDraw = was; return { out: out.join(' '), errs: G.errs.slice(e0).map(String) };
+  });
+  t.check('Orla: the stone cold and then woken, soup or the truth, and what is on her rock after each', orla.out === 'first 20 25 cold back true 30 asleep false asleep 40 fountain true letter 0 chair true tar true told true 0 false true Look at the fire' && !orla.errs.length, JSON.stringify(orla));
   /* the blows that clear a player off the bear and the stalker (Session 3491; actors/clearing.js): each, begun at one
      who stands in its face, strikes them, throws them down and lets them up again; the bear's rolled through and the
      stalker's jumped cost nothing */
@@ -409,13 +431,13 @@ try {
      hand is fast, and more than when it is not; whoever strikes on as it pulls is thrown; it cannot be killed through the wall, but comes out; and nothing is left of it after */
   const deep = await page.evaluate(async () => {
     const was = G.noDraw, e0 = G.errs.length, { Break } = await import('/src/world/icebreak.js'), { ICE_U } = await import('/src/render/icewall.js'); G.noDraw = true; const sea = (x, z) => [x * 0.6 + z * 0.8, -x * 0.8 + z * 0.6], of = () => G.foes.find((f) => f.id === 'icebound:0');
-    G.jump('sea-ice-hall'); G.run(5, 1 / 30); const out = { none: !of() }; G.jump('sea-ice-fight'); G.run(5, 1 / 30); const f = of(), p = G.player, e = f && f.ib; out.made = !!f; if (!f) { G.noDraw = was; return out; }
+    G.jump('sea-ice-hall'); G.run(5, 1 / 30); const out = { none: !of() }; out.under = []; for (const id of ['sea-ice-out', 'sea-ice-arms', 'sea-ice-fight']) { G.jump(id); G.run(5, 1 / 30); out.under.push(+G.player.pos.y.toFixed(1)); } /* (in the hall, and not up on the mountain over it: Session 3846) */ const f = of(), p = G.player, e = f && f.ib; out.made = !!f; if (!f) { G.noDraw = was; return out; }
     G.go(...sea(-12, -31), 0); const go = (n, till) => { for (let i = 0; i < n * 60 && !till(); i++) { p.hp = p.hpMax; G.step(1 / 60); } }; go(14, () => e.blows.some((b) => b.k === 'wall' && b.down)); const b = e.blows[0]; out.k = b && b.k; if (!b) { G.noDraw = was; return out; } out.hole = Break.holes[b.i].open;
     go(4, () => p.mode === 'move'); const L = f.anim.b.line[b.arm][7]; f.within(...sea(L.x, L.z).toSpliced(1, 0, L.y)); out.soft = f.armor; const [X, Z] = sea(b.H.x + 1.3, b.H.z + 0.6), [HX, HZ] = sea(b.H.x, b.H.z); G.go(X, Z, 0); const h0 = f.hp; let thrown = false; go(6, () => { G.cam.yaw = p.yaw = Math.atan2(-(HX - p.pos.x), -(HZ - p.pos.z)); if (!p.act && p.mode === 'move') G.tap('attack'); if (p.mode === 'down') thrown = true; return thrown || b.gone; }); out.hurt = Math.round(h0 - f.hp); out.thrown = thrown;
     f.hp = 1; out.kept = f.hp > f.hpMax * 0.3; G.go(...sea(-6, 0), 0); go(30, () => e.stage === 3); out.whole = e.stage === 3 && e.body && Break.holes[7].open; f.hp = Math.min(f.hp, 50); out.may = f.hp === 50;
     G.jump('sea-ice-hall'); G.run(5, 1 / 30); out.left = !of() && !Break.on && ICE_U.uFight.value === 0 && !G.boss; out.errs = G.errs.length - e0; G.noDraw = was; return out;
   });
-  t.check('the thing in the ice: on its links alone; its arm comes through the wall and leaves a hole, is hurt while it is stuck, and throws whoever stays; it comes out whole at the end, and leaves nothing behind', deep.none && deep.made && deep.k === 'wall' && deep.hole && deep.soft < 0.35 && deep.hurt > 8 && deep.thrown && deep.kept && deep.whole && deep.may && deep.left && !deep.errs, JSON.stringify(deep));
+  t.check('the thing in the ice: on its links alone, each of which begins in the hall; its arm comes through the wall and leaves a hole, is hurt while it is stuck, and throws whoever stays; it comes out whole at the end, and leaves nothing behind', deep.none && deep.under.every((y) => y < 8) && deep.made && deep.k === 'wall' && deep.hole && deep.soft < 0.35 && deep.hurt > 8 && deep.thrown && deep.kept && deep.whole && deep.may && deep.left && !deep.errs, JSON.stringify(deep));
 
   /* a wisp for each of the other gates (actors/gate-wisps.js; Session 3680): fetched by their two links and by nothing else;
      each does what it is for, and what a strong blow, a turned back or a raised guard is the answer to is so answered */

@@ -3,7 +3,7 @@
 // quests are walked stage by stage, its things given and worn), on save rows of its own, so the player's save is never
 // touched. Dying in a jump begins it again (game/play.js).
 import { G } from './ctx.js';
-import { asked, query } from './late.js';
+import { asked, query, MOVED } from './late.js';
 import { PATCHES } from '../world/herbs.js';
 import { S, ITEMS, give, equip, setFlag, setBeside, earn, need, levelCost, majorsFor, drop, cool } from './state.js';
 import { FIRST } from '../world/wayshrines.js';   /* the crypt's own (Session 3785) */
@@ -1360,8 +1360,8 @@ G.on('far', (all) => {
   for (const k in JUMPS) delete JUMPS[k]; for (const [k, j] of rows) { JUMPS[k] = j; j.id = k; }
 });
 /* must the city's files be here before this one can be opened? One nobody has heard of may be one of theirs */
-/* links given out before what they show was moved: they open it where it is now (the spire of Ironhaven's lake stands at sea: Session 3825) */
-const MOVED = { spire: 'sea-town-rock', 'spire-stone': 'sea-town-stone' }, here = (id) => MOVED[id] || id;
+/* a link whose place was moved (`MOVED`, late.js) */
+const here = (id) => MOVED[id] || id;
 export const isFar = (id) => { id = here(id); const j = JUMPS[id]; return !FAR.here && (!j || !!j.far || !isNear(j.zone)); };
 
 // `quest: true` on a row: the jump-in is about the quest its save has open, and the tracker shows it. On every other the

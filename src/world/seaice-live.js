@@ -98,7 +98,7 @@ export const Ice = {
   },
 };
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _r = new THREE.Euler(), _s = new V3(), SEAS = () => G.Seas;
-const smallMat = () => lambert({ color: 0xffffff }, { key: 'ice:small', vpars: 'varying float vHi;', vmain: 'vHi = position.y;', fpars: 'varying float vHi;', fcolor: 'diffuseColor.rgb = mix(vec3(0.16, 0.46, 0.58), vec3(0.78, 0.86, 0.90), smoothstep(-0.12, 0.3, vHi));' });
+const smallMat = () => lambert({ color: 0xffffff, side: THREE.FrontSide }, { key: 'ice:small', vpars: 'varying float vHi;', vmain: 'vHi = position.y;', fpars: 'varying float vHi;', fcolor: 'diffuseColor.rgb = mix(vec3(0.16, 0.46, 0.58), vec3(0.78, 0.86, 0.90), smoothstep(-0.12, 0.3, vHi));' });
 /* a bed of old sail between a boat's bottom boards and the ice, and a ring for a fire, which burns once you have slept there */
 const CAMP = { x: 2.2, z: 51.6, y: 1.9 };
 function camp() {
