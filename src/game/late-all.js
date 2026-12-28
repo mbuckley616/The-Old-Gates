@@ -18,6 +18,11 @@ import './harehunt.js';   /* and to run down at the ring fort, on links of its o
 import '../world/hodge.js';   /* and whose she is: Hodge, the first of the four by the old stones (Session 3830) */
 import '../world/orla.js';   /* Orla, out at sea before the drowned tower (Session 3830) */
 import './sitters-errands.js';   /* and the errands of the other three (Session 3830) */
+import { Roadside } from '../world/roadside.js';   /* small things on the long roads (Session 3865), a file a region */
+import '../world/roadside-vale.js';
+import '../world/roadside-wood.js';
+import '../world/roadside-iron.js';
+import '../world/roadside-coast.js';
 import { Ride } from './ride.js';   /* riding (Session 3517) */
 import { Sail } from './sail.js';   /* a ship to steer, on its test links (Session 3698) */
 import { Schools } from './schools.js';   /* the schools' powers, on their test links alone (Session 3601) */
@@ -35,10 +40,11 @@ import { diveSounds } from '../core/divesounds.js';
 import { hareSounds } from '../core/haresounds.js';
 import { SEA } from '../world/sea.js';
 import { iceboundSounds } from '../actors/icebound-sounds.js';
+import { roadSounds } from '../core/roadsounds.js';
 import { schoolSounds } from '../core/schoolsounds.js';
 import { stoneSounds } from '../core/stonesounds.js';
 
-for (const lay of [burnedSounds, diveSounds, hareSounds, iceboundSounds, schoolSounds, stoneSounds]) lay(KIT.def, KIT);
+for (const lay of [burnedSounds, diveSounds, hareSounds, iceboundSounds, roadSounds, schoolSounds, stoneSounds]) lay(KIT.def, KIT);
 
 /* fights on test links alone (actors/foes.js, `GUESTS`): `k` the kind's row, `attach` its body and mind, `row` who stands where when the world's `flag` is set */
 Object.assign(GUESTS, {
@@ -56,4 +62,4 @@ Object.defineProperty(SEA, 'foes', { get: () => (S.w.flags.icebound ? [iceboundR
 /* once, when the world is built and these are here (main.js) */
 export function wire(scene, ui) { wireVarek(); Schools.init(scene, ui); }
 
-export { JUMPS, isFar, runJump, Burned, Diving, Opening, Ride, Sail, Treasures };
+export { JUMPS, isFar, runJump, Burned, Diving, Opening, Ride, Roadside, Sail, Treasures };
