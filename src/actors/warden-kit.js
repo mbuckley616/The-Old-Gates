@@ -92,7 +92,7 @@ export class Work {
   /* a length of a ring standing across him: centre, from r0 to r1, between two angles (degrees, 90 is up), half as deep as `d` */
   arc(c, r0, r1, a0, a1, d, o = {}) { const D = Math.PI / 180, rm = (r0 + r1) / 2, L = Math.abs(a1 - a0) * D * rm; return this.block((a, b, t) => { const th = lerp(a0, a1, t) * D, r = rm + a * (r1 - r0) / 2; return [c[0] + Math.cos(th) * r, c[1] + Math.sin(th) * r, c[2] + b * d + (o.dish || 0) * (r - r0)]; }, [(r1 - r0) / 2, d, L], { n: Math.max(2, Math.round(L / 0.05)), ...o }); }
   ball(c, r, o = {}) { return this.sheet(o.nu || 8, o.nv || 5, (u, v) => { const a = u * Math.PI * 2, q = v * Math.PI * (o.half ? 0.5 : 1), s = Math.sin(q); return [c[0] + r[0] * s * Math.cos(a), c[1] + r[1] * Math.cos(q), c[2] + r[2] * s * Math.sin(a)]; }, { wrap: true, out: c, ...o }); }
-  geometry() { const g = new THREE.BufferGeometry(), put = (n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); put('position', this.P, 3); put('normal', this.N, 3); put('color', this.C, 3); put('aS', this.S, 4); put('aOff', this.O, 3); put('aE', this.E, 1); g.userData.piece = Uint8Array.from(this.Q); if (this.bones) { g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.I, 4)); put('skinWeight', this.W, 4); } g.setIndex(this.ind); return g; }
+  geometry() { const g = new THREE.BufferGeometry(), put = (n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); put('position', this.P, 3); put('normal', this.N, 3); put('color', this.C, 3); put('aS', this.S, 4); put('aOff', this.O, 3); put('aE', this.E, 1); put('aPc', this.Q, 1); g.userData.piece = Uint8Array.from(this.Q); if (this.bones) { g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.I, 4)); put('skinWeight', this.W, 4); } g.setIndex(this.ind); return g; }
 }
 
 const NOISE = /* glsl */`
@@ -105,10 +105,13 @@ float cut_(vec2 p, float e){
   return min(max(stem, bar), 1.0) * box * step(0.16, r3); }`;
 /* the one material: uWake, 0 to 1, how far the script has lit from the floor to the maul's face; uLife, what is in him at all (1, and 0 dead) */
 export function wardenMaterial(share) {
-  const u = share || { flash: { value: 0 }, tint: { value: new THREE.Color(1, 1, 1) }, glow: { value: new THREE.Color(0, 0, 0) }, wake: { value: 0 }, gut: { value: 0 }, life: { value: 1 }, open: { value: 0 }, lay: { value: 0 }, shift: { value: new THREE.Vector3() }, blow: { value: new THREE.Vector4(0, 0, 0, 0) }, light: { value: new THREE.Color(...GLOW.wind) } };
+  const u = share || { flash: { value: 0 }, tint: { value: new THREE.Color(1, 1, 1) }, glow: { value: new THREE.Color(0, 0, 0) }, wake: { value: 0 }, gut: { value: 0 }, life: { value: 1 }, open: { value: 0 }, lay: { value: 0 }, shift: { value: new THREE.Vector3() }, blow: { value: new THREE.Vector4(0, 0, 0, 0) }, light: { value: new THREE.Color(...GLOW.wind) },
+    gone: { value: Array.from({ length: 31 }, () => new THREE.Vector4()) }, mid: { value: Array.from({ length: 31 }, () => new THREE.Vector3()) } };   /* each piece's way from where it belongs, and its turn (warden-gust.js; Session 3921) */
   const m = lambert({ vertexColors: true }, {
-    key: 'warden', uniforms: { uFlash: u.flash, uTint: u.tint, uGlow: u.glow, uWake: u.wake, uLife: u.life, uGut: u.gut, uOpen: u.open, uLay: u.lay, uShift: u.shift, uBlow: u.blow, uLight: u.light },
-    vpars: 'attribute vec4 aS; attribute vec3 aOff; attribute float aE; varying float vE; uniform float uOpen; uniform float uLay; uniform vec3 uShift; uniform vec4 uBlow; varying vec4 vS; varying vec3 vR; varying vec3 vRn;',
+    key: 'warden', uniforms: { uFlash: u.flash, uTint: u.tint, uGlow: u.glow, uWake: u.wake, uLife: u.life, uGut: u.gut, uOpen: u.open, uLay: u.lay, uShift: u.shift, uBlow: u.blow, uLight: u.light, uGone: u.gone, uMid: u.mid },
+    vnormal: 'vec4 gone_ = uGone[int(aPc + 0.5)]; vec3 ax_ = normalize(vec3(sin(aPc * 2.4), 0.4, cos(aPc * 2.4))); objectNormal = turned_(objectNormal, ax_, gone_.w);',
+    vlast: 'mvPosition.xyz += (viewMatrix * vec4(gone_.xyz, 0.0)).xyz; gl_Position = projectionMatrix * mvPosition; vWPos += gone_.xyz;',
+    vpars: 'attribute float aPc; uniform vec4 uGone[31]; uniform vec3 uMid[31]; vec3 turned_(vec3 v, vec3 k, float a){ float c = cos(a), s = sin(a); return v * c + cross(k, v) * s + k * dot(k, v) * (1.0 - c); } attribute vec4 aS; attribute vec3 aOff; attribute float aE; varying float vE; uniform float uOpen; uniform float uLay; uniform vec3 uShift; uniform vec4 uBlow; varying vec4 vS; varying vec3 vR; varying vec3 vRn;',
     vmain: `vS = aS; vS.x = floor(aS.x + 0.5); vE = aE; vR = position; vRn = normal; transformed += aOff * uOpen;
       if (fract(aS.x) > 0.1) { vec2 h_ = transformed.yz - vec2(1.735, 0.05); float c_ = cos(uLay), s_ = sin(uLay), in_ = 1.0 - 0.4 * smoothstep(0.9, 1.9, uLay); h_.x *= in_; transformed.x *= in_; transformed.yz = vec2(1.735, 0.05) + vec2(h_.x * c_ - h_.y * s_, h_.x * s_ + h_.y * c_); transformed += uShift; }
       if (aS.x > 2.9 && aS.x < 3.1) {   /* cloth in the hall's wind: more the farther it hangs, each rag in its own time, and out from the leg it lies on, never into it */
@@ -116,7 +119,8 @@ export function wardenMaterial(share) {
         float g_ = 0.55 + 0.3 * sin(t_ * 1.7 + position.y * 2.0) + 0.3 * sin(t_ * 5.3 - ph_) + 0.14 * sin(t_ * 11.0 - ph_ * 1.9);
         vec2 o_ = normalize(vec2(position.x * 0.4, position.z) + 1e-4), b_ = uBlow.xz; float in_ = dot(b_, o_); if (in_ < 0.0) b_ -= o_ * in_ * 0.9;
         vec2 d_ = (b_ * max(g_, 0.0) + o_ * uBlow.y * (0.3 + 0.7 * sin(t_ * 6.1 - ph_ * 1.3))) * hang_; transformed.xz += d_; transformed.y += 0.6 * dot(d_, d_) / (0.4 + hang_);
-      }`,
+      }
+      if (gone_.w != 0.0) { vec3 mid_ = uMid[int(aPc + 0.5)]; transformed = mid_ + turned_(transformed - mid_, ax_, gone_.w); }`,
     fpars: '#define RIM_K 0.13\nuniform sampler2D noiseTex; uniform float uFlash; uniform vec3 uTint; uniform vec3 uGlow; uniform float uWake; uniform float uLife; uniform float uGut; varying float vE; uniform vec3 uLight; varying vec4 vS; varying vec3 vR; varying vec3 vRn; float hB_ = 0.0; float cutK = 0.0; float shine_ = 0.0;' + NOISE,
     fcolor: /* glsl */`{
       float k = floor(vS.x + 0.5), a = n3_(vR, 0.9), b = n3_(vR, 3.7), c = n3_(vR, 13.0), px = length(fwidth(vR)); vec3 d = diffuseColor.rgb;

@@ -1098,6 +1098,9 @@ export const JUMPS = {
   warden: { quest: true, name: 'The Warden', what: 'The keeper before the ring, the nave behind you cleared, and a character fit to face it.', zone: 'gate',
     say: 'The keeper is ahead, before the ring. A hoarse breath begins two or three swings in a row: strike after the last.',
     at: [0, HALL.wardenZ + 27, 0], setup() { seasoned(); setFlag('been_inside'); for (let i = 0; i < 9; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },
+  'warden-wind': { quest: true, name: 'The Warden’s wind', what: 'The three things the wind does for him, one after another and slowly, at nobody; and then he fights.', zone: 'gate',
+    say: 'Stand and watch: he slips aside, crosses the floor, and leaps. Then he comes for you. Walk up to him to begin sooner.',
+    at: [0, HALL.wardenZ + 15.5, 0], setup() { JUMPS.warden.setup(); setFlag('warden_wind'); } },   /* (actors/wardenwind.js; Session 3921) */
   ring: { quest: true, name: 'The ring’s choice', what: 'The keeper is down. Mend the ring, or open it.', zone: 'gate',
     at: [0, HALL.sigilZ + 7, 0], setup() { keeperDown(); } },
   /* the Old Gate beyond its nave (world/oldgate.js; Session 3446): the three places its way to the Warden turns at */
