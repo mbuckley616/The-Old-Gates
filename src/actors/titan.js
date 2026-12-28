@@ -292,14 +292,14 @@ const group = new THREE.Group(); group.visible = false; group.name = 'titan-room
 (G.rooms || (G.rooms = {}))[ZONE] = { group, light: LIGHT, wake: [0, 112, 0], fill: 1, raise() { if (Him.body) return; hall(group); Him.build(group); G.scene.add(group); }, tick() {} };
 G.titan = { Him, Grip, WHEN, ROUND, poseAt, HOLDS };
 
-/* its links: a named place, an hour of his round, and where one stands */
+/* its links: a named place, an hour of his round, and where one stands: up on him, where he will have carried you a second and a half in */
 const kit = ({ blooded, glide }) => { blooded(); glide(); };
 export const titanJumps = (own) => {
   const row = (name, what, say2, at, begin) => ({ name, what, say: say2, zone: ZONE, at, hour: 12, setup() { kit(own); }, open: begin });
   return {
     titan: row('A giant of 130 metres', 'A test, and no part of the game: a giant a hundred and thirty metres tall, of grey stone, in an empty grey hall. He kneels, gets up, takes a step, steps back and kneels again, about every minute and a half. He does not fight. Walk to him and climb him.', 'Walk to him, and climb.', [0, 112, 0], () => { Him.go(WHEN.kneels + 6); G.cam.pitch = -0.5; }),
     'titan-foot': row('A giant of 130 metres: at his foot', 'A test: beside his front foot as he kneels. Push at the stone and you climb it: up and down with the same keys, Space on to the next stone, dodge to let go. In fifteen seconds he gets up.', 'Push at the stone to climb it.', [-17.6, 46, 0], () => { Him.go(WHEN.kneels + 7); }),
-    'titan-knee': row('A giant of 130 metres: on his knee', 'A test: on his raised knee, forty metres up, as he kneels. In a few seconds he gets up, and the knee turns under you: you catch hold of it. Climb, or let go and glide.', 'He is about to get up.', [0, 112, 0], () => { Him.go(WHEN.leans - 7); Him.put('thighBR', 0, 0, 0); }),
-    'titan-shoulder': row('A giant of 130 metres: on his shoulder', 'A test: standing on his shoulder, a hundred and ten metres up, as he takes a step forward, steps back and kneels. Walk about on it while he does.', 'He is about to step.', [0, 112, 0], () => { Him.go(WHEN.steps - 5); Him.put('shR', 0, 0, Math.PI); }),
+    'titan-knee': row('A giant of 130 metres: on his knee', 'A test: on his raised knee, forty metres up, as he kneels. In a few seconds he gets up, and the knee turns under you: you catch hold of it. Climb, or let go and glide.', 'He is about to get up.', [-15.8, 15.9, 0], () => { Him.go(WHEN.leans - 7); Him.put('thighBR', 0, 0, 0); }),
+    'titan-shoulder': row('A giant of 130 metres: on his shoulder', 'A test: standing on his shoulder, a hundred and ten metres up, as he takes a step forward, steps back and kneels. Walk about on it while he does.', 'He is about to step.', [-28.8, 26, 0], () => { Him.go(WHEN.steps - 5); Him.put('shR', 0, 0, Math.PI); }),
   };
 };
