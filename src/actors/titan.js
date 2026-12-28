@@ -238,7 +238,7 @@ export const Him = {
   plant(foot) {
     const f = P[foot], c = _a.set(f[0], 0, f[2] - 0.4).multiplyScalar(TITAN.k).applyMatrix4(this.at), x = c.x, z = c.z, p = G.player, d = Math.hypot(p.pos.x - x, p.pos.z - z); this.waves.push({ x, z, r: 11, hit: false, t: 0 });
     setTimeoutIn(d / 340, () => { say('giant_slam', x, 2, z, 1.6, 0.42); say('giant_slam', x, 2, z, 1.4, 0.7); say('giant_fall', x, 6, z, 0.9, 0.5); });
-    if (G.fx) for (let i = 0; i < 90; i++) { const a = i / 90 * TAU, r = 12 + Math.random() * 3; G.fx.soft.emit(x + Math.cos(a) * r, 0.4 + Math.random(), z + Math.sin(a) * r, Math.cos(a) * (9 + Math.random() * 9), 1 + Math.random() * 3, Math.sin(a) * (9 + Math.random() * 9), 3 + Math.random() * 3, 1.6, 0.34, 0.33, 0.32, 0.28, 0.3, 1.3, 1.6); }
+    if (G.fx) for (let i = 0; i < 150; i++) { const a = i / 150 * TAU, r = 12 + Math.random() * 3; G.fx.soft.emit(x + Math.cos(a) * r, 0.4 + Math.random(), z + Math.sin(a) * r, Math.cos(a) * (9 + Math.random() * 9), 1 + Math.random() * 3, Math.sin(a) * (9 + Math.random() * 9), 3 + Math.random() * 3, 4.5, 0.3, 0.3, 0.3, 0.13, 0.3, 1.3, 1.6); }
     if (!p.dead && p.zone === ZONE && p.pos.y < 3 && Math.abs(p.pos.x - x) < 11.4 && Math.abs(p.pos.z - z) < 13) { p.hp = 0; G.emit('playerHurt'); p.onDie(p, 0, 0); }
   },
   tick(dt) {
