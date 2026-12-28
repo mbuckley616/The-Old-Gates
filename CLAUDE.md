@@ -424,6 +424,11 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   **A small thing on a road** is `road({ id, region, at, build })` (`world/roadside.js`), done once and kept as `rs:<id>`. **A face the eye has come up to from behind** is let through by the pixel (`THRU`, `render/shared.js`), never on what is drawn in many copies
   or is named in `WIDE`; `&thru=off` leaves it out. **A new sound** wants a line in `src/soundlist.js` (its set, how loud it is played, a plain name) and a new file of sounds one in `src/soundsall.js`, or `smoke` names it; recipes go in a `…-sounds.js` that
   imports nothing of the world. `node tools/sounds.mjs --only=<name>` measures one, and `?sounds` plays them all to him. `G.sound` is null for the first moment of a start: use `say`.
+- **The eighteenth round** (Sessions 3872 to 3882, 28 Dec 2026: mends, and no new place; Session 3882's entry tells it). **A stop in the middle of play** is a fault: what is made ahead is made in pieces of a few milliseconds with `yield`, which changes
+  nothing that is made, and that is proved by hashing what stands before and after (3873). A beast's shape is kept and shared (`keptShape`, `actors/builder.js`): never write to one. `budget` counts without filling a picture in (`unfilled`, `src/perf.js`).@@3880@@
+  **The eye** with rock at your back comes in toward you and is never lifted on to the rock (`EYE`, `Cam.update`; 3872). A small map has a room's own floor from `G.floors`. **The sea:** `world/sealamps.js` (light on the nearest ship's crew), `seafar.js` (things far
+  off on the long legs, drawn only), `seaice-way.js`; a ship steered in ties up by `Gangway.tie`; no two traders in sight at once (`leaving`, `seaships-course.js`; 3874). The crypt's hints keep the order of `docs/story/the-crypt.md`: *Lock on* while it walks to you, then the
+  blow, sooner for what shoots (`reach`, `game/tutor.js`). Hearthwick's lines are drafts (`docs/story/the-deepwood-lines.md`, his to approve: #3444).
 - `render/` — `terrain.js`, `grass.js`, `flora.js`, `water.js`, `sky.js`, `post.js` (HDR, bloom, the grade), `weather.js`
   (`G.weather`: each day's cloud, rain and mist rolled from its number, the first day clear, laid over the sky's light
   each frame; `weatherAt`, `findDay`; Session 3311), `life.js` (`G.life`: hares, birds and fish, drawn only, never
