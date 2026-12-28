@@ -1,7 +1,7 @@
 /* global THREE */
 // The big gate barred, and what follows from it (Session 3710; docs/story/the-wind-gate.md, approved 24 Dec 2026; and his
-// word of 27 Dec: "the wind gate should be completed before the water one", so leave comes from the Herald, after the Crypt of Embers). On the first act's test links alone (game/act-one.js, `acting`): an ordinary
-// game has none of it. In here:
+// word of 27 Dec: "the wind gate should be completed before the water one", so leave comes from the Herald, after the Crypt of Embers). In the first act alone (game/act-one.js, `acting`): a world begun before New Game
+// was it (Session 3898), or an ordinary link's, has none of it. In here:
 //   the door        shut leaves and three bars across the slit of the North Door, until there is leave (`barred`, game/act-one.js)
 //   the Warden      Captain Ronan, who already has the title (world/layout.js) and the words (game/quests.js, `T.captain`): he stands
 //                   before the door and not at his fire. Thurstan's sealed paper shown him, he steps aside; or, struck three times, he fights,
@@ -168,7 +168,7 @@ const foot = () => { G.control = false; fadeTo(1, 0.6, () => { place(G.player, T
 function spotsOnce() {
   if (spots) return; spots = true;
   addSpot({ id: 'act:ring', zone: 'gate2', x: RING.x, z: RING.z, y: RING.y, r: 3.6, label: 'Examine the ring of marks', when: acting, act: first });
-  addSpot({ id: 'act:down', zone: 'vale', x: TALL.x, z: TALL.z, y: heightAt(TALL.x, TALL.z) + TALL.top, r: 2.8, ruin: true, label: 'Go down to the foot of the tower', when: () => acting() && !!S.c.leap && G.t > G.player.upT /* (not in the stone's own moment: fx/awaken.js) */, act: foot });
+  addSpot({ id: 'act:down', zone: 'vale', x: TALL.x, z: TALL.z, get y() { return heightAt(TALL.x, TALL.z) + TALL.top; } /* asked as it is wanted: a game may be taken up in another region, whose land it would be read off (Session 3898) */, r: 2.8, ruin: true, label: 'Go down to the foot of the tower', when: () => acting() && !!S.c.leap && G.t > G.player.upT /* (not in the stone's own moment: fx/awaken.js) */, act: foot });
 }
 
 /* who is not here while the act is on: the Warden, who is a man outside, and what an opened ring let out at this door, which is shut

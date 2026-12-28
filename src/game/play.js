@@ -420,7 +420,9 @@ export function startNew(make) {
   /* a world has a number of its own, rolled once as it begins and kept in its row (`S.w.seed`; Session 3435): what differs
      from one telling to the next is read off it (game/mimics.js). A jump-in names its own, and under a script it is 0 */
   const seed = m.seed === undefined ? (G.testing ? 0 : worldSeed()) : m.seed;
-  timers.length = 0; again = null; unwake(); newGame({ ...m, seed }); S.c.name = (m.name || '').trim() || 'Wanderer'; if (G.jumped) Save.clear(); else Save.begin(); apply();   /* a character of its own, beside whoever there is (game/save.js; Session 3598) */
+  timers.length = 0; again = null; unwake(); newGame({ ...m, seed }); S.c.name = (m.name || '').trim() || 'Wanderer';
+  if ((m.road || G.road /* (G.quick's: dev.js) */) !== 'old') G.act.begin();   /* a new game is the first act (his A on #3441, 28 Dec 2026; Session 3898): the world's row says so from its first moment, and a world begun before that day has no such word and keeps the older road. A check or a measure that wants that one asks for it by name */
+  if (G.jumped) Save.clear(); else Save.begin(); apply();   /* a character of its own, beside whoever there is (game/save.js; Session 3598) */
   fade.v = fade.to = 1; G.control = false; G.cinematic = true;
   /* one line, the one that is by what was laid on you, and it goes by itself (his "keep the one line" of 16 Dec 2026,
      on docs/story/the-crypt.md). There were three and a key to press: "You do not remember lying down." before it, which

@@ -1,0 +1,197 @@
+{
+ "name": "Renaud, the harbour master",
+ "title": "Draft, 28 Dec. The harbour office at Portclare. A board of forty hooks hangs behind his chair, one for each ship the harbour can hold. There is one tag on it.",
+ "kind": "draft",
+ "order": 141,
+ "build": "",
+ "at": "2026-12-28T17:00:00.000Z",
+ "src": "docs/story/talk/draft-ship-renaud.json",
+ "starts": [
+  {
+   "when": "You come without the commission",
+   "to": "early"
+  },
+  {
+   "when": "You come with it",
+   "to": "first"
+  },
+  {
+   "when": "You have the tag",
+   "to": "where"
+  },
+  {
+   "when": "The ship is in the water",
+   "to": "empty"
+  }
+ ],
+ "nodes": {
+  "early": {
+   "say": [
+    {
+     "when": "New",
+     "text": "If it’s a berth you want, take any. Take six."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You leave.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "first": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He wakes in his chair, and puts on his hat before he looks at you."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Harbour’s open."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You show him the commission.)",
+     "to": "paper",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "paper": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He reads it all. Then he turns round and looks at the board. Forty hooks, one tag."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "You want the tag. Nobody’s wanted the tag."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What is she called?",
+     "to": "name",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Thurstan says the Crown will pay what it paid last year.",
+     "to": "pay",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "name": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He turns the tag over to see."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "The Patience. Some clerk’s idea. It was meant kindly."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Where is she?",
+     "to": "where",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Thurstan says the Crown will pay what it paid last year.",
+     "to": "pay",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "pay": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He laughs. It goes on for some time."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "That’s Thurstan all right. Here. Have the tag."
+    }
+   ],
+   "does": [
+    "You get: the ship’s tag"
+   ],
+   "opts": [
+    {
+     "label": "Where is she?",
+     "to": "where",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "where": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Out on the strand, past the south arm, propped up like somebody’s uncle. Ask Gervase. He was her carpenter. He’s on my bench. He’s been on my bench twenty-six years."
+    }
+   ],
+   "does": [
+    "You get: the ship’s tag (if you have not got it)"
+   ],
+   "opts": [
+    {
+     "label": "(You leave.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "empty": {
+   "say": [
+    {
+     "when": "New",
+     "text": "You’ve left me an empty board. I’ll have to look at the wall."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You leave.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  }
+ }
+}

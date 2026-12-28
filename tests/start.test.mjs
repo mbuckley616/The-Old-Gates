@@ -44,12 +44,14 @@ try {
     G.run(6, 1 / 60); o.begun = n; o.half = !(G.crossing.work && G.crossing.work.done); let t = performance.now(); try { showZone('vale'); o.ms = Math.round(performance.now() - t); G.run(3, 1 / 60); } catch (e) { o.threw = String(e); } o.raised = !!G.built; o.zone = G.zone; o.errs = G.errs.slice(); return o; });
   t.check('a game begun in the Deepwood goes east into a vale that was only begun: it is built, and nothing is thrown', !east.built && east.to === 'vale' && east.begun > 0 && east.half && east.raised && east.zone === 'vale' && !east.threw && !east.errs.length, JSON.stringify(east));
   /* a link by a way out of a region, in a browser as a player has it, what comes after the first frame held back two seconds: his was black and silent, because the first frame asked for a file that had not come, and that
-     one throw was the end of the game (Session 3895). And a frame that throws, whatever the reason, is one frame */
-  await page.route('**/crossing.js', async (q) => { await new Promise((r) => setTimeout(r, 2000)); await q.continue(); });
-  await page.goto(game.url + '?jump=pass-road&far=late'); await page.waitForFunction(() => window.G && G.started, null, { timeout: 90000 });
-  const lit = await page.evaluate(async () => { G.testing = true; const wait = async (f, s) => { for (let i = 0; i < s * 10 && !f(); i++) await new Promise((r) => setTimeout(r, 100)); return f(); }, o = {}; const t0 = G.t; o.runs = await wait(() => G.t > t0 + 0.2, 25); o.late = !!(await wait(() => G.crossing, 40)); G.noDraw = true;
+     one throw was the end of the game (Session 3895). And a frame that throws, whatever the reason, is one frame. In a page of its own that draws nothing and is shut after it: left drawing on `page`, it held the next check's
+     `goto` for its whole two minutes on a slow machine, and the suite was red on other people's pull requests (Session 3908) */
+  const alone = await page.context().browser().newPage({ viewport: { width: 480, height: 300 } }); await alone.addInitScript(() => { const i = setInterval(() => { if (window.G) { G.noDraw = true; clearInterval(i); } }, 1); });
+  await alone.route('**/crossing.js', async (q) => { await new Promise((r) => setTimeout(r, 2000)); await q.continue(); });
+  await alone.goto(game.url + '?jump=pass-road&far=late'); await alone.waitForFunction(() => window.G && G.started, null, { timeout: 90000 });
+  const lit = await alone.evaluate(async () => { G.testing = true; const wait = async (f, s) => { for (let i = 0; i < s * 10 && !f(); i++) await new Promise((r) => setTimeout(r, 100)); return f(); }, o = {}; const t0 = G.t; o.runs = await wait(() => G.t > t0 + 0.2, 25); o.late = !!(await wait(() => G.crossing, 40));
     o.errs = G.errs.slice(); const step = G.step; G.step = () => { G.step = step; throw new Error('a frame that throws, on purpose'); }; await wait(() => G.step === step, 20); const t1 = G.t; o.on = await wait(() => G.t > t1 + 0.2, 20); G.errs.length = 0; return o; });
-  await page.unroute('**/crossing.js');
+  await alone.close();
   t.check('a link beside a way out of a region runs before the rest of the game has come, and one frame that throws is not the end of it', lit.runs && !!lit.late && lit.on && !lit.errs.length, JSON.stringify(lit));
   await page.route('**/ironhaven-all.js', (q) => q.abort()); await page.goto(game.url + '?far=late'); await title(); await page.waitForFunction(() => G.jumps.length, null, { timeout: 60000 });
   const none = await page.evaluate(async () => {

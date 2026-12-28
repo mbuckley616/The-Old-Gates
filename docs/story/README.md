@@ -42,6 +42,8 @@ and text moves into them only at his word.
 - [the-sitters-lines.md](the-sitters-lines.md): **every line of it** (Session 3812): Hodge and his hare, Orla, Wen, Bartle and the register, the journal
   and the words on the screen. The same talk is on his Dialog tab as four drafts (`talk/draft-sitter-*.json`).
   **Approved (his A, 27 Dec 2026);** the lines Session 3829 changed to move Orla out to sea are for him to read (`docs/devlog/3829.md`).
+- [the-ship.md](the-ship.md): how the ship becomes yours: who offers her, her three missing parts, her name and the launch (Session 3902), with four drafts
+  (`talk/draft-ship-*.json`). **A draft for him to read.**
 - `talk/`: conversations not yet in the game, each a tree the control room shows as a draft
   (`tools/control-room/README.md`, "The Dialog tab").
 - `sessions/`: one board and one set of minutes a session, the argument kept whole. Session 1: the story's sentence.
