@@ -33,7 +33,6 @@ import { underAt } from '../world/under.js';   /* places under rock, for the ear
 import { KINDS, buildChest } from '../world/chests.js';
 import { fillChest, chestKind } from './loot.js';
 import { FARMSTEAD } from '../world/farmstead.js';
-import { touch as touchMilestone } from '../world/oldroad.js';   /* the old road's milestone (Session 3421) */
 import { REDMOUTH } from '../world/redmouth.js';   /* the hamlet's name (Session 3486) */
 import { warMood } from './war.js';
 import { Lodgings } from '../world/lodgings.js';   /* the lids and the door of the rooms let by the week (Session 3603), on a line of its own */
@@ -145,7 +144,7 @@ function openChest(c) {
 const STOREY = 2;                                      /* and a person or their door, who may stand on a step or a bank and never on another floor: m */
 export const CHEST_REACH = 1.6;                        /* how far over or under your feet a chest's foot may be, and still be opened: m. A first guess */
 function scan(saddle) {   /* (`saddle`: what is in reach of one on a horse, who is asked down to it first; game/ride.js, Session 3578) */
-  const p = G.player; if (!G.started || p.dead || G.paused || Talk.id || !G.control || ((p.mode !== 'move' || !p.grounded) && !saddle && p.mode !== 'dive' /* (a chest is opened under water too: game/diving.js) */) || busy || G.opening) return null;
+  const p = G.player; if (!G.started || p.dead || p.rapt || G.paused || Talk.id || !G.control || ((p.mode !== 'move' || !p.grounded) && !saddle && p.mode !== 'dive' /* (a chest is opened under water too: game/diving.js) */) || busy || G.opening) return null;
   let best = null, bd = 1e9; const fight = fighting();
   const test = (x, z, r, it) => { const d = Math.hypot(x - p.pos.x, z - p.pos.z); if (d < r && d < bd) { bd = d; best = it; it.d = d; } };
   /* one is spoken to on the floor they are on (his note of 26 Dec 2026: "I am prompted to press E after walking in the Inn to
@@ -160,7 +159,7 @@ function scan(saddle) {   /* (`saddle`: what is in reach of one on a horse, who 
   for (const s of spots) { if (s.zone !== G.zone || (G.burned && !s.ruin && G.burned.off(s)) /* the village is burned (world/burned.js; Session 3687) */ || (fight && s.act !== 'leave' && s.act !== 'enter' && !s.door /* `door`: a room's own way in or out (world/gate2.js; Session 3437) */) || (s.when && !s.when()) /* `when`: a spot that is there only some of the time (the same) */ || (s.y !== undefined && Math.abs(p.pos.y - s.y) > CHEST_REACH) /* a spot with a height is offered only to one who stands level with it: the old road's milestone, 58 m over the bay */) continue; test(s.x, s.z, s.r, { type: 'spot', s, label: s.label }); }
   /* a chest is offered only to one who stands about level with it (Session 3338): the scan measured across the ground
      alone, so one on the roof of the outlaws' store was offered the chest on the loft overhead */
-  for (const c of chests) if (!c.open && c.zone === G.zone && Math.abs(p.pos.y - c.group.position.y) < CHEST_REACH) test(c.def.x, c.def.z, 2.1, { type: 'chest', c, label: lockOf(c.def) ? 'Pick the lock' : c.def.small ? 'Open the box' : 'Open the chest' });
+  for (const c of chests) if (!c.open && c.zone === G.zone && c.group.visible /* (the sea's places share their numbers: another's is hidden here; Session 3818) */ && Math.abs(p.pos.y - c.group.position.y) < CHEST_REACH) test(c.def.x, c.def.z, 2.1, { type: 'chest', c, label: lockOf(c.def) ? 'Pick the lock' : c.def.small ? 'Open the box' : 'Open the chest' });
   /* and one that is a chest only until it is opened (actors/mimic.js; Session 3435) is offered as a chest is, by the same rule */
   for (const f of G.foes) { const l = f.lair; if (l && l.shut && l.zone === G.zone && Math.abs(p.pos.y - l.y) < CHEST_REACH) test(l.x, l.z, 2.1, { type: 'lair', l, label: 'Open the chest' }); }
   for (const h of herbs) if (!h.taken && h.zone === G.zone) test(h.def.x, h.def.z, 1.8, { type: 'herb', h, label: HERB_LABEL[h.kind] });
@@ -175,8 +174,7 @@ function use(it) {
   } else if (it.type === 'herb') { it.h.taken = true; it.h.mesh.visible = false; S.w.taken['herb:' + it.h.def.id] = S.w.day; give(it.h.kind); G.emit('picked', it.h.kind); /* (Alchemy's practice: game/brew.js) */ }
   else {
     const s = it.s;
-    if (s.act === 'milestone') touchMilestone(s);   /* the glide's stone on the old road (world/oldroad.js) */
-    else if (s.act === 'well') { p.hp = Math.min(p.hpMax, p.hp + 20); p.stam = p.stamMax; say('potion', p.pos); G.fx.heal(p); G.emit('note', 'The water is cold, and tastes of stone.'); }
+    if (s.act === 'well') { p.hp = Math.min(p.hpMax, p.hp + 20); p.stam = p.stamMax; say('potion', p.pos); G.fx.heal(p); G.emit('note', 'The water is cold, and tastes of stone.'); }
     else if (s.act === 'board') startTalk('board', null, _a.set(s.x, p.pos.y + 1.4, s.z).clone());
     else if (s.act === 'rest') { if (s.need === 'camp_ok' && !S.c.met.captain) { G.emit('note', 'This is the Crown’s fire. Speak to the captain first.'); say('deny'); } else rest(s.arg); }
     else if (s.act === 'enter') { if (!(G.act && G.act.turned()) /* barred, on the first act's links alone (world/act-gate.js; Session 3710) */) enterZone('gate'); }
@@ -671,7 +669,7 @@ export const Play = {
       /* another region's water, heard as its definition says (`heard`; the Deepwood's river, brook and fall, Session 3355) */
       const def = !vale && out ? Land.region() : null, far = def && def.heard ? def.heard(p.pos.x, p.pos.z) : null;
       if (G.opening) G.sound.ambience({ wind: 0.12, cave: 0.35 });
-      else G.sound.ambience(cityMix({ rain: roofed.rain, roof: roofed.roof, wind: out ? 0.5 + cor * 0.3 + edge * 0.5 : 0.08, birds: out ? (1 - night) * 0.7 * (1 - cor) * (1 - 0.85 * rain) * (1 - Math.max(G.still || 0, G.burned ? G.burned.k : 0)) /* the wood gone quiet (render/wildlife.js; Session 3493) */ : 0, river: vale ? clamp(1 - Land.riverDist(p.pos.x, p.pos.z) / 42, 0, 1) : far ? far.river : 0, night: out ? night * 0.7 * (1 - Math.max(G.still || 0, G.burned ? G.burned.k : 0)) : 0, cave: out || behind ? 0 : 0.8, fire: clamp(fire, 0, 1), ...(behind ? { wind: 0.5 * air, birds: (1 - night) * 0.7 * air * (1 - 0.85 * rain), night: night * 0.7 * air } : null), ...(behind && behind.row.heard ? behind.row.heard(p) : null) /* a room's own bed (the Furnace House's; Session 3584) */, lift: out ? liftHeard(G.zone, p.pos.x, p.pos.y, p.pos.z) : 0, ...(vale ? placesHeard(p.pos.x, p.pos.z) : far ? { falls: far.falls } : null), ...(G.zone === 'gate' ? { gale: galeHeard(p), lift: liftHeard(G.zone, p.pos.x, p.pos.y, p.pos.z) } : null) /* the Old Gate's wind and its columns (world/gatewind.js) */ }));
+      else G.sound.ambience(cityMix({ rain: roofed.rain, roof: roofed.roof, wind: out ? (0.5 + cor * 0.3 + edge * 0.5) * (1 - 0.85 * (G.fogK || 0)) /* (the fog that stays: world/fogbank.js) */ : 0.08, birds: out ? (1 - night) * 0.7 * (1 - (G.fogK || 0)) * (1 - cor) * (1 - 0.85 * rain) * (1 - Math.max(G.still || 0, G.burned ? G.burned.k : 0)) /* the wood gone quiet (render/wildlife.js; Session 3493) */ : 0, river: vale ? clamp(1 - Land.riverDist(p.pos.x, p.pos.z) / 42, 0, 1) : far ? far.river : 0, night: out ? night * 0.7 * (1 - Math.max(G.still || 0, G.burned ? G.burned.k : 0)) : 0, cave: out || behind ? 0 : 0.8, fire: clamp(fire, 0, 1), ...(behind ? { wind: 0.5 * air, birds: (1 - night) * 0.7 * air * (1 - 0.85 * rain), night: night * 0.7 * air } : null), ...(behind && behind.row.heard ? behind.row.heard(p) : null) /* a room's own bed (the Furnace House's; Session 3584) */, lift: out ? liftHeard(G.zone, p.pos.x, p.pos.y, p.pos.z) : 0, ...(vale ? placesHeard(p.pos.x, p.pos.z) : far ? { falls: far.falls } : null), ...(G.zone === 'gate' ? { gale: galeHeard(p), lift: liftHeard(G.zone, p.pos.x, p.pos.y, p.pos.z) } : null) /* the Old Gate's wind and its columns (world/gatewind.js) */ }));
     }
   },
   HALL,

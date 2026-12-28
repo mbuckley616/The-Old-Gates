@@ -24,7 +24,7 @@ function bladeGeo(segs) {
 const VPARS = /* glsl */`
 attribute vec4 aCell;
 uniform sampler2D heightTex; uniform sampler2D normalTex; uniform sampler2D maskA; uniform sampler2D maskB; uniform sampler2D noiseTex;
-uniform vec2 uGCam; uniform float uGS; uniform float uGH; uniform float uGW; uniform float uGInner;
+uniform vec4 uPull; uniform vec2 uGCam; uniform float uGS; uniform float uGH; uniform float uGW; uniform float uGInner;
 varying vec3 vGCol; varying vec3 vGN; varying float vGT;
 ${GRASS_TINT}
 `;
@@ -61,6 +61,7 @@ float sway = ((gust - 0.4) * 1.5 + 0.1 * sin(uTime * 2.6 + aCell.z * 31.0)) * uW
 vec2 lean = uWind.xy * sway * 0.55 + vec2(-face.y, face.x) * (aCell.w - 0.5) * 0.7;
 vec2 toP = wxz - uPlayer.xz; float pd = length(toP);
 lean += toP / max(pd, 0.05) * smoothstep(1.0, 0.25, pd) * step(abs(gh - uPlayer.y), 1.6) * 1.1;
+if (uPull.w != 0.0) { vec2 toU = uPull.xy - wxz; float ud = length(toU); lean += toU / max(ud, 0.05) * uPull.w * smoothstep(uPull.z, uPull.z * 0.35, ud) * smoothstep(0.2, 1.4, ud) * (0.8 + 0.5 * sin(ud * 1.7 + uTime * 9.0 * sign(uPull.w) + aCell.z * 2.0)); }
 // under a column of rising air the grass leans round the ring and lies lower, in a wave that goes round with the air, and
 // stands as it was at the still middle: what marks the place from the ground and from above (Session 3388)
 vec2 toL = wxz - uLift.xy; vec2 lring = liftRing(wxz);

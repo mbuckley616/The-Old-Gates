@@ -51,7 +51,7 @@ const to = (st) => { R.st = st; R.t = 0; };
 const waterNow = (p) => { const w = G.schoolsOf && G.schoolsOf.pw; return !!(G.schools && w && w.kind === 'flow' && p.iframe); };
 const dodgeKey = () => (G.Input && G.Input.usedPad ? 'B' : 'Q');
 
-/* THE STONE. What it gives is the move itself, for good (`earnStone`, game/earned.js; Session 3809); this place draws the stone. One who
+/* THE STONE. What it gives is the move itself, for good (`earnStone`, game/earned.js; Session 3809), told in the stone's own moment (fx/awaken.js; Session 3826), at the end of which the creature is called. One who
    has the move already, from a try they walked away from or a save made half way, touches it again to call the creature on */
 const had = () => hasMove('uisce', 'dodge'), clearOf = () => R.x < I.x1 - 3;
 function touch() {
@@ -181,8 +181,8 @@ export function buildIce(g, zone) {
   /* what is left of the wall once it is down: teeth of it round the edge */
   const T = [], q = { d: 0, h: 0 }; for (let i = 0; i <= 22; i++) { const u = i / 22 * 2 - 1, z = I.z + u * 1.72, h = field(I.wall, z, q).h, l = 0.25 + 0.5 * Math.abs(Math.sin(i * 7.3)); T.push([z, I.y + h + 0.05, -l]); if (Math.abs(u) > 0.35) T.push([z, I.y - 0.05, l * 0.9]); }
   const tg = geo.clone(); p.teeth = new THREE.InstancedMesh(tg, p.wall.material, T.length); T.forEach(([z, y, l], i) => p.teeth.setMatrixAt(i, _m.compose(_v.set(I.wall + rnd(0.12), y + l * 0.3, z), _q.setFromEuler(_e.set(Math.sin(i * 3.1) * 0.25, i * 1.3, 0)), _s.set(0.26, Math.abs(l), 0.26)))); p.teeth.visible = false; p.teeth.name = 'coast:scarp:ice-teeth'; p.teeth.frustumCulled = false; g.add(p.teeth);
-  const o = { zone: 'coast', x: I.stone.x, z: I.stone.z + 0.7, y: I.y, r: 1.7, label: 'Touch the stone' };
-  earnStone({ ...o, id: 'coast:scarp:ice-stone', move: 'uisce:dodge', bare: true, parent: g, off: () => had() || !gone() && !clearOf(), then: touch });
+  const o = { zone: 'coast', x: I.stone.x, z: I.stone.z, y: I.y, r: 2.3, label: 'Touch the stone' };
+  earnStone({ ...o, id: 'coast:scarp:ice-stone', move: 'uisce:dodge', form: 'small', size: 1.95, yaw: Math.PI, grown: 0, parent: g, off: () => had() || !gone() && !clearOf(), then: touch });
   addSpot({ ...o, id: 'coast:scarp:ice-stone-again', when: () => had() && !R.on && !gone() && clearOf(), act: touch });
   if (gone()) open(false);
 }
@@ -197,7 +197,6 @@ export function tickIce(dt) {
   const d = Math.hypot(p.pos.x + 600, p.pos.z + 82); if (d > 90) { if (R.slick) { R.slick.slick = 0; R.slick = null; } return; }
   const u = ICE_U, day = 1 - U.uNight.value; u.uDayIn.value = (L.open ? 0.8 : 1) * (0.05 + 0.95 * day) * (1 - 0.35 * U.uCloud.value) * (1 + 0.06 * Math.sin(G.t * 2.1) * Math.sin(G.t * 0.83));
   const rest = R.on && !gone() ? 0.34 + 0.1 * Math.sin(G.t * 2.4) : gone() ? 0.12 : 0.05; u.uGreen.value = damp(u.uGreen.value, rest, u.uGreen.value > rest ? (R.st === 'out' ? 1.6 : 2.6) : 6, dt);
-  const m = 0.25 + u.uGreen.value * 1.6; L.marks.material.color.setRGB(0.045 + 0.05 * m, 0.045 + 0.7 * m * u.uGreen.value * 2, 0.045 + 0.42 * m * u.uGreen.value * 2);
   if (R.hush > 0) { const t = G.t - R.hush; if (t >= 0.5) { R.hush = -9; G.sound?.duck && G.sound.duck(0); } }
   if (R.say && G.t > R.say.t) { if (R.on && !gone()) G.emit('note', R.say.text); R.say = null; }
   if (R.wash) { const w = R.wash, s = soft(); w.t += dt; if (w.t > 0.6) R.wash = null; else if (s && dt > 0) for (let i = 0; i < 16; i++) { const e = i % 2 ? 1 : -1, y = Math.random() * 2.2; s.emit(w.x - 0.4 + Math.random() * 0.8, w.y + y, w.z + e * (0.35 + Math.random() * 0.3), 5 + Math.random() * 6, 0.6 + Math.random() * 2, e * (0.6 + Math.random() * 1.8), 0.5 + Math.random() * 0.5, 0.05 + Math.random() * 0.07, 0.5, 0.95, 0.85, 0.7, 7, 0.5, 0.15); } }

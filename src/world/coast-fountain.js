@@ -24,7 +24,7 @@ export const FOUNTAIN = {
   names: [[F.x, F.z, 17, 'The Dry Fountain']], views: [{ jump: 'coast-fountain', name: 'The square of the dry fountain' }],
   *build(g, zone) {
     yield* paveSteps(g, zone, { id: 'fountain', kind: 'sett', within: [176, 231, -497, -470], ways: [{ box: [188, 231, -482, -470] }, { box: [176, 231, -495, -487.9], kind: 'gravel' }], cut: [{ x: F.x, z: F.z, r: F.r - 0.3 }] }); yield;
-    const o = yield* buildSquare(g, zone); yield; play = new Fountain(g, zone, buildWater(g), o.line);
+    const o = yield* buildSquare(g, zone); yield; play = G.fountain = new Fountain(g, zone, buildWater(g), o.line);
     return { lit: o.lit, lamps: o.lamps };
   },
   tick(dt, p, hour) { if (play) play.tick(dt, p, hour); },
@@ -32,7 +32,7 @@ export const FOUNTAIN = {
     const at = kit.facing, set = (...k) => { for (const q of k) kit.S.w.flags['coast:fountain:' + q] = true; };
     return {
       'coast-fountain': { name: 'The Gilded Coast: the dry fountain', what: 'in a small square behind the main street, in the morning, before a great fountain that has never run. Its water is in the cistern above you: three wheels on the roofs let it round, and you can see from here how far it has come', hour: 9.2, zone: 'coast', say: 'Look where the water should come from. Three wheels hold it back.', at: at(200.6, -462.6, 201, -471), pitch: 0.1, setup() { kit.leaper(60); kit.S.c.leap = false; } },
-      'coast-fountain-last': { name: 'The Gilded Coast: the last of the fountain’s three wheels', what: 'on the roof of the laundry, with the water already round to its last gate. Turn the wheel, get down to the fountain, and see what it does', hour: 9.6, zone: 'coast', say: 'Turn the last wheel. Then the stone in the fountain.', at: at(215.6, -460, 212.6, -460), y: 43.55, pitch: -0.05, setup() { kit.leaper(60); kit.S.c.leap = false; set('a', 'b'); } },
+      'coast-fountain-last': { name: 'The Gilded Coast: the stone in the dry fountain', what: 'at the fountain with all three wheels turned and the water under its stone, which lies face down. Lift it, press again to heave it over, and touch what was underneath', hour: 18.05, zone: 'coast', say: 'Lift the stone. One heave will not do it.', at: at(201.9, -469.35, 201, -471), pitch: -0.05, setup() { kit.leaper(60); kit.S.c.leap = false; set('a', 'b', 'c'); } },
     };
   },
 };
