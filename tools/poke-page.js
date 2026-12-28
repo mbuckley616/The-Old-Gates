@@ -10,7 +10,7 @@ export async function find({ only = '', at = null } = {}) {
   const wet = (x, z, y) => y < Land.waterAt(x, z) - 0.1;
 
   /* where players are known to stand: the jump-ins of this zone, and its roads */
-  const { JUMPS } = await import('../src/game/jumps.js'), known = [];
+  const { JUMPS } = await import('/' + (new URL(import.meta.url).searchParams.get('b') || '') + 'src/game/jumps.js'), known = [];
   for (const id in JUMPS) { const j = JUMPS[id]; if ((j.zone || 'vale') === G.zone && Array.isArray(j.at)) known.push([j.at[0], j.at[1]]); }
   for (const k in def.roads || {}) { const R = def.roads[k], P = Array.isArray(R) ? R : R.pts || R.line || []; for (const q of P) if (Array.isArray(q)) known.push([q[0], q[1]]); }
   const near = (x, z) => { let d = 1e9; for (const q of known) d = Math.min(d, hyp(q[0] - x, q[1] - z)); return d; };
