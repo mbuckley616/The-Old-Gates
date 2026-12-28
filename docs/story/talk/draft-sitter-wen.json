@@ -4,7 +4,7 @@
  "kind": "draft",
  "order": 122,
  "build": "",
- "at": "2026-12-27T22:00:00.000Z",
+ "at": "2026-12-27T23:50:00.000Z",
  "src": "docs/story/talk/draft-sitter-wen.json",
  "starts": [
   {
@@ -56,7 +56,7 @@
      "act": false
     },
     {
-     "label": "Orla? By the lake?",
+     "label": "Orla? Out at sea?",
      "to": "know",
      "when": "you have met Orla",
      "does": [],
@@ -75,7 +75,7 @@
    "say": [
     {
      "when": "New",
-     "text": "On the lake shore, minding a stone. She went when I was eight, and said it wouldn’t be long.\n\nMy youngest thinks his grandmother is a lake. I say Gran, and he points."
+     "text": "Out at sea, minding a stone. She went when I was eight, and said it wouldn’t be long.\n\nMy youngest thinks his grandmother is a lake. I say she’s over the water, and he points."
     }
    ],
    "does": [],
@@ -125,7 +125,7 @@
    "say": [
     {
      "when": "New",
-     "text": "I went every week. Then I went every month. She gives you soup, and you come home."
+     "text": "I went every summer. Then I went every other. She gives you soup, and you come home."
     }
    ],
    "does": [],
@@ -278,7 +278,7 @@
    "say": [
     {
      "when": "New",
-     "text": "No. It’s a long way to walk to be told no."
+     "text": "No. It’s a long way to go to be told no."
     }
    ],
    "does": [],
