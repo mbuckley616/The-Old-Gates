@@ -222,7 +222,7 @@ export function burn() {
 
 /* ---- where to point. A mark of a city's room is its street door until you are inside, and then the one you have come for */
 const spots = {};   /* by mark: { room, at() } (world/act-one-people.js fills it) */
-export const markAt = (key, m, room, at) => { MARKS[key] = m; spots[key] = { room, at }; };
+export const markAt = (key, m, room, at) => { MARKS[key] = m; spots[key] = { room, at }; if (room) Object.defineProperty(m, 'room', { enumerable: true, configurable: true, get: () => (typeof room === 'function' ? room() : room) }); };
 const ORDER = ['vale', 'deepwood', 'ironhaven'];
 function gateTo(region, to) {   /* the way out of a region toward another, in its own metres */
   const i = ORDER.indexOf(region), j = ORDER.indexOf(to); if (i < 0 || j < 0 || i === j) return null;
@@ -238,6 +238,9 @@ export function toward(key, m) {
   return null;
 }
 
+/* where a mark's place really is, for what draws a map of it: in the act the ring of marks is the small gate's (Session 3977) */
+export const goal = (key) => (acting() && key === 'sigil' ? { x: SMALL.x, z: SMALL.z, zone: 'deepwood', room: 'gate2' } : null);
+
 let talkFor = null, tick_ = null, gate = null, two = null;   /* (`two`: the second act's row for the tracker, and its own tick: game/act-two.js; Session 3930) */
 /* the talk and the people are handed in by their own files, so that nothing imports in a circle */
 export const wireAct = (o) => { if (o.two) two = o.two; if (o.talk) talkFor = o.talk; if (o.tick) tick_ = o.tick; if (o.gate) gate = o.gate; };
@@ -246,7 +249,7 @@ let hurry = 0, stir = null, asked = false, again = false;
 export const anew = () => { again = true; };
 const cellar = (p) => Math.hypot(p.x + 888, p.z + 318) < 13 && p.y < 46.2;   /* (the green over it is at 47; its floor at 44: world/rath.js) */
 G.act = { begin,
-  get on() { return acting(); }, told, toward,
+  get on() { return acting(); }, told, toward, goal,
   /* the road to Ironhaven: open to one who carries Corwin's word north */
   road: () => acting() && stage(SPINE.merchant) >= 20,
   /* the Vault of the Tide's door does not open until its order can be had: what was fought in there before would be fought for nothing */
