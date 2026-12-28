@@ -38,6 +38,7 @@ import { buildBarn } from './barn.js';   /* the old tithe barn in the west meado
 import { buildHuntLodge } from './huntlodge.js';   /* the old hunting lodge in the west wood (Session 3820), on a line of its own */
 import { buildTiltyard } from './tiltyard.js';   /* the old tiltyard in the west meadow (Session 3865), on a line of its own */
 import { buildCliffStair } from './cliffstair.js';   /* the cliff stair in the north-east wood (Session 3883), on a line of its own */
+import { buildKeepworks } from './keepworks.js';   /* the unfinished keep on the far west heights (Session 3889), on a line of its own */
 import { buildWayshrines, raiseShrine } from './wayshrines.js';   /* the vale's wayshrines (Session 3487), on a line of its own */
 import { under } from './under.js';   /* what is heard in the wolves' den (Session 3404, second follow-up), on a line of its own */
 import { buildStack } from './updraft.js';
@@ -2107,6 +2108,7 @@ export function* valeSteps(scene, unseen) {
   yield; out.barn = buildBarn(g); out.chests.push(out.barn.chest);   /* the old tithe barn in the west meadow (world/barn.js; Session 3772): its chest on the loft under the north bay's slates, after the crannog's, for the same reason */
   yield; out.huntlodge = buildHuntLodge(g); out.chests.push(out.huntlodge.chest);   /* the old hunting lodge in the west wood (world/huntlodge.js; Session 3820): its chest in the west chamber, the one room left under its roof, after the barn's, for the same reason */
   yield; out.tiltyard = buildTiltyard(g); out.chests.push(out.tiltyard.chest);   /* the old tiltyard in the west meadow (world/tiltyard.js; Session 3865): its chest in the lord's box behind the stand's top tier, after the lodge's, for the same reason */
+  yield; out.keepworks = buildKeepworks(g); out.chests.push(out.keepworks.chest);   /* the unfinished keep on the far west heights (world/keepworks.js; Session 3889): its chest on the working floor by the crane, after the cliff stair's, for the same reason */
   yield; out.cliffstair = buildCliffStair(g); out.chests.push(out.cliffstair.chest);   /* the cliff stair in the north-east wood (world/cliffstair.js; Session 3883): its chest in the watchers' hut on the ledge, after the tiltyard's, for the same reason */
   yield; dressStage(g, out);   /* the marks of the theatre's audience and its lamp, and the tower archer's bed and arrows (world/towerstage.js; Session 3666) */
   yield; out.spots.push(...buildWayshrines(g, Z, 'vale').spots);   /* seven wayshrines to find, rest at and travel between (world/wayshrines.js; Session 3487) */
