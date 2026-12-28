@@ -2657,16 +2657,6 @@ try {
   });
   t.check('at sea by oneself: the lighthouse is whole with the ship left at the town; and a save made there and taken up after a crossing wakes one where they stood, the ship where she lay and the loot where it fell', kept.light && kept.stands && kept.wrote && kept.gone > 1000 && kept.lies < 0.1 && kept.back < 1 && kept.still < 0.1, JSON.stringify(kept));
 
-  /* the chart, and a coast come to without the ship (Session 3858) */
-  const chart = await page.evaluate(async () => {
-    G.jump('sea-skate'); const was = G.noDraw; G.noDraw = true; const { REGIONS } = await import('/src/world/regions.js'), { THINGS } = await import('/src/world/seachart.js'), { S } = await import('/src/game/state.js'), { restNow } = await import('/src/game/play.js');
-    const p = G.player, c = G.crossing, o = () => REGIONS[G.region].origin, at = (x, z, y = 0.2) => { p.pos.set(x - o()[0], y, z - o()[1]); p.vel.set(0, 0, 0); G.run(40, 1 / 30); }, row = () => { const q = {}; for (const k in S.w.chart || {}) q[k] = S.w.chart[k][0]; return q; }, out = {};
-    at(620, -3300); out.far = row().light || 0; at(2000, -5250); out.near = row().light || 0; at(625.6, -5238.8, 9.2); out.stood = row().light || 0; at(THINGS.back.x + 240, THINGS.back.z); out.isle = 'back' in row(); out.sheet = G.seachart.sheet().width;
-    at(2350, -1500); const lay = c.at(); G.hold('forward', true); G.hold('sprint', true); for (let i = 0; i < 900 && G.zone === 'sea'; i++) { const dx = 1800 - p.pos.x - o()[0], dz = -1475 - p.pos.z - o()[1]; G.cam.yaw = Math.atan2(-dx, -dz); p.mp = p.mpMax; G.run(1, 1 / 30); } G.hold('forward', false); G.hold('sprint', false);
-    out.coast = G.zone; out.left = Math.hypot(c.at()[0] - lay[0], c.at()[1] - lay[1]); restNow(S.w.restAt); G.run(30, 1 / 30); const berth = (await import('/src/world/gangway.js')).berthAt('portclare') /* (the quay itself, where she lay 200 m off it before Session 3863) */; out.quay = Math.hypot(c.at()[0] - berth[0], c.at()[1] - berth[1]); G.noDraw = was; return out;
-  });
-  t.check('the chart of the sea draws a place when it is seen from near and names it when it is stood on, and never the island that moves; a coast is there for one who skates in to it, the ship stays where she was left, and a rest there brings her to the quay', chart.far === 0 && chart.near === 1 && chart.stood === 2 && !chart.isle && chart.sheet > 500 && chart.coast === 'coast' && chart.left < 5 && chart.quay < 5, JSON.stringify(chart));
-
   /* how a body climbs (actors/climb.js, on the link `climb-look`; Session 3905): what holds does not slide, a hand goes with the other side's foot, a stop is a stop, and the way back is down */
   const climbs = await page.evaluate(async () => {
     const was = G.noDraw, mini = G.hud.drawMini; G.noDraw = true; G.hud.drawMini = () => {}; G.jump('climb-look'); G.run(20, 1 / 60); const { Look } = await import('/src/game/climblook.js'), p = G.player, out = {}, v = new THREE.Vector3();
@@ -2680,6 +2670,28 @@ try {
     G.jump('lock-three'); G.run(5, 1 / 60); out.gone = !G.scene.getObjectByName('climb-look') && !Look.ways.length; G.noDraw = was; G.hud.drawMini = mini; return out;
   });
   t.check('a body climbs: on a ladder and on a ship’s side a hand goes with the other side’s foot, turn about, and what holds does not slide; on a rope the hands take turns; one who stops hangs still, down is down, the top is stood on, and a jump lets go', ['ladder', 'rope', 'side'].every((k) => { const c = climbs[k]; return c.on && !c.nan && c.turns >= 3 && c.still < 1e-6 && c.hangs && c.down < -1 && Math.abs(c.pace - 1.9) < 0.05 && c.top && (k === 'rope' ? c.held >= 1 : c.held === 2 && c.pairs === 0); }) && climbs.off && climbs.gone, JSON.stringify(climbs));
+
+  /* the chart, and a coast come to without the ship (Session 3858) */
+  const chart = await page.evaluate(async () => {
+    G.jump('sea-skate'); const was = G.noDraw; G.noDraw = true; const { REGIONS } = await import('/src/world/regions.js'), { THINGS } = await import('/src/world/seachart.js'), { S } = await import('/src/game/state.js'), { restNow } = await import('/src/game/play.js');
+    const p = G.player, c = G.crossing, o = () => REGIONS[G.region].origin, at = (x, z, y = 0.2) => { p.pos.set(x - o()[0], y, z - o()[1]); p.vel.set(0, 0, 0); G.run(40, 1 / 30); }, row = () => { const q = {}; for (const k in S.w.chart || {}) q[k] = S.w.chart[k][0]; return q; }, out = {};
+    at(620, -3300); out.far = row().light || 0; at(2000, -5250); out.near = row().light || 0; at(625.6, -5238.8, 9.2); out.stood = row().light || 0; at(THINGS.back.x + 240, THINGS.back.z); out.isle = 'back' in row(); out.sheet = G.seachart.sheet().width;
+    at(2350, -1500); const lay = c.at(); G.hold('forward', true); G.hold('sprint', true); for (let i = 0; i < 900 && G.zone === 'sea'; i++) { const dx = 1800 - p.pos.x - o()[0], dz = -1475 - p.pos.z - o()[1]; G.cam.yaw = Math.atan2(-dx, -dz); p.mp = p.mpMax; G.run(1, 1 / 30); } G.hold('forward', false); G.hold('sprint', false);
+    out.coast = G.zone; out.left = Math.hypot(c.at()[0] - lay[0], c.at()[1] - lay[1]); restNow(S.w.restAt); G.run(30, 1 / 30); const berth = (await import('/src/world/gangway.js')).berthAt('portclare') /* (the quay itself, where she lay 200 m off it before Session 3863) */; out.quay = Math.hypot(c.at()[0] - berth[0], c.at()[1] - berth[1]); G.noDraw = was; return out;
+  });
+  t.check('the chart of the sea draws a place when it is seen from near and names it when it is stood on, and never the island that moves; a coast is there for one who skates in to it, the ship stays where she was left, and a rest there brings her to the quay', chart.far === 0 && chart.near === 1 && chart.stood === 2 && !chart.isle && chart.sheet > 500 && chart.coast === 'coast' && chart.left < 5 && chart.quay < 5, JSON.stringify(chart));
+
+  /* the slip beside a place on the chart (world/seaplaces.js, ui/mapslip.js; Session 3907): nothing not yet stood on is named, danger is told against who one is now, and each place's own flags say when it is done */
+  const slips = await page.evaluate(async () => {
+    const was = G.noDraw, out = {}; G.noDraw = true; G.jump('sea-chart-places'); G.run(10, 1 / 30); G.openChart();
+    const { PLACES } = await import('/src/world/seaplaces.js'), of = (id) => G.seachart.spots().find((q) => q.id === id).slip(), names = Object.values(PLACES).flatMap((q) => [q.name, q.lit]).filter(Boolean);
+    out.told = ['fog', 'ice', 'perch'].every((id) => { const d = of(id), w = d.title + d.text; return d.danger && d.text && !names.some((n) => w.includes(n.replace(/^The /, ''))); }); out.isle = !G.seachart.spots().some((q) => q.id === 'back');
+    out.states = ['light', 'town', 'rings'].map((id) => of(id).state).join(); out.none = of('perch').danger.n; const p = G.player, a = G.seachart.danger('ice').n, k = [p.power, p.hpMax]; p.power *= 6; p.hpMax *= 6; out.eases = a > G.seachart.danger('ice').n; [p.power, p.hpMax] = k;
+    const w = G.S.w, c = G.S.c, open = (...l) => { for (const id of l) { w.taken['chest:' + id] = true; w.taken['chest:' + id + ':treasure'] = true; } }; w.chart = {}; for (const id in PLACES) w.chart[id] = [2, 0, 0]; open('sea-perch', 'sea-rings', 'sea-town', 'sea-fog-last', 'sea:ice'); c.moves = [...(c.moves || []), 'uisce:sprint'];
+    out.left = Object.keys(PLACES).filter((id) => of(id).state !== 'done').join(); w.flags['fog:away'] = true; w.dead['icebound:0'] = true; out.after = Object.keys(PLACES).filter((id) => of(id).state !== 'done').join();
+    const seen = []; for (let i = 0; i < 10; i++) { dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter' })); const s = document.querySelector('.pn-slip'); seen.push(s && !s.hidden ? s.querySelector('h3').textContent : ''); } out.keys = new Set(seen).size; G.Panels.close(); G.noDraw = was; return out;
+  });
+  t.check('a slip beside each place on the chart: what is only heard of is not named, its danger is less for a stronger character, each place is done by its own flags, and Enter goes from one to the next', slips.told && slips.isle && slips.states === 'done,left,left' && slips.none === 0 && slips.eases && slips.left === 'fog,ice' && slips.after === '' && slips.keys === 10, JSON.stringify(slips));
 
   const errs = await page.evaluate(() => G.errs);
   t.check('nothing was thrown', errs.length === 0 && w.errs.length === 0, errs.concat(w.errs).join(' | ').slice(0, 400));
