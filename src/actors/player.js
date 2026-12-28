@@ -354,7 +354,7 @@ export class Player extends Actor {
   revive(x, z, yaw = 0) { this.rapt = false; this.mend = null; this.warm = 0; this.boosts = null; this.dead = false; this.deadAir = false; this.felled = false; this.fellUp = -9; this.down = null; this.dying = null; this.mode = 'move'; this.hp = this.hpMax; this.stam = this.stamMax; this.mp = this.mpMax; this.flasks = this.flaskMax; this.post = 0; this.pos.set(x, Zones[this.zone].groundAt(x, z, 1e9), z); this.vel.set(0, 0, 0); this.yaw = yaw; this.act = null; this.anim.started = false; this.grounded = true; }
 
   update(dt) {
-    const I = Input, ctl = G.control && !this.dead && !G.paused && !this.rapt /* held by an old stone's moment (fx/awaken.js; Session 3826): the view stays the hand's */, mv = this.mv, has = ctl && I.move(mv), h = this.hand;
+    const I = Input, ctl = G.control && !this.dead && !G.paused && !this.rapt /* held by an old stone's moment (fx/awaken.js; Session 3826): the view stays the hand's */, mv = this.mv, has = ctl && I.move(mv) && !(this.kneesT > G.t) /* the knees take the end of a slide (actors/climb.js; Session 3986) */, h = this.hand;
     const cy = G.cam.yaw, sn = Math.sin(cy), cs = Math.cos(cy);
     const wx = has ? -sn * mv[1] + cs * mv[0] : 0, wz = has ? -cs * mv[1] - sn * mv[0] : 0, wantYaw = has ? Math.atan2(-wx, -wz) : this.yaw;
     if (this.target && (this.target.dead || this.target.zone !== this.zone || this.dist(this.target) > (this.target.farLock || 34) /* (`farLock`: what goes off down a hall and comes back is not let go of; actors/leviathan.js) */)) { const o = this.target.dead ? (G.lock ? G.lock.after(this) /* whoever is in the fight and in sight (actors/lockon.js; Session 3857) */ : this.pickTarget()) : null; this.target = o; }
