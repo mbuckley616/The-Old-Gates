@@ -90,11 +90,11 @@ function* skin(g, keep, thick, depth) {
 export const MADE = { shell: null, lip: null, inside: null, H: null, F: null };
 const HC = 3, HX = -132, HZ = -84, FC = 0.75, FX = -46.5, FZ = -47.25, FN = 126, FM = 163;
 export function* makeIce() {
-  const big = yield* gridOf(mountain, -132, -10, -84, 89, 42, 56, 3), near = yield* gridOf(ice, -51, -1.5, -51, 69, 35, 86, 1.5), thick = (x, y, z) => (x > -49 && x < 49 && z > -49 && z < 75 && y > -1 && y < 49 ? tap(near, x, y, z) : tap(big, x, y, z));
+  const big = yield* gridOf(mountain, -132, -10, -84, 89, 45, 56, 3), near = yield* gridOf(ice, -51, -1.5, -51, 69, 35, 86, 1.5), thick = (x, y, z) => (x > -49 && x < 49 && z > -49 && z < 75 && y > -1 && y < 49 ? tap(near, x, y, z) : tap(big, x, y, z));
   /* the outside is whole but for the face one lands at, where the inside's finer skin takes over */
-  const mouth = (x, y, z, e = 0) => x > -48 + e && x < 48 - e && z > 34 + e && y > -1.4 + e * 0.5 && y < 48 - e; MADE.shell = yield* skin(big, (x, y, z) => !mouth(x, y, z, 3), thick);
-  MADE.lip = yield* skin(near, (x, y, z) => mouth(x, y, z) && mountain(x, y, z) < 4.5, thick, true);
-  MADE.inside = yield* skin(near, (x, y, z) => mountain(x, y, z) > -0.4, thick, true);
+  const mouth = (x, y, z, e = 0) => x > -48 + e && x < 48 - e && z > 34 + e && y > -1.4 + e * 0.5 && y < 48 - e; MADE.shell = yield* skin(big, (x, y, z) => !mouth(x, y, z, 5), thick);
+  MADE.lip = yield* skin(near, (x, y, z) => mouth(x, y, z) && mountain(x, y, z) < 14, thick, true);
+  MADE.inside = yield* skin(near, (x, y, z) => mountain(x, y, z) > -1.5, thick, true);   /* (the two overlap widely, and which is seen is asked a pixel at a time, `EDGE` in render/icewall.js: where the mountain breaks off in a step, a face with a corner on either side of a narrow overlap was in neither, and the sea was seen through it; Session 3846) */
   const { D, nx, ny, nz, c } = big; MADE.H = new Float32Array(nx * nz); for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) { let h = -26; for (let j = ny - 2; j >= 0; j--) { const a = D[(k * ny + j) * nx + i], b = D[(k * ny + j + 1) * nx + i]; if (a > 0) { h = -10 + (j + (b < 0 ? a / (a - b) : 1)) * c; break; } } MADE.H[k * nx + i] = h; }
   /* the floor's height as it is drawn: a mesh of a metre and a half takes the edge off a ledge, and the feet go by what is seen */
   const drawn = (x, z, f) => { let a = tap(near, x, f - 1.5, z); for (let y = f - 1.5; y < f + 1.6; y += 0.25) { const b = tap(near, x, y + 0.25, z); if (a > 0 && b <= 0) return y + 0.25 * a / (a - b); a = b; } return f; };
