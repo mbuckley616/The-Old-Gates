@@ -10,8 +10,9 @@ import { G } from './ctx.js';
 
 const V3 = THREE.Vector3, _m = new THREE.Matrix4(), _o = new V3(), _d = new V3(), _v = new V3(), _w = new V3(), _q = new V3();
 /* `pad`: how much more than what is drawn counts, metres; `cut`: the share of corners left out at each end, so that a horn, an ear or a crest does not make a box of air;
-   `past`: how far beyond where it was struck a shot is followed through a body */
-export const FIND = { pad: 0.05, cut: 0.04, past: 1.2 };
+   `past`: how far beyond where it was struck a shot is followed through a body;
+   `behind`: how far before the head the trunk must be met to hide it (a chin sunk between the shoulders is a head still) */
+export const FIND = { pad: 0.05, cut: 0.1, past: 1.2, behind: 0.4 };
 export const NONE = {
   wisp: 'a light', 'gate-fire': 'a light', 'gate-water': 'a light', 'gate-stone': 'a light', 'gate-shadow': 'a light', 'gate-light': 'a light',
   mimic: 'a chest', spider: 'its head and its body are one', colossus: 'a stone like the rest of it: its light is the place', hulk: 'its soft body is the place', icebound: 'its skull is the place already',
@@ -63,7 +64,7 @@ export const Heads = {
     const B = bodyOf(f); if (!B || !B.heads.length) return -1;
     if (B.at !== G.t || G.noDraw) { B.at = G.t; B.root.updateMatrixWorld(true); }
     let at = -1; for (const b of B.heads) { if (!shown(b.mesh, B.root)) continue; const t = through(b, o, d, far, FIND.pad); if (t >= 0 && (at < 0 || t < at)) { at = t; this.out = through.out; } }
-    if (at < 0) return -1; for (const b of B.trunk) { if (!shown(b.mesh, B.root)) continue; const t = through(b, o, d, far, 0); if (t >= 0 && t < at) return -1; } return at;
+    if (at < 0) return -1; for (const b of B.trunk) { if (!shown(b.mesh, B.root)) continue; const t = through(b, o, d, far, 0); if (t >= 0 && t < at - FIND.behind) return -1; } return at;
   },
   /* a shot at `p` going by `v`, `h` seconds since it was last looked at: has it met the head of `f`? `inside`: it has met the body already, and is followed on into it. `out` is where */
   met(f, p, v, h, inside, out) {

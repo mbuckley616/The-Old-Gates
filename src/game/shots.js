@@ -72,7 +72,7 @@ export const Shots = {
           if (o.dead || o.zone !== s.zone) continue;
           const dx = o.pos.x - s.p.x, dz = o.pos.z - s.p.z;
           /* yours, pointed by hand, in the head: which may stand out before the body a shot is told by (a wolf's), or be further on inside it (game/headshots.js; Session 3956) */
-          const may = s.def.byHand && !s.def.burst && s.att === G.player && o.team === 'foe' && G.heads && dx * dx + dz * dz < (o.within ? 400 : (o.radius + 3) ** 2); let head = may && G.heads.met(o, s.p, s.v, h, false, _hit);
+          const may = s.def.byHand && !s.def.burst && s.att === G.player && o.team === 'foe' && G.heads && dx * dx + dz * dz < (o.within ? 400 : (o.radius + 3) ** 2); let head = may && !o.within /* (one made of parts says first that it is touched, and where: its armour is told by that) */ && G.heads.met(o, s.p, s.v, h, false, _hit);
           if (!head && (o.within ? !o.within(s.p.x, s.p.y, s.p.z, 0.12) /* a body of many parts (actors/colossus.js; Session 3593) */ : dx * dx + dz * dz > (o.radius + 0.12) ** 2 || s.p.y < o.pos.y - 0.1 || s.p.y > o.pos.y + o.height + 0.12)) continue;
           if (may && !head) head = G.heads.met(o, s.p, s.v, h, true, _hit);
           if (s.def.burst) { burst(s); fell(s, o); done = true; break; }
