@@ -17,8 +17,8 @@ import { targetOf } from './foes.js';
 const V3 = THREE.Vector3, QT = THREE.Quaternion, v = (x, y, z) => new V3(x, y, z);
 const THIGH = 0.43, SHIN = 0.425, ARM = 0.28, FORE = 0.26, REACH = 0.525, PALM = 0.075;
 /* `sees`: metres at which his face begins to come up, and at which it is up (he is roused at 27, his row's `sight`). `up`: seconds he takes
-   over his hammer. `apart`: how wide he stands. `slide`: how far up the haft the left hand goes, and how near the right it ends */
-const WP = { sees: [44, 30], up: 1.3, apart: 0.8, slide: [0.4, 0.15], lead: 0.5, knee: 0.34, rise: 0.6, falls: 0.95 };
+   over his hammer. `apart`: how wide he stands, and how much wider for a blow. `slide`: how far up the haft the left hand goes, and how near the right it ends */
+const WP = { sees: [44, 30], up: 1.3, apart: [0.8, 1.4], slide: [0.4, 0.15], lead: 0.5, knee: 0.34, rise: 0.6, falls: 0.95 };
 
 /* the hand, the way the hammer points, twist, lean, crouch, head: as he leans on it, and off the floor into his guard */
 const LEAN = [0.27, 1.05, -0.34, 0.35, -0.75, -0.58, -0.12, 0.05, 0.02, -0.5];
@@ -40,16 +40,19 @@ const _a = v(0, 0, 0), _b = v(0, 0, 0), _d = v(0, 0, 0), _j = v(0, 0, 0), _x = v
 const _q = new QT(), _qi = new QT(), _qh = new QT(), _qa = new QT(), _qb = new QT(), _q2 = new QT(), _m = new THREE.Matrix4(), _out = {}, _E = new THREE.Euler();
 const turnOf = (o, q) => o.matrixWorld.decompose(_s, q, _dd.set(0, 0, 0));
 
-/* the hips turned under a trunk that stays where it is: about the foot of the spine, the legs solved again to the feet they had */
-function lead(an, k) {
-  const b = an.b, sc = an.scale, H = b.hips, S = b.spine, feet = [v(0, 0, 0), v(0, 0, 0)], fq = [new QT(), new QT()];
-  [b.footR, b.footL].forEach((f, i) => { feet[i].setFromMatrixPosition(f.matrixWorld); turnOf(f, fq[i]); });
+/* the feet set apart, and the hips turned under a trunk that stays where it is: about the foot of the spine, the legs solved again.
+   Both are laid on after the animator is done. A wider stance asked of it lets the hips down by a hand's breadth, and at the
+   end of his arm's reach the hammer went with them: 2 cm, and one blow of a minute's fight struck where it had passed by */
+function legs(an, k, W) {
+  const b = an.b, sc = an.scale, H = b.hips, S = b.spine, feet = [v(0, 0, 0), v(0, 0, 0)], fq = [new QT(), new QT()], out = [v(0, 0, 0), v(0, 0, 0)];
+  [b.footR, b.footL].forEach((f, i) => { const q = an.feet[i], w = W.feet[i]; feet[i].setFromMatrixPosition(f.matrixWorld); turnOf(f, fq[i]); out[i].set(Math.cos(q.yaw), 0, -Math.sin(q.yaw)).multiplyScalar(0.1 * sc * q.side * w.k * (1 - an.fw)); out[i].y = w.lift * sc * (1 - an.fw); });
   _qh.copy(H.quaternion); _j.copy(S.position).applyQuaternion(_qh).add(H.position);
   H.quaternion.premultiply(_q.setFromAxisAngle(_y.set(0, 1, 0), k)); H.position.copy(_j).sub(_a.copy(S.position).applyQuaternion(H.quaternion));
   S.quaternion.premultiply(_qh).premultiply(_qi.copy(H.quaternion).invert());
   H.updateMatrixWorld(true); turnOf(H, _qh); _pole.set(0, 0.25, -1).applyQuaternion(_qh);
   [[b.thighR, b.shinR, b.footR], [b.thighL, b.shinL, b.footL]].forEach(([t, s, f], i) => {
-    _hip.setFromMatrixPosition(t.matrixWorld); ik2(_hip, feet[i], THIGH * sc, SHIN * sc, _pole, _pole, _qa, _qb);
+    _hip.setFromMatrixPosition(t.matrixWorld); for (let e = 1; e > 0; e -= 0.25) { _a.copy(feet[i]).addScaledVector(out[i], e); if (_a.distanceTo(_hip) < (THIGH + SHIN) * 0.99 * sc) { feet[i].copy(_a); break; } }
+    ik2(_hip, feet[i], THIGH * sc, SHIN * sc, _pole, _pole, _qa, _qb);
     t.quaternion.copy(_qh).invert().multiply(_qa); s.quaternion.copy(_qa).invert().multiply(_qb); f.quaternion.copy(_qb).invert().multiply(fq[i]); t.updateMatrixWorld(true);
   });
 }
@@ -98,7 +101,7 @@ function brace(an, W, yaw, dt, off) {
 }
 
 export function wardenPose(f) {
-  const an = f.anim, was = an.update.bind(an), u = f.rig.mesh.material.userData, b = an.b, W = { up: 9, near: 0, slide: 0.3, far: 0, on: 1, butt: false, th: 0, ph: 0, yaw: 0, knee: 0, thud: false, breath: 0, puff: 0, wake: 0, open: 0 };
+  const an = f.anim, was = an.update.bind(an), u = f.rig.mesh.material.userData, b = an.b, W = { up: 9, near: 0, slide: 0.3, far: 0, on: 1, butt: false, th: 0, ph: 0, yaw: 0, knee: 0, feet: [0, 1].map(() => ({ k: 0.8, u: -1, lift: 0 })), thud: false, breath: 0, puff: 0, wake: 0, open: 0 };
   f.stance = W;
   const thud = (k) => { say('boss_step', f.pos, 1.1); if (G.player && G.player.zone === f.zone) { const d = f.dist(G.player); if (d < 16) G.cam.shake(k * (1 - d / 16)); } if (G.fx) for (let i = 0; i < 3; i++) G.fx.dust(_a.set(f.pos.x + f.fx * (i - 1) * 0.5, f.pos.y, f.pos.z + f.fz * (i - 1) * 0.5), 5); };
   an.update = (dt, s) => {
@@ -109,13 +112,9 @@ export function wardenPose(f) {
     const tell = d && d.hit ? d.hit[0] : 0, end = d && d.hit ? d.hit[1] : 0;
     const want = W.up < 9 ? 0.2 : !a ? 0.24 : a.t < tell ? lerp(0.24, WP.slide[0], smooth(0, tell * 0.7, a.t)) : WP.slide[1]; W.slide = damp(W.slide, want, a && a.t >= tell ? 22 : 9, dt);
     s.gesture = (P) => {
-      P.spread = idle ? 1.1 : WP.apart;
       if (W.up < 9) { lay(P, W.up > 0 ? rising(W.up) : LEAN); if (!W.up) { P.head = lerp(LEAN[9], -0.06, W.near); P.lean += Math.sin(an.t * 0.9) * 0.008; } }
       else if (P.rw > 0.5) { P.lw = 1; P.lh.copy(P.rh).addScaledVector(P.rd, 0.24); }
     };
-    /* the feet are set, one and then the other: as he comes to stand, and before he swings */
-    if (!down && !f.dead && an.started && still && an.fw < 0.05) { const wide = 0.1 * an.scale * (1 + an.cur.spread), cy = Math.cos(f.yaw), sy = Math.sin(f.yaw);
-      an.feet.forEach((q, i) => { if (q.sw >= 0 || an.feet[1 - i].sw >= 0 || Math.hypot(q.pos.x - f.pos.x - cy * wide * q.side, q.pos.z - f.pos.z + sy * wide * q.side) < (a ? 0.2 : 0.12)) return; q.from.copy(q.pos); q.fromYaw = q.yaw; q.sw = 0; }); }
     /* down on a knee: quicker down than up, and heard as it lands */
     W.knee = down ? (f.dead || f.mt > WP.rise ? Math.min(1, W.knee + dt / WP.knee) : clamp(f.mt / WP.rise, 0, W.knee)) : Math.max(0, W.knee - dt / 0.2);
     if (down && W.knee > 0.8 && !W.thud) { W.thud = true; thud(0.35); } if (!down) W.thud = false;
@@ -133,7 +132,12 @@ export function wardenPose(f) {
     /* the feet of one on a knee: the one behind on its toes, the one before flat */
     if (W.knee > 0.001) { const e = smooth(0.2, 0.85, W.knee); for (const [ft, sh, p] of [[b.footL, b.shinL, 0], [b.footR, b.shinR, -1.15]]) { turnOf(sh, _q); _qa.setFromEuler(_E.set(p, f.yaw, 0, 'YXZ')); ft.quaternion.slerp(_q.invert().multiply(_qa), e); ft.updateMatrixWorld(true); } }
     /* the hips go before */
-    let y = 0; if (d && d.hit && a.keys && a.t < end + 0.1) { sampleMove(a.keys, a.t + 0.13, _x, _y, _out); y = clamp((_out.twist - an.cur.twist) * WP.lead, -0.42, 0.42); } W.yaw = damp(W.yaw, y, 16, dt); if (Math.abs(W.yaw) > 0.004) lead(an, W.yaw);
+    let y = 0; if (d && d.hit && a.keys && a.t < end + 0.1) { sampleMove(a.keys, a.t + 0.13, _x, _y, _out); y = clamp((_out.twist - an.cur.twist) * WP.lead, -0.42, 0.42); } W.yaw = damp(W.yaw, y, 16, dt);
+    /* a foot goes out to its place by a step of its own, one and then the other, and is heard: as he comes to stand, and before he swings */
+    const wide = d && d.hit && a.t < end ? WP.apart[1] : WP.apart[0];
+    W.feet.forEach((q, i) => { const free = an.feet[i].sw >= 0; if (q.u < 0 && Math.abs(q.k - wide) > 0.1 && W.feet[1 - i].u < 0 && an.feet[1 - i].sw < 0) { q.u = 0; q.from = q.k; q.to = wide; }
+      if (q.u >= 0) { q.u += dt / 0.22; const e = smooth(0, 1, q.u); q.k = lerp(q.from, q.to, e); q.lift = free ? 0 : 0.055 * Math.sin(Math.PI * sat(q.u)); if (q.u >= 1) { q.u = -1; q.lift = 0; if (!free && !idle && G.fx) G.fx.dust(_a.setFromMatrixPosition((i ? b.footL : b.footR).matrixWorld), 2); } } });
+    legs(an, W.yaw, W);
     brace(an, W, f.yaw, dt);
   };
 }
