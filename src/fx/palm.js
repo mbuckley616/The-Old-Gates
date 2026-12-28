@@ -8,6 +8,7 @@
 //
 //   const q = Palm.find(root, rig, heart, n, f)      root: the stone's group; n: out of its face; f: which way the fingers lie. null where nothing is met.
 //                                                    q.out: how far that face stands out of `heart`
+//   Palm.follow(q, root, rig, dt)                    where the stone moves
 //   Palm.wrist(q, off, out)                          where the wrist is, `off` metres short of touching
 //   Palm.lay(q, rig, k)                         after the animator (player.settle): the hand turned flat to the face, by k; the fingers follow by rig.curl
 const V3 = THREE.Vector3, QT = THREE.Quaternion, ray = new THREE.Raycaster(), _a = new V3(), _b = new V3(), _x = new V3(), _y = new V3(), _z = new V3(), _m = new THREE.Matrix4(), _q = new QT(), _i = new QT();
@@ -30,10 +31,16 @@ export const Palm = {
   },
   thumb(rig) { const t = rig.more && rig.more.thumbR; if (!t) return; _y.set(-0.3, -0.7, -0.62).normalize(); _x.set(-1, 0, 0).cross(_y).normalize(); t.quaternion.setFromAxisAngle(_x, OPEN); },
   find(root, rig, at, n, f) {
-    root.updateMatrixWorld(true); const N = new V3(...n).normalize(), F = new V3(...f); F.addScaledVector(N, -N.dot(F)).normalize(); const W = new V3().crossVectors(F, N), C = new V3(...at).addScaledVector(F, -LONG); let keep = -1e9, out = -1e9;
-    for (const [w, l, d] of this.cells(rig)) { ray.set(_a.copy(C).addScaledVector(W, w).addScaledVector(F, l).addScaledVector(N, 2.5), _b.copy(N).negate()); ray.far = 5; const h = ray.intersectObject(root, true).find((q) => q.object.isMesh && q.object.visible); if (h) { out = Math.max(out, 2.5 - h.distance); keep = Math.max(keep, 2.5 - h.distance + d); } }
-    return keep < -1e8 ? null : { at: C.addScaledVector(N, keep + CLEAR), n: N, f: F, out };
+    root.updateMatrixWorld(true); const N = new V3(...n).normalize(), F = new V3(...f); F.addScaledVector(N, -N.dot(F)).normalize(); const W = new V3().crossVectors(F, N), C = new V3(...at).addScaledVector(F, -LONG), met = this.meet(root, rig, C, W, N, F);
+    return met && { base: C, w: W, at: C.clone().addScaledVector(N, met[0] + CLEAR), n: N, f: F, out: met[1], keep: met[0] };
   },
+  /* how far out along N the wrist is held by what is under the hand now, and the proudest of that itself */
+  meet(root, rig, C, W, N, F) {
+    let keep = -1e9, out = -1e9; for (const [w, l, d] of this.cells(rig)) { ray.set(_a.copy(C).addScaledVector(W, w).addScaledVector(F, l).addScaledVector(N, 2.5), _b.copy(N).negate()); ray.far = 5; const h = ray.intersectObject(root, true).find((q) => q.object.isMesh && q.object.visible); if (h) { out = Math.max(out, 2.5 - h.distance); keep = Math.max(keep, 2.5 - h.distance + d); } }
+    return keep < -1e8 ? null : [keep, out];
+  },
+  /* a stone whose pieces rise and turn under the hand (the one that lies): asked again each frame. It is lifted at once, and goes down with it more slowly */
+  follow(q, root, rig, dt) { root.updateMatrixWorld(true); const met = this.meet(root, rig, q.base, q.w, q.n, q.f); if (!met) return; q.keep = met[0] > q.keep ? met[0] : Math.max(met[0], q.keep - dt * 0.6); q.at.copy(q.base).addScaledVector(q.n, q.keep + CLEAR + 0.006); },
   wrist(q, off, out) { return out.copy(q.at).addScaledVector(q.n, off); },
   lay(q, rig, k) {
     const b = rig.bones.handR; if (!b || k <= 0) return; _x.copy(q.n).multiplyScalar(CL).addScaledVector(q.f, SL); _y.copy(q.f).multiplyScalar(-CL).addScaledVector(q.n, SL); _z.crossVectors(_x, _y); _q.setFromRotationMatrix(_m.makeBasis(_x, _y, _z));

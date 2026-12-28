@@ -28,7 +28,7 @@ export const SLOW = { from: 1.6, to: 4.1, of: 0.8, steps: 5 }, LATE = SLOW.to - 
 const own = (t) => { const k = (t - SLOW.from) / (SLOW.to - SLOW.from); return k <= 0 ? t : k >= 1 ? t - LATE : SLOW.from + SLOW.of * (k - 0.85 * Math.sin(k * 2 * Math.PI * SLOW.steps) / (2 * Math.PI * SLOW.steps)); };
 const CLOSER = 1;   /* how far the view comes in, 0 to 1 (`Cam.closer`, actors/player.js) */
 const PI = Math.PI, clamp = (x) => Math.max(0, Math.min(1, x)), ramp = (t, a, b) => { const k = clamp((t - a) / (b - a)); return k * k * (3 - 2 * k); }, lerp = (a, b, k) => a + (b - a) * k, rnd = (a = 1) => (Math.random() * 2 - 1) * a;
-const STAND = 0.5, BESIDE = 0.12, KNEEL = 0.42;   /* from the face to the middle of you; how far to its left you stand, so that the right hand is on the socket; and how far before a knee the hand goes down */
+const STAND = 0.5, BESIDE = 0.12, KNEEL = 0.46, EDGE = 0.16, KNEE = { crouch: 0.74, lean: 1.1, head: -0.55, twist: 0.6 };   /* from the face to the middle of you; how far to its left you stand, so that the right hand is on the socket; and how far before a knee the hand goes down */
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), LIMB = [new THREE.Vector3(), new THREE.Vector3()];
 
 /* ---- the script on the land. Rings of it about the stone's foot, some written, some only ruled, broken off here and there, and straight lines between them;
@@ -100,7 +100,7 @@ export const Moment = {
       /* to the socket, on the side you came to: a step, to where a palm laid on its face is at the end of a bent arm. And a stone that lies is knelt to, where you are */
       let palm = null; if (p.armed) { p.armed = false; p.keepOut = false; }
       if (F && !flat) { const q = F.g.rotation.y, bx = Math.sin(q), bz = Math.cos(q), side = (p.pos.x - st.heart[0]) * bx + (p.pos.z - st.heart[2]) * bz > 0 ? 1 : -1, n = [bx * side, 0, bz * side], face = side > 0 ? q : q + PI, rx = Math.cos(face), rz = -Math.sin(face); palm = Palm.find(F.g, p.rig, st.heart, n, [-0.2 * rx, 1, -0.2 * rz]); const far = (palm ? palm.out : 0.5) + STAND, x = st.heart[0] + n[0] * far - rx * BESIDE, z = st.heart[2] + n[2] * far - rz * BESIDE; if (Math.hypot(x - p.pos.x, z - p.pos.z) < 2.2) to = [x, z, face]; }
-      else if (F && low) { const c = Math.sin(yaw), d = Math.cos(yaw), rx = d, rz = -c, x = p.pos.x - c * KNEEL + rx * BESIDE, z = p.pos.z - d * KNEEL + rz * BESIDE; palm = Palm.find(F.g, p.rig, [x, st.heart[1], z], [0, 1, 0], [-c - 0.2 * rx, 0, -d - 0.2 * rz]); }
+      else if (F && low) { /* one that lies: to the round middle of it, which keeps together while the rest of it opens, and a knee to it */ const c = Math.sin(yaw), d = Math.cos(yaw), rx = d, rz = -c, x = st.heart[0] + c * EDGE, z = st.heart[2] + d * EDGE, X = x + c * KNEEL - rx * BESIDE, Z = z + d * KNEEL - rz * BESIDE; palm = Palm.find(F.g, p.rig, [x, st.heart[1], z], [0, 1, 0], [-c - 0.2 * rx, 0, -d - 0.2 * rz]); if (Math.hypot(X - p.pos.x, Z - p.pos.z) < 2.6) to = [X, Z, yaw]; else palm = null; }
       this.hold = { yaw: to ? to[2] : yaw, to, low, palm }; p.pose = this.pose = (P) => this.hands(P); if (palm && !p.settle) { p.settle = this.settle = (rig) => this.lay(rig); }
     }
     return true;
@@ -114,8 +114,8 @@ export const Moment = {
   /* and where there is a face to lay it on: out before it, on to it, and off it before the arm is drawn back */
   onto(P, H, t, got, end) {
     const p = G.player, up = ramp(t, 0.1, 0.5), k = up * end, on = 1 - ramp(t, 2.36, 2.5); Palm.wrist(H.palm, 0.1 * (1 - ramp(t, 0.5, 0.85)) + 0.16 * ramp(t, 2.3, 2.42), _w); p.anim.root.worldToLocal(_w);
-    P.rw = k; P.rd.set(0, 0.75, -0.66); P.rh.set(0.42, 1.08, -0.2).lerp(_w, on); P.lw = k * lerp(H.low ? 0.9 : 0.4, 1, got); P.lh.set(lerp(-0.2, -0.42, got), lerp(H.low ? 0.52 : 0.95, 1.08, got), lerp(H.low ? -0.34 : -0.2, -0.2, got));
-    P.crouch = (H.low ? 0.6 : 0.03) * k * (1 - got); P.lean = lerp(H.low ? 0.85 : 0.14, -0.1, got) * k; P.head = lerp(H.low ? -0.3 : 0.05, -0.28, got) * k; p.rig.curl && (p.rig.curl.Rx = k * on > 0.4 ? 0 : undefined);
+    P.rw = k; P.rd.set(0, 0.75, -0.66); P.rh.set(0.42, 1.08, -0.2).lerp(_w, on); if (H.low && t > 0.9 && on === 1) p.anim.cur.rh.copy(P.rh); /* the stone rises under it: no lag */ P.lw = k * lerp(H.low ? 0.9 : 0.4, 1, got); P.lh.set(lerp(-0.2, -0.42, got), lerp(H.low ? 0.27 : 0.95, 1.08, got), lerp(H.low ? -0.16 : -0.2, -0.2, got));
+    P.crouch = (H.low ? KNEE.crouch : 0.03) * k * (1 - got); P.lean = lerp(H.low ? KNEE.lean : 0.14, -0.1, got) * k; P.head = lerp(H.low ? KNEE.head : 0.05, -0.28, got) * k; if (H.low) P.twist = KNEE.twist * k * (1 - got); p.rig.curl && (p.rig.curl.Rx = k * on > 0.4 ? 0 : undefined);
   },
   lay(rig) { const H = this.hold, t = this.t; if (H && H.palm) Palm.lay(H.palm, rig, ramp(t, 0.15, 0.5) * (1 - ramp(t, 2.42, 2.6))); },
   update(dt) {
@@ -126,7 +126,7 @@ export const Moment = {
       const H = this.hold; if (t < HOLD) { p.vel.x = p.vel.z = 0; let d = H.yaw - p.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); p.yaw += d * Math.min(1, dt * 9); if (H.to && t < 0.6) { const k = Math.min(1, dt * 7); p.pos.x += (H.to[0] - p.pos.x) * k; p.pos.z += (H.to[1] - p.pos.z) * k; } } else p.rapt = false;
       if (t >= LASTS.gift - 0.5 && p.pose === this.pose) p.pose = null;
     }
-    this.draw(t, dt, gift); if (t >= BEAT[this.kind] && !this.hit) { this.hit = true; this.arrive(gift); } if (t >= LASTS[this.kind]) this.cut();
+    this.draw(t, dt, gift); if (this.hold && this.hold.low && this.hold.palm && t < 2.4) Palm.follow(this.hold.palm, st.drawn.g, p.rig, dt); if (t >= BEAT[this.kind] && !this.hit) { this.hit = true; this.arrive(gift); } if (t >= LASTS[this.kind]) this.cut();
   },
   draw(t, dt, gift) {
     const st = this.st, p = G.player, u = runes.uniforms, h = halo.mat.uniforms, B = BEAT[this.kind], size = this.size, flat = this.flat, over = LASTS[this.kind];
