@@ -17,6 +17,8 @@ const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), STEP = 0.12;
 /* `walk`, `up`, `down`: metres a second along each part of it (a face is gone up as a ship's side always was); `most`: metres, the tallest thing gone over; `knee`: and what is no more than a step; `thin`: how thick he is
    to what he goes over; `drop`: how far down a face of a ship he goes, at the most */
 export const CRAWL = { walk: 3.0, up: 1.25, down: 1.7, most: 4.6, knee: 0.42, thin: 0.16, drop: 12, body: 0.3 }, TALL = 2.2; /* a drop taller than this is gone down head first */
+/* a face over a ledge's height is climbed no faster than you climb one (`PACES`, actors/climb.js; Session 3955); a rail or a bench is a pull, and as quick as yours */
+const HIGH = { from: 1.6, up: 0.65, down: 0.82 }, pace = (k, h) => (h > HIGH.from ? HIGH[k] : CRAWL[k]);
 
 /* what a body has to be on the top of to be over (x, z), coming from height y: { h, wet } or null. Nothing under it is the sea */
 function top(Z, x, z, y) {
@@ -26,7 +28,7 @@ function top(Z, x, z, y) {
 /* `past`: metres on beyond `to`. Points { x, y, z, k } in the world, k what the stretch that ends there is: 'flat', 'up', 'down'; `nx`, `nz` the way he faces on a face. `secs` at the pace of each. `brink`: it ends at the edge of whatever stands over the sea */
 export function trail(from, to, past = 0, brink = false, zone = 'sea') {
   const Z = Zones[zone], dx = to.x - from.x, dz = to.z - from.z, l = Math.hypot(dx, dz); if (l < 0.05 && !past) return null; const ux = dx / (l || 1), uz = dz / (l || 1), L = l + past, P = [{ x: from.x, y: from.y, z: from.z, k: 'flat' }]; let y = from.y, secs = 0;
-  const put = (x, y1, z, k) => { const q = P[P.length - 1], d = Math.hypot(x - q.x, y1 - q.y, z - q.z); if (d < 1e-4) return; secs += d / (k === 'flat' ? CRAWL.walk : CRAWL[k]); P.push({ x, y: y1, z, k, nx: ux, nz: uz }); };
+  const put = (x, y1, z, k) => { const q = P[P.length - 1], d = Math.hypot(x - q.x, y1 - q.y, z - q.z); if (d < 1e-4) return; secs += d / (k === 'flat' ? CRAWL.walk : pace(k, d)); P.push({ x, y: y1, z, k, nx: ux, nz: uz }); };
   for (let s = STEP; s < L + STEP * 0.5; s += STEP) {
     const e = Math.min(s, L), x = from.x + ux * e, z = from.z + uz * e, h = top(Z, x, z, y); if (h === null) return null; const up = h - y;
     /* up a face: from a body's thickness before it. Down one: from a body's thickness past its edge */
@@ -50,7 +52,7 @@ export function crawl(f, P, D) { f.cr = laid(P, D); f.cs = 0; f.hands = 'crawl';
 const DIR = [0, 0];
 /* answers false when he has come to the end of it */
 export function crawls(f, dt) {
-  const T = f.cr, b = along(T, f.cs, _a), k = b.k, v = k === 'flat' ? Math.min(CRAWL.walk, f.crk === 'flat' ? 9 : 1.6) : CRAWL[k] * (0.72 + 0.5 * Math.abs(Math.cos(f.cs * 4.2)) /* hand over hand */), [ux, uz] = heading(T, DIR);
+  const T = f.cr, b = along(T, f.cs, _a), k = b.k, v = k === 'flat' ? Math.min(CRAWL.walk, f.crk === 'flat' ? 9 : 1.6) : pace(k, Math.abs(b.y - T.pts[T.pts.indexOf(b) - 1].y)) * (0.72 + 0.5 * Math.abs(Math.cos(f.cs * 4.2)) /* hand over hand */), [ux, uz] = heading(T, DIR);
   if (k !== f.crk) { f.crk = k; f.crw = null; if (k !== 'flat') say('fog_hand', f.pos, 0.8); } f.cs += v * dt; along(T, f.cs, _b); f.vel.set(k === 'flat' ? ux * v : 0, 0, k === 'flat' ? uz * v : 0); f.pos.copy(_b); f.yaw = dampAngle(f.yaw, Math.atan2(-ux, -uz), 10, dt); f.crv = k === 'down' ? -v : v;
   if (k !== 'flat') { if ((f.knockT = (f.knockT || 0) - dt) <= 0) { f.knockT = 0.62; say('fog_hand', f.pos, 0.6); }
     /* what his hands and feet go to: the face he is on, a hand's breadth before his chest */
