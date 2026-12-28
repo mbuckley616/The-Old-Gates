@@ -504,10 +504,14 @@ try {
     for (const k in D.nodes) if (!found.has(k)) off.push('no ' + k);
     const look = () => [W.T.mode, Object.keys(W.T.folk).filter((id) => W.T.folk[id].rig.root.visible).map((id) => { Talk.open(id, W.T.folk[id]); const n = Talk.nid; Talk.close(); return n; }).sort().join('+') || 'nobody', G.horses.list.filter((h) => /horse:\d|field/.test(h.id) && h.root.visible).length].join(','), back = () => { G.go(100, 60); G.run(30, 1 / 30); G.go(356, 380.5); G.run(40, 1 / 30); return look(); };
     G.jump('wick-after-ready'); G.run(40, 1 / 30); out.push(look()); G.run(60, 1 / 30); out.push(look(), back(), back(), back());
-    G.jump('wick-after-sold'); G.run(40, 1 / 30); out.push(look(), back()); G.jump('wick-after-never'); G.run(40, 1 / 30); out.push(look(), back());
+    G.jump('wick-after-sold'); G.run(40, 1 / 30); out.push(look(), back());
+    /* and Session 3948: each is told once that the thing in the square is dead, and says something else from the next visit; Tom starts as a horse stamps */
+    const dead = () => Talk.view.options.findIndex((o) => o.includes('is dead. I killed it')), told = []; for (const n of ['nessa', 'barnaby', 'mira', 'tom']) { const f = W.T.folk['wick_' + n]; Talk.open(f.id, f); Talk.pick(dead()); told.push(Talk.nid); Talk.close(); Talk.open(f.id, f); told.push(dead()); Talk.close(); }
+    out.push(told.join('+'), back()); const h = G.horses.list.filter((q) => q.root.visible).sort((a, b) => Math.hypot(a.pos.x - 370, a.pos.z - 362) - Math.hypot(b.pos.x - 370, b.pos.z - 362))[0]; G.go(364, 362); G.run(150, 1 / 30); const j0 = W.jolt(); h.anim.stampT = 0; G.run(12, 1 / 30); out.push(j0 + '>' + W.jolt());
+    G.jump('wick-after-never'); G.run(40, 1 / 30); out.push(look(), back());
     G.noDraw = was; return { off, out: out.join(' '), errs: G.errs.slice(e0).map(String) };
   });
-  t.check('after Ashenmoor the four are at Hearthwick by what Wat was told, a step a visit, with the page’s words', !four.off.length && four.out === 'yard,nobody,12 yard,nobody,12 road,barnaby_kept+mira_kept+nessa_kept+tom_kept,12 gone,nobody,4 gone,nobody,4 here,barnaby_sold+mira_sold+nessa_sold+tom_sold,3 here,barnaby_sold+mira_sold+nessa_sold+tom_sold,3 ,nobody,12 ,nobody,12' && !four.errs.length, JSON.stringify(four));
+  t.check('after Ashenmoor the four are at Hearthwick by what Wat was told, a step a visit, with the page’s words', !four.off.length && four.out === 'yard,nobody,12 yard,nobody,12 road,barnaby_kept+mira_kept+nessa_kept+tom_kept,12 gone,nobody,4 gone,nobody,4 here,barnaby_sold+mira_sold+nessa_sold+tom_sold,3 here,barnaby_sold+mira_sold+nessa_sold+tom_sold,3 nessa_dead+-1+barnaby_dead+-1+mira_dead+-1+tom_dead+-1 here,barnaby_again+mira_again+nessa_again+tom_again,3 0>1 ,nobody,12 ,nobody,12' && !four.errs.length, JSON.stringify(four));
   /* Dunstan and the quiet rider (Session 3940; world/dunstan.js, world/wickrider.js): the page's words to the letter; which line each opens on by what has been done; the tongs under their cloth, out, and on the wall; and the
      rider here a week after the answer, for one visit if the mare was sold and every day if she was kept */
   const smith = await page.evaluate(async () => {
