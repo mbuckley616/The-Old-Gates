@@ -48,6 +48,7 @@ import { clamp, damp, dampAngle, angDelta, lerp, rng, sat, smooth, TAU } from '.
 import { throwDown } from './clearing.js';
 import { loose } from './taken.js';
 import { cry } from './leviathan-sounds.js';
+import { StoneField } from './stonefield.js';
 import { Body, Floor, GR, NODES, SAILS, STEP, bounce, follow, laid, layDown, lying as fightDown, pain, reeling, smart, spine, still, thick, throes } from './leviathan-body.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3(), _e = new V3();
@@ -124,7 +125,7 @@ function rounded(e, w, R = 3.4, girth = e.state === 'fall' ? 0.7 : 1.15) {
   }
   return null;
 }
-const swim = (e, w, straight_ = false) => { e.way = (!straight_ && rounded(e, w)) || w; e.s = 0; };
+const swim = (e, w, straight_ = false) => { e.way = eased((!straight_ && rounded(e, w)) || w); e.s = 0; };
 /* a way by these points through the whole hall: round whatever stands between one and the next. It sets out the way it is going. `strict`: a point that is a long way round is left out */
 function fly(e, pts, strict) {
   const out = [], h = e.head; let p = h.clone(); for (const l of [7, 4]) { const q = new V3(h.x + e.dir.x * l, h.y + e.dir.y * l * 0.6, h.z + e.dir.z * l); if (straight(h, q, 0.9)) { out.push(q); p = q; break; } }
@@ -416,7 +417,7 @@ function grit(e, n) { if (!G.fx || G.noDraw) return; for (n = Math.floor(n + Mat
 // ---- how it is drawn: `anim`, as every body in the game has one
 const ARCH = [-0.3, 0.14, 0.42, 0.4, 0.22, 0.06];
 class Swim {
-  constructor(f) { this.f = f; this.flap = new Array(SAILS).fill(0.4); this.fold = new Array(SAILS).fill(0); this.lag = new Array(SAILS).fill(0); this.gape = 0.1; this.turn = 0; this.nod = 0; this.bank = 0; this.lit = 0.5; this.now = new V3(); this.was = new V3(); this.line = {}; this.amp = 1; this.arch = 1; this.pose = { roll: (j) => this.bank * (1 - j / NODES * 0.7), flap: this.flap, fold: this.fold, lag: this.lag, turn: 0, nod: 0, gape: 0, t: 0 }; }
+  constructor(f) { this.f = f; this.flap = new Array(SAILS).fill(0.4); this.fold = new Array(SAILS).fill(0); this.lag = new Array(SAILS).fill(0); this.tuck = new Array(SAILS).fill(0); this.gape = 0.1; this.turn = 0; this.nod = 0; this.bank = 0; this.lit = 0.5; this.now = new V3(); this.was = new V3(); this.line = {}; this.amp = 1; this.arch = 1; this.pose = { roll: (j) => this.bank * (1 - j / NODES * 0.7), flap: this.flap, fold: this.fold, lag: this.lag, turn: 0, nod: 0, gape: 0, t: 0 }; }
   /* struck, and nothing lost by it: a small shudder from there (`smart`) */
   flinch() { const e = this.f.lv, P = e.body.p; let j = 5, b = 1e9; _d.set(e.hx, e.hy, e.hz); for (let i = 0; i < NODES; i++) { const d = P[i].distanceToSquared(_d); if (d < b) { b = d; j = i; } } const k = P[Math.max(0, j - 1)], n = P[Math.min(NODES - 1, j + 1)]; smart(e, (e.hx - P[j].x) * (n.z - k.z) - (e.hz - P[j].z) * (n.x - k.x) >= 0 ? 1 : -1, j, 0.3); }
   head(o) { return o.copy(this.f.lv.body.head); }
@@ -438,7 +439,7 @@ class Swim {
       if (j < 6) q.y += ARCH[j] * this.arch;
       if (T) { const dx = j ? this.was.x - this.now.x : e.dir.x, dz = j ? this.was.z - this.now.z : e.dir.z, l = Math.hypot(dx, dz) || 1; q.x -= dz / l * T.l[j]; q.z += dx / l * T.l[j]; q.y += T.h[j]; }   /* across the line it swims, as that was before anything was laid on it */
     }
-    spine(B.p);
+    spine(B.p); this.shy = damp(this.shy || 0, dead || T || rise || ['idle', 'reel', 'fall', 'down', 'rise'].includes(st) ? 0 : 1, dead || st === 'fall' ? 12 : 4, dt); if (this.shy > 0.01) { giveWay(B.p, this.shy, dt); spine(B.p); }
     if (down || dead) for (let j = 0; j < NODES; j++) {
       const q = B.p[j]; if (down) q.y += bounce(e, j);
       if (down) q.y = Math.max(q.y, (e.strip ? under(q.x, q.y + 0.6, q.z) : 0) + 0.1 + thick(j * STEP) * 0.8); if (dead) q.y -= f.sink || 0;
@@ -457,6 +458,8 @@ class Swim {
       if (down) { fl = (i < 3) === ((e.fallS || 1) > 0) ? 0.5 + 0.05 * Math.sin(t * 2 + r) : -0.2; fo = 0.25; k = 5; } if (rise) { fo = 0.7 * rise; fl = 0.4; } if (down && ga && ga.k === 'roll') { if (sd === ga.at) { fl = ga.t < ga.tell ? 0.95 : -0.42; k = ga.t < ga.tell ? 7 : 20; } else { fl = ga.t < ga.tell ? -0.1 : 0.7; } } if (down && t - e.thudT < 0.5) { fl = t - e.thudT < 0.14 ? 0.95 : -0.25; k = 22; }
       if (K) { if (sd === w0.side) { fl = 0.15 + 0.75 * Math.sin(t * 27 - r * 1.3) * K; fo = 0.3; k = 30; } else if (big) { const c = Math.sin(e.t * 7.4 - r * 0.4); fl = 0.25 + 0.75 * c; fo = c > 0 ? 0.05 : 0.5; k = 14; } }
       if (e.sail[i] <= 0 && !(K && sd === w0.side)) { fl = (down ? -0.1 : -0.55) + 0.12 * Math.sin(this.wt * 2.4 - r); fo = 0.55; }
+      /* a sail that would go through stone is drawn in along it until that is past */
+      const tk = this.tuck[i] = damp(this.tuck[i], this.shy * reach(B, i), 9, dt); if (tk > 0.02) { fo = lerp(fo, Math.max(fo, 0.95), tk); fl = lerp(fl, 0.3, tk * 0.6); k = Math.max(k, 12 * tk); }
       const o = this.flap[i]; this.flap[i] = damp(o, fl, k, dt); this.fold[i] = damp(this.fold[i], fo, k, dt); this.lag[i] = damp(this.lag[i], clamp((o - this.flap[i]) / Math.max(dt, 1e-3) * 0.1, -0.5, 0.5) + (down ? 0.05 : 0.12), 8, dt);
       e.torn[i] = damp(e.torn[i], e.sail[i] <= 0 ? 1 : 0, K && w0.i === i ? 1.5 : 3.5, dt); B.u.torn.value[i] = e.torn[i] > 0.96 ? 1 : e.torn[i]; B.u.sore.value[i] = e.sail[i] > 0 ? 1 - e.sail[i] / LV.sail : 0;
     }
@@ -540,7 +543,7 @@ export function attachLeviathan(f) {
   e.fell = () => { f.aggro(true); e.sail[3] = e.sail[4] = 0; e.torn[3] = e.torn[4] = 1; lay(e, 4, 0.95, -184.5, 1, 0); e.falls = 1; e.fallS = 1; e.strip = null; e.way = null; e.v = 0; e.landed = true; e.thudT = G.t; e.lowAt = f.hp; to(e, 'down'); e.t = -1.5; e.wince = null; f.anim.update(1e-3); };
   const die = f.onDie.bind(f); f.onDie = (from, kx, kz) => { const d = open(f) || e.state === 'rise'; if (!d) fall(f); e.shrugT = 0; e.blow = 0; e.windT = 0; e.ga = null; e.wince = null; hush(f); if (e.strip) { const m = e.strip.mid; f.pos.set(m[0], m[1] - 0.95, m[2]); } else { f.pos.set(clamp(body.p[4].x, -12, 12), 0, clamp(body.p[4].z, -193, -176)); if (Math.hypot(f.pos.x - 8, f.pos.z + 178) < 3) f.pos.z = -183; } die(from, kx, kz); };
   const reset = f.reset.bind(f); f.reset = () => { hush(f); if (G.boss === f) G.boss = null; const keepB = { body, floor, head: e.head, dir: e.dir, trail: e.trail }; reset(); Object.assign(e, fresh(), keepB, { rim: null, up: null }); begin(); last = f.hp; };
-  const dispose = f.dispose.bind(f); f.dispose = () => { hush(f); if (G.boss === f) G.boss = null; dispose(); floor.dispose(); body.dispose(); };
+  const dispose = f.dispose.bind(f); f.dispose = () => { hush(f); field = undefined; if (G.boss === f) G.boss = null; dispose(); floor.dispose(); body.dispose(); };
 }
 
 // ---- its way about the hall ----
@@ -551,7 +554,7 @@ export function attachLeviathan(f) {
 const C = 4, X0 = -50, Y0 = -43, Z0 = -194, NX = 26, NY = 27, NZ = 35, N = NX * NY * NZ;
 const known = new Int8Array(N), cost = new Float32Array(N), from = new Int32Array(N), mark = new Uint32Array(N), shut = new Uint32Array(N); let turn = 0;
 /* what stands in the hall can change (the bridge that is let down): asked afresh when it wakes */
-function forget() { known.fill(0); }
+function forget() { known.fill(0); if (field && standing().s === laid_) field.forget(); else field = undefined; }
 function clear(x, y, z, r) { return !Zones.gate.blocked(x, y, z, r); }
 /* room for a body this wide: what is built is asked at a girth, but the hall's own walls are ground that stands higher and are asked for only at a point, so they are felt for on every side */
 const ROUND = [[1, 0], [0.7, 0.7], [0, 1], [-0.7, 0.7], [-1, 0], [-0.7, -0.7], [0, -1], [0.7, -0.7]];
@@ -588,3 +591,41 @@ function route(a, b) {
   if (!found) return null; const back = []; for (let n = g; n >= 0; n = from[n]) back.push(new V3(xOf(n), yOf(n), zOf(n))); back.reverse(); back.push(b.clone());
   const out = []; let p = a, i = 0; while (i < back.length) { let j = Math.min(back.length - 1, i + 14); while (j > i && !straight(p, back[j])) j--; out.push(back[j]); p = back[j]; i = j + 1; } return out;
 }
+
+// ---- and the stone as it is drawn (Session 3856) ----
+// The finder above knows what is solid, which is boxes and rounds; the hall's carving stands out of them, and its length swings
+// inside the way its head took. So where any of it would touch stone it gives way there, and what is before and behind that gives a little with it.
+// Where it goes, how fast and what it does are as they were: only the line it lies along bends.
+let field, laid_ = ''; const push_ = Array.from({ length: NODES }, () => new V3()), sum_ = Array.from({ length: NODES }, () => new V3()), way_ = new V3(), WIDE = 3, GIVE = 24;   /* metres a second */
+function standing() { const m = []; let main = false; G.scene.traverse((o) => { if (o.isMesh && /^(oldgate|hall|gate:(ornate|hung|short-up|vault-door|secret|wind-rings|ring\d+))$/.test(o.name)) { m.push(o); if (o.name === 'oldgate') main = true; } }); return { m, main, s: m.map((o) => { o.updateWorldMatrix(true, false); return o.uuid + o.matrixWorld.elements.join(); }).join() }; }
+function stone() { if (field !== undefined) return field; const q = standing(); laid_ = q.s; return (field = q.main ? new StoneField(q.m, (x, y, z) => Zones.gate.blocked(x, y, z, 0), [-58, -47, -200, 58, 62, -44]) : null); }
+/* a way out that is across the line, not along it: pushed back along itself a line only crumples where it goes in and where it comes out */
+const _t1 = new V3();
+function across(o, a, b) { _t1.subVectors(a, b); const l = _t1.length(); if (l < 1e-4) return o; _t1.divideScalar(l); o.addScaledVector(_t1, -o.dot(_t1)); const m = o.length(); return m > 0.05 ? o.multiplyScalar(1 / m) : o.set(0, 0, 0); }
+/* the few lengths of a way that go through something solid, where no way round could be found, drawn aside until they do not */
+function eased(w) {
+  const n = w.length; if (n < 24) return w; const near_ = new Uint8Array(n); let any = false; for (let i = 0; i < n; i += 2) if (!clear(w[i].x, w[i].y, w[i].z, 0.7)) { any = true; near_.fill(1, Math.max(2, i - 16), Math.min(n - 2, i + 17)); } const F = any && stone(); if (!F) return w;
+  const off = Array.from({ length: n }, () => new V3());
+  for (let k = 0; k < 24; k++) {
+    let hit = false; for (let i = 0; i < n; i++) { off[i].set(0, 0, 0); if (!near_[i]) continue; const d = F.far(w[i], way_), r = 1.1; if (d < r) { hit = true; off[i].copy(across(way_, w[Math.max(0, i - 3)], w[Math.min(n - 1, i + 3)])).multiplyScalar(Math.min(0.5, r - d)); } } if (!hit) break;
+    /* spread along it, so that it bends and is not dented */
+    for (let i = 2; i < n - 2; i++) { let b = 0, at_ = -1, bw = 0; for (let a = Math.max(2, i - 12); a <= Math.min(n - 3, i + 12); a++) { const c = 1 - Math.abs(a - i) / 13, m = off[a].lengthSq(); if (m && m * c * c > b) { b = m * c * c; at_ = a; bw = c; } } if (at_ >= 0) w[i].addScaledVector(off[at_], bw * Math.min(1, (i - 1) / 10)); }
+  }
+  return w;
+}
+const gave = new WeakMap(), sum1 = new V3();
+function giveWay(P, k, dt) {
+  const F = stone(); if (!F) return; let G_ = gave.get(P); if (!G_) gave.set(P, (G_ = P.map(() => new V3()))); const was = P.map((q) => q.clone());
+  for (let i = 0; i < 6; i++) {
+    let any = false; for (let j = 0; j < NODES; j++) { const r = thick(j * STEP) + 0.12, d = F.far(P[j], way_); across(way_, P[Math.max(0, j - 1)], P[Math.min(NODES - 1, j + 1)]); push_[j].copy(way_).multiplyScalar(d < r ? r - d : 0); if (d < r) any = true; sum_[j].set(0, 0, 0); } if (!any) break;
+    /* a length that has something through it goes round it all on one side: the side most of it is nearest, or the side it was on */
+    for (let j = 0; j < NODES; j++) { if (!push_[j].lengthSq()) continue; let e = j; sum1.set(0, 0, 0); while (e < NODES && (push_[e].lengthSq() || (e + 1 < NODES && push_[e + 1].lengthSq()))) { sum1.add(push_[e]).addScaledVector(G_[e], 0.7); e++; } const l = sum1.length(); if (l > 1e-3) { sum1.multiplyScalar(1 / l); for (let a = j; a < e; a++) if (push_[a].dot(sum1) < 0) push_[a].copy(sum1).multiplyScalar(push_[a].length()); } j = e; }
+    /* each part as far as the most that is asked of it by itself or by what is near it on its length */
+    for (let j = 0; j < NODES; j++) { let best = 0; for (let a = Math.max(0, j - WIDE); a <= Math.min(NODES - 1, j + WIDE); a++) { const w = 1 - Math.abs(a - j) / (WIDE + 1), l = push_[a].length() * w; if (l > best) { best = l; sum_[j].copy(push_[a]).multiplyScalar(w); } } }
+    for (let j = 0; j < NODES; j++) P[j].addScaledVector(sum_[j], k);
+  }
+  /* and never faster than a body goes */
+  for (let j = 0; j < NODES; j++) { way_.subVectors(P[j], was[j]).sub(G_[j]); const l = way_.length(), m = GIVE * dt; if (l > m) way_.multiplyScalar(m / l); G_[j].add(way_); P[j].copy(was[j]).add(G_[j]); }
+}
+/* how much a sail is in the way of stone, 0 to 1: at its middle and at its tip */
+function reach(B, i) { const F = stone(); if (!F) return 0; const d = Math.min(F.far(B.sailMid[i]) - 0.2, F.far(B.tri[i][1]) + 0.1); return 1 - sat(d / 0.9); }

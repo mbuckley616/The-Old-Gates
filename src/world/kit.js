@@ -6,6 +6,8 @@ import { lambert, U } from '../render/shared.js';
 export const SURF = { plain: 0, plaster: 1, stone: 2, thatch: 3, wood: 4, window: 5, cloth: 6, script: 7, slab: 8, ember: 9, pane: 10, carved: 11, etched: 12, gilt: 13, ruin: 14, block: 15 };
 /* what a corner sways by, where it is of a thing closed on every side: under nought, it does not sway, and its face is never drawn from the back (Session 3784) */
 export const SHUT = -1;
+/* and where a face is there for the shade alone: it stops the sun and is never seen (what is within a wall; Session 3856) */
+export const SHADE = -2;
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _n = new THREE.Vector3(), _col = new THREE.Color();
 const _A = new THREE.Vector3(), _B = new THREE.Vector3(), _C = new THREE.Vector3(), _D = new THREE.Vector3(), POOL = 512;
 
@@ -196,7 +198,7 @@ export function makeKitMaterial() {
     vnormal: 'vSurf = aSurf; vWN = normal;',
     vmain: `if (aSurf.y > 0.0) { float ph = uTime * 2.6 + position.x * 0.9 + position.z * 0.7 + position.y * 1.3; float g = texture2D(noiseTex, position.xz * 0.02 - uTime * 0.04 * uWind.xy).r;
       transformed.xz += uWind.xy * (sin(ph) * 0.12 + (g - 0.3) * 0.5) * aSurf.y * uWind.z; transformed.y += cos(ph * 1.3) * 0.03 * aSurf.y; }`,
-    vlast: 'if (aSurf.y < 0.0 && dot(transformedNormal, mvPosition.xyz) > 0.02) gl_Position.z = gl_Position.w * 2.0;',
+    vlast: 'if (aSurf.y < 0.0 && (aSurf.y < -1.5 || dot(transformedNormal, mvPosition.xyz) > 0.02)) gl_Position.z = gl_Position.w * 2.0;',
     fpars: `varying vec2 vSurf; varying vec3 vWN; uniform float uNight; uniform sampler2D noiseTex; float kGlow; vec3 kEm;`,
     fcolor: /* glsl */`{
       vec3 nn = normalize(vWN) * (gl_FrontFacing ? 1.0 : -1.0); float id = vSurf.x; vec3 wp = vWPos; float inner = step(15.5, id); id -= inner * 16.0;
