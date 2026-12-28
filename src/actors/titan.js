@@ -72,7 +72,7 @@ const stone = () => lambert({ vertexColors: true }, {
     /* built, not carved of one piece: courses of two metres, each block of its own shade, the joints dark near by and gone far off */
     vec2 q = vec2(uv.x / 3.4, uv.y / 2.1); float row = floor(q.y); q.x += 0.5 * mod(row, 2.0) + 0.17 * sin(row * 7.1); vec2 cell = vec2(floor(q.x), row), f = fract(q), w = fwidth(uv) + 1e-4;
     float shade = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453); c *= 0.9 + 0.2 * shade;
-    vec2 e = min(f, 1.0 - f) * vec2(3.4, 2.1); float joint = max(1.0 - smoothstep(0.03, 0.05 + w.x, e.x), 1.0 - smoothstep(0.03, 0.05 + w.y, e.y)); c *= 1.0 - 0.55 * joint * clamp(0.08 / max(w.x, w.y), 0.0, 1.0);
+    vec2 e = min(f, 1.0 - f) * vec2(3.4, 2.1); float joint = max(1.0 - smoothstep(0.015, 0.03 + w.x, e.x), 1.0 - smoothstep(0.015, 0.03 + w.y, e.y)); c *= 1.0 - 0.55 * joint * clamp(0.08 / max(w.x, w.y), 0.0, 1.0);
     float run = texture2D(noiseTex, vec2(uv.x * 0.11 + vRest.z * 0.03, uv.y * 0.006)).r; if (abs(n.y) < 0.6) c *= 0.74 + 0.42 * run;
     diffuseColor.rgb = c;
   }`,
@@ -145,7 +145,7 @@ class Body extends Deck {
   bearing(a) {
     if (a.zone !== ZONE || a.dead && !a.grounded) return null; const g = Grip; if (g.on && a === G.player) return { s: g.s, k: 1 };
     if (a.mode === 'mantle') return a.boarding === this && a.stone >= 0 ? { s: a.stone, k: 1 } : null;
-    if (a.grounded) { this.under = -1; const y = this.ground(a.pos.x, a.pos.z, a.pos.y, -1e9); if (this.under >= 0 && Math.abs(y - a.pos.y) < 0.4) { a.stone = this.under; return { s: this.under, k: 1 }; } a.stone = -1; return null; }
+    if (a.grounded) { this.under = -1; const y = this.ground(a.pos.x, a.pos.z, a.pos.y, -1e9); if (this.under >= 0 && Math.abs(y - a.pos.y) < 0.4) { a.stone = this.under; return { s: this.under, k: 1 }; } if (a.pos.y < 0.7) a.stone = -1; }   /* (a floor that has just turned too steep still carries whoever was on it: they may catch hold) */
     if (!(a.stone >= 0)) return null; const q = this.nearestTo(a.pos.x, a.pos.y + 0.5, a.pos.z, 13, (ny, o) => this.F[o + 18] === a.stone, _a), k = q ? 1 - smooth(4, 13, q.d) : 0; if (k <= 0) a.stone = -1; return k > 0 ? { s: a.stone, k } : null;
   }
 }
@@ -163,14 +163,22 @@ export const Grip = {
     this.hold(p, q); this.on = true; this.leap = null; this.push = 0; this.k = 0; this.x0 = p.pos.clone().sub(this.o); if (p.riding) p.riding = null; Object.assign(p, { mode: 'ride', act: null, block: false, armed: false, keepOut: false, target: null, sneak: false, gliding: false, leaping: false, charge: -1 }); p.vel.set(0, 0, 0);
     this.way = wayOf({ p: [[0, -4, 0], [0, 4, 0]], out: [0, 1], y0: 0, step: 0.42, kind: 'face', frame: this.frame }); Input.clear('jump'); Input.clear('attack'); G.sound && G.sound.play('step_stone', { at: p.pos, vol: 0.7 });
   },
+  /* a top within the hands' reach is gone over: `up` metres over the feet, straight on from a face that looks (hx, hz) */
+  over(p, hx, hz, up) {
+    const B = Him.body; for (const d of [0.5, 0.85, 1.3]) {
+      const x = this.c.x - hx * d, z = this.c.z - hz * d; B.under = -1; const g = B.ground(x, z, p.pos.y + up, -1e9), s = B.under; if (s < 0 || g < p.pos.y + 0.3 || B.ceil(x, z, g + 0.2, g + 1.75) < Infinity) continue;
+      if (p.riding) p.riding = null; Object.assign(p, { stone: s, boarding: B, mode: 'mantle', u: 0, act: null, block: false, hung: null, man: { x0: p.pos.x, y0: p.pos.y, z0: p.pos.z, x, y: g, z, secs: 0.6 + 0.25 * sat((g - p.pos.y) / 1.5) } }); this.on = false; this.wait = G.t + 0.3; return true;
+    }
+    return false;
+  },
   letGo(p, x = 0, y = 0, z = 0) { this.on = false; this.leap = null; this.wait = G.t + 0.45; p.hung = null; if (p.mode === 'ride') p.mode = 'move'; p.vel.set(x, y, z); p.grounded = false; p.airT = 0.1; p.stone = this.s; },
   /* with no key but the way: pushed at a face from a standing, flown at in the air, or a floor under one that has turned too steep */
   look(p, dt) {
     if (!this.free(p)) { this.push = 0; return; } const B = Him.body, y = G.cam.yaw, has = Input.move(mv), wx = has ? -Math.sin(y) * mv[1] + Math.cos(y) * mv[0] : 0, wz = has ? -Math.cos(y) * mv[1] - Math.sin(y) * mv[0] : 0, into = (ny, o) => this.can(ny) && wx * B.F[o + 9] + wz * B.F[o + 11] < -0.35;
     if (!p.grounded && p.stone >= 0 && p.airT < 0.35 && p.vel.y < 0 && !(p.jumpT > 0)) { const q = B.nearestTo(p.pos.x, p.pos.y + 0.3, p.pos.z, 1.5, (ny, o) => ny < HOLDS.foot && ny > 0.05 && B.F[o + 18] === p.stone, _a); if (q) { this.take(p, q); this.caught = (this.caught || 0) + 1; return; } }
-    if (!has) { this.push = 0; return; } const q = B.nearestTo(p.pos.x + wx * 0.2, p.pos.y + GRAB.chest, p.pos.z + wz * 0.2, GRAB.take, into, _a); this.push = q ? this.push + dt : 0; if (q && this.push > (p.grounded ? GRAB.push : 0.02)) { this.take(p, q); return; }
-    /* and from the top of one stone to the underside's edge of the next, by a jump at it */
-    if (p.grounded && Input.pressed('jump')) { const r = B.nearestTo(p.pos.x + wx * 0.5, p.pos.y + 2.6, p.pos.z + wz * 0.5, 1.9, into, _a); if (r && _a.y > p.pos.y + 1.2) { const to = _a.clone(), o = r.o; this.take(p, r); this.c.set(p.pos.x, p.pos.y + GRAB.chest, p.pos.z); this.fly(to, o); } }
+    if (!has) { this.push = 0; return; } const q = B.nearestTo(p.pos.x + wx * 0.2, p.pos.y + GRAB.chest, p.pos.z + wz * 0.2, GRAB.take, into, _a); this.push = q ? this.push + dt : 0; if (q && this.push > (p.grounded ? GRAB.push : 0.02)) { const F = B.F, l = Math.hypot(F[q.o + 9], F[q.o + 11]) || 1; this.c.copy(_a); this.push = 0; if (p.grounded && this.over(p, F[q.o + 9] / l, F[q.o + 11] / l, 1.5)) return; B.nearestTo(p.pos.x + wx * 0.2, p.pos.y + GRAB.chest, p.pos.z + wz * 0.2, GRAB.take, into, _a); this.take(p, q); return; }
+    /* and from the top of one stone to the side of the next over it, by a jump at the edge: it is over one's head there, and hung from by its face */
+    if (p.grounded && p.stone >= 0 && Input.pressed('jump')) { const r = B.nearestTo(p.pos.x, p.pos.y + 2.1, p.pos.z, 2.1, (ny, o) => this.can(ny) && B.F[o + 18] !== p.stone && B.F[o + 15] > p.pos.y + 2.4, _a); if (r && _a.y > p.pos.y + 1) { const to = _a.clone(), o = r.o; this.take(p, r); this.c.set(p.pos.x, p.pos.y + GRAB.chest, p.pos.z); this.o.copy(this.c); this.x0.set(0, -GRAB.chest, 0); this.fly(to, o); } }
   },
   fly(to, o) { const B = Him.body, inv = _m.copy(B.bones[B.F[o + 18]].matrixWorld).invert(); this.leap = { u: 0, from: this.c.clone(), s: B.F[o + 18], to: to.clone().applyMatrix4(inv) }; this.s = this.leap.s; Input.clear('jump'); G.sound && G.sound.play('jump', { at: G.player.pos, vol: 0.6 }); },
   /* carried: the place held goes where its stone has gone */
@@ -190,7 +198,7 @@ export const Grip = {
       if (!q) { this.letGo(p); return; } const o0 = this.o.clone(); this.hold(p, q); this.o.copy(o0); this.gone = (this.gone || 0) + was.distanceTo(this.c); this.still = uy > 0 && this.c.y - y0 < sp * dt * 0.25 ? this.still + dt : 0;
       if (Math.floor(this.gone / 0.42) !== Math.floor((this.gone - was.distanceTo(this.c)) / 0.42)) G.sound && G.sound.play('step_stone', { at: p.pos, vol: 0.25 });
       /* a top within the hands' reach is gone over */
-      if (uy > 0) for (const d of [0.5, 0.85, 1.3]) { const x = this.c.x - hx * d, z = this.c.z - hz * d; B.under = -1; const g = B.ground(x, z, p.pos.y + 1.55, -1e9); if (B.under >= 0 && g > p.pos.y + 0.3 && B.ceil(x, z, g + 0.2, g + 1.75) === Infinity) { B.under = -1; B.ground(x, z, g + 0.1, -1e9); p.stone = B.under; this.on = false; this.wait = G.t + 0.5; p.boarding = B; p.mode = 'mantle'; p.u = 0; p.act = null; p.man = { x0: p.pos.x, y0: p.pos.y, z0: p.pos.z, x, y: g, z, secs: 0.85 }; p.hung = null; return; } }
+      if (uy > 0 && this.over(p, hx, hz, 1.55)) return;
       if (Input.buffered('jump', 0.13)) {
         /* on to the next stone, if one is in reach the way one is going; or off */
         const lx = ux * 0.9, s0 = this.s, r = B.nearestTo(this.c.x + _u.x * 1.9 + _w.x * lx + hx * 0.4, this.c.y + _u.y * 1.9 + _w.y * lx, this.c.z + _u.z * 1.9 + _w.z * lx + hz * 0.4, GRAB.reach - 1.2, (ny, o) => this.can(ny) && F[o + 18] !== s0 && F[o + 15] > this.c.y + 0.5, _a);
@@ -200,7 +208,7 @@ export const Grip = {
     }
     /* the body: hung from the place held, its face to the stone */
     const e = smooth(0, 1, this.k), lean = clamp(this.n.y, -0.5, 0.6); _b.set(this.c.x + hx * (GRAB.off + Math.max(0, -lean) * 0.5), this.c.y - GRAB.chest, this.c.z + hz * (GRAB.off + Math.max(0, -lean) * 0.5)); if (e < 1) { _d.copy(this.x0).add(this.o); _b.lerpVectors(_d, _b, e); }
-    p.pos.copy(_b); p.vel.set(0, 0, 0); p.yaw = Math.atan2(-hx, -hz); p.grounded = true; p.airT = 0; p.deck = B; p.deckK = 1; p.stone = this.s; p.hung = this.way;
+    p.pos.copy(_b); p.vel.set(0, 0, 0); p.yaw = Math.atan2(hx, hz); p.grounded = true; p.airT = 0; p.deck = B; p.deckK = 1; p.stone = this.s; p.hung = this.way;
     /* and its hands' line, up the face through that place, in a frame that goes with the stone */
     _u.set(0, 1, 0).addScaledVector(this.n, -this.n.y).normalize(); const s = 1 / Math.max(_u.y, 0.3); _d.copy(this.c).sub(this.o); const P2 = this.way.p; for (const [i, k] of [[0, -4], [1, 4]]) { P2[i][0] = _d.x + _u.x * k * s; P2[i][1] = _d.y + _u.y * k * s; P2[i][2] = _d.z + _u.z * k * s; } this.way.out[0] = hx; this.way.out[1] = hz; this.way.lo = P2[0][1]; this.way.hi = P2[1][1];
   },
@@ -289,7 +297,7 @@ const kit = ({ blooded, glide }) => { blooded(); glide(); };
 export const titanJumps = (own) => {
   const row = (name, what, say2, at, begin) => ({ name, what, say: say2, zone: ZONE, at, hour: 12, setup() { kit(own); }, open: begin });
   return {
-    titan: row('A giant of 130 metres', 'A test, and no part of the game: a giant a hundred and thirty metres tall, of grey stone, in an empty grey hall. He kneels, gets up, takes a step, steps back and kneels again, about every minute and a half. He does not fight. Walk to him and climb him.', 'Walk to him, and climb.', [0, 112, 0], () => { Him.go(WHEN.kneels + 6); G.cam.pitch = -0.32; }),
+    titan: row('A giant of 130 metres', 'A test, and no part of the game: a giant a hundred and thirty metres tall, of grey stone, in an empty grey hall. He kneels, gets up, takes a step, steps back and kneels again, about every minute and a half. He does not fight. Walk to him and climb him.', 'Walk to him, and climb.', [0, 112, 0], () => { Him.go(WHEN.kneels + 6); G.cam.pitch = -0.5; }),
     'titan-foot': row('A giant of 130 metres: at his foot', 'A test: beside his front foot as he kneels. Push at the stone and you climb it: up and down with the same keys, Space on to the next stone, dodge to let go. In fifteen seconds he gets up.', 'Push at the stone to climb it.', [-17.6, 46, 0], () => { Him.go(WHEN.kneels + 7); }),
     'titan-knee': row('A giant of 130 metres: on his knee', 'A test: on his raised knee, forty metres up, as he kneels. In a few seconds he gets up, and the knee turns under you: you catch hold of it. Climb, or let go and glide.', 'He is about to get up.', [0, 112, 0], () => { Him.go(WHEN.leans - 7); Him.put('thighBR', 0, 0, 0); }),
     'titan-shoulder': row('A giant of 130 metres: on his shoulder', 'A test: standing on his shoulder, a hundred and ten metres up, as he takes a step forward, steps back and kneels. Walk about on it while he does.', 'He is about to step.', [0, 112, 0], () => { Him.go(WHEN.steps - 5); Him.put('shR', 0, 0, Math.PI); }),
