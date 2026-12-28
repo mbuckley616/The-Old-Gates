@@ -1,0 +1,1421 @@
+{
+ "name": "Wat, the stablemaster",
+ "title": "Draft, 28 Dec. The yard behind the inn at Hearthwick, the road town in the Deepwood. You have come over the pass on foot with Edna’s pages to carry. The stable is full of other people’s horses.",
+ "kind": "draft",
+ "order": 130,
+ "build": "",
+ "at": "2026-12-28T12:00:00.000Z",
+ "src": "docs/story/talk/draft-wick-wat.json",
+ "starts": [
+  {
+   "when": "The first time",
+   "to": "first"
+  },
+  {
+   "when": "You have not told him yet",
+   "to": "still"
+  },
+  {
+   "when": "You said sell",
+   "to": "sold"
+  },
+  {
+   "when": "You said keep",
+   "to": "kept"
+  },
+  {
+   "when": "You said sell, and the quiet rider has come: once",
+   "to": "ridersold"
+  },
+  {
+   "when": "You said keep, and the quiet rider has come: once",
+   "to": "riderkept"
+  },
+  {
+   "when": "You said sell: any time after that",
+   "to": "coins"
+  },
+  {
+   "when": "You said keep: any time after that",
+   "to": "morning"
+  },
+  {
+   "when": "The small gate’s ring is mended, and he has shown you the horses: once",
+   "to": "mended"
+  },
+  {
+   "when": "You took from the small gate’s ring, and he has shown you the horses: once",
+   "to": "took"
+  },
+  {
+   "when": "You are riding home because of the smoke: once",
+   "to": "smoke"
+  },
+  {
+   "when": "You said sell, and you have seen Ashenmoor burned: from then on",
+   "to": "straw"
+  },
+  {
+   "when": "You said keep, and you have seen Ashenmoor burned: once",
+   "to": "lent"
+  },
+  {
+   "when": "You said keep, and the horses have gone over the pass",
+   "to": "empty"
+  }
+ ],
+ "nodes": {
+  "first": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He is going down the stalls with a bucket, and says thank you to each horse as it finishes."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Mind that one, he bites. He doesn’t mean it. He’s been waiting a long time.\n\nI’m Wat. Are you leaving one or fetching one? Say fetching."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I need a horse.",
+     "to": "need",
+     "when": "you have no horse",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Neither. Whose are they all?",
+     "to": "whose",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "need": {
+   "say": [
+    {
+     "when": "New",
+     "text": "The bay, the grey and the black are mine to sell. It’s written up what they cost. The rest aren’t mine."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Whose are they?",
+     "to": "whose",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "whose": {
+   "say": [
+    {
+     "when": "New",
+     "text": "People’s. You come in on a tired one, I lend you a fresh one, you go north, and you bring mine back. It’s a good trade. My father did it."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "When do they come back?",
+     "to": "back",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "back": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He points along the stalls with the bucket."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "That’s Till Stoneday. That’s Two Nights. The biter’s Don’t Unsaddle Him.\n\nSix in here, three in the field. All eating."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "How long have they been here?",
+     "to": "long",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "And the nine of yours they took?",
+     "to": "mine",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "long": {
+   "say": [
+    {
+     "when": "New",
+     "text": "The first was at lambing. I’ve swept round him since lambing."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "So they’re not coming back.",
+     "to": "ask",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "mine": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Lovely horses. I don’t say it to be sad. I’m only saying, I lent them."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "So they’re not coming back.",
+     "to": "ask",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "ask": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He looks to see who heard. Then he opens the book he has under his arm and holds it out. Every page is oats."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Nobody here will say it. We say late.\n\nYou’ll be gone in the morning, so you could tell me. Do I sell them, or do I keep them?"
+    }
+   ],
+   "does": [
+    "Till They’re Back begins"
+   ],
+   "opts": [
+    {
+     "label": "What happens if you sell?",
+     "to": "ifsell",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What happens if you keep them?",
+     "to": "ifkeep",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Sell them.",
+     "to": "sell",
+     "when": "",
+     "does": [
+      "He will sell the nine horses. It cannot be taken back"
+     ],
+     "act": false
+    },
+    {
+     "label": "Keep them.",
+     "to": "keep",
+     "when": "",
+     "does": [
+      "He will keep the nine horses. It cannot be taken back"
+     ],
+     "act": false
+    },
+    {
+     "label": "I’ll think about it.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "ifsell": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Aoife gets her wheel mended, and everybody gets bread. I get a night’s sleep.\n\nAnd if one of them walks in here, I’ve got to stand in front of him."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What happens if you keep them?",
+     "to": "ifkeep",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Sell them.",
+     "to": "sell",
+     "when": "",
+     "does": [
+      "He will sell the nine horses. It cannot be taken back"
+     ],
+     "act": false
+    },
+    {
+     "label": "Keep them.",
+     "to": "keep",
+     "when": "",
+     "does": [
+      "He will keep the nine horses. It cannot be taken back"
+     ],
+     "act": false
+    },
+    {
+     "label": "I’ll think about it.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "ifkeep": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Then I find the oats. I always find the oats. I’ve still got my old grey to sell.\n\nAoife’s wheel can wait. It’s good at it."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What happens if you sell?",
+     "to": "ifsell",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Sell them.",
+     "to": "sell",
+     "when": "",
+     "does": [
+      "He will sell the nine horses. It cannot be taken back"
+     ],
+     "act": false
+    },
+    {
+     "label": "Keep them.",
+     "to": "keep",
+     "when": "",
+     "does": [
+      "He will keep the nine horses. It cannot be taken back"
+     ],
+     "act": false
+    },
+    {
+     "label": "I’ll think about it.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "sell": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He shuts the book. It takes him two goes."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Right. Sell. There’s a market on Guestday."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "It’s the right thing to do.",
+     "to": "right",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You leave him with them.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "right": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Don’t tell me that. Tell me it was you."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "It was me.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "keep": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He has the bucket in his hand again already."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Right. Keep. Good. I’ll go and tell the grey."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What will you tell him?",
+     "to": "grey",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You leave him with them.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "grey": {
+   "say": [
+    {
+     "when": "New",
+     "text": "That somebody wants to buy him. He’s nineteen. He’ll be flattered."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "still": {
+   "say": [
+    {
+     "when": "New",
+     "text": "They’ve had their breakfast. That’s all that’s changed."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Sell them.",
+     "to": "sell",
+     "when": "",
+     "does": [
+      "He will sell the nine horses. It cannot be taken back"
+     ],
+     "act": false
+    },
+    {
+     "label": "Keep them.",
+     "to": "keep",
+     "when": "",
+     "does": [
+      "He will keep the nine horses. It cannot be taken back"
+     ],
+     "act": false
+    },
+    {
+     "label": "They all stand facing the same way.",
+     "to": "north",
+     "when": "the small gate’s ring has not been touched, and you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "You said three in the field. I counted two.",
+     "to": "bolt",
+     "when": "the horses are still here, and you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Is that one of yours, loose on the road?",
+     "to": "bolt",
+     "when": "you said sell, and have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I went behind the falls.",
+     "to": "falls",
+     "when": "you have the torn tag from behind the falls",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Who’s the man with the bay?",
+     "to": "trunk",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "sold": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He is sweeping a stall that is clean."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "All gone by noon. The biter bit the man who bought him.\n\nI slept right through. Everybody says it’s good for you."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "They all stand facing the same way.",
+     "to": "north",
+     "when": "the small gate’s ring has not been touched, and you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "You said three in the field. I counted two.",
+     "to": "bolt",
+     "when": "the horses are still here, and you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Is that one of yours, loose on the road?",
+     "to": "bolt",
+     "when": "you said sell, and have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I went behind the falls.",
+     "to": "falls",
+     "when": "you have the torn tag from behind the falls",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Who’s the man with the bay?",
+     "to": "trunk",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "kept": {
+   "tell": [
+    {
+     "when": "",
+     "text": "An old collar hangs on a nail, with no horse under it."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "All eating. The grey’s gone to a farm. He walked off without looking round, so that’s good. That means he liked the man."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "They all stand facing the same way.",
+     "to": "north",
+     "when": "the small gate’s ring has not been touched, and you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "You said three in the field. I counted two.",
+     "to": "bolt",
+     "when": "the horses are still here, and you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Is that one of yours, loose on the road?",
+     "to": "bolt",
+     "when": "you said sell, and have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I went behind the falls.",
+     "to": "falls",
+     "when": "you have the torn tag from behind the falls",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Who’s the man with the bay?",
+     "to": "trunk",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "ridersold": {
+   "tell": [
+    {
+     "when": "",
+     "text": "Wat is counting coins into the man’s hand. He loses count, and begins again."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Thirty, thirty-one. I got a fair price for her. He was a nice man. Thirty-two."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "It was me who told him to sell.",
+     "to": "blame",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You wait.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "blame": {
+   "say": [
+    {
+     "when": "New",
+     "text": "No. It’s my book. Thirty-three."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You leave them to it.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "riderkept": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Look! Look who it is! I said late. Didn’t I say late?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Where has he been?",
+     "to": "been",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Did he bring yours back?",
+     "to": "yours",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "been": {
+   "say": [
+    {
+     "when": "New",
+     "text": "I asked him that. He asked me if she’d been eating."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Did he bring yours back?",
+     "to": "yours",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "yours": {
+   "say": [
+    {
+     "when": "New",
+     "text": "He walked. All the way, in those boots. So I didn’t bring it up."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "coins": {
+   "say": [
+    {
+     "when": "New",
+     "text": "He put it down there and said thank you. I’d sooner he’d hit me."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Where did he go?",
+     "to": "south",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "They all stand facing the same way.",
+     "to": "north",
+     "when": "the small gate’s ring has not been touched, and you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "You said three in the field. I counted two.",
+     "to": "bolt",
+     "when": "the horses are still here, and you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Is that one of yours, loose on the road?",
+     "to": "bolt",
+     "when": "you said sell, and have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I went behind the falls.",
+     "to": "falls",
+     "when": "you have the torn tag from behind the falls",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Who’s the man with the bay?",
+     "to": "trunk",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "south": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Home. On foot. I offered him any horse I had. He said he’d got used to it."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "morning": {
+   "say": [
+    {
+     "when": "New",
+     "text": "He’s taking her in the morning. He says so every night, so I’ve put a blanket out."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Why doesn’t he go?",
+     "to": "gate",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "They all stand facing the same way.",
+     "to": "north",
+     "when": "the small gate’s ring has not been touched, and you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "You said three in the field. I counted two.",
+     "to": "bolt",
+     "when": "the horses are still here, and you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Is that one of yours, loose on the road?",
+     "to": "bolt",
+     "when": "you said sell, and have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I went behind the falls.",
+     "to": "falls",
+     "when": "you have the torn tag from behind the falls",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Who’s the man with the bay?",
+     "to": "trunk",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "gate": {
+   "say": [
+    {
+     "when": "New",
+     "text": "He gets her as far as the yard gate, and then she won’t, he says.\n\nShe’s never once stopped at that gate for me."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "north": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He looks along the row. Every head is to the north wall."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "So they are. I thought there was a draught."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What do you feed them?",
+     "to": "hay",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "hay": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Hay! It’s lovely hay, and it’s free. I cut it on the Greenmeadow. Nobody else will touch it."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Why won’t they?",
+     "to": "green",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What’s under the meadow?",
+     "to": "under",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "green": {
+   "say": [
+    {
+     "when": "New",
+     "text": "They say it’s too green. How can grass be too green?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What’s under the meadow?",
+     "to": "under",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "under": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Under it? There’s that old door. I mow round it."
+    }
+   ],
+   "does": [
+    "Too Green begins"
+   ],
+   "opts": [
+    {
+     "label": "I’ll look.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "mended": {
+   "tell": [
+    {
+     "when": "",
+     "text": "The horses are standing every way there is. One of them is asleep."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Look at that. All anyhow. Isn’t it nice?\n\nThe meadow’s stopped, though. I cut it on Skyday and it’s just sat there. So that’s my hay."
+    }
+   ],
+   "does": [
+    "Too Green ends"
+   ],
+   "opts": [
+    {
+     "label": "What will you do?",
+     "to": "oats",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "oats": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Oats. I’ll find them."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "took": {
+   "say": [
+    {
+     "when": "New",
+     "text": "They’ve stopped looking north.\n\nWalk over there a minute. No, the other side. Now come back."
+    }
+   ],
+   "does": [
+    "Too Green ends"
+   ],
+   "opts": [
+    {
+     "label": "(You walk across the yard and back.)",
+     "to": "follow",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "follow": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He is smiling, but he has moved the bucket in front of him."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "They like you."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "bolt": {
+   "say": [
+    {
+     "when": "New · the horses are still here",
+     "text": "That’s Back By Supper. He’s over my fence every evening and off up to the falls, and he comes home wet.\n\nI used to follow him. He goes and stands at the pool, looking at the water. I can’t swim."
+    },
+    {
+     "when": "New · you said sell",
+     "text": "That’s Back By Supper. I’ve sold him three times already.\n\nHe goes up to the falls and stands at the pool, looking at the water. I followed him once. I can’t swim."
+    }
+   ],
+   "does": [
+    "Back By Supper begins"
+   ],
+   "opts": [
+    {
+     "label": "I’ll follow him.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Not today.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "falls": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He turns it over to see if there is any more of it."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "He was behind the water. That’s no way at all. I could have shouted."
+    }
+   ],
+   "does": [
+    "He gives the tag back, for Hild"
+   ],
+   "opts": [
+    {
+     "label": "He was there eleven days.",
+     "to": "eleven",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "eleven": {
+   "say": [
+    {
+     "when": "New",
+     "text": "He’d only to come down. I had the kettle on.\n\nYou’d better take that to Hild. She’s been wanting a day."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ll take it to her.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "trunk": {
+   "say": [
+    {
+     "when": "New",
+     "text": "That’s his captain’s trunk, and his captain’s horse. The captain isn’t late. We know about the captain.\n\nNobody’s liked to put a tag on it. I took him out a stool. He won’t sit on it."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "smoke": {
+   "say": [
+    {
+     "when": "New",
+     "text": "The man who took the news up changed horses here. I gave him the quick one.\n\nGo on. Don’t stand there talking to me."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You go.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "straw": {
+   "tell": [
+    {
+     "when": "",
+     "text": "There is new straw in every empty stall, and a folded blanket on every manger."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Nobody’s asked me to. I only thought, it’s a long road up from there, and I’ve got all this room.\n\nI never used to have the room."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "They all stand facing the same way.",
+     "to": "north",
+     "when": "the small gate’s ring has not been touched, and you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "You said three in the field. I counted two.",
+     "to": "bolt",
+     "when": "the horses are still here, and you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Is that one of yours, loose on the road?",
+     "to": "bolt",
+     "when": "you said sell, and have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I went behind the falls.",
+     "to": "falls",
+     "when": "you have the torn tag from behind the falls",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Who’s the man with the bay?",
+     "to": "trunk",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "lent": {
+   "tell": [
+    {
+     "when": "",
+     "text": "Eight horses are roped in a line down the yard, with their tags still on. The mare is not one of them."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "I’m taking them over the pass. There’ll be people that side who can’t walk.\n\nThey’re only lent. I’ll say that to everybody who gets on one."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What if their owners come?",
+     "to": "late",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What about the ninth?",
+     "to": "ninth",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "late": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Then I’ll be late."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What about the ninth?",
+     "to": "ninth",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "ninth": {
+   "say": [
+    {
+     "when": "New",
+     "text": "He’s taking her in the morning."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What if their owners come?",
+     "to": "late",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "empty": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Eight out. It’s all in the book. I’ve put “late” down the side, to save time."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "They all stand facing the same way.",
+     "to": "north",
+     "when": "the small gate’s ring has not been touched, and you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "You said three in the field. I counted two.",
+     "to": "bolt",
+     "when": "the horses are still here, and you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Is that one of yours, loose on the road?",
+     "to": "bolt",
+     "when": "you said sell, and have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I went behind the falls.",
+     "to": "falls",
+     "when": "you have the torn tag from behind the falls",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Who’s the man with the bay?",
+     "to": "trunk",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  }
+ }
+}

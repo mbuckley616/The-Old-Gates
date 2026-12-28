@@ -1,0 +1,438 @@
+{
+ "name": "Dunstan, the smith",
+ "title": "Draft, 28 Dec. The smithy on the road. Bram taught him. He has not been back to Ashenmoor since.",
+ "kind": "draft",
+ "order": 135,
+ "build": "",
+ "at": "2026-12-28T12:00:00.000Z",
+ "src": "docs/story/talk/draft-wick-dunstan.json",
+ "starts": [
+  {
+   "when": "The first time",
+   "to": "first"
+  },
+  {
+   "when": "Any other time",
+   "to": "any"
+  },
+  {
+   "when": "You are going home because of the smoke",
+   "to": "smoke"
+  },
+  {
+   "when": "You had met him before, and have seen Ashenmoor burned: once",
+   "to": "told"
+  },
+  {
+   "when": "Any time after that",
+   "to": "after"
+  }
+ ],
+ "nodes": {
+  "first": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He puts a cloth over something on the bench."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Sorry. Did you want something? I’m slow today. I’m slow most days."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ve come from Ashenmoor.",
+     "to": "bram",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What’s under the cloth?",
+     "to": "cloth",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "bram": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Then you’ve met Bram. Is he well? He’d not have said, if he wasn’t.\n\nDid he mention me at all?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "He never said he’d had an apprentice.",
+     "to": "no",
+     "when": "you have not seen Ashenmoor burned",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "He’s well.",
+     "to": "well",
+     "when": "you have not seen Ashenmoor burned",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "He’s dead, Dunstan.",
+     "to": "dead",
+     "when": "you have seen Ashenmoor burned",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "no": {
+   "say": [
+    {
+     "when": "New",
+     "text": "No. No, he wouldn’t. It’s all right."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I brought his grandfather’s tongs back to him.",
+     "to": "held",
+     "when": "you brought Bram his tongs",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What’s under the cloth?",
+     "to": "cloth",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "well": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Good. That’s good. He shouts more when he’s well."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I brought his grandfather’s tongs back to him.",
+     "to": "held",
+     "when": "you brought Bram his tongs",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What’s under the cloth?",
+     "to": "cloth",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "held": {
+   "say": [
+    {
+     "when": "New",
+     "text": "You’ve held them? What are they like? I had six years there and I was never let."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What’s under the cloth?",
+     "to": "cloth",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "cloth": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He lifts one corner."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Tongs. They’re the first I’ve made that shut properly. I was going to show him."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I could take them to him.",
+     "to": "rivet",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "They look good to me.",
+     "to": "rivet",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "rivet": {
+   "say": [
+    {
+     "when": "New",
+     "text": "No. He’d see the rivet. They want another day.\n\nYou’ll be coming back this way. I’ll have it right by then."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "any": {
+   "say": [
+    {
+     "when": "New",
+     "text": "I’ve got the rivet out again. Don’t look."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What’s under the cloth?",
+     "to": "cloth",
+     "when": "you have not asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "smoke": {
+   "say": [
+    {
+     "when": "New",
+     "text": "They say there’s smoke. He’ll be stood in the middle of it telling everybody where to put the water.\n\nWill you tell him the tongs are done? Tell him I’ll bring them myself."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ll tell him.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You go.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "told": {
+   "tell": [
+    {
+     "when": "",
+     "text": "The tongs are out on the bench. There is no cloth."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Did you tell him?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "He’s dead, Dunstan.",
+     "to": "dead",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You show him Bram’s hammer.)",
+     "to": "hammer",
+     "when": "you carry the Forge-Man’s Hammer",
+     "does": [],
+     "act": true
+    },
+    {
+     "label": "I didn’t see him.",
+     "to": "small",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "small": {
+   "say": [
+    {
+     "when": "New",
+     "text": "It’s a small place."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You say nothing.)",
+     "to": "dead",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "hammer": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He puts his hands behind him."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "He doesn’t lend that."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You say nothing.)",
+     "to": "dead",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "dead": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He takes up a pair of tongs from the bench, and opens them, and shuts them."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "They do shut. Look. All the way."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "They’re good tongs.",
+     "to": "good",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You stay a while.)",
+     "to": "good",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "good": {
+   "say": [
+    {
+     "when": "New",
+     "text": "He’d have seen the rivet."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "after": {
+   "say": [
+    {
+     "when": "New",
+     "text": "They’re not for using. What did you need?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  }
+ }
+}

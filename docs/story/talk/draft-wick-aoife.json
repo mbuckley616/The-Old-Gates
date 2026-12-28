@@ -1,0 +1,487 @@
+{
+ "name": "Aoife, the miller",
+ "title": "Draft, 28 Dec. The mill on the brook. Its wheel is broken. She has talked over it for twenty years, and still does.",
+ "kind": "draft",
+ "order": 133,
+ "build": "",
+ "at": "2026-12-28T12:00:00.000Z",
+ "src": "docs/story/talk/draft-wick-aoife.json",
+ "starts": [
+  {
+   "when": "The first time",
+   "to": "first"
+  },
+  {
+   "when": "You told Wat to sell: the wheel is mended",
+   "to": "mended"
+  },
+  {
+   "when": "You told Wat to keep them",
+   "to": "stopped"
+  },
+  {
+   "when": "You told her about the tower, the wheel is mended, and you come back: from then on",
+   "to": "home"
+  },
+  {
+   "when": "You told her about the tower, the wheel is not mended, and you come back: from then on",
+   "to": "gone"
+  }
+ ],
+ "nodes": {
+  "first": {
+   "say": [
+    {
+     "when": "New",
+     "text": "SPEAK UP!\n\nSorry. It’s the wheel. It’s not going, is it. I never get used to it."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What happened to the wheel?",
+     "to": "wheel",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Do you work alone?",
+     "to": "alone",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ve been up the tower at Greywatch.",
+     "to": "tell",
+     "when": "you have met the miller’s child, and have not told her",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "wheel": {
+   "say": [
+    {
+     "when": "New",
+     "text": "The sluice was left up, the night of the big rain. It was an accident. I SAID it was an accident."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Who left it up?",
+     "to": "who",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Do you work alone?",
+     "to": "alone",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ve been up the tower at Greywatch.",
+     "to": "tell",
+     "when": "you have met the miller’s child, and have not told her",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "who": {
+   "say": [
+    {
+     "when": "New",
+     "text": "An accident did."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Do you work alone?",
+     "to": "alone",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ve been up the tower at Greywatch.",
+     "to": "tell",
+     "when": "you have met the miller’s child, and have not told her",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "alone": {
+   "say": [
+    {
+     "when": "New",
+     "text": "My eldest’s at my sister’s, in Ironhaven. It’s good for them. It’s busy. They don’t get time to write."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Since when?",
+     "to": "when",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What happened to the wheel?",
+     "to": "wheel",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ve been up the tower at Greywatch.",
+     "to": "tell",
+     "when": "you have met the miller’s child, and have not told her",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "when": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Since the rain."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ve been up the tower at Greywatch.",
+     "to": "tell",
+     "when": "you have met the miller’s child, and have not told her",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "mended": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She is standing in the doorway with her eyes shut, listening."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "THERE! That’s the noise!\n\nI don’t know who paid for it. Don’t you tell me."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "It was Wat.",
+     "to": "deaf",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ve been up the tower at Greywatch.",
+     "to": "tell",
+     "when": "you have met the miller’s child, and have not told her",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "deaf": {
+   "say": [
+    {
+     "when": "New",
+     "text": "WHAT? I can’t hear you! It’s the wheel!"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ve been up the tower at Greywatch.",
+     "to": "tell",
+     "when": "you have met the miller’s child, and have not told her",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "stopped": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Sixty turns to a loaf. He’s buying oats, I hear. That’s nice for the horses."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ve been up the tower at Greywatch.",
+     "to": "tell",
+     "when": "you have met the miller’s child, and have not told her",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "tell": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She stops what she is doing."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Thin?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Not very. They steal bread.",
+     "to": "roof",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "A little.",
+     "to": "roof",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "roof": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Is there a roof on it?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Half of one.",
+     "to": "going",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "going": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She has her apron off already."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "That’s a den of thieves. I’ll go tonight. I’ll shout up."
+    }
+   ],
+   "does": [
+    "Tag Nine ends, if it had not already"
+   ],
+   "opts": [
+    {
+     "label": "They asked me not to tell you.",
+     "to": "asked",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "asked": {
+   "say": [
+    {
+     "when": "New",
+     "text": "I’m sure they did."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "home": {
+   "say": [
+    {
+     "when": "New",
+     "text": "That’s my eldest. Back from my sister’s."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You say something to her eldest.)",
+     "to": "child",
+     "when": "",
+     "does": [],
+     "act": true
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "child": {
+   "tell": [
+    {
+     "when": "",
+     "text": "“You said you’d only take the tag.”"
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "WHAT was that?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Nothing.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "gone": {
+   "say": [
+    {
+     "when": "New",
+     "text": "I went. I shouted all the way up the path, so they’d know it was only me.\n\nThere was a blanket up there, folded. It was still warm."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’m sorry.",
+     "to": "sorry",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "sorry": {
+   "say": [
+    {
+     "when": "New",
+     "text": "They folded it. I never once got them to fold a blanket."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  }
+ }
+}
