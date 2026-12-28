@@ -62,13 +62,15 @@ const M = {
   rudder: mark('tag_rudder', { ...WAREHOUSE, room: SHELF }), mast: mark('tag_mast', { x: 768, z: 456 }), sails: mark('tag_sails', { get x() { return G.player && G.player.pos.y > 30 ? FORT_TOP.x : FORT_FOOT.x; }, get z() { return G.player && G.player.pos.y > 30 ? FORT_TOP.z : FORT_FOOT.z; } }),
   yard: mark('tag_yard', { x: 566, z: 842 }), post: mark('tag_post', { x: 576.7, z: 841 }),
 };
+/* charged by Lord Caldric, and not yet been to Thurstan for the paper (“See him when we are done”; game/act-two-talk.js) */
+const unread = () => !!flag('act') && !tagged() && !sat('thurstan:ship');
 const WHAT = { rudder: 'a rudder', mast: 'a mast', sails: 'sails' }, WHERE = { rudder: 'The rudder: under the warehouse, at seven', mast: 'A mast: the wreck north of the town', sails: 'Her sails: over the old fort’s tower' };
 const list = (a) => (a.length < 2 ? a[0] || '' : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
 const lacking = () => PARTS.filter((id) => !loose(id) && !fitted(id)), lying = () => PARTS.filter((id) => loose(id) && !fitted(id));
 /* what it asks of you first: what lies in the yard while you are near, else the next thing that is wanting */
 const next = () => { const a = lacking(), b = lying(), p = G.player && G.player.pos; return b.length && (!a.length || G.zone === 'coast' && p && Math.hypot(p.x - 572, p.z - 833) < 130) ? 'yard' : a[0] || 'yard'; };
 sitterQuest(Q, { name: 'The One Tag', story: true, stages: {
-  10: { get obj() { return tagged() ? 'Find Gervase, who was her carpenter' : 'Show your commission to the harbour master at Portclare'; }, get mark() { return tagged() ? M.bench : M.office; }, log: 'Two gates on this island, and four that are not. Thurstan has found me a ship. He has not seen her.' },
+  10: { get obj() { return unread() ? 'See Thurstan about a ship' : tagged() ? 'Find Gervase, who was her carpenter' : 'Show your commission to the harbour master at Portclare'; }, get mark() { return unread() ? 'act_aldwyn' : tagged() ? M.bench : M.office; }, log: 'Two gates on this island, and four that are not. Thurstan has found me a ship. He has not seen her.' },
   20: { get obj() { const n = next(); return n === 'yard' ? 'Have Gervase put in ' + list(lying().map((id) => (id === 'sails' ? 'her sails' : 'the ' + id))) : 'She wants ' + list(lacking().map((id) => WHAT[id])) + '. ' + WHERE[n]; }, get mark() { return M[next()]; }, log: 'She stands on the sand at Portclare with her side open. She wants a rudder, a mast and sails. Gervase has the planks.' },
   30: { get obj() { return !named() ? 'Tell Gervase what she is to be called' : 'At high water, seven in the evening, knock out the last post under ' + theShip(); }, get mark() { return named() ? M.post : M.bench; }, log: 'She is whole. She wants a name, and a push.' },
   100: { log: 'She floats.' } } });

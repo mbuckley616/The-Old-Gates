@@ -82,7 +82,7 @@ const HALL = {
   },
   people: [
     ['guard', [[0, 24, 'post0']], { guard: 1 }], ['guard', [[0, 24, 'post1']], { guard: 1 }],
-    ['guard', [[7, 21, 'post2']], { guard: 1 }], ['guard', [[7, 21, 'post3']], { guard: 1 }],
+    ['guard', [[0, 24, 'post2']], { guard: 1 }], ['guard', [[0, 24, 'post3']], { guard: 1 }],
     ['goodwife3', [[7, 20.5, ['lay0', 9, 'wait', 7, 'lay3', 9, 'wait', 8]]], { carry: 'tray' }],
     ['groom', [[6.6, 11.6, ['sweep0', 17, 'sweep1', 17, 'sweep2', 15]], [13.6, 17.6, ['sweep0', 17, 'sweep1', 17, 'sweep2', 15]], [17.6, 20.4, ['lay1', 9, 'lay2', 9]]]],
     ['clerk', [[12, 13.2, 'd0'], [18, 19.6, 'd0']]], ['clerk2', [[12.1, 13.3, 'd1'], [18.2, 19.6, 'd1']]],

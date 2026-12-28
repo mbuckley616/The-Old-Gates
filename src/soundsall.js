@@ -8,6 +8,7 @@ import { KIT, Sound } from './core/audio.js';
 /* these lay themselves as they are fetched */
 const SELF = [
   () => import('./actors/colossus-sounds.js'), () => import('./actors/faolchu-sounds.js'), () => import('./actors/gate-wisps-sounds.js'), () => import('./actors/ice-sounds.js'),
+  () => import('./fx/struck-sounds.js'),
   () => import('./actors/leviathan-sounds.js'), () => import('./actors/spider-sounds.js'), () => import('./actors/wisp-sounds.js'),
   () => import('./world/coast-fountain-sounds.js'), () => import('./world/coast-mages-sounds.js'), () => import('./world/coast-quarry-sounds.js'), () => import('./world/coast-scarp-sounds.js'), () => import('./world/coast-wreck-sounds.js'),
 ];
@@ -17,7 +18,9 @@ const ASKED = [
   [() => import('./actors/icebound-sounds.js'), 'iceboundSounds'], [() => import('./core/islesounds.js'), 'isleSounds'], [() => import('./core/perchsounds.js'), 'perchSounds'], [() => import('./core/ringsounds.js'), 'ringSounds'],
   [() => import('./core/roadsounds.js'), 'roadSounds'],
   [() => import('./core/schoolsounds.js'), 'schoolSounds'], [() => import('./core/seashipsounds.js'), 'seaShipSounds', true], [() => import('./core/sealsounds.js'), 'sealSounds'], [() => import('./core/stonesounds.js'), 'stoneSounds'], [() => import('./core/townsounds.js'), 'townSounds'],
+  [() => import('./core/watersounds.js'), 'waterSounds'],
   [() => import('./core/raidsounds.js'), 'raidSounds', true],
+  [() => import('./actors/wardenwind-sounds.js'), 'wardenWindSounds'],
 ];
 let all = null;
 /* resolves to what there is, `{ once, beds, held, twice }` */

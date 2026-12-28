@@ -496,6 +496,18 @@ try {
     G.noDraw = was; return { off, out: out.join(' '), errs: G.errs.slice(e0).map(String) };
   });
   t.check('Wat is answered once and only when he has asked, the town turns by the answer, and he and Oda say the page’s words', !wick.off.length && wick.out === 'before,9,3,1,still,1.5 first first ask 10 still true false keep 1 before before keep,9,3,0,still,2.25 kept hub sell,3,0,1,turns,0.5 sold 100 keep,9,3,0,still,2.25 kept' && !wick.errs.length, JSON.stringify(wick));
+  /* Hearthwick after Ashenmoor (Session 3929; world/wickafter.js, docs/story/after-ashenmoor.md): the four's words are the page's to the letter; one step a visit (never while you stand there), by what Wat was told: made ready, then the four, who stay
+     if he sold and are met once if he kept; and nobody at all if he was never answered */
+  const four = await page.evaluate(async () => {
+    const { Talk } = await import('/src/game/quests.js'), was = G.noDraw, e0 = G.errs.length, out = [], off = []; G.noDraw = true; const W = G.wickafter, D = await (await fetch('/docs/story/talk/draft-wick-after.json')).json(), say = (v) => (v || []).map((q) => (Array.isArray(q) ? q[1] : q.text)).join('|'), found = new Set();
+    for (const n of ['nessa', 'barnaby', 'mira', 'tom']) for (const end of ['', '_road']) { const w = G.sitters.PEOPLE['wick_' + n + end].words; for (const k in w.nodes) { const a = D.nodes[k], b = w.nodes[k]; found.add(k); if (!a || say(a.say) !== say(b.say) || say(a.tell) !== say(b.tell) || a.opts.map((o) => o.label).join('|') !== b.opts.map((o) => o[0]).join('|')) off.push(k); } }
+    for (const k in D.nodes) if (!found.has(k)) off.push('no ' + k);
+    const look = () => [W.T.mode, Object.keys(W.T.folk).filter((id) => W.T.folk[id].rig.root.visible).map((id) => { Talk.open(id, W.T.folk[id]); const n = Talk.nid; Talk.close(); return n; }).sort().join('+') || 'nobody', G.horses.list.filter((h) => /horse:\d|field/.test(h.id) && h.root.visible).length].join(','), back = () => { G.go(100, 60); G.run(30, 1 / 30); G.go(356, 380.5); G.run(40, 1 / 30); return look(); };
+    G.jump('wick-after-ready'); G.run(40, 1 / 30); out.push(look()); G.run(60, 1 / 30); out.push(look(), back(), back(), back());
+    G.jump('wick-after-sold'); G.run(40, 1 / 30); out.push(look(), back()); G.jump('wick-after-never'); G.run(40, 1 / 30); out.push(look(), back());
+    G.noDraw = was; return { off, out: out.join(' '), errs: G.errs.slice(e0).map(String) };
+  });
+  t.check('after Ashenmoor the four are at Hearthwick by what Wat was told, a step a visit, with the page’s words', !four.off.length && four.out === 'yard,nobody,12 yard,nobody,12 road,barnaby_kept+mira_kept+nessa_kept+tom_kept,12 gone,nobody,4 gone,nobody,4 here,barnaby_sold+mira_sold+nessa_sold+tom_sold,3 here,barnaby_sold+mira_sold+nessa_sold+tom_sold,3 ,nobody,12 ,nobody,12' && !four.errs.length, JSON.stringify(four));
   /* the blows that clear a player off the bear and the stalker (Session 3491; actors/clearing.js): each, begun at one
      who stands in its face, strikes them, throws them down and lets them up again; the bear's rolled through and the
      stalker's jumped cost nothing */
@@ -1282,6 +1294,23 @@ try {
   t.check('each of the Warden’s chains lands every swing on one who stays, for more than a third of a health bar and never all of a full one; its last swing got past leaves him open; the first act’s captain has none of them',
     ['mill', 'log', 'march'].every((k) => runs[k][0] && !runs[k][1] && runs[k][2] >= 34 && runs[k][2] < 95 && runs[k + ' past'][1]) && runs.captain === null, JSON.stringify(runs));
 
+  // the wind that carries the Warden (Session 3921): each move at two frame rates ends in one place and out of what is solid, from a corner too; stood, the crossing and the leap land; stepped out of, they do no harm and leave him open; and he is himself again after it
+  const gusts = await page.evaluate(async () => {
+    const { SLIP, CROSS, LEAP } = await import('./src/actors/wardenwind.js'), was = G.noDraw, out = []; G.noDraw = true; G.jump('warden'); G.noDraw = true; G.run(60, 1 / 30);
+    const p = G.player, f = G.foes.find((o) => o.id === 'warden'), Z = G.Zones.gate, z0 = f.home.z; f.aggro(); G.run(10, 1 / 60);
+    const go = (def, me, him, past, dt) => {
+      p.down = null; p.mode = 'move'; p.act = null; p.hp = p.hpMax; f.act = null; f.mode = 'move'; f.release(); f.iframe = f.aloft = false; f.vel.set(0, 0, 0); f.pos.set(him[0], Z.groundAt(him[0], z0 + him[1], 2), z0 + him[1]); G.go(me[0], z0 + me[1], 0); p.vel.set(0, 0, 0); f.yaw = f.yawTo(p);
+      f.begin(def, p, f.dist(p)); const a = f.act, x = p.pos.x, z = p.pos.z; let n = 0, open = false; while (f.act === a && n++ < 700) { f.cool = 99; if (!p.down && a.t < (def.down || def.go[1]) + 0.1) { p.pos.x = past && a.t > (def.fix || 0) ? x - 9 : x; p.pos.z = z; } G.run(1, dt); open = open || !!a.spent; }
+      const q = f.pos.clone(); return { x: q.x, z: q.z, hurt: p.hp < p.hpMax, open, ok: f.grounded && !f.iframe && !f.aloft && Math.abs(q.x) < 12.3 && q.z > -261.3 && !Z.resolve(q, f.radius * 0.95, f.pos.y + 0.5, f.height) };
+    };
+    for (const [def, me, him] of [[SLIP, [0, 3], [0, 0]], [SLIP, [11, -44], [12, -46]], [CROSS, [6, 9], [0, -3]], [CROSS, [12, -46], [2, -32]], [LEAP, [6, 8], [0, 0]], [LEAP, [12.3, -47], [0, -36]]]) {
+      const a = go(def, me, him, false, 1 / 60), b = go(def, me, him, false, 1 / 20), corner = Math.abs(me[0]) > 10, c = def === SLIP || corner ? null : go(def, me, him, true, 1 / 60), same = def === SLIP ? true : Math.hypot(a.x - b.x, a.z - b.z) < 0.7;
+      out.push([def.name + (corner ? ' corner' : ''), a.ok && b.ok, same, def === SLIP ? !a.hurt : corner || a.hurt, !c || (!c.hurt && c.open)].join(' '));
+    }
+    G.jump('crypt'); G.noDraw = true; G.run(30, 1 / 30); G.noDraw = was; return out;
+  });
+  t.check('the Warden’s slip, crossing and leap each end on his own floor and out of the walls at any frame rate; the two that strike land on one who stands, and got out of leave him open', gusts.length === 6 && gusts.every((s) => !/false/.test(s)), gusts.join(' | '));
+
   // the Clearing Light's flare (Session 3821): one it burned is burned again, harder each time, three times at the most; got out of, it is spent; and in the first act, whose road goes through a room of one, it burns once as it did
   const fed = await page.evaluate(async () => {
     const { MOVES } = await import('./src/actors/sentinel.js'), was = G.noDraw, out = {}; G.noDraw = true;
@@ -1802,6 +1831,27 @@ try {
   });
   t.check('diving, on its three links only: C puts you under, breath runs, and no save is made there; with none left health goes slowly, and the top gives it all back; sprint is only swimming faster; the power, on jump with a way asked for, throws you and uses magicka and no breath, and up through the top with it on you leap 3 to 4.5 m clear, can glide from there, and fall back in unhurt; jump alone only rises; on any other link there is no rock, no chest and no diving, and the sea holds you up as it did',
     dive.there === 'true,true,true' && dive.afloat && dive.under === 'divetruetrue' && dive.save && dive.drown >= 9 && dive.drown <= 13 && dive.air === 'movetruetrue' && dive.sprint && dive.thrown && dive.leap && dive.glide && dive.rise && dive.gone === 'false,false,false' && dive.plain === 'movetrue' && dive.walk && dive.errs === 0, JSON.stringify(dive));
+  /* a fight in the water, on it and under it (Session 3920; game/waterfight.js, world/sea-dead-fight.js) */
+  const wet = await page.evaluate(() => {
+    const was = G.noDraw, mini = G.hud.drawMini, p = G.player, out = {}; G.noDraw = true; G.hud.drawMini = () => {}; const D = () => G.seatown.dead, face = (b) => { const y = Math.atan2(-(b.x - p.pos.x), -(b.z - p.pos.z)); G.cam.yaw = y; if (p.mode !== 'dive') p.yaw = y; };
+    /* left alone it takes hold; struck then, it lets go; and struck on, it dies, sinks and leaves nothing lying */
+    const fight = (id, press, from = 2.4) => { G.jump(id); G.run(10, 1 / 60); const b = D().away[0], hp = p.hp, o = { mode: p.mode }; let i = 0; while (i++ < 900 && !D().shoal.holder) G.step(1 / 60); const h = D().shoal.holder; o.held = !!h && p.hp < hp; if (!h) return o; face(h); const f = h.foe, h0 = f.hp; G.tap('attack'); for (i = 0; i < 60 && h.st === 'hold'; i++) G.step(1 / 60); o.loosed = h.st !== 'hold' && f.hp < h0 && i < 45; o.mine = p.mode;
+      for (i = 0; i < 2400 && !b.dead && !p.dead; i++) { if (id[0] === 'd') G.diving.breath = 30; if (!G.waterfight.act && b.foe && b.foe.dist(p) < from && i % 8 === 0) { face(b); if (id[0] === 'd') G.cam.pitch = Math.atan2(p.pos.y - b.y, Math.hypot(b.x - p.pos.x, b.z - p.pos.z)); G.tap(press); } G.step(1 / 60); } o.killed = b.dead && !p.dead; const y = b.y; G.run(600, 1 / 60); o.sunk = b.over && b.y < y - 0.5 && !(G.S.w.drops || []).length && !G.foes.some((q) => q.kind === 'drowned' && q.dead); return o; };
+    /* those about the tower itself, who come up out of the water by themselves: one takes hold; and at the bell that answers (Session 3919) it lets go, is nobody's to fight while it is away, and comes back to be fought */
+    { G.jump('swim-fight'); G.run(10, 1 / 60); const d = D(), h = d.homeOf(3), k = 24 / Math.hypot(...h), stay = () => { p.pos.set(h[0] * k, -1.25, h[1] * k); p.hp = p.hpMax; d.peak = 1; }; let i = 0; stay(); while (i++ < 1200 && !d.shoal.holder) { d.peak = 1; p.hp = p.hpMax; G.step(1 / 60); } const b = d.shoal.holder; out.tower = !!b;
+      if (b) { b.foe.hp = 40; p.target = b.foe; d.lure.call(60, 60); G.run(3, 1 / 60); out.bell = !d.shoal.holder && !p.target && !b.foe; for (i = 0; i < 60 * 30; i++) { if (i % 60 === 0) stay(); G.step(1 / 30); if (d.shoal.holder || G.foes.some((q) => q.kind === 'drowned')) out.bell = false; } for (i = 0; i < 90 * 30 && !b.foe; i++) { if (i % 60 === 0) stay(); G.step(1 / 30); } out.back = !!b.foe && b.foe.hp === 40 && !b.ear; } }
+    /* and where the stone's gift is had already and they come after you: fallen in among them, it is the same fight (his note of 28 Dec 2026 was written there) */
+    { G.jump('orla-asleep'); const d = D(), h = d.homeOf(3), k = 24 / Math.hypot(...h); p.pos.set(h[0] * k, -1.25, h[1] * k); G.run(3, 1 / 60); let i = 0; while (i++ < 1200 && !d.shoal.holder) { p.hp = p.hpMax; G.step(1 / 60); } const b = d.shoal.holder; out.chased = false; if (b) { const h0 = b.foe.hp; face(b); G.tap('attack'); for (i = 0; i < 60 && b.st === 'hold'; i++) G.step(1 / 60); out.chased = d.mode === 'run' && b.st !== 'hold' && b.foe.hp < h0; } }
+    out.top = fight('swim-fight', 'attack'); out.below = fight('dive-fight', 'attack'); out.staff = fight('dive-fight-staff', 'attack', 10) /* (from where a staff is used) */;
+    /* a guard turns it, on the water; and a kick away as it falls on you is out of its reach under it */
+    G.jump('swim-fight'); G.run(10, 1 / 60); let hp = p.hp; for (let i = 0; i < 900; i++) { face(D().away[0]); G.hold('block', true); G.step(1 / 60); } G.hold('block', false); out.guard = p.hp === hp;
+    G.jump('dive-fight'); G.run(10, 1 / 60); hp = p.hp; let kicks = 0; for (let i = 0; i < 900; i++) { const r = D().away.find((b) => b.st === 'reach' && b.sT > 0.6); if (r && !G.waterfight.act) { face(r); G.tap('dodge'); kicks++; } G.diving.breath = 30; G.step(1 / 60); } out.kick = kicks > 1 && p.hp === hp && p.mode === 'dive';
+    /* a thrust costs breath below; with no weapon-swing of the land's left running on either side of the water */
+    G.jump('dive-fight'); G.run(10, 1 / 60); const b0 = G.diving.breath; G.tap('attack'); G.run(4, 1 / 60); out.breath = b0 - G.diving.breath > 0.9 && !p.act;
+    G.jump('hamlet'); p.armed = false; p.combatT = -99; /* (nothing left drawn for whoever comes after: the whistle takes the other hand) */ G.run(20, 1 / 30); out.gone = !G.foes.some((q) => q.kind === 'drowned') && !G.actors.some((q) => q.kind === 'drowned'); G.noDraw = was; G.hud.drawMini = mini; out.errs = G.errs.length; return out;
+  });
+  { const ok = (o, m) => o.mode === m && o.held && o.loosed && o.mine === m && o.killed && o.sunk; t.check('a fight in the water: on it, under it, and under it with a staff, one of the drowned takes hold, lets go when it is struck, can be killed, sinks and leaves nothing; those about the drowned tower come up and take hold as well, and at the sound of the bell let go, are not to be fought, and come back; a guard on the water turns it, a kick away under it is out of reach of it; a thrust costs breath below; and away from the sea none of them is left',
+    ok(wet.top, 'move') && ok(wet.below, 'dive') && ok(wet.staff, 'dive') && wet.tower && wet.chased && wet.bell && wet.back && wet.guard && wet.kick && wet.breath && wet.gone && !wet.errs, JSON.stringify(wet)); }
   { const r = horse.hare; t.check('a giant hare, on her two links only: up; over the old fold at a bound, which is taller than a man; asked a new way at speed she is round in a third of a second and away again; down; called, she comes over the field’s wall; beside a horse on the other; and she and the fold are gone from any other link',
     r.ask === 'Mount' && r.on && r.fold && r.over && r.jink && r.back && r.down && r.came < 4 && r.two === 2 && r.gone, JSON.stringify(r)); }
   { const r = horse.hunt; t.check('the chase of the giant hare, on its two links only: run at for ten seconds she is never within six metres and is on one of the rings; a gate is shut by hand and is solid; the stones turned, one that stood is down and its fellow up; she is light while she is loose, a hare once she has lain down by the stone, light again as she is off and a hare when she is had; cornered she lies still and is not to be mounted; the stone gives the magic sprint, throws every gate open and she is off; within a stride she stops and may be ridden; while she is loose the stone is dark and asks for nothing, and it is dark again if she is let go; and the fort on its own link has no hare, no hurdle and no sprint; and where she is somebody’s her rein is taken, and she is not to be mounted',

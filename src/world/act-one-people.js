@@ -23,6 +23,7 @@ import { heightAt } from './land.js';
 import { Edna, BED, EDNA_DOOR } from './burned-edna.js';   /* her house as the fire left it, and the oratory's door (Session 3790) */
 import { Oratory } from './burned-doors.js';
 import { layQuivers } from './quivers.js';   /* arrows before the long fights, for one who shoots (Session 3775) */
+import './act-two-people.js';   /* and Lord Caldric, and where the second act's road goes (Session 3930) */
 import './act-gate.js';   /* the big gate barred, on a line of its own (Session 3710) */
 
 const PI = Math.PI, V3 = THREE.Vector3, _h = new V3();

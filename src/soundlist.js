@@ -130,6 +130,14 @@ gate_touch@0.8 You touch the light
 gate_gift@0.45 It goes into you
 gate_flood The water comes back
 *gatehum The open gate humming (goes on)`],
+['Enemies', 3921, 'The Warden (the dungeon boss): his wind', `
+ww_draw@0.9 He draws the wind in
+ww_slip He slips away from in front of you
+ww_rush@1.1 He rushes across the floor
+ww_up@1.1 He is thrown up into the dark
+ww_fall@1.2 He comes down
+ww_land@1.2 He lands, and the air goes out along the floor
+ww_close@0.8 His pieces come together again`],
 ['Enemies', 3840, 'The thing in the ice', `
 ib_prowl It goes by inside the wall
 ib_crack The wall cracks
@@ -195,6 +203,13 @@ gasp A great breath as you come up
 breath_in@0.6 A small breath
 *heart_under Your heart, short of air
 *deep Being under water (goes on)`],
+['You', 3920, 'Fighting in the water', `
+thrust_under A thrust under water
+thrust_water@1 A thrust on top of the water
+thud_under A blow that lands under water
+kick_under@0.9 A hard kick away
+string_under@0.8 A bowstring that will not shoot
+fizz_under@0.7 A spell gone out in the water`],
 ['You', 0, 'The menus', `
 ui_open Open
 ui_close Close
@@ -225,6 +240,10 @@ arrow An arrow goes by`],
 hit_flesh On a body
 hit_metal@0.8 On armor
 hit_dull It hardly hurts them
+right_bone The right weapon: bone splits
+right_beast The right weapon: a beast bleeds
+right_wing The right weapon: a small flier is knocked away
+right_magic Magic goes through what it hit
 crit A hard hit
 stagger They lose their footing
 block Blocked

@@ -8,6 +8,7 @@ import { S, ITEMS, count, flag, give } from './state.js';
 import { stage, TALK } from './quests.js';
 import { thurstan } from './one-tag.js';   /* the ship he has found (Session 3931) */
 import { SPINE, Steps, acting, barred, has, saw, LIT, PAPER } from './act-one.js';
+import { UNDER } from './act-two.js'; import { BRYNN, CALDRIC, brynnRoot, next } from './act-two-talk.js';   /* and what comes after her order (Session 3930) */
 
 /* Captain Brynn's, for the second act, as he wrote them */
 const W = {
@@ -16,11 +17,9 @@ const W = {
   q5b: 'No. But it’s what we have. You’re also what we have. Go.',
   q5c: 'Because that’s the number at which the floor stays cleared long enough for the surveyors to work. Thurstan’s count, not mine. I trust it.',
   q5r: 'Clean work. The survey team deploys tomorrow. Here — this belonged to one of Caldric’s sworn men, who no longer needs it. It’ll serve you better than it served him.',
-  q5ra: 'Thurstan wants to see you. He’s been pulling together everything we’ve learned — something about how the three sites connect. He’ll brief you himself. Don’t keep him waiting.',
-  q5rb: 'Thank Thurstan. He is the reason I am giving you a house instead of a contract. I prefer contracts. He persuaded me you respond better to trust. We will see if he is right. Go. Brynn will not detain you on your way out.',
   brynn: () => `Brynn. Captain of the Gatehouse. I’ll log the name, ${S.c.name || 'Wanderer'}. If it turns out to be the wrong one, that’s information too.`,
 };
-const bye = ['Farewell.', null], at = (k) => stage(SPINE[k]);
+const bye = ['Farewell.', null], at = (k) => stage(k === 'under' ? UNDER : SPINE[k]);
 /* an answer that ends the talk, and one that goes back to what else may be asked */
 const leaf = (text, on) => [text, [bye], on], back = (text, opts) => [text, opts];
 
@@ -156,7 +155,7 @@ const HERALD = {
   who: ['You walked under him to get here. It’s a good likeness.\n\nAldred. That’s the name he buried. The man who carries it now is called Varek — on the few occasions anyone sees him carry anything. Do not say the two together to a stranger. I mean that plainly. Now — the desk.', [['(You follow him to the desk.)', 'desk']]],
   rubb: ['That’s the name he buried. The man who carries it now is called Varek — on the few occasions anyone sees him carry anything. Do not say the two together to a stranger. I mean that plainly. Now — the desk.', [['(You follow him to the desk.)', 'desk']]],
   desk: ['Royal Mage corps commission. Full ink, full seal. It says you act under Lord Caldric’s authority in matters of anomalous magic across the realm. Dagna will show you her back-room stock when she sees it. The carriage-masters will take you on routes that don’t exist on any public schedule. And — this matters — the academies must let you in. Whether they like it or not.', [['(You take it.)', 'rest']], () => Steps.commission()],
-  rest: ['Keep the commission on you. Always. It doesn’t guarantee safety — the opposite, sometimes — but it guarantees doors open. I’ve told Captain Brynn you’ll be returning. There is a gate under the lake, and she keeps the way to it. Not today. Rest.', [['I’ll rest, then.', 'resta'], ['Where’s Edna now?', 'restb'], ['I climbed it. The great gate.', 'climbed'], ['You said you had their names.', 'names', () => !!S.c.met.act_names]]],
+  rest: [() => 'Keep the commission on you. Always. It doesn’t guarantee safety — the opposite, sometimes — but it guarantees doors open.' + (at('order') >= 10 ? '' /* (she has had you since) */ : ' I’ve told Captain Brynn you’ll be returning. There is a gate under the lake, and she keeps the way to it. Not today. Rest.'), [['I’ll rest, then.', 'resta'], ['Where’s Edna now?', 'restb'], ['I climbed it. The great gate.', 'climbed'], ['You said you had their names.', 'names', () => !!S.c.met.act_names]]],
   resta: ['Do. And eat. You look like you haven’t. There’s a kitchen two doors down that feeds the Herald’s office — tell them you’re on my ledger.', [bye]],
   restb: ['Still at her cottage. She wouldn’t leave. I’ve sent a cart; if she wants to come to Ironhaven she can. I don’t expect her to. Some people root.', [['I’ll rest, then.', 'resta'], bye]],
   climbed: ['I know. Every glass on that shelf rang. Nobody else in the building remarked on it.', [['I’ll rest, then.', 'resta'], bye]],
@@ -165,10 +164,10 @@ const HERALD = {
 const vault = [['Understood. Eight on the lower floor.', 'q5a', null, Steps.toVault], ['Is a survey team going to be enough?', 'q5b', null, Steps.toVault], ['Why eight?', 'q5c', null, Steps.toVault]];
 export const TALKS = {
   thurstan: { root: () => { const h = at('home'), c = at('crypt'); return h >= 100 ? 'rest' : h === 50 ? 'shut' : h >= 45 ? 'notyet' : h >= 10 ? 'home' : c === 20 ? 'back' : c >= 10 ? 'wait' : c >= 5 ? 'believe' : 'hello'; }, nodes: HERALD },
-  brynn: { root: () => (at('order') === 20 ? 'q5r' : at('order') >= 5 && at('order') < 100 ? (S.c.met.act_brynn ? 'q5' : 'hello') : at('order') >= 100 ? 'q5ra' : 'hello'), nodes: {
+  brynn: { root: () => (at('order') === 20 ? 'q5r' : at('order') >= 5 && at('order') < 100 ? (S.c.met.act_brynn ? 'q5' : 'hello') : at('order') >= 100 ? brynnRoot() : 'hello'), nodes: {
     hello: [() => W.brynn() + (at('order') < 5 ? '\n\nI’ve no orders for you. When I have, you won’t need to ask.' : ''), [['Lord Caldric’s Commission', 'q5', () => at('order') >= 5 && at('order') < 20], bye]],
     q5: [W.q5, vault], q5a: leaf(W.q5a), q5b: leaf(W.q5b), q5c: leaf(W.q5c),
-    q5r: [W.q5r, [['What comes next?', 'q5ra', null, Steps.vaultTold], ['My thanks, Captain.', 'q5rb', null, Steps.vaultTold]]], q5ra: leaf(W.q5ra), q5rb: leaf(W.q5rb),
+    q5r: [W.q5r, [['What comes next?', next, null, Steps.vaultTold], ['My thanks, Captain.', next, null, Steps.vaultTold]]], ...BRYNN,
   } },
 };
 
@@ -243,7 +242,7 @@ TALKS.captain = { root: () => (ronanStirs() ? 'stirs' : barred() ? (count(PAPER)
 /* whose talk it is, asked by game/quests.js as one begins: null leaves the game's own */
 export function talkFor(id) {
   if (!acting()) return null;
-  if (id === 'act_aldwyn') return thurstan(TALKS.thurstan) || TALKS.thurstan; if (id === 'act_brynn') return TALKS.brynn;
+  if (id === 'act_aldwyn') return thurstan(TALKS.thurstan) || TALKS.thurstan; if (id === 'act_brynn') return TALKS.brynn; if (id === 'act_caldric') return CALDRIC;
   if (flag('burned')) return TALKS[id] || null;
   if (stirs() && OUT[id] && !S.c.met['stirs:' + id]) return OUT[id];
   return VILLAGE[id] || (id === 'oswin' ? early() : null);
@@ -251,4 +250,4 @@ export function talkFor(id) {
 /* Brother Oswin before the fire: his own talk, ended a line sooner. “It is being edited” is what he has to say after it, and is said once (Session 3799) */
 function early() { const T = TALK.oswin, r = T.nodes.record, end = 'I have it by heart.', n = r[0].indexOf(end); return n < 0 ? T : { ...T, nodes: { ...T.nodes, record: [r[0].slice(0, n + end.length), ...r.slice(1)] } }; }
 /* whether one of the two of the city has anything to say (world/act-one-people.js: one who has not is not offered) */
-export const speaks = (id) => (id === 'act_aldwyn' ? at('home') < 20 || at('home') >= 45 : !S.c.met.act_brynn || at('order') >= 5);
+export const speaks = (id) => (id === 'act_aldwyn' ? at('home') < 20 || at('home') >= 45 : at('under') < 100 && (!S.c.met.act_brynn || at('order') >= 5));

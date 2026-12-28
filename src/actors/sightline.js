@@ -21,6 +21,7 @@ export function clear(Z, ax, ay, az, bx, by, bz) { const dx = bx - ax, dy = by -
 const to = (Z, ax, ay, az, q, s) => { const dx = q.x - ax, dy = q.y - ay, dz = q.z - az, l = Math.hypot(dx, dy, dz) || 1, k = Math.max(0, l - s) / l; return clear(Z, ax, ay, az, ax + dx * k, ay + dy * k, az + dz * k); };
 export function seen(p, f) {
   const Z = Zones[p.zone]; if (!Z || f.zone !== p.zone) return false;
+  if (p === G.player && G.waterfight && !G.waterfight.sees(p, f)) return false;   /* through water only (Session 3920) */
   const great = !!f.within || f.radius > 1, s = great ? f.radius + 0.3 : f.radius * 0.6, y = p.pos.y + 1.5 * (p.scale || 1), e = p === G.player && G.cam && G.cam.init && !G.cam.cut ? G.cam.pos : null;
   const from = (q) => to(Z, p.pos.x, y, p.pos.z, q, s) || (!!e && to(Z, e.x, e.y, e.z, q, s));
   if (from(f.centre(_c))) return true;
