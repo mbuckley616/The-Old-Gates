@@ -59,7 +59,15 @@ export const LEAP = { low: 3, high: 4.5, along: 2.6, most: 11, need: 2.5, from: 
 
 /* a sphere kept out of all that is solid, in every direction: the land, the zone's solids, and a rock that is a field */
 const _c = new V3(), _n = new V3();
+const _k = new V3(), _w = new V3();
 function keepOut(z, c, r, v) {
+  let hit = solid(z, c, r, v);
+  /* and of what stands there as a deck does, the ship's own hull or a thing out in the sea, asked in its own numbers (world/deck.js; Session 3818) */
+  if (z.decks) for (const d of z.decks) { if (d.far(c.x, c.z)) continue; d.local(c, _k); if (v) _w.copy(v).applyQuaternion(_t.setFromRotationMatrix(d.inv)); if (!solid(d.body, _k, r, v && _w)) continue; hit = true; c.copy(_k).applyMatrix4(d.m); if (v) v.copy(_w).applyQuaternion(_t.setFromRotationMatrix(d.m)); }
+  return hit;
+}
+const _t = new THREE.Quaternion();
+function solid(z, c, r, v) {
   let hit = false; const out = (nx, ny, nz, d) => { c.x += nx * d; c.y += ny * d; c.z += nz * d; if (v) { const into = v.x * nx + v.y * ny + v.z * nz; if (into < 0) { v.x -= nx * into; v.y -= ny * into; v.z -= nz * into; } } hit = true; };
   for (let pass = 0; pass < 2; pass++) {
     const e = 0.6, h = z.ground(c.x, c.z); if (c.y - r < h + 1.5) { const gx = (z.ground(c.x + e, c.z) - z.ground(c.x - e, c.z)) / (2 * e), gz = (z.ground(c.x, c.z + e) - z.ground(c.x, c.z - e)) / (2 * e), l = Math.hypot(gx, 1, gz), d = (c.y - h) / l; if (d < r) out(-gx / l, 1 / l, -gz / l, r - d); }
@@ -106,7 +114,9 @@ export const Diving = {
   },
   /* a save made afloat in the pocket or the hollow is taken up there, not on the rock over it */
   wake(p) { const w = S.w; if (Zones[p.zone].rock && w.y < 0 && w.y > -1.6 && Zones[p.zone].rock.at(w.x, 0, w.z) > 0.4) p.pos.set(w.x, Math.max(-1.25, Zones[p.zone].groundAt(w.x, w.z, w.y + 0.3)), w.z); },
-  room(p) { const z = Zones[p.zone]; return !!z.open && p.waterY === 0 && z.groundAt(p.pos.x, p.pos.z, p.pos.y) < -2.1; },
+  /* where the top of the water is for a body: the sea's, but in a room under it that holds air (world/seatown-live.js; Session 3818) */
+  top(at) { const T = G.seatown; return T && G.zone === 'sea' ? T.level(at.x, at.z, at.y) ?? 0 : 0; },
+  room(p) { const z = Zones[p.zone], t = this.top(p.pos); return !!z.open && Math.abs(p.waterY - t) < 1e-6 && z.groundAt(p.pos.x, p.pos.z, p.pos.y) < t - 2.1; },
   enter(p, vy) {
     p.mode = 'dive'; p.act = null; p.block = false; p.target = null; p.sneak = false; p.armed = false; p.grounded = false; p.gliding = false; p.wet = 0; p.airT = 0; p.drowned = false; p.vel.y = vy;
     this.t = 0; this.plunging = 0; this.drift = false; this.spear = 0; this.spearT = 0; this.spearOut = Input.down('jump'); this.ry = this.rp = 0; p.breach = false; this.gulp = 0; this.deepest = 0;
@@ -118,8 +128,8 @@ export const Diving = {
     const lie = p.breach ? clamp(this.look.pitch, -1.3, -0.6) : -1.25; this.enter(p, -Math.min(sp - 1.6, 22)); this.plunging = 1; this.drift = true; this.pitch = lie; say('plunge', p.pos, clamp(sp / 16, 0.45, 1)); Under.burst(p, 30 + sp * 4); return true;
   },
   surface(p) {
-    const spent = this.breath / DIVE.breath, sp = p.vel.y; p.mode = 'move'; p.pos.y = -1.25; p.vel.y = 0; p.grounded = true; p.wet = 1.25; p.airT = 0; this.spear = 0;
-    say(spent < 0.4 ? 'gasp' : 'breath_in', p.pos, spent < 0.4 ? 1 : 0.6); say('step_water', p.pos, clamp(0.4 + sp * 0.12, 0.4, 1)); if (G.fx) { G.fx.wy = 0; G.fx.ripple(p.pos.x, p.pos.z, 1.3, 20); }
+    const spent = this.breath / DIVE.breath, sp = p.vel.y; const top = this.top(p.pos); p.mode = 'move'; p.pos.y = top - 1.25; p.vel.y = 0; p.grounded = true; p.wet = 1.25; p.airT = 0; this.spear = 0;
+    say(spent < 0.4 ? 'gasp' : 'breath_in', p.pos, spent < 0.4 ? 1 : 0.6); say('step_water', p.pos, clamp(0.4 + sp * 0.12, 0.4, 1)); if (G.fx) { G.fx.wy = top; G.fx.ripple(p.pos.x, p.pos.z, 1.3, 20); }
   },
 
   /* out through the top with the power on: one who has jumped, from here on */
@@ -140,7 +150,7 @@ export const Diving = {
   // ---- the swimming itself
   swim(p, dt, ctl, mv, has) {
     const I = Input, D = DIVE, L = this.look, z = Zones[p.zone], v = p.vel; this.t += dt;
-    p.grounded = false; p.wet = 0; p.airT = 0; p.waterY = 0; p.block = false; p.swift = 0;
+    const top = this.top(p.pos); p.grounded = false; p.wet = 0; p.airT = 0; p.waterY = top; p.block = false; p.swift = 0;
     const cy = G.cam.yaw, cp = -G.cam.pitch, jump = ctl && I.down('jump'), down = ctl && (I.down('walk') || I.down('sneak')) && this.t > 0.25;
     /* what is asked for: along the view, and across it */
     let wx = 0, wy = 0, wz = 0; if (has) { const c = Math.cos(cp); wx = -Math.sin(cy) * c * mv[1] + Math.cos(cy) * mv[0]; wy = Math.sin(cp) * mv[1]; wz = -Math.cos(cy) * c * mv[1] - Math.sin(cy) * mv[0]; }
@@ -185,7 +195,7 @@ export const Diving = {
       const f = 0.55 * (1 - 0.6 * L.hang); _n.copy(c).addScaledVector(H, f); const hx = _n.x, hy = _n.y, hz = _n.z; if (keepOut(z, _n, 0.27, v)) { c.x += _n.x - hx; c.y += _n.y - hy; c.z += _n.z - hz; hit = true; }
     }
     if (hit && this.spear && sp - v.length() > 5) { this.spear = 0; this.spearOut = true; G.cam.shake(0.35); say('body_land', p.pos, 0.6); }
-    c.x = clamp(c.x, -1016, 1016); c.z = clamp(c.z, -1016, 1016); const lid = D.top + D.mid + 0.1, high = c.y > lid; if (high) c.y = lid;
+    c.x = clamp(c.x, -1016, 1016); c.z = clamp(c.z, -1016, 1016); const lid = this.top(_n.set(c.x, c.y - D.mid, c.z)) + D.top + D.mid + 0.1, high = c.y > lid; if (high) c.y = lid;
     p.pos.set(c.x, c.y - D.mid, c.z); this.deepest = Math.min(this.deepest, p.pos.y);
 
     /* the look of it */
@@ -200,7 +210,7 @@ export const Diving = {
     }
     /* and out at the top: the head breaks it, unless you are still going down */
     if (this.spear) { if (p.pos.y >= D.top - 0.06 && v.y > LEAP.need && this.sky(p)) this.leap(p); else if (high) v.y = Math.min(v.y, 0); if (p.mode !== 'dive' || !high || this.sky(p)) return; }   /* (thrown along just under the top you stay under it, but in a cave's pool you come up as ever) */
-    if (p.pos.y >= D.top - 0.06 && v.y > -0.2 && this.t > 0.35 && !down) this.surface(p);
+    if (p.pos.y >= this.top(p.pos) + D.top - 0.06 && v.y > -0.2 && this.t > 0.35 && !down) this.surface(p);
   },
   /* one who has died under it goes slowly down to the bed */
   settle(p, dt) { const v = p.vel; v.x = damp(v.x, 0, 1, dt); v.z = damp(v.z, 0, 1, dt); v.y = damp(v.y, -0.5, 1.2, dt); _c.set(p.pos.x + v.x * dt, p.pos.y + DIVE.mid + v.y * dt, p.pos.z + v.z * dt); keepOut(Zones[p.zone], _c, 0.4, v); p.pos.set(_c.x, _c.y - DIVE.mid, _c.z); p.grounded = false; p.wet = 0; p.airT = 0; },
@@ -213,9 +223,9 @@ export const Diving = {
   /* The camera under water (Cam.update). It is on the side of the water's top that your head is on, a hand's breadth from
      it at the least, and when that changes it crosses in a fifth of a second and never rests with the water across it */
   eye(cam, p, dt) {
-    const under = this.under, y = cam.pos.y, to = under ? Math.min(y, -0.32) : Math.max(y, Land.waterAt(cam.pos.x, cam.pos.z) + 0.2);
+    const under = this.under, y = cam.pos.y, top = under ? this.top(cam.pos) || this.top(p.pos) : 0, to = under ? Math.min(y, top - 0.32) : Math.max(y, Land.waterAt(cam.pos.x, cam.pos.z, y) + 0.2);
     if (under !== this.wasUnder && this.camY !== null) this.off = clamp(this.camY - to, -3, 3); this.wasUnder = under;
-    this.off *= Math.exp(-11 * dt); if (Math.abs(this.off) < 0.05) this.off = 0; cam.pos.y = to + this.off; if (this.off && Math.abs(cam.pos.y) < 0.12 && Math.sign(this.off) === (under ? 1 : -1)) { cam.pos.y = under ? -0.32 : 0.2; this.off = 0; }
+    this.off *= Math.exp(-11 * dt); if (Math.abs(this.off) < 0.05) this.off = 0; cam.pos.y = to + this.off; if (this.off && Math.abs(cam.pos.y - top) < 0.12 && Math.sign(this.off) === (under ? 1 : -1)) { cam.pos.y = top + (under ? -0.32 : 0.2); this.off = 0; }
     /* and never in the rock: the arm starts from beside the head, and in a narrow way that is in the wall. From the body, which is
        always clear of it, the eye goes only as far as the rock lets it */
     const rock = Zones[p.zone].rock; if (rock && Math.hypot(cam.pos.x - AT.x, cam.pos.z - AT.z) < 40) {
@@ -230,7 +240,8 @@ export const Diving = {
   /* asked as a telling begins (game/play.js, `apply`), before anyone is stood anywhere */
   sync() {
     const f = S.w.flags && S.w.flags.dive, on = !!f; if (!on && !this.site) return;
-    if (on && !this.site) { this.site = buildSite(); Under.build(this); bar(); }
+    const sea = on && S.w.flags.sea;   /* (at sea the place to dive is the sea's own: the drowned town. The test's rock stands in the vale; Session 3818) */
+    if (on && !sea && !this.rock) this.rock = buildSite(); if (this.rock && this.site !== this.rock) this.rock.set(false); if (on) { this.site = sea ? AFAR : this.rock; Under.build(this); bar(); }
     this.site.set(on); G.diving = on ? this : null; this.magic = f === 'magic'; this.breath = DIVE.breath; this.spear = 0; this.wasUnder = false; this.camY = null; this.off = 0; if (G.player) G.player.drowned = false; if (!on) { Under.off(); if (barEl) barEl.style.display = 'none'; }
   },
   frame(dt, real) {
@@ -246,6 +257,8 @@ export const Diving = {
     this.pulse = Math.max(0, (this.pulse || 0) - dt * 2.6);
   },
 };
+/* a site that is not there */
+const AFAR = { floor: { ship: 0 }, set() {}, tick() {} };
 /* the bar: with the others, under them, there only while you are under */
 let barEl = null, barFill = null, barOn = null;
 function bar() { const v = document.querySelector('.vitals'); if (!v || barEl) return; barEl = document.createElement('div'); barEl.className = 'bar br'; barEl.style.display = 'none'; barFill = document.createElement('i'); barFill.className = 'fill'; barEl.appendChild(barFill); v.appendChild(barEl); }
