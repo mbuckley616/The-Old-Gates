@@ -41,10 +41,9 @@ function* read(id) {
     }
   }
   const out = new Uint8Array(N * N); for (let j = 0; j < N; j++) { if (!(j & 127)) yield; for (let k = j * N, to = k + N; k < to; k++) { let q = bits[k]; if (!q) continue; q -= (q >> 1) & 0x5555; q = (q & 0x3333) + ((q >> 2) & 0x3333); q = (q + (q >> 4)) & 0x0f0f; out[k] = Math.min(255, ((q + (q >> 8)) & 31) * 16); } }
-  const t = new THREE.DataTexture(out, N, N, THREE.RedFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; kept[id] = t;
+  const t = new THREE.DataTexture(out, N, N, THREE.RedFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; kept[id] = t; work[id] = null;
 }
 const paved = (id) => REGIONS[id] && REGIONS[id].paved && G.builtOf[id];
 COMING.push(function* laid(id) { if (paved(id) && !kept[id]) yield* (work[id] || (work[id] = read(id))); });
 export function laid(id) { if (paved(id) && !kept[id]) { const w = work[id] || (work[id] = read(id)); while (!w.next().done); } U.laidTex.value = kept[id] || null; return kept[id]; }
 G.on('region', laid); if (G.region) laid(G.region);
-export function time(id) { const t0 = performance.now(), w = read(id), was = kept[id]; let worst = 0, n = 0, t = performance.now(); while (!w.next().done) { const q = performance.now(); worst = Math.max(worst, q - t); t = q; n++; } kept[id] = was; return [Math.round(performance.now() - t0), n, +worst.toFixed(1)]; }
