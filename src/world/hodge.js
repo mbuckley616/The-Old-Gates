@@ -184,7 +184,7 @@ function place(f) {
   return sat('hodge:bread') && Talk.id === 'hodge' ? SPOT.up : SPOT.stone;
 }
 /* his face for each line (game/talkmood.js): he is a cheerful man */
-LINE_MOOD.hodge = { '*': 'pleased', first: 'noticing', bag: 'amused', wait: 'amused', does: 'calm', go: 'noticing', still: 'amused', ahead: 'noticing', woke: 'noticing', ran: 'amused', hand: 'noticing', ride: 'amused', fireout: 'sad', chair: 'amused' };
+LINE_MOOD.hodge = { '*': 'pleased', first: 'heed', bag: 'amused', wait: 'amused', does: 'calm', go: 'heed', still: 'amused', ahead: 'noticing', woke: 'noticing', ran: 'amused', hand: 'heed', ride: 'amused', fireout: 'sad', chair: 'amused' };
 /* what is told in italics, done */
 function during(n, c, f) {
   if (n !== 'hand') c.felt = null; f.face = null;

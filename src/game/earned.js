@@ -105,7 +105,8 @@ export function tickStones(dt = 0) {
     const o = s.o, there = !o.there || o.there(), here = G.zone === o.zone && there; if (s.drawn && s.there !== there) { s.there = there; for (const q of s.drawn.solid) q.dead = !there; } if (s.drawn && !o.parent) s.drawn.g.visible = here; if (!here) { s.was = null; continue; }
     const on = s.awake(), first = s.was === null || s.who !== S.c, d = Math.hypot(p.pos.x - s.heart[0], p.pos.y + 1 - s.heart[1], p.pos.z - s.heart[2]);
     if (on !== s.was || first) { if (on && !first && !s.had() && o.reveal !== false && d < 45 && !p.dead) s.reveal(); s.was = on; s.who = S.c; if (o.lit) o.lit(on); if (first) s.k = on ? 1 : 0; }
-    if (d < 16 && !s.had()) { Moment.ready(); if (G.sound && G.sound.hold && !p.dead) G.sound.hold('stone_hum', (0.25 + 0.75 * s.k) * Math.max(0, 1 - d / 16) * (Moment.on ? 0.3 : 1), s.near * s.k); }
+    if (d < 70 && !s.had()) Moment.hear(s.magic);
+    if (d < 16 && !s.had()) { Moment.ready(s.magic); if (G.sound && G.sound.hold && !p.dead) G.sound.hold('stone_hum', (0.25 + 0.75 * s.k) * Math.max(0, 1 - d / 16) * (Moment.on ? 0.3 : 1), s.near * s.k); }
     if (s.drawn) { const w = Math.max(0, Math.min(1, (16 - d) / 12)); s.near += (w - s.near) * Math.min(1, dt * 2.2); s.k += ((on ? 1 : 0) - s.k) * Math.min(1, dt * 1.6); if (d < 420) s.drawn.tick(dt, s); }
   }
 }

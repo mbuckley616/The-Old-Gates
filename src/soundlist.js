@@ -11,6 +11,13 @@
 export const MUTE = ['stone_near'];
 export const SETS = [
 /* ---- never heard ---- */
+['Magic, by gate', 3912, 'What a gate gives you to cast', `
+air_stop The air stops
+air_go The wind comes back
+spring_rise A spring rises
+spring_sink It sinks away
+spring_douse It puts out a fire
+*air_catch@0.7 An arrow caught in still air`],
 ['The sea and the ship', 3851, 'The crews in the fog', `
 fog_deep@0.7 A great bell far below you
 fog_call@1.1 Three men call as they haul
@@ -19,6 +26,16 @@ fog_tied The rope goes tight on your ship
 fog_loosed The rope let go
 fog_sigh One of the crew hurt
 fog_gone One of the crew gone`],
+['The sea and the ship', 3904, 'The crews in the fog: their hands', `
+fog_reach One of them reaches for you
+fog_grab He has hold of you
+fog_wrench You pull at it
+fog_loose You break free
+fog_drag Your heels on the planks
+fog_heave Over the rail
+fog_rise One comes up out of the water
+fog_hand A wet hand on the ship’s side
+deep_far@1.6 Something, a long way under you`],
 ['The sea and the ship', 3862, 'Other ships', `
 seaship_hail A sailor calls to you
 seaship_hail2 Another answers
@@ -27,6 +44,14 @@ seaship_roar@0.8 The raider’s crew all shout
 *seaship_pipe@0.7 The Crown ship’s pipe
 *seaship_horn@0.9 The raider’s horn
 *seahull Water along another ship’s side`],
+['The sea and the ship', 3911, 'A raider who boards you', `
+raid_iron The harpoon thrown
+raid_bite It goes into your side
+raid_haul@0.8 The rope hauled tight
+raid_saw@0.9 A blade at the rope
+raid_cut The rope parts
+raid_grab@0.9 Hands on your rail
+raid_hulls The two ships come together`],
 ['The sea and the ship', 3854, 'The island that breathes', `
 isle_blow The island breathes out
 isle_draw Its last breath, drawn in
@@ -35,7 +60,7 @@ isle_go The island goes under
 isle_shut The sea closes over it
 *isle_pick@0.8 Hitting the shell
 *isle_breath Its breathing (goes on)
-*isle_rush Water rushing past as it sinks (goes on)`],
+*isle_rush Water rushing past as it sinks, and the sea on its rocks (goes on)`],
 ['The sea and the ship', 3838, 'The ship on the rock', `
 perch_run@0.55 Water running off the deck
 perch_wash@0.6 Water moving in the hold
@@ -54,13 +79,25 @@ ring_note4 Fifth ring lit
 *ring_out@0.7 A ring goes dark again
 *ring_all All five lit, and the wind gets up
 *rings The rings humming (goes on)`],
-['Magic, by gate', 3848, 'The old stones that give a power', `
+['Magic, by gate', 3915, 'The old stones that give a power', `
 stone_reveal_wind Wind: the stone wakes
 stone_gift_wind Wind: it gives you the power
-stone_light_wind Wind: the light goes into you, at a gate
+*stone_light_wind Wind: the light goes into you, at a gate
 stone_reveal_water Water: the stone wakes
 stone_gift_water Water: it gives you the power
-stone_light_water Water: the quicker one, used nowhere now
+*stone_light_water Water: the light goes into you, at a gate
+stone_reveal_stone Stone: the stone wakes
+stone_gift_stone Stone: it gives you the power
+*stone_light_stone Stone: the light goes into you, at a gate
+stone_reveal_fire Fire: the stone wakes
+stone_gift_fire Fire: it gives you the power
+*stone_light_fire Fire: the light goes into you, at a gate
+stone_reveal_shadow Shadow: the stone wakes
+stone_gift_shadow Shadow: it gives you the power
+*stone_light_shadow Shadow: the light goes into you, at a gate
+stone_reveal_light Light: the stone wakes
+stone_gift_light Light: it gives you the power
+*stone_light_light Light: the light goes into you, at a gate
 *stone_hum The stone humming (goes on)`],
 ['Magic, by gate', 3913, 'The great seal of the Wind gate', `
 seal_grip Both hands on the dark stone
@@ -80,7 +117,6 @@ seal_dead Taken: the wind dies
 seal_ring_out A ring goes dark and settles
 seal_yours The power in your hand, mended
 seal_yours_dark The power in your hand, taken
-seal_breath The breath of wind you send
 seal_vane0 A hung ring sings, the lowest
 seal_vane1 The second
 seal_vane2 The third

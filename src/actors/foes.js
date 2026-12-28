@@ -140,7 +140,7 @@ const BOAR_BONES = [
 export function buildBoar(o = {}) {
   /* a warm grizzled brown, the legs and the neck darker and the crest near black: the first coat (0x3e342c) was a dark
      shape on dark grass at twenty metres (the critic, 15 Dec; Session 3266) */
-  const f = o.fur || 0x5e4a39, d = o.dark || 0x3a2d23, crest = o.crest || 0x171311, snout = 0x6a4f45, hoof = 0x141010, tusk = 0xd9cdb0;
+  const f = o.fur || 0x5e4a39, d = o.dark || 0x3a2d23, crest = o.crest || 0x171311, tk = o.tusks || 1 /* how long the tusks are (Session 3917) */, snout = 0x6a4f45, hoof = 0x141010, tusk = 0xd9cdb0;
   const B = new Builder(BOAR_BONES), U = [1, 0, 0], V = [0, 1, 0], H = ['head', 1];
   B.tube([
     { p: [0, 0.7, 0.64], ru: 0.07, rv: 0.08, w: ['hips', 1], c: d },
@@ -162,7 +162,7 @@ export function buildBoar(o = {}) {
     B.box([0.085 * sx, 0.73, -0.7], [0.022, 0.06, 0.04], d, H, 0.5 * sx);
     B.box([0.075 * sx, 0.64, -0.8], [0.012, 0.01, 0.012], 0x0e0a08, H);
     /* a tusk out of the lower jaw, curling up and back past the snout */
-    B.tube([{ p: [0.05 * sx, 0.47, -0.93], ru: 0.014, rv: 0.016, w: H, c: tusk }, { p: [0.085 * sx, 0.53, -0.97], ru: 0.011, rv: 0.012, w: H, c: tusk }, { p: [0.1 * sx, 0.6, -0.93], ru: 0.007, rv: 0.007, w: H, c: tusk }, { p: [0.095 * sx, 0.64, -0.88], ru: 0.002, rv: 0.002, w: H, c: tusk }], { seg: 6 });
+    B.tube([{ p: [0.05 * sx, 0.47, -0.93], ru: 0.014, rv: 0.016, w: H, c: tusk }, { p: [0.085 * sx, 0.47 + 0.06 * tk, -0.93 - 0.04 * tk], ru: 0.011 * Math.sqrt(tk), rv: 0.012 * Math.sqrt(tk), w: H, c: tusk }, { p: [(0.05 + 0.05 * tk) * sx, 0.47 + 0.13 * tk, -0.93], ru: 0.007 * Math.sqrt(tk), rv: 0.007 * Math.sqrt(tk), w: H, c: tusk }, { p: [(0.05 + 0.045 * tk) * sx, 0.47 + 0.17 * tk, -0.93 + 0.05 * tk], ru: 0.002, rv: 0.002, w: H, c: tusk }], { seg: 6 });
     const x = 0.12 * sx, fu = sx > 0 ? 'flU' : 'frU', fl = sx > 0 ? 'flL' : 'frL', hu = sx > 0 ? 'hlU' : 'hrU', hl = sx > 0 ? 'hlL' : 'hrL';
     B.tube([{ p: [x, 0.74, -0.3], ru: 0.08, rv: 0.13, w: ['chest', 0.5, fu, 0.5], c: f }, { p: [x, 0.5, -0.3], ru: 0.07, rv: 0.095, w: [fu, 1], c: d }, { p: [x, 0.3, -0.29], ru: 0.038, rv: 0.042, w: [fu, 0.5, fl, 0.5], c: d }, { p: [x, 0.1, -0.3], ru: 0.03, rv: 0.032, w: [fl, 1], c: d }, { p: [x, 0.035, -0.32], ru: 0.034, rv: 0.04, w: [fl, 1], c: hoof }, { p: [x, 0, -0.32], ru: 0.026, rv: 0.032, w: [fl, 1], c: hoof }], { seg: 7 });
     B.tube([{ p: [x, 0.72, 0.42], ru: 0.09, rv: 0.15, w: ['hips', 0.5, hu, 0.5], c: f }, { p: [x, 0.48, 0.43], ru: 0.08, rv: 0.11, w: [hu, 1], c: d }, { p: [x, 0.3, 0.48], ru: 0.036, rv: 0.042, w: [hu, 0.5, hl, 0.5], c: d }, { p: [x, 0.1, 0.45], ru: 0.03, rv: 0.032, w: [hl, 1], c: d }, { p: [x, 0.035, 0.43], ru: 0.034, rv: 0.04, w: [hl, 1], c: hoof }, { p: [x, 0, 0.43], ru: 0.026, rv: 0.032, w: [hl, 1], c: hoof }], { seg: 7 });
@@ -211,6 +211,9 @@ class WolfAnim {
       /* the tusks' hook: the head drops and cocks to one side, then is thrown up and across */
       const d = A.def, t = A.t, wind = smooth(0, d.hit[0] * 0.7, t) * (1 - smooth(d.hit[0] - 0.1, d.hit[0], t)), rip = smooth(d.hit[0] - 0.1, d.hit[0] + 0.03, t) * (1 - smooth(d.hit[1], d.hit[1] + 0.32, t));
       crouch = 0.12 * wind - 0.04 * rip; neckP = -0.7 * wind + 0.3 * rip; headP = -0.2 * wind + 0.75 * rip; swing = -0.55 * wind + 0.6 * rip; tail = 0.4; snapK = 30;
+    } else if (A && A.def.aside) {
+      /* a leap out of reach (actors/answers.js; Session 3917): gathered low, leaning the way it goes, the head kept on its mark */
+      const u = A.t / A.def.dur; crouch = 0.14 * Math.sin(u * Math.PI); roll = -0.35 * (A.way ? Math.sign(A.way[0] * fz - A.way[1] * fx) || 1 : 1) * Math.sin(u * Math.PI); headP = 0.25; neckP = -0.2; tail = 0.4; snapK = 30;
     } else if (A) {
       const d = A.def, t = A.t, wind = smooth(0, d.hit[0] * 0.6, t) * (1 - smooth(d.hit[0] - 0.1, d.hit[0], t)), snap = smooth(d.hit[0] - 0.1, d.hit[0] + 0.02, t) * (1 - smooth(d.hit[1], d.hit[1] + 0.3, t));
       crouch = 0.17 * wind - 0.05 * snap; headP = -0.4 * wind + 0.55 * snap; neckP = -0.35 * wind + 0.4 * snap; tail = 0.25; snapK = 30;
@@ -460,6 +463,7 @@ function spoils(f, R, loot) {
 const fromEye = (p) => { const c = G.camera; if (!c) return 0; const e = c.matrixWorld.elements, dx = p.x - e[12], dy = p.y + 1 - e[13], dz = p.z - e[14]; return dx * e[8] + dy * e[9] + dz * e[10] > 4 ? 1e9 : Math.hypot(dx, dy, dz); };
 export class Foe extends Actor {
   constructor(o) {
+    if (G.grading) o = G.grading.row(o);   /* its grade, and what it wears for it (game/grades.js; Session 3917) */
     const k = o.own || KINDS[o.kind];   /* `own`: a kind that is in no table here and brings its row with it (actors/gate-wisps.js; Session 3680) */
     super({ ...k, ...o, team: o.team || 'foe', kind: o.kind === 'alpha' ? 'wolf' : o.kind === 'chief' || o.kind === 'archer' ? 'bandit' : o.kind });
     /* how far its head stands out before its middle, in metres at its own scale: a blow through the head counts (combat.js, `sweep`) */
@@ -483,13 +487,13 @@ export class Foe extends Actor {
     if (o.own) o.own.attach(this, T);
     else if (GUESTS[o.kind]) GUESTS[o.kind].attach(this, T, o);
     else if (this.kind === 'wolf') {
-      this.rig = buildWolf(o.kind === 'alpha' ? { fur: 0x4c4a48, dark: 0x2a2928, eye: 0xe8c040 } : R.pick([{ fur: 0x77746e, dark: 0x4a4844 }, { fur: 0x6a665e, dark: 0x3e3c38 }, { fur: 0x8a857a, dark: 0x55524c }]));
+      this.rig = buildWolf(o.fur ? o.fur : o.kind === 'alpha' ? { fur: 0x4c4a48, dark: 0x2a2928, eye: 0xe8c040 } : R.pick([{ fur: 0x77746e, dark: 0x4a4844 }, { fur: 0x6a665e, dark: 0x3e3c38 }, { fur: 0x8a857a, dark: 0x55524c }]));
       this.anim = new WolfAnim(this.rig, this.scale * R.range(0.95, 1.06), T);
     } else if (o.kind === 'boar') {
-      this.rig = buildBoar(R.pick([{}, { fur: 0x4a3a2c, dark: 0x2a2018 }, { fur: 0x463e36, dark: 0x27211c, crest: 0x1c1612 }]));
+      this.rig = buildBoar(o.fur || R.pick([{}, { fur: 0x4a3a2c, dark: 0x2a2018 }, { fur: 0x463e36, dark: 0x27211c, crest: 0x1c1612 }]));
       this.anim = new WolfAnim(this.rig, this.scale * R.range(0.92, 1.04), T);
     } else if (o.kind === 'bear') {
-      this.rig = buildBear(R.pick(BEAR_LOOKS));
+      this.rig = buildBear(o.fur || R.pick(BEAR_LOOKS));
       this.anim = new BearAnim(this.rig, this.scale * R.range(0.97, 1.04), T);
     } else if (o.kind === 'stalker') {
       this.rig = buildStalker(); this.anim = new StalkerAnim(this.rig, this.scale, T, this);
@@ -528,6 +532,7 @@ export class Foe extends Actor {
     if (k.mind) k.mind(this, targetOf, o);
     this.rig.root.visible = false; G.scene.add(this.rig.root); if (this.shroud) { this.shroud.mesh.visible = false; G.scene.add(this.shroud.mesh); }
     this.at = typeof o.at === 'function' ? o.at : null;
+    if (G.grading) G.grading.put(this);
     if (this.route) { this.roam(); this.pos.set(this.home.x, Zones[this.zone].groundAt(this.home.x, this.home.z, this.homeY === undefined ? 1e9 : this.homeY + 1), this.home.z); this.yaw = this.home.yaw; }
   }
   /* a roaming pack's home moves with the hour, the same for everyone who asks and with nothing saved */
@@ -548,7 +553,7 @@ export class Foe extends Actor {
   release() { tokens.delete(this); }
   aggro(quiet, hand) {
     if (G.schools && G.schools.unseen(this)) return;   /* nothing rouses one that has lost you in shadow's dark (game/schools.js; its test links alone) */
-    this.notice = 0; this.heardAt = null;
+    this.notice = 0; this.heardAt = null; if (G.gatecast && G.gatecast.hushed(this)) quiet = true;   /* its shout is not heard out of still air (game/gatecast.js; Session 3912) */
     /* game does not turn on you: it bolts, and the rest of the herd with it */
     if (this.k.prey) { if (this.dead || this.ai === 'flee') return; this.ai = 'flee'; this.aiT = 0; this.goal = null; if (!quiet) for (const o of G.foes) if (o !== this && o.type === this.type && o.zone === this.zone && this.dist(o) < 20) o.aggro(true); return; }
     if (this.ai === 'fight' || this.dead) return;
@@ -574,7 +579,7 @@ export class Foe extends Actor {
        the same stream, but nothing goes to your pack until you walk to it */
     const gold = k.gold && k.gold[1] ? R.int(k.gold[0], k.gold[1]) : 0, loot = [];
     for (const [id, p, n] of k.loot || []) if (R.chance(id === 'draught' ? draughtChance(this, p) : p)) loot.push([id, n || 1]);
-    const more = this.lead ? spoils(this, R, loot) : 0;
+    const more = (this.lead ? spoils(this, R, loot) : 0) + (G.grading && this.team === 'foe' ? G.grading.pay(this, loot) : 0);
     this.fellT = G.t; this.gave = loot.some((q) => q[0] === 'draught');
     if (TROPHY[this.type]) loot.push([TROPHY[this.type], 1]);   /* a unique creature's one thing of its own, every time (game/loot.js; Session 3433): after every roll, so no roll moves */
     if (gold + more || loot.length) G.emit('spill', 'foe:' + this.id + ':' + S.w.day, { x: this.pos.x, y: this.pos.y, z: this.pos.z, zone: this.zone, gold: gold + more, loot, wait: 0.25 + (this.holds || 0) /* seconds it is kept back, for one who is not down at once: it lies in the world's rows already (Session 3832) */ });
@@ -736,7 +741,7 @@ export class Foe extends Actor {
       } else if (tg && d < this.sight) {
         /* one who is crouched: a glimpse of its own, and a standing body's old glimpse is let go */
         this.sees = false; this.spyT -= dt;
-        if (this.spyT <= 0) { this.spyT = 0.25; this.spied = this.spots(tg, d); this.hears = d < (tg.mode === 'roll' ? SNEAK.roll : Math.hypot(tg.vel.x, tg.vel.z) > 0.5 ? SNEAK.hear : SNEAK.still) * (this.ear || 1) * (tg.quiet || 1) /* (a warm cloak of hush: game/state.js, `wardOn`; Session 3640) */ /* one asleep has only its ears, and they are sharper (world/woodden.js; Session 3522) */; this.creep(tg, d); }
+        if (this.spyT <= 0) { this.spyT = 0.25; this.spied = this.spots(tg, d); this.hears = !(G.gatecast && G.gatecast.hushed(tg)) && d < (tg.mode === 'roll' ? SNEAK.roll : Math.hypot(tg.vel.x, tg.vel.z) > 0.5 ? SNEAK.hear : SNEAK.still) * (this.ear || 1) * (tg.quiet || 1) /* (a warm cloak of hush: game/state.js, `wardOn`; Session 3640) */ /* one asleep has only its ears, and they are sharper (world/woodden.js; Session 3522) */; this.creep(tg, d); }
         if (this.spied || this.hears) {
           const byEye = this.spied ? 1 / (SNEAK.quick + (SNEAK.slow - SNEAK.quick) * sat(d / (this.sight * SNEAK.sight * hides(tg)))) : 0;
           this.notice += dt * Math.max(byEye, this.hears ? 1 / SNEAK.heard : 0);
@@ -1075,7 +1080,8 @@ export function spawnFoes(add) {
     for (const f of G.foes) { f.release(); f.dispose(); const i = G.actors.indexOf(f); if (i >= 0) G.actors.splice(i, 1); }
     G.foes.length = 0; tokens.clear(); G.boss = null;
   }
-  for (const o of gangs(keep(table()), G.region, (o) => !!KINDS[o.kind].prey) /* those who stand together answer for each other (actors/band.js; Session 3529) */) {
+  const rows = gangs(keep(table()), G.region, (o) => !!KINDS[o.kind].prey);
+  for (const o of G.grading ? G.grading.thin(rows) : rows /* those who stand together answer for each other (actors/band.js; Session 3529) */) {
     if (S.w.dead[o.id] || (add && G.foes.some((f) => f.id === o.id))) continue;
     const f = new Foe(o); G.foes.push(f); G.actors.push(f);
   }

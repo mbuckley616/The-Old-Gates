@@ -1,5 +1,5 @@
 // index.html?music (Session 3450): every piece of music in the game on one plain page, to listen to without playing.
-// Michael judges sound by ear and from options (the glass's piano, 17 Dec 2026), so the five battle pieces come first,
+// Michael judges sound by ear and from options (the glass's piano, 17 Dec 2026), so the six battle pieces come first,
 // each with its lift and its ending on a button. It is laid over the title; the world under it is not drawn while it
 // is open, which spares a phone. Nothing here is saved, and no save is touched.
 
@@ -52,7 +52,7 @@ export function open() {
   const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
   const style = h('style'); style.textContent = CSS; document.head.appendChild(style);
   const root = h('div'), box = h('div', 'mp-in'), now = h('div', 'mp-now', 'Nothing is playing.'); root.id = 'music-page';
-  box.append(h('h1', null, 'The music'), h('p', 'mp-what', 'Every piece in the game. The five battle pieces are new: play one, try its lift (the fight nearly won or nearly lost), then its ending (the fight is over).'), now);
+  box.append(h('h1', null, 'The music'), h('p', 'mp-what', 'Every piece in the game. The six battle pieces are new: play one, try its lift (the fight nearly won or nearly lost), then its ending (the fight is over).'), now);
   const rows = new Map(); let playing = null, lifted = false;
   const snd = () => { const s = G.sound; if (s) { s.init(); if (G.settings) s.setVolume({ master: G.settings.master, music: Math.max(0.6, G.settings.music), sfx: G.settings.sfx, ambience: 0 }); } return s; };
   const mark = () => { for (const [id, r] of rows) { r.el.classList.toggle('is-on', id === playing); r.play.classList.toggle('is-on', id === playing); if (r.lift) { r.lift.disabled = r.end.disabled = id !== playing; r.lift.classList.toggle('is-on', id === playing && lifted); r.lift.textContent = id === playing && lifted ? 'Lift: on' : 'Lift'; } if (r.night) { r.night.classList.toggle('is-on', dark); r.night.textContent = dark ? 'By night: on' : 'By night'; } } };

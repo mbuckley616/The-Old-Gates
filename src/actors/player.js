@@ -15,7 +15,7 @@ import { MOVES, HANDS, BREATH, HELD, AIR } from '../game/moves.js';
 import { seen, Hold, Aim, aimPoint } from './sightline.js';   /* what can be seen, and what the view is on (Session 3896) */
 import { Zones } from '../world/collide.js';
 import { waterAt } from '../world/land.js';
-import { U } from '../render/shared.js';   /* `uNear`, a body close against the lens (Session 3665) */
+import { U, yours } from '../render/shared.js';   /* `uNear` and `uYou`, a body close against the lens (Sessions 3665, 3923) */
 import { liftAt, liftHold } from '../game/lifts.js';
 import { TALL } from '../world/layout.js';
 import { clamp, damp, dampAngle, angDelta, lerp, smooth, TAU, rng } from '../core/util.js';
@@ -30,8 +30,16 @@ const LOW = 1.4;
    of your own head was the whole picture (the critic, 14 Dec 2026); from Session 3235 until this one the body was then not
    drawn at all, and one hopped up the round tower's stair without seeing oneself (his note, 26 Dec). Aiming it is `aim`
    less: the body stands to one side then, and that view at its nearest has an arm of 1.21 m, so no view that is chosen
-   changes the body. Its shadow falls as ever. First guesses, all */
+   changes the body. Its shadow falls as ever. First guesses, all.
+   That is still the rule for anybody else who is near the lens. For you it was not enough (Session 3923; the critic, 28 Dec 2026): the reach shrank with the
+   arm, and at a metre of arm stopped short of your own back, which was then drawn whole across the picture; and the arm is not where the eye is once a wall
+   at its side, a floor or water has moved it. So yours goes by how far the eye really is from the line from your feet to your head */
 const CLOSE = { arm: [1.6, 1.0], far: 1.3, aim: 0.4 };
+/* of you: whole from `off[0]` metres and let through in full at `off[1]` (seven dots in ten), and by `more` again from `near[0]` to `near[1]`, where you are most of the picture (eight in ten);
+   aimed, you stand aside and it is `aim` less; as far from the lens as you are and `past` more (the last fifth of it is the edge, which is to lie beyond your hands, or they are
+   drawn plainly through your back), never less than `least`. It opens
+   at the rate `rate[0]` and closes at `rate[1]`, so an eye that comes and goes by a post does not make you blink. First guesses */
+const YOU = { off: [1.9, 1.4], aim: 0.55, near: [1.0, 0.5], more: 0.14, past: 0.8, least: 1.6, rate: [16, 5] };
 /* the camera keeps `gap` metres clear to each side of itself (the near plane's corner is 0.35 m from the lens), and comes
    to its place aside at `rate` (Session 3408) */
 const SHY = { gap: 0.4, rate: 14 };
@@ -169,6 +177,12 @@ export class Player extends Actor {
     for (const h of [0.4, 1.0, 1.6]) for (const d of [0, 0.5, 1]) if (z.blocked(p.x + dx * M.probe * d, top + h, p.z + dz * M.probe * d)) return null;
     return { x: p.x + dx * M.probe, y: top, z: p.z + dz * M.probe };
   }
+  /* in a fast fall, a ledge that this frame's drop would carry the hands past: asked every third of a metre of it, so a slow frame misses none (Session 3909) */
+  caught(yaw, dt) {
+    const y = this.pos.y, far = -this.vel.y * dt; let L = null; if (far < 0.3) return null;
+    for (let d = 0.3; d <= far && !L; d += 0.3) { this.pos.y = y - d; if (Zones[this.zone].groundAt(this.pos.x, this.pos.z, y) > this.pos.y) break; L = this.ledge(yaw); }
+    this.pos.y = y; return L;
+  }
   mantle(L, yaw) {
     if (!this.grip) this.spend(MANTLE.stam); /* (the Cragsman’s Gloves: game/treasures.js) */ this.mode = 'mantle'; this.u = 0; this.act = null; this.block = false; this.gliding = false; this.leaping = false; this.yaw = yaw; this.vel.set(0, 0, 0);
     this.man = { x0: this.pos.x, y0: this.pos.y, z0: this.pos.z, x: L.x, y: L.y, z: L.z, secs: this.grip || 0 };
@@ -258,11 +272,11 @@ export class Player extends Actor {
   /* the body the middle of the screen is on, or the one that is locked, if it is as near as that */
   pointed(reach) { if (!this.target) aimPoint(_a); const o = this.target || Aim.on; return o && !o.dead && this.dist(o) <= reach + o.radius ? o : null; }
   attack(name, wantYaw, has) {
-    const def = MOVES[name]; if (this.stam < 4 && (def.stam || (this.basics && def.word && !def.drawn && !def.crit))) { G.emit('nostam'); return false; }
+    const def = MOVES[name], tires = this.tires(def); if (this.stam < 4 && (tires || (this.basics && def.word && !def.drawn && !def.crit))) { G.emit('nostam'); return false; }
     /* a cast is paid for as it leaves the staff (game/play.js): with too little in the pool the word does not answer */
     if (def.word) { if (this.mp < this.castCost(def)) { G.emit('nomp'); return false; } }
     else if (def.shot && this.ammo && this.ammo() < 1) { G.emit('noammo'); return false; }
-    if (def.stam) this.spend(def.stam * (this.stamMod ? this.stamMod(def) : 1)); else if (this.basics && def.word && !def.drawn && !def.crit) this.spend(this.basics.stam); this.armed = true; this.combatT = G.t; this.block = false;
+    if (tires) this.spend(tires * (this.stamMod ? this.stamMod(def) : 1)); else if (this.basics && def.word && !def.drawn && !def.crit) this.spend(this.basics.stam); this.armed = true; this.combatT = G.t; this.block = false;
     const a = this.startMove(def); this.mode = 'attack'; a.kept = this.atkHeld > 0;
     const t = this.target || (def.word ? null : this.assist(has ? wantYaw : this.yaw));
     a.aim = t; a.aimYaw = has ? wantYaw : this.yaw;
@@ -276,9 +290,11 @@ export class Player extends Actor {
   stepK(t, def) { return clamp((this.dist(t) - t.radius - (this.hand.near || 1.05)) / def.lunge[2], 0.08, 1); }
   // draw the weapon and keep it out, or put it away. A named act: it is the hand's, and a host could send it on
   sheath(out) { this.armed = out; this.keepOut = out; if (!out) this.block = false; say('equip', this.pos, 0.6); G.emit('sheath', this, out); }
+  /* what a move costs in breath: a shot from the Swallowtail Bow, nothing (`easy`: game/treasures.js; Session 3909) */
+  tires(def) { return this.easy && def.shot && !def.word ? 0 : def.stam || 0; }
   castCost(def) { if (this.basics && !def.drawn) return 0; /* stamina for a staff's quick blows, magicka for its held ones (game/schools.js; its test links alone) */ return (def.mp || 0) * (this.mpMod || 1) * (this.casts && this.casts.cost || 1); }
   // whether a move could begin now: what attack() refuses, asked without the refusal's cue
-  canBegin(def) { return !(this.stam < 4 && def.stam) && !(def.word ? this.mp < this.castCost(def) : def.shot && this.ammo && this.ammo() < 1); }
+  canBegin(def) { return !(this.stam < 4 && this.tires(def)) && !(def.word ? this.mp < this.castCost(def) : def.shot && this.ammo && this.ammo() < 1); }
   /* whether the pace the body has would take it, this step, to where the ground lies more than BRINK.drop under the
      feet: the body's middle is what stands on a floor, so that is what is asked, BRINK.ahead in front of where it
      would be. Water bears a body up 1.25 m under its top, as in `physics` */
@@ -381,7 +397,7 @@ export class Player extends Actor {
     /* a charge is lost with the footing, to a blow, or to another move begun (LEAP) */
     if (this.charge >= 0 && (this.mode !== 'move' || !ctl || this.coyote <= 0 || this.wet > SWIM.deep /* (begun in the shallows and gathered through a wave that washes over the rock: it was dropped at 0.6, its magicka gone; Session 3860) */)) this.charge = -1;
     /* in the air and pressed toward a ledge within reach: its edge is taken (MANTLE) */
-    if (this.mode === 'move' && ctl && has && !this.grounded && !this.gliding && this.vel.y > -MANTLE.fast && (this.grip || this.stam >= MANTLE.stam) && this.wet < 0.1) { const L = this.ledge(wantYaw); if (L) this.mantle(L, wantYaw); }
+    if (this.mode === 'move' && ctl && has && !this.grounded && !this.gliding && (this.grip || this.vel.y > -MANTLE.fast) && (this.grip || this.stam >= MANTLE.stam) && this.wet < 0.1) { const L = this.ledge(wantYaw) || (this.grip ? this.caught(wantYaw, dt) : null); if (L) this.mantle(L, wantYaw); }
     /* and out of the water, where a place says so and nowhere else (`landings` of its zone, circles; Session 3761): what lies level with the water is a step of a
        metre and a quarter to one who swims, so the Vault's landing, just awash, was a wall. Swum at, it is climbed out on to */
     if (this.wet > SWIM.deep && this.mode === 'move' && ctl && has && !this.act && !this.block && (Zones[this.zone].landings || []).some((q) => Math.hypot(q.x - this.pos.x, q.z - this.pos.z) < q.r)) { const L = this.ledge(wantYaw, SWIM.out); if (L) this.mantle(L, wantYaw); }
@@ -432,7 +448,7 @@ export class Player extends Actor {
         const onward = this.onward = has && mv[1] > (this.onward ? 0.25 : 0.4) * Math.hypot(mv[0], mv[1]), adrift = has && !onward;
         /* the sprint in any direction (his note of 27 Dec 2026: "I'd like to still be able to 'sprint' in each direction") */
         const quick = I.down('sprint') && has, aftK = Math.max(0, -mv[1] / (Math.hypot(mv[0], mv[1]) || 1)), dsp = GLIDE.drift * (quick ? lerp(GLIDE.fast, GLIDE.aft, aftK * aftK) : 1), gsp = onward ? GLIDE.speed * (quick ? GLIDE.fast : 1) : 0;
-        this.mp = Math.max(0, this.mp - GLIDE.cost * (quick ? GLIDE.burn : 1) * dt); if (this.mp <= 0) this.glideOut = true;
+        this.mp = Math.max(0, this.mp - GLIDE.cost * (this.buoy || 1) * (quick ? GLIDE.burn : 1) * dt); if (this.mp <= 0) this.glideOut = true;
         const way = smooth(6, 10, this.vel.x * this.fx + this.vel.z * this.fz), side = has && Math.abs(mv[0]) > 0.2 ? clamp(mv[0] * 1.42, -1, 1) * (onward ? 1 : way) : 0;
         this.hover = damp(this.hover || 0, onward ? 0 : 1, onward ? 5 : 2.6, dt); if (!onward) this.glideAim = 0;
         const off = Math.abs(this.glideAim) - GLIDE.dead, aim = off > 0 ? Math.sign(this.glideAim) * off / (1 - GLIDE.dead) : 0;
@@ -477,10 +493,10 @@ export class Player extends Actor {
       if (d.hold && !a.released) {
         /* a heavy blow is gathered for most of a second and then goes of itself; a drawn bow is held for as long as the
            breath lasts, full after half a second */
-        if (this.atkHeld > 0 && (d.drawn ? !d.breath || this.stam > 0 : a.held < 0.85)) {
+        if (this.atkHeld > 0 && (d.drawn ? !d.breath || this.easy || this.stam > 0 : a.held < 0.85)) {
           if (a.t >= d.hold) {
             a.t = d.hold; a.held += dt;
-            if (d.drawn) { const fill = 0.5 * (d.word && this.casts && this.casts.gather || 1); a.charge = 1 + Math.min(a.held / fill, 1) * (HELD - 1); if (d.breath) this.spend(d.breath * dt); if (a.held >= fill && !a.glow) { a.glow = true; say('ui_tick'); } }
+            if (d.drawn) { const fill = 0.5 * (d.word && this.casts && this.casts.gather || 1); a.charge = 1 + Math.min(a.held / fill, 1) * (HELD - 1); if (d.breath && !this.easy) this.spend(d.breath * dt); if (a.held >= fill && !a.glow) { a.glow = true; say('ui_tick'); } }
             else { a.charge = 1 + a.held * 0.55; if (a.held > 0.3 && !a.glow) { a.glow = true; G.fx?.charge(this); } }
           }
         }
@@ -662,9 +678,9 @@ export class Player extends Actor {
     this.flasks--; this.flaskHeal = (this.drinkBase || this.hpMax) * 0.5; this.startMove(MOVES.drink); this.mode = 'attack'; say('potion', this.pos); G.fx?.heal(this); G.emit('drank', this);
   }
   cast() {
-    const sp = this.spell; if (!sp) return;
+    const sp = this.spell; if (!sp || (sp.ready && !sp.ready())) return;   /* (a gate's cast has a wait of its own: game/gatecast.js; Session 3912) */
     if (this.mp < sp.cost) { say('deny'); G.emit('note', 'Not enough magicka.'); return; }
-    this.mp -= sp.cost; this.mpT = G.t; this.armed = true; this.combatT = G.t; const a = this.startMove(MOVES.cast); this.mode = 'attack'; a.aim = this.target || this.assist(G.cam.yaw, 24); a.aimYaw = G.cam.yaw; say('spell_cast', this.pos);
+    this.mp -= sp.cost; this.mpT = G.t; this.armed = true; this.combatT = G.t; const a = this.startMove(sp.move || MOVES.cast); this.mode = 'attack'; a.aim = this.target || this.assist(G.cam.yaw, 24); a.aimYaw = G.cam.yaw; if (!sp.move) say('spell_cast', this.pos);
   }
 }
 
@@ -719,7 +735,7 @@ export class Cam {
     if (bv && bv.pos) { const far = Math.hypot(bv.pos.x - p.pos.x, bv.pos.z - p.pos.z); if (far > 0.5) this.yaw = dampAngle(this.yaw, yawTo(p.pos.x, p.pos.z, bv.pos.x, bv.pos.z), 2.2, dt); this.pitch = damp(this.pitch, clamp(0.34 - (p.down.by.pos.y - p.pos.y) * 0.1, -0.2, 0.36), 2.2, dt); }
     this.pitch = clamp(this.pitch, Zones[G.zone]?.lookUp ? Zones[G.zone].lookUp(G.player.pos) : -1.0, 1.3);   /* (`lookUp`: a place whose light is straight overhead; Session 3619) */
     const hy = 1.5 * p.scale + (t ? 0.12 : 0) - (p.sneak ? CROUCH.cam : 0) + (rd ? rd.lift : 0) - (p.mode === 'dive' ? 0.3 : 0);
-    if (!this.init) { this.piv.set(p.pos.x, p.pos.y + hy, p.pos.z); this.init = true; this.arm = this.want; this.out = null; this.shy = 0; }
+    if (!this.init) { this.piv.set(p.pos.x, p.pos.y + hy, p.pos.z); this.init = true; this.arm = this.want; this.out = null; this.shy = 0; this.jumped = true; }
     this.piv.x = damp(this.piv.x, p.pos.x, 22, dt); this.piv.z = damp(this.piv.z, p.pos.z, 22, dt); this.piv.y = damp(this.piv.y, p.pos.y + hy, p.grounded ? 10 : 16, dt);
     const cp = Math.cos(this.pitch), dx = Math.sin(this.yaw) * cp, dy = Math.sin(this.pitch), dz = Math.cos(this.yaw) * cp;
     this.aimK = damp(this.aimK || 0, p.aiming ? 1 : 0, 7, dt);
@@ -774,6 +790,7 @@ export class Cam {
       /* a view let go over some seconds (`release(secs)`) comes back to its place behind you, and is not cut to it */
       if (this.out) { const o = this.out; o.k = Math.min(1, o.k + dt / o.secs); const e = o.k * o.k * (3 - 2 * o.k); this.pos.lerpVectors(o.pos, this.pos, e); this.at.lerpVectors(o.at, this.at, e); fov = lerp(o.fov, fov, e); this.fov = fov; if (o.k >= 1) this.out = null; }
     }
+    this.through(dt, p, rd);
     const c = this.c; c.position.copy(this.pos); c.lookAt(this.at);
     if (this.trauma > 0) {
       const k = this.trauma * this.trauma, n = (s) => Math.sin(this.t * s * 31.7 + s * 5.1) * Math.sin(this.t * s * 17.3 + s);
@@ -783,6 +800,14 @@ export class Cam {
     this.fov = damp(this.fov, fov, 5, dt);
     if (Math.abs(c.fov - this.fov) > 0.01) { c.fov = this.fov; c.updateProjectionMatrix(); }
     c.updateMatrixWorld();
+  }
+  /* how far you are let through (YOU): `off` is the eye's distance from you, `veil` how openly, 0 to 1. In the open it is one distance, and nothing else is asked */
+  through(dt, p, rd) {
+    const q = this.pos, y = clamp(q.y, p.pos.y + 0.3, p.pos.y + 1.65 * p.scale), d = this.off = Math.hypot(q.x - p.pos.x, q.y - y, q.z - p.pos.z);
+    const want = this.cut ? 0 : 1 - smooth(YOU.off[1], YOU.off[0], d + YOU.aim * this.aimK) + YOU.more * (1 - smooth(YOU.near[1], YOU.near[0], d)), fresh = this.cut || this.veil === undefined || this.jumped; this.jumped = false;
+    let k = fresh ? want : damp(this.veil, want, YOU.rate[want > this.veil ? 0 : 1], dt); if (k < 0.004 && !want) k = 0; this.veil = k;
+    U.uYou.value.set(k ? Math.max(YOU.least, d + YOU.past) : 0, k); if (this.steed && !(rd && rd.root === this.steed)) { yours(this.steed, false); this.steed = null; } if (!k) return;
+    yours(p.rig.root); if (p.cape) yours(p.cape.mesh); if (rd && rd.root) yours(this.steed = rd.root);   /* asked again each frame of it: a hand takes a thing up, and a body is made anew with what it wears */
   }
   frame(pos, at, fov, ease) { this.cut = { pos: pos.clone(), at: at.clone(), fov, ease }; this.cutK = 0; }
   /* the view given back: at once, or over `secs` from where it was being shown from (Session 3292) */

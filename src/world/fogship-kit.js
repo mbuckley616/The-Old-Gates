@@ -52,6 +52,8 @@ export function hulk(M, D, s) {
       if (!open(m, e)) { const p = P(a, topA, e, 0.06), q = P(c, topB, e, 0.06); M.ink(C.cap, SURF.wood, 0.08); beam(M, p, q, 0.13, 0.05); }
       if (R() < (s.weed ?? 0.6)) for (let k = 0; k < 3; k++) { const t = lerp(a, c, R()), y = 0.28 + R() * 0.2, w = 0.05 + R() * 0.08, d = 0.3 + R() * 0.7, u = P(t, y, e), v = P(t, y - d, e); M.ink(WEED, SURF.cloth, 0.3); const z = w; M.quad([u[0] + e * 0.05, u[1], u[2] - z], [u[0] + e * 0.05, u[1], u[2] + z], [v[0] + e * 0.09, v[1], v[2] + z * 0.4], [v[0] + e * 0.09, v[1], v[2] - z * 0.4]); }
     }
+    /* and her keel, which is seen from under her (Session 3904) */
+    { const k = (t, e) => P(t, keel(t), e); M.ink(C.wet, SURF.wood, 0.1); M.quad(k(a, 1), k(c, 1), k(c, -1), k(a, -1), 0.7, 0.7, 0.7, 0.7); }
     /* the deck, plank by plank, or the hold's boards */
     if (step) { const y0 = inHold(a) ? hol[2] : deckY(a), y1 = inHold(c) ? hol[2] : deckY(c); if (Math.abs(y1 - y0) > 0.05) { const w = Math.min(X(m, Math.min(y0, y1)), X(m, Math.max(y0, y1))) - 0.05, h = Math.max(y0, y1), g = Math.min(y0, y1), z = m * L; M.ink(C.castle || C.hull, SURF.wood, 0.08); M.quad([ox - w, g, z], [ox + w, g, z], [ox + w, h, z], [ox - w, h, z], 0.6, 0.6, 0.95, 0.95); } continue; }
     const y = inHold(m) ? hol[2] : deckY(m), wa = Math.max(0, X(a, y) - 0.1), wc = Math.max(0, X(c, y) - 0.1), pw = s.plank || 0.42, K = Math.ceil(Math.max(wa, wc) / pw);
@@ -83,6 +85,8 @@ export function hulk(M, D, s) {
   const h = {
     s, half, deckY, railY, L, R, P, ox, C,
     out: (x, z) => { const t = clamp(z / L, -1, 1), a = Math.abs(x - ox) - half(t), c = Math.abs(z) - L; return a > 0 && c > 0 ? Math.hypot(a, c) : Math.max(a, c); },
+    /* how far in from that outline her side is, at a height (one climbing it keeps to it: world/fogclimb.js; Session 3904) */
+    inset: (z, y) => { const t = clamp(z / L, -0.98, 0.98); return Math.max(0, half(t) - X(t, Math.max(y, keel(t)))); },
     block(x, z, hx, hz, y, up, ink = C.dark, yaw = 0) { M.ink(ink, SURF.wood, 0.1).box(x, y + up / 2, z, hx, up / 2, hz, yaw); b.box(x, z, hx, hz, yaw, y, y + up); b.floor(x, z, hx, hz, yaw, y + up); return h; },
     cask(x, z, y, k = 1, ink = C.hull) { M.ink(ink, SURF.wood).drum(x, y, z, 0.3 * k, 0.37 * k, 0.48 * k, 10, false).drum(x, y + 0.48 * k, z, 0.37 * k, 0.3 * k, 0.47 * k, 10); M.ink(0x2a2724).drum(x, y + 0.2 * k, z, 0.355 * k, 0.365 * k, 0.05, 10, false).drum(x, y + 0.72 * k, z, 0.36 * k, 0.35 * k, 0.05, 10, false); b.circle(x, z, 0.36 * k, y, y + 0.95 * k); b.floor(x, z, 0.24 * k, 0.24 * k, 0, y + 0.95 * k); return h; },
     coil(x, z, y, r = 0.34, n_ = 4, ink = OLD) { M.ink(ink, SURF.cloth, 0.14); for (let i = 0; i < n_; i++) for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283, c = (k + 1) / 10 * 6.283, q = r - (i % 2) * 0.05; spar(M, [x + Math.cos(a) * q, y + 0.05 + i * 0.075, z + Math.sin(a) * q], [x + Math.cos(c) * q, y + 0.05 + i * 0.075, z + Math.sin(c) * q], 0.042, 0.042, 4, false); } return h; },

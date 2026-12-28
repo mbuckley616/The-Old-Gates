@@ -199,7 +199,41 @@ const dread = {
   ] },
 };
 
-export const PIECES = { skirmish, beast, duel, battle, dread };
+// ───────────── 6. the chase: a raider on the sea who has turned toward you (Session 3911) ─────────────
+// D minor, six to the bar and leaning on the first and the fourth, which is the stroke of her oars. While she is far off
+// there is the stroke, a long low string and her horn: two notes, a sixth apart, that sag (`held`). When she closes the
+// cellos run under it and the horns have the vale's climb again, D A D, but pulled down to an F before it gets home; the
+// violins take it up over B flat and F, which is as near as it comes to open water. The harpoon in, and until it is
+// settled, the voices and the trombones are laid over it (`lift`).
+const CH = 'd2!:.5 d2 a2 d3 a2 d2', CHT = "d3!:1.5 a2:.5 d3:1 d3':1.5 a2:.5 d3:1", CHV = '-:1 d4+a4:.5 d4+a4 -:1', CHR = [0, 0, -2, 0, 0, 3, -2, -5, -4, 3, -2, 0, -4, -2, -5, -5];
+const chase = {
+  name: 'The Chase', where: 'A raider at sea who has turned toward you. Its slow opening goes on while she is far off; its lift is her harpoon in your side.', key: 'D minor', bpm: 176, bar: 6, cut: 3, gain: 1.05,
+  intro: { beats: 12, staves: [['bd', 0.75, "d1!:3 d1':3 d1!:3 d1':3"], ['hn', 0.75, 'd3:4.5 bb3:4.5 a3:3'], ['vc', 0.6, 'd2:12'], ['vcs', 0.6, '-:6 ' + rep(CH, 2)]] },
+  held: { beats: 48, staves: [
+    ['bd', 0.55, rep("d1!:3 d1':3", 8)], ['vc', 0.5, 'd2:18 c2:6 d2:12 bb1:6 a1', { a: 0.4 }], ['tp', 0.34, rep("-:3 d3':1.5 a2:1.5", 8)],
+    ['hn', 0.5, '-:6 d3:4.5 bb3:4.5 a3:9 -:6 d3:4.5 f3:1.5 e3:12', { a: 0.2 }], ['vn', 0.26, '-:24 d5:12 d5:6 c#5', { a: 0.6 }],
+  ] },
+  body: { beats: 96, staves: [
+    ['vcs', 0.72, by(CHR, (s) => rep(tr(CH, s), 2))],
+    ['vns', 0.6, by(CHR.slice(0, 8), (s) => rep(tr(CHV, s), 2))],
+    ['hn', 0.85, 'd3:3 a3 d4:4.5 e4:.5 f4:1 e4:3 c4 d4:6 f4:3 d4:1 e4 f4 f4:3 c4 e4 g3 a3 c#4 bb3:4.5 c4:.5 d4:1 c4:3 f4 e4:4.5 d4:.5 c4:1 d4:6 d4:3 bb3 c4 e4 c#4 e4 a3:6'],
+    ['vn', 0.68, '-:48 d5:4.5 e5:.5 f5:1 a5:3 f5 g5:4.5 f5:.5 e5:1 f5:3 d5 f5:4.5 e5:.5 d5:1 e5:3 c5 e5:4.5 g5:.5 f5:1 e5:3 c#5'],
+    ['vc', 0.62, 'd2:12 c2:6 d2:6 d2:6 f2 c2 a1 bb1 f2 c2 d2 bb1 c2 a1:12'],
+    ['tp', 0.58, by(CHR, (s) => tr(CHT, s < -2 || s > 0 ? 0 : s))],
+    ['bd', 0.72, rep("d1!:3 d1':3", 16)],
+    ['tb', 0.6, '-:48 bb2+f3:6 a2+c3 g2+c3 a2+d3 bb2+f3 g2+c3 a2+e3:12', { lap: 1 }],
+  ] },
+  lift: [
+    ['choir', 0.62, 'd3+f3+a3:12 e3+g3+c4:6 d3+f3+a3 d3+f3+a3 f3+a3+c4 e3+g3+c4 c#3+e3+a3 d3+f3+bb3 f3+a3+c4 e3+g3+c4 d3+f3+a3 d3+f3+bb3 e3+g3+c4 c#3+e3+a3:12'],
+    ['tb', 0.72, 'd3!:1.5 d3:.5 d3:1 d3!:3 d3:6 c3!:1.5 c3:.5 c3:1 c3!:3 d3:6 d3!:1.5 d3:.5 d3:1 d3!:3 f3:6 c3 a2 bb2!:1.5 bb2:.5 bb2:1 bb2!:3 f3:6 c3 d3 bb2 c3 a2:12'],
+    ['vn', 0.5, 'a5:12 g5:6 a5 a5 a5 g5 e5 f5 a5 g5 a5 bb5 g5 a5:12'], ['bd', 0.5, rep('-:1.5 d1:.5 d1:1', 32)],
+  ],
+  end: { beats: 15, staves: [
+    ['hn', 0.8, 'bb3:3 c4 d4:9'], ['vn', 0.6, 'd5+f5:3 e5+g5 d5+a5:9'], ['vc', 0.7, 'bb1:3 c2 d2:9'], ['tb', 0.65, 'bb2+f3:3 g2+c3 d3+a2:9'], ['bd', 0.8, 'd1!:3 d1! d1!:3'], ['vcs', 0.75, 'bb1!:3 c2! d2+a2+d3!:2'], ['tp', 0.7, '-:6 d3!:1'],
+  ] },
+};
+
+export const PIECES = { skirmish, beast, duel, battle, dread, chase };
 export const PIECE_KEYS = Object.keys(PIECES);
 
 /* a part's staves as one list of notes in the order they begin: [beat, instrument, MIDI notes, beats, how hard, the

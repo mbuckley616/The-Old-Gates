@@ -44,6 +44,9 @@ const state = { piece: null, lift: false, lastT: -9 };
 export function warMood(old) {
   const p = G.player, set = G.settings && G.settings.battle === 'old';
   if (set || !p || p.dead || old === 'glass' || old === 'title') { state.piece = null; state.lift = false; if (G.sound && G.sound.lift) G.sound.lift(false); return set && old !== 'glass' && old !== 'title' && bowing() ? 'none' : old; }
+  /* a raider who has come for you, on her test links: the chase, low while she is far off, whole as she closes, lifted once she has hold of you (world/searaid.js; Session 3911) */
+  const r = G.raid && G.raid.music(); if (r) { state.piece = 'chase'; state.lift = r.up; state.lastT = G.t; if (G.sound && G.sound.heldBack) { G.sound.heldBack(r.far); G.sound.lift(r.up); } return 'chase'; }
+  if (state.piece === 'chase') { state.piece = null; if (G.sound && G.sound.heldBack) G.sound.heldBack(false); }
   const boss = G.boss && !G.boss.dead && G.boss.zone === G.zone ? G.boss : null;
   const inIt = G.foes.filter((f) => !f.dead && f.zone === G.zone && ((f.ai === 'fight' && f.dist(p) < WAR.near) || f === boss));
   if (!inIt.length) {

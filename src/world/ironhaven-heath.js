@@ -99,8 +99,8 @@ export const HEATH = {
   jumps({ facing, leaper, runner, S }) {
     const c = LAMP.camp, d = driftAt(1.2, -17);
     return {
-      'ironhaven-heath': { name: 'The outlaws under the old tower', what: 'A clear morning on the ridge south of Ironhaven. Five outlaws have a camp about thirty metres ahead, under an old signal tower: one has a shield and two have bows, and they all come when one of them sees you. There is a locked box by their fire. The tower’s stair has fallen, and only the great jump reaches its top. You have the great jump and the glide.', hour: 8.3, zone: 'ironhaven',
-        say: 'Five outlaws at the fire ahead. They come together. Afterwards: only the great jump reaches the top of the tower.',
+      'ironhaven-heath': { name: 'The outlaws under the old tower', what: 'A clear morning on the ridge south of Ironhaven. Two outlaws in steel have a camp about thirty metres ahead, under an old signal tower: one has a shield and the other a bow, and both come when one of them sees you. There is a locked box by their fire. The tower’s stair has fallen, and only the great jump reaches its top. You have the great jump and the glide.', hour: 8.3, zone: 'ironhaven',
+        say: 'Two outlaws at the fire ahead. They come together. Afterwards: only the great jump reaches the top of the tower.',
         at: facing(c.x - 12, c.z + 36, c.x, c.z), setup() { leaper(200); S.c.glide = true; } },
       'ironhaven-eyrie': { name: 'Ironhaven: glide to the great nest', what: 'A clear morning on top of the city’s highest tower. Ahead, in the red cliff north-east of the city, a pillar of rock is broken off level, with a great nest and a chest on it. Glide to it: go to the big birds circling low by the cliff first, let the warm air there carry you up, then turn north to the nest. You have the glide and plenty of magicka.', hour: 8.3, zone: 'ironhaven',
         say: 'Jump and hold jump to glide. Make for the birds circling by the cliff: the air there lifts you. The nest is on the pillar behind them.',
