@@ -68,7 +68,7 @@ export class Gust {
       const k = sat((t - e0 + 0.62) / 0.62), R = lerp(3.6 + 1.6 * h2, 0.5, k ** 1.4); out.set(w.x + Math.sin(an * 0.55 + k * 2) * R, w.y + 0.15 + (0.3 + 2.4 * h3) * k * k, w.z + Math.cos(an * 0.55 + k * 2) * R); return smooth(0, 0.35, k) * 0.8;
     }
     const end = d.down || d.go[1], tt = Math.min(t, end); if (!this.at(a, tt, out)) return 0; const over = t - end, tall = d.wind === 'leap' ? 1.1 : 1; let k = 1;
-    if (d.wind === 'leap' && t > d.go[1] && t < d.drop) k = 0;
+    if (d.wind === 'leap' && t > d.go[1] && t < d.drop) { const an2 = an * 1.3, R = 0.9 + 1.3 * h2; out.x += Math.sin(an2) * R; out.z += Math.cos(an2) * R; out.y += -0.6 + 3 * h3; return 0.9; }   /* the wind that holds him up goes round him */
     const R = (0.45 + 0.8 * h2) * (1 + Math.max(0, over) * 4); out.x += Math.sin(an) * R; out.z += Math.cos(an) * R; out.y += Math.sin(t * (17 + 9 * h1) + h3 * 20) * 0.16; out.y += (0.25 + 2.7 * h3 * tall) + Math.max(0, over) * 0.5; return k * (over > 0 ? Math.exp(-over * 5) : 1);
   }
   ribbons(a) {
@@ -109,7 +109,6 @@ export class Gust {
     } else {   /* he draws in: his plates begin to lift and stir where they are */
       const k = smooth(0.1, 1, sat(t / d.go[0])) * 0.035; for (let i = 0; i < N; i++) O[i].set(Math.sin(t * 31 + i * 1.7) * k, Math.abs(Math.sin(t * 23 + i)) * k * 1.4, Math.cos(t * 27 + i * 2.3) * k, Math.sin(t * 29 + i) * k * 1.6);
     }
-    if (d.wind === 'leap' && t > d.go[1] - 0.06 && t < d.drop) f.rig.root.visible = false;   /* gone, up in the dark */
     this.ribbons(a);
   }
   still() { this.u.away.value = 0; for (const o of this.u.gone.value) o.set(0, 0, 0, 0); this.on = false; if (this.air) this.air.visible = false; }
@@ -123,6 +122,12 @@ export class Gust {
     const fx = G.fx; if (!fx) return;
     for (let i = this.many(dt, 240 * k); i > 0; i--) { const an = Math.random() * 6.283, R = 2.4 + Math.random() * 2.6, v = R * 2.1, s = Math.sin(an), c = Math.cos(an), q = shade(); fx.soft.emit(x + s * R, y + 0.07, z + c * R, (-s + c * 0.5) * v, 0.1 + Math.random() * 0.35, (-c - s * 0.5) * v, 0.5, 0.22, q[0], q[1], q[2], 0.42, 0, 0.5, 0.7); }
     if (k >= 1) for (let i = Math.random() < dt * 40 ? 1 : 0; i > 0; i--) fx.glow.emit(x + rnd(0.9), y + 3 + Math.random() * 7, z + rnd(0.9), 0, -11, 0, 0.34, 0.06, 0.85, 0.95, 1.05, 0.7);   /* and his light coming down over it */
+  }
+  /* while he hangs over the floor: what the wind took up with him comes down out of it, all the way, under where he is */
+  shed(at, floor, dt) {
+    const fx = G.fx; if (!fx) return; const h = at.y - floor;
+    for (let i = this.many(dt, 150); i > 0; i--) { const q = shade(), y = Math.random() ** 0.7 * h, s = 0.35 + (h - y) * 0.09; fx.soft.emit(at.x + rnd(s), floor + y, at.z + rnd(s), rnd(0.4), -5 - Math.random() * 4, rnd(0.4), 0.45, 0.16, q[0], q[1], q[2], 0.4, 0, 0.6, 0.5); }
+    for (let i = this.many(dt, 60); i > 0; i--) { const an = Math.random() * 6.283, c = shade(), v = 2 + Math.random() * 1.5; fx.soft.emit(at.x + rnd(0.5), floor + 0.08, at.z + rnd(0.5), Math.sin(an) * v, 0.25, Math.cos(an) * v, 0.5, 0.3, c[0], c[1], c[2], 0.35, 0.2, 1.5, 0.9); }
   }
   wave(x, y, z, r, dt) { const fx = G.fx; if (!fx) return; for (let i = this.many(dt, 900); i > 0; i--) { const an = Math.random() * 6.283, v = 5 + Math.random() * 3, c = shade(); fx.soft.emit(x + Math.sin(an) * r, y + 0.08 + Math.random() * 0.4, z + Math.cos(an) * r, Math.sin(an) * v, 0.3 + Math.random() * 0.8, Math.cos(an) * v, 0.35 + Math.random() * 0.3, 0.4, c[0], c[1], c[2], 0.42, 0.3, 2, 1.2); } }
 }

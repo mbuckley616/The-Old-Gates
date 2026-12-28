@@ -730,7 +730,7 @@ export class Cam {
     if (p.gliding && p.glideTurn) this.yaw += p.glideTurn * dt;
     const t = p.target, rd = p.riding || null;   /* in the saddle (game/ride.js; Session 3517): the view sits higher, draws back and widens with the horse's pace, and comes round behind it when it is left alone */
     if (rd && rd.follow > 0 && !t && !this.cut) this.yaw = dampAngle(this.yaw, rd.yaw, rd.follow, dt);
-    if (t && !this.cut && t.eye) t.eye(this, p, dt);   /* one far taller than a view is long sees to it itself (actors/colossus.js; Session 3593) */
+    this.tiltTo = 0; if (t && !this.cut && t.eye) t.eye(this, p, dt);   /* one far taller than a view is long sees to it itself (actors/colossus.js; Session 3593) */
     else if (t && !this.cut) {
       const d = p.dist(t), wy = yawTo(p.pos.x, p.pos.z, t.pos.x, t.pos.z);
       this.yaw = dampAngle(this.yaw, wy, 5.5, dt); this.pitch = p.mode === 'dive' ? damp(this.pitch, clamp(Math.atan2(p.pos.y + 1.3 - (t.pos.y + t.height / 2), Math.max(d, 1)), -1.1, 1.1), 4, dt) /* under water, up and down too (Session 3920) */ : damp(this.pitch, clamp(0.3 - d * 0.012 + (p.pos.y - t.pos.y) * 0.03 - (t.height - 1.8) * 0.06, 0.02, 0.5), 3, dt);
@@ -785,9 +785,13 @@ export class Cam {
     const sx = rx * this.shy, sz = rz * this.shy; this.pos.x -= sx; this.pos.z -= sz;
     if (rd && !this.cut) rd.clear(this.pos);   /* never inside the horse's head or neck */
     this.at.set(ox - sx - dx * 2, oy - dy * 2 + 0.1 + raised, oz - sz - dz * 2);
+    /* a lock whose enemy is far overhead (`tiltTo`, asked each frame by its `eye`: actors/wardenwind.js; Session 3949): the eye stays where it is and looks up, and
+       comes down again of itself when nothing asks. `flat` is how it looked before that */
+    { const X = this.at.x - this.pos.x, Y = this.at.y - this.pos.y, Z = this.at.z - this.pos.z, h = Math.hypot(X, Z); this.flat = Math.atan2(Y, h); const was = this.tilt || 0; this.tilt = was + clamp(damp(was, this.cut ? 0 : this.tiltTo, 9, dt) - was, -1.7 * dt, 1.5 * dt); if (this.tilt < 0.001) this.tilt = 0;
+      if (this.tilt && h > 0.01) { const L = Math.hypot(h, Y), a = Math.min(1.35, this.flat + this.tilt), k = Math.cos(a) * L / h; this.at.set(this.pos.x + X * k, this.pos.y + Math.sin(a) * L, this.pos.z + Z * k); } }
     /* the view leans in for the answer to a blow turned */
     /* (`narrow`: a view that is asked to come in close without coming nearer, as the glass asks while a look is chosen) */
-    let fov = 58 - (this.narrow || 0) - 10 * in_ + (p.sprinting ? 6 : 0) + (p.mode === 'roll' ? 3 : 0) + (p.gliding ? 9 : p.leaping ? 8 * p.leapK : p.mode === 'dive' ? 13 * G.diving.look.spear : 7 * p.swift) - 11 * this.aimK - (p.act && p.act.answer ? 7 : 0) + (rd ? 9 * rd.k : 0);
+    let fov = 58 - (this.narrow || 0) - 10 * in_ + (p.sprinting ? 6 : 0) + (p.mode === 'roll' ? 3 : 0) + (p.gliding ? 9 : p.leaping ? 8 * p.leapK : p.mode === 'dive' ? 13 * G.diving.look.spear : 7 * p.swift) + 9 * Math.min(1, this.tilt / 0.4) - 11 * this.aimK - (p.act && p.act.answer ? 7 : 0) + (rd ? 9 * rd.k : 0);
     if (this.cut) {
       this.cutK = Math.min(1, this.cutK + dt / (this.cut.ease || 0.8)); const e = this.cutK * this.cutK * (3 - 2 * this.cutK);
       this.pos.lerp(this.cut.pos, e); this.at.lerp(this.cut.at, e); fov = lerp(fov, this.cut.fov || 50, e); this.out = null;
