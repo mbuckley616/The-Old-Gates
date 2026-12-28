@@ -46,7 +46,7 @@ const CONTROLS = [
   ['W A S D', 'move'], ['Mouse', 'look'], ['Shift', 'sprint'], ['Ctrl', 'sneak'], ['Space', 'jump'], ['Q or Left Alt', 'roll (backstep when standing)'],
   ['Left click', 'strike (three in a chain)'], ['Hold left click', 'heavy blow (hold longer for more)'],
   ['Right click', 'guard; raise it just as a blow lands to turn it aside'], ['Tab or middle click', 'lock on to an enemy'], ['Flick the mouse', 'locked on: the next one that way (or the key above Tab)'], ['X', 'put your weapon away, or draw it'],
-  ['E', 'speak, take, use'], ['Hold E', 'whistle for your horse, with nothing in reach'], ['R', 'drink from the flask'], ['F', 'speak the word of power'], ['I K J M', 'pack, character, journal, map'], ['Esc', 'pause'],
+  ['E', 'speak, take, use'], ['Hold E', 'whistle for your horse, with nothing in reach'], ['R', 'drink from the flask'], ['F', 'cast your spell'], ['4 2', 'which spell is on F, by its number'], ['P', 'your powers and spells'], ['I K J M', 'pack, character, journal, map'], ['Esc', 'pause'],
 ];
 /* The same list for a pad: shown from the press of a pad's button until a key or the mouse is pressed (Input.pad). One
    list that follows what was last used, and the rows are his (his A of 15 Dec 2026). The letters are an Xbox pad's */
@@ -54,7 +54,7 @@ const PAD_CONTROLS = [
   ['Left stick', 'move'], ['Right stick', 'look'], ['Press the left stick', 'sprint'], ['Up on the cross', 'sneak'], ['A', 'jump'], ['B', 'roll (backstep when standing)'],
   ['RB', 'strike (three in a chain)'], ['Hold RB, or RT', 'heavy blow (hold longer for more)'],
   ['LB', 'guard; raise it just as a blow lands to turn it aside'], ['Press the right stick', 'lock on to an enemy'], ['Flick the right stick', 'locked on: go to the next one on that side'], ['Down on the cross', 'put your weapon away, or draw it'],
-  ['X', 'speak, take, use'], ['Hold X', 'whistle for your horse, with nothing in reach'], ['Y', 'drink from the flask'], ['LT', 'speak the word of power'], ['View', 'pack; left and right turn to the character, the journal and the map'], ['Menu', 'pause'],
+  ['X', 'speak, take, use'], ['Hold X', 'whistle for your horse, with nothing in reach'], ['Y', 'drink from the flask'], ['LT', 'cast your spell'], ['Left on the cross', 'the next spell'], ['Right on the cross', 'your powers and spells'], ['View', 'pack; left and right turn to the character, the journal and the map'], ['Menu', 'pause'],
 ];
 // name, x, z, how it sits by its point, and the turn of a name that follows a road or a river
 const LABELS = [
@@ -373,7 +373,9 @@ function charSpread() {
     for (const k of ORDER) { const n = (c.attrs && c.attrs[k]) | 0, A = ATTRS[k], bits = []; if (A.hp) bits.push('+' + n * A.hp + ' health'); if (A.stam) bits.push('+' + n * A.stam + ' stamina'); if (A.mp) bits.push('+' + n * A.mp + ' magicka'); if (A.harm) bits.push(HARM_OF[k] + ' +' + Math.round((harmOf(n) - 1) * 100) + '%'); if (A.regen && n) bits.push('magicka back ' + Math.round((g.regenK - 1) * 100) + '% faster'); if (A.heavy && n) bits.push('heavy armour ' + Math.round((1 - g.heavyK) * 100) + '% lighter on a roll'); at[k][0].textContent = n; at[k][1].textContent = bits.join(', '); }
     const sp = c.spell && SPELLS[c.spell];
     word.hidden = !sp;
-    if (sp) add(clear(word), h('div', 'pn-h2', 'Word of Power'), add(h('div', 'pn-wname'), h('b', null, sp.name), h('i', null, '“' + sp.gloss + '”'), wkey), h('p', 'pn-desc', sp.desc), dv('Cost', sp.cost + ' magicka'));
+    const ab = sp && sp.kind === 'gate' && G.gatecast ? G.gatecast.about(c.spell) : null;   /* a great gate's: what it does at this Arcana, and what the next step brings (game/gatecast.js; Session 3933) */
+    if (ab) add(clear(word), h('div', 'pn-h2', 'Spell'), add(h('div', 'pn-wname'), h('b', null, sp.name), h('i', null, '“' + sp.gloss + '”'), wkey), h('p', 'pn-desc', [sp.desc, ab.now, ab.way, ...ab.got].join(' ')), ab.next ? h('p', 'pn-desc', 'At Arcana ' + ab.next.at + ': ' + ab.next.say) : null, dv('Cost', Math.round(p && p.spell ? p.spell.cost : sp.cost) + ' magicka'));
+    else if (sp) add(clear(word), h('div', 'pn-h2', 'Word of Power'), add(h('div', 'pn-wname'), h('b', null, sp.name), h('i', null, '“' + sp.gloss + '”'), wkey), h('p', 'pn-desc', sp.desc), dv('Cost', sp.cost + ' magicka'));
     for (const id in sk) {
       const s = (c.skills && c.skills[id]) || [0, 0], o = sk[id], full = s[0] >= 100;
       o.lv.textContent = s[0]; o.bar.style.width = (full ? 100 : sat(s[1] / need(s[0])) * 100).toFixed(1) + '%';
