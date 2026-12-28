@@ -35,6 +35,8 @@ export const LET = {
 };
 /* the chest aboard your own ship (Session 3861; world/ship-below-live.js), on her test links alone: nothing is paid for it (`own`), and every chest aboard her opens on the same things */
 LET.ship = { own: true, name: 'Your ship', where: 'your ship', short: 'Your ship', up: 'Below deck.', note: 'Both chests aboard hold the same things. They go where she goes, and are here in every harbour.' };
+/* the house Lord Caldric gives (Session 3930; world/ironhaven-rooms-sworn.js): yours for good, so nothing is paid and nothing runs out */
+LET['iron-sworn'] = { own: true, name: 'Your House', where: 'your house in Low Town, Ironhaven', short: 'Your house, Ironhaven', rested: 'home', up: 'The burgundy door.' };
 const WEEK = 7, NOON = 12, DAYLONG = 24;
 
 // ---- the rent

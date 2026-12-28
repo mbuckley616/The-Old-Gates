@@ -14,6 +14,7 @@ import './gatecast.js';   /* what a great gate gives to cast, on its test links 
 import './earned.js';   /* the moves earned at places, and the stones that give them (Session 3809) */
 import '../world/oldstones.js';   /* the old stones that stand in the vale (Session 3826) */
 import { Diving } from './diving.js';   /* under the water, on its test links (Session 3614) */
+import './waterfight.js';   /* fighting in the water, on it and under it (Session 3920) */
 import { Opening } from './opening.js';
 import '../world/gateornate.js';   /* the Old Gate's hall as it is carved (Session 3831) */
 import './hares.js';   /* a giant hare to ride, on its test links (Session 3808) */
@@ -22,6 +23,7 @@ import '../world/hodge.js';   /* and whose she is: Hodge, the first of the four 
 import '../world/orla.js';   /* Orla, out at sea before the drowned tower (Session 3830) */
 import './sitters-errands.js';   /* and the errands of the other three (Session 3830) */
 import '../world/wat.js';   /* Hearthwick's stablemaster, and what he asks you (Session 3901) */
+import '../world/wickafter.js';   /* and four from Ashenmoor, once it has burned (Session 3929) */
 import '../world/oda.js';   /* and who keeps its inn (Session 3901) */
 import { Roadside } from '../world/roadside.js';   /* small things on the long roads (Session 3870), a file a region */
 import '../world/roadside-farm.js';
@@ -48,6 +50,8 @@ import { ICE, attachIce, iceRow } from '../actors/ice.js';   /* the creature of 
 import { LEVIATHAN, LEVIATHAN_ROW, attachLeviathan } from '../actors/leviathan.js';   /* the Wind gate's keeper (Session 3671) */
 import { buildWarden, wardenAhead } from '../actors/warden-body.js';   /* the Warden's own body, and how he stands in it (Session 3832) */
 import { wardenPose } from '../actors/warden-pose.js';
+import { wardenWind } from '../actors/wardenwind.js';   /* and how the wind carries him (Session 3921) */
+import { wardenWindSounds } from '../actors/wardenwind-sounds.js';
 import { burnedSounds } from '../core/burnedsounds.js';
 import { diveSounds } from '../core/divesounds.js';
 import { hareSounds } from '../core/haresounds.js';
@@ -59,8 +63,9 @@ import { schoolSounds } from '../core/schoolsounds.js';
 import { sealSounds } from '../core/sealsounds.js';
 import { stoneSounds } from '../core/stonesounds.js';
 import * as Throats from '../core/voicelist.js';   /* people and creatures, recorded (Session 3935) */
+import { waterSounds } from '../core/watersounds.js';
 
-for (const lay of [burnedSounds, diveSounds, gateCastSounds, hareSounds, iceboundSounds, roadSounds, schoolSounds, sealSounds, stoneSounds]) lay(KIT.def, KIT);
+for (const lay of [burnedSounds, diveSounds, gateCastSounds, hareSounds, iceboundSounds, roadSounds, schoolSounds, sealSounds, stoneSounds, wardenWindSounds, waterSounds]) lay(KIT.def, KIT);
 
 /* fights on test links alone (actors/foes.js, `GUESTS`): `k` the kind's row, `attach` its body and mind, `ahead` (a generator) the shape it is made of, `row` who stands where when the world's `flag` is set */
 Object.assign(GUESTS, {
@@ -71,7 +76,7 @@ Object.assign(GUESTS, {
   icebound: { k: ICEBOUND, attach: attachIcebound },
   ice: { k: ICE, attach: attachIce, ahead: iceAhead, flag: 'ice', row: iceRow },
 });
-BODIES.warden = { build: buildWarden, ahead: wardenAhead, attach: wardenPose };
+BODIES.warden = { build: buildWarden, ahead: wardenAhead, attach: (f) => { wardenPose(f); wardenWind(f); } };
 for (const k in GUESTS) KINDS[k] = GUESTS[k].k;
 Object.defineProperty(SEA, 'foes', { get: () => (S.w.flags.icebound ? [iceboundRow()] : []) });   /* the sea's one enemy, on its links alone (Session 3840) */
 

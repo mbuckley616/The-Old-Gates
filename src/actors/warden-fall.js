@@ -21,7 +21,7 @@ const _a = new V3(), _b = new V3(), _q = new QT(), _m = new M4(), _n = new M4(),
 
 /* what a geometry is in pieces: the middle and half size of each, and which bones it hung on. Worked out once for each */
 const known = new WeakMap();
-function piecesOf(g) {
+export function piecesOf(g) {
   if (known.has(g)) return known.get(g);
   const id = g.userData.piece, n = PIECES.length, P = g.attributes.position.array, I = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array, box = PIECES.map(() => [9, 9, 9, -9, -9, -9]), on = PIECES.map(() => ({}));
   const si = new Uint16Array(id.length * 4), sw = new Float32Array(id.length * 4);

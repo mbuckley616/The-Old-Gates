@@ -17,7 +17,9 @@ const ASKED = [
   [() => import('./actors/icebound-sounds.js'), 'iceboundSounds'], [() => import('./core/islesounds.js'), 'isleSounds'], [() => import('./core/perchsounds.js'), 'perchSounds'], [() => import('./core/ringsounds.js'), 'ringSounds'],
   [() => import('./core/roadsounds.js'), 'roadSounds'],
   [() => import('./core/schoolsounds.js'), 'schoolSounds'], [() => import('./core/seashipsounds.js'), 'seaShipSounds', true], [() => import('./core/sealsounds.js'), 'sealSounds'], [() => import('./core/stonesounds.js'), 'stoneSounds'], [() => import('./core/townsounds.js'), 'townSounds'],
+  [() => import('./core/watersounds.js'), 'waterSounds'],
   [() => import('./core/raidsounds.js'), 'raidSounds', true],
+  [() => import('./actors/wardenwind-sounds.js'), 'wardenWindSounds'],
 ];
 let all = null;
 /* resolves to what there is, `{ once, beds, held, twice }` */

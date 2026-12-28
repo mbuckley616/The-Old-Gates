@@ -480,6 +480,11 @@ export class Horse {
     this.near = 1e9; this.ground(); this.anim.update(0, this.sync());
   }
   get root() { return this.rig.root; }
+  /* stood somewhere else at once, in a keep of its own (`o` as in the constructor); `led`: on a rope, it keeps its head up (Session 3929) */
+  put(o) {
+    this.keep = shapeOf(o.keep); this.habit = this.keep.room < 3 ? 'stall' : o.habit || 'graze'; this.led = !!o.led;
+    this.pos.set(o.x, o.y ?? this.pos.y, o.z); this.home = { x: o.x, z: o.z, yaw: o.yaw }; this.yaw = o.yaw; this.v = this.turn = 0; this.to = null; this.shyT = 0; this.mode = this.habit === 'stall' ? 'stand' : 'graze'; this.t = 1 + this.T() * 6; this.ground();
+  }
   set tack(on) { this.rig.tack.visible = !!on; } get tack() { return this.rig.tack.visible; }
   ground() { const Z = Zones[this.zone]; this.pos.y = Z ? Z.groundAt(this.pos.x, this.pos.z, this.pos.y + 1.2) : 0; }
   sync() { const s = this.s; s.x = this.pos.x; s.y = this.pos.y; s.z = this.pos.z; s.yaw = this.yaw; s.v = this.v; s.turn = this.turn; s.look = this.look ? this.look.pos : null; s.rest = this.rest; s.graze = this.mode === 'graze' && !this.to; s.alert = this.mode === 'watch' || this.mode === 'come'; s.shy = this.shyT > 0; return s; }
@@ -505,7 +510,7 @@ export class Horse {
     else {
       /* in a stall: it stands, rests a leg, looks at whoever is by, and puts its head down to what is on the floor */
       if (up && d < 7) this.look = p;
-      if (this.t <= 0) { this.mode = this.mode === 'stand' && T() < 0.3 ? 'graze' : 'stand'; this.t = this.mode === 'graze' ? 5 + T() * 7 : 8 + T() * 14; }
+      if (this.t <= 0) { this.mode = this.mode === 'stand' && !this.led && T() < 0.3 ? 'graze' : 'stand'; this.t = this.mode === 'graze' ? 5 + T() * 7 : 8 + T() * 14; }
       if (!this.to && Math.hypot(this.pos.x - this.home.x, this.pos.z - this.home.z) > 0.5 && this.shyT < -3) this.head(this.home.x, this.home.z, HORSE.walk * 0.6);
     }
     this.seen -= dt;

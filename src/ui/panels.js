@@ -167,7 +167,7 @@ function stats(id) {
     out.push(['Held in', handOf(it).two ? 'both hands' : 'one hand']);
     if (FAMILY[handOf(it).name]) out.push(['Handles as', FAMILY[handOf(it).name]]);
     /* what a better staff or wand does otherwise than the old, in place of more harm (state.js, `casts`; Session 3591) */
-    if (it.casts) { const q = it.casts, off = (v) => Math.round(Math.abs(v - 1) * 100) + '%'; if (q.wide) out.push(['A held cast', 'bursts ' + off(q.wide) + ' wider']); if (q.far) out.push(['Its light flies', off(q.far) + ' faster and further']); if (q.cost) out.push(['Casting costs', off(q.cost) + ' less magicka']); if (q.gather) out.push(['A held cast', 'is ready ' + off(1 - (1 - q.gather) * 0.5 / (MOVES.bolt.hold + 0.5)) + ' sooner']); /* (of the whole of it: the hand's own wind-up, and then the half second it takes to fill) */ }
+    if (it.casts) { const q = it.casts, off = (v) => Math.round(Math.abs(v - 1) * 100) + '%'; if (q.wide) out.push(['A held cast', 'bursts ' + off(q.wide) + ' wider']); if (q.far) out.push(['Its light flies', off(q.far) + ' faster and further']); if (q.cost) out.push(['A held cast', 'costs ' + off(q.cost) + ' less magicka']); if (q.gather) out.push(['A held cast', 'is ready ' + off(1 - (1 - q.gather) * 0.5 / (MOVES.bolt.hold + 0.5)) + ' sooner']); /* (of the whole of it: the hand's own wind-up, and then the half second it takes to fill) */ }
     if (it.post) out.push(['Weight of blow', '+' + Math.round((it.post - 1) * 100) + '%']);
   } else if (it.type === 'shield') {
     out.push(['Stops', pct(it.block) + ' of a blocked blow'], ['Guarding costs', '−' + Math.round((1 - it.guard) * 100) + '% stamina'], ['Armour', '+3%']);
@@ -961,7 +961,7 @@ BUILD.ending = () => {
     show() {
       const c = S.c, w = S.w, over = !!(G.act && G.act.done);   /* the first act walked to its end (game/act-one.js; Session 3799), asked each time: a save of the older road may be taken up in the same sitting (Session 3898). Its words are a stand-in */
       title.textContent = over ? 'The First Act' : 'The Road North';
-      said.textContent = over ? 'Here the first act ends. The second begins at the gatehouse, with Captain Brynn and the Vault of the Tide. It is not open yet.' : 'Here the telling pauses. The road to Ironhaven is not yet built.';
+      said.textContent = over ? 'Here the first act ends. The second begins at the gatehouse, with Captain Brynn and the Vault of the Tide.' : 'Here the telling pauses. The road to Ironhaven is not yet built.';
       more.textContent = over ? 'The vale, the Deepwood and Ironhaven are yours to keep walking, and the gate’s three stones with them.' : 'Ashenmoor, the vale and the North Door are yours to keep walking.';
       clear(ledger);
       for (const [k, v] of [['Days passed', w.day], ['Enemies killed', c.kills], ['Deaths', c.deaths], ['Level', c.level]]) add(ledger, dv(k, v == null ? 0 : v));

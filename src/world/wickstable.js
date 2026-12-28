@@ -4,11 +4,11 @@
 // north and have not come back: "Six in here, three in the field. All eating." An old grey stands at the further hitching
 // rail, his own; a saddled roan at the nearer one is a traveller's. They are `actors/horse.js`'s horses, put in as that
 // file says a stall is filled: nobody's enemy, not ridden, not saved. Told to sell, the nine are gone; told to keep them,
-// the grey is (game/wick.js). Which stalls, which coats and whose is whose are this file's lists and nothing else's.
+// the grey is (game/wick.js). After the fire eight of the nine are lent: they stand on a rope and then are gone (world/wickafter.js, which moves them; Session 3929). Which stalls, which coats and whose is whose are this file's lists and nothing else's.
 import { Horses } from '../actors/horse.js';
 import { PADDOCK, STALLS } from './hearthwick.js';
 import { GREY } from './wicktown.js';
-import { town } from '../game/wick.js';
+import { after, town } from '../game/wick.js';
 import { G, say } from '../game/ctx.js';
 import { S, ownHorse } from '../game/state.js';
 import { HORSES, PRICE, SALE, YARD } from '../game/horses.js';
@@ -39,6 +39,10 @@ const field = () => ({ box: [PADDOCK.x, PADDOCK.z + 2.4, PADDOCK.hx - 1, PADDOCK
 export const FIELDED = [[0, 331, 342, 1.2, 'dun', 'graze', 'Back by supper'], [1, 341, 344.5, -2.0, 'chestnut', 'curious', null], [2, 346.5, 339, 0.4, 'brown', 'graze', null]];
 /* there until they are sold, and then not (game/wick.js says when it turns) */
 const held = () => town() !== 'sell';
+/* the eight he lends, in the order they stand on the rope, first to last: the saddled dun and Two Nights are ridden, and the last carries a bag. The ninth, the mare
+   in the stall at the north end, stays: which of the nine she is, is a first guess */
+export const LENT = ['wick:horse:5', 'wick:horse:4', 'wick:horse:2', 'wick:field:1', 'wick:horse:3', 'wick:field:0', 'wick:field:2', 'wick:horse:6'];
+const here = (id) => (LENT.includes(id) ? () => held() && !(town() === 'keep' && after() === 'gone') : held);
 /* the traveller's horse: at the nearer of the two hitching rails by the inn's east wall, facing it, saddled */
 export const AT_RAIL = { id: 'wick:horse:rail', x: 350.25, z: 363.5, yaw: Math.PI / 2, coat: 'roan' };
 
@@ -46,10 +50,10 @@ function* build(g) {
   const made = [];
   for (const [i, coat, tag] of STABLED) {
     const s = STALLS[i]; if (!s) continue;
-    yield; made.push(Horses.add({ id: 'wick:horse:' + i, zone: s.zone, keep: { box: [s.x, s.z, Math.min(0.9, s.wide / 2 - 0.5), 1.3, s.yaw] }, x: s.x, z: s.z, yaw: s.yaw, coat, tack: i === 5, when: keyOf(i) ? () => S.c.horse !== keyOf(i) : held })); made[made.length - 1].tag = tag || null;
+    yield; made.push(Horses.add({ id: 'wick:horse:' + i, zone: s.zone, keep: { box: [s.x, s.z, Math.min(0.9, s.wide / 2 - 0.5), 1.3, s.yaw] }, x: s.x, z: s.z, yaw: s.yaw, coat, tack: i === 5, when: keyOf(i) ? () => S.c.horse !== keyOf(i) : here('wick:horse:' + i) })); made[made.length - 1].tag = tag || null;
   }
   const r = AT_RAIL; made.push(Horses.add({ id: r.id, zone: 'deepwood', keep: { box: [r.x, r.z, 0.9, 1.3, r.yaw] }, x: r.x, z: r.z, yaw: r.yaw, coat: r.coat, tack: true }));
-  for (const [i, x, z, yaw, c, habit, tag] of FIELDED) { yield; const h = Horses.add({ id: 'wick:field:' + i, zone: 'deepwood', keep: field(), x, z, yaw, coat: c, tack: false, habit, when: held }); h.tag = tag || null; made.push(h); }
+  for (const [i, x, z, yaw, c, habit, tag] of FIELDED) { yield; const h = Horses.add({ id: 'wick:field:' + i, zone: 'deepwood', keep: field(), x, z, yaw, coat: c, tack: false, habit, when: here('wick:field:' + i) }); h.tag = tag || null; made.push(h); }
   /* Wat's own old grey, nineteen, who is not the grey for sale: at the further rail until he goes to a farm to pay for the oats */
   yield; made.push(Horses.add({ id: 'wick:grey', zone: 'deepwood', keep: { box: [GREY.x, GREY.z, 0.9, 1.3, GREY.yaw] }, x: GREY.x, z: GREY.z, yaw: GREY.yaw, coat: 'grey', tack: false, when: () => town() !== 'keep' }));
   for (const h of made) g.add(h.root);

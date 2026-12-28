@@ -378,10 +378,10 @@ export const JUMPS = {
   archer: { name: 'The bridge, with a bow', what: 'The same bank and the same two wolves, with a hunting bow and twenty arrows in place of the sword. Tap to snap a shot at the nearest, hold to draw and aim.', hour: 11,
     say: 'Tap attack to snap a shot, hold it to draw and aim. Walk over an arrow to take it back.',
     at: WOLVES, setup() { blooded(); carry('hunting_bow'); give('arrow', 20, true); S.c.skills.bow = [22, 0]; } },
-  mage: { name: 'The bridge, with a staff', what: 'The same bank and the same two wolves, with an old staff in place of the sword. Tap for a dart of its light, and again for the next; hold to gather a burst; the guard is a ward. You walk as you cast. All of it is paid in magicka, which comes back in seconds.', hour: 11,
-    say: 'Tap attack for a dart, hold it to gather a burst, and keep walking as you cast. The guard is a ward, paid in magicka.',
+  mage: { name: 'The bridge, with a staff', what: 'The same bank and the same two wolves, with an old staff in place of the sword. Tap for a dart of its light, and again for the next; hold to gather a burst; the guard is a ward. You walk as you cast. Darts and the ward cost stamina, as a swing and a block do; the burst costs magicka.', hour: 11,
+    say: 'Tap attack for a dart, hold it to gather a burst, and keep walking as you cast. The guard is a ward. Darts and the ward cost stamina, the burst magicka.',
     at: WOLVES, setup() { blooded(); carry('old_staff'); S.c.skills.arcana = [22, 0]; } },
-  wand: { name: 'The bridge, with a wand and a shield', what: 'The same bank and the same two wolves, with an old wand in the right hand and the limewood shield on the left. Its dart is quicker than the staff’s; held, it is one heavy bolt. The shield guards, paid in stamina, and the magicka is kept for harm. Take the shield off in the pack and the guard is a ward again.', hour: 11,
+  wand: { name: 'The bridge, with a wand and a shield', what: 'The same bank and the same two wolves, with an old wand in the right hand and the limewood shield on the left. Its dart is quicker than the staff’s; held, it is one heavy bolt. Darts and the shield cost stamina, the bolt magicka. Take the shield off in the pack and the guard is a ward again.', hour: 11,
     say: 'Tap attack for a dart, hold it for one heavy bolt. The shield is your guard, paid in stamina.',
     at: WOLVES, setup() { blooded(); carry('old_wand', 'round_shield'); S.c.skills.arcana = [22, 0]; } },
   dagger: { name: 'The bridge, with a dagger', what: 'The same bank and the same two wolves, with Bram’s iron dagger in place of the sword. Quicker and closer: three cuts to a run, and a held blow that goes in behind the point.', hour: 11,
@@ -672,9 +672,9 @@ export const JUMPS = {
   bear: { name: 'A bear at the wood’s edge', what: 'A great dark bear on the grass below the wood north of the village, twenty metres ahead and not yet looking: two metres at the hump, over three when it stands. Walk at it. It rears and roars, then charges, and the charge ends in a leap: roll as it comes down, or it bears you to the ground and bites; close in it swipes with one paw and the other, bites after a blocked swipe, and rears to slam the ground. Stand in its face and only swing, and it rears to its full height with its paws spread and a roar, then comes down on you: back away or roll aside, or you are thrown and lie winded. Below half health it roars again, quickens, and charges twice. Two of its kind walk the vale’s far woods.', hour: 16,
     say: 'Walk at the bear. Roll as its leap comes down.',
     at: facing(SITES.bear.x + 15, SITES.bear.z + 14, SITES.bear.x, SITES.bear.z), setup() { blooded(); setFlag('bear'); } },
-  /* what a staff's quick return of magicka makes of the healing word (Session 3897, the question under its Decision) */
-  'staff-heal': { name: 'A bear, a staff and the healing spell', what: 'A bear on the grass, twenty metres ahead and not yet looking. You wear heavy armour, hold a staff and know Slán, the spell that heals. Let the bear hit you, then heal with F: watch how soon the magicka is back for the next one, with no drink taken.', hour: 16,
-    say: 'Let the bear hit you, then heal with F. Do it again.',
+  /* a staff's darts paid for in stamina, and the healing spell out of a pool that comes back slowly (Sessions 3897 and 3927) */
+  'staff-heal': { name: 'A bear, a staff and the healing spell', what: 'A bear on the grass, twenty metres ahead and not yet looking. You wear heavy armour, hold a staff and know Slán, the spell that heals. Tap attack for darts: they cost stamina now, and no magicka. Hold it for a stronger cast, which costs magicka. Let the bear hit you, then heal with F: a heal takes more than half your magicka, and after two you wait about eight seconds for each.', hour: 16,
+    say: 'Tap attack for darts, hold it for a stronger cast. Heal with F. Watch the bars.',
     at: facing(SITES.bear.x + 15, SITES.bear.z + 14, SITES.bear.x, SITES.bear.z), setup() { blooded(); setFlag('bear'); carry('iron_staff', 'crown_mail', 'kettle_hat', 'iron_gauntlets', 'iron_greaves'); S.c.skills.arcana = [40, 0]; S.c.spell = 'slan'; } },
   /* the bear in the world (world/wild.js; Session 3434): the high wood's, at rest at the second clearing of its round, sixty metres off */
   'bear-wild': { name: 'A bear in the high wood', what: 'The high wood in the far north-west of the valley, morning. Sixty metres ahead a bear is at rest in a clearing on the round it walks. It does not come for you. Walk toward it: at about thirty-five metres it stops, turns and growls; at twenty it rears and roars. Back off then and it only watches. Stay near, come inside ten metres or strike it, and it charges. Kill it and the wood is empty for two to four days. A second bear keeps the low wood in the south-west.', hour: 8.5,
@@ -1105,6 +1105,9 @@ export const JUMPS = {
   warden: { quest: true, name: 'The Warden', what: 'The keeper before the ring, the nave behind you cleared, and a character fit to face it.', zone: 'gate',
     say: 'The keeper is ahead, before the ring. A hoarse breath begins two or three swings in a row: strike after the last.',
     at: [0, HALL.wardenZ + 27, 0], setup() { seasoned(); setFlag('been_inside'); for (let i = 0; i < 9; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },
+  'warden-wind': { quest: true, name: 'The Warden’s wind', what: 'The three things the wind does for him, one after another and slowly, at nobody; and then he fights.', zone: 'gate',
+    say: 'Stand and watch: he slips aside, crosses the floor, and leaps. Then he comes for you. Walk up to him to begin sooner.',
+    at: [0, HALL.wardenZ + 15.5, 0], setup() { JUMPS.warden.setup(); setFlag('warden_wind'); } },   /* (actors/wardenwind.js; Session 3921) */
   ring: { quest: true, name: 'The ring’s choice', what: 'The keeper is down. Mend the ring, or open it.', zone: 'gate',
     at: [0, HALL.sigilZ + 7, 0], setup() { keeperDown(); } },
   /* the Old Gate beyond its nave (world/oldgate.js; Session 3446): the three places its way to the Warden turns at */

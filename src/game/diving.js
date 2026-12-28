@@ -170,12 +170,14 @@ export const Diving = {
     const up = jump && !this.spear, fast = !this.spear && ctl && I.down('sprint') && wl > 0.1;
 
     /* the body comes round to it, no faster than a body does in water, and takes up a turn and lets go of it softly (`ry`, `rp`) */
+    if (G.waterfight) { if (gripped) G.waterfight.end(); else G.waterfight.asked(p, dt, ctl, mv, has, true); }   /* a thrust, a kick away, a cast, a drink (Session 3920); held by hands, the same button is only the breaking free (world/foggrab.js) */
     let ry = 0, rp; const turned = wl > 0.1 && this.plunging < 0.05;
     if (turned) {
       let wantP = clamp(Math.asin(clamp(wy / wl, -1, 1)), -1.35, 1.35); if (this.spear && wantP > 0.2 && p.pos.y > top + D.top - LEAP.from && this.sky(p)) wantP = Math.max(wantP, LEAP.bend);
       const q = this.spear ? this.spearT < 0.25 ? 3.4 : SPEAR.turn : D.turn, t = this.spear ? this.spearT < 0.25 ? 3.4 : 1.6 : D.tilt; ry = Math.hypot(wx, wz) > 0.05 ? clamp(angDelta(p.yaw, Math.atan2(-wx, -wz)) * 3.2, -q, q) : 0; rp = clamp((wantP - this.pitch) * 3.2, -t, t);
     } else rp = this.spear ? 0 : ((up && !down ? 0.9 : down && !up ? -0.7 : this.plunging > 0.05 ? -1.25 : 0) - this.pitch) * (up || down ? 2.4 : 1.3);
-    this.ry = damp(this.ry, ry, 9, dt); this.rp = damp(this.rp, rp, 9, dt); p.yaw += this.ry * dt; this.pitch = clamp(this.pitch + this.rp * dt, -1.4, 1.4);
+    const aim = G.waterfight ? G.waterfight.steer(p) : null; if (aim) [ry, rp] = aim;
+    this.ry = damp(this.ry, ry, aim ? 20 : 9, dt); this.rp = damp(this.rp, rp, aim ? 20 : 9, dt); p.yaw += this.ry * dt; this.pitch = clamp(this.pitch + this.rp * dt, -1.4, 1.4);
     const cP = Math.cos(this.pitch), H = this.head.set(-Math.sin(p.yaw) * cP, Math.sin(this.pitch), -Math.cos(p.yaw) * cP);
 
     /* the stroke: the arms' pull and the legs' kick drive it, and between them it glides */
@@ -183,7 +185,7 @@ export const Diving = {
     const beat = (a, b) => (this.ph > a && this.ph < b ? Math.sin((this.ph - a) / (b - a) * Math.PI) : 0), push = 1.9 * beat(0.14, 0.5) + 1.9 * beat(0.82, 1), pace = fast ? D.fast : D.speed;
     if (go > 0.1) { const was = this.lastPh || 0; if ((was < 0.16 && this.ph >= 0.16) || (was < 0.84 && this.ph >= 0.84)) say('stroke_under', p.pos, fast ? 0.7 : 0.45); } this.lastPh = this.ph;
     const face = wl > 0.1 ? sat(0.35 + 0.65 * (H.x * wx + H.y * wy + H.z * wz) / wl) : 0;   /* turned away from where it is wanted, it does not drive */
-    const drive = go * pace * D.drag * (0.42 + push) * 1.0 * face;
+    const drive = go * pace * D.drag * (0.42 + push) * (aim ? 0.3 : 1) * face;
     if (this.spear && gripped) { const q = SPEAR.speed * (1 - 0.13 * gripped); v.x = damp(v.x, 0, 4, dt); v.y = damp(v.y, q, 5, dt); v.z = damp(v.z, 0, 4, dt); }
     else if (gripped) { v.x = damp(v.x, 0, 1.4, dt); v.z = damp(v.z, 0, 1.4, dt); v.y = damp(v.y, -this.hold.sink[gripped] * (0.8 + 0.3 * Math.sin(this.t * 3.6)), 2.2, dt); }
     else if (this.spear) { v.x = damp(v.x, H.x * SPEAR.speed, SPEAR.gather, dt); v.y = damp(v.y, H.y * SPEAR.speed, SPEAR.gather, dt); v.z = damp(v.z, H.z * SPEAR.speed, SPEAR.gather, dt); }

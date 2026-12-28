@@ -8,12 +8,23 @@ import { G } from '../game/ctx.js';
 import { FOG, HEAD, U, lambert } from '../render/shared.js';
 import { clamp, lerp, rng, smooth } from '../core/util.js';
 import { SWELL, SWELL_U } from './swell.js';
-import { CLEFT, G0, GIRTH, H, LOW, N, POOL, SHELF, SURF, calmAt, heightAt, on, turfAt } from './seaisle.js';
+import { CLEFT, G0, GIRTH, H, LOW, N, PLANTS, POOL, SHELF, SURF, calmAt, heightAt, on, turfAt } from './seaisle.js';
 import { Grown } from './seaisle-grown.js';
 
 const V3 = THREE.Vector3, _v = new V3(), _m = new THREE.Matrix4(), TURF = new Float32Array(N);
 export const ISLE_U = { uShape: { value: null }, uLean: { value: 0 }, uShut: { value: 0 }, uRun: { value: 0 }, uOpen: { value: 0 }, uPitch: { value: 0 }, uLift: U.uLift };
 const SHAPE = /* glsl */`uniform sampler2D uShape; vec4 shapeAll(vec2 p){ return texture2D(uShape, ((p - vec2(${G0.x.toFixed(1)}, ${G0.z.toFixed(1)})) / ${G0.cell.toFixed(2)} + 0.5) / vec2(${G0.nx.toFixed(1)}, ${G0.nz.toFixed(1)})); } vec2 shapeAt(vec2 p){ return shapeAll(p).rg; }`;
+/* What keeps it from reading as a lawn (Session 3926; the critic, 28 Dec 2026: "in a still frame it reads as a lawn, not an island"). Three things wild turf by the sea has and a
+   kept one has not, worked out by the ground's shader and the blades' alike from the same noise, so that the blades stand where the ground is green and nowhere else:
+   `wildAt`, the bare back showing through the turf in scars ten to thirty metres long, combed the same way, crusted with the yellow lichen of rock by the sea; `burnAt`, turf the
+   salt has scorched tawny in broad drifts; `bloomAt`, patches where a few blades end in a white flower. None of it comes within a few metres of what grows to be picked or of a
+   tree (`KEEP`, filled as it is built). Drawn only: nothing stood on, grown or picked moves */
+let KEEP = '';
+const WILD = () => /* glsl */`
+float wildAt(vec2 q){ float a = texture2D(noiseTex, vec2(q.x * 0.019, q.y * 0.0085) + vec2(0.41, 0.17)).g, b = texture2D(noiseTex, vec2(q.x * 0.07, q.y * 0.03) + vec2(0.13, 0.66)).r;
+  float w = smoothstep(0.66, 0.74, a * 0.7 + b * 0.4); vec2 k; ${KEEP} return w; }
+float burnAt(vec2 q){ return smoothstep(0.46, 0.64, texture2D(noiseTex, vec2(q.x * 0.013, q.y * 0.0072) + vec2(0.7, 0.21)).b * 0.68 + texture2D(noiseTex, q * 0.045 + 0.5).a * 0.4); }
+float bloomAt(vec2 q){ return smoothstep(0.62, 0.74, texture2D(noiseTex, q * 0.021 + vec2(0.29, 0.83)).r * 0.8 + texture2D(noiseTex, q * 0.09).g * 0.3); }`;
 
 /* ---------------- the ground of it ---------------- */
 function ground() {
@@ -22,17 +33,21 @@ function ground() {
   for (let j = 0; j < G0.nz - 1; j++) for (let i = 0; i < G0.nx - 1; i++) { const a = j * G0.nx + i, b = a + 1, c = a + G0.nx, d = c + 1; if (Math.max(H[a], H[b], H[c], H[d]) > -17) I.push(a, c, b, b, c, d); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Nn, 3)); g.setAttribute('aIs', new THREE.BufferAttribute(A, 2)); g.setIndex(I); g.computeBoundingSphere();
   const m = lambert({ color: 0xffffff }, { key: 'sea:isle', uniforms: ISLE_U, vpars: 'attribute vec2 aIs; varying vec2 vIs; varying vec3 vL; varying float vSide;', vmain: 'vIs = aIs; vL = position; vSide = abs(normal.x) / (abs(normal.x) + abs(normal.z) + 1e-4);',
-    fpars: `uniform sampler2D noiseTex; uniform float uRun; varying vec2 vIs; varying vec3 vL; varying float vSide;`,
+    fpars: `uniform sampler2D noiseTex; uniform float uRun; varying vec2 vIs; varying vec3 vL; varying float vSide; ${WILD()}`,
     fcolor: /* glsl */`
       vec2 q_ = vL.xz; float y_ = vL.y, n1 = texture2D(noiseTex, q_ * 0.0131).r, n2 = texture2D(noiseTex, q_ * 0.067 + 0.3).g, n3 = texture2D(noiseTex, q_ * 0.31).b, far_ = smoothstep(260.0, 60.0, length(vViewPosition));
       /* it is all combed one way, along its length: long lines, close set, that wander a little together */
       float w_ = (n1 - 0.5) * 5.0 + (n2 - 0.5) * 0.3, comb = texture2D(noiseTex, vec2((q_.x + w_) * 0.17, q_.y * 0.0125)).g, fine = texture2D(noiseTex, vec2((q_.x + w_) * 0.62, q_.y * 0.041)).b;
       float turf = smoothstep(0.32, 0.62, vIs.y + (n2 - 0.5) * 0.7 + (fine - 0.5) * 0.35 * far_);
       vec3 grass = mix(vec3(0.045, 0.074, 0.03), vec3(0.088, 0.116, 0.044), smoothstep(0.32, 0.7, n1 * 0.6 + comb * 0.5)); grass = mix(grass, vec3(0.135, 0.128, 0.062), smoothstep(0.52, 0.8, comb * 0.6 + n2 * 0.5) * 0.55); grass *= 0.74 + 0.52 * mix(0.5, fine, 0.4 + 0.6 * far_);
+      /* the scars, the scorch and the lichen (Session 3926) */
+      float wild_ = wildAt(q_), burn_ = burnAt(q_); turf *= 1.0 - wild_ * smoothstep(1.2, 2.2, y_); grass = mix(grass, mix(vec3(0.15, 0.122, 0.058), vec3(0.2, 0.17, 0.09), n3) * (0.8 + 0.4 * comb), burn_ * 0.72);
       /* where nothing grows: furrows side by side the length of it, each as wide as a man is tall, that look like beds of old stone */
       float g_ = abs(vIs.x), lane = g_ * mix(17.0, 24.0, step(vIs.x, 0.0)) + (n1 - 0.5) * 0.7, f_ = fract(lane), fur = smoothstep(0.0, 0.24, f_) * smoothstep(1.0, 0.72, f_), bare = 1.0 - turf;
       vec3 back = mix(vec3(0.026, 0.029, 0.029), vec3(0.082, 0.08, 0.071), smoothstep(0.25, 0.8, n2 * 0.6 + n3 * 0.45)) * mix(0.34, 1.0, mix(0.7, fur, smoothstep(0.45, 0.12, fwidth(lane))));
       back = mix(back, vec3(0.052, 0.062, 0.05), smoothstep(0.45, 0.7, n1) * 0.6);
+      { float up_s = wild_ * smoothstep(1.2, 2.2, y_); back = mix(back, mix(vec3(0.07, 0.07, 0.064), vec3(0.125, 0.12, 0.108), n3) * mix(0.55, 1.0, mix(0.75, fur, smoothstep(0.45, 0.12, fwidth(lane)))), up_s * 0.85);
+        float li_ = smoothstep(0.58, 0.7, texture2D(noiseTex, q_ * 0.43 + 0.2).r * 0.6 + n2 * 0.5) * up_s; back = mix(back, mix(vec3(0.34, 0.26, 0.05), vec3(0.3, 0.3, 0.18), n1), li_ * mix(0.55, 0.9, far_)); }
       /* what sits on it: barnacles in crusts, thickest about the water; weed over the shallow side, brown and long, laid the same way */
       float crust = smoothstep(0.56, 0.72, n2 * 0.55 + n3 * 0.55 + 0.1 * smoothstep(3.0, 0.0, abs(y_ + 0.4))) * smoothstep(5.5, 2.0, y_) * smoothstep(-9.0, -4.0, y_); float dots = smoothstep(0.46, 0.62, texture2D(noiseTex, q_ * 1.9).a);
       back = mix(back, vec3(0.33, 0.315, 0.27), crust * mix(0.55, dots, far_) * 0.85);
@@ -96,16 +111,16 @@ function turf(count, S, tall, wide, inner, seed, k = 3) {
   const g = new THREE.InstancedBufferGeometry(), p = [], I = []; for (let i = 0; i < k; i++) { const y = i / k, w = 0.5 * (1 - y * 0.65); p.push(-w, y, 0, w, y, 0); } p.push(0, 1, 0); for (let i = 0; i < k - 1; i++) { const a = i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } I.push(k * 2 - 2, k * 2 - 1, k * 2);
   g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(p.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(I); const R = rng('sea:isle:turf' + seed), C = new Float32Array(count * 4); for (let i = 0; i < C.length; i += 4) { C[i] = R() * S; C[i + 1] = R() * S; C[i + 2] = R(); C[i + 3] = R(); } g.setAttribute('aCell', new THREE.InstancedBufferAttribute(C, 4)); g.instanceCount = count;
   const u = { uEye: { value: new THREE.Vector2() }, uMid: { value: new THREE.Vector2() }, uHero: { value: new V3() } };
-  const m = lambert({ side: THREE.DoubleSide }, { key: 'sea:isle:turf' + seed, uniforms: { ...ISLE_U, ...u }, vpars: `attribute vec4 aCell; uniform sampler2D noiseTex; uniform vec2 uEye; uniform vec2 uMid; uniform vec3 uHero; uniform float uLean; varying vec3 vGC; varying float vGT; ${SHAPE}`,
+  const m = lambert({ side: THREE.DoubleSide }, { key: 'sea:isle:turf' + seed, uniforms: { ...ISLE_U, ...u }, vpars: `attribute vec4 aCell; uniform sampler2D noiseTex; uniform vec2 uEye; uniform vec2 uMid; uniform vec3 uHero; uniform float uLean; varying vec3 vGC; varying float vGT; ${SHAPE} ${WILD()}`,
     vnormal: /* glsl */`
       vec2 at_ = uMid + mod(aCell.xy - uMid, ${S.toFixed(1)}) - ${(S / 2).toFixed(1)}; vec2 sh_ = shapeAt(at_); float hx_ = shapeAt(at_ + vec2(0.9, 0.0)).r - shapeAt(at_ - vec2(0.9, 0.0)).r, hz_ = shapeAt(at_ + vec2(0.0, 0.9)).r - shapeAt(at_ - vec2(0.0, 0.9)).r; vec3 gn_ = normalize(vec3(-hx_ / 1.8, 1.0, -hz_ / 1.8));
       float d_ = distance(at_, uEye), g1 = texture2D(noiseTex, at_ * 0.0131).r, g2 = texture2D(noiseTex, at_ * 0.067 + 0.3).g, w2 = (g1 - 0.5) * 5.0 + (g2 - 0.5) * 0.3, cb = texture2D(noiseTex, vec2((at_.x + w2) * 0.17, at_.y * 0.0125)).g;
-      float ok = smoothstep(${(S * 0.72).toFixed(1)}, ${(S * 0.5).toFixed(1)}, d_) * smoothstep(${(inner * 0.7).toFixed(1)}, ${(inner + 0.01).toFixed(2)}, d_) * smoothstep(0.38, 0.7, sh_.g + (g2 - 0.5) * 0.7 + (aCell.w - 0.5) * 0.3); float hg = ${tall.toFixed(2)} * (0.45 + 0.9 * aCell.z) * (0.6 + 0.8 * cb) * ok, t_ = position.y;
+      float ok = smoothstep(${(S * 0.72).toFixed(1)}, ${(S * 0.5).toFixed(1)}, d_) * smoothstep(${(inner * 0.7).toFixed(1)}, ${(inner + 0.01).toFixed(2)}, d_) * smoothstep(0.38, 0.7, sh_.g + (g2 - 0.5) * 0.7 + (aCell.w - 0.5) * 0.3); float wl_ = wildAt(at_); ok *= smoothstep(0.75, 0.15, wl_ * smoothstep(1.2, 2.2, sh_.r)); float hg = ${tall.toFixed(2)} * (0.45 + 0.9 * aCell.z) * (0.6 + 0.8 * cb) * (0.75 + 0.6 * burnAt(at_ * 1.7)) * ok, t_ = position.y;
       float gust = texture2D(noiseTex, at_ * 0.011 - uTime * 0.03 * uWind.xy).r, an = aCell.w * 6.283; vec2 fc = vec2(cos(an), sin(an) * 0.4);
       /* toward the high end, always; more of it as the water comes */
       vec2 ln = vec2((aCell.z - 0.5) * 0.55 + w2 * 0.1, -1.05 - 0.55 * aCell.w - 0.9 * uLean) + uWind.xy * (gust - 0.4) * 0.9 * uWind.z; vec2 toP = at_ - uHero.xz; float pd = length(toP); ln += toP / max(pd, 0.05) * smoothstep(0.95, 0.2, pd) * step(abs(sh_.r - uHero.y), 1.5) * 1.6;
       float ll = length(ln), lay = 1.0 / sqrt(1.0 + ll * ll); vec3 gp = vec3(at_.x, sh_.r - 0.02, at_.y); float b_ = t_ * (0.45 + 0.55 * t_); gp.xz += fc * position.x * ${wide.toFixed(3)} * (0.7 + 0.6 * aCell.w) + ln * lay * b_ * hg; gp.y += (t_ * lay * 1.15 - (hx_ * ln.x + hz_ * ln.y) / 1.8 * -lay * b_) * hg;
-      objectNormal = normalize(gn_ + vec3(ln.x, 0.0, ln.y) * 0.25 * t_); vGT = t_; vec3 c1 = mix(vec3(0.045, 0.074, 0.03), vec3(0.088, 0.116, 0.044), smoothstep(0.32, 0.7, g1 * 0.6 + cb * 0.5)); c1 = mix(c1, vec3(0.135, 0.128, 0.062), smoothstep(0.52, 0.8, cb * 0.6 + g2 * 0.5) * 0.55); vGC = mix(c1 * 0.8, c1 * vec3(1.35, 1.28, 1.15) + vec3(0.016, 0.018, 0.008), t_) * (0.8 + 0.4 * aCell.z);`,
+      objectNormal = normalize(gn_ + vec3(ln.x, 0.0, ln.y) * 0.25 * t_); vGT = t_; vec3 c1 = mix(vec3(0.045, 0.074, 0.03), vec3(0.088, 0.116, 0.044), smoothstep(0.32, 0.7, g1 * 0.6 + cb * 0.5)); c1 = mix(c1, vec3(0.135, 0.128, 0.062), smoothstep(0.52, 0.8, cb * 0.6 + g2 * 0.5) * 0.55); c1 = mix(c1, mix(vec3(0.15, 0.122, 0.058), vec3(0.2, 0.17, 0.09), g2) * (0.8 + 0.4 * cb), burnAt(at_) * 0.72); vGC = mix(c1 * 0.8, c1 * vec3(1.35, 1.28, 1.15) + vec3(0.016, 0.018, 0.008), t_) * (0.8 + 0.4 * aCell.z); vGC = mix(vGC, vec3(0.62, 0.6, 0.55), bloomAt(at_) * step(0.93, fract(aCell.z * 17.0)) * smoothstep(0.7, 0.95, t_));`,
     vmain: 'transformed = gp;', fpars: 'varying vec3 vGC; varying float vGT;', fcolor: 'diffuseColor.rgb = vGC;', fnormal: 'normal = normalize(vNormal);', flight: '{ vec3 Vd = normalize(vWPos - cameraPosition); outgoingLight += vGC * uSunColor * pow(max(dot(Vd, uSunDir), 0.0), 3.0) * 0.22 * vGT; }' });
   const o = new THREE.Mesh(g, m); o.name = 'sea:isle:turf'; o.frustumCulled = false; o.receiveShadow = true; o.userData = { S, u }; return o;
 }
@@ -129,6 +144,7 @@ export const Look = {
   build(root, trees) {
     for (let j = 0, k = 0; j < G0.nz; j++) for (let i = 0; i < G0.nx; i++, k++) TURF[k] = H[k] > 1 ? turfAt(G0.x + i * G0.cell, G0.z + j * G0.cell, H[k]) : 0;
     const D = new Uint16Array(N * 4), h = THREE.DataUtils.toHalfFloat; for (let k = 0; k < N; k++) { D[k * 4] = h(H[k]); D[k * 4 + 1] = h(TURF[k]); D[k * 4 + 2] = h(SURF[k]); D[k * 4 + 3] = h(calmAt(G0.x + (k % G0.nx) * G0.cell, G0.z + Math.floor(k / G0.nx) * G0.cell)); } const T = new THREE.DataTexture(D, G0.nx, G0.nz, THREE.RGBAFormat, THREE.HalfFloatType); T.minFilter = T.magFilter = THREE.LinearFilter; T.needsUpdate = true; ISLE_U.uShape.value = T;
+    KEEP = [...PLANTS, ...trees].map((p) => `k = q - vec2(${p.x.toFixed(1)}, ${p.z.toFixed(1)}); w *= smoothstep(${p.great ? 12 : 4}.0, ${p.great ? 17 : 8}.0, length(k));`).join(' ');
     const g = this.group = new THREE.Group(); g.name = 'sea:isle'; g.matrixAutoUpdate = false; root.add(g); g.add(this.land = ground(), this.pool = pool()); this.near = new THREE.Group(); this.near.name = 'sea:isle:near'; g.add(this.near);
     this.near.add(this.blades = turf(14500, 34, 0.46, 0.08, 0, 1), this.tufts = turf(9000, 110, 0.6, 0.26, 15, 2, 2)); root.add(this.shoals = shoals()); this.grown = Grown; Grown.build(g, this.near, root, trees);
   },
