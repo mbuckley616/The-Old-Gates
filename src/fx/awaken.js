@@ -8,7 +8,7 @@
 // is finished in light about it (`HALO`), and the wind or the water of the place is drawn to it. The reveal stops there, on an unfinished chord, and lets the
 // world go. In the gift the script climbs your own body too, and then all of it runs back, out of the land and the air, through you and into the limb that is to have it.
 //
-//   Moment.begin(kind, st, then, told)     from game/earned.js alone, which owns the giving: nothing is given here, and nothing here is waited for
+//   Moment.begin(kind, st, then, told)     from game/earned.js alone (`earnStone`, and `lightInto` where there is no stone), which owns the giving: nothing is given here, and nothing here is waited for
 //   Moment.update(dt)                      each frame, from there too
 // `told` is called as the light goes home, `then` as it ends; both at once, and once, where it is cut short (you walked out of the zone, or died).
 // The view is never touched. The player is held for `HOLD` seconds of the gift and none of the reveal, and nothing can hurt them while either lasts.
