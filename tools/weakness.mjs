@@ -43,8 +43,8 @@ try {
     for (const e of err) console.log('  not measured: ' + e);
   }
   if (parts.includes('pace')) {
-    console.log('\nEach weapon at one who stands: damage a second over half a minute, in the first five seconds, the share of the time spent waiting for its bar\n' + name('', 30) + cell('half min', 10) + cell('first 5 s', 10) + cell('waiting', 9) + cell('blows', 7) + cell('spent', 7));
-    for (const w in T) for (const q of T[w]) console.log(name(w + (q.held === 'both' ? ', held and quick' : q.held ? ', held' : ', quick') + (q.rest ? ', rests' : ''), 30) + cell(q.per.toFixed(1), 10) + cell(q.first.toFixed(1), 10) + cell(Math.round(q.dry * 100) + '%', 9) + cell(q.n, 7) + cell(Math.round(q.spent), 7));
+    console.log('\nEach weapon at one who stands: damage a second over half a minute, in the first five seconds and the first twelve, the share of the time spent waiting for its bar\n' + name('', 30) + cell('half min', 10) + cell('first 5 s', 10) + cell('first 12 s', 12) + cell('waiting', 9) + cell('blows', 7) + cell('spent', 7));
+    for (const w in T) for (const q of T[w]) console.log(name(w + (q.held === 'both' ? ', held and quick' : q.held ? ', held' : ', quick') + (q.rest ? ', rests' : ''), 30) + cell(q.per.toFixed(1), 10) + cell(q.first.toFixed(1), 10) + cell(q.mid.toFixed(1), 12) + cell(Math.round(q.dry * 100) + '%', 9) + cell(q.n, 7) + cell(Math.round(q.spent), 7));
   }
   if (parts.includes('magicka')) {
     console.log('\nMagicka, by what is in the hand');

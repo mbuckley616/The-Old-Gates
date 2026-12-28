@@ -338,7 +338,7 @@ function slow(keys, wind, extra, k = 1) { return keys.map((q) => { const c = q.s
             spent. It was some seventeen times (20 a second): a healing spell every two seconds, and an empty pool full again after
             three seconds with a staff out of the pack. Everything else that quickens magicka (Will, Fluent, a drink) is over this
    Darts are set against the sword by `node tools/weakness.mjs --part=pace` */
-export const MAGE = { stam: 9, dart: 0.7, held: 14, back: 2.5, wait: 1 };
+export const MAGE = { stam: 9, dart: 0.6, held: 14, back: 2.5, wait: 1 };
 
 export const MOVES = {
   light1: { keys: K.light1, dur: 0.6, hit: [0.17, 0.31], chain: 0.3, stam: 11, dmg: 1.0, post: 1.0, lunge: [0.1, 0.27, 0.9], next: 'light2', sfx: 'swing_light', stop: 0.055, heavyAt: 0.12, light: true },

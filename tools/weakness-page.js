@@ -109,7 +109,7 @@ export function pace(way, held, rest, secs = 30) {
     still(); G.step(DT); if (p[fuel] < was) spent += was - p[fuel]; was = p[fuel];
   }
   loose(); const sum = log.reduce((s, q) => s + q[1], 0);
-  return { way, held, rest, power: p.power, log, secs, per: sum * p.power / secs, first: log.filter((q) => q[0] < 5).reduce((s, q) => s + q[1], 0) * p.power / 5, dry: dry / 60 / secs, spent: spent / secs * 60, n: log.length };
+  return { way, held, rest, power: p.power, log, secs, per: sum * p.power / secs, first: log.filter((q) => q[0] < 5).reduce((s, q) => s + q[1], 0) * p.power / 5, mid: log.filter((q) => q[0] < 12).reduce((s, q) => s + q[1], 0) * p.power / 12, dry: dry / 60 / secs, spent: spent / secs * 60, n: log.length };
 }
 
 // ---- magicka
