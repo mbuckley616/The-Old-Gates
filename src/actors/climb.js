@@ -1,0 +1,194 @@
+/* global THREE */
+// How a body climbs (Session 3905). Michael, 28 Dec 2026: "left arm raises to reach higher while right arm stays anchored, right leg
+// raises to complement left arm, and left leg stays anchored - switch to opposite arm/leg for next climbing movement".
+//
+// FOR ANY BODY ON THESE BONES THERE IS ONE CALL: put a WAY on the state its animator is handed, and move the body.
+//
+//     st.climb = wayOf({ p: [foot, head], out: [x, z], y0, step })      and then `anim.update(dt, st)` as ever; `st.climb = null` when it is off it
+//
+// The way is what is climbed; where the body is on it is read from where the body is (st.x, st.y, st.z), so nobody says how fast the hands go:
+// they go as far as the body has gone, up or down, and one who stops hangs on both hands and both feet. A body whose maker does not use HumanAnim may
+// call `climbBody(A, dt, s)` itself after its own pose: it asks of A only `b` (the bones), `scale`, `root`, `t` and `feet`.
+//   p      the line its holds lie along, foot first: two points or more, [x, y, z]
+//   out    which way is off it, toward the climber, [x, z]
+//   frame  what it is fast to, if that moves: a Deck (world/deck.js). Then p and out are the deck's own
+//   y0     the height of one of its rungs, and `step` from one to the next (the lowest is `lo`, or the line's foot; the highest `hi`, or its head)
+//   kind   'rungs' (a ladder, a net, ratlines, a ship's side; the holds are `wide` either side of the line), 'rope' (hand over hand, the feet clasping it) or
+//          'face' (rock or timber: holds a little out of true)
+//   edge   what the hands go to at the top, [x, y, z]: a rail, a quay's lip. Without it the edge is looked for
+// A ledge caught, or the last pull off a way's top, is `st.gesture = 'mantle'` with `st.u` (0 to 1 of the pull) and `st.reach` (how far the top is over the feet).
+//
+// A hand or a foot that holds is a place on the way, and the arm and the leg are solved to it: it cannot slide. Nothing here decides anything: where the
+// body is, how fast it goes and what it costs are its owner's.
+import { clamp, lerp, sat, smooth, TAU } from '../core/util.js';
+import { World } from '../world/collide.js';
+import { ik2 } from './anim.js';
+
+const V3 = THREE.Vector3, QT = THREE.Quaternion, ARM = 0.28, FORE = 0.26, THIGH = 0.43, SHIN = 0.425, ANKLE = 0.085, HIPY = 0.98;
+/* reach: how far over the feet a hand takes hold, and a foot. go: how far the body goes to a round of both pairs, about. swing: how much of a round a limb is off its hold.
+   late: how much after the hand its foot sets off. hip: how far the hips hang from the holds. All by eye, of a body 1.8 m tall */
+export const CLIMBS = { reach: 1.93, foot: 0.5, go: 0.86, swing: 0.42, late: 0.05, hip: 0.4, off: 0.07, settle: 0.17, into: 0.16, wide: [0.19, 0.13] };
+const ROPE = { reach: 1.92, foot: 0.62, go: 0.74, hip: 0.27 };
+
+export function wayOf(o) {
+  const l = Math.hypot(o.out[0], o.out[1]) || 1, p = o.p, step = o.step || 0.4, kind = o.kind || 'rungs';
+  return { ...o, p, step, kind, out: [o.out[0] / l, o.out[1] / l], y0: o.y0 ?? p[0][1], lo: o.lo ?? p[0][1], hi: o.hi ?? p[p.length - 1][1], wide: o.wide || CLIMBS.wide, go: step * Math.max(1, Math.round((kind === 'rope' ? ROPE.go : CLIMBS.go) / step)) };
+}
+
+const _a = new V3(), _b = new V3(), _c = new V3(), _n = new V3(), _p = new V3(), _t = new V3(), _hip = new V3(), _pole = new V3(), _face = new V3(), _x = new V3(), _y = new V3(), _z = new V3(), _s = new V3(), _l = new V3();
+const _q = new QT(), _qa = new QT(), _qb = new QT(), _qr = new QT(), _qh = new QT(), _qc = new QT(), _m = new THREE.Matrix4(), _E = new THREE.Euler();
+const limb = () => ({ at: new V3(), dir: new V3(), pole: new V3(), w: 1 });
+const posture = () => ({ x: 0, y: HIPY, z: 0, hx: 0, hy: 0, hz: 0, sx: 0, sy: 0, sz: 0, nx: 0, ny: 0, hand: [limb(), limb()], foot: [limb(), limb()] });
+const NUMS = ['x', 'y', 'z', 'hx', 'hy', 'hz', 'sx', 'sy', 'sz', 'nx', 'ny'];
+const W_ = posture(), L_ = posture();
+const frac = (v) => v - Math.floor(v);
+/* smooth(), read the other way */
+const unsmooth = (v) => 0.5 - Math.sin(Math.asin(clamp(1 - 2 * v, -1, 1)) / 3);
+
+/* the place on a way at height y of its own frame, `x` to the climber's right of its line, in the world */
+function spot(w, y, x, out, lift = 0) {
+  const P = w.p; let i = 0; while (i < P.length - 2 && P[i + 1][1] < y) i++;
+  const a = P[i], b = P[i + 1], k = (y - a[1]) / ((b[1] - a[1]) || 1), X = lerp(a[0], b[0], k) + w.out[1] * x + w.out[0] * lift, Z = lerp(a[2], b[2], k) - w.out[0] * x + w.out[1] * lift;
+  return w.frame ? w.frame.world(X, y, Z, out) : out.set(X, y, Z);
+}
+const rung = (w, y, up) => { const n = Math.floor((y - w.y0) / w.step + 0.36), h = w.y0 + n * w.step; return clamp(h, w.lo, up); };
+
+// ---- on a way: hand over hand
+function onWay(A, dt, s, w, C, P) {
+  const sc = A.scale, rope = w.kind === 'rope', K = rope ? ROPE : CLIMBS, go = w.go, py = w.frame ? w.frame.local(_a.set(s.x, s.y, s.z), _b).y : s.y;
+  /* how it is moving, and whether it has stopped: read off where it is */
+  const v = C.py === null || !(dt > 0) ? 0 : (py - C.py) / dt; C.py = py; const still = Math.abs(v) < 0.12;
+  C.dir += (clamp(v * 2, -1, 1) - C.dir) * (still ? 0 : 1 - Math.exp(-9 * dt)); C.r = clamp(C.r + (still ? dt : -dt) / CLIMBS.settle, 0, 1);
+  /* how far round it is. The first pair's hold falls on a rung as it was laid */
+  const f = rope ? 0.3 : CLIMBS.swing, s0 = w.y0 - K.reach * sc - go * f, ph = (py - s0) / go; C.ph = ph;
+  const at = (k, off, sw, up, high, x, out, face, off2) => {
+    const q = ph - off, n = Math.floor(q), u = (q - n) / sw, hold = (j) => rung(w, s0 + go * (off + j + sw) + up, high);
+    if (u >= 1) { C.pick[k] = -1; spot(w, hold(n), x, out, face); return 0; }
+    /* off its hold: over from the last to the next, out from the face; and one who stops there puts it to the nearer */
+    if (C.r <= 0) C.pick[k] = -1; else if (C.pick[k] < 0) C.pick[k] = u > 0.4 ? 1 : 0;
+    const e = smooth(0, 1, u), r = C.pick[k] < 0 ? 0 : smooth(0, 1, C.r), g = lerp(e, C.pick[k] < 0 ? 0 : C.pick[k], r), h0 = hold(n - 1), h1 = hold(n), away = Math.sin(Math.PI * u) * (1 - r) * (h1 > h0 ? 1 : 0);
+    spot(w, lerp(h0, h1, g), x, out, face + off2 * away * sc); return away;
+  };
+  const hw = rope ? 0.012 : w.wide[0] * sc, fw = rope ? 0.045 : w.wide[1] * sc, j = (k) => (w.kind === 'face' ? [0.03, -0.02, -0.025, 0.02][k] * sc : 0), top = w.edge ? Math.min(w.hi, w.edge[1]) : w.hi, away = [0, 0, 0, 0];
+  /* the left hand and the right foot, then the right hand and the left foot. On a rope one hand, the other, and both feet drawn up to clasp it again */
+  away[1] = at(1, 0, f, K.reach * sc, top, -hw - j(1), P.hand[1].at, 0, CLIMBS.off); away[0] = at(0, rope ? 0.32 : 0.5, f, K.reach * sc, top, hw + j(0), P.hand[0].at, 0, CLIMBS.off);
+  for (let i = 0; i < 2; i++) away[2 + i] = at(2 + i, rope ? 0.63 : (i ? 0.5 : 0) + CLIMBS.late, rope ? 0.35 : f, K.foot * sc, top - 0.9 * sc, (i ? -1 : 1) * (fw + j(2 + i)), P.foot[i].at, 0, rope ? 0.05 : CLIMBS.off * 1.3);
+  /* which pair is at it: 1 the left hand's, −1 the right's. Stopped, it hangs square */
+  const live = 1 - 0.75 * smooth(0, 1, C.r), lean = Math.cos(TAU * (ph - f / 2)) * live, pulse = Math.cos(TAU * 2 * ph) * live, idle = smooth(0, 1, C.r), br = Math.sin(A.t * 1.7) * 0.007 * idle;
+  /* the trunk: hung from the holds, over the side that holds */
+  spot(w, py + 1.0 * sc, 0, _p); C.inv.copy(A.root.matrixWorld).invert(); _p.applyMatrix4(C.inv); spot(w, py + 1.45 * sc, 0, _c).applyMatrix4(C.inv);
+  const slope = clamp(Math.atan2(_p.z - _c.z, 0.45), -0.35, 0.75);
+  P.x = clamp(_p.x, -0.4, 0.4) + (rope ? 0.02 : 0.05) * lean * -1; P.y = HIPY + 0.022 * pulse + br - 0.03 * idle; P.z = clamp(_p.z + K.hip - 0.03 * pulse, -0.35, 0.6) + 0.03 * idle;
+  P.hx = -slope - (rope ? 0.02 : 0.05); P.hy = (rope ? 0.06 : 0.15) * lean; P.hz = (rope ? 0.05 : 0.11) * lean;
+  P.sx = -0.05 + 0.02 * pulse + br; P.sy = (rope ? -0.11 : -0.15) * lean; P.sz = (rope ? -0.08 : -0.125) * lean;
+  /* the face to the next hold: up at it, or going down, past the shoulder at the foot */
+  const up = C.dir; P.nx = lerp(0.16, up > 0 ? 0.42 : -0.5, Math.abs(up)) + slope * 0.4; P.ny = lerp(0, up > 0 ? 0.2 * lean : -0.42 * lean, Math.abs(up));
+  for (let i = 0; i < 2; i++) {
+    const sd = i ? -1 : 1, H = P.hand[i], F = P.foot[i];
+    H.dir.set(rope ? -0.5 * sd : 0, 0.62, -0.78); H.pole.set(0.42 * sd, -0.85, 0.3); H.w = 1; H.rope = rope; H.air = away[i];
+    F.dir.set(sd * (rope ? 0.5 : 0.16), rope ? -0.45 : 0.12 - 0.35 * away[2 + i], 0); F.pole.set((rope ? 0.5 : 0.62) * sd, 0.42, -0.72); F.w = 1; F.ball = rope ? 0.04 : 0.1;
+  }
+  return py;
+}
+
+// ---- over an edge: the hands on it, a pull, a press, a knee, a stand
+function onEdge(A, dt, s, w, C, P, u, h) {
+  const sc = A.scale, sy = Math.sin(s.yaw), cy = Math.cos(s.yaw);
+  /* where the edge is, found once as it is taken: said by the way, or the first ground at the top's height going forward */
+  if (!C.edge) {
+    const E = C.edge = { x: 0, y: s.y + h, z: 0, l: null };
+    if (w && w.edge) E.l = w.edge; else if (!w || !w.frame || s.reach > 0) { let d = 0.75; for (let k = 0.1; k <= 0.8; k += 0.05) if (World.zone.groundAt(s.x - sy * k, s.z - cy * k, E.y + 0.15) > E.y - 0.12) { d = k; break; } E.x = s.x - sy * d; E.z = s.z - cy * d; }
+    C.h0 = Math.max(h, 0.05); if (E.l === null && A.deckOf) { const D = A.deckOf(); if (D) { const q = D.local(_a.set(E.x, E.y, E.z), _b); E.l = [q.x, q.y, q.z]; E.f = D; } }
+  }
+  const E = C.edge, D = E.f || (w && w.frame); if (E.l) { if (D) D.world(E.l[0], E.l[1], E.l[2], _p); else _p.set(...E.l); E.x = _p.x; E.y = _p.y; E.z = _p.z; }
+  C.inv.copy(A.root.matrixWorld).invert(); _p.set(E.x, E.y, E.z).applyMatrix4(C.inv);
+  const ex = _p.y, ez = Math.min(_p.z, 0.3), big = sat(C.h0 / 0.9);   /* (in the body's own metres: how high the edge is over the feet, and how far on) */
+  const pull = smooth(0.02, 0.3, u), press = smooth(0.26, 0.56, u), tip = smooth(0.1, 0.45, u) * (1 - smooth(0.6, 0.95, u)) * lerp(0.55, 1, big), hold = 1 - smooth(0.62, 0.8, u), drop = smooth(0.14, 0.58, u) * (1 - smooth(0.64, 0.98, u)) * lerp(0.6, 1, big), stand = smooth(0.8, 1, u);
+  P.x = 0.05 * smooth(0.3, 0.5, u) * (1 - smooth(0.7, 0.95, u)); P.y = HIPY - 0.44 * drop + 0.04 * pull * (1 - press); P.z = 0.02 + 0.06 * (1 - pull) * big;
+  P.hx = -0.8 * tip - 0.05; P.hz = 0.14 * smooth(0.2, 0.42, u) * (1 - smooth(0.55, 0.8, u)); P.hy = -0.1 * tip;
+  P.sx = -0.03 - 0.15 * tip; P.sy = 0.09 * tip; P.sz = -0.05 * tip; P.nx = 0.3 * (1 - pull) * (1 - stand) + 0.42 * tip; P.ny = 0;
+  for (let i = 0; i < 2; i++) {
+    const sd = i ? -1 : 1, H = P.hand[i]; _t.set(sd * lerp(0.23, 0.2, press), ex + 0.012, ez - 0.05 - 0.04 * press); H.at.copy(_t).applyMatrix4(A.root.matrixWorld);
+    /* the fingers over the lip and the wrist under it, then the palm flat on the top and the wrist over it */
+    H.dir.set(-0.12 * sd, lerp(0.5, -0.12, press), -0.86); H.pole.set(lerp(0.6, 0.8, press) * sd, lerp(-0.75, 0.05, press), lerp(0.4, 0.62, press)); H.w = hold; H.rope = false; H.air = 0; H.flat = press;
+  }
+  /* the right foot against the face, then over the lip and on to the top, where it stays; the left pushes off lower down, trails, and is brought up last */
+  const knee = smooth(0.24, 0.42, u), over = smooth(0.38, 0.56, u), late = smooth(0.6, 0.86, u), R = P.foot[0], L = P.foot[1], front = Math.min(ez - 0.2, -0.14);
+  const wall = ez + 0.13; R.at.set(0.13, lerp(Math.max(ex - 1.02, -0.05 + 0.1 * pull), ex + 0.02 + 0.1 * Math.sin(Math.PI * over), knee), lerp(wall, front, over));
+  L.at.set(-0.11, lerp(Math.max(ex - 1.22, -0.14 + 0.12 * press), ex + 0.02 + 0.09 * Math.sin(Math.PI * late), late), lerp(Math.max(wall, 0.1 + 0.12 * press), Math.min(ez - 0.12, 0.03), smooth(0.66, 0.9, u)));
+  /* the last of it is a body standing at the top, whatever the edge was */
+  const down = smooth(0.84, 1, u); R.at.lerp(_t.set(0.1, h / sc, -0.02), down); L.at.lerp(_t.set(-0.1, h / sc, 0.02), down);
+  R.dir.set(0.12, 0.15 * (1 - over), 0); L.dir.set(-0.1, lerp(-0.75 * press, 0, late), 0); R.pole.set(0.42, 0.3, -0.85); L.pole.set(-0.3, 0.2, -0.95);
+  for (const F of P.foot) { F.at.applyMatrix4(A.root.matrixWorld); F.w = 1; F.ball = lerp(0.1, 0, F === R ? over : late); }
+}
+
+function mixed(P, Q, k) {
+  for (const n of NUMS) P[n] += (Q[n] - P[n]) * k;
+  for (let i = 0; i < 2; i++) {
+    /* a hand at a time from the last hold to the edge */
+    const e = smooth(i ? 0.35 : 0, i ? 1 : 0.65, k), H = P.hand[i], T = Q.hand[i], lift = Math.sin(Math.PI * e) * 0.06; H.at.lerp(T.at, e); H.at.y += lift; H.dir.lerp(T.dir, e); H.pole.lerp(T.pole, e); H.w = lerp(H.w, T.w, e); H.flat = (T.flat || 0) * e; if (e > 0.5) H.rope = false;
+    const g = smooth(i ? 0.2 : 0, i ? 1 : 0.8, k), F = P.foot[i], O = Q.foot[i]; F.at.lerp(O.at, g); F.dir.lerp(O.dir, g); F.pole.lerp(O.pole, g); F.ball = lerp(F.ball, O.ball, g);
+  }
+}
+
+/* an arm or a leg is turned by the hinge it bends on: turned to face away from its elbow, one raised over the head has no answer, and the sleeve wrung itself thin.
+   `_mid` of ik2 is not seen from here, so the joint is where its two turns say. (qa, qb: the two bones; e: 1 an elbow, −1 a knee) */
+function hinge(qa, qb, from, to, pole, e) {
+  _x.subVectors(to, from).cross(_l.copy(pole)).multiplyScalar(-e); if (_x.lengthSq() < 1e-8) return; _x.normalize();
+  for (const q of [qa, qb]) { _y.set(0, 1, 0).applyQuaternion(q); _z.crossVectors(_x, _y).normalize(); _l.crossVectors(_y, _z); q.setFromRotationMatrix(_m.makeBasis(_l, _y, _z)); }
+}
+// ---- the bones laid: the trunk, and then each limb solved to its place in the world
+const list = (b) => [b.hips, b.spine, b.chest, b.neck, b.head, b.armR, b.foreR, b.handR, b.armL, b.foreL, b.handL, b.thighR, b.shinR, b.footR, b.thighL, b.shinL, b.footL];
+function lay(A, s, P, C) {
+  const b = A.b, sc = A.scale, B = C.bones, mv = C.k < 1; if (mv) for (let i = 0; i < B.length; i++) C.q[i].copy(B[i].quaternion); C.hp.copy(b.hips.position);
+  b.hips.position.set(P.x, P.y, P.z); b.hips.quaternion.setFromEuler(_E.set(P.hx, P.hy, P.hz, 'YXZ'));
+  b.spine.quaternion.setFromEuler(_E.set(P.sx, P.sy, P.sz, 'YXZ')); b.chest.quaternion.setFromEuler(_E.set(P.sx, P.sy, P.sz, 'YXZ'));
+  b.neck.quaternion.setFromEuler(_E.set(P.nx * 0.45, P.ny * 0.5, 0, 'YXZ')); b.head.quaternion.setFromEuler(_E.set(P.nx * 0.55, P.ny * 0.5, 0, 'YXZ'));
+  A.root.updateMatrixWorld(true); b.hips.matrixWorld.decompose(_p, _qh, _s); b.chest.matrixWorld.decompose(_p, _qc, _s); _qr.setFromAxisAngle(_y.set(0, 1, 0), s.yaw);
+  for (let i = 0; i < 2; i++) {
+    const F = P.foot[i], R = !i, th = R ? b.thighR : b.thighL, sh = R ? b.shinR : b.shinL, ft = R ? b.footR : b.footL;
+    /* the ball of the foot is on the hold, the ankle behind it and over it */
+    _qb.setFromEuler(_E.set(F.dir.y, s.yaw - F.dir.x, 0, 'YXZ')); _t.set(0, ANKLE + 0.012, F.ball).multiplyScalar(sc).applyQuaternion(_qb).add(F.at); _hip.setFromMatrixPosition(th.matrixWorld);
+    _pole.copy(F.pole).applyQuaternion(_qr); C.foot.copy(_qb); ik2(_hip, _t, THIGH * sc, SHIN * sc, _pole, _pole, _qa, _qb); hinge(_qa, _qb, _hip, _t, _pole, -1); th.quaternion.copy(_qh).invert().multiply(_qa); sh.quaternion.copy(_qa).invert().multiply(_qb);
+    /* a foot let down behind points along its shin and never past what an ankle has */
+    ft.quaternion.copy(_qb).invert().multiply(C.foot); const an = 2 * Math.acos(clamp(Math.abs(ft.quaternion.w), 0, 1)); if (an > 0.85) ft.quaternion.copy(_q.identity().slerp(ft.quaternion, 0.85 / an));
+    C.miss[2 + i] = Math.max(0, _hip.distanceTo(_t) - (THIGH + SHIN) * 0.998 * sc);
+  }
+  for (let i = 0; i < 2; i++) {
+    const H = P.hand[i], R = !i, ar = R ? b.armR : b.armL, fo = R ? b.foreR : b.foreL, ha = R ? b.handR : b.handL, w = H.w; C.miss[i] = 0;
+    if (w < 0.002) continue;
+    /* the hand's own −y runs along the fingers and its −z is where the thumb is; the wrist is a palm back from the hold */
+    _n.copy(H.dir).normalize().applyQuaternion(_qr); _t.copy(H.at).addScaledVector(_n, -0.075 * sc); _t.addScaledVector(_y.set(0, 0, 1).applyQuaternion(_qr), 0.02 * sc); if (H.flat) _t.y += 0.03 * sc * H.flat;
+    _hip.setFromMatrixPosition(ar.matrixWorld); _pole.copy(H.pole).applyQuaternion(_qr); _face.copy(_pole).negate(); ik2(_hip, _t, ARM * sc, FORE * sc, _pole, _face, _qa, _qb); hinge(_qa, _qb, _hip, _t, _pole, 1); C.miss[i] = w > 0.95 ? Math.max(0, _hip.distanceTo(_t) - (ARM + FORE) * 0.998 * sc) : 0;
+    /* the palm to the wall: its back is out behind, so the thumbs are inward and up */
+    _y.copy(_n).negate(); _x.set(0, 0, 1).applyQuaternion(_qr); _x.lerp(_l.set(0, 1, 0), H.flat || 0); _x.multiplyScalar(R ? 1 : -1).addScaledVector(_y, -_x.dot(_y)); if (_x.lengthSq() < 1e-6) _x.set(1, 0, 0); _x.normalize(); _z.crossVectors(_x, _y);
+    _q.setFromRotationMatrix(_m.makeBasis(_x, _y, _z)); _face.set(0, 0, 0);
+    const G = C.g; G.copy(_qc).invert().multiply(_qa); ar.quaternion.slerp(G, w); G.copy(_qa).invert().multiply(_qb); fo.quaternion.slerp(G, w); G.copy(_qb).invert().multiply(_q); ha.quaternion.slerp(G, w);
+  }
+  if (mv) { const e = smooth(0, 1, C.k); for (let i = 0; i < B.length; i++) { C.g.copy(B[i].quaternion); B[i].quaternion.copy(C.q[i]).slerp(C.g, e); } b.hips.position.lerpVectors(C.hp, C.v.copy(b.hips.position), e); }
+  A.root.updateMatrixWorld(true);
+}
+/* both hands' fingers shut on what they hold (actors/figure.js asks `curl`) */
+function fingers(A, P, on) { const c = A.rig && A.rig.curl; if (!c) return; for (let i = 0; i < 2; i++) { const k = i ? 'Lx' : 'Rx'; if (on) c[k] = P.hand[i].flat ? lerp(0.75, 0.05, P.hand[i].flat) : lerp(0.85, 0.2, P.hand[i].air || 0); else delete c[k]; } }
+
+/* after a body's own pose (actors/anim.js calls it each frame): lays it on what it climbs, or eases it off what it climbed. False when there is nothing to do */
+export function climbBody(A, dt, s) {
+  const w = s.climb || null, m = s.gesture === 'mantle'; let C = A.clb;
+  if (!w && !m) {
+    if (!C) return false; C.k = Math.min(C.k, 1) - dt / 0.13; if (C.k <= 0 || !(C.k <= 1)) { fingers(A, null, false); A.clb = null; return false; }
+    /* off it: from how it was last laid to what it is now asked to do */
+    const e = smooth(0, 1, C.k); C.bones.forEach((x, i) => { C.g.copy(C.end[i]); x.quaternion.slerp(C.g, e); }); A.b.hips.position.y += C.ey * e; A.root.updateMatrixWorld(true); return true;
+  }
+  if (!C) { const bones = list(A.b), q = () => bones.map((x) => x.quaternion.clone()); C = A.clb = { k: 0, r: 0, dir: 0, ph: 0, py: null, h0: 0, pick: [-1, -1, -1, -1], miss: [0, 0, 0, 0], edge: null, inv: new THREE.Matrix4(), foot: new QT(), g: new QT(), v: new V3(), hp: new V3(), ey: 0, bones, q: q(), end: q(), way: null }; }
+  if (C.way !== w) { if (w) C.py = null; C.way = w; } if (!m) C.edge = null; if (m && s.u < C.u) C.edge = null; C.u = m ? s.u : 0;
+  C.k = Math.min(1, Math.max(0, C.k) + dt / (w ? CLIMBS.into : 0.07)); const P = w ? W_ : L_; for (const H of P.hand) H.flat = 0;
+  if (w) onWay(A, dt, s, w, C, P);
+  C.over = 0; if (m && !(w && w.on)) {
+    /* off the top of a way the last of the pull is the ledge's; how much of it is done is read from how much is left to go up, until it goes on */
+    const h = s.reach || 0, high = 1.4 * A.scale, u0 = clamp(s.u || 0, 0, 1), u = w && u0 < 0.7 ? Math.min(u0, 0.7 * unsmooth(sat(1 - h / high))) : u0, k = w ? smooth(high, high * 0.72, h) : 1; C.over = k;
+    if (k > 0) { onEdge(A, dt, s, w, C, L_, u, h); if (w) mixed(P, L_, k); }
+  }
+  lay(A, s, P, C); fingers(A, P, true); C.bones.forEach((x, i) => C.end[i].copy(x.quaternion)); C.ey = A.b.hips.position.y - HIPY; if (Math.abs(C.ey) > 0.4) C.ey = 0;
+  if (A.feet) for (let i = 0; i < 2; i++) { const f = A.feet[i], F = P.foot[i]; f.pos.copy(F.at); f.sw = -1; f.yaw = s.yaw; f.lift = 0; f.pitch = 0; }
+  return true;
+}
