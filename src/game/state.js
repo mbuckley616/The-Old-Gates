@@ -18,7 +18,7 @@ export const ITEMS = {
   iron_greatsword: { name: 'Iron Greatsword', type: 'weapon', mesh: 'greatsword', hand: 'great', skill: 'blade', dmg: 17, value: 110, desc: 'As long as its bearer is tall, and it wants both hands. Bram made it for a man who did not come back for it.' },
   /* the first thing that holds a charge (backlog 1.13, and "embers", below): warm, it does its 27 and the 6 over the
      Steel Longsword's 21 are the word's harm; cold, it is that longsword. The words are his (15 Dec 2026) */
-  warden_brand: { name: 'The Warden’s Brand', type: 'weapon', mesh: 'longsword', skill: 'blade', dmg: 27, value: 600, glow: true, charge: { cold: 21, full: 60, row: 'The script', feed: 'Feed the Brand', spent: 'The Brand has gone cold.' }, desc: 'The script along the blade is the same hand as the script on the gate. It is warm, and should not be.' },
+  warden_brand: { name: 'The Warden’s Brand', type: 'weapon', rare: 3, mesh: 'longsword', skill: 'blade', dmg: 27, value: 600, glow: true, charge: { cold: 21, full: 60, row: 'The script', feed: 'Feed the Brand', spent: 'The Brand has gone cold.' }, desc: 'The script along the blade is the same hand as the script on the gate. It is warm, and should not be.' },
   old_staff: { name: 'Old Staff', type: 'weapon', mesh: 'staff', hand: 'staff', skill: 'arcana', word: 'solas', dmg: 15, value: 30, desc: 'Ash gone grey, as tall as you are. One plain mark is cut near its head, by a hand that was not yours.' },
   old_wand: { name: 'Old Wand', type: 'weapon', mesh: 'wand', hand: 'wand', skill: 'arcana', word: 'solas', dmg: 15, value: 30, desc: 'Ash gone grey, the length of your forearm. The staff’s plain mark is cut near its tip, by a hand that was not yours.' },
   /* what is laid on one who wakes with a bow (his "as picked" of 10 Dec): the hunting bow's stave gone dry, as the rusty
@@ -65,15 +65,16 @@ export const ITEMS = {
   /* The treasures (Session 3859; Michael, 28 Dec 2026, of a chest at the end of a fine place: "it feels somewhat wasted on a single
      standard chest"): one thing each at the end of eight hard ways, in no other chest, shop or pocket (`TREASURE`, game/loot.js). `does`
      is what one does, in the pack's words; what does it is game/treasures.js, and how each looks actors/treasure-shapes.js. The
-     five that burn or wake hold a charge and are fed by embers as the rest are. Names and lines are drafts, numbers first guesses */
-  captains_needle: { name: 'The Captain’s Needle', type: 'charm', rare: 3, trophy: true, treasure: true, value: 420, does: 'at sea, lights run toward the nearest place whose treasure you have not found', charge: { full: 60, row: 'Its warmth', feed: 'Feed the needle', spent: 'The Captain’s Needle has gone cold.' }, desc: 'A brass case with no north marked in it. The needle has never cared where north was.' },
-  rings_cloak: { name: 'Cloak of the Five Rings', type: 'cloak', rare: 3, trophy: true, treasure: true, armor: 0.02, value: 460, does: 'a glide sinks a third slower', charge: { full: 45, row: 'Its warmth', feed: 'Feed the cloak', spent: 'The Cloak of the Five Rings has gone cold.' }, ward: 'soar', look: { cloak: 'rings' }, desc: 'Storm-grey, and lighter than it should be. Hang it on a peg and it will not hang straight.' },
-  keepers_lantern: { name: 'Lightkeeper’s Lantern', type: 'charm', rare: 3, trophy: true, treasure: true, value: 380, does: 'in the dark it lights your way from the belt, with both hands free', charge: { full: 75, row: 'Its warmth', feed: 'Feed the lantern', spent: 'The Lightkeeper’s Lantern burns low.' }, desc: 'Small, sooty and well made. Somebody carried it up those stairs every night, and then one night did not.' },
-  swallow_bow: { name: 'Swallowtail Bow', type: 'weapon', mesh: 'swallowbow', hand: 'bow', skill: 'bow', rare: 3, trophy: true, treasure: true, dmg: 17, value: 440, does: 'an arrow you loose comes back to your hand', charge: { full: 30, cold: 17, row: 'Its warmth', feed: 'Feed the bow', spent: 'The Swallowtail Bow has gone cold.' }, desc: 'Blue-black, pale in the belly, forked at both tips. What it sends out comes home.' },
-  still_shield: { name: 'Stillwater Shield', type: 'shield', mesh: 'stillshield', block: 1, guard: 0.65, rare: 3, trophy: true, treasure: true, value: 430, does: 'an arrow or a bolt of light you guard goes back to whoever sent it', charge: { full: 24, row: 'Its warmth', feed: 'Feed the shield', spent: 'The Stillwater Shield has gone cold.' }, desc: 'Silver, and so smooth that it shows you the sky. Breathe on it and rings go out from the middle.' },
-  dawn_circlet: { name: 'The Dawn Circlet', type: 'head', rare: 3, trophy: true, treasure: true, armor: 0, value: 2400, look: { circlet: 0xb98a38 }, desc: 'Gold leaves, so thin that they move when you breathe. It would not stop a thrown apple.' },
-  crag_gloves: { name: 'Cragsman’s Gloves', type: 'hands', rare: 3, trophy: true, treasure: true, armor: 0.03, value: 300, grip: true, does: 'pulling yourself up onto a ledge is quicker and costs no stamina', look: { gauntlet: 0x6b4a2c, gauntletHorn: 0xe2d3a8 }, desc: 'Goatskin, with a ram’s horn cut into claws and sewn across the knuckles. They have been somewhere high.' },
-  otter_boots: { name: 'Otterskin Boots', type: 'legs', rare: 3, trophy: true, treasure: true, armor: 0.035, value: 300, swims: 1.25, does: 'you swim a quarter faster, and swimming hard costs no stamina', look: { greaves: 0x33261d, bootFur: 0x3b2d23 }, desc: 'The fur is on the outside, oiled, and lies one way. They are never quite dry and your feet never quite wet.' },
+     five that burn or wake hold a charge and are fed by embers as the rest are. They are worth more than anything a shop has, and each is
+     better at its one thing than it was, never at harm (Session 3909). Names and lines are drafts, numbers first guesses */
+  captains_needle: { name: 'The Captain’s Needle', type: 'charm', rare: 3, trophy: true, treasure: true, value: 1000, does: 'at sea, lights run toward the nearest place whose treasure you have not found', charge: { full: 60, row: 'Its warmth', feed: 'Feed the needle', spent: 'The Captain’s Needle has gone cold.' }, desc: 'A brass case with no north marked in it. The needle has never cared where north was.' },
+  rings_cloak: { name: 'Cloak of the Five Rings', type: 'cloak', rare: 3, trophy: true, treasure: true, armor: 0.02, value: 1200, does: 'a glide sinks half as fast and costs a third less magicka', charge: { full: 45, row: 'Its warmth', feed: 'Feed the cloak', spent: 'The Cloak of the Five Rings has gone cold.' }, ward: 'soar', look: { cloak: 'rings' }, desc: 'Storm-grey, and lighter than it should be. Hang it on a peg and it will not hang straight.' },
+  keepers_lantern: { name: 'Lightkeeper’s Lantern', type: 'charm', rare: 3, trophy: true, treasure: true, value: 900, does: 'in the dark it lights your way from the belt, with both hands free', charge: { full: 75, row: 'Its warmth', feed: 'Feed the lantern', spent: 'The Lightkeeper’s Lantern burns low.' }, desc: 'Small, sooty and well made. Somebody carried it up those stairs every night, and then one night did not.' },
+  swallow_bow: { name: 'Swallowtail Bow', type: 'weapon', mesh: 'swallowbow', hand: 'bow', skill: 'bow', rare: 3, trophy: true, treasure: true, dmg: 17, value: 1100, does: 'an arrow you loose comes back to your hand, and drawing it costs no stamina', charge: { full: 90, cold: 17, row: 'Its warmth', feed: 'Feed the bow', spent: 'The Swallowtail Bow has gone cold.' }, desc: 'Blue-black, pale in the belly, forked at both tips. What it sends out comes home.' },
+  still_shield: { name: 'Stillwater Shield', type: 'shield', mesh: 'stillshield', block: 1, guard: 0.55, rare: 3, trophy: true, treasure: true, value: 1100, does: 'an arrow or a bolt of light you guard goes back to whoever sent it, and costs you no stamina', charge: { full: 60, row: 'Its warmth', feed: 'Feed the shield', spent: 'The Stillwater Shield has gone cold.' }, desc: 'Silver, and so smooth that it shows you the sky. Breathe on it and rings go out from the middle.' },
+  dawn_circlet: { name: 'The Dawn Circlet', type: 'head', rare: 3, trophy: true, treasure: true, armor: 0, value: 3000, look: { circlet: 0xb98a38 }, desc: 'Gold leaves, so thin that they move when you breathe. It would not stop a thrown apple.' },
+  crag_gloves: { name: 'Cragsman’s Gloves', type: 'hands', rare: 3, trophy: true, treasure: true, armor: 0.035, value: 850, grip: true, does: 'pulling yourself up onto a ledge is quicker and costs no stamina, and you can catch one however fast you fall', look: { gauntlet: 0x6b4a2c, gauntletHorn: 0xe2d3a8 }, desc: 'Goatskin, with a ram’s horn cut into claws and sewn across the knuckles. They have been somewhere high.' },
+  otter_boots: { name: 'Otterskin Boots', type: 'legs', rare: 3, trophy: true, treasure: true, armor: 0.045, value: 850, swims: 1.5, does: 'you swim half as fast again, and swimming hard costs no stamina', look: { greaves: 0x33261d, bootFur: 0x3b2d23 }, desc: 'The fur is on the outside, oiled, and lies one way. They are never quite dry and your feet never quite wet.' },
   ash_charm: { name: 'Rowan Charm', type: 'charm', hp: 15, value: 40, desc: 'Edna ties these for children and for fools. She did not say which you were.' },
   wolf_charm: { name: 'Wolf-tooth Cord', type: 'charm', stam: 15, value: 40, desc: 'The Greywood’s own teeth. You tire a little later with them at your throat.' },
   /* ---- the better gear (Session 3591): what lies above the first of each kind, for every way to fight. Names and lines are
@@ -89,7 +90,7 @@ export const ITEMS = {
   iron_wand: { name: 'Iron-bound Wand', type: 'weapon', mesh: 'ironwand', hand: 'wand', skill: 'arcana', word: 'solas', dmg: 15, casts: { far: 1.33 }, value: 75, desc: 'Sound ash, iron at both ends. The mark is the old wand’s, and no plainer.' },
   steel_dagger: { name: 'Steel Dagger', type: 'weapon', mesh: 'steeldagger', hand: 'dagger', skill: 'blade', dmg: 21, value: 140, desc: 'Narrow at the guard and broad past the middle. It goes in easily, and that is all it was made for.' },
   steel_axe: { name: 'Steel Axe', type: 'weapon', mesh: 'steelaxe', hand: 'axe', skill: 'blunt', dmg: 22, post: 1.3, value: 165, desc: 'A crescent of pale steel with a spike behind it, for whoever is standing there.' },
-  cast_off: { name: 'Cast-off', type: 'weapon', rare: 3, mesh: 'castoff', hand: 'axe', skill: 'blunt', dmg: 22, post: 1.9, value: 420, desc: 'The only blade on eleven ships, and it was locked away. A blow from it breaks a guard almost at once, and it goes through any rope there is.' },   /* what the last ship in the fog holds (Session 3851; world/fogtie.js) */
+  cast_off: { name: 'Cast-off', type: 'weapon', rare: 3, mesh: 'castoff', hand: 'axe', skill: 'blunt', dmg: 22, post: 1.9, value: 900, desc: 'The only blade on eleven ships, and it was locked away. A blow from it breaks a guard almost at once, and it goes through any rope there is.' },   /* what the last ship in the fog holds (Session 3851; world/fogtie.js) */
   steel_mace: { name: 'Steel Mace', type: 'weapon', mesh: 'steelmace', hand: 'mace', skill: 'blunt', dmg: 19, post: 1.6, value: 170, desc: 'Seven flanges, each drawn to a point. A helm is no great help against it.' },
   steel_greatsword: { name: 'Steel Greatsword', type: 'weapon', mesh: 'steelgreat', hand: 'great', skill: 'blade', dmg: 21, value: 195, desc: 'The two lugs over the cross are there to keep another blade off your hands. It balances better than anything that long should.' },
   war_bow: { name: 'War Bow', type: 'weapon', mesh: 'warbow', hand: 'bow', skill: 'bow', dmg: 19, value: 180, desc: 'Dark, thick, and bound in steel. You do not so much draw it as argue with it.' },
@@ -100,10 +101,10 @@ export const ITEMS = {
   steel_gauntlets: { name: 'Steel Gauntlets', type: 'hands', heavy: true, armor: 0.06, value: 145, look: { gauntlet: 0x8d97a3, gauntletPlate: 0xb0bac6 }, desc: 'A bell to the forearm and three plates over the back of the hand. They close more quietly than the iron ones.' },
   steel_greaves: { name: 'Steel Greaves', type: 'legs', heavy: true, armor: 0.07, value: 165, look: { greaves: 0x8d97a3, greavesTrim: 0x949eaa, greavesPlate: 0xb0bac6 }, desc: 'A keel down the shin and a wing outside the knee, so that what hits them slides.' },
   /* and for one who will not wear iron: a little under the iron set on what it stops, and it costs a roll nothing */
-  deerhide_hood: { name: 'Deerhide Hood', type: 'head', armor: 0.045, value: 90, look: { helm: 'hood', helmC: 0x3a4034, helmTrim: 0x7a5f3c }, desc: 'Two hides thick over the crown, soft at the neck. You can hear in it, which is more than can be said for a helm.' },
+  deerhide_hood: { name: 'Deerhide Hood', type: 'head', rare: 2, armor: 0.045, value: 90, look: { helm: 'hood', helmC: 0x3a4034, helmTrim: 0x7a5f3c }, desc: 'Two hides thick over the crown, soft at the neck. You can hear in it, which is more than can be said for a helm.' },
   studded_coat: { name: 'Studded Hide Coat', type: 'body', armor: 0.24, value: 190, look: { armour: 0x3a4034, sleeve: 0x4a4438, pauldron: 0x2c3129, bracer: 0x2a2219, leather: 0x4a3018, trim: 0x7a5f3c, coat: 0x7a5f3c }, desc: 'Deerhide to the knee, studded where a blade would go. It moves when you do.' },
-  deerhide_gloves: { name: 'Deerhide Gloves', type: 'hands', armor: 0.035, value: 85, look: { gauntlet: 0x3a4034, gauntletFold: 0x7a5f3c }, desc: 'Close at the fingers, doubled over the back of the hand. A string or a buckle is no trouble in them.' },
-  deerhide_boots: { name: 'Deerhide Boots', type: 'legs', armor: 0.045, value: 95, look: { greaves: 0x3a4034, bootFold: 0x7a5f3c }, desc: 'To the knee and turned down, with a strap at the ankle. They make very little of a wet morning.' },
+  deerhide_gloves: { name: 'Deerhide Gloves', type: 'hands', rare: 2, armor: 0.035, value: 85, look: { gauntlet: 0x3a4034, gauntletFold: 0x7a5f3c }, desc: 'Close at the fingers, doubled over the back of the hand. A string or a buckle is no trouble in them.' },
+  deerhide_boots: { name: 'Deerhide Boots', type: 'legs', rare: 2, armor: 0.045, value: 95, look: { greaves: 0x3a4034, bootFold: 0x7a5f3c }, desc: 'To the knee and turned down, with a strap at the ankle. They make very little of a wet morning.' },
   /* the two charms' third step: what a charm does already (health, or stamina), twice over */
   amber_charm: { name: 'Amber Charm', type: 'charm', hp: 30, value: 130, desc: 'A lump of amber the colour of strong tea, on a cord. There is a fly in it, taking its time.' },
   silver_charm: { name: 'Silver Bell Charm', type: 'charm', stam: 30, value: 130, desc: 'A small silver bell with nothing in it to ring. You find your breath sooner with it on.' },
@@ -162,20 +163,20 @@ export const ITEMS = {
      take up. `trophy` keeps one lying where it fell for good. Names, lines, worths and uses are drafts, all of them */
   keeper_coal: { name: 'The Keeper’s Coal', type: 'misc', value: 300, rare: 3, trophy: true, use: { crafting: 'charge', alchemy: 'fire' }, desc: 'It burned behind the keeper’s ribs, and it has not gone out. An ember is a spark beside it.' },
   troll_shard: { name: 'Troll’s Back-shard', type: 'misc', value: 320, rare: 3, trophy: true, use: { crafting: 'whetstone', alchemy: 'mending' }, desc: 'A blade of grey stone that grew down its back, with the moss still on it. The moss is still growing.' },
-  warm_cinder: { name: 'Unquenched Cinder', type: 'misc', value: 180, rare: 2, trophy: true, use: { alchemy: 'heat', crafting: 'fire' }, desc: 'Black stone from between its ribs. It is warm in the hand, and stays so in the rain.' },
-  unmelting_ice: { name: 'Unmelting Ice', type: 'misc', value: 190, rare: 2, trophy: true, use: { alchemy: 'cold', crafting: 'ice' }, desc: 'Clear to the middle, where there is a small light. It is wet in the hand, and gets no smaller.' },   /* the creature of ice (Session 3592): a plain draft */
+  warm_cinder: { name: 'Unquenched Cinder', type: 'misc', value: 330, rare: 3, trophy: true, use: { alchemy: 'heat', crafting: 'fire' }, desc: 'Black stone from between its ribs. It is warm in the hand, and stays so in the rain.' },
+  unmelting_ice: { name: 'Unmelting Ice', type: 'misc', value: 330, rare: 3, trophy: true, use: { alchemy: 'cold', crafting: 'ice' }, desc: 'Clear to the middle, where there is a small light. It is wet in the hand, and gets no smaller.' },   /* the creature of ice (Session 3592): a plain draft */
   faolchu_mark: { name: 'The Faolchú’s Mark', type: 'misc', value: 360, rare: 3, trophy: true, use: { crafting: 'binding', alchemy: 'misfire' }, desc: 'A disc of blackened bone, strung on a sinew cord. There’s a carving on the face — the strokes look like writing, but the order is wrong, as if the hand that made it didn’t know what shape it was making.' },   /* the Faolchú (Session 3681): its name and its line are the author's, docs/quest_writing.md */
-  light_seed: { name: 'Seed of Clear Light', type: 'misc', value: 160, rare: 2, trophy: true, use: { crafting: 'light', alchemy: 'clarity' }, desc: 'What hung in the cage of ribs. It weighs nothing, and nothing near it throws a shadow.' },
+  light_seed: { name: 'Seed of Clear Light', type: 'misc', value: 310, rare: 3, trophy: true, use: { crafting: 'light', alchemy: 'clarity' }, desc: 'What hung in the cage of ribs. It weighs nothing, and nothing near it throws a shadow.' },
   sail_rib: { name: 'Sail-rib of the Leviathan', type: 'misc', value: 340, rare: 3, trophy: true, use: { crafting: 'sail', alchemy: 'wind' }, desc: 'A spine of pale bone with a hand’s breadth of web left on it. The web stirs indoors.' },   /* the Sky Leviathan’s (Session 3671): a draft name and line */
-  hanging_stone: { name: 'Hanging Stone', type: 'misc', value: 140, rare: 2, trophy: true, use: { crafting: 'stone', alchemy: 'lightness' }, desc: 'A chip of dressed stone from a great arch. Let go of, it stays where it was let go.' },
-  stone_heart: { name: 'Stone Heart', type: 'misc', value: 120, rare: 2, trophy: true, use: { crafting: 'stone', alchemy: 'weight' }, desc: 'A fist of grey stone with a pale seam through it. Held to the ear, it is not quite still.' },
-  bear_pelt: { name: 'Bear Pelt', type: 'misc', value: 80, rare: 2, trophy: true, use: { crafting: 'fur' }, desc: 'Black, heavy, and wide enough to sleep under. The claws came away with it.' },
-  chief_horn: { name: 'Outlaw Chief’s Horn', type: 'misc', value: 110, rare: 2, trophy: true, use: { crafting: 'horn' }, desc: 'A cow’s horn bound in black iron, on a strap gone dark with sweat. Blown, it is heard a long way off.' },
-  duelist_clasp: { name: 'Duelist’s Clasp', type: 'misc', value: 80, rare: 2, trophy: true, use: { crafting: 'silver' }, desc: 'Silver, off the red cloak: a small blade laid across a ring. It is worn smooth where a thumb has rubbed it.' },
-  mimic_tooth: { name: 'Mimic’s Tooth', type: 'misc', value: 60, rare: 2, trophy: true, use: { crafting: 'bone', alchemy: 'hunger' }, desc: 'Pale, hooked, and longer than a wolf’s. It grew out of oak.' },
+  hanging_stone: { name: 'Hanging Stone', type: 'misc', value: 310, rare: 3, trophy: true, use: { crafting: 'stone', alchemy: 'lightness' }, desc: 'A chip of dressed stone from a great arch. Let go of, it stays where it was let go.' },
+  stone_heart: { name: 'Stone Heart', type: 'misc', value: 300, rare: 3, trophy: true, use: { crafting: 'stone', alchemy: 'weight' }, desc: 'A fist of grey stone with a pale seam through it. Held to the ear, it is not quite still.' },
+  bear_pelt: { name: 'Bear Pelt', type: 'misc', value: 130, rare: 2, trophy: true, use: { crafting: 'fur' }, desc: 'Black, heavy, and wide enough to sleep under. The claws came away with it.' },
+  chief_horn: { name: 'Outlaw Chief’s Horn', type: 'misc', value: 300, rare: 3, trophy: true, use: { crafting: 'horn' }, desc: 'A cow’s horn bound in black iron, on a strap gone dark with sweat. Blown, it is heard a long way off.' },
+  duelist_clasp: { name: 'Duelist’s Clasp', type: 'misc', value: 130, rare: 2, trophy: true, use: { crafting: 'silver' }, desc: 'Silver, off the red cloak: a small blade laid across a ring. It is worn smooth where a thumb has rubbed it.' },
+  mimic_tooth: { name: 'Mimic’s Tooth', type: 'misc', value: 130, rare: 2, trophy: true, use: { crafting: 'bone', alchemy: 'hunger' }, desc: 'Pale, hooked, and longer than a wolf’s. It grew out of oak.' },
   /* the giant spider's (Session 3449): a plain draft name and line */
   venom_sac: { name: 'Spider Venom Sac', type: 'misc', value: 45, rare: 2, trophy: true, use: { alchemy: 'venom' }, desc: 'The size of a fist, grey, and heavier than it should be. Cut out whole from behind the fangs. It is still warm.' },
-  stalker_quills: { name: 'Stalker Quills', type: 'misc', value: 50, rare: 2, trophy: true, use: { crafting: 'needle', alchemy: 'sting' }, desc: 'Banded dark and pale, as long as your forearm, and hollow. They stood up when it meant to leap.' },
+  stalker_quills: { name: 'Stalker Quills', type: 'misc', value: 130, rare: 2, trophy: true, use: { crafting: 'needle', alchemy: 'sting' }, desc: 'Banded dark and pale, as long as your forearm, and hollow. They stood up when it meant to leap.' },
   strongbox: { name: 'Corwin’s Strongbox', type: 'quest', value: 0, desc: 'Locked, heavy, and not yours. It does not rattle like coin.' },
   rubbing: { name: 'Charcoal Rubbing', type: 'quest', value: 0, desc: 'Edna’s, thirty years old: a ring of marks that are not letters and are certainly writing.' },
   edna_account: { name: 'Edna’s Account', type: 'quest', value: 0, desc: 'Four close-written pages and the rubbing folded inside, for a man named Thurstan in Ironhaven.' },
@@ -303,7 +304,7 @@ const fresh = (make = {}) => {
          left you: `{ k: 'bed' | 'seat', until }`, `until` in hours of the world's clock (RESTED, below; Session 3459) */
       found: {}, rested: null,
       /* the moves you have earned, each a school and an action ('uisce:sprint'), and which answers each action (game/earned.js, `earnMove`, `setMove`; Session 3809) */
-      moves: [], moveOn: {},
+      moves: [], moveOn: {}, casts: {} /* what each great gate gave to cast, by its school, and how: 'mend' or 'take' (game/gatecast.js; Session 3912) */,
       /* the place you asked the way to, until you come to it: { town, place } (world/ways.js), or null (game/askway.js; Session 3787) */
       asked: null,
       lockKnown: 0,   /* (`knowLock`, below; Session 3857) */
@@ -381,7 +382,7 @@ export function give(id, n = 1, quiet) {
   /* a sheaf is untied as it is taken up, and any that was carried tied from before with it: nothing in a pack could open one (Session 3822) */
   const un = ITEMS[id].opens; if (un) { id = un[0]; n *= un[1]; } if (id === 'arrow') for (const [k, h] of S.c.inv.filter((q) => q[0] !== 'arrow' && ITEMS[q[0]] && (ITEMS[q[0]].opens || [])[0] === 'arrow')) { n += h * ITEMS[k].opens[1]; S.c.inv.splice(S.c.inv.findIndex((q) => q[0] === k), 1); }
   const e = S.c.inv.find((q) => q[0] === id); if (e) e[1] += n; else S.c.inv.push([id, n]);
-  if (!quiet) { G.emit('note', (n > 1 ? n + ' × ' : '') + ITEMS[id].name, 'gain'); say('pickup'); }
+  if (!quiet) { G.emit('note', (n > 1 ? n + ' × ' : '') + ITEMS[id].name, 'gain is-r' + rarity(id)); say('pickup'); }
   G.emit('inv');
 }
 export function take(id, n = 1) {
@@ -389,11 +390,26 @@ export function take(id, n = 1) {
   S.c.inv[i][1] -= n; if (S.c.inv[i][1] <= 0) { S.c.inv.splice(i, 1); let worn = false; for (const s in S.c.equip) if (S.c.equip[s] === id) { S.c.equip[s] = null; worn = true; } recalc(worn); }
   G.emit('inv'); return true;
 }
-/* How prized a thing is, 0 to 3: common, fine, rare, prized (Michael, 17 Dec 2026: what lies on the ground and the
-   chest that held it should show "type and rarity"; Session 3294). By what it is worth unless it says otherwise (`rare`
-   on its row), and anything a quest wants is prized. The lines between them (20, 80, 200) are first guesses */
-export const RARITY = ['common', 'fine', 'rare', 'prized'];
-export const rarity = (id) => { const it = ITEMS[id]; return !it ? 0 : it.rare !== undefined ? it.rare : it.type === 'quest' ? 3 : it.value >= 200 ? 3 : it.value >= 80 ? 2 : it.value >= 20 ? 1 : 0; };
+/* HOW RARE A THING IS (Michael, 17 Dec 2026: what lies on the ground and the chest that held it should show "type and rarity"; Session 3294;
+   and of the treasures, 28 Dec: "some sort of indication in the inventory menu that they're rare"; Session 3909). One ladder of four, and
+   everything that shows it asks here: the light on the ground (game/drops.js), the chest it lay in (`chestKind`, game/loot.js), the pack, a shop's
+   page, a rented room's chest (ui/panels.js, ui/lodging.js) and the line that tells of a pickup (ui/hud.js):
+     0 common   what anyone has: food, herbs, hides, arrows, worn-out arms
+     1 fine     good work: iron, hide, wool
+     2 rare     the best that can be bought, and what is found and never sold: steel, the Crown's, deerhide, a cloak that holds a charge; and what a dangerous creature leaves that may be met again
+     3 prized   there is one: a treasure, a named weapon, what a great enemy leaves
+   A row of ITEMS says its own with `rare`; without one it goes by what it is worth (20, 130), and worth alone never makes a thing prized.
+   `light` is its colour as it goes into bloom, `ink` on paper, `pale` on the dark of a note: one hue in three places. In the lists each step has a mark of
+   its own shape too, for an eye that does not tell the hues apart (ui/panels.css, .pn-rk) */
+export const RARITY = [
+  { word: 'Common', light: [0.62, 0.58, 0.5] },
+  { word: 'Fine', light: [0.2, 0.85, 0.34], ink: '#2f4419', pale: '#cdebbf' },
+  { word: 'Rare', light: [0.22, 0.5, 1.3], ink: '#1d3a78', pale: '#bcd3ff' },
+  { word: 'Prized', light: [0.82, 0.26, 1.3], ink: '#64197c', pale: '#e6c2ff' },
+];
+export const rarity = (id) => { const it = ITEMS[id]; return !it ? 0 : it.rare !== undefined ? it.rare : it.type === 'quest' ? 0 : it.value >= 130 ? 2 : it.value >= 20 ? 1 : 0; };
+/* what an errand wants is on no step of the ladder. It has a page of its own in the pack, and on the ground a tall pale light, to be found by */
+export const wanted = (id) => { const it = ITEMS[id]; return !!it && it.type === 'quest' && it.rare === undefined; };
 /* what lies on the ground is the world's (game/drops.js): a row put down, and a row taken up by its key */
 export function drop(d) { S.w.drops.push(d); }
 /* part of a row taken up: what is left of it stays lying (two draughts and one empty drink) */

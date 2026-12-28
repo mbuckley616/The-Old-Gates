@@ -72,14 +72,14 @@ export function chestLeaf(h, close, T) {
   add(L, foot); add(R, add(h('div', 'pn-purse'), other, btn('pn-btn', 'Leave', close)));
   add(el, h('div', 'pn-cover'), h('div', 'pn-paper'), h('div', 'pn-gutter'), add(h('section', 'pn-spread'), L, R), seal);
 
-  const sorted = (ids) => ids.sort((a, b) => T.GROUPS.findIndex((g) => g[0] === T.groupOf(ITEMS[a])) - T.GROUPS.findIndex((g) => g[0] === T.groupOf(ITEMS[b])) || ITEMS[a].name.localeCompare(ITEMS[b].name));
+  const sorted = (ids) => ids.sort((a, b) => T.GROUPS.findIndex((g) => g[0] === T.groupOf(ITEMS[a])) - T.GROUPS.findIndex((g) => g[0] === T.groupOf(ITEMS[b])) || T.byRank(a, b));
   function fill(sd) {
     const b = box[sd], top = b.scrollTop, ids = lists[sd], out = document.createDocumentFragment(); let last = null, all = 0; b.textContent = '';
     if (!ids.length) out.appendChild(h('p', 'pn-none', sd === 'pack' ? 'You are carrying nothing.' : 'The chest is empty.'));
     for (const k of ids) {
-      const it = ITEMS[k], g = T.groupOf(it), q = n(sd, k), c = can(sd, k), r = h('div', 'pn-row pn-storerow' + (c > 0 ? '' : ' is-dear')), go = h('span', 'pn-storego'); r.dataset.id = k; all += q;
+      const it = ITEMS[k], g = T.groupOf(it), q = n(sd, k), c = can(sd, k), r = T.ranked(h('div', 'pn-row pn-storerow' + (c > 0 ? '' : ' is-dear')), k), go = h('span', 'pn-storego'); r.dataset.id = k; all += q;
       if (g !== last) { last = g; out.appendChild(h('div', 'pn-gh', T.GROUPS.find((e) => e[0] === g)[1])); }
-      const nm = h('span', 'pn-nm', it.name); if (q > 1) nm.appendChild(h('i', 'pn-qty', '×' + q));
+      const nm = h('span', 'pn-nm', it.name); if (T.rankWord(k)) nm.appendChild(h('i', 'pn-rk')); if (q > 1) nm.appendChild(h('i', 'pn-qty', '×' + q));
       const word = sd === 'pack' ? 'Put away' : 'Take', one = h('button', 'pn-storeone', sd === 'pack' ? '›' : '‹'), lot = h('button', 'pn-storeone', 'all'); one.type = lot.type = 'button'; one.dataset.go = 'one'; lot.dataset.go = 'all'; one.title = word + (q > 1 ? ' one' : ''); lot.title = word + ' all ' + c;
       if (c > 0) add(go, c > 1 ? lot : null, one);
       out.appendChild(add(r, h('span', 'pn-mk', sd === 'pack' && T.worn(k) ? '❦' : ''), Thumbs.pic(h, k, G.player && G.player.base), nm, go));
@@ -99,7 +99,7 @@ export function chestLeaf(h, close, T) {
       for (const r of box[sd].querySelectorAll('.pn-row')) r.classList.toggle('is-sel', sd === side && r.dataset.id === sel);
       const c = card[sd], it = sd === side ? ITEMS[sel] : null; c.el.classList.toggle('is-idle', !it); c.el.classList.toggle('has-thing', !!(it && shape)); c.one.hidden = c.all.hidden = !it;
       if (!it) { c.name.textContent = c.stat.textContent = ''; c.desc.textContent = sd === 'pack' ? 'Choose a thing to put away.' : 'Choose a thing to take.'; continue; }
-      const k = can(sd, sel), no = why(sd, sel); c.name.textContent = it.name; c.stat.textContent = no || T.statLine(sel); c.stat.classList.toggle('is-why', !!no); c.desc.textContent = it.desc || '';
+      const k = can(sd, sel), no = why(sd, sel); T.ranked(c.name, sel).textContent = it.name; c.stat.textContent = no || [T.rankWord(sel), T.statLine(sel)].filter(Boolean).join(' · '); c.stat.classList.toggle('is-why', !!no); c.desc.textContent = it.desc || '';
       c.one.textContent = sd === 'pack' ? 'Put away' : 'Take'; c.one.classList.toggle('is-off', !(k > 0)); c.all.hidden = !(k > 1); c.all.textContent = 'All ' + Math.min(k, 1e6);
     }
     foot.textContent = pad ? 'A moves one, X moves all · left and right change pages' : 'Enter moves one, Shift+Enter all of them · ← → change pages';
