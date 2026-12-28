@@ -249,7 +249,7 @@ export const People = {
       if (e.own === undefined || (e.own === null && e.tries < 3 && G.t > e.tryAt)) { e.own = e.o.who || ownerOf(e.rig); e.tries = (e.tries || 0) + 1; e.tryAt = G.t + 1.5; }
       const s = e.gs || (e.gs = { owner: null, far: false, look: null }), own = e.own;
       s.owner = own; s.far = e.d > FACE; s.look = own && own.st && own.st.look ? own.st.look : null;
-      f.F.shut = !!(own && own.dead);
+      f.F.shut = !!(own && (own.dead || own.k && own.k.asleep));   /* (or walks in its sleep: world/fogcrew.js; Session 3851) */
       f.F.tick(dt, s);
     }
     FACES.length = 0;
