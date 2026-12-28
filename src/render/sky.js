@@ -1,6 +1,6 @@
 /* global THREE */
 // The sky and the light: one clock drives the sun, the dome's colours, the fog and the two lights.
-import { U } from './shared.js';
+import { U, MURK } from './shared.js';
 import { clamp, lerp, smooth } from '../core/util.js';
 import { region } from '../world/land.js';   // a region's own light, `fair`: { keys, fog, bank, sat } (the Gilded Coast's, world/coast-skyline.js; Session 3758)
 
@@ -20,7 +20,8 @@ const VERT = /* glsl */`
 varying vec3 vDir;
 void main(){ vDir = position; vec4 p = projectionMatrix * viewMatrix * vec4(position * 5000.0 + cameraPosition, 1.0); gl_Position = p.xyww; }
 `;
-const FRAG = /* glsl */`
+const FRAG = MURK + /* glsl */`
+uniform vec3 uFogColor; uniform float uFogDensity;
 uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uSunDir; uniform vec3 uMoonDir; uniform vec3 uGlow; uniform vec3 uCloudLit; uniform vec3 uCloudDark;
 uniform float uNight; uniform float uCover; uniform float uTime; uniform float uCorrupt; uniform float uSunDisc; uniform float uBank; uniform vec3 uAway; uniform sampler2D noiseTex;
 varying vec3 vDir;
@@ -82,6 +83,7 @@ void main(){
   }
   float g = dot(col, vec3(0.3, 0.55, 0.15));
   col = mix(col, vec3(g) * vec3(0.92, 0.84, 1.02) + vec3(0.02, 0.0, 0.035) * g, uCorrupt * 0.8);
+  if (uMurk.w > 0.0) { vec4 m = murkOn(dir, 1e5, uSunDir); if (m.a > 0.0) { float far_ = 1.0 - exp(-uFogDensity * length(cameraPosition.xz - uMurk.xy)); col = mix(col, mix(m.rgb, uFogColor, far_ * 0.75), m.a); } }   /* a bank of fog that stands on the sea (Session 3817) */
   gl_FragColor = vec4(col, 1.0);
 }
 `;
@@ -96,7 +98,7 @@ export class Sky {
         uZenith: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() },
         uCloudLit: { value: new THREE.Color() }, uCloudDark: { value: new THREE.Color() },
         uSunDir: { value: new THREE.Vector3() }, uMoonDir: { value: new THREE.Vector3() },
-        uNight: { value: 0 }, uCover: { value: 0.5 }, uSunDisc: { value: 30 }, uBank: { value: 0 }, uAway: { value: new THREE.Color() }, uTime: U.uTime, uCorrupt: U.uCorrupt, noiseTex: U.noiseTex,
+        uNight: { value: 0 }, uCover: { value: 0.5 }, uSunDisc: { value: 30 }, uBank: { value: 0 }, uAway: { value: new THREE.Color() }, uTime: U.uTime, uCorrupt: U.uCorrupt, noiseTex: U.noiseTex, uMurk: U.uMurk, uMurkB: U.uMurkB, uMurkC: U.uMurkC, uFogColor: U.uFogColor, uFogDensity: U.uFogDensity,
       },
     });
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), this.mat);

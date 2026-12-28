@@ -6,6 +6,19 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The great gate, the whale, the crab, the Warden, and the inside of the Wind gate (27 Dec 2026, 23:37 to 23:46 UTC; taps and a note on the control room; recorded by a local session)
+- **The glowing gate at the bottom of the Vault** (3788, `vault-gate-b`). **Michael:** not yet: "I don't like touching the carving as being the trigger to activate the water. That doesn't make sense to me. Also, does
+touching the light trigger the water horse fight? I don't see the horse here. Maybe it's because I started at the great gate?" *In hand:* Session 3833: nothing is touched; the creature dies, the gate opens by
+itself, and one walks into its water. (The link stood him past the fight.)
+- **The Sky Leviathan bites back** (3793). **Michael:** not yet: "His recoiling when in pain balls him up / twists him unnaturally and he can get stuck that way until he lands." *In hand:* Session 3834.
+- **The giant crab, second try** (3796). **Michael:** not yet: "I find it very difficult to target the legs with melee attacks. By the time I get to one leg, the crab starts pivoting, and I cannot reach it after I
+maybe strike it once. Maybe I am doing something wrong?" *In hand:* Session 3835.
+- **The Warden chains his swings** (3807). **Michael:** "MUCH better. This is great. Now he just needs to be polished / have his look updated, he is still very prototype-esque in appearance." *In hand:* the fight stands;
+Session 3832 draws three Wardens for him to choose from.
+- **A note, for the Wind gate.** **Michael:** "The Wind Gate should be updated to look more ornate / interesting on the inside. A lot of the textures / details looks comparatively plain when you now stack it against the
+water gate. It should look VERY ornate, but also oddly alien / otherworldly with the glowing 'code' script." *In hand:* Session 3831.
+- **The seven Coast notes** (3795) and **Orla's lines, moved out to sea** (3829): **Michael:** yes, no note.
+
 ### The four places where a move is earned, and the lighthouse, played (27 Dec 2026, 23:11 to 23:32 UTC; taps on the control room; recorded by a local session)
 - **Catch the giant hare** (3808, `hare-chase`). **Michael:** not yet: "I feel like this needs to be more mystical? Why is it just a regular hare? What makes that magical? Mechanically, the challenge works
 well. If anything, it could be a more elaborate maze. But I think we need to make the stone / the hare look more in line with Old Gates design. These Stones should all be VERY noticeable and distinct, and

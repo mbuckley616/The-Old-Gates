@@ -5,7 +5,7 @@
    and so leaves out whatever of the ribbon lies over ground. A river's ripples run down it with its flow, and its
    colour is its own (An Dearg's peat-brown, rust in the shallows: the canon's) */
 import { U, HEAD, FOG } from './shared.js';
-import { SWELL, SWELL_U, LAMP_U, WAVES } from '../world/swell.js';
+import { SWELL, SWELL_U, LAMP_U, STILL, WAVES } from '../world/swell.js';
 
 const VERT = /* glsl */`varying vec3 vW;
 #ifdef ROUGH
@@ -125,7 +125,7 @@ void main(){
   fres *= 0.8; sky = mix(vec3(dot(sky, vec3(0.3, 0.55, 0.15))), sky, 0.6) * vec3(0.8, 0.85, 0.84);
 #endif
   vec3 col = mix(body, sky, fres);
-  col += uSunColor * pow(max(dot(R, uSunDir), 0.0), 180.0) * 1.6;
+  col += uSunColor * pow(max(dot(R, uSunDir), 0.0), 180.0) * 1.6 * (uMurk.w > 0.0 ? smoothstep(0.8, 1.05, length((cameraPosition - vec3(uMurk.x, 0.0, uMurk.y)) / vec3(uMurk.z, uMurkB.x, uMurk.z))) : 1.0);   /* (no sun on it to an eye in the fog that stays: Session 3817) */
 #ifdef RIVER
   float fn = mix(texture2D(noiseTex, (xz - o0) * 0.31).a, texture2D(noiseTex, (xz - o1 + 17.0) * 0.31).a, wb);
 #else
@@ -142,7 +142,7 @@ void main(){
     float big = texture2D(noiseTex, run * vec2(0.008, 0.016) + uTime * vec2(0.0, -0.008)).r, mid = texture2D(noiseTex, run * vec2(0.022, 0.11) + uTime * vec2(0.004, -0.05)).g, fine = texture2D(noiseTex, at * 0.37 + uTime * vec2(0.03, 0.02)).b;
     float s = top + (big - 0.5) * 0.7 + (mid - 0.5) * 1.1, from = mix(1.2, 0.84, uSwell.y), near = 1.0 - smoothstep(60.0, 420.0, dist);
     float lip = smoothstep(from, from + 0.3, s) * mix(0.75, smoothstep(0.25, 0.6, fine + 0.25 * mid), near), lace = smoothstep(from - 0.45, from + 0.2, s) * smoothstep(0.5, 0.72, fine) * near * 0.45;
-    foam = max(foam, clamp(lip + lace, 0.0, 1.0) * uSwell.x * 1.15);
+    foam = max(foam, clamp(lip + lace, 0.0, 1.0) * uSwell.x * 1.15 * smoothstep(0.32, 0.75, lee) /* none where it is calm: in the fog that stays (Session 3817) */);
   }
 #endif
   col = mix(col, vec3(0.82, 0.88, 0.9) * lit, foam * 0.7);
@@ -155,6 +155,11 @@ void main(){
   }
 #endif
   float alpha = clamp(0.3 + depth * 1.1 + fres + foam * 0.5, 0.0, 1.0);
+#ifdef ROUGH
+  /* over the drowned town it is clear (Session 3818): what lies under it is drawn by its own stuff, already as deep water shows it (world/seatown-live.js), and here is only what the top gives back of the sky */
+  float clear = (1.0 - smoothstep(CLEAR, DEEP, distance(xz, uStill))) * step(dist, 1500.0) * smoothstep(0.018, 0.05, V.y);
+  if (clear > 0.0) { float a = clamp(fres * 0.85 + foam * 0.6, 0.0, 1.0); vec3 top = sky * fres * 0.85 + uSunColor * pow(max(dot(R, uSunDir), 0.0), 180.0) * 1.6 + vec3(0.82, 0.88, 0.9) * lit * foam * 0.6; float all = mix(alpha, a, clear); col = mix(col * alpha, top, clear) / max(all, 0.004); alpha = all; }
+#endif
   col = applyFog(col, vW); if (uBank > 0.0) col = mix(col, mix(low * vec3(0.8, 0.9, 1.0), low, smoothstep(2500.0, 8000.0, dist)), uBank * (1.0 - uNight) * 0.95 * smoothstep(700.0, 5000.0, dist));
   gl_FragColor = vec4(col, alpha);
 }`;
@@ -178,7 +183,7 @@ export class Water {
     for (let i = 0; i < A; i++) I.push(0, 1 + (i + 1) % A, 1 + i);
     for (let j = 1; j < n; j++) for (let i = 0; i < A; i++) { const a = 1 + (j - 1) * A, b = a + A, k = (i + 1) % A, odd = !(j & 1); /* (the ring within begins half a step round, or this one does) */ if (odd) I.push(a + i, a + k, b + k, a + i, b + k, b + i); else I.push(a + i, a + k, b + i, a + k, b + k, b + i); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('cell', new THREE.Float32BufferAttribute(C, 1)); g.setIndex(I);
-    const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...this.u, ...SWELL_U, ...LAMP_U, uHull: { value: new THREE.Vector4(1e6, 1e6, 1, 0) } }, defines: { ROUGH: 1 }, transparent: true, depthWrite: false });
+    const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...this.u, ...SWELL_U, ...LAMP_U, uHull: { value: new THREE.Vector4(1e6, 1e6, 1, 0) } }, defines: { ROUGH: 1, CLEAR: STILL.clear.toFixed(1), DEEP: STILL.deep.toFixed(1) }, transparent: true, depthWrite: false });
     this.sea = { g, m, flat: this.mesh.geometry }; const o = new THREE.Mesh(g, m); for (const _ of post.warm(o, camera, scene));
   }
   /* the sheet is that one, or the flat one every other place has */
