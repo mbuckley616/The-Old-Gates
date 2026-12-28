@@ -58,11 +58,13 @@ uniform vec4 uShipDay;
 float shipGloom(vec3 p){
   if (uShipK <= 0.0) return 0.0;
   vec3 l = (uShipInv * vec4(p, 1.0)).xyz; if (abs(l.z) > 14.0 || abs(l.x) > 3.8) return 0.0;
-  if (l.y > (l.z > 5.37 ? 4.22 : 2.02) || shipIn(l) < 0.07) return 0.0;
+  if (l.y > (l.z > 5.37 ? 4.23 : 2.06) || shipIn(l) < 0.03) return 0.0;
   float d = 0.62 * uShipDay.x * exp(-dot(l - vec3(0.0, 3.0, 14.0), l - vec3(0.0, 3.0, 14.0)) / 22.0) + 0.3 * uShipDay.y * exp(-dot(vec3(abs(l.x), l.yz) - vec3(3.0, 3.3, 10.7), vec3(abs(l.x), l.yz) - vec3(3.0, 3.3, 10.7)) / 3.2)
     + 0.5 * uShipDay.z * exp(-dot(l - vec3(0.0, 2.9, 5.3), l - vec3(0.0, 2.9, 5.3)) / 7.0) + 0.55 * uShipDay.w * exp(-dot((l - vec3(0.0, 0.6, -2.7)) * vec3(1.0, 0.7, 1.0), l - vec3(0.0, 0.6, -2.7)) / 5.0) * step(l.y, 2.1) * step(l.z, 5.3);
   return uShipK * (0.955 - 0.8 * min(d, 0.9));
 }
+/* what of the sun may be aboard her: all of it, where its shadow lets it in, but not on what is close up under a deck, where the shadow's coarse edge let a saw of it through */
+float shipSun(vec3 p){ if (shipGloom(p) <= 0.0) return 0.0; float y = (uShipInv * vec4(p, 1.0)).y, z = (uShipInv * vec4(p, 1.0)).z; return smoothstep(0.2, 0.45, (z > 5.37 ? 4.3 : 2.1) - y); }
 uniform vec4 uGloomA[${MAX}]; uniform vec4 uGloomB[${MAX}]; uniform vec4 uGloomC[${MAX}]; uniform vec4 uGloomD[${MAX}]; uniform vec4 uGloomE[${MAX}]; uniform sampler2D uGloomMap;
 /* ny: the surface's own up (its world normal's y). A roof looks down, the hillside over it up: a face that looks down
    is in the dark to ROOF metres over the volume's top, so a lump of a cave's roof is never lit through the rock */
@@ -89,7 +91,7 @@ float gloomAt(vec3 p, float ny){
 `;
 /* three's own light loop, with the sun's light and the sky's taken off by `gloomK_` and its other lights left alone */
 export function gloomLights(chunk) {
-  return 'float gloomSun_ = shipGloom(vWPos) > 0.0 ? 1.0 : 0.0; float gloomK_ = 1.0 - gloomAt(vWPos, dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));\n' + chunk
+  return 'float gloomSun_ = shipSun(vWPos); float gloomK_ = 1.0 - gloomAt(vWPos, dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));\n' + chunk
     .replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= max(gloomK_, gloomSun_);')
     .replace('vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );', 'vec3 irradiance = getAmbientLightIrradiance( ambientLightColor ) * gloomK_;')
     .replace('irradiance += getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal );', 'irradiance += getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal ) * gloomK_;');

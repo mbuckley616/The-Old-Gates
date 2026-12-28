@@ -11,17 +11,18 @@ import { under } from './under.js';
 import { buildChest, HINGE } from './chests.js';
 import { lying } from './beds.js';
 import { Mesher, SURF } from './kit.js';
+import { line } from './hamlet.js';
 import { SHIP_U, ABOARD } from '../render/gloom.js';
 import { SHIP, HOLES, wide } from './ship.js';
-import { AT, BELOW, CF, LF, SKIN, drawBelow, drawLeaf, drawPanes, drawPipe, onChart } from './ship-below.js';
+import { AT, BELOW, CF, LF, SKIN, drawBelow, drawLeaf, drawPanes, drawPipe, drawShade, onChart } from './ship-below.js';
 import { clamp, smooth } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), L = SHIP.len / 2, W = SHIP.waist, Q = SHIP.quarter, ZQ = SHIP.tq * L, ID = 'ship', CEIL = Q - 0.24, LOW = W - 0.22;
 /* what hangs: where from, how long, how bright (a lamp's `r`, `reach`), and what it is */
 const HANG = [
-  { k: 'lamp', x: 0, y: CEIL, z: 11.2, len: 0.52, r: 0.15, reach: 9 }, { k: 'lamp', x: -0.9, y: CEIL, z: 7.4, len: 0.4, r: 0.1, reach: 7 },
-  { k: 'lamp', x: 1.1, y: LOW, z: 3.05, len: 0.4, r: 0.12, reach: 8 }, { k: 'lamp', x: -1.35, y: LOW, z: 2.35, len: 0.36, r: 0.08, reach: 6 }, { k: 'lamp', x: 0.75, y: LOW, z: -1.95, len: 0.42, r: 0.1, reach: 10 },
-  { k: 'herbs', x: 1.55, y: LOW, z: 1.15, len: 0.12 }, { k: 'ham', x: 2.0, y: LOW, z: 1.15, len: 0.16 }, { k: 'net', x: 1.5, y: LOW, z: -5.7, len: 0.1 }, { k: 'fish', x: -0.95, y: CEIL, z: 10.25, len: 0.1 },
+  { k: 'lamp', x: 0, y: CEIL, z: 11.2, len: 0.52, r: 0.15, reach: 9 }, { k: 'lamp', x: -0.9, y: CEIL, z: 7.4, len: 0.4, r: 0.12, reach: 8 },
+  { k: 'lamp', x: 1.1, y: LOW, z: 3.05, len: 0.4, r: 0.24, reach: 11 }, { k: 'lamp', x: -1.35, y: LOW, z: 2.35, len: 0.36, r: 0.17, reach: 8 }, { k: 'lamp', x: 0.75, y: LOW, z: -1.95, len: 0.42, r: 0.26, reach: 14 }, { k: 'lamp', x: -0.8, y: LOW, z: -6.3, len: 0.36, r: 0.2, reach: 10 },
+  { k: 'herbs', x: 1.55, y: LOW, z: 1.15, len: 0.12 }, { k: 'ham', x: 2.0, y: LOW, z: 1.15, len: 0.16 }, { k: 'rope', x: 1.5, y: LOW, z: -5.7, len: 0.1 }, { k: 'fish', x: -0.95, y: CEIL, z: 10.25, len: 0.1 },
 ];
 /* `off`: how much of her lean a lamp shows: a string hangs truly down, and a little over is what an eye believes */
 const SWING = { off: 1.7, damp: 0.1 };
@@ -33,10 +34,10 @@ function hung(h, mat) {
   if (h.k === 'lamp') {
     m.ink(0x5e4a28, SURF.plain).drum(0, y - 0.05, 0, 0.1, 0.02, 0.07, 8).drum(0, y - 0.31, 0, 0.09, 0.1, 0.035, 8, true, 0.8, true); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.78; m.box(Math.cos(a) * 0.082, y - 0.165, Math.sin(a) * 0.082, 0.008, 0.12, 0.008); } m.drum(0, y - 0.17, 0, 0.094, 0.094, 0.012, 8, false);
     m.ink(0xd8ccaa, SURF.plain).drum(0, y - 0.275, 0, 0.035, 0.03, 0.07, 8); m.ink(0xffb050, SURF.ember, 0).drum(0, y - 0.205, 0, 0.024, 0.002, 0.08, 6);
-  } else if (h.k === 'herbs') { for (let j = 0; j < 3; j++) { m.ink([0x5a6a3a, 0x7a6a3a, 0x6a5a6a][j], SURF.cloth, 0.15); for (let i = 0; i < 9; i++) { const a = i * 0.7 + j, r = 0.05 + (i % 3) * 0.02, x = (j - 1) * 0.13; m.quad([x - 0.012, y, 0], [x + 0.012, y, 0], [x + Math.cos(a) * r + 0.02, y - 0.3 - (i % 4) * 0.03, Math.sin(a) * r], [x + Math.cos(a) * r - 0.02, y - 0.3 - (i % 4) * 0.03, Math.sin(a) * r]); } } m.ink(rope).box(0, y, 0, 0.17, 0.008, 0.008); }
-  else if (h.k === 'ham') m.ink(0x8a4a30, SURF.plain, 0.08).drum(0, y - 0.34, 0, 0.05, 0.12, 0.12, 10, true, 0.8, true).drum(0, y - 0.22, 0, 0.12, 0.035, 0.22, 10);
-  else if (h.k === 'net') { m.ink(0x9a8a62, SURF.cloth, 0.1); const f = (u, v) => { const a = u * 6.2832; const r = 0.26 * Math.sin(Math.min(1, v * 1.25) * Math.PI * 0.62 + 0.06) + 0.012 * Math.sin(a * 5); return [Math.cos(a) * r, y - v * 0.62, Math.sin(a) * r]; }; for (let i = 0; i < 12; i++) for (let j = 0; j < 6; j++) m.quad(f(i / 12, j / 6), f((i + 1) / 12, j / 6), f((i + 1) / 12, (j + 1) / 6), f(i / 12, (j + 1) / 6)); m.ink(0xb06a30, SURF.plain, 0.1); for (let i = 0; i < 4; i++) m.drum(Math.cos(i * 1.6) * 0.2, y - 0.3 - i * 0.05, Math.sin(i * 1.6) * 0.2, 0.05, 0.05, 0.08, 7); }
-  else { /* a fish cut out of wood, for luck */ m.ink(0x9a7a4a, SURF.wood, 0.03); const P = []; for (let i = 0; i <= 10; i++) { const t = i / 10; P.push([-0.2 + t * 0.34, 0.075 * Math.sin(Math.pow(t, 0.8) * Math.PI)]); } for (let i = 0; i < 10; i++) m.quad([P[i][0], y - 0.12 - P[i][1], 0], [P[i + 1][0], y - 0.12 - P[i + 1][1], 0], [P[i + 1][0], y - 0.12 + P[i + 1][1], 0], [P[i][0], y - 0.12 + P[i][1], 0]); m.quad([0.12, y - 0.12, 0], [0.22, y - 0.19, 0], [0.18, y - 0.12, 0], [0.22, y - 0.05, 0]); }
+  } else if (h.k === 'herbs') { for (let j = 0; j < 3; j++) { m.ink([0x3a4228, 0x4e4628, 0x453c46][j], SURF.cloth, 0.15); for (let i = 0; i < 9; i++) { const a = i * 0.7 + j, r = 0.05 + (i % 3) * 0.02, x = (j - 1) * 0.13; m.quad([x - 0.012, y, 0], [x + 0.012, y, 0], [x + Math.cos(a) * r + 0.02, y - 0.3 - (i % 4) * 0.03, Math.sin(a) * r], [x + Math.cos(a) * r - 0.02, y - 0.3 - (i % 4) * 0.03, Math.sin(a) * r]); } } m.ink(rope).box(0, y, 0, 0.17, 0.008, 0.008); }
+  else if (h.k === 'ham') m.ink(0x58362a, SURF.plain, 0.05).drum(0, y - 0.4, 0, 0.045, 0.1, 0.07, 14, true, 0.8, true).drum(0, y - 0.33, 0, 0.1, 0.105, 0.08, 14, false).drum(0, y - 0.25, 0, 0.105, 0.05, 0.13, 14, false).drum(0, y - 0.12, 0, 0.05, 0.022, 0.12, 10);
+  else if (h.k === 'rope') { m.ink(0x7a6a48, SURF.cloth, 0.1); for (let k = 0; k < 5; k++) for (let i = 0; i < 18; i++) { const r = 0.2 + (k % 3) * 0.012, z = (k - 2) * 0.026, p = (a) => [Math.sin(a) * r * 0.8, y - r * 1.35 + Math.cos(a) * r * 1.35, z]; line(m, p(i / 18 * 6.2832), p((i + 1) / 18 * 6.2832), 0.014); } m.box(0, y - 0.02, 0, 0.035, 0.05, 0.075); }
+  else { /* a fish cut out of wood, for luck */ m.ink(0x6a563a, SURF.wood, 0.03); const P = []; for (let i = 0; i <= 10; i++) { const t = i / 10; P.push([-0.2 + t * 0.34, 0.075 * Math.sin(Math.pow(t, 0.8) * Math.PI)]); } for (let i = 0; i < 10; i++) m.quad([P[i][0], y - 0.12 - P[i][1], 0], [P[i + 1][0], y - 0.12 - P[i + 1][1], 0], [P[i + 1][0], y - 0.12 + P[i + 1][1], 0], [P[i][0], y - 0.12 + P[i][1], 0]); m.quad([0.12, y - 0.12, 0], [0.22, y - 0.19, 0], [0.18, y - 0.12, 0], [0.22, y - 0.05, 0]); }
   const o = mesh(m, 'ship:hang:' + h.k, mat, true); o.position.set(h.x, h.y, h.z); return o;
 }
 
@@ -49,7 +50,8 @@ export const Below = {
     this.hung = HANG.map((h) => ({ ...h, o: hung(h, s.mat), a: 0, b: 0, va: 0, vb: 0 })); for (const h of this.hung) moves.add(h.o);
     this.lids = AT.chests.map((q) => { const g = new THREE.Group(), [body, lid] = buildChest(q.kind); body.matrixAutoUpdate = lid.matrixAutoUpdate = true; body.castShadow = lid.castShadow = false; lid.position.set(...HINGE); g.position.set(q.x, CF, q.z); g.rotation.y = q.yaw; g.add(body, lid); moves.add(g); return lid; });
     { const m = new Mesher(3863); m.at(0, 0, 0).ink(0xb08a3a, SURF.gilt, 0).box(0, 0.012, 0, 0.008, 0.006, 0.024).drum(0, 0.018, 0.004, 0.0025, 0.002, 0.04, 5).tri([0, 0.055, 0.004], [0, 0.022, -0.018], [0, 0.022, 0.004]).tri([0, 0.045, 0.004], [0, 0.022, 0.022], [0, 0.022, 0.004]); this.mark = mesh(m, 'ship:mark', s.mat, true); moves.add(this.mark); }
-    root.add(this.rooms, moves); s.root.add(root, this.panes, this.pipe, this.leaf);
+    const none = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false, side: THREE.DoubleSide }); none.shadowSide = THREE.DoubleSide; this.shade = mesh(drawShade(), 'ship:shade', none); this.shade.castShadow = true; this.shade.receiveShadow = false;
+    root.add(this.rooms, moves, this.shade); s.root.add(root, this.panes, this.pipe, this.leaf);
     this.bar = d.body.box(0, AT.door[1], 0.5, 0.04, 0, W, W + 1.95);
     /* the lights of her: rows that go where she goes */
     this.lamps = this.hung.filter((h) => h.k === 'lamp').map((h) => ({ h, g: { zone: '', x: 0, y: 0, z: 0, glow: true, goes: true, dark: 1, r: h.r, reach: h.reach, color: WARM } })); this.fire = { zone: '', x: 0, y: 0, z: 0, glow: true, goes: true, dark: 1, r: 0.12, reach: 6, color: [1.0, 0.46, 0.16], flick: true };
@@ -69,7 +71,7 @@ export const Below = {
   has(p) { if (!this.on || !p || p.zone !== this.deck.zone) return false; const l = this.deck.local(p.pos, _a); return BELOW.inside(l.x, l.y + 0.3, l.z) && l.y < (l.z > ZQ + 0.1 ? W : W - 1); },
   /* the same sum the shaders do (`shipGloom`, render/gloom.js) */
   gloom(zone, x, y, z) {
-    const d = this.deck; if (!this.on || zone !== d.zone || d.far(x, z)) return 0; const l = d.local(_b.set(x, y, z), _b); if (Math.abs(l.z) > L || l.y > (l.z > 5.37 ? 4.22 : 2.02) || l.y < -1.6 || wide(l.z, l.y) - Math.abs(l.x) < 0.07) return 0;
+    const d = this.deck; if (!this.on || zone !== d.zone || d.far(x, z)) return 0; const l = d.local(_b.set(x, y, z), _b); if (Math.abs(l.z) > L || l.y > (l.z > 5.37 ? 4.23 : 2.06) || l.y < -1.6 || wide(l.z, l.y) - Math.abs(l.x) < 0.07) return 0;
     const q = SHIP_U.uShipDay.value, sq = (a, b, c) => a * a + b * b + c * c, n = 0.62 * q.x * Math.exp(-sq(l.x, l.y - 3, l.z - 14) / 22) + 0.3 * q.y * Math.exp(-sq(Math.abs(l.x) - 3, l.y - 3.3, l.z - 10.7) / 3.2) + 0.5 * q.z * Math.exp(-sq(l.x, l.y - 2.9, l.z - 5.3) / 7) + (l.y < 2.1 && l.z < 5.3 ? 0.55 * q.w * Math.exp(-(l.x * l.x + (l.y - 0.6) * (l.y - 0.6) * 0.7 + (l.z + 2.7) * (l.z + 2.7)) / 5) : 0);
     return 0.955 - 0.8 * Math.min(n, 0.9);
   },
