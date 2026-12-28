@@ -459,8 +459,8 @@ try {
     /* kinds of harm (his A of 10 Dec): one blow and one roll, as each weapon's kind in turn, on one of the Uncleared and on the wolf */
     const { strike, harmKind } = await import('/src/game/combat.js'), dead = G.foes.find((x) => x.type === 'dead'), pw = p.power;
     /* each blow is practice, and practice is power: the power is held where it stood, so that only the kind differs */
-    const harm = (tgt, row) => { p.hand = HANDS[row]; p.power = pw; const hp = tgt.hp = 1e6; strike(p, tgt, row === 'staff' ? { name: 'test', dmg: 3, post: 0, shot: true, word: true } : row === 'bow' ? { name: 'test', dmg: 3, post: 0, shot: true } : { name: 'test', dmg: 3, post: 0 }, { n: 9400, charge: 1 }, tgt.centre(new THREE.Vector3())); tgt.mode = 'move'; return hp - tgt.hp; };
-    out.kinds = { dead: dead ? ['steel', 'axe', 'great', 'dagger', 'bow', 'mace', 'staff'].map((r) => harm(dead, r)) : [], wolf: ['steel', 'dagger', 'mace', 'staff'].map((r) => harm(f, r)),
+    const harm = (tgt, row) => { p.hand = HANDS[row] || HANDS.steel /* a spell is the word whatever is held (Session 3897) */; p.power = pw; const hp = tgt.hp = 1e6; strike(p, tgt, row === 'spell' ? { name: 'test', dmg: 3, post: 0, spell: true } : row === 'staff' ? { name: 'test', dmg: 3, post: 0, shot: true, word: true } : row === 'bow' ? { name: 'test', dmg: 3, post: 0, shot: true } : { name: 'test', dmg: 3, post: 0 }, { n: 9400, charge: 1 }, tgt.centre(new THREE.Vector3())); tgt.mode = 'move'; return hp - tgt.hp; };
+    out.kinds = { dead: dead ? ['steel', 'axe', 'great', 'dagger', 'bow', 'mace', 'staff', 'spell'].map((r) => harm(dead, r)) : [], wolf: ['steel', 'dagger', 'mace', 'staff'].map((r) => harm(f, r)),
       names: [harmKind({ hand: HANDS.steel }, MOVES.light1), harmKind({ hand: HANDS.mace }, MOVES.clout), harmKind({ hand: HANDS.dagger }, MOVES.stab), harmKind({ hand: HANDS.bow }, MOVES.snap), harmKind({ hand: HANDS.staff }, MOVES.dart)].join() };
     St.recalc(); if (dead) dead.reset(); f.hp = f.hpMax; f.post = 0; f.mode = 'move';
     /* harm by the second (Session 3188): four runs of three taps, each pressed as soon as the last lets it begin, on a wolf that cannot fall or be staggered; from the first blow to the thirteenth (twelve since Session 3189, where six left the figure to the rolls) */
@@ -501,7 +501,7 @@ try {
 
   // his A on kinds of harm (10 Dec): four kinds, and only the Uncleared care
   const kd = fam.kinds.dead, kw = fam.kinds.wolf;
-  t.check('the Uncleared take half from an edge or a point and half again as much from weight and the word; a wolf takes all alike', fam.kinds.names === 'edge,weight,point,point,word' && kd.length === 7 && kd.slice(0, 5).every((v) => v === kd[0]) && kd[5] === kd[6]
+  t.check('the Uncleared take half from an edge or a point and half again as much from weight and the word, a spell said with a sword in hand among them; a wolf takes all alike', fam.kinds.names === 'edge,weight,point,point,word' && kd.length === 8 && kd.slice(0, 5).every((v) => v === kd[0]) && kd[5] === kd[6] && kd[7] === kd[6]
     && kd[5] / kd[0] > 2.7 && kd[5] / kd[0] < 3.3 && kw[0] > 0 && kw.every((v) => v === kw[0]) && kd[0] / kw[0] > 0.38 && kd[0] / kw[0] < 0.52, JSON.stringify(fam.kinds));
 
   // the sheath button (his #399, Session 3183): drawn by hand the weapon stays out until it is put away by hand; a blow

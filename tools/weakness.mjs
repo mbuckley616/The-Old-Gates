@@ -34,7 +34,7 @@ try {
   const kill = (q, hp, k) => { let sum = 0; for (let i = 0; i < q.log.length; i++) { sum += Math.max(1, Math.round(q.log[i][1] * q.power * k)); if (sum >= hp) return [i + 1, q.log[i][0]]; } const m = hp / sum; return [Math.ceil(q.log.length * m), q.secs * m]; };
   if (parts.includes('table') || parts.includes('pace')) await paces(parts.includes('pace') ? [...WAYS, 'axe', 'dagger', 'great'] : WAYS);
   if (parts.includes('table')) {
-    const { rows, err } = await page.evaluate((o) => W.table(o), only ? only.split(',') : null), B = ['edge', 'point', 'weight', 'arrow', 'magic', 'spell', 'ember'], KIND = { sword: 'edge', mace: 'weight', bow: 'arrow', staff: 'magic', wand: 'magic' };
+    const sh = await many(pages.map((g, i) => ['table', only ? only.split(',') : null, i, pages.length])), rows = sh.flatMap((q) => q.rows).sort((a, b) => a.i - b.i), err = sh.flatMap((q) => q.err), B = ['edge', 'point', 'weight', 'arrow', 'magic', 'spell', 'ember'], KIND = { sword: 'edge', mace: 'weight', bow: 'arrow', staff: 'magic', wand: 'magic' };
     console.log('What each enemy takes, of 100\n' + name('') + cell('health') + B.map((b) => cell(b)).join('') + '  | quick blows, and the seconds of the quicker of its two ways\n' + name('') + cell('') + B.map(() => cell('')).join('') + '  |' + WAYS.map((w) => cell(w, 12)).join(''));
     for (const r of rows) {
       const kills = WAYS.map((w) => { const K = T[w].map((q) => [q, kill(q, r.hp, r.takes[KIND[w]])]); return cell(K.find(([q]) => !q.held)[1][0] + ' · ' + Math.min(...K.map((e) => e[1][1])).toFixed(1), 12); });
@@ -53,10 +53,11 @@ try {
   }
   if (parts.includes('armour')) {
     for (const s of ['none', 'light', 'heavy']) { const a = await page.evaluate((q) => W.armourOf('staff', q), s); console.log(`\n${s}: ${Math.round(a.armor * 100)} of a hundred stopped, a roll ${a.roll} of ${a.stam} stamina, ${a.hp} health`); }
-    const N = Number(arg('n', 8)), way = arg('way', 'staff'), RULES = { 'as it is': {}, 'casts half dearer': { cost: 1.5 }, 'back at half the pace': { rate: 0.5 } }, L = [];
-    for (const [what, k] of [['two outlaws', ['bandit', 'bandit']], ['three of the Uncleared', ['dead', 'dead', 'dead']], ['a bear', ['bear']]]) for (const [suit, list] of [['none', ['as it is']], ['light', ['as it is']], ['heavy', Object.keys(RULES)]]) for (const rl of list) L.push([what, k, suit, rl]);
-    const all = await many(L.flatMap(([, k, suit, rl]) => Array.from({ length: N }, (_, i) => ['fight', k, way, suit, i + 1, RULES[rl]])));
-    L.forEach(([what, , suit, rl], n) => { const R = all.slice(n * N, n * N + N), m = (g) => R.reduce((s, q) => s + g(q), 0) / N; console.log(name(`${what}, ${suit}, ${rl}`, 54) + `won ${R.filter((q) => q.won).length} of ${N}, ${m((q) => q.t).toFixed(0)} s, ${m((q) => q.hp).toFixed(0)}% health left, dry ${m((q) => q.dry).toFixed(1)} s`); });
+    const N = Number(arg('n', 8)), way = arg('way', 'staff'), RULES = { 'as it is': {}, 'casts half dearer': { cost: 1.5 }, 'back at half the pace': { rate: 0.5 }, 'with the healing word': { mend: true }, 'the word once in 20 s': { mend: true, wait: 20 } }, L = [];
+    const FIGHTS = [['three outlaws', ['bandit', 'bandit', 'bandit']], ['three of the Uncleared', ['dead', 'dead', 'dead']], ['a bear', ['bear']]].filter((q, i) => !arg('fight', '') || arg('fight', '').includes(i + 1));
+    for (const [what, k] of FIGHTS) { L.push([what, k, 'heavy', 'as it is', 'sword'], [what, k, 'light', 'as it is', way]); for (const rl of Object.keys(RULES).filter((q, i) => !arg('rules', '') || arg('rules', '').includes(i + 1))) L.push([what, k, 'heavy', rl, way]); }
+    const all = await many(L.flatMap(([, k, suit, rl, w]) => Array.from({ length: N }, (_, i) => ['fight', k, w, suit, i + 1, { ...RULES[rl], close: process.argv.includes('--close'), stand: process.argv.includes('--stand') }])));
+    L.forEach(([what, , suit, rl, w], n) => { const R = all.slice(n * N, n * N + N), m = (g) => R.reduce((s, q) => s + g(q), 0) / N; console.log(name(`${what}${process.argv.includes('--close') ? ', all round you' : ''}${process.argv.includes('--stand') ? ', no step aside' : ''}: ${w}, ${suit}, ${rl}`, 92) + `won ${R.filter((q) => q.won).length} of ${N}, ${m((q) => q.t).toFixed(0)} s, ${m((q) => q.hp).toFixed(0)}% health left, dry ${m((q) => q.dry).toFixed(1)} s, healed ${m((q) => q.words).toFixed(1)} times`); });
   }
   const errs = await page.evaluate(() => G.errs.slice(0, 4)); if (errs.length) console.log('errors: ' + errs.join(' | '));
 } finally { await game.close(); }

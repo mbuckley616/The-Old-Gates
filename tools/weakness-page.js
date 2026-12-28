@@ -45,7 +45,7 @@ export function arm(way, worn = ['leather_jerkin'], skill = WHO.skill) {
   if (way === 'bow') give('arrow', 900, true); recalc(); G.emit('skills'); whole(); return p;
 }
 export const whole = () => { const p = G.player; p.hp = p.hpMax; p.stam = p.stamMax; p.mp = p.mpMax; p.post = 0; p.stamT = p.mpT = -99; };
-const alone = () => { for (const f of G.foes) f.dispose(); G.foes.length = 0; };
+const alone = () => { const F = new Set(G.foes); G.actors = G.actors.filter((a) => !F.has(a)); for (const f of F) { f.release(); f.dispose(); } G.foes.length = 0; };
 export const make = (o) => { const f = new Foe({ zone: 'vale', yaw: 0, ...o }); f.rig.root.visible = false; G.foes.push(f); return f; };
 
 // ---- what each takes of each kind of blow
@@ -67,13 +67,13 @@ export const BLOWS = {
   edge: ['sword', { dmg: 1 }], point: ['dagger', { dmg: 1 }], weight: ['mace', { dmg: 1 }], arrow: ['bow', { dmg: 1, shot: true }], magic: ['staff', { dmg: 1, shot: true, word: true }],
   spell: ['sword', { dmg: 1, spell: true, unblockable: true }], ember: ['warden_brand', { dmg: 1 }],
 };
-export function table(want) {
+export function table(want, share = 0, of = 1) {
   alone(); const p = G.player, [x, z] = field(), rows = [], out = [], list = Object.entries(KINDS).filter(([k]) => !k.includes(':')).map(([k, row]) => ({ kind: k, row }));
   for (const k in KIN) list.push({ kind: 'gate-' + k, row: KIN[k], own: KIN[k] });
   list.push({ kind: 'hulk', row: HULK, own: HULK });
   const err = [];
-  for (const q of list) {
-    if (want && !want.includes(q.kind)) continue; let f; const id = 'weak:' + q.kind;
+  for (const [i, q] of list.entries()) {
+    if (i % of !== share || (want && !want.includes(q.kind))) continue; let f; const id = 'weak:' + q.kind;
     try { f = make({ id, kind: q.kind, x: x + 12, z, ...(q.own ? { own: q.own } : null)}); } catch (e) { err.push(q.kind + ': ' + String(e.message).slice(0, 80)); continue; }
     f.onHurt = f.onStagger = f.onDie = () => {}; f.iframe = false; f.meets = null; f.braced = null; f.knows = null; f.type = f.type || q.kind;
     rows.push({ f, q });
@@ -87,7 +87,7 @@ export function table(want) {
       ((got[q.kind] || (got[q.kind] = {}))[name] || (got[q.kind][name] = {}))[b] = sum / N / p.power;
     }
   }
-  for (const { q } of rows) for (const s in got[q.kind]) out.push({ kind: q.kind, state: s, name: q.row.name, hp: q.row.hp, shield: !!q.row.shield, prey: !!q.row.prey, takes: got[q.kind][s] });
+  for (const { q } of rows) for (const s in got[q.kind]) out.push({ i: list.indexOf(q), kind: q.kind, state: s, name: q.row.name, hp: q.row.hp, shield: !!q.row.shield, prey: !!q.row.prey, takes: got[q.kind][s] });
   alone(); return { rows: out, err };
 }
 
@@ -137,20 +137,23 @@ export const SUITS = { none: [], light: ['studded_coat', 'leather_cap', 'hide_ga
 export const armourOf = (way, suit) => { const p = arm(way, SUITS[suit]); return { armor: r2(p.armor), roll: r2(p.rollCost), stam: p.stamMax, hp: p.hpMax }; };
 /* the caster: held casts from beyond seven metres, quick ones inside it, giving ground as it goes; seven blows in ten are rolled through, a tenth warded */
 export function fight(kind, way, suit, seed, rule = {}, secs = 90) {
-  alone(); const p = arm(way, SUITS[suit]), [x, z] = field(), rate = BREATH.rate; if (rule.cost) p.casts = { ...p.casts, cost: (p.casts.cost || 1) * rule.cost }; if (rule.rate) BREATH.rate *= rule.rate;
-  let sd = (seed * 7919 + 17) % 2147483647; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, fs = [].concat(kind).map((k, i) => make({ id: 'mk:' + k + i + ':' + seed, kind: k, x: x + i * 2.4 - 1, z: z - 11 })), ready = MOVES[p.hand.held], quick = MOVES[p.hand.quick], casts = RANGED.has(way);
-  G.go(x, z, 0); step(4); whole(); p.flasks = 0; for (const f of fs) f.aggro(true); let t = 0, seen = null, how = '', cool = 0, dry = 0, drawn = 0, shut = 0;
-  while (t < secs && !p.dead && fs.some((f) => !f.dead)) {
+  alone(); loose(); for (let i = 0; i < 180 && (G.player.act || i < 30); i++) step(); const p = arm(way, SUITS[suit]), [x, z] = field(), rate = BREATH.rate; if (rule.cost) p.casts = { ...p.casts, cost: (p.casts.cost || 1) * rule.cost }; if (rule.rate) BREATH.rate *= rule.rate; p.spell = rule.mend ? { ...SPELLS.slan } : null; S.c.spell = rule.mend ? 'slan' : null; let healed = -99, words = 0;
+  let sd = (seed * 7919 + 17) % 2147483647; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, fs = [].concat(kind).map((k, i) => make({ id: 'mk:' + k + i + ':' + seed, kind: k, x: rule.close ? x + Math.sin(i * 2.1) * 3.5 : x + i * 2.4 - 1, z: rule.close ? z - Math.cos(i * 2.1) * 3.5 : z - 11 })), ready = MOVES[p.hand.held], quick = MOVES[p.hand.quick], casts = RANGED.has(way);
+  G.go(x, z, 0); step(4); whole(); p.flasks = 0; for (const f of fs) { G.actors.push(f); f.aggro(true); } let t = 0, seen = null, how = '', cool = 0, dry = 0, drawn = 0, shut = 0;
+  /* one who falls is taken away before he is dead: a death ends in a fade and a rest, and the fights after it were fought with that */
+  let fell = false; p.onDie = () => { fell = true; p.hp = 1; };
+  while (t < secs && !fell && fs.some((f) => !f.dead)) {
     const f = fs.filter((q) => !q.dead).sort((a, b) => a.dist(p) - b.dist(p))[0], d = f.dist(p), a = fs.map((q) => q.act).find((q) => q && q.def.hit && q.t < q.def.hit[1]) || null; p.target = f; G.cam.yaw = p.yawTo(f); cool -= DT;
-    if (a !== seen) { seen = a; const r = rnd(); how = !a ? '' : r < 0.7 ? 'roll' : r < 0.8 ? 'ward' : ''; }
-    const due = a ? a.def.hit[0] - a.t : 9, near = d < 5.5; let ward = false;
+    if (a !== seen) { seen = a; const r = rnd(); how = !a || rule.stand ? '' : r < 0.7 ? 'roll' : r < 0.8 ? 'ward' : ''; }
+    const due = a ? a.def.hit[0] / (a.rate || 1) - a.t : 9, near = d < 5.5; let ward = false;
     if (drawn && (p.act && p.act.glow || (due < 0.45 && near))) { Input.sim('heavy', false); drawn = 0; } if (drawn) drawn += DT; if (drawn > 1.6) { Input.sim('heavy', false); drawn = 0; }
-    Input.sim('attack', false); Input.sim('dodge', false); Input.sim('left', false);
+    Input.sim('attack', false); Input.sim('dodge', false); Input.sim('left', false); Input.sim('spell', false);
     if (due < 0.17 && due > 0 && near && how === 'roll' && cool <= 0) { Input.sim('left', true); Input.sim('dodge', true); cool = 0.5; } else if (due < 0.5 && near && how === 'ward') ward = true;
-    else if (!p.act && p.mode === 'move' && !drawn) { if (casts && d > 7 && p.canBegin(ready)) { Input.sim('heavy', true); drawn = DT; } else if (p.canBegin(quick) && (casts || d < 2.6) && ++shut % 5 === 0) Input.sim('attack', true); else if (!p.canBegin(quick)) dry += DT; }
-    const out = Math.hypot(p.pos.x - x, p.pos.z - z); Input.sim('block', ward); Input.sim('back', casts && d < 7 && !ward); Input.sim('forward', !casts && d > 2.1); if (out > 13 && casts) Input.sim(rnd() < 0.5 ? 'left' : 'right', true); else Input.sim('right', false);
+    else if (rule.mend && !p.act && p.mode === 'move' && p.hp < p.hpMax * 0.6 && p.mp >= 30 && due > 0.9 && t - healed > (rule.wait || 0.5)) { Input.sim('spell', true); healed = t; words++; }
+    else if (!p.act && p.mode === 'move' && !drawn) { if (casts && d > 7 && !rule.stand && p.canBegin(ready)) { Input.sim('heavy', true); drawn = DT; } else if (p.canBegin(quick) && (casts || d < 2.6) && ++shut % 5 === 0) Input.sim('attack', true); else if (!p.canBegin(quick)) dry += DT; }
+    const out = Math.hypot(p.pos.x - x, p.pos.z - z); Input.sim('block', ward); Input.sim('back', casts && d < 7 && !ward && !rule.stand); Input.sim('forward', !casts && d > 2.1); if (out > 13 && casts) Input.sim(rnd() < 0.5 ? 'left' : 'right', true); else Input.sim('right', false);
     still(); G.step(DT); t += DT;
   }
-  const o = { won: fs.every((f) => f.dead), fell: p.dead, t: r2(t), hp: Math.max(0, Math.round(p.hp / p.hpMax * 100)), dry: r2(dry) }; loose(); BREATH.rate = rate; if (p.dead) { p.revive(x, z, 0); G.control = true; step(20); } return o;
+  const o = { won: fs.every((f) => f.dead), fell, t: r2(t), hp: fell ? 0 : Math.max(0, Math.round(p.hp / p.hpMax * 100)), dry: r2(dry), words }; p.spell = null; S.c.spell = null; loose(); BREATH.rate = rate; delete p.onDie; p.down = p.dying = null; whole(); return o;
 }
 export function setup() { G.manual = G.testing = G.noDraw = true; G.quick(); G.noDraw = true; G.hud.drawMini = () => {}; G.patrolOff = true; G.emit('late'); return field().map(Math.round); }
