@@ -220,7 +220,7 @@ try {
     out.errs = G.errs.slice(); return out;
   });
   t.check('the pack shows you in the chosen thing before it is worn: mail and a helm on you, a weapon out in your hand, a shield or a torch in the other, a thing with no place on you by itself on the same stand (Session 3622), and what you already wear as you are; choosing wears nothing; it is drawn on the page; the body goes when the pack shuts',
-    fig.apple === 'alone apple true' && fig.back === 'on you' && fig.asYouAre && fig.mail === 'yours none away mail bare' && fig.hat === 'yours none away plain kettle' && fig.sword === 'ironsword none out plain bare' && fig.great === 'greatsword none out plain bare'
+    fig.apple === 'alone apple true' && fig.back === 'on you' && fig.asYouAre && fig.mail === 'yours none away mail bare' && fig.hat === 'yours none away plain kettle' && fig.sword === 'ironsword none out plain bare' && fig.great === 'irongreat none out plain bare'
     && fig.shield === 'yours shield away plain bare' && fig.torch === 'yours torch away plain bare' && fig.untouched && fig.bothHands === 'none shield away plain bare' && fig.shown === true && fig.drawn === 1 && fig.ink > 0.03 && fig.ink < 0.6 && fig.on && !fig.off && fig.errs.length === 0, JSON.stringify(fig));
 
   // the thing alone on the shop's card (his C of 14 Dec 2026, the shop's half; ui/figure.js, makeThing): what the hand would
@@ -1004,11 +1004,12 @@ try {
      loudness to within a few decibels, no file is there that nothing plays, one tap plays one, and it asks for no microphone by itself */
   { const p3 = await page.context().browser().newPage(), bad = []; p3.on('pageerror', (e) => bad.push(e.message)); await p3.addInitScript(() => { window.asked = 0; if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = async () => { window.asked++; throw new Error('no'); }; });
     await p3.goto(new URL('voices.html', page.url()).href); await p3.waitForSelector('#voices[data-fetched]', { timeout: 60000 }); await p3.click('.sound .hear >> nth=0');
-    const o = await p3.evaluate(async () => { const c = new OfflineAudioContext(1, 1, 32000), files = Object.keys(Voices.VOICES).flatMap((v) => Voices.files(v)), silent = [], loud = [];
-      const on = document.querySelectorAll('.hear.is-on').length; await Promise.all(files.map(async (f) => { try { const b = await c.decodeAudioData(await (await fetch(Voices.urlOf(f))).arrayBuffer()), d = b.getChannelData(0); let m = 0, w = 0; for (let k = 0; k < d.length; k++) { w += d[k] * d[k]; if (k >= 12800) w -= d[k - 12800] ** 2; if (w > m) m = w; } const l = 10 * Math.log10(m / 12800 + 1e-12); if (l < -40 || b.duration < 0.1) silent.push(f); loud.push(l); } catch (e) { silent.push(f); } }));
-      return { asked: window.asked, on, files, silent, apart: Math.max(...loud) - Math.min(...loud) }; }); await p3.close();
+    const o = await p3.evaluate(async () => { const c = new OfflineAudioContext(1, 1, 32000), files = Object.keys(Voices.VOICES).flatMap((v) => Voices.files(v)), silent = [], loud = [], harsh = [];
+      const on = document.querySelectorAll('.hear.is-on').length; await Promise.all(files.map(async (f) => { try { const b = await c.decodeAudioData(await (await fetch(Voices.urlOf(f))).arrayBuffer()), d = b.getChannelData(0); let m = 0, w = 0; for (let k = 0; k < d.length; k++) { w += d[k] * d[k]; if (k >= 12800) w -= d[k - 12800] ** 2; if (w > m) m = w; } const l = 10 * Math.log10(m / 12800 + 1e-12); if (l < -40 || b.duration < 0.1) silent.push(f); loud.push(l); if (/^(man|woman|outlaw2?)-(hurt|death)-/.test(f)) {   /* the rule of the voices (the head of core/voicetable.js; Session 3996) */
+          const e = [], n = Math.round(b.sampleRate / 100); for (let k = 0; k + n <= d.length; k += n) { let q = 0; for (let j = k; j < k + n; j++) q += d[j] * d[j]; e.push(Math.sqrt(q / n)); } const top = Math.max(...e), held = e.filter((q) => q > top * 0.316).length / 100, heard = e.filter((q) => q > top * 0.03).length / 100; if (heard > 1.5 || held > 0.67) harsh.push(`${f} ${heard} ${held}`); } } catch (e) { silent.push(f); } }));
+      return { asked: window.asked, on, files, silent, harsh, apart: Math.max(...loud) - Math.min(...loud) }; }); await p3.close();
     const spare = fs.readdirSync(path.join(root, 'sounds/voices')).filter((f) => f.endsWith('.mp3') && !o.files.includes(f.slice(0, -4)));
-    t.check('the recorded voices: every take is there and holds a sound, all about as loud, none is left over, and their page plays one at a tap and asks for no microphone', !o.silent.length && !spare.length && o.apart < 12 && o.on === 1 && !o.asked && !bad.length && o.files.length > 60, JSON.stringify({ silent: o.silent, spare, apart: +o.apart.toFixed(1), on: o.on, asked: o.asked, bad })); }
+    t.check('the recorded voices: every take is there and holds a sound, all about as loud, none is left over, nobody’s cry of pain is long or held (a high T, never more), and their page plays one at a tap and asks for no microphone', !o.silent.length && !o.harsh.length && !spare.length && o.apart < 12 && o.on === 1 && !o.asked && !bad.length && o.files.length > 60, JSON.stringify({ silent: o.silent, harsh: o.harsh, spare, apart: +o.apart.toFixed(1), on: o.on, asked: o.asked, bad })); }
 
   /* and in the game a sound asked for by one who has a voice is a take of it, never the same twice running, and with the setting off it is the game's own again */
   { const o = await page.evaluate(async () => {
@@ -1023,9 +1024,27 @@ try {
 
   /* the page of the old stones' music (index.html?stones, stones.html; Session 3915): it opens, a tap plays its four layers together, and every file of it and of the game's is there */
   { const p4 = await page.context().browser().newPage(), bad = []; p4.on('pageerror', (e) => bad.push(e.message)); await p4.goto(new URL('stones.html', page.url()).href); await p4.waitForSelector('#stones[data-ready]', { timeout: 60000 });
-    await p4.click('[data-piece=fire-crush] .hear'); const plays = await p4.waitForFunction(() => Stones.on && Stones.on.src.length === 4, null, { timeout: 30000 }).then(() => true, () => false), els = await p4.evaluate(() => Stones.PIECES.map((q) => q[0])); await p4.close();
+    await p4.click('[data-piece=fire-furnace] .hear'); const plays = await p4.waitForFunction(() => Stones.on && Stones.on.src.length === 4, null, { timeout: 30000 }).then(() => true, () => false), els = await p4.evaluate(() => Stones.PIECES.map((q) => q[0])); await p4.close();
     const gone = [...els.flatMap((e) => ['-element', '-instrument', '-voices', '-machine'].map((k) => e + k + '.mp3')), ...ELEMENTS.flatMap((e) => ['', '-wake', '-great'].map((k) => e + k + '.mp3'))].filter((f) => !fs.existsSync(path.join(root, 'sounds/stones', f)));
-    t.check('the page of the old stones opens and plays, and every piece is there with its layers', plays && els.length === 8 && !gone.length && !bad.length, JSON.stringify({ plays, gone, bad })); }
+    t.check('the page of the old stones opens and plays, and every piece is there with its layers', plays && els.length === 7 && !gone.length && !bad.length, JSON.stringify({ plays, gone, bad })); }
+
+  /* the marks of what one is asked to do (Session 3977): every stage of every quest points somewhere, or is named in NONE as one that does not; the one followed leads; and with the settings off the world is clean, the compass not */
+  { const o = await page.evaluate(async () => {
+      const Q = await import('./src/game/quests.js'), M = await import('./src/game/questmarks.js'), C = G.S.c, F = G.S.w.flags, p = G.player, keep = { q: C.quests, f: C.follow, act: F.act, hour: G.S.w.hour, set: [G.settings.quests, G.settings.doors], nd: G.noDraw }, out = { lost: [], idle: [], n: 0 }; G.noDraw = true;
+      if (G.zone !== 'vale') (await import('./src/game/play.js')).showZone('vale'); G.go(-32.3, 162.2, 0); G.run(5, 1 / 30);
+      const W = G.WorldMarks, shown = (c) => [...document.querySelectorAll(c)].filter((e) => +e.style.opacity > 0.05).length;
+      try {
+        for (const act of [false, true]) { if (act) F.act = true; else delete F.act;
+          for (const q in Q.QUESTS) for (const s of Object.keys(Q.QUESTS[q].stages).map(Number)) { if (s >= 100) continue; C.quests = { [q]: { s, n: 0 } }; const g = M.goals().find((x) => x.quest === q), ok = !!g && Number.isFinite(g.x) && Number.isFinite(g.z) && !!g.words && (g.on !== 'area' || g.r > 0); out.n++;
+            if (M.NONE[q + ':' + s]) { if (g) out.idle.push(q + ':' + s); } else if (!ok) out.lost.push(q + ':' + s); } }
+        if (keep.act) F.act = true; else delete F.act;
+        C.quests = { moonwort: { s: 20, n: 0 }, first_blood: { s: 20, n: 0 } }; delete C.follow; out.lead = M.marks().filter((m) => m.main).map((m) => m.quest).join(); M.follow('moonwort'); out.chosen = M.marks().filter((m) => m.main).map((m) => m.quest).join(); M.follow(null);
+        G.sky.hour = G.S.w.hour = 10; G.foes.forEach((f) => { if (!f.dead && f.zone === 'vale' && Math.hypot(f.pos.x + 32, f.pos.z - 162) < 60) f.dead = true; }); G.go(-32.3, 162.2, 0); const b = G.folk.find((f) => f.id === 'bram'); G.cam.yaw = p.yaw = Math.atan2(p.pos.x - b.pos.x, p.pos.z - b.pos.z);
+        G.settings.quests = G.settings.doors = true; G.run(60, 1 / 30); out.on = shown('.wmark'); G.go(-29.5, 131, 0); G.cam.yaw = p.yaw = Math.atan2(p.pos.x - b.pos.x, p.pos.z - b.pos.z); G.run(60, 1 / 30); out.doors = W.doors.length;
+        G.settings.quests = G.settings.doors = false; G.run(30, 1 / 30); out.off = shown('.wmark') + shown('.wsign') + W.doors.length; out.compass = G.hud.marks().length;
+      } finally { C.quests = keep.q; if (keep.f) C.follow = keep.f; else delete C.follow; if (keep.act) F.act = true; else delete F.act; [G.settings.quests, G.settings.doors] = keep.set; G.noDraw = keep.nd; G.hud.trackDirty = true; }
+      return out; });
+    t.check('every stage of every quest has a mark or is named as having none, the followed one leads, and the two settings clear the world and leave the compass', o.n > 60 && !o.lost.length && !o.idle.length && o.lead === 'first_blood' && o.chosen === 'moonwort' && o.on > 0 && o.doors > 0 && o.off === 0 && o.compass === 2, JSON.stringify(o)); }
 
   const errs = await page.evaluate(() => G.errs);
   t.check('nothing was thrown', errs.length === 0 && start.errs.length === 0, errs.concat(start.errs).join(' | ').slice(0, 400));

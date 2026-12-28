@@ -3,16 +3,18 @@
 // way to teach people about the game is clever and not the worst thing to do". A dark page: one thing of the game turning in the light, and two or three plain lines.
 //
 // WHEN. `during(to, fn)` is asked wherever the screen is already dark and `fn` is about to stand you somewhere else. A wait under `SLOW` keeps the plain dark, as it always was:
-// he likes how short it is. Over that, the page; and once it is up it stays to be read (`stay`) unless a key or a button is pressed, which goes on the moment the game is ready.
+// he likes how short it is. Over that, the page; and once it is up it stays until the reader sends it away (his note, 28 Dec 2026; Session 3992): when the game is ready, and never before `LEAST`,
+//   the line at the foot grows, beats and says so, and the game waits for a key, a button or a click. One pressed before that does nothing, so nobody shuts it by hitting keys in the dark.
 //   How long a wait will be is known two ways. What is made in pieces (a region, a room) is made here a few milliseconds at a time, so the page comes up when the dark has
 //   lasted `SLOW` and there is more to do. What is done in one go (a save stood up, the first picture of a place) holds the page's thread, so that is guessed before it begins:
 //   from how long the same thing took last on this machine (`T`, kept in the browser), or the first time from how long this machine took to start.
-//   Whatever is guessed, the page is painted before the work begins, and it is never up for less than `LEAST`.
+//   Whatever is guessed, the page is painted before the work begins.
 // WHAT IS HELD. From the first of it to the last the game is not stepped (`held`, asked by main.js): nobody can be struck while they read. Two frames of the place are
 //   drawn behind the page before it goes, so that what a card is slow at (its shaders) is behind it too.
 // A browser that a script drives never sees it, nor does the readout or the measuring fighter: there `fn` runs at once, as it did. `&loading=on` in the address asks for it all the same.
 // The lines, and the rule of a new one: ui/loadlines.js. The jump-in `loading-page` turns them over by a press.
 import { G, say } from '../game/ctx.js';
+import { asked } from '../game/late.js';
 import { S, meet } from '../game/state.js';
 import { FAR, whenFar } from '../world/far.js';
 import { canRaise, raiseAhead, regionOf } from '../world/regions.js';
@@ -21,9 +23,8 @@ import { DEAD_BONES, deadGeometry, deadMaterial } from '../actors/dead.js';
 import { buildHorse } from '../actors/horse.js';
 import { LINES, choose, said } from './loadlines.js';
 
-export const SLOW = 750, LEAST = 600;
+export const SLOW = 750, LEAST = 2500;
 const PIECE = 12, DRAW = 30, KEY = 'og2.loads';   /* milliseconds of work between two turns of the browser's own; the least between two pictures of the thing; where the times are kept */
-const stay = (l) => Math.min(4200, 2400 + l.say.split(' ').length * 60);   /* three to four seconds, by how much there is to read */
 const now = () => performance.now(), query = new URLSearchParams(location.search), asks = query.get('loading') === 'on';
 const never = ['perf', 'curve', 'music', 'stones', 'sounds', 'voices'].some((k) => query.has(k));
 
@@ -89,7 +90,7 @@ let pads = [];
 function padPressed() { let hit = -1; const P = navigator.getGamepads ? navigator.getGamepads() : []; for (const p of P) if (p && p.connected) { p.buttons.forEach((b, i) => { const on = b.pressed || b.value > 0.5; if (on && pads[i] === false) hit = i; pads[i] = on; }); break; } return hit; }
 
 export const Loading = {
-  on: 0, up: false, book: false, since: 0, pressed: false, force: asks, shows: 0, starting: 0,
+  on: 0, up: false, book: false, ready: false /* the game is waiting for the reader */, since: 0, pressed: false, force: asks, shows: 0, starting: 0,
   /* the game is not stepped while this is so (main.js) */
   get held() { return this.on > 0 || this.up; },
   /* is it wanted at all: the settings’ row, or the store before there are settings */
@@ -107,7 +108,7 @@ export const Loading = {
   async show(to, bare) {
     if (this.up) return; if (!el) build(); clearTimeout(off);
     this.put(choose({ zone: to, region: regionOf(to || 'vale'), lately: T.said, shape: here, bare: !!bare }));
-    this.up = true; this.shows++; this.since = now(); this.pressed = false; pads = []; for (const k of EARS) addEventListener(k, hear, { capture: true, passive: false });
+    this.up = true; this.shows++; this.since = now(); this.pressed = this.ready = false; foot.className = 'ld-foot'; pads = []; for (const k of EARS) addEventListener(k, hear, { capture: true, passive: false });
     el.className = 'ld is-dark is-up'; foot.textContent = 'Loading'; this.paint(); await frame(); this.paint(); await frame();   /* painted, before anything holds the thread */
   },
   put(l) {
@@ -117,15 +118,16 @@ export const Loading = {
   },
   paint() { const t = now(); if (!this.up || t - drawn < DRAW) return; const dt = Math.min((t - drawn) / 1000, 0.1); drawn = t; try { thing.tick(dt); } catch (e) { if (!this.torn) { this.torn = true; console.error('loading', e); } } if (padPressed() >= 0) this.press('pad'); },   /* (after a long piece it goes on from where it stopped: it never leaps round) */
   press(code, e) { if (this.book) { this.turnTo(code, e); return; } this.pressed = true; },
-  /* it goes: read, or pressed past; softly, and the game goes on from under it */
+  /* it goes when the reader says so, and the game goes on from under it */
   async close() {
     if (!this.up) { if (el) el.className = 'ld'; return; }
-    foot.textContent = 'Press any key';
-    while (now() - this.since < (this.pressed ? LEAST : stay(line0))) { await frame(); this.paint(); }
-    this.gone();
+    while (now() - this.since < LEAST) { await frame(); this.paint(); }
+    this.pressed = false; this.ready = true; foot.textContent = G.Input && G.Input.pad ? 'Press any button' : 'Press any key'; foot.className = 'ld-foot is-ready';
+    while (this.up && !this.pressed) { await frame(); this.paint(); }
+    if (this.up) this.gone();
   },
   gone() {
-    this.up = false; this.book = false; for (const k of EARS) removeEventListener(k, hear, { capture: true });
+    this.up = this.book = this.ready = false; foot.className = 'ld-foot'; for (const k of EARS) removeEventListener(k, hear, { capture: true });
     const I = G.Input; if (I && I.end) { I.end(); for (const a of ['attack', 'dodge', 'jump', 'heavy', 'interact', 'flask', 'spell', 'lock', 'pause', 'inventory', 'map', 'journal', 'character']) I.clear(a); }   /* the press that sent it away does nothing else */
     el.className = 'ld is-dark is-going'; off = setTimeout(() => { el.className = 'ld'; thing.rest(); }, 420);
   },
@@ -140,7 +142,10 @@ export const Loading = {
     if (!this.starting) go(Infinity); else while (!(r && r.done)) { go(now() + PIECE); await this.breath(); }
     T.pace = Math.min(20, Math.max(0.05, ms / VALE)); keep(); return r.value;
   },
-  async booted() { if (!this.starting) return; T.ms.boot = Math.round(now() - this.starting); keep(); this.starting = 0; await this.first(); await this.let(); },
+  async booted() { if (!this.starting) return; T.ms.boot = Math.round(now() - this.starting); keep(); this.starting = 0; await this.first();
+    /* a link whose place comes after the first frame (world/far.js) goes on under the same page: one press, and not one for the start and one for the place */
+    for (const t0 = now(); asked && this.up && this.on === 1 && !G.started && !FAR.here && !(FAR.tries > 1) && now() - t0 < 60000;) { await frame(); this.paint(); }
+    await this.let(); },
 
   /* ---- a wait (game/play.js): `to` the zone gone to, or a function that says it once the files are here; `o.wait` what is waited for first (whenFar), and `o.ready` whether it has come;
      `o.telling`: a whole save is stood up, and the picture under it may not be dark yet */
@@ -167,7 +172,7 @@ export const Loading = {
   /* ---- all of them at leisure, for him to read: a press for the next, Left for the one before, Esc to be done (the jump-in `loading-page`) */
   async leisure() {
     if (this.up) return; if (!el) build(); clearTimeout(off); this.book = true; this.up = true; this.n = 0; for (const k of EARS) addEventListener(k, hear, { capture: true, passive: false });
-    this.leaf(); el.className = 'ld is-dark is-up'; while (this.up && this.book) { this.paint(); await frame(); }
+    this.ready = false; foot.className = 'ld-foot'; this.leaf(); el.className = 'ld is-dark is-up'; while (this.up && this.book) { this.paint(); await frame(); }
   },
   leaf() { const l = LINES[this.n]; T.said = T.said.filter((q) => q !== l.id); this.put(l); foot.textContent = this.n + 1 + ' of ' + LINES.length + '.  Any key for the next, Left arrow for the one before, Esc to stop'; },
   turnTo(code) { if (code === 'Escape' || this.n >= LINES.length - 1 && code !== 'ArrowLeft') { this.gone(); return; } this.n = Math.max(0, this.n + (code === 'ArrowLeft' ? -1 : 1)); say('ui_page'); this.leaf(); },

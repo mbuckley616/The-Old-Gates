@@ -57,6 +57,7 @@ import { actJumps } from './actjumps.js';   /* the first act joined, end to end 
 import { anew } from './act-one.js';
 import { sealJumps } from './sealjumps.js';   /* the seal at the end of a great gate (Session 3913), on a line of its own */
 import { climbLook } from './climblook.js';   /* four things to climb, side by side (Session 3905) */
+import { markJumps } from './markjumps.js';   /* the marks in the world (Session 3977), on a line of its own */
 import { aimJumps, headJumps, weakJumps } from './aimjumps.js';   /* a staff and a wand aimed (Session 3896), on a line of its own */
 import { lockJumps } from './lockjumps.js';   /* the lock moved from one to the next (Session 3857), on a line of its own */
 import { gradeJumps } from './grades.js';   /* enemies by grade (Session 3852), on a line of its own */
@@ -1148,8 +1149,8 @@ export const JUMPS = {
   'leviathan-down': { name: 'The Sky Leviathan, brought down', what: 'On its platform in the Old Gate’s great hall, just after it has crashed down: two of its sails are gone, and it lies stretched out before you with its skull and the light in its ribs open to a blade. It is not helpless. Every few seconds it answers whichever side of it you stand on: the head whips round and bites, its body rolls over on you, or its tail sweeps. Each is told before it comes. Miss you, and it lies stretched out for a moment and takes more. Then it gets up, and the fight goes on.', zone: 'gate',
     say: 'Hit it while it is down. When it coils and growls, roll, block or step away.',
     at: [0, -189, Math.PI], y: 0, setup() { leviathans(); }, open() { const f = G.foes.find((x) => x.id === 'leviathan:0'); if (f) f.lv.fell(); } },
-  'leviathan-foot': { name: 'The Sky Leviathan, with a sword alone', what: 'The same thing in the same place, with a sword, a shield and the flask, no bow and no powers. Everything it does brings its sails past you at a sword’s height.', zone: 'gate',
-    say: 'Let it come to you. Step off its line, and strike its sails as it goes by.',
+  'leviathan-foot': { name: 'The Sky Leviathan, with a sword alone', what: 'The same thing in the same place, with a sword, a shield and the flask, no bow and no powers. Everything it does brings its sails past you at a sword’s height. Its wind carries you off the stone unless you sprint against it; fall, and the air lifts you back for a part of your health.', zone: 'gate',
+    say: 'Strike its sails as it goes by. When it hangs still and the dust runs, sprint against the wind.',
     at: [0, -189, Math.PI], y: 0, setup() { leviathans(); } },
   'gate-drawbridge': { name: 'The Old Gate: the bridge let down', what: 'On the apron before the keeper’s ground, at the rolled bridge on its edge, the hall cleared. Let it down and watch it run out along the old line to the ledge you came in by: the short way, for next time.', zone: 'gate',
     say: 'Let the bridge down, and walk back over it to the way in.',
@@ -1334,6 +1335,7 @@ export const JUMPS = {
   ...actJumps({ before, facing, arrived, seasoned, wake: WAKING, carry, hand, met, grise: GRISE_AT.road, smallGate: RUIN_AT.path }),   /* the first act joined (Session 3700): written in game/actjumps.js */
   ...sealJumps({ keeperDown }),   /* the great gate's seal (Session 3913): written in game/sealjumps.js */
   ...climbLook({ arrived, carry, hand }),   /* how a body climbs (Session 3905): written in game/climblook.js */
+  ...markJumps({ facing, arrived, met }),   /* the marks in the world (Session 3977) */
   ...headJumps({ facing, arrived, carry, hand }),   /* a shot in the head (Session 3956): there too */
   ...weakJumps({ facing, arrived, carry, hand }),   /* the right weapon for each enemy (Session 3928): written there too */
   ...aimJumps({ facing, arrived, carry, hand }),   /* a staff and a wand aimed (Session 3896): written in game/aimjumps.js */
