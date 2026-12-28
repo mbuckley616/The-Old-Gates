@@ -23,7 +23,9 @@ import { LINE_MOOD } from '../game/talkmood.js';
 import { LOOKS, SCALE } from '../actors/folk.js';
 import { sitting } from '../actors/sitting.js';
 import { Mesher, SURF } from './kit.js';
+import { whenBuilt } from './roomwork.js';
 import { Joiner, W } from './ironhaven-rooms-joinery.js';
+import { LAST, OPENINGS, face, opening, said } from '../story/register.js';
 
 const ID = 'iron-pegs', Q = 'everyones_out', PI = Math.PI, TAU = PI * 2;
 export const PEG = { x: 8.25, z: 11, h: 8.5, cx: 0.25, cz: -0.5, ring: 4.55, bore: 4.3, top: 35 };
@@ -60,8 +62,9 @@ for (const n in Bartle.nodes) for (const o of Bartle.nodes[n][1]) {
   if (o[1] === 'in') o[1] = () => { if (G.zone !== 'ironhaven') return 'in'; go('in'); return null; };
   if (o[1] === 'read') o[1] = () => { T.read = true; after(0.05, register); return null; };
 }
-const REGISTER = 'Muirne. Fuar.\n\nGautier. Froid.\n\nHere a line has been scraped out with a knife, the name and the word both. The knife went through to the page beneath.\n\nRanulf. Cold.\n\nJoan. Cold.\n\nOrla. Cold.\n\nHodge. Cold.\n\nThere are sixty pages like it. The word changes its spelling, and nothing else.';
-function register() { T.book = true; G.Panels.open('book', { name: 'The Register', text: REGISTER }); }
+/* the book is seen, and nothing says what is in it (story/register.js; Session 3922). `text` is only for a browser whose later files have not come: the lines, and a gap */
+const REGISTER = { name: 'The Register', text: said(LAST).replace(/\. (?=[A-ZÁ][a-zá]+\. (Fuar|Froid|Cold))/g, '.\n\n').replace('—', '\n\n—\n\n'), pages: { count: () => OPENINGS, draw: opening, said, at: LAST } };
+function register() { T.book = true; G.Panels.open('book', REGISTER); }
 G.on('panel', (name) => { if (name === null && T.book) { T.book = false; if (T.read) { T.read = false; if (G.zone === ID) after(0.05, () => { startTalk('bartle', T.folk); Talk.go('read'); }); } } });
 /* in at the door; and, let in by him, his talk goes on inside */
 function go(node) {
@@ -109,7 +112,7 @@ function* build(g, zone) {
   const K = new Joiner(zone, 3830);
   K.lit([{ x: CX, y: 6, z: CZ, r: 6.4 }, { x: HEARTH, y: 1.1, z: 8.6, r: 3.8 }, { x: 5.4, y: 3.2, z: 0, r: 4.2 }, { x: -6.6, y: 3, z: -6, r: 4 }, { x: -6.6, y: 3, z: 2, r: 4 }, { x: -6.2, y: 3, z: 9, r: 3 }, { x: 4, y: 2.6, z: -9, r: 3.6 }], 0.42);
   shell(K); yield; tower(K); pegs(K, g); stand(K); yield; table(K); press(K); hearth(K); byDoor(K);
-  const out = K.done(g, ID); yield; names(g); T.coat = coat(g); T.owed = owed(g); people();
+  const out = K.done(g, ID); yield; names(g); whenBuilt(pages(g)); T.coat = coat(g); T.owed = owed(g); people();
   out.spots = [{ id: 'iron-pegs:register', x: CX, z: CZ + 0.85, y: 0, r: 1.15, label: 'Read the register', act: () => { say('ui_page'); register(); } }];
   return out;
 }
@@ -177,12 +180,20 @@ function coat(g) {
   const m = M.mesh('pegs:coat'); m.visible = false; g.add(m); return m;
 }
 
+/* what the great book lies open at: the two pages themselves, small (story/register.js), so that to open it is only to come nearer. Painted once the room is built */
+function* pages(g) {
+  const s = 0.34, P = (u, v) => [CX + u, 1.06 + v * s + 0.076 + 0.012 * Math.sin(Math.PI * Math.min(1, Math.abs(u) / 0.388)), CZ - v * 0.94], n = 12, X = [], U = [], I = [];
+  for (let i = 0; i <= n; i++) for (const v of [0, 1]) { const u = -0.388 + 0.776 * i / n; X.push(...P(u, v ? 0.251 : -0.251)); U.push(i / n, v); if (i < n && !v) { const b = i * 2; I.push(b, b + 2, b + 3, b, b + 3, b + 1); } }
+  const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(X, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); q.setIndex(I); q.computeVertexNormals();
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 656; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; const m = new THREE.Mesh(q, new THREE.MeshLambertMaterial({ map: tx, side: THREE.DoubleSide })); m.name = 'pegs:pages'; m.receiveShadow = true; m.matrixAutoUpdate = false; g.add(m);
+  yield; cv.getContext('2d').drawImage(face(0.66), 0, 0, 1024, 656); tx.needsUpdate = true;
+}
 function stand(K) {
   const { M } = K; K.sub(CX, 0, CZ, 0, () => { M.ink(0x8b8475, SURF.slab, 0.04).drum(0, 0, 0, 0.86, 0.86, 0.12, 24, true).drum(0, 0.12, 0, 0.62, 0.62, 0.1, 24, true); K.ink(W.oak, SURF.wood, 0.06); M.drum(0, 0.22, 0, 0.17, 0.09, 0.2, 10, false).drum(0, 0.42, 0, 0.075, 0.075, 0.42, 10, false).drum(0, 0.84, 0, 0.09, 0.2, 0.12, 10);
     /* its slope faces south, to whoever stands before it; and the great book open on it, white down one side where it was never written on */
     const s = 0.34, P = (u, v, h) => [u, 1.06 + v * s + h, -v * 0.94], slab = (u0, u1, v0, v1, h0, h1) => { const c = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]; K.Q(...c.map(([u, v]) => P(u, v, h1)), [0, 1, 0.35]); K.Q(...c.map(([u, v]) => P(u, v, h0)), [0, -1, -0.35]); for (let i = 0; i < 4; i++) { const a = c[i], b = c[(i + 1) % 4]; K.Q(P(...a, h0), P(...b, h0), P(...b, h1), P(...a, h1), [(a[0] + b[0]) || 0, 0, -(a[1] + b[1] - v0 - v1)]); } };
     K.ink(W.oak3, SURF.wood, 0.05); slab(-0.48, 0.48, -0.3, 0.3, -0.04, 0); slab(-0.48, 0.48, -0.32, -0.29, -0.02, 0.05); M.ink(0x4a2f22, SURF.plain, 0.03); slab(-0.42, 0.42, -0.27, 0.27, 0.002, 0.02); for (const e of [-1, 1]) for (let k = 0; k < 3; k++) { M.ink([0xc9bd98, 0xd6cba8, 0xe2d8b8][k], SURF.plain, 0.02); slab(Math.min(e * 0.005, e * (0.4 - k * 0.006)), Math.max(e * 0.005, e * (0.4 - k * 0.006)), -0.255, 0.255, 0.02 + k * 0.018, 0.036 + k * 0.018); }
-    M.ink(0x3a2c20, SURF.plain, 0.02); for (let i = 0; i < 7; i++) if (i !== 2) for (const [a, b] of [[-0.34, -0.2 + (i % 3) * 0.03], [-0.15, -0.06]]) slab(a, b, 0.2 - i * 0.062, 0.209 - i * 0.062, 0.073, 0.0745); M.ink(0x9a8a68, SURF.plain, 0.06); slab(-0.35, -0.05, 0.062, 0.092, 0.073, 0.0745); K.round(0, 0, 0.5, 0, 1.35); K.round(0, 0, 0.86, 0, 0.12, true); });
+    K.round(0, 0, 0.5, 0, 1.35); K.round(0, 0, 0.86, 0, 0.12, true); });
 }
 /* one table, long enough for all of them, and one place at it */
 function table(K) {
@@ -226,6 +237,7 @@ export const PEGS = {
   tick() { if (T.coat) T.coat.visible = home(); if (T.owed) T.owed.visible = !stage(Q) && !home(); },
   jumps: () => ({
     'ironhaven-bartle': { name: 'Bartle at the mages’ tower', what: 'The small door at the foot of the tower with the iron globe, in the quiet corner of Ironhaven. Knock. Bartle opens it a foot: talk him into letting you in. His hall has forty pegs, a book you may read, and something for you to carry.', hour: 10.2, zone: 'ironhaven', say: 'Knock at the door.', at: [DOOR.x + 0.2, DOOR.z + 5.4, 0], setup() {} },
+    'ironhaven-register': { name: 'The Register', what: 'Before the great book in Bartle’s hall, open on its stand. Read it, and turn back a few pages. Enter shows it in plain letters.', hour: 10.2, zone: ID, say: 'Read the register.', at: [CX + 0.85, CZ + 1.3, 0], setup() { sit('bartle:in'); } },
     'ironhaven-bartle-back': { name: 'Bartle, when you have been to Orla', what: 'Inside the hall, with his blankets and oil delivered. He asks what she said about coming in: tell him, or do not.', hour: 9.8, zone: ID, say: 'Speak to Bartle.', at: [1.2, 3.3, -0.785], setup() { sit('bartle:in'); told('camp'); setStage(Q, 10); setStage(Q, 20); } },
     'ironhaven-bartle-coat': { name: 'Bartle, when Orla has gone home', what: 'Inside the hall after you told Orla about her stone. One of the forty pegs has a coat on it.', hour: 15.4, zone: ID, say: 'Speak to Bartle.', at: [-3.6, 3.6, 0.9], setup() { sit('bartle:in'); setFlag('orla', 'told'); } },
   }),

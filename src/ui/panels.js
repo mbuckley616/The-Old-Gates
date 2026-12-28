@@ -33,7 +33,7 @@ const TABS = ['inventory', 'character', 'journal', 'map'];
 const TAB = { inventory: ['Inventory', 'I', 'pack'], character: ['Character', 'K', 'person'], journal: ['Journal', 'J', 'quill'], map: ['Map', 'M', 'map'] };
 const LEAVES = ['shop', 'book', 'pause', 'settings', 'title', 'make', 'death', 'ending', 'horse', 'jumps', 'lock', 'potions', 'rent', 'store', 'register', 'challenge'];
 const HALF = SIZE / 2, GATE = PLACES.gate || { x: 60, z: -436 };
-const DEF = { quality: 1, sens: 1, master: 0.8, music: 0.6, sfx: 0.9, invertY: false, battle: 'new', marks: false };
+const DEF = { quality: 1, sens: 1, master: 0.8, music: 0.6, sfx: 0.9, invertY: false, battle: 'new', marks: false, plain: false /* a written thing in plain letters (ui/openbook.js; Session 3922) */ };
 const settings = { ...DEF };
 
 /* what is held and hung down the left of the Worn list, what is worn down the right (his A of 11 Dec 2026: "The pack's
@@ -611,15 +611,16 @@ BUILD.shop = () => {
   const foot = h('p', 'pn-foot');
   let id = null, side = 'buy', sel = null, at = 0, sure = null;   /* `sure`: the prized thing whose sale has been asked once */
 
+  const gets = (k) => { const s = G.sellers && G.sellers.SELLERS[id]; return s && s.gives ? s.gives(k) : price(k, true); };   /* what this one gives: a trader at sea pays more for what is scarce where she is bound (game/seatrader.js; Session 3910) */
   const cost = (k) => { const p = price(k, false), by = G.sellers && G.sellers.SELLERS[id] && G.sellers.SELLERS[id].asks; if (by) return Math.max(price(k, true), Math.ceil(p * by(k))); /* (one town's price for one thing, and never under what it sells for: Session 3901) */ return id !== 'corwin' ? p : flag('corwin_lied') ? Math.ceil(p * 1.25) : flag('corwin_trust') ? Math.max(price(k, true), Math.ceil(p * 0.9)) /* (never under what the next shop gives for it: Session 3798) */ : p; };
   function deal() {
     if (!sel) return;
     if (side === 'buy') {
-      if (pay(cost(sel))) { const o = ITEMS[sel].opens; if (o) give(o[0], o[1], true); else give(sel, 1, true); gain('speech', 0.6); } else { say('deny'); again(purse, 'is-flash'); }
+      if (pay(cost(sel))) { const o = ITEMS[sel].opens; if (o) give(o[0], o[1], true); else give(sel, 1, true); gain('speech', 0.6); const s = G.sellers && G.sellers.SELLERS[id]; if (s && s.bought) { s.bought(sel); draw(); } } else { say('deny'); again(purse, 'is-flash'); }
     } else {
       /* there is one of it, and no shop sells one back: it is sold at the second press (Session 3909) */
       if (rarity(sel) === 3 && sure !== sel) { sure = sel; say('ui_tick'); detail(); return; }
-      const p = price(sel, true);
+      const p = gets(sel);
       if (take(sel, 1)) { earn(p, true); say('coin'); gain('speech', 0.4); }
     }
   }
@@ -641,7 +642,7 @@ BUILD.shop = () => {
       c.el.classList.toggle('is-idle', !it); c.act.hidden = !it; c.el.classList.toggle('has-thing', !!(it && shape));
       if (it && shape) c.el.insertBefore(thing.el, c.act);
       if (!it) { c.name.textContent = ''; c.stat.textContent = ''; c.desc.textContent = sd === 'buy' ? 'Choose a thing to see what it is.' : 'Choose something of yours to see what it will fetch.'; continue; }
-      const p = sd === 'buy' ? cost(sel) : price(sel, true);
+      const p = sd === 'buy' ? cost(sel) : gets(sel);
       ranked(c.name, sel).textContent = it.name; c.stat.textContent = [rankWord(sel), statLine(sel)].filter(Boolean).join(' · '); c.desc.textContent = it.desc || '';
       c.act.textContent = (sd === 'buy' ? 'Buy' : sure === sel ? 'Sell it for good' : 'Sell') + ' — ' + p + ' gold';
       c.act.classList.toggle('is-off', sd === 'buy' && p > S.c.gold);
@@ -657,7 +658,7 @@ BUILD.shop = () => {
     const b = clear(box[sd]), ids = lists[sd];
     if (!ids.length) add(b, h('p', 'pn-none', sd === 'buy' ? 'Nothing is for sale.' : SHOPS[id] && SHOPS[id].buys ? 'You carry nothing they would buy.' : 'You carry nothing to sell.'));
     for (const k of ids) {
-      const it = ITEMS[k], n = count(k), p = sd === 'buy' ? cost(k) : price(k, true), r = ranked(h('div', 'pn-row' + (sd === 'buy' && p > S.c.gold ? ' is-dear' : '')), k); r.dataset.id = k;
+      const it = ITEMS[k], n = count(k), p = sd === 'buy' ? cost(k) : gets(k), r = ranked(h('div', 'pn-row' + (sd === 'buy' && p > S.c.gold ? ' is-dear' : '')), k); r.dataset.id = k;
       add(b, add(r, h('span', 'pn-mk', sd === 'sell' && worn(k) ? '❦' : ''), Thumbs.pic(h, k, G.player && G.player.base), nameCell(it.name, sd === 'sell' ? (n > 1 ? '×' + n : '') : n ? 'you have ' + n : '', k), h('span', 'pn-val', String(p))));
     }
   }
@@ -722,6 +723,9 @@ BUILD.read = () => {
   };
 };
 
+/* and one that is drawn as the book it is, open (ui/openbook.js, which comes after the start; Session 3922) */
+BUILD.written = () => G.writtenLeaf(h, { goBack, settings, keep: () => applySettings(true) });
+
 // ---------------------------------------------------------------- the pause, and the controls behind it
 BUILD.pause = () => {
   const el = sheet('pn-pause'), said = h('p', 'pn-said'), ctl = h('div', 'pn-ctl'), dl = h('dl', 'pn-controls');
@@ -762,6 +766,7 @@ function loadSettings() {
     for (const [k, lo, hi] of [['sens', 0.3, 2.5], ['master', 0, 1], ['music', 0, 1], ['sfx', 0, 1]]) if (typeof o[k] === 'number' && isFinite(o[k])) settings[k] = Math.min(hi, Math.max(lo, o[k]));
     if (typeof o.invertY === 'boolean') settings.invertY = o.invertY;
     if (typeof o.marks === 'boolean') settings.marks = o.marks;
+    if (typeof o.plain === 'boolean') settings.plain = o.plain;
     if (o.battle === 'old' || o.battle === 'new') settings.battle = o.battle;
   } catch (e) { /* a first visit, or the store is shut */ }
 }
@@ -973,7 +978,8 @@ BUILD.challenge = () => challengeLeaf(h, goBack);
 BUILD.register = () => registerLeaf(h, { back: goBack, load: (took) => leave('continue', took), title: () => setTimeout(() => location.reload(), 600) });
 
 // ---------------------------------------------------------------- opening and closing
-const leafOf = (name) => (isTab(name) ? 'book' : name === 'book' ? 'read' : name);
+let asPages = false;   /* whether what is being read is drawn (Session 3922) */
+const leafOf = (name) => (isTab(name) ? 'book' : name === 'book' ? (asPages ? 'written' : 'read') : name);
 function view(k) { if (!V[k]) { V[k] = BUILD[k](); V[k].el.hidden = true; floor.appendChild(V[k].el); } return V[k]; }
 function hideAll() { if (cur === 'register') V.register.left(); for (const k in V) V[k].el.hidden = true; root.className = 'pn'; root.removeAttribute('data-panel'); cur = null; }
 
@@ -981,6 +987,7 @@ function openPanel(name, arg) {
   if (!root || !(isTab(name) || LEAVES.includes(name))) return;
   if (name === 'book' && !(arg && arg.text)) return;
   if (cur === 'map' && name !== 'map') aim = null;
+  if (name === 'book') asPages = !!(arg.pages && G.writtenLeaf);
   const prev = cur, k = leafOf(name);
   if (name === 'book') bookRet = isTab(prev) || prev === 'title' ? prev : prev === 'book' ? bookRet : null;
   if (name === 'settings' && prev !== 'settings') setRet = prev === 'pause' || prev === 'title' ? prev : null;
@@ -1084,6 +1091,7 @@ export const Panels = {
   get journal() { return V.book ? V.book.journal : null; },
   get lock() { return V.lock ? V.lock.state : null; },
   get register() { return V.register || null; },
+  get written() { return V.written ? V.written.state : null; },
   init(el) {
     if (root) return;
     root = h('div', 'pn'); root.id = 'panels'; root.innerHTML = DEFS;

@@ -71,7 +71,7 @@ already MILES better. How can we pivot to this instead?" Session 3150 made it th
 - `node tools/serve.mjs` then http://localhost:8765/ (a port as its argument). Caching is off, so an edit shows on reload.
 - `node tests/run.mjs --parse` syntax-checks every module of `src/`, `tools/` and `tests/` (two seconds, no browser).
 - `node tests/run.mjs` runs every suite; `node tests/run.mjs smoke` runs one (`links` opens every jump-in there is and `jumps` tries what
-  is in them: two suites since Session 3744, because the slowest one is what every pull request waits for). A failed suite is run once more and called FLAKY
+  is in them, with `moments` its other half: three suites since Session 3936, because the slowest one is what every pull request waits for, and a suite is given fifteen minutes). A failed suite is run once more and called FLAKY
   if the retry passes; a FLAKY suite is still a bug. `--no-retry` turns that off. A worktree with no `node_modules` of its own
   borrows a neighbour's: start the runner from a folder that has Playwright installed.
 - `index.html?perf=short` measures this machine in about a minute: eight views at High (`SHORT`, `src/perf.js`; Session 3777), then a
@@ -182,7 +182,7 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   `hold`, `TAKEN`) is one who has been taken off their feet: held, pinned, thrown, lying, rising; the bear's pounce and
   the troll's slam and throw are built on it, and a third grab uses it. `world/wild.js` (`Wild`, `BEARS`, `HUNT`,
   `wildRows`) puts the bear in the vale's far woods and the stalker in the Deepwood by night, each read off the day and
-  the hour. The Duelist is a kind met at eight places on the roads, one a day (`S.w.dead`, `duel:<place>:<day>`).
+  the hour. The Duelist is a kind met at twelve places (`DUELS`), one a day (`S.w.dead`, `duel:<place>:<day>`).
   `game/mimics.js` (`HAUNTS`, `mimicsIn`) puts a mimic at one or two of its suspect places by the world's seed,
   `S.w.seed`, rolled by a new game; an old save is world 0. `TROPHY` (`game/loot.js`) is what each unique creature
   leaves every time; its things carry a `use` nothing reads yet. `world/oldroad.js` is the old road over the bay and

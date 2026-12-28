@@ -25,6 +25,11 @@ Taken as a yes to the page, with one change: it is Lord Caldric, who rules Ironh
 - **What holds back healing with a staff** (#3470). C, with a note. **Michael:** "Something is still wrong with staves and wands. Their magica regen is too aggressive I think. Didn't we decide also that basic attacks with staff or wand would only cost stamina, not magica? I think that paired with a slower (but still faster than no wand/staff) magic regen would balance it fairly well."
 He is right: he decided it on 25 Dec ("Let's go with stamina for basics, magicka for magic", below), and it was built on the powers' test links alone (Session 3601) and never brought into the game. The healing spell itself keeps no wait and heavy armour costs a caster nothing. *In hand:* Session 3927.
 - **The sea chart's slips** (3907, `sea-chart-places`): passed, with no note.
+### The bouts at the tiltyard, the crannog's causeway, and the climbs (28 Dec 2026, 15:29 to 17:43 UTC; taps on the control room; recorded by the systems builder)
+- **Outlaws hold duels at the jousting field** (3875, `tiltyard-bout`). **Michael:** not yet: "This could be a really great place for a duelist as well. Maybe somewhere else in the game we can repeat this but with 3 duelists."
+*Done:* on some days a Duelist has the last bout there, Session 3925 (`tiltyard-duelist`). A second place, with three Duelists, is on the backlog (1.14), the places builder's first.
+- **An archer guards the island causeway** (3841, `crannog`). **Michael:** yes, with a note: "I think it could be another 2-3 jumps longer. It was pretty easy to close the gap." On the backlog (1.14) for the places builder, whose causeway it is.
+- **Enemies under the barn and the lodge** (3841, `barn-beam`, `huntlodge-leap`): passed, with no note.
 
 ### Orla's place at sea, and the Warden of the wind (28 Dec 2026, 17:37 and 17:40 UTC; taps on the control room; recorded by a local session)
 - **Orla, and what you tell her** (3830, `orla`, `orla-asleep`). **Michael:** not yet: "1. Orla makes no mention of your vessel/boat, and acts as if you HAVE to swim over there, which isn't exactly true...

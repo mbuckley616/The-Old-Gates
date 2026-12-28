@@ -44,6 +44,8 @@ export const CLOAKS = {
   fur: { len: 1.22, wide: 0.22, hem: 'round', cloth: FUR, cowl: 0x5d5a55, collar: 0x9d968a, paint: (x, y, u, v) => mixc(hx(0x6a6763), hx(0x3c3a38), v * 0.9).multiplyScalar(grain(x * 0.4, y * 0.4, 0.1)) },
   /* fine crimson cloth, split up the back, with one great pale ring on it */
   crimson: { len: 0.95, hem: 'split', cloth: FINE, cowl: 0x8a1c1c, paint: (x, y, u, v) => { const d = Math.hypot((u - 0.5) * 0.8, y - 0.29); return d > 0.07 && d < 0.14 ? hx(0xd9c489) : v > 0.93 ? hx(0xb89a4a) : hx(0x8a1c1c); } },
+  /* a shipmaster's of Aurenne: long and full, broad white and blue down its length, a gold edge (Session 3910) */
+  sea: { len: 1.02, hem: 'round', cloth: FINE, cowl: 0xe0d8c4, paint: (x, y, u, v) => (v > 0.94 ? hx(0xc99a3a) : Math.abs(u - 0.5) < 0.09 || (Math.abs(u - 0.5) > 0.24 && Math.abs(u - 0.5) < 0.38) ? hx(0x2f5c88) : hx(0xe0d8c4)) },
   /* (the three that hold a charge) moth-grey and fine, to the ankle, its hem gone to threads */
   moth: { len: 1.22, hem: 'ragged', cloth: FINE, cowl: 0x55525c, paint: (x, y, u, v, last, w) => mixc(hx(0x77756f), hx(0x2e2d2b), Math.pow(v, 1.6)).multiplyScalar((0.92 + 0.16 * hash(Math.round(u * 18))) * (v > 0.8 ? 1 + 0.5 * w : 1)) },
   /* storm grey and fine, below the knee, five pale rings down the back that shine a little while it is warm (Session 3859) */
@@ -71,6 +73,7 @@ const ART = {
   striped: (g, T) => { T.fill(0xa39274); for (const [a, b] of [[0.5, 0.56], [0.64, 0.78], [0.86, 0.9]]) T.band(a, b, 0x6d4f38); T.grain = 0.05; },
   check: (g, T) => { T.fill(0x8c9272); const cw = PW / 8, chh = 0.13 / T.len * PH; g.fillStyle = css(0x3f5a40); for (let x = 0; x < PW; x += cw) g.fillRect(x, 0, cw / 2, PH); g.fillStyle = css(0x3f5a40); for (let y = 0; y < PH; y += chh) g.fillRect(0, y, PW, chh / 2); g.fillStyle = css(0x23331f); for (let x = 0; x < PW; x += cw) for (let y = 0; y < PH; y += chh) g.fillRect(x, y, cw / 2, chh / 2); T.grain = 0.04; },
   fur: (g, T) => { const gr = g.createLinearGradient(0, 0, 0, PH); gr.addColorStop(0, css(0x6a6763)); gr.addColorStop(1, mixCss(0x6a6763, 0x3c3a38, 0.9)); g.fillStyle = gr; g.fillRect(0, 0, PW, PH); T.grain = 0.1; },
+  sea: (g, T) => { T.fill(0xe0d8c4); g.fillStyle = css(0x2f5c88); for (const [a, b] of [[0.41, 0.59], [0.12, 0.26], [0.74, 0.88]]) g.fillRect(a * PW, 0, (b - a) * PW, PH); g.fillStyle = css(0xc99a3a); for (const u of [0.41, 0.59, 0.12, 0.26, 0.74, 0.88]) g.fillRect(u * PW - 3, 0, 6, PH); T.band(0.94, 1, 0xc99a3a); T.grain = 0.04; },
   crimson: (g, T) => { T.fill(0x8a1c1c); T.band(0.93, 1, 0xb89a4a); g.fillStyle = css(0xd9c489); g.beginPath(); for (const [r, dir] of [[0.125, 1], [0.075, -1]]) { for (let n = 0; n <= 72; n++) { const a = dir * n / 72 * Math.PI * 2, y = 0.3 + Math.sin(a) * r, x = T.X(Math.cos(a) * r, y / T.len); n ? g.lineTo(x, y / T.len * PH) : g.moveTo(x, y / T.len * PH); } g.closePath(); } g.fill('evenodd'); },
   moth: (g, T) => { const gr = g.createLinearGradient(0, 0, 0, PH); for (let n = 0; n <= 8; n++) gr.addColorStop(n / 8, mixCss(0x77756f, 0x2e2d2b, Math.pow(n / 8, 1.6))); g.fillStyle = gr; g.fillRect(0, 0, PW, PH);
     for (let n = 0; n < 18; n++) { const s = hash(n) - 0.5; g.globalAlpha = Math.abs(s) * 0.3; g.fillStyle = s > 0 ? '#fff' : '#000'; g.fillRect(n * PW / 18, 0, PW / 18 + 1, PH); } g.globalAlpha = 1;

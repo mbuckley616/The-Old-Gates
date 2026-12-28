@@ -179,7 +179,7 @@ export const fourGraph = (id) => graph(PLACES[id]);   /* for a check */
 export const WAY = { every: 0.35, off: 1.5, keep: 8 };
 function via(a, b, e) {
   if (!e || !e.id || (e.posted && e.ai === 'fight') || G.region !== 'vale') return null;
-  const P = PLACES[e.id.slice(0, e.id.indexOf(':'))]; if (!P || (P.shot && !G.player.shoots)) return null;
+  const P = PLACES[e.seat /* one of another sort who stands with a place's own (world/fieldkeep.js; Session 3925) */ || e.id.slice(0, e.id.indexOf(':'))]; if (!P || (P.shot && !G.player.shoots)) return null;
   if (Math.hypot(a.x - P.x, a.z - P.z) > P.r && Math.hypot(b.x - P.x, b.z - P.z) > P.r) return null;
   const o = e.way4 || (e.way4 = { t: -9, x: 0, z: 0, on: false });
   if (G.t - o.t < WAY.every && G.t >= o.t && !(o.on && Math.hypot(a.x - o.x, a.z - o.z) < 0.35)) return o.on ? o : null;
