@@ -103,7 +103,7 @@ class Drowned {
     /* away over the water with what the stone gave */
     if (this.mode !== 'run' && owned && !p.rapt && !aboard && d > 7 && high < 14 && (p.icy || swims || !p.grounded)) { this.mode = 'run'; this.ran = 0; }
     if (this.mode === 'run') { this.run(dt, p, d, aboard); return; }
-    const Z = Zones.sea, how = { on: swims && d < 60, near: under ? 24 : 80, harm: HANDS.harm, leaves: d < HANDS.wall ? HANDS.near : 0 };
+    const Z = Zones.sea, how = { on: swims && d < 60, rises: true, near: under ? 24 : 80, harm: HANDS.harm, leaves: d < HANDS.wall ? HANDS.near : 0 };
     for (const b of this.list) {
       if (b.over) continue; if (b.dead || (b.up > 0.5 && b.want && b.wait <= 0) || b.st === 'away') { if (this.shoal.mind(b, dt, p, how)) { if (b.over) continue; pose(b, b.dead ? dt * 0.25 : dt, p.pos, !b.dead && swims); place(b, false, dt); continue; } }
       const w = b.i < n; if (w && !b.want) { b.want = 1; b.pace = 0.5 + R() * 0.3; b.wait = R() * 1.6; ring(b.x, b.z, 0.8); }

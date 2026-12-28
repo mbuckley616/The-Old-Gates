@@ -75,6 +75,7 @@ export class Shoal {
     }
     const cx = p.pos.x, cz = p.pos.z, cy = under ? p.pos.y + 0.95 : (p.waterY || 0) - 0.2, my = b.y + 1.15, dx = cx - b.x, dy = cy - my, dz = cz - b.z, flat = Math.hypot(dx, dz), d = Math.hypot(dx, dy, dz), on = o.on && !p.dead && !p.rapt && Math.hypot(cx - b.home[0], cz - b.home[1]) < o.near && (!under || p.pos.y > -F.deep - 2.5);
     if (f) f.ai = on && flat < 16 ? 'fight' : 'idle'; if (f && f.mode === 'stagger' && b.st !== 'hurt') f.mode = 'move';
+    if (b.st !== 'away' && (on || o.rises)) b.up = Math.min(1, b.up + dt * (b.pace || 0.5));   /* (it was put on the list half risen: the rest of the way up is seen to here) */
     let gx = b.x, gy = b.base, gz = b.z, v = 0, tip = under ? 0.25 : 0, rear = 0, grab = 0; const swimAt = (sp) => { gx = cx; gz = cz; gy = b.y + dy; v = sp; };
     if (b.st === 'wait') {
       if (!on) { gx = b.home[0]; gz = b.home[1]; v = 0.9; }
