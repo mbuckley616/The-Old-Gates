@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>The Old Gates: the voices</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<!-- the voices of people and creatures three ways, to choose by ear, without the world (src/voicespage.js; Session 3906). index.html?voices comes here -->
+<!-- the game's recorded voices, every take in a row, to hear whether they belong together, without the world (src/voicespage.js; Session 3935). index.html?voices comes here -->
 <style>
 html{background:#14110d;color:#e9dfc8;font:17px/1.4 Georgia,'Times New Roman',serif;-webkit-text-size-adjust:100%}
 body{margin:0}
@@ -27,18 +27,16 @@ button[aria-pressed=true]{background:#e8c98a;color:#1b1712;border-color:#e8c98a}
 h2{font-size:23px;margin:34px 0 4px;font-weight:normal;color:#e8c98a}
 section{margin:14px 0;scroll-margin-top:120px}
 .sound{border:1px solid #3a3226;border-radius:8px;padding:12px}
-.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 8px}
+.takes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.moment{margin:12px 0 4px;color:#cbbd9f;font-size:15px}
+.all{width:100%;margin-top:8px;color:#e8c98a}
+.good{width:100%;margin-top:14px}
 .way{display:flex;flex-direction:column;gap:6px}
-.hear{font-size:24px;min-height:72px;padding:6px 4px;color:#e8c98a}
-.way-name{display:block;font-size:13px;color:#cbbd9f;line-height:1.2}
+.hear{font-size:22px;min-height:52px;padding:6px 4px;color:#e8c98a}
 .is-on{background:#5a4623;border-color:#e8c98a}
-.pick[aria-pressed=true]{background:#e8c98a;color:#1b1712}
-.none{background:none;color:#a3977f;border-color:#3a3226;width:100%}
-.talk{border:1px solid #6b5a3c;border-radius:8px;padding:14px;margin:12px 0;background:#1b1712}
-.talk .line{font-size:19px;min-height:136px;margin:8px 0 12px}
-.is-you .line{color:#bdb09a;font-style:italic}
-.who{color:#e8c98a}
-.next{width:100%}
+.pick{padding:4px 2px;font-size:14px;color:#a3977f;background:none;border-color:#3a3226}
+.pick[aria-pressed=true]{background:#8a3b26;border-color:#c4664c;color:#fff}
+.is-odd .hear{border-color:#c4664c}
 .own{border-top:1px solid #3a3226;padding:14px 0 10px}
 .own.is-kept h3::after{content:' ✓'}
 .rec.is-live{background:#8a3b26;border-color:#c4664c;color:#fff}

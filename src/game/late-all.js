@@ -70,6 +70,7 @@ import { gateCastSounds } from '../core/gatecastsounds.js';
 import { schoolSounds } from '../core/schoolsounds.js';
 import { sealSounds } from '../core/sealsounds.js';
 import { stoneSounds } from '../core/stonesounds.js';
+import * as Throats from '../core/voicelist.js';   /* people and creatures, recorded (Session 3935) */
 import { waterSounds } from '../core/watersounds.js';
 
 for (const lay of [burnedSounds, diveSounds, gateCastSounds, hareSounds, iceboundSounds, roadSounds, schoolSounds, sealSounds, stoneSounds, wardenWindSounds, waterSounds]) lay(KIT.def, KIT);
@@ -90,4 +91,4 @@ Object.defineProperty(SEA, 'foes', { get: () => (S.w.flags.icebound ? [iceboundR
 /* once, when the world is built and these are here (main.js) */
 export function wire(scene, ui) { wireVarek(); Schools.init(scene, ui); }
 
-export { JUMPS, isFar, runJump, Burned, Diving, Opening, Ride, Roadside, Sail, Sealing, Struck, Treasures };
+export { JUMPS, isFar, runJump, Burned, Diving, Opening, Ride, Roadside, Sail, Sealing, Struck, Throats, Treasures };
