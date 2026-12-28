@@ -52,6 +52,7 @@ const leeAt = (x, z) => { const s = smooth(STILL.from, STILL.to, Math.hypot(x - 
 
 export const Swell = {
   lees: [{ at: THINGS.light, from: LEE.from, to: LEE.to }, { at: THINGS.ice, from: 95, to: 210 },
+    { at: THINGS.back, from: 215, to: 430, wind: 0.8, lee: 0.93 } /* the low island (Session 3854), which lets go of it as it dives */,
     { at: THINGS.fog, from: 110, to: 330, wind: 0.7, lee: 0.7 }   /* in the fog that stays it is calm all round (Session 3817) */
   ],   /* what is great enough to lie behind, one to a line: the nearest is the one that counts (Session 3819) */
   k: 0, blow: 0.3, force: null /* a wind of a link's own */, fresh: true,
