@@ -48,6 +48,7 @@ import { LOOKOUT } from '../world/lookout.js';   /* the hunters' lookout (Sessio
 import { standAt as RING_AT } from '../world/circle.js';   /* the Standing Stones (Session 3483), on a line of its own */
 import { RIDE, standings } from '../world/greatwood.js';   /* the ride through the great trees (Session 3426), on a line of its own */
 standings(() => Object.values(JUMPS).filter((j) => j.zone === 'deepwood' && j.at).map((j) => j.keep || j.at));   /* the great trees keep off every Deepwood jump-in: a new one needs no line here */
+import { gateGives } from './gatecast.js';
 import { gateCastJumps } from './gatecastjumps.js';   /* what a great gate gives to cast (Session 3912), on a line of its own */
 import { saveJumps } from './savejumps.js';   /* the saves' page and the challenge (Session 3598), on a line of its own */
 import { stoneJumps } from '../world/oldstones-jumps.js';   /* the old stones (Session 3826), on a line of its own */
@@ -675,10 +676,10 @@ export const JUMPS = {
   bear: { name: 'A bear at the wood’s edge', what: 'A great dark bear on the grass below the wood north of the village, twenty metres ahead and not yet looking: two metres at the hump, over three when it stands. Walk at it. It rears and roars, then charges, and the charge ends in a leap: roll as it comes down, or it bears you to the ground and bites; close in it swipes with one paw and the other, bites after a blocked swipe, and rears to slam the ground. Stand in its face and only swing, and it rears to its full height with its paws spread and a roar, then comes down on you: back away or roll aside, or you are thrown and lie winded. Below half health it roars again, quickens, and charges twice. Two of its kind walk the vale’s far woods.', hour: 16,
     say: 'Walk at the bear. Roll as its leap comes down.',
     at: facing(SITES.bear.x + 15, SITES.bear.z + 14, SITES.bear.x, SITES.bear.z), setup() { blooded(); setFlag('bear'); } },
-  /* a staff's darts paid for in stamina, and the healing spell out of a pool that comes back slowly (Sessions 3897 and 3927) */
-  'staff-heal': { name: 'A bear, a staff and the healing spell', what: 'A bear on the grass, twenty metres ahead and not yet looking. You wear heavy armour, hold a staff and know Slán, the spell that heals. Tap attack for darts: they cost stamina now, and no magicka. Hold it for a stronger cast, which costs magicka. Let the bear hit you, then heal with F: a heal takes more than half your magicka, and after two you wait about eight seconds for each.', hour: 16,
-    say: 'Tap attack for darts, hold it for a stronger cast. Heal with F. Watch the bars.',
-    at: facing(SITES.bear.x + 15, SITES.bear.z + 14, SITES.bear.x, SITES.bear.z), setup() { blooded(); setFlag('bear'); carry('iron_staff', 'crown_mail', 'kettle_hat', 'iron_gauntlets', 'iron_greaves'); S.c.skills.arcana = [40, 0]; S.c.spell = 'slan'; } },
+  /* what a staff makes of healing, now that the old healing word has gone and the spring is in its place (Sessions 3897, 3927 and 3933) */
+  'staff-heal': { name: 'A bear, a staff and The Spring', what: 'A bear on the grass, twenty metres ahead and not yet looking. You wear heavy armour, hold a staff and know The Spring, the pool that heals. Tap attack for darts: they cost stamina. Hold it for a stronger cast, which costs magicka. Let the bear hit you, then press F and hold the ground you stand on. The bear is healed too if it stands in it.', hour: 16,
+    say: 'Let the bear hit you, then press F and stay in the water.',
+    at: facing(SITES.bear.x + 15, SITES.bear.z + 14, SITES.bear.x, SITES.bear.z), setup() { blooded(); setFlag('bear'); carry('iron_staff', 'crown_mail', 'kettle_hat', 'iron_gauntlets', 'iron_greaves'); S.c.skills.arcana = [40, 0]; gateGives('uisce'); } },
   /* the bear in the world (world/wild.js; Session 3434): the high wood's, at rest at the second clearing of its round, sixty metres off */
   'bear-wild': { name: 'A bear in the high wood', what: 'The high wood in the far north-west of the valley, morning. Sixty metres ahead a bear is at rest in a clearing on the round it walks. It does not come for you. Walk toward it: at about thirty-five metres it stops, turns and growls; at twenty it rears and roars. Back off then and it only watches. Stay near, come inside ten metres or strike it, and it charges. Kill it and the wood is empty for two to four days. A second bear keeps the low wood in the south-west.', hour: 8.5,
     at: facing(BEARS[0].from[0], BEARS[0].from[1], BEARS[0].route[1][0], BEARS[0].route[1][1]), setup() { blooded(); } },
@@ -1173,9 +1174,9 @@ export const JUMPS = {
     at: SECRET_AT.way, setup() { seasoned(); setFlag('been_inside'); S.c.glide = true; S.c.bonus.mp = 40; for (let i = 0; i < 7; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },
   'gate-secret-top': { name: 'The Old Gate: the hidden place', what: 'The place itself, for one who has not the time to find it: a chamber high in the hall’s south wall, behind a crack, 94 metres over the floor. A chest, the gate’s writing cut in the back wall, and behind you, from the sill outside, the whole hall.', zone: 'gate',
     at: SECRET_AT.top, setup() { seasoned(); setFlag('been_inside'); S.c.glide = true; S.c.bonus.mp = 40; for (let i = 0; i < 7; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },
-  sealed: { name: 'The vale, the ring mended', what: 'Outside the North Door after mending the ring. Slán is yours.', hour: 12,
+  sealed: { name: 'The vale, the ring mended', what: 'Outside the North Door after mending the ring. Still Air is yours.', hour: 12,
     at: [SITES.gate.x, SITES.camp.z + 10, Math.PI], setup() { keeperDown(); chooseSigil('seal'); } },
-  torn: { name: 'The vale, the ring opened', what: 'Outside the North Door after opening the ring: the changed light, the dead on the road. Caor is yours.', hour: 12,
+  torn: { name: 'The vale, the ring opened', what: 'Outside the North Door after opening the ring: the changed light, the dead on the road. Still Air is yours, the taken kind.', hour: 12,
     at: [SITES.gate.x, SITES.camp.z + 10, Math.PI], setup() { keeperDown(); chooseSigil('tear'); } },
   /* the charge's bar, where it can be seen to move (Session 3319): the Brand with eight blows left of its sixty, the dead
      on the road to spend them on, and three embers to feed it with */

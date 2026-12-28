@@ -1063,12 +1063,12 @@ try {
   t.check('every blow of the Warden, the Toll-keeper and the Old Wolf, begun at one standing still in its reach, lands', lands.thrown >= 18 && lands.miss.length === 0, JSON.stringify(lands));
 
   const ends = await page.evaluate(() => {
-    const read = () => ({ spell: G.S.c.spell, corrupt: G.S.w.corrupt, walking: G.foes.filter((f) => f.id.startsWith('torn:')).length, stage: G.S.c.quests.strange_markings.s, brand: G.S.c.equip.weapon });
+    const read = () => ({ spell: G.S.c.spell + ':' + G.S.c.casts.gaoth, corrupt: G.S.w.corrupt, walking: G.foes.filter((f) => f.id.startsWith('torn:')).length, stage: G.S.c.quests.strange_markings.s, brand: G.S.c.equip.weapon });
     G.jump('torn'); G.run(10, 1 / 30); const torn = read(); G.jump('sealed'); G.run(10, 1 / 30); const sealed = read();
     return { torn, sealed };
   });
-  t.check('the two vales after the ring differ as the choice does', ends.torn.spell === 'caor' && ends.torn.corrupt === 3 && ends.torn.walking === 4 && ends.torn.stage === 30
-    && ends.sealed.spell === 'slan' && ends.sealed.corrupt === 0 && ends.sealed.walking === 0 && ends.sealed.brand === 'warden_brand', JSON.stringify(ends));
+  t.check('the two vales after the ring differ as the choice does', ends.torn.spell === 'still:take' && ends.torn.corrupt === 3 && ends.torn.walking === 4 && ends.torn.stage === 30
+    && ends.sealed.spell === 'still:mend' && ends.sealed.corrupt === 0 && ends.sealed.walking === 0 && ends.sealed.brand === 'warden_brand', JSON.stringify(ends));
 
   // the glide is a prototype that only a jump-in grants (Session 3156): it flies, it costs, and no ordinary game has it
   const fly = await page.evaluate(() => {
