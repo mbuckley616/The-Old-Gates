@@ -1,0 +1,16 @@
+/* The page one reads while the game loads (src/ui/loading.js; Session 3961): dark, one thing turning in the light, and two or three lines beside it */
+.ld{position:fixed;inset:0;z-index:90;display:none;background:#0a0806;color:#e6dabc;pointer-events:none}
+.ld.is-dark{display:block}
+.ld>*{visibility:hidden}
+.ld.is-up,.ld.is-going{pointer-events:auto;background:radial-gradient(ellipse at 34% 47%,#241c12 0,#130e09 38%,#0a0806 68%)}
+.ld.is-up{cursor:default}
+.ld.is-up>*,.ld.is-going>*{visibility:visible}
+.ld.is-going{pointer-events:none;opacity:0;transition:opacity .36s ease}
+.ld-in{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:clamp(20px,5vw,90px);width:min(86vw,1180px)}
+.ld-thing{flex:0 0 46%;height:min(62vh,560px)}
+.ld-thing .pn-thing,.ld-thing canvas{display:block;width:100%;height:100%;border:0;background:none;box-shadow:none;margin:0;padding:0}
+.ld-words{flex:1 1 0;padding-left:clamp(16px,2.4vw,40px);border-left:1px solid rgba(216,180,106,.32);font:clamp(19px,min(3.2vh,2vw),31px)/1.42 var(--fell);color:#eadfc4;text-align:left}
+.ld-words p+p{margin-top:.5em}
+.ld-words b{font:.86em/1 var(--body);color:#e2bd6c}
+.ld-foot{position:absolute;left:0;right:0;bottom:5.5vh;text-align:center;font:italic clamp(14px,2vh,18px)/1.3 var(--fell);color:#a8936a}
+@media (max-width:700px),(max-aspect-ratio:1/1){.ld-in{flex-direction:column;gap:3vh}.ld-thing{flex:none;width:100%;height:42vh}.ld-words{flex:none;padding:2vh 0 0;border-left:0;border-top:1px solid rgba(216,180,106,.32);text-align:center}}
