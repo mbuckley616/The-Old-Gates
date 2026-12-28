@@ -113,6 +113,9 @@ export function odds(f, p = G.player) {
 }
 export const shade = (f) => { const o = odds(f); return o >= ODDS.red ? 'red' : o >= ODDS.warm ? 'warm' : ''; };
 
+/* three of the fourth grade that land blow after blow, or strike and are gone: at the grade's whole numbers a character of level 18 in steel lost every fight, so they are
+   raised part of the way (`G.bot`, Session 3917) */
+const PART = { stalker: { hp: 200, power: 19 }, sentinel: { hp: 400, power: 22 }, ice: { hp: 380, power: 22 } };
 /* a bear wants you gone and not eaten: one who runs is let go of at this many metres from its place, where it was 70 and nobody at level 1 lived through it */
 const BEAR_LEASH = 42;
 /* set one to its grade, once */
@@ -120,7 +123,8 @@ const RISEN = new Set(['wolf', 'archer']);   /* whom the second grade lifts */
 function put(f) {
   if (f.grade !== undefined || f.team !== 'foe') return; const o = f.row, n = o.grade || gradeOf(o, f.k), g = GRADES[n]; f.grade = n;
   if (!g || !g.hp || (o.asIs ?? asIs(o)) || (n === 2 && !RISEN.has(f.type))) return;
-  f.hpMax = f.hp = Math.max(f.hpMax, g.hp); f.power = Math.max(f.power, g.power);   /* (never less than its own) */
+  const own = PART[f.type] || g;
+  f.hpMax = f.hp = Math.max(f.hpMax, own.hp); f.power = Math.max(f.power, own.power);   /* (never less than its own) */
   if (n > 2) { f.armor = g.armour; f.through = g.through; answers(f); }
   if (f.type === 'bear') f.leash = Math.min(f.leash, BEAR_LEASH);
   if (n > 3 && f.type === 'gargoyle') darken(f);
