@@ -48,4 +48,4 @@ G.writtenLeaf = (h, { goBack, settings, keep }) => {
 };
 
 /* the books a player may carry, each in the hand of who wrote it: the words are the thing's own */
-for (const [id, kind] of [['book_stones', 'herd'], ['book_oswin', 'record'], ['of_binding_stones', 'draft']]) { let made = null; Object.defineProperty(ITEMS[id], 'pages', { configurable: true, get: () => made || (made = booked(ITEMS[id].text, kind)) }); }
+for (const [id, kind] of [['book_stones', 'herd'], ['book_oswin', 'record'], ['of_binding_stones', 'draft']]) { let made = null; Object.defineProperty(ITEMS[id], 'pages', { configurable: true, get: () => made || (made = booked(ITEMS[id].text, kind, ITEMS[id].name)) }); }

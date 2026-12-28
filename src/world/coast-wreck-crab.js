@@ -25,7 +25,8 @@
 // giant's is. Every roll that decides anything is off a seeded stream; every time is the game's clock; every number is a
 // first guess; nothing of it is saved but that it is dead.
 import { G, say, groundMarks } from '../game/ctx.js';
-import { strike, targets, TAKES } from '../game/combat.js';
+import { strike, targets } from '../game/combat.js';
+import { KIND as WEAK } from '../game/weakness.js';
 import { Zones } from './collide.js';
 import { heightAt } from './land.js';
 import { inland } from './coast-plan.js';
@@ -544,8 +545,8 @@ function shove(f, p) {
   const l = Math.hypot(px, pz); if (l > 0) { const k = Math.min(l, 0.34) / l; p.pos.x += px * k; p.pos.z += pz * k; }
 }
 /* what each part cares for a blow: planks and shell nothing, so that it is seen and heard to be nothing (game/combat.js) */
-const cares = (far) => { const f = (G.foes || []).find((q) => q.type === 'hulk' && !q.gone); if (!f) return 1; const e = f.wk, k = e.partT === G.t ? e.part : open(f) ? 'soft' : 'shell'; return k === 'shell' ? 0.02 : k === 'limb' ? 0.3 : k === 'soft' && far ? 2.4 /* what is shot or cast goes in deep, and from outside there are fewer of them */ : 1; };
-if (!TAKES.hulk) TAKES.hulk = Object.defineProperties({}, Object.fromEntries(['edge', 'point', 'weight', 'word'].map((k) => [k, { get: () => cares(k === 'point' || k === 'word'), enumerable: true }])));
+const cares = (f, far) => { const e = f.wk, k = e.partT === G.t ? e.part : open(f) ? 'soft' : 'shell'; return k === 'shell' ? 0.02 : k === 'limb' ? 0.3 : k === 'soft' && far ? 2.4 /* what is shot or cast goes in deep, and from outside there are fewer of them */ : 1; };
+WEAK.hulk = (f) => { const near = cares(f, false), far = cares(f, true); return { edge: near, weight: near, point: far, word: far, as: 'beast' }; };   /* its own row of the table (game/weakness.js) */
 
 /* the same body with nobody in it to fight: asleep as every ordinary day finds it, or as it was left when it was killed */
 export function* stillBody(dead) {

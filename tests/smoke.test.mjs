@@ -338,34 +338,35 @@ try {
     G.cam.yaw = y + Math.PI; p.target = null; p.mp = p.mpMax; G.hold('left', true); G.run(30, 1 / 60); const ran = pace();
     G.tap('attack'); G.run(13, 1 / 60); G.tap('attack'); G.run(8, 1 / 60); const second = p.act && p.act.def.name, walked = pace();
     G.hold('left', false); Shots.clear(); p.act = null; p.mode = 'move'; near.forEach((x, i) => { x.sight = saw[i]; }); G.go(f.pos.x + Math.sin(y) * 12, f.pos.z + Math.cos(y) * 12, y); G.run(20, 1 / 60);
-    G.cam.yaw = p.yawTo(f); p.target = f; p.mp = p.mpMax;
+    G.cam.yaw = p.yawTo(f); p.target = f; p.mp = p.mpMax; p.stam = p.stamMax;
     const out = { row: p.hand.name, guard: p.blockRate, hp: f.hp, ran: +ran.toFixed(2), walked: +walked.toFixed(2), second }; let n = 0;
-    G.tap('attack'); out.move = p.act && p.act.def.name; while (f.hp === out.hp && n++ < 120) G.run(1, 1 / 60);
+    G.tap('attack'); out.move = p.act && p.act.def.name; out.breath = Math.round(p.stamMax - p.stam); while (f.hp === out.hp && n++ < 120) G.run(1, 1 / 60);
     out.hurt = f.hp < out.hp; out.paid = +(p.mpMax - p.mp).toFixed(1);
-    p.mp = 5; p.mpT = G.t; G.run(120, 1 / 60); out.after2s = +p.mp.toFixed(1);
+    /* magicka comes back between two and three times as fast as with a sword, once a second has gone by */
+    p.mp = 5; p.mpT = -9; G.run(120, 1 / 60); out.back2s = p.mp - 5; St.equip(was); p.mp = 5; G.run(120, 1 / 60); out.times = +(out.back2s / (p.mp - 5)).toFixed(2); St.equip('old_staff'); G.run(2, 1 / 60);
     p.mp = p.mpMax; p.stam = p.stamMax; p.hp = p.hpMax; p.yaw = p.yawTo(f); p.block = true; p.parryT = -9;
     out.ward = strike(f, p, { name: 'test', dmg: 1, post: 1 }, { n: 9001, charge: 1 }, p.centre(new THREE.Vector3()));
-    out.wardPaid = p.mp < p.mpMax && p.hp === p.hpMax && p.stam === p.stamMax; p.block = false;
-    /* attack held with enough for a dart and too little for the gathered cast (his note of 9 Dec, Session 3184): the dart goes as a dart, its motion never set back, and the bar is shaken once */
+    out.wardPaid = p.mp === p.mpMax && p.hp === p.hpMax && p.stam < p.stamMax; p.block = false;
+    /* attack held with enough for a dart and too little for the gathered cast (his note of 9 Dec, Session 3184): the dart goes as a dart, its motion never set back, and the bar is shaken once. And with no stamina for a dart, a button held down gathers all the same */
     let said = 0, set = 0, last = -1; const seen = []; G.on('nomp', () => { said++; }); p.target = null; p.act = null; p.mode = 'move'; G.cam.yaw = y + Math.PI; Shots.clear(); G.run(4, 1 / 60); p.mp = 8; p.mpT = G.t;
     G.hold('attack', true); for (let i = 0; i < 40; i++) { G.run(1, 1 / 60); const a = p.act; if (a) { if (!seen.includes(a.def.name)) { seen.push(a.def.name); last = -1; } if (a.t < last) set++; last = a.t; } } G.hold('attack', false);
-    out.low = [seen.join('+'), set, said].join(); out.lowPaid = +(8 - p.mp).toFixed(1);
+    out.low = [seen.join('+'), set, said].join(); out.lowPaid = p.mp >= 8; p.act = null; p.mode = 'move'; Shots.clear(); p.mp = p.mpMax; p.stam = 0; p.stamT = G.t; G.hold('attack', true); G.run(24, 1 / 60); out.winded = p.act && p.act.def.name; G.hold('attack', false); G.run(60, 1 / 60); out.heldPaid = p.mp < p.mpMax - 8;
     p.target = null; St.equip(was); Shots.clear(); p.act = null; p.mode = 'move'; p.mp = p.mpMax; p.hp = p.hpMax; out.back = p.hand.name; return out;
   });
-  t.check('a dart from the staff is a blow paid in magicka, and so is its ward; it is cast at a walk, and the next dart of a run is another motion; held with too little for the gathered cast, the dart goes as a dart', staff.row === 'staff' && staff.guard === 1 && staff.move === 'dart' && staff.hurt && staff.paid > 5 && staff.paid <= 7
-    && staff.after2s > 15 && staff.ward === 'block' && staff.wardPaid && staff.back === 'steel' && staff.second === 'dart2' && staff.walked > 1.5 && staff.walked < staff.ran - 1.5 && staff.low === 'dart,0,1' && staff.lowPaid > 5 && staff.lowPaid <= 7, JSON.stringify(staff));
+  t.check('a dart from the staff is a blow paid in stamina and no magicka, and so is its ward, and a gathered cast is paid in magicka; magicka comes back two to three times as fast as with a sword; it is cast at a walk, and the next dart of a run is another motion; held with too little for the gathered cast, the dart goes as a dart', staff.row === 'staff' && staff.guard === 1 && staff.move === 'dart' && staff.hurt && staff.paid === 0 && staff.breath === 9
+    && staff.times >= 2 && staff.times <= 3 && staff.winded === 'gather' && staff.heldPaid && staff.ward === 'block' && staff.wardPaid && staff.back === 'steel' && staff.second === 'dart2' && staff.walked > 1.5 && staff.walked < staff.ran - 1.5 && staff.low === 'dart,0,1' && staff.lowPaid === true, JSON.stringify(staff));
 
   // the wand (1.7, Session 3178): the staff's word from one hand. Its dart leaves sooner and flies faster than the staff's and
   // does the same harm; held, it is one bolt and no burst; with no shield its guard is a ward, and with one the shield is the
-  // guard, paid in stamina with the magicka untouched
+  // guard. Either is paid in stamina with the magicka untouched (Session 3927)
   const wand = await page.evaluate(async () => {
     const St = await import('/src/game/state.js'), { MOVES } = await import('/src/game/moves.js'), { Shots } = await import('/src/game/shots.js'), { strike } = await import('/src/game/combat.js'), p = G.player, f = G.foes.find((x) => x.id === 'road:1'), was = G.S.c.equip.weapon;
     const near = G.foes.filter((x) => x.id.startsWith('road:')), saw = near.map((x) => x.sight); for (const x of near) x.sight = 0;
     const y = Math.atan2(-(f.pos.x - p.pos.x), -(f.pos.z - p.pos.z)); G.go(f.pos.x + Math.sin(y) * 12, f.pos.z + Math.cos(y) * 12, y); f.hp = f.hpMax;
-    St.give('old_wand', 1, true); St.equip('old_wand'); G.run(20, 1 / 60); G.cam.yaw = p.yawTo(f); p.target = f; p.mp = p.mpMax;
-    const out = { row: p.hand.name, two: !!p.hand.two, ward: p.ward, hp: f.hp, staff: [MOVES.dart.loose, MOVES.dart.speed, MOVES.dart.dmg, MOVES.dart.mp, MOVES.gather.dmg, MOVES.gather.mp].join() }; let n = 0;
-    G.tap('attack'); out.move = p.act && p.act.def.name; out.like = [p.act.def.dmg, p.act.def.mp, MOVES.bolt.dmg, MOVES.bolt.mp].join(); while (!Shots.flying.length && n++ < 40) G.run(1, 1 / 60);
-    out.leaves = +p.act.t.toFixed(2); out.fast = Shots.flying[0] ? Math.round(Shots.flying[0].v.length()) : 0; n = 0; while (f.hp === out.hp && n++ < 120) G.run(1, 1 / 60);
+    St.give('old_wand', 1, true); St.equip('old_wand'); G.run(20, 1 / 60); G.cam.yaw = p.yawTo(f); p.target = f; p.mp = p.mpMax; p.stam = p.stamMax;
+    const out = { row: p.hand.name, two: !!p.hand.two, ward: p.ward, hp: f.hp, staff: [MOVES.dart.loose, MOVES.dart.speed, MOVES.dart.dmg, MOVES.dart.stam, MOVES.gather.dmg, MOVES.gather.mp].join() }; let n = 0;
+    G.tap('attack'); out.move = p.act && p.act.def.name; out.like = [p.act.def.dmg, p.act.def.stam, MOVES.bolt.dmg, MOVES.bolt.mp].join(); while (!Shots.flying.length && n++ < 40) G.run(1, 1 / 60);
+    out.leaves = +p.act.t.toFixed(2); out.breath = Math.round(p.stamMax - p.stam); out.fast = Shots.flying[0] ? Math.round(Shots.flying[0].v.length()) : 0; n = 0; while (f.hp === out.hp && n++ < 120) G.run(1, 1 / 60);
     out.hurt = f.hp < out.hp; out.paid = +(p.mpMax - p.mp).toFixed(1);
     /* held and let go: one bolt in the air, and nothing that bursts */
     Shots.clear(); p.act = null; p.mode = 'move'; p.mp = p.mpMax; G.run(20, 1 / 60); G.hold('attack', true); G.run(60, 1 / 60); out.held = p.act && p.act.def.name; G.hold('attack', false);
@@ -376,8 +377,8 @@ try {
     St.take('round_shield', 1); St.equip(was); near.forEach((x, i) => { x.sight = saw[i]; }); p.target = null; Shots.clear(); p.act = null; p.mode = 'move'; p.mp = p.mpMax; p.stam = p.stamMax; p.hp = p.hpMax; out.back = p.hand.name + ' ' + p.ward; return out;
   });
   t.check('a wand casts the staff’s word from one hand: a quicker, faster dart of the same harm, one bolt when held, and a shield beside it is the guard', wand.row === 'wand' && !wand.two && wand.ward === true && wand.move === 'flick' && wand.hurt
-    && wand.staff === '0.2,30,0.8,7,1,14' && wand.like === '0.8,7,1,14' && wand.leaves < 0.19 && wand.fast === 45 && wand.paid > 5 && wand.paid <= 7 && wand.held === 'bolt' && wand.bolt
-    && wand.alone === 'block magicka' && wand.shield === 'true,false,1' && wand.beside === 'block stamina' && wand.back === 'steel false', JSON.stringify(wand));
+    && wand.staff === '0.2,30,0.6,9,1,14' && wand.like === '0.6,9,1,14' && wand.leaves < 0.19 && wand.fast === 45 && wand.paid === 0 && wand.breath === 9 && wand.held === 'bolt' && wand.bolt
+    && wand.alone === 'block stamina' && wand.shield === 'true,false,1' && wand.beside === 'block stamina' && wand.back === 'steel false', JSON.stringify(wand));
 
   // a gamepad that is awake (his staff's second note, 9 Dec): each key and button lets go only of what it pressed. A pad
   // reads every button on every frame, and one read as up used to let go of the action whoever held it, so with a pad
@@ -460,6 +461,9 @@ try {
     const { strike, harmKind } = await import('/src/game/combat.js'), dead = G.foes.find((x) => x.type === 'dead'), pw = p.power;
     /* each blow is practice, and practice is power: the power is held where it stood, so that only the kind differs */
     const harm = (tgt, row) => { p.hand = HANDS[row] || HANDS.steel /* a spell is the word whatever is held (Session 3897) */; p.power = pw; const hp = tgt.hp = 1e6; strike(p, tgt, row === 'spell' ? { name: 'test', dmg: 3, post: 0, spell: true } : row === 'staff' ? { name: 'test', dmg: 3, post: 0, shot: true, word: true } : row === 'bow' ? { name: 'test', dmg: 3, post: 0, shot: true } : { name: 'test', dmg: 3, post: 0 }, { n: 9400, charge: 1 }, tgt.centre(new THREE.Vector3())); tgt.mode = 'move'; return hp - tgt.hp; };
+    /* and the right blow for the look of it (his A of 28 Dec; Session 3928): a boar bleeds from a blade and says so, and nothing in the table takes less than it did but the Uncleared */
+    const { FAMILY, KIND } = await import('/src/game/weakness.js'), boar = G.foes.find((x) => x.type === 'boar'), rows = (T) => Object.entries(T).flatMap(([k, r]) => typeof r === 'object' && k !== 'dead' && r !== FAMILY.dead ? ['edge', 'point', 'weight', 'arrow', 'word'].filter((b) => r[b] < 1).map((b) => k + '.' + b) : []);
+    const keen = (r) => { boar.keenT = -9; const h = harm(boar, r); return [h, boar.keenT > 0]; }; out.right = { boar: boar ? ['steel', 'mace', 'bow', 'staff'].map(keen) : [], less: [...rows(FAMILY), ...rows(KIND)] }; if (boar) boar.reset();
     out.kinds = { dead: dead ? ['steel', 'axe', 'great', 'dagger', 'bow', 'mace', 'staff', 'spell'].map((r) => harm(dead, r)) : [], wolf: ['steel', 'dagger', 'mace', 'staff'].map((r) => harm(f, r)),
       names: [harmKind({ hand: HANDS.steel }, MOVES.light1), harmKind({ hand: HANDS.mace }, MOVES.clout), harmKind({ hand: HANDS.dagger }, MOVES.stab), harmKind({ hand: HANDS.bow }, MOVES.snap), harmKind({ hand: HANDS.staff }, MOVES.dart)].join() };
     St.recalc(); if (dead) dead.reset(); f.hp = f.hpMax; f.post = 0; f.mode = 'move';
@@ -500,6 +504,7 @@ try {
     && fam.rate.great > fam.rate.sword * 1.08 && fam.rate.great < fam.rate.sword * 1.4, JSON.stringify(fam.rate));
 
   // his A on kinds of harm (10 Dec): four kinds, and only the Uncleared care
+  const rb = fam.right.boar; t.check('a boar takes a quarter to a half more from a blade, and its bar says so; from a mace, an arrow and a staff what it always did; and no row of the table takes from a blow but the Uncleared’s', rb.length === 4 && rb[0][1] && rb.slice(1).every((v) => !v[1] && v[0] === rb[1][0]) && rb[0][0] / rb[1][0] > 1.2 && rb[0][0] / rb[1][0] < 1.5 && !fam.right.less.length, JSON.stringify(fam.right));
   const kd = fam.kinds.dead, kw = fam.kinds.wolf;
   t.check('the Uncleared take half from an edge or a point and half again as much from weight and the word, a spell said with a sword in hand among them; a wolf takes all alike', fam.kinds.names === 'edge,weight,point,point,word' && kd.length === 8 && kd.slice(0, 5).every((v) => v === kd[0]) && kd[5] === kd[6] && kd[7] === kd[6]
     && kd[5] / kd[0] > 2.7 && kd[5] / kd[0] < 3.3 && kw[0] > 0 && kw.every((v) => v === kw[0]) && kd[0] / kw[0] > 0.38 && kd[0] / kw[0] < 0.52, JSON.stringify(fam.kinds));

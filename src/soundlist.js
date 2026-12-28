@@ -251,6 +251,10 @@ arrow An arrow goes by`],
 hit_flesh On a body
 hit_metal@0.8 On armor
 hit_dull It hardly hurts them
+right_bone The right weapon: bone splits
+right_beast The right weapon: a beast bleeds
+right_wing The right weapon: a small flier is knocked away
+right_magic Magic goes through what it hit
 crit A hard hit
 stagger They lose their footing
 block Blocked

@@ -4,7 +4,7 @@
 import { G } from '../src/game/ctx.js';
 import { S, equip, give, recalc } from '../src/game/state.js';
 import { strike } from '../src/game/combat.js';
-import { MOVES, BREATH, HELD } from '../src/game/moves.js';
+import { MOVES, MAGE, HELD } from '../src/game/moves.js';
 import { SPELLS } from '../src/game/quests.js';
 import { KINDS, Foe } from '../src/actors/foes.js';
 import { KIN, GW } from '../src/actors/gate-wisps.js';
@@ -70,24 +70,24 @@ export const BLOWS = {
 export function table(want, share = 0, of = 1) {
   alone(); const p = G.player, [x, z] = field(), rows = [], out = [], list = Object.entries(KINDS).filter(([k]) => !k.includes(':')).map(([k, row]) => ({ kind: k, row }));
   for (const k in KIN) list.push({ kind: 'gate-' + k, row: KIN[k], own: KIN[k] });
-  list.push({ kind: 'hulk', row: HULK, own: HULK });
+  list.push({ kind: 'hulk', row: HULK, own: HULK }, { kind: 'bandit', in: 'steel', row: KINDS.bandit });   /* the last: an outlaw of the third grade, in steel (game/grades.js) */
   const err = [];
   for (const [i, q] of list.entries()) {
-    if (i % of !== share || (want && !want.includes(q.kind))) continue; let f; const id = 'weak:' + q.kind;
-    try { f = make({ id, kind: q.kind, x: x + 12, z, ...(q.own ? { own: q.own } : null)}); } catch (e) { err.push(q.kind + ': ' + String(e.message).slice(0, 80)); continue; }
+    if (i % of !== share || (want && !want.includes(q.kind))) continue; let f; const id = 'weak:' + (q.in || q.kind);
+    try { f = make({ id, kind: q.kind, x: x + 12, z, ...(q.own ? { own: q.own } : null), ...(q.in ? { grade: 3 } : null) }); q.hp = f.hpMax; } catch (e) { err.push(q.kind + ': ' + String(e.message).slice(0, 80)); continue; }
     f.onHurt = f.onStagger = f.onDie = () => {}; f.iframe = false; f.meets = null; f.braced = null; f.knows = null; f.type = f.type || q.kind;
     rows.push({ f, q });
   }
-  const got = {};
+  const got = {}, id = (q) => q.in || q.kind;
   for (const b in BLOWS) {
     const [way, d] = BLOWS[b]; arm(way);
     for (const { f, q } of rows) for (const [name, set] of STATES[q.kind] || [['', null]]) {
       let sum = 0; const N = 40;
       try { for (let n = 0; n < N; n++) { f.block = false; f.mode = 'move'; f.post = 0; f.hp = f.hpMax = 1e6; if (set) set(f); still(); strike(p, f, { name: 'measure', post: 0, stop: 0, ...d }, { n: 50000 + n, charge: 1 }, f.pos.clone()); f.dead = false; sum += 1e6 - f.hp; } } catch (e) { err.push(q.kind + ' ' + b + ': ' + String(e.message).slice(0, 80)); continue; }
-      ((got[q.kind] || (got[q.kind] = {}))[name] || (got[q.kind][name] = {}))[b] = sum / N / p.power;
+      ((got[id(q)] || (got[id(q)] = {}))[name] || (got[id(q)][name] = {}))[b] = sum / N / p.power;
     }
   }
-  for (const { q } of rows) for (const s in got[q.kind]) out.push({ i: list.indexOf(q), kind: q.kind, state: s, name: q.row.name, hp: q.row.hp, shield: !!q.row.shield, prey: !!q.row.prey, takes: got[q.kind][s] });
+  for (const { q } of rows) for (const s in got[id(q)]) out.push({ i: list.indexOf(q), kind: q.kind, state: s || (q.in ? 'in steel' : ''), name: q.row.name, hp: q.hp, shield: !!q.row.shield, prey: !!q.row.prey, takes: got[id(q)][s] });
   alone(); return { rows: out, err };
 }
 
@@ -97,17 +97,19 @@ function dummy(x, y, z) { const f = make({ id: 'dummy', kind: 'bandit', x, z });
 /* `rest`: with too little left for the next blow it stops until the bar is full again; else it strikes as soon as it can pay for one */
 export function pace(way, held, rest, secs = 30) {
   alone(); loose(); for (let i = 0; i < 180 && (G.player.act || i < 30); i++) step(); const p = arm(way); p.act = null; p.mode = 'move'; Input.flush ? Input.flush() : 0; const [x, z, y] = field(), far = RANGED.has(way) ? 9 : 1.75, f = dummy(x, y, z - far), log = []; let t0 = 0, wait = false, dry = 0, press = 0, spent = 0;
-  G.go(x, z, 0); step(20); G.go(x, z, 0); whole(); p.target = f; f.update(0); const quick = MOVES[p.hand.quick], big = MOVES[p.hand.held], def = held ? big : quick, fuel = p.hand.fuel === 'mp' ? 'mp' : 'stam', most = fuel + 'Max';
+  G.go(x, z, 0); step(20); G.go(x, z, 0); whole(); p.target = f; f.update(0); const quick = MOVES[p.hand.quick], big = MOVES[p.hand.held], mix = held === 'both'; let def = held ? big : quick; const fuel = p.hand.mage && held && !mix ? 'mp' : 'stam', most = fuel + 'Max';
   const on = (a, t, dmg) => { if (a === p && t === f) log.push([G.t - t0, dmg / p.power]); }; G.on('hit', on); t0 = G.t; let was = p[fuel];
   for (let i = 0; i < secs * 60; i++) {
     p.target = f; if (p.pos.z < z - far + 1.6 && !RANGED.has(way)) p.pos.z = z - far + 1.75; G.cam.yaw = p.yaw = 0; if (way === 'bow') p.hp = p.hpMax;
-    const can = p.canBegin(def) && (fuel === 'mp' || p.stam > def.stam * 0.6); if (rest && !can && p.mode === 'move') wait = true; if (wait && p[fuel] >= p[most] - 0.5) wait = false; if (p.mode === 'move' && (wait || !can)) dry++;
-    if (held) { if (!p.act && !wait && can) Input.sim('heavy', true); else if (p.act && p.act.def === big && (!big.drawn || p.act.glow)) Input.sim('heavy', false); }
+    /* both (a staff, a wand): a held cast whenever there is magicka for one, and darts between */
+    if (mix && !p.act) { const h = p.canBegin(big); if (h !== (def === big)) Input.sim('attack', false); def = h ? big : quick; }
+    const can = p.canBegin(def) && (def.mp || fuel === 'mp' || p.stam > def.stam * 0.6); if (rest && !can && p.mode === 'move') wait = true; if (wait && p[fuel] >= p[most] - 0.5) wait = false; if (p.mode === 'move' && (wait || !can)) dry++;
+    if (def === big) { if (!p.act && !wait && can) Input.sim('heavy', true); else if (p.act && p.act.def === big && (!big.drawn || p.act.glow)) Input.sim('heavy', false); }
     else { press = (press + 1) % 6; Input.sim('attack', !wait && can && press === 0); }
     still(); G.step(DT); if (p[fuel] < was) spent += was - p[fuel]; was = p[fuel];
   }
   loose(); const sum = log.reduce((s, q) => s + q[1], 0);
-  return { way, held, rest, power: p.power, log, secs, per: sum * p.power / secs, first: log.filter((q) => q[0] < 5).reduce((s, q) => s + q[1], 0) * p.power / 5, dry: dry / 60 / secs, spent: spent / secs * 60, n: log.length };
+  return { way, held, rest, power: p.power, log, secs, per: sum * p.power / secs, first: log.filter((q) => q[0] < 5).reduce((s, q) => s + q[1], 0) * p.power / 5, mid: log.filter((q) => q[0] < 12).reduce((s, q) => s + q[1], 0) * p.power / 12, dry: dry / 60 / secs, spent: spent / secs * 60, n: log.length };
 }
 
 // ---- magicka
@@ -137,7 +139,7 @@ export const SUITS = { none: [], light: ['studded_coat', 'leather_cap', 'hide_ga
 export const armourOf = (way, suit) => { const p = arm(way, SUITS[suit]); return { armor: r2(p.armor), roll: r2(p.rollCost), stam: p.stamMax, hp: p.hpMax }; };
 /* the caster: held casts from beyond seven metres, quick ones inside it, giving ground as it goes; seven blows in ten are rolled through, a tenth warded */
 export function fight(kind, way, suit, seed, rule = {}, secs = 90) {
-  alone(); loose(); for (let i = 0; i < 180 && (G.player.act || i < 30); i++) step(); const p = arm(way, SUITS[suit]), [x, z] = field(), rate = BREATH.rate; if (rule.cost) p.casts = { ...p.casts, cost: (p.casts.cost || 1) * rule.cost }; if (rule.rate) BREATH.rate *= rule.rate; S.c.spell = rule.mend ? 'slan' : null; { const c = p.casts; G.emit('skills'); p.casts = c; } let healed = -99, words = 0;
+  alone(); loose(); for (let i = 0; i < 180 && (G.player.act || i < 30); i++) step(); const p = arm(way, SUITS[suit]), [x, z] = field(), back = MAGE.back; if (rule.cost) p.casts = { ...p.casts, cost: (p.casts.cost || 1) * rule.cost }; if (rule.rate) MAGE.back *= rule.rate; S.c.spell = rule.mend ? 'slan' : null; { const c = p.casts; G.emit('skills'); p.casts = c; } let healed = -99, words = 0;
   let sd = (seed * 7919 + 17) % 2147483647; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, fs = [].concat(kind).map((k, i) => make({ id: 'mk:' + k + i + ':' + seed, kind: k, x: rule.close ? x + Math.sin(i * 2.1) * 3.5 : x + i * 2.4 - 1, z: rule.close ? z - Math.cos(i * 2.1) * 3.5 : z - 11 })), ready = MOVES[p.hand.held], quick = MOVES[p.hand.quick], casts = RANGED.has(way);
   G.go(x, z, 0); step(4); whole(); p.flasks = 0; for (const f of fs) { G.actors.push(f); f.aggro(true); } let t = 0, seen = null, how = '', cool = 0, dry = 0, drawn = 0, shut = 0;
   /* one who falls is taken away before he is dead: a death ends in a fade and a rest, and the fights after it were fought with that */
@@ -154,6 +156,6 @@ export function fight(kind, way, suit, seed, rule = {}, secs = 90) {
     const out = Math.hypot(p.pos.x - x, p.pos.z - z); Input.sim('block', ward); Input.sim('back', casts && d < 7 && !ward && !rule.stand); Input.sim('forward', !casts && d > 2.1); if (out > 13 && casts) Input.sim(rnd() < 0.5 ? 'left' : 'right', true); else Input.sim('right', false);
     still(); G.step(DT); t += DT;
   }
-  const o = { won: fs.every((f) => f.dead), fell, t: r2(t), hp: fell ? 0 : Math.max(0, Math.round(p.hp / p.hpMax * 100)), dry: r2(dry), words }; S.c.spell = null; G.emit('skills'); loose(); BREATH.rate = rate; delete p.onDie; p.down = p.dying = null; whole(); return o;
+  const o = { won: fs.every((f) => f.dead), fell, t: r2(t), hp: fell ? 0 : Math.max(0, Math.round(p.hp / p.hpMax * 100)), dry: r2(dry), words }; S.c.spell = null; G.emit('skills'); loose(); MAGE.back = back; delete p.onDie; p.down = p.dying = null; whole(); return o;
 }
 export function setup() { G.manual = G.testing = G.noDraw = true; G.quick(); G.noDraw = true; G.hud.drawMini = () => {}; G.patrolOff = true; G.emit('late'); return field().map(Math.round); }
