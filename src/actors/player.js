@@ -278,11 +278,11 @@ export class Player extends Actor {
     else if (def.shot && this.ammo && this.ammo() < 1) { G.emit('noammo'); return false; }
     if (tires) this.spend(tires * (this.stamMod ? this.stamMod(def) : 1)); this.armed = true; this.combatT = G.t; this.block = false;
     const a = this.startMove(def); this.mode = 'attack'; a.kept = this.atkHeld > 0;
-    const t = this.target || (def.word ? null : this.assist(has ? wantYaw : this.yaw));
+    const t = this.target || (def.shot ? null : this.assist(has ? wantYaw : this.yaw));
     a.aim = t; a.aimYaw = has ? wantYaw : this.yaw;
-    /* a shot goes the camera's way: at the locked foe, or for a snap at the nearest before it. A drawn one with no lock
-       is aimed by hand, at whatever the mark is on; and so is all that a staff or a wand looses, quick or held (his note, 28 Dec 2026; Session 3896) */
-    if (def.shot) { a.mark = this.target; a.aim = this.target || (def.drawn || def.word ? null : this.assist(G.cam.yaw, 30)); a.aimYaw = G.cam.yaw; if (def.drawn) say(def.word ? 'gather' : 'bow_draw', this.pos, 0.7); }
+    /* a shot goes the camera's way: at the locked foe, or with no lock at whatever the mark is on, tapped or drawn, from a bow, a staff or a wand (his notes, 28 Dec 2026: "bows should
+       always aim where you aim, even when just rapid firing"; Sessions 3896 and 3956). Nothing pulls it to an enemy */
+    if (def.shot) { a.mark = this.target; a.aim = this.target; a.aimYaw = G.cam.yaw; if (def.drawn) say(def.word ? 'gather' : 'bow_draw', this.pos, 0.7); }
     if (t && def.lunge) a.lungeK = this.stepK(t, def);
     return true;
   }
@@ -483,10 +483,10 @@ export class Player extends Actor {
         else if (this.grounded && I.buffered('heavy', 0.2)) this.attack(h.held, wantYaw, has); /* asked in this order: `buffered` takes the press it finds */
         else if (this.aloft(afloat) && (I.buffered('attack', 0.2) || I.buffered('heavy', 0.2))) this.airStrike(wantYaw, has);
         else if (I.buffered('attack', 0.2)) {
-          /* (a staff's and a wand's goes where the view points, as all their shots do: at what is locked, or what the middle of the screen is on; Session 3896) */
-          const st = this.magic ? this.pointed(2.6) : this.assist(has ? wantYaw : this.yaw, 2.6);
+          /* (one who shoots answers where the view points, as all their shots go: at what is locked, or what the middle of the screen is on; Sessions 3896 and 3956) */
+          const st = this.shoots ? this.pointed(2.6) : this.assist(has ? wantYaw : this.yaw, 2.6);
           /* the answer: once at a foe whose footing is broken, and once at one whose blow has just been turned (actor.js, OPEN) */
-          if (st && (st.mode === 'stagger' || G.t < st.openT) && !st.riposted) { st.riposted = this.attack(h.answer, this.yawTo(st), true); if (st.riposted) { const a = this.act; if (!a.def.word) a.aim = st; st.openT = -9; /* at a foe that stands no higher than your chest, a wolf, the answer is made low (`low`, moves.js): all but the axe's passed over its back */ if (a.def.low && st.height < LOW) a.keys = a.def.low; /* marked for the eye and the ear: the foe stays open to the eye until it lands */ a.answer = true; st.reelT = Math.max(st.reelT, G.t + (a.def.hit ? a.def.hit[1] : a.def.loose || 0.3) + 0.12); say('riposte', this.pos); } }
+          if (st && (st.mode === 'stagger' || G.t < st.openT) && !st.riposted) { st.riposted = this.attack(h.answer, this.yawTo(st), true); if (st.riposted) { const a = this.act; if (!a.def.shot) a.aim = st; st.openT = -9; /* at a foe that stands no higher than your chest, a wolf, the answer is made low (`low`, moves.js): all but the axe's passed over its back */ if (a.def.low && st.height < LOW) a.keys = a.def.low; /* marked for the eye and the ear: the foe stays open to the eye until it lands */ a.answer = true; st.reelT = Math.max(st.reelT, G.t + (a.def.hit ? a.def.hit[1] : a.def.loose || 0.3) + 0.12); say('riposte', this.pos); } }
           else if (!this.attack(sprint && Math.hypot(this.vel.x, this.vel.z) > 6 ? h.moving : h.quick, wantYaw, has) && h.mage) this.winded = true;
         }
         /* no stamina for a dart, and the button still down: the held cast asks none, and begins (Session 3927) */
