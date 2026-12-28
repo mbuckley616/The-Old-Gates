@@ -21,6 +21,7 @@
 // (the line hangs at the top to be taken up) and 'down' as 'fast'.
 import { G } from './ctx.js';
 import { give, take, count, flag, setFlag, earn } from './state.js';
+import { errand } from './questmarks.js';
 
 export const ROPE = 'redmouth_rope', FLAG = 'redmouth', TAKEN = 'redmouth:rope', JOB = 'redmouth:job';
 /* what the hamlet pays: gold, and one thing of the goatherd's own make */
@@ -56,5 +57,10 @@ export function takeUp() { if (job() !== 'held' || count(ROPE)) return false; gi
 export function fasten() { if (!inHand()) return false; take(ROPE, count(ROPE)); setFlag(JOB, 'fast'); setFlag(BASKET, 'foot'); G.emit('save'); return true; }
 /* the basket is sent to an end, with a rider or without */
 export function send(to) { if (!works() || (to !== 'foot' && to !== 'top') || basketEnd() === to) return false; setFlag(BASKET, to); return true; }
+/* where it is to go next, for the compass, the maps and the marks in the world (Session 3977). It is no quest, so its words are only on its mark */
+errand(() => {
+  const j = job(); if (!j || j === 'done' || !G.at) return null; const on = (id, kind, words) => { const s = G.at.spotOf(id); return s && [{ key: 'lift', name: 'The Lift’s Rope', on: kind, words, x: s.x, y: s.y, z: s.z, zone: 'vale' }]; };
+  return j === 'carried' ? on('redmouth:tie', 'thing', 'Tie the rope on') : j === 'held' ? (inHand() ? on('redmouth:fasten', 'thing', 'Tie the rope to the drum') : on('redmouth:tie', 'thing', 'Take up the rope')) : on('redmouth:goatherd', 'person', 'Marren Hob');
+});
 /* she pays, once the lift works */
 export function paid() { if (job() !== 'fast') return false; setFlag(JOB, 'done'); earn(PAY.gold); give(PAY.thing); G.emit('save'); return true; }

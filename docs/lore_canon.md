@@ -59,8 +59,6 @@ The world's languages each serve a different function in magic. This shapes how 
 
 ### Personal-name conventions
 
-Names mostly follow the common register (Anglo-Saxon): Bram, Edna, Corwin, Tom. The clustered exception is the Ald- family around the Act I reveal — **Ald**wyn (scholar-mage), **Ald**red (Varek's former name). They share an elder-noble root (Old English "eald" — aged or honored), marking both as belonging to a caste that pre-dates the current kingdoms. Aldwyn chose his name; Aldred was born to his. The root quietly suggests a connection between them long before the plot makes one — Aldwyn knows Aldred's name, and knew it when he gave the player his own.
-
 Avoid reusing the Ald- prefix for any other character. The rhyme is load-bearing. (Brother Oswin was originally named Brother Aldhelm; renamed in v61ae specifically to clear this collision.)
 
 ### Consumables and the register system

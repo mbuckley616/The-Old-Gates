@@ -9,6 +9,7 @@
 // One who climbs it at their own pace is the rope's to move:
 //   R.take(p, over)               takes hold, from the ground, or from the floor at its top when `over` is that floor
 //   R.ride(p, dt, by, run, over)  a step of it. `by` over 0 is up, under 0 is down; 'on' while they hold it, 'foot' when they are down, 'top' when they stand at its top
+//                                 down with `run` is a slide (`slip`, actors/climb.js; Session 3986): `R.way.slip` is how fast, and 'foot' is then a landing with the knees bent (`landed`, there)
 //   R.leave(p, x, y, z)           let go, thrown off at so much
 // `over` is the floor stepped off to: { y, into: [x, z], at: [x, z] }: its height, which way is on to it, and its edge before the rope. The body goes round the rope to whichever side there is
 // floor, drawing the rope in with it, and steps off there; where there is none on either side it stays on the rope.
@@ -17,7 +18,7 @@
 import { G } from '../game/ctx.js';
 import { Input } from '../core/input.js';
 import { Zones } from './collide.js';
-import { paceOf, wayOf } from '../actors/climb.js';
+import { landed, paceOf, room, slip, wayOf } from '../actors/climb.js';
 import { clamp, lerp, smooth } from '../core/util.js';
 
 /* metres, but `air` (radians, what the air does to it alone), `drag` (how soon it is still), `hand` and `hold` (metres a second: what a move of the hands and a taking hold give it), `round` (radians round the rope, off its top), `secs` */
@@ -27,7 +28,7 @@ export class Rope {
   constructor({ zone, foot, top, out, mesh = null, r = 0.06, solid = true }) {
     this.foot = foot; this.top = top; this.L = top[1] - foot[1]; this.a = [0, 0]; this.w = [0, 0]; this.q = [0, 0]; this.v = [0, 0]; this.g = foot[1] + this.L * 0.35; this.load = null; this.k = 0; this.seed = foot[0] * 1.7 + foot[2]; this.zone = zone;
     this.p = Array.from({ length: N + 1 }, (_, i) => [0, 1, 2].map((j) => lerp(foot[j], top[j], i / N))); const l = Math.hypot(...out) || 1; this.o0 = [out[0] / l, out[1] / l];
-    this.way = wayOf({ kind: 'rope', p: this.p, hi: top[1], out, step: 0.12 }); this.mesh = mesh; this.base = mesh ? mesh.geometry.attributes.position.array.slice() : null; if (mesh) mesh.frustumCulled = false; this.pt = [0, 0];
+    this.way = wayOf({ kind: 'rope', p: this.p, hi: top[1], out, step: 0.12 }); this.way.rope = this; this.mesh = mesh; this.base = mesh ? mesh.geometry.attributes.position.array.slice() : null; if (mesh) mesh.frustumCulled = false; this.pt = [0, 0];
     this.post = solid ? Zones[zone].circle((foot[0] + top[0]) / 2, (foot[2] + top[2]) / 2, r + Math.hypot(top[0] - foot[0], top[2] - foot[2]) / 2, foot[1] - 0.6, top[1]) : null;
   }
   shut(on) { if (this.post) this.post.dead = !on; }
@@ -66,15 +67,17 @@ export class Rope {
     if (over) { const dx = p.pos.x - over.at[0], dz = p.pos.z - over.at[1]; this.turn = this.side(over, -dx * over.into[1] + dz * over.into[0]) || 1; this.u = 1; this.back = true; this.s = over.y - this.foot[1] - 0.12; }
     Object.assign(p, { mode: 'ride', act: null, block: false, armed: false, target: null, sneak: false, gliding: false, leaping: false, charge: -1, hung: this.way }); p.vel.set(0, 0, 0); Input.clear('jump'); this.kick(-this.o0[0] * HANG.hold, -this.o0[1] * HANG.hold);
   }
-  leave(p, x = 0, y = 0, z = 0) { this.load = null; this.drawn = false; this.way.out[0] = this.o0[0]; this.way.out[1] = this.o0[1]; p.hung = null; if (p.mode === 'ride') p.mode = 'move'; p.vel.set(x, y, z); p.grounded = false; p.airT = 0.1; this.kick(-x * 0.3, -z * 0.3); }
+  /* let go of, and nothing else: for whatever knocks or pulls one off it and says itself how they go. From the body it is `p.hung.rope` */
+  free(p) { this.load = null; this.way.slip = 0; this.drawn = false; this.way.out[0] = this.o0[0]; this.way.out[1] = this.o0[1]; if (p.hung === this.way) p.hung = null; }
+  leave(p, x = 0, y = 0, z = 0) { this.free(p); p.hung = null; if (p.mode === 'ride') p.mode = 'move'; p.vel.set(x, y, z); p.grounded = false; p.airT = 0.1; this.kick(-x * 0.3, -z * 0.3); }
   ride(p, dt, by, run, over) {
-    const top = over ? over.y - this.foot[1] - 0.12 : this.L - 2.1, o = this.way.out; this.t = Math.min(1, this.t + dt / HANG.take);
+    const top = over ? over.y - this.foot[1] - 0.12 : this.cap || this.L - 2.1, o = this.way.out; this.t = Math.min(1, this.t + dt / HANG.take);
     if (this.u > 0 || this.back) {
       /* round it, or back round it from the floor */
       this.u = clamp(this.u + (this.back ? -dt : dt) / HANG.secs * (this.back && this.t < 1 ? 0 : 1), 0, 1); if (this.back && this.u <= 0) this.back = false;
     } else if (this.t > 0.5) {
-      const v = by ? paceOf(this.way, by, run) : 0; this.s = Math.min(top, this.s + v * dt); const n = Math.floor(this.s / 0.36); if (n !== this.hand) { const e = n & 1 ? 1 : -1; this.kick(-o[1] * e * HANG.hand - o[0] * 0.04, o[0] * e * HANG.hand - o[1] * 0.04); this.hand = n; this.moved = true; }
-      if (this.s <= 0 && by < 0) { this.leave(p, this.o0[0] * 0.8, 0, this.o0[1] * 0.8); return 'foot'; }
+      const left = by < 0 || this.way.slip > 0 ? Math.min(room(p), this.s) : 1, fell = slip(this.way, dt, by < 0 && !!run, left), v = by && fell < 0 ? paceOf(this.way, by, by > 0 && run) : 0; this.s = Math.min(top, this.s + (fell > 0 ? -fell : v < 0 ? -Math.min(-v * dt, left) : v * dt)); const n = Math.floor(this.s / 0.36); if (n !== this.hand) { const e = n & 1 ? 1 : -1; this.kick(-o[1] * e * HANG.hand - o[0] * 0.04, o[0] * e * HANG.hand - o[1] * 0.04); this.hand = n; this.moved = true; }
+      if ((this.s <= 0.002 || (left <= 0.002 && room.floor)) && (by < 0 || fell >= 0)) { this.fast = fell >= 0; if (this.fast) landed(p); this.leave(p, this.o0[0] * 0.8, 0, this.o0[1] * 0.8); return 'foot'; }
       if (over && this.s >= top && by > 0) { this.turn = this.side(over, Input.move(mv) ? mv[0] : 0); if (this.turn) this.u = 1e-3; }
     }
     const e = smooth(0, 1, this.u), an = HANG.round * e * (this.turn || 1), y = this.foot[1] + this.s + (over ? 0.17 * smooth(0, 0.6, this.u) : 0), c = Math.cos(an), s = Math.sin(an), I = over ? over.into : [0, 0];

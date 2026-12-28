@@ -317,12 +317,9 @@ export const HELD = {   /* (exported for what is hung in it later: actors/treasu
     M.box(0.022, 0.13, 0.03, -0.014, 0, 0, OXHIDE); return { len: 0 };
   },
 };
-/* THE METALS (Session 3950; OG-019's first row): bronze, mithril and orichalcum. Their swords and shields are shapes of their own; every other kind
-   is the iron's or the steel's drawn in the metal's colours, until it has one (docs/design/metals.md lists what is owed). Mithril is steel with blue
-   in it: no part of it is a light */
+/* THE METALS (Session 3950; OG-019's first row): bronze, mithril and orichalcum. Every kind is a shape of its own in each (Session 3989).
+   Mithril is steel with blue in it: no part of it is a light */
 const BRONZE = [0x94693c, 0xc09660, 0x5e4428], MITHRIL = [0x84a0c6, 0xd6e4f6, 0x4e6890], ORICH = [0xa25a42, 0xdea486, 0x6a362a], SILVER = 0xc2ccd8, RED = 0x6e2a1e, NAVY = 0x222e48, WINE = 0x4a161c, SUNGOLD = 0xc8a05a;
-const tone = ([m, e, d], gilt, wrap) => ({ [IRON]: m, [IRON_EDGE]: e, [IRON_DARK]: d, [STEEL]: m, [STEEL_EDGE]: e, [STEEL_DARK]: d, 0x868b93: m, 0x2a2219: wrap, [GILT]: gilt, [OXHIDE]: wrap, [HIDE]: wrap });
-const TINTS = { bronze: tone(BRONZE, BRONZE[2], RED), mithril: tone(MITHRIL, SILVER, NAVY), orichalcum: tone(ORICH, SUNGOLD, WINE) };
 /* a cast leaf blade, broad past its middle, with a rib down it and a crescent for a guard */
 function bronzeSword(M, [m, e, d], wrap) {
   M.blade([[-0.09, 0.027, 0.009], [-0.22, 0.0235, 0.009], [-0.45, 0.031, 0.0085], [-0.62, 0.0365, 0.0075], [-0.76, 0.028, 0.006], [-0.88, 0.0015, 0.001]], m, e, d, -1); M.bar([[-0.09, 0.0125, 0.007], [-0.6, 0.0095, 0.006], [-0.8, 0.002]], d, 6);
@@ -335,7 +332,7 @@ Object.assign(HELD, {
   /* narrow and long, its edges in two slow curves, a cut down its middle that light comes through, and wings for a guard */
   mithrilsword(M) {
     const [m, e, d] = MITHRIL; M.blade([[-0.1, 0.022, 0.0075], [-0.2, 0.0275, 0.0075], [-0.42, 0.0205, 0.007], [-0.72, 0.0245, 0.0062], [-0.96, 0.016, 0.0048], [-1.12, 0.001, 0.001]], m, e, d, 3);
-    for (const y of [1, -1]) for (const [a, b, r] of [[0.1, -0.2, 0.0085], [0.13, -0.15, 0.0075]]) M.along([[0, 0, -0.09, 0.0125], [0, y * a * 0.62, -0.092, r + 0.002], [0, y * a, (b - 0.09) / 2 - 0.02, r], [0, y * (a - 0.012), b, 0.002]], SILVER);
+    wings(M, 0.128, -0.086, m, SILVER);
     M.ball(0.0165, [0, 0, -0.096], 0x2f5fae); grip(M, -0.075, 0.08, 0.0138, NAVY, SILVER); M.bar([[0.08, 0.0125], [0.1, 0.0215], [0.128, 0.014], [0.152, 0.002]], SILVER, 6); return { len: 1.12 };
   },
   /* broad and heavy toward the point, red gold with a bright edge, a guard like a sun coming up and a ring to its pommel */
@@ -364,8 +361,156 @@ Object.assign(HELD, {
     { const g = new THREE.SphereGeometry(0.092, 14, 8); g.scale(0.62, 1, 1); g.translate(0.07, 0, 0); M.add(g, e); } M.hoop(0.098, 0.0095, [0.084, 0, 0], 'x', SUNGOLD, 24, 5); M.box(0.022, 0.13, 0.03, -0.014, 0, 0, WINE); return { len: 0 };
   },
 });
-const drawnAs = { axe: 'steelaxe', mace: 'steelmace', dagger: 'steeldagger', great: 'steelgreat', staff: 'steelstaff', wand: 'steelwand', bow: 'warbow' };
-for (const m of ['bronze', 'mithril', 'orichalcum']) for (const k in drawnAs) { if (m === 'bronze' && /staff|wand|bow/.test(k)) continue; const from = m === 'bronze' && k === 'axe' ? 'ironaxe' : drawnAs[k]; HELD[m + k] = (M) => { M.tone = TINTS[m]; return HELD[from](M); }; }
+/* THE REST OF EACH METAL'S SET (Session 3989). One hand runs through all that is made of one metal, and is what tells it from ten metres before its colour does:
+   bronze is cast, and swells: leaves, a round boss, a crescent for a guard, a drum for a pommel; iron is hammered square: straight sides, blunt corners, a plain bar for a
+   guard and a wheel; steel (above) is drawn out to points, with hoops; mithril is slight and has holes in it that light comes through, with a pair of wings; orichalcum is
+   heaviest at its far end, and has a sun on it, with rays, and a ring. A weapon's reach is its kind's whatever it is made of */
+/* a part made by itself in `F`, laid in turned about the haft; and a flat head laid in twice, a quarter turn apart, so that it is as broad from the front as from the side */
+const turned = (M, F, a) => { const c = Math.cos(a), s = Math.sin(a); for (let i = 0; i < F.pos.length; i += 3) M.pos.push(F.pos[i] * c - F.pos[i + 1] * s, F.pos[i] * s + F.pos[i + 1] * c, F.pos[i + 2]); M.col.push(...F.col); };
+const crossed = (M, draw) => { for (const a of [0, Math.PI / 2]) { const F = new Shape(M.tone); draw(F, a > 0); turned(M, F, a); } };
+const crescent = (M, w, z, r, hex) => M.along([[0, -w, z - w * 0.34, r * 0.6], [0, -w * 0.55, z - w * 0.06, r * 0.92], [0, 0, z, r], [0, w * 0.55, z - w * 0.06, r * 0.92], [0, w, z - w * 0.34, r * 0.6]], hex);
+const drum = (M, z, r, hex) => M.bar([[z, r * 0.45], [z + 0.012, r, r * 1.1], [z + 0.027, r, r * 1.1], [z + 0.036, r * 0.4]], hex, 10);
+const wheel = (M, z, r, hex, stud) => { const g = new THREE.CylinderGeometry(r, r, 0.026, 10); g.rotateZ(Math.PI / 2); g.translate(0, 0, z); M.add(g, hex); if (stud) M.ball(r * 0.42, [0.014, 0, z], stud).ball(r * 0.42, [-0.014, 0, z], stud); };
+/* a flat blade bent through points [y, z, half its breadth], sharp at both edges: a feather, or half of a parted blade */
+function feather(M, R, hex, edge, t = 0.005) {
+  const sec = (j) => { const [y, z, w] = R[j], a = R[Math.max(0, j - 1)], b = R[Math.min(R.length - 1, j + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), ny = (b[1] - a[1]) / l * w, nz = -(b[0] - a[0]) / l * w, k = t * Math.min(1, w / 0.006); return [[0, y + ny, z + nz], [k, y, z], [0, y - ny, z - nz], [-k, y, z]]; };
+  for (let j = 1; j < R.length; j++) { const A = sec(j - 1), B = sec(j), o = [0, (R[j][0] + R[j - 1][0]) / 2, (R[j][1] + R[j - 1][1]) / 2]; for (let i = 0; i < 4; i++) { const k = (i + 1) % 4; M.quad(A[i], A[k], B[k], B[i], i === 0 || i === 3 ? edge : hex, o); } }
+}
+/* a wing each way from the middle of a cross: three feathers, the outermost the longest, swept toward the point */
+const wings = (M, w, z, hex, edge) => { for (const y of [1, -1]) for (const [a, b, k] of [[1, 0.82, 1], [0.74, 0.62, 0.9], [0.48, 0.44, 0.8]]) feather(M, [[0, z, w * 0.09], [y * w * a * 0.6, z - w * 0.05, w * 0.115 * k], [y * w * a * 0.93, z - w * (0.12 + b * 0.35), w * 0.105 * k], [y * w * a, z - w * b, 0.001]], hex, edge, w * 0.05); };
+/* half a sun coming up over a cross: five rays, the middle one the longest */
+const sunrise = (M, w, z, hex, edge) => M.plate([[w, z], [w * 0.66, z - w * 0.18], [w * 0.52, z - w * 0.56], [w * 0.28, z - w * 0.3], [0, z - w * 0.85], [-w * 0.28, z - w * 0.3], [-w * 0.52, z - w * 0.56], [-w * 0.66, z - w * 0.18], [-w, z], [-w * 0.4, z + 0.013], [w * 0.4, z + 0.013]], [0, z - w * 0.12], 0.0145, hex, edge, 0.72, 0.006);
+const BLUE = 0x2f5fae, SUN_EDGE = 0xe6cc90;
+Object.assign(HELD, {
+  // ---- bronze
+  bronzedagger(M) {
+    const [m, e, d] = BRONZE; M.blade([[-0.08, 0.043, 0.0085], [-0.16, 0.0385, 0.008], [-0.3, 0.0265, 0.007], [-0.4, 0.014, 0.005], [-0.46, 0.0015, 0.001]], m, e, d, -1); M.bar([[-0.08, 0.0125, 0.008], [-0.32, 0.009, 0.005], [-0.42, 0.002]], d, 6);
+    for (const y of [-0.026, 0, 0.026]) M.box(0.021, 0.0095, 0.0095, 0, y, -0.098, d); crescent(M, 0.066, -0.072, 0.0155, d); grip(M, -0.062, 0.05, 0.0145, RED, d); drum(M, 0.05, 0.031, m); return { len: 0.46 };
+  },
+  /* a fan on a narrow neck, cast in one with a ribbed socket, and a round knob behind it */
+  bronzeaxe(M) {
+    const [m, e, d] = BRONZE; M.bar([[0.09, 0.019, 0.024], [0.0, 0.015, 0.019], [-0.5, 0.0145, 0.018], [-0.77, 0.015, 0.019]], ASH, 6); grip(M, -0.05, 0.075, 0.0175, RED);
+    M.plate([[0.0, -0.655], [0.0, -0.715], [-0.09, -0.71], [-0.17, -0.735], [-0.215, -0.79], [-0.238, -0.745], [-0.248, -0.685], [-0.238, -0.625], [-0.215, -0.58], [-0.17, -0.635], [-0.09, -0.66]], [-0.14, -0.685], 0.0155, m, e, 0.72);
+    M.bar([[-0.625, 0.024, 0.029], [-0.645, 0.031, 0.037], [-0.725, 0.031, 0.037], [-0.745, 0.024, 0.029]], d, 10); for (const z of [-0.642, -0.728]) M.bar([[z + 0.007, 0.035, 0.041], [z - 0.007, 0.035, 0.041]], e, 10);
+    { const g = new THREE.SphereGeometry(0.034, 9, 6); g.translate(0, 0.062, -0.685); M.add(g, m); } return { len: 0.8 };
+  },
+  /* a round head, two rings of round knobs on it: nothing here is sharp */
+  bronzemace(M) {
+    const [m, e, d] = BRONZE; M.bar([[0.08, 0.017], [-0.4, 0.0155], [-0.58, 0.017]], ASH, 7); grip(M, -0.08, 0.06, 0.0178, RED); drum(M, 0.066, 0.026, d); M.bar([[-0.52, 0.02], [-0.535, 0.028], [-0.565, 0.024], [-0.59, 0.034]], d, 9);
+    { const g = new THREE.SphereGeometry(0.076, 12, 8); g.scale(1, 1, 0.98); g.translate(0, 0, -0.655); M.add(g, m); } M.bar([[-0.649, 0.081], [-0.661, 0.081]], d, 14);
+    for (const [z, r, n, o] of [[-0.618, 0.07, 7, 0], [-0.692, 0.07, 7, 0.45]]) for (let i = 0; i < n; i++) { const a = o + i / n * Math.PI * 2; M.ball(0.0225, [Math.cos(a) * r, Math.sin(a) * r, z], e); } M.ball(0.022, [0, 0, -0.732], e); return { len: 0.74 };
+  },
+  /* the leaf again, a man's height of it, with a second swelling over the cross */
+  bronzegreat(M) {
+    const [m, e, d] = BRONZE; M.blade([[-0.1, 0.044, 0.0098], [-0.22, 0.036, 0.0098], [-0.42, 0.0255, 0.0095], [-0.78, 0.0365, 0.009], [-1.08, 0.0455, 0.008], [-1.28, 0.036, 0.0065], [-1.5, 0.0015, 0.001]], m, e, d, -1); M.bar([[-0.1, 0.0145, 0.009], [-1.0, 0.0115, 0.0065], [-1.36, 0.002]], d, 6);
+    for (const y of [-0.028, 0, 0.028]) M.box(0.025, 0.012, 0.012, 0, y, -0.125, d); crescent(M, 0.145, -0.09, 0.0205, d); grip(M, -0.074, 0.1, 0.0175, RED, d); M.bar([[0.098, 0.018], [0.106, 0.0255], [0.12, 0.0255], [0.128, 0.018]], m, 10); grip(M, 0.126, 0.31, 0.0165, RED, d); drum(M, 0.31, 0.042, m); return { len: 1.5, great: true };
+  },
+  // ---- iron: Bram's
+  irondagger(M) {
+    M.blade([[-0.08, 0.0265, 0.0075], [-0.25, 0.0262, 0.007], [-0.37, 0.025, 0.0062], [-0.46, 0.0015, 0.001]], 0xaeb4bc, 0xd3d9e0, 0x777d86, 1);
+    M.box(0.028, 0.15, 0.024, 0, 0, -0.077, IRON_DARK); grip(M, -0.064, 0.045, 0.0148, HIDE); wheel(M, 0.066, 0.0245, IRON_DARK, IRON_EDGE); return { len: 0.46 };
+  },
+  /* four square flanges on an ash haft, let into a block, with a cap on it */
+  ironmace(M) {
+    M.bar([[0.08, 0.0165], [-0.4, 0.0155], [-0.57, 0.0165]], ASH, 6); grip(M, -0.07, 0.06, 0.0175, HIDE); M.box(0.045, 0.045, 0.026, 0, 0, 0.076, IRON_DARK); for (const x of [1, -1]) M.box(0.006, 0.02, 0.19, x * 0.0175, 0, -0.5, IRON_DARK);
+    M.box(0.056, 0.056, 0.165, 0, 0, -0.655, IRON_DARK); const F = new Shape(M.tone); F.plate([[0.02, -0.588], [0.02, -0.722], [0.088, -0.722], [0.096, -0.702], [0.096, -0.608], [0.088, -0.588]], [0.055, -0.655], 0.0135, IRON, IRON_EDGE, 0.78, 0.01);
+    for (let i = 0; i < 4; i++) turned(M, F, i * Math.PI / 2); M.box(0.068, 0.068, 0.018, 0, 0, -0.566, IRON).box(0.068, 0.068, 0.014, 0, 0, -0.736, IRON); return { len: 0.74 };
+  },
+  /* straight as a plank to a short point, and a bar across it that a man could hang by */
+  irongreat(M) {
+    M.blade([[-0.11, 0.0385, 0.0098], [-0.5, 0.038, 0.0095], [-1.1, 0.0365, 0.0085], [-1.36, 0.0345, 0.007], [-1.5, 0.0015, 0.001]], 0xaeb4bc, 0xd3d9e0, 0x777d86, 2);
+    M.box(0.032, 0.42, 0.03, 0, 0, -0.095, IRON_DARK); for (const y of [1, -1]) M.box(0.038, 0.026, 0.038, 0, y * 0.2, -0.095, IRON); M.box(0.04, 0.066, 0.046, 0, 0, -0.098, IRON_DARK); grip(M, -0.074, 0.105, 0.0175, HIDE); M.box(0.037, 0.043, 0.018, 0, 0, 0.114, IRON_DARK); grip(M, 0.123, 0.305, 0.0165, HIDE); wheel(M, 0.338, 0.037, IRON_DARK, IRON_EDGE); return { len: 1.5, great: true };
+  },
+  // ---- mithril
+  mithrildagger(M) {
+    const [m, e, d] = MITHRIL; M.blade([[-0.085, 0.0145, 0.0065], [-0.15, 0.0215, 0.0065], [-0.24, 0.0135, 0.006], [-0.33, 0.0175, 0.005], [-0.46, 0.001, 0.001]], m, e, d, 2);
+    wings(M, 0.088, -0.072, m, SILVER); M.ball(0.0135, [0, 0, -0.08], BLUE); grip(M, -0.062, 0.05, 0.0126, NAVY, SILVER); M.bar([[0.05, 0.0115], [0.064, 0.0185], [0.086, 0.012], [0.108, 0.002]], SILVER, 6); return { len: 0.46 };
+  },
+  /* a thin moon held off the haft on two arms, with daylight between, and a wing of three feathers behind */
+  mithrilaxe(M) {
+    const [m, e, d] = MITHRIL; M.bar([[0.09, 0.018, 0.022], [0.0, 0.0142, 0.018], [-0.5, 0.0135, 0.017], [-0.8, 0.0135, 0.017]], WALNUT, 7); grip(M, -0.07, 0.075, 0.0165, NAVY, SILVER); M.bar([[0.125, 0.002], [0.1, 0.02], [0.078, 0.018]], SILVER, 6);
+    const N = 9, out = [], back = []; for (let i = 0; i <= N; i++) { const a = (i / N * 2 - 1) * 1.16, w = 0.05 * Math.cos(a / 1.16 * Math.PI / 2) ** 0.8; out.push([-0.075 - 0.175 * Math.cos(a), -0.685 + 0.175 * Math.sin(a)]); back.push([-0.075 - (0.175 - w) * Math.cos(a), -0.685 + (0.175 - w) * Math.sin(a)]); }
+    for (let i = 0; i < N; i++) { const q = [out[i], out[i + 1], back[i + 1], back[i]], c = [(q[0][0] + q[2][0]) / 2, (q[0][1] + q[2][1]) / 2]; for (const s of [1, -1]) { const mid = (a, b) => [s * 0.0085, a[0] + (b[0] - a[0]) * 0.62, a[1] + (b[1] - a[1]) * 0.62], P = (p) => [s * 0.001, p[0], p[1]], a = mid(q[0], q[3]), b = mid(q[1], q[2]), o = [0, c[0], c[1]]; M.quad(P(q[0]), P(q[1]), b, a, e, o); M.quad(a, b, P(q[2]), P(q[3]), m, o); } }
+    for (const s of [1, -1]) M.along([[0, 0, -0.685 + s * 0.03, 0.0125], [0, -0.07, -0.685 + s * 0.055, 0.0085], [0, -0.135, -0.685 + s * 0.095, 0.0065], [0, -0.17, -0.685 + s * 0.098, 0.0045]], SILVER);
+    for (const [y, z, w] of [[0.155, -0.835, 0.0165], [0.14, -0.755, 0.015], [0.112, -0.69, 0.0135]]) feather(M, [[0.008, -0.66, 0.012], [y * 0.55, z * 0.35 - 0.434, w], [y * 0.9, z * 0.72 - 0.187, w * 0.85], [y, z, 0.001]], m, SILVER, 0.0062);
+    M.bar([[-0.63, 0.018, 0.022], [-0.645, 0.021, 0.026], [-0.725, 0.021, 0.026], [-0.74, 0.018, 0.022]], d, 8); for (const x of [1, -1]) M.ball(0.0125, [x * 0.021, 0, -0.685], BLUE); M.bar([[-0.79, 0.0165], [-0.81, 0.0145], [-0.865, 0.0015]], SILVER, 6); return { len: 0.8 };
+  },
+  /* six ribs bowed out round nothing but a blue stone */
+  mithrilmace(M) {
+    const [m, e, d] = MITHRIL; M.bar([[0.08, 0.0125], [-0.4, 0.0115], [-0.57, 0.0135]], d, 8); grip(M, -0.08, 0.065, 0.0155, NAVY, SILVER); M.bar([[0.066, 0.013], [0.082, 0.021], [0.105, 0.013], [0.13, 0.002]], SILVER, 6); M.bar([[-0.545, 0.014], [-0.56, 0.026], [-0.585, 0.02]], SILVER, 8);
+    const G = new Shape(M.tone); { const A = [[0.012, -0.568], [0.066, -0.612], [0.098, -0.668], [0.076, -0.722], [0.012, -0.768]], B = [[0.012, -0.59], [0.05, -0.624], [0.069, -0.667], [0.054, -0.71], [0.012, -0.748]]; for (let i = 1; i < 5; i++) { const o = [0, (A[i][0] + B[i - 1][0]) / 2, (A[i][1] + B[i - 1][1]) / 2]; for (const s of [1, -1]) { G.quad([s * 0.0015, ...A[i - 1]], [s * 0.0015, ...A[i]], [s * 0.0075, ...B[i]], [s * 0.0075, ...B[i - 1]], i % 3 ? e : m, o); } G.quad([0.0075, ...B[i - 1]], [0.0075, ...B[i]], [-0.0075, ...B[i]], [-0.0075, ...B[i - 1]], d, [0, A[i][0] * 1.2, o[2]]); } }
+    for (let i = 0; i < 6; i++) turned(M, G, i * Math.PI / 3); { const g = new THREE.OctahedronGeometry(0.034, 0); g.scale(1, 1, 1.35); g.translate(0, 0, -0.667); M.add(g, BLUE); } M.bar([[-0.745, 0.014], [-0.765, 0.019], [-0.85, 0.0015]], SILVER, 6); return { len: 0.74 };
+  },
+  /* one long blade that parts in two over the cross and closes again, a wing's breadth of light down the middle of it */
+  mithrilgreat(M) {
+    const [m, e, d] = MITHRIL; M.blade([[-0.1, 0.0185, 0.0085], [-0.2, 0.0185, 0.0085], [-0.27, 0.031, 0.0085]], m, e, d, -1);
+    for (const s of [1, -1]) feather(M, [[s * 0.017, -0.25, 0.0125], [s * 0.031, -0.34, 0.012], [s * 0.0345, -0.52, 0.011], [s * 0.029, -0.7, 0.0112], [s * 0.012, -0.8, 0.013]], m, e, 0.0088);
+    M.blade([[-0.76, 0.0285, 0.0082], [-0.9, 0.023, 0.0076], [-1.12, 0.0285, 0.0068], [-1.32, 0.0185, 0.0052], [-1.5, 0.001, 0.001]], m, e, d, 2); M.ball(0.0165, [0, 0, -0.248], BLUE);
+    wings(M, 0.185, -0.09, m, SILVER); M.ball(0.0185, [0, 0, -0.1], BLUE); grip(M, -0.074, 0.1, 0.0155, NAVY, SILVER); M.bar([[0.1, 0.0165], [0.114, 0.022], [0.128, 0.0165]], SILVER, 6); grip(M, 0.126, 0.31, 0.0145, NAVY, SILVER); M.bar([[0.31, 0.014], [0.336, 0.0265], [0.366, 0.0165], [0.4, 0.002]], SILVER, 6); return { len: 1.5, great: true };
+  },
+  /* yew, and slight; a feather of blue steel springs from the hand along each limb and stands off it, and its ends are swept like wing tips */
+  mithrilbow(M) {
+    const [m, e, d] = MITHRIL, o = { tip: 0.66, back: 0.2, top: 0.84, curl: 0.15, outer: 0xb89a68, belly: 0x6a3a22, nock: m, stout: 0.94, bands: [0.62], band: SILVER }; stave(M, o); const at = (y) => 0.2 * (y / 0.66) ** 2; M.box(0.034, 0.13, 0.042, 0, 0, 0, NAVY);
+    for (const s of [1, -1]) {
+      feather(M, [[s * 0.05, 0.004, 0.014], [s * 0.18, at(0.18) - 0.05, 0.0185], [s * 0.33, at(0.33) - 0.07, 0.0155], [s * 0.47, at(0.47) - 0.072, 0.001]], m, SILVER, 0.0075); feather(M, [[s * 0.05, 0.006, 0.012], [s * 0.14, at(0.14) - 0.03, 0.0125], [s * 0.25, at(0.25) - 0.026, 0.001]], e, SILVER, 0.0065);
+      feather(M, [[s * 0.66, 0.2, 0.0135], [s * 0.77, 0.14, 0.0165], [s * 0.845, 0.05, 0.0135], [s * 0.885, -0.045, 0.001]], m, SILVER, 0.0075); feather(M, [[s * 0.69, 0.185, 0.0125], [s * 0.755, 0.105, 0.0125], [s * 0.78, 0.025, 0.001]], e, SILVER, 0.0065); M.box(0.037, 0.014, 0.045, 0, s * 0.066, 0, SILVER);
+    }
+    for (const x of [1, -1]) M.ball(0.0115, [x * 0.0165, 0, -0.012], BLUE); return { len: 0, bow: true, tip: 0.66, back: 0.2 };
+  },
+  /* the mark stands clear in one hoop, between two wings that rise past it */
+  mithrilstaff(M) {
+    const [m, e, d] = MITHRIL; M.bar([[0.92, 0.0145], [0.3, 0.0165], [-0.55, 0.0162], [-0.73, 0.021]], WALNUT, 8); M.bar([[1.03, 0.002], [0.93, 0.0205], [0.8, 0.0195]], m, 6); grip(M, -0.1, 0.1, 0.0185, NAVY, SILVER); M.bar([[-0.49, 0.0185], [-0.545, 0.028], [-0.575, 0.0185]], m, 8); M.bar([[-0.61, 0.018], [-0.64, 0.0265], [-0.72, 0.0265], [-0.745, 0.018]], WALNUT, 8); mark(M, -0.68, 0.0262, 0.075);
+    M.hoop(0.062, 0.006, [0, 0, -0.68], 'x', SILVER, 18, 5); crossed(M, (F) => { for (const s of [1, -1]) { feather(F, [[s * 0.012, -0.53, 0.013], [s * 0.066, -0.59, 0.0175], [s * 0.092, -0.7, 0.0165], [s * 0.074, -0.83, 0.0125], [s * 0.036, -0.95, 0.001]], m, SILVER, 0.008); feather(F, [[s * 0.026, -0.535, 0.012], [s * 0.094, -0.595, 0.0145], [s * 0.121, -0.69, 0.0125], [s * 0.118, -0.81, 0.001]], m, SILVER, 0.007); } });
+    M.ball(0.0145, [0, 0, -0.77], BLUE); return { len: 0.75, staff: true };
+  },
+  mithrilwand(M) {
+    const [m, e, d] = MITHRIL; M.bar([[0.05, 0.0115], [-0.1, 0.0108], [-0.26, 0.0085], [-0.335, 0.0115], [-0.355, 0.0075]], WALNUT, 8); grip(M, -0.055, 0.05, 0.0132, NAVY, SILVER); M.bar([[0.112, 0.0015], [0.078, 0.0165], [0.05, 0.0135]], m, 6); M.bar([[-0.095, 0.0115], [-0.072, 0.0265], [-0.064, 0.0265]], m, 8); M.bar([[-0.215, 0.0105], [-0.24, 0.0145], [-0.252, 0.0105]], m, 8);
+    mark(M, -0.302, 0.0115, 0.045); M.hoop(0.0345, 0.0042, [0, 0, -0.302], 'x', SILVER, 14); crossed(M, (F) => { for (const s of [1, -1]) { feather(F, [[s * 0.007, -0.232, 0.0065], [s * 0.044, -0.258, 0.0095], [s * 0.06, -0.312, 0.009], [s * 0.05, -0.372, 0.007], [s * 0.028, -0.425, 0.001]], m, SILVER, 0.0045); feather(F, [[s * 0.015, -0.238, 0.006], [s * 0.057, -0.256, 0.0078], [s * 0.08, -0.296, 0.0065], [s * 0.086, -0.345, 0.001]], m, SILVER, 0.004); } }); return { len: 0.37, wand: true };
+  },
+  // ---- orichalcum
+  orichalcumdagger(M) {
+    const [m, e, d] = ORICH; M.blade([[-0.085, 0.0245, 0.0078], [-0.2, 0.028, 0.0076], [-0.33, 0.0385, 0.0066], [-0.385, 0.034, 0.0055], [-0.46, 0.0015, 0.001]], m, e, d, 1);
+    sunrise(M, 0.078, -0.074, SUNGOLD, SUN_EDGE); grip(M, -0.062, 0.05, 0.0138, WINE, SUNGOLD); M.bar([[0.048, 0.013], [0.057, 0.0185], [0.064, 0.013]], SUNGOLD, 8); M.hoop(0.0245, 0.0072, [0, 0, 0.09], 'x', m, 12, 5); M.ball(0.01, [0, 0, 0.09], SUNGOLD); return { len: 0.46 };
+  },
+  /* a crescent so deep that its horns come back past the haft, and the sun it is chasing on the other side */
+  orichalcumaxe(M) {
+    const [m, e, d] = ORICH; M.bar([[0.09, 0.02, 0.025], [0.0, 0.0155, 0.02], [-0.5, 0.0145, 0.0185], [-0.8, 0.0145, 0.0185]], WALNUT, 6); grip(M, -0.07, 0.075, 0.0178, WINE, SUNGOLD); M.hoop(0.022, 0.0068, [0, 0, 0.108], 'x', m, 10, 5);
+    const N = 12, Y = -0.105, Z = -0.685, out = [], back = []; for (let i = 0; i <= N; i++) { const a = (i / N * 2 - 1) * 1.95; out.push([Y - 0.155 * Math.cos(a), Z + 0.172 * Math.sin(a)]); const b = (i / N * 2 - 1) * 1.95; back.push([Y + 0.052 - 0.108 * Math.cos(b), Z + 0.125 * Math.sin(b) + 0.026 * (i / N * 2 - 1) ** 5]); }
+    for (let i = 0; i < N; i++) { const q = [out[i], out[i + 1], back[i + 1], back[i]], o = [0, (q[0][0] + q[2][0]) / 2, (q[0][1] + q[2][1]) / 2]; for (const s of [1, -1]) { const mid = (a, b) => [s * 0.0125, a[0] + (b[0] - a[0]) * 0.34, a[1] + (b[1] - a[1]) * 0.34], a = mid(q[0], q[3]), b = mid(q[1], q[2]); M.quad([s * 0.001, ...q[0]], [s * 0.001, ...q[1]], b, a, e, o); M.quad(a, b, [s * 0.009, ...q[2]], [s * 0.009, ...q[3]], m, o); } M.quad([0.009, ...back[i]], [0.009, ...back[i + 1]], [-0.009, ...back[i + 1]], [-0.009, ...back[i]], d, [0, out[i][0], out[i][1]]); }
+    M.box(0.022, 0.15, 0.056, 0, -0.085, Z, d); M.box(0.042, 0.062, 0.1, 0, 0, Z, d); for (const z of [-0.628, -0.742]) M.box(0.046, 0.066, 0.013, 0, 0, z, SUNGOLD);
+    for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.62, l = i % 2 ? 0.075 : 0.1; M.plate([[0.03 + Math.cos(a - 0.3) * 0.03, Z + Math.sin(a - 0.3) * 0.034], [0.03 + Math.cos(a) * l, Z + Math.sin(a) * l], [0.03 + Math.cos(a + 0.3) * 0.03, Z + Math.sin(a + 0.3) * 0.034]], [0.03 + Math.cos(a) * 0.045, Z + Math.sin(a) * 0.045], 0.0105, SUNGOLD, SUN_EDGE, 0.6); }
+    M.bar([[-0.79, 0.019], [-0.812, 0.019], [-0.825, 0.012]], SUNGOLD, 8); return { len: 0.8 };
+  },
+  /* a sun on a stick: a ball belted in gold, eight broad rays round it and one over it */
+  orichalcummace(M) {
+    const [m, e, d] = ORICH; M.bar([[0.08, 0.0145], [-0.4, 0.0145], [-0.6, 0.0195]], d, 8); grip(M, -0.08, 0.062, 0.017, WINE, SUNGOLD); M.bar([[0.06, 0.0155], [0.071, 0.022], [0.08, 0.0155]], SUNGOLD, 8); M.hoop(0.025, 0.0078, [0, 0, 0.108], 'x', m, 12, 5); M.bar([[-0.53, 0.018], [-0.545, 0.029], [-0.56, 0.018]], SUNGOLD, 8);
+    { const g = new THREE.SphereGeometry(0.061, 12, 8); g.translate(0, 0, -0.66); M.add(g, m); } M.hoop(0.0635, 0.0075, [0, 0, -0.66], 'z', SUNGOLD, 16, 5);
+    for (let i = 0; i < 8; i++) { const F = new Shape(M.tone), l = i % 2 ? 0.108 : 0.136; F.plate([[0.05, -0.66 + 0.029], [l, -0.66], [0.05, -0.66 - 0.029]], [0.068, -0.66], 0.0165, e, SUN_EDGE, 0.5, 0.004); turned(M, F, i * Math.PI / 4); }
+    for (const [z, k] of [[-0.615, 1], [-0.705, -1]]) for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + 0.26, c = Math.cos(a), s = Math.sin(a); M.along([[c * 0.04, s * 0.04, z, 0.0125], [c * 0.074, s * 0.074, z + k * 0.036, 0.0015]], SUNGOLD); } M.bar([[-0.712, 0.022], [-0.735, 0.016], [-0.8, 0.0015]], SUNGOLD, 6); return { len: 0.74 };
+  },
+  /* the sword's own shape grown until it is all in the far end: narrow at the hand, a palm and a half across at the shoulder of its point */
+  orichalcumgreat(M) {
+    const [m, e, d] = ORICH; M.blade([[-0.11, 0.0295, 0.0105], [-0.5, 0.0285, 0.01], [-0.95, 0.0375, 0.0092], [-1.25, 0.0555, 0.008], [-1.335, 0.0525, 0.007], [-1.5, 0.0015, 0.001]], m, e, d, 2); for (const x of [1, -1]) M.ball(0.017, [x * 0.0035, 0, -1.19], SUNGOLD);
+    sunrise(M, 0.2, -0.09, SUNGOLD, SUN_EDGE); grip(M, -0.074, 0.1, 0.0172, WINE, SUNGOLD); M.bar([[0.1, 0.018], [0.114, 0.0265], [0.128, 0.018]], SUNGOLD, 8); grip(M, 0.126, 0.305, 0.0162, WINE, SUNGOLD); M.bar([[0.303, 0.016], [0.316, 0.025], [0.326, 0.016]], SUNGOLD, 8); M.hoop(0.04, 0.0105, [0, 0, 0.372], 'x', m, 14, 5); M.ball(0.017, [0, 0, 0.372], SUNGOLD); return { len: 1.5, great: true };
+  },
+  /* thick and red, all of it metal; a sun at the hand, rays standing out along each limb, and each end curled to a ring */
+  orichalcumbow(M) {
+    const [m, e, d] = ORICH; stave(M, { tip: 0.66, back: 0.2, top: 0.74, curl: 0.045, outer: m, belly: d, nock: SUNGOLD, stout: 1.5 }); const at = (y) => 0.2 * (y / 0.66) ** 2; M.box(0.046, 0.12, 0.052, 0, 0, 0, WINE);
+    for (const s of [1, -1]) { M.box(0.05, 0.022, 0.058, 0, s * 0.07, 0.002, SUNGOLD); M.hoop(0.03, 0.0085, [0, s * 0.768, 0.128], 'x', SUNGOLD, 12, 5);
+      for (const [y, l, w] of [[0.15, 0.105, 0.03], [0.28, 0.085, 0.026], [0.4, 0.066, 0.022], [0.51, 0.048, 0.018]]) { const z = at(y); M.plate([[s * (y - w), at(y - w) - 0.006], [s * (y + l * 0.42), z - l], [s * (y + w), at(y + w) - 0.006]], [s * (y + 0.006), z - l * 0.3], 0.0115, SUNGOLD, SUN_EDGE, 0.6); } }
+    M.hoop(0.04, 0.0075, [0, 0, -0.045], 'x', SUNGOLD, 14, 5); return { len: 0, bow: true, tip: 0.66, back: 0.2 };
+  },
+  /* three hoops of red gold, each across the others, and rays from the broadest */
+  orichalcumstaff(M) {
+    const [m, e, d] = ORICH; M.bar([[0.92, 0.0165], [0.3, 0.019], [-0.55, 0.0185], [-0.73, 0.023]], WALNUT, 8); M.bar([[1.03, 0.012], [1.0, 0.027], [0.96, 0.027], [0.92, 0.021], [0.8, 0.0215]], m, 8); M.bar([[0.8, 0.026], [0.785, 0.026]], SUNGOLD, 8); grip(M, -0.1, 0.1, 0.0205, WINE, SUNGOLD); M.bar([[-0.47, 0.021], [-0.5, 0.032], [-0.53, 0.032], [-0.56, 0.021]], m, 8); M.bar([[-0.508, 0.0355], [-0.522, 0.0355]], SUNGOLD, 8);
+    M.bar([[-0.61, 0.018], [-0.64, 0.027], [-0.72, 0.027], [-0.745, 0.018]], WALNUT, 8); mark(M, -0.68, 0.0265, 0.075); M.hoop(0.1, 0.0115, [0, 0, -0.68], 'x', m, 18, 5).hoop(0.1, 0.0095, [0, 0, -0.68], 'y', SUNGOLD, 18, 5).hoop(0.092, 0.0085, [0, 0, -0.68], 'z', SUNGOLD, 18, 5);
+    crossed(M, (F, again) => { for (let i = 0; i < 9; i++) { if (again && i === 4) continue; const a = (i - 4) * 0.56, l = i % 2 ? 0.13 : 0.152, P = (r, b) => [Math.sin(a + b) * r, -0.68 - Math.cos(a + b) * r]; F.plate([P(0.103, -0.17), P(l, 0), P(0.103, 0.17)], P(0.12, 0), 0.0105, SUNGOLD, SUN_EDGE, 0.55); } }); return { len: 0.75, staff: true };
+  },
+  orichalcumwand(M) {
+    const [m, e, d] = ORICH; M.bar([[0.05, 0.0125], [-0.1, 0.012], [-0.26, 0.0095], [-0.335, 0.0122], [-0.355, 0.008]], WALNUT, 8); grip(M, -0.06, 0.05, 0.0142, WINE, SUNGOLD); M.hoop(0.0185, 0.0062, [0, 0, 0.075], 'x', m, 10, 5); M.bar([[-0.095, 0.0125], [-0.075, 0.0245], [-0.062, 0.0245]], m, 8); M.bar([[-0.205, 0.0115], [-0.222, 0.0165], [-0.24, 0.0115]], SUNGOLD, 8);
+    mark(M, -0.302, 0.012, 0.045); M.hoop(0.044, 0.0068, [0, 0, -0.302], 'x', m, 14, 5).hoop(0.044, 0.0052, [0, 0, -0.302], 'y', m, 14, 5); crossed(M, (F, again) => { for (let i = 0; i < 9; i++) { if (again && i === 4) continue; const a = (i - 4) * 0.56, l = i % 2 ? 0.066 : 0.085, P = (r, b) => [Math.sin(a + b) * r, -0.302 - Math.cos(a + b) * r]; F.plate([P(0.046, -0.17), P(l, 0), P(0.046, 0.17)], P(0.054, 0), 0.0062, SUNGOLD, SUN_EDGE, 0.55); } }); return { len: 0.37, wand: true };
+  },
+});
 /* a held thing of this file's: its shape, its reach and what rig.js marks it with (`bow`, `great`, `staff`, `wand`), or
    nothing for a kind that is not here */
 export const GEAR_HELD = Object.keys(HELD);
