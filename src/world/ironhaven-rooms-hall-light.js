@@ -7,6 +7,7 @@
    key, with its shadow, and the two nearest fires are still its point lights: they light whoever stands there.
    Here too: the flames, the panes and what is seen through them, the sun's shafts in the dust, and the soft dark under furniture.
    Every number is a first guess */
+import { whenBuilt } from './roomwork.js';
 import { U } from '../render/shared.js';
 import { kitMaterial } from './kit.js';
 import { corners } from '../core/corners.js';
@@ -39,8 +40,10 @@ function hallMaterial() {
 
 /* what is laid at a point: `lamps` { x, y, z, i, r, c } (how strong, how far, 1 a candle and 0 a fire), `panes` { x, y, z, nx, nz, a, i }
    (a window's middle, the way it looks in, its area), `occ` boxes [x0, y0, z0, x1, y1, z1] that stand in the way */
-export function bake(M, lamps, panes, occ, cell = 0) {
-  const P = M.p, N = M.n, n = P.length / 3, out = new Float32Array(n * 3);
+/* (filled in when the room is built: world/roomwork.js, Session 3880) */
+export function bake(M, lamps, panes, occ, cell = 0) { const out = new Float32Array(M.p.length); whenBuilt(bakeSteps(M, lamps, panes, occ, cell, out)); return out; }
+function* bakeSteps(M, lamps, panes, occ, cell, out) {
+  const P = M.p, N = M.n, n = P.length / 3;
   const stops = (o, ax, ay, az, dx, dy, dz) => {
     let t0 = 0, t1 = 0.985;
     if (Math.abs(dx) < 1e-6) { if (ax <= o[0] || ax >= o[3]) return false; } else { let a = (o[0] - ax) / dx, b = (o[3] - ax) / dx; if (a > b) { const c = a; a = b; b = c; } if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 >= t1) return false; }
@@ -65,8 +68,9 @@ export function bake(M, lamps, panes, occ, cell = 0) {
     a = { L: pick(L, 0.1), W: pick(W, 0.16) }; airs.set(key, a); return a;
   };
   const allL = L.map((l) => ({ l, dim: 0 })), allW = W.map((l) => ({ l, dim: 0 }));
-  const met = corners(P, N);
+  yield; const met = corners(P, N); yield;
   for (let v = 0; v < n; v++) {
+    if (v % 600 === 599) yield;
     const k = v * 3, x0 = P[k], y0 = P[k + 1], z0 = P[k + 2], nx = N[k], ny = N[k + 1], nz = N[k + 2];
     const same = met(v) * 3;
     if (same >= 0) { out[k] = out[same]; out[k + 1] = out[same + 1]; out[k + 2] = out[same + 2]; continue; }
@@ -87,7 +91,6 @@ export function bake(M, lamps, panes, occ, cell = 0) {
     }
     out[k] = e0; out[k + 1] = e1; out[k + 2] = e2;
   }
-  return out;
 }
 /* a mesher's drawing as one mesh of the hall */
 export function laid(M, name, lamps, panes, occ, cell) {

@@ -5,6 +5,7 @@
    place on the map is, for whoever wakes them.
    The outside is one of the court's two domed houses (`HOUSES`, coast-hill-court.js), its walls 0.6 m through; the door is to
    the south. The dome's foot is a ledge one can walk, for those who can leap to it. No words, no names, nobody */
+import { whenBuilt } from './roomwork.js';
 import { Round, P, TAU, HUE, lerp, drum, leaves, domeAt, domeProf, yawOf, seaGlass, sconce, metal } from './coast-mages-rooms-kit.js';
 import { RoomMesher, surface, finish, hour, SURF } from './ironhaven-rooms-light.js';
 import { Drawings, hanging, framed, panel, cup, stubs, chalk, chair } from './coast-mages-kept.js';
@@ -31,14 +32,14 @@ function islands(group, Lk, zone) {
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const c = Math.hypot((i + 0.5) * w - MAP.r, (j + 0.5) * w - MAP.r); if (c > MAP.r + w) continue; put(i, j); put(i, j + 1); put(i + 1, j + 1); put(i, j); put(i + 1, j + 1); put(i + 1, j); }
   /* its colours, and the gilt drawn in it: the coasts, two lines of the sea round them, and the meridians */
   const N = 768, cv = document.createElement('canvas'); cv.width = cv.height = N; const cx = cv.getContext('2d'), im = cx.createImageData(N, N), D = im.data, g8 = (v) => Math.round(255 * Math.pow(Math.min(1, Math.max(0, v)), 1 / 2.2));
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+  const tex = new THREE.CanvasTexture(cv); whenBuilt((function* () { yield; for (let j = 0; j < N; j++) for (let i = (j % 2 || (yield), 0); i < N; i++) {
     const x = (i + 0.5) / N * 2 * MAP.r - MAP.r, z = (j + 0.5) / N * 2 * MAP.r - MAP.r, o = (j * N + i) * 4, r = Math.hypot(x, z); if (r > MAP.r + 0.05) { D[o + 3] = 255; continue; }
     const [d, I] = shore(x, z), v = nz(x * 14, z * 14), t = nz(x * 5 + 2, z * 5); let c, g = 0;
     if (d < 1) { const k = Math.min(1, heightOf(x, z) / I.high * 1.05), s = k * k * (3 - 2 * k); c = I.low.map((q, a) => lerp(q, I.top[a], s) * (0.8 + 0.4 * v)); if (d > 0.975) g = 1; }
     else { const q = Math.exp(-(d - 1) * 3.2), tile = (Math.abs(((Math.atan2(z, x) / TAU * 96) % 1 + 1) % 1 - 0.5) > 0.47 || (r / 0.2) % 1 < 0.05) && r > 0.6 ? 0.72 : 1; c = [lerp(0.018, 0.09, q), lerp(0.075, 0.27, q), lerp(0.125, 0.29, q)].map((e) => e * (0.8 + 0.35 * t) * tile); const e = calm(x, z); if (d > 1.12 && Math.min(Math.abs(e - 1.38), Math.abs(e - 1.62)) < 0.007) g = 0.55; const lon = x / DEG, lat = z / DEG; if (Math.min(Math.abs(lon - Math.round(lon / 15) * 15), Math.abs(lat - Math.round(lat / 15) * 15)) * DEG < 0.008) g = Math.max(g, 0.75); }
     if (r > MAP.r - 0.16 && r < MAP.r - 0.1) g = 1; const G = [0.62, 0.4, 0.12]; for (let a = 0; a < 3; a++) D[o + a] = g8(lerp(c[a], G[a], g)); D[o + 3] = 255;
   }
-  cx.putImageData(im, 0, 0); const tex = new THREE.CanvasTexture(cv); tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  cx.putImageData(im, 0, 0); tex.needsUpdate = true; })()); tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   const mat = surface('mages-map'); mat.map = tex; const m = finish(M, 'coast-mages-hall:map', Lk, mat); m.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); m.receiveShadow = true; m.castShadow = false; group.add(m);
   const f = zone.floor(0, 0, MAP.r + 0.05, MAP.r + 0.05, 0, (x, z) => MAP.y + (Math.hypot(x, z) < MAP.r ? heightOf(x, z) : 0)); f.in = (x, z) => x * x + z * z < (MAP.r + 0.05) ** 2; return mat;
 }

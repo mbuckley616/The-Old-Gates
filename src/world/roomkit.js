@@ -10,7 +10,8 @@ import { mapOf } from './mapmarks.js';
 import { TIERS } from './layout.js';
 import { GLOWS } from './cavedark.js';
 import { smooth, clamp } from '../core/util.js';
-import { setTreads, setFires } from './ironhaven-treads.js';
+import { built } from './roomwork.js';
+import { treadSteps, setFires } from './ironhaven-treads.js';
 
 /* the light of a room that asks for nothing else. By day: what comes in at its windows, cool and even, and the sun’s own light
    as the key if it has `sun`. By lamplight: warm and low, a soft key from overhead that sets the furniture on the floor.
@@ -43,14 +44,16 @@ class Room {
     this.out = null; this.set();
   }
   /* built the first time anyone goes in: a part of a second, behind the door’s dark */
-  raise() {
-    if (this.out) return; const { row } = this, t0 = performance.now(), out = this.out = row.build(this.group, Zones[row.id]) || {}; G.scene.add(this.group);
-    if (!TREADS_OWN.has(row.id)) { this.treads = setTreads(this.group, Zones[row.id]); setFires(out.fires, Zones[row.id]); }   /* its floors to its boards (Session 3668), and its fires solid (3675) */
+  raise() { if (this.out) return; const t0 = performance.now(), w = this.making(); while (!w.next().done); this.ms = performance.now() - t0; }
+  /* the same a piece at a time, from outside its door (`atDoors`; Session 3880): begun once, and whoever goes in before it is done finishes it */
+  making() { return this.work || (this.work = this.make()); }
+  *make() {
+    const { row } = this, out = yield* built(() => row.build(this.group, Zones[row.id])); yield; G.scene.add(this.group);
+    if (!TREADS_OWN.has(row.id)) { this.treads = yield* treadSteps(this.group, Zones[row.id]); yield; setFires(out.fires, Zones[row.id]); }   /* its floors to its boards (Session 3668), and its fires solid (3675) */
     for (const k of ['smokes', 'fires', 'lamps']) for (const f of out[k] || []) { f.zone = row.id; G.fx[k].push(f); }
     for (const l of out.glows || []) GLOWS.push({ zone: row.id, glow: true, dark: 1, reach: 14, r: 0.6, color: [1.0, 0.6, 0.28], ...l });   /* a light with no flame that the game draws: a wheel of candles, a lantern */
     const own = (l) => (l || []).map((o) => ({ ...o, zone: row.id }));
-    G.emit('built', this.region, { spots: own(out.spots), chests: own(out.chests) });
-    this.ms = performance.now() - t0;
+    this.out = out; G.emit('built', this.region, { spots: own(out.spots), chests: own(out.chests) }); this.work = null;
   }
   /* the light as the hour and the cloud have it. The key is one lamp: the sun while enough of it comes in, and the lamps’ own when it has gone, never both */
   set() {
@@ -81,6 +84,16 @@ class Room {
     p.pos.x = best.x; p.pos.y = best.y; p.pos.z = best.z; p.yaw = G.cam.yaw = best.yaw; G.cam.init = false;
   }
   tick(p, dt) { this.set(); if (this.row.tick) this.row.tick(p, dt, this); }
+}
+/* Whoever walks up to a door for the first time has the room behind it made as they come, `PIECE` milliseconds a frame, the nearest door first, and
+   a rest after a piece that ran long (Session 3880; game/play.js). Only a room whose `build` is itself in steps (a generator): one that is not would stop
+   the street for longer than its door's dark does */
+const REACH = 45, PIECE = 3, STEPPED = Object.getPrototypeOf(function* () {}); let rest = 0;
+export function atDoors(p, dt) {
+  rest -= dt; if (rest > 0 || !G.rooms) return; let best = null, near = REACH;
+  for (const id in G.rooms) { const R = G.rooms[id]; if (R.out || !R.row || R.region !== G.zone || Object.getPrototypeOf(R.row.build) !== STEPPED) continue; const d = Math.hypot(R.at.x - p.pos.x, R.at.z - p.pos.z); if (d < near) { near = d; best = R; } }
+  if (!best) return; const w = best.making(), t0 = performance.now(); let t = t0;
+  do { if (w.next().done) return; const n = performance.now(); if (n - t > 16) { rest = 0.3; return; } t = n; } while (t - t0 < PIECE);
 }
 /* every room is a zone from the moment its row is here, so a save made in one is known before anything is built */
 export function openRooms(rows, region, street) {
