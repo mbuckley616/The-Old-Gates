@@ -11,7 +11,7 @@ export const treasureJumps = ({ blooded, at }) => ({
     say: 'Walk over them, then open your pack and put them on.', at,
     setup() {
       blooded(); able(); const f = [-Math.sin(at[2]), -Math.cos(at[2])];
-      ORDER.forEach((id, i) => { const r = i >> 2, s = (i % 4 - 1.5) * 1.9, d = 5 + r * 2.6, x = at[0] + f[0] * d - f[1] * s, z = at[1] + f[1] * d + f[0] * s; drop({ k: 'jump:treasure:' + i, id, n: 1, x, y: +Math.max(0, heightAt(x, z)).toFixed(2), z, zone: 'vale', day: S.w.day }); });
+      ORDER.forEach((id, i) => { const r = i >> 2, s = (i % 4 - 1.5) * 1.9, d = 4 + r * 2.4, x = at[0] + f[0] * d - f[1] * s, z = at[1] + f[1] * d + f[0] * s; drop({ k: 'jump:treasure:' + i, id, n: 1, x, y: +Math.max(0, heightAt(x, z)).toFixed(2), z, zone: 'vale', day: S.w.day }); });
     } },
   'treasures-night': { name: 'The treasures, worn, by night', what: 'The same place in the dark, with the lantern lit at your belt, the bow in your hand and the cloak, the gold circlet, the gloves and the boots on you. The other two are in your pack.', hour: 23,
     say: 'The lantern lights your way, with both hands free.', at,

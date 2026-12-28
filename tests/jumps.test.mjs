@@ -1330,7 +1330,7 @@ try {
     'chapel:bound',
     'climb:bound',
     'columns:bound',
-    'crannog:bound',
+    'crannog:reliquary',
     'crypt-box:plain',
     'crypt-gifts:bound',
     'crypt-ledge:bound',
@@ -1359,7 +1359,7 @@ try {
     'minehead:bound',
     'nave:bound',
     'netshed:plain',
-    'oldoak:bound',
+    'oldoak:reliquary',
     'quarry:bound',
     'rath:bound',
     'roof:bound',
@@ -2236,7 +2236,7 @@ try {
     out.own = ruled.filter((d) => said(d) !== said(fillChest({ id: d.id, tier: d.tier, reach: d.reach, small: d.small }, locked(d)))).map((d) => d.id).join();
     out.road = ruled.filter((d) => d.reach === 0 && d.loot.some((q) => /weapon|shield|head|body|hands|legs|charm/.test(ITEMS[q[0]].type))).length;
     const geared = (d) => d.loot.some((q) => /weapon|shield|head|body|hands|legs|charm/.test(ITEMS[q[0]].type)); out.climbs = ruled.filter((d) => d.reach >= 2 && !geared(d)).length;
-    out.ends = [by('crypt').tier, by('crypt').reach, by('crypt').kind, worth(by('crypt')) < 60, by('dw-mere-rock').tier, by('dw-mere-rock').reach, by('dw-mere-rock').kind === 'gilt', worth(by('dw-mere-rock')) > 3 * worth(by('crypt')), worth(by('dw-cave')) > worth(by('dw-road')), worth(by('tor')) > worth(by('crypt'))].join();
+    out.ends = [by('crypt').tier, by('crypt').reach, by('crypt').kind, worth(by('crypt')) < 60, by('dw-mere-rock').tier, by('dw-mere-rock').reach, by('dw-mere-rock').kind === 'reliquary', worth(by('dw-mere-rock')) > 3 * worth(by('crypt')), worth(by('dw-cave')) > worth(by('dw-road')), worth(by('tor')) > worth(by('crypt'))].join();
     out.hand = [said(by('crypt-gifts')), said(by('crypt-box')), said(by('crypt-niche')), said(by('ruin'))].join(' | ');
     /* the two jump-ins stand at the rule's two ends, each before its chest; and one opened is opened for good: a
        second asking of the rule gives what the first did, and an opened chest is offered to nobody */
@@ -2248,6 +2248,44 @@ try {
   t.check('a chest’s fill follows its place: every chest no place filled by hand holds a purse of its tier and reach and things the game has, a lock counting as a step of reach and the outlaws’ three chests locked, each one’s fill is read from that chest alone, none beside a road holds gear and every one up a climb, behind a fight or reached by a power alone does, the hard ones are worth more than the easy and the best over three times the least; the crypt’s and the quest’s keep what was written for them; the two jump-ins stand before the least and the best, and one opened gives nothing twice',
     fills.n >= 34 && fills.climbs === 0 && ['crypt', 'deepwood', 'gate', 'gate2', 'vale'].every((z) => fills.zones.split(',').includes(z)) /* the lesser gate's three (Session 3437); these five are among them, and a region's first chest breaks nothing (Session 3580) */ && fills.purse === '' && ['dw-mere-camp:2', 'farmstead:1', 'loft:2'].every((k) => fills.locks.split(',').includes(k)) /* the three named, among however many are locked: Greywatch's strongbox is a fourth (Session 3481) */ && fills.own === '' && fills.road === 0 && fills.ends === '1,0,plain,true,2,3,true,true,true,true'
     && fills.hand === '12 bread2,crypt_key1,leather_cap1 | undefined torch1 | 12 blue_cloak1,yarrow2 | 34 strongbox1' /* (the first cloak is in the crypt's last box; Session 3640) */ && fills.jumps === 'crypt,dw-mere-rock' && fills.thrown && fills.again && fills.errs === 0, JSON.stringify(fills));
+
+  /* the eight treasures (Session 3859): each lies in one chest and no other, one opened before they were made gives its owner the treasure and nothing twice, and each does its one thing */
+  const prize = await page.evaluate(async () => {
+    const was = G.noDraw, mini = G.hud.drawMini, dt = 1 / 30, out = {}; G.noDraw = true; G.hud.drawMini = () => {};
+    const St = await import('/src/game/state.js'), { TREASURE, treasureLeft } = await import('/src/game/loot.js'), { Shots } = await import('/src/game/shots.js'), ids = Object.values(TREASURE).map((q) => q[0]).sort();
+    G.jump('sea-perch-chest'); G.run(20, dt);
+    out.once = ids.length === new Set(ids).size && ids.join() === Object.keys(St.ITEMS).filter((id) => St.ITEMS[id].treasure).sort().join() && ids.every((id) => G.chests.filter((c) => (c.def.loot || []).some((q) => q[0] === id)).every((c) => TREASURE[c.def.id] && TREASURE[c.def.id][0] === id));
+    out.held = G.chests.filter((c) => TREASURE[c.def.id] && !(c.def.treasure === TREASURE[c.def.id][0] && c.def.loot[0][0] === c.def.treasure)).map((c) => c.def.id).join();
+    /* a save from before: the chest is open and its iron gone. It is shut again, and holds the treasure alone */
+    const c = G.chests.find((q) => q.def.id === 'sea-perch'), T = G.S.w.taken, key = 'chest:sea-perch', lies = () => G.S.w.drops.map((d) => d.id).sort().join(); T[key] = 1; delete T[key + ':treasure']; (await import('/src/game/play.js')).showZone('sea'); G.run(20, dt);
+    G.tap('interact'); G.run(80, dt); out.old = lies() === 'captains_needle' && !!T[key + ':treasure'] && !treasureLeft(c.def, T); G.S.w.drops.length = 0; G.run(60, dt); G.player.pos.x += 0.01; G.run(30, dt); out.shut = !G.prompt || G.prompt.type !== 'chest';
+    /* a new one gives the whole of it */
+    delete T[key]; delete T[key + ':treasure']; G.jump('sea-perch-chest'); G.run(20, dt); G.tap('interact'); G.run(40, dt); out.fresh = G.S.w.drops.filter((d) => d.id === 'captains_needle').length + ',' + G.S.w.drops.filter((d) => d.id === 'ember').length;
+    St.give('captains_needle', 1, true); St.equip('captains_needle'); G.run(330, dt); const b = G.treasures.bearing(G.player); out.needle = !!b && b.id !== 'perch' && St.blowsLeft('captains_needle') < 60;
+    G.jump('treasures'); G.run(20, dt); const p = G.player; for (const id of ids) if (!St.count(id)) St.give(id, 1, true);
+    /* the bow's arrow is back in the quiver, and is lost like any other when the bow is cold */
+    const shoot = () => { G.tap('attack'); let low = 99; for (let i = 0; i < 150; i++) { G.run(1, dt); low = Math.min(low, St.count('arrow')); } return [low, St.count('arrow')].join('-'); }, n = St.count('arrow');
+    St.equip('swallow_bow'); G.run(15, dt); out.bow = shoot() === `${n - 1}-${n}`; G.S.c.warm.swallow_bow = 0; St.recalc(); out.bowCold = shoot() === `${n - 1}-${n - 1}`;
+    /* the shield sends back what it guards, with the harm it came with, and only while it is warm */
+    St.equip('iron_sword'); St.equip('still_shield'); G.run(15, dt); const f = { team: 'foe', power: 15, zone: G.zone, scale: 1, swingN: 0, onParried() {}, pos: new THREE.Vector3(p.pos.x + p.fx * 12, p.pos.y, p.pos.z + p.fz * 12), fx: -p.fx, fz: -p.fz, centre(v) { return v.set(this.pos.x, this.pos.y + 1, this.pos.z); } };
+    const sent = () => { G.hold('block', true); G.run(20, dt); const a = new THREE.Vector3(f.pos.x, f.pos.y + 1.2, f.pos.z); Shots.loose(f, a, Shots.aim(a, new THREE.Vector3(p.pos.x, p.pos.y + 1.1, p.pos.z), 30, new THREE.Vector3()), { name: 'check', shot: true, dmg: 1 }, 1); let s = null; for (let i = 0; i < 40 && !s; i++) { G.run(1, 1 / 60); s = Shots.flying.find((q) => q.att === p); } G.hold('block', false); G.run(50, dt); return s ? Math.round(s.def.dmg * p.power) : 0; };
+    out.shield = sent(); G.S.c.warm.still_shield = 0; St.recalc(); G.run(2, dt); out.shieldCold = sent();
+    /* the cloak: how fast one sinks under it, warm and cold */
+    const sink = (w) => { G.S.c.warm.rings_cloak = w; St.recalc(); G.go(152, -78, 0); p.pos.y += 60; p.vel.set(0, 0, 0); p.mp = p.mpMax; G.hold('jump', true); G.hold('forward', true); G.run(20, dt); const y = p.pos.y; G.run(60, dt); const g = p.gliding; G.hold('jump', false); G.hold('forward', false); const v = (y - p.pos.y) / 2; G.go(152, -78, 0); p.vel.set(0, 0, 0); G.run(10, dt); return g ? v : 0; };
+    St.equip('rings_cloak'); const w = sink(45), k = sink(0); out.cloak = w > 0 && w < k * 0.8 && w > k * 0.5;
+    /* the gloves: the same ledge, sooner and for nothing; and no higher a one */
+    const pull = () => { G.go(152, -78, 0); G.run(4, dt); const s = p.stam = 40; p.mantle({ x: p.pos.x, y: p.pos.y + 1.2, z: p.pos.z - 1 }, 0); let i = 0; const cost = s - p.stam; while (p.mode === 'mantle' && i < 90) { G.run(1, 1 / 60); i++; } return [i, cost]; };
+    const bare = pull(); St.equip('crag_gloves'); G.run(2, dt); const horn = pull(); out.gloves = bare[1] > 0 && horn[1] === 0 && horn[0] < bare[0] * 0.8;
+    /* the boots: over the bay, a hard swim */
+    const swim = () => { G.go(sea[0], sea[1], sea[2]); p.pos.y = 0; p.vel.set(0, 0, 0); G.run(30, dt); p.stam = 50; G.hold('forward', true); G.hold('sprint', true); G.run(30, dt); const x = p.pos.x, z = p.pos.z, s = p.stam; G.run(30, dt); const o = [p.afloat, Math.hypot(p.pos.x - x, p.pos.z - z), s - p.stam]; G.hold('forward', false); G.hold('sprint', false); return o; };
+    let sea = null; for (let x = -900; x < 900 && !sea; x += 40) for (let z = -900; z < 900 && !sea; z += 40) { let deep = true; for (let q = -30; q <= 30; q += 10) for (let r = -30; r <= 30; r += 10) if (G.Land.heightAt(x + q, z + r) > -4) deep = false; if (deep) sea = [x, z, 0]; }
+    const wet = swim(); St.equip('otter_boots'); G.run(2, dt); const otter = swim(); out.boots = wet[0] && otter[0] && otter[1] > wet[1] * 1.12 && otter[2] <= 0 && wet[2] > 0; out.swam = [wet, otter].map((q) => q.map((v) => +(+v).toFixed(1)).join()).join(' ');
+    /* the lantern is lit in the dark and burns down; and the circlet is only worth a great deal */
+    G.jump('treasures-night'); G.run(320, dt); out.lamp = G.treasures.lamp.r > 0.3 && St.blowsLeft('keepers_lantern') < 75; out.gold = St.ITEMS.dawn_circlet.value >= 5 * Math.max(...ids.filter((id) => id !== 'dawn_circlet').map((id) => St.ITEMS[id].value)) && !St.ITEMS.dawn_circlet.armor;
+    G.hud.drawMini = mini; G.noDraw = was; out.errs = G.errs.length; return out;
+  });
+  t.check('the eight treasures lie in one chest each and in no other; one opened before they were made is shut again with the treasure alone in it, once; and each does its one thing while it is warm: the needle, the bow’s arrow, the shield’s answer, the slow glide, the quick climb, the hard swim, the light; the circlet does nothing and is worth the most',
+    prize.once && prize.held === '' && prize.old && prize.shut && prize.fresh === '1,1' && prize.needle && prize.bow && prize.bowCold && prize.shield === 15 && prize.shieldCold === 0 && prize.cloak && prize.gloves && prize.boots && prize.lamp && prize.gold && prize.errs === 0, JSON.stringify(prize));
 
   /* every thing a pool can give is a thing the game has whole (Session 3591): its row, a value, a kind there is a place
      for on the body, and something to be seen: a shape with triangles in it for the hand, a look for what is worn */

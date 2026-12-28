@@ -349,7 +349,7 @@ export const JUMPS = {
   'loot-tiers': { name: 'Loot by tier: the least chest', what: 'The plain chest by the crypt door, two steps ahead: the vale’s safest ground, beside its first road, so it holds the least a chest can (a few coins and a flask or two). Open it, then open the jump-in loot-tiers-top for the best chest the game has.', hour: 9,
     say: 'The least a chest holds. The best is the jump-in loot-tiers-top.',
     at: facing(11.5, 556.0, 10.5, 557.5), setup() { upTo('out_of_dark', 10); } },
-  'loot-tiers-top': { name: 'Loot by tier: the best chest', what: 'On top of the rock in the Deepwood’s broad water, which only the great jump or a glide reaches, in the more dangerous second region: the chest two steps ahead holds the most a chest can today (a heavy purse, a piece of steel, the Crown’s or the best hide gear, and supplies). The least is the jump-in loot-tiers.', hour: 9, zone: 'deepwood',
+  'loot-tiers-top': { name: 'Loot by tier: the best chest', what: 'On top of the rock in the Deepwood’s broad water, which only the great jump or a glide reaches, in the more dangerous second region: the chest two steps ahead holds one of the eight treasures, a thing found nowhere else, with a heavy purse and supplies. The least is the jump-in loot-tiers.', hour: 9, zone: 'deepwood',
     say: 'The best a chest holds today. Glide off the rock to leave.',
     at: facing(MERE.rock.x + 0.6, MERE.rock.z - 3.1, MERE.rock.x + 0.6, MERE.rock.z - 1.2), setup() { runner(200); S.c.leap = true; S.c.glide = true; } },
   /* a character as the sheet makes one (`make` is what the sheet would hand to a new game), for the two that are not the sword */

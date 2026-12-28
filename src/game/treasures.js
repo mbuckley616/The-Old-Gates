@@ -28,7 +28,7 @@ import '../actors/treasure-shapes.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _q = new THREE.Quaternion(), _r = new THREE.Quaternion(), _e = new THREE.Euler();
 /* `every`: seconds of use to a charge */
-export const SOAR = { sink: 0.67, every: 2 }, LAMP = { every: 8, r: 0.36, cold: 0.09, reach: 15, dark: 0.35 }, NEEDLE = { every: 10, near: 130, gap: 0.05, far: 62 }, GRIP = 0.34, HOME = { speed: 17, more: 26 };
+export const SOAR = { sink: 0.67, every: 2 }, LAMP = { every: 8, r: 0.36, cold: 0.09, reach: 15, dark: 0.35 }, NEEDLE = { every: 10, near: 130, gap: 0.022, far: 62 }, GRIP = 0.34, HOME = { speed: 17, more: 26 };
 /* each place at sea, and the chest that is what one came for */
 const LEFT = { light: ['sea-light'], perch: ['sea-perch'], rings: ['sea-rings'], town: ['sea-town-deep'], fog: ['sea-fog'], ice: ['sea:ice'] };
 
@@ -46,7 +46,7 @@ const Belt = {
     const m = thing(id), g = new THREE.Group(); m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox, k = (id === 'keepers_lantern' ? 0.2 : 0.1) / (b.max.y - b.min.y);
     m.scale.setScalar(k); m.position.y = -b.max.y * k; m.matrixAutoUpdate = true; m.castShadow = true; g.add(m); g.name = 'belt-treasure';
     if (id === 'keepers_lantern') { this.flame = new THREE.Mesh(new THREE.OctahedronGeometry(0.019, 1), new THREE.MeshBasicMaterial({ color: 0xffffff })); this.flame.scale.y = 1.7; this.flame.position.y = -0.125; g.add(this.flame); }
-    const r = p.rig.rest?.hips; g.position.set(id === 'keepers_lantern' ? 0.185 : -0.15, (r ? 0.995 - r.y : 0), id === 'keepers_lantern' ? -0.09 : -0.115); p.rig.bones.hips.add(g); this.m = g;
+    const r = p.rig.rest?.hips; g.position.set(id === 'keepers_lantern' ? 0.125 : -0.125, (r ? 0.995 - r.y : 0), id === 'keepers_lantern' ? -0.15 : -0.13); p.rig.bones.hips.add(g); this.m = g;
   },
   update(p, dt, k) {
     if (!this.m) return; const g = this.m, h = Math.min(dt, 0.1);
@@ -63,7 +63,7 @@ function lantern(p, dt) {
   const worn = on('charm', 'keepers_lantern') && !p.dead, i = GLOWS.indexOf(lamp), dark = isOpen(G.zone) ? Math.max(U.uNight.value, G.gloom || 0) : 1, w = warm('keepers_lantern');
   if (worn && i < 0) GLOWS.push(lamp); else if (!worn && i >= 0) { GLOWS.splice(i, 1); lamp.own = null; }
   if (!worn) return 0;
-  lamp.zone = p.zone; lamp.r = w ? LAMP.r : LAMP.cold; lamp.x = p.pos.x + p.fx * 0.55 - p.fz * 0.25; lamp.z = p.pos.z + p.fz * 0.55 + p.fx * 0.25; lamp.y = p.pos.y + 0.75;
+  lamp.zone = p.zone; lamp.r = w ? LAMP.r : LAMP.cold; lamp.x = p.pos.x + p.fx * 0.15 - p.fz * 0.75; lamp.z = p.pos.z + p.fz * 0.15 + p.fx * 0.75; lamp.y = p.pos.y + 0.75;
   if (lamp.own) lamp.own.position.set(lamp.x, lamp.y + 0.5, lamp.z);
   if (w && dark > LAMP.dark) burn('keepers_lantern', dt, LAMP.every);
   return w ? 0.35 + 0.65 * dark : 0.12;
@@ -74,13 +74,17 @@ export function bearing(p) {
   for (const k in LEFT) { if (LEFT[k].every((id) => S.w.taken['chest:' + id] && !(TREASURE[id] && treasureLeft({ id, treasure: true }, S.w.taken)))) continue; const d = Math.hypot(THINGS[k].x - X, THINGS[k].z - Z); if (d < bd) { bd = d; best = k; } }
   return best && bd > NEEDLE.near ? { id: best, d: bd, x: (THINGS[best].x - X) / bd, z: (THINGS[best].z - Z) / bd } : null;
 }
-let needleT = 0;
+let needleT = 0; const from = new V3(), going = new V3();
 function needle(p, dt) {
+  /* they go with whoever stands on a ship under way, or the line would trail away behind her */
+  going.copy(p.pos).sub(from).multiplyScalar(1 / Math.max(dt, 1e-3)); if (going.length() > 45) going.set(0, 0, 0); from.copy(p.pos);
   if (!on('charm', 'captains_needle') || !warm('captains_needle') || p.dead) return; const b = bearing(p); if (!b) return;
-  burn('captains_needle', dt, NEEDLE.every); needleT -= dt;
+  burn('captains_needle', dt, NEEDLE.every); needleT -= dt; if (needleT < -0.5) needleT = 0;
+  /* from the chest down to the water, the further off the higher one stands */
+  const up = Math.max(0, p.pos.y), down = 34 + up * 1.8, far = Math.max(NEEDLE.far, down + 24);
   while (needleT <= 0) {
-    needleT += NEEDLE.gap; const d = 2 + Math.pow(Math.random(), 1.4) * NEEDLE.far, x = p.pos.x + b.x * d, z = p.pos.z + b.z * d, k = Math.min(1, d / 34), y = (p.pos.y + 1.15) * (1 - k) + (Swell.at(x, z) + 0.7) * k, w = 0.12 + d * 0.004;
-    G.fx?.glow.emit(x + (Math.random() - 0.5) * w, y, z + (Math.random() - 0.5) * w, b.x * 9, 0.1, b.z * 9, 1.1, 0.045 + d * 0.0016, 0.75, 1.7, 2.3, 0.9, 0, 0.4);
+    needleT += NEEDLE.gap; const d = 1.5 + Math.pow(Math.random(), 1.2) * far, x = p.pos.x + b.x * d, z = p.pos.z + b.z * d, k = Math.min(1, d / down), y = (p.pos.y + 1.15) * (1 - k) + (Swell.at(x, z) + 0.7) * k, w = 0.12 + d * 0.004;
+    G.fx?.glow.emit(x + (Math.random() - 0.5) * w, y, z + (Math.random() - 0.5) * w, going.x + b.x * 7, 0.1, going.z + b.z * 7, 1.3, 0.1 + d * 0.008, 0.8, 1.9, 2.6, 1, 0, 0);
   }
 }
 /* ---- the cloak: how it is with a glider in it */

@@ -102,11 +102,16 @@ HELD.swallowbow = (M) => {
 };
 /* a round of polished silver, bowed like the top of a drop, with the rings a stone leaves in still water standing on it */
 HELD.stillshield = (M) => {
-  const R = 0.355, bow = 0.075, X = (r) => bow * (1 - (r / R) ** 2), P = (r, a, off) => [X(r) + off, Math.cos(a) * r, Math.sin(a) * r], n = 28;
-  /* the face, in hoops: it stands and falls a little from one to the next, light where it faces up and dark where down, as water does */
-  const hoops = [0, 0.045, 0.075, 0.105, 0.135, 0.165, 0.195, 0.225, 0.255, 0.285, 0.315, 0.355], up = (i) => (i === 0 ? 0.018 : i % 2 ? 0.0 : 0.011 - i * 0.0006);
-  for (let j = 1; j < hoops.length; j++) for (let i = 0; i < n; i++) { const a = i / n * TAU, b = (i + 1) / n * TAU, sky = 0.5 + 0.5 * Math.cos((a + b) / 2), k = sky * 0.5 + (j % 2 ? 0.32 : 0.12) * (0.4 + sky), col = new THREE.Color(0x5f7f92).lerp(new THREE.Color(0xeaf4f8), Math.min(1, k)).getHex(); M.quad(P(hoops[j - 1], a, 0.018 + up(j - 1)), P(hoops[j - 1], b, 0.018 + up(j - 1)), P(hoops[j], b, 0.018 + up(j)), P(hoops[j], a, 0.018 + up(j)), col, [-9, 0, 0]); M.quad(P(hoops[j - 1], a, 0), P(hoops[j - 1], b, 0), P(hoops[j], b, 0), P(hoops[j], a, 0), 0x3b4a55, [9, 0, 0]); }
-  M.along(Array.from({ length: 28 }, (_, i) => { const a = i / 28 * TAU; return [0.012, Math.cos(a) * R, Math.sin(a) * R, 0.0165]; }), 0xc3ccd3, true);
-  for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * TAU; M.ball(0.0135, [0.026, Math.cos(a) * R, Math.sin(a) * R], 0x8fb7cc); }
+  const R = 0.355, bow = 0.075, n = 36, X = (r) => bow * (1 - (r / R) ** 2), P = (r, a, off) => [X(r) + off, Math.cos(a) * r, Math.sin(a) * r];
+  /* the face shows what a mirror held up would: pale sky over the middle, a line of far hills, dark water under it; and on it five
+     ripples, further apart as they go out, each a thin bright crest with its shade on the outer side */
+  const hoops = [[0, 0.016, 0.7]]; for (const c of [0.042, 0.092, 0.152, 0.22, 0.294]) hoops.push([c - 0.017, 0, 0], [c, 0.0085, 0.75], [c + 0.007, 0.0085, 0.95], [c + 0.018, 0, -0.45]); hoops.push([R, 0, 0]);
+  const DEEP = new THREE.Color(0x2c4048), HILL = new THREE.Color(0x4b5c60), SKY = new THREE.Color(0x9fb2bc), HIGH = new THREE.Color(0xc3d0d6), LIT = new THREE.Color(0xeef6f8), DIM = new THREE.Color(0x1c2a31);
+  for (let j = 1; j < hoops.length; j++) for (let i = 0; i < n; i++) {
+    const [r0, u0] = hoops[j - 1], [r1, u1, k] = hoops[j], a = i / n * TAU, b = (i + 1) / n * TAU, y = Math.cos((a + b) / 2) * (r0 + r1) / 2 / R + 0.05 * Math.sin((a + b) * 1.7), col = y > 0.1 ? SKY.clone().lerp(HIGH, Math.min(1, (y - 0.1) * 1.3)) : y > -0.04 ? HILL.clone() : DEEP.clone().lerp(HILL, Math.max(0, -y - 0.35)); col.lerp(k > 0 ? LIT : DIM, Math.abs(k) * 0.6);
+    M.quad(P(r0, a, 0.018 + u0), P(r0, b, 0.018 + u0), P(r1, b, 0.018 + u1), P(r1, a, 0.018 + u1), col.getHex(), [-9, 0, 0]); M.quad(P(r0, a, 0), P(r0, b, 0), P(r1, b, 0), P(r1, a, 0), 0x2f3a42, [9, 0, 0]);
+  }
+  M.along(Array.from({ length: 28 }, (_, i) => { const a = i / 28 * TAU; return [0.012, Math.cos(a) * R, Math.sin(a) * R, 0.0165]; }), 0x8d989f, true);
+  for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * TAU; M.ball(0.0135, [0.026, Math.cos(a) * R, Math.sin(a) * R], 0xd5e2e8); }
   M.ball(0.026, [bow + 0.034, 0, 0], 0xf2fbff); M.box(0.022, 0.13, 0.03, -0.018, 0, 0, 0x4a3322); return { len: 0 };
 };
