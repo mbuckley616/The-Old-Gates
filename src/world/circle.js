@@ -365,14 +365,14 @@ export const Circle = {
    bare earth at the stones' feet, the ring kept clear of trees, its name, and where the map's point truly is */
 export function standingStones(def) {
   const build0 = def.build, paint0 = def.paint, forest0 = def.forest, great0 = def.flora.great;
-  def.build = (g, zone) => {
-    const out = build0(g, zone) || {}, mine = build(g, zone);
+  def.build = function* (g, zone) {
+    const out = yield* build0(g, zone); yield; const mine = build(g, zone);
     /* its chest is put before the crag's, which is filled last (world/deepwood.js): a chest's fill is its own */
     out.chests = [...mine.chests, ...(out.chests || [])];
     return out;
   };
-  def.paint = (g, T) => {
-    paint0(g, T);
+  def.paint = function* (g, T) {
+    yield* paint0(g, T); yield;
     for (const s of stones()) T.disc(s.x, s.z, s.mid ? 3.4 : 2.3, '#004800', 2);
     const F = lying(); T.disc(F.x, F.z, 2.2, '#003000', 2);
   };

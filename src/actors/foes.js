@@ -16,7 +16,7 @@ import { buildBear, BearAnim, BEAR } from './bear.js';
 import { buildDeer, deerPose } from './deer.js';   /* the deer's body, and its legs, ears, tail and jaw (Session 3513) */
 import { Shroud } from './cape.js';
 import { STALKER, buildStalker, StalkerAnim, STALKER_AT } from './stalker.js';   /* the quilled stalker, whole in a file of its own (Session 3406) */
-import { TROLL, buildTroll, TrollAnim, TrollMind } from './troll.js';
+import { TROLL, buildTroll, trollAhead, TrollAnim, TrollMind } from './troll.js';
 import { KIND as SENTINEL, attachSentinel } from './sentinel.js';
 import { DUELIST, duelistRow, duelRows } from './duelist.js';
 import { fightRows } from './people.js';   /* the new figure's test fight (Session 3536), on a line of its own */
@@ -27,6 +27,8 @@ import { MIMIC, attachMimic, mimicRow } from './mimic.js';   /* the mimic, whole
 import { mimicRows } from '../game/mimics.js';   /* and where one may be in the world (Session 3435) */
 import { GARGOYLE, gargoyleRow, attachGargoyle } from './gargoyle.js';   /* the gargoyle, whole in a file of its own (Session 3410) */
 import { WISP, attachWisp } from './wisp.js'; import { keep } from '../world/gatekeepers.js';   /* the Wind gate's own guard, on its test links alone (Session 3667), on a line of its own */
+import { spiderAhead } from './spider-body.js';
+import { COMING } from '../core/idle.js';
 import { SPIDER, SPIDER_AT, attachSpider } from './spider.js';   /* the giant spider, whole in files of its own (Session 3449) */
 import { GOAT_KIND, attachGoat, goatRows } from './goat.js';   /* the old road's goats, whole in a file of their own (Session 3452) */
 import { MOVES } from '../game/moves.js';
@@ -954,6 +956,8 @@ export function columnFoes() { return COLUMN_FOES.map(([u, v, t], i) => { const 
 /* where the jump `flask` stands its wolf: open, level grass thirty metres west of the wayshrine (Session 3447) */
 export const FLASK_MEN = [[-24, -10.5], [-26.5, -7.5], [-27.5, -12]].map(([x, z]) => [SITES.shrine.x + x, SITES.shrine.z + z]);
 // ---- who lairs where. Ids are place and index, so a save can name the ones that stay dead.
+/* the shapes that take long to work out, before those who wear them are made: a troll's a fifth of a second (core/idle.js, `COMING`; Session 3880) */
+COMING.push(function* beasts() { for (const o of table()) if (o.kind === 'troll') yield* trollAhead(); else if (o.kind === 'spider') { yield* spiderAhead({ seed: 'spider-look:' + o.id }); yield; } });
 function table() {
   const d = SITES.den, r = SITES.ruin, T = [];
   /* only the loaded region's are made (Session 3334): a body's ground is the loaded land's, and one made for another

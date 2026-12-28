@@ -272,10 +272,10 @@ export const PLAN = {
    `packs` (as `PACKS`, world/layout.js) and `life` (a function that answers the region's table for render/life.js; one row has it) */
 export const PARTS = [];
 export const part = (p) => { if (!PARTS.includes(p)) PARTS.push(p); return p; };
-function build(g, zone) {
+function* build(g, zone) {
   const made = {};
-  for (const p of PARTS.slice().sort((a, b) => a.order - b.order)) if (p.build) made[p.id] = p.build(g, zone) || null;   /* the city's pieces, in the paper's order */
-  layFooting(g, zone);   /* and their paving is what one stands on (Session 3668) */
+  for (const p of PARTS.slice().sort((a, b) => a.order - b.order)) if (p.build) { yield; made[p.id] = p.build(g, zone) || null; }   /* the city's pieces, in the paper's order */
+  yield; layFooting(g, zone);   /* and their paving is what one stands on (Session 3668) */
   /* what the game takes from a region's build (game/play.js, `take`): the pieces' chests, spots and herbs, all in one */
   for (const key of ['chests', 'spots', 'herbs']) made[key] = Object.values(made).flatMap((m) => (m && Array.isArray(m[key]) ? m[key] : []));
   return made;

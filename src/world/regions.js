@@ -17,7 +17,7 @@ import { COAST } from './coast.js';   /* the fourth, as land (Session 3697) */
 import { FAR as CITY } from './far.js';   /* the city's pieces, which register themselves with the region when they come (Session 3669) */
 import { ironMusic } from '../game/ironmusic.js';   /* Ironhaven's music by where you stand and the hour (Session 3570) */
 import { smooth } from '../core/util.js';
-import { inSpareTime } from '../core/idle.js';
+import { COMING, inSpareTime } from '../core/idle.js';
 import { TIERS, PACKS } from './layout.js';
 
 export const REGIONS = { vale: Land.VALE, deepwood: DEEPWOOD, ironhaven: IRONHAVEN, coast: COAST };
@@ -58,6 +58,14 @@ export function wayAt(x, z) {
     if (w.shut) continue;   /* a way that is there and shut (Session 3530): the two regions join and show each other's land, and nobody is taken through */
     if (out > Land.HALF - WAY.near && Math.abs((side(w) ? z : x) - w.at) < w.half) return w;
   }
+  return null;
+}
+/* The region one on foot or in the saddle is coming to: within `NEAR` metres of a way that is open, straight out and to either side of it. Its making is
+   begun there, a little a frame, so that the dark at the way is short (game/play.js; Session 3880): the wood was two seconds of it */
+export const NEAR = 420;
+export function nearing(x, z) {
+  const def = REGIONS[G.region]; if (MEASURED || !def || !def.ways) return null;
+  for (const w of def.ways) if (!w.shut && !(late(w.to) && !CITY.here) && Land.HALF - (w.edge === 'w' ? -x : w.edge === 'e' ? x : w.edge === 'n' ? -z : z) < NEAR && Math.abs((side(w) ? z : x) - w.at) < w.half + NEAR / 2) return w.to;
   return null;
 }
 /* where one who leaves by `w` from (x, z) stands in the neighbour: the same place in the world, [x, z] in its own measure */
@@ -110,12 +118,14 @@ export function farHeight(x, z) {
    called once, the first time the region is loaded, with the region's land under it; after that it is kept, and
    hidden while you are anywhere else (`showZone`). The vale's is `buildVale`, made at the start (main.js).
    A definition's `foes` are its enemies' rows, as the vale's table has them (actors/foes.js, `table`) */
+/* what is built there, a step at a time: `steps`, or a `build` that is itself in steps (Session 3880), or one that is all one step */
+function* made(def, g, zone) { const r = (def.steps || def.build)(g, zone); return r && r.next ? yield* r : r; }
 export function raise(id) {
   if (RAISING[id]) { for (const _ of RAISING[id]); return; }   /* begun ahead, and finished here */
   if (id === 'vale' && G.raiseVale) { G.raiseVale(); return; }   /* the vale, after a start that was made elsewhere (main.js; Session 3669) */
   const def = REGIONS[id]; if (G.builtOf[id] || !def.build) return;
   const g = new THREE.Group(); g.name = id + '-built';
-  stood(id, g, def.build(g, Zones[id]) || {});
+  const work = made(def, g, Zones[id]); let r; while (!(r = work.next()).done); stood(id, g, r.value || {});
 }
 function stood(id, g, out) {
   out.group = g; G.scene.add(g);
@@ -135,17 +145,17 @@ function* ahead(id) {
     for (const _ of G.terrain.ahead(def)) yield 'land';
     for (const _ of Land.masksAhead(def)) yield 'masks'; as(() => 0); yield 'masks'; if (def.build) { /* (the open sea has no ground to be seen) */ const g = new THREE.Group(); g.add(...G.terrain.taste(def)); const r = as(() => G.water.ahead(def)); if (r) g.add(r); g.name = 'ground'; yield g; if (r) g.remove(r); }
     /* what grows there, on a copy that has a group of its own: the trees about you are left as they are (Session 3873) */
-    const kept = G.flora.grown || (G.flora.grown = {}); if (!kept[id]) { const F = Object.create(G.flora); F.group = new THREE.Group(); const w = as(() => F.growSteps()); while (!as(() => w.next()).done) yield 'trees'; }
+    const kept = G.flora.grown || (G.flora.grown = {}); if (!kept[id]) { const F = Object.create(G.flora); F.group = new THREE.Group(); const w = as(() => F.growSteps()); while (!kept[id] /* (gone to before it was done, and grown there and then) */ && !as(() => w.next()).done) yield 'trees'; }
     as(() => { G.flora.grow(); root(id); }); G.flora.grow(); yield 'trees';
     if (!G.builtOf[id] && def.build) {
-      if (!def.steps) { const g = new THREE.Group(); g.name = id + '-built'; as(() => stood(id, g, def.build(g, Zones[id]) || {})); g.visible = false; yield 'built'; }
-      else {
-        const g = new THREE.Group(), work = def.steps(g, Zones[id]); g.name = id + '-built'; g.visible = false; let r;
+      {
+        const g = new THREE.Group(), work = as(() => made(def, g, Zones[id])); g.name = id + '-built'; g.visible = false; let r;
         while (!(r = as(() => work.next())).done) yield r.value;
         as(() => stood(id, g, r.value || {})); yield 'built';
       }
     }
   }
+  for (const f of COMING) { const w = f(id); while (!as(() => w.next()).done) yield 'coming'; }   /* its map, its beasts' shapes, its windows on its neighbours (Session 3880) */
   delete RAISING[id];
 }
 /* Load a region in place of the one that is loaded: seconds the first time it is and a part of one after (its land and what

@@ -1,6 +1,7 @@
 /* global THREE */
 // What sits over the world while you play: the three bars, the compass, the small map, what is asked of you,
 // what you just gained, who you are talking to, and how hurt the thing in front of you is.
+import { COMING } from '../core/idle.js';
 import { G, say } from '../game/ctx.js';
 import * as Land from '../world/land.js';
 import { S, ITEMS, SKILLS, levelDue, count } from '../game/state.js';
@@ -22,10 +23,12 @@ const set = (e, k, v) => { if (e['_' + k] !== v) { e['_' + k] = v; e.style[k] = 
 const txt = (e, v) => { if (e._t !== v) { e._t = v; e.textContent = v; } };
 
 // the vale drawn small, as a clerk might ink it: paper, a wash for the woods, a line for the road and the river
-function drawMap(n = 512) {
+function drawMap() { const w = inkMap(); let r; while (!(r = w.next()).done); return r.value; }
+/* a few rows at a time, for a region being made ready (Session 3880) */
+function* inkMap(n = 512) {
   const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), img = g.createImageData(n, n), d = img.data, cell = Land.SIZE / n, mb = Land.maskB, MB = Land.MASKB_N;
   const wet = Land.region().water;   /* a river that lies at a height is water on the map too (the Deepwood's An Dearg; Session 3492) */
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+  for (let j = 0; j < n; j++) for (let i = (j % 8 || (yield), 0); i < n; i++) {
     const x = (i + 0.5) * cell - Land.HALF, z = (j + 0.5) * cell - Land.HALF, h = Land.heightAt(x, z), hx = Land.heightAt(x + cell, z), hz = Land.heightAt(x, z + cell);
     const f = mb[(Math.min(MB - 1, Math.floor(j * MB / n)) * MB + Math.min(MB - 1, Math.floor(i * MB / n))) * 4] / 255;
     const sl = clamp((h - hx + (h - hz) * 0.6) / cell * 0.6, -1, 1), road = Land.maskAt(x, z, 0), cob = Land.maskAt(x, z, 1);
@@ -88,6 +91,7 @@ export const HUD = {
     /* the small map is the loaded region's land, drawn again when another is loaded (world/regions.js) */
     const drawn = { [Land.region().id]: this.map };   /* and kept (Session 3587) */
     G.on('region', (id) => { this.map = drawn[id] || (drawn[id] = drawMap()); G.mapCanvas = this.map; });
+    COMING.push(function* map(id) { if (drawn[id]) return; const m = yield* inkMap(); drawn[id] = drawn[id] || m; });
 
     G.on('note', (text, kind) => { if (text) this.note(text, kind); });
     G.on('banner', (a, b) => { this.bq.push([a, b]); });

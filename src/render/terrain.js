@@ -2,6 +2,7 @@
 // The ground: 128 m chunks at four levels of detail, shaded from world position, and a far backdrop to the horizon.
 import * as Land from '../world/land.js';
 import { U, lambert, GRASS_TINT } from './shared.js';
+import { COMING } from '../core/idle.js';
 import { farHeight, REGIONS } from '../world/regions.js';
 import { smooth } from '../core/util.js';
 import { SHELTER_U, SHELTER_HEAD } from '../world/shelter.js';   /* under a roof the ground stays dry (Session 3519) */
@@ -636,7 +637,7 @@ export class Terrain {
       this.group.add(mesh);
       this.chunks.push({ cx, cz, mesh, geos: [null, null, null, mesh.geometry], lod: 3, x: (cx + 0.5) * CH - Land.HALF, z: (cz + 0.5) * CH - Land.HALF });
     }
-    this.backs = {}; this.coming = {}; this.views = {};   /* each region's backdrop, and its windows and mends, kept (Session 3587) */
+    this.backs = {}; this.coming = {}; this.views = {}; COMING.push((id) => this.viewAhead(id));   /* each region's backdrop, and its windows and mends, kept (Session 3587) */
     this.farGeos = this.backs[Land.region().id] = [farGeo(false), null]; this.far = new THREE.Mesh(this.farGeos[0], material(true));
     this.far.matrixAutoUpdate = false; this.far.frustumCulled = false;
     this.group.add(this.far);
@@ -685,15 +686,21 @@ export class Terrain {
     for (const m of [...this.wins, ...this.mended || []]) this.group.remove(m);
     const id = Land.region().id, had = this.views[id];
     if (had) { this.wins = had.wins; this.mended = had.mended; for (const m of this.wins) { m.visible = false; this.group.add(m); } for (const m of this.mended) this.group.add(m); return; }
-    this.wins = (Land.region().ways || []).filter((w) => REGIONS[w.to] && !w.shut /* the edge's wind holds everyone 40 m off a shut way: the backdrop is enough there, and the window cost the Deepwood a second of its load (Session 3530) */).map((w) => {
+    const v = this.view(); this.wins = v.wins; this.mended = v.mended; for (const m of [...this.wins, ...this.mended]) this.group.add(m);
+  }
+  /* made, and in nobody's sight: for a region that is loaded, or one that is coming */
+  view() {
+    const id = Land.region().id, wins = (Land.region().ways || []).filter((w) => REGIONS[w.to] && !w.shut /* the edge's wind holds everyone 40 m off a shut way: the backdrop is enough there, and the window cost the Deepwood a second of its load (Session 3530) */).map((w) => {
       const out = {}, m = new THREE.Mesh(new THREE.BufferGeometry(), this.winMat); m.userData.job = { work: winRows(w, out), out }; m.name = 'window:' + w.id; m.visible = false;
       const side = w.edge === 'w' || w.edge === 'e', sd = w.edge === 'w' || w.edge === 'n' ? -1 : 1;
       m.userData.at = side ? [sd * Land.HALF, w.at] : [w.at, sd * Land.HALF];
-      m.receiveShadow = true; m.matrixAutoUpdate = false; this.group.add(m); return m;
+      m.receiveShadow = true; m.matrixAutoUpdate = false; return m;
     });
-    this.mended = mends().map((w) => { const m = new THREE.Mesh(winGeo(w), this.winMat); m.name = 'mend:' + w.id; m.receiveShadow = true; m.matrixAutoUpdate = false; this.group.add(m); return m; });
-    this.views[id] = { wins: this.wins, mended: this.mended };
+    const mended = mends().map((w) => { const m = new THREE.Mesh(winGeo(w), this.winMat); m.name = 'mend:' + w.id; m.receiveShadow = true; m.matrixAutoUpdate = false; return m; });
+    return (this.views[id] = { wins, mended });
   }
+  /* and cut before anybody is there (core/idle.js, `COMING`; Session 3880) */
+  *viewAhead(id) { const v = this.views[id] || this.view(); yield; for (const m of v.wins) yield* this.cut(m); yield* this.sunk(id); }
   /* A window is made in spare time (Session 3587): it and the backdrop that is sunk under it were a third of a second of every
      start of the game, and few go near the pass. One who comes near first finds it made there and then, in the frame it is
      first shown in (`showWindows`) */
