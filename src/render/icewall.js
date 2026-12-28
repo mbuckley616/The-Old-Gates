@@ -98,7 +98,7 @@ export function iceMaterials() {
 export function brokenMat() {
   return lambert({ color: 0xffffff }, { key: 'ice:broken', uniforms: ICE_U, vpars: `attribute float aH; attribute float aD; uniform float uOpen[${NH + 2}]; varying float vOn; varying float vD; varying float vH; varying vec3 vL; varying vec3 vNL;`, vmain: 'vOn = uOpen[int(aH + 0.5)]; vD = aD; vH = aH; vL = position; vNL = normal; if (vOn < 0.01) transformed = vec3(0.0, -60.0, 0.0);',
     fpars: 'varying float vOn; varying float vD; varying float vH; varying vec3 vL; varying vec3 vNL; uniform vec3 uThru; uniform vec3 uOver; uniform sampler2D noiseTex;\n' + HOLES,
-    fcolor: 'if (vOn < 0.01) discard; { float n_ = texture2D(noiseTex, vL.xy * 0.09 + vL.z * 0.07).r; diffuseColor.rgb = mix(vec3(0.05, 0.14, 0.19), vec3(0.32, 0.45, 0.52), smoothstep(0.35, 0.7, n_)); }',
+    fcolor: 'if (vOn < 0.01) discard; { float n_ = texture2D(noiseTex, vL.xy * 0.09 + vL.z * 0.07).r; diffuseColor.rgb = mix(vec3(0.05, 0.14, 0.19), vec3(0.32, 0.45, 0.52), smoothstep(0.35, 0.7, n_)); if (vD >= 0.0) diffuseColor.rgb *= 0.3; }',
     flight: `{ vec3 nl_ = normalize(vNL); float n_ = texture2D(noiseTex, vL.zy * 0.06 + vL.x * 0.05).r; vec3 in_ = uOver * vec3(0.16, 0.34, 0.42) * (0.5 + n_) * (0.6 + 0.4 * nl_.y);
       if (vD >= 0.0) { float l_ = 0.0; int h_ = int(vH + 0.5); for (int i = 0; i < ${NH}; i++) if (i == h_) l_ = uLite[i]; vec3 t_ = exp(-vD * vec3(5.2, 2.4, 1.5)); in_ = uOver * vec3(0.03, 0.09, 0.13) * (0.5 + n_) + uThru * t_ * (0.02 + 0.26 * l_ * l_) * (0.3 + 1.1 * n_); in_ *= mix(0.12, 1.0, smoothstep(0.0, 0.25, l_)); }
       else in_ = in_ * (1.0 - uDim * 0.7) + uThru * vec3(0.62, 0.88, 1.0) * letIn(vL, nl_, 0.0) * 0.8; outgoingLight += in_; }` });

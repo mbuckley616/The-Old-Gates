@@ -32,7 +32,7 @@ import { angDelta, clamp, damp, lerp, rng, sat, smooth, TAU } from '../core/util
 
 const V3 = THREE.Vector3, UP = new V3(0, 1, 0), D = Math.PI / 180, _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3(), _q = new V3();
 export const IB = {
-  hp: 980, two: 0.72, out: 0.36, cap: 0.085, capOut: 0.1,
+  hp: 980, two: 0.72, out: 0.36, cap: 0.078, capOut: 0.1,
   gap: [1.5, 2.3], gap2: [0.9, 1.5], gapOut: [0.7, 1.2], pace: 15, near: 9.6,
   soft: { arm: 0.3, head: 0.3, shot: 0 /* (an arrow or a dart goes in where a blade does not reach: measured, so that all of them win as often) */, moving: 0.68, skull: 0.62, great: 0.62, small: 0.62, back: 0.8 }, warn: 0.85, mend: 0.012, lost: 8, walk: 2.3, turn: 0.62, thin: 10.5, hump: 7.4,
 };
@@ -136,7 +136,7 @@ const T = {
     const u = (t - at) / d.down;
     if (!b.through) { b.through = true; const isNew = b.isNew; if (isNew) { Break.crack(b.arm, 0, 0, 0, 0, 1, 0, 0); Break.open(b.i); h.shut = 1; cry('ib_burst', h, 1); shake(h, 0.7); holeFoot(h, _a); smite(f, SHARDS, null, h.x, h.z, (o) => off(o) < 5 && flat(o, _a.x, _a.z) < 3.8); } else { cry('ib_burst', h, 0.5); shake(h, 0.35); }
       /* what stands between is what it takes hold of */
-      loc(p, _b); const k = pillarOn(h.x, h.z, b.aim.x, b.aim.z); if (k >= 0) { b.pillar = k; const [x, z] = FALLS.at[k], l = Math.hypot(h.x - x, h.z - z); b.aim.set(x + (h.x - x) / l * 3.6, 0, z + (h.z - z) / l * 3.6); b.aim.y = Math.max(floorOf(b.aim.x, b.aim.z), 3) + 1.1; } b.face.set(b.aim.x - h.x, 0, b.aim.z - h.z).normalize(); }
+      loc(p, _b); const k = pillarOn(h.x, h.z, _b.x, _b.z); if (k >= 0) { b.pillar = k; const [x, z] = FALLS.at[k], l = Math.hypot(h.x - x, h.z - z); b.aim.set(x + (h.x - x) / l * 3.6, 0, z + (h.z - z) / l * 3.6); b.aim.y = Math.max(floorOf(b.aim.x, b.aim.z), 3) + 1.1; } b.face.set(b.aim.x - h.x, 0, b.aim.z - h.z).normalize(); }
     b.s = 1; b.pole.set(0, 1, 0).addScaledVector(b.face, 0.15);
     if (u < 1) { const v = u * u; b.flat = smooth(0.4, 1, u); b.H.lerpVectors(b.S, b.aim, 0.15 + 0.85 * u); b.H.y = lerp(b.S.y, b.aim.y, v) + 5.2 * Math.sin(Math.min(1, u) * Math.PI) * (1 - 0.35 * u); return true; }
     if (!b.down) { b.down = true; b.H.copy(b.aim); b.flat = 1; cry('ib_slam', b.H, 1); shake(b.H, 0.55); chips(b.H, 12, 5, 0.26); Break.dust(b.H.x, b.H.y, b.H.z, 1.4, 16); if (b.pillar >= 0) { Break.topple(b.pillar); shake(b.H, 0.8); } else smite(f, SLAM, KNOCK, b.aim.x - b.face.x * 1.5, b.aim.z - b.face.z * 1.5, (o) => off(o) < 1.7 && flat(o, b.aim.x, b.aim.z) < d.r + 0.3); }
@@ -178,11 +178,13 @@ function raining(f) {
   const e = f.ib, p = G.player; for (let i = e.rain.length - 1; i >= 0; i--) { const q = e.rain[i]; if (G.t < q.at) continue; e.rain.splice(i, 1); loc(p, _a); if (_a.z > 8) continue; const [vx, vz] = into(p.vel.x, p.vel.z), R = rollOf(f, 'r' + i), x = _a.x + vx * 0.55 + (R() - 0.5) * 1.6, z = _a.z + vz * 0.55 + (R() - 0.5) * 1.6; Break.spear(x, z, q.wait, (X, Z) => { if (f.dead) return; shake({ x: X, z: Z }, 0.22, 14); smite(f, SPEAR, LIGHT, X, Z, (o) => off(o) < 3 && flat(o, X, Z) < 1.35); }); Break.say('ib_loose', x, 9, z, 1); }
 }
 
+/* one who keeps close behind a pillar is reached for from the far side of it, from further off than anybody else: it does not know that the pillar is there */
+const covered = (h, px, pz) => { const k = pillarOn(h.x, h.z, px, pz); return k >= 0 && Math.hypot(px - FALLS.at[k][0], pz - FALLS.at[k][1]) < 8.5 && Math.hypot(h.x - FALLS.at[k][0], h.z - FALLS.at[k][1]) < 16; };
 /* what it does next, from where whoever it is after stands */
 function choose(f, tg) {
   const e = f.ib, R = rollOf(f, 'mv'), two = e.stage === 2; loc(tg, _a); const px = _a.x, pz = _a.z; if (pz > 8) return false; /* in the way in there is no reaching anybody */
-  const near = Break.holes.filter((h) => h.i !== LAST).map((h) => { holeFoot(h, _b); return { h, d: Math.hypot(px - _b.x, pz - _b.z) + (h.open ? 0 : -1.6) - (e.lastHole === h.i ? -2.5 : 0) }; }).filter((q) => q.d < IB.near).sort((a, b) => a.d - b.d), L = [];
-  if (near.length) { const q = near[0]; L.push(['wall', 5]); if (q.h.open && two) L.push(['rake', 3.4]); else if (near.some((k) => k.h.open)) L.push(['rake', two ? 2.6 : 1]); if (px < 21) L.push(['under', 1.6]); } else if (px < 21) L.push(['under', 4]);
+  const near = Break.holes.filter((h) => h.i !== LAST).map((h) => { holeFoot(h, _b); return { h, d: Math.hypot(px - _b.x, pz - _b.z) + (h.open ? 0 : -1.6) - (e.lastHole === h.i ? -2.5 : 0), k: covered(h, px, pz) }; }).map((q) => (q.k ? { ...q, d: Math.min(q.d, 3) } : q)).filter((q) => q.d < IB.near).sort((a, b) => a.d - b.d), L = [];
+  if (near.length) { const q = near[0]; L.push(['wall', q.k ? 9 : 5]); if (q.h.open && two) L.push(['rake', 3.4]); else if (near.some((k) => k.h.open)) L.push(['rake', two ? 2.6 : 1]); if (px < 21) L.push(['under', 1.6]); } else if (px < 21) L.push(['under', 4]);
   if (two && G.t > (e.cd.rain || 0)) L.push(['rain', near.length ? 1.2 : 2.6]); if (!L.length) L.push(['rain', 1]);
   let sum = 0; for (const q of L) { if (q[0] === e.last) q[1] *= 0.45; sum += q[1]; } let r = R() * sum, k = L[0][0]; for (const q of L) { r -= q[1]; if (r <= 0) { k = q[0]; break; } }
   if (k === 'wall') { e.lastHole = near[0].h.i; start(f, 'wall', { i: near[0].h.i }); } else if (k === 'rake') { const q = near.find((n) => n.h.open); e.lastHole = q.h.i; const h = q.h, base = Math.atan2(h.nx, h.nz); start(f, 'rake', { i: h.i, sg: angDelta(base, Math.atan2(px - h.x, pz - h.z)) > 0 ? 1 : -1 }); } else if (k === 'under') start(f, 'under'); else { e.n++; e.last = 'rain'; e.cd.rain = G.t + 13; e.cool = 2.6; cry('ib_burst', e.sh.p, 0.7); G.cam?.shake(0.3); rain(f, two ? 4 : 3, 0.55, 0.95); return true; }
