@@ -100,7 +100,7 @@ const raider = () => ({ S: make('sea-raider', R, { near: 210, draw(m, H, b) {
   for (const z of [-6.4, 5.6]) { m.ink(0x2a2420, WD).box(0, 2.0, z, 0.07, 1.2, 0.08).box(0, 2.88, z, 1.15, 0.06, 0.08); if (b) b.box(0, z, 0.1, 0.12, 0, W, 2.9).soft = true; }
   cask(m, b, -1.5, W, -2.6, 0.95, 0x3a3028); cask(m, b, -1.45, W, -1.8, 0.95, 0x3a3028); crate(m, b, 1.5, W, 1.0, 0.42, 0.1, 0x4a3e32);
   /* the steering oar over her quarter, and its bar */
-  m.ink(0x3a3028, WD).spar([H.half(0.72) + 0.35, 3.4, 10.9], [H.half(0.72) + 0.5, -1.9, 12.6], 0.1, 0.09); m.box(H.half(0.72) + 0.5, -1.3, 12.5, 0.06, 0.95, 0.42); m.ink(0x4a3e32, WD).spar([H.half(0.72) + 0.34, 3.1, 11.0], [0.55, 2.55, 10.6], 0.055, 0.045);
+  m.ink(0x3a3028, WD).spar([H.half(0.72) + 0.35, 2.75, 10.9], [H.half(0.72) + 0.5, -1.9, 12.6], 0.1, 0.09); m.box(H.half(0.72) + 0.5, -1.3, 12.5, 0.06, 0.95, 0.42); m.ink(0x4a3e32, WD).spar([H.half(0.72) + 0.34, 2.4, 11.0], [0.42, 1.88, 10.7], 0.055, 0.045);
   /* the lamp on her stem: red, in an iron cage */
   m.ink(0x2a2624, 0).spar([0, 4.6, -H.L - 1.3], [0, 4.5, -H.L - 2.9], 0.07, 0.05); m.drum(0, 3.55, -H.L - 2.9, 0.2, 0.2, 0.08, 6).drum(0, 4.15, -H.L - 2.9, 0.24, 0.05, 0.22, 6); for (let i = 0; i < 4; i++) { const a = i * PI / 2 + 0.4; m.spar([Math.cos(a) * 0.17, 3.6, -H.L - 2.9 + Math.sin(a) * 0.17], [Math.cos(a) * 0.17, 4.2, -H.L - 2.9 + Math.sin(a) * 0.17], 0.02, 0.02, 3); } m.ink(0xc23a20, 0, 0).drum(0, 3.65, -H.L - 2.9, 0.1, 0.12, 0.42, 6);
   const K = H.s.masts[0]; lines.push(...rungs(m, H, 3.8)); m.ink(0x35302b, 0); m.rope([0, 18, K.z], [0, 5.4, -H.L - 1]); m.rope([0, 18, K.z], [0, 5, H.L + 0.8]); for (const e of [-1, 1]) for (const z of [-2.4, 0.4, 1.8]) m.rope([0, 17.4, K.z], [e * H.half(z / H.L), H.side(z / H.L), z], 0.03);
