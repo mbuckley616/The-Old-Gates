@@ -368,7 +368,7 @@ export class HumanAnim {
     /* nothing hurries a weapon out or away when its bearer is on their feet with no blow, guard or errand under way */
     const full = mode === 'move' && !s.action && !s.block && !s.gesture;
     const up = !!s.climb || s.gesture === 'mantle'; this.stow = clamp((this.stow || 0) + (up ? dt : -dt) / QUICK, 0, 1);   /* both hands are wanted for a climb: what is in them is put by, and comes back after (Session 3905) */
-    this._draw(dt, !!(armed || s.action) && !up, full, s.action, bow, great ? 1.3 : bow ? 1.4 : 1);
+    this._draw(dt, !!(armed || s.action) && !up, full && !s.strike, s.action, bow, great ? 1.3 : bow ? 1.4 : 1);
     const du = this.draw, passing = !!this.item && full && du > 0 && du < 1 && !(bow && this.torch);
     if (armed || passing) {
       const bob = Math.sin(ph * 2) * 0.02 * run;

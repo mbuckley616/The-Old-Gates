@@ -8,7 +8,7 @@ import { SHIP } from '../world/ship.js';
 import { findDay } from '../render/weather.js';
 import { HOME_START, homeRows } from './homejumps.js';   /* below in her (Session 3861) */
 import { orlaRows } from './orlajumps.js';
-import { TOWN_START, townRows } from './townjumps.js'; import { RING_START, ringRows } from './ringjumps.js';
+import { TOWN_START, townRows } from './townjumps.js'; import { waterRows } from './waterfightjumps.js'; import { RING_START, ringRows } from './ringjumps.js';
 import { SHIPS_START, shipRows } from './seashipjumps.js';
 import { ISLE_START, isleRows } from './islejumps.js';
 import { PERCH_START, perchRows } from './perchjumps.js';
@@ -54,6 +54,7 @@ const seaJumps = ({ seasoned }) => {
     'sea-light-top': row('lamp', ['redmouth', 'portclare', 'aurenne'], { name: 'The dark lighthouse: the lamp', hour: 18.7, ashore: true, pitch: 0.05, at: [0, 3.1, 0], y: 36.5, what: 'You are at the top as it gets dark, before the lamp. Light it, and watch the sea for half a minute. The plank on the open side of the gallery is the quick way down: the water is deep under it', say: 'Light the lamp.' }),
     'sea-light-night': row('night', ['redmouth', 'portclare', 'aurenne'], { name: 'The crossing by night, with the lighthouse lit', hour: 22.3, lit: true, what: 'Your ship under full sail at night in the middle of the sea, and the lighthouse burning ahead: its beam goes round over the waves. It can be seen from every way across', say: 'Steer by the light.' }),
     ...townRows(row),
+    ...waterRows(row),   /* fighting in its water (Session 3920) */
     ...homeRows(row),
     ...isleRows(row),
     ...orlaRows(row),   /* and who sits before it (Session 3830) */

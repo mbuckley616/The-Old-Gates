@@ -306,7 +306,7 @@ export class Player extends Actor {
     if (!this.hop) this.yaw = yaw;
     say('roll', this.pos); G.emit('rolled');
   }
-  onHurt(from, def, kx, kz) { if (G.schools && G.schools.firm(this, kx, kz)) return; /* stone (game/stoneway.js; its test links alone) */ super.onHurt(from, def, kx, kz); this.armed = true; this.combatT = G.t; G.emit('playerHurt'); say('hurt', this.pos); if (def && def.fell && from) this.floor(from, def, kx, kz); }
+  onHurt(from, def, kx, kz) { if (this.mode === 'dive' && G.waterfight) { this.combatT = G.t; G.waterfight.struck(this, kx, kz, def); G.emit('playerHurt'); say('hurt', this.pos); return; } /* (struck under water you are pushed, and stay under it: game/waterfight.js; Session 3920) */ if (G.schools && G.schools.firm(this, kx, kz)) return; /* stone (game/stoneway.js; its test links alone) */ super.onHurt(from, def, kx, kz); this.armed = true; this.combatT = G.t; G.emit('playerHurt'); say('hurt', this.pos); if (def && def.fell && from) this.floor(from, def, kx, kz); }
   /* knocked off your feet (FELL): launched back the way the blow went, limp, landing, lying, getting up. The state is
      the one an enemy's throw uses (actors/taken.js): nothing lands on one who is in it, and coming down costs nothing */
   floor(from, def, kx, kz) {
@@ -319,7 +319,7 @@ export class Player extends Actor {
   }
   /* thrown down by a blow and not yet up, or up for less than FELL.beat: whoever fights them begins no blow (actors/foes.js) */
   get floored() { return this.felled || G.t - this.fellUp < FELL.beat; }
-  onStagger(dur) { if (this.down) { this.post = 0; return; } super.onStagger(dur); }
+  onStagger(dur) { if (this.down || this.mode === 'dive') { this.post = 0; return; } super.onStagger(dur); }
   onDie(from, kx, kz) {
     /* killed in an enemy's hands, or by the blow its grab opens with: not dead until the move has been played out on
        the body and it has come to rest (actors/taken.js; Session 3441). The cry is now; the death is then */
@@ -387,6 +387,7 @@ export class Player extends Actor {
     if (this.wet > SWIM.deep && this.mode === 'move' && ctl && has && !this.act && !this.block && (Zones[this.zone].landings || []).some((q) => Math.hypot(q.x - this.pos.x, q.z - this.pos.z) < q.r)) { const L = this.ledge(wantYaw, SWIM.out); if (L) this.mantle(L, wantYaw); }
     const afloat = this.wet > SWIM.deep; this.afloat = afloat;
     if (G.diving) G.diving.ask(this, dt, ctl, afloat);   /* under the water, on its test links alone (game/diving.js; Session 3614) */
+    if (G.waterfight) G.waterfight.tick(this, dt, afloat);   /* a blow in the water, on it and under it (game/waterfight.js; Session 3920) */
     /* the wind's run is lost to anything but running (SWIFT), and a pool run dry is forgiven when the key is let go */
     if (!(ctl && I.down('sprint'))) this.swiftOut = false;
     if (this.mode !== 'move') this.swift = Math.max(0, this.swift - dt / SWIFT.fall);
@@ -453,7 +454,8 @@ export class Player extends Actor {
         if (tgt && !sprint) this.yaw = dampAngle(this.yaw, this.yawTo(tgt), 12, dt);
         else if (has) this.yaw = dampAngle(this.yaw, wantYaw, afloat ? 5 : sprint ? 9 : 13, dt);   /* (a swimmer comes round as a body does in water; Session 3648) */
       }
-      if (ctl) {
+      if (afloat && G.waterfight && G.waterfight.asked(this, dt, ctl, mv, has, false)) { /* a blow made treading water, and nothing of the land's (Session 3920) */ }
+      else if (ctl) {
         if (G.schools && G.schools.asked(this, dt, wx, wz, has)) { /* a school's power (game/schools.js; its test links alone) */ }
         else if (this.canLeap && this.leapStep(dt, wx, wz, has)) { /* taken */ }
         else if (!this.canLeap && I.buffered('jump', 0.13) && this.coyote > 0 && this.stam > 2 && this.wet < 0.6) { this.vel.y = JUMP; this.grounded = false; this.airT = 0; this.coyote = 0; this.spend(this.inCombat() ? 6 : 0); say('jump', this.pos); G.emit('jumped'); }
@@ -608,8 +610,9 @@ export class Player extends Actor {
     /* afloat and under way, with no blow or guard in hand: the swimmer's lie, and a stroke heard each time it comes round */
     const swim = afloat && s.mode === 'move' && this.mode === 'move' && !this.act && !this.block && Math.hypot(this.vel.x, this.vel.z) > 0.6; this.swimming = swim;
     /* and afloat with nothing in hand and nowhere to go, the same body treading water (actors/underwater-pose.js; Session 3648) */
-    s.tread = !swim && afloat && s.mode === 'move' && this.mode === 'move' && !this.act && !this.block && !this.armed && !this.pose; if (s.tread) s.mode = 'swim';
+    s.tread = !swim && afloat && s.mode === 'move' && this.mode === 'move' && !this.act && !this.block && (!this.armed || !!G.waterfight) && !this.pose; if (s.tread) s.mode = 'swim';
     if (swim) { s.mode = 'swim'; this.strokeT = (this.strokeT || 0) + dt * (sprint ? 1.4 : 1); if (this.strokeT >= SWIM.stroke) { this.strokeT -= SWIM.stroke; say('step_water', this.pos, 0.5); } } else this.strokeT = SWIM.stroke * 0.6;
+    s.strike = G.waterfight ? G.waterfight.pose(this, dt) : null; if (s.strike && this.mode === 'move' && s.mode === 'swim') { s.tread = true; }   /* (Session 3920) */
     s.u = this.u; s.armed = this.armed; s.block = this.block; s.action = this.act; s.fall = this.fallDir; s.gesture = man ? 'mantle' : this.pose || null /* `pose`: hands asked for by a scene (game/feast.js, Session 3431) */; s.reach = man ? this.man.y + (this.u < 0.78 ? this.man.rise || 0 : 0) - this.pos.y : 0; s.climb = (man ? this.man.way : this.mode === 'ride' ? this.hung : null) || null; s.climbOn = man && !!this.man.on; s.lip = man ? this.man.lip || null : null; s.deck = man ? this.boarding || this.deck || null : null; /* what is climbed, for the body to be laid on (actors/climb.js; Session 3905) */ s.sneak = this.sneak && this.mode !== 'mantle';
     /* the great jump's body (LEAP; how it looks is actors/anim.js's): how full a charge being gathered is, and how great a leap under way */
     s.gather = this.charge >= 0 && this.chargeT > LEAP.tap && this.mode !== 'mantle' ? 0.1 + 0.9 * this.charge / LEAP.most : 0; s.leap = this.leaping && !this.grounded && !this.stilled ? Math.max(this.leapK, 0.05) : 0;
@@ -711,7 +714,7 @@ export class Cam {
     if (t && !this.cut && t.eye) t.eye(this, p, dt);   /* one far taller than a view is long sees to it itself (actors/colossus.js; Session 3593) */
     else if (t && !this.cut) {
       const d = p.dist(t), wy = yawTo(p.pos.x, p.pos.z, t.pos.x, t.pos.z);
-      this.yaw = dampAngle(this.yaw, wy, 5.5, dt); this.pitch = damp(this.pitch, clamp(0.3 - d * 0.012 + (p.pos.y - t.pos.y) * 0.03 - (t.height - 1.8) * 0.06, 0.02, 0.5), 3, dt);
+      this.yaw = dampAngle(this.yaw, wy, 5.5, dt); this.pitch = p.mode === 'dive' ? damp(this.pitch, clamp(Math.atan2(p.pos.y + 1.3 - (t.pos.y + t.height / 2), Math.max(d, 1)), -1.1, 1.1), 4, dt) /* under water, up and down too (Session 3920) */ : damp(this.pitch, clamp(0.3 - d * 0.012 + (p.pos.y - t.pos.y) * 0.03 - (t.height - 1.8) * 0.06, 0.02, 0.5), 3, dt);
     }
     /* one who is bound and hauled (actors/spider.js; Session 3449) cannot turn to see what has them: the view comes round to
        it, or to what the taker names (`view`), from further off, and looks up when they are hung under it */

@@ -43,7 +43,7 @@ const PULL = loop([[0, 0.07, 1.91, -0.14, 0.8, 0, 0.6], [0.11, 0.12, 1.9, -0.16,
 const KICK = loop([[0, 0.08, -0.875, 0.05, 0.9], [0.34, 0.08, -0.87, 0.06, 0.9], [0.51, 0.18, -0.64, 0.12, 0.2], [0.63, 0.32, -0.7, 0.06, 0], [0.74, 0.2, -0.84, 0.01, 0.5], [0.85, 0.07, -0.88, 0.02, 0.9]]);
 const DRIVE = loop([[0, 0.06, -0.88, 0.0, 0.9], [0.3, 0.07, -0.875, 0.05, 0.9], [0.6, 0.08, -0.865, 0.06, 0.9], [0.76, 0.18, -0.62, 0.14, 0.3], [0.86, 0.32, -0.69, 0.06, 0], [0.94, 0.17, -0.85, -0.01, 0.6]]);
 
-const _a = [], _b = [], _k = [], _K = [];
+const _a = [], _b = [], _k = [], _K = [], _o = [0, 0, 0];
 const _d = new V3(), _e = new V3(), _h = new V3(), _u = new V3(), _l = new V3(), _m = new V3(), _f = new V3(), _x = new V3(), _y = new V3(), _z = new V3(), _r = new V3(), _t = new V3(), _s = new V3();
 const _q = new QT(), _qa = new QT(), _qb = new QT(), _qp = new QT(), _qh = new QT(), _M = new THREE.Matrix4(), _E = new THREE.Euler();
 const mix = (o, a, b, t) => { for (let k = 0; k < a.length; k++) o[k] = lerp(a[k], b[k], t); return o; };
@@ -97,11 +97,13 @@ export function swimBody(A, dt, s) {
     toe = _k[3]; toeL = _K[3]; lie = lerp(lie, -0.2 + 0.04 * Math.sin(T * 0.8) + up * 0.12 + clamp(lying, -0.6, 0.3) * 0.35, h); y = lerp(y, HIP + 0.02 * Math.sin(T * 1.1), h); bow *= on; roll *= on; head = lerp(head, 0.12 + 0.2 * U, h);
   }
 
+  const w = s.strike || null /* a blow made in the water: actors/waterblow-pose.js, brought by game/waterfight.js (Session 3920) */, o = w ? w.trunk(w, _o) : null; if (o) { if (under) lie = lerp(lie, -Math.PI / 2 + q.pitch, o[0] * (w.kind === 'long' ? 0.8 : 0.4)); else lie = lerp(lie, -0.25, o[0]) + o[1]; }
+  A.flow.quick = w ? w.k : 0;
   /* ---- the trunk: a turn is leaned into, and the whole body bends along the way it goes, feet and all */
   const tn = W.turn * on, tl = W.tilt * on * (1 - 0.7 * Math.min(1, arch * 2)); roll += clamp(-tn * 0.26, -0.55, 0.55);
   b.hips.position.set(0, y, 0); b.hips.quaternion.setFromEuler(_E.set(lie, 0, 0, 'YXZ')).multiply(_q.setFromAxisAngle(_y.set(0, 1, 0), roll));
   const sx = bow + clamp(tl * 0.075, -0.16, 0.16), sz = clamp(tn * 0.075, -0.16, 0.16);
-  b.spine.quaternion.setFromEuler(_E.set(sx, 0, sz, 'YXZ')); b.chest.quaternion.setFromEuler(_E.set(sx, 0, sz, 'YXZ'));
+  b.spine.quaternion.setFromEuler(_E.set(sx, 0, sz, 'YXZ')); b.chest.quaternion.setFromEuler(_E.set(sx, o ? -o[2] : 0, sz, 'YXZ'));
   /* the head goes first, and does not roll with the shoulders */
   const ny = -roll * 0.35 + (A.hyaw || 0) * (0.25 + 0.25 * h), nx = head * 0.5 - sx * 0.4 + (A.hpitch || 0) * 0.4;
   b.neck.quaternion.setFromEuler(_E.set(nx, ny, sz, 'YXZ')); b.head.quaternion.setFromEuler(_E.set(nx, ny, sz, 'YXZ'));
@@ -111,10 +113,11 @@ export function swimBody(A, dt, s) {
   for (const sd of [1, -1]) {
     const R = sd > 0, K = R ? rh : lh, arm = R ? b.armR : b.armL, fore = R ? b.foreR : b.foreL, hand = R ? b.handR : b.handL;
     _r.setFromMatrixPosition(arm.matrixWorld); _t.set(K[0] * sd, K[1] - HIP, K[2]).applyMatrix4(b.hips.matrixWorld);
+    if (w) w.place(w, R, _r, _t, _qh, sc);
     limb(_r, _t, ARM * sc, FORE * sc, _s.set(K[3] * sd, K[4], K[5]).applyQuaternion(_qh), 1);
     b.chest.getWorldQuaternion(_qp); arm.quaternion.copy(_qp).invert().multiply(_qa); fore.quaternion.copy(_qa).invert().multiply(_qb);
     /* the hand lies along the forearm; and a weapon still held in it along the arm, its point ahead */
-    hand.quaternion.setFromAxisAngle(_y.set(1, 0, 0), R && A.item && A.inHand ? -1.2 * A.draw : 0);
+    hand.quaternion.setFromAxisAngle(_y.set(1, 0, 0), R && A.item && A.inHand ? -lerp(1.2, 1.5, w ? w.k : 0) * A.draw : 0);
     const F = R ? _k : _K, thigh = R ? b.thighR : b.thighL, shin = R ? b.shinR : b.shinL, foot = R ? b.footR : b.footL;
     _r.setFromMatrixPosition(thigh.matrixWorld); _t.set(F[0] * sd - clamp(tn * 0.11, -0.22, 0.22), F[1], F[2] + clamp(tl * 0.12, -0.2, 0.2)).applyMatrix4(b.hips.matrixWorld);
     limb(_r, _t, THIGH * sc, SHIN * sc, _s.set((0.12 + 2 * Math.max(0, F[0] - 0.12)) * sd, 0.2, -1).applyQuaternion(_qh), -1);
@@ -142,7 +145,7 @@ export class Flow {
       if (J.hip) _qp.copy(_R).multiply(J.o.quaternion); else _qp.copy(J.o.quaternion);
       if (end) continue;
       /* how fast what is asked for moves; the slower of two frames, so a pose changed outright is not taken for a speed */
-      rot(_w, J.T, _qp).multiplyScalar(1 / dt); _g.copy(J.w).lengthSq() < _w.lengthSq() ? _g.copy(J.w) : _g.copy(_w); J.w.copy(_w); const k = J.k * ks, lim = J.lim * ls;
+      rot(_w, J.T, _qp).multiplyScalar(1 / dt); _g.copy(J.w).lengthSq() < _w.lengthSq() ? _g.copy(J.w) : _g.copy(_w); J.w.copy(_w); const hs = 1 + 1.1 * (this.quick || 0), k = J.k * ks * hs, lim = J.lim * ls * hs * hs * (1 + 0.4 * (this.quick || 0));
       for (let i = 1; i <= n; i++) {
         _qa.copy(J.T).slerp(_qp, i / n); rot(_d, J.S, _qa); _e.copy(_d).multiplyScalar(k * k).addScaledVector(_l.subVectors(_g, J.v), 2 * k); const l = _e.length(); if (l > lim) _e.multiplyScalar(lim / l);
         J.v.addScaledVector(_e, t); const a = J.v.length() * t; if (a > 1e-9) J.S.premultiply(_qb.setFromAxisAngle(_y.copy(J.v).normalize(), a)).normalize();

@@ -1,0 +1,114 @@
+/* The drowned as enemies (Session 3920). Michael, 28 Dec 2026: "The drowned men attack you, but you have no way of retaliating against them". Until then nothing of
+   theirs was in `G.foes`; now each that is up and near is: a body with health that a blade, an arrow and a dart find by the game's own rules (`enlist`), while what it
+   does goes on being told by its place (world/sea-dead.js), which steps it. Nothing here is saved: one that is dead is dead until you have left the place.
+
+   HOW ONE FIGHTS, on the water and under it. They wait about you in a wide ring, and no more than `most` are about it at once, the second `gap` seconds after the first.
+     come    it swims at you, slower than you can swim
+     reach   it stops short, rises and throws both arms back, with a groan: `tell` seconds of it. This is what is read
+     grab    and falls forward where you were as it began. Gone from there, you are missed. A guard on the water stops it, and one raised as it comes leaves it open
+     hold    it has you: a little of your health at once and a little more each `every` seconds, you are slow, and under water it takes you down with it. One at a time.
+             Any blow that lands on it looses it, a kick away looses it, and it lets go of itself after `keep`
+     hurt    struck, it is driven back, and out of its turn. Badly hurt it goes under and away, once, and comes up again where it waits
+     dead    it goes slowly down, and is gone. It leaves nothing: the sea has had whatever it carried, so nothing you would want is ever on the bottom
+   They do not follow a diver deeper than `deep` under the top: the streets of the drowned town are not theirs. All of it first guesses */
+import { G, say } from '../game/ctx.js';
+import { KINDS } from '../actors/foes.js';
+import { PARRY_WINDOW } from '../game/combat.js';
+import { Under } from '../fx/underwater.js';
+import { rng, clamp, damp, lerp } from '../core/util.js';
+import { Zones } from './collide.js';
+
+export const FIGHT = { hp: 46, most: 2, gap: 1.4, ring: [3.8, 5.6], swim: 1.7, come: 2.35, near: 1.8, tell: 0.85, grab: 0.24, fling: 5, slack: 1.12, keep: 2.8, every: 0.95, share: 0.7, slow: 1.1, drag: 0.5, rest: [1.6, 3], low: 0.35, away: 6, deep: 9, fade: 7 };
+const V3 = THREE.Vector3, _a = new V3(), _g = new V3(), _c = new V3(), R = rng('sea:dead:fight');
+
+/* what the game asks of an enemy's animator, of one that is posed by its place */
+class Stood { constructor(b) { this.b = b.rig.bones; this.root = b.rig.root; this.item = null; } update() {} flinch() {} hand(s, o) { return o.setFromMatrixPosition((s > 0 ? this.b.handR : this.b.handL).matrixWorld); } head(o) { return o.setFromMatrixPosition(this.b.head.matrixWorld); } }
+export const DROWNED = {
+  ...KINDS.bandit, hp: FIGHT.hp, power: 8, posture: 34, armor: 0, moves: [], gold: [0, 0], loot: [], name: 'Drowned', bloodless: true, voice: null, cry: null, dies: 'undead_groan', shield: false,
+  attach(f) {
+    const b = f.row.body; f.rig = b.rig; f.anim = new Stood(b); f.radius = 0.4; f.height = 1.75; f.grounded = true;
+    f.update = (dt) => { f.tickBody(dt); if (f.dead) f.deadT += dt; }; f.physics = () => {}; f.aggro = () => {}; f.reset = () => {}; f.dispose = () => { if (b.foe === f) b.foe = null; };
+    f.onHurt = (from, def) => { f.flash = 1; f.hpShown = G.t; struck(b, from, def); };
+    f.onStagger = () => { f.post = 0; f.flash = 1; f.mode = 'stagger'; f.hpShown = G.t; b.st = 'hurt'; b.sT = 1.7; say('stagger', f.pos); G.emit('stagger', f); };
+    const die = f.onDie.bind(f); f.onDie = (from, kx, kz) => { b.dead = true; b.st = 'dead'; b.sT = 0; if (from && from.pos) shoved(b, from, 1.6); die(from, kx, kz); };
+  },
+};
+/* pushed back along the line from whoever struck it, up and down with it too */
+function shoved(b, from, v) { _a.set(b.x - from.pos.x, clamp(b.y - from.pos.y, -1, 1), b.z - from.pos.z); const l = _a.length() || 1; b.vx = _a.x / l * v; b.vy = _a.y / l * v; b.vz = _a.z / l * v; }
+function struck(b, from, def) {
+  const f = b.foe; if (!f || b.dead) return; if (from && from.pos) shoved(b, from, def.big ? 5.2 : 2.6);
+  if (f.mode === 'stagger') return; const low = f.hp < f.hpMax * FIGHT.low && !b.fled; b.st = low ? 'away' : 'hurt'; b.sT = low ? FIGHT.away : def.big ? 1 : 0.6; if (low) { b.fled = true; say('undead_groan', f.pos, 0.6); }
+}
+/* into the game's list of enemies, and out of it. The body is the place's own and stays so */
+function enlist(b, D) { if (b.foe || !G.muster) return; const id = D.o.id + ':dead:' + b.i, [f] = G.muster([{ id, kind: 'drowned', own: DROWNED, body: b, zone: 'sea', x: b.x, y: b.y, z: b.z, yaw: b.yaw }]); if (!f) return; if (b.hp > 0) f.hp = b.hp; b.foe = f; }
+export function delist(b, D) {
+  const f = b.foe; if (!f) return; b.hp = f.hp; b.foe = null; f.gone = true; for (const L of [G.foes, G.actors]) { const i = L.indexOf(f); if (i >= 0) L.splice(i, 1); }
+  f.release(); if (G.player && G.player.target === f) G.player.target = null; if (D.group && b.rig.root.parent !== D.group) D.group.add(b.rig.root); b.rig.mesh.material.userData.flash.value = 0;
+}
+/* as it was before anybody came */
+export function fresh(b, D) { delist(b, D); b.st = 'wait'; b.sT = 0; b.rest = 0; b.deep = 0; b.tip = b.rear = b.grab = 0; b.vx = b.vy = b.vz = 0; b.hp = 0; b.dead = b.over = b.fled = false; }
+
+export class Shoal {
+  constructor(D) { this.D = D; this.next = 0; this.busy = 0; this.holder = null; }
+  /* once a step, before any of them */
+  begin(all) {
+    let n = 0; for (const b of all) if (b.st === 'come' || b.st === 'reach' || b.st === 'grab' || b.st === 'hold') n++; this.busy = n; const h = this.holder; if (h && h.st !== 'hold') this.holder = null;
+    const p = G.player; for (const b of all) { const near = !b.over && (b.st !== 'away' || b.foe) && b.up > 0.5 && Math.hypot(b.x - p.pos.x, b.z - p.pos.z) < 36 && this.D.mode !== 'run'; if (near && !b.dead) enlist(b, this.D); else if (b.foe && (!near || b.over || (b.dead && b.foe.deadT > 2.5))) delist(b, this.D); }
+  }
+  loose(b, rest = FIGHT.rest) { b.st = 'wait'; b.rest = lerp(rest[0], rest[1], R()); if (this.holder === b) this.holder = null; }
+  /* moved, unless something stands there. `y` is the height of its feet */
+  go(b, x, y, z) {
+    const Z = Zones.sea, deep = clamp(b.base - y, 0, FIGHT.deep), h = b.base - deep;
+    if (!Z.blocked(x, h + 1, z, 0.35) && !Z.blocked(x, h + 0.35, z, 0.3)) { const g = Z.groundAt(x, z, h + 0.6); if (g < h - 0.05) { b.x = x; b.z = z; b.deep = deep; } else if (g < b.base - 0.05 && g < h + 0.9) { b.x = x; b.z = z; b.deep = Math.max(0, b.base - g - 0.05); } }
+  }
+  /* one of them, for one step. `o`: { on: you are its to go for, near: metres off its own place it will go, harm, leaves }. False where its place still sees to it */
+  mind(b, dt, p, o) {
+    const F = FIGHT, f = b.foe, under = p.mode === 'dive', W = G.waterfight; if (b.st === undefined) fresh(b, this.D); if (b.over) return true; if (!f && !b.dead && b.st !== 'away') { b.deep = damp(b.deep, 0, 1, dt); return false; }
+    if (f && !b.dead) { b.x = f.pos.x; b.z = f.pos.z; }   /* (it has been shouldered aside since: main.js, `apart`) */
+    b.sT += b.st === 'hurt' || b.st === 'away' ? -dt : dt; b.rest = Math.max(0, b.rest - dt);
+    if (b.dead) {
+      /* down, on its back, slower and slower */
+      b.up = 1; b.fall = (b.fall || 0) + dt; b.x += b.vx * dt; b.z += b.vz * dt; b.vx *= Math.exp(-1.6 * dt); b.vz *= Math.exp(-1.6 * dt); const y = b.y - Math.min(0.85, b.fall * 0.5) * dt, g = Zones.sea.groundAt(b.x, b.z, b.y + 0.4); b.deep = Math.max(b.deep, b.base - Math.max(g + 0.15, y)); b.tip = damp(b.tip, -1.25, 0.9, dt); b.rear = damp(b.rear, 0, 2, dt); b.grab = damp(b.grab, 0.35, 1, dt);
+      if (Math.random() < dt * 5 && b.fall < 4) Under.built && Under.bubble(b.x, b.y + 1.4, b.z, 0.01 + Math.random() * 0.03); if (b.fall > F.fade) { b.over = true; b.up = 0; b.rig.root.visible = false; } this.put(b); return true;
+    }
+    const cx = p.pos.x, cz = p.pos.z, cy = under ? p.pos.y + 0.95 : (p.waterY || 0) - 0.2, my = b.y + 1.15, dx = cx - b.x, dy = cy - my, dz = cz - b.z, flat = Math.hypot(dx, dz), d = Math.hypot(dx, dy, dz), on = o.on && !p.dead && !p.rapt && Math.hypot(cx - b.home[0], cz - b.home[1]) < o.near && (!under || p.pos.y > -F.deep - 2.5);
+    if (f) f.ai = on && flat < 16 ? 'fight' : 'idle'; if (f && f.mode === 'stagger' && b.st !== 'hurt') f.mode = 'move';
+    let gx = b.x, gy = b.base, gz = b.z, v = 0, tip = under ? 0.25 : 0, rear = 0, grab = 0; const swimAt = (sp) => { gx = cx; gz = cz; gy = b.y + dy; v = sp; };
+    if (b.st === 'wait') {
+      if (!on) { gx = b.home[0]; gz = b.home[1]; v = 0.9; }
+      else {
+        /* a place in the ring round you, drifting, each at a depth of its own under water */
+        const a = Math.atan2(b.x - cx, b.z - cz) + (b.i % 2 ? 0.16 : -0.16), r = lerp(F.ring[0], F.ring[1], (b.i * 0.37) % 1); gx = cx + Math.sin(a) * r; gz = cz + Math.cos(a) * r; gy = under ? p.pos.y + ((b.i % 3) - 1) * 0.8 : b.base; v = F.swim;
+        if (this.busy < F.most && G.t > this.next && b.rest <= 0 && b.up > 0.9 && d < 9) { b.st = 'come'; b.sT = 0; this.busy++; this.next = G.t + F.gap; }
+      }
+    } else if (b.st === 'come') {
+      if (!on || b.sT > 6) this.loose(b); else { swimAt(F.come); tip = under ? 0.95 : 0.5; if (d < F.near && G.t > (this.told || 0)) { b.st = 'reach'; b.sT = 0; this.told = G.t + 0.7; say('undead_groan', f.pos, 0.85); if (!under) say('step_water', f.pos, 0.6); } }
+    } else if (b.st === 'reach') {
+      swimAt(0.7); if (d < 1.3) v = 0; tip = -0.25; rear = 1; if (!on) this.loose(b); else if (b.sT >= F.tell) { b.st = 'grab'; b.sT = 0; const l = d || 1; b.vx = dx / l * F.fling; b.vy = dy / l * F.fling; b.vz = dz / l * F.fling; b.tried = false; }
+    } else if (b.st === 'grab') {
+      tip = 0.8; grab = 1; const go = d > 0.72; this.go(b, b.x + (go ? b.vx * dt : 0), b.y + (go ? b.vy * dt : 0), b.z + (go ? b.vz * dt : 0));
+      if (!b.tried && b.sT >= F.grab * 0.55 && d < F.slack && !(W && W.bursting(p)) && !this.holder) {
+        b.tried = true; const facing = (p.fx * -dx + p.fz * -dz) / (flat || 1) > 0.15;
+        if (!under && p.block && facing) {
+          /* a guard: it closes on the shield. One raised as it came throws it open */
+          const clean = G.t - p.parryT <= PARRY_WINDOW + (p.parryBonus || 0); shoved(b, p, clean ? 3 : 2); _c.set((b.x + cx) / 2, b.y + 1.3, (b.z + cz) / 2); G.fx?.spark(_c, clean ? 'parry' : 'block', 12); say(clean ? 'parry' : p.ward ? 'ward' : 'block', f.pos); if (clean) { f.onStagger(); G.emit('parry', p, f); } else { if (p.ward && !p.basics) { p.mp = Math.max(0, p.mp - 9); p.mpT = G.t; } else p.spend(14); b.st = 'hurt'; b.sT = 0.7; G.emit('blocked', p, f, 6); }
+        } else { b.st = 'hold'; b.sT = 0; b.bite = F.every; this.holder = b; this.D.grip(p, o.harm * F.share, o.leaves, b); if (W) W.jolt(p); }
+      }
+      if (b.st === 'grab' && b.sT > F.grab) { b.sT = 0; this.loose(b); b.rest = Math.max(b.rest, 1.1); }
+    } else if (b.st === 'hold') {
+      /* it has you. It keeps at arm's length on the side it came from, and you are slow */
+      grab = 1; tip = under ? 0.35 : 0.2; const l = flat || 1; b.x = damp(b.x, cx - dx / l * 0.78, 14, dt); b.z = damp(b.z, cz - dz / l * 0.78, 14, dt); b.deep = clamp(b.base - (cy - 1.15), 0, F.deep + 2);
+      const sp = Math.hypot(p.vel.x, p.vel.z); if (sp > F.slow) { p.vel.x *= F.slow / sp; p.vel.z *= F.slow / sp; } if (under) p.vel.y = Math.min(p.vel.y, F.slow * 0.7) - F.drag * dt * 2;
+      if ((b.bite -= dt) <= 0) { b.bite = F.every; this.D.grip(p, o.harm * F.share * 0.5, o.leaves, b); }
+      if (!on || b.sT > F.keep || (W && W.bursting(p) && b.sT > 0.25)) { shoved(b, p, 2.4); this.loose(b); b.st = 'hurt'; b.sT = 0.7; }
+    } else if (b.st === 'hurt') {
+      tip = -0.35; this.go(b, b.x + b.vx * dt, b.y + b.vy * dt, b.z + b.vz * dt); const k = Math.exp(-3.4 * dt); b.vx *= k; b.vy *= k; b.vz *= k; if (b.sT <= 0) { f.mode = 'move'; this.loose(b, [0.5, 1.4]); }
+    } else if (b.st === 'away') {
+      /* driven off: under, and back to where it waits */
+      const u = b.sT / F.away; b.up = clamp(b.up + dt * (u > 0.3 ? -1.1 : 0.7), 0, 1); tip = 0.9; gx = b.home[0]; gz = b.home[1]; v = 3; b.vx *= Math.exp(-3 * dt); b.x += b.vx * dt; if (b.sT <= 0) this.loose(b);
+    }
+    if (v) { const ex = gx - b.x, ey = gy - b.y, ez = gz - b.z, e = Math.hypot(ex, ey, ez); if (e > 0.12) { const m = Math.min(e, v * dt) / e; this.go(b, b.x + ex * m, b.y + ey * m, b.z + ez * m); } } else if (!under && b.st !== 'hold') b.deep = damp(b.deep, 0, 1.5, dt);
+    b.tip = damp(b.tip, tip, 5, dt); b.rear = damp(b.rear, rear, 7, dt); b.grab = damp(b.grab, grab, 14, dt); this.put(b); return true;
+  }
+  put(b) { const f = b.foe; b.y = b.base - b.deep; if (f) { f.pos.set(b.x, b.y, b.z); f.yaw = b.yaw; f.vel.set(0, 0, 0); f.waterY = 0; } }
+}
