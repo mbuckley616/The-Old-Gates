@@ -89,6 +89,7 @@ class Drowned {
   woke() { this.mode = 'woken'; this.ran = 0; say('undead_groan', G.player.pos, 1); }
   /* a hand on you: a little of your health, and never more than it may */
   grip(p, share, leaves, b) {
+    if (p.mode === 'mantle') return;   /* on her side already, and out of their hands: the climb is three times as long as it was (Session 3955) */
     const floor = p.hpMax * leaves, h = Math.min(p.hp - floor, p.hpMax * share * theirs()); this.had = G.t; spray(b.x, b.z, 12, 3.4); say('undead_groan', p.pos, 0.8); say('hurt', p.pos, 0.6); G.cam?.shake(0.3); if (h <= 0) return;
     p.hp -= h; p.flash = 1; G.emit('playerHurt'); if (p.hp <= 0) p.onDie(null, 0, 0);
   }

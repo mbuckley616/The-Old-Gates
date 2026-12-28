@@ -1,4 +1,4 @@
-// The two links on which a gate's cast is tried (Session 3912; game/gatecast.js, world/gatecast-yard.js), and the only places either is had
+// The links on which the great gates' spells are tried (Sessions 3912 and 3933; game/gatecast.js, world/gatecast-yard.js): each alone, and both at once at two levels of Arcana
 import { FIELD_AT } from './schoolfield.js';
 import { gateGives } from './gatecast.js';
 import { HOUSE, Yard } from '../world/gatecast-yard.js';
@@ -9,10 +9,16 @@ const FULL = ' It costs magicka, and then needs a wait: the seconds are counted 
 function lay(tag) { Yard.update(0); [['silver_charm', 1], ['gold', 20], ['ember', 1]].forEach(([id, n], i) => drop({ k: 'jump:' + tag + ':' + i, id, n, x: HOUSE.x - 1.1, y: HOUSE.y, z: HOUSE.z + (i - 1) * 0.7, zone: 'vale', day: S.w.day })); }
 export const gateCastJumps = ({ arrived, carry, hand }) => {
   const ready = () => { arrived(); carry('iron_sword', 'leather_jerkin'); give('hunting_bow', 1, true); give('old_staff', 1, true); give('arrow', 40, true); hand(30, 22, 22, 22, 6, 40, 20); S.c.skills.bow = [30, 0]; S.c.bonus.mp = 30; };
+  const both = (lv) => () => { ready(); setFlag('gatecast_wind'); gateGives('uisce'); gateGives('gaoth'); S.c.skills.arcana = [lv, 0]; }, hurt = () => { lay('both'); G.player.hp = Math.round(G.player.hpMax * 0.5); };
+  const KEYS_ = ' Press 4 to put Still Air on F, or 2 for The Spring; the line under your bars says which it is. P opens the page of what each does. You begin hurt, with three archers and a swordsman thirty metres ahead.';
   return {
-    'gate-cast-wind': { name: 'What the Wind Gate could give: still air', what: 'A test. F stops the air for twelve metres round you, for six seconds: arrows hang in it, yours and theirs, and a fight in it brings nobody else. Three archers and a swordsman are thirty metres ahead. Walk up until they shoot, then press F. With the bow (it is in your pack), shoot while it lasts: your arrows hang, and all go at once when it ends. F again ends it early. To your left is a stone house with a wheel turning in its door.' + FULL, hour: 10.5,
+    'gate-spells': { name: 'Both gates’ spells, Arcana 15', what: 'Still Air and The Spring as somebody new to magic has them.' + KEYS_ + ' Then try the same field at Arcana 100, on the link beside this one.', hour: 10.5,
+      say: '4 or 2 chooses a spell. F casts it. P shows what each does.', at: FIELD_AT, setup: both(15), open: hurt },
+    'gate-spells-100': { name: 'Both gates’ spells, Arcana 100', what: 'Still Air and The Spring at the top of Arcana. Still Air goes with you, lasts longer, and staggers whoever is in it as it ends. The pool is wider, enemies are slow in it, and F away from it brings it to you once.' + KEYS_, hour: 10.5,
+      say: '4 or 2 chooses a spell. F casts it. P shows what each does.', at: FIELD_AT, setup: both(100), open: hurt },
+    'gate-cast-wind': { name: 'What the Wind Gate gives: Still Air', what: 'F stops the air for twelve metres round you, for six seconds: arrows hang in it, yours and theirs, and a fight in it brings nobody else. Three archers and a swordsman are thirty metres ahead. Walk up until they shoot, then press F. With the bow (it is in your pack), shoot while it lasts: your arrows hang, and all go at once when it ends. F again ends it early. To your left is a stone house with a wheel turning in its door.' + FULL, hour: 10.5,
       say: 'F stops the air. Let the archers shoot first.', at: FIELD_AT, setup() { ready(); setFlag('gatecast_wind'); gateGives('gaoth'); }, open() { lay('still'); } },
-    'gate-cast-water': { name: 'What the Water Gate could give: a spring', what: 'A test. F calls up a pool of water where you stand, for ten seconds. Stay in it and it heals you, about a third of your health in all. It does not follow you, and it heals any living enemy who stands in it too. You begin hurt, with three outlaws thirty metres ahead. To your left is a stone house whose floor is burning coals: call the spring at its door.' + FULL, hour: 10.5,
+    'gate-cast-water': { name: 'What the Water Gate gives: The Spring', what: 'F calls up a pool of water where you stand, for ten seconds. Stay in it and it heals you, about a third of your health in all. It does not follow you, and it heals any living enemy who stands in it too. You begin hurt, with three outlaws thirty metres ahead. To your left is a stone house whose floor is burning coals: call the spring at its door.' + FULL, hour: 10.5,
       say: 'F calls up a spring that heals whoever stands in it.', at: FIELD_AT, setup() { ready(); setFlag('gatecast_water'); gateGives('uisce'); }, open() { lay('spring'); G.player.hp = Math.round(G.player.hpMax * 0.5); } },
   };
 };

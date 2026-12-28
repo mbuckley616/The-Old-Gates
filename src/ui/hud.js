@@ -60,7 +60,7 @@ export const HUD = {
     /* the charge of what is in the hand, where it holds one: a small bar the ember's colour under the flasks, with no word
        on it, there only while such a thing is held (his note of 16 Dec 2026; Session 3319) */
     this.warm = el('div', 'warm', v, '<b></b><u><i></i></u>'); this.warmFill = this.warm.querySelector('i');
-    this.spell = el('div', 'spell', v);
+    this.spell = el('div', 'spell', v); this.spellToo = el('div', 'spell', v);   /* the one on F, and what else there is to put on it (game/gatecast.js; Session 3933) */
     this.lvl = el('div', 'lvl', v);
     // compass
     const c = this.compass = el('div', 'compass', h); this.cItems = [];
@@ -84,7 +84,7 @@ export const HUD = {
     this.eye = el('div', 'eye', h, '<svg viewBox="0 0 34 20"><g class="e0"><path d="M3 8 Q17 17 31 8"/><path d="M9 13.2 L7.6 16 M17 14.6 L17 17.6 M25 13.2 L26.4 16"/></g>'
       + '<g class="e1"><path d="M2 10 Q17 4.5 32 10 Q17 16.5 2 10 Z"/><circle cx="17" cy="10.4" r="2.5"/></g>'
       + '<g class="e2"><path d="M2 10 Q17 -2.5 32 10 Q17 22.5 2 10 Z"/><circle cx="17" cy="10" r="4.2"/></g></svg>');
-    this.hint = el('div', 'hint', h, '<b>W A S D</b> move · <b>Shift</b> run · <b>Space</b> jump · <b>Q</b> roll<br><b>Left mouse</b> strike — hold for a heavy blow · <b>Right mouse</b> guard — tap as a blow lands to turn it<br><b>Tab</b> lock on, flick to change · <b>R</b> flask · <b>F</b> the old word · <b>E</b> use · <b>I J M K</b> the book · <b>H</b> these lines');
+    this.hint = el('div', 'hint', h, '<b>W A S D</b> move · <b>Shift</b> run · <b>Space</b> jump · <b>Q</b> roll<br><b>Left mouse</b> strike — hold for a heavy blow · <b>Right mouse</b> guard — tap as a blow lands to turn it<br><b>Tab</b> lock on, flick to change · <b>R</b> flask · <b>F</b> your spell · <b>E</b> use · <b>I J M K</b> the book · <b>H</b> these lines');
     // talk
     const t = this.talk = el('div', 'talk', root); const th = el('div', 't-head', t); this.tName = el('div', 't-name', th); this.tTitle = el('div', 't-title', th); this.tTell = el('div', 't-tell', t); this.tText = el('div', 't-text', t); this.tOpts = el('div', 't-opts', t);
     this.intro = el('div', 'intro', root);
@@ -216,7 +216,8 @@ export const HUD = {
     { const k = clamp(1 - (G.t - (G.headT ?? -9)) / HEADED, 0, 1); set(this.headM, 'opacity', k > 0 ? Math.min(1, k * 2).toFixed(2) : '0'); if (k > 0) set(this.headM, 'transform', `scale(${(1 + 0.7 * k * k).toFixed(3)})`); }   /* a shot in the head: four red strokes about the middle, for a moment, locked or not */
     this.dot.classList.toggle('on', (!!p.aiming || (!!p.shoots && !!p.armed && !p.block && !p.gliding && G.control && !G.talking && (p.mode === 'move' || p.mode === 'attack' || p.mode === 'roll' || p.mode === 'dive'))) && !p.target && !p.dead);
     { const on = !!p.sneak && !p.dead, w = on ? watched(p) : 0; if (this._eye !== (on ? w : -1)) { this._eye = on ? w : -1; this.eye.className = 'eye' + (on ? ' on s' + w : ''); } }
-    const sp = S.c.spell ? SPELLS[S.c.spell] : null; txt(this.spell, sp ? (G.Input.pad ? 'LT' : 'F') + '  ' + sp.name + ' — “' + sp.gloss + '”' + (sp.out && sp.out() ? ' · again to end it' : sp.left && sp.left() > 0 ? ' · ' + Math.ceil(sp.left()) : '') : ''); this.spell.classList.toggle('dim', !!sp && (p.mp < (p.spell ? p.spell.cost : 0) || (sp.left && sp.left() > 0)));
+    const sp = S.c.spell ? SPELLS[S.c.spell] : null; txt(this.spell, sp ? (G.Input.pad ? 'LT' : 'F') + '  ' + sp.name + ' — “' + sp.gloss + '”' + (sp.out && sp.out() ? ' · ' + sp.again() : sp.left && sp.left() > 0 ? ' · ' + Math.ceil(sp.left()) : '') : ''); this.spell.classList.toggle('dim', !!sp && (p.mp < (p.spell ? p.spell.cost : 0) || (sp.left && sp.left() > 0)));
+    { const C = G.gatecast, more = C && sp && !S.c.schools ? C.had().filter((id) => id !== S.c.spell) : []; txt(this.spellToo, more.map((id) => (G.Input.pad ? '←' : C.number(id)) + '  ' + SPELLS[id].name + (C.left(id) > 0 ? ' · ' + Math.ceil(C.left(id)) : '')).join('    ')); this.spellToo.classList.toggle('dim', more.length > 0 && more.every((id) => C.left(id) > 0)); }
     txt(this.lvl, S.c.points > 0 ? 'Points to place: rest, or open your character sheet (' + (G.Input.pad ? 'View' : 'K') + ')' : levelDue() ? 'A level is earned: rest at a shrine, a bed or a camp fire' : '');
     // ---- compass
     const cy = G.cam.yaw, W = 460, K = W / 2.2;

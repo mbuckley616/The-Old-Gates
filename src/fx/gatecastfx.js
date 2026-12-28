@@ -70,7 +70,7 @@ export const Looks = {
     if (!skin) return; const s = L || last; if (!s) { skin.visible = pool.visible = ripples.visible = false; return; }
     this.k = damp(this.k || 0, L ? 1 : 0, L ? (s.id === 'still' ? 7 : 3.2) : 4, dt); if (!L && this.k < 0.03) { this.clear(); return; }
     const here = G.zone === s.zone; skin.visible = here && s.id === 'still'; pool.visible = here && s.id === 'spring';
-    if (skin.visible) { const u = skin.material.uniforms, left = L ? s.secs - s.t : 0; u.uA.value = this.k * (L && left < 1.2 ? 0.6 + 0.4 * Math.sin(left * 16) : 1); u.uK.value = L ? 1 - smooth(0, 0.5, s.t) : 0; skin.scale.setScalar(s.r * (L ? 0.15 + 0.85 * this.k : 1 + 0.12 * (1 - this.k))); }
+    if (skin.visible) { if (s.follow) skin.position.set(s.x, s.y + 0.9, s.z); const u = skin.material.uniforms, left = L ? s.secs - s.t : 0; u.uA.value = this.k * (L && left < 1.2 ? 0.6 + 0.4 * Math.sin(left * 16) : 1); u.uK.value = L ? 1 - smooth(0, 0.5, s.t) : 0; skin.scale.setScalar(s.r * (L ? 0.15 + 0.85 * this.k : 1 + 0.12 * (1 - this.k))); }
     ring();
     if (pool.visible) {
       pool.material.uniforms.uK.value = this.k; if (L && L.how === 'take') lay(L); if (!L) return;

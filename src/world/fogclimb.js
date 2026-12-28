@@ -14,7 +14,7 @@ import { clamp, damp, dampAngle, lerp, smooth } from '../core/util.js';
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
 /* `swim`: metres a second, after you and to a ship; `reach`: how near he begins to reach in the water, `wind` and `lunge` as on a deck, and `touch`; `rate`: metres a second up a side; `over`: seconds at the rail;
    `deep`: how far down they will follow; `tries`: thrown off so often in the water, he goes down and does not come back; `out`: how far off the side a body hangs */
-export const SEA = { swim: 2.5, home: 1.9, from: 1.9, wind: 0.55, lunge: 0.32, step: 5, touch: 1.05, rate: 1.25, over: 1.15, deep: 60, tries: 3, out: 0.36, wet: 14 };
+export const SEA = { swim: 2.5, home: 1.9, from: 1.9, wind: 0.55, lunge: 0.32, step: 5, touch: 1.05, rate: 0.65, over: 1.15, deep: 60, tries: 3, out: 0.36, wet: 14 };
 
 /* ---- how a body climbs is `actors/climb.js` (Session 3905): he is handed the way up her side, its holds where her planks are at each height, and the rail for its edge */
 const hang = (f) => {
