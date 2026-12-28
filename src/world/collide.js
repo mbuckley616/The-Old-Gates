@@ -134,7 +134,7 @@ export class Zone {
     for (let pass = 0; pass < 2; pass++) for (let cz = z0; cz <= z1; cz++) for (let cx = x0; cx <= x1; cx++) {
       const a = this.grid.get(cx + ',' + cz); if (!a) continue;
       for (const it of a) {
-        if (it.dead || it.cam || it.y1 < feet + 0.35 || it.y0 > feet + height) continue; /* `cam`: stops the camera's arm and sight, not a body */
+        if (it.dead || it.cam || it.y1 < feet + (it.knee ? 0.64 /* (a bench on a deck: world/deck.js, `know`; Session 3938) */ : 0.35) || it.y0 > feet + height) continue; /* `cam`: stops the camera's arm and sight, not a body */
         if (it.t === 2) {
           if (it.y0 > feet + 0.6 && insidePrism(it, p.x, p.z)) continue;   /* wholly under it: a roof, not a wall */
           const q = sideOf(it, p.x, p.z); if (q.d < r) { const k = r - q.d; p.x += q.nx * k; p.z += q.nz * k; hit = true; }
