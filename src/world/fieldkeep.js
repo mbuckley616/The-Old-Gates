@@ -1,5 +1,6 @@
-// Who is at the old mine head and at the rockfall (Sessions 3742 and 3743; backlog 1.14, owed since Sessions 3713 and 3695):
-// enemies the game already has, and each place played in its own way.
+// Who is at the old mine head and at the rockfall (Sessions 3742 and 3743; backlog 1.14, owed since Sessions 3713 and 3695), and
+// at the crannog, the tithe barn and the hunting lodge (Session 3841; owed since Sessions 3752, 3772 and 3820): enemies the
+// game already has, and each place played in its own way.
 //   the mine: the chest under the wheel is somebody's, and they are out. Three outlaws rest on the old cart track in the
 //     wood, out of sight of the yard. When somebody is up on the works (the bin's roof, the trestle, the frame) they come
 //     home: down the track in single file, at a walk, and to their places. One with a shield and the purse stops under the
@@ -9,13 +10,23 @@
 //   the rockfall: four wolves that go up and down the field's open side in a loose pack, from the way up to the far end behind the
 //     great block and back, with a rest at each end. Let them go by, and there is most of a minute. The blocks are the
 //     refuge: a wolf cannot come up on one, and they do not stand under whoever is up there, but go on with their round.
-// Nothing is saved of either: the outlaws are out again whenever the vale's bodies are made anew (a rest, a load), and
-// the wolves' place is read off the clock. The rows are the vale's, called in actors/foes.js (`table`). Every number is a first guess.
-import { G } from '../game/ctx.js';
+//   the crannog: the causeway is crossed under a bow. An outlaw stands in the island's gate with the whole length of it before
+//     him, and does not leave it; two more are inside the palisade, where they cannot be seen from the shore, and fight for the island and no further.
+//   the barn: five outlaws live on its floor, too many to walk in on, and the way up goes over their heads. They do not look
+//     up. One who runs flat out up there is heard, and one of them has a bow.
+//   the lodge: a bear has its den in the undercroft, right under the hole one leaps. Fall short and it is getting up; the door is
+//     narrower than it is. Killed, the undercroft is empty for some days.
+// Nothing is saved of the first two: the outlaws are out again whenever the vale's bodies are made anew (a rest, a load), and
+// the wolves' place is read off the clock. Of the other three only the day the bear fell is. The rows are the vale's, called in actors/foes.js (`table`). Every number is a first guess.
+import { G, say } from '../game/ctx.js';
+import { S, flag, setFlag } from '../game/state.js';
 import * as Land from './land.js';
 import { band } from '../actors/band.js';
 import { MINEHEAD, mineAt, mineY } from './minehead.js';
 import { BOULDERS, bouldersAt } from './boulders.js';
+import { CRANNOG, crannogAt } from './crannog.js';
+import { BARN, barnAt, barnBase } from './barn.js';
+import { HUNTLODGE, lodgeAt, lodgeBase } from './huntlodge.js';
 import { place } from './valefour.js';
 import { Zones } from './collide.js';
 
@@ -108,3 +119,70 @@ export function fileFoes() {
 /* the way about the mine for one with its timber or its spoil between it and its mark (world/valefour.js, `via`): round
    the frame, the gin, the bin and the heap, and up the heap to its crest */
 place('mine', { x: MINEHEAD.x + 8, z: MINEHEAD.z - 4, r: 34, at: () => [[0, -5], [-5, -5], [-5.5, 0], [-2, 5.5], [4, 6], [4.5, -5.5], [8, 3.5], [9, -9], [16.5, -4], [16.5, 1], [22, 1], [26, 10], [28, 21], [24, 18.5], [18.8, 9.8], [15.4, 5.2], [13, 14], [7, 10], [17, -12], [6, -21], [-5, -19], [-5, -12], [6.5, -12]].map(([u, v]) => { const [x, z] = mineAt(u, v); return [x, z, Zones.vale.groundAt(x, z, Land.heightAt(x, z) + 4)]; }) });
+
+/* ---- the crannog's three (Session 3841), in its own frame. `bow`: in the gate, a step inside its posts and to one side of the way;
+   `sight`: how far he looks, which is to the second of the bents and not to the shore. `men`: what the two inside carry, where, and what each looks at.
+   `isle`: this near the middle and this far over the sea is on the island */
+export const GATEBOW = { bow: [-8.1, 0.75], sight: 21, men: [['sword', [-5.4, -4.6], [-9, -1]], ['axe', [0.5, 7.0], [-6, 3]]], near: 9, isle: [12.2, 0.4] };
+const ashore = (p) => Math.hypot(p.pos.x - CRANNOG.x, p.pos.z - CRANNOG.z) < GATEBOW.isle[0] && p.pos.y > GATEBOW.isle[1];
+/* the two inside keep the island: they know of nobody who is not on it, and turn to the gate when the bow is busy */
+export function isleAt(f, hour, out = {}, dl, tg) {
+  const [, on, to] = f.isleM || (f.isleM = GATEBOW.men[f.id.split(':').pop() - 1]), here = !!tg && ashore(tg), bow = G.foes.find((o) => o.id === 'crannog:0');
+  [out.x, out.z] = crannogAt(...on); out.pace = 0; out.yaw = facing(...on, bow && !bow.dead && bow.ai === 'fight' ? [-9.5, 0] : to);
+  if (!f.kept) f.sight = here ? GATEBOW.near : 0;
+  if (!here && f.ai === 'fight') { f.ai = 'return'; f.release(); }
+  return out;
+}
+band('crannog', { zone: 'vale', at: [CRANNOG.x, CRANNOG.z], far: 30, horn: null, gap: 0.6, lost: (p) => !ashore(p) });
+export function crannogFoes() {
+  const C = GATEBOW, y = CRANNOG.isle.top, [bx, bz] = crannogAt(...C.bow);
+  return [{ id: 'crannog:0', kind: 'archer', x: bx, z: bz, y, yaw: facing(...C.bow, [-30, 0]), sight: C.sight, stay: true, post: true, alone: true },
+    ...C.men.map(([weapon, on, to], i) => { const [x, z] = crannogAt(...on); return { id: 'crannog:' + (i + 1), kind: 'bandit', x, z, y, yaw: facing(...on, to), shield: !i, weapon, sight: C.near, lead: !i, stay: true, route: [[x, z]], slot: [0, 0], at: isleAt, band: 'crannog' }; })];
+}
+
+/* ---- the barn's five (Session 3841), in its own frame: what each carries, where, and what he looks at. `sight`: how far they look; `up`: this
+   far over the floor is over their heads, and none of them looks there but at one who runs flat out or rolls (`heard`: how
+   far off that is); `tire`: how long one with a blade stands under somebody he cannot come at; `far`: how far from the barn
+   the lot of them follow */
+export const UNDER = { men: [['sword', [-0.9, -2.2], [-2, 1.5]], ['axe', [-3.0, 1.9], [-1, -1]], ['axe', [-8.6, -2.0], [-4, 0]], ['sword', [-13.6, 1.6], [-8, -1]], ['bow', [6.6, -1.4], [0, 0]]], sight: 9, heard: 15, up: 2.4, tire: 5, far: 50 };
+const overhead = (p) => { const dx = p.pos.x - BARN.x, dz = p.pos.z - BARN.z; return Math.hypot(dx, dz) < 24 && p.pos.y > (UNDER.base ?? (UNDER.base = barnBase())) + UNDER.up; };
+export function underAt(f, hour, out = {}, dl, tg) {
+  const U = UNDER, [, on, to] = f.underM || (f.underM = U.men[f.id.split(':').pop()]), up = !!tg && overhead(tg), loud = up && (tg.sprinting || tg.mode === 'roll'), blade = !f.k.ranged;
+  const dt = Math.min(0.1, Math.max(0, G.t - (f.underT ?? G.t))); f.underT = G.t;
+  [out.x, out.z] = barnAt(...on); out.pace = 0; { const [tx, tz] = barnAt(...to); out.yaw = Math.atan2(-(tx - out.x), -(tz - out.z)); }
+  f.sight = up && blade && f.kept ? 0 : f.kept ? (U.far + 40) / 2.8 : up ? (loud ? U.heard : 0) : U.sight;
+  if (up && blade && f.ai === 'fight') { f.sight = U.heard; f.underU = (f.underU || 0) + dt; if (f.underU > U.tire) { f.underU = 0; f.sight = 0; f.drawOff(tg); } } else f.underU = 0;
+  return out;
+}
+band('barn', { zone: 'vale', at: [BARN.x, BARN.z], far: UNDER.far, horn: null, gap: 0.9 });
+export function barnFoes() {
+  const y = barnBase(); UNDER.base = y;
+  return UNDER.men.map(([weapon, on, to], i) => { const [x, z] = barnAt(...on), [tx, tz] = barnAt(...to), bow = weapon === 'bow'; return { id: 'barn:' + i, kind: bow ? 'archer' : 'bandit', x, z, y, yaw: Math.atan2(-(tx - x), -(tz - z)), shield: !i, weapon: bow ? undefined : weapon, sight: UNDER.sight, lead: !i, stay: true, route: [[x, z]], slot: [0, 0], at: underAt, band: 'barn' }; });
+}
+/* in and out by the porch, and round the barn's outside */
+place('barn', { x: BARN.x, z: BARN.z, r: 34, at: () => [[0, 0], [0, 4], [0, 8.5], [0, 13], [-6, 0], [-12, 0], [-16, 0], [6, -1], [12, 0], [5, 14], [13, 10], [21, 9], [21, -9], [0, -9.5], [-21, -9], [-21, 9], [-9, 14]].map(([u, v]) => { const [x, z] = barnAt(u, v); return [x, z, Zones.vale.groundAt(x, z, Math.max(Land.heightAt(x, z), barnBase()) + 1)]; }) });
+
+/* ---- the lodge's bear (Session 3841), in its own frame. `on`: where it lies up, at the dark end, its back to the hole and the door; `up`: this far
+   over the undercroft's floor is over it, and it knows of nobody there; `wake`: how many seconds after somebody is in there with
+   it it is on them, and how many if they are crouched and keep `clear` metres from it; `tire`: how long it stands under one it cannot come at;
+   `away`: the days its den stays empty once it is killed */
+export const DEN = { on: [-5.0, 0.4], face: [-7.4, 0.6], up: 1.9, wake: [1.8, 9], clear: 3.4, tire: 4, away: 3 };
+const inDen = (p) => { const c = Math.cos(HUNTLODGE.yaw), s = Math.sin(HUNTLODGE.yaw), dx = p.pos.x - HUNTLODGE.x, dz = p.pos.z - HUNTLODGE.z; return Math.abs(dx * c - dz * s) < HUNTLODGE.hx && Math.abs(dx * s + dz * c) < HUNTLODGE.hz && p.pos.y < DEN.base + DEN.up; };
+export function denBearAt(f, hour, out = {}, dl, tg) {
+  const D = DEN, inside = !!tg && inDen(tg), dt = Math.min(0.1, Math.max(0, G.t - (f.denT ?? G.t))); f.denT = G.t;
+  [out.x, out.z] = lodgeAt(...D.on); out.pace = 0; { const [tx, tz] = lodgeAt(...D.face); out.yaw = Math.atan2(-(tx - out.x), -(tz - out.z)); }
+  if (f.ai === 'idle') {
+    f.sight = 0; f.denU = 0;
+    if (inside && !tg.dead) { if (!f.denW) say('bear_growl', f.pos, 1); const soft = tg.sneak && f.dist(tg) > D.clear; f.denW = (f.denW || 0) + dt / D.wake[soft ? 1 : 0]; if (f.denW > 0.35) out.yaw = f.yawTo(tg); if (f.denW >= 1) { f.sight = f.k.sight; f.aggro(); } }
+    else f.denW = Math.max(0, (f.denW || 0) - dt / 6);
+  } else if (f.ai === 'fight') { f.sight = f.k.sight; f.denU = tg && !inside ? (f.denU || 0) + dt : 0; if (f.denU > D.tire) { f.denU = 0; f.sight = 0; f.drawOff(tg); } }
+  else f.sight = inside ? f.k.sight : 0;
+  return out;
+}
+const denDay = () => S.w.day || 1;
+export function denFoes() {
+  const D = DEN, fell = flag('huntlodge:bear'), [x, z] = lodgeAt(...D.on), [tx, tz] = lodgeAt(...D.face); D.base = lodgeBase();
+  if (typeof fell === 'number' && denDay() < fell + D.away) return [];
+  return [{ id: 'huntlodge:0', kind: 'bear', x, z, y: D.base, yaw: Math.atan2(-(tx - x), -(tz - z)), stay: true, route: [[x, z]], slot: [0, 0], at: denBearAt }];
+}
+G.on('death', (f) => { if (f && f.id === 'huntlodge:0') setFlag('huntlodge:bear', denDay()); });
