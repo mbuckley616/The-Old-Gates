@@ -45,7 +45,7 @@ export const Island = {
     this.look = Look; this.root = root; this.spots = PLANTS.map((p) => addSpot({ id: 'sea:isle:' + p.i, zone: 'sea', x: 0, y: 0, z: 0, r: 1.7, label: LABEL[p.kind], when: () => this.pinned && !this.taken[p.i] && (this.state === 'up' || this.state === 'warn'), act: () => this.pick(p) })); this.taken = [];
     this.sits = []; { const R = rng('sea:isle:gulls'); for (let i = 0; i < 400 && this.sits.length < 26; i++) { const x = R.range(-50, 40), z = R.range(-196, 190), y = heightAt(x, z); if (y < 0.9 || (y > 3 && z > -165 && R() < 0.8) || PLANTS.some((p) => Math.hypot(p.x - x, p.z - z) < 9)) continue; this.sits.push([x, y, z, R.range(0, 6.28)]); } }
     const step = G.surfaceAt; G.surfaceAt = (x, z) => { if (!this.pinned || G.zone !== 'sea' || G.player.deck !== this.deck) return step(x, z); const l = this.deck.local(G.player.pos, _w); return this.look.turf(l.x, l.z) > 0.4 ? 'step_grass' : 'step_dirt'; };
-    this.place(S.w.day || 1);
+    this.lee = Swell.lees.find((q) => q.at === Q) || null; this.place(S.w.day || 1);
   },
   open(x, z) { for (let i = 0; i < 9; i++) { const a = i * 0.785, r = i === 8 ? 0 : 430; if (G.Seas.rough(x + Math.cos(a) * r, z + Math.sin(a) * r) > BED + 1.5) return false; } return true; },
   /* today's: where it lies, whole and with everything on it; or, if it has gone down today, not at all */

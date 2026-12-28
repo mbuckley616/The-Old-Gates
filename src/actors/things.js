@@ -381,6 +381,15 @@ export const THINGS = {
     tie(M, 0.17, 0.112, 2, 0x8d7444, 0.011);
   } },
   /* ---- the three herbs, each picked and tied in a bunch, told apart by shape before colour as the plants are (world/herbs.js) */
+  /* the two that grow only on the island that breathes (world/seaisle-grown.js; Session 3842): a plate of thick petals, coral to nearly white; and jointed stems with a clear bead on each */
+  ebb_rose: { size: 0.34, up: 0.35, draw(M) {
+    for (let r = 0; r < 4; r++) { const n = [11, 9, 7, 5][r], L = [0.42, 0.33, 0.23, 0.13][r], W = [0.13, 0.115, 0.09, 0.055][r], open = 0.12 + r * 0.24; M.ink([0xf2cdbb, 0xeda58e, 0xdc7462, 0xb8443f][r], { gloss: 0.15, jit: 0.04 }); for (let i = 0; i < n; i++) { const a = i / n * TAU + r * 0.4, c = Math.cos(a), s = Math.sin(a); M.sheet((u, v) => { const w = (u - 0.5) * 2 * W * Math.sin(0.35 + v * 2.5), t = open + v * 0.35, d = v * L; return [c * d * Math.cos(t) - s * w, 0.02 + r * 0.03 + Math.sin(t) * d + w * w * 2, s * d * Math.cos(t) + c * w]; }, 4, 6); } }
+    M.ink(0x5a7650, { jit: 0.1 }); for (let i = 0; i < 6; i++) leaf(M, [0, -0.02, 0], i * 1.05 + 0.3, 0.1, 0.4, 0.07, 0.2, { fat: 0.5 }); M.ink(0x6d6a4a).tube([[0, 0, 0], [0.02, -0.16, 0], [0, -0.34, 0.03]], 0.03, { seg: 6 });
+  } },
+  saltlamp: { size: 0.4, up: 0.12, draw(M) {
+    for (let i = 0; i < 7; i++) { const a = i * 2.4, d = i ? 0.09 + 0.19 * Math.sqrt(i / 7) : 0, x = Math.cos(a) * d, z = Math.sin(a) * d, y = 0.3 - d * 0.7, r = 0.062 + (i % 3) * 0.012; M.ink(0x6c8062, { jit: 0.08 }).tube([[-x * 0.3, -0.48, -z * 0.3], [0, -0.2, 0], [x * 0.6, 0.08, z * 0.6], [x, y, z]], (t) => 0.021 + 0.007 * Math.cos(t * 34), { seg: 6, n: 26 }); M.ink(0xdfe7de, { gloss: 0.6, glow: 0.18, jit: 0.02 }).ball(r, [x, y + r * 0.8, z], { seg: 12, k: [1, 1.12, 1] }); M.ink(0xf4f1e6, { jit: 0.04 }); for (let k = 0; k < 7; k++) { const b = k * 0.9 + i; M.ball(0.011, [x + Math.cos(b) * r * 0.75, y + 0.012, z + Math.sin(b) * r * 0.75], { seg: 5 }); } }
+    tie(M, -0.2, 0.05, 5);
+  } },
   /* flat plates of small yellow-white flowers on tall stems, with feathered leaves */
   yarrow: { size: 0.4, up: 0.3, draw(M) {
     const R = M.R; for (let i = 0; i < 8; i++) {
