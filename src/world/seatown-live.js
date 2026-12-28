@@ -3,6 +3,7 @@
 // mill that still goes round, the bell on the tower and the one that answers it, the room with air in it, the two chests, the gulls, and the rope a ship is tied up with.
 //   All of it is kept in the tower's own numbers, which are the sea's while a ship is near (`Town.pinned`; game/crossing.js moves them there), and is put away while they are not.
 //   Nothing here is remembered but the chests: a rope is cast off when she sails, and a bell stops.
+import { SHIP, half, railY } from './ship.js';
 import { BERTHS, Gangway } from './gangway.js';
 import { G, say } from '../game/ctx.js';
 import { KIT } from '../core/audio.js';
@@ -184,7 +185,7 @@ export const Town = {
   moor() { const s = this.ship; if (this.canTie() ? Gangway.make(s) : Gangway.adopt(s, 'orla')) this.tie = 0; },
   rope() {
     const s = this.ship, on = this.tied && s; this.ropes.forEach((m, i) => {
-      m.visible = !!on; if (!on) return; const [ax, az] = at(FACE - 0.13, RINGS[i]), e = Math.abs(angDelta(s.yaw, Math.atan2(DZ, -DX))) < Math.PI / 2 ? 1 : -1, d = s.ship.deck.world(-3.7 * e, 2.9, (i ? -1 : 1) * e * 7.5, _q), l = Math.hypot(d.x - ax, d.z - az), sag = Math.min(1.1, 0.35 + l * 0.05), P = m.geometry.attributes.position; for (let j = 0; j < 13; j++) { const t = j / 12 * this.tie, x = lerp(ax, d.x, t), z = lerp(az, d.z, t), y = lerp(CAMP.quay - 0.55, d.y, t) - Math.sin(Math.PI * t) * sag; P.setXYZ(j * 4, x, y - 0.045, z); P.setXYZ(j * 4 + 1, x, y + 0.045, z); P.setXYZ(j * 4 + 2, x - 0.045 * DZ, y, z + 0.045 * DX); P.setXYZ(j * 4 + 3, x + 0.045 * DZ, y, z - 0.045 * DX); } P.needsUpdate = true;
+      m.visible = !!on; if (!on) return; const [ax, az] = at(FACE - 0.13, RINGS[i]), e = Math.abs(angDelta(s.yaw, Math.atan2(DZ, -DX))) < Math.PI / 2 ? 1 : -1, z1 = (i ? -1 : 1) * e * 7.5, d = s.ship.deck.world(-half(z1 / (SHIP.len / 2)) * e, railY(z1 / (SHIP.len / 2)) + 0.02, z1, _q), l = Math.hypot(d.x - ax, d.z - az), sag = Math.min(1.1, 0.35 + l * 0.05), P = m.geometry.attributes.position; for (let j = 0; j < 13; j++) { const t = j / 12 * this.tie, x = lerp(ax, d.x, t), z = lerp(az, d.z, t), y = lerp(CAMP.quay - 0.55, d.y, t) - Math.sin(Math.PI * t) * sag; P.setXYZ(j * 4, x, y - 0.045, z); P.setXYZ(j * 4 + 1, x, y + 0.045, z); P.setXYZ(j * 4 + 2, x - 0.045 * DZ, y, z + 0.045 * DX); P.setXYZ(j * 4 + 3, x + 0.045 * DZ, y, z - 0.045 * DX); } P.needsUpdate = true;
     });
   },
 

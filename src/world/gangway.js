@@ -12,6 +12,8 @@ import { angDelta, clamp } from '../core/util.js';
 import { REGIONS } from './regions.js';
 import { Deck } from './deck.js';
 import { Mesher, SURF } from './kit.js';
+import { SHIP, half, railY } from './ship.js';
+import { lambert } from '../render/shared.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
 /* in the numbers of the region it is in. `ship`: her middle and heading; `wake`: x, the floor, z, and the way you face; `foot`: the plank's end on the stone; `rail`: its other end, in her own space */
@@ -26,12 +28,14 @@ export const BERTHS = {
    radians at the most. There she is held, and the plank goes out to her. Setting a sail lets her go.
      Where she is held is kept by the berth's own frame (`frame`): metres along the stone from the plank's foot, metres out from it, radians off its line. A berth may be on something that moves, or not
    always there (`Gangway.add`): its row answers for where it is now, `on` says whether there is a berth at all, and while it is `slack` nobody can tie up at it, and one who has is held by nothing but the plank */
-const TIE = { pace: 2, out: 4.6, in: 2, turn: 0.35, pull: 2.2, swing: 0.13, glide: 0.75, plank: 8.4, every: 0.15 };
+const TIE = { pace: 2, out: 5, in: 2, turn: 0.35, pull: 2.2, swing: 0.13, glide: 0.75, plank: 8.8, every: 0.15 };
 /* and as she leaves, her people shove her off: `off` metres, and on, and astern, while there is no water before her bow (`far` at the most), at no more than `way` metres a second. The wheel is yours the whole time; what she would
    touch in those moments she is fended off, and her sails stay as you set them */
 const CLEAR = { off: 3.4, far: 15, ahead: 12, way: 1.3, secs: 16 };
 /* the stone a plank's foot can stand on: metres along it from `foot`, toward her bow as the row has her */
-const STONE = { redmouth: [-0.9, 7.6], portclare: [-0.4, 1.7] };
+const STONE = { redmouth: [-0.9, 3.8], portclare: [-0.4, 1.1] };
+/* what her two lines are made fast to, the one astern of the plank as the row has her first: the jetty's corner posts; the parapet and the tower. A place that draws lines of its own has no row here */
+const POSTS = { redmouth: [[345.36, 2.0, 357.4], [345.36, 2.0, 344.6]], portclare: [[603.2, 4.0, 763.09], [605.78, 4.0, 755.48]] }, ALONG = 0.45, SEG = 12;
 /* how near the place a row gives she must be put down to be taken as tied there (a harbour woken in, a link, a save from before anybody tied up) */
 const NEAR = 1.6, TURN = 0.12, WIDE = 0.42;
 const PLACES = Object.entries(BERTHS).map(([id, b]) => ({ id, b, run: STONE[id] })), there = (q) => q.b.on !== false;
@@ -52,14 +56,14 @@ export const Gangway = {
   /* ---------------- whether she could lie here ---------------- */
   /* what stands in the world but herself and her plank */
   alone(s, fn) { const Z = Zones[s.zone], was = Z.decks; Z.decks = was ? was.filter((d) => d !== s.ship.deck && d !== this.d) : was; try { return fn(Z); } finally { Z.decks = was; } },
-  /* the plank for her lying at `l` in berth `q`: her rail's end in her own space and the foot's place on the stone, or null. The quay's own `foot` first where it is near enough, and else the stone nearest her step, and so aslant only as far as it must be */
+  /* the plank for her lying at `l` in berth `q`: her rail's end in her own space and the foot's place on the stone, or null. The quay's own `foot` first where it is near enough, or where she lies as the row has her, and else the stone nearest her step, and so aslant only as far as it must be */
   plank(s, q, f, l) {
     const b = q.b, about = Math.abs(l.q) > Math.PI / 2, rail = about ? [-b.rail[0], b.rail[1], b.rail[2]] : b.rail, [x, z, yaw] = from(f, l), c = Math.cos(yaw), n = Math.sin(yaw), rx = x + rail[0] * c + rail[2] * n, rz = z - rail[0] * n + rail[2] * c, y = f.F[1] - 0.08, ra = (rx - f.F[0]) * f.tx + (rz - f.F[2]) * f.tz;
     return this.alone(s, (Z) => {
-      const on = Z.groundAt(f.F[0], f.F[2], y + 0.7), [lo, hi] = q.run, a0 = Math.abs(ra) < 2.6 ? 0 : clamp(ra, lo, hi), foot = (a) => { for (let o = 0; o > -1.3; o -= 0.15) { const X = f.F[0] + f.tx * a + f.nx * o, Y = f.F[2] + f.tz * a + f.nz * o, g = Z.groundAt(X, Y, y + 0.7); if (Math.abs(g - on) < 0.35 && !Z.blocked(X, g + 0.4, Y, 0.3)) return { a, o, dy: g - on, X, Y }; } return null; };
+      const on = Z.groundAt(f.F[0], f.F[2], y + 0.7), [lo, hi] = q.run, a0 = Math.abs(ra) < 2.6 || (!about && Math.abs(l.a - f.a) < 0.6) ? 0 : clamp(ra, lo, hi), foot = (a) => { for (let o = 0; o > -1.3; o -= 0.15) { const X = f.F[0] + f.tx * a + f.nx * o, Y = f.F[2] + f.tz * a + f.nz * o, g = Z.groundAt(X, Y, y + 0.7); if (Math.abs(g - on) < 0.35 && !Z.blocked(X, g + 0.4, Y, 0.3)) return { a, o, dy: g - on, X, Y }; } return null; };
       for (let k = 0; k < 24; k++) {
         const a = a0 + (k & 1 ? 1 : -1) * Math.ceil(k / 2) * 0.35; if (a < lo - 1e-6 || a > hi + 1e-6) continue; const p = foot(a); if (!p) continue; const dx = rx - p.X, dz = rz - p.Y, L = Math.hypot(dx, dz, rail[1] - y); if (L > TIE.plank || L < 1.2) continue;
-        let ok = true; for (let i = 1; i < 14 && ok; i++) { const t = i / 14; if (Z.blocked(p.X + dx * t, y + (rail[1] - y) * t + 0.75, p.Y + dz * t, 0.26)) ok = false; } if (ok) return { rail, about, foot: p, len: L };
+        let ok = true; for (let i = 1; i < 14 && ok; i++) { const t = i / 14; if (Z.blocked(p.X + dx * t, y + (rail[1] - y) * t + 0.75, p.Y + dz * t, 0.4)) ok = false; } if (ok) return { rail, about, foot: p, len: L };
       } return null; });
   },
   /* where she would lie if she were tied up now, or null: her way run out, and as much of the pull and the turn as she can have without touching anything */
@@ -78,6 +82,14 @@ export const Gangway = {
     for (const q of PLACES) { if (q.b.region !== s.zone || !there(q) || q.b.slack) continue; const b = q.b.foot; if (Math.hypot(b[0] - s.x, b[2] - s.z) > 32) continue; const r = this.fits(s, q); if (r) return (this.seen = r); } return null;
   },
   prompt(s) { return this.offer(s) ? { type: 'ship', label: 'Tie up', go: () => this.make(s) } : null; },
+  /* her lines, each from its post over her rail, going out over the first second and hanging a little slack after: two strips crossed, laid afresh as she works */
+  rope(s) {
+    const k = this.tied, P = k && POSTS[k.id]; if (!P || G.zone !== s.zone) { if (this.lines) this.lines.visible = false; return; }
+    if (!this.lines) { const g = new THREE.BufferGeometry(), n = 2 * (SEG + 1) * 4, I = []; for (const a of ['position', 'normal']) g.setAttribute(a, new THREE.BufferAttribute(new Float32Array(n * 3).fill(0.577), 3)); for (let r = 0; r < 2; r++) for (let i = 0; i < SEG; i++) for (const o of [0, 2]) { const a = (r * (SEG + 1) + i) * 4 + o; I.push(a, a + 1, a + 4, a + 1, a + 5, a + 4); } g.setIndex(I); this.lines = new THREE.Mesh(g, lambert({ color: 0xa08a5e })); this.lines.name = 'sea:gangway:lines'; this.lines.frustumCulled = false; G.scene.add(this.lines); }
+    this.lines.visible = true; const e = k.p.about ? -1 : 1, x = k.p.rail[0] < 0 ? -1 : 1, u = clamp(k.t, 0, 1), A = this.lines.geometry.attributes.position; let n = 0;
+    P.forEach(([px, py, pz], r) => { const z = (r ? -1 : 1) * e * ALONG, d = s.ship.deck.world(x * half(z), railY(z) + 0.02, z * SHIP.len / 2, _a), dx = d.x - px, dy = d.y - py, dz = d.z - pz, l = Math.hypot(dx, dz) || 1, sag = Math.min(1, 0.2 + l * 0.05), w = 0.04, ox = -dz / l * w, oz = dx / l * w;
+      for (let i = 0; i <= SEG; i++) { const t = i / SEG * u, X = px + dx * t, Y = py + dy * t - Math.sin(Math.PI * t) * sag, Z = pz + dz * t; A.setXYZ(n++, X, Y - w, Z); A.setXYZ(n++, X, Y + w, Z); A.setXYZ(n++, X - ox, Y, Z - oz); A.setXYZ(n++, X + ox, Y, Z + oz); } }); A.needsUpdate = true;
+  },
   /* the lines go over */
   make(s) {
     this.seenT = -9; const r = this.offer(s); if (!r) return false; const d = Math.hypot(r.to.a - r.at.a, r.to.o - r.at.o), turn = Math.abs(r.to.q - r.at.q); this.hold(r.q, r.to, r.p); const f = frame(r.q.b);
@@ -90,7 +102,7 @@ export const Gangway = {
   },
   free() { if (!this.tied) return; this.tied = null; setFlag('tied', false); },
   /* the ship is taken off the sea (you went indoors, or another country is loaded): she is as she was when she is put back */
-  end() { if (this.at) this.off(); this.tied = this.from = this.last = this.seen = null; },
+  end() { if (this.at) this.off(); if (this.lines) this.lines.visible = false; this.tied = this.from = this.last = this.seen = null; },
 
   /* asked by the ship before she moves: true, and she has been moved here */
   tie(s, dt) {
@@ -117,7 +129,7 @@ export const Gangway = {
   reach(s) { this.foot(_a); return s.ship.deck.world(...this.tied.p.rail, _b).distanceTo(_a); },
   update(s) {
     const k = this.tied, q = k && k.t >= k.secs ? k : null; if (q !== this.place) { if (this.at) this.off(); if (q) this.out(q, s); }
-    if (this.at) this.lay(s);
+    if (this.at) this.lay(s); this.rope(s);
   },
   out(q, s) {
     const b = this.b = q.q.b, W = b.wide || WIDE; this.place = q; this.at = q.id; const h = this.len = this.reach(s) / 2;

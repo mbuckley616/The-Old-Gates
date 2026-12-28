@@ -4,6 +4,7 @@
 // a strand of broken shell, with what the sea has let go of there and two stakes somebody drove; smooth water out from it, and white water everywhere else. By night the beads of the saltlamp that the
 // sea has carried round and left, in the weed in the old tree's forks and along the strand, are still alight. The tree is seen from every side; the strand only from its own.
 //   `Landing` draws it and keeps the birds; `mooring` is the row the gangway has for it (world/gangway.js), whose place goes up and down with the island and is let go of as it begins to sink.
+import { SHIP, half, railY } from './ship.js';
 import { G } from '../game/ctx.js';
 import { U, lambert } from '../render/shared.js';
 import { crownGeo } from '../render/flora.js';
@@ -88,7 +89,7 @@ export const Landing = {
     }
     /* her lines, when she lies there: from each stake over her rail; they are let go of when it goes */
     const s = G.sail, on = I.moored && (st === 'up' || st === 'warn'), L = this.line; L.visible = on; if (on) {
-      let n = 0; for (const [[x, z, h], z1] of [[STAKES[0], -9.5], [STAKES[1], 9.5]]) { const e = I.berthAbout ? -1 : 1, a = I.deck.world(x + 0.13, heightAt(x, z) + h * 0.75, z, new V3()), b = s.ship.deck.world(-3.0 * e, z1 * e > 0 ? 5.6 : 3.7, z1 * e, new V3()), sag = 0.05 * a.distanceTo(b), P = (t, o) => { o.lerpVectors(a, b, t); o.y -= sag * 4 * t * (1 - t); return o; };
+      let n = 0; for (const [[x, z, h], z1] of [[STAKES[0], -9.5], [STAKES[1], 9.5]]) { const e = I.berthAbout ? -1 : 1, a = I.deck.world(x + 0.13, heightAt(x, z) + h * 0.75, z, new V3()), b = s.ship.deck.world(-half(z1 * e / (SHIP.len / 2)) * e, railY(z1 * e / (SHIP.len / 2)) + 0.02, z1 * e, new V3()), sag = 0.05 * a.distanceTo(b), P = (t, o) => { o.lerpVectors(a, b, t); o.y -= sag * 4 * t * (1 - t); return o; };
         for (let i = 0; i < SEG; i++) { P(i / SEG, _v); P((i + 1) / SEG, _w); const l = _w.distanceTo(_v); _q.setFromUnitVectors(UP, _s.subVectors(_w, _v).normalize()); _m.compose(_v.lerp(_w, 0.5), _q, _s.set(1, l * 1.02, 1)); L.setMatrixAt(n++, _m); } } L.instanceMatrix.needsUpdate = true; }
     /* a sea that breaks on a head of rock goes up it: seen from a long way, all round but in the one place */
     if (st === 'up' || st === 'warn') { this.t += dt * 9 * smooth(1000, 700, I.near) * (I.pinned ? 1 : 0); while (this.t > 1) { this.t--; const q = I.heads[Math.floor(Math.random() * I.heads.length)], e = I.deck.world(q[0], 0.1, q[1], _v), far = Math.hypot(e.x - G.camera.position.x, e.z - G.camera.position.z), lit = lerp(0.95, 0.2, night), k = 0.5 + Math.random() * 0.8, n = far < 160 ? 9 : 4; for (let i = 0; i < n; i++) G.fx.soft.emit(e.x + (Math.random() - 0.5) * q[2] * 2.4, 0.2, e.z + (Math.random() - 0.5) * q[2] * 2.4, (Math.random() - 0.5) * 2.4, (2.4 + Math.random() * 3.6) * k, (Math.random() - 0.5) * 2.4, 0.9 + Math.random() * 0.6, far < 160 ? 0.18 + Math.random() * 0.22 : 0.5 + Math.random() * 0.5, 0.86 * lit, 0.92 * lit, 0.95 * lit, 0.34, 8, 0.6, 1.4); } }
