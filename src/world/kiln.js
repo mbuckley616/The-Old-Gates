@@ -38,7 +38,7 @@ function* build(g, zone) {
     const a = i / N * TAU, b = (i + 1) / N * TAU, w = (n, r) => (r > 18 ? r * edge(n) : r);
     M.ink(INK[k], SURF.plain, 0.12); const p = at(a, w(i, RINGS[k])), q = at(b, w(i + 1, RINGS[k])), r = at(b, w(i + 1, RINGS[k + 1])), s = at(a, w(i, RINGS[k + 1])); if (k) M.quad(s, r, q, p); else M.quad(s, r, p, p);
   }
-  for (let i = 0; i < 34; i++) { const a = R.range(0, TAU), r = R.range(24, 31), p = at(a, r); M.ink(0x2c261e, SURF.plain, 0.2).drum(p[0], p[1] - 0.13, p[2], R.range(0.6, 1.5), R.range(0.4, 1.1), 0.12, 11, true); }
+  for (let i = 0; i < 34; i++) { const a = R.range(0, TAU), r = R.range(22.5, 25.5), p = at(a, r); M.ink(0x2c261e, SURF.plain, 0.2).drum(p[0], p[1] - 0.13, p[2], R.range(0.6, 1.5), R.range(0.4, 1.1), 0.12, 11, true); }
   yield;
   /* cracks in it that still glow, short, and well out from where one fights */
   for (let i = 0; i < 13; i++) {
