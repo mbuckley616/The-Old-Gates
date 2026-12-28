@@ -307,7 +307,7 @@ function make(el, { h, add, clear, btn, rule, isEnter }) {
     if (l.k === 'region') for (const id in TOWNS) if (TOWNS[id].region === l.id) { const q = square(T(id)); into(T(id), [q.x, q.z]); }
     /* in a town, every door that opens, with its sign on it (ui/townmap.js) */
     kinds.clear(); if (l.k === 'town') for (const q of placesIn(l.id)) { const [ox, oz] = origin(TOWNS[l.id].region), e = h('div', 'at-sign' + (q.back ? ' is-back' : '') + (q.open ? '' : ' is-shut')); e.innerHTML = G.townMap.signOf(q); e.dataset.spot = q.id; pin(e, q.x + ox, q.z + oz); if (!q.back) kinds.set(q.kind, q);
-      thing('spot:' + q.id, q.x + ox, q.z + oz, { el: e, slip: () => ({ title: q.name, text: q.line ? q.line.replace(/([^.!?])$/, '$1.') : '', notes: q.been || q.back || !q.open ? [] : ['You have not been inside.'] }) }); }
+      thing('spot:' + q.id, q.x + ox, q.z + oz, { el: e, slip: () => ({ title: q.name, text: q.line ? q.line.replace(/([^.!?])$/, '$1.') : '', notes: q.been || q.back || !q.open || q.id.startsWith('house:') /* (nothing remembers those) */ ? [] : ['You have not been inside.'] }) }); }
     /* what there is to go toward: each with its star where it lies, or at the door of what it is behind; where something is to be found in an area, a ring round that area and no star in it (game/questmarks.js) */
     const stars = {}, aims = OWN.concat(REGIONS.sea ? 'sea' : []).flatMap((id) => (REGIONS[id] ? aimsOn(id) : [])).map((o) => ({ ...o, X: o.x + origin(o.region)[0], Z: o.z + origin(o.region)[1] })); rings.textContent = '';
     for (const o of aims) {
@@ -362,16 +362,18 @@ function make(el, { h, add, clear, btn, rule, isEnter }) {
   function words() { how.textContent = travelling() ? (Input.pad ? 'Up and down choose where to travel · A goes · X looks further out' : 'Click a wayshrine or a bed to travel there · right click looks further out') : Input.pad ? 'Up and down point · A goes in · X goes out · triggers and right stick look closer' : at.k === 'town' ? 'Wheel looks closer · right click goes out · drag moves the map' : 'Click or wheel goes in · right click goes out · ↑ ↓ and Enter do the same'; }
 
   /* ---- the keys and the pad */
+  /* looked nearer at by a key or a trigger: at what is lit, or else at the middle */
+  const litAt = () => { if (!lit || !lit.x) return [0.5, 0.5]; const u = (lit.x - cam.x) / cam.span + 0.5, v = (lit.z - cam.z) / cam.span + 0.5; return u < 0 || v < 0 || u > 1 || v > 1 ? [0.5, 0.5] : [u, v]; };
   const thingAt = () => things.indexOf(lit);
   function pointNext(d) { if (!things.length || trip) return; const n = things.length, i = thingAt(), t = things[((i < 0 ? (d > 0 ? -1 : 0) : i) + d + n) % n]; say('ui_tick'); if (cam.span < square(at).span * 0.99 && t.x) cam = hold({ span: cam.span, x: t.x, z: t.z }); lay(); point(t); t.held = true; if (t.row) t.row.scrollIntoView({ block: 'nearest' }); }
   function key(e) {
     if (isEnter(e)) { if (!e.repeat && !trip) { if (lit && lit.take) lit.take(); else if (lit && lit.go) go(lit.l); else pointNext(1); } return true; }
     if (e.code === 'Backspace') { if (!e.repeat && !trip) out(); return true; }
-    if (e.code === 'Equal' || e.code === 'NumpadAdd') { if (!trip) nearer(1.25); return true; } if (e.code === 'Minus' || e.code === 'NumpadSubtract') { if (!trip && !nearer(0.8) && !e.repeat) out(); return true; }
+    if (e.code === 'Equal' || e.code === 'NumpadAdd') { if (!trip) nearer(1.25, ...litAt()); return true; } if (e.code === 'Minus' || e.code === 'NumpadSubtract') { if (!trip && !nearer(0.8) && !e.repeat) out(); return true; }
     if (e.code === 'ArrowUp' || e.code === 'ArrowDown') { pointNext(e.code === 'ArrowDown' ? 1 : -1); return true; } return false;
   }
   function pad(dt) {
-    if (!Input.pad || trip) return; if (Input.navUse) { out(); return; } const z = (Input._btn[7] ? 1 : 0) - (Input._btn[6] ? 1 : 0), [x, y] = Input.padLook; if (z) nearer(Math.exp(z * dt * 1.6)); if (x || y) { const c = hold({ span: cam.span, x: cam.x + x * dt * cam.span * 0.9, z: cam.z + y * dt * cam.span * 0.9 }); if (c.x !== cam.x || c.z !== cam.z) { cam = c; still = 0; lay(); if (lit) point(null); } }
+    if (!Input.pad || trip) return; if (Input.navUse) { out(); return; } const z = (Input._btn[7] ? 1 : 0) - (Input._btn[6] ? 1 : 0), [x, y] = Input.padLook; if (z) nearer(Math.exp(z * dt * 1.6), ...(z > 0 ? litAt() : [0.5, 0.5])); if (x || y) { const c = hold({ span: cam.span, x: cam.x + x * dt * cam.span * 0.9, z: cam.z + y * dt * cam.span * 0.9 }); if (c.x !== cam.x || c.z !== cam.z) { cam = c; still = 0; lay(); if (lit) point(null); } }
   }
 
   /* ---- a frame: the page's own, while it lies open, whatever the game under it does */
