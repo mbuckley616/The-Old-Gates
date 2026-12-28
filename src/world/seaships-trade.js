@@ -27,7 +27,7 @@ const shy = 3;   /* seconds after a blade is put away before she will sell again
 /* a white cloth with a green band: she means to trade, and means no harm */
 function flag() {
   const m = new Mesher(3910), n = 10, P = (u, v) => [0.05 * Math.sin(u * 6), 0.95 - v * 1.9 - 0.18 * u * u, 0.25 + u * 3.3]; for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) { const a = i / n, b = (i + 1) / n, c = j / 3, d = (j + 1) / 3; m.ink(j === 1 ? 0x2f7a4c : 0xf2efe4, SURF.cloth, 0.03).quad(P(a, c), P(b, c), P(b, d), P(a, d), 1, 1, 1, 1, a, b, b, a); }
-  const q = m.mesh('sea:trade:flag'); q.material = q.material.clone(); q.material.side = THREE.DoubleSide; q.castShadow = true; return q;
+  const q = m.mesh('sea:trade:flag'); q.material = q.material.clone(); q.material.side = THREE.DoubleSide; q.castShadow = true; q.matrixAutoUpdate = true; return q;
 }
 
 export const Market = {
@@ -83,7 +83,7 @@ export const Market = {
       const x = (k - 1) * WIDE * 0.67, w = WIDE * 0.32, a = -h + 2 * h * i / N, c = -h + 2 * h * (i + 1) / N, A = up(a), C = up(c); M.ink([0x9a7c52, 0x8a6c44, 0xa3855a][k], SURF.wood, 0.05); M.quad([x - w, A, a], [x - w, C, c], [x + w, C, c], [x + w, A, a]).quad([x - w, A - T, a], [x + w, A - T, a], [x + w, C - T, c], [x - w, C - T, c]);
       for (const e of [-1, 1]) { const v = [[x + e * w, A - T, a], [x + e * w, C - T, c], [x + e * w, C, c], [x + e * w, A, a]]; M.quad(...(e < 0 ? v : v.reverse())); } if (!i || i === N - 1) { const z = i ? c : a, v = [[x - w, -T, z], [x + w, -T, z], [x + w, 0, z], [x - w, 0, z]]; M.quad(...(i ? v : v.reverse())); }
     }
-    M.ink(0x5a4630, SURF.wood, 0.1); for (let z = -h + 0.25; z < h - 0.1; z += 0.45) M.box(0, up(z) + 0.012, z, WIDE * 0.94, 0.02, 0.03); this.plank = M.mesh('sea:trade:plank'); this.plank.castShadow = this.plank.receiveShadow = true; this.root.add(this.plank); d.lay(); this.set(); say('ship_ground', this.plank.position, 0.35);
+    M.ink(0x5a4630, SURF.wood, 0.1); for (let z = -h + 0.25; z < h - 0.1; z += 0.45) M.box(0, up(z) + 0.012, z, WIDE * 0.94, 0.02, 0.03); this.plank = M.mesh('sea:trade:plank'); this.plank.matrixAutoUpdate = true; this.plank.castShadow = this.plank.receiveShadow = true; this.root.add(this.plank); d.lay(); this.set(); say('ship_ground', this.plank.position, 0.35);
   },
   lift() { const q = this.q, st = this.st; this.drop(); this.q = q; this.st = st; },
   set() { this.ends(this.q); const dx = _b.x - _a.x, dz = _b.z - _a.z, yaw = Math.atan2(-dx, -dz), p = Math.atan2(_b.y - _a.y, Math.hypot(dx, dz)); this.d.set((_a.x + _b.x) / 2, (_a.y + _b.y) / 2, (_a.z + _b.z) / 2, yaw, p, 0, true); this.plank.position.copy(this.d.pos); this.plank.rotation.set(p, yaw, 0, 'YXZ'); },
@@ -103,7 +103,7 @@ export const Market = {
   show(b) {
     const S = Trader.stock(b.q), key = b.q.id + S.sells.join(); if (this.laid !== key) { this.shut(); this.laid = key; this.g = new THREE.Group(); this.g.name = 'sea:trade:goods'; this.g.matrixAutoUpdate = false; this.root.add(this.g); this.goods = [];
       const C = HATCH[b.people], ids = S.sells.filter(hasThing).slice(0, 10), n = ids.length, per = Math.ceil(n / 2), box = new THREE.Box3(), v = new V3();
-      ids.forEach((id, i) => { const m = thing(id), side = i < per ? -1 : 1, k = i % per; box.setFromBufferAttribute(m.geometry.attributes.position).getSize(v); const z = clamp((THINGS[id].size || 0.3) * 1.15 / Math.max(v.x, v.y, v.z), 0.05, Math.min(0.5 / Math.max(v.x, v.z), 0.62 / v.y)); m.scale.setScalar(z); m.position.set(C.x + side * C.hx * 0.52, C.y - box.min.y * z, C.z + ((k + 0.5) / per * 2 - 1) * C.hz * 0.86); m.rotation.y = side * Math.PI / 2 + 0.5 * Math.sin(i * 2.4); m.castShadow = true; this.g.add(m); this.goods.push(m); }); }
+      ids.forEach((id, i) => { const m = thing(id), side = i < per ? -1 : 1, k = i % per; box.setFromBufferAttribute(m.geometry.attributes.position).getSize(v); const z = clamp((THINGS[id].size || 0.3) * 1.5 / Math.max(v.x, v.y, v.z), 0.05, Math.min(0.5 / Math.max(v.x, v.z), 0.62 / v.y)); m.scale.setScalar(z); m.position.set(C.x + side * C.hx * 0.52, C.y - box.min.y * z, C.z + ((k + 0.5) / per * 2 - 1) * C.hz * 0.86); m.rotation.y = side * Math.PI / 2 + 0.5 * Math.sin(i * 2.4); m.castShadow = true; this.g.add(m); this.goods.push(m); }); }
     this.g.matrix.copy(b.deck.m); this.g.matrixWorldNeedsUpdate = true;
   },
   shut() { if (!this.g) return; this.root.remove(this.g); for (const m of this.goods) m.geometry.dispose(); this.g = null; this.goods = []; this.laid = null; },

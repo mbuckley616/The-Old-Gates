@@ -17,6 +17,8 @@ export const LEAST = 1.6, YOU = { long: 15.5, wide: 4.4 };
 export const HAIL = { pass: 62, reach: 300, at: 135 };
 /* a trader stops for one who comes within `aim` metres of her as they hold on now, from `sees` away, or who goes no faster than `slow` within `near` of her, for `sure` seconds together; and
    waits `waits` seconds for one who does nothing about it (a third as fast a clock while they are within `by`), and will not be asked again for `again` */
+/* how far wide of her your bow points, whatever she does about it (she comes over to pass you at a distance, and that is not your doing) */
+const points = (y, q) => { const dx = q.x - y.x, dz = q.z - y.z, c = Math.cos(y.yaw), n = Math.sin(y.yaw); return -dx * n - dz * c > 0 ? Math.abs(dx * c - dz * n) : 1e9; };
 export const STOP = { sees: 420, aim: 34, sure: 2.5, slow: 6.5, near: 230, waits: 130, by: 170, leaves: 750, again: 150 };
 export const LOOK = { sees: 950, off: 40, secs: 60, tries: 210, again: 1500 };
 export const HUNT = { sees: 1500, hope: 200, off: 19, tires: 40, most: 420, blind: 8, crown: 700, holds: 2.5, takes: 24, lee: 0.14, shoal: -8 };
@@ -116,8 +118,8 @@ export function minds(q, dt, w, tell) {
     onWay(q, w, dt);
     if (y && d < 950) {
       const [ax, az] = vel(y), [bx, bz] = vel(q), rx = y.x - q.x, rz = y.z - q.z, ux = ax - bx, uz = az - bz, uu = ux * ux + uz * uz || 1, tc = -(rx * ux + rz * uz) / uu, mx = rx + ux * tc, mz = rz + uz * tc, m = Math.hypot(mx, mz);
-      const asks = seen && !q.sour && !q.guest && w.now > (q.no || 0) && !bound(q) && ((d < STOP.sees && y.v > 2 && tc > 0 && tc < 70 && m < STOP.aim) || (d < STOP.near && y.v < STOP.slow)); q.ask = asks ? (q.ask || 0) + dt : Math.max(0, (q.ask || 0) - dt * 2);
-      if (q.ask > STOP.sure) { q.lies = false; q.idle = q.ask = 0; turnTo(q, 'heave', w); tell('heaves', q); return; }
+      const asks = seen && !q.sour && !q.guest && w.now > (q.no || 0) && !bound(q) && ((d < STOP.sees && y.v > 2 && (tc > 0 && tc < 70 && m < STOP.aim || points(y, q) < STOP.aim)) || (d < STOP.near && y.v < STOP.slow)); q.ask = asks ? (q.ask || 0) + dt : Math.max(0, (q.ask || 0) - dt * 2);
+      if (q.ask > STOP.sure) { q.lies = false; q.hailed = w.now; q.idle = q.ask = 0; turnTo(q, 'heave', w); tell('heaves', q); return; }
       if (tc > 4 && tc < 90 && m < HAIL.reach && q.v > 2) { const right = mx * Math.cos(q.yaw) - mz * Math.sin(q.yaw) > 0 ? 1 : -1; q.want -= right * clamp((m - HAIL.pass) / (tc * q.v), -0.3, 0.3); }
       if (d < HAIL.at && !(w.now - (q.hailed ?? -1e9) < 400)) { q.hailed = w.now; tell('hail', q); }
     }
