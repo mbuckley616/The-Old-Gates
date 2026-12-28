@@ -22,21 +22,22 @@ import { Ride } from '../game/ride.js';
 import { WITS } from '../game/harehunt.js';
 import { LOOKS } from '../actors/folk.js';
 import { sitting } from '../actors/sitting.js';
-import { Fort, GAP, GATES, NODES, SEAT, STONE, TENT, middle } from './harefort.js';
+import { Fort, GAP, GATES, NODES, STONE, TENT, middle } from './harefort.js';
 import { MARKS } from './layout.js';
 import { Zones } from './collide.js';
 import { heightAt } from './land.js';
+import { Moment } from '../fx/awaken.js';
 import { shelter } from './shelter.js';
 import { Mesher, SURF } from './kit.js';
 import { lambert, mergeGeos } from '../render/shared.js';
 
-const Q = 'post_is_late', PI = Math.PI;
+const Q = 'post_is_late', PI = Math.PI, BACK = 'Go back to Hodge' /* a draft: his page has no line for it */;
 export const here = () => !!G.started && !G.opening && (stage('wind_gate') >= 100 || !!flag('sitters'));
 
 /* ---- the errand, in the page's own words */
 sitterQuest(Q, { name: 'The Post Is Late', stages: {
-  10: { get obj() { return had() ? '' : 'Shut the gates and drive the saddled hare into the ring fort'; }, mark: 'hodge_fort', log: 'There is a hare loose west of Ashenmoor, as big as a horse, with a saddle on her and the post in the saddle. Her rider has one boot. He says not to run after her. I do not know what else one does.' },
-  20: { get obj() { return woke() ? '' : 'Touch the old stone in the ring fort'; }, mark: 'hodge_stone', log: 'She stood against the stone and let me take the rein as if it had been her idea. There are letters in the bag for Ashenmoor.' },
+  10: { get obj() { return had() ? BACK : 'Shut the gates and drive the saddled hare into the ring fort'; }, get mark() { return had() ? 'hodge_stone' : 'hodge_fort'; }, log: 'There is a hare loose west of Ashenmoor, as big as a horse, with a saddle on her and the post in the saddle. Her rider has one boot. He says not to run after her. I do not know what else one does.' },
+  20: { get obj() { return woke() ? BACK : 'Touch the old stone in the ring fort'; }, mark: 'hodge_stone', log: 'She stood against the stone and let me take the rein as if it had been her idea. There are letters in the bag for Ashenmoor.' },
   100: { log: 'I put my hand on the stone to get my breath, and it was warm, and then I was at the far bank. Hodge tried it after me. He says it is cold. There is another out at sea, on top of a drowned church, and a woman who has sat with it for thirty years.' },
 } });
 MARKS.hodge_fort = { x: -888, z: -320 }; MARKS.hodge_stone = { x: STONE.x, z: STONE.z };
@@ -45,6 +46,8 @@ MARKS.hodge_fort = { x: -888, z: -320 }; MARKS.hodge_stone = { x: STONE.x, z: ST
 const begun = () => stage(Q) > 0, done = () => stage(Q) >= 100, had = () => !!flag('dorcas'), knew = () => !!sat('hodge:knew'), woke = () => !!sat('hodge:woke') || (had() && knew());
 const T = { get hare() { return G.hareHunt ? G.hareHunt.m : null; }, hunt: null, runs: 0, secs: 0, slipped: false, near: false, w: null, busy: false };
 const hunt = () => G.hareHunt;
+/* Orla has gone home, before he had said there was such a person: there is nobody at the tower to take a letter to, and he has no line for that yet, so he does not give it */
+const home = () => flag('orla') === 'told' && !sat('hodge:letter');
 /* which of the five things he says while she is loose: each by how it has gone since he said the last */
 const AGAIN = 3, LONG = 420;
 const slipped = () => T.slipped, long = () => T.secs > LONG;
@@ -75,11 +78,13 @@ export const Hodge = sitter('hodge', { words: HODGE, when: {
   go: () => { T.runs = T.secs = 0; T.slipped = false; setStage(Q, 10); },
   still: () => { T.runs = T.secs = 0; T.slipped = false; },
   caught: () => { sit('hodge:met'); sit('hodge:thanked'); if (!woke()) setStage(Q, 20); },
-  mark: () => told('tower'),
+  mark: () => { told('tower'); if (home()) setStage(Q, 100); },
   post: () => { if (!sat('hodge:letter')) { sit('hodge:letter'); give('orla_letter'); } setStage(Q, 100); },
   fireout: () => sit('hodge:fireout'),
   chair: () => sit('hodge:chair'),
 } });
+
+for (const o of Hodge.nodes.mark[1]) if (o[1] === 'post') Object.defineProperty(o, 1, { get: () => (home() ? null : 'post') });
 
 /* ---- Dorcas. The beast, the chase, her rein and the stone are game/harehunt.js's, which asks two things of `G.sitters`: whether there is a chase at all
    in this game (`hare`), and whether she is somebody's (`hers`): then she is not ridden, and her rein is there to be taken */
@@ -125,9 +130,9 @@ G.on('hareRein', () => {
 /* ---- himself: a post rider of sixty or so, thin, brown, in a moss coat gone at the elbows, and one boot */
 LOOKS.hodge = { fair: 0.5, skin: 0xb07a55, hair: 0x9a948a, hairStyle: 'short', beard: 0xa39c90, tunic: 0x8f8468, armour: 0x5b5a3e, coat: 0x4a4630, sleeve: 0x5b5a3e, trousers: 0x5d4c38, boots: 0x3c281a, leather: 0x4a3220, trim: 0x8a7440, skirt: 'tunic', bulk: 0.93, shoulders: 0.95, oneBoot: 'L', sock: 0x9a8a68 };
 
-/* the stone's own frame: `out` from its marked face, `along` it, to the right of one who looks at it. He sits at the end of it (`SEAT`), clear of where she lies */
+/* the stone's own frame: `out` from its marked face, `along` it, to the right of one who looks at it. He sits against the foot of its left half, between the socket and a fallen piece; the face stands 0.33 out */
 const face = (out, along) => { const c = Math.cos(STONE.yaw), s = Math.sin(STONE.yaw); return [STONE.x + out * s + along * c, STONE.z + out * c - along * s]; };
-const OUT = STONE.yaw + PI, sx = SEAT.x, sz = SEAT.z, [hx, hz] = face(1.35, -0.2);
+const OUT = STONE.yaw + PI, [sx, sz] = face(0.64, -0.42), [hx, hz] = face(1.35, -0.2);
 /* on the ground, his back to it: one leg out before him with the sock on it, the other knee up */
 const lean = (P, A, e, h, hy) => { const b = Math.sin(A.t * 1.05), y = h + 0.12; A.f0.set(0.13, h + 0.085, -0.52); A.f1.set(-0.12, h + 0.09, -0.9); P.lean = -0.13 * e + 0.012 * b; P.crouch = 0; P.curl = 0.1 * e; return hy + (y - hy) * e; };
 /* a forearm on the knee that is up, the other hand on the grass */
@@ -161,7 +166,18 @@ const DAY = [
 /* the brush down her side, where she stands at grass */
 { const g = DAY.find((r) => r[1].groom)[1], fx = -Math.sin(GRASS.yaw), fz = -Math.cos(GRASS.yaw); g.x = GRASS.x - fz * 0.95; g.z = GRASS.z + fx * 0.95; g.yaw = Math.atan2(-(GRASS.x - g.x), -(GRASS.z - g.z)); g.does = (P, t) => { const k = Math.sin(t * 2.3); P.rw = 1; P.rh.set(0.12 + 0.16 * k, 1.28 - 0.1 * k * k, -0.52); P.rd.set(0, 0.2, -1); P.lw = 0.9; P.lh.set(-0.24, 1.3, -0.46); P.lean = 0.12; P.head = -0.14; }; }
 const byHour = (h) => { let q = DAY[DAY.length - 1][1]; for (const [at, w] of DAY) if (h >= at) q = w; return q; };
+/* while a stone's light is out (fx/awaken.js) he stops where he is, on his feet, turned to it, with an arm up before his eyes; and has nothing to say until it is over */
+const STRUCK = { does: 'shield', yaw: 0 };
+function struck(f) {
+  const on = Moment.on && G.zone === 'vale' && Math.hypot(f.pos.x - STONE.x, f.pos.z - STONE.z) < 70; if (!on) { f.struck = null; return false; }
+  STRUCK.yaw = Math.atan2(-(STONE.x - f.pos.x), -(STONE.z - f.pos.z)); f.struck = STRUCK; return true;
+}
+/* in the gap he watches her go by */
+const HER = new THREE.Vector3(); Object.defineProperty(SPOT.gap, 'look', { get() { const m = T.hare; return m && Math.hypot(m.pos.x - GAP.x, m.pos.z - GAP.z) < 60 ? HER.set(m.pos.x, m.pos.y + 1.3, m.pos.z) : null; } });
 function where(f) {
+  if (struck(f) && f.spot) return f.spot.seat === undefined ? f.spot : SPOT.up; return (f.spot = place(f));
+}
+function place(f) {
   if (done() && !T.near) f.lately = false; if (done() && !f.lately) return byHour(G.sky.hour);
   if (had()) { f.lately = true; return woke() && sat('hodge:thanked') ? SPOT.strap : SPOT.neck; }
   f.lately = false; if (begun()) return SPOT.gap;
@@ -277,7 +293,7 @@ function camp() {
   /* and at the stone: the ground worn hollow where he sits, a folded sack in it, a bowl, a spoon, a horn cup, the ends of old candles */
   {
     const at = (o, a, yaw = 0) => { const [x, z] = face(o, a); M.at(x, heightAt(x, z), z, STONE.yaw + yaw); };
-    at(0.62, 0.18); M.ink(0x5a4a34, SURF.plaster, 0.12).drum(0, -0.1, 0, 0.62, 0.5, 0.12, 11); M.ink(SACK, SURF.cloth, 0.06).box(-0.02, 0.035, 0, 0.26, 0.03, 0.3, 0.1); at(0.5, -0.5, 0.4); M.ink(0x6f6a60, SURF.slab).box(0, 0.03, 0, 0.2, 0.05, 0.16).ink(0x8a5c3c, SURF.plaster).drum(-0.02, 0.08, 0, 0.055, 0.09, 0.06, 9, false).ink(0x9b7d50, SURF.wood).box(0.09, 0.1, 0.03, 0.09, 0.008, 0.012, 0.6); at(0.42, 0.74, 0); for (let i = 0; i < 4; i++) M.ink(0xd8cda6, SURF.plain, 0.06).drum(0.05 * i - 0.05, 0, 0.06 * (i % 2), 0.025, 0.022, 0.03 + 0.03 * (i % 3), 6);
+    at(0.75, -0.42); M.ink(0x5a4a34, SURF.plaster, 0.12).drum(0, -0.1, 0, 0.62, 0.5, 0.12, 11); M.ink(SACK, SURF.cloth, 0.06).box(-0.02, 0.035, 0, 0.26, 0.03, 0.3, 0.1); at(1.2, -1.15, 0.4); M.ink(0x6f6a60, SURF.slab).box(0, 0.03, 0, 0.2, 0.05, 0.16).ink(0x8a5c3c, SURF.plaster).drum(-0.02, 0.08, 0, 0.055, 0.09, 0.06, 9, false).ink(0x9b7d50, SURF.wood).box(0.09, 0.1, 0.03, 0.09, 0.008, 0.012, 0.6); at(0.46, 0.0, 0); for (let i = 0; i < 4; i++) M.ink(0xd8cda6, SURF.plain, 0.06).drum(0.05 * i - 0.05, 0, 0.06 * (i % 2), 0.025, 0.022, 0.03 + 0.03 * (i % 3), 6);
   }
   const mesh = M.mesh('hodge:camp'); mesh.matrix.identity(); g.add(mesh); G.scene.add(g); return { g, solid };
 }
