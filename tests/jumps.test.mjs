@@ -1657,8 +1657,8 @@ try {
     G.noDraw = was; out.errs = G.errs.length;
     return out;
   });
-  t.check('the Deepwood’s packs: forty-seven of its own (twelve, and the thirty-five of Session 3402) and none of the vale’s, nobody in water, on a face, in a trunk, by where a traveller arrives or within 150 m of the pass at four hours of the day; the lookout’s archer keeps his rock, the den and the wallow are kept, and the den’s three are two asleep inside by day and one by night; in their jump three wolves come on from under forty metres behind an alpha and have seen you inside half a minute; the alpha is a wolf of the wood’s tier and gives up three pelts',
-    wood.region === 'deepwood' && wood.packs === 47 && wood.vale === 19 && wood.bodies === 117 && wood.valeBodies === 0 && wood.level && wood.lead === 'alpha,Wolf,3,false' && wood.near.every((d) => d >= 30 && d <= 42) && wood.seen < 30 && wood.bad.length === 0 && wood.pelts === 3 && wood.camp === 'true,archer,bandit,bandit,true,2,2,true,2' && wood.kept === 'alphawolfwolf:3:true,boarboarboar:2:true' && wood.den === '2,1,true 1,2,true' && wood.errs === 0, JSON.stringify(wood));
+  t.check('the Deepwood’s packs: forty-seven of its own (twelve, and the thirty-five of Session 3402) and none of the vale’s, nobody in water, on a face, in a trunk, by where a traveller arrives or within 150 m of the pass at four hours of the day; the lookout’s archer keeps his rock, the den and the wallow are kept, and the den’s three are two asleep inside by day and one by night; in their jump three wolves come on from under forty metres behind an alpha and have seen you inside half a minute; the alpha is a wolf of the wood’s tier and gives up four pelts (three, and one for its grade)',
+    wood.region === 'deepwood' && wood.packs === 47 && wood.vale === 19 && wood.bodies === 117 && wood.valeBodies === 0 && wood.level && wood.lead === 'alpha,Wolf,3,false' && wood.near.every((d) => d >= 30 && d <= 42) && wood.seen < 30 && wood.bad.length === 0 && wood.pelts === 4 && wood.camp === 'true,archer,bandit,bandit,true,2,2,true,2' && wood.kept === 'alphawolfwolf:3:true,boarboarboar:2:true' && wood.den === '2,1,true 1,2,true' && wood.errs === 0, JSON.stringify(wood));
 
   /* a horse (Session 3485; actors/horse.js, world/paddock.js): the paddock's three are no enemy's kind, keep inside
      their fence for a minute left alone, and the fence stops a walker while its gate lets one in; a drawn weapon
@@ -2000,7 +2000,7 @@ try {
     G.noDraw = was; out.errs = G.errs.length; return out;
   });
   t.check('the Outlaw Chief: his jump-in stands in the arch some 14 m from him with nobody else left in the fort; under six tenths of his health he calls once, two outlaws are made who were not there, and both are on the player within fourteen seconds; and he leaves his horn',
-    chief.stands === '1,Outlaw Chief,370,true,true' && chief.called === '1,2,2,true' && chief.came === 2 && chief.once === 1 && chief.left === 1 && chief.errs === 0, JSON.stringify(chief));
+    chief.stands === '1,Outlaw Chief,420,true,true' && chief.called === '1,2,2,true' && chief.came === 2 && chief.once === 1 && chief.left === 1 && chief.errs === 0, JSON.stringify(chief));
 
   /* his arms (Session 3537; `clearArms`, actors/chief.js): through each of his six moves by name and a second of standing, the
      middle of each elbow and each wrist is measured against his own torso and head (`outside`: the chest as he is built, with
@@ -2628,7 +2628,7 @@ try {
     for (const [id, x, z, y] of [['ironhaven-hammers', -165, -253, 239.11], ['ironhaven-furnace', 0, -15, -0.4]]) {
       G.jump(id); G.run(20, 1 / 60); const p = G.player, Z = G.Zones[G.zone], r = (out[id] = {}); set(p, x, y, z); r.was = on(Z, p); G.run(60, 1 / 60); r.off = !on(Z, p) && p.grounded && p.hp === p.hpMax;
       const clear = Z.clearAt; Z.clearAt = () => false; G.run(200, 1 / 60); set(p, x, y, z); G.run(120, 1 / 60); r.lost = p.hpMax - p.hp; p.hp = p.hpMax * 0.25; G.run(600, 1 / 60); r.left = +(p.hp / p.hpMax).toFixed(3); r.alive = !p.dead;
-      if (id === 'ironhaven-hammers') { const f = G.foes.find((q) => q.zone === G.zone && !q.dead), up = f.update; f.update = () => {}; set(f, x, y, z); G.run(1200, 1 / 60); r.foe = [+(f.hp / f.hpMax).toFixed(2), f.dead].join(); f.update = up; }
+      if (id === 'ironhaven-hammers') { const f = G.foes.find((q) => q.zone === G.zone && !q.dead), up = f.update; f.update = () => {}; set(f, x, y, z); G.run(2400, 1 / 60) /* (it has the third grade's health: half a minute of it) */; r.foe = [+(f.hp / f.hpMax).toFixed(2), f.dead].join(); f.update = up; }
       Z.clearAt = clear;
     }
     G.noDraw = was; return out;
