@@ -73,6 +73,12 @@ export const Crossing = {
   float() { for (const e of Drops.live) { const d = e.d; if (e.deck || d.zone !== 'sea' || d.y < -3 /* (it lies on a floor under it: the drowned town's) */) continue; if (e.floats === undefined) e.floats = Zones.sea.groundAt(d.x, d.z, d.y + 1) < -5; if (e.floats) { d.y = Swell.at(d.x, d.z); e.g.position.y = d.y; } } },
   /* the ship and all aboard, and every number near her, moved by (x, z): nothing has gone anywhere */
   shift(x, z) { const s = this.sail; if (!x && !z) return; s.ship.deck.shift(x, z); s.x += x; s.z += z; s.wake.shift(x, z); s.ship.root.matrix.copy(s.ship.deck.m); s.ship.root.matrixWorldNeedsUpdate = true; },
+  /* she is somewhere else at once (a crossing passed over, a bed woken in, a save taken up): (x, z) in the numbers begun at `to`, or in the land's own. What was left lying does
+     not go with her, as it does when only the numbers move: loot at the lighthouse lay about at the next harbour (Session 3860) */
+  leap(x, z, to) {
+    const s = this.sail, o = SEA.origin, sea = s.zone === 'sea' && to, dx = x - s.x, dz = z - s.z, bx = (sea ? o[0] - to[0] : 0) - dx, bz = (sea ? o[1] - to[1] : 0) - dz; this.shift(dx, dz); if (sea) { o[0] = to[0]; o[1] = to[1]; }
+    for (const e of Drops.live) if (e.d.zone === s.zone && !e.deck) for (const q of [e.d, e, e.from]) if (q) { q.x += bx; q.z += bz; }
+  },
   /* what is round her is changed for another country, in one frame */
   swap(to) {
     const t0 = performance.now(), from = this.o.slice(), s = this.sail, d = s.ship.deck, p = G.player; this.held = this.seen ? this.seen.slice() : null; this.ease = this.held ? 1 : 0;
@@ -109,8 +115,15 @@ export const Crossing = {
   },
   /* one who last lay down in the lighthouse wakes there (game/play.js, `respawn`), wherever the ship had got to: she lies off its quay */
   home() {
-    if (!this.on) return; const s = this.sail, ice = S.w.restAt === 'sea-ice', q = ice ? THINGS.ice : THINGS.light; if (G.zone !== 'sea') { this.swap('sea'); this.ease = 0; this.held = null; } const o = SEA.origin; if (ice || Math.hypot(s.x + o[0] - q.x, s.z + o[1] - q.z) > 160) { const a = LIGHT.moor[0] * Math.PI / 180, [mx, mz] = ice ? [64, 45.5] /* (off the ice’s shelf; Session 3840) */ : [Math.cos(a) * LIGHT.moor[1], Math.sin(a) * LIGHT.moor[1]]; this.shift(mx - s.x, mz - s.z); o[0] = q.x; o[1] = q.z; s.v = s.set = s.spin = s.rud = 0; s.wake.clear(); this.turn(ice ? Math.atan2(0.8, 0.6) + Math.PI / 2 : Math.PI * 0.75); }
+    if (!this.on) return; const s = this.sail, ice = S.w.restAt === 'sea-ice', q = ice ? THINGS.ice : THINGS.light; if (G.zone !== 'sea') { this.swap('sea'); this.ease = 0; this.held = null; } const o = SEA.origin; if (ice || Math.hypot(s.x + o[0] - q.x, s.z + o[1] - q.z) > 160) { const a = LIGHT.moor[0] * Math.PI / 180, [mx, mz] = ice ? [64, 45.5] /* (off the ice’s shelf; Session 3840) */ : [Math.cos(a) * LIGHT.moor[1], Math.sin(a) * LIGHT.moor[1]]; this.leap(mx, mz, [q.x, q.z]); s.v = s.set = s.spin = s.rud = 0; s.wake.clear(); this.turn(ice ? Math.atan2(0.8, 0.6) + Math.PI / 2 : Math.PI * 0.75); }
     this.pin(...this.at()); this.m = 0; this.seat();
+  },
+  /* for a save (game/save.js): where the sea's numbers begin and where she lies, or a place out here is a few metres from nowhere. Loaded after sailing on, it woke its
+     owner in the open water beside wherever she had got to, up to three kilometres off (Session 3860) */
+  keep() { if (!this.on || G.zone !== 'sea') return null; const [x, z] = this.at(), r = (v) => Math.round(v * 100) / 100; return [SEA.origin[0], SEA.origin[1], r(x), r(z), r(this.sail.yaw)]; },
+  back(q) {
+    if (!this.on || !Array.isArray(q) || q.length !== 5 || !q.every(Number.isFinite)) return; if (G.zone !== 'sea') this.swap('sea'); this.ease = 0; this.held = null; this.m = 0;
+    const s = this.sail; this.leap(q[2] - q[0], q[3] - q[1], q); s.v = s.set = s.spin = s.rud = 0; s.wake.clear(); this.turn(q[4]); if (Number.isFinite(S.w.x) && Number.isFinite(S.w.z)) { G.player.pos.x = S.w.x; G.player.pos.z = S.w.z; } this.pin(...this.at()); this.seat();
   },
   /* the coast she is making for, made ready: true once it is. Far off, a short piece a frame and a rest after a long one; at the mist, all there is */
   ahead(id, near, dt) {
@@ -177,8 +190,8 @@ export const Crossing = {
   skip(id) {
     const h = this.hours(id), q = HARBOURS[id], to = q.region || 'sea', s = this.sail; this.shut(); G.control = false;
     fadeTo(1, 0.9, () => {
-      this.ease = 0; this.seen = null; this.m = 0; if (to !== G.zone) { if (to !== 'sea') for (const _ of raiseAhead(to)); this.swap(to); this.ease = 0; this.held = null; } if (to === 'sea') { const [x, z] = this.at(); this.shift(-x + SEA.origin[0], -z + SEA.origin[1]); SEA.origin[0] = q.at[0]; SEA.origin[1] = q.at[1]; }
-      const o = this.o; this.shift(q.at[0] - o[0] - s.x, q.at[1] - o[1] - s.z); s.v = 0; s.set = 0; s.spin = 0; s.rud = 0; s.wake.clear(); this.turn(q.at[2]); this.just = q.region || null; this.seat();
+      this.ease = 0; this.seen = null; this.m = 0; if (to !== G.zone) { if (to !== 'sea') for (const _ of raiseAhead(to)); this.swap(to); this.ease = 0; this.held = null; } if (to === 'sea') this.leap(0, 0, q.at); else { const o = this.o; this.leap(q.at[0] - o[0], q.at[1] - o[1]); }
+      s.v = 0; s.set = 0; s.spin = 0; s.rud = 0; s.wake.clear(); this.turn(q.at[2]); this.just = q.region || null; this.seat();
       G.sky.hour = (G.sky.hour + h) % 24; /* (the day turns by itself: game/play.js) */ G.hud.lastPlace = '';
       after(0.8, () => G.emit('banner', q.say, h < 1.5 ? 'An hour later' : Math.round(h) + ' hours later')); fadeTo(0, 1.4, () => { G.control = true; });
     });
