@@ -144,6 +144,6 @@ export const Island = {
   reach() { if (this.state !== 'going') return undefined; for (let z = BROW; z < 214; z += 4) { const y = this.y + heightAt(0, z) * Math.cos(this.pitch) - z * Math.sin(this.pitch); if (y < 0) return z === BROW ? BROW : z; } return 214; },
   /* the shelf where a ship can lie, in the loaded numbers: for a link */
   berth() { return BERTH.slice(0, 2); },
-  get moored() { return Gangway.at === 'isle'; }, get berthAbout() { return !!(Gangway.place && Gangway.place.about); },
+  get moored() { return !!Gangway.tied && Gangway.tied.id === 'isle'; }, get berthAbout() { return !!Gangway.tied && Gangway.tied.p.about; },
 };
 G.isle = Island;

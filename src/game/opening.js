@@ -25,6 +25,7 @@ import { Input } from '../core/input.js';
 import { heldItem } from '../actors/rig.js';
 import { Mesher, SURF } from '../world/kit.js';
 import { fadeTo, startNew, startScene } from './play.js';
+import { Loading } from '../ui/loading.js';
 import * as Land from '../world/land.js';
 import { lerp, clamp, damp } from '../core/util.js';
 
@@ -269,7 +270,7 @@ function wanted(i) {
 function finish() {
   /* stepping off is waking on the slab; skipping skips the crypt too, and wakes on the hill with what its chest holds */
   const make = { name: st.name || 'Wanderer', laid: st.laid || 'sword', majors: majorsFor(st.laid || 'sword'), want: st.want, look: { ...S.c.look }, challenge: stepOf(S.w), wake: st.skipped ? 'past' : 'crypt' };
-  Opening.stop(); startNew(make);
+  Opening.stop(); Loading.during(st.skipped ? 'vale' : 'crypt', () => startNew(make), { telling: true });   /* (on a slow machine it is some seconds of dark: ui/loading.js; Session 3961) */
 }
 
 /* a thing as it is before he asks for it: not there, whole, and its own stuff on it again if it had begun to go */
