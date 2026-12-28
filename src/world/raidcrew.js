@@ -46,9 +46,9 @@ function climbs(f, dt, p, S) {
 }
 
 const REAVER = {
-  ...KINDS.bandit, hp: 56, power: 10, posture: 45, armor: 0.08, walk: 1.6, run: 4.4, fight: 2.3, sight: 600, leash: 1e9, gap: [0.9, 1.9], gold: [6, 16], loot: [['bread', 0.3], ['draught', 0.22], ['arrow', 0.5, 4]], idle: 'stand', name: 'Raider',
+  ...KINDS.bandit, hp: 60, power: 12, posture: 45, armor: 0.08, walk: 1.6, run: 4.4, fight: 2.3, sight: 600, leash: 1e9, gap: [0.9, 1.9], gold: [6, 16], loot: [['bread', 0.3], ['draught', 0.22], ['arrow', 0.5, 4]], idle: 'stand', name: 'Raider',
   attach(f, T) {
-    const o = f.row; f.rig = dressed(f.id, o.look).rig; f.anim = new HumanAnim(f.rig, { scale: f.scale, r: T }); f.bow = !!o.bow; f.job = 'post'; f.doing = null; f.farLock = true; f.anim.hold(heldItem(f.bow ? 'roguebow' : 'rogueaxe'), null); f.edge = f.bow ? null : AXE;
+    const o = f.row; f.rig = dressed(f.id, o.look).rig; f.anim = new HumanAnim(f.rig, { scale: f.scale, r: T }); f.bow = !!o.bow; f.job = 'post'; f.doing = null; f.farLock = 90; f.anim.hold(heldItem(f.bow ? 'roguebow' : 'rogueaxe'), null); f.edge = f.bow ? null : AXE;
     /* what his hands are at is put in as his pose is handed over; and in a crossing the body is where the crossing has it, whatever a step would do */
     const up = f.anim.update.bind(f.anim); f.anim.update = (dt, s) => { const c = f.cross; if (!f.dead && c && c.at !== 'go') { s.mode = 'air'; s.armed = false; s.gesture = c.at === 'pull' ? 'mantle' : null; s.u = c.at === 'pull' ? c.t / CROSS.pull : 0; s.reach = c.at === 'pull' ? c.top - s.y : 0; s.vy = c.vy || 0; } else if (f.doing && !f.act && !f.dead && f.mode === 'move') { s.gesture = f.doing; s.armed = false; } return up(dt, s); };
     const step = f.physics.bind(f); f.physics = (dt) => { if (f.cross && f.cross.at !== 'go' && !f.dead) carry(f, dt); else step(dt); };
@@ -70,7 +70,7 @@ const REAVER = {
     still(f, dt); if (tg) f.yaw = dampAngle(f.yaw, f.yawTo(tg), 5, dt); return true;
   },
 };
-const CAPTAIN = { ...REAVER, hp: 150, power: 13, posture: 80, armor: 0.14, fight: 2.4, gap: [0.8, 1.6], scale: 1.1, gold: [60, 90], loot: [['draught', 1]], name: 'Raider Captain' };
+const CAPTAIN = { ...REAVER, hp: 170, power: 16, posture: 80, armor: 0.14, fight: 2.4, gap: [0.8, 1.6], scale: 1.1, gold: [60, 90], loot: [['draught', 1]], name: 'Raider Captain' };
 const still = (f, dt) => { f.vel.x = damp(f.vel.x, 0, 8, dt); f.vel.z = damp(f.vel.z, 0, 8, dt); };
 
 /* ---------------- from one ship to the other ---------------- */

@@ -44,7 +44,7 @@ export const RAID = {
   bow: 72, off: 33, near: 19, shots: 21 /* how long she stands off and shoots */, volley: [2.7, 3.7], two: 2, stray: 0.95 /* how wide of you, either way, at sixty metres */,
   throwAt: 27, swing: 1.5, fly: 0.75, short: 36, irons: 3, again: 13 /* before the next */, drag: 0.42,
   gap: 1.0, haul: 1.55, cut: 1.7, reach: [1.9, 2.4], strands: 2 /* blows that part the rope */,
-  round: 0.0052, ease: 1.8, first: 1.6, wave: 13, most: 4, lost: 9 /* men down, of eleven, and the rest give up */, tires: 60, shut: 150,
+  round: 0.0052, ease: 1.8, first: 1.6, wave: 11, most: 5, lost: 8 /* men shot down, of eleven, and she goes home */, tires: 60, shut: 150,
 };
 const ZS = [-7.0, -5.5, 0.3, 1.4, -6.2], IRON = 0.45;   /* where along your side they come over it, clear of what stands on your deck; and where the iron goes in */
 const NOTE = { near: 'She is in bowshot.', iron: 'She has a harpoon in your side. Cut the rope!', cut: 'The rope is cut.', board: 'They are coming aboard!', yield: 'They have thrown down their axes. Her chest is yours.', away: 'She has given up.', off: 'You have cast her off.' };
@@ -176,7 +176,7 @@ export const Raid = {
       if (!f.gone && f.sunk && f.deadT > 2.5) vanish(f);
       /* one alive and in the water is out of it */
       if (!f.gone && !f.dead && !f.cross && f.wet > 0.9) { f.hp = 0; f.onDie(G.player, 0, 0); } }
-    this.downs = n; if ((this.phase === 'lashed' || this.phase === 'hook') && (n >= RAID.lost || this.fell || (n && n === this.men.length))) this.give(); else if ((this.phase === 'shoot' || this.phase === 'close') && n >= RAID.lost) this.leave();
+    this.downs = n; if ((this.phase === 'lashed' || this.phase === 'hook') && (this.fell || (n && n === this.men.length))) this.give(); else if ((this.phase === 'shoot' || this.phase === 'close') && n >= RAID.lost) this.leave();
   },
   splash(p) { if (G.noDraw || !G.fx) return; for (let i = 0; i < 26; i++) G.fx.soft.emit(p.x + (Math.random() - 0.5) * 0.8, 0.1, p.z + (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 2.4, 1.5 + Math.random() * 3, (Math.random() - 0.5) * 2.4, 0.7 + Math.random() * 0.4, 0.13, 0.92, 0.95, 0.97, 0.5, 8, 0.5, 0.5); },
 
@@ -257,7 +257,7 @@ export const Raid = {
   /* the captain is down, or most of them: axes on the planks */
   give() {
     const b = this.q.b; if (this.phase === 'hook') { if (this.cutting) this.drop(); } this.set('yield'); this.note(NOTE.yield); this.cry('seaship_horn', 'horn', 0.5); let i = 0;
-    for (const f of this.alive()) { if (f.act) f.act = null; f.release(); f.ai = 'idle'; f.job = 'beaten'; f.bow = false; f.anim.hold(null); f.team = 'beaten'; f.farLock = false; if (G.player.target === f) G.player.target = null; f.spot = [i % 2 ? 1 : -1, -9 + 2.2 * i]; i++; }
+    for (const f of this.alive()) { if (f.act) f.act = null; f.release(); f.ai = 'idle'; f.job = 'beaten'; f.bow = false; f.anim.hold(null); f.team = 'beaten'; f.farLock = 0; if (G.player.target === f) G.player.target = null; if (f.on === this.mine && !f.cross) crossTo(f, this.hers, this.side, ZS[i % ZS.length]); /* (those aboard you go home to kneel) */ i++; }
     void b;
   },
   after() { const s = G.sail; if (s.helm && s.set > 0 && this.t > 2) this.cast_(); },
