@@ -1,6 +1,6 @@
 // A hand, written (Session 3922). A letter here is not a face's but a pen's way: a few points it goes through, and every hand that writes it is
 // the same way gone by somebody else, at their own slope, width and weight, with their own nib held at their own angle, and never twice alike. It is
-// what story/register.js (the book in the mages' hall) and story/written.js (letters, day-books) are written with, on the page and in the world.
+// what story/register.js (the great book in the mages' hall) and story/written.js (letters, day-books) are written with, on the page and in the world.
 //   A HAND is a row: { size, nib, hair, turn, slant, wide, gap, tall, shake, join, ink, dry, set }
 //     size   how high an x stands, in the picture's points      nib, hair  the pen's broad way and its narrow one      turn  how it is held, in radians
 //     slant  how far a letter leans      wide  of a letter      gap   between two      tall  how far what stands up stands up
