@@ -4,7 +4,7 @@
 //   masonry   the gate's own stones, standing in the shape of a man about a hole; they part as he swings
 //   taken     a knight who stood here too long: his left side has gone to stone, and the script has run up into him from the floor
 // Shapes only. The fight (reach, timing, hit volumes, health) is his row in foes.js and wardenchain.js.
-import { Work, K, AX, lerp, sat, sm, gs, hsh, add, table, wT, wHem, bodyOf } from './warden-kit.js';
+import { LAID, Work, K, AX, lerp, sat, sm, gs, hsh, add, table, wT, wHem, bodyOf } from './warden-kit.js';
 
 const D = Math.PI / 180, IRON = 0x62656f, DARK = 0x3a3b42, BRONZE = 0x9c7a46, STONE = 0x7f8184, PALE = 0x9c9c99, CLOTH = 0x6a2a2c;
 const ordArm = (p) => (p[1] < 0.97 ? 0.62 : 0.45 + (1.45 - p[1]) * 0.34), ordLeg = (p) => sat(p[1]) * 0.3;
@@ -92,7 +92,7 @@ export function harness() {
   W.sheet(0, 0, (u, v) => hp((u * 360 - 180) * D, 1.545 + v * 0.38), { us: U, vs: Vv, wrap: true, c: IRON, w: HD, t: 0.012, lip: { r: 0.008, c: BRONZE, on: 't' }, out: [0, 1.7, 0], keep: (u, v) => !(Math.abs(u * 360 - 180) < sl && v > 0.08 && v < 0.67) });
   W.sheet(2, 6, (u, v) => { const p = hp((u - 0.5) * 24 * D, lerp(1.56, 1.81, v), -0.03); return p; }, { k: K.light, c: 0xffffff, w: HD, out: [0, 1.7, 0], uv: (u, v) => [0.3 + u * 0.2, v], o: 0.7 });
   for (const [r, th, kk] of [[0.02, 0.006, 0], [0.043, 0.0065, 0], [0.068, 0.0075, 0], [0.094, 0.008, 0]]) { const pts = []; for (let i = 0; i <= 26; i++) { const t = i / 26 * 1.8 - 0.4, X = t < 0 ? r : t > 1 ? -r : Math.cos(t * Math.PI) * r, Y = 1.775 + (t < 0 ? t * 0.5 : t > 1 ? (1 - t) * 0.5 : Math.sin(t * Math.PI) * r * 1.02), a = Math.asin(Math.max(-0.95, Math.min(0.95, X / table(HT, Y)[0]))); if (Y > 1.553) pts.push(hp(a, Y, 0.003)); } W.rod(pts, th, { c: BRONZE, w: HD, seg: 6 }); }
-  for (const [r0, r1, a0, a1, z] of [[0.2, 0.236, -6, 87, 0.03], [0.2, 0.236, 93, 172, 0.03], [0.262, 0.304, 34, 87, 0.05], [0.262, 0.304, 93, 186, 0.05], [0.262, 0.304, 18, 28, 0.05], [0.332, 0.38, 62, 87, 0.07], [0.332, 0.38, 93, 146, 0.07], [0.332, 0.38, 152, 158, 0.07], [0.332, 0.38, 47, 55, 0.07]]) { const cm = (a0 + a1) / 2 * D; W.off = [Math.cos(cm) * 0.16 * (r0 - 0.06), Math.sin(cm) * 0.16 * (r0 - 0.06), 0.02]; W.arc([0, 1.735, z], r0, r1, a0, a1, 0.013, { c: 0x5c4a30, k: K.iron, kc: K.etched, cut: 'fb', w: HD, ch: 0.005, jag: 0.022, seed: r0 * 1000 + a0, m: 0.72, sunk: 0.004 }); } W.off = [0, 0, 0];
+  for (const [r0, r1, a0, a1, z] of [[0.2, 0.236, -6, 87, 0.03], [0.2, 0.236, 93, 172, 0.03], [0.262, 0.304, 34, 87, 0.05], [0.262, 0.304, 93, 186, 0.05], [0.262, 0.304, 18, 28, 0.05], [0.332, 0.38, 62, 87, 0.07], [0.332, 0.38, 93, 146, 0.07], [0.332, 0.38, 152, 158, 0.07], [0.332, 0.38, 47, 55, 0.07]]) { const cm = (a0 + a1) / 2 * D; W.off = [Math.cos(cm) * 0.16 * (r0 - 0.06), Math.sin(cm) * 0.16 * (r0 - 0.06), 0.02]; W.arc([0, 1.735, z], r0, r1, a0, a1, 0.013, { c: 0x5c4a30, k: K.iron + LAID, kc: K.etched + LAID, cut: 'fb', w: HD, ch: 0.005, jag: 0.022, seed: r0 * 1000 + a0, m: 0.72, sunk: 0.004 }); } W.off = [0, 0, 0];
   /* the maul: a drum of the gate's own pillar in an iron cage */
   const H = new Work(false); H.ord = (p) => 0.78 + 0.2 * sat((-p[2] - 0.2) / 1.2);
   H.rod([[0, 0, 0.36], [0, 0, 0.33], [0, 0, 0.1], [0, 0, -0.5], [0, 0, -0.9]], [0.024, 0.03, 0.028, 0.03, 0.034], { c: 0x3a3026, k: K.plain, seg: 9 }); for (const z of [0.34, 0.14, -0.16, -0.3, -0.62, -0.84]) H.rod([[0, 0, z + 0.018], [0, 0, z - 0.018]], 0.04, { c: BRONZE, seg: 10 }); H.ball([0, 0, 0.375], [0.045, 0.045, 0.05], { c: IRON, k: K.iron, nu: 8, nv: 6 });
@@ -232,6 +232,3 @@ export function taken() {
 }
 
 export const DRAFTS = { harness, masonry, taken };
-/* `?warden=harness|masonry|taken` on a link: only while he is being chosen */
-export const draftOf = () => { const q = typeof location !== 'undefined' && new URLSearchParams(location.search).get('warden'); return G_.pick || (DRAFTS[q] ? q : null); };
-export const G_ = { pick: null };

@@ -13,12 +13,17 @@ import { G, say } from '../game/ctx.js';
 import { sat, lerp, smooth, clamp, damp } from '../core/util.js';
 import { ik2, sampleMove } from './anim.js';
 import { targetOf } from './foes.js';
+import { U } from '../render/shared.js';
+import { HINGE } from './warden-kit.js';
 
 const V3 = THREE.Vector3, QT = THREE.Quaternion, v = (x, y, z) => new V3(x, y, z);
 const THIGH = 0.43, SHIN = 0.425, ARM = 0.28, FORE = 0.26, REACH = 0.525, PALM = 0.075;
 /* `sees`: metres at which his face begins to come up, and at which it is up (he is roused at 27, his row's `sight`). `up`: seconds he takes
    over his hammer. `apart`: how wide he stands, and how much wider for a blow. `slide`: how far up the haft the left hand goes, and how near the right it ends */
-const WP = { sees: [44, 30], up: 1.3, apart: [0.8, 1.4], slide: [0.4, 0.15], lead: 0.5, knee: 0.34, rise: 0.6, falls: 0.95 };
+const WP = { sees: [44, 30], up: 1.3, apart: [0.8, 1.4], slide: [0.4, 0.15], lead: 0.5, knee: 0.34, rise: 0.6, falls: 0.95, holds: 1.6, laid: 0.45, blows: 0.13 };
+
+/* `holds`: seconds from his death that what he carried is kept from the eye: until he is down. `laid`: how far the rings over his head (the
+   armour's) lie back as he winds up, whatever the hammer does. `blows`: metres the wind of the place moves the end of his cloth, a unit of `uWind` */
 
 /* the hand, the way the hammer points, twist, lean, crouch, head: as he leans on it, and off the floor into his guard */
 const LEAN = [0.27, 1.05, -0.34, 0.35, -0.75, -0.58, -0.12, 0.05, 0.02, -0.5];
@@ -100,9 +105,27 @@ function brace(an, W, yaw, dt, off) {
   b.neck.updateMatrixWorld(true);
 }
 
+/* the rings over his head lie back, as a beast's ears do, as far as lets the hammer and the arms that lift it by. Asked of the haft, the drum and
+   both forearms as they are this frame, of a turn from `least` to hanging down behind him: the first that is clear, or else the clearest */
+const RINGS = [[0.22, -0.02], [0.284, 0], [0.356, 0.02]], SEG = [0, 1, 2, 3].map(() => [v(0, 0, 0), v(0, 0, 0), 0]), HM = new THREE.Matrix4();
+const apart = (p, [a, b, r]) => { _x.subVectors(b, a); const t = sat(_y.subVectors(p, a).dot(_x) / _x.lengthSq()); return _y.copy(a).addScaledVector(_x, t).distanceTo(p) - r; };
+function layBack(f, W, least, dt) {
+  const an = f.anim, b = an.b, sc = an.scale, it = an.item, i = f.rig.list.indexOf(b.head); if (!it || i < 0) return;
+  it.updateWorldMatrix(true, false); b.neck.updateMatrixWorld(true); HM.multiplyMatrices(b.head.matrixWorld, f.rig.mesh.skeleton.boneInverses[i]);
+  SEG[0][0].set(0, 0, 0.38).applyMatrix4(it.matrixWorld); SEG[0][1].set(0, 0, -0.9).applyMatrix4(it.matrixWorld); SEG[0][2] = 0.045 * sc; SEG[1][0].copy(SEG[0][1]); SEG[1][1].set(0, 0, -1.45).applyMatrix4(it.matrixWorld); SEG[1][2] = 0.16 * sc;
+  [[b.foreR, b.handR], [b.foreL, b.handL]].forEach(([p, q], k) => { SEG[2 + k][0].setFromMatrixPosition(p.matrixWorld); SEG[2 + k][1].set(0, -0.1, 0).applyMatrix4(q.matrixWorld); SEG[2 + k][2] = 0.06 * sc; });
+  let best = 9, at = least; _pole.set(0, HINGE[0], HINGE[1]).applyMatrix4(HM);
+  if (Math.min(...SEG.map((q) => apart(_pole, q))) < 0.42 * sc) { best = -9; for (let th = least; th < 2.5; th += 0.15) {
+    let c = 9; const cs = Math.cos(th), sn = Math.sin(th);
+    for (const [r, z] of RINGS) for (let a = 0; a <= 12; a++) { const y = Math.sin(a * 0.2618) * r; _pole.set(Math.cos(a * 0.2618) * r, HINGE[0] + y * cs - z * sn, HINGE[1] + y * sn + z * cs).applyMatrix4(HM); for (const q of SEG) c = Math.min(c, apart(_pole, q)); }
+    if (c > best + 0.004) { best = c; at = th; } if (c > 0.05 * sc) break;
+  } }
+  W.clear = best; W.lay = damp(W.lay, at, at > W.lay ? 20 : 5, dt); f.rig.mesh.material.userData.lay.value = W.lay;
+}
+
 export function wardenPose(f) {
-  const an = f.anim, was = an.update.bind(an), u = f.rig.mesh.material.userData, b = an.b, W = { up: 9, near: 0, slide: 0.3, far: 0, on: 1, butt: false, th: 0, ph: 0, yaw: 0, knee: 0, feet: [0, 1].map(() => ({ k: 0.8, u: -1, lift: 0 })), thud: false, breath: 0, puff: 0, wake: 0, open: 0 };
-  f.stance = W;
+  const an = f.anim, was = an.update.bind(an), u = f.rig.mesh.material.userData, b = an.b, W = { up: 9, near: 0, slide: 0.3, far: 0, on: 1, butt: false, th: 0, ph: 0, yaw: 0, knee: 0, feet: [0, 1].map(() => ({ k: 0.8, u: -1, lift: 0 })), thud: false, breath: 0, puff: 0, wake: 0, open: 0, lay: 0, clear: 9 };
+  f.stance = W; f.holds = WP.holds;
   const thud = (k) => { say('boss_step', f.pos, 1.1); if (G.player && G.player.zone === f.zone) { const d = f.dist(G.player); if (d < 16) G.cam.shake(k * (1 - d / 16)); } if (G.fx) for (let i = 0; i < 3; i++) G.fx.dust(_a.set(f.pos.x + f.fx * (i - 1) * 0.5, f.pos.y, f.pos.z + f.fz * (i - 1) * 0.5), 5); };
   an.update = (dt, s) => {
     const a = f.act, d = a && a.def, idle = f.ai === 'idle' && !a && !f.dead && f.mode !== 'stagger', still = Math.hypot(f.vel.x, f.vel.z) < 0.3;
@@ -127,6 +150,8 @@ export function wardenPose(f) {
     if (a && a.string && !a.string.i && a.t < 0.62) { o = Math.max(o, 1.1 * Math.sin(Math.PI * sat(a.t / 0.62))); breathe(f, W, a.t, dt); } if (f.rate > 1) w = Math.max(w, 0.42 + 0.1 * Math.sin(an.t * 3.4));
     const k = 1 - Math.exp(-dt * 14); W.wake = w > W.wake ? w : W.wake + (w - W.wake) * k; W.open += (o - W.open) * k;
     u.glow.value.setRGB(0, 0, 0); u.wake.value = life ? W.wake : 0; u.open.value = W.open * (life || down ? 1 : 0.4); u.life.value = life ? (a && a.spent && a.t < (d.rest || 0) ? 0.6 + 0.3 * Math.abs(Math.sin(an.t * 9) * Math.sin(an.t * 5.3)) : 1) : Math.max(0, u.life.value - dt * 0.55);
+    /* the wind of the place in his cloth, and his own going against it */
+    { const cy = Math.cos(f.yaw), sy = Math.sin(f.yaw), q = U.uWind.value, k = WP.blows * (0.6 + 0.4 * q.z), wx = q.x * k - f.vel.x * 0.035, wz = q.y * k - f.vel.z * 0.035, m = f.dead && !down ? 0.15 : 1; u.blow.value.set((wx * cy - wz * sy) * m, 0.022 * m, (wx * sy + wz * cy) * m, G.t); }
     was(dt, s);
     if (s.mode === 'dead') return;
     /* the feet of one on a knee: the one behind on its toes, the one before flat */
@@ -139,6 +164,7 @@ export function wardenPose(f) {
       if (q.u >= 0) { q.u += dt / 0.22; const e = smooth(0, 1, q.u); q.k = lerp(q.from, q.to, e); q.lift = free ? 0 : 0.055 * Math.sin(Math.PI * sat(q.u)); if (q.u >= 1) { q.u = -1; q.lift = 0; if (!free && !idle && G.fx) G.fx.dust(_a.setFromMatrixPosition((i ? b.footL : b.footR).matrixWorld), 2); } } });
     legs(an, W.yaw, W);
     brace(an, W, f.yaw, dt);
+    if (f.rig.name === 'harness') layBack(f, W, d && d.hit && a.t < end ? WP.laid * smooth(0, tell * 0.6, a.t) : 0, dt);
   };
 }
 const R = () => Math.random() - 0.5;   /* (what is only seen) */

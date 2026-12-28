@@ -9,6 +9,7 @@ import { makeSkeleton, HUMAN_BONES } from './rig.js';
 import { GLOW } from '../world/glow.js';
 
 export const K = { iron: 0, stone: 1, cut: 2, cloth: 3, light: 4, plain: 5, mail: 6, etched: 7, seam: 8 };
+export const LAID = 0.2, HINGE = [1.735, 0.05];   /* what is of a kind a fifth over its own (the rings over his head) lies back about HINGE (y, z) by `lay`, in radians */
 export const AX = 0.244;   /* where his shoulder joints stood on the first body, and so where they stand: the hands are solved from them */
 export const lerp = (a, b, t) => a + (b - a) * t, sat = (x) => Math.max(0, Math.min(1, x)), sm = (a, b, x) => { const t = sat((x - a) / (b - a)); return t * t * (3 - 2 * t); }, gs = (x, s) => Math.exp(-(x * x) / (s * s));
 export const hsh = (i, j = 0, s = 0) => { let v = Math.imul(i | 0, 374761393) ^ Math.imul(j | 0, 668265263) ^ Math.imul(s | 0, 1442695041); v = Math.imul(v ^ (v >>> 13), 1274126177); v ^= v >>> 16; return (v >>> 0) / 4294967296; };
@@ -99,11 +100,18 @@ float cut_(vec2 p, float e){
   return min(max(stem, bar), 1.0) * box * step(0.16, r3); }`;
 /* the one material: uWake, 0 to 1, how far the script has lit from the floor to the maul's face; uLife, what is in him at all (1, and 0 dead) */
 export function wardenMaterial(share) {
-  const u = share || { flash: { value: 0 }, tint: { value: new THREE.Color(1, 1, 1) }, glow: { value: new THREE.Color(0, 0, 0) }, wake: { value: 0 }, life: { value: 1 }, open: { value: 0 }, light: { value: new THREE.Color(...GLOW.wind) } };
+  const u = share || { flash: { value: 0 }, tint: { value: new THREE.Color(1, 1, 1) }, glow: { value: new THREE.Color(0, 0, 0) }, wake: { value: 0 }, life: { value: 1 }, open: { value: 0 }, lay: { value: 0 }, blow: { value: new THREE.Vector4(0, 0, 0, 0) }, light: { value: new THREE.Color(...GLOW.wind) } };
   const m = lambert({ vertexColors: true }, {
-    key: 'warden', uniforms: { uFlash: u.flash, uTint: u.tint, uGlow: u.glow, uWake: u.wake, uLife: u.life, uOpen: u.open, uLight: u.light },
-    vpars: 'attribute vec4 aS; attribute vec3 aOff; uniform float uOpen; varying vec4 vS; varying vec3 vR; varying vec3 vRn;',
-    vmain: 'vS = aS; vR = position; vRn = normal; transformed += aOff * uOpen;',
+    key: 'warden', uniforms: { uFlash: u.flash, uTint: u.tint, uGlow: u.glow, uWake: u.wake, uLife: u.life, uOpen: u.open, uLay: u.lay, uBlow: u.blow, uLight: u.light },
+    vpars: 'attribute vec4 aS; attribute vec3 aOff; uniform float uOpen; uniform float uLay; uniform vec4 uBlow; varying vec4 vS; varying vec3 vR; varying vec3 vRn;',
+    vmain: `vS = aS; vS.x = floor(aS.x + 0.5); vR = position; vRn = normal; transformed += aOff * uOpen;
+      if (fract(aS.x) > 0.1 && uLay != 0.0) { vec2 h_ = transformed.yz - vec2(1.735, 0.05); float c_ = cos(uLay), s_ = sin(uLay); transformed.yz = vec2(1.735, 0.05) + vec2(h_.x * c_ - h_.y * s_, h_.x * s_ + h_.y * c_); }
+      if (aS.x > 2.9 && aS.x < 3.1) {   /* cloth in the hall's wind: more the farther it hangs, each rag in its own time, and out from the leg it lies on, never into it */
+        float t_ = uBlow.w, hang_ = smoothstep(position.z > 0.13 ? 1.3 : 0.95, 0.2, position.y), ph_ = position.x * 9.0 + position.z * 4.0 + position.y * 5.0;
+        float g_ = 0.55 + 0.3 * sin(t_ * 1.7 + position.y * 2.0) + 0.3 * sin(t_ * 5.3 - ph_) + 0.14 * sin(t_ * 11.0 - ph_ * 1.9);
+        vec2 o_ = normalize(vec2(position.x * 0.4, position.z) + 1e-4), b_ = uBlow.xz; float in_ = dot(b_, o_); if (in_ < 0.0) b_ -= o_ * in_ * 0.9;
+        vec2 d_ = (b_ * max(g_, 0.0) + o_ * uBlow.y * (0.3 + 0.7 * sin(t_ * 6.1 - ph_ * 1.3))) * hang_; transformed.xz += d_; transformed.y += 0.6 * dot(d_, d_) / (0.4 + hang_);
+      }`,
     fpars: '#define RIM_K 0.13\nuniform sampler2D noiseTex; uniform float uFlash; uniform vec3 uTint; uniform vec3 uGlow; uniform float uWake; uniform float uLife; uniform vec3 uLight; varying vec4 vS; varying vec3 vR; varying vec3 vRn; float hB_ = 0.0; float cutK = 0.0; float shine_ = 0.0;' + NOISE,
     fcolor: /* glsl */`{
       float k = floor(vS.x + 0.5), a = n3_(vR, 0.9), b = n3_(vR, 3.7), c = n3_(vR, 13.0), px = length(fwidth(vR)); vec3 d = diffuseColor.rgb;
