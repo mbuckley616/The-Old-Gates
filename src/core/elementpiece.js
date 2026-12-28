@@ -24,8 +24,8 @@ export const ELEMENTS = ['wind', 'water', 'stone', 'fire', 'shadow', 'light'];
 const OWN = { gaoth: 'wind', uisce: 'water', cloch: 'stone', tine: 'fire', scath: 'shadow', solas: 'light' };
 export const elementOf = (school) => OWN[school] || (ELEMENTS.includes(school) ? school : 'wind');
 /* seconds into each file at which its beat falls: the stone waking, the stone giving, and the long one; and the long one gone wrong, for a gate's light taken and not given (Session 3932):
-   at its beat no chord opens, and one thin line is left, which breaks off 4.2 s after. Only the wind has one yet (`SOUR`): the others are given their long one, run low and slow */
-export const BEATS = { wake: 2.2, gift: 4.1, great: 10.1, taken: 10.1 }, SOUR = new Set(['wind']);
+   at its beat no chord opens, and one thin line is left, which breaks off 4.2 s after. The wind and water have one (`SOUR`): the others are given their long one, run low and slow */
+export const BEATS = { wake: 2.2, gift: 4.1, great: 10.1, taken: 10.1 }, SOUR = new Set(['wind', 'water']);
 export const fileOf = (el, kind = 'gift') => new URL('../../sounds/stones/' + el + (kind === 'gift' ? '' : '-' + kind) + '.mp3', import.meta.url).href;
 
 /* over the battle music by seven to nine decibels, and level with the great gates' own openings (measured at the ear, Session 3915) */
