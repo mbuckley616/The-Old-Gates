@@ -39,6 +39,9 @@ function aim(out, dir, face) {
    own knee with the hand hanging loose inside it, the face a little down. `pole` is where the elbows are carried.
    First guesses, by eye */
 export const SIT = { pitch: -0.04, hips: 0.135, lean: 0.28, curl: 0.05, foot: [0.2, 0.02, -0.5], stagger: 0.03, hand: [0.1, 0.3, -0.44], dir: [-0.4, -0.7, -0.6], head: 0, pole: [0.6, 0.35, -0.5], knee: [0.18, 1, -0.2], blade: [-0.85, -0.14, 0.5] };
+/* a hand at rest on a thigh: how far along it the wrist is, how far off its bone, where the elbow is carried, and how much the wrist may bend (the cosine) */
+export const LAP = { at: 0.56, off: 0.112, pole: [0.42, -0.5, 0.75], wrist: 0.7 };
+const _leg = () => ({ hx: 0, hy: 0, hz: 0, kx: 0, ky: 0, kz: 0, set(a, b, c, d, e, f) { this.hx = a; this.hy = b; this.hz = c; this.kx = d; this.ky = e; this.kz = f; } }), _legR = _leg(), _legL = _leg(), _pa = new THREE.Vector3(), _pn = new THREE.Vector3(), _pi = new THREE.Vector3();
 // two bones of length a and b from root to target, bending toward pole; leaves the joint in _mid
 export function ik2(root, target, a, b, pole, face, qA, qB) {
   _d.subVectors(target, root); let d = _d.length();
@@ -559,13 +562,13 @@ export class HumanAnim {
        the back, the legs out, a hand at the side and a hand on the belly, the head a little to one side. The way down
        is the same way read forward, and the way up is it read back: the knees give first, then the seat goes down and the arms come
        forward onto the knees, or the back goes down onto the bed */
-    const rs = s.rest; let sit = 0;
+    const rs = s.rest; let sit = 0, lap = 0;
     if (rs && rs.k > 0.001 && mode !== 'dead') {
       const k = rs.k, h = (rs.h || 0) / sc, e = smooth(0, 1, k), back = smooth(0.4, 1, k), slow = Math.sin(this.t * 0.9);
       fw = Math.max(fw, smooth(0.2, 0.85, k)); this.fspace = 0; snap = 12; P.crouch *= 1 - e; P.lean *= 1 - e; P.twist = 0;
       /* a seat, a bench, a ladder or a knee of somebody else's making (world/ironhaven-roomfolk-poses.js; Session 3579): it sets the feet
          (`f0`, `f1`) and the hands, and answers how high the hips are */
-      if (rs.pose) hipsY = rs.pose(P, this, e, h, hipsY);
+      if (rs.pose) { hipsY = rs.pose(P, this, e, h, hipsY); if (rs.kind !== 'lie') lap = back; }
       else if (rs.kind === 'lie') {
         pitch += (1.5 + slow * 0.008) * back; hipsY = lerp(hipsY, h + 0.13 + slow * 0.006, e);
         this.f0.set(0.1, h + 0.03, -0.93); this.f1.set(-0.11, h + 0.03, -0.9);
@@ -582,6 +585,9 @@ export class HumanAnim {
     }
 
     if (sk8 && !(s.rest)) { snap = skatePose(this, s, P, (x, z, y) => zone.groundAt(x, z, y)); fw = 1; }
+    /* one seated whose hands are given nothing to do lays them on their own thighs, palms down (his note, 28 Dec 2026: "Player's hands phase through the bench"): until then the arms
+       hung as one stands, through whatever was sat on. It is where a hand starts from: a pose that places one lifts it from there, and one that lets go of it puts it back (Session 3957) */
+    this.lap = damp(this.lap || 0, lap, 9, dt);
     this.spole = sit;   /* (how far the elbows are carried as one seated carries them: forward and out, over the knees) */
     // ---- ease toward it
     const kk = 1 - Math.exp(-snap * dt), lw0 = C.lw;
@@ -685,6 +691,7 @@ export class HumanAnim {
       if (this.spole > 0.001) { _kp.set(SIT.knee[0] * (R ? 1 : -1), SIT.knee[1], SIT.knee[2]).applyQuaternion(root.quaternion).lerp(_pole, 1 - this.spole);
         ik2(_hip, _t, THIGH * sc, SHIN * sc, _kp, _kp, _qa, _qb); }
       else ik2(_hip, _t, THIGH * sc, SHIN * sc, _pole, _pole, _qa, _qb);
+      (R ? _legR : _legL).set(_hip.x, _hip.y, _hip.z, _mid.x, _mid.y, _mid.z);
       thigh.quaternion.copy(_qh).invert().multiply(_qa);
       shin.quaternion.copy(_qa).invert().multiply(_qb);
       _qf.setFromEuler(_E.set(f.pitch, f.yaw + (sk8 && this.toes ? this.toes[i] * this.fw : 0), 0, 'YXZ'));
@@ -700,6 +707,7 @@ export class HumanAnim {
       arm.quaternion.setFromEuler(_E.set(R ? C.aR : C.aL, 0, sd * (C.ab + sweep), 'XYZ'));
       fore.quaternion.setFromEuler(_E.set(R ? C.eR : C.eL, 0, 0, 'XYZ'));
       hand.quaternion.identity(); if (air) air.arm(arm, fore, hand, i, gl, s.hover || 0);
+      if (this.lap > 0.004) this._onThigh(R, arm, fore, hand, this.lap, sc);
       if (w < 0.002) continue;
       _hip.setFromMatrixPosition(arm.matrixWorld);
       _t.copy(R ? C.rh : C.lh); if (this.sk > 0.001) _t.addScaledVector(this.shd, this.sk); _t.applyMatrix4(root.matrixWorld);
@@ -737,6 +745,20 @@ export class HumanAnim {
     if (this.shield) this._shield(dt, s);
 
     this.lastMode = mode; this.lastGesture = s.gesture;
+  }
+  /* a hand laid on the thigh under it, `k` of the way: the wrist over the middle of it, the fingers along it and a little in, the palm down, the elbow behind and out. Where the thigh is,
+     is asked of the leg as it lies this frame, so it is right on any seat; how thick, of the body (`bulk`) and of a plate on it */
+  _onThigh(R, arm, fore, hand, k, sc) {
+    const L = R ? _legR : _legL, sd = R ? 1 : -1, kk = (this.rig.spec && this.rig.spec.bulk) || 1; _hip.setFromMatrixPosition(arm.matrixWorld);
+    _pa.set(L.kx - L.hx, L.ky - L.hy, L.kz - L.hz).normalize(); _pn.set(0, 1, 0).addScaledVector(_pa, -_pa.y).normalize(); _pi.crossVectors(_pn, _pa).multiplyScalar(sd);   /* along the thigh, up off it, and in toward the other */
+    _t.set(L.hx + (L.kx - L.hx) * LAP.at, L.hy + (L.ky - L.hy) * LAP.at, L.hz + (L.kz - L.hz) * LAP.at).addScaledVector(_pn, (LAP.off * kk + ((R ? this.upR : this.upL) || 0)) * sc)   /* (`upR`, `upL`: what lies under a hand, a loaf or a book) */
+     .addScaledVector(_pi, -0.012 * sc);
+    _pole.set(LAP.pole[0] * sd, LAP.pole[1], LAP.pole[2]).applyQuaternion(_qr); _face.copy(_pole).negate(); ik2(_hip, _t, ARM * sc, FORE * sc, _pole, _face, _qa, _qb);
+    /* the forearm goes half of the way over with the hand, as one does */
+    _fd.copy(_l); aim(_qi, _fd, _pi); _qb.slerp(_qi, 0.6);
+    _bd.copy(_pa).addScaledVector(_pi, 0.22).normalize(); const c = _bd.dot(_fd); if (c < LAP.wrist) _bd.lerp(_fd, sat((LAP.wrist - c) / (1 - c + 1e-4))).normalize();   /* (a wrist gives so far and no further) */
+    _y.copy(_bd).negate(); _z.copy(_pi).negate().addScaledVector(_y, _pi.dot(_y)).normalize(); _x.crossVectors(_y, _z); _qf.setFromRotationMatrix(_m.makeBasis(_x, _y, _z));
+    _q.copy(_qc).invert().multiply(_qa); arm.quaternion.slerp(_q, k); _q.copy(_qa).invert().multiply(_qb); fore.quaternion.slerp(_q, k); _q.copy(_qb).invert().multiply(_qf); hand.quaternion.slerp(_q, k);
   }
   /* a torch, while its bearer climbs, is stuck in the belt behind the left hip, burning, its head out from the shoulder (Session 3905) */
   _belt() {

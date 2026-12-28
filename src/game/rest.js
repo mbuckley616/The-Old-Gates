@@ -276,7 +276,7 @@ function travelTo(id) {
     p.pos.set(w[0], Zones[q.zone].groundAt(w[0], w[1], 1e9), w[1]); p.yaw = w[2]; p.anim.started = false;
     begin(id, { arrive: true, settled: true }); G.emit('travelled', id);
     fadeTo(0, 0.9);
-  });
+  }, q.zone);
   return true;
 }
 

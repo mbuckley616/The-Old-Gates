@@ -5,14 +5,14 @@
    on, and the stairs.
    It is turned with the view, what is ahead of you at the top, and an N on its rim keeps the north; at sea alone it is the chart, north up (ui/hud.js, `drawMini`) */
 import { G } from '../game/ctx.js';
-import { alsoInSpareTime } from '../core/idle.js';
+import { nextInSpareTime } from '../core/idle.js';
 import { mapOf } from '../world/mapmarks.js';
 import { allSpots } from '../game/play.js';
 import { planSteps, drawable } from './plan.js';
 import { doorsOf, drawSign, townOf } from './townmap.js';
 
 const TILE = 96, KEEP = 14, TOWN = 84, WILD = 150, EDGE = 4;
-const tiles = new Map(); let busy = null, near = 0, doors = [], doorsAt = -1e9, doorsIn = '', width = WILD;
+const tiles = new Map(); let busy = null, doors = [], doorsAt = -1e9, doorsIn = '', width = WILD;
 export const stats = { made: 0, longest: 0, copies: 0 };
 /* one square, in steps; its edges are drawn a little over and cut off, so that no line of the pen stops at a seam */
 function* tile(key, region, i, j, px) {
@@ -29,7 +29,7 @@ export function ground(g, x, z, span, n, fine) {
     if (t) { t.t = now; g.drawImage(t.c, n / 2 + (i * TILE - x) * k - 0.25, n / 2 + (j * TILE - z) * k - 0.25, TILE * k + 0.5, TILE * k + 0.5); continue; }
     const d = Math.hypot((i + 0.5) * TILE - x, (j + 0.5) * TILE - z); if (d < best) { best = d; want = [key, i, j]; }
   }
-  if (want && (!busy || now - busy.at > 4000) /* (or the region's own work took its place in the line) */ && (!G.noDraw || miniMap.always) && drawable(G.region)) { busy = { at: now }; alsoInSpareTime(tile(want[0], G.region, want[1], want[2], px)); }
+  if (want && !busy && (!G.noDraw || miniMap.always) && drawable(G.region)) { busy = { at: now }; nextInSpareTime(tile(want[0], G.region, want[1], want[2], px)); }
 }
 /* how much ground is shown, metres across: less in a town, so that one can walk by it; it eases from one to the other */
 export function span(dt = 0.1) { const p = G.player.pos, to = townOf(G.region, p.x, p.z) ? TOWN : WILD; width = Math.abs(width - to) < 0.5 ? to : width + (to - width) * Math.min(1, dt * 3); return width; }

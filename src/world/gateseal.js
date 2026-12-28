@@ -24,10 +24,18 @@ import { Cut, FACE, BUMP, SIGNS } from './oldstone.js';
 const PI = Math.PI, D = PI / 180, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); }, damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 /* where it stands: the heart, the floor of the old drum, and where the hands go. The rings are [from, to, thick], metres */
 export const SEAL = { x: 0, z: -254.6, floor: 0.42, heart: 15, hand: 1.42, r: 7.1, stand: 1.28 };
+/* A SEAL FOR EACH GATE (Session 3960): `makeSeal(at, q)` hands back one, `at` as `SEAL` is, and `q`:
+     id       its name, by which its own shader is kept         light    the gate's own light (world/glow.js)
+     ink      the stone's two colours, or the wind's            bed      the drum's floor
+     zone     () => the zone it is solid in                     group    () => where it is drawn
+     swing    how far its rings swing once free, in radians
+     more     (seal, group, stone) => …   what is this gate's own about it, as it is built; and `tick(seal, dt)`, each frame */
 const RINGS = [[1.95, 2.95, 0.72], [3.2, 4.2, 0.66], [4.45, 5.5, 0.6], [5.75, 7.1, 0.56]], SPLIT = 0.21, WIDE = 1.12, THICK = 1.05, SIGN = 0.29, SMALL = 0.082;
 const gap = ([a]) => Math.asin(clamp(1.42 / a, 0, 0.96)) / D;   /* the opening at a ring's foot, half of it, in degrees */
 
 const vec = (h) => { const c = new THREE.Color(h); return new THREE.Vector3(c.r, c.g, c.b); };
+export function makeSeal(SEAL, q) {
+const INK = q.ink || [0x9c988d, 0xd2cdbf], SWING = q.swing ?? 0.95;
 /* the seal's own light. uS: free, pull, lit, calm; uT: the two hands' trials, the dark stone's slip and how near you are */
 const LIGHT = /* glsl */`{
   vec3 lp = vWPos - vec3(${SEAL.x.toFixed(1)}, ${SEAL.heart.toFixed(1)}, ${SEAL.z.toFixed(1)}); float ln = mod(vV.y, 20.0), ringy = step(0.5, ln) * step(ln, 5.5), R = ${SEAL.r.toFixed(1)}, night = 1.0;
@@ -54,10 +62,10 @@ const LIGHT = /* glsl */`{
     outgoingLight += diffuseColor.rgb * uLight * (0.12 + 0.13 * min(str, 5.0)) * left * (1.0 - 0.8 * uS.w) + diffuseColor.rgb * vec3(0.055, 0.06, 0.07) * (1.0 - 0.6 * uS.w);
   }
 }`;
-const U2 = { uS: { value: new THREE.Vector4(0, 0, 0, 0) }, uT: { value: new THREE.Vector4(0, 0, 0, 0) }, uLight: { value: new THREE.Vector3(...GLOW.wind) } };
+const U2 = { uS: { value: new THREE.Vector4(0, 0, 0, 0) }, uT: { value: new THREE.Vector4(0, 0, 0, 0) }, uLight: { value: new THREE.Vector3(...q.light) } };
 function stone(dark, size) {
-  const u = { ...U2, uInk0: { value: vec(dark ? 0x17151b : 0x9c988d) }, uInk1: { value: vec(dark ? 0x2c2931 : 0xd2cdbf) }, uSize: { value: size }, uFoot: { value: 0 }, uDamp: { value: 0 }, uGrown: { value: 0 }, uDark: { value: dark ? 1 : 0 } };
-  const m = lambert({ side: THREE.DoubleSide }, { key: 'gateseal', uniforms: u, vpars: 'attribute vec3 aU; attribute vec2 aV; varying vec3 vU; varying vec2 vV; varying vec3 vWN; varying float vA;', vnormal: 'vU = aU; vV = aV; vWN = mat3(modelMatrix) * normal; vA = atan(position.x, -position.y);',
+  const u = { ...U2, uInk0: { value: vec(dark ? 0x17151b : INK[0]) }, uInk1: { value: vec(dark ? 0x2c2931 : INK[1]) }, uSize: { value: size }, uFoot: { value: 0 }, uDamp: { value: 0 }, uGrown: { value: 0 }, uDark: { value: dark ? 1 : 0 } };
+  const m = lambert({ side: THREE.DoubleSide }, { key: 'gateseal:' + q.id, uniforms: u, vpars: 'attribute vec3 aU; attribute vec2 aV; varying vec3 vU; varying vec2 vV; varying vec3 vWN; varying float vA;', vnormal: 'vU = aU; vV = aV; vWN = mat3(modelMatrix) * normal; vA = atan(position.x, -position.y);',
     fpars: `varying vec3 vU; varying vec2 vV; varying vec3 vWN; varying float vA; uniform sampler2D noiseTex; uniform vec4 uS; uniform vec4 uT; uniform vec3 uLight; uniform vec3 uInk0; uniform vec3 uInk1; uniform float uSize; uniform float uFoot; uniform float uDamp; uniform float uGrown; uniform float uDark; float cutK; float cutW;\n${SIGNS}`,
     fcolor: `{${FACE}}`, fnormal: BUMP, flight: LIGHT });
   return m;
@@ -74,7 +82,7 @@ void main(){ float a = 0.0; vec3 c = uLight;
 const vein = (heart) => new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: VEIN, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation, uniforms: { ...U2, noiseTex: U.noiseTex, uTime: U.uTime, uHeart: { value: heart ? 1 : 0 }, uCut: { value: CUTAT } } });
 const CUTAT = new THREE.Vector2(-13.6, -4.2);   /* where the dark stone begins and ends in the split, from the heart */
 
-export const Seal = {
+const Seal = {
   g: null, box: null, s: { free: 0, out: 0, broke: -1, pull: 0, lit: 0, near: 0, calm: 0, mend: 0, take: 0 }, rings: [], bars: [], wedge: null, turn: [0, 0, 0, 0],
   build() {
     if (this.g) return; const g = (this.g = new THREE.Group()); g.name = 'gate-seal'; g.position.set(SEAL.x, SEAL.heart, SEAL.z); const pale = stone(false, SIGN), dark = stone(true, SMALL), H = SEAL.heart - SEAL.floor, W = WIDE - SPLIT, R = SEAL.r;
@@ -94,9 +102,9 @@ export const Seal = {
       /* and at its end a claw over the ring's own edge */ C.ring = page(i + 4, 0.8, SMALL); C.arc(-0.44, 0.44, L / 2 - 0.5, L / 2 - 0.02, 0.36, 120 + i * 2 + s, { straight: true, worn: 0.04, sign: SMALL, jag: 0.06 });
       const o = add(C, 'gate-seal:bar', dark), at = [(ex + sx) / 2, (ey + sy) / 2, THICK * 0.5 + 0.13]; o.position.set(...at); o.rotation.z = Math.atan2(ey - sy, ex - sx) - PI / 2; this.bars.push({ m: o, at, rz: o.rotation.z, w: i * 0.13 + (s > 0 ? 0.07 : 0), s, seed: i * 2 + (s > 0 ? 1 : 0) }); } });
     /* the drum's top, laid over the old ring of marks: three rings of the same script about the spine's foot, and the split goes on through them to where you stand */
-    { const C = new Cut(R), d = new THREE.Group(); d.position.set(SEAL.x, SEAL.floor + 0.012, -252); d.rotation.x = -PI / 2; [[0.7, 1.75], [1.95, 3.1], [3.3, 4.55]].forEach(([a, b], i) => { C.ring = i + 12; const o = Math.asin(0.26 / a) / D; C.arc(a, b, (90 + o) * D, (450 - o) * D, 0.08, 140 + i, { jag: 0, worn: 0.02, sign: SIGN }); }); const m = add(C, 'gate-seal:drum', pale, d); m.receiveShadow = true;
-      const f = new THREE.Mesh(new THREE.CircleGeometry(4.6, 48), lambert({ color: 0x26262b, side: THREE.DoubleSide }, { key: 'gateseal-bed' })); f.position.z = 0.03; d.add(f); this.drum = d; (G.hall && G.hall.group ? G.hall.group : G.scene).add(d); }
-    (G.hall && G.hall.group ? G.hall.group : G.scene).add(g); this.box = Zones.gate.box(SEAL.x, SEAL.z, WIDE, THICK / 2, 0, -1, SEAL.heart); this.on(false);
+    { const C = new Cut(R), d = new THREE.Group(); d.position.set(SEAL.x, SEAL.floor + 0.012, SEAL.z + 2.6); d.rotation.x = -PI / 2; [[0.7, 1.75], [1.95, 3.1], [3.3, 4.55]].forEach(([a, b], i) => { C.ring = i + 12; const o = Math.asin(0.26 / a) / D; C.arc(a, b, (90 + o) * D, (450 - o) * D, 0.08, 140 + i, { jag: 0, worn: 0.02, sign: SIGN }); }); const m = add(C, 'gate-seal:drum', pale, d); m.receiveShadow = true;
+      const f = new THREE.Mesh(new THREE.CircleGeometry(4.6, 48), lambert({ color: q.bed || 0x26262b, side: THREE.DoubleSide }, { key: 'gateseal-bed' })); f.position.z = 0.03; d.add(f); this.drum = d; q.group().add(d); }
+    q.group().add(g); this.box = q.zone().box(SEAL.x, SEAL.z, WIDE, THICK / 2, 0, -1, SEAL.heart); if (q.more) q.more(this, g, stone); this.on(false);
   },
   on(yes) { if (!this.g) return; this.g.visible = this.drum.visible = yes; this.box.dead = !yes; },
   tick(dt) {
@@ -104,11 +112,16 @@ export const Seal = {
     /* shut, each ring strains at its bars every few seconds, and is brought up short; free, each swings about the spine at its own pace, one one way and the next the other, never so far that the round of them is lost */
     this.rings.forEach((m, i) => { const go = [0.42, -0.31, 0.23, -0.16][i]; if (s.free > 0.001) this.turn[i] += go * s.free * dt * (1 + 3 * s.lit); else if (s.reset) this.turn[i] = 0;
       const u = (t * 0.19 + i * 0.27) % 1, tug = Math.exp(-u * 16) * Math.sin(u * 150) * 0.004 * (1 - s.mend) /* it eases under a mending hand, and shudders under one that takes */ + s.take * (0.007 * Math.sin(t * 47 + i * 2) + 0.012 * Math.sin(t * 13 + i) * Math.sin(t * 5.1 + i)), sag = s.sag || 0;
-      m.rotation.set(sag * [0.05, -0.07, 0.09, -0.06][i], 0.95 * Math.sin(this.turn[i]), tug * (1 - s.free) + sag * [0.07, -0.05, 0.06, 0.045][i]); m.position.y = -sag * (0.12 + 0.1 * i); m.updateMatrix(); });
+      m.rotation.set(sag * [0.05, -0.07, 0.09, -0.06][i], SWING * Math.sin(this.turn[i]), tug * (1 - s.free) + sag * [0.07, -0.05, 0.06, 0.045][i]); m.position.y = -sag * (0.12 + 0.1 * i); m.updateMatrix(); });
     /* the dark stone, drawn down out of the split; then it falls, and lies in pieces that are gone */
     const w = this.wedge, b = s.broke; w.position.y = -Math.min(s.out, 0.72) - (b > 0.0 ? 6 * b * b : 0); w.position.x = s.take * 0.014 * Math.sin(t * 43); w.visible = b < 0 || b < 0.5;
+    if (q.tick) q.tick(this, dt);
     for (const q of this.bars) { const u = b < 0 ? -1 : b - q.w; if (u < 0) { q.m.visible = true; q.m.position.set(...q.at); q.m.position.x += s.take * 0.013 * Math.sin(t * 37 + q.seed); q.m.rotation.set(0, 0, q.rz); continue; }
       q.m.position.set(q.at[0] + q.s * 1.4 * u, q.at[1] + 1.2 * u - 4.9 * u * u, q.at[2] + (1.2 + 0.5 * (q.seed % 3)) * u); q.m.rotation.set(u * (1.4 + q.seed % 3), u * 0.8 * q.s, q.rz + u * 1.7 * q.s); q.m.visible = q.m.position.y > -SEAL.heart + 0.3; }
   },
 };
+return Seal;
+}
+/* the wind's */
+export const Seal = makeSeal(SEAL, { id: 'wind', light: GLOW.wind, zone: () => Zones.gate, group: () => (G.hall && G.hall.group ? G.hall.group : G.scene) });
 export const damped = damp, ramped = (t, a, b) => smooth((t - a) / (b - a));

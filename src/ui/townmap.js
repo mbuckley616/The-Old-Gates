@@ -78,6 +78,7 @@ export function doorsOf(region) {
   }
   if (region === 'vale' && !burned) for (const h of [...HOUSES, ORATORY]) if (h.room) { const w = WALK[h.id] || ['A Cottage', 'home'], [x, z] = front(h); row({ id: 'house:' + h.id, x, z, name: w[0], kind: w[1], open: true, been: false, line: w[3] || (w[2] ? goods(SHOPS[w[2]] || []) : '') || LINE[w[1]] }); }
   if (region === 'deepwood' && WICK_AT.inn) row({ id: 'house:wick-inn', x: WICK_AT.inn.door[0], z: WICK_AT.inn.door[1], name: 'The Inn at Hearthwick', kind: 'inn', open: true, been: false, line: LINE.inn });
+  if (region === 'deepwood' && WICK_AT.stable) row({ id: 'house:wick-stable', x: WICK_AT.stable.south[0], z: WICK_AT.stable.south[1], name: 'The Stable at Hearthwick', kind: 'stable', open: true, been: false, line: 'Horses, and a man who sells them' });
   /* and a room that is let to you: beside the street door of the house it is in */
   for (const id in LET) { if (!paid(id) || out.some((o) => o.id === id)) continue; const m = rooms[id] || rooms[id.replace(/-room$/, '')], h = m ? (m.region === region ? m.door : null) : out.find((o) => o.id === { 'vale-room': 'house:inn', 'wick-room': 'house:wick-inn' }[id]); if (h) row({ id, x: h.x + 2.6, z: h.z + 1.4, y: h.y, name: 'Your room', kind: 'own', open: true, been: true, let: true, line: LINE.own }); }
   return out;

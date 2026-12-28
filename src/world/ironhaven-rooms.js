@@ -68,6 +68,7 @@ import { SMITHY } from './ironhaven-rooms-smithy.js';
 import { SUPPLIES } from './ironhaven-rooms-supplies.js';
 import { SWORN } from './ironhaven-rooms-sworn.js';
 import { VAULTROOM } from './ironhaven-rooms-vault.js';
+import { WATERSEAL_ROOM } from './ironhaven-rooms-waterseal.js';
 import { WENROOM } from './ironhaven-rooms-wen.js';
 import { openRooms, doors } from './roomkit.js';
 export { DAY, MOOD } from './roomkit.js';
@@ -90,6 +91,7 @@ export const ROWS = [
   SUPPLIES,
   SWORN,
   VAULTROOM,
+  WATERSEAL_ROOM,
   WENROOM,
 ];
 
