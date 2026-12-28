@@ -23,15 +23,15 @@ function top(Z, x, z, y) {
   const g = Z.groundAt(x, z, y), w = waterAt(x, z, 0), at = Math.max(g, w - 1.2), wall = (h) => Z.blocked(x, h + 0.5, z, CRAWL.thin) || Z.blocked(x, h + 1.15, z, CRAWL.thin);
   if (!wall(at) || at < y - 1.6 && !wall(y)) return at; const from = Math.max(at, y); if (at < from && !wall(from)) return at; for (let h = from + 0.1; h < from + CRAWL.most; h += 0.1) if (!wall(h - 0.35)) { const f = Z.groundAt(x, z, h + 0.1); return f > from && f <= h + 0.75 ? Math.max(f, from) : h; } return null;
 }
-/* `past`: metres on beyond `to`. Points { x, y, z, k } in the world, k what the stretch that ends there is: 'flat', 'up', 'down'; `nx`, `nz` the way he faces on a face. `len` in seconds at the pace of each */
-export function trail(from, to, past = 0, zone = 'sea') {
+/* `past`: metres on beyond `to`. Points { x, y, z, k } in the world, k what the stretch that ends there is: 'flat', 'up', 'down'; `nx`, `nz` the way he faces on a face. `secs` at the pace of each. `brink`: it ends at the edge of whatever stands over the sea */
+export function trail(from, to, past = 0, brink = false, zone = 'sea') {
   const Z = Zones[zone], dx = to.x - from.x, dz = to.z - from.z, l = Math.hypot(dx, dz); if (l < 0.05 && !past) return null; const ux = dx / (l || 1), uz = dz / (l || 1), L = l + past, P = [{ x: from.x, y: from.y, z: from.z, k: 'flat' }]; let y = from.y, secs = 0;
   const put = (x, y1, z, k) => { const q = P[P.length - 1], d = Math.hypot(x - q.x, y1 - q.y, z - q.z); if (d < 1e-4) return; secs += d / (k === 'flat' ? CRAWL.walk : CRAWL[k]); P.push({ x, y: y1, z, k, nx: ux, nz: uz }); };
   for (let s = STEP; s < L + STEP * 0.5; s += STEP) {
     const e = Math.min(s, L), x = from.x + ux * e, z = from.z + uz * e, h = top(Z, x, z, y); if (h === null) return null; const up = h - y;
     /* up a face: from a body's thickness before it. Down one: from a body's thickness past its edge */
     if (up > CRAWL.knee) { const q = P[P.length - 1], b = Math.min(CRAWL.body, Math.hypot(x - q.x, z - q.z)); put(x - ux * b, y, z - uz * b, 'flat'); put(x - ux * b, h, z - uz * b, 'up'); put(x, h, z, 'flat'); y = h; }
-    else if (up < -CRAWL.knee) { if (-up > CRAWL.drop) return null; put(x + ux * CRAWL.body, y, z + uz * CRAWL.body, 'flat'); put(x + ux * CRAWL.body, h, z + uz * CRAWL.body, 'down'); s = Math.max(s, e + CRAWL.body); y = h; }
+    else if (up < -CRAWL.knee) { if (brink && h < waterAt(x, z, 0) - 1.1) { put(x + ux * 0.1, y, z + uz * 0.1, 'flat'); P.brink = true; break; } if (-up > CRAWL.drop) return null; put(x + ux * CRAWL.body, y, z + uz * CRAWL.body, 'flat'); put(x + ux * CRAWL.body, h, z + uz * CRAWL.body, 'down'); s = Math.max(s, e + CRAWL.body); y = h; }
     else { put(x, h, z, 'flat'); y = h; }
     if (h < waterAt(x, z, 0) - 1.1) { P.sea = true; break; }
   }

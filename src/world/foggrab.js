@@ -36,7 +36,7 @@ export function openAt(x, z, by = 0.35) {
 export function sides(P, q, rays = 32) {
   const D = P.deck, l = D.local(q, _b), x0 = l.x, y0 = l.y, z0 = l.z, o = [];
   for (let i = 0; i < rays; i++) { const a = i / rays * 6.2832, dx = Math.sin(a), dz = Math.cos(a); let s = 0; while (s < 18 && P.out(x0 + dx * s, z0 + dz * s) < -0.1) s += 0.15; if (s >= 18 || P.out(x0 + dx * (s + 0.9), z0 + dz * (s + 0.9)) < 0.15) continue;
-    const w = D.world(x0 + dx * s, y0, z0 + dz * s, _a).clone(), v = D.world(x0 + dx * (s + 1), y0, z0 + dz * (s + 1), _a), ux = v.x - w.x, uz = v.z - w.z, n = Math.hypot(ux, uz) || 1; if (!openAt(w.x + ux / n * 1.3, w.z + uz / n * 1.3) || !openAt(w.x + ux / n * 2.4, w.z + uz / n * 2.4)) continue; o.push({ x: w.x, z: w.z, far: s }); }
+    const w = D.world(x0 + dx * s, y0, z0 + dz * s, _a).clone(), v = D.world(x0 + dx * (s + 1), y0, z0 + dz * (s + 1), _a), ux = v.x - w.x, uz = v.z - w.z, n = Math.hypot(ux, uz) || 1; if (!openAt(w.x + ux / n * 1.3, w.z + uz / n * 1.3) || !openAt(w.x + ux / n * 2.4, w.z + uz / n * 2.4)) continue; o.push({ x: w.x + ux / n * 0.3 /* (a way on, for one who stands at the edge already) */, z: w.z + uz / n * 0.3, far: s }); }
   return o.sort((a, b) => a.far - b.far);
 }
 export function rails(P, q, any = false, rays = 24) {
@@ -126,7 +126,7 @@ export const Grip = {
   },
   /* to the nearest rail with open water under it, by the shortest way there is over what stands between; not over anything taller than your chest while there is another way */
   wayOut(P, q) {
-    let b = null, bs = 1e9; for (const R of sides(P, q)) { if (R.far > bs + 1) break; const w = trail(q, { x: R.x, z: R.z }, 0.62), l = w && !w.sea ? w.reduce((a, e, i) => a + (i ? Math.hypot(e.x - w[i - 1].x, (e.y - w[i - 1].y) * 1.4, e.z - w[i - 1].z) : 0), 0) + (w.high > 1.45 ? 40 : 0) : 1e9; if (l < bs) { bs = l; b = w; } } return b;
+    let b = null, bs = 1e9; for (const R of sides(P, q)) { if (R.far > bs + 1) break; const w = trail(q, { x: R.x, z: R.z }, 1.2, true), l = w && w.brink ? w.reduce((a, e, i) => a + (i ? Math.hypot(e.x - w[i - 1].x, (e.y - w[i - 1].y) * 1.4, e.z - w[i - 1].z) : 0), 0) + (w.high > 1.45 ? 40 : 0) : 1e9; if (l < bs) { bs = l; b = w; } } return b;
   },
   deck(p) { const f = this.men.find((m) => m.on && m.on.has(p.pos)); return f ? f.on : this.men[0].on; },
   /* about you: one before you, going backward with you by the shoulders; one at each side with an arm */
