@@ -8,7 +8,7 @@ import { waterAt } from '../world/land.js';   /* a drop into deep water (Session
 import { Builder, makeSkeleton, bodyMaterial, buildHuman } from './rig.js';
 import { person } from './people.js';   /* which body a person has (Session 3610) */
 import { armOf, shieldOf } from './arms.js';   /* what each one's weapon looks like in the hand (Session 3642) */
-import { buildDead, deadOf, deadLife, deadBlade, deadRows } from './dead.js';
+import { buildDead, deadAhead, deadOf, deadLife, deadBlade, deadRows } from './dead.js';
 import { deadWays, WALL } from './deadways.js';   /* the shield soldier and the one that rises (Session 3643) */   /* the dead's own bodies, by place (Session 3636) */
 import { HumanAnim } from './anim.js';
 import { Ragdoll } from './ragdoll.js';
@@ -956,8 +956,15 @@ export function columnFoes() { return COLUMN_FOES.map(([u, v, t], i) => { const 
 /* where the jump `flask` stands its wolf: open, level grass thirty metres west of the wayshrine (Session 3447) */
 export const FLASK_MEN = [[-24, -10.5], [-26.5, -7.5], [-27.5, -12]].map(([x, z]) => [SITES.shrine.x + x, SITES.shrine.z + z]);
 // ---- who lairs where. Ids are place and index, so a save can name the ones that stay dead.
-/* the shapes that take long to work out, before those who wear them are made: a troll's a fifth of a second (core/idle.js, `COMING`; Session 3880) */
-COMING.push(function* beasts() { for (const o of table()) if (o.kind === 'troll') yield* trollAhead(); else if (o.kind === 'spider') { yield* spiderAhead({ seed: 'spider-look:' + o.id }); yield; } });
+/* before a region is gone into (core/idle.js, `COMING`; Session 3880): the shapes that take long to work out, in pieces, and then each of its enemies made once
+   and put away, as a rest does with them all, so that what they are drawn from has been worked out when they are made to stay (a troll's shape is a fifth of a second) */
+COMING.push(function* beasts() {
+  for (const o of table()) {
+    if (S.w.dead[o.id]) continue;
+    if (o.kind === 'troll') yield* trollAhead(); else if (o.kind === 'dead') yield* deadAhead(o); else if (o.kind === 'spider') { yield* spiderAhead({ seed: 'spider-look:' + o.id }); yield; }
+    new Foe(o).dispose(); yield;
+  }
+});
 function table() {
   const d = SITES.den, r = SITES.ruin, T = [];
   /* only the loaded region's are made (Session 3334): a body's ground is the loaded land's, and one made for another

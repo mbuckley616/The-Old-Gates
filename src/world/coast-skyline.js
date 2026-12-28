@@ -7,6 +7,7 @@
      chests   none drawn past 220 m, where one is four pixels
      specks   a duck, a ship's wheel, a barge's oar: not drawn from where one is under two pixels
    What it does with the grass, the corn and the land is in their own modules: render/tiles.js, render/terrain.js */
+import { COMING } from '../core/idle.js';
 import { G } from '../game/ctx.js';
 import { FLEET } from './coast-river-raft.js';
 import { DAY } from '../render/sky.js';
@@ -114,16 +115,18 @@ function light() {
 }
 const BLUE = new THREE.Color(0.3, 0.42, 0.6);
 
-let done = false; const FAINT = { 'coast:portclare:tufts': 420, 'coast:portclare:harbour:things': 800, 'coast:portclare:town:things': 800 }, faint = [], specks = [], at = new THREE.Vector3();
-function lean() {
-  const g = G.builtOf.coast.group, by = new Map(CUT), L = []; g.traverse((o) => { if (o.isMesh && by.has(o.name)) L.push(o); }); for (const m of L) cut(m, by.get(m.name)); flock(g);
+let done = false, leaning = null; const FAINT = { 'coast:portclare:tufts': 420, 'coast:portclare:harbour:things': 800, 'coast:portclare:town:things': 800 }, faint = [], specks = [], at = new THREE.Vector3();
+/* done once: a mesh at a time while one sails toward it (core/idle.js, `COMING`; Session 3880), or what is left of it on the first step ashore */
+COMING.push(function* skyline(id) { if (id === 'coast' && !done && G.builtOf.coast) yield* (leaning || (leaning = lean())); });
+function* lean() {
+  const g = G.builtOf.coast.group, by = new Map(CUT), L = []; g.traverse((o) => { if (o.isMesh && by.has(o.name)) L.push(o); }); for (const m of L) { cut(m, by.get(m.name)); yield; } flock(g); yield;
   /* the harbour town's barrels, nets and tufts, from where a barrel is under a pixel */
   g.traverse((o) => { const d = FAINT[o.name]; if (d && o.isMesh) faint.push([o, d]); });
   /* what is small and by itself, and is shown or hidden by nobody else: each by the size it has across the eye */
   g.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && !o.children.length && /^coast:(plain:duck|ships:barge:part)$/.test(o.name)) { o.geometry.boundingSphere || o.geometry.computeBoundingSphere(); specks.push([o, o.geometry.boundingSphere.radius * 900]); } });
 }
 function tick() {
-  if (!done && G.builtOf.coast) { done = true; lean(); }
+  if (!done && G.builtOf.coast) { const w = leaning || (leaning = lean()); while (!w.next().done); done = true; leaning = null; }
   light(); const c = G.camera.position; if (faint.length) { const d = hypot(c.x - 420, c.z - 715); for (const [m, far] of faint) m.visible = d < far; } if (rest) rest(c); for (const [m, far] of specks) m.visible = at.setFromMatrixPosition(m.matrixWorld).add(m.geometry.boundingSphere.center).distanceTo(c) < far; for (const q of G.chests || []) if (q.zone === 'coast') { const on = hypot(q.group.position.x - c.x, q.group.position.z - c.z) < 220; for (const m of q.group.children) m.visible = on; }
 }
 /* the two dearest places one can stand in, found by asking eight ways round at every 24 m of the city and every 32 m of the rest: the most

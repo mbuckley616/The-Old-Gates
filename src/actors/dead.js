@@ -512,6 +512,8 @@ function shapeDead(fam, n, far, shield) {
   return B.geometry();
 }
 const GEO = new Map();
+/* a row's, before its body is made (core/idle.js, `COMING`; Session 3880) */
+export function* deadAhead(o) { const w = deadOf(o); for (const far of [false, true]) { deadGeometry(w.fam, w.n, far, !!w.shield && w.fam === 'gate' && (w.n === 0 || w.n === 2)); yield; } }
 export function deadGeometry(fam, n, far, shield = false) { const k = fam + n + (far ? 'f' : 'n') + (shield ? 's' : ''); let g = GEO.get(k); if (!g) { g = shapeDead(fam, n, far, shield); GEO.set(k, g); } return g; }
 
 /* one material a body, as every body has (it flashes when struck), all on one program. A point marked as ember gives

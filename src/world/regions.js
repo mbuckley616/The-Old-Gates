@@ -61,11 +61,12 @@ export function wayAt(x, z) {
   return null;
 }
 /* The region one on foot or in the saddle is coming to: within `NEAR` metres of a way that is open, straight out and to either side of it. Its making is
-   begun there, a little a frame, so that the dark at the way is short (game/play.js; Session 3880): the wood was two seconds of it */
+   begun there, a little a frame, so that the dark at the way is short (game/play.js; Session 3880): the wood was two seconds of it. Not a region whose pieces are
+   large (`lumps`): Ironhaven's are a tenth to a third of a second each, and a dozen such stops on the road are worse than its one dark */
 export const NEAR = 420;
 export function nearing(x, z) {
   const def = REGIONS[G.region]; if (MEASURED || !def || !def.ways) return null;
-  for (const w of def.ways) if (!w.shut && !(late(w.to) && !CITY.here) && Land.HALF - (w.edge === 'w' ? -x : w.edge === 'e' ? x : w.edge === 'n' ? -z : z) < NEAR && Math.abs((side(w) ? z : x) - w.at) < w.half + NEAR / 2) return w.to;
+  for (const w of def.ways) if (!w.shut && !REGIONS[w.to].lumps && !(late(w.to) && !CITY.here) && Land.HALF - (w.edge === 'w' ? -x : w.edge === 'e' ? x : w.edge === 'n' ? -z : z) < NEAR && Math.abs((side(w) ? z : x) - w.at) < w.half + NEAR / 2) return w.to;
   return null;
 }
 /* where one who leaves by `w` from (x, z) stands in the neighbour: the same place in the world, [x, z] in its own measure */
