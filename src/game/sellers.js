@@ -15,7 +15,7 @@
 import { G } from './ctx.js';
 import { SHOPS } from './quests.js';
 import { price } from './state.js';
-import { fetches, left, sold, wantedLine, wants } from './wares.js';
+import { fetches, left, paysLine, sold, wantedAt, wantedLine, wants } from './wares.js';
 
 const STOREY = 2, TOWNS = [];
 /* what a kind of trade will buy */
@@ -34,10 +34,11 @@ export const takes = (id, it) => { const b = (SHOPS[id] || {}).buys; return !b |
 /* what a shop gives for a thing, how many more of it are wanted at the better price, and one sold: by the row's own say, or by game/wares.js */
 export const gives = (id, k) => { const s = SELLERS[id]; return s && s.gives ? s.gives(k) : Math.max(price(k, true), fetches(id, k)); };
 const more = (id, k) => { const s = SELLERS[id]; return s && s.wants ? s.wants(k) : left(id, k); }, sell = (id, k) => { const s = SELLERS[id]; if (s && s.sold) s.sold(k); else sold(id, k); };
+const pays = (id) => { const s = SELLERS[id]; return paysLine(s && s.pays ? s.pays() : wantedAt(id)); };
 /* every seller at their goods now: [id, pos, reach] */
 export function selling() { const out = []; for (const t of TOWNS) t.here((id, pos, reach) => out.push([id, pos, reach])); return out; }
 G.sellers = {
-  SELLERS, takes, selling, gives, more, sell, wantedLine,
+  SELLERS, takes, selling, gives, more, sell, wantedLine, pays,
   /* what the interact scan asks (game/play.js) */
   near(p, test) { for (const t of TOWNS) t.here((id, pos, reach) => { if (!SELLERS[id].talked /* (one with a name is spoken to, and the shop is an answer: Session 3962) */ && Math.abs(p.pos.y - pos.y) < STOREY) test(pos.x, pos.z, reach, { type: 'spot', s: SELLERS[id].spot, label: SELLERS[id].spot.label }); }); },
 };

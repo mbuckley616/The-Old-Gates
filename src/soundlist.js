@@ -18,6 +18,11 @@ spring_rise A spring rises
 spring_sink It sinks away
 spring_douse It puts out a fire
 *air_catch@0.7 An arrow caught in still air`],
+['The sea and the ship', 3973, 'Your ship, hurt', `
+hull_burst@0.9 A plank breaks and the sea comes in
+hull_leak@0.6 Water running in below
+hull_pump@0.45 One stroke of the pump
+hull_nail@0.8 A nail driven into wet oak`],
 ['The sea and the ship', 3851, 'The crews in the fog', `
 fog_deep@0.7 A great bell far below you
 fog_call@1.1 Three men call as they haul
@@ -164,7 +169,16 @@ ib_spear A spike of ice lands
 ib_step Its footstep
 ib_hurt@0.8 You hurt it
 ib_far Far off, the end begins
-ib_cry Its voice`],
+ib_cry Its voice, dying
+ib_scream Its scream, as it comes through the wall
+ib_roar It roars
+ib_draw It draws its breath, before the great bite
+ib_lunge It snaps
+ib_clack Its teeth meet
+ib_maul It has you in its teeth
+ib_shaken It shakes you
+ib_gape Its mouth opens on you
+ib_yelp@0.8 You strike its mouth`],
 ['Towns', 3737, 'The changing of the guard', `
 guard_drum The drum, close by
 guard_tap A tap on its rim
@@ -408,6 +422,11 @@ lv_coil Its tail draws back
 lv_lash Its tail strikes
 lv_fill Its sails fill
 lv_gust The wind it throws
+lv_empty It breathes out, before it draws you in
+lv_inhale It draws you in
+um_wind It comes apart
+um_iron The Warden’s armour comes apart
+um_water The ice horse comes apart
 lv_web You hit a sail
 lv_tear A sail tears
 lv_wince Hurt
@@ -450,7 +469,7 @@ wk_leap It leaps
 wk_fall It falls
 wk_crash It crashes down
 wk_heave It heaves up
-wk_snapleg A leg breaks
+wk_snapleg A leg or a claw breaks
 wk_crack@0.8 You hit a leg
 wk_knock You hit the shell
 wk_plank You hit the planks

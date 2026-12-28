@@ -7,6 +7,7 @@ import { courseAt } from '../world/seaice-live.js'; import { THINGS } from '../w
 import { SHIP } from '../world/ship.js';
 import { findDay } from '../render/weather.js';
 import { HOME_START, homeRows } from './homejumps.js';   /* below in her (Session 3861) */
+import { HULL_START, hullRows } from './hulljumps.js';   /* what she can take (Session 3973) */
 import { CREW_START, crewRows } from './crewjumps.js';   /* who sails with you (Session 3953) */
 import { ORLA_START, orlaRows } from './orlajumps.js';
 import { TOWN_START, townRows } from './townjumps.js'; import { waterRows } from './waterfightjumps.js'; import { RING_START, ringRows } from './ringjumps.js';
@@ -26,6 +27,7 @@ Object.assign(START, {
   ...HOME_START,
   ...CREW_START /* the crew (Session 3953; game/crewjumps.js) */,
   ...SHIPS_START /* the other ships that are out (Session 3862; game/seashipjumps.js) */,
+  ...HULL_START,
   ...RAID_START /* and one who fights (Session 3911; game/raidjumps.js) */,
   ...RING_START /* the five rings (Session 3837; game/ringjumps.js) */,
   ...TOWN_START /* the drowned town (Session 3818; game/townjumps.js) */,
@@ -61,6 +63,7 @@ const seaJumps = ({ seasoned }) => {
     ...townRows(row),
     ...waterRows(row),   /* fighting in its water (Session 3920) */
     ...homeRows(row),
+    ...hullRows(row),
     ...crewRows(row),
     ...isleRows(row),
     ...orlaRows(row),   /* and who sits before it (Session 3830) */
@@ -82,6 +85,7 @@ const seaJumps = ({ seasoned }) => {
     'sea-ice-fight': row('icehall', ['redmouth', 'portclare', 'aurenne'], { name: 'The thing in the ice', hour: 12, ashore: true, pitch: -0.12, at: [...out(5.4, 10), Math.atan2(0.8, 0.6)], y: 5.8, kit: icefight(true), what: 'A great fight, from its beginning. Walk into the hall. Something goes round you inside the walls. Watch its shadow: where it stops and turns sharp, white cracks run over the ice and an arm comes through. Get out from under it, then strike the arm while its hand is stuck. When the hand shakes, get away from it. Your sword, a greatsword, an axe, a bow and a staff are in your pack', say: 'Watch the shadow in the walls. Strike the arm while it is stuck.' }),
     'sea-ice-arms': row('icehall', ['redmouth', 'portclare', 'aurenne'], { name: 'The thing in the ice: half way', hour: 12, ashore: true, pitch: -0.12, at: [...out(-4, 0), Math.atan2(0.8, 0.6)], y: 3.6, kit: icefight('holes'), what: 'The same fight with the hall already broken: four holes in the walls and one pillar down. Both its arms come now, one sweeps low out of a hole (jump it), and ice falls from the roof. Stand behind the pillar that is left and it brings that down on its own arm', say: 'Two arms now. Jump the one that sweeps.' }),
     'sea-ice-out': row('icehall', ['redmouth', 'portclare', 'aurenne'], { name: 'The thing in the ice: it comes out', hour: 12, ashore: true, pitch: -0.06, at: [...out(-9, 2), Math.atan2(0.8, 0.6) - 0.35], y: 3.6, kit: icefight('out'), what: 'The end of the same fight. It has gone quiet: watch the far wall. When it is out, stay on the clear ice in the middle of the hall. Its hand goes through there and is held, and its head comes down where you can strike it', say: 'It has gone quiet. Watch the far wall.' }),
+    'sea-ice-jaws': row('icehall', ['redmouth', 'portclare', 'aurenne'], { name: 'The thing in the ice: its great bite', hour: 12, ashore: true, pitch: -0.06, at: [...out(-9, 2), Math.atan2(0.8, 0.6) - 0.35], y: 3.6, kit: icefight('jaws'), what: 'The last of the same fight, begun: it is out, and about to bite. It rears its head back over its shoulders and breathes in, then snaps down over half the hall. Walk or roll to one side as it lets the breath go: its teeth stick in the ice, and its open mouth is the best place to strike it. Stand in its mouth at any other time and it bites you there', say: 'It is out. Watch its head.' }),
   };
 };
 
