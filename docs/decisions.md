@@ -6,6 +6,22 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### How hard enemies are, the stones, the hare, the fog and turning to water (28 Dec 2026, 02:41 to 03:01 UTC; taps and a note on the control room; recorded by a local session)
+- **A note, for every enemy in the game.** **Michael:** "Can we have a way to rank / grade enemies by difficulty, based on their health and abilities? I feel like all of the enemies I have fought so far have roughly
+the same 'stats' so to speak. I want some enemies to be VERY hard to fight initially, but they become more accessible as you level up and get better gear. Right now, everything feels like it can be fought on Level 1."
+*The session's reading:* this replaces his "A, nothing more" of 10 Dec (a place's tier changes no number in the vale). What stands: nothing grows with the player's level; an enemy is what it is, and you come back
+stronger. *In hand:* Session 3852 measures every enemy against three characters, puts five grades on paper and builds a trial on links of its own.
+- **The old stones, made magical** (3826, `stone-wind-touch`). **Michael:** not yet: "This is definitely more in line with what I was after! I'd like if we zoomed in a bit more on the player, and make the 'downloading'
+of the power just a bit longer. Can we also double-check that the hand doesn't just phase straight through the stone? Also, the sound played is a bit too 'happy go lucky' - it should convey power, but it's too
+happy/uplifting at the moment. Maybe more of like a chorus, gregorian chant style, mixed with some technical / synthy sounds? Something almost like futuristic UI sound effects." *In hand:* Session 3848, with three
+sounds for him to choose from by ear.
+- **Catch the hare, now magical** (3827, `hare-chase`). **Michael:** not yet: "I was envisioning more of a bright-white silhouette, or something more clearly ethereal (with the script as well)". *In hand:* Session 3849.
+- **Eleven empty ships in the fog** (3817, `sea-fog-first`). **Michael:** not yet: "This is a really cool atmosphere, but i don't really feel like a single chest is worth it? There should be something more here. This is
+a great mysterious atmosphere but it feels somewhat wasted on a single standard chest." *In hand:* three ideas put to him (#3412); Session 3851 waits for his choice.
+- **Learn to turn to water** (3811, `coast-ice`). **Michael:** not yet: "This ability needs some other bonus or needs to last longer. Being hit should have your shape distend / explode in a splash and reconvene. Also,
+using this to survive a high fall should have the player's shape turn into a puddle on impact, and then reform." *In hand:* Session 3850.
+- **Passed, with no note:** the drowned town and the tower at sea (3818), the Clearing Light's bursts (3821), the lighthouse's floors (3824), the dry fountain's stone (3828).
+
 ### The merge job that hung (28 Dec 2026, 02:33 UTC; a tap on the control room; recorded by a local session)
 - **Finished work cannot get into the game: the GitHub job that merges it froze in its own checkout step at 01:19 UTC. What should be done?** (#3406) A, cancel it and give the job a time limit; B, just cancel it this
 once; C, leave it. **Michael:** A, cancel it, add a time limit. *Done:* cancelled at 02:42 UTC, and ten pull requests landed in the next run. *In hand:* the limit of ten minutes, Session 3843, a change to the pipeline

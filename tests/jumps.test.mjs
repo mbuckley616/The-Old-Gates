@@ -439,6 +439,18 @@ try {
   });
   t.check('the thing in the ice: on its links alone, each of which begins in the hall; its arm comes through the wall and leaves a hole, is hurt while it is stuck, and throws whoever stays; it comes out whole at the end, and leaves nothing behind', deep.none && deep.under.every((y) => y < 8) && deep.made && deep.k === 'wall' && deep.hole && deep.soft < 0.35 && deep.hurt > 8 && deep.thrown && deep.kept && deep.whole && deep.may && deep.left && !deep.errs, JSON.stringify(deep));
 
+  /* how hard an enemy is (game/grades.js; Session 3852): on its links and nowhere else. The same troll is met by a new character and a strong one, not a number of it
+     changed, and only its marks change shade; the challenge goes on top; and one step away from the links no enemy has a grade */
+  const grd = await page.evaluate(async () => {
+    const was = G.noDraw, e0 = G.errs.length, { shade } = await import('/src/game/grades.js'), { strike } = await import('/src/game/combat.js'), { S } = await import('/src/game/state.js'); G.noDraw = true; const of = (id) => G.foes.find((f) => f.id === id), out = {};
+    const plain = () => !G.grades && !G.foes.some((f) => f.grade !== undefined || f.through !== undefined); G.jump('bridge'); G.run(3, 1 / 30); out.none = plain();
+    const met = (id) => { G.jump(id); G.run(3, 1 / 30); const f = of('grades:troll'); return [f.grade, f.hpMax, f.power, f.armor, shade(f)]; }; out.young = met('grade-new'); out.old = met('grade-strong');
+    const f = of('grades:troll'), p = G.player, blow = (c) => { S.w.challenge = c; p.hp = p.hpMax; p.invul = 0; const h = p.hp; strike(f, p, { dmg: 1, post: 0 }, { hit: new Set() }, p.pos.clone()); return h - p.hp; }; const a = Array.from({ length: 12 }, () => blow(2)), b = Array.from({ length: 12 }, () => blow(4)); S.w.challenge = 2; const sum = (l) => l.reduce((x, y) => x + y, 0); out.over = +(sum(b) / sum(a)).toFixed(2);
+    G.jump('grade-three'); G.run(3, 1 / 30); G.hud.update(1 / 60); out.marks = ['1', '3', '5'].map((n) => { const x = of('grades:' + n); return [x.grade, G.grades.looked(x), x.ai]; }); out.shown = [...document.querySelectorAll('.foebar.only')].filter((x) => x.style.opacity === '1').map((x) => x.querySelectorAll('.grade b').length).sort().join('');
+    G.jump('bridge'); G.run(3, 1 / 30); out.after = plain() && !G.foes.some((x) => x.id.startsWith('grades:')); out.errs = G.errs.length - e0; G.noDraw = was; return out;
+  });
+  t.check('enemies graded: on their links alone; the same troll for a new character and a strong one, its marks red for one and amber for the other; the challenge on top; one, three and five marks seen before a fight', grd.none && grd.young.join() === '5,700,44,0.28,red' && grd.old.join() === '5,700,44,0.28,warm' && grd.over > 1.8 && grd.over < 2.2 && grd.marks.every((m, i) => m[0] === [1, 3, 5][i] && m[1] && m[2] === 'idle') && grd.shown === '135' && grd.after && !grd.errs, JSON.stringify(grd));
+
   /* a wisp for each of the other gates (actors/gate-wisps.js; Session 3680): fetched by their two links and by nothing else;
      each does what it is for, and what a strong blow, a turned back or a raised guard is the answer to is so answered */
   {
@@ -1712,9 +1724,19 @@ try {
     const was = G.noDraw, out = {}, p = G.player; G.noDraw = true; G.jump('coast-ice-stone'); G.run(40, 1 / 30); const { IceRun: R } = await import('./src/world/coast-scarp-ice-run.js');
     for (let i = 0; i < 240 && !R.on; i++) { if (G.prompt) G.tap('interact'); G.run(1, 1 / 30); } out.touched = R.on; out.moves = G.S.c.moves.join();
     const run = (secs) => { let done = false; for (let i = 0; i < 300 && R.st === 'go'; i++) G.run(1); /* the last one is over */ const n = R.tries; for (let i = 0; i < 1500 && R.tries === n && R.st !== 'out'; i++) { const d = (p.pos.x - R.x - 1.55) / 13; if (!done && R.st === 'go' && R.dir > 0 && d < secs) { done = true; G.tap('dodge'); } else G.run(1); } };
-    p.hp = 5; run(1.1); out.soon = [R.tries, p.hp > 0 && !p.dead]; out.shut = R.place.wall.visible; run(0.25); out.water = R.st; G.run(200, 1 / 30); out.gone = !!G.S.w.flags['coast:scarp:ice:gone'] && R.st === 'gone' && !R.place.wall.visible; p.pos.set(-588, 84.7, -86); G.run(4, 1 / 30); out.ice = p.slick > 0; G.jump('deepwood'); G.run(4, 1 / 30); out.feet = !p.slick; G.noDraw = was; out.errs = G.errs.length; return out;
+    p.hp = 5; run(1.6); out.soon = [R.tries, p.hp > 0 && !p.dead]; out.shut = R.place.wall.visible; run(0.25); out.water = R.st; G.run(200, 1 / 30); out.gone = !!G.S.w.flags['coast:scarp:ice:gone'] && R.st === 'gone' && !R.place.wall.visible; p.pos.set(-588, 84.7, -86); G.run(4, 1 / 30); out.ice = p.slick > 0; G.jump('deepwood'); G.run(4, 1 / 30); out.feet = !p.slick; G.noDraw = was; out.errs = G.errs.length; return out;
   });
   t.check('the stone in the ice: too soon and it throws you and you live, in time and it goes through you; then turning to water is yours, the wall of ice is down, the creature is gone, and the ice is not under your feet in another country', icy.touched && icy.moves === 'uisce:dodge' && icy.soon.join() === '1,true' && icy.shut && icy.water === 'out' && icy.gone && icy.ice && icy.feet && !icy.errs, JSON.stringify(icy));
+
+  /* gone to water (fx/waterform.js; Session 3850): off the round tower and water before the ground, the fall takes nothing and you rise out of a puddle; and all that was kept
+     from being drawn is given back, when it ends of itself and when a death cuts it short with a blow just gone through */
+  const flown = await page.evaluate(async () => {
+    const was = G.noDraw, out = {}, p = G.player; G.noDraw = true; const { Form } = await import('./src/fx/waterform.js'), { strike } = await import('./src/game/combat.js'); G.jump('water-fall'); G.run(60, 1 / 30);
+    const held = () => { let n = 0; p.rig.root.traverse((o) => { if (o.isMesh && o.layers.mask === 0) n++; }); return n + (p.cape && p.cape.mesh.layers.mask === 0 ? 1 : 0); }, clean = () => !Form.on && !Form.put.size && !held() && !p.water;
+    const y = p.pos.y, hp = p.hp; G.hold('forward'); for (let i = 0; i < 300 && p.pos.y > y - 11; i++) G.run(1); G.hold('forward', false); G.tap('dodge'); for (let i = 0; i < 120 && !Form.pud; i++) G.run(1); G.run(12); out.pud = !!Form.pud && held() > 1; out.drop = Math.round(y - p.pos.y); out.hurt = hp - p.hp; G.run(90); out.up = clean() && p.mode === 'move';
+    p.mp = p.mpMax; G.tap('dodge'); G.run(8); const f = G.foes.find((e) => !e.dead && e !== p); out.how = strike(f, p, { name: 'check', dmg: 1, post: 0, stop: 0 }, { n: 1, charge: 1 }, p.centre(new THREE.Vector3())); G.run(14); out.burst = !!Form.hit && held() > 1; p.iframe = false; p.hp = 0; p.onDie(p, 0, 0); G.run(2); out.dead = p.dead && clean(); G.noDraw = was; out.errs = G.errs.length; return out;
+  });
+  t.check('gone to water: off the round tower the fall takes nothing, you are a puddle and stand again; a blow goes through and the shape bursts; and the body, the cloak and the weapon all come back, when it ends and when a death cuts it short', flown.pud && flown.drop > 14 && flown.hurt <= 0 && flown.up && flown.how === 'dodge' && flown.burst && flown.dead && !flown.errs, JSON.stringify(flown));
 
   /* everyone's body (actors/people.js; Session 3610): the game's own until the switch is thrown; on `people-fight` you
      and its three outlaws wear the new one, each on its own nineteen bones with its weapon still drawn in its hand; the

@@ -251,6 +251,21 @@ acting = false;
   for (const u of [...unknown]) if (/w\.(voice|kind) |when: !N$/.test(u)) unknown.delete(u);   /* written out above */
   for (const id of ['sera', 'nessa']) put(id, { list: list(opt('Something else.', 'hub')), told: told('list') });
 }
+// The four who wait by the old stones (Session 3830) speak from words alone, src/game/sitters-words.js, whose conditions are in plain words already. What an
+// answer does is not kept there: it is taken from the page Michael passed (docs/story/talk/draft-sitter-<who>.json), whose lines those words were copied from.
+{
+  const src = 'src/game/sitters-words.js', root = new URL('../../', import.meta.url), words = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(new URL(src, root), 'utf8')));
+  const WHO = [['HODGE', 'hodge', 'Hodge', 'The ring fort in the vale, after the Wind gate'], ['BARTLE', 'bartle', 'Bartle', 'The mages’ tower in Ironhaven'], ['WEN', 'wen', 'Wen', 'Low Town in Ironhaven'], ['ORLA', 'orla', 'Orla', 'A rock at sea, before the drowned town']];
+  let at = 0;
+  for (const [key, id, name, title] of WHO) {
+    const t = words[key], was = JSON.parse(fs.readFileSync(new URL(`docs/story/talk/draft-sitter-${id}.json`, root), 'utf8')).nodes, nodes = {}, rows = (v) => (v || []).map(([when, text]) => ({ when, text }));
+    for (const n in t.nodes) {
+      const x = t.nodes[n], w = was[n] || { does: [], opts: [] }, say = rows(x.say), opts = (x.opts || []).map(([label, to, when]) => { const o = w.opts.find((q) => q.label === label && q.to === (to || null)) || {}; return { label, to: to || null, when: when || '', does: o.does || [], act: label[0] === '(' }; });
+      nodes[n] = { ...(x.tell ? { tell: rows(x.tell) } : {}), say, does: w.does || [], opts }; lines += say.length; choices += opts.length;
+    }
+    docs['talk/sitter-' + id] = { name, title, kind: 'game', order: 80 + at++, build: K.build, at: now, src, starts: t.starts.map(([when, to]) => ({ when, to })), nodes }; order++;
+  }
+}
 docs['meta/talk'] = { at: now, build: K.build, people: order, lines, choices };
 for (const u of unknown) console.error('not put into words: ' + u);
 const out = process.argv.indexOf('--dir');
