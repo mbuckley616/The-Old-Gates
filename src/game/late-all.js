@@ -62,6 +62,9 @@ import { burnedSounds } from '../core/burnedsounds.js';
 import { diveSounds } from '../core/divesounds.js';
 import { hareSounds } from '../core/haresounds.js';
 import { SEA } from '../world/sea.js';
+import './headshots.js';   /* G.heads */
+import '../fx/head-sounds.js';
+import '../world/headfield.js';
 import { iceboundSounds } from '../actors/icebound-sounds.js';
 import { roadSounds } from '../core/roadsounds.js';
 import { gateCastSounds } from '../core/gatecastsounds.js';

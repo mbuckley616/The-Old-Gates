@@ -50,6 +50,11 @@ export const KIND = {
 export function rowOf(f) { if (!f || f.team !== 'foe') return null; const r = KIND[f.type]; return (typeof r === 'function' ? r(f) : r) || null; }
 /* how much of a blow it takes: `kind` is `harmKind`'s, `shot` whether it left a bow */
 export const share = (r, kind, shot) => (r ? (shot && kind === 'point' && r.arrow !== undefined ? r.arrow : r[kind]) ?? 1 : 1);
+/* A shot in the head (Session 3956; Michael, 28 Dec 2026: "Headshots should do more damage"). `more` is ADDED to what the enemy takes of that kind of shot, never multiplied with it: half of a plain
+   shot again, and half of a plain shot again on top of the right one, so that the two together stay under two and a half times. (Of a kind it takes less than all of, it is half again of
+   that.) Behind steel (`mail`, above) an arrow or a dagger's point gets half of it, and magic the whole. Whose head was hit is game/headshots.js's to say */
+export const HEAD = { more: 0.5, steel: 0.25 };
+export const headed = (r, kind, took) => took + (r && r.as === 'mail' && kind !== 'word' ? HEAD.steel : HEAD.more) * Math.min(1, took);
 /* from how much a blow is shown for the right one */
 export const RIGHT = 1.1;
 /* whether two kinds of blow come to the same, for the pack, which measures a weapon against the one in the hand only where they do: by the dead alone, who take half of one and half as

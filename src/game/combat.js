@@ -4,7 +4,7 @@
 import { G, say } from './ctx.js';
 import { Zones } from '../world/collide.js';
 import { rng, clamp } from '../core/util.js';
-import { rowOf, share, RIGHT } from './weakness.js';   /* who takes more of what (Session 3928) */
+import { rowOf, share, headed, RIGHT } from './weakness.js';   /* who takes more of what (Session 3928) */
 import { harmFrom } from './challenge.js';   /* the challenge's five steps (Session 3598), on a line of its own */
 
 const V3 = THREE.Vector3;
@@ -100,7 +100,7 @@ export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.
   /* a warm blade's harm is partly the word's (att.wordPart; game/state.js, embers), and each part is taken as its own
      kind is. What is cast, shot or spoken is not the blade's, and is as it was */
   const T = rowOf(tgt), part = def.word || def.shot || def.spell ? 0 : att.wordPart || 0;
-  let took = share(T, harmKind(att, def), def.shot) * (1 - part) + share(T, 'word') * part; if (mine) took = sch.takes(tgt, def, took); dmg *= took; if (tgt.soft) dmg *= tgt.soft(def); /* laid out, for a moment, and taking more (actors/leviathan-body.js; Session 3793) */ if (sch && tgt === G.player) dmg *= sch.taken(def); /* stone holds you up */
+  let took = share(T, harmKind(att, def), def.shot) * (1 - part) + share(T, 'word') * part; if (mine) took = sch.takes(tgt, def, took); const shotHead = !!def.head && tgt.armor < WASTED; dmg *= shotHead ? headed(T, harmKind(att, def), took) : took; if (tgt.soft) dmg *= tgt.soft(def); /* laid out, for a moment, and taking more (actors/leviathan-body.js; Session 3793) */ if (sch && tgt === G.player) dmg *= sch.taken(def); /* stone holds you up */
   const hard = harmFrom(att);   /* the challenge: what the blow takes from health, and only that (a guard pays what it always paid) */
   const facing = tgt.fx * -kx + tgt.fz * -kz > 0.15;
   if (tgt.block && facing && !def.unblockable && !keen && !(mine && sch.breaks(tgt, def, a, pt))) {
@@ -136,7 +136,9 @@ export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.
   const poor = took < 1 || (tgt.team === 'foe' && tgt.armor >= WASTED); if (poor) tgt.poorT = G.t;
   /* the blow that suits what it hit (game/weakness.js): it cracks, bleeds or is thrown, with a sound of its own, and the bar goes gold for a moment (fx/struck.js; ui/hud.js) */
   const right = !poor && !!T && took >= RIGHT; if (right) tgt.keenT = G.t;
-  G.fx?.number(pt, dmg, !felt ? 'hit dull' : (keen ? 'crit' : tgt.team === 'player' ? 'hurt' : 'hit') + (poor ? ' dull' : took > 1 ? ' keen' : ''));
+  /* one in the head: a red-orange number, a sharp mark at the crosshair (ui/hud.js) and a crack of its own, whatever else the blow was: never the gold of the right weapon (Session 3956) */
+  if (shotHead) { tgt.headT = G.t; G.headT = G.t; say('head_hit', pt); }
+  G.fx?.number(pt, dmg, shotHead && felt ? 'head' : !felt ? 'hit dull' : (keen ? 'crit' : tgt.team === 'player' ? 'hurt' : 'hit') + (poor ? ' dull' : took > 1 ? ' keen' : ''));
   say(poor ? 'hit_dull' : keen ? 'crit' : tgt.metal ? 'hit_metal' : 'hit_flesh', pt);
   if (felt) { G.hitstop = Math.max(G.hitstop, (def.stop || 0.05) * (keen ? 1.5 : 1)); G.cam?.shake(tgt.team === 'player' ? 0.45 : def.big || keen ? 0.3 : 0.16); }
   G.emit('hit', att, tgt, dmg, def);
