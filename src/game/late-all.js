@@ -8,7 +8,7 @@ import '../world/act-one-people.js';   /* the first act, which is what New Game 
 import { Burned } from '../world/burned.js';   /* the village burned, where the world's flag says so (Session 3687) */
 import '../actors/lockon.js';   /* the lock moved to the next, and to a part (Session 3857) */
 import '../ui/mapslip.js';   /* the slip beside a place pointed at on a map (Session 3907) */
-import './grades.js';   /* enemies by grade, on their test links alone (Session 3852) */
+import './grades.js';   /* enemies by grade (Sessions 3852 and 3917) */
 import './earned.js';   /* the moves earned at places, and the stones that give them (Session 3809) */
 import '../world/oldstones.js';   /* the old stones that stand in the vale (Session 3826) */
 import { Diving } from './diving.js';   /* under the water, on its test links (Session 3614) */

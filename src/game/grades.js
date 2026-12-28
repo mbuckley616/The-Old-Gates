@@ -16,7 +16,9 @@ import { G } from './ctx.js';
 import { S, flag, setFlag, mark, ITEMS } from './state.js';
 import { yours, theirs } from './challenge.js';
 import { Zones } from '../world/collide.js';
-import { GUESTS, KINDS } from '../actors/foes.js';
+import { GUESTS, KINDS, MORE } from '../actors/foes.js';
+import { SITES } from '../world/layout.js';
+import { LAIR } from '../world/lair.js';
 import { BEAR_GRADED } from '../actors/bear.js';
 import { answers } from '../actors/answers.js';
 import { rng, damp } from '../core/util.js';
@@ -111,6 +113,8 @@ export function odds(f, p = G.player) {
 }
 export const shade = (f) => { const o = odds(f); return o >= ODDS.red ? 'red' : o >= ODDS.warm ? 'warm' : ''; };
 
+/* a bear wants you gone and not eaten: one who runs is let go of at this many metres from its place, where it was 70 and nobody at level 1 lived through it */
+const BEAR_LEASH = 42;
 /* set one to its grade, once */
 const RISEN = new Set(['wolf', 'archer']);   /* whom the second grade lifts */
 function put(f) {
@@ -118,6 +122,7 @@ function put(f) {
   if (!g || !g.hp || (o.asIs ?? asIs(o)) || (n === 2 && !RISEN.has(f.type))) return;
   f.hpMax = f.hp = Math.max(f.hpMax, g.hp); f.power = Math.max(f.power, g.power);   /* (never less than its own) */
   if (n > 2) { f.armor = g.armour; f.through = g.through; answers(f); }
+  if (f.type === 'bear') f.leash = Math.min(f.leash, BEAR_LEASH);
   if (n > 3 && f.type === 'gargoyle') darken(f);
 }
 /* the gargoyle of the fourth grade is of a darker stone, and shows it only as it wakes: asleep it is as the carvings about it are, or it would be told on */
@@ -162,6 +167,17 @@ const stand = (kind, id, x, z, on, more) => ({ k: KINDS[kind], flag: on, row: ()
 Object.assign(GUESTS, { 'grades:lone': stand('troll', 'troll', -884, 392, 'grades_one', () => ({ sight: 16 })), 'grades:wolf': stand('wolf', 1, -880, 402, 'grades_three'), 'grades:troll': stand('troll', 5, -880, 382, 'grades_three'),
   'grades:steel': stand('bandit', 3, -880, 392, 'grades_three', () => ({ grade: 3, look: steel({ id: 'grades:3' }), weapon: 'sword', shield: true, scale: 1.12 })) });
 
+/* the four of the regions (Session 3917): one common enemy of the region, and one to leave alone, in sight of each other. The bear of the vale stands where its own link has it, and the
+   troll before its lair's mouth (the one within is put by); Ironhaven's bear and the Coast's guard are the regions' own, at home. Each flag names a region, and is set by its link alone */
+const two = (id, kind, x, z, tx, tz, more) => ({ id: 'grades:' + id, kind, x, z, yaw: Math.atan2(-(tx - x), -(tz - z)), sight: 13, alone: true, stay: true, ...more });
+export const PAIRS = {
+  vale: { at: [SITES.bear.x + 19, SITES.bear.z + 18], look: [SITES.bear.x + 1, SITES.bear.z + 3], rows: (t) => [two('wolf', 'wolf', SITES.bear.x + 1, SITES.bear.z + 13, ...t), two('bear', 'bear', SITES.bear.x, SITES.bear.z - 3, ...t, { sight: 12 })] },
+  deepwood: { at: [LAIR.x + 44, LAIR.z], look: [LAIR.x + 8, LAIR.z + 1], rows: (t) => [two('wolf', 'wolf', LAIR.x + 27, LAIR.z + 4.5, ...t), two('troll', 'troll', LAIR.x + 8, LAIR.z - 1, ...t)] },
+  ironhaven: { at: [-466, -721], look: [-486, -730], rows: (t) => [two('wolf', 'wolf', -478, -724, ...t)] },
+  coast: { at: [630, -858], look: [664, -863], rows: (t) => [two('0', 'bandit', 650, -853, ...t)] },
+};
+MORE.push((region) => (PAIRS[region] && flag('grade_' + region) ? PAIRS[region].rows(PAIRS[region].at).map((o) => ({ ...o, zone: region })) : []));
+
 /* the character of each link: a new one as the crypt leaves it, and a strong one as about level 18 in steel would be */
 const strong = (carry, hand) => {
   carry('steel_sword', 'steel_shield', 'crown_mail', 'crown_helm', 'steel_gauntlets', 'steel_greaves', 'amber_charm');
@@ -169,6 +185,11 @@ const strong = (carry, hand) => {
 };
 export const gradeJumps = ({ facing, arrived, carry, hand }) => {
   const at = facing(-846, 392, -884, 392), on = () => arrived();
+  /* one of the regions' links: `lead` makes the character one has as one comes there by the first act */
+  const pair = (region, name, what, hour, say, lead) => ({ name, what, hour, zone: region, say, at: facing(...PAIRS[region].at, ...PAIRS[region].look), setup() { on(); lead(); setFlag('grade_' + region); } });
+  const wood = () => { S.w.dead['lair:troll'] = true; carry('leather_cap', 'hide_gauntlets', 'round_shield', 'iron_sword'); hand(22, 16, 16, 16, 3, 25, 10); };
+  const city = () => { carry('iron_sword', 'iron_shield', 'leather_cap', 'studded_coat', 'iron_gauntlets', 'leather_greaves'); hand(48, 26, 22, 28, 7, 60, 20); };
+  const coast = () => { carry('steel_sword', 'iron_shield', 'studded_coat'); hand(45, 32, 30, 28, 9, 60, 25); };
   return {
     'grade-new': { name: 'A troll, at level 1', what: 'A test: a new character, with what the crypt gives, and a cave troll thirty-eight metres ahead that has not seen you. The marks over an enemy say how hard it is, one to five; red marks mean it is far above you. This one has five and they are red. Two or three of its blows kill you. You may turn round and leave it. Then try the same troll at level 18.', hour: 9,
       say: 'Look at the marks over the troll.', at, setup() { on(); setFlag('grades_one'); } },
@@ -176,5 +197,13 @@ export const gradeJumps = ({ facing, arrived, carry, hand }) => {
       say: 'The same troll. You are the one who has changed.', at, setup() { on(); strong(carry, hand); setFlag('grades_one'); } },
     'grade-three': { name: 'One mark, three and five', what: 'A test: a new character on high ground, and three enemies ahead that have not seen you: a wolf on the left with one mark, an outlaw in steel with three, and on the right a cave troll with five. Look from one to another. Walk nearer and they come.', hour: 9,
       say: 'Look at each of the three. They have not seen you yet.', at: facing(-857, 392, -880, 392), setup() { on(); setFlag('grades_three'); } },
+    'grade-vale': pair('vale', 'The vale: one to fight, one to leave', 'A new character at the wood’s edge in the vale. On the left a wolf with one mark: fight it. Beyond it a scarred bear with four, and they are red: leave it, and come back stronger. Neither has seen you.', 10,
+      'Fight the wolf. Leave the bear.', () => {}),
+    'grade-wood': pair('deepwood', 'The Deepwood: one to fight, one to leave', 'At level 3, before the cave under the Deepwood’s western mountains. On the left a wolf with two marks. At the cave’s mouth stands the cave troll with five, all red. Neither has seen you.', 10,
+      'Fight the wolf. Leave the troll.', wood),
+    'grade-iron': pair('ironhaven', 'Ironhaven: one to fight, one to leave', 'At level 7, in the hills by Ironhaven’s mine. A big dark wolf with three marks: strike it twice and it springs aside, then leaps back at you. Beyond it is the mine’s bear, with four. Neither has seen you.', 10,
+      'Fight the wolf. When it springs aside, be ready.', city),
+    'grade-coast': pair('coast', 'The Gilded Coast: one to fight, one to leave', 'At level 9, on the northern headland. An outlaw in steel with three marks: struck twice, he takes the next blow on his armour and swings back. Beyond him, before the old arch, stands its guard, with four. Neither has seen you.', 16.5,
+      'Fight the outlaw. When he raises his weapon high, roll.', coast),
   };
 };
