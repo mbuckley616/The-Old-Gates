@@ -3,7 +3,7 @@
 // the keeper before the ring. One mind for all of them: notice, close, wait their turn, wind up where you can see it,
 // strike, and stand open a moment after.
 import { G, say } from '../game/ctx.js';
-import { Actor, LANDING, landing } from './actor.js';
+import { Actor, LANDING, landing, steepAt } from './actor.js';
 import { waterAt } from '../world/land.js';   /* a drop into deep water (Session 3693) */
 import { Builder, makeSkeleton, bodyMaterial, buildHuman } from './rig.js';
 import { person } from './people.js';   /* which body a person has (Session 3610) */
@@ -62,7 +62,7 @@ import { barrowFoes } from '../world/barrow.js';
 import { hollowFoes } from '../world/hollow.js';
 import { U } from '../render/shared.js';
 
-const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _s = new V3(), _roam = {};
+const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _s = new V3(), _roam = {}, _mid = {};
 // who a foe goes for. Alone, that is you.
 /* With one beside you (actors/ally.js; `G.ally`) it is one of you two, and only once it is fighting: until then it
    watches for you alone, so that he is never what gives you away. Whoever hurt it last has it for a while (`yours`
@@ -525,6 +525,12 @@ export class Foe extends Actor {
   /* a roaming pack's home moves with the hour, the same for everyone who asks and with nothing saved */
   roam() { const hr = G.sky ? G.sky.hour : S.w.hour || 0, dl = G.sky ? G.sky.dayLength : 2400, q = this.at ? this.at(this, hr, _roam, dl, targetOf(this)) /* a den's wolves: in it or out of it by the hour, each in a place of its own (world/woodden.js; Session 3522) */ : roamAt(this.route, hr, this.phase, _roam, dl); this.home.x = q.x + (this.at ? 0 : this.slot[0]); this.home.z = q.z + (this.at ? 0 : this.slot[1]); this.home.yaw = q.yaw; this.pace = q.pace; }
   dispose() { if (this.mind) this.mind.dispose(); super.dispose(); if (this.shroud) { this.shroud.mesh.parent?.remove(this.shroud.mesh); this.shroud.mesh.geometry.dispose(); } }
+  /* one of a loose pack put where the hour has it: were that in a trunk, on a face or in water, it is set nearer the pack's
+     middle, whose round was found clear of them (world/layout.js, `looseAt`; Session 3842) */
+  setDown() {
+    const Z = Zones[this.zone], x = this.home.x, z = this.home.z, m = roamAt(this.route, G.sky ? G.sky.hour : S.w.hour || 0, this.phase, _mid, G.sky ? G.sky.dayLength : 2400);
+    for (let k = 1; k >= 0; k -= 0.25) { const px = m.x + (x - m.x) * k, pz = m.z + (z - m.z) * k, y = Z.ground(px, pz); this.pos.x = px; this.pos.z = pz; if (y > waterAt(px, pz) + 0.3 && !steepAt(Z, px, pz) && !Z.resolve(_s.set(px, y, pz), this.radius * 0.9, y, this.height)) return; }
+  }
   distHome() { return Math.hypot(this.pos.x - this.home.x, this.pos.z - this.home.z); }
   /* two may strike at once, or one where that one is a boss. With someone beside you (`G.ally`) that is two on each
      of you, counted among those going for the same mark; alone it is the count it always was */
@@ -677,7 +683,7 @@ export class Foe extends Actor {
     const p = G.player;
     /* a pack that roams goes its round whether or not anyone is near: one out of everyone's sight, and in no fight, is
        simply put where the hour has it, whole again, so that it is met where it would have walked to */
-    if (this.route && !this.dead) { this.roam(); if (this.ai !== 'fight' && (this.zone !== G.zone || this.dist(p) >= 120)) { if (this.ai !== 'idle' || this.hp < this.hpMax) this.reset(); else { this.pos.x = this.home.x; this.pos.z = this.home.z; this.pos.y = Zones[this.zone].groundAt(this.home.x, this.home.z, this.homeY === undefined ? 1e9 : this.homeY + 1); this.yaw = this.home.yaw; } } }
+    if (this.route && !this.dead) { this.roam(); if (this.ai !== 'fight' && (this.zone !== G.zone || this.dist(p) >= 120)) { if (this.ai !== 'idle' || this.hp < this.hpMax) this.reset(); else { this.pos.x = this.home.x; this.pos.z = this.home.z; if (this.looseN) this.setDown(); this.pos.y = Zones[this.zone].groundAt(this.pos.x, this.pos.z, this.homeY === undefined ? 1e9 : this.homeY + 1); this.yaw = this.home.yaw; } } }
     const dp = this.dist(p), live = this.zone === G.zone && !this.gone && (dp < 120 || this.ai === 'fight');
     this.rig.root.visible = live; if (this.shroud) this.shroud.mesh.visible = live; if (!live) { if (this.ai === 'fight' && this.zone !== G.zone) this.reset(); return; }
     if (this.mind) this.mind.update(dt, this.dead ? null : targetOf(this));
