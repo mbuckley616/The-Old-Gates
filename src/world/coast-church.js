@@ -80,7 +80,7 @@ export function* build(g, zone) {
   hi(rect(PORCH.x0, M2, -PORCH.hw, PORCH.hw), [1]); yield; hi(rect(M2, NAVE.x0, -PORCH.hw, PORCH.hw), [1]); yield; for (let k = 0; k < NAVE.n; k++) hi(rect(line(k), line(k + 1), -NAVE.hw, NAVE.hw), [1]); yield;
   hi(rect(NAVE.x1, CHOIR.x0, -NAVE.hw, NAVE.hw), [0, 1, 2]); for (const s of both) hi(rect(ARM.x0, ARM.x1, Math.min(s * 7.6, s * ARM.z), Math.max(s * 7.6, s * ARM.z)), []); yield; for (const x of [CHOIR.x0, 26.5]) hi(rect(x, x + 7.5, -NAVE.hw, NAVE.hw), [1]);
   hi(Array.from({ length: 7 }, (_, i) => corner(i, APSE.r)), [], { c: [APSE.x, 0] }); yield;
-  for (const s of both) { const z = [Math.min(s * NAVE.back, s * AISLE), Math.max(s * NAVE.back, s * AISLE)]; for (let k = 0; k < (s < 0 ? 4 : 5); k++) lo(rect(line(k), line(k + 1), ...z), [1]); for (const x of [CHOIR.x0, 26.5]) lo(rect(x, x + 7.5, ...z), [1]); } yield;
+  for (const s of both) { const z = [Math.min(s * NAVE.back, s * AISLE), Math.max(s * NAVE.back, s * AISLE)]; for (let k = 0; k < (s < 0 ? 4 : 5); k++) { lo(rect(line(k), line(k + 1), ...z), [1]); if (k % 2) yield; } for (const x of [CHOIR.x0, 26.5]) lo(rect(x, x + 7.5, ...z), [1]); yield; } yield;
   for (const s of both) for (const [a, b] of [[PORCH.x0, M2], [M2, NAVE.x0]]) lo(rect(a, b, Math.min(s * 5.9, s * 9.6), Math.max(s * 5.9, s * 9.6)), [1]); yield;
   for (let i = 0; i < 6; i++) lo([corner(i, APSE.back), corner(i, APSE.ring), corner(i + 1, APSE.ring), corner(i + 1, APSE.back)], [2]); yield;
 

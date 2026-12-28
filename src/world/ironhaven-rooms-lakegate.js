@@ -137,7 +137,7 @@ function* build(g, zone) {
   for (const [b, y, w, h] of [[225, WALK, 0.75, 2.4], [0, TOP, 0.75, 2.4]]) { const [x, z] = pt(WT, WT.r * Math.cos(5 * D2R) - (b % 10 ? 0.06 : 0), b); B.J.at(x, 0, z, b * D2R + PI); B.J.door(0, y, 0, w, h, { stone: true }); }
   { const at = [140, 262, 384, 500, 583, 700, 838, 960, 1080, 1218, 1330, 1445]; for (const b of at) { const y = b < 175 ? 0 : stairY(b), [x, z] = pt(WT, WT.r - 0.42, b), [wx, wz] = pt(WT, WT.r - 0.02, b); if (b === 140) { B.hang(-10.9, 2.55, -4.6, 0.75, 1.7); continue; } B.iron(); B.K.at(0, 0, 0); B.K.tube([wx, y + 3.2, wz], [x, y + 3.25, z], 0.02, 0.02, 5); B.hang(x, y + 2.62, z, 0.16, 1.7, { s: 1.2, reach: 10, glow: b % 3 !== 1 }); } }
   throat(B, WT, -7.6, 65, 115, F, 4.6); throat(B, WT, -7.6, 125, 155, L, 2.8); yield;
-  guardroom(A, tools); yield; const room = winding(V, tools), look = (watchroom(E, tools), lookout(E, tools)); yield;
+  guardroom(A, tools); yield; const room = winding(V, tools); yield; const look = (watchroom(E, tools), lookout(E, tools)); yield;
 
   /* ---- the light: each space's own. One surface, so one pair of numbers by the hour */
   const mat = plainer(surface('lakegate')), shells = []; let every = [];
