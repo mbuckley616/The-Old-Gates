@@ -26,6 +26,7 @@
 //   reveal  false: the place calls `st.reveal()` itself, when it is ready. Else it plays as `when()` turns true with the player within 45 m
 //   into    where the light goes: 'feet', 'hands' or 'body'. Left out, by the action: a run or a leap the feet, a dodge the body, the air the hands
 //   heart   [x, y, z], the middle of the light, for a `bare` one (else 1.3 m over x, y, z)
+//   tried   (how) => {}, each time a hand is put on it, before anything else is: 'cold', 'gift' or 'spent' (Session 3830)
 //   then    () => {}, once: as the moment ends, or at once where there is none or it is cut short
 // It hands back `st`: { touch(), reveal(then), awake(), had(), state, g, drawn }. `state` is 'asleep', 'near', 'awake', 'moment' or 'yours'. The move is had, and
 // saved, from the instant of the touch, whatever becomes of the moment. Import it straight from a region's piece or a late file, and never from a file of the start.
@@ -84,7 +85,7 @@ export function earnStone(o) {
     /* uncovered, or first lit: the promise. `then` is called once, as it ends */
     reveal(then) { if (!scene) { if (then) then(); return false; } return Moment.begin('reveal', st, then); } };
   st.touch = () => {
-    const p = G.player; if (had()) { G.emit('note', SPENT); return false; } if (!awake()) { G.emit('note', COLD); say('deny'); return false; }
+    const p = G.player; if (o.tried) o.tried(had() ? 'spent' : awake() ? 'gift' : 'cold'); if (had()) { G.emit('note', SPENT); return false; } if (!awake()) { G.emit('note', COLD); say('deny'); return false; }
     p.mp = p.mpMax; const told = () => { G.emit('note', WARM); tellMove(m); }, then = () => { if (o.then) o.then(); };
     earnMove(m, true); if (scene) Moment.begin('gift', st, then, told); else { say('heal', p.pos); G.fx?.burst(_a.set(...heart), [1.0, 0.72, 0.3], 26, 2.4, 0.07); told(); then(); } return true;
   };
