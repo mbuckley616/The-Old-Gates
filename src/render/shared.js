@@ -199,6 +199,10 @@ const THRU = /* glsl */`
 /* `&sides=one` on a link draws them from the front alone, as it was before Session 3784, to feel on a graphics card what the backs cost. To turn it down for good: `ONE = true` */
 const ONE = new URLSearchParams(location.search).get('sides') === 'one';
 export const bothSides = (mat) => { if (ONE) return mat; mat.side = THREE.DoubleSide; mat.shadowSide = THREE.BackSide; mat.forceSinglePass = true; return mat; };
+/* and who is never asked it: whatever is drawn in many copies (trees, crowns, rocks, birds), and these, the widest things built. None is a thin wall one could stand behind, and
+   a `discard` in a material stops a graphics card writing depth early for all of it, which costs most where most of the screen is (the land, the grass and the leaves name their own side, and were never asked).
+   `&thru=off` on a link leaves it out of everything, to feel on a graphics card what the rest of it costs */
+const WIDE = new Set(['treelo', 'gardens-green', 'coastpave', 'sea:isle']), NO_THRU = new URLSearchParams(location.search).get('thru') === 'off';
 let keyN = 0;
 // Adds the shared uniforms, a world position and the fog to one of three's lit materials, with hooks for more.
 //   vpars/vnormal/vmain: vertex declarations; after the normal is begun; after `transformed` is begun
@@ -221,7 +225,7 @@ export function patch(mat, o = {}) {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\n' + HEAD + 'varying vec3 vWPos;\n' + GLOOM_HEAD + LAMP_HEAD + FOG + (near ? NEAR_HEAD : '') + (o.fpars || ''))
       .replace('#include <lights_fragment_begin>', gloomLights(THREE.ShaderChunk.lights_fragment_begin) + LAMP_ADD)
-      .replace('#include <color_fragment>', (both && !sh.skinning ? THRU : '') + '#include <color_fragment>\n' + (near ? (both ? 'if (uNear > 0.0 && !gl_FrontFacing && length(vViewPosition) < uNear) discard;   /* and never the inside of its far half (Session 3784) */\n' : '') + NEAR_CUT : '') + turned(o.fcolor))
+      .replace('#include <color_fragment>', (both && !sh.skinning && !sh.instancing && !WIDE.has(o.key) && !NO_THRU ? THRU : '') + '#include <color_fragment>\n' + (near ? (both ? 'if (uNear > 0.0 && !gl_FrontFacing && length(vViewPosition) < uNear) discard;   /* and never the inside of its far half (Session 3784) */\n' : '') + NEAR_CUT : '') + turned(o.fcolor))
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n' + turned(o.fnormal))
       .replace('#include <opaque_fragment>', turned(o.flight) + '\n#include <opaque_fragment>')
       .replace('#include <fog_fragment>', turned(o.ffinal) + '\ngl_FragColor.rgb = mix(applyFog(gl_FragColor.rgb, vWPos), gl_FragColor.rgb, gloomAt(vWPos, 0.0));');   /* no haze of the day's colour on what lies in the dark (Session 3464) */
