@@ -3,7 +3,7 @@
 // the keeper before the ring. One mind for all of them: notice, close, wait their turn, wind up where you can see it,
 // strike, and stand open a moment after.
 import { G, say } from '../game/ctx.js';
-import { Actor, LANDING, landing } from './actor.js';
+import { Actor, LANDING, landing, steepAt } from './actor.js';
 import { waterAt } from '../world/land.js';   /* a drop into deep water (Session 3693) */
 import { Builder, makeSkeleton, bodyMaterial, buildHuman } from './rig.js';
 import { person } from './people.js';   /* which body a person has (Session 3610) */
@@ -53,7 +53,7 @@ import { ENGINE, engineAt } from '../world/engine.js';   /* the old war engine a
 import { columnsAt } from '../world/columns.js';
 import { WOODCUT } from '../world/woodcut.js';   /* the woodcutters' clearing, on a line of its own (Session 3550) */
 import { chapelFoes } from '../world/chapelkeep.js';   /* who is at the chapel in the wood, by the hour, on a line of its own (Session 3590) */
-import { mineFoes, fileFoes } from '../world/fieldkeep.js';   /* who is at the old mine head and at the rockfall, on a line of its own (Session 3742) */
+import { crannogFoes, barnFoes, denFoes, mineFoes, fileFoes } from '../world/fieldkeep.js';   /* who is at the old mine head and at the rockfall, on a line of its own (Session 3742) */
 import { stageFoes, caravanFoes, theatreFoes } from '../world/towerstage.js';   /* who keeps the round tower and the old theatre, on a line of its own (Session 3653) */
 import { fourFoes } from '../world/valefour.js';   /* what lives in the ring fort, the whale, the swallow hole and the oak, on a line of its own (Session 3565) */
 import { farmFoes } from '../world/farmstead.js';
@@ -62,7 +62,7 @@ import { barrowFoes } from '../world/barrow.js';
 import { hollowFoes } from '../world/hollow.js';
 import { U } from '../render/shared.js';
 
-const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _s = new V3(), _roam = {};
+const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _s = new V3(), _roam = {}, _mid = {};
 // who a foe goes for. Alone, that is you.
 /* With one beside you (actors/ally.js; `G.ally`) it is one of you two, and only once it is fighting: until then it
    watches for you alone, so that he is never what gives you away. Whoever hurt it last has it for a while (`yours`
@@ -352,6 +352,8 @@ const BLADE = [[0, 0.027, -0.12, 0, 0, -0.88, 0.075], [0, -0.027, -0.12, 0, 0, -
 const EDGES = { sword: BLADE, rusty: BLADE, axe: [[0, -0.23, -0.59, 0, -0.23, -0.77, 0.085], [0, -0.1, -0.6, 0, -0.1, -0.76, 0.075]], greatclub: [[0.1, 0.1, -0.9, 0.1, 0.1, -1.5, 0.16], [-0.1, -0.1, -0.9, -0.1, -0.1, -1.5, 0.16]] };
 /* the fights on test links alone whose files come after the start (game/late-all.js lays them here, and their rows in KINDS; Session 3800) */
 export const GUESTS = {};
+/* a kind's own body, and what is laid over how it moves: { build, attach } (the Warden's: game/late-all.js lays it here, before any game begins; Session 3832) */
+export const BODIES = {};
 export const KINDS = {
   wolf: { hp: 30, power: 8, posture: 30, radius: 0.42, height: 0.95, nose: 0.97, mass: 0.7, walk: 1.5, run: 6.4, fight: 3.2, turn: 9, sight: 22, leash: 60, keep: 3.4, gap: [0.7, 1.7], moves: [BITE], gold: [0, 0], loot: [['wolf_pelt', 0.45]], idle: 'wander', voice: 'wolf_growl', cry: 'wolf_yelp', name: 'Wolf' },
   alpha: { hp: 96, power: 11, posture: 60, radius: 0.55, height: 1.25, nose: 0.97, mass: 1.3, scale: 1.36, walk: 1.6, run: 6.9, fight: 3.4, turn: 9, sight: 26, leash: 70, keep: 3.8, gap: [0.6, 1.4], moves: [BITE, LEAP], loot: [['wolf_pelt', 1]], idle: 'wander', voice: 'wolf_growl', cry: 'wolf_yelp', name: 'The Old Wolf', unique: true },
@@ -508,10 +510,12 @@ export class Foe extends Actor {
       this.anim = new WolfAnim(this.rig, this.scale * (o.antlers ? 1.08 : R.range(0.9, 0.98)), T); this.anim.post = deerPose;
     } else {
       const look = o.look ? o.look : o.kind === 'warden' ? WARDEN : o.kind === 'wraith' ? WRAITH : o.kind === 'dead' ? R.pick(UNCLEARED) : o.kind === 'chief' ? { ...BANDITS[2], armour: 0x5a2420, trim: 0x8a6a2a, bulk: 1.14 } : R.pick(BANDITS);
-      this.rig = o.kind === 'dead' ? buildDead(deadOf(o)) : person(look, { who: this, old: o.kind === 'warden' || o.kind === 'wraith' }); this.anim = new HumanAnim(this.rig, { scale: this.scale, r: T, float: k.float });
+      const own = BODIES[o.kind], draft = own && own.build();   /* (Session 3832) */
+      this.rig = draft ? draft : o.kind === 'dead' ? buildDead(deadOf(o)) : person(look, { who: this, old: o.kind === 'warden' || o.kind === 'wraith' }); this.anim = new HumanAnim(this.rig, { scale: this.scale, r: T, float: k.float });
       const w = o.kind === 'warden' ? 'greatclub' : o.kind === 'dead' ? 'rusty' : o.kind === 'archer' ? 'bow' : o.weapon || R.pick(['axe', 'sword', 'axe']);
-      if (o.kind !== 'wraith') { this.anim.hold(o.kind === 'dead' ? deadBlade(o) : armOf(o, w), this.shielded ? shieldOf(o) : null); this.edge = EDGES[w] || null; }
+      if (o.kind !== 'wraith') { this.anim.hold(draft ? this.rig.maul : o.kind === 'dead' ? deadBlade(o) : armOf(o, w), this.shielded ? shieldOf(o) : null); this.edge = EDGES[w] || null; }
       if (o.kind === 'warden') { this.rig.mesh.material.userData.glow.value.setRGB(0.011, 0.005, 0.001); this.anim.onStep = (i, p) => { if (this.ai !== 'idle') { say('boss_step', p, 0.8); const d = this.dist(G.player); if (d < 16) G.cam.shake(0.1 * (1 - d / 16)); G.fx?.dust(p, 3); } }; }
+      if (draft) own.attach(this);
       if (o.kind === 'dead') this.rig.mesh.material.userData.glow.value.setRGB(0.012, 0.007, 0.002).multiplyScalar(o.glow ?? 1);   /* a row's own `glow`: where there is no light but it, all of it is a flat orange figure (world/valefour.js; Session 3565) */
       if (o.kind === 'dead') { deadLife(this, o); deadWays(this, o); }
     }
@@ -525,6 +529,12 @@ export class Foe extends Actor {
   /* a roaming pack's home moves with the hour, the same for everyone who asks and with nothing saved */
   roam() { const hr = G.sky ? G.sky.hour : S.w.hour || 0, dl = G.sky ? G.sky.dayLength : 2400, q = this.at ? this.at(this, hr, _roam, dl, targetOf(this)) /* a den's wolves: in it or out of it by the hour, each in a place of its own (world/woodden.js; Session 3522) */ : roamAt(this.route, hr, this.phase, _roam, dl); this.home.x = q.x + (this.at ? 0 : this.slot[0]); this.home.z = q.z + (this.at ? 0 : this.slot[1]); this.home.yaw = q.yaw; this.pace = q.pace; }
   dispose() { if (this.mind) this.mind.dispose(); super.dispose(); if (this.shroud) { this.shroud.mesh.parent?.remove(this.shroud.mesh); this.shroud.mesh.geometry.dispose(); } }
+  /* one of a loose pack put where the hour has it: were that in a trunk, on a face or in water, it is set nearer the pack's
+     middle, whose round was found clear of them (world/layout.js, `looseAt`; Session 3842) */
+  setDown() {
+    const Z = Zones[this.zone], x = this.home.x, z = this.home.z, m = roamAt(this.route, G.sky ? G.sky.hour : S.w.hour || 0, this.phase, _mid, G.sky ? G.sky.dayLength : 2400);
+    for (let k = 1; k >= 0; k -= 0.25) { const px = m.x + (x - m.x) * k, pz = m.z + (z - m.z) * k, y = Z.ground(px, pz); this.pos.x = px; this.pos.z = pz; if (y > waterAt(px, pz) + 0.3 && !steepAt(Z, px, pz) && !Z.resolve(_s.set(px, y, pz), this.radius * 0.9, y, this.height)) return; }
+  }
   distHome() { return Math.hypot(this.pos.x - this.home.x, this.pos.z - this.home.z); }
   /* two may strike at once, or one where that one is a boss. With someone beside you (`G.ally`) that is two on each
      of you, counted among those going for the same mark; alone it is the count it always was */
@@ -563,7 +573,7 @@ export class Foe extends Actor {
     const more = this.lead ? spoils(this, R, loot) : 0;
     this.fellT = G.t; this.gave = loot.some((q) => q[0] === 'draught');
     if (TROPHY[this.type]) loot.push([TROPHY[this.type], 1]);   /* a unique creature's one thing of its own, every time (game/loot.js; Session 3433): after every roll, so no roll moves */
-    if (gold + more || loot.length) G.emit('spill', 'foe:' + this.id + ':' + S.w.day, { x: this.pos.x, y: this.pos.y, z: this.pos.z, zone: this.zone, gold: gold + more, loot, wait: 0.25 });
+    if (gold + more || loot.length) G.emit('spill', 'foe:' + this.id + ':' + S.w.day, { x: this.pos.x, y: this.pos.y, z: this.pos.z, zone: this.zone, gold: gold + more, loot, wait: 0.25 + (this.holds || 0) /* seconds it is kept back, for one who is not down at once: it lies in the world's rows already (Session 3832) */ });
     if (this.unique) S.w.dead[this.id] = true;
     say(k.dies || (this.kind === 'wolf' ? 'wolf_yelp' : this.kind === 'deer' ? 'deer_bleat' : this.boss ? 'boss_roar' : this.bloodless ? 'undead_groan' : 'death'), this.pos);
     if (this.boss && !this.mind) { G.emit('banner', 'The Keeper is Down', 'The way to the ring is open'); G.hitstop = 0.5; G.cam.shake(0.8); } else if (this.boss) G.hitstop = 0.5;
@@ -677,7 +687,7 @@ export class Foe extends Actor {
     const p = G.player;
     /* a pack that roams goes its round whether or not anyone is near: one out of everyone's sight, and in no fight, is
        simply put where the hour has it, whole again, so that it is met where it would have walked to */
-    if (this.route && !this.dead) { this.roam(); if (this.ai !== 'fight' && (this.zone !== G.zone || this.dist(p) >= 120)) { if (this.ai !== 'idle' || this.hp < this.hpMax) this.reset(); else { this.pos.x = this.home.x; this.pos.z = this.home.z; this.pos.y = Zones[this.zone].groundAt(this.home.x, this.home.z, this.homeY === undefined ? 1e9 : this.homeY + 1); this.yaw = this.home.yaw; } } }
+    if (this.route && !this.dead) { this.roam(); if (this.ai !== 'fight' && (this.zone !== G.zone || this.dist(p) >= 120)) { if (this.ai !== 'idle' || this.hp < this.hpMax) this.reset(); else { this.pos.x = this.home.x; this.pos.z = this.home.z; if (this.looseN) this.setDown(); this.pos.y = Zones[this.zone].groundAt(this.pos.x, this.pos.z, this.homeY === undefined ? 1e9 : this.homeY + 1); this.yaw = this.home.yaw; } } }
     const dp = this.dist(p), live = this.zone === G.zone && !this.gone && (dp < 120 || this.ai === 'fight');
     this.rig.root.visible = live; if (this.shroud) this.shroud.mesh.visible = live; if (!live) { if (this.ai === 'fight' && this.zone !== G.zone) this.reset(); return; }
     if (this.mind) this.mind.update(dt, this.dead ? null : targetOf(this));
@@ -1027,6 +1037,8 @@ function table() {
   T.push(...caravanFoes());
   /* and after them the old mine head's outlaws, who are out until somebody climbs it, and the wolves that go up and down by the rockfall (world/fieldkeep.js; Sessions 3742 and 3743) */
   T.push(...mineFoes(), ...fileFoes());
+  /* and after them the crannog's outlaws, the tithe barn's five and the bear under the hunting lodge (the same file; Session 3841) */
+  T.push(...crannogFoes(), ...barnFoes(), ...denFoes());
   /* and after them the chapel's: its grave robbers by day, its dead by night (world/chapelkeep.js; Session 3590) */
   T.push(...chapelFoes(G.sky ? G.sky.hour : S.w.hour || 0));
   /* and after them, so that nobody's place in the table moves at dusk: the two that keep the foot of the hilltop shrine by
