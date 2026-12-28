@@ -21,9 +21,9 @@ import { GLOW, roomBits } from './seatown-room.js';
 import { SPIRE, STONE, W, YAW as LEANS } from './seaspire.js';
 import { earnStone } from '../game/earned.js';
 import { THINGS } from './seachart.js';
-import { SeaDead } from './sea-dead.js'; import { HOST, Lane } from './seatown-lane.js';   /* those who drowned here (Session 3825) */
+import { SeaDead } from './sea-dead.js'; import { Roofs } from './seatown-roofs.js'; import { HOST, Lane, mid } from './seatown-lane.js';   /* those who drowned here (Session 3825) */
 import { flag, setFlag } from '../game/state.js';
-import { Lure } from './sea-dead-lure.js';
+import { LURE, Lure } from './sea-dead-lure.js';
 import { AIR, CAMP, FOOT, MIDDLE, MILL, SPOTS, TOP, YAW, at, bedAt, roofsAt } from './seatown.js';
 import { Rope } from './ropes.js';
 import { angDelta, clamp, damp, lerp, rng, smooth } from '../core/util.js';
@@ -111,7 +111,7 @@ void main(){ vec2 a = texture2D(noiseTex, vW.xz * 0.16 + uTime * vec2(0.02, 0.01
   float day = 1.0 - 0.9 * uNight; vec3 c = vec3(0.012, 0.075, 0.075) * day + vec3(0.62, 0.36, 0.15) * f * 0.5 + vec3(1.0, 0.62, 0.28) * pow(max(dot(R, normalize(vec3(-0.5, 0.75, 0.4))), 0.0), 30.0) * 0.5; gl_FragColor = vec4(c, V.y > 0.0 ? 0.72 + 0.2 * f : 0.5); }`;
 /* she lies along the ledge of Orla's rock (`CAMP`, world/orlarock.js), 220 m off along the bridge's line: her middle, down the slide and across it; the ledge's two rings; and how far off a ship may be tied up from */
 const FACE = CAMP.u - CAMP.ledge, BERTH = [FACE - 4.6, CAMP.v], RINGS = [CAMP.v - CAMP.rings, CAMP.v + CAMP.rings], REACH = 46;
-const [BX, BY, BZ] = SPIRE.bell, TOPV = SPIRE.top[1] - 0.8;
+const ROPE = W(-1.5, 26, -2.7) /* where one stands to ring it: from the rope to the gap in the wall */, [BX, BY, BZ] = SPIRE.bell, TOPV = SPIRE.top[1] - 0.8;
 const gulls = () => [[4.7, 30.62, -4.7], [4.6, 31.52, 4.8], [-4.8, 33.02, 4.7], [-2, 26.92, -5.3], [0.6, 26.92, -5.3], [-5.3, 26.92, 1.5], [-5.3, 26.92, -1], [5.3, 26.92, -2.4], [-2.6, 26.92, 5.3]].map(([u, v, w]) => { const p = W(u, v, w); return [...p, u * 1.7 + w]; });
 
 export const Town = {
@@ -143,11 +143,12 @@ export const Town = {
 
     const n = Zones.sea.n, spot = SPOTS.chest.at, [rx, ry, rz] = SPIRE.ringers, [px, pz] = at(FACE + 1.6, CAMP.v), here = () => this.pinned;
     G.emit('built', 'sea', { chests: [{ id: 'sea-town', zone: 'sea', x: rx, z: rz, y: ry, yaw: Math.atan2(-DX, -DZ), small: true, reach: 1 }, { id: 'sea-town-deep', zone: 'sea', x: spot[0], z: spot[2], y: spot[1], yaw: SPOTS.chest.yaw, reach: 3 }],
-      spots: [{ id: 'sea:town:bell', x: BX, z: BZ, y: BY - 4.2, r: 2, label: 'Ring the bell', when: () => here() && G.t - this.rang > 4, act: () => this.ring() }, { id: 'sea:town:tie', x: px, z: pz, y: CAMP.quay, r: 3.2, label: 'Tie up the ship', when: () => here() && this.canTie(), act: () => this.moor() }] });
+      spots: [{ id: 'sea:town:bell', x: ROPE[0], z: ROPE[2], y: BY - 4.2, r: 2.3, label: 'Ring the bell', when: () => here() && G.t - this.rang > 4, act: () => this.ring() }, { id: 'sea:town:tie', x: px, z: pz, y: CAMP.quay, r: 3.2, label: 'Tie up the ship', when: () => here() && this.canTie(), act: () => this.moor() }] });
     /* the old stone at the top, on its level round: skating (game/earned.js). Its own look is one design for all of them, to come */
     /* they gather as the tower is climbed; the stone is asleep until they have; and they follow whoever takes its gift home over the water. A few lie along the swim in */
     this.dead = SeaDead.lay({ id: 'town', at: THINGS.town, n: 26, ring: [11, 19], first: 5, top: STONE.y, run: 420, strays: [[4, 168], [-9, 128], [3, 92], [-14, 58]].map(([u, v]) => at(u, v)), host: HOST.map(([u, v]) => at(u, v)), home: { x: CAMP.x, z: CAMP.z, r: 18 } });
     this.dead.lure = new Lure(this.dead);
+    Roofs.build(g, (u, off) => { const [x, z] = at(u, mid(u) + off); return [x, bedAt(x, z), z]; }, { on: here, zone: Zones.sea, sunk, raise: RAISE });
     this.stone = earnStone({ id: 'stone:spire', zone: 'sea', x: STONE.x, z: STONE.z, y: STONE.y, yaw: LEANS + Math.PI / 2, move: 'uisce:sprint', size: 3.9, parent: g, off: () => !here(), when: () => this.dead.gathered() || this.dead.lure.holds(), then: () => this.dead.woke() }); this.line();
     this.chests = (G.chests || []).filter((q) => /^sea-town/.test(q.def.id)); for (const l of Zones.sea.grid.values()) for (const it of l) if (it.id >= n && !this.boxes.includes(it)) this.boxes.push(it);
     (Zones.sea.landings || (Zones.sea.landings = [])).push(...[[0, 0, 4], [...at(1.5, 9), 7], [...at(-7.7, 6), 4], [...at(CAMP.u - 7.1, CAMP.v - 5), 9], ...HALTS.map(([u, v]) => [...at(u, v), 4])].map(([x, z, r]) => ({ x, z, r, wide: r, town: true })));   /* the room at the tower's foot, the fallen wall the porch's steps, and the rock's landing with its slip: out of the water onto them */
@@ -175,6 +176,7 @@ export const Town = {
 
   /* ---- tied up */
   get ship() { return G.crossing && G.crossing.sail; },
+  get berth() { return at(...BERTH); },
   canTie() { const s = this.ship; if (!s || this.tied || s.set || s.v > 2.5) return false; const u = s.x * DX + s.z * DZ, v = -s.x * DZ + s.z * DX; return u < FACE + 1 && Math.hypot(u - BERTH[0], v - BERTH[1]) < REACH; },
   moor() { this.tied = true; this.tie = 0; say('town_rope', G.player.pos, 0.9); const s = this.ship; this.way = Math.abs(angDelta(s.yaw, Math.atan2(DZ, -DX))) < Math.PI / 2 ? Math.atan2(DZ, -DX) : Math.atan2(-DZ, DX); },
   haul(dt) {
@@ -208,8 +210,10 @@ export const Town = {
   bells(dt) {
     const t = G.t - this.rang, H = [0.55, 2.75, 4.95, 9.2, 11.6, 14]; while (this.struck < 6 && t >= H[this.struck] && t < 20) {
       const i = this.struck++; if (i < 3) { say('town_bell', _v.set(BX, BY, BZ), 1); this.wave(0, 0, 7.5, 95, 0.8); this.shoals.wild = 1; if (i) this.sv += this.sv < 0 ? -1.6 : 1.6; }
-      else { const [x, , z] = SPOTS.answer; if (i === 3) this.dead.lure.call(x, z); say('town_answer', _v.set(x, 0, z), 1); this.cv = i % 2 ? 2.6 : -2.6; this.wave(x, z, 5.5, 26, 1); this.boil = G.t + 2; const U_ = G.post.water; if (U_ && U_.on) for (let k = 0; k < 40; k++) U_.bubble(x + (Math.random() - 0.5) * 1.2, SPOTS.answer[1] - 0.6 * Math.random(), z + (Math.random() - 0.5) * 1.2, 0.02 + Math.random() ** 2 * 0.09, Math.random() - 0.5, 0.5, Math.random() - 0.5); }
+      else { const [x, , z] = SPOTS.answer; if (i === 3) this.dead.lure.call(x, z); this.tolled = G.t; say('town_answer', _v.set(x, 0, z), 1); this.cv = i % 2 ? 2.6 : -2.6; this.wave(x, z, 5.5, 26, 1); this.boil = G.t + 2; const U_ = G.post.water; if (U_ && U_.on) for (let k = 0; k < 40; k++) U_.bubble(x + (Math.random() - 0.5) * 1.2, SPOTS.answer[1] - 0.6 * Math.random(), z + (Math.random() - 0.5) * 1.2, 0.02 + Math.random() ** 2 * 0.09, Math.random() - 0.5, 0.5, Math.random() - 0.5); }
     }
+    /* and it goes on, slowly, for as long as they stand before the tower: when it stops they go down (Session 3944) */
+    { const l = this.dead.lure; if (this.struck >= 6 && l.on && !l.back && G.t - this.tolled > LURE.toll && G.t - l.at < LURE.stay - 3) { this.tolled = G.t; const [x, , z] = SPOTS.answer; say('town_answer', _v.set(x, 0, z), 0.75); this.cv = this.cv > 0 ? -2.2 : 2.2; this.wave(x, z, 5.5, 26, 0.8); } }
     const osc = (a, v, w) => { const k = -w * w * Math.sin(a) - 0.22 * v; v += k * dt; return [a + v * dt, v]; }; [this.swing, this.sv] = osc(this.swing, this.sv, 2.85); [this.cote, this.cv] = osc(this.cote, this.cv, 2.6);
     this.bell.rotation.x = this.swing; this.bell.children[0].position.z = clamp(-this.swing * 0.9, -0.5, 0.5); this.under.rotation.x = this.cote;
     if (this.boil > G.t && !G.noDraw && G.fx) { const [x, , z] = SPOTS.answer; for (let i = 0; i < 5; i++) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 1.7; G.fx.soft.emit(x + Math.cos(a) * r, 0.05, z + Math.sin(a) * r, Math.cos(a) * 0.5, 0.5 + Math.random() * 0.8, Math.sin(a) * 0.5, 0.6 + Math.random() * 0.5, 0.1 + Math.random() * 0.16, 0.86, 0.92, 0.94, 0.5, 6, 0.6, 0.3); } }
@@ -217,7 +221,7 @@ export const Town = {
 
   update(dt) {
     if (!this.made) return; const p = G.player; for (const c of this.chests) c.group.visible = this.pinned && G.zone === 'sea'; if (this.tied) this.haul(dt);
-    if (this.sway) this.sway(dt); if (!this.pinned) return; Lane.update(dt); this.bells(dt);
+    if (this.sway) this.sway(dt); if (!this.pinned) return; Roofs.update(); Lane.update(dt); this.bells(dt);
     /* the sea in the tower's foot */
     if ((this.slap -= dt) <= 0) { this.slap = 1.7 + Math.random() * 2.2; if (Math.hypot(p.pos.x, p.pos.z) < 12 && p.pos.y > -2 && p.pos.y < 14) { say('ship_slap', _v.set(0.6, 0, 0.4), 0.3); if (G.fx && !G.noDraw && p.pos.y < 6) G.fx.ripple(0.8 + Math.random(), 0.6 + Math.random(), 0.8, 10); } }
     /* a string of air that gets out under the eaves of one house, for ever: seen from under as bubbles, and from over as rings where they come up */

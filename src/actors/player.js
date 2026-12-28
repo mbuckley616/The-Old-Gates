@@ -351,7 +351,7 @@ export class Player extends Actor {
     this.deadAir = !was && !this.grounded;
     super.onDie(from, kx, kz); this.down = null; this.dying = null; this.deadT = 0; this.target = null; if (was) this.vel.set(0, 0, 0); else say('death', this.pos); G.emit('playerDead', from);
   }
-  revive(x, z, yaw = 0) { this.rapt = false; this.mend = null; this.boosts = null; this.dead = false; this.deadAir = false; this.felled = false; this.fellUp = -9; this.down = null; this.dying = null; this.mode = 'move'; this.hp = this.hpMax; this.stam = this.stamMax; this.mp = this.mpMax; this.flasks = this.flaskMax; this.post = 0; this.pos.set(x, Zones[this.zone].groundAt(x, z, 1e9), z); this.vel.set(0, 0, 0); this.yaw = yaw; this.act = null; this.anim.started = false; this.grounded = true; }
+  revive(x, z, yaw = 0) { this.rapt = false; this.mend = null; this.warm = 0; this.boosts = null; this.dead = false; this.deadAir = false; this.felled = false; this.fellUp = -9; this.down = null; this.dying = null; this.mode = 'move'; this.hp = this.hpMax; this.stam = this.stamMax; this.mp = this.mpMax; this.flasks = this.flaskMax; this.post = 0; this.pos.set(x, Zones[this.zone].groundAt(x, z, 1e9), z); this.vel.set(0, 0, 0); this.yaw = yaw; this.act = null; this.anim.started = false; this.grounded = true; }
 
   update(dt) {
     const I = Input, ctl = G.control && !this.dead && !G.paused && !this.rapt /* held by an old stone's moment (fx/awaken.js; Session 3826): the view stays the hand's */, mv = this.mv, has = ctl && I.move(mv), h = this.hand;
@@ -380,6 +380,7 @@ export class Player extends Actor {
        of the game's own time, and health lost by any road since the last step stops what is left of it */
     /* what a changed drink leaves running (game/brew.js; Session 3458): its time, in the game's own seconds */
     if (this.boosts) for (const k in this.boosts) if ((this.boosts[k].left -= dt) <= 0 || this.dead) delete this.boosts[k];
+    if (this.warm > 0) this.warm -= dt;
     if (this.mend) {
       const m = this.mend;
       if (this.dead || this.hp < m.at - 1e-6) { this.mend = null; if (!this.dead) G.emit('mendStopped'); }
@@ -423,7 +424,7 @@ export class Player extends Actor {
       else this.swift = Math.max(0, this.swift - dt / SWIFT.fall);
       if (G.schools) sp = G.schools.pace(this, sp, sprint, dt);   /* and stone's charge (game/stoneway.js; its test links alone) */
       const sw = this.swift;
-      if (sprint && ((afloat && !this.swims) || (!afloat && this.inCombat() && sw < 1))) this.spend((afloat ? SWIM.stam : 9 * (1 - sw)) * dt);
+      if (sprint && ((afloat && !this.swims) || (!afloat && this.inCombat() && sw < 1))) this.spend((afloat ? SWIM.stam * (this.warm > 0 ? 0.5 : 1) /* (Orla's soup: game/state.js, `warm`) */ : 9 * (1 - sw)) * dt);
       /* running hard is what teaches Athletics: every ten metres of it is one use (game/quests.js) */
       if (sprint) { this.ran = (this.ran || 0) + Math.hypot(this.vel.x, this.vel.z) * dt * (1 - sw); if (this.ran >= 10) { this.ran -= 10; G.emit('ran'); } }
       /* a leap that comes where the great jump is not to be had goes out (STILLS), and is a fall from there, a soft one */

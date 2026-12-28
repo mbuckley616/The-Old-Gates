@@ -185,6 +185,7 @@ function stats(id) {
   } else {
     if (it.into) out.push(['Goes into', it.into]);
     if (it.heal) out.push(['Mends', it.heal + ' health over ' + MEND.secs + ' seconds'], ['Stopped by', 'any blow you take']);
+    if (it.warm) out.push(['Keeps you warm', 'for ' + Math.round(it.warm / 60) + ' minutes: swimming fast tires you half as much, and a breath lasts a third longer']);
     if (it.stam) out.push(['Restores', it.stam + ' stamina']);
   }
   /* a treasure says what it does, and how much is left in it (Session 3859; a cloak has said so already, and a weapon's bar is with its harm) */
