@@ -6,6 +6,20 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The fog's crews, climbing, the ship as a home, and voices that sound alive (28 Dec 2026, 16:02 to 16:20 UTC; taps and notes on the control room; recorded by a local session)
+- **The fog wants your ship too** (3851, `sea-fog-last`). **Michael:** "They should not attack you with weapons - they should grab you and try to drag you into the water - you should have to click with LMB fast to break free. Should be
+1-2 seconds, but this can stack and become longer if multiple crewmen grab you. Their grab should be slightly telegraphed so you can dodge / interrupt it with an attack. Also, having the water be diveable, but showing nothing but dark
+open ocean below would be a good addition - should trigger some thalassophobia. If crewmembers drag you off of a boat, they should continue trying to pull you down deeper into the depths of the ocean, until you drown. Using the
+underwater speed boost spell we added before would let you rapidly rise to the surface, and ultimately break free of them if they're still latched onto you when you surface. Having crew members swim from the water and climb the boats
+would be great to add as well. Also - can we fix the climbing animation? It's a bit too simple. Should show arms and legs raising/lowering together (left arm raises to reach higher while right arm stays anchored, right leg raises to
+complement left arm, and left leg stays anchored - switch to opposite arm/leg for next climbing movement)." *In hand:* Session 3904 (the crews and the deep) and Session 3905 (how a body climbs, everywhere).
+- **Every sound in the game, on one page** (3864, `?sounds`). **Michael:** "These are all serviceable, but frankly many of the sounds that are organic in nature (people talking / shouting, monsters groaning or calling out) sound very 8-bit /
+like 80s arcade games. Is there a way we can achieve more realistic / animalistic noises for monsters, and something closer to human voices/noises for people that is less artificial/digital sounding? Also - should we have any sort of voice
+acting for dialog in the game? I don't know if I want to fully voice-act every line of dialog myself (although I'm sure I could, it would just take a while), but would something like having a few noises recorded (i.e. male grunt, male chuckle,
+male grumble, female gasp, etc.) potentially work? Something akin to like a Zelda game (I think they do that?)" *In hand:* Session 3906 puts today's sounds, real recordings and better made ones side by side for his ear, with a place to
+record his own; nothing in the game changes until he has chosen.
+- **Your ship is a home now** (3861, `ship-cabin`): passed, with no note. **Wake up at the dock** (3863, `ship-quay`): passed, with no note.
+
 ### The ship, New Game, skating, Hearthwick, magic and the undead, and the small finds on the roads (28 Dec 2026, 15:15 to 15:42 UTC; taps and notes on the control room; recorded by a local session)
 - **How does your ship become yours?** (#3430) A, bring her back to life: she stands half-repaired in the boatyard, three parts are missing, each in a hard place nearby, no gold; B, buy her for about 3,000 gold; C, steal
 her. **Michael:** A. "Maybe you get offered a ship (that is broken / in need of repairs) as part of the questline to help you investigate the gates on the other islands? Maybe you can get the basics to repair it for free
