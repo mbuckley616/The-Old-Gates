@@ -5,7 +5,9 @@
    they will take off you, by kind or by item, and with none they take anything; `look` is the end of the prompt over a stall ("Look over the
    stall: fruit"), and without it the prompt is a shop's. A price is an item's own everywhere (`price`, game/state.js): nothing bought in one
    town sells at a profit in another, because no town has prices of its own. Keep it so. (`asks(item)`, a part of the price, is for one thing dear or cheap in one
-   place for a reason: Hearthwick's bread, Session 3901. The shop never asks less than another gives.)
+   place for a reason: Hearthwick's bread, Session 3901. The shop never asks less than another gives.
+   `gives(item)` is what one pays for a thing where that is more than the rest do, and it too is held under the least any shop asks: a trader at sea, Session 3910; `bought(item)` is
+   told of each thing sold.)
    Each town keeps its table beside its own files (`world/hearthwick-sellers.js`, `ironhaven-sellers.js`, `coast-sellers.js`) and hands it to
    `addSellers` with `here(add)`, which says who is at their goods this moment: `add(id, pos, reach)`. A seller is known by id and found where
    their own day has them, so moving one moves their shop. One who is not there sells nothing, and nor does one who has been frightened.

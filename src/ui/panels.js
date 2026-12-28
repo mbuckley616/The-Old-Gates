@@ -611,15 +611,16 @@ BUILD.shop = () => {
   const foot = h('p', 'pn-foot');
   let id = null, side = 'buy', sel = null, at = 0, sure = null;   /* `sure`: the prized thing whose sale has been asked once */
 
+  const gets = (k) => { const s = G.sellers && G.sellers.SELLERS[id]; return s && s.gives ? s.gives(k) : price(k, true); };   /* what this one gives: a trader at sea pays more for what is scarce where she is bound (game/seatrader.js; Session 3910) */
   const cost = (k) => { const p = price(k, false), by = G.sellers && G.sellers.SELLERS[id] && G.sellers.SELLERS[id].asks; if (by) return Math.max(price(k, true), Math.ceil(p * by(k))); /* (one town's price for one thing, and never under what it sells for: Session 3901) */ return id !== 'corwin' ? p : flag('corwin_lied') ? Math.ceil(p * 1.25) : flag('corwin_trust') ? Math.max(price(k, true), Math.ceil(p * 0.9)) /* (never under what the next shop gives for it: Session 3798) */ : p; };
   function deal() {
     if (!sel) return;
     if (side === 'buy') {
-      if (pay(cost(sel))) { const o = ITEMS[sel].opens; if (o) give(o[0], o[1], true); else give(sel, 1, true); gain('speech', 0.6); } else { say('deny'); again(purse, 'is-flash'); }
+      if (pay(cost(sel))) { const o = ITEMS[sel].opens; if (o) give(o[0], o[1], true); else give(sel, 1, true); gain('speech', 0.6); const s = G.sellers && G.sellers.SELLERS[id]; if (s && s.bought) { s.bought(sel); draw(); } } else { say('deny'); again(purse, 'is-flash'); }
     } else {
       /* there is one of it, and no shop sells one back: it is sold at the second press (Session 3909) */
       if (rarity(sel) === 3 && sure !== sel) { sure = sel; say('ui_tick'); detail(); return; }
-      const p = price(sel, true);
+      const p = gets(sel);
       if (take(sel, 1)) { earn(p, true); say('coin'); gain('speech', 0.4); }
     }
   }
@@ -641,7 +642,7 @@ BUILD.shop = () => {
       c.el.classList.toggle('is-idle', !it); c.act.hidden = !it; c.el.classList.toggle('has-thing', !!(it && shape));
       if (it && shape) c.el.insertBefore(thing.el, c.act);
       if (!it) { c.name.textContent = ''; c.stat.textContent = ''; c.desc.textContent = sd === 'buy' ? 'Choose a thing to see what it is.' : 'Choose something of yours to see what it will fetch.'; continue; }
-      const p = sd === 'buy' ? cost(sel) : price(sel, true);
+      const p = sd === 'buy' ? cost(sel) : gets(sel);
       ranked(c.name, sel).textContent = it.name; c.stat.textContent = [rankWord(sel), statLine(sel)].filter(Boolean).join(' · '); c.desc.textContent = it.desc || '';
       c.act.textContent = (sd === 'buy' ? 'Buy' : sure === sel ? 'Sell it for good' : 'Sell') + ' — ' + p + ' gold';
       c.act.classList.toggle('is-off', sd === 'buy' && p > S.c.gold);
@@ -657,7 +658,7 @@ BUILD.shop = () => {
     const b = clear(box[sd]), ids = lists[sd];
     if (!ids.length) add(b, h('p', 'pn-none', sd === 'buy' ? 'Nothing is for sale.' : SHOPS[id] && SHOPS[id].buys ? 'You carry nothing they would buy.' : 'You carry nothing to sell.'));
     for (const k of ids) {
-      const it = ITEMS[k], n = count(k), p = sd === 'buy' ? cost(k) : price(k, true), r = ranked(h('div', 'pn-row' + (sd === 'buy' && p > S.c.gold ? ' is-dear' : '')), k); r.dataset.id = k;
+      const it = ITEMS[k], n = count(k), p = sd === 'buy' ? cost(k) : gets(k), r = ranked(h('div', 'pn-row' + (sd === 'buy' && p > S.c.gold ? ' is-dear' : '')), k); r.dataset.id = k;
       add(b, add(r, h('span', 'pn-mk', sd === 'sell' && worn(k) ? '❦' : ''), Thumbs.pic(h, k, G.player && G.player.base), nameCell(it.name, sd === 'sell' ? (n > 1 ? '×' + n : '') : n ? 'you have ' + n : '', k), h('span', 'pn-val', String(p))));
     }
   }

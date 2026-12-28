@@ -2,7 +2,8 @@
 //   A ship is asked what she wants (`minds`: a heading and a pace), and is then steered (`steer`): a dozen headings about the one she wants are each sailed on in the head
 // for twenty seconds, against the land, what stands in the sea, the coasts' mist, every other ship as it goes now, and yours; and the cheapest is taken. Whatever is
 // chosen, no step is made that would bring two hulls nearer than `LEAST` (`go`): she loses her way first. So nobody is ever sailed through.
-//     THE TRADER   keeps to her way, and comes over a little so as to pass you within hail
+//     THE TRADER   keeps to her way, and comes over a little so as to pass you within hail. Steer for her, or slow down near her, and she takes in her sails and lies still for you
+//                  (`STOP`; Session 3910). She waits as long as you are near and longer than that if you are aboard, and what happens alongside is world/seaships-trade.js
 //     THE PATROL   turns out of her round to look at you, runs beside you for a minute, and goes back to it
 //     THE RAIDER   comes for you. She gives it up when she has not gained on you for `HUNT.tires` seconds, when she cannot see you, when you are where she will not
 //                  go (any of the seven places, shoal water), or when the Crown's ship is by. And if she comes up with you: she lies close on your windward side and
@@ -14,6 +15,11 @@ import { angDelta, clamp, damp, lerp, smooth } from '../core/util.js';
 /* metres and seconds, first guesses. `hope`: how long a chase she will begin; `LEAST`: the least water between two hulls */
 export const LEAST = 1.6, YOU = { long: 15.5, wide: 4.4 };
 export const HAIL = { pass: 62, reach: 300, at: 135 };
+/* a trader stops for one who comes within `aim` metres of her as they hold on now, from `sees` away, or who goes no faster than `slow` within `near` of her, for `sure` seconds together; and
+   waits `waits` seconds for one who does nothing about it (a third as fast a clock while they are within `by`), and will not be asked again for `again` */
+/* how far wide of her your bow points, whatever she does about it (she comes over to pass you at a distance, and that is not your doing) */
+const points = (y, q) => { const dx = q.x - y.x, dz = q.z - y.z, c = Math.cos(y.yaw), n = Math.sin(y.yaw); return -dx * n - dz * c > 0 ? Math.abs(dx * c - dz * n) : 1e9; };
+export const STOP = { sees: 420, aim: 34, sure: 2.5, slow: 6.5, near: 230, waits: 130, by: 170, leaves: 750, again: 150 };
 export const LOOK = { sees: 950, off: 40, secs: 60, tries: 210, again: 1500 };
 export const HUNT = { sees: 1500, hope: 200, off: 19, tires: 40, most: 420, blind: 8, crown: 700, holds: 2.5, takes: 24, lee: 0.14, shoal: -8 };
 
@@ -53,8 +59,8 @@ const ahead = (o, t) => { const s = clamp(o.spin || 0, -0.2, 0.2) * Math.min(t, 
 
 /* a course chosen, twice to four times a second, and followed until the next */
 export function steer(q, dt, w) {
-  const P = PACES[q.kind]; q.think = (q.think || 0) - dt;
-  if (q.think <= 0) {
+  const P = PACES[q.kind]; q.think = (q.think || 0) - dt; if (q.state === 'heave') { q.head = q.yaw; q.top = 0; q.think = 0; }   /* (lying to: she looks for no course) */
+  else if (q.think <= 0) {
     const you = w.you ? Math.hypot(w.you.x - q.x, w.you.z - q.z) : 1e9; q.think = you < 500 ? 0.25 : 0.5; let best = 1e9;
     for (const k of [1, 0.4, 0]) {
       for (const o of k ? OFFS : [0]) { const c = Math.abs(o) * 1.1 + (o && Math.abs(angDelta(q.want + o, q.head ?? q.want)) > 0.3 ? 0.25 : 0) + (1 - k) * 6; if (c >= best) continue; const a = c + cost(q, q.want + o, q.pace * k, w, best - c); if (a < best) { best = a; q.head = q.want + o; q.top = q.pace * k; } }
@@ -102,10 +108,18 @@ export const haven = (x, z) => KEEP.some((k) => Math.hypot(x - k.x, z - k.z) < k
 export function minds(q, dt, w, tell) {
   const y = w.you, d = y ? Math.hypot(y.x - q.x, y.z - q.z) : 1e9, t = w.now - (q.since || 0), full = paceOf(q.kind, q.yaw, w.wind[0], w.wind[1], w.rough), seen = y && y.aboard && !y.hidden;
   if (!y && q.state !== 'way') turnTo(q, 'way', w);
+  if (q.state === 'show') { q.want = q.yaw; q.pace = 0; if (d > 900) turnTo(q, 'way', w); return; }   /* lying still under all her sail to be looked at (the link `sea-peoples`; Session 3910) */
   if (q.kind === 'trader') {
+    if (q.state === 'warp' || q.state === 'moored' || q.state === 'off') { q.want = q.yaw; q.pace = 0; return; }
+    if (q.state === 'heave') {
+      q.want = q.yaw; q.pace = 0; if (q.v < 0.8 && !q.lies) { q.lies = true; if (!q.sour) tell('waits', q); } q.idle = q.guest ? 0 : (q.idle || 0) + dt * (d < STOP.by ? 0.33 : 1); if (q.guest) return;
+      if (q.sour || q.idle > STOP.waits || d > STOP.leaves) { if (!q.sour && q.idle < 1e8) tell('goes', q); q.no = w.now + STOP.again; q.idle = q.ask = 0; turnTo(q, 'way', w); } return;
+    }
     onWay(q, w, dt);
     if (y && d < 950) {
       const [ax, az] = vel(y), [bx, bz] = vel(q), rx = y.x - q.x, rz = y.z - q.z, ux = ax - bx, uz = az - bz, uu = ux * ux + uz * uz || 1, tc = -(rx * ux + rz * uz) / uu, mx = rx + ux * tc, mz = rz + uz * tc, m = Math.hypot(mx, mz);
+      const asks = seen && !w.ships.some((o) => o.kind === 'raider' && (o.raid || o.state === 'hunt' || o.state === 'beside')) /* (nobody stops for one with a raider after them) */ && !q.sour && !q.guest && w.now > (q.no || 0) && !bound(q) && ((d < STOP.sees && y.v > 2 && (tc > 0 && tc < 70 && m < STOP.aim || points(y, q) < STOP.aim)) || (d < STOP.near && y.v < STOP.slow)); q.ask = asks ? (q.ask || 0) + dt : Math.max(0, (q.ask || 0) - dt * 2);
+      if (q.ask > STOP.sure) { q.lies = false; q.hailed = w.now; q.idle = q.ask = 0; turnTo(q, 'heave', w); tell('heaves', q); return; }
       if (tc > 4 && tc < 90 && m < HAIL.reach && q.v > 2) { const right = mx * Math.cos(q.yaw) - mz * Math.sin(q.yaw) > 0 ? 1 : -1; q.want -= right * clamp((m - HAIL.pass) / (tc * q.v), -0.3, 0.3); }
       if (d < HAIL.at && !(w.now - (q.hailed ?? -1e9) < 400)) { q.hailed = w.now; tell('hail', q); }
     }
@@ -121,7 +135,7 @@ export function minds(q, dt, w, tell) {
   }
   /* the raider */
   if (q.state === 'way') {
-    onWay(q, w, dt); if (q.done || !seen || d > HUNT.sees || haven(y.x, y.z) || outOf(y.x, y.z) < 260 || w.ships.some((o) => o.kind === 'patrol' && Math.hypot(o.x - y.x, o.z - y.z) < HUNT.crown)) return;
+    onWay(q, w, dt); if (q.done || !seen || y.tied /* (a trader is made fast to you: she leaves the two of you alone; Session 3910) */ || d > HUNT.sees || haven(y.x, y.z) || outOf(y.x, y.z) < 260 || w.ships.some((o) => o.kind === 'patrol' && Math.hypot(o.x - y.x, o.z - y.z) < HUNT.crown)) return;
     if (d > 150 && !meet(q, y.x, y.z, y, w, HUNT.hope)) return;   /* (she knows what she cannot catch) */
     q.best = d; q.gained = w.now; q.blind = q.shoal = q.close = 0; turnTo(q, 'hunt', w); tell('hunts', q); return;
   }

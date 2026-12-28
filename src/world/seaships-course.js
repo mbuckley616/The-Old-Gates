@@ -16,6 +16,11 @@ export const PACES = {
   patrol: { behind: 17.5, beside: 16.5, against: 13, turn: 0.17, cruise: 0.55, rough: 0.05, long: 20, wide: 3.7 },
   raider: { behind: 18.4, beside: 11.6, against: 7.4, turn: 0.16, cruise: 0.6, rough: 0.3, long: 17.5, wide: 3.2 },
 };
+/* whose ship she is, the likeliest first, and how many in ten of each (Session 3910; his words, 28 Dec 2026: raiders "predominantly" the Mark's, traders Aurenne's, the Gatelands' of both,
+   and warships from the Crown). Rolled off a stream of its own by the run's own id, so that who sails, when and where is what it was */
+export const PEOPLE = { trader: ['aurenne', 'gate'], patrol: ['crown'], raider: ['mark', 'gate'] };
+const FEW = { trader: 0.3, raider: 0.2 };
+export const peopleOf = (kind, id, seed = 0) => PEOPLE[kind][FEW[kind] && rng(`sea:people:${seed}:${id}`)() < FEW[kind] ? 1 : 0];
 export const paceOf = (kind, yaw, wx = WIND[0], wz = WIND[1], rough = 0) => { const P = PACES[kind], c = -Math.sin(yaw) * wx - Math.cos(yaw) * wz; return (c > 0 ? lerp(P.beside, P.behind, c) : lerp(P.beside, P.against, -c)) * (1 - P.rough * rough); };
 
 /* what no ship of these comes nearer to than `r` metres: the seven places, that keep their quiet; what else stands in the sea; the two grey harbours. (The ice
@@ -92,11 +97,11 @@ export function leaving(day, seed = 0, dayLength = 2400) {
   const key = day + ':' + seed + ':' + dayLength, had = days.get(key); if (had) return had; if (days.size > 12) days.clear();
   const T = (d) => wants(d, seed).filter((q) => q.kind === 'trader').map((q) => { const W = way(q.way), C = W.clock(q.kind, dayLength), a = q.day * 24 + q.hour; return { q, W, a, b: a + C[C.length - 1], luck: rng(`sea:room:${seed}:${q.id}`)() }; }), all = [day - 1, day, day + 1].flatMap(T), A = {}, B = {};
   const meet = (p, o) => { for (let h = Math.max(p.a, o.a); h < Math.min(p.b, o.b); h += 0.5) { p.W.at(p.W.when('trader', dayLength, h - p.a), A); o.W.at(o.W.when('trader', dayLength, h - o.a), B); if (Math.hypot(A.x - B.x, A.z - B.z) < APART) return true; } return false; };
-  const out = wants(day, seed).filter((q) => { const p = all.find((o) => o.q.id === q.id); return !p || !all.some((o) => o !== p && o.luck > p.luck && meet(p, o)); }); days.set(key, out); return out;
+  const out = wants(day, seed).filter((q) => { const p = all.find((o) => o.q.id === q.id); return !p || !all.some((o) => o !== p && o.luck > p.luck && meet(p, o)); }).map((q) => ({ ...q, people: peopleOf(q.kind, q.id, seed) })); days.set(key, out); return out;
 }
 /* who is out at an hour, and how far along: the Crown's always, the rest while their way lasts. `dayLength`: seconds to a day */
 export function outAt(day, hour, seed = 0, dayLength = 2400) {
-  const out = [], now = day * 24 + hour; { const W = way('beat'), T = W.clock('patrol', dayLength), off = rng(`sea:patrol:${seed}`)(); out.push({ id: 'patrol', kind: 'patrol', way: 'beat', day: 0, hour: 0, s: W.when('patrol', dayLength, now + off * T[T.length - 1]) }); }
+  const out = [], now = day * 24 + hour; { const W = way('beat'), T = W.clock('patrol', dayLength), off = rng(`sea:patrol:${seed}`)(); out.push({ id: 'patrol', kind: 'patrol', people: 'crown', way: 'beat', day: 0, hour: 0, s: W.when('patrol', dayLength, now + off * T[T.length - 1]) }); }
   for (let d = day - 1; d <= day; d++) for (const q of leaving(d, seed, dayLength)) { const h = now - (q.day * 24 + q.hour); if (h < 0) continue; const W = way(q.way), T = W.clock(q.kind, dayLength); if (h > T[T.length - 1]) continue; out.push({ ...q, s: W.when(q.kind, dayLength, h) }); }
   return out;
 }
