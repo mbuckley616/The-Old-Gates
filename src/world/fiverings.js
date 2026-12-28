@@ -10,8 +10,7 @@
 import { Mesher, SURF } from './kit.js';
 import { Cut, kinOf, stoneOf } from './oldstone.js';
 import { glowMesher, glowMesh } from './glow.js';
-import { rock } from './updraft.js';
-import { rng } from '../core/util.js';
+import { drawStack, stack, stackField, stackSurf } from './stack.js';
 
 const DX = -0.8, DZ = -0.6, D = Math.PI / 180;
 export const DIR = [DX, DZ], YAW = Math.atan2(-DX, -DZ);
@@ -75,14 +74,41 @@ function court(Z) {
 }
 
 /* what is drawn grey and solid of it, for world/sea.js (`BUILD`): the rocks, the quay, the stair, the tongue. Gives how far it reaches */
-export const MADE = { rings: [], court: null, glow: null, tops: [] };
-export function buildRings(M, Z) {
-  const R = rng('sea:rings'), W = glowMesher(3837); const wet = 1.4;
-  /* the first, broad enough to stand about on */
-  const c = rock(M, Z, { id: 'ring:0', x: CX, z: CZ, top: FIRST.top, foot: 17, waist: 13.2, head: 13.4, crown: 14, sides: 12, long: 1.06 }, -14, PALE, wet);
-  RINGS.forEach((q, i) => { if (!i) return; const [x, z] = at(q.u, q.v); MADE.tops.push(rock(M, Z, { id: 'ring:' + i, x, z, top: q.y - 15.5, foot: 12.5, waist: 7.6 - i * 0.3, head: 8.4, crown: 7.8, sides: 9, long: 1.1 }, -14, PALE, wet)); });
+/* `tops`: the rocks under the rings from the second on (the gulls sit on them) */
+export const MADE = { rings: [], court: null, glow: null, tops: [], surf: null };
+/* the rocks. The first is broad and the stair is cut in it: under the cut treads its stone comes out as far as they do (`shape`), over them the face is cut back,
+   and where the cut treads end the cliff they were cut in has fallen, and only the treads that hang are left */
+const LAST = STAIR.from + (STAIR.cut - 1) * STAIR.turn + 2.2, deg = (a) => { let d = a / D; while (d < STAIR.from - 100) d += 360; while (d >= STAIR.from + 260) d -= 360; return d; };
+const stairY = (d) => QUAY.top + ((d - STAIR.from) / STAIR.turn + 1) * STAIR.rise, HEAD0 = stairY(LAST);
+const CUT = {
+  line: (a) => { const d = deg(a), y = d <= LAST && d >= STAIR.from ? stairY(d) : d > LAST ? HEAD0 - (HEAD0 - 1.2) * Math.min(1, (d - LAST) / 90) : 1.2; return y - 0.9; },
+  shape: (a, y, r, s) => {
+    const d = deg(a), on = d >= STAIR.from - 1.8 && d <= LAST, h = stairY(d) - 0.9; let far = y > 1 ? 15.9 : 22.5;
+    /* the shoulder it has on the side one comes from, that the fallen cliff left standing: it goes up two thirds of the way */
+    const so = Math.abs(Math.atan2(Math.sin(a - 0.3), Math.cos(a - 0.3))) / 0.78; if (so < 1 && y > -1) { const k = (1 - so * so) * Math.min(1, Math.max(0, (20.5 - 6 * so - y) / 2.6)); far += 6 * k; r += 7.5 * k * (1 - 0.018 * Math.max(0, y)); }
+    if (d > 60 && d < STAIR.from && y > -1) far = Math.min(far, 18.4);
+    if (on && (s < 0 || !s && y < h)) { const i = (d - STAIR.from) / STAIR.turn, r1 = i < 16 ? 23.5 - Math.max(0, i) * 0.2 : 20.3; return Math.max(r1 - 0.3 + (h - y) * 0.05 + Math.max(-0.05, Math.min(0.7, (r - 14.5) * 0.3)), Math.min(r, 23)); }
+    return Math.min(r, far); },
+};
+const near = (x, z) => { const [u, v] = back(x, z); return Math.abs(v) < 3.6 && u > FIRST.u - 4 || Math.hypot(x - CX, z - CZ) > 9 && Math.abs(deg(Math.atan2(z - CZ, x - CX)) - 334) < 9; };
+const STACKS = [
+  { id: 'ring:0', u: FIRST.u, v: 0, top: FIRST.top, foot: 20.5, waist: 15, crown: 14.6, sides: 9, columns: 116, clefts: [[20, 8, 3.4, 4], [350, 5, 2, 12], [62, 5, 1.6, 9]], notch: [10, 60, 3], dip: 0.02, white: 285, keep: near, ...CUT },
+  /* a leaning one, thin across the flight, with a split down it */
+  { id: 'ring:1', ring: 1, foot: 11.6, waist: 6.6, crown: 7.4, long: 1.3, turn: 60, sides: 6, lean: [4.6, 2.2], clefts: [[200, 11, 3.2, 5], [75, 8, 2, 14]], notch: [250, 75, 2.6], dip: 0.1, white: 130 },
+  /* two that were one */
+  { id: 'ring:2', ring: 2, foot: 11.2, waist: 8.4, crown: 6.6, sides: 7, lean: [-2.4, 1.4], clefts: [[320, 9, 2.6, 8]], notch: [160, 60, 2.2], dip: 0.07, white: 215 },
+  { id: 'ring:2b', u: 3, v: 10.5, top: 25.5, foot: 5.4, waist: 3.2, crown: 1.7, sides: 5, lean: [2.6, 0.6], notch: [40, 70, 1], dip: 0.12, columns: 44, white: 215 },
+  /* a head on a neck: the waves have nearly had it */
+  { id: 'ring:3', ring: 3, foot: 11.4, waist: 4.9, crown: 8.6, mid: 0.34, sides: 6, long: 1.1, turn: 140, lean: [1, -1.6], clefts: [[95, 8, 2, 20]], notch: [300, 110, 2], dip: 0.09, white: 20 },
+  /* the last, split from its top nearly to the water, and a splinter off it */
+  { id: 'ring:4', ring: 4, foot: 11.8, waist: 8, crown: 5.8, sides: 7, long: 1.24, turn: 20, lean: [-3.6, -2.2], clefts: [[130, 13, 4.4, 9], [250, 7, 2.2, 3]], notch: [60, 60, 2.4], dip: 0.13, white: 330 },
+  { id: 'ring:4b', u: 160, v: -11.5, top: 17, foot: 4.6, waist: 2.5, crown: 1.5, sides: 5, lean: [-1.2, 1.4], dip: 0.14, columns: 40, bare: true },
   /* what is left of others, low in the water, off the line */
-  for (const [u, v, top, r] of [[-128, 46, 15, 6], [-40, -52, 9, 5], [-26, -60, 17, 7], [44, 50, 12, 6], [128, -44, 21, 7], [140, -52, 8, 5], [206, 52, 13, 6]]) { const [x, z] = at(u, v); rock(M, Z, { id: 'ring:s' + u, x, z, top, foot: r * 1.5, waist: r, head: r * 0.85, crown: r * 0.6, sides: 8, point: true }, -14, PALE, wet); }
+  ...[[-128, 46, 15, 6], [-40, -52, 9, 5], [-26, -60, 17, 7], [44, 50, 12, 6], [128, -44, 21, 7], [140, -52, 8, 5], [206, 52, 13, 6]].map(([u, v, top, r], i) => ({ id: 'ring:s' + u, u, v, top, foot: r * 1.45, waist: r * 0.85, crown: r * [0.42, 0.7, 0.36, 0.5, 0.55, 0.75, 0.4][i], sides: 5 + i % 3, long: 1 + 0.12 * (i % 4), turn: i * 50, lean: [Math.sin(i * 2.1) * r * 0.3, Math.cos(i * 1.7) * r * 0.3], clefts: [[i * 77, 14, r * 0.35, 2]], notch: [i * 131, 80, r * 0.22], dip: 0.12, columns: 48, bare: r * 0.6 < 3.1 || i % 2 === 0, white: i * 99 })),
+];
+export function buildRings(M, Z) {
+  const W = glowMesher(3837), list = STACKS.map((q) => { const e = q.ring ? RINGS[q.ring] : q, [x, z] = at(e.u, e.v); return stack({ ...q, x, z, top: q.top ?? e.y - 15.5 }); });
+  Z.rock = stackField(list); M.m.identity(); for (const q of list) drawStack(M, q); MADE.surf = stackSurf(list, 'sea:rings:surf'); MADE.tops = list.filter((q) => q.P.ring); const c = list[0];
   /* the quay and its two water stairs */
   M.at(0, 0, 0); const block = (x, y, z, hx, hy, hz, yaw = 0, ink = WALK) => { M.ink(ink, SURF.block, 0.08).box(x, y, z, hx, hy, hz, yaw); Z.box(x, z, hx, hz, yaw, y - hy, y + hy - 0.14); Z.floor(x, z, hx, hz, yaw, y + hy); }; /* (its side stops short of its top, or a foot is not let up a step) */
   block(QUAY.x, QUAY.top - 4, QUAY.z, QUAY.hx, 4, QUAY.hz); for (const e of [-1, 1]) for (let i = 0; i < 6; i++) block(QUAY.x + e * (QUAY.hx + 0.6 + i * 0.75), QUAY.top - 4.3 - i * 0.42, QUAY.z + 1.5, 0.6, 4, 2.4); block(QUAY.x, 0.2, CZ + 18.5, 5, 1.1, 2.4);
