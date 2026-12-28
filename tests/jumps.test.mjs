@@ -1144,6 +1144,16 @@ try {
   t.check('the crannog’s archer shoots at one on the causeway and its two others keep the island; the tithe barn’s five do not look up at one on the beams, and come at one on the floor; the lodge’s bear is roused by one who falls in on it, and does not come out after them',
     trio.shore === 'idle,idle,idle' && trio.way === 'fight,idle,idle' && trio.beam === 'idle,idle,idle,idle,idle' && trio.floor === 'fight,fight,fight,fight,fight' && trio.over === 'idle' && trio.den === 'fight' && trio.door === 'true,true' && !trio.errs, JSON.stringify(trio));
 
+  // the old tiltyard's outlaws fight one at a time, the next coming round when one is down; and all at once when one who looks on is struck (Session 3875; world/fieldkeep.js)
+  const bout = await page.evaluate(async () => {
+    const was = G.noDraw, out = {}, men = () => G.foes.filter((f) => f.id.startsWith('tiltyard:')), ai = () => men().map((f) => (f.dead ? 'dead' : f.ai)).join(), to = () => { G.jump('tiltyard-bout'); G.noDraw = true; G.run(30, 1 / 30); };
+    to(); out.calm = ai(); men()[0].aggro(); G.run(60, 1 / 30); out.one = ai(); G.player.hp = G.player.hpMax; men()[0].onDie(G.player, 0, 0); G.run(60, 1 / 30); out.rest = ai(); G.run(300, 1 / 30); out.next = ai();
+    to(); men()[2].hp -= 1; G.run(3, 1 / 30); out.all = ai(); out.errs = G.errs.length;
+    G.jump('crypt'); G.noDraw = true; G.run(30, 1 / 30); G.noDraw = was; return out;
+  });
+  t.check('the old tiltyard’s outlaws fight one at a time and the next comes round when one is down; strike one who only looks on, and all of them come',
+    bout.calm === 'idle,idle,idle' && bout.one === 'fight,idle,idle' && bout.rest === 'dead,idle,idle' && bout.next === 'dead,fight,idle' && bout.all === 'fight,fight,fight' && !bout.errs, JSON.stringify(bout));
+
   // one who only clicks loses to the Warden and to the sentinel, by either way of clicking: swinging all the way in, or walking up first and then swinging (his A on #3105; Sessions 3613 and 3791)
   const clicks = await page.evaluate(() => {
     const was = G.noDraw, out = []; G.noDraw = true;
