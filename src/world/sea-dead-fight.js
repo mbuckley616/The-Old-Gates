@@ -52,6 +52,8 @@ export class Shoal {
   constructor(D) { this.D = D; this.next = 0; this.busy = 0; this.holder = null; }
   /* once a step, before any of them */
   begin(all) {
+    /* one that has heard the tower's bell (sea-dead-lure.js): it lets go, is nobody's to fight while it is away, and comes back as it was, hurt if it was hurt */
+    for (const b of all) if (b.ear && !b.dead && (b.foe || b.st !== 'wait')) { delist(b, this.D); if (this.holder === b) this.holder = null; b.st = 'wait'; b.sT = 0; b.deep = b.tip = b.rear = b.grab = b.vx = b.vy = b.vz = 0; b.rest = 1.5; }
     let n = 0; for (const b of all) if (b.st === 'come' || b.st === 'reach' || b.st === 'grab' || b.st === 'hold') n++; this.busy = n; const h = this.holder; if (h && h.st !== 'hold') this.holder = null;
     const p = G.player; for (const b of all) { const near = !b.over && (b.st !== 'away' || b.foe) && b.up > 0.5 && Math.hypot(b.x - p.pos.x, b.z - p.pos.z) < 36 && this.D.mode !== 'run'; if (near && !b.dead) enlist(b, this.D); else if (b.foe && (!near || b.over || (b.dead && b.foe.deadT > 2.5))) delist(b, this.D); }
   }
