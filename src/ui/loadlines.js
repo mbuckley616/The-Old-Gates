@@ -13,7 +13,7 @@ import { S, ITEMS } from '../game/state.js';
 
 const met = (...k) => (c) => k.some((q) => c.fought && c.fought[q]), been = (id) => (c) => c.been.includes(id), has = (c, id) => c.inv.some((q) => q[0] === id), holds = (c, f) => c.inv.some(([id]) => ITEMS[id] && f(ITEMS[id]));
 const HANDS = { block: ['right click', 'LB'], dodge: ['Q', 'B'], lock: ['Tab', 'the right stick'], sneak: ['Ctrl', 'up on the cross'], interact: ['E', 'X'] };
-export const said = (l, pad) => l.say.replace(/\{(\w+)\}/g, (_, k) => HANDS[k][pad ? 1 : 0]);
+export const said = (l, pad) => l.say.replace(/\{(\w+)\}/g, (_, k) => '{' + HANDS[k][pad ? 1 : 0] + '}');   /* (still in its braces, which are how the page knows a key) */
 const bow = (c) => holds(c, (i) => i.hand === 'bow'), casts = (c) => holds(c, (i) => i.hand === 'staff' || i.hand === 'wand'), fed = (c) => holds(c, (i) => !!i.charge), wood = (z, r) => r === 'deepwood';
 
 export const LINES = [
@@ -52,7 +52,7 @@ export const LINES = [
   { id: 'cast', show: 'iron_staff', when: casts, say: 'With no enemy locked, a staff or a wand hits what is in the middle of the screen. Hold the button to gather a stronger cast.' },
   // ---- what hurts what: each waits until you have fought one
   { id: 'bones', show: 'skull', when: met('dead'), say: 'Blades and arrows do little to the dead. A mace or magic breaks old bones.' },
-  { id: 'rises', show: 'skull', when: met('rise'), say: 'Some of the dead get up again once. Hit the bones while they lie there and they stay down.' },
+  { id: 'rises', show: 'risen', when: met('rise'), say: 'Some of the dead get up again once. Hit the bones while they lie there and they stay down.' },
   { id: 'wall', show: 'still_shield', when: met('wall'), say: 'One of the dead behind a shield turns slowly. Get round behind it, or beat the shield down with a heavy blow.' },
   { id: 'beasts', show: 'boar_tusk', when: met('boar', 'bear', 'troll', 'stalker'), say: 'Big beasts bleed. A sword, an axe or a dagger hurts them more than a mace does.' },
   { id: 'spider', show: 'arrow', when: met('spider'), say: 'Spiders fall quickly to arrows.' },
@@ -70,7 +70,7 @@ export const LINES = [
   { id: 'stone', show: 'stone', when: (c) => c.moves.length > 0, say: 'Each old stone gives one way of moving, and gives it for good. One that will not wake is waiting for something you have not done.' },
   { id: 'gate', show: 'stone', when: (c, w) => c.moves.length > 0 && !!w.flags.been_inside, say: 'A great gate gives you the use of its element. The moves that go with it are earned at other places, one at a time.' },
   { id: 'tie', show: 'ship', when: (c, w) => !!w.flags.ship, at: (z) => z === 'sea', say: 'To tie up at a quay, take in your sails and come in slowly beside it. The ship does the rest.' },
-  { id: 'drowned', show: 'skull', when: met('drowned'), at: (z) => z === 'sea', say: 'If one of the drowned takes hold of you in the water, hit it or kick away with {dodge}. Either makes it let go.' },
+  { id: 'drowned', show: 'sunk', when: met('drowned'), at: (z) => z === 'sea', say: 'If one of the drowned takes hold of you in the water, hit it or kick away with {dodge}. Either makes it let go.' },
   { id: 'hare', show: 'hare', at: wood, say: 'A hare lets you come closer if you crouch with {sneak}. So does nearly everything else that has not noticed you.' },
 ];
 

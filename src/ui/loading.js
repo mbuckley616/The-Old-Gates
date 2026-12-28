@@ -29,14 +29,18 @@ const never = ['perf', 'curve', 'music', 'stones', 'sounds', 'voices'].some((k) 
 
 /* ---- what turns, when it is no item: a shape stood about its own middle and about a unit tall. `make` gives an object to draw; the ones that come after a start are put here by ui/loadshapes.js */
 export const SHAPES = {
-  /* a head of the graves' dead, off its own body: every corner that hangs on the head or the jaw */
-  skull: { yaw: Math.PI - 0.35, above: 0.08, make() {
-    const g = deadGeometry('grave', 1, false), si = g.attributes.skinIndex, sw = g.attributes.skinWeight, on = (i) => { let k = 0; for (let j = 0; j < 4; j++) { const b = HEAD.has(si.getComponent(i, j)); if (b) k += sw.getComponent(i, j); } return k > 0.6; }, idx = [], q = g.index;
-    for (let i = 0; i < q.count; i += 3) { const a = q.getX(i), b = q.getX(i + 1), c = q.getX(i + 2); if (on(a) && on(b) && on(c)) idx.push(a, b, c); }
-    const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(idx); return new THREE.Mesh(o, deadMaterial()); } },
+  /* the heads of the dead at the gates, each off its own body */
+  skull: { yaw: Math.PI - 0.35, above: 0.08, make: () => headOf('gate', 0) }, risen: { yaw: Math.PI - 0.35, above: 0.08, make: () => headOf('gate', 2) }, sunk: { yaw: Math.PI + 0.35, above: 0.08, make: () => headOf('gate', 1) },
   horse: { yaw: 0.9, above: 0.12, make: () => plain(buildHorse({ coat: 'bay' })) },
 };
 const HEAD = new Set(['head', 'jaw'].map((n) => DEAD_BONES.findIndex((b) => b[0] === n)));
+/* every corner of a dead man's body that hangs on the head or the jaw */
+function headOf(fam, n) {
+  const g = deadGeometry(fam, n, false), si = g.attributes.skinIndex, sw = g.attributes.skinWeight, q = g.index, idx = [];
+  const on = (i) => { let k = 0; for (let j = 0; j < 4; j++) if (HEAD.has(si.getComponent(i, j))) k += sw.getComponent(i, j); return k > 0.6; };
+  for (let i = 0; i < q.count; i += 3) { const a = q.getX(i), b = q.getX(i + 1), c = q.getX(i + 2); if (on(a) && on(b) && on(c)) idx.push(a, b, c); }
+  const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(idx); return new THREE.Mesh(o, deadMaterial());
+}
 /* a body as it stands before anything moves it */
 export const plain = (rig) => new THREE.Mesh(rig.mesh.geometry, rig.mesh.material);
 /* a shape as ui/figure.js frames a thing */
@@ -55,8 +59,9 @@ const here = (id) => !!shown(id);
 let T = { ms: {}, said: [], pace: 1 };
 try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && typeof o === 'object') T = { ms: o.ms && typeof o.ms === 'object' ? o.ms : {}, said: Array.isArray(o.said) ? o.said : [], pace: +o.pace > 0 ? +o.pace : 1 }; } catch (e) { /* a first visit, or the store is shut */ }
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(T)); } catch (e) { /* the store is shut */ } };
-const START = 6000;   /* milliseconds a start takes at a pace of 1 */
-const GUESS = { place: 90, first: 300, telling: 500 };   /* what `fn` and its first picture take at that pace, the first time: a place seen before, one never seen, and a whole save stood up */
+const VALE = 700;   /* milliseconds the vale's making takes at a pace of 1. (Never the whole start's time: most of that may be the files coming, which says nothing of the machine) */
+const GUESS = { place: 90, first: 300, telling: 500, hall: 1000 };   /* (the Old Gate's hall is carved the first time anybody goes in, in one go: world/gateornate.js) */
+/* what `fn` and its first picture take at that pace, the first time: a place seen before, one never seen, and a whole save stood up */
 
 /* ---- a turn of the browser's own, so that it may draw and take a key; and a moment in which it has surely drawn */
 const turns = [], line = new MessageChannel(); line.port1.onmessage = () => { const f = turns.shift(); if (f) f(); };
@@ -84,7 +89,7 @@ let pads = [];
 function padPressed() { let hit = -1; const P = navigator.getGamepads ? navigator.getGamepads() : []; for (const p of P) if (p && p.connected) { p.buttons.forEach((b, i) => { const on = b.pressed || b.value > 0.5; if (on && pads[i] === false) hit = i; pads[i] = on; }); break; } return hit; }
 
 export const Loading = {
-  on: 0, up: false, book: false, since: 0, pressed: false, force: asks, last: null, shows: 0,
+  on: 0, up: false, book: false, since: 0, pressed: false, force: asks, shows: 0, starting: 0,
   /* the game is not stepped while this is so (main.js) */
   get held() { return this.on > 0 || this.up; },
   /* is it wanted at all: the settings’ row, or the store before there are settings */
@@ -106,7 +111,8 @@ export const Loading = {
     el.className = 'ld is-dark is-up'; foot.textContent = 'Loading'; this.paint(); await frame(); this.paint(); await frame();   /* painted, before anything holds the thread */
   },
   put(l) {
-    line0 = l; words.textContent = ''; for (const s of said(l, !!(G.Input && G.Input.pad)).split(/(?<=[.?!]) (?=[A-Z])/)) { const p = document.createElement('p'); p.textContent = s; words.appendChild(p); }
+    line0 = l; words.textContent = ''; for (const s of said(l, !!(G.Input && G.Input.pad)).split(/(?<=[.?!]) (?=[A-Z])/)) {
+      const p = document.createElement('p'); s.split(/[{}]/).forEach((q, i) => { const e = i % 2 ? document.createElement('b') : null; if (e) { e.textContent = q; p.appendChild(e); } else p.append(q); }); words.appendChild(p); }
     T.said = [l.id, ...T.said.filter((q) => q !== l.id)].slice(0, LINES.length); keep(); thing.show(shown(l.show));
   },
   paint() { const t = now(); if (!this.up || t - drawn < DRAW) return; const dt = Math.min((t - drawn) / 1000, 0.1); drawn = t; try { thing.tick(dt); } catch (e) { if (!this.torn) { this.torn = true; console.error('loading', e); } } if (padPressed() >= 0) this.press('pad'); },   /* (after a long piece it goes on from where it stopped: it never leaps round) */
@@ -124,12 +130,17 @@ export const Loading = {
     el.className = 'ld is-dark is-going'; off = setTimeout(() => { el.className = 'ld'; thing.rest(); }, 420);
   },
 
-  /* ---- a start (main.js): from the renderer's first moment until the title or the link’s place has been drawn */
-  async boot() { if (!this.wanted) return; this.on++; this.starting = true; await this.show(null, true); },
-  /* between two pieces of it: nothing at all where the page is not up */
-  breath() { if (!this.up) return undefined; this.paint(); return turn(); },
-  async run(gen) { if (!this.up) { let r; while (!(r = gen.next()).done); return r.value; } for (;;) { const end = now() + PIECE; let r; do r = gen.next(); while (!r.done && now() < end); if (r.done) return r.value; await this.breath(); } },
-  async booted() { const ms = now() - (G.bootAt || 0); T.pace = Math.min(20, Math.max(0.05, ms / START)); keep(); if (!this.starting) return; this.starting = false; await this.first(); await this.let(); },
+  /* ---- a start (main.js): from the renderer's first moment until the title or the link’s place has been drawn. Where the last start here was quick it is dark until `SLOW` has passed */
+  async boot() { if (!this.wanted) return; this.on++; this.starting = now(); if (!(T.ms.boot < SLOW)) await this.show(null, true); },
+  /* between two pieces of it: nothing at all where there is to be no page */
+  breath() { if (!this.starting) return undefined; if (!this.up) return now() - this.starting > SLOW ? this.show(null, true) : undefined; this.paint(); return turn(); },
+  /* the vale made (`gen`), a few milliseconds at a time while the page is wanted; and by how long it takes, how fast this machine is */
+  async run(gen) {
+    let ms = 0, r; const go = (until) => { const t = now(); do r = gen.next(); while (!r.done && now() < until); ms += now() - t; };
+    if (!this.starting) go(Infinity); else while (!(r && r.done)) { go(now() + PIECE); await this.breath(); }
+    T.pace = Math.min(20, Math.max(0.05, ms / VALE)); keep(); return r.value;
+  },
+  async booted() { if (!this.starting) return; T.ms.boot = Math.round(now() - this.starting); keep(); this.starting = 0; await this.first(); await this.let(); },
 
   /* ---- a wait (game/play.js): `to` the zone gone to, or a function that says it once the files are here; `o.wait` what is waited for first (whenFar), and `o.ready` whether it has come;
      `o.telling`: a whole save is stood up, and the picture under it may not be dark yet */
@@ -138,7 +149,7 @@ export const Loading = {
     if (o.wait ? o.ready : FAR.here) { const zone = typeof to === 'function' ? to() : to; if (!this.on && !cold(zone) && this.guess(zone, o) < SLOW) { const t0 = now(), key = keyOf(zone, o); fn(); frame().then(frame).then(() => note(key, zone, now() - t0)); return undefined; } }
     this.work(to, fn, wait, o); return undefined;
   },
-  guess(zone, o = {}) { const v = T.ms[keyOf(zone, o)]; return typeof v === 'number' ? v : (o.telling ? GUESS.telling : SEEN.has(zone) ? GUESS.place : GUESS.first) * T.pace; },
+  guess(zone, o = {}) { const v = T.ms[keyOf(zone, o)]; return typeof v === 'number' ? v : (o.telling ? GUESS.telling : SEEN.has(zone) ? GUESS.place : zone === 'gate' ? GUESS.hall : GUESS.first) * T.pace; },
   async work(to, fn, wait, o) {
     this.on++; const t0 = now(), late = () => (!this.up && now() - t0 > SLOW ? this.show(zone) : undefined); let zone = null, key = null, t1 = 0, done = false; if (o.telling) this.dark();
     try {
