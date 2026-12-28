@@ -9,8 +9,9 @@
 //   The way up the tower (`WAY`, for a check) needs no power: the porch's roof, the stair inside, out at a window and round by the ledge
 // and the stones, in to the ringers' floor, up a fallen beam and the last of the stair, and out beside the bell.
 //   What is under the water is drawn apart from what stands over it (`buildTown` gives both), because from the air water looks shallower than it is. Every size is a first guess.
-import { Mesher, SURF } from './kit.js';
+import { Mesher, SHADE, SHUT, SURF } from './kit.js';
 import { Lane } from './seatown-lane.js';   /* the street of tall houses, the way home (Session 3825) */
+import { bulging } from './collide.js';
 import { WAY as CLIMB, buildSpire } from './seaspire.js';
 import { awash } from './seatown-rocks.js';
 import { dryRoom, UP, walls, WINDOW } from './seatown-room.js';
@@ -64,7 +65,7 @@ function ground(M) {
 
 /* ---------------- a thing put down in the town, leaning as its ground went ---------------- */
 const Q = new THREE.Quaternion(), AX = new THREE.Vector3(UZ, 0, -UX), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _r = new THREE.Matrix4();
-class Put {
+export class Put {
   /* its middle, its foot's height, its turn from the slide's own way, and how far it leans down it (radians) */
   constructor(M, Z, x, y, z, turn = 0, lean = 0) { Object.assign(this, { M, Z, x, y, z, yaw: YAW + turn, lean }); this.c = Math.cos(this.yaw); this.s = Math.sin(this.yaw); this.mat = new THREE.Matrix4().compose(_p.set(x, y, z), Q.setFromAxisAngle(AX, lean), _s).multiply(_r.makeRotationY(this.yaw)); }
   /* where a place of its own is, `h` over its foot */
@@ -77,11 +78,24 @@ class Put {
     if (o.stand) { const [x, z] = this.w(a, b, h + hh); this.Z.floor(x, z, ha, hb, this.yaw + (o.yaw || 0), this.y + h + hh); }
   }
   draw(fn) { this.M.m.copy(this.mat); fn(this.M); this.M.m.identity(); }
-  /* a wall along its a or its b (`along`), at `off`, from `s0` to `s1` and `lo` to `hi`, with holes in it: [from, to, low, high] */
+  /* a wall along its a or its b (`along`), at `off`, from `s0` to `s1` and `lo` to `hi`, with holes in it: [from, to, low, high]. Solid in lengths of box, and drawn as one
+     skin whose corners are all shared (Session 3856): drawn as those boxes, the ends hidden where two of them met came through as dashed lines from floor to ceiling */
   wall(along, off, s0, s1, lo, hi, th, ink, surf, holes = [], o = {}) {
-    const cuts = [...new Set([s0, s1, ...holes.flatMap((q) => [q[0], q[1]])])].filter((k) => k >= s0 && k <= s1).sort((p, q) => p - q);
+    const cuts = [...new Set([s0, s1, ...holes.flatMap((q) => [q[0], q[1]])])].filter((k) => k >= s0 && k <= s1).sort((p, q) => p - q); let laid = 0;
     for (let i = 1; i < cuts.length; i++) { const p = cuts[i - 1], q = cuts[i], m = (p + q) / 2; let runs = [[lo, hi]]; for (const g of holes) if (m > g[0] && m < g[1]) runs = runs.flatMap(([a, b]) => (g[3] <= a || g[2] >= b ? [[a, b]] : [[a, g[2]], [g[3], b]].filter((r) => r[1] - r[0] > 0.02)));
-      for (const [a, b] of runs) { if (along === 'a') this.box(m, (a + b) / 2, off, (q - p) / 2, (b - a) / 2, th, ink, surf, { jit: 0.05, ...o }); else this.box(off, (a + b) / 2, m, th, (b - a) / 2, (q - p) / 2, ink, surf, { jit: 0.05, ...o }); } }
+      for (const [a, b] of runs) { laid++; if (along === 'a') this.box(m, (a + b) / 2, off, (q - p) / 2, (b - a) / 2, th, 0, 0, { ...o, draw: false }); else this.box(off, (a + b) / 2, m, th, (b - a) / 2, (q - p) / 2, 0, 0, { ...o, draw: false }); } }
+    if (o.draw === false) return;
+    const ys = [...new Set([lo, hi, ...holes.flatMap((q) => [q[2], q[3]])])].filter((y) => y >= lo && y <= hi).sort((p, q) => p - q), is = (i, j) => { if (i < 1 || j < 1 || i >= cuts.length || j >= ys.length) return false; const a = (cuts[i - 1] + cuts[i]) / 2, y = (ys[j - 1] + ys[j]) / 2; return !holes.some((g) => a > g[0] && a < g[1] && y > g[2] && y < g[3]); };
+    this.draw((M) => {
+      M.ink(ink, surf, o.jit ?? 0.05); const seed = M.seed; M.jit *= M.rnd(); M.rnd = () => 1;   /* one tone for the whole of it; and as many rolls taken as its boxes took, so that nothing drawn after it changes */
+      const k = (y) => lerp(0.8, 1, (y - lo) / (hi - lo)), at_ = (q, y, d) => (along === 'a' ? [q, y, off + d] : [off + d, y, q]), side = (w) => (flip, ...c) => { if (flip) c.reverse(); M.quad(...c.map((q) => at_(...q)), ...c.map((q) => k(q[1])), w, w, w, w); }, face = side(SHUT), shade = side(SHADE), A = along === 'a';
+      for (let i = 1; i < cuts.length; i++) for (let j = 1; j < ys.length; j++) { if (!is(i, j)) continue; const p = cuts[i - 1], q = cuts[i], a = ys[j - 1], b = ys[j];
+        face(!A, [p, a, th], [q, a, th], [q, b, th], [p, b, th]); face(A, [p, a, -th], [q, a, -th], [q, b, -th], [p, b, -th]);
+        if (is(i + 1, j)) for (const v of [A, !A]) shade(v, [q, a, th], [q, a, -th], [q, b, -th], [q, b, th]);   /* what the boxes' ends did for the shade: without them the sun comes in as a line down a corner */
+        if (!is(i + 1, j)) face(!A, [q, a, th], [q, a, -th], [q, b, -th], [q, b, th]); if (!is(i - 1, j)) face(A, [p, a, th], [p, a, -th], [p, b, -th], [p, b, th]);
+        if (!is(i, j + 1)) face(!A, [p, b, th], [q, b, th], [q, b, -th], [p, b, -th]); if (!is(i, j - 1)) face(A, [p, a, th], [q, a, th], [q, a, -th], [p, a, -th]); }
+      delete M.rnd; M.seed = seed; for (let i = 0; i < laid * 6; i++) M.rnd();
+    });
   }
 }
 
@@ -214,6 +228,8 @@ function camp(up, low, Z) {
   for (let k = 0; k < n; k++) { up.ink(0x8f8878, SURF.plaster, 0.02); const a = P(k, 6.3, y), b = P(k + 1, 6.3, y), c = P(k, 3.2, y), d = P(k + 1, 3.2, y); up.tri(a, c, d); up.tri(a, d, b); up.tri(c, [x, y, z], d); }
   const f = Z.floor(x, z, 7.8, 7.8, 0, y); f.in = (a, b) => { const i = Math.floor(((Math.atan2(b, a) / 6.28319) % 1 + 1) % 1 * n), p = P(i, 6.3, y), q = P(i + 1, 6.3, y); return (q[0] - p[0]) * (z + b - p[2]) - (q[2] - p[2]) * (x + a - p[0]) >= -0.01; };
   for (let k = 0; k < n; k += 2) { const a = P(k, 5.2, y), b = P(k, 6.9, y); Z.circle(a[0], a[2], 0.9, -22, y); Z.circle(b[0], b[2], 0.9, -22, -1.1); } Z.circle(x, z, 4.8, -22, y);
+  /* and its flanks, as they are drawn: between those rounds one swam three metres into them (Session 3856). Two courses, so that the slip, which goes down through the upper, is still walked */
+  for (const [q, h0, h1] of [[7.3, -22, -0.5], [6.5, -0.6, 1.3]]) Z.prism(bulging(Array.from({ length: n }, (_, k) => { const p = P(k, q, 0); return [p[0], p[2]]; })), h0, h1);
   /* the slip: worn flat, from its edge down under the water, toward the tower */
   const d = Math.hypot(x, z), cx = -x / d, cz = -z / d, yaw = Math.atan2(-cz, cx), hx = 4.4, mid = 9.2, sx = x + cx * mid, sz = z + cz * mid, top = (l) => y - 0.03 - (l + hx) * 0.42; Z.floor(sx, sz, hx, 1.5, yaw, (l) => top(l));
   for (let i = 0; i < 9; i++) { const l = -hx + (i + 0.5) * hx * 2 / 9, q = [sx + cx * l, sz + cz * l], h = top(l), M = h > 0.35 ? up : low; M.ink(h > 0.3 ? 0x7d7667 : 0x4b5143, SURF.plain, 0.08); const e = hx / 9 + 0.005, c8 = [[-e, -1], [e, -1], [e, 1], [-e, 1]].map(([a, b]) => [q[0] + cx * a - cz * b * 1.5, q[1] + cz * a + cx * b * 1.5, top(l + a)]), v = (i2, dn) => [c8[i2][0], c8[i2][2] - dn, c8[i2][1]]; M.quad(v(0, 0), v(3, 0), v(2, 0), v(1, 0)); for (const [a, b] of [[0, 1], [2, 3], [1, 2]]) M.quad(v(a, 0), v(b, 0), v(b, 2.6), v(a, 2.6), 1, 1, 0.7, 0.7); }

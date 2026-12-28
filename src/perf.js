@@ -182,6 +182,7 @@ export function text(res) {
   L.push(`The Old Gates, ${res.build}: the numbers on this machine, ${res.when}`);
   L.push(`Graphics: ${res.card}`);
   L.push(`Window: ${res.win[0]} × ${res.win[1]}, pixel ratio ${res.win[2]}`);
+  for (const k of ['sides', 'thru']) if (query.has(k)) L.push(`Drawn with &${k}=${query.get(k)} on the link (render/shared.js).`);
   const s = (ms) => (ms / 1000).toFixed(1) + ' s';
   L.push(`Load: ${mb(l.sent)} sent in ${l.files} files (${mb(l.full)} unpacked).`);
   L.push(`First frame ${s(l.first)} after the page was asked for: ${s(l.fetched)} fetching, ${s(l.built - l.fetched)} building the world (${s(l.land)} of it`);
