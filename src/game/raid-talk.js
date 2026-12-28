@@ -12,7 +12,7 @@ export function raidTalk(T) {
   const no = ['No.', 'no'];
   return {
     'raid:captain': { name: 'Raider Captain', title: 'He has done this before', root, nodes: {
-      ask: [() => `That was a fight. This is trade. ${P().words}, and you keep the ship.`, [label('Take it.'), ['And if I say no?', 'why'], no], null, 'An axe comes to rest on your shoulder. He is not even leaning on it.'],
+      ask: [() => `That was a fight. This is trade. ${P().words}. You keep the ship.`, [label('Take it.'), ['And if I say no?', 'why'], no], null, 'An axe comes to rest on your shoulder. He is not even leaning on it.'],
       why: ['Then you get up, and we do it again. You do not look as if you have another one in you.', [label('Take it, then.'), no]],
       yes: ['A third. People say raiders cannot count. They have never had to pay ten men.', [['Go, then.', null, null, does('yield')]], null, 'He weighs it in his hand, and does not open it.'],
       no: ['No. From down there.', [['From down here.', null, null, does('refuse')]], null, 'Somebody behind him stops laughing.'],

@@ -8,8 +8,8 @@
 //     With less than `YIELD.poor` gold and no goods it is another talk.
 //   - Yield: it is handed over, they go home over the rail, and in the dark she casts off; you are at your own wheel. No raider makes for you for `YIELD.days` days (`spared`, the world's
 //     flag 'raid:paid': the day).
-//   - Refuse: up with health for one blow, `grace` seconds in which nothing lands, `dry` before the flask can be had. They give ground; one throws down his axe and goes home; and the rest
-//     are slower to begin a blow until it is over (`Raid.refused`, world/raidcrew.js). To fall again is to die. Win, and whoever leads them asks YOU (`beg`).
+//   - Refuse: up with health for one blow, `grace` seconds in which nothing lands, `dry` before the flask can be had. They give ground; one throws down his axe and goes home; their
+//     captain hangs back until `first` of his men are down; and all are a little slower to begin a blow (`Raid.refused`, world/raidcrew.js). To fall again is to die. Win, and whoever leads them asks YOU (`beg`).
 // The words are game/raid-talk.js's. Nobody of a crew or beside you is asked for, taken or hurt.
 import { G, say } from './ctx.js';
 import { ITEMS, S, earn, flag, pay, setFlag, take } from './state.js';
@@ -23,10 +23,12 @@ import { lambert } from '../render/shared.js';
 import { SHIP } from '../world/ship.js';
 import { SeaShips } from '../world/seaships.js';
 import { CREW, cabinBoy, crossTo, toAxe, vanish } from '../world/raidcrew.js';
-import { damp, lerp, sat, smooth } from '../core/util.js';
+import { damp, lerp, sat } from '../core/util.js';
 
 /* seconds, metres and shares; first guesses */
-export const YIELD = { share: 1 / 3, poor: 15, days: 7, wait: 11, near: 2.1, least: 1.7, round: 2.0, up: 0.8, health: 5, grace: 2.2, dry: 8, back: 2.4, woken: 1 / 3, ask: 0.25, slow: 0.45 };
+export const YIELD = { share: 1 / 3, poor: 15, days: 7, wait: 11, near: 2.1, least: 1.7, round: 2.25, up: 0.8, health: 5, grace: 1.4, dry: 8, back: 2.0, woken: 1 / 3, ask: 0.2, slow: 0.15, first: 4 };
+/* and clicking at them is not the way out of it: the rule of actors/clearing.js, as the fort's outlaws have it (Session 3925). Their captain is not stopped by the second blow running, nor they by the third */
+const STANDS = { within: 2, swung: 1.6, secs: 9, cools: 1, knocks: 2, knock: 1.2, firm: 2, keeps: 0.4, earned: 1, missed: 0.8, steady: 5, trade: 2 };
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), KNEEL = { kind: 'knee', k: 0, h: 0, give: 0 };
 /* on one knee, a hand to the planks; `give`: the other holding something up */
 KNEEL.pose = (P, an, e, h, hy) => {
@@ -37,11 +39,10 @@ KNEEL.pose = (P, an, e, h, hy) => {
 /* and one of them, who asks */
 export const BEG = { kind: 'knee', k: 1, h: 0, pose(P, an, e, h, hy) { an.f0.set(0.12, 0.12, 0.34); an.f1.set(-0.16, 0.085, -0.3); P.lw = P.rw = 1; P.lh.set(-0.22, 0.95, -0.42); P.rh.set(0.22, 0.95, -0.42); P.rd.set(-0.3, 0.6, -0.7); P.lean = 0.12; P.head = 0.2; return lerp(hy, 0.5, e); } };
 
-const list = (L) => (L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0]);
 /* what they ask of one who carries this */
 export function price() {
   const goods = S.c.inv.filter((q) => WARES[q[0]] && q[1] > 0).map((q) => [q[0], q[1]]), rich = S.c.gold >= YIELD.poor, coin = rich ? Math.ceil(S.c.gold * YIELD.share) : 0;
-  const words = list([...(coin ? [`A third of your coin, that is ${coin}`] : []), ...(goods.length ? [(coin ? 'e' : 'E') + 'verything in your hold'] : [])]) || '';
+  const words = [...(coin ? [`A third of your coin, that is ${coin}`] : []), ...(goods.length ? [(coin ? 'e' : 'E') + 'verything in your hold'] : [])].join(', and ');
   return { coin, goods, poor: !coin && !goods.length, words, label: [...(coin ? [coin + ' gold'] : []), ...goods.map(([id, n]) => (n > 1 ? n + ' × ' : '') + ITEMS[id].name)].join(', ') };
 }
 
@@ -60,8 +61,10 @@ export const Yield = {
   fall(dark, then) {
     const p = G.player, R = G.raid, s = G.sail; if (R.cutting) R.drop(); if (s.helm) s.letGo(); this.on = true; this.R = R; this.asked = null; this.begs = false; this.ended = ''; this.dark = dark; this.then = then || null; this.who = null; this.placed = 0; this.go('fall');
     p.hp = 1; p.act = null; p.block = false; p.mode = 'move'; p.target = null; p.gliding = p.leaping = p.sneak = false; p.charge = -1; p.post = 0; p.vel.x = p.vel.z = 0; p.rapt = true; KNEEL.k = 0; KNEEL.give = 0; p.knelt = KNEEL; p.upT = G.t + 1; G.hitstop = Math.max(G.hitstop, 0.12); G.cam.shake(0.5); say('stagger', p.pos); feel(p, 'pain', 3);
-    R.set('parley'); for (const f of R.men) if (!f.dead && !f.gone) { if (f.act) f.act = null; f.release(); if (f.mode !== 'move') f.mode = 'move'; f.ai = 'idle'; if (f.job !== 'beaten') f.job = 'ring'; f.iframe = true; f.at = null; }
+    R.set('parley'); this.stop();
   },
+  /* every one of them leaves off (and those who have only now stood up on her) */
+  stop() { for (const f of this.R.men) if (!f.dead && !f.gone && f.job !== 'ring' && !f.quit) { if (f.act) f.act = null; f.release(); if (f.mode !== 'move') f.mode = 'move'; f.ai = 'idle'; f.job = 'ring'; f.at = null; } },
   /* the captain; the mate; the boy, who has been below until now */
   speaker() {
     const R = this.R, L = R.alive().filter((f) => !f.quit), c = L.find((f) => f.captain), m = c || L.find((f) => f.iron); if (m) { m.captain = true; R.fell = false; m.talkId = m.lead || (m.lead = m.iron ? 'raid:mate' : 'raid:captain'); if (m.iron) { m.name = 'The Mate'; } return m; }
@@ -70,13 +73,13 @@ export const Yield = {
   /* where each stands: he who speaks before you, and the rest about you */
   spots() {
     const p = G.player, R = this.R, D = p.deck || R.mine.deck, S0 = R.mine.deck === D ? R.mine : R.hers; let i = 0; const A = [1.25, -1.25, 2.1, -2.1, 3.0];
-    for (const f of [this.who, ...R.alive()]) { if (!f || f.cross || f.on !== S0 || (f !== this.who && f === R.boy)) continue; if (f === this.who && i++ && f.at) continue; const a = p.yaw + (f === this.who ? 0 : f.turn !== undefined && f.at ? f.turn : (f.turn = A[this.ring++ % A.length])), r = f === this.who ? (f === R.boy ? 1.5 : 1.45) : YIELD.round; f.at = [p.pos.x - Math.sin(a) * r, p.pos.z - Math.cos(a) * r]; }
+    for (const f of [this.who, ...R.alive()]) { if (!f || f.cross || f.on !== S0 || (f !== this.who && f === R.boy)) continue; if (f === this.who && i++ && f.at) continue; const a = p.yaw + (f === this.who ? 0 : f.turn !== undefined && f.at ? f.turn : (f.turn = A[this.ring++ % A.length])), r = f === this.who ? (f === R.boy ? 1.5 : 1.45) : YIELD.round; const l = D.local(_a.set(p.pos.x - Math.sin(a) * r, p.pos.y, p.pos.z - Math.cos(a) * r), _a); f.at = [l.x, l.z]; /* on her planks: she sails on under them */ }
   },
 
   /* the raid's own step, for as long as it is 'parley' (world/searaid.js) */
   tick(dt) {
     const p = G.player, R = this.R; if (!this.on) return; this.t += dt; if (this.st !== 'rise') { p.rapt = this.st !== 'talk'; p.upT = Math.max(p.upT, G.t + 0.3); if (p.grounded && !G.talking) p.vel.x = p.vel.z = 0; p.hp = Math.max(1, p.hp); }
-    KNEEL.k = this.st === 'rise' ? Math.max(0, KNEEL.k - dt / 0.6) : Math.min(1, KNEEL.k + dt / 0.45); KNEEL.give = damp(KNEEL.give, this.st === 'hand' && this.t < 1.3 && this.ended !== 'let' ? 1 : 0, 8, dt); for (const f of R.men) if (!f.dead && !f.gone) f.iframe = this.st !== 'rise';
+    KNEEL.k = this.st === 'rise' ? Math.max(0, KNEEL.k - dt / 0.6) : Math.min(1, KNEEL.k + dt / 0.45); KNEEL.give = damp(KNEEL.give, this.st === 'hand' && this.t < 1.3 && this.ended !== 'let' ? 1 : 0, 8, dt); for (const f of R.men) if (!f.dead && !f.gone) f.iframe = this.st !== 'rise'; if (this.st !== 'rise' && this.st !== 'hand') this.stop();
     this.carry(dt);
     if (this.st === 'fall') { if (R.men.length < CREW.length) return; if (!this.who) { this.who = this.speaker(); this.ring = 0; } if (this.dark) { if (this.t > (this.then ? 0 : 1)) this.stage(); return; } this.gather(); }
     else if (this.st === 'dark') this.set();
@@ -97,9 +100,9 @@ export const Yield = {
     if (!G.dark()) return; const R = this.R, q = R.q, b = q.b, p = G.player, y = SeaShips.you(), M = R.mine;
     if (!this.placed) { this.placed = 1; R.throwing = null; R.tail = null; R.held = [R.side * R.lying, 0.5, 0]; R.rv = [0, 0, 0]; R.put(q, y, R.held); R.was = R.held; q.v = y.v; b.sea.at = -9; b.fresh = true; R.pair(b); G.sail.trim(0); return; }
     if (this.placed++ < 3) return; const D = M.deck, stand = (f, S0, x, z) => { S0.deck.world(x, S0.deck.body.groundAt(x, z, S0.floor(z) + 0.3), z, f.pos); f.vel.set(0, 0, 0); f.deck = f.homeDeck = S0.deck; f.deckK = 1; f.on = S0; f.grounded = true; f.cross = null; f._way = null; f.at = null; };
-    if (R.boy) stand(R.boy, R.hers, 0.2, 7); p.deck = D; D.world(-0.6, SHIP.waist + 0.02, 0.4, p.pos); p.vel.set(0, 0, 0); p.deckK = 1; p.grounded = true; p.wet = 0; p.mode = 'move'; p.act = null; p.yaw = G.cam.yaw = D.yaw - R.side * Math.PI / 2; G.cam.pitch = 0.1; G.cam.init = false;
+    if (R.boy) stand(R.boy, R.hers, 0.2, 7); p.deck = D; D.world(0.5, SHIP.waist + 0.02, -1.4, p.pos); p.vel.set(0, 0, 0); p.deckK = 1; p.grounded = true; p.wet = 0; p.mode = 'move'; p.act = null; p.yaw = G.cam.yaw = D.yaw - R.side * Math.PI / 2; G.cam.pitch = 0.1; G.cam.init = false;
     let n = 0; this.ring = 0; for (const f of R.alive()) { toAxe(f); f.hands = null; if (f === this.who || (n < 3 && !f.quit && !f.captain && n++ < 3)) stand(f, M, 0, 0); else stand(f, R.hers, f.spot[0], f.spot[1]); } if (this.who === R.boy) stand(R.boy, M, 0, 0);
-    this.spots(); for (const f of [...R.alive(), this.who]) if (f.at && f.on === M) { D.body.resolve && void 0; f.pos.x = f.at[0]; f.pos.z = f.at[1]; f.yaw = f.yawTo(p); }
+    this.spots(); for (const f of [...R.alive(), this.who]) if (f.at && f.on === M) { D.world(f.at[0], D.body.groundAt(f.at[0], f.at[1], M.floor(f.at[1]) + 1.2), f.at[1], f.pos); f.yaw = f.yawTo(p); }
     KNEEL.k = 1; this.dark = false; this.go('fall'); this.t = YIELD.least - 0.6; fadeTo(0, 0.6);
   },
 
@@ -132,15 +135,18 @@ export const Yield = {
   over() { this.clear(); this.on = false; this.leaves = false; this.who = null; this.st = ''; const R = this.R; if (R && R.boy) { vanish(R.boy); R.boy = null; } },
 
   refuse() {
-    const R = this.R, p = G.player, boy = this.who === R.boy; this.go('rise'); p.rapt = true; p.hp = Math.min(YIELD.health, p.hpMax); p.upT = G.t + YIELD.up + YIELD.grace; p.dryT = G.t + YIELD.up + YIELD.dry; p.armed = true; p.combatT = G.t; p.stam = p.stamMax; say('sheathe', p.pos, 0.1); R.refused = true; this.boys = boy;
+    const R = this.R, p = G.player, boy = this.who === R.boy; this.go('rise'); p.rapt = true; p.hp = Math.min(YIELD.health, p.hpMax); p.upT = G.t + YIELD.up + YIELD.grace; p.dryT = G.t + YIELD.up + YIELD.dry; p.armed = true; p.combatT = G.t; p.stam = p.stamMax; say('sheathe', p.pos, 0.1); R.refused = true; this.downs = R.downs; this.boys = boy;
     const L = R.alive().filter((f) => f.on === (p.deck === R.hers.deck ? R.hers : R.mine) && !f.cross); for (const f of L) { feel(f, 'afraid', 3.5); f.job = 'back'; f.at = null; }
+    for (const f of R.alive()) f.k = { ...f.k, parked: f.captain ? STANDS : { ...STANDS, firm: 3 } };
     /* one of them has seen enough */
     const one = L.filter((f) => f !== this.who && !f.captain); if (one.length > 1 && !boy) { const f = one[one.length - 1]; this.quits(f); }
   },
-  quits(f) { f.quit = true; f.anim.hold(null, null); say('equip_iron', f.pos, 1); const R = this.R, L = R.over(R.hers), z = R.hers.deck.local(f.pos, _a).z; if (f.on === R.mine && L && L.length) crossTo(f, R.hers, -R.side, L.reduce((a, b) => (Math.abs(b - z) < Math.abs(a - z) ? b : a))); else f.job = 'beaten'; },
+  quits(f) { f.quit = true; f.anim.hold(null, null); say('equip_iron', f.pos, 1); this.home(f); },
+  /* one who wants no more of it goes back over, as soon as there is a place to go by */
+  home(f) { const R = f.raid, L = R.over(R.hers), z = R.hers.deck.local(f.pos, _a).z; if (f.on === R.mine && L && L.length) crossTo(f, R.hers, -R.side, L.reduce((a, b) => (Math.abs(b - z) < Math.abs(a - z) ? b : a))); else f.job = 'beaten'; },
   rise() {
     const R = this.R, p = G.player; if (this.t > YIELD.up) { p.rapt = false; p.knelt = null; } if (this.t < (this.boys ? 1.2 : YIELD.back)) return; p.knelt = null; p.rapt = false; this.on = false; this.clear(); this.st = '';
-    for (const f of R.alive()) { f.iframe = false; if (f.quit) continue; f.ai = 'fight'; f.job = f.on === f.raid.hers ? 'post' : 'over'; f.cool = 0.4 + 0.5 * (f.at ? 1 : 0); }
+    let k = 0; for (const f of R.alive()) { f.iframe = !!f.quit; if (f.quit) continue; f.ai = 'fight'; f.job = f.on === f.raid.hers ? 'post' : 'over'; f.cool = 0.5 + 0.6 * k++; }
     R.set('lashed'); R.sentAt = 0; if (this.boys) R.give();
   },
 
@@ -159,4 +165,3 @@ export const Yield = {
   end() { const p = G.player; if (this.on && p) { p.rapt = false; if (G.dark()) fadeTo(0, 0.6); } if (p && p.knelt === KNEEL) p.knelt = null; this.over(); this.begs = this.heard = this.talks = false; this.asked = null; },
 };
 Object.assign(TALK, raidTalk({ price: () => Yield.asked || price(), begs: () => Yield.begs, back: () => Yield.back(), act: (k) => Yield.act(k) }));
-void smooth;
