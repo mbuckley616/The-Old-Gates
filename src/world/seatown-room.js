@@ -20,6 +20,17 @@ function cloth(K, n, m, at, ink, ink2, back) {
   for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { K.ink(ink2 !== undefined && (Math.floor(j * 7 / m) % 3 === 1) ? ink2 : ink, SURF.cloth, 0.05); const q = [p[i][j], p[i][j + 1], p[i + 1][j + 1], p[i + 1][j]]; if (back) q.reverse(); K.quad(...q); }
 }
 
+/* the house's four walls, drawn: within and without each one skin whose corners are shared, and the reveals of what is cut through it. (Laid as lengths of box, the hidden ends where
+   two met were seen exactly edge on and came through the plaster as dashed lines from floor to ceiling.) `rows`: the wall's way, where it stands, its half length, its holes ([from, to,
+   low, high]); th, half its thickness */
+export function walls(P, rows, h, th, ink) {
+  P.draw((K) => { K.ink(ink, SURF.plaster, 0); for (const [al, off, w, holes] of rows) {
+    const s = Math.sign(off), at = (d, q, y) => (al === 'a' ? [q, y, off - s * d] : [off - s * d, y, q]), nums = (l) => [...new Set(l)].sort((p, q) => p - q);
+    for (const d of [0, th * 2]) { const xs = nums([-w + d, w - d, ...holes.flatMap((o) => [o[0], o[1]])]), ys = nums([0, h, ...holes.flatMap((o) => [o[2], o[3]])]); for (let i = 1; i < xs.length; i++) for (let j = 1; j < ys.length; j++) { const x = (xs[i - 1] + xs[i]) / 2, y = (ys[j - 1] + ys[j]) / 2; if (holes.some((o) => x > o[0] && x < o[1] && y > o[2] && y < o[3])) continue; const q = [at(d, xs[i - 1], ys[j - 1]), at(d, xs[i], ys[j - 1]), at(d, xs[i], ys[j]), at(d, xs[i - 1], ys[j])]; if ((d > 0) === (al === 'a' ? s > 0 : s < 0)) q.reverse(); K.quad(...q); } }
+    for (const [a, b, lo, hi] of holes) { const D = th * 2; for (const x of [a, b]) K.quad(at(0, x, lo), at(D, x, lo), at(D, x, hi), at(0, x, hi)); for (const y of [lo, hi]) K.quad(at(0, a, y), at(D, a, y), at(D, b, y), at(0, b, y)); }
+  } });
+}
+
 /* f its floor, h its eaves, ha and hb half its size, th the walls' half thickness */
 export function dryRoom(P, { f, h, ha, hb, rise }) {
   const R = rng('sea:town:room'), wood = SURF.wood, no = { solid: false };
@@ -37,7 +48,7 @@ export function dryRoom(P, { f, h, ha, hb, rise }) {
     for (const [q, t] of [[-0.1, 0.4], [0.12, -0.3]]) P.box(a, f + 0.13, b + q, 0.2, 0.04, 0.045, 0x2a231d, wood, { solid: false, yaw: t }); for (const [q, hh] of [[-0.45, 0.11], [0.4, 0.08]]) P.draw((K) => K.ink(0x7d6a4c).drum(a - 0.1, f + 1.2, b + q, 0.055, 0.05, hh * 2, 8)); P.box(a + 0.2, h + 2.2, b, 0.36, 1.25, 0.42, 0xa79d89, SURF.stone); }
 
   /* ---- the window over the square: a frame, one leaf of its shutter folded back outside, a deep sill */
-  { const { b, hw, lo, hi } = WINDOW, a = -ha + 0.18, y = f + (lo + hi) / 2, hh = (hi - lo) / 2; for (const s of [-1, 1]) { P.box(a, y, b + s * hw, 0.17, hh + 0.06, 0.05, OAK2, wood, no); P.box(a, y + s * hh, b, 0.17, 0.05, hw + 0.05, OAK2, wood, no); } P.box(a + 0.16, f + lo - 0.03, b, 0.16, 0.035, hw + 0.14, PALE, wood, no); P.box(a, y, b, 0.03, hh, 0.022, OAK, wood, no); P.box(a, y + 0.12, b, 0.03, 0.022, hw, OAK, wood, no);
+  { const { b, hw, lo, hi } = WINDOW, a = -ha + 0.18, y = f + (lo + hi) / 2, hh = (hi - lo) / 2; for (const s of [-1, 1]) { P.box(a, y, b + s * hw, 0.17, hh + 0.06, 0.05, OAK2, wood, no); P.box(a, y + s * hh, b, 0.17, 0.05, hw + 0.05, OAK2, wood, no); } P.box(a + 0.18, f + lo - 0.03, b, 0.18, 0.035, hw + 0.2, PALE, wood, no); for (const s of [-1, 1]) P.box(-ha + 0.51, y + 0.05, b + s * (hw + 0.045), 0.025, hh + 0.06, 0.055, OAK2, wood, no); P.box(-ha + 0.512, f + hi + 0.06, b, 0.03, 0.065, hw + 0.13, OAK2, wood, no); P.box(a, y, b, 0.03, hh, 0.022, OAK, wood, no); P.box(a, y + 0.12, b, 0.03, 0.022, hw, OAK, wood, no);
     P.box(a - 0.05, y, b, 0.06, hh, hw, 0, 0, { draw: false }); P.box(-ha - 0.08, y, b + hw + 0.32, 0.04, hh, 0.3, 0x4c6a62, wood, no); const [x, z] = P.w(a - 0.03, b); held.pane = { x, y: P.y + y, z, yaw: P.yaw, hw, hh }; }
 
   /* ---- the bed, in the corner: a frame with a head and a foot to it, a mattress, a pillow with a hollow in it, a sheet and a blanket turned back */
