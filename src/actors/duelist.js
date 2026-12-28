@@ -49,7 +49,7 @@ import { Cape } from './cape.js';
 import { pressed, answered, sated, isOpen } from './clearing.js';
 import { rng, angDelta, damp, dampAngle, sat } from '../core/util.js';
 import { S } from '../game/state.js';
-import { LOOT } from '../game/loot.js';
+import { LOOT, foundAs } from '../game/loot.js';
 import { tierAt } from '../world/layout.js';
 
 /* where it stands on its jump-in: open grass on the west meadow south of the west road, falling under two metres in
@@ -249,7 +249,7 @@ function carries(e) {
   const t = Math.min(3, Math.max(1, e.tier || 1)), R = rng('duel-loot:' + e.id), pool = LOOT.pools[t];
   let w = 0; for (const q of pool) w += q[1]; let u = R() * w, piece = pool[0][0]; for (const q of pool) { u -= q[1]; if (u < 0) { piece = q[0]; break; } }
   const add = DUELING.more * (t - 1);
-  return { gold: [DUELING.purse[0] + add, DUELING.purse[1] + add], loot: [['draught', 1], [piece, 1]] };
+  return { gold: [DUELING.purse[0] + add, DUELING.purse[1] + add], loot: [['draught', 1], [foundAs(piece, e.id, 2.5) /* (Session 3950) */, 1]] };
 }
 /* When midnight passes with the game running, the table is not made again by itself. Yesterday's go and today's come,
    each only while the player is `DUELING.far` off and the one going is not in a fight: nobody is seen to arrive or to

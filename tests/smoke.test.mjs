@@ -148,13 +148,15 @@ try {
     rows('torch').pop().click(); G.run(2, 1 / 60); out.torch = btn().textContent.trim() + ', ' + await press() + ', ' + await press();
     out.dmg = dmg.join(', '); St.S.c.equip.shield = offWas; St.S.c.equip.weapon = wasW; if (!hadTorch) St.take('torch', 1); if (!hadRusty) St.take('rusty_sword', 1); St.recalc(true);
     G.Panels.close(); G.run(2, 1 / 60); for (const id of lent) St.take(id, 1);
-    G.Panels.open('shop', 'bram'); G.run(2, 1 / 60);
+    /* he shows nobody a metal before the level at which it is found, and all he has to one who is past it (Session 3950) */
+    const lv = St.S.c.level, shelf = (n) => { St.S.c.level = n; G.Panels.open('shop', 'bram'); G.run(2, 1 / 60); return [...document.querySelectorAll('.pn-shop .pn-list')[0].querySelectorAll('.pn-row')].map((e) => e.dataset.id); };
+    const low = shelf(1), mid = shelf(4), up = shelf(5); out.shelf = !low.some((id) => /^(iron|steel)_/.test(id)) && low.includes('bronze_sword') && mid.includes('iron_shield') && !mid.includes('steel_sword') && up.length === SHOPS.bram.length;
     out.cut = SHOPS.bram.filter((id) => { const r = rows(id)[0]; if (!r) return true; r.click(); G.run(2, 1 / 60); const c = document.querySelector('.pn-card:not(.is-idle)'), m = c && c.querySelector('.pn-meta'), d = c && c.querySelector('.pn-desc');
       return !m || m.scrollWidth > m.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1 || d.scrollHeight > d.clientHeight + 1; }).join() || 'none';
-    G.Panels.close(); G.run(2, 1 / 60); out.shut = !G.Panels.current; out.errs = G.errs.slice(); return out;
+    St.S.c.level = lv; G.Panels.close(); G.run(2, 1 / 60); out.shut = !G.Panels.current; out.errs = G.errs.slice(); return out;
   });
-  t.check('the pack says what kind of harm a weapon does, a mace and the hammer handle as the axe’s line says, the button under a weapon’s rows is not hidden, a weapon is measured against the one in the hand only where the two harm alike, a torch in the hand offers to be put away, and nothing of what a thing does is cut off in the shop’s card',
-    told.harm === 'an edge, a point (a dagger), an edge (an axe or a mace), weight (an axe or a mace), weight (an axe or a mace), the word' && told.under === 'none' && told.dmg === '17(+4), 17(+4), 16(+3), 15, 9, 15' && told.torch === 'Equip, Unequip (held), Equip (away)' && told.cut === 'none' && told.shut && told.errs.length === 0, JSON.stringify(told));
+  t.check('the pack says what kind of harm a weapon does, a mace and the hammer handle as the axe’s line says, the button under a weapon’s rows is not hidden, a weapon is measured against the one in the hand only where the two harm alike, a torch in the hand offers to be put away, nothing of what a thing does is cut off in the shop’s card, and a smith shows iron from the second level and steel from the fifth',
+    told.harm === 'an edge, a point (a dagger), an edge (an axe or a mace), weight (an axe or a mace), weight (an axe or a mace), the word' && told.under === 'none' && told.dmg === '17(+4), 17(+4), 16(+3), 15, 9, 15' && told.torch === 'Equip, Unequip (held), Equip (away)' && told.cut === 'none' && told.shelf && told.shut && told.errs.length === 0, JSON.stringify(told));
 
   // armour worn on the head, the hands and the legs (backlog 1.12; his two As of 11 Dec 2026: the seven pieces as picked, and
   // "Heavy costs stamina; the roll itself stays"). What each stops is a first guess: the sums here are those guesses
@@ -231,6 +233,7 @@ try {
     const row = (sd, id) => [...document.querySelectorAll('.pn-shop .pn-list')[sd].querySelectorAll('.pn-row')].find((e) => e.dataset.id === id);
     const see = (sd, id) => { row(sd, id).click(); G.run(2, 1 / 60); const f = G.Panels.thing, c = document.querySelector('.pn-card:not(.is-idle)'), th = document.querySelector('.pn-shop .pn-thing');
       return [f.kind || 'none', f.on ? (f.leans ? 'leans' : 'upright') : 'off', th && th.offsetParent ? (c.contains(th) ? (c.closest('.pn-l') ? 'left' : 'right') : 'astray') : 'nowhere'].join(' '); };
+    const lv = St.S.c.level; St.S.c.level = 5;   /* (all he has: Session 3950) */
     G.Panels.open('shop', 'bram'); G.run(2, 1 / 60);
     /* his list is longer than its page: it is marked at the foot while more lies below, and at the head once it is scrolled */
     const L0 = document.querySelectorAll('.pn-shop .pn-list')[0], fold = () => ['above', 'below'].filter((k) => L0.classList.contains('is-' + k)).join('+') || 'whole';
@@ -252,7 +255,7 @@ try {
     const low = (id) => { const m = wornPiece({ ...G.player.base, ...St.ITEMS[id].look }, St.ITEMS[id].type); m.geometry.computeBoundingBox(); const y = m.geometry.boundingBox.min.y; m.geometry.dispose(); return +y.toFixed(2); };
     out.hand = low('iron_gauntlets'); out.foot = low('leather_greaves');
     G.Panels.close(); G.run(2, 1 / 60); out.off = G.Panels.thing.on;
-    if (lent) St.take('old_staff', 1); out.same = St.S.c.gold === gold && JSON.stringify(St.S.c.inv) === inv; out.errs = G.errs.slice(); return out;
+    St.S.c.level = lv; if (lent) St.take('old_staff', 1); out.same = St.S.c.gold === gold && JSON.stringify(St.S.c.inv) === inv; out.errs = G.errs.slice(); return out;
   });
   t.check('the shop’s card shows the chosen thing by itself: a sword and a bow lying along the card, a shield upright, the torch, and a thing of yours on your own page; a hat, a jerkin, gauntlets and greaves as things that lie on a counter (Session 3622); every worn thing has a piece off a body too, for the ground, the gauntlets with the hand in them and the greaves with the foot; arrows and a loaf are shown too (Session 3622); no card is cut; it is drawn on the page; nothing is bought or sold by it; it goes when the shop shuts; his list, longer than its page, is marked at the foot and then at the head',
     alone.fold === 'below,above,below' && alone.sword === 'ironsword leans left' && alone.bow === 'huntbow leans left' && alone.arrows === 'arrows leans left' && alone.hat === 'kettle_hat upright left' && alone.mine === 'staff leans right' && alone.shield === 'shield upright left' && alone.torch === 'torch leans left' && alone.bread === 'bread upright left' &&

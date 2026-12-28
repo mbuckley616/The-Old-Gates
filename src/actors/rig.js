@@ -395,7 +395,7 @@ function helm(B, s, H) {
     return;
   }
   // an iron shell: a cone for the nasal helm, a dome for the kettle hat
-  const cone = s.helm === 'nasal';
+  const cone = s.helm !== 'kettle';
   B.tube([
     ring(1.698, 0.104, 0.122, c),
     ring(1.75, 0.104, 0.122, c),

@@ -8,10 +8,10 @@
    It is nobody's power and costs nothing */
 import { G } from '../game/ctx.js';
 import { Input } from '../core/input.js';
-import { wayOf } from '../actors/climb.js';
+import { paceOf, wayOf } from '../actors/climb.js';
 import { clamp, lerp, smooth } from '../core/util.js';
 
-export const CLIMB = { up: 1.9, fast: 2.9, down: 2.6, take: 0.35, push: 0.3 };       // metres a second; seconds. First guesses
+export const CLIMB = { take: 0.35, push: 0.3 };       // seconds. How fast is a climber's own (`PACES`, actors/climb.js; Session 3955)
 const V = () => new THREE.Vector3(), _a = V(), _b = V(), _p = V(), mv = [0, 0], say = (n, v = 0.6) => G.sound && G.sound.play(n, { at: G.player.pos, vol: v });
 export const Climb = {
   on: null, ship: null, s: 0, len: 1, k: 0, push: 0, x0: V(), yaw0: 0, wait: 0,
@@ -49,7 +49,7 @@ export const Climb = {
   update(dt) {
     const w = this.on; if (!w) return; const p = G.player, d = this.ship.deck, I = Input;
     if (p.mode !== 'ride' || p.dead || p.down || p.zone !== 'coast') { this.letGo(); return; }
-    const y = G.control && !G.paused && I.move(mv) ? mv[1] : 0, run = I.down('sprint'), go = y > 0.3 ? (run ? CLIMB.fast : CLIMB.up) : y < -0.3 ? -CLIMB.down : 0, was = this.s; this.k = Math.min(1, this.k + dt / CLIMB.take); if (this.k >= 0.5) this.s += go * dt;
+    const y = G.control && !G.paused && I.move(mv) ? mv[1] : 0, run = I.down('sprint'), go = Math.abs(y) > 0.3 ? paceOf(p.hung, y, run) : 0, was = this.s; this.k = Math.min(1, this.k + dt / CLIMB.take); if (this.k >= 0.5) this.s += go * dt;
     if (Math.floor(this.s / w.step) !== Math.floor(was / w.step)) say(w.kind === 'chain' ? 'step_stone' : 'step_wood', 0.28);
     const u = clamp(this.s / this.len, 0, 1), f = w.face, e = smooth(0, 1, this.k), c = Math.cos(d.yaw), s = Math.sin(d.yaw), side = f[0] * c + f[2] * s, fwd = -f[0] * s + f[2] * c;
     _p.set(lerp(w.a[0], w.b[0], u) - f[0] * w.off, lerp(w.a[1], w.b[1], u) - 0.2, lerp(w.a[2], w.b[2], u) - f[2] * w.off); if (e < 1) _p.lerpVectors(this.x0, _p, e); d.world(_p.x, _p.y, _p.z, _b);
