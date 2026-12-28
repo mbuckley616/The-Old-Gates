@@ -77,9 +77,9 @@ const spoken = (id) => ({ 'The second time': () => times(id) === 1, 'After that'
 
 /* on his bench he is the ship's (game/one-tag.js), and has this as well once she floats: his own line there is still what he says if you have put him off */
 export const wireGervase = () => {
-  const P = G.sitters.PEOPLE.gervase; if (!P || P.crewed) return; P.crewed = true; const add = W(GERVASE_HOME); P.words = { ...P.words, nodes: { ...P.words.nodes, ...add } };
+  const P = G.sitters.PEOPLE.gervase; if (!P || P.crewed) return; P.crewed = true; const add = W(GERVASE_HOME), two = Object.keys(add).filter((k) => P.words.nodes[k]); if (two.length) throw new Error('crew: his page has a ' + two); P.words = { ...P.words, nodes: { ...P.words.nodes, ...add } };
   for (const k in GERVASE_HOME) { const n = GERVASE_HOME[k]; P.nodes[k] = [n.say, n.opts.map((o) => [o[0], o[1]]), () => { if (k === 'home') { sit('gervase:asked'); begin(); } if (k === 'home4') goRound(); return 0; }, () => n.tell || '']; }
-  const root = P.root; let turn = 0; P.root = () => { if (!afloat() || !sat('gervase:launched') || (G.launch && G.launch.evening())) return root(); return round() ? 'went' : !sat('gervase:asked') ? 'home' : turn++ % 2 ? root() : 'again'; };
+  const root = P.root; let turn = 0; P.root = () => { if (!afloat() || !sat('gervase:launched') || (G.launch && G.launch.evening())) return root(); return round() ? 'hat' : !sat('gervase:asked') ? 'home' : turn++ % 2 ? root() : 'again'; };
 };
 sitter('gervase_crew', { words: GERVASE, when: {
   'Aboard, and not begun': () => true, 'On the round': () => round() > 1, 'All four floats, and not tied up': () => round() > FLOATS, 'Home, and tied up': () => round() > FLOATS && !!flag('crew:home'),

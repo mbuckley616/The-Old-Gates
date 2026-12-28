@@ -18,6 +18,7 @@ import { Nav, shipOf, shipmate } from '../actors/shipmate.js';
 import { BUNKS, CHAIRS, SEAT, TABLE, drawChair, drawCover, drawLaid, drawOwn } from './crew-berths.js';
 import { AT, CF, LF } from './ship-below.js';
 import { SHIP } from './ship.js';
+import { Mesher, SURF } from './kit.js';
 import { HARBOURS, SMALL, THINGS } from './seachart.js';
 import { PLACES } from './seaplaces.js';
 import { ashore, atPot, said, wakes } from './crew-ashore.js';
@@ -32,7 +33,13 @@ LOOKS.idir_crew = { fair: 0.4, faceSeed: 17, skin: 0x7a4e30, hair: 0x17110d, hai
 
 /* ---- what the hands do that nothing else has */
 const beat = (t) => { const u = (t * 0.95) % 4; return u < 3 ? u % 1 : -1; };   /* three blows and a rest to listen */
-const hammer = (P, t, c) => { const u = c.beat = beat(t), k = u < 0 ? 0.25 : u < 0.62 ? smooth(0, 0.62, u) : 1 - smooth(0.62, 0.74, u); P.rw = P.lw = 1; P.rh.set(0.17, 0.62 + 0.42 * k, -0.42 + 0.1 * k); P.rd.set(0, 0.2 + 0.8 * k, -1 + 0.6 * k); P.lh.set(-0.1, 0.5, -0.5); P.lean = -0.5 + 0.08 * k; P.head = u < 0 ? -0.02 : -0.3; if (u < 0) P.tilt = 0.2; };
+const lift = (u) => (u < 0 ? 0.12 : u < 0.62 ? smooth(0, 0.62, u) : 1 - smooth(0.62, 0.72, u));
+/* on his knees at a seam, a hand flat by it; and between the threes he bends his ear to it */
+const hammer = (P, t, c) => { const u = c.beat = beat(t), k = c.lift = lift(u); P.rw = P.lw = 1; P.rh.set(0.16, 0.2 + 0.5 * k, -0.5 + 0.14 * k); P.rd.set(0, 0.1 + 0.8 * k, -1 + 0.5 * k); P.lh.set(-0.2, 0.09, -0.56); P.lean = 0.62 - 0.14 * k; P.head = u < 0 ? -0.1 : 0.05; if (u < 0) P.tilt = 0.3; };
+/* the hammer itself, in his fist: its handle's end at the origin, and its head to -z */
+function tool() { const m = new Mesher(39540); m.at(0, 0, 0).ink(0x9a7a4c, SURF.wood, 0.05).box(0, 0, -0.1, 0.012, 0.016, 0.17); m.ink(0x4a4c52, SURF.plain, 0.05).box(0, -0.012, -0.27, 0.02, 0.055, 0.022); return m.mesh('ship:hammer'); }
+const _p = new V3(), _q = new V3();
+function inHand(c) { const on = c.at === true && c.lift !== undefined; let m = c.tool; if (!m) { m = c.tool = tool(); m.matrixAutoUpdate = true; c.rig.root.add(m); } m.visible = on; if (!on) return; _p.set(0, -0.075, -0.005).applyMatrix4(c.rig.bones.handR.matrixWorld); c.rig.root.worldToLocal(_p); m.position.copy(_p); m.quaternion.setFromUnitVectors(_q.set(0, 0, -1), _p.set(-0.12, 1.5 * c.lift - 0.35, -1).normalize()); }
 const shade = (P, t) => { const k = smooth(0.2, 0.6, Math.sin(t * 0.21)); P.lw = 1; P.lh.set(-0.3, 1.0, -0.36); P.rw = k; P.rh.set(0.07, 1.63, -0.2); P.rd.set(-0.9, 0.1, -0.2); P.lean = -0.06; };
 const flat = (P) => { P.rw = 1; P.rh.set(0.2, 1.02, -0.4); P.rd.set(0, -0.2, -1); };
 
@@ -41,7 +48,7 @@ const ship = (o) => ({ ship: true, ...o }), P = {}; P.bed = {}; P.chair = {};
 for (const b of BUNKS) P.bed[b.id] = ship({ x: b.x, y: LF, z: b.z, yaw: b.yaw, lie: b.lie, feet: 0 });
 for (const k in CHAIRS) P.chair[k] = ship({ x: CHAIRS[k].x, y: LF, z: CHAIRS[k].z, yaw: CHAIRS[k].yaw, seat: SEAT, rest: 'chair', does: k === 'idir' ? 'talk' : 'eat', tall: TABLE.tall, away: false });
 const G_ = {   /* the carpenter's round, by the hour */
-  boat: ship({ x: -1.05, y: D, z: 0.3, yaw: 0.6, does: hammer, hits: true }), bow: ship({ x: -1.1, y: FO, z: -9.6, yaw: 0.4, does: hammer, hits: true }), hold: ship({ x: -1.35, y: LF, z: -7.6, yaw: W, does: hammer, hits: true }), stern: ship({ x: 1.9, y: Q, z: 10.6, yaw: Math.PI, does: hammer, hits: true }),
+  boat: ship({ x: -1.05, y: D, z: 0.3, yaw: 0.6, seat: 0.3, rest: 'kneel', does: hammer, hits: true }), bow: ship({ x: -1.1, y: FO, z: -9.6, yaw: 0.4, seat: 0.3, rest: 'kneel', does: hammer, hits: true }), hold: ship({ x: -1.35, y: LF, z: -7.6, yaw: W, seat: 0.3, rest: 'kneel', does: hammer, hits: true }), stern: ship({ x: 1.9, y: Q, z: 10.6, yaw: Math.PI, seat: 0.3, rest: 'kneel', does: hammer, hits: true }),
   rail: ship({ x: 2.4, y: D, z: 0.9, yaw: E, does: flat }), wheel: ship({ x: 1.75, y: Q, z: 9.0, yaw: 0, does: 'back' }), home: ship({ x: -2.45, y: D, z: 0.0, yaw: W, does: flat }),
 };
 const S_ = { bow: ship({ x: 0.95, y: FO, z: -9.9, yaw: 0, does: shade, turns: false }), plank: ship({ x: -2.3, y: D, z: 1.0, yaw: W, does: 'back' }), night: ship({ x: 0.95, y: FO, z: -9.9, yaw: 0, does: 'back', turns: false }) };
@@ -63,7 +70,7 @@ const own = { sera: () => (hers('sera') ? 'Lookout' : 'Of Ashenmoor') };
 function body(id) {
   const [name, title] = NAMES[id], here = () => (hers(id) || (id === 'gervase' && round())) && !!shipOf();
   const f = shipmate(id + '_crew', { name, title: own[id] ? own[id]() : title, plan: () => { if (own[id]) f.title = own[id](); if (here()) return fight() && !round() ? P.chair[id] : who[id](G.sky.hour); return id === 'gervase' ? null : ashore[id](); }, during: id === 'idir' ? (n, c, g) => { if (n === 'which') { g.face = 0.67 + Math.PI; return 'back'; } if (n === 'yes' || n === 'no1') return 'eat'; return null; } : id === 'gervase' ? (n) => (n === 'home' || n === 'bunk' ? flat : null) : null, muted: id === 'idir' ? () => atPot() : null });
-  f.wakes = id === 'sera' ? wakes : null; F[id] = f; return f;
+  f.wakes = id === 'sera' ? wakes : null; if (id === 'gervase') f.after = (c) => { c.at = f.aboard && !!f.place() && !!f.place().hits && !f.busy() && Talk.npc !== f; inHand(c); }; F[id] = f; return f;
 }
 const extra = { finn: () => shipmate('finn_quay', { name: 'Finn', title: 'On Leave', plan: () => ashore.finn(), muted: () => !!(G.crewAshore && G.crewAshore.w.step === 'gone') }), renaud: () => shipmate('renaud_crew', { name: 'Renaud', title: 'Harbour Master', plan: () => ashore.renaud(), muted: () => true }) };
 function passenger(id) { const R = RIDERS[id], key = 'rider_' + id; if (R.look && !LOOKS[key]) LOOKS[key] = typeof R.look === 'string' ? LOOKS[R.look] : R.look; return shipmate(key, { name: R.name || '', title: R.title || 'Passenger', plan: () => { if (!flag('rider:' + id) || !shipOf()) return R.ashore ? R.ashore() : null; const h = G.sky.hour; return (R.where && R.where(h)) || (abed(h) ? GUEST.bed : atSupper() ? P.chair.guest : GUEST.day); }, during: R.during || null, muted: R.mute ? () => true : null }); }

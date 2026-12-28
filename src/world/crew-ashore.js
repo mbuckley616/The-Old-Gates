@@ -20,7 +20,7 @@ import { smooth } from '../core/util.js';
 
 const V3 = THREE.Vector3, E = -Math.PI / 2, W = Math.PI / 2;
 export const ROUND = [[668, 692], [762, 690], [792, 798], [704, 832]], REACH = 26;
-export const POST = { x: 600.4, z: 764.4, yaw: E }, BED = { x: 599.5, z: 768.6 }, LAMP = { x: 595.0, z: 762.2 }, EDGE = { x: 594.0, z: 767.2 };
+export const POST = { x: 600.4, z: 764.4, yaw: E }, BED = { x: 599.5, z: 768.6 }, LAMP = { x: 596.1, z: 759.2 }, EDGE = { x: 594.0, z: 767.2 };
 /* the fire: its middle, and the way he faces over it, away from the parapet. `spot(x, z)`: x along it, z before it (under nought) */
 export const FIRE = { x: 592.9, z: 776.2, yaw: 0.67 }, fire = (x, z) => [FIRE.x + x * Math.cos(FIRE.yaw) + z * Math.sin(FIRE.yaw), FIRE.z - x * Math.sin(FIRE.yaw) + z * Math.cos(FIRE.yaw)];
 const POTX = [-0.8, 0, 0.8], hour = () => G.sky.hour, day = () => hour() > 6.8 && hour() < 20;
@@ -89,7 +89,7 @@ let here = false;
 function spots(y) {
   if (here) return; here = true;
   POTX.forEach((x, i) => { const [a, b] = fire(x, -0.85), [c, d] = fire(x, 0); addSpot({ id: 'crew:pot:' + i, zone: Z, x: a, y, z: b, r: 0.75, label: 'Taste the ' + ['first', 'second', 'third'][i] + ' soup', when: () => mayTaste() && !sat('idir:' + POTS[i]) && !doing && !Talk.id, act: () => { face(c, d); say('potion', new V3(c, y + 0.6, d), 0.5);
-    hands((P, t) => { const u = smooth(0.2, 1.0, t) * (1 - smooth(1.2, 1.35, t)) + smooth(1.35, 1.9, t); P.rw = 1; P.rh.set(0.12 * (1 - 0.7 * smooth(1.2, 1.9, t)), t < 1.2 ? 0.9 - 0.2 * u : 0.75 + 0.78 * smooth(1.2, 1.95, t), t < 1.2 ? -0.35 - 0.3 * u : -0.6 + 0.42 * smooth(1.2, 1.95, t)); P.rd.set(-0.5, 0.2, -0.8); P.lean = t < 1.2 ? -0.22 * u : -0.16 * (1 - smooth(1.2, 1.9, t)); P.head = t < 1.2 ? -0.2 * u : 0.06; }, 2.5, () => { const f = G.crewmates && G.crewmates.F.idir; if (!f || sat('idir:' + POTS[i])) return; startTalk('idir_crew', f); Talk.go(POTS[i]); }); } }); });
+    hands((P, t) => { const u = smooth(0.2, 1.0, t) * (1 - smooth(1.2, 1.35, t)) + smooth(1.35, 1.9, t); P.rw = 1; P.rh.set(0.12 * (1 - 0.7 * smooth(1.2, 1.9, t)), t < 1.2 ? 0.9 - 0.2 * u : 0.75 + 0.78 * smooth(1.2, 1.95, t), t < 1.2 ? -0.35 - 0.3 * u : -0.6 + 0.42 * smooth(1.2, 1.95, t)); P.rd.set(-0.5, 0.2, -0.8); P.lean = t < 1.2 ? 0.26 * u : 0.16 * (1 - smooth(1.2, 1.9, t)); P.head = t < 1.2 ? -0.2 * u : 0.06; }, 2.5, () => { const f = G.crewmates && G.crewmates.F.idir; if (!f || sat('idir:' + POTS[i])) return; startTalk('idir_crew', f); Talk.go(POTS[i]); }); } }); });
   addSpot({ id: 'crew:lamp', zone: Z, x: LAMP.x + 0.5, y, z: LAMP.z, r: 1.5, label: 'Light the lamp again', when: () => w.step === 'lamp' && !w.lit && !w.busy && !doing, act: () => { face(LAMP.x, LAMP.z); hands((P, t) => { const u = smooth(0, 0.5, t) * (1 - smooth(1.5, 1.8, t)); P.rw = u; P.rh.set(0.05, 1.93, -0.42); P.rd.set(0, 0.9, -0.4); P.lw = u; P.lh.set(-0.14, 1.75, -0.4); P.head = 0.3 * u; }, 1.8, () => { w.lit = true; w.t = 0; say('light_catch', LAMP3, 0.8); }); } });
   addSpot({ id: 'crew:renaud', zone: Z, x: EDGE.x + 0.9, y, z: EDGE.z, r: 1.9, label: 'Turn him round', when: () => { const f = G.crewmates && G.crewmates.F.renaud; return w.step === 'renaud' && !w.turned && !w.busy && !doing && f && f.rig.root.visible && Math.hypot(f.pos.x - EDGE.x, f.pos.z - EDGE.z) < 0.6; }, act: () => { face(EDGE.x, EDGE.z); hands((P, t) => { const u = smooth(0, 0.35, t) * (1 - smooth(0.9, 1.2, t)); P.rw = P.lw = u; P.rh.set(0.18, 1.4, -0.52); P.lh.set(-0.18, 1.4, -0.52); P.rd.set(0, 0.3, -1); }, 1.2, () => { w.turned = true; w.t = 0; }); } });
 }

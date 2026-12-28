@@ -22,7 +22,7 @@ try {
   await begin('crew-watch');
   const watch = await page.evaluate(() => {
     const M = G.crewmates, w = G.crewAshore.w, out = []; run(2); out.push(use()); G.run(6, 1 / 30); talk('Sera. You’re alive.', 'What are you guarding?', 'When did you last sleep?', 'Let me stand your watch.', 'One night. I’ll wake you at dawn.', '(You take the watch.)');
-    const until = (f, n = 40) => { for (let i = 0; i < n && !f(); i++) run(1); return !!f(); }; out.push(until(() => w.step === 'lamp' && !w.lit)); go(596, 762.2); out.push(use()); out.push(until(() => w.step === 'renaud')); go(596.6, 769); until(() => M.F.renaud && Math.abs(M.F.renaud.pos.x - 594) < 0.4 && !M.F.renaud.busy()); go(595.1, 767.4); out.push(use());
+    const until = (f, n = 40) => { for (let i = 0; i < n && !f(); i++) run(1); return !!f(); }; out.push(until(() => w.step === 'lamp' && !w.lit)); go(597.2, 759.6); out.push(use()); out.push(until(() => w.step === 'renaud')); go(596.6, 769); until(() => M.F.renaud && Math.abs(M.F.renaud.pos.x - 594) < 0.4 && !M.F.renaud.busy()); go(595.1, 767.4); out.push(use());
     until(() => w.step === 'finn' && M.F.finn && M.F.finn.zone === 'coast' && !M.F.finn.busy() && M.F.finn.pos.x > 597); go(596.6, 766.2); out.push(use()); talk('She is.', 'From here. Quietly.', 'Bed, Finn.', 'Then go and do the window.'); out.push(until(() => St.S.w.flags['crew:watch']), G.sky.hour > 5.9 && G.sky.hour < 6.5); run(2); go(598.2, 767.6); out.push(use()); talk('Nothing.', 'There’s a bunk on my ship, if you want it.', 'No. There’s a stair.', 'You do.', 'Come aboard.'); out.push(G.crew.hers('sera')); return out.join(',');
   });
   t.check('Sera’s watch: a lamp, the harbour master and Finn, and then it is morning', watch === 'Talk to Sera,true,Light the lamp again,true,Turn him round,Talk to Finn,true,true,Talk to Sera,true', watch);
@@ -43,10 +43,12 @@ try {
     const C = G.crew, M = G.crewmates, d = G.sail.ship.deck, p = G.player, out = [], l = (f) => d.local(f.pos, new THREE.Vector3()), { Nav } = await import('/src/actors/shipmate.js'); const was = l(M.F.sera); G.sail.yaw += 0.6; run(1); out.push(l(M.F.sera).distanceTo(was) < 1e-6);
     /* every place they go to has a way to it from the deck */
     const at = [...Object.values(M.G_), ...Object.values(M.S_), ...Object.values(M.I_), ...Object.values(M.P.bed), ...Object.values(M.P.chair), ...Object.values(M.GUEST)]; const lost = at.filter((q) => !Nav.way({ x: 0.4, y: 2.1, z: 3.2 }, { x: q.x, y: d.body.groundAt(q.x, q.z, q.y + 0.2), z: q.z })).length; out.push(Nav.of === d, lost);
+    /* in a talk the view stays aboard with you, however she goes */
+    { const { startTalk } = await import('/src/game/play.js'), f = M.F.sera; d.world(l(f).x, l(f).y, l(f).z + 1.2, p.pos); p.deck = d; p.vel.set(0, 0, 0); G.run(4, 1 / 30); startTalk('sera_crew', f); G.run(20, 1 / 30); const v = () => d.local(G.cam.cut.pos, new THREE.Vector3()), a = v(); G.sail.x += 40; G.sail.yaw += 0.5; run(1); out.push(v().distanceTo(a) < 0.05); T.close(); run(2); }
     C.rider('ada', { name: 'Ada', look: 'nadira' }); C.takeAboard('ada', 'portclare'); run(2); out.push(C.aboard().length, M.F['rider:ada'].place() === M.P.chair.guest); C.setDown('ada', 'portclare'); run(1); out.push(C.riding().length, M.F['rider:ada'].rig.root.visible);
     G.beside('soldier'); run(2); const a = G.ally, put = (x, y, z, b) => { d.world(x, y, z, b.pos); b.vel.set(0, 0, 0); b.deck = d; b.deckK = 1; }; put(1.2, 2.12, 3.4, a); put(0.2, 2.12, 3.2, p); run(2); a.bid(p); run(1); out.push(C.allyWaits()); put(0.6, 1.52, 8, p); run(3); G.sail.yaw += 0.4; run(1); const q = l(a); out.push(!!a.waiting, Math.hypot(q.x, q.z + 6.62) < 0.3); G.beside(null); return out.join(',');
   });
-  t.check('she carries them where they stand, each place has a way to it, and a passenger and a companion have a place', ride === 'true,true,0,4,true,0,false,true,true,true', ride);
+  t.check('she carries them where they stand, each place has a way to it, and a passenger and a companion have a place', ride === 'true,true,0,true,4,true,0,false,true,true,true', ride);
   const thrown = [...errs, ...await page.evaluate(() => G.errs)]; t.check('nothing was thrown', !thrown.length, thrown.slice(0, 3).join(' | '));
 } catch (e) { t.fail(e); } finally { await game.close(); }
 t.done();

@@ -11,7 +11,7 @@ export const GERVASE_HOME = {
   home3: { say: 'Round the harbour. There’s four floats out there for the fishing. Round those and home, and no scraping. I’ll hear it before you do.', opts: [['Get aboard.', 'home4'], ['Not today.', null]] },
   home4: { tell: 'He is already walking.', say: 'You’ll tie her up yourself, mind. I’m only there to see it.', opts: [BYE] },
   again: { say: 'The floats are still there. So am I.', opts: [['Get aboard.', 'home4'], BYE] },
-  went: { say: 'She’s that way. I’ve not forgotten. I’m getting my hat.', opts: [BYE] },
+  hat: { say: 'She’s that way. I’ve not forgotten. I’m getting my hat.', opts: [BYE] },
 };
 
 /* Gervase aboard: on his round, at the end of it, and as one of hers */
