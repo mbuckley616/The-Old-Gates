@@ -40,7 +40,7 @@ function go(c, dt, seat, back) {
   c.v = v; c.lie += (smooth(0.6, 5, d) - c.lie) * Math.min(1, dt * LURE.rise); c.yaw = dampAngle(c.yaw, d > 2 ? Math.atan2(-dx, -dz) : Math.atan2(c.x, c.z), 3, dt);   /* there: it looks up at the tower */
 }
 /* lying on the water's underside, arms out before it: the legs do the work */
-function swim(b, c, dt) {
+export function swim(b, c, dt) {
   const B = b.rig.bones, t = (c.ph += dt * (1.5 + c.v * 0.5)), k = c.lie, s = Math.sin(t * 2), u = Math.sin(t * 0.8);
   turn(B.hips, 0, 0.1 * s); turn(B.spine, 0.04 * u, 0, 0.06 * s); turn(B.chest, 0, 0.12 * s); turn(B.neck, 0.35 * k); turn(B.head, 0.35 * k + 0.05 * u, 0, 0.1 * u);
   for (const [n, e] of [['R', 1], ['L', -1]]) { turn(B['arm' + n], lerp(0.35, 2.75 + 0.2 * e * s, k), 0, e * lerp(0.16, 0.24, k)); turn(B['fore' + n], lerp(0.25, 0.12, k)); turn(B['hand' + n], 0); turn(B['thigh' + n], 0.32 * e * s * lerp(0.4, 1, k)); turn(B['shin' + n], -0.3 - 0.2 * e * s); }
