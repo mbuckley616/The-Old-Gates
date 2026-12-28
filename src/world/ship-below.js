@@ -19,7 +19,7 @@ const L = SHIP.len / 2, W = SHIP.waist, Q = SHIP.quarter, ZQ = SHIP.tq * L;
 export const CF = 1.5, LF = -0.8, SKIN = 0.12;
 const STERN = 13.9, BULK = 8.5, AFT = 4.5, FORE = -9.4, MID = -0.9, WALL = -0.45, TOP = Q - 0.09, LOW = W - 0.08;
 /* the stair down: its sides, its foot and its head */
-export const WELL = { x0: 1.5, x1: 2.55, z0: 4.2, z1: 7.4 };
+export const WELL = { x0: 1.5, x1: 2.55, z0: 4.85, z1: 7.6 };
 const DOWN = { x: 0.62, z1: 6.12 };   /* the two steps inside the cabin's door */
 /* what stands in the rooms, for whoever moves it or asks about it */
 export const AT = {
@@ -51,11 +51,11 @@ export const BELOW = {
     const hw = half(SHIP.tq), f = (x0, x1, y0, y1) => b.box((x0 + x1) / 2, ZQ + 0.06, (x1 - x0) / 2, 0.07, 0, y0, y1); f(-hw, -0.5, CF - 0.05, Q - 0.03); f(0.5, WELL.x0, CF - 0.05, Q - 0.03); f(WELL.x0, hw, W - 0.16, Q - 0.03); f(-0.5, 0.5, W + 1.95, Q - 0.03);
     /* the floors */
     const strip = (z0, z1, x0, x1, y) => { const n = Math.ceil((z1 - z0) / 1.1); for (let i = 0; i < n; i++) { const a = lerp(z0, z1, i / n), c = lerp(z0, z1, (i + 1) / n), h = Math.max(half(a / L), half(c / L)), l = Math.max(-h, x0), r = Math.min(h, x1); if (r > l) b.floor((l + r) / 2, (a + c) / 2, (r - l) / 2, (c - a) / 2 + 0.005, 0, y); } };
-    strip(FORE, AFT, -9, 9, LF); strip(WELL.z1, STERN, -9, 9, CF); strip(ZQ, WELL.z1, -9, WELL.x0, CF);
+    strip(FORE, AFT, -9, 9, LF); strip(AFT - 0.01, WELL.z0 + 0.2, WELL.x0 - 0.02, 9, LF); strip(WELL.z1, STERN, -9, 9, CF); strip(ZQ, WELL.z1, -9, WELL.x0, CF);
     const run = WELL.z1 - WELL.z0; b.floor((WELL.x0 + WELL.x1) / 2 + 0.2, (WELL.z0 + WELL.z1) / 2, (WELL.x1 - WELL.x0) / 2 + 0.2, run / 2, 0, (x, z) => LF + (CF - LF) * clamp((z + run / 2) / (run - 0.2), 0, 1));
     b.floor(0, (ZQ + DOWN.z1) / 2, DOWN.x, (DOWN.z1 - ZQ) / 2, 0, (x, z) => W + (CF - W) * clamp((z + 0.4) / 0.72, 0, 1));
     /* the stair's lining, its rail above and its wall below */
-    b.box(WELL.x1 + 0.35, (ZQ + WELL.z1) / 2, 0.35, (WELL.z1 - ZQ) / 2, 0, -3, CF + 0.42); b.box(WELL.x0 - 0.04, (ZQ + WELL.z1) / 2, 0.04, (WELL.z1 - ZQ) / 2, 0, CF - 0.1, CF + 0.95).soft = true;
+    b.box(WELL.x1 + 0.35, (ZQ + WELL.z1) / 2, 0.35, (WELL.z1 - ZQ) / 2, 0, -3, CF + 0.42); b.floor(WELL.x1 + 0.4, (ZQ + WELL.z1) / 2, 0.42, (WELL.z1 - ZQ) / 2, 0, CF + 0.42) /* (the shelf's top: one who got on it by a jump sank into it, and was put out through her side) */; b.box(WELL.x0 - 0.04, (ZQ + WELL.z1) / 2, 0.04, (WELL.z1 - ZQ) / 2, 0, CF - 0.1, CF + 0.95).soft = true;
     b.box(WELL.x0 / 2 - 1.7, AFT + 0.05, WELL.x0 / 2 + 1.7, 0.05, 0, LF, W);
     /* the bulkheads: the captain's, the hold's and the mate's */
     const wall = (z, y0, y1, gaps, t = 0.05) => { let x = -4; for (const [a, c, h] of [...gaps, [4, 4, 0]]) { if (a > x) b.box((x + a) / 2, z, (a - x) / 2, t, 0, y0, y1); if (h) b.box((a + c) / 2, z, (c - a) / 2, t, 0, h, y1); x = c; } };
@@ -137,6 +137,7 @@ export function drawBelow() {
   planks(m, ZQ + 0.12, STERN, CF, [0x7e6a50, 0x756148, 0x877258, 0x7b664c], inC, 1, [[WELL.x0, 4, ZQ, WELL.z1]]);
   planks(m, ZQ + 0.12, STERN, TOP, [0xa79a80, 0x9e9177, 0xafa288], (z) => wide(z, TOP) - SKIN, -1, [], 0.3);
   skin(m, FORE, AFT, LF, W - 0.08, [0x725132, 0x6a4a2d, 0x7b5a38], 0.24); skin(m, AFT, WELL.z1, LF, W - 0.08, [0x725132, 0x6a4a2d], 0.24, null, [1]);
+  planks(m, AFT, WELL.z0 + 0.2, LF, [0x86643e, 0x7b5a36, 0x916d45, 0x815f3b], inL, 1, [[-9, WELL.x0 - 0.03, AFT, WELL.z0 + 0.2]]);
   planks(m, FORE, AFT, LF, [0x86643e, 0x7b5a36, 0x916d45, 0x815f3b], inL, 1); const [h0, h1, h2, h3] = HOLES.hatch;
   planks(m, FORE, ZQ, LOW, [0x83613b, 0x775735, 0x8d6a46], (z) => wide(z, LOW) - SKIN, -1, [[h0, h1, h2, h3]], 0.3);
   m.ink(0x1c140d, SURF.wood, 0.02).box(0, LF - 0.06, (FORE + AFT) / 2, 2.4, 0.01, (AFT - FORE) / 2).box((WELL.x0 + WELL.x1) / 2, LF - 0.06, (AFT + WELL.z1) / 2, 0.7, 0.01, (WELL.z1 - AFT) / 2).box(0, CF - 0.06, (WELL.z1 + STERN) / 2, 2.2, 0.01, (STERN - WELL.z1) / 2);   /* (dark under the boards, where they do not quite meet) */

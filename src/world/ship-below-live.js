@@ -20,7 +20,7 @@ import { clamp, smooth } from '../core/util.js';
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), L = SHIP.len / 2, W = SHIP.waist, Q = SHIP.quarter, ZQ = SHIP.tq * L, ID = 'ship', CEIL = Q - 0.24, LOW = W - 0.22;
 /* what hangs: where from, how long, how bright (a lamp's `r`, `reach`), and what it is */
 const HANG = [
-  { k: 'lamp', x: 0, y: CEIL, z: 11.2, len: 0.52, r: 0.15, reach: 9 }, { k: 'lamp', x: -0.9, y: CEIL, z: 7.4, len: 0.4, r: 0.12, reach: 8 },
+  { k: 'lamp', x: 0, y: CEIL, z: 11.2, len: 0.52, r: 0.15, reach: 9 }, { k: 'lamp', x: -0.9, y: CEIL, z: 7.4, len: 0.4, r: 0.18, reach: 9 },
   { k: 'lamp', x: 1.1, y: LOW, z: 3.05, len: 0.4, r: 0.24, reach: 11 }, { k: 'lamp', x: -1.35, y: LOW, z: 2.35, len: 0.36, r: 0.17, reach: 8 }, { k: 'lamp', x: 0.75, y: LOW, z: -1.95, len: 0.42, r: 0.26, reach: 14 }, { k: 'lamp', x: -0.8, y: LOW, z: -6.3, len: 0.36, r: 0.2, reach: 10 },
   { k: 'herbs', x: 1.55, y: LOW, z: 1.15, len: 0.12 }, { k: 'ham', x: 2.0, y: LOW, z: 1.15, len: 0.16 }, { k: 'rope', x: 1.5, y: LOW, z: -5.7, len: 0.1 }, { k: 'fish', x: -0.95, y: CEIL, z: 10.25, len: 0.1 },
 ];
