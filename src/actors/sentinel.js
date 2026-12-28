@@ -62,7 +62,7 @@ export const KIND = { hp: 320, power: 14, posture: 140, armor: 0, radius: 0.7, h
 export const SEN = {
   ring: 11, far: 15.5, shy: 8.5, back: 2.8, side: 1.1, arena: 16, close: 4.6, press: 2, pressFar: 0.34, still: 2.4, stillR: 3, stillK: 0.8, held: 2,
   blinkCd: 4.8, novaCd: 4.5, beamCd: 8, brandCd: 4.2,
-  slack: { blink: 0.9, nova: 1.3, beam: 1.5 }, fed: [1, 1.3, 2], hop: [9, 13], hopLeast: 6.5, again: 0.35, half: 0.5, quick: 0.75,
+  slack: { blink: 0.9, nova: 1.3, beam: 1.5 }, fed: [1, 1.2, 2], hop: [9, 13], hopLeast: 6.5, again: 0.35, half: 0.5, quick: 0.75,
 };
 /* Michael, 23 Dec 2026, having fought it: "I think it's straight-line attack and magical orb shots should be a bit
    faster, they're pretty easy to avoid." So (Session 3453): the bolt flies at 20 where it flew at 14 and is aimed
