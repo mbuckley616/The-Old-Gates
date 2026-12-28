@@ -83,11 +83,11 @@ let tick = null;
 export const PHYSIC = rowOf(H, {
   id: 'coast-physic', name: 'The Apothecary’s', within: 'Within the apothecary’s on the Avenue', y: H.F, stand: [-4.07, 1.75], leave: [-4.07, 2.0], light: LIGHT,
   roof: (x, z) => { const [a, b] = spot(H, x, z); return a < HUT.x1 && b < HUT.z1 ? HUT.top : E - 0.13; }, step: (x, z, y) => (y < 0.3 ? 'step_stone' : 'step_wood'), plan: [planOf(H, -hx, -hz, hx, G0)],
-  build(g, zone) {
+  *build(g, zone) {
     const K = new Port(zone, H, 3738, 'sun'); K.paint = 0x5b7a80; K.sash = 0xb9b09a;
-    K.shell({ hx, hz, front0: G0, ink: (side, k) => [k === 0 ? 0xd6cba6 : k === 1 ? 0xcdc9a8 : k === 2 ? 0xb7a88c : C.lime, SURF.plaster], out: (side) => ({ out: side === 'F_' ? 27 : 18, low: 0 }), mode: (side, o, i) => (o.shop ? 'glass' : ['open', 'half', 'open', 'low'][(i + o.k) % 4]), skip: (side, o) => side === 'B' && !o.k });
-    shop(K); stills(K); study(K); loft(K); shelter({ id: 'coast-physic', zone: 'coast-physic', kind: 'slate', x: 0, z: 0, yaw: H.yaw, hx, hz, top: E, rise: 0, floor: F3 });
-    const [bx, bz] = spot(H, 0.2, -4.75), out = K.close(g, 'coast-physic', { sky: 2.3 }); tick = out.tick;
+    K.shell({ hx, hz, front0: G0, ink: (side, k) => [k === 0 ? 0xd6cba6 : k === 1 ? 0xcdc9a8 : k === 2 ? 0xb7a88c : C.lime, SURF.plaster], out: (side) => ({ out: side === 'F_' ? 27 : 18, low: 0 }), mode: (side, o, i) => (o.shop ? 'glass' : ['open', 'half', 'open', 'low'][(i + o.k) % 4]), skip: (side, o) => side === 'B' && !o.k }); yield;
+    shop(K); yield; stills(K); yield; study(K); yield; loft(K); shelter({ id: 'coast-physic', zone: 'coast-physic', kind: 'slate', x: 0, z: 0, yaw: H.yaw, hx, hz, top: E, rise: 0, floor: F3 }); yield;
+    const [bx, bz] = spot(H, 0.2, -4.75), out = K.close(g, 'coast-physic', { sky: 2.3 }); yield; tick = out.tick;
     return { ...out, chests: [{ id: 'coast-physic:loft', x: bx, z: bz, yaw: H.yaw + Math.PI, y: F3, reach: 1, small: true }] };
   },
   tick: (p, dt) => tick && tick(p, dt), outside: garden,

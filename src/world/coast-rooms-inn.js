@@ -114,12 +114,12 @@ let tick = null;
 export const INN = rowOf(H, {
   id: 'coast-inn', name: 'The Inn on the Canals', within: 'Within the inn on the canals', stand: [-0.93, 3.35], leave: [-0.93, 3.5], light: LIGHT,
   roof: (x, z) => (wall(x, z) ? HUT.top : E - 0.13), step: (x, z, y) => (y < 0.3 ? 'step_stone' : 'step_wood'), plan: [planOf(H, -hx, -hz, hx, hz)],
-  build(g, zone) {
+  *build(g, zone) {
     const K = new Port(zone, H, 3734, 'sun'); K.paint = C.sea;
     K.shell({ hx, hz, ink: (side, k) => [k === 0 ? C.lime : k === 1 ? 0xd8c6a4 : 0xd6b99a, SURF.plaster], out: (side) => ({ out: side === 'R' ? 7 : side === 'B' ? 16 : 12, low: -0.1, wet: side === 'B' }), skip: (side, o) => side === 'B' && o.k === 0 && o.u < 2,
-      mode: (side, o, i) => (o.k === 0 ? (side === 'F_' ? ['half', 'low', 'half', 'open'][i % 4] : ['half', 'shut', 'half', 'low'][i % 4]) : ['half', 'shut', 'half', 'open', 'shut'][(i + o.k) % 5]) });
-    taproom(K); upstairs(K); const spots = letRoom(K, g, zone);
-    shelter({ id: 'coast-inn', zone: 'coast-inn', kind: 'slate', x: 0, z: 0, yaw: H.yaw, hx, hz, top: E, rise: 0, floor: F2 });
+      mode: (side, o, i) => (o.k === 0 ? (side === 'F_' ? ['half', 'low', 'half', 'open'][i % 4] : ['half', 'shut', 'half', 'low'][i % 4]) : ['half', 'shut', 'half', 'open', 'shut'][(i + o.k) % 5]) }); yield;
+    taproom(K); yield; upstairs(K); yield; const spots = letRoom(K, g, zone);
+    shelter({ id: 'coast-inn', zone: 'coast-inn', kind: 'slate', x: 0, z: 0, yaw: H.yaw, hx, hz, top: E, rise: 0, floor: F2 }); yield;
     const [bx, bz] = spot(H, -3.05, -3.62), out = K.close(g, 'coast-inn', { sea: { side: 'F_', k: 0.38, reach: 2.2 }, sky: 2.0 }); tick = out.tick;
     return { ...out, spots, chests: [{ id: 'coast-inn:stair', x: bx, z: bz, yaw: H.yaw - Math.PI / 2, y: 0, small: true, reach: 1 }] };
   },

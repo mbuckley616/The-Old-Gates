@@ -21,7 +21,7 @@ import { basin, spot, AT, DEEP_U, iceShut, showIce, ICE_U } from './ironhaven-va
 import { hunter, boss, slain, calmDown, BOSS, LAIR, SEEN, h } from './ironhaven-vault-hunter.js';
 import { homeward, pull, home } from './ironhaven-vault-home.js';
 import { iceGone } from './ironhaven-greatgate-wake.js';
-import { RELIEF_U } from './ironhaven-vault-relief.js';
+import { RELIEF_U, relieved } from './ironhaven-vault-relief.js';
 import { YARD } from '../actors/ice.js';
 import { clamp, damp, lerp } from '../core/util.js';
 
@@ -75,8 +75,8 @@ function wire(Z) {
 let thaw = 0, runT = 0; const _v = new THREE.Vector3();
 export const DEEPS = {
   id: 'deep', replaces: ['deep'], pale: false, last: deepY,
-  build(k) {
-    YARD[BOSS] = { x: D.x, z: D.z, go: 15.4 }; basin(k); water(k); wire(k.zone); const [bx, bz] = spot(AT.chest, 20.7);
+  *build(k) {
+    YARD[BOSS] = { x: D.x, z: D.z, go: 15.4 }; yield* relieved(); basin(k); yield; water(k); yield; wire(k.zone); const [bx, bz] = spot(AT.chest, 20.7);
     return {
       chests: [{ id: 'vault:deep', x: bx, z: bz, y: D.y, yaw: -AT.chest + Math.PI, tier: 3, reach: 3 }],
     };

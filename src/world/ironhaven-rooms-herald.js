@@ -296,10 +296,10 @@ export const HERALD_ROOM = {
   plan: [[X0, -Z, XG, Z], [D.lx0, D.zc - 1.1, D.x2, D.zc + 1.1]],
   light: { day: { amb: [0.78, 0.77, 0.74], ambI: 1.65, sunI: 6, gnd: [0.46, 0.38, 0.28], fog: [0.09, 0.085, 0.075], fogD: 0.004, fill: 0.2 }, night: { amb: [0.62, 0.47, 0.34], ambI: 0.7, gnd: [0.26, 0.16, 0.09], key: [1, 0.7, 0.42], keyI: 0.5, fogD: 0.005, fill: 0.25 } },
   roof: (x, z) => (ring(x, z) < V.R + 1.5 || z < -Z ? H2 + 0.4 : H2),
-  build(g, zone) {
+  *build(g, zone) {
     zone.ground = ground; const T = new Fit(zone, 35741), L = [{ lamps: [], always: true, fill: 0.35 }, { lamps: [], fires: [], fill: 1, amb: 0.55, dim: 0.3, shaft: 2.2 }, { lamps: [], fires: [], fill: 1 }];
-    const sh = shell(T, g); const dr = dress(T, g); L[1].own = hall(T, g, L[1].lamps, L[1].fires); L[2].own = reading(T, g, L[2].lamps, L[2].fires); below(T, g, L[0].lamps);
-    light = new Light(ID, T, g, L, [dr]);
+    const sh = shell(T, g); yield; const dr = dress(T, g); yield; L[1].own = hall(T, g, L[1].lamps, L[1].fires); yield; L[2].own = reading(T, g, L[2].lamps, L[2].fires); yield; below(T, g, L[0].lamps); yield;
+    light = new Light(ID, T, g, L, [dr]); yield;
     /* the dark: under the hall nothing of the day comes, and the stair fails into it from the plain door */
     gloomVolume({ zone: ID, x: V.x, z: -3.8, hx: V.R + 1.6, hz: 13.85, top: -1.6, round: 0, dark: 0.94, mouth: [D.x, -Z], ramp: [0, 1] });
     gloomVolume({ zone: ID, x: -13.4, z: -19.6, hx: 9.4, hz: 1.9, top: 3.1, round: 0, dark: 0.94, mouth: [D.x, -Z], ramp: [1.6, 7] });

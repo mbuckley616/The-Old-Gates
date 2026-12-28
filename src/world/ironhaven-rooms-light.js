@@ -68,11 +68,11 @@ export function wall(K, { u0, u1, lo = 0, top, at = [], wins = [], thick = 0.8, 
 
 /* `L`: { lamps: [{ x, y, z, p }], panes, occ: [[x0, y0, z0, x1, y1, z1]], base: [what lamplight is everywhere, what daylight] }.
    A corner is lit by what it faces and can see. Small faces are asked once, at a corner, and share the answer */
-export function light(M, L) { const out = new Float32Array(M.p.length / 3 * 2); for (const _ of lightSteps(M, L, out)); return out; }
+export function light(M, L) { const out = new Float32Array(M.size * 2); for (const _ of lightSteps(M, L, out)); return out; }
 /* the same, put off till the room is built (world/roomwork.js; Session 3880): the array it hands back is filled in then */
-export function lightLater(M, L) { const out = new Float32Array(M.p.length / 3 * 2); whenBuilt(lightSteps(M, L, out)); return out; }
+export function lightLater(M, L) { const out = new Float32Array(M.size * 2); whenBuilt(lightSteps(M, L, out)); return out; }
 function* lightSteps(M, L, out) {
-  const P = M.p, N = M.n, n = P.length / 3, src = [], O = L.occ || [], base = L.base || [0.03, 0.05];
+  const { P, N } = M.read(), n = P.length / 3, src = [], O = L.occ || [], base = L.base || [0.03, 0.05];
   for (const l of L.lamps) src.push({ k: 0, x: l.x, y: l.y, z: l.z, p: l.p ?? 1, nx: 0, nz: 0, r2: (l.reach || 11) ** 2, last: null, occ: null });
   for (const w of L.panes) { const m = w.h > 3 ? 3 : 1, A = w.w * w.h * 0.82 / m; for (let i = 0; i < m; i++) { const y = w.y + w.h * (i + 0.5) / m * 0.92, q = 0.05 - w.d; src.push({ k: 1, x: w.o[0] + w.ax[0] * w.x + w.nm[0] * q, y, z: w.o[1] + w.ax[1] * w.x + w.nm[1] * q, p: A * (w.gain ?? 1), nx: w.nm[0], nz: w.nm[1], r2: 900, last: null, occ: null }); } }
   for (const q of src) { const r = Math.sqrt(q.r2) + 0.1; q.occ = O.filter((b) => b[0] < q.x + r && b[3] > q.x - r && b[1] < q.y + r && b[4] > q.y - r && b[2] < q.z + r && b[5] > q.z - r); }   /* a light asks only what stands within its reach */

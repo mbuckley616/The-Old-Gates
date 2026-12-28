@@ -70,10 +70,10 @@ const CHEST = spot(H, -2.5, -3.0);
 export const ROPE = rowOf(H, {
   id: 'coast-rope', name: 'The Rope Store', within: 'Within the rope store on the canals', stand: [0, 3.1], leave: [0, 3.4], light: LIGHT,
   roof: (x, z) => { const [a, b] = spot(H, x, z); return under(Math.max(-hx, Math.min(hx, a)), b); }, step: (x, z, y) => (y < 0.2 ? 'step_stone' : 'step_wood'), plan: [planOf(H, -hx, -hz, hx, hz)],
-  build(g, zone) {
-    const K = new Port(zone, H, 37343, 'sun'); K.paint = 0x9a5a3e; K.shell({ hx, hz, ink: (side, k) => [k === 2 ? 0xe2d6bc : k ? C.lime : 0xc9b48e, SURF.plaster], out: (side) => ({ out: side === 'F_' ? 24 : 13, low: -0.24, wet: side === 'F_' }), mode: (side, o, i) => (o.k === 2 ? ['shut', 'half', 'shut', 'low'][i % 4] : ['half', 'low', 'half', 'shut'][(i + o.k) % 4]) });
-    ropes(K); stores(K); loft(K); shelter({ id: 'coast-rope', zone: 'coast-rope', kind: 'slate', x: 0, z: 0, yaw: H.yaw, hx, hz, top: E, rise: RISE, floor: F1 });
-    const out = K.close(g, 'coast-rope', { sea: { side: 'F_', k: 0.84, reach: 3.2 }, sky: 2.2 }); tick = out.tick;
+  *build(g, zone) {
+    const K = new Port(zone, H, 37343, 'sun'); K.paint = 0x9a5a3e; K.shell({ hx, hz, ink: (side, k) => [k === 2 ? 0xe2d6bc : k ? C.lime : 0xc9b48e, SURF.plaster], out: (side) => ({ out: side === 'F_' ? 24 : 13, low: -0.24, wet: side === 'F_' }), mode: (side, o, i) => (o.k === 2 ? ['shut', 'half', 'shut', 'low'][i % 4] : ['half', 'low', 'half', 'shut'][(i + o.k) % 4]) }); yield;
+    ropes(K); yield; stores(K); yield; loft(K); yield; shelter({ id: 'coast-rope', zone: 'coast-rope', kind: 'slate', x: 0, z: 0, yaw: H.yaw, hx, hz, top: E, rise: RISE, floor: F1 });
+    const out = K.close(g, 'coast-rope', { sea: { side: 'F_', k: 0.84, reach: 3.2 }, sky: 2.2 }); yield; tick = out.tick;
     return { ...out, chests: [{ id: 'coast-rope:loft', x: CHEST[0], z: CHEST[1], yaw: H.yaw - Math.PI / 2, y: F2, reach: 1 }] };
   },
   tick: (p, dt) => tick && tick(p, dt),

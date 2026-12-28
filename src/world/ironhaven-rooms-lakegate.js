@@ -127,25 +127,25 @@ function throat(P, T, px, b0, b1, y, h) {
 function plainer(mat) { const was = mat.onBeforeCompile; mat.onBeforeCompile = (sh, r) => { was(sh, r); sh.fragmentShader = sh.fragmentShader.replace('gold * 0.35', 'gold * 0.0').replace('clamp(moss, 0.0, 1.0) * 0.8', '0.0'); }; return mat; }
 
 /* ---------------- all of it ---------------- */
-function build(g, zone) {
+function* build(g, zone) {
   const A = space(zone, 3585, 'guard'), B = space(zone, 3685, 'shaft'), V = space(zone, 3785, 'winding'), E = space(zone, 3885, 'east'), tools = { LG, WT, ET, pt, wall, round, disc, cone, throat, flags, planks, skin, roofAt, STONE, ROCK, TRIM, FLAG, W, SURF, D2R, PI, TAU, roll, zone, ID };
   /* the west tower: its wall, the stair, the throat to the guardroom, the head */
   const wl = [[0, 9.7], [330, 8.6], [270, 5.4], [30, 11.2], [0, 24.9], [330, 24.2], [270, 22.6], [330, 32.2], [30, 32.2], [270, 29.6], [210, 32.0], [200, 21.2]];
   round(B, WT, WT.r, 0, WT.top, { gaps: [[125, 165, 0, 3.6], [65, 115, F, 4.6], [125, 155, L, 2.8]], wins: wl.map(([b, y]) => ({ b, y, w: 0.5, h: 1.75 })) });
-  disc(B, WT, WT.r, 0, 1, { step: 20 }); skin(B, WT, WT.r + 0.45, [[-0.5, 0.9], [WT.top - 1, WT.top + 0.8]]); cone(B, WT, WT.r + 0.02, WT.top, WT.cone); stair(B);
+  disc(B, WT, WT.r, 0, 1, { step: 20 }); skin(B, WT, WT.r + 0.45, [[-0.5, 0.9], [WT.top - 1, WT.top + 0.8]]); cone(B, WT, WT.r + 0.02, WT.top, WT.cone); yield; stair(B); yield;
   /* its two doors: onto the wall-walk, and out on top */
   for (const [b, y, w, h] of [[225, WALK, 0.75, 2.4], [0, TOP, 0.75, 2.4]]) { const [x, z] = pt(WT, WT.r * Math.cos(5 * D2R) - (b % 10 ? 0.06 : 0), b); B.J.at(x, 0, z, b * D2R + PI); B.J.door(0, y, 0, w, h, { stone: true }); }
   { const at = [140, 262, 384, 500, 583, 700, 838, 960, 1080, 1218, 1330, 1445]; for (const b of at) { const y = b < 175 ? 0 : stairY(b), [x, z] = pt(WT, WT.r - 0.42, b), [wx, wz] = pt(WT, WT.r - 0.02, b); if (b === 140) { B.hang(-10.9, 2.55, -4.6, 0.75, 1.7); continue; } B.iron(); B.K.at(0, 0, 0); B.K.tube([wx, y + 3.2, wz], [x, y + 3.25, z], 0.02, 0.02, 5); B.hang(x, y + 2.62, z, 0.16, 1.7, { s: 1.2, reach: 10, glow: b % 3 !== 1 }); } }
-  throat(B, WT, -7.6, 65, 115, F, 4.6); throat(B, WT, -7.6, 125, 155, L, 2.8);
-  guardroom(A, tools); const room = winding(V, tools), look = (watchroom(E, tools), lookout(E, tools));
+  throat(B, WT, -7.6, 65, 115, F, 4.6); throat(B, WT, -7.6, 125, 155, L, 2.8); yield;
+  guardroom(A, tools); yield; const room = winding(V, tools), look = (watchroom(E, tools), lookout(E, tools)); yield;
 
   /* ---- the light: each space's own. One surface, so one pair of numbers by the hour */
   const mat = plainer(surface('lakegate')), shells = []; let every = [];
-  for (const P of [A, B, V, E]) { const Lk = { lamps: P.lamps, panes: P.panes, occ: P.occ, base: P.base }, s = finish(P.M, `${ID}:${P.id}:shell`, Lk, mat), b = finish(P.N, `${ID}:${P.id}`, Lk, mat); shells.push(s); g.add(s, b); every = every.concat(P.panes.filter((w) => !w.open)); }
+  for (const P of [A, B, V, E]) { const Lk = { lamps: P.lamps, panes: P.panes, occ: P.occ, base: P.base }, s = finish(P.M, `${ID}:${P.id}:shell`, Lk, mat), b = finish(P.N, `${ID}:${P.id}`, Lk, mat); shells.push(s); g.add(s, b); every = every.concat(P.panes.filter((w) => !w.open)); yield; }
   /* the three tall windows have the Crown's wheel in them, and a border of blue */
   const wheel = 'if (vTint.b < 0.97) { vec2 w = vec2(vUv.x, vUv.y - 2.55); float q = length(w), an = atan(w.y, w.x); if (abs(vUv.x) > 0.74 || vUv.y < 0.2) c = vec3(0.05, 0.11, 0.34) * (0.6 + 0.8 * e); if (q < 0.66) c = vec3(0.2, 0.012, 0.01) * (0.6 + 0.8 * e); if (abs(q - 0.5) < 0.05 || (q < 0.5 && abs(sin(an * 4.0)) * q < 0.06) || q < 0.1) c = vec3(0.75, 0.42, 0.06); }';
-  const gl = glass(every, ID + ':glass', wheel), dust = new Motes(V.panes.filter((w) => w.h > 3), 1500, [-7.6, -8, 7.6, 3.4], { warm: [0.55, 0.42, 0.26], size: 0.7 }); g.add(gl, dust.mesh);
-  for (const o of [...room.meshes(mat), ...look.meshes()]) g.add(o);
+  const gl = glass(every, ID + ':glass', wheel), dust = new Motes(V.panes.filter((w) => w.h > 3), 1500, [-7.6, -8, 7.6, 3.4], { warm: [0.55, 0.42, 0.26], size: 0.7 }); g.add(gl, dust.mesh); yield;
+  g.add(...room.meshes(mat)); yield; g.add(...look.meshes()); yield;
   /* the fires' coals and flames, which the kit draws for itself */
   const fires = [], glows = []; for (const P of [A, B, V, E]) { P.J.M = new Mesher(1); P.J.at(0, 0, 0); P.J.M.ink(W.dark).box(0, -3, 0, 0.01, 0.01, 0.01); const o = P.J.done(g, `${ID}:${P.id}:fire`); fires.push(...o.fires); glows.push(...o.glows); }
   /* the light by night and by day; one shadow by day, from all the stone there is */

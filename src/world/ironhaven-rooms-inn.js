@@ -28,11 +28,11 @@ const NORTH0 = [-2.9, 0.5, 3.9].map((x) => span(x, 0.6, 1.3, 3.5)), NORTH2 = [-2
 const EAST = [-3, 3].flatMap((z) => [span(z, 0.62, 1.2, 3.6), span(z, 0.62, 5.75, 7.65), span(z, 0.62, 9.25, 11)]);
 const STAINED = [0xb03a24, 0xc8902c, 0x3a5a9a];
 
-function build(g, zone) {
-  const K = new Kit(zone, 3569), { M } = K, H = HALL, R = ROOM, G = H.up, S = H.stair;
+function* build(g, zone) {
+  const K = new Kit(zone, 3569), { M } = K, H = HALL, R = ROOM, G = H.up, S = H.stair; yield;
   K.lit([{ x: 16, y: 1.6, z: 0, r: 5.2 }, { x: 3, y: 7, z: 0.9, r: 4.6 }, { x: 10.6, y: 7, z: 0.3, r: 4.6 }, { x: -3.2, y: 1.2, z: -1.6, r: 2.8 }, { x: 9.2, y: 3, z: -4.2, r: 2.4 }, { x: 13, y: 3, z: -4.2, r: 2.4 }, { x: 9.3, y: 2.8, z: 4.6, r: 1.9 }, { x: 12.7, y: 2.8, z: 4.6, r: 1.9 }, { x: 3.2, y: 3, z: 4.6, r: 2.2 }, { x: 1.5, y: 2.6, z: -4.6, r: 2 },
     { x: 11, y: 7, z: 5.4, r: 2 }, { x: -3, y: 7, z: 3, r: 2.4 }, { x: 4, y: 7, z: -5, r: 2 }, { x: 13, y: 7, z: -5, r: 2 }, { x: -5.6, y: 5.8, z: -1.6, r: 3.2 }, { x: -11, y: 6.6, z: 2.4, r: 2.4 }, { x: -7, y: 6.6, z: 4.6, r: 2.2 }], 0.4);
-  shell(K); floors(K); timbers(K); stair(K); rails(K); hearths(K); bar(K); tables(K); walls(K); chamber(K); solids(K, zone);
+  shell(K); yield; floors(K); timbers(K); yield; stair(K); rails(K); hearths(K); bar(K); tables(K); walls(K); chamber(K); solids(K, zone);
   const out = K.done(g, 'iron-inn'); return out;
 }
 

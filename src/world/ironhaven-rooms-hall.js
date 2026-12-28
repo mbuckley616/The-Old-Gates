@@ -344,13 +344,13 @@ function study(S) {
 const wheels = [6.7, 0.1, -6.4].map((z) => ({ zone: ID, x: 1e6, y: 8.2, z, glow: true, dark: 1, reach: 15, r: 0.75, color: [1.0, 0.62, 0.3] }));
 GLOWS.push(...wheels);
 let twin = null;   /* the small rooms' walls: they throw the sun's shadow as the shell does, and by lamplight neither does */
-function build(g, zone) {
+function* build(g, zone) {
   const S = new Stage(zone), add = {};
-  S.open(35721); masonry(S); timber(S); const shellM = S.M, floorM = S.open(35722); pavings(S); piers(S); const deckM = S.open(35723); deck(S);
-  const roomM = S.open(35724); rooms(S); const thingM = S.open(35725); furnish(S); guardroom(S); papers(S); council(S, add); study(S);
+  S.open(35721); masonry(S); yield; timber(S); const shellM = S.M, floorM = S.open(35722); yield; pavings(S); piers(S); const deckM = S.open(35723); deck(S);
+  const roomM = S.open(35724); yield; rooms(S); yield; const thingM = S.open(35725); furnish(S); yield; guardroom(S); yield; papers(S); yield; council(S, add); yield; study(S); yield;
   const lay = (M, name, cell) => { const m = laid(M, 'iron-keep:' + name, S.lamps, S.panes, S.occ, cell); g.add(m); return m; };
-  const shell = lay(shellM, 'shell'); lay(floorM, 'floor'); lay(deckM, 'deck'); twin = lay(roomM, 'rooms'); lay(thingM, 'things', 0.35);
-  g.add(flames(S.cards)); g.add(glass(S.glass)); g.add(contacts(S.under));
+  const shell = lay(shellM, 'shell'); yield; lay(floorM, 'floor'); yield; lay(deckM, 'deck'); yield; twin = lay(roomM, 'rooms'); yield; lay(thingM, 'things', 0.35); yield;
+  g.add(flames(S.cards)); g.add(glass(S.glass)); yield; g.add(contacts(S.under)); yield;
   g.add(shafts([{ x: 0, z: H.door - 0.45, hw: 2.4, y0: 11, y1: 19.6, len: 21, k: 0.15, nu: 7, nv: 7 }, { x: -12, z: H.s + 0.5, hw: 0.95, y0: 2, y1: 7.6, len: 8, k: 0.2 }, { x: -12, z: H.s + 0.5, hw: 0.95, y0: 11, y1: 16.6, len: 17, k: 0.2 }, { x: 12, z: H.s + 0.5, hw: 0.95, y0: 2, y1: 7.6, len: 8, k: 0.2 },
     { x: 12, z: H.s + 0.5, hw: 0.95, y0: 11, y1: 16.6, len: 7, k: 0.18 }, { x: -26.8, z: 7.7, hw: 0.75, y0: 3.8, y1: 8.2, len: 9, k: 0.18 }, { x: -33.2, z: 7.7, hw: 0.75, y0: 3.8, y1: 8.2, len: 9, k: 0.18 }]));
   chart(g, add.map);

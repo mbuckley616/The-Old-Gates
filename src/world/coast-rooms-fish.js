@@ -104,9 +104,9 @@ export const FISH = rowOf(H, {
   id: 'coast-fish', name: 'The Fish Store', within: 'Within the fish store on the canals', stand: [0, 3.0], leave: [0, 3.3], light: { day: { ...LIGHT.day, ambI: 0.22 }, night: LIGHT.night },
   roof: () => F1 - 0.13, step: 'step_stone', plan: [planOf(H, -hx, -hz, hx, hz), planOf(H, T.x0, hz, T.x1, T.end)],
   zone(Z) { Z.ground = (x, z) => { const [a, b] = spot(H, x, z); return wet(a, b) ? BED : LEDGE - 0.02; }; Z.water = (x, z) => { const [a, b] = spot(H, x, z); return wet(a, b) ? WAT : -1e6; }; },
-  build(g, zone) {
+  *build(g, zone) {
     const K = new Port(zone, H, 37344, 'sun'); K.paint = C.sea2; K.shell({ hx, hz, top: F1, ink: () => [C.lime, SURF.plaster], out: (side) => ({ out: side === 'F_' ? 24 : 13, low: -0.24, wet: side === 'F_' }), mode: (side, o, i) => ['half', 'open', 'low', 'half'][(i + (side === 'B' ? 1 : 0)) % 4] });
-    above(K); below(K); const B = skiff(K, g); shelter({ id: 'coast-fish', zone: 'coast-fish', kind: 'wood', x: 0, z: 0, yaw: H.yaw, hx, hz, top: F1, rise: 0, floor: -0.5 });
+    above(K); yield; below(K); yield; const B = skiff(K, g); shelter({ id: 'coast-fish', zone: 'coast-fish', kind: 'wood', x: 0, z: 0, yaw: H.yaw, hx, hz, top: F1, rise: 0, floor: -0.5 }); yield;
     const out = K.close(g, 'coast-fish', { sea: { side: 'F_', k: 0.95, reach: 5 }, sky: 2.4 }), small = B.close(g, 'coast-fish:skiff', { motes: 0 }); boat = new THREE.Group(); for (const m of [...g.children]) if (m.name.startsWith('coast-fish:skiff')) boat.add(m); g.add(boat); wave = water(g);
     const [bx, bz] = spot(H, 1.75, -0.55), q = K.w(1.75, -0.55); boat.position.set(bx, WAT, bz); boat.rotation.y = H.yaw + 0.06; zone.floor(q[0], q[1], 0.5, 1.45, H.yaw + 0.06, WAT + 0.02); K.solid(1.2, 2.3, WAT - 0.5, WAT - 0.05, -2.0, 0.9);
     tick = (p, dt) => { out.tick(p, dt); small.tick(p, dt); };

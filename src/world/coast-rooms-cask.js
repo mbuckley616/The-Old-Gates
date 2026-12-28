@@ -72,9 +72,9 @@ const CHEST = spot(H, 0.62, 2.62);
 export const CASK = rowOf(H, {
   id: 'coast-cask', name: 'The Wine Warehouse', within: 'Within the wine warehouse on the canals', stand: [0, 3.2], leave: [0, 3.35], light: { day: { ...LIGHT.day, ambI: 0.3 }, night: LIGHT.night },
   roof: (x) => under(x), step: (x, z, y) => (y < 0.2 ? 'step_stone' : 'step_wood'), plan: [planOf(H, -hx, -hz, hx, hz)],
-  build(g, zone) {
-    const K = new Port(zone, H, 37342, 'sun'); K.paint = C.sage; K.shell({ hx, hz, ink: (side, k) => [k ? C.lime2 : 0xc9b48e, SURF.plaster], out: (side) => ({ out: side === 'F_' ? 24 : 15, low: -0.24, wet: side === 'F_' }), mode: (side, o, i) => ['half', 'low', 'open', 'half', 'shut'][(i + o.k) % 5] });
-    ground(K); galleries(K); rafters(K); for (const [x, z] of [[-0.2, 2.2]]) { K.lantern(x, 2.4, z, 1.1, 1.2); K.lamp(x, 2.45, z, 1.3, 7); }
+  *build(g, zone) {
+    const K = new Port(zone, H, 37342, 'sun'); K.paint = C.sage; K.shell({ hx, hz, ink: (side, k) => [k ? C.lime2 : 0xc9b48e, SURF.plaster], out: (side) => ({ out: side === 'F_' ? 24 : 15, low: -0.24, wet: side === 'F_' }), mode: (side, o, i) => ['half', 'low', 'open', 'half', 'shut'][(i + o.k) % 5] }); yield;
+    ground(K); yield; galleries(K); yield; rafters(K); for (const [x, z] of [[-0.2, 2.2]]) { K.lantern(x, 2.4, z, 1.1, 1.2); K.lamp(x, 2.45, z, 1.3, 7); }
     shelter({ id: 'coast-cask', zone: 'coast-cask', kind: 'slate', x: 0, z: 0, yaw: H.yaw, hx, hz, top: E, rise: H.top - E, ridge: 'z', floor: F2 });
     const out = K.close(g, 'coast-cask', { sea: { side: 'F_', k: 0.84, reach: 3.6 }, sky: 2.6 }); tick = out.tick;
     return { ...out, chests: [{ id: 'coast-cask:rafters', x: CHEST[0], z: CHEST[1], yaw: H.yaw, y: BEAM + 0.04, reach: 2 }] };

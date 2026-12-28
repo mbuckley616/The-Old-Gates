@@ -86,15 +86,19 @@ class Room {
   tick(p, dt) { this.set(); if (this.row.tick) this.row.tick(p, dt, this); }
 }
 /* Whoever walks up to a door for the first time has the room behind it made as they come, `PIECE` milliseconds a frame, the nearest door first, and
-   a rest after a piece that ran long (Session 3880; game/play.js). Only a room whose `build` is itself in steps (a generator): one that is not would stop
-   the street for longer than its door's dark does */
-const REACH = 45, PIECE = 3, STEPPED = Object.getPrototypeOf(function* () {}); let rest = 0;
-export function atDoors(p, dt) {
-  rest -= dt; if (rest > 0 || !G.rooms) return; let best = null, near = REACH;
-  for (const id in G.rooms) { const R = G.rooms[id]; if (R.out || !R.row || R.region !== G.zone || Object.getPrototypeOf(R.row.build) !== STEPPED) continue; const d = Math.hypot(R.at.x - p.pos.x, R.at.z - p.pos.z); if (d < near) { near = d; best = R; } }
-  if (!best) return; const w = best.making(), t0 = performance.now(); let t = t0;
+   a rest after a piece that ran long (Session 3880; called by game/play.js). One begun is finished before another is, walked away from or not, and is
+   then kept as every room gone into always was. Only a room whose `build` is itself in steps (a generator): one that is not would stop the street for
+   longer than its door's dark does. A page that measures (`?perf`) makes none */
+const REACH = 45, PIECE = 3, STEPPED = Object.getPrototypeOf(function* () {}), MEASURED = new URLSearchParams(location.search).has('perf'); let rest = 0, now = null;
+G.atDoors = (p, dt) => {
+  rest -= dt; if (rest > 0 || MEASURED || !G.rooms) return;
+  if (!now || now.out || now.region !== G.zone) {
+    now = null; let near = REACH; for (const id in G.rooms) { const R = G.rooms[id]; if (R.out || !R.row || R.region !== G.zone || Object.getPrototypeOf(R.row.build) !== STEPPED) continue; const d = Math.hypot(R.at.x - p.pos.x, R.at.z - p.pos.z); if (d < near) { near = d; now = R; } }
+    if (!now) return;
+  }
+  const w = now.making(), t0 = performance.now(); let t = t0;
   do { if (w.next().done) return; const n = performance.now(); if (n - t > 16) { rest = 0.3; return; } t = n; } while (t - t0 < PIECE);
-}
+};
 /* every room is a zone from the moment its row is here, so a save made in one is known before anything is built */
 export function openRooms(rows, region, street) {
   for (const r of rows) {

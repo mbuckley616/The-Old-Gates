@@ -88,7 +88,7 @@ export class House extends Stage {
     for (const s of [-1, 1]) { this.ink(o.hex || K.white, SURF.wood, 0.04).bx(s > 0 ? 0.012 : -hw, s > 0 ? hw : -0.012, 0, h, 0, 0.09); for (const [a, b] of [[0.08, 0.36], [0.4, 0.68], [0.72, 0.95]]) { const x0 = s > 0 ? 0.14 : -hw + 0.12, x1 = s > 0 ? hw - 0.12 : -0.14; this.ink(K.gilt, P, 0.04).bx(x0, x1, a * h, b * h, 0.09, 0.105); this.ink(o.panel || K.sea, P, 0.03).bx(x0 + 0.05, x1 - 0.05, a * h + 0.05, b * h - 0.05, 0.1, 0.115); } this.ink(K.gilt, P, 0.03).d(s * 0.09, h * 0.38, 0.13, 0.035, 0.035, 0.09, 7); } this.solid(0, 0.02, hw, 0.09, 0, h, true); return this; }
   /* everything into the room's group; answers what the room hands back */
   finish(g, id, o = {}) {
-    const m = this.meshes || []; let shell = null; for (const [name, M, cell, pick] of m) { if (!M.p.length) continue; const q = laid(M, id + ':' + name, pick ? { lamps: this.lamps.filter(pick), panes: this.panes.filter(pick), occ: [] } : this, cell); g.add(q); if (name === 'shell') shell = q; }
+    const m = this.meshes || []; let shell = null; for (const [name, M, cell, pick] of m) { if (!M.size) continue; const q = laid(M, id + ':' + name, pick ? { lamps: this.lamps.filter(pick), panes: this.panes.filter(pick), occ: [] } : this, cell); g.add(q); if (name === 'shell') shell = q; }
     if (this.cards.length) g.add(flames(this.cards)); if (this.glass.length) g.add(glass(this.glass)); if (this.under.length) g.add(contacts(this.under)); if (o.shafts) g.add(shafts(o.shafts)); if (o.sea !== false) g.add(backdrop());
     return { shell, fires: this.fires, sail: o.ways ? ships(g, o.ways, o.up) : null }; }
   /* what is built from here on is one mesh; `pick` says which lights reach it, for one that nothing stands in the way of (a vault) */

@@ -41,9 +41,9 @@ function hallMaterial() {
 /* what is laid at a point: `lamps` { x, y, z, i, r, c } (how strong, how far, 1 a candle and 0 a fire), `panes` { x, y, z, nx, nz, a, i }
    (a window's middle, the way it looks in, its area), `occ` boxes [x0, y0, z0, x1, y1, z1] that stand in the way */
 /* (filled in when the room is built: world/roomwork.js, Session 3880) */
-export function bake(M, lamps, panes, occ, cell = 0) { const out = new Float32Array(M.p.length); whenBuilt(bakeSteps(M, lamps, panes, occ, cell, out)); return out; }
+export function bake(M, lamps, panes, occ, cell = 0) { const out = new Float32Array(M.size * 3); whenBuilt(bakeSteps(M, lamps, panes, occ, cell, out)); return out; }
 function* bakeSteps(M, lamps, panes, occ, cell, out) {
-  const P = M.p, N = M.n, n = P.length / 3;
+  const { P, N } = M.read(), n = P.length / 3;
   const stops = (o, ax, ay, az, dx, dy, dz) => {
     let t0 = 0, t1 = 0.985;
     if (Math.abs(dx) < 1e-6) { if (ax <= o[0] || ax >= o[3]) return false; } else { let a = (o[0] - ax) / dx, b = (o[3] - ax) / dx; if (a > b) { const c = a; a = b; b = c; } if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 >= t1) return false; }

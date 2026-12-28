@@ -38,11 +38,11 @@ const SHOW = { lay: [[R.x0 + 0.16, F + 2.3, -1.15], [R.x0 + 0.16, F + 1.98, -1.1
 
 let lid = null, heap = null, hung = null, view = null, open = 0, want = 0, fresh = true, asked = false;
 
-function build(g, zone) {
+function* build(g, zone) {
   const K = new Joiner(zone, 3599);
   K.lit([{ x: -6, y: F + 0.7, z: -1.6, r: 3.4 }, { x: -13.1, y: F + 1.8, z: -5, r: 2.6 }, { x: -7.3, y: F + 1.8, z: 5.6, r: 3.4 }, { x: -13.2, y: F + 1.8, z: 5, r: 2.2 }, { x: -9.8, y: F + 2.5, z: 1.2, r: 3.6 }, { x: -8, y: 9.8, z: -5, r: 2.6 }, { x: -5.4, y: 6.4, z: -4.6, r: 1.6 }], 0.55);
-  shell(K); floors(K); timbers(K); stairs(K); hearth(K); bed(K); sitting(K); walls(K); solids(K, zone);
-  const out = K.done(g, ID); chest(g, zone, K); view = new View(g, [-12, F + 1.7, -6], [57 - 12, Y() + F + 1.7, -107 - 6]);
+  shell(K); floors(K); yield; timbers(K); stairs(K); hearth(K); bed(K); yield; sitting(K); walls(K); solids(K, zone);
+  const out = K.done(g, ID); yield; chest(g, zone, K); view = new View(g, [-12, F + 1.7, -6], [57 - 12, Y() + F + 1.7, -107 - 6]);
   const rent = () => G.Panels.open('rent', { id: ID });
   out.spots = [
     { id: 'iron-room:chest', x: CHEST[0], z: CHEST[2] + 0.85, y: F, r: 1.35, label: 'Open your chest', act: (q, play) => { if (asked) return; asked = true; want = 1; say('chest', G.player.pos); play.after(0.45, () => { asked = false; if (G.zone === ID && !G.player.dead) G.Panels.open('store', { id: ID }); else want = 0; }); } },

@@ -7,6 +7,7 @@
    It is a field of heights (`cut`), worked out once: the mesh is bent by it, and its slopes, its shade and what is pearl, pale or light
    are laid in two small textures, so that near by there is more to see than the mesh has corners for. It has its own light: the small
    light in the stone falls on all the rest, the pool throws a moving glimmer up from below, and both grow as one comes near (`uNear`). */
+import { drain } from '../core/util.js';
 import { lambert } from '../render/shared.js';
 import { VAULT_U, PARS, WETTED } from './ironhaven-vault-stone.js';
 
@@ -49,13 +50,15 @@ function cut(x, y) {
 }
 /* its slopes, how shut in each place is, and what it is of */
 let baked = null;
-function bake() {
+const bake = () => drain(relieved());
+/* the same a few rows at a time, for a hall made as one walks up to its door (Session 3880) */
+export function* relieved() {
   if (baked) return baked; const H = new Float32Array(N * N), of = new Uint8Array(N * N * 4), way = new Uint8Array(N * N * 4), at = (i, j) => H[Math.min(N - 1, Math.max(0, j)) * N + Math.min(N - 1, Math.max(0, i))];
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { cut((i + 0.5) / N * 2 - 1, (j + 0.5) / N * 2 - 1); const o = j * N + i; H[o] = out[0]; of[o * 4] = out[1] * 255; of[o * 4 + 1] = out[2] * 255; of[o * 4 + 2] = out[3] * 255; of[o * 4 + 3] = 255; }
+  for (let j = 0; j < N; j++) for (let i = (j % 8 || (yield), 0); i < N; i++) { cut((i + 0.5) / N * 2 - 1, (j + 0.5) / N * 2 - 1); const o = j * N + i; H[o] = out[0]; of[o * 4] = out[1] * 255; of[o * 4 + 1] = out[2] * 255; of[o * 4 + 2] = out[3] * 255; of[o * 4 + 3] = 255; }
   const soft = (R) => { let A = H; for (const [dx, dy] of [[1, N], [N, 1]]) { const B = new Float32Array(N * N); for (let q = 0; q < N; q++) { let s = 0; const g = (i) => A[q * dy + Math.min(N - 1, Math.max(0, i)) * dx]; for (let i = -R; i <= R; i++) s += g(i); for (let i = 0; i < N; i++) { B[q * dy + i * dx] = s / (2 * R + 1); s += g(i + R + 1) - g(i - R); } } A = B; } return A; }, A = soft(5), B = soft(17);
-  const m = DEEP / (SIDE / N) / 2; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const o = j * N + i, x = -(at(i + 1, j) - at(i - 1, j)) * m, y = -(at(i, j + 1) - at(i, j - 1)) * m, l = Math.hypot(x, y, 1); way[o * 4] = (x / l * 0.5 + 0.5) * 255; way[o * 4 + 1] = (y / l * 0.5 + 0.5) * 255; way[o * 4 + 2] = Math.min(1, Math.max(0.12, 1 - 2.6 * Math.max(0, A[o] - H[o]) - 1.5 * Math.max(0, B[o] - H[o]))) * 255; way[o * 4 + 3] = 255; }
+  yield; const m = DEEP / (SIDE / N) / 2; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const o = j * N + i, x = -(at(i + 1, j) - at(i - 1, j)) * m, y = -(at(i, j + 1) - at(i, j - 1)) * m, l = Math.hypot(x, y, 1); way[o * 4] = (x / l * 0.5 + 0.5) * 255; way[o * 4 + 1] = (y / l * 0.5 + 0.5) * 255; way[o * 4 + 2] = Math.min(1, Math.max(0.12, 1 - 2.6 * Math.max(0, A[o] - H[o]) - 1.5 * Math.max(0, B[o] - H[o]))) * 255; way[o * 4 + 3] = 255; }
   /* what it is of has soft edges, and the drawing finds the line in them again: else pearl has steps along it */
-  { const c = of.slice(); for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) for (let q = 0; q < 3; q++) { const o = (j * N + i) * 4 + q; of[o] = (c[o] * 4 + 2 * (c[o - 4] + c[o + 4] + c[o - N * 4] + c[o + N * 4]) + c[o - N * 4 - 4] + c[o - N * 4 + 4] + c[o + N * 4 - 4] + c[o + N * 4 + 4]) / 16; } }
+  yield; { const c = of.slice(); for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) for (let q = 0; q < 3; q++) { const o = (j * N + i) * 4 + q; of[o] = (c[o] * 4 + 2 * (c[o - 4] + c[o + 4] + c[o - N * 4] + c[o + N * 4]) + c[o - N * 4 - 4] + c[o - N * 4 + 4] + c[o + N * 4 - 4] + c[o + N * 4 + 4]) / 16; } }
   const tex = (d) => { const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; };
   return (baked = { fair: soft(2), way: tex(way), of: tex(of) });
 }
