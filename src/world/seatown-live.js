@@ -201,7 +201,7 @@ export const Town = {
     /* and down it again from the ringers' floor (Session 3986): taken hold of in the dark, and then the player's own: forward is up, back is down, and with sprint held a slide */
     const mv = [0, 0], land = (p) => { this.roped = false; p.mode = 'move'; p.u = 0; p.pos.set(up[0], up[1] + 0.05, up[2]); p.vel.set(0, 0, 0); p.yaw = LEANS + Math.PI / 2; };
     const hang = (dt) => {
-      const p = G.player; if (p.mode !== 'ride' || p.hung !== R.way || p.dead || p.down || G.zone !== 'sea' || !here()) { this.roped = false; if (p.hung === R.way) R.leave(p); else { R.load = null; R.way.slip = 0; } return; }
+      const p = G.player; if (p.mode !== 'ride' || p.hung !== R.way || p.dead || p.down || G.zone !== 'sea' || !here()) { this.roped = false; R.free(p); return; }
       const go = G.control && !G.paused && Input.move(mv) ? mv[1] : 0, by = go > 0.3 ? 1 : go < -0.3 ? -1 : 0; if (G.control && Input.buffered('jump', 0.13)) { const o = R.o0; this.roped = false; R.leave(p, o[0] * 2.4, 3.4, o[1] * 2.4); say('jump', p.pos, 0.6); return; }
       const r = R.ride(p, dt, by, Input.down('sprint')), v = R.way.slip || 0; if (v > 0 && G.sound) G.sound.hold('slide_rope', smooth(0.5, 2.2, v), Math.min(1, v / 4)); if (R.moved) { R.moved = false; if (!v) say('fog_rope', p.pos, 0.22); }
       if (r === 'foot') { this.roped = false; if (R.fast) say('land', p.pos, 0.4); } else if (by > 0 && R.s >= R.cap - 0.01 && G.control) { G.control = false; fadeTo(1, 0.45); after(0.6, () => { if (p.hung === R.way) R.leave(p); land(p); say('town_rope', p.pos, 0.6); fadeTo(0, 0.6); G.control = true; }); }

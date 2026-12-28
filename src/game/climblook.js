@@ -50,7 +50,7 @@ export const Look = {
       const q = go && into > 0.6 && p.mode === 'move' && !p.act && G.t > this.wait && this.ways.find((v) => Math.abs(p.pos.z - v.z) < 0.6 && p.pos.y < this.top - 1.4 && p.pos.x - this.at(v, p.pos.y) < 0.85 && p.pos.x > this.at(v, p.pos.y) - 0.3); if (!q) { this.push = 0; return; }
       this.push += dt; if (this.push > (p.grounded ? 0.12 : 0.02)) { this.push = 0; this.take(q, Math.max(0, p.pos.y - this.y0) + 0.05); } return;
     }
-    if (p.mode !== 'ride') { this.on = null; p.hung = null; return; }
+    if (p.mode !== 'ride') { this.on = null; w.way.slip = 0; if (w.rope) w.rope.free(p); p.hung = null; return; }
     const by = !go ? 0 : mv[1] > 0.3 ? 1 : mv[1] < -0.3 ? -1 : 0, run = Input.down('sprint');
     if (w.rope) { if (Input.buffered('jump', 0.13)) { this.off(2.4, 3.4); say('jump', p.pos, 0.6); return; } const r = w.rope.ride(p, dt, by, run, w.over); this.runs(w, p); if (r === 'foot' && w.rope.fast) say('land', p.pos, 0.4); if (w.rope.moved) { w.rope.moved = false; if (!w.way.slip) say('fog_rope', p.pos, 0.22); } if (r !== 'on') { this.on = null; this.push = 0; this.wait = G.t + 0.7; } return; }
     const was = this.s; this.k = Math.min(1, this.k + dt / 0.35); const free = this.k > 0.5, left = by < 0 || w.way.slip > 0 ? Math.min(room(p), this.s) : 1, fell = free ? slip(w.way, dt, by < 0 && run, left) : -1, v = by && fell < 0 ? paceOf(w.way, by, run) : 0; if (free) this.s += fell > 0 ? -fell : v < 0 ? -Math.min(-v * dt, left) : v * dt; this.runs(w, p); if (!w.way.slip && Math.floor(this.s / 0.42) !== Math.floor(was / 0.42)) say(w.id === 'rope' ? 'fog_rope' : 'step_wood', p.pos, 0.25);

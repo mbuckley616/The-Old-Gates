@@ -28,7 +28,7 @@ export class Rope {
   constructor({ zone, foot, top, out, mesh = null, r = 0.06, solid = true }) {
     this.foot = foot; this.top = top; this.L = top[1] - foot[1]; this.a = [0, 0]; this.w = [0, 0]; this.q = [0, 0]; this.v = [0, 0]; this.g = foot[1] + this.L * 0.35; this.load = null; this.k = 0; this.seed = foot[0] * 1.7 + foot[2]; this.zone = zone;
     this.p = Array.from({ length: N + 1 }, (_, i) => [0, 1, 2].map((j) => lerp(foot[j], top[j], i / N))); const l = Math.hypot(...out) || 1; this.o0 = [out[0] / l, out[1] / l];
-    this.way = wayOf({ kind: 'rope', p: this.p, hi: top[1], out, step: 0.12 }); this.mesh = mesh; this.base = mesh ? mesh.geometry.attributes.position.array.slice() : null; if (mesh) mesh.frustumCulled = false; this.pt = [0, 0];
+    this.way = wayOf({ kind: 'rope', p: this.p, hi: top[1], out, step: 0.12 }); this.way.rope = this; this.mesh = mesh; this.base = mesh ? mesh.geometry.attributes.position.array.slice() : null; if (mesh) mesh.frustumCulled = false; this.pt = [0, 0];
     this.post = solid ? Zones[zone].circle((foot[0] + top[0]) / 2, (foot[2] + top[2]) / 2, r + Math.hypot(top[0] - foot[0], top[2] - foot[2]) / 2, foot[1] - 0.6, top[1]) : null;
   }
   shut(on) { if (this.post) this.post.dead = !on; }
@@ -67,7 +67,9 @@ export class Rope {
     if (over) { const dx = p.pos.x - over.at[0], dz = p.pos.z - over.at[1]; this.turn = this.side(over, -dx * over.into[1] + dz * over.into[0]) || 1; this.u = 1; this.back = true; this.s = over.y - this.foot[1] - 0.12; }
     Object.assign(p, { mode: 'ride', act: null, block: false, armed: false, target: null, sneak: false, gliding: false, leaping: false, charge: -1, hung: this.way }); p.vel.set(0, 0, 0); Input.clear('jump'); this.kick(-this.o0[0] * HANG.hold, -this.o0[1] * HANG.hold);
   }
-  leave(p, x = 0, y = 0, z = 0) { this.load = null; this.way.slip = 0; this.drawn = false; this.way.out[0] = this.o0[0]; this.way.out[1] = this.o0[1]; p.hung = null; if (p.mode === 'ride') p.mode = 'move'; p.vel.set(x, y, z); p.grounded = false; p.airT = 0.1; this.kick(-x * 0.3, -z * 0.3); }
+  /* let go of, and nothing else: for whatever knocks or pulls one off it and says itself how they go. From the body it is `p.hung.rope` */
+  free(p) { this.load = null; this.way.slip = 0; this.drawn = false; this.way.out[0] = this.o0[0]; this.way.out[1] = this.o0[1]; if (p.hung === this.way) p.hung = null; }
+  leave(p, x = 0, y = 0, z = 0) { this.free(p); p.hung = null; if (p.mode === 'ride') p.mode = 'move'; p.vel.set(x, y, z); p.grounded = false; p.airT = 0.1; this.kick(-x * 0.3, -z * 0.3); }
   ride(p, dt, by, run, over) {
     const top = over ? over.y - this.foot[1] - 0.12 : this.cap || this.L - 2.1, o = this.way.out; this.t = Math.min(1, this.t + dt / HANG.take);
     if (this.u > 0 || this.back) {
