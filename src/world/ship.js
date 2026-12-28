@@ -32,7 +32,7 @@ export function outside(x, z) { const t = clamp(z / L, -1, 1), a = Math.abs(x) -
 /* her outline, for what she might run into: [x, z] */
 export const RING = (() => { const o = []; for (const t of [-0.98, -0.8, -0.55, -0.25, 0.05, 0.35, 0.65, 0.98]) for (const s of [-1, 1]) o.push([s * half(t), t * L]); o.push([0, -L], [0, L]); return o; })();
 /* a locker along each side at the bow, to stand on and see out over the high side there, or go over it (Session 3861) */
-/* the step inside her port rail, which is how one goes up to the plank at a quay and down from it (world/gangway.js; Session 3863) */
+/* the step inside her rail, on either side (she may lie at a quay by either: Session 3874), which is how one goes up to the plank at a quay and down from it (world/gangway.js; Session 3863) */
 const STEP = { x: -3.12, z: 2.2, hx: 0.34, hz: 0.5, h: 0.5 };
 const LOCKER = { h: 0.8, ring: [[2.3, -10.9], [2.58, -9.8], [1.84, -9.8], [1.56, -10.9]] };
 /* a mast's three yards: height, half its length, and the foot of the sail that hangs from it */
@@ -72,7 +72,7 @@ function solids(d, below) {
   b.box(SHIP.helm[0], SHIP.helm[2] - 0.05, 0.62, 0.2, 0, Q, Q + 1.65).soft = true; b.box(0, SHIP.helm[2] - 1.15, 0.32, 0.26, 0, Q, Q + 0.95).soft = true;
   b.box(0, -2.7, 1.0, 1.2, 0, W, W + 0.45); b.floor(0, -2.7, 1.0, 1.2, 0, W + 0.45);
   b.box(-2.15, -2.4, 0.72, 1.75, 0, W, W + 0.75); b.floor(-2.15, -2.4, 0.72, 1.75, 0, W + 0.75);
-  b.floor(STEP.x, STEP.z, STEP.hx, STEP.hz, 0, W + STEP.h);
+  for (const e of [-1, 1]) b.floor(e * STEP.x, STEP.z, STEP.hx, STEP.hz, 0, W + STEP.h);
   for (const [x, z, y, k] of CASKS) { b.circle(x, z, 0.36 * k, y, y + 0.95 * k); b.floor(x, z, 0.24 * k, 0.24 * k, 0, y + 0.95 * k); }
   b.box(0, -10.3, 0.55, 0.38, 0, F, F + 0.8); b.floor(0, -10.3, 0.55, 0.38, 0, F + 0.8);
 }
@@ -123,7 +123,7 @@ function drawn(open) {
   /* over a hold there is a grating on it, which lets the day down */
   else { m.ink(C.dark, SURF.wood); for (const s of [-1, 1]) m.box(s * 0.97, W + 0.14, -2.7, 0.03, 0.28, 1.2).box(0, W + 0.14, -2.7 + s * 1.17, 1.0, 0.28, 0.03); m.ink(C.oak2, SURF.wood, 0.1); for (let i = -4; i <= 4; i++) m.box(i * 0.21, W + 0.4, -2.7, 0.035, 0.03, 1.15); for (let i = -5; i <= 5; i++) m.box(0, W + 0.385, -2.7 + i * 0.21, 0.95, 0.025, 0.03); }
   { const X = -2.15, Z0 = -2.4, sec = (t, s, inn) => { const b = (0.72 - inn) * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t), 2.6)), 0.6); return [[X + s * b, W + 0.78 + 0.12 * t * t, Z0 + t * 1.75], [X + s * b * 0.75, W + 0.36, Z0 + t * 1.7], [X, W + 0.14 + inn, Z0 + t * 1.6]]; }; for (let i = 0; i < 8; i++) for (const s of [-1, 1]) for (const inn of [0, 0.06]) { const a = sec(-1 + i / 4, s, inn), b = sec(-1 + (i + 1) / 4, s, inn); for (let j = 0; j < 2; j++) { m.ink(j ? C.oak2 : C.white, SURF.wood, 0.08); if ((s > 0) !== (inn > 0)) m.quad(b[j], a[j], a[j + 1], b[j + 1]); else m.quad(a[j], b[j], b[j + 1], a[j + 1]); } } m.ink(C.deck, SURF.wood); for (const z of [-0.7, 0.1, 0.9]) m.box(X, W + 0.6, Z0 + z, 0.6, 0.025, 0.13); }
-  for (const s of [-1, 1]) m.ink(C.oak, SURF.wood, 0.1).box(STEP.x, W + STEP.h - 0.03, STEP.z + s * STEP.hz * 0.5, STEP.hx, 0.03, STEP.hz * 0.49).box(STEP.x, W + (STEP.h - 0.06) / 2, STEP.z + s * (STEP.hz - 0.08), STEP.hx * 0.9, (STEP.h - 0.06) / 2, 0.04);
+  for (const e of [-1, 1]) for (const s of [-1, 1]) m.ink(C.oak, SURF.wood, 0.1).box(e * STEP.x, W + STEP.h - 0.03, STEP.z + s * STEP.hz * 0.5, STEP.hx, 0.03, STEP.hz * 0.49).box(e * STEP.x, W + (STEP.h - 0.06) / 2, STEP.z + s * (STEP.hz - 0.08), STEP.hx * 0.9, (STEP.h - 0.06) / 2, 0.04);
   for (const [x, z, y, k] of CASKS) { m.ink(C.oak, SURF.wood).drum(x, y, z, 0.3 * k, 0.36 * k, 0.48 * k, 10, false).drum(x, y + 0.48 * k, z, 0.36 * k, 0.3 * k, 0.47 * k, 10); m.ink(0x2a2724).drum(x, y + 0.2 * k, z, 0.36 * k, 0.365 * k, 0.05, 10, false).drum(x, y + 0.7 * k, z, 0.365 * k, 0.35 * k, 0.05, 10, false); }
   m.ink(C.oak2, SURF.wood).box(0, F + 0.45, -10.3, 0.55, 0.12, 0.2); for (const s of [-1, 1]) m.box(s * 0.36, F + 0.4, -10.3, 0.12, 0.4, 0.14);
   for (const s of [-1, 1]) {
