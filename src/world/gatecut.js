@@ -29,7 +29,11 @@ const DAY = 'float dayIn(vec3 p){ float d = 0.0; ' + SHAFTS.map(([x, z, r]) => `
 const FOUND = 'float found(vec3 p, vec3 n, vec3 V){ float k = 0.13, rim = pow(1.0 - min(1.0, abs(dot(n, V))), 3.0); vec3 L; float r;' + SHAFTS.map(([x, z, q]) => ` L = vec3(${FLT(x)}, 84.0, ${FLT(z)}) - p; r = max(0.0, length(L.xz) - ${FLT(q)}); L = normalize(vec3(L.x * 1.7, L.y * 0.75, L.z * 1.7)); k += (1.25 * max(dot(n, L), 0.0) + 0.5 * rim) * exp(-r * r / 260.0) + 0.32 * max(dot(n, L), 0.0) * exp(-r / 26.0);`).join('')
   + ` float e = exp(-(p.y - 40.0) * (p.y - 40.0) / 1500.0); k += e * (0.85 * max(n.x * 0.94 + n.y * 0.34, 0.0) * exp(-(52.0 - p.x) / 34.0) + 0.2 * max(-n.x, 0.0) * exp(-(52.0 + p.x) / 20.0));
   k = max(k, 0.3 * smoothstep(0.5, 0.8, n.y)); k *= mix(1.0, 0.42, smoothstep(30.0, 78.0, p.y)); k += 1.15 * exp(-(p.z + 107.6) * (p.z + 107.6) / 16.0) * smoothstep(20.0, 34.0, p.y) * (0.25 + 0.75 * smoothstep(-0.2, 0.7, max(-sign(p.x) * n.x * step(p.y, 66.0), max(-n.y, n.z)))) * step(p.y, 66.0) + 1.5 * exp(-(p.z + 109.75) * (p.z + 109.75) / 40.0) * step(66.0, p.y);
-  float end = smoothstep(-158.0, -194.0, p.z); k = min(k, 1.15); return k + end * (0.3 + 0.4 * max(n.z, 0.0)) * (0.55 + 0.45 * smoothstep(-46.0, 20.0, p.y)); }`;
+  float end = smoothstep(-158.0, -194.0, p.z); k = min(k, 1.15);
+  /* the ends (world/gatepass.js): the passage has the day of its door behind it and the hall's before; the keeper's ground one opening, over where he stands; the hidden room its crack */
+  if (p.z > -56.05) { if (p.y > 40.0) return 0.3 + 0.6 * exp(-(p.z + 56.0) / 5.0); return 0.13 + 0.8 * exp(p.z / 12.0) * (0.45 + 0.55 * abs(n.y)) + 0.6 * exp(-(p.z + 56.0) / 5.0) * (0.5 + 0.5 * max(-n.z, 0.0)); }
+  if (p.z < -196.05 && abs(p.x) < 13.5) { float q = length(p.xz - vec2(0.0, -214.0)); return 0.17 + 1.0 * exp(-q * q / 105.0) * max(n.y, 0.0) + 0.7 * rim * exp(-q * q / 260.0) + 0.16 * smoothstep(8.0, 20.0, p.y) * max(n.z, 0.0); }
+  return k + end * (0.3 + 0.4 * max(n.z, 0.0)) * (0.55 + 0.45 * smoothstep(-46.0, 20.0, p.y)); }`;
 
 /* the sky, seen through an opening: blue, with cloud going by, one bank behind another */
 const SKYGL = /* glsl */`
@@ -48,7 +52,7 @@ export function windStone() {
     vpars: 'attribute vec2 aSurf; varying float vSf; varying vec3 vWN; varying vec3 vOP;',
     vnormal: 'vSf = aSurf.x; vWN = normal;', vmain: 'vOP = position;',
     vlast: 'if (aSurf.y < 0.0 && dot(transformedNormal, mvPosition.xyz) > 0.02) gl_Position.z = gl_Position.w * 2.0;',
-    fpars: `varying float vSf; varying vec3 vWN; varying vec3 vOP; uniform sampler2D noiseTex; float kH; vec3 kEm;\n${DAY}\n${FOUND}\n${SKYGL}
+    fpars: `varying float vSf; varying vec3 vWN; varying vec3 vOP; uniform sampler2D noiseTex; uniform vec4 uWake; float kH; vec3 kEm;\n${DAY}\n${FOUND}\n${SKYGL}
       float worn(float d, float w, float a){ return smoothstep(0.0, w + a, d); }`,
     fcolor: /* glsl */`{
       vec3 nn = normalize(vWN), wp = vOP; float id = vSf, up = abs(nn.y); kH = 0.0; kEm = vec3(0.0);
@@ -92,7 +96,7 @@ export function windStone() {
     fnormal: /* glsl */`{ vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec2 dh = clamp(vec2(dFdx(kH), dFdy(kH)), -0.2, 0.2);
       vec3 g = sign(det) * (dh.x * r1 + dh.y * r2); normal = normalize(abs(det) * normal - g + 1e-7 * normal); }`,
     /* (a fire's light is whole: it is what is warm in what falls here) */
-    flight: '{ float k = vSf < 19.5 && vSf > 0.5 || vSf > 19.5 ? found(vWPos, normalize(vWN), normalize(vWPos - cameraPosition)) : 0.5; k = mix(k, max(k, 0.5), uCorrupt); float w = max(0.0, outgoingLight.r - outgoingLight.b * 1.4); outgoingLight = outgoingLight * k + (1.0 - min(k, 1.0)) * w * vec3(1.0, 0.62, 0.3) + kEm; }',
+    flight: '{ float k = vSf < 19.5 && vSf > 0.5 || vSf > 19.5 ? found(vWPos, normalize(vWN), normalize(vWPos - cameraPosition)) : 0.5; k = mix(k, max(k, 0.5), uCorrupt); float wd = uWake.x - distance(vWPos, vec3(0.0, 1.0, -252.0)); k = k * mix(0.35 + 0.65 * uWake.y, 1.0, smoothstep(0.0, 8.0, wd)) + uWake.w * (wd > 0.0 ? 0.75 * exp(-wd / 16.0) : exp(-wd * wd / 24.0)) + 0.05 * uWake.z; float w = max(0.0, outgoingLight.r - outgoingLight.b * 1.4); outgoingLight = outgoingLight * k + (1.0 - min(k, 1.0)) * w * vec3(1.0, 0.62, 0.3) + kEm; }',
   }));
 }
 
@@ -128,7 +132,7 @@ export const bead = (w, h, n = 5) => Array.from({ length: n + 1 }, (_, i) => { c
 export class Code {
   constructor() { this.p = []; this.r = []; this.q = []; this.ix = []; this.n = 0; }
   /* `at(s, w)`: the place s metres along and w across (-1 to 1). kind 1: a listing, its lines lie across the strip and follow one another
-     along it; 2: a run, its lines go along; 0: a thread of light. `size`: how tall a line is, gap and all */
+     along it; 2: a run, its lines go along; 3: the passage's one line; 0: a thread of light. Ten more, and it sleeps until the hall wakes (world/gateawake.js). `size`: how tall a line is, gap and all */
   strip(kind, at, s0, s1, hw, size, str, o = {}) {
     const n = Math.max(1, Math.ceil(Math.abs(s1 - s0) / (o.step || 4))), b = this.p.length / 3, seed = o.seed === undefined ? (this.n++ * 7) % 89 : o.seed, f = o.from || 0;
     for (let i = 0; i <= n; i++) { const s = s0 + (s1 - s0) * i / n; for (const w of [-1, 1]) { const P = at(s, w); this.p.push(P[0], P[1], P[2]); this.r.push(s - s0 + f, w * hw, hw, str); this.q.push(size, seed, kind); } if (i < n) { const k = b + i * 2; this.ix.push(k, k + 1, k + 3, k, k + 3, k + 2); } }
@@ -150,7 +154,7 @@ export function codeMaterial() {
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation,
     vertexShader: 'attribute vec4 aR; attribute vec3 aQ; varying vec4 vR; varying vec3 vQ; varying vec3 vW; void main(){ vR = aR; vQ = aQ; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: /* glsl */`${HEAD}\n${FOG}
-uniform sampler2D noiseTex; uniform vec4 uGlowGust; uniform vec3 uCol; uniform float uStirred; varying vec4 vR; varying vec3 vQ; varying vec3 vW;
+uniform sampler2D noiseTex; uniform vec4 uGlowGust; uniform vec3 uCol; uniform float uStirred; uniform vec4 uWake; varying vec4 vR; varying vec3 vQ; varying vec3 vW;
 float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 /* one sign in its cell: a stem, and bars off it at three heights, by its number. How far inside a stroke, 0 to 1 */
 float sign_(vec2 f, float n, float e){
@@ -178,7 +182,7 @@ vec2 ink_(float ln, float col, vec2 f, float cols, float e, float far){
   return vec2(on * mix(sign_(f, n, e), 0.3, far), on);
 }
 void main(){
-  float kind = vQ.z, bright = 1.0, k = 0.0, a = 0.0, head = 0.0, seed = floor(vQ.y + 0.5);
+  float slept = step(9.5, vQ.z), kind = vQ.z - 10.0 * slept, bright = 1.0, k = 0.0, a = 0.0, head = 0.0, seed = floor(vQ.y + 0.5);
   if (kind > 0.5) {
     float size = vQ.x, hw = floor(vR.z * 1000.0 + 0.5) / 1000.0, cw = size * 0.6, along = vR.x, over = vR.y + vR.z, lnf, cx, cols;
     if (kind < 1.5) { lnf = along / size; cols = floor(hw * 2.0 / cw + 0.001); cx = (over - (hw * 2.0 - cols * cw) * 0.5) / cw; }
@@ -195,7 +199,13 @@ void main(){
   float wall = smoothstep(40.0, 50.0, abs(vW.x)) * step(vW.y, 70.0), path = mix(164.0 + vW.x + (vW.y - 10.0) * 0.35, vW.x < 0.0 ? vW.y + 46.0 : 282.0 - vW.y, wall), front = (uGlowGust.x + 80.0) / 160.0 * 328.0, d = (path - front) * uGlowGust.w, g = uGlowGust.y * (d > 0.0 ? exp(-d * d / 90.0) : exp(d / 30.0));
   float by = distance(vW, uPlayer + vec3(0.0, 1.0, 0.0)), stir = exp(-by * by / 42.0) * (0.35 + 1.3 * uStirred);
   float end = 0.62 + 0.75 * smoothstep(-70.0, -188.0, vW.z), breath = 0.86 + 0.14 * sin(uTime * 0.6 + vW.x * 0.06 + vW.y * 0.13 + vW.z * 0.045);
-  float str = bright * vR.w * end * breath * (0.34 + 4.5 * head + 44.0 * g + 15.0 * stir);
+  /* the passage's one line: a light that sets out from whoever is there and runs on ahead of them, into the hall */
+  if (kind > 2.5) { float on = uPlayer.z - vW.z, run = fract(uTime / 2.6) * 34.0, b = run - on; head = on > 0.0 && b > 0.0 ? 1.5 * exp(-b / 5.0) * smoothstep(34.0, 24.0, on) : 0.0; stir *= 0.4; bright = 1.4; }
+  float str = bright * vR.w * end * breath * (0.34 + 0.8 * uWake.z + 4.5 * head + 44.0 * g + 15.0 * stir);
+  /* the hall waking: all of it out, and then lit behind one front that goes out from the ring */
+  { float wd = uWake.x - distance(vW, vec3(0.0, 1.0, -252.0)); str = str * mix(uWake.y, 1.0, smoothstep(0.0, 6.0, wd)) + vR.w * end * uWake.w * (wd > 0.0 ? 34.0 * exp(-wd / 7.0) + 9.0 * exp(-wd / 60.0) : 30.0 * exp(-wd * wd / 8.0));
+    /* what sleeps is on the stone and cannot be seen until then */
+    if (slept > 0.5) { float seen = clamp(uWake.z + uWake.w * step(0.0, wd), 0.0, 1.0); str = (str - vR.w * bright * end * breath * 0.34) * seen; a *= seen; k *= seen; } }
   vec3 col = mix(uCol, vec3(0.62, 0.3, 1.0), uCorrupt) * k * str; col = applyFog(col, vW) - applyFog(vec3(0.0), vW); 
   gl_FragColor = vec4(max(col, 0.0), a * 0.92); }`,
   }));

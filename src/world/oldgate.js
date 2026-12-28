@@ -62,10 +62,21 @@ const rect = (id, x0, x1, z0, z1, y, top, o = {}) => ({ id, pts: [[x0, z0], [x1,
 const round = (id, cx, cz, ap, n, y, top, o = {}) => { const r = ap / Math.cos(Math.PI / n), pts = []; for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * TAU; pts.push([cx + Math.cos(a) * r, cz + Math.sin(a) * r]); } return { id, pts, y, top, round: { x: cx, z: cz, ap }, ...o }; };
 const mass = (id, x0, x1, z0, z1, y, o = {}) => rect(id, x0, x1, z0, z1, y, TOP, { mass: true, lit: 'hall', ...o });
 const SP = { x0: -35, x1: -27, z0: -107, z1: -99, w: 4 };    // the spire's core, and the width of the stair round it
+/* The passage in (Session 3831): a low bore through the rock that narrows as it goes, and then steps out, ring beyond ring, to the hall's wall. `w` is half its
+   width at its foot and `h` its height, at a place; `PASS.top` its roof over a point. Its two niches hold the fires that always stood there, and the room beside it
+   is what is left of the nave's east aisle, gone into from the outermost step (one of the mimic's places stands in it: game/mimics.js) */
+export const PASS = { mouth: -50.3, w: (z) => ramp(z, -30, 4.6, 0, 5.6), h: (z) => ramp(z, -50.3, 5.6, 0, 8.4), arch: (x, w, h) => 2.4 + (h - 2.4) * Math.pow(Math.max(0, 1 - Math.pow(Math.min(1, Math.abs(x) / w), 2.5)), 0.55),
+  steps: [[8.2, 15.4, -55.6], [7.3, 12.8, -54.2], [6.4, 10.4, -52.9], [5.5, 8, -51.6]], niche: { x: 7.6, z0: -29.4, z1: -26.6, h: 3.6 }, side: { x0: 9.2, x1: 14.6, z0: -54.6, z1: -30, h: 6.2, door: [9.8, 12.4, 2.4] } };
+PASS.top = (x, z) => PASS.arch(x, PASS.w(z), PASS.h(z));
+const passCells = () => { const N = PASS.niche, D = PASS.side, o = { nave: true, lit: 'pass', name: 'The passage in' };
+  return [{ id: 'naveS', pts: [[-4.6, -30], [4.6, -30], [5.6, 0], [-5.6, 0]], y: 0, top: PASS.top, ...o }, rect('passIn', -4.6, 4.6, PASS.mouth, -30, 0, PASS.top, o),
+    ...[-1, 1].map((s) => rect('passNiche' + s, Math.min(s * 4, s * N.x), Math.max(s * 4, s * N.x), N.z0, N.z1, 0, N.h, o)),
+    ...PASS.steps.map(([w, h, z0], i) => rect('passStep' + i, -w, w, z0, i < 3 ? PASS.steps[i + 1][2] : PASS.mouth, 0, (x) => PASS.arch(x, w, h), o)),
+    rect('passMouth', -W, W, ZS, PASS.steps[0][2], 0, PH + 2, o), rect('passDoor', D.door[0], D.door[1], PASS.steps[0][2], D.z0, 0, D.door[2], o), rect('passSide', D.x0, D.x1, D.z0, D.z1, 0, D.h, o)]; };
 // ---- the cells, the first that holds a point being the one it is in: so the hall itself is last
 export const CELLS = [
-  rect('naveS', -W, W, ZS, 0, 0, naveRoof, { nave: true, name: 'The passage in' }),
-  rect('naveN', -W, W, -HALL.len, ZN, 0, naveRoof, { nave: true, name: 'The keeper’s ground' }),
+  ...passCells(),
+  rect('naveN', -W, W, -HALL.len, ZN, 0, naveRoof, { nave: true, lit: 'keep', name: 'The keeper’s ground' }),
   rect('cellar', 57, 71, -89, -71, 0, naveRoof, { nave: true, aside: true }),   /* the mimic's (actors/mimic.js) */
   mass('perch', -16, -10, -70, -64, 7.5, { name: 'The plinth' }),
   mass('ledge', -16, 16, -70, ZS, 0, { name: 'The ledge' }),
@@ -120,7 +131,7 @@ export const gateRoom = (x, z) => { const c = cellAt(x, z); return c ? c.id : nu
 /* the ceiling over a place, as it is drawn: the camera's arm and a body going up stop under it */
 export function gateRoof(x, z) {
   const c = cellAt(x, z); if (!c) return 1e9;
-  if (c.nave) return c.aside || Math.abs(x) <= W ? naveRoof(x) : 0;
+  if (c.nave && !c.id.startsWith('pass') && c.id !== 'naveS') return c.aside || Math.abs(x) <= W ? naveRoof(x) : 0;
   return topOf(c, x, z);
 }
 /* the zone has had a flat floor and four walls since the first day; from here its rock is its ground */
@@ -180,6 +191,8 @@ const LIT = {
      layer has an edge: across the hall's 140 m it takes about a third of what is seen from the floor and a quarter
      from the bridges */
   hall: { amb: [0.44, 0.52, 0.68], ambI: 1.05, gnd: [0.2, 0.17, 0.15], fog: [0.27, 0.33, 0.42], fogD: 0.0032, fogY: -46, fogB: 0.006, key: [0.9, 0.95, 1.0], keyI: 2.1, rim: [0.4, 0.46, 0.56] },
+  pass: { amb: [0.36, 0.4, 0.5], ambI: 0.95, fog: [0.02, 0.024, 0.032], fogD: 0.006, key: [0.82, 0.9, 1.0], keyI: 1.3, rim: [0.24, 0.27, 0.34] },   /* the day that comes in behind you, and no warmth but its two fires' (Session 3831) */
+  keep: { amb: [0.34, 0.38, 0.5], ambI: 0.95, fog: [0.02, 0.024, 0.034], fogD: 0.006, key: [0.84, 0.91, 1.0], keyI: 1.7, rim: [0.3, 0.34, 0.44] },   /* the keeper's: day from one opening over him, and his four fires (Session 3831) */
   well: { amb: [0.56, 0.66, 0.82], ambI: 1.9, gnd: [0.2, 0.24, 0.26], fog: [0.07, 0.09, 0.12], fogD: 0.004, key: [0.84, 0.92, 1.0], keyI: 1.6, rim: [0.4, 0.46, 0.6] },
   vault: { amb: [0.66, 0.56, 0.34], ambI: 1.6, gnd: [0.3, 0.22, 0.1], fog: [0.03, 0.022, 0.01], fogD: 0.004, key: [1.0, 0.8, 0.46], keyI: 1.3 },
 };
@@ -191,6 +204,7 @@ function roomLight() {
     if (G.t === lastT) return; const dt = lastT < 0 || G.t < lastT ? 9 : Math.min(9, G.t - lastT); lastT = G.t; if (AIR) AIR(G.t);
     const p = G.player, c = p && G.zone === 'gate' ? cellAt(p.pos.x, p.pos.z) : null, id = (c && c.lit) || 'nave', T = LIT[id] || {}, k = last === null || dt >= 9 ? 1 : 1 - Math.exp(-dt * 2.2); last = id;
     for (const n in BASE) { const to = T[n] !== undefined ? T[n] : BASE[n]; if (Array.isArray(to)) for (let i = 0; i < 3; i++) now[n][i] += (to[i] - now[n][i]) * k; else now[n] += (to - now[n]) * k; }
+    if (G.gateAwake && id === 'hall') { now.amb[0] = Math.min(now.amb[0], T.amb[0]) + 0.05; now.amb[2] = Math.min(now.amb[2], T.amb[2]) - 0.04; }   /* the hall awake: its air a little warmer (world/gateawake.js) */
   };
   for (const n in BASE) Object.defineProperty(L, n, { enumerable: true, get() { tick(); return now[n]; } });
   return L;

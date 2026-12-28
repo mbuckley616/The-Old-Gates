@@ -28,6 +28,7 @@ import { RATH } from './rath.js';
 import { FARMSTEAD, farmAt } from './farmstead.js';
 import { STRUCK as SAID, TALKS, wireDoor } from '../game/act-one-talk.js';
 import { Mesher, SURF } from './kit.js';
+import { Wake } from './gateawake.js';   /* what the hall does when its ring gives its light */
 
 const PI = Math.PI, X = SITES.gate.x, V3 = THREE.Vector3, _a = new V3();
 /* the slit: its foot, its height, the wall's face (world/build.js, `gate`) */
@@ -145,7 +146,7 @@ function given(x, y, z) { const p = G.player; p.mp = p.mpMax; say('heal', p.pos)
 /* E at the hall's ring: true where this has answered for it (game/play.js) */
 function light(s) {
   if (!acting()) return false;
-  if (!down(WIND)) { G.emit('note', 'The keeper stands between you and the ring.'); say('deny'); } else if (flag(LIT)) G.emit('note', SPENT); else { setFlag(LIT); G.cam.shake(0.5); given(s.x, 1.2, s.z); Steps.windDone(); }
+  if (!down(WIND)) { G.emit('note', 'The keeper stands between you and the ring.'); say('deny'); } else if (flag(LIT)) G.emit('note', SPENT); else { setFlag(LIT); G.player.mp = G.player.mpMax; G.emit('note', WARM); G.emit('save'); Steps.windDone(); Wake.begin(s); /* and the hall answers (Session 3831) */ }
   return true;
 }
 function spotsOnce() {
@@ -173,7 +174,7 @@ const EASE = { 'faolchu:0': [0.76, 0.76], 'leviathan:0': [0.52, 0.7], 'embers:gi
 function ease() { if (acting()) for (const f of G.foes) { const k = EASE[f.id]; if (!k || f.eased) continue; f.eased = true; f.hpMax = Math.round(f.hpMax * k[0]); f.hp = f.hpMax; f.power *= k[1]; } }
 G.on('foes', ease);
 function tick(dt) {
-  tickMan(dt); tickDoor(dt); if (acting()) spotsOnce();
+  tickMan(dt); tickDoor(dt); Wake.update(dt); if (acting()) spotsOnce();
   const on = acting() && G.zone === 'gate2'; if (on && !ring) ring = circle(); if (ring) ring.visible = on;
 }
 G.on('death', (a) => { if (a.id === KEEPER) errand(true); /* (told before the world's row has it) */ }); G.on('quest', errand);

@@ -18,6 +18,8 @@ import { glowMesher, glowMesh } from './glow.js';
 import { CARVED, CELLS, OLDGATE, gateRoom, ornateWith } from './oldgate.js';
 import { CODE_U, CUT, FLOW, SKY, Code, bead, rod, sweep, windStone } from './gatecut.js';
 
+import { Wake } from './gateawake.js';   /* the hall's answer to its ring: its hung rings swing into line, once, and turn together after */
+import { raiseEnds } from './gatepass.js';   /* the passage in, the keeper's ground and the hidden room */
 const TAU = Math.PI * 2, FL = OLDGATE.floor, TOP = OLDGATE.top, CX = 52, ZS = -56, ZN = -196, V1 = 12, V3 = 26;
 const PALE = 0x92938f, BONE = 0xa9a69c, MID = 0x7c7d80, DEEP = 0x474a52, WALL = 0x66686e;
 const lerp = (a, b, t) => a + (b - a) * t, sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, frac = (v) => v - Math.floor(v), roll = (n) => frac(Math.sin(n * 127.1 + 3.7) * 43758.5453);
@@ -249,7 +251,7 @@ function raise(group, hall) {
     const PROF = [[-h, w * 0.7, 0.8], [-h * 0.78, w], [-h * 0.6, w], [-h * 0.52, w * 0.8, 0.45], [h * 0.52, w * 0.8, 0.45], [h * 0.6, w], [h * 0.78, w], [h, w * 0.7, 0.8], [h, -w * 0.7, 0.8], [h * 0.78, -w], [h * 0.6, -w], [h * 0.52, -w * 0.8, 0.45], [-h * 0.52, -w * 0.8, 0.45], [-h * 0.6, -w], [-h * 0.78, -w], [-h, -w * 0.7, 0.8]].map(([a, b, s]) => [a * 0.5, b * 0.5, s]);
     for (let i = 0; i < q.n; i++) { const a0 = i * step + gap, a1 = (i + 1) * step - gap, P = path(4, (t) => { const a = lerp(a0, a1, t); return [Math.cos(a) * q.R, 0, Math.sin(a) * q.R]; }); sweep(m, P, (j) => { const a = lerp(a0, a1, j / 4); return [Math.cos(a), 0, Math.sin(a)]; }, PROF, i % 5 === 3 ? PALE : BONE, { closed: true, ends: true });
       const rs = h * 0.24, len = (a1 - a0) * q.R; for (const e of [-1, 1]) c.run((s, v) => { const a = e > 0 ? a1 - s / q.R : a0 + s / q.R, r = q.R + e * (w * 0.4 + 0.015); return [Math.cos(a) * r, v * rs, Math.sin(a) * r]; }, 0.12, len - 0.12, rs, h > 0.8 ? rs : rs * 2, 1.5, { step: 0.9 }); }
-    const s = m.mesh('gate:ring' + k); pack(s.geometry); s.material = windStone(); s.castShadow = false; s.add(c.mesh('gate:ring-code' + k)); s.matrixAutoUpdate = true; s.position.set(q.x, q.y, q.z); s.rotation.order = 'YXZ'; const inner = s; const tip = new THREE.Group(); tip.position.copy(s.position); tip.rotation.set(q.tilt * Math.cos(q.lean), 0, q.tilt * Math.sin(q.lean)); s.position.set(0, 0, 0); tip.add(inner); group.add(tip); spin.push([inner, q.turn]);
+    const s = m.mesh('gate:ring' + k); pack(s.geometry); s.material = windStone(); s.castShadow = false; s.add(c.mesh('gate:ring-code' + k)); s.matrixAutoUpdate = true; s.position.set(q.x, q.y, q.z); s.rotation.order = 'YXZ'; const inner = s; const tip = new THREE.Group(); tip.position.copy(s.position); tip.rotation.set(q.tilt * Math.cos(q.lean), 0, q.tilt * Math.sin(q.lean)); s.position.set(0, 0, 0); tip.add(inner); group.add(tip); spin.push([inner, q.turn, tip, tip.rotation.x, tip.rotation.z]);
     if (!q.high) { tip.updateMatrix(); const N = Math.ceil(TAU * q.R / 1.5), v = new THREE.Vector3(); for (let i = 0; i < N; i++) { const a = (i + 0.5) / N * TAU; v.set(Math.cos(a) * q.R, 0, Math.sin(a) * q.R).applyEuler(tip.rotation); const l = Math.tan(q.tilt) * 0.8; Z.box(q.x + v.x, q.z + v.z, 0.85, w * 0.5 + 0.12, Math.PI / 2 - Math.atan2(v.z, v.x), q.y + v.y - h / 2 - l * 0.5, q.y + v.y + h / 2 + l * 0.5); } }
   }
   /* towers that hang from the vault with nothing over their broken feet, and what came off them, still there */
@@ -268,9 +270,10 @@ function raise(group, hall) {
   { const old = []; group.traverse((m) => { if (m.name && m.name.startsWith('gate:cloth-glow')) old.push(m); });
     for (const m of old) { m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox, wide = b.max.x - b.min.x > b.max.z - b.min.z, hw = (wide ? b.max.x : b.max.z) * 2.1, y0 = b.max.y + 3, y1 = b.min.y - 3, K = new Code(); for (const e of [-1, 1]) K.list((q, w) => (wide ? [e * w * hw, y0 - q, e * 0.045] : [e * 0.045, y0 - q, -e * w * hw]), 0, y0 - y1, hw, 0.56, 1, { step: 60, seed: 5 + old.indexOf(m) * 9 }); m.visible = false; m.parent.add(K.mesh(m.name + ':code')); } }
 
+  raiseEnds(group, M, C); mark('ends');
   M.at(0, 0, 0); const cut = M.mesh('gate:ornate'); pack(cut.geometry); cut.material = windStone(); cut.castShadow = false; group.add(cut);
   const light = C.mesh('gate:code'); group.add(light); const lamps = glowMesh(W, 'gate:ornate-glow'); if (lamps) group.add(lamps); mark('meshes'); COST.tris = cut.geometry.attributes.position.count / 3; COST.code = light.geometry.index.count / 3; COST.ms = Math.round(performance.now() - t0);
-  let was = null, going = 0; const seen = cut; seen.onBeforeRender = () => { for (const [s, k] of spin) { s.rotation.y = G.t * k; } const p = G.player; if (!p) return; const v = Math.min(1, Math.hypot(p.vel.x, p.vel.y, p.vel.z) / 14); if (was !== G.t) { going += (v - going) * 0.08; was = G.t; } CODE_U.uStirred.value = going; };
+  let was = null, going = 0; const seen = cut; seen.onBeforeRender = () => { const step = was === null ? 0 : Math.max(0, Math.min(0.1, G.t - was)), line = Wake.line; for (const q of spin) { const [s, k, tip, x, z] = q; q[5] = (q[5] === undefined ? k : q[5]) + ((Wake.awake ? 0.055 : k) - (q[5] === undefined ? k : q[5])) * Math.min(1, step * 0.8); s.rotation.y += q[5] * step; if (tip.rotation.x !== x * (1 - line) || tip.rotation.z !== z * (1 - line)) { tip.rotation.x = x * (1 - line); tip.rotation.z = z * (1 - line); } } const p = G.player; if (!p) return; const v = Math.min(1, Math.hypot(p.vel.x, p.vel.y, p.vel.z) / 14); if (was !== G.t) { going += (v - going) * 0.08; was = G.t; } CODE_U.uStirred.value = going; };
 }
 ornateWith(raise);
 G.Ornate = { cost: COST };
