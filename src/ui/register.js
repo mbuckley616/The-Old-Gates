@@ -113,7 +113,7 @@ export function registerLeaf(h, calls) {
     if (e) {
       thumb(pic, e, true); const bad = e.state !== 'ok';
       add(when, h('div', 'pn-rgbig', bad ? 'This save cannot be read' : dayLine(e.day)), h('div', 'pn-rgline', bad ? e.why + ' It is kept until you delete it.' : 'in ' + yearLine(dateOf(e.day).year)));
-      if (!bad) for (const [k, v] of [['Place', placeOf(e)], ['Hour', hourLine(e.hour)], ['Level', e.level], ['Gold', e.gold], ['Kept as', KIND[e.kind]]]) add(facts, add(h('div', 'pn-dv'), h('span', null, k), h('span', 'pn-num', String(v))));
+      if (!bad) for (const [k, v] of [['Place', placeOf(e)], ['Hour', hourLine(e.hour)], ['Level', e.level], ['Gold', e.gold], ...(e.ship ? [['Ship', e.ship]] : []), ['Kept as', KIND[e.kind]]]) add(facts, add(h('div', 'pn-dv'), h('span', null, k), h('span', 'pn-num', String(v))));
     } else { thumb(pic, null, true); if (rows.length) { add(when, h('div', 'pn-rgbig', 'A new save'), h('div', 'pn-rgline', 'You may keep ' + MADE + ' of your own for each character. The game keeps its own beside them.')); } else add(when, h('div', 'pn-rgline', 'No saves here yet. New Game on the title begins one.')); }
     D.forEach((a, i) => { const b = h('button', 'pn-btn' + (i === 0 && (a.id === 'load' || a.id === 'make') ? ' pn-hot' : '') + (a.id.startsWith('drop') ? ' pn-rgdrop' : '') + (col === 2 && i === act ? ' is-lit' : '') + (armed && armed.id === a.id ? ' is-armed' : ''), armed && armed.id === a.id ? 'Press again' : a.label); b.type = 'button'; b.dataset.act = a.id; b.addEventListener('click', () => press(a.id)); add(acts, b); });
     tell.textContent = said; tell.classList.toggle('is-armed', !!armed);

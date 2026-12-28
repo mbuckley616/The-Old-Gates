@@ -183,7 +183,7 @@ const num = (v) => (Number.isFinite(v) ? v : 0);
 function entry([who, slot]) {
   const r = look(who, slot), c = r.c || r.rc || {}, w = r.w || r.rw || {};
   return { ref: { who, slot }, key: key(who, slot), kind: slot === '' ? 'auto' : slot === 'back' ? 'back' : 'made', state: r.state, why: WHY[r.state] || '', name: typeof c.name === 'string' && c.name ? c.name.slice(0, 18) : '', level: num(c.level) || 1, gold: num(c.gold),
-    day: num(w.day) || 1, hour: num(w.hour), zone: typeof w.zone === 'string' ? w.zone : 'vale', x: num(w.x), z: num(w.z), at: num(w.wrote) };
+    day: num(w.day) || 1, hour: num(w.hour), zone: typeof w.zone === 'string' ? w.zone : 'vale', x: num(w.x), z: num(w.z), at: num(w.wrote), ship: w.flags && w.flags['tag:named'] && typeof w.shipName === 'string' ? w.shipName.replace(/[^\p{L} \-’]/gu, '').slice(0, 20) : '' /* what she is called (game/one-tag.js; Session 3931) */ };
 }
 /* newest first; of two written at one time (or before saves kept the time), the game's own, and the first character's, before the rest */
 const newer = (a, b) => b.at - a.at || (a.ref.slot === '' ? 0 : 1) - (b.ref.slot === '' ? 0 : 1) || (a.ref.who < b.ref.who ? -1 : a.ref.who > b.ref.who ? 1 : 0);
