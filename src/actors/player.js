@@ -321,7 +321,7 @@ export class Player extends Actor {
     this.deadAir = !was && !this.grounded;
     super.onDie(from, kx, kz); this.down = null; this.dying = null; this.deadT = 0; this.target = null; if (was) this.vel.set(0, 0, 0); else say('death', this.pos); G.emit('playerDead', from);
   }
-  revive(x, z, yaw = 0) { this.mend = null; this.boosts = null; this.dead = false; this.deadAir = false; this.felled = false; this.fellUp = -9; this.down = null; this.dying = null; this.mode = 'move'; this.hp = this.hpMax; this.stam = this.stamMax; this.mp = this.mpMax; this.flasks = this.flaskMax; this.post = 0; this.pos.set(x, Zones[this.zone].groundAt(x, z, 1e9), z); this.vel.set(0, 0, 0); this.yaw = yaw; this.act = null; this.anim.started = false; this.grounded = true; }
+  revive(x, z, yaw = 0) { this.rapt = false; this.mend = null; this.boosts = null; this.dead = false; this.deadAir = false; this.felled = false; this.fellUp = -9; this.down = null; this.dying = null; this.mode = 'move'; this.hp = this.hpMax; this.stam = this.stamMax; this.mp = this.mpMax; this.flasks = this.flaskMax; this.post = 0; this.pos.set(x, Zones[this.zone].groundAt(x, z, 1e9), z); this.vel.set(0, 0, 0); this.yaw = yaw; this.act = null; this.anim.started = false; this.grounded = true; }
 
   update(dt) {
     const I = Input, ctl = G.control && !this.dead && !G.paused && !this.rapt /* held by an old stone's moment (fx/awaken.js; Session 3826): the view stays the hand's */, mv = this.mv, has = ctl && I.move(mv), h = this.hand;

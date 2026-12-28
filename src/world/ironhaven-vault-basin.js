@@ -11,9 +11,9 @@ import { T } from './ironhaven-vault-plan.js';
 import { VAULT_U, PARS, WETTED, LIGHTED, mesher, bay, PALE, PALE2, DARK, DEEP, BRONZE } from './ironhaven-vault-stone.js';
 
 const PI = Math.PI, TAU = PI * 2, D = T.deep, FLOOR = T.FLOOR, W = D.ramp, BED = D.y;
-/* where the carving stands and its chest, at the wall over against the stair's foot; the ice that shuts them off while the creature
-   lives; and the grate the water comes by */
-export const AT = { carving: PI * 0.5, chest: PI * 0.437, half: 0.075 * PI, face: 18.7, tall: 8.7, grate: PI * 0.8 };
+/* where the carving stands (Session 3833: on the wall at the gate's left hand; it stood at the gate's own foot), the gate and the chest by its steps, over against
+   the stair's foot; the ice that shuts those two off while the creature lives, `wide` to either side; and the grate the water comes by */
+export const AT = { carving: 0.5, gate: PI * 0.5, wide: 0.335, chest: PI * 0.4075, half: 0.075 * PI, face: 18.7, tall: 8.7, grate: PI * 0.8 };
 export const spot = (a, r) => [D.x + r * Math.sin(a), D.z - r * Math.cos(a)];
 export const DEEP_U = { uTide: { value: T.OUT }, uRun: { value: 0 }, uBoss: { value: new THREE.Vector4(0, -40, 0, 0) }, uHeart: { value: 0.5 } /* how much of the gate's light is on the stone about it (world/ironhaven-greatgate.js) */ };
 const c3 = (a, r, y) => { const [x, z] = spot(a, r); return [x, y, z]; };
@@ -82,7 +82,7 @@ export function basin(k) {
   carving(M, Z, k); fittings(k, Z, S1, (TAU - (S1 - S0)) / many);
   const m = k.mesh(M, 'deep'); m.material = deepStone(); ice(k); return m;
 }
-/* THE LAST CARVING: a slab let into the wall between two piers. A round of water with rings going out from its middle, and three small
+/* THE LAST CARVING: a slab let into the wall between two piers. It is there to be looked at, and does nothing (Session 3833). A round of water with rings going out from its middle, and three small
    figures standing in it to the waist, their hands on one another's shoulders: no word, and nothing of whose they are */
 function carving(M, Z, k) {
   const a = AT.carving, u = (x) => a + x / 21.4, put = (x, y, d) => c3(u(x), 21.75 - d, y), B = BED;
@@ -114,7 +114,7 @@ function fittings(k, Z, S1, step) {
   /* a bell, cracked off its hanging, on its side */
   { const [x, z, a] = put(16, 0.1, 21.9), f = C.p.length; C.of(K.BRONZE).turned(x, z, BED, [[0.86, 0, 0.7], [0.92, 0.04, 1], [0.8, 0.22, 1], [0.62, 0.62, 1], [0.55, 1.05, 1], [0.44, 1.3, 1], [0.12, 1.4, 0.9], [0.1, 1.62, 0.8]], 16); lean(f, [x, BED, z], Math.sin(a), 0, -Math.cos(a), 1.32); lean(f, [x, BED, z], 0, 1, 0, 0.5); for (let i = f + 1; i < C.p.length; i += 3) C.p[i] += 0.5; Z.box(x + Math.cos(a) * -0.7, z + Math.sin(a) * -0.7, 0.95, 0.7, -a, BED - 1, BED + 1.4); }
   /* the ribs of a small boat, its keel in the floor */
-  { const [x, z, a] = put(7, 0, 21.7), tx = Math.cos(a), tz = Math.sin(a), ix = -Math.sin(a), iz = Math.cos(a), P = (u, y, d) => [x + tx * u + ix * d, BED + y, z + tz * u + iz * d]; C.of(K.WEED).lay(6, 1, (u, v) => P((u - 0.5) * 3.6, 0.1 + 0.55 * (2 * u - 1) ** 4, (v - 0.5) * 0.2), () => [2.2, 0, 0]);
+  { const [x, z, a] = put(5, 0, 21.7), tx = Math.cos(a), tz = Math.sin(a), ix = -Math.sin(a), iz = Math.cos(a), P = (u, y, d) => [x + tx * u + ix * d, BED + y, z + tz * u + iz * d]; C.of(K.WEED).lay(6, 1, (u, v) => P((u - 0.5) * 3.6, 0.1 + 0.55 * (2 * u - 1) ** 4, (v - 0.5) * 0.2), () => [2.2, 0, 0]);
     for (let j = 0; j < 6; j++) { const u = -1.4 + j * 0.56, big = 1 - 0.45 * (u / 1.8) ** 2, short = [1, 0.7, 1, 0.45, 0.95, 0.8][j]; for (const q of [-1, 1]) C.lay(1, 5, (e, v) => { const t = v * short * 1.35; return P(u + (e - 0.5) * 0.17, 0.08 + 1.05 * big * (1 - Math.cos(t)), q * 0.78 * big * Math.sin(t) * (q > 0 ? 1 : 0.62)); }, (e, v) => [1.6 + 1.2 * v, 0, 0]); } Z.box(x, z, 1.7, 0.45, -a, BED - 1, BED + 0.75); }
   /* a pillar in three pieces */
   { const [x, z, a] = put(4, 0.7, 22.05); C.of(K.PALE).turned(x, z, BED, [[0.5, 0, 0.7], [0.5, 0.18, 1], [0.4, 0.26, 1], [0.38, 1.5, 1], [0.3, 1.62, 0.8], [0.02, 1.56, 0.7]], 12); Z.box(x, z, 0.42, 0.42, 0, BED - 1, BED + 1.6); const [x2, z2, b] = put(4, -1.0, 21.75), f = C.p.length; C.turned(x2, z2, BED, [[0.02, 0, 0.7], [0.37, 0.02, 0.9], [0.36, 1.5, 1], [0.02, 1.52, 0.7]], 12); lean(f, [x2, BED, z2], Math.sin(b), 0, -Math.cos(b), 1.62); for (let i = f + 1; i < C.p.length; i += 3) C.p[i] += 0.37; Z.box(x2 + Math.cos(b) * -0.75, z2 + Math.sin(b) * -0.75, 0.8, 0.37, -b, BED - 1, BED + 0.72); }
@@ -126,12 +126,13 @@ let sheet = null;
 /* THE ICE before it: a curtain of the creature's own, that goes when it does */
 function ice(k) {
   const g = new THREE.IcosahedronGeometry(1, 0).toNonIndexed(), P = g.attributes.position, p = [], nor = [], col = []; const v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], e1 = new THREE.Vector3(), e2 = new THREE.Vector3(); let seed = 7; const R = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
-  for (let i = 0; i < 34; i++) { const s = (i + 0.5) / 34 * 2 - 1, a = AT.carving + s * AT.half * 0.94, r = AT.face + 0.35 + R() * 0.7, [x, z] = spot(a, r), h = 2.2 + R() * 1.6 + 1.2 * (1 - s * s), w = 0.34 + R() * 0.22, lean = (R() - 0.5) * 0.35, turn = R() * 6;
+  for (let i = 0; i < 56; i++) { const end = i >= 46, s = end ? (i % 2 ? 1 : -1) : (i + 0.5) / 46 * 2 - 1, a = AT.gate + s * AT.wide * 0.97, r = end ? AT.face + 0.9 + (i - 46) * 0.28 : AT.face + 0.15 + R() * 0.7, [x, z] = spot(a, r), h = 2.2 + R() * 1.6 + 1.2 * (1 - s * s), w = 0.34 + R() * 0.22, lean = (R() - 0.5) * 0.35, turn = R() * 6;
     for (let t = 0; t < P.count; t += 3) { for (let j = 0; j < 3; j++) { const X = P.getX(t + j) * w, Y = P.getY(t + j) * h, Z_ = P.getZ(t + j) * w, c = Math.cos(turn), q = Math.sin(turn); v[j].set(x + X * c - Z_ * q + Y * lean * Math.cos(a), BED + h * 0.82 + Y, z + X * q + Z_ * c + Y * lean * Math.sin(a)); } e1.subVectors(v[1], v[0]).cross(e2.subVectors(v[2], v[0])).normalize(); const b = 0.75 + R() * 0.3; for (const q of v) { p.push(q.x, q.y, q.z); nor.push(e1.x, e1.y, e1.z); col.push(0.42 * b, 0.6 * b, 0.68 * b); } } }
   const G_ = new THREE.BufferGeometry(); G_.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); G_.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); G_.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   sheet = new THREE.Mesh(G_, lambert({ vertexColors: true, transparent: true, opacity: 0.86 }, { key: 'vault-ice', fpars: 'uniform float uShown;', uniforms: { uShown: ICE_U.shown }, flight: '{ vec3 V = normalize(cameraPosition - vWPos), N = normalize(cross(dFdx(vWPos), dFdy(vWPos))); float f = pow(max(1.0 - abs(dot(V, N)), 0.0), 2.5); float hgt = clamp((vWPos.y + 16.0) / 6.0, 0.0, 1.0); outgoingLight = outgoingLight * mix(0.3, 0.12, hgt) + vec3(0.002, 0.012, 0.018) + vec3(0.05, 0.17, 0.22) * f * mix(0.3, 0.8, hgt);   /* duller than the creature, or its back is lost against it */ diffuseColor.a = uShown * mix(0.9, 0.6 + 0.35 * f, hgt); }' }));
   sheet.name = 'vault:ice'; sheet.matrixAutoUpdate = false; sheet.renderOrder = 1; k.group.add(sheet); walls.length = 0;
-  for (let i = 0; i < 5; i++) { const a = AT.carving + ((i + 0.5) / 5 * 2 - 1) * AT.half, [x, z] = spot(a, AT.face + 0.7); walls.push(k.zone.box(x, z, AT.half * 19.4 / 5 + 0.1, 0.45, -a, BED - 1, BED + 6.5)); }
+  for (let i = 0; i < 7; i++) { const a = AT.gate + ((i + 0.5) / 7 * 2 - 1) * AT.wide, [x, z] = spot(a, AT.face + 0.5); walls.push(k.zone.box(x, z, AT.wide * 19.2 / 7 + 0.1, 0.45, -a, BED - 1, BED + 6.5)); }
+  for (const e of [-1, 1]) { const a = AT.gate + e * AT.wide, [x, z] = spot(a, (AT.face + D.r) / 2 + 0.2); walls.push(k.zone.box(x, z, 0.45, (D.r - AT.face) / 2, -a, BED - 1, BED + 5)); }
 }
 export const ICE_U = { shown: { value: 1 } };
 export function showIce(q) { ICE_U.shown.value = q; if (sheet) sheet.visible = q > 0.02; }
