@@ -566,8 +566,8 @@ export function recalc(look) {
   p.hand = handOf(w); p.casts = w && w.casts || {};   /* how a better staff or wand casts (ITEMS) */
   /* a thing that takes both hands leaves the shield slung: it stops nothing, and the hand's own guard stands */
   const held = p.hand.two ? null : sh, shield = held && held.type === 'shield' ? held : null;
-  /* the guard is a ward, paid in magicka, when the hand casts and no shield is up beside it: a wand and a shield guard with breath */
-  p.ward = p.hand.fuel === 'mp' && !shield;
+  /* the guard is a ward when the hand casts and no shield is up beside it. Every guard is paid for in stamina */
+  p.ward = !!p.hand.mage && !shield;
   p.armor = on.reduce((a, it) => a + (it.armor || 0), 0) * armourK(skill('armour')) + (shield ? 0.03 : 0);
   p.blockRate = shield ? shield.block : perk('guard', 100) && !p.hand.two ? 1 : p.hand.guard;
   p.guardCost = (shield ? shield.guard : 1) * (perk('guard', 25) ? 0.75 : 1);
@@ -584,9 +584,9 @@ export function recalc(look) {
   p.canLeap = !!c.leap;
   /* and the wind's run (SWIFT) */
   p.canSwift = !!c.swift;
-  /* and the schools' powers, with stamina for a staff's quick blows and its ward (game/schools.js): `G.schools` is null in any ordinary game */
+  /* and the schools' powers (game/schools.js): `G.schools` is null in any ordinary game */
   /* (and it is there for one who has earned a move of theirs, for that move alone: game/earned.js; Session 3809) */
-  G.schools = (c.schools || (c.moves && c.moves.length)) && G.schoolsOf ? G.schoolsOf : null; p.basics = G.schools && c.schools ? G.schools.basics : null;
+  G.schools = (c.schools || (c.moves && c.moves.length)) && G.schoolsOf ? G.schoolsOf : null;
   if (look) {
     /* the body's look first, then what is worn on head, hands and legs over it (dressed, above) */
     p.base = { ...p.plain, ...bodyOf(c.look) };
@@ -634,7 +634,7 @@ export function placePoints(spend) {
 /* what the body would be with these points placed as well, without placing them: the screen's "now, and after"
    (ui/levelup.js). The numbers recalc gives, read off a character changed for the length of this call */
 export function foresee(spend) {
-  const p = G.player, c = S.c, s = spendOf(spend), keep = c.attrs, hp = p.hp, read = () => ({ hp: p.hpMax, stam: p.stamMax, mp: p.mpMax, power: p.power, roll: p.rollCost, regen: (p.mpRegen || 1.2) * (p.mpAttr || 1) });
+  const p = G.player, c = S.c, s = spendOf(spend), keep = c.attrs, hp = p.hp, read = () => ({ hp: p.hpMax, stam: p.stamMax, mp: p.mpMax, power: p.power, roll: p.rollCost, regen: p.mpBack() });
   const now = read(); c.attrs = { ...keep }; for (const k of ORDER) c.attrs[k] = (keep[k] | 0) + s[k];
   recalc(); const then = read(); c.attrs = keep; recalc(); p.hp = hp;
   return { now, then };
