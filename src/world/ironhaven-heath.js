@@ -89,7 +89,7 @@ export const HEATH = {
   *build(g, zone) {
     const out = { chests: [], fires: [], smokes: [] };
     for (const make of [buildEyrie, buildLamp, buildPier, buildDrift, buildBoat, buildShieling, buildHide, buildCairn]) { yield;
-      const { mesh, at, far } = make(zone, out);
+      let r = make(zone, out); if (r.next) r = yield* r; const { mesh, at, far } = r;
       if (far > 5000) { g.add(mesh); mesh.updateMatrixWorld(true); } else nearFar(g, mesh.name, at, mesh, new THREE.Object3D(), far);   /* the small ones are not drawn at all beyond where they are a few pixels */
     }
     for (const k of ['fires', 'smokes']) for (const f of out[k]) { f.zone = 'ironhaven'; G.fx[k].push(f); }

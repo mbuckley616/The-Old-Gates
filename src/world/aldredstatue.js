@@ -39,6 +39,7 @@
 // The name on the plinth's front is the only writing on it. Any other words are Michael's.
 import { G } from '../game/ctx.js';
 import { flag } from '../game/state.js';
+import { drain } from '../core/util.js';
 import * as Land from './land.js';
 import { Zones } from './collide.js';
 import { Mesher, SURF } from './kit.js';
@@ -264,7 +265,7 @@ function carved(side, d, w, h, y0, r) {
 }
 
 /* the sword, added to the figure's own geometry: marble, its edges and its pommel leafed with gold */
-function addSword(g, S) {
+function* addSword(g, S) {
   const pos = Array.from(g.attributes.position.array), nor = Array.from(g.attributes.normal.array), col = Array.from(g.attributes.color.array), mat = Array.from(g.attributes.aMat.array), idx = Array.from(g.index.array);
   const cx = GRIP.x, cz = GRIP.z;
   const quad = (a, b, c, d, m, k = 1) => { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - a[0], d[1] - a[1], d[2] - a[2]]; let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const l = Math.hypot(...n) || 1; n = n.map((q) => q / l);
@@ -272,7 +273,7 @@ function addSword(g, S) {
     for (const q of V) { pos.push(q[0] * S, q[1] * S, q[2] * S); nor.push(...n); col.push(k, k, k); mat.push(m); } idx.push(o, o + 1, o + 2, o, o + 2, o + 3); };
   const box = (x0, x1, y0, y1, z0, z1, m) => { const P = (a, b, c) => [cx + a, b, cz + c]; quad(P(x0, y0, z0), P(x1, y0, z0), P(x1, y1, z0), P(x0, y1, z0), m); quad(P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1), m); quad(P(x0, y0, z0), P(x0, y0, z1), P(x0, y1, z1), P(x0, y1, z0), m); quad(P(x1, y0, z0), P(x1, y0, z1), P(x1, y1, z1), P(x1, y1, z0), m);
     for (const y of [y0, y1]) { const o = pos.length / 3; for (const q of [P(x0, y, z0), P(x1, y, z0), P(x1, y, z1), P(x0, y, z1)]) { pos.push(q[0] * S, q[1] * S, q[2] * S); nor.push(0, y === y1 ? 1 : -1, 0); col.push(1, 1, 1); mat.push(m); } idx.push(...(y === y1 ? [o, o + 2, o + 1, o, o + 3, o + 2] : [o, o + 1, o + 2, o, o + 2, o + 3])); } };
-  /* the blade: a leaf, widest two thirds of the way up, a ridge down each face */
+  yield; /* the blade: a leaf, widest two thirds of the way up, a ridge down each face */
   const ST = [[GRIP.y1, 0.026, 0.0075], [GRIP.y1 + 0.2, 0.0235, 0.007], [GRIP.y1 + 0.6, 0.029, 0.0065], [GRIP.y1 + 0.8, 0.021, 0.005], [GRIP.tip, 0.0012, 0.001]];
   for (let i = 0; i < ST.length - 1; i++) { const [y0, w0, t0] = ST[i], [y1, w1, t1] = ST[i + 1];
     for (const sx of [1, -1]) for (const sz of [1, -1]) { const e0 = 0.72, P = (y, w, t, u) => [cx + sx * w * u, y, cz + sz * t * (1 - u)];
@@ -282,8 +283,8 @@ function addSword(g, S) {
   box(-0.032, 0.032, GRIP.y1 - 0.027, GRIP.y1 + 0.003, -0.0165, 0.0165, GILT);
   for (let i = 0; i < 8; i++) { const a0 = i / 8 * 6.2832, a1 = (i + 1) / 8 * 6.2832, P = (a, r, y) => [cx + Math.cos(a) * r, y, cz + Math.sin(a) * r], y = GRIP.y0 + 0.03;
     quad(P(a0, 0.017, y + 0.024), P(a1, 0.017, y + 0.024), P(a1, 0.027, y), P(a0, 0.027, y), GILT); quad(P(a0, 0.027, y), P(a1, 0.027, y), P(a1, 0.006, y - 0.03), P(a0, 0.006, y - 0.03), GILT); }
-  const out = new THREE.BufferGeometry();
-  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  yield; const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); yield; out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   out.setAttribute('aMat', new THREE.Float32BufferAttribute(mat, 1)); out.setAttribute('aUV', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2).fill(-1), 2)); out.setIndex(idx); out.computeBoundingSphere(); out.computeBoundingBox();
   g.dispose(); return out;
 }
@@ -363,7 +364,7 @@ export function* statueSteps({ x, z, yaw = 0, y, zone = 'vale', home, court = tr
   add(new THREE.Mesh(buildPlinth(), mat)).name = 'aldred-plinth';
   yield; for (const f of statueAhead) yield* f(); /* the figure, carved for near to and plain for far off */
   const lod = new THREE.LOD(); lod.position.set(FIG.dx, FIG.y, FIG.dz); lod.matrixAutoUpdate = false; lod.updateMatrix();
-  const near = new THREE.Mesh(addSword(buildFigure({ scale: FIG.scale, detail: 1 }), FIG.scale), mat); yield; const far = new THREE.Mesh(addSword(buildFigure({ scale: FIG.scale, detail: 0 }), FIG.scale), mat);
+  const near = new THREE.Mesh(yield* addSword(buildFigure({ scale: FIG.scale, detail: 1 }), FIG.scale), mat); yield; const far = new THREE.Mesh(yield* addSword(buildFigure({ scale: FIG.scale, detail: 0 }), FIG.scale), mat);
   for (const m of [near, far]) { m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; m.name = 'aldred-figure'; }
   lod.addLevel(near, 0); lod.addLevel(far, FIG.far * k); lod.autoUpdate = true; body.add(lod);
   yield; add(buildCourt(court), group);

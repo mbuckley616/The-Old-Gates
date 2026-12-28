@@ -15,7 +15,7 @@ import { under } from './under.js';
 import { gloomVolume } from '../render/gloom.js';
 import { shelter } from './shelter.js';
 import { ring, mass, floorIn, grow, beam, hex, face } from './ironhaven-outside-kit.js';
-import { frame, lump, stones, skin, RGB, hearth, dryWall, RED, GREY } from './ironhaven-heath-kit.js';
+import { frame, lump, stones, skinSteps, RGB, hearth, dryWall, RED, GREY } from './ironhaven-heath-kit.js';
 
 export const DRIFT = { x: -586, z: -566, yaw: Math.PI, way: 1.2, high: 2.15, pass: 7.2, room: { w0: 7.2, w1: 14.4, half: 3.7, high: 2.6 } };
 export const BOAT = { x: -636, z: 152, yaw: 1.3 };
@@ -24,7 +24,7 @@ export const HIDE = { x: -700, z: -40, yaw: -1.2 };
 export const CAIRN = { x: 640, z: 470 };
 export const driftAt = frame(DRIFT.x, DRIFT.z, DRIFT.yaw);
 
-export function buildDrift(zone, out) {
+export function* buildDrift(zone, out) {
   const D = DRIFT, W = driftAt, M = new Mesher(35721), R = rng('ironhaven:drift'), Q = D.room, H = (u, w) => { const p = W(u, w); return heightAt(p[0], p[1]); };
   const P = (u, v, w) => { const p = W(u, w); return [p[0], H(u, w) + v, p[1]]; };
   /* the level climbs with the ground, and its roof climbs over it a step at each set of timber */
@@ -37,14 +37,14 @@ export function buildDrift(zone, out) {
   const k = D.way + 0.12, h = Q.half + 0.12;
   S.forEach((q, i) => { const e = i < 3 ? k : h, w0 = i ? q.w0 : -0.2; wall([-e, w0], [-e, q.w1], q.y); wall([e, q.w1], [e, w0], q.y); });
   wall([-k, Q.w0], [-h, Q.w0], S[3].y); wall([h, Q.w0], [k, Q.w0], S[3].y); wall([-h, Q.w1], [h, Q.w1], yr);
-  M.ink(0x4a382f, SURF.plaster, 0.16);
+  yield; M.ink(0x4a382f, SURF.plaster, 0.16);
   S.forEach((q, i) => { const e = (i < 3 ? k : h) + 0.3, w0 = i ? q.w0 - 0.1 : -0.3, c = W(0, (w0 + q.w1) / 2); M.box(c[0], q.y + 0.14, c[1], e, 0.14, (q.w1 - w0) / 2 + 0.05, D.yaw, 0.7); if (i) { const d = W(0, q.w0 + 0.03), y = S[i - 1].y; M.box(d[0], (y + q.y) / 2 + 0.05, d[1], i < 4 ? k + 0.1 : h + 0.1, (q.y - y) / 2 + 0.05, 0.08, D.yaw, 0.7); } });
   /* the timber: a set of two props and a cap every two metres, the first a stout one that is seen from the heath; lagging over them; one cap cracked */
   M.ink(0x5a4634, SURF.wood, 0.12);
   const set = (w, half, y, s) => { for (const e of [-1, 1]) { beam(M, P(e * (half - 0.05), -0.3, w), at(e * (half - 0.16), y - 0.12, w), s, s, { yaw: D.yaw }); } beam(M, at(-half - 0.25, y - 0.14, w), at(half + 0.25, y - 0.14, w), s * 1.1, s * 1.15); };
   set(-0.35, D.way + 0.14, S[0].y + 0.05, 0.3); for (const w of [2.25, 4.65, 7.0]) set(w, D.way, ceil(w), 0.2); for (const w of [9.2, 12.2]) { const yr = ceil(w); beam(M, at(-h, yr - 0.16, w), at(h, yr - 0.16, w), 0.26, 0.28); beam(M, P(w < 10 ? 2.1 : -1.9, -0.3, w), at(w < 10 ? 2.1 : -1.9, yr - 0.28, w), 0.24, 0.24, { yaw: D.yaw }); const q = W(w < 10 ? 2.1 : -1.9, w); zone.circle(q[0], q[1], 0.16, 0, yr); }
   for (const q of S.slice(0, 3)) for (let i = 0; i < 5; i++) beam(M, at(-0.9 + i * 0.45, q.y - 0.02, q.w0 - 0.35), at(-0.9 + i * 0.45, q.y - 0.02, q.w1), 0.16, 0.05);
-  /* a barrow-way of planks down the middle, a tub off it, picks, a cold lamp, and a face of ore that was being cut: a red seam with a glint in it */
+  yield; /* a barrow-way of planks down the middle, a tub off it, picks, a cold lamp, and a face of ore that was being cut: a red seam with a glint in it */
   M.ink(0x4f3e2f, SURF.wood, 0.14); for (let w = -5; w < 11.5; w += 1.9) for (const u of [-0.2, 0.2]) beam(M, P(u + R.range(-0.04, 0.04), 0.03, w), P(u + R.range(-0.04, 0.04), 0.03, w + 1.85), 0.3, 0.05);
   { const c = [-2.5, 9.0], y = H(...c); M.ink(0x57432f, SURF.wood, 0.1); const V = (u, v, w) => at(c[0] + u, y + v, c[1] + w); hex(M, [V(-0.42, 0.2, -0.65), V(0.42, 0.2, -0.65), V(0.6, 0.85, -0.8), V(-0.6, 0.85, -0.8), V(-0.42, 0.2, 0.65), V(0.42, 0.2, 0.65), V(0.6, 0.85, 0.8), V(-0.6, 0.85, 0.8)]); M.ink(0x7a3a26, SURF.plaster, 0.25); for (let i = 0; i < 9; i++) { const q = V(R.range(-0.4, 0.4), 0.9, R.range(-0.6, 0.6)); M.box(q[0], q[1], q[2], 0.17, 0.12, 0.15, R.range(0, 3)); } const q = W(...c); zone.box(q[0], q[1], 0.62, 0.82, D.yaw, y - 1, y + 1.0); }
   M.ink(0x7d3c28, SURF.plaster, 0.25); for (let i = 0; i < 9; i++) { const u = -3 + i * 0.75, v = 0.8 + 0.5 * Math.sin(i * 0.8) + 0.12 * i; const p = P(u, v, Q.w1 + 0.02); M.box(p[0], p[1], p[2], 0.42, 0.17, 0.12, D.yaw + R.range(-0.1, 0.1)); if (i % 3 === 1) { M.ink(0xc7a24a, SURF.gilt, 0.05).box(...P(u + 0.1, v + 0.05, Q.w1 - 0.1), 0.05, 0.03, 0.02, D.yaw); M.ink(0x7d3c28, SURF.plaster, 0.25); } }
@@ -63,11 +63,11 @@ export function buildDrift(zone, out) {
     const k = 1 - ease(0, run, out); return top < g || k <= 0 ? g - 0.25 : g - 0.25 * (1 - ease(0, 0.12, k)) + (top - g) * k; };
   const TURF = [0.05, 0.088, 0.026], DRY = [0.085, 0.1, 0.034], HEATHER = [0.09, 0.052, 0.062], EARTH = RGB(0x6a4634), blend = (p, q, t) => p.map((v, i) => v + (q[i] - v) * t);
   const HILL = [-21, 15, 0.12, 25];
-  skin(M, W, HILL, 0.75, hill, (u, w) => { const n = Math.sin(u * 0.55 + 2) * Math.sin(w * 0.47 + u * 0.2) * 0.5 + 0.5, m = Math.sin(u * 0.31 - w * 0.23) * 0.5 + 0.5; return blend(blend(blend(TURF, DRY, n), HEATHER, ease(0.66, 0.95, m) * 0.7), EARTH, ease(1.4, 0.2, w + 0.4 * Math.sin(u * 3)) * 0.8); }, (u, w) => [-0.6, 0, 0.6].some((e) => hill(u + e, w) > H(u + e, w) - 0.2));
+  yield; yield* skinSteps(M, W, HILL, 0.75, hill, (u, w) => { const n = Math.sin(u * 0.55 + 2) * Math.sin(w * 0.47 + u * 0.2) * 0.5 + 0.5, m = Math.sin(u * 0.31 - w * 0.23) * 0.5 + 0.5; return blend(blend(blend(TURF, DRY, n), HEATHER, ease(0.66, 0.95, m) * 0.7), EARTH, ease(1.4, 0.2, w + 0.4 * Math.sin(u * 3)) * 0.8); }, (u, w) => [-0.6, 0, 0.6].some((e) => hill(u + e, w) > H(u + e, w) - 0.2));
   /* the cut the level was opened in: broken rock from the timbers out to where the hill comes down, so that nothing is seen past them but rock */
   for (const d of [-1, 1]) { const N = 7, col = []; for (let i = 0; i <= N; i++) { const u = d * (k - 0.02 + i * 0.85), g = H(u, 0.3), t = Math.max(g, hill(u, 0.3)) + 0.12; col.push([0, 1, 2, 3].map((j) => { const p = W(u, 0.3 + (j < 3 && i ? R.range(-0.42, 0.05) : 0)); return [p[0], g - 0.4 + (t - g + 0.4) * j / 3 + (j % 3 && i ? R.range(-0.2, 0.2) : 0), p[1]]; })); }
     for (let i = 0; i < N; i++) for (let j = 0; j < 3; j++) { const A = col[i][j], B = col[i + 1][j], C = col[i + 1][j + 1], E = col[i][j + 1]; M.ink(RED[(i >> 1) + (d > 0 ? 1 : 0) & 1 ? 0 : 1], SURF.plaster, 0.18); if (d > 0) M.tri(B, A, E, 0.8, 0.8, 0.95).tri(B, E, C, 0.8, 0.95, 0.95); else M.tri(A, B, C, 0.8, 0.8, 0.95).tri(A, C, E, 0.8, 0.95, 0.95); } }
-  /* the bluff: rock left and right of the timbers, over them and down to the grass, the big ones first */
+  yield; /* the bluff: rock left and right of the timbers, over them and down to the grass, the big ones first */
   const rockAt = (u, w, r, h, o = {}) => { const p = W(u, w), g = H(u, w); lump(M, zone, R, p[0], p[1], r, g, h, o); };
   for (const [u, w, r, h, lean, n] of [[-2.5, 0.65, 1.15, 3.1, 0.05, 8], [2.6, 0.75, 1.2, 3.3, 0.05, 7], [-4.7, 1.0, 1.35, 2.1, 0.26, 7], [5.0, 1.5, 1.2, 1.7, 0.3, 6], [-6.1, 0.9, 0.95, 1.0, 0.3, 6], [6.4, 0.9, 0.8, 0.7, 0.2, 6], [-3.0, -0.75, 0.7, 0.85, 0.3, 6], [2.95, -0.6, 0.55, 0.55, 0.2, 6], [-4.1, -0.35, 0.6, 0.6, 0.3, 6], [4.3, 0.15, 0.85, 1.05, 0.25, 7]]) rockAt(u, w, r, h, { lean, n });
   /* over the mouth: three long blocks lying across, each tipped its own way, their backs in the turf */
@@ -78,9 +78,9 @@ export function buildDrift(zone, out) {
   /* its back: outcrops of every size, sunk to the shoulders */
   const onHill = (u, w, r, h, o = {}) => { const p = W(u, w), y = hill(u, w); if (Math.abs(u) < h_ + r && w < Q.w1 + 1 + r) lump(M, zone, R, p[0], p[1], r, y - 0.42, h * 0.65 + 0.42, { ...o, foot: 0, high: true }); /* over what is hollow it goes no deeper than the turf does */ else lump(M, zone, R, p[0], p[1], r, y - h * 0.35, h, o); }, h_ = Q.half + 1;
   for (const [u, w, r, h, lean] of [[2.6, 4.2, 1.1, 1.5, 0.3], [-3.2, 5.6, 1.5, 2.0, 0.24], [-4.0, 6.7, 0.8, 0.9, 0.3], [5.6, 7.7, 1.7, 2.3, 0.2], [6.9, 8.9, 0.9, 1.1, 0.3], [-6.4, 10.2, 1.8, 2.2, 0.22], [-7.9, 9.1, 0.8, 0.8, 0.3], [1.4, 12.4, 1.9, 2.0, 0.26], [3.0, 13.3, 0.9, 1.0, 0.3], [-1.6, 9.4, 0.7, 0.75, 0.3], [6.6, 14.6, 1.4, 1.5, 0.3], [-3.4, 16.2, 1.6, 1.8, 0.2], [-5.1, 15.3, 0.7, 0.8, 0.3], [0.6, 18.0, 1.0, 1.1, 0.3]]) onHill(u, w, r, h, { lean });
-  stones(M, R, 130, () => { const u = R.range(-9, 9), w = R.range(0.6, 20), y = hill(u, w); return y < H(u, w) ? null : [W(u, w)[0], y, W(u, w)[1]]; }, 0.08, 0.5, RED);
+  yield; stones(M, R, 130, () => { const u = R.range(-9, 9), w = R.range(0.6, 20), y = hill(u, w); return y < H(u, w) ? null : [W(u, w)[0], y, W(u, w)[1]]; }, 0.08, 0.5, RED);
   stones(M, R, 46, () => { const e = R.chance(0.5) ? 1 : -1; return P(e * R.range(1.7, 6.5), 0, R.range(-2.4, 0.4)); }, 0.07, 0.34, RED);
-  /* solid within: the way's two sides and the room's, each as high as the ceiling it holds, so that nobody on the turf
+  yield; /* solid within: the way's two sides and the room's, each as high as the ceiling it holds, so that nobody on the turf
      meets them; and the hill to the camera, which must not look into it */
   const solidTo = (u0, u1, w0, w1, y1, y0 = H(0, 0) - 4) => { const c = W((u0 + u1) / 2, (w0 + w1) / 2); return zone.box(c[0], c[1], Math.abs(u1 - u0) / 2, (w1 - w0) / 2, D.yaw, y0, y1); };
   S.forEach((q, i) => { const e = i < 3 ? k : h; for (const d of [-1, 1]) solidTo(d * e, d * (e + 0.8), q.w0 - (i ? 0 : 0.2), q.w1, q.y + 0.3); solidTo(-e + 0.05, e - 0.05, q.w0, q.w1, q.y + 0.4, q.y); });
@@ -95,10 +95,10 @@ export function buildDrift(zone, out) {
   /* the spoil: what came out of the level, tipped to one side of the way and slumped: red earth and small stone, a cone
      whose foot has run downhill, walked over like any bank */
   const tip = (u, w) => { const a = Math.max(0, 1 - Math.hypot((u + 4.3) / 2.7, (w + 4.2) / (w < -4.2 ? 4.4 : 2.6))), b = Math.max(0, 1 - Math.hypot((u + 6.6) / 2.0, (w + 6.4) / 2.6)); return H(u, w) - 0.12 + 1.35 * Math.pow(a, 1.25) + 0.75 * Math.pow(b, 1.2) + (a + b > 0.02 ? 0.06 * Math.sin(u * 4.1 + w * 2.3) + 0.05 * Math.sin(w * 5.2 - u * 2) : 0); };
-  { const RUST = RGB(0x6e4431), PALE = RGB(0x85583f), SOIL = RGB(0x4f3527); skin(M, W, [-9.2, -1.2, -10.2, -1.2], 0.34, tip, (u, w) => blend(blend(RUST, PALE, 0.5 + 0.5 * Math.sin(u * 2.7 + w * 1.1) * Math.sin(w * 1.9)), SOIL, 0.6 * ease(0.4, 0.0, tip(u, w) - H(u, w))), (u, w) => tip(u, w) > H(u, w) - 0.09);
-    const SP = [0x8a5a42, 0x7a4e3a, 0x99694d, 0x6b4a3b]; stones(M, R, 150, () => { const u = R.range(-9, -1.6), w = R.range(-10, -1.4), y = tip(u, w); return y < H(u, w) - 0.04 && R.chance(0.85) ? null : [W(u, w)[0], Math.max(y, H(u, w)), W(u, w)[1]]; }, 0.05, 0.36, SP);
+  { const RUST = RGB(0x6e4431), PALE = RGB(0x85583f), SOIL = RGB(0x4f3527); yield; yield* skinSteps(M, W, [-9.2, -1.2, -10.2, -1.2], 0.34, tip, (u, w) => blend(blend(RUST, PALE, 0.5 + 0.5 * Math.sin(u * 2.7 + w * 1.1) * Math.sin(w * 1.9)), SOIL, 0.6 * ease(0.4, 0.0, tip(u, w) - H(u, w))), (u, w) => tip(u, w) > H(u, w) - 0.09);
+    yield; const SP = [0x8a5a42, 0x7a4e3a, 0x99694d, 0x6b4a3b]; stones(M, R, 150, () => { const u = R.range(-9, -1.6), w = R.range(-10, -1.4), y = tip(u, w); return y < H(u, w) - 0.04 && R.chance(0.85) ? null : [W(u, w)[0], Math.max(y, H(u, w)), W(u, w)[1]]; }, 0.05, 0.36, SP);
     const m = W(-5.2, -5.7); zone.floor(m[0], m[1], 4, 4.5, D.yaw, (lx, lz) => tip(lx - 5.2, lz - 5.7)); }
-  M.ink(0x57432f, SURF.wood, 0.1); beam(M, P(2.2, -0.3, -2.6), P(2.12, 1.7, -2.55), 0.13, 0.13, { yaw: D.yaw }); beam(M, P(1.75, 1.4, -2.68), P(2.55, 1.32, -2.68), 0.04, 0.42); { const q = W(2.2, -2.6); zone.circle(q[0], q[1], 0.1, 0, H(2.2, -2.6) + 1.7); }
+  yield; M.ink(0x57432f, SURF.wood, 0.1); beam(M, P(2.2, -0.3, -2.6), P(2.12, 1.7, -2.55), 0.13, 0.13, { yaw: D.yaw }); beam(M, P(1.75, 1.4, -2.68), P(2.55, 1.32, -2.68), 0.04, 0.42); { const q = W(2.2, -2.6); zone.circle(q[0], q[1], 0.1, 0, H(2.2, -2.6) + 1.7); }
   /* where it is under rock: heard so, and dark so */
   const deep = (u, w) => (Math.abs(u) < D.way + 0.2 && w > 0 && w < D.pass + 0.2 ? Math.min(1, w / 4) : Math.abs(u) < Q.half + 0.2 && w >= Q.w0 && w < Q.w1 + 0.2 ? 1 : 0);
   const far = [[-Q.half - 1, -1], [Q.half + 1, -1], [Q.half + 1, Q.w1 + 1], [-Q.half - 1, Q.w1 + 1]].map((q) => W(...q)), xs = far.map((q) => q[0]), zs = far.map((q) => q[1]), box = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
@@ -109,14 +109,14 @@ export function buildDrift(zone, out) {
   { const c = W(0, D.pass / 2), d = W(0, (Q.w0 + Q.w1) / 2); for (const [i, q, hx, hz, top] of [[0, c, D.way + 0.3, D.pass / 2, yp], [1, d, Q.half + 0.3, (Q.w1 - Q.w0) / 2 + 0.3, yr]]) shelter({ id: 'ih-drift:' + i, zone: 'ironhaven', x: q[0], z: q[1], hx, hz, top: top + 0.1, kind: 'stone' }); }
   const ch = W(0.9, Q.w1 - 1.0); out.chests.push({ id: 'ih-drift-pay', x: ch[0], z: ch[1], yaw: D.yaw, reach: 2 });
   /* and blades on the turf, as on the vale's barrow: the land's own grass is planted on the land, and this is not the land */
-  const B = new Mesher(357211), mesh = M.mesh('ih-drift'); B.surf = SURF.plain; B.jit = 0.12;
-  for (let i = 0; i < 10500; i++) {
+  const B = new Mesher(357211), mesh = (yield, yield* M.meshSteps('ih-drift')); B.surf = SURF.plain; B.jit = 0.12;
+  for (let i = 0; i < 10500; i++) { if (!(i % 1500)) yield;
     const u = R.range(-16, 12), w = R.range(0.9, 22), y = hill(u, w); if (y < H(u, w) + 0.04) continue;
     const [x, z] = W(u, w), f = R.range(0, 3.1416), wd = R.range(0.05, 0.085), hh = R.range(0.28, 0.6), ln = R.range(-0.16, 0.16) * 4, cx = Math.cos(f) * wd, cz = Math.sin(f) * wd, g = 0.85 + 0.35 * R(), he = ease(0.66, 0.95, Math.sin(u * 0.31 - w * 0.23) * 0.5 + 0.5) * 0.8;
     const c = blend([0.082, 0.132, 0.036], [0.125, 0.066, 0.085], R() < he ? 1 : 0); B.col.setRGB(c[0] * g, c[1] * g, c[2] * g);
     const p0 = [x - cx, y - 0.03, z - cz], p1 = [x + cx, y - 0.03, z + cz], t = [x - cz * ln, y + hh, z + cx * ln]; B.tri(p0, p1, t, 0.45, 0.45, 1.25).tri(p1, p0, t, 0.45, 0.45, 1.25);
   }
-  const grass = B.mesh('ih-drift-grass'), gn = grass.geometry.attributes.normal, gs = grass.geometry.attributes.aSurf; for (let i = 0; i < gn.count; i++) { gn.setXYZ(i, 0, 1, 0); if (i % 3 === 2) gs.setY(i, 0.45); }
+  yield; const grass = yield* B.meshSteps('ih-drift-grass'), gn = grass.geometry.attributes.normal, gs = grass.geometry.attributes.aSurf; for (let i = 0; i < gn.count; i++) { gn.setXYZ(i, 0, 1, 0); if (i % 3 === 2) gs.setY(i, 0.45); }
   grass.castShadow = false; mesh.add(grass);
   return { mesh, at: P(0, 0, 8), far: 420 };
 }

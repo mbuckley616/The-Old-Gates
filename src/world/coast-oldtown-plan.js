@@ -56,23 +56,24 @@ function profile(L, done) {
   return { ...L, Y, n, len: S[S.length - 1] };
 }
 let GRID = null;
-function grid() {
-  if (GRID) return GRID; const laid = [], sq = Object.values(SQUARES), C = 2 /* the land's own grid, corner for corner */, nx = (BOX[1] - BOX[0]) / C + 1, nz = (BOX[3] - BOX[2]) / C + 1, T = new Float32Array(nx * nz), W = new Float32Array(nx * nz);
+function* grids() {
+  if (GRID) return; const laid = [], sq = Object.values(SQUARES), C = 2 /* the land's own grid, corner for corner */, nx = (BOX[1] - BOX[0]) / C + 1, nz = (BOX[3] - BOX[2]) / C + 1, T = new Float32Array(nx * nz), W = new Float32Array(nx * nz);
   const height = (L, s) => { const u = clamp((s / L.len) * L.n, 0, L.n - 1e-6), i = Math.floor(u); return lerp(L.Y[i], L.Y[i + 1], u - i); };
   /* (a square further off than it can matter is told by its box; Session 3759) */
   const round = sq.map((q) => { const X = q.r ? [q.x - q.r, q.x + q.r] : q.poly.map((p) => p[0]), Z = q.r ? [q.z - q.r, q.z + q.r] : q.poly.map((p) => p[1]); return [Math.min(...X) - 6.01, Math.max(...X) + 6.01, Math.min(...Z) - 6.01, Math.max(...Z) + 6.01]; }), by = (i, x, z) => { const b = round[i]; return x > b[0] && x < b[1] && z > b[2] && z < b[3]; };
   const done = (x, z) => { for (const q of sq) if (outside(q, x, z) < 0.5) return q.y; for (const L of laid) { const [d, s] = near(L.pts, x, z); if (d < L.wide / 2 + 0.3) return height(L, s); } return null; };
-  for (const L of LANES) laid.push(profile(L, done));
+  for (const L of LANES) { laid.push(profile(L, done)); yield; }   /* (in steps, by whoever is to ask it soon: `tables`, world/coast.js; Session 3886) */
   const boxes = laid.map((L) => { const X = L.pts.map((p) => p[0]), Z = L.pts.map((p) => p[1]); return [Math.min(...X) - 10, Math.max(...X) + 10, Math.min(...Z) - 10, Math.max(...Z) + 10]; });
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { if (!i && j % 12 === 11) yield;
     const x = BOX[0] + i * C, z = BOX[2] + j * C; let t = 0, w = 0; const add = (y, a) => { const k = (1 - w) * a; t += k * y; w += k; };
     for (let n = 0; n < sq.length; n++) { const q = sq[n]; if (!by(n, x, z)) continue; const d = outside(q, x, z); if (d < 6) add(q.y, 1 - smooth(0.4, 6, d)); }
     laid.forEach((L, k) => { const b = boxes[k]; if (w > 0.999 || x < b[0] || x > b[1] || z < b[2] || z > b[3]) return; const [d, s] = near(L.pts, x, z), h = L.wide / 2; if (d < h + 5) add(height(L, s), 1 - smooth(h + 0.7, h + 5, d)); });
     const edge = Math.min(x - BOX[0], BOX[1] - x, z - BOX[2], BOX[3] - z); T[j * nx + i] = w ? t / w : 0; W[j * nx + i] = w * smooth(0, 5, edge);
   }
-  return (GRID = { T, W, nx, nz, C });
+  if (!GRID) GRID = { T, W, nx, nz, C };
 }
-export const land = [{ box: BOX, y: (x, z, h) => {
+const grid = () => { if (!GRID) for (const _ of grids()); return GRID; };
+export const land = [{ box: BOX, makes: grids, y: (x, z, h) => {
   const G = grid(), u = clamp((x - BOX[0]) / G.C, 0, G.nx - 1.001), v = clamp((z - BOX[2]) / G.C, 0, G.nz - 1.001), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * G.nx + i, q = [(1 - a) * (1 - b), a * (1 - b), (1 - a) * b, a * b], o = [0, 1, G.nx, G.nx + 1];
   let w = 0, t = 0; for (let n = 0; n < 4; n++) { const c = q[n] * G.W[k + o[n]]; w += c; t += c * G.T[k + o[n]]; } return w > 1e-6 ? h + (t / w - h) * w : h;
 } }];

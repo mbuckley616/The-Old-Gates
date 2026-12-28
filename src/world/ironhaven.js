@@ -308,7 +308,7 @@ export const IRONHAVEN = {
      (world/regions.js, `shut`): the wind at the edge blows there as anywhere. The north road is no way at all: nothing
      lies beyond it yet */
   origin: ORIGIN, ways: [{ id: 'grise', to: 'deepwood', edge: 's', at: -320, half: 100, get shut() { return !(G.act && G.act.road()); } }, { id: 'royale', to: 'coast', edge: 'e', at: -150, half: 100, shut: true } /* La Route Royale, to the Gilded Coast (world/coast.js; Session 3697): shut on both sides */],
-  id: 'ironhaven', lumps: true /* `nearing`, world/regions.js */, name: 'The Ferrous Reach' /* the canon's name for the country; Ironhaven is its city */, build, get foes() { return PARTS.flatMap((p) => p.foes || []); },
+  id: 'ironhaven', name: 'The Ferrous Reach' /* the canon's name for the country; Ironhaven is its city */, build, get foes() { return PARTS.flatMap((p) => p.foes || []); },
   /* what a piece can have made before the city is built: generators, a millisecond to a step (world/regions.js, `landAhead`; Session 3587) */
   begin: lakeRows,   /* what its `raw` works out the first time it is asked (world/land.js, `fields`) */
   get early() { return PARTS.flatMap((p) => p.early || []); }, get packs() { return PARTS.flatMap((p) => p.packs || []); }, life: () => { const p = PARTS.find((q) => q.life); return p ? p.life() : null; }, raw, unlaid: true, river: null, roads: ROADS, fields: [], places: { arrive: { x: -280, z: 900 } /* where one with no place of their own stands (game/play.js) */, brow: { x: BROW.x, z: BROW.z }, square: { x: 0, z: -340 }, lake: { x: 80, z: 140 } },
@@ -322,28 +322,28 @@ export const IRONHAVEN = {
   tier: () => 3,
   /* [x, z, within, the name]: the canon's Ironhaven; the Tidewater and the Brow are drafts */
   names: [[0, -300, 290, 'Ironhaven'], [80, 140, 210, 'The Tidewater'], [BROW.x, BROW.z, 80, 'The Brow']],
-  paint(g, { X, Z, stroke, disc, cut }) {
+  *paint(g, { X, Z, stroke, disc, cut }) {
     /* a blurred shape, in a window cut to fit it: a blur over the whole mask is 65 ms whatever is drawn, and there were eleven (Session 3555) */
     const fill = (P, col, blur) => { const xs = P.map((p) => X(p[0])), zs = P.map((p) => Z(p[1])); cut(Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs), blur * 4 + 4, () => { g.filter = `blur(${blur}px)`; g.fillStyle = col; g.beginPath(); P.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.closePath(); g.fill(); }); };
     const box = (x0, x1, z0, z1, col, blur) => fill([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], col, blur);
     const pts = (a) => a.map(([x, z]) => ({ x, z }));
     // the fields south of the lake and east of the city (blue: crops)
     for (const P of FIELDS) fill(P, '#0000ff', 1.2);
-    // the shore: mud and shingle the width of the tide's walk, no grass in it (red: bare earth)
-    { const ring = pts([...SHORELINE, SHORELINE[0]]); stroke(ring, 40, '#400000', 4); stroke(ring, 30, '#700000', 2.5);
-      // and the bed: nothing grows in the lake
+    yield; // the shore: mud and shingle the width of the tide's walk, no grass in it (red: bare earth)
+    { const ring = pts([...SHORELINE, SHORELINE[0]]); stroke(ring, 40, '#400000', 4); yield; stroke(ring, 30, '#700000', 2.5);
+      yield; // and the bed: nothing grows in the lake
       g.filter = 'none'; g.fillStyle = '#600000'; g.beginPath(); SHORELINE.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.closePath(); g.fill(); }
-    // the roads (red): the two royal roads and the road from La Porte Grise wide, the rest tracks
+    yield; // the roads (red): the two royal roads and the road from La Porte Grise wide, the rest tracks
     for (const k of ['main', 'royale']) { stroke(ROADS[k], 6.5, '#700000', 2.2); stroke(ROADS[k], 3.4, '#900000', 0.8); }
     for (const k of ['old', 'north', 'mine']) { stroke(ROADS[k], 5, '#600000', 2.2); stroke(ROADS[k], 2.4, '#800000', 0.8); }
     for (const s of STREETS) { stroke(pts(s), 5, '#500000', 2); stroke(pts(s), 2.2, '#700000', 0.8); }
-    // the King's Way, the cross street and the King's Square, bare and stony until they are paved (green)
+    yield; // the King's Way, the cross street and the King's Square, bare and stony until they are paved (green)
     stroke(ROADS.way, 16, '#00d000', 1.5); stroke(ROADS.cross, 9, '#00b000', 1.5);
     const S = PLAN.square; box(S.x0, S.x1, S.z0, S.z1, '#00e000', 1.5);
     // the streets the King's Way's piece paves (its `LINES`; Session 3545): inside the Lake Gate, the lane behind each row and the square's two sides
     stroke(pts([[-30, -101], [30, -101]]), 7, '#00b000', 1);
     for (const e of [-1, 1]) { stroke(pts([[26 * e, -104], [26 * e, -191.5], [32.5 * e, -191.5], [32.5 * e, -296]]), 6, '#00b000', 1); { const x = Math.min(44.5 * e, 80.5 * e); box(x, x + 36, -380, -304, '#00b000', 1); } }
-    // the quay under the south wall, trodden, and the two ends of the causeway
+    yield; // the quay under the south wall, trodden, and the two ends of the causeway
     stroke(pts([[-150, -74], [0, -68], [150, -74]]), 14, '#007000', 3); disc(0, 334, 9, '#009000', 3);
     // and the whole of the quays' ground, from the wall's foot to the shore: paved by the causeway's piece, and heather grew up through the paving wherever the land lay within a hand of it (asked for by Session 3541)
     fill([[-207, -98], [-207, -12], [-176, -24], [-6, -50], [6, -50], [176, -58], [207, -55], [207, -98]], '#007000', 1.5);
@@ -355,12 +355,12 @@ export const IRONHAVEN = {
       fill([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [cx + u * hx * c + v * hz * n, cz - u * hx * n + v * hz * c]), '#600000', 1.2);
     }
     { const t = pts([[-262, 700], [-60, 690], [180, 660], [380, 650], [506, 641]]); stroke(t, 5, '#600000', 2.2); stroke(t, 2.4, '#800000', 0.8); }
-    // the mine's bowl, bare
+    yield; // the mine's bowl, bare
     disc(PLAN.mine.x, PLAN.mine.z, PLAN.mine.r, '#005000', 5);
     // and what each piece of the city lays its paving on, from the piece itself (`paint` in its row): stony ground, no grass
     const k = X(1) - X(0), bare = (list) => { g.fillStyle = g.strokeStyle = '#00c800'; for (const s of list) { if (s.box) { const [x0, x1, z0, z1] = s.box; g.fillRect(X(x0), Z(z0), (x1 - x0) * k, (z1 - z0) * k); continue; } g.lineWidth = s.wide * k; g.beginPath(); s.pts.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.stroke(); } };
     const crops = (P) => { g.save(); fill(P, '#0000ff', 1.2); g.restore(); };   /* a field, as the ones above are painted */
-    g.save(); g.filter = 'none'; g.lineCap = 'butt'; g.lineJoin = 'round'; for (const p of PARTS) if (p.paint) p.paint(bare, stroke, crops); g.restore();
+    g.save(); g.filter = 'none'; g.lineCap = 'butt'; g.lineJoin = 'round'; for (const p of PARTS) if (p.paint) { p.paint(bare, stroke, crops); yield; } g.restore();
     // the gate's crag stands up out of the lake: none of the bed's mud on it
     g.globalCompositeOperation = 'source-over'; fill(hillEdge(), '#000000', 2); g.globalCompositeOperation = 'lighter';
   },

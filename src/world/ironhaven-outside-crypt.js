@@ -62,13 +62,13 @@ function stone(N, F, zone, x, z, h, lit, R, face) {
   zone.circle(x + lean[0] * 0.4, z + lean[1] * 0.4, w * 0.95, g - 1, g + h);
 }
 
-export function buildCrypt(g, zone) {
+export function* buildCrypt(g, zone) {
   const C = CRYPT, N = new Mesher(35471), F = new Mesher(35472), Wh = new Mesher(35473), R = rng('ironhaven:crypt'), g0 = heightAt(C.x, C.z), yC = g0 + 0.5, [hx, hz] = C.house;
   /* the court: flags, level, a kerb's height over the heath */
   const court = ring(rng('ironhaven:crypt:court'), C.x, C.z, C.court, C.court, 16, 0.02);
   for (const X of [N, F]) { X.ink(FLAG, SURF.slab, 0.12); mass(X, R, court, g0 - 1.6, yC, { bands: 1, foot: 0.5, cap: FLAG, capSurf: SURF.slab }); }
   floorIn(zone, court, yC);
-  /* the cairn: three rounds of dark stone, each stood on */
+  yield; /* the cairn: three rounds of dark stone, each stood on */
   const rounds = [[8.5, 3.9, 16], [6.2, 6.2, 14], [3.8, 7.9, 10]]; let below = g0 - 1.5;
   rounds.forEach(([r, up, n], i) => {
     const pts = []; for (let k = 0; k < n; k++) { const a = (k + 0.5) / n * Math.PI * 2; pts.push([hx + Math.cos(a) * r, hz + Math.sin(a) * r]); }
@@ -77,7 +77,7 @@ export function buildCrypt(g, zone) {
   });
   /* a stone set on its crown */
   for (const X of [N, F]) X.ink(MONO[1], SURF.plaster, 0.12).drum(hx, yC + 7.9, hz, 0.7, 0.4, 1.7, 6, true, 0.8); zone.box(hx, hz, 0.6, 0.6, 0, yC + 7, yC + 9.6);
-  /* the porch: a block of the same stone standing out of the cairn's west face, the door in it */
+  yield; /* the porch: a block of the same stone standing out of the cairn's west face, the door in it */
   const fx = hx - 8.5 - 2.4, half = 3.1, top = 4.5, a0 = 1.6, spring = 2.1, n = 3, da = 0.28, dd = 0.4, back = hx - 7.6;
   for (const X of [N, F]) {
     X.ink(DARK[1], SURF.stone, 0.1);
@@ -92,13 +92,13 @@ export function buildCrypt(g, zone) {
   portal(N, zone, o); portal(F, null, { ...o, seg: 4 });
   /* the script over the door: the one line of it that still burns */
   N.ink(DARK[1], SURF.script, 0).quad([fx - 0.03, yC + 3.86, hz - 2.4], [fx - 0.03, yC + 3.86, hz + 2.4], [fx - 0.03, yC + 4.3, hz + 2.4], [fx - 0.03, yC + 4.3, hz - 2.4]);
-  /* the binding stones about the court, and the one that lies */
+  yield; /* the binding stones about the court, and the one that lies */
   C.stones.forEach(([deg, h, lit], i) => { const a = deg * Math.PI / 180, x = C.x + Math.cos(a) * (C.court - 1.6), z = C.z + Math.sin(a) * (C.court - 1.6); stone(N, F, zone, x, z, h, lit, rng('ironhaven:crypt:stone:' + i), Math.atan2(-(C.x - x), -(C.z - z)) + Math.PI); });
   { const a = C.fallen[0] * Math.PI / 180, x = C.x + Math.cos(a) * (C.court + 2.2), z = C.z + Math.sin(a) * (C.court + 2.2), gy = heightAt(x, z), yaw = 0.5;
     for (const X of [N, F]) X.ink(MONO[2], SURF.plaster, 0.14).box(x, gy + 0.15, z, C.fallen[1] / 2, 0.38, 0.6, yaw, 0.75, 2); zone.box(x, z, C.fallen[1] / 2, 0.6, yaw, gy - 1, gy + 0.08); zone.floor(x, z, C.fallen[1] / 2, 0.6, yaw, gy + 0.53); }
-  C.fields.forEach((f, k) => field(N, F, Wh, zone, f, k));
+  for (const [k, f] of C.fields.entries()) { yield; field(N, F, Wh, zone, f, k); }
   /* near to: the stone, and the wheat as a mesh of its own that throws no shadow (a shadow a stalk is half the place's cost) */
-  const near = new THREE.Group(), wheat = Wh.mesh('ironhaven:crypt:wheat'); wheat.castShadow = false; near.matrixAutoUpdate = false; near.add(N.mesh('ironhaven:crypt:near'), wheat);
+  const near = new THREE.Group(), wheat = (yield, yield* Wh.meshSteps('ironhaven:crypt:wheat')); wheat.castShadow = false; near.matrixAutoUpdate = false; near.add(yield* N.meshSteps('ironhaven:crypt:near'), wheat); yield;
   const lod = nearFar(g, 'ironhaven:crypt', [C.x, g0 + 2, C.z], near, F.mesh('ironhaven:crypt:far'), C.near);
   return { lod };
 }

@@ -10,6 +10,7 @@
    Each is described in a frame of its own (x along its front, +z out of its door, y up from its doorstep) and drawn, made
    solid and made to stand on from the same numbers. It is drawn twice, fine near to and plain far off; `K.out` is there
    on the fine one alone, and takes its windows' lights and its smoke. */
+import { drain } from '../core/util.js';
 import { SURF } from './kit.js';
 import { frame, roll } from './ironhaven-garrison-kit.js';
 import { beam, rod } from './ironhaven-outside-kit.js';
@@ -62,18 +63,19 @@ export function farmMaterial() {
 export function round(K, m, r, draw) {
   const M = K.M, from = M.p.length / 3, c = K.w(0, 0); draw(); (M.rounds || (M.rounds = [])).push({ from, to: M.p.length / 3, x: c[0], y: K.y, z: c[1], m: m + K.yaw, r });
 }
-export function finish(M, name) {
+export const finish = (M, name) => drain(finishSteps(M, name));
+export function* finishSteps(M, name) {
   const p = M.p, n = M.n, s = M.s, N = p.length / 3, F = new Float32Array(N * 2), near = new Map(), round = new Map();
   for (const o of M.rounds || []) for (let i = o.from; i < o.to; i++) round.set(i, o);
-  for (let i = 0; i < N; i++) {
+  yield; for (let i = 0; i < N; i++) { if (i % 12000 === 11999) yield;
     const nx = n[i * 3], ny = n[i * 3 + 1], nz = n[i * 3 + 2], l = Math.hypot(nx, nz), x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2];
     if (l < 0.25) { F[i * 2] = x; F[i * 2 + 1] = z; } else { const tx = -nz / l, tz = nx / l; F[i * 2] = x * tx + z * tz; F[i * 2 + 1] = y * l - ny * (x * nx + z * nz) / l; }
     const o = round.get(i); if (o) { const a = Math.atan2(x - o.x, z - o.z) - o.m; F[i * 2] = (o.m + a - 6.28319 * Math.round(a / 6.28319)) * o.r; F[i * 2 + 1] = y - o.y; }
     const id = s[i * 2]; if (o || id === SURF.thatch || id === TURF) { const k = Math.round(x * 50) + ',' + Math.round(y * 50) + ',' + Math.round(z * 50); let a = near.get(k); if (!a) near.set(k, (a = [])); a.push(i); }
   }
-  const out = Float32Array.from(n);
-  for (const a of near.values()) for (const i of a) { let x = 0, y = 0, z = 0; for (const j of a) if (n[i * 3] * n[j * 3] + n[i * 3 + 1] * n[j * 3 + 1] + n[i * 3 + 2] * n[j * 3 + 2] > 0.5) { x += n[j * 3]; y += n[j * 3 + 1]; z += n[j * 3 + 2]; } const l = Math.hypot(x, y, z) || 1; out[i * 3] = x / l; out[i * 3 + 1] = y / l; out[i * 3 + 2] = z / l; }
-  M.n = out; const m = M.mesh(name); m.geometry.setAttribute('aFace', new THREE.BufferAttribute(F, 2)); m.material = farmMaterial(); return m;
+  yield; const out = Float32Array.from(n); let q = 0;
+  for (const a of near.values()) { if (++q % 4000 === 0) yield; for (const i of a) { let x = 0, y = 0, z = 0; for (const j of a) if (n[i * 3] * n[j * 3] + n[i * 3 + 1] * n[j * 3 + 1] + n[i * 3 + 2] * n[j * 3 + 2] > 0.5) { x += n[j * 3]; y += n[j * 3 + 1]; z += n[j * 3 + 2]; } const l = Math.hypot(x, y, z) || 1; out[i * 3] = x / l; out[i * 3 + 1] = y / l; out[i * 3 + 2] = z / l; } }
+  yield; M.n = out; const m = yield* M.meshSteps(name); m.geometry.setAttribute('aFace', new THREE.BufferAttribute(F, 2)); m.material = farmMaterial(); return m;
 }
 
 export const H = (x, z) => Land.heightAt(x, z);

@@ -96,9 +96,9 @@ class Cutter {
 
 /* the voussoirs of an arch in the body's own plane: middle (x, y, z), its inner and outer radius, half its depth, from
    angle a0 to a1 (0 to its right, up at a quarter turn), in n stones with a gap between */
-function arch(C, name, j, m, r0, r1, dep, a0, a1, n, part, o = {}) {
+function* arch(C, name, j, m, r0, r1, dep, a0, a1, n, part, o = {}) {
   const rm = (r0 + r1) / 2, step = (a1 - a0) / n, gap = o.gap ?? 0.1;
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < n; i++) { yield;
     const a = a0 + step * (i + 0.5), tilt = o.tilt || 0, x = m[0] + Math.cos(a) * rm, up = Math.sin(a) * rm, y = m[1] + up * Math.cos(tilt), z = m[2] + up * Math.sin(tilt), half = (step * rm - gap) / 2, ht = (r1 - r0) / 2;
     /* cut as a wedge lying along the curve, then stood at its angle: its own x runs round the arch, its y out from the middle */
     C.begin(name + i, j, [x, y, z], { part, rot: [tilt, 0, a - Math.PI / 2] });
@@ -107,7 +107,7 @@ function arch(C, name, j, m, r0, r1, dep, a0, a1, n, part, o = {}) {
   }
 }
 
-function cut() {
+function* cut() {
   const C = new Cutter();
   for (const [s, x, th, sh, ft] of [['R', 0.95, 'tR', 'sR', 'fR'], ['L', -0.95, 'tL', 'sL', 'fL']]) {
     const sg = x > 0 ? 1 : -1, P = 'leg' + s;
@@ -115,29 +115,29 @@ function cut() {
     C.begin('foot' + s, ft, [x, 0.34, -0.12], { part: P }).block([0.66, 0.17, 0.72], { at: [0, -0.16, 0], seam: 0, n: 5 }).drum([[0.0, 0.6], [0.07, 0.64], [0.14, 0.6], [0.17, 0.5], [0.24, 0.52], [0.3, 0.46]], { fl: 0, seg: 22, cuts: 1 });
     C.begin('toeA' + s, ft, [x - 0.3 * sg, 0.18, -1.12], { part: P }).block([0.24, 0.17, 0.24], { seam: 4, gap: 1, n: 3, cuts: 4, deep: 0.25 });
     C.begin('toeB' + s, ft, [x + 0.3 * sg, 0.16, -1.05], { part: P, rot: [0, 0.2 * sg, 0] }).block([0.27, 0.15, 0.2], { seam: 4, gap: 1, n: 3, cuts: 4, deep: 0.25 });
-    C.begin('shinB' + s, sh, [x + 0.03 * sg, 1.0, 0.02], { part: P, rot: [0, 0.12 * sg, 0.02] }).block([0.43, 0.27, 0.44], { cuts: 3, n: 5 });
+    yield; C.begin('shinB' + s, sh, [x + 0.03 * sg, 1.0, 0.02], { part: P, rot: [0, 0.12 * sg, 0.02] }).block([0.43, 0.27, 0.44], { cuts: 3, n: 5 });
     C.begin('shinA' + s, sh, [x - 0.03 * sg, 1.62, 0.04], { part: P, rot: [0, -0.1 * sg, -0.03] }).block([0.5, 0.25, 0.48], { cuts: 3, n: 5, carve: s === 'R' ? 4 : 0 });
-    C.begin('knee' + s, sh, [x, 2.2, -0.52], { part: P, rot: [-0.12, 0, 0] }).block([0.33, 0.3, 0.13], { seam: 4, gap: 1, cuts: 4, deep: 0.3, n: 4 });
+    yield; C.begin('knee' + s, sh, [x, 2.2, -0.52], { part: P, rot: [-0.12, 0, 0] }).block([0.33, 0.3, 0.13], { seam: 4, gap: 1, cuts: 4, deep: 0.3, n: 4 });
     C.begin('thighB' + s, th, [x, 2.68, 0], { part: P }).drum([[-0.33, 0.46], [-0.1, 0.48], [0.12, 0.48], [0.33, 0.47]], { cuts: 2 });
     C.begin('thighA' + s, th, [x + 0.05 * sg, 3.28, 0.02], { part: P, rot: [0, 0.3, 0.05 * sg] }).drum([[-0.19, 0.5], [0, 0.52], [0.19, 0.53]], { cuts: 2, broke: [[0.5 * sg, -0.8, 0.2], 0.36] });
   }
   /* the pelvis: a lintel, carved on both faces, and a corbel under it */
   C.begin('lintel', 'hips', [0, 3.95, 0], { rot: [0, 0, 0.035], tone: 0x8b877c }).block([1.42, 0.27, 0.46], { seam: 2, carve: 4, cuts: 3, deep: 0.1, n: 9 }).block([1.46, 0.07, 0.52], { at: [0, 0.27, 0], seam: 2, cuts: 2, deep: 0.08, n: 6 });
   C.begin('corbel', 'hips', [0.04, 3.42, 0.05]).block([0.4, 0.2, 0.36], { map: (v) => { v.x *= 0.8 + v.y; }, cuts: 2 });
-  C.begin('spineB', 'spine', [-0.06, 4.52, 0.12], { rot: [0, 0, 0.05] }).drum([[-0.15, 0.46], [0, 0.48], [0.15, 0.46]], { cuts: 1 });
+  yield; C.begin('spineB', 'spine', [-0.06, 4.52, 0.12], { rot: [0, 0, 0.05] }).drum([[-0.15, 0.46], [0, 0.48], [0.15, 0.46]], { cuts: 1 });
   C.begin('spineA', 'spine', [0.08, 4.92, 0.14], { rot: [0, 0.4, -0.06] }).drum([[-0.14, 0.5], [0, 0.52], [0.14, 0.5]], { cuts: 2 });
   /* the ribs: an arch with the light in its doorway, and the two leaves that close on it */
-  arch(C, 'rib', 'chest', [0, 5.38, -0.18], 0.78, 1.36, 0.36, -0.42, Math.PI + 0.42, 9, 'chest', { carve: true });
+  yield* arch(C, 'rib', 'chest', [0, 5.38, -0.18], 0.78, 1.36, 0.36, -0.42, Math.PI + 0.42, 9, 'chest', { carve: true });
   for (const sg of [1, -1]) {
     C.begin('leaf' + (sg > 0 ? 'R' : 'L'), 'chest', [0.35 * sg, 5.36, -0.42], { part: 'leaf', rot: [0, 0, 0.03 * sg] }).block([0.31, 0.62, 0.11], { seam: 1, gap: -sg, carve: 4, cuts: 3, deep: 0.2, n: 6 });
     C.begin('blade' + (sg > 0 ? 'R' : 'L'), 'chest', [0.68 * sg, 5.62, 0.58], { part: 'chest', rot: [0.1, 0, 0.12 * sg] }).block([0.56, 0.66, 0.2], { seam: 1, gap: -sg, cuts: 4, deep: 0.2, n: 6 });
   }
   C.begin('nape', 'chest', [0, 6.42, 0.52], { part: 'chest', rot: [0.2, 0, 0] }).block([0.42, 0.2, 0.28], { cuts: 3, n: 4 });
   /* the shoulders: a great corner block with a cornice, and a column's capital */
-  C.begin('shR', 'chest', [1.72, 6.42, 0.02], { part: 'chest', rot: [0, 0.1, -0.08] }).block([0.68, 0.4, 0.66], { cuts: 4, deep: 0.2, n: 6, seam: 2, gap: -1, carve: 1 }).block([0.78, 0.1, 0.76], { at: [0, 0.42, 0], cuts: 2, deep: 0.12, n: 5, seam: 0 });
+  yield; C.begin('shR', 'chest', [1.72, 6.42, 0.02], { part: 'chest', rot: [0, 0.1, -0.08] }).block([0.68, 0.4, 0.66], { cuts: 4, deep: 0.2, n: 6, seam: 2, gap: -1, carve: 1 }).block([0.78, 0.1, 0.76], { at: [0, 0.42, 0], cuts: 2, deep: 0.12, n: 5, seam: 0 });
   C.begin('shL', 'chest', [-1.68, 6.36, 0.02], { part: 'chest', rot: [0, 0, 0.12] }).drum([[-0.42, 0.42], [-0.3, 0.44], [-0.24, 0.54, 0], [-0.17, 0.5, 0], [0.12, 0.7, 0], [0.2, 0.74, 0]], { cuts: 2, deep: 0.16 }).block([0.74, 0.1, 0.72], { at: [0, 0.3, 0], cuts: 3, deep: 0.16, n: 5, seam: 0 });
   /* the spring of a broken arch over the right shoulder */
-  arch(C, 'arch', 'chest', [-0.5, 6.35, 0.75], 1.75, 2.35, 0.3, 0.1, 1.72, 6, 'arch', { tilt: 0.2, gap: 0.13 });
+  yield* arch(C, 'arch', 'chest', [-0.5, 6.35, 0.75], 1.75, 2.35, 0.3, 0.1, 1.72, 6, 'arch', { tilt: 0.2, gap: 0.13 });
   /* the head: a keystone split in two, a brow, a jaw */
   for (const sg of [1, -1]) C.begin('key' + (sg > 0 ? 'R' : 'L'), 'head', [0.29 * sg, 7.16 + 0.03 * sg, -0.42], { part: 'head', rot: [0, 0, 0.05 * sg] }).block([0.25, 0.42, 0.42], { seam: 1, gap: -sg, cuts: 3, deep: 0.2, n: 5, map: (v) => { v.x *= 1 + v.y * 0.45; } });
   C.begin('brow', 'head', [0, 7.36, -0.94], { part: 'head', rot: [0.12, 0, -0.04] }).block([0.6, 0.12, 0.17], { seam: 4, gap: 1, cuts: 3, n: 4 });
@@ -207,8 +207,10 @@ const GLOW_F = 'varying vec4 vCol; void main(){ float d = length(gl_PointCoord -
 const GAPS = [['tR', 0, 0.02, 0, 0.9], ['tL', 0, 0.02, 0, 0.9], ['sR', 0, 0.1, -0.1, 1.0], ['sL', 0, 0.1, -0.1, 1.0], ['fR', 0, 0.08, 0, 0.7], ['fL', 0, 0.08, 0, 0.7], ['spine', 0, -0.02, 0.1, 0.9], ['spine', 0, 0.42, 0.12, 0.8], ['chest', 0, 1.42, 0.2, 0.9], ['rU', -0.05, 0, 0, 1.0], ['rL', 0, 0.05, 0, 0.9], ['rH', 0, 0, 0, 1.0], ['lU', 0.05, 0, 0, 0.9], ['lL', 0, 0.05, 0, 0.8], ['lH', 0, 0, 0, 0.7], ['head', 0, 0.45, -0.5, 0.75], ['head', 0, 0.75, -0.85, 0.5]];
 
 let shape = null;   /* cut once a page, and shared: the stones are the same each time it is made */
+/* what it is cut from, once, in steps (Session 3886) */
+export function* giantAhead() { if (!shape) { const C = yield* cut(), n = C.pos.length / 3, sw = new Float32Array(n * 4); for (let i = 0; i < n; i++) sw[i * 4] = 1; if (!shape) shape = { C, sw }; } }
 export function buildGiant(hue) {
-  if (!shape) { const C = cut(), n = C.pos.length / 3, sw = new Float32Array(n * 4); for (let i = 0; i < n; i++) sw[i * 4] = 1; shape = { C, sw }; }
+  for (const _ of giantAhead());
   const { C, sw } = shape, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(C.pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(C.col, 3)); geo.setAttribute('aInfo', new THREE.Float32BufferAttribute(C.info, 2)); geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(C.si, 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); geo.computeVertexNormals();
   const stones = C.stones.map((s) => ({ ...s, pos: s.c.clone(), quat: new Q(), at: new V3(), aq: new Q(), fp: new V3(), fq: new Q(), v: new V3(), w: new V3(), k: 0 }));
   const list = stones.map((s) => { const b = new THREE.Bone(); b.name = s.name; b.matrixAutoUpdate = false; b.matrixWorldAutoUpdate = false; return b; });
