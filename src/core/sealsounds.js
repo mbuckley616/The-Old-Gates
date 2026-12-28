@@ -3,7 +3,9 @@
 // who looks up, one low knock with nothing after it. Nobody has heard any of it: levels are by the meter.
 import { ready } from './chant.js';
 import { elementPiece } from './elementpiece.js';
+import { strike, vault, record, recorded } from './piano.js';
 
+const rooms = new WeakMap();   /* the glass's room, made once */
 export function sealSounds(def, KIT) {
   const { tone, hiss, trem } = KIT, R = Math.random;
   const grind = (v, t, dur, vol, f = 150) => { hiss(v, t, { buf: 'brown', ft: 'bandpass', f, to: f * 1.5, q: 1.6, dur, a: dur * 0.3, vol, dest: trem(v, t, dur, 19, 0.6, v.out) }); hiss(v, t, { buf: 'pink', f: 900 + 300 * R(), to: 600, q: 3, dur: dur * 0.9, a: dur * 0.4, vol: vol * 0.16 }); };
@@ -34,7 +36,13 @@ export function sealSounds(def, KIT) {
   /* and he, going: what was written very fast, and then the air closing where he was */
   def('seal_gone', 2.8, 0.5, (v, t) => { for (let i = 0; i < 26; i++) tone(v, t + i * 0.05 + 0.02 * R(), { type: 'square', f: 1800 + 2200 * R(), dur: 0.012, a: 0.001, vol: 0.03 }); tone(v, t, { f: 1174.7, dur: 1.6, a: 0.5, vol: 0.03 }); thud(v, t + 1.35, 0.7, 46); wind(v, t + 1.3, 1.1, 0.1, 1300, 200, 0.3); });
   /* what is seen: nearly nothing. A high thin line, and quick dry ticks, as of something written very fast */
-  def('seal_glimpse', 5, 0.2, (v, t) => { tone(v, t, { f: 1174.7, dur: 4.6, a: 0.8, vol: 0.03 }); tone(v, t, { f: 1760, dur: 4.4, a: 1.4, vol: 0.016 }); tone(v, t, { f: 36.7, dur: 4.8, a: 1, vol: 0.35 }); for (let i = 0; i < 46; i++) { const at = 0.1 + i * 0.066 + 0.02 * R(); tone(v, t + at, { type: 'square', f: 1800 + 2200 * R(), dur: 0.012, a: 0.001, vol: 0.022 }); } });
+  def('seal_glimpse', 2, 0.2, (v, t) => { tone(v, t, { f: 1174.7, dur: 1.7, a: 0.5, vol: 0.03 }); tone(v, t, { f: 1760, dur: 1.5, a: 0.6, vol: 0.016 }); tone(v, t, { f: 36.7, dur: 1.8, a: 0.6, vol: 0.35 }); for (let i = 0; i < 18; i++) { const at = 0.1 + i * 0.066 + 0.02 * R(); tone(v, t + at, { type: 'square', f: 1800 + 2200 * R(), dur: 0.012, a: 0.001, vol: 0.022 }); } });
+  /* He is seen (Session 3994). Michael: "When he does appear in the cinematic, 1 or 2 dissonant piano chords should play." The piano is the glass's, in the glass's room, for that is where he first
+     spoke. Each is struck once, low, and left: D under an A flat and an A, a tritone and a semitone at once; and as his face comes round, the same hand a semitone lower. A hand does not land four keys together */
+  const chord = (keys, vel) => { const w = KIT.way && KIT.way(); if (!w) return; const [c, out] = w; record(c); let R = rooms.get(c); if (!R) { const conv = c.createConvolver(), back = c.createGain(), dry = c.createGain(), low = c.createBiquadFilter(); conv.buffer = vault(c); back.gain.value = 2.1; dry.gain.value = 1.35; low.type = 'highpass'; low.frequency.value = 90; low.connect(conv); conv.connect(back); back.connect(out); dry.connect(out); rooms.set(c, R = { dry, low }); }
+    const t = c.currentTime + 0.02, real = recorded(c); keys.forEach((m, i) => { const g = c.createGain(); g.connect(R.dry); g.connect(R.low); strike(c, g, t + i * 0.022, m, vel * (i ? 0.86 : 1), 5.5, real); }); };
+  def('varek_there', 9, 0, () => chord([38, 56, 57, 62], 0.62));
+  def('varek_turns', 9, 0, () => chord([37, 55, 56, 61], 0.56));
   def('seal_look', 1.8, 0.7, (v, t) => { thud(v, t, 0.95, 40); tone(v, t + 0.02, { f: 73.4, to: 69.3, dur: 1.6, a: 0.05, vol: 0.22 }); });
   /* and what you did */
   def('seal_free', 6, 0.5, (v, t) => { grind(v, t - 0, 0.5, 0.8, 100); thud(v, t + 0.45, 1, 50); wind(v, t + 0.5, 5, 0.9, 300, 1500, 0.85, 0.8); [73.4, 110, 146.8, 220, 293.7].forEach((f, i) => tone(v, t + 0.7 + i * 0.16, { type: 'triangle', f, dur: 4.6, a: 0.9, vol: 0.13 })); });
