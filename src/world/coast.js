@@ -92,7 +92,7 @@ function* paint(g, { X, Z, stroke, disc, cut }) {
     crops: (Q) => fill(soft(Q), '#0000ff'), earth: (Q) => fill(Q, '#600000'),
     /* the grass brought back where the land's own paint had paved it: a square, a court or a street's end you make a garden of */
     grass: (Q) => { g.save(); g.globalCompositeOperation = 'source-over'; fill(Q, '#000000', 0); g.restore(); } };
-  for (const p of live('paint')) { g.save(); p.paint(T); g.restore(); yield; }
+  for (const p of live('paint')) { g.save(); const w = p.paint(T); if (w && w.next) yield* w; g.restore(); yield; }
 }
 const ROADS = Object.fromEntries(Object.entries(P.ROADS).map(([k, v]) => [k, spline(v, 3)])); ROADS.scarp = spline(P.ZIG.map((p) => [p[0], p[1]]), 3);
 

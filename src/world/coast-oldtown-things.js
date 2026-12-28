@@ -11,7 +11,7 @@ const C = { stone: 0xd9c8a2, dark: 0xb39f7a, wood: 0x6b4a2e, tile: 0xb4623c, lea
 const hash = (n) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
 
 /* global THREE */
-export function things(g, zone, D) {
+export function* things(g, zone, D) {
   const m = new Mesher(3721), small = new Mesher(37212), y = (x, z) => Land.heightAt(x, z) + 0.07, lit = [], took = [];
   const box = (x, yy, z, hx, hy, hz, yaw = 0, floor = false) => { m.at(x, yy, z, yaw).box(0, 0, 0, hx, hy, hz); zone.box(x, z, hx, hz, yaw, yy - hy, yy + hy); if (floor) zone.floor(x, z, hx, hz, yaw, yy + hy); };
   const drum = (x, yy, z, r0, r1, h, n = 10, hard = true) => { m.at(x, yy, z).drum(0, 0, 0, r0, r1, h, n); if (hard) zone.circle(x, z, Math.max(r0, r1), yy, yy + h); };
@@ -43,11 +43,11 @@ export function things(g, zone, D) {
       } };
     for (let k = 0; k < 7; k++) for (const s of [-1, 1]) { const t0 = 0.03 + k * 0.105, p = at(t0), v = at(t0 + 0.105), dx = v[0] - p[0], dz = v[1] - p[1], l = Math.hypot(dx, dz), ux = dx / l, uz = dz / l, nx = -uz * s, nz = ux * s, P = (a, o) => [p[0] + ux * a + nx * (L.wide / 2 + 0.75 + o), p[1] + uz * a + nz * (L.wide / 2 + 0.75 + o)];
  tier(P, l, nx, nz, ux, uz, k, 5); }
-    /* and the rest of the bank under the church, in steps that look down over the lane */
+    yield; /* and the rest of the bank under the church, in steps that look down over the lane */
     for (let k = 0; k < 17; k++) { const x = 356 + k * 4.5; tier((a, o) => [x + a, 66 + o + Math.max(0, x - 404) * 0.3], 4.5, 0, 1, 1, 0, k, 14, true); } }
-  /* pots at the turns of the lanes */
+  yield; /* pots at the turns of the lanes */
   LANES.forEach((L, i) => { if (i < 3) return; const p = L.pts[1], q = L.pts[0], l = Math.hypot(p[0] - q[0], p[1] - q[1]), nx = -(p[1] - q[1]) / l, nz = (p[0] - q[0]) / l, t = 0.55, x = q[0] + (p[0] - q[0]) * t + nx * (L.wide / 2 - 0.55), z = q[1] + (p[1] - q[1]) * t + nz * (L.wide / 2 - 0.55); pot(x, z, 0.36, i); });
-  /* the yards behind the houses: fruit trees, and here and there a cypress */
+  yield; /* the yards behind the houses: fruit trees, and here and there a cypress */
   for (let i = 0, n = 0; i < 700 && n < 64; i++) { const x = 236 + hash(i * 3.1 + 1) * 236, z = 30 + hash(i * 7.7 + 2) * 236; if (!spare(x, z, 2) || (z < 66 && x > 388) || ![[0, 0], [2.6, 0], [-2.6, 0], [0, 2.6], [0, -2.6], [1.9, 1.9], [-1.9, -1.9], [1.9, -1.9], [-1.9, 1.9]].every(([a, b]) => D.roofAt(x + a, z + b) < 0) || Land.slopeAt(x, z) > 0.8 || polyD(x, z, SOUTH) > -4) continue; if (took.some(([a, b]) => Math.hypot(a - x, b - z) < 6)) continue; took.push([x, z]); n++;
     const b = Land.heightAt(x, z), h = hash(i + 40); if (h < 0.22) { m.ink(C.wood, S.wood); drum(x, b - 0.4, z, 0.2, 0.16, 1.4, 5); m.ink(0x3f5a34, S.plain, 0.12).at(x, b + 0.8, z).drum(0, 0, 0, 0.7, 1.05, 1.6, 7, false, 0.7, true).drum(0, 1.6, 0, 1.05, 0.08, 7 + h * 8, 7); continue; }
     tree(x, z, h < 0.55 ? 'olive' : 'orange', h < 0.55 ? 0.8 + h * 0.5 : 0.75 + h * 0.5, b); }

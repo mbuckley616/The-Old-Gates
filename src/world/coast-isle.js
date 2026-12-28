@@ -33,7 +33,7 @@ export const ISLE = {
   foes: () => [...HOLD, ...(isNight(hour()) ? DEAD : [])],
   life: () => ({ flocks: [{ x: -140, z: -64, y: 30, r: 34, n: 8, kind: 1 }, { x: -22, z: -140, y: 19, r: 24, n: 4, kind: 1 }], herons: [{ x: -166, z: -149 }, { x: -118, z: -16 }, { x: -46, z: -126 }] }),
   *build(g, zone) {
-    yield* buildBridge(g, zone); yield; buildIsle(g, zone); was = null;
+    yield* buildBridge(g, zone); yield; buildIsle(g, zone); yield; was = null;
     return { chests: [{ id: 'coast:isle:tower', x: ROOM.x, z: ROOM.z, yaw: 0, reach: 3 }] };
   },
   /* dusk lets the dead in and dawn takes them */

@@ -121,11 +121,11 @@ const dayAt = (x, z) => (isWay(x, z) ? Math.exp((x - I.back) / 9) * 0.55 : x > I
 
 const X0 = -637, X1 = I.face + 0.6, Z0 = -91.4, Z1 = -73.6, CELL = 0.3;
 /* the outline and the floor and roof between, by the squares of a grid */
-function shape() {
+function* shape() {
   const nx = Math.ceil((X1 - X0) / CELL), nz = Math.ceil((Z1 - Z0) / CELL), F = new Float32Array((nx + 1) * (nz + 1)), pts = [], tris = [], edges = [], ids = new Map(), q = { d: 0, h: 0 };
-  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = X0 + i * CELL, z = Z0 + j * CELL; const d = field(x, z, q).d; F[j * (nx + 1) + i] = Math.min(d > -1.5 ? d + rough(x, z) : d, clip(x, z)) || 1e-6; }
+  for (let j = 0; j <= nz; j++) for (let i = (j & 15 || (yield), 0); i <= nx; i++) { const x = X0 + i * CELL, z = Z0 + j * CELL; const d = field(x, z, q).d; F[j * (nx + 1) + i] = Math.min(d > -1.5 ? d + rough(x, z) : d, clip(x, z)) || 1e-6; }
   const at = (key, x, z) => { let k = ids.get(key); if (k === undefined) { k = pts.length; pts.push([x, z]); ids.set(key, k); } return k; };
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+  for (let j = 0; j < nz; j++) for (let i = (j & 15 || (yield), 0); i < nx; i++) {
     const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], f = c.map(([a, b]) => F[b * (nx + 1) + a]); if (f.every((v) => v <= 0)) continue;
     const poly = [], cut = [];
     for (let k = 0; k < 4; k++) {
@@ -151,15 +151,15 @@ function lines({ pts, edges }) {
   return out;
 }
 
-function rock(S) {
+function* rock(S) {
   const K = new Skin(), q = { d: 0, h: 0 }, n = S.pts.length, R = rng('coast-ice-rock');
   const lump = (x, z) => fbm(x * 0.9, z * 0.9, 3, 21), k3 = (x, z) => [iceAt(x, z), wetAt(x, z), dayAt(x, z)];
   const roofAt = (x, z) => { field(x, z, q); const t = clamp(q.d / 1.2, 0, 1); return floorY(x) + q.h + (lump(x, z) * 0.34 + vnoise(x * 2.1, z * 2.1, 4) * 0.06) * t * (isWay(x, z) ? 1 : 0.5); };
   const base = [], top = [], foot = [];
   for (const [x, z] of S.pts) { const k = k3(x, z); field(x, z, q); base.push(K.v(x, floorY(x) + fbm(x * 1.3, z * 1.3, 2, 8) * 0.035 * (1 - iceAt(x, z) * 0.7), z, ...k)); }
-  for (const [x, z] of S.pts) top.push(K.v(x, roofAt(x, z), z, ...k3(x, z)));
+  yield; for (const [x, z] of S.pts) top.push(K.v(x, roofAt(x, z), z, ...k3(x, z)));
   for (const t of S.tris) { K.tri(base[t[0]], base[t[1]], base[t[2]], 0, 1, 0); K.tri(top[t[0]], top[t[1]], top[t[2]], 0, -1, 0); }
-  /* the walls: from the floor up to where the roof springs, bellied out into the rock, and in the ice hung in folds */
+  yield; /* the walls: from the floor up to where the roof springs, bellied out into the rock, and in the ice hung in folds */
   const rows = 6, col = new Map(), g2 = { d: 0, h: 0 };
   const post = (i) => {
     let c = col.get(i); if (c) return c; c = []; const [x, z] = S.pts[i], e = 0.15, dx = field(x + e, z, g2).d - field(x - e, z, g2).d, dz = field(x, z + e, g2).d - field(x, z - e, g2).d, l = Math.hypot(dx, dz) || 1, ox = -dx / l, oz = -dz / l, y0 = floorY(x), y1 = K.p[top[i] * 3 + 1], ic = iceAt(x, z), k = k3(x, z);
@@ -229,11 +229,11 @@ export const iceHoles = () => [{ x: -579, z: I.z, hx: 1.6, hz: 2.0, yaw: 0, top:
 const near = (g) => { const p = U.uPlayer.value, d = Math.hypot(p.x - g.x, p.z - g.z); return 1 - smooth(g.reach * 0.75, g.reach * 1.15, d); };   /* the game lights the three that are nearest: each is out before another takes its place */
 const lamp = (x, y, z, reach, r, color, dz = 0) => { const g = { zone: 'coast', x, y, z, glow: true, dark: 1, reach, color }; Object.defineProperty(g, 'r', { get: () => r() * near(g), enumerable: true }); GLOWS.push(g); return g; };
 
-export function buildIceCave(g, zone) {
-  const S = shape(), out = {}; const body = rock(S); g.add(body);
+export function* buildIceCave(g, zone) {
+  const S = yield* shape(), out = {}; yield; const body = yield* rock(S); g.add(body); yield;
   const wall = wallOf(); g.add(wall); g.add(lip());
   const skin = (() => { const K = new Skin(); stoneShape(K, 1, [0.55, 0.05, 1]); return K.mesh('coast:scarp:ice-skin', plug()); })(); skin.renderOrder = 1; skin.scale.set(1.7, 0.42, 1.25); skin.position.set(I.stone.x * -0.7, Y0 * 0.58, I.stone.z * -0.25); g.add(skin);
-  camp(g, zone);
+  yield; camp(g, zone); yield;
   /* what holds a body: walls on the outline, a roof in squares, and the floor, in pockets under the land */
   for (const L of lines(S)) for (let i = 0; i < L.length - 1; i++) { const [ax, az] = L[i], [bx, bz] = L[i + 1], dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz) || 1; let nx = dz / l, nz = -dx / l; if (field((ax + bx) / 2 + nx * 0.2, (az + bz) / 2 + nz * 0.2).d > field((ax + bx) / 2 - nx * 0.2, (az + bz) / 2 - nz * 0.2).d) { nx = -nx; nz = -nz; } const T = 0.45; zone.box((ax + bx) / 2 + nx * T, (az + bz) / 2 + nz * T, l / 2 + 0.05, T, Math.atan2(-dz, dx), Y0 - 3, Y0 + 7); }
   const C = 1.2; for (let x = X0; x < I.face; x += C) for (let z = Z0; z < Z1; z += C) { const mx = x + C / 2, mz = z + C / 2, f = field(mx, mz); if (f.d < -0.6 || clip(mx, mz) < 0) continue; zone.box(mx, mz, C / 2, C / 2, 0, floorY(mx) + Math.max(2.0, f.h - 0.08), Y0 + 7); }
@@ -244,7 +244,7 @@ export function buildIceCave(g, zone) {
   /* the ring of rock at the way out, either side of it */
   for (const s of [-1, 1]) zone.box(I.face + 0.1, I.z + s * 2.5, 0.75, 0.75, 0, Y0 - 2, Y0 + 3.4);
   out.solid = zone.box(I.wall - 0.05, I.z, 0.5, 2, 0, Y0 - 2, Y0 + 6);
-  /* its dark, in its own shape. The day fails along the way in from the room's door; once the wall is down it comes in there instead */
+  yield; /* its dark, in its own shape. The day fails along the way in from the room's door; once the wall is down it comes in there instead */
   const q = { d: 0, h: 0 }, v = gloomMap({ zone: zone.name, x: (X0 + X1) / 2, z: (Z0 + Z1) / 2, hx: (X1 - X0) / 2, hz: (Z1 - Z0) / 2, dark: 0.965, mouth: [I.back + 1, -77], ramp: [-15, 8] }, (x, z) => { if (z > -82 ? clip(x, z) < -0.95 /* and the thickness of the doorway */ : x > I.face - 1.9) return null; field(x, z, q); return q.d < -1.7 ? null : floorY(x) + q.h + 0.6; });
   out.dark = v;
   /* what lights whoever stands there: the day in the wall, the ice down the gallery, the pale of the turning place */

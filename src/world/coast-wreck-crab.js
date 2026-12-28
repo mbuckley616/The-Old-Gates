@@ -33,7 +33,7 @@ import { throwDown } from '../actors/clearing.js';
 import { yawTo } from '../actors/actor.js';
 import { WAR } from '../game/war.js';
 import { S } from '../game/state.js';
-import { Body, HULL, J, LEGS, LEG, CLAW, HIP, SHOULDER, SOFT, TAIL, half, keel, deckY, secX, lay, elbow } from './coast-wreck-body.js';
+import { Body, shapeSteps, HULL, J, LEGS, LEG, CLAW, HIP, SHOULDER, SOFT, TAIL, half, keel, deckY, secX, lay, elbow } from './coast-wreck-body.js';
 import { AT, Sands, soft, POOLS } from './coast-wreck-sands.js';
 import { shipLump, backLump, bowLump } from './coast-wreck-deck.js';   /* what of it is stood on, and carries (Session 3796) */
 import './coast-wreck-sounds.js';
@@ -549,5 +549,5 @@ if (!TAKES.hulk) TAKES.hulk = Object.defineProperties({}, Object.fromEntries(['e
 
 /* the same body with nobody in it to fight: asleep as every ordinary day finds it, or as it was left when it was killed */
 export function* stillBody(dead) {
-  const body = new Body(); yield; const wk = Object.assign(fresh(), { body, hy: AT.yaw, awake: dead, tip: dead ? 1 : 0, side: -1, half: false }), f = { wk, dead, deadT: 9, flash: 0, yaw: AT.yaw, pos: new V3(AT.x, heightAt(AT.x, AT.z), AT.z), vel: new V3(), rig: { root: body.root } }, a = new Stance(f); if (dead) { a.sag = 1; a.lift = CRAB.stand; a.inn = 0.1; a.sand = 0.1; for (const q of a.feet) q.out = 1; } a.t = 0; yield; a.update(1e-3); a.update(3); a.update(3); return body;
+  yield* shapeSteps(); const body = new Body(); yield; const wk = Object.assign(fresh(), { body, hy: AT.yaw, awake: dead, tip: dead ? 1 : 0, side: -1, half: false }), f = { wk, dead, deadT: 9, flash: 0, yaw: AT.yaw, pos: new V3(AT.x, heightAt(AT.x, AT.z), AT.z), vel: new V3(), rig: { root: body.root } }, a = new Stance(f); if (dead) { a.sag = 1; a.lift = CRAB.stand; a.inn = 0.1; a.sand = 0.1; for (const q of a.feet) q.out = 1; } a.t = 0; yield; a.update(1e-3); a.update(3); a.update(3); return body;
 }

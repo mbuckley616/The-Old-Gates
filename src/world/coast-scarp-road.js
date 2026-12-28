@@ -23,7 +23,7 @@ const up = (M, a, b, c, d) => ((b[2] - a[2]) * (d[0] - a[0]) - (b[0] - a[0]) * (
 /* how far a place is from the road, leaving out the stretch about `i` */
 const clear = (x, z, i) => { let m = 1e9; for (let k = FIRST; k < LINE.length; k++) if (Math.abs(k - i) > 3) m = Math.min(m, Math.hypot(x - LINE[k].x, z - LINE[k].z)); return m; };
 
-export function buildRoad(g, zone) {
+export function* buildRoad(g, zone) {
   const H = Land.heightAt, R = rng('coast-scarp-road'), pave = new Mesher(37021);
   pave.at(0, 0, 0, 0);
   const across = (q, d) => { const x = q.x - q.tz * d, z = q.z + q.tx * d; return [x, H(x, z) + 0.07, z]; };
@@ -41,7 +41,7 @@ export function buildRoad(g, zone) {
      does not catch on */
   const posts = [], all2 = (x, z) => { let m = 1e9; for (let k = FIRST; k < LINE.length; k++) m = Math.min(m, Math.hypot(x - LINE[k].x, z - LINE[k].z)); return m; };
   const turn = (i) => { const a = LINE[Math.max(FIRST, i - 4)], b = LINE[Math.min(LINE.length - 1, i + 4)]; return Math.atan2(a.tx * b.tz - a.tz * b.tx, a.tx * b.tx + a.tz * b.tz); };
-  for (let i = FIRST + 8; i < LINE.length - 16; i++) {
+  yield; for (let i = FIRST + 8; i < LINE.length - 16; i++) {
     const w = turn(i), W = Math.abs(w); if (W < 0.75) continue; let top = true; for (let k = i - 5; k <= i + 5; k++) if (Math.abs(turn(k)) > W || (k < i && Math.abs(turn(k)) === W)) top = false; if (!top) continue;
     const q = LINE[i], s = Math.sign(w); for (let d = HALF; d < 12; d += 0.1) { const x = q.x - q.tz * s * d, z = q.z + q.tx * s * d; if (all2(x, z) >= HALF + 0.6) { posts.push([x, z]); break; } }
   }
@@ -49,6 +49,7 @@ export function buildRoad(g, zone) {
   /* the walls, a mesh to a stretch, so that what is out of sight is not drawn, and plain from afar */
   const SPAN = 74;
   for (let from = FIRST; from < LINE.length - 14; from += SPAN) {
+    yield;
     const M = new Mesher(3703 + from), W = new Mesher(3704 + from), to = Math.min(LINE.length - 14, from + SPAN); let sx = 0, sy = 0, sz = 0, n = 0;
     for (let i = from; i < to; i++) {
       const a = LINE[i], b = LINE[i + 1], mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, y = H(mx, mz), yb = H(b.x, b.z), ya = H(a.x, a.z);

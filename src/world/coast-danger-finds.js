@@ -79,4 +79,4 @@ function drowned(zone) {
     { const c = P(0, 0, 0); zone.circle(c[0], c[2], 0.16, P.y - 1, P.y + 1.1); } M.ink(0x5a5038, SURF.thatch, 0.2); { hex(M, [P(-0.4, -0.2, 0.25), P(0.4, -0.2, 0.25), P(0.24, 0.2, 0.45), P(-0.24, 0.2, 0.45), P(-0.4, -0.2, 2.1), P(0.4, -0.2, 2.1), P(0.24, 0.17, 1.9), P(-0.24, 0.17, 1.9)]); } }
   S.skiff(-9.4, 3.4, 0.5, true, [0x6c665c, 0x5f594f, 0x767064]); S.chest(-7.0, 6.2, 0.5, { reach: 2 }); return S;
 }
-export const buildFinds = (g, zone, out) => [cove, corn, den, beacon, stack, drowned].forEach((f) => f(zone).out(g, out));
+export function* buildFinds(g, zone, out) { for (const f of [cove, corn, den, beacon, stack, drowned]) { f(zone).out(g, out); yield; } }

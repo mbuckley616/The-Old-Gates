@@ -49,14 +49,14 @@ const hull = (P) => { const Q = [...P].sort((a, b) => a[0] - b[0] || a[1] - b[1]
 /* each course a ring of wedges round a core, and each head the floor that is drawn */
 function* solids(zone, N, q) {
   const n = 32, { P, C, rad } = q, X = N.x + P.x, Z = N.z + P.z; /* near the sea its foot spreads: there a course is cut into thinner rings */
-  for (let c = 0; c + 1 < C.length; c++) { const cut = C[c] < 12 && C[c + 1] > -4 ? 4 : 2; for (let i = 0; i < cut; i++) { const y0 = C[c] + (C[c + 1] - C[c]) * i / cut, h = (C[c + 1] - C[c]) / cut, L = []; for (let j = 0; j < n; j++) { const a = j / n * TAU; let r = 0; for (const f of [0.1, 0.5, 0.9]) r += rad(a, y0 + h * f, c) / 3; L.push([X + Math.cos(a) * r, Z + Math.sin(a) * r]); }
+  for (let c = 0; c + 1 < C.length; c++) { const cut = C[c] < 12 && C[c + 1] > -4 ? 4 : 2; for (let i = 0; i < cut; i++) { yield; const y0 = C[c] + (C[c + 1] - C[c]) * i / cut, h = (C[c + 1] - C[c]) / cut, L = []; for (let j = 0; j < n; j++) { const a = j / n * TAU; let r = 0; for (const f of [0.1, 0.5, 0.9]) r += rad(a, y0 + h * f, c) / 3; L.push([X + Math.cos(a) * r, Z + Math.sin(a) * r]); }
     for (let j = 0; j < n; j++) zone.prism([[X, Z], L[j], L[(j + 1) % n]], y0, y0 + h - 0.02);
     /* and a core a stride inside them, of one piece: one pressed into the seam of two pillars was handed from wedge to wedge round the inside of the rock and fell down through it */
     zone.prism(hull(L.map(([x, z]) => { const d = Math.hypot(x - X, z - Z), k = (d - 0.9) / d; return [X + (x - X) * k, Z + (z - Z) * k]; })), y0, y0 + h - 0.02); } }
   /* every course's top is a floor, so that one who comes down on a ledge stands on it as it is drawn: in strips half a metre
      wide, each as long as the stone under it, and only what the course above leaves bare. The outlines are read once */
   const H = 0.25, K = 256, ringOf = (y, c) => Array.from({ length: K }, (_, j) => rad(j / K * TAU, y, c)), most = (L) => Math.max(...L);
-  for (let c = 1; c < C.length; c++) { const y = C[c]; if (y < -4) continue; if (!(c & 3)) yield; const A = ringOf(y - 0.05, c - 1), B = c < C.length - 1 ? ringOf(y + 0.05, c) : null, R = Math.ceil(most(A) / 0.5) * 0.5;
+  for (let c = 1; c < C.length; c++) { const y = C[c]; if (y < -4) continue; yield; const A = ringOf(y - 0.05, c - 1), B = c < C.length - 1 ? ringOf(y + 0.05, c) : null, R = Math.ceil(most(A) / 0.5) * 0.5;
     const is = (x, z) => { const d = Math.hypot(x, z), k = Math.round((Math.atan2(z, x) / TAU + 1) * K) % K; return d < A[k] - 0.15 && (!B || d > B[k] - 0.7); };
     for (let z = -R; z <= R; z += H * 2) { let x0 = null; for (let x = -R; x <= R + 0.2; x += 0.15) { const on = is(x, z - H * 0.8) && is(x, z + H * 0.8); if (on && x0 === null) x0 = x; if (!on && x0 !== null) { if (x - x0 > 0.2) zone.floor(X + (x0 + x - 0.15) / 2, Z + z, (x - 0.15 - x0) / 2 + 0.05, H + 0.01, 0, y); x0 = null; } } } }
 }

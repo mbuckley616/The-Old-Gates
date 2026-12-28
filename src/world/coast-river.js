@@ -20,21 +20,21 @@ import { raiseArms, workCranes } from './coast-river-cranes.js';
 const CRANES = [[226, -1], [306, -1], [328, 1]], tick = (dt, p, hour) => { rafts(dt, p, hour); workCranes(p, hour); };
 
 function* build(g, zone) {
-  const lit = [], pair = function* (id, c, dist, draw, far = draw) { yield; const a = new Bank(true, zone), b = new Bank(false, null); draw(a); yield; far(b); yield; lit.push(...a.lit); nearFar(g, 'coast:river:' + id, c, a.mesh('coast:river:' + id + ':near'), b.mesh('coast:river:' + id + ':far'), dist); };
+  const lit = [], pair = function* (id, c, dist, draw, far = draw) { yield; const a = new Bank(true, zone), b = new Bank(false, null); for (const [B, how] of [[a, draw], [b, far]]) { const w = how(B); if (w && w.next) yield* w; yield; } lit.push(...a.lit); nearFar(g, 'coast:river:' + id, c, a.mesh('coast:river:' + id + ':near'), b.mesh('coast:river:' + id + ':far'), dist); };
   const P = new Bank(true, zone); yield* paving(P, g, zone); yield; g.add(P.mesh('coast:river:paving'));
-  yield* pair('banks', [270, 18, -165], 330, (B) => { quays(B); bluff(B); side(B); gallery(B, -1); gallery(B, 1); });
+  yield* pair('banks', [270, 18, -165], 330, function* (B) { quays(B); yield; bluff(B); yield; side(B); yield; gallery(B, -1); gallery(B, 1); });
   for (const [id, s] of Object.entries(STAIRS)) { const F = chord(...s.x, s.dir); yield* pair('stair-' + id, [F.x, 18, F.z], 130, (B) => { B.place(F.x, F.z, F.yaw); s.draw(B); }); }
-  yield* pair('gear', [270, 5, -165], 260, (B) => { for (const [x, dir] of CRANES) gear(B, x, 3.2, dir, crane); if (!B.fine) return; for (const [x, d, dir] of [[238, 12, -1], [262, 16, -1], [168, 9, -1], [290, 10, 1]]) gear(B, x, d, dir, nets); for (const [x, d, dir] of [[218, 5, -1], [298, 6, -1], [318, 7, 1], [156, 14, -1], [376, 12, -1], [472, 7, -1], [362, 10, 1]]) gear(B, x, d, dir, (q) => goods(q, x)); 
+  yield* pair('gear', [270, 5, -165], 260, function* (B) { for (const [x, dir] of CRANES) gear(B, x, 3.2, dir, crane); if (!B.fine) return; for (const [x, d, dir] of [[238, 12, -1], [262, 16, -1], [168, 9, -1], [290, 10, 1]]) gear(B, x, d, dir, nets); for (const [x, d, dir] of [[218, 5, -1], [298, 6, -1], [318, 7, 1], [156, 14, -1], [376, 12, -1], [472, 7, -1], [362, 10, 1]]) gear(B, x, d, dir, (q) => goods(q, x)); yield;
     /* thick here and bare there: by the tar pot, at the two chandlers', among the nets, at a few of the cellars' doors */
     const P = Math.PI, tar = (q) => tarring(q), sell = (seed, kind) => (q) => chandler(q, seed, kind), door = (n) => (q) => cellar(q, n), paint = (hex) => (q) => painted(q, hex);
     for (const [x, d, dir, f, turn] of [[213, 19, -1, tar], [204, 22, -1, paint(0x9a2c24), 0.5], [219, 27, -1, drying], [213, 31.5, -1, door(0)],
       [294, 29.5, -1, sell(2, 'rope')], [283, 29.5, -1, sell(4, 'pots')], [289, 19.5, -1, sell(0, 'fish'), P], [300, 20, -1, (q) => goods(q, 5)], [308, 31, -1, door(1)],
       [382, 25, -1, drying], [388, 32, -1, door(2)],
       [312, 21, 1, tar], [303, 23, 1, paint(0x3d6a5a), -0.4], [309, 12, 1, drying], [320, 31, 1, door(3)],
-      [373, 29, 1, sell(1, 'cloth')], [363, 29, 1, sell(3, 'fruit')], [368, 18.5, 1, sell(5, 'spice'), P], [387, 20, 1, drying]]) gear(B, x, d, dir, f, turn || 0);
+      [373, 29, 1, sell(1, 'cloth')], [363, 29, 1, sell(3, 'fruit')], [368, 18.5, 1, sell(5, 'spice'), P], [387, 20, 1, drying]]) gear(B, x, d, dir, f, turn || 0); yield;
     stage(B); gangway(B, 392, -307.6); gangway(B, 467, -307.6); });
   yield* pair('strung', [430, 5, -287], 150, (B) => strung(B.place(430, -165, 0)), (B) => plain(B.place(430, -165, 0)));
-  yield; raiseArms(g, CRANES); plant(g, 'river'); yield; const m = market(g, zone); lit.push(...m.lit); 
+  yield; raiseArms(g, CRANES); plant(g, 'river'); yield; const m = yield* market(g, zone); lit.push(...m.lit); 
   
   const W = chord(...STAIRS.rock.x, -1), c = Math.cos(W.yaw), s = Math.sin(W.yaw), u = (CELL.x0 + CELL.x1) / 2, v = CELL.z0 + 0.7, tar = [[213, 19, -1], [312, 21, 1]].map(([x, d, dir]) => { const F = chord(x - 4, x + 4, dir, d), k = Math.cos(F.yaw), n = Math.sin(F.yaw); return { x: F.x + 2.6 * k + 0.4 * n, y: 3.25, z: F.z - 2.6 * n + 0.4 * k, r: 0.3, zone: 'coast' }; });
   const cx = W.x + u * c + v * s, cz = W.z - u * s + v * c;

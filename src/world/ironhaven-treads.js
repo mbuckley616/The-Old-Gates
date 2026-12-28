@@ -15,17 +15,19 @@ export const setTreads = (group, zone, how) => drain(treadSteps(group, zone, how
 export function* treadSteps(group, zone, { low = true, floors = zone.floors, only = null } = {}) {
   const T = [], bins = new Map(), wide = new Set() /* the same squares by eights */, key = (i, j) => (j + 512) * 1024 + i + 512;
   group.updateMatrixWorld(true);
-  group.traverse((m) => {
-    if (!m.isMesh || m.isInstancedMesh || m.material.transparent || (only && !only.test(m.name))) return;
+  const drawnIn = []; group.traverse((m) => { if (!(!m.isMesh || m.isInstancedMesh || m.material.transparent || (only && !only.test(m.name)))) drawnIn.push(m); });
+  for (const m of drawnIn) {
+    yield;
     const A = m.geometry.attributes.position.array, I = m.geometry.index && m.geometry.index.array, n = I ? I.length : A.length / 3, e = m.matrixWorld.elements, q = new Float64Array(9);
     for (let i = 0; i < n; i += 3) {
+      if (i % 9000 === 8997) yield;
       for (let k = 0; k < 3; k++) { const j = 3 * (I ? I[i + k] : i + k), x = A[j], y = A[j + 1], z = A[j + 2]; q[3 * k] = e[0] * x + e[4] * y + e[8] * z + e[12]; q[3 * k + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; q[3 * k + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; }
       const ux = q[3] - q[0], uy = q[4] - q[1], uz = q[5] - q[2], wx = q[6] - q[0], wy = q[7] - q[1], wz = q[8] - q[2], ny = uz * wx - ux * wz;
       if (ny < 0.004 || ny < 0.7 * Math.hypot(ny, uy * wz - uz * wy, ux * wy - uy * wx)) continue;   /* what looks up, and is no crumb: a tread, a board, a flag */
       const a = -(uy * wz - uz * wy) / ny, c = -(ux * wy - uy * wx) / ny, t = T.length / 9 | 0; T.push(q[0], q[2], q[3], q[5], q[6], q[8], a, c, q[1] - a * q[0] - c * q[2]);
       for (let j = Math.floor(Math.min(q[2], q[5], q[8])); j <= Math.floor(Math.max(q[2], q[5], q[8])); j++) for (let k = Math.floor(Math.min(q[0], q[3], q[6])); k <= Math.floor(Math.max(q[0], q[3], q[6])); k++) { const b = bins.get(key(k, j)); if (b) b.push(t); else bins.set(key(k, j), [t]); wide.add(key(k >> 3, j >> 3)); }
     }
-  });
+  }
   const E = 1e-3, drawn = (x, z, y, over = LOOK) => {
     let top = -1e9; for (const t of bins.get(key(Math.floor(x), Math.floor(z))) || []) {
       const o = t * 9, h = T[o + 6] * x + T[o + 7] * z + T[o + 8]; if (h <= top || h > y + over || h < y - LOOK) continue;
@@ -39,7 +41,7 @@ export function* treadSteps(group, zone, { low = true, floors = zone.floors, onl
   const near = (f) => { let any = false; for (let j = Math.floor(f.z - f.r - E) >> 3; !any && j <= Math.floor(f.z + f.r + E) >> 3; j++) for (let i = Math.floor(f.x - f.r - E) >> 3; i <= Math.floor(f.x + f.r + E) >> 3; i++) if (wide.has(key(i, j))) { any = true; break; } if (!any || f.r > 12) return any; for (let j = Math.floor(f.z - f.r - E); j <= Math.floor(f.z + f.r + E); j++) for (let i = Math.floor(f.x - f.r - E); i <= Math.floor(f.x + f.r + E); i++) if (bins.has(key(i, j))) return true; return false; };
   const done = [], box = drawn.box = [1e9, -1e9, 1e9, -1e9]; for (let t = 0; t < T.length; t += 9) for (let k = 0; k < 6; k += 2) { box[0] = Math.min(box[0], T[t + k]); box[1] = Math.max(box[1], T[t + k]); box[2] = Math.min(box[2], T[t + k + 1]); box[3] = Math.max(box[3], T[t + k + 1]); }
   yield; let done0 = performance.now(); for (const f of [...floors]) {
-    if (performance.now() - done0 > 4) { yield; done0 = performance.now(); }
+    if (performance.now() - done0 > 2) { yield; done0 = performance.now(); }
     const y = f.y, slope = typeof y === 'function'; if (!slope && f.hx * f.hz < 0.5) continue;   /* (the top of a stool, a chest) */
     if (!near(f)) continue;
     const nx = Math.min(48, 3 + Math.ceil(f.hx * 10)), nz = Math.min(48, 3 + Math.ceil(f.hz * 10)), D = [], Q = []; let cap = -1e9, most = 0;

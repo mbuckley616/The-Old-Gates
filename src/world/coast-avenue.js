@@ -94,13 +94,13 @@ function spout(m, x, z, a, r0, r1, y1, y0, h) {
 }
 
 /* ---------------- the Avenue's and the Court's furniture ---------------- */
-function furnish(m, out, near) {
+function* furnish(m, out, near) {
   const at = []; for (let i = 0; i < 28; i++) for (const s of SIDES) at.push([124 + i * 9, Z + s * TREE]);
   const court = []; for (const s of SIDES) for (let i = 0; i < 4; i++) court.push([387.5, Z + s * (18 + i * 7.5)]); out.trees = limes(m, near, at.concat(court.filter(([, z]) => z > -462 && z < -372)), Y);
-  /* between the trees by turns: a lamp, a seat to each side; every so often a kiosk */
+  yield; /* between the trees by turns: a lamp, a seat to each side; every so often a kiosk */
   const K = new Map([[5, [-1, 0]], [12, [1, 1]], [18, [-1, 2]], [25, [1, 3]]]);
   for (let i = 0; i < 27; i++) for (const s of SIDES) { const x = 128.5 + i * 9, z = Z + s * TREE, k = K.get(i); if (k && k[0] === s) { kiosk(m, x, Y + UP, z, s, k[1]); continue; } if (i % 2 === 0) m.lantern(x, Y + UP, z, 4.1); else { m.bench(x, Y + UP, z - s * 1.3, 0, s); m.bench(x, Y + UP, z + s * 1.3, 0, -s); } }
-  kiosk(m, 410.5, Y + UP, Z - 21, -1, 1);   /* (and one in the Court, with fruit; Session 3797) */
+  yield; kiosk(m, 410.5, Y + UP, Z - 21, -1, 1);   /* (and one in the Court, with fruit; Session 3797) */
   /* the Court: lamps in a wide ring, seats that look at the water, masts that lead the eye to the palace's gate */
   for (let i = 0; i < 12; i++) { const a = (i + 0.5) / 12 * Math.PI * 2; m.lantern(FOUNT.x + Math.cos(a) * 21, Y + UP, Z + Math.sin(a) * 21, 4.1); } for (const sx of SIDES) for (const sz of SIDES) { m.bench(FOUNT.x + sx * 13, Y + UP, Z + sz * 15, 0, -sz); m.bench(FOUNT.x + sx * 19.6, Y + UP, Z + sz * 9.5, -sx, 0); }
   for (const s of SIDES) for (const z of [-386, -375, -364]) banner(m, FOUNT.x + s * 9.5, Y + UP, z, 11);
@@ -139,7 +139,7 @@ function laidOver() { if (over) return over; const k = kitMaterial(); over = k.c
 /* ---------------- the piece ---------------- */
 function* build(g, zone) {
   const t0 = performance.now(), m = new Builder(zone), out = { chests: [], lamps: [] }; m.water = new WaterWork(); const root = new THREE.Object3D(), near = new THREE.Group(); root.name = 'coast:avenue'; near.name = 'coast:avenue:near';
-  const D = yield* houses(g, zone); yield; walls(m); arch(m); fountain(m); yield; furnish(m, out, near); doors(m, D); hang(m, D); dry(D); yield; yield* ground(g, zone); yield; inlay(m);
+  const D = yield* houses(g, zone); yield; walls(m); yield; arch(m); yield; fountain(m); yield; yield* furnish(m, out, near); yield; doors(m, D); hang(m, D); dry(D); yield; yield* ground(g, zone); yield; inlay(m);
   for (const l of m.lamps) { out.lamps.push({ ...l, zone: 'coast', size: 1.2 }); }
   yield; const q = yield* m.meshes('coast:avenue'); for (const k of ['s', 't', 'p', 'v']) if (q[k].geometry.attributes.position.count) root.add(q[k]); q.p.castShadow = false; q.p.name = 'coast:avenue:inlay'; q.p.material = laidOver(); near.add(q.d); root.add(q.f); q.f.castShadow = false; q.f.visible = false; root.add(m.water.mesh('coast:avenue:water')); root.add(near); g.add(root);
   root.isLOD = true; root.autoUpdate = true; let is = null; root.update = (cam) => { const p = cam.position, d = Math.hypot(Math.max(100 - p.x, 0, p.x - 480), Math.max(-470 - p.z, 0, p.z + 326), Math.max(0, p.y - 70)), on = d < (is ? 105 : 95); if (on !== is) { is = on; near.visible = on; q.f.visible = !on; } };

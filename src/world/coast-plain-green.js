@@ -36,10 +36,10 @@ const LEAF = [[0.075, 0.15, 0.032], [0.095, 0.175, 0.036], [0.06, 0.125, 0.03], 
 const CLUMPS = [];   /* [x, z, size, 0 hedge or 1 vine]: where leaves are set near by */
 
 /* ---------------- the hedges and the dry-stone walls ---------------- */
-export function fence(g, zone) {
+export function* fence(g, zone) {
   const H = new Ridge('coast:plain:ridge'), M = new Mesher(3724), R = rng('coast:plain:walls'), STONE = [0xb8ab90, 0xa99c82, 0xc4b79c, 0x9d9279, 0xb3a78f];
-  for (const b of BOUNDS) {
-    const P = b.pts;
+  let n_ = 0; for (const b of BOUNDS) {
+    if (++n_ % 6 === 0) yield; const P = b.pts;
     if (b.kind === 'hedge') {
       H.along(P, 0.85, 1.75, LEAF);
       for (let i = 0; i + 1 < P.length; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], l = Math.hypot(bx - ax, bz - az), y = Math.min(Land.heightAt(ax, az), Land.heightAt(bx, bz)), y1 = Math.max(Land.heightAt(ax, az), Land.heightAt(bx, bz)); zone.wall(ax, az, bx, bz, 1.2, y - 1, y1 + 1.6); const n = Math.round(l / 1.05); for (let k = 0; k < n; k++) CLUMPS.push([lerp(ax, bx, (k + 0.5) / n) + R.range(-0.3, 0.3), lerp(az, bz, (k + 0.5) / n) + R.range(-0.3, 0.3), R.range(1.05, 1.4), 0]); }
@@ -59,9 +59,10 @@ export function fence(g, zone) {
 
 /* ---------------- the vines ----------------
    rows 2.6 m apart with stakes at their ends, room to walk between; a row is solid, and broken every thirty metres to pass */
-export function vineyards(g, zone) {
+export function* vineyards(g, zone) {
   const V = new Ridge('coast:plain:vines'), M = new Mesher(37241), R = rng('coast:plain:vinerows');
   for (const v of VINES) {
+    yield;
     const Q = v.poly, cx = Q.reduce((s, p) => s + p[0], 0) / Q.length, cz = Q.reduce((s, p) => s + p[1], 0) / Q.length, c = Math.cos(v.yaw), s = Math.sin(v.yaw);
     for (let a = -80; a <= 80; a += 2.6) {
       let run = []; const end = () => { if (run.length > 2) { V.along(run, 0.27, 1.2, VINE, 0.05); for (let i = 0; i + 1 < run.length; i++) { const [ax, az] = run[i], [bx, bz] = run[i + 1], y = Land.heightAt((ax + bx) / 2, (az + bz) / 2); zone.wall(ax, az, bx, bz, 0.45, y - 1, y + 1.2); for (let k = 0; k < 5; k++) CLUMPS.push([lerp(ax, bx, (k + 0.5) / 5), lerp(az, bz, (k + 0.5) / 5), R.range(0.56, 0.74), 1]); } for (const p of [run[0], run[run.length - 1]]) { M.at(p[0], Land.heightAt(p[0], p[1]), p[1], v.yaw).ink(0x6b5539, SURF.wood, 0.1).box(0, 0.75, 0, 0.06, 0.95, 0.06, 0, 0.8, 2); } } run = []; };
@@ -84,7 +85,7 @@ function pole() { const p = [], c = [], idx = [], rows = [[-0.3, 0.34, 0], [0.7,
 const COLS = { oak: [[0.1, 0.19, 0.042], [0.085, 0.17, 0.04], [0.13, 0.21, 0.045]], ash: [[0.17, 0.26, 0.055], [0.21, 0.29, 0.06]], apple: [[0.12, 0.2, 0.05], [0.15, 0.23, 0.05], [0.1, 0.18, 0.045]], poplar: [[0.15, 0.25, 0.05], [0.12, 0.22, 0.045], [0.18, 0.26, 0.05], [0.14, 0.23, 0.05], [0.36, 0.31, 0.05]], bush: [[0.12, 0.18, 0.045], [0.16, 0.2, 0.05], [0.1, 0.16, 0.04], [0.3, 0.26, 0.05]] };
 let SETS = [], last = [1e9, 1e9], leaves = null;
 const GOLD = [[0.5, 0.3, 0.035], [0.52, 0.2, 0.03], [0.42, 0.33, 0.05]];
-export function plant(g, zone, more = []) {
+export function* plant(g, zone, more = []) {
   const F = G.flora.made, of = { oak: 'oak', ash: 'birch', apple: 'oak', poplar: 'birch', p1: 'birch', p2: 'birch', bush: 'bush' }, R = rng('coast:plain:planted'), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), ax = new THREE.Vector3(1, 0, 0), q2 = new THREE.Quaternion(), pop = spindle(); SETS = [];
   const inst = (geo, mat, n, col, shadow) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = true; m.count = 0; m.matrixAutoUpdate = false; m.name = 'coast:plain:trees'; if (col) m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); g.add(m); return m; };
   /* the woods (`t.length` over five) keep off whoever lives here, wherever a jump-in stands and whatever another piece has cleared, by asking: nothing needs a line here (Session 3758) */
@@ -94,6 +95,7 @@ export function plant(g, zone, more = []) {
   const offWay = (t) => seg(t[0], t[1], ZIG) > 5.2 && roadD(t[0], t[1]) > 0.6;
   const ALL = [...TREES, ...more].filter(offWay); let pi = 0; for (const t of ALL) t[5] = t[2] === 'poplar' ? ['poplar', 'p1', 'p2'][pi++ % 3] : t[2];
   for (const kind of ['oak', 'ash', 'apple', 'poplar', 'p1', 'p2', 'bush']) {
+    yield;
     const pl = kind === 'poplar' || kind[0] === 'p', bush = kind === 'bush', list = ALL.filter((t) => t[5] === kind), shapes = F.shapes[of[kind]], sh = shapes[kind === 'apple' ? 1 : 0], k = { list, wide: !pl && !bush, n: list.length, m: new Float32Array(list.length * 16), c: new Float32Array(list.length * 3) };
     list.forEach(([x, z, , s, turn, , gold], i) => { const y = Land.heightAt(x, z) - 0.12, tall = pl; q.setFromAxisAngle(up, tall ? turn * 0.16 - 0.5 : turn); if (tall) q.premultiply(q2.setFromAxisAngle(ax, R.range(-0.035, 0.035))); m4.compose(new THREE.Vector3(x, y, z), q, tall ? new THREE.Vector3(s * R.range(0.84, 1.2), s * R.range(0.9, 1.18), s * R.range(0.84, 1.2)) : new THREE.Vector3(s, s * R.range(0.92, 1.08), s)); m4.toArray(k.m, i * 16); k.c.set(gold ? GOLD[i % 3] : R.pick(COLS[pl ? 'poplar' : kind]), i * 3); if (!bush) zone.circle(x, z, tall ? 0.42 : Math.max(0.2, sh.rad * s), y - 1, y + 9); });
     let leaf = sh.leaf, trunk = sh.trunk, lo = sh.lo; if (pl) { leaf = plume(F.shapes.bush, kind === 'poplar' ? 0 : +kind[1]); trunk = pole(); lo = pop; } if (bush) trunk = null;

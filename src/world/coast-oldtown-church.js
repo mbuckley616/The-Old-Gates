@@ -146,4 +146,4 @@ function turret(b) {
   /* out at the top, onto the walk: the south side is the nave's own wall, whose parapet stops here */
   b.wall(C.pave).bx(x0 + T, x1, EAVE + 2.7, EAVE + 3, z0 + T, z1, ''); b.hard(x0, x1, EAVE + 2.75, EAVE + 3, z0, z1); b.ink(COPPER); const c = [(x0 + x1) / 2, (z0 + z1) / 2], a = [[x0 - 0.3, z0 - 0.3], [x1 + 0.3, z0 - 0.3], [x1 + 0.3, z1 + 0.3], [x0 - 0.3, z1 + 0.3]]; for (let i = 0; i < 4; i++) { const p = a[i], q = a[(i + 1) % 4]; b.qn([p[0], EAVE + 3, p[1]], [q[0], EAVE + 3, q[1]], [c[0], EAVE + 9, c[1]], null, [(p[0] + q[0]) / 2 - c[0], 3, (p[1] + q[1]) / 2 - c[1]]); } for (let i = 0; i < 3; i++) b.post(c[0], c[1], 2.8 - i, EAVE + 3 + i * 2, EAVE + 5 + i * 2);
 }
-export function church(b) { body(b); west(b); for (const s of both) tower(b, s); turret(b); }
+export function* church(b) { body(b); yield; west(b); yield; for (const s of both) { tower(b, s); yield; } turret(b); }

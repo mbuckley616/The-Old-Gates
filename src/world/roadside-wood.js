@@ -76,7 +76,7 @@ road({ id: 'goat', region: 'deepwood', at: [ROCK.x, ROCK.z], build(K) {
   /* what it goes to: a pack somebody let fall, running from the same three */
   const [tx, tz] = Q.to, ty = K.y(tx, tz), B = K.M(8); B.at(0, 0, 0).ink(0x6a4b2e, SURF.cloth).box(0, 0.16, 0, 0.26, 0.17, 0.16).ink(0x4d3521, SURF.cloth).box(0, 0.32, 0.02, 0.27, 0.04, 0.17).box(0, 0.2, 0.17, 0.05, 0.12, 0.015).ink(0x8a7a56, SURF.cloth).log(0, 0.4, 0, 0.09, 0.29, 8);
   const pack = K.live(B, tx + 0.7, ty, tz + 0.3, 0.7); pack.rotation.z = 0.16;
-  const g = LOOKS.pied, rig = buildGoat(g, rng('rs:goat:body')), e = { loose: true, pos: new THREE.Vector3(), goat: { mode: 'graze', look: null, graze: false, bleat: -9, kid: false } }, anim = new GoatAnim(rig, g.size, rng('rs:goat:anim'), e); K.group.add(rig.root);
+  const g = LOOKS.pied, rig = buildGoat(g, 'rs:goat:body'), e = { loose: true, pos: new THREE.Vector3(), goat: { mode: 'graze', look: null, graze: false, bleat: -9, kid: false } }, anim = new GoatAnim(rig, g.size, rng('rs:goat:anim'), e); K.group.add(rig.root);
   const s = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, zone: 'deepwood', mode: 'move', alert: false }; let hop = -1, cry = 0, won = 0;
   const wolves = () => G.foes.filter((f) => f.id.startsWith('rs:goat:')), top = y0 + Q.high + 0.03, foot = [Q.x + 3.3, Q.z + 2.4], ids = Q.wolves.map((_, i) => 'rs:goat:' + i);
   K.spot({ id: 'pack', x: tx + 0.7, z: tz + 0.3, y: ty, r: 1.9, label: 'Look in the pack', when: () => K.is() && !K.is('got'), act() { K.set('got'); K.pay(tx + 0.7, ty + 0.3, tz + 0.3, 1); K.say('equip_leather', tx, ty, tz, 0.8); } });

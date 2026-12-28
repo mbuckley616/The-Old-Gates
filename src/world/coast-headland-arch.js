@@ -125,24 +125,24 @@ function thorn(M, bush, R) {
 }
 
 /* what grows on it */
-function growth(M) {
+function* growth(M) {
   const R = rng('coast:headland:green'), S = SURF.cloth; M.home();
   const tuft = (w, v, u, s) => { M.ink([0x66793f, 0x73844a, 0x5a7038][Math.floor(R() * 3)], S, 0.25); for (let i = 0; i < 6; i++) { const a = R() * 6.283, l = s * R.range(0.6, 1.2), dx = Math.cos(a), dz = Math.sin(a), k = 0.05, p = [w + dx * 0.12, v, u + dz * 0.12], t = [w + dx * l * 0.55, v + l, u + dz * l * 0.55], A = [p[0] - dz * k, v, p[2] + dx * k], B = [p[0] + dz * k, v, p[2] - dx * k]; M.tri(A, B, t, 0.6, 0.6, 1.1); M.tri(B, A, t, 0.6, 0.6, 1.1); } };
   const pink = (w, v, u) => { M.ink(0xc98aa0, S, 0.2); const h = R.range(0.2, 0.36), r = 0.07; for (const [a, b] of [[r, 0], [0, r]]) { M.quad([w - a, v + h - r, u - b], [w + a, v + h - r, u + b], [w + a, v + h + r, u + b], [w - a, v + h + r, u - b]); M.quad([w + a, v + h - r, u + b], [w - a, v + h - r, u - b], [w - a, v + h + r, u - b], [w + a, v + h + r, u + b]); } };
   for (const o of RIBS) for (let i = 0; i < 26; i++) { const a = lerp(0.35, o.end, R()); if (a > o.end) continue; const r = o.r + o.t + 0.04, w = o.w + R.range(-1, 1) * (o.d - 0.2), v = C + Math.sin(a) * r, u = o.s * Math.cos(a) * r; tuft(w, v, u, R.range(0.35, 0.8)); if (R() < 0.4) pink(w, v, u); }
-  for (let i = 0; i < 22; i++) { const w = R.range(-2.5, 2.5), u = R.range(-IN, 1); tuft(w, HEAD.top + 0.04, u, R.range(0.3, 0.6)); if (i % 2) pink(w, HEAD.top + 0.04, u + 0.2); }
+  yield; for (let i = 0; i < 22; i++) { const w = R.range(-2.5, 2.5), u = R.range(-IN, 1); tuft(w, HEAD.top + 0.04, u, R.range(0.3, 0.6)); if (i % 2) pink(w, HEAD.top + 0.04, u + 0.2); }
   /* where the rings go into the ground they are half overgrown: long grass and low bushes along their backs, and ivy over their sides */
   const bush = (w, v, u, s, tone = 0) => { const n = Math.round(34 * s); for (let i = 0; i < n; i++) { const a = R() * 6.283, e = R() * 1.35, r = s * (0.55 + 0.45 * R()), x = w + Math.cos(a) * Math.cos(e) * r, y = v + Math.sin(e) * r * 0.8, z = u + Math.sin(a) * Math.cos(e) * r, q = R.range(0.13, 0.26) * (0.7 + 0.5 * s), b = R() * 6.283, cx = Math.cos(b) * q, cz = Math.sin(b) * q, t = R.range(-0.6, 0.6) * q; M.ink([0x3f5426, 0x4d6430, 0x35481f, 0x5f7238][(i + tone) % 4], S, 0.2); const A = [x - cx, y - t, z - cz], B = [x + cz * 0.6, y - q * 0.7, z - cx * 0.6], D = [x + cx, y + t, z + cz], T = [x - cz * 0.6, y + q * 0.8, z + cx * 0.6]; M.quad(A, B, D, T, 0.7, 0.7, 1, 1).quad(T, D, B, A, 1, 1, 0.7, 0.7); } };
   const ivy = (w, v, u, along, s, wide, long) => { const n = Math.round(wide * long * 7); for (let i = 0; i < n; i++) { const y = R() ** 1.25, x = (R() - 0.5) * wide * (1 - y * 0.6) + Math.sin(y * 7 + u) * 0.4, q = R.range(0.17, 0.33), o = 0.24 + R() * 0.12, yy = v - y * long; M.ink([0x36491f, 0x445a2b, 0x2d401d, 0x55683a][i % 4], S, 0.2);
     const p = along ? (a, b, k = 0) => [w + s * (o + k), yy + b, u + x + a] : (a, b, k = 0) => [w + x + a, yy + b, u + s * (o + k)], A = p(-q, 0.04), B = p(0, -q * 1.2, 0.07), D = p(q, 0.05), T0 = p(0, q, 0.02); if (along ? s < 0 : s > 0) M.quad(A, B, D, T0); else M.quad(D, B, A, T0); } };
-  for (const o of RIBS) { const top = Math.min(o.end - 0.05, 0.95), low = o.s < 0 ? 0.42 : 0.04, r = o.r + o.t + 0.04, on = (a, w) => [o.w + w, C + Math.sin(a) * r, o.s * Math.cos(a) * r];
+  for (const o of RIBS) { yield; const top = Math.min(o.end - 0.05, 0.95), low = o.s < 0 ? 0.42 : 0.04, r = o.r + o.t + 0.04, on = (a, w) => [o.w + w, C + Math.sin(a) * r, o.s * Math.cos(a) * r];
     for (let i = 0; i < 46; i++) tuft(...on(low + (top - low) * R() ** 1.7, R.range(-1, 1) * (o.d - 0.3)), R.range(0.6, 1.15));
     /* the bushes root at its two edges and hang over them; one ring is the way up, and is left clear along its middle */
     for (let i = 0; i < 15; i++) { const e = i % 2 ? 1 : -1; bush(...on(low + (top - low) * R() ** 1.9, e * (o.d - (o.id === 'n1' ? 0.05 : 0.35))), R.range(0.5, o.id === 'n1' ? 0.7 : 1.15), i); }
     for (let i = 0; i < 5; i++) { const a = low + 0.12 + (top - low) * R() * 0.8, e = i % 2 ? 1 : -1, p = on(a, 0); ivy(o.w + e * o.d, p[1] - 0.2, p[2] - o.s * 0.8, true, e, R.range(1.8, 3), R.range(2.4, 5)); } }
   /* and at the foot of the towers and the fallen stones */
   for (let i = 0; i < 26; i++) { const u = R.pick([IN + 0.4 + R() * 8, OUT + 0.3, 21, 28, 35]) + R.range(-0.5, 0.5), w = u > 20 ? R.pick([-1, 1]) * R.range(2.6, 4.2) : R.pick([-1, 1]) * (DEEP + R.range(0.3, 0.9)), [x, z] = world(F, w, u); if (u > IN + 0.8 && u < IN + 2.8) continue; bush(w, heightAt(x, z) - F.y - 0.1, u, R.range(0.4, 0.9), i); }
-  thorn(M, bush, R);
+  yield; thorn(M, bush, R);
   ivy(-DEEP, 48.6, -11.4, true, -1, 4, 17); ivy(-DEEP, 40, 11.4, true, -1, 4, 14); ivy(DEEP, 44, -11.6, true, 1, 3.4, 16); ivy(DEEP, 34, 10.7, true, 1, 4.4, 19); ivy(DEEP, 47, -10.6, true, 1, 4.2, 24); ivy(0, 43, -OUT, false, -1, 5, 5); ivy(1, 29, OUT, false, 1, 6, 7); ivy(-HEAD.d + 0.3, 42.6, -2.2, true, -1, 4, 5); ivy(DEEP - 2, 22, -IN, false, 1, 3, 12); ivy(-3, 26, IN, false, -1, 4, 15);
 }
 
@@ -152,9 +152,9 @@ export function* buildArch(g, zone) {
   LOOSE.forEach((b, i) => { if (i < 3 || b[4] > 5) return; const c = Math.cos(b[6]), q = Math.sin(b[6]); let lo = 1e9; for (const e of [-1, 1]) for (const f of [-1, 1]) { const [x, z] = world(F, b[0] + e * b[3] * c + f * b[5] * q, b[2] - e * b[3] * q + f * b[5] * c); lo = Math.min(lo, heightAt(x, z)); } b[1] = lo - F.y + b[4] * 0.62; });
   for (const b of LOOSE) if (b[4] > 5) { const [x, z] = world(F, b[0], b[2]); b[1] = heightAt(x, z) - F.y + b[4] - 1.6; }
   const parts = [...tower(-1), ...tower(1), over(), ...RIBS.map(rib)], near = new Great(3714, true, F), far = new Great(3714, false, F), steps = new Great(3715, true, F), sign = new Great(3716, true, F); sign.surfAt = null;
-  yield; for (const M of [near, far]) { for (const p of parts) { p.draw(M); yield; } head(M); LOOSE.forEach((b, i) => M.loose(b, i * 5)); }
+  yield; for (const M of [near, far]) { for (const p of parts) { p.draw(M); yield; } head(M); yield; LOOSE.forEach((b, i) => M.loose(b, i * 5)); }
   yield; for (const p of parts) p.solid(zone, F); headSolid(zone); for (const b of LOOSE) looseSolid(zone, F, b);
-  solid(zone, F, THORN[0] - 0.1, THORN[1], 0.3, 0.3, -9, heightAt(...world(F, ...THORN)) - F.y + 1.7); stair(steps, zone); yield; growth(near); bands(sign); near.home();
+  solid(zone, F, THORN[0] - 0.1, THORN[1], 0.3, 0.3, -9, heightAt(...world(F, ...THORN)) - F.y + 1.7); stair(steps, zone); yield; yield* growth(near); yield; bands(sign); near.home();
   yield; const a = near.mesh('coast:headland:near'); nearFar(g, 'coast:headland:arch', [F.x, F.y + 22, F.z], a, far.mesh('coast:headland:far'), 170);
   g.add(steps.mesh('coast:headland:steps')); const s = sign.mesh('coast:headland:signs'); s.material = writing(); g.add(s);
 }

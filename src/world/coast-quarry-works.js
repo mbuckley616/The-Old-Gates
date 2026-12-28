@@ -136,9 +136,9 @@ function pool(g, M, zone, R) {
   M.at(0, 0, 0); zone.box(bx, bz, W, L, yaw, y - 1.5, y + 0.8); zone.floor(bx, bz, W * 0.8, L * 0.9, yaw, y + 0.35);
 }
 
-export function buildWorks(g, zone) {
+export function* buildWorks(g, zone) {
   const R = rng('coast:quarry:works'), M = new Mesher(37270), L = new Mesher(37271), Q = new Mesher(37272);
-  giant(M, Q, R, true); giant(L, null, R, false); scaffold(M, zone); L.at(0, 0, 0); for (const c of CRANES) { crane(M, zone, c); const s = Math.sin(c.yaw), k = Math.cos(c.yaw); beam(L, [c.x, c.y, c.z], [c.x, c.y + c.h, c.z], 0.3); beam(L, [c.x, c.y + 1.5, c.z], [c.x + c.len * k, c.y + c.h + 1.6, c.z - c.len * s], 0.24); }
+  giant(M, Q, R, true); yield; giant(L, null, R, false); scaffold(M, zone); yield; L.at(0, 0, 0); for (const c of CRANES) { crane(M, zone, c); const s = Math.sin(c.yaw), k = Math.cos(c.yaw); beam(L, [c.x, c.y, c.z], [c.x, c.y + c.h, c.z], 0.3); beam(L, [c.x, c.y + 1.5, c.z], [c.x + c.len * k, c.y + c.h + 1.6, c.z - c.len * s], 0.24); }
   for (const x of [S.x0, S.x1]) for (const z of [S.z0, S.z1]) beam(L, [x, F.y, z], [x, F.y + 24, z], 0.2); for (let i = 1; i < 4; i++) L.ink(WOOD, SURF.wood).box(-527, F.y + 7 * i, 380.5, 10, 0.12, 3);
   for (const s of SLEDGES) sledge(M, zone, s); for (const s of STACKS) stack(M, zone, R, s);
   const quay = arch(M, zone, { x: DOOR.x, z: DOOR.z, y: F.y - 0.1, w: DOOR.w - 0.9, h: DOOR.h - 0.1, s: 1 }); quay(M, [1.68, 0.3]); L.ink(0x0b0c0c).box(DOOR.x, F.y + 3, DOOR.z + 0.1, 2.3, 3, 0.1); pool(g, M, zone, R);
@@ -147,7 +147,7 @@ export function buildWorks(g, zone) {
   /* the giant is solid: its foot, its body in three, the block behind */
   const { x, y, z } = G0; zone.box(x, z, 8.6, 9.6, 0, y - 1, y + 12); zone.floor(x, z, 8.25, 9.25, 0, y + 12); zone.box(x + 0.6, z - 0.6, 6.4, 7.1, 0, y + 12, y + 15); zone.box(x + 0.4, z - 0.6, 5.6, 6.5, 0, y + 15, y + 18.6); zone.box(x + 0.2, z - 0.4, 4.7, 6, 0, y + 18.6, y + 22); zone.box(x + 3.6, z - 4.6, 3.2, 3.6, 0, y + 17.6, y + 22); zone.circle(x + 0.6, z - 6.8, 1.8, y + 20, y + 27); zone.box(x + 6.8, z - 0.5, 0.95, 1, 0, y + 12, y + 27.1); zone.box(x, z, 3.9, 5.9, 0, y + 21, y + 27.4); zone.box(x + 0.6, z, 2.7, 2.5, 0, y + 27, y + 35);
   for (const b of [[-1.6, 22.4, 5.3, 6.4, 4.1, 12], [-2.2, 28.8, 5.6, 5.8, 3.6, 22], [-3.4, 34.2, 5.2, 4.4, 3.2, 28.6]]) { zone.box(x + b[0], z + b[2], b[3], b[4], 0, y + b[5], y + b[1] - 0.04); zone.floor(x + b[0], z + b[2], b[3], b[4], 0, y + b[1]); }
-  buildGargs(g, zone, M);
+  yield; yield* buildGargs(g, zone, M); yield;
   /* the sledges' tracks, two worn grooves from the stacks to the foot of the ramp and out to the road */
   for (const line of [[[-509, 420], [-512, 413], [-509, 406], [-500, 399], [-496, 390], [-487.5, 379]], [[-538, 419], [-541, 408], [-549, 420], [-551, 421]], [[-512, 413], [-524, 411], [-538, 415], [-549, 422]]]) { const c = new THREE.CatmullRomCurve3(line.map((p) => new THREE.Vector3(p[0], 0, p[1]))).getPoints(line.length * 6); for (let i = 1; i < c.length; i++) { const a = c[i - 1], b = c[i], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l; Q.at(0, 0, 0).ink(0x877c66, SURF.plain, 0.05); for (const o of [-0.75, 0.75]) { const P = (p, v) => [p.x + nx * (o + v), F.y + 0.025, p.z + nz * (o + v)]; Q.quad(P(a, -0.12), P(a, 0.12), P(b, 0.12), P(b, -0.12)); } } }
   /* the mason's numbers, cut in the stacked blocks: strokes, and a bar for five */

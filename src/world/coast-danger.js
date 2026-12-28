@@ -37,7 +37,7 @@ export const DANGER = {
   get foes() { return [...CAMP_FOES, ...DEN_FOES, ...GRAVE_FOES, ...COVE_DAY, ...(isDark(hour()) ? COVE_DARK : []), LIGHT]; },
   packs: PACKS,
   life: () => ({ flocks: [{ x: CORN.x, z: CORN.z, y: 30, r: 9, n: 7, kind: 0 }, { x: GRAVES.x, z: GRAVES.z, y: 42, r: 26, n: 6, kind: 1 }] }),
-  build(g, zone) { was = null; const out = {}; buildCamps(g, zone, out); buildFinds(g, zone, out); for (const c of out.chests) if (c.under !== undefined) { c.up = c.under - zone.groundAt(c.x, c.z, 1e9); delete c.under; } return out; },
+  *build(g, zone) { was = null; const out = {}; yield* buildCamps(g, zone, out); yield* buildFinds(g, zone, out); for (const c of out.chests) if (c.under !== undefined) { c.up = c.under - zone.groundAt(c.x, c.z, 1e9); delete c.under; } return out; },
   /* the dark lets the other two in, and first light takes them */
   tick() {
     if (!G.started || G.zone !== 'coast') { was = null; return; }

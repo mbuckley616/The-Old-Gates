@@ -79,9 +79,10 @@ export const MOORED = [
 ];
 /* rungs up a boat's side, on the water's: { x, z, nx, nz: out from her, y, deck } */
 export const SIDES = [];
-export function moored(M) {
+export function* moored(M) {
   const R = rng('coast:basins:boats'); M.R = R; let n = 0;
   for (const [kind, x, z, yaw, wall, k] of MOORED) {
+    yield;
     const tilt = 0; M.at(x, tilt, z, yaw);
     if (kind === 'small') {
       const len = 5.2 + R() * 1.6, half = (len * HULL.beam) / 2; small(M, { len, band: pick(R, BANDS), gear: R() < 0.6, oars: R() < 0.5, norig: R() < 0.45 }, R); M.ink(C.rope).rope([wall * 0.2, 0.9, -len / 2], [wall * (half + 0.9), z > 214 && z < 217 ? 1.7 : 3.3, -len / 2 - 0.9], 0.02, 0.3); if (z < 214 || z > 217) post(M, wall * (half + 0.95), -len / 2 - 0.9);

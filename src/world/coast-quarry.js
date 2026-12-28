@@ -21,7 +21,7 @@ export const QUARRY = {
   names: [[-522, 392, 72, 'The White Quarry']],
   paint(T) { T.bare([{ box: [-620, -468, 296, 488] }, { pts: [[-470, 330], [-466, 352], [-474, 372], [-490, 379]], wide: 9 }, { poly: Array.from({ length: 14 }, (_, i) => [-464 + Math.cos(i * TAU / 14) * 22, 410 + Math.sin(i * TAU / 14) * 40]) }, { box: [MOUTH.x - 5, MOUTH.x + 5, 20, MOUTH.z + 2] }]); },
   *build(g, zone) {
-    yield* buildPit(g, zone); yield; buildWorks(g, zone);
+    yield* buildPit(g, zone); yield; yield* buildWorks(g, zone);
     return { chests: [{ id: 'coast:quarry:shoulder', x: DECK.x - 5.6, z: 382.6, y: DECK.y, yaw: Math.PI, reach: 2 }, { id: 'coast:quarry:top', x: TOP.x, z: TOP.z, y: top(4), yaw: -Math.PI / 2, reach: 3 }] };
   },
   rooms: [TUNNEL],

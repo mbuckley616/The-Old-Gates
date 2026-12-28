@@ -86,7 +86,7 @@ function dolphin(M, x, y, z, a) {
 }
 
 export const HEADS = [0.25, 0.75, 1.25, 1.75].map((k) => k * Math.PI);
-function fountain(m, R) {
+function* fountain(m, R) {
   const { x, z } = F, M = m.s, D = m.d; M.at(0, 0, 0); m.zone.prism(ring(x, z, F.r - 0.45), Y - 1, Y - 0.02, Y + 0.03);
   /* its rim: a kerb of twenty stones, a lip over them; one at the south is broken low */
   const n = 24; for (let i = 0; i < n; i++) {
@@ -100,8 +100,8 @@ function fountain(m, R) {
   /* carved waves round the bed's foot */
   D.ink(WARM, S.plain, 0.05); for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, b = a + 0.13; limb(D, [x + Math.cos(a) * 2.02, Y + 0.76, z + Math.sin(a) * 2.02], [x + Math.cos(b) * 2.02, Y + 0.9, z + Math.sin(b) * 2.02], 0.05, 0.035); limb(D, [x + Math.cos(b) * 2.02, Y + 0.9, z + Math.sin(b) * 2.02], [x + Math.cos(b + 0.06) * 2.02, Y + 0.82, z + Math.sin(b + 0.06) * 2.02], 0.035, 0.02); }
   /* four dolphins in the basin, looking out, their mouths open for a thing that has never come */
-  for (const a of HEADS) { const px = x + Math.cos(a) * 3.35, pz = z + Math.sin(a) * 3.35; dolphin(D, px, Y + 0.03, pz, a); m.zone.circle(px, pz, 0.5, Y, Y + 1.1); m.zone.circle(px - Math.cos(a) * 0.35, pz - Math.sin(a) * 0.35, 0.3, Y + 1, Y + 1.9); m.f.ink(PALE, S.plain, 0.04).box(px, Y + 0.6, pz, 0.45, 0.6, 0.35, -a); }
-  /* four needles of stone on the rim, gold balls on their points: whoever paid for it wanted it seen from the Avenue */
+  yield; for (const a of HEADS) { yield; const px = x + Math.cos(a) * 3.35, pz = z + Math.sin(a) * 3.35; dolphin(D, px, Y + 0.03, pz, a); m.zone.circle(px, pz, 0.5, Y, Y + 1.1); m.zone.circle(px - Math.cos(a) * 0.35, pz - Math.sin(a) * 0.35, 0.3, Y + 1, Y + 1.9); m.f.ink(PALE, S.plain, 0.04).box(px, Y + 0.6, pz, 0.45, 0.6, 0.35, -a); }
+  yield; /* four needles of stone on the rim, gold balls on their points: whoever paid for it wanted it seen from the Avenue */
   for (let i = 0; i < 4; i++) {
     const a = i * Math.PI / 2 + (i % 2 ? 0 : 0), px = x + Math.cos(a) * (F.r + 0.3), pz = z + Math.sin(a) * (F.r + 0.3); if (i === 1) continue;   /* the south is left open: it is the way in */
     M.ink(PALE, S.plain, 0.05).box(px, Y + 0.5, pz, 0.5, 0.52, 0.5, 0, 0.8, 2).box(px, Y + 1.07, pz, 0.58, 0.06, 0.58); m.zone.box(px, pz, 0.52, 0.52, 0, Y - 0.5, Y + 1.13); m.zone.floor(px, pz, 0.55, 0.55, 0, Y + 1.13);
@@ -209,7 +209,7 @@ export const SEATS = [[-1, -0.55], [-1, 0.55], [1, -0.55], [1, 0.55]], GATE = { 
 
 /* ---------------- all of it ---------------- */
 export function* buildSquare(g, zone) {
-  const m = new Mason(zone), R = rng('coast:fountain'); fountain(m, R); yield; yield* works(m); yield; woodshed(m); yield* laundry(m, R); yield; balcony(m); yield;
+  const m = new Mason(zone), R = rng('coast:fountain'); yield* fountain(m, R); yield; yield* works(m); yield; woodshed(m); yield* laundry(m, R); yield; balcony(m); yield;
   /* the kit's houses: three under the flume, one that dines */
   const row = [['old', 3, 462, -478.7, 6.5], ['sailor', 3, 462, -472.1, 6.7], ['old', 3, 231, -465.5, 6.5]], sheets = [], ground = (x, z) => (x < 177 && z < LIP ? 38 : 36.05); let prev = null;
   for (const [i, [lk, n, seed, z, w]] of row.entries()) { const spec = { look: lk, w, d: 10.6, storeys: n, roof: 'side', chimney: 1, seed, party: { left: i > 0, right: i < 2 }, dress: { L: false, R: false, B: false } }, place = (x) => ({ x, z, yaw: Math.PI / 2, floor: 36.2 + (i === 1 ? 0.02 : 0), low: 35.9, ground }), h0 = house(spec, place(183)); sheets.push(house(spec, place(188.42 - h0.zt))); prev = h0; }

@@ -142,9 +142,9 @@ const YARDS = [
   ['cart', -199, 283, 1.2, 'casks'], ['casks', -179.5, 270, 0.3], ['casks', -196, 275.5, 1.3], ['trough', -160, 300.4, 0.1], ['bench', -180, 288.6, 0.2],
   ['cart', 170, 751, 0.9, 'hay'], ['bench', 191, 746.6, -0.6], ['trough', 163, 731.4, 0.25], ['oven', 209, 748, -0.5], ['hay', 176, 756, 0, 2],
 ];
-export function steads(g, zone) {
+export function* steads(g, zone) {
   const M = new Mesher(37246), P = new Mesher(37247), F = new Mesher(37248), out = { chests: [], spots: [] };
-  threshing(M, P, zone); pond(M, zone, g); press(M, zone); dovecote(M, zone); well(M, zone); chapel(M, zone); rick(M, zone); scarecrow(M, zone); put(M, zone, YARDS); harvest(F, zone);
+  threshing(M, P, zone); pond(M, zone, g); press(M, zone); yield; dovecote(M, zone); well(M, zone); yield; chapel(M, zone); yield; rick(M, zone); scarecrow(M, zone); yield; put(M, zone, YARDS); yield; harvest(F, zone); yield;
   g.add(M.mesh('coast:plain:things')); g.add(P.mesh('coast:plain:paving')); const f = F.mesh('coast:plain:hay'); f.castShadow = false; g.add(f);
   { const { x, z, yaw } = AT.chapel, c = Math.cos(yaw), s = Math.sin(yaw), w = -4.9; out.chests.push({ id: 'coast:plain:chapel', x: x + w * s, z: z + w * c, yaw, reach: 2 }); }
   { const { x, z, yaw } = AT.rick, cx = x - Math.sin(yaw) * 1.4, cz = z - Math.cos(yaw) * 1.4; out.chests.push({ id: 'coast:plain:rick', x: cx, z: cz, yaw, reach: 1, up: H(cx, cz) - zone.groundAt(cx, cz, 1e9) /* on the floor, and not on the roof over it */ }); }

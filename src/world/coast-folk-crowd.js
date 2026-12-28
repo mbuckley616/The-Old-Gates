@@ -67,8 +67,9 @@ const PLAN = { aside: [1.5, -1.5, 3, -3], most: [12, 26, 48], pre: 'coast', wher
 function doves(root, zone, n = 9) { const R = rng('coast:doves'), y = zone.groundAt(DOVES.x, DOVES.z, 67.5); return perch({ region: 'coast', id: 'coast:doves', kind: 'dove', feed: 1.1, when: () => root.visible && G.sky.hour > 6.2 && G.sky.hour < 19.4, at: Array.from({ length: n }, () => [DOVES.x + (R() - 0.5) * 2.4, y, DOVES.z + (R() - 0.5) * 2.4, R() * 6.28]) }); }
 
 export class Coastfolk extends Townsfolk {
-  constructor(B, zone) {
-    super(B, zone, PLAN); this.stayers = [];
+  constructor(B, zone, steps) { super(B, zone, PLAN, steps); }
+  *raise(B, zone, plan) {
+    yield* super.raise(B, zone, plan); this.stayers = [];
     /* the small figures of those far off: only the ones before the camera, and none past 240 m, where one is two pixels tall */
     const F = this.far, put = F.put; F.put = (x, y, z, ...r) => { const c = G.camera.position; G.camera.getWorldDirection(_d); const dx = x - c.x, dz = z - c.z; if (dx * _d.x + dz * _d.z > -6 && dx * dx + dz * dz < 57600) put.call(F, x, y, z, ...r); };
     for (const c of this.people) {

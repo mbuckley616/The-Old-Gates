@@ -10,7 +10,7 @@ import { strike, targets } from '../game/combat.js';
 import { canTake, take, hold, hurt, free } from './taken.js';
 import { parking, clearingDue, cleared, clearBlow, pressed, answered } from './clearing.js';
 import { Builder, makeSkeleton, bodyMaterial } from './rig.js';
-import { tuft, lay, shade, mix, norm } from './builder.js'; export { tuft, lay, shade, mix, norm };
+import { tuft, lay, shade, mix, norm, keptShape } from './builder.js'; export { tuft, lay, shade, mix, norm };
 import { Ragdoll, BEAST } from './ragdoll.js';
 import { Zones } from '../world/collide.js';
 import { clamp, damp, dampAngle, angDelta, smooth, sat, rng, TAU } from '../core/util.js';
@@ -56,7 +56,7 @@ export function coat(B, R, rings, o) {
     tuft(B, p, n, dir, len[0] + (len[1] - len[0]) * R(), wid * (0.75 + R() * 0.5), c0, c1, w);
   }
 }
-export function buildBear(o = {}) {
+function bearShape(o) {
   const fur = o.fur || 0x5c3d26, dark = o.dark || 0x2b1c13, tips = o.tips || 0x8e6c42, muzzle = o.muzzle || 0x84623f, nose = 0x0b0807, claw = 0xd2c8ae, clawRoot = 0x4a3a2a, gum = 0x4a1412, tongue = 0x8a3a38, tooth = 0xe2dac0, scar = 0xb39484;
   const B = new Builder(BEAR_BONES), U = [1, 0, 0], V = [0, 1, 0], H = ['head', 1], J = ['jaw', 1], R = rng('bear:coat');
   /* the coat by height: near black low, the body's brown above the elbow, and the tips paler over the hump */
@@ -196,7 +196,10 @@ export function buildBear(o = {}) {
   B.xf = null;
   const geo = B.geometry(), nor = geo.attributes.normal;
   for (const [at, v] of B.lit) for (let i = 0; i < 3; i++) nor.setXYZ(at + i, v[0], v[1], v[2]);
-  const skel = makeSkeleton(BEAR_BONES), mesh = new THREE.SkinnedMesh(geo, bodyMaterial());
+  return geo;
+}
+export function buildBear(o = {}) {
+  const skel = makeSkeleton(BEAR_BONES), mesh = new THREE.SkinnedMesh(keptShape('bear' + JSON.stringify(o), () => bearShape(o)), bodyMaterial());
   mesh.add(skel.root); mesh.bind(new THREE.Skeleton(skel.list)); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
   const root = new THREE.Group(); root.add(mesh); root.rotation.order = 'YXZ';
   return { root, mesh, bones: skel.bones, list: skel.list };

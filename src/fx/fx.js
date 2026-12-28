@@ -2,10 +2,12 @@
 // Everything brief: sparks, dust, smoke, embers, the blade's trail, the numbers a blow throws, motes in the air.
 import { G } from '../game/ctx.js';
 import { U } from '../render/shared.js';
+import { Post } from '../render/post.js';
 import { warmScript } from '../actors/rig.js';
 import { Smoke } from './smoke.js';
 import { World, isOpen } from '../world/collide.js';
 
+const RING = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide };
 const N = 2600, V3 = THREE.Vector3;
 const _a = new V3(), _b = new V3(), _v = new V3();
 /* the enchanted feet's light (`feet`): the great jump's blue, given as HDR, so bloom takes it (a tenth over one, never ten) */
@@ -65,6 +67,7 @@ export class FX {
     for (let i = 0; i < 14; i++) { const e = document.createElement('div'); e.className = 'num'; this.layer.appendChild(e); this.nums.push({ e, t: 0, p: new V3(), vy: 0 }); }
     this.ni = 0;
     this.ringGeo = new THREE.RingGeometry(0.86, 1, 40); this.ringGeo.rotateX(-Math.PI / 2);
+    Post.keep(scene, new THREE.MeshBasicMaterial(RING));
   }
   spark(p, kind, n = 10, kx = 0, kz = 0) {
     const G_ = this.glow, S = this.soft;
@@ -85,7 +88,7 @@ export class FX {
   charge(a) { if (a.anim.blade(_a, _b)) for (let i = 0; i < 10; i++) { _v.lerpVectors(_a, _b, Math.random()); this.glow.emit(_v.x, _v.y, _v.z, rnd(0.6), rnd(0.6), rnd(0.6), 0.4, 0.08, 2.4, 1.8, 0.8, 1, 0, 2); } }
   burst(p, c, n = 24, sp = 4, size = 0.1) { for (let i = 0; i < n; i++) { _v.set(rnd(), rnd(), rnd()).normalize().multiplyScalar(sp * (0.4 + Math.random() * 0.6)); this.glow.emit(p.x, p.y, p.z, _v.x, _v.y, _v.z, 0.4 + Math.random() * 0.5, size, c[0], c[1], c[2], 1, 3, 2.5); } this.glow.emit(p.x, p.y, p.z, 0, 0, 0, 0.18, 2.2, c[0], c[1], c[2], 0.7); }
   ring(x, y, z, r, c = 0xffb060, dur = 0.5) {
-    const m = new THREE.Mesh(this.ringGeo, new THREE.MeshBasicMaterial({ color: c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+    const m = new THREE.Mesh(this.ringGeo, new THREE.MeshBasicMaterial({ ...RING, color: c }));
     m.material.color.multiplyScalar(2.2); m.position.set(x, y + 0.08, z); this.scene.add(m); this.rings.push({ m, t: 0, r, dur });
     for (let i = 0; i < 30; i++) { const a = Math.random() * 6.283, d = Math.random() * r * 0.8; this.soft.emit(x + Math.cos(a) * d, y + 0.1, z + Math.sin(a) * d, Math.cos(a) * 3, 1 + Math.random() * 2, Math.sin(a) * 3, 0.9, 0.3, 0.5, 0.48, 0.45, 0.6, 1.5, 2, 1.2); }
   }

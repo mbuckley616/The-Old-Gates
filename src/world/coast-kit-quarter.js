@@ -68,7 +68,8 @@ export function* quarterSteps(def) {
         const p = { x: A[0] + tx * u + nx * off, z: A[1] + tz * u + nz * off, yaw, cs, sn, w: hw, d, set: set + front, gl, gr, front, street: si, seg, side, i: idx, lot: w, rad: Math.hypot(w, d + front) }, a = hw / 2, b = d / 2;
         p.c = [[-a - gl, -b], [a + gr, -b], [a + gr, b + front], [-a - gl, b + front]].map(([q, v]) => [p.x + cs * q + sn * v, p.z - sn * q + cs * v]); p.f = [[-a, b], [0, b], [a, b]].map(([q, v]) => [p.x + cs * q + sn * v, p.z - sn * q + cs * v]); return p;
       };
-      while (at < len - s.width[0] + 0.01) {
+      let tried = 0; while (at < len - s.width[0] + 0.01) {
+        if (++tried % 12 === 0) yield;
         if (!roll) roll = { w: r(), d: Math.round(lerp(s.depth[0], s.depth[1], r()) * 10) / 10, set: Math.round(lerp(s.set[0], s.set[1], r() < 0.5 ? 0 : r()) * 20) / 20, gl: r(), gr: r(), f: r(), gap: r(), alley: r() };
         const left = len - at; let w = lerp(s.width[0], s.width[1], roll.w); if (left - w < s.width[0]) w = left <= s.width[1] + 1.5 ? left : left / 2; w = Math.floor(w * 20) / 20;
         let p = null; for (const [ww, dd] of [[w, roll.d], [w, s.depth[0]], [Math.min(w, s.width[0]), s.depth[0]]]) { const q = lot(ww, { ...roll, d: dd }); if (fits(q, s, seg)) { p = q; break; } } if (!p) { at += 0.75; prev = null; continue; }

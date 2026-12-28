@@ -22,7 +22,7 @@ function towerFace(B, side, at, a0, a1, y0, n, o = {}) {
 }
 const turret = (B, x, z) => B.drum(x, z, 1.9, 60, EAVE + 5, { corbel: 6, rings: [EAVE - 0.4], cone: 11, eave: 0.45, n: B.fine ? 12 : 7, wins: [[72, 2.2, 0.8], [EAVE + 1.4, 2, 0.8]] });
 
-export function heart(B) {
+export function* heart(B) {
   const { x0, x1, z: CZ } = COURT; B.k = 1; paving(B, -ZM, ZM, -HX, HX);
   /* the star in the court's paving, under the lantern's face: laid flat on the flags */
   if (B.fine) { const cx = (x0 + x1) / 2, q = (a, r, y) => [cx + Math.cos(a) * r, y, Math.sin(a) * r], up = [0, 1, 0], d = PI / 8; B.ink(C.dress, SURF.plain, 0.02); for (const i of G4(32)) { const a = (i / 32) * PI * 2, b = a + PI / 16; B.qn(q(a, 0, TOP + 0.02), q(a, 7.6, TOP + 0.02), q(b, 7.6, TOP + 0.02), null, up); B.ink(i % 2 ? 0xc06a48 : C.pave2, SURF.plain, 0.02); B.qn(q(a, 7.6, TOP + 0.02), q(b, 7.6, TOP + 0.02), q(b, 8.4, TOP + 0.02), q(a, 8.4, TOP + 0.02), up); B.ink(C.dress, SURF.plain, 0.02); }
@@ -30,6 +30,7 @@ export function heart(B) {
 
   /* the two ranges the road goes under */
   for (const s of [-1, 1]) {
+    yield;
     const lo = Math.min(s * CZ, s * ZM), hi = Math.max(s * CZ, s * ZM), arch = { c: 0, w: 12, y0: TOP, y1: 54.2, rise: 5, ring: 0.7, nosill: true };
     B.screen('z', lo, hi, x0, x1, TOP, WALK, [arch], { seg: B.fine ? 14 : 7 }); const F = B.face(s < 0 ? 's' : 'n', s * CZ), out = B.face(s < 0 ? 'n' : 's', s * ZM);
     if (B.fine) { B.k = 0.9; B.wall(C.pale); for (const e of [-1, 1]) B.front(out, e < 0 ? -15.3 : x1, e < 0 ? x0 : 15.3, TOP, 53.6, []); B.k = 1; }
@@ -45,6 +46,7 @@ export function heart(B) {
 
   /* the two western towers. The north one holds the first stair */
   for (const s of [-1, 1]) {
+    yield;
     const lo = s < 0 ? -ZM : 15.5, hi = s < 0 ? -15.5 : ZM, zc = (lo + hi) / 2; towerFace(B, 'w', -HX, lo, hi, TOP, 2); towerFace(B, s < 0 ? 'n' : 's', s * ZM, -HX, x0, s * 0 + WALK, 2, { more: s < 0 ? [{ c: -22, w: 0.02, y0: 200, y1: 201 }] : [] });
     B.front(B.face(s < 0 ? 'n' : 's', s * ZM), -HX, -17, TOP, WALK, row([-20.5], 1.9, 55, 60.4, { rise: 0 }));
     /* over the porch and the range */
@@ -78,7 +80,7 @@ export function heart(B) {
     B.k = 0.85; B.wall(C.pave); B.qn([p0, WALK, lo], [p1, WALK, lo], [p1, WALK, hi], [p0, WALK, hi], [0, 1, 0]); B.front(B.face('e', p0), lo, hi, WALK, WALK + 2.75, [{ c: dz, w: 2.6, y0: WALK, y1: WALK + 2.74, rise: 0, kind: 'open', dep: 0 }], { hex: C.pale }); B.front(B.face('w', p1), lo, hi, WALK, WALK + 2.75, [], { hex: C.pale }); B.vault('z', pc, p1 - p0, WALK + 2.75, 2.25, lo, hi, WALK + 5.2, { ribs: [zc - 4, zc + 5] }); B.k = 1; B.lamp(pc, WALK + 3.4, zc, 1.5);
   }
   if (B.fine) for (const s of [-1, 1]) { post(B, TX - 1.1, s * 6.9, 'w'); }
-  lantern(B);
+  yield; lantern(B); yield;
 }
 
 /* the lantern tower: an arch at its foot, a hollow shaft with a stair round it, and the lantern */

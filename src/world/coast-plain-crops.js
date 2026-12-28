@@ -25,7 +25,7 @@ function* draw() {
     if (!(n++ & 3)) yield; const Q = outline(s), a = s.at(0.05, 0.5), b = s.at(0.95, 0.5), turn = Math.round(((Math.atan2(b[1] - a[1], b[0] - a[0]) / Math.PI + 1) % 1) * 255);
     const z0 = Math.max(0, Math.floor(Math.min(...Q.map((p) => p[1])) - Z0)), z1 = Math.min(H - 1, Math.ceil(Math.max(...Q.map((p) => p[1])) - Z0));
     for (let j = z0; j <= z1; j++) {
-      const z = Z0 + j + 0.5, cut = []; for (let i = 0, k = Q.length - 1; i < Q.length; k = i++) { const p = Q[i], q = Q[k]; if ((p[1] > z) !== (q[1] > z)) cut.push(p[0] + (z - p[1]) / (q[1] - p[1]) * (q[0] - p[0])); } cut.sort((p, q) => p - q);
+      if (!((j - z0 + 1) & 7)) yield; const z = Z0 + j + 0.5, cut = []; for (let i = 0, k = Q.length - 1; i < Q.length; k = i++) { const p = Q[i], q = Q[k]; if ((p[1] > z) !== (q[1] > z)) cut.push(p[0] + (z - p[1]) / (q[1] - p[1]) * (q[0] - p[0])); } cut.sort((p, q) => p - q);
       for (let c = 0; c + 1 < cut.length; c += 2) for (let i = Math.max(0, Math.ceil(cut[c] - X0 - 0.5)), e = Math.min(W - 1, Math.floor(cut[c + 1] - X0 - 0.5)); i <= e; i++) { const o = (j * W + i) * 4, x = X0 + i + 0.5; D[o] = s.kind * 16; D[o + 2] = turn; if (!kept(x, z)) { D[o + 1] = 255; cells.add(((x / CELL) | 0) * 1000 + ((z / CELL) | 0)); } }
     }
   }
@@ -55,11 +55,11 @@ const shared = () => ({ cropTex: { value: map.tex } });
 
 /* ---------------- far: the drape ---------------- */
 const NN = {};
-function drape() {
+function* drape() {
   const pos = [], nor = [], aC = [], aM = [], idx = [], R = rng('coast:plain:drape');
   const put = (p, n, kind, tall, r, u, v) => { pos.push(p[0], p[1], p[2]); nor.push(n[0], n[1], n[2]); aC.push(kind, tall, r); aM.push(u, v); return pos.length / 3 - 1; };
-  for (const s of STRIPS) {
-    const nu = Math.max(2, Math.round(s.long / 7)), nv = Math.max(2, Math.round(s.wide / 6)), r = R(), tall = TALL[s.kind], at = [], kind = s.kind;
+  let n_ = 0; for (const s of STRIPS) {
+    if (!(++n_ & 15)) yield; const nu = Math.max(2, Math.round(s.long / 7)), nv = Math.max(2, Math.round(s.wide / 6)), r = R(), tall = TALL[s.kind], at = [], kind = s.kind;
     for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const [x, z] = s.at(i / nu, j / nv), y = Land.heightAt(x, z), q = Land.normalAt(x, z, NN), N = [q.x, q.y, q.z]; at.push(put([x, y, z], N, kind, tall, r, i / nu * s.long, j / nv * s.wide)); }
     const A = (i, j) => at[i * (nv + 1) + j]; let flip = null;
     for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = A(i, j), b = A(i + 1, j), c = A(i + 1, j + 1), d = A(i, j + 1); if (flip === null) { const P = (k) => [pos[k * 3], pos[k * 3 + 2]], p = P(a), q = P(b), w = P(d); flip = (q[1] - p[1]) * (w[0] - p[0]) - (q[0] - p[0]) * (w[1] - p[1]) < 0; } if (flip) idx.push(a, c, b, a, d, c); else idx.push(a, b, c, a, c, d); }
@@ -126,7 +126,7 @@ if (poppy > 0.5) vGCol = mix(vec3(0.06, 0.12, 0.03), vec3(0.5, 0.03, 0.015), smo
 }
 
 let LAYERS = null;
-export function* sow(g) { if (!map.data) yield* draw(); yield; g.add(drape()); yield; const near = stalks(105000, 40, 0.034, 0, 1); yield; LAYERS = [near, stalks(62000, 150, 0.14, 16, 2)]; LAYERS.forEach((m) => g.add(m.group)); }
+export function* sow(g) { if (!map.data) yield* draw(); yield; g.add(yield* drape()); yield; const near = stalks(105000, 40, 0.034, 0, 1); yield; LAYERS = [near, stalks(62000, 150, 0.14, 16, 2)]; LAYERS.forEach((m) => g.add(m.group)); }
 /* only where a field is near the eye */
 export function growing() {
   if (!LAYERS) return; const c = G.camera.position; let near = false; const a = (c.x / CELL) | 0, b = (c.z / CELL) | 0;
