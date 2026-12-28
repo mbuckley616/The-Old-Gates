@@ -131,7 +131,7 @@ export function steps(m, b, x, hx, z0, y0, z1, y1, o = {}) {
 export function shrouds(m, H, mast, o = {}) {
   const L = H.L, X = (e, q, f) => { const z = mast.z + 0.9 + q * 0.75, t = z / L; return [e * lerp(H.half(t) + 0.04, 0.5, f), lerp(H.side(t), mast.top - 0.1, f), lerp(z, mast.z + 0.12, f)]; };
   if (m) { m.ink(0x4a3c28, 0, 0.08); for (const e of [-1, 1]) { for (let q = -1; q <= 2; q++) m.rope(X(e, q, 0), X(e, q, 1), 0.028); const n = Math.round((mast.top - 3) / 0.5); if (m.fine) for (let r = 1; r < n; r++) m.spar(X(e, -1, r / n), X(e, 2, r / n), 0.016, 0.016, 3); m.rope([e * 0.8, mast.top, mast.z], [0, mast.h - 0.4, mast.z], 0.02); if (!m.fine) for (const q of [-1, 2]) m.spar(X(e, q, 0), X(e, q, 1), 0.04, 0.04, 3); } }
-  void o; return [-1, 1].map((e) => ({ a: X(e, 0.5, 0), b: X(e, 0.5, 1), face: [-e, 0, 0], off: 0.3, to: [e * 0.5, mast.top, mast.z], from: 'deck', kind: 'rigging', step: 0.5 }));
+  void o; return [-1, 1].map((e) => ({ a: X(e, 0.5, 0), b: X(e, 0.5, 1), face: [-e, 0, 0], off: 0.3, to: [e * 0.5, mast.top, mast.z], from: 'deck', kind: 'rigging', step: 0.5, on: { p: [X(e, 0.5, 0), X(e, 0.5, 1)], out: [e, 0], y0: H.side((mast.z + 1.275) / L), step: (mast.top - 0.1 - H.side((mast.z + 1.275) / L)) / Math.round((mast.top - 3) / 0.5), edge: [e * 0.48, mast.top, mast.z + 0.2], rail: [e * H.half((mast.z + 1.275) / L), H.side((mast.z + 1.275) / L), mast.z + 1.275] } }));
 }
 /* a mast and what is on it, but for its canvas */
 export function drawMast(m, H, k) {
@@ -145,14 +145,14 @@ export function rungs(m, H, z, sides = [-1, 1]) {
   const t = z / H.L, y1 = H.side(t), dk = H.deckAt(t), V = (H.s.section || [[1, 1], [0.99, 0.8], [1, 0.62], [0.95, 0.47], [0.68, 0.13], [0.05, 0]]), at = (y) => { const f = clamp((y - H.keel(t)) / (y1 - H.keel(t)), 0, 1); for (let j = 1; j < V.length; j++) if (f >= V[j][1]) return H.half(t) * lerp(V[j][0], V[j - 1][0], (f - V[j][1]) / (V[j - 1][1] - V[j][1])); return 0; };
   const n = Math.round((y1 + 0.7) / 0.42); return sides.map((e) => {
     if (m) { for (let i = 0; i < n; i++) { const y = -0.7 + i * 0.42; m.ink(0x9a7b50, WD, 0.1).box(e * (at(y) + 0.13), y, z, 0.05, 0.035, 0.3); } m.ink(0x4a3c28, 0, 0.1); for (const q of [-0.32, 0.32]) m.rope([e * (at(y1) + 0.14), y1, z + q], [e * (at(-0.8) + 0.15), -0.9, z + q], 0.03); }
-    return { a: [e * (at(-0.6) + 0.12), -1.15, z], b: [e * (H.half(t) + 0.12), y1 - 0.2, z], face: [-e, 0, 0], off: 0.34, to: [e * (H.half(t) - 0.75), dk, z], from: 'water', kind: 'aboard', step: 0.42 };
+    return { a: [e * (at(-0.6) + 0.12), -1.15, z], b: [e * (H.half(t) + 0.12), y1 - 0.2, z], face: [-e, 0, 0], off: 0.34, to: [e * (H.half(t) - 0.75), dk, z], from: 'water', kind: 'aboard', step: 0.42, on: { p: Array.from({ length: n }, (_, i) => { const y = -0.7 + i * 0.42; return [e * (at(y) + 0.16), y + 0.03, z]; }), out: [e, 0], y0: -0.67, step: 0.42, edge: [e * H.half(t), y1, z] } };
   });
 }
 /* the anchor's chain, from her bow down into the water on one side */
 export function chain(m, H, e, z, foot = 2.4) {
   const t = z / H.L, a = [e * (H.half(t) + foot), -1.3, z - 1.5], b = [e * (H.half(t) + 0.06), H.side(t) - 0.35, z], n = Math.round(Math.hypot(...sub(b, a)) / 0.19);
   if (m) { m.ink(0x2f2c2a, 0, 0.1); const deep = a.map((v, k) => v + (a[k] - b[k]) * 0.35); if (m.fine) for (let i = -8; i < n; i++) { const P = (q) => a.map((v, k) => lerp(v, b[k], q / n)), p = P(i), q = P(i + 1.18), w = i & 1 ? [0.055, 0, 0] : [0, 0.03, 0.05]; m.spar(p.map((v, k) => v + w[k]), q.map((v, k) => v + w[k]), 0.024, 0.024, 4).spar(p.map((v, k) => v - w[k]), q.map((v, k) => v - w[k]), 0.024, 0.024, 4); } else m.spar(deep, b, 0.05, 0.05, 3); m.ink(0x33261b, WD).spar([b[0] - e * 0.2, b[1], b[2]], [b[0] + e * 0.1, b[1] - 0.04, b[2]], 0.17, 0.17); }
-  return { a, b, face: [-e, 0, 0], off: 0.24, to: [e * Math.max(0, H.half(t) - 0.8), H.deckAt(t), z + 0.4], from: 'water', kind: 'chain', step: 0.38 };
+  return { a, b, face: [-e, 0, 0], off: 0.24, to: [e * Math.max(0, H.half(t) - 0.8), H.deckAt(t), z + 0.4], from: 'water', kind: 'chain', step: 0.38, on: { p: [a, b], out: [e, 0], step: 0.19, wide: [0.035, 0.06], edge: [e * H.half(t), H.side(t), z] } };
 }
 /* a lantern on a post; `y` its foot */
 export function lantern(m, x, y, z, k = 1, post = 0.7) { const n = m.fine ? 8 : 4; m.ink(0x2e2b28, 0, 0.05); if (post) m.drum(x, y, z, 0.05, 0.05, post, 5); m.drum(x, y + post, z, 0.2 * k, 0.24 * k, 0.06, n).drum(x, y + post + 0.46 * k, z, 0.26 * k, 0.05, 0.22 * k, n); m.ink(0xffc766, SURF.window, 0).drum(x, y + post + 0.06, z, 0.17 * k, 0.19 * k, 0.4 * k, n); }
