@@ -33,6 +33,8 @@ export const WAYSHRINES = {
     { id: 'shrine:farm', x: -482, z: 270, to: [0.8, -1], name: 'The Wayshrine by the Burnt Farm', stone: 0x77726a, cap: 0x4a4641, lichen: 0.15, lean: [0.02, -0.04], turn: -0.1, ribbon: 0x8a3b2c, gift: 'sheaf' },
     { id: 'shrine:mill', x: -119, z: 295, to: [1, -0.7], name: 'The Wayshrine by the Old Windmill', stone: 0x8b877c, cap: 0x74716a, lichen: 0.4, lean: [0, 0], turn: 0.15, ribbon: 0xc9a84e, gift: 'sheaf' },
     { id: 'shrine:camp', x: 70, z: -362, to: [-1, 0.25], name: 'The Wayshrine below the North Door', stone: 0x7c786e, cap: 0x66635c, lichen: 0.1, lean: [0, 0], turn: -0.3, ribbon: 0x8a2f2a, gift: 'helm' },
+    /* the ring fort's (Session 3827): where one coming up from the east first has the fort's bank before them, 45 m off, and clear of the pen the hare is penned in. There is no other within half a mile of it, and the first act has a fight under it */
+    { id: 'shrine:rath', x: -825, z: -292, to: [1, 0.1], name: 'The Wayshrine by the Ring Fort', stone: 0x7a786f, cap: 0x625f58, lichen: 0.75, lean: [-0.03, -0.025], turn: 0.25, ribbon: 0x8a3b2c, gift: 'candles' },
     { id: 'shrine:spit', x: 646, z: 544, to: [-1, -0.3], name: 'The Wayshrine on the South Spit', stone: 0x8d8b84, cap: 0x76756f, lichen: 0.7, lean: [0.04, 0.035], turn: 0.5, ribbon: 0, gift: 'shell' },
   ],
   deepwood: [
