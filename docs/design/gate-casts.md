@@ -10,8 +10,8 @@ cast that is that element and nothing else. You save it for the right moment. Ea
 
 **Wind: Still Air.** *(To try: `gate-cast-wind`)* The air stops for 12 metres round you, for 6 seconds.
 - *Looks like:* arrows hang where they were, ringed; dust and grass stand still; the sound goes out of the world.
-- *In a fight:* wait until the archers have shot. Nobody outside hears you, so nobody comes to help.
-- *Outside one:* slip past a camp. Stop a wheel the wind turns.
+- *In a fight:* wait until the archers have shot. A fight in it brings nobody else, however close they stand.
+- *Outside one:* creep past something asleep. Stop a wheel the wind turns.
 - *Blade:* walk up on archers. *Bow, staff:* hang several shots, then let them all go together.
 - *Costs* 25 magicka, then 20 seconds. F again ends it early.
 

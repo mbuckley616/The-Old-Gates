@@ -32,7 +32,7 @@ const inside = (L, p, r = L.r) => (p.x - L.x) ** 2 + (p.y - L.y) ** 2 + (p.z - L
 export const CASTS = {
   /* wind: the air stops. Every arrow, dart and thrown thing within reach stops with it and hangs, theirs and yours; what floats cannot move; and nothing
      that happens inside is heard outside. When it ends yours go on, all at once, at the one you are locked on to. Theirs drop (mended) or go back (taken) */
-  still: { school: 'gaoth', name: 'Still Air', gloss: 'ciúin', line: 'The air stops. Arrows hang in it, and nobody outside hears you.', cost: 25, wait: 20, secs: 6, r: 12,
+  still: { school: 'gaoth', name: 'Still Air', gloss: 'ciúin', line: 'The air stops. Arrows hang in it, and a fight in it is heard by nobody else.', cost: 25, wait: 20, secs: 6, r: 12,
     move: { dur: 0.95, fire: 0.42, noHit: true, left: [-0.42, 1.5, -0.42], keys: [[0, 0.3, 1.0, -0.24, 0, 0.2, -1, 0, 0, 0], [0.3, 0.46, 1.62, -0.2, 0.2, 0.9, -0.3, 0, -0.1, 0], [0.42, 0.44, 1.46, -0.5, 0.1, 0.9, -0.4, 0, 0.08, 0.05], [0.72, 0.44, 1.4, -0.5, 0.1, 0.9, -0.4, 0, 0.08, 0.05], [0.95, 0.3, 1.0, -0.24, -0.18, 0.5, -0.85, 0, 0, 0]] },
     begin(L) { L.held = new Map(); say('air_stop', G.player.pos); },
     tick(L) { for (const f of G.foes) if (alive(f) && FLOATS.has(f.type) && !L.held.has(f) && inside(L, f.pos)) hang(L, f); },
