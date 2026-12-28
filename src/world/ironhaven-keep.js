@@ -421,14 +421,14 @@ function fire(x, y, z) {
 }
 
 /* ---------------- the piece ---------------- */
-function build(g, zone) {
+function* build(g, zone) {
   const grp = new THREE.Group(); grp.name = 'ironhaven:keep'; grp.matrixAutoUpdate = false;
   const near = new THREE.Group(); near.matrixAutoUpdate = false; const count = {};
-  const made = (M, name) => { count[name] = M.p.length / 9; const m = M.mesh('ironhaven:' + name); return m; };
-  let M = new Mesher(35421); M.at(0, 0, 0, 0); stair(M, zone, true); near.add(made(M, 'stair'));
-  M = new Mesher(35422); M.at(0, 0, 0, 0); curtain(M, zone, true); keep(M, zone, true); near.add(made(M, 'keep'));
-  M = new Mesher(35423); M.at(0, 0, 0, 0); beacon(M, zone, true); near.add(made(M, 'beacon'));
-  M = new Mesher(35424); M.at(0, 0, 0, 0); stair(M, null, false); curtain(M, null, false); keep(M, null, false); beacon(M, null, false); const far = made(M, 'keep-far');
+  const made = function* (M, name) { yield; count[name] = M.size / 3; const m = yield* M.meshSteps('ironhaven:' + name); yield; return m; };
+  let M = new Mesher(35421); M.at(0, 0, 0, 0); stair(M, zone, true); near.add(yield* made(M, 'stair'));
+  M = new Mesher(35422); M.at(0, 0, 0, 0); curtain(M, zone, true); yield; keep(M, zone, true); near.add(yield* made(M, 'keep'));
+  M = new Mesher(35423); M.at(0, 0, 0, 0); beacon(M, zone, true); near.add(yield* made(M, 'beacon'));
+  M = new Mesher(35424); M.at(0, 0, 0, 0); stair(M, null, false); curtain(M, null, false); yield; keep(M, null, false); beacon(M, null, false); const far = yield* made(M, 'keep-far');
   const flame = fire(BEACON.x, BEACON.top + 2.0, BEACON.z);
   grp.add(near, far, flame);
   /* which finish, and whether the fire burns: asked as the scene is made ready to draw, so the frame that is drawn is right */

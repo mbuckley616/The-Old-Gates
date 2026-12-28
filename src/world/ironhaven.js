@@ -16,7 +16,7 @@ import { heightAt, slopeAt, HALF } from './land.js';
 import { DEEPWOOD } from './deepwood.js';
 import { mapMark, mapOf } from './mapmarks.js';
 import { Mesher } from './kit.js';
-import { layFooting } from './ironhaven-footing.js';
+import { footingSteps } from './ironhaven-footing.js';
 import { hillY, hillGreen, hillEdge } from './ironhaven-greatgate-hill.js';   /* the crag water's great gate is cut in (Session 3788) */
 
 /* ---------------- where it lies ----------------
@@ -272,11 +272,15 @@ export const PLAN = {
    `packs` (as `PACKS`, world/layout.js) and `life` (a function that answers the region's table for render/life.js; one row has it) */
 export const PARTS = [];
 export const part = (p) => { if (!PARTS.includes(p)) PARTS.push(p); return p; };
+/* a piece in steps; and whatever its doors have asked of the lamps meanwhile (`ironhaven-lamps.js`), done before its next step, as the city stood when it was asked */
+function* lampsDue(made) { const L = made.lamps; while (L && L.due.length) yield* L.due.shift()(); }
+function* follow(w, made) { for (;;) { const r = w.next(); yield* lampsDue(made); if (r.done) return r.value; yield r.value; } }
 function* build(g, zone) {
   const made = {};
-  for (const p of PARTS.slice().sort((a, b) => a.order - b.order)) if (p.build) { yield; made[p.id] = p.build(g, zone) || null; }   /* the city's pieces, in the paper's order */
-  yield; layFooting(g, zone);   /* and their paving is what one stands on (Session 3668) */
+  for (const p of PARTS.slice().sort((a, b) => a.order - b.order)) if (p.build) { yield p.id; const w = p.build(g, zone); made[p.id] = (w && typeof w.next === 'function' ? yield* follow(w, made) : w) || null; }   /* the city's pieces, in the paper's order; one that is long is in steps (Session 3886) */
+  yield; yield* footingSteps(g, zone);   /* and their paving is what one stands on (Session 3668) */
   /* what the game takes from a region's build (game/play.js, `take`): the pieces' chests, spots and herbs, all in one */
+  made.after = function* () { yield* lampsDue(made); yield* made.folk.raise(); };   /* what is made once the city stands (world/regions.js, `ahead`): its lamps' light, and its people */
   for (const key of ['chests', 'spots', 'herbs']) made[key] = Object.values(made).flatMap((m) => (m && Array.isArray(m[key]) ? m[key] : []));
   return made;
 }

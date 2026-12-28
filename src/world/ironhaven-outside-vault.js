@@ -27,8 +27,8 @@ export const VAULT = {
 };
 const CAP = 0x8b7d72, PAVE = 0x5d6468;
 
-export function buildVault(g, zone) {
-  const V = VAULT, N = new Mesher(35461), F = new Mesher(35462), gate = buildGate(g, zone);
+export function* buildVault(g, zone) {
+  const V = VAULT, N = new Mesher(35461), F = new Mesher(35462), gate = yield* buildGate(g, zone);
   /* the way: a bank on the lake's bed with old paving on it, level at `way` */
   const W = V.line, Rw = rng('ironhaven:vault:way');
   /* a swimmer may climb out here, at any water (actors/player.js; Session 3761): on to the gate's court and whatever lies about it, and on to the way for its whole length */
@@ -53,6 +53,6 @@ export function buildVault(g, zone) {
       zone.circle(x, z, 0.3, V.way - 1, V.way + h);
     }
   }
-  const lod = nearFar(g, 'ironhaven:vault', [460, 216, 30], N.mesh('ironhaven:vault:near'), F.mesh('ironhaven:vault:far'), V.near);
+  yield; const lod = nearFar(g, 'ironhaven:vault', [460, 216, 30], N.mesh('ironhaven:vault:near'), F.mesh('ironhaven:vault:far'), V.near);
   return { lod, gate };
 }

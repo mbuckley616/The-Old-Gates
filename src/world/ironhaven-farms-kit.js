@@ -264,21 +264,21 @@ export function hurdles(K, pts, seed, h = 1.15) {
 }
 /* dry stone walls along lines of the world, up and down with the land: one finish, always drawn. `open(x, z)` true
    leaves a gap (a road, a gate), and where one is left the wall ends in a taller stone */
-export function dykes(M, zone, lines, open, seed) {
+export function* dykes(M, zone, lines, open, seed) {
   M.at(0, 0, 0, 0); let n = 0;
-  lines.forEach((L, li) => {
+  for (const [li, L] of lines.entries()) { yield;
     const P = []; for (let i = 0; i < L.pts.length - 1; i++) { const [ax, az] = L.pts[i], [bx, bz] = L.pts[i + 1], l = Math.hypot(bx - ax, bz - az), k = Math.max(1, Math.round(l / 3)); for (let j = 0; j < k; j++) P.push([ax + (bx - ax) * j / k, az + (bz - az) * j / k]); } P.push(L.pts[L.pts.length - 1]);
     const h = L.h || 1.15, w = 0.36, tw = 0.2;
     const S = P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (b[1] - a[1]) / l, nz = -(b[0] - a[0]) / l, y = H(p[0], p[1]), t = h * (0.86 + 0.24 * roll(seed + li, 1, i)) - (roll(seed + li, 2, i) < 0.07 ? 0.45 : 0); return { p, nx, nz, y, t, v: (s, up) => [p[0] + nx * s, y + up, p[1] + nz * s] }; });
     const shut = (i) => i >= 0 && i < S.length - 1 && !open((S[i].p[0] + S[i + 1].p[0]) / 2, (S[i].p[1] + S[i + 1].p[1]) / 2);
     for (let i = 0; i < S.length - 1; i++) {
-      if (!shut(i)) continue; const A = S[i], B = S[i + 1]; n++;
+      if (!(i & 7)) yield; if (!shut(i)) continue; const A = S[i], B = S[i + 1]; n++;
       M.ink(pick(INK.stone, seed + li, i), SURF.stone, 0.12); M.quad(B.v(w, -0.4), A.v(w, -0.4), A.v(tw, A.t), B.v(tw, B.t), 0.65, 0.65, 1, 1); M.quad(A.v(-w, -0.4), B.v(-w, -0.4), B.v(-tw, B.t), A.v(-tw, A.t), 0.65, 0.65, 1, 1);
       M.ink(roll(seed + li, 3, i) < 0.3 ? 0x6c7058 : INK.quoin, SURF.carved, 0.14); M.quad(B.v(tw, B.t), A.v(tw, A.t), A.v(-tw, A.t), B.v(-tw, B.t));
       for (const [E, e] of [[A, i - 1], [B, i + 1]]) if (!shut(e)) { M.ink(INK.quoin, SURF.carved, 0.1); M.box(E.p[0], E.y + h * 0.5, E.p[1], 0.3, h * 0.5 + 0.3, 0.24, Math.atan2(-(B.p[1] - A.p[1]), B.p[0] - A.p[0]), 0.7, 2); }
       if (zone) { const lo = Math.min(A.y, B.y), y1 = Math.min(A.y + A.t, B.y + B.t); zone.wall(A.p[0], A.p[1], B.p[0], B.p[1], 0.6, lo - 0.6, y1); const cx = (A.p[0] + B.p[0]) / 2, cz = (A.p[1] + B.p[1]) / 2, l = Math.hypot(B.p[0] - A.p[0], B.p[1] - A.p[1]) / 2; zone.floor(cx, cz, l, 0.26, Math.atan2(-(B.p[1] - A.p[1]), B.p[0] - A.p[0]), (lx) => { const t = 0.5 + lx / l / 2; return A.y + A.t + (B.y + B.t - A.y - A.t) * t; }); }
     }
-  });
+  }
   return n;
 }
 /* small things: a trough of one stone, a well, a wood pile, a line of washing, a midden, a tether rail, straw hives, a stook, a scarecrow, a rack of nets, a bed of kale */

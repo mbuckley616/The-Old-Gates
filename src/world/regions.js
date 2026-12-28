@@ -126,7 +126,7 @@ export function raise(id) {
   if (id === 'vale' && G.raiseVale) { G.raiseVale(); return; }   /* the vale, after a start that was made elsewhere (main.js; Session 3669) */
   const def = REGIONS[id]; if (G.builtOf[id] || !def.build) return;
   const g = new THREE.Group(); g.name = id + '-built';
-  const work = made(def, g, Zones[id]); let r; while (!(r = work.next()).done); stood(id, g, r.value || {});
+  const work = made(def, g, Zones[id]); let r; while (!(r = work.next()).done); stood(id, g, r.value || {}); if (G.builtOf[id].after) for (const _ of G.builtOf[id].after());
 }
 function stood(id, g, out) {
   out.group = g; G.scene.add(g);
@@ -153,6 +153,7 @@ function* ahead(id) {
         const g = new THREE.Group(), work = as(() => made(def, g, Zones[id])); g.name = id + '-built'; g.visible = false; let r;
         while (!(r = as(() => work.next())).done) yield r.value;
         as(() => stood(id, g, r.value || {})); yield 'built';
+        if (G.builtOf[id].after) { const w = G.builtOf[id].after(); while (!as(() => w.next()).done) yield 'after'; }   /* what a build leaves for when it stands: its `after` (Session 3886) */
       }
     }
   }

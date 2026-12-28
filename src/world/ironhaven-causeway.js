@@ -74,7 +74,7 @@ const BOATS = [[-52, -38, 0.35, 1, 0.3], [-96, -27, -0.5, 0.85, -0.34], [-128, -
 const BOAT = { draft: 0.38, deck: 0.42 };
 
 /* ---------------- drawing ---------------- */
-function draw(M, zone, fine, lamps = []) {
+function* draw(M, zone, fine, lamps = []) {
   const { hw, D, lo } = CW, solid = !!zone;
   M.at(0, 0, 0, 0);
   /* a face by its corners, turned to look the way `want` says */
@@ -116,7 +116,7 @@ function draw(M, zone, fine, lamps = []) {
 
   /* ---- THE ARCADE ---- */
   const A0 = Math.asin(CW.half / R), nseg = fine ? 12 : 6;
-  for (let i = 0; i < CW.n; i++) {
+  for (let i = 0; i < CW.n; i++) { yield;
     const c = archZ(i);
     for (let s = 0; s < nseg; s++) {
       const a0 = -A0 + 2 * A0 * s / nseg, a1 = -A0 + 2 * A0 * (s + 1) / nseg, z0 = c + R * Math.sin(a0), z1 = c + R * Math.sin(a1), y0 = CY + R * Math.cos(a0), y1 = CY + R * Math.cos(a1);
@@ -137,7 +137,7 @@ function draw(M, zone, fine, lamps = []) {
     M.ink(C.deep, SURF.slab, 0.05); for (const e of [-1, 1]) { const z = c + e * CW.half; Q([-hw, CW.spring, z], [hw, CW.spring, z], [hw, lo, z], [-hw, lo, z], [0, 0, -e], 1.5, 1.5, 0.7, 0.7); }
   }
   /* ---- THE PIERS, and the two abutments ---- */
-  for (let k = 0; k <= CW.n; k++) {
+  for (let k = 0; k <= CW.n; k++) { yield;
     const zc = pierZ(k), hp = CW.pier, mid = k === CW.mid, lamp = k % 2 === 0 && !mid, needle = k === 5 || k === 17;
     const z0 = k === 0 ? CW.north : zc - hp, z1 = k === CW.n ? CW.south : zc + hp;
     for (const sx of [-1, 1]) {
@@ -170,7 +170,7 @@ function draw(M, zone, fine, lamps = []) {
     if (solid) zone.box(0, (z0 + z1) / 2, hw + 0.1, (z1 - z0) / 2, 0, lo, D - 0.2);
   }
 
-  /* ---- THE DECK ---- */
+  yield; /* ---- THE DECK ---- */
   { const cuts = [CW.north, -51.5, -46, -44]; for (let k = 0; k <= CW.n; k++) cuts.push(pierZ(k)); cuts.push(CW.south); cuts.sort((p, q) => p - q);
     for (let i = 0; i < cuts.length - 1; i++) {
       const a = cuts[i], b = cuts[i + 1], ya = deckY(a), yb = deckY(b), w = hw - 0.6;
@@ -188,7 +188,7 @@ function draw(M, zone, fine, lamps = []) {
       for (const sx of [-1, 1]) { zone.box(sx * (hw - 0.3), zm, 0.3, hz, 0, D - 0.5, D + CW.wall + 0.14); zone.floor(sx * (hw - 0.3), zm, 0.38, hz, 0, D + CW.wall + 0.14, true); }
     }
   }
-  /* ---- THE SOUTH END: the deck widens onto the shore between two wing walls, each ending in a tall post with a lamp ---- */
+  yield; /* ---- THE SOUTH END: the deck widens onto the shore between two wing walls, each ending in a tall post with a lamp ---- */
   { const a = CW.south, b = CW.end, wg = CW.wing;
     M.ink(C.pale[0], SURF.slab, 0.04); Q([-2.6, D, a], [2.6, D, a], [2.6, D, b], [-2.6, D, b], [0, 1, 0]);
     for (const sx of [-1, 1]) {
@@ -210,7 +210,7 @@ function draw(M, zone, fine, lamps = []) {
     M.ink(C.stone, SURF.slab, 0.05); Q([-wg, D, b], [wg, D, b], [wg, 213, b], [-wg, 213, b], [0, 0, 1], 1, 1, 0.7, 0.7);
     if (solid) { const zm = (a + b) / 2, hz = (b - a) / 2; const f = zone.floor(0, zm, wg, hz, 0, D); f.in = (lx, lz) => Math.abs(lx) <= hw + (wg - hw) * (lz + hz) / (2 * hz); }
   }
-  /* ---- THE PYLONS, half way: two towers out of the water either side of the road, a fire basket on each ---- */
+  yield; /* ---- THE PYLONS, half way: two towers out of the water either side of the road, a fire basket on each ---- */
   { const zc = pierZ(CW.mid), w = 2.3, hz = 2.7, top = D + 13;
     for (const sx of [-1, 1]) {
       const xc = sx * (hw + w), x0 = sx * hw, x1 = sx * (hw + 2 * w);
@@ -253,7 +253,7 @@ function draw(M, zone, fine, lamps = []) {
     M.box(0, sp, zc, ra, 0.06, 0.06); M.box(0, sp + 2.6 - 0.45, zc, 0.03, 0.45, 0.03); lantern(0, sp + 1.75, zc, 2.2);
   }
 
-  /* ---- THE QUAYS ---- */
+  yield; /* ---- THE QUAYS ---- */
   { /* the paving: strips from the front back to the wall's foot; the pale band carried on to the gate's place */
     const step = fine ? 12 : 42, back = QUAY.back, xs = [];
     for (let x = -QUAY.far; x < QUAY.far - 1; x += step) xs.push(x); xs.push(QUAY.far); for (const v of [-6, -2.6, 2.6, 6]) if (!xs.includes(v)) xs.push(v); xs.sort((p, q) => p - q);
@@ -272,9 +272,9 @@ function draw(M, zone, fine, lamps = []) {
         for (let k = 0; k < n; k++) { const za0 = lerp(back, end(a), k / n), za1 = lerp(back, end(a), (k + 1) / n), zb0 = lerp(back, end(b), k / n), zb1 = lerp(back, end(b), (k + 1) / n);
           M.ink(pale ? C.pale[(k + 1) % 2] : C.flag[(i + k + 1) % 2], SURF.slab, 0.05); Q([a, paveY(a, za0), za0], [b, paveY(b, zb0), zb0], [b, paveY(b, zb1), zb1], [a, paveY(a, za1), za1], [0, 1, 0]); }
       } }
-    if (solid) { const zs = back, zn = -28, zm = (zs + zn) / 2, hz = (zn - zs) / 2;
+    yield; if (solid) { const zs = back, zn = -28, zm = (zs + zn) / 2, hz = (zn - zs) / 2;
       const f = zone.floor(0, zm, QUAY.far, hz, 0, QUAY.y); f.in = (lx, lz) => zm + lz <= frontZ(lx); }
-    for (const { F, o, id } of SIDES) {
+    for (const { F, o, id } of SIDES) { yield;
       const sgn = id === 'east' ? 1 : -1, W = (u, v) => F.w(u, o * v), out = [F.w(0, o)[0] - F.x0, 0, F.w(0, o)[1] - F.z0];
       /* the front: the tide's marks down it, a coping of dressed stone along its edge, mooring rings, bollards */
       const mole = id === 'east' ? QUAY.mole : null;
@@ -303,12 +303,12 @@ function draw(M, zone, fine, lamps = []) {
     /* THE HARDS (Session 3549): beyond each quay's end, to the corner tower and a little past it, the bank pitched with
        rough stone from the wall's foot down under the lowest water, and a low groyne of big stones down its far side.
        It lies on the land, so the land is what holds whoever walks it; the groyne is solid and its top is stood on */
-    for (const sgn of [-1, 1]) {
+    for (const sgn of [-1, 1]) { yield;
       const st = fine ? 3 : 6, sz = sgn > 0 ? st / 2 : st, x0 = QUAY.far, x1 = HARD.far, zN = -96, zS = sgn > 0 ? HARD.east : HARD.west;
       /* the land between two corners of a stone stands over a flat face laid on them where the bank breaks: a corner takes the highest land within half a stone of it */
       const hy = (x, z) => { let y = -1e9; for (const [a, b] of [[0, 0], [0, -1], [0, 1], [-1, 0], [1, 0]]) y = Math.max(y, heightAt(sgn * (x + a * st / 2), z + b * sz / 2)); return y + 0.1; };
       const skip = (x, z) => x <= 190 && z < wallZ(x) - 1.6; const cells = new Map();
-      for (let x = x0; x < x1 - 0.01; x += st) for (let z = zN; z < zS - 0.01; z += sz) {
+      for (let x = x0; x < x1 - 0.01; x += st) for (let z = zN; z < zS - 0.01; z += sz) { if (z === zN) yield;
         const xm = x + st / 2, zm = z + sz / 2; if (skip(xm, zm)) continue;
         const ya = hy(x, z), yb = hy(x + st, z), yc = hy(x + st, z + sz), yd = hy(x, z + sz), top = Math.max(ya, yb, yc, yd), ym = (ya + yb + yc + yd) / 4; if (top < HARD.foot) continue;
         const k = Math.round(x / st) + Math.round(z / 3);
@@ -320,7 +320,7 @@ function draw(M, zone, fine, lamps = []) {
       if (solid) { const cx = sgn * (x0 + x1) / 2, cz = (zN + zS) / 2;
         zone.floor(cx, cz, (x1 - x0) / 2, (zS - zN) / 2, 0, (lx, lz) => { const u = (Math.abs(cx + lx) - x0) / st, v = (cz + lz - zN) / sz, i = Math.floor(u), j = Math.floor(v), c = cells.get(i + ':' + j); if (!c) return -1e9;
           const fu = u - i, fv = v - j; return lerp(lerp(c[0], c[1], fu), lerp(c[3], c[2], fu), fv); }); }
-      /* the groyne: a bank of big stones down the hard's far side, each a block on the land */
+      yield; /* the groyne: a bank of big stones down the hard's far side, each a block on the land */
       { const gx = sgn * (x1 + 0.6), n = Math.round((zS - (zN + 2)) / 3);
         for (let i = 0; i < n; i++) { const z = zN + 2 + i * 3 + 1.5, y = heightAt(gx, z); if (y < HARD.foot - 0.4) break;
           const h = 0.55 + 0.2 * ((i * 7) % 3) / 2, w = 0.75 + 0.12 * ((i * 5) % 3);
@@ -336,7 +336,7 @@ function draw(M, zone, fine, lamps = []) {
           if (solid) zone.circle(px, pz, 0.22, py - 0.4, py + 1.05); }
       }
     }
-    /* THE MOLE: a stone pier out from the east quay into deep water, a stair down its west side, a crane at its head */
+    yield; /* THE MOLE: a stone pier out from the east quay into deep water, a stair down its west side, a crane at its head */
     { const m = QUAY.mole, F = EAST, a = F.w(m.u - m.hw, 0), b = F.w(m.u + m.hw, 0), c = F.w(m.u + m.hw, m.out), d = F.w(m.u - m.hw, m.out), top = QUAY.y;
       const nrm = (p, q) => [p[0] - q[0], 0, p[1] - q[1]];
       tidal(a, d, top, nrm(a, b)); tidal(b, c, top, nrm(b, a)); tidal(d, c, top, nrm(d, a));
@@ -352,7 +352,7 @@ function draw(M, zone, fine, lamps = []) {
       crane(JIBS[0][0], JIBS[0][2], JIBS[0][3]); const l = F.w(m.u, 3); M.ink(C.dress2, SURF.slab, 0.04).box(l[0], top + 0.45, l[1], 0.4, 0.45, 0.4); lampIron(l[0], top + 0.9, l[1], 0, 1);
       if (solid) { zone.box(l[0], l[1], 0.4, 0.4, 0, top - 0.2, top + 0.9); zone.floor(l[0], l[1], 0.45, 0.45, 0, top + 0.9, true); }
     }
-    crane(JIBS[1][0], JIBS[1][2], JIBS[1][3]);
+    yield; crane(JIBS[1][0], JIBS[1][2], JIBS[1][3]);
     /* what a working quay has lying on it: stacked timber baulks and a few casks, by the cranes */
     if (fine) for (const [F, u, v, o] of [[WEST, 84, 7, -1], [WEST, 110, 9, -1], [EAST, 80, 6, 1]]) {
       const q = F.w(u, -o * v); M.at(q[0], QUAY.y, q[1], F.yaw + 0.2); M.ink(C.wood, SURF.wood, 0.1);
@@ -425,11 +425,11 @@ function boatMesh() {
 }
 
 /* ---------------- the piece ---------------- */
-function build(g, zone) {
-  const near = new Mesher(3541), lamps = []; draw(near, zone, true, lamps); const nm = near.mesh('ironhaven:causeway');
+function* build(g, zone) {
+  const near = new Mesher(3541), lamps = []; yield* draw(near, zone, true, lamps); const nm = yield* near.meshSteps('ironhaven:causeway');
   if (G.fx && G.fx.lamps) for (const l of lamps) { l.zone = 'ironhaven'; G.fx.lamps.push(l); }   /* a halo round each lantern once it is dark (fx/fx.js) */
-  const far = new Mesher(3542); draw(far, null, false); const fm = far.mesh('ironhaven:causeway:far'); fm.castShadow = false;
-  /* the boats: one hull, a mesh a boat; each floats at the tide's level or lies on the bed where the water has left it */
+  const far = new Mesher(3542); yield* draw(far, null, false); const fm = yield* far.meshSteps('ironhaven:causeway:far'); fm.castShadow = false;
+  yield; /* the boats: one hull, a mesh a boat; each floats at the tide's level or lies on the bed where the water has left it */
   const hull = boatMesh(), boats = BOATS.map(([x, z, yaw, size, lean], i) => {
     const m = i ? new THREE.Mesh(hull.geometry, hull.material) : hull; m.name = 'ironhaven:boat:' + i; m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false;
     const bed = heightAt(x, z), b = { m, x, z, yaw, size, lean, bed, y: () => Math.max(tideNow() - BOAT.draft * size, bed - 0.04) };

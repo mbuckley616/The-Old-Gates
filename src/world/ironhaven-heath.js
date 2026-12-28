@@ -86,9 +86,9 @@ export const HEATH = {
     stroke([{ x: c.x - 3, z: c.z - 1 }, { x: c.x + 3.4, z: c.z + 2 }], 8, '#600000', 2); stroke([{ x: LAMP.x, z: LAMP.z + 6 }, { x: c.x, z: c.z }, { x: c.x - 24, z: c.z + 30 }, { x: -170, z: 652 }, { x: -262, z: 690 }], 1.8, '#600000', 0.8);
     const m = driftAt(0, -2), n = driftAt(0, 14); for (const dz of [-0.2, 2.6, 5.4]) stroke([{ x: n[0] - 2.6, z: n[1] + dz }, { x: n[0] + 2.6, z: n[1] + dz }], 3.6, '#ff0000', 0.7); stroke([{ x: n[0], z: n[1] }, { x: m[0], z: m[1] }], 3.4, '#ff0000', 0.7); stroke([{ x: m[0], z: m[1] }, { x: m[0] + 5, z: m[1] + 22 }, { x: m[0] + 26, z: m[1] + 44 }], 2, '#600000', 1.2);
   },
-  build(g, zone) {
+  *build(g, zone) {
     const out = { chests: [], fires: [], smokes: [] };
-    for (const make of [buildEyrie, buildLamp, buildPier, buildDrift, buildBoat, buildShieling, buildHide, buildCairn]) {
+    for (const make of [buildEyrie, buildLamp, buildPier, buildDrift, buildBoat, buildShieling, buildHide, buildCairn]) { yield;
       const { mesh, at, far } = make(zone, out);
       if (far > 5000) { g.add(mesh); mesh.updateMatrixWorld(true); } else nearFar(g, mesh.name, at, mesh, new THREE.Object3D(), far);   /* the small ones are not drawn at all beyond where they are a few pixels */
     }

@@ -168,27 +168,27 @@ function granary(K) {
 }
 
 /* ---------------- the piece ---------------- */
-function raise(g, zone) {
+function* raise(g, zone) {
   const t0 = performance.now(), out = { lights: [], smokes: [] }, made = {};
-  const place = (id, c, dist, extra) => {
+  const place = function* (id, c, dist, extra) {
     const M = [new Mesher(3562), new Mesher(3562)], mine = HOUSES.filter((h) => (c.id ? h.at === c : h === c.h));
-    M.forEach((m, i) => { const K = plot(m, i ? null : zone, !i, i ? null : out); for (const h of mine) house(K, h); if (extra) extra(K); });
-    const y = H(c.x, c.z); nearFar(g, 'farms:' + id, [c.x, y, c.z], finish(M[0], 'farms:' + id), finish(M[1], 'farms:' + id + ':far'), dist);
+    for (const [i, m] of M.entries()) { const K = plot(m, i ? null : zone, !i, i ? null : out); for (const h of mine) { yield; house(K, h); } yield; if (extra) extra(K); }
+    yield; const y = H(c.x, c.z), a = finish(M[0], 'farms:' + id); yield; nearFar(g, 'farms:' + id, [c.x, y, c.z], a, finish(M[1], 'farms:' + id + ':far'), dist); yield;
   };
-  place('south', S, 210, south); place('west', W, 190, west); place('east', E, 200, east);
-  for (const h of HOUSES.filter((q) => !q.at)) place(h.id, { h, x: h.x, z: h.z }, 150, (K) => { const c = Math.cos(h.yaw), s = Math.sin(h.yaw), at = (x, z, yaw) => K.on(h.x + x * c + z * s, h.z - x * s + z * c, h.yaw + yaw); at(h.L + 2.2, 0.5, 0.3); peats(K, 1.5, 0.8, 1.1, seed(h.id)); at(-h.L - 2.4, -1, 1.3); rick(K, 1.6, 2.9, seed(h.id)); at(-1.5, 6.5, 0.2); THINGS.kale(K, 3, 3, 2); if (h.id !== 'l2') { at(2, -6, 0.1); THINGS.washing(K, seed(h.id)); } });
+  yield* place('south', S, 210, south); yield* place('west', W, 190, west); yield* place('east', E, 200, east);
+  for (const h of HOUSES.filter((q) => !q.at)) yield* place(h.id, { h, x: h.x, z: h.z }, 150, (K) => { const c = Math.cos(h.yaw), s = Math.sin(h.yaw), at = (x, z, yaw) => K.on(h.x + x * c + z * s, h.z - x * s + z * c, h.yaw + yaw); at(h.L + 2.2, 0.5, 0.3); peats(K, 1.5, 0.8, 1.1, seed(h.id)); at(-h.L - 2.4, -1, 1.3); rick(K, 1.6, 2.9, seed(h.id)); at(-1.5, 6.5, 0.2); THINGS.kale(K, 3, 3, 2); if (h.id !== 'l2') { at(2, -6, 0.1); THINGS.washing(K, seed(h.id)); } });
   /* the walls of the fields and the folds, one mesh */
   const D = new Mesher(4), fold = FOLDS.map(([x, z, r], k) => ({ h: 1.35, pts: Array.from({ length: 15 }, (_, i) => { const a = i / 14 * 6.28319 + 1.2 + k; const q = r * (1 + 0.08 * Math.sin(a * 2 + k)); return [x + Math.sin(a) * q, z + Math.cos(a) * q]; }) }));
   const P = PADDOCK;
-  dykes(D, zone, [...WALLS, { pts: box([[P.x - P.hx, P.z - P.hz], [P.x + P.hx, P.z - P.hz], [P.x + P.hx, P.z + P.hz], [P.x - P.hx, P.z + P.hz]]), h: 1.3 }], onRoad, 100);
-  dykes(D, zone, YARDS.map((q) => ({ ...q, h: 0.95 })), (x, z) => YARDS.some((q) => Math.hypot(x - q.gate[0], z - q.gate[1]) < 1.7), 300);
-  dykes(D, zone, fold, (x, z) => [[-655, 317, 0], [-647.5, 303, 2.4], [-657.8, 324.3, 2.6], [-650.5, 333, 2.2]].some(([a, b, r]) => Math.hypot(x - a, z - b) < r), 200);
-  const dm = finish(D, 'farms:dykes'); g.add(dm);
+  yield* dykes(D, zone, [...WALLS, { pts: box([[P.x - P.hx, P.z - P.hz], [P.x + P.hx, P.z - P.hz], [P.x + P.hx, P.z + P.hz], [P.x - P.hx, P.z + P.hz]]), h: 1.3 }], onRoad, 100);
+  yield* dykes(D, zone, YARDS.map((q) => ({ ...q, h: 0.95 })), (x, z) => YARDS.some((q) => Math.hypot(x - q.gate[0], z - q.gate[1]) < 1.7), 300);
+  yield* dykes(D, zone, fold, (x, z) => [[-655, 317, 0], [-647.5, 303, 2.4], [-657.8, 324.3, 2.6], [-650.5, 333, 2.2]].some(([a, b, r]) => Math.hypot(x - a, z - b) < r), 200);
+  yield; const dm = finish(D, 'farms:dykes'); g.add(dm);
   /* the stubble's stooks, one finish */
-  const T = new Mesher(5), TK = plot(T, zone, false, null); for (let i = 0; i < 5; i++) for (let j = 0; j < 7; j++) { const x = 718 + j * 10.5 + 1.5 * roll(12, i, j) + i, z = -355 + i * 12 + j * 1.6 + 1.5 * roll(13, i, j); TK.on(x, z, 0.4 + 0.3 * roll(14, i, j)); THINGS.stook(TK, i * 7 + j); } g.add(finish(T, 'farms:stooks'));
-  g.add(windowLights(out.lights));
+  yield; const T = new Mesher(5), TK = plot(T, zone, false, null); for (let i = 0; i < 5; i++) for (let j = 0; j < 7; j++) { const x = 718 + j * 10.5 + 1.5 * roll(12, i, j) + i, z = -355 + i * 12 + j * 1.6 + 1.5 * roll(13, i, j); TK.on(x, z, 0.4 + 0.3 * roll(14, i, j)); THINGS.stook(TK, i * 7 + j); } g.add(finish(T, 'farms:stooks'));
+  yield; g.add(windowLights(out.lights));
   g.add(Object.assign(smoke(out.smokes.map((s) => ({ x: s.x, y: s.y, z: s.z, tall: 20 + 12 * s.k, wide: 2.6 + 1.5 * s.k, dark: 0.16, hot: 0 }))), { name: 'farms:smoke' }));
-  for (const h of [Horses.add({ id: 'farms:east:0', zone: 'ironhaven', keep: { box: [P.x, P.z, P.hx - 1.4, P.hz - 1.4, 0] }, x: P.x - 6, z: P.z + 3, yaw: 2.1, coat: 'bay', habit: 'graze' }), Horses.add({ id: 'farms:east:1', zone: 'ironhaven', keep: { box: [P.x, P.z, P.hx - 1.4, P.hz - 1.4, 0] }, x: P.x + 8, z: P.z - 4, yaw: 0.6, coat: 'chestnut', habit: 'curious' }), Horses.add({ id: 'farms:south:0', zone: 'ironhaven', keep: { box: [-52.3, 359.2, 0.9, 1.5, 0.65 + Math.PI] }, x: -52.3, z: 359.2, yaw: 0.65 + Math.PI, coat: 'black', habit: 'stall' })]) g.add(h.root);
+  yield; for (const h of [Horses.add({ id: 'farms:east:0', zone: 'ironhaven', keep: { box: [P.x, P.z, P.hx - 1.4, P.hz - 1.4, 0] }, x: P.x - 6, z: P.z + 3, yaw: 2.1, coat: 'bay', habit: 'graze' }), Horses.add({ id: 'farms:east:1', zone: 'ironhaven', keep: { box: [P.x, P.z, P.hx - 1.4, P.hz - 1.4, 0] }, x: P.x + 8, z: P.z - 4, yaw: 0.6, coat: 'chestnut', habit: 'curious' }), Horses.add({ id: 'farms:south:0', zone: 'ironhaven', keep: { box: [-52.3, 359.2, 0.9, 1.5, 0.65 + Math.PI] }, x: -52.3, z: 359.2, yaw: 0.65 + Math.PI, coat: 'black', habit: 'stall' })]) g.add(h.root);
   /* the three small things' chests */
   const w = (p, lx, lz) => { const c = Math.cos(p.yaw), s = Math.sin(p.yaw); return [p.x + lx * c + lz * s, p.z - lx * s + lz * c]; }, b = w(BOAT, 0.25, 0.5), c = w(CELL, 0, -0.95), n = w(GRAN, 0.85, GRAN.hz + 0.45);
   made.chests = [{ id: 'ironhaven:farms:boat', x: b[0], z: b[1], yaw: BOAT.yaw + Math.PI / 2, reach: 0 }, { id: 'ironhaven:farms:cell', x: c[0], z: c[1], yaw: CELL.yaw + Math.PI, reach: 1 }, { id: 'ironhaven:farms:granary', x: n[0], z: n[1], yaw: GRAN.yaw + Math.PI / 2, reach: 1, small: true }];   /* along the porch, not off its edge (Session 3583) */

@@ -17,7 +17,7 @@ import { buildWorks, WORKS, STRAIGHTS } from './ironhaven-outside-works.js';
 
 export const OUTSIDE = {
   id: 'outside', order: 9,
-  build(g, zone) { return { crypt: buildCrypt(g, zone), vault: buildVault(g, zone), works: buildWorks(g, zone), spots: buildWayshrines(g, zone, 'ironhaven').spots }; },
+  *build(g, zone) { return { crypt: buildCrypt(g, zone), vault: (yield, yield* buildVault(g, zone)), works: (yield, yield* buildWorks(g, zone)), spots: (yield, 0) || buildWayshrines(g, zone, 'ironhaven').spots }; },
   jumps({ facing, leaper, S }) {
     const both = () => { leaper(200); S.c.glide = true; }, e0 = STRAIGHTS[0], top = [e0.a[0] + e0.d[0] * 2, e0.a[1] + e0.d[1] * 2], down = e0.b;   /* (on the trestle's own line and facing down it: held forward from beside it, one walked off its side in the third second; Session 3638) */
     return {

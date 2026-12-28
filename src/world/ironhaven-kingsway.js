@@ -28,8 +28,8 @@
 import { G } from '../game/ctx.js';
 import { Mesher, SURF } from './kit.js';
 import { PLAN, streetY } from './ironhaven.js';
-import { layDistrict, watch } from './ironhaven-kit.js';
-import { buildAldredStatue, statueAhead } from './aldredstatue.js';
+import { districtSteps, watch } from './ironhaven-kit.js';
+import { statueSteps, statueAhead } from './aldredstatue.js';
 import { palace, tower, tools, INK } from './ironhaven-kingsway-halls.js';
 
 const SQ = PLAN.square, gy = streetY;
@@ -67,7 +67,7 @@ function houses() {
     { pts: [[8, -300], [45, -300]], wide: 9, sides: 'right', look: 'pale', storeys: [3, 4], set: [0, 0], gap: 0, depth: [8, 8.4], shops: 0.3 },
   ];
   for (const e of [-1, 1]) streets.push({ pts: [[e * m, -194.5], [e * m, zn]], wide: 5, sides: 'both', look: 'grey', storeys: [2, 3], depth: [8, 9.4], gap: 0.05, shops: 0.1 });
-  return layDistrict({ id: 'kingsway', look: 'pale', ok: mine, streets });
+  return districtSteps({ id: 'kingsway', look: 'pale', ok: mine, streets });
 }
 
 /* ---------------- the paving ---------------- */
@@ -176,16 +176,16 @@ function furnish(M, zone, lamps) {
 }
 
 /* ---------------- the piece ---------------- */
-function build(g, zone) {
+function* build(g, zone) {
   const t0 = performance.now(), lamps = [];
   /* the houses, and their switch */
-  const D = houses(); D.add(g, zone); const W = watch(g, [D]), t1 = performance.now();
+  const D = yield* houses(); yield; D.add(g, zone); const W = watch(g, [D]), t1 = performance.now(); yield;
   /* near: the paving and what stands on it; the two buildings, a mesh each */
-  const mesh = (seed, fn, name, shadow = true) => { const M = new Mesher(seed); const out = fn(M); const m = M.mesh(name); m.castShadow = shadow; return [m, out]; };
-  const [paving] = mesh(35451, (M) => { pave(M, true); furnish(M, zone, lamps); }, 'ironhaven:kingsway');
-  const [west, bell] = mesh(35452, (M) => { palace(M, zone, HERALD, true); return tower(M, zone, BELFRY, true); }, 'ironhaven:herald');
-  const [east] = mesh(35453, (M) => palace(M, zone, SUPPLY, true), 'ironhaven:supplies');
-  const [far] = mesh(35454, (M) => { pave(M, false); palace(M, null, HERALD, false); tower(M, null, BELFRY, false); palace(M, null, SUPPLY, false); }, 'ironhaven:kingsway:far', false);
+  const mesh = function* (seed, fn, name, shadow = true) { const M = new Mesher(seed); let out; for (const f of [].concat(fn)) { out = f(M); yield; } const m = yield* M.meshSteps(name); yield; m.castShadow = shadow; return [m, out]; };
+  const [paving] = yield* mesh(35451, [(M) => pave(M, true), (M) => furnish(M, zone, lamps)], 'ironhaven:kingsway');
+  const [west, bell] = yield* mesh(35452, [(M) => palace(M, zone, HERALD, true), (M) => tower(M, zone, BELFRY, true)], 'ironhaven:herald');
+  const [east] = yield* mesh(35453, (M) => palace(M, zone, SUPPLY, true), 'ironhaven:supplies');
+  const [far] = yield* mesh(35454, [(M) => pave(M, false), (M) => palace(M, null, HERALD, false), (M) => tower(M, null, BELFRY, false), (M) => palace(M, null, SUPPLY, false)], 'ironhaven:kingsway:far', false);
   if (G.fx && G.fx.lamps) for (const l of lamps) { l.zone = 'ironhaven'; G.fx.lamps.push(l); }
   /* what is stood on: the street (the walk a kerb higher than the setts), the platform's three steps, the statue's two */
   { const zm = (KW.south + KW.north) / 2, hz = (KW.south - KW.north) / 2; zone.floor(0, zm, KW.hw, hz, 0, (lx, lz) => gy(zm + lz) + (Math.abs(lx) > KW.kerb ? KW.up : 0.07));
@@ -196,7 +196,7 @@ function build(g, zone) {
   root.add(paving, west, east, far); g.add(root);
   const t2 = performance.now();
   /* Aldred, on the platform's two steps, facing south down the King's Way */
-  const S = SQUARE.statue, statue = buildAldredStatue({ x: S.x, z: S.z, yaw: Math.PI, y: S.y, zone: 'ironhaven', home: root, court: false, size: S.size });
+  const S = SQUARE.statue, statue = yield* statueSteps({ x: S.x, z: S.z, yaw: Math.PI, y: S.y, zone: 'ironhaven', home: root, court: false, size: S.size });
   let near = true, hold = false;
   const set = (on) => { near = on; paving.visible = west.visible = east.visible = on; statue.group.visible = on; far.visible = !on; };
   root.update = (camera) => { if (hold) return; const p = camera.position, d = Math.hypot(Math.max(0, Math.abs(p.x) - 80), Math.max(0, p.z - KW.gate, SQUARE.north - p.z)); const want = near ? d < KW.near + 20 : d < KW.near; if (want !== near) set(want); };

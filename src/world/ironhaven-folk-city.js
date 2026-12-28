@@ -14,8 +14,9 @@ const SEEN = 110, GAP = 1.25;
 const PLAN = { ...IRON, doors(T, B) { const D = (T.doors = IRON.doors(T, B)), m = fill(T); this.PLACES = { ...IRON.PLACES, ...m.places }; this.PEOPLE = [...IRON.PEOPLE, ...m.people]; T.kinds = m.kinds; return D; } };
 
 export class Ironfolk extends Townsfolk {
-  constructor(B, zone) {
-    super(B, zone, { ...PLAN, DECKS: IRON.DECKS });
+  constructor(B, zone, steps) { super(B, zone, { ...PLAN, DECKS: IRON.DECKS }, steps); }
+  *raise(B, zone, plan) {
+    yield* super.raise(B, zone, plan);
     for (const c of this.people) { if (c.o.file) { c.boss = this.people.find((q) => q.o.tag === c.o.file[0]); c.back = c.o.file[1] * GAP; } }
     /* the far figures of those behind the camera, and past 260 m where one is two pixels tall, are not drawn */
     const F = this.far, put = F.put, d = new THREE.Vector3(); F.put = (x, y, z, ...r) => { const c = G.camera.position; G.camera.getWorldDirection(d); const dx = x - c.x, dz = z - c.z; if (dx * d.x + dz * d.z > -6 && dx * dx + dz * dz < 67600) put.call(F, x, y, z, ...r); };
