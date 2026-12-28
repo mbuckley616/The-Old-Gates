@@ -144,7 +144,7 @@ export const DUELIST = {
 export const duelistRow = () => ({ id: 'duelist:0', kind: 'duelist', x: DUEL.x, z: DUEL.z, yaw: DUEL.yaw, look: LOOK, weapon: 'longsword' });
 
 /* ---- Duelists in the world (Session 3423).
-   Where one may wait, by region: eight places, each open level ground beside a way people take or on a shore, 20 to
+   Where one may wait, by region: nine places, each but the last of the vale's open level ground beside a way people take or on a shore, 20 to
    40 m off a road so that a traveller may pass it by (it comes at twelve metres), none on a road the measured fighter
    walks (the crypt road, the north road, the east road), none within 90 m of a pack's round, 60 m of a jump-in that was
    there before, or anything built, and no two within 400 m of each other, so that two are never in sight. Each faces
@@ -153,16 +153,20 @@ export const duelistRow = () => ({ id: 'duelist:0', kind: 'duelist', x: DUEL.x, 
                            farmroad    open ground south of the farm road, between the farm and the hamlet
                            northshore  the bay's north shore, west of the tall ruin
                            southshore  the bay's south shore, north of the barrow
+                           tiltyard    in the old lists, the last of the bouts held there (world/fieldkeep.js; Session 3924; his note, 28 Dec 2026)
      the Deepwood (2, 3)   fields      beside the road where it climbs from the farmland to the scarp
                            passfoot    beside the road in from the pass
                            brook       on the brook's bank in the southern fields
                            upland      a clearing in the close wood west of the broad water: the one place of tier 3 */
+/* what a place adds to the row of the one who waits there, by the place's id: the place's own file lays it here */
+export const SEATS = {};
 export const DUELS = {
   vale: [
     { id: 'wayside', x: -340, z: 164, yaw: 0 },
     { id: 'farmroad', x: 176, z: 320, yaw: 0 },
     { id: 'northshore', x: 658, z: 178, yaw: 0 },
     { id: 'southshore', x: 584, z: 572, yaw: Math.PI },
+    { id: 'tiltyard', x: -414.4, z: 219.5, yaw: 0 },   /* 82 m from the wayside's, so never both on a day (`apart`) */
   ],
   deepwood: [
     { id: 'fields', x: 104, z: 128, yaw: -0.8 },
@@ -178,7 +182,7 @@ export const DUELS = {
     { id: 'portroad', x: 398, z: 452, yaw: Math.PI / 2 },
   ],
 };
-/* `odds`: the chance that one waits at a place on a day. With eight places that is two or three in the whole world on
+/* `odds`: the chance that one waits at a place on a day. With nine places that is two or three in the whole world on
    a day, one in the region you are in, and for one who wanders past a place or two a day a meeting every few days.
    Nobody waits on the first day: a new character's first morning, and the day every jump-in opens on, are as they were.
    `far`: how far off the player must be for one to arrive or leave unseen when the day turns.
@@ -234,7 +238,7 @@ export function duelRows(region, day) {
   for (const q of DUELS[region] || []) {
     if (!waits(q.id, day)) continue;
     const v = vary(q.id), k = DUELING.tier[Math.min(3, tierAt(region, q.x, q.z))];
-    T.push({ id: 'duel:' + q.id + ':' + day, kind: 'duelist', zone: region, x: q.x, z: q.z, yaw: q.yaw, look: v.look, weapon: 'longsword', unique: true, scale: v.scale, hp: Math.round(DUELIST.hp * k[0]), power: +(DUELIST.power * k[1]).toFixed(1), vary: v });
+    T.push({ id: 'duel:' + q.id + ':' + day, kind: 'duelist', zone: region, x: q.x, z: q.z, yaw: q.yaw, look: v.look, weapon: 'longsword', unique: true, scale: v.scale, hp: Math.round(DUELIST.hp * k[0]), power: +(DUELIST.power * k[1]).toFixed(1), vary: v, ...(SEATS[q.id] || {}) });
   }
   return T;
 }

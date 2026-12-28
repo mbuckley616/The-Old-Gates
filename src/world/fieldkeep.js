@@ -19,13 +19,15 @@
 //     narrower than it is. Killed, the undercroft is empty for some days.
 //   the tiltyard: three outlaws hold bouts in the old lists. One waits in the ring and the others look on over the tilt. Come into the ring and he
 //     alone fights you; when he is down the next walks round and takes his place, and the third, the best of them, has the
-//     purse. Lay a hand on one who is looking on and that is over: whoever is left comes at once.
+//     purse. Lay a hand on one who is looking on and that is over: whoever is left comes at once. On some days
+//     a Duelist looks on with them, and has the last bout (Session 3924).
 // Nothing is saved of the first two: the outlaws are out again whenever the vale's bodies are made anew (a rest, a load), and
 // the wolves' place is read off the clock. Of the rest only the day the bear fell is. The rows are the vale's, called in actors/foes.js (`table`). Every number is a first guess.
 import { G, say } from '../game/ctx.js';
 import { S, flag, setFlag } from '../game/state.js';
 import * as Land from './land.js';
 import { band } from '../actors/band.js';
+import { SEATS } from '../actors/duelist.js';
 import { MINEHEAD, mineAt, mineY } from './minehead.js';
 import { BOULDERS, bouldersAt } from './boulders.js';
 import { CRANNOG, crannogAt } from './crannog.js';
@@ -196,13 +198,15 @@ G.on('death', (f) => { if (f && f.id === 'huntlodge:0') setFlag('huntlodge:bear'
    carries, his health, the weight of his blows and his size, in the order they fight; `rail`: where the others look on from, behind the
    tilt; `way`: from there by the length that was knocked flat; `beat`: seconds between one falling and the next setting off, and `pace` of
    his walk, so that there is time for a breath and a drink; `sight`: how far the one in the ring looks; `call`: how near the last bout's winner must still be
-   for the next man to come straight on; `over`: how far off one must be for them to take up the bouts again once the terms were broken */
+   for the next man to come straight on; `meet`: and how near on his walk round, for him to take it up there; `overs`: from how near they strike over the tilt, which is no higher than a blade is held; `over`: how far off one must be for them to take up the bouts again once the terms were broken */
 export const BOUTS = {
-  ring: [-9, 5.5], rail: [null, [-8.2, -1.05], [-11.4, -1.1]], way: [[-4.05, -1.3], [-4.05, 1.5]],
-  men: [{ weapon: 'axe' }, { weapon: 'sword', shield: true, hp: 60 }, { weapon: 'sword', shield: true, hp: 120, power: 14, posture: 80, scale: 1.06 }],
-  /* the third is dear to one who only clicks (the rule of actors/clearing.js, `parked`), and waits less between his blows */
-  best: { gap: [0.55, 1.2], parked: { within: 2, swung: 1.6, secs: 9, cools: 1, knocks: 3, knock: 0.6, keeps: 0.4, earned: 1, missed: 0.8, steady: 5, trade: 1.8 } },
-  beat: 3, pace: 2.4, sight: 12, call: 24, over: 45,
+  ring: [-9, 5.5], rail: [null, [-8.2, -1.05], [-11.4, -1.1], [-14.4, -1.1]], way: [[-4.05, -1.3], [-4.05, 1.5]],
+  /* `fights`: what a bout's man has over an outlaw. The first has nothing. The other two are dear to one who only clicks (the rule of
+     actors/clearing.js, `parked`; `firm`, so that quick blows without end do not stop theirs; Session 3924), and the third waits less */
+  men: [{ weapon: 'axe' },
+    { weapon: 'sword', shield: true, hp: 68, fights: { parked: { within: 2, swung: 1.6, secs: 9, cools: 1, knocks: 2, knock: 1.2, firm: 2, keeps: 0.4, earned: 1, missed: 0.8, steady: 5, trade: 2.4 } } },
+    { weapon: 'sword', shield: true, hp: 160, power: 13, posture: 100, scale: 1.06, fights: { gap: [0.55, 1.2], parked: { within: 2, swung: 1.6, secs: 9, cools: 1, knocks: 2, knock: 1.2, firm: 2, keeps: 0.4, earned: 1, missed: 0.8, steady: 5, trade: 3.8 } } }],
+  beat: 3, pace: 2.4, sight: 12, call: 24, meet: 5, overs: 2.6, over: 45,
 };
 /* `broken`: somebody laid a hand on one who was only looking on. Forgotten when the bodies are made anew */
 const Terms = { broken: false };
@@ -210,14 +214,19 @@ G.on('foes', (add) => { if (!add) Terms.broken = false; });
 export const termsBroken = () => Terms.broken;
 const lists = () => G.foes.filter((o) => o.boutN !== undefined && !o.dead);
 export function boutAt(f, hour, out = {}, dl, tg) {
-  if (f.boutN === undefined) { f.boutN = +f.id.split(':').pop(); if (f.lead) f.k = { ...f.k, ...BOUTS.best }; }
+  if (f.boutN === undefined) { f.boutN = +f.id.split(':').pop(); f.k = { ...f.k, ...BOUTS.men[f.boutN].fights, overs: BOUTS.overs }; }
+  /* a Duelist, on a day one is here, has the last bout: it stands with those who look on, is in no hurry to help them if the terms are
+     broken, and comes when the three are down. Struck while it waits, it fights, and so does everybody else */
   const B = BOUTS, i = f.boutN, dt = Math.min(0.1, Math.max(0, G.t - (f.boutT ?? G.t))); f.boutT = G.t;
   const left = lists(), mine = !left.some((o) => o.boutN < i), d = tg ? f.dist(tg) : 1e9;
   if (Terms.broken && d > B.over && left.every((o) => o.ai !== 'fight')) Terms.broken = false;
-  if (!Terms.broken && !mine) {
+  const rouse = () => { Terms.broken = true; for (const o of left) if (!o.last) { o.waits = false; o.sight = o.k.sight; o.aggro(true, true); } };
+  if (f.last && !mine && f.ai === 'fight' && !Terms.broken) rouse();
+  const broken = Terms.broken && !f.last;
+  if (!broken && !mine && !(f.last && f.ai === 'fight')) {
     f.waits = true; f.sight = 0; f.boutS = 0; f.boutU = 0;
     /* struck, shot or burned while he looks on: that is the end of the terms, and everybody left comes */
-    if (f.hp < f.hpMax || f.ai === 'fight') { if (f.ai !== 'return') { Terms.broken = true; for (const o of left) { o.waits = false; o.sight = o.k.sight; o.aggro(true, true); } } }
+    if (!f.last && (f.hp < f.hpMax || f.ai === 'fight') && f.ai !== 'return') rouse();
     [out.x, out.z] = tiltAt(...B.rail[i]); out.pace = 0;
     const on = left.find((o) => o.ai === 'fight'); out.yaw = on ? f.yawTo(on) : tg && !tg.sneak && d < B.sight ? f.yawTo(tg) : facing(out.x, out.z, tiltAt(...B.ring));
     return out;
@@ -225,14 +234,16 @@ export function boutAt(f, hour, out = {}, dl, tg) {
   f.waits = false;
   /* his turn: round by the gap to the ring, unless nobody is near enough to see him walk it. The way does not run on ahead of him */
   const L = f.boutL || (f.boutL = i ? [B.rail[i], ...B.way, B.ring] : [B.ring, B.ring]); let q = along(L, f.boutS || 0);
-  if (i && !Terms.broken && !q.end) {
+  if (i && !broken && !q.end) {
     f.boutU = (f.boutU || 0) + dt;
     if (d >= 120) f.boutS = 1e3; else if (f.boutU > B.beat && f.ai === 'idle' && f.distHome() < 1.6) f.boutS = (f.boutS || 0) + B.pace * dt;
     q = along(L, f.boutS || 0); f.sight = f.ai === 'fight' ? f.k.sight : 0;
+    /* whoever comes to meet him on the way round is met: he is not to be cut down as he walks (Session 3924) */
+    if (!q.end && tg && !tg.dead && !tg.sneak && d < ((f.boutU || 0) > B.beat ? B.meet : B.meet / 2) && f.ai === 'idle') { f.sight = f.k.sight; f.aggro(true); }
     /* in the ring, and whoever beat the last man is still there and not hiding: he comes straight on */
     if (q.end && tg && !tg.dead && !tg.sneak && d < B.call && f.ai === 'idle') { f.sight = f.k.sight; f.aggro(true); }
-  } else f.sight = f.ai === 'fight' || Terms.broken ? f.k.sight : B.sight;
-  if (Terms.broken) q = along(L, 1e3);
+  } else f.sight = f.ai === 'fight' || broken ? f.k.sight : B.sight;
+  if (broken) q = along(L, 1e3);
   [out.x, out.z] = tiltAt(q.x, q.z); out.pace = q.end || (f.boutU || 0) <= B.beat ? 0 : B.pace;
   const [ex, ez] = tiltAt(q.x + q.dx, q.z + q.dz); out.yaw = q.end ? (tg && !tg.sneak && d < B.sight ? f.yawTo(tg) : facing(out.x, out.z, tiltAt(4, 7))) : out.pace ? facing(out.x, out.z, [ex, ez]) : tg ? f.yawTo(tg) : 0;
   return out;
@@ -243,4 +254,6 @@ export function boutFoes() {
   return B.men.map((m, i) => { const [x, z] = tiltAt(...(B.rail[i] || B.ring)); return { id: 'tiltyard:' + i, kind: 'bandit', x, z, y: Land.heightAt(x, z), yaw: facing(x, z, tiltAt(4, 7)), sight: i ? 0 : B.sight, lead: i === B.men.length - 1, stay: true, route: [[x, z]], slot: [0, 0], at: boutAt, band: 'tiltyard', ...m }; });
 }
 /* the lists either side of the tilt, through its two gaps, out by the ends and the south side, and round to the stand's fallen end */
+SEATS.tiltyard = { at: lastBout, route: [[...tiltAt(...BOUTS.rail[3])]], slot: [0, 0], stay: true, band: 'tiltyard' };
+export function lastBout(f, hour, out, dl, tg) { if (!f.last) { f.last = true; f.seat = 'tiltyard'; f.boutN = 3; f.k.overs = BOUTS.overs; } return boutAt(f, hour, out, dl, tg); }
 place('tiltyard', { x: TILTYARD.x, z: TILTYARD.z, r: 60, at: () => [[-31, 5], [-18, 5], [-4.05, 5], [-4.05, 1.5], [-4.05, -1.5], [-4.05, -5], [12.15, 5], [12.15, 1.5], [12.15, -1.5], [12.15, -5], [24, 5], [24, -5], [-18, -5], [-31, -5], [-31, 0], [31, 0], [-35.9, 0], [35.9, 0], [-41, 0], [41, 0], [0, 10.9], [0, 15], [-41, 15], [41, 15], [41, -16], [24, -16.5], [-41, -16]].map(([u, v]) => { const [x, z] = tiltAt(u, v); return [x, z, Zones.vale.groundAt(x, z, Land.heightAt(x, z) + 1)]; }) });
