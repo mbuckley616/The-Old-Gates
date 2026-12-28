@@ -168,7 +168,7 @@ const foot = () => { G.control = false; fadeTo(1, 0.6, () => { place(G.player, T
 function spotsOnce() {
   if (spots) return; spots = true;
   addSpot({ id: 'act:ring', zone: 'gate2', x: RING.x, z: RING.z, y: RING.y, r: 3.6, label: 'Examine the ring of marks', when: acting, act: first });
-  addSpot({ id: 'act:down', zone: 'vale', x: TALL.x, z: TALL.z, y: heightAt(TALL.x, TALL.z) + TALL.top, r: 2.8, ruin: true, label: 'Go down to the foot of the tower', when: () => acting() && !!S.c.leap && G.t > G.player.upT /* (not in the stone's own moment: fx/awaken.js) */, act: foot });
+  addSpot({ id: 'act:down', zone: 'vale', x: TALL.x, z: TALL.z, get y() { return heightAt(TALL.x, TALL.z) + TALL.top; } /* asked as it is wanted: a game may be taken up in another region, whose land it would be read off (Session 3898) */, r: 2.8, ruin: true, label: 'Go down to the foot of the tower', when: () => acting() && !!S.c.leap && G.t > G.player.upT /* (not in the stone's own moment: fx/awaken.js) */, act: foot });
 }
 
 /* who is not here while the act is on: the Warden, who is a man outside, and what an opened ring let out at this door, which is shut
