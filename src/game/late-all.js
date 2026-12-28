@@ -30,6 +30,7 @@ import '../world/roadside-iron.js';
 import '../world/roadside-coast.js';
 import { Ride } from './ride.js';   /* riding (Session 3517) */
 import { Sail } from './sail.js';   /* a ship to steer, on its test links (Session 3698) */
+import { Sealing } from './sealmoment.js';   /* the seal at the end of a great gate, on its test links alone (Session 3913) */
 import { Schools } from './schools.js';   /* the schools' powers, on their test links alone (Session 3601) */
 import { Treasures } from './treasures.js';   /* the things at the end of the hard ways (Session 3859) */
 import { wireVarek } from '../actors/varek.js';   /* Varek, where a flag stands him (Session 3430) */
@@ -48,9 +49,10 @@ import { SEA } from '../world/sea.js';
 import { iceboundSounds } from '../actors/icebound-sounds.js';
 import { roadSounds } from '../core/roadsounds.js';
 import { schoolSounds } from '../core/schoolsounds.js';
+import { sealSounds } from '../core/sealsounds.js';
 import { stoneSounds } from '../core/stonesounds.js';
 
-for (const lay of [burnedSounds, diveSounds, hareSounds, iceboundSounds, roadSounds, schoolSounds, stoneSounds]) lay(KIT.def, KIT);
+for (const lay of [burnedSounds, diveSounds, hareSounds, iceboundSounds, roadSounds, schoolSounds, sealSounds, stoneSounds]) lay(KIT.def, KIT);
 
 /* fights on test links alone (actors/foes.js, `GUESTS`): `k` the kind's row, `attach` its body and mind, `ahead` (a generator) the shape it is made of, `row` who stands where when the world's `flag` is set */
 Object.assign(GUESTS, {
@@ -68,4 +70,4 @@ Object.defineProperty(SEA, 'foes', { get: () => (S.w.flags.icebound ? [iceboundR
 /* once, when the world is built and these are here (main.js) */
 export function wire(scene, ui) { wireVarek(); Schools.init(scene, ui); }
 
-export { JUMPS, isFar, runJump, Burned, Diving, Opening, Ride, Roadside, Sail, Treasures };
+export { JUMPS, isFar, runJump, Burned, Diving, Opening, Ride, Roadside, Sail, Sealing, Treasures };

@@ -105,7 +105,7 @@ vec2 lineAt(float ln, float cx, float fy, float cols, float seed, float e){
 /* along a course (a ring, the ground): p.x along it and p.y across, both in lines' heights; a page of it, then the next */
 vec2 courseAt(vec2 p, float e, float lane){ float cx = p.x / 0.62 + lane * 9.0, pg = floor(cx / 21.0); return lineAt(6.0 - floor(p.y) + hashS(vec2(pg + 50.0, lane)) * 40.0 - fract(hashS(vec2(pg + 50.0, lane)) * 40.0), cx - pg * 21.0, fract(p.y), 19.0, lane + 4.0, e); }
 float signAt(vec2 p, float e, float lane){ return courseAt(p, e, lane).x; }`;
-const FACE = /* glsl */`
+export const FACE = /* glsl */`
   vec3 wn = normalize(vWN), wp = vWPos; vec2 q = vU.xy; float kind = vU.z, n1 = texture2D(noiseTex, q * 0.07 + vV.y * 0.31).r, n2 = texture2D(noiseTex, q * 0.31 + vV.y * 0.17).g, n3 = texture2D(noiseTex, q * 1.13).b;
   /* one block from the next, a course of them round each ring */
   float bx = q.x / 1.3 + vV.y * 0.37, f = fract(bx), tone = texture2D(noiseTex, vec2(floor(bx) * 0.137, vV.y * 0.219 + 0.1)).a, jw = max(0.012, fwidth(bx)), joint = kind < 1.5 ? smoothstep(0.0, jw, f) * smoothstep(1.0, 1.0 - jw, f) : 1.0;
@@ -126,7 +126,7 @@ const FACE = /* glsl */`
     vec2 w = cols > 0.5 ? lineAt(floor(-z.x) + 60.0, cols - z.y / 0.62, fract(z.x), cols, lane, e) : courseAt(z, e, lane);
     cutW = mix(w.x, 0.36 * w.y, far); cutK = cutW; st *= mix(0.94, 0.13, cutW); }
   diffuseColor.rgb = st;`;
-const BUMP = /* glsl */`
+export const BUMP = /* glsl */`
   if (vU.z > 0.5 && vU.z < 1.5) { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); float hx = dFdx(cutW) * -0.022, hy = dFdy(cutW) * -0.022; vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec3 g = sign(det) * (hx * r1 + hy * r2); normal = normalize(max(abs(det), 1e-9) * normal - g); }`;
 const LIGHT = /* glsl */`{
   float lane = mod(vV.y, 20.0), out_ = vV.x, night = 0.55 + 0.45 * uNight, far = smoothstep(14.0, 50.0, length(vViewPosition));
