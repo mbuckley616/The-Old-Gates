@@ -11,7 +11,7 @@ import * as Land from './land.js';
 import { Mesher, SURF } from './kit.js';
 import { Zones } from './collide.js';
 import { BARROW, barrowAt } from './layout.js';
-import { rng, fbm } from '../core/util.js';
+import { rng, fbm, drain } from '../core/util.js';
 import { G } from '../game/ctx.js';
 import { GLOWS } from './cavedark.js';
 import { mergeGeos } from '../render/shared.js';
@@ -42,14 +42,15 @@ function domeOf(gy) {
   };
 }
 
-export function buildBarrow(scene) {
+export function buildBarrow(scene) { return drain(buildBarrowSteps(scene)); }
+export function* buildBarrowSteps(scene) {
   const Z = Zones.vale, H = Land.heightAt, R = rng('barrow'), W = barrowAt, yaw = P.yaw;
   /* the floor's level: over the highest land under what is hollow, so that no ground comes up through it */
   let gy = -1e9; for (let lz = DOOR_Z - 0.6; lz <= P.room.z1 + 0.8; lz += 0.5) for (let lx = -P.room.hw - 0.8; lx <= P.room.hw + 0.8; lx += 0.5) gy = Math.max(gy, H(...W(lx, lz)));
   gy += 0.08;
   /* what is heard in it (world/under.js; Session 3404): a burial chamber, from the door in. The open air is gone a few
      strides down the passage; on the turf overhead you are in the open */
-  { const c = Math.cos(yaw), sn = Math.sin(yaw);
+  yield; { const c = Math.cos(yaw), sn = Math.sin(yaw);
     under({ id: P.id, zone: 'vale', kind: 'chamber', size: P.room.z1 - P.room.z0, box: [P.x - R0, P.x + R0, P.z - R0, P.z + R0],
       at(x, y, z) {
         const dx = x - P.x, dz = z - P.z, lx = dx * c - dz * sn, lz = dx * sn + dz * c;
@@ -72,7 +73,7 @@ export function buildBarrow(scene) {
   };
   const V = RINGS.map((_, i) => Array.from({ length: SEG + 1 }, (_, j) => vert(i, j)));
   M.surf = SURF.plaster;
-  for (let i = 0; i < RINGS.length - 1; i++) for (let j = 0; j < SEG; j++) {
+  yield; for (let i = 0; i < RINGS.length - 1; i++) for (let j = 0; j < SEG; j++) { yield;
     const a = ((j + 0.5) / SEG) * Math.PI * 2, rm = (RINGS[i] + RINGS[i + 1]) / 2;
     if (i >= RINGS.indexOf(RF) && inCourt(Math.sin(a) * rm, -Math.cos(a) * rm)) continue;
     const A = V[i][j], B = V[i][j + 1], C = V[i + 1][j + 1], E = V[i + 1][j];
@@ -81,7 +82,7 @@ export function buildBarrow(scene) {
   }
   const turf = M.mesh('barrow-turf');
   /* turf is one skin, not facets: each corner's normal is the mean of the faces that meet there, up */
-  { const g = turf.geometry, pos = g.attributes.position, nor = g.attributes.normal, sum = new Map(), key = (i) => Math.round(pos.getX(i) * 50) + ',' + Math.round(pos.getY(i) * 50) + ',' + Math.round(pos.getZ(i) * 50);
+  yield; { const g = turf.geometry, pos = g.attributes.position, nor = g.attributes.normal, sum = new Map(), key = (i) => Math.round(pos.getX(i) * 50) + ',' + Math.round(pos.getY(i) * 50) + ',' + Math.round(pos.getZ(i) * 50);
     for (let i = 0; i < pos.count; i += 3) {
       const a = new THREE.Vector3().fromBufferAttribute(pos, i), b = new THREE.Vector3().fromBufferAttribute(pos, i + 1), c = new THREE.Vector3().fromBufferAttribute(pos, i + 2), n = b.sub(a).cross(c.sub(a));
       if (n.y < 0) { n.negate(); for (const at of ['position', 'color', 'aSurf']) { const q = g.attributes[at], s = q.itemSize; for (let e = 0; e < s; e++) { const t = q.array[(i + 1) * s + e]; q.array[(i + 1) * s + e] = q.array[(i + 2) * s + e]; q.array[(i + 2) * s + e] = t; } } }
@@ -92,7 +93,7 @@ export function buildBarrow(scene) {
   scene.add(turf);
   /* and blades on it, since the land's own grass is planted on the land (render/grass.js) and the mound is not the land:
      each a leaf of two sides that sways in the wind as the kit's cloth does, in the grass's colours, lit as the turf is */
-  { const B = new Mesher(338900), N = 9000; B.surf = SURF.plain; B.jit = 0.12;
+  yield; { const B = new Mesher(338900), N = 9000; B.surf = SURF.plain; B.jit = 0.12;
     for (let i = 0; i < N; i++) {
       const r = R0 * Math.sqrt(R()) * 0.995, a = R.range(0, Math.PI * 2), lx = Math.sin(a) * r, lz = -Math.cos(a) * r, f = R.range(0, Math.PI), w = R.range(0.05, 0.085), h = R.range(0.3, 0.58), ln = R.range(-0.16, 0.16);
       if (inCourt(lx, lz)) continue;
@@ -130,7 +131,7 @@ export function buildBarrow(scene) {
 
   // the kerb: a ring of long stones on edge at the mound's foot, a few gone, one fallen out; taller either side of the forecourt
   const KN = 42;
-  for (let j = 0; j < KN; j++) {
+  yield; for (let j = 0; j < KN; j++) { yield;
     const a = ((j + 0.5) / KN) * Math.PI * 2, off = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
     if (off < T0 + 0.02) continue;
     const gone = [7, 19, 20, 31].includes(j), fell = j === 26, r = R0 + 0.1 + R.range(-0.12, 0.12) + (fell ? 1.5 : 0), lx = Math.sin(a) * r, lz = -Math.cos(a) * r, y = landY(lx, lz);
@@ -141,7 +142,7 @@ export function buildBarrow(scene) {
   }
   // the forecourt's two walls: upright slabs along each ray from the doorway's face out to the kerb, stepping down as the
   // mound does, the last of each a tall stone that stands clear
-  for (const sd of [-1, 1]) {
+  yield; for (const sd of [-1, 1]) { yield;
     const n = 6, a = sd * T0, ux = Math.sin(a), uz = -Math.cos(a);
     for (let i = 0; i < n; i++) {
       const r = RF - 0.2 + (R0 + 0.5 - RF) * (i + 0.5) / n, lx = ux * r + sd * 0.12, lz = uz * r, hl = (R0 + 0.6 - RF) / n / 2 + 0.05;
@@ -151,7 +152,7 @@ export function buildBarrow(scene) {
     }
   }
   // the doorway's face: a slab either side, the two jambs, the lintel over them, and courses of flat stones up to the turf
-  { const fz = DOOR_Z + 0.1, hw = P.pass.hw, hi = P.pass.h, top = D(0, -RF + 0.3) - gy + 0.35, edge = RF * Math.sin(T0) + 0.35;
+  yield; { const fz = DOOR_Z + 0.1, hw = P.pass.hw, hi = P.pass.h, top = D(0, -RF + 0.3) - gy + 0.35, edge = RF * Math.sin(T0) + 0.35;
     damp = 0.4;
     for (const sd of [-1, 1]) {
       rough(sd * (hw + 0.3), -0.4, fz - 0.14, 0.3, hi + 0.42, 0.4, R.range(-0.04, 0.04), 1.04, 0.07, 0.0);                    /* a jamb */
@@ -167,7 +168,7 @@ export function buildBarrow(scene) {
   // inside: the floor's flags, the passage's slabs and capstones, the chamber's taller slabs, a course corbelled in
   // over them and two great capstones; all darker the deeper, since the day comes in by the door alone
   damp = 0.3;
-  { const p = VOID.pass, c = VOID.room, FL = [0x6f6a60, 0x77726a, 0x676259];
+  yield; { const p = VOID.pass, c = VOID.room, FL = [0x6f6a60, 0x77726a, 0x676259];
     /* behind the slabs and over the capstones a skin of dark earth, so that nothing shows between two stones but the dark */
     { const rh = P.room.h, e = 0.62, dk = () => S.ink(0x0b0a09, SURF.plain, 0.02);
       for (const sd of [-1, 1]) { dk().box(sd * (p[1] + e), 1.3, (p[2] + p[3]) / 2 + 0.3, 0.02, 1.7, (p[3] - p[2]) / 2, 0, 1); dk().box(sd * (c[1] + e), 1.8, (c[2] + c[3]) / 2, 0.02, 2.2, (c[3] - c[2]) / 2 + e, 0, 1); dk().box(sd * (p[1] + e + (c[1] - p[1]) / 2), 1.8, c[2] - e, (c[1] - p[1]) / 2, 2.2, 0.02, 0, 1); }
@@ -196,7 +197,7 @@ export function buildBarrow(scene) {
   }
   /* three clay lamps, the same as the theatre's audience have: whoever kneels in here has set one at the foot of each jamb and one on
      the bier. By night a player saw neither the way in nor what stood up inside (Session 3770) */
-  { const flames = []; for (const [lx, y, lz, dark, r, reach] of [[-P.pass.hw - 0.3, 0.03, DOOR_Z - 0.62, 0, 0.2, 9], [P.pass.hw + 0.3, 0.03, DOOR_Z - 0.62, 0, 0.2, 9], [1.05, 0.46, VOID.room[3] - 0.7, 1, 0.3, 11]]) {
+  yield; { const flames = []; for (const [lx, y, lz, dark, r, reach] of [[-P.pass.hw - 0.3, 0.03, DOOR_Z - 0.62, 0, 0.2, 9], [P.pass.hw + 0.3, 0.03, DOOR_Z - 0.62, 0, 0.2, 9], [1.05, 0.46, VOID.room[3] - 0.7, 1, 0.3, 11]]) {
     S.ink(0x9a5f3e, SURF.plain, 0.05).drum(lx, y, lz, 0.075, 0.105, 0.06, 9, false, 0.9).drum(lx, y + 0.06, lz, 0.105, 0.04, 0.028, 9, true, 0.9).box(lx, y + 0.062, lz - 0.115, 0.03, 0.02, 0.05, 0, 1);
     const [x, z] = W(lx, lz - 0.155), g = new THREE.SphereGeometry(0.023, 6, 6); g.scale(1, 2.3, 1); g.translate(x, gy + y + 0.12, z); flames.push(g);
     GLOWS.push({ zone: 'vale', x, y: gy + y + (dark ? 0.35 : 0.1), z, glow: true, dark, r, reach, color: [1.0, 0.56, 0.22] }); }
@@ -205,12 +206,12 @@ export function buildBarrow(scene) {
 
   // ---- what holds a body. Under the turf the mound is rock to the camera and to sight (`cam`), in blocks 2 m square
   // whose tops are under the turf, leaving out what is hollow and the forecourt; and to a body, the walls and the roof
-  for (let lz = -R0; lz < R0; lz += 2) for (let lx = -R0; lx < R0; lx += 2) {
+  yield; for (let lz = -R0; lz < R0; lz += 2) for (let lx = -R0; lx < R0; lx += 2) { yield;
     const cx = lx + 1, cz = lz + 1; if (Math.hypot(cx, cz) > R0 - 1.2 || [[0, 0], [2, 0], [0, 2], [2, 2], [1, 1]].some(([a, b]) => inCourt(lx + a, lz + b)) || inBox(VOID.pass, cx, cz, 1.05) || inBox(VOID.room, cx, cz, 1.05)) continue;
     const top = lowest(lx, lx + 2, lz, lz + 2) - 0.15, [x, z] = W(cx, cz); if (top < H(x, z) + 0.5) continue;
     Z.box(x, z, 1, 1, yaw, -1e9, top).cam = true;
   }
-  { const p = VOID.pass, c = VOID.room, t = 1.3;
+  yield; { const p = VOID.pass, c = VOID.room, t = 1.3;
     for (const sd of [-1, 1]) {
       const a = sd > 0 ? p[1] : p[0] - t; solid(a, a + t, p[2] - 0.1, p[3]);                                             /* the passage's sides, out to the forecourt's walls */
       const b = sd > 0 ? c[1] : c[0] - t; solid(b, b + t, c[2] - 0.6, c[3] + t);                                         /* the chamber's sides */
@@ -226,7 +227,7 @@ export function buildBarrow(scene) {
   // with no height of their own (its chest, its dead, one who wakes there) is put on its floor and not on the mound.
   // An upper storey holds only a foot within a tenth of a metre under it, and a run up a slope rises more than that in a
   // step; so it is laid five deep, each a little under the last, and a foot that the top one misses is on the next
-  { const p = VOID.pass, c = VOID.room, z0 = p[2] - 0.5, z1 = c[3] + 0.3, [fx, fz] = W(0, (z0 + z1) / 2);
+  yield; { const p = VOID.pass, c = VOID.room, z0 = p[2] - 0.5, z1 = c[3] + 0.3, [fx, fz] = W(0, (z0 + z1) / 2);
     Z.floor(fx, fz, c[1] + 0.3, (z1 - z0) / 2, yaw, gy);
     const [mx, mz] = W(0, 0);
     Z.floor(mx, mz, R0, R0, yaw, (lx, lz) => { if (inBox(HOLE, lx, lz) || inCourt(lx, lz)) return -1e9; const y = dome(lx, lz); return y === null ? -1e9 : y; });

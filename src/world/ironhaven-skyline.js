@@ -6,8 +6,8 @@ import { mapMark } from './mapmarks.js';
 import { YARD, onWalk } from './ironhaven-keep.js';
 import { greens, paintGreens } from './ironhaven-greens.js';
 
-function build(g, zone) {
-  const green = greens(g, zone), o = new THREE.Object3D(); o.name = 'ironhaven:skyline:watch';
+function* build(g, zone) {
+  const green = yield* greens(g, zone), o = new THREE.Object3D(); o.name = 'ironhaven:skyline:watch';
   /* the city's light on the haze behind it: as dark as it is, and no more */
   o.updateMatrixWorld = () => { if (G.region !== 'ironhaven') return; U.uAirGlow.value.w = IRONHAVEN.air.glow.night * U.uNight.value; if (G.camera) green.see(G.camera.position); };
   g.add(o);

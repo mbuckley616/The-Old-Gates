@@ -10,7 +10,7 @@
 import * as Land from './land.js';
 import { Mesher, SURF } from './kit.js';
 import { Zones } from './collide.js';
-import { rng } from '../core/util.js';
+import { rng, drain } from '../core/util.js';
 
 /* In world coordinates. `x`, `z` the stand's middle; `yaw` turns where the stair begins (+u of its own frame, the side a
    walker comes from); `step` the distance between two columns' middles (flat side to flat side); `r` a column's drawn
@@ -83,7 +83,8 @@ export function columnsPaint(g, { X, Z, disc, cut }, P = P0) {
 
 const BASALT = [0x77726b, 0x7f7972, 0x6f6a64, 0x857e76, 0x7a746d, 0x7d7064, 0x6c6c6a], SEAM = 0x2e2b28, TOPS = [0x8a8378, 0x928a7e, 0x817a70], LICHEN = [0x8a8a5e, 0x9a9468, 0x7d8456], MOSS = [0x4f5e2c, 0x56662f, 0x485627];
 
-export function buildColumns(scene, P = P0) {
+export function buildColumns(scene, P) { return drain(buildColumnsSteps(scene, P)); }
+export function* buildColumnsSteps(scene, P = P0) {
   const Z = Zones.vale, H = Land.heightAt, R = rng('columns'), M = new Mesher(3631), base = columnsBase(P);
   const list = columnsList(P), yaw0 = P.yaw;   /* a column's flat sides face its neighbours: a drum's corners lie at its turn and every 60° after, and the grid's neighbours at 30° between them */
   const apo = P.step / 2 + 0.01, half = P.step / Math.sqrt(3) / 2 + 0.01;   /* a floor of three boxes that covers the step's whole hexagon, cracks and all */
@@ -118,7 +119,7 @@ export function buildColumns(scene, P = P0) {
     if (c.k > 0.82 && len > 1.4) M.ink(R.pick(MOSS), SURF.block, 0.12).at(x, 0, z, tw + 0.4).drum(0, top - 0.25, 0, P.r + 0.02, P.r + 0.02, 0.3, 6, false, 1);
   };
   let chest = null, hi = 0;
-  for (const c of list) {
+  yield; for (const c of list) { yield;
     const [x, z] = columnsAt(c.u, c.v, P), g = H(x, z), foot = g - 0.6, top = c.pave !== undefined ? g + c.pave : Math.max(base + c.h, g + 0.35 + c.tw * 0.25);   /* where the grass rises over the stair's foot, the stair begins at the grass */
     if (top < g + 0.08) continue;
     column(x, z, foot, top, c); hi = Math.max(hi, top);
@@ -129,7 +130,7 @@ export function buildColumns(scene, P = P0) {
   }
   /* ---- fallen columns in the grass about the stand: each a few drums lying end to end, fallen outward, the last
      tumbled askew; solid where they lie */
-  for (let f = 0; f < 7; f++) {
+  yield; for (let f = 0; f < 7; f++) { yield;
     const ang = R.range(0, Math.PI * 2), d0 = P.edge + R.range(0.5, 4), dir = ang + R.range(-0.35, 0.35), n = R.int(2, 4), len = R.range(1.1, 1.7);
     let [px, pz] = columnsAt(Math.cos(ang) * d0, Math.sin(ang) * d0, P);
     for (let i = 0; i < n; i++) {
@@ -140,6 +141,6 @@ export function buildColumns(scene, P = P0) {
       px += Math.cos(tilt) * (len + R.range(0.05, 0.35)); pz -= Math.sin(tilt) * (len + R.range(0.05, 0.35));
     }
   }
-  const mesh = M.mesh('columns'); scene.add(mesh);
+  yield; const mesh = yield* M.meshSteps('columns'); scene.add(mesh);
   return { mesh, chest, top: hi };
 }

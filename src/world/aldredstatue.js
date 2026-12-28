@@ -39,6 +39,7 @@
 // The name on the plinth's front is the only writing on it. Any other words are Michael's.
 import { G } from '../game/ctx.js';
 import { flag } from '../game/state.js';
+import { drain } from '../core/util.js';
 import * as Land from './land.js';
 import { Zones } from './collide.js';
 import { Mesher, SURF } from './kit.js';
@@ -103,7 +104,7 @@ function stoneMaterial(relief, baseY) {
 const SHEET = 1024, CELL = [512, 304], BAND = [1024, 154];
 const PANEL_UV = [[0, 0], [512, 0], [0, 304], [512, 304]].map(([x, y]) => [x / SHEET, y / SHEET, CELL[0] / SHEET, CELL[1] / SHEET]);
 const NAME_UV = [0, 608 / SHEET, BAND[0] / SHEET, BAND[1] / SHEET], WREATH_UV = [0, 762 / SHEET, BAND[0] / SHEET, BAND[1] / SHEET];
-function reliefSheet() {
+function* reliefSheet() {
   const cv = document.createElement('canvas'); cv.width = cv.height = SHEET; const x = cv.getContext('2d', { willReadFrequently: true });
   const gv = document.createElement('canvas'); gv.width = gv.height = SHEET; const gx = gv.getContext('2d', { willReadFrequently: true });
   const GROUND = 46, g = (h) => `rgb(${h},${h},${h})`;
@@ -143,18 +144,18 @@ function reliefSheet() {
     if (o.hand) { const el = [(sh[0] + o.hand[0]) / 2 - d * 0.03 * H, (sh[1] + o.hand[1]) / 2 + 0.07 * H]; limb([[sh[0] + d * 0.02 * H, sh[1] + 0.03 * H], el, o.hand], 0.062 * H, h + 26); blob(o.hand[0], o.hand[1], 0.04 * H, 0.03 * H, h + 30, Math.atan2(o.hand[1] - el[1], o.hand[0] - el[0])); }
     return { sh, hd, hip };
   };
-  const framed = (ox, oy, draw) => {
+  const framed = function* (ox, oy, draw) {
     const [w, h] = CELL; x.save(); x.translate(ox, oy); x.beginPath(); x.rect(0, 0, w, h); x.clip();
     up(); x.fillStyle = g(70); x.fillRect(12, h - 34, w - 24, 22);   /* the ground the scene stands on */
     draw(w, h, h - 34);
     /* the frame: a raised band, a bead inside it, a cut between */
     up(); x.strokeStyle = g(150); x.lineWidth = 12; x.lineJoin = 'miter'; x.strokeRect(6, 6, w - 12, h - 12); x.strokeStyle = g(110); x.lineWidth = 4; x.strokeRect(16, 16, w - 32, h - 32); x.lineJoin = 'round';
     cut(); x.strokeStyle = g(60); x.lineWidth = 1.6; x.strokeRect(12.5, 12.5, w - 25, h - 25);
-    x.restore();
+    x.restore(); x.getImageData(ox, oy, 1, 1); /* the drawing done now, and not all of it when it is read */ yield;
   };
   /* front: the healer among the villagers. A sick man on a low bed; Aldred on one knee beside it, a hand on his brow;
      the house's people standing by */
-  framed(0, 0, (w, h, gy) => {
+  yield* framed(0, 0, (w, h, gy) => {
     poly([[20, 20], [w - 20, 20], [w - 20, 48], [w / 2, 30], [20, 48]], 78); for (let i = 0; i < 6; i++) groove([[60 + i * 78, 22], [60 + i * 78, 40]], 1.5, 50);
     person(64, gy, 150, 1, 104, { staff: 96, hand: [94, gy - 96] }); person(120, gy, 138, 1, 122, { hand: [150, gy - 84], hand2: [146, gy - 92], bow: 0.6 });
     person(452, gy, 146, -1, 104, { hand: [428, gy - 108], bow: 0.5 }); person(404, gy, 132, -1, 124, { hand: [384, gy - 78], hand2: [380, gy - 84], bow: 0.8 });
@@ -171,7 +172,7 @@ function reliefSheet() {
     limb([[270, gy - 104], [296, gy - 78], [318, gy - 64]], 10, 220);
   });
   /* his right: the great stair, and a man going down it into the dark with a sword */
-  framed(512, 0, (w, h, gy) => {
+  yield* framed(512, 0, (w, h, gy) => {
     /* the day he leaves, at the stair's head */
     blob(64, 62, 22, 22, 120); for (let i = 0; i < 9; i++) { const a = -0.3 + i * 0.36; groove([[64 + Math.cos(a) * 30, 62 + Math.sin(a) * 30], [64 + Math.cos(a) * 52, 62 + Math.sin(a) * 52]], 2, 28); }
     /* the gate: two great piers and what they carry, and under it the dark, cut back and hatched */
@@ -187,7 +188,7 @@ function reliefSheet() {
     limb([[226, 142], [262, 176]], 4.5, 236); limb([[222, 136], [230, 148]], 3, 236); void m;
   });
   /* behind: a hand raised over three children, and their mother on her knees behind them */
-  framed(0, 304, (w, h, gy) => {
+  yield* framed(0, 304, (w, h, gy) => {
     poly([[360, gy], [360, 96], [428, 50], [496, 96], [496, gy]], 74); poly([[352, 100], [428, 44], [504, 100], [504, 88], [428, 34], [352, 88]], 92); cut(); x.fillStyle = g(30); x.fillRect(412, gy - 84, 34, 84); x.fillRect(376, 112, 22, 24);
     person(120, gy, 190, 1, 190, { hair: true, tunic: true, bare: true, hand: [224, gy - 150], hand2: [150, gy - 84] });
     for (let i = 0; i < 5; i++) { const a = 0.75 + i * 0.36; groove([[230 + Math.cos(a) * 16, gy - 144 + Math.sin(a) * 16], [230 + Math.cos(a) * 44, gy - 144 + Math.sin(a) * 44]], 1.8, 22); }
@@ -198,7 +199,7 @@ function reliefSheet() {
   });
   /* his left: the coin he would not take. A father holds out a purse, his mended child beside him; Aldred's open hand
      turns it aside */
-  framed(512, 304, (w, h, gy) => {
+  yield* framed(512, 304, (w, h, gy) => {
     /* the doorway they have come out of */
     poly([[28, gy], [28, 86], [96, 40], [164, 86], [164, gy]], 74); poly([[20, 90], [96, 34], [172, 90], [172, 78], [96, 24], [20, 78]], 92); cut(); x.fillStyle = g(30); x.fillRect(74, gy - 96, 40, 96);
     person(168, gy, 96, 1, 170, { hand: [190, gy - 58] });
@@ -232,12 +233,12 @@ function reliefSheet() {
 
   // heights to slopes: a little blur so that an edge is a slope and not a step, then each square's slope across and up,
   // how shut in it is, and the gold
-  const src = x.getImageData(0, 0, SHEET, SHEET).data, gold = gx.getImageData(0, 0, SHEET, SHEET).data, N = SHEET, Hh = new Float32Array(N * N), T = new Float32Array(N * N);
-  for (let i = 0; i < N * N; i++) Hh[i] = src[i * 4] / 255;
-  const blur = (A, r, n) => { for (let pass = 0; pass < n; pass++) { for (let y = 0; y < N; y++) { let s = 0; const o = y * N; for (let i = -r; i <= r; i++) s += A[o + Math.min(N - 1, Math.max(0, i))]; for (let i = 0; i < N; i++) { T[o + i] = s / (2 * r + 1); s += A[o + Math.min(N - 1, i + r + 1)] - A[o + Math.max(0, i - r)]; } }
-    for (let i = 0; i < N; i++) { let s = 0; for (let y = -r; y <= r; y++) s += T[Math.min(N - 1, Math.max(0, y)) * N + i]; for (let y = 0; y < N; y++) { A[y * N + i] = s / (2 * r + 1); s += T[Math.min(N - 1, y + r + 1) * N + i] - T[Math.max(0, y - r) * N + i]; } } } return A; };
-  blur(Hh, 1, 2); const wide = blur(Float32Array.from(Hh), 6, 2), out = new Uint8Array(N * N * 4), DEPTH = 15, enc = (v) => Math.round(255 * (0.5 + 0.5 * Math.max(-1, Math.min(1, v / 3))));
-  for (let y = 0; y < N; y++) for (let i = 0; i < N; i++) { const o = y * N + i, l = Hh[y * N + Math.max(0, i - 1)], r = Hh[y * N + Math.min(N - 1, i + 1)], u = Hh[Math.max(0, y - 1) * N + i], d = Hh[Math.min(N - 1, y + 1) * N + i];
+  yield; const src = x.getImageData(0, 0, SHEET, SHEET).data; yield; const gold = gx.getImageData(0, 0, SHEET, SHEET).data; yield; const N = SHEET, Hh = new Float32Array(N * N), T = new Float32Array(N * N);
+  for (let i = 0; i < N * N; i++) { if (!(i & 131071)) yield; Hh[i] = src[i * 4] / 255; }
+  const blur = function* (A, r, n) { for (let pass = 0; pass < n; pass++) { for (let y = 0; y < N; y++) { if (!(y & 127)) yield; let s = 0; const o = y * N; for (let i = -r; i <= r; i++) s += A[o + Math.min(N - 1, Math.max(0, i))]; for (let i = 0; i < N; i++) { T[o + i] = s / (2 * r + 1); s += A[o + Math.min(N - 1, i + r + 1)] - A[o + Math.max(0, i - r)]; } }
+    for (let i = 0; i < N; i++) { if (!(i & 63)) yield; let s = 0; for (let y = -r; y <= r; y++) s += T[Math.min(N - 1, Math.max(0, y)) * N + i]; for (let y = 0; y < N; y++) { A[y * N + i] = s / (2 * r + 1); s += T[Math.min(N - 1, y + r + 1) * N + i] - T[Math.max(0, y - r) * N + i]; } } } return A; };
+  yield* blur(Hh, 1, 2); const wide = yield* blur(Float32Array.from(Hh), 6, 2), out = new Uint8Array(N * N * 4), DEPTH = 15, enc = (v) => Math.round(255 * (0.5 + 0.5 * Math.max(-1, Math.min(1, v / 3))));
+  for (let y = 0; y < N; y++) for (let i = 0; i < N; i++) { if (!i && !(y & 63)) yield; const o = y * N + i, l = Hh[y * N + Math.max(0, i - 1)], r = Hh[y * N + Math.min(N - 1, i + 1)], u = Hh[Math.max(0, y - 1) * N + i], d = Hh[Math.min(N - 1, y + 1) * N + i];
     out[o * 4] = enc((r - l) * 0.5 * DEPTH); out[o * 4 + 1] = enc((u - d) * 0.5 * DEPTH);
     out[o * 4 + 2] = Math.round(255 * Math.max(0.42, Math.min(1, 0.84 + 0.2 * Hh[o] - Math.max(0, wide[o] - Hh[o]) * 2.2)));
     out[o * 4 + 3] = gold[o * 4]; }
@@ -264,7 +265,7 @@ function carved(side, d, w, h, y0, r) {
 }
 
 /* the sword, added to the figure's own geometry: marble, its edges and its pommel leafed with gold */
-function addSword(g, S) {
+function* addSword(g, S) {
   const pos = Array.from(g.attributes.position.array), nor = Array.from(g.attributes.normal.array), col = Array.from(g.attributes.color.array), mat = Array.from(g.attributes.aMat.array), idx = Array.from(g.index.array);
   const cx = GRIP.x, cz = GRIP.z;
   const quad = (a, b, c, d, m, k = 1) => { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - a[0], d[1] - a[1], d[2] - a[2]]; let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const l = Math.hypot(...n) || 1; n = n.map((q) => q / l);
@@ -272,7 +273,7 @@ function addSword(g, S) {
     for (const q of V) { pos.push(q[0] * S, q[1] * S, q[2] * S); nor.push(...n); col.push(k, k, k); mat.push(m); } idx.push(o, o + 1, o + 2, o, o + 2, o + 3); };
   const box = (x0, x1, y0, y1, z0, z1, m) => { const P = (a, b, c) => [cx + a, b, cz + c]; quad(P(x0, y0, z0), P(x1, y0, z0), P(x1, y1, z0), P(x0, y1, z0), m); quad(P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1), m); quad(P(x0, y0, z0), P(x0, y0, z1), P(x0, y1, z1), P(x0, y1, z0), m); quad(P(x1, y0, z0), P(x1, y0, z1), P(x1, y1, z1), P(x1, y1, z0), m);
     for (const y of [y0, y1]) { const o = pos.length / 3; for (const q of [P(x0, y, z0), P(x1, y, z0), P(x1, y, z1), P(x0, y, z1)]) { pos.push(q[0] * S, q[1] * S, q[2] * S); nor.push(0, y === y1 ? 1 : -1, 0); col.push(1, 1, 1); mat.push(m); } idx.push(...(y === y1 ? [o, o + 2, o + 1, o, o + 3, o + 2] : [o, o + 1, o + 2, o, o + 2, o + 3])); } };
-  /* the blade: a leaf, widest two thirds of the way up, a ridge down each face */
+  yield; /* the blade: a leaf, widest two thirds of the way up, a ridge down each face */
   const ST = [[GRIP.y1, 0.026, 0.0075], [GRIP.y1 + 0.2, 0.0235, 0.007], [GRIP.y1 + 0.6, 0.029, 0.0065], [GRIP.y1 + 0.8, 0.021, 0.005], [GRIP.tip, 0.0012, 0.001]];
   for (let i = 0; i < ST.length - 1; i++) { const [y0, w0, t0] = ST[i], [y1, w1, t1] = ST[i + 1];
     for (const sx of [1, -1]) for (const sz of [1, -1]) { const e0 = 0.72, P = (y, w, t, u) => [cx + sx * w * u, y, cz + sz * t * (1 - u)];
@@ -282,8 +283,8 @@ function addSword(g, S) {
   box(-0.032, 0.032, GRIP.y1 - 0.027, GRIP.y1 + 0.003, -0.0165, 0.0165, GILT);
   for (let i = 0; i < 8; i++) { const a0 = i / 8 * 6.2832, a1 = (i + 1) / 8 * 6.2832, P = (a, r, y) => [cx + Math.cos(a) * r, y, cz + Math.sin(a) * r], y = GRIP.y0 + 0.03;
     quad(P(a0, 0.017, y + 0.024), P(a1, 0.017, y + 0.024), P(a1, 0.027, y), P(a0, 0.027, y), GILT); quad(P(a0, 0.027, y), P(a1, 0.027, y), P(a1, 0.006, y - 0.03), P(a0, 0.006, y - 0.03), GILT); }
-  const out = new THREE.BufferGeometry();
-  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  yield; const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); yield; out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   out.setAttribute('aMat', new THREE.Float32BufferAttribute(mat, 1)); out.setAttribute('aUV', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2).fill(-1), 2)); out.setIndex(idx); out.computeBoundingSphere(); out.computeBoundingBox();
   g.dispose(); return out;
 }
@@ -350,21 +351,23 @@ export const statueAside = () => new Promise((done) => {
 const COURT = { half: 7, steps: 3, rise: 0.25, tread: 0.6 }, WALK = { hw: 2.1, len: 12 };
 
 /* The statue, built at a place. See the head of the file */
-export function buildAldredStatue({ x, z, yaw = 0, y, zone = 'vale', home, court = true, size = TALL } = {}) {
+export const buildAldredStatue = (o) => drain(statueSteps(o));
+/* and in steps, for the city's own (world/ironhaven-kingsway.js; Session 3886): the carving a millisecond at a time where it was not begun before */
+export function* statueSteps({ x, z, yaw = 0, y, zone = 'vale', home, court = true, size = TALL } = {}) {
   /* `k`: how much bigger than it was modelled; the court, where there is one, keeps its own size */
   const k = size / TALL, Z = Zones[zone], c = Math.cos(yaw), s = Math.sin(yaw), W = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
   if (y === undefined) { y = -1e9; for (let i = -9; i <= 9; i += 1.5) for (let j = -9; j <= 9; j += 1.5) y = Math.max(y, Land.heightAt(x + i, z + j)); y += 0.08; }
   const group = new THREE.Group(); group.name = 'aldred-statue'; group.position.set(x, y, z); group.rotation.y = yaw; group.updateMatrix(); group.matrixAutoUpdate = false;
   const body = new THREE.Group(); body.scale.setScalar(k); body.updateMatrix(); body.matrixAutoUpdate = false; group.add(body);
   const add = (m, to = body) => { m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); to.add(m); return m; };
-  const relief = reliefSheet(), mat = stoneMaterial(relief, { value: y });
+  const relief = yield* reliefSheet(), mat = stoneMaterial(relief, { value: y });
   add(new THREE.Mesh(buildPlinth(), mat)).name = 'aldred-plinth';
-  /* the figure, carved for near to and plain for far off */
+  yield; for (const f of statueAhead) yield* f(); /* the figure, carved for near to and plain for far off */
   const lod = new THREE.LOD(); lod.position.set(FIG.dx, FIG.y, FIG.dz); lod.matrixAutoUpdate = false; lod.updateMatrix();
-  const near = new THREE.Mesh(addSword(buildFigure({ scale: FIG.scale, detail: 1 }), FIG.scale), mat), far = new THREE.Mesh(addSword(buildFigure({ scale: FIG.scale, detail: 0 }), FIG.scale), mat);
+  const near = new THREE.Mesh(yield* addSword(buildFigure({ scale: FIG.scale, detail: 1 }), FIG.scale), mat); yield; const far = new THREE.Mesh(yield* addSword(buildFigure({ scale: FIG.scale, detail: 0 }), FIG.scale), mat);
   for (const m of [near, far]) { m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; m.name = 'aldred-figure'; }
   lod.addLevel(near, 0); lod.addLevel(far, FIG.far * k); lod.autoUpdate = true; body.add(lod);
-  add(buildCourt(court), group);
+  yield; add(buildCourt(court), group);
   (home || (G.builtOf && G.builtOf[zone] && G.builtOf[zone].group) || G.scene).add(group); group.updateMatrixWorld(true);
 
   // what is solid: every step is stood on, and so is the plinth's top; the die, the urns and the man are walls

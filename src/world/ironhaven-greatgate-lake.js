@@ -15,7 +15,7 @@ import { heightAt, slopeAt } from './land.js';
 import { tideAt } from './ironhaven.js';
 import { mass, ring as outline, floorIn, grow, nearFar } from './ironhaven-outside-kit.js';
 import { frame, Stone, Script, gateStone, LAKE_U } from './ironhaven-greatgate-stone.js';
-import { greatGate, band } from './ironhaven-greatgate-build.js';
+import { greatGateSteps, bandSteps } from './ironhaven-greatgate-build.js';
 import { GATE, hillGreen } from './ironhaven-greatgate-hill.js';
 
 const PI = Math.PI, W0 = GATE.water, foot = GATE.foot, F = frame(GATE.x, GATE.z, ...GATE.n);
@@ -25,15 +25,15 @@ const SLABS = [[1.7, 8.2, 0, 15, foot, W0 + 101, 1], [1.7, 7.6, 0, 15, foot, W0 
 const STEPS = [[7.4, GATE.sill], ...[0, 1, 2, 3].map((i) => [8.5 + i * 1.1, 216.16 - i * 0.44]), [15.5, 214.4], ...Array.from({ length: 9 }, (_, i) => [16.6 + i * 0.95, 213.96 - i * 0.44])], C = 2;
 export const COST = {};
 
-function rings(S, zone) {
-  RINGS.forEach(([r0, r1, d0, deep, a0, a1, holes], i) => {
+function* rings(S, zone) {
+  for (const [i, [r0, r1, d0, deep, a0, a1, holes]] of RINGS.entries()) { yield;
     /* a break goes from joint to joint, as the ring's own blocks are laid (`sweep`) */
     const mid = (r0 + r1) / 2, n = Math.round((a1 - a0) * mid / 3.6), at = (k) => a0 + (a1 - a0) * k / n, gone = holes && holes.map(([g0, g1]) => { const K = [...Array(n).keys()].filter((k) => at(k + 0.5) > g0 && at(k + 0.5) < g1); return [at(K[0]), at(K[K.length - 1] + 1)]; });
-    band(zone, F, GATE.cy, foot - 1, r0, r1, d0, deep, gone && ((a) => gone.some(([g0, g1]) => PI - a > g0 && PI - a < g1)));
+    yield* bandSteps(zone, F, GATE.cy, foot - 1, r0, r1, d0, deep, gone && ((a) => gone.some(([g0, g1]) => PI - a > g0 && PI - a < g1)));
     /* the back of a break in it, and what closes the way between it and the next: nobody gets in behind the gate */
-    for (const [g0, g1] of gone || []) { S.ink(0x8a887c); const back = (s, r, d) => { const a = PI - s / mid; return F(Math.cos(a) * r, GATE.cy + Math.sin(a) * r, d); }; S.sweep(back, g0 * mid - 0.5, g1 * mid + 0.5, 3.6, [[r0, d0 + deep, 0.5], [r0, d0 + deep - 2, 0.6], [r1 - 1, d0 + deep - 2, 0.7], [r1 - 1, d0 + deep, 0.9], [r0, d0 + deep, 0.5]], { jit: 0 }); band(zone, F, GATE.cy, foot - 1, r0, r1 - 1, d0 + deep - 2, 2, (a) => !(PI - a > g0 && PI - a < g1)); }
-    const nx = RINGS[i + 1]; if (nx) band(zone, F, GATE.cy, foot - 1, r1 - 0.6, nx[0] + 0.6, Math.min(d0 + deep, nx[2] + nx[3]) - 0.6, 1, null, false);
-  });
+    for (const [g0, g1] of gone || []) { S.ink(0x8a887c); const back = (s, r, d) => { const a = PI - s / mid; return F(Math.cos(a) * r, GATE.cy + Math.sin(a) * r, d); }; S.sweep(back, g0 * mid - 0.5, g1 * mid + 0.5, 3.6, [[r0, d0 + deep, 0.5], [r0, d0 + deep - 2, 0.6], [r1 - 1, d0 + deep - 2, 0.7], [r1 - 1, d0 + deep, 0.9], [r0, d0 + deep, 0.5]], { jit: 0 }); yield* bandSteps(zone, F, GATE.cy, foot - 1, r0, r1 - 1, d0 + deep - 2, 2, (a) => !(PI - a > g0 && PI - a < g1)); }
+    const nx = RINGS[i + 1]; if (nx) yield* bandSteps(zone, F, GATE.cy, foot - 1, r1 - 0.6, nx[0] + 0.6, Math.min(d0 + deep, nx[2] + nx[3]) - 0.6, 1, null, false);
+  }
 }
 function slabs(zone) {
   for (const [u0, u1, d0, deep, y0, y1, side] of SLABS) {
@@ -110,15 +110,15 @@ function green(g, zone) {
   }
   nearFar(g, 'greatgate:green', mid, near, far, 210); return L.length;
 }
-export function buildGate(g, zone) {
-  const { S, W } = greatGate(F, { cy: GATE.cy, glyph: 0.62, power: 1.15, seed: 37121, fade: [1.25, 0.9, 0.55, 0.03, 0.26], rings: RINGS, slabs: SLABS,
+export function* buildGate(g, zone) {
+  const { S, W } = yield* greatGateSteps(F, { cy: GATE.cy, glyph: 0.62, power: 1.15, seed: 37121, fade: [1.25, 0.9, 0.55, 0.03, 0.26], rings: RINGS, slabs: SLABS,
     slit: { hw: 1.7, y0: GATE.sill, y1: W0 + 29, deep: 14, shaft: true }, sign: { y: W0 + 37, r: 4.6 } }), M = new Mesher(3788);
-  rings(S, zone); slabs(zone); court(S, W, zone); fallen(S, W, zone, M);
+  yield; yield* rings(S, zone); slabs(zone); yield; court(S, W, zone); yield; fallen(S, W, zone, M);
   /* the dark within the innermost ring, behind the slabs, and the end of the slit */
   S.ink(0x3a403f, 2); { const r = 13.6, N = 24, P = (a) => F(Math.cos(a) * r, GATE.cy + Math.sin(a) * r, 11.4); for (let i = 0; i < N; i++) { const a = i / N * 2 * PI, b = (i + 1) / N * 2 * PI; S.tri(P(a), P(b), F(0, GATE.cy, 11.4), [Math.cos(a) * r, Math.sin(a) * r], [Math.cos(b) * r, Math.sin(b) * r], [0, 0], 1); } }
   { const p = F(0, 0, 14.6); zone.box(p[0], p[2], 2.2, 0.6, F.yaw, -1e9, W0 + 80); const q = F(0, 0, 2.4); zone.box(q[0], q[2], 2.6, 1.5, F.yaw, W0 + 29, W0 + 45); }
-  const stone = S.mesh('greatgate', gateStone('lake')), light = W.mesh('greatgate:script', 'lake', 1), rock = M.mesh('greatgate:rock');
+  yield; const stone = S.mesh('greatgate', gateStone('lake')); yield; const light = W.mesh('greatgate:script', 'lake', 1), rock = M.mesh('greatgate:rock');
   light.onBeforeRender = () => { LAKE_U.uTide.value = tideAt(G.sky && isFinite(G.sky.hour) ? G.sky.hour : 9); };
-  g.add(stone, light, rock); const n = green(g, zone);
+  yield; g.add(stone, light, rock); const n = green(g, zone);
   COST.outside = { metres: light.userData.metres, tris: stone.userData.tris + light.userData.tris, greens: n }; return { stone, light };
 }

@@ -3,7 +3,7 @@
    a yard, leafy as the Close's garden is, where there had been six plain facets on a post. The timber and the dark of the crown go into
    the mesh of whoever asks (`timber`); the leaves of all of them are drawn together, one draw a colour, near by only (`crowns`) */
 import { G } from '../game/ctx.js';
-import { rng } from '../core/util.js';
+import { rng, drain } from '../core/util.js';
 import { crownGeo } from '../render/flora.js';
 import { SURF } from './kit.js';
 import { nearFar } from './ironhaven-outside-kit.js';
@@ -20,11 +20,12 @@ export function timber(M, x, y, z, k, kind) {
   M.ink(DARK[kind], SURF.plain, 0.12); for (const [px, py, pz, r, u] of PUFFS) { const [a, b] = at(px, pz), h = y + py * k, R = r * 0.54 * k, U = u * 0.6 * k; M.drum(a, h - U, b, 0.3 * R, 0.86 * R, 0.5 * U, 7, false).drum(a, h - 0.5 * U, b, 0.86 * R, R, 0.5 * U, 7, false).drum(a, h, b, R, 0.8 * R, 0.5 * U, 7, false).drum(a, h + 0.5 * U, b, 0.8 * R, 0.12 * R, 0.5 * U, 7, true); }
 }
 /* `trees`: [x, y, z, size, kind], as `timber` was told */
-export function crowns(g, name, trees) {
+export const crowns = (g, name, trees) => drain(crownSteps(g, name, trees));
+export function* crownSteps(g, name, trees) {
   const mat = G.flora && G.flora.made && G.flora.made.leafMats.broad; if (!mat || !trees.length) return;
   const X = new THREE.Matrix4(), Q = new THREE.Quaternion(), up = V(0, 1, 0), c = [0, 0, 0], all = new THREE.Group(); for (const t of trees) for (let i = 0; i < 3; i++) c[i] += t[i] / trees.length;
   for (let kind = 0; kind < 3; kind++) {
-    const L = trees.filter((t) => t[4] === kind); if (!L.length) continue;
+    const L = trees.filter((t) => t[4] === kind); if (!L.length) continue; yield;
     const I = new THREE.InstancedMesh(crownGeo(PUFFS.map(([x, y, z, r, u]) => ({ c: V(x, y, z), r: V(r, u, r), dense: 30 })), rng('iron:tree:' + kind), COLS[kind], 0.34), mat, L.length);
     L.forEach(([x, y, z, k], i) => I.setMatrixAt(i, X.compose(V(x, y, z), Q.setFromAxisAngle(up, -((x * 3.7 + z) % TAU)), V(k, k, k)))); I.castShadow = I.receiveShadow = true; I.name = `ironhaven:${name}:crowns:${kind}`; I.computeBoundingSphere(); all.add(I);
   }

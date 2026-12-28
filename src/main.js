@@ -24,14 +24,15 @@ import { FAR, comeFar, farAhead } from './world/far.js';   /* Ironhaven's files,
 import { landAt } from './actors/actor.js';
 import { Player, Cam } from './actors/player.js';
 import { sweep } from './game/combat.js';
-import { buildVale, tickDoors } from './world/build.js';
-import { buildHall } from './world/hall.js';
+import { drain } from './core/util.js';
+import { valeSteps, tickDoors } from './world/build.js';
+import { hallSteps } from './world/hall.js';
 import { buildCrypt } from './world/crypt.js';
 import { buildWays } from './world/cryptways.js';   /* what opens in it (Session 3785) */
 import { roomAt } from './world/layout.js';
 import { Shelter } from './world/shelter.js'; import './world/shelter-places.js';   /* under a roof it does not rain (Session 3519) */
 import { FX } from './fx/fx.js';
-import { spawnFolk } from './actors/folk.js';
+import { spawnFolk, folkSteps } from './actors/folk.js';
 import { wireAlly } from './actors/ally.js';
 import { pieceSwitch } from './actors/figure-piece.js';   /* a worn thing off the body is cut from the body the player has (Session 3611), on a line of its own */
 import { wirePeople, People, figureLevel } from './actors/people.js';   /* the new figure on its two test links (Session 3536), on a line of its own */
@@ -131,15 +132,17 @@ async function boot() {
   G.grass = new Grass(scene, 1);
   G.water = new Water(scene, G.sky);
   G.flora = new Flora(scene, 1);
-  const makeVale = () => { G.built = G.builtOf.vale = buildVale(scene); G.hall = buildHall(scene); G.crypt = buildCrypt(scene); buildWays(G.crypt); for (const k of ['smokes', 'fires', 'lamps']) for (const f of G.built[k]) f.zone = 'vale'; };
-  if (first === 'vale') { root('vale'); makeVale(); }   /* its trees and rocks, solid, and what is built in it; another region's own is made when it is first loaded (world/regions.js, `raise`) */
+  /* (in steps: a game begun elsewhere has it made as its player walks to it, and nothing says it is there until it, the hall and the crypt all are; Session 3886) */
+  const makeVale = function* (unseen) { const built = yield* valeSteps(scene, unseen); yield; const hall = yield* hallSteps(scene); yield; const crypt = buildCrypt(scene); yield; buildWays(crypt); for (const k of ['smokes', 'fires', 'lamps']) for (const f of built[k]) f.zone = 'vale'; G.built = G.builtOf.vale = built; G.hall = hall; G.crypt = crypt; };
+  if (first === 'vale') { root('vale'); drain(makeVale()); }   /* its trees and rocks, solid, and what is built in it; another region's own is made when it is first loaded (world/regions.js, `raise`) */
   else { giveRests(); G.region = null; }   /* none is loaded yet: the jump-in loads its own, whose land is worked out already */
   Feet.init(scene, G); G.feet = Feet;   /* the soft dark under every foot (render/feet.js; Session 3654) */
   G.weather = new Weather(scene); G.weather.post = G.post;
   G.life = new Lives(scene, first);   /* every region's, by its own table (Session 3493) */
   G.fx = new FX(scene, ui);
   if (G.built) { G.fx.smokes = G.built.smokes; G.fx.fires = [...G.built.fires, ...G.hall.fires, ...G.crypt.fires]; G.fx.lamps = G.built.lamps; }
-  else G.raiseVale = () => { G.raiseVale = null; makeVale(); G.fx.smokes.push(...G.built.smokes); G.fx.fires.push(...G.built.fires, ...G.hall.fires, ...G.crypt.fires); G.fx.lamps.push(...G.built.lamps); spawnFolk(); G.emit('built', 'vale', G.built); };
+  else { let work = null; G.valeAhead = () => work || (work = raiseVale()); G.raiseVale = () => drain(G.valeAhead()); }   /* begun ahead or not, it is finished by whoever needs it now (world/regions.js, `raise`) */
+  function* raiseVale() { yield* makeVale(true); yield; G.fx.smokes.push(...G.built.smokes); G.fx.fires.push(...G.built.fires, ...G.hall.fires, ...G.crypt.fires); G.fx.lamps.push(...G.built.lamps); yield* folkSteps(); yield; G.raiseVale = null; G.emit('built', 'vale', G.built); }
 
   Input.init(canvas);
   /* (G.mouseFree: something on screen is being clicked with the game going on under it; the look on the glass, game/opening.js) */

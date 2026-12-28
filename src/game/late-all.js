@@ -32,9 +32,10 @@ import { wireVarek } from '../actors/varek.js';   /* Varek, where a flag stands 
 import { COLOSSUS, attachColossus, colossusRow } from '../actors/colossus.js';   /* the stone giant (Session 3593) */
 import { FAOLCHU, TORN, attachFaolchu, attachTorn, faolchuRow } from '../actors/faolchu.js';   /* the Faolchú (Session 3681) */
 import { ICEBOUND, attachIcebound, iceboundRow } from '../actors/icebound.js';   /* the thing in the ice (Session 3840) */
+import { giantAhead } from '../actors/colossus-body.js'; import { iceAhead } from '../actors/ice-body.js';   /* and what either is cut to, in steps (Session 3886) */
 import { ICE, attachIce, iceRow } from '../actors/ice.js';   /* the creature of ice (Session 3592) */
 import { LEVIATHAN, LEVIATHAN_ROW, attachLeviathan } from '../actors/leviathan.js';   /* the Wind gate's keeper (Session 3671) */
-import { buildWarden } from '../actors/warden-body.js';   /* the Warden's own body, and how he stands in it (Session 3832) */
+import { buildWarden, wardenAhead } from '../actors/warden-body.js';   /* the Warden's own body, and how he stands in it (Session 3832) */
 import { wardenPose } from '../actors/warden-pose.js';
 import { burnedSounds } from '../core/burnedsounds.js';
 import { diveSounds } from '../core/divesounds.js';
@@ -47,16 +48,16 @@ import { stoneSounds } from '../core/stonesounds.js';
 
 for (const lay of [burnedSounds, diveSounds, hareSounds, iceboundSounds, roadSounds, schoolSounds, stoneSounds]) lay(KIT.def, KIT);
 
-/* fights on test links alone (actors/foes.js, `GUESTS`): `k` the kind's row, `attach` its body and mind, `row` who stands where when the world's `flag` is set */
+/* fights on test links alone (actors/foes.js, `GUESTS`): `k` the kind's row, `attach` its body and mind, `ahead` (a generator) the shape it is made of, `row` who stands where when the world's `flag` is set */
 Object.assign(GUESTS, {
   leviathan: { k: LEVIATHAN, attach: attachLeviathan, flag: 'leviathan', row: () => ({ ...LEVIATHAN_ROW }) },
-  colossus: { k: COLOSSUS, attach: attachColossus, flag: 'colossus', row: () => colossusRow(S.w.flags.colossus_late) },
+  colossus: { k: COLOSSUS, attach: attachColossus, ahead: giantAhead, flag: 'colossus', row: () => colossusRow(S.w.flags.colossus_late) },
   faolchu: { k: FAOLCHU, attach: attachFaolchu, flag: 'faolchu', row: faolchuRow },
   'faolchu-torn': { k: TORN, attach: attachTorn },
   icebound: { k: ICEBOUND, attach: attachIcebound },
-  ice: { k: ICE, attach: attachIce, flag: 'ice', row: iceRow },
+  ice: { k: ICE, attach: attachIce, ahead: iceAhead, flag: 'ice', row: iceRow },
 });
-BODIES.warden = { build: buildWarden, attach: wardenPose };
+BODIES.warden = { build: buildWarden, ahead: wardenAhead, attach: wardenPose };
 for (const k in GUESTS) KINDS[k] = GUESTS[k].k;
 Object.defineProperty(SEA, 'foes', { get: () => (S.w.flags.icebound ? [iceboundRow()] : []) });   /* the sea's one enemy, on its links alone (Session 3840) */
 

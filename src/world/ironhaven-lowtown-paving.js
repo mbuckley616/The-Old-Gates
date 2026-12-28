@@ -12,14 +12,14 @@ import { C, faces } from './ironhaven-lowtown-draw.js';
 export const LIFT = { alley: 0.06, 'under-wall-w': 0.07, 'under-wall-e': 0.07, lane: 0.078, street: 0.086, 'main-w': 0.094, 'main-e': 0.094, 'market-way': 0.1, 'market-east': 0.1, market: 0.104 };
 const liftOf = (p) => LIFT[p.id] || LIFT[p.kind];
 
-export function paving() {
+export function* paving() {
   const M = new Mesher(35461), { Q } = faces(M), up = [0, 1, 0]; M.at(0, 0, 0, 0);
   /* under all of it, cobbles from wall to wall: the yards and courts between the rows, so no block has a field in it */
   /* (the strip nearest the King's Way stops at z -188.4: its lane turns out to |x| = 35.5 there, on its own paving) */
   const col = (i) => (i ? 35.5 + 151.95 * (i - 1) / 19 : 29.95);
-  for (const s of [-1, 1]) for (let i = 0; i < 20; i++) for (let j = 0; j < 14; j++) { const xa = s * col(i), xb = s * col(i + 1), end = i ? -198 : -188.4, Z = (x, k) => { const a = wallZ(x) - 2.7; return a + (end - a) * k / 14; }, V = (x, k) => { const z = Z(x, k); return [x, cityY(x, z) + 0.042, z]; };
+  for (const s of [-1, 1]) for (let i = 0; i < 20; i++) for (let j = 0; j < 14; j++) { if (!j && !(i & 3)) yield; const xa = s * col(i), xb = s * col(i + 1), end = i ? -198 : -188.4, Z = (x, k) => { const a = wallZ(x) - 2.7; return a + (end - a) * k / 14; }, V = (x, k) => { const z = Z(x, k); return [x, cityY(x, z) + 0.042, z]; };
     M.ink(C.yard[(i * 5 + j * 3 + (i * j) % 4) % 3], SURF.stone, 0.12); Q(V(xa, j), V(xb, j), V(xb, j + 1), V(xa, j + 1), up); }
-  for (const p of PAVED) {
+  for (const p of PAVED) { yield;
     const P = p.pts, hw = p.wide / 2, lift = liftOf(p), N = P.length;
     /* at each point of the line, the way across it: mitred where the line bends */
     const dir = (i) => { const a = P[i], b = P[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
@@ -41,11 +41,11 @@ export function paving() {
   /* the market place: flags in a chequer of two greys, a border of setts, and a cross of darker flags through its middle */
   { const { x0, x1, z0, z1 } = MARKET, L = LIFT.market, nx = Math.round((x1 - x0) / 4), nz = Math.round((z1 - z0) / 4), dx = (x1 - x0) / nx, dz = (z1 - z0) / nz;
     const V = (x, z) => [x, cityY(x, z) + L, z];
-    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    yield; for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
       const edge = i === 0 || j === 0 || i === nx - 1 || j === nz - 1, cross = i === Math.floor(nx / 2) || j === Math.floor(nz / 2);
       if (edge) M.ink(C.sett[(i + j) % 3], SURF.stone, 0.07); else M.ink(cross ? C.flag[1] : C.flag[(i + j) % 2 ? 0 : 2], SURF.slab, cross ? 0.03 : 0.08);
       Q(V(x0 + i * dx, z0 + j * dz), V(x0 + (i + 1) * dx, z0 + j * dz), V(x0 + (i + 1) * dx, z0 + (j + 1) * dz), V(x0 + i * dx, z0 + (j + 1) * dz), up, 1, 1, 1, 1);
     }
   }
-  const m = M.mesh('ironhaven:lowtown:paving'); m.castShadow = false; return m;
+  yield; const m = yield* M.meshSteps('ironhaven:lowtown:paving'); m.castShadow = false; return m;
 }

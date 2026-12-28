@@ -18,7 +18,7 @@ import { rng } from '../core/util.js';
 import { U } from '../render/shared.js';
 import { Mesher, SURF } from './kit.js';
 import { PLAN, cityY, streetY } from './ironhaven.js';
-import { layDistrict, watch } from './ironhaven-kit.js';
+import { districtSteps, watch } from './ironhaven-kit.js';
 import { WORKS, STRAIGHTS } from './ironhaven-outside-works.js';
 import { Tops, hotBed, frame, INK, coals, beam, rod } from './ironhaven-hammers-kit.js';
 import { works, armory, WK } from './ironhaven-hammers-works.js';
@@ -77,7 +77,7 @@ function houses() {
   for (const s of SHEDS) { const t = s.yaw ? [s.W / 2, s.L / 2] : [s.L / 2, s.W / 2]; keep.push([s.x - t[0] - 1.4, s.x + t[0] + 1.4, s.z - t[1] - 1.4, s.z + t[1] + 1.4]); }
   keep.push([-161.5, -154.5, -210, -198]);   /* the yard's gateway */
   const row = { look: 'grey', storeys: [2, 3], shops: 0.12, jetty: 0.55, depth: [7.8, 9.6], width: [5.5, 8.2], gap: 0.08 };
-  return layDistrict({ id: 'hammers', look: 'grey', keep, ok: (x, z) => x > -227 && x < -45 && z < -198 && z > -409.5 && (z > -300 || x < -81), streets: [
+  return districtSteps({ id: 'hammers', look: 'grey', keep, ok: (x, z) => x > -227 && x < -45 && z < -198 && z > -409.5 && (z > -300 || x < -81), streets: [
     { ...row, pts: [[-118, -198.6], [-118, -295]], wide: 8, sides: 'both' }, { ...row, pts: [[-118, -373], [-118, -409]], wide: 8, sides: 'both' },
     { ...row, pts: [[-84, -198.6], [-84, -295]], wide: 6, sides: 'both' }, { ...row, pts: [[-56, -198.6], [-56, -295]], wide: 5, sides: 'both', depth: [7.8, 8.6] },
     { ...row, pts: [[-226, -195], [-122, -195]], wide: 7, sides: 'left', depth: [7.8, 8.8], shops: 0.2 }, { ...row, pts: [[-122, -195], [-226, -195]], wide: 7, sides: 'right', depth: [7.8, 8.8], shops: 0.2 },
@@ -227,20 +227,20 @@ function bridges(M, zone, tops) {
 
 /* ---------------- the piece ---------------- */
 const NEAR = { great: 330, sheds: 190 };
-function build(g, zone) {
+function* build(g, zone) {
   const t0 = performance.now(), out = { smokes: [], fires: [], lamps: [], glows: [], coals: [] }, tops = new Tops();
-  const D = houses(); D.add(g, zone); const W = watch(g, [D]), t1 = performance.now();
+  const D = yield* houses(); yield; D.add(g, zone); yield; const W = watch(g, [D]), t1 = performance.now();
   const mk = (s) => { const M = new Mesher(35520 + s); M.at(0, 0, 0, 0); return M; }, great = mk(0), way = mk(1), sheds = mk(2), ground = mk(3), farGreat = mk(4), farRest = mk(5);
-  platformAndSteps(great, zone, tops, true, out); platformAndSteps(farGreat, null, null, false, null);
-  works(great, zone, tops, FURNACE, true, out); works(farGreat, null, null, FURNACE, false, null); armory(great, zone, tops, ARMORY, true, out); armory(farGreat, null, null, ARMORY, false, null);
-  trestle(way, farGreat, zone, tops); 
-  for (const s of SHEDS) { shed(sheds, zone, tops, s, true, out); shed(farRest, null, null, s, false, null); }
-  bridges(sheds, zone, tops); pave(ground, true); furnish(ground, zone, tops, out); pave(farRest, false);
+  platformAndSteps(great, zone, tops, true, out); platformAndSteps(farGreat, null, null, false, null); yield;
+  works(great, zone, tops, FURNACE, true, out); yield; works(farGreat, null, null, FURNACE, false, null); yield; armory(great, zone, tops, ARMORY, true, out); armory(farGreat, null, null, ARMORY, false, null);
+  yield; trestle(way, farGreat, zone, tops); yield;
+  for (const s of SHEDS) { shed(sheds, zone, tops, s, true, out); shed(farRest, null, null, s, false, null); yield; }
+  bridges(sheds, zone, tops); yield; pave(ground, true); yield; furnish(ground, zone, tops, out); yield; pave(farRest, false); yield;
   /* the paving, stood on */
   tops.put('ground', -140, -300, 92, 4.5, 0, (x, z) => streetY(-300 + z) + 0.07); tops.put('ground', (YARD.x0 + YARD.x1) / 2, -225.5, 29, 17.5, 0, (x, z) => streetY(-225.5 + z) + 0.07); tops.put('ground', -118, -304, 4, 106, 0, (x, z) => streetY(-304 + z) + 0.08);
-  tops.lay(zone);
-  const tris = {}, mesh = (M, name, shadow = true) => { tris[name] = M.p.length / 9; const m = M.mesh('ironhaven:hammers:' + name); m.castShadow = shadow; return m; };
-  const m = { great: mesh(great, 'works'), way: mesh(way, 'trestle'), sheds: mesh(sheds, 'sheds'), ground: mesh(ground, 'yard'), farGreat: mesh(farGreat, 'works-far', false), farRest: mesh(farRest, 'sheds-far', false) };
+  tops.lay(zone); yield;
+  const tris = {}, mesh = function* (M, name, shadow = true) { tris[name] = M.size / 3; const m = yield* M.meshSteps('ironhaven:hammers:' + name); m.castShadow = shadow; yield; return m; };
+  const m = { great: yield* mesh(great, 'works'), way: yield* mesh(way, 'trestle'), sheds: yield* mesh(sheds, 'sheds'), ground: yield* mesh(ground, 'yard'), farGreat: yield* mesh(farGreat, 'works-far', false), farRest: yield* mesh(farRest, 'sheds-far', false) };
   const sm = smoke(out.smokes), cb = coalbed(out.coals), gl = glow(out.glows, (x, z) => (Math.abs(x - FURNACE.x) < 23.5 && z > -291 && z < PLAT.z1 ? PLAT.y : Math.abs(x - ARMORY.x) < 13 && z < -307.6 && z > -316 ? ARMORY.y + 0.45 : streetY(z) + 0.07));
   if (G.fx) for (const k of ['fires', 'lamps'] /* (its smoke is ribbons of its own, `sm`: Session 3767) */) if (G.fx[k]) for (const l of out[k]) { l.zone = 'ironhaven'; G.fx[k].push(l); }
   /* one thing the renderer asks every frame (it is an LOD to it): which finish of each half is drawn */

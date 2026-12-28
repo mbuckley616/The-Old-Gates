@@ -14,7 +14,7 @@
 import * as Land from './land.js';
 import { Mesher, SURF } from './kit.js';
 import { Zones } from './collide.js';
-import { rng, smooth, lerp, fbm } from '../core/util.js';
+import { rng, smooth, lerp, fbm, drain } from '../core/util.js';
 import { crownGeo } from '../render/flora.js';
 import { G } from '../game/ctx.js';
 
@@ -104,7 +104,8 @@ function curve(pts, n) {
   return out;
 }
 
-export function buildOak(scene, P = P0) {
+export function buildOak(scene, P) { return drain(buildOakSteps(scene, P)); }
+export function* buildOakSteps(scene, P = P0) {
   const Z = Zones.vale, H = Land.heightAt, R = rng('oldoak'), M = new Mesher(3560);
   const g = oakGround(P), by = g + P.bowl, A = (a, r) => oakAt(a, r, P), V = (x, y, z) => new THREE.Vector3(x, y, z);
   M.m.identity();
@@ -147,7 +148,7 @@ export function buildOak(scene, P = P0) {
   const NA = 176, NR = 36, HS = [-1.6]; for (let h = 0; h < P.bowl - 0.12; h += h < 3 ? 0.2 : 0.3) HS.push(h); HS.push(P.bowl - 0.1, P.bowl + 0.03);
   const cleft = (h, a) => { let d = a - P.cleft - 0.05 * Math.sin(h * 1.7); d = Math.atan2(Math.sin(d), Math.cos(d)); const w = 0.115 * smooth(4.6, 0.6, h) + 0.012; return h > 4.6 ? 0 : smooth(1, 0.35, Math.abs(d) / w) * smooth(4.6, 3.2, h); };
   const rows = [], cols = [];
-  for (const h of HS) {
+  yield; for (const h of HS) { yield;
     const row = [], col = [];
     for (let j = 0; j < NA; j++) {
       const a = j / NA * TAU, c = Math.cos(a), s = Math.sin(a), k = ridge(j / NA * NR, c * 1.6, s * 1.6, h, 31), cl = cleft(h, a);
@@ -163,19 +164,19 @@ export function buildOak(scene, P = P0) {
   lay(M, rows, cols, { closed: true });
   /* the bowl: the bole's top, where the poles were cut, gone to a dished floor of leaf mould and moss between the limbs */
   const rb = oakRad(P.bowl, P) * 0.95, dish = (r) => by - 0.1 * (1 - Math.min(1, r / rb));
-  { const top = rows[rows.length - 1], cM = MOULD.map(C3), rr = [], cc = [];
+  yield; { const top = rows[rows.length - 1], cM = MOULD.map(C3), rr = [], cc = [];
     for (const k of [1, 0.93, 0.8, 0.62, 0.42, 0.22, 0]) { rr.push([], []); rr.pop(); cc.push([]); const row = rr[rr.length - 1], col = cc[cc.length - 1];
       for (let j = 0; j <= NA; j += 4) { const q = top[j % NA], x = lerp(P.x, q[0], k), z = lerp(P.z, q[2], k), n = fbm(x * 0.9, z * 0.9, 2, 12); row.push([x, k === 1 ? q[1] : dish(Math.hypot(x - P.x, z - P.z)) - 0.02 + 0.03 * n, z]); col.push(mul3(k > 0.9 ? mix3(cBark, cM[2], 0.4) : mix3(cM[0], n > 0 ? cMoss[0] : cM[1], Math.min(1, Math.abs(n) * 2.4)), 0.95)); } }
     lay(M, rr, cc); }
   /* the root runs out from each buttress along the ground and into it */
-  for (let b = 0; b < P.butt; b++) {
+  yield; for (let b = 0; b < P.butt; b++) { yield;
     const a = (b * TAU - 0.8) / P.butt + R.range(-0.08, 0.08), r0 = skin(0.4, a, P) - 0.7, L = R.range(5, 8), tw = R.range(-0.35, 0.35), pts = [];
     for (let k = 0; k <= 5; k++) { const t = k / 5, [x, z] = A(a + tw * t * t + 0.06 * Math.sin(t * 7 + b), r0 + L * t); pts.push([x, H(x, z) + lerp(0.5, -0.12, t ** 0.7), z, lerp(0.68, 0.1, t ** 0.7)]); }
     tube(curve(pts, 16), { seg: 24, moss: 0.6, deep: 0.14 });
     if (b % 2) { const q = pts[2], aa = a + 0.6, l = 2.6, e = [q[0] + Math.cos(aa) * l, 0, q[2] + Math.sin(aa) * l]; tube(curve([[q[0], q[1] - 0.05, q[2], 0.34], [lerp(q[0], e[0], 0.5), H(lerp(q[0], e[0], 0.5), lerp(q[2], e[2], 0.5)) + 0.08, lerp(q[2], e[2], 0.5), 0.24], [e[0], H(e[0], e[2]) - 0.12, e[2], 0.1]], 8), { seg: 10, moss: 0.8 }); }
   }
   /* the ivy up its south side: leaves lapped over the bark along a few wandering stems, thinning as it climbs */
-  { const RI = rng('oldoak:ivy');
+  yield; { const RI = rng('oldoak:ivy');
     for (let st = 0; st < 11; st++) {
       let a = P.ivy + RI.range(-0.5, 0.5), da = RI.range(-0.03, 0.03); const top = RI.range(5, 12.4);
       for (let h = 0.1; h < top; h += 0.075) {
@@ -191,7 +192,7 @@ export function buildOak(scene, P = P0) {
   const hull = (h) => { const q = []; for (let i = 0; i < 28; i++) { const a = i / 28 * TAU; q.push(A(a, skin(h, a, P) + 0.02)); }   /* what turns inward is cut straight across: its outer corners only */
     const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), S = q.sort((a, b) => a[0] - b[0] || a[1] - b[1]), half = (L) => { const o = []; for (const p of L) { while (o.length > 1 && cr(o[o.length - 2], o[o.length - 1], p) <= 0) o.pop(); o.push(p); } o.pop(); return o; };
     return [...half(S), ...half(S.slice().reverse())]; };
-  for (const [h0, h1, at] of [[-2, 0.7, 0.45], [0.7, 1.5, 1.1], [1.5, 2.6, 2], [2.6, 4.6, 3.4], [4.6, 8, 6], [8, 10.8, 9.4], [10.8, P.bowl - 0.15, 12.4]]) Z.prism(hull(at), g + h0 - (h0 < 0 ? 0 : 0.05), g + h1);
+  yield; for (const [h0, h1, at] of [[-2, 0.7, 0.45], [0.7, 1.5, 1.1], [1.5, 2.6, 2], [2.6, 4.6, 3.4], [4.6, 8, 6], [8, 10.8, 9.4], [10.8, P.bowl - 0.15, 12.4]]) Z.prism(hull(at), g + h0 - (h0 < 0 ? 0 : 0.05), g + h1);
   Z.floor(P.x, P.z, rb, rb, 0, (lx, lz) => dish(Math.hypot(lx, lz))).in = (lx, lz) => Math.hypot(lx, lz) < rb;
 
   /* what is walked along the top of: a line of [x, top, z, half its width], each stretch a floor of its own; and held from
@@ -208,7 +209,7 @@ export function buildOak(scene, P = P0) {
      bark half gone, a branch or two snapped short; stood on along its top */
   const [sx, sz] = A(P.stub.a, oakRad(P.stub.h, P) + 0.75), stubY = g + P.stub.h;
   const [fx, fz] = A(P.ramp.a, P.ramp.r), fy = H(fx, fz);
-  { const L = Math.hypot(sx - fx, sz - fz), ux = (sx - fx) / L, uz = (sz - fz) / L, N = 14, pts = [], top = [];
+  yield; { const L = Math.hypot(sx - fx, sz - fz), ux = (sx - fx) / L, uz = (sz - fz) / L, N = 14, pts = [], top = [];
     for (let k = 0; k <= N; k++) { const t = k / N, bow = 0.55 * Math.sin(Math.PI * t), r = lerp(0.9, 0.7, t), y = lerp(fy + 0.35, stubY, t) + 0.12 * Math.sin(Math.PI * t), x = lerp(fx, sx, t) - uz * bow, z = lerp(fz, sz, t) + ux * bow; pts.push([x, y - r, z, r]); top.push([x, y - 0.02, z, 0.62]); }
     pts.unshift([fx - ux * 1.5, fy - 0.85, fz - uz * 1.5, 0.95]); top.unshift([fx - ux * 1.1, fy - 0.1, fz - uz * 1.1, 0.62]);
     tube(curve(pts, 34), { seg: 32, moss: 0.35, dead: 0.8, deep: 0.14, fine: 2, end: true });
@@ -237,7 +238,7 @@ export function buildOak(scene, P = P0) {
     const n = 9; lay(M, rr.slice(0, n), cc.slice(0, n)); lay(M, rr.slice(n - 1), cc.slice(n - 1), { up: [ox * 0.3, -1, oz * 0.3] });
   };
   const RC = rng('oldoak:conk');
-  for (const b of P.steps) {
+  yield; for (const b of P.steps) { yield;
     const y = g + b.h, rr = oakRad(b.h, P), out = [Math.cos(b.a), Math.sin(b.a)];
     if (b.limb) {
       /* the broken limb: a storm took the rest of it. It runs out level and a little crooked over the clearing, rising to
@@ -260,7 +261,7 @@ export function buildOak(scene, P = P0) {
      so a glider meets them as they are drawn, and stood on where they lie level enough; the camera is kept a hand further
      off them than a body is */
   const tips = [];
-  for (const L of P.limbs) {
+  yield; for (const L of P.limbs) { yield;
     const RL = rng('oldoak:limb:' + L.a), dx = Math.cos(L.a), dz = Math.sin(L.a), at = (r, up, side, w) => [P.x + dx * r - dz * side, by + up, P.z + dz * r + dx * side, w], e = 3 + L.L, U = L.up, B = L.bend;
     const line = curve([at(1.7, -2.6, 0, 1.0), at(2.95, 0.1, 0, 1.36), at(3 + L.L * 0.24, U * 0.42, B * 0.5, 1.14), at(3 + L.L * 0.46, U * 0.56, B, 0.92), at(3 + L.L * 0.64, U * 0.88, B * 0.2, 0.74), at(3 + L.L * 0.84, U * 0.9, -B * 0.5, 0.52), at(e, U, -B * 0.3, 0.3)], 42);
     tube(line, { seg: 44, moss: 0.5, deep: 0.19, fine: 2 });
@@ -285,7 +286,7 @@ export function buildOak(scene, P = P0) {
   const chest = { id: P.id, x: chx, z: chz, yaw: Math.atan2(-(lx0 - chx), -(lz0 - chz)), reach: P.reach };
 
   /* ---- deadwood the oak has dropped, mossed and going back to the ground; and fern under it all */
-  for (const [a, r, turn, hl, rad] of [[2.0, 11.5, 0.9, 3.4, 0.42], [-2.2, 14, -0.4, 4.4, 0.5], [-0.5, 17, 1.6, 2.7, 0.33], [3.3, 10.5, -1.1, 2.4, 0.3]]) {
+  yield; for (const [a, r, turn, hl, rad] of [[2.0, 11.5, 0.9, 3.4, 0.42], [-2.2, 14, -0.4, 4.4, 0.5], [-0.5, 17, 1.6, 2.7, 0.33], [3.3, 10.5, -1.1, 2.4, 0.3]]) { yield;
     const [x, z] = A(a, r), yaw = a + turn, c = Math.cos(yaw), s = Math.sin(yaw), top = [], pts = []; let up = 0;   /* laid straight, on the highest of the ground under it */
     const h0 = H(x - c * hl, z + s * hl), h1 = H(x + c * hl, z - s * hl); for (let k = 0; k <= 6; k++) { const t = k / 6, u = (t * 2 - 1) * hl; up = Math.max(up, H(x + c * u, z - s * u) - lerp(h0, h1, t)); }
     for (let k = 0; k <= 6; k++) { const t = k / 6, u = (t * 2 - 1) * hl, w = lerp(rad, rad * 0.8, t), y = lerp(h0, h1, t) + Math.min(up, 0.3) - 0.12, bx = x + c * u, bz = z - s * u; pts.push([bx, y + w, bz, w]); top.push([bx, y + w * 1.94, bz, w * 0.75]); }
@@ -293,7 +294,7 @@ export function buildOak(scene, P = P0) {
     for (let k = 0; k < 6; k++) { const p = pts[k], q = pts[k + 1]; Z.box((p[0] + q[0]) / 2, (p[2] + q[2]) / 2, hl / 6, p[3] * 0.9, yaw, Math.min(p[1], q[1]) - 2, Math.min(top[k][1], top[k + 1][1]) - 0.05); }
     const p = pts[4]; M.ink(R.pick(CONK), SURF.plain, 0.1).at(p[0], p[1], p[2], yaw).box(0.1, 0.05, rad * 0.95, 0.2, 0.04, 0.16, 0, 0.9).box(-0.3, -0.06, rad * 0.95, 0.15, 0.03, 0.13, 0, 0.9); M.m.identity();
   }
-  for (let i = 0; i < 130; i++) {
+  yield; for (let i = 0; i < 130; i++) { yield;
     const a = R.range(0, TAU), r = R.range(oakRad(0, P) + 1.4, 25), [x, z] = A(a, r), y = H(x, z), s = R.range(0.45, 0.9), yaw = R.range(0, TAU), n = 7;
     if (Math.hypot(x - fx, z - fz) < 2.5) continue;
     M.ink(R.pick(FERN), SURF.plain, 0.15);
@@ -304,13 +305,13 @@ export function buildOak(scene, P = P0) {
     }
   }
   /* the toadstools, a ring of them in the leaf litter west of the bole */
-  { const [rx, rz] = A(P.ring.a, P.ring.r);
+  yield; { const [rx, rz] = A(P.ring.a, P.ring.r);
     for (let i = 0; i < 21; i++) { const a = i / 21 * TAU + R.range(-0.1, 0.1), [x, z] = [rx + Math.cos(a) * 2.4, rz + Math.sin(a) * 2.4], y = H(x, z), h = R.range(0.12, 0.26), c = R.range(0.09, 0.16);
       M.ink(STEM, SURF.plain, 0.08).at(x, y - 0.02, z, 0).drum(0, 0, 0, 0.026, 0.022, h, 5, false, 0.9);
       M.ink(R.pick(CAP), SURF.plain, 0.1).drum(0, h - 0.02, 0, c, 0.01, c * 0.7, 7, false, 0.8); }
     M.m.identity(); }
 
-  const mesh = M.mesh('oldoak'); scene.add(mesh);
+  yield; const mesh = yield* M.meshSteps('oldoak'); scene.add(mesh);
   /* the crown: the wood's broad leaf on puffs of its own (as the swallow hole's ash is made), a mass at each limb's and
      each fork's end with a lesser one or two against it, and the sky between them; high enough that one in the bowl is
      under it, not in it */

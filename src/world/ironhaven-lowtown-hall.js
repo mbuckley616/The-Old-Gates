@@ -181,8 +181,8 @@ function draw(M, fine, zone, lamps) {
   return { floor: Y, eaves: E, ridge, roof: rf };
 }
 
-export function hall(zone, lamps) {
-  const a = new Mesher(35462), at = draw(a, true, zone, lamps), near = a.mesh('ironhaven:lowtown:hall');
-  const b = new Mesher(35463); draw(b, false, null, null); const far = b.mesh('ironhaven:lowtown:hall:far'); far.castShadow = false; far.visible = false;
+export function* hall(zone, lamps) {
+  const a = new Mesher(35462), at = draw(a, true, zone, lamps), near = (yield, yield* a.meshSteps('ironhaven:lowtown:hall')); yield;
+  const b = new Mesher(35463); draw(b, false, null, null); yield; const far = b.mesh('ironhaven:lowtown:hall:far'); far.castShadow = false; far.visible = false;
   return { near, far, ...at, tris: { near: near.geometry.attributes.position.count / 3, far: far.geometry.attributes.position.count / 3 } };
 }
