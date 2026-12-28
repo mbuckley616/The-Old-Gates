@@ -138,7 +138,7 @@ export const Town = {
     /* the old stone at the top, on its level round: skating (game/earned.js). Its own look is one design for all of them, to come */
     /* they gather as the tower is climbed; the stone is asleep until they have; and they follow whoever takes its gift home over the water. A few lie along the swim in */
     this.dead = SeaDead.lay({ id: 'town', at: THINGS.town, n: 26, ring: [11, 19], first: 5, top: STONE.y, run: 420, strays: [[4, 168], [-9, 128], [3, 92], [-14, 58]].map(([u, v]) => at(u, v)), host: HOST.map(([u, v]) => at(u, v)), home: { x: CAMP.x, z: CAMP.z, r: 18 } });
-    this.stone = earnStone({ id: 'stone:spire', zone: 'sea', x: STONE.x, z: STONE.z, y: STONE.y, yaw: LEANS + Math.PI / 2, move: 'uisce:sprint', parent: g, off: () => !here(), when: () => this.dead.gathered(), then: () => this.dead.woke() }); this.line();
+    this.stone = earnStone({ id: 'stone:spire', zone: 'sea', x: STONE.x, z: STONE.z, y: STONE.y, yaw: LEANS + Math.PI / 2, move: 'uisce:sprint', size: 3.9, parent: g, off: () => !here(), when: () => this.dead.gathered(), then: () => this.dead.woke() }); this.line();
     this.chests = (G.chests || []).filter((q) => /^sea-town/.test(q.def.id)); for (const l of Zones.sea.grid.values()) for (const it of l) if (it.id >= n && !this.boxes.includes(it)) this.boxes.push(it);
     (Zones.sea.landings || (Zones.sea.landings = [])).push(...[[0, 0, 4], [...at(1.5, 9), 7], [...at(-7.7, 6), 4], [CAMP.x, CAMP.z, 11]].map(([x, z, r]) => ({ x, z, r, wide: r, town: true })));   /* the room at the tower's foot, the fallen wall the porch's steps, and the flat rock: out of the water onto them */
     this.flock = perch({ region: 'sea', id: 'sea:town', kind: 'gull', at: gulls(), near: 7, r: 17, up: 6, far: 420, when: here });
