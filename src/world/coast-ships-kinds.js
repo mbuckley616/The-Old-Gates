@@ -8,7 +8,7 @@
      raider    black, and never near enough to see more of */
 import { SURF } from './kit.js';
 import { lerp, sat } from '../core/util.js';
-import { Shape, make, steps, shrouds, rungs, chain, lantern, pennant, WD, CL } from './coast-ships-hull.js';
+import { Shape, make, steps, shrouds, rungs, chain, lantern, pennant, WD, CL } from './shiphull.js';
 
 const step = (t, a, w = 0.03) => sat((t - a) / w), PI = Math.PI;
 /* a box one stands on */
