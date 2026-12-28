@@ -150,6 +150,8 @@ export const ITEMS = {
   blue_glass: { name: 'Aurennais Glass', type: 'misc', value: 42, desc: 'A small footed cup, blue as deep water. Hold it up and the light comes through it in rings.' },
   indigo: { name: 'Cake of Indigo', type: 'misc', value: 26, desc: 'Pressed hard and stamped with a maker’s mark. It will do forty coats, and your hands.' },
   glazed_tile: { name: 'Glazed Tile', type: 'misc', value: 14, desc: 'White, with a blue star. One of a wall of them, somewhere.' },
+  /* what Orla ladles out, one bowl a day (Session 3944; world/orla.js). `warm`: for so many seconds after it the sea takes less of you (actors/player.js, game/diving.js) */
+  orla_soup: { name: 'Orla’s Soup', type: 'food', heal: 45, warm: 240, rare: 1, value: 4, desc: 'Kale, limpets, and something that was once a carrot. It has been on the fire for thirty years, and it is still hot.' },
   honey: { name: 'Crock of Honey', type: 'food', heal: 24, value: 9, desc: 'Heather honey from the Gatelands’ hives, dark, with wax on the top of it.' },
   fleece: { name: 'Fleece', type: 'misc', value: 12, desc: 'A whole one, washed and rolled. It is heavier than it looks.' },
   raw_amber: { name: 'Raw Amber', type: 'misc', value: 38, desc: 'As the sea left it on a beach of the Mark: a dull crust, and a fire inside.' },
@@ -270,9 +272,10 @@ export const LOOKS = [
   ['hair', 'Hair', [['short', 'Short', { hairStyle: 'short' }], ['long', 'Long', { hairStyle: 'long' }], ['tail', 'Tied back', { hairStyle: 'tail' }], ['bun', 'Knotted up', { hairStyle: 'bun' }], ['bald', 'Shaved', { hairStyle: 'bald' }]]],
   ['tint', 'Hair colour', [['black', '', { hair: 0x15110f }], ['dark', '', { hair: 0x2a1c14 }], ['brown', '', { hair: 0x4d311d }], ['auburn', '', { hair: 0x6e351b }], ['red', '', { hair: 0x8f4420 }], ['straw', '', { hair: 0x8f7848 }], ['grey', '', { hair: 0x858380 }], ['white', '', { hair: 0xd4d0c8 }]]],
   ['beard', 'Beard', [['none', 'None', {}], ['short', 'Short', { beard: 1 }], ['full', 'Full', { beard: 1, beardFull: true }]]],
+  ['voice', 'Voice', [['man', 'A man’s', {}], ['woman', 'A woman’s', {}]]],   /* whose cries are yours (core/voicelist.js; Session 3935) */
   ['build', 'Build', [['slight', 'Slight', { bulk: 0.9, shoulders: 0.94 }], ['middling', 'Middling', {}], ['broad', 'Broad', { bulk: 1.12, shoulders: 1.07 }]]],
 ];
-export const PLAIN = { skin: 'fair', hair: 'short', tint: 'dark', beard: 'none', build: 'middling' };
+export const PLAIN = { skin: 'fair', hair: 'short', tint: 'dark', beard: 'none', voice: 'man', build: 'middling' };
 // a look with every row answered: what was asked for where that is one of the row's ids, and the plain one where it is not
 export const lookOf = (look) => Object.fromEntries(LOOKS.map(([k, , list]) => [k, look && list.some((q) => q[0] === look[k]) ? look[k] : PLAIN[k]]));
 /* what a look lays on a body's spec, under what is worn (recalc, below). A beard is the hair's colour */
@@ -518,7 +521,7 @@ export function refill(n = 1) { const p = G.player, k = p ? Math.min(n, p.flaskM
    own rule (`G.enemyNear`, game/play.js) */
 export function cannot(id) {
   const it = ITEMS[id], p = G.player; if (!it || !p) return null;
-  if (it.type === 'food' && it.heal) return p.hp >= p.hpMax ? 'You are not hurt.' : p.mend ? 'You are still mending from the last meal.' : null;
+  if (it.type === 'food' && it.heal) return p.hp >= p.hpMax && !it.warm ? 'You are not hurt.' : p.mend ? 'You are still mending from the last meal.' : null;
   return null;
 }
 export function useItem(id) {
@@ -526,6 +529,7 @@ export function useItem(id) {
   if (it.type === 'potion' || it.type === 'food') {
     const why = cannot(id); if (why) { G.emit('note', why); say('deny'); return false; }
     /* food begins to mend; nothing here gives health at once */
+    if (it.warm) p.warm = it.warm;
     if (it.heal) p.mend = { left: it.heal, rate: it.heal / MEND.secs, at: p.hp };
     if (it.stam) p.stam = Math.min(p.stamMax, p.stam + it.stam);
     if (!it.heal && !it.stam) return false;   /* an ingredient: nothing to drink (Session 3458) */

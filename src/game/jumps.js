@@ -55,11 +55,12 @@ import { actJumps } from './actjumps.js';   /* the first act joined, end to end 
 import { anew } from './act-one.js';
 import { sealJumps } from './sealjumps.js';   /* the seal at the end of a great gate (Session 3913), on a line of its own */
 import { climbLook } from './climblook.js';   /* four things to climb, side by side (Session 3905) */
-import { aimJumps, weakJumps } from './aimjumps.js';   /* a staff and a wand aimed (Session 3896), on a line of its own */
+import { aimJumps, headJumps, weakJumps } from './aimjumps.js';   /* a staff and a wand aimed (Session 3896), on a line of its own */
 import { lockJumps } from './lockjumps.js';   /* the lock moved from one to the next (Session 3857), on a line of its own */
 import { gradeJumps } from './grades.js';   /* enemies by grade (Session 3852), on a line of its own */
 import { sitterJumps } from './sitterjumps.js';   /* the four by the old stones (Session 3830), on a line of its own */
 import { wickJumps } from './wickjumps.js';   /* Hearthwick's people (Session 3901), on a line of its own */
+import { voiceJumps } from './voicejump.js';   /* the recorded voices (Session 3935), on a line of its own */
 import { roadJumps } from './roadjumps.js';   /* the small things on the long roads (Session 3870) */
 import { treasureJumps } from './treasurejumps.js';   /* the eight treasures (Session 3859) */
 import { shipJumps } from './shipjumps.js';   /* a ship to steer (Session 3698), on a line of its own */
@@ -937,6 +938,7 @@ export const JUMPS = {
     at: [-190 - 7, 150.9 - 0.9, Math.PI / 2 + Math.PI], setup() { blooded(); setFlag('dead-show'); } },
   'dead-fight': { name: 'The dead: three to fight', what: 'The west road on a clear morning, with a sword and a shield. Three of the dead kneel on the road twelve metres ahead, one of each kind: a soldier of the gates, one from a grave and a burnt one. They rise as you come near. Watch how they get up, how they carry their heads and how they walk.', hour: 8.5,
     at: [-190 - 12, 150.9 - 0.9, Math.PI / 2 + Math.PI], setup() { blooded(); carry('round_shield'); setFlag('dead-fight'); } },
+  ...voiceJumps({ blooded, carry }),   /* you, an outlaw, a wolf and one of the dead, heard (Session 3935): written in game/voicejump.js */
   /* the two ways the dead fight (Session 3643; actors/deadways.js), one of each alone */
   'dead-shield': { name: 'The dead: a shield soldier', what: 'The west road on a clear morning, with a sword and a shield, and a bow and arrows in your pack. One of the gates’ soldiers kneels on the road eight metres ahead, and comes on behind its shield. A plain blow from the front is turned. Run round it, turn its own blow aside, or hold a heavy blow to break its guard; an arrow shot at the shield stays in it.', hour: 8.5,
     at: [-190 - 8, 150.9, Math.PI / 2 + Math.PI], setup() { blooded(); carry('round_shield'); give('hunting_bow', 1, true); give('arrow', 20, true); setFlag('dead-shield'); } },
@@ -1328,6 +1330,7 @@ export const JUMPS = {
   ...actJumps({ before, facing, arrived, seasoned, wake: WAKING, carry, hand, met, grise: GRISE_AT.road, smallGate: RUIN_AT.path }),   /* the first act joined (Session 3700): written in game/actjumps.js */
   ...sealJumps({ keeperDown }),   /* the great gate's seal (Session 3913): written in game/sealjumps.js */
   ...climbLook({ arrived, carry, hand }),   /* how a body climbs (Session 3905): written in game/climblook.js */
+  ...headJumps({ facing, arrived, carry, hand }),   /* a shot in the head (Session 3956): there too */
   ...weakJumps({ facing, arrived, carry, hand }),   /* the right weapon for each enemy (Session 3928): written there too */
   ...aimJumps({ facing, arrived, carry, hand }),   /* a staff and a wand aimed (Session 3896): written in game/aimjumps.js */
   ...lockJumps({ facing, arrived, carry, hand }),   /* the lock moved (Session 3857): written in game/lockjumps.js */

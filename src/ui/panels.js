@@ -33,7 +33,7 @@ const TABS = ['inventory', 'character', 'journal', 'map'];
 const TAB = { inventory: ['Inventory', 'I', 'pack'], character: ['Character', 'K', 'person'], journal: ['Journal', 'J', 'quill'], map: ['Map', 'M', 'map'] };
 const LEAVES = ['shop', 'book', 'pause', 'settings', 'title', 'make', 'death', 'ending', 'horse', 'jumps', 'lock', 'potions', 'rent', 'store', 'register', 'challenge'];
 const HALF = SIZE / 2, GATE = PLACES.gate || { x: 60, z: -436 };
-const DEF = { quality: 1, sens: 1, master: 0.8, music: 0.6, sfx: 0.9, invertY: false, battle: 'new', marks: false, plain: false /* a written thing in plain letters (ui/openbook.js; Session 3922) */ };
+const DEF = { quality: 1, sens: 1, master: 0.8, music: 0.6, sfx: 0.9, invertY: false, battle: 'new', marks: false, voices: true, plain: false /* a written thing in plain letters (ui/openbook.js; Session 3922) */ };
 const settings = { ...DEF };
 
 /* what is held and hung down the left of the Worn list, what is worn down the right (his A of 11 Dec 2026: "The pack's
@@ -185,6 +185,7 @@ function stats(id) {
   } else {
     if (it.into) out.push(['Goes into', it.into]);
     if (it.heal) out.push(['Mends', it.heal + ' health over ' + MEND.secs + ' seconds'], ['Stopped by', 'any blow you take']);
+    if (it.warm) out.push(['Keeps you warm', 'for ' + Math.round(it.warm / 60) + ' minutes: swimming fast tires you half as much, and a breath lasts a third longer']);
     if (it.stam) out.push(['Restores', it.stam + ' stamina']);
   }
   /* a treasure says what it does, and how much is left in it (Session 3859; a cloak has said so already, and a weapon's bar is with its harm) */
@@ -801,6 +802,10 @@ BUILD.settings = () => {
   const bm = ['New', 'Old'].map((t, i) => btn(null, t, () => { settings.battle = i ? 'old' : 'new'; applySettings(true); say('ui_tick'); all(); })), bflip = () => { settings.battle = settings.battle === 'old' ? 'new' : 'old'; applySettings(true); say('ui_tick'); };
   add(grid, row('Battle music', bflip, bflip), add(h('div', 'pn-seg'), ...bm));
   sync.push(() => bm.forEach((b, i) => b.classList.toggle('is-on', (settings.battle === 'old') === !!i)));
+  /* people and creatures heard in recordings, or as the game made them before (core/voicelist.js; Session 3935) */
+  const rv = ['Off', 'On'].map((t, i) => btn(null, t, () => { settings.voices = !!i; applySettings(true); say('ui_tick'); all(); })), rflip = () => { settings.voices = !settings.voices; applySettings(true); say('ui_tick'); };
+  add(grid, row('Recorded voices', rflip, rflip), add(h('div', 'pn-seg'), ...rv));
+  sync.push(() => rv.forEach((b, i) => b.classList.toggle('is-on', settings.voices === !!i)));
   range('Master volume', 'master', 0, 1, pct); range('Music', 'music', 0, 1, pct); range('Effects', 'sfx', 0, 1, pct);
   add(el, h('div', 'pn-h pn-c', 'Settings'), orn('✦'), grid, add(h('div', 'pn-sheetfoot'), out));
   return {

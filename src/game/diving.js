@@ -211,7 +211,7 @@ export const Diving = {
     L.hang = damp(L.hang, go > 0.1 || this.spear || this.plunging > 0.05 ? 0 : clamp(1 - (sp - 0.6) / 2.2, 0, 1), 2.6, dt); if (gripped && !this.spear) { this.plunging = 0; this.pitch = damp(this.pitch, 0, 3, dt); L.hang = damp(L.hang, 1, 7, dt); L.up = damp(L.up, 1, 6, dt); } /* (held: upright, and fighting for the top of it) */ L.pitch = this.pitch; L.arch = damp(L.arch, 0, 5, dt);
 
     /* breath, and what it is to have none */
-    if (!this.spear) this.breath = Math.max(0, this.breath - dt * (gripped ? D.held : fast ? D.burn : 1));
+    if (!this.spear) this.breath = Math.max(0, this.breath - dt * (gripped ? D.held : fast ? D.burn : 1) * (p.warm > 0 ? 0.75 : 1));
     if (this.breath <= 0 && !p.dead) {
       this.gulp += dt; p.hp -= (gripped ? D.pressed : D.hurt) * dt; if (this.gulp > 1.1) { this.gulp = 0; say('gulp', p.pos, 1); G.cam.shake(0.2); G.emit('playerHurt'); Under.burst(p, 14); }
       if (p.hp <= 0) { p.hp = 0; p.drowned = true; p.onDie(p, 0, 0); return; }
