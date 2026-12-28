@@ -33,12 +33,13 @@ export const Light = {
     const c = Math.cos, side = at(330, 2.1); addPoint('sea-light', { region: 'sea', zone: 'sea', kind: 'bed', name: 'The Keeper’s Bed', travel: false /* no road leads here, and to leave by one would leave the ship behind (docs/devlog/3814.md) */, cost: 0, at: () => ({ x: BED.x, z: BED.z }), bed: () => lying([BED.x, BED.z], [-c(Math.PI / 2 - 318 * Math.PI / 180), Math.sin(Math.PI / 2 - 318 * Math.PI / 180)], BED.top, [side[0], side[1], BED.floor]), wake: [side[0], side[1], 0] });
     const n = Zones.sea.n; G.emit('built', 'sea', { chests: [{ ...CHEST }], spots: [{ id: 'sea:lamp', x: 0, z: 0, y: AT, r: 2.3, label: 'Light the lamp', when: () => this.pinned && !this.lit && this.at < 0, act: () => this.light() }] });
     this.chest = (G.chests || []).find((q) => q.def.id === CHEST.id); for (const l of Zones.sea.grid.values()) for (const it of l) if (it.id === n) this.box = it;
+    { const q = LIGHT.quay, k = LIGHT.lee * Math.PI / 180, [x, z] = at(LIGHT.lee, q.r); (Zones.sea.landings || (Zones.sea.landings = [])).push(...[-1, 1].map((e) => ({ x: x - Math.sin(k) * e * (q.along + 3.6), z: z + Math.cos(k) * e * (q.along + 3.6), r: 4.5, wide: 4.5, light: true }))); }   /* the quay's two water stairs let a swimmer out: the lowest step is over the reach of the feet, and nobody could (Session 3860) */
     for (const [id, l, up] of [['top', gulls(), 1], ['rock', low(), 0], ['quay', quay(), 0]]) perch({ region: 'sea', id: 'sea:light:' + id, kind: 'gull', at: l, near: up ? 9 : 14, r: up ? 14 : 20, far: 420, when: () => this.pinned });
     this.glow = { zone: 'sea', x: 0, y: LIGHT.lamp - 0.4, z: 0, glow: true, r: 1.5, reach: 34, dark: 0.35, color: [1, 0.68, 0.34] }; this.pin(false, true);
   },
   /* the sea's numbers begin at the tower's middle, or they do not */
   pin(on, now) {
-    if (on === this.pinned && !now) return; this.pinned = on; if (this.box) this.box.dead = !on; if (this.chest) this.chest.group.visible = on && G.zone === 'sea';
+    if (on === this.pinned && !now) return; this.pinned = on; if (this.box) this.box.dead = !on; for (const q of Zones.sea.landings || []) if (q.light) q.r = on ? q.wide : 0; if (this.chest) this.chest.group.visible = on && G.zone === 'sea';
     const r = (id, x, z, h, top, o) => shelter({ id: 'sea:light:' + id, zone: 'sea', kind: 'stone', x, z, hx: on ? h : 0, hz: on ? h : 0, top, ...o }); r('tower', 0, 0, 4.6, AT - 0.6, { floor: LIGHT.base - 1 }); r('lamp', 0, 0, 4, AT + 4.6, { floor: AT - 0.5, open: true });
     this.shine();
   },
