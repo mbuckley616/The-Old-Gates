@@ -17,7 +17,7 @@
 import { G, say } from '../game/ctx.js';
 import { S, flag, setFlag, count, take } from '../game/state.js';
 import { stage, setStage } from '../game/quests.js';
-import { acting, barred, LEAVE, LIT, PAPER, SPINE, Steps, markAt, wireAct } from '../game/act-one.js';
+import { acting, barred, LEAVE, PAPER, SPINE, markAt, wireAct } from '../game/act-one.js';
 import { addSpot, spotOf, startTalk, fadeTo, place } from '../game/play.js';
 import { Foe, KINDS } from '../actors/foes.js';
 import { LOOKS } from '../actors/folk.js';
@@ -29,7 +29,7 @@ import { FARMSTEAD, farmAt } from './farmstead.js';
 import { STRUCK as SAID, TALKS, wireDoor } from '../game/act-one-talk.js';
 import { Mesher, SURF } from './kit.js';
 import { rng } from '../core/util.js';
-import { Wake } from './gateawake.js';   /* what the hall does when its ring gives its light */
+import { Wake } from './gateawake.js';   /* the hall as it is once its seal is mended */
 
 const PI = Math.PI, X = SITES.gate.x, V3 = THREE.Vector3, _a = new V3();
 /* the slit: its foot, its height, the wall's face (world/build.js, `gate`) */
@@ -153,15 +153,7 @@ const first = () => { if (!down(KEEPER)) { G.emit('note', 'The keeper stands bet
 /* its keeper down is what the errand waited for, whenever that was */
 const errand = (fell) => { if (acting() && stage(SPINE.ring) === 10 && (fell === true || down(KEEPER))) setStage(SPINE.ring, 20); };
 
-// ---- the hall's ring (the stones its light wakes are world/oldstones.js's)
-const WARM = 'The old carving warms under your hand.', SPENT = 'The stone is warm, and has no more to give you.';
-function given(x, y, z) { const p = G.player; p.mp = p.mpMax; say('heal', p.pos); G.fx?.burst(_a.set(x, y, z), [1.0, 0.72, 0.3], 26, 2.4, 0.07); G.emit('note', WARM); G.emit('save'); }
-/* E at the hall's ring: true where this has answered for it (game/play.js) */
-function light(s) {
-  if (!acting()) return false;
-  if (!down(WIND)) { G.emit('note', 'The keeper stands between you and the ring.'); say('deny'); } else if (flag(LIT)) G.emit('note', SPENT); else { setFlag(LIT); G.player.mp = G.player.mpMax; G.emit('note', WARM); G.emit('save'); Steps.windDone(); Wake.begin(s); /* and the hall answers (Session 3831) */ }
-  return true;
-}
+// ---- the way off the tall ruin (the hall's own ring is the seal: game/sealmoment.js; the stones its light wakes are world/oldstones.js's)
 /* and once the stone on the tall ruin has given the great jump, the way off its roof: it cannot be used up there, the glide is the stone after, and
    the climb down killed both times it was tried (Session 3822) */
 const foot = () => { G.control = false; fadeTo(1, 0.6, () => { place(G.player, TALL.x - 1, TALL.z + 25, 0); fadeTo(0, 0.9); G.control = true; G.emit('save'); }); };
@@ -201,4 +193,4 @@ G.on('death', (a) => { if (a.id === KEEPER) errand(true); /* (told before the wo
 { const [x, z] = farmAt(FARMSTEAD.fire.x, FARMSTEAD.fire.z), [ix, iz] = farmAt(...IRON_AT); markAt('act_farm', { x, z }); markAt('act_iron', { x: ix, z: iz }); }
 markAt('act_rath', { x: RATH.stair.x, z: RATH.stair.z }); markAt('act_out', { x: RATH.stair.x, z: RATH.stair.z });
 markAt('act_north', { x: X, z: SLIT.z + 2 }, 'gate', () => spotOf('sigil') || false);   /* and inside, its ring */
-wireAct({ gate: { tick, keep, turned, light, talk: TALKS.captain } });
+wireAct({ gate: { tick, keep, turned, talk: TALKS.captain } });

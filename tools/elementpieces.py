@@ -2,6 +2,7 @@
 """The six pieces heard as a power is given (Session 3915), written here note by note and mixed down to sounds/stones/. Needs ffmpeg, numpy and scipy.
 
     python3 tools/elementpieces.py <orchestra> <vcsl> <guitars> <effects> [--only=fire,wind] [--kinds=gift,great,wake] [--out=folder] [--measure]
+    python3 tools/elementpieces.py --sour=wind      <element>-taken.mp3, for a gate's light taken: made from the files already in sounds/stones/ (Session 3932)
 
 The four folders are libraries as they come from their makers' pages (sounds/stones/CREDITS.md): VSCO 2 CE, VCSL, Black And Green Guitars, and the effects of AntumMT/mod-sounds.
 
@@ -286,7 +287,26 @@ def write(x, path, rate='160k'):   # (at 80k the crackle of a fire runs together
 def says(x):
     B = [(20, 60), (60, 250), (250, 1000), (1000, 4000), (4000, 16000)]; X = np.abs(np.fft.rfft(x.mean(1))) ** 2; f = np.fft.rfftfreq(len(x), 1 / SR); s = [10 * np.log10(X[(f >= a) & (f < b)].sum() / X.sum() + 1e-9) for a, b in B]
     j = np.abs(np.diff(x, axis=0)).max(); mid, side = x.mean(1), (x[:, 0] - x[:, 1]) / 2; return f'LUFS {e.loud(x):6.1f} most {e.loud(x, how="all"):6.1f} whole  peak {np.abs(x).max():.2f}  bands ' + ' '.join(f'{v:5.0f}' for v in s) + f'  wide {np.std(side) / (np.std(mid) + 1e-9):.2f}  jump {j:.2f}  ends {np.abs(x[0]).max():.4f} {np.abs(x[-200:]).max():.4f}'
+# ------------------------------------------------------------------ the same piece where the light was taken and not given (Session 3932): made from the finished files alone, so it needs none of the four folders
+def sour(el, src, to, seed=3932):
+    """The great piece, wrong: run slow and unsteady; its voices again, most of a half-tone under themselves; the low end drained out of it as it climbs, holes torn in it, more of them the nearer the
+    beat; and at the beat no chord opens: it is pulled down like a tape held by the hand, and one thin line a little under its note is left over it, which breaks off. The machine alone holds."""
+    def read(n): y = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f'{src}/{el}{n}.mp3', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-'], capture_output=True, check=True).stdout, np.float32).reshape(-1, 2).astype(float); d = np.abs(y[:int(.12 * SR), 0]); k = int(np.argmax(d)) + int(.02 * SR); return y[k:]
+    N, H, r = 14.6, HOME['great'], np.random.default_rng(seed); n = int(N * SR); t = np.arange(n) / SR; rise = np.clip((t - 2) / (H - 2), 0, 1)
+    slow = .945 + (.004 + .016 * rise) * np.sin(2 * np.pi * .7 * t) + .010 * rise * np.sin(2 * np.pi * 4.3 * t + 1); slow *= np.where(t < H + .3, 1, np.clip(1 - (t - H - .3) / 1.25, 0, 1) ** 1.4)   # the hand on the tape
+    at = np.cumsum(slow) / SR; at += H - at[int(H * SR)]
+    def run(y, off=0., cents=0.): p = (H + (at - H) * 2 ** (cents / 1200) - off) * SR; g = np.arange(len(y)); return np.stack([np.interp(p, g, y[:, c], 0, 0) for c in (0, 1)], 1)
+    G, off = read('-great'), HOME['great'] - HOME['gift']; whole = run(G); thin = filt(whole, 'high', 210, 2); k = (.15 + .75 * rise)[:, None]; x = whole * (1 - k) + thin * k
+    x += .85 * run(read('-voices'), off, -85) * rise[:, None] + .5 * run(read('-instrument'), off, -55) * rise[:, None] + 1.0 * run(read('-machine'), off)
+    hole = np.ones(n); u = 3.2
+    while u < H - .12: d = r.uniform(.05, .10) + .07 * (u / H) ** 3; a, b = int(u * SR), int((u + d) * SR); w = int(.004 * SR); hole[a:b] = .06; hole[a - w:a] = np.linspace(1, .06, w); hole[b:b + w] = np.linspace(.06, 1, w); u += d + r.uniform(.35, 1.5) * (1.15 - .85 * u / H)
+    x *= hole[:, None]; x *= np.where(t < H + .3, 1, np.exp(-(t - H - .3) * 1.5))[:, None]
+    end = 14.25; f = 587.33 * 2 ** (-38 / 1200); line = np.where((t > H + .2) & (t < end), 1., 0.) * np.clip((t - H - .2) / 1.1, 0, 1) * (1 - .12 * (np.sin(2 * np.pi * 5.1 * t) > .82)); ph = 2 * np.pi * np.cumsum(f * (1 - .012 * np.clip((t - H) / 4, 0, 1))) / SR
+    one = (np.sin(ph) + .35 * np.sin(2 * ph) + .22 * np.sin(ph * 2 ** (1 / 12))) * line; x += .034 * np.stack([one, np.roll(one, int(.007 * SR))], 1)
+    for _ in range(3): x *= db(-13.2 - e.loud(x)); x = np.tanh(x / TOP * 1.05) * TOP / 1.02
+    x *= curve(n, [(0, 0), (.02, 1), (N - .1, 1), (N - .01, 0)])[:, None] if curve(n, [(0, 0), (1, 1)]).ndim == 1 else curve(n, [(0, 0), (.02, 1), (N - .1, 1), (N - .01, 0)]); size = write(x, f'{to}/{el}-taken.mp3', '144k'); print(f'{el:7}taken  {size // 1024} KB  {says(x)}', flush=True); return x
 if __name__ == '__main__':
+    if any(a.startswith('--sour=') for a in sys.argv): here = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/sounds/stones'; [sour(el, here, here) for el in dict(a[2:].split('=') for a in sys.argv[1:])['sour'].split(',')]; sys.exit()
     F = [a for a in sys.argv[1:] if not a.startswith('--')]; O = dict((a[2:].split('=') + [''])[:2] for a in sys.argv[1:] if a.startswith('--'))
     e.ROOT.update(orch=F[0], more=F[1], guitar=F[2], fx=F[3] + '/sounds*/sounds_{}.*'); here = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); to = O.get('out', here + '/sounds/stones'); os.makedirs(to, exist_ok=True)
     for el in O.get('only', ','.join(WRITE)).split(','):

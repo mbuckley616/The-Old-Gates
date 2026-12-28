@@ -224,7 +224,7 @@ function compose() {
   if (at === p.pos && !((p.grounded && !p.steep && p.mode !== 'mantle') || p.wet > WET)) {
     if (stood && stood.zone === G.zone && Math.hypot(stood.x - p.pos.x, stood.z - p.pos.z) < NEAR) { at = stood; y = stood.y; } else y = null;
   }
-  S.w.zone = G.zone; S.w.x = at.x; S.w.z = at.z; S.w.y = Number.isFinite(y) ? y : null; S.w.yaw = p.yaw; S.w.hour = G.sky.hour; S.w.v = Save.version.w; S.w.sea = G.crossing ? G.crossing.keep() : null; /* out at sea, where in it (Session 3860) */ S.w.aboard = G.crossing ? G.crossing.aboard() : null; /* and where in your ship (Session 3861) */
+  S.w.zone = G.elsewhere || G.zone /* (`elsewhere`: where you are, while a scene shows another place: game/sealmoment.js; Session 3932) */; S.w.x = at.x; S.w.z = at.z; S.w.y = Number.isFinite(y) ? y : null; S.w.yaw = p.yaw; S.w.hour = G.sky.hour; S.w.v = Save.version.w; S.w.sea = G.crossing ? G.crossing.keep() : null; /* out at sea, where in it (Session 3860) */ S.w.aboard = G.crossing ? G.crossing.aboard() : null; /* and where in your ship (Session 3861) */
   /* (the time only goes forward: two saves in one thousandth of a second are still one after the other) */
   S.w.wrote = Math.max(Date.now(), num(S.w.wrote) + 1);
   return [JSON.stringify(S.c), JSON.stringify(S.w)];

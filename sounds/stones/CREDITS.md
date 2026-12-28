@@ -3,6 +3,7 @@
 Six pieces, one for each element, written for this game and mixed by `tools/elementpieces.py` out of real recordings, voices worked out in code and a machine
 worked out in code. `<element>.mp3` is a stone's gift, `<element>-wake.mp3` a stone turned over, `<element>-great.mp3` the long one for a great gate; and
 `<element>-element`, `-instrument`, `-voices` and `-machine` are the four layers of the gift, for the page `index.html?stones` alone.
+`wind-taken` is the long piece gone wrong, for a gate's light taken (Session 3932): made from the wind's files here and nothing else (`tools/elementpieces.py --sour=wind`).
 
 **Every recording in them is CC0** (given away, no credit asked). It is given because the makers earned it. The leave of each was read on 28 December 2026. For
 the four libraries it was read in the library itself. For the single effects it is **as listed by** github.com/AntumMT/mod-sounds (`sources.md`): the
