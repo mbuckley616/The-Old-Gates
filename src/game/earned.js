@@ -92,6 +92,9 @@ export function earnStone(o) {
   addSpot({ id: o.id, zone: o.zone, x: o.x, z: o.z, y, r: o.r || 2.4, label: o.label || 'Touch the stone', ruin: o.ruin, when: () => !Moment.on && (!o.off || !o.off()) && (!o.there || o.there()), act: st.touch });
   stones.push(st); return st;
 }
+/* the gift with no stone (the light of a great gate, which goes into whoever walks through it): `heart` is where the light is, `floor` the ground's height there,
+   `magic` 'wind' or 'water', `into` 'feet', 'hands' or 'body'. It is only seen and heard: what it means is set and saved by the place BEFORE it calls this. `then` once, as it ends or is cut short */
+export const lightInto = ({ zone, heart, floor, magic, into = 'body' }, then) => Moment.begin('gift', { o: { zone, form: 'flat' }, drawn: null, g: null, heart, floor, magic, into, glow: 0, wide: 0, spin: 0 }, then);
 /* one for a place built before this file has come (the vale: world/oldstones.js): put up at the first moment `ready` says so */
 const later = [];
 export const stoneWhen = (ready, make) => { later.push([ready, make]); };
