@@ -1,0 +1,23 @@
+// What the gates' casts are heard to do (game/gatecast.js; Session 3912). Worked out in code as the rest are; every level is a first guess.
+const j = () => 0.94 + Math.random() * 0.12;
+export function gateCastSounds(def, { tone, hiss }) {
+  /* the air stopping: a breath drawn in that rises, narrows and is cut off, and a low note left standing under it */
+  def('air_stop', 2.2, 0.2, (v, t, p) => {
+    hiss(v, t, { buf: 'pink', f: 260 * p * j(), to: 2100 * p, q: 1.1, dur: 0.42, a: 0.36, vol: 1 }); hiss(v, t + 0.1, { f: 1200 * p, to: 4200 * p, q: 1.6, dur: 0.32, a: 0.28, vol: 0.3 });
+    tone(v, t + 0.38, { f: 98 * p, to: 92 * p, dur: 1.5, a: 0.04, vol: 0.42 }); tone(v, t + 0.4, { f: 1568 * p, dur: 1.1, a: 0.1, vol: 0.035 });
+  });
+  /* one thing caught in it */
+  def('air_catch', 0.5, 0.15, (v, t, p) => { tone(v, t, { f: 760 * p * j(), to: 1180 * p, dur: 0.22, vol: 0.16 }); hiss(v, t, { f: 3200 * p, to: 900, q: 1.4, dur: 0.12, vol: 0.35 }); });
+  /* and the wind let back */
+  def('air_go', 1.6, 0.2, (v, t, p) => {
+    hiss(v, t, { buf: 'brown', ft: 'lowpass', f: 260, dur: 0.7, a: 0.03, vol: 0.9 }); hiss(v, t, { buf: 'pink', f: 1500 * p * j(), to: 340 * p, q: 0.9, dur: 1.1, a: 0.06, vol: 1 }); hiss(v, t + 0.08, { f: 2800 * p, to: 900 * p, q: 0.8, dur: 0.7, a: 0.08, vol: 0.2 });
+  });
+  /* the spring: water finding its way up, then two clear drops into it */
+  def('spring_rise', 2.4, 0.3, (v, t, p) => {
+    for (let i = 0; i < 13; i++) { const at = t + i * 0.07 * j(), f = (240 + i * 34 + Math.random() * 90) * p; tone(v, at, { f, to: f * 1.7, dur: 0.09, vol: 0.2 }); }
+    hiss(v, t, { buf: 'pink', f: 420 * p, to: 1500 * p, q: 0.7, dur: 1.3, a: 0.4, hump: 1, vol: 0.75 }); [[1.0, 1047], [1.22, 1397], [1.5, 1760]].forEach(([d, f]) => tone(v, t + d, { f: f * p, dur: 0.7, vol: 0.09 }));
+  });
+  def('spring_sink', 1.4, 0.2, (v, t, p) => { hiss(v, t, { buf: 'pink', f: 1100 * p, to: 260 * p, q: 0.8, dur: 1.0, a: 0.1, hump: 1, vol: 0.7 }); for (let i = 0; i < 7; i++) { const f = (520 - i * 42) * p * j(); tone(v, t + 0.1 + i * 0.11, { f, to: f * 0.6, dur: 0.09, vol: 0.16 }); } });
+  /* fire going out under it */
+  def('spring_douse', 1.9, 0.2, (v, t, p) => { hiss(v, t, { ft: 'highpass', f: 2200 * p, q: 0.6, dur: 1.5, a: 0.02, vol: 0.75 }); hiss(v, t, { buf: 'pink', f: 900 * p, to: 300, q: 0.7, dur: 0.8, a: 0.02, vol: 0.7 }); for (let i = 0; i < 8; i++) hiss(v, t + 0.2 + Math.random() * 1.1, { f: 2600 * j(), q: 4, dur: 0.02, vol: 0.3 }); });
+}

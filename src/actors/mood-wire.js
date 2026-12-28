@@ -7,6 +7,7 @@
 //     a villager with your drawn weapon near is wary, and afraid of it closer still or of a fight near by; hunched in
 //     rain (`cold`); tired late at night; and as their notice is first taken by you, a smile (a guard: raised brows)
 //     you: straining as you haul yourself up a ledge, in pain when badly hurt
+//     one with a `bearing` (`owner.bearing = 'dour'`; Orla): that, and none of the above but in a fight; no greeting, no parting, no widened eyes
 //   moments (the bus):
 //     hit: whoever is struck is in pain for half a second        parry: the one turned aside is startled
 //     talk: the speaker wears the line's face (game/talkmood.js names one; else `guess` reads the line), is pleased
@@ -30,7 +31,8 @@ export function temperOf(g, s) {
     if (a) g.next = Math.min(g.next, g.t + 0.12);
     return 'angry';
   }
-  /* villagers and guards */
+  /* villagers and guards. One with a `bearing` has that face whatever the weather, the hour or your blade, and is neither startled by you nor smiles you in (Session 3919) */
+  if (o && o.bearing && g.kind !== 'fight') return o.bearing;
   if (g.kind === 'fight') return role === 'guard' ? 'wary' : 'afraid';
   if (p && !p.dead && p.armed && p.zone === (o ? o.zone : G.zone)) {
     const d = Math.hypot(p.pos.x - g.px, p.pos.z - g.pz);
@@ -71,9 +73,9 @@ export function guess(text, tell) {
 export function lineMood(id, nid, text, tell) { const T = LINE_MOOD[id], m = T && (T[nid] || T['*']); return MOODS[m] ? m : guess(text, tell); }
 
 let TALK = null, last = null;
-G.on('talkOpen', (t) => { TALK = t; last = t && t.npc; if (last) { feel(last, 'pleased', 1.1); if (t.view) last.mood = lineMood(t.id, t.nid, t.view.text, t.view.tell); } });
+G.on('talkOpen', (t) => { TALK = t; last = t && t.npc; if (last) { if (!last.bearing) feel(last, 'pleased', 1.1); if (t.view) last.mood = lineMood(t.id, t.nid, t.view.text, t.view.tell); } });
 G.on('talk', (v) => { const n = TALK && TALK.npc; if (n && v) n.mood = lineMood(TALK.id, TALK.nid, v.text, v.tell); });
-G.on('talkClose', () => { if (last) { last.mood = null; if (!(G.player && G.player.armed)) feel(last, 'pleased', 1.6); } last = null; });
+G.on('talkClose', () => { if (last) { last.mood = null; if (!last.bearing && !(G.player && G.player.armed)) feel(last, 'pleased', 1.6); } last = null; });
 G.on('hit', (att, tgt) => { if (tgt && !tgt.dead) feel(tgt, 'pain', 0.55); });
 G.on('parry', (tgt, att) => { if (att && !att.dead) feel(att, 'afraid', 0.7); });
 G.on('playerHurt', () => feel(G.player, 'pain', 0.6));
