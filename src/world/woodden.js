@@ -124,7 +124,7 @@ export function denAt(f, hour, out = {}, dayLength = 2400, tg = null) {
   return out;
 }
 
-export function buildWoodDen(scene, zone) {
+export function* buildWoodDen(scene, zone) {
   const Zn = zone, H = (x, z) => Land.heightAt(x, z);
   const M = new Mesher(3522), R = rng('dw-den'), L = woodLine(), n = L.length, END = L[n - 1].s, A = 14, Z0 = L[0].z, MX = L[0].x;
   /* what is heard in it (world/under.js): a cave, from the mouth's plane in, on its own floor and under its own roof */
@@ -167,7 +167,7 @@ export function buildWoodDen(scene, zone) {
     for (let j = 0; j < A; j++) { M.ink(EARTH[1], SURF.plaster, 0.05); const a = IN[n - 1][j], b = IN[n - 1][j + 1]; face(a, b, back, back, mid(q), true, [k * tone(a), k * tone(b), k * 0.8, k * 0.8]); }
     face(IN[n - 1][A], IN[n - 1][0], back, back, mid(q), true, [k * 0.7, k * 0.7, k * 0.8, k * 0.8]); }
 
-  // ---- the mound: how high it stands over a place of the plan (null where there is none)
+  yield; // ---- the mound: how high it stands over a place of the plan (null where there is none)
   const topAt = (x, z) => {
     let best = null;
     const wob = 1.1 * nz(x, 0, z, 0.16, 7) + 0.4 * nz(x, 0, z, 0.5, 8);   /* the mound's foot wanders */
@@ -216,7 +216,7 @@ export function buildWoodDen(scene, zone) {
     const p = v.map(P3), fl = [flat(k, i), flat(k, i + 1), flat(k + 1, i + 1), flat(k + 1, i)], c = p.map((q, e) => skin(q, v[e].y === null ? 0.9 : fl[e]));
     faceRGB(p[0], p[1], p[2], p[3], [p[0][0], p[0][1] - 6, p[0][2]], c[0], c[1], c[2], c[3]);
   }
-  // ---- the face at the mouth's plane: from the ground, or from the mouth's own arch, up to the mound's top. The bank's
+  yield; // ---- the face at the mouth's plane: from the ground, or from the mouth's own arch, up to the mound's top. The bank's
   // two great stones and their capstone stand before most of it (world/woodcamps.js)
   { const NV = 4, col = (i) => { const c = XS[i], top = G0[0][i], foot = c.j !== undefined ? m0[c.j] : [c.x, H(c.x, Z0) - 0.5, Z0], o = [];
       const ty = top.y === null ? foot[1] : Math.max(top.y, foot[1]);
@@ -227,7 +227,7 @@ export function buildWoodDen(scene, zone) {
       for (let v = 0; v < NV; v++) { const a = CO[i][v], b = CO[i + 1][v], c = CO[i + 1][v + 1], d = CO[i][v + 1];
         M.ink(v < 2 ? EARTH[3] : EARTH[1], SURF.plaster, 0.06); face(a, b, c, d, [a[0], a[1] - 4, a[2] + 40], true, [0.7 * tone(a), 0.7 * tone(b), 0.85 * tone(c), 0.85 * tone(d)]); } } }
 
-  // ---- the floor: a skin of trodden earth on the land, out under the walls' foot and on under the back
+  yield; // ---- the floor: a skin of trodden earth on the land, out under the walls' foot and on under the back
   M.at(0, 0, 0, 0);
   { const FL = [0x4a3e30, 0x524435, 0x453a2d, 0x56493a], Lf = [...L, { ...L[n - 1], x: L[n - 1].x + L[n - 1].tx * 1.5, z: L[n - 1].z + L[n - 1].tz * 1.5, s: END + 1.5 }];
     for (let i = 0; i < n; i++) {

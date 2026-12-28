@@ -569,13 +569,13 @@ export const OUTSIDE = { door: { x: 0, z: 0, yaw: Math.PI, name: 'The Greenmeado
 
 /* Built with the Deepwood (world/gate2ruin.js calls this from the region's `build`): the rooms into a group of their
    own, hidden until you are in them (game/play.js, `showZone`, by `G.rooms`), and what the game must know of them */
-export function buildGate2(scene) {
+export function* buildGate2(scene) {
   const Z = Zones.gate2;
   const M = new Mesher(3437), out = { fires: [], spots: [], chests: CHESTS };
-  M.at(0, 0, 0); draw(M, out);
+  M.at(0, 0, 0); draw(M, out); yield;
   const mesh = M.mesh('gate2'); mesh.castShadow = false;
   const g = new THREE.Group(); g.name = 'gate2'; g.add(mesh); g.visible = false; scene.add(g);
-  shutters(g); courtOfGods(g);
+  yield; shutters(g); courtOfGods(g); yield;
   /* the barred door, from its two sides: lifted from the west, and from the landing only tried */
   out.spots.push({ id: 'gate2-bar', zone: 'gate2', x: GATE2.bar.x - 1.3, z: GATE2.bar.z, r: 1.6, label: 'Lift the bar', when: () => !flag(GATE2.flags.bar), act: () => { setFlag(GATE2.flags.bar); syncGate2(true); G.emit('save'); } });
   out.spots.push({ id: 'gate2-barred', zone: 'gate2', x: GATE2.bar.x + 1.3, z: GATE2.bar.z, r: 1.6, label: 'Try the door', when: () => !flag(GATE2.flags.bar), act: () => { G.emit('note', 'Barred, from the other side.'); say('deny'); } });

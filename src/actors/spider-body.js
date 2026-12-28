@@ -14,7 +14,7 @@
    about the body instead (`POSES`). Every number is a first guess. */
 import { G } from '../game/ctx.js';
 import { Builder, makeSkeleton, bodyMaterial } from './rig.js';
-import { keptShape } from './builder.js';
+import { keptAhead, keptShape } from './builder.js';
 import { clamp, damp, lerp, sat, TAU, rng } from '../core/util.js';
 
 const V3 = THREE.Vector3, Q = THREE.Quaternion;
@@ -155,6 +155,7 @@ function spiderShape(look) {
   return { geo: B.geometry(), legs };
 }
 /* `look.seed`: whose bristles they are, one spider's own */
+export const spiderAhead = (look) => keptAhead(JSON.stringify(look), () => spiderShape(look));
 export function buildSpider(look = {}) {
   const { geo, legs } = look.seed ? keptShape(JSON.stringify(look), () => spiderShape(look)) : spiderShape(look);
   const skel = makeSkeleton(BONES), mesh = new THREE.SkinnedMesh(geo, bodyMaterial());

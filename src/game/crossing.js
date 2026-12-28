@@ -150,7 +150,7 @@ export const Crossing = {
     if (!flag('ship') || !flag('sea') || S.w.restAt === 'ship' /* (a bed aboard her: she is with you) */ || this.on && G.player.deck === this.sail.ship.deck) return; const id = Object.keys(HARBOURS).find((k) => HARBOURS[k].region === G.region), q = HARBOURS[id], w = this.on ? this.at() : S.w.sea ? S.w.sea.slice(2, 4) : null;
     if (!q || !w || Math.hypot(w[0] - q.at[0], w[1] - q.at[1]) < 700) return; const at = berthAt(id) || q.at; S.w.sea = [0, 0, ...at]; if (this.on && GATES[G.zone]) this.put(...at); else if (this.on) { this.world = null; } G.emit('note', 'Your ship has been brought round to ' + q.say + '.');
   },
-  /* the coast she is making for, made ready: true once it is. Far off, a short piece a frame and a rest after a long one; at the mist, all there is */
+  /* the coast she is making for (and the region one walks towards: game/play.js, Session 3880), made ready: true once it is. Far off, a short piece a frame and a rest after a long one; at the mist, all there is */
   ahead(id, near, dt) {
     const w = this.work && this.work.id === id ? this.work : (this.work = { id, gen: raiseAhead(id), done: false, rest: 0, long: [] }); if (w.done) return true; w.rest -= dt; if (w.rest > 0 && near > 0) return false;
     const t0 = performance.now(), most = near > 0 ? 3 : 60; let t = t0;

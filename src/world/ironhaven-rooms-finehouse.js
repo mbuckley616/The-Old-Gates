@@ -25,12 +25,12 @@ const LOCK = { id: 'door:iron-finehouse:study', tier: 2 }, DOOR = [1.5, 2.4];
 const GILT = 0x86693a, PALE = 0xb8b1a0, SAGE = 0x7e8a7c, BLUE = 0x6f7f8a, ROSE = 0x9c867c, TRIM = 0xc9c3b4, WALNUT = 0x3e2718, SILK = 0x4a5e52;
 
 const door = { leaf: null, solid: null, k: 0, open: false };
-function build(g, zone) {
+function* build(g, zone) {
   const K = new Joiner(zone, 7331);
   const L = [[-3.4, 0.8, -0.7, 2.4], [-1.85, 2.5, 1.5, 2.8], [2.4, 2.8, 2.6, 2.4], [2.4, 2.4, -2.2, 1.8], [-2, 1.6, -4.4, 1.5], [-3.4, 4.6, -0.7, 2.4], [-1.85, 6.3, 0.4, 2.8], [2.4, 6.1, 0.3, 1.8], [2.4, 5.1, 3.6, 1.7], [-3.4, 8.2, -0.7, 2.4], [-1.8, 9.4, 1.6, 2.4], [2.4, 9.4, 1.8, 2.2], [-0.7, 8.6, -4.2, 1.4]].map((l) => turn(...l));
-  K.lit(L, 0.5); shell(K);
-  K.sub(0, 0, 0, HOUSE.yaw, () => { frame(K); stair(K); hall(K); dining(K); drawing(K); study(K); bedroom(K); });
-  const r = K.done(g, 'iron-finehouse'), c = turn(3.72, 0, 2.36), d = turn((DOOR[0] + DOOR[1]) / 2, 0, STUDY - 0.55);
+  K.lit(L, 0.5); shell(K); yield;
+  for (const f of [frame, stair, hall, dining, drawing, study, bedroom]) { K.sub(0, 0, 0, HOUSE.yaw, () => f(K)); yield; }
+  const r = K.done(g, 'iron-finehouse'), c = turn(3.72, 0, 2.36), d = turn((DOOR[0] + DOOR[1]) / 2, 0, STUDY - 0.55); yield;
   hang(g, zone);
   r.chests = [{ id: 'iron-finehouse:0', x: c.x, z: c.z, up: F.ys[1], yaw: HOUSE.yaw + Math.PI / 2, tier: 3, reach: 2, small: true }];   /* its back to the wall under the painting, its front to the room (his note, 25 Dec 2026; Session 3583) */
   r.spots = [{ id: 'iron-finehouse:study', x: d.x, z: d.z, y: F.ys[1], r: 1.0, get label() { return door.open ? null : 'Pick the lock'; }, when: () => !door.open, act: pick }];

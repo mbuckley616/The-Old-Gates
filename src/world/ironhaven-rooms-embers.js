@@ -26,9 +26,9 @@ function seen(room) {
   const ids = Object.keys(ROOMSOF), c = G.camera.position, at = roomAt(c.x, c.z, c.y) || room, i = at ? ids.indexOf(at.id) : -1, two = at && (at.id === 'stair' || (at.id === 'dark' && c.z < -14 /* nearer the ring's door the stair is out of sight; Session 3644 */)) ? 2 : 1;
   for (let k = 0; k < ids.length; k++) if (meshes[ids[k]]) meshes[ids[k]].visible = i < 0 || Math.abs(k - i) <= two || !!(at.sees && at.sees.includes(ids[k]));
 }
-function build(g, zone) {
+function* build(g, zone) {
   const out = { spots: [], fires: [], glows: [], chests: [], lamps: [], smokes: [] }, kit = { stone, shutGroup, hold: (...a) => hold(zone, ...a), light: Embers.light, douse: Embers.douse, lit: Embers.isLit };
-  for (const p of PIECES) { const o = p.build(g, zone, kit) || {}; for (const k in out) out[k].push(...(o[k] || [])); for (const s of p.shut || []) { g.add(shutGroup(s.id)); if (isShut(s.id)) s.hold(kit); } }
+  for (const p of PIECES) { const o = p.build(g, zone, kit) || {}; for (const k in out) out[k].push(...(o[k] || [])); for (const s of p.shut || []) { g.add(shutGroup(s.id)); if (isShut(s.id)) s.hold(kit); } yield; }
   out.spots.push(...Embers.spots()); Embers.raise(g); watch(); return out;
 }
 export const EMBERS = {

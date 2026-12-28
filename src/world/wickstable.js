@@ -33,11 +33,11 @@ export const STABLED = [[0, 'bay'], [1, 'grey'], [3, 'chestnut'], [4, 'brown'], 
 /* the traveller's horse: at the nearer of the two hitching rails by the inn's east wall, facing it, saddled */
 export const AT_RAIL = { id: 'wick:horse:rail', x: 350.25, z: 363.5, yaw: Math.PI / 2, coat: 'roan' };
 
-function build(g) {
+function* build(g) {
   const made = [];
   for (const [i, coat] of STABLED) {
     const s = STALLS[i]; if (!s) continue;
-    made.push(Horses.add({ id: 'wick:horse:' + i, zone: s.zone, keep: { box: [s.x, s.z, Math.min(0.9, s.wide / 2 - 0.5), 1.3, s.yaw] }, x: s.x, z: s.z, yaw: s.yaw, coat, tack: false, when: keyOf(i) ? () => S.c.horse !== keyOf(i) : null }));
+    yield; made.push(Horses.add({ id: 'wick:horse:' + i, zone: s.zone, keep: { box: [s.x, s.z, Math.min(0.9, s.wide / 2 - 0.5), 1.3, s.yaw] }, x: s.x, z: s.z, yaw: s.yaw, coat, tack: false, when: keyOf(i) ? () => S.c.horse !== keyOf(i) : null }));
   }
   const r = AT_RAIL; made.push(Horses.add({ id: r.id, zone: 'deepwood', keep: { box: [r.x, r.z, 0.9, 1.3, r.yaw] }, x: r.x, z: r.z, yaw: r.yaw, coat: r.coat, tack: true }));
   for (const h of made) g.add(h.root);
@@ -47,5 +47,5 @@ function build(g) {
 /* Tell the Deepwood of them: the one call in world/deepwood.js, after Hearthwick's own, whose stalls must stand first */
 export function wickStable(def) {
   const build0 = def.build;
-  def.build = (g, zone) => { const out = build0(g, zone) || {}; out.wickHorses = build(g); sale(out); return out; };
+  def.build = function* (g, zone) { const out = yield* build0(g, zone); yield; out.wickHorses = yield* build(g); sale(out); return out; };
 }

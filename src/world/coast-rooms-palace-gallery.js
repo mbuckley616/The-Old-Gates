@@ -81,10 +81,10 @@ const GIFTS = {
   coral(S) { plinth(S, 0.42, 0.42, 0.9); S.ink(K.walnut, SURF.wood).d(0, 0.9, 0, 0.3, 0.24, 0.09, 10); S.ink(0xb23a2a, P, 0.08); const grow = (a, d, l, r, k) => { const b = [a[0] + d[0] * l, a[1] + d[1] * l, a[2] + d[2] * l]; S.bar(a, b, r, r * 0.72); if (!k) return; for (const i of G4(k > 2 ? 3 : 2)) { const t = S.rnd() * 6.283, w = 0.55 + 0.25 * S.rnd(), e = [d[0] + Math.cos(t) * w, d[1] * 0.9 + 0.12, (d[2] + Math.sin(t) * w) * 0.75], n = Math.hypot(...e); grow(b, e.map((v) => v / n), l * 0.74, r * 0.72, k - 1); } }; grow([0, 0.97, 0], [0.05, 1, 0], 0.32, 0.055, 4); },
 };
 
-function build(g, zone) {
+function* build(g, zone) {
   const S = new House(zone, 3729), pics = [];
   const way = { c: 9.4, hw: 1.15, y0: F, hs: 3.1, rise: 1.15, n: 8, deep: 1.3, sill: false, ring: 0.34, trim: K.white, key: true };
-  S.part('stair', 37291); const door = greatStair(S, -1, K.deep, { end: [way], thick: 1.3, hang: (x, y, z, yaw) => framed(S, pics, x, y, z, yaw, 2.9, 2.1, 2, 0.3) }); S.floorAt(8.2, 10.6, Z1, -26.2, F); S.tiles(8.25, 10.55, Z1, -26.2, F, 0.65, K.pale, K.sea, K.deep, 0);
+  S.part('stair', 37291); const door = greatStair(S, -1, K.deep, { end: [way], thick: 1.3, hang: (x, y, z, yaw) => framed(S, pics, x, y, z, yaw, 2.9, 2.1, 2, 0.3) }); yield; S.floorAt(8.2, 10.6, Z1, -26.2, F); S.tiles(8.25, 10.55, Z1, -26.2, F, 0.65, K.pale, K.sea, K.deep, 0);
   /* the walls: the sea's side all windows, the land's side for the pictures */
   S.part('shell', 37292); const holes = WIN.map((c) => ({ c, hw: 1.35, y0: F, hs: 5.4, rise: 1.25, n: 8, win: true, pane: 0.95, up: 0.6, day: 1.5, reach: 15, sill: false, key: true }));
   const nook = { c: -77.2, hw: 0.62, y0: F, hs: 2.3, rise: 0, n: 1, deep: 0.6, sill: false, ring: 0 };
@@ -94,7 +94,7 @@ function build(g, zone) {
   for (const [at, f] of [[X0, 1], [X1, -1]]) S.cornice('x', at, f, Z0, Z1, GAL.spring + 0.02, 0.9);
   /* flat pillars between the windows and over against them; the dado of the pictures' wall */
   for (const i of G4(13)) { const z = Math.max(Z0 + 0.35, Math.min(Z1 - 0.35, -(27.5 + i * STEP))); for (const [x, f] of [[X0, 1], [X1, -1]]) { const p = (a, b, y0, y1, hex, w) => { S.ink(hex, P, 0.03); S.bx(Math.min(x + f * a, x + f * b), Math.max(x + f * a, x + f * b), y0, y1, z - w, z + w, false, 1); }; if (f > 0 && Math.abs(z - nook.c) < 1.2) continue; p(0, 0.16, F, F + 0.5, K.white, 0.4); for (const k of G4(4)) p(0, 0.1, F + 0.5 + k * 1.33, F + 0.5 + (k + 1) * 1.33, K.white, 0.31); p(0, 0.17, F + 5.82, F + 6.1, K.gilt, 0.4); } }
-  S.ink(K.white, P, 0.03); for (const i of G4(36)) { const a = Z0 + (Z1 - Z0) * i / 36, b = Z0 + (Z1 - Z0) * (i + 1) / 36; if (b > nook.c - 0.62 && a < nook.c + 0.62) continue; S.bx(X0, X0 + 0.05, F, F + 0.95, a, b, false, 0.9).bx(X0, X0 + 0.11, F + 0.95, F + 1.03, a, b, false, 1); }
+  S.ink(K.white, P, 0.03); yield; for (const i of G4(36)) { const a = Z0 + (Z1 - Z0) * i / 36, b = Z0 + (Z1 - Z0) * (i + 1) / 36; if (b > nook.c - 0.62 && a < nook.c + 0.62) continue; S.bx(X0, X0 + 0.05, F, F + 0.95, a, b, false, 0.9).bx(X0, X0 + 0.11, F + 0.95, F + 1.03, a, b, false, 1); }
   /* the floor: pale and terracotta, a sea-green border, a star at each end and one in the middle; the bays of the windows */
   S.part('floor', 37293); S.floorAt(X0, X1, Z0, Z1, F); S.tiles(X0, X1, Z0, Z1, F, 0.84, K.pale, 0xcfa184, K.deep, 0.42); for (const z of [-31.6, -54, -76.4]) S.star(XM, F + 0.008, z, 1.75, 8, K.deep, K.sea2, K.white); S.ink(K.white, P, 0.05); for (const h of holes) S.level(X1, X1 + 0.95, h.c - 1.35, h.c + 1.35, F, 1, 1.1);
   /* the pictures: tall ones and wide, hung in two rows where there is room */
@@ -103,15 +103,15 @@ function build(g, zone) {
   framed(S, pics, XM, F + 4.35, Z0 + 0.02, 0, 2.35, 1.72, 0, 0.26); S.put(XM, F, Z0 + 0.02, 0).doors(0.95, 2.3, { hex: K.white });
   for (const i of [0, 1, 3, 4, 6, 7, 9, 10]) S.put(X0 + 0.02, F, W(i) + STEP / 2, PI / 2).bracket(0, 2.35, 0.12, 2.4, 8);
   /* the gifts, down the middle, with room to go by on either hand */
-  const gift = (name, z, yaw = PI / 2, x = XM) => { S.put(x, F, z, yaw); GIFTS[name](S); }; gift('ship', -37.6); gift('rings', -43.2); gift('jars', -48.6, 0); gift('shell', -59.6); gift('lion', -65.6, 0); gift('bell', -71.2, 0); gift('coral', -78.6, 0, X1 - 1.4);
+  const gift = (name, z, yaw = PI / 2, x = XM) => { S.put(x, F, z, yaw); GIFTS[name](S); }; gift('ship', -37.6); gift('rings', -43.2); gift('jars', -48.6, 0); gift('shell', -59.6); gift('lion', -65.6, 0); gift('bell', -71.2, 0); yield; gift('coral', -78.6, 0, X1 - 1.4);
   /* seats to look from, at the windows */
   for (const z of [-54 + 3, -54 - 3, -34.4, -62.6]) { S.put(XM, F, z, PI / 2); S.ink(K.white, P, 0.03).bx(-0.9, 0.9, 0.36, 0.42, -0.27, 0.27); for (const e of [-0.66, 0.66]) S.bx(e - 0.1, e + 0.1, 0, 0.36, -0.2, 0.2); S.ink(K.crimson, SURF.cloth, 0.04).bx(-0.86, 0.86, 0.42, 0.49, -0.25, 0.25); S.solid(0, 0, 0.9, 0.27, 0, 0.48).shade(0.9, 0.27, 0.4, 0.2); }
   for (const z of [-40.4, -54, -68.4]) S.put(XM, F + 5.0, z, 0).crown(0.95, GAL.spring + GAL.rise - F - 5.0 - 0.2, 7, 14, 16);
   /* the closet: a panel of the wall that does not quite shut, and what somebody keeps behind it */
   S.put(0, 0, 0, 0); const N = NOOK; S.ink(0x5d5346, P, 0.06); S.side('x', N.x0, 1, N.z0, N.z1, F, F + 2.5, [], { hex: 0x5d5346, thick: 0.4 }); S.side('z', N.z0, 1, N.x0, N.x1, F, F + 2.5, [], { hex: 0x5d5346, thick: 0.4 }); S.side('z', N.z1, -1, N.x0, N.x1, F, F + 2.5, [], { hex: 0x5d5346, thick: 0.4 }); S.side('x', N.x1, -1, N.z0, N.z1, F, F + 2.5, [nook], { hex: 0x5d5346, thick: 0.02 }); S.ink(0x4a4238, P).level(N.x0, N.x1, N.z0, N.z1, F + 2.5, -1); S.ink(K.wood2, SURF.wood, 0.1).level(N.x0, X0, N.z0, N.z1, F, 1); S.floorAt(N.x0, X0, N.z0, N.z1, F); zone.box((N.x0 + N.x1) / 2, (N.z0 + N.z1) / 2, 1.1, 1.6, 0, F + 2.5, F + 2.8);
   { S.put(X0 + 0.03, F, nook.c - 0.62, PI / 2 + 0.95); S.ink(0x8fb0a6, P, 0.03).bx(-1.24, 0, 0.02, 2.3, -0.03, 0.03).ink(K.white, P).bx(-1.24, 0, 0.02, 0.95, 0.03, 0.055); S.solid(-0.62, 0, 0.62, 0.05, 0, 2.3, true); }
-  S.put(0, 0, 0, 0); S.ink(K.wood, SURF.wood, 0.1); for (const [x, z, h] of [[2.8, -76, 0.4], [3.3, -75.95, 0.3]]) S.bx(x - 0.24, x + 0.24, F, F + h, z - 0.2, z + 0.2, true);
-  const out = S.finish(g, ID, { up: 44, ways: WAYS, shafts: G4(12).map((i) => ({ x: 0, z: 0, hw: 0, y0: 0, y1: 0, len: 0, k: 0 })).slice(0, 0) }); g.add(pictures(pics)); sail = out.sail;
+  S.put(0, 0, 0, 0); S.ink(K.wood, SURF.wood, 0.1); for (const [x, z, h] of [[2.8, -76, 0.4], [3.3, -75.95, 0.3]]) S.bx(x - 0.24, x + 0.24, F, F + h, z - 0.2, z + 0.2, true); yield;
+  const out = S.finish(g, ID, { up: 44, ways: WAYS, shafts: G4(12).map((i) => ({ x: 0, z: 0, hw: 0, y0: 0, y1: 0, len: 0, k: 0 })).slice(0, 0) }); yield; g.add(pictures(pics)); yield; sail = out.sail;
   return { shell: out.shell, fires: [], chests: [{ id: 'coast:rooms-palace:gallery', x: 3.7, z: -78.25, y: F, yaw: PI, tier: 3, reach: 2 }] };
 }
 let sail = null;

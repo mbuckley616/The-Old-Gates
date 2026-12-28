@@ -71,7 +71,7 @@ function people() {
 const visit = () => { T.later = !!sat('wen:over'); T.went = 0; T.leaf = soup() && !T.later ? 0 : 1; for (const f of [T.wen, T.boy, T.orla, T.lodger]) if (f) f.settle(); leaf(); };
 
 /* ---- the room */
-function build(g, zone) {
+function* build(g, zone) {
   const K = new Joiner(zone, 3831), { M } = K; T.zone = zone;
   K.lit([{ x: 3.1, y: 0.9, z: -0.75, r: 2.6 }, { x: 0.95, y: 1.7, z: 2.9, r: 2.4 }, { x: -1.0, y: 1.8, z: -1.6, r: 2.0 }, { x: 1.1, y: R.up + 1.4, z: 2.7, r: 2.4 }, { x: -3.2, y: 3.6, z: -0.6, r: 1.8 }], 0.4);
   const lime = (v = 0) => K.ink([0xb5a98e, 0xa9a493][v], SURF.plaster, 0), th = 0.42;
@@ -88,8 +88,8 @@ function build(g, zone) {
   stair(K); partition(K, lime);
   /* a window: two lights with one bar across, no glass drawn, and a sill */
   for (const [a, b, c, d] of [WIN, WIN2]) { K.ink(W.oak3, SURF.wood, 0.05); const z = Z + 0.26; for (const x of [a + 0.03, (a + b) / 2, b - 0.03]) K.b(x - 0.03, x + 0.03, c, d, z - 0.03, z + 0.03); for (const y of [c + 0.03, c + (d - c) * 0.66, d - 0.03]) K.b(a, b, y - 0.03, y + 0.03, z - 0.03, z + 0.03); K.ink(W.oak2, SURF.wood, 0.05); K.b(a - 0.1, b + 0.1, c - 0.05, c, Z - 0.12, Z + th - 0.02); K.solid(a, b, c, d, z - 0.05, z + 0.2); }
-  kitchen(K, zone); above(K);
-  const out = K.done(g, ID); T.view = view(g); T.shut = door(g); T.beds = [bed(g, false), bed(g, true)]; people();
+  kitchen(K, zone); above(K); yield;
+  const out = K.done(g, ID); T.view = view(g); T.shut = door(g); T.beds = [bed(g, false), bed(g, true)]; yield; people(); yield;
   T.gate = null; visit(); return out;
 }
 function stair(K) {

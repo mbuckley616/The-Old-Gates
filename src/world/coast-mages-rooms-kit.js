@@ -9,6 +9,7 @@
                  it is as one walks past. No picture, nothing drawn out there
    `mirror`      what lies in still water: the room's own mesh laid upside down under the floor, seen through the pool
    Nothing here is a room, and nothing here knows of one */
+import { whenBuilt } from './roomwork.js';
 import { G } from '../game/ctx.js';
 import { U } from '../render/shared.js';
 import { frame } from './ironhaven-garrison-kit.js';
@@ -109,7 +110,7 @@ export function seaGlass(panes, name, { bar = [0.42, 0.62], gain = 0.8 } = {}) {
    in the water is as light as the room; only the corners' order is, to be seen from above */
 export function mirror(of, y, name) {
   const g = new THREE.Group(); g.name = name;
-  for (const m of of) { const q = m.geometry, b = new THREE.BufferGeometry(), I = q.index && q.index.array; for (const k in q.attributes) { const A = q.attributes[k], w = A.itemSize, n = I ? I.length : A.count, o = new Float32Array(n * w); for (let i = 0; i < n; i++) { const t = i % 3 ? i + (i % 3 === 1 ? 1 : -1) : i, s = I ? I[t] : t; for (let c = 0; c < w; c++) o[i * w + c] = A.array[s * w + c]; if (k === 'position') o[i * w + 1] = Math.min(y - 0.25, 2 * y - o[i * w + 1]); /* and never over the water: the wall goes down behind the floor, and its copy stood up through it */ } b.setAttribute(k, new THREE.BufferAttribute(o, w)); }
+  for (const m of of) { const q = m.geometry, b = new THREE.BufferGeometry(), I = q.index && q.index.array; for (const k in q.attributes) { const A = q.attributes[k], w = A.itemSize, n = I ? I.length : A.count, o = new Float32Array(n * w); const fill = () => { for (let i = 0; i < n; i++) { const t = i % 3 ? i + (i % 3 === 1 ? 1 : -1) : i, s = I ? I[t] : t; for (let c = 0; c < w; c++) o[i * w + c] = A.array[s * w + c]; if (k === 'position') o[i * w + 1] = Math.min(y - 0.25, 2 * y - o[i * w + 1]); /* and never over the water: the wall goes down behind the floor, and its copy stood up through it */ } }; if (k === 'aLamp') whenBuilt((function* () { yield; fill(); })()); /* that light is itself laid when the room is built (world/roomwork.js) */ else fill(); b.setAttribute(k, new THREE.BufferAttribute(o, w)); }
     const r = new THREE.Mesh(b, m.material); r.name = name; r.castShadow = false; r.receiveShadow = false; r.matrixAutoUpdate = false; g.add(r); }
   return g;
 }

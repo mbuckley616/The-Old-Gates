@@ -776,7 +776,7 @@ function fields(M, zone) {
 let ROAD = [], LANDRAW = null;
 /* how each pad is walled, where it is not as the rest */
 const WALLS = { 'quay-e': { inset: 0.6, noRail: true }, 'quay-w': { inset: 0.6, noRail: true }, millyard: { inset: 0.8 } };
-function build(g, zone, water) {
+function* build(g, zone, water) {
   const M = new Mesher(34800); M.group = g;   /* (what the inn hangs a door and a chest on: world/lodgings.js) */ const out = { smokes: [], fires: [], lamps: [], spots: [], chests: [] };
   STALLS.length = 0; BEDS.length = 0;
   raise(M, zone, plan(LANDRAW, WALLS));
@@ -785,12 +785,12 @@ function build(g, zone, water) {
     for (const [x0, x1, zs] of [[QUAY.e.x - QUAY.e.hx - 0.1, QUAY.e.x - QUAY.e.hx + 0.3, [[QUAY.e.z - QUAY.e.hz, 369.9], [372.1, QUAY.e.z + QUAY.e.hz]]], [QUAY.w.x + QUAY.w.hx - 0.3, QUAY.w.x + QUAY.w.hx + 0.1, [[QUAY.w.z - QUAY.w.hz, 369.9], [372.1, QUAY.w.z + QUAY.w.hz]]]]) for (const [z0, z1] of zs) if (z1 - z0 > 0.3) K(x0, x1, z0, z1, y + 0.26);
     K(QUAY.e.x - QUAY.e.hx, QUAY.e.x + QUAY.e.hx, QUAY.e.z + QUAY.e.hz - 0.25, QUAY.e.z + QUAY.e.hz + 0.3, y + 0.04, { cope: false });
     K(QUAY.w.x - QUAY.w.hx, QUAY.w.x + QUAY.w.hx, QUAY.w.z + QUAY.w.hz - 0.25, QUAY.w.z + QUAY.w.hz + 0.3, y + 0.04, { cope: false }); }   /* the stone that holds the town's ground (Session 3509) */
-  inn(M, zone, out); stable(M, zone, out); yard(M, zone, out);
+  yield; inn(M, zone, out); yield; stable(M, zone, out); yard(M, zone, out); yield;
   mill(M, g, zone, out, water); smithy(M, zone, out); trader(M, zone, out);
-  for (const h of COTTAGES) { const B = house(M, zone, h, out); garden(M, zone, h, B); const q = B.P(B.dx, -h.d - 1.5); (AT.homes || (AT.homes = {}))[h.id] = { out: q, at: B.P(B.dx, -h.d - 0.5), yaw: h.yaw };
+  yield; for (const h of COTTAGES) { const B = house(M, zone, h, out); garden(M, zone, h, B); const q = B.P(B.dx, -h.d - 1.5); (AT.homes || (AT.homes = {}))[h.id] = { out: q, at: B.P(B.dx, -h.d - 0.5), yaw: h.yaw };
     if (B.R() < 0.7) { const b = B.P(B.cs ? -B.cs * (h.w - 0.6) : h.w - 0.6, -h.d - 0.55); barrel(M, zone, b[0], b[1], 0.9); }
     if (B.R() < 0.6) { const b = B.P(B.dx > 0 ? -h.w * 0.55 : h.w * 0.55, -h.d - 0.75); bench(M, zone, b[0], b[1], h.yaw); } }
-  cross(M, zone, out); bridge(M, zone, water); paddock(M, zone); graveyard(M, zone); fields(M, zone);
+  yield; cross(M, zone, out); bridge(M, zone, water); paddock(M, zone); graveyard(M, zone); fields(M, zone);
   /* lamps down the street, casks and a stall's frame by the cross, a cart at the trader's */
   for (const [x, z, yaw] of [[327, 392.2, -1.6], [343.5, 384.2, 1.6], [372, 394.6, -1.6], [384, 386.2, 1.6], [313.5, 381.2, 1.2], [283, 367.6, -2.2], [262, 365.6, 0.9]]) lampPost(M, zone, out, x, z, yaw);
   { const sx = 342.5, sz = 395.6, sy = heightAt(sx, sz); M.at(sx, sy, sz, 0.12).ink(C.woodD, SURF.wood); for (const a of [-1, 1]) for (const b of [-1, 1]) M.box(a * 1.5, 1.1, b * 0.85, 0.05, 1.15, 0.05);
@@ -798,7 +798,7 @@ function build(g, zone, water) {
     for (let i = 0; i < 6; i++) M.ink([0xb09050, 0x9a4a30, 0x6a7a44, 0xc8b48a, 0x8a5a3a, 0xa8a060][i], 0, 0.15).box(-1.25 + i * 0.5, 1.0, -0.85, 0.13, 0.08, 0.14, i);
     zone.box(sx, sz, 1.65, 1.0, 0.12, sy - 1, sy + 1.0); barrel(M, zone, 345.2, 396.4); crate(M, zone, 340.0, 396.2, 0.4, 0.5); }
   cart(M, zone, 327.4, 397.0, 0.25, 'sacks'); bench(M, zone, 353.6, 396.6, -0.5); bench(M, zone, 347.0, 397.6, 0.4);
-  g.add(M.mesh('deepwood:hearthwick'));
+  yield; g.add(M.mesh('deepwood:hearthwick'));
   /* its people, made once the town stands (actors are not this file's to load first: world/hearthwick-folk.js) */
   import('./hearthwick-folk.js').then((m) => m.spawnWickfolk(AT, zone, ROAD)).catch((e) => { (G.errs || (G.errs = [])).push(String(e)); });
   return out;
@@ -811,14 +811,14 @@ export function hearthwick(def) {
   ROAD = def.roads.main;
   bound(); shape(def); LANDRAW = (x, z) => def.raw(x, z);
   { const near = ROAD.filter((q) => q.x > 200 && q.x < 460 && q.z > 280); keepStreet((x, z) => near.some((q) => Math.hypot(q.x - x, q.z - z) < 7.6)); }   /* no terrace's wall in the street */   /* the town's footing in the land itself (Session 3509) */
-  def.build = (g, zone) => {
-    const out = build0(g, zone) || {}, town = build(g, zone, def.water);
+  def.build = function* (g, zone) {
+    const out = yield* build0(g, zone); yield; const town = yield* build(g, zone, def.water);
     for (const k of ['smokes', 'fires', 'lamps', 'spots', 'chests']) out[k] = [...(out[k] || []), ...town[k]];
     out.hearthwick = { STALLS, BEDS, MILL, AT };
     return out;
   };
-  def.paint = (g, T) => {
-    paint0(g, T);
+  def.paint = function* (g, T) {
+    yield* paint0(g, T); yield;
     const { X, Z, stroke, disc } = T, rect = (x0, z0, x1, z1, col) => { g.filter = 'none'; g.fillStyle = col; g.fillRect(X(x0), Z(z0), X(x1) - X(x0), Z(z1) - Z(z0)); };
     /* crops (blue), and the bare ground of the rows field, the pasture and the paddock: no bush or stone strewn on them */
     for (const f of FIELDS) rect(f.x - f.hx + 1.5, f.z - f.hz + 1.5, f.x + f.hx - 1.5, f.z + f.hz - 1.5, f.crop === 'wheat' ? '#0000ff' : f.crop === 'rows' ? '#480000' : '#0a0000');

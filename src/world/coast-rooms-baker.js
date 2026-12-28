@@ -61,10 +61,10 @@ let tick = null;
 export const BAKER = rowOf(H, {
   id: 'coast-baker', name: 'The Baker’s', within: 'Within the baker’s on the Avenue', y: H.F, stand: [1.42, 2.95], leave: [1.42, 3.3], light: LIGHT,
   roof: () => F2 - 0.13, step: (x, z, y) => (y < 0.3 ? 'step_stone' : 'step_wood'), plan: [planOf(H, -hx, -hz, hx, G0)],
-  build(g, zone) {
+  *build(g, zone) {
     const K = new Port(zone, H, 3737, 'sun'); K.paint = 0x9a6a48; K.sash = 0x9a6a48;
-    K.shell({ hx, hz, front0: G0, top: F2, ink: (side, k) => [k ? 0xd8c39a : 0xd9c6a2, SURF.plaster], out: (side) => ({ out: side === 'F_' ? 27 : 16, low: 0 }), mode: (side, o, i) => (o.k === 0 && side === 'F_' ? 'open' : ['half', 'low', 'open', 'half'][(i + o.k) % 4]), skip: (side, o) => side === 'B' && !o.k && o.u < -2.6 });
-    bakehouse(K); home(K); shelter({ id: 'coast-baker', zone: 'coast-baker', kind: 'slate', x: 0, z: 0, yaw: H.yaw, hx, hz, top: H.E, rise: 1, floor: F1 });
+    K.shell({ hx, hz, front0: G0, top: F2, ink: (side, k) => [k ? 0xd8c39a : 0xd9c6a2, SURF.plaster], out: (side) => ({ out: side === 'F_' ? 27 : 16, low: 0 }), mode: (side, o, i) => (o.k === 0 && side === 'F_' ? 'open' : ['half', 'low', 'open', 'half'][(i + o.k) % 4]), skip: (side, o) => side === 'B' && !o.k && o.u < -2.6 }); yield;
+    bakehouse(K); yield; home(K); yield; shelter({ id: 'coast-baker', zone: 'coast-baker', kind: 'slate', x: 0, z: 0, yaw: H.yaw, hx, hz, top: H.E, rise: 1, floor: F1 });
     const [bx, bz] = spot(H, -0.45, -2.75), out = K.close(g, 'coast-baker', { sky: 2.2 }); tick = out.tick;
     return { ...out, chests: [{ id: 'coast-baker:flour', x: bx, z: bz, yaw: H.yaw + Math.PI / 2, y: F1, reach: 1 }] };
   },

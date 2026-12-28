@@ -10,7 +10,8 @@ import { mapOf } from './mapmarks.js';
 import { TIERS } from './layout.js';
 import { GLOWS } from './cavedark.js';
 import { smooth, clamp } from '../core/util.js';
-import { setTreads, setFires } from './ironhaven-treads.js';
+import { built } from './roomwork.js';
+import { treadSteps, setFires } from './ironhaven-treads.js';
 
 /* the light of a room that asks for nothing else. By day: what comes in at its windows, cool and even, and the sun’s own light
    as the key if it has `sun`. By lamplight: warm and low, a soft key from overhead that sets the furniture on the floor.
@@ -43,14 +44,16 @@ class Room {
     this.out = null; this.set();
   }
   /* built the first time anyone goes in: a part of a second, behind the door’s dark */
-  raise() {
-    if (this.out) return; const { row } = this, t0 = performance.now(), out = this.out = row.build(this.group, Zones[row.id]) || {}; G.scene.add(this.group);
-    if (!TREADS_OWN.has(row.id)) { this.treads = setTreads(this.group, Zones[row.id]); setFires(out.fires, Zones[row.id]); }   /* its floors to its boards (Session 3668), and its fires solid (3675) */
+  raise() { this.ahead = 0; if (this.out) return; const t0 = performance.now(), w = this.making(); while (!w.next().done); this.ms = performance.now() - t0; }
+  /* the same a piece at a time, from outside its door (`atDoors`; Session 3880): begun once, and whoever goes in before it is done finishes it */
+  making() { return this.work || (this.work = this.make()); }
+  *make() {
+    const { row } = this, out = yield* built(() => row.build(this.group, Zones[row.id])); yield; G.scene.add(this.group);
+    if (!TREADS_OWN.has(row.id)) { this.treads = yield* treadSteps(this.group, Zones[row.id]); yield; setFires(out.fires, Zones[row.id]); }   /* its floors to its boards (Session 3668), and its fires solid (3675) */
     for (const k of ['smokes', 'fires', 'lamps']) for (const f of out[k] || []) { f.zone = row.id; G.fx[k].push(f); }
     for (const l of out.glows || []) GLOWS.push({ zone: row.id, glow: true, dark: 1, reach: 14, r: 0.6, color: [1.0, 0.6, 0.28], ...l });   /* a light with no flame that the game draws: a wheel of candles, a lantern */
     const own = (l) => (l || []).map((o) => ({ ...o, zone: row.id }));
-    G.emit('built', this.region, { spots: own(out.spots), chests: own(out.chests) });
-    this.ms = performance.now() - t0;
+    this.out = out; G.emit('built', this.region, { spots: own(out.spots), chests: own(out.chests) }); this.work = null;
   }
   /* the light as the hour and the cloud have it. The key is one lamp: the sun while enough of it comes in, and the lamps’ own when it has gone, never both */
   set() {
@@ -82,6 +85,23 @@ class Room {
   }
   tick(p, dt) { this.set(); if (this.row.tick) this.row.tick(p, dt, this); }
 }
+/* Whoever walks up to a door for the first time has the room behind it made as they come, `PIECE` milliseconds a frame, the nearest door first, and
+   a rest after a piece that ran long (Session 3880; called by game/play.js). One begun is finished before another is, walked away from or not, and is
+   then kept as every room gone into always was: so of rooms made and not yet gone into no more are held than `HELD` (a room is 5 to 40 MB of shapes,
+   and a city's are 260), and past that a first door is dark for as long as it was. It is the door one goes toward, or stands by. Only a room whose `build` is itself in steps (a generator): one that is not would stop the street for
+   longer than its door's dark does. A page that measures (`?perf`) makes none */
+const REACH = 45, BY = 10, PIECE = 3, HELD = 100e6, STEPPED = Object.getPrototypeOf(function* () {}), MEASURED = new URLSearchParams(location.search).has('perf'); let rest = 0, now = null;
+const weigh = (g) => { let b = 0; const seen = new Set(); g.traverse((o) => { const q = o.geometry; if (!q || seen.has(q)) return; seen.add(q); for (const a in q.attributes) b += (q.attributes[a].array || q.attributes[a].data.array).byteLength; }); return b; };
+G.atDoors = (p, dt) => {
+  rest -= dt; if (rest > 0 || MEASURED || !G.rooms) return;
+  if (!now || now.out || now.region !== G.zone) {
+    now = null; let near = REACH, held = 0; const vx = p.vel.x, vz = p.vel.z, v = Math.hypot(vx, vz); for (const id in G.rooms) held += G.rooms[id].ahead || 0; if (held > HELD) { rest = 1; return; }
+    for (const id in G.rooms) { const R = G.rooms[id]; if (R.out || !R.row || R.region !== G.zone || Object.getPrototypeOf(R.row.build) !== STEPPED) continue; const x = R.at.x - p.pos.x, z = R.at.z - p.pos.z, d = Math.hypot(x, z); if (d < near && (d < BY || (v > 0.5 && x * vx + z * vz > 0.7 * d * v))) { near = d; now = R; } }
+    if (!now) { rest = 0.2; return; }
+  }
+  const w = now.making(), t0 = performance.now(); let t = t0;
+  do { if (w.next().done) { now.ahead = weigh(now.group); return; } const n = performance.now(); if (n - t > 16) { rest = 0.3; return; } t = n; } while (t - t0 < PIECE);
+};
 /* every room is a zone from the moment its row is here, so a save made in one is known before anything is built */
 export function openRooms(rows, region, street) {
   for (const r of rows) {

@@ -237,9 +237,9 @@ function buildNest(g, zone, L, S, M) {
   return { mire, chest, hung, web, shifts };
 }
 /* what the Deepwood builds of them (world/deepwood.js, `build`): every nest's silk as one mesh and what hangs in them as another */
-export function buildNests(g, zone) {
+export function* buildNests(g, zone) {
   const S = new Silk(), M = new Mesher(3449), out = { mire: [], chests: [], nests: [] };
-  for (const L of layout()) { const n = buildNest(g, zone, L, S, M); out.mire.push(...n.mire); if (n.chest) out.chests.push(n.chest); out.nests.push({ id: L.N.id, x: L.mx, z: L.mz, ...n }); }
+  for (const L of layout()) { yield; const n = buildNest(g, zone, L, S, M); out.mire.push(...n.mire); if (n.chest) out.chests.push(n.chest); out.nests.push({ id: L.N.id, x: L.mx, z: L.mz, ...n }); }
   if (S.i.length) g.add(S.mesh());
   const hung = M.mesh('nests:caught'); if (hung) g.add(hung);
   Nests.mire = out.mire; Nests.nests = out.nests;

@@ -29,11 +29,11 @@ const DORM = { hw: 0.75, z: 5.0, top: 12.8 }; DORM.back = O.dz * (1 - (DORM.top 
 const out = (lx, lz) => [HOUSE.x + lz, HOUSE.z - lx], turn = (x, y, z, r) => ({ x: z, y, z: -x, r });
 const WAX = 0xcabd98, TALLOW = 0xb8ae92, BEES = 0x9a7434;
 
-function build(g, zone) {
+function* build(g, zone) {
   const K = new Joiner(zone, 5317);
   const L = [[-3.0, 0.7, -0.7, 2.9], [0.6, 1.5, 1.2, 1.8], [2.9, 2.2, 4.0, 1.6], [-1, 1.8, -4.2, 1.7], [-3.0, 4.1, -0.7, 2.7], [0.1, 4.9, 3.6, 1.9], [0.9, 5.4, -4.2, 1.5], [-1.9, 8.2, 1.2, 1.8], [1.0, 8.2, -3.8, 1.5], [0.2, 12.4, 0.2, 2.5], [-1.9, 11.2, -2.4, 1.4], [3.0, 5.2, 1.5, 1.3], [3.0, 8.6, 1.5, 1.3]].map((l) => turn(...l));
-  K.lit(L, 0.4); shell(K); K.sub(0, 0, 0, HOUSE.yaw, () => { frame(K); stairs(K); shop(K); works(K); family(K); prentice(K); attic(K); });
-  const r = K.done(g, 'iron-oldhouse');
+  K.lit(L, 0.4); shell(K); yield; for (const f of [frame, stairs, shop, works, family, prentice, attic]) { K.sub(0, 0, 0, HOUSE.yaw, () => f(K)); yield; }
+  const r = K.done(g, 'iron-oldhouse'); yield;
   const c = turn(-1.95, O.ys[3], 2.95), win = turn(0, 0, 4.3), up = out(-1.25, 3.3);
   /* a chest's front is its -z: this one's back is to the eaves */
   r.chests = [{ id: 'iron-oldhouse:0', x: c.x, up: O.ys[3], z: c.z, yaw: HOUSE.yaw, tier: 2, reach: 2, small: true }];

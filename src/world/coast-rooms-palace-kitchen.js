@@ -84,7 +84,7 @@ function furnish(S) {
   /* lamps: a lantern in each of the bays the fires do not reach */
   for (const [x, z] of [[-0.1, 97.5], [7.8, 97.5], [15.7, 94.2]]) { S.put(x, F + 2.85, z, 0); S.ink(K.iron, P).d(0, 0, 0, 0.14, 0.14, 0.03, 6, true).d(0, 0.34, 0, 0.17, 0.03, 0.14, 6).bar([0, 0.46, 0], [0, 2.1, 0], 0.012); for (const i of G4(6)) { const a = i / 6 * 2 * PI; S.b(Math.cos(a) * 0.12, 0.18, Math.sin(a) * 0.12, 0.009, 0.16, 0.009); } S.candle(0, 0.05, 0, 0.16, 0.03).glow(0, 0.28, 0, 2, 0.9).lamp(0, 0.1, 0, 5, 10); }
 }
-function build(g, zone) {
+function* build(g, zone) {
   const S = new House(zone, 3731); S.part('shell', 37310); S.put(0, 0, 0, 0);
   const lime = 0xcdbb9c, down = { c: 18.8, hw: 0.8, y0: F, hs: 2.0, rise: 0.8, n: 8, deep: 0.05, sill: false, ring: 0.24, trim: K.dress }, lard = { c: 4.7, hw: 0.62, y0: F, hs: 1.75, rise: 0.4, n: 6, deep: 0.6, sill: false, ring: 0.18, trim: K.dress };
   const sea = [90.1, 92.4, 94.7].map((c) => ({ c, hw: 0.55, y0: F + 1.5, hs: 1.2, rise: 0.5, n: 6, win: true, pane: 0.9, day: 1.3, reach: 16, ring: 0.2, trim: K.dress }));
@@ -102,9 +102,9 @@ function build(g, zone) {
     S.floorAt(L.x0, L.x1, L.z0, L.z1, 0); S.tiles(L.x0, L.x1, L.z0, L.z1, 0, 0.8, 0xc9b594, 0xb9a583, K.deep, 0); S.floorAt(E.x0, E.x1, E.z0, E.z1, F); S.tiles(E.x0, E.x1, E.z0, E.z1, F, 0.8, 0xa08b6e, 0x97836a, K.deep, 0); S.flight('x', R.x1, R.x0, R.z0, R.z1, F, 0, { open: true, foot: F - 0.3 }); S.solid((L.x0 + L.x1) / 2, 103.4, 0.9, 1.2, F - 0.3, -0.1, true); S.put(L.x0 - 0.55, 0, 103.4, PI / 2).doors(0.94, 2.9, { hex: K.wood, panel: K.wood2 }); S.put(E.x1, F, 103.4, -PI / 2).bracket(0, 2.0, 0, 3, 8); S.put(L.x0 + 1.4, 0, L.z1, PI).bracket(0, 2.0, 0, 2.4, 6); S.put(0, 0, 0, 0); }
   /* the larder under the road, cool and dark: shelves, cheeses, and what is behind the casks */
   { const L = LARDER, o3 = { hex: 0x8d7c64, surf: SURF.stone, thick: 0.4 }; S.side('x', L.x0, 1, L.z0, L.z1, F, F + 2.7, [], o3); S.side('x', L.x1, -1, L.z0, L.z1, F, F + 2.7, [], o3); S.side('z', L.z1, -1, L.x0, L.x1, F, F + 2.7, [], o3); S.side('z', L.z0, 1, L.x0, L.x1, F, F + 2.7, [lard], { ...o3, thick: 0.02 }); S.ink(0x7d6d57, SURF.stone).level(L.x0, L.x1, L.z0, L.z1, F + 2.7, -1); S.Z.box((L.x0 + L.x1) / 2, (L.z0 + L.z1) / 2, 2.6, 1.6, 0, F + 2.7, F + 3); S.tiles(L.x0, L.x1, L.z0, L.z1, F, 0.9, 0x8f7c62, 0x86745b, K.deep, 0); S.ink(0x86745b, P).level(4.08, 5.32, Q.z1, L.z0, F + 0.004); S.put(0, 0, 0, 0); }
-  S.part('things', 37313, 0.45); hearth(S); hoist(S); furnish(S);
-  { const L = LARDER; S.put(6.0, F, L.z1 - 0.32, PI); S.ink(K.wood, W, 0.08); for (const y of [0.5, 1.05, 1.6]) { S.ink(K.wood, W, 0.08).bx(-1.0, 1.0, y - 0.04, y, -0.3, 0.2); for (const i of G4(4)) S.ink([0xd8b45a, 0xe2cf9a, 0xb8763a][(i + (y * 2 | 0)) % 3], P, 0.08).d(-0.75 + i * 0.5, y, -0.05, 0.19, 0.18, 0.15, 11, true); } for (const e of [-1, 1]) S.ink(K.wood2, W).bx(e - 0.04, e + 0.04, 0, 1.9, -0.3, 0.2); S.solid(0, -0.05, 1.04, 0.25, 0, 1.9); for (const [x, z, r] of [[3.55, 102.75, 0.34], [2.75, 102.6, 0.32]]) { S.put(x, F, z, 0); T.barrel(S, r); } S.put(5.6, F + 2.1, L.z0 + 0.02, 0); S.candle(0, -0.5, 0.2, 0.1, 0.03, true); S.lamp(0, -0.3, 0.5, 1.6, 5); S.put(0, 0, 0, 0); }
-  const out = S.finish(g, ID, { up: 36, ways: WAYS }); sail = out.sail;
+  S.part('things', 37313, 0.45); hearth(S); yield; hoist(S); furnish(S); yield;
+  { const L = LARDER; S.put(6.0, F, L.z1 - 0.32, PI); S.ink(K.wood, W, 0.08); for (const y of [0.5, 1.05, 1.6]) { S.ink(K.wood, W, 0.08).bx(-1.0, 1.0, y - 0.04, y, -0.3, 0.2); for (const i of G4(4)) S.ink([0xd8b45a, 0xe2cf9a, 0xb8763a][(i + (y * 2 | 0)) % 3], P, 0.08).d(-0.75 + i * 0.5, y, -0.05, 0.19, 0.18, 0.15, 11, true); } for (const e of [-1, 1]) S.ink(K.wood2, W).bx(e - 0.04, e + 0.04, 0, 1.9, -0.3, 0.2); S.solid(0, -0.05, 1.04, 0.25, 0, 1.9); for (const [x, z, r] of [[3.55, 102.75, 0.34], [2.75, 102.6, 0.32]]) { S.put(x, F, z, 0); T.barrel(S, r); } S.put(5.6, F + 2.1, L.z0 + 0.02, 0); S.candle(0, -0.5, 0.2, 0.1, 0.03, true); S.lamp(0, -0.3, 0.5, 1.6, 5); S.put(0, 0, 0, 0); } yield;
+  const out = S.finish(g, ID, { up: 36, ways: WAYS }); yield; sail = out.sail;
   return { shell: out.shell, fires: S.fires, chests: [{ id: 'coast:rooms-palace:kitchens', x: 2.7, z: 104.15, y: F, yaw: -PI / 2, tier: 3, reach: 1 }] };
 }
 let sail = null, down = false;

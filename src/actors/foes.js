@@ -8,7 +8,7 @@ import { waterAt } from '../world/land.js';   /* a drop into deep water (Session
 import { Builder, makeSkeleton, bodyMaterial, buildHuman } from './rig.js';
 import { person } from './people.js';   /* which body a person has (Session 3610) */
 import { armOf, shieldOf } from './arms.js';   /* what each one's weapon looks like in the hand (Session 3642) */
-import { buildDead, deadOf, deadLife, deadBlade, deadRows } from './dead.js';
+import { buildDead, deadAhead, deadOf, deadLife, deadBlade, deadRows } from './dead.js';
 import { deadWays, WALL } from './deadways.js';   /* the shield soldier and the one that rises (Session 3643) */   /* the dead's own bodies, by place (Session 3636) */
 import { HumanAnim } from './anim.js';
 import { Ragdoll } from './ragdoll.js';
@@ -16,7 +16,7 @@ import { buildBear, BearAnim, BEAR } from './bear.js';
 import { buildDeer, deerPose } from './deer.js';   /* the deer's body, and its legs, ears, tail and jaw (Session 3513) */
 import { Shroud } from './cape.js';
 import { STALKER, buildStalker, StalkerAnim, STALKER_AT } from './stalker.js';   /* the quilled stalker, whole in a file of its own (Session 3406) */
-import { TROLL, buildTroll, TrollAnim, TrollMind } from './troll.js';
+import { TROLL, buildTroll, trollAhead, TrollAnim, TrollMind } from './troll.js';
 import { KIND as SENTINEL, attachSentinel } from './sentinel.js';
 import { DUELIST, duelistRow, duelRows } from './duelist.js';
 import { fightRows } from './people.js';   /* the new figure's test fight (Session 3536), on a line of its own */
@@ -27,6 +27,8 @@ import { MIMIC, attachMimic, mimicRow } from './mimic.js';   /* the mimic, whole
 import { mimicRows } from '../game/mimics.js';   /* and where one may be in the world (Session 3435) */
 import { GARGOYLE, gargoyleRow, attachGargoyle } from './gargoyle.js';   /* the gargoyle, whole in a file of its own (Session 3410) */
 import { WISP, attachWisp } from './wisp.js'; import { keep } from '../world/gatekeepers.js';   /* the Wind gate's own guard, on its test links alone (Session 3667), on a line of its own */
+import { spiderAhead } from './spider-body.js';
+import { COMING } from '../core/idle.js';
 import { SPIDER, SPIDER_AT, attachSpider } from './spider.js';   /* the giant spider, whole in files of its own (Session 3449) */
 import { GOAT_KIND, attachGoat, goatRows } from './goat.js';   /* the old road's goats, whole in a file of their own (Session 3452) */
 import { MOVES } from '../game/moves.js';
@@ -954,6 +956,15 @@ export function columnFoes() { return COLUMN_FOES.map(([u, v, t], i) => { const 
 /* where the jump `flask` stands its wolf: open, level grass thirty metres west of the wayshrine (Session 3447) */
 export const FLASK_MEN = [[-24, -10.5], [-26.5, -7.5], [-27.5, -12]].map(([x, z]) => [SITES.shrine.x + x, SITES.shrine.z + z]);
 // ---- who lairs where. Ids are place and index, so a save can name the ones that stay dead.
+/* before a region is gone into (core/idle.js, `COMING`; Session 3880): the shapes that take long to work out, in pieces, and then each of its enemies made once
+   and put away, as a rest does with them all, so that what they are drawn from has been worked out when they are made to stay (a troll's shape is a fifth of a second) */
+COMING.push(function* beasts() {
+  for (const o of table()) {
+    if (S.w.dead[o.id]) continue;
+    if (o.kind === 'troll') yield* trollAhead(); else if (o.kind === 'dead') yield* deadAhead(o); else if (o.kind === 'spider') { yield* spiderAhead({ seed: 'spider-look:' + o.id }); yield; }
+    new Foe(o).dispose(); yield;
+  }
+});
 function table() {
   const d = SITES.den, r = SITES.ruin, T = [];
   /* only the loaded region's are made (Session 3334): a body's ground is the loaded land's, and one made for another

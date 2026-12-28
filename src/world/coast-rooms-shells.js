@@ -64,10 +64,10 @@ let tick = null;
 export const SHELLS = rowOf(H, {
   id: 'coast-shells', name: 'The Inn before the Church', within: 'Within the small inn before the church', y: H.F - 0.07, stand: [-2.05, 2.1, -0.35], leave: [-2.28, 2.6], light: LIGHT,
   roof: (x, z) => up(spot(H, x, z)[1]), step: (x, z, y) => (y < 0.2 ? 'step_stone' : 'step_wood'), plan: [planOf(H, -hx, -hz, hx, hz)],
-  build(g, zone) {
+  *build(g, zone) {
     const K = new Port(zone, H, 37341, 'tar'); K.paint = 0x8d6a52;
-    K.shell({ hx, hz, ink: (side, k) => [k ? 0xdcc8a6 : 0xc9a676, SURF.plaster], out: (side, o) => (side === 'L' && o.k ? { roofs: true, low: F1 + 1.05 } : { out: 9, low: 0 }), mode: (side, o) => (side === 'L' && o.k && o.u > 1 ? 'open' : side === 'L' && !o.k ? 'bars' : ['open', 'half', 'low'][o.i % 3] || 'half') });
-    taproom(K); loft(K); shelter({ id: 'coast-shells', zone: 'coast-shells', kind: 'slate', x: 0, z: 0, yaw: H.yaw, hx, hz, top: E, rise: H.top - E, ridge: 'x', floor: F1 });
+    K.shell({ hx, hz, ink: (side, k) => [k ? 0xdcc8a6 : 0xc9a676, SURF.plaster], out: (side, o) => (side === 'L' && o.k ? { roofs: true, low: F1 + 1.05 } : { out: 9, low: 0 }), mode: (side, o) => (side === 'L' && o.k && o.u > 1 ? 'open' : side === 'L' && !o.k ? 'bars' : ['open', 'half', 'low'][o.i % 3] || 'half') }); yield;
+    taproom(K); yield; loft(K); shelter({ id: 'coast-shells', zone: 'coast-shells', kind: 'slate', x: 0, z: 0, yaw: H.yaw, hx, hz, top: E, rise: H.top - E, ridge: 'x', floor: F1 });
     const [bx, bz] = spot(H, 1.05, -2.7), out = K.close(g, 'coast-shells', { sky: 2.4 }); tick = out.tick;
     return { ...out, chests: [{ id: 'coast-shells:loft', x: bx, z: bz, yaw: H.yaw + Math.PI, y: F1, reach: 1, small: true }] };
   },

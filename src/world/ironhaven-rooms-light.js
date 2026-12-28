@@ -11,6 +11,7 @@
    `glass(panes)`          the windows' glass: the sky's colour by day, near black by night, leaded
    `Motes`                 dust that is seen where the sun comes in, and nowhere else: no cone, no sheet of lit air
    The hemisphere and the key of a room's `light` still fall on everything, bodies too; keep them low and let these do it */
+import { whenBuilt } from './roomwork.js';
 import { Mesher, kitMaterial, SURF } from './kit.js';
 import { G } from '../game/ctx.js';
 import { corners } from '../core/corners.js';
@@ -67,8 +68,11 @@ export function wall(K, { u0, u1, lo = 0, top, at = [], wins = [], thick = 0.8, 
 
 /* `L`: { lamps: [{ x, y, z, p }], panes, occ: [[x0, y0, z0, x1, y1, z1]], base: [what lamplight is everywhere, what daylight] }.
    A corner is lit by what it faces and can see. Small faces are asked once, at a corner, and share the answer */
-export function light(M, L) {
-  const P = M.p, N = M.n, n = P.length / 3, out = new Float32Array(n * 2), src = [], O = L.occ || [], base = L.base || [0.03, 0.05];
+export function light(M, L) { const out = new Float32Array(M.size * 2); for (const _ of lightSteps(M, L, out)); return out; }
+/* the same, put off till the room is built (world/roomwork.js; Session 3880): the array it hands back is filled in then */
+export function lightLater(M, L) { const out = new Float32Array(M.size * 2); whenBuilt(lightSteps(M, L, out)); return out; }
+function* lightSteps(M, L, out) {
+  const { P, N } = M.read(), n = P.length / 3, src = [], O = L.occ || [], base = L.base || [0.03, 0.05];
   for (const l of L.lamps) src.push({ k: 0, x: l.x, y: l.y, z: l.z, p: l.p ?? 1, nx: 0, nz: 0, r2: (l.reach || 11) ** 2, last: null, occ: null });
   for (const w of L.panes) { const m = w.h > 3 ? 3 : 1, A = w.w * w.h * 0.82 / m; for (let i = 0; i < m; i++) { const y = w.y + w.h * (i + 0.5) / m * 0.92, q = 0.05 - w.d; src.push({ k: 1, x: w.o[0] + w.ax[0] * w.x + w.nm[0] * q, y, z: w.o[1] + w.ax[1] * w.x + w.nm[1] * q, p: A * (w.gain ?? 1), nx: w.nm[0], nz: w.nm[1], r2: 900, last: null, occ: null }); } }
   for (const q of src) { const r = Math.sqrt(q.r2) + 0.1; q.occ = O.filter((b) => b[0] < q.x + r && b[3] > q.x - r && b[1] < q.y + r && b[4] > q.y - r && b[2] < q.z + r && b[5] > q.z - r); }   /* a light asks only what stands within its reach */
@@ -87,7 +91,7 @@ export function light(M, L) {
     for (const b of q.occ) { if (b[0] > x1 || b[3] < x0 || b[2] > z1 || b[5] < z0 || b[1] > y1 || b[4] < y0) continue; if (stops(b, x, y, z, dx, dy, dz)) { q.last = b; return false; } }
     return true;
   };
-  const met = corners(P, N);
+  yield; const met = corners(P, N); yield;
   const ask = (i) => {
     const had = met(i); if (had >= 0) { out[i * 2] = out[had * 2]; out[i * 2 + 1] = out[had * 2 + 1]; return; }
     const nx = N[i * 3], ny = N[i * 3 + 1], nz = N[i * 3 + 2], x = P[i * 3] + nx * 0.03, y = P[i * 3 + 1] + ny * 0.03, z = P[i * 3 + 2] + nz * 0.03; let a = base[0], b = base[1] * (ny < -0.5 ? 1.5 : 1);
@@ -99,12 +103,12 @@ export function light(M, L) {
     out[i * 2] = a; out[i * 2 + 1] = b;
   };
   const same = (i, j) => P[i * 3] === P[j * 3] && P[i * 3 + 1] === P[j * 3 + 1] && P[i * 3 + 2] === P[j * 3 + 2] && N[i * 3] === N[j * 3] && N[i * 3 + 1] === N[j * 3 + 1], cp = (i, j) => { out[i * 2] = out[j * 2]; out[i * 2 + 1] = out[j * 2 + 1]; };
-  for (let i = 0; i < n;) {
+  for (let i = 0, k = 0; i < n;) {
+    if (++k % 150 === 0) yield;
     if (i + 5 < n && same(i, i + 3) && same(i + 2, i + 4)) {
       const w = Math.hypot(P[i * 3] - P[i * 3 + 6], P[i * 3 + 1] - P[i * 3 + 7], P[i * 3 + 2] - P[i * 3 + 8]); ask(i); if (w < 0.45) for (const k of [1, 2, 5]) cp(i + k, i); else { ask(i + 1); ask(i + 2); ask(i + 5); } cp(i + 3, i); cp(i + 4, i + 2); i += 6;
     } else { ask(i); cp(i + 1, i); cp(i + 2, i); if (Math.hypot(P[i * 3] - P[i * 3 + 3], P[i * 3 + 1] - P[i * 3 + 4], P[i * 3 + 2] - P[i * 3 + 5]) > 0.45) { ask(i + 1); ask(i + 2); } i += 3; }
   }
-  return out;
 }
 
 /* a room's surface: the kit's, and the two lights over it. `tint`, if the room has one, is GLSL: `vec3 paneTint(vec3 at)`, the
@@ -120,7 +124,7 @@ export function surface(key, tint = '', more = {}) {
   };
   return m;
 }
-export function finish(M, name, L, mat) { const a = light(M, L), m = M.mesh(name); m.geometry.setAttribute('aLamp', new THREE.BufferAttribute(a, 2)); m.material = mat; m.updateMatrix(); return m; }
+export function finish(M, name, L, mat) { const a = lightLater(M, L), m = M.mesh(name); m.geometry.setAttribute('aLamp', new THREE.BufferAttribute(a, 2)); m.material = mat; m.updateMatrix(); return m; }
 /* the two lights by the hour: how strong lamplight is by day and by night, and how strong the sky is */
 export function hour(mat, { lamp = [1.1, 2.6], col = [1.0, 0.6, 0.3], sky = 3 } = {}) { const u = mat.userData.u, k = lamp[1] + (lamp[0] - lamp[1]) * DAY.k; u.uLampCol.value.set(col[0] * k, col[1] * k, col[2] * k); u.uSkyIn.value.copy(DAY.col).multiplyScalar(sky); }
 

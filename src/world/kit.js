@@ -30,6 +30,13 @@ export class Mesher {
     for (let i = 0; i < end; i += ROW) { o.p.push(R[i], R[i + 1], R[i + 2]); o.n.push(R[i + 3], R[i + 4], R[i + 5]); o.c.push(R[i + 6], R[i + 7], R[i + 8]); o.s.push(R[i + 9], R[i + 10]); }
     if (R !== none) giveBack(R); this._run = none; this._at = 0; return o;
   }
+  /* how many corners there are, and their places and normals to read only: `p` and `n`, without the four lists being made for it */
+  get size() { return this._own ? (this._own.p ? this._own.p.length / 3 : 0) : this._at / ROW; }
+  read() {
+    const o = this._own; if (o) return { P: o.p, N: o.n }; const n = this._at / ROW, P = new Float64Array(n * 3), N = new Float64Array(n * 3), R = this._run;
+    for (let i = 0, k = 0, q = 0; i < n; i++, k += 3, q += ROW) { P[k] = R[q]; P[k + 1] = R[q + 1]; P[k + 2] = R[q + 2]; N[k] = R[q + 3]; N[k + 1] = R[q + 4]; N[k + 2] = R[q + 5]; }
+    return { P, N };
+  }
   get p() { return this._lists().p; } set p(v) { this._lists().p = v; }
   get n() { return this._lists().n; } set n(v) { this._lists().n = v; }
   get c() { return this._lists().c; } set c(v) { this._lists().c = v; }
