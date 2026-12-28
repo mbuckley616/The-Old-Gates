@@ -69,10 +69,13 @@ const front = (t) => { const u = t - FRONT; return u < 0 ? -99 : 9 * u + 15 * u 
 /* ---- what a touch shows. Every surface gone, and the writing it is made of in its place, line under line, laid by where in the world it is: from the hand outward (uAt, the
    radius it has got to). You are in it, made of the same, brighter; and one other, who is not: a shape with nothing written in it (uHim) */
 const GLIMPSE = /* glsl */`
-uniform sampler2D tDepth; uniform mat4 uInvVP; uniform sampler2D noiseTex; uniform float uTime; uniform vec4 uAt; uniform vec3 uEye; uniform vec3 uLight; uniform vec4 uMan; uniform vec4 uHim; uniform float uAll; varying vec2 vUv;
+uniform sampler2D tDepth; uniform mat4 uInvVP; uniform sampler2D noiseTex; uniform float uTime; uniform vec4 uAt; uniform vec3 uEye; uniform vec3 uLight; uniform vec4 uMan; uniform vec4 uHim; uniform vec4 uGap; uniform float uAll; varying vec2 vUv;
 ${SIGNS}
 void main(){
   float z = texture2D(tDepth, vUv).x; vec4 h = uInvVP * vec4(vUv * 2.0 - 1.0, z * 2.0 - 1.0, 1.0); vec3 w = h.xyz / h.w; float m = distance(w, uAt.xyz), in_ = smoothstep(uAt.w, uAt.w - 0.25 - uAt.w * 0.12, m), edge = exp(-abs(uAt.w - m) * (2.0 + 5.0 / max(uAt.w, 0.3))) * step(0.01, uAt.w) * (1.0 - uAll);
+  /* where somebody stood, and is not: the shape of him standing in the air, with nothing in it (uGap: its foot, and how far it is still open) */
+  if (uGap.w > 0.0) { vec2 d = normalize(w.xz - uEye.xz), o = uGap.xz - uEye.xz; float l = dot(o, d), len = length(w.xz - uEye.xz), a = d.x * o.y - d.y * o.x, y = uEye.y + (w.y - uEye.y) * l / max(len, 0.01) - uGap.y, r = y < 1.42 ? mix(0.2, 0.27, smoothstep(0.1, 1.2, y)) * smoothstep(1.49, 1.3, y) + 0.03 : sqrt(max(0.0, 0.0196 - (y - 1.63) * (y - 1.63))) + 0.045 * smoothstep(1.56, 1.46, y);
+    r *= uGap.w * smoothstep(-0.05, 0.12, y); r += 0.05 * (texture2D(noiseTex, vec2(a * 0.5 + uTime * 0.03, y * 0.35 - uTime * 0.08)).r - 0.5); a = abs(a + 0.03 * sin(y * 2.3)); if (l > 0.0 && y > 0.0 && y < 1.78 && a < r + 0.03) { gl_FragColor = vec4(uLight * 0.4 * smoothstep(0.03, 0.0, r - a) * smoothstep(0.03, 0.0, a - r) * smoothstep(0.0, 0.5, y), 1.0); return; } }
   if (in_ + edge < 0.004) discard;
   vec3 dx = dFdx(w), dy = dFdy(w), n = cross(dx, dy); n /= max(length(n), 1e-9); vec3 an = abs(n); vec2 uv = an.y > 0.6 ? w.xz : an.x > an.z ? w.zy : w.xy; float dist = distance(w, uEye);
   /* the nearer, the smaller it is written: a wall is written in lines, and each line in lines */
@@ -88,7 +91,7 @@ void main(){
 let vision = null;
 function lens() {
   if (vision) return vision; vision = new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: GLIMPSE, depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation,
-    uniforms: { tDepth: { value: null }, uInvVP: { value: new THREE.Matrix4() }, noiseTex: U.noiseTex, uTime: U.uTime, uAt: { value: new THREE.Vector4(0, 0, 0, 0) }, uEye: { value: new V3() }, uLight: { value: new V3(...GLOW.wind) }, uMan: { value: new THREE.Vector4() }, uHim: { value: new THREE.Vector4(0, 0, 0, 0) }, uAll: { value: 0 } } });
+    uniforms: { tDepth: { value: null }, uInvVP: { value: new THREE.Matrix4() }, noiseTex: U.noiseTex, uTime: U.uTime, uAt: { value: new THREE.Vector4(0, 0, 0, 0) }, uEye: { value: new V3() }, uLight: { value: new V3(...GLOW.wind) }, uMan: { value: new THREE.Vector4() }, uHim: { value: new THREE.Vector4(0, 0, 0, 0) }, uGap: { value: new THREE.Vector4(0, 0, 0, 0) }, uAll: { value: 0 } } });
   if (G.post) { const f = G.post.final.uniforms; vision.uniforms.tDepth = f.tDepth; vision.uniforms.uInvVP = f.uInvVP; } return vision;
 }
 const over = (post, camera) => { vision.uniforms.uEye.value.copy(camera.position); post.pass(vision, null); };
@@ -110,7 +113,7 @@ export function grant(how, id = 'gaoth') {
      hall(o, t, mend, dt, out, last)   and through the moment; `out`: how far the lights have gone out
      moved, front, freed       what of its element goes through the air: at the hand, across the hall (`n(r)` is r a second), and as the wheel goes free
      seen(cut)                 told which view it is now; null, that it is over
-     gone(him, t, all)         only where nobody stands in the glimpse: where the place that has no writing on it is
+     gone(gap, t, all)         only where nobody stands in the glimpse: where the place that has no writing on it is
      off()                     you have left, and nothing of it stays
      say                       its own sounds for three moments: hall, haul, free */
 const WIND = {
@@ -189,7 +192,7 @@ export const Sealing = {
 
   // ---- the moment
   begin(how, quiet) {
-    const p = G.player, was = this.state(); this.scene = { how, t: 0, was, pass: 0, cor: U.uCorrupt.value, from: { free: K.seal.s.free, pull: K.seal.s.pull, sag: K.seal.s.sag || 0, out: K.seal.s.out }, cut: null, marks: new Set() }; if (G.gatecast) G.gatecast.end(); this.given = null; this.due = !was; this.scene.gift = grant(how); this.told = false;
+    const p = G.player, was = this.state(); this.scene = { how, t: 0, was, pass: 0, cor: U.uCorrupt.value, from: { free: K.seal.s.free, pull: K.seal.s.pull, sag: K.seal.s.sag || 0, out: K.seal.s.out }, cut: null, marks: new Set() }; if (G.gatecast) G.gatecast.end(); this.given = null; this.due = !was; this.scene.gift = grant(how, this.gate.id); this.told = false;
     this.k = 0; G.cinematic = true; G.control = false; p.rapt = true; p.armed = false; p.target = null; p.act = null; p.block = false; p.mode = 'move'; p.vel.set(0, 0, 0); p.pose = this.pose = (P) => this.hands(P); [p.pos.x, p.pos.z] = stand(how); p.yaw = 0; p.pos.y = Math.max(p.pos.y, K.at.floor);
     if (G.cam) G.cam.closer = 0; G.prompt = null; G.music = 'none'; this.music = true; lens(); if (!this.readyFor) this.ready(); Input.release && Input.release(); this.show([]); if (!quiet) say('seal_first', p.pos); return this.scene;
   },
@@ -214,7 +217,7 @@ export const Sealing = {
     const v = vision.uniforms, near = 1.25 * ramp(t, 0.9, 3.0) * (1 - ramp(t, 3.5, 4.0)), all = t >= 13.2 && t < SPLITS; if (i === 0) p.anim.hand(1, HAND); v.uAt.value.set(HAND.x, HAND.y, HAND.z, all ? 0.5 + 420 * ramp(t, 13.2, 14.4) ** 2 : near); v.uAll.value = all ? ramp(t, 13.6, 14.4) : 0; v.uMan.value.set(p.pos.x, p.pos.y, p.pos.z, 1);
     const see = all || (near > 0.02 && i === 0); if (G.post) { if (see) G.post.over = over; else if (G.post.over === over) G.post.over = null; G.post.flash = (t > FRONT ? (mend ? 0.7 : 0.2) * Math.exp(-(t - FRONT) * 3) : 0) + (t > SPLITS ? 0.9 * Math.exp(-(t - SPLITS) * 4) : 0) + (all ? 0.5 * Math.exp(-(t - 13.2) * 5) : 0); }
     /* and the one who is not written: his back to you, until he knows */
-    const H = this.him; if (H) { this.seeHim(all && !K.gone); if (K.gone) K.gone(v.uHim.value, t, all); else v.uHim.value.set(0.35, 0, -243.6, all ? 0.01 + 5.2 * ramp(t, 16.6, 18.2) : 0); if (all && !K.gone) { const turn = ramp(t, 16.5, 17.7); H.anim.update(Math.min(dt, 0.05), { x: 0.35, y: 0, z: -243.6, yaw: PI + 0.35 + turn * 2.0, vx: 0, vz: 0, look: t > 16.2 ? p.headPos ? p.headPos(_a) : _a.set(p.pos.x, 1.7, p.pos.z) : _a.set(4, 1.0, -225) }); H.root.updateMatrixWorld(true); } }
+    const H = this.him; if (K.gone) { v.uHim.value.w = 0; K.gone(v.uGap.value, t, all); } else if (H) { this.seeHim(all); v.uGap.value.w = 0; v.uHim.value.set(0.35, 0, -243.6, all ? 0.01 + 5.2 * ramp(t, 16.6, 18.2) : 0); if (all) { const turn = ramp(t, 16.5, 17.7); H.anim.update(Math.min(dt, 0.05), { x: 0.35, y: 0, z: -243.6, yaw: PI + 0.35 + turn * 2.0, vx: 0, vz: 0, look: t > 16.2 ? p.headPos ? p.headPos(_a) : _a.set(p.pos.x, 1.7, p.pos.z) : _a.set(4, 1.0, -225) }); H.root.updateMatrixWorld(true); } }
     /* the wind, in what it moves */
     if (K.moved) K.moved(t, mend, out, LAST);
     /* the land it will be shown is laid ready as he turns round, a few pieces a frame: else its first moment is of hills still being made */

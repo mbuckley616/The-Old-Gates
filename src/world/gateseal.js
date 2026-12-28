@@ -29,7 +29,7 @@ export const SEAL = { x: 0, z: -254.6, floor: 0.42, heart: 15, hand: 1.42, r: 7.
      ink      the stone's two colours, or the wind's            bed      the drum's floor
      zone     () => the zone it is solid in                     group    () => where it is drawn
      swing    how far its rings swing once free, in radians
-     more     (seal, group) => …   what is this gate's own about it, as it is built; and `tick(seal, dt)`, each frame */
+     more     (seal, group, stone) => …   what is this gate's own about it, as it is built; and `tick(seal, dt)`, each frame */
 const RINGS = [[1.95, 2.95, 0.72], [3.2, 4.2, 0.66], [4.45, 5.5, 0.6], [5.75, 7.1, 0.56]], SPLIT = 0.21, WIDE = 1.12, THICK = 1.05, SIGN = 0.29, SMALL = 0.082;
 const gap = ([a]) => Math.asin(clamp(1.42 / a, 0, 0.96)) / D;   /* the opening at a ring's foot, half of it, in degrees */
 
@@ -104,7 +104,7 @@ const Seal = {
     /* the drum's top, laid over the old ring of marks: three rings of the same script about the spine's foot, and the split goes on through them to where you stand */
     { const C = new Cut(R), d = new THREE.Group(); d.position.set(SEAL.x, SEAL.floor + 0.012, SEAL.z + 2.6); d.rotation.x = -PI / 2; [[0.7, 1.75], [1.95, 3.1], [3.3, 4.55]].forEach(([a, b], i) => { C.ring = i + 12; const o = Math.asin(0.26 / a) / D; C.arc(a, b, (90 + o) * D, (450 - o) * D, 0.08, 140 + i, { jag: 0, worn: 0.02, sign: SIGN }); }); const m = add(C, 'gate-seal:drum', pale, d); m.receiveShadow = true;
       const f = new THREE.Mesh(new THREE.CircleGeometry(4.6, 48), lambert({ color: q.bed || 0x26262b, side: THREE.DoubleSide }, { key: 'gateseal-bed' })); f.position.z = 0.03; d.add(f); this.drum = d; q.group().add(d); }
-    q.group().add(g); this.box = q.zone().box(SEAL.x, SEAL.z, WIDE, THICK / 2, 0, -1, SEAL.heart); if (q.more) q.more(this, g); this.on(false);
+    q.group().add(g); this.box = q.zone().box(SEAL.x, SEAL.z, WIDE, THICK / 2, 0, -1, SEAL.heart); if (q.more) q.more(this, g, stone); this.on(false);
   },
   on(yes) { if (!this.g) return; this.g.visible = this.drum.visible = yes; this.box.dead = !yes; },
   tick(dt) {
