@@ -110,7 +110,7 @@ export const Hull = {
 
   /* ---------------- each step of hers (game/sail.js, before she is set down) ---------------- */
   update(dt) {
-    const s = G.sail; if (!this.has) { if (this.on) { this.on = false; this.list = this.low = 0; this.quit(); this.draw(); if (this.water) this.water.visible = false; if (this.meter) this.meter.style.opacity = '0'; } return; }
+    const s = G.sail; if (!this.has) { if (this.on) { this.on = false; this.list = this.low = 0; this.quit(); this.draw(); this.sink.clear(); if (this.water) this.water.visible = false; if (this.meter) this.meter.style.opacity = '0'; } return; }
     if (!this.root) this.make(); if (!this.on || this.w !== S.w) { this.on = true; this.w = S.w; this.list = this.low = 0; this.phase = ''; this.shown = null; this.draw(); }
     this.sink.update(dt); if (this.sink.down) { this.sunk(dt); return; }
     const h = this.row, p = G.player, open = h.holes.length, aboard = p.deck === s.ship.deck, tied = !!Gangway.tied;

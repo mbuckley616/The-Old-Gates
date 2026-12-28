@@ -61,7 +61,7 @@ export const Sail = {
   },
   end() { Gangway.end();
     if (this.cross) G.crossing.end(); this.lee = 1; if (this.helm) this.letGo(); const p = G.player; if (p.riding && p.riding.ship) p.riding = null;
-    Below.end(); this.ship.deck.lift(); this.ship.root.removeFromParent(); this.wake.group.removeFromParent(); Zones.vale.wide = undefined; this.on = false; this.show(false);
+    Sinking.clear(); Below.end(); this.ship.deck.lift(); this.ship.root.removeFromParent(); this.wake.group.removeFromParent(); Zones.vale.wide = undefined; this.on = false; this.show(false);
   },
   own(x, z) { _b.set(x, this.y, z).applyMatrix4(this.ship.deck.inv); return [_b.x, _b.z]; },
   get fx() { return -Math.sin(this.yaw); }, get fz() { return -Math.cos(this.yaw); },

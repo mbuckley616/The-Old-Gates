@@ -125,6 +125,8 @@ export const Sinking = {
     } else if (this.wreck && !this.busy) { this.hold(); const [X, Z] = this.lies(), o = REGIONS[G.region].origin; if (!this.wreck.home && !p.dead && Math.hypot(p.pos.x + o[0] - X, p.pos.z + o[1] - Z) > 1800) this.wreck.home = true; }
     this.show(!!this.wreck); this.row(dt); this.casks();
   },
+  /* another save's ship, or none: dry again, and her boat and casks put away */
+  clear() { this.w = null; this.drift = this.boat = null; this.who = []; this.busy = false; for (const m of [this.mesh, this.pile]) if (m) m.visible = false; if (this.wrecked && G.sail && G.sail.ship) this.show(false); },
   /* how she lies, over what the swell does with her */
   lay(s) { const k = this.k, w = this.wreck && !this.drift; if (w) { s.y = -LIES.low; s.pitch = LIES.pitch; s.roll = LIES.roll; return; } s.roll = lerp(s.roll - Hull.list, LIES.roll + s.roll * 0.4, k); s.pitch = lerp(s.pitch, LIES.pitch + s.pitch * 0.4, k); s.y -= lerp(Hull.low, LIES.low, k); },
   foam(dt, s, k) { if (!dt || G.noDraw || !G.fx) return; this.spit = (this.spit || 0) + dt * 60 * k; while (this.spit >= 1) { this.spit--; const z = Math.random() * 24 - 13, e = Math.random() < 0.62 ? 1 : -1; s.ship.deck.world(e * 3.9, 0, z, _b); const y = Swell.at(_b.x, _b.z); G.fx.soft.emit(_b.x, y + 0.05, _b.z, (Math.random() - 0.5) * 0.7, 0.5 + Math.random() * 1.1, (Math.random() - 0.5) * 0.7, 0.8, 0.09 + Math.random() * 0.12, 0.85, 0.9, 0.92, 0.4, 5, 0.4, 0.5); } },
