@@ -6,6 +6,9 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The Warden by only clicking, and where he lives (27 Dec 2026, 19:05 UTC; his verdict on the critic's card; recorded by the critic, 28 Dec)
+- **Just clicking beats the dungeon boss again** (card `looks/critic-1227-warden`, jump `warden`; built from it, Sessions 3791 and 3807). **Michael:** *Not right*, "Yeah this is still a reasonable challenge. Where does he belong now though? Does the first great gate make sense? This is where the Leviathan fight is supposed to be." The fight stands. Where he lives is asked as #3471 (A, the end of the lesser gate, recommended; B, a later great gate; C, retire the armour and leave the fight to Captain Ronan).
+
 ### The fog's crews, climbing, the ship as a home, and voices that sound alive (28 Dec 2026, 16:02 to 16:20 UTC; taps and notes on the control room; recorded by a local session)
 - **The fog wants your ship too** (3851, `sea-fog-last`). **Michael:** "They should not attack you with weapons - they should grab you and try to drag you into the water - you should have to click with LMB fast to break free. Should be
 1-2 seconds, but this can stack and become longer if multiple crewmen grab you. Their grab should be slightly telegraphed so you can dodge / interrupt it with an attack. Also, having the water be diveable, but showing nothing but dark
