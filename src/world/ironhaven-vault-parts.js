@@ -21,6 +21,7 @@
                                        since the bell (over T.SECS: it is still). Whoever cares when the water passes a height asks
                                        `was > h && L <= h` (uncovered) or `was < h && L >= h` (covered)
        ask(p, dt) { … },               each frame too, for whatever else it does
+       light: (L) => { … },            each frame, the hall's own light, to be made less (the great gate as it wakes)
        hush: () => 1,                  how much of the water one hears where they stand, 1 all of it (the room behind the flood door)
        last: () => y,                  the last pool's top while the tide is out, if not T.OUT (V4: the great bell lets it go; one owner)
        foes: [{ id: 'vault:…', … }],   its enemies, as rows of a region's `foes`; `zone` is put on for it. One with `sinks: true`

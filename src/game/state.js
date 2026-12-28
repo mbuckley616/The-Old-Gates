@@ -116,6 +116,7 @@ export const ITEMS = {
      their names and lines are drafts */
   orange: { name: 'Coast Orange', type: 'food', heal: 8, value: 1, desc: 'Thick-skinned, and it smells of the tree.' },
   turnips: { name: 'Turnips', type: 'food', heal: 5, value: 1, desc: 'Three, pulled this morning, with the earth still on.' },
+  onions: { name: 'Onions', type: 'food', heal: 5, value: 2, desc: 'Six, on a string.' },   /* (Orla would like some: game/sitters.js; Session 3830) */
   fish: { name: 'Sea Bream', type: 'food', heal: 18, value: 4, desc: 'Silver, and stiff from the salt.' },
   pie: { name: 'Meat Pie', type: 'food', heal: 20, value: 5, desc: 'Mutton, mostly. The crust is good.' },
   wine: { name: 'Coast Wine', type: 'food', drink: true, heal: 10, value: 4, desc: 'Red, in a flask with straw round it.' },
@@ -166,6 +167,9 @@ export const ITEMS = {
   rubbing: { name: 'Charcoal Rubbing', type: 'quest', value: 0, desc: 'Edna’s, thirty years old: a ring of marks that are not letters and are certainly writing.' },
   edna_account: { name: 'Edna’s Account', type: 'quest', value: 0, desc: 'Four close-written pages and the rubbing folded inside, for a man named Thurstan in Ironhaven.' },
   crypt_key: { name: 'Iron Key', type: 'quest', rare: 0, value: 0, desc: 'Cold, black, and longer than your hand. Laid among the gifts, for whoever would need it.' },   /* the grille's, in the crypt (world/cryptways.js; Session 3785): used up by it. A draft */
+  orla_oil: { name: 'Lamp Oil', type: 'quest', rare: 0, value: 0, desc: 'A full flask. Somebody has written ORLA on it, and under that, NOT THE GOOD OIL.' },   /* for Orla, by Bartle (game/sitters.js; Session 3830) */
+  orla_letter: { name: 'Letter for Orla', type: 'quest', rare: 0, value: 0, desc: 'Tied with kitchen string. The writing has gone through the paper in two places.' },   /* from her daughter, by Hodge (game/sitters.js; Session 3830) */
+  wool_blanket: { name: 'Wool Blanket', type: 'quest', rare: 0, value: 0, desc: 'Grey, and heavier than it looks. It has been aired.' },   /* the same */
   redmouth_rope: { name: 'Coil of New Rope', type: 'quest', value: 0, desc: 'A great coil of new hemp, whipped and tarred at its ends, as heavy as a child. Enough for one job.' },   /* from the wreck's hold, for Redmouth's lift or its big boat (world/redmouth.js; Session 3486). A plain draft */
   book_stones: { name: 'A Shepherd’s Reckoning', type: 'book', value: 12, desc: 'A thin herd-book with notes in the margins.', text: 'Counted at the spring wash: fourscore and three. Counted at the fall: fourscore and one, and the two were not taken by wolf, for a wolf leaves something.\n\nMy father’s father said the door in the north wall was shut when the first forge was lit here, and that it is not a door men made. I have grazed under it forty years. The sheep will not lie down within a stone’s throw of it. Sheep are not clever. I have decided to be no cleverer than my sheep.' },
   book_oswin: { name: 'Oratory Day-book, vol. XI', type: 'book', value: 0, desc: 'Brother Oswin’s record, in a small formal hand.', text: 'Eleventh year of the record. The marks inside the north door have not changed in my lifetime nor, by the old book, in the two lifetimes before. This spring they changed.\n\nI do not say they were broken. A broken thing is plain. These were altered — a stroke lengthened here, a ring closed there — as a clerk amends a deed. Someone is not straining at what binds that place. Someone is editing it.\n\nI have told Edna. Edna said, “I know,” which is the most frightening thing she has ever said to me.' },
@@ -277,7 +281,7 @@ const fresh = (make = {}) => {
       skills: Object.fromEntries(ids.map((k) => [k, [maj.includes(k) ? START.major : START.minor, 0]])),
       gold: under ? 0 : 12, inv: [...LAID[laid].inv.map((q) => [...q]), ['travel_clothes', 1], ...(under ? [] : [['bread', 2]]), ...(past ? [['leather_cap', 1]] : [])], equip: { weapon: LAID[laid].weapon, shield: null, body: 'travel_clothes', head: null, hands: null, legs: null, charm: null, cloak: null /* (a new character has none: the first is found; Session 3640) */ },
       been: ['vale'],   /* the regions you have set foot in, whose maps the book holds (`setFoot`; Session 3492) */
-      spell: null, hp: 100, flasks: 3, brew: [], brewed: [], brewPaid: [], brewFresh: [] /* (the last two: what this fill of the flask has been paid for, and what the next rest need not charge; Session 3467) */ /* the effects chosen for the flask, and those its drinks hold now (game/brew.js; Sessions 3458 and 3461) */, journal: [], seen: { people: {}, places: {} } /* when each person was first met and each place first found (game/journal.js; Session 3594) */, quests: {}, met: {}, kills: 0, deaths: 0, read: {}, warm: {},
+      spell: null, hp: 100, flasks: 3, brew: [], brewed: [], brewPaid: [], brewFresh: [] /* (the last two: what this fill of the flask has been paid for, and what the next rest need not charge; Session 3467) */ /* the effects chosen for the flask, and those its drinks hold now (game/brew.js; Sessions 3458 and 3461) */, journal: [], seen: { people: {}, places: {} } /* when each person was first met and each place first found (game/journal.js; Session 3594) */, quests: {}, met: {}, sit: {} /* what the four by the old stones have said and been given (game/sitters.js; Session 3830) */, kills: 0, deaths: 0, read: {}, warm: {},
       /* who walks beside you: a companion's id (actors/ally.js, `WHO`), or null for alone. The character's, as who you
          travel with is yours and not the place's. Nothing in the game sets it yet but a jump-in (backlog 4.8) */
       beside: null,
@@ -356,6 +360,8 @@ export const levelDue = () => S.c.marks >= levelCost(S.c.level);
 // ---- carrying and wearing
 export const count = (id) => { const e = S.c.inv.find((q) => q[0] === id); return e ? e[1] : 0; };
 export function give(id, n = 1, quiet) {
+  /* a sheaf is untied as it is taken up, and any that was carried tied from before with it: nothing in a pack could open one (Session 3822) */
+  const un = ITEMS[id].opens; if (un) { id = un[0]; n *= un[1]; } if (id === 'arrow') for (const [k, h] of S.c.inv.filter((q) => q[0] !== 'arrow' && ITEMS[q[0]] && (ITEMS[q[0]].opens || [])[0] === 'arrow')) { n += h * ITEMS[k].opens[1]; S.c.inv.splice(S.c.inv.findIndex((q) => q[0] === k), 1); }
   const e = S.c.inv.find((q) => q[0] === id); if (e) e[1] += n; else S.c.inv.push([id, n]);
   if (!quiet) { G.emit('note', (n > 1 ? n + ' × ' : '') + ITEMS[id].name, 'gain'); say('pickup'); }
   G.emit('inv');

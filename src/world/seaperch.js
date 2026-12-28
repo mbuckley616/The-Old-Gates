@@ -15,7 +15,7 @@ import { INK, L, P, SPOTS, TOP, W, Y0, deckY, half, keel, out, planks, railY, ra
 const SPLIT = 2.2;
 /* the rock itself (world/stack.js), cut through under her stem and her stern, as if by the keel that lies in it: wide at the top, a crack further down, and gone by half way */
 let STACK = null; const split = (a, y, r) => { const c = Math.abs(Math.abs(Math.sin(a)) > 0.9 ? Math.cos(a) * r : 99), w = 0.16 + 1.15 * smooth(20, TOP, y); return r - (c < w * 1.5 ? SPLIT * 1.35 * smooth(17, 24, y) * (1 - smooth(w * 0.35, w * 1.5, c)) : 0); };
-const pillar = () => STACK || (STACK = stack({ id: 'sea:perch', x: 0, z: 0, top: TOP, low: -26, foot: 12.6, waist: 8.1, crown: 8.7, mid: 0.62, sides: 7, columns: 96, dip: 0.045, notch: [250, 60, 1.5], clefts: [[35, 7, 1.6, 9], [205, 6, 1.4, 14]], bare: true, shape: split }));
+const pillar = () => STACK || (STACK = stack({ id: 'sea:perch', x: 0, z: 0, top: TOP, low: -26, foot: 12.6, waist: 8.1, crown: 8.7, mid: 0.62, sides: 7, columns: 96, dip: 0.17, notch: [250, 60, 1.5], clefts: [[35, 7, 1.6, 9], [205, 6, 1.4, 14]], bare: true, sheer: 3, shape: split }));
 /* how far out it stands at a bearing and a height */
 export const radius = (a, y) => { const q = pillar(), k = (((a / (Math.PI * 2)) % 1) + 1) % 1 * q.n, i = Math.floor(k) % q.n, h = Math.min(y, TOP - 0.02), at = (L) => { let r = 1; for (let j = 0; j < q.m - 1; j++) { const A = L[j], B = L[j + 1]; if ((A[1] <= h) !== (B[1] <= h)) r = Math.max(r, A[0] + (B[0] - A[0]) * (h - A[1]) / (B[1] - A[1])); } return r; }; return lerp(at(q.C[i]), at(q.C[(i + 1) % q.n]), k - Math.floor(k)); };
 /* where one can stand at the foot, on the east of it: corners, and its top; and the rocks about that are awash */
