@@ -11,7 +11,7 @@
 - [Tutorial — intro fade](#tutorial--intro-fade)
 - [Tutorial — Q0 quest text](#tutorial--q0-quest-text)
 - [Per-NPC introduction responses (v61b6)](#per-npc-introduction-responses-v61b6)
-- [Q7 — The Rubbing — full popup texts and Aldwyn dialog](#q7--the-rubbing)
+- [Q7 — The Rubbing — full popup texts and Thurstan dialog](#q7--the-rubbing)
 - [Q1–Q6 readyText / completeText (v61d3)](#q1q6-readytext--completetext-v61d3)
 - [Caldric Safehouse grant scene (v61d6)](#caldric-safehouse-grant-scene-v61d6)
 - [Burned Ashenmoor — NPC dialog](#burned-ashenmoor--npc-dialog)
@@ -131,9 +131,9 @@ The intro topic appears as a player choice ("My name is X.") in dialog after fir
 
 > *"{name}. Hm. Travelled far to get here, I'd wager. I'm Corwin — no permanent address worth speaking of, which I find suits me. We'll cross paths again, I should think."*
 
-### Aldwyn (Royal Herald, David, rate 0.95, pitch 0.92)
+### Thurstan (Royal Herald, David, rate 0.95, pitch 0.92)
 
-> *"Welcome to Ironhaven, {name}. Aldwyn — the Royal Herald, in such capacity as the Reach still has need of one. Do come in. There's tea, of a sort."*
+> *"Welcome to Ironhaven, {name}. Thurstan — the Royal Herald, in such capacity as the Reach still has need of one. Do come in. There's tea, of a sort."*
 
 ### Captain Brynn (Gatehouse captain, Zira, rate 1.08, pitch 0.90)
 
@@ -147,11 +147,11 @@ The intro topic appears as a player choice ("My name is X.") in dialog after fir
 
 ## Q7 — The Rubbing
 
-Q7 is `autoAccept:true` + `showAcceptPopup:true`. When Q6 completes (Aldwyn's `unlocks` chain), Q7 auto-activates. Acceptance fires in Aldwyn's office; arrival at burned Ashenmoor fires obj 0; **obj 1 fires when the player kills the Faolchú in the village square (added v61c2)**; triage objectives 2-4 fire in any order, GATED on obj 1 — survivors stay hidden until the boss is down; obj 5 (rubbing receive) is gated on [2,3,4]; obj 6 (Aldwyn turn-in) is gated on [5].
+Q7 is `autoAccept:true` + `showAcceptPopup:true`. When Q6 completes (Thurstan's `unlocks` chain), Q7 auto-activates. Acceptance fires in Thurstan's office; arrival at burned Ashenmoor fires obj 0; **obj 1 fires when the player kills the Faolchú in the village square (added v61c2)**; triage objectives 2-4 fire in any order, GATED on obj 1 — survivors stay hidden until the boss is down; obj 5 (rubbing receive) is gated on [2,3,4]; obj 6 (Thurstan turn-in) is gated on [5].
 
-### Accept popup (at Aldwyn's office, on Q6 completion)
+### Accept popup (at Thurstan's office, on Q6 completion)
 
-> *"Aldwyn heard smoke on the south road — Ashenmoor direction, more than a hearth fire. Probably nothing, he said. But he wouldn't have sent me if he believed that."*
+> *"Thurstan heard smoke on the south road — Ashenmoor direction, more than a hearth fire. Probably nothing, he said. But he wouldn't have sent me if he believed that."*
 >
 > *"I need to get home. Fast."*
 
@@ -165,7 +165,7 @@ Q7 is `autoAccept:true` + `showAcceptPopup:true`. When Q6 completes (Aldwyn's `u
 
 ### Obj 1 completion — Faolchú defeated (v61c2, revised v61d0)
 
-**v61d0 revision** — chimera silhouette landed in detail (wolf head + horse-arched back + near-human extra arms from spine seam), Edna/Aldwyn forward-projection cut, "movement in the cottages" replaced with the more grounded "buildings still standing":
+**v61d0 revision** — chimera silhouette landed in detail (wolf head + horse-arched back + near-human extra arms from spine seam), Edna/Thurstan forward-projection cut, "movement in the cottages" replaced with the more grounded "buildings still standing":
 
 > *"The thing in the square is dead. Wolf-shaped, near enough, but the proportions were wrong from the shoulders down — too much chest, the back arched like a horse rather than slung low like a wolf, and from the spine seam two arms grew where no arms should be. Almost human, knuckled and clawed. The seams along its back glowed red until I closed them."*
 >
@@ -189,7 +189,7 @@ Fires when the Mark enters the player's bag from the boss-corpse loot. The recei
 
 > *"I took it off the seam. A disc of blackened bone, strung on a sinew cord. There's a carving on the face — the strokes look like writing, but the order is wrong, as if the hand that made it didn't know what shape it was making."*
 >
-> *"Aldwyn will likely want to see this."*
+> *"Thurstan will likely want to see this."*
 
 ### Obj 3 completion — Bram's body at the forge
 
@@ -203,7 +203,7 @@ Fires when the Mark enters the player's bag from the boss-corpse loot. The recei
 >
 > *"He stayed inside when it started. The oratory door is stone and heavy. He heard the Glenn child through it and did not open. He knows it was the right tactical choice. He is not treating it that way."*
 >
-> *"He said something I need to carry to Aldwyn: 'It wasn't a binding being strained. It was a binding being edited.' I don't know what it means. He said Aldwyn will."*
+> *"He said something I need to carry to Thurstan: 'It wasn't a binding being strained. It was a binding being edited.' I don't know what it means. He said Thurstan will."*
 
 ### Obj 5 completion — Edna at her cottage
 
@@ -215,32 +215,32 @@ Fires when the Mark enters the player's bag from the boss-corpse loot. The recei
 
 > *"Edna's rubbing is in my bag. Thirty years old; the crease of long storage still in the paper. She made it when she was younger and she never knew what it said. Someone who CAN read it has been writing back to her cottage in the dark."*
 >
-> *"She wants this in Aldwyn's hands. Says he's been sitting on a name and will share it when he sees this. Says not to press him on the road — that's a scholar's conversation, not a market one."*
+> *"She wants this in Thurstan's hands. Says he's been sitting on a name and will share it when he sees this. Says not to press him on the road — that's a scholar's conversation, not a market one."*
 >
-> *"Ironhaven, then. Aldwyn's office. The door shut."*
+> *"Ironhaven, then. Thurstan's office. The door shut."*
 
-### readyText (turn-in ready, Aldwyn-bound)
+### readyText (turn-in ready, Thurstan-bound)
 
-> *"Edna's rubbing is in my bag. She's kept it for thirty years and she trusts me with it. The mark on her west wall was made while she slept, and it matches what's on the rubbing — mirrored. Aldwyn needs to see this. Ironhaven, then."*
+> *"Edna's rubbing is in my bag. She's kept it for thirty years and she trusts me with it. The mark on her west wall was made while she slept, and it matches what's on the rubbing — mirrored. Thurstan needs to see this. Ironhaven, then."*
 
-### completeText (after Aldwyn turn-in)
+### completeText (after Thurstan turn-in)
 
-> *"Royal Mage Corps commission. Full ink, full seal. I have the name now — Aldred, the man he used to be, and Varek the man he is now. Aldwyn was sitting on both of them. The academies must let me in. The carriage-masters have routes I can take. And Aldwyn has told Captain Brynn to expect me back when I'm ready."*
+> *"Royal Mage Corps commission. Full ink, full seal. I have the name now — Aldred, the man he used to be, and Varek the man he is now. Thurstan was sitting on both of them. The academies must let me in. The carriage-masters have routes I can take. And Thurstan has told Captain Brynn to expect me back when I'm ready."*
 >
 > *"Not tonight. Rest tonight. Act Two begins at the gatehouse."*
 
-### Aldwyn's customActiveDialog (rubbing turn-in)
+### Thurstan's customActiveDialog (rubbing turn-in)
 
-**Status (v61d0, Session 26):** Mark-aware preamble shipped. When the player has The Faolchú's Mark equipped (or in bag), Aldwyn's response cold-opens with a "Wait, what's that…" beat where he notices the Mark before the rubbing — they appear together on the desk, the Mark first. The original rubbing speech follows after the Mark examination resolves. Branches A/B and the desk → commission cascade are unchanged. If the player doesn't have the Mark, the original rubbing-only flow runs (preserved verbatim below).
+**Status (v61d0, Session 26):** Mark-aware preamble shipped. When the player has The Faolchú's Mark equipped (or in bag), Thurstan's response cold-opens with a "Wait, what's that…" beat where he notices the Mark before the rubbing — they appear together on the desk, the Mark first. The original rubbing speech follows after the Mark examination resolves. Branches A/B and the desk → commission cascade are unchanged. If the player doesn't have the Mark, the original rubbing-only flow runs (preserved verbatim below).
 
 **Opening label:** *"Give him Edna's rubbing."*
 
 #### Mark-aware preamble (v61d0) — fires when EQ.amulet is the Mark, OR BAG.some(b=>b.name==="The Faolchú's Mark")
 
-**Aldwyn (Mark equipped):**
+**Thurstan (Mark equipped):**
 > *"Wait. What's that around your neck? — Set it on the desk before the rubbing. Carefully. The bone is fresher than it looks."*
 
-**Aldwyn (Mark in bag):**
+**Thurstan (Mark in bag):**
 > *"Wait. What's that in your bag? — Set it on the desk before the rubbing. Carefully. The bone is fresher than it looks."*
 
 **Player follow: *"I took it off the seam."***
@@ -257,7 +257,7 @@ Fires when the Mark enters the player's bag from the boss-corpse loot. The recei
 
 #### Original rubbing-only opening (no Mark, OR after the Mark beat resolves)
 
-**Aldwyn:**
+**Thurstan:**
 > *"She kept this. Thirty years. And a match on her own wall — the same mark, inverted. Look at the strokes here, and here. That's not weathering, traveler. That's the inversion operator I've only ever seen in one hand. He was in Ashenmoor. In her house. While she slept. He is faster than I estimated."*
 
 **Branch A — *"Is this enough to move on him?"***
@@ -327,11 +327,11 @@ Opens with (rephrased v61an — the earlier "you only had to stand over him for 
 
 > *"Thank you for going. Bram — no, you don't have to say it. I watched it from the window. Someone going to him was what I needed. I'll grieve him. Later."*
 
-The follow-up triggers `questMidQuestGive` — Edna hands the charcoal rubbing, fires `receive_item` event. She delivers the context about the mirrored mark on her west wall and warns the player to wait until Aldwyn's office (door shut) before pressing him on the name.
+The follow-up triggers `questMidQuestGive` — Edna hands the charcoal rubbing, fires `receive_item` event. She delivers the context about the mirrored mark on her west wall and warns the player to wait until Thurstan's office (door shut) before pressing him on the name.
 
 ### Brother Oswin — burned-state dialog
 
-Five free-standing topics: what happened (incl. the unnamed Glenn child through the door), whether he's hurt, whether he'll stay, why he didn't fight, the sigil-corruption warning for Aldwyn.
+Five free-standing topics: what happened (incl. the unnamed Glenn child through the door), whether he's hurt, whether he'll stay, why he didn't fight, the sigil-corruption warning for Thurstan.
 
 **Q7 opener is state-aware** (v61an): injected via `buildQuestTopicsForNPC`, not baked into the static topic list. Two variants:
 
@@ -341,7 +341,7 @@ Five free-standing topics: what happened (incl. the unnamed Glenn child through 
 **If Edna not seen yet** — topic: *"I came to see if you made it."*
 (Oswin expresses worry about Edna and asks player to check on her next.)
 
-The signature warning he asks the player to carry to Aldwyn:
+The signature warning he asks the player to carry to Thurstan:
 
 > *"It wasn't a binding being strained. It was a binding being edited."*
 
@@ -456,7 +456,7 @@ Nobody connects the two names. Aldred is legend — not living memory, but stori
 
 *(Note: Bram dies in the burn. This line as written is from Act I before the burn. Adapting for Act II-survivor delivery would require a different speaker — possibly Edna, or a delayed-discovery moment via Bram's effects in his ruined home.)*
 
-### Aldwyn (mid Act II)
+### Thurstan (mid Act II)
 
 > *"The entity referred to in the patrol reports as Varek... I have a theory about his origin I am not yet prepared to share. What I will tell you is that the sigil degradation follows a pattern. A deliberate one. Someone with intimate knowledge of how the binding works has been taking it apart, piece by piece, for at least a hundred and fifty years."*
 
@@ -480,7 +480,7 @@ Thousands of names. The handwriting at the top is neat and careful. By the botto
 
 ## Q1–Q6 readyText / completeText (v61d3)
 
-12 first-person reflective passages in the Q7 voice. Each quest gets a readyText (fires when objective completes; "Quest Updated" popup) and completeText (fires after NPC turn-in; "Quest Complete" popup). Cadence callbacks across the set — most readyTexts end on a "Walking now / Walking up / Back to the forge / Back to the Royal Herald's" transition phrase mirroring Q7's *"Ironhaven, then. Aldwyn's office. The door shut."*
+12 first-person reflective passages in the Q7 voice. Each quest gets a readyText (fires when objective completes; "Quest Updated" popup) and completeText (fires after NPC turn-in; "Quest Complete" popup). Cadence callbacks across the set — most readyTexts end on a "Walking now / Walking up / Back to the forge / Back to the Royal Herald's" transition phrase mirroring Q7's *"Ironhaven, then. Thurstan's office. The door shut."*
 
 ### Q1 — First Blood (Bram, kill 5 in Shadows → Iron Sword)
 
@@ -498,23 +498,23 @@ Thousands of names. The handwriting at the top is neat and careful. By the botto
 **completeText:**
 > *"Edna was an adventurer once. Three dungeons in her youth. She saw markings on the deep walls in a script that felt deliberate. She kept it for thirty years because she didn't know who to tell. She thinks things are getting worse faster than they should. Find Corwin — the trader, east side. He keeps company with mages in bigger towns."*
 
-### Q3 — The Merchant Knows (Corwin, talk to Aldwyn → Of Binding Stones)
+### Q3 — The Merchant Knows (Corwin, talk to Thurstan → Of Binding Stones)
 
 **Note:** Q3 uses customActiveDialog → questDialogComplete which bypasses the 'ready' popup queue. The readyText is data-only — written for canon completeness but never surfaces in-game. The completeText IS shown.
 
 **readyText (data-only):**
-> *"Edna's account in my head, word for word. Ironhaven by the next bell. Aldwyn at the Royal Herald's, Corwin said. The man who'll take it seriously."*
+> *"Edna's account in my head, word for word. Ironhaven by the next bell. Thurstan at the Royal Herald's, Corwin said. The man who'll take it seriously."*
 
 **completeText:**
-> *"The marks aren't decorative — they're binding inscriptions. They hold whatever's inside the dungeons in place, and they're failing. Aldwyn calculates one season before the containment breaks. He sent me to the Crypt of Embers next to confirm the state of those sigils. Touch nothing, he said."*
+> *"The marks aren't decorative — they're binding inscriptions. They hold whatever's inside the dungeons in place, and they're failing. Thurstan calculates one season before the containment breaks. He sent me to the Crypt of Embers next to confirm the state of those sigils. Touch nothing, he said."*
 
-### Q4 — The Crypt of Embers (Aldwyn, touch sigil on Embers F2 → 150g + 350xp)
+### Q4 — The Crypt of Embers (Thurstan, touch sigil on Embers F2 → 150g + 350xp)
 
 **readyText:**
-> *"The sigils at the Crypt are damaged. Not weathered — chipped, cracked, OVERWRITTEN. New strokes cut on top of the original work, fresh enough the dust hasn't filled them. Aldwyn needs to see what I saw. Walking back to Ironhaven."*
+> *"The sigils at the Crypt are damaged. Not weathered — chipped, cracked, OVERWRITTEN. New strokes cut on top of the original work, fresh enough the dust hasn't filled them. Thurstan needs to see what I saw. Walking back to Ironhaven."*
 
 **completeText:**
-> *"Months, not centuries. Aldwyn says someone is down there working — making the bindings fail faster. He's bringing it to Lord Caldric tonight. Captain Brynn at the gatehouse will have orders for me by morning."*
+> *"Months, not centuries. Thurstan says someone is down there working — making the bindings fail faster. He's bringing it to Lord Caldric tonight. Captain Brynn at the gatehouse will have orders for me by morning."*
 
 ### Q5 — Lord Caldric's Commission (Brynn, kill 8 on Tide F2 → tier-4 cuirass)
 
@@ -522,17 +522,17 @@ Thousands of names. The handwriting at the top is neat and careful. By the botto
 > *"Eight clear on the lower floor of the Tide. Brynn said clear, don't chase. The water down there isn't moving the way water does. Walking up."*
 
 **completeText:**
-> *"Heavy cuirass from the gatehouse stores. Brynn said it belonged to one of Caldric's sworn men, who no longer needs it. Survey team deploys tomorrow. Aldwyn wants to see me — Royal Herald's office, same as always. He has something bigger than this. Don't keep him waiting, she said."*
+> *"Heavy cuirass from the gatehouse stores. Brynn said it belonged to one of Caldric's sworn men, who no longer needs it. Survey team deploys tomorrow. Thurstan wants to see me — Royal Herald's office, same as always. He has something bigger than this. Don't keep him waiting, she said."*
 
-### Q6 — The Binding Stone (Aldwyn, kill 20 in Ironhaven dungeons → Aldwyn's Seal)
+### Q6 — The Binding Stone (Thurstan, kill 20 in Ironhaven dungeons → Thurstan's Seal)
 
 **readyText:**
-> *"Twenty across the Ironhaven dungeons. Aldwyn said the pressure had to drop while he put the next move together. Done. Back to the Royal Herald's."*
+> *"Twenty across the Ironhaven dungeons. Thurstan said the pressure had to drop while he put the next move together. Done. Back to the Royal Herald's."*
 
 **completeText (two paragraphs, mirroring Q7's structure):**
-> *"The three sites are one binding. Shadows, Embers, Tide — fragments of a single inscription, split between three anchor points. Someone has been working at it for a long time. Aldwyn pressed a wax seal into my hand without explanation. Royal Mage corps. Carry it always, he said."*
+> *"The three sites are one binding. Shadows, Embers, Tide — fragments of a single inscription, split between three anchor points. Someone has been working at it for a long time. Thurstan pressed a wax seal into my hand without explanation. Royal Mage corps. Carry it always, he said."*
 >
-> *"And — a rider came in from the South Road an hour ago. Smoke on the horizon. Ashenmoor direction. More than a hearth fire. Aldwyn says probably a stubble burn run late. He told me to go home first. Before anything else."*
+> *"And — a rider came in from the South Road an hour ago. Smoke on the horizon. Ashenmoor direction. More than a hearth fire. Thurstan says probably a stubble burn run late. He told me to go home first. Before anything else."*
 
 ---
 
@@ -540,7 +540,7 @@ Thousands of names. The handwriting at the top is neat and careful. By the botto
 
 Auto-fires on the first dialog with Lord Caldric while the player is commissioned (Q7-complete) but hasn't yet been granted the safehouse. Skips the regular greeting + topics. Resolves via `c.grantSafehouse:true` on the final closer, which flips `worldState.safehouseGranted`, persists save, emits journal log entry "🔑 Lord Caldric granted you the safehouse." Subsequent visits fall through to standard Caldric topics.
 
-**Restrained register throughout** — Caldric is a pragmatist who says what he means rather than implying it. Slow, weighty voice (David, rate 0.85, pitch 0.75). Asset-framing tilt is plant-only, not surface — the Aldwyn-vs-Caldric Act II conflict is set up via word choices, not declarations.
+**Restrained register throughout** — Caldric is a pragmatist who says what he means rather than implying it. Slow, weighty voice (David, rate 0.85, pitch 0.75). Asset-framing tilt is plant-only, not surface — the Thurstan-vs-Caldric Act II conflict is set up via word choices, not declarations.
 
 ### Brynn relay topic (surfaces post-Q7, pre-grant)
 
@@ -553,18 +553,18 @@ Lives in `buildQuestTopicsForNPC` outside the QUEST_DEFS forEach since it's pure
 
 ### Caldric's opening monologue (4 paragraphs)
 
-> *"You are the one Aldwyn signed for. Sit, if you want. Stand if you prefer. I will not keep you long."*
+> *"You are the one Thurstan signed for. Sit, if you want. Stand if you prefer. I will not keep you long."*
 >
-> *"I have read the rubbing. I have read the Mark — Aldwyn's transcription of what he is willing to commit to paper, which is not all of it. I have read his commission, which I countersigned in the small hours of yesterday because he came to me in the small hours of yesterday. He does not do that often."*
+> *"I have read the rubbing. I have read the Mark — Thurstan's transcription of what he is willing to commit to paper, which is not all of it. I have read his commission, which I countersigned in the small hours of yesterday because he came to me in the small hours of yesterday. He does not do that often."*
 >
 > *"There is a question I do not yet have an answer to. There is a man who has been doing this work for two centuries, and whatever he is doing matters more than anything else this office has dealt with in my lifetime. I cannot send a regiment after him. I cannot send a herald. I have sent a young scholar who would not have come back, and I have sent two soldiers who did not come back. I am, at present, sending you."*
 >
-> *"Aldwyn frames this as a scholarly matter. It is a scholarly matter. It is also other things."*
+> *"Thurstan frames this as a scholarly matter. It is a scholarly matter. It is also other things."*
 
 ### Branch A — *"What other things?"* (asset framing engaged)
 
 **Caldric:**
-> *"It is a question of who acts when nothing official can act. The capital has not answered three ravens. Aldwyn writes letters that do not move policy. You are not a soldier and not a scholar and not under the academies' jurisdiction. That is — usefully — what you are. I am being plain because I respect you enough to be plain. Now, here."*
+> *"It is a question of who acts when nothing official can act. The capital has not answered three ravens. Thurstan writes letters that do not move policy. You are not a soldier and not a scholar and not under the academies' jurisdiction. That is — usefully — what you are. I am being plain because I respect you enough to be plain. Now, here."*
 
 (continues into the gift announcement)
 
@@ -586,7 +586,7 @@ Lives in `buildQuestTopicsForNPC` outside the QUEST_DEFS forEach since it's pure
 **Player:** *"My thanks, Lord Caldric."*
 
 **Caldric (closing line — single most pointed Act II setup beat):**
-> *"Thank Aldwyn. He is the reason I am giving you a house instead of a contract. I prefer contracts. He persuaded me you respond better to trust. We will see if he is right. Go. Brynn will not detain you on your way out."*
+> *"Thank Thurstan. He is the reason I am giving you a house instead of a contract. I prefer contracts. He persuaded me you respond better to trust. We will see if he is right. Go. Brynn will not detain you on your way out."*
 
 ### Door-locked prompt (pre-grant)
 
@@ -641,10 +641,10 @@ Norman-French-coded institutional register. Voice: formal, careful, professional
 **Indoor dialog (interior keeper-NPC inside The Quartermaster's Office — the SHOP_DIALOG entry; this is where the shop browsing works):**
 - *"Browse your wares."* → opens shop directly (`outpost_quartermaster` stock).
 - *"What is this place?"* → same response as outdoor.
-- *"What does Ironhaven need to know?"* → "That my logs show fewer travellers returning than departing, and that the ones who do return are quieter. I send the numbers up weekly. Aldwyn reads them; whether anyone above him does, I can't say."
-  - Follow-up *"You report to Aldwyn?"* → "To his office. He's the Royal Herald — that's the formal channel. He treats my numbers seriously, which is more than the previous officeholder did. Tell him Roland sends regards if you see him. He'll know I mean it."
+- *"What does Ironhaven need to know?"* → "That my logs show fewer travellers returning than departing, and that the ones who do return are quieter. I send the numbers up weekly. Thurstan reads them; whether anyone above him does, I can't say."
+  - Follow-up *"You report to Thurstan?"* → "To his office. He's the Royal Herald — that's the formal channel. He treats my numbers seriously, which is more than the previous officeholder did. Tell him Roland sends regards if you see him. He'll know I mean it."
 
-**Authoring note:** outdoor and indoor browse-wares topics both work directly as of v61e2 (the resolver recovers `currentHouse` from `ZONES[activeZoneId].houses` by keeper-name match when null). The split is now writerly, not a workaround: each keeper-NPC's *deeper* topics are intentionally indoor-only. Roland's "What does Ironhaven need to know?" / Aldwyn-relationship beat is something the player should have to step inside to hear — matches the "papers, please" register of La Porte Grise. Edwin's Standing-Stones patrol-log warning likewise belongs to the indoor register, where the warden has set down his post duties and is talking. Outdoors is the courtyard exchange; indoors is the conversation.
+**Authoring note:** outdoor and indoor browse-wares topics both work directly as of v61e2 (the resolver recovers `currentHouse` from `ZONES[activeZoneId].houses` by keeper-name match when null). The split is now writerly, not a workaround: each keeper-NPC's *deeper* topics are intentionally indoor-only. Roland's "What does Ironhaven need to know?" / Thurstan-relationship beat is something the player should have to step inside to hear — matches the "papers, please" register of La Porte Grise. Edwin's Standing-Stones patrol-log warning likewise belongs to the indoor register, where the warden has set down his post duties and is talking. Outdoors is the courtyard exchange; indoors is the conversation.
 
 ---
 
@@ -652,7 +652,7 @@ Norman-French-coded institutional register. Voice: formal, careful, professional
 
 Carraig Mór's signature NPC. Drafted in v61e3 alongside the coastal arc regional identity work. Voice locked here; build wiring deferred to a paired follow-up session that will also stand up Salthaven's signature NPC.
 
-Áine is **not a quest-giver** in this draft. She is a fixed-point lore character — anytime-walkable, no quest hooks, deeper conversation than mechanical purpose. She is the Irish-register seam in the world: Aldwyn studies the language; Áine *is what your grandmother sounded like*. Touching her matters when the player is far enough into Act II to feel the difference.
+Áine is **not a quest-giver** in this draft. She is a fixed-point lore character — anytime-walkable, no quest hooks, deeper conversation than mechanical purpose. She is the Irish-register seam in the world: Thurstan studies the language; Áine *is what your grandmother sounded like*. Touching her matters when the player is far enough into Act II to feel the difference.
 
 ### Áine (Elder of Carraig Mór, Zira, rate 0.92, pitch 1.05)
 
@@ -816,7 +816,7 @@ Stands at the south end of the village near the Bone Lintel, looking out toward 
 
 **Voice direction:** slow, low, warm in a way that doesn't waste warmth. She uses Irish naturally for what's hers (***Béal an Domhain***) but shifts to Anglo-Saxon for the rest because she's speaking to an outsider. The brother-beat is the most narratively-loaded — she does not volunteer it; it requires the player to ask. Each line is delivered flat, not pointed. The "we build with our dead" line is a domestic fact, not a horror reveal.
 
-**Lore-canon load:** all four topic responses carry locked lore beats from `lore_canon.md` § Carraig Mór. The bones-in-the-walls beat is canonically literal, not metaphor. The brother-beat establishes that *people who go deep into a still-functional anchor and come back are changed* — distinct from the antibody mechanic. Béal an Domhain is the in-canon name for the Mouth (sea-cave dungeon below the rocks); used only by Carraig Mór locals. Outsiders call it the Mouth (Anglo-Saxon vernacular); Aldwyn would call it an anchor place; the carvings inside don't call it anything because they predate the word for it.
+**Lore-canon load:** all four topic responses carry locked lore beats from `lore_canon.md` § Carraig Mór. The bones-in-the-walls beat is canonically literal, not metaphor. The brother-beat establishes that *people who go deep into a still-functional anchor and come back are changed* — distinct from the antibody mechanic. Béal an Domhain is the in-canon name for the Mouth (sea-cave dungeon below the rocks); used only by Carraig Mór locals. Outsiders call it the Mouth (Anglo-Saxon vernacular); Thurstan would call it an anchor place; the carvings inside don't call it anything because they predate the word for it.
 
 ### Cuán (Stone-Cutter, David, rate 0.95, pitch 0.92)
 
@@ -977,7 +977,7 @@ Inis Rua's north gate uses the same `guard:'tide'` predicate and the same `noFen
 
 ## Droichead — village fleshing-out (v61ez, Session 38)
 
-Droichead gets two voiced NPCs (Tadgh + Bree), a working bridge that bisects the village east-west, the canonical Dearg river running N-S beneath it, and the canonical "ferryman who sells information" beat made literal at a riverbank dock just south of the bridge. The signature character is **Tadgh, the Ferryman** — a watchful, terse-but-knowing information broker who has been at the river for thirty-two years and has historically been a quiet long-time source for Aldwyn's network. Bree is a narrative-light Wagon-Stop trader who runs the village's misc shop and gives the player route-orientation. The bridge itself is the village's third character, with two examinable carved keystones at its midspan honoring the canon "markings that resemble sigils" line.
+Droichead gets two voiced NPCs (Tadgh + Bree), a working bridge that bisects the village east-west, the canonical Dearg river running N-S beneath it, and the canonical "ferryman who sells information" beat made literal at a riverbank dock just south of the bridge. The signature character is **Tadgh, the Ferryman** — a watchful, terse-but-knowing information broker who has been at the river for thirty-two years and has historically been a quiet long-time source for Thurstan's network. Bree is a narrative-light Wagon-Stop trader who runs the village's misc shop and gives the player route-orientation. The bridge itself is the village's third character, with two examinable carved keystones at its midspan honoring the canon "markings that resemble sigils" line.
 
 Voice register across the village: **road-watcher**. Where Carraig Mór carries the elder-memory register and Inis Rua carries the dungeon-watcher register, Droichead's people read traffic. They count who passes through and what direction. Tadgh's withholding is constitutional, not strategic. Bree's directness is professional, not blunt.
 
@@ -1009,8 +1009,8 @@ The defining tonal quality: **he never asks the player a question.** Not "where 
 - The canonical "ferryman sells information" beat made explicit: the boat is the pretext; the talk is the product. The "I am reading you" line is the punch — the player has been answering Tadgh's questions without realizing the questions were the small ones inside Tadgh's offers.
 - The bridge's anomaly stated as observation, not interpretation: thirty-two years and no maintenance. Stronger as a Tadgh line than as third-person prose.
 - Tadgh as the **third independent witness** to "the corruption is recent" — Roland (institutional, weekly reports), Brother Oswin (recordkeeper, eleven years), Tadgh (transactional, southbound count). Three different registers all observing the same shift.
-- The "man at Ironhaven who used to buy this kind of thing has gone quiet" is the **invisible cross-village payoff**: Tadgh has been one of Aldwyn's quiet long-time Bealach-corridor sources for years. Player who has met both characters can recognize the connection on a re-read; player who hasn't just files it.
-- Aldwyn's information-network canon: he has had road-stop sources for at least a decade. Roland is the institutional version (Norman-French career-track quartermaster); Tadgh is the transactional version (Anglo-Saxon-coded ferryman). Two different relationship types to the same scholar.
+- The "man at Ironhaven who used to buy this kind of thing has gone quiet" is the **invisible cross-village payoff**: Tadgh has been one of Thurstan's quiet long-time Bealach-corridor sources for years. Player who has met both characters can recognize the connection on a re-read; player who hasn't just files it.
+- Thurstan's information-network canon: he has had road-stop sources for at least a decade. Roland is the institutional version (Norman-French career-track quartermaster); Tadgh is the transactional version (Anglo-Saxon-coded ferryman). Two different relationship types to the same scholar.
 
 ### Bree (Wagon-Stop Trader, Zira, rate 1.05, pitch 1.05)
 
@@ -1054,7 +1054,7 @@ When the player approaches the bridge midpoint and presses E:
 >
 > Whoever cut them did not sign their work. The river runs beneath the bridge. The bridge holds.
 
-**Voice direction:** Player-facing prose, second-person interior. Same register as the Mouth examination — observation, then recognition, then a closing line that lands. The closing line *"The river runs beneath the bridge. The bridge holds."* is load-bearing — it echoes Áine's "we are tenants" register and serves as a quiet thematic marker for the binding still binding. Aldwyn or Niamh could plausibly say a version of it later.
+**Voice direction:** Player-facing prose, second-person interior. Same register as the Mouth examination — observation, then recognition, then a closing line that lands. The closing line *"The river runs beneath the bridge. The bridge holds."* is load-bearing — it echoes Áine's "we are tenants" register and serves as a quiet thematic marker for the binding still binding. Thurstan or Niamh could plausibly say a version of it later.
 
 **v61f5 revision note:** The v61ez ship had a third sentence — *"The shapes are kin to what you have seen underground; they are not what you have seen underground"* — meant to honor canon ambiguity (resembling but not identical to the standard dungeon sigils). Removed in v61f5 because the strict parallel "kin to X / not X" construction reads as flat contradiction in player flow. The preceding sentence ("It is older, perhaps. Or simpler. Or made by a hand that knew only part of the pattern") already conveys the intended canon-protective ambiguity without the awkward parallelism.
 
@@ -1228,15 +1228,15 @@ Plus regional voice work as Tier 2/Tier 3 gates land. Hold for the regional iden
 
 Pattern from Phase 1: keep the Irish 1-3 words, the English subtitle terse, the Mastery name evocative and slightly off-kilter ("The Quiet-Sent-Out", "Living Ember", "The Shore's Answer").
 
-### Aldwyn's Q3 explanation of sigils
+### Thurstan's Q3 explanation of sigils
 
-When the player first arrives in Ironhaven and Aldwyn explains what the sigils actually are. Currently exists as a working version in code; would benefit from a polish pass to land the *binding* / *anchor* register firmly.
+When the player first arrives in Ironhaven and Thurstan explains what the sigils actually are. Currently exists as a working version in code; would benefit from a polish pass to land the *binding* / *anchor* register firmly.
 
-### Aldwyn's Q4 "the corruption is recent" speech
+### Thurstan's Q4 "the corruption is recent" speech
 
-After the player returns from the Crypt of Embers. The "months, not centuries" beat. Should land with the right note of alarm — Aldwyn realizing his timeline was wrong.
+After the player returns from the Crypt of Embers. The "months, not centuries" beat. Should land with the right note of alarm — Thurstan realizing his timeline was wrong.
 
-### Aldwyn's Q6 connecting-the-dots speech
+### Thurstan's Q6 connecting-the-dots speech
 
 "The sigils aren't independent — they're *one* inscription split between anchor points." This is the Act I revelation, paired with the seal handoff and the smoke-from-home hook. Should be quiet, not climactic.
 

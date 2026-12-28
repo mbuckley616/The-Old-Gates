@@ -18,9 +18,9 @@ export const mid = (u) => 55 + 5.5 * Math.sin((u - LANE.from) / (LANE.to - LANE.
 export const RAMPS = [{ u: 38, l: 7.5, off: -1.6, w: 3.6, h: 1.75 }, { u: 108, l: 7.5, off: 1.8, w: 3.6, h: 1.75 }];
 /* round the end: the way a check goes, [u, v] */
 export const HOME = (() => { const w = []; for (let u = 16; u <= 126; u += 8) w.push([u, mid(u) + (Math.abs(u - ISLE) < 9 ? -5.6 : 0)]); return [...w, [133, 59], [135, 71], [126, 88]]; })();
-/* where the dead stand: thick on the straight line to the ship, from past where the bridge lets you down, and some way in behind the left row */
 /* six lie here and there in the town and past it, up with the others as one climbs; and four on the bottom, who wake when one goes over them (world/sea-dead-chase.js) */
 export const LIES = [[14, 88], [-24, 74], [24, 44], [46, 74], [64, 50], [92, 62]], SLEEP = [[8, 62], [34, 56], [72, 58], [104, 50]];
+/* where the crowd rises that goes to the bell, and to nothing else: thick between the tower and the ship, and some way in behind the left row */
 export const HOST = (() => {
   const R = rng('sea:town:host'), out = [], put = (u, v, gap) => { if (out.every((q) => Math.hypot(q[0] - u, q[1] - v) > gap)) out.push([u, v]); };
   for (let i = 0; i < 4000 && out.length < 150; i++) { const v = lerp(71, 164, R() ** 1.35), c = -1.5 - 13.5 * (v - 31) / 189; put(c + R.range(-13, 10), v, 2.7); }

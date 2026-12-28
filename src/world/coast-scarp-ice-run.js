@@ -159,7 +159,7 @@ function breathe(dt, every) { R.breath -= dt; if (R.breath > 0) return; R.breath
 
 /* its enemy is made with the region's others, and is moved from here for as long as it lasts */
 function mount(f) {
-  f.ofFalls = true; f.sight = 0; f.iframe = true; f.sneakable = false; const reset = f.reset.bind(f), step = f.anim.onStep;
+  f.ofFalls = true; f.hid = () => R.st === 'wait' /* not shown till then: game/ctx.js, `shown` */; f.sight = 0; f.iframe = true; f.sneakable = false; const reset = f.reset.bind(f), step = f.anim.onStep;
   f.anim.onStep = (k) => { if (G.t - R.hush > 0.5) { step(k); if (R.st === 'go') G.cam?.shake(0.14 * clamp(1 - f.dist(G.player) / 16, 0, 1)); } };
   f.update = (dt) => { if (f.gone || gone() && R.st !== 'out') { f.gone = true; f.rig.root.visible = false; return; } drive(f, dt); if (!f.gone) show(f, dt); };
   f.reset = () => { reset(); f.sight = 0; f.iframe = true; restart(false); };

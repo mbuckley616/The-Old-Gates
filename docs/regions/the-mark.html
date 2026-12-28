@@ -1,0 +1,61 @@
+<!doctype html><meta charset="utf-8"><title>The Mark, on paper</title>
+<style>@font-face{font-family:x;src:local("serif")}body{margin:0;background:#222}#w{position:relative}canvas,svg{position:absolute;left:0;top:0}text{font-family:Georgia,"DejaVu Serif",serif;fill:#2e1c0c}.sc{font-variant:small-caps}.it{font-style:italic}.h{paint-order:stroke;stroke:#f1e4bd;stroke-width:5px;stroke-linejoin:round}.hw{paint-order:stroke;stroke:#fbf8ee;stroke-width:5px;stroke-linejoin:round}.d{fill:#f4e8c8;paint-order:stroke;stroke:#14151a;stroke-width:7px;stroke-linejoin:round}</style>
+<div id="w"><canvas id="c"></canvas><svg id="s" xmlns="http://www.w3.org/2000/svg"></svg></div>
+<script type="module">
+/* The Mark's map and the labels over its two cut pictures (Session 3970): ?p=map, ?p=section, ?p=inside, all from
+   the-mark-land.mjs. The last two want `node docs/regions/the-mark-draw.mjs section inside` first (tests/tmp). Open through tools/serve.mjs */
+import * as L from './the-mark-land.mjs';
+const P = new URLSearchParams(location.search).get('p') || 'map', c = document.getElementById('c'), svg = document.getElementById('s'), g = c.getContext('2d'); let out = ''; const add = (t) => { out += t; };
+const T = (x, y, t, o = {}) => add(`<text x="${x}" y="${y}" font-size="${o.s || 26}" class="${o.c || ''}" text-anchor="${o.a || 'start'}" ${o.f ? `style="fill:${o.f}"` : ''} ${o.r ? `transform="rotate(${o.r} ${x} ${y})"` : ''} ${o.ls ? `letter-spacing="${o.ls}"` : ''}>${t}</text>`);
+const paper = (W, H) => { c.width = W; c.height = H; svg.setAttribute('width', W); svg.setAttribute('height', H); document.getElementById('w').style.cssText = `width:${W}px;height:${H}px`; const r = g.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.8); r.addColorStop(0, '#ecdcae'); r.addColorStop(1, '#d6b877'); g.fillStyle = r; g.fillRect(0, 0, W, H); };
+const load = (u) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('draw it first: ' + u)); i.src = u; });
+const dot = (x, y, n, k = 1) => { add(`<circle cx="${x}" cy="${y}" r="${19 * k}" fill="#7c1f14" stroke="#2e1c0c" stroke-width="1.6"/>`); T(x, y + 8 * k, n, { s: 24 * k, a: 'middle', f: '#f6e8c6' }); };
+const lead = (x0, y0, x1, y1, col = '#2e1c0c') => add(`<path d="M${x0} ${y0}L${x1} ${y1}" stroke="${col}" stroke-width="2.6" fill="none"/><circle cx="${x1}" cy="${y1}" r="5" fill="${col}"/>`);
+
+function map() {
+  const S = 1500, X0 = 50, Y0 = 130, k = S / 2048, px = (x) => X0 + (x + 1024) * k, pz = (z) => Y0 + (z + 1024) * k, n = 750, h = new Float32Array((n + 2) ** 2); paper(1600, 2270);
+  for (let j = 0; j < n + 2; j++) for (let i = 0; i < n + 2; i++) h[j * (n + 2) + i] = L.raw(-1024 + (i + 0.5) * 2048 / n, -1024 + (j + 0.5) * 2048 / n);
+  const t = document.createElement('canvas'); t.width = t.height = n; const q = t.getContext('2d'), im = q.createImageData(n, n), mix = (a, b, v) => a.map((x, i) => x + (b[i] - x) * Math.max(0, Math.min(1, v)));
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 2) + i, y = h[a], e = h[a + 1], s = h[a + n + 2]; let col;
+    if (y < 0) { col = mix([164, 190, 200], [92, 126, 150], -y / 16); if (e >= 0 || s >= 0) col = [40, 56, 70]; }
+    else { const sh = ((y - e) + (y - s)) / (2 * 2048 / n), st = Math.hypot(y - e, y - s) / (2048 / n); col = mix([226, 230, 234], [250, 250, 248], (y - 18) / 90); col = mix(col, [112, 116, 128], (st - 0.75) * 1.5); if (y < 5) col = mix([74, 72, 72], col, (y - 2.5) / 4); col = col.map((v) => v * Math.max(0.5, Math.min(1.1, 1 - sh * 0.3))); if (e < 0 || s < 0) col = [30, 30, 34]; }
+    const o = (j * n + i) * 4; im.data.set([col[0], col[1], col[2], 255], o); }
+  q.putImageData(im, 0, 0); g.drawImage(t, X0, Y0, S, S);
+  let seed = 5; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 7000; i++) { const x = rnd() * 2048 - 1024, z = rnd() * 2048 - 1024; if (rnd() > L.forest(x, z) * 0.6) continue; const a = px(x), b = pz(z); add(`<path d="M${a.toFixed(1)} ${(b - 9).toFixed(1)}l4.4 11h-8.8z" fill="${i % 2 ? '#3f5a4c' : '#4c6a58'}"/>`); }
+  const line = (R, w, col, d = '') => add(`<polyline points="${R.map((p) => px(p[0]).toFixed(1) + ',' + pz(p[1]).toFixed(1)).join(' ')}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="${d}"/>`);
+  for (const id in L.ROADS) { line(L.ROADS[id], 8, '#5c3e1c'); line(L.ROADS[id], 5, '#f2e4b6'); }
+  line([L.on(-150, 20), L.on(0), L.on(1360)], 3, '#7c1f14', '4 10');
+  /* the city: its halls on the two walls */
+  for (const s of [-1, 1]) for (let i = L.CLEFT.s0 + 8; i < L.CLEFT.s1; i += 15) { const [x, z] = L.on(i, s * (L.half(i) - 3)); add(`<rect x="-5" y="-6" width="10" height="12" fill="#3a2015" transform="translate(${px(x)} ${pz(z)}) rotate(${-L.YAW * 57.3})"/>`); }
+  { const a = L.on(412, -46), b = L.on(412, 46); line([a, b], 9, '#7c1f14'); } { const [x, z] = L.on(L.GATE.s); add(`<rect x="-9" y="-62" width="18" height="124" fill="#2e1c0c" transform="translate(${px(x)} ${pz(z)}) rotate(${-L.YAW * 57.3})"/>`); }
+  for (let i = 0; i < 26; i++) { const a = rnd() * 6.28, r = Math.sqrt(rnd()) * 80; const x = L.PORT.x - 24 + Math.cos(a) * r, z = L.PORT.z - 12 + Math.sin(a) * r * 0.65; if (L.inland(x, z) > 8) add(`<ellipse rx="8" ry="3.6" fill="#3a2015" transform="translate(${px(x)} ${pz(z)}) rotate(${rnd() * 180})"/>`); }
+  add(`<rect x="${X0}" y="${Y0}" width="${S}" height="${S}" fill="none" stroke="#3a2815" stroke-width="3"/>`);
+  const N = (p, n) => dot(px(p[0]), pz(p[1]), n), W = (x, z, t, o = {}) => T(px(x), pz(z), t, { c: 'hw', s: 28, ...o });
+  N([930, 345], 1); N(L.on(310, 0), 2); N(L.on(940, 0), 3); N(L.on(1440, 0), 4); N([L.PORT.x + 6, L.PORT.z - 20], 5); N(L.STEAD.at, 6); N(L.FALL.at, 7); N([L.SLIDE.x, L.SLIDE.z], 8); N([L.STACK.x, L.STACK.z], 9); N([L.WHALE.x, L.WHALE.z], 10); N([L.MINE.x, L.MINE.z], 11); N([L.BOULDERS.x, L.BOULDERS.z], 12);
+  W(545, 132, 'CAER SLÍGE', { s: 40, a: 'middle', c: 'hw sc', ls: 2 }); W(-800, -330, 'THE GATE', { s: 34, a: 'middle', c: 'hw sc' }); W(-800, -285, 'OF STONE', { s: 34, a: 'middle', c: 'hw sc' }); W(560, 790, 'Port Blackhand', { s: 32, c: 'hw sc', a: 'middle' }); W(30, 60, 'the loch', { c: 'it', f: '#eef4f6', s: 28 }); W(870, 80, 'THE SEA', { s: 34, c: 'sc', a: 'middle', f: '#e8f0f4', r: 84 }); W(-390, -960, 'to the inland region', { c: 'hw it', s: 26, a: 'middle' });
+  for (const [x, z, t] of [[640, 440, '122 m'], [-880, -210, '640 m'], [-560, -700, '430 m'], [120, 470, '55 m'], [-420, 800, 'black sand']]) W(x, z, t, { s: 24, c: 'hw it', a: 'middle', f: '#5a3a1c' });
+  T(50, 74, 'The Mark: the first region', { s: 52, c: 'sc' }); T(50, 112, 'On paper. Nothing here is built.', { s: 27, c: 'it' });
+  { const x = X0 + S - 400, y = Y0 + S - 40; for (let i = 0; i < 4; i++) add(`<rect x="${x + i * 100 * k}" y="${y}" width="${100 * k}" height="10" fill="${i % 2 ? '#f6ecc8' : '#2e1c0c'}" stroke="#2e1c0c"/>`); T(x + 400 * k, y - 12, '400 m', { s: 26, a: 'end', f: '#f4ecd0' }); }
+  { const x = X0 + 64, y = Y0 + S - 80; add(`<circle cx="${x}" cy="${y}" r="34" fill="#efe2b8" stroke="#3a2815" stroke-width="2"/><path d="M${x} ${y - 44}L${x + 9} ${y}L${x} ${y + 9}L${x - 9} ${y}Z" fill="#7c1f14"/>`); T(x, y - 50, 'N', { a: 'middle', c: 'h' }); }
+  const K = [[1, 'The way in', 'by ship, down the middle'], [2, 'The city', 'in the crack, up both walls'], [3, 'The loch', 'the gate, straight ahead'], [4, 'The door', '150 m tall'], [5, 'The pirates’ port', 'ships turned over for houses'], [6, 'The farm on the ledge', 'glide only'], [7, 'The frozen waterfall', 'great jump only'], [8, 'The avalanche slope', 'magic sprint only'], [9, 'The whirlpool’s rock', 'ice-skating only'], [10, 'The hall in a whale', 'no power needed'], [11, 'The iron mine', 'no power needed'], [12, 'The boulder field', 'trolls asleep under snow']];
+  K.forEach(([n, a, b], i) => { const x = i < 6 ? 72 : 840, y = 1702 + (i % 6) * 92; dot(x, y - 9, n); T(x + 36, y, a, { s: 33 }); T(x + 36, y + 34, b, { s: 27, c: 'it', f: '#5a4024' }); });
+}
+async function section() {
+  const im = await load('/tests/tmp/the-mark-section.webp'); paper(1600, 1330); const k = 1600 / im.width, y0 = 110, ppm = 8 * k, Y = (m) => y0 + (172 - m) * ppm;
+  g.fillStyle = '#3f4450'; g.beginPath(); g.moveTo(0, Y(110)); g.lineTo(520, Y(112)); g.lineTo(560, Y(0)); g.lineTo(560, 1330); g.lineTo(0, 1330); g.fill(); g.beginPath(); g.moveTo(1600, Y(110)); g.lineTo(1080, Y(112)); g.lineTo(1040, Y(0)); g.lineTo(1040, 1330); g.lineTo(1600, 1330); g.fill();
+  g.fillStyle = '#4d7088'; g.fillRect(540, Y(0), 520, 1330 - Y(0)); g.drawImage(im, 0, y0, 1600, im.height * k); g.fillStyle = '#4d7088'; g.fillRect(540, Y(0), 520, 1330 - Y(0));
+  T(40, 66, 'Caer Slíge, cut across', { s: 50, c: 'sc' }); T(40, 104, 'Looking in from the sea, half way along', { s: 28, c: 'it' });
+  T(800, Y(152), 'The captains’ hall, over the water', { s: 32, a: 'middle', c: 'h' }); T(800, Y(-7), 'The street is the sea: 74 m across', { s: 28, a: 'middle', f: '#f4ecd0' });
+  T(60, Y(62), 'Five streets of planks', { s: 34, c: 'd' }); T(60, Y(55), 'on each wall', { s: 34, c: 'd' }); lead(300, Y(60) - 40, 640, Y(74), '#f4e8c8'); T(1170, Y(38), 'Rope bridges,', { s: 34, c: 'd' }); T(1170, Y(31), 'and lifts on', { s: 34, c: 'd' }); T(1170, Y(24), 'counterweights', { s: 34, c: 'd' }); lead(1162, Y(36), 860, Y(26), '#f4e8c8');
+  add(`<path d="M1560 ${Y(0)}V${Y(122)}M1545 ${Y(0)}h30M1545 ${Y(122)}h30" stroke="#f4e8c8" stroke-width="4"/>`); T(1540, Y(72), '122 m', { s: 34, a: 'end', c: 'd' });
+}
+async function inside(u, t) {
+  const im = await load(`/tests/tmp/the-mark-${u}.webp`), k = 1600 / im.width, Q = '#f4e8c8'; paper(1600, im.height * k); g.drawImage(im, 0, 0, 1600, im.height * k); T(36, im.height * k - 34, t, { s: 46, c: 'd sc' });
+  const lab = (x, y, t, a, x1, y1, x0, y0) => { lead(x0, y0, x1, y1, Q); t.split('|').forEach((q, i) => T(x, y + i * 38, q, { s: 33, a, c: 'd' })); };
+  lab(24, 700, u === 'inside' ? 'You come in here,|level with his head' : 'You come in here', 'start', 270, 580, 130, 666); lab(1580, 200, 'The mountain|rests on this', 'end', 1190, 230, 1385, 225);
+  lab(1580, 900, 'Weights on chains,|each as big|as a house', 'end', 1290, 740, 1440, 866); if (u === 'inside') { lab(1580, 480, 'He kneels, and|holds it up', 'end', 1075, 480, 1340, 490); }
+  T(24, 110, '150 m tall', { s: 33, c: 'd' }); T(24, 150, '176 m long', { s: 33, c: 'd' });
+}
+await (P === 'map' ? map() : P === 'section' ? section() : P === 'empty' ? inside('empty', 'The same hall, with nobody in it') : inside('inside', 'The gate of stone, cut in half')); svg.innerHTML = out; document.title = 'done';
+</script>

@@ -198,6 +198,9 @@ export const ITEMS = {
   orla_oil: { name: 'Lamp Oil', type: 'quest', rare: 0, value: 0, desc: 'A full flask. Somebody has written ORLA on it, and under that, NOT THE GOOD OIL.' },   /* for Orla, by Bartle (game/sitters.js; Session 3830) */
   orla_letter: { name: 'Letter for Orla', type: 'quest', rare: 0, value: 0, desc: 'Tied with kitchen string. The writing has gone through the paper in two places.' },   /* from her daughter, by Hodge (game/sitters.js; Session 3830) */
   wool_blanket: { name: 'Wool Blanket', type: 'quest', rare: 0, value: 0, desc: 'Grey, and heavier than it looks. It has been aired.' },   /* the same */
+  half_tag_nine: { name: 'Half a Tag (9)', type: 'quest', rare: 0, value: 0, desc: 'Torn across. NINE. There is flour in the crease.' },   /* the miller's child's, for Sorcha (game/tagnine.js; Session 3962) */
+  half_tag: { name: 'Half a Tag', type: 'quest', rare: 0, value: 0, desc: 'Torn across. It says when you will be back.' },   /* your own (world/sorcha.js) */
+  whole_tag: { name: 'Your Tag', type: 'quest', rare: 0, value: 0, desc: 'Both halves, tied up with string.' },   /* the same, once it has been fetched. A draft */
   redmouth_rope: { name: 'Coil of New Rope', type: 'quest', value: 0, desc: 'A great coil of new hemp, whipped and tarred at its ends, as heavy as a child. Enough for one job.' },   /* from the wreck's hold, for Redmouth's lift or its big boat (world/redmouth.js; Session 3486). A plain draft */
   book_stones: { name: 'A Shepherd’s Reckoning', type: 'book', value: 12, desc: 'A thin herd-book with notes in the margins.', text: 'Counted at the spring wash: fourscore and three. Counted at the fall: fourscore and one, and the two were not taken by wolf, for a wolf leaves something.\n\nMy father’s father said the door in the north wall was shut when the first forge was lit here, and that it is not a door men made. I have grazed under it forty years. The sheep will not lie down within a stone’s throw of it. Sheep are not clever. I have decided to be no cleverer than my sheep.' },
   book_oswin: { name: 'Oratory Day-book, vol. XI', type: 'book', value: 0, desc: 'Brother Oswin’s record, in a small formal hand.', text: 'Eleventh year of the record. The marks inside the north door have not changed in my lifetime nor, by the old book, in the two lifetimes before. This spring they changed.\n\nI do not say they were broken. A broken thing is plain. These were altered — a stroke lengthened here, a ring closed there — as a clerk amends a deed. Someone is not straining at what binds that place. Someone is editing it.\n\nI have told Edna. Edna said, “I know,” which is the most frightening thing she has ever said to me.' },
@@ -324,6 +327,7 @@ const fresh = (make = {}) => {
       /* the place you asked the way to, until you come to it: { town, place } (world/ways.js), or null (game/askway.js; Session 3787) */
       asked: null,
       lockKnown: 0,   /* (`knowLock`, below; Session 3857) */
+      fought: {},   /* the kinds you have fought, which the loading page's lines wait for (`meet`, below; ui/loading.js; Session 3961) */
       /* the horse you own, by its key in `HORSES` (game/horses.js; Session 3578), or null: yours for good. Where it stands is the world's (`horse`, below) */
       horse: null,
       /* poison in the blood: the seconds of it left (Session 3449; `poison`, `cure`, below). The character's */
@@ -377,6 +381,7 @@ export function poison(secs) { const was = S.c.poison || 0, v = Math.min(VENOM.m
 export function wane(dt) { const was = S.c.poison || 0; if (was <= 0) return; S.c.poison = Math.max(0, was - dt); if (S.c.poison <= 0) G.emit('cured'); }
 export function cure() { if (!(S.c.poison > 0)) return false; S.c.poison = 0; G.emit('cured'); return true; }
 /* a region you have set foot in: its map is in your book from then on (ui/panels.js, the map; Session 3492) */
+export function meet(k) { const f = S.c.fought || (S.c.fought = {}); if (f[k]) return false; f[k] = true; return true; }
 export function setFoot(id) { const b = S.c.been || (S.c.been = ['vale']); if (!id || b.includes(id)) return false; b.push(id); return true; }
 /* a place out at sea drawn on the chart (1), or named on it too (2), and where it lay then (ui/seachart-ink.js; Session 3858) */
 /* what a place has had of a thing it wants, and since which day (game/wares.js; Session 3937) */

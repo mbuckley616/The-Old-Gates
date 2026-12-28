@@ -34,7 +34,7 @@ const TABS = ['inventory', 'character', 'journal', 'map'];
 const TAB = { inventory: ['Inventory', 'I', 'pack'], character: ['Character', 'K', 'person'], journal: ['Journal', 'J', 'quill'], map: ['Map', 'M', 'map'] };
 const LEAVES = ['shop', 'book', 'pause', 'settings', 'title', 'make', 'death', 'ending', 'horse', 'jumps', 'lock', 'potions', 'rent', 'store', 'register', 'challenge'];
 const HALF = SIZE / 2, GATE = PLACES.gate || { x: 60, z: -436 };
-const DEF = { quality: 1, sens: 1, master: 0.8, music: 0.6, sfx: 0.9, invertY: false, battle: 'new', marks: false, voices: true, plain: false /* a written thing in plain letters (ui/openbook.js; Session 3922) */ };
+const DEF = { quality: 1, sens: 1, master: 0.8, music: 0.6, sfx: 0.9, invertY: false, battle: 'new', loading: true /* a page to read over a long wait (ui/loading.js; Session 3961) */, marks: false, voices: true, plain: false /* a written thing in plain letters (ui/openbook.js; Session 3922) */ };
 const settings = { ...DEF };
 
 /* what is held and hung down the left of the Worn list, what is worn down the right (his A of 11 Dec 2026: "The pack's
@@ -609,7 +609,7 @@ BUILD.shop = () => {
   const el = h('div', 'pn-view pn-bookwrap pn-shop'), L = h('div', 'pn-page pn-l'), R = h('div', 'pn-page pn-r');
   const who = h('span', 'pn-h'), trade = h('span', 'pn-meta'), gold = h('span', 'pn-num'), purse = add(h('span', 'pn-gold'), ico('coin'), gold);
   const lists = { buy: [], sell: [] }, box = { buy: h('div', 'pn-scroll pn-list'), sell: h('div', 'pn-scroll pn-list') };
-  const foot = h('p', 'pn-foot');
+  const foot = h('p', 'pn-foot'), pays = h('p', 'pn-pays');   /* `pays`: what this one gives a better price for, on a line of its own (Session 3959) */
   let id = null, side = 'buy', sel = null, at = 0, sure = null;   /* `sure`: the prized thing whose sale has been asked once */
 
   const gets = (k) => (G.sellers ? G.sellers.gives(id, k) : price(k, true)), wanted = (k) => gets(k) > price(k, true);   /* what this one gives: more for what is wanted there (game/wares.js, game/seatrader.js; Sessions 3910 and 3937) */
@@ -665,7 +665,7 @@ BUILD.shop = () => {
   }
   function draw() {
     const f = FOLK[id] || (SHOPS[id] || {}).who;   /* a market stall has no keeper of a name (world/market.js; Session 3594) */
-    who.textContent = f ? f.name : cap(id); trade.textContent = f && f.title ? ' — ' + f.title : '';
+    who.textContent = f ? f.name : cap(id); trade.textContent = f && f.title ? ' — ' + f.title : ''; pays.textContent = G.sellers ? G.sellers.pays(id) : ''; pays.hidden = !pays.textContent;
     lists.buy = (SHOPS[id] || []).filter((k) => ITEMS[k] && isOpen(k) /* (nobody shows you steel before you could use it: Session 3950) */);
     lists.sell = S.c.inv.map((q) => q[0]).filter((k) => ITEMS[k] && ITEMS[k].type !== 'quest' && (!G.sellers || G.sellers.takes(id, ITEMS[k]))).sort((a, b) => rarity(a) - rarity(b) || byName(a, b));   /* the commonest first here: what one came to be rid of, and a treasure is under no hurried hand (Session 3909) */   /* (and what this one buys: game/sellers.js; Session 3798) */
     fill('buy'); fill('sell');
@@ -679,7 +679,7 @@ BUILD.shop = () => {
     box[sd].addEventListener('dblclick', (e) => { const r = e.target.closest('.pn-row'); if (r) { choose(sd, r.dataset.id); deal(); } });
   }
   const seal = btn('pn-seal', '✕', closePanel); seal.title = 'Leave';
-  add(L, add(h('div', 'pn-head'), add(h('span', 'pn-who'), who, trade), h('span', 'pn-colh', 'price')), rule(), h('div', 'pn-h2', 'For sale'), box.buy, det.buy.el, foot);
+  add(L, add(h('div', 'pn-head'), add(h('span', 'pn-who'), who, trade), h('span', 'pn-colh', 'price')), rule(), pays, h('div', 'pn-h2', 'For sale'), box.buy, det.buy.el, foot);
   add(R, add(h('div', 'pn-head'), h('span', 'pn-h', 'Your Pack'), h('span', 'pn-colh', 'offer')), rule(), h('div', 'pn-h2', 'What you carry'), box.sell, det.sell.el,
     add(h('div', 'pn-purse'), add(h('span', 'pn-pursel'), h('b', null, 'Purse'), purse), btn('pn-btn', 'Leave', closePanel)));
   add(el, h('div', 'pn-cover'), h('div', 'pn-paper'), h('div', 'pn-gutter'), add(h('section', 'pn-spread'), L, R), seal);
@@ -767,6 +767,7 @@ function loadSettings() {
     for (const [k, lo, hi] of [['sens', 0.3, 2.5], ['master', 0, 1], ['music', 0, 1], ['sfx', 0, 1]]) if (typeof o[k] === 'number' && isFinite(o[k])) settings[k] = Math.min(hi, Math.max(lo, o[k]));
     if (typeof o.invertY === 'boolean') settings.invertY = o.invertY;
     if (typeof o.marks === 'boolean') settings.marks = o.marks;
+    if (typeof o.loading === 'boolean') settings.loading = o.loading;
     if (typeof o.plain === 'boolean') settings.plain = o.plain;
     if (o.battle === 'old' || o.battle === 'new') settings.battle = o.battle;
   } catch (e) { /* a first visit, or the store is shut */ }
@@ -801,6 +802,10 @@ BUILD.settings = () => {
   const mk = ['Off', 'On'].map((t, i) => btn(null, t, () => { settings.marks = !!i; applySettings(true); say('ui_tick'); all(); })), mflip = () => { settings.marks = !settings.marks; applySettings(true); say('ui_tick'); };
   add(grid, row('Attack warnings', mflip, mflip), add(h('div', 'pn-seg'), ...mk));
   sync.push(() => mk.forEach((b, i) => b.classList.toggle('is-on', settings.marks === !!i)));
+  /* something to read while the game loads; off, the dark is plain, as it was (ui/loading.js; Session 3961) */
+  const lp = ['Off', 'On'].map((t, i) => btn(null, t, () => { settings.loading = !!i; applySettings(true); say('ui_tick'); all(); })), lflip = () => { settings.loading = !settings.loading; applySettings(true); say('ui_tick'); };
+  add(grid, row('Tips while loading', lflip, lflip), add(h('div', 'pn-seg'), ...lp));
+  sync.push(() => lp.forEach((b, i) => b.classList.toggle('is-on', settings.loading === !!i)));
   /* the battle music (Session 3450): the five written pieces, or the old music made as it goes, until he has chosen */
   const bm = ['New', 'Old'].map((t, i) => btn(null, t, () => { settings.battle = i ? 'old' : 'new'; applySettings(true); say('ui_tick'); all(); })), bflip = () => { settings.battle = settings.battle === 'old' ? 'new' : 'old'; applySettings(true); say('ui_tick'); };
   add(grid, row('Battle music', bflip, bflip), add(h('div', 'pn-seg'), ...bm));

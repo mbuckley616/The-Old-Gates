@@ -8,6 +8,7 @@ import '../world/act-one-people.js';   /* the first act, which is what New Game 
 import { Burned } from '../world/burned.js';   /* the village burned, where the world's flag says so (Session 3687) */
 import '../actors/lockon.js';   /* the lock moved to the next, and to a part (Session 3857) */
 import '../ui/mapslip.js';   /* the slip beside a place pointed at on a map (Session 3907) */
+import '../ui/loadshapes.js';   /* the hare, the ship and the old stone, for the loading page (Session 3961) */
 import '../ui/openbook.js';   /* what is written, open as the book it is (Session 3922) */
 import './grades.js';   /* enemies by grade (Sessions 3852 and 3917) */
 import { Struck } from '../fx/struck.js';   /* the right blow, seen and heard (Session 3928) */
@@ -26,6 +27,7 @@ import './sitters-errands.js';   /* and the errands of the other three (Session 
 import '../world/wat.js';   /* Hearthwick's stablemaster, and what he asks you (Session 3901) */
 import '../world/wickafter.js';   /* and four from Ashenmoor, once it has burned (Session 3929) */
 import '../world/wickrider.js';   /* and the one rider who comes back (Session 3940) */
+import '../world/wickpeople.js';   /* the rest of its people, and a lantern for each horse that was kept (Session 3962) */
 import '../world/dunstan.js';   /* the smith on the road (Session 3940) */
 import '../world/oda.js';   /* and who keeps its inn (Session 3901) */
 import './one-tag.js';   /* how the ship becomes yours (Session 3931), */
@@ -33,6 +35,7 @@ import '../ui/shipname.js';   /* and the page she is named on */
 import '../world/ship-name.js';   /* her name on her stern, */
 import './nocrossing.js';   /* who will not take you before that */
 import '../world/shipfolk.js';   /* Renaud, Gervase and Thibault */
+import '../world/crew-aboard.js';   /* and who sails with you: what each of them wants, and where each is aboard (Session 3953) */
 import { Roadside } from '../world/roadside.js';   /* small things on the long roads (Session 3870), a file a region */
 import '../world/roadside-farm.js';
 import '../world/roadside-vale.js';

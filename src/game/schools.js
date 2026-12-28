@@ -17,7 +17,7 @@
 // stepped at all. So nothing of a foe's own mind had to be changed. What it all looks like is fx/schoolfx.js, and the
 // practice field with its panel is game/schoolfield.js.
 import { seen } from '../actors/sightline.js';
-import { G, say } from './ctx.js';
+import { G, say, shown } from './ctx.js';
 import { S, ITEMS } from './state.js';
 import { Input } from '../core/input.js';
 import { MOVES, HANDS } from './moves.js';
@@ -294,7 +294,7 @@ export const Schools = {
     const d = s.def, id = d.school, zone = Zones[s.zone]; if (d.ours) return; if (d.lite) { Looks.met(id, s.p, 0.45); return; }
     if (id === 'tine') {
       if (d.burst) { const y = zone.groundAt(s.p.x, s.p.z, s.p.y + 0.6); if (s.p.y - y < 2.5) this.patches.push({ x: s.p.x, y, z: s.p.z, r: TINE.patch, t: 0, n: 0, zone: s.zone }); Looks.fireburst(s.p, 1.3); }
-      else if (d.heavy) { if (!o || d.leapt) return; let best = null, bd = TINE.leap; for (const f of G.foes) { if (f === o || !alive(f)) continue; const e = o.dist(f); if (e < bd && seen(o, f) /* never through a wall (Session 3896) */) { bd = e; best = f; } } if (best) { const from = o.centre(new V3()), to = best.centre(new V3()); _d.copy(to).sub(from).setLength(o.radius + 0.35); from.add(_d); Shots.loose(G.player, from, Shots.aim(from, to, 20, new V3(), 0), { ...d, dmg: d.dmg * 0.6, post: d.post * 0.5, leapt: true, big: false }, s.charge); say('dart', from, 0.8); } }
+      else if (d.heavy) { if (!o || d.leapt) return; let best = null, bd = TINE.leap; for (const f of G.foes) { if (f === o || !alive(f) || !shown(f)) continue; const e = o.dist(f); if (e < bd && seen(o, f) /* never through a wall (Session 3896) */) { bd = e; best = f; } } if (best) { const from = o.centre(new V3()), to = best.centre(new V3()); _d.copy(to).sub(from).setLength(o.radius + 0.35); from.add(_d); Shots.loose(G.player, from, Shots.aim(from, to, 20, new V3(), 0), { ...d, dmg: d.dmg * 0.6, post: d.post * 0.5, leapt: true, big: false }, s.charge); say('dart', from, 0.8); } }
       else { this.around(s.p.x, s.p.y, s.p.z, TINE.burst, { name: 'fire arrow', dmg: d.dmg * 0.5 * s.charge, post: 0.6 }, o); Looks.fireburst(s.p, 1); say('spell_hit', s.p, 0.6); }
     } else if (id === 'uisce') Looks.ice(s.p, d.burst ? 26 : 12); else if (id === 'cloch') Looks.stone(s.p, d.burst ? 26 : 12); else if (id === 'gaoth') { Looks.gust(s.p, d.burst ? 1.6 : 0.8); G.sound?.play('gust', { vol: 0.7, at: s.p }); } else if (id === 'scath') Looks.murk(s.p, d.burst ? 26 : 12, 0.7);
   },
