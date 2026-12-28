@@ -346,7 +346,7 @@ export function restNow(where) {
   cure();   /* a rest ends poison (game/state.js; Session 3449) */
   if (/^act-/.test(G.jumped || '') || where === 'sea-light' || where === 'sea-ice' /* (and a bed out at sea is woken in, not the link begun again; Session 3814) */ || where === FIRST.id /* and in the crypt, whose links show just that (Session 3785) */) again = null;   /* the first act gone on with from one of its links: once you have rested, a death wakes you there and does not begin the link again (Session 3761) */
   setWait(null);   /* and whoever was told to wait somewhere is with you again (Session 3769) */
-  spawnFoes(); syncProps(); say('bell');
+  spawnFoes(); syncProps(); say('bell'); if (G.crossing) G.crossing.fetch();
 }
 /* a place's spot as the scan holds it, by its id, and one added after the places were built (game/rest.js) */
 export const spotOf = (id) => spots.find((s) => s.id === id) || null;
@@ -364,7 +364,7 @@ export function respawn() {
     if (bed && bed.zone === 'sea' && G.crossing) G.crossing.home();   /* the ship is with whoever wakes in the lighthouse (Session 3814) */
     showZone(room || (under ? 'crypt' : bed ? bed.zone : r[3] /* a rest point of another region's names its zone (`addPoint`, game/rest.js; Session 3487) */ || 'vale'));
     if (bed && floorAt(bed.zone, bed.x, bed.z, bed.y) !== null) { p.revive(bed.x, bed.z, bed.yaw); place(p, bed.x, bed.z, bed.yaw, bed.y); } else { p.revive(r[0], r[1], r[2]); place(p, r[0], r[1], r[2], room ? r[3] : undefined /* (a room’s own waking place may say its height: Session 3619) */); }
-    if (G.crossing && G.crossing.on && G.zone === 'sea') G.crossing.seat();
+    if (G.crossing) G.crossing.fetch(); if (G.crossing && G.crossing.on && G.zone === 'sea') G.crossing.seat();
     setWait(null); Save.stand(null); spawnFoes(); askedDeath = false; G.paused = false; Input.capture(); if (under) G.crypt.sheaf();   /* an archer's arrows (world/cryptways.js; Session 3785) */
     Save.write(); G.emit('banner', '', dateLine(S.w.day, G.sky.hour));
     fadeTo(0, 1.3, () => { G.control = true; busy = false; });
@@ -395,7 +395,7 @@ function apply() {
   p.hp = S.c.hp > 0 ? Math.min(S.c.hp, p.hpMax) : p.hpMax; p.flasks = Math.min(S.c.flasks ?? p.flaskMax, p.flaskMax); p.mp = Math.min(S.c.mp ?? p.mpMax, p.mpMax); p.stam = p.stamMax;
   syncSpell();
   G.sky.hour = lastHour = S.w.hour; cor = S.w.corrupt / 3; U.uCorrupt.value = cor;
-  if (p.zone === 'sea' && G.crossing) G.crossing.back(S.w.sea);
+  if (p.zone === 'sea' && G.crossing) G.crossing.back(S.w.sea, true);
   showZone(p.zone);
   /* where you stood, at the height you stood at, if the save kept one and there is still a floor there (Session 3497);
      else as a save was always taken up: the gate's door, a room's waking place, or the top of whatever is at the place */
