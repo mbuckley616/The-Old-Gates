@@ -228,6 +228,7 @@ export const HUD = {
       const x = clamp(-angDelta(cy, Math.atan2(-(m.x - p.pos.x), -(m.z - p.pos.z))) * K, -W / 2 + 12, W / 2 - 12), d = Math.hypot(m.x - p.pos.x, m.z - p.pos.z);
       set(e, 'transform', `translateX(${x.toFixed(1)}px)`); set(e, 'opacity', d < (m.r || 4) /* (within an area it has nothing more to say) */ ? '0' : '1'); e.classList.toggle('main', !!m.main);
     });
+    if (G.WorldMarks) G.WorldMarks.update(dt, marks);   /* and in the world (ui/worldmarks.js) */
     if (this.placeT > 0) { this.placeT -= dt; set(this.place, 'opacity', String(clamp(Math.min(this.placeT, 4.5 - this.placeT) * 1.5, 0, 1))); } else set(this.place, 'opacity', '0');
     // ---- small map
     this.pt -= dt; if (this.pt <= 0) { this.pt = 0.1; this.drawMini(marks); }
