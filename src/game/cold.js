@@ -64,7 +64,7 @@ export function pace(o) {
 }
 
 /* who strikes with it: the creature of ice and the thing in the ice (a blow that is guarded does not land, and brings none) */
-const BITE = new Set(['ice', 'icebound', 'uisce-wisp']);
+const BITE = new Set(['ice', 'icebound']);
 const SAY = [null, 'You are getting cold.', 'You are shivering. Your strength comes back slowly.', 'You are freezing. Get to a fire.'];
 const KILLS = 'The water here kills in half a minute, whatever you wear.';
 const _f = new THREE.Vector3(), _h = new THREE.Vector3();

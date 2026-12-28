@@ -341,6 +341,7 @@ export class Player extends Actor {
   get floored() { return this.felled || G.t - this.fellUp < FELL.beat; }
   onStagger(dur) { if (this.down || this.mode === 'dive') { this.post = 0; return; } super.onStagger(dur); }
   onDie(from, kx, kz) {
+    if (G.raid && G.raid.spare(this, from)) return;   /* raiders at sea want your purse first (game/raidyield.js; Session 3972) */
     /* killed in an enemy's hands, or by the blow its grab opens with: not dead until the move has been played out on
        the body and it has come to rest (actors/taken.js; Session 3441). The cry is now; the death is then */
     const d = this.down;
@@ -351,7 +352,7 @@ export class Player extends Actor {
     this.deadAir = !was && !this.grounded;
     super.onDie(from, kx, kz); this.down = null; this.dying = null; this.deadT = 0; this.target = null; if (was) this.vel.set(0, 0, 0); else say('death', this.pos); G.emit('playerDead', from);
   }
-  revive(x, z, yaw = 0) { this.rapt = false; this.mend = null; this.warm = 0; this.boosts = null; this.dead = false; this.deadAir = false; this.felled = false; this.fellUp = -9; this.down = null; this.dying = null; this.mode = 'move'; this.hp = this.hpMax; this.stam = this.stamMax; this.mp = this.mpMax; this.flasks = this.flaskMax; this.post = 0; this.pos.set(x, Zones[this.zone].groundAt(x, z, 1e9), z); this.vel.set(0, 0, 0); this.yaw = yaw; this.act = null; this.anim.started = false; this.grounded = true; }
+  revive(x, z, yaw = 0) { this.rapt = false; this.knelt = null; this.dryT = -9; this.mend = null; this.warm = 0; this.boosts = null; this.dead = false; this.deadAir = false; this.felled = false; this.fellUp = -9; this.down = null; this.dying = null; this.mode = 'move'; this.hp = this.hpMax; this.stam = this.stamMax; this.mp = this.mpMax; this.flasks = this.flaskMax; this.post = 0; this.pos.set(x, Zones[this.zone].groundAt(x, z, 1e9), z); this.vel.set(0, 0, 0); this.yaw = yaw; this.act = null; this.anim.started = false; this.grounded = true; }
 
   update(dt) {
     const I = Input, ctl = G.control && !this.dead && !G.paused && !this.rapt /* held by an old stone's moment (fx/awaken.js; Session 3826): the view stays the hand's */, mv = this.mv, has = ctl && I.move(mv), h = this.hand;
@@ -639,7 +640,7 @@ export class Player extends Actor {
     s.gather = this.charge >= 0 && this.chargeT > LEAP.tap && this.mode !== 'mantle' ? 0.1 + 0.9 * this.charge / LEAP.most : 0; s.leap = this.leaping && !this.grounded && !this.stilled ? Math.max(this.leapK, 0.05) : 0;
     /* and the wind's run's (SWIFT): how much of it is under the feet */
     const run = this.mode === 'move' && !this.gliding && !(this.leaping && !this.grounded) ? this.swift : 0; s.swift = run;
-    if (this.restK > 0) { const r = this.rst; r.kind = this.restKind; r.k = this.restK; r.h = this.restH; s.rest = r; } else s.rest = null;
+    if (this.restK > 0) { const r = this.rst; r.kind = this.restKind; r.k = this.restK; r.h = this.restH; s.rest = r; } else s.rest = this.knelt || null; /* (on one knee before raiders: game/raidyield.js) */
     s.look = tgt ? tgt.headPos(_a) : this.lookAt || null; s.aim = shot ? this.aimPitch : null;
     s.skate = this.icy && this.grounded && (this.mode === 'move' || this.mode === 'attack') ? this.skate : null;   /* on the schools' ice the legs skate (Session 3602) */
     this.anim.arrows = count3688('arrow'); this.anim.update(dt, s);
@@ -683,6 +684,7 @@ export class Player extends Actor {
     const it = this.anim.item; this.cape.under = it && it.userData.great && (this.anim.case || this.anim.draw < 0.5) ? this.anim.draw < 0.5 && !this.anim.case ? GREAT_BACK : STRAP_BACK : null; this.cape.mesh.visible = this.rig.root.visible && !this.anim.bound; if (this.cape.collar) this.cape.collar.visible = !this.anim.bound; /* under the silk while bound (actors/bound.js) */ this.cape.update(dt, G.t);
   }
   drink() {
+    if (G.t < this.dryT) { say('deny'); G.emit('note', 'Your hands are shaking too much. In a moment.'); return; }   /* (just up from one knee: game/raidyield.js) */
     if (this.flasks <= 0 || this.hp >= this.hpMax) { say('deny'); G.emit('note', this.flasks <= 0 ? 'The flask is empty.' : null); return; }
     this.flasks--; this.flaskHeal = (this.drinkBase || this.hpMax) * 0.5; this.startMove(MOVES.drink); this.mode = 'attack'; say('potion', this.pos); G.fx?.heal(this); G.emit('drank', this);
   }
@@ -745,7 +747,7 @@ export class Cam {
     this.pitch = clamp(this.pitch, Zones[G.zone]?.lookUp ? Zones[G.zone].lookUp(G.player.pos) : -1.0, 1.3);   /* (`lookUp`: a place whose light is straight overhead; Session 3619) */
     const hy = 1.5 * p.scale + (t ? 0.12 : 0) - (p.sneak ? CROUCH.cam : 0) + (rd ? rd.lift : 0) - (p.mode === 'dive' ? 0.3 : 0);
     if (!this.init) { this.piv.set(p.pos.x, p.pos.y + hy, p.pos.z); this.init = true; this.arm = this.want; this.out = null; this.shy = 0; this.jumped = true; }
-    this.piv.x = damp(this.piv.x, p.pos.x, 22, dt); this.piv.z = damp(this.piv.z, p.pos.z, 22, dt); this.piv.y = damp(this.piv.y, p.pos.y + hy, p.grounded ? 10 : 16, dt);
+    const ew = p.down && p.down.eyeAt || p.pos; /* one a creature shakes in its teeth is looked at where that is done, and not after every shake (actors/icebound-jaws.js; Session 3963) */ this.piv.x = damp(this.piv.x, ew.x, 22, dt); this.piv.z = damp(this.piv.z, ew.z, 22, dt); this.piv.y = damp(this.piv.y, ew.y + hy, p.grounded ? 10 : 16, dt);
     const cp = Math.cos(this.pitch), dx = Math.sin(this.yaw) * cp, dy = Math.sin(this.pitch), dz = Math.cos(this.yaw) * cp;
     this.aimK = damp(this.aimK || 0, p.aiming ? 1 : 0, 7, dt);
     /* the arm starts from the shoulder, and the shoulder stands further out to the side the longer the arm is */

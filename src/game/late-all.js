@@ -50,6 +50,7 @@ import '../world/roadside-snail.js';   /* the snail; */
 import '../world/roadside-quiet.js';   /* the bench and the names */
 import { Cold } from './cold.js';   /* the cold, on its test links alone (Session 3988) */
 import { coldSounds } from '../core/coldsounds.js';
+import '../world/roadside-post.js';   /* the post rider on the west road (Session 3964) */
 import { Ride } from './ride.js';   /* riding (Session 3517) */
 import { Sail } from './sail.js';   /* a ship to steer, on its test links (Session 3698) */
 import { Sealing } from './sealmoment.js';   /* the seal at the end of a great gate, and who comes after it (Sessions 3913 and 3932) */

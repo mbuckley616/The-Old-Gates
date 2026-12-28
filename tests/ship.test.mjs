@@ -42,6 +42,11 @@ try {
   /* a save made while she is moving is taken up with her at her berth */
   const cutShort = await page.evaluate(async () => { G.jump('coast-launch'); for (let i = 0; i < 40 && !(G.jumped === 'coast-launch' && G.zone === 'coast' && G.control); i++) G.run(5, 1 / 30); G.run(30, 1 / 30); const was = G.launch.strike(); G.run(40, 1 / 30); St.S.w = JSON.parse(JSON.stringify(St.S.w)); G.run(20, 1 / 30); return [was, St.S.w.flags.ship, Q.stage('one_tag'), G.launch.st.on].join(','); });
   t.check('left in the middle of it, she is still launched', cutShort === 'true,helm,100,false', cutShort);
+  /* what she can take (Session 3973): a rock at speed holes her and never sinks a sound ship, sand hardly marks her, boards shut the hole and the pumps bring her to half, the shipwright makes her whole; and without the flag none of it is there */
+  const hull = await page.evaluate(() => { const H = G.hull, out = [], open = (id) => { G.jump(id); for (let i = 0; i < 60 && !(G.jumped === id && G.control && G.sail.on); i++) G.run(5, 1 / 30); G.run(30, 1 / 30); }, s = G.sail, hit = (rock) => H.struck({ x: s.fz, z: -s.fx, fast: 14, rock });
+    open('ship-hull-hole'); H.whole(); hit(true); const one = H.hp; out.push(one > 50 && one < 80, H.holes().length); H.whole(); H.hurt(90, { side: 1 }); out.push(H.hp >= 6, H.holes()[0].s); const n = H.holes().length; H.nail(0); H.nail(0); out.push(H.nail(0), H.holes().length === n - 1); G.run(600, 1 / 30); out.push(H.hp);
+    open('ship-hull-mend'); go(343, 349.4); out.push(label()); use(); G.run(150, 1 / 30); out.push(H.hp, St.S.c.gold); St.setFlag('hull', false); hit(true); G.run(3, 1 / 30); out.push(H.hp, H.pace); return out.join(','); });
+  t.check('her hull: a rock, a hole, three boards, the pumps, the shipwright', hull === 'true,1,true,1,true,true,50,Have your ship mended (50 gold),100,70,100,1', hull);
   /* the loading page (Session 3961; src/ui/loading.js), here because this is the shortest suite: up for a slow load and not for a quick one, gone by itself after either and after one that breaks */
   const load = await page.evaluate(async () => {
     const L = G.loading, { LINES, choose } = await import('/src/ui/loadlines.js'), sleep = (ms) => new Promise((r) => setTimeout(r, ms)), n0 = L.shows, was = G.zone, out = [], n = G.errs.length; L.force = true;

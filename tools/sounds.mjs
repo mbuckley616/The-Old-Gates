@@ -90,7 +90,7 @@ const RENDER = async ({ jobs, dry, sr }) => {
 const want = listed.filter((r) => !only.length || only.some((o) => r.name.startsWith(o))), server = await serve(0, dir), base = `http://127.0.0.1:${server.address().port}/`, { chromium } = await import('playwright'), exe = '/opt/pw-browsers/chromium';
 const browser = await chromium.launch(fs.existsSync(chromium.executablePath()) || !fs.existsSync(exe) ? {} : { executablePath: exe });
 async function batch(jobs, dry) {
-  const page = await browser.newPage(); page.on('pageerror', (e) => console.log('  page: ' + e.message)); await page.route(/\/sounds\/|favicon/, (r) => r.abort());
+  const page = await browser.newPage(); page.on('pageerror', (e) => console.log('  page: ' + e.message)); await page.route(/\/sounds\/(?!icebound)|favicon/, (r) => r.abort());
   try { await page.goto(base + 'ui.css'); return await page.evaluate(RENDER, { jobs, dry, sr: SR }); } finally { await page.close(); }
 }
 /* how long each lasts, and which go on */
