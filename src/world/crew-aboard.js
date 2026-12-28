@@ -22,6 +22,7 @@ import { Mesher, SURF } from './kit.js';
 import { HARBOURS, SMALL, THINGS } from './seachart.js';
 import { PLACES } from './seaplaces.js';
 import { ashore, atPot, said, wakes } from './crew-ashore.js';
+import { swing, lifted, SMALL as TACK } from '../actors/hammering.js';
 import { REST } from './ironhaven-roomfolk-poses.js';
 import { angDelta, smooth } from '../core/util.js';
 
@@ -33,13 +34,15 @@ LOOKS.idir_crew = { fair: 0.4, faceSeed: 17, skin: 0x7a4e30, hair: 0x17110d, hai
 
 /* ---- what the hands do that nothing else has */
 const beat = (t) => { const u = (t * 0.95) % 4; return u < 3 ? u % 1 : -1; };   /* three blows and a rest to listen */
-const lift = (u) => (u < 0 ? 0.12 : u < 0.62 ? smooth(0, 0.62, u) : 1 - smooth(0.62, 0.72, u));
+const lift = (u) => (u < 0 ? 0.12 : lifted(u));   /* (the face lands on the nail's head: actors/hammering.js) */
+const SEAM = [0.17, 0.19, -0.62], DOWN = [0, -1, 0], AHEAD = [0.1, 0, -1];
 /* on his knees at a seam, a hand flat by it; and between the threes he bends his ear to it */
-const hammer = (P, t, c) => { const u = c.beat = beat(t), k = c.lift = lift(u); P.rw = P.lw = 1; P.rh.set(0.16, 0.2 + 0.5 * k, -0.5 + 0.14 * k); P.rd.set(0, 0.1 + 0.8 * k, -1 + 0.5 * k); P.lh.set(-0.2, 0.09, -0.56); P.lean = 0.62 - 0.14 * k; P.head = u < 0 ? -0.1 : 0.05; if (u < 0) P.tilt = 0.3; };
+const hammer = (P, t, c) => { const u = c.beat = beat(t), k = c.lift = lift(u); P.rw = P.lw = 1; swing(P, TACK, SEAM, DOWN, AHEAD, k, 0.3, 1.0); P.lh.set(-0.2, 0.25, -0.52); P.lean = 1.2 - 0.25 * k; P.head = u < 0 ? -0.1 : 0.05; if (u < 0) P.tilt = 0.3; };
 /* the hammer itself, in his fist: its handle's end at the origin, and its head to -z */
-function tool() { const m = new Mesher(39540); m.at(0, 0, 0).ink(0x9a7a4c, SURF.wood, 0.05).box(0, 0, -0.1, 0.012, 0.016, 0.17); m.ink(0x4a4c52, SURF.plain, 0.05).box(0, -0.012, -0.27, 0.02, 0.055, 0.022); return m.mesh('ship:hammer'); }
-const _p = new V3(), _q = new V3();
-function inHand(c) { const on = c.at === true && c.lift !== undefined; let m = c.tool; if (!m) { m = c.tool = tool(); m.matrixAutoUpdate = true; c.rig.root.add(m); } m.visible = on; if (!on) return; _p.set(0, -0.075, -0.005).applyMatrix4(c.rig.bones.handR.matrixWorld); c.rig.root.worldToLocal(_p); m.position.copy(_p); m.quaternion.setFromUnitVectors(_q.set(0, 0, -1), _p.set(-0.12, 1.5 * c.lift - 0.35, -1).normalize()); }
+function tool() { const m = new Mesher(39540); m.at(0, 0, 0).ink(0x9a7a4c, SURF.wood, 0.05).box(0, 0, -0.1, 0.012, 0.016, 0.17); m.ink(0x4a4c52, SURF.plain, 0.05).box(0, 0, -0.24, 0.022, 0.06, 0.024); return m.mesh('ship:hammer'); }
+/* and what he is at: a length of new timber on the deck before him, and the nail in it */
+function nail() { const m = new Mesher(39541); m.at(0, 0, 0).ink(0xa9875a, SURF.wood, 0.05).box(-0.16, 0.08, 0, 0.36, 0.08, 0.075).ink(0x3a3b40, SURF.plain, 0).box(0, SEAM[1] - 0.003, 0, 0.011, 0.003, 0.011).box(0, SEAM[1] - 0.02, 0, 0.005, 0.02, 0.005); return m.mesh('ship:nail'); }
+function inHand(c) { const on = c.at === true && c.lift !== undefined; let m = c.tool; if (!m) { m = c.tool = tool(); m.matrixAutoUpdate = true; c.rig.bones.handR.add(m); m.position.set(0, -0.075, -0.005); c.nail = nail(); c.nail.matrixAutoUpdate = true; c.nail.position.set(SEAM[0], 0, SEAM[2]); c.rig.root.add(c.nail); } m.visible = c.nail.visible = on; }
 const shade = (P, t) => { const k = smooth(0.2, 0.6, Math.sin(t * 0.21)); P.lw = 1; P.lh.set(-0.3, 1.0, -0.36); P.rw = k; P.rh.set(0.07, 1.63, -0.2); P.rd.set(-0.9, 0.1, -0.2); P.lean = -0.06; };
 const flat = (P) => { P.rw = 1; P.rh.set(0.2, 1.02, -0.4); P.rd.set(0, -0.2, -1); };
 
