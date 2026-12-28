@@ -636,10 +636,11 @@ function flueLight(group) {
 export const inForge = (x, z, m = 0) => { const dx = Math.abs(x - F.x), dz = Math.abs(z - F.z), a = F.ap - m; return dx <= a && dz <= a && (dx + dz) * Math.SQRT1_2 <= a; };
 function keepInForge() {
   const f = boss(); if (!f || f.kept) return; f.kept = true; let out = 0;
+  const shy = f.shy.bind(f); f.shy = (tg) => shy(tg) || !!(f.off && tg && !inForge(tg.pos.x, tg.pos.z));   /* gone home, he is not drawn out again by one still in the passage */
   const phys = f.physics.bind(f); f.physics = (dt) => {
     phys(dt); const r = f.radius + 0.1, a = F.ap - r; let dx = Math.max(-a, Math.min(a, f.pos.x - F.x)), dz = Math.max(-a, Math.min(a, f.pos.z - F.z)); const over = (Math.abs(dx) + Math.abs(dz)) * Math.SQRT1_2 - a;
     if (over > 0) { dx -= Math.sign(dx) * over * Math.SQRT1_2; dz -= Math.sign(dz) * over * Math.SQRT1_2; } f.pos.x = F.x + dx; f.pos.z = F.z + dz;
-    const tg = f.ai === 'fight' && !f.act ? targetOf(f) : null; if (tg && !inForge(tg.pos.x, tg.pos.z, -0.6)) { out += dt; if (out > 3) { out = 0; f.ai = 'return'; f.release(); if (G.boss === f) G.boss = null; } } else if (f.ai !== 'fight' || tg) out = 0;
+    const tg = f.ai === 'fight' && !f.act ? targetOf(f) : null; if (tg && !inForge(tg.pos.x, tg.pos.z, -0.6)) { out += dt; if (out > 3) { out = 0; f.drawOff(tg); } } else if (f.ai !== 'fight' || tg) out = 0;
   };
 }
 

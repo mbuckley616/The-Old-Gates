@@ -69,7 +69,7 @@ function* build(g, zone) {
     lit.smokes.push({ x: OX, y: y + 5.8, z: OZ, k: 1.5, k0: 1.5, dark: 0.9, tall: 46, wide: 6.5, zone: 'deepwood' });
   }
   /* seen from the road: the light over its broken head, and at its mouth, as a lamp's halo is (fx/fx.js) */
-    for (const [x, h, z, size] of [[OX, 7.2, OZ, 9], [OX - Math.sin(FACE) * 3.2, 1.4, OZ - Math.cos(FACE) * 3.2, 5]]) lit.lamps.push({ x, y: y + h, z, size, zone: 'deepwood' });
+    for (const [x, h, z, size] of [[OX, 7.2, OZ, 9], [OX - Math.sin(FACE) * 3.2, 1.4, OZ - Math.cos(FACE) * 3.2, 5]]) lit.lamps.push({ x, y: y + h, z, size, lit: 0.6, zone: 'deepwood' });
   yield;
   /* an orchard it stood in: what is left of the trees, black, most of them standing. None on the side the road is on */
   const trees = []; for (let i = 0; i < 15; i++) { const a = -Math.PI * 0.24 + 0.5 + (i + 0.5) / 15 * (TAU - 1.7) + R.range(-0.08, 0.08), r = R.range(22.5, 31), x = K.x + Math.cos(a) * r, z = K.z + Math.sin(a) * r; if (Math.hypot(x - OX, z - OZ) > 7) trees.push([x, z, i]); }

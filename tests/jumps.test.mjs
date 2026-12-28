@@ -2242,20 +2242,20 @@ try {
     gate2.path === 'deepwood,deepwood,true' && gate2.door === 'Enter the lesser gate' && gate2.inside && gate2.foes === '9 gargoyle,sentinel,warden' && gate2.stood && gate2.chests === 5 /* two lesser boxes more, Session 3444 */ && gate2.shut && gate2.open && gate2.jumps === 'true,true,true' && gate2.errs === 0, JSON.stringify(gate2));
 
   /* the Warden in the last room of the lesser gate (Session 3934): an empty suit until one is by him; he is held inside its walls, and one who
-     goes out to the passage has him go home and be whole; his leap has all its height there; beaten, he is on the world's row and the slab over
+     goes out to the passage has him go home and be whole, and come again when one is back in the room; his leap has all its height there; beaten, he is on the world's row and the slab over
      the way on is gone. And the fire elemental he took it from stands at its kiln off the Deepwood's road, looks at nobody on the road, and
      beaten its kiln goes out */
   const keeper = await page.evaluate(async () => {
     const { LEAP } = await import('/src/actors/wardenwind.js'), { inForge } = await import('/src/world/gate2.js'), was = G.noDraw, out = {}, p = G.player, e0 = G.errs.length; G.noDraw = true;
     G.jump('act-keeper'); G.run(20, 1 / 30); const f = G.foes.find((x) => x.id === 'gate2:warden'), hp = p.hpMax; out.waits = [f.ai, f.stance.near < 0.05].join();
     G.go(-30, 7.5, Math.PI); G.run(30, 1 / 30); out.woke = f.ai; p.hp = p.hpMax = 1e6; f.act = null; f.mode = 'move'; f.begin(LEAP, p, f.dist(p)); let top = -9, kept = true; for (let i = 0; i < 300; i++) { G.step(1 / 60); top = Math.max(top, f.pos.y); kept = kept && inForge(f.pos.x, f.pos.z, f.radius); } out.leap = Math.round(top + 9); 
-    f.hp = 200; for (let i = 0; i < 700; i++) { p.pos.set(-30, -9, -6.5); G.step(1 / 30); kept = kept && inForge(f.pos.x, f.pos.z, f.radius); } out.kept = kept; out.whole = [f.ai, f.hp === f.hpMax].join(); p.hpMax = hp; p.hp = hp;
+    f.hp = 200; for (let i = 0; i < 700; i++) { p.pos.set(-30, -9, -6.5); G.step(1 / 30); kept = kept && inForge(f.pos.x, f.pos.z, f.radius); } out.kept = kept; out.whole = [f.ai, f.hp === f.hpMax]; G.go(-30, 7.5, Math.PI); G.run(30, 1 / 30); out.whole = [...out.whole, f.ai].join(); p.hpMax = hp; p.hp = hp;
     G.go(-30, 24, Math.PI); f.onDie(p, 0, 0); G.run(200, 1 / 30); out.down = G.S.w.dead['gate2:warden'] === true; G.go(-30, 29, Math.PI); G.hold('forward', true); G.run(60, 1 / 30); G.hold('forward', false); out.on = p.pos.z > 36;
     G.jump('kiln'); G.run(200, 1 / 30); const k = G.foes.find((x) => x.id === 'kiln:0'), lit = () => G.fx.fires.filter((q) => q.zone === 'deepwood').length, n = lit(); out.kiln = [k.type, k.ai, k.dist(p) > 80].join(); k.onDie(p, 0, 0); G.run(120, 1 / 30); out.cold = n - lit();
     G.noDraw = was; out.errs = G.errs.length - e0; return out;
   });
   t.check('the Warden keeps the lesser gate’s last room: empty until you are by him, his whole leap under its flue, never out of it, whole again for one who stands in the passage, and the way on open when he falls; and the fire elemental stands at its kiln, lets the road alone, and its fire goes out with it',
-    keeper.waits === 'idle,true' && keeper.woke === 'fight' && keeper.leap === 24 && keeper.kept && keeper.whole === 'idle,true' && keeper.down && keeper.on && keeper.kiln === 'ember,idle,true' && keeper.cold === 2 && !keeper.errs, JSON.stringify(keeper));
+    keeper.waits === 'idle,true' && keeper.woke === 'fight' && keeper.leap === 24 && keeper.kept && keeper.whole === 'return,true,fight' && keeper.down && keeper.on && keeper.kiln === 'ember,idle,true' && keeper.cold === 3 && !keeper.errs, JSON.stringify(keeper));
 
   /* La Porte Grise (Session 3484; world/portegrise.js): the Crown's post where the Deepwood road leaves for Ironhaven,
      its gate shut. Its jump-in stands level on the road; the road walked north ends at the portcullis, and a line says
