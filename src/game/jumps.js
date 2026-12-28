@@ -1149,8 +1149,8 @@ export const JUMPS = {
   'leviathan-down': { name: 'The Sky Leviathan, brought down', what: 'On its platform in the Old Gate’s great hall, just after it has crashed down: two of its sails are gone, and it lies stretched out before you with its skull and the light in its ribs open to a blade. It is not helpless. Every few seconds it answers whichever side of it you stand on: the head whips round and bites, its body rolls over on you, or its tail sweeps. Each is told before it comes. Miss you, and it lies stretched out for a moment and takes more. Then it gets up, and the fight goes on.', zone: 'gate',
     say: 'Hit it while it is down. When it coils and growls, roll, block or step away.',
     at: [0, -189, Math.PI], y: 0, setup() { leviathans(); }, open() { const f = G.foes.find((x) => x.id === 'leviathan:0'); if (f) f.lv.fell(); } },
-  'leviathan-foot': { name: 'The Sky Leviathan, with a sword alone', what: 'The same thing in the same place, with a sword, a shield and the flask, no bow and no powers. Everything it does brings its sails past you at a sword’s height.', zone: 'gate',
-    say: 'Let it come to you. Step off its line, and strike its sails as it goes by.',
+  'leviathan-foot': { name: 'The Sky Leviathan, with a sword alone', what: 'The same thing in the same place, with a sword, a shield and the flask, no bow and no powers. Everything it does brings its sails past you at a sword’s height. Its wind carries you off the stone unless you sprint against it; fall, and the air lifts you back for a part of your health.', zone: 'gate',
+    say: 'Strike its sails as it goes by. When it hangs still and the dust runs, sprint against the wind.',
     at: [0, -189, Math.PI], y: 0, setup() { leviathans(); } },
   'gate-drawbridge': { name: 'The Old Gate: the bridge let down', what: 'On the apron before the keeper’s ground, at the rolled bridge on its edge, the hall cleared. Let it down and watch it run out along the old line to the ledge you came in by: the short way, for next time.', zone: 'gate',
     say: 'Let the bridge down, and walk back over it to the way in.',
@@ -1474,6 +1474,6 @@ export function runJump(id) {
   /* one of the hall's dead that a jump-in puts down takes the one who stands with it (world/oldgate.js; Session 3529) */
   /* whoever is past the crypt has found the cloak in its last box and put it on (Session 3640): every jump-in's character
      but one that wakes there, or one whose row says `bare` */
-  Loading.during(j.zone || 'vale', () => { G.jumped = id; startJump(w ? { ...j, make: makeWith(j.make, w) } : j, () => quietly(() => { if (!(j.make && j.make.wake) && !j.bare) carry('blue_cloak'); j.setup(); if (w) rearm(w); for (const id in GATE_MATES) if (S.w.dead[id]) S.w.dead[GATE_MATES[id]] = true; })); G.jumped = id; }, { telling: true });   /* (over a long wait, a page to read: ui/loading.js; Session 3961) */
+  Loading.during(j.zone || 'vale', () => { G.jumped = id; startJump(w ? { ...j, make: makeWith(j.make, w) } : j, () => quietly(() => { if (!(j.make && j.make.wake) && !j.bare) carry('blue_cloak'); j.setup(); if (w) rearm(w); for (const id in GATE_MATES) if (S.w.dead[id]) S.w.dead[GATE_MATES[id]] = true; })); G.jumped = id; }, { telling: true, wait: (go) => go(), ready: true });   /* (over a long wait, a page to read: ui/loading.js; Session 3961. And for no file: whatever this one needs is here, or `isFar` said so above. It waited for Ironhaven's and the Coast's, and every link into the Deepwood ran with no land under it: Session 3985) */
   return true;
 }

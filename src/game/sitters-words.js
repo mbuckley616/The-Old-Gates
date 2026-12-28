@@ -1,6 +1,7 @@
 // What the sitters say (docs/story/the-sitters-lines.md, approved by Michael on 27 Dec 2026: "Yes, use them"; Sessions 3812, 3829, 3830).
 // WORDS ONLY, and all of them his: copied by a script from the four drafts he read (docs/story/talk/draft-sitter-*.json), never typed
-// again. Reword a line here only when he has. What each condition means in the game is said by each person’s own module (world/hodge.js is the first), by the same words.
+// again. Reword a line here only when he has. (What he asked for on 28 Dec 2026, Hodge gladder and your speed spoken of first, is drafts for him to read: `seen`, and what follows his first paragraph in
+// `caught`; Session 3964.) What each condition means in the game is said by each person’s own module (world/hodge.js is the first), by the same words.
 //   starts   [when, node]: the last whose condition holds is where a talk opens
 //   nodes    tell: what is seen, in italics; say: the line; each [when, text], and the last that holds is used. opts: [answer, node or null, when]
 export const HODGE = {
@@ -9,7 +10,9 @@ export const HODGE = {
     ['You put him off, or have not caught her', 'still'],
     ['The stone woke for you before you caught her', 'ahead'],
     ['You have caught her', 'caught'],
+    ['You ran her down with what the stone gave you', 'seen'],
     ['The stone has woken', 'woke'],
+    ['He has said what he saw', 'hand'],
     ['Any time after', 'after'],
     ['After, if you told Orla: once', 'fireout'],
     ['After, if you said nothing to Orla: once', 'chair'],
@@ -100,10 +103,24 @@ export const HODGE = {
         ['I’ll try again.', null],
       ],
     },
+    seen: {
+      tell: [['', 'He is looking at your feet.']],
+      say: [['', 'You were there. And then you were over there.\n\nNobody’s ever caught her. I haven’t. She stops, and I say thank you.']],
+      opts: [
+        ['I ran.', 'legs'],
+        ['She’s here. She’s well.', 'caught'],
+      ],
+    },
+    legs: {
+      say: [['', 'I ride a hare. I’ve seen running.']],
+      opts: [
+        ['She’s here. She’s well.', 'caught'],
+      ],
+    },
     caught: {
       tell: [['', 'He comes up slowly and puts his face against her neck.'],
         ['you gave him bread', 'He gives her the crust out of his pocket.']],
-      say: [['', 'Look at you. Look at the state of you. No, not you.']],
+      say: [['', 'Look at you. Look at the state of you. No, not you.\n\nHa! I’d thought she went with the inn. I’d told everybody she was only late.\n\nThank you. Come here. No, she’ll want to be first.']],
       opts: [
         ['Are the letters all there?', 'letters'],
         ['She’s a fine animal.', 'fine'],
@@ -114,14 +131,16 @@ export const HODGE = {
       say: [['the stone has not woken yet', 'All there. She’s sat on one.\n\nPut your hand on the stone, if you like, while you get your breath. People do.'],
         ['it has', 'All there. She’s sat on one.']],
       opts: [
-        ['(You get your breath.)', null],
+        ['(You get your breath.)', null, 'you have not woken the stone'],
+        ['The stone was warm.', 'hand', 'you have woken the stone'],
       ],
     },
     fine: {
       say: [['the stone has not woken yet', 'Don’t. She can hear you.\n\nPut your hand on the stone, if you like, while you get your breath. People do.'],
         ['it has', 'Don’t. She can hear you.']],
       opts: [
-        ['(You get your breath.)', null],
+        ['(You get your breath.)', null, 'you have not woken the stone'],
+        ['The stone was warm.', 'hand', 'you have woken the stone'],
       ],
     },
     woke: {

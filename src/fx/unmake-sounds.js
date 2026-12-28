@@ -1,0 +1,8 @@
+// A great gate's keeper coming apart into its element (fx/unmake.js; Session 3968): one long going each. The wind's is a breath let out for the
+// last time, thinning upward; the armour's is iron gone to dust; the water's is ice letting go. Worked out in code; nobody here has heard them.
+import { KIT } from '../core/audio.js';
+const { def, tone, hiss, trem, j } = KIT, R = Math.random;
+const chimes = (v, t, n, span, lo, hi, vol) => { for (let i = 0; i < n; i++) { const u = i / n, f = (lo + (hi - lo) * u) * (0.94 + 0.12 * R()); tone(v, t + u * span + R() * 0.12, { f, to: f * 0.995, dur: 0.9, a: 0.01, vol: vol * (0.5 + 0.5 * R()) }); } };
+def('um_wind', 5.6, 0.7, (v, t, p) => { const am = trem(v, t, 5.2, 5.5 * j(), 0.4, v.out, 'sine'); hiss(v, t, { buf: 'pink', f: 240 * p, to: 1500 * p, q: 0.7, dur: 5.1, a: 1.4, vol: 0.7, dest: am }); hiss(v, t, { buf: 'brown', ft: 'lowpass', f: 210, to: 70, q: 0.8, dur: 3.6, a: 0.5, vol: 1.5 }); chimes(v, t + 0.5, 15, 3.8, 392 * p, 1175 * p, 0.045); });
+def('um_iron', 4, 0.6, (v, t, p) => { hiss(v, t, { buf: 'pink', f: 900 * p, to: 260 * p, q: 0.8, dur: 3.5, a: 0.7, vol: 0.5 }); for (let i = 0; i < 26; i++) { const s = t + 0.1 + (i / 26) * 2.9 + R() * 0.08; hiss(v, s, { f: 1700 * j(), q: 4, dur: 0.05, a: 0.002, vol: 0.16 }); } chimes(v, t + 0.4, 9, 2.4, 196 * p, 587 * p, 0.05); });
+def('um_water', 3.2, 0.5, (v, t, p) => { hiss(v, t, { buf: 'pink', f: 2200 * p, to: 420 * p, q: 0.7, dur: 2.7, a: 0.25, vol: 0.5 }); for (let i = 0; i < 24; i++) { const s = t + R() * 2.2, f = (900 + 1500 * R()) * p; tone(v, s, { f, to: f * 1.5, dur: 0.06, a: 0.004, vol: 0.05 }); } chimes(v, t + 0.1, 10, 1.8, 1400 * p, 520 * p, 0.04); });

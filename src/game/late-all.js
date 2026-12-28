@@ -11,6 +11,8 @@ import '../ui/mapslip.js';   /* the slip beside a place pointed at on a map (Ses
 import '../ui/loadshapes.js';   /* the hare, the ship and the old stone, for the loading page (Session 3961) */
 import '../ui/openbook.js';   /* what is written, open as the book it is (Session 3922) */
 import './grades.js';   /* enemies by grade (Sessions 3852 and 3917) */
+import { Blown } from '../fx/blown.js';   /* what a great wind carries, and what a gate's keeper comes apart into (Session 3968) */
+import { comesApart } from '../fx/unmake.js';
 import { Struck } from '../fx/struck.js';   /* the right blow, seen and heard (Session 3928) */
 import './gatecast.js';   /* what a great gate gives to cast, on its test links alone (Session 3912) */
 import './earned.js';   /* the moves earned at places, and the stones that give them (Session 3809) */
@@ -48,6 +50,7 @@ import '../world/roadside-coast.js';
 import '../world/roadside-odd.js';   /* and six met by walking (Session 3900): the game, the bells and the owl; */
 import '../world/roadside-snail.js';   /* the snail; */
 import '../world/roadside-quiet.js';   /* the bench and the names */
+import '../world/roadside-post.js';   /* the post rider on the west road (Session 3964) */
 import { Ride } from './ride.js';   /* riding (Session 3517) */
 import { Sail } from './sail.js';   /* a ship to steer, on its test links (Session 3698) */
 import { Sealing } from './sealmoment.js';   /* the seal at the end of a great gate, and who comes after it (Sessions 3913 and 3932) */
@@ -92,11 +95,11 @@ Object.assign(GUESTS, {
   icebound: { k: ICEBOUND, attach: attachIcebound },
   ice: { k: ICE, attach: attachIce, ahead: iceAhead, flag: 'ice', row: iceRow },
 });
-BODIES.warden = { build: buildWarden, ahead: wardenAhead, attach: (f) => { wardenPose(f); wardenWind(f); } };
+BODIES.warden = { build: buildWarden, ahead: wardenAhead, attach: (f) => { wardenPose(f); wardenWind(f); comesApart(f, { school: 'coal', along: [0, 1, 0], wait: 4.4, secs: 3, size: 0.8, roots: [f.rig.root, f.rig.maul] }); /* his armour falls as it did, lies there, and goes, the helm last (fx/unmake.js; Session 3968) */ } };
 for (const k in GUESTS) KINDS[k] = GUESTS[k].k;
 Object.defineProperty(SEA, 'foes', { get: () => (S.w.flags.icebound ? [iceboundRow()] : []) });   /* the sea's one enemy, on its links alone (Session 3840) */
 
 /* once, when the world is built and these are here (main.js) */
 export function wire(scene, ui) { wireVarek(); Schools.init(scene, ui); }
 
-export { JUMPS, isFar, runJump, Burned, Diving, Opening, Ride, Roadside, Sail, Sealing, Struck, Throats, Titan, Treasures };
+export { JUMPS, isFar, runJump, Blown, Burned, Diving, Opening, Ride, Roadside, Sail, Sealing, Struck, Throats, Titan, Treasures };
