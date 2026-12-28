@@ -219,7 +219,7 @@ function rest(M, Z, R) {
 export { CAMP };   /* and off it, the rock the ship lies at, with Orla's home on it: world/orlarock.js, since Session 3919 */
 export function buildTown(M, Z) {
   const R = rng('sea:town'), low = new Mesher(3818); ground(low); for (const h of HOUSES) house(low, Z, R, h); church(M, low, Z, R); airHouse(low, Z, R); customs(low, Z, R); Lane.build({ Put, at, lowest, ends, roof }, low, Z); rest(low, Z, R); buildRock(M, low, Z, Put, YAW); M.m.identity(); low.m.identity();
-  SPOTS.low = low; return Math.hypot(CAMP.x, CAMP.z) + 18;   /* (as far as the flat rock) */
+  SPOTS.low = low; return Math.hypot(CAMP.x, CAMP.z) + 18;   /* (as far as Orla's rock) */
 }
 /* the way up for a check, down the slide and across: [u, v, height, by a jump]: from the steps in the water, by the porch, to the top */
 export const WAY = [[-OUT - 2.2, 4.3, 1.15], [-OUT - 1.8, 3.1, LAND], ...CLIMB];

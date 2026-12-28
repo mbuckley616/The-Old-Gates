@@ -108,7 +108,7 @@ void main(){ vec2 n = texture2D(noiseTex, vW.xz * 0.045 + uTime * vec2(0.008, 0.
 const SHEET = /* glsl */`uniform sampler2D noiseTex; uniform float uTime; uniform float uNight; varying vec3 vW;
 void main(){ vec2 a = texture2D(noiseTex, vW.xz * 0.16 + uTime * vec2(0.02, 0.013)).rg, b = texture2D(noiseTex, vW.xz * 0.43 - uTime * vec2(0.017, 0.024)).gb; vec2 g = (a - 0.5) * 0.4 + (b - 0.5) * 0.3; vec3 N = normalize(vec3(g.x, 1.6, g.y)), V = normalize(cameraPosition - vW); if (V.y < 0.0) N = -N; float f = 0.04 + 0.96 * pow(max(1.0 - max(dot(N, V), 0.0), 0.0), 5.0); vec3 R = reflect(-V, N);
   float day = 1.0 - 0.9 * uNight; vec3 c = vec3(0.012, 0.075, 0.075) * day + vec3(0.62, 0.36, 0.15) * f * 0.5 + vec3(1.0, 0.62, 0.28) * pow(max(dot(R, normalize(vec3(-0.5, 0.75, 0.4))), 0.0), 30.0) * 0.5; gl_FragColor = vec4(c, V.y > 0.0 ? 0.72 + 0.2 * f : 0.5); }`;
-/* she lies along the ledge of the flat rock (`CAMP`), 220 m off along the bridge's line: her middle, down the slide and across it; the ledge's two rings; and how far off a ship may be tied up from */
+/* she lies along the ledge of Orla's rock (`CAMP`, world/orlarock.js), 220 m off along the bridge's line: her middle, down the slide and across it; the ledge's two rings; and how far off a ship may be tied up from */
 const FACE = CAMP.u - CAMP.ledge, BERTH = [FACE - 4.6, CAMP.v], RINGS = [CAMP.v - CAMP.rings, CAMP.v + CAMP.rings], REACH = 46;
 const [BX, BY, BZ] = SPIRE.bell, TOPV = SPIRE.top[1] - 0.8;
 const gulls = () => [[4.7, 30.62, -4.7], [4.6, 31.52, 4.8], [-4.8, 33.02, 4.7], [-2, 26.92, -5.3], [0.6, 26.92, -5.3], [-5.3, 26.92, 1.5], [-5.3, 26.92, -1], [5.3, 26.92, -2.4], [-2.6, 26.92, 5.3]].map(([u, v, w]) => { const p = W(u, v, w); return [...p, u * 1.7 + w]; });

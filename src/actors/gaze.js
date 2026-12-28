@@ -409,7 +409,7 @@ export function gazeTick(g, dt, s) {
     g.bt += dt; bl = Math.max(bl, g.bt < 0.06 ? g.bt / 0.06 : 1 - (g.bt - 0.06) / 0.14);
     if (g.bt > 0.2) { g.bt = -1; if (g.twice) { g.twice = false; g.blinkAt = 0.09; } }
   }
-  if (g.wide > 0) g.wide = Math.max(0, g.wide - dt * 2);
+  if (g.wide > 0) g.wide = g.owner && g.owner.bearing ? 0 : Math.max(0, g.wide - dt * 2);   /* (nothing makes the eyes of one with a `bearing` start; Session 3919) */
   g.narrow += (g.narrowTo - g.narrow) * Math.min(1, dt * 4);
   const open = TUNE.awake + (g.gy > TUNE.lidUp ? g.gy - TUNE.lidUp : g.gy < 0 ? TUNE.lidDown * g.gy : 0) + 0.075 * Math.min(1, g.wide * 2) * clamp(1 + g.gy / 0.3, 0, 1) - 0.085 * g.narrow + mv.lid, lid = open + (g.shut - open) * clamp(bl, 0, 1);
   g.bl = bl;

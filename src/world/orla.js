@@ -1,6 +1,6 @@
 /* global THREE */
-// Orla, who has sat for thirty years on a flat rock before the drowned tower (Session 3830; docs/story/the-sitters.md; every word she says is in
-// game/sitters-words.js). The rock is world/seatown.js's (`CAMP`), and so are the ship's berth and the stone; what is hers stands on it and is here.
+// Orla, who has sat for thirty years on a rock before the drowned tower (Session 3830; her house and all there is in it, 3919; docs/story/the-sitters.md; every word she says is in
+// game/sitters-words.js). The rock, its stair and the stone house on it are world/orlarock.js, which stays; the ship's berth and the stone, world/seatown-live.js; what is hers is here.
 //   the stone     sleeps until you have been to the bottom of the Vault (`vault_deep`). Tried too early, she hears of it; woken, she is asleep as you come
 //   what she sees is not said. What you tell her is `flag('orla')`: 'soup', or 'told'. Leaving before either decides nothing
 //   'told'        she rows out while the screen is dark, and her lamp is seen going up the tower and coming down. She is there until you sail away;
@@ -123,7 +123,8 @@ function where() {
   if (woke() && !soup()) return SPOT.sleep;
   return sat('orla:met') ? byHour(G.sky.hour) : SPOT.chair;   /* until you have met her she is where one would walk in front of her */
 }
-LINE_MOOD.orla = { '*': 'calm', first: 'noticing', wake: 'calm', thirty: 'amused', longer: 'noticing', if: 'noticing', children: 'pleased', crusts: 'sad', letter: 'pleased', read: 'amused', things: 'pleased', whose: 'noticing', hodge: 'amused', boat: 'noticing', cold: 'amused', queue: 'amused', asleep: 'noticing', soup: 'amused', thanks: 'pleased', told: 'sad', row: 'sad', sorry: 'sad', tent: 'noticing', tin: 'sad', last: 'sad', chair: 'pleased', onions: 'pleased', blanket: 'amused', keep: 'pleased', tar: 'pleased', falls: 'amused', wrote: 'sad' };
+/* a stubborn face, and mostly the one: what moves it is Wen, a little, and Hodge. She laughs once (Session 3919: `noticing`, brows up and mouth open, was on six of these, the first of them included) */
+LINE_MOOD.orla = { '*': 'dour', wake: 'firm', then: 'firm', thirty: 'wry', longer: 'firm', if: 'dour', children: 'heed', crusts: 'sad', letter: 'dour', read: 'firm', things: 'wry', whose: 'firm', hodge: 'amused', boat: 'firm', cold: 'wry', queue: 'wry', soup: 'wry', mark: 'heed', thanks: 'firm', told: 'sad', row: 'sad', sorry: 'sad', tent: 'firm', tin: 'sad', last: 'sad', walk: 'firm', chair: 'wry', onions: 'wry', blanket: 'wry', keep: 'heed', let: 'sad', tar: 'dour', falls: 'wry', wrote: 'sad' };
 /* what is told in italics, done */
 function during(n, c, f) {
   if (n !== 'hodge') c.laugh = 0; else c.laugh += 0.016; f.face = null; if (V.told) return null; if (n !== 'aside') c.past = 0;
@@ -266,7 +267,7 @@ function build(root) {
   addSpot({ id: 'orla:ashes', zone: 'sea', x: fx, z: fz, y: Y0, r: 2.3, label: 'Look at the fire', when: () => Town.pinned && gone(), act: () => { say('ui_page'); G.emit('note', 'The ashes are cold. The chair has been left facing away from the water.'); } });
   /* her gannets, where the tower's gulls leave room */
   perch({ region: 'sea', id: 'sea:gannets', kind: 'gull', size: 2.05, look: { ...BIRDS.gull.look, back: 0xf1f0ea, bar: 0xf1f0ea, dark: 0xe3c98c, bill: 0xc9d3da }, at: [[2.1, 26.92, -5.3], [3.3, 26.92, -5.3]].map(([u, v, w]) => [...TW(u, v, w), u + w]), near: 6, r: 24, up: 10, far: 520, when: () => Town.pinned });
-  V.f = sitting('orla', { x: SPOT.chair.x, z: SPOT.chair.z, yaw: YAW, zone: 'sea', name: 'Orla', where, during, shown: () => Town.pinned && !gone() && !V.away, extra, round: [[...L(...FIRE), 0.85], [...L(...SEAT), 0.5]] }); V.f.after = lay;
+  V.f = sitting('orla', { x: SPOT.chair.x, z: SPOT.chair.z, yaw: YAW, zone: 'sea', name: 'Orla', where, during, shown: () => Town.pinned && !gone() && !V.away, extra, round: [[...L(...FIRE), 0.85], [...L(...SEAT), 0.5]] }); V.f.after = lay; V.f.bearing = 'dour';
   const own = Town.stone.o.when; Town.stone.o.when = () => !!flag('vault_deep') && (!own || !!own());   /* and whatever the place itself waits for (its dead, gathered; Session 3825) */
   Town.stone.o.tried = (how) => { if (how === 'cold') { if (flag('vault_deep')) return; /* not her cold: it is only not yet */ sit('orla:up'); if (stage(Q)) on(25); } else if (!woke()) { sit('orla:up'); sit('orla:woke'); if (stage(Q)) on(30); } };
 }
