@@ -73,7 +73,7 @@ const HALF = [[30.1, 33.0, 1.05], [36.0, 32.9, 1.48], [30.1, 33.1, 2.42], [36.0,
 const OLD = [arc(FAR, WAY, HORN - 0.075), arc(FAR, HORN + 0.075, TAU - WAY), [pol(FAR, HORN + 0.085), [HRN.x + HRN.r * Math.cos(neck), HRN.z - HRN.w]], [pol(FAR, HORN - 0.085), [HRN.x + HRN.r * Math.cos(neck), HRN.z + HRN.w]],
   ...[[neck, 2.7], [TAU - 2.7, TAU - neck]].map(([a, b]) => Array.from({ length: 6 }, (_, i) => ring(lerp(a, b, i / 5)))), ...HALF.map((q) => jut(...q))];
 const UPRIGHTS = [...HALF.map(([, r, a]) => [...pol(r, a), 2.7]), ...[0.76, 1.27, 1.8, 2.24, 2.9, 3.33, 3.57, 3.95, 4.5, 5.0, 5.5].map((a, i) => [...pol(FAR, a), 2.5 + (i % 3) * 0.45]), ...[0.62, 1.25, 1.95, 2.62, 3.66, 4.33, 5.03, 5.66].map((a, i) => [...ring(a), 3.0 + (i % 2) * 0.5])];
-const WALL = 1.1, THICK = 0.46;
+const WALL = 0.75, THICK = 0.46;
 
 /* ---- the hare's runs. A lane: its two ends, what it goes by between them, the gate or the turning stones it goes through, and whether there is no
    room in it to go by somebody (`strait`). `far`: not until the wind is woken */
@@ -167,7 +167,7 @@ function build(F) {
     for (let k = 0; k < n; k++) { const x = lerp(a[0], b[0], (k + 0.5) / n), z = lerp(a[1], b[1], (k + 0.5) / n), w = L / n, dx = Math.cos(yaw) * w / 2, dz = -Math.sin(yaw) * w / 2, ya = H(x - dx, z - dz), yb = H(x + dx, z + dz), y = Math.min(ya, yb, H(x, z)), top = Math.max(ya, yb, H(x, z)) + WALL, h = top - y + 0.4;
       const low = h - 0.7, cut = R.range(0.3, 0.7), t1 = R.range(-0.05, 0.05), t2 = R.range(-0.05, 0.05), c = Math.cos(yaw), s = -Math.sin(yaw), u = (cut - 1) / 2 * w, v = cut / 2 * w;
       block(M, x, z, y - 0.4, w + 0.05, low, THICK + R.range(0.05, 0.12), yaw, 0.95); block(M, x + c * u, z + s * u, y - 0.4 + low - 0.02, cut * w - 0.03, 0.72 + t1, THICK, yaw, 0.985); block(M, x + c * v, z + s * v, y - 0.4 + low - 0.02, (1 - cut) * w - 0.03, 0.72 + t2, THICK, yaw, 0.985);
-      marks(E, x, z, 0, w - 0.12, THICK + 0.018, yaw, top - 0.62, top - 0.1); solid.push(Z.box(x, z, w / 2 + 0.05, THICK, yaw, y - 1, top)); } }
+      marks(E, x, z, 0, w - 0.12, THICK + 0.018, yaw, top - 0.62, top - 0.1); solid.push(Z.box(x, z, w / 2 + 0.05, THICK, yaw, y - 1, top)); Z.floor(x, z, w / 2 + 0.05, THICK + 0.04, yaw, () => (F.on ? top : -1e9)); /* its top, to stand on: a floor has no putting by, so it is asked */ } }
   for (const [x, z, h] of UPRIGHTS) { const y = H(x, z), yaw = Math.atan2(-(z - C.z), x - C.x) + R.range(-0.12, 0.12); const a = R.range(-0.06, 0.06), b = R.range(-0.05, 0.05), lean = (m) => { m.m.multiply(tilt.makeRotationZ(a)).multiply(tilt.makeRotationX(b)); return m; };
     lean(M.at(x, y, z, yaw)).ink(R.pick(GREY), SURF.block, 0.16).box(0, h * 0.42 - 0.3, 0, 0.46, h * 0.42 + 0.3, 0.44, 0, 0.84).box(R.range(-0.06, 0.06), h * 0.92, 0, 0.37, h * 0.09, 0.35, R.range(-0.08, 0.08), 0.7);
     /* the signs run up the middle of all four faces, on a band let into the stone */
