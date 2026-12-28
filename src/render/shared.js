@@ -178,7 +178,8 @@ if (uNear > 0.0) { float nd_ = length(vViewPosition); if (nd_ < uNear && fract(5
    - what is closed on every side says so (kit.js, `box`), and its backs are thrown away before they are drawn: nobody sees them, and
      a view that has no room and stands inside a post is not shown the inside of the post;
    - where the view itself has gone through a wall or a banner, by a step, and the player is on its other side, that one face is
-     let through as it always was: a face's own plane, asked at its corners, so nothing is worked out for a pixel */
+     let through as it always was. Asked of the pixel, and only of a back (`THRU`; Session 3856): asked at a face's corners, as it was at first, a
+     rounded skin was asked by normals that lean from the eye while the face itself does not, and squares of it near the lens were not drawn */
 const BOTH = /* glsl */`
 #ifdef DOUBLE_SIDED
 { vec3 face_ = normalize(transformedNormal); float back_ = dot(face_, mvPosition.xyz);
@@ -186,15 +187,22 @@ const BOTH = /* glsl */`
 #ifdef USE_SKINNING
   if (back_ > 0.2 * length(mvPosition.xyz))
 #else
-  if (back_ > 0.0 && back_ < 0.7 && dot(face_, (viewMatrix * vec4(uPlayer + vec3(0.0, 1.2, 0.0), 1.0)).xyz - mvPosition.xyz) > 0.0) gl_Position.z = gl_Position.w * 2.0;
   if (back_ > 0.0)
 #endif
     transformedNormal = -transformedNormal; }
 #endif
 `;
+/* by the plane of the face this pixel is of: the eye is less than 0.7 m from it, and the player on its other side. (Never of a body that bends) */
+const THRU = /* glsl */`
+/*THRU*/ if (!gl_FrontFacing) { vec3 n_ = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))); if (abs(dot(n_, vViewPosition)) < 0.7 && dot(n_, vViewPosition) * dot(n_, (viewMatrix * vec4(uPlayer + vec3(0.0, 1.2, 0.0), 1.0)).xyz + vViewPosition) < 0.0) discard; }
+`;
 /* `&sides=one` on a link draws them from the front alone, as it was before Session 3784, to feel on a graphics card what the backs cost. To turn it down for good: `ONE = true` */
 const ONE = new URLSearchParams(location.search).get('sides') === 'one';
 export const bothSides = (mat) => { if (ONE) return mat; mat.side = THREE.DoubleSide; mat.shadowSide = THREE.BackSide; mat.forceSinglePass = true; return mat; };
+/* and who is never asked it: whatever is drawn in many copies (trees, crowns, rocks, birds), and these, the widest things built. None is a thin wall one could stand behind, and
+   a `discard` in a material stops a graphics card writing depth early for all of it, which costs most where most of the screen is (the land, the grass and the leaves name their own side, and were never asked).
+   `&thru=off` on a link leaves it out of everything, to feel on a graphics card what the rest of it costs */
+const WIDE = new Set(['treelo', 'gardens-green', 'coastpave', 'sea:isle']), NO_THRU = new URLSearchParams(location.search).get('thru') === 'off';
 let keyN = 0;
 // Adds the shared uniforms, a world position and the fog to one of three's lit materials, with hooks for more.
 //   vpars/vnormal/vmain: vertex declarations; after the normal is begun; after `transformed` is begun
@@ -217,7 +225,7 @@ export function patch(mat, o = {}) {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\n' + HEAD + 'varying vec3 vWPos;\n' + GLOOM_HEAD + LAMP_HEAD + FOG + (near ? NEAR_HEAD : '') + (o.fpars || ''))
       .replace('#include <lights_fragment_begin>', gloomLights(THREE.ShaderChunk.lights_fragment_begin) + LAMP_ADD)
-      .replace('#include <color_fragment>', '#include <color_fragment>\n' + (near ? (both ? 'if (uNear > 0.0 && !gl_FrontFacing && length(vViewPosition) < uNear) discard;   /* and never the inside of its far half (Session 3784) */\n' : '') + NEAR_CUT : '') + turned(o.fcolor))
+      .replace('#include <color_fragment>', (both && !sh.skinning && !sh.instancing && !WIDE.has(o.key) && !NO_THRU ? THRU : '') + '#include <color_fragment>\n' + (near ? (both ? 'if (uNear > 0.0 && !gl_FrontFacing && length(vViewPosition) < uNear) discard;   /* and never the inside of its far half (Session 3784) */\n' : '') + NEAR_CUT : '') + turned(o.fcolor))
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n' + turned(o.fnormal))
       .replace('#include <opaque_fragment>', turned(o.flight) + '\n#include <opaque_fragment>')
       .replace('#include <fog_fragment>', turned(o.ffinal) + '\ngl_FragColor.rgb = mix(applyFog(gl_FragColor.rgb, vWPos), gl_FragColor.rgb, gloomAt(vWPos, 0.0));');   /* no haze of the day's colour on what lies in the dark (Session 3464) */
