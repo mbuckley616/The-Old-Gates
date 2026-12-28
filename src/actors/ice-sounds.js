@@ -18,7 +18,7 @@ def('ic_wake', 2.4, 0.4, (v, t, p) => {
 /* it comes up out of its pool (Session 3967): water run together off the stone, drawn up in a rush that climbs with it and falls off it again, and then
    the frost going up it, crack over crack, to one hard ring as it is whole */
 def('ic_rise', 3.2, 0.5, (v, t, p) => {
-  hiss(v, t, { buf: 'pink', f: 380 * p, to: 900 * p, q: 0.8, dur: 0.75, a: 0.3, hump: 1, vol: 0.32 }); tone(v, t + 0.3, { f: 46 * p, to: 92 * p, dur: 1.3, a: 0.5, hump: 1, vol: 0.5 });
+  hiss(v, t, { buf: 'pink', f: 380 * p, to: 900 * p, q: 0.8, dur: 0.75, a: 0.3, hump: 1, vol: 0.32 }); tone(v, t + 0.3, { f: 46 * p, to: 92 * p, dur: 1.3, a: 0.5, hump: 1, vol: 0.2 });
   hiss(v, t + 0.45, { buf: 'pink', f: 520 * p, to: 2400 * p, q: 0.7, dur: 1.15, a: 0.45, hump: 1, vol: 0.55 }); hiss(v, t + 1.45, { f: 3100 * p, to: 900 * p, q: 0.8, dur: 0.75, a: 0.03, vol: 0.3 });
   for (let i = 0; i < 9; i++) tone(v, t + 0.5 + i * 0.12 + R() * 0.05, { f: (260 + R() * 420) * p, to: (520 + R() * 700) * p, dur: 0.07, a: 0.01, hump: 1, vol: 0.09 });
   for (let i = 0; i < 12; i++) { const u = i / 11; snap(v, t + 1.25 + 1.25 * Math.pow(u, 0.8), p * (0.7 + 0.9 * u) * j(), 0.12 + 0.16 * u); }
