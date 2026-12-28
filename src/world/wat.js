@@ -16,7 +16,7 @@ import { S } from '../game/state.js';
 import { Talk, stage, setStage } from '../game/quests.js';
 import { LINE_MOOD } from '../game/talkmood.js';
 import { sat, sit, sitter, sitterQuest } from '../game/sitters.js';
-import { said, tellWat, town } from '../game/wick.js';
+import { after, said, tellWat, town } from '../game/wick.js';
 import { WAT } from '../game/wick-words.js';
 import { Ride } from '../game/ride.js';
 import { LOOKS, SCALE } from '../actors/folk.js';
@@ -29,7 +29,7 @@ import { Mesher, SURF } from './kit.js';
 import { lambert, mergeGeos } from '../render/shared.js';
 
 const Q = 'till_theyre_back', PI = Math.PI, no = () => false;
-export const LATER = { rider: no /* step 2: he walks back in a week after */, nine: no /* step 3: Sorcha's tag */, burned: no /* step 4: after Ashenmoor */, hay: no /* step 5: Too Green */, falls: no /* step 6: Back By Supper */, trunk: no /* Halfpay, and the captain's bay */ };
+export const LATER = { rider: no /* step 2: he walks back in a week after */, nine: no /* step 3: Sorcha's tag */, burned: no /* step 4, but for Wat’s own part, which is built (Session 3929): Oda’s is told with Dunstan’s */, hay: no /* step 5: Too Green */, falls: no /* step 6: Back By Supper */, trunk: no /* Halfpay, and the captain's bay */ };
 /* riding home for the smoke: the first act, on its links, once you have been told of it and before you have seen it */
 export const homeward = () => !!(G.act && G.act.on) && stage('the_rubbing') === 10;
 
@@ -53,9 +53,9 @@ export const Wat = sitter('wat', { words: WAT, when: {
   'The small gate’s ring is mended, and he has shown you the horses: once': LATER.hay,
   'You took from the small gate’s ring, and he has shown you the horses: once': LATER.hay,
   'You are riding home because of the smoke: once': () => homeward() && !sat('wat:smoke'),
-  'You said sell, and you have seen Ashenmoor burned: from then on': LATER.burned,
-  'You said keep, and you have seen Ashenmoor burned: once': LATER.burned,
-  'You said keep, and the horses have gone over the pass': LATER.burned,
+  'You said sell, and you have seen Ashenmoor burned: from then on': () => said() === 'sell' && !!after(),
+  'You said keep, and you have seen Ashenmoor burned: once': () => said() === 'keep' && after() === 'ready' && !sat('wat:lent'),
+  'You said keep, and the horses have gone over the pass': () => said() === 'keep' && (after() === 'come' || after() === 'gone'),
   'you have no horse': () => !S.c.horse,
   'the small gate’s ring has not been touched, and you have not asked': LATER.hay,
   'the horses are still here, and you have not asked': LATER.falls,
@@ -70,9 +70,12 @@ export const Wat = sitter('wat', { words: WAT, when: {
   sell: tell('sell'),
   keep: tell('keep'),
   smoke: () => sit('wat:smoke'),
+  lent: () => sit('wat:lent'),
 } });
 
 /* ---- where he is. The stable's floor and its stalls are the town's (`STALLS`), known once it is built */
+/* (`MARE`: the ninth horse, which he does not lend; `TAKEN`: the stalls that Mira and Tom are in: Session 3929) */
+export const MARE = 8, TAKEN = [4, 5];
 const HELD = [2, 3, 4, 5, 6, 8] /* the stalls of the six */, AISLE = 366.15, EAST = -PI / 2, T = { folk: null, made: null };
 /* the ladder: its foot, how high the loft's boards are over the floor, the seconds he takes on it; and his bed beside its head */
 const LADDER = { x: 366.8, z: 351.46, up: 2.89, secs: 3.2 }, BED = { x: 368.95, z: 351.3, top: 0.2 }, STOOL = { x: 365.45, z: 353.35, high: 0.45 };
@@ -93,6 +96,9 @@ const lean = (P, t) => { P.rw = P.lw = 1; P.rh.set(0.22, 1.36 + 0.03 * Math.sin(
 /* a hand on the collar that hangs with no horse under it */
 const touch = (P, t) => { P.rw = 1; P.rh.set(0.06, 1.44 + 0.02 * Math.sin(t * 0.7), -0.44); P.rd.set(-0.1, 0.5, -0.8); P.lean = 0.05; P.head = -0.1; };
 
+/* the end of a rope held loosely */
+const rope = (P) => { P.rw = 1; P.rh.set(0.24, 0.98, -0.2); P.rd.set(0, 0.2, -1); P.head = -0.04; };
+
 function places() {
   const F = STALLS[2].y, inn = (z) => { const f = T.folk; return f && f.pos.x > 367.4 ? [[AISLE, f.pos.z], [AISLE, z]] : f && f.pos.x < 364.4 ? [[362.6, 357.6], [365.2, 357.6], [AISLE, z]] : [[AISLE, z]]; };   /* out of a stall by its own door, and in from the yard between two posts */
   const P = { stalls: {}, clean: {} };
@@ -100,6 +106,9 @@ function places() {
   P.aisle = { x: AISLE - 0.4, z: 359.6, y: F, yaw: PI / 2, does: 'sweep', get by() { return inn(359.6).slice(0, -1); } };
   P.gate = { x: 344.9, z: 350.55, yaw: 0, does: 'rail', tall: 1.14, by: [[365.2, 357.6], [362.6, 357.6], [355.2, 357.3], [355, 353.2], [349, 351.2]] };
   P.grey = { x: GREY.x - 0.35, z: GREY.z + 0.92, yaw: 0, does: lean, by: [[365.2, 357.6], [362.6, 357.6], [353, 360.6]] };
+  /* after the fire (Session 3929): in the aisle before a stall that has new straw in it, or at the head of the horses he is lending, with their rope in his hand */
+  P.tidy = {}; for (const i of HELD) { const s = STALLS[i]; P.tidy[i] = { x: AISLE - 0.3, z: s.z, y: F, yaw: EAST, does: 'sweep', get by() { return inn(s.z).slice(0, -1); } }; }
+  P.lead = { x: 357.0, z: 379.1, yaw: PI / 2 + 0.35, does: rope, rope: true, by: [[365.2, 357.6], [362.6, 357.6], [359.9, 362], [359.9, 380.2], [357.6, 380.4]] };
   P.nail = { x: NAIL.x + 0.72, z: NAIL.z + 0.05, yaw: PI / 2, does: touch, by: P.grey.by };
   P.stool = { x: STOOL.x, z: STOOL.z, y: F, yaw: EAST - 0.9, seat: STOOL.high, rest: 'stool', does: 'tally', get by() { return inn(STOOL.z); } };
   P.awake = { ...P.stool, does: 'lap' }; Object.defineProperty(P.awake, 'by', { get: () => inn(STOOL.z) });
@@ -120,7 +129,9 @@ function byHour(h) {
   const P = T.P || places(), t = town(), H = HOURS[t], span = LADDER.secs / 100, k = (h - H.bed + 24) % 24, r = (H.rise - H.bed + 24) % 24; T.bed = H.bed; T.rise = H.rise;
   if (k < span) return P.climb; if (k < r) return P.bed; if (k < r + span) return P.down; if (k > 24 - 0.12) return P.foot;
   let to = 'awake'; for (const [a, w] of H.day) if (h >= a) to = w; if (h < H.rise) to = 'awake'; if (to) return P[to];
-  const i = HELD[Math.floor(h / STALL) % HELD.length]; return (t === 'sell' ? P.clean : P.stalls)[i];
+  const A = after(), i = HELD[Math.floor(h / STALL) % HELD.length]; if (A === 'ready' && t === 'keep') return P.lead;
+  if (A && t === 'sell') return P.tidy[TAKEN.includes(i) ? 8 : i]; if (A) return (i === MARE ? P.stalls : P.clean)[i];
+  return (t === 'sell' ? P.clean : P.stalls)[i];
 }
 /* with you beside him he does not walk off: he stays where he is until you have gone, or for an hour of the world's */
 function where(f) {
@@ -132,8 +143,8 @@ function where(f) {
 const shown = () => !!G.started && !G.opening && G.zone === 'deepwood' && STALLS.length > 8;
 
 /* ---- his face for each line, and what his hands do at it (what the page tells in italics, seen) */
-LINE_MOOD.wat = { '*': 'calm', first: 'pleased', whose: 'pleased', back: 'pleased', long: 'sad', mine: 'sad', ask: 'wary', ifsell: 'wary', ifkeep: 'amused', sell: 'sad', right: 'sad', keep: 'pleased', grey: 'amused', sold: 'tired', kept: 'pleased', smoke: 'wary' };
-const AT_LINE = { first: carry, need: carry, whose: carry, back: along, long: carry, mine: carry, ask: show, ifsell: show, ifkeep: show, sell: shutting, right: tuck, keep: carry, grey: carry, still: carry, sold: 'sweep', kept: carry, smoke: tuck };
+LINE_MOOD.wat = { '*': 'calm', first: 'pleased', whose: 'pleased', back: 'pleased', long: 'sad', mine: 'sad', ask: 'wary', ifsell: 'wary', ifkeep: 'amused', sell: 'sad', right: 'sad', keep: 'pleased', grey: 'amused', sold: 'tired', kept: 'pleased', smoke: 'wary', straw: 'calm', lent: 'firm', late: 'wry', ninth: 'calm', empty: 'wry' };
+const AT_LINE = { first: carry, need: carry, whose: carry, back: along, long: carry, mine: carry, ask: show, ifsell: show, ifkeep: show, sell: shutting, right: tuck, keep: carry, grey: carry, still: carry, sold: 'sweep', kept: carry, smoke: tuck, straw: 'sweep', lent: rope, late: rope, ninth: rope, empty: carry };
 function during(n) { if (T.line !== n) { T.line = n; T.since = G.t; } return AT_LINE[n] || null; }
 
 /* ---- what he holds: a bucket, and the book ("Every page is oats") */

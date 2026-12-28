@@ -3,11 +3,17 @@
 import { S } from './state.js';
 import { setStage } from './quests.js';
 import { sit } from './sitters.js';
-import { turnNow } from './wick.js';
+import { goOn, turnNow } from './wick.js';
 
 export const wickJumps = ({ seasoned, facing }) => {
   /* told on the first day, and it is a week and a day since */
   const after = (said) => { seasoned(); S.w.day = 9; S.w.wick = { said, day: 1, hour: 10, north: false }; sit('wat:asked'); setStage('till_theyre_back', 100); turnNow(); };
+  /* and Ashenmoor burned since: Wat has made ready, you have been to see it, and gone, and this is the visit after (`n` steps on; world/wickafter.js) */
+  const burned = (said, n = 2) => {
+    seasoned(); S.w.flags.burned = true; S.c.quests.the_rubbing = { s: 100, n: 0 }; S.w.day = 9;
+    if (said) { S.w.wick = { said, day: 1, hour: 10, north: true }; sit('wat:asked'); sit('wat:met'); S.c.quests.till_theyre_back = { s: 100, n: 0 }; }
+    turnNow(); for (let i = 0; i < n; i++) { goOn(); if (S.w.wick && i < n - 1) S.w.wick.seen = true; }
+  };
   return {
     'wick-stable': { name: 'Hearthwick: Wat and the nine horses', what: 'The inn’s yard at Hearthwick in the morning. Every stall has a horse in it, three more stand in the shut paddock behind you, and most were left by riders who have not come back. Wat, the stablemaster, goes down the row with a bucket. Talk to him: he asks you what to do with them, and your answer cannot be taken back. The mill’s wheel is broken.', hour: 9.2, zone: 'deepwood',
       say: 'Talk to Wat, in the stable. Oda keeps the inn, across the yard.', at: facing(361.4, 363.4, 366.2, 362), setup() { seasoned(); S.w.day = 1; } },
@@ -15,5 +21,11 @@ export const wickJumps = ({ seasoned, facing }) => {
       say: 'Look at the wheel, then find Wat in the stable behind the inn.', at: facing(288, 411, 291.4, 424), setup() { after('sell'); } },
     'wick-kept': { name: 'Hearthwick a week after: kept', what: 'You told Wat to keep them. The nine horses are all still there and eating; his own old grey is gone from the rail and its collar hangs on the nail. The mill’s wheel is still broken, and the trader by the road asks a great deal for bread.', hour: 10.2, zone: 'deepwood',
       say: 'Find Wat in the stable. Then look at the mill, down the lane by the brook.', at: facing(351.2, 357.9, 349.2, 362.6), setup() { after('keep'); } },
+    'wick-after-sold': { name: 'Hearthwick after the fire: sold', what: 'Ashenmoor has burned, and you had told Wat to sell. Four who got out have stopped here. In the stable Mira kneels at a stall’s door and Tom sits in the straw of the next one. In the inn, across the yard, Nessa is behind the bar and Barnaby at the long table. They stay.', hour: 10.2, zone: 'deepwood',
+      say: 'Talk to Mira and Tom in the stable, then find Nessa and Barnaby in the inn.', at: facing(361.6, 364.6, 367.4, 363.6), setup() { burned('sell'); } },
+    'wick-after-kept': { name: 'Hearthwick after the fire: kept', what: 'Ashenmoor has burned, and you had told Wat to keep the horses. Four who got out are riding through: eight horses stand on a rope on the north road, below the inn, with Barnaby and Nessa up on the first two, Mira going along the line, and Tom at its end. This is the one time they are met. Go well away and come back, and they have gone.', hour: 10.2, zone: 'deepwood',
+      say: 'Talk to the four on the north road. Wat is in the stable, behind the inn.', at: facing(341.5, 389.5, 334, 384.6), setup() { burned('keep'); } },
+    'wick-after-ready': { name: 'Hearthwick after the fire: the horses lent', what: 'The visit before: Ashenmoor has burned, and you have come back up the road. Wat has eight horses roped in a line down the yard, with their tags on, to take over the pass to anybody who cannot walk. Go well away and come back, and four people from Ashenmoor are on the north road with them.', hour: 10.2, zone: 'deepwood',
+      say: 'Talk to Wat, at the head of the horses.', at: facing(354.4, 382.6, 357, 379), setup() { burned('keep', 1); } },
   };
 };

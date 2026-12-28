@@ -6,6 +6,10 @@
 //                  buyer; and either way at once when you have been to Ironhaven since ("True everywhere", section 13 of the page).
 //   what is seen   `town()`: 'before', 'sell' or 'keep'. It changes only where nobody can see it change: with you out of sight of the yard and the mill, or
 //                  behind a dark (a rest, a journey, a save taken up). Everything that stands two ways asks this, so all of it changes together.
+//   after the fire once you have seen Ashenmoor burned, the town goes on by visits (Session 3929; docs/story/after-ashenmoor.md): `after()` is null, then 'ready' (Wat has
+//                  put straw down, or roped eight horses in the yard), then 'come' (the four from Ashenmoor are here, or ride through), then, if the horses were kept,
+//                  'gone'. It goes on by one step while you are out of sight of it or behind a dark, and only once you have been there to see the last (`seen`). Kept
+//                  in the same row. One who answers Wat only after the fire waits the page's week first (`late`). Never answered: nothing, and nobody is met.
 // For what is built next (the page's step 2): `said()`, `saidOn()` (the day and the hour) and `week()`, which is the page's own rule for "a week after".
 import { G } from './ctx.js';
 import { S } from './state.js';
@@ -20,9 +24,23 @@ export const said = () => { const w = row(); return w ? w.said : null; };
 export const saidOn = () => { const w = row(); return w ? { day: w.day, hour: w.hour } : null; };
 /* seven of the world's days since, or been to Ironhaven since */
 export const week = () => { const w = row(); return !!w && (!!w.north || S.w.day - w.day >= 7); };
+/* seen Ashenmoor burned: the wolf-shape's stage of the act, or any after it (game/act-one.js) */
+export const burnt = () => !!(S.w.flags && S.w.flags.burned) && ((S.c.quests && S.c.quests.the_rubbing) || { s: 0 }).s >= 20;
+/* where the four are, told to keep: the middle of the rope of horses on the north road (world/wickafter.js) */
+export const ROPE = [327, 384];
+const HERE = 46;   /* metres from the yard, or from the rope, that are a visit to it */
+export const after = () => { const w = row(); return (w && w.after) || null; };
+/* what comes next, or null while it does not */
+function next() {
+  const w = row(); if (!w || now !== w.said) return null;
+  if (!w.after) return burnt() && (!w.late || week()) ? 'ready' : null;
+  return !w.seen ? null : w.after === 'ready' ? 'come' : w.after === 'come' && w.said === 'keep' ? 'gone' : null;
+}
+/* one step on, by name: the only thing that writes it */
+export function goOn() { const n = next(); if (!n) return false; const w = row(); w.after = n; w.seen = false; G.emit('wicktown', now); G.emit('save'); return true; }
 export function tellWat(answer) {
   if ((answer !== 'sell' && answer !== 'keep') || row()) return false;
-  S.w.wick = { said: answer, day: S.w.day, hour: +hour().toFixed(2), north: false }; G.emit('wick', answer); G.emit('save'); return true;
+  S.w.wick = { said: answer, day: S.w.day, hour: +hour().toFixed(2), north: false }; if (burnt()) S.w.wick.late = true; G.emit('wick', answer); G.emit('save'); return true;
 }
 G.on('region', (id) => { const w = id === 'ironhaven' && row(); if (w && !w.north) w.north = true; });
 
@@ -38,9 +56,10 @@ export const turnNow = () => set();
 function tick() {
   if (!S.w || !G.started) return;
   const h = S.w.day * 24 + hour(), leapt = last !== null && Math.abs(h - last) > 0.2; last = h; if (of !== S.w) { set(); return; }
-  if (due() === now) return;
+  const w = row(); if (w && w.after && !w.seen && G.zone === 'deepwood' && G.player && [YARD, ROPE].some((q) => Math.hypot(G.player.pos.x - q[0], G.player.pos.z - q[1]) < HERE)) w.seen = true;
+  if (due() === now && !next()) return;
   const p = G.player && G.player.pos, away = G.zone !== 'deepwood' || !p || [YARD, MILL].every((q) => Math.hypot(p.x - q[0], p.z - q[1]) > SEEN);
-  if (away || leapt) set();
+  if (away || leapt) { set(); goOn(); }
 }
 /* asked once a frame, among the actors as game/askway.js is: nothing to fight or to draw */
 G.actors.push({ id: 'wick:town', team: 'folk', act: null, dead: true, zone: 'none', pos: { x: 0, y: -999, z: 0 }, hitting: () => false, update: tick });
