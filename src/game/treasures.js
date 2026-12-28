@@ -30,7 +30,7 @@ const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _q = new THREE.Quaternio
 /* `every`: seconds of use to a charge */
 export const SOAR = { sink: 0.67, every: 2 }, LAMP = { every: 8, r: 0.36, cold: 0.09, reach: 15, dark: 0.35 }, NEEDLE = { every: 10, near: 130, gap: 0.022, far: 62 }, GRIP = 0.34, HOME = { speed: 17, more: 26 };
 /* each place at sea, and the chest that is what one came for */
-const LEFT = { light: ['sea-light'], perch: ['sea-perch'], rings: ['sea-rings'], town: ['sea-town-deep'], fog: ['sea-fog'], ice: ['sea:ice'] };
+export const LEFT = { light: ['sea-light'], perch: ['sea-perch'], rings: ['sea-rings'], town: ['sea-town-deep'], fog: ['sea-fog-last'] /* (the axe's: world/fogtie.js; Session 3851) */, ice: ['sea:ice'] };
 
 const on = (slot, id) => S.c.equip[slot] === id, warm = (id) => blowsLeft(id) > 0;
 const used = {};   /* seconds used of the charge now running, by the thing: not worth saving */
