@@ -13,6 +13,7 @@
 // `told` is called as the light goes home, `then` as it ends; both at once, and once, where it is cut short (you walked out of the zone, or died).
 // The view is never touched. The player is held for `HOLD` seconds of the gift and none of the reveal, and nothing can hurt them while either lasts.
 import { G, say } from '../game/ctx.js';
+import { S } from '../game/state.js';
 import { U } from '../render/shared.js';
 import { SIGNS, kinOf } from '../world/oldstone.js';
 import { Hush } from './hush.js';
@@ -79,7 +80,7 @@ export const Moment = {
   /* near one for the first time: its sounds are fetched and its shaders made, so that the moment itself waits for nothing */
   ready() { if (hum) return; hum = true; make(); say('stone_near', G.player.pos); if (!G.post || G.noDraw) return; const r = G.renderer, had = r.getRenderTarget(), c = { traverse: (fn) => halo.traverse(fn), traverseVisible() {} }; r.setRenderTarget(null); r.compile(c, G.camera, sky); const q = new THREE.Mesh(halo.children[0].geometry, runes); r.compile({ traverse: (fn) => fn(q), traverseVisible() {} }, G.post.cam, G.post.qscene); r.setRenderTarget(had); },
   begin(kind, st, then, told) {
-    if (this.on) this.cut(); make(); Object.assign(this, { on: true, st, kind, t: 0, then: then || null, told: told || null, hit: false, off: false, mine: true });
+    if (this.on) this.cut(); make(); Object.assign(this, { on: true, st, kind, t: 0, then: then || null, told: told || null, hit: false, off: false, mine: true, who: S.c });
     const p = G.player, F = st.drawn, K = kinOf(st.magic), size = F ? F.r : 1.7, flat = !F || st.o.form === 'flat'; this.flat = flat; this.size = size;
     say('stone_' + kind + '_' + (st.magic === 'water' ? 'water' : 'wind'), p.pos); p.upT = Math.max(p.upT, G.t + LASTS[kind] + 0.3);
     Hush.on({ music: 'none', secs: kind === 'gift' ? 0.55 : 0.75 });
@@ -101,7 +102,7 @@ export const Moment = {
   },
   update(dt) {
     if (!this.on) { if (this.mine) this.rest(dt); return; }
-    const p = G.player, st = this.st, gift = this.kind === 'gift'; this.t += dt; const t = this.t; if (p.dead || G.zone !== st.o.zone) { this.cut(); return; }
+    const p = G.player, st = this.st, gift = this.kind === 'gift'; this.t += dt; const t = this.t; if (this.who !== S.c) { this.then = this.told = null; this.cut(); return; /* another character's game has been opened */ } if (p.dead || G.zone !== st.o.zone) { this.cut(); return; }
     if (gift) {
       const H = this.hold; if (t < HOLD) { p.vel.x = p.vel.z = 0; let d = H.yaw - p.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); p.yaw += d * Math.min(1, dt * 9); if (H.to && t < 0.6) { const k = Math.min(1, dt * 7); p.pos.x += (H.to[0] - p.pos.x) * k; p.pos.z += (H.to[1] - p.pos.z) * k; } } else p.rapt = false;
       if (t >= LASTS.gift - 0.5 && p.pose === this.pose) p.pose = null;

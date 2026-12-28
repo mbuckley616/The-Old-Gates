@@ -2,16 +2,24 @@
 // The old stones: where a power is earned (Session 3826). Michael, 27 Dec 2026: "These Stones should all be VERY noticeable and distinct, and
 // clearly magical in some way"; and of the gates, "Needs to look like it was carved out of stone, with glowing script / 'code' etched into it".
 //
-// WHAT ONE IS. A piece torn out of a great gate's face: some of its rings, cut across, about the socket that was their middle. The rings do not
-// touch. They stand one over another in the air about a socket at the height of a hand, each its own stone, wide at the top and coming down to
-// a point, so that what holds it up is plainly not the ground. Nothing else in the game is that shape, and the eye finishes the circle.
-// Asleep they have slipped: they lie close, turned out of line, and a slow light goes through the script now and then. As you come near the
-// script lights line by line from the outermost in toward the socket. Awake they stand apart, in line, with light between them.
+// WHAT ONE IS. A piece torn out of a great gate's face, and set up or fallen where it is. A spine: tall slabs split from top to bottom, a line of light
+// down the split, and at the height of a hand the socket, the round thing the whole circle once turned about. And to one side of it what is left of the
+// circle: lengths of its rings, broken at both ends, that touch neither the spine nor the ground nor one another, but stand in the air where they always
+// stood. Script is cut deep in every face, in rows, and the light is in the bottom of the cut. The eye finishes the circle; so does fx/awaken.js.
+// Asleep the rings have slipped out of line and lie closer, and a slow light goes through the script now and then: enough to be seen from a hundred metres.
+// As you come near the script lights line by line from the outermost in toward the socket, and dust or drops lift from the ground. Awake the rings stand
+// apart and in line, with light between them. Yours, it is lit for good, and quiet.
 //
-// THE FAMILY is `KIN`, one row a magic: how its rings are cut, what its light is and how it moves. Wind's is a tall blade of a fan, straight up, thin, its
-// highest pieces broken off and hanging where they broke; its light is white and goes up in gusts. Water's is a wave: every ring longer than the one in it,
-// over to one side, worn round; pale sea-green, and its light runs down and gathers. The other four are a row each when they are wanted.
-// THE FORMS are `FORMS`: great, small, and flat (the same rings laid as a round slab, which turn in their bed).
+// THE FAMILY is `KIN`, one row a magic: its stone, its light, its rings, and how it moves. Wind's is tall and pale: the spine is most of it, split up its whole height, the
+// rings thin, up one side like a wing, their ends blown off and hanging where they broke; the light is white and runs outward in gusts. Water's is low and
+// dark and worn round: the rings come up out of the ground on one side and go over like a wave, each further than the one in it, with pieces falling off
+// the lip; the light is pale sea-green, slow, and runs inward and gathers.
+// ANOTHER SCHOOL IS A ROW: `light` from GLOW (world/glow.js), `ink` its stone dark and pale, `spine`, `rings`, `off` and `far` its shape (below), and `torn`,
+// which side the light starts from; then a row of `OWN` in core/stonesounds.js for what its moment sounds like, a branch in `air` and in `arrive`
+// (fx/awaken.js) for what its element does, and its name in the `for` at the foot of stonesounds.js. Without them it falls back on the wind's. Give it an outline of its
+// own first: at a hundred metres a stone is its outline. What was in mind and was not built or drawn: stone's square and leaning together, nothing in the
+// air; fire's burst outward from the socket on every side; shadow's with the socket gone and the rings round a hole; light's whole, and thin as glass.
+// THE FORMS are `FORMS`: great (open ground), small (a room, a stair), and flat (the same rings laid as a round slab, which turn in their bed).
 // It is drawn by one material a stone (`stoneOf`), one mesh a ring; the states are numbers handed to it (`tick`, from game/earned.js), and it keeps none.
 import { G } from '../game/ctx.js';
 import { lambert } from '../render/shared.js';
