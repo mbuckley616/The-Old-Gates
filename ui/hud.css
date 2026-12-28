@@ -204,4 +204,11 @@
 .wsign i{position:absolute;display:block;width:calc(27px*var(--z));height:calc(30px*var(--z));left:calc(-13.5px*var(--z));bottom:0}
 .wsign .u{stroke:rgba(12,8,5,.62);stroke-width:3.6}.wsign .o{stroke:#e6dabb;stroke-width:1.15}
 .wsign span{position:absolute;left:0;bottom:calc(33px*var(--z));transform:translateX(-50%);font:italic calc(16px*var(--z)) var(--body);color:#e6dabc;white-space:nowrap;opacity:0;transition:opacity .35s}.wsign.close span{opacity:1}
+/* a place to tie up (ui/anchors.js) */
+.wanchor{position:absolute;left:0;top:0;width:0;height:0;opacity:0;will-change:transform}
+.wanchor i{position:absolute;display:block;width:calc(38px*var(--z));height:calc(38px*var(--z));left:calc(-19px*var(--z));bottom:0;animation:wmark 3.4s ease-in-out infinite}
+.wanchor svg{display:block;width:100%;height:100%;overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.wanchor .f{fill:rgba(18,11,4,.5);stroke:none}.wanchor .u{stroke:rgba(12,8,5,.7);stroke-width:4}.wanchor .o{stroke:#e6dabb;stroke-width:1.6}.wanchor .r{opacity:0;stroke:#ffd368;stroke-width:1.6;transition:opacity .25s}
+.wanchor b{position:absolute;left:calc(23px*var(--z));bottom:calc(11px*var(--z));font:500 calc(15px*var(--z)) var(--body);color:#e6dabc;white-space:nowrap}
+.wanchor.now .o{stroke:#ffd368;stroke-width:2.1}.wanchor.now .r{opacity:1}.wanchor.now b{color:#f7dfa2}
 @keyframes wmark{0%,100%{transform:translateY(0);opacity:.88}50%{transform:translateY(calc(-3px*var(--z)));opacity:1}}
