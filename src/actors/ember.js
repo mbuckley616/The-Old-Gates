@@ -54,7 +54,7 @@ export const EMBER = { hp: 360, power: 15, posture: 150, armor: 0.15, poise: 1, 
 export const EMB = {
   arena: 16.5, crowdR: 3.4, crowd: 3.2, crowd2: 2.4, ease: 2, half: 0.5, quick: 0.8, fast: 2.5, turn2: 3.3, longer: 1.7,
   goutCd: 3.4, lineCd: 4.6, ringCd: 6.5, flareCd: 4.5, slack: { flare: 1.4, slam: 0 },
-  farR: 9, far: 0.55, eats: 0.3, eatsWord: 0.45, feet: 0.5, first: 0.2, every: 0.6, lit: 0.3, out: 1.0, most: 14,
+  farR: 9, far: 0.55, eats: 0.45 /* (0.3 until Session 3884: one who stood and only clicked with a bow won 9 of 12) */, eatsWord: 0.45, feet: 0.5, first: 0.2, every: 0.6, lit: 0.3, out: 1.0, most: 14,
 };
 /* the blows. Nothing the floor does is guarded or turned (`unblockable`): it is left, jumped or rolled through. The
    slam is guarded at a heavy blow's price and not turned. `ground`: only one with feet on the floor is struck */
@@ -661,7 +661,7 @@ EMBER.think = mind;
 export { layFire, wave, tick, clearFires };   /* the fire a small one leaves is this one's (actors/gate-wisps.js; Session 3680) */
 
 /* its body and what it keeps, onto a foe just made (actors/foes.js calls this where bodies are picked) */
-/* what is thrown at it goes through its fire first. While the flame burns whole, part of an arrow's harm and more of a
+/* what is thrown at it goes through its fire first. While the flame burns whole, as much of an arrow's harm as of a
    staff's dart is burnt up before it reaches the stone: given back as the blow lands (the bus's 'hit' comes before the
    count of who is down). Under half, with the flame guttered, a shot does all it does anywhere. The table of what each
    kind takes (TAKES, game/combat.js) is not used: the pack measures weapons against each other by it */

@@ -165,12 +165,13 @@ export function gargoyleHere() { return [{ id: GATE2.ids.gargoyle, kind: 'gargoy
    that what each holds is what it held: one down in the fallen hall's pit, now in the hollow off it (reach 1); a box
    behind the guardian, now in the locked store (reach 2, and a box holds less); and the vault's, behind the last
    fight (reach 2). Two lesser boxes are new (Session 3444), each for one who has a power: on the balcony in the court's wall, a great
-   jump up; and on the far ledge of the shaft, the wind's run across. A chest's front is its -z: each looks at where
+   jump up; and on the far ledge of the shaft, the wind's run across; only a power reaches them, so they are reach 3 by the
+   rule, where they were 1 (Session 3884): the ledge's holds a war bow, and nothing else in this gate is for a hand that shoots. A chest's front is its -z: each looks at where
    a player stands, and what it holds is thrown onto level floor */
 export const CHESTS = [
   { id: 'gate2-pit', zone: 'gate2', small: true, x: -41.3, z: -50.4, yaw: -Math.PI / 2, reach: 1 },
-  { id: 'gate2-high', zone: 'gate2', small: true, x: -0.6, z: -66.4, yaw: Math.PI, reach: 1 },
-  { id: 'gate2-ledge', zone: 'gate2', small: true, x: -80.2, z: -8.2, yaw: Math.PI / 2, reach: 1 },
+  { id: 'gate2-high', zone: 'gate2', small: true, x: -0.6, z: -66.4, yaw: Math.PI, reach: 3 },
+  { id: 'gate2-ledge', zone: 'gate2', small: true, x: -80.2, z: -8.2, yaw: Math.PI / 2, reach: 3 },
   { id: 'gate2-niche', zone: 'gate2', small: true, x: -30, z: -25.2, yaw: Math.PI, reach: 2 },
   { id: 'gate2-vault', zone: 'gate2', x: -30, z: 44.6, yaw: 0, reach: 2 },
 ];
