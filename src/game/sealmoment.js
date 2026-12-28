@@ -117,7 +117,7 @@ export const Sealing = {
     if (!this.hold && this.k <= 0.02) for (const [how, key] of O) if (Input.pressed(key)) { Input.clear(key); this.hold = { how, key, t: 0, beat: 0, x: p.pos.x, z: p.pos.z }; p.armed = false; p.keepOut = false; p.target = null; p.act = null; p.pose = this.pose = (P) => this.hands(P); say(how === 'mend' ? 'seal_grip' : 'seal_palm', p.pos); break; }
     const h = this.hold; if (h) {
       h.t += dt; this.k = clamp(h.t / HOLDS); p.rapt = true; p.vel.x = p.vel.z = 0; p.upT = Math.max(p.upT, G.t + 0.3); const [x, z] = STAND[h.how], e = Math.min(1, dt * 7); p.pos.x += (x - p.pos.x) * e; p.pos.z += (z - p.pos.z) * e; p.yaw += Math.atan2(Math.sin(-p.yaw), Math.cos(-p.yaw)) * Math.min(1, dt * 9);
-      if (h.t > h.beat) { h.beat += 0.42; say(h.how === 'mend' ? 'seal_draw' : 'seal_pull', p.pos, 0.5 + 0.5 * this.k); if (h.how === 'mend' && this.k > 0.3) G.cam.shake(0.05 + 0.08 * this.k); } if (G.cam) G.cam.closer = 0.5 * ramp(this.k, 0, 0.6); this.dust(dt, h.how, this.k);
+      if (h.t > h.beat) { h.beat += 0.42; say(h.how === 'mend' ? 'seal_draw' : 'seal_pull', p.pos, 0.5 + 0.5 * this.k); if (h.how === 'mend' && this.k > 0.3) G.cam.shake(0.05 + 0.08 * this.k); } if (G.cam) G.cam.closer = -0.8 * ramp(this.k, 0, 0.6);   /* the view draws back, never turned: more of the seal is in it */ this.dust(dt, h.how, this.k);
       if (this.k >= 1) { const how = h.how; this.hold = null; this.begin(how); return; }
     } else if (this.k > 0) this.k = Math.max(0, this.k - dt * 1.8);
     this.show(O.map(([how, key, label]) => ({ key, label, k: h && h.how === how ? this.k : 0, off: h && h.how !== how })));
@@ -140,7 +140,7 @@ export const Sealing = {
   begin(how, quiet) {
     const p = G.player, was = this.state(); this.scene = { how, t: 0, was, pass: 0, cor: U.uCorrupt.value, from: { free: Seal.s.free, pull: Seal.s.pull, sag: Seal.s.sag || 0, out: Seal.s.out }, cut: null, marks: new Set() }; grant(how);
     this.k = 0; this.thrown = false; G.cinematic = true; G.control = false; p.rapt = true; p.armed = false; p.target = null; p.act = null; p.block = false; p.mode = 'move'; p.vel.set(0, 0, 0); p.pose = this.pose = (P) => this.hands(P); [p.pos.x, p.pos.z] = STAND[how]; p.yaw = 0; p.pos.y = Math.max(p.pos.y, SEAL.floor);
-    G.prompt = null; G.music = 'none'; this.music = true; lens(); if (!this.readyFor) this.ready(); Input.release && Input.release(); this.show([]); if (!quiet) say('seal_first', p.pos); return this.scene;
+    if (G.cam) G.cam.closer = 0; G.prompt = null; G.music = 'none'; this.music = true; lens(); if (!this.readyFor) this.ready(); Input.release && Input.release(); this.show([]); if (!quiet) say('seal_first', p.pos); return this.scene;
   },
   play(dt) {
     const o = this.scene, p = G.player, s = Seal.s, was = o.t, mend = o.how === 'mend'; o.t += dt; const t = o.t, at = (x, fn) => { if (was < x && t >= x && !o.marks.has(x)) { o.marks.add(x); fn(); } }; p.upT = Math.max(p.upT, G.t + 1.5); p.vel.x = p.vel.z = 0; p.rapt = true;
