@@ -73,7 +73,7 @@ export function buildHare(o = {}) {
   const fur = (h, x, y, z) => { const e = h + (vnoise(z * 4 + off, x * 5, 7) - 0.5) * 0.35; let a = mix(P.side, P.back, smooth(0.25, 0.9, e)); a = mix(a, P.under, smooth(-0.3, -0.72, e)); return ticked(a, x, y, z, 0.62 * smooth(-0.55, 0.5, e)); };
   const B = new Builder(HARE_BONES);
   /* hair over a tube: each lock rooted on the skin, lying along `flow` */
-  const hairs = (rings, n, u, v, th, flow, len, wid, col, w0) => { for (let i = 0; i < n; i++) {
+  const hairs = (rings, n, u, v, th, flow, len, wid, col, w0) => { if (o.bare) return; for (let i = 0; i < n; i++) {
     const at = R() * (rings.length - 1.001), j = Math.floor(at), t = at - j, a = rings[j], b = rings[j + 1], g = (k) => a[k] + (b[k] - a[k]) * t, q = th[0] + (th[1] - th[0]) * R(), cs = Math.cos(q), sn = Math.sin(q), ru = g('ru'), rv = sn < 0 ? g('rvF') : g('rv');
     const p = [0, 1, 2].map((k) => a.p[k] + (b.p[k] - a.p[k]) * t + u[k] * cs * ru + v[k] * sn * rv), ax = [0, 1, 2].map((k) => b.p[k] - a.p[k]), al = Math.hypot(...ax) || 1, slope = ((b.ru + b.rv) - (a.ru + a.rv)) / 2 / al, n0 = norm([0, 1, 2].map((k) => u[k] * cs / ru + v[k] * sn / rv)), nn = norm([0, 1, 2].map((k) => n0[k] - ax[k] / al * slope)), f = typeof flow === 'function' ? flow(p, nn) : flow, col0 = col(p, sn);
     const l0 = (B.lit ||= []).length; tuft(B, p, nn, lay(nn, norm(f), 0.02), len * (0.7 + R() * 0.6), wid * (0.8 + R() * 0.4), shade(col0, 0.96), shade(col0, 0.98 + R() * 0.1), w0 || (t < 0.5 ? a.w : b.w)); for (let k = l0; k < B.lit.length; k++) { const e = B.lit[k]; e[1] = norm([0, 1, 2].map((m) => e[1][m] * 0.25 + nn[m])); }   /* lit as the skin it lies on, or it is a feather */
@@ -98,15 +98,15 @@ export function buildHare(o = {}) {
   hairs(head.slice(5, 14), 70, X, HV, [Math.PI + 0.1, TAU - 0.1], [0, -0.6, 0.8], 0.09, 0.02, (p, sn) => hex(mix(P.cheek, P.under, 0.7)));
   for (const sx of [1, -1]) {
     /* the eye: large, amber, the pupil wide, a glint high in it, a dark rim and a brow over it */
-    const e = hp(0.27, 0.06, sx * 0.197);
+    const e = hp(0.27, 0.06, sx * 0.197); if (!o.bare) {
     B.ellipsoid([e[0] - sx * 0.012, e[1], e[2]], [0.026, 0.074, 0.08], 0x120d0a, H, { ws: 10, hs: 6 });
     B.ellipsoid(e, [0.032, 0.059, 0.064], c.eye, H, { ws: 12, hs: 8 });
     B.ellipsoid([e[0] + sx * 0.0095, e[1], e[2] - 0.004], [0.026, 0.041, 0.044], 0x070504, H, { ws: 10, hs: 6 });
     B.ellipsoid([e[0] + sx * 0.032, e[1] + 0.02, e[2] - 0.017], [0.0065, 0.01, 0.011], 0xf4efe2, H, { ws: 6, hs: 4 });
-    { const n = 9, w = 0.079; for (let i = 0; i < n; i++) { const q = (k) => { const a = lerp(0.12, Math.PI - 0.25, k / n), t = 0.27 + Math.cos(a) * w * 1.08, f = 0.06 + Math.sin(a) * w; return hp(t, f, sx * (0.203 - 0.012 * Math.sin(a))); }; strap(B, q(i), q(i + 1), 0.013, c.back, H, H); } }   /* the upper lid, an arc over it */
+    { const n = 9, w = 0.079; for (let i = 0; i < n; i++) { const q = (k) => { const a = lerp(0.12, Math.PI - 0.25, k / n), t = 0.27 + Math.cos(a) * w * 1.08, f = 0.06 + Math.sin(a) * w; return hp(t, f, sx * (0.203 - 0.012 * Math.sin(a))); }; strap(B, q(i), q(i + 1), 0.013, c.back, H, H); } } }   /* the upper lid, an arc over it */
     /* the lip, split: a pad each side of the cleft, and the whiskers out of it */
     const m = hp(0.705, -0.07, sx * 0.058); B.ellipsoid(m, [0.068, 0.072, 0.08], (x, y, z) => hex(mix(P.under, P.cheek, 0.25)), H, { ws: 9, hs: 6 });
-    for (let k = 0; k < 5; k++) { const a = hp(0.7 - k * 0.014, -0.06 - (k % 3) * 0.022, sx * 0.118), l = 0.3 + (k % 3) * 0.07; strap(B, a, [a[0] + sx * l, a[1] - 0.03 + (k - 2) * 0.05, a[2] + 0.1 + k * 0.03], 0.0022, 0xd8d2c4, H, H); }
+    if (!o.bare) for (let k = 0; k < 5; k++) { const a = hp(0.7 - k * 0.014, -0.06 - (k % 3) * 0.022, sx * 0.118), l = 0.3 + (k % 3) * 0.07; strap(B, a, [a[0] + sx * l, a[1] - 0.03 + (k - 2) * 0.05, a[2] + 0.1 + k * 0.03], 0.0022, 0xd8d2c4, H, H); }
     const n = hp(0.792, 0.012, sx * 0.034); B.ellipsoid(n, [0.016, 0.024, 0.017], 0x1d1210, H, { ws: 6, hs: 4 });
   }
   /* the nose between them, and the cleft down from it */
@@ -148,7 +148,7 @@ export function buildHare(o = {}) {
   // ---- the scut: short, black above and white under, and carried up
   { const T = ['tail', 1], ts = [{ p: [0, 1.17, 0.9], ru: 0.06, rv: 0.06, w: ['hips', 0.6, 'tail', 0.4] }, { p: [0, 1.21, 1.0], ru: 0.1, rv: 0.085, w: T }, { p: [0, 1.29, 1.09], ru: 0.11, rv: 0.085, w: T }, { p: [0, 1.38, 1.13], ru: 0.08, rv: 0.06, w: T }, { p: [0, 1.44, 1.14], ru: 0.02, rv: 0.02, w: T }], tv = norm([0, 0.75, -0.66]), white = hex(mix(P.under, [1, 1, 1], 0.4));
     hull(B, ts, { u: X, v: tv, seg: 10, sub: 2, col: (x, y, z, r, cs, sn) => (sn > 0.35 ? c.tip : white) }); hairs(ts.slice(1, 4), 70, X, tv, [0, TAU], [0, 1, 0.45], 0.12, 0.024, (p, sn) => (sn > 0.45 ? c.tip : white), T); }
-  const geo = B.geometry(), nor = geo.attributes.normal;
+  const geo = B.geometry(), nor = geo.attributes.normal; if (o.bare) return geo; /* her shape and no more, for one bound to another's bones: no hair, no eye, no whisker (fx/lightbody.js; Session 3849) */
   for (const [at, v] of B.lit || []) for (let i = 0; i < 3; i++) nor.setXYZ(at + i, v[0], v[1], v[2]);
   const skel = makeSkeleton(HARE_BONES), mesh = new THREE.SkinnedMesh(geo, bodyMaterial()), skeleton = new THREE.Skeleton(skel.list);
   mesh.add(skel.root); mesh.bind(skeleton); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;

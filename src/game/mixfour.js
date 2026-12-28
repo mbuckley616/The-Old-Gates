@@ -5,8 +5,10 @@
 //     unseen. In the dark it costs less, and you are hidden longer.
 //   Light's jump goes off under your feet: whoever is near is blinded, and the dead are burnt by it and thrown.
 //   Wind's dodge throws you one way and everybody behind you the other. In the air too, once a jump.
-//   Water's dodge moves you nowhere: for half a second you are water. A blow goes through you and whoever struck it is
-//     chilled, and slow; twice, frozen. A fall that ends in it does no harm.
+//   Water's dodge moves you nowhere: for a little over a second you are water (half a second until Session 3850; his note of 28 Dec 2026:
+//     "needs some other bonus or needs to last longer"). A blow goes through you, and so does whoever struck it; they are chilled, and slow;
+//     twice, frozen. The first blow of each gives a third of its price back (12 magicka, and 4). A fall that ends in it does no harm: from high up you go to
+//     a puddle and rise out of it, held there until you stand. No breath of magicka comes while it holds, or a staff would pay for it.
 // A tap of jump is a plain jump with the first two: the power is in holding it, and comes a quarter of a second after. Nothing
 // here is carried by anything once it ends: `clear` and `drop` let go of all of it. Every number is a first guess.
 import { G, say } from './ctx.js';
@@ -18,17 +20,18 @@ import { lightAt } from '../actors/foes.js';
 import { damp, lerp } from '../core/util.js';
 import { Looks } from '../fx/schoolfx.js';
 import { Doubles } from '../fx/doubles.js';
-import { drawWater, noWater, daybreak, parted, flashing, noFlash } from '../fx/mixfx.js';
+import { daybreak, parted, flashing, noFlash } from '../fx/mixfx.js';
+import { drawWater, warm, release, struck, fallen, FORM } from '../fx/waterform.js';
 
 const V3 = THREE.Vector3, GRAV = 24;
 export const AFTER = 0.24;   /* jump held this long, and it is the power that is asked for: just short of a plain jump's top. Stone's gathering begins at 0.16, but a point at a time; here the whole price goes at once, so a press held a moment too long out of habit must not be one */
 export const LEFT = { high: 5, lit: 20, dark: 8, hid: [2, 4], stands: [3, 5], r: 20, near: 1.3, struck: 2.7, takes: 4 };
 export const DAY = { high: 3.5, cost: 20, r: 7, dead: 1.6, out: 7, up: 4.5 };
 export const GALE = { cost: 14, secs: 0.42, speed: 14, up: 7.2, safe: 0.3, wait: 0.35, reach: 7, arc: 1.15, close: 2.2, out: 10, lift: 5, dmg: 0.2 };
-export const FLOW = { cost: 9, secs: 0.55, wait: 0.3, chill: 0.55 };
+export const FLOW = { cost: 12, back: 4, secs: 1.1, wait: 0.5, chill: 0.55, slow: 2.4, high: 17 /* as hard as a fall that would have hurt (LANDING, actors/actor.js) */ };
 
 export const Four = {
-  S: null, M: null, from: null, still: null, dbl: null, lure: null, hidT: -9, galeT: -9, flowT: -9, dayT: -9,
+  K: FLOW, S: null, M: null, from: null, still: null, dbl: null, lure: null, hidT: -9, galeT: -9, flowT: -9, dayT: -9,
   init(schools, mixed) {
     this.S = schools; this.M = mixed;
     /* a plain jump off the ground: the power may follow it */
@@ -36,7 +39,9 @@ export const Four = {
     /* a blow that found you water */
     G.on('dodged', (tgt, att, def) => {
       const w = schools.pw; if (!w || w.kind !== 'flow' || tgt !== G.player || !att || att.dead || att === tgt) return; const key = att.act || def; if (w.met.has(key)) return; w.met.add(key);
-      G.sound?.play('step_water', { vol: 1.2, pitch: 0.9, at: tgt.pos }); Looks.ice(tgt.centre(new V3()), 10); w.hitK = 1; if (def && (def.shot || def.spell)) return; schools.chill(att, FLOW.chill); att.post += att.postMax * 0.15; att.postT = G.t;
+      const first = !w.gave; struck(tgt, att.pos, def && def.low ? 0.6 : 1.15, first);
+      if (first) { w.gave = true; if (!schools.free) { tgt.mp = Math.min(tgt.mpMax, tgt.mp + FLOW.back); G.emit('mpback', FLOW.back); G.fx?.number(tgt.centre(new V3()).setY(tgt.pos.y + 1.7), '+' + FLOW.back, 'back'); } }
+      if (def && (def.shot || def.spell)) return; schools.chill(att, FLOW.chill); att.post += att.postMax * 0.15; att.postT = G.t;
     });
   },
   get hid() { return G.t < this.hidT; },
@@ -99,11 +104,15 @@ export const Four = {
 
   /* ---- water's dodge */
   flow(p) {
-    const c = this.S; if (!c.pay(FLOW.cost)) return; this.M.spout = null; this.flowT = G.t; p.act = null; p.block = false; p.gliding = false; p.leaping = false; p.charge = -1; c.pw = { kind: 'flow', t: 0, met: new Set(), hitK: 0 }; p.mode = 'power'; p.vel.y = Math.min(p.vel.y, 2);
+    const c = this.S; if (!c.pay(FLOW.cost)) return; this.M.spout = null; this.flowT = G.t; p.act = null; p.block = false; p.gliding = false; p.leaping = false; p.charge = -1; c.pw = { kind: 'flow', t: 0, met: new Set(), gave: false, down: p.grounded ? 0 : Math.max(0, -p.vel.y), pud: -1 }; p.water = true; p.mode = 'power'; p.vel.y = Math.min(p.vel.y, 2);
     G.sound?.play('step_water', { vol: 1.3, pitch: 0.75, at: p.pos }); G.emit('rolled');
   },
   flowing(p, w, dt) {
-    if (w.t >= FLOW.secs || p.dead || p.wet > 1) { this.S.ended(p); return true; } p.iframe = true; p.softFall = true; const k = p.icy ? 0.6 : 3.2; p.vel.x = damp(p.vel.x, 0, k, dt); p.vel.z = damp(p.vel.z, 0, k, dt); return true;
+    /* come down from high up: a puddle, and out of it again (fx/waterform.js) before the ground is given back to your feet */
+    if (p.grounded) { if (w.down > FLOW.high && w.pud < 0 && !(p.wet > 0.6)) { w.pud = 0; fallen(p, w.down); } w.down = 0; } else w.down = Math.max(0, -p.vel.y);
+    if (w.pud >= 0) w.pud += dt;
+    if ((w.pud >= 0 ? w.pud >= FORM.fall : w.t >= FLOW.secs) || p.dead || p.wet > 1) { this.S.ended(p); return true; }
+    p.iframe = true; p.softFall = true; p.mpT = G.t; const k = w.pud >= 0 ? 30 : p.icy ? 0.6 : FLOW.slow; p.vel.x = damp(p.vel.x, 0, k, dt); p.vel.z = damp(p.vel.z, 0, k, dt); return true;
   },
 
   /* ---- every step, after the bodies have moved */
@@ -121,8 +130,8 @@ export const Four = {
     if (this.hid && (p.dead || (p.act && p.act.def.hit && p.act.t >= p.act.def.hit[0]))) this.hidT = -9;   /* you show yourself by striking */
   },
   using(id, a) { const w = this.S.pw; return a === 'jump' ? (id === 'scath' ? this.hid || !!this.lure : id === 'solas' && G.t - this.dayT < 0.5) : !!w && w.kind === (id === 'gaoth' ? 'gale' : 'flow'); },
-  frame(p, dt) { const w = this.S.pw; drawWater(p, w && w.kind === 'flow' ? w : null, dt); flashing(dt); },
+  frame(p, dt) { const w = this.S.pw; if (this.S.way('dodge') === 'uisce') warm(p); drawWater(p, w && w.kind === 'flow' ? w : null, dt); flashing(dt); },
   /* the choice has changed */
   let(a) { if (a === 'jump') { this.from = null; this.hidT = -9; this.drop(); } },
-  clear() { this.from = null; this.hidT = this.galeT = this.flowT = -9; this.lure = null; this.dbl = null; this.still = null; this.landed = false; noWater(); noFlash(); },
+  clear() { this.from = null; this.hidT = this.galeT = this.flowT = -9; this.lure = null; this.dbl = null; this.still = null; this.landed = false; release(); noFlash(); },
 };

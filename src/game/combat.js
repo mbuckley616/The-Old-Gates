@@ -127,7 +127,7 @@ export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.
     G.emit('blocked', tgt, att, dmg);
     return 'block';
   }
-  dmg *= hard * (1 - clamp(tgt.armor, 0, 0.8));
+  dmg *= hard * (1 - clamp(tgt.armor, 0, 0.8) * (att.through ?? 1) /* a high grade's blow goes part way through what you wear (game/grades.js; Session 3852: its test links alone) */);
   dmg = Math.max(1, Math.round(dmg));
   tgt.hp -= dmg; tgt.post += def.post * 10 * (att.postK || 1) * (att.postMod ? att.postMod(def) : 1); tgt.postT = G.t;
   G.fx?.spark(pt, tgt.bloodless ? 'dust' : 'hit', def.big || keen ? 18 : 10, kx, kz);

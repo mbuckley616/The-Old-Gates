@@ -69,7 +69,7 @@ export const HUD = {
     /* bound by an enemy (actors/taken.js, `bind`; Session 3449): the meter that fast presses fill, and the words under it. Plain draft words */
     this.slip = el('div', 'slip', h, '<u><i></i></u><span></span>'); this.slipFill = this.slip.querySelector('i'); this.slipText = this.slip.querySelector('span');
     this.tutor = el('div', 'tutor', h); this._teach = '';   /* the crypt's one line at a time (game/tutor.js) */
-    this.boss = el('div', 'boss', h); this.bossName = el('div', 'boss-name', this.boss); const bb = el('div', 'boss-bar', this.boss); this.bossGhost = el('i', 'ghost', bb); this.bossFill = el('i', 'fill', bb); this.bossG = 1;
+    this.boss = el('div', 'boss', h); this.bossName = el('div', 'boss-name', this.boss); const bb = el('div', 'boss-bar', this.boss); this.bossGhost = el('i', 'ghost', bb); this.bossFill = el('i', 'fill', bb); this.bossG = 1; this.bossMarks = null;
     this.foeBars = []; for (let i = 0; i < 8; i++) { const b = el('div', 'foebar', h); this.foeBars.push({ b, f: el('i', '', b), p: el('u', '', b), c: null }); }
     this.ret = el('div', 'reticle', h); this.dot = el('div', 'aimdot', h);
     /* the sign for sneaking (his A of 15 Dec 2026): an eye at the foot of the crosshair, shown while you are crouched.
@@ -94,6 +94,7 @@ export const HUD = {
     G.on('talk', (view) => this.showTalk(view));
     G.on('talkClose', () => { this.talk.classList.remove('on'); });
     G.on('nomp', () => { const b = this.bars.mp.b; b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); say('deny'); });
+    G.on('mpback', () => { const b = this.bars.mp.b; b.classList.remove('back'); void b.offsetWidth; b.classList.add('back'); });   /* a blow let through while water gives some of it back (game/mixfour.js; Session 3850) */
     G.on('nostam', () => { const b = this.bars.st.b; b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); say('deny'); });
     G.on('quest', () => { this.trackDirty = true; this.quiet = false; }); G.on('inv', () => (this.trackDirty = true));
     addEventListener('keydown', (e) => {
@@ -237,14 +238,16 @@ export const HUD = {
     const w = innerWidth, hgt = innerHeight; let n = 0;
     const boss = G.boss && !G.boss.dead ? G.boss : null;
     this.boss.classList.toggle('on', !!boss);
-    if (boss) { const f = clamp(boss.hp / boss.hpMax, 0, 1); this.bossG = f > this.bossG ? f : damp(this.bossG, f, 1.6, dt); txt(this.bossName, boss.name); set(this.bossFill, 'width', (f * 100).toFixed(1) + '%'); set(this.bossGhost, 'width', (this.bossG * 100).toFixed(1) + '%'); }
+    if (boss) { const f = clamp(boss.hp / boss.hpMax, 0, 1); this.bossG = f > this.bossG ? f : damp(this.bossG, f, 1.6, dt); txt(this.bossName, boss.name); if (G.grades || this.bossMarks) { if (!this.bossMarks) this.bossMarks = el('div', 'grade', this.boss); if (G.grades) G.grades.draw(this.bossMarks, boss); else this.bossMarks.innerHTML = this.bossMarks._key = ''; } set(this.bossFill, 'width', (f * 100).toFixed(1) + '%'); set(this.bossGhost, 'width', (this.bossG * 100).toFixed(1) + '%'); }
     /* one who fights beside you has a bar as they do, in a colour of his own, while he is being hurt or mending */
     for (const o of G.crown && G.crown.length ? [...G.crown, ...(G.ally ? [G.ally] : []), ...G.foes] /* the Crown's soldiers afield (actors/crown.js) */ : G.ally ? [G.ally, ...G.foes] : G.foes) {
       if (n >= this.foeBars.length) break;
-      if (o.dead || o.gone || o.boss || o.zone !== G.zone || (G.t - o.hpShown > 5 && p.target !== o)) continue;
+      const seen = G.grades && G.boss !== o && G.grades.looked(o);   /* (a boss too, until its own bar is up) */
+      if (o.dead || o.gone || (o.boss && !seen) || o.zone !== G.zone || (G.t - o.hpShown > 5 && p.target !== o && !seen)) continue;
       o.headPos(_v); _v.y += 0.38 * o.scale; _v.project(cam); if (_v.z > 1 || Math.abs(_v.x) > 1.1) continue;
       const fb = this.foeBars[n++]; set(fb.b, 'opacity', '1'); set(fb.b, 'transform', `translate(${((_v.x * 0.5 + 0.5) * w).toFixed(0)}px,${((-_v.y * 0.5 + 0.5) * hgt).toFixed(0)}px) translate(-50%,-50%)`);
       set(fb.f, 'width', (clamp(o.hp / o.hpMax, 0, 1) * 100).toFixed(0) + '%'); set(fb.p, 'width', (clamp(o.post / o.postMax, 0, 1) * 100).toFixed(0) + '%'); fb.b.classList.toggle('open', o.mode === 'stagger'); fb.b.classList.toggle('ally', o.team === 'ally');
+      if (G.grades || fb.g) { if (!fb.g) fb.g = el('div', 'grade', fb.b); if (G.grades) G.grades.draw(fb.g, o); else fb.g.innerHTML = fb.g._key = ''; fb.b.classList.toggle('only', !!G.grades && (o.boss || (G.t - o.hpShown > 5 && p.target !== o))); }   /* how hard it is, before the fight (game/grades.js; its test links alone) */
       if (G.schools || fb.c) { const cold = G.schools && o.sch ? (o.sch.ice > G.t ? 1 : o.sch.chill || 0) : 0; if (!fb.c && cold) fb.c = el('s', '', fb.b); if (fb.c) { set(fb.c, 'width', (cold * 100).toFixed(0) + '%'); fb.b.classList.toggle('cold', cold > 0.01); fb.b.classList.toggle('ice', cold >= 1); } }   /* how near it is to frozen, over the bar (game/schools.js; its test links alone) */
     }
     for (; n < this.foeBars.length; n++) set(this.foeBars[n].b, 'opacity', '0');

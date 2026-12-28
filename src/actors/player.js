@@ -222,7 +222,7 @@ export class Player extends Actor {
     const asked = this.rollAsk >= 0 && this.airT - this.rollAsk <= ROLL_SAVE; this.rollAsk = -1; let rolled = false;
     if (asked && this.mode === 'move' && !this.dead && G.control) { const v = Math.hypot(this.vel.x, this.vel.z); this.roll(v > 1 ? Math.atan2(-this.vel.x, -this.vel.z) : this.yaw); rolled = this.mode === 'roll'; }
     const hard = sp - (rolled ? ROLL_TAKES : 0);
-    if (soft) { if (sp > FALL_FREE) { if (!G.schools || G.schools.earned) G.fx?.ring(this.pos.x, this.pos.y, this.pos.z, 2.2, 0x6fb0ff, 0.5); G.cam.shake(0.3); } }
+    if (soft) { if (sp > FALL_FREE) { if ((!G.schools || G.schools.earned) && !this.water /* (it has a splash of its own: fx/waterform.js) */) G.fx?.ring(this.pos.x, this.pos.y, this.pos.z, 2.2, 0x6fb0ff, 0.5); G.cam.shake(0.3); } }
     else if (hard > FALL_FREE && !this.dead) { this.hp -= (hard - FALL_FREE) * FALL_HURT * (spendWard('fall') ? WARD.fall : 1) /* (a warm Featherfall Cape; Session 3640) */; G.cam.shake(0.5); if (this.hp <= 0) this.onDie(this, 0, 0); }
   }
 
