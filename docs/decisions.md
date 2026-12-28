@@ -6,6 +6,31 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The ship, New Game, skating, Hearthwick, magic and the undead, and the small finds on the roads (28 Dec 2026, 15:15 to 15:42 UTC; taps and notes on the control room; recorded by a local session)
+- **How does your ship become yours?** (#3430) A, bring her back to life: she stands half-repaired in the boatyard, three parts are missing, each in a hard place nearby, no gold; B, buy her for about 3,000 gold; C, steal
+her. **Michael:** A. "Maybe you get offered a ship (that is broken / in need of repairs) as part of the questline to help you investigate the gates on the other islands? Maybe you can get the basics to repair it for free
+through what you outlined here in option A, but there is a whole suite of upgrades you can pay for at any harbor to improve the ship. This should be the barrier to prevent you from accessing the other islands. Once your ship
+is assembled, you can travel freely." *In hand:* Session 3902 writes the quest and the upgrades on paper, and stands the broken ship in Portclare's yard on a link.
+- **Should New Game start the new first act?** (#3441) A, yes, switch now; B, after he has played it. **Michael:** A. *In hand:* Session 3898. Saves made before it carry on as they are; what comes after the act stays shut.
+- **Skating is faster than your ship. Change it?** (#3442) A, the open sea tires you; B, a faster ship; C, leave it. **Michael:** C. "It still costs magic to use, it's not like you can do this endlessly... I don't see this as a
+problem. I also think it could be cool for chasing down other ships." Nothing is changed.
+- **Build Hearthwick with these lines?** (#3444) A, yes, with people from burned Ashenmoor; B, yes, but nobody from Ashenmoor; C, not yet. **Michael:** A. *In hand:* Session 3901 builds the stable and the choice, and drafts the
+Ashenmoor people's lines, which come to him before they are built.
+- **Should magic kill the undead this fast?** (#3451) A, leave it; B, take away the bonus; C, tougher undead for mages in the first act. **Michael:** A. "Do we have a good balance of weaknesses / resistances across all enemies in
+the game? I hadn't thought about this much until now. I don't mind this provided that wand or staff attacks are balanced otherwise, and aren't totally broken against all enemies. Also, is magic regen with a wand or staff broken? I
+think it's fine for normal attacks to replenish the way it does, but when you consider that same pool is used for magical abilities, it might be game-breaking. But again maybe that's an incentive to use magic weapons? I just want
+to be mindful of balance. Maybe wearing heavy armor reduces the efficacy of wands and staffs or something? Another observation - staff and wand attacks auto-lock onto enemies. They should work similarly to the bow where it is
+reticle/aim based. I was attacking freely in this test, but my attack orbs were shooting straight into the ground, because they were auto-locking to enemies that were underground. Also, being able to lock onto something that is
+behind a wall / obscured in any way feels wrong to me." *In hand:* Session 3896 aims the staff and the wand by the reticle and gives no lock to what cannot be seen; Session 3897 answers the questions with numbers.
+- **Eleven small finds on the empty roads** (3870, `road-toll` and the rest). **Michael:** "Yes - this sort of thing is great. However, a few thoughts: 1. The Toll is a bit corny. I like the idea of the toll being a bit of a joke, and
+the money falling out of the back. The toll arm being automated though and having the red and white striping feels too modern. Also - is this meant to convey that the crown is incompetent or disorganized? Maybe it would make more
+sense to have a character here that is impersonating a toll guard, and is essentially just a goofy highwayman masquerading as a crown official. You can press him on it or just give him the money, but if you approach within (X)
+meters of him, he automatically stops you and forces a dialog. 2. The purse in the road is a good idea and fun, but I would like to see it disguised a bit better. It's a bit too obvious. Also the outlaws standing near it are
+plainly visible. The log should also ragdoll you, not just stagger. Broadly though, yes - this is the kind of thing I would love more of! A bit more whimsy, but a mixture of fun and lighthearted encounters with some mysterious,
+ominous, or contemplative ones." *Answered:* no, the Crown was never meant to look a fool. *In hand:* Session 3899 does the toll and the purse again; Session 3900 builds six new ones, two of each kind he names.
+- **Shorter black screens between areas** (3880, `pass-road`). **Michael:** "I just see a black screen. i can open the pause menu, so the game is 'working', but I see & hear nothing at all." A crash of ours, on any start near a way
+out of a region; mended, Session 3895.
+
 ### What waits in the fog, locking on, the hare and the wolves (28 Dec 2026, 05:05 to 05:12 UTC; taps and a note on the control room; recorded by a local session)
 - **You liked the fog and its eleven empty ships, but said one ordinary chest is not enough. What should be waiting there?** (#3412) A, a twelfth ship with a captain to fight on her deck; B, the fog wants your ship too: take the
 treasure and the missing crews step out of the fog and start tying your ship to theirs, and you fight or run your way back and cut her loose; C, no fight, a mystery. **Michael:** B, the fog wants your ship too.

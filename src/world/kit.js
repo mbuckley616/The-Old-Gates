@@ -117,7 +117,7 @@ export class Mesher {
     const L = this._strips || (this._strips = []), at = nx * T[0] + ny * T[1] + nz * T[2], r = this.col.r * j, g = this.col.g * j, b = this.col.b * j, near = (p, q) => p < q * 1.35 + 0.002 && q < p * 1.35 + 0.002;
     for (let n = L.length - 1; n >= 0; n--) { const q = L[n];   /* (the last laid first, and the one met is the last laid from then on) */
       if (q.surf !== this.surf || Math.abs(q.at - at) > 0.004 || q.nx * nx + q.ny * ny + q.nz * nz < 0.9999 || !near(r, q.r) || !near(g, q.g) || !near(b, q.b) || lo > q.hi + 0.012 || hi < q.lo - 0.012) continue; let met = false;
-      for (let i = 0; i < 12 && !met; i += 3) for (let k = 0; k < 12; k += 3) if (Math.abs(T[i] - q.T[k]) + Math.abs(T[i + 2] - q.T[k + 2]) < 0.012) { met = true; break; }
+      for (let i = 0; i < 12 && !met; i += 3) for (let k = 0; k < 12; k += 3) if (Math.abs(T[i] - q.T[k]) + Math.abs(T[i + 2] - q.T[k + 2]) < 0.03) { met = true; break; }
       if (met) { for (let i = 0; i < 12; i++) q.T[i] = T[i]; q.lo = lo; q.hi = hi; if (n < L.length - 1) { L.splice(n, 1); L.push(q); } return q; }
     }
     const q = L.length < 12 ? { T: new Float64Array(12) } : L.shift(); q.surf = this.surf; q.at = at; q.nx = nx; q.ny = ny; q.nz = nz; q.r = r; q.g = g; q.b = b; q.lo = lo; q.hi = hi; for (let i = 0; i < 12; i++) q.T[i] = T[i]; L.push(q); return q;
