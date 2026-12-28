@@ -110,6 +110,8 @@ export const SeaShips = {
 
   /* and what is heard and read of a trader (Session 3910) */
   trades(what, q) {
+    /* they read the name on your stern, and call it across once (Session 3931) */
+    if (what === 'hail' && this.w.you && this.w.you.aboard && G.oneTag && G.oneTag.afloat() && !q.sour) G.emit('note', '“Ahoy, ' + G.oneTag.theShip() + '!”');
     if (q.sour) this.spent[q.id] = 1; const at = _v.set(q.x - this.ox, 6, q.z - this.oz), cry = (id, far, vol) => { if (G.sound) G.sound.play(id, { at: at.clone(), vol, carry: FAR[far] }); }, y = this.w.you, near = y && Math.hypot(y.x - q.x, y.z - q.z) < 430, L = NOTE[q.people] || NOTE.gate, said = L[what];
     if (what === 'hail' || what === 'heaves' || what === 'waits' || what === 'moored') q.hailAt = G.t; if (what === 'hail') { cry('seaship_bell', 'bell', 0.7); this.later = [G.t + 1.2, 'seaship_hail', q, G.t + 3.4, 'seaship_hail2']; if (y && y.aboard && !this.told && !q.sour && !(G.raid && G.raid.on)) { this.told = true; G.emit('note', NOTE.trader); } }
     else if (what === 'heaves') { cry('seaship_bell', 'bell', 0.8); this.later = [G.t + 1.6, 'seaship_hail', q]; if (y && y.aboard) G.emit('note', NOTE.heaves); this.told = true; }
