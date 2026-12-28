@@ -13,6 +13,8 @@ import { Input } from '../core/input.js';
 import { Zones } from '../world/collide.js';
 import { heightAt } from '../world/land.js';
 import { U } from '../render/shared.js';
+import { BELOW } from '../world/ship-below.js';
+import { Below } from '../world/ship-below-live.js';   /* the rooms under her decks (Session 3861) */
 import { buildShip, half, railY, outside, RING, SHIP, THIN } from '../world/ship.js';
 import { Wake } from '../render/wake.js';
 import { Swell } from '../world/swell.js';
@@ -45,15 +47,15 @@ export const Sail = {
     const load = S.w !== this.w && S.w.zone === G.zone; this.w = S.w; if (this.kind) this.end(); this.kind = want; if (want) { this.begin(START[want] ? want : 'helm'); if (this.cross) G.crossing.back(S.w.sea, load); /* (a save taken up: where it left her, not where the link begins; Session 3860) */ }
   },
   begin(kind) {
-    if (!this.ship) { this.ship = buildShip('vale'); this.wake = new Wake(half, SHIP.len); const was = G.surfaceAt; G.surfaceAt = (x, z) => { const p = G.player; return Sail.on && p.deck === Sail.ship.deck && outside(...Sail.own(x, z)) < 0.5 ? 'step_wood' : was(x, z); }; }
+    if (!this.ship) { this.ship = buildShip('vale', BELOW); this.wake = new Wake(half, SHIP.len); const was = G.surfaceAt; G.surfaceAt = (x, z) => { const p = G.player; return Sail.on && p.deck === Sail.ship.deck && outside(...Sail.own(x, z)) < 0.5 ? 'step_wood' : was(x, z); }; }
     const st = START[kind], [x, z, yaw] = Array.isArray(st) ? st : [...(st.on || [0, 0]), st.yaw]; this.zone = this.ship.deck.zone = G.zone;
     Object.assign(this, { on: true, x, z, yaw, v: st.v || 0, set: st.set || 0, rud: 0, spin: 0, wheel: 0, heel: 0, t: 0, helm: false, viewK: 0, off: 0, hitAt: -9, away: 0, lash: null, auto: kind === 'deck', autoT: 0 }); Swell.fresh = true; Swell.force = st.blow === undefined ? null : st.blow; this.sea.at = -9;
     G.scene.add(this.ship.root, this.wake.group); this.wake.clear(); this.ship.deck.lay(); Zones.vale.wide = FAR + 60; if (flag('sea')) G.crossing.begin(this);   /* leaving one coast for another (game/crossing.js; Session 3789): its links alone, and it comes with the files that are fetched after the start (world/far.js) */
-    this.sway(0); this.place(true); this.draw(0);   /* (last: the sea she is set on is the crossing's to say) */
+    this.sway(0); this.place(true); Below.begin(this); this.draw(0);   /* (last: the sea she is set on is the crossing's to say) */
   },
   end() {
     if (this.cross) G.crossing.end(); this.lee = 1; if (this.helm) this.letGo(); const p = G.player; if (p.riding && p.riding.ship) p.riding = null;
-    this.ship.deck.lift(); this.ship.root.removeFromParent(); this.wake.group.removeFromParent(); Zones.vale.wide = undefined; this.on = false; this.show(false);
+    Below.end(); this.ship.deck.lift(); this.ship.root.removeFromParent(); this.wake.group.removeFromParent(); Zones.vale.wide = undefined; this.on = false; this.show(false);
   },
   own(x, z) { _b.set(x, this.y, z).applyMatrix4(this.ship.deck.inv); return [_b.x, _b.z]; },
   get fx() { return -Math.sin(this.yaw); }, get fz() { return -Math.cos(this.yaw); },
@@ -139,7 +141,7 @@ export const Sail = {
     const was = this.wheel; this.wheel = this.rud * 2.6; if (this.helm && Math.floor(this.wheel / 0.52) !== Math.floor(was / 0.52)) say('ship_wheel', p.pos, 0.5);
     const top = waits || G.fogHeld /* (lines on her that are not hers: world/fogtie.js; Session 3851) */ ? 0 : this.pace() * [0, PACE.half, 1][this.set] * (1 - 0.5 * (G.fogK || 0)) /* there is little wind in the fog that stays */ * this.lee; this.v = damp(this.v, top, waits ? PACE.wait : top > this.v ? PACE.gain : PACE.lose, dt); if (!top && this.v < 0.05) this.v = 0;
     const k = this.v / 14, turn = k < 0.5 ? lerp(HELMS.still, HELMS.half, k * 2) : lerp(HELMS.half, HELMS.full, Math.min(1, k * 2 - 1)); this.spin = damp(this.spin, G.fogHeld ? 0 : -this.rud * turn, HELMS.answer, dt);
-    this.go(dt); if (this.cross) G.crossing.swell(dt); this.sway(dt); this.place(false); d.step(dt); this.stand(dt); this.climbed(); this.reach(dt); this.vault(dt); this.draw(dt); this.sounds(dt); this.guests(); if (this.cross) G.crossing.update(dt);
+    this.go(dt); if (this.cross) G.crossing.swell(dt); this.sway(dt); this.place(false); d.step(dt); this.stand(dt); this.climbed(); this.reach(dt); this.vault(dt); this.draw(dt); this.sounds(dt); this.guests(); if (this.cross) G.crossing.update(dt); Below.update(dt);
   },
   /* the body at the wheel, and the view from it */
   stand(dt) {
@@ -159,7 +161,7 @@ export const Sail = {
     if (p.mode !== 'move' || p.down || p.act) return null; const l = this.ship.deck.local(p.pos, _a);
     if (p.grounded && p.deck === this.ship.deck && Math.abs(l.y - SHIP.quarter) < 0.7 && Math.hypot(l.x, l.z - HELM[2]) < 1.35) return { type: 'ship', label: 'Take the wheel', go: () => this.take() };
     if ((p.wet > 0.8 || p.icy) && Math.abs(l.z - SHIP.ladder) < 3.6 && Math.abs(Math.abs(l.x) - half(SHIP.ladder / L)) < 2.4) return { type: 'ship', label: 'Climb aboard', go: () => this.climb(Math.sign(l.x) || 1) };
-    return G.fog ? G.fog.prompt() : null;   /* a net to climb or a lantern to light, among the ships in the fog (world/fogbank.js; Session 3817) */
+    return Below.prompt() || (G.fog ? G.fog.prompt() : null);   /* a net to climb or a lantern to light, among the ships in the fog (world/fogbank.js; Session 3817) */
   },
   /* swimming at her side by the rungs is asking for them: a third of a second of it and he is on them, with nothing to press */
   reach(dt) {
@@ -204,7 +206,7 @@ export const Sail = {
     this.wake.update(dt, this.x, this.z, this.yaw, this.x - this.fx * (L - 1), this.z - this.fz * (L - 1), this.v);
     /* spray off the bow */
     if (!G.noDraw && G.fx && this.v > 6) { this.spray = (this.spray || 0) + dt * (this.v - 5) * 2.4; while (this.spray >= 1) { this.spray -= 1; const e = Math.random() < 0.5 ? -1 : 1, bx = this.x + this.fx * (L - 1.2) + cy * e * 1.3, bz = this.z + this.fz * (L - 1.2) - sy * e * 1.3; G.fx.soft.emit(bx, 0.3 + Swell.at(bx, bz), bz, this.fx * this.v * 0.55 + cy * e * (1.5 + Math.random() * 2), 1.4 + Math.random() * 2.2, this.fz * this.v * 0.55 - sy * e * (1.5 + Math.random() * 2), 0.6 + Math.random() * 0.4, 0.13, 0.92, 0.95, 0.97, 0.5, 7, 0.5, 0.5); } }
-    { let n = 0; if (c && this.viewK > 0) { G.camera.getWorldDirection(_a); const d = (_a.x * this.fx + _a.z * this.fz) / (Math.hypot(_a.x, _a.z) || 1); n = d > 0 ? smooth(0.35, 0.75, d) : 2 * smooth(-0.05, -0.4, d); } THIN.value = n * smooth(0.3, 1, this.viewK); }
+    { let n = 0; if (c && this.viewK > 0) { G.camera.getWorldDirection(_a); const d = (_a.x * this.fx + _a.z * this.fz) / (Math.hypot(_a.x, _a.z) || 1); n = d > 0 ? smooth(0.35, 0.75, d) : 2 * smooth(-0.6, -0.82, d); } THIN.value = n * smooth(0.3, 1, this.viewK); }
     this.show(this.helm);
   },
   sounds(dt) {

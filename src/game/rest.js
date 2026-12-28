@@ -301,6 +301,8 @@ export const Rest = {
   marks(region) { const out = []; for (const id in POINTS) { const q = POINTS[id]; if (q.region !== region || q.kind === 'fire' || !(S.c.found && S.c.found[id]) || (q.lapsed && q.lapsed())) continue; const at = whereOf(id); if (at) out.push({ id, kind: q.kind, name: q.name, x: at.x, z: at.z }); } return out; },
   pointAt(region, x, z) { for (const id in POINTS) { const q = POINTS[id]; if (q.region !== region) continue; const at = whereOf(id); if (at && Math.hypot(at.x - x, at.z - z) < 4) return id; } return null; },
   regions: () => travelRegions(st.id), roadTo,
+  /* a bed that goes somewhere (a ship's; world/ship-below-live.js, Session 3861): every place in the world this rest keeps, and the view on it, handed to whoever carries them */
+  carry(at, turn) { if (!st.on && !st.phase) return; for (const q of new Set([st.from, st.to, st.stand, st.up])) if (q) { at(q); if (q.yaw !== undefined) q.yaw += turn; } const c = G.cam.cut; if (c) { at(c.pos); at(c.at); } },
   begin, far: afar, leave: () => end(false), stop: () => end(true), travelTo, passTo, stopPass, options: () => options(st.place), rows,
   hide() { st.hidden = true; RestMenu.hide(); }, show() { st.hidden = false; draw(); },
   /* a page of the leaf by its name: 'main', 'time', 'travel' */

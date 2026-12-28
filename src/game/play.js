@@ -344,7 +344,7 @@ export function restNow(where) {
   const p = G.player;
   p.hp = p.hpMax; p.stam = p.stamMax; p.mp = p.mpMax; p.flasks = p.flaskMax; p.post = 0; p.mend = null; p.boosts = null; /* (what the flask holds is filled by its own row of `G.restOptions` as each rest begins: game/brew.js, Session 3458) */ S.w.restAt = where;
   cure();   /* a rest ends poison (game/state.js; Session 3449) */
-  if (/^act-/.test(G.jumped || '') || where === 'sea-light' || where === 'sea-ice' /* (and a bed out at sea is woken in, not the link begun again; Session 3814) */ || where === FIRST.id /* and in the crypt, whose links show just that (Session 3785) */) again = null;   /* the first act gone on with from one of its links: once you have rested, a death wakes you there and does not begin the link again (Session 3761) */
+  if (/^act-/.test(G.jumped || '') || where === 'sea-light' || where === 'sea-ice' || where === 'ship' /* the bed below in her (Session 3861) */ /* (and a bed out at sea is woken in, not the link begun again; Session 3814) */ || where === FIRST.id /* and in the crypt, whose links show just that (Session 3785) */) again = null;   /* the first act gone on with from one of its links: once you have rested, a death wakes you there and does not begin the link again (Session 3761) */
   setWait(null);   /* and whoever was told to wait somewhere is with you again (Session 3769) */
   spawnFoes(); syncProps(); say('bell'); if (G.crossing) G.crossing.fetch();
 }
@@ -357,11 +357,11 @@ export function respawn() {
     if (again) { again(); Input.capture(); return; }
     /* one who dies in the crypt wakes at its wayshrine, or beside the slab again if they have not rested there yet (docs/story/the-crypt.md; Session 3785) */
     /* (and one who dies in a room that has a `wake` of its own begins again there: the lesser gate, just inside its door; world/gate2.js, Session 3437) */
-    if (/^sea-/.test(S.w.restAt || '') && !(G.crossing && G.crossing.on)) S.w.restAt = null;   /* a bed at sea with no ship at sea is not to be had again: the crypt's door instead (Session 3814) */
+    if (/^sea-/.test(S.w.restAt || '') && !(G.crossing && G.crossing.on)) S.w.restAt = null; if (S.w.restAt === 'ship' && !(G.sail && G.sail.on)) S.w.restAt = null; /* nor one aboard with no ship (Session 3861) */   /* a bed at sea with no ship at sea is not to be had again: the crypt's door instead (Session 3814) */
     const p = G.player, room = G.rooms && G.rooms[G.zone] && G.rooms[G.zone].wake ? G.zone : null, under = G.zone === 'crypt', r = room ? G.rooms[room].wake : under ? (S.w.restAt === FIRST.id && REST[FIRST.id]) || CRYPT.wake : REST[S.w.restAt] || REST.crypt;
     /* (one who last rested in a bed wakes beside it, on its floor: the rest says where, with the height; Session 3497) */
     const bed = !room && !under && Rest.wake ? Rest.wake(S.w.restAt) : null;
-    if (bed && bed.zone === 'sea' && G.crossing) G.crossing.home();   /* the ship is with whoever wakes in the lighthouse (Session 3814) */
+    if (bed && (bed.zone === 'sea' || S.w.restAt === 'ship') && G.crossing) G.crossing.home();   /* the ship is with whoever wakes in the lighthouse (Session 3814) */
     showZone(room || (under ? 'crypt' : bed ? bed.zone : r[3] /* a rest point of another region's names its zone (`addPoint`, game/rest.js; Session 3487) */ || 'vale'));
     if (bed && floorAt(bed.zone, bed.x, bed.z, bed.y) !== null) { p.revive(bed.x, bed.z, bed.yaw); place(p, bed.x, bed.z, bed.yaw, bed.y); } else { p.revive(r[0], r[1], r[2]); place(p, r[0], r[1], r[2], room ? r[3] : undefined /* (a room’s own waking place may say its height: Session 3619) */); }
     if (G.crossing) G.crossing.fetch(); if (G.crossing && G.crossing.on && G.zone === 'sea') G.crossing.seat();
@@ -546,6 +546,7 @@ export const Play = {
     /* each blow of a warm blade that lands runs it down by one; what is cast, shot or spoken is not the blade's */
     G.on('hit', (att, tgt, dmg, def) => { if (att === p && !def.word && !def.shot && !def.spell) cool(S.c.equip.weapon); });
     for (let i = 0; i < 3; i++) { const l = new THREE.PointLight(0xffa050, 0, 22, 2); l.castShadow = false; G.scene.add(l); lights.push(l); }
+    G.follow = () => { for (const l of lights) if (l.of && l.of.goes) l.position.set(l.of.x, l.of.y + 0.5, l.of.z); };   /* the lamps of a ship are carried with her between two looks at which are near (Session 3861) */
 
     G.on('talkClose', () => { G.talking = false; if (p.mode === 'talk') p.mode = 'move'; p.faceTo = null; G.cam.release(G.talkOut || 0); /* (eased back from the view on the speaker: game/talkview.js; Session 3658) */ G.talkOut = 0; if (!G.panelOpen && G.started && !p.dead) Input.capture(); });
     G.on('panel', (name) => { G.panelOpen = !!name; if (!name) for (const a of ['attack', 'dodge', 'jump', 'heavy', 'interact', 'flask', 'spell']) Input.clear(a); });
@@ -640,7 +641,7 @@ export const Play = {
         for (const f of G.fx.fires) { if (f.zone !== G.zone || f.baked) continue; /* `baked`: its light is in the city's table (render/lamplight.js; Session 3567) */ const d = (f.x - p.pos.x) ** 2 + (f.z - p.pos.z) ** 2; if (d < 42 * 42) near.push([d, f]); }
         for (const f of GLOWS) { if (f.zone !== G.zone) continue; const d = (f.x - p.pos.x) ** 2 + (f.z - p.pos.z) ** 2; if (d < 42 * 42) near.push([d, f]); }   /* a cave's light that is no fire (world/cavedark.js; Session 3488) */
         near.sort((a, b) => a[0] - b[0]);
-        for (const [, f] of near) { if (n >= lights.length) break; const l = lights[n++]; l.position.set(f.x, f.y + (f.torch ? 0.45 : 0.5), f.z); if (f.took) f.took(l); /* one that is carried moves it every frame (game/treasures.js) */ if (f === brand) { brandL = l; l.position.set(brand.lx, f.y + 0.45, brand.lz); } if (f.color) l.color.setRGB(f.color[0], f.color[1], f.color[2]); else if (f.ring || (f.amber && !vale)) l.color.setRGB(1.0 - cor * 0.45, 0.55 - cor * 0.25, 0.2 + cor * 0.8); else l.color.setRGB(1.0, 0.56, 0.22); l.intensity = 46 * (f.glow ? f.r : Math.max(f.r, 0.6)) * Math.max(k, f.dark || 0) * (f.ring ? 1.6 : 1) * (f.dim ?? 1) * (f.low ?? 1); l.distance = f.reach || 24; }
+        for (const [, f] of near) { if (n >= lights.length) break; const l = lights[n++]; l.position.set(f.x, f.y + (f.torch ? 0.45 : 0.5), f.z); if (f.took) f.took(l); /* one that is carried moves it every frame (game/treasures.js) */ if (f === brand) { brandL = l; l.position.set(brand.lx, f.y + 0.45, brand.lz); } if (f.color) l.color.setRGB(f.color[0], f.color[1], f.color[2]); else if (f.ring || (f.amber && !vale)) l.color.setRGB(1.0 - cor * 0.45, 0.55 - cor * 0.25, 0.2 + cor * 0.8); else l.color.setRGB(1.0, 0.56, 0.22); l.intensity = 46 * (f.glow ? f.r : Math.max(f.r, 0.6)) * Math.max(k, f.dark || 0) * (f.ring ? 1.6 : 1) * (f.dim ?? 1) * (f.low ?? 1); l.distance = f.reach || 24; l.of = f; }
       }
       for (; n < lights.length; n++) lights[n].intensity = 0;
     }

@@ -85,6 +85,8 @@ const UNDER = {
   hall:    { out: 1, tone: 20000, wet: 0.7, dark: 0.7, per: 0.055, secs: [2.4, 3.3], bed: null },
   /* under water, on the diving test's links alone (game/diving.js; Session 3614): the world over it a dull murmur, and nothing rings */
   water:   { out: 0.16, tone: 210, wet: 0.25, dark: 0.15, per: 0.02, secs: [0.2, 0.4], bed: null },
+  /* below in a ship (world/ship-below-live.js; Session 3861): the open air through planks, and small rooms of wood that hardly ring */
+  hull:    { out: 0.3, tone: 900, wet: 0.4, dark: 0.5, per: 0.02, secs: [0.16, 0.32], bed: null },
   chamber: { out: 0.02, tone: 260, wet: 1.4, dark: 0.3,  per: 0.05,  secs: [0.2, 0.45], bed: 'tomb' },
 };
 const UNDER_BEDS = ['rock', 'tomb'], UNDER_T = 0.45, KEPT = { tone: 380, q: 0.5 };
