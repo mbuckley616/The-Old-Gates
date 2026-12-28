@@ -31,6 +31,8 @@ export const HOLES = { door: [0, W + 0.975, 0.5, 0.975], front: [-0.98, 0.98].ma
 export function outside(x, z) { const t = clamp(z / L, -1, 1), a = Math.abs(x) - half(t), b = Math.abs(z) - L; return a > 0 && b > 0 ? Math.hypot(a, b) : Math.max(a, b); }
 /* her outline, for what she might run into: [x, z] */
 export const RING = (() => { const o = []; for (const t of [-0.98, -0.8, -0.55, -0.25, 0.05, 0.35, 0.65, 0.98]) for (const s of [-1, 1]) o.push([s * half(t), t * L]); o.push([0, -L], [0, L]); return o; })();
+/* a locker along each side at the bow, to stand on and see out over the high side there, or go over it (Session 3861) */
+const LOCKER = { h: 0.8, ring: [[2.3, -10.9], [2.58, -9.8], [1.84, -9.8], [1.56, -10.9]] };
 /* a mast's three yards: height, half its length, and the foot of the sail that hangs from it */
 const YARDS = SHIP.masts.map(([z, h], i) => { const k = i ? 1 : 0.88, a = [[0.36 * h + 2.6, 5.7], [0.68 * h + 1.5, 4.5], [0.92 * h, 3.1]].map(([y, w]) => ({ y, w: w * k, z: z - 0.42 })); a.forEach((q, n) => { q.foot = n ? a[n - 1].y + 0.3 : (i ? Q + 0.9 : F + 1.9); q.fw = n ? a[n - 1].w * 0.93 : q.w * 1.0; q.mast = i; q.n = n; }); return a; }).flat();
 
@@ -53,10 +55,11 @@ function solids(d, below) {
      long step; the top of one is narrow, and can be stood on */
   for (let i = 0; i < 24; i++) for (const s of [-1, 1]) {
     const t0 = -0.985 + i * 1.98 / 24, t1 = t0 + 1.98 / 24, a = [s * half(t0), t0 * L], c = [s * half(t1), t1 * L], dx = c[0] - a[0], dz = c[1] - a[1], l = Math.hypot(dx, dz), nx = s * dz / l, nz = -s * dx / l, yaw = Math.atan2(-dz, dx), y = Math.min(railY(t0), railY(t1)), mx = (a[0] + c[0]) / 2, mz = (a[1] + c[1]) / 2;
-    b.box(mx + nx * rail / 2, mz + nz * rail / 2, l / 2 + 0.05, rail / 2, yaw, W - 0.4, y).soft = true;
+    b.box(mx + nx * rail / 2, mz + nz * rail / 2, l / 2 + 0.05, rail / 2, yaw, W - 0.4, y).soft = mz > SHIP.tf * L;   /* (at the bow they stand higher than an eye behind a shoulder, which went out through them and saw nothing but her side) */
     b.floor(mx, mz, l / 2 + 0.03, 0.14, yaw, (railY(t0) + railY(t1)) / 2, true);
   }
-  b.box(0, L + rail / 2, half(1), rail / 2, 0, W, railY(1)).soft = true; b.floor(0, L, half(1), 0.14, 0, railY(1), true); b.box(0, -L - 0.2, 0.5, 0.5, 0, F - 0.4, railY(-0.98)).soft = true;
+  b.box(0, L + rail / 2, half(1), rail / 2, 0, W, railY(1)).soft = true; b.floor(0, L, half(1), 0.14, 0, railY(1), true); b.box(0, -L + 0.1, 1.3, 0.9, 0, F - 0.4, railY(-0.98));   /* (as wide as she is there and a metre back from the stem: where her two sides close on one another each pushed a runner out through the other; Session 3861) */
+  for (const s of [-1, 1]) { const q = LOCKER.ring.map(([x, z]) => [s * x, z]); b.prism(s > 0 ? q : q.reverse(), F, F + LOCKER.h - 0.02); for (let i = 0; i < 4; i++) { const f = (i + 0.5) / 4; b.floor(s * lerp(1.93, 2.21, f), lerp(-10.9, -9.8, f), 0.41, 0.145, 0, F + LOCKER.h); } }
   /* the rail before the wheel, open at the head of each stair; and the one at the bow's step */
   const bar = (x0, x1, z, y) => { b.box((x0 + x1) / 2, z, (x1 - x0) / 2, 0.09, 0, y - 0.1, y + 0.95).soft = true; };
   const w = half(SHIP.tq), xi = STAIR.x - STAIR.hx, xo = STAIR.x + STAIR.hx; bar(-xi, xi, ZQ + 0.08, Q); bar(xo, w, ZQ + 0.08, Q); bar(-w, -xo, ZQ + 0.08, Q);
@@ -117,6 +120,12 @@ function drawn(open) {
   { const X = -2.15, Z0 = -2.4, sec = (t, s, inn) => { const b = (0.72 - inn) * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t), 2.6)), 0.6); return [[X + s * b, W + 0.78 + 0.12 * t * t, Z0 + t * 1.75], [X + s * b * 0.75, W + 0.36, Z0 + t * 1.7], [X, W + 0.14 + inn, Z0 + t * 1.6]]; }; for (let i = 0; i < 8; i++) for (const s of [-1, 1]) for (const inn of [0, 0.06]) { const a = sec(-1 + i / 4, s, inn), b = sec(-1 + (i + 1) / 4, s, inn); for (let j = 0; j < 2; j++) { m.ink(j ? C.oak2 : C.white, SURF.wood, 0.08); if ((s > 0) !== (inn > 0)) m.quad(b[j], a[j], a[j + 1], b[j + 1]); else m.quad(a[j], b[j], b[j + 1], a[j + 1]); } } m.ink(C.deck, SURF.wood); for (const z of [-0.7, 0.1, 0.9]) m.box(X, W + 0.6, Z0 + z, 0.6, 0.025, 0.13); }
   for (const [x, z, y, k] of CASKS) { m.ink(C.oak, SURF.wood).drum(x, y, z, 0.3 * k, 0.36 * k, 0.48 * k, 10, false).drum(x, y + 0.48 * k, z, 0.36 * k, 0.3 * k, 0.47 * k, 10); m.ink(0x2a2724).drum(x, y + 0.2 * k, z, 0.36 * k, 0.365 * k, 0.05, 10, false).drum(x, y + 0.7 * k, z, 0.365 * k, 0.35 * k, 0.05, 10, false); }
   m.ink(C.oak2, SURF.wood).box(0, F + 0.45, -10.3, 0.55, 0.12, 0.2); for (const s of [-1, 1]) m.box(s * 0.36, F + 0.4, -10.3, 0.12, 0.4, 0.14);
+  for (const s of [-1, 1]) {
+    const q = LOCKER.ring.map(([x, z]) => [s * x, z]), y = F + LOCKER.h, [a, b, c, d] = q, face = (p, r) => { const w = s > 0 ? [p, r] : [r, p]; m.quad([w[0][0], F, w[0][1]], [w[1][0], F, w[1][1]], [w[1][0], y - 0.05, w[1][1]], [w[0][0], y - 0.05, w[0][1]], 0.85, 0.85, 1, 1); };
+    m.ink(C.oak, SURF.wood); face(b, c); face(c, d); face(d, a); m.ink(C.deck, SURF.wood, 0.1); const o = (p, k) => [p[0] + s * k[0], p[1] + k[1]], top = [o(a, [0.04, -0.04]), o(b, [0.04, 0.04]), o(c, [-0.04, 0.04]), o(d, [-0.04, -0.04])]; if (s < 0) top.reverse();
+    m.quad(...top.map(([x, z]) => [x, y, z]).reverse()); for (let i = 0; i < 4; i++) { const p = top[i], r = top[(i + 1) % 4]; m.quad([r[0], y - 0.06, r[1]], [p[0], y - 0.06, p[1]], [p[0], y, p[1]], [r[0], y, r[1]]); }
+    m.ink(C.gilt, SURF.gilt).box(s * 1.69, F + 0.5, -10.35, 0.03, 0.03, 0.08);
+  }
   { const [, hy, hz] = SHIP.helm; m.ink(C.dark, SURF.wood).box(0, hy + 0.42, hz, 0.11, 0.42, 0.15).box(0, hy + 0.03, hz, 0.4, 0.03, 0.3); m.ink(C.oak2, SURF.wood).box(0, hy + 0.42, hz - 1.15, 0.3, 0.42, 0.24); m.ink(C.gilt, SURF.gilt).drum(0, hy + 0.84, hz - 1.15, 0.2, 0.16, 0.1, 10); }
   /* the bowsprit, the masts and their tops, the shrouds and their rungs, the stays */
   const bow = [0, railY(-1) + 1.5, -L - 5.6]; m.ink(C.oak2, SURF.wood); { const a = [0, F + 0.35, -L + 1.6]; for (let i = 0; i < 4; i++) { const p = a.map((v, k) => lerp(v, bow[k], i / 4)), q = a.map((v, k) => lerp(v, bow[k], (i + 1) / 4)); line(m, p, q, 0.19 - i * 0.03); } }

@@ -206,7 +206,7 @@ export const Sail = {
     this.wake.update(dt, this.x, this.z, this.yaw, this.x - this.fx * (L - 1), this.z - this.fz * (L - 1), this.v);
     /* spray off the bow */
     if (!G.noDraw && G.fx && this.v > 6) { this.spray = (this.spray || 0) + dt * (this.v - 5) * 2.4; while (this.spray >= 1) { this.spray -= 1; const e = Math.random() < 0.5 ? -1 : 1, bx = this.x + this.fx * (L - 1.2) + cy * e * 1.3, bz = this.z + this.fz * (L - 1.2) - sy * e * 1.3; G.fx.soft.emit(bx, 0.3 + Swell.at(bx, bz), bz, this.fx * this.v * 0.55 + cy * e * (1.5 + Math.random() * 2), 1.4 + Math.random() * 2.2, this.fz * this.v * 0.55 - sy * e * (1.5 + Math.random() * 2), 0.6 + Math.random() * 0.4, 0.13, 0.92, 0.95, 0.97, 0.5, 7, 0.5, 0.5); } }
-    { let n = 0; if (c && this.viewK > 0) { G.camera.getWorldDirection(_a); const d = (_a.x * this.fx + _a.z * this.fz) / (Math.hypot(_a.x, _a.z) || 1); n = d > 0 ? smooth(0.35, 0.75, d) : 2 * smooth(-0.05, -0.4, d); } THIN.value = n * smooth(0.3, 1, this.viewK); }
+    { let n = 0; if (c && this.viewK > 0) { G.camera.getWorldDirection(_a); const d = (_a.x * this.fx + _a.z * this.fz) / (Math.hypot(_a.x, _a.z) || 1); n = d > 0 ? smooth(0.35, 0.75, d) : 2 * smooth(-0.6, -0.82, d); } THIN.value = n * smooth(0.3, 1, this.viewK); }
     this.show(this.helm);
   },
   sounds(dt) {

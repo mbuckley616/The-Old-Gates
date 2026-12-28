@@ -16,6 +16,7 @@ import { SHIP_U, ABOARD } from '../render/gloom.js';
 import { SHIP, HOLES, wide } from './ship.js';
 import { AT, BELOW, CF, LF, SKIN, drawBelow, drawLeaf, drawPanes, drawPipe, drawShade, onChart } from './ship-below.js';
 import { clamp, smooth } from '../core/util.js';
+import { U } from '../render/shared.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), L = SHIP.len / 2, W = SHIP.waist, Q = SHIP.quarter, ZQ = SHIP.tq * L, ID = 'ship', CEIL = Q - 0.24, LOW = W - 0.22;
 /* what hangs: where from, how long, how bright (a lamp's `r`, `reach`), and what it is */
@@ -55,6 +56,8 @@ export const Below = {
     this.bar = d.body.box(0, AT.door[1], 0.5, 0.04, 0, W, W + 1.95);
     /* the lights of her: rows that go where she goes */
     this.lamps = this.hung.filter((h) => h.k === 'lamp').map((h) => ({ h, g: { zone: '', x: 0, y: 0, z: 0, glow: true, goes: true, dark: 1, r: h.r, reach: h.reach, color: WARM } })); this.fire = { zone: '', x: 0, y: 0, z: 0, glow: true, goes: true, dark: 1, r: 0.12, reach: 6, color: [1.0, 0.46, 0.16], flick: true };
+    /* and on deck by night: the light over the compass at her wheel, and the lantern at her stern */
+    this.deckLamps = [[0, Q + 1.75, SHIP.helm[2] - 1.15, 0.13, 9], [0, 7.0, L - 0.5, 0.2, 13]].map(([x, y, z, r, reach]) => ({ at: [x, y - 0.5, z], g: { zone: '', x: 0, y: 0, z: 0, glow: true, goes: true, r, reach, color: WARM } }));
     /* the bed is a rest like any other but that it goes somewhere: its places are asked for as they are now */
     const w = (x, y, z) => { const v = d.world(x, y, z, new V3()); return { x: v.x, y: v.y, z: v.z }; }, bed = () => ({ bed: w(BED.x, BED.y, BED.z), head: w(BED.x + BED.head[0], BED.y, BED.z + BED.head[1]), side: w(BED.side[0], CF + 0.01, BED.side[1]) });
     addSpot({ id: 'ship:bed', zone: '', x: 1e9, z: 1e9, r: 0, label: '', when: () => false, act() {} });   /* (its bedside is asked by `prompt`, where she is: game/rest.js need add none that stands still) */
@@ -63,10 +66,11 @@ export const Below = {
     G.on('panel', (name) => { if (name !== 'store') this.want = 0; });
   },
   begin(sail) {
-    if (!this.root) this.build(sail); this.sail = sail; this.on = true; this.open = this.want = this.lid = 0; this.asked = false; this.gone = -1e9; for (const l of [...this.lamps.map((q) => q.g), this.fire]) if (!GLOWS.includes(l)) GLOWS.push(l); for (const h of this.hung) h.a = h.b = h.va = h.vb = 0;
+    if (!this.root) this.build(sail); this.sail = sail; this.on = true; this.open = this.want = this.lid = 0; this.asked = false; this.gone = -1e9; for (const l of this.glows()) if (!GLOWS.includes(l)) GLOWS.push(l); for (const h of this.hung) h.a = h.b = h.va = h.vb = 0;
     ABOARD.at = (zone, x, y, z) => this.gloom(zone, x, y, z); this.update(0);
   },
-  end() { this.on = false; SHIP_U.uShipK.value = 0; ABOARD.at = null; ABOARD.near = false; for (const l of [...this.lamps.map((q) => q.g), this.fire]) { const i = GLOWS.indexOf(l); if (i >= 0) GLOWS.splice(i, 1); } under({ id: ID, zone: '', kind: 'hull', size: 4, box: [0, 0, 0, 0], at: () => null }); },
+  glows() { return [...this.lamps.map((q) => q.g), ...this.deckLamps.map((q) => q.g), this.fire]; },
+  end() { this.on = false; SHIP_U.uShipK.value = 0; ABOARD.at = null; ABOARD.near = false; for (const l of this.glows()) { const i = GLOWS.indexOf(l); if (i >= 0) GLOWS.splice(i, 1); } under({ id: ID, zone: '', kind: 'hull', size: 4, box: [0, 0, 0, 0], at: () => null }); },
   /* whether a body is under her decks */
   has(p) { if (!this.on || !p || p.zone !== this.deck.zone) return false; const l = this.deck.local(p.pos, _a); return BELOW.inside(l.x, l.y + 0.3, l.z) && l.y < (l.z > ZQ + 0.1 ? W : W - 1); },
   /* the same sum the shaders do (`shipGloom`, render/gloom.js) */
@@ -88,6 +92,8 @@ export const Below = {
     const gx = -e[1] * SWING.off, gz = -e[9] * SWING.off; for (const h of this.hung) { const w = Math.sqrt(9.8 / (h.len + 0.25)); for (let left = dt; left > 1e-6; left -= 1 / 90) { const t = Math.min(left, 1 / 90); h.va += (w * w * (gx - h.a) - 2 * SWING.damp * w * h.va) * t; h.a += h.va * t; h.vb += (w * w * (-gz - h.b) - 2 * SWING.damp * w * h.vb) * t; h.b += h.vb * t; } if (!dt) { h.a = gx; h.b = -gz; } h.o.rotation.set(h.b, 0, h.a); }
     for (const { h, g } of this.lamps) { d.world(h.x + Math.sin(h.a) * (h.len + 0.2), h.y - h.len - 0.2, h.z - Math.sin(h.b) * (h.len + 0.2), _a); g.x = _a.x; g.y = _a.y - 0.72; g.z = _a.z; g.zone = d.zone; g.r = h.r * (1 + 0.05 * Math.sin(G.t * 7.3 + h.z) + 0.04 * Math.sin(G.t * 13.1 + h.x)); }
     { const [x, z] = AT.stove, f = this.fire; d.world(x + 0.62, CF + 0.42, z, _a); f.x = _a.x; f.y = _a.y - 0.5; f.z = _a.z; f.zone = d.zone; f.r = 0.12 * (1 + 0.16 * Math.sin(G.t * 9.1) + 0.1 * Math.sin(G.t * 17.7)); }
+    /* three lights burn for the eye at once (game/play.js): one at her wheel has those that are over the deck, and not the ones in the cabin under their feet */
+    { const l = d.local(p.pos, _b), up = l.y > Q - 0.6 && l.z > ZQ, out = !this.has(p) && U.uNight.value > 0.03; for (const q of this.deckLamps) { d.world(...q.at, _a); q.g.x = _a.x; q.g.y = _a.y; q.g.z = _a.z; q.g.zone = out ? d.zone : ''; } if (up && out) { for (const q of this.lamps) q.g.zone = ''; this.fire.zone = ''; } }
     if (G.follow) G.follow();   /* (the lamps that burn for the eye go with their rows: game/play.js) */
     /* the chests' lids, both at once: they are one store */
     this.lid = clamp(this.lid + (this.want ? dt : -dt) / 0.45, 0, 1); for (const l of this.lids) l.rotation.x = 1.75 * smooth(0, 1, this.lid);
