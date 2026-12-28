@@ -82,7 +82,9 @@ export class Deck {
      they alike (Session 3938). `soft`, below, is how the body is raised over it, a little before its edge and a little after, for one who goes toward it or away */
   know() {
     const b = this.body; if (this.known === b.n + ':' + b.floors.length) return; this.known = b.n + ':' + b.floors.length; this.knees = []; this.ways = null; const met = new Set();
-    for (const a of b.grid.values()) for (const it of a) { if (it.t !== 1 || met.has(it) || it.dead) continue; met.add(it); const by = (x, z) => Math.abs(b.groundAt(it.x + x * it.c + z * it.s, it.z - x * it.s + z * it.c, it.y1 + 0.1) - it.y1) < 0.09, X = it.hx + 0.35, Z = it.hz + 0.35; /* the edge of a higher deck, and a bench */
+    for (const a of b.grid.values()) for (const it of a) { if (it.t === 0 || met.has(it) || it.dead) continue; met.add(it);
+      if (it.t === 2) { it.knee = Math.abs(b.groundAt(it.x, it.z, it.y1 + 0.1) - it.y1) < 0.09; continue; }   /* a raised deck's body */
+      const by = (x, z) => Math.abs(b.groundAt(it.x + x * it.c + z * it.s, it.z - x * it.s + z * it.c, it.y1 + 0.1) - it.y1) < 0.09, X = it.hx + 0.35, Z = it.hz + 0.35; /* the edge of a higher deck, and a bench */
       it.knee = by(X, 0) || by(-X, 0) || by(0, Z) || by(0, -Z) || it.y1 - it.y0 < 0.9 && it.y1 - it.y0 > 0.3 && b.floors.some((f) => !f.high && typeof f.y !== 'function' && Math.abs(f.y - it.y1) < 0.09 && Math.hypot(f.x - it.x, f.z - it.z) < 0.05 && f.r > Math.hypot(it.hx, it.hz) * 0.8); }
     for (const f of b.floors) { if (f.high || f.in || f.gone || typeof f.y === 'function') continue; const under = b.groundAt(f.x, f.z, f.y - 0.7); if (f.y - under > 0.2 && f.y - under < 0.62) this.knees.push({ x: f.x, z: f.z, hx: f.hx, hz: f.hz, c: f.c, s: f.s, y1: f.y }); }
   }
