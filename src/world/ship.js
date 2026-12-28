@@ -33,7 +33,8 @@ export function outside(x, z) { const t = clamp(z / L, -1, 1), a = Math.abs(x) -
 export const RING = (() => { const o = []; for (const t of [-0.98, -0.8, -0.55, -0.25, 0.05, 0.35, 0.65, 0.98]) for (const s of [-1, 1]) o.push([s * half(t), t * L]); o.push([0, -L], [0, L]); return o; })();
 /* a locker along each side at the bow, to stand on and see out over the high side there, or go over it (Session 3861) */
 /* the step inside her rail, on either side (she may lie at a quay by either: Session 3874), which is how one goes up to the plank at a quay and down from it (world/gangway.js; Session 3863) */
-const STEP = { x: -3.12, z: 2.2, hx: 0.34, hz: 0.5, h: 0.5 };
+/* It stands where no rope comes down to the rail (Session 3937; his note, 28 Dec 2026: "doesn't make sense to walk through that rope"): between the foremast's last shroud (z -4.8) and the mainmast's first (1.35). `mast`, below, has them */
+export const STEP = { x: -3.12, z: 0, hx: 0.34, hz: 0.5, h: 0.5 };
 const LOCKER = { h: 0.8, ring: [[2.3, -10.9], [2.58, -9.8], [1.84, -9.8], [1.56, -10.9]] };
 /* a mast's three yards: height, half its length, and the foot of the sail that hangs from it */
 const YARDS = SHIP.masts.map(([z, h], i) => { const k = i ? 1 : 0.88, a = [[0.36 * h + 2.6, 5.7], [0.68 * h + 1.5, 4.5], [0.92 * h, 3.1]].map(([y, w]) => ({ y, w: w * k, z: z - 0.42 })); a.forEach((q, n) => { q.foot = n ? a[n - 1].y + 0.3 : (i ? Q + 0.9 : F + 1.9); q.fw = n ? a[n - 1].w * 0.93 : q.w * 1.0; q.mast = i; q.n = n; }); return a; }).flat();
@@ -76,7 +77,7 @@ function solids(d, below, less) {
   for (const [x, z, y, k] of CASKS) { b.circle(x, z, 0.36 * k, y, y + 0.95 * k); b.floor(x, z, 0.24 * k, 0.24 * k, 0, y + 0.95 * k); }
   b.box(0, -10.3, 0.55, 0.38, 0, F, F + 0.8); b.floor(0, -10.3, 0.55, 0.38, 0, F + 0.8);
 }
-const TOPS = SHIP.masts.map(([, h]) => h * 0.62 + 1.2), CASKS = [[2.75, -4.9, W, 1], [2.55, -5.75, W, 1], [2.8, 1.3, W, 1], [-2.7, 0.6, W, 0.9], [2.1, 12.4, Q, 0.85]];
+const TOPS = SHIP.masts.map(([, h]) => h * 0.62 + 1.2), CASKS = [[2.75, -4.9, W, 1], [2.55, -5.75, W, 1], [2.8, 1.5, W, 1], [-2.75, 1.6, W, 0.9], [2.1, 12.4, Q, 0.85]];
 
 function drawn(open, less = null) {
   const m = new Mesher(3698), n = 30; m.at(0, 0, 0);
