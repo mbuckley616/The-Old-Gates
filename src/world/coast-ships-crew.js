@@ -17,6 +17,7 @@ import { lookName } from './coast-folk-body.js';
 import { SEATED } from './ironhaven-folk-crowd.js';
 import { CREWS, NET } from './coast-ships-crew-plan.js';
 import { Climb } from './coast-ships-climb.js';
+import { wayOf } from '../actors/climb.js';
 
 const NEAR = 46, KEEP = 52, FAR = 260, SEEN = 110, MOST = [4, 8, 12], RUNG = 0.95;
 const V = () => new THREE.Vector3(), _p = V(), _l = V(), _v = V(), ID = new THREE.Matrix4();
@@ -41,12 +42,6 @@ const DO = {
   /* a sack swung up, or let down */
   heave(P, t, c) { const k = c.u; P.rw = P.lw = 1; const y = 0.5 + 0.75 * k; P.rh.set(0.2, y, -0.4 + 0.1 * k); P.lh.set(-0.18, y, -0.4 + 0.1 * k); P.rd.set(0, 0, -1); P.lean = 0.5 * (1 - k); P.crouch = 0.5 * (1 - k); P.head = -0.25; },
 };
-/* on the rigging: a hand and the other side's foot together, a hold at a time (as you climb it: coast-ships-climb.js) */
-const climbing = (c) => (P, A, e, h, hipsY) => {
-  const k = c.ph / 2, q = (o) => { const f = (((k + o) % 1) + 1) % 1; return f < 0.5 ? lerp(-0.5, 0.5, smooth(0, 0.5, f)) : lerp(0.5, -0.5, (f - 0.5) * 2); }, a = q(0) * 0.5, b = q(0.5) * 0.5, z = -0.33;
-  P.rw = P.lw = 1; P.rh.set(0.17, 1.5 + a, z); P.lh.set(-0.17, 1.5 + b, z); P.rd.set(0, 0.3, -1); P.lean = 0.06; P.crouch = 0; P.twist = a * 0.12; P.head = 0.18; A.f0.set(0.12, 0.3 + b, z + 0.1); A.f1.set(-0.12, 0.3 + a, z + 0.1); return hipsY - 0.05;
-};
-
 /* ---- a round laid out in seconds ---- */
 function lay(S, man, floor) {
   const L = []; let t = 0, x = 0, z = 0, y = 0, yaw = 0; const add = (secs, o) => { L.push({ t, secs, ...o }); t += secs; };
@@ -71,7 +66,6 @@ class Hand {
   make(root) {
     const { rig } = dressed(this.id, lookName(this.o.look)); this.rig = rig; this.anim = new HumanAnim(rig, { scale: this.look.h, r: rng(this.id) }); rig.root.visible = false; root.add(rig.root);
     this.anim.onStep = (i, at) => { if (!G.sound || this.d > 13 || G.t - (G.shipfolk.stepT || 0) < 0.1) return; G.shipfolk.stepT = G.t; G.sound.play('step_wood', { at: _v.copy(at).applyMatrix4(this.crew.S.deck.m), vol: 0.2 }); };
-    this.hang = { kind: 'climb', k: 1, h: 0, pose: climbing(this) };
     for (const kind of [this.crew.name === 'trader' && !this.o.lantern && 'sack', this.o.lantern && 'lantern']) if (kind) { const m = thing(kind), k = CARRY[kind]; m.position.set(...k.at); if (k.rot) m.rotation.set(...k.rot); m.visible = false; rig.root.add(m); this[kind] = m; }
   }
 }
@@ -94,7 +88,7 @@ export class Shipfolk {
     const { L, total } = c.round, t = ((((hour * 100) % total) + (c.o.off || 0) - c.late) % total + total) % total; let i = c.at || 0; if (!(L[i] && L[i].t <= t && t < L[i].t + L[i].secs)) { i = L.length - 1; for (let j = 0; j < L.length; j++) if (t < L[j].t + L[j].secs) { i = j; break; } c.at = i; }
     const s = L[i], u = sat((t - s.t) / s.secs); c.seg = s; c.climb = null; c.load = !!s.load; let does = s.does;
     if (s.stay) { c.gx = s.x; c.gy = s.y; c.gz = s.z; c.face = s.yaw; c.u = 1; }
-    else if (s.climb) { const e = s.way === 1 ? u : smooth(0, 1, u); c.gx = lerp(s.a[0], s.b[0], e); c.gy = lerp(s.a[1], s.b[1], e); c.gz = lerp(s.a[2], s.b[2], e); c.face = s.yaw; c.climb = s; c.ph = s.way === 1 ? s.len * u / s.climb.step : 0; does = null; }
+    else if (s.climb) { const e = s.way === 1 ? u : smooth(0, 1, u); c.gx = lerp(s.a[0], s.b[0], e); c.gy = lerp(s.a[1], s.b[1], e); c.gz = lerp(s.a[2], s.b[2], e); c.face = s.yaw; c.climb = s; does = null; }
     else { c.gx = lerp(s.x, s.X, u); c.gz = lerp(s.z, s.Z, u); const n = s.Y.length - 1, k = u * n, j = Math.min(n - 1, Math.floor(k)); c.gy = lerp(s.Y[j], s.Y[j + 1], k - j); c.face = s.yaw; does = null; }
     /* a sack lifted from the pile, and let down in the hold: on the shoulder from half way */
     if (does === 'heave') { const next = L[(i + 1) % L.length]; c.u = next.load ? u : 1 - u; if (c.u > 0.8) c.load = true; }
@@ -147,7 +141,7 @@ export class Shipfolk {
   /* one whole body, stepped with the ship level at the origin, and laid where she is */
   body(c, dt, p, first) {
     const s = c.st, root = c.rig.root, M = c.crew.root.matrixWorld; root.visible = true; const night = c.o.lantern && (G.sky.night || 0) > 0.02; c.lit = !!night; if (c.sack) c.sack.visible = c.load; if (c.lantern) c.lantern.visible = c.lit;
-    s.x = c.x; s.y = c.y; s.z = c.z; s.yaw = c.yaw; const v = Math.hypot(c.vx, c.vz), k = first || c.climb ? 0 : v > 2.4 ? 2.4 / v : 1; s.vx = c.vx * k; s.vz = c.vz * k; s.rest = c.climb ? c.hang : c.sit; s.gesture = c.does || c.load || c.lit ? c.hands : null; s.look = c.mark ? c.crew.S.deck.local(p.headPos(_v), _v) : null;
+    s.x = c.x; s.y = c.y; s.z = c.z; s.yaw = c.yaw; const v = Math.hypot(c.vx, c.vz), k = first || c.climb ? 0 : v > 2.4 ? 2.4 / v : 1; s.vx = c.vx * k; s.vz = c.vz * k; s.rest = c.sit; s.climb = c.climb && c.climb.way === 1 ? c.climb.climb.held || (c.climb.climb.held = wayOf(c.climb.climb.on)) : null; /* (the ship lies level at the origin here, so her own space is the way's: actors/climb.js; Session 3905) */ s.gesture = c.does || c.load || c.lit ? c.hands : null; s.look = c.mark ? c.crew.S.deck.local(p.headPos(_v), _v) : null;
     const zone = World.zone; World.zone = c.crew.zone; M.copy(ID); try { c.anim.update(dt, s); } finally { World.zone = zone; }
     M.copy(c.crew.S.deck.m); root.updateMatrixWorld(true);
     if (c.lit) { c.crew.S.deck.world(c.x - Math.cos(c.yaw) * 0.31 - Math.sin(c.yaw) * 0.3, c.y + 0.8, c.z + Math.sin(c.yaw) * 0.31 - Math.cos(c.yaw) * 0.3, _v); this.lamp.x = _v.x; this.lamp.y = _v.y; this.lamp.z = _v.z; }
