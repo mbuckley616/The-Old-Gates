@@ -55,6 +55,7 @@ if (/[?&](sounds|voices|stones)\b/.test(location.search)) { /* on its way to a p
 <link rel="modulepreload" href="src/world/hermitage.js">
 <link rel="modulepreload" href="src/world/hollow.js">
 <link rel="modulepreload" href="src/world/huntlodge.js">
+<link rel="modulepreload" href="src/world/keepworks.js">
 <link rel="modulepreload" href="src/world/kit.js">
 <link rel="modulepreload" href="src/world/land.js">
 <link rel="modulepreload" href="src/world/landworker.js">
@@ -88,6 +89,7 @@ if (/[?&](sounds|voices|stones)\b/.test(location.search)) { /* on its way to a p
 <link rel="modulepreload" href="src/actors/cape.js">
 <link rel="modulepreload" href="src/actors/chief.js">
 <link rel="modulepreload" href="src/actors/clearing.js">
+<link rel="modulepreload" href="src/actors/climb.js">
 <link rel="modulepreload" href="src/actors/cloaks.js">
 <link rel="modulepreload" href="src/actors/cornered.js">
 <link rel="modulepreload" href="src/actors/crown.js">
@@ -122,6 +124,7 @@ if (/[?&](sounds|voices|stones)\b/.test(location.search)) { /* on its way to a p
 <link rel="modulepreload" href="src/actors/rig.js">
 <link rel="modulepreload" href="src/actors/scabbard.js">
 <link rel="modulepreload" href="src/actors/sentinel.js">
+<link rel="modulepreload" href="src/actors/sightline.js">
 <link rel="modulepreload" href="src/actors/skating.js">
 <link rel="modulepreload" href="src/actors/spider-body.js">
 <link rel="modulepreload" href="src/actors/spider-sounds.js">
@@ -194,6 +197,7 @@ if (/[?&](sounds|voices|stones)\b/.test(location.search)) { /* on its way to a p
 <link rel="modulepreload" href="src/game/venom.js">
 <link rel="modulepreload" href="src/game/voices.js">
 <link rel="modulepreload" href="src/game/war.js">
+<link rel="modulepreload" href="src/game/wick.js">
 <link rel="modulepreload" href="src/game/woodmusic.js">
 <link rel="modulepreload" href="src/main.js">
 <link rel="modulepreload" href="src/perf.js">
@@ -302,11 +306,13 @@ if (/[?&](sounds|voices|stones)\b/.test(location.search)) { /* on its way to a p
 <link rel="modulepreload" href="src/world/valefour.js">
 <link rel="modulepreload" href="src/world/wayshrines.js">
 <link rel="modulepreload" href="src/world/wickstable.js">
+<link rel="modulepreload" href="src/world/wicktown.js">
 <link rel="modulepreload" href="src/world/wild.js">
 <link rel="modulepreload" href="src/world/woodcamps.js">
 <link rel="modulepreload" href="src/world/woodden.js">
 <link rel="modulepreload" href="src/world/woodlife.js">
 <link rel="modulepreload" href="src/world/wreck.js">
+<link rel="late" href="src/actors/answers.js">
 <link rel="late" href="src/actors/colossus-body.js">
 <link rel="late" href="src/actors/colossus-sounds.js">
 <link rel="late" href="src/actors/colossus.js">
@@ -337,24 +343,33 @@ if (/[?&](sounds|voices|stones)\b/.test(location.search)) { /* on its way to a p
 <link rel="late" href="src/actors/varek.js">
 <link rel="late" href="src/actors/warden-body.js">
 <link rel="late" href="src/actors/warden-fall.js">
+<link rel="late" href="src/actors/warden-gust.js">
 <link rel="late" href="src/actors/warden-kit.js">
 <link rel="late" href="src/actors/warden-pose.js">
+<link rel="late" href="src/actors/wardenwind-sounds.js">
+<link rel="late" href="src/actors/wardenwind.js">
+<link rel="late" href="src/actors/waterblow-pose.js">
 <link rel="late" href="src/core/burnedsounds.js">
 <link rel="late" href="src/core/chant.js">
 <link rel="late" href="src/core/divesounds.js">
+<link rel="late" href="src/core/elementpiece.js">
 <link rel="late" href="src/core/flick.js">
+<link rel="late" href="src/core/gatecastsounds.js">
 <link rel="late" href="src/core/haresounds.js">
 <link rel="late" href="src/core/islesounds.js">
 <link rel="late" href="src/core/perchsounds.js">
 <link rel="late" href="src/core/ringsounds.js">
 <link rel="late" href="src/core/roadsounds.js">
 <link rel="late" href="src/core/schoolsounds.js">
+<link rel="late" href="src/core/sealsounds.js">
 <link rel="late" href="src/core/stonesounds.js">
 <link rel="late" href="src/core/townsounds.js">
+<link rel="late" href="src/core/watersounds.js">
 <link rel="late" href="src/fx/awaken.js">
 <link rel="late" href="src/fx/beacon.js">
 <link rel="late" href="src/fx/burnedair.js">
 <link rel="late" href="src/fx/doubles.js">
+<link rel="late" href="src/fx/gatecastfx.js">
 <link rel="late" href="src/fx/harelight.js">
 <link rel="late" href="src/fx/hush.js">
 <link rel="late" href="src/fx/lightbody.js">
@@ -372,11 +387,15 @@ if (/[?&](sounds|voices|stones)\b/.test(location.search)) { /* on its way to a p
 <link rel="late" href="src/game/act-one.js">
 <link rel="late" href="src/game/actjumps.js">
 <link rel="late" href="src/game/actwith.js">
+<link rel="late" href="src/game/aimjumps.js">
 <link rel="late" href="src/game/bookjumps.js">
 <link rel="late" href="src/game/burnedjumps.js">
+<link rel="late" href="src/game/climblook.js">
 <link rel="late" href="src/game/diving.js">
 <link rel="late" href="src/game/earned.js">
 <link rel="late" href="src/game/feast.js">
+<link rel="late" href="src/game/gatecast.js">
+<link rel="late" href="src/game/gatecastjumps.js">
 <link rel="late" href="src/game/grades.js">
 <link rel="late" href="src/game/harehunt.js">
 <link rel="late" href="src/game/hares.js">
@@ -391,6 +410,7 @@ if (/[?&](sounds|voices|stones)\b/.test(location.search)) { /* on its way to a p
 <link rel="late" href="src/game/opening.js">
 <link rel="late" href="src/game/orlajumps.js">
 <link rel="late" href="src/game/perchjumps.js">
+<link rel="late" href="src/game/raidjumps.js">
 <link rel="late" href="src/game/ride.js">
 <link rel="late" href="src/game/ringjumps.js">
 <link rel="late" href="src/game/roadjumps.js">
@@ -398,6 +418,8 @@ if (/[?&](sounds|voices|stones)\b/.test(location.search)) { /* on its way to a p
 <link rel="late" href="src/game/savejumps.js">
 <link rel="late" href="src/game/schoolfield.js">
 <link rel="late" href="src/game/schools.js">
+<link rel="late" href="src/game/sealjumps.js">
+<link rel="late" href="src/game/sealmoment.js">
 <link rel="late" href="src/game/seashipjumps.js">
 <link rel="late" href="src/game/shipjumps.js">
 <link rel="late" href="src/game/sitterjumps.js">
@@ -405,17 +427,29 @@ if (/[?&](sounds|voices|stones)\b/.test(location.search)) { /* on its way to a p
 <link rel="late" href="src/game/sitters-words.js">
 <link rel="late" href="src/game/sitters.js">
 <link rel="late" href="src/game/stoneway.js">
+<link rel="late" href="src/game/toll-talk.js">
 <link rel="late" href="src/game/townjumps.js">
 <link rel="late" href="src/game/treasurejumps.js">
 <link rel="late" href="src/game/treasures.js">
+<link rel="late" href="src/game/waterfight.js">
+<link rel="late" href="src/game/waterfightjumps.js">
+<link rel="late" href="src/game/waylay.js">
+<link rel="late" href="src/game/wick-words.js">
+<link rel="late" href="src/game/wickjumps.js">
 <link rel="late" href="src/render/icewall.js">
 <link rel="late" href="src/render/perched.js">
 <link rel="late" href="src/render/wake.js">
 <link rel="late" href="src/story/draft.js">
+<link rel="late" href="src/story/hand.js">
 <link rel="late" href="src/story/page.js">
+<link rel="late" href="src/story/vellum.js">
+<link rel="late" href="src/story/written.js">
+<link rel="late" href="src/ui/mapslip.js">
 <link rel="late" href="src/ui/mixpage.js">
+<link rel="late" href="src/ui/openbook.js">
 <link rel="late" href="src/world/act-gate.js">
 <link rel="late" href="src/world/act-one-people.js">
+<link rel="late" href="src/world/aimfield.js">
 <link rel="late" href="src/world/aldred-at.js">
 <link rel="late" href="src/world/burned-doors.js">
 <link rel="late" href="src/world/burned-edna.js">
@@ -425,16 +459,21 @@ if (/[?&](sounds|voices|stones)\b/.test(location.search)) { /* on its way to a p
 <link rel="late" href="src/world/fiverings-live.js">
 <link rel="late" href="src/world/fiverings.js">
 <link rel="late" href="src/world/fogbank.js">
+<link rel="late" href="src/world/fogclimb.js">
 <link rel="late" href="src/world/fogcrew.js">
 <link rel="late" href="src/world/fogfinds.js">
+<link rel="late" href="src/world/foggrab.js">
 <link rel="late" href="src/world/fogship-kit.js">
 <link rel="late" href="src/world/fogships.js">
 <link rel="late" href="src/world/fogtie.js">
 <link rel="late" href="src/world/gangway.js">
 <link rel="late" href="src/world/gateawake.js">
+<link rel="late" href="src/world/gatecast-yard.js">
 <link rel="late" href="src/world/gatecut.js">
 <link rel="late" href="src/world/gateornate.js">
 <link rel="late" href="src/world/gatepass.js">
+<link rel="late" href="src/world/gateseal.js">
+<link rel="late" href="src/world/gatevanes.js">
 <link rel="late" href="src/world/harecourse.js">
 <link rel="late" href="src/world/harefort.js">
 <link rel="late" href="src/world/hodge.js">
@@ -443,23 +482,34 @@ if (/[?&](sounds|voices|stones)\b/.test(location.search)) { /* on its way to a p
 <link rel="late" href="src/world/lighthouse-live.js">
 <link rel="late" href="src/world/lighthouse.js">
 <link rel="late" href="src/world/mixcourse.js">
+<link rel="late" href="src/world/oda.js">
 <link rel="late" href="src/world/oldstone.js">
 <link rel="late" href="src/world/oldstones-jumps.js">
 <link rel="late" href="src/world/oldstones.js">
 <link rel="late" href="src/world/orla.js">
+<link rel="late" href="src/world/orlarock.js">
 <link rel="late" href="src/world/quivers.js">
 <link rel="late" href="src/world/roadside-coast.js">
 <link rel="late" href="src/world/roadside-farm.js">
 <link rel="late" href="src/world/roadside-iron.js">
+<link rel="late" href="src/world/roadside-odd.js">
+<link rel="late" href="src/world/roadside-person.js">
+<link rel="late" href="src/world/roadside-purse.js">
+<link rel="late" href="src/world/roadside-quiet.js">
+<link rel="late" href="src/world/roadside-snail.js">
+<link rel="late" href="src/world/roadside-toll.js">
 <link rel="late" href="src/world/roadside-vale.js">
 <link rel="late" href="src/world/roadside-wood.js">
 <link rel="late" href="src/world/roadside.js">
+<link rel="late" href="src/world/sea-dead-fight.js">
+<link rel="late" href="src/world/sea-dead-lure.js">
 <link rel="late" href="src/world/sea-dead.js">
 <link rel="late" href="src/world/sea.js">
 <link rel="late" href="src/world/seaice-live.js">
 <link rel="late" href="src/world/seaice-way.js">
 <link rel="late" href="src/world/seaice.js">
 <link rel="late" href="src/world/seaisle-grown.js">
+<link rel="late" href="src/world/seaisle-landing.js">
 <link rel="late" href="src/world/seaisle-live.js">
 <link rel="late" href="src/world/seaisle-look.js">
 <link rel="late" href="src/world/seaisle.js">
@@ -478,6 +528,7 @@ if (/[?&](sounds|voices|stones)\b/.test(location.search)) { /* on its way to a p
 <link rel="late" href="src/world/ship-below.js">
 <link rel="late" href="src/world/ship.js">
 <link rel="late" href="src/world/stack.js">
+<link rel="late" href="src/world/wat.js">
 <link rel="later" href="src/core/coast-grand.js">
 <link rel="later" href="src/core/coast-scores.js">
 <link rel="later" href="src/core/coastsounds.js">
@@ -486,6 +537,7 @@ if (/[?&](sounds|voices|stones)\b/.test(location.search)) { /* on its way to a p
 <link rel="later" href="src/game/chase.js">
 <link rel="later" href="src/game/embers.js">
 <link rel="later" href="src/game/sellers.js">
+<link rel="later" href="src/story/register.js">
 <link rel="later" href="src/world/aldredfigure.js">
 <link rel="later" href="src/world/aldredstatue.js">
 <link rel="later" href="src/world/coast-all.js">
@@ -590,6 +642,7 @@ if (/[?&](sounds|voices|stones)\b/.test(location.search)) { /* on its way to a p
 <link rel="later" href="src/world/coast-portclare-town.js">
 <link rel="later" href="src/world/coast-portclare-walls.js">
 <link rel="later" href="src/world/coast-portclare-wear.js">
+<link rel="later" href="src/world/coast-portclare-yard.js">
 <link rel="later" href="src/world/coast-portclare.js">
 <link rel="later" href="src/world/coast-quarry-door.js">
 <link rel="later" href="src/world/coast-quarry-garg.js">
@@ -825,7 +878,7 @@ if (/[?&](jumps\b|perf(=|=short)?(&|$)|jump=(&|$|aldred|people-town|horse-town))
 <body>
 <canvas id="view"></canvas>
 <div id="ui"></div>
-<span id="build" hidden>build s3207</span>
+<span id="build" hidden>build s3209</span>
 <script src="vendor/three.r170.min.js"></script>
 <script type="module" src="src/main.js"></script>
 </body>
