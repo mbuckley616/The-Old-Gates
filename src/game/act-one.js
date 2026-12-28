@@ -112,10 +112,10 @@ Object.assign(QUESTS, {
       get log() { return barred() ? LOG.climb : LOG.climb.replace(' I have leave to go in, with two seals on it, and Edna has told me to use it.', ' Edna has told me to go in.'); } },   /* (one who beat him to it was given no paper) */
     100: { log: LOG.climbed } } },
   caldric_order: { name: 'Lord Caldric’s Commission', story: true, stages: {
-    5: { obj: 'Speak with Captain Brynn at the gatehouse', mark: 'act_brynn' },
+    5: { obj: 'Speak with Captain Brynn at the gatehouse', mark: 'act_brynn', log: 'I have rested. Captain Brynn has the gatehouse, on the lake, and she keeps the way to the gate under it.' },
     10: { obj: 'Clear the lower floor of the Vault of the Tide', mark: 'act_vault', get count() { return EIGHT; } },
     20: { obj: 'Return to Captain Brynn', mark: 'act_brynn', log: 'Eight clear on the lower floor of the Tide. Brynn said clear, don’t chase. The water down there isn’t moving the way water does. Walking up.' },
-    100: { log: 'Heavy cuirass from the gatehouse stores. Brynn said it belonged to one of Caldric’s sworn men, who no longer needs it. Survey team deploys tomorrow. Thurstan wants to see me — Royal Herald’s office, same as always. He has something bigger than this. Don’t keep him waiting, she said.' } } },
+    100: { log: 'Heavy cuirass from the gatehouse stores. Brynn said it belonged to one of Caldric’s sworn men, who no longer needs it. Survey team deploys tomorrow.' } } },
   the_rubbing: { name: 'The Rubbing', story: true, stages: {
     10: { obj: 'Return to Ashenmoor', mark: 'village', log: 'Probably nothing, he said. But he wouldn’t have sent me if he believed that.\n\nI need to get home. Fast.' },
     20: { obj: 'Drive off the wolf-shape stalking the ruins', mark: 'village', log: 'Ashenmoor has been burned to the ground.\n\nBram. Edna. Corwin and the children. Brother Oswin. I don’t know who’s alive and I don’t know who isn’t. Someone came through here while I was in Ironhaven.\n\nAnd something is moving in the ruins. I can hear it from here.' },
@@ -198,7 +198,7 @@ export const Steps = {
   /* the hall's ring touched. One who has the rubbing is sent on with it; one who climbed before that has it to come */
   windDone() { if (!flag(LIT)) return; G.emit('note', 'The gate’s light is yours. Three stones out in the world have woken.'); if (stage(SPINE.wind) === 10) { setStage(SPINE.wind, 100); earn(100); } if (stage(SPINE.home) === 45) on(SPINE.home, 50); },
   toVault() { const q = SPINE.order, was = bits(rec(q).n); if (stage(q) >= 10) return; setStage(q, 10); rec(q).n = was; if (was >= EIGHT) setStage(q, 20); },
-  vaultTold() { if (stage(SPINE.order) !== 20) return; setStage(SPINE.order, 100); give('crown_mail'); earn(120); },
+  vaultTold() { if (stage(SPINE.order) !== 20) return; setStage(SPINE.order, 100); give('crown_mail'); earn(120); if (two) two.below(); },
   /* the rubbing in your hand, and the great gate first: it is over their heads, and the paper for it is in your pack */
   rubbing() { if (stage(SPINE.home) >= 45 || !has('bram') || !has('oswin')) return; saw('edna'); if (!count('rubbing')) give('rubbing'); if (flag(LIT)) { note(LOG.rubbing.replace('The gate first. Then Ironhaven.', 'Ironhaven, then.'), SPINE.home); on(SPINE.home, 50); } else { on(SPINE.home, 45); setStage(SPINE.wind, 10); } },
   commission(quiet) { if (stage(SPINE.home) !== 50) return; take('rubbing'); give('mage_commission'); setStage(SPINE.home, 100); if (quiet === true) S.c.met.act_end = true; }   /* (the last page is opened when his talk is over: `tick`) */,
@@ -237,9 +237,9 @@ export function toward(key, m) {
   return null;
 }
 
-let talkFor = null, tick_ = null, gate = null;
+let talkFor = null, tick_ = null, gate = null, two = null;   /* (`two`: the second act's row for the tracker, and its own tick: game/act-two.js; Session 3930) */
 /* the talk and the people are handed in by their own files, so that nothing imports in a circle */
-export const wireAct = (o) => { if (o.talk) talkFor = o.talk; if (o.tick) tick_ = o.tick; if (o.gate) gate = o.gate; };
+export const wireAct = (o) => { if (o.two) two = o.two; if (o.talk) talkFor = o.talk; if (o.tick) tick_ = o.tick; if (o.gate) gate = o.gate; };
 let hurry = 0, stir = null, asked = false, again = false;
 /* a save of the act's old order is not gone on with: these links begin on rows of their own, and say so once (game/actjumps.js) */
 export const anew = () => { again = true; };
@@ -252,7 +252,7 @@ G.act = { begin,
   shut(room) { if (!acting() || room !== 'iron-vault' || !early()) return false; G.emit('note', 'It does not move.'); return true; },
   /* an errand of the village's cannot begin once it has burned (game/quests.js, `setStage`) */
   /* what the tracker says when no quest does: whom to see first in the village, and that the act is over (Session 3762). Not a quest: nothing is kept or paid */
-  row: () => (!acting() ? null : stage('out_of_dark') === 100 && !stage('first_blood') ? { name: 'Ashenmoor', obj: 'Speak with Bram at the forge', mark: 'bram' } : stage(SPINE.home) === 100 && early() ? { name: 'The First Act', obj: 'Ashenmoor is ash, and you have a name. The land is still yours to walk' } : null),
+  row: () => (!acting() ? null : stage('out_of_dark') === 100 && !stage('first_blood') ? { name: 'Ashenmoor', obj: 'Speak with Bram at the forge', mark: 'bram' } : stage(SPINE.home) === 100 && early() ? { name: 'The First Act', obj: 'Ashenmoor is ash, and you have a name. The land is still yours to walk' } : two ? two.row() : null),
   over: (q) => acting() && flag('burned') && ENDED.includes(q),
   talk: (id, npc) => (!acting() ? null : id === 'captain' && gate ? gate.talk : talkFor ? talkFor(id, npc) : null),
   /* the big gate (world/act-gate.js): E at its door, E at the ring in its hall, and who is not in the table of enemies */
@@ -266,7 +266,7 @@ G.act = { begin,
     /* up out of the cellar, with what is cut in its floor seen */
     if (acting() && !flag(STIRS) && stage(SPINE.marks) === 15 && G.zone === 'vale' && !cellar(G.player.pos)) { setFlag(STIRS); setStage(SPINE.marks, 20); G.emit('banner', '', 'The great gate is burning.'); G.hud.trackDirty = true; G.emit('save'); }
     if (gate) gate.tick(dt); if (tick_) tick_(dt); if (!acting() || !G.started || G.player.dead) return;
-    if (this.done && !S.c.met.act_end && !G.talking && !(G.Panels && G.Panels.current)) { S.c.met.act_end = true; G.emit('ending'); }
+    if (this.done && !S.c.met.act_end && !G.talking && !(G.Panels && G.Panels.current)) { S.c.met.act_end = true; G.emit('ending'); } if (two) two.tick();
     const q = SPINE.home, s = stage(q); if (s < 10 || s >= 30 || G.zone !== 'vale') return;
     const p = G.player.pos; if ((hurry -= dt) > 0) return; hurry = 0.25;
     if (s === 10 && Math.hypot(p.x - VILLAGE.x, p.z - VILLAGE.z) < 136) {

@@ -956,7 +956,7 @@ BUILD.ending = () => {
     show() {
       const c = S.c, w = S.w, over = !!(G.act && G.act.done);   /* the first act walked to its end (game/act-one.js; Session 3799), asked each time: a save of the older road may be taken up in the same sitting (Session 3898). Its words are a stand-in */
       title.textContent = over ? 'The First Act' : 'The Road North';
-      said.textContent = over ? 'Here the first act ends. The second begins at the gatehouse, with Captain Brynn and the Vault of the Tide. It is not open yet.' : 'Here the telling pauses. The road to Ironhaven is not yet built.';
+      said.textContent = over ? 'Here the first act ends. The second begins at the gatehouse, with Captain Brynn and the Vault of the Tide.' : 'Here the telling pauses. The road to Ironhaven is not yet built.';
       more.textContent = over ? 'The vale, the Deepwood and Ironhaven are yours to keep walking, and the gate’s three stones with them.' : 'Ashenmoor, the vale and the North Door are yours to keep walking.';
       clear(ledger);
       for (const [k, v] of [['Days passed', w.day], ['Enemies killed', c.kills], ['Deaths', c.deaths], ['Level', c.level]]) add(ledger, dv(k, v == null ? 0 : v));
