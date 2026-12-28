@@ -7,7 +7,7 @@
 //   Wind's dodge throws you one way and everybody behind you the other. In the air too, once a jump.
 //   Water's dodge moves you nowhere: for a little over a second you are water (half a second until Session 3850; his note of 28 Dec 2026:
 //     "needs some other bonus or needs to last longer"). A blow goes through you, and so does whoever struck it; they are chilled, and slow;
-//     twice, frozen. The first blow of each gives a third of its price back. A fall that ends in it does no harm: from high up you go to
+//     twice, frozen. The first blow of each gives a third of its price back (12 magicka, and 4). A fall that ends in it does no harm: from high up you go to
 //     a puddle and rise out of it, held there until you stand. No breath of magicka comes while it holds, or a staff would pay for it.
 // A tap of jump is a plain jump with the first two: the power is in holding it, and comes a quarter of a second after. Nothing
 // here is carried by anything once it ends: `clear` and `drop` let go of all of it. Every number is a first guess.
@@ -28,7 +28,7 @@ export const AFTER = 0.24;   /* jump held this long, and it is the power that is
 export const LEFT = { high: 5, lit: 20, dark: 8, hid: [2, 4], stands: [3, 5], r: 20, near: 1.3, struck: 2.7, takes: 4 };
 export const DAY = { high: 3.5, cost: 20, r: 7, dead: 1.6, out: 7, up: 4.5 };
 export const GALE = { cost: 14, secs: 0.42, speed: 14, up: 7.2, safe: 0.3, wait: 0.35, reach: 7, arc: 1.15, close: 2.2, out: 10, lift: 5, dmg: 0.2 };
-export const FLOW = { cost: 9, back: 3, secs: 1.1, wait: 0.5, chill: 0.55, slow: 2.4, high: 17 /* as hard as a fall that would have hurt (LANDING, actors/actor.js) */ };
+export const FLOW = { cost: 12, back: 4, secs: 1.1, wait: 0.5, chill: 0.55, slow: 2.4, high: 17 /* as hard as a fall that would have hurt (LANDING, actors/actor.js) */ };
 
 export const Four = {
   K: FLOW, S: null, M: null, from: null, still: null, dbl: null, lure: null, hidT: -9, galeT: -9, flowT: -9, dayT: -9,
