@@ -59,7 +59,7 @@ const here = (id) => !!shown(id);
 let T = { ms: {}, said: [], pace: 1 };
 try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && typeof o === 'object') T = { ms: o.ms && typeof o.ms === 'object' ? o.ms : {}, said: Array.isArray(o.said) ? o.said : [], pace: +o.pace > 0 ? +o.pace : 1 }; } catch (e) { /* a first visit, or the store is shut */ }
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(T)); } catch (e) { /* the store is shut */ } };
-const VALE = 700;   /* milliseconds the vale's making takes at a pace of 1. (Never the whole start's time: most of that may be the files coming, which says nothing of the machine) */
+const VALE = 2000;   /* milliseconds the vale's making takes at a pace of 1. (Never the whole start's time: most of that may be the files coming, which says nothing of the machine) */
 const GUESS = { place: 90, first: 300, telling: 500, hall: 1000 };   /* (the Old Gate's hall is carved the first time anybody goes in, in one go: world/gateornate.js) */
 /* what `fn` and its first picture take at that pace, the first time: a place seen before, one never seen, and a whole save stood up */
 
