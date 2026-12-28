@@ -11,6 +11,13 @@
 export const MUTE = ['stone_near'];
 export const SETS = [
 /* ---- never heard ---- */
+['Magic, by gate', 3912, 'What a gate gives you to cast', `
+air_stop The air stops
+air_go The wind comes back
+spring_rise A spring rises
+spring_sink It sinks away
+spring_douse It puts out a fire
+*air_catch@0.7 An arrow caught in still air`],
 ['The sea and the ship', 3851, 'The crews in the fog', `
 fog_deep@0.7 A great bell far below you
 fog_call@1.1 Three men call as they haul
@@ -45,7 +52,7 @@ isle_go The island goes under
 isle_shut The sea closes over it
 *isle_pick@0.8 Hitting the shell
 *isle_breath Its breathing (goes on)
-*isle_rush Water rushing past as it sinks (goes on)`],
+*isle_rush Water rushing past as it sinks, and the sea on its rocks (goes on)`],
 ['The sea and the ship', 3838, 'The ship on the rock', `
 perch_run@0.55 Water running off the deck
 perch_wash@0.6 Water moving in the hold

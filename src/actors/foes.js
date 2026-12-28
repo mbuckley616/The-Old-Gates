@@ -553,7 +553,7 @@ export class Foe extends Actor {
   release() { tokens.delete(this); }
   aggro(quiet, hand) {
     if (G.schools && G.schools.unseen(this)) return;   /* nothing rouses one that has lost you in shadow's dark (game/schools.js; its test links alone) */
-    this.notice = 0; this.heardAt = null;
+    this.notice = 0; this.heardAt = null; if (G.gatecast && G.gatecast.hushed(this)) quiet = true;   /* its shout is not heard out of still air (game/gatecast.js; Session 3912) */
     /* game does not turn on you: it bolts, and the rest of the herd with it */
     if (this.k.prey) { if (this.dead || this.ai === 'flee') return; this.ai = 'flee'; this.aiT = 0; this.goal = null; if (!quiet) for (const o of G.foes) if (o !== this && o.type === this.type && o.zone === this.zone && this.dist(o) < 20) o.aggro(true); return; }
     if (this.ai === 'fight' || this.dead) return;
@@ -741,7 +741,7 @@ export class Foe extends Actor {
       } else if (tg && d < this.sight) {
         /* one who is crouched: a glimpse of its own, and a standing body's old glimpse is let go */
         this.sees = false; this.spyT -= dt;
-        if (this.spyT <= 0) { this.spyT = 0.25; this.spied = this.spots(tg, d); this.hears = d < (tg.mode === 'roll' ? SNEAK.roll : Math.hypot(tg.vel.x, tg.vel.z) > 0.5 ? SNEAK.hear : SNEAK.still) * (this.ear || 1) * (tg.quiet || 1) /* (a warm cloak of hush: game/state.js, `wardOn`; Session 3640) */ /* one asleep has only its ears, and they are sharper (world/woodden.js; Session 3522) */; this.creep(tg, d); }
+        if (this.spyT <= 0) { this.spyT = 0.25; this.spied = this.spots(tg, d); this.hears = !(G.gatecast && G.gatecast.hushed(tg)) && d < (tg.mode === 'roll' ? SNEAK.roll : Math.hypot(tg.vel.x, tg.vel.z) > 0.5 ? SNEAK.hear : SNEAK.still) * (this.ear || 1) * (tg.quiet || 1) /* (a warm cloak of hush: game/state.js, `wardOn`; Session 3640) */ /* one asleep has only its ears, and they are sharper (world/woodden.js; Session 3522) */; this.creep(tg, d); }
         if (this.spied || this.hears) {
           const byEye = this.spied ? 1 / (SNEAK.quick + (SNEAK.slow - SNEAK.quick) * sat(d / (this.sight * SNEAK.sight * hides(tg)))) : 0;
           this.notice += dt * Math.max(byEye, this.hears ? 1 / SNEAK.heard : 0);

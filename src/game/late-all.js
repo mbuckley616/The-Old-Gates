@@ -9,6 +9,7 @@ import { Burned } from '../world/burned.js';   /* the village burned, where the 
 import '../actors/lockon.js';   /* the lock moved to the next, and to a part (Session 3857) */
 import '../ui/mapslip.js';   /* the slip beside a place pointed at on a map (Session 3907) */
 import './grades.js';   /* enemies by grade (Sessions 3852 and 3917) */
+import './gatecast.js';   /* what a great gate gives to cast, on its test links alone (Session 3912) */
 import './earned.js';   /* the moves earned at places, and the stones that give them (Session 3809) */
 import '../world/oldstones.js';   /* the old stones that stand in the vale (Session 3826) */
 import { Diving } from './diving.js';   /* under the water, on its test links (Session 3614) */
@@ -52,11 +53,12 @@ import { hareSounds } from '../core/haresounds.js';
 import { SEA } from '../world/sea.js';
 import { iceboundSounds } from '../actors/icebound-sounds.js';
 import { roadSounds } from '../core/roadsounds.js';
+import { gateCastSounds } from '../core/gatecastsounds.js';
 import { schoolSounds } from '../core/schoolsounds.js';
 import { sealSounds } from '../core/sealsounds.js';
 import { stoneSounds } from '../core/stonesounds.js';
 
-for (const lay of [burnedSounds, diveSounds, hareSounds, iceboundSounds, roadSounds, schoolSounds, sealSounds, stoneSounds]) lay(KIT.def, KIT);
+for (const lay of [burnedSounds, diveSounds, gateCastSounds, hareSounds, iceboundSounds, roadSounds, schoolSounds, sealSounds, stoneSounds]) lay(KIT.def, KIT);
 
 /* fights on test links alone (actors/foes.js, `GUESTS`): `k` the kind's row, `attach` its body and mind, `ahead` (a generator) the shape it is made of, `row` who stands where when the world's `flag` is set */
 Object.assign(GUESTS, {
