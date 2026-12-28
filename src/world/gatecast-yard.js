@@ -66,3 +66,5 @@ G.gatecastYard = Yard;
 const who = (f, id, kind, x, z, more) => { GUESTS['gatecast:' + id] = { k: KINDS[kind], flag: f, row: () => ({ id: 'gatecast:' + id, kind, x, z, yaw: Math.PI, ...more }) }; };
 who('gatecast_wind', 'a0', 'archer', 594, 570); who('gatecast_wind', 'a1', 'archer', 600, 567); who('gatecast_wind', 'a2', 'archer', 606, 570); who('gatecast_wind', 's', 'bandit', 601, 574, { weapon: 'sword' });
 who('gatecast_water', 's0', 'bandit', 600, 572, { shield: true, weapon: 'sword' }); who('gatecast_water', 's1', 'bandit', 604, 570, { weapon: 'axe' }); who('gatecast_water', 's2', 'bandit', 596, 570, { weapon: 'sword' });
+/* on the links with both spells, two more who come close: what is thrown down and what is frozen is seen on several at once (Session 3982) */
+who('gatecast_both', 'c0', 'bandit', 597, 575, { weapon: 'axe' }); who('gatecast_both', 'c1', 'bandit', 604, 574, { shield: true, weapon: 'sword' });

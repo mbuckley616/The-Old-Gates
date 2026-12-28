@@ -11,14 +11,14 @@ export const ITEMS = {
   rusty_sword: { name: 'Old Bronze Sword', type: 'weapon', mesh: 'oldbronzesword', skill: 'blade', dmg: 13, value: 6, desc: 'A crypt blade, gone green and pitted to the fuller. It will cut, if you insist.' },
   iron_sword: { name: 'Iron Sword', type: 'weapon', mesh: 'ironsword', skill: 'blade', dmg: 17, value: 60, desc: 'Bram’s work. Plain, true, and heavier toward the point than it looks.' },
   steel_sword: { name: 'Steel Longsword', type: 'weapon', mesh: 'steelsword', skill: 'blade', dmg: 21, value: 180, desc: 'Ironhaven steel, drawn long. The reach is worth the weight.' },
-  iron_dagger: { name: 'Iron Dagger', type: 'weapon', mesh: 'dagger', hand: 'dagger', skill: 'blade', dmg: 17, value: 40, desc: 'A hand and a half of Bram’s iron, ground on both edges. It asks you to stand closer than you would like.' },
+  iron_dagger: { name: 'Iron Dagger', type: 'weapon', mesh: 'irondagger', hand: 'dagger', skill: 'blade', dmg: 17, value: 40, desc: 'A hand and a half of Bram’s iron, ground on both edges. It asks you to stand closer than you would like.' },
   wood_axe: { name: 'Woodcutter’s Axe', type: 'weapon', mesh: 'axe', hand: 'axe', skill: 'blunt', dmg: 16, post: 1.3, value: 30, desc: 'Made for oak. It does not much mind what else it meets.' },
-  iron_mace: { name: 'Iron Mace', type: 'weapon', mesh: 'mace', hand: 'mace', skill: 'blunt', dmg: 15, post: 1.6, value: 60, desc: 'Four flanges on an ash haft. It does less than an edge to flesh and a good deal more to a raised shield.' },
+  iron_mace: { name: 'Iron Mace', type: 'weapon', mesh: 'ironmace', hand: 'mace', skill: 'blunt', dmg: 15, post: 1.6, value: 60, desc: 'Four flanges on an ash haft. It does less than an edge to flesh and a good deal more to a raised shield.' },
   /* what Bram puts in your hand when he sends you to the five (his B on Bram's five and his "as picked", 10 Dec): weight,
      and the least of it. The mace on his shelf does two thirds more and shakes a raised guard harder. The 9 and the 1.3
      are first guesses */
   smith_hammer: { name: 'Smith’s Hammer', type: 'weapon', mesh: 'hammer', hand: 'mace', skill: 'blunt', dmg: 9, post: 1.3, value: 8, desc: 'A square iron head on a short ash haft, its face worn bright. It has moved hotter things than whatever you mean it for.' },
-  iron_greatsword: { name: 'Iron Greatsword', type: 'weapon', mesh: 'greatsword', hand: 'great', skill: 'blade', dmg: 17, value: 110, desc: 'As long as its bearer is tall, and it wants both hands. Bram made it for a man who did not come back for it.' },
+  iron_greatsword: { name: 'Iron Greatsword', type: 'weapon', mesh: 'irongreat', hand: 'great', skill: 'blade', dmg: 17, value: 110, desc: 'As long as its bearer is tall, and it wants both hands. Bram made it for a man who did not come back for it.' },
   /* the first thing that holds a charge (backlog 1.13, and "embers", below): warm, it does its 27 and the 6 over the
      Steel Longsword's 21 are the word's harm; cold, it is that longsword. The words are his (15 Dec 2026) */
   warden_brand: { name: 'The Warden’s Brand', type: 'weapon', rare: 3, mesh: 'longsword', skill: 'blade', dmg: 27, value: 600, glow: true, charge: { cold: 21, full: 60, row: 'The script', feed: 'Feed the Brand', spent: 'The Brand has gone cold.' }, desc: 'The script along the blade is the same hand as the script on the gate. It is warm, and should not be.' },
