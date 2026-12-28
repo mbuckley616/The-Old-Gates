@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Old Gates: the sounds</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- every sound in the game on a button, without the world (src/soundspage.js; Session 3864). index.html?sounds comes here -->
+<style>
+html{background:#14110d;color:#e9dfc8;font:17px/1.4 Georgia,'Times New Roman',serif;-webkit-text-size-adjust:100%}
+body{margin:0}
+main{max-width:760px;margin:0 auto;padding:18px 14px 80px}
+h1{font-size:28px;margin:0 0 4px;font-weight:normal;color:#e8c98a}
+h3{font-size:18px;margin:0;font-weight:normal;color:#e8c98a;flex:1}
+p{margin:6px 0}
+a{color:#e8c98a}
+.what{color:#bdb09a;font-size:15px}
+.small{color:#a3977f;font-size:14px}
+button,input,textarea{font:inherit;box-sizing:border-box}
+button{font-size:15px;min-height:44px;padding:6px 10px;border-radius:6px;border:1px solid #6b5a3c;background:#2a2318;color:#f3e6c8;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #e8c98a;outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+button[aria-pressed=true]{background:#e8c98a;color:#1b1712;border-color:#e8c98a}
+.bar{position:sticky;top:0;z-index:2;background:#14110d;padding:8px 0;border-bottom:1px solid #3a3226}
+.now{color:#e8c98a;min-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;align-items:center}
+.vol{display:flex;align-items:center;gap:8px;font-size:15px;color:#bdb09a;flex:1 1 130px;min-height:44px}
+.vol input{flex:1;min-width:90px;accent-color:#e8c98a;height:30px}
+.out{display:block;width:100%;height:110px;margin-top:8px;background:#1b1712;color:#e9dfc8;border:1px solid #6b5a3c;border-radius:6px;padding:8px;font-size:15px}
+.group{border:1px solid #3a3226;border-radius:8px;margin:12px 0;padding:0 12px}
+summary{cursor:pointer;min-height:52px;display:flex;align-items:center;gap:10px;font-size:20px;color:#f3e6c8;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:'+';color:#e8c98a;width:16px}
+details[open]>summary::before{content:'–'}
+.gt{flex:1}
+.n{color:#a3977f;font-size:14px;white-space:nowrap}
+section{margin:4px 0 22px}
+.top{display:flex;align-items:center;gap:10px;margin:8px 0 4px}
+.row{margin:6px 0;border-left:3px solid transparent;padding-left:6px;margin-left:-9px}
+.row.is-on{border-color:#e8c98a}
+.line{display:flex;gap:6px}
+.play{flex:1;text-align:left;min-width:0;font-size:16px}
+.play::before{content:'▶\FE0E';color:#e8c98a;font-size:12px;margin-right:9px}
+.is-on .play::before{color:inherit}
+.rep,.bad{color:#cbbd9f;background:#1b1712;flex:none}
+.row.is-bad .bad{background:#8a3b26;border-color:#c4664c;color:#fff}
+.note{display:block;width:100%;margin-top:6px;min-height:44px;padding:8px;background:#1b1712;color:#f3e6c8;border:1px solid #c4664c;border-radius:6px;font-size:16px}
+.note::placeholder{color:#a3977f}
+@media (max-width:520px){.vol{font-size:0;gap:0}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main id="sounds"><p class="what">Getting the sounds…</p></main>
+<script type="module" src="src/soundspage.js"></script>
+</body>
+</html>

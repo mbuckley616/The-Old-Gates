@@ -30,6 +30,7 @@ own. `node tools/curve.mjs` prints the same run as a table, with nothing drawn.
 | Strike; hold for a heavy blow | left mouse |
 | Guard; tap as a blow lands to turn it | right mouse |
 | Lock on | `Tab` or middle mouse |
+| Lock on to the next | a quick flick of the mouse to that side, or the key above `Tab` |
 | Flask, the old word (once you have one) | `R`, `F` |
 | Use, talk, open | `E` |
 | The book: pack, character, journal, map | `I`, `K`, `J`, `M` |

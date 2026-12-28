@@ -22,23 +22,11 @@ import { Mesher, SURF } from './kit.js';
 import { CRYPT } from './crypt.js';
 import { FIRST, raiseShrines, SHRINE } from './wayshrines.js';
 import { GLOWS } from './cavedark.js';
-import { KIT } from '../core/audio.js';
 
 export const WAYS = { grille: { up: 2.86, secs: 1.7 }, slab: { down: 3.06, secs: 3.4, wait: 0.9 } };
 const LABEL = { locked: 'Try the grille', key: 'Unlock the grille', no: 'It is locked.' };   /* drafts */
 
-const { def, tone, hiss } = KIT;
-/* a key in an old lock, then iron run up through stone; and a slab let down into the floor */
-def('crypt_grille', 2.4, 0.4, (v, t, p) => {
-  for (const [at, f] of [[0, 900], [0.16, 640]]) { hiss(v, t + at, { buf: 'white', f: f * 3 * p, q: 3, dur: 0.04, vol: 0.5 }); tone(v, t + at, { type: 'square', f: f * p, to: f * 0.7, dur: 0.05, vol: 0.12 }); }
-  for (let i = 0; i < 11; i++) { const a = t + 0.42 + i * 0.13 * (1 + 0.04 * (i % 3)); hiss(v, a, { buf: 'white', f: (2300 + (i % 3) * 260) * p, q: 5, dur: 0.05, vol: 0.34 }); tone(v, a, { type: 'triangle', f: (410 + (i % 2) * 60) * p, to: 300, dur: 0.07, vol: 0.13 }); }
-  tone(v, t + 1.95, { f: 120 * p, to: 62, dur: 0.24, vol: 0.5 });
-});
-def('crypt_slab', 4.2, 0.5, (v, t, p) => {
-  hiss(v, t, { buf: 'pink', ft: 'lowpass', f: 340 * p, to: 210 * p, q: 0.8, dur: 3.3, a: 0.35, hump: 1, vol: 1.1 }); tone(v, t, { type: 'triangle', f: 47 * p, to: 41, dur: 3.3, a: 0.4, hump: 1, vol: 0.42 });
-  for (let i = 0; i < 7; i++) hiss(v, t + 0.3 + i * 0.42, { buf: 'pink', f: (620 + (i * 137) % 260) * p, q: 2, dur: 0.12, vol: 0.32 });
-  tone(v, t + 3.25, { f: 84 * p, to: 40, dur: 0.42, vol: 0.7 });
-});
+/* (heard as `crypt_grille` and `crypt_slab`, core/audio.js) */
 
 /* bars, uprights and cross-pieces, a point on the foot of each upright, and the lock's plate: drawn standing in the doorway,
    and run up into the wall over it */

@@ -307,10 +307,11 @@ function hiss(v, t, o) {
 }
 
 // A plucked string from the cache; `p` bends it (sound effects only).
-function pluck(v, t, midi, level, p = 1) {
-  const e = pluckBuf(midi), s = ctx.createBufferSource();
+function pluck(v, t, midi, level, p = 1, soft = true) {
+  const e = pluckBuf(midi), s = ctx.createBufferSource(), g = gainTo(level, v.out);
   s.buffer = e.buf; s.playbackRate.value = e.rate * p;
-  s.connect(gainTo(level, v.out)); s.start(t);
+  if (soft) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level, t + 0.003); }   /* the string’s first sample is a fifth of its height: out of silence that is a click (tools/sounds.mjs; Session 3864). The harp of the music is as it was heard */
+  s.connect(g); s.start(t);
   v.srcs.push(s);
 }
 
@@ -353,8 +354,8 @@ function chirps(dest, t, notes, level, pan) {
 // def(name, life in seconds, share sent to the hall, recipe(v, t, p), tuned). `p` is the pitch factor: the caller's,
 // times ±4% of chance, except for tuned cues (they are in the music's key and stay there).
 
-const SFX = Object.create(null);
-const def = (name, dur, rev, fn, tuned = false) => { SFX[name] = { dur, rev, fn, tuned }; };
+const SFX = Object.create(null), TWICE = [];   /* names taken a second time: the later hides the earlier without a word (Session 3864: three of them had) */
+const def = (name, dur, rev, fn, tuned = false) => { if (SFX[name]) TWICE.push(name); SFX[name] = { dur, rev, fn, tuned }; };
 
 // combat
 def('swing_light', 0.2, 0.06, (v, t, p) => hiss(v, t, { f: 650 * p, to: 2600 * p, q: 1.2, dur: 0.18, a: 0.09, hump: 1, vol: 0.8 }));
@@ -381,7 +382,7 @@ def('dart_hit', 0.3, 0.25, (v, t, p) => { tone(v, t, { f: 240 * p, to: 110, dur:
 def('gather', 0.7, 0.3, (v, t, p) => { tone(v, t, { f: 196 * p, to: 392 * p, dur: 0.6, a: 0.35, hump: 1, vol: 0.1 }); tone(v, t, { type: 'triangle', f: 294 * p, to: 588 * p, dur: 0.6, a: 0.4, hump: 1, vol: 0.05 }); hiss(v, t, { f: 600, to: 3000, q: 3, dur: 0.6, a: 0.4, hump: 1, vol: 0.35 }); });
 def('ward', 0.6, 0.4, (v, t, p) => { ring(v, t, 784 * p, [1, 2.01, 2.99], 0.5, 0.09); hiss(v, t, { ft: 'lowpass', f: 1800, to: 400, q: 0.7, dur: 0.14, a: 0.008, vol: 0.4 }); });
 // the bow: the stave creaking as it bends, the string let go and the air after it, an arrow going into wood or earth
-def('bow_draw', 0.42, 0.04, (v, t, p) => { for (let i = 0; i < 5; i++) hiss(v, t + 0.05 + i * 0.06, { buf: 'pink', f: (260 + i * 45) * p, q: 5, dur: 0.045, a: 0.006, vol: 0.5 }); });
+def('bow_draw', 0.42, 0.04, (v, t, p) => { for (let i = 0; i < 5; i++) hiss(v, t + 0.05 + i * 0.06, { buf: 'pink', f: (260 + i * 45) * p, q: 5, dur: 0.045, a: 0.006, vol: 1.5 }); });   /* (three times what it was: 21 dB under the string let go, and an archer’s warning; Session 3864) */
 def('bow_loose', 0.3, 0.08, (v, t, p) => { tone(v, t, { type: 'triangle', f: 210 * p, to: 120, dur: 0.11, vol: 0.2 }); hiss(v, t, { f: 1500 * p, to: 4200 * p, q: 1.4, dur: 0.16, a: 0.012, hump: 1, vol: 0.6 }); });
 def('arrow_stick', 0.16, 0.05, (v, t, p) => { tone(v, t, { f: 300 * p, to: 110, dur: 0.07, vol: 0.3 }); hiss(v, t, { buf: 'pink', f: 1100 * p, q: 1.2, dur: 0.035, a: 0.003, vol: 0.5 }); });
 def('swing_heavy', 0.36, 0.08, (v, t, p) => {
@@ -409,12 +410,6 @@ def('block', 0.25, 0.08, (v, t, p) => {
   tone(v, t, { type: 'triangle', f: 540 * p, dur: 0.05, vol: 0.2 });
   hiss(v, t, { f: 1500 * j(), q: 2, dur: 0.04, vol: 0.9 });
   tone(v, t, { f: 1900 * p, dur: 0.07, vol: 0.05 });
-});
-/* Bram's hammer on the iron (Session 3245): the blow's knock, and the anvil ringing after it */
-def('anvil', 0.8, 0.22, (v, t, p) => {
-  ring(v, t, 2350 * p, [1, 1.47, 2.09, 2.83], 0.55, 0.16);
-  tone(v, t, { f: 330 * p, to: 170, dur: 0.05, vol: 0.4 });
-  hiss(v, t, { f: 2100 * j(), q: 1.4, dur: 0.03, vol: 0.6 });
 });
 def('parry', 0.9, 0.3, (v, t, p) => {
   ring(v, t, 1760 * p, [1, 2.01, 2.74, 3.76], 0.7, 0.14);
@@ -835,6 +830,20 @@ def('door', 0.6, 0.15, (v, t, p) => {
 });
 // the Old Gate's short bridge let down (world/oldgate.js; Session 3534): three seconds of planks running out off a roll,
 // the rope groaning under them, and the thud as its end seats on the far stub
+/* a key in an old lock, then iron run up through stone; and a slab let down into the floor (world/cryptways.js) */
+def('crypt_grille', 2.4, 0.4, (v, t, p) => {
+  for (const [at, f] of [[0, 900], [0.16, 640]]) { hiss(v, t + at, { buf: 'white', f: f * 3 * p, q: 3, dur: 0.04, vol: 0.5 }); tone(v, t + at, { type: 'square', f: f * p, to: f * 0.7, dur: 0.05, vol: 0.12 }); }
+  for (let i = 0; i < 11; i++) { const a = t + 0.42 + i * 0.13 * (1 + 0.04 * (i % 3)); hiss(v, a, { buf: 'white', f: (2300 + (i % 3) * 260) * p, q: 5, dur: 0.05, vol: 0.34 }); tone(v, a, { type: 'triangle', f: (410 + (i % 2) * 60) * p, to: 300, dur: 0.07, vol: 0.13 }); }
+  tone(v, t + 1.95, { f: 120 * p, to: 62, dur: 0.24, vol: 0.5 });
+});
+def('crypt_slab', 4.2, 0.5, (v, t, p) => {
+  hiss(v, t, { buf: 'pink', ft: 'lowpass', f: 340 * p, to: 210 * p, q: 0.8, dur: 3.3, a: 0.35, hump: 1, vol: 1.1 }); tone(v, t, { type: 'triangle', f: 47 * p, to: 41, dur: 3.3, a: 0.4, hump: 1, vol: 0.42 });
+  for (let i = 0; i < 7; i++) hiss(v, t + 0.3 + i * 0.42, { buf: 'pink', f: (620 + (i * 137) % 260) * p, q: 2, dur: 0.12, vol: 0.32 });
+  tone(v, t + 3.25, { f: 84 * p, to: 40, dur: 0.42, vol: 0.7 });
+});
+/* a wayshrine's hum, and the chime over a lit one (world/wayshrines.js) */
+def('shrine_hum', 3.2, 0.3, (v, t, p) => { tone(v, t, { f: 98 * p, dur: 3.1, a: 1.2, hump: 1, vol: 0.1 }); tone(v, t, { f: 147.2 * p, dur: 3.0, a: 1.4, hump: 1, vol: 0.05 }); tone(v, t + 0.3, { f: 196.6 * p, dur: 2.4, a: 1.0, hump: 1, vol: 0.025 }); }, true);
+def('shrine_chime', 1.8, 0.45, (v, t, p) => { tone(v, t, { type: 'triangle', f: 1174.7 * p, dur: 1.6, a: 0.004, vol: 0.05 }); tone(v, t, { f: 2349.3 * p, dur: 0.7, a: 0.003, vol: 0.02 }); tone(v, t + 0.42, { type: 'triangle', f: 1568 * p, dur: 1.3, a: 0.004, vol: 0.03 }); }, true);
 def('bridge', 3.7, 0.3, (v, t, p) => {
   tone(v, t, { type: 'sawtooth', f: 58 * p, to: 96 * p, dur: 3.0, a: 0.5, hump: 1, vol: 0.16, dest: filt(v, 'bandpass', 420 * j(), 3) });
   for (let i = 0, at = 0.05; at < 3.0; i++, at += 0.2 - 0.1 * Math.sin(Math.min(1, at / 3) * Math.PI)) {
@@ -923,6 +932,7 @@ def('gate_hum', 2.1, 0.5, (v, t, p) => {
   tone(v, t, { type: 'sawtooth', f: 73.42 * p, det: 9, dur: 2, a: 1.1, hump: 1, vol: 0.25, dest: lp });
 }, true);
 def('bell', 4.2, 0.55, (v, t, p) => { ring(v, t, 293.66 * p, [1, 0.5, 2, 1.2, 1.5, 3, 4.2], 4, 0.2); hiss(v, t, { f: 2500, q: 1, dur: 0.04, vol: 0.3 }); }, true);
+/* Bram's hammer on the iron. (There were two of this name, and the later is the one that has always been heard; Session 3864) */
 def('anvil', 0.9, 0.3, (v, t, p) => {
   ring(v, t, 2080 * p, [1, 1.34, 2.21, 2.93], 0.8, 0.09);
   hiss(v, t, { ft: 'highpass', f: 4200, dur: 0.012, vol: 0.35 });
@@ -1258,7 +1268,7 @@ const dor = (d, root = 62) => deg(d, DOR, root);
 function harp(m, t, midi, level, pan = 0) {
   if (tap) { tap('harp', midi); return; }
   t += Math.random() * 0.012;
-  pluck(voice(m, t, 2.7, { pan }), t, midi, level * rnd(0.85, 1));
+  pluck(voice(m, t, 2.7, { pan }), t, midi, level * rnd(0.85, 1), 1, false);
 }
 
 // Strings: two detuned saws a note, through a low-pass. Long with slow edges it is a pad; short, a bowed note.
@@ -1619,6 +1629,12 @@ export const Sound = {
   get sounding() { return voices.filter((v) => !v.dead && ctx && v.end >= ctx.currentTime).length; },
   /* whether a sound of this name is made here: a name nothing answers to plays as silence, and nobody hears a silence */
   has(name) { return !!SFX[name]; },
+  /* everything there is to hear, by its own name, for the page of every sound and the tool that measures them (soundspage.js, tools/sounds.mjs; Session 3864): one-offs,
+     beds and held sounds, and the names two recipes have both taken. `lasts` is a one-off's life in seconds */
+  names() { return { once: Object.keys(SFX), beds: [...AMB_KEYS], held: [...HELD_KEYS], twice: [...TWICE] }; },
+  lasts(name) { return SFX[name] ? SFX[name].dur : 0; },
+  /* every effect that is sounding ended now, in a twentieth of a second (that page's Stop) */
+  cut() { safe(() => { if (ctx) for (const v of voices) if (!v.dead) kill(v, ctx.currentTime); }); },
 
   // opts: { vol = 1, pitch = 1, at: { x, y, z }, carry: [half, end] }. With `at`, the sound thins with distance and pans by where it
   // lies from the listener; without, it plays flat (UI, the player's own sounds).

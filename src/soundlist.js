@@ -1,0 +1,669 @@
+// What every sound is called on the page of them (soundspage.js, index.html?sounds; Session 3864), in the sets a player would know. Text only: `node tools/sounds.mjs`
+// reads it too, and compares each sound with the others of its set, so a set is things that ought to be about as loud as one another.
+//
+// A set is [the group, 0 or the session nobody has heard since, its title, its rows]. A row is a line: the sound's own name, `@` how loud the game plays it at its
+// loudest (1 where nothing is said), and its plain name. (`coast:sea` is one part of a bed, `crowd:talk` a manner of voice.) A bed or a held sound (core/audio.js) is a row like any other and goes on until it is stopped; `*` before the
+// name says it is a different thing from the rest of its set, and is not compared with them.
+//
+// The number is kept where Michael has said nothing yet of the thing that makes it. When he has heard a set, put 0 there. A new sound with no row here is named by the
+// `smoke` suite and by the tool, and stands at the head of the page as itself until it has one.
+/* no sound at all, by intent: a recipe that only makes something ready. Neither on the page nor measured */
+export const MUTE = ['stone_near'];
+export const SETS = [
+/* ---- never heard ---- */
+['The sea and the ship', 3851, 'The crews in the fog', `
+fog_deep@0.7 A great bell far below you
+fog_call@1.1 Three men call as they haul
+fog_throw A rope thrown across
+fog_tied The rope goes tight on your ship
+fog_loosed The rope let go
+fog_sigh One of the crew hurt
+fog_gone One of the crew gone`],
+['The sea and the ship', 3862, 'Other ships', `
+seaship_hail A sailor calls to you
+seaship_hail2 Another answers
+seaship_roar@0.8 The raider’s crew all shout
+*seaship_bell@0.8 The trader’s bell
+*seaship_pipe@0.7 The Crown ship’s pipe
+*seaship_horn@0.9 The raider’s horn
+*seahull Water along another ship’s side`],
+['The sea and the ship', 3854, 'The island that breathes', `
+isle_blow The island breathes out
+isle_draw Its last breath, drawn in
+isle_drain The pool drains through the floor
+isle_go The island goes under
+isle_shut The sea closes over it
+*isle_pick@0.8 Hitting the shell
+*isle_breath Its breathing (goes on)
+*isle_rush Water rushing past as it sinks (goes on)`],
+['The sea and the ship', 3838, 'The ship on the rock', `
+perch_run@0.55 Water running off the deck
+perch_wash@0.6 Water moving in the hold
+*perch_cup@0.45 A cup falls over
+*perch_flap@0.5 A torn sail flaps`],
+['The sea and the ship', 3819, 'The great ice', `
+ice_groan@0.75 The ice mountain groans
+floe_crack@0.75 A crack runs through it
+*ice_knock@0.8 Small ice knocks on your hull`],
+['Magic, by gate', 3837, 'The five rings in the air', `
+ring_note0 First ring lit
+ring_note1 Second ring lit
+ring_note2 Third ring lit
+ring_note3 Fourth ring lit
+ring_note4 Fifth ring lit
+*ring_out@0.7 A ring goes dark again
+*ring_all All five lit, and the wind gets up
+*rings The rings humming (goes on)`],
+['Magic, by gate', 3848, 'The old stones that give a power', `
+stone_reveal_wind Wind: the stone wakes
+stone_gift_wind Wind: it gives you the power
+stone_light_wind Wind: the light goes into you, at a gate
+stone_reveal_water Water: the stone wakes
+stone_gift_water Water: it gives you the power
+stone_light_water Water: the light goes into you, at a gate
+*stone_hum The stone humming (goes on)`],
+['Magic, by gate', 3833, 'The great gate of water opens', `
+gate_breath@0.9 The hall draws in its breath
+gate_call The light is called to the gate
+gate_part The two great stones slide apart
+gate_open It stands open
+gate_touch@0.8 You touch the light
+gate_gift@0.45 It goes into you
+gate_flood The water comes back
+*gatehum The open gate humming (goes on)`],
+['Enemies', 3840, 'The thing in the ice', `
+ib_prowl It goes by inside the wall
+ib_crack The wall cracks
+ib_breath The room shuts
+ib_burst It breaks through
+ib_slam Its fist comes down
+ib_tug Its hand is stuck, and pulls
+ib_rip Its hand comes free
+ib_sweep Its arm sweeps across
+ib_fall The ceiling falls
+ib_loose Ice breaks loose overhead
+ib_spear A spike of ice lands
+ib_step Its footstep
+ib_hurt@0.8 You hurt it
+ib_far Far off, the end begins
+ib_cry Its voice`],
+['Towns', 3737, 'The changing of the guard', `
+guard_drum The drum, close by
+guard_tap A tap on its rim
+guard_ruff A short roll
+guard_ground Eight poles set down
+*guard_drum_far@0.34 The drum, far off
+*guard_tap_far@0.34 The tap, far off
+*guard_ruff_far@0.34 The roll, far off`],
+['Towns', 3731, 'The mages’ machine under the church', `
+mages_works@0.75 The machine, close by
+mages_works_far@0.9 The machine, from the church above`],
+/* ---- you ---- */
+['You', 0, 'Your steps', `
+step_grass@0.7 On grass
+step_dirt@0.7 On dirt
+step_stone@0.7 On stone
+step_wood@0.7 On wood
+step_ash@0.7 On ash
+step_water@0.6 In shallow water`],
+['You', 0, 'Moving', `
+jump Jump
+land Land
+roll Roll
+hurt You are hurt
+*death You die
+*body_land@0.9 You hit the ground hard
+*tackle You are knocked over`],
+['You', 0, 'The great jump and the glide', `
+charge The jump gathers (goes on)
+charged It is full
+leap@1.5 The great jump
+still The jump fails to gather
+glide The glide (goes on)
+*cloak Your cloak in the wind (goes on)`],
+['You', 0, 'Drinking and healing', `
+potion Drink
+flask_fill A drink refilled
+heal You are healed
+*gulp Swallowing water
+*venom_pulse@0.8 Poisoned: your pulse`],
+['You', 0, 'Under the water', `
+dive_in@0.7 Your head goes under
+plunge@0.75 You fall in from high up
+vault_plunge@0.8 You fall into deep water
+stroke_under@0.7 A stroke under water
+gasp A great breath as you come up
+breath_in@0.6 A small breath
+*heart_under Your heart, short of air
+*deep Being under water (goes on)`],
+['You', 0, 'The menus', `
+ui_open Open
+ui_close Close
+ui_tick Move to the next thing
+ui_page Turn a page
+deny You cannot do that
+*pen Writing your name`],
+['You', 0, 'Your pack', `
+pickup Pick something up
+coin Coins
+equip Put on
+equip_cloth Put on cloth
+equip_leather Put on leather
+equip_iron@0.5 Put on iron`],
+['You', 0, 'Good news', `
+quest A quest moves on
+levelup A new level
+skillup A skill goes up`],
+/* ---- blows ---- */
+['Blows', 0, 'Your weapon', `
+swing_light@0.25 A quick swing
+swing_heavy A heavy swing
+riposte The answer after a parry
+bow_draw@0.7 Bow drawn
+bow_loose Bow let go
+arrow An arrow goes by`],
+['Blows', 0, 'A blow lands', `
+hit_flesh On a body
+hit_metal@0.8 On armor
+hit_dull It hardly hurts them
+crit A hard hit
+stagger They lose their footing
+block Blocked
+parry Parried
+*arrow_stick@0.8 An arrow sticks in wood`],
+['Blows', 0, 'Staff and wand', `
+gather@0.7 Magic gathers
+dart@0.8 A bolt leaves
+dart_hit@0.6 A bolt lands
+ward A spell stopped by a ward
+spell_cast A spell is cast
+spell_hit@1.1 A spell lands
+ember_gather Fire gathers
+ember_throw Fire is thrown`],
+/* ---- enemies ---- */
+['Enemies', 0, 'Wolves', `
+wolf_growl Growl
+wolf_bark Bite
+wolf_yelp Yelp`],
+['Enemies', 0, 'Boar', `
+boar_grunt Grunt
+boar_squeal Charge, or death`],
+['Enemies', 0, 'Bear', `
+bear_roar@0.7 Roar
+bear_growl Growl
+bear_huff Huff
+bear_snap Bite
+bear_groan It dies
+pounce_land It lands on you
+maul It mauls you`],
+['Enemies', 0, 'The stalker', `
+stalker_rattle Its quills rattle
+stalker_hiss Hiss
+stalker_shriek Shriek`],
+['Enemies', 0, 'The mimic (a chest that bites)', `
+mimic_creak Creak
+mimic_snap Bite
+mimic_shriek Shriek
+mimic_lash@0.9 Its tongue
+mimic_spit It spits you out`],
+['Enemies', 0, 'Spiders', `
+spider_scuttle Many legs
+spider_hiss Hiss
+spider_bite Bite
+web_spit It throws a web
+silk_creak@0.8 The web strains
+*spider_tick@0.9 One leg
+*nest_rustle@0.9 The nest rustles
+*nest_creak@0.8 Something hanging turns`],
+['Enemies', 0, 'The dead', `
+undead_groan Groan
+shield_turn A blow slides off the shield
+bones_fall One falls to bones
+bones_rattle The bones stir
+bones_rise It gets up again
+ash_fall A burnt one falls to ash
+ash_rise It rises out of the ash
+*ash_stir The ash stirs
+wraith_wail The wraith wails
+wraith_sigh The wraith dies`],
+['Enemies', 0, 'Outlaws and soldiers', `
+bellow The chief bellows
+*horn The band’s horn
+*body_slam A body is thrown down`],
+['Enemies', 0, 'The Warden (the dungeon boss)', `
+boss_roar Roar
+boss_breath A breath before a chain of blows
+boss_slam@1.2 His great blow
+boss_step@1.1 His step`],
+['Enemies', 0, 'The being of light', `
+sn_wake It wakes
+sn_gather Light gathers
+sn_brand@0.8 A mark on the ground
+sn_flare@0.5 The mark burns
+sn_blink@0.9 It vanishes and comes back
+sn_beam Its beam
+sn_die It dies`],
+['Enemies', 0, 'The gargoyle', `
+gg_wake@0.6 It wakes
+gg_shriek Shriek
+gg_wing Wings
+gg_stone It turns to stone
+gg_die It dies`],
+['Enemies', 0, 'The fire creature', `
+fe_wake It wakes
+fe_whoosh@0.8 It sweeps
+fe_burst It bursts
+fe_gutter It burns low
+fe_die It dies`],
+['Enemies', 0, 'The water horse (ice)', `
+ic_wake It wakes
+ic_creak A joint creaks
+ic_hoof A hoof
+ic_gather@0.8 It gathers
+ic_crack You crack it
+ic_break A piece breaks off
+ic_shatter@1.2 It all shatters
+ic_sing@0.9 It calls the pieces back
+ic_throw It throws ice
+ic_spike@0.9 Spikes come up
+ic_slam It slams down
+ic_burst It bursts out
+ic_freeze@0.8 The floor freezes
+ic_die It dies`],
+['Enemies', 0, 'The stone giant', `
+giant_wake It wakes
+giant_step@0.9 Its step
+giant_slam Its fist lands
+giant_lift It lifts its arm
+giant_drag Stone dragged
+giant_hum Its light gathers
+giant_open Its stones open
+giant_crack A stone cracks
+giant_light You hit the light inside
+giant_burst It bursts apart
+giant_gather It comes together
+giant_fall It falls`],
+['Enemies', 0, 'The Faolchú (the great wolf)', `
+fa_step@0.8 Its step
+fa_breath Its breath
+fa_growl Growl
+fa_howl Howl
+fa_wave It is about to leap
+fa_leap It leaps
+fa_land It lands
+fa_gape Its jaws open
+fa_snap Bite
+fa_joints Its arms bend
+fa_rake Claws
+fa_slam Both arms come down
+fa_grab It catches you
+fa_tear Its hide tears
+fa_birth A smaller wolf comes out
+fa_yelp@0.8 The small wolf’s yelp
+fa_draw Fire gathers
+fa_spit@0.8 It spits fire
+fa_burst@0.9 The fire lands
+fa_spent It is worn out
+fa_unmake It dies`],
+['Enemies', 0, 'The Sky Leviathan', `
+lv_song It wakes
+lv_far Far down the hall
+lv_moan Moan
+lv_draw It is about to dive
+lv_dive It dives
+lv_pass It goes by you
+lv_coil Its tail draws back
+lv_lash Its tail strikes
+lv_fill Its sails fill
+lv_gust The wind it throws
+lv_web You hit a sail
+lv_tear A sail tears
+lv_wince Hurt
+lv_pain Badly hurt
+lv_lurch It drops and catches itself
+lv_crash It crashes down
+lv_slide It slides
+lv_growl Growl on the ground
+lv_bite Bite
+lv_heave It rolls on you
+lv_heart You hit its heart
+lv_rise It gets up
+lv_wrath It is angry
+lv_end It dies
+*lv_rumble Its rumble as it comes (goes on)`],
+['Enemies', 0, 'The crab in the wreck', `
+wk_wake It wakes
+wk_step Its step
+wk_plash Its step in water
+wk_suck A foot out of wet sand
+wk_slam A claw slams down
+wk_groan The ship groans
+wk_creak The ship creaks
+wk_roar Roar
+wk_clack A click of its claws
+wk_drag It drags itself
+wk_lift It lifts a claw
+wk_open A claw opens
+wk_shoot A claw shoots out
+wk_down A claw on its way down
+wk_sweep It sweeps
+wk_shut A claw shuts
+wk_bite It has you
+wk_haul It hauls you in
+wk_mast It swings the mast
+wk_rush It rushes
+wk_gulp It fills with water
+wk_jet A jet of water
+wk_leap It leaps
+wk_fall It falls
+wk_crash It crashes down
+wk_heave It heaves up
+wk_snapleg A leg breaks
+wk_crack@0.8 You hit a leg
+wk_knock You hit the shell
+wk_plank You hit the planks
+wk_soft You hit the soft part
+wk_mend It pulls planks over itself
+wk_end It dies`],
+['Enemies', 0, 'What lives in the drowned dungeon', `
+vault_pale@0.8 Something huge moves under the water
+vault_pale_go@0.5 It goes
+vault_pale_up It breaks the surface
+vault_strike It strikes`],
+/* ---- magic ---- */
+['Magic, by gate', 0, 'Wind: gusts, and the small spirits', `
+gust A gust
+gust_big@1.3 A great gust
+wi_wake Spirit: it wakes
+wi_gather Spirit: it gathers
+wi_gust Spirit: it blows
+wi_draw Spirit: it pulls you in
+wi_spin Spirit: it spins you
+wi_toss Spirit: it throws you
+wi_spent Spirit: worn out
+wi_hurt Spirit: hurt
+wi_burst Spirit: gone
+*lift Rising air (goes on)`],
+['Magic, by gate', 0, 'Fire: your power, and its spirit', `
+flame_lash A lash of flame
+ws_fire Spirit: its voice
+ws_swell Spirit: it swells
+ws_snuff Spirit: it goes out
+ws_boom Spirit: it bursts`],
+['Magic, by gate', 0, 'Water and ice: your power, and its spirit', `
+ice_crack@0.6 Ice under you cracks
+skate_push@0.9 A push of the skates
+ice_form Water turns to ice
+ice_break@1.2 Ice breaks
+spear_go The water dash
+spear_end@0.6 The dash ends
+ws_water Spirit: its voice
+ws_well Spirit: it gathers
+ws_wave Spirit: it throws a wave
+ws_plop@0.9 Spirit: hurt
+*skate Skating (goes on)
+*spear The water dash (goes on)`],
+['Magic, by gate', 0, 'Stone: your power, and its spirit', `
+rock_rise@1.3 Rock rises
+rock_hit@1.2 Rock hits
+*rock_step@0.75 A step with rock on your arms
+ws_stone Spirit: its voice
+ws_grind Spirit: it grinds
+ws_clack Spirit: hit
+ws_sling@0.8 Spirit: it throws`],
+['Magic, by gate', 0, 'Shadow: your power, and its spirit', `
+shade You vanish
+shade_swing@0.8 Your shadow strikes
+ws_shadow Spirit: its voice
+ws_breath Spirit: it breathes in
+ws_close Spirit: it closes round you
+ws_shy Spirit: it backs away from light`],
+['Magic, by gate', 0, 'Light: its spirit', `
+ws_light Its voice
+ws_draw It draws in
+ws_flash It flashes
+ws_call It calls
+ws_end Any of the spirits comes apart`],
+['Magic, by gate', 0, 'The gates themselves', `
+*gate_note The great gate stirs, over the whole valley
+gate_hum A gate hums
+sigil_seal You seal it
+sigil_tear You tear it open`],
+['Magic, by gate', 0, 'The wayshrines (where you rest)', `
+shrine_hum The shrine hums
+shrine_chime@0.6 It chimes`],
+/* ---- doors ---- */
+['Doors, chests and machines', 0, 'Chests and locks', `
+chest A chest opens
+lock_open The lock opens
+lock_snap Your pick breaks
+*lock_bind The pick catches`],
+['Doors, chests and machines', 0, 'Doors', `
+door A door
+bridge The bridge comes down
+crypt_grille The crypt’s iron gate
+crypt_slab The crypt’s stone slab
+door_give The burnt house’s door grinds
+door_down It breaks open
+door_knock Three knocks on stone
+bar_drawn A bar lifted off
+stone_door A stone door
+stone_push Pushing a great door
+gate_clank@0.95 The Lake Gate’s chain
+vault_bar A bar in the drowned dungeon`],
+['Doors, chests and machines', 0, 'The burnt crypt’s fires', `
+torch_light A torch lit
+torch_gutter A torch burns low
+torch_out A torch goes out
+hearth_catch@0.85 The hearth begins to catch
+hearth_take The hearth burns
+hearth_out The hearth goes out
+burned_settle@0.9 A burnt house settles`],
+['Doors, chests and machines', 0, 'The drowned dungeon', `
+vault_door_go@1.5 The flood door starts to turn
+vault_door_groan@1.5 It groans round
+vault_door_home@1.5 It shuts
+vault_door_off@1.2 It comes off its seat
+vault_wheel The wheel
+vault_valve The valve
+vault_bell@0.8 The bell
+vault_bell_great The great bell
+vault_dull A hand on the bell
+*vault_run@0.9 Water in the passage
+*vault_gulp The last of the water drains
+*vault_drip@0.5 A drip
+*tide The water rising or falling (goes on)
+*fallwater The falls inside (goes on)
+*bellhum The bells humming (goes on)`],
+['Doors, chests and machines', 0, 'The fountain and its stone', `
+ftn_wheel The wheel under it
+ftn_rush@0.9 Water rushes
+ftn_knock@0.8 A pipe knocks
+ftn_groan@0.8 The stone groans
+ftn_heave@1.05 It heaves up
+ftn_slam@1.8 It drops back
+ftn_run@1.1 The water runs again
+*ftn_drip@0.8 Drips
+*ftn_spoon@0.9 A spoon on stone`],
+['Doors, chests and machines', 0, 'The quarry tunnel', `
+qt_wheel The wheel
+qt_plunge@0.5 Something falls in
+qt_drain The water drains
+qt_flood The water comes back
+qt_taken It takes you`],
+['Doors, chests and machines', 0, 'The ice cave in the cliff', `
+ice_breath@0.95 A cold breath
+ice_scrape@0.9 Sliding
+ice_stone The stone in the ice
+ice_wind@0.7 The wind there
+*ice_drip@0.7 A drip`],
+/* ---- sea ---- */
+['The sea and the ship', 0, 'Your ship', `
+ship_creak@0.65 Timber creaks
+ship_canvas@0.8 The sail fills
+ship_furl@0.8 The sail is taken in
+ship_wheel@0.7 The wheel
+ship_ground@0.5 She touches sand
+ship_rock She hits a rock
+ship_slap@0.3 A wave on her bow
+*hull Water along her side (goes on)`],
+['The sea and the ship', 0, 'The lighthouse', `
+light_catch The lamp takes fire
+light_turn@0.9 It begins to turn`],
+['The sea and the ship', 0, 'The ships in the fog', `
+fog_lap Water between two hulls
+fog_rope A rope takes the weight
+fog_knock@0.7 One hull touches another
+fog_crack@0.9 A plank gives
+fog_lamp@0.8 A lamp lit
+fog_bell@0.75 The ship’s bell`],
+['The sea and the ship', 0, 'The drowned town', `
+town_bell Its bell
+town_answer The bell that answers
+*town_rope@0.9 The bell’s rope`],
+['The sea and the ship', 0, 'A harbor', `
+rope_creak@0.7 A rope creaks
+timber_groan@1.1 A timber groans
+halyard@0.8 Ropes tap on a mast`],
+/* ---- towns ---- */
+['Towns', 0, 'Ashenmoor', `
+bell The bell
+anvil@0.25 The smith’s hammer`],
+['Towns', 0, 'Ironhaven: bells and hammers', `
+iron_bell@0.8 The hour
+iron_bell_dusk@0.45 The bell at dusk
+iron_hammer@0.5 The great hammer
+iron_hammer_far@0.9 The same, from across the city
+iron_anvil@0.82 A smith
+smith_blow@0.9 The smithy, close by
+grind_stone@0.75 The grindstone
+iron_bellows@1.3 The bellows
+works_beat@0.92 The great works through a wall
+works_chain@0.9 Its chain
+*iron_pawl@1.3 A crane
+*iron_tub@0.35 An ore cart
+*iron_tip@0.95 Its load tipped out
+*drill_call@0.8 A drill sergeant
+*drill_clash@0.45 Wooden swords`],
+['Towns', 0, 'Ironhaven: the great furnace', `
+furnace_hammer The hammer
+furnace_blast The blast
+furnace_pour The pour
+furnace_quench Hot iron in water
+*hot_foot@0.5 You step on hot iron
+*hot_near@0.6 Hot iron spits`],
+['Towns', 0, 'People indoors', `
+cup_down@0.37 A cup set down
+cups_meet@0.37 Cups knocked together
+spoon_plate@0.37 A spoon on a plate
+bench_scrape@0.3 A bench
+page_over@0.45 A page turned
+dice_roll@0.37 Dice`],
+['Towns', 0, 'People talking (each goes on until you stop it)', `
+crowd:talk Eight people talking
+crowd:merry A merry room
+crowd:whisper Whispering
+crowd:prayer Praying
+crowd:shout Men shouting over hammers
+*crowd:hum Somebody humming
+*crowd:snore Somebody asleep`],
+['Towns', 0, 'Coeur de Vie', `
+*coast_bell The great church’s bell
+*coast_bell_far The same, far off
+court_clap Clapping in the square
+court_cheer A cheer
+court_child@0.8 A child
+court_bowl@0.8 A bowling game
+court_pan@0.5 A pan on the fire
+court_dog@0.8 A happy dog
+court_jig0 The pipe and drum, first part
+court_jig1 Second part
+court_jig2 Third part
+court_jig3 Last part`],
+/* ---- weather and the open air ---- */
+['Weather and the open air', 0, 'The open air (each goes on until you stop it)', `
+wind Wind
+birds Birds
+rain Rain
+roof:thatch Rain on thatch
+roof:slate Rain on slate
+roof:canvas Rain on canvas
+roof:wood Rain on boards
+roof:stone Rain on stone
+night Night
+river A river
+falls A waterfall`],
+['Weather and the open air', 0, 'Places (each goes on until you stop it)', `
+camp A camp
+fire A fire
+cave A cave
+rock Deep in a cave
+tomb Inside a tomb
+gate Inside the Old Gate
+gale The Old Gate’s great wind
+furnace The Furnace House
+embers The burnt crypt
+shutwind Wind behind a shut door`],
+['Weather and the open air', 0, 'Heard in the cities (each goes on until you stop it)', `
+coast:sea Coeur de Vie: the sea
+coast:lap Coeur de Vie: small water at the quay
+coast:rig Coeur de Vie: masts and ropes
+coast:fount Coeur de Vie: a fountain
+coast:roar Coeur de Vie: the great falls
+coast:down Coeur de Vie: wind on the open hill
+coast:murmur Coeur de Vie: people, far off
+iron:forge Ironhaven: the furnace from outside
+iron:lap Ironhaven: the lake at the quay
+iron:flame Ironhaven: the beacon
+iron:high Ironhaven: wind on the wall`],
+/* ---- animals ---- */
+['Animals', 0, 'On the farm', `
+ewe_bleat@0.6 A ewe
+ram_bleat@0.6 A ram
+lamb_bleat@0.6 A lamb
+cow_low@0.7 A cow
+calf_low@0.7 A calf
+goat_bleat A goat
+hen_cluck@0.4 A hen
+hen_squawk@0.6 A hen in a fright
+cock_crow@0.9 The cock at dawn`],
+['Animals', 0, 'Your horse', `
+hoof_grass@0.85 On grass
+hoof_dirt@0.85 On dirt
+hoof_stone@0.85 On stone
+hoof_wood@0.85 On wood
+hoof_water@0.9 In water
+*horse_snort Snort
+*horse_whinny@0.8 Whinny
+*ride_whistle@0.8 You whistle for it`],
+['Animals', 0, 'The giant hare', `
+hare_grass@0.8 On grass
+hare_dirt@0.8 On dirt
+hare_stone@0.8 On stone
+hare_wood@0.8 On wood
+hare_land It lands
+hare_jink@0.8 It turns sharply
+hare_thump It thumps the ground`],
+['Animals', 0, 'Birds and small animals', `
+lark A lark
+coast_lark A lark over the Coast
+swallow@0.8 A swallow
+dipper@0.8 A small bird by the falls
+burned_bird A robin
+gull@0.9 A gull
+crow_caw A crow
+raven_croak A raven
+pigeon_coo@0.7 A pigeon
+pigeon_clap Pigeons fly up
+heron_cry A heron
+woodpecker A woodpecker
+squirrel_chit@0.8 A squirrel
+deer_bleat@0.5 A deer`],
+];
+/* the order of the groups on the page */
+export const GROUPS = ['You', 'Blows', 'Enemies', 'Magic, by gate', 'Doors, chests and machines', 'The sea and the ship', 'Towns', 'Weather and the open air', 'Animals'];
+
+/* the sets as things: [{ group, since, title, rows: [{ name, vol, label, odd }] }] */
+export function sets() {
+  return SETS.map(([group, since, title, text]) => ({ group, since, title, rows: text.trim().split('\n').map((l) => { const [, odd, name, vol, label] = l.match(/^(\*?)([\w:]+)(?:@([\d.]+))? (.+)$/); return { name, label, odd: !!odd, vol: vol ? +vol : 1 }; }) }));
+}

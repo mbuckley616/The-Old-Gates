@@ -176,7 +176,7 @@ const lift = new Heave({
   hands(P, k, e) { const x = under(k), y = Math.min(2.0, (x + 0.85) * Math.tan(LIFT * k) - stairY(x) - 0.04); P.rw = P.lw = 1; P.rh.set(0.24, y, -0.25); P.lh.set(-0.24, y, -0.25); P.rd.set(0, 0.2, -1); P.lean = 0.06 + 0.1 * e; P.crouch = 0.16 * (1 - e); P.head = 0.35; },
   view: { pos: new THREE.Vector3(3.0, 1.75, 1.7), at: new THREE.Vector3(0.3, -0.25, 4.1), fov: 52 },   /* (behind you there is only the stair) */
   shove() { say('stone_push', G.player.pos, 0.7); G.cam?.shake(0.05); },
-  done() { setFlag('embers:grille'); say('gate', G.player.pos, 0.6); G.cam?.shake(0.2); G.emit('save'); },
+  done() { setFlag('embers:grille'); say('gate_clank', G.player.pos, 0.6); G.cam?.shake(0.2); G.emit('save'); },
 });
 let fresh = false, won = 0; G.on('foes', (add) => { if (add) return; fresh = true; won = 0; lastLit = -99; seenT = -1; });
 export const RING = {
