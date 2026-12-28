@@ -1,5 +1,7 @@
 # Making a ship yours: the build sheet
 
+**The old game’s. Read [ship-upgrades.md](ship-upgrades.md) instead,** which says what it keeps of this (Session 3902).
+
 *The systems designer, 2 Nov 2026. This sheet builds Michael's B on* Making a ship yours *(#979, 1 Nov 2026) from its second session on. Session 1726 has already built the first. The sheet does not re-ask the design and leaves no number open. Every value is the proposal's or is settled here, with the reason.*
 
 ## What Michael chose

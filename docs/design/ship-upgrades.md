@@ -2,6 +2,7 @@
 
 **A draft for Michael** (Session 3902, 28 Dec 2026), from his answer on #3430: “a whole suite of upgrades you can pay for at any harbor to improve the
 ship”. Nothing here is built. How you get her is [the-ship.md](../story/the-ship.md).
+**This is the one page to read on it.** It takes the place of two from the old game; what it keeps of them is at the foot.
 
 **The rules**
 - **Any harbour with a quay sells all of it.** You ask at the quay; the work is done while you rest, or behind a short fade.
@@ -22,9 +23,18 @@ ship”. Nothing here is built. How you get her is [the-ship.md](../story/the-sh
 | **A captain’s glass** | 300 | A brass telescope on a stand by the wheel | Look through it, and what you can see from there is drawn on your chart |
 | **A fog lamp** | 350 | A great lamp at the bow, lit at dusk and in mist | You see twice as far in fog and at night. So does whoever is looking for you |
 | **Rooms below** | 600 | Light in all her windows, smoke from a small chimney | A stove, a chest for your things, and a bunk for each companion |
-| **Her colours** | 150 | Hull, sails and flag in colours you pick; a carved figure at her bow for 250 more | Nothing but that she is yours, and other captains know her |
+| **Her colours** | 150 | Hull, sails and flag in colours you pick; a carved figure at her bow for 150 more | Bought ones are looks alone. The figures you *find* each do one small thing (below) |
 
-All of it is 4,500: a little under four of the best horses. Figures for the bow are also found: one or two wait on wrecks and islands, and a harbour fits those free.
+All of it is 4,500: a little under four of the best horses. 
+
+## Figures for her bow that you find
+Kept from your answer of 1 Nov. One rides at a time; a harbour swaps them free. Where each lies is a first idea.
+
+| | Where | What it does |
+|---|---|---|
+| **The Sea’s hull** | The drowned town | A little faster in rough water |
+| **A wreck’s maiden** | The old ships in the fog | Raiders wait ten seconds before they close |
+| **A beast’s skull** | A great creature you have beaten at sea | Other ships keep out of your way |
 
 ## Why it is a choice and not a ladder
 Each answers a different complaint, so the first one you buy says how you sail. Always beating home against the wind: the sail. Always in the fog:
@@ -48,3 +58,17 @@ Build first the two that need only numbers and a mesh (the rudder, the copper), 
 
 ## His to settle, when this is built
 Whether raiders may damage her at all. If not, the iron bow goes, and seven are left.
+
+## What became of the older plan
+`making-a-ship-yours.md` and its build sheet were written for the old game. On 1 Nov 2026 Michael chose its B: rooms that take up cargo space, figureheads and crew that are found.
+
+| | Here |
+|---|---|
+| Figureheads found, with a small gift each | **Kept,** three of the five. The gate stone eased storm damage, and there is none; the shuttle worked through a navigator |
+| Colours 50 gold each, renaming free, a carved figurehead 150 | **Kept:** hull, sails and flag are the 150 |
+| Crew are met and never bought | **Kept.** They are the companions now; *Rooms below* gives them bunks |
+| Galley, chest, bunks, each bought alone | **One purchase.** They were kept apart so that each cost cargo space |
+| Rooms against cargo space | **Left out:** there is no cargo in this game to give up. If trade by sea ever comes, this comes back with it |
+| Five sizes of ship | **Left out:** you keep one ship for the whole game |
+| Building fittings yourself, by a carpentry skill | **Left out:** that skill is not in this game |
+| Speed, turning, hull, glass, lamp | **New,** from his answer of 28 Dec: things you pay for at any harbour |
