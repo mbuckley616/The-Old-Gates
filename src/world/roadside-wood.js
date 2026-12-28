@@ -4,18 +4,14 @@
 //   the goat        on a rock, with three wolves sitting under it. Rid of them it comes down, goes where it was going, and stands on what was dropped there
 //   the lamps       nine on posts, down six hundred metres of wood with nothing else in it; dead, because the first is off its hook. Hung up and lit after dark it
 //                   lights the next, and that the next, to the end. They are lit every night from then on
-//   the purse       in the middle of the road, on a thread. Whoever looks up sees what the thread is tied to
 import { G, say } from '../game/ctx.js';
-import { S, earn, pay } from '../game/state.js';
 import { SURF } from './kit.js';
 import { GLOWS } from './cavedark.js';
-import { patrolAt } from './patrol.js';
 import { buildGoat, GoatAnim, LOOKS } from '../actors/goat.js';
-import { strike } from '../game/combat.js';
 import { rng } from '../core/util.js';
 import { near, night, road, stretch, toward } from './roadside.js';
 
-const WOOD = 0x5f4c36, DARK = 0x43362a, IRON = 0x3a3c40, ROPE = 0x9a8460, STONE = 0x77736a;
+const WOOD = 0x5f4c36, DARK = 0x43362a, IRON = 0x3a3c40;
 
 /* ---- the goat on the rock */
 export const ROCK = { x: 123.5, z: 90.8, high: 2.55, wolves: [[-3.6, 1.6], [1.2, 4.1], [3.9, -1.2]], to: [135.5, 99.5] };
@@ -93,51 +89,6 @@ road({ id: 'lamps', region: 'deepwood', at: [-15, -628], far: 210, build(K) {
       }
       if (all && !K.is('paid')) { K.set('paid'); K.say('lock_open', E[0], e.y + 1.2, E[1], 1); K.pay(E[0] + Math.cos(e.yaw) * 0.3, e.y + 0.9, E[1] - Math.sin(e.yaw) * 0.3, 1, { yaw: e.yaw - Math.PI / 2 }); }
       door += ((K.is('paid') ? 1 : 0) - door) * Math.min(1, dt * 4); lid.rotation.y = e.yaw + Math.PI / 2 - door * 1.9;
-    },
-  };
-} });
-
-/* ---- the purse in the road */
-export const RAM = { s: 170, half: 3.7, high: 6.9, L: 5.35, back: 1.32, pull: 13, dmg: 1.9, swing: 9, drop: 1.6 };
-road({ id: 'purse', region: 'deepwood', at: [295, -790], build(K) {
-  const way = stretch('deepwood', 'main', 142.6, -711.5, 385.3, -841.6), A = RAM; let q = way.at(A.s); for (const ds of [0, 4, -4, 8, -8, 12, -12, 16, -16, 20]) { const w = way.at(A.s + ds); if ([-1, 1].every((k) => K.clear(w.x + w.rx * A.half * k, w.z + w.rz * A.half * k, 0.6)) && [2, 5].every((d) => K.clear(w.x + w.ux * d, w.z + w.uz * d, 1.2))) { q = w; break; } }
-  const M = K.M(13), yaw = Math.atan2(-q.rz, q.rx), gy = K.y(q.x, q.z), at = (r, u) => [q.x + q.rx * r + q.ux * u, q.z + q.rz * r + q.uz * u], beam = gy + A.high;
-  /* two dead trees and a third laid across them: a gate, to anyone who sees it. Nobody is looking at it: there is a purse in the road */
-  for (const k of [-1, 1]) { const [x, z] = at(A.half * k, 0), y = K.y(x, z); M.at(x, y, z, k).ink(0x5b5044, SURF.wood).drum(0, -0.5, 0, 0.34, 0.2, beam - y + 0.9, 8); for (const [h, a, l] of [[3.4, 1.2, 0.8], [5.1, 3.9, 1.1], [6.3, 0.2, 0.7]]) M.at(x + Math.cos(a) * l * 0.5, y + h, z - Math.sin(a) * l * 0.5, a).log(0, 0, 0, 0.06, l / 2 + 0.1, 5); K.Z.circle(x, z, 0.32, y - 1, y + A.high); }
-  M.at(q.x, beam, q.z, yaw).ink(0x54493d, SURF.wood).log(0, 0, 0, 0.17, A.half + 0.7, 8); for (const k of [-1, 1]) M.ink(ROPE, SURF.cloth).log(k * A.half, 0, 0, 0.23, 0.12, 7).log(k * 0.75, 0, 0, 0.21, 0.06, 7);
-  /* the cleat its rope is made fast to, on the near tree */
-  const [px, pz] = at(-A.half, 0.4), py = K.y(px, pz); M.at(px, py, pz, yaw).ink(DARK, SURF.wood).box(0, 0.95, 0.06, 0.16, 0.03, 0.03);
-  K.still(M);
-  const G0 = K.M(14); G0.at(0, 0, 0).ink(0x65523b, SURF.wood); { const c = [0, -A.L, 0]; for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, b = (i + 1) / 9 * Math.PI * 2, r = 0.31, P = (t, z) => [Math.cos(t) * r + c[0], Math.sin(t) * r + c[1], z]; G0.quad(P(a, -1.35), P(b, -1.35), P(b, 1.35), P(a, 1.35)); G0.ink(0xb39465, SURF.wood).tri(P(b, 1.35), P(a, 1.35).map((v, j) => (j === 2 ? 1.62 : v * 1)), [0, c[1], 1.62]).tri(P(a, 1.35), P(b, 1.35), [0, c[1], 1.62]).tri(P(b, -1.35), P(a, -1.35), [0, c[1], -1.35]).ink(0x65523b, SURF.wood); } }
-  G0.ink(ROPE, SURF.cloth); for (const k of [-1, 1]) G0.box(k * 0.75, -A.L / 2, 0, 0.022, A.L / 2, 0.022).box(k * 0.4, -A.L + 0.3, 0, 0.4, 0.03, 0.03);
-  const ram = K.live(G0, q.x, beam, q.z, yaw);   /* hung by its ropes; its length lies along the road */
-  /* and as it lies afterwards, off the road */
-  const F = K.M(15); F.at(0, 0, 0).ink(0x65523b, SURF.wood).log(0, 0.28, 0, 0.31, 1.45, 9).ink(ROPE, SURF.cloth).box(0.4, 0.05, 0.5, 0.5, 0.03, 0.03, 0.6).box(-0.5, 0.05, 0.45, 0.4, 0.03, 0.03, -0.4); const [fx, fz] = at(A.half - 0.9, 3.4), fell = K.live(F, fx, K.y(fx, fz), fz, yaw + 1.2), lies = K.Z.box(fx, fz, 1.45, 0.3, yaw + 1.2, gy - 1, K.y(fx, fz) + 0.58); lies.dead = true;
-  /* the rope it is held back by, from the log to the cleat on the near tree, and the thread from the cleat to the purse */
-  const line = (r, hex) => { const m = K.M(16); m.at(0, 0, 0).ink(hex, SURF.cloth).box(0, 0, 0.5, r, r, 0.5); return K.live(m, 0, 0, 0); }, lay = (m, a, b) => { m.position.set(...a); m.lookAt(b[0], b[1], b[2]); m.scale.z = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); }, rope = line(0.02, ROPE), rope2 = line(0.02, ROPE), thread = line(0.005, 0xcfc4a4);
-  const B = K.M(17); B.at(0, 0, 0).ink(0x7a4f2a, SURF.cloth).drum(0, 0, 0, 0.13, 0.15, 0.1, 9, false).drum(0, 0.1, 0, 0.15, 0.05, 0.09, 9, false).drum(0, 0.19, 0, 0.05, 0.085, 0.05, 9).ink(0xd9b95a, SURF.plain); for (const [x, z] of [[0.2, 0.07], [0.25, -0.05], [0.17, -0.13]]) B.drum(x, 0.004, z, 0.035, 0.035, 0.01, 8); const bag = K.live(B, q.x, gy + 0.02, q.z, 1);
-  let th = A.back, w = 0, go = -1, hit = false, came = false, warned = false; const mine = () => G.foes.filter((f) => f.id.startsWith('rs:purse:'));
-  const spring = (loose) => { K.set('sprung', loose ? 'loose' : 'taken'); go = G.t; w = 0; hit = false; came = false; K.say(loose ? 'rope_creak' : 'lock_snap', px, py + 1, pz, 1); K.say('rope_creak', q.x, beam, q.z, 1); rope.visible = rope2.visible = thread.visible = false; };
-  const take = () => { K.set('got'); bag.visible = false; K.pay(q.x, gy + 0.1, q.z, 1, { up: 0.2 }); };
-  K.spot({ id: 'bag', x: q.x, z: q.z, y: gy, r: 1.5, label: 'Take the purse', when: () => !K.is('got') && (go < 0 || G.t - go > A.swing), act() { if (!K.is('sprung')) spring(false); take(); } });
-  K.spot({ id: 'rope', x: px, z: pz, y: py, r: 1.7, label: 'Loose the rope', when: () => !K.is('sprung'), act() { spring(true); } });
-  const pose = () => { const [cx, cz] = at(0, Math.sin(th) * A.L), y = beam - Math.cos(th) * A.L; ram.rotation.x = th * Math.sign(G0sign); if (rope.visible) { const top = at(-A.half, 0); lay(rope, [cx, y, cz], [top[0], beam + 0.2, top[1]]); lay(rope2, [top[0] + q.ux * 0.3, beam + 0.2, top[1] + q.uz * 0.3], [px, py + 0.95, pz]); lay(thread, [px, py + 0.95, pz], [q.x, gy + 0.2, q.z]); } return [cx, y, cz]; };
-  const G0sign = (() => { const v = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw); return v.x * q.ux + v.z * q.uz > 0 ? -1 : 1; })();   /* which way about its beam is on along the road */
-  return {
-    q, cleat: [px, pz], ang: () => th,
-    foes: () => (K.is('got') ? [] : [[-1, 13, 'axe'], [1, 15, 'sword']].map(([k, r, weapon], i) => { const [x, z] = at(r * k, 4 - i * 9); return { id: 'rs:purse:' + i, kind: 'bandit', x, z, yaw: toward(x, z, q.x, q.z), shield: !!i, weapon, sight: 6, stay: true, lead: !i }; })),
-    sync() { const sp = !!K.is('sprung'); go = -1; th = sp ? 0 : A.back; w = 0; came = sp; ram.visible = !sp; fell.visible = sp; lies.dead = !sp; rope.visible = rope2.visible = thread.visible = !sp; bag.visible = !K.is('got'); warned = false; pose(); },
-    tick(dt) {
-      if (go < 0) { if (!K.is('sprung') && !warned && near(q.x, q.z) < 11) { warned = true; K.say('rope_creak', q.x, beam, q.z, 0.9); } return; }
-      const t = G.t - go, p = G.player; for (let i = 0; i < 4; i++) { w += (-A.pull / A.L * Math.sin(th) * 1.6 - w * 0.28) * dt / 4; th += w * dt / 4; }
-      const [cx, cy, cz] = pose();
-      /* it is felt once, by one who stands in its way and is not rolling: a blow of theirs, that no guard stops */
-      const along = (p.pos.x - cx) * q.ux + (p.pos.z - cz) * q.uz, across = (p.pos.x - cx) * q.rx + (p.pos.z - cz) * q.rz;
-      if (!hit && Math.abs(w) > 0.6 && Math.abs(along) < 1.75 && Math.abs(across) < 0.62 && cy - 0.35 < p.pos.y + 1.75 && cy + 0.35 > p.pos.y) {
-        const f = mine()[0]; if (f && strike(f, p, { dmg: A.dmg, post: 6, big: true, unblockable: true, parry: false, stop: 0.09 }, { hit: new Set(), n: Math.floor(go * 10) }, new THREE.Vector3(p.pos.x, p.pos.y + 1.2, p.pos.z), p.pos.x - Math.sign(w) * q.ux * 3, p.pos.z - Math.sign(w) * q.uz * 3) !== 'dodge') { hit = true; K.say('body_slam', cx, cy, cz, 0.9); } }
-      if (Math.floor(t * 0.62) !== Math.floor((t - dt) * 0.62)) K.say('rope_creak', q.x, beam, q.z, 0.7); if (t > 0.7 && t - dt <= 0.7) K.say('swing_heavy', cx, cy, cz, 1);
-      if (!came && t > A.drop) { came = true; for (const f of mine()) if (!f.dead && f.ai !== 'fight') f.aggro(true); }
-      if (t > A.swing) { go = -1; ram.visible = false; fell.visible = true; lies.dead = false; K.say('rock_hit', fx, gy, fz, 0.8); K.burst(fx, gy + 0.3, fz, [0.25, 0.2, 0.14], 16, 1.6, 0.12); }
     },
   };
 } });
