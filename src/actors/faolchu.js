@@ -41,7 +41,7 @@ const LINES = {
 };
 const line = (k) => G.emit('banner', '', LINES[k]);
 
-export const FAOLCHU = { hp: 920, power: 18, posture: 190, armor: 0.3, poise: 1, radius: 0.8, height: 2.4, mass: 5, walk: 2, run: 7, fight: 5.6, turn: 5, sight: 60, leash: 70, keep: 6, gap: [0.8, 1.5], moves: [], staggerDur: 2.6, idle: 'stand', voice: 'fa_growl', dies: 'fa_unmake', bloodless: true, tellAt: 'hand', name: 'The Faolchú', unique: true, loot: [], gold: [0, 0], think: null };
+export const FAOLCHU = { hid: (f) => f.ai !== 'fight' && !(f.fa && f.fa.woke) /* not shown till then: game/ctx.js, `shown` */, hp: 920, power: 18, posture: 190, armor: 0.3, poise: 1, radius: 0.8, height: 2.4, mass: 5, walk: 2, run: 7, fight: 5.6, turn: 5, sight: 60, leash: 70, keep: 6, gap: [0.8, 1.5], moves: [], staggerDur: 2.6, idle: 'stand', voice: 'fa_growl', dies: 'fa_unmake', bloodless: true, tellAt: 'hand', name: 'The Faolchú', unique: true, loot: [], gold: [0, 0], think: null };
 export const TORN = { hp: 58, power: 11, posture: 34, radius: 0.42, height: 1.0, nose: 0.95, mass: 0.7, walk: 1.6, run: 6.2, fight: 3.1, turn: 8, sight: 60, leash: 80, keep: 3.6, gap: [1.4, 2.6], idle: 'stand', voice: 'fa_yelp', cry: 'fa_yelp', dies: 'fa_yelp', bloodless: true, name: 'Wolf-Shape', gold: [0, 0], loot: [], think: null,
   moves: [{ name: 'tornbite', pose: 'tornbite', dur: 1.3, hit: [0.55, 0.68], dmg: 1, post: 1.1, lunge: [0.45, 0.66, 2.2], sfx: 'fa_snap', stop: 0.05, tell: 0.55, range: 2.6, reach: 1.7, arc: 0.7 }] };
 

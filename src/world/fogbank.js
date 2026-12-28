@@ -178,11 +178,11 @@ export const Fog = {
   /* ---------------- what is heard ----------------
      sound goes first in it (`G.fogK`, game/play.js, takes the wind and the birds away); what is left is near: timbers, rope, water between the hulls, and your own bell */
   sounds(dt, p) {
-    const any = () => { let b = null, bd = 1e9; for (let i = 0; i < 3; i++) { const s = this.ships[Math.floor(Math.random() * N)], d = Math.hypot(s.d.pos.x - p.pos.x, s.d.pos.z - p.pos.z); if (d < bd) { bd = d; b = s; } } return b; }, v = 0.4 + 0.6 * this.k;
+    const any = () => { let b = null, bd = 1e9; for (let i = 0; i < 3; i++) { const s = this.ships[Math.floor(Math.random() * N)], d = Math.hypot(s.d.pos.x - p.pos.x, s.d.pos.z - p.pos.z); if (d < bd) { bd = d; b = s; } } return b; }, still = 1 - this.tie.gaze.hush /* (it all goes quiet while they stare: world/fogstare.js; Session 3952) */, v = (0.4 + 0.6 * this.k) * still;
     if ((this.creak -= dt) <= 0) { this.creak = 1.6 + Math.random() * 3.6; const s = any(), l = [].concat(s.row.s)[0].L; s.d.world(0, 1, (Math.random() - 0.5) * l * 0.8, _c); say('ship_creak', _c, (0.35 + Math.random() * 0.4) * v); }
     if ((this.lap -= dt) <= 0) { this.lap = 0.9 + Math.random() * 1.8; const s = any(), h = s.row.hull, e = Math.random() < 0.5 ? -1 : 1, t = Math.random() * 1.4 - 0.7; s.d.world(e * h.half(t), 0, t * h.L, _c); say('fog_lap', _c, (0.35 + Math.random() * 0.45) * v); }
     if ((this.knock -= dt) <= 0) { this.knock = 5 + Math.random() * 8; const s = any(); s.d.world(0, 2, 0, _c); say(Math.random() < 0.5 ? 'fog_rope' : 'fog_knock', _c, (0.4 + Math.random() * 0.3) * v); }
-    const s = G.sail; if (s && s.on && (this.bell -= dt) <= 0) { this.bell = BANK.bell; if (this.near(s.x, s.z) < BANK.r) { s.ship.deck.world(0, 5, -SHIP.len * 0.3, _c); const d = Math.hypot(_c.x - p.pos.x, _c.z - p.pos.z); if (G.sound) G.sound.play('fog_bell', { at: _c.clone(), vol: 0.75 * smooth(150, 6, d) + 0.12, carry: [60, 240] }); } }
+    const s = G.sail; if (s && s.on && (this.bell -= dt) <= 0) { this.bell = BANK.bell; if (this.near(s.x, s.z) < BANK.r) { s.ship.deck.world(0, 5, -SHIP.len * 0.3, _c); const d = Math.hypot(_c.x - p.pos.x, _c.z - p.pos.z); if (G.sound) G.sound.play('fog_bell', { at: _c.clone(), vol: (0.75 * smooth(150, 6, d) + 0.12) * still, carry: [60, 240] }); } }
   },
 
   /* ---------------- the light ----------------

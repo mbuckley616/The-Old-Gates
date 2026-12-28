@@ -55,7 +55,7 @@ export const KIN = {
   fire: row({ of: 'fire', name: 'Fire Wisp', hp: 44, power: 9, posture: 60, voice: 'ws_fire', cry: 'ws_fire' }),
   water: row({ of: 'water', name: 'Water Wisp', hp: 34, power: 9, posture: 90, voice: 'ws_water', cry: 'ws_plop' }),
   stone: row({ of: 'stone', name: 'Stone Wisp', hp: 30, power: 9, posture: 90, voice: 'ws_stone', cry: 'ws_clack' }),
-  shadow: row({ of: 'shadow', name: 'Shadow Wisp', hp: 32, power: 9, posture: 40, voice: 'ws_shadow', cry: 'ws_shy' }),
+  shadow: row({ hid: (f) => f.ai !== 'fight' /* not shown till then: game/ctx.js, `shown` */, of: 'shadow', name: 'Shadow Wisp', hp: 32, power: 9, posture: 40, voice: 'ws_shadow', cry: 'ws_shy' }),
   light: row({ of: 'light', name: 'Light Wisp', hp: 34, power: 7, posture: 40, voice: 'ws_light', cry: 'ws_light' }),
 };
 

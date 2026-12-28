@@ -2,7 +2,7 @@
 // What fights you: wolves out of the Greywood, the men in the watchtower, the uncleared inside the north door, and
 // the keeper before the ring. One mind for all of them: notice, close, wait their turn, wind up where you can see it,
 // strike, and stand open a moment after.
-import { G, say } from '../game/ctx.js';
+import { G, say, shown } from '../game/ctx.js';
 import { Actor, LANDING, landing, steepAt } from './actor.js';
 import { waterAt } from '../world/land.js';   /* a drop into deep water (Session 3693) */
 import { Builder, makeSkeleton, bodyMaterial, buildHuman } from './rig.js';
@@ -337,7 +337,7 @@ export const hides = (tg) => (tg && tg.hideK) || 1;
 /* what the eye on the page shows of a body: 0 nothing knows of it, 1 something is looking for it, 2 it is seen */
 export function watched(a) {
   let w = 0;
-  for (const o of G.foes) { if (o.dead || o.gone || o.zone !== a.zone || targetOf(o) !== a) continue; if (o.ai === 'fight' || o.ai === 'flee') return 2; if (o.notice > SNEAK.stir) w = 1; }
+  for (const o of G.foes) { if (o.dead || !shown(o) || o.zone !== a.zone || targetOf(o) !== a) continue; if (o.ai === 'fight' || o.ai === 'flee') return 2; if (o.notice > SNEAK.stir) w = 1; }
   return w;
 }
 /* how well lit a body is, 0 to 1: the day's light in the vale (none under the gate), or the nearest fire's */
