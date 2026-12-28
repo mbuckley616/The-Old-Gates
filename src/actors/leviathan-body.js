@@ -260,7 +260,7 @@ const _gp = new V3(), _gq = new V3();
 export const GR = {
   first: [1.2, 2], gap: [3.1, 5], apart: 0.35 /* no two gaps running are nearer alike than this */, tell: { bite: 0.85, roll: 0.95, tail: 0.95 }, least: 0.62 /* its warning is never shorter */, lock: 0.24 /* before it lets go, where you stand is settled */,
   swing: { bite: 0.27, roll: 0.3, tail: 0.38 }, lies: 1.45, back: 0.55, more: 1.35, neck: 6, turn: 2.2, tail: 10, wag: 1.9, reach: 3.1 /* how far from its spine its side comes down */,
-  reel: { secs: 1.65, lurch: [0.38, 0.84, 1.28], drop: 1.25 },
+  reel: { secs: 1.65, lurch: [0.38, 0.84, 1.28], drop: 1.9 /* metres a second */ },
 };
 const BITE = { name: 'lv_bite', dmg: 1.15, post: 2.2, big: true, parry: false, stop: 0.1 }, OVER = { name: 'lv_heave', dmg: 1.1, post: 2.4, big: true, parry: false, stop: 0.1 }, SWEEP = { name: 'lv_sweep', dmg: 1.0, post: 2, big: true, parry: false, stop: 0.09 };
 const AWAY = { fling: 4.5, up: 3.4, lie: 0.35, rise: 0.7 };
@@ -335,18 +335,61 @@ export function layDown(e, under) {
 }
 
 // ---- hurt, and falling
-/* how much of a wince is in it now, 0 to 1, and to which side: a sail gone; or the last of them that it could spare */
-export function pain(e) { const w = e.wince; if (!w) return 0; const u = G.t - w.at; if (w.big) return e.state === 'reel' ? smooth(0, 0.12, u) : e.state === 'fall' && !e.landed ? 0.55 : 0; if (u > 0.95) { e.wince = null; return 0; } return 0.55 * smooth(0, 0.09, u) * (1 - smooth(0.4, 0.95, u)); }
-/* what is left of its flight before it falls: it swings off its line toward the hurt, and drops, and catches itself, and drops. True when that is over */
+/* Pain (Session 3834; Michael: "His recoiling when in pain balls him up / twists him unnaturally and he can get stuck that way until he
+   lands"). A blow is a shudder that begins where it was struck and runs to both ends of it, the head thrown away from it, and
+   its height lost and caught again: `throes` lays that on the chain, and it is over in PAIN.secs. There is one at a time
+   (`smart`): a newer one begins from where the body is and what was left of the last fades under it, so they never add up.
+   Whatever is laid on the chain, `spine` then holds each joint and the whole curve to what a back could do. */
+export const PAIN = { secs: 1.25, light: 0.5, wave: 0.3, run: 0.03 /* seconds from one joint to the next */, beat: 0.4, head: 0.95, sag: 0.8, most: 1.3, joint: 0.61 /* 35 degrees between one length and the next */, whole: 3.3 /* 190 from any length to any other */, seg: [0.45, 0.98], line: 0.44 /* 25 of them for the line it lies on, which leaves its neck's arch, its wave and its pain the rest */ };
+/* it is hurt: on which side (1 its right), at which joint, how much (1 a sail gone). A light one never cuts short a heavy one */
+export function smart(e, side, at_, size, o = {}) {
+  const w = e.wince; if (size < 0.5 && w && w.size >= 0.5 && G.t - w.at < PAIN.secs) return w; const T = e.throe || (e.throe = { l: new Float32Array(NODES), h: new Float32Array(NODES), l0: new Float32Array(NODES), h0: new Float32Array(NODES), low: 0 }); T.l0.set(T.l); T.h0.set(T.h);
+  return (e.wince = { at: G.t, side, at_, size, i: -1, big: false, ...o });
+}
+/* how much its wings, its jaw and its light have of it, 0 to 1: a sail gone; or the last of them that it could spare, and then till it is down */
+export function pain(e) { const w = e.wince; if (e.state === 'reel') return w ? smooth(0, 0.12, e.t) : 0; if (e.state === 'fall') return w && w.big && !e.landed ? 0.55 : 0; if (!w || w.size < 0.5) return 0; const u = G.t - w.at; return u > 0.95 ? 0 : 0.55 * smooth(0, 0.09, u) * (1 - smooth(0.4, 0.95, u)); }
+/* what it does to its length, worked out once a frame: `l` to its right and `h` up, in metres. `room`: how far it may sink */
+export function throes(e, room, dt) {
+  const T = e.throe, w = e.wince; if (!T) return null; const u = w ? G.t - w.at : 99, len = w && w.size < 0.5 ? PAIN.light : PAIN.secs; if (u >= len) { if (T.on) { T.l.fill(0); T.h.fill(0); T.on = false; } if (w && !w.big) e.wince = null; return null; }
+  T.on = true; T.low = damp(T.low, clamp(room, 0, PAIN.sag), 12, dt); const left = 1 - smooth(0, 0.24, u), out = 1 - smooth(len * 0.6, len, u), z = w.size, M = PAIN.most;
+  for (let j = 0; j < NODES; j++) {
+    const v = u - Math.abs(j - w.at_) * PAIN.run, g = v > 0 ? smooth(0, 0.07, v) * Math.sin(v / PAIN.beat * TAU) * Math.exp(-v * 2.6) : 0, n = Math.max(0, 1 - j / 7), s = u - j * 0.012, thrown = smooth(0.02, 0.16, u) * (1 - smooth(0.3, 0.8, u)), sunk = smooth(0.05, 0.38, s) * (1 - 1.18 * smooth(0.45, 0.8, s) + 0.18 * smooth(0.8, 1.05, s));
+    T.l[j] = clamp(T.l0[j] * left + z * out * w.side * (PAIN.wave * (0.7 + 0.5 * j / NODES) * g - (z < 0.5 ? 0 : PAIN.head * n * n * thrown)), -M, M); T.h[j] = clamp(T.h0[j] * left + (z < 0.5 ? 0 : z * out * (0.4 * n * n * thrown - T.low * sunk)), -M, M);
+  }
+  return T;
+}
+/* what is left of its flight before it falls: it veers toward the hurt and loses height, and three times it is wrung again. True when that is over */
 export function reeling(f, dt, kit) {
-  const e = f.lv, R = GR.reel, w = e.wince, u = e.t, s = w ? w.side : 1; e.v += clamp(4.5 - e.v, -16 * dt, 8 * dt);
-  while (e.lurch < R.lurch.length && u > R.lurch[e.lurch]) { e.lurch++; cry('lv_lurch', e.head, 0.75 + 0.12 * e.lurch); G.cam?.shake(0.14 * sat(1.4 - e.head.distanceTo(G.player.pos) / 30)); }
-  const fallen = (t) => R.lurch.reduce((n, l) => n + smooth(l, l + 0.2, t) - 0.28 * smooth(l + 0.2, l + 0.42, t), 0) * R.drop, dy = fallen(u - dt) - fallen(u), turn = (s * 0.9 + 1.5 * Math.sin(u * 7.5)) * dt, c = Math.cos(turn), n = Math.sin(turn), dx = e.dir.x * c - e.dir.z * n, dz = e.dir.z * c + e.dir.x * n, l = Math.hypot(dx, dz) || 1, st = e.v * dt;
-  for (const [k, h] of [[1, 1], [1, 0], [0, 1]]) { const x = e.head.x + dx / l * st * k, y = e.head.y + dy * h, z = e.head.z + dz / l * st * k; if (!kit.clear(x, y, z, 0.6) || (h && dy < 0 && y < kit.under(x, y, z) + 1.6)) continue; kit.moveTo(e, x, y, z); e.dir.set(dx / l, 0, dz / l); break; }
+  const e = f.lv, R = GR.reel, w = e.wince, u = e.t, s = w ? w.side : 1; e.v += clamp(5.5 - e.v, -16 * dt, 8 * dt);
+  while (e.lurch < R.lurch.length && u > R.lurch[e.lurch]) { e.lurch++; cry('lv_lurch', e.head, 0.75 + 0.12 * e.lurch); smart(e, e.lurch % 2 ? -s : s, 5 + 2 * e.lurch, 1.2, { big: true, i: w ? w.i : -1 }); G.cam?.shake(0.14 * sat(1.4 - e.head.distanceTo(G.player.pos) / 30)); }
+  /* (no tighter than its length can follow: the lurches are in its body, and the line it leaves behind it is a smooth one) */
+  const dy = -R.drop * smooth(0, 0.5, u) * dt, turn = (e.fallTo * 0.3 + 0.35 * Math.sin(u * 5)) * dt, c = Math.cos(turn), n = Math.sin(turn), hx = Math.hypot(e.dir.x, e.dir.z) || 1, dx = (e.dir.x * c - e.dir.z * n) / hx, dz = (e.dir.z * c + e.dir.x * n) / hx, st = e.v * dt;
+  for (const [k, h] of [[1, 1], [1, 0], [0, 1]]) { const x = e.head.x + dx * st * k, y = e.head.y + dy * h, z = e.head.z + dz * st * k; if (!kit.clear(x, y, z, 0.6) || (h && y < kit.under(x, y, z) + 1.6)) continue; kit.moveTo(e, x, y, z); e.dir.set(dx, 0, dz); break; }
   return u > R.secs;
 }
-/* folded round the hurt: what is added to a length of it */
-export function fold(e, k, j, q, lx, lz) { const w = e.wince; if (!k || !w) return; const h = j - (w.at_ ?? 5), m = h > 0 ? Math.min(2.6, 0.032 * h * h) : 0.075 * h * h, t = G.t * 13; q.x += lx * k * (w.side * m + 0.12 * Math.sin(t - j * 0.8)); q.z += lz * k * (w.side * m + 0.12 * Math.sin(t - j * 0.8)); q.y += k * (0.42 * Math.exp(-h * h * 0.09) - 0.03 * Math.min(h * h, 40) * 0.5); }
+/* its back, held to what a back could do: from the skull down, no length of it turns from the one before by more than `joint`, nor
+   lies further round from any other than `whole` (counted round and round, so a coil is counted as one). What is within that is
+   left as it is */
+const _s0 = new V3(), _s1 = new V3(), _ax = new V3();
+export function spine(P, joint = PAIN.joint, whole = PAIN.whole) {
+  let lo = 0, hi = 0, cum = 0;
+  for (let j = 1; j < NODES; j++) {
+    const q = P[j]; _s1.subVectors(q, P[j - 1]); const l = _s1.length(), m = clamp(l, PAIN.seg[0], PAIN.seg[1]); let moved = m !== l; if (l > 1e-5) _s1.divideScalar(l); else { _s1.copy(j > 1 ? _s0 : UP); moved = true; }
+    if (j > 1) {
+      if (Math.acos(clamp(_s0.dot(_s1), -1, 1)) > joint) { _ax.crossVectors(_s0, _s1); if (_ax.lengthSq() < 1e-8) _ax.copy(UP); else _ax.normalize(); _s1.copy(_s0).applyAxisAngle(_ax, joint); moved = true; }
+      cum += Math.atan2(_s0.z * _s1.x - _s0.x * _s1.z, _s0.x * _s1.x + _s0.z * _s1.z) * smooth(0.12, 0.5, Math.min(Math.hypot(_s0.x, _s0.z), Math.hypot(_s1.x, _s1.z))); const over = Math.max(0, cum - lo - whole) + Math.min(0, cum - hi + whole); if (over) { _s1.applyAxisAngle(UP, -over); cum -= over; moved = true; } lo = Math.min(lo, cum); hi = Math.max(hi, cum);
+    }
+    if (moved) q.copy(P[j - 1]).addScaledVector(_s1, m); _s0.copy(_s1);
+  }
+}
+/* the line of it: each length is drawn along by the one before, as a rope is, and eased onto the way its head went (`at(j, out)`). A way
+   that doubles back on itself is come round to, then, and no part of it is ever anywhere but near where it was */
+const _t = new V3();
+export function follow(line, head, at, dt) {
+  const L = line.p || (line.p = Array.from({ length: NODES }, () => new V3())), far = !line.on || L[0].distanceTo(head) > 3; line.on = true; L[0].copy(head); const k = 1 - Math.exp(-14 * dt);
+  for (let j = 1; j < NODES; j++) { const o = L[j]; at(j, _t); if (far) { o.copy(_t); continue; } _s1.subVectors(o, L[j - 1]); const l = _s1.length(); if (l > 1e-5) o.copy(L[j - 1]).addScaledVector(_s1, STEP / l); _s1.subVectors(_t, o); const d = _s1.length(), m = Math.min(d * k, 9 * dt); if (d > 1e-6) o.addScaledVector(_s1, m / d); }
+  spine(L, PAIN.line); return L;
+}
 /* how it rides the blow of the floor: up off it once and again, less each time, its length one after another */
 export const bounce = (e, j) => { const u = G.t - e.thudT - j * 0.014; return u > 0 && u < 1.6 ? 0.55 * Math.exp(-3 * u) * Math.abs(Math.sin(u * 7.2)) : 0; };
 
