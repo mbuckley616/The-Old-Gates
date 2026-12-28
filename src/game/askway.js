@@ -211,7 +211,7 @@ export function talkers(p) {
   }
   /* and a soldier or a guard in a room, where he stands or sits, awake and on his way nowhere (Session 3815) */
   else if (G.roomfolk && G.roomfolk.in === G.zone) for (const c of G.roomfolk.people) if ((c.o.guard || c.o.soldier) && here(c)) add(dress(c, t.who, t.title, 'way', c.sc), ASK.guard, t.voice === 2 ? 'Talk to the guard' : 'Talk to the soldier');
-  for (const i of t.inns) { const m = keeper(i); if (m) add(dress(m, 'The innkeeper', placeIn(t.id, i.place).label, 'innkeeper', m.sc), ASK.desk, 'Talk to the innkeeper'); }
+  for (const i of t.inns) { const m = keeper(i); if (m) add(dress(m, i.name || 'The innkeeper', placeIn(t.id, i.place).label, 'innkeeper', m.sc), ASK.desk, 'Talk to ' + (i.name || 'the innkeeper')); }
   return _t;
 }
 /* the one at the desk, on their feet and not on their way anywhere */
@@ -224,7 +224,7 @@ const here = (c) => !c.gone && !c.path && !!c.at && !!c.rig && c.at.does !== 'dr
 /* which talk is opened with one who is spoken to (game/play.js) */
 export function talkOf(npc) {
   if (!npc.askId) return npc.talkId; const t = townHere(); saw = null; N = null;
-  if (npc.askId === 'innkeeper') { saw = t && t.inns.find((i) => keeper(i) === npc); return saw ? 'innkeeper' : npc.talkId; }
+  if (npc.askId === 'innkeeper') { saw = t && t.inns.find((i) => keeper(i) === npc); return saw ? saw.talk || 'innkeeper' /* one with a name has talk of their own, which leads to this page (world/oda.js; Session 3901) */ : npc.talkId; }
   return t ? 'way' : npc.talkId;   /* the same soldier out on the road says what he always has */
 }
 
