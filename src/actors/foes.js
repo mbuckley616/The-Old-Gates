@@ -26,7 +26,7 @@ import { EMBER, attachEmber, emberRow } from './ember.js';   /* the fire element
 import { MIMIC, attachMimic, mimicRow } from './mimic.js';   /* the mimic, whole in a file of its own (Session 3411) */
 import { mimicRows } from '../game/mimics.js';   /* and where one may be in the world (Session 3435) */
 import { GARGOYLE, gargoyleRow, attachGargoyle } from './gargoyle.js';   /* the gargoyle, whole in a file of its own (Session 3410) */
-import { WISP, attachWisp } from './wisp.js'; import { keep } from '../world/gatekeepers.js';   /* the Wind gate's own guard, on its test links alone (Session 3667), on a line of its own */
+import { WISP, attachWisp } from './wisp.js'; import { keep } from '../world/gatekeepers.js';   /* the Wind gate's own guard, the first act’s, and on its test links (Session 3667), on a line of its own */
 import { spiderAhead } from './spider-body.js';
 import { COMING } from '../core/idle.js';
 import { SPIDER, SPIDER_AT, attachSpider } from './spider.js';   /* the giant spider, whole in files of its own (Session 3449) */
