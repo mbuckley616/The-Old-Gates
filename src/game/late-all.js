@@ -22,6 +22,8 @@ import { Roadside } from '../world/roadside.js';   /* small things on the long r
 import '../world/roadside-farm.js';
 import '../world/roadside-vale.js';
 import '../world/roadside-wood.js';
+import '../world/roadside-toll.js';   /* the man at the toll, and what he says (Session 3899) */
+import '../world/roadside-purse.js';
 import '../world/roadside-iron.js';
 import '../world/roadside-coast.js';
 import { Ride } from './ride.js';   /* riding (Session 3517) */
