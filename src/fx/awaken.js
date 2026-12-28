@@ -113,7 +113,7 @@ export const Moment = {
   },
   /* and where there is a face to lay it on: out before it, on to it, and off it before the arm is drawn back */
   onto(P, H, t, got, end) {
-    const p = G.player, up = ramp(t, 0.1, 0.5), k = up * end, on = 1 - ramp(t, 2.36, 2.5); Palm.wrist(H.palm, 0.1 * (1 - ramp(t, 0.5, 0.85)) + 0.16 * ramp(t, 2.3, 2.42), _w); p.anim.root.worldToLocal(_w);
+    const p = G.player, up = ramp(t, 0.1, 0.5), k = up * end, on = 1 - ramp(t, 2.36, 2.5); Palm.wrist(H.palm, 0.17 * (1 - ramp(t, 0.45, 0.85)) + 0.16 * ramp(t, 2.3, 2.42), _w); p.anim.root.worldToLocal(_w);
     P.rw = k; P.rd.set(0, 0.75, -0.66); P.rh.set(0.42, 1.08, -0.2).lerp(_w, on); if (H.low && t > 0.9 && on === 1) p.anim.cur.rh.copy(P.rh); /* the stone rises under it: no lag */ P.lw = k * lerp(H.low ? 0.9 : 0.4, 1, got); P.lh.set(lerp(-0.2, -0.42, got), lerp(H.low ? 0.27 : 0.95, 1.08, got), lerp(H.low ? -0.16 : -0.2, -0.2, got));
     P.crouch = (H.low ? KNEE.crouch : 0.03) * k * (1 - got); P.lean = lerp(H.low ? KNEE.lean : 0.14, -0.1, got) * k; P.head = lerp(H.low ? KNEE.head : 0.05, -0.28, got) * k; if (H.low) P.twist = KNEE.twist * k * (1 - got); p.rig.curl && (p.rig.curl.Rx = k * on > 0.4 ? 0 : undefined);
   },
