@@ -284,17 +284,18 @@ export const HUD = {
     return out;
   },
   drawMini(marks) {
-    const g = this.mctx, n = 168, r = n / 2, p = G.player, R = G.rooms && G.rooms[G.zone], span = R && R.plan ? 44 : 150;
+    const g = this.mctx, n = 168, r = n / 2, p = G.player, R = G.rooms && G.rooms[G.zone], span = R && R.plan ? 44 : G.zone === 'sea' && G.seachart ? 2400 : 150, sea = span === 2400;   /* at sea the chart, by its own rule and at its own scale (ui/seachart-ink.js; Session 3858) */
     const open = !!G.Zones[G.zone].open; this.miniBox.classList.toggle('inside', !open);
     /* (drawn finer where a large screen shows it larger: `--z`, ui/hud.css; Session 3776) */
     const fine = Math.max(1, Math.min(3, Math.ceil(Math.min(innerWidth / 1920, innerHeight / 1000) - 0.1))); if (this.mini.width !== n * fine) this.mini.width = this.mini.height = n * fine; g.setTransform(fine, 0, 0, fine, 0, 0);
     g.clearRect(0, 0, n, n); g.save(); g.beginPath(); g.arc(r, r, r - 2, 0, 7); g.clip();
     const k = n / span, P = (x, z) => [r + (x - p.pos.x) * k, r + (z - p.pos.z) * k];
-    if (open) { const s = this.map.width / Land.SIZE; g.drawImage(this.map, (p.pos.x + Land.HALF - span / 2) * s, (p.pos.z + Land.HALF - span / 2) * s, span * s, span * s, 0, 0, n, n); }
+    if (sea) { g.fillStyle = '#8ca2a4'; g.fillRect(0, 0, n, n); if (G.seachart.ready) { const cv = G.seachart.sheet(false), C = G.seachart.CHART, o = G.Seas.region.origin, s = C.n / C.span; g.drawImage(cv, (p.pos.x + o[0] - C.x + C.span / 2 - span / 2) * s, (p.pos.z + o[1] - C.z + C.span / 2 - span / 2) * s, span * s, span * s, 0, 0, n, n); } const w = G.sail; if (w && w.on && p.deck !== w.ship.deck) { let q = P(w.x, w.z); const d = Math.hypot(q[0] - r, q[1] - r); if (d > r - 9) q = [r + (q[0] - r) / d * (r - 9), r + (q[1] - r) / d * (r - 9)]; g.fillStyle = '#7a1f10'; g.strokeStyle = '#f0e0b8'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(q[0] - 6, q[1] + 1); g.lineTo(q[0] + 6, q[1] + 1); g.lineTo(q[0] + 3, q[1] + 4.6); g.lineTo(q[0] - 3, q[1] + 4.6); g.closePath(); g.moveTo(q[0], q[1]); g.lineTo(q[0], q[1] - 7); g.lineTo(q[0] + 5, q[1] - 1); g.closePath(); g.stroke(); g.fill(); } }
+    else if (open) { const s = this.map.width / Land.SIZE; g.drawImage(this.map, (p.pos.x + Land.HALF - span / 2) * s, (p.pos.z + Land.HALF - span / 2) * s, span * s, span * s, 0, 0, n, n); }
     else if (R && R.plan) { g.fillStyle = '#cdb787'; g.fillRect(0, 0, n, n); g.strokeStyle = '#5a4128'; g.lineWidth = 3; g.fillStyle = '#b39a66'; for (const only of [1, 0]) for (const q of R.plan) { const a = P(q[0], q[1]), b = P(q[2], q[3]); if (only) g.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); else g.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); } }   /* a room's own floors (world/ironhaven-rooms.js; Session 3569) */
     else { g.fillStyle = '#cdb787'; g.fillRect(0, 0, n, n); g.fillStyle = '#b39a66'; const a = P(-13, -262), b = P(13, 0); g.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); g.strokeStyle = '#5a4128'; g.lineWidth = 1.5; g.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); g.strokeStyle = '#b06a1c'; g.beginPath(); g.moveTo(...P(0, -8)); g.lineTo(...P(0, -246)); g.stroke(); g.beginPath(); g.arc(...P(0, -252), 3.3 * k, 0, 7); g.stroke(); }
-    for (const f of G.folk) { if (f.zone !== G.zone) continue; const q = P(f.pos.x, f.pos.z); g.fillStyle = '#2e1c0c'; g.beginPath(); g.arc(q[0], q[1], 2, 0, 7); g.fill(); }
-    for (const f of G.foes) { if (f.dead || f.zone !== G.zone || f.ai !== 'fight') continue; const q = P(f.pos.x, f.pos.z); g.fillStyle = '#8c1d10'; g.beginPath(); g.arc(q[0], q[1], 2.4, 0, 7); g.fill(); }
+    if (!sea) /* (a dot would tell of a place not yet found) */ for (const f of G.folk) { if (f.zone !== G.zone) continue; const q = P(f.pos.x, f.pos.z); g.fillStyle = '#2e1c0c'; g.beginPath(); g.arc(q[0], q[1], 2, 0, 7); g.fill(); }
+    if (!sea) for (const f of G.foes) { if (f.dead || f.zone !== G.zone || f.ai !== 'fight') continue; const q = P(f.pos.x, f.pos.z); g.fillStyle = '#8c1d10'; g.beginPath(); g.arc(q[0], q[1], 2.4, 0, 7); g.fill(); }
     if (G.ally && G.ally.zone === G.zone) { const q = P(G.ally.pos.x, G.ally.pos.z); g.fillStyle = G.ally.dead ? '#5c6a78' : '#6fa8dc'; g.beginPath(); g.arc(q[0], q[1], 2.4, 0, 7); g.fill(); }
     /* what the region's map marks, where it is near: a bridge as its line, anything else as a small dark square */
     if (open) for (const m of mapOf(G.region).marks) {
@@ -304,7 +305,7 @@ export const HUD = {
       else { g.fillRect(q[0] - 2.6, q[1] - 2.6, 5.2, 5.2); g.strokeStyle = '#f0e0b8'; g.lineWidth = 1; g.strokeRect(q[0] - 2.6, q[1] - 2.6, 5.2, 5.2); }
     }
     /* a wayshrine or a bed you have found, where it is near: a small gold square (Session 3518) */
-    if (open && G.rest) for (const m of G.rest.marks(G.region)) { if (Math.abs(m.x - p.pos.x) > span || Math.abs(m.z - p.pos.z) > span) continue; const q = P(m.x, m.z); g.fillStyle = '#e0b040'; g.strokeStyle = '#2e1c0c'; g.lineWidth = 1; g.fillRect(q[0] - 2.6, q[1] - 2.6, 5.2, 5.2); g.strokeRect(q[0] - 2.6, q[1] - 2.6, 5.2, 5.2); }
+    if (open && !sea && G.rest) for (const m of G.rest.marks(G.region)) { if (Math.abs(m.x - p.pos.x) > span || Math.abs(m.z - p.pos.z) > span) continue; const q = P(m.x, m.z); g.fillStyle = '#e0b040'; g.strokeStyle = '#2e1c0c'; g.lineWidth = 1; g.fillRect(q[0] - 2.6, q[1] - 2.6, 5.2, 5.2); g.strokeRect(q[0] - 2.6, q[1] - 2.6, 5.2, 5.2); }
     for (const m of marks) {
       let q = P(m.x, m.z); const dx = q[0] - r, dy = q[1] - r, d = Math.hypot(dx, dy), lim = r - 9; if (d > lim) q = [r + dx / d * lim, r + dy / d * lim];
       g.fillStyle = m.main ? '#b8860b' : '#7a6a4a'; g.strokeStyle = '#2e1c0c'; g.lineWidth = 1; g.beginPath(); g.moveTo(q[0], q[1] - 5); g.lineTo(q[0] + 4, q[1]); g.lineTo(q[0], q[1] + 5); g.lineTo(q[0] - 4, q[1]); g.closePath(); g.fill(); g.stroke();
