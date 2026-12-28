@@ -126,8 +126,8 @@ export class Gust {
   /* while he hangs over the floor: what the wind took up with him comes down out of it, all the way, under where he is */
   shed(at, floor, dt) {
     const fx = G.fx; if (!fx) return; const h = at.y - floor;
-    for (let i = this.many(dt, 150); i > 0; i--) { const q = shade(), y = Math.random() ** 0.7 * h, s = 0.35 + (h - y) * 0.09; fx.soft.emit(at.x + rnd(s), floor + y, at.z + rnd(s), rnd(0.4), -5 - Math.random() * 4, rnd(0.4), 0.45, 0.16, q[0], q[1], q[2], 0.4, 0, 0.6, 0.5); }
-    for (let i = this.many(dt, 60); i > 0; i--) { const an = Math.random() * 6.283, c = shade(), v = 2 + Math.random() * 1.5; fx.soft.emit(at.x + rnd(0.5), floor + 0.08, at.z + rnd(0.5), Math.sin(an) * v, 0.25, Math.cos(an) * v, 0.5, 0.3, c[0], c[1], c[2], 0.35, 0.2, 1.5, 0.9); }
+    for (let i = this.many(dt, 320); i > 0; i--) { const q = shade(), y = Math.random() ** 0.7 * h, s = 0.35 + (h - y) * 0.09; fx.soft.emit(at.x + rnd(s), floor + y, at.z + rnd(s), rnd(0.4), -5 - Math.random() * 4, rnd(0.4), 0.45, 0.26, q[0], q[1], q[2], 0.4, 0, 0.6, 0.5); }
+    for (let i = this.many(dt, 170); i > 0; i--) { const an = Math.random() * 6.283, c = shade(), v = 2 + Math.random() * 2.5; fx.soft.emit(at.x + rnd(0.5), floor + 0.08, at.z + rnd(0.5), Math.sin(an) * v, 0.25, Math.cos(an) * v, 0.6, 0.42, c[0], c[1], c[2], 0.45, 0.2, 1.5, 0.9); }
   }
   wave(x, y, z, r, dt) { const fx = G.fx; if (!fx) return; for (let i = this.many(dt, 900); i > 0; i--) { const an = Math.random() * 6.283, v = 5 + Math.random() * 3, c = shade(); fx.soft.emit(x + Math.sin(an) * r, y + 0.08 + Math.random() * 0.4, z + Math.cos(an) * r, Math.sin(an) * v, 0.3 + Math.random() * 0.8, Math.cos(an) * v, 0.35 + Math.random() * 0.3, 0.4, c[0], c[1], c[2], 0.42, 0.3, 2, 1.2); } }
 }

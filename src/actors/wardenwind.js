@@ -68,9 +68,8 @@ export function placeAt(a, t, out) {
   const d = a.def, w = a.w; if (!w || !w.set) return null;
   if (d.wind === 'slip') { const k = ease(sat((t - d.go[0]) / (d.go[1] - d.go[0]))), r = lerp(w.r0, w.r1, k), an = w.a0 + w.da * k; return out.set(w.mx + Math.sin(an) * r, w.y + 0.12 * Math.sin(Math.PI * k), w.mz + Math.cos(an) * r); }
   if (d.wind === 'cross') { const k = ease(sat((t - d.go[0]) / (d.go[1] - d.go[0]))); return out.set(w.x + w.dx * w.len * k, w.y, w.z + w.dz * w.len * k); }
-  if (t < d.go[1]) { const k = sat((t - d.go[0]) / (d.go[1] - d.go[0])); return out.set(w.x, w.y + w.high * (1 - (1 - k) ** 1.8), w.z); }
-  /* along on the wind to where he hangs (`hang`), and there he stays until he comes down */
-  if (t < d.drop) { const k = smooth(d.go[1], d.fix + 0.1, t); return out.set(lerp(w.x, w.hx, k), w.y + w.high, lerp(w.z, w.hz, k)); }
+  /* up, and along on the wind as he goes, to where he hangs (`hangs`); and there he stays until he comes down */
+  if (t < d.drop) { const u = sat((t - d.go[0]) / (d.go[1] - d.go[0])), k = smooth(d.go[0], d.fix - 0.1, t); return out.set(lerp(w.x, w.hx, k), w.y + w.high * (1 - (1 - u) ** 1.8), lerp(w.z, w.hz, k)); }
   const k = sat((t - d.drop) / (d.down - d.drop)); return out.set(lerp(w.hx, w.tx, k), lerp(w.y + w.high, w.ty, k ** 1.35), lerp(w.hz, w.tz, k));
 }
 /* how far out the ring of air has come */
@@ -161,9 +160,9 @@ function ride(f, a, dt, tg) {
     if (passed(d.go[1])) { say('ww_close', f.pos, 0.9); say('boss_step', f.pos, 1); W.air.puff(f.pos, 10); }
     if (passed(d.go[1] + 0.1)) opens(f, a, tg);
   } else {
-    if (passed(d.go[0])) { Object.assign(w, { set: true, x: f.pos.x, z: f.pos.z, tx: f.pos.x, tz: f.pos.z, hx: f.pos.x, hz: f.pos.z, ty: W.floor }); say('ww_up', f.pos, 1.1); W.air.puff(f.pos, 22); G.cam?.shake(0.15); }
-    if (passed(d.go[1]) && tg) [w.hx, w.hz] = hangs(f, tg);
-    if (t > d.go[1] && t < d.fix && tg) f.yaw = dampAngle(f.yaw, f.yawTo(tg), 9, dt);
+    if (passed(d.go[0])) { Object.assign(w, { set: true, x: f.pos.x, z: f.pos.z, tx: f.pos.x, tz: f.pos.z, hx: f.pos.x, hz: f.pos.z, ty: W.floor }); if (tg) [w.hx, w.hz] = hangs(f, tg); say('ww_up', f.pos, 1.1); W.air.puff(f.pos, 22); G.cam?.shake(0.15); }
+    if (passed(d.go[1])) say('ww_draw', f.pos.clone(), 1.1);   /* he is heard up there */
+    if (t > d.go[0] && t < d.fix && tg) f.yaw = dampAngle(f.yaw, f.yawTo(tg), 9, dt);
     if (passed(d.fix)) {
       const o = tg || f, [x, z] = roomFor(f, o.pos.x + (tg ? tg.vel.x : 0) * d.lead, o.pos.z + (tg ? tg.vel.z : 0) * d.lead); w.tx = x; w.tz = z; w.ty = floorAt(f, x, z); say('ww_fall', _a.set(x, w.ty + 1, z).clone(), 1.2);
     }
