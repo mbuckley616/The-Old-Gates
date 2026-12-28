@@ -1,11 +1,14 @@
 // The Old Gates — the horses of Hearthwick's stable (Session 3503).
-// The inn's stable has nine stalls (`STALLS`, world/hearthwick.js) and until now nothing in them. Seven hold a horse, in
-// a mix of coats, and two stand empty, as a working inn's stable does on any one morning; an eighth horse stands saddled
-// at the hitching rail in the yard, a traveller's, come or going. They are `actors/horse.js`'s horses, put in as that
-// file says a stall is filled: nobody's enemy, not ridden, not saved. Which stalls, which coats and the horse at the
-// rail are this file's lists and nothing else's: change them here.
+// The inn's stable has nine stalls (`STALLS`, world/hearthwick.js), and since Session 3901 every one is full. Three hold
+// the horses Wat sells. The other six, and three more in the paddock by the brook, were left by riders who took a fresh one
+// north and have not come back: "Six in here, three in the field. All eating." An old grey stands at the further hitching
+// rail, his own; a saddled roan at the nearer one is a traveller's. They are `actors/horse.js`'s horses, put in as that
+// file says a stall is filled: nobody's enemy, not ridden, not saved. Told to sell, the nine are gone; told to keep them,
+// the grey is (game/wick.js). Which stalls, which coats and whose is whose are this file's lists and nothing else's.
 import { Horses } from '../actors/horse.js';
-import { STALLS } from './hearthwick.js';
+import { PADDOCK, STALLS } from './hearthwick.js';
+import { GREY } from './wicktown.js';
+import { town } from '../game/wick.js';
 import { G, say } from '../game/ctx.js';
 import { S, ownHorse } from '../game/state.js';
 import { HORSES, PRICE, SALE, YARD } from '../game/horses.js';
@@ -28,18 +31,27 @@ function sale(out) {
     (out.spots ||= []).push({ id: 'wick:sale:' + key, x: s.door[0], z: s.door[1], y: s.y, r: 2.1, label: 'Look at the ' + HORSES[key].name + ', ' + PRICE + ' gold', when: () => !S.c.horse, act: (q, h) => G.Panels.open('horse', { key, buy: (k) => buy(k, h) }) }); }
 }
 
-/* stall (0 at the south end) and coat; 2 and 6 are empty */
-export const STABLED = [[0, 'bay'], [1, 'grey'], [3, 'chestnut'], [4, 'brown'], [5, 'dun'], [7, 'black'], [8, 'piebald']];
+/* stall (0 at the south end), coat, and for a horse somebody has left what is on its tag. All nine are full (Session 3901; docs/story/the-deepwood-lines.md):
+   the three that are Wat's to sell, and six whose riders went north and said when they would be back. One of the six is as it was left, saddled */
+export const STABLED = [[0, 'bay'], [1, 'grey'], [2, 'whiteface', 'A week'], [3, 'chestnut', 'Till Stoneday'], [4, 'brown', 'Two nights'], [5, 'dun', 'Don’t unsaddle him'], [6, 'roan', 'A week'], [7, 'black'], [8, 'piebald', 'A week']];
+/* the other three who were left, in the paddock by the brook, whose gate is shut on them (world/wicktown.js): clear of its shelter and its trough */
+const field = () => ({ box: [PADDOCK.x, PADDOCK.z + 2.4, PADDOCK.hx - 1, PADDOCK.hz - 3.6, 0] });
+export const FIELDED = [[0, 331, 342, 1.2, 'dun', 'graze', 'Back by supper'], [1, 341, 344.5, -2.0, 'chestnut', 'curious', null], [2, 346.5, 339, 0.4, 'brown', 'graze', null]];
+/* there until they are sold, and then not (game/wick.js says when it turns) */
+const held = () => town() !== 'sell';
 /* the traveller's horse: at the nearer of the two hitching rails by the inn's east wall, facing it, saddled */
 export const AT_RAIL = { id: 'wick:horse:rail', x: 350.25, z: 363.5, yaw: Math.PI / 2, coat: 'roan' };
 
 function* build(g) {
   const made = [];
-  for (const [i, coat] of STABLED) {
+  for (const [i, coat, tag] of STABLED) {
     const s = STALLS[i]; if (!s) continue;
-    yield; made.push(Horses.add({ id: 'wick:horse:' + i, zone: s.zone, keep: { box: [s.x, s.z, Math.min(0.9, s.wide / 2 - 0.5), 1.3, s.yaw] }, x: s.x, z: s.z, yaw: s.yaw, coat, tack: false, when: keyOf(i) ? () => S.c.horse !== keyOf(i) : null }));
+    yield; made.push(Horses.add({ id: 'wick:horse:' + i, zone: s.zone, keep: { box: [s.x, s.z, Math.min(0.9, s.wide / 2 - 0.5), 1.3, s.yaw] }, x: s.x, z: s.z, yaw: s.yaw, coat, tack: i === 5, when: keyOf(i) ? () => S.c.horse !== keyOf(i) : held })); made[made.length - 1].tag = tag || null;
   }
   const r = AT_RAIL; made.push(Horses.add({ id: r.id, zone: 'deepwood', keep: { box: [r.x, r.z, 0.9, 1.3, r.yaw] }, x: r.x, z: r.z, yaw: r.yaw, coat: r.coat, tack: true }));
+  for (const [i, x, z, yaw, c, habit, tag] of FIELDED) { yield; const h = Horses.add({ id: 'wick:field:' + i, zone: 'deepwood', keep: field(), x, z, yaw, coat: c, tack: false, habit, when: held }); h.tag = tag || null; made.push(h); }
+  /* Wat's own old grey, nineteen, who is not the grey for sale: at the further rail until he goes to a farm to pay for the oats */
+  yield; made.push(Horses.add({ id: 'wick:grey', zone: 'deepwood', keep: { box: [GREY.x, GREY.z, 0.9, 1.3, GREY.yaw] }, x: GREY.x, z: GREY.z, yaw: GREY.yaw, coat: 'grey', tack: false, when: () => town() !== 'keep' }));
   for (const h of made) g.add(h.root);
   return made;
 }

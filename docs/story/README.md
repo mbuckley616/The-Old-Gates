@@ -18,6 +18,7 @@ and text moves into them only at his word.
   (his A, "The stable is full", 21 Dec 2026);** names and lines are drafts, and two things on it need his leave.
 - [the-deepwood-lines.md](the-deepwood-lines.md): **every line of it for Hearthwick** (Session 3881): Wat and the horses, the town each way, three side jobs, the journal, the words on
   the screen and what each job needs built. The same talk is nine drafts (`talk/draft-wick-*.json`). **A draft, for him to read.**
+- [after-ashenmoor.md](after-ashenmoor.md): Nessa, Barnaby, Mira and Tom, seen at Hearthwick after the village has burned: where each is and what each says (Session 3901). **A draft, for him to read.**
 - [the-glide-and-the-great-jump.md](the-glide-and-the-great-jump.md): where the two powers come from, and whether
   the gates give them. **Approved (his A, "after the dungeon, two stones", 21 Dec 2026);** names and lines are drafts. Changed by him the same evening: three stones, the magic sprint first (the air word alone), the great jump second, the glide third from a stone at the top of a tall ruined tower; where the first two stand is open.
 - [the-old-road.md](the-old-road.md): what hangs in the air for the three powers to reach: a stretch of an old road

@@ -442,6 +442,20 @@ try {
     G.noDraw = was; return { out: out.join(' '), errs: G.errs.slice(e0).map(String) };
   });
   t.check('Orla: the stone cold and then woken, soup or the truth, and what is on her rock after each', orla.out === 'first 20 25 cold back true 30 asleep false asleep 40 fountain true letter 0 chair true tar true told true 0 false true Look at the fire' && !orla.errs.length, JSON.stringify(orla));
+  /* Hearthwick's choice (Session 3901; game/wick.js, world/wat.js, world/oda.js): Wat's and Oda's words are the page's to the letter; his question must be heard before it is answered, and is answered once; the town
+     turns by the answer (the horses, the grey, the gate, the wheel, the bread); the three for sale are in their stalls whichever; Oda leads on to the inn's own page */
+  const wick = await page.evaluate(async () => {
+    const { Talk, stage } = await import('/src/game/quests.js'), { tellWat, town, turnNow, breadAt } = await import('/src/game/wick.js'), { MILL } = await import('/src/world/hearthwick.js'), was = G.noDraw, e0 = G.errs.length, out = [], off = []; G.noDraw = true;
+    for (const id of ['wat', 'oda']) { const d = await (await fetch(`/docs/story/talk/draft-wick-${id}.json`)).json(), W = G.sitters.PEOPLE[id].words, say = (v) => (v || []).map((q) => (Array.isArray(q) ? q[1] : q.text)).join('|'); for (const n in d.nodes) { const a = d.nodes[n], b = W.nodes[n]; if (!b || say(a.say) !== say(b.say) || say(a.tell) !== say(b.tell) || a.opts.map((o) => o.label).join('|') !== b.opts.map((o) => o[0]).join('|')) off.push(id + ':' + n); } }
+    const pick = (s) => { const i = Talk.view.options.findIndex((o) => o.includes(s)); if (i < 0) out.push('no ' + s); else Talk.pick(i); }, open = (id, f) => { Talk.close(); Talk.open(id, f); return Talk.nid; }, seen = (id) => G.horses.list.filter((q) => q.id.startsWith(id) && q.root.visible).length;
+    const look = () => { G.run(20, 1 / 30); return [town(), seen('wick:horse:') - seen('wick:horse:rail'), seen('wick:field:'), seen('wick:grey'), MILL.turning ? 'turns' : 'still', breadAt('bread')].join(','); };
+    G.jump('wick-stable'); G.run(30, 1 / 30); const f = G.wat.folk; out.push(look(), open('wat', f)); pick('Farewell'); out.push(open('wat', f)); pick('Whose'); pick('come back'); pick('How long'); pick('not coming'); out.push(Talk.nid, stage('till_theyre_back')); Talk.close(); out.push(open('wat', f)); Talk.close();
+    out.push(tellWat('keep'), tellWat('sell'), G.S.w.wick.said, G.S.w.wick.day, town()); turnNow(); out.push(town()); G.S.w.day += 2; turnNow(); out.push(look());
+    out.push(open('oda', null)); pick('A bed for the night'); out.push(Talk.nid); Talk.close();
+    G.jump('wick-sold'); out.push(look(), open('wat', f)); Talk.close(); out.push(stage('till_theyre_back')); G.jump('wick-kept'); out.push(look(), open('wat', f)); Talk.close();
+    G.noDraw = was; return { off, out: out.join(' '), errs: G.errs.slice(e0).map(String) };
+  });
+  t.check('Wat is answered once and only when he has asked, the town turns by the answer, and he and Oda say the page’s words', !wick.off.length && wick.out === 'before,9,3,1,still,1.5 first first ask 10 still true false keep 1 before before keep,9,3,0,still,2.25 kept hub sell,3,0,1,turns,0.5 sold 100 keep,9,3,0,still,2.25 kept' && !wick.errs.length, JSON.stringify(wick));
   /* the blows that clear a player off the bear and the stalker (Session 3491; actors/clearing.js): each, begun at one
      who stands in its face, strikes them, throws them down and lets them up again; the bear's rolled through and the
      stalker's jumped cost nothing */
@@ -1634,9 +1648,9 @@ try {
     a.onStep = step; out.beats = out.beats.join();
     G.jump('horse-row'); G.run(20, 1 / 30); const r2 = G.horses.list.filter((q) => q.id.startsWith('paddock:row:'));
     out.row = r2.filter((q) => q.root.visible && q.tack).length; out.rowCoats = new Set(r2.map((q) => q.rig.coat.name)).size === COAT_IDS.length; out.rowLevel = !p.steep; out.rowNear = +Math.min(...r2.map((q) => q.dist(p))).toFixed(0);
-    /* Hearthwick's stable (Session 3503; world/wickstable.js): seven of the nine stalls hold a horse and one is saddled at the rail; half a minute and each is still where it was put */
-    G.jump('hearthwick-stable'); G.run(900, 1 / 30); { const { STALLS } = await import('/src/world/hearthwick.js'), W = G.horses.list.filter((q) => q.id.startsWith('wick:horse:')), st = W.filter((q) => q.id !== 'wick:horse:rail');
-      out.wick = { n: W.length, seen: W.filter((q) => q.root.visible).length, stalled: st.filter((q) => STALLS.some((k) => Math.hypot(k.x - q.pos.x, k.z - q.pos.z) < 1.4 && Math.abs(k.y - q.pos.y) < 0.2)).length, bare: st.filter((q) => !q.tack).length, coats: new Set(W.map((q) => q.rig.coat.name)).size, rail: W.filter((q) => q.tack && Math.hypot(q.pos.x - 350.25, q.pos.z - 363.5) < 1.5).length, level: !p.steep }; }
+    /* Hearthwick's stable (Sessions 3503 and 3901; world/wickstable.js): before Wat is answered every stall holds a horse, one of them saddled, one stands saddled at the rail and his own grey at the next; three are shut in the paddock; half a minute and each is still where it was put */
+    G.jump('hearthwick-stable'); G.run(900, 1 / 30); { const { STALLS } = await import('/src/world/hearthwick.js'), W = G.horses.list.filter((q) => q.id.startsWith('wick:horse:')), st = W.filter((q) => q.id !== 'wick:horse:rail'), at = (id) => G.horses.list.filter((q) => q.id.startsWith(id) && q.root.visible).length;
+      out.wick = { n: W.length, seen: W.filter((q) => q.root.visible).length, stalled: st.filter((q) => STALLS.some((k) => Math.hypot(k.x - q.pos.x, k.z - q.pos.z) < 1.4 && Math.abs(k.y - q.pos.y) < 0.2)).length, bare: st.filter((q) => !q.tack).length, coats: new Set(W.map((q) => q.rig.coat.name)).size, rail: W.filter((q) => q.tack && Math.hypot(q.pos.x - 350.25, q.pos.z - 363.5) < 1.5).length, field: at('wick:field:'), grey: at('wick:grey'), level: !p.steep }; }
     /* riding, on its two links only (Session 3517; game/ride.js): up, the paces, the gallop's wind, the rail refused and jumped, thrown at a gallop, the whistle, and the wood */
     { const R = G.ride, r = out.ride = { none: !R.mount && !(G.prompt && G.prompt.type === 'ride') }, { COURSE } = await import('/src/world/ridecourse.js'), { heightAt } = await import('/src/world/land.js');
       G.jump('ride'); G.run(30, 1 / 30); const m = R.mount; r.there = !!m && m.dist(p) < 3 && !G.foes.includes(m) && !G.actors.includes(m); r.ask = !!G.prompt && G.prompt.label;
@@ -1720,8 +1734,8 @@ try {
       out.doors = at.length; out.over = stand(at[0].x, at[0].z, at[0].y); out.under = stand(at[0].x, at[0].z, at[0].y - 2.7); out.in = stand(-60, 176, at[0].y - 2.7); out.storey = +(at[0].y - p0().pos.y).toFixed(1); return out;
     });
     t.check('the whistle for a horse puts the hand to the mouth and takes it down again, and a tap of the key does not; by night Corwin, asleep in his room at the inn, is offered at his door upstairs and to nobody under it', !r.tap && r.near < 0.36 && r.down && r.came && r.doors === 1 && r.over === 'Corwin is asleep' && r.under === 'nobody' && r.in === 'nobody' && r.storey > 2, JSON.stringify(r)); }
-  t.check('Hearthwick’s stable: seven horses stand in seven of its nine stalls, unsaddled, on the stalls’ floor, an eighth saddled at the yard’s rail, eight coats among them, and half a minute on each is where it was put',
-    horse.wick.n === 8 && horse.wick.seen === 8 && horse.wick.stalled === 7 && horse.wick.bare === 7 && horse.wick.coats === 8 && horse.wick.rail === 1 && horse.wick.level, JSON.stringify(horse.wick));
+  t.check('Hearthwick’s stable before Wat is answered: a horse in each of its nine stalls, all but one unsaddled, on the stalls’ floor, another saddled at the yard’s rail, three in the paddock and Wat’s grey, and half a minute on each is where it was put',
+    horse.wick.n === 10 && horse.wick.seen === 10 && horse.wick.stalled === 9 && horse.wick.bare === 8 && horse.wick.coats >= 7 && horse.wick.rail === 1 && horse.wick.field === 3 && horse.wick.grey === 1 && horse.wick.level, JSON.stringify(horse.wick));
   /* the Standing Stones (Session 3483; world/circle.js): its jump-in stands level outside the ring with the middle stone
      ahead and no magicka; by the middle stone magicka comes back `WELL.k` times as fast as it does forty metres off;
      a stone stops one who walks at it and its head is stood on; the ring's own chest stands inside it, more than five
