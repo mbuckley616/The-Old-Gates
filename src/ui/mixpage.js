@@ -44,7 +44,7 @@ const CSS = `.mx{position:absolute;inset:0;z-index:55;display:none;align-items:c
 .mx .mx-c.is{color:#fff6dc;background:var(--c,#5a4128);border-color:#2e1c0c;box-shadow:inset 0 0 0 2px rgba(255,240,200,.35)}
 .mx .mx-c.at{outline:2px solid var(--rubric);outline-offset:1px}
 .mx-what{min-height:2.9em;margin-top:.7em;padding-top:.45em;border-top:1px solid rgba(90,65,40,.35);font-size:1.06em}.mx-what b{font:400 1.1em var(--display);color:var(--rubric);margin-right:.5em}
-.mx-foot{font:italic .92em/1.3 var(--fell);color:var(--ink-soft)}
+.mx-foot{margin-top:.7em;font:italic .92em/1.3 var(--fell);color:var(--ink-soft)}
 .mxm{display:none;gap:7px;margin-top:5px}.mxm.on{display:flex}.mxm div{width:46px;text-align:center;font:12px/1.1 var(--body);color:#d8cfb8;text-shadow:0 1px 2px #000,0 0 3px #000}
 .mxm i{display:block;width:32px;height:32px;margin:0 auto 2px;padding:5px;box-sizing:border-box;border-radius:50%;border:1.5px solid currentColor;background:rgba(14,10,7,.78);color:var(--c)}.mxm svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .mxm div.use i{background:var(--c);color:#17100a;box-shadow:0 0 9px var(--c)}`;

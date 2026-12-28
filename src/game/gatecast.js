@@ -9,7 +9,8 @@
 // A spell is one row of `CASTS`. To add a third: its row here, how it looks in fx/gatecastfx.js, its sounds in core/gatecastsounds.js. A row has
 //   school, name, gloss, line    what the player is told; every word is a draft
 //   cost, wait, secs, r ...      what it is at the start: magicka; seconds from its end until the next; how long it lasts; how far it reaches
-//   steps                        what it is from each level of Arcana on: [level, { what changes }, what is said of it]. They add up, and `stats` is the sum:
+//   steps                        what it is from each level of Arcana on: [level, { what changes }, what is said of it, what is said once you have it (nothing, where
+//                                `facts` says it)]. They add up, and `stats` is the sum:
 //                                read as it is cast, and by the page. Nothing else makes a spell stronger
 //   ways                         what is said of it mended, and taken
 //   facts(q)                     what it does, in numbers, for the page
@@ -50,9 +51,9 @@ export const CASTS = {
   still: { school: 'gaoth', name: 'Still Air', gloss: 'ciúin', line: 'The air stops. Arrows hang in it, and a fight in it is heard by nobody else.', cost: 25, wait: 20, secs: 6, r: 12,
     steps: [
       [25, { r: 15 }, 'It reaches 15 metres.'],
-      [50, { secs: 8, seek: true }, 'It lasts 8 seconds, and each thing you left hanging finds an enemy by itself.'],
-      [75, { wait: 14, gust: true }, 'When it ends the wind comes back hard, and staggers every enemy still in it. A shorter wait.'],
-      [100, { secs: 10, follow: true }, 'It lasts 10 seconds and goes with you.'],
+      [50, { secs: 8, seek: true }, 'It lasts 8 seconds, and each thing you left hanging finds an enemy by itself.', 'Each thing you left hanging finds an enemy by itself.'],
+      [75, { wait: 14, gust: true }, 'When it ends the wind comes back hard, and staggers every enemy still in it. A shorter wait.', 'The wind comes back hard then, and staggers every enemy still in it.'],
+      [100, { secs: 10, follow: true }, 'It lasts 10 seconds and goes with you.', 'It goes with you.'],
     ],
     ways: { mend: 'When it ends, enemy arrows drop, and you can pick them up.', take: 'When it ends, enemy arrows fly back at whoever shot them.' },
     facts: (q) => `${q.r} metres round you, for ${q.secs} seconds. Then a wait of ${q.wait}.`,
@@ -66,9 +67,9 @@ export const CASTS = {
     /* its healing hardly grows, on purpose: a flask's drink is half your health in a moment, and the pool never gives as much, nor as fast (Session 3933's table) */
     steps: [
       [25, { r: 4.6 }, 'The pool is wider.'],
-      [50, { wait: 27, clean: true }, 'It washes poison out of you, and your stamina comes back twice as fast in it.'],
-      [75, { secs: 12, wait: 24, deep: true }, 'It lasts longer, and enemies are slow in it.'],
-      [100, { wait: 20, heal: 0.038, call: true }, (how) => (how === 'take' ? 'It is as wide as one that stays.' : 'Press the key again away from it, and it comes to you, once.')],
+      [50, { wait: 27, clean: true }, 'It washes poison out of you, and your stamina comes back twice as fast in it.', 'It washes out poison, and your stamina comes back twice as fast in it.'],
+      [75, { secs: 12, wait: 24, deep: true }, 'It lasts longer, and enemies are slow in it.', 'Enemies are slow in it.'],
+      [100, { wait: 20, heal: 0.038, call: true }, (how) => (how === 'take' ? 'It is as wide as one that stays.' : 'Press the key again away from it, and it comes to you, once.'), (how) => (how === 'take' ? '' : 'Press the key again away from it, and it comes to you, once.')],
     ],
     ways: { mend: 'It stays where it is, and heals every living thing in it, enemies too.', take: 'It goes with you and heals only you. It is smaller, and lasts half as long.' },
     how(q, how) { if (how !== 'take') return; q.secs *= 0.5; if (!q.call) q.r *= 0.5; q.call = false; },
@@ -141,8 +142,8 @@ export const GateCast = {
   number: (id) => KEYS[CASTS[id].school],
   /* for the page: what it does now, what it has come to do, and what the next step brings */
   about(id) {
-    const r = CASTS[id], lv = S.c.skills.arcana[0], how = this.how(id), said = (q) => (typeof q[2] === 'function' ? q[2](how) : q[2]), next = r.steps.find((q) => q[0] > lv);
-    return { id, school: r.school, name: r.name, line: r.line, now: r.facts(this.stats(id)), way: r.ways[how], got: r.steps.filter((q) => q[0] <= lv && !('r' in q[1])).map(said), next: next ? { at: next[0], say: said(next) } : null, on: S.c.spell === id };
+    const r = CASTS[id], lv = S.c.skills.arcana[0], how = this.how(id), word = (w) => (typeof w === 'function' ? w(how) : w || ''), next = r.steps.find((q) => q[0] > lv);
+    return { id, school: r.school, name: r.name, line: r.line, now: r.facts(this.stats(id)), way: r.ways[how], got: r.steps.filter((q) => q[0] <= lv).map((q) => word(q[3])).filter(Boolean), next: next ? { at: next[0], say: word(next[2]) } : null, on: S.c.spell === id };
   },
   /* put on F: the one way it is changed by hand */
   pick(id, quiet) { if (!this.had().includes(id)) return false; if (S.c.spell !== id) { S.c.spell = id; G.emit('skills'); G.emit('save'); if (!quiet) say('ui_tick'); } return true; },
