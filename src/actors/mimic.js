@@ -47,7 +47,7 @@ import { Shots } from '../game/shots.js';
 import { Zones } from '../world/collide.js';
 import { Mesher, SURF } from '../world/kit.js';
 import { buildChest } from '../world/chests.js';
-import { LOOT, gradeOf, chestKind } from '../game/loot.js';
+import { LOOT, gradeOf, chestKind, foundLoot } from '../game/loot.js';
 import { lairSolid } from '../game/mimics.js';   /* the one solid a place in the world has for the chest that may sit there (Session 3435) */
 import { Input } from '../core/input.js';
 import { S, flag, setFlag } from '../game/state.js';
@@ -615,7 +615,7 @@ export function attachMimic(f, T, o, targetOf) {
   };
   const die = f.onDie.bind(f); f.onDie = (from, kx, kz) => {
     letGo(f, false); die(from, kx, kz); f.mm.stuckT = f.mm.reelT = -9;
-    const hd = hoard(f.id); G.emit('spill', 'chest:' + f.id + ':' + S.w.day, { x: f.pos.x, y: f.pos.y, z: f.pos.z, zone: f.zone, loot: hd.loot, gold: hd.gold, yaw: f.yaw, up: 0.5, wait: 0.6 });
+    const hd = hoard(f.id); G.emit('spill', 'chest:' + f.id + ':' + S.w.day, { x: f.pos.x, y: f.pos.y, z: f.pos.z, zone: f.zone, loot: foundLoot(hd.loot, f.id, 2.5) /* (Session 3950) */, gold: hd.gold, yaw: f.yaw, up: 0.5, wait: 0.6 });
   };
   const reset = f.reset.bind(f); f.reset = () => { f.zone = f.mm.zone; reset(); sleep(f); };
   const dispose = f.dispose.bind(f); f.dispose = () => { for (const s of f.mm.spits) dropSpit(s); f.mm.spits.length = 0; for (const w of f.rig.wood) w.geometry.dispose(); if (wild) lairDown(f); else dropCellar(); dispose(); };

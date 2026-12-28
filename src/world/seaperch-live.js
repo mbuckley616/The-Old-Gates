@@ -120,7 +120,7 @@ export const Perch = {
   /* what the hands and feet are on between place i of a way and the next (actors/climb.js; Session 3905): `over`, the pull that ends on something to stand on */
   holds(w, i, over) {
     const H = w.on || (w.on = w.rest < 99 ? ratlines(w.e).map((o) => wayOf(o)) : [wayOf(battens(w.e))]), rail = (o) => (over || w.rest === 99 && i === 2 ? { rise: Math.max(0, o.edge[1] - w.p[i + 1][1]) } : null);
-    if (w.rest === 99) return { way: H[0], on: !over, ...rail(H[0]) }; return i === 0 ? { lip: H[0].p[0], on: false } : { way: H[i < w.rest ? 0 : 1], on: !over };
+    if (w.rest === 99) return { way: H[0], on: !over, slow: true, ...rail(H[0]) }; return i === 0 ? { lip: H[0].p[0], on: false } : { way: H[i < w.rest ? 0 : 1], on: !over, slow: true };
   },
   off() { const p = G.player; this.on = null; if (p.mode === 'mantle') { p.mode = 'move'; p.u = 0; } p.grounded = true; p.airT = 0; p.vel.set(0, 0, 0); },
   climb() {
