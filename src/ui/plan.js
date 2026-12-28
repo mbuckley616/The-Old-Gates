@@ -31,7 +31,7 @@ function kit() {
   const ink = new THREE.ShaderMaterial({ side: THREE.DoubleSide, depthTest: false, depthWrite: false, uniforms: { tTop: { value: null }, tLand: { value: null }, tMask: { value: null }, uPx: { value: new THREE.Vector2() }, uM: { value: 1 }, uAt: { value: new THREE.Vector4() }, uPen: { value: 1 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: INK });
   const soft = new THREE.ShaderMaterial({ side: THREE.DoubleSide, depthTest: false, depthWrite: false, uniforms: { t: { value: null }, uPx: { value: new THREE.Vector2() } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: 'uniform sampler2D t; uniform vec2 uPx; varying vec2 vUv; void main(){ gl_FragColor = vec4(0.25 * (texture2D(t, vUv + uPx * vec2(-.5, -.5)) + texture2D(t, vUv + uPx * vec2(.5, -.5)) + texture2D(t, vUv + uPx * vec2(-.5, .5)) + texture2D(t, vUv + uPx * vec2(.5, .5))).rgb, 1.0); }' });
-  return (R = { looks: [null, look(1), look(2), look(3), look(4), look(5)], quad, flat, ink, soft, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 2600), eye: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1) });
+  return (R = { looks: [null, look(1), look(2), look(3), look(4), look(5)], quad, flat, ink, soft, void: new THREE.ShaderMaterial({ side: THREE.DoubleSide, depthTest: false, depthWrite: false, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'void main(){ gl_FragColor = vec4(-9999.0, 0.0, 0.0, 0.0); }' }), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 2600), eye: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1) });
 }
 const INK = `precision highp float;
 uniform sampler2D tTop, tLand, tMask; uniform vec2 uPx; uniform float uM, uPen; uniform vec4 uAt; varying vec2 vUv;
@@ -100,7 +100,7 @@ function* ground(o) {
   const row = (j) => { for (let i = 0, k = j * nx * 4; i < nx; i++, k += 4) {
     const x = Math.max(-lim, Math.min(lim, o.x0 + (i + 0.5) / nx * W)), z = Math.max(-lim, Math.min(lim, o.z0 + (j + 0.5) / nz * D)); a[k] = Land.heightAt(x, z); a[k + 1] = Math.max(0, wet ? wet(x, z) : 0); if (a[k + 1] < a[k] - 40) a[k + 1] = a[k] - 40; a[k + 3] = 1;
     b[k] = 255 * Math.max(Land.forestAt(x, z), 0); b[k + 1] = Math.max(255 * Math.min(1, Land.maskAt(x, z, 1)), road[k + 3] * 0.8); b[k + 2] = 255 * Math.min(1, Land.maskAt(x, z, 2)); b[k + 3] = 255; } };
-  if (o.region === G.region) for (let j = 0; j < nz; j++) { row(j); if (j % 6 === 5) { yield; if (o.region !== G.region) return null; } } else Land.look(def, () => { for (let j = 0; j < nz; j++) row(j); });
+  if (o.region === G.region) for (let j = 0; j < nz; j++) { row(j); if (j % 3 === 2) { yield; if (o.region !== G.region) return null; } } else Land.look(def, () => { for (let j = 0; j < nz; j++) row(j); });
   const t = (d, type) => { const q = new THREE.DataTexture(d, nx, nz, THREE.RGBAFormat, type); q.minFilter = q.magFilter = THREE.LinearFilter; q.needsUpdate = true; return q; };
   return [t(a, THREE.FloatType), t(b, THREE.UnsignedByteType)];
 }
@@ -121,17 +121,22 @@ export function* planSteps(o) {
   const got = yield* ground(o), opt = { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false };
   if (!got) return null; const [tl, tm] = got, s = seen(o.region); yield;
   const A = new THREE.WebGLRenderTarget(fw, fh, opt), B = new THREE.WebGLRenderTarget(fw, fh, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }), C = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false });
-  const had = { t: r.getRenderTarget(), c: r.getClearColor(new THREE.Color()), a: r.getClearAlpha(), auto: r.autoClear, sh: r.shadowMap.autoUpdate, info: r.info.autoReset }; r.shadowMap.autoUpdate = false; r.autoClear = false; r.info.autoReset = false; let late = false;
-  try {
-    /* looked at from below the sky with north away from us: what is read is then row by row from the north */
-    const c = K.cam; c.left = -W / 2; c.right = W / 2; c.top = D / 2; c.bottom = -D / 2; c.position.set((o.x0 + o.x1) / 2, 1400, (o.z0 + o.z1) / 2); c.up.set(0, 0, 1); c.lookAt(c.position.x, 0, c.position.z); c.left = W / 2; c.right = -W / 2; c.updateProjectionMatrix(); c.updateMatrixWorld(true);
-    r.setRenderTarget(A); r.setClearColor(0x000000, 0); r.clear(true, true, false);
-    if (s) { K.quad.material = K.void || (K.void = new THREE.ShaderMaterial({ side: THREE.DoubleSide, depthTest: false, depthWrite: false, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'void main(){ gl_FragColor = vec4(-9999.0, 0.0, 0.0, 0.0); }' })); r.render(K.flat, K.eye); r.render(s, c); }
+  /* each pass a step of its own, and the card left as it was found after each: a frame may be drawn between any two */
+  const pass = (fn) => {
+    const had = { t: r.getRenderTarget(), c: r.getClearColor(new THREE.Color()), a: r.getClearAlpha(), auto: r.autoClear, sh: r.shadowMap.autoUpdate, info: r.info.autoReset }; r.shadowMap.autoUpdate = false; r.autoClear = false; r.info.autoReset = false;
+    try { fn(); } finally { r.setRenderTarget(had.t); r.setClearColor(had.c, had.a); r.autoClear = had.auto; r.shadowMap.autoUpdate = had.sh; r.info.autoReset = had.info; }
+  };
+  /* looked at from overhead with the picture's first row the north's, so that what is read back is a canvas row by row */
+  pass(() => {
+    const c = K.cam; c.left = W / 2; c.right = -W / 2; c.top = D / 2; c.bottom = -D / 2; c.position.set((o.x0 + o.x1) / 2, 1400, (o.z0 + o.z1) / 2); c.up.set(0, 0, 1); c.lookAt(c.position.x, 0, c.position.z); c.updateProjectionMatrix(); c.updateMatrixWorld(true);
+    r.setRenderTarget(A); r.setClearColor(0x000000, 0); r.clear(true, true, false); K.quad.material = K.void; r.render(K.flat, K.eye); if (s) r.render(s, c);
+  }); yield;
+  pass(() => {
     const u = K.ink.uniforms; u.tTop.value = A.texture; u.tLand.value = tl; u.tMask.value = tm; u.uPx.value.set(1 / fw, 1 / fh); u.uM.value = W / fw; u.uAt.value.set(o.x0, o.z0, W, D); u.uPen.value = (o.pen || 1) * fine; K.quad.material = K.ink; r.setRenderTarget(B); r.render(K.flat, K.eye);
     K.soft.uniforms.t.value = B.texture; K.soft.uniforms.uPx.value.set(1 / fw, 1 / fh); K.quad.material = K.soft; r.setRenderTarget(C); r.render(K.flat, K.eye);
-    const px = new Uint8Array(w * h * 4), made = () => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px.buffer), w, h), 0, 0); crowns(cv, o); return cv; };
-    if (o.later) { late = true; return r.readRenderTargetPixelsAsync(C, 0, 0, w, h, px).then(() => { C.dispose(); return made(); }); }
-    r.readRenderTargetPixels(C, 0, 0, w, h, px); return made();
-  } finally { r.setRenderTarget(had.t); r.setClearColor(had.c, had.a); r.autoClear = had.auto; r.shadowMap.autoUpdate = had.sh; r.info.autoReset = had.info; for (const q of late ? [A, B, tl, tm] : [A, B, C, tl, tm]) q.dispose(); }
+  }); for (const q of [A, B, tl, tm]) q.dispose(); yield;
+  const px = new Uint8Array(w * h * 4), made = () => { C.dispose(); const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px.buffer), w, h), 0, 0); crowns(cv, o); return cv; };
+  if (o.later) return r.readRenderTargetPixelsAsync(C, 0, 0, w, h, px).then(made);
+  pass(() => r.readRenderTargetPixels(C, 0, 0, w, h, px)); return made();
 }
 export function plan(o) { const g = planSteps(o); for (;;) { const s = g.next(); if (s.done) return s.value; } }

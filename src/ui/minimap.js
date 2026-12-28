@@ -11,7 +11,7 @@ import { allSpots } from '../game/play.js';
 import { planSteps, drawable } from './plan.js';
 import { doorsOf, drawSign, townOf } from './townmap.js';
 
-const TILE = 96, KEEP = 14, TOWN = 84, WILD = 150, EDGE = 4;
+const TILE = 96, KEEP = 14, TOWN = 84, WILD = 150, EDGE = 20;   /* (EDGE, pixels: the shade of a slope is read three metres to either side) */
 const tiles = new Map(); let busy = null, doors = [], doorsAt = -1e9, doorsIn = '', width = WILD;
 export const stats = { made: 0, longest: 0, copies: 0 };
 /* one square, in steps; its edges are drawn a little over and cut off, so that no line of the pen stops at a seam */
@@ -41,10 +41,11 @@ export function over(g, P, half, open) {
   if (n - doorsAt > 1500 || doorsIn !== zone) { doorsAt = n; doorsIn = zone; doors = open ? doorsOf(G.region) : allSpots().filter((s) => s.zone === zone && (s.door || s.act === 'leave')).map((s) => ({ x: s.x, z: s.z, y: s.y, kind: 'door', s })); }
   if (!open) { for (const d of doors) { if (d.s.when && !d.s.when()) continue; const q = P(d.x, d.z); if (Math.hypot(q[0] - half, q[1] - half) < half - 5) doorway(g, q[0], q[1], d.y !== undefined && Math.abs(d.y - p.y) > 2.2); } return; }
   for (const back of [true, false]) for (const d of doors) { if (!!d.back !== back) continue; const q = P(d.x, d.z), e = Math.hypot(q[0] - half, q[1] - half); if (e < half - 6) drawSign(g, d, q[0], q[1], back ? 5.5 : 7.5); }
-  for (const m of mapOf(G.region).marks) if (signed(m)) { const q = P(m.x, m.z); if (Math.hypot(q[0] - half, q[1] - half) < half - 6) drawSign(g, { kind: SIGN[m.kind], open: true }, q[0], q[1], 7.5); }
+  for (const m of mapOf(G.region).marks) if (SIGN[m.kind] && !doored(m)) { const q = P(m.x, m.z); if (Math.hypot(q[0] - half, q[1] - half) < half - 6) drawSign(g, { kind: SIGN[m.kind], open: true }, q[0], q[1], 7.5); }
 }
-/* a mark of the region's map that has a sign here, where no door has one already */
-export const signed = (m) => !!SIGN[m.kind] && !doors.some((d) => Math.hypot(d.x - m.x, d.z - m.z) < 30);
+/* a mark of the region's map that has a sign here (where no door has one already), or is the town whose streets are drawn: neither wants the plain square */
+export const signed = (m) => !!SIGN[m.kind] || m.kind === 'town';
+const doored = (m) => doors.some((d) => Math.hypot(d.x - m.x, d.z - m.z) < 30);
 function doorway(g, x, y, far) { g.save(); g.translate(x, y); g.globalAlpha = far ? 0.45 : 1; g.fillStyle = '#7a2418'; g.strokeStyle = '#f0e0b8'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-3.6, 4.6); g.lineTo(-3.6, -1.2); g.arc(0, -1.2, 3.6, Math.PI, 0); g.lineTo(3.6, 4.6); g.closePath(); g.fill(); g.stroke(); g.restore(); }
 /* a room's stairs and ramps, ruled across: every floor there whose height is worked out and that climbs more than a hand. `at` puts a place on the ground as it is being drawn, before it is turned */
 const STAIRS = new Map();

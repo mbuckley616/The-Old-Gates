@@ -112,5 +112,5 @@ export function drawSign(g, p, x, y, r) {
   const c = tone(p), k = r / (p.kind === 'stall' ? 11.5 : 9); g.save(); g.translate(x, y); g.scale(k, k); g.beginPath(); g.arc(0, 0, p.back ? 4.5 : 9, 0, Math.PI * 2); g.fillStyle = p.open ? c : PAPER; g.fill(); g.lineWidth = 1.4; g.strokeStyle = p.open ? PAPER : c; g.stroke();
   if (!p.back) { g.lineWidth = 1.5; g.lineCap = g.lineJoin = 'round'; g.scale(0.86, 0.86); g.stroke(PATHS[p.kind] || (PATHS[p.kind] = new Path2D(P[p.kind] || P.home))); } g.restore();
 }
-G.townMap = { TOWNS, townOf, townBy, townSheet, placesIn, doorsOf, signOf, drawSign, SIGNS };
+G.townMap = { TOWNS, townOf, townBy, townSheet, placesIn, doorsOf, signOf, drawSign, SIGNS, plan, drawable };
 G.on('far', more); more();
