@@ -20,6 +20,7 @@
 // every number are first guesses.
 import { G, say } from '../game/ctx.js';
 import { Builder, makeSkeleton, bodyMaterial } from './rig.js';
+import { keptShape } from './builder.js';
 import { Ragdoll } from './ragdoll.js';
 import { coat, tuft, shade, mix } from './bear.js';
 import { Zones } from '../world/collide.js';
@@ -47,7 +48,7 @@ export const LOOKS = {
 };
 const X = [1, 0, 0], Y = [0, 1, 0];
 
-export function buildGoat(o, R) {
+function goatShape(o, R) {
   const B = new Builder(GOAT_BONES), H = ['head', 1], J = ['jaw', 1], kid = !o.beard && !o.udder && o.size < 0.7;
   const dk = (c) => shade(c, 0.72);
   // ---- the barrel, rump to breast: deep, the belly hung under the spine, a sharp back
@@ -143,6 +144,11 @@ export function buildGoat(o, R) {
     const ind = []; for (let i = 0; i < B.ind.length; i += 3) if (!drop.has(B.ind[i])) ind.push(B.ind[i], B.ind[i + 1], B.ind[i + 2]); B.ind = ind; }
   const geo = B.geometry(), nor = geo.attributes.normal;
   for (const [at, v] of B.lit || []) for (let i = 0; i < 3; i++) nor.setXYZ(at + i, v[0], v[1], v[2]);
+  return geo;
+}
+/* `seed`: whose coat it is, one goat's own */
+export function buildGoat(o, seed) {
+  const geo = keptShape(seed + JSON.stringify(o), () => goatShape(o, rng(seed)));
   const skel = makeSkeleton(GOAT_BONES), mesh = new THREE.SkinnedMesh(geo, bodyMaterial());
   mesh.add(skel.root); mesh.bind(new THREE.Skeleton(skel.list)); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
   const root = new THREE.Group(); root.add(mesh); root.rotation.order = 'YXZ';
@@ -326,7 +332,7 @@ export const GOAT_KIND = { hp: 18, power: 0, posture: 26, radius: 0.36, height: 
 /* a goat's body and mind on a foe (actors/foes.js makes it): `o.coat` is which of the four */
 export function attachGoat(e, T, o) {
   const L = LOOKS[o.coat] || LOOKS.white;
-  e.rig = buildGoat(L, rng('goat:' + o.id)); e.anim = new GoatAnim(e.rig, L.size, T, e);
+  e.rig = buildGoat(L, 'goat:' + o.id); e.anim = new GoatAnim(e.rig, L.size, T, e);
   e.goat = { mode: 'graze', t: 2 + T() * 8, to: null, pickT: 0, head: null, dash: false, stuck: 0, ease: 0, look: null, graze: true, bleat: -9, callT: 6 + T() * 20, kid: o.coat === 'kid', dam: o.dam || null };
 }
 /* the four on the old road's pasture: ids of place and index */

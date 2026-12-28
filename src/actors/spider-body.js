@@ -14,7 +14,8 @@
    about the body instead (`POSES`). Every number is a first guess. */
 import { G } from '../game/ctx.js';
 import { Builder, makeSkeleton, bodyMaterial } from './rig.js';
-import { clamp, damp, lerp, sat, TAU } from '../core/util.js';
+import { keptShape } from './builder.js';
+import { clamp, damp, lerp, sat, TAU, rng } from '../core/util.js';
 
 const V3 = THREE.Vector3, Q = THREE.Quaternion;
 const _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3(), _q = new Q(), _q2 = new Q(), _m = new THREE.Matrix4(), _inv = new THREE.Matrix4();
@@ -72,8 +73,8 @@ function limb(B, a, b, rs, w, cols, seg = 6, side = [0, 1, 0]) {
 /* a bristle: a thin cone standing off a point */
 function hair(B, p, d, len, r, w, c) { const e = add(p, d, len), s = norm(cross(d, [0.3, 0.9, 0.2])), t = cross(d, s); B.tube([{ p, ru: r, rv: r, w, c }, { p: e, ru: 0.002, rv: 0.002, w, c }], { u: s, v: t, seg: 3, cap: false }); }
 
-export function buildSpider(look = {}) {
-  const B = new Builder(BONES), r = look.r || Math.random, hide = look.hide || HIDE, hairC = look.hair || HAIR, mark = look.mark || RUST;
+function spiderShape(look) {
+  const B = new Builder(BONES), r = look.seed ? rng(look.seed) : Math.random, hide = look.hide || HIDE, hairC = look.hair || HAIR, mark = look.mark || RUST;
   const U = [1, 0, 0], V = [0, 1, 0], TH = ['thorax', 1], AB = ['abdomen', 1];
   /* the fore-body: a low shield, widest behind the eyes, rising to a hump where the leg muscles root, and the face
      falling away under the eye row */
@@ -151,7 +152,12 @@ export function buildSpider(look = {}) {
     for (let j = 0; j < 14; j++) { const t = 0.05 + j * 0.062 + r() * 0.02, p = t < 0.5 ? mix(R.K, Mu, t * 2) : mix(Mu, R.F, t * 2 - 1), d = norm([R.o[0] * 0.9 + (r() - 0.5) * 0.7, 0.35 + (r() - 0.5) * 0.5, R.o[2] * 0.9 + (r() - 0.5) * 0.7]); hair(B, add(p, d, 0.04), d, 0.12 + r() * 0.12, 0.015, wt, r() < 0.4 ? RUST : hairC); }
     legs.push({ n, side, i, L, R });
   });
-  const skel = makeSkeleton(BONES), geo = B.geometry(), mesh = new THREE.SkinnedMesh(geo, bodyMaterial());
+  return { geo: B.geometry(), legs };
+}
+/* `look.seed`: whose bristles they are, one spider's own */
+export function buildSpider(look = {}) {
+  const { geo, legs } = look.seed ? keptShape(JSON.stringify(look), () => spiderShape(look)) : spiderShape(look);
+  const skel = makeSkeleton(BONES), mesh = new THREE.SkinnedMesh(geo, bodyMaterial());
   mesh.add(skel.root); mesh.bind(new THREE.Skeleton(skel.list)); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
   /* the eyes: eight, in two rows on the face, the middle pair of the front row large. Black beads that hold a point of
      light, as a spider's do: they are what is seen first of one waiting in the dark of a trunk */

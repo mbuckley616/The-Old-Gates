@@ -394,7 +394,7 @@ export function attachSpider(f, T, o = {}) {
     line: makeLine(0.022), strand: makeLine(0.03), glob: null, wrapOn: new Wrap(), wore: null, stays: [new V3(), new V3(), new V3(), new V3()], onBark: null };
   const g = f.sp; g.onBark = (p, out) => ontoBark(g.tree, p, out);
   g.glob = new THREE.Mesh(new THREE.SphereGeometry(0.16, 7, 5), silkMat()); g.glob.visible = false; G.scene.add(g.glob);
-  f.rig = buildSpider({ r: rng('spider-look:' + f.id) }); f.anim = new SpiderAnim(f.rig, f, T); f.heavies = false;
+  f.rig = buildSpider({ seed: 'spider-look:' + f.id }); f.anim = new SpiderAnim(f.rig, f, T); f.heavies = false;
   if (tree) { g.state = 'perch'; onTrunk(f, -1); }
   /* on a trunk, on its line and in the air its place is its own; on the ground, and dead, the land's rule has it */
   const phys = Actor.prototype.physics.bind(f);
