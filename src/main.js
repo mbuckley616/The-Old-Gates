@@ -302,6 +302,7 @@ async function boot() {
      out in the time a frame leaves over, and not before then: the Deepwood's great trees keep off the jump-ins' stands (world/greatwood.js) */
   const restAhead = () => comeLate().then(() => { landAhead(regionOf(Save.zone())); farAhead(); }, (e) => console.warn('late', e));
   const loop = (now) => {
+    requestAnimationFrame(loop);   /* asked for first: a frame that throws is one frame lost and said, and not the end of the game (Session 3889) */
     /* never less than nothing (Session 3393): the first frame's time can be from before `last` was read, by as long as the
        game took to build, and a step of minus three seconds ran the clock back and left the wind's run at nine times full */
     const dt = Math.min(Math.max(now - last, 0) / 1000, 0.05), raw = now - last; last = now;
@@ -315,10 +316,9 @@ async function boot() {
         else if (quick > 8 && dyn < 1 && hold <= 0) { dyn = Math.min(1, dyn + 0.12); quick = 0; lastUp = G.t; G.post.scale = dyn; G.post.resize(); }
       }
     }
-    requestAnimationFrame(loop);
   };
   G.builtAt = performance.now();
-  requestAnimationFrame((now) => { loop(now); setTimeout(restAhead, 60); });   /* the first frame is out: now the rest (game/late.js, world/far.js) */
+  requestAnimationFrame((now) => { setTimeout(restAhead, 60); loop(now); });   /* the first frame is out: now the rest (game/late.js, world/far.js) */
   Perf.init();
 }
 boot().catch((e) => { console.error(e); document.body.insertAdjacentHTML('beforeend', `<pre style="position:fixed;inset:20px;color:#f88;white-space:pre-wrap;z-index:999">${e.stack}</pre>`); });

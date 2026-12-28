@@ -43,6 +43,14 @@ try {
   const east = await page.evaluate(async () => { G.manual = G.testing = G.noDraw = true; const { nearing } = await import('/src/world/regions.js'), { showZone } = await import('/src/game/play.js'), o = { built: !!G.built, to: nearing(G.player.pos.x, G.player.pos.z) }; let n = 0; const go = G.crossing.ahead; G.crossing.ahead = function (...a) { n++; return go.apply(this, a); };
     G.run(6, 1 / 60); o.begun = n; o.half = !(G.crossing.work && G.crossing.work.done); let t = performance.now(); try { showZone('vale'); o.ms = Math.round(performance.now() - t); G.run(3, 1 / 60); } catch (e) { o.threw = String(e); } o.raised = !!G.built; o.zone = G.zone; o.errs = G.errs.slice(); return o; });
   t.check('a game begun in the Deepwood goes east into a vale that was only begun: it is built, and nothing is thrown', !east.built && east.to === 'vale' && east.begun > 0 && east.half && east.raised && east.zone === 'vale' && !east.threw && !east.errs.length, JSON.stringify(east));
+  /* a link by a way out of a region, in a browser as a player has it, what comes after the first frame held back two seconds: his was black and silent, because the first frame asked for a file that had not come, and that
+     one throw was the end of the game (Session 3889). And a frame that throws, whatever the reason, is one frame */
+  await page.route('**/crossing.js', async (q) => { await new Promise((r) => setTimeout(r, 2000)); await q.continue(); });
+  await page.goto(game.url + '?jump=pass-road&far=late'); await page.waitForFunction(() => window.G && G.started, null, { timeout: 90000 });
+  const lit = await page.evaluate(async () => { G.testing = true; const wait = async (f, s) => { for (let i = 0; i < s * 10 && !f(); i++) await new Promise((r) => setTimeout(r, 100)); return f(); }, o = {}; const t0 = G.t; o.runs = await wait(() => G.t > t0 + 0.2, 25); o.late = !!(await wait(() => G.crossing, 40)); G.noDraw = true;
+    o.errs = G.errs.slice(); const step = G.step; G.step = () => { G.step = step; throw new Error('a frame that throws, on purpose'); }; await wait(() => G.step === step, 20); const t1 = G.t; o.on = await wait(() => G.t > t1 + 0.2, 20); G.errs.length = 0; return o; });
+  await page.unroute('**/crossing.js');
+  t.check('a link beside a way out of a region runs before the rest of the game has come, and one frame that throws is not the end of it', lit.runs && !!lit.late && lit.on && !lit.errs.length, JSON.stringify(lit));
   await page.route('**/ironhaven-all.js', (q) => q.abort()); await page.goto(game.url + '?far=late'); await title(); await page.waitForFunction(() => G.jumps.length, null, { timeout: 60000 });
   const none = await page.evaluate(async () => {
     G.noDraw = true; G.testing = true; const told = () => !!document.getElementById('lost'); G.jump('forge'); G.run(30, 1 / 30); const out = { zone: G.zone, before: told() };
