@@ -45,7 +45,7 @@ export const RAID = {
   bow: 72, off: 33, near: 19, shots: 21 /* how long she stands off and shoots */, volley: [2.7, 3.7], two: 2, stray: 0.95 /* how wide of you, either way, at sixty metres */,
   throwAt: 27, swing: 1.5, fly: 0.75, short: 36, irons: 3, again: 13 /* before the next */, drag: 0.42,
   gap: 1.0, haul: 1.55, cut: 1.7, reach: [1.9, 2.4], strands: 2 /* blows that part the rope */,
-  round: 0.0052, ease: 1.8, first: 1.6, wave: 11, most: 5, lost: 8 /* men shot down, of eleven, and she goes home */, tires: 60, shut: 150,
+  round: 0.0052, ease: 1.8, first: 1.6, wave: 13, most: 4, lost: 8 /* men shot down, of eleven, and she goes home */, tires: 60, shut: 150,
 };
 const IRON = 0.45;   /* where along your side the iron goes in */
 const NOTE = { near: 'She is in bowshot.', iron: 'She has a harpoon in your side. Cut the rope!', cut: 'The rope is cut.', board: 'They are coming aboard!', yield: 'They have thrown down their axes. Her chest is yours.', away: 'She has given up.', off: 'You have cast her off.' };
@@ -253,7 +253,7 @@ export const Raid = {
     const there = A.filter((f) => f.on === at || (f.cross && f.cross.to === at)).length, left = A.filter((f) => f.on === from && !f.cross), late = this.t - this.sentAt;
     const over = this.over(at); if (!over) return; if (!left.length || !(late > RAID.wave || (there === 0 && late > 2.2 && this.t > RAID.first)) || (at === M && there >= RAID.most - 1)) return;
     /* the captain last: with the last of the men, or once five are down */
-    const men = left.filter((f) => !f.captain), cap = left.find((f) => f.captain), room = RAID.most - there, n = Math.min(room, this.sent === 0 ? 2 : 3), go = men.slice(0, n); if (cap && (men.length <= n || this.downs >= 5) && room > 1) { if (go.length >= room) go.pop(); go.push(cap); }
+    const men = left.filter((f) => !f.captain), cap = left.find((f) => f.captain), room = RAID.most - there, n = Math.min(room, 2), go = men.slice(0, n); if (cap && (men.length <= n || this.downs >= 5) && room > 1) { if (go.length >= room) go.pop(); go.push(cap); }
     /* they come over wide of one another and of you: the first of them where you are not, the last where they can */
     const busy = new Set(A.filter((f) => f.cross).map((f) => f.cross.z)), pz = at.deck.local(p.pos, _a).z, Z = over.filter((z) => ![...busy].some((b) => Math.abs(b - z) < 1.2)).sort((x, y) => Math.abs(y - pz) - Math.abs(x - pz)), took = []; for (const f of go) { const z = Z.find((v) => took.every((k) => Math.abs(k - v) > 2.6)) ?? Z.find((v) => took.every((k) => Math.abs(k - v) > 1.2)); if (z === undefined) break; took.push(z); crossTo(f, at, at === M ? this.side : -this.side, z); }
     this.sent++; this.sentAt = this.t; if (this.sent > 1) this.cry('seaship_roar', 'roar', 0.55);
