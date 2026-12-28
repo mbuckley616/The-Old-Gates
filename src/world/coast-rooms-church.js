@@ -8,7 +8,7 @@ import { CHURCHROOM, turretWalls } from './coast-church.js';
 import { HALLROOM } from './coast-mages-hall.js';
 import { LIBROOM } from './coast-mages-library.js';
 import { TOWERROOM } from './coast-mages-tower.js';
-import { heard } from './coast-mages-sounds.js';
+import { heard } from './coast-mages-heard.js';
 import { DOORS } from './coast-hill-court.js';
 
 /* one's back to a door of the court, `out` metres from it */

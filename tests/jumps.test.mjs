@@ -145,10 +145,10 @@ try {
     for (let i = 0; i < 60 && T.count() < 1; i++) { p.hp = p.hpMax; G.run(15, 1 / 30); } o.first = +T.t.toFixed(0); o.men = T.men.length; const s = G.sail, x = s.x, z = s.z; s.set = 2; G.run(60, 1 / 30); o.held = Math.hypot(s.x - x, s.z - z) < 0.1 && !G.crossing.made().length; s.set = 0;
     for (const at of [[21.4, 5.3, 5.3], [0, 2.7, -5.6], [30, 2.2, 17]]) { p.act = null; p.mode = 'move'; p.hp = p.hpMax; p.pos.set(...at); p.vel.set(0, 0, 0); G.run(8, 1 / 30); G.Save.write(); continueGame(); G.run(75, 1 / 30); o.saves.push(p.grounded && p.wet < 0.1 && Math.hypot(p.pos.x - at[0], p.pos.z - at[2]) < 2.5 && G.sail.on); }
     o.three = T.count(); for (let i = 0; i < 200 && T.phase !== 'bound'; i++) { p.hp = p.hpMax; G.run(15, 1 / 30); } o.bound = T.phase; G.run(30, 1 / 30); o.free = !p.rapt && p.grounded && p.deck === G.sail.ship.deck && T.count() === 8 && !G.foes.some((f) => f.ai === 'fight'); equip('cast_off'); for (const l of T.lines) T.cut(l); o.loose = (G.run(5, 1 / 30), !G.fogHeld);
-    /* (she lies a good way off, he is aboard, and that is all it asks) */ const d = G.sail; d.x = 31.7; d.z = -78; d.place(true); d.ship.deck.world(0, 2.2, 0, p.pos); p.vel.set(0, 0, 0); G.run(4, 1 / 30); o.away = !!G.S.w.flags['fog:away']; o.links = G.fog.links.filter((l) => !l.d.on).map((l) => l.q.id).join(); G.Save.write(); continueGame(); G.run(60, 1 / 30); o.again = T.phase; o.still = held(); o.shut = !!G.S.w.taken['chest:sea-fog-last'];
+    /* (she lies a good way off, he is aboard, and that is all it asks) */ const d = G.sail; d.x = 31.7; d.z = -78; d.place(true); d.ship.deck.world(0, 2.2, 0, p.pos); p.vel.set(0, 0, 0); G.run(4, 1 / 30); o.away = !!G.S.w.flags['fog:away']; o.links = G.fog.links.filter((l) => !l.d.on).map((l) => l.q.id).join(); G.Save.write(); continueGame(); G.run(60, 1 / 30); o.again = T.phase; o.still = held(); o.shut = !!G.S.w.taken['chest:sea-fog-last']; o.needle = Object.values((await import('/src/game/treasures.js')).LEFT).flat().filter((id) => !G.chests.some((c) => c.def.id === id)).join(); /* (what the needle seeks is a chest there is) */
     for (const f of ['ship', 'sea', 'fog:away', 'fog:axe']) G.S.w.flags[f] = undefined; G.S.w.taken['chest:sea-fog-last'] = undefined; G.run(2, 1 / 30); return o;
   });
-  t.check('the last ship in the fog gives its axe once; the crews tie your ship and she is held; saves made in the middle of it are taken up on a floor; too slow loses nothing; and cut loose and away, it is over for good', crews.ask === 'Open the chest' && crews.calm && crews.axe === 1 && crews.first >= 9 && crews.men > 8 && crews.held && crews.saves.every(Boolean) && crews.three === 3 && crews.bound === 'bound' && crews.free && crews.loose && crews.away && crews.links === '' && !crews.again && crews.still === 1 && crews.shut, JSON.stringify(crews));
+  t.check('the last ship in the fog gives its axe once; the crews tie your ship and she is held; saves made in the middle of it are taken up on a floor; too slow loses nothing; and cut loose and away, it is over for good', crews.ask === 'Open the chest' && crews.calm && crews.axe === 1 && crews.first >= 9 && crews.men > 8 && crews.held && crews.saves.every(Boolean) && crews.three === 3 && crews.bound === 'bound' && crews.free && crews.loose && crews.away && crews.links === '' && !crews.again && crews.still === 1 && crews.shut && crews.needle === '', JSON.stringify(crews));
 
   /* the rooms under your ship's decks (Session 3861): walked down into from her wheel with no fade, stood still in a high sea at 30 and at 144 steps a second, run and
      rolled against from inside, and slept in while she sails */
@@ -1435,6 +1435,7 @@ try {
     'stack:gilt',
     'stones:bound',
     'theatre:bound',
+    'tiltyard:bound',
     'tor-east:bound',
     'tor-knoll:bound',
     'tor-rise:bound',
