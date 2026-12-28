@@ -18,7 +18,7 @@ import { REST } from './ironhaven-roomfolk-poses.js';
 const V3 = THREE.Vector3, _h = new V3();
 /* sixty or so, and used to being obeyed: iron-grey, shaven, a heavy jaw and a thin mouth; a dark long coat with a fur collar and one line
    of gold. No crown, and nobody's face */
-LOOKS.act_caldric = { fair: 0.3, faceSeed: 40, skin: 0xc2977a, hair: 0x8a8882, hairStyle: 'short', tunic: 0x1b2230, dress: 0x1b2230, sleeve: 0x151a25, trousers: 0x15151a, boots: 0x1a1310, leather: 0x2a1c12, trim: 0x8f7030, mantle: 0x2a221e, skirt: 'long', bulk: 1.12, shoulders: 1.1 };
+LOOKS.act_caldric = { fair: 0.3, faceSeed: 40, skin: 0xc2977a, hair: 0x8a8882, hairStyle: 'short', tunic: 0x1b2230, dress: 0x1b2230, sleeve: 0x151a25, trousers: 0x1b2230, boots: 0x1a1310, leather: 0x2a1c12, trim: 0x8f7030, mantle: 0x2a221e, skirt: 'long', bulk: 1.12, shoulders: 1.1 };
 LINE_MOOD.act_caldric = { '*': 'dour', come: 'heed', question: 'firm', four: 'firm', yes: 'wry', house: 'calm', thanks: 'wry' };
 
 /* the high seat: the cushion's top is `h` over the block he has his feet on */
@@ -33,7 +33,7 @@ let lord = null, lift = 0;
 const enthroned = (P, A, e, h, hy) => {
   const y = REST.chair(P, A, e, h, hy), b = Math.sin(A.t * 1.1) * 0.006;
   A.f0.set(0.17, 0.085, -0.56); A.f1.set(-0.16, 0.085, -0.47); P.lean = -0.07 * e + b; P.head = 0.02 + b; P.rw = P.lw = e;
-  P.rh.set(0.43 - 0.1 * lift, 0.9 + 0.13 * lift, -0.3 - 0.1 * lift); P.rd.set(-0.15 - 0.5 * lift, 0.25 * lift - 0.1, -1); P.lh.set(-0.43, 0.9, -0.27);
+  P.rh.set(0.43 - 0.1 * lift, 0.825 + 0.2 * lift, -0.3 - 0.1 * lift); P.rd.set(-0.15 - 0.5 * lift, 0.25 * lift - 0.1, -1); P.lh.set(-0.43, 0.825, -0.27);
   return y;
 };
 const MAKES = { question: 1, four: 1, other: 1, house: 1 };   /* (the lines he makes a point in) */
