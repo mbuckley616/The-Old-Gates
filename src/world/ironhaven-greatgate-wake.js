@@ -43,7 +43,7 @@ export function dark(L) { const k = gloom(); if (k <= 0) return; L.ambI *= 1 - 0
 /* a wall of it, running UPWARD. It is looked into, not at: the ray goes on behind its face, and the light and what passes are so far back in it, and move so as one walks */
 export function door() {
   const { x, z, foot, top, hw } = WALL, H = top - foot + 0.3, W = hw * 2 + 0.3, g = new THREE.PlaneGeometry(W, H), m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-    uniforms: { ...U, uTide: DEEP_U.uTide, uUp: { value: 0 }, uLit: { value: 0 }, uGap: { value: 1 }, uHit: { value: new THREE.Vector3(0, -3, 99) }, uPass: { value: new THREE.Vector4(-99, 0, 40, 1) } },
+    uniforms: { ...U, uTide: DEEP_U.uTide, uUp: { value: 0 }, uLit: { value: 0 }, uGap: { value: 1 }, uHit: { value: new THREE.Vector3(0, -3, 99) }, uPass: { value: new THREE.Vector4(-99, 0, 40, 1) } }, side: THREE.DoubleSide,
     vertexShader: `varying vec2 vP; varying vec3 vW; void main(){ vP = vec2(position.x, position.y + ${(H / 2).toFixed(2)}); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: `${HEAD}\n${FOG}
 uniform sampler2D noiseTex; uniform float uTide; uniform float uUp; uniform float uLit; uniform float uGap; uniform vec3 uHit; uniform vec4 uPass; varying vec2 vP; varying vec3 vW;
