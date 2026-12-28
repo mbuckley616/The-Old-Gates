@@ -11,6 +11,8 @@
 //   What is under the water is drawn apart from what stands over it (`buildTown` gives both), because from the air water looks shallower than it is. Every size is a first guess.
 import { Mesher, SURF } from './kit.js';
 import { WAY as CLIMB, buildSpire } from './seaspire.js';
+import { awash } from './seatown-rocks.js';
+import { dryRoom, UP, WINDOW } from './seatown-room.js';
 import { clamp, fbm, lerp, rng, smooth } from '../core/util.js';
 
 const UX = 0.6, UZ = 0.8;
@@ -123,13 +125,7 @@ function church(up, low, Z, R) {
   B.box(-OUT - 1.6, (FOOT - 1) / 2, 0, 1.6, (1 - FOOT) / 2, 3.9, 0xa89d87, SURF.stone); A.box(-OUT - 1.6, LAND / 2, 0, 1.6, LAND / 2, 3.9, 0xa89d87, SURF.stone, { stand: true }); A.box(-OUT - 1.6, LAND - 0.08, 0, 1.68, 0.09, 3.98, 0xbab09a, SURF.slab, { solid: false });
   [1.15, 0.85, 0.55, 0.25, -0.05, -0.35, -0.65, -0.95].forEach((y, i) => { const b = 3.9 + 0.4 + i * 0.7; if (y > 0) A.box(-OUT - 2.2, y / 2, b, 1, y / 2, 0.42, 0x9c927d, SURF.block, { stand: true }); B.box(-OUT - 2.2, (FOOT + Math.min(y, 0)) / 2, b, 1, (Math.min(y, 0) - FOOT) / 2, 0.42, 0x9c927d, SURF.block, { stand: y <= 0 }); });
   /* no ship can lie here: its fallen stones stand out of the water all along the tower's seaward side, and there is nothing to tie to */
-  { const Q = rng('sea:town:awash'), V = [[-10.8, -6.6, 1.7, 1.5], [-16.8, -4, 1.4, 0.4], [-14.8, 1.5, 2.4, 2.1], [-12.6, 4.6, 1.2, 0.5], [-19, 5.5, 1.5, 0.5], [-14.2, 11.5, 2, 1.2], [-7.8, -13.4, 2, 1.7], [-10, 17, 1.6, 0.7], [-18, 14, 1.8, 1], [2, -13.5, 2, 1.1], [-4, -17, 1.5, 0.4]];
-    for (const [u, v, r, y] of V) {
-      const [x, z] = at(u, v), n = 9, W2 = Array.from({ length: n }, () => Q.range(0.7, 1.25)), a0 = Q.range(0, 6), lx = Q.range(-0.4, 0.4) * r, lz = Q.range(-0.4, 0.4) * r, H = Array.from({ length: n }, () => Q.range(0.35, 1)), P = (k, i) => { k %= n; const [q, h, l] = T[i], a = a0 + k / n * 6.28319, w = q * W2[k] * (i & 1 ? 0.92 : 1.06); return [x + Math.cos(a) * w + lx * l, h > 0.1 ? 0.05 + (h - 0.05) * H[k] : h, z + Math.sin(a) * w + lz * l]; };
-      const T = [[r * 3.6, FOOT - 2.5, 0, low], [r * 2.6, -7, 0.1, low], [r * 1.6, -3.4, 0.4, low], [r * 1.25, -1.2, 0.7, low], [r * 0.95, 0.02, 0.9, low], [r * 0.5, y * 0.8, 1, up]];
-      for (let i = 1; i < T.length; i++) for (let k = 0; k < n; k++) { const M = T[i][3], q = Q(); M.ink(i > 4 ? (q < 0.45 ? 0x57554b : 0x656155) : q < 0.4 ? 0x414a38 : 0x53574a, SURF.plain, 0.15); const e = P(k, i - 1), f = P(k + 1, i - 1), c = P(k + 1, i), d = P(k, i); M.tri(e, d, c, 0.85, 1, 1); M.tri(e, c, f, 0.85, 1, 0.85); }
-      up.ink(0x6d685b, SURF.plain, 0.12); const top = [x + lx, y, z + lz]; for (let k = 0; k < n; k++) up.tri(P(k, 5), top, P(k + 1, 5));
-      Z.circle(x, z, r * 1.7, FOOT - 3, -4); Z.circle(x + lx * 0.7, z + lz * 0.7, r * 1.05, FOOT - 3, -0.6); Z.circle(x + lx, z + lz, r * 0.55, FOOT - 3, y * 0.55); const g = Z.floor(x + lx, z + lz, r * 0.75, r * 0.75, 0, (a, b) => y - Math.hypot(a, b) / r * y * 0.8); g.in = (a, b) => Math.hypot(a, b) < r * 0.75; } }
+  awash(up, low, Z, at, bedAt);   /* world/seatown-rocks.js */
 
   /* ---- the church's own half that stayed: its walls and a piece of its roof, against the tower */
   const wall = 0xb4a98f, h = 3.3, hb = 5.2; for (const s of [-1, 1]) B.wall('a', s * hb, OUT - 0.2, 11, FOOT - 1, FOOT + h, 0.4, wall, SURF.stone, [[6, 7.2, FOOT + 1, FOOT + 2.7], [8.6, 9.8, FOOT + 1, FOOT + 2.7]]); for (const s of [-1, 1]) B.wall('b', OUT + 0.3, s > 0 ? 1.7 : -hb, s > 0 ? hb : -1.7, FOOT - 1, FOOT + h, 0.4, wall, SURF.stone);
@@ -144,28 +140,23 @@ function church(up, low, Z, R) {
 /* ---------------- what one swims down for ---------------- */
 /* the house that still has air in it: its upper room is a dry one, with the sea standing in its stair. `level`: how high */
 const AIR_AT = [60, -10.5], CUSTOM_AT = [72.5, 12];
-export const AIR = { level: 0, x: 0, z: 0, ha: 2.9, hb: 3.1, yaw: YAW };
+export const AIR = { high: 2.9 + UP /* its open roof's ridge, over the water in its stair */, level: 0, x: 0, z: 0, ha: 2.9, hb: 3.1, yaw: YAW };
 export const SPOTS = {};   /* filled as it is built: places the live half needs, in the town's numbers */
 function airHouse(M, Z, R) {
   const [x, z] = at(...AIR_AT), y = lowest(...AIR_AT, 2.5) - 0.1, P = new Put(M, Z, x, y, z), ha = 3.4, hb = 3.6, f = 4.6, h = 7.2, wall = 0xc9bb9a; Object.assign(AIR, { x, z, level: y + f - 0.3 });
   P.box(0, 0.05, 0, ha, 0.1, hb, 0x8b816d, SURF.slab, { stand: true });
   /* its door is on the street, and stands open; its shutters are to, over the room that is dry */
-  for (const [al, off, w, holes] of [['a', -hb, ha, []], ['a', hb, ha, [[-1.6, 0, 0, 2.4]]], ['b', -ha, hb, [[-1, 0.4, 1, 2.6]]], ['b', ha, hb, []]]) P.wall(al, off + (off > 0 ? -0.25 : 0.25), -w + (al === 'b' ? 0.5 : 0), w - (al === 'b' ? 0.5 : 0), 0, h, 0.25, wall, SURF.plaster, holes);
+  for (const [al, off, w, holes] of [['a', -hb, ha, []], ['a', hb, ha, [[-1.6, 0, 0, 2.4]]], ['b', -ha, hb, [[-1, 0.4, 1, 2.6], [WINDOW.b - WINDOW.hw, WINDOW.b + WINDOW.hw, f + WINDOW.lo, f + WINDOW.hi]]], ['b', ha, hb, []]]) P.wall(al, off + (off > 0 ? -0.25 : 0.25), -w + (al === 'b' ? 0.5 : 0), w - (al === 'b' ? 0.5 : 0), 0, h, 0.25, wall, SURF.plaster, holes);
   P.box(-1.75, 1.15, hb + 0.75, 0.05, 1.15, 0.75, OAK2, SURF.wood); P.box(-0.8, 2.52, hb + 0.05, 1, 0.13, 0.12, 0x9a8f79, SURF.block, { solid: false }); for (const s of [-1, 1]) for (const t of [-1, 1]) P.box(s * ha, h / 2, t * hb, 0.14, h / 2, 0.14, OAK, SURF.wood, { solid: false });
   P.box(0, f - 0.15, 0, ha + 0.08, 0.13, hb + 0.08, OAK, SURF.wood, { solid: false, skip: 3 });
-  for (const [a, b, side] of [[-1.3, hb, 1], [1.5, hb, 1], [0.2, -hb, 0], [ha, -0.6, 3], [-ha, 1, 2]]) { const S = side < 2, q = side % 2 ? 1 : -1; if (S) { P.box(a, f + 1.35, b + q * 0.06, 0.62, 0.66, 0.05, 0x9a8f79, SURF.block, { solid: false }); for (const s of [-1, 1]) P.box(a + s * 0.27, f + 1.35, b + q * 0.12, 0.24, 0.55, 0.04, 0x4c6a62, SURF.wood, { solid: false }); } else { P.box(a + q * 0.06, f + 1.35, b, 0.05, 0.66, 0.62, 0x9a8f79, SURF.block, { solid: false }); for (const s of [-1, 1]) P.box(a + q * 0.12, f + 1.35, b + s * 0.27, 0.04, 0.55, 0.24, 0x4c6a62, SURF.wood, { solid: false }); } }
+  for (const [a, b, side] of [[-1.3, hb, 1], [1.5, hb, 1], [0.2, -hb, 0], [ha, -0.6, 3], [-ha, -1.5, 2]]) { const S = side < 2, q = side % 2 ? 1 : -1; if (S) { P.box(a, f + 1.35, b + q * 0.06, 0.62, 0.66, 0.05, 0x9a8f79, SURF.block, { solid: false }); for (const s of [-1, 1]) P.box(a + s * 0.27, f + 1.35, b + q * 0.12, 0.24, 0.55, 0.04, 0x4c6a62, SURF.wood, { solid: false }); } else { P.box(a + q * 0.06, f + 1.35, b, 0.05, 0.66, 0.62, 0x9a8f79, SURF.block, { solid: false }); for (const s of [-1, 1]) P.box(a + q * 0.12, f + 1.35, b + s * 0.27, 0.04, 0.55, 0.24, 0x4c6a62, SURF.wood, { solid: false }); } }
   /* the floor of the dry room, but for the stair's well, and its steps going down into the water */
   const fl = (a0, a1, b0, b1) => P.box((a0 + a1) / 2, f - 0.17, (b0 + b1) / 2, (a1 - a0) / 2, 0.17, (b1 - b0) / 2, 0x7d6446, SURF.wood, { stand: true }); fl(-2.9, 0.2, -3.1, 3.1); fl(0.2, 2.9, -0.2, 3.1); fl(2.7, 2.9, -3.1, -0.2);
   [0.31, 0.62, 0.93, 1.24].forEach((d, i) => P.box(i ? 0.57 + i * 0.34 : 0.47, f - d - 0.12, -2.2, i ? 0.18 : 0.28, 0.12, 0.88, OAK2, SURF.wood, { hollow: true })   /* the top one is as wide as a body, which the floor's edge would else hold off it */); for (let i = 0; i < 6; i++) P.box(2.3, 0.4 + i * 0.5, -2.7 + i * 0.05, 0.5, 0.07, 0.3, OAK2, SURF.wood, { solid: false });
-  /* its ceiling, tight as a boat's bottom, and the roof over it: every tile there */
-  P.box(0, h + 0.1, 0, ha, 0.14, hb, 0x5d4c37, SURF.wood); ends(P, ha, hb, h, 2.7, wall); roof(P, R, ha, hb, h, 2.7, SLATE[1], 0); P.box(-2.3, h + 2, 0.6, 0.42, 1.2, 0.42, STONE[0], SURF.stone);
-  /* somebody's room: a table with a loaf cut into, one stool, a bed made, a pair of boots by the well, dry */
-  P.box(-1.3, f + 0.72, 1.3, 0.75, 0.04, 0.45, 0x7a6040, SURF.wood); for (const s of [-1, 1]) for (const t of [-1, 1]) P.box(-1.3 + s * 0.65, f + 0.35, 1.3 + t * 0.36, 0.045, 0.35, 0.045, OAK, SURF.wood, { solid: false });
-  P.draw((K) => { K.ink(0xc28a4a, SURF.plain, 0.05).log(-1.6, f + 0.85, 1.25, 0.1, 0.2, 9, 0.4); K.ink(0xe9d3a2, SURF.plain).box(-1.38, f + 0.8, 1.42, 0.05, 0.035, 0.09, 0.5); K.ink(0x9b9484).box(-1.24, f + 0.77, 1.2, 0.012, 0.008, 0.13, 0.3); K.ink(0x8d8067).drum(-0.95, f + 0.76, 1.45, 0.05, 0.06, 0.1, 8); K.ink(0xd9cba6).drum(-1.15, f + 0.76, 1.1, 0.035, 0.03, 0.16, 7); K.ink(0x74664f).drum(-1.15, f + 0.755, 1.1, 0.1, 0.1, 0.02, 10); });
-  P.box(-1.3, f + 0.24, 2.15, 0.22, 0.24, 0.22, OAK2, SURF.wood); P.box(-2.2, f + 0.25, -1.9, 0.55, 0.25, 1.05, OAK2, SURF.wood); P.box(-2.2, f + 0.56, -1.9, 0.5, 0.07, 1, 0xb7a985, SURF.cloth, { solid: false }); P.box(-2.2, f + 0.63, -1.6, 0.54, 0.05, 0.7, 0x6c3b30, SURF.cloth, { solid: false }); P.box(-2.2, f + 0.68, -2.7, 0.35, 0.07, 0.2, 0xd6ccb2, SURF.cloth, { solid: false });
-  for (const s of [-1, 1]) { P.box(-0.25 + s * 0.13, f + 0.17, -0.65, 0.07, 0.17, 0.08, 0x4b3826, SURF.cloth, { solid: false, yaw: s * 0.1 }); P.box(-0.25 + s * 0.13, f + 0.05, -0.53, 0.065, 0.05, 0.13, 0x4b3826, SURF.cloth, { solid: false, yaw: s * 0.1 }); }
+  /* the roof over it, every tile there, and the room itself: open to the ridge within, tight as a boat's bottom (world/seatown-room.js) */
+  ends(P, ha, hb, h, 2.7, wall); roof(P, R, ha, hb, h, 2.7, SLATE[1], 0, 0.35, false); const [ca, cb, ch] = dryRoom(P, { f, h, ha, hb, rise: 2.7 }).candle;
   const p = (a, b, hh) => { const [X, Zz] = P.w(a, b, hh); return [X, y + hh, Zz]; };
-  SPOTS.candle = p(-1.15, 1.1, f + 0.98); SPOTS.chinks = [p(-1.3, hb + 0.17, f + 1.35), p(1.5, hb + 0.17, f + 1.35), p(0.2, -hb - 0.17, f + 1.35), p(ha + 0.17, -0.6, f + 1.35), p(-ha - 0.17, 1, f + 1.35)]; SPOTS.well = [...p(1.45, -1.65, 0).filter((_, i) => i !== 1), 1.25, 1.45]; SPOTS.airDoor = p(-0.8, hb + 1.6, 1.4); SPOTS.leak = p(1.5, hb + 0.3, f + 2); SPOTS.airFloor = p(0, 0.6, f);
+  SPOTS.candle = p(ca, cb, ch); SPOTS.chinks = [p(-1.3, hb + 0.17, f + 1.35), p(1.5, hb + 0.17, f + 1.35), p(0.2, -hb - 0.17, f + 1.35), p(ha + 0.17, -0.6, f + 1.35), p(-ha - 0.17, -1.5, f + 1.35)]; SPOTS.well = [...p(1.45, -1.65, 0).filter((_, i) => i !== 1), 1.25, 1.45]; SPOTS.airDoor = p(-0.8, hb + 1.6, 1.4); SPOTS.leak = p(1.5, hb + 0.3, f + 2); SPOTS.airFloor = p(0, 0.6, f);
 }
 /* the harbour's own house, on the quay: a bell in its cote, its one door on the side away from the town, and what was kept in its upper room */
 function customs(M, Z, R) {

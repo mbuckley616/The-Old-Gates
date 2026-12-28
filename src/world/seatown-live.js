@@ -16,6 +16,8 @@ import { perch } from '../render/perched.js';
 import { U, lambert } from '../render/shared.js';
 import { Mesher, SURF, kitMaterial, makeKitMaterial } from './kit.js';
 import { Swell } from './swell.js';
+import { HALTS } from './seatown-rocks.js';
+import { GLOW, roomBits } from './seatown-room.js';
 import { SPIRE, STONE, W, YAW as LEANS } from './seaspire.js';
 import { earnStone } from '../game/earned.js';
 import { flag, setFlag } from '../game/state.js';
@@ -52,7 +54,7 @@ export function sunk(mat, grown = 1) {
     sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nif (cameraPosition.y > 0.0) { vec4 w_ = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n w_ = instanceMatrix * w_;\n#endif\n float y_ = (modelMatrix * w_).y; if (y_ < 0.0) { mvPosition.xyz += viewMatrix[1].xyz * (y_ * (' + (RAISE - 1).toFixed(3) + ')); gl_Position = projectionMatrix * mvPosition; } }\n');
     /* the two houses one goes in to are dark within their walls as they are drawn (render/gloom.js knows no box that is turned: what it is told of them is a round, for whoever is in them) */
     const box = (q, ha, hb, top, k) => `{ vec2 d = p.xz - vec2(${q[0].toFixed(2)}, ${q[1].toFixed(2)}); if (abs(dot(d, vec2(0.6, 0.8))) < ${ha.toFixed(2)} && abs(dot(d, vec2(-0.8, 0.6))) < ${hb.toFixed(2)} && p.y < ${top.toFixed(2)}) return ${k.toFixed(2)}; }`;
-    const C = at(72.5, 12); sh.uniforms.uPin = PIN; sh.fragmentShader = f.replace('void main() {', `uniform float uPin; float dark_(vec3 p, float up_) { if (uPin < 0.5) return 0.0; ${box([AIR.x, AIR.z], 3.3, 3.5, AIR.level + 3.1, 0.86)} ${box(C, 3.6, 4.2, bedAt(...C) + 7, 0.7)} return 0.0; }\n#define gloomAt dark_\nvoid main() {`).replace('#include <common>', '#include <common>\nuniform float uNight_;\n' + (/uniform sampler2D noiseTex/.test(f) ? '' : 'uniform sampler2D noiseTex;\n')).replace('gl_FragColor.rgb = mix(applyFog(', SEEN.replace('GROWN', grown.toFixed(2)).replace('AIRY', (AIR.level - 0.2).toFixed(2)).replace('AIRXZ', `vec2(${AIR.x.toFixed(2)}, ${AIR.z.toFixed(2)})`).replace('RAISE', RAISE.toFixed(3)) + 'gl_FragColor.rgb = mix(applyFog(');
+    const C = at(72.5, 12); sh.uniforms.uPin = PIN; sh.fragmentShader = f.replace('void main() {', `uniform float uPin; float dark_(vec3 p, float up_) { if (uPin < 0.5) return 0.0; ${box([AIR.x, AIR.z], 3.3, 3.5, AIR.level + AIR.high, 0.86)} ${box(C, 3.6, 4.2, bedAt(...C) + 7, 0.7)} return 0.0; }\n#define gloomAt dark_\nvoid main() {`).replace('#include <common>', '#include <common>\nuniform float uNight_;\n' + (/uniform sampler2D noiseTex/.test(f) ? '' : 'uniform sampler2D noiseTex;\n')).replace('gl_FragColor.rgb = mix(applyFog(', SEEN.replace('GROWN', grown.toFixed(2)).replace('AIRY', (AIR.level - 0.2).toFixed(2)).replace('AIRXZ', `vec2(${AIR.x.toFixed(2)}, ${AIR.z.toFixed(2)})`).replace('RAISE', RAISE.toFixed(3)) + 'gl_FragColor.rgb = mix(applyFog(');
   };
   return mat;
 }
@@ -98,6 +100,8 @@ const BELL = [[0.02, 0], [0.3, -0.04], [0.42, -0.16], [0.46, -0.42], [0.52, -0.7
 function bellMesh() {
   const g = new THREE.LatheGeometry(BELL.map(([r, y]) => new THREE.Vector2(r, y)), 28), m = new THREE.Mesh(g, lambert({ color: 0x5f7a62, side: THREE.DoubleSide }, { key: 'town:bell', fpars: 'uniform sampler2D noiseTex;', fcolor: '{ float n = texture2D(noiseTex, vWPos.xz * 0.5 + vWPos.y * 0.3).r; diffuseColor.rgb = mix(vec3(0.2, 0.125, 0.045), diffuseColor.rgb, smoothstep(0.35, 0.65, n)); }' })); m.castShadow = m.receiveShadow = true; return m;
 }
+const STAIN = /* glsl */`uniform sampler2D noiseTex; uniform float uTime, uNight; varying vec2 vQ; varying vec3 vW;
+void main(){ vec2 n = texture2D(noiseTex, vW.xz * 0.045 + uTime * vec2(0.008, 0.005)).rg - 0.5, f = texture2D(noiseTex, vW.xz * 0.21 - uTime * vec2(0.021, 0.013)).gb - 0.5; float d = length(vQ + n * 0.5 + f * 0.16), k = clamp(1.0 - d, 0.0, 1.0), rip = 0.72 + 1.5 * f.x + 0.9 * f.y; gl_FragColor = vec4(vec3(1.0, 0.5, 0.17) * k * k * (0.35 + 0.65 * k) * max(rip, 0.1) * 0.3 * uNight * uNight * (1.0 + 0.09 * sin(uTime * 6.0) * sin(uTime * 2.3)), 1.0); }`;
 const SHEET = /* glsl */`uniform sampler2D noiseTex; uniform float uTime; uniform float uNight; varying vec3 vW;
 void main(){ vec2 a = texture2D(noiseTex, vW.xz * 0.16 + uTime * vec2(0.02, 0.013)).rg, b = texture2D(noiseTex, vW.xz * 0.43 - uTime * vec2(0.017, 0.024)).gb; vec2 g = (a - 0.5) * 0.4 + (b - 0.5) * 0.3; vec3 N = normalize(vec3(g.x, 1.6, g.y)), V = normalize(cameraPosition - vW); if (V.y < 0.0) N = -N; float f = 0.04 + 0.96 * pow(max(1.0 - max(dot(N, V), 0.0), 0.0), 5.0); vec3 R = reflect(-V, N);
   float day = 1.0 - 0.9 * uNight; vec3 c = vec3(0.012, 0.075, 0.075) * day + vec3(0.62, 0.36, 0.15) * f * 0.5 + vec3(1.0, 0.62, 0.28) * pow(max(dot(R, normalize(vec3(-0.5, 0.75, 0.4))), 0.0), 30.0) * 0.5; gl_FragColor = vec4(c, V.y > 0.0 ? 0.72 + 0.2 * f : 0.5); }`;
@@ -124,6 +128,9 @@ export const Town = {
         fragmentShader: 'uniform float uTime, uDark; varying float vF; void main() { float d = min(length(gl_PointCoord - 0.5) * 2.0, 1.0), k = 1.0 - d; gl_FragColor = vec4(vec3(1.0, 0.56, 0.22) * k * k * k * vF * (0.05 + 0.5 * uDark) * (1.0 + 0.12 * sin(uTime * 7.0) * sin(uTime * 3.1)), 1.0); }' }));
       h.renderOrder = -1; h.name = 'sea:town:halo'; g.add(h); }
     { const [x, z, hx, hz] = SPOTS.well, p = new THREE.PlaneGeometry(hx * 2, hz * 2); p.rotateX(-Math.PI / 2); const m = this.sheet = new THREE.Mesh(p, new THREE.ShaderMaterial({ vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: SHEET, transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { noiseTex: U.noiseTex, uTime: U.uTime, uNight: U.uNight } })); m.position.set(x, AIR.level, z); m.rotation.y = YAW; m.renderOrder = 4; m.name = 'sea:town:sheet'; g.add(m); }
+    g.add(...roomBits());
+    /* and at night its light comes up to the top of the sea over it: a stain on the water, seen from a deck before anything of the house is */
+    { const p = new THREE.PlaneGeometry(26, 26); p.rotateX(-Math.PI / 2); const m = this.stain = new THREE.Mesh(p, new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { noiseTex: U.noiseTex, uTime: U.uTime, uNight: U.uNight }, vertexShader: 'varying vec2 vQ; varying vec3 vW; void main(){ vQ = position.xz / 13.0; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: STAIN })); m.position.set(AIR.x, 0.04, AIR.z); m.renderOrder = 6; m.name = 'sea:town:stain'; g.add(m); }
     /* rings that go out over the flat water */
     this.waves = Array.from({ length: 9 }, () => { const r = new THREE.RingGeometry(0.972, 1, 72); r.rotateX(-Math.PI / 2); const m = new THREE.Mesh(r, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false })); m.visible = false; m.renderOrder = 7; m.name = 'sea:town:ring'; m.userData = { at: 9, last: 1 }; g.add(m); return m; });
     /* and the rope */
@@ -135,22 +142,22 @@ export const Town = {
     /* the old stone at the top, on its level round: skating (game/earned.js). Its own look is one design for all of them, to come */
     this.stone = earnStone({ id: 'stone:spire', zone: 'sea', x: STONE.x, z: STONE.z, y: STONE.y, yaw: LEANS + Math.PI / 2, move: 'uisce:sprint', parent: g, off: () => !here() }); this.line();
     this.chests = (G.chests || []).filter((q) => /^sea-town/.test(q.def.id)); for (const l of Zones.sea.grid.values()) for (const it of l) if (it.id >= n && !this.boxes.includes(it)) this.boxes.push(it);
-    (Zones.sea.landings || (Zones.sea.landings = [])).push(...[[0, 0, 4], [...at(1.5, 9), 7], [...at(-7.7, 6), 4], [CAMP.x, CAMP.z, 11]].map(([x, z, r]) => ({ x, z, r, wide: r, town: true })));   /* the room at the tower's foot, the fallen wall the porch's steps, and the flat rock: out of the water onto them */
+    (Zones.sea.landings || (Zones.sea.landings = [])).push(...[[0, 0, 4], [...at(1.5, 9), 7], [...at(-7.7, 6), 4], [CAMP.x, CAMP.z, 11], ...HALTS.map(([u, v]) => [...at(u, v), 4])].map(([x, z, r]) => ({ x, z, r, wide: r, town: true })));   /* the room at the tower's foot, the fallen wall the porch's steps, and the flat rock: out of the water onto them */
     this.flock = perch({ region: 'sea', id: 'sea:town', kind: 'gull', at: gulls(), near: 7, r: 17, up: 6, far: 420, when: here });
-    this.glow = { zone: 'sea', x: SPOTS.candle[0], y: SPOTS.candle[1] + 0.25, z: SPOTS.candle[2], glow: true, dark: 1, r: 0.5, reach: 9, color: [1, 0.62, 0.28] };
-    const off = () => (this.pinned ? 0.86 : 0), T = (x, z) => ({ zone: 'sea', x, z, mouth: [1e4, 1e4], ramp: [0, 1] }); gloomVolume({ ...T(AIR.x, AIR.z), hx: 3.3, hz: 3.3, round: true, top: AIR.level + 3, dark: off }); { const [x, z] = at(72.5, 12); gloomVolume({ ...T(x, z), hx: 3.6, hz: 3.6, round: true, top: bedAt(x, z) + 6.9, dark: () => off() * 0.8 }); }
+    this.glow = { zone: 'sea', x: GLOW()[0], y: SPOTS.candle[1] + 0.4, z: GLOW()[1] /* (a step into the room from its flame, or the wall behind it burns white) */, glow: true, dark: 1, r: 0.5, reach: 9, color: [0.9, 0.55, 0.26] };
+    const off = () => (this.pinned ? 0.86 : 0), T = (x, z) => ({ zone: 'sea', x, z, mouth: [1e4, 1e4], ramp: [0, 1] }); gloomVolume({ ...T(AIR.x, AIR.z), hx: 3.3, hz: 3.3, round: true, top: AIR.level + AIR.high, dark: off }); { const [x, z] = at(72.5, 12); gloomVolume({ ...T(x, z), hx: 3.6, hz: 3.6, round: true, top: bedAt(x, z) + 6.9, dark: () => off() * 0.8 }); }
     const [ux, uz] = [MIDDLE.x, MIDDLE.z]; under({ id: 'sea:town:water', zone: 'sea', kind: 'water', size: 10, box: [ux - 1e3, ux + 1e3, uz - 1e3, uz + 1e3], at: () => (G.diving && G.diving.under ? { k: 1 } : null) });
     under({ id: 'sea:town:air', zone: 'sea', kind: 'chamber', size: 6, box: [AIR.x - 5, AIR.x + 5, AIR.z - 5, AIR.z + 5], at: (x, y, z) => (this.level(x, z, y) !== null ? { k: 1 } : null) });
     this.pin(false, true);
   },
   /* the water's own height in the one room that has air over it; null: the sea's */
   level(x, z, y) {
-    if (!this.pinned || y === undefined || y < AIR.level - 1.9 || y > AIR.level + 2.95) return null; const dx = x - AIR.x, dz = z - AIR.z, c = Math.cos(AIR.yaw), s = Math.sin(AIR.yaw); return Math.abs(dx * c - dz * s) < AIR.ha + 0.4 && Math.abs(dx * s + dz * c) < AIR.hb + 0.4 ? AIR.level : null;
+    if (!this.pinned || y === undefined || y < AIR.level - 1.9 || y > AIR.level + AIR.high) return null; const dx = x - AIR.x, dz = z - AIR.z, c = Math.cos(AIR.yaw), s = Math.sin(AIR.yaw); return Math.abs(dx * c - dz * s) < AIR.ha + 0.4 && Math.abs(dx * s + dz * c) < AIR.hb + 0.4 ? AIR.level : null;
   },
   pin(on, now) {
     if (on === this.pinned && !now) return; this.pinned = on; for (const b of this.boxes) b.dead = !on; for (const c of this.chests) c.group.visible = on && G.zone === 'sea'; if (!on) this.tied = false; this.hull(on); PIN.value = on ? 1 : 0;
     for (const q of Zones.sea.landings || []) if (q.town) q.r = on ? q.wide : 0;
-    const r = (id, x, z, hx, hz, top, floor) => shelter({ id: 'sea:town:' + id, zone: 'sea', kind: 'stone', x, z, yaw: YAW, hx: on ? hx : 0, hz: on ? hz : 0, top, floor }); r('tower', ...(([x, , z]) => [x, z])(W(0, 13, 0)), 4.3, 4.3, TOPV, -1); r('air', AIR.x, AIR.z, 3.4, 3.6, AIR.level + 3, AIR.level - 5);
+    const r = (id, x, z, hx, hz, top, floor) => shelter({ id: 'sea:town:' + id, zone: 'sea', kind: 'stone', x, z, yaw: YAW, hx: on ? hx : 0, hz: on ? hz : 0, top, floor }); r('tower', ...(([x, , z]) => [x, z])(W(0, 13, 0)), 4.3, 4.3, TOPV, -1); r('air', AIR.x, AIR.z, 3.4, 3.6, AIR.level + AIR.high, AIR.level - 5);
     const i = GLOWS.indexOf(this.glow); if (on && i < 0) GLOWS.push(this.glow); else if (!on && i >= 0) GLOWS.splice(i, 1);
   },
 

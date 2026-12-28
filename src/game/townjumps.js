@@ -7,7 +7,7 @@ import { STONE, W } from '../world/seaspire.js';
 const X = 1080, Z = -3980, DX = 0.6, DZ = 0.8, at = (u, v) => [u * DX - v * DZ, u * DZ + v * DX];   /* the tower, in the world; down the slide and across it (world/seatown.js) */
 const put = (u, v, o) => { const [x, z] = at(u, v); return { zone: 'sea', x: X, z: Z, on: [x, z], yaw: Math.atan2(DZ, -DX), v: 0, set: 0, ...o }; }, sail = (u, v, o) => { const [x, z] = at(u, v); return { zone: 'sea', x: X, z: Z, on: [x, z], yaw: Math.atan2(DX, DZ), v: 9, set: 1, ...o }; };
 const BERTH = [CAMP.u - CAMP.ledge - 4.6, CAMP.v];
-export const TOWN_START = { town: sail(190, 40), townnight: sail(150, 40), towntop: put(...BERTH), townclimb: put(...BERTH), townsquare: put(...BERTH), townrock: put(...BERTH) };
+export const TOWN_START = { town: sail(190, -34), townnight: sail(150, -34), towntop: put(...BERTH), townclimb: put(...BERTH), townsquare: put(...BERTH), townrock: put(...BERTH) };
 const face = (p, q) => Math.atan2(-(q[0] - p[0]), -(q[2] - p[2])), TOP = W(-1.1, 26, 0.9), TOPYAW = face(TOP, [STONE.x, 0, STONE.z]), PORCH = at(-8.1, 1), DOOR = W(2.95, 1.8, 5), SQ = at(31.5, 3.6), WELL = at(40.5, 0);
 const made = ['redmouth', 'portclare', 'aurenne'], tied = () => { G.seatown.moor(); G.seatown.tie = 1; };
 export const townRows = (row) => ({
