@@ -224,6 +224,7 @@ export function place(p, x, z, yaw, y) {
    water are drawn in any region's outdoors; what is built is each region's own, shown in its outdoors (Session 3334) */
 export function showZone(name) {
   loadRegion(regionOf(name)); if (G.rooms && G.rooms[name] && G.rooms[name].raise) G.rooms[name].raise();   /* a room built when it is first gone into (world/ironhaven-rooms.js; Session 3569) */
+  if (name === 'gate' && G.hall && G.hall.raise) G.hall.raise();   /* and the Old Gate's hall is carved (world/gateornate.js; Session 3831) */
   const out = isOpen(name); G.zone = name; setZone(name); G.player.zone = name; Shots.clear();
   G.terrain.group.visible = G.grass.group.visible = G.flora.group.visible = G.water.mesh.visible = out; for (const id in G.builtOf) G.builtOf[id].group.visible = name === id; if (G.hall) { G.hall.group.visible = name === 'gate'; G.crypt.group.visible = name === 'crypt'; }
   for (const k in G.rooms || {}) G.rooms[k].group.visible = name === k;   /* a room built with its region (`G.rooms`: world/gate2.js; Session 3437) */

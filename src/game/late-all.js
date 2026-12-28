@@ -9,6 +9,7 @@ import { Burned } from '../world/burned.js';   /* the village burned, where the 
 import './earned.js';   /* the moves earned at places, and the stones that give them (Session 3809) */
 import { Diving } from './diving.js';   /* under the water, on its test links (Session 3614) */
 import { Opening } from './opening.js';
+import '../world/gateornate.js';   /* the Old Gate's hall as it is carved (Session 3831) */
 import './hares.js';   /* a giant hare to ride, on its test links (Session 3808) */
 import './harehunt.js';   /* and to run down at the ring fort, on links of its own (Session 3808) */
 import { Ride } from './ride.js';   /* riding (Session 3517) */
