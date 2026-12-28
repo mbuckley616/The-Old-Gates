@@ -11,7 +11,7 @@
 // A set piece keeps its fill by hand (the crypt's teaching chests, the box a quest wants): its place writes `loot`
 // or `gold`, and the rule leaves it alone. Existing things only. First guesses, every number here.
 import { rng } from '../core/util.js';
-import { rarity } from './state.js';
+import { rarity, wanted } from './state.js';
 import { KINDS } from '../world/chests.js';
 
 export const LOOT = {
@@ -97,7 +97,7 @@ export const treasureLeft = (d, taken) => !!d.treasure && !taken['chest:' + d.id
    guesses. (Here since Session 3435, from game/play.js, so that one who only looks like a chest can ask it too:
    actors/mimic.js) */
 const PURSE = { fat: 40, rich: 120 };
-export const chestKind = (d) => KINDS[Math.max(0, d.gold >= PURSE.rich ? 2 : d.gold >= PURSE.fat ? 1 : 0, ...(d.loot || []).map(([id]) => rarity(id)))];
+export const chestKind = (d) => KINDS[Math.max(0, d.gold >= PURSE.rich ? 2 : d.gold >= PURSE.fat ? 1 : 0, ...(d.loot || []).map(([id]) => (wanted(id) ? 3 : rarity(id))))];
 
 /* What each unique creature leaves every time it is beaten, by its kind (Michael, 23 Dec 2026; Session 3433): one
    thing of its own (the items are in state.js, beside this note's twin), over whatever it carries by chance. The one

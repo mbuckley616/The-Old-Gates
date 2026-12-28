@@ -5,7 +5,7 @@ import { G, say } from '../game/ctx.js';
 import { Input } from '../core/input.js';
 import { ATTRS, ORDER, gives, harmOf, attrK } from '../game/attrs.js';
 const HARM_OF = { might: 'swords, axes, maces', fin: 'bows, daggers', will: 'staff, wand' };
-import { S, ITEMS, CARVED, SKILLS, LAID, START, majorsFor, FIST, need, levelCost, levelDue, harmK, armourK, skill, count, give, take, earn, pay, equip, useItem, cannot, FLASK, MEND, price, flag, dateLine, gain, WORN, HEAVY, slotOf, dressed, dmgOf, blowsLeft, warmth, fedBy, setFoot } from '../game/state.js';
+import { S, ITEMS, rarity, RARITY, CARVED, SKILLS, LAID, START, majorsFor, FIST, need, levelCost, levelDue, harmK, armourK, skill, count, give, take, earn, pay, equip, useItem, cannot, FLASK, MEND, price, flag, dateLine, gain, WORN, HEAVY, slotOf, dressed, dmgOf, blowsLeft, warmth, fedBy, setFoot } from '../game/state.js';
 import { QUESTS, stage, active, objective, SPELLS, SHOPS } from '../game/quests.js';
 import { MOVES, handOf } from '../game/moves.js';
 import { SIZE, PLACES } from '../world/land.js';
@@ -98,13 +98,18 @@ const sgn = (d, unit) => (d > 0 ? '+' : '−') + Math.abs(d) + (unit || '');
 const sat = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const cap = (s) => String(s || '').replace(/^./, (c) => c.toUpperCase());
 const byName = (a, b) => ITEMS[a].name.localeCompare(ITEMS[b].name);
+/* how rare a thing is, as the pages show it (Session 3909; the ladder is `rarity`, game/state.js, and each step's look ui/panels.css): the rarest
+   first among things of a kind, the step's class on whatever names a thing, and its one word where a thing is shown large. The commonest has none of it */
+const byRank = (a, b) => rarity(b) - rarity(a) || byName(a, b);
+const ranked = (el, id) => { const r = id && ITEMS[id] ? rarity(id) : 0; for (let i = 1; i < RARITY.length; i++) el.classList.toggle('is-r' + i, i === r); return el; };
+const rankWord = (id) => { const r = rarity(id); return r ? RARITY[r].word : ''; };
 const paras = (t) => String(t || '').split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean);
 const isEnter = (e) => e.code === 'Enter' || e.code === 'NumpadEnter';
 const isTab = (n) => TABS.includes(n);
 const worn = (id) => Object.values(S.c.equip || {}).includes(id);
 const isSlot = (t) => t === 'weapon' || t === 'shield' || t === 'torch' || t === 'charm' || WORN.includes(t);
 const groupOf = (it) => (it.type === 'food' ? 'potion' : it.type === 'ammo' ? 'weapon' : it.type === 'torch' ? 'shield' : WORN.includes(it.type) ? 'body' : GROUPS.some((q) => q[0] === it.type) ? it.type : 'misc');
-const nameCell = (name, note) => { const s = h('span', 'pn-nm', name); if (note) add(s, h('i', 'pn-qty', note)); return s; };
+const nameCell = (name, note, id) => { const s = h('span', 'pn-nm', name); if (id && rarity(id)) add(s, h('i', 'pn-rk')); if (note) add(s, h('i', 'pn-qty', note)); return s; };
 const again = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
 const rowOf = (box, id) => { for (const r of box.children) if (r.dataset && r.dataset.id === id) return r; return null; };
 const mark = (box, id) => { for (const r of box.children) if (r.dataset && r.dataset.id) r.classList.toggle('is-sel', r.dataset.id === id); };
@@ -246,7 +251,7 @@ function invSpread() {
   }
   function detail() {
     const it = ITEMS[sel];
-    clear(dStats); clear(dActs); acts = []; dress(); dTell.textContent = ''; dTell.classList.remove('is-why', 'is-go');
+    clear(dStats); clear(dActs); acts = []; dress(); ranked(dName, sel); dTell.textContent = ''; dTell.classList.remove('is-why', 'is-go');
     /* the flask: its drinks, what one gives, and how it is filled; nothing to press, since a drink is taken in the world */
     if (sel === FLASK.id) {
       const p = G.player; dName.textContent = FLASK.name; dType.textContent = KIND.flask; dDesc.textContent = FLASK.desc;
@@ -262,7 +267,7 @@ function invSpread() {
     if (!it) { dName.textContent = 'Nothing chosen'; dType.textContent = ''; dDesc.textContent = 'Your pack is empty.'; return; }
     const n = count(sel);
     dName.textContent = it.name;
-    dType.textContent = (KIND[it.type] || 'Sundry') + (n > 1 ? ' · ' + n + ' carried' : '') + (worn(sel) ? ' · worn' : '') + (it.type === 'book' && !(S.c.read && S.c.read[sel]) ? ' · unread' : '');
+    dType.textContent = (KIND[it.type] || 'Sundry') + (rankWord(sel) ? ' · ' + rankWord(sel) : '') + (n > 1 ? ' · ' + n + ' carried' : '') + (worn(sel) ? ' · worn' : '') + (it.type === 'book' && !(S.c.read && S.c.read[sel]) ? ' · unread' : '');
     dDesc.textContent = it.desc || '';
     for (const s of stats(sel)) add(dStats, statRow(s));
     acts = actionsFor(sel);
@@ -281,12 +286,12 @@ function invSpread() {
     /* the flask heads the pack: a row of its own that is no thing carried (state.js, FLASK) */
     if (G.player) { const p = G.player, r = h('div', 'pn-row pn-flask'); r.dataset.id = FLASK.id; add(list, h('div', 'pn-gh', 'Flask'), add(r, h('span', 'pn-mk', ''), Thumbs.pic(h, FLASK.id), nameCell(FLASK.name, p.flasks + ' / ' + p.flaskMax), h('span', 'pn-val', '—'))); order.push(FLASK.id); }
     for (const [type, label] of GROUPS) {
-      const ids = S.c.inv.map((q) => q[0]).filter((id) => ITEMS[id] && groupOf(ITEMS[id]) === type).sort(byName);
+      const ids = S.c.inv.map((q) => q[0]).filter((id) => ITEMS[id] && groupOf(ITEMS[id]) === type).sort(byRank);
       if (!ids.length) continue;
       add(list, h('div', 'pn-gh', label));
       for (const id of ids) {
-        const it = ITEMS[id], n = count(id), r = h('div', 'pn-row'); r.dataset.id = id;
-        add(list, add(r, h('span', 'pn-mk', worn(id) ? '❦' : ''), Thumbs.pic(h, id, G.player && G.player.base), nameCell(it.name, n > 1 ? '×' + n : ''), h('span', 'pn-val', it.value ? String(it.value) : '—')));
+        const it = ITEMS[id], n = count(id), r = ranked(h('div', 'pn-row'), id); r.dataset.id = id;
+        add(list, add(r, h('span', 'pn-mk', worn(id) ? '❦' : ''), Thumbs.pic(h, id, G.player && G.player.base), nameCell(it.name, n > 1 ? '×' + n : '', id), h('span', 'pn-val', it.value ? String(it.value) : '—')));
         order.push(id);
       }
     }
@@ -294,7 +299,7 @@ function invSpread() {
     if (!order.includes(sel)) sel = order.length ? order[Math.min(at, order.length - 1)] : null;
     at = Math.max(0, order.indexOf(sel));
     mark(list, sel); detail();
-    for (const [slot] of SLOTS) { if (!slot) continue; const id = S.c.equip[slot], [row, v] = slots[slot], it = id && ITEMS[id]; row.classList.toggle('is-none', !it); v.textContent = it ? it.name : 'nothing'; }
+    for (const [slot] of SLOTS) { if (!slot) continue; const id = S.c.equip[slot], [row, v] = slots[slot], it = id && ITEMS[id]; row.classList.toggle('is-none', !it); v.textContent = it ? it.name : 'nothing'; ranked(row, id); }
     gold.textContent = S.c.gold + ' gold';
   }
 
@@ -589,7 +594,7 @@ BUILD.shop = () => {
   const who = h('span', 'pn-h'), trade = h('span', 'pn-meta'), gold = h('span', 'pn-num'), purse = add(h('span', 'pn-gold'), ico('coin'), gold);
   const lists = { buy: [], sell: [] }, box = { buy: h('div', 'pn-scroll pn-list'), sell: h('div', 'pn-scroll pn-list') };
   const foot = h('p', 'pn-foot');
-  let id = null, side = 'buy', sel = null, at = 0;
+  let id = null, side = 'buy', sel = null, at = 0, sure = null;   /* `sure`: the prized thing whose sale has been asked once */
 
   const cost = (k) => { const p = price(k, false), by = G.sellers && G.sellers.SELLERS[id] && G.sellers.SELLERS[id].asks; if (by) return Math.max(price(k, true), Math.ceil(p * by(k))); /* (one town's price for one thing, and never under what it sells for: Session 3901) */ return id !== 'corwin' ? p : flag('corwin_lied') ? Math.ceil(p * 1.25) : flag('corwin_trust') ? Math.max(price(k, true), Math.ceil(p * 0.9)) /* (never under what the next shop gives for it: Session 3798) */ : p; };
   function deal() {
@@ -597,6 +602,8 @@ BUILD.shop = () => {
     if (side === 'buy') {
       if (pay(cost(sel))) { const o = ITEMS[sel].opens; if (o) give(o[0], o[1], true); else give(sel, 1, true); gain('speech', 0.6); } else { say('deny'); again(purse, 'is-flash'); }
     } else {
+      /* there is one of it, and no shop sells one back: it is sold at the second press (Session 3909) */
+      if (rarity(sel) === 3 && sure !== sel) { sure = sel; say('ui_tick'); detail(); return; }
       const p = price(sel, true);
       if (take(sel, 1)) { earn(p, true); say('coin'); gain('speech', 0.4); }
     }
@@ -620,30 +627,30 @@ BUILD.shop = () => {
       if (it && shape) c.el.insertBefore(thing.el, c.act);
       if (!it) { c.name.textContent = ''; c.stat.textContent = ''; c.desc.textContent = sd === 'buy' ? 'Choose a thing to see what it is.' : 'Choose something of yours to see what it will fetch.'; continue; }
       const p = sd === 'buy' ? cost(sel) : price(sel, true);
-      c.name.textContent = it.name; c.stat.textContent = statLine(sel); c.desc.textContent = it.desc || '';
-      c.act.textContent = (sd === 'buy' ? 'Buy' : 'Sell') + ' — ' + p + ' gold';
+      ranked(c.name, sel).textContent = it.name; c.stat.textContent = [rankWord(sel), statLine(sel)].filter(Boolean).join(' · '); c.desc.textContent = it.desc || '';
+      c.act.textContent = (sd === 'buy' ? 'Buy' : sure === sel ? 'Sell it for good' : 'Sell') + ' — ' + p + ' gold';
       c.act.classList.toggle('is-off', sd === 'buy' && p > S.c.gold);
     }
   }
   const lit = () => { mark(box.buy, side === 'buy' ? sel : null); mark(box.sell, side === 'sell' ? sel : null); };
   function choose(sd, k, sound) {
     if (!k || (sd === side && k === sel)) return;
-    side = sd; sel = k; at = lists[sd].indexOf(k); lit(); detail();
+    side = sd; sel = k; at = lists[sd].indexOf(k); sure = null; lit(); detail();
     if (sound) say('ui_tick');
   }
   function fill(sd) {
     const b = clear(box[sd]), ids = lists[sd];
     if (!ids.length) add(b, h('p', 'pn-none', sd === 'buy' ? 'Nothing is for sale.' : SHOPS[id] && SHOPS[id].buys ? 'You carry nothing they would buy.' : 'You carry nothing to sell.'));
     for (const k of ids) {
-      const it = ITEMS[k], n = count(k), p = sd === 'buy' ? cost(k) : price(k, true), r = h('div', 'pn-row' + (sd === 'buy' && p > S.c.gold ? ' is-dear' : '')); r.dataset.id = k;
-      add(b, add(r, h('span', 'pn-mk', sd === 'sell' && worn(k) ? '❦' : ''), Thumbs.pic(h, k, G.player && G.player.base), nameCell(it.name, sd === 'sell' ? (n > 1 ? '×' + n : '') : n ? 'you have ' + n : ''), h('span', 'pn-val', String(p))));
+      const it = ITEMS[k], n = count(k), p = sd === 'buy' ? cost(k) : price(k, true), r = ranked(h('div', 'pn-row' + (sd === 'buy' && p > S.c.gold ? ' is-dear' : '')), k); r.dataset.id = k;
+      add(b, add(r, h('span', 'pn-mk', sd === 'sell' && worn(k) ? '❦' : ''), Thumbs.pic(h, k, G.player && G.player.base), nameCell(it.name, sd === 'sell' ? (n > 1 ? '×' + n : '') : n ? 'you have ' + n : '', k), h('span', 'pn-val', String(p))));
     }
   }
   function draw() {
     const f = FOLK[id] || (SHOPS[id] || {}).who;   /* a market stall has no keeper of a name (world/market.js; Session 3594) */
     who.textContent = f ? f.name : cap(id); trade.textContent = f && f.title ? ' — ' + f.title : '';
     lists.buy = (SHOPS[id] || []).filter((k) => ITEMS[k]);
-    lists.sell = S.c.inv.map((q) => q[0]).filter((k) => ITEMS[k] && ITEMS[k].type !== 'quest' && (!G.sellers || G.sellers.takes(id, ITEMS[k]))).sort(byName);   /* (and what this one buys: game/sellers.js; Session 3798) */
+    lists.sell = S.c.inv.map((q) => q[0]).filter((k) => ITEMS[k] && ITEMS[k].type !== 'quest' && (!G.sellers || G.sellers.takes(id, ITEMS[k]))).sort((a, b) => rarity(a) - rarity(b) || byName(a, b));   /* the commonest first here: what one came to be rid of, and a treasure is under no hurried hand (Session 3909) */   /* (and what this one buys: game/sellers.js; Session 3798) */
     fill('buy'); fill('sell');
     const here = lists[side];
     if (!here.includes(sel)) sel = here.length ? here[Math.min(at, here.length - 1)] : null;
@@ -662,7 +669,7 @@ BUILD.shop = () => {
   return {
     el, draw, thing, words() { foot.textContent = Input.pad ? 'A buys or sells one · left and right change pages · B leaves' : 'Enter, or a second click, buys or sells one · ← → change pages'; },
     tick(dt) { thing.tick(dt); Thumbs.tick(); },
-    show(arg) { id = arg; side = 'buy'; sel = null; at = 0; draw(); box.buy.scrollTop = 0; box.sell.scrollTop = 0; },
+    show(arg) { id = arg; side = 'buy'; sel = sure = null; at = 0; draw(); box.buy.scrollTop = 0; box.sell.scrollTop = 0; },
     key(e) {
       const here = lists[side];
       if (e.code === 'ArrowDown' || e.code === 'ArrowUp') {
@@ -943,7 +950,7 @@ BUILD.ending = () => {
 BUILD.lock = () => lockLeaf(h, closePanel);
 BUILD.horse = () => horseLeaf(h, closePanel);
 BUILD.rent = () => rentLeaf(h, closePanel);   /* opened with { id, paid() } (game/lodging.js; Session 3599) */
-BUILD.store = () => chestLeaf(h, closePanel, { GROUPS, groupOf, statLine, worn });
+BUILD.store = () => chestLeaf(h, closePanel, { GROUPS, groupOf, statLine, worn, byRank, ranked, rankWord });
 BUILD.potions = () => potionsLeaf(h, closePanel);
 BUILD.challenge = () => challengeLeaf(h, goBack);
 /* (the one being played has been deleted: the page is loaded again, which is the title) */

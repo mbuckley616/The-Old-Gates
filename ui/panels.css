@@ -115,8 +115,19 @@
 .pn-row{display:grid;grid-template-columns:1.2em minmax(0,1fr) auto;gap:0 .45em;align-items:baseline;padding:.27em .5em .27em .3em;border-bottom:1px solid rgba(90,65,40,.16);cursor:pointer}
 .pn-row:hover{background:rgba(120,80,30,.07)}
 .pn-row:hover .pn-nm{color:#1d1006;text-decoration:underline;text-decoration-color:rgba(154,112,32,.55);text-decoration-thickness:1px;text-underline-offset:.24em}
+/* how rare a thing is (Session 3909): its name in the ink of its step (`--r1` to `--r3`, set from the one table, game/state.js), a mark after it whose
+   shape says the step without the hue, and under the two best a wash of the same ink. The commonest has none of it. It stands before the chosen row's rule, which wins */
+.is-r1{--rk:var(--r1);--rk-pale:var(--r1-pale);--rk-mark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 3l5 5-5 5-5-5z' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3C/svg%3E")}
+.is-r2{--rk:var(--r2);--rk-pale:var(--r2-pale);--rk-mark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1.5L14.5 8 8 14.5 1.5 8z'/%3E%3C/svg%3E")}
+.is-r3{--rk:var(--r3);--rk-pale:var(--r3-pale);--rk-mark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 0l3.2 3.2L8 6.4 4.8 3.2zM8 9.6l3.2 3.2L8 16l-3.2-3.2zM3.2 4.8L6.4 8l-3.2 3.2L0 8zM12.8 4.8L16 8l-3.2 3.2L9.6 8z'/%3E%3C/svg%3E")}
+.pn-row:is(.is-r1,.is-r2,.is-r3) .pn-nm,.pn-slot:is(.is-r1,.is-r2,.is-r3) span,.pn-h:is(.is-r1,.is-r2,.is-r3),.pn-cardhead b:is(.is-r1,.is-r2,.is-r3){color:var(--rk)}
+.pn-rk{display:inline-block;width:.5em;height:.5em;margin-left:.45em;vertical-align:.08em;background:var(--rk);-webkit-mask:var(--rk-mark) center/contain no-repeat;mask:var(--rk-mark) center/contain no-repeat}
+.is-r1 .pn-rk{opacity:.6}
+.is-r3 .pn-rk{width:.74em;height:.74em;vertical-align:-.02em}
+.pn-row.is-r2{background:linear-gradient(90deg,color-mix(in srgb,var(--rk) 6%,transparent),transparent 78%)}
+.pn-row.is-r3{background:linear-gradient(90deg,color-mix(in srgb,var(--rk) 21%,transparent),color-mix(in srgb,var(--rk) 6%,transparent))}
 .pn-row.is-sel{background:linear-gradient(90deg,rgba(122,31,16,.14),rgba(122,31,16,.03));box-shadow:inset 3px 0 var(--rubric)}
-.pn-row.is-sel .pn-nm{color:var(--rubric)}
+.pn-row.is-sel:not(.is-r1,.is-r2,.is-r3) .pn-nm{color:var(--rubric)}   /* (a name that has an ink of its own keeps it: the bar and the wash say it is chosen; Session 3909) */
 .pn-row.is-dear .pn-nm,.pn-row.is-dear .pn-val{color:var(--ink-faint)}
 .pn-mk{color:var(--rubric);font-size:.9em;text-align:center}
 /* a row's small picture of its thing (ui/thumbs.js; Session 3622): as tall as the row and no taller, so that no list is longer for it */

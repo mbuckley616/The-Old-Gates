@@ -4,7 +4,9 @@
 import { COMING } from '../core/idle.js';
 import { G, say } from '../game/ctx.js';
 import * as Land from '../world/land.js';
-import { S, ITEMS, SKILLS, levelDue, count } from '../game/state.js';
+import { S, ITEMS, SKILLS, RARITY, levelDue, count } from '../game/state.js';
+/* the ladder of rarity's inks, handed to the pages' styles from the one table (Session 3909) */
+RARITY.forEach((r, i) => { if (r.ink) { const s = document.documentElement.style; s.setProperty('--r' + i, r.ink); s.setProperty('--r' + i + '-pale', r.pale); } });
 import { tintOf } from '../game/brew.js';
 G.on('mendStopped', () => G.emit('note', 'The mending stops.'));
 import { QUESTS, active, objective, stage, Talk, SPELLS } from '../game/quests.js';
