@@ -46,9 +46,9 @@ export function jaws(K) {
   /* struck there: it starts back from the side it came from, and its mouth comes open */
   function flinch(e, k, x, z) { if (!e.body || (G.t - (e.flT ?? -9)) < 0.45) return; e.flT = G.t; e.flK = k; const [, b] = along(e, { x, z }); e.flS = b > 0 ? -1 : 1; cry('ib_yelp', e.sk, k > 1 ? 1 : 0.6); }
   /* laid over all it means to do, last of all, as it is drawn: the starting back, and its shaking */
-  function over(e, dt) {
+  function over(e, dt, b) {
     const w = e.want, q = G.t - (e.flT ?? -9); if (q < 0.5 && !(e.mv && e.mv.k === 'snap' && e.mv.t < JAWS.snap.at + JAWS.snap.run + 0.05)) { const u = Math.sin(Math.min(1, q / 0.5) * Math.PI) * e.flK; _a.set(-e.skd.z, 0, e.skd.x); w.sk.addScaledVector(_a, 0.75 * u * e.flS); w.sk.y += 0.35 * u; w.dir.addScaledVector(_a, 0.22 * u * e.flS).normalize(); w.gape = Math.min(1.15, w.gape + 0.4 * u); w.rate = Math.max(w.rate, 11); w.jaw = Math.max(w.jaw || 0, 16); }
-    e.wild = damp(e.wild || 0, e.wildTo || 0, 8, dt); e.tongueK = damp(e.tongueK ?? 0.2, e.tongueTo ?? 0.2, 7, dt); e.wildTo = 0;
+    e.wild = damp(e.wild || 0, e.wildTo || 0, 8, dt); e.tongueK = damp(e.tongueK ?? 0.2, e.tongueTo ?? 0.2, 7, dt); e.wildTo = 0; if (b) yields(e, dt, b);
   }
 
   /* ---------------- the bite ---------------- */
@@ -117,7 +117,7 @@ export function jaws(K) {
   function across(e, a) { const room = (s) => { let r = 0; const c = Math.cos(a + s * 1.15), z = Math.sin(a + s * 1.15); while (r < 22 && ((e.sk.x + c * (4 + r)) / 34) ** 2 + ((e.sk.z + z * (4 + r) - HALL.z) / 20) ** 2 < 1) r += 1; return r; }; return room(1) >= room(-1) ? 1 : -1; }
 
   /* its head goes to the other side of itself from a hand that comes down before it. `hx, hz`: where the hand is; `sd`: which hand; `k`: how far it has got out of the way */
-  function aside(e, hx, hz, sd, k) { const c = Math.cos(e.th), s = Math.sin(e.th), dx = hx - e.c.x, dz = hz - e.c.z, F = dx * c + dz * s, L = -dx * s + dz * c, w = e.want, y = w.sk.y, bl = clamp(L * 0.45 - sd * 3.2, -5.2, 5.2), al = L - sd * 4.3, a = e.th + clamp(Math.atan2(al - bl, Math.max(F - 8.2, 2.5)), -0.75, 0.75), pt = Math.asin(clamp(w.dir.y, -1, 1)); w.sk.lerp(spot(e, 8.2, bl, y, _a), k); w.dir.lerp(dirAt(a, pt, _b), k).normalize(); }
+  function aside(e, hx, hz, sd, k) { const c = Math.cos(e.th), s = Math.sin(e.th), dx = hx - e.c.x, dz = hz - e.c.z, F = dx * c + dz * s, L = -dx * s + dz * c, w = e.want, y = w.sk.y, bl = clamp(L * 0.45 - sd * 3.2, -5.2, 5.2), al = L - sd * 6.2, a = e.th + clamp(Math.atan2(al - bl, Math.max(F - 8.2, 2.5)), -0.75, 0.75), pt = Math.asin(clamp(w.dir.y, -1, 1)); w.sk.lerp(spot(e, 8.2, bl, y, _a), k); w.dir.lerp(dirAt(a, pt, _b), k).normalize(); }
 
   /* ---------------- its arms, round it ---------------- */
   /* what an elbow keeps clear of: balls along its back, its head, its under jaw, and the arms laid before this one */
@@ -139,7 +139,24 @@ export function jaws(K) {
   }
   /* and once laid it is in the way of the next */
   function laid(b, i) { const L = b.line[i], g = i < 2 ? ARM : GREAT; for (let k = 1; k <= ARMN; k++) { const r = lerp(g.r0, g.r1, k / ARMN); ball(L[k].x, L[k].y, L[k].z, r); ball((L[k].x + L[k - 1].x) / 2, (L[k].y + L[k - 1].y) / 2, (L[k].z + L[k - 1].z) / 2, r); } ball(b.hand[i].x, b.hand[i].y, b.hand[i].z, i < 2 ? 0.7 : 1.2); }
+  /* an arm as it is drawn, bent off whatever it would still go through: its shoulder and its hand stay, and what is between bows. The bow is eased from frame to frame */
+  const push = Array.from({ length: ARMN + 1 }, () => new V3());
+  function bow(e, i, dt) {
+    const g = i < 2 ? ARM : GREAT, W = e.bowed = e.bowed || Array.from({ length: 4 }, () => Array.from({ length: ARMN + 1 }, () => new V3())), q = W[i]; return (L) => {
+      for (const v of push) v.set(0, 0, 0); for (let n = 0; n < 7; n++) {
+        for (let k = 3; k < ARMN; k++) { const r = lerp(g.r0, g.r1, k / ARMN) + 0.1; for (let j = 0; j < nb; j++) { const b = balls[j], x = L[k].x + push[k].x - b[0], y = L[k].y + push[k].y - b[1], z = L[k].z + push[k].z - b[2], l = Math.hypot(x, y, z) || 1e-3, w = r + b[3] - l; if (w > 0) { const m = w / l * (k === 3 ? 0.4 : 0.9); push[k].x += x * m; push[k].y += y * m; push[k].z += z * m; } } }
+        if (n < 6) for (let k = 1; k < ARMN; k++) push[k].multiplyScalar(0.5).addScaledVector(push[k - 1], 0.25).addScaledVector(push[k + 1], 0.25); }
+      for (let k = 1; k < ARMN; k++) { q[k].lerp(push[k], dt > 0 ? 1 - Math.exp(-22 * dt) : 1); L[k].add(q[k]); const y = floorAt(L[k].x, L[k].z) + 0.3; if (L[k].y < y) L[k].y = y; }
+    };
+  }
+  /* and its head gives way to its great arms, where it is not biting */
+  function yields(e, dt, b) {
+    const v = e.give = e.give || new V3(), m = e.mv, w = e.want, go = (m && m.k === 'snap' && m.t > JAWS.snap.at - 0.1) || (e.bt && e.bt.t > JAWS.bite.tell); v.multiplyScalar(Math.exp(-(go ? 6 : 1.6) * dt)); if (!go) for (let n = 0; n < 9; n++) {
+      const c = Math.cos(v.y), s = Math.sin(v.y), dx = w.dir.x * c - w.dir.z * s, dz = w.dir.x * s + w.dir.z * c; let far = 0.04, fx = 0, fz = 0, at = 0; for (let i = 2; i < 4; i++) for (let k = 4; k <= ARMN + 1; k++) { const q = k > ARMN ? e.feet[i - 2].p : b.line[i][k], r = k > ARMN ? 1.6 : lerp(GREAT.r0, GREAT.r1, k / ARMN); for (let h = -0.5; h < 7.4; h += 0.8) { const x = w.sk.x + v.x + dx * h - q.x, y = k > ARMN && m && m.k === 'pound' && m.side === i - 2 ? 0 /* that hand is coming down: out from under it, and not only from beside it */ : w.sk.y + w.dir.y * h - 0.3 - q.y, z = w.sk.z + v.z + dz * h - q.z, l = Math.hypot(x, y, z), p = r + lerp(1.65, 0.85, sat(h / 7)) + 0.15 + 0.5 * w.gape - l; if (p > far) { const o = Math.hypot(x, z) || 1e-3; far = p; fx = x / o; fz = z / o; at = h; } } }
+      if (far <= 0.04) break; v.x += fx * far * 0.6; v.z += fz * far * 0.6; v.y = clamp(v.y + (dx * fz - dz * fx) * far * 0.9 * at / (at * at + 8), -1.1, 1.1); const l = Math.hypot(v.x, v.z); if (l > 4) { v.x *= 4 / l; v.z *= 4 / l; } }
+    w.sk.x += v.x; w.sk.z += v.z; const c = Math.cos(v.y), s = Math.sin(v.y), x = w.dir.x; w.dir.x = x * c - w.dir.z * s; w.dir.z = x * s + w.dir.z * c; if (Math.hypot(v.x, v.z) > 0.2 || Math.abs(v.y) > 0.05) w.rate = Math.max(w.rate, 12);
+  }
   /* a hand of the small pair kept out of its own head, its neck and the great arms: `q` is moved */
   function away(q, r) { for (let n = 0; n < 2; n++) for (let k = 0; k < nb; k++) { const b = balls[k], dx = q.x - b[0], dy = q.y - b[1], dz = q.z - b[2], l = Math.hypot(dx, dy, dz) || 1e-3, w = r + b[3] - l; if (w > 0) { q.x += dx / l * w; q.y += dy / l * w * 0.5; q.z += dz / l * w; } } const y = floorAt(q.x, q.z) + r * 0.8; if (q.y < y) q.y = y; return q; }
-  return { poise, flinch, over, bite, snap, after, inMouth, clear, laid, body, away, aside };
+  return { poise, flinch, over, bite, snap, after, inMouth, clear, bow, laid, body, away, aside };
 }
