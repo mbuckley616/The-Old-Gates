@@ -45,7 +45,7 @@ const KIND = { ammo: 'Arrow', weapon: 'Weapon', shield: 'Shield', torch: 'Torch'
 const CONTROLS = [
   ['W A S D', 'move'], ['Mouse', 'look'], ['Shift', 'sprint'], ['Ctrl', 'sneak'], ['Space', 'jump'], ['Q or Left Alt', 'roll (backstep when standing)'],
   ['Left click', 'strike (three in a chain)'], ['Hold left click', 'heavy blow (hold longer for more)'],
-  ['Right click', 'guard; raise it just as a blow lands to turn it aside'], ['Tab or middle click', 'lock on to an enemy'], ['Flick the mouse, or `', 'locked on: go to the next one on that side'], ['X', 'put your weapon away, or draw it'],
+  ['Right click', 'guard; raise it just as a blow lands to turn it aside'], ['Tab or middle click', 'lock on to an enemy'], ['Flick the mouse', 'locked on: the next one that way (or the key above Tab)'], ['X', 'put your weapon away, or draw it'],
   ['E', 'speak, take, use'], ['Hold E', 'whistle for your horse, with nothing in reach'], ['R', 'drink from the flask'], ['F', 'speak the word of power'], ['I K J M', 'pack, character, journal, map'], ['Esc', 'pause'],
 ];
 /* The same list for a pad: shown from the press of a pad's button until a key or the mouse is pressed (Input.pad). One
