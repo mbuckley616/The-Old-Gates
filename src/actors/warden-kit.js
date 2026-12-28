@@ -8,7 +8,7 @@ import { lambert, RIM } from '../render/shared.js';
 import { makeSkeleton, HUMAN_BONES } from './rig.js';
 import { GLOW } from '../world/glow.js';
 
-export const K = { iron: 0, stone: 1, cut: 2, cloth: 3, light: 4, plain: 5, mail: 6, etched: 7, band: 8 /* iron with a band of script sunk down the middle of it */, breast: 9 /* iron with the gate's three arches sunk in it */, within: 10 /* the inside of the helm */ };
+export const K = { iron: 0, stone: 1, cut: 2, cloth: 3, plain: 5, mail: 6, etched: 7, band: 8 /* iron with a band of script sunk down the middle of it */, breast: 9 /* iron with the gate's three arches sunk in it */, within: 10 /* the inside of a plate: near black */ };
 export const LAID = 0.2, HINGE = [1.735, 0.05];   /* what is of a kind a fifth over its own (the rings over his head) lies back about HINGE (y, z) by `lay`, in radians */
 export const AX = 0.244;   /* where his shoulder joints stood on the first body, and so where they stand: the hands are solved from them */
 export const lerp = (a, b, t) => a + (b - a) * t, sat = (x) => Math.max(0, Math.min(1, x)), sm = (a, b, x) => { const t = sat((x - a) / (b - a)); return t * t * (3 - 2 * t); }, gs = (x, s) => Math.exp(-(x * x) / (s * s));
@@ -40,9 +40,10 @@ export class Work {
     const sg = s < 0 ? -1 : 1, f = (q, ...a) => (typeof q === 'function' ? q(...a) : q), keep = o.keep ? (i, j) => o.keep((us[i] + us[i + 1]) / 2, (vs[j] + vs[j + 1]) / 2) : () => true;
     /* how far each corner is from where the sheet ends, by its own lengths: what is worn, and what is torn (`aE`) */
     const E = G.map((r) => r.map(() => 0.2)), has = (i, j) => { if (o.wrap) i = (i + nu) % nu; return i >= 0 && i < nu && j >= 0 && j < nv && keep(i, j); }, far = (i, j, i2, j2) => { if (o.wrap) i2 = (i2 + nu) % nu; if (i2 >= 0 && i2 <= nu && j2 >= 0 && j2 <= nv) E[j][i] = Math.min(E[j][i], E[j2][i2] + Math.hypot(...sub(G[j][i], G[j2][i2]))); };
-    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) if (!(has(i, j) && has(i - 1, j) && has(i, j - 1) && has(i - 1, j - 1))) E[j][i] = 0;
+    const shut = (j) => G[j].every((p) => Math.hypot(...sub(p, G[j][0])) < 1e-6);   /* a row drawn to a point is no edge */
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) if (!((j === 0 || j === nv) && shut(j)) && !(has(i, j) && has(i - 1, j) && has(i, j - 1) && has(i - 1, j - 1))) E[j][i] = 0;
     for (let q = 0; q < 2; q++) { for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { far(i, j, i - 1, j); far(i, j, i, j - 1); far(i, j, i - 1, j - 1); } for (let j = nv; j >= 0; j--) for (let i = nu; i >= 0; i--) { far(i, j, i + 1, j); far(i, j, i, j + 1); far(i, j, i + 1, j + 1); } }
-    const lay = (d, turn, dark) => { const base = this.P.length / 3; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const p = G[j][i], n = Nn[j][i].map((x) => x * sg), uv = o.uv ? o.uv(us[i], vs[j], p) : [us[i], vs[j]], q = add(p, n, -d); _c.set(f(o.c, p, us[i], vs[j])); const c = _c.clone().multiplyScalar(dark); this.e = E[j][i]; this.v(q, turn ? n.map((x) => -x) : n, c, f(o.w, p, us[i], vs[j]), turn ? (o.kb ?? (f(o.k, p) === K.cut ? K.stone : f(o.k, p) >= K.etched ? K.iron : f(o.k, p))) : f(o.k, p), uv[0], uv[1], o.o); }
+    const lay = (d, turn, dark) => { const base = this.P.length / 3; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const p = G[j][i], n = Nn[j][i].map((x) => x * sg), uv = o.uv ? o.uv(us[i], vs[j], p) : [us[i], vs[j]], q = add(p, n, -d); _c.set(f(o.c, p, us[i], vs[j])); const c = _c.clone().multiplyScalar(dark); this.e = E[j][i]; this.v(q, turn ? n.map((x) => -x) : n, c, f(o.w, p, us[i], vs[j]), turn ? (o.kb ?? (f(o.k, p) === K.cut ? K.stone : f(o.k, p) >= K.etched || (f(o.k, p) === K.iron && this.bones) ? K.within : f(o.k, p))) : f(o.k, p), uv[0], uv[1], o.o); }
       for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) if (keep(i, j)) { const a = base + j * (nu + 1) + i, b = a + 1, c = a + nu + 1, e = c + 1; if ((sg > 0) !== turn) this.ind.push(a, b, c, b, e, c); else this.ind.push(a, c, b, b, c, e); } };
     lay(0, false, 1); this.e = 0.2;
     if (o.t) {
@@ -148,9 +149,8 @@ export function wardenMaterial(share) {
       } else if (k > 5.5 && k < 6.5) {          /* mail: rings in rows, each row laid the other way */
         vec2 q = vS.yz * 62.0; q.x += 0.5 * mod(floor(q.y), 2.0); vec2 f = fract(q) - 0.5; float r = length(f * vec2(1.0, 1.15)), ring = smoothstep(0.17, 0.1, abs(r - 0.33)); ring = mix(0.55, ring, smoothstep(0.9, 0.35, max(fwidth(q.x), fwidth(q.y))));
         d *= 0.25 + 1.05 * ring * (0.6 + 0.6 * a); hB_ = ring * 0.004; shine_ = ring * 0.7; }
-      if (k > 9.5) { d = vec3(0.01, 0.0095, 0.009) * (0.6 + 0.8 * c); shine_ = 0.0; }
+      if (k > 9.5) { d = vec3(0.0055, 0.0052, 0.005) * (0.6 + 0.8 * c); shine_ = 0.0; }
       if ((k > 1.5 && k < 2.5) || (k > 6.5 && k < 7.5)) { vec2 q = vS.yz / (k < 3.0 ? 0.03 : 0.024); float w = max(fwidth(q.x), fwidth(q.y)); cutK = mix(cut_(q, clamp(w * 0.7, 0.02, 0.3)), 0.34, smoothstep(0.35, 0.9, w)); d *= mix(1.0, 0.3, cutK); hB_ -= cutK * 0.006; }
-      if (k > 3.5 && k < 4.5) { if (uLife < 0.01) discard; d = vec3(0.012); }
       hB_ *= near; diffuseColor.rgb = d * uTint; }`,
     fnormal: '{ vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec3 g = sign(det) * (dFdx(hB_) * 1.66 * r1 + dFdy(hB_) * 1.66 * r2); normal = normalize(max(abs(det), 1e-9) * normal - g); }',
     flight: RIM + /* glsl */`{
@@ -163,19 +163,30 @@ export function wardenMaterial(share) {
       float str = lf_ * (0.3 * br + 1.25 * t + 1.1 * front);
       outgoingLight += uLight * cutK * str * 1.15;
       if (k > 9.5) { float q_ = distance(vR, vec3(0.0, 1.69, 0.05)); outgoingLight += uLight * lf_ * (0.4 + t) * 0.0011 / (0.003 + q_ * q_); }   /* the inside of the helm: dark, and a light a long way in */
-      if (k > 3.5 && k < 4.5) { float fr = pow(max(dot(normal, V), 0.0), 2.2), s = texture2D(noiseTex, vec2(vS.y * 1.6, vS.z * 0.45 - uTime * 0.22)).r, s2 = texture2D(noiseTex, vec2(vS.y * 3.1 + 0.4, vS.z * 0.8 - uTime * 0.4)).g; outgoingLight = uLight * lf_ * (0.03 + fr * (0.08 + 1.9 * smoothstep(0.36, 0.86, s) + 0.6 * smoothstep(0.55, 0.8, s2))) * (0.62 + 0.18 * br + 0.9 * t + 0.4 * front); }
       outgoingLight = mix(outgoingLight, vec3(1.6, 1.25, 0.9), uFlash) + uGlow; }`,
   });
   m.userData = { ...u }; return m;
+}
+/* what is between the plates. Not a thing: a dark that is thickest at its middle and nothing at its sides, and in the middle of the dark a cold light
+   that is gone long before it comes to the iron. `aS.y` is the height of the gap it is seen in and `aS.x` how far up and down from there the light goes; it brightens as he winds up, and goes out as the script does */
+export function darkMaterial(u) {
+  return lambert({ transparent: true, depthWrite: false, side: THREE.FrontSide }, {
+    key: 'warden-dark', uniforms: { uFlash: u.flash, uWake: u.wake, uLife: u.life, uGut: u.gut, uLight: u.light }, vpars: 'attribute vec4 aS; attribute vec3 aOff; varying vec4 vS; varying vec3 vR;', vmain: 'vS = aS; vR = position;',
+    fpars: 'uniform sampler2D noiseTex; uniform float uFlash; uniform float uWake; uniform float uLife; uniform float uGut; uniform vec3 uLight; varying vec4 vS; varying vec3 vR;',
+    flight: /* glsl */`{ float nv_ = max(dot(normal, normalize(vViewPosition)), 0.0), t = clamp(uWake * 1.25 - vS.w, 0.0, 0.25) * 4.0, on_ = uLife * (1.0 - smoothstep(0.15, 0.85, uGut)) * (1.0 - 0.35 * step(0.02, uGut) * step(0.6, fract(sin(floor(uTime * 24.0)) * 43.7)));
+      float n1_ = texture2D(noiseTex, vec2(vR.x * 2.6 + vR.z * 1.7, vR.y * 2.2 - uTime * 0.07)).r, n2_ = texture2D(noiseTex, vec2(vR.x * 3.4 - vR.z * 2.3 + 0.4, vR.y * 2.6 - uTime * 0.12)).g, mist = 0.25 + 0.75 * smoothstep(0.2, 0.9, 0.6 * n1_ + 0.4 * n2_), h_ = (vR.y + (n1_ - 0.5) * 0.03 - vS.y) / vS.x, core = (0.75 * pow(nv_, 18.0) + 0.2 * pow(nv_, 6.0)) * exp(-h_ * h_);
+      outgoingLight = uLight * mix(vec3(0.45, 0.66, 1.0), vec3(1.0), smoothstep(0.1, 0.9, core * (0.4 + 0.6 * t))) * core * mist * on_ * (0.2 + 0.75 * t + 0.03 * sin(uTime * 1.1)); diffuseColor.a = 0.985 * smoothstep(0.0, 0.22, nv_) * smoothstep(0.0, 0.5, on_) * (1.0 - uFlash * 0.5); }`,
+  });
 }
 /* a body on his bones, and its maul in the hand. `make(rough)` lays the two meshes; both are made once and shared by every one of him there is,
    with a rough one of a third the triangles for whoever sees him from across the hall (`far`; warden-pose.js puts it on) */
 const made = new Map();
 export function bodyOf(make) {
-  if (!made.has(make)) { const [W, H] = make(false), [F] = make(true); made.set(make, { near: W.geometry(), far: F.geometry(), maul: H.geometry(), tris: [W, F, H].map((q) => q.ind.length / 3) }); }
+  if (!made.has(make)) { const [W, H, L] = make(false), [F] = make(true); made.set(make, { dark: L.geometry(), near: W.geometry(), far: F.geometry(), maul: H.geometry(), tris: [W, F, H].map((q) => q.ind.length / 3) }); }
   const g = made.get(make), defs = HUMAN_BONES.map((d) => d.slice()); for (const d of defs) if (/^(arm|fore|hand)/.test(d[0])) d[2] *= AX / 0.2;
   const skel = makeSkeleton(defs), mat = wardenMaterial(), mesh = new THREE.SkinnedMesh(g.near, mat); mesh.add(skel.root); mesh.bind(new THREE.Skeleton(skel.list));
   mesh.castShadow = true; mesh.receiveShadow = true; mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.6); mesh.frustumCulled = false;
-  const root = new THREE.Group(); root.add(mesh); const maul = new THREE.Mesh(g.maul, wardenMaterial(mat.userData)); maul.castShadow = true; maul.receiveShadow = true; maul.userData = { len: 1.5, kind: 'greatclub' };
-  return { root, mesh, bones: skel.bones, list: skel.list, rest: skel.rest, defs, spec: { skull: true, hairStyle: 'bald' }, maul, near: g.near, far: g.far, tris: g.tris };
+  const dark = new THREE.SkinnedMesh(g.dark, darkMaterial(mat.userData)); dark.bind(mesh.skeleton, mesh.bindMatrix); dark.frustumCulled = false; mat.addEventListener('dispose', () => dark.material.dispose()); dark.castShadow = false; dark.receiveShadow = false;
+  const root = new THREE.Group(); root.add(mesh, dark); const maul = new THREE.Mesh(g.maul, wardenMaterial(mat.userData)); maul.castShadow = true; maul.receiveShadow = true; maul.userData = { len: 1.5, kind: 'greatclub' };
+  return { root, mesh, dark, bones: skel.bones, list: skel.list, rest: skel.rest, defs, spec: { skull: true, hairStyle: 'bald' }, maul, near: g.near, far: g.far, tris: g.tris };
 }

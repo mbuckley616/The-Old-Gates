@@ -23,9 +23,9 @@ const _a = new V3(), _b = new V3(), _q = new QT(), _m = new M4(), _n = new M4(),
 const known = new WeakMap();
 function piecesOf(g) {
   if (known.has(g)) return known.get(g);
-  const id = g.userData.piece, n = PIECES.length, P = g.attributes.position.array, I = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array, S = g.attributes.aS.array, box = PIECES.map(() => [9, 9, 9, -9, -9, -9]), on = PIECES.map(() => ({}));
+  const id = g.userData.piece, n = PIECES.length, P = g.attributes.position.array, I = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array, box = PIECES.map(() => [9, 9, 9, -9, -9, -9]), on = PIECES.map(() => ({}));
   const si = new Uint16Array(id.length * 4), sw = new Float32Array(id.length * 4);
-  for (let i = 0; i < id.length; i++) { si[i * 4] = id[i]; sw[i * 4] = 1; if (Math.floor(S[i * 4] + 0.5) === 4) continue; const b = box[id[i]], o = on[id[i]]; for (let k = 0; k < 3; k++) { b[k] = Math.min(b[k], P[i * 3 + k]); b[k + 3] = Math.max(b[k + 3], P[i * 3 + k]); } for (let k = 0; k < 4; k++) if (W[i * 4 + k] > 0) o[I[i * 4 + k]] = (o[I[i * 4 + k]] || 0) + W[i * 4 + k]; }
+  for (let i = 0; i < id.length; i++) { si[i * 4] = id[i]; sw[i * 4] = 1; const b = box[id[i]], o = on[id[i]]; for (let k = 0; k < 3; k++) { b[k] = Math.min(b[k], P[i * 3 + k]); b[k + 3] = Math.max(b[k + 3], P[i * 3 + k]); } for (let k = 0; k < 4; k++) if (W[i * 4 + k] > 0) o[I[i * 4 + k]] = (o[I[i * 4 + k]] || 0) + W[i * 4 + k]; }
   const apart = new THREE.BufferGeometry(); for (const k in g.attributes) if (!/^skin/.test(k)) apart.setAttribute(k, g.attributes[k]); apart.setIndex(g.index); apart.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); apart.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
   const r = { n, geo: apart, at: box.map((b) => new V3((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2)), half: box.map((b) => new V3((b[3] - b[0]) / 2, (b[4] - b[1]) / 2, (b[5] - b[2]) / 2)), on: on.map((o) => { const e = Object.entries(o), t = e.reduce((s, q) => s + q[1], 0); return e.map(([b, w]) => [+b, w / t]); }) };
   known.set(g, r); return r;
@@ -41,7 +41,7 @@ export class Fall {
       return this.part(name, _m, K.at[i], K.half[i], i);
     });
     this.bones = PIECES.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false; return b; });
-    mesh.geometry = K.geo; mesh.skeleton = new THREE.Skeleton(this.bones, PIECES.map(() => new M4())); this.old = sk;
+    f.rig.dark.visible = false; mesh.geometry = K.geo; mesh.skeleton = new THREE.Skeleton(this.bones, PIECES.map(() => new M4())); this.old = sk;
     /* the hammer is one piece more, with a matrix of its own */
     const h = this.maul = f.rig.maul; h.geometry.computeBoundingBox(); const b = h.geometry.boundingBox; h.matrixAutoUpdate = h.matrixWorldAutoUpdate = false;
     this.P.push(this.part('maul', h.matrixWorld, b.getCenter(new V3()), b.getSize(new V3()).multiplyScalar(0.5), 31)); this.lay();
