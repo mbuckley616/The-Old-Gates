@@ -97,13 +97,13 @@ export const Market = {
       if (up && q.v < 1.2) { const r = b.deck.pos.distanceTo(G.player.pos); if (r < best) { best = r; at = b; } }
     }
     /* what she sells, laid out on her hatch: seen from your own rail */
-    if (at && best < 70) this.show(at); else this.shut(); Trader.at = at && this.open(at.q) ? at : null;
+    if (at && best < 40) this.show(at); else this.shut(); Trader.at = at && this.open(at.q) ? at : null;
     this.dip = damp(this.dip, 0, 1, dt);
   },
   show(b) {
     const S = Trader.stock(b.q), key = b.q.id + S.sells.join(); if (this.laid !== key) { this.shut(); this.laid = key; this.g = new THREE.Group(); this.g.name = 'sea:trade:goods'; this.g.matrixAutoUpdate = false; this.root.add(this.g); this.goods = [];
       const C = HATCH[b.people], ids = S.sells.filter(hasThing).slice(0, 10), n = ids.length, per = Math.ceil(n / 2), box = new THREE.Box3(), v = new V3();
-      ids.forEach((id, i) => { const m = thing(id), side = i < per ? -1 : 1, k = i % per; box.setFromBufferAttribute(m.geometry.attributes.position).getSize(v); const z = clamp((THINGS[id].size || 0.3) * 1.5 / Math.max(v.x, v.y, v.z), 0.05, Math.min(0.5 / Math.max(v.x, v.z), 0.62 / v.y)); m.scale.setScalar(z); m.position.set(C.x + side * C.hx * 0.52, C.y - box.min.y * z, C.z + ((k + 0.5) / per * 2 - 1) * C.hz * 0.86); m.rotation.y = side * Math.PI / 2 + 0.5 * Math.sin(i * 2.4); m.castShadow = true; this.g.add(m); this.goods.push(m); }); }
+      ids.forEach((id, i) => { const m = thing(id), side = i < per ? -1 : 1, k = i % per; box.setFromBufferAttribute(m.geometry.attributes.position).getSize(v); const z = clamp((THINGS[id].size || 0.3) * 1.5 / Math.max(v.x, v.y, v.z), 0.05, Math.min(0.5 / Math.max(v.x, v.z), 0.62 / v.y)); m.scale.setScalar(z); const flat = !!THINGS[id].sway; m.rotation.order = 'YXZ'; if (flat) m.rotation.x = -Math.PI / 2; /* (what is flat lies down) */ m.position.set(C.x + side * C.hx * 0.5, C.y + 0.012 - (flat ? box.min.z : box.min.y) * z, C.z + ((k + 0.5) / per * 2 - 1) * C.hz * 0.86); m.rotation.y = side * Math.PI / 2 + 0.5 * Math.sin(i * 2.4); m.castShadow = false; /* (ten small things in every map of the shadows were a hundred thousand triangles) */ this.g.add(m); this.goods.push(m); }); }
     this.g.matrix.copy(b.deck.m); this.g.matrixWorldNeedsUpdate = true;
   },
   shut() { if (!this.g) return; this.root.remove(this.g); for (const m of this.goods) m.geometry.dispose(); this.g = null; this.goods = []; this.laid = null; },

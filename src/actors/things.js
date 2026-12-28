@@ -581,7 +581,7 @@ export const THINGS = {
   } },
   /* a square of white glaze with a blue star of eight points on it, four gold corners, its red clay showing at the edge */
   glazed_tile: { size: 0.2, up: 0.12, sway: 0.7, draw(M) {
-    M.ink(0xa8583a, { jit: 0.08 }).box(0.84, 0.84, 0.09, [0, 0, -0.02], 0.012); M.ink(0xeeece2, { gloss: 0.9, jit: 0.01, tint: (c, x, y) => { const r = Math.hypot(x, y), a = Math.atan2(y, x), s = 0.2 + 0.12 * Math.abs(Math.cos(a * 4)) * Math.abs(Math.cos(a * 4)); blend(c, 0x255c9c, ease(s + 0.012, s - 0.012, r)); blend(c, 0xeeece2, ease(0.1, 0.08, r)); blend(c, 0xc9962e, ease(0.05, 0.035, r)); blend(c, 0x255c9c, bump(Math.max(Math.abs(x), Math.abs(y)) - 0.37, 0.012)); blend(c, 0xc9962e, ease(0.13, 0.115, Math.hypot(Math.abs(x) - 0.4, Math.abs(y) - 0.4))); } }).sheet((u, v) => [(u - 0.5) * 0.8, (v - 0.5) * 0.8, 0.03], 72, 72);
+    M.ink(0xa8583a, { jit: 0.08 }).box(0.84, 0.84, 0.09, [0, 0, -0.02], 0.012); M.ink(0xeeece2, { gloss: 0.9, jit: 0.01, tint: (c, x, y) => { const r = Math.hypot(x, y), a = Math.atan2(y, x), s = 0.2 + 0.12 * Math.abs(Math.cos(a * 4)) * Math.abs(Math.cos(a * 4)); blend(c, 0x255c9c, ease(s + 0.012, s - 0.012, r)); blend(c, 0xeeece2, ease(0.1, 0.08, r)); blend(c, 0xc9962e, ease(0.05, 0.035, r)); blend(c, 0x255c9c, bump(Math.max(Math.abs(x), Math.abs(y)) - 0.37, 0.012)); blend(c, 0xc9962e, ease(0.13, 0.115, Math.hypot(Math.abs(x) - 0.4, Math.abs(y) - 0.4))); } }).sheet((u, v) => [(u - 0.5) * 0.8, (v - 0.5) * 0.8, 0.03], 48, 48);
   } },
   /* a brown stoneware crock, a waxed cloth tied over it, one long drip of dark gold down its side */
   honey: { size: 0.24, up: 0.3, yaw: 0.3, draw(M) {

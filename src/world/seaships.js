@@ -34,7 +34,7 @@ const NOTE = { hunts: { mark: 'A black sail has turned toward you.', gate: 'Patc
   /* a trader and her master (Session 3910) */
   trader: 'A trader. Steer for her, or slow down near her, and she will stop for you.', heaves: 'She has seen you, and is taking in her sails.',
   aurenne: { waits: '“Lie to beside us, sails in. My people will do the rest.”', moored: '“Be welcome aboard. The hold is open, and the prices are honest.”', blade: '“Put that away, if you please. No contract was ever signed under one.”', knocked: '“Have a care! That is new paint.”', sour: '“Enough. I trade with those who can steer.”', goes: '“I have a day to keep. A fair wind to you.”', off: '“A pleasure, and a fair wind to you.”' },
-  gate: { waits: '“Take your sails in and lie still. We’ll come to you.”', moored: '“Mind the plank. It has had better days, and so have I.”', blade: '“A drawn sword never got a better price. Put it up.”', knocked: '“She’s old, not deaf. Steer round her.”', sour: '“Twice bitten. Find another ship to lean on.”', goes: '“Daylight won’t wait, and nor will the cheese.”', off: '“Go well. Tell them who sold it you.”' } };
+  gate: { waits: '“Take your sails in and lie still. We’ll come to you.”', moored: '“Mind the plank. It has had better days, and so have I.”', blade: '“A drawn sword never got a better price. Put it up.”', knocked: '“She’s old, not deaf. Steer round her.”', sour: '“Twice bitten. Find another ship to lean on.”', goes: '“Daylight won’t wait, and nor will the bread.”', off: '“Go well. Tell them who sold it you.”' } };
 const V3 = THREE.Vector3, _v = new V3(), _w = new V3();
 
 /* the lamps they carry, as they are seen from far off at night */
