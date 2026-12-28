@@ -33,18 +33,18 @@ const LOW = { ...MOVES.d_sweep, name: 'an_low', holds: true };
 const held = (f, name) => { const m = f.moves.find((q) => q.name === name); return m && { ...m, name: 'an_' + name, dur: m.dur + 0.1, holds: true }; };
 
 /* whom it has landed on: a roll or a guard is nobody */
-G.on('hit', (att) => { if (att && att.answer) att.answer.fed = true; });
+G.on('hit', (att) => { if (att && att.giveback) att.giveback.fed = true; });
 
 const KIND = {
   wolf: () => ASIDE, alpha: () => ASIDE, wraith: () => DRIFT,
   bandit: () => OVER, chief: () => OVER, dead: () => LOW,
-  boar: (f) => (f.answer.hook = f.answer.hook || held(f, 'hook')),
+  boar: (f) => (f.giveback.hook = f.giveback.hook || held(f, 'hook')),
   archer: (f) => (f.corner && f.corner.st === 'blade' ? SHOVE : null),
 };
 const RING = { bandit: 'block', chief: 'block', dead: 'undead_groan', boar: 'boar_grunt', wolf: 'wolf_growl', alpha: 'wolf_growl', wraith: 'wraith_wail', archer: 'jump' };
 
 function begin(f, tg) {
-  const A = f.answer, mv = KIND[f.type](f); if (!mv) return false; const d = f.dist(tg);
+  const A = f.giveback, mv = KIND[f.type](f); if (!mv) return false; const d = f.dist(tg);
   /* a blow wants its turn as any does; a leap aside does not */
   if (!mv.aside && !f.token()) return false;
   f.mode = 'move'; f.mt = 0; f.yaw = f.yawTo(tg); A.n = 0; A.at = G.t; A.fed = false; A.count = (A.count || 0) + 1; say(RING[f.type], f.pos, 0.9);
@@ -54,7 +54,7 @@ function begin(f, tg) {
 }
 /* given to one of the third grade or over, once, as it is graded (game/grades.js) */
 export function answers(f) {
-  if (!KIND[f.type] || f.answer) return; const A = f.answer = { n: 0, till: -9, at: -99, openT: -9, fed: false, act: null };
+  if (!KIND[f.type] || f.giveback) return; const A = f.giveback = { n: 0, till: -9, at: -99, openT: -9, fed: false, act: null };
   const hurt = f.onHurt.bind(f), run = f.runMove.bind(f);
   f.onHurt = (from, def, kx, kz) => {
     const a = f.act, hand = !(def.shot || def.spell || def.word), tg = from;

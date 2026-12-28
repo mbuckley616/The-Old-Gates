@@ -558,7 +558,7 @@ try {
      wolf of it, struck twice, springs aside. It counts nothing of a kind: what a region holds is the region's */
   const grd = await page.evaluate(async () => {
     const was = G.noDraw, e0 = G.errs.length, { shade, gradeOf, GRADES, WHERE } = await import('/src/game/grades.js'), { strike } = await import('/src/game/combat.js'), { S } = await import('/src/game/state.js'); G.noDraw = true; const of = (id) => G.foes.find((f) => f.id === id), out = {};
-    G.jump('bridge'); G.run(3, 1 / 30); const w = of('road:0'); out.none = w.grade === 1 && w.hpMax === 30 && w.through === undefined && !w.answer && G.foes.every((f) => f.team !== 'foe' || f.k.prey || f.grade > 0);
+    G.jump('bridge'); G.run(3, 1 / 30); const w = of('road:0'); out.none = w.grade === 1 && w.hpMax === 30 && w.through === undefined && !w.giveback && G.foes.every((f) => f.team !== 'foe' || f.k.prey || f.grade > 0);
     out.named = [['farmstead:1', 'bandit'], ['pack:lowroad:1', 'archer'], ['embers:giant', 'colossus'], ['leviathan:0', 'leviathan']].map(([id, kind]) => { const q = S.c.quests; S.c.quests = {}; S.w.flags.act = true; const n = gradeOf({ id, kind }); delete S.w.flags.act; S.c.quests = q; return n; }).join('');
     out.thin = ['vale', 'coast'].map((r) => { const was = G.region; G.region = r; const n = G.grading.thin([0, 1, 2].map((i) => ({ id: 'pack:t:' + i, kind: 'wolf', band: 'gang:t' }))).length; G.region = was; return n; }).join('');
     out.table = Object.values(WHERE).every((t) => Object.values(t).every((n) => GRADES[n]));
