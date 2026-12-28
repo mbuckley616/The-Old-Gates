@@ -30,6 +30,7 @@ import { strike, targets } from '../game/combat.js';
 import { canTake, seize, hold, hurt, fling } from './taken.js';
 import { Zones } from '../world/collide.js';
 import { lambert } from '../render/shared.js';
+import { Post } from '../render/post.js';
 import { clamp, damp, dampAngle, angDelta, sat, smooth, rng, vnoise } from '../core/util.js';
 
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion;
@@ -297,6 +298,7 @@ function trollShape() {
   return geo;
 }
 export function buildTroll() {
+  rockReady();
   const skel = makeSkeleton(BONES), mesh = new THREE.SkinnedMesh(keptShape('troll', trollShape), bodyMaterial());
   mesh.add(skel.root); mesh.bind(new THREE.Skeleton(skel.list)); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
   const root = new THREE.Group(); root.add(mesh); root.rotation.order = 'YXZ';
@@ -305,6 +307,8 @@ export function buildTroll() {
 
 // ---- stone that is not part of it: the boulder it throws, the slab it tears up, and what a boulder breaks into
 let stoneMat = null;
+/* the rock's own look, held in the scene from the troll's making, so the first stone it throws has nothing to wait for (`later`, render/post.js) */
+function rockReady() { if (!stoneMat) Post.keep(G.scene, stoneMat = lambert({ vertexColors: true })); }
 function stone(geo, tint, o) {
   const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position, c = new Float32Array(p.count * 3), base = hex(STONE), dk = hex(STONE_D), m0 = hex(MOSS), ea = hex(EARTH), li = hex(LICHEN);
   tint(p);
@@ -317,7 +321,6 @@ function stone(geo, tint, o) {
     for (let j = 0; j < 3; j++) { c[(i + j) * 3] = k[0]; c[(i + j) * 3 + 1] = k[1]; c[(i + j) * 3 + 2] = k[2]; }
   }
   g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-  if (!stoneMat) stoneMat = lambert({ vertexColors: true });
   const m = new THREE.Mesh(g, stoneMat); m.castShadow = true; m.frustumCulled = false; return m;
 }
 const lumpy = (amp, f, seed) => (p) => { for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + (vnoise(x * f + y * f * 0.7, z * f - y * f * 0.5, seed) - 0.5) * amp; p.setXYZ(i, x * k, y * k, z * k); } };

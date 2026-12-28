@@ -155,7 +155,15 @@ async function run(opt = {}) {
 }
 
 // ---- the count: no clock, one frame of each view at each quality and what the renderer says it drew
-function count() {
+/* The frame is made whole, every shader and every buffer of it, and only the last word is not said: the card is not told to fill the picture in. What is
+   counted is what three asks of the card, so the counts are the same; a machine with no graphics card spent most of the `budget` suite filling in
+   pictures nobody looks at (Session 3873). Whether a view draws as it should is the `links` suite's and tools/look.mjs's */
+const unfilled = (fn) => {
+  const gl = G.renderer.getContext(), four = ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced'];
+  for (const f of four) gl[f] = () => {}; try { return fn(); } finally { for (const f of four) delete gl[f]; }
+};
+const count = () => unfilled(counted);
+function counted() {
   const manual = G.manual; G.manual = true; G.holdScale(true);
   const rows = []; loads.length = 0;
   try {

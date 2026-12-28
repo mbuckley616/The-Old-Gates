@@ -155,6 +155,18 @@ export class Post {
     this.r.setRenderTarget(this.rt);
     this.r.compile({ traverse: (fn) => scene.traverseVisible(fn), traverseVisible() {} }, camera, scene);
   }
+  /* and those of whatever is here and not to be seen yet: a spark's ribbon, a word's fire, a ring on the ground, somebody who is still far off. Asked for as
+     it is first drawn, each stops the game in the middle of the blow that shows it, and the card makes them just as well beforehand, one to a step, in the time a
+     frame leaves over (main.js, core/idle.js; Session 3873). An effect that makes its material as it happens keeps one of the same kind hidden in the scene
+     (`keep`), both to be asked for here and because three lets a shader go with the last thing drawn with it, and would make it again each time */
+  *later(scene, camera) {
+    const r = this.r, seen = new Set(), list = []; scene.traverse((o) => { if (!o.isMesh && !o.isPoints && !o.isLine && !o.isSprite) return; const M = [].concat(o.material); if (M.every((m) => seen.has(m) || (r.properties.has(m) && r.properties.get(m).currentProgram))) return; M.forEach((m) => seen.add(m)); list.push(o); }); yield;
+    for (const o of list) { if ([].concat(o.material).some((m) => !m)) continue; const was = r.getRenderTarget(); r.setRenderTarget(this.rt); try { r.compile({ traverse: (fn) => fn(o), traverseVisible() {} }, camera, scene); } finally { r.setRenderTarget(was); } yield; }
+    /* and the finished picture as a save's small copy is cut from it: into a texture, where the frame's own goes to the screen (game/picture.js) */
+    const was = r.getRenderTarget(); this.quad.material = this.final; r.setRenderTarget(this.mips[0]); r.compile(this.qscene, this.cam); r.setRenderTarget(was);
+  }
+  /* materials held for `later`: `o`, what the mesh that will wear it is like (instanced, boned) */
+  static keep(scene, mats, o = {}) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); for (const m of [].concat(mats)) { const q = Object.assign(new THREE.Mesh(g, m), o); q.name = 'kept'; q.visible = false; q.matrixAutoUpdate = false; scene.add(q); } }
   pass(mat, target) { this.quad.material = mat; this.r.setRenderTarget(target); this.r.render(this.qscene, this.cam); }
   render(scene, camera) {
     const r = this.r, H = this.hush, f0 = this.final.uniforms, W = this.water && this.water.on ? this.water : null /* the eye is under water (fx/underwater.js; Session 3614) */, deep = H.k > 0.001 || !!W || !!this.over;
