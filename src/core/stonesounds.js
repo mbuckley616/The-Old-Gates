@@ -1,5 +1,5 @@
 // The old stones heard (Session 3826; the voices and the machine, Session 3848: core/chant.js, which has his words for both). A stone turned over wakes to `stone_reveal_…`,
-// a touched one gives to `stone_gift_…`, and a great gate's light, which is a part of a longer scene and quicker (`lightInto`, game/earned.js), to `stone_light_…`.
+// a touched one gives to `stone_gift_…`, and a great gate's light, where one may walk in it (`lightInto`, game/earned.js), to the quicker `stone_light_…`; water's gate gives to `stone_gift_water` (Session 3874).
 // Beside the chant, what is neither voice nor machine: the ground, the wind or the water drawn in, and let go. And `stone_hum`, what the ground does near one.
 // Three versions, until Michael has chosen by ear: `&sound=a` on a link is mostly voices, `b` half and half (the one played with nothing said), `c` mostly machine.
 import { query } from '../game/late.js';

@@ -85,7 +85,7 @@ export const Moment = {
   /* near one for the first time: its sounds are fetched and its shaders made, so that the moment itself waits for nothing */
   ready() { if (hum) return; hum = true; make(); say('stone_near', G.player.pos); if (!G.post || G.noDraw) return; const r = G.renderer, had = r.getRenderTarget(), c = { traverse: (fn) => halo.traverse(fn), traverseVisible() {} }; r.setRenderTarget(null); r.compile(c, G.camera, sky); const q = new THREE.Mesh(halo.children[0].geometry, runes); r.compile({ traverse: (fn) => fn(q), traverseVisible() {} }, G.post.cam, G.post.qscene); r.setRenderTarget(had); },
   begin(kind, st, then, told) {
-    if (this.on) this.cut(); make(); Object.assign(this, { on: true, st, kind, t: 0, real: 0, slow: kind === 'gift' && !!st.drawn && !st.free, then: then || null, told: told || null, hit: false, off: false, mine: true, who: S.c });
+    if (this.on) this.cut(); make(); Object.assign(this, { on: true, st, kind, t: 0, real: 0, slow: kind === 'gift' && (!!st.drawn || !!st.long) && !st.free, then: then || null, told: told || null, hit: false, off: false, mine: true, who: S.c });
     const p = G.player, F = st.drawn, K = kinOf(st.magic), size = F ? F.r : 1.7, flat = !F || st.o.form === 'flat'; this.flat = flat; this.size = size;
     say('stone_' + (kind === 'gift' && !this.slow ? 'light' : kind) + '_' + (st.magic === 'water' ? 'water' : 'wind'), p.pos); p.upT = Math.max(p.upT, G.t + LASTS[kind] + (this.slow ? LATE : 0) + 0.3);
     Hush.on({ music: 'none', secs: kind === 'gift' ? 0.55 : 0.75 });

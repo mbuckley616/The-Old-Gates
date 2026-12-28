@@ -20,6 +20,7 @@ import { alsoInSpareTime } from '../core/idle.js';
 import { Mesher, SURF } from './kit.js';
 import { Swell } from './swell.js';
 import { THINGS } from './seachart.js';
+import { wayUp, waySolids } from './seaice-way.js';   /* what shows where one gets up on to it (Session 3874) */
 import { CHEST, HALL, MADE, NICHE, TURN, floorOf, hollow, iceAt, into, makeIce, mountain, out, within } from './seaice.js';
 import { clamp, lerp, rng, smooth } from '../core/util.js';
 
@@ -29,7 +30,7 @@ export const COURSE = { x: Q.x, z: Q.z, rx: 210, rz: 130, pace: 0.9 };
 export const courseAt = (day, hour) => { const a = ((day + hour / 24) % 1) * TAU; return [COURSE.x + Math.cos(a) * COURSE.rx, COURSE.z + Math.sin(a) * COURSE.rz]; };
 
 export const Ice = {
-  pinned: false, made: false, group: null, job: null, mats: null, chest: null, box: null, bits: [], small: null, foam: null, next: 9, shut: 0,
+  pinned: false, made: false, group: null, job: null, mats: null, chest: null, box: null, bits: [], small: null, foam: null, solids: [], next: 9, shut: 0,
   build(root) {
     if (this.made) return; this.made = true; this.group = new THREE.Group(); this.group.name = 'sea:ice'; this.group.rotation.y = TURN; root.add(this.group); this.job = this.work(); alsoInSpareTime(this.job); [Q.x, Q.z] = courseAt(G.S.w.day || 1, G.sky.hour);
     const c = out(CHEST.x, CHEST.z), n = Zones.sea.n; G.emit('built', 'sea', { chests: [{ id: 'sea:ice', zone: 'sea', x: c[0], z: c[1], y: floorOf(CHEST.x, CHEST.z), yaw: TURN - Math.PI / 2, reach: 2 }], spots: [] });
@@ -41,7 +42,7 @@ export const Ice = {
   /* its shape is worked out in the time frames leave, and at once if somebody is near (`ready`) */
   *work() {
     yield* makeIce(); const m = this.mats = iceMaterials(), add = (g, mat, name, cast) => { const e = new THREE.Mesh(g, mat); e.name = name; e.castShadow = cast; e.receiveShadow = !cast; this.group.add(e); return e; };
-    this.shell = add(MADE.shell, m.shell, 'ice:shell', true); add(MADE.lip, m.shell, 'ice:lip', true); this.inside = add(MADE.inside, m.inside, 'ice:inside', false); this.group.add(offerings()); this.group.add(camp()); this.edge(); this.growlers();
+    this.shell = add(MADE.shell, m.shell, 'ice:shell', true); add(MADE.lip, m.shell, 'ice:lip', true); this.inside = add(MADE.inside, m.inside, 'ice:inside', false); this.group.add(offerings()); this.group.add(camp()); this.group.add(wayUp()); waySolids((x, z, r, a, b) => { const [X, Z] = out(x, z); this.solids.push(Zones.sea.circle(X, Z, r, a, b)); }); this.edge(); this.growlers();
     gloomMap({ zone: 'sea', x: 0, z: 0, hx: 58, hz: 58, dark: () => (this.pinned ? 0.38 : 0), mouth: out(-9, 46), ramp: [2, 26] }, (X, Z) => { const [x, z] = into(X, Z); if (z > 48) return null; for (let y = 47; y > 6; y -= 3) for (const [a, b] of [[0, 0], [1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]]) if (hollow(x + a, y, z + b) > 0) return y + 3; return null; });
     this.done = true; this.pin(this.pinned, true);
   },
@@ -61,7 +62,7 @@ export const Ice = {
   },
   /* the sea's numbers begin at its middle and go with it, or they do not */
   pin(on, now) {
-    if (on === this.pinned && !now) return; this.pinned = on; if (on) this.ready(); if (this.box) this.box.dead = !on; if (this.chest) this.chest.group.visible = on && G.zone === 'sea';
+    if (on === this.pinned && !now) return; this.pinned = on; if (on) this.ready(); if (this.box) this.box.dead = !on; for (const q of this.solids) q.dead = !on; if (this.chest) this.chest.group.visible = on && G.zone === 'sea';
     const o = out(HALL.x, HALL.z - 2); shelter({ id: 'sea:ice:hall', zone: 'sea', kind: 'stone', x: o[0], z: o[1], yaw: TURN, hx: on ? 46 : 0, hz: on ? 30 : 0, top: 44, floor: 0 }); const w = out(-6, 30); shelter({ id: 'sea:ice:way', zone: 'sea', kind: 'stone', x: w[0], z: w[1], yaw: TURN, hx: on ? 13 : 0, hz: on ? 14 : 0, top: 14, floor: 0 });
   },
   /* asked once a step of the crossing (game/crossing.js, `pin`): `C` it, `x`, `z` where you are in the world */
@@ -76,7 +77,7 @@ export const Ice = {
   },
   update(dt) {
     if (this.fire) this.fire.zone = this.pinned && G.S.c.found && G.S.c.found['sea-ice'] ? 'sea' : '';
-    if (this.chest) this.chest.group.visible = this.pinned && G.zone === 'sea'; if (!this.made || !this.done) return; const o = SEA.origin, p = G.player, e = G.camera.position, gx = Q.x - o[0], gz = Q.z - o[1], far = Math.hypot(e.x - gx, e.z - gz); this.group.position.set(gx, 0, gz); this.group.visible = far < 6500 && G.zone === 'sea'; this.inside.visible = far < 260; this.foam.visible = this.small.visible = far < 1500; if (!this.group.visible) return;
+    if (this.chest) this.chest.group.visible = this.pinned && G.zone === 'sea'; if (!this.made || !this.done) return; const o = SEA.origin, p = G.player, e = G.camera.position, gx = Q.x - o[0], gz = Q.z - o[1], far = Math.hypot(e.x - gx, e.z - gz); this.group.position.set(gx, 0, gz); this.group.visible = far < 6500 && G.zone === 'sea'; this.inside.visible = far < 1200;   /* (from two hundred and sixty metres off the sky was seen through the mountain by its own way in) */  this.foam.visible = this.small.visible = far < 1500; if (!this.group.visible) return;
     { const [a, b] = into(e.x - gx, e.z - gz); _e.set(a, e.y, b); } const s = U.uSunDir.value, [sx, sz] = into(s.x, s.z); ICE_U.uSunL.value.set(sx, s.y, sz); lightIce(_e);
     const [px, pz] = into(p.pos.x - gx, p.pos.z - gz), inn = this.pinned && within(px, p.pos.y, pz); this.inn = inn;
     /* the clear ice in the middle of the hall slides the feet a little: nothing is there to be slid into */
