@@ -27,7 +27,7 @@ import { SEA, Seas } from '../world/sea.js';
 import { Swell } from '../world/swell.js';
 import { spawnFoes } from '../actors/foes.js';
 import { Drops } from './drops.js';
-import { Light } from '../world/lighthouse-live.js'; import { LIGHT } from '../world/lighthouse.js'; import { Fog } from '../world/fogbank.js';
+import { Light } from '../world/lighthouse-live.js'; import { LIGHT } from '../world/lighthouse.js'; import { Fog } from '../world/fogbank.js'; import { Deep } from '../world/fogdeep.js';
 import { Ice } from '../world/seaice-live.js'; import { Town } from '../world/seatown-live.js'; import { Rings } from '../world/fiverings-live.js';
 import { Island } from '../world/seaisle-live.js';   /* the island that breathes (Session 3854) */
 import { Perch } from '../world/seaperch-live.js';   /* the ship on the rock (Session 3838) */
@@ -114,7 +114,7 @@ export const Crossing = {
     if (!cfg.thick) want = 0; this.m = clamp(this.m + clamp(want - this.m, -dt / cfg.down, dt / cfg.up), 0, 1);
     if (this.m > 0.35) this.looked += dt; if (this.m > 0.9) this.white += dt;   /* how long it was all the player could see: for the check */
     if (this.how === 'squall') G.weather.force = this.m > 0.001 ? { rain: smooth(0.1, 0.8, this.m), cloud: smooth(0, 0.5, this.m), mist: 0, wet: this.m } : null;
-    Light.update(dt); Ice.update(dt); Town.update(dt); Island.update(dt); Rings.update(dt); Perch.update(dt); SeaShips.update(dt); FarSights.update(dt); Seas.update(G.t); Fog.update(dt); chartWatch(aboard); if (aboard) this.reached(x, z); this.helm(); SeaDead.update(dt);
+    Light.update(dt); Ice.update(dt); Town.update(dt); Island.update(dt); Rings.update(dt); Perch.update(dt); SeaShips.update(dt); FarSights.update(dt); Seas.update(G.t); Fog.update(dt); Deep.update(dt); chartWatch(aboard); if (aboard) this.reached(x, z); this.helm(); SeaDead.update(dt);
   },
   /* near the lighthouse the numbers begin at its tower's middle, so that what is kept by its place there stands still (world/lighthouse-live.js; Session 3814); and near the ships in the fog at theirs (world/fogbank.js; Session 3817) */
   pin(x, z) {
