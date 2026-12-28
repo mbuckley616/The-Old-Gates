@@ -244,6 +244,7 @@ async function boot() {
     } else if (!G.started && G.cam.cut) { G.cam.cut.pos.x = tp.x + Math.sin(G.t * 0.04) * 14; G.cam.cut.pos.y = tp.y + Math.sin(G.t * 0.027) * 3; }
     G.cam.update(real, p);
     Play.update(run ? dt : 0, real);
+    if (LATE.here) LATE.all.Sealing.update(run ? dt : 0);   /* the seal at the end of a great gate: after the hall's own waking, before the sky's light and the wind (game/sealmoment.js; Session 3913: its test links alone) */
     if (G.opening) G.opening.update(run ? dt : 0, real);
     if (G.feast) G.feast.update(run ? dt : 0, real);   /* a draft's jump-in (game/feast.js) */
     if (G.started) focus.copy(p.pos); else focus.copy(camera.position).addScaledVector(camera.getWorldDirection(new THREE.Vector3()), 40);

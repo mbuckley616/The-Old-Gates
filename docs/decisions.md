@@ -6,6 +6,35 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Orla's place at sea, and the Warden of the wind (28 Dec 2026, 17:37 and 17:40 UTC; taps on the control room; recorded by a local session)
+- **Orla, and what you tell her** (3830, `orla`, `orla-asleep`). **Michael:** not yet: "1. Orla makes no mention of your vessel/boat, and acts as if you HAVE to swim over there, which isn't exactly true...
+2. What is the point of the bell?
+3.Her expression is that of surprise when you first meet her. She should be more subdued / sullen / determined if anything.
+4. The drowned men attack you, but you have no way of retaliating against them
+5. You cannot attack at all while swimming underwater, I think we should change that
+6. Orla's island is objectively SUPER dangerous and not somewhere that could be survived upon for 30 years. We should make it a bit more secure/large/elaborate, and probably elevated a bit so it wouldn't get swept away by the tide. Or at least offer some explanation as to how she hasn't washed away yet."
+*In hand:* Session 3919 (her home, her face, her lines, and a use for the bell, which only made a sound) and Session 3920 (fighting in the water, on top and below).
+- **The Warden, finished** (3832, `warden`). **Michael:** yes, with a note: "Looks right, but do we do anything with the Sky Leviathan here now? It's fine if not, but unsure of how to think about that now.
+Also, if he is the warden of the wind gate, I feel like some of his attacks / movements should be wind-oriented. Fast dodges/repositioning, high leaping attacks in the air, fast distance closing, etc., all with wind-related visual effects surrounding him when he does these moves."
+*In hand:* the moves, Session 3921. Where he and the Leviathan each stand is asked (#3482): in a new game the Leviathan is the gate's boss and the armoured Warden is not met.
+
+### Grades of enemy, the island that dives, the water form (28 Dec 2026, 17:20 to 17:26 UTC; taps on the control room; recorded by a local session)
+- **Enemies graded one to five** (3852, `grade-new`, `grade-strong`). **Michael:** "It's not out of reach, but it's definitely appropriately hard at Level 1. This is a good change! Only saying not right because I can't add detail by saying it 'looks right'."
+Taken as a yes to `docs/design/enemy-grades.md`, region by region, the first act kept winnable. *In hand:* Session 3917. And *Looks right, but…* takes a note on the control room since Session 3916.
+- **The island that dives** (3854, `sea-island-dive`). **Michael:** "This is great, But I wonder if a player would know to dock at one end of the island or the other? Is it not possible that they could get out at the end of the island that would sink first, and
+therefore be unable to collect the flowers? Should we make it so that there is clearly only one obviously accessible area to dock?" *In hand:* Session 3918.
+- **Turning to water, longer and splashier** (3850, `water-fall`): passed, with no note.
+
+### The sound of each element (28 Dec 2026, 17:17 UTC; a note on the control room; recorded by a local session)
+- **Taking the stone's power, second pass** (3848, `stone-wind-touch`; which of three mixes). None of the three. **Michael:** "Have some notes/feedback on this: Wind: Whipping whirlwind / particles and dust swirling, woodwind instrument(s). Water:
+Rushing river or waterfall, Harp arpeggios to compliment. Shadow: Deep rumbling / discordant/dissonant minor key pizzicato strings and/or piano notes – OR, a dark synth with some distortion / oscillation. Light: Shimmering / Twinkling, with an
+orchestra tuning / playing the same note (Open A, volume rises then slowly lowers. Stone: rocks breaking/grinding, roots snapping; frame drums & maybe a Tuba? Fire: Flamethrower / roaring fire, electric guitar metalcore riff / power chords. I think
+each of these should still have some sort of mechanical / technical / electrical sound. The one we currently have feels very 80s arcade / PacMan-esque, I want something more modern and layered with other techy/synthy sounds. These tech/synth sounds
+should be largely the same across each magic type, but should deviate slightly to match the element type / compliment the music and sound effects that go with that element. I think we can keep the choruses, provided they follow the same idea as the
+synths - basically, they follow what the element dictates." *In hand:* Session 3915.
+### The Warden by only clicking, and where he lives (27 Dec 2026, 19:05 UTC; his verdict on the critic's card; recorded by the critic, 28 Dec)
+- **Just clicking beats the dungeon boss again** (card `looks/critic-1227-warden`, jump `warden`; built from it, Sessions 3791 and 3807). **Michael:** *Not right*, "Yeah this is still a reasonable challenge. Where does he belong now though? Does the first great gate make sense? This is where the Leviathan fight is supposed to be." The fight stands. Where he lives is asked as #3471 (A, the end of the lesser gate, recommended; B, a later great gate; C, retire the armour and leave the fight to Captain Ronan).
+
 ### The gates' own magic, treasures, other ships, and the lock (28 Dec 2026, 16:37 to 16:50 UTC; taps and a note on the control room; recorded by a local session)
 - **A note, on what a great gate gives.** **Michael:** "The Wind Gate still grants 'Slain' which was the healing spell we had from before. I don't hate the idea of a healing spell, or having some sort of ability that can heal (maybe life
 steal for shadow attacks, or something with Water to heal you?) - Maybe we can add another ability slot to F, which is a pure magical cast that is neither movement, dodge, jump, nor standard attack-oriented? Maybe that can be what you
