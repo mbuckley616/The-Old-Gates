@@ -205,7 +205,7 @@ function make(el, { h, add, clear, btn, rule, isEnter }) {
     for (const id in TOWNS) { const q = square(T(id)), a = q.span / 2, r = q.span * 0.05; put('town:' + id, `M${q.x - a + r} ${q.z - a}h${q.span - 2 * r}l${r} ${r}v${q.span - 2 * r}l${-r} ${r}h${-(q.span - 2 * r)}l${-r} ${-r}v${-(q.span - 2 * r)}Z`); }
     svg.appendChild(rings); glow(); lay();
   }
-  const shown = (key) => { const [k, id] = key.split(':'), l = trip ? trip.to : at; return k === 'isle' ? l.k === 'world' : k === 'region' ? l.k === 'isle' : l.k === 'region' && TOWNS[id].region === l.id; };
+  const shown = (key) => { const k = key.split(':')[0], id = key.slice(k.length + 1) /* (a village's own id has a colon in it) */, l = trip ? trip.to : at; return k === 'isle' ? l.k === 'world' : k === 'region' ? l.k === 'isle' : l.k === 'region' && TOWNS[id].region === l.id; };
   function glow() { for (const [key, e] of paths) { const o = !!lit && lit.key === key, sh = shown(key); e.classList.toggle('is-lit', o && sh); e.classList.toggle('is-on', sh); e.classList.toggle('is-far', key.startsWith('region:') && !been(key.slice(7))); } }
 
   /* ---- everything put where it is for the eye as it stands */
