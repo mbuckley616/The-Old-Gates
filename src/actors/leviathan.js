@@ -258,12 +258,12 @@ function choose(f, tg) {
   const e = f.lv, R = roll(f, 'pick'); if (!tg || (!inHall(tg) && (gone(tg) || aloft(tg)))) return round(f, tg); if (!inHall(tg)) { e.stung = false; e.sting = 0; return spit(f, tg); } if (aloft(tg)) return hunt(f);
   const low = spent(f), home = onGround(tg), wide = home || broad(tg);
   if (e.stung) { e.stung = false; e.sting = 0; e.inPass = 0; if (comeIn(f, tg, 'dive', true)) { e.last = 'dive'; e.firstDive = true; cry('lv_wrath', e.head, 1); return; } return spit(f, tg); }
-  const bag = low ? ['dive', 'glide', 'tail', 'glide'] : home ? ['dive', 'glide', 'tail', 'gust', 'gust', 'dive'] : wide ? ['dive', 'glide', 'tail', 'gust', 'ball', 'dive'] : ['dive', 'glide', 'ball', 'tail', 'dive']; let k = e.n < 3 && !e.falls ? 'glide' : !e.firstDive ? 'dive' : R.pick(bag.filter((q) => q !== e.last));
+  const bag = low ? ['dive', 'glide', 'tail', 'glide'] : home ? ['dive', 'glide', 'tail', 'gust', 'gust', 'dive'] : wide ? ['dive', 'glide', 'tail', 'gust', 'ball', 'dive'] : ['dive', 'glide', 'ball', 'tail', 'dive']; let k = e.n < 3 && !e.falls ? 'glide' : !e.firstDive ? 'dive' : home && !low && !e.firstGust ? 'gust' /* its wind is met in every fight (Session 3968) */ : R.pick(bag.filter((q) => q !== e.last));
   if (!low && home && e.falls && G.t - e.callT > LV.call.every) k = 'call';
   if (k === 'call') { e.callT = G.t; e.last = k; swim(e, way(e, (() => { const C = { x: 0, z: -176 }, a0 = Math.atan2(e.head.z - C.z, e.head.x - C.x), s = -Math.sin(a0) * e.dir.x + Math.cos(a0) * e.dir.z >= 0 ? 1 : -1; return [0.5, 1, 1.5, 2].map((u) => [C.x + Math.cos(a0 + s * u) * 13, 7 + u * 3.2, C.z + Math.sin(a0 + s * u) * 13]); })())); return to(e, 'call'); }
   e.inPass = 0; if (k === 'ball') { e.last = k; return spit(f, tg); }
   /* whatever will go where you stand: there is no corner of its hall it cannot reach you in, one way or another */
-  for (const q of [k, ...(k === 'dive' ? ['glide'] : ['dive', 'glide'])]) if (comeIn(f, tg, q)) { e.last = q; if (q === 'dive') e.firstDive = true; return; }
+  for (const q of [k, ...(k === 'dive' ? ['glide'] : ['dive', 'glide'])]) if (comeIn(f, tg, q)) { e.last = q; if (q === 'dive') e.firstDive = true; if (q === 'gust') e.firstGust = true; return; }
   return spit(f, tg);
 }
 /* a ball of wind: it takes up a place from which it can see you, draws its breath, and lets go */

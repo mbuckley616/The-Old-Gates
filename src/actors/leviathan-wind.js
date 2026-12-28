@@ -20,7 +20,7 @@ import { Blown, KIND } from '../fx/blown.js';
 import { clamp, damp, lerp, sat, smooth } from '../core/util.js';
 
 export const GALE = {
-  push: 6.85, spare: 0.45 /* metres a second that a sprint has over it, at the least */, sprint: 7.3, tell: 1.5, least: 1.3 /* and never a shorter warning, however often it has fallen */, secs: 2.7, front: 26,
+  push: 6.85, spare: 0.45 /* metres a second that a sprint has over it, at the least */, sprint: 7.3, tell: 1.5, least: 1.3 /* and never a shorter warning, however often it has fallen */, secs: 3.3, front: 26,
   half: [5.2, 7.6], reach: [20, 26], beyond: 10, guard: 0.62, roll: 0.5, glide: 0.9, tip: { after: 0.16, up: 7.7 }, under: 10, cost: 0.18, rise: 18,
 };
 const G0 = { x: 0, z: 0, on: false }, vec = { x: 0, z: 0 };
