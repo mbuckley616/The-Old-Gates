@@ -1386,7 +1386,7 @@ function quietly(fn) {
 
 export function runJump(id) {
   id = here(id);
-  if (G.Panels && G.Panels.current === 'inventory') G.Panels.close();   /* nor the pack, which `items-all` opens: the journal's own line is in play.js (Session 3622) */
+  if (G.Panels && (G.Panels.current === 'inventory' || G.Panels.current === 'map' /* (the chart's: Session 3858) */)) G.Panels.close();   /* nor the pack, which `items-all` opens: the journal's own line is in play.js (Session 3622) */
   if (isFar(id)) { chaseFade(1, 0.2); whenFar(() => { if (!runJump(id)) chaseFade(0, 0.6); }); return true; }
   const j = JUMPS[id]; if (!j) return false;
   // from here to the next page load this telling keeps rows of its own

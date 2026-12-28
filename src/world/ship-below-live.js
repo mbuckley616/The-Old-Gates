@@ -14,10 +14,11 @@ import { Mesher, SURF } from './kit.js';
 import { line } from './hamlet.js';
 import { SHIP_U, ABOARD } from '../render/gloom.js';
 import { SHIP, HOLES, wide } from './ship.js';
-import { AT, BELOW, CF, LF, SKIN, drawBelow, drawLeaf, drawPanes, drawPipe, drawShade, onChart } from './ship-below.js';
+import { AT, BELOW, CF, LF, SKIN, drawBelow, drawLeaf, drawPanes, drawPipe, drawShade, drawSheet, onChart } from './ship-below.js';
 import { clamp, smooth } from '../core/util.js';
 import { U } from '../render/shared.js';
 
+const at2 = (d, p, q) => { const l = d.local(p.pos, _a); return Math.hypot(l.x - q.x, l.z - q.z); };
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), L = SHIP.len / 2, W = SHIP.waist, Q = SHIP.quarter, ZQ = SHIP.tq * L, ID = 'ship', CEIL = Q - 0.24, LOW = W - 0.22;
 /* what hangs: where from, how long, how bright (a lamp's `r`, `reach`), and what it is */
 const HANG = [
@@ -97,8 +98,10 @@ export const Below = {
     if (G.follow) G.follow();   /* (the lamps that burn for the eye go with their rows: game/play.js) */
     /* the chests' lids, both at once: they are one store */
     this.lid = clamp(this.lid + (this.want ? dt : -dt) / 0.45, 0, 1); for (const l of this.lids) l.rotation.x = 1.75 * smooth(0, 1, this.lid);
+    /* the chart is laid out for whoever is below, and again when something has been found: a sheet of paper under the book's own ink */
+    if (this.has(p) && !G.noDraw && G.seachart && (G.seachart.ready || at2(d, p, AT.table) < 3.2)) { const cv = G.seachart.sheet(); if (cv !== this.inked) { this.inked = cv; const c = this.paper || (this.paper = document.createElement('canvas')); c.width = c.height = cv.width; const g = c.getContext('2d'); g.fillStyle = '#e2d1a2'; g.fillRect(0, 0, c.width, c.height); g.drawImage(cv, 0, 0); if (!this.tex) { this.tex = new THREE.CanvasTexture(c); this.tex.flipY = false; this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 8; this.root.add(drawSheet(this.tex)); } this.tex.needsUpdate = true; } }
     /* a small brass ship on the chart, where she is */
-    { const C = G.crossing, [X, Z] = C && C.on ? C.at() : [s.x, s.z], [x, z] = onChart(X, Z); this.mark.position.set(clamp(x, -0.36, 0.4), AT.table.y + 0.016, clamp(z, 10.92, 11.68)); this.mark.rotation.y = s.yaw + Math.PI; }
+    { const C = G.crossing, [X, Z] = C && C.on ? C.at() : [s.x, s.z], [x, z] = onChart(X, Z); this.mark.position.set(clamp(x, -0.38, 0.42), AT.table.y + 0.016, clamp(z, 10.9, 11.7)); this.mark.rotation.y = s.yaw + Math.PI; }
     /* the smoke of the stove, left behind her */
     if (dt && !G.noDraw && G.fx && see) { this.puff = (this.puff || 0) + dt * 6; while (this.puff >= 1) { this.puff--; d.world(...AT.pipe.slice(0, 1), AT.pipe[2], AT.pipe[1], _a); const w = s.wind(), k = 0.5 + Math.random() * 0.2; G.fx.soft.emit(_a.x, _a.y, _a.z, w[0] * 1.1 - s.fx * s.v * 0.35 + (Math.random() - 0.5) * 0.3, 0.9 + Math.random() * 0.4, w[1] * 1.1 - s.fz * s.v * 0.35 + (Math.random() - 0.5) * 0.3, 2 + Math.random(), 0.16 + Math.random() * 0.1, k, k, k * 1.03, 0.16, -0.3, 0.5, 1.6); } }
     under({ id: ID, zone: d.zone, kind: 'hull', size: 5, box: [d.pos.x - L, d.pos.x + L, d.pos.z - L, d.pos.z + L], at: (x, y, z) => { const l = d.local(_b.set(x, y, z), _b); if (!BELOW.inside(l.x, l.y + 0.3, l.z)) return null; return { k: l.y < CF - 0.3 ? 1 : clamp((l.z - ZQ) / 1.6, 0, 1) * (1 - 0.35 * this.open) }; } });
@@ -112,6 +115,6 @@ export const Below = {
     return null;
   },
   look() { if (this.asked) return; this.asked = true; this.want = 1; say('chest', G.player.pos); after(0.45, () => { this.asked = false; if (this.on && !G.player.dead && this.has(G.player)) G.Panels.open('store', { id: ID }); else this.want = 0; }); },
-  chart() { const C = G.crossing; if (C && C.on && C.made().length) C.ask('Stay here'); else G.emit('note', 'A harbour you have put in at can be chosen here, once you have made one.'); },
+  chart() { const C = G.crossing; if (C && C.on && C.made().length) C.ask('Stay here', ['Open the chart', () => { C.shut(); G.openChart(); }]); else if (C && C.on && G.seachart) G.openChart(); else G.emit('note', 'A harbour you have put in at can be chosen here, once you have made one.'); },
 };
 G.Below = Below;

@@ -12,7 +12,7 @@ import { SURF, Mesher } from './kit.js';
 import { line } from './hamlet.js';
 import { beam, spar } from './fogship-kit.js';
 import { HOLES, INK as C, SHIP, wide, half, pierced } from './ship.js';
-import { HARBOURS, ISLES, WAYS } from './seachart.js';
+import { lambert } from '../render/shared.js';
 import { clamp, lerp } from '../core/util.js';
 
 const L = SHIP.len / 2, W = SHIP.waist, Q = SHIP.quarter, ZQ = SHIP.tq * L;
@@ -27,7 +27,7 @@ export const AT = {
   chests: [{ x: -2.17, z: 12.35, yaw: -Math.PI / 2, kind: 'bound' }, { x: 2.13, z: 11.95, yaw: Math.PI / 2, kind: 'plain' }], pipe: [-2.5, 9.3, Q + 1.15],
 };
 /* a chart of the sea on the table: how a place in the world lies on it. Its north is away from whoever stands at it, who looks aft */
-export const CHART = { x: 0.02, z: 11.3, k: 0.8 / 12600, cx: 300, cz: -4500, y: AT.table.y + 0.012 };
+export const CHART = { x: 0.02, z: 11.3, w: 0.84, k: 0.84 / 12400, cx: 230, cz: -4450, y: AT.table.y + 0.012 };   /* (the square of the world that the book's chart shows: ui/seachart-ink.js, `CHART`) */
 export const onChart = (x, z) => [CHART.x - (x - CHART.cx) * CHART.k, CHART.z - (z - CHART.cz) * CHART.k];
 
 /* her outline between two places along her and two across, as a ring */
@@ -228,16 +228,11 @@ function cabin(m) {
   m.ink(0x6d4b2c, SURF.wood, 0.06).drum(1.15, y, 8.85, 0.13, 0.16, 0.42, 10, false); for (let i = 0; i < 6; i++) { const a = i * 1.05; m.ink(i & 1 ? 0xd8c79c : 0xc8b488, SURF.plain, 0.04); spar(m, [1.15 + Math.cos(a) * 0.07, y + 0.05, 8.85 + Math.sin(a) * 0.07], [1.15 + Math.cos(a) * 0.14, y + 0.74 + (i % 3) * 0.07, 8.85 + Math.sin(a) * 0.12], 0.024, 0.024, 7); }
   m.ink(0x4a2f1c, SURF.cloth); spar(m, [0.35, y + 0.53, 13.42], [0.62, y + 0.53, 13.5], 0.035, 0.035, 9); m.ink(BRASS, SURF.plain); spar(m, [0.62, y + 0.53, 13.5], [0.82, y + 0.53, 13.56], 0.026, 0.026, 9);
 }
-/* the sea, as it is (world/seachart.js), on a sheet on the table: the islands, the ways between them, the harbours */
-function chart(m) {
-  const { y, x, z } = CHART, hw = 0.43, hh = 0.44; m.ink(0xdccb9c, SURF.plain, 0.02); drape(m, (u, v) => { const a = u - 0.5, e = Math.max(0, Math.abs(a) - 0.42) * 0.5; return [x + a * hw * 2, y + e * e * 6, z + (v - 0.5) * hh * 2]; }, 10, 4, 0xdccb9c);
-  const P = (q, h) => { const [a, b] = onChart(q[0], q[1]); return [a, y + h, b]; }, dash = (a, b, w, h) => { const dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz) || 1, nx = -dz / l * w, nz = dx / l * w; m.quad([a[0] - nx, y + h, a[2] - nz], [b[0] - nx, y + h, b[2] - nz], [b[0] + nx, y + h, b[2] + nz], [a[0] + nx, y + h, a[2] + nz]); };
-  for (const s of ISLES) { const V = s.pts.map((p) => new THREE.Vector2(p[0], p[1])); m.ink(0xb59a62, SURF.plain, 0.03); for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(V, [])) m.tri(P(s.pts[a], 0.004), P(s.pts[b], 0.004), P(s.pts[c], 0.004)); m.ink(0x4a3018, SURF.plain, 0); s.pts.forEach((p, i) => dash(P(p, 0), P(s.pts[(i + 1) % s.pts.length], 0), 0.0022, 0.006)); }
-  m.ink(0x7a4a30, SURF.plain, 0); for (const w of WAYS) for (let i = 1; i < w.pts.length; i++) { const a = P(w.pts[i - 1], 0), b = P(w.pts[i], 0), n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) / 0.02)); for (let k = 0; k < n; k++) dash(a.map((v, j) => lerp(v, b[j], k / n)), a.map((v, j) => lerp(v, b[j], (k + 0.55) / n)), 0.0014, 0.005); }
-  for (const id in HARBOURS) { const p = P([HARBOURS[id].x, HARBOURS[id].z], 0); m.ink(0x8a1f14, SURF.plain, 0).drum(p[0], y + 0.005, p[2], 0.009, 0.009, 0.003, 8); }
-  /* a star for north, a border */
-  m.ink(0x4a3018, SURF.plain, 0); { const c = [x + 0.3, z - 0.3]; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832, r = i & 1 ? 0.028 : 0.055, q = a + 0.3, p = a - 0.3; m.tri([c[0] + Math.sin(p) * 0.012, y + 0.005, c[1] + Math.cos(p) * 0.012], [c[0] + Math.sin(q) * 0.012, y + 0.005, c[1] + Math.cos(q) * 0.012], [c[0] + Math.sin(a) * r, y + 0.005, c[1] + Math.cos(a) * r]); } }
-  for (const s of [-1, 1]) m.box(x + s * 0.385, y + 0.003, z, 0.002, 0.001, 0.41).box(x, y + 0.003, z + s * 0.41, 0.385, 0.001, 0.002);
+/* the sheet on the table. What is on it is the book's own chart, laid over it (`drawSheet`): one chart, and what is found is on both */
+function chart(m) { const { y, x, z, w } = CHART, h = w / 2 + 0.012; m.ink(0xdccb9c, SURF.plain, 0.02).box(x, y - 0.003, z, h, 0.003, h); }
+export function drawSheet(tex) {
+  const { y, x, z, w } = CHART, h = w / 2, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([x + h, y + 0.002, z + h, x - h, y + 0.002, z + h, x - h, y + 0.002, z - h, x + h, y + 0.002, z - h], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 2, 1, 0, 3, 2]);
+  const o = new THREE.Mesh(g, lambert({ map: tex })); o.name = 'ship:chart'; o.receiveShadow = true; return o;
 }
 function onTable(m) {
   const y = T.y; /* weights on its corners: a stone, an inkwell, a knife, a shell */
