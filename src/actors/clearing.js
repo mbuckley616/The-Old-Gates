@@ -44,7 +44,7 @@
 //     landed since it began, or one slow one; or caught in the middle of a swing they began when its own was there to be
 //     seen. That last is what a slow weapon gives it: a greatsword's swing is all there is time for, and whoever begins
 //     one under a raised axe is planted there when it falls. The slower the swing, the more it is worth (`WEIGHT`).
-//   - where its row says `firm` (Session 3924), from that many blows running on they do not stop what it is doing: an outlaw
+//   - where its row says `firm` (Session 3925), from that many blows running on they do not stop what it is doing: an outlaw
 //     is stopped by every quick blow, and without this he waited no longer and still never got one in. It lasts `FIRM`
 //     seconds from the last of them. A blow with weight stops him as before.
 // None of these, nor the count of being stood on, holds while it is OPEN: for `missed` seconds after a blow of its own

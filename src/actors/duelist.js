@@ -153,7 +153,7 @@ export const duelistRow = () => ({ id: 'duelist:0', kind: 'duelist', x: DUEL.x, 
                            farmroad    open ground south of the farm road, between the farm and the hamlet
                            northshore  the bay's north shore, west of the tall ruin
                            southshore  the bay's south shore, north of the barrow
-                           tiltyard    in the old lists, the last of the bouts held there (world/fieldkeep.js; Session 3924; his note, 28 Dec 2026)
+                           tiltyard    in the old lists, the last of the bouts held there (world/fieldkeep.js; Session 3925; his note, 28 Dec 2026)
      the Deepwood (2, 3)   fields      beside the road where it climbs from the farmland to the scarp
                            passfoot    beside the road in from the pass
                            brook       on the brook's bank in the southern fields

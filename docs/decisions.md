@@ -8,7 +8,7 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ### The bouts at the tiltyard, the crannog's causeway, and the climbs (28 Dec 2026, 15:29 to 17:43 UTC; taps on the control room; recorded by the systems builder)
 - **Outlaws hold duels at the jousting field** (3875, `tiltyard-bout`). **Michael:** not yet: "This could be a really great place for a duelist as well. Maybe somewhere else in the game we can repeat this but with 3 duelists."
-*Done:* on some days a Duelist has the last bout there, Session 3924 (`tiltyard-duelist`). A second place, with three Duelists, is on the backlog (1.14), the places builder's first.
+*Done:* on some days a Duelist has the last bout there, Session 3925 (`tiltyard-duelist`). A second place, with three Duelists, is on the backlog (1.14), the places builder's first.
 - **An archer guards the island causeway** (3841, `crannog`). **Michael:** yes, with a note: "I think it could be another 2-3 jumps longer. It was pretty easy to close the gap." On the backlog (1.14) for the places builder, whose causeway it is.
 - **Enemies under the barn and the lodge** (3841, `barn-beam`, `huntlodge-leap`): passed, with no note.
 

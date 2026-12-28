@@ -1208,7 +1208,7 @@ try {
   t.check('the old tiltyard’s outlaws fight one at a time and the next comes round when one is down; strike one who only looks on, and all of them come',
     bout.calm === 'idle,idle,idle' && bout.one === 'fight,idle,idle' && bout.rest === 'dead,idle,idle' && bout.next === 'dead,fight,idle' && bout.all === 'fight,fight,fight' && !bout.errs, JSON.stringify(bout));
 
-  // the same three against one who walks up and only clicks, one bout after another: he loses. And on a Duelist's day it looks on with them, helps nobody, and has the last bout, bow and all (the critic, and his note, 28 Dec 2026; Session 3924)
+  // the same three against one who walks up and only clicks, one bout after another: he loses. And on a Duelist's day it looks on with them, helps nobody, and has the last bout, bow and all (the critic, and his note, 28 Dec 2026; Session 3925)
   const last = await page.evaluate(async () => {
     const D = await import('/src/actors/duelist.js'), { S } = await import('/src/game/state.js'), { spawnFoes } = await import('/src/actors/foes.js'), was = G.noDraw, out = {}, men = () => G.foes.filter((f) => f.id.startsWith('tiltyard:'));
     G.jump('tiltyard-bout'); G.noDraw = true; G.run(30, 1 / 60); const p = G.player; let t = 0, next = 0;

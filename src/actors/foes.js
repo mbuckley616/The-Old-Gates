@@ -765,7 +765,7 @@ export class Foe extends Actor {
     else if (k.fights && k.fights(this, dt, tg, d)) { /* a kind that fights its own way has seen to itself this frame (actors/stalker.js) */ }
     else {
       /* where something it cannot cross lies between them, its zone names the way round, and it walks that, striking nothing, until the way is straight */
-      const via = Zones[this.zone].via && !(d < (k.overs || 0)) /* one who strikes over what is between them, from this near (world/fieldkeep.js; Session 3924) */ ? Zones[this.zone].via(this.pos, tg.pos, this) : null;
+      const via = Zones[this.zone].via && !(d < (k.overs || 0)) /* one who strikes over what is between them, from this near (world/fieldkeep.js; Session 3925) */ ? Zones[this.zone].via(this.pos, tg.pos, this) : null;
       const want = via ? Math.atan2(this.pos.x - via.x, this.pos.z - via.z) : this.yawTo(tg), off = Math.abs(angDelta(this.yaw, want));
       this.yaw = dampAngle(this.yaw, want, this.turn, dt);
       /* one who shoots looks, four times a second, whether there is a clear line to its mark */
