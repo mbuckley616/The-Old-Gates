@@ -353,6 +353,8 @@ export function restNow(where) {
 }
 /* a place's spot as the scan holds it, by its id, and one added after the places were built (game/rest.js) */
 export const spotOf = (id) => spots.find((s) => s.id === id) || null;
+/* every spot there is, for a map that signs the doors (ui/townmap.js; Session 3975): read, never written */
+export const allSpots = () => spots;
 export const addSpot = (s) => { spots.push(s); return s; };
 export function respawn() {
   if (busy) return; busy = true;
