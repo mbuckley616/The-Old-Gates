@@ -257,7 +257,7 @@ G.act = { begin,
   over: (q) => acting() && flag('burned') && ENDED.includes(q),
   talk: (id, npc) => (!acting() ? null : id === 'captain' && gate ? gate.talk : talkFor ? talkFor(id, npc) : null),
   /* the big gate (world/act-gate.js): E at its door, E at the ring in its hall, and who is not in the table of enemies */
-  turned: () => !!gate && gate.turned(), light: (s) => !!gate && gate.light(s), keep: (rows) => (gate ? gate.keep(rows) : rows),
+  turned: () => !!gate && gate.turned(), keep: (rows) => (gate ? gate.keep(rows) : rows),
   /* how much of the great gate's writing is out: 2 while it is new, until Edna has written her account, and 1 from then to the end of the act */
   stirring: () => (!acting() || !flag(STIRS) || stage(SPINE.home) >= 10 /* dark and cold over the burned village */ ? 0 : stage(SPINE.marks) < 100 ? 2 : 1),
   sky() { if (stir) stir.sky(); }, get done() { return acting() && stage(SPINE.home) >= 100; },

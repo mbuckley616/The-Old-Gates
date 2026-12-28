@@ -234,6 +234,20 @@ try {
   });
   t.check('the five rings: all five are flown through in one glide on forty magicka, and then the great air lifts to the court and its chest; a flight that ends after three is dark again, hurts nobody, and the sea carries the swimmer back', rings.three === 3 && rings.dark === 0 && rings.wet && rings.home > 25 && rings.shut && rings.open && rings.high > 112 && rings.chest === 'Open the chest' && Math.abs(rings.floor) < 0.1 && rings.hurt <= 0, JSON.stringify(rings));
 
+  /* boarding (Session 3938; Michael, 28 Dec 2026: "they were teleporting around", "stuck in their little slivers of the boat"): from her deck to yours, and home again when they are
+     beaten, nobody goes further in a step than a man can, against the deck he is on; a knee-high bench stops nobody; and from anywhere on either deck there is a way to anywhere else */
+  const over = await page.evaluate(() => {
+    G.noDraw = true; G.jump('sea-raid-deck'); G.run(3, 1 / 30); const R = G.raid, p = G.player, o = { fast: 0, came: 0, gap: 0 }, last = new Map(), F = 45, sides = new Set();
+    const run = (secs, end) => { for (let i = 0; i < secs * F && !(end && end()); i++) { p.hp = p.hpMax; G.step(1 / F); for (const f of R.men) { if (f.gone || f.dead || !f.deck) { last.delete(f); continue; } const l = f.deck.local(f.pos, f.pos.clone()), q = last.get(f); last.set(f, { D: f.deck, l }); if (!q || q.D !== f.deck || f.act || f.mode !== 'move') continue; const v = Math.hypot(l.x - q.l.x, Math.max(0, l.y - q.l.y), l.z - q.l.z) * F; if (v > o.fast) { o.fast = +v.toFixed(2); o.who = [f.id, f.cross ? f.cross.at : 'walk', i / F, l.x, l.y, l.z].map((e) => (typeof e === 'number' ? +e.toFixed(1) : e)).join(' '); } } } };
+    const aboard = (S) => R.men.filter((f) => !f.dead && !f.gone && f.on === S && !f.cross), near = (S) => aboard(S).filter((f) => f.dist(p) < 3.4);
+    run(34, () => near(R.mine).length > 2); o.came = near(R.mine).length;
+    /* the ways of both decks: every place on the largest of each that is not a thing's top */
+    o.lost = [R.mine, R.hers].map((S) => { const W = S.deck.way; while (!W.work(99)); const from = W.node(S === R.mine ? 1.8 : -1.5, S.floor(-5), -6), low = S.floor(0) - 0.1; let n = 0; for (let i = 0; i < W.X.length; i += 23) { if (W.Y[i] < low || W.Y[i] - S.floor(W.Z[i]) > 0.3) continue; const P = W.path(from, i); if (i !== from && (!P || P[P.length - 1] !== i)) n++; } return n; });
+    R.give(); run(20, () => !aboard(R.mine).length && !R.men.some((f) => !f.dead && f.cross)); o.left = aboard(R.mine).length; o.home = R.men.filter((f) => !f.dead && f.on === R.hers).length;
+    const D = R.hers.deck; D.world(0.4, 0.82, 6.6, p.pos); p.vel.set(0, 0, 0); p.deck = D; p.deckK = 1; p.grounded = true; let z = 0, slow = 99; G.hold('forward', true); for (let i = 0; i < 70; i++) { G.cam.yaw = p.yaw = D.yaw; p.hp = p.hpMax; G.step(1 / F); const l = D.local(p.pos, p.pos.clone()); if (i > 20) slow = Math.min(slow, (z - l.z) * F); z = l.z; } G.hold('forward', false); o.slow = +slow.toFixed(2); o.at = +z.toFixed(1); return o;
+  });
+  t.check('boarding: three raiders reach you, and nobody goes further in a step than a man can; beaten, they climb home; every place on both decks can be come to; and a bench does not stop you', over.came > 2 && over.fast < 9.5 && over.lost.every((n) => !n) && over.left === 0 && over.slow > 1.5, JSON.stringify(over));
+
   /* the island that breathes (Session 3854): what is gathered on it is had by one who is off it in time, and only the magic sprint is; the sea takes that and nothing else from one who
      runs from the very first sign; nobody is hurt or turned; it is gone for the day; and tomorrow it lies somewhere else */
   const isle = await page.evaluate(async () => {
@@ -471,14 +485,14 @@ try {
     G.noDraw = was; return { out: out.join(' '), errs: G.errs.slice(e0).map(String) };
   });
   t.check('Bartle gives his things once and has his answer; Wen asks, and hears of her mother by what was said to her', guild.out === 'back 100 one more 1 1 1 10 first 10 back gone 100 boots' && !guild.errs.length, JSON.stringify(guild));
-  /* the register is a book one turns the pages of (Session 3922; ui/openbook.js): it opens at its last page, turns back to its first and no further, is had in plain letters, and shut, gives Bartle's talk back; and a book out of the pack opens in its writer's hand */
+  /* the great book is one one turns the pages of (Sessions 3922 and 3951; ui/openbook.js): it opens at its title and turns to its last page and no further, Bartle is asked of the torn page only by one who has seen it, it is had in plain letters, and shut, gives his talk back; and a book out of the pack opens in its writer's hand */
   const reg = await page.evaluate(async () => {
     const { Talk } = await import('/src/game/quests.js'), { startTalk } = await import('/src/game/play.js'), { ITEMS } = await import('/src/game/state.js'), was = G.noDraw, e0 = G.errs.length, out = [], P = G.Panels, key = (code) => { for (const w of ['keydown', 'keyup']) dispatchEvent(new KeyboardEvent(w, { code })); } /* (and up again, or the player walks left through every check after this one) */, at = () => P.current + ' ' + (P.written && P.written.i); G.noDraw = true;
-    G.jump('ironhaven-register'); G.run(60, 1 / 30); out.push(G.prompt && G.prompt.label); G.tap('interact'); G.run(4, 1 / 30); out.push(at()); for (let i = 0; i < 5; i++) key('ArrowLeft'); out.push(at()); const plain = P.settings.plain; key('Enter'); out.push(P.written.plain !== plain); key('Enter'); out.push(P.written.plain === plain); P.close();
-    startTalk('bartle', G.folk.find((f) => f.id === 'bartle')); Talk.go('book'); G.run(4, 1 / 30); const i = Talk.view.options.findIndex((o) => o.includes('You read it')); Talk.pick(i); G.run(12, 1 / 30); out.push(at()); P.close(); G.run(12, 1 / 30); out.push(Talk.nid); Talk.close(); P.open('book', ITEMS.book_oswin); out.push(P.written.name === ITEMS.book_oswin.name); P.close();
+    G.jump('ironhaven-register'); G.run(60, 1 / 30); out.push(G.prompt && G.prompt.label); G.tap('interact'); G.run(4, 1 / 30); out.push(at()); const { sat } = await import('/src/game/sitters.js'); out.push(!!sat('bartle:torn')); for (let i = 0; i < 9; i++) key('ArrowRight'); out.push(at(), !!sat('bartle:torn')); const plain = P.settings.plain; key('Enter'); out.push(P.written.plain !== plain); key('Enter'); out.push(P.written.plain === plain); P.close();
+    startTalk('bartle', G.folk.find((f) => f.id === 'bartle')); Talk.go('book'); G.run(4, 1 / 30); const i = Talk.view.options.findIndex((o) => o.includes('You read it')); Talk.pick(i); G.run(12, 1 / 30); out.push(at()); P.close(); G.run(12, 1 / 30); out.push(Talk.nid, Talk.view.options.some((o) => o.includes('torn out'))); Talk.close(); P.open('book', ITEMS.book_oswin); out.push(P.written.name === ITEMS.book_oswin.name); P.close();
     G.noDraw = was; return { out: out.join(' '), errs: G.errs.slice(e0).map(String) };
   });
-  t.check('the register opens as a book: at its last page, back to its first, in plain letters, and Bartle’s talk goes on from it', reg.out === 'Read the register book 3 book 0 true true book 3 read true' && !reg.errs.length, JSON.stringify(reg));
+  t.check('the great book opens at its title and turns to its last page, in plain letters too, and Bartle is asked of the torn page once it is seen', reg.out === 'Read the great book book 0 false book 6 true true true book 0 read true true' && !reg.errs.length, JSON.stringify(reg));
   /* Orla (Session 3830; world/orla.js): the stone in the sea sleeps until the bottom of the Vault is reached, and she hears of it cold; woken, she is asleep; soup is given, the map marked and
      nothing told, and the next visit has a second chair; told, she goes to see and comes back, and is gone by the next */
   const orla = await page.evaluate(async () => {
@@ -490,6 +504,10 @@ try {
     G.noDraw = was; return { out: out.join(' '), errs: G.errs.slice(e0).map(String) };
   });
   t.check('Orla: the stone cold and then woken, soup or the truth, and what is on her rock after each', orla.out === 'first 20 25 cold back true 30 asleep false asleep 40 fountain true letter 0 chair true tar true told true 0 false true Look at the fire' && !orla.errs.length, JSON.stringify(orla));
+  /* the stranger at the Wind gate's seal (Session 3932; game/varek-gate-words.js): his words are the page's to the letter, starts and answers and where each leads */
+  const strange = await page.evaluate(async () => { const d = await (await fetch('/docs/story/talk/draft-varek-gate.json')).json(), W = G.sitters.PEOPLE['stranger-gaoth'].words, off = [], w = (s) => (s === 'New' ? '' : s || ''), say = (v) => (v || []).map((q) => (Array.isArray(q) ? q : [w(q.when), q.text]).join('=')).join('|'), n = Object.keys(d.nodes);
+    for (const k of new Set([...n, ...Object.keys(W.nodes)])) { const a = d.nodes[k], b = W.nodes[k]; if (!a || !b || say(a.say) !== say(b.say) || say(a.tell) !== say(b.tell) || a.opts.map((o) => [o.label, o.to || '', w(o.when)].join('>')).join('|') !== b.opts.map((o) => [o[0], o[1] || '', w(o[2])].join('>')).join('|')) off.push(k); } return { n: n.length, off }; });
+  t.check('the stranger at the seal says what his page says', strange.n > 20 && !strange.off.length, JSON.stringify(strange));
   /* Hearthwick's choice (Session 3901; game/wick.js, world/wat.js, world/oda.js): Wat's and Oda's words are the page's to the letter; his question must be heard before it is answered, and is answered once; the town
      turns by the answer (the horses, the grey, the gate, the wheel, the bread); the three for sale are in their stalls whichever; Oda leads on to the inn's own page */
   const wick = await page.evaluate(async () => {
