@@ -6,6 +6,8 @@
 //   seat   how high what is sat on is; `rest` a way of resting (a name in REST, or a function); `tall` the height of a table before them
 //   by     points to go by on the way there. A place is walked to at a walk, never run; one out of sight is simply there
 //   turns  false: they do not turn to you, only look (their hands are full)
+//   look   where their eyes go with nobody close: a point, or a getter of one
+// `f.struck` = { does, yaw }: stopped where they stand, turned so, their hands at that, and with nothing to say, until it is null again.
 // While you talk, `during(node, c)` may answer with what the hands do at that line, so what is told in italics is seen;
 // and may set `f.face`, the way they stand turned while it is said.
 import { G } from '../game/ctx.js';
@@ -39,20 +41,21 @@ export function sitting(id, { x, z, yaw = 0, zone = 'vale', name, title = '', wh
     const q = where(f), far = d > SEE || !at || turned; if (q !== was) { was = q; if (q !== at) { if (far) put(q); else if (Math.hypot(q.x - f.pos.x, q.z - f.pos.z) < 0.3) { at = q; way = null; } /* where they are already: got up, or sat down */ else way = clear([...(q.by || []).map(([x, z]) => ({ x, z })), q]); } }
     f.rig.root.visible = d < 130; if (d >= 130) { if (way) put(q); for (const o of [c.props, c.extra]) for (const k in o) o[k].visible = false; return; }
     const talking = Talk.id === id, line = talking && during ? during(Talk.nid, c, f) : null; if (!talking) f.face = null; let vx = 0, vz = 0; t += dt;
-    if (way && !talking) {
+    f.mute = !!way || !!f.struck;
+    if (way && !talking && !f.struck) {
       if (seated > 0) seated = Math.max(0, seated - dt / EASE);
       else { const g = way[0], dx = g.x - f.pos.x, dz = g.z - f.pos.z, l = Math.hypot(dx, dz), end = way.length === 1;
         if (l < (end ? 0.06 : 0.35)) { way.shift(); if (!way.length) { way = null; at = q; } }
         else { const v = Math.min(PACE * (g.slow || 1), l / Math.max(dt, 1e-3)); vx = dx / l * v; vz = dz / l * v; f.yaw = dampAngle(f.yaw, Math.atan2(-dx, -dz), 7, dt); f.pos.x += vx * dt; f.pos.z += vz * dt; }
       }
     } else if (at) {
-      const sits = at.seat !== undefined || at.rest, near = d < 5 && !p.dead && at.turns !== false && !sits, to = f.face !== undefined && f.face !== null ? f.face : talking && !sits && at.turns !== false ? f.yawTo(p) : near ? at.yaw + clamp(angDelta(at.yaw, f.yawTo(p)), -0.9, 0.9) : at.yaw;
+      const sits = at.seat !== undefined || at.rest, near = d < 5 && !p.dead && at.turns !== false && !sits, to = f.struck ? f.struck.yaw : f.face !== undefined && f.face !== null ? f.face : talking && !sits && at.turns !== false ? f.yawTo(p) : near ? at.yaw + clamp(angDelta(at.yaw, f.yawTo(p)), -0.9, 0.9) : at.yaw;
       f.yaw = dampAngle(f.yaw, to, talking ? 6 : 3, dt); if (!sits) seated = Math.max(0, seated - dt / EASE); else if (Math.abs(angDelta(f.yaw, at.yaw)) < 0.3) seated = Math.min(1, seated + dt / EASE);
     }
     f.pos.y = way || !at ? ground({ x: f.pos.x, z: f.pos.z }) : at.y ?? ground(at);
     /* nobody walks through them */
     if (d < 0.7 && !p.dead) { const k = (0.7 - d) / (d || 1); p.pos.x += (p.pos.x - f.pos.x) * k; p.pos.z += (p.pos.z - f.pos.z) * k; }
-    const here = at || {}, does = way ? null : line || here.does || (talking ? 'talk' : null), named = typeof does === 'string' ? does : null, pose = typeof does === 'function' ? does : HANDS[named] || (POSES[named] && !(named === 'talk') ? POSES[named] : null);
+    const here = at || {}, does = f.struck ? f.struck.does : way ? null : line || here.does || (talking ? 'talk' : null), named = typeof does === 'string' ? does : null, pose = typeof does === 'function' ? does : HANDS[named] || (POSES[named] && !(named === 'talk') ? POSES[named] : null);
     if (named) need(named); if (c.doing !== named) c.settled = 0; c.doing = named; c.settled = Math.min(1, c.settled + dt * 2.5); c.T = here.tall ?? 0.77; c.mug = c.tip = c.spoon = 0;
     for (const k in c.extra) c.extra[k].visible = false;
     s.x = f.pos.x; s.y = f.pos.y; s.z = f.pos.z; s.yaw = f.yaw; s.vx = vx; s.vz = vz; s.vy = 0; s.mode = 'move'; s.u = 0; s.armed = s.block = false; s.action = null;
@@ -82,6 +85,8 @@ export const HANDS = {
   chew(P, t) { const u = (t / 3.4) % 1, k = u < 0.3 ? 0 : u < 0.42 ? (u - 0.3) / 0.12 : u < 0.62 ? 1 : u < 0.76 ? 1 - (u - 0.62) / 0.14 : 0; P.rw = 1; P.rh.set(0.16 - 0.09 * k, 1.16 + 0.36 * k, -0.3 + 0.06 * k); P.rd.set(-1, 0.3, -0.1); P.lw = 0.8; P.lh.set(-0.08, 1.08, -0.26); P.head = -0.04 + 0.05 * Math.sin(t * 7) * (1 - k) * 0.4; },
   /* a hand on a stone: the palm, and then the back of it, as to a child's forehead */
   feel(P, t, c) { c.felt = c.felt ?? t; const e = t - c.felt, turn = damp(0, 1, 6, Math.max(0, e - 1.6)), off = Math.exp(-(((e - 1.6) / 0.25) ** 2)); P.rw = 1; P.rh.set(0.14, 1.36, -0.5 + 0.1 * off); P.rd.set(-0.2 + 0.9 * turn, 0.95 - 0.5 * turn, -0.2); P.lean = 0.12; P.head = -0.06; },
+  /* a forearm up across the brow against a light, the other hand back a little; leaning from it */
+  shield(P, t) { P.rw = 1; P.rh.set(-0.05, 1.68 + 0.008 * Math.sin(t * 5), -0.3); P.rd.set(-0.8, 0.5, 0.2); P.lw = 0.7; P.lh.set(-0.36, 1.05, 0.05); P.lean = -0.09; P.head = -0.2; P.bend = 0.05; },
   /* the crust cut off a slice, and now and then eaten */
   crust(P, t) { const u = (t / 9) % 1, k = u < 0.62 ? 0 : u < 0.68 ? (u - 0.62) / 0.06 : u < 0.84 ? 1 : u < 0.9 ? 1 - (u - 0.84) / 0.06 : 0, saw = Math.sin(t * 7) * (1 - k) * (u < 0.55 ? 1 : 0); P.rw = P.lw = 1; P.rh.set(0.1 - 0.05 * k, 0.99 + 0.54 * k + 0.012 * saw, -0.36 + 0.12 * k + 0.05 * saw); P.rd.set(-0.4, -0.3 + 0.6 * k, -0.8); P.lh.set(-0.14, 0.95, -0.38); P.lean = 0.2 - 0.12 * k; P.head = -0.42 + 0.34 * k; },
   /* a blanket held by two corners, brought together, and laid out again */
