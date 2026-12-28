@@ -27,14 +27,14 @@ sitterQuest('everyones_out', { name: 'Everyone’s Out', stages: {
    as you ate: 'fountain', 'falls', or 'none' where you had found them both */
 MARKS.sitter_wen = { x: -73.26, z: -191.8, zone: 'ironhaven', room: 'iron-wen' };
 MARKS.sitter_vault = { x: 477.9, z: 83.4 /* the slit in the rock: `VAULT.spot`, world/ironhaven-outside-vault.js */, zone: 'ironhaven', room: 'iron-vault' };
-/* out at sea a place is where it lies in the world less where the sea's middle is held just now (world/sea.js); the rock is `CAMP` of world/seatown.js from its tower */
+/* out at sea a place is where it lies in the world less where the sea's middle is held just now (world/sea.js); the rock is `CAMP` of world/orlarock.js from its tower */
 const at = (dx, dz) => ({ zone: 'sea', get x() { const o = REGIONS.sea ? REGIONS.sea.origin : [0, 0]; return THINGS.town.x + dx - o[0]; }, get z() { const o = REGIONS.sea ? REGIONS.sea.origin : [0, 0]; return THINGS.town.z + dz - o[1]; } });
 MARKS.sitter_orla = at(-177.2, 130.4); MARKS.sitter_tower = at(0, 0);
 MARKS.sitter_fountain = { x: 201, z: -471, zone: 'coast' }; MARKS.sitter_falls = { x: -580, z: -87, zone: 'coast' };
 const ATE = { fountain: 'She gave me the big bowl and marked my map: a fountain, on the Coast, that has never run. She says one more winter.', falls: 'She gave me the big bowl and marked my map: a place behind the great falls, on the Coast, where one of them used to sit. She says one more winter.', none: 'She gave me the big bowl and looked at my map, and had nothing to add to it. She says one more winter.' };
 sitterQuest('one_more_winter', { name: 'One More Winter', stages: {
   10: { obj: 'Ask Orla to come home, at her camp out at sea', mark: 'sitter_orla', log: 'Wen has kept the top room for her mother for eleven years. It is dry, and the chimney is swept, though I am not to say so. I am just to ask her.' },
-  20: { obj: 'Swim to the drowned tower and climb to the stone at its top', mark: 'sitter_tower', get log() { return sat('orla:asked') ? 'I asked her. One more winter, she says. She says it the way other people say good morning.' : 'Orla has one tent, one pot, one chair, and a boat she will not lend. She has been here thirty years. She told me I was stood in front of it.'; } },
+  20: { obj: 'Get to the drowned tower, and climb to the stone at its top', mark: 'sitter_tower', get log() { return sat('orla:asked') ? 'I asked her. One more winter, she says. She says it the way other people say good morning.' : 'Orla has a house made of other people’s boats, one pot, one chair, and a boat she will not lend. She has been here thirty years. She told me I was stood in front of it.'; } },
   25: { obj: 'Find the gate under Ironhaven’s lake', mark: 'sitter_vault', log: 'I climbed it and put my hand on it. It was a wet stone. She had the soup ready when I came down.' },
   30: { obj: 'Go back to Orla’s camp', mark: 'sitter_orla', log: 'The dead were all round the foot of the tower, and I went back over the top of them. I could see her lamp the whole way. It is the only one out there.' },
   40: { obj: 'Go to Wen’s house, in Low Town', mark: 'sitter_wen', get log() { return home() ? 'She rowed out and she rowed back. When I left she was reading her letters. She did not mark my map and I did not ask her to.' : ATE[sat('orla:marked') || 'none']; } },

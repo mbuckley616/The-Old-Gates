@@ -20,7 +20,7 @@ export const U = {
   uPlayer: { value: new THREE.Vector3() },
   uLift: { value: new THREE.Vector4(0, 0, 1, 0) },   // the column of rising air the grass leans round: x, z, radius, and 1 or 0 (game/lifts.js; Session 3388)
   uPull: { value: new THREE.Vector4(0, 0, 1, 0) },   // the grass drawn toward a place, or thrown from it where it is under 0: x, z, how far out, how hard (fx/awaken.js; Session 3826)
-  uHigh: { value: 0 }, uNear: { value: 0 },   // how near the lens a body is seen through (NEAR below): 0, and none is
+  uHigh: { value: 0 }, uNear: { value: 0 }, uYou: { value: new THREE.Vector2() },   // how near the lens a body is seen through (NEAR below): 0, and none is
   uAir: { value: new THREE.Vector4(0, 0, 0, 1) }, uAirGlow: { value: new THREE.Vector4(0, 0, 1, 0) },   // the loaded region's `air` (Ironhaven's; Session 3555): haze that stands at the foot of its mountains, all 0 elsewhere (`applyFog`)
   uRust: { value: 0 }, uHeath: { value: 0 }, uMead: { value: 0 }, uTown: { value: new THREE.Vector4(0, 0, 1, 1) },   // the loaded region's `rust` and `heath`: its rock red-brown with iron, its grass broken by heather (Ironhaven's; Session 3530); 0 changes nothing; uTown, its `lawn`: where there is none (Session 3555)   // the loaded region's `high` (world/land.js): how far up its scrub, bare flank and snow begin
   uBurn: { value: new THREE.Vector4(0, 0, 1, 1) }, uBurnK: { value: 0 }, uSmoke: { value: new THREE.Vector4(0, 0, 1, 0) }, uSmokeB: { value: new THREE.Vector4(0, 0, 0, 1) },   // the burned village (world/burned.js; Session 3687): the ground it scorched, and the smoke that lies in it; 0, and nothing is asked
@@ -165,11 +165,27 @@ vWPos = (modelMatrix * wp_).xyz;
    that is drawn in a fine weave, so you look through your own shoulders and see where your feet stand. The weave is as open at
    the back of a head as at its front, so a dot shows the outside of you or what is beyond you: when it was more open the
    nearer, one's own eyes and mouth were seen through the back of the head (Session 3684).
-   It is in these materials from the start, so nothing is compiled when it first happens */
-const NEAR = new Set(['body', 'metal', 'dull', 'cape', 'cape-map', 'cape-cut', 'cloak-yoke', 'script', 'thing']);
-const NEAR_HEAD = 'uniform float uNear;\n', NEAR_CUT = /* glsl */`
-if (uNear > 0.0) { float nd_ = length(vViewPosition); if (nd_ < uNear && fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) > mix(0.3, 1.0, smoothstep(uNear * 0.8, uNear, nd_))) discard; }
+   It is in these materials from the start, so nothing is compiled when it first happens.
+   What is yours is asked by itself (Session 3923): `uYou` is how far from the lens it is let through (x, metres) and how openly (y, 0 to 1), set by
+   `Cam` from where the eye really stands off you, and `uOwn` says that a material is of your own body, your things or your horse (`yours`, below). uNear is for
+   everybody else, as it was. A dot asks one number of a face and of the back behind it, so a hole goes right through whatever the openness */
+const NEAR = new Set(['body', 'metal', 'dull', 'cape', 'cape-map', 'cape-cut', 'cloak-yoke', 'script', 'thing', 'scabbard']);
+const NEAR_HEAD = 'uniform float uNear; uniform vec2 uYou; uniform float uOwn;\n', nearCut = (both) => /* glsl */`
+{ float reach_ = uOwn > 0.5 ? uYou.x : uNear, nd_ = length(vViewPosition);
+  if (reach_ > 0.0 && nd_ < reach_) {
+    float dot_ = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))), open_ = uOwn > 0.5 ? uYou.y : 1.0;
+    ${both ? 'if (!gl_FrontFacing) { if (uOwn < 0.5 || dot_ > 1.0 - 0.7 * open_) discard; } else   /* and never the inside of its far half (Session 3784) */' : ''}
+    if (dot_ > 1.0 - 0.7 * open_ * (1.0 - smoothstep(reach_ * 0.8, reach_, nd_))) discard; } }
 `;
+/* What is under `root` is the player's own, or (`on` false) no longer is. A body's materials are its own and are told so. A thing that is held or carried is drawn
+   in the one its whole kind shares, an enemy's with it: yours takes a copy, which runs the same program and compiles nothing */
+const SHARED = new Set(['metal', 'dull', 'thing', 'scabbard']), copies = new WeakMap();
+const copied = (mat) => {
+  let c = copies.get(mat); if (c) return c; const u = mat.userData; mat.userData = {}; c = mat.clone(); c.userData = mat.userData = u;
+  c.own = { value: 1 }; c.customProgramCacheKey = mat.customProgramCacheKey; c.onBeforeCompile = (sh) => { mat.onBeforeCompile(sh); sh.uniforms.uOwn = c.own; };
+  copies.set(mat, c); copies.set(c, c); return c;
+};
+export function yours(root, on = true) { root.traverse((o) => { const m = o.material; if (!m || !m.own) return; if (m.sharedKind) { if (on) o.material = copied(m); } else m.own.value = on ? 1 : 0; }); }
 /* Both sides of every face (Session 3784; Michael, 27 Dec 2026: "a LOT of instances of meshes being invisible from one side").
    A face used to be drawn from its front alone, so whatever was not closed all round (an awning, a roof's underside, the back of
    a wall) was seen through from behind. Now what `lambert` makes is drawn from both sides unless its maker names a side, its
@@ -213,12 +229,12 @@ let keyN = 0;
 export function patch(mat, o = {}) {
   const both = mat.side === THREE.DoubleSide && mat.shadowSide === THREE.BackSide, key = 'og' + (o.key || keyN++) + (both ? ':2' : '');
   const turned = (t) => (both && t ? t.replace(/normalize\(vWN\)(?! \* \(gl_FrontFacing)/g, '(gl_FrontFacing ? normalize(vWN) : -normalize(vWN))') : t || '');   /* what a surface is drawn by is the side looked at */
-  mat.customProgramCacheKey = () => key; const near = NEAR.has(o.key);
+  mat.customProgramCacheKey = () => key; const near = NEAR.has(o.key); if (near) { mat.own = { value: 0 }; mat.sharedKind = SHARED.has(o.key); }
   mat.onBeforeCompile = (sh) => {
     for (const k in U) sh.uniforms[k] = U[k];
     for (const k in GLOOM_U) sh.uniforms[k] = GLOOM_U[k];
     for (const k in LAMP_U) sh.uniforms[k] = LAMP_U[k];
-    if (o.uniforms) Object.assign(sh.uniforms, o.uniforms);
+    if (near) sh.uniforms.uOwn = mat.own; if (o.uniforms) Object.assign(sh.uniforms, o.uniforms);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\n' + HEAD + 'varying vec3 vWPos;\n' + (o.vpars || ''))
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + (o.vnormal || ''))
@@ -227,7 +243,7 @@ export function patch(mat, o = {}) {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\n' + HEAD + 'varying vec3 vWPos;\n' + GLOOM_HEAD + LAMP_HEAD + FOG + (near ? NEAR_HEAD : '') + (o.fpars || ''))
       .replace('#include <lights_fragment_begin>', gloomLights(THREE.ShaderChunk.lights_fragment_begin) + LAMP_ADD)
-      .replace('#include <color_fragment>', (both && !sh.skinning && !sh.instancing && !WIDE.has(o.key) && !NO_THRU ? THRU : '') + '#include <color_fragment>\n' + (near ? (both ? 'if (uNear > 0.0 && !gl_FrontFacing && length(vViewPosition) < uNear) discard;   /* and never the inside of its far half (Session 3784) */\n' : '') + NEAR_CUT : '') + turned(o.fcolor))
+      .replace('#include <color_fragment>', (both && !sh.skinning && !sh.instancing && !WIDE.has(o.key) && !NO_THRU ? THRU : '') + '#include <color_fragment>\n' + (near ? nearCut(both) : '') + turned(o.fcolor))
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n' + turned(o.fnormal))
       .replace('#include <opaque_fragment>', turned(o.flight) + '\n#include <opaque_fragment>')
       .replace('#include <fog_fragment>', turned(o.ffinal) + '\ngl_FragColor.rgb = mix(applyFog(gl_FragColor.rgb, vWPos), gl_FragColor.rgb, gloomAt(vWPos, 0.0));');   /* no haze of the day's colour on what lies in the dark (Session 3464) */
