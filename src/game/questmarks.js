@@ -17,7 +17,7 @@
 //     zone      the zone it is in; `region` that zone's region; `room` the room behind the door, where it is a door
 //     r         an area's radius in metres, else 0. SOMETHING IS TO BE FOUND IN AN AREA: say so, and never where in it
 //     words     what is there, in two or three words: 'Bram', 'The Herald’s Office', 'The burnt farm'
-//     body      the person themselves while they are about, for what must keep over their head
+//     body      the person themselves while they are about, for what must keep over their head (asked for by name: it is not copied with the row)
 //     step      marks() only: it is on the way there, and not yet the place
 //
 //   WHAT A MARK IS ON is a row of `WHAT` here, by the mark's name in `MARKS` (world/layout.js), or `on`, `words`, `r`, `who` on the entry of
@@ -107,7 +107,7 @@ function entry(key) {
   else if (o.room) { const d = doorTo(o.room); if (d) { o.x = d.x; o.z = d.z; o.y = d.y; o.door = d.words; } }
   return o;
 }
-const clean = (o, more) => ({ key: '', quest: null, name: '', obj: '', main: false, on: T, x: 0, z: 0, y: undefined, zone: G.zone, region: '', room: null, r: 0, words: '', body: null, step: false, ...o, ...more });
+const clean = (o, more) => { const r = { key: '', quest: null, name: '', obj: '', main: false, on: T, x: 0, z: 0, y: undefined, zone: G.zone, region: '', room: null, r: 0, words: '', step: false, ...o, ...more }, body = (more && more.body) || o.body || null; delete r.body; return Object.defineProperty(r, 'body', { value: body }); /* (not one of its keys: a row can be written out as text, and a body cannot) */ };
 
 /* the next thing to go to for a mark, in the zone you stand in: null for nowhere from here */
 function here(key) {
