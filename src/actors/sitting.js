@@ -84,7 +84,8 @@ export const HANDS = {
   /* letters gone through, one hand to the other */
   count(P, t) { const u = (t * 0.9) % 1, k = u < 0.5 ? u * 2 : 2 - u * 2; P.rw = P.lw = 1; P.lh.set(-0.1, 1.14, -0.3); P.rh.set(-0.06 + 0.2 * k, 1.17 + 0.03 * k, -0.31); P.rd.set(-1, 0.2, -0.1); P.lean = 0.08; P.head = -0.36; },
   /* bread, standing */
-  chew(P, t) { const u = (t / 3.4) % 1, k = u < 0.3 ? 0 : u < 0.42 ? (u - 0.3) / 0.12 : u < 0.62 ? 1 : u < 0.76 ? 1 - (u - 0.62) / 0.14 : 0; P.rw = 1; P.rh.set(0.16 - 0.09 * k, 1.16 + 0.36 * k, -0.3 + 0.06 * k); P.rd.set(-1, 0.3, -0.1); P.lw = 0.8; P.lh.set(-0.08, 1.08, -0.26); P.head = -0.04 + 0.05 * Math.sin(t * 7) * (1 - k) * 0.4; },
+  chew(P, t) { const u = (t / 3.4) % 1, k = u < 0.3 ? 0 : u < 0.42 ? (u - 0.3) / 0.12 : u < 0.62 ? 1 : u < 0.76 ? 1 - (u - 0.62) / 0.14 : 0; P.rw = 1; P.rh.set(0.16 - 0.09 * k, 1.16 + 0.27 * k, -0.3 + 0.06 * k); { const a = 2.3 * k; P.rd.set(-Math.cos(a), 0.3 - 0.1 * k, 0.9 * Math.sin(a) - 0.1 * (1 - k)); }   /* the hand turns over as it comes up, so that it is the palm that comes to the mouth: it came with its back to it (Session 3957) */
+    P.lw = 0.8; P.lh.set(-0.08, 1.08, -0.26); P.head = -0.04 + 0.05 * Math.sin(t * 7) * (1 - k) * 0.4; },
   /* a hand on a stone: the palm, and then the back of it, as to a child's forehead */
   feel(P, t, c) { c.felt = c.felt ?? t; const e = t - c.felt, turn = damp(0, 1, 6, Math.max(0, e - 1.6)), off = Math.exp(-(((e - 1.6) / 0.25) ** 2)); P.rw = 1; P.rh.set(0.14, 1.36, -0.5 + 0.1 * off); P.rd.set(-0.2 + 0.9 * turn, 0.95 - 0.5 * turn, -0.2); P.lean = 0.12; P.head = -0.06; },
   /* a forearm up across the brow against a light, the other hand back a little; leaning from it */
