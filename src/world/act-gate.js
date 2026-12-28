@@ -15,7 +15,7 @@
 //                   great-jump.md, "Still open"); the great jump's on the tall ruin's roof, where one stood already; and the glide's milestone (world/oldroad.js)
 // It says nothing that was not already said somewhere in the game: a word of this is Michael's to write.
 import { G, say } from '../game/ctx.js';
-import { S, flag, setFlag, learn, count, take } from '../game/state.js';
+import { S, flag, setFlag, count, take } from '../game/state.js';
 import { stage, setStage } from '../game/quests.js';
 import { acting, barred, LEAVE, LIT, PAPER, SPINE, Steps, markAt, wireAct } from '../game/act-one.js';
 import { addSpot, spotOf, startTalk } from '../game/play.js';
@@ -37,7 +37,7 @@ const RING = { x: GATE2.forge.x, z: GATE2.forge.z, y: GATE2.forge.y };
 /* where Bram's tongs lie in the farm's barn, in the farm's own metres */
 export const IRON_AT = [12.6, -8.6];
 const KEEPER = GATE2.ids.boss, WIND = 'leviathan:0';
-const RUN = { x: X - 4.6, z: -445.2, y: 6.25 };   /* the run's stone: on the paving before the door, beside the way, between two of its lamps */
+export const RUN = { x: X - 4.6, z: -445.2, y: 6.25 };   /* the run's stone: on the paving before the door, beside the way, between two of its lamps */
 const STRUCK = { blows: 3, within: 8, reach: 2.6 };   /* so many blows, in so many seconds, are meant */
 
 let door = null, ring = null, man = null, foe = null, open = 0, spots = false, blows = [], last = null, idle = 0;
@@ -139,31 +139,18 @@ const first = () => { if (!down(KEEPER)) { G.emit('note', 'The keeper stands bet
 /* its keeper down is what the errand waited for, whenever that was */
 const errand = (fell) => { if (acting() && stage(SPINE.ring) === 10 && (fell === true || down(KEEPER))) setStage(SPINE.ring, 20); };
 
-// ---- the hall's ring, and the two stones that are kept here
-const COLD = 'The stone is cold under your hand.', WARM = 'The old carving warms under your hand.', SPENT = 'The stone is warm, and has no more to give you.';
-function given(k, x, y, z) { if (k) learn(k); const p = G.player; p.mp = p.mpMax; say('heal', p.pos); G.fx?.burst(_a.set(x, y, z), [1.0, 0.72, 0.3], 26, 2.4, 0.07); G.emit('note', WARM); G.emit('save'); }
+// ---- the hall's ring (the stones its light wakes are world/oldstones.js's)
+const WARM = 'The old carving warms under your hand.', SPENT = 'The stone is warm, and has no more to give you.';
+function given(x, y, z) { const p = G.player; p.mp = p.mpMax; say('heal', p.pos); G.fx?.burst(_a.set(x, y, z), [1.0, 0.72, 0.3], 26, 2.4, 0.07); G.emit('note', WARM); G.emit('save'); }
 /* E at the hall's ring: true where this has answered for it (game/play.js) */
 function light(s) {
   if (!acting()) return false;
-  if (!down(WIND)) { G.emit('note', 'The keeper stands between you and the ring.'); say('deny'); } else if (flag(LIT)) G.emit('note', SPENT); else { setFlag(LIT); G.cam.shake(0.5); given(null, s.x, 1.2, s.z); Steps.windDone(); }
+  if (!down(WIND)) { G.emit('note', 'The keeper stands between you and the ring.'); say('deny'); } else if (flag(LIT)) G.emit('note', SPENT); else { setFlag(LIT); G.cam.shake(0.5); given(s.x, 1.2, s.z); Steps.windDone(); }
   return true;
 }
-const touch = (k) => (s) => { if (S.c[k]) G.emit('note', SPENT); else if (!flag(LIT)) { G.emit('note', COLD); say('deny'); } else given(k, s.x, G.player.pos.y + 1.4, s.z); };
-/* the run's stone: a plain upright slab, its script dark until the light is yours */
-let stone = null;
-function runStone() {
-  const g = new THREE.Group(), M = new Mesher(3714), E = new Mesher(3715), { x, y, z } = RUN; g.name = 'act:run';
-  M.ink(0x6b6860, SURF.stone, 0.12).box(x, y + 0.1, z, 0.95, 0.16, 0.7, 0, 0.8).ink(0x77736a, SURF.stone, 0.12).box(x, y + 1.15, z, 0.55, 1.0, 0.24, 0, 0.75);
-  E.ink(0x77736a, SURF.script, 0); for (const s of [-1, 1]) E.box(x, y + 1.2, z + s * 0.245, 0.34, 0.72, 0.012, 0, 1);
-  const lit = E.mesh('act:run:lit'); lit.castShadow = false; g.add(M.mesh('act:run:stone'), lit); G.scene.add(g); return { g, lit, solid: G.Zones.vale.box(x, z, 0.95, 0.7, 0, y - 1, y + 2.15) };
-}
-function tickStone() { const on = acting(); if (!stone) { if (!on || G.zone !== 'vale' || !G.built) return; stone = runStone(); } stone.solid.dead = !on; stone.g.visible = on && G.zone === 'vale'; stone.lit.visible = flag(LIT); }
-
 function spotsOnce() {
   if (spots) return; spots = true;
   addSpot({ id: 'act:ring', zone: 'gate2', x: RING.x, z: RING.z, y: RING.y, r: 3.6, label: 'Examine the ring of marks', when: acting, act: first });
-  addSpot({ id: 'act:leap', zone: 'vale', x: TALL.x, z: TALL.z, y: heightAt(TALL.x, TALL.z) + TALL.top, r: 2.4, ruin: true, label: 'Touch the stone', when: acting, act: touch('leap') });
-  addSpot({ id: 'act:run', zone: 'vale', x: RUN.x, z: RUN.z, y: RUN.y, r: 2.4, label: 'Touch the stone', when: acting, act: touch('swift') });
 }
 
 /* who is not here while the act is on: the Warden, who is a man outside, and what an opened ring let out at this door, which is shut
@@ -186,7 +173,7 @@ const EASE = { 'faolchu:0': [0.76, 0.76], 'leviathan:0': [0.52, 0.7], 'embers:gi
 function ease() { if (acting()) for (const f of G.foes) { const k = EASE[f.id]; if (!k || f.eased) continue; f.eased = true; f.hpMax = Math.round(f.hpMax * k[0]); f.hp = f.hpMax; f.power *= k[1]; } }
 G.on('foes', ease);
 function tick(dt) {
-  tickMan(dt); tickDoor(dt); tickStone(); if (acting()) spotsOnce();
+  tickMan(dt); tickDoor(dt); if (acting()) spotsOnce();
   const on = acting() && G.zone === 'gate2'; if (on && !ring) ring = circle(); if (ring) ring.visible = on;
 }
 G.on('death', (a) => { if (a.id === KEEPER) errand(true); /* (told before the world's row has it) */ }); G.on('quest', errand);
