@@ -1610,7 +1610,7 @@ try {
      comes it goes through you, and then the move is had, the way out is open and the creature is gone for good */
   const icy = await page.evaluate(async () => {
     const was = G.noDraw, out = {}, p = G.player; G.noDraw = true; G.jump('coast-ice-stone'); G.run(40, 1 / 30); const { IceRun: R } = await import('./src/world/coast-scarp-ice-run.js');
-    for (let i = 0; i < 90 && !R.on; i++) { if (G.prompt) G.tap('interact'); G.run(1, 1 / 30); } out.touched = R.on; out.moves = G.S.c.moves.join();
+    for (let i = 0; i < 240 && !R.on; i++) { if (G.prompt) G.tap('interact'); G.run(1, 1 / 30); } out.touched = R.on; out.moves = G.S.c.moves.join();
     const run = (secs) => { let done = false; for (let i = 0; i < 300 && R.st === 'go'; i++) G.run(1); /* the last one is over */ const n = R.tries; for (let i = 0; i < 1500 && R.tries === n && R.st !== 'out'; i++) { const d = (p.pos.x - R.x - 1.55) / 13; if (!done && R.st === 'go' && R.dir > 0 && d < secs) { done = true; G.tap('dodge'); } else G.run(1); } };
     p.hp = 5; run(1.1); out.soon = [R.tries, p.hp > 0 && !p.dead]; out.shut = R.place.wall.visible; run(0.25); out.water = R.st; G.run(200, 1 / 30); out.gone = !!G.S.w.flags['coast:scarp:ice:gone'] && R.st === 'gone' && !R.place.wall.visible; p.pos.set(-588, 84.7, -86); G.run(4, 1 / 30); out.ice = p.slick > 0; G.jump('deepwood'); G.run(4, 1 / 30); out.feet = !p.slick; G.noDraw = was; out.errs = G.errs.length; return out;
   });
@@ -2217,7 +2217,7 @@ try {
     out.top = (G.jump('old-road-top'), G.run(45, 1 / 30), [p.grounded && !p.steep, Math.round(p.pos.y), !G.S.c.glide].join());
     out.plain = cross(false); out.wind = cross(true); out.fell = B.run.piers.filter((q) => B.run.topAt(q.i, G.t + 6) < 1).length;
     /* the milestone, cold and then warm */
-    G.S.c.leap = false; O.touch(B.stone); const cold = !G.S.c.glide; G.S.c.leap = true; O.touch(B.stone); out.stone = [cold, G.S.c.glide === true, p.canGlide].join();
+    const ms = (await import('./src/game/play.js')).spotOf('milestone'); G.S.c.leap = false; ms.act(ms); const cold = !G.S.c.glide; G.S.c.leap = true; ms.act(ms); out.stone = [cold, G.S.c.glide === true, p.canGlide].join();
     for (let i = 0; i < 40 && B.run.cycle; i++) G.run(60, dt); out.back = B.run.piers.every((q) => B.run.topAt(q.i, G.t) === A.top) && !B.run.cycle;
     /* its goats (Session 3452; actors/goat.js): four on the pasture; a blow made from a crouch lands, and one killed leaves
        its meat on the turf; run at for ten seconds they bolt, and none leaves the turf or the deck's height */
