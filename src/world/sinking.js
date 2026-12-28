@@ -115,7 +115,7 @@ export const Sinking = {
   update(dt) {
     if (this.w !== S.w) { this.w = S.w; this.drift = null; this.boat = null; this.who = []; this.busy = false; } const s = G.sail, p = G.player, h = S.w.hull;
     if (this.going) {
-      const t0 = SINK.secs - h.going, t = t0 + dt; if (!G.paused) h.going = Math.max(0, h.going - dt); if (s.set) s.trim(0); if (s.helm) s.letGo(); const c = this.who.filter((id) => CALLS[id]);
+      const t0 = SINK.secs - h.going, t = t0 + dt; if (!G.paused && !Hull.held) h.going = Math.max(0, h.going - dt); if (s.set) s.trim(0); if (s.helm) s.letGo(); const c = this.who.filter((id) => CALLS[id]);
       for (const [n, at] of [[0, 4], [1, 24], [2, 44]]) if (t0 < at && t >= at && c.length) { const [name, L] = CALLS[c[n % c.length]]; say_(name, L[n >= c.length || n === 2 ? 1 : 0]); }
       if (t0 < 48 && t >= 48) G.emit('note', 'She is nearly gone.'); if ((this.creak -= dt) <= 0) { this.creak = 2.4 + Math.random() * 2; say('ship_creak', s.ship.deck.world(0, 2, Math.random() * 16 - 8, _a), 0.9); } this.foam(dt, s, 1);
       if (h.going <= 0) { h.going = 0; this.over(); }

@@ -115,12 +115,14 @@ export const Hull = {
     this.sink.update(dt); if (this.sink.down) { this.sunk(dt); return; }
     const h = this.row, p = G.player, open = h.holes.length, aboard = p.deck === s.ship.deck, tied = !!Gangway.tied;
     /* the sea coming in; and with every hole shut, the pumps clearing her */
-    if (open && aboard && !tied && h.hp > LEAK.floor) { const was = h.hp; h.hp = Math.max(LEAK.floor, h.hp - LEAK.each * open * dt); this.tell(was, false); } else if (!open && h.hp < PATCH) h.hp = Math.min(PATCH, h.hp + LEAK.clear * dt);
+    if (this.held) { /* it waits */ } else if (open && aboard && !tied && h.hp > LEAK.floor) { const was = h.hp; h.hp = Math.max(LEAK.floor, h.hp - LEAK.each * open * dt); this.tell(was, false); } else if (!open && h.hp < PATCH) h.hp = Math.min(PATCH, h.hp + LEAK.clear * dt);
     const R = G.raid && G.raid.on ? G.raid.phase : ''; if (R !== this.phase) { if (this.phase === 'close' && R === 'hook') this.hurt(HURT.iron, { why: 'iron', side: G.raid.side }); else if (this.phase === 'hook' && R === 'lashed') this.hurt(HURT.hulls, { why: 'hulls', side: G.raid.side }); this.phase = R; }
     /* she leans to where the sea is coming in */
     const side = h.holes.reduce((a, q) => a + q.s, 0), to = this.bad * SHOW.list * clamp(side || (open ? 0.4 : 0), -1, 1); this.list = damp(this.list, to, 0.5, dt); this.low = damp(this.low, this.bad * SHOW.low, 0.4, dt);
     this.hammer(dt); this.live(dt, s, open);
   },
+  /* raiders have you on one knee (game/raidyield.js; Session 3972): nothing gets worse where you cannot see to it */
+  get held() { return !!(G.raid && G.raid.on && G.raid.phase === 'parley'); },
   /* the deeper lie and the list, laid over what the swell does with her */
   lay(s) { if (!this.on) return; if (this.sink.down) { this.sink.lay(s); return; } s.roll -= this.list; s.y -= this.low; },
   /* the water in her as she goes */
