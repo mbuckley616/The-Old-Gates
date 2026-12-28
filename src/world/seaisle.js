@@ -32,10 +32,10 @@ function make(x, z) {
   return [Math.max(y, -40), r];
 }
 /* The brim: how wide it is, in metres out from the still water's line; how far under the water its top lies, least and most (less than a ship draws, and never out of it, so that where the
-   water's line runs is what it was; she is stopped by it as if it stood `more` higher, so that no part of her slips over a low place in it); and where there is none: [the first z of it, the last] on the steep side and on the shallow, and the way in to the shelf, `way` metres to either side of it.
+   water's line runs is what it was; she is stopped by it as if it stood `more` higher, so that no part of her slips over a low place in it); and where there is none: on the steep side it begins `way` metres past the shelf toward the low end, and on the shallow side at `shallow`.
    Off the end itself there is none, for whoever leaps off it as it goes */
-export const BRIM = { wide: 25, top: [-0.62, -1.05], steep: -199, shallow: -192, way: 35, more: 0.95 };
-export const brimAt = (x, z, d) => { const end = x > 0 ? BRIM.steep : BRIM.shallow, k = smooth(end, end + 7, z) * (x > 0 ? smooth(BRIM.way, BRIM.way + 7, Math.abs(z - SHELF.z)) : 1); return k * smooth(BRIM.wide + 5, BRIM.wide - 3, d + 5 * fbm(x * 0.05, z * 0.05, 2, 61)); };
+export const BRIM = { wide: 25, top: [-0.62, -1.05], shallow: -192, way: 35, more: 0.95 };
+export const brimAt = (x, z, d) => { const at = x > 0 ? SHELF.z + BRIM.way : BRIM.shallow; return smooth(at, at + 7, z) * smooth(BRIM.wide + 5, BRIM.wide - 3, d + 5 * fbm(x * 0.05, z * 0.05, 2, 61)); };
 /* how still the water lies: in the way in to the shelf, and out from it, wider the further */
 export const calmAt = (x, z) => (x < 34 ? 0 : smooth(34, 50, x) * smooth(112, 86, x) * smooth(38 + (x - 50) * 0.12, 22 + (x - 50) * 0.12, Math.abs(z - SHELF.z)));
 export const N = G0.nx * G0.nz, H = new Float32Array(N), GIRTH = new Float32Array(N), SURF = new Float32Array(N), OUT = new Float32Array(N);

@@ -15,7 +15,7 @@ import { GREAT, SHELF, heads, heightAt } from './seaisle.js';
 
 const V3 = THREE.Vector3, _v = new V3(), _w = new V3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new V3(), UP = new V3(0, 1, 0);
 /* the stakes, x and z and how high; her place against the shelf; and what each of her lines goes from, in her own space */
-export const STAKES = [[46.2, SHELF.z - 8.5, 1.75], [45.7, SHELF.z + 6, 1.55]], BERTH = [56.4, SHELF.z, 0], FOOT = [49.7, SHELF.z + 2.2];
+export const STAKES = [[46.2, SHELF.z - 8.5, 1.75], [45.7, SHELF.z + 6, 1.55]], BERTH = [56.4, SHELF.z, 0], FOOT = [47.9, SHELF.z + 2.2];
 
 /* ---------------- the old tree ---------------- */
 /* one stem that lies along the ground before it goes up, as the others do, and has had longer to; made whole, not a small one drawn large, or its leaves would be a yard across. The weed in its forks is hung with beads */
@@ -49,13 +49,23 @@ export function shoreMesh() {
   for (let i = 0; i < 9; i++) { const x = R.range(29, 37), z = SHELF.z + R.range(-10, 11), a = 1.57 + R.range(-0.7, 0.7), l = R.range(0.8, 2.6), c = Math.cos(a) * l, s = Math.sin(a) * l, w = R.range(0.07, 0.17); M.ink([0x8f8a7e, 0x7d776a, 0x9a9486][i % 3], 0, 0.14); const A = [x - c, Y(x - c, z - s) + w * 0.8, z - s], B = [x + c, Y(x + c, z + s) + w * 0.9, z + s]; if (i % 3) spar(M, A, B, w, w * 0.7, 7, true); else beam(M, A, B, w * 2, w); }
   const o = M.mesh('sea:isle:shore'); o.castShadow = o.receiveShadow = true; return o;
 }
+/* petals of the ebb-rose, that the wind has carried up the back the way everything goes: few at the strand's head and thicker toward where they came from, so that whoever comes ashore has seen the colour of
+   what grows here before they have seen it grow (Session 3918) */
+export function drift() {
+  const M = new Mesher(3919), R = rng('sea:isle:drift'), way = [[33, -138], [24, -116], [15, -84], [9, -48], [10, -14], [12.5, 10]]; let c = [0, 0]; for (let i = 0; i < 620; i++) {
+    if (i % 9 === 0) { const t = Math.pow(R(), 0.72) * (way.length - 1), j = Math.min(way.length - 2, Math.floor(t)), f = t - j; c = [lerp(way[j][0], way[j + 1][0], f) + R.range(-5, 5), lerp(way[j][1], way[j + 1][1], f)]; }
+    /* and most of all where the first of them stands, in a drift one sees from the island's back as a patch of its colour */
+    const thick = i >= 300, x = thick ? 13 + (R() + R() + R() - 1.5) * 2.6 : c[0] + (R() + R() - 1) * 1.7, z = thick ? 11.6 + (R() + R() + R() - 1.5) * 4.6 : c[1] + (R() + R() - 1) * 5, a = R.range(0, 6.28), l = R.range(0.05, 0.09) * (thick ? 1.35 : 1), w = l * 0.62, y = heightAt(x, z) + (thick ? R.range(0.16, 0.42) : R.range(0.1, 0.24) * (z > -130 ? 1 : 0.35)), C = Math.cos(a), S = Math.sin(a), q = (u, v, h) => [x + C * u - S * v, y + h, z + S * u + C * v]; M.ink([0xf4d6c8, 0xeda58e, 0xe58872, 0xf2cdbb][i % 4], 0, 0.1); M.quad(q(-l, 0, 0), q(0, -w, 0.03), q(l, 0, 0.05), q(0, w, 0.03));
+  }
+  const o = M.mesh('sea:isle:drift'); o.receiveShadow = true; return o;
+}
 /* one rope's end of a line, and the other: a sag between, thinned to what is seen */
 const SEG = 12;
 
 export const Landing = {
   group: null, birds: null, t: 0, line: null,
-  build(g, root, beads) {
-    g.add(rocks(), shoreMesh()); const R = rng('sea:isle:beads'), at = beads.map(([x, y, z, s]) => [GREAT.x + x, heightAt(GREAT.x, GREAT.z) + y, GREAT.z + z, s]);
+  build(g, near, root, beads) {
+    g.add(rocks(), shoreMesh()); near.add(drift()); const R = rng('sea:isle:beads'), at = beads.map(([x, y, z, s]) => [GREAT.x + x, heightAt(GREAT.x, GREAT.z) + y, GREAT.z + z, s]);
     for (let i = 0; i < 64; i++) { const x = 38 + 8 * Math.pow(R(), 1.6) + 1.2 * Math.sin(i), z = SHELF.z + (R() + R() - 1) * 13; at.push([x, heightAt(x, z) + 0.05, z, R.range(0.45, 0.9)]); }   /* in the line the sea leaves along the strand */
     /* one point each, never smaller than the eye can find: past where it would be, it is dimmer instead */
     const p = new THREE.BufferGeometry(); p.setAttribute('position', new THREE.Float32BufferAttribute(at.flatMap((q) => q.slice(0, 3)), 3)); p.setAttribute('aS', new THREE.Float32BufferAttribute(at.map((q) => q[3]), 1));
@@ -87,6 +97,7 @@ export const Landing = {
 /* her place at the shelf, for the gangway: it moves, so each is asked for as it is */
 export const mooring = (I) => ({
   region: 'sea', get on() { return I.pinned && (I.state === 'up' || I.state === 'warn' || (I.state === 'going' && I.t < 16)); }, get slack() { return I.state !== 'up'; },
-  get ship() { const [X, Z] = I.o, c = Math.cos(I.yaw), s = Math.sin(I.yaw); return [X + BERTH[0] * c + BERTH[1] * s, Z - BERTH[0] * s + BERTH[1] * c, I.yaw + BERTH[2]]; }, rail: [-3.45, 3.12, 2.2],
+  get ship() { const [X, Z] = I.o, c = Math.cos(I.yaw), s = Math.sin(I.yaw); return [X + BERTH[0] * c + BERTH[1] * s, Z - BERTH[0] * s + BERTH[1] * c, I.yaw + BERTH[2]]; }, rail: [-3.3, 3.12, 2.2],
+  wide: 0.72, side: 23, turn: 1.7,   /* (one makes for a strand with her bow to it, as nobody does for a quay: she is brought round, whichever way she came) */
   get foot() { const w = I.deck.world(FOOT[0], heightAt(...FOOT) + 0.08, FOOT[1], _w); return [w.x, w.y, w.z]; },
 });

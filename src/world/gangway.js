@@ -18,12 +18,12 @@ export const BERTHS = {
   portclare: { region: 'coast', ship: [613.2, 755.5, -0.227], wake: [601.4, 3.5, 757.2, 1.35], foot: [603.8, 3.58, 758.1], rail: [-3.45, 3.12, 2.2] },
 };
 /* how far from her berth, in metres and radians, she is still in it */
-const NEAR = 1.6, TURN = 0.12, W = 0.42;
+const NEAR = 1.6, TURN = 0.12, WIDE = 0.42;
 /* Brought in by hand (Session 3874): with her sails in, at no more than `pace` metres a second, within `side` and `along` of her place at the quay and within `turn` of lying
    along it, she is worked in to it, `way` metres and `swing` radians a second at the most, and the plank goes out as it always does. She lies to whichever way she came, so
    there are two places at a quay, and the second is the first turned round about the plank's foot. Setting a sail takes her off again.
    A berth may be on something that moves, or is not always there (`Gangway.add`; world/seaisle-landing.js, Session 3918): its row answers for where it is now, `on` says whether there is a berth at all,
-   and while it is `slack` she is not worked in to it nor held. */
+   and while it is `slack` she is not worked in to it nor held. It may have a `side` and a `turn` of its own, and a plank as `wide` as it likes (half of it, in metres). */
 const TIE = { pace: 3.2, side: 13, along: 20, turn: 0.75, way: 1.3, swing: 0.13 };
 const CLEAR = { off: 8, far: 16, ahead: 9, along: 40, way: 2 };
 const lies = (b, about) => { const [x, z, yaw] = b.ship, l = 2 * b.rail[2]; return about ? { x: x + l * Math.sin(yaw), z: z + l * Math.cos(yaw), yaw: yaw + Math.PI, rail: [-b.rail[0], b.rail[1], b.rail[2]] } : { x, z, yaw, rail: b.rail }; };
@@ -44,7 +44,7 @@ export const Gangway = {
   tie(s, dt) {
     for (const k of ['held', 'from']) { const q = this[k]; if (q && (!there(q) || q.b.region !== s.zone || Math.hypot(s.x - q.x, s.z - q.z) > CLEAR.along + 5)) this[k] = null; }   /* (she has been put down somewhere else, by the chart or a save) */
     if (!s.cross || !s.ship || G.zone !== s.zone || s.set || s.v > TIE.pace) { if (this.from) this.cast(s, dt); this.held = null; return false; }
-    if (!this.held) { let best = 1e9; for (const q of PLACES) { if (q.b.region !== s.zone || !there(q) || q.b.slack) continue; const dx = s.x - q.x, dz = s.z - q.z, c = Math.cos(q.yaw), n = Math.sin(q.yaw), u = Math.abs(dx * c - dz * n), w = Math.abs(dx * n + dz * c); if (u > TIE.side || w > TIE.along || Math.abs(angDelta(s.yaw, q.yaw)) > TIE.turn || u + w > best) continue; best = u + w; this.held = q; } if (!this.held) return false; this.stuck = 0; if (best > NEAR) say('ship_wheel', _a.set(s.x, 1, s.z), 0.6); }
+    if (!this.held) { let best = 1e9; for (const q of PLACES) { if (q.b.region !== s.zone || !there(q) || q.b.slack) continue; const dx = s.x - q.x, dz = s.z - q.z, c = Math.cos(q.yaw), n = Math.sin(q.yaw), u = Math.abs(dx * c - dz * n), w = Math.abs(dx * n + dz * c); if (u > (q.b.side || TIE.side) || w > TIE.along || Math.abs(angDelta(s.yaw, q.yaw)) > (q.b.turn || TIE.turn) || u + w > best) continue; best = u + w; this.held = q; } if (!this.held) return false; this.stuck = 0; if (best > NEAR) say('ship_wheel', _a.set(s.x, 1, s.z), 0.6); }
     if (this.stuck > 4 || this.held.b.slack) return false; const q = this.from = this.held, dx = q.x - s.x, dz = q.z - s.z, d = Math.hypot(dx, dz), a = angDelta(s.yaw, q.yaw); s.v *= Math.exp(-1.1 * dt); if (s.v < 0.05) s.v = 0; s.spin *= Math.exp(-2 * dt);
     this.way = Math.min(TIE.way, (this.way || 0) + dt * 0.5, 0.12 + d * 0.35); const m = Math.min(d, this.way * dt), t = Math.sign(a) * Math.min(Math.abs(a), (0.01 + Math.min(TIE.swing, Math.abs(a) * 0.5)) * dt), mx = (d ? dx / d * m : 0) + s.fx * s.v * dt, mz = (d ? dz / d * m : 0) + s.fz * s.v * dt;
     /* the whole of it, or what of it she can do without touching anything: she turns where she cannot come in yet, and comes along where she cannot turn */
@@ -65,7 +65,7 @@ export const Gangway = {
     if (this.at) this.lay(s);
   },
   out(q, s) {
-    const b = this.b = q.b; this.place = q; this.at = q.id; s.ship.deck.world(...q.rail, _b); const h = this.len = _a.set(...b.foot).distanceTo(_b) / 2;
+    const b = this.b = q.b, W = b.wide || WIDE; this.place = q; this.at = q.id; s.ship.deck.world(...q.rail, _b); const h = this.len = _a.set(...b.foot).distanceTo(_b) / 2;
     const d = this.d = new Deck('gangway', b.region, { out: () => 1e9, reach: h + 2, low: -1e6 }), up = (z) => CAMBER * (1 - (z / h) * (z / h)); d.body.floor(0, 0, W, h, 0, (x, z) => up(z));   /* (its far end is to -z: her rail) */
     const M = new Mesher(3863), N = 8, T = 0.07; for (let k = 0; k < 3; k++) for (let i = 0; i < N; i++) {
       const x = (k - 1) * W * 0.67, w = W * 0.32, a = -h + 2 * h * i / N, c = -h + 2 * h * (i + 1) / N, A = up(a), C = up(c); M.ink([0x8a6c44, 0x7d6240, 0x92744b][k], SURF.wood, 0.05);

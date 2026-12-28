@@ -35,7 +35,7 @@ isle_go The island goes under
 isle_shut The sea closes over it
 *isle_pick@0.8 Hitting the shell
 *isle_breath Its breathing (goes on)
-*isle_rush Water rushing past as it sinks (goes on)`],
+*isle_rush Water rushing past as it sinks, and the sea on its rocks (goes on)`],
 ['The sea and the ship', 3838, 'The ship on the rock', `
 perch_run@0.55 Water running off the deck
 perch_wash@0.6 Water moving in the hold

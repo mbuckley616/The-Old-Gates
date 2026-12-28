@@ -120,10 +120,10 @@ export const Island = {
     if ((st === 'going' && g > 24) || (st === 'gone' && g < 75)) { const s = G.sail, dx = s.x - p.pos.x, dz = s.z - p.pos.z, r = Math.hypot(dx, dz), k = 2.6 * smooth(8, 26, r) * (st === 'going' ? smooth(24, 32, g) : smooth(75, 55, g)); if (r < 420) { vx += dx / r * k; vz += dz / r * k; } }
     p.pos.x += vx * dt; p.pos.z += vz * dt;
   },
-  /* your ship, if she lies against it: put off by it as it goes, and never carried under */
+  /* your ship, if she lies against it: put off by it as it goes, and never carried under. Off the brim, which comes up under her at the high end, she goes the way that is open (Session 3918) */
   ship(dt) {
-    const s = G.sail; if (this.state !== 'going' && this.state !== 'warn') return; const l = this.deck.local(_v.set(s.x, 0, s.z), _w), out = outside(l.x, l.z); if (out > 34) return; if ((this.feel = (this.feel || 0) - dt) <= 0) { this.feel = 0.1; this.hit = s.touch(s.x, s.z, s.yaw); } const h = this.hit, k = this.state === 'going' ? smooth(0, 6, this.t) : 0.3; if (!h) return;
-    const c = Math.cos(this.yaw), n = Math.sin(this.yaw), e = l.x < 0 ? -1 : 1, v = 1.5 * k; s.x += e * c * v * dt; s.z -= e * n * v * dt; s.nx = e * c; s.nz = -e * n; if (G.t - (this.bump || -9) > 2.4 && k > 0.3) { this.bump = G.t; say('ship_ground', _v.set(s.x, 0, s.z), 0.5); }
+    const s = G.sail; if (this.state !== 'going' && this.state !== 'warn') return; const l = this.deck.local(_v.set(s.x, 0, s.z), _w), out = outside(l.x, l.z); if (out > 62) return; if ((this.feel = (this.feel || 0) - dt) <= 0) { this.feel = 0.1; this.hit = s.touch(s.x, s.z, s.yaw); } const h = this.hit, k = this.state === 'going' ? smooth(0, 6, this.t) : 0.3; if (!h) return;
+    const c = Math.cos(this.yaw), n = Math.sin(this.yaw), e = l.x < 0 ? -1 : 1, v = 1.5 * k; const by = Math.abs(l.z - SHELF.z) < 24 && l.x > 0, ux = by ? e * c : h.x, uz = by ? -e * n : h.z, w = by ? v : v * 1.8; s.x += ux * w * dt; s.z += uz * w * dt; s.nx = ux; s.nz = uz; if (G.t - (this.bump || -9) > 2.4 && k > 0.3) { this.bump = G.t; say('ship_ground', _v.set(s.x, 0, s.z), 0.5); }
   },
 
   /* ---------------- what is heard ---------------- */
