@@ -1,5 +1,7 @@
 # Making a ship yours: fittings, colours, figureheads and the crew
 
+**The old game’s. Read [ship-upgrades.md](ship-upgrades.md) instead,** which says what it keeps of this (Session 3902).
+
 *The designer, 1 Nov 2026. A proposal; backlog L6.*
 
 ## The problem in Michael's words

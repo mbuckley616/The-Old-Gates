@@ -1,0 +1,722 @@
+{
+ "name": "Gervase, who was her carpenter",
+ "title": "Draft, 28 Dec. The bench outside the harbour office at Portclare, and then the strand where the ship stands. He is old. He sailed in her once. You have her tag.",
+ "kind": "draft",
+ "order": 142,
+ "build": "",
+ "at": "2026-12-28T17:00:00.000Z",
+ "src": "docs/story/talk/draft-ship-gervase.json",
+ "starts": [
+  {
+   "when": "You look at her before you have the tag",
+   "to": "early"
+  },
+  {
+   "when": "You have the tag",
+   "to": "first"
+  },
+  {
+   "when": "You come back with nothing",
+   "to": "left"
+  },
+  {
+   "when": "The rudder has come",
+   "to": "rudder"
+  },
+  {
+   "when": "The mast has come",
+   "to": "mast"
+  },
+  {
+   "when": "The sails have come",
+   "to": "sails"
+  },
+  {
+   "when": "All three are in",
+   "to": "brush"
+  },
+  {
+   "when": "She is in the water",
+   "to": "launched"
+  },
+  {
+   "when": "Any time you come back",
+   "to": "after"
+  }
+ ],
+ "nodes": {
+  "early": {
+   "say": [
+    {
+     "when": "New",
+     "text": "She’s Crown property. Look all you like. Don’t stand under the middle."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You leave.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "first": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He looks at the tag in your hand, and not at you."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "You’re not from the Crown. They’d have sent two."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I mean to sail her.",
+     "to": "sail",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What does she need?",
+     "to": "need",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "sail": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Where?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "To the gates she was sent to draw.",
+     "to": "went",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "As far as she’ll go.",
+     "to": "need",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "went": {
+   "say": [
+    {
+     "when": "New",
+     "text": "We drew two of them. You can draw a gate very well from the deck. So of course somebody rowed in."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What does she need?",
+     "to": "need",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "need": {
+   "say": [
+    {
+     "when": "New",
+     "text": "A mast, a suit of sails and a rudder. And planks, but I’ve planks. I’ve had twenty-six years to season them."
+    }
+   ],
+   "does": [
+    "Three things to find"
+   ],
+   "opts": [
+    {
+     "label": "Where would I get a mast?",
+     "to": "m",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "And sails?",
+     "to": "s",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What became of the rudder?",
+     "to": "r",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll see what I can find.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "m": {
+   "say": [
+    {
+     "when": "New",
+     "text": "There’s a wreck on the sands north of here with three good ones standing in her. Take whichever the crab isn’t using."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "And sails?",
+     "to": "s",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What became of the rudder?",
+     "to": "r",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll see what I can find.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "s": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Thibault has them. He’s the garrison. All of it. He’s got my mainsail over the top of his tower to keep the rain off, and I’ve never had the legs to go up and say so."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Where would I get a mast?",
+     "to": "m",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What became of the rudder?",
+     "to": "r",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll see what I can find.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "r": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He looks at the water for a while."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "I took it off her. The Crown wrote twice to send her out again. You can’t send out a ship that won’t steer."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Where is it?",
+     "to": "rr",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "rr": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Under the old warehouse, where the boats went in. There’s a shelf, too high to reach. At seven, morning or evening, the tide will lift you to it. I had a ladder."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Where would I get a mast?",
+     "to": "m",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "And sails?",
+     "to": "s",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll see what I can find.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "left": {
+   "say": [
+    {
+     "when": "New",
+     "text": "I’ve cut the planks. They’ll keep. They’ve had the practice."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Tell me again what she needs.",
+     "to": "need",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You leave.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "rudder": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He is talking to the rudder."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "There you are, you ugly thing."
+    }
+   ],
+   "does": [
+    "The rudder is hung, and the hole by it is planked"
+   ],
+   "opts": [
+    {
+     "label": "Will it still steer?",
+     "to": "rudder2",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You leave.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "rudder2": {
+   "say": [
+    {
+     "when": "New",
+     "text": "It never did anything else. That was the trouble."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You leave.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "mast": {
+   "say": [
+    {
+     "when": "New",
+     "text": "That’s better than the one she lost. Did the crab mind?"
+    }
+   ],
+   "does": [
+    "The mast is raised, and the hole under it is planked"
+   ],
+   "opts": [
+    {
+     "label": "It minded.",
+     "to": "mast2",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "It won’t mind again.",
+     "to": "mast3",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "mast2": {
+   "say": [
+    {
+     "when": "New",
+     "text": "They do."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You leave.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "mast3": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Pity. It kept the boys off."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You leave.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "sails": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He turns the edge over, and turns it over again."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "He’s sewn a gutter in it. Look at that. That’s good work."
+    }
+   ],
+   "does": [
+    "The sails are hung, and the hole at the bow is planked"
+   ],
+   "opts": [
+    {
+     "label": "Can you take it out?",
+     "to": "sails2",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You leave.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "sails2": {
+   "say": [
+    {
+     "when": "New",
+     "text": "I could. I’d leave it. She’ll be the only ship on the coast that drains."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You leave.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "brush": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He is under her stern with a pot of white paint, and nothing painted yet."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Her name went with the old boards. I can put it back as it was, or you can tell me another."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Put it back. The Patience.",
+     "to": "named",
+     "when": "",
+     "does": [
+      "She is the Patience"
+     ],
+     "act": false
+    },
+    {
+     "label": "I have another.",
+     "to": "named",
+     "when": "",
+     "does": [
+      "You write her name"
+     ],
+     "act": false
+    },
+    {
+     "label": "What do you think?",
+     "to": "think",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "think": {
+   "say": [
+    {
+     "when": "New",
+     "text": "I think it’s one letter at a time either way. I’m seventy-four. Short is kind."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Put it back. The Patience.",
+     "to": "named",
+     "when": "",
+     "does": [
+      "She is the Patience"
+     ],
+     "act": false
+    },
+    {
+     "label": "I have another.",
+     "to": "named",
+     "when": "",
+     "does": [
+      "You write her name"
+     ],
+     "act": false
+    }
+   ]
+  },
+  "named": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He paints it. It takes a while, and nobody hurries him."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "That’s straight. Don’t tell me if it isn’t. There’s one post left holding her, and it’s yours to knock out."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "With this?",
+     "to": "hammer",
+     "when": "only if you carry Bram’s hammer",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You go to the post.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "hammer": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He takes the hammer, feels the weight of it, and hands it back."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "That’s a smith’s. Whose?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "He was called Bram.",
+     "to": "bram",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "bram": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Then he can launch her."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You go to the post.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "launched": {
+   "say": [
+    {
+     "when": "New",
+     "text": "She’s dry. I’ve been round twice. I’ve nothing to do tomorrow."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Come with me.",
+     "to": "come",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Thank you.",
+     "to": "thanks",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "come": {
+   "say": [
+    {
+     "when": "New",
+     "text": "No. I’ve been."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Thank you.",
+     "to": "thanks",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You leave.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "thanks": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Bring her back. That’s all the thanks there is in it."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You leave.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "after": {
+   "say": [
+    {
+     "when": "New",
+     "text": "How’s she steering? She always pulled a bit to the left. I never wrote it down."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You leave.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  }
+ }
+}
