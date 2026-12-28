@@ -1,0 +1,210 @@
+{
+ "name": "Thibault, the garrison",
+ "title": "Draft, 28 Dec. The top of the tower of the old fort at Portclare. The stair is broken, so you have climbed the outside. He is the last soldier there, and has a ship’s sail for a roof.",
+ "kind": "draft",
+ "order": 143,
+ "build": "",
+ "at": "2026-12-28T17:00:00.000Z",
+ "src": "docs/story/talk/draft-ship-thibault.json",
+ "starts": [
+  {
+   "when": "You climb up to him",
+   "to": "first"
+  },
+  {
+   "when": "You left without the sail",
+   "to": "sail"
+  },
+  {
+   "when": "You have the sail",
+   "to": "after"
+  }
+ ],
+ "nodes": {
+  "first": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He is sitting in the dry under a sail, with a stool, a stove and a cat."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "Halt. Sorry. I don’t get many. Did you come up the outside?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "The stair’s out.",
+     "to": "stair",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "That’s a ship’s sail over your head.",
+     "to": "sail",
+     "when": "only once Gervase has told you",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "stair": {
+   "say": [
+    {
+     "when": "New",
+     "text": "It is. I’ve written about that."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "That’s a ship’s sail over your head.",
+     "to": "sail",
+     "when": "only once Gervase has told you",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You leave.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "sail": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He looks up at it."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "It’s a roof."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Gervase needs it. She’s going out again.",
+     "to": "give",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "It’s a very good roof.",
+     "to": "roof",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "roof": {
+   "say": [
+    {
+     "when": "New",
+     "text": "It is. I put the gutter in."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Gervase needs it. She’s going out again.",
+     "to": "give",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You leave.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "give": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He is already untying the corner."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "The Patience? Out? You might tell him I kept it dry."
+    }
+   ],
+   "does": [
+    "You get: the ship’s sails"
+   ],
+   "opts": [
+    {
+     "label": "What will you do when it rains?",
+     "to": "hat",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You leave.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "hat": {
+   "say": [
+    {
+     "when": "New",
+     "text": "I’ve a hat. It’s the Crown’s, so it leaks."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You leave.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "after": {
+   "say": [
+    {
+     "when": "Before she sails",
+     "text": "I can see her from here. She looks better from here."
+    },
+    {
+     "when": "After",
+     "text": "I’ve written her in the book. “Ships, one.”"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You leave.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  }
+ }
+}

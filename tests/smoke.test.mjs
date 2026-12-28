@@ -17,7 +17,7 @@ try {
   const tag = await page.evaluate(() => [...document.querySelectorAll('.pn-tfoot')].map((e) => e.textContent).join(' '));
   t.check('the title shows the build', /build s\d+/.test(tag), tag);
 
-  const start = await page.evaluate(() => { G.noDraw = true; G.quick(); G.noDraw = false; const p = G.player; return { started: G.started, hp: p.hp, folk: G.folk.length, foes: G.foes.length, errs: G.errs }; });
+  const start = await page.evaluate(() => { G.noDraw = true; G.quick('Wanderer', 'old'); G.noDraw = false; const p = G.player; return { started: G.started, hp: p.hp, folk: G.folk.length, foes: G.foes.length, errs: G.errs }; });
   /* the Crown's patrol walks the road past the wolves this suite stands still and measures blows on, and would join in (world/patrol.js; Session 3516): here the two walk and do not draw. Their own check is in the `jumps` suite */
   await page.evaluate(() => { G.patrolOff = true; });
   t.check('a new game starts', start.started && start.hp === 100 && start.folk === 14 && start.foes >= 20, JSON.stringify(start));
