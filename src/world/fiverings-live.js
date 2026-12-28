@@ -41,7 +41,7 @@ export const Rings = {
         fragmentShader: `uniform float uTime, uNight, uK, uR; uniform sampler2D noiseTex; varying vec2 vP;
           void main() { float r = length(vP) / uR, a = atan(vP.y, vP.x); if (r > 1.12) discard; vec2 q = vec2(cos(a - uTime * 0.5 + r * 3.4), sin(a - uTime * 0.5 + r * 3.4)) * r * uR; float n = texture2D(noiseTex, q * 0.045).r, f = texture2D(noiseTex, q * 0.16 + 0.3).g, arm = 0.5 + 0.5 * sin(a * 3.0 - uTime * 1.5 + r * 9.0 + n * 4.0);
             float rim = smoothstep(0.55, 0.9, r) * smoothstep(1.12, 0.94, r), k = rim * (0.35 + 0.65 * smoothstep(0.35, 0.7, f + 0.25 * arm)) + 0.6 * smoothstep(0.1, 0.4, r) * smoothstep(0.95, 0.5, r) * smoothstep(0.62, 0.9, arm * 0.7 + f * 0.6);
-            gl_FragColor = vec4(vec3(0.86, 0.94, 0.96) * mix(1.0, 0.22, uNight), min(k * uK, 0.9)); }` })); m.position.set(x, 0.35, z); m.renderOrder = 7; m.name = 'sea:rings:foot' + i; m.visible = false; m.userData.want = q === GREAT ? 1.5 : q.rise * 0.13; g.add(m); return m; }); return g;
+            gl_FragColor = vec4(vec3(0.86, 0.94, 0.96) * mix(1.0, 0.22, uNight), min(k * uK, 0.9)); }` })); m.position.set(x, 0.35, z); m.renderOrder = 7; m.name = 'sea:rings:water:foot' + i; m.visible = false; m.userData.want = q === GREAT ? 1.5 : q.rise * 0.13; g.add(m); return m; }); return g;
   },
   pin(on, now) {
     if (!this.made || (on === this.pinned && !now)) return; this.pinned = on; for (const b of this.boxes) b.dead = !on; for (const c of this.chests) c.group.visible = on && G.zone === 'sea'; for (const q of Zones.sea.landings || []) if (q.rings) q.r = on ? q.wide : 0; this.airs(); this.was = null; if (!on) { this.lit.fill(false); this.flown = false; }

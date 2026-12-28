@@ -49,36 +49,49 @@ export function stack(P) {
   return { P, n, m: C[0].length, C, ink, beds, far, top, low, seed, x: P.x, z: P.z, r: cap };
 }
 
-/* what a zone asks of its stacks */
+/* what a zone asks of its stacks. A place is asked for by the line up the rock at its bearing (`cut`): where a plane from the middle through that place cuts the very
+   triangles that are drawn (`drawStack` lays them the same way, two to a square, parted from its first corner to its third). A body is put out of a rock by the rock's outline at a height (`edge`, `push`) */
 export function stackField(list) {
-  const S = { i: 0, j: 0, f: 0, l: 0 }, on = (q, x, z) => { const dx = x - q.x, dz = z - q.z, l = dx * dx + dz * dz; if (l > (q.far + 1) * (q.far + 1)) return false; S.l = Math.sqrt(l); let a = Math.atan2(dz, dx) / TAU * q.n; if (a < 0) a += q.n; S.i = Math.floor(a) % q.n; S.j = (S.i + 1) % q.n; S.f = a - Math.floor(a); return true; };
-  const r = (q, k) => q.C[S.i][k][0] * (1 - S.f) + q.C[S.j][k][0] * S.f, y = (q, k) => q.C[S.i][k][1] * (1 - S.f) + q.C[S.j][k][1] * S.f;
-  const wide = (q, h) => { if (h < q.low || h >= q.top) return -1; let k = q.m - 1; while (k > 0 && y(q, k) > h) k--; if (k === q.m - 1) return -1; const a = y(q, k), b = y(q, k + 1), t = b - a > 1e-6 ? (h - a) / (b - a) : 1; S.k = k; S.t = t; return r(q, k) * (1 - t) + r(q, k + 1) * t; };
+  const S = { q: null, a: -1, l: 0, n: 0 }, X = new Float64Array(512), Y = new Float64Array(512), dn = TAU;
+  const on = (q, x, z) => { const dx = x - q.x, dz = z - q.z, l = dx * dx + dz * dz; if (l > (q.far + 1) * (q.far + 1)) return -1; S.l = Math.sqrt(l); let a = Math.atan2(dz, dx) / dn * q.n; if (a < 0) a += q.n; return a >= q.n ? 0 : a; };
+  const cut = (q, x, z) => {
+    const a = on(q, x, z); if (a < 0) return false; if (S.q === q && S.a === a) return true; S.q = q; S.a = a; const i = Math.floor(a), A = q.C[i], B = q.C[(i + 1) % q.n], w = dn / q.n, s0 = Math.sin((a - i) * w), s1 = Math.sin((i + 1 - a) * w), sw = Math.sin(w); let n = 0;
+    const put = (P, Q) => { const t = P[0] * s0 / (P[0] * s0 + Q[0] * s1); X[n] = P[0] * Q[0] * sw / (P[0] * s0 + Q[0] * s1); Y[n++] = P[1] + (Q[1] - P[1]) * t; };
+    for (let k = 0; k < q.m; k++) { put(A[k], B[k]); if (k < q.m - 1) put(A[k], B[k + 1]); } S.n = n; return true;
+  };
+  const wide = (h) => { let r = -1; for (let k = 0; k < S.n - 1; k++) { const a = Y[k], b = Y[k + 1]; if ((a <= h) === (b <= h)) continue; r = Math.max(r, X[k] + (X[k + 1] - X[k]) * (h - a) / (b - a)); } return r; };
+  /* how far out a column stands at a height */
+  const edge = (q, c, h) => { const L = q.C[((c % q.n) + q.n) % q.n]; let r = -1; for (let k = 0; k < q.m - 1; k++) { const a = L[k][1], b = L[k + 1][1]; if ((a <= h) === (b <= h)) continue; r = Math.max(r, L[k][0] + (L[k + 1][0] - L[k][0]) * (h - a) / (b - a)); } return r; };
   return {
     list,
     ground(x, z, feet, g) {
       for (const q of list) {
-        if (feet + 0.65 < q.low || !on(q, x, z)) continue; if (S.l <= r(q, q.m - 1)) { if (q.top <= feet + 0.65) { g = Math.max(g, q.top); continue; } }
-        for (let k = q.m - 2; k >= 0; k--) { const a = r(q, k), b = r(q, k + 1); if (!(S.l <= a && S.l > b)) continue; const h = lerp(y(q, k), y(q, k + 1), (a - S.l) / (a - b)); if (h <= feet + 0.65) { g = Math.max(g, h); break; } }
+        if (feet + 0.65 < q.low || !cut(q, x, z)) continue; if (S.l <= X[S.n - 1]) { if (q.top <= feet + 0.65) { g = Math.max(g, q.top); continue; } }
+        for (let k = S.n - 2; k >= 0; k--) { const a = X[k], b = X[k + 1]; if (!(S.l <= a && S.l > b)) continue; const h = Y[k] + (Y[k + 1] - Y[k]) * (a - S.l) / (a - b); if (h <= feet + 0.65) { g = Math.max(g, h); break; } }
       }
       return g;
     },
     push(p, rad, feet, height) {
-      let hit = false; for (const q of list) for (let h = 0.55; h <= height; h += 0.4) {
-        if (feet + h < q.low || feet + h > q.top || !on(q, p.x, p.z)) continue; const w = wide(q, feet + h); if (w < 0 || S.l < 1e-3) continue;
-        const e = (q.C[S.j][S.k][0] - q.C[S.i][S.k][0]) * (1 - S.t) + (q.C[S.j][S.k + 1][0] - q.C[S.i][S.k + 1][0]) * S.t, s = clamp(e * q.n / TAU / Math.max(S.l, 1), -2.5, 2.5), l = Math.hypot(1, s), d = (S.l - w) / l; if (d >= rad) continue;
-        const k = Math.min(0.5, rad - d) / l, cx = (p.x - q.x) / S.l, cz = (p.z - q.z) / S.l; p.x += (cx + s * cz) * k; p.z += (cz - s * cx) * k; hit = true;
+      let hit = false; for (const q of list) for (let e = 0.55; e <= height; e += 0.4) {
+        const h = feet + e; if (h < q.low || h >= q.top) continue; const a = on(q, p.x, p.z); if (a < 0) continue; const i = Math.floor(a), px = p.x - q.x, pz = p.z - q.z; let best = 1e9, nx = 0, nz = 0, inside = false, r0 = edge(q, i - 3, h), c0 = i - 3;
+        for (let c = i - 2; c <= i + 4; c++) {
+          const r1 = edge(q, c, h); if (r0 > 0 && r1 > 0) {
+            const a0 = c0 / q.n * dn, a1 = c / q.n * dn, ax = Math.cos(a0) * r0, az = Math.sin(a0) * r0, ex = Math.cos(a1) * r1 - ax, ez = Math.sin(a1) * r1 - az, l2 = ex * ex + ez * ez || 1e-9, t = clamp(((px - ax) * ex + (pz - az) * ez) / l2, 0, 1), dx = px - ax - ex * t, dz = pz - az - ez * t, d = Math.hypot(dx, dz), side = (px - ax) * ez - (pz - az) * ex;
+            if (c0 === i) inside = side < 0; if (d < best) { best = d; const l = Math.sqrt(l2); if (d > 0.02) { nx = dx / d; nz = dz / d; } else { nx = ez / l; nz = -ex / l; } S.out = d > 0.02 ? 1 : 0; }
+          } r0 = r1; c0 = c;
+        }
+        if (best > 1e8 || (!inside && best >= rad)) continue; const k = inside && S.out ? -Math.min(0.6, best + rad) : Math.min(0.5, rad - (inside ? -best : best)); p.x += nx * k; p.z += nz * k; hit = true;
       }
       return hit;
     },
-    blocked(x, h, z) { for (const q of list) { if (h < q.low || h > q.top || !on(q, x, z)) continue; const w = wide(q, h); if (w > 0 && S.l < w + 0.12) return true; } return false; },
+    blocked(x, h, z) { for (const q of list) { if (h < q.low || h > q.top || !cut(q, x, z)) continue; const w = wide(h); if (w > 0 && S.l < w + 0.12) return true; } return false; },
     ceil(x, z, lo, hi) {
-      let c = Infinity; for (const q of list) { if (hi < q.low || lo > q.top || !on(q, x, z)) continue; for (let k = 0; k < q.m - 1; k++) { const a = r(q, k), b = r(q, k + 1); if (!(S.l > a && S.l <= b)) continue; const h = lerp(y(q, k), y(q, k + 1), (S.l - a) / (b - a)); if (h >= lo) { if (h <= hi) c = Math.min(c, h); break; } } }
+      let c = Infinity; for (const q of list) { if (hi < q.low || lo > q.top || !cut(q, x, z)) continue; for (let k = 0; k < S.n - 1; k++) { const a = X[k], b = X[k + 1]; if (!(S.l > a && S.l <= b)) continue; const h = Y[k] + (Y[k + 1] - Y[k]) * (S.l - a) / (b - a); if (h >= lo && h <= hi) { c = Math.min(c, h); break; } } }
       return c;
     },
     /* how far it is to the nearest of them (over 0 in the open), and which way is out: what a diver asks (game/diving.js) */
-    at(x, h, z) { let d = 3; for (const q of list) if (on(q, x, z)) { const w = wide(q, h); if (w > 0) d = Math.min(d, S.l - w); } return d; },
-    out(x, h, z) { for (const q of list) if (on(q, x, z) && S.l < q.far) return { x: (x - q.x) / (S.l || 1), y: 0, z: (z - q.z) / (S.l || 1), k: 1 }; return { x: 0, y: 1, z: 0, k: 1 }; },
+    at(x, h, z) { let d = 3; for (const q of list) if (cut(q, x, z)) { const w = wide(h); if (w > 0) d = Math.min(d, S.l - w); } return d; },
+    out(x, h, z) { for (const q of list) if (cut(q, x, z) && S.l < q.far) return { x: (x - q.x) / (S.l || 1), y: 0, z: (z - q.z) / (S.l || 1), k: 1 }; return { x: 0, y: 1, z: 0, k: 1 }; },
   };
 }
 
@@ -96,7 +109,7 @@ export function drawStack(M, q) {
     const bed = v < mid ? ink[Math.floor(v / m)][v % m] : -1; let c = bed >= 0 ? q.beds[bed].ink : bed < -2 ? EARTH : BEDS[4]; const s = 0.8 + 0.36 * g + 0.14 * f; c = c.map((o) => o * s);
     /* rain has run down it from the joints, and lichen has it where it is dry */
     c = mix(c, [0.12, 0.115, 0.1], 0.5 * smooth(0.6, 0.85, vnoise(a * P.waist * 0.8, h * 0.07, seed + 6)) * smooth(2, 6, h)); c = mix(c, [0.36, 0.27, 0.08], 0.55 * smooth(0.66, 0.84, vnoise(X * 0.5 + 9, Z * 0.5 + h * 0.6, seed + 7)) * smooth(5, 10, h));
-    if (w !== null) { const k0 = smooth(1.25, 0.6, off(a, w)) * smooth(q.top * 0.3, q.top * 0.62, h), run = vnoise(a * P.waist * 1.3, h * 0.1, seed + 8); c = mix(c, WHITE, k0 * smooth(0.36, 0.62, run + (y > 0.4 ? 0.35 : 0) + 0.14 * smooth(q.top * 0.7, q.top, h)) * 0.95); }
+    if (w !== null) { const k0 = smooth(1.25, 0.6, off(a, w)) * smooth(q.top * 0.3, q.top * 0.62, h), run = vnoise(a * P.waist * 1.3, h * 0.1, seed + 8); c = mix(c, WHITE, k0 * smooth(0.26, 0.5, run + (y > 0.4 ? 0.35 : 0) + 0.14 * smooth(q.top * 0.7, q.top, h)) * 0.95); }
     if (h < 3.2) c = mix(c, [0.09, 0.105, 0.05], 0.55 * smooth(3.2, 1.6, h)); if (h < 1.7) c = mix(c, CRUST, 0.75 * smooth(1.7, 1.1, h) * (0.5 + 0.5 * f)); if (h < 0.85) c = mix(c, WEED, smooth(0.85, 0.3, h - 0.3 * f)); if (h < -2) c = c.map((o) => o * 0.6);
     return c;
   };

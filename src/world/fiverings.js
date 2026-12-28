@@ -87,7 +87,7 @@ const CUT = {
     /* the shoulder it has on the side one comes from, that the fallen cliff left standing: it goes up two thirds of the way */
     const so = Math.abs(Math.atan2(Math.sin(a - 0.3), Math.cos(a - 0.3))) / 0.78; if (so < 1 && y > -1) { const k = (1 - so * so) * Math.min(1, Math.max(0, (20.5 - 6 * so - y) / 2.6)); far += 6 * k; r += 7.5 * k * (1 - 0.018 * Math.max(0, y)); }
     if (d > 60 && d < STAIR.from && y > -1) far = Math.min(far, 18.4);
-    if (on && (s < 0 || !s && y < h)) { const i = (d - STAIR.from) / STAIR.turn, r1 = i < 16 ? 23.5 - Math.max(0, i) * 0.2 : 20.3; return Math.max(r1 - 0.3 + (h - y) * 0.05 + Math.max(-0.05, Math.min(0.7, (r - 14.5) * 0.3)), Math.min(r, 23)); }
+    if (on && (s < 0 || !s && y < h)) { const i = (d - STAIR.from) / STAIR.turn, r1 = i < 16 ? 23.5 - Math.max(0, i) * 0.2 : 20.3; return Math.max(r1 - 0.3 + (h - y) * 0.05 + Math.max(-0.05, Math.min(1.5, (r - 13.6) * 0.6)), Math.min(r, 23)); }
     return Math.min(r, far); },
 };
 const near = (x, z) => { const [u, v] = back(x, z); return Math.abs(v) < 3.6 && u > FIRST.u - 4 || Math.hypot(x - CX, z - CZ) > 9 && Math.abs(deg(Math.atan2(z - CZ, x - CX)) - 334) < 9; };
@@ -108,7 +108,7 @@ const STACKS = [
 ];
 export function buildRings(M, Z) {
   const W = glowMesher(3837), list = STACKS.map((q) => { const e = q.ring ? RINGS[q.ring] : q, [x, z] = at(e.u, e.v); return stack({ ...q, x, z, top: q.top ?? e.y - 15.5 }); });
-  Z.rock = stackField(list); M.m.identity(); for (const q of list) drawStack(M, q); MADE.surf = stackSurf(list, 'sea:rings:surf'); MADE.tops = list.filter((q) => q.P.ring); const c = list[0];
+  Z.rock = stackField(list); M.m.identity(); for (const q of list) drawStack(M, q); MADE.surf = stackSurf(list, 'sea:rings:water:surf'); MADE.tops = list.filter((q) => q.P.ring); const c = list[0];
   /* the quay and its two water stairs */
   M.at(0, 0, 0); const block = (x, y, z, hx, hy, hz, yaw = 0, ink = WALK) => { M.ink(ink, SURF.block, 0.08).box(x, y, z, hx, hy, hz, yaw); Z.box(x, z, hx, hz, yaw, y - hy, y + hy - 0.14); Z.floor(x, z, hx, hz, yaw, y + hy); }; /* (its side stops short of its top, or a foot is not let up a step) */
   block(QUAY.x, QUAY.top - 4, QUAY.z, QUAY.hx, 4, QUAY.hz); for (const e of [-1, 1]) for (let i = 0; i < 6; i++) block(QUAY.x + e * (QUAY.hx + 0.6 + i * 0.75), QUAY.top - 4.3 - i * 0.42, QUAY.z + 1.5, 0.6, 4, 2.4); block(QUAY.x, 0.2, CZ + 18.5, 5, 1.1, 2.4);
