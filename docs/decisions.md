@@ -8,6 +8,25 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ### The Warden by only clicking, and where he lives (27 Dec 2026, 19:05 UTC; his verdict on the critic's card; recorded by the critic, 28 Dec)
 - **Just clicking beats the dungeon boss again** (card `looks/critic-1227-warden`, jump `warden`; built from it, Sessions 3791 and 3807). **Michael:** *Not right*, "Yeah this is still a reasonable challenge. Where does he belong now though? Does the first great gate make sense? This is where the Leviathan fight is supposed to be." The fight stands. Where he lives is asked as #3471 (A, the end of the lesser gate, recommended; B, a later great gate; C, retire the armour and leave the fight to Captain Ronan).
+### The gates' own magic, treasures, other ships, and the lock (28 Dec 2026, 16:37 to 16:50 UTC; taps and a note on the control room; recorded by a local session)
+- **A note, on what a great gate gives.** **Michael:** "The Wind Gate still grants 'Slain' which was the healing spell we had from before. I don't hate the idea of a healing spell, or having some sort of ability that can heal (maybe life
+steal for shadow attacks, or something with Water to heal you?) - Maybe we can add another ability slot to F, which is a pure magical cast that is neither movement, dodge, jump, nor standard attack-oriented? Maybe that can be what you
+learn at each major gate? Also, obtaining power from the gate should be a big deal, with a mini-cinematic - more dramatic than unlocking new powers at the stones we've added. We also certainly need to revisit the choices and the setup
+for when you interact with these seals, and possibly the look of the seals themselves." *In hand:* Session 3912 (the six casts on F, on paper, and two to try) and Session 3913 (the seal, its choices and its moment, a trial in the Wind
+gate). Both on links only until he has chosen.
+- **Eight treasures in the hardest places** (3859, `treasures`). **Michael:** "These should be more valuable & have some sort of indication in the inventory menu that they're rare - either through text coloration or some sort of soft
+highlight for that row in the table." *In hand:* Session 3909.
+- **Other ships on the sea** (3862, `sea-raider`). **Michael:** "Raider ships should have men aboard that fire arrows at you. Should also introduce naval combat music when they start to pursue you. They should be faster than your ship,
+especially if you have the starter ship with little to no upgrades. Should be a harpoon & hijacking situation when they get close to you, and they switch to melee weapons when attempting to board. Traders should slow down if you approach
+them, and they should have a healthy offering of various goods, some rare. Traders, Raiders, and Warships should vary depending on their culture (AKA what Island they stem from) - However, Raiders should predominantly be of Markman style
+(because Vikings), Traders should be Aurennais, and Gatelanders should be a healthy mixture of both, plus warships from the crown. We don't have to take any of this as gospel also - I know sea fights are not yet designed, just throwing
+some ideas out there." *In hand:* Session 3910 (traders that stop and sell; ships by their peoples) and Session 3911 (a raid, on paper and as a trial on links).
+- **Flick to change who you lock on to** (3857, `lock-three`): passed, with no note.
+
+### The sea's chart (28 Dec 2026, 16:29 UTC; a note on the control room; recorded by a local session)
+- **A map for the sea** (3858, `sea-chart`). **Michael:** "Looks right, but we should have tooltips for when we hover over locations that are both discovered & undiscovered. Undiscovered should give us some small indication of what's
+there, for something like 'danger level' or a field like that. If discovered, a brief description of what the location is (from the player character's perspective), and whether or not there remains something to be discovered/completed
+there. If the intended discovery / activity is complete, it should be indicated somehow." *In hand:* Session 3907.
 
 ### The fog's crews, climbing, the ship as a home, and voices that sound alive (28 Dec 2026, 16:02 to 16:20 UTC; taps and notes on the control room; recorded by a local session)
 - **The fog wants your ship too** (3851, `sea-fog-last`). **Michael:** "They should not attack you with weapons - they should grab you and try to drag you into the water - you should have to click with LMB fast to break free. Should be

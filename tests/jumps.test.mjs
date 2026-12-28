@@ -523,6 +523,24 @@ try {
   });
   t.check('locked on, a quick flick goes to the next enemy on that side, a slow drag and one behind a wall to nobody; the first press takes what it always took; and a piece chosen of the ice horse is what is aimed at, till it is gone', lock.first && lock.go.join() === 'lock:middle,lock:right,lock:middle,lock:left' && lock.slow && lock.open && lock.wall && lock.whole && lock.part && lock.gone && !lock.errs, JSON.stringify(lock));
 
+  /* a staff and a wand are aimed by the player, and a lock wants a clear line (actors/sightline.js; Session 3896): with nobody locked a cast lands on what the middle of the
+     screen is on; one hidden by a wall is never had by the lock, one whose head shows is and is struck there; out of sight he is let go of after a second and a half and not at
+     once; and over the ring fort's dead, three metres down in the rock, there is nothing to lock and a cast goes where one looks */
+  const aim = await page.evaluate(async () => {
+    const was = G.noDraw, mini = G.hud.drawMini, e0 = G.errs.length, St = await import('/src/game/state.js'), { Shots } = await import('/src/game/shots.js'), { AIM } = await import('/src/world/aimfield.js'), { aimPoint } = await import('/src/actors/sightline.js'), V = (...a) => new THREE.Vector3(...a); G.noDraw = true; G.hud.drawMini = () => {}; const p = G.player, out = { off: [] };
+    let land = null; const cut = Shots.flying.splice; Shots.flying.splice = function (i, n) { land = this[i].p.clone(); return cut.call(this, i, n); };
+    const look = (at) => { for (let i = 0; i < 30; i++) { const d = at.clone().sub(G.cam.c.position).normalize(), e = G.cam.c.getWorldDirection(V()); G.cam.yaw += Math.atan2(-d.x, -d.z) - Math.atan2(-e.x, -e.z); G.cam.pitch -= Math.asin(d.y) - Math.asin(e.y); G.run(1, 1 / 60); } };
+    const cast = () => { p.act = null; p.mode = 'move'; p.mp = p.mpMax; Shots.clear(); land = null; let at = null; G.tap('attack'); for (let i = 0; i < 40 && !Shots.flying.length; i++) { at = aimPoint(V()); G.run(1, 1 / 60); } for (let i = 0; i < 200 && !land; i++) G.run(1, 1 / 60); return land ? +land.distanceTo(at).toFixed(2) : 99; };
+    G.jump('aim-magic'); G.run(20, 1 / 60); const Z = G.Zones.vale; for (const w of ['iron_staff', 'iron_wand']) { St.equip(w); G.run(5, 1 / 60); for (const i of [0, 2, 4]) { const [x, z, up] = AIM.butts[i]; look(V(x, Z.ground(x, z) + up, z + 0.12)); out.off.push(cast()); } }
+    const by = (id) => G.foes.find((f) => f.id === 'aim:' + id), h = by('hidden'), low = by('low'), at = (x, z, f) => { G.go(x, z); G.cam.yaw = p.yaw = p.yawTo(f); G.cam.init = false; p.target = null; G.run(3, 1 / 60); G.tap('lock'); G.run(2, 1 / 60); return p.target ? p.target.id.slice(4) : null; };
+    for (const f of [h, low]) f.k = { ...f.k, think: () => true }; const [[tx, tz], [lx, lz]] = AIM.walls; low.zone = 'nowhere'; out.hidden = at(tx, tz + 7, h); low.zone = 'vale';
+    out.low = at(lx, lz + 9, low); const hp = low.hp; cast(); out.struck = low.hp < hp;
+    out.round = at(tx + 6, tz - 4, h); G.go(tx, tz + 6, 0); G.cam.init = false; G.run(50, 1 / 60); out.still = p.target === h; G.run(70, 1 / 60); out.gone = p.target !== h;
+    G.jump('act-rath'); G.run(20, 1 / 60); if (!St.count('iron_staff')) St.give('iron_staff', 1, true); St.equip('iron_staff'); const d = G.foes.find((f) => f.id === 'rath:0'); G.go(d.pos.x, d.pos.z, 0); G.cam.init = false; G.cam.pitch = 0.05; G.run(20, 1 / 60); out.deep = +(p.pos.y - d.pos.y).toFixed(1); out.under = 0; for (let k = 0; k < 8; k++) { G.cam.yaw = k * Math.PI / 4; if (p.pickTarget()) out.under++; } p.target = null; G.run(10, 1 / 60); out.off.push(cast());
+    if (Object.hasOwn(Shots.flying, 'splice')) delete Shots.flying.splice; Shots.clear(); p.target = null; out.errs = G.errs.length - e0; G.hud.drawMini = mini; G.noDraw = was; return out;
+  });
+  t.check('a staff’s and a wand’s casts land where the middle of the screen is, near, far and high; nobody behind a wall or under the ground can be locked, one whose head shows can and is struck, and one gone out of sight is let go of after a moment and not at once', aim.off.length === 7 && aim.off.every((d) => d < 0.6) && aim.hidden === null && aim.low === 'low' && aim.struck && aim.round === 'hidden' && aim.still && aim.gone && aim.deep > 2 && !aim.under && !aim.errs, JSON.stringify(aim));
+
   /* the thing in the ice (actors/icebound.js; Session 3840): on its links and nowhere else. By a wall an arm comes through it and leaves a hole; it is hurt while its
      hand is fast, and more than when it is not; whoever strikes on as it pulls is thrown; it cannot be killed through the wall, but comes out; and nothing is left of it after */
   const deep = await page.evaluate(async () => {
@@ -2629,6 +2647,18 @@ try {
   });
   t.check('the things on the long roads: the man at the toll stops one on the road once, with a warning and the view left alone, and one coin has his pole moved; the heap behind his box is had once; the purse’s log throws and never kills, and the two who hung it are seen by nobody until then; the fallen lamp hung and turned up lights all nine and opens the lampman’s box; the little windmills open for the wind’s run and not for a sprint', roads.shut && roads.warned > 25 && roads.stopped && roads.paid === -1 && roads.up && roads.once && /coins/.test(roads.takes) && roads.took > 5 && !/coins/.test(roads.again) && roads.none && roads.thrown && roads.alive && roads.two === 2 && /Hang/.test(roads.hang) && /flame/.test(roads.light) && roads.lamps === 9 && roads.box && !roads.walked && roads.ran, JSON.stringify(roads));
 
+  /* the six met by walking (world/roadside-odd.js, -snail.js, -quiet.js; Session 3900): what each asks for, done, and each leaving the player with their body and their hands their own again */
+  const met = await page.evaluate(() => {
+    const was = G.noDraw, off = G.patrolOff, out = {}, P = G.player, T = (k) => G.roadside.things[k].st, F = (k) => G.S.w.flags['rs:' + k], free = () => P.mode === 'move' && !P.rapt && !P.down && !P.pose; G.noDraw = true; G.patrolOff = true;
+    G.jump('road-game'); G.run(10, 1 / 30); G.go(-69, 77, 0.6); G.run(110, 1 / 30); G.tap('interact'); G.run(120, 1 / 30); const hp = P.hp; out.game = [T('game').mode, T('game').hits > 0]; G.tap('interact'); G.run(20, 1 / 30); out.game.push(!!P.down, P.hp === hp); G.run(400, 1 / 30); out.game.push(!!F('game'), free());
+    G.jump('road-bench'); G.go(-384.7, 72.4, 0); G.run(12, 1 / 30); G.tap('interact'); G.run(40, 1 / 30); out.bench = [P.mode, T('bench').you]; G.hold('forward', true); G.run(20, 1 / 30); G.hold('forward', false); G.run(40, 1 / 30); out.bench.push(free()); G.sky.hour = 18.6; G.run(5, 1 / 30); out.bench.push(T('bench').left.visible);
+    G.jump('road-names'); G.run(10, 1 / 30); const s = T('names').slates[2]; G.go(s.px, s.pz, 0); G.run(12, 1 / 30); G.tap('interact'); G.run(180, 1 / 30); out.names = [!!F('names:n2'), s.own, free()]; const q = T('names').slates[1]; G.go(q.px, q.pz, 0); G.run(12, 1 / 30); out.names.push(G.prompt ? G.prompt.label : '');
+    G.jump('road-bells'); const seen = new Set(); for (let i = 0; i < 400 && !seen.has('goes'); i++) { G.run(6, 1 / 30); seen.add(T('bells').mode); } out.bells = [...seen];
+    G.jump('road-snail'); G.run(20, 1 / 30); const N = T('snail'), u = N.u; G.run(30, 1 / 30); out.snail = [N.u - u]; for (const h of N.heaps) { G.go(h.x, h.z, 0); P.vel.x = 2; G.run(1, 1 / 30); } G.run(240, 1 / 30); out.snail.push(N.u - u);
+    G.patrolOff = off; G.noDraw = was; return out;
+  });
+  t.check('the six met by walking: the bucket, the sticks that cost nothing and the falling down; a seat taken and left, and the bread put down; one name a day, written and kept; the bells that come, stop by one who is still and go on; the snail that waits for the salt and then does not', met.game.join() === 'fight,true,true,true,true,true' && met.bench.join() === 'rest,1,true,true' && met.names[0] && met.names[1] === 1 && met.names[2] && /more chalk/.test(met.names[3]) && ['comes', 'by', 'goes'].every((m) => met.bells.includes(m)) && met.snail[0] === 0 && met.snail[1] > 1, JSON.stringify(met));
+
   /* where one is at sea (game/crossing.js, `keep`, `back`, `leap`; Session 3860): with the ship left at the drowned town the lighthouse is whole for one who comes to it alone; and a save made there, taken up
      after she has gone a crossing further, wakes them on the same stone with her where she lay and what they had left lying still there */
   const kept = await page.evaluate(async () => {
@@ -2648,6 +2678,18 @@ try {
     out.coast = G.zone; out.left = Math.hypot(c.at()[0] - lay[0], c.at()[1] - lay[1]); restNow(S.w.restAt); G.run(30, 1 / 30); const berth = (await import('/src/world/gangway.js')).berthAt('portclare') /* (the quay itself, where she lay 200 m off it before Session 3863) */; out.quay = Math.hypot(c.at()[0] - berth[0], c.at()[1] - berth[1]); G.noDraw = was; return out;
   });
   t.check('the chart of the sea draws a place when it is seen from near and names it when it is stood on, and never the island that moves; a coast is there for one who skates in to it, the ship stays where she was left, and a rest there brings her to the quay', chart.far === 0 && chart.near === 1 && chart.stood === 2 && !chart.isle && chart.sheet > 500 && chart.coast === 'coast' && chart.left < 5 && chart.quay < 5, JSON.stringify(chart));
+
+  /* the slip beside a place on the chart (world/seaplaces.js, ui/mapslip.js; Session 3907): nothing not yet stood on is named, danger is told against who one is now, and each place's own flags say when it is done */
+  const slips = await page.evaluate(async () => {
+    const was = G.noDraw, out = {}; G.noDraw = true; G.jump('sea-chart-places'); G.run(10, 1 / 30); G.openChart();
+    const { PLACES } = await import('/src/world/seaplaces.js'), of = (id) => G.seachart.spots().find((q) => q.id === id).slip(), names = Object.values(PLACES).flatMap((q) => [q.name, q.lit]).filter(Boolean);
+    out.told = ['fog', 'ice', 'perch'].every((id) => { const d = of(id), w = d.title + d.text; return d.danger && d.text && !names.some((n) => w.includes(n.replace(/^The /, ''))); }); out.isle = !G.seachart.spots().some((q) => q.id === 'back');
+    out.states = ['light', 'town', 'rings'].map((id) => of(id).state).join(); out.none = of('perch').danger.n; const p = G.player, a = G.seachart.danger('ice').n, k = [p.power, p.hpMax]; p.power *= 6; p.hpMax *= 6; out.eases = a > G.seachart.danger('ice').n; [p.power, p.hpMax] = k;
+    const w = G.S.w, c = G.S.c, open = (...l) => { for (const id of l) { w.taken['chest:' + id] = true; w.taken['chest:' + id + ':treasure'] = true; } }; w.chart = {}; for (const id in PLACES) w.chart[id] = [2, 0, 0]; open('sea-perch', 'sea-rings', 'sea-town', 'sea-fog-last', 'sea:ice'); c.moves = [...(c.moves || []), 'uisce:sprint'];
+    out.left = Object.keys(PLACES).filter((id) => of(id).state !== 'done').join(); w.flags['fog:away'] = true; w.dead['icebound:0'] = true; out.after = Object.keys(PLACES).filter((id) => of(id).state !== 'done').join();
+    const seen = []; for (let i = 0; i < 10; i++) { dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter' })); const s = document.querySelector('.pn-slip'); seen.push(s && !s.hidden ? s.querySelector('h3').textContent : ''); } out.keys = new Set(seen).size; G.Panels.close(); G.noDraw = was; return out;
+  });
+  t.check('a slip beside each place on the chart: what is only heard of is not named, its danger is less for a stronger character, each place is done by its own flags, and Enter goes from one to the next', slips.told && slips.isle && slips.states === 'done,left,left' && slips.none === 0 && slips.eases && slips.left === 'fog,ice' && slips.after === '' && slips.keys === 10, JSON.stringify(slips));
 
   const errs = await page.evaluate(() => G.errs);
   t.check('nothing was thrown', errs.length === 0 && w.errs.length === 0, errs.concat(w.errs).join(' | ').slice(0, 400));
