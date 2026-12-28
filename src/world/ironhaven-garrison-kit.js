@@ -65,7 +65,8 @@ export function frame(M, zone, fine) {
       const w = hw / n, top = (k) => y + rise * (k + 1) / n + 0.55;
       for (let k = 0; k < n; k++) for (const e of k === n - 1 ? [0] : [-1, 1]) {
         const a = e === 0 ? xc - w : e < 0 ? xc - hw + k * w : xc + hw - (k + 1) * w, b = e === 0 ? xc + w : a + w;
-        M.ink(ink[0], ink[1], 0.07); T.B(a, b, y - 0.1, top(k), z - t / 2, z + t / 2, 0.95, 3); M.ink(cap, SURF.plain, 0.05); T.B(a - 0.06, b + 0.06, top(k), top(k) + 0.16, z - t / 2 - 0.08, z + t / 2 + 0.08, 1, 0);
+        M.ink(ink[0], ink[1], 0.07); T.B(a, b, y - 0.1, top(k), z - t / 2 - 0.015, z + t / 2 + 0.015, 0.95, 3);   /* a finger proud of the gable's end, whose plane it shared (Session 3885) */
+        M.ink(cap, SURF.plain, 0.05); T.B(a - 0.06, b + 0.06, top(k), top(k) + 0.16, z - t / 2 - 0.08, z + t / 2 + 0.08, 1, 0);
         K.solid(a, b, y - 0.1, top(k) + 0.16, z - t / 2, z + t / 2);
       }
       K.floor(xc - hw, xc + hw, z - t / 2, z + t / 2, (lx) => top(Math.min(n - 1, Math.floor((hw - Math.abs(lx - xc)) / w))) + 0.16);

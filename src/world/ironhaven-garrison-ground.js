@@ -1,6 +1,7 @@
 /* global THREE */
 /* Ironhaven, piece 8: the ground of the Garrison and the Close (Session 3553): the streets' lines and their paving, the
    lamps, the houses' rows, the Guild's walled garden, the churchyard, and what keeps grass out of the paving. */
+import { drape } from './drape.js';
 import { G } from '../game/ctx.js';
 import { rng } from '../core/util.js';
 import { crownGeo } from '../render/flora.js';
@@ -55,8 +56,8 @@ export function pave(M, list, fine) {
     for (let i = 0; i < dir.length; i++) {
       const n = Math.max(1, Math.round(dir[i][2] / (fine ? 3.2 : 12))), h = s.wide / 2, at = (t, v) => { const x = P[i][0] + (P[i + 1][0] - P[i][0]) * t + v * (m[i][0] * (1 - t) + m[i + 1][0] * t), z = P[i][1] + (P[i + 1][1] - P[i][1]) * t + v * (m[i][1] * (1 - t) + m[i + 1][1] * t); return [x, g(x, z) + lift, z]; };
       const cuts = s.wide > 5.5 ? [-h, -h + 1.15, 0, h - 1.15, h] : [-h, 0, h];
-      for (let j = 0; j < n; j++) { const u0 = j / n, u1 = (j + 1) / n; for (let c = 0; c < cuts.length - 1; c++) { let edge = cuts.length > 3 && (c === 0 || c === cuts.length - 2); if (edge) { const q = at((u0 + u1) / 2, (cuts[c] + cuts[c + 1]) / 2); if (crossed(s, q[0], q[2])) edge = false; else if (fine) { M.ink(C.trim2, SURF.plain, 0.05); const e = c ? -1 : 1, w = c ? cuts[c] : cuts[1], q4 = [at(u0, w), at(u1, w), at(u1, w + 0.15 * -e), at(u0, w + 0.15 * -e)]; for (const p of q4) p[1] += 0.025; if (e < 0) M.quad(q4[0], q4[3], q4[2], q4[1]); else M.quad(q4[0], q4[1], q4[2], q4[3]); } }
-        M.ink(edge ? C.flag[(j + c) % 2] : C.sett[(j + c) % 2], edge ? SURF.slab : SURF.stone, 0.05); const a = at(u0, cuts[c]), b = at(u1, cuts[c]), e = at(u1, cuts[c + 1]), f = at(u0, cuts[c + 1]); M.quad(a, f, e, b); } }
+      for (let j = 0; j < n; j++) { const u0 = j / n, u1 = (j + 1) / n; for (let c = 0; c < cuts.length - 1; c++) { let edge = cuts.length > 3 && (c === 0 || c === cuts.length - 2); if (edge) { const q = at((u0 + u1) / 2, (cuts[c] + cuts[c + 1]) / 2); if (crossed(s, q[0], q[2])) edge = false; else if (fine) { M.ink(C.trim2, SURF.plain, 0.05); const e = c ? -1 : 1, w = c ? cuts[c] : cuts[1], q4 = [at(u0, w), at(u1, w), at(u1, w + 0.15 * -e), at(u0, w + 0.15 * -e)]; for (const p of q4) p[1] += 0.025; if (e < 0) drape(M, q4[0], q4[3], q4[2], q4[1], g, lift + 0.025); else drape(M, q4[0], q4[1], q4[2], q4[3], g, lift + 0.025); } }
+        M.ink(edge ? C.flag[(j + c) % 2] : C.sett[(j + c) % 2], edge ? SURF.slab : SURF.stone, 0.05); const a = at(u0, cuts[c]), b = at(u1, cuts[c]), e = at(u1, cuts[c + 1]), f = at(u0, cuts[c + 1]); if (fine) drape(M, a, f, e, b, g, lift); else M.quad(a, f, e, b); } }
     }
   }
 }
