@@ -124,7 +124,7 @@ export const Hull = {
   /* the deeper lie and the list, laid over what the swell does with her */
   lay(s) { if (!this.on) return; if (this.sink.down) { this.sink.lay(s); return; } s.roll -= this.list; s.y -= this.low; },
   /* the water in her as she goes */
-  sunk(dt) { const g = this.sink.going, w = this.water; if (this.work) this.quit(); this.deep = g ? damp(this.deep || 0, 0.3 + 1.5 * this.sink.k, 0.8, dt) : 0; w.visible = !!g && !!G.Below && G.Below.has(G.player); w.position.y = LF; if (w.visible && !G.noDraw) this.level(1.9); this.show(); },
+  sunk(dt) { const g = this.sink.going, w = this.water; if (this.work) this.quit(); this.deep = g ? damp(this.deep || 0, 0.3 + 0.95 * this.sink.k, 0.8, dt) : 0; w.visible = !!g && !!G.Below && G.Below.has(G.player); w.position.y = LF; if (w.visible && !G.noDraw) this.level(1.4); this.show(); },
   /* it lies level, however she leans: each corner of it where the level is, and no higher than `most` */
   level(most) { const s = G.sail, w = this.water, P = w.geometry.attributes.position, F = this.flat, tx = Math.tan(s.roll), tz = Math.tan(s.pitch); for (let i = 0; i < P.count; i++) P.setY(i, clamp(this.deep - F[i * 3] * tx * 0.8 + F[i * 3 + 2] * tz * 0.5 + 0.012 * Math.sin(G.t * 2.1 + F[i * 3] * 1.7 + F[i * 3 + 2] * 0.9), -0.05, most)); w.position.y = LF; P.needsUpdate = true; w.geometry.computeVertexNormals(); },
   live(dt, s, open) {

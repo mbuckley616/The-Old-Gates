@@ -32,7 +32,7 @@ const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), YARDS = { redmouth: 'val
 /* one whose bed went down with her, or lies out at sea, wakes on the quay by the shipwright */
 for (const id in YARDS) { const [x, , z, yaw] = BERTHS[id].wake; REST['quay:' + id] = [x, z, yaw, YARDS[id]]; }
 /* by the shipwright, one place to each, in the numbers of the country it is in */
-const WAIT = { redmouth: [[340.0, 1.35, 346.2, -1.9], [343.6, 1.35, 346.4, 2.6], [340.4, 1.35, 352.6, -0.9], [343.4, 1.35, 355.2, -0.4]], portclare: [[597.6, 3.5, 757.4, -1.2], [596.9, 3.5, 760.6, -1.7], [599.0, 3.5, 763.2, -0.6], [595.4, 3.5, 758.4, -1.5]] };
+const WAIT = { redmouth: [[340.0, 1.35, 346.2, -1.9], [343.6, 1.35, 346.4, 2.6], [340.4, 1.35, 352.6, -0.9], [343.4, 1.35, 355.2, -0.4]], portclare: [[595.6, 3.5, 757.0, -1.2], [595.0, 3.5, 760.8, -1.7], [597.6, 3.5, 764.0, -0.6], [593.2, 3.5, 758.8, -1.5]] };
 const CALLS = { gervase: ['Gervase', ['She’s filling faster than I can bail. Leave her!', 'Leave her, I said! I can build another ship.']], sera: ['Sera', ['The boat’s here. Jump!', 'She’s going. Come away from her!']], idir: ['Idir', ['Leave the pots! I have left the pots!', 'My friend, the sea does not wait. Jump!']] };
 const pull = (P, t) => { const k = 0.5 + 0.5 * Math.sin(t * 1.7); P.rw = P.lw = 1; P.rh.set(0.24, 0.92 + 0.06 * k, -0.62 + 0.3 * k); P.lh.set(-0.24, 0.92 + 0.06 * k, -0.62 + 0.3 * k); P.rd.set(0, 0, -1); P.lean = 0.24 - 0.34 * k; };
 const say_ = (who, line) => G.emit('note', `${who}: “${line}”`, 'said');
@@ -143,13 +143,13 @@ export const Sinking = {
       this.pile = M.mesh('ship:casks'); this.pile.matrixAutoUpdate = true; this.pile.castShadow = false; G.scene.add(this.pile); }
     const [x, y, z] = this.lie(q); this.pile.material = seen() || kitMaterial(); this.pile.visible = true; this.pile.position.set(x, y, z);
   },
-  lie(q) { const [bx, bz, yaw] = q.berth, c = Math.cos(yaw), s = Math.sin(yaw), x = bx + 8.6 * c + 3 * s, z = bz - 8.6 * s + 3 * c, o = REGIONS.sea.origin; return [x + q.x - o[0], groundOf(q, x, z) - 0.06, z + q.z - o[1]]; },
+  lie(q) { const [bx, bz, yaw] = q.berth, c = Math.cos(yaw), s = Math.sin(yaw), x = bx + 8.8 * c - 4 * s, z = bz - 8.8 * s - 4 * c, o = REGIONS.sea.origin; return [x + q.x - o[0], groundOf(q, x, z) - 0.06, z + q.z - o[1]]; },
   gather(q) { const L = S.w.sunk[q.id]; let n = 0; for (const [id, k] of L) { give(id, k, true); n += k; } S.w.sunk[q.id] = []; say('chest', G.player.pos); G.emit('note', n > 1 ? 'You have your goods again, all ' + n + '.' : 'You have your goods again.'); G.emit('save'); },
 
   /* ---------------- what interact would do (game/sail.js asks) ---------------- */
   prompt() {
     const p = G.player; if (!Hull.has || p.down || p.act || this.busy) return null; const q = this.near(); if (q) { const [x, y, z] = this.lie(q); if (Math.hypot(p.pos.x - x, p.pos.z - z) < 2.6 && Math.abs(p.pos.y + 0.6 - y) < 3) return { type: 'ship', label: 'Take back your goods', go: () => this.gather(q) }; }
-    const b = this.boat; if (!b || p.mode !== 'move') return null; const her = this.inHer(p); if (her && G.Below) { const e = G.Below.prompt(); if (e) return e; } if (Math.hypot(b.x - p.pos.x, b.z - p.pos.z) > (her ? 9.5 : 4.8)) return null;
+    const b = this.boat; if (!b || p.mode !== 'move') return null; const her = this.inHer(p); if (her && G.Below) { const e = G.Below.prompt(); if (e) return e; if (G.Below.has(p)) return null; } if (Math.hypot(b.x - p.pos.x, b.z - p.pos.z) > (her ? 6.8 : 4.8)) return null;
     const id = this.wreck ? this.wreck.quay : this.quay(); return { type: 'ship', label: (this.who.length ? 'Go with the boat to ' : 'Take the boat to ') + HARBOURS[id].say, go: () => this.leave() };
   },
   /* the wrecks on the chart (ui/seachart-ink.js) */

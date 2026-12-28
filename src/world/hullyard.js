@@ -32,7 +32,7 @@ export function mend() {
 const raising = (id) => { const all = Sinking.price(id), poor = S.c.gold < all; return { gold: poor ? S.c.gold : all, nights: poor ? SINK.nights : 1 }; };
 export function raise(id) {
   if (busy || !lost()) return; const { gold, nights } = raising(id), w = S.w; busy = true; G.control = false; fadeTo(1, 1); for (let i = 0; i < 6; i++) after(1.2 + i * 0.32 + (i > 2 ? 0.3 : 0), () => say('hull_nail', G.player.pos, 0.6));
-  after(3.8, () => { busy = false; if (S.w !== w) return; if (gold) pay(gold); const h = G.sky.hour, at = S.w.wreck.at; S.w.day += nights - (h > 20 ? 1 : 0); G.sky.hour = 8; Sinking.raised(id); G.emit('banner', 'Your ship is raised', nights > 1 ? nights + ' nights later' : 'The next morning'); if (at && (S.w.sunk[at] || []).length) after(5, () => G.emit('note', 'What you were trading is where she lay.')); G.emit('save'); fadeTo(0, 1.4, () => { G.control = true; }); });
+  after(3.8, () => { busy = false; if (S.w !== w) return; if (gold) pay(gold); const h = G.sky.hour, at = S.w.wreck.at; S.w.day += nights - (h > 20 ? 1 : 0); G.sky.hour = 8; Sinking.raised(id); G.emit('banner', 'Your ship is raised', nights > 1 ? nights + ' nights later' : 'The next morning'); if (((S.w.sunk || {})[at] || []).length) after(5, () => G.emit('note', 'What you were trading is where she lay.')); G.emit('save'); fadeTo(0, 1.4, () => { G.control = true; }); });
 }
 function tick() {
   if (!G.started || !S.w || !flag('hull')) return; for (const id in YARDS) { const q = YARDS[id]; if (made[id] || G.region !== q.region || !there(id)) continue;
