@@ -113,7 +113,7 @@ export const ColdLand = {
     v = clamp(v, 0, 100); this.coming = this.rate;
     /* the top of the bar, held away; and given back as it comes free, and no blow's harm with it */
     const top = p.hpMax * (1 - C.held * smooth(75, 100, v)), was = this.top ?? top; let held = c.coldHeld || 0;
-    if (p.hp > top) { held += p.hp - top; p.hp = top; if (p.mend) p.mend.at = p.hp; } else if (held > 0 && top > was) { const g = Math.min(held, top - was, top - p.hp); held -= g; p.hp += g; if (p.mend) p.mend.at = p.hp; } if (top >= p.hpMax) held = 0;
+    if (p.hp > top) { held += p.hp - top; p.hp = top; if (p.mend) p.mend.at = p.hp; } else if (held > 0 && top > was) { const g = Math.min(held, top - was, top - p.hp); held -= g; p.hp += g; if (p.mend) p.mend.at = p.hp; } held = Math.min(held, p.hpMax - top);   /* (healed while it is held away, by a drink or The Spring: no more is kept than was taken) */
     this.top = top; chillTo(v, held); p.coldK = lerp(C.stam[stepOf(v)], C.stam[Math.min(3, stepOf(v) + 1)], smooth(20, 25, v % 25) * (v < 75 && v >= 25 ? 1 : 0));
     this.tell(dt, p, v, sea);
   },
@@ -157,10 +157,10 @@ function puff(o, k) {
   for (let i = 0; i < 5; i++) { const q = 0.45 + i * 0.24; G.fx.soft.emit(_h.x + s * 0.16, _h.y - 0.07, _h.z + c * 0.16, v.x * 0.7 + s * q + (Math.random() - 0.5) * 0.15, 0.1 + Math.random() * 0.12, v.z * 0.7 + c * q + (Math.random() - 0.5) * 0.15, 0.7 + Math.random() * 0.7, 0.03 + i * 0.01, 0.9, 0.94, 1, 0.12 * k, -0.05, 1.7, 0.2); }
 }
 const _z = { x: 0, z: 0 };
-G.on('used', (id) => { if (Cold.on && FOOD[id]) { chillTo(Math.max(0, (S.c.cold || 0) - FOOD[id]), S.c.coldHeld || 0); Cold.seen = 5; } });
-G.on('hit', (att, tgt) => { if (Cold.on && Cold.row && att && tgt === G.player && BITE.has(att.type)) chillTo(Math.min(100, (S.c.cold || 0) + COLD.bite), S.c.coldHeld || 0); });
-G.on('playerDead', () => { Cold.gone = true; });
+G.on('used', (id) => { if (ColdLand.on && FOOD[id]) { chillTo(Math.max(0, (S.c.cold || 0) - FOOD[id]), S.c.coldHeld || 0); ColdLand.seen = 5; } });
+G.on('hit', (att, tgt) => { if (ColdLand.on && ColdLand.row && att && tgt === G.player && BITE.has(att.type)) chillTo(Math.min(100, (S.c.cold || 0) + COLD.bite), S.c.coldHeld || 0); });
+G.on('playerDead', () => { ColdLand.gone = true; });
 /* what a page says of a thing, wherever the cold is a rule (ui/panels.js) */
 export const eases = (id) => FOOD[id] || 0;
-Cold.warmthOf = warmthOf; Cold.worn = worn; Cold.eases = eases; Cold.rule = () => !!(flag('cold') || Cold.row);
+ColdLand.warmthOf = warmthOf; ColdLand.worn = worn; ColdLand.eases = eases; ColdLand.rule = () => !!(flag('cold') || ColdLand.row);
 G.cold = ColdLand;
