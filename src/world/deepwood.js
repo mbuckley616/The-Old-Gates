@@ -338,33 +338,34 @@ function giants(x, z) {
    here to show that a region's own buildings, chests and enemies are made, kept and saved (world/regions.js, `raise`;
    actors/foes.js, `table`). Stand-ins, to be taken out when the first real thing is built */
 const STONE = { x: 786, z: 376.4, yaw: 0.25 };
-function build(g, zone) {
+/* (in steps, as every place's own that is wrapped round it is: `yield` ends one; world/regions.js, `made`; Session 3880) */
+function* build(g, zone) {
   const y = heightAt(STONE.x, STONE.z) - 0.1, M = new Mesher(3334);
   M.at(STONE.x, y, STONE.z, STONE.yaw);
   M.ink(0x8d8a80, SURF.stone, 0.1).box(0, 0.12, 0, 0.42, 0.12, 0.42).box(0, 0.86, 0, 0.26, 0.62, 0.2);
   M.ink(0x9a978c, SURF.stone, 0.08).box(0, 1.53, 0, 0.3, 0.06, 0.24).box(0, 1.63, 0, 0.2, 0.05, 0.16);
   // the two stones at the pass's crest, as the vale has them (world/pass.js; Session 3337)
   Pass.stones(M, rng('pass-stones'), heightAt, zone, ORIGIN);
-  sink(M);
+  yield; sink(M);
   seep(M); cairn(M, zone); basin(M, zone);
   darkDeepwood(zone.name);   /* and it is dark inside (world/cavedark.js; Session 3488) */
-  buildCave(M, zone, FALL.pool);   // the cave behind the fall (world/fallscave.js; Session 3387)
+  yield; buildCave(M, zone, FALL.pool);   // the cave behind the fall (world/fallscave.js; Session 3387)
   const cc = caveChest();
-  buildClimb(M, zone, FALL);                 // the climb up the bowl's east wall to the shelf (world/climb.js; Session 3393)
-  buildBridge(M, zone, ROADS.main, deargAt);   // Droichead's bridge, where the road meets An Dearg (world/droichead.js; Session 3393)
-  const fires = []; buildMere(M, zone, boulder, rockLevel(), fires);   // the broad water's stack and camp (world/mere.js; Session 3386)
-  const up = buildRocks(zone, heightAt); g.add(up.mesh);   // the spur and the crag the rising air takes you to (world/updraft.js; Session 3395)
-  const nests = buildNests(g, zone);   // the spiders' nests among the great trees (world/nests.js; Session 3449)
-  const lookout = buildLookout(g, zone);   // the hunters' lookout in the close wood (world/lookout.js; Session 3403)
-  buildCamps(M, zone, boulder, fires);   // the lookout, the wallow and the den (world/woodcamps.js; Session 3402)
-  const den = buildWoodDen(g, zone);   // the den's inside: the way in, two chambers and a chest (world/woodden.js; Session 3522)
-  g.add(M.mesh('deepwood:waystone'));
+  yield; buildClimb(M, zone, FALL);                 // the climb up the bowl's east wall to the shelf (world/climb.js; Session 3393)
+  yield; buildBridge(M, zone, ROADS.main, deargAt);   // Droichead's bridge, where the road meets An Dearg (world/droichead.js; Session 3393)
+  yield; const fires = []; buildMere(M, zone, boulder, rockLevel(), fires);   // the broad water's stack and camp (world/mere.js; Session 3386)
+  yield; const up = buildRocks(zone, heightAt); g.add(up.mesh);   // the spur and the crag the rising air takes you to (world/updraft.js; Session 3395)
+  yield; const nests = yield* buildNests(g, zone); yield;   // the spiders' nests among the great trees (world/nests.js; Session 3449)
+  const lookout = buildLookout(g, zone); yield;   // the hunters' lookout in the close wood (world/lookout.js; Session 3403)
+  yield; buildCamps(M, zone, boulder, fires); yield;   // the lookout, the wallow and the den (world/woodcamps.js; Session 3402)
+  const den = yield* buildWoodDen(g, zone); yield;   // the den's inside: the way in, two chambers and a chest (world/woodden.js; Session 3522)
+  yield; g.add(M.mesh('deepwood:waystone'));
   zone.circle(STONE.x, STONE.z, 0.42, y - 1, y + 1.7);
   const smokes = [];
   g.add(cascade(smokes));
-  const lair = buildLair(g, zone, boulder, fires, smokes);   // the troll's lair: its cave, its fire and the smoke from its roof (world/lair.js; Session 3436)
-  FallsHint.build(g);   /* a dipper through the fall, and the noon sun in the cave's mouth (world/fallshint.js; Session 3404) */
-  const ways = buildWayshrines(g, zone, 'deepwood');   /* four wayshrines along the road and in the Greenmeadow (world/wayshrines.js; Session 3487) */
+  yield; const lair = yield* buildLair(g, zone, boulder, fires, smokes);   // the troll's lair: its cave, its fire and the smoke from its roof (world/lair.js; Session 3436)
+  yield; FallsHint.build(g);   /* a dipper through the fall, and the noon sun in the cave's mouth (world/fallshint.js; Session 3404) */
+  yield; const ways = buildWayshrines(g, zone, 'deepwood');   /* four wayshrines along the road and in the Greenmeadow (world/wayshrines.js; Session 3487) */
   return { smokes, fires, spots: ways.spots, updraft: up, herbs: herbRows('deepwood') /* yarrow by the waystone (world/herbs.js; Session 3495) */, chests: [...MERE_CHESTS, ...nests.chests, ...lookout.chests, ...den.chests, { id: 'dw-road', x: STONE.x - 2.4, z: STONE.z - 0.9, yaw: 0.1, reach: 0 },
     // on the shelf behind the brook's fall, at its west end, out of the water's way (Session 3341)
     { id: 'dw-falls', x: FALL.x - 4.2, z: FALL.lip + 3.4, yaw: Math.PI, reach: 1 },
@@ -528,14 +529,14 @@ export const DEEPWOOD = {
   close: (x, z) => smooth(-30, 90, along(WOOD, x) + fbm(x * 0.005, z * 0.005, 2, 243) * 40 - z) * (1 - joinAt(x, z)),
   id: 'deepwood', name: 'The Deepwood Road', build, foes: FOES, packs: [...PACKS, ...CAMP_PACKS] /* 3394's twelve, then the thirty-six of world/woodcamps.js (Session 3402) */, raw, river: spline(DEARG, 4), brook: spline(BROOK, 4), roads: ROADS, fields: [], places: PLACES, forest, holes: [caveHole()], high: LEVEL.high,
   // the road, a soft shoulder and a worn core, as the vale's
-  paint(g, { X, Z, stroke, disc, cut }) {
-    for (const r of offBridge(ROADS.main)) { stroke(r, 6.5, '#700000', 2.2); stroke(r, 3.4, '#900000', 0.8); }   /* not under the bridge, or across the water's bed (Session 3425) */
+  *paint(g, { X, Z, stroke, disc, cut }) {
+    for (const r of offBridge(ROADS.main)) { stroke(r, 6.5, '#700000', 2.2); yield; stroke(r, 3.4, '#900000', 0.8); }   /* not under the bridge, or across the water's bed (Session 3425) */
     // An Dearg's bed and its gravel margin (green: no grass, tree or strewn rock, and the ground drawn as stones and earth)
     const V = levels(), bed = DEEPWOOD.river.slice(V.i0, V.i1 + 1);
-    g.lineCap = 'butt';   // square at the spring and the sink: a round end lay up the rock over each as a pale disc
-    stroke(bed, DEARG_W.wide * 2.6 + 8, '#003800', 3); stroke(bed, DEARG_W.wide * 2.2, '#007000', 1.5);
+    yield; g.lineCap = 'butt';   // square at the spring and the sink: a round end lay up the rock over each as a pale disc
+    stroke(bed, DEARG_W.wide * 2.6 + 8, '#003800', 3); yield; stroke(bed, DEARG_W.wide * 2.2, '#007000', 1.5);
     g.lineCap = 'round';
-    /* the broad water (Session 3386): its bed and its margin as the shore lies, wander and all, each a shape filled */
+    yield; /* the broad water (Session 3386): its bed and its margin as the shore lies, wander and all, each a shape filled */
     for (const [out, col, blur] of [[5, '#003800', 3], [-1.5, '#007000', 1.5]]) {
       const P = DEEPWOOD.river, L = [], Rt = [];
       for (let i = 1; i < P.length - 1; i++) {
@@ -546,11 +547,11 @@ export const DEEPWOOD = {
       const all = [...L, ...Rt.reverse()], xs = all.map((q) => X(q[0])), zs = all.map((q) => Z(q[1]));
       cut(Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs), blur * 4 + 4, () => { g.filter = `blur(${blur}px)`; g.fillStyle = col; g.beginPath(); all.forEach((q, i) => (i ? g.lineTo(X(q[0]), Z(q[1])) : g.moveTo(X(q[0]), Z(q[1])))); g.closePath(); g.fill(); });   /* (in a window of its own: world/land.js, `cut`; Session 3587) */
     }
-    disc(MERE.rock.x, MERE.rock.z, MERE.rock.r + 3, '#003800', 2); disc(MERE.camp.x, MERE.camp.z, 5, '#003800', 4);
+    yield; disc(MERE.rock.x, MERE.rock.z, MERE.rock.r + 3, '#003800', 2); disc(MERE.camp.x, MERE.camp.z, 5, '#003800', 4);
     lookoutPaint(disc);   // the earth about the lookout's great trunks and its fire (Session 3403)
     for (const k in CAMPS) for (const [dx, dz, r] of CAMPS[k].bare) disc(CAMPS[k].x + dx, CAMPS[k].z + dz, r, '#008000', 2);   // the lookout, the wallow and the den, trodden bare (Session 3402)
     { const d = CAMPS.den; disc(d.x, d.z - 3.4, 6.2, '#600000', 5); disc(d.x + 0.4, d.z - 2.6, 3.6, '#900000', 3); disc(d.x, d.z - 6.4, 2.6, '#a00000', 2); disc(d.x - 0.6, d.z + 2.4, 2.4, '#500000', 3); }   // and the den's is earth, soft-edged, out from the mouth (Session 3522): the bare disc alone was pale stone with a hard edge
-    // the brook's (Session 3341): its bed and gravel the length of it, and the floor of its bowl and gorge
+    yield; // the brook's (Session 3341): its bed and gravel the length of it, and the floor of its bowl and gorge
     const B = brookLevels(), up = BLINE.filter((p) => p.d - B.sLip < 0), down = BLINE.filter((p) => p.d - B.sLip > FALL.shelfD);
     for (const line of [up, down]) { stroke(line, BROOK_W.wide * 2 + 5, '#003800', 2); stroke(line, BROOK_W.wide * 2, '#007000', 1); }
     stroke(down.filter((p) => p.d - B.sLip < FALL.gorgeEnd + 20), FALL.gorge * 2, '#003800', 2);

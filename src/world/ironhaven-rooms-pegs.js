@@ -105,11 +105,11 @@ function porch(g, zone) {
 
 /* ---- the hall */
 const EAST = [-8.625, -2.875, 2.875, 8.625].map((u) => [u - 0.95, u + 0.95, 3.05, 7.6]), NORTH = [-6, -2, 2, 6].map((u) => [u - 0.58, u + 0.58, 3.25, 6.4]);
-function build(g, zone) {
+function* build(g, zone) {
   const K = new Joiner(zone, 3830);
   K.lit([{ x: CX, y: 6, z: CZ, r: 6.4 }, { x: HEARTH, y: 1.1, z: 8.6, r: 3.8 }, { x: 5.4, y: 3.2, z: 0, r: 4.2 }, { x: -6.6, y: 3, z: -6, r: 4 }, { x: -6.6, y: 3, z: 2, r: 4 }, { x: -6.2, y: 3, z: 9, r: 3 }, { x: 4, y: 2.6, z: -9, r: 3.6 }], 0.42);
-  shell(K); tower(K); pegs(K, g); stand(K); table(K); press(K); hearth(K); byDoor(K);
-  const out = K.done(g, ID); names(g); T.coat = coat(g); T.owed = owed(g); people();
+  shell(K); yield; tower(K); pegs(K, g); stand(K); yield; table(K); press(K); hearth(K); byDoor(K);
+  const out = K.done(g, ID); yield; names(g); T.coat = coat(g); T.owed = owed(g); people();
   out.spots = [{ id: 'iron-pegs:register', x: CX, z: CZ + 0.85, y: 0, r: 1.15, label: 'Read the register', act: () => { say('ui_page'); register(); } }];
   return out;
 }

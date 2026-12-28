@@ -22,6 +22,9 @@ export function alsoInSpareTime(job) { jobs.push(job); ask(); }
 /* the one short job of its kind that goes before all of those and is never dropped by them; the next of its kind takes its place
    (the shaders of what is hidden: `later`, render/post.js; Session 3873) */
 export function firstInSpareTime(job) { first.length = 0; first.push(job); ask(); }
+/* what a region wants made before it is gone into, besides its land and what is built there: each a generator, given the region's id and stepped as
+   if it were the one loaded (world/regions.js, `ahead`; Session 3880). Here, since those who add to it load in any order */
+export const COMING = [];
 /* a job done while something is waited for, the screen dark and nobody playing (main.js, as a start waits for its files; Session 3771):
    a few milliseconds at a time, and a turn of the browser's own between them, until `over()` or it is done. How far it got matters
    to nobody, as above. `then` hears that it is over, whichever way */

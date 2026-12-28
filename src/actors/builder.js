@@ -8,7 +8,9 @@ const _c = new THREE.Color();
 /* A beast's shape, worked out the first time and shared by every one after that looks the same (Session 3873). All of them are made anew at each
    crossing and each rest, and the troll alone was a seventh of a second of it. A shape kept so is written to by nobody, and stays when one who wears it goes */
 const KEPT = new Map();
-export function keptShape(key, make) { let k = KEPT.get(key); if (!k) { KEPT.set(key, (k = make())); (k.geo || k).dispose = () => {}; } return k; }
+export function keptShape(key, make) { if (!KEPT.has(key)) for (const _ of keptAhead(key, make)); return KEPT.get(key); }
+/* the same ahead of its being wanted, a piece at a time where `make` is a generator (Session 3880) */
+export function* keptAhead(key, make) { if (KEPT.has(key)) return; let k = make(); if (k.next) k = yield* k; if (!KEPT.has(key)) { KEPT.set(key, k); (k.geo || k).dispose = () => {}; } }
 export class Builder {
   constructor(defs) {
     this.idx = {}; defs.forEach((d, i) => (this.idx[d[0]] = i));

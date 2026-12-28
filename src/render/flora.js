@@ -368,7 +368,7 @@ export class Flora {
     };
     /* the great trees first (Session 3426), on a grid of their own: where the region's rule says, on ground that is
        wooded, dry, unpainted and near enough level for their roots */
-    if (rule.great) for (let iz = Math.ceil(-half / GC); iz * GC < half; iz++) for (let ix = Math.ceil(-half / GC); ix * GC < half; ix++) {
+    if (rule.great) for (let iz = Math.ceil(-half / GC); iz * GC < half; iz++) for (let ix = (iz % 6 || (yield), Math.ceil(-half / GC)); ix * GC < half; ix++) {
       const x = (ix + 0.2 + 0.6 * hash2(ix, iz, 31)) * GC, z = (iz + 0.2 + 0.6 * hash2(ix, iz, 32)) * GC, g = rule.great(x, z);
       if (g <= 0 || hash2(ix, iz, 33) >= g) continue;
       const h = Land.heightAt(x, z);
@@ -377,7 +377,7 @@ export class Flora {
       place(x, z, 'great', h);
     }
     const greats = this.greats.length > 0;
-    for (let gz = -half, n = 0; gz < half; gz += cell) for (let gx = (++n % 24 || (yield), -half); gx < half; gx += cell) {
+    for (let gz = -half, n = 0; gz < half; gz += cell) for (let gx = (++n % 10 || (yield), -half); gx < half; gx += cell) {
       const ix = gx / cell, iz = gz / cell;
       const x = gx + hash2(ix, iz, 1) * cell, z = gz + hash2(ix, iz, 2) * cell, roll = hash2(ix, iz, 3);
       const h = Land.heightAt(x, z);

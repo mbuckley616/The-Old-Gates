@@ -89,12 +89,12 @@ let tick = null;
 export const HOTEL = rowOf(H, {
   id: 'coast-hotel', name: 'The Inn on the Avenue', within: 'Within the inn on the Avenue', y: H.F, stand: [-1.45, 0.7], leave: [-4.03, 2.0], light: LIGHT,
   roof: () => F3 - 0.13, step: (x, z, y) => (y < 0.3 ? 'step_stone' : 'step_wood'), plan: [planOf(H, -hx, -hz, hx, G0)],
-  build(g, zone) {
+  *build(g, zone) {
     const K = new Port(zone, H, 3735, 'sun'); K.paint = 0x5b7a80; K.sash = 0xb9b09a;
-    K.shell({ hx, hz, front0: G0, top: F3, ink: (side, k) => [k === 0 ? A.cream : k === 1 ? A.celadon : A.rose, SURF.plaster], out: (side) => ({ out: side === 'F_' ? 27 : 18, low: 0 }), mode: (side, o, i) => (o.shop ? 'glass' : o.k === 1 ? 'open' : ['half', 'open', 'low', 'half'][(i + o.k) % 4]) });
-    hall(K); salon(K); chambers(K); const spots = letRoom(K, g, zone); K.sub(0, F2, 0, 0, () => K.solid(LETBED.x - 0.55, LETBED.x + 0.55, 0, 0.62, 2.98, 3.68));
+    K.shell({ hx, hz, front0: G0, top: F3, ink: (side, k) => [k === 0 ? A.cream : k === 1 ? A.celadon : A.rose, SURF.plaster], out: (side) => ({ out: side === 'F_' ? 27 : 18, low: 0 }), mode: (side, o, i) => (o.shop ? 'glass' : o.k === 1 ? 'open' : ['half', 'open', 'low', 'half'][(i + o.k) % 4]) }); yield;
+    hall(K); yield; salon(K); yield; chambers(K); yield; const spots = letRoom(K, g, zone); K.sub(0, F2, 0, 0, () => K.solid(LETBED.x - 0.55, LETBED.x + 0.55, 0, 0.62, 2.98, 3.68));
     shelter({ id: 'coast-hotel', zone: 'coast-hotel', kind: 'slate', x: 0, z: 0, yaw: H.yaw, hx, hz, top: H.E, rise: 1, floor: F2 });
-    const [bx, bz] = spot(H, -4.4, -4.93), out = K.close(g, 'coast-hotel', { sky: 2.3 }); tick = out.tick;
+    const [bx, bz] = spot(H, -4.4, -4.93), out = K.close(g, 'coast-hotel', { sky: 2.3 }); yield; tick = out.tick;
     return { ...out, spots, chests: [{ id: 'coast-hotel:loft', x: bx, z: bz, yaw: H.yaw + Math.PI, y: F1, reach: 2 }] };
   },
   tick: (p, dt) => tick && tick(p, dt),

@@ -59,14 +59,14 @@ export function* treadSteps(group, zone, { low = true, floors = zone.floors, onl
     done.push([f, slope ? (lx, lz) => Math.min(cap, y(lx, lz) + d) : y + d, d]);
   }
   yield; for (const [f, y] of done) f.y = y;   /* all at once: each was asked against the floors as they were laid */
-  if (low) lows(zone, drawn);
+  if (low) yield* lows(zone, drawn);
   return done;
 }
 
 /* C: how fine it is asked, m. A thing counts where a disc of `WIDE` cells lies all on it (so no bench, form or stool: from
    the top of one the table beside it is a step), and where it is `AREA` cells or more together */
 const C = 0.1, WIDE = 2.5, AREA = 60, UP = [0.045, 0.5], DOWN = [-0.12, -0.03];
-function lows(zone, drawn) {
+function* lows(zone, drawn) {
   const disc = []; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) if (i * i + j * j <= WIDE * WIDE) disc.push([i, j]);
   const add = [];
   /* the room's own ground, which no floor of it is */
@@ -80,14 +80,16 @@ function lows(zone, drawn) {
       for (const px of [a0, a1]) for (const pz of [b0, b1]) { const dx = px - f.x, dz = pz - f.z, i = (dx * f.c - dz * f.s + f.hx) / C, j = (dx * f.s + dz * f.c + f.hz) / C; i0 = Math.min(i0, i); i1 = Math.max(i1, i); j0 = Math.min(j0, j); j1 = Math.max(j1, j); }
       i0 = Math.max(0, Math.floor(i0)); i1 = Math.min(nx - 1, Math.floor(i1)); for (let j = Math.max(0, Math.floor(j0)); j <= Math.min(nz - 1, Math.floor(j1)); j++) if (i1 >= i0) M.fill(1, j * nx + i0, j * nx + i1 + 1);
     }
-    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-      if (!M[j * nx + i]) continue;
+    yield;
+    for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      if (!M[j * nx + i]) continue; if (++k % 400 === 0) yield;
       const lx = (i + 0.5) * C - f.hx, lz = (j + 0.5) * C - f.hz; if (f.in && !f.in(lx, lz)) continue;
       const x = f.x + lx * f.c + lz * f.s, z = f.z - lx * f.s + lz * f.c, d = drawn(x, z, y, 1);   /* (what has more over it, a bed’s frame under its covers, is not the top of anything) */
       if (d > DOWN[0] && d < DOWN[1] || d > UP[0] && d < UP[1]) { if (Math.abs(zone.groundAt(x, z, y + UP[1] - 0.6) - y) < 0.02) { D[j * nx + i] = d; any++; } }
     }
     if (any < AREA) continue;
     for (const up of [true, false]) {
+      yield;
       const round = up ? disc : disc.filter(([a, b]) => a * a + b * b <= 2);   /* (a strip of boards is narrower than a bed, and wider than a joint) */
       const is = (i, j) => i >= 0 && j >= 0 && i < nx && j < nz && (up ? D[j * nx + i] > 0 : D[j * nx + i] < 0), K = new Uint8Array(nx * nz);
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) if (is(i, j) && round.every(([a, b]) => is(i + a, j + b))) for (const [a, b] of round) K[(j + b) * nx + i + a] = 1;

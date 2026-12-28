@@ -292,7 +292,7 @@ const fresh = (make = {}) => {
       /* how the body looks under what it wears (LOOKS, above): a row's key to the id chosen in it */
       look: lookOf(make.look),
       skills: Object.fromEntries(ids.map((k) => [k, [maj.includes(k) ? START.major : START.minor, 0]])),
-      gold: under ? 0 : 12, inv: [...LAID[laid].inv.map((q) => [...q]), ['travel_clothes', 1], ...(under ? [] : [['bread', 2]]), ...(past ? [['leather_cap', 1]] : [])], equip: { weapon: LAID[laid].weapon, shield: null, body: 'travel_clothes', head: null, hands: null, legs: null, charm: null, cloak: null /* (a new character has none: the first is found; Session 3640) */ },
+      gold: under ? 0 : 12, laidBy: null /* the shield a torch took the place of */, inv: [...LAID[laid].inv.map((q) => [...q]), ['travel_clothes', 1], ...(under ? [] : [['bread', 2]]), ...(past ? [['leather_cap', 1]] : [])], equip: { weapon: LAID[laid].weapon, shield: null, body: 'travel_clothes', head: null, hands: null, legs: null, charm: null, cloak: null /* (a new character has none: the first is found; Session 3640) */ },
       been: ['vale'],   /* the regions you have set foot in, whose maps the book holds (`setFoot`; Session 3492) */
       spell: null, hp: 100, flasks: 3, brew: [], brewed: [], brewPaid: [], brewFresh: [] /* (the last two: what this fill of the flask has been paid for, and what the next rest need not charge; Session 3467) */ /* the effects chosen for the flask, and those its drinks hold now (game/brew.js; Sessions 3458 and 3461) */, journal: [], seen: { people: {}, places: {} } /* when each person was first met and each place first found (game/journal.js; Session 3594) */, quests: {}, met: {}, sit: {} /* what the four by the old stones have said and been given (game/sitters.js; Session 3830) */, kills: 0, deaths: 0, read: {}, warm: {},
       /* who walks beside you: a companion's id (actors/ally.js, `WHO`), or null for alone. The character's, as who you
@@ -467,7 +467,10 @@ export function dressed(equip, base) {
 export const HEAVY = 0.1;
 export function equip(id) {
   const it = ITEMS[id], slot = SLOT[it.type]; if (!slot || !count(id)) return false;
-  S.c.equip[slot] = S.c.equip[slot] === id && slot !== 'weapon' ? null : id;
+  /* a torch goes where the shield was: put away again, the shield that it took the place of is taken up (Session 3872: one who had lit the way down fought
+     the rest of the act without it, and nothing said so) */
+  const was = S.c.equip[slot], back = S.c.laidBy; if (it.type === 'torch') S.c.laidBy = was === id ? null : was; else if (slot === 'shield') S.c.laidBy = null;
+  S.c.equip[slot] = was === id && slot !== 'weapon' ? (it.type === 'torch' && back && count(back) ? back : null) : id;
   /* what is worn is heard by what it is made of: iron (`heavy`), cloth (what you woke in), leather and hide (the rest) */
   say(!WORN.includes(it.type) ? 'equip' : it.heavy ? 'equip_iron' : id === 'travel_clothes' || (it.type === 'cloak' && id !== 'hide_cloak') ? 'equip_cloth' : 'equip_leather'); recalc(true); G.emit('inv'); return true;
 }

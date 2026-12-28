@@ -25,7 +25,7 @@
 // first guess.
 import { G, say } from '../game/ctx.js';
 import { Builder, makeSkeleton, bodyMaterial } from './rig.js';
-import { keptShape } from './builder.js';
+import { keptAhead, keptShape } from './builder.js';
 import { strike, targets } from '../game/combat.js';
 import { canTake, seize, hold, hurt, fling } from './taken.js';
 import { Zones } from '../world/collide.js';
@@ -118,7 +118,8 @@ function refine(B, tag) {
   }
 }
 
-function trollShape() {
+/* worked out in pieces, so that it can be made while one walks towards it (`beastsAhead`, actors/foes.js; Session 3880) */
+function* trollShape() {
   const B = new Builder(BONES), X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
   /* a block set at any angle: `rot` is turned about x, then y, then z, about its own middle */
   const slab = (c, h, rot, col, w) => {
@@ -158,7 +159,7 @@ function trollShape() {
   }
   /* the lower jaw: wider than the skull, hung open, thrust out past the upper */
   B.tube([{ p: [0, 2.84, -1.0], ru: 0.4, rv: 0.15, w: J, c: HIDE_D }, { p: [0, 2.73, -1.32], ru: 0.41, rv: 0.16, w: J, c: HIDE }, { p: [0, 2.72, -1.6], ru: 0.35, rv: 0.14, w: J, c: HIDE }, { p: [0, 2.77, -1.75], ru: 0.17, rv: 0.08, w: J, c: HIDE_D }], { u: X, v: Y, seg: 10 });
-  B.tag = null;
+  B.tag = null; yield;
   B.ellipsoid([0, 2.88, -1.4], [0.27, 0.09, 0.27], MOUTH, H, { ws: 8, hs: 4 }); /* the dark of the mouth between them */
   for (const sx of [1, -1]) {
     B.ellipsoid([0.17 * sx, 3.15, -1.5], [0.09, 0.06, 0.07], 0x100d0a, H, { ws: 6, hs: 4 }); B.ellipsoid([0.17 * sx, 3.145, -1.55], [0.04, 0.028, 0.025], EYE, H, { ws: 6, hs: 4 });
@@ -218,7 +219,7 @@ function trollShape() {
     for (let i = 0; i < 5; i++) spike([(1.22 + R.range(-0.2, 0.3)) * sx, R.range(1.75, 1.95), -0.3 + R.range(-0.1, 0.25)], [0, -1, 0.1], R.range(0.25, 0.5), 0.045, STRAND, [e, 1], STRAND_B, 4);
     for (let i = 0; i < 8; i++) { const an = R.range(-0.4, 3.5), y0 = R.range(1.0, 1.7); spike([(1.25 + Math.cos(an) * 0.4) * sx, y0, -0.5 + Math.sin(an) * 0.4], [0.03 * sx, -1, 0.06], R.range(0.2, 0.42), R.range(0.035, 0.055), STRAND, [e, 1], STRAND_B, 4); }
   }
-  /* the back: a ridge of shards from the nape to the loins, the troll's mark at any distance, and more slabs beside it */
+  yield; /* the back: a ridge of shards from the nape to the loins, the troll's mark at any distance, and more slabs beside it */
   B.tag = 'stone';
   [[3.86, 0.02, 0.62, 0.2], [3.72, 0.4, 0.74, 0.24], [3.36, 0.72, 0.66, 0.22], [2.92, 0.84, 0.5, 0.19], [2.48, 0.78, 0.4, 0.16], [2.05, 0.7, 0.28, 0.13]].forEach(([y, z, l, r], i) => spike([i % 2 ? 0.06 : -0.05, y, z], [i % 2 ? 0.1 : -0.12, i < 2 ? 0.85 : 0.45, i < 2 ? 0.5 : 0.89], l, r, STONE, [i > 3 ? 'spine' : 'chest', 1], STONE_D, 5));
   slab([0.5, 3.3, 0.62], [0.3, 0.26, 0.09], [0.5, 0.35, 0.2], STONE_D, ['chest', 1]); slab([-0.52, 3.12, 0.68], [0.28, 0.3, 0.09], [0.35, -0.4, -0.15], STONE, ['chest', 1]); slab([0.3, 2.6, 0.72], [0.24, 0.2, 0.08], [0.1, 0.3, 0.3], STONE_D, ['spine', 0.5, 'chest', 0.5]);
@@ -230,7 +231,7 @@ function trollShape() {
     for (let i = 0; i < 26; i++) { const an = R.range(0.15, 2.99), y = R.range(2.6, 3.7), k = y > 3.3 ? 0.8 : 1; spike([Math.cos(an) * 1.1 * k, y, -0.1 + Math.sin(an) * 0.98 * k], [0, -1, 0.05], R.range(0.35, 1.0), R.range(0.035, 0.06), STRAND, ['chest', 1], STRAND_B, 4); }
     for (let i = 0; i < 10; i++) { const x = R.range(-0.95, 0.95); spike([x, R.range(3.0, 3.3), -0.62 - R.range(0, 0.25) + Math.abs(x) * 0.25], [0, -1, -0.05], R.range(0.3, 0.8), R.range(0.035, 0.055), STRAND, ['chest', 1], STRAND_B, 4); }
   }
-  /* scabs of stone on the arms, the flanks and the thighs: small, and each a little different */
+  yield; /* scabs of stone on the arms, the flanks and the thighs: small, and each a little different */
   B.tag = 'stone';
   { const R = rng('troll:scab');
     const on = (n, w, at) => { for (let i = 0; i < n; i++) { const [c, r] = at(R); B.ellipsoid(c, [r * R.range(0.8, 1.3), r * R.range(0.5, 0.9), r * R.range(0.8, 1.3)], R.chance(0.5) ? STONE : STONE_D, w, { ws: 5, hs: 3 }); } };
@@ -253,10 +254,10 @@ function trollShape() {
   /* the hide is not smooth. Its faces are cut finer; its corners are pushed about by a slow lump and a fine grain; and
      then it is broken into slabs like old rock, each standing a little proud or a little sunk, with a seam cut
      between each and the next */
-  refine(B, 'hide'); refine(B, 'hide'); refine(B, 'skin');
+  yield; refine(B, 'hide'); yield; refine(B, 'hide'); refine(B, 'skin'); yield;
   const P = B.pos, n = P.length / 3;
   for (let i = 0; i < n; i++) {
-    const tg = B.tags[i], k = tg === 'hide' ? 1 : tg === 'stone' ? 1.5 : tg === 'skin' ? 0.35 : 0, g = tg === 'stone' ? 0.035 : 0.01; if (!k) continue;
+    if (i % 1500 === 1499) yield; const tg = B.tags[i], k = tg === 'hide' ? 1 : tg === 'stone' ? 1.5 : tg === 'skin' ? 0.35 : 0, g = tg === 'stone' ? 0.035 : 0.01; if (!k) continue;
     const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
     for (let c = 0; c < 3; c++) P[i * 3 + c] += ((vnoise(x * 2.3 + y * 0.9, z * 2.3 - y * 1.3, 11 + c) - 0.5) * 0.13 + (vnoise(x * 9 + y * 5, z * 9 - y * 4, 21 + c) - 0.5) * g) * k;
   }
@@ -264,12 +265,12 @@ function trollShape() {
   { /* which way each corner faces: corners that lie on one another share it, so no slab opens a hole */
     const I = B.ind, N = new Map(), key = (v) => Math.round(P[v * 3] * 500) + ':' + Math.round(P[v * 3 + 1] * 500) + ':' + Math.round(P[v * 3 + 2] * 500), e1 = new V3(), e2 = new V3(), pa = new V3();
     for (let i = 0; i < I.length; i += 3) {
-      const t0 = B.tags[I[i]]; if (t0 !== 'hide' && t0 !== 'skin') continue;
+      if (i % 6000 === 5997) yield; const t0 = B.tags[I[i]]; if (t0 !== 'hide' && t0 !== 'skin') continue;
       pa.set(P[I[i] * 3], P[I[i] * 3 + 1], P[I[i] * 3 + 2]); e1.set(P[I[i + 1] * 3], P[I[i + 1] * 3 + 1], P[I[i + 1] * 3 + 2]).sub(pa); e2.set(P[I[i + 2] * 3], P[I[i + 2] * 3 + 1], P[I[i + 2] * 3 + 2]).sub(pa); e1.cross(e2);
       for (let j = 0; j < 3; j++) { const k = key(I[i + j]); let q = N.get(k); if (!q) N.set(k, q = new V3()); q.add(e1); }
     }
     for (let i = 0; i < n; i++) {
-      const tg = B.tags[i]; if (tg !== 'hide' && tg !== 'skin') continue; const q = N.get(key(i)); if (!q) continue;
+      if (i % 600 === 599) yield; const tg = B.tags[i]; if (tg !== 'hide' && tg !== 'skin') continue; const q = N.get(key(i)); if (!q) continue;
       const fine = tg === 'skin', cell = fine ? 0.2 : 0.5, x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], l = q.length() || 1;
       const [edge, id] = plates(x / cell, y / (cell * 0.8), z / cell), sm = 1 - smooth(0.0, fine ? 0.14 : 0.11, edge), d = ((id - 0.5) * 0.08 * (1 - sm) - sm * 0.085) * (fine ? 0.3 : 1);
       seam[i] = sm; tone[i] = id; P[i * 3] += q.x / l * d; P[i * 3 + 1] += q.y / l * d; P[i * 3 + 2] += q.z / l * d;
@@ -278,11 +279,11 @@ function trollShape() {
   /* stone is broken, not grown, and so is this hide: each face is given corners of its own, so it is lit flat */
   { const I = B.ind, m = I.length, flat = (t) => t === 'stone';
     for (let i = 0; i < m; i += 3) { const t0 = B.tags[I[i]]; if (!flat(t0) || B.tags[I[i + 1]] !== t0 || B.tags[I[i + 2]] !== t0) continue; for (let j = 0; j < 3; j++) { const v = I[i + j], nv = B.pos.length / 3; B.pos.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); B.col.push(B.col[v * 3], B.col[v * 3 + 1], B.col[v * 3 + 2]); B.si.push(B.si[v * 4], B.si[v * 4 + 1], B.si[v * 4 + 2], B.si[v * 4 + 3]); B.sw.push(B.sw[v * 4], B.sw[v * 4 + 1], B.sw[v * 4 + 2], B.sw[v * 4 + 3]); B.tags.push(t0); seam.push(seam[v]); tone.push(tone[v]); I[i + j] = nv; } } }
-  const geo = B.geometry(), col = geo.attributes.color, nor = geo.attributes.normal, pos = geo.attributes.position;
+  yield; const geo = B.geometry(); yield; const col = geo.attributes.color, nor = geo.attributes.normal, pos = geo.attributes.position;
   /* and its colour: mottled dark in the hollows, paler down the belly, and moss wherever it faces the sky */
   const belly = hex(BELLY), m0 = hex(MOSS), m1 = hex(MOSS_B), li = hex(LICHEN), SEAM = [0.07, 0.065, 0.05];
   for (let i = 0; i < pos.count; i++) {
-    const tg0 = B.tags[i]; if (tg0 !== 'hide' && tg0 !== 'stone' && tg0 !== 'skin') continue; const tg = tg0 === 'skin' ? 'hide' : tg0;
+    if (i % 800 === 799) yield; const tg0 = B.tags[i]; if (tg0 !== 'hide' && tg0 !== 'stone' && tg0 !== 'skin') continue; const tg = tg0 === 'skin' ? 'hide' : tg0;
     const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), ny = nor.getY(i), nz = nor.getZ(i);
     let c = [col.getX(i), col.getY(i), col.getZ(i)];
     const a = vnoise(x * 1.7 + z * 0.9, y * 1.7 - z * 0.6, 3), b = vnoise(x * 6 + z * 4, y * 6 + z * 3, 5), sh = (0.7 + 0.55 * a) * (0.86 + 0.28 * b);
@@ -297,6 +298,7 @@ function trollShape() {
   }
   return geo;
 }
+export const trollAhead = () => keptAhead('troll', trollShape);
 export function buildTroll() {
   rockReady();
   const skel = makeSkeleton(BONES), mesh = new THREE.SkinnedMesh(keptShape('troll', trollShape), bodyMaterial());

@@ -78,17 +78,17 @@ function ante(S) {
   for (const s2 of [-1, 1]) { S.put(s2 * 1.95, F, H.z0 + 0.05, s2 > 0 ? -PI / 2 + 0.12 : PI / 2 - 0.12); const q = (a, b) => (s2 > 0 ? [a, b] : [-b, -a]); S.ink(K.white, SURF.wood, 0.03).bx(...q(0, 1.86), 0, 5.4, -0.06, 0.06); for (const f of [-1, 1]) for (const [a, b] of [[0.3, 1.5], [1.75, 3.3], [3.55, 5.1]]) { const lo = Math.min(f * 0.06, f * 0.08), hi = Math.max(f * 0.06, f * 0.08); S.ink(K.gilt, P, 0.04).bx(...q(0.2, 1.66), a, b, lo, hi).ink(K.sea, P, 0.03).bx(...q(0.28, 1.58), a + 0.08, b - 0.08, lo * 1.12, hi * 1.12); } S.solid(s2 * 0.93, 0, 0.93, 0.07, 0, 5.4, true); }
   S.put(-3.3, F + 4.6, 22, 0).crown(1.1, C - F - 4.9, 7, 14); for (const x of [-9, 5]) { S.put(x, F, A.z1 - 0.32, PI); S.ink(K.white, P, 0.03).bx(-0.95, 0.95, 0.36, 0.42, -0.26, 0.26); for (const q of [-0.7, 0.7]) S.bx(q - 0.1, q + 0.1, 0, 0.36, -0.2, 0.2); S.ink(K.crimson, SURF.cloth, 0.04).bx(-0.9, 0.9, 0.42, 0.49, -0.24, 0.24); S.solid(0, 0, 0.95, 0.26, 0, 0.48).shade(0.95, 0.26, 0.4, 0.2); } S.put(0, 0, 0, 0);
 }
-function build(g, zone) {
-  const S = new House(zone, 3730); S.part('stair', 37300, 0.35); greatStair(S, 1, K.crimson, { hang: (x, y, z, yaw) => { for (const e of [-2.7, 0, 2.7]) banner(S, x + e, y + 2.4, z, yaw, 0.95, 3.4, e ? K.crimson : K.deep); }, west: [{ c: 24, hw: 1.25, y0: F, hs: 3.1, rise: 1.25, n: 8, deep: 0.02, sill: false, ring: 0.34, trim: K.gilt, key: true }] });
-  hall(S); ante(S); apse(S);
+function* build(g, zone) {
+  const S = new House(zone, 3730); S.part('stair', 37300, 0.35); greatStair(S, 1, K.crimson, { hang: (x, y, z, yaw) => { for (const e of [-2.7, 0, 2.7]) banner(S, x + e, y + 2.4, z, yaw, 0.95, 3.4, e ? K.crimson : K.deep); }, west: [{ c: 24, hw: 1.25, y0: F, hs: 3.1, rise: 1.25, n: 8, deep: 0.02, sill: false, ring: 0.34, trim: K.gilt, key: true }] }); yield;
+  hall(S); yield; ante(S); apse(S);
   S.part('floor', 37304); S.floorAt(-H.x, H.x, H.z0, H.z1, F); S.tiles(-8.9, 8.9, H.z0, DAIS.z, F, 0.86, K.pale, K.sea, K.deep, 0.5); for (const s of [-1, 1]) S.tiles(Math.min(s * 8.9, s * H.x), Math.max(s * 8.9, s * H.x), H.z0, H.z1, F, 0.74, K.pale, 0xcfa184, K.deep, 0.35); S.star(0, F + 0.01, 32.2, 3.1, 16, K.deep, K.sea2, K.white); S.star(0, F + 0.01, 66.4, 2.6, 16, K.crimson, K.terra, K.white); S.ink(K.white, P, 0.05); for (const s of [-1, 1]) for (const c of WIN) S.level(Math.min(s * H.x, s * (H.x + 0.8)), Math.max(s * H.x, s * (H.x + 0.8)), c - 1.35, c + 1.35, F, 1, 1.4);
   /* the dais */
   const D = DAIS, r = (D.y - F) / D.n; for (const i of G4(D.n)) { const y = F + r * (i + 1), a = D.z + i * 0.36, b = i === D.n - 1 ? H.z1 : a + 0.4; S.ink(K.white, P, 0.03); const n = 14; for (const j of G4(n)) S.bx(-D.x + 2 * D.x * j / n, -D.x + 2 * D.x * (j + 1) / n, y - r, y, a, Math.min(b, a + 0.42)); S.ink(K.gilt, P, 0.04).bx(-D.x, D.x, y - 0.035, y + 0.002, a - 0.02, a + 0.02); S.floorAt(-D.x, D.x, a, H.z1, y); for (const e of [-1, 1]) S.ink(K.white, P, 0.03).bx(Math.min(e * D.x, e * (D.x - 0.05)), Math.max(e * D.x, e * (D.x - 0.05)), F, y, a, H.z1); }
   S.solid(0, (D.z + 1.6 + H.z1) / 2, D.x, (H.z1 - D.z - 1.6) / 2, F, D.y - 0.03, true); S.tiles(-D.x, D.x, D.z + 1.86, H.z1, D.y, 1.0, K.pale, K.sea2, K.gilt2, 0.3);
   /* a crimson way down the middle, from the doors to the seat */
   { const strip = (z0, z1, y, y2) => { const n = Math.max(1, Math.ceil((z1 - z0) / 1.5)); for (const i of G4(n)) { const a = z0 + (z1 - z0) * i / n, b = z0 + (z1 - z0) * (i + 1) / n; S.ink(K.crimson, SURF.cloth, 0.05).bx(-1.05, 1.05, y - 0.01, y + 0.014, a, b, false, 1, FLAT).ink(K.gilt, SURF.cloth, 0.03); for (const e of [-1, 1]) S.bx(e * 0.94 - 0.05, e * 0.94 + 0.05, y - 0.01, y + 0.018, a, b, false, 1, FLAT); } }; strip(H.z0 + 0.4, D.z, F + 0.03); for (const i of G4(D.n - 1)) strip(D.z + i * 0.36 - 0.03, D.z + (i + 1) * 0.36, F + r * (i + 1) + 0.004); strip(D.z + (D.n - 1) * 0.36 - 0.03, 73.6, D.y); }
-  S.part('things', 37305, 0.8);
-  for (const x of [-7.1, -3.25, 3.25, 7.1]) for (const z of [38.4, 45.4, 52.4, 59.4]) table(S, x, z, PI / 2, 2.6, 0.5, 7, x * x > 20 ? 0x2f6672 : K.crimson);
+  S.part('things', 37305, 0.8); yield;
+  for (const x of [-7.1, -3.25, 3.25, 7.1]) for (const z of [38.4, 45.4, 52.4, 59.4]) table(S, x, z, PI / 2, 2.6, 0.5, 7, x * x > 20 ? 0x2f6672 : K.crimson); yield;
   /* the high table */
   { const z = 75.4; S.put(0, D.y, z, 0); S.ink(K.wood, SURF.wood, 0.05).bx(-5.2, 5.2, 0.72, 0.8, -0.55, 0.55, false, 1); for (const e of [-4.6, -1.6, 1.6, 4.6]) S.bx(e - 0.12, e + 0.12, 0, 0.72, -0.4, 0.4); S.solid(0, 0, 5.2, 0.55, 0, 0.81).shade(5.2, 0.55, 0.5, 0.35); cloth(S, 5.2, 0.55, 0.8, K.crimson); for (const i of G4(9)) place(S, -4.6 + i * 1.15, 0.815, 0.3, 1); for (const e of [-3.4, 0, 3.4]) { branch(S, e, 0.82, -0.06); S.lamp(e, 1.8, 0, 3.4, 8); } S.put(0, 0, 0, 0); for (const i of G4(9)) if (i !== 4) chair(S, -4.6 + i * 1.15, D.y, z + 0.95, PI); }
   seat(S);
@@ -96,7 +96,7 @@ function build(g, zone) {
   S.put(0, 0, 0, 0); for (const s of [-1, 1]) for (const [i, z] of ROW.entries()) { if (i % 2) S.put(s * (H.x - 0.02), F, z, -s * PI / 2).bracket(0, 2.6, 0.12, 2.6, 8.5); else if (z < 72) { S.put(s * (H.n - 0.42), F, z, -s * PI / 2).bracket(0, 3.0, 0, 2.6, 8.5); } }
   for (const z of [36, 45, 54, 63, 73.6]) S.put(0, F + 8.2, z, 0).crown(z > 70 ? 1.5 : 2.1, H.spring + H.rise - F - 8.4, z > 70 ? 11 : 15, 22, 24);
   /* the plate: behind the high table's end, a chest with a cloth half off it */
-  S.put(0, 0, 0, 0); const out = S.finish(g, ID, { up: 44, ways: WAYS }); sail = out.sail;
+  S.put(0, 0, 0, 0); yield; const out = S.finish(g, ID, { up: 44, ways: WAYS }); yield; sail = out.sail;
   return { shell: out.shell, fires: [], chests: [{ id: 'coast:rooms-palace:hall', x: -2.85, z: 82.3, y: D.y, yaw: 0, tier: 3, reach: 2 }] };
 }
 let sail = null;

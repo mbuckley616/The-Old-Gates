@@ -67,11 +67,11 @@ let tick = null;
 export const HERALD = rowOf(H, {
   id: 'coast-herald', name: 'The Herald’s House', within: 'Within the Herald’s house on the Court', y: H.F, stand: [-2.92, 1.8], leave: [-2.92, 2.05], light: LIGHT,
   roof: () => E - 0.13, step: (x, z, y) => (y < 0.3 ? 'step_stone' : 'step_wood'), plan: [planOf(H, -hx, -hz, hx, G0)],
-  build(g, zone) {
+  *build(g, zone) {
     const K = new Port(zone, H, 3739, 'sun'); K.paint = 0x4a6a80; K.sash = 0xb9b09a;
-    K.shell({ hx, hz, front0: G0, ink: (side, k) => [k === 0 ? 0xcdbfa2 : k === 1 ? BLUE : k === 2 ? 0xc7b08a : C.lime, SURF.plaster], out: (side) => ({ out: side === 'B' ? 16 : 34, low: 0 }), mode: (side, o, i) => (o.shop ? 'glass' : o.k === 1 ? 'open' : ['half', 'open', 'low'][(i + o.k) % 3]) });
-    hall(K); charts(K); chamber(K); rolls(K); shelter({ id: 'coast-herald', zone: 'coast-herald', kind: 'slate', x: 0, z: 0, yaw: H.yaw, hx, hz, top: E, rise: 1, floor: F3 });
-    const [bx, bz] = spot(H, 3.62, -4.5), out = K.close(g, 'coast-herald', { sky: 2.3 }); tick = out.tick;
+    K.shell({ hx, hz, front0: G0, ink: (side, k) => [k === 0 ? 0xcdbfa2 : k === 1 ? BLUE : k === 2 ? 0xc7b08a : C.lime, SURF.plaster], out: (side) => ({ out: side === 'B' ? 16 : 34, low: 0 }), mode: (side, o, i) => (o.shop ? 'glass' : o.k === 1 ? 'open' : ['half', 'open', 'low'][(i + o.k) % 3]) }); yield;
+    hall(K); yield; charts(K); yield; chamber(K); yield; rolls(K); yield; shelter({ id: 'coast-herald', zone: 'coast-herald', kind: 'slate', x: 0, z: 0, yaw: H.yaw, hx, hz, top: E, rise: 1, floor: F3 });
+    const [bx, bz] = spot(H, 3.62, -4.5), out = K.close(g, 'coast-herald', { sky: 2.3 }); yield; tick = out.tick;
     return { ...out, chests: [{ id: 'coast-herald:closet', x: bx, z: bz, yaw: H.yaw + Math.PI / 2, y: F1, reach: 2, small: true }] };
   },
   tick: (p, dt) => tick && tick(p, dt),

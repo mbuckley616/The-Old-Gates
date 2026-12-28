@@ -1470,15 +1470,22 @@ try {
   const fi = await page.evaluate(() => {
     G.jump('crypt-hall'); G.run(30, 1 / 30); const p = G.player, f = G.foes.find((x) => x.id === 'crypt:0'), T = () => (G.hud.tutor.classList.contains('on') ? G.hud.tutor.textContent : '-'), out = {};
     out.first = [G.foes.filter((x) => x.zone === 'crypt' && x.pos.z > -70).length, f.hpMax, f.power, f.pos.z < -52].join();
-    p.pos.set(0, 3.6, -46.5); G.cam.yaw = 0; let balked = false, i = 0;
-    for (; i < 900 && f.dist(p) > 2.6; i++) { G.run(1, 1 / 30); balked = balked || f.balked || f.ai === 'return'; }
-    out.round = [i < 900, balked, f.pos.z > -52, T(), p.hp === p.hpMax].join();
+    p.pos.set(0, 3.6, -46.5); G.cam.yaw = 0; let balked = false, i = 0, far = '';
+    for (; i < 900 && f.dist(p) > 2.6; i++) { G.run(1, 1 / 30); if (!far && f.ai === 'fight' && f.dist(p) < 8) { G.run(1, 1 / 30); far = Math.round(f.dist(p)) + ' ' + T(); } balked = balked || f.balked || f.ai === 'return'; }
+    out.round = [i < 900, balked, f.pos.z > -52, far, T(), !!p.target, p.hp === p.hpMax].join();
     const b = G.bot('crypt:0', 60, 0.7); G.noDraw = true; G.run(100, 1 / 30);
     out.next = [b.foeDead, !!G.S.w.dead['crypt:0'], G.foes.filter((x) => /^crypt:[12]$/.test(x.id) && x.ai === 'fight').length].join();
     return out;
   });
-  t.check('the crypt’s fight: one of the dead, at half health and half harm, walks round the low wall to you; when it is down the other two come',
-    fi.first === '1,31,5.5,true' && fi.round === 'true,false,true,TabLock on,true' && fi.next === 'true,true,2', JSON.stringify(fi));
+  t.check('the crypt’s fight: one of the dead, at half health and half harm, walks round the low wall to you, and you are told to lock on while it comes and, locked on or not, to strike when it is at hand; when it is down the other two come',
+    fi.first === '1,31,5.5,true' && fi.round === 'true,false,true,8 TabLock on,Left clickStrike,false,true' && fi.next === 'true,true,2', JSON.stringify(fi));
+
+  /* with a bow the first shots are free, and the line that says how to shoot comes while they are (Session 3882) */
+  const fb = await page.evaluate(() => {
+    G.jump('crypt-hall-bow'); G.run(30, 1 / 30); const p = G.player, f = G.foes.find((x) => x.id === 'crypt:0'); p.pos.set(0, 3.6, -46.5); G.cam.yaw = 0;
+    for (let i = 0; i < 300 && f.dist(p) > 8.5; i++) G.run(1, 1 / 30); G.run(1, 1 / 30); return Math.round(f.dist(p)) + ' ' + G.hud.tutor.textContent;
+  });
+  t.check('the crypt’s fight with a bow: told how to draw and let go while the enemy is still eight metres off', /^8 Hold left clickDraw/.test(fb), fb);
 
   /* the crypt cannot be left without a chest opened and a rest taken (Session 3785; his word, 27 Dec 2026). The grille and the
      stone door each hold a body that runs at them; the key is in the chest, opens the one and is gone; the rest opens the other

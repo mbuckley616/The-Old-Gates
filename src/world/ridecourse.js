@@ -30,7 +30,7 @@ function build(g, zone) {
 export function rideCourse(def) {
   const build0 = def.build, swept0 = def.flora && def.flora.swept, town0 = def.flora && def.flora.town;
   const by = (x, z, r) => Object.values(COURSE).some((o) => Math.hypot(x - o.x, z - o.z) < r);
-  def.build = (g, zone) => { const out = build0(g, zone) || {}; build(g, zone); return out; };
+  def.build = function* (g, zone) { const out = yield* build0(g, zone); yield; build(g, zone); return out; };
   if (def.flora) { def.flora.swept = (x, z) => (swept0 && swept0(x, z)) || by(x, z, 9); def.flora.town = (x, z) => (by(x, z, 11) ? 0 : town0 ? town0(x, z) : 1e9); }
   return def;
 }

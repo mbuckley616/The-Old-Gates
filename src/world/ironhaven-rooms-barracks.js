@@ -22,14 +22,14 @@ const bay = (i) => 9.5 + B * (i + 0.5);   /* the middle of the i-th bay from the
 const shutS = (e, i) => (e > 0 ? i % 4 === 1 : (7 - i) % 4 === 1);   /* the bays whose south side has a door to the arcade and no window */
 const RED = 0x5e2a24, CLOTH = 0x4a2a26, WOOL = 0x5a5a56, LIME = 0x8c887e, STRAW = 0x5e533a, TAPE = 0x9a8450;
 
-function build(g, zone) {
+function* build(g, zone) {
   const K = new Joiner(zone, 3575);
   const lamps = (e) => { const L = []; for (let i = 0; i < 8; i++) L.push({ x: e * (bay(i) + (i % 2 ? 0.6 : -0.6)), y: 2.9, z: i % 2 ? -6.3 : -11, r: 3 }); return L; };
   const messL = [{ x: 0, y: 1.4, z: -10.6, r: 5.5 }, { x: 0, y: 5.6, z: -2.4, r: 4.6 }, { x: 0, y: 5.6, z: -8.2, r: 4.6 }, ...[-1, 1].flatMap((e) => [{ x: e * 8.2, y: 3, z: -6, r: 2.4 }, { x: e * 8.2, y: 3, z: -11.2, r: 2.4 }, { x: e * 8.2, y: 3, z: 0.3, r: 2.4 }]), { x: 0, y: 11, z: 2, r: 4 }];
   const westL = [{ x: -42.6, y: 1.2, z: WING.mid, r: 4.2 }, ...lamps(-1)], eastL = [{ x: 24, y: 2.8, z: -8, r: 2 }, ...lamps(1)];
-  K.lit(messL, 0.34); messShell(K); K.lit(westL, 0.4); wingShell(K, -1); K.lit(eastL, 0.4); wingShell(K, 1);
-  K.lit(messL, 0.34); mess(K); K.lit(westL, 0.4); bunks(K); K.lit(eastL, 0.4); armoury(K); guard(K);
-  const out = K.done(g, 'iron-barracks'); out.spots = []; return out;
+  K.lit(messL, 0.34); messShell(K); K.lit(westL, 0.4); yield; wingShell(K, -1); yield; K.lit(eastL, 0.4); wingShell(K, 1); yield;
+  K.lit(messL, 0.34); mess(K); yield; K.lit(westL, 0.4); bunks(K); yield; K.lit(eastL, 0.4); armoury(K); yield; guard(K); yield;
+  const out = K.done(g, 'iron-barracks'); yield; out.spots = []; return out;
 }
 
 /* ---------------- the building ---------------- */

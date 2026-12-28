@@ -406,13 +406,13 @@ function build(g, zone) {
 export function greywatch(def) {
   const raw0 = def.raw, build0 = def.build, paint0 = def.paint, forest0 = def.forest;
   def.raw = (x, z, far) => greyLand(raw0(x, z, far), x, z);
-  def.build = (g, zone) => {
-    const out = build0(g, zone) || {}, fort = build(g, zone);
+  def.build = function* (g, zone) {
+    const out = yield* build0(g, zone); yield; const fort = build(g, zone);
     for (const k of ['chests', 'fires', 'smokes']) out[k] = [...(out[k] || []), ...fort[k]];
     return out;
   };
-  def.paint = (g, T) => {
-    paint0(g, T);
+  def.paint = function* (g, T) {
+    yield* paint0(g, T); yield;
     T.stroke(WAY, 3.4, '#600000', 1.6); T.stroke(WAY, 1.6, '#8c0000', 0.8);   // the path, narrower than the road
     T.disc(GREY.x, GREY.z, GREY.R + 2.5, '#008000', 2.5);                         // the yard and under the wall, trodden bare
   };

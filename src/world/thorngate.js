@@ -197,7 +197,7 @@ function room(x0, x1, z0, z1, h, door, opt = {}) {
   return { y1, rise };
 }
 
-function build(g, zone) {
+function* build(g, zone) {
   M = new Mesher(3482); Z = zone;
   const R = rng('thorngate'), out = { fires: [], lamps: [], smokes: [], spots: [], chests: [] };
   const [HN, HW, HS] = T.wall, [gw, , arch] = T.gate, gx = T.gx, zn = T.zn, zs = T.zs, x0 = T.x0, x1 = T.x1, deep = L - 3.2;
@@ -262,8 +262,8 @@ function build(g, zone) {
       let p = from; const n = 5;
       for (let i = 1; i <= n; i++) { const t = i / n, q = [from[0] + ax * len * t, from[1] + up * Math.sin(t * 2.6) * len * 0.45 - t * t * len * 0.25, from[2] + az * len * t]; stem(B, p, q, 0.05 * (1.2 - t), 1); const r = 0.42 * (1.15 - t * 0.5); clump(B, q[0], q[1] + 0.1, q[2], r, r * 0.7, r, BUSH, 0.45); p = q; }
     };
-    for (let i = 0; i < 26; i++) { const a = B.range(0, 6.283), fx = gx + B.range(-6, 6), fy = L + B.range(6.6, 9.4) - Math.abs(fx - gx) * 0.22; cane([fx, fy, zn + B.range(-1.2, 1.2)], Math.cos(a) * 0.8, Math.sin(a), B.range(2.2, 4.4), B.range(0.5, 1.1)); }
-    /* runners hanging into the arch's mouth, on both sides; the passage is kept clear by the carts and by nothing else */
+    yield; for (let i = 0; i < 26; i++) { const a = B.range(0, 6.283), fx = gx + B.range(-6, 6), fy = L + B.range(6.6, 9.4) - Math.abs(fx - gx) * 0.22; cane([fx, fy, zn + B.range(-1.2, 1.2)], Math.cos(a) * 0.8, Math.sin(a), B.range(2.2, 4.4), B.range(0.5, 1.1)); }
+    yield; /* runners hanging into the arch's mouth, on both sides; the passage is kept clear by the carts and by nothing else */
     for (let i = 0; i < 16; i++) { const f = i % 2 ? z1 + 0.25 : z0 - 0.3, dx = B.range(-3.2, 3.2), hang = 4.7 + B.range(0, 0.6), len = B.range(0.5, 1.3) + Math.abs(dx) * 0.35; stem(B, [gx + dx, L + hang, f], [gx + dx + B.range(-0.3, 0.3), L + hang - len, f + (i % 2 ? 0.12 : -0.12)], 0.035, 1); clump(B, gx + dx, L + hang - len * 0.55, f, 0.36, len * 0.52, 0.28, BUSH, 0.3); }
     /* its trunks: three, as thick as a thigh, out of the ground at the piers' feet on the wood's side and up the wall */
     for (const [dx, lean] of [[-3.5, 0.5], [3.4, -0.4], [-5.3, 0.2]]) {
@@ -291,8 +291,9 @@ function build(g, zone) {
       for (let i = 0; i < 3; i++) { const a = B.range(0, 6.283), rr = r * B.range(0.4, 0.6); clump(B, x + Math.cos(a) * r * 0.5, y + hgt * B.range(0.55, 1.0), z + Math.sin(a) * r * 0.5, rr, rr * 0.8, rr, B() < 0.06 ? BUSH_OLD : BUSH, 0.4); }
       Z.circle(x, z, r * 0.8, y - 1, y + hgt * 1.05); Z.floor(x, z, r * 0.62, r * 0.62, 0, y + hgt * 1.05);
     };
-    for (let x = x0; x < x1; x += 3.1) { if (Math.abs(x - gx) < 8.5 || B() < 0.25) continue; thicket(x + B.range(-0.8, 0.8), zn - 1.9 - B.range(0, 1.3), B.range(1.0, 1.7) * (Math.abs(x - gx) < 13 ? 1.25 : 1)); }
+    yield; for (let x = x0; x < x1; x += 3.1) { if (Math.abs(x - gx) < 8.5 || B() < 0.25) continue; thicket(x + B.range(-0.8, 0.8), zn - 1.9 - B.range(0, 1.3), B.range(1.0, 1.7) * (Math.abs(x - gx) < 13 ? 1.25 : 1)); }
     for (let z = zn - 7; z > zn - 56; z -= 4.3) for (const sd of [-1, 1]) {
+      if (sd < 0) yield;
       if (B() < 0.22 || (sd < 0 && z < zn - 8 && z > zn - 17)) continue;   /* the lair's path leaves here */
       thicket(roadX(z) + sd * (6.6 + B.range(0, 4.5)), z + B.range(-1.2, 1.2), 0.75 + B.range(0.2, 0.8) * smooth(zn - 60, zn - 30, z + 0.01));
     }
@@ -480,7 +481,7 @@ function build(g, zone) {
       Z.circle(cx, cz, 0.42, H(cx, cz) - 0.5, H(cx, cz) + 1.0);
     }
   }
-  g.add(M.mesh('deepwood:thorngate')); M = null;
+  yield; g.add(M.mesh('deepwood:thorngate')); M = null; yield;
   Garrison.build(g);
   return out;
 }
@@ -546,13 +547,13 @@ export const Garrison = {
 export function thorngate(def) {
   const raw0 = def.raw, build0 = def.build, paint0 = def.paint, forest0 = def.forest, great0 = def.flora.great;
   def.raw = (x, z, far) => thornLand(raw0(x, z, far), x, z);
-  def.build = (g, zone) => {
-    const out = build0(g, zone) || {}, mine = build(g, zone);
+  def.build = function* (g, zone) {
+    const out = yield* build0(g, zone); yield; const mine = yield* build(g, zone);
     for (const k of ['fires', 'lamps', 'smokes', 'spots', 'chests']) out[k] = [...(out[k] || []), ...mine[k]];
     return out;
   };
-  def.paint = (g, P) => {
-    paint0(g, P);
+  def.paint = function* (g, P) {
+    yield* paint0(g, P); yield;
     const { X, Z: ZZ, stroke, disc } = P, rect = (xa, xb, za, zb, col, blur) => { const pad = blur * 4 + 4; g.save(); g.beginPath(); g.rect(Math.floor(X(xa) - pad), Math.floor(ZZ(za) - pad), Math.ceil(X(xb) - X(xa) + pad * 2) + 1, Math.ceil(ZZ(zb) - ZZ(za) + pad * 2) + 1); g.clip(); g.filter = `blur(${blur}px)`; g.fillStyle = col; g.fillRect(X(xa), ZZ(za), X(xb) - X(xa), ZZ(zb) - ZZ(za)); g.restore(); };   /* in a window cut to fit, as the land's own shapes are (world/land.js) */
     for (const [xa, xb, za, zb] of [[T.x0 - 1.4, T.x1 + 1.4, T.zn - 1.5, T.zn + 1.2], [T.x0 - 1.3, T.x0 + 8, T.zn, T.zn + 24], [T.x1 - 6.6, T.x1 + 1.3, T.zn, T.zs + 0.6]]) rect(xa, xb, za, zb, '#003000', 1);   // no grass, bush or strewn rock under the wall or beside the buildings
     for (const [xa, xb, za, zb] of [[T.x0 + 0.5, T.gx - 6.4, T.zn + 1, T.zn + 8.2], [T.x0 + 0.5, T.x0 + 7.4, T.zn + 10.4, T.zn + 23.2], [T.x1 - 6, T.x1 - 0.2, T.zn + 19.6, T.zs - 2.6]]) rect(xa, xb, za, zb, '#00b000', 0.6);   // and none at all through the floors of the guardroom, the barracks and the stable

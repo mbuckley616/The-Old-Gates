@@ -1,6 +1,7 @@
 /* global THREE */
 // What sits over the world while you play: the three bars, the compass, the small map, what is asked of you,
 // what you just gained, who you are talking to, and how hurt the thing in front of you is.
+import { COMING } from '../core/idle.js';
 import { G, say } from '../game/ctx.js';
 import * as Land from '../world/land.js';
 import { S, ITEMS, SKILLS, levelDue, count } from '../game/state.js';
@@ -22,10 +23,12 @@ const set = (e, k, v) => { if (e['_' + k] !== v) { e['_' + k] = v; e.style[k] = 
 const txt = (e, v) => { if (e._t !== v) { e._t = v; e.textContent = v; } };
 
 // the vale drawn small, as a clerk might ink it: paper, a wash for the woods, a line for the road and the river
-function drawMap(n = 512) {
+function drawMap() { const w = inkMap(); let r; while (!(r = w.next()).done); return r.value; }
+/* a few rows at a time, for a region being made ready (Session 3880) */
+function* inkMap(n = 512) {
   const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), img = g.createImageData(n, n), d = img.data, cell = Land.SIZE / n, mb = Land.maskB, MB = Land.MASKB_N;
   const wet = Land.region().water;   /* a river that lies at a height is water on the map too (the Deepwood's An Dearg; Session 3492) */
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+  for (let j = 0; j < n; j++) for (let i = (j % 8 || (yield), 0); i < n; i++) {
     const x = (i + 0.5) * cell - Land.HALF, z = (j + 0.5) * cell - Land.HALF, h = Land.heightAt(x, z), hx = Land.heightAt(x + cell, z), hz = Land.heightAt(x, z + cell);
     const f = mb[(Math.min(MB - 1, Math.floor(j * MB / n)) * MB + Math.min(MB - 1, Math.floor(i * MB / n))) * 4] / 255;
     const sl = clamp((h - hx + (h - hz) * 0.6) / cell * 0.6, -1, 1), road = Land.maskAt(x, z, 0), cob = Land.maskAt(x, z, 1);
@@ -88,6 +91,7 @@ export const HUD = {
     /* the small map is the loaded region's land, drawn again when another is loaded (world/regions.js) */
     const drawn = { [Land.region().id]: this.map };   /* and kept (Session 3587) */
     G.on('region', (id) => { this.map = drawn[id] || (drawn[id] = drawMap()); G.mapCanvas = this.map; });
+    COMING.push(function* map(id) { if (drawn[id]) return; const m = yield* inkMap(); drawn[id] = drawn[id] || m; });
 
     G.on('note', (text, kind) => { if (text) this.note(text, kind); });
     G.on('banner', (a, b) => { this.bq.push([a, b]); });
@@ -293,6 +297,7 @@ export const HUD = {
     if (sea) { g.fillStyle = '#8ca2a4'; g.fillRect(0, 0, n, n); if (G.seachart.ready) { const cv = G.seachart.sheet(false), C = G.seachart.CHART, o = G.Seas.region.origin, s = C.n / C.span; g.drawImage(cv, (p.pos.x + o[0] - C.x + C.span / 2 - span / 2) * s, (p.pos.z + o[1] - C.z + C.span / 2 - span / 2) * s, span * s, span * s, 0, 0, n, n); } const w = G.sail; if (w && w.on && p.deck !== w.ship.deck) { let q = P(w.x, w.z); const d = Math.hypot(q[0] - r, q[1] - r); if (d > r - 9) q = [r + (q[0] - r) / d * (r - 9), r + (q[1] - r) / d * (r - 9)]; g.fillStyle = '#7a1f10'; g.strokeStyle = '#f0e0b8'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(q[0] - 6, q[1] + 1); g.lineTo(q[0] + 6, q[1] + 1); g.lineTo(q[0] + 3, q[1] + 4.6); g.lineTo(q[0] - 3, q[1] + 4.6); g.closePath(); g.moveTo(q[0], q[1]); g.lineTo(q[0], q[1] - 7); g.lineTo(q[0] + 5, q[1] - 1); g.closePath(); g.stroke(); g.fill(); } }
     else if (open) { const s = this.map.width / Land.SIZE; g.drawImage(this.map, (p.pos.x + Land.HALF - span / 2) * s, (p.pos.z + Land.HALF - span / 2) * s, span * s, span * s, 0, 0, n, n); }
     else if (R && R.plan) { g.fillStyle = '#cdb787'; g.fillRect(0, 0, n, n); g.strokeStyle = '#5a4128'; g.lineWidth = 3; g.fillStyle = '#b39a66'; for (const only of [1, 0]) for (const q of R.plan) { const a = P(q[0], q[1]), b = P(q[2], q[3]); if (only) g.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); else g.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); } }   /* a room's own floors (world/ironhaven-rooms.js; Session 3569) */
+    else if (G.floors[G.zone]) { g.fillStyle = '#cdb787'; g.fillRect(0, 0, n, n); g.strokeStyle = '#5a4128'; g.lineWidth = 3; for (const [list, ink] of G.floors[G.zone]) { for (const only of [1, 0]) for (const q of list) { g.beginPath(); for (const [x, z] of q) g.lineTo(...P(x, z)); g.closePath(); if (only) g.stroke(); else { g.fillStyle = ink || '#b39a66'; g.fill(); } } } }   /* the two gates' own floors (Session 3872: both were drawn as the first hall's straight aisle) */
     else { g.fillStyle = '#cdb787'; g.fillRect(0, 0, n, n); g.fillStyle = '#b39a66'; const a = P(-13, -262), b = P(13, 0); g.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); g.strokeStyle = '#5a4128'; g.lineWidth = 1.5; g.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); g.strokeStyle = '#b06a1c'; g.beginPath(); g.moveTo(...P(0, -8)); g.lineTo(...P(0, -246)); g.stroke(); g.beginPath(); g.arc(...P(0, -252), 3.3 * k, 0, 7); g.stroke(); }
     if (!sea) /* (a dot would tell of a place not yet found) */ for (const f of G.folk) { if (f.zone !== G.zone) continue; const q = P(f.pos.x, f.pos.z); g.fillStyle = '#2e1c0c'; g.beginPath(); g.arc(q[0], q[1], 2, 0, 7); g.fill(); }
     if (!sea) for (const f of G.foes) { if (f.dead || f.zone !== G.zone || f.ai !== 'fight') continue; const q = P(f.pos.x, f.pos.z); g.fillStyle = '#8c1d10'; g.beginPath(); g.arc(q[0], q[1], 2.4, 0, 7); g.fill(); }
