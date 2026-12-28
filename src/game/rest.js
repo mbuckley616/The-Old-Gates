@@ -35,7 +35,7 @@ import { G, say } from './ctx.js';
 import { Input } from '../core/input.js';
 import { Zones, isOpen } from '../world/collide.js';
 import { SITES } from '../world/layout.js';
-import { REGIONS, regionOf } from '../world/regions.js'; import { mapOf } from '../world/mapmarks.js';   /* travel between regions (Session 3518), on a line of its own */
+import { REGIONS, regionOf, canRaise } from '../world/regions.js'; import { mapOf } from '../world/mapmarks.js';   /* travel between regions (Session 3518), on a line of its own */
 import { S, foundRest, setRested, rested, RESTED, clockHours, takeLevel, pay, dateLine } from './state.js';
 import { Save } from './save.js';
 import { paid } from './lodging.js';   /* the vale inn's bed is yours by the week (Session 3603), on a line of its own */
@@ -266,7 +266,7 @@ function travelTo(id) {
   const q = POINTS[id]; if (!q || !st.on || st.phase !== 'in' || !travelPoints(st.id).includes(id)) return false;
   if (G.enemyNear()) { G.emit('note', 'Not with enemies near.'); say('deny'); return false; }
   if (q.cost && !pay(q.cost)) { G.emit('note', 'A bed there is ' + q.cost + ' gold.'); say('deny'); return false; }
-  const hrs = travelHours(distTo(id)); st.phase = 'away'; RestMenu.hide();
+  const hrs = travelHours(distTo(id)); st.phase = 'away'; st.toward = regionOf(q.zone); RestMenu.hide();
   darkFar(0.6, () => {
     const p = G.player; if (!st.on || p.dead) { fadeTo(0, 0.6); return; }
     st.on = false; if (p.mode === 'rest') p.mode = 'move'; p.restK = 0;
@@ -278,6 +278,16 @@ function travelTo(id) {
     fadeTo(0, 0.9);
   });
   return true;
+}
+
+/* the region of the place the light is on is made while one chooses, and on through the fade once one has, so that the dark is short: it was two to three
+   seconds (Session 3888). Nobody walks while the leaf is open, so it may have more of a frame than one who walks towards a way leaves it. With the light on
+   a row of this region, or on none, the last other one goes on */
+const MAKING = { ms: 10, away: 14 };   /* milliseconds of a frame: over the list, and as the dark falls */
+function making(dt) {
+  const lit = st.phase === 'in' && RestMenu.lit, q = lit && lit.startsWith('to:') && POINTS[lit.slice(3)], to = q && regionOf(q.zone); if (to && to !== G.region) st.toward = to;
+  if (!st.toward || st.toward === G.region || !G.crossing || G.crossing.on || !canRaise(st.toward)) return;
+  G.crossing.ahead(st.toward, 1e9, dt, st.phase === 'away' ? MAKING.away : MAKING.ms);
 }
 
 // ---- the lights of a point not yet found
@@ -341,6 +351,7 @@ export const Rest = {
     if (p.dead || p.mode !== 'rest') { end(true); return; }
     if (st.phase !== 'away' && G.enemyNear()) { G.emit('note', 'Enemies are near.'); end(false); return; }
     st.t += dt;
+    if (st.phase === 'away' || (st.phase === 'in' && st.page === 'travel')) making(dt);
     if (st.phase === 'down') { slide(p.restK); if (p.restK >= 0.92) { st.phase = 'in'; draw(); } return; }
     if (st.phase !== 'in') return;
     /* whatever was opened over the rest and shut again, one who rests does not walk, and the mouse is the leaf's */

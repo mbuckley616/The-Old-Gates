@@ -64,9 +64,11 @@ export function wayAt(x, z) {
    begun there, a little a frame, so that the dark at the way is short (game/play.js; Session 3880): the wood was two seconds of it. All that is made so must be made
    in pieces of a few milliseconds: Ironhaven, whose pieces were a tenth to a third of a second each, was left out of it until they were cut (Session 3886) */
 export const NEAR = 420;
+/* may this region be made ahead at all: not while the machine is being measured, and not before its files are here */
+export const canRaise = (id) => !!REGIONS[id] && !MEASURED && !(late(id) && !CITY.here);
 export function nearing(x, z) {
   const def = REGIONS[G.region]; if (MEASURED || !def || !def.ways) return null;
-  for (const w of def.ways) if (!w.shut && !(late(w.to) && !CITY.here) && Land.HALF - (w.edge === 'w' ? -x : w.edge === 'e' ? x : w.edge === 'n' ? -z : z) < NEAR && Math.abs((side(w) ? z : x) - w.at) < w.half + NEAR / 2) return w.to;
+  for (const w of def.ways) if (!w.shut && canRaise(w.to) && Land.HALF - (w.edge === 'w' ? -x : w.edge === 'e' ? x : w.edge === 'n' ? -z : z) < NEAR && Math.abs((side(w) ? z : x) - w.at) < w.half + NEAR / 2) return w.to;
   return null;
 }
 /* where one who leaves by `w` from (x, z) stands in the neighbour: the same place in the world, [x, z] in its own measure */
