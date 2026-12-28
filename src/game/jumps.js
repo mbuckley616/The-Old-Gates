@@ -53,6 +53,7 @@ import { actJumps } from './actjumps.js';   /* the first act joined, end to end 
 import { anew } from './act-one.js';
 import { gradeJumps } from './grades.js';   /* enemies by grade (Session 3852), on a line of its own */
 import { sitterJumps } from './sitterjumps.js';   /* the four by the old stones (Session 3830), on a line of its own */
+import { treasureJumps } from './treasurejumps.js';   /* the eight treasures (Session 3859) */
 import { shipJumps } from './shipjumps.js';   /* a ship to steer (Session 3698), on a line of its own */
 import { burnedJumps } from './burnedjumps.js';   /* the burned village (Session 3687), on a line of its own */
 import { bookJumps } from './bookjumps.js';   /* the journal's jump-in and market day's (Session 3594), on a line of its own */
@@ -389,6 +390,8 @@ export const JUMPS = {
   cloaks: { name: 'Ten cloaks in your pack', what: 'On the road by the village in rags with nothing on your back, and ten cloaks in the pack: put each on and look at yourself from behind. They differ in length, in the cut of the hem, in pattern and in how the cloth moves. Three are enchanted and say what they do while warm; three embers are in the pack to feed them. The glide works with or without one.', hour: 10.5,
     say: 'Ten cloaks are in your pack, and none is on. Put each on and look.',
     at: GEAR_AT, bare: true, setup() { blooded(); S.c.glide = true; for (const id of CLOAK_IDS) give(id, 1, true); give('ember', 3, true); } },
+
+  ...treasureJumps({ blooded, at: GEAR_AT }),   /* the eight treasures, laid out (Session 3859): written in game/treasurejumps.js */
 
   torch: { name: 'The nave by torchlight', what: 'Inside the North Door with Bram’s sword in one hand and a torch in the other. The torch lights what is near and guards nothing: the guard is the sword’s. Barnaby sells them.', zone: 'gate',
     say: 'The torch is in your off hand, where a shield would be. It gives light, and guards nothing.',

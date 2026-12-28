@@ -20,6 +20,7 @@ import './sitters-errands.js';   /* and the errands of the other three (Session 
 import { Ride } from './ride.js';   /* riding (Session 3517) */
 import { Sail } from './sail.js';   /* a ship to steer, on its test links (Session 3698) */
 import { Schools } from './schools.js';   /* the schools' powers, on their test links alone (Session 3601) */
+import { Treasures } from './treasures.js';   /* the things at the end of the hard ways (Session 3859) */
 import { wireVarek } from '../actors/varek.js';   /* Varek, where a flag stands him (Session 3430) */
 import { COLOSSUS, attachColossus, colossusRow } from '../actors/colossus.js';   /* the stone giant (Session 3593) */
 import { FAOLCHU, TORN, attachFaolchu, attachTorn, faolchuRow } from '../actors/faolchu.js';   /* the Faolchú (Session 3681) */
@@ -54,4 +55,4 @@ Object.defineProperty(SEA, 'foes', { get: () => (S.w.flags.icebound ? [iceboundR
 /* once, when the world is built and these are here (main.js) */
 export function wire(scene, ui) { wireVarek(); Schools.init(scene, ui); }
 
-export { JUMPS, isFar, runJump, Burned, Diving, Opening, Ride, Sail };
+export { JUMPS, isFar, runJump, Burned, Diving, Opening, Ride, Sail, Treasures };

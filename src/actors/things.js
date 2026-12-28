@@ -246,7 +246,7 @@ function shirt(M, o) {
 }
 
 /* a cloak hung from a peg: gathered at the neck, widening as it falls, in a few soft folds */
-const CLOAK_THINGS = { blue_cloak: 'blue', sack_cape: 'sack', hide_cloak: 'hide', striped_cloak: 'striped', check_cloak: 'check', fur_cloak: 'fur', crimson_cloak: 'crimson', moth_cloak: 'moth', feather_cloak: 'feather', ember_cloak: 'ember' };
+const CLOAK_THINGS = { blue_cloak: 'blue', sack_cape: 'sack', hide_cloak: 'hide', striped_cloak: 'striped', check_cloak: 'check', fur_cloak: 'fur', crimson_cloak: 'crimson', moth_cloak: 'moth', feather_cloak: 'feather', ember_cloak: 'ember', rings_cloak: 'rings' };
 function hungCloak(kind) {
   const k = CLOAKS[kind], L = k.len, cut = CLOAK_CUT[k.hem] || CLOAK_CUT.straight;
   return { size: Math.max(0.5, L * 0.62), up: 0.08, yaw: 0.2, sway: 0.7, draw(M) {
