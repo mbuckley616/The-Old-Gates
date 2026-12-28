@@ -29,6 +29,7 @@ import { HALL, TURN, floorOf, iceAt, into, out } from '../world/seaice.js';
 import { Break, LAST, bearing, wallAt } from '../world/icebreak.js';
 import { ARM, ARMN, Body, GREAT, SPN } from './icebound-body.js';
 import { JAWS, jaws } from './icebound-jaws.js';
+import { readyVoice } from './icebound-voice.js';
 import { angDelta, clamp, damp, lerp, rng, sat, smooth, TAU } from '../core/util.js';
 
 const V3 = THREE.Vector3, UP = new V3(0, 1, 0), D = Math.PI / 180, _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3(), _q = new V3(), _pa = new V3(), _pm = new V3();
@@ -62,7 +63,8 @@ export const MOVES = {
 /* ---------------- small things ---------------- */
 const loc = (o, v) => { const [x, z] = into(o.pos.x, o.pos.z); return v.set(x, o.pos.y, z); };
 const sea = (v, o) => { const [x, z] = out(v.x, v.z); return o.set(x, v.y, z); };
-const cry = (k, p, v = 1) => { sea(p, _q); say(k, _q, v); };
+/* what comes out of its throat is heard over the whole of the hall, and what its hands do as anything else is (Session 3963) */
+const FULL = { ib_scream: 1.35, ib_roar: 1.1, ib_draw: 1.3, ib_lunge: 1.1, ib_cry: 1 }, cry = (k, p, v = 1) => { sea(p, _q); if (FULL[k]) G.sound?.play(k, { at: _q, vol: v * FULL[k], carry: [55, 220] }); else say(k, _q, v); };
 const shake = (p, k, far = 30) => { const q = G.player; if (!q) return; loc(q, _q); G.cam?.shake(k * sat(1.25 - Math.hypot(_q.x - p.x, _q.z - p.z) / far)); };
 const foes = (f) => targets(f).filter((o) => !o.dead && o.zone === f.zone);
 /* one blow, landed: `x, z` where it came from, and the way they go */
@@ -303,6 +305,7 @@ function nearArm(f, q, at, m) { const L = f.anim.b.line[q.arm]; let b = 1e9; for
 export function mind(f, dt, tg) {
   const e = f.ib; f.mode = 'move'; f.vel.set(0, 0, 0); if (!G.ice || !G.ice.done || !G.ice.pinned) return true; if (!e.stage && !tg) return true; const p = tg || G.player; loc(p, _a); const inn = G.ice.inn && _a.z < 6;
   if (!e.stage) { if (inn && p.zone === 'sea') { e.wait += dt; if (e.wait > 0.8 || f.row.at_ === 'out' || f.row.at_ === 'holes' || f.row.at_ === 'jaws') { wake(f, f.row.at_ && f.row.at_ !== true); if (f.row.at_ === 'holes') middle(f); if (f.row.at_ === 'out') { middle(f); f.hp = Math.round(f.hpMax * IB.out); e.stage = 2; begin3(f); } if (f.row.at_ === 'jaws') whole(f); } } else e.wait = 0; e.aim = null; f.aimAt.copy(sea(_b.set(1, 9, -38), _c)); return true; }
+  if (!e.voiced) e.voiced = readyVoice(); /* its voice is fetched as the fight begins, and not when it first opens its mouth */
   e.t += dt; e.k = damp(e.k, 1, 1.6, dt); Break.update(dt, e.k); raining(f);
   /* gone from the hall, it goes back to where it was, and is whole; and one who stands in the way in is not struck, and it mends */
   const away = _a.z > 9; e.lostT = away ? e.lostT + dt : 0; if (e.lostT > 4 && e.stage < 3) f.hp = Math.min(f.hpMax * (e.stage === 2 ? IB.two : 1), f.hp + f.hpMax * IB.mend * dt); if ((_a.z > 40 || p.zone !== f.zone) && e.lostT > IB.lost || !tg && e.lostT > IB.lost) { calm(f); return true; }

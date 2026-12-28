@@ -25,7 +25,7 @@ export const JAWS = {
   spare: 0.05, warn: 0.85, cap: 0.13,
 };
 const no = { unblockable: true, parry: false, big: true, heavy: true };
-const BITE = { name: 'ib_bite', parry: false, big: true, dmg: 1.05, post: 2, stop: 0.08 }, CATCH = { ...no, name: 'ib_catch', dmg: 1.45, post: 0, stop: 0.16 }, SHAKE = { ...no, name: 'ib_shake', dmg: 0.95, post: 0, stop: 0.05 }, SHUT = { ...no, name: 'ib_shut', dmg: 1.5, post: 3, stop: 0.12 };
+const BITE = { name: 'ib_bite', parry: false, big: true, dmg: 1.05, post: 2, stop: 0.08 }, CATCH = { ...no, name: 'ib_catch', dmg: 1.7, post: 0, stop: 0.16 }, SHAKE = { ...no, name: 'ib_shake', dmg: 1.12, post: 0, stop: 0.05 }, SHUT = { ...no, name: 'ib_shut', dmg: 1.5, post: 3, stop: 0.12 };
 const SHOVED = { fling: 9, up: 4.4, lie: 0.7, rise: 0.9 };
 
 export function jaws(K) {
@@ -37,7 +37,7 @@ export function jaws(K) {
   /* ---------------- what it does about nothing in particular ---------------- */
   /* how it carries its head: over the ground, and after them. `rel`: how far round from its front they are */
   function poise(e, gape, d, rel, p) {
-    const near = sat((15 - d) / 6), a0 = clamp(rel, -0.8, 0.8), t = G.t, y = 7.1 + 0.5 * Math.sin(t * 0.9) - 0.7 * near, sk = spot(e, 9.2 - 0.7 * near + 0.3 * Math.sin(t * 0.63), a0 * 4.6, y, new V3()); let yaw = e.th + a0 * 1.1, pitch = -0.30;
+    const near = sat((15 - d) / 6), a0 = clamp(rel, -0.8, 0.8), t = G.t, y = 7.1 + 0.5 * Math.sin(t * 0.9) - 0.7 * near, sk = spot(e, 8.7 - 0.9 * near + 0.3 * Math.sin(t * 0.63), a0 * 4.6, y, new V3()); let yaw = e.th + a0 * 1.1, pitch = -0.30;
     if (p) { const l = flat(p, sk.x, sk.z); yaw = e.th + clamp(angDelta(e.th, Math.atan2(p.z - sk.z, p.x - sk.x)), -1.05, 1.05); if (l < 1.5) yaw = e.th + a0; pitch = clamp(-Math.atan2(sk.y - p.y - 1.2, Math.max(l, 3)), -0.62, -0.1); }
     /* the jaws work: a little always, and now and then wide */
     const g = t * 0.53 + e.n * 0.37, yawn = smooth(0.86, 0.93, g % 1) * (1 - smooth(0.97, 1, g % 1)), chew = 0.09 * Math.max(0, Math.sin(t * 2.7)) * Math.max(0, Math.sin(t * 0.8 + 1)) * 3;
@@ -53,7 +53,7 @@ export function jaws(K) {
 
   /* ---------------- the bite ---------------- */
   function bite(f, dt, p, P, busy) {
-    const e = f.ib, D = JAWS.bite; let b = e.bt; if (!b) { if (busy || p.dead || p.down || !inMouth(e, P, 0)) { e.inT = 0; return; } e.inT = (e.inT || 0) + dt; if (e.inT < 0.08) return; b = e.bt = { t: 0, sk: e.sk.clone(), dir: e.skd.clone(), aim: new V3().copy(P), n: 0 }; cry('ib_gape', e.sk, 0.8); }
+    const e = f.ib, D = JAWS.bite; let b = e.bt; if (!b) { if (busy || p.dead || p.down || !inMouth(e, P, 0)) { e.inT = 0; return; } e.inT = (e.inT || 0) + dt; if (e.inT < (_c.y - P.y < 3.2 ? 0.08 : 0.7)) return; /* against it: at once. Only under it, as it hangs there: after a moment */ b = e.bt = { t: 0, sk: e.sk.clone(), dir: e.skd.clone(), aim: new V3().copy(P), n: 0 }; cry('ib_gape', e.sk, 0.8); }
     if (busy && !b.shut) { e.bt = null; return; } const t = b.t += dt, w = e.want; if (t < D.tell - D.lock) b.aim.copy(P); const fy = floorAt(b.aim.x, b.aim.z), dx = b.aim.x - b.sk.x, dz = b.aim.z - b.sk.z, l = Math.hypot(dx, dz), a = l > 1.2 ? Math.atan2(dz, dx) : Math.atan2(b.dir.z, b.dir.x), yaw = e.th + clamp(angDelta(e.th, a), -1.2, 1.2), cx = Math.cos(yaw), cz = Math.sin(yaw);
     if (t < D.tell) { const u = smooth(0, D.tell * 0.75, t); w.sk.set(b.aim.x - cx * (6.6 + D.back * u), fy + 3.1 + 1.5 * u, b.aim.z - cz * (6.6 + D.back * u)); dirAt(yaw, lerp(-0.2, -0.12, u), w.dir); w.gape = 0.3 + 0.8 * u; w.rate = 10; w.jaw = 13; e.tongueTo = 0.5; e.wildTo = 0.25 * u; return; }
     const u = sat((t - D.tell) / D.go), z = sat((t - D.tell - D.go) / D.shut); w.sk.set(b.aim.x - cx * 5.3, fy + 1.9, b.aim.z - cz * 5.3); dirAt(yaw, -0.16, w.dir); w.rate = 26; w.gape = u < 1 ? 1.05 : 0.02; w.jaw = u < 1 ? 14 : 40; e.tongueTo = 0.1;
@@ -111,7 +111,7 @@ export function jaws(K) {
   }
   const sea = (x, y, z) => { const [X, Z] = out(x, z); return _b.set(X, y, Z); };
   /* the view of one it has goes with the middle of it and not with every shake; and is let go after them, eased, once they are thrown (`eyeAt`: Cam, actors/player.js) */
-  function watch(e, o, dt, to) { const s = e.seen; if (!s) return; if (to) s.at.lerp(to, 1 - Math.exp(-3.2 * dt)); else { s.t += dt; s.at.lerp(o.pos, 1 - Math.exp(-(4 + 14 * s.t) * dt)); if (s.t > 0.9 || !o.down) { if (o.down) o.down.eyeAt = null; e.seen = null; } } }
+  function watch(e, o, dt, to) { const s = e.seen; if (!s) return; if (to) s.at.lerp(to, 1 - Math.exp(-3.2 * dt)); else { s.t += dt; s.at.lerp(o.pos, 1 - Math.exp(-(4 + 12 * s.t) * dt)); if ((s.t > 0.9 && s.at.distanceTo(o.pos) < 0.3) || s.t > 3 || !o.down) { if (o.down) o.down.eyeAt = null; e.seen = null; } } }
   function after(f, dt) { const e = f.ib; if (e.seen && !(e.mv && e.mv.got && !e.mv.gone)) watch(e, e.seen.o, dt, null); if (!e.mv || e.mv.k !== 'snap') e.roll = 0; }
   /* which way is across the hall, and not into a wall: 1 or -1 */
   function across(e, a) { const room = (s) => { let r = 0; const c = Math.cos(a + s * 1.15), z = Math.sin(a + s * 1.15); while (r < 22 && ((e.sk.x + c * (4 + r)) / 34) ** 2 + ((e.sk.z + z * (4 + r) - HALL.z) / 20) ** 2 < 1) r += 1; return r; }; return room(1) >= room(-1) ? 1 : -1; }
