@@ -14,6 +14,6 @@ export const wickJumps = ({ seasoned, facing }) => {
     'wick-sold': { name: 'Hearthwick a week after: sold', what: 'You told Wat to sell. The mill’s wheel, before you, has new boards on it and turns. Up in the town, in the yard behind the inn, six stalls are swept and empty, the paddock’s gate stands open, and the trader by the road sells bread for next to nothing.', hour: 10.2, zone: 'deepwood',
       say: 'Look at the wheel, then find Wat in the stable behind the inn.', at: facing(288, 411, 291.4, 424), setup() { after('sell'); } },
     'wick-kept': { name: 'Hearthwick a week after: kept', what: 'You told Wat to keep them. The nine horses are all still there and eating; his own old grey is gone from the rail and its collar hangs on the nail. The mill’s wheel is still broken, and the trader by the road asks a great deal for bread.', hour: 10.2, zone: 'deepwood',
-      say: 'Find Wat in the stable. Then look at the mill, down the lane by the brook.', at: facing(352.2, 361.2, 348.6, 360.4), setup() { after('keep'); } },
+      say: 'Find Wat in the stable. Then look at the mill, down the lane by the brook.', at: facing(351.2, 357.9, 349.2, 362.6), setup() { after('keep'); } },
   };
 };
