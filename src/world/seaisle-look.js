@@ -21,8 +21,8 @@ function ground() {
   for (let j = 0, k = 0; j < G0.nz; j++) for (let i = 0; i < G0.nx; i++, k++) { P[k * 3] = G0.x + i * S; P[k * 3 + 1] = H[k]; P[k * 3 + 2] = G0.z + j * S; const a = (at(i - 1, j) - at(i + 1, j)) / (2 * S), b = (at(i, j - 1) - at(i, j + 1)) / (2 * S), l = Math.hypot(a, 1, b); Nn[k * 3] = a / l; Nn[k * 3 + 1] = 1 / l; Nn[k * 3 + 2] = b / l; A[k * 2] = GIRTH[k]; A[k * 2 + 1] = TURF[k]; }
   for (let j = 0; j < G0.nz - 1; j++) for (let i = 0; i < G0.nx - 1; i++) { const a = j * G0.nx + i, b = a + 1, c = a + G0.nx, d = c + 1; if (Math.max(H[a], H[b], H[c], H[d]) > -17) I.push(a, c, b, b, c, d); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Nn, 3)); g.setAttribute('aIs', new THREE.BufferAttribute(A, 2)); g.setIndex(I); g.computeBoundingSphere();
-  const m = lambert({ color: 0xffffff }, { key: 'sea:isle', uniforms: ISLE_U, vpars: 'attribute vec2 aIs; varying vec2 vIs; varying vec3 vL;', vmain: 'vIs = aIs; vL = position;',
-    fpars: `uniform sampler2D noiseTex; uniform float uRun; varying vec2 vIs; varying vec3 vL;`,
+  const m = lambert({ color: 0xffffff }, { key: 'sea:isle', uniforms: ISLE_U, vpars: 'attribute vec2 aIs; varying vec2 vIs; varying vec3 vL; varying float vSide;', vmain: 'vIs = aIs; vL = position; vSide = abs(normal.x) / (abs(normal.x) + abs(normal.z) + 1e-4);',
+    fpars: `uniform sampler2D noiseTex; uniform float uRun; varying vec2 vIs; varying vec3 vL; varying float vSide;`,
     fcolor: /* glsl */`
       vec2 q_ = vL.xz; float y_ = vL.y, n1 = texture2D(noiseTex, q_ * 0.0131).r, n2 = texture2D(noiseTex, q_ * 0.067 + 0.3).g, n3 = texture2D(noiseTex, q_ * 0.31).b, far_ = smoothstep(260.0, 60.0, length(vViewPosition));
       /* it is all combed one way, along its length: long lines, close set, that wander a little together */
@@ -30,7 +30,7 @@ function ground() {
       float turf = smoothstep(0.32, 0.62, vIs.y + (n2 - 0.5) * 0.7 + (fine - 0.5) * 0.35 * far_);
       vec3 grass = mix(vec3(0.045, 0.074, 0.03), vec3(0.088, 0.116, 0.044), smoothstep(0.32, 0.7, n1 * 0.6 + comb * 0.5)); grass = mix(grass, vec3(0.135, 0.128, 0.062), smoothstep(0.52, 0.8, comb * 0.6 + n2 * 0.5) * 0.55); grass *= 0.74 + 0.52 * mix(0.5, fine, 0.4 + 0.6 * far_);
       /* where nothing grows: furrows side by side the length of it, each as wide as a man is tall, that look like beds of old stone */
-      float g_ = abs(vIs.x), lane = g_ * mix(17.0, 24.0, step(vIs.x, 0.0)) + (n1 - 0.5) * 0.7, f_ = fract(lane), fur = smoothstep(0.0, 0.13, f_) * smoothstep(1.0, 0.72, f_), bare = 1.0 - turf;
+      float g_ = abs(vIs.x), lane = g_ * mix(17.0, 24.0, step(vIs.x, 0.0)) + (n1 - 0.5) * 0.7, f_ = fract(lane), fur = smoothstep(0.0, 0.24, f_) * smoothstep(1.0, 0.72, f_), bare = 1.0 - turf;
       vec3 back = mix(vec3(0.026, 0.029, 0.029), vec3(0.082, 0.08, 0.071), smoothstep(0.25, 0.8, n2 * 0.6 + n3 * 0.45)) * mix(0.34, 1.0, mix(0.7, fur, smoothstep(0.45, 0.12, fwidth(lane))));
       back = mix(back, vec3(0.052, 0.062, 0.05), smoothstep(0.45, 0.7, n1) * 0.6);
       /* what sits on it: barnacles in crusts, thickest about the water; weed over the shallow side, brown and long, laid the same way */
@@ -43,9 +43,10 @@ function ground() {
       vec3 col_ = mix(back, grass, turf);
       /* wet where the sea has been: to a man's height over it always, and all of what comes up out of it, with the water running off in threads and in sheets */
       float up_ = vWPos.y - 0.2, wet_ = max(max(smoothstep(1.7, 0.5, y_), uRun * smoothstep(3.6, 1.0, y_)), uWet) * step(0.0, up_ + 0.6), run = 0.0;
-      if (uRun > 0.0 && y_ < 1.4) { float t1 = texture2D(noiseTex, vec2(q_.y * 0.21 + n1 * 0.2, vWPos.y * 0.055 + uTime * 0.52)).r, t2 = texture2D(noiseTex, vec2(q_.y * 0.55, vWPos.y * 0.12 + uTime * 0.85)).g; run = uRun * smoothstep(1.4, 0.2, y_) * smoothstep(0.0, 0.5, up_) * smoothstep(0.47, 0.66, t1 * 0.6 + t2 * 0.5 - 0.02 * max(up_, 0.0)); }
+      if (uRun > 0.0 && y_ < 1.4) { vec2 v1 = vec2(n1 * 0.2, vWPos.y * 0.055 + uTime * 0.52), v2 = vec2(0.0, vWPos.y * 0.12 + uTime * 0.85); float sd_ = smoothstep(0.35, 0.65, vSide);   /* it runs down: so it is laid across the side on the sides, and across the end at the end */
+        float t1 = mix(texture2D(noiseTex, vec2(q_.x * 0.21, 0.0) + v1).r, texture2D(noiseTex, vec2(q_.y * 0.21, 0.0) + v1).r, sd_), t2 = mix(texture2D(noiseTex, vec2(q_.x * 0.55, 0.0) + v2).g, texture2D(noiseTex, vec2(q_.y * 0.55, 0.0) + v2).g, sd_); run = uRun * smoothstep(1.4, 0.2, y_) * smoothstep(0.0, 0.5, up_) * smoothstep(0.47, 0.66, t1 * 0.6 + t2 * 0.5 - 0.02 * max(up_, 0.0)); }
       col_ *= mix(1.0, 0.62, wet_ * bare); diffuseColor.rgb = mix(col_, vec3(0.62, 0.68, 0.7), run * 0.8);
-      float bump_ = (bare * (fur * 0.2 * smoothstep(0.3, 0.08, fwidth(lane)) + 0.1 * n3 + crust * dots * 0.05) + turf * (0.08 * comb + 0.03 * fine) + weed * 0.12 * fine) * far_;`,
+      float bump_ = (bare * (fur * 0.09 * smoothstep(0.3, 0.08, fwidth(lane)) + 0.1 * n3 + crust * dots * 0.05) + turf * (0.08 * comb + 0.03 * fine) + weed * 0.12 * fine) * far_;`,
     fnormal: /* glsl */`{ vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec3 gr = sign(det) * (dFdx(bump_) * r1 + dFdy(bump_) * r2); normal = normalize(max(abs(det), 1e-6) * normal - gr); }`,
     flight: /* glsl */`{ vec3 V_ = normalize(vViewPosition), S_ = (viewMatrix * vec4(uSunDir, 0.0)).xyz; float sh = pow(max(dot(normal, normalize(V_ + S_)), 0.0), 28.0), fr = min(pow(max(1.0 - max(dot(normalize(vNormal), V_), 0.0), 0.0), 4.0), 0.6); sh = min(sh, 0.5); float gloss_ = wet_ * bare * (1.0 - run); outgoingLight += (uSunColor * sh * 0.11 + uSkyColor * fr * 0.3) * gloss_; }` });
   const o = new THREE.Mesh(g, m); o.name = 'sea:isle:ground'; o.castShadow = o.receiveShadow = true; return o;
@@ -131,7 +132,7 @@ export const Look = {
   pull(p, isle) { Grown.pull(p, isle); }, strew(l) { Grown.strew(l); },
   draw(dt, I) {
     const g = this.group, e = G.camera.position, st = I.state, t = I.t, go = st === 'going'; if (!g) return; this.under = st === 'gone'; g.visible = !this.under; g.matrix.copy(I.deck.m); g.matrixWorldNeedsUpdate = true; const l = I.deck.local(e, _v).clone(), out = Math.hypot(Math.max(0, Math.abs(l.x) - 70), Math.max(0, Math.abs(l.z) - 215)); this.near.visible = g.visible && out < 160;
-    ISLE_U.uLean.value = st === 'warn' ? smooth(4, 11, t) * 0.55 : go ? 0.55 + 0.45 * smooth(0, 8, t) : 0; ISLE_U.uShut.value = st === 'up' ? 0 : st === 'warn' ? smooth(1, 6, t) : 1; ISLE_U.uRun.value = go ? smooth(1, 5, t) : 0; ISLE_U.uOpen.value = st === 'up' ? (I.phase > 0.48 && I.phase < 0.8 ? smooth(0.48, 0.54, I.phase) * smooth(0.8, 0.7, I.phase) : 0) : 0;
+    ISLE_U.uLean.value = st === 'warn' ? smooth(4, 9, t) * 0.55 : go ? 0.55 + 0.45 * smooth(0, 8, t) : 0; ISLE_U.uShut.value = st === 'up' ? 0 : st === 'warn' ? smooth(1, 6, t) : 1; ISLE_U.uRun.value = go ? smooth(1, 5, t) : 0; ISLE_U.uOpen.value = st === 'up' ? (I.phase > 0.48 && I.phase < 0.8 ? smooth(0.48, 0.54, I.phase) * smooth(0.8, 0.7, I.phase) : 0) : 0;
     { const b = SHOAL.uBase.value, p = I.deck.pos; b.set(p.x, p.y, p.z, I.pitch); SHOAL.uTurn.value.set(Math.cos(I.yaw), Math.sin(I.yaw)); SHOAL.uGo.value = go ? smooth(1, 7, t) * smooth(40, 30, t) : 0; SHOAL.uAfter.value = go ? smooth(23, 32, t) : st === 'gone' && t < 90 ? smooth(80, 8, t) : 0; }
     { const d = POOL.deep - I.pool, m = this.pool; m.visible = d > 0.02 && out < 700; m.position.y = POOL.y - I.pool; POOL_U.uDeep.value = Math.max(0, d); POOL_U.uSuck.value = st === 'warn' ? smooth(2, 5, t) : 0; }
     if (this.near.visible) { const q = G.camera.getWorldDirection(new V3()).transformDirection(I.deck.inv), h = Math.hypot(q.x, q.z) || 1, hero = I.deck.local(G.player.pos).clone(); for (const b of [this.blades, this.tufts]) { const { S, u } = b.userData; u.uEye.value.set(l.x, l.z); u.uMid.value.set(l.x + q.x / h * S * 0.4, l.z + q.z / h * S * 0.4); u.uHero.value.copy(hero); } }

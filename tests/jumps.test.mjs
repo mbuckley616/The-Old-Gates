@@ -165,6 +165,17 @@ try {
   });
   t.check('the five rings: all five are flown through in one glide on forty magicka, and then the great air lifts to the court and its chest; a flight that ends after three is dark again, hurts nobody, and the sea carries the swimmer back', rings.three === 3 && rings.dark === 0 && rings.wet && rings.home > 25 && rings.shut && rings.open && rings.high > 112 && rings.chest === 'Open the chest' && Math.abs(rings.floor) < 0.1 && rings.hurt <= 0, JSON.stringify(rings));
 
+  /* the island that breathes (Session 3842): what is gathered on it is had by one who is off it in time, and only the magic sprint is; the sea takes that and nothing else from one who
+     runs from the very first sign; nobody is hurt or turned; it is gone for the day; and tomorrow it lies somewhere else */
+  const isle = await page.evaluate(async () => {
+    G.noDraw = true; const L = await import('/src/world/seaisle.js'), I = G.isle, p = G.player, o = {}, bag = () => ['ebb_rose', 'saltlamp', 'yarrow'].map((k) => (G.S.c.inv.find((q) => q[0] === k) || [0, 0])[1]).join();
+    const race = (id, first) => { G.jump(id); G.run(5, 1 / 30); const q = L.PLANTS.find((r) => r.x === 13), r = { had: bag() }; I.clock = 1e9; p.pos.copy(I.deck.world(q.x, q.y + 0.1, q.z + 0.6, p.pos.clone())); p.vel.set(0, 0, 0); G.run(70, 1 / 30); r.ask = G.prompt && G.prompt.label; G.tap('interact'); G.run(5, 1 / 30); r.hand = I.hand.length; r.not = bag() === r.had; const hp = p.hp; I.clock = -30; I.phase = 0; let on = true;
+      for (let i = 0; i < 60 * 30 && !(I.state === 'gone' && I.t > 1); i++) { if ((first ? I.state === 'warn' && I.t > 2.5 : I.state === 'going' && I.t > 1) || !on) { on = false; const a = I.deck.world(0, 0, -260, p.pos.clone()), l = I.deck.local(p.pos, p.pos.clone()), y = G.cam.yaw = Math.atan2(-(a.x - p.pos.x), -(a.z - p.pos.z)); G.hold('forward', true); G.hold('sprint', true); if (l.z < -201 && p.grounded) G.tap('jump'); G.step(1 / 30); r.turned = Math.max(r.turned || 0, Math.abs(G.cam.yaw - y)); } else G.step(1 / 30); }
+      G.hold('forward', false); G.hold('sprint', false); r.has = bag(); r.hurt = hp - p.hp; r.gone = G.S.w.taken['sea:isle'] === (G.S.w.day || 1) && I.state === 'gone'; return r; };
+    o.swift = race('sea-island-dive', false); o.foot = race('sea-island-dive-plain', true); o.near = 1e9; for (let d = 2; d < 40; d++) { const a = L.placeOf(d - 1, 7, I.open), b = L.placeOf(d, 7, I.open); o.near = Math.min(o.near, a && b ? Math.hypot(a.x - b.x, a.z - b.z) : 0); } G.S.w.flags.ship = undefined; G.S.w.flags.sea = undefined; return o;
+  });
+  { const a = isle.swift, b = isle.foot; t.check('the island that breathes: what is gathered on it is kept by the magic sprint and lost, alone and without hurt, by one who runs at the first sign; it is gone for the day and lies half a mile off tomorrow', [a, b].every((r) => r.ask === 'Gather the ebb-rose' && r.hand === 1 && r.not && r.hurt <= 0 && r.turned < 1e-6 && r.gone) && a.has !== a.had && b.has === b.had && isle.near >= 900, JSON.stringify(isle)); }
+
   /* the Coast, built above: three rules of his walk through it (27 Dec 2026; Session 3795). No tree a piece has planted stands on a road's paving or its bare
      earth; paving overhead is a ceiling only where it is laid (it stopped every great jump from a quay); and birds that sit go up from whoever comes, cry, and
      are back on their perches after a while (render/perched.js) */

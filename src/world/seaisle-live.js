@@ -22,13 +22,14 @@ import { REGIONS } from './regions.js';
 import { BED, THINGS } from './seachart.js';
 import { Swell } from './swell.js';
 import { BROW, CLEFT, LABEL, PLANTS, POOL, SHELF, heightAt, outside, placeOf, shape, trees } from './seaisle.js';
+import { LEFT, lipAt } from './seaisle-grown.js';
 import { Look } from './seaisle-look.js';
 
 isleSounds(KIT.def, KIT);
 const V3 = THREE.Vector3, _v = new V3(), _w = new V3(), Q = THINGS.back, NONE = 1e7;
 /* seconds. `breath`: one, in and out; `stay`: from the first foot on it to the first sign; `warn`: how long the signs last before it moves.
    Metres: `rise`, half of what a breath lifts it. `keep`: how far out on the water one must have got before it goes; `leap`: how far a leap must clear its side, once it is going, and `clear` its high end */
-export const ISLE = { breath: 17, rise: 0.27, stay: [150, 215], warn: 11, keep: 42, leap: 14, clear: 1.5, shut: 40 };
+export const ISLE = { breath: 17, rise: 0.27, stay: [150, 215], warn: 9, keep: 42, leap: 14, clear: 1.5, shut: 40 };
 /* how it goes: seconds from its first move, how deep its middle is, how far over it leans (its low end down), how far it has gone on its way */
 export const GOING = [[0, 0, 0, 0], [3, -0.1, 0.012, 0], [6, -1.1, 0.034, 0], [10, -4.0, 0.05, 0], [14, -8.2, 0.058, 0], [18, -12, 0.066, 0], [22, -15.6, 0.074, 2], [26, -21.8, 0.082, 9], [30, -29.5, 0.09, 26], [36, -42, 0.095, 62], [46, -70, 0.095, 130]];
 const ease = (g) => { let i = 1; while (i < GOING.length - 1 && GOING[i][0] < g) i++; const p0 = GOING[Math.max(0, i - 2)], a = GOING[i - 1], b = GOING[i], p3 = GOING[Math.min(GOING.length - 1, i + 1)], h = b[0] - a[0], t = clamp((g - a[0]) / h, 0, 1), t2 = t * t, t3 = t2 * t; return [1, 2, 3].map((k) => { const m0 = (b[k] - p0[k]) / (b[0] - p0[0]) * h, m1 = (p3[k] - a[k]) / (p3[0] - a[0]) * h; return (2 * t3 - 3 * t2 + 1) * a[k] + (t3 - 2 * t2 + t) * m0 + (-2 * t3 + 3 * t2) * b[k] + (t3 - t2) * m1; }); };
@@ -39,9 +40,9 @@ export const Island = {
   made: false, pinned: false, drawn: false, day: 0, state: 'gone', t: 0 /* in this state */, clock: 0, landed: false, phase: 0, lung: 0, y: 0, pitch: 0, roll: 0, slid: 0, yaw: 0, hand: [], told: false, wet: 0, swam: 0, near: 1e9, pool: 0, spots: [], flock: null, deck: null, lost: null, calls: {}, lee: null,
   /* once, as the sea is made */
   build(root) {
-    if (this.made) return; this.made = true; shape(); const d = this.deck = new Deck('sea:isle', 'sea', { out: outside, reach: 330, low: 0 }); d.body.ground = heightAt;
-    const was = d.body.blocked.bind(d.body); d.body.blocked = (x, y, z, r) => heightAt(x, z) > y + 0.2 || was(x, y, z, r);   /* (what stops a ship, and the eye; a body walks up it) */
-    this.trees = trees(); for (const t of this.trees) d.body.circle(t.x, t.z, 0.24, t.y - 1, t.y + t.h * 0.6);
+    if (this.made) return; this.made = true; shape(); const d = this.deck = new Deck('sea:isle', 'sea', { out: outside, reach: 330, low: 0 }); const floor = d.body.ground = (x, z) => heightAt(x, z) + lipAt(x, z);
+    const was = d.body.blocked.bind(d.body); d.body.blocked = (x, y, z, r) => floor(x, z) > y + 0.2 || was(x, y, z, r);   /* (what stops a ship, and the eye; a body walks up it) */
+    this.trees = trees(); for (const t of this.trees) d.body.circle(t.x, t.z, 0.24, t.y - 1, t.y + t.h * 0.6); for (const [x, z, r, h] of LEFT) { const y = heightAt(x, z); d.body.circle(x, z, r, y - 1, y + h); }
     this.look = Look; this.root = root; this.spots = PLANTS.map((p) => addSpot({ id: 'sea:isle:' + p.i, zone: 'sea', x: 0, y: 0, z: 0, r: 1.7, label: LABEL[p.kind], when: () => this.pinned && !this.taken[p.i] && (this.state === 'up' || this.state === 'warn'), act: () => this.pick(p) })); this.taken = [];
     this.sits = []; { const R = rng('sea:isle:gulls'); for (let i = 0; i < 400 && this.sits.length < 26; i++) { const x = R.range(-50, 40), z = R.range(-196, 190), y = heightAt(x, z); if (y < 0.9 || (y > 3 && z > -165 && R() < 0.8) || PLANTS.some((p) => Math.hypot(p.x - x, p.z - z) < 9)) continue; this.sits.push([x, y, z, R.range(0, 6.28)]); } }
     const step = G.surfaceAt; G.surfaceAt = (x, z) => { if (!this.pinned || G.zone !== 'sea' || G.player.deck !== this.deck) return step(x, z); const l = this.deck.local(G.player.pos, _w); return this.look.turf(l.x, l.z) > 0.4 ? 'step_grass' : 'step_dirt'; };
@@ -83,7 +84,7 @@ export const Island = {
       this.phase = (this.phase + dt / ISLE.breath) % 1; this.lung = lung(this.phase); this.y = damp(this.y, ISLE.rise * (this.lung * 2 - 1), 3, dt); this.pitch = damp(this.pitch, 0.0011 * (this.lung * 2 - 1), 2, dt); this.roll = 0.0008 * Math.sin(G.t * 0.21); this.pool = damp(this.pool, 0.05 * (1 - this.lung), 1.5, dt);
       const p = G.player; if (!this.landed && this.pinned && p.deck === this.deck && p.grounded) this.landed = true; if (this.landed && (this.clock -= dt) <= 0 && (this.phase < 0.08 || this.clock < -ISLE.breath)) this.go('warn');   /* (on a breath's beginning: it is the next one that is kept) */
     } else if (st === 'warn') {
-      this.lung = smooth(0, 5, this.t) * 1.5; const k = smooth(0, 6.5, this.t), sh = smooth(6.6, 7, this.t) * smooth(8.6, 7.6, this.t); this.y = damp(this.y, 0.5 * k, 2, dt) + 0.012 * sh * Math.sin(this.t * 41); this.roll = damp(this.roll, 0.013 * smooth(4, 11, this.t), 1.5, dt); this.pitch = damp(this.pitch, 0.004 * smooth(5, 11, this.t), 1.5, dt); this.pool = damp(this.pool, 0.75 * smooth(3, 9, this.t), 1.5, dt);
+      this.lung = smooth(0, 5, this.t) * 1.5; const k = smooth(0, 6.5, this.t), sh = smooth(6.6, 7, this.t) * smooth(8.6, 7.6, this.t); this.y = damp(this.y, 0.5 * k, 2, dt) + 0.012 * sh * Math.sin(this.t * 41); this.roll = damp(this.roll, 0.013 * smooth(4, 9, this.t), 1.5, dt); this.pitch = damp(this.pitch, 0.004 * smooth(5, 9, this.t), 1.5, dt); this.pool = damp(this.pool, 0.75 * smooth(3, 8, this.t), 1.5, dt);
       if (this.t > 1.5 && this.flock && this.once('birds')) { this.flock.birds.forEach((b, i) => { b.mode = 'up'; b.wait = (i % 9) * 0.13 + Math.random() * 0.4; b.t = 0; b.stay = 95; b.cry = i % 4 === 0; }); }
       if (this.t >= ISLE.warn) { this.from = [this.y, this.pitch, this.roll]; this.go('going'); }
     } else if (st === 'going') {
@@ -118,7 +119,7 @@ export const Island = {
   },
   /* your ship, if she lies against it: put off by it as it goes, and never carried under */
   ship(dt) {
-    const s = G.sail; if (this.state !== 'going' && this.state !== 'warn') return; const l = this.deck.local(_v.set(s.x, 0, s.z), _w), out = outside(l.x, l.z); if (out > 34) return; const h = s.touch(s.x, s.z, s.yaw), k = this.state === 'going' ? smooth(0, 6, this.t) : 0.3; if (!h) return;
+    const s = G.sail; if (this.state !== 'going' && this.state !== 'warn') return; const l = this.deck.local(_v.set(s.x, 0, s.z), _w), out = outside(l.x, l.z); if (out > 34) return; if ((this.feel = (this.feel || 0) - dt) <= 0) { this.feel = 0.1; this.hit = s.touch(s.x, s.z, s.yaw); } const h = this.hit, k = this.state === 'going' ? smooth(0, 6, this.t) : 0.3; if (!h) return;
     const c = Math.cos(this.yaw), n = Math.sin(this.yaw), e = l.x < 0 ? -1 : 1, v = 1.5 * k; s.x += e * c * v * dt; s.z -= e * n * v * dt; s.nx = e * c; s.nz = -e * n; if (G.t - (this.bump || -9) > 2.4 && k > 0.3) { this.bump = G.t; say('ship_ground', _v.set(s.x, 0, s.z), 0.5); }
   },
 
@@ -134,7 +135,8 @@ export const Island = {
     const f = this.front === undefined ? 1e3 : Math.abs(l.z - this.front); hold('isle_rush', st === 'going' ? smooth(1, 5, t) * smooth(38, 28, t) * lerp(0.35, 1, smooth(90, 8, f)) : st === 'gone' ? 0.5 * smooth(16, 0, t) : 0, st === 'going' ? smooth(3, 20, t) : 0.3);
   },
   /* how far along it the water has come, on its middle line: for the sound of it, the foam and the check */
-  get front() { if (this.state !== 'going') return undefined; for (let z = BROW; z < 214; z += 4) { const y = this.y + heightAt(0, z) * Math.cos(this.pitch) - z * Math.sin(this.pitch); if (y < 0) return z === BROW ? BROW : z; } return 214; },
+  get front() { if (this.frontAt !== this.t) { this.frontAt = this.t; this.line = this.reach(); } return this.line; },
+  reach() { if (this.state !== 'going') return undefined; for (let z = BROW; z < 214; z += 4) { const y = this.y + heightAt(0, z) * Math.cos(this.pitch) - z * Math.sin(this.pitch); if (y < 0) return z === BROW ? BROW : z; } return 214; },
   /* the shelf where a ship can lie, in the loaded numbers: for a link */
   berth() { return [56.4, SHELF.z]; },
 };

@@ -58,7 +58,7 @@ export function trees() {
   const R = rng('sea:isle:trees'), out = []; for (let i = 0; i < 900 && out.length < 24; i++) { const x = R.range(-52, 44), z = R.range(-176, 104), y = heightAt(x, z); if (turfAt(x, z, y) < 0.55 || out.some((t) => Math.hypot(t.x - x, t.z - z) < (R() < 0.5 ? 6 : 17)) || PLANTS.some((p) => Math.hypot(p.x - x, p.z - z) < 4) || Math.hypot(x - POOL.x, z - POOL.z) < POOL.r + 5) continue; out.push({ x, z, y, h: R.range(2.3, 4.4), yaw: R.range(-0.3, 0.3), n: i }); } return out;
 }
 /* what is taken here and nowhere else. All of it from the pool to the low end: two hundred metres and more from where the last of it goes under. [kind, x, z] */
-const ROWS = [['ebb_rose', -27, 5], ['ebb_rose', 14, 0], ['saltlamp', -23.5, 21], ['saltlamp', 11.5, 27], ['ebb_rose', 25, 17], ['saltlamp', -9, 48.5], ['ebb_rose', -30, 44], ['ebb_rose', 24, 55], ['ebb_rose', -8, 63], ['ebb_rose', -21, 73], ['ebb_rose', 15, 75], ['saltlamp', 3, 69]];
+const ROWS = [['ebb_rose', -27, 16], ['ebb_rose', 13, 13], ['saltlamp', -23.5, 21], ['saltlamp', 11.5, 27], ['ebb_rose', 24, 32], ['saltlamp', -9, 48.5], ['ebb_rose', -30, 44], ['ebb_rose', 24, 55], ['ebb_rose', -8, 63], ['ebb_rose', -21, 73], ['ebb_rose', 15, 75], ['saltlamp', 3, 69]];
 export const PLANTS = ROWS.map(([kind, x, z], i) => ({ i, kind, x, z, get y() { return heightAt(x, z); } }));
 export const LABEL = { ebb_rose: 'Gather the ebb-rose', saltlamp: 'Gather the saltlamp' };
 
@@ -66,13 +66,16 @@ export const LABEL = { ebb_rose: 'Gather the ebb-rose', saltlamp: 'Gather the sa
 const seg = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1); return Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz); };
 export const wayAt = (x, z) => { let d = 1e9; for (const w of WAYS) for (let i = 1; i < w.pts.length; i++) d = Math.min(d, seg(x, z, w.pts[i - 1], w.pts[i])); return d; };
 /* metres. From a way: never so near that a trader's hull meets it, never so far that she who sails by does not see it. From the others: so that no two share the sea's numbers (game/crossing.js, `pin`) */
-export const ROOM = { near: 640, far: 980, thing: 1300, ice: 1500, small: 520, port: 1350, coast: 1900 };
+export const ROOM = { near: 640, far: 980, thing: 1300, ice: 1500, small: 520, anew: 900, port: 1350, coast: 1900 };
 /* the day's place, from the world's own seed: a stream of its own, so nothing else that rolls can move it. The first day it lies due north, for the links that begin beside it.
    `clear(x, z)`: whether that sea is open, asked of whoever knows the land (world/sea.js, `rough`) */
-export function placeOf(day, seed, clear) {
+let days = null;
+/* today's: never within `ROOM.anew` of where it lay yesterday. Each is found from the one before it, from the first day on (a hundredth of a millisecond a day), and kept */
+export function placeOf(day, seed, clear) { if (!days || days.seed !== (seed || 0)) days = { seed: seed || 0, at: [null] }; for (let d = days.at.length; d <= day; d++) days.at.push(oneOf(d, seed, clear, days.at[d - 1])); return days.at[day]; }
+function oneOf(day, seed, clear, was) {
   const R = rng(`sea:isle:${seed || 0}:${day}`), O = Object.entries(THINGS).filter(([id]) => id !== 'back'); let best = null;
   for (let i = 0; i < 4000; i++) {
-    const x = Math.round(R.range(-2200, 4400)), z = Math.round(R.range(-8600, 600)), yaw = R.range(-Math.PI, Math.PI), w = wayAt(x, z); if (w < ROOM.near || w > ROOM.far) continue;
+    const x = Math.round(R.range(-2200, 4400)), z = Math.round(R.range(-8600, 600)), yaw = R.range(-Math.PI, Math.PI), w = wayAt(x, z); if (w < ROOM.near || w > ROOM.far || (was && Math.hypot(x - was.x, z - was.z) < ROOM.anew)) continue;
     if (O.some(([id, q]) => Math.hypot(q.x - x, q.z - z) < (id === 'ice' ? ROOM.ice : ROOM.thing)) || Object.values(SMALL).some((q) => Math.hypot(q.x - x, q.z - z) < ROOM.small) || Object.values(HARBOURS).some((q) => Math.hypot(q.x - x, q.z - z) < ROOM.port) || !clear(x, z)) continue;
     best = { x, z, yaw: day === 1 ? 0 : yaw, tries: i }; break;
   }
