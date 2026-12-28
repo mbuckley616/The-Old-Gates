@@ -1405,6 +1405,7 @@ try {
     'boulders:bound',
     'caravan:bound',
     'chapel:bound',
+    'cliffstair:gilt',
     'climb:bound',
     'columns:bound',
     'crannog:reliquary',
