@@ -1,6 +1,8 @@
 # Enemies by grade
 
-Session 3852, 28 Dec 2026. A proposal with a trial to play (`grade-new`, `grade-strong`, `grade-three`); nothing here is in the ordinary game until Michael says so.
+Session 3852, 28 Dec 2026, a proposal with a trial to play. **In the ordinary game since Session 3917,** on Michael's word of the trial (28 Dec 2026): "It's not out of reach, but it's
+definitely appropriately hard at Level 1. This is a good change!" Links: `grade-new`, `grade-strong`, `grade-three`, and one a region: `grade-vale`, `grade-wood`, `grade-iron`, `grade-coast`.
+The rule in code is `src/game/grades.js`; what was built otherwise than this page first said is under *As built*.
 
 **What he asked** (28 Dec 2026): "Can we have a way to rank / grade enemies by difficulty, based on their health and abilities? ... I want some enemies to be
 VERY hard to fight initially, but they become more accessible as you level up and get better gear. Right now, everything feels like it can be fought on Level 1."
@@ -24,15 +26,15 @@ The names are drafts. "New" is level 1 with the crypt's gear, "middle" about lev
   grade table; the player's armour is not touched. **Steel stays worth wearing:** a strong character's stops 62% of a blow today and against grades 1 and 2, 50% against 3, 37% against
   4 and 31% against 5. Even there it is worth a blow or two more than bare skin: nine to die, where in no armour it is six.
 - **Health and strength are never less than the enemy's own:** the Warden keeps his 480.
-- **How an enemy moves, and what stops it, is not touched, and that is the limit of this.** A light blow stops the Old Wolf's own, so with twice his health he still hardly lands a bite
-  in ten fights: he takes longer and is no harder. Numbers alone make a hard enemy only of one that swings through a light blow, as the bear, the Duelist, the troll and the Warden
-  do. Found, and not mended here: it is a question for whoever takes up grade 3.
+- **How an enemy moves is not touched, but for one answer each** (Session 3917, `src/actors/answers.js`). A light blow stops a wolf's bite, so with twice his health he only took longer. From grade 3
+  up each common kind has one thing it does when struck twice running: a wolf springs aside and leaps back, an outlaw takes the next blow on his mail and swings back, a boar hooks through it, the
+  undead sweep low through it, a wraith drifts off, an archer shoves. Each shows itself for half a second, a held blow stops most of them, and one that misses leaves its owner open.
 - **Growth is left alone.** No level, point or metal step is changed.
 - **Nothing reads your level.** An enemy is what it is; you come back stronger.
 
 ## The same enemy, by region
 **In the trial,** by kind: 1 wolf, archer. 2 outlaw, boar, undead, wraith. 3 the Old Wolf, the Toll-keeper. 4 bear, Duelist, the Warden. 5 cave troll. One outlaw is a 3 by his own row.
-**Proposed for the game**, not built: an enemy's grade is its kind's *in that region*, and a row may say its own.
+**In the game** (Session 3917): an enemy's grade is its kind's *in that region*, and a row may say its own.
 
 | Region | Wolf | Outlaw, archer | Boar | Undead | Standing higher, to be seen and left alone |
 |---|---|---|---|---|---|
@@ -55,7 +57,7 @@ Mostly from what the game has already. The trial has one of these, the outlaw in
 | Wolf | The Old Wolf's dark coat, a third bigger | |
 | Boar | The old boar's size, black, longer tusks | |
 | Undead | Whole armour in place of rags, a shield, brighter embers | The Warden |
-| Bear | | Bigger, near black, scars across the shoulder (scars are new drawing) |
+| Bear | | Bigger, near black, scars across the shoulder (**built**, on every bear) |
 | Duelist | | The place's tier already dresses him |
 | Gargoyle | Cracked, mossed stone | Dark stone, whole horns |
 
@@ -79,3 +81,13 @@ Outside the act the same four are grade 5. The one to take care of off its road 
 ## Seeing it
 One to five small marks over an enemy you look at, and on a boss's bar. The count is the enemy's and never changes. The colour is about you: pale, then amber for a hard fight, then red when it is far
 above you. It is worked out from what each of you really does and can take, so better gear or an easier Challenge turns red to amber. No number and no level is shown.
+
+## As built (Session 3917)
+- **By name.** Kept at grade 1 or 2 for the first act's sake: the two archers of the Deepwood's road, the outlaw in steel at the burnt farm until Bram's errand there is done, and the dead of the
+  Crypt of Embers, who get up again. The small gate's and the Wind gate's gargoyles keep their own numbers and show marks. The Vault's floor counts eight for an errand, so none could be taken
+  away: the first in each room is a 3 and the rest are 2.
+- **Numbers kept.** The Warden, the four great fights of the act, the thing in the ice, spiders and wisps show marks and keep their own numbers.
+- **Raised part of the way:** the stalker (200 health, 19), the Coast's guard (400, 22) and the ice horse (380, 22). They land blow after blow, and at the grade's whole numbers a strong character lost to them every time.
+- **Two of a pack** in Ironhaven's country and on the Coast: whoever leads, and an archer where there is one.
+- **A bear lets a runner go** at 42 m from its place (it was 70, and nobody at level 1 lived through it).
+- **What it pays.** Grade 3: 14 to 24 gold more, or everything a beast can give and one more of the first. Grade 4: 40 to 60, two more, and 2 marks toward the level. Grade 5: 70 to 100, three more, 4 marks.

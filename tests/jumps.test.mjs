@@ -580,17 +580,22 @@ try {
   });
   t.check('the thing in the ice: on its links alone, each of which begins in the hall; its arm comes through the wall and leaves a hole, is hurt while it is stuck, and throws whoever stays; it comes out whole at the end, and leaves nothing behind', deep.none && deep.under.every((y) => y < 8) && deep.made && deep.k === 'wall' && deep.hole && deep.soft < 0.35 && deep.hurt > 8 && deep.thrown && deep.kept && deep.whole && deep.may && deep.left && !deep.errs, JSON.stringify(deep));
 
-  /* how hard an enemy is (game/grades.js; Session 3852): on its links and nowhere else. The same troll is met by a new character and a strong one, not a number of it
-     changed, and only its marks change shade; the challenge goes on top; and one step away from the links no enemy has a grade */
+  /* how hard an enemy is (game/grades.js; Sessions 3852 and 3917). The same troll is met by a new character and a strong one, not a number of it changed, and only its
+     marks change shade; the challenge goes on top; everything made to be fought has a grade; the first act's own numbers are not touched; a pack of the third grade is two; and a
+     wolf of it, struck twice, springs aside. It counts nothing of a kind: what a region holds is the region's */
   const grd = await page.evaluate(async () => {
-    const was = G.noDraw, e0 = G.errs.length, { shade } = await import('/src/game/grades.js'), { strike } = await import('/src/game/combat.js'), { S } = await import('/src/game/state.js'); G.noDraw = true; const of = (id) => G.foes.find((f) => f.id === id), out = {};
-    const plain = () => !G.grades && !G.foes.some((f) => f.grade !== undefined || f.through !== undefined); G.jump('bridge'); G.run(3, 1 / 30); out.none = plain();
+    const was = G.noDraw, e0 = G.errs.length, { shade, gradeOf, GRADES, WHERE } = await import('/src/game/grades.js'), { strike } = await import('/src/game/combat.js'), { S } = await import('/src/game/state.js'); G.noDraw = true; const of = (id) => G.foes.find((f) => f.id === id), out = {};
+    G.jump('bridge'); G.run(3, 1 / 30); const w = of('road:0'); out.none = w.grade === 1 && w.hpMax === 30 && w.through === undefined && !w.giveback && G.foes.every((f) => f.team !== 'foe' || f.k.prey || f.grade > 0);
+    out.named = [['farmstead:1', 'bandit'], ['pack:lowroad:1', 'archer'], ['embers:giant', 'colossus'], ['leviathan:0', 'leviathan']].map(([id, kind]) => { const q = S.c.quests; S.c.quests = {}; S.w.flags.act = true; const n = gradeOf({ id, kind }); delete S.w.flags.act; S.c.quests = q; return n; }).join('');
+    out.thin = ['vale', 'coast'].map((r) => { const was = G.region; G.region = r; const n = G.grading.thin([0, 1, 2].map((i) => ({ id: 'pack:t:' + i, kind: 'wolf', band: 'gang:t' }))).length; G.region = was; return n; }).join('');
+    out.table = Object.values(WHERE).every((t) => Object.values(t).every((n) => GRADES[n]));
     const met = (id) => { G.jump(id); G.run(3, 1 / 30); const f = of('grades:troll'); return [f.grade, f.hpMax, f.power, f.armor, shade(f)]; }; out.young = met('grade-new'); out.old = met('grade-strong');
     const f = of('grades:troll'), p = G.player, blow = (c) => { S.w.challenge = c; p.hp = p.hpMax; p.invul = 0; const h = p.hp; strike(f, p, { dmg: 1, post: 0 }, { hit: new Set() }, p.pos.clone()); return h - p.hp; }; const a = Array.from({ length: 12 }, () => blow(2)), b = Array.from({ length: 12 }, () => blow(4)); S.w.challenge = 2; const sum = (l) => l.reduce((x, y) => x + y, 0); out.over = +(sum(b) / sum(a)).toFixed(2);
     G.jump('grade-three'); G.run(3, 1 / 30); G.hud.update(1 / 60); out.marks = ['1', '3', '5'].map((n) => { const x = of('grades:' + n); return [x.grade, G.grades.looked(x), x.ai]; }); out.shown = [...document.querySelectorAll('.foebar.only')].filter((x) => x.style.opacity === '1').map((x) => x.querySelectorAll('.grade b').length).sort().join('');
-    G.jump('bridge'); G.run(3, 1 / 30); out.after = plain() && !G.foes.some((x) => x.id.startsWith('grades:')); out.errs = G.errs.length - e0; G.noDraw = was; return out;
+    { G.jump('grade-three'); G.run(3, 1 / 30); const x = of('grades:1'); for (const y of [...G.foes]) if (y !== x) { y.release(); y.pos.x -= 400; y.ai = 'off'; } x.grade = undefined; x.row = { ...x.row, grade: 3 }; G.grading.put(x); x.aggro(true); G.go(x.pos.x + 1.6, x.pos.z, Math.PI / 2); const d0 = x.dist(p); for (let i = 0; i < 2; i++) { strike(p, x, { dmg: 0.1, post: 0 }, { hit: new Set() }, x.pos.clone()); if (!i) G.run(6, 1 / 60); } out.aside = x.act && x.act.def.name; let far = 0; for (let i = 0; i < 24; i++) { p.hp = p.hpMax; G.step(1 / 60); far = Math.max(far, x.dist(p)); } out.away = +(far - d0).toFixed(1); }
+    G.jump('bridge'); G.run(3, 1 / 30); out.after = !G.foes.some((x) => x.id.startsWith('grades:')); out.errs = G.errs.length - e0; G.noDraw = was; return out;
   });
-  t.check('enemies graded: on their links alone; the same troll for a new character and a strong one, its marks red for one and amber for the other; the challenge on top; one, three and five marks seen before a fight', grd.none && grd.young.join() === '5,700,44,0.28,red' && grd.old.join() === '5,700,44,0.28,warm' && grd.over > 1.8 && grd.over < 2.2 && grd.marks.every((m, i) => m[0] === [1, 3, 5][i] && m[1] && m[2] === 'idle') && grd.shown === '135' && grd.after && !grd.errs, JSON.stringify(grd));
+  t.check('enemies graded: every one of them, a vale wolf as it always was; the act’s own by name; three together are two where the common enemy is strong; a strong wolf struck twice springs aside; the same troll for a new character and a strong one, its marks red for one and amber for the other; the challenge on top; one, three and five marks seen before a fight', grd.none && grd.named === '2134' && grd.thin === '32' && grd.table && grd.aside === 'an_aside' && grd.away > 1.2 && grd.young.join() === '5,700,44,0.28,red' && grd.old.join() === '5,700,44,0.28,warm' && grd.over > 1.8 && grd.over < 2.2 && grd.marks.every((m, i) => m[0] === [1, 3, 5][i] && m[1] && m[2] === 'idle') && grd.shown === '135' && grd.after && !grd.errs, JSON.stringify(grd));
 
   /* a wisp for each of the other gates (actors/gate-wisps.js; Session 3680): fetched by their two links and by nothing else;
      each does what it is for, and what a strong blow, a turned back or a raised guard is the answer to is so answered */
@@ -1668,8 +1673,8 @@ try {
     G.noDraw = was; out.errs = G.errs.length;
     return out;
   });
-  t.check('the Deepwood’s packs: forty-seven of its own (twelve, and the thirty-five of Session 3402) and none of the vale’s, nobody in water, on a face, in a trunk, by where a traveller arrives or within 150 m of the pass at four hours of the day; the lookout’s archer keeps his rock, the den and the wallow are kept, and the den’s three are two asleep inside by day and one by night; in their jump three wolves come on from under forty metres behind an alpha and have seen you inside half a minute; the alpha is a wolf of the wood’s tier and gives up three pelts',
-    wood.region === 'deepwood' && wood.packs === 47 && wood.vale === 19 && wood.bodies === 117 && wood.valeBodies === 0 && wood.level && wood.lead === 'alpha,Wolf,3,false' && wood.near.every((d) => d >= 30 && d <= 42) && wood.seen < 30 && wood.bad.length === 0 && wood.pelts === 3 && wood.camp === 'true,archer,bandit,bandit,true,2,2,true,2' && wood.kept === 'alphawolfwolf:3:true,boarboarboar:2:true' && wood.den === '2,1,true 1,2,true' && wood.errs === 0, JSON.stringify(wood));
+  t.check('the Deepwood’s packs: forty-seven of its own (twelve, and the thirty-five of Session 3402) and none of the vale’s, nobody in water, on a face, in a trunk, by where a traveller arrives or within 150 m of the pass at four hours of the day; the lookout’s archer keeps his rock, the den and the wallow are kept, and the den’s three are two asleep inside by day and one by night; in their jump three wolves come on from under forty metres behind an alpha and have seen you inside half a minute; the alpha is a wolf of the wood’s tier and gives up four pelts (three, and one for its grade)',
+    wood.region === 'deepwood' && wood.packs === 47 && wood.vale === 19 && wood.bodies === 117 && wood.valeBodies === 0 && wood.level && wood.lead === 'alpha,Wolf,3,false' && wood.near.every((d) => d >= 30 && d <= 42) && wood.seen < 30 && wood.bad.length === 0 && wood.pelts === 4 && wood.camp === 'true,archer,bandit,bandit,true,2,2,true,2' && wood.kept === 'alphawolfwolf:3:true,boarboarboar:2:true' && wood.den === '2,1,true 1,2,true' && wood.errs === 0, JSON.stringify(wood));
 
   /* a horse (Session 3485; actors/horse.js, world/paddock.js): the paddock's three are no enemy's kind, keep inside
      their fence for a minute left alone, and the fence stops a walker while its gate lets one in; a drawn weapon
@@ -2011,7 +2016,7 @@ try {
     G.noDraw = was; out.errs = G.errs.length; return out;
   });
   t.check('the Outlaw Chief: his jump-in stands in the arch some 14 m from him with nobody else left in the fort; under six tenths of his health he calls once, two outlaws are made who were not there, and both are on the player within fourteen seconds; and he leaves his horn',
-    chief.stands === '1,Outlaw Chief,370,true,true' && chief.called === '1,2,2,true' && chief.came === 2 && chief.once === 1 && chief.left === 1 && chief.errs === 0, JSON.stringify(chief));
+    chief.stands === '1,Outlaw Chief,420,true,true' && chief.called === '1,2,2,true' && chief.came === 2 && chief.once === 1 && chief.left === 1 && chief.errs === 0, JSON.stringify(chief));
 
   /* his arms (Session 3537; `clearArms`, actors/chief.js): through each of his six moves by name and a second of standing, the
      middle of each elbow and each wrist is measured against his own torso and head (`outside`: the chest as he is built, with
@@ -2639,7 +2644,7 @@ try {
     for (const [id, x, z, y] of [['ironhaven-hammers', -165, -253, 239.11], ['ironhaven-furnace', 0, -15, -0.4]]) {
       G.jump(id); G.run(20, 1 / 60); const p = G.player, Z = G.Zones[G.zone], r = (out[id] = {}); set(p, x, y, z); r.was = on(Z, p); G.run(60, 1 / 60); r.off = !on(Z, p) && p.grounded && p.hp === p.hpMax;
       const clear = Z.clearAt; Z.clearAt = () => false; G.run(200, 1 / 60); set(p, x, y, z); G.run(120, 1 / 60); r.lost = p.hpMax - p.hp; p.hp = p.hpMax * 0.25; G.run(600, 1 / 60); r.left = +(p.hp / p.hpMax).toFixed(3); r.alive = !p.dead;
-      if (id === 'ironhaven-hammers') { const f = G.foes.find((q) => q.zone === G.zone && !q.dead), up = f.update; f.update = () => {}; set(f, x, y, z); G.run(1200, 1 / 60); r.foe = [+(f.hp / f.hpMax).toFixed(2), f.dead].join(); f.update = up; }
+      if (id === 'ironhaven-hammers') { const f = G.foes.find((q) => q.zone === G.zone && !q.dead), up = f.update; f.update = () => {}; set(f, x, y, z); G.run(2400, 1 / 60) /* (it has the third grade's health: half a minute of it) */; r.foe = [+(f.hp / f.hpMax).toFixed(2), f.dead].join(); f.update = up; }
       Z.clearAt = clear;
     }
     G.noDraw = was; return out;

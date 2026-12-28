@@ -109,7 +109,6 @@ seal_dead Taken: the wind dies
 seal_ring_out A ring goes dark and settles
 seal_yours The power in your hand, mended
 seal_yours_dark The power in your hand, taken
-seal_breath The breath of wind you send
 seal_vane0 A hung ring sings, the lowest
 seal_vane1 The second
 seal_vane2 The third
