@@ -6,6 +6,11 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The sea's chart (28 Dec 2026, 16:29 UTC; a note on the control room; recorded by a local session)
+- **A map for the sea** (3858, `sea-chart`). **Michael:** "Looks right, but we should have tooltips for when we hover over locations that are both discovered & undiscovered. Undiscovered should give us some small indication of what's
+there, for something like 'danger level' or a field like that. If discovered, a brief description of what the location is (from the player character's perspective), and whether or not there remains something to be discovered/completed
+there. If the intended discovery / activity is complete, it should be indicated somehow." *In hand:* Session 3907.
+
 ### The fog's crews, climbing, the ship as a home, and voices that sound alive (28 Dec 2026, 16:02 to 16:20 UTC; taps and notes on the control room; recorded by a local session)
 - **The fog wants your ship too** (3851, `sea-fog-last`). **Michael:** "They should not attack you with weapons - they should grab you and try to drag you into the water - you should have to click with LMB fast to break free. Should be
 1-2 seconds, but this can stack and become longer if multiple crewmen grab you. Their grab should be slightly telegraphed so you can dodge / interrupt it with an attack. Also, having the water be diveable, but showing nothing but dark
