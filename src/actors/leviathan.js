@@ -543,7 +543,7 @@ export function attachLeviathan(f) {
   e.fell = () => { f.aggro(true); e.sail[3] = e.sail[4] = 0; e.torn[3] = e.torn[4] = 1; lay(e, 4, 0.95, -184.5, 1, 0); e.falls = 1; e.fallS = 1; e.strip = null; e.way = null; e.v = 0; e.landed = true; e.thudT = G.t; e.lowAt = f.hp; to(e, 'down'); e.t = -1.5; e.wince = null; f.anim.update(1e-3); };
   const die = f.onDie.bind(f); f.onDie = (from, kx, kz) => { const d = open(f) || e.state === 'rise'; if (!d) fall(f); e.shrugT = 0; e.blow = 0; e.windT = 0; e.ga = null; e.wince = null; hush(f); if (e.strip) { const m = e.strip.mid; f.pos.set(m[0], m[1] - 0.95, m[2]); } else { f.pos.set(clamp(body.p[4].x, -12, 12), 0, clamp(body.p[4].z, -193, -176)); if (Math.hypot(f.pos.x - 8, f.pos.z + 178) < 3) f.pos.z = -183; } die(from, kx, kz); };
   const reset = f.reset.bind(f); f.reset = () => { hush(f); if (G.boss === f) G.boss = null; const keepB = { body, floor, head: e.head, dir: e.dir, trail: e.trail }; reset(); Object.assign(e, fresh(), keepB, { rim: null, up: null }); begin(); last = f.hp; };
-  const dispose = f.dispose.bind(f); f.dispose = () => { hush(f); if (G.boss === f) G.boss = null; dispose(); floor.dispose(); body.dispose(); };
+  const dispose = f.dispose.bind(f); f.dispose = () => { hush(f); field = undefined; if (G.boss === f) G.boss = null; dispose(); floor.dispose(); body.dispose(); };
 }
 
 // ---- its way about the hall ----
@@ -554,7 +554,7 @@ export function attachLeviathan(f) {
 const C = 4, X0 = -50, Y0 = -43, Z0 = -194, NX = 26, NY = 27, NZ = 35, N = NX * NY * NZ;
 const known = new Int8Array(N), cost = new Float32Array(N), from = new Int32Array(N), mark = new Uint32Array(N), shut = new Uint32Array(N); let turn = 0;
 /* what stands in the hall can change (the bridge that is let down): asked afresh when it wakes */
-function forget() { known.fill(0); if (field) { if (standing().s === laid_) field.forget(); else field = undefined; } }
+function forget() { known.fill(0); if (field && standing().s === laid_) field.forget(); else field = undefined; }
 function clear(x, y, z, r) { return !Zones.gate.blocked(x, y, z, r); }
 /* room for a body this wide: what is built is asked at a girth, but the hall's own walls are ground that stands higher and are asked for only at a point, so they are felt for on every side */
 const ROUND = [[1, 0], [0.7, 0.7], [0, 1], [-0.7, 0.7], [-1, 0], [-0.7, -0.7], [0, -1], [0.7, -0.7]];
