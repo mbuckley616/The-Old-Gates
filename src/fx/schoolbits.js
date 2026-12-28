@@ -15,7 +15,7 @@ float fb(vec2 p){ return vn(p) * 0.55 + vn(p * 2.1 + 7.3) * 0.3 + vn(p * 4.3 + 1
 const OVER = { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation };
 
 /* a pool of things that each run on the clock from the moment they are made: written once, moved by the shader */
-class Pool {
+export class Pool {
   constructor(put, g, mat, n, names, order) {
     this.n = n; this.i = 0; this.until = 0; this.a = {}; this.dirty = false;
     for (const k of names) { const at = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); at.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, at); this.a[k] = at; }
@@ -27,7 +27,7 @@ class Pool {
   tick() { this.m.visible = TIME.value < this.until; if (this.dirty) { this.dirty = false; for (const k in this.a) this.a[k].needsUpdate = true; } }
   clear() { this.until = 0; this.m.visible = false; const a = this.a.aO.array; for (let i = 0; i < this.n; i++) a[i * 4 + 3] = -99; this.dirty = true; }
 }
-const quads = (seg) => { const g = new THREE.InstancedBufferGeometry(), P = [], I = []; for (let i = 0; i <= seg; i++) P.push(-1, i / seg * 2 - 1, 0, 1, i / seg * 2 - 1, 0); for (let i = 0; i < seg; i++) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); return g; };
+export const quads = (seg) => { const g = new THREE.InstancedBufferGeometry(), P = [], I = []; for (let i = 0; i <= seg; i++) P.push(-1, i / seg * 2 - 1, 0, 1, i / seg * 2 - 1, 0); for (let i = 0; i < seg; i++) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); return g; };
 
 /* ---- flame, thrown (Michael, 25 Dec 2026: "I want them to travel outward a bit, and then slowly fade, kind of like a
    flamethrower"). Each tongue leaves the blade fast, slows against the air, grows, is lifted by its own heat, and is eaten

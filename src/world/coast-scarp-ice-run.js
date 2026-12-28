@@ -127,7 +127,7 @@ function meet(f, p, room, hall) {
   const held = got || (how === 'none' && take(p, f, 'held'));   /* a power that stops the blow does not stop the weight behind it */
   if (held) { p.pos.y += 0.35; if (room) fling(p, f, 4.5 * R.dir, 3.2, rnd(1)); else fling(p, f, -12, 4.6, 0); if (p.down) { p.down.lieFor = room ? 0.6 : 1.3; R.slid = { t: 0, v: 0, room }; } }
   say('ic_slam', p.pos, 1); frost(p.pos.x, p.pos.y + 0.8, p.pos.z, 22, 2.2); G.cam?.shake(0.6); R.met = 'past';
-  if (R.on && room) { R.tries++; const was = G.t - (G.schoolsOf ? G.schoolsOf.mix.four.flowT : -9); R.say = { t: G.t + 1.6, text: was < 1.8 ? `Too soon. Press ${dodgeKey()} just as it reaches you` : `Press ${dodgeKey()} just as it reaches you` }; R.stop = Math.min(R.stop, R.x + 0.9); }
+  if (R.on && room) { R.tries++; const was = G.t - (G.schoolsOf ? G.schoolsOf.mix.four.flowT : -9); R.say = { t: G.t + 1.6, text: was < G.schoolsOf.mix.four.K.secs + 1.25 ? `Too soon. Press ${dodgeKey()} just as it reaches you` : `Press ${dodgeKey()} just as it reaches you` }; R.stop = Math.min(R.stop, R.x + 0.9); }
 }
 /* it goes through you: half a second with no sound in it, green light, and water on both sides of you. Then it cannot stop */
 function through(p) {
