@@ -5,7 +5,7 @@
 //     size   how high an x stands, in the picture's points      nib, hair  the pen's broad way and its narrow one      turn  how it is held, in radians
 //     slant  how far a letter leans      wide  of a letter      gap   between two      tall  how far what stands up stands up
 //     shake  how unsure it is            join  whether a letter runs into the next     ink   its colour      dry   how far a dip of ink goes pale before the next
-//     set    'old' for the letters of the oldest hands (a, d, f, g, i and t have another way there; the r and s of such a hand are left out, since the one reads now as a p and the other as an r)
+//     set    'old' for the letters of the oldest hands (a and f have another way there; the d, g, i, r, s and t of such a hand are left out, since nobody now can read them: Session 3939)
 // `write(c, text, x, y, hand, R)` puts it down with its foot at y and answers with where it ends; `long(text, hand)` is how far that will be.
 const TAU = Math.PI * 2;
 
@@ -70,8 +70,7 @@ const WAYS = {
 };
 /* the oldest hands' own */
 const OLD = {
-  a: '.84 .6,.98 .3,.94 .07,.5 .2,.06 .46,.12 .64,.6 .66,1!|.66,1 .64,.3 .74,.02 .9,.12', d: '.8 .2,1.5! .5,1.24 .68,.62 .5,.06 .2,.04 .07,.5 .28,.94 .58,.86', f: '.66 .14,.94! .16,.1 .1,-.8!|.14,.66 .34,1.02 .64,.94|.04,.34! .56,.38', g: '.8 .04,.98! .74,1!|.4,.98 .24,.66 .54,.4 .62,-.2 .36,-.74 .08,-.52',
-  t: '.66 .04,.98! .64,1!|.3,.98 .12,.5 .22,.06 .48,.02 .66,.22', i: '.36 .02,.86! .14,.98! .13,.24 .22,.02 .38,.14',
+  a: '.84 .6,.98 .3,.94 .07,.5 .2,.06 .46,.12 .64,.6 .66,1!|.66,1 .64,.3 .74,.02 .9,.12', f: '.66 .14,.94! .16,.1 .1,-.8!|.14,.66 .34,1.02 .64,.94|.04,.34! .56,.38', 
 };
 /* a mark over a letter: the long one of the oldest names */
 const OVER = { á: 'a', é: 'e', í: 'i', ó: 'o', ú: 'u', Á: 'A', É: 'E', Í: 'I', Ó: 'O', Ú: 'U' };
