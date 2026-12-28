@@ -1562,6 +1562,7 @@ function buildGraph() {
   for (const k of MOOD_KEYS) { const m = MOODS[k]; m.on = false; m.in = gainTo(0, bus.music.in); m.in.connect(gainTo(m.wet, bus.music.rev)); }
   Battle.join(ctx, bus.music.in);
   Wood.join(ctx, bus.music.in);
+  KIT.way = () => (ctx ? [ctx, bus.sfx.in] : null);   /* the way in for recorded players who are an effect and not a music (core/stonesounds.js; Session 3826) */
   /* the glass's own room (GLASS): what the piano sends goes in above `floor` Hz, once clean and once as an echo that
      answers itself, and what the room gives back is music like the rest, under the music's volume */
   {
