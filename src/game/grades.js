@@ -173,7 +173,7 @@ const two = (id, kind, x, z, tx, tz, more) => ({ id: 'grades:' + id, kind, x, z,
 export const PAIRS = {
   vale: { at: [SITES.bear.x + 19, SITES.bear.z + 18], look: [SITES.bear.x + 1, SITES.bear.z + 3], rows: (t) => [two('wolf', 'wolf', SITES.bear.x + 1, SITES.bear.z + 13, ...t), two('bear', 'bear', SITES.bear.x, SITES.bear.z - 3, ...t, { sight: 12 })] },
   deepwood: { at: [LAIR.x + 44, LAIR.z], look: [LAIR.x + 8, LAIR.z + 1], rows: (t) => [two('wolf', 'wolf', LAIR.x + 27, LAIR.z + 4.5, ...t), two('troll', 'troll', LAIR.x + 8, LAIR.z - 1, ...t)] },
-  ironhaven: { at: [-466, -721], look: [-486, -730], rows: (t) => [two('wolf', 'wolf', -478, -724, ...t)] },
+  ironhaven: { at: [-466, -721], look: [-486, -730], rows: (t) => [two('wolf', 'wolf', -481.5, -727.5, ...t)] },
   coast: { at: [630, -858], look: [664, -863], rows: (t) => [two('0', 'bandit', 650, -853, ...t)] },
 };
 MORE.push((region) => (PAIRS[region] && flag('grade_' + region) ? PAIRS[region].rows(PAIRS[region].at).map((o) => ({ ...o, zone: region })) : []));
