@@ -89,24 +89,6 @@ try {
   });
   t.check('the open sea in a stiff wind lifts and leans the ship (never past 9 degrees) and carries whoever is on her deck or in the water, sliding, hurting and turning nobody; the vale’s water is flat', swell.slid < 0.02 && swell.off === 0 && swell.rise > 1.5 && swell.lean < 0.157 && swell.view < 1e-6 && swell.jump < 0.2 && swell.wet < 0.1 && swell.bob > 0.8 && swell.hurt === 0 && swell.flat, JSON.stringify(swell));
 
-  /* the rooms under your ship's decks (Session 3861): walked down into from her wheel with no fade, stood still in a high sea at 30 and at 144 steps a second, run and
-     rolled against from inside, and slept in while she sails */
-  const below = await page.evaluate(async () => {
-    const was = G.noDraw; G.jump('ship-home'); G.noDraw = true; G.sail.trim(2); G.run(120, 1 / 60); G.tap('interact'); G.run(40, 1 / 60); const p = G.player, s = G.sail, D = s.ship.deck, v = p.pos.clone(), at = () => D.local(p.pos, v), o = { stuck: '', dark: 0 }, TAU = Math.PI * 2;
-    const go = (x, z) => { let n = 0; G.hold('forward', true); while (n++ < 300) { const l = at(), dx = x - l.x, dz = z - l.z; if (Math.hypot(dx, dz) < 0.3) break; G.cam.yaw = D.yaw + Math.atan2(-dx, -dz); G.run(1, 1 / 30); o.dark = Math.max(o.dark, G.post.final.uniforms.uFade ? G.post.final.uniforms.uFade.value : 0); } G.hold('forward', false); G.run(6, 1 / 30); if (n > 299 && !o.stuck) o.stuck = [x, z, at().toArray().map((q) => q.toFixed(2))].join(' '); };
-    const put = (x, y, z) => { D.world(x, y + 0.02, z, p.pos); p.vel.set(0, 0, 0); p.deck = D; p.deckK = 1; p.grounded = true; p.act = null; G.run(3, 1 / 30); };
-    for (const [x, z] of [[2.6, 7.5], [2.6, 5.6], [2.6, 1.9], [0, 2.9], [0, 6.6], [0, 8.6], [-0.9, 9.9]]) go(x, z); o.cabin = at().y; for (const [x, z] of [[0, 8.6], [0.9, 8], [2, 8], [2, 4.2], [1.2, 3.6], [0.9, 1], [0.9, -0.9], [0.6, -8.4]]) go(x, z); o.hold = at().y; o.in = G.Below.has(p);
-    /* still */
-    G.jump('ship-cabin-night'); G.noDraw = true; G.run(10, 1 / 30); o.still = []; for (const hz of [30, 144]) for (const q of [[0.2, 1.5, 12.6], [0.6, -0.8, -6]]) { put(...q); const a = at().clone(), e = G.cam.yaw - D.yaw, pit = G.cam.pitch; let far = 0, turn = 0, wet = 0; for (let i = 0; i < 2 * hz; i++) { G.run(1, 1 / hz); far = Math.max(far, at().distanceTo(a)); turn = Math.max(turn, Math.abs(G.cam.yaw - D.yaw - e), Math.abs(G.cam.pitch - pit)); wet = Math.max(wet, p.wet); } o.still.push([far, turn, wet]); }
-    /* thrown at her sides */
-    o.out = []; for (const q of [[0, 1.5, 7], [-1.2, 1.5, 10.6], [1.7, -0.8, 0.6], [0.9, -0.8, 1], [0.6, -0.8, -8.3]]) for (let k = 0; k < 8; k++) { put(...q); G.hold('sprint', true); G.hold('forward', true); for (let i = 0; i < 36; i++) { G.cam.yaw = D.yaw + (k + 0.44) / 8 * TAU; G.run(1, 1 / 30); if (i === 5) G.tap('jump'); if (i === 18) G.tap('dodge'); } G.hold('forward', false); G.hold('sprint', false); G.run(12, 1 / 30); const l = at(); if (p.deck !== D || p.wet > 0 || l.y < -0.9 || Math.abs(l.x) > 3.7) o.out.push([q, k, l.toArray().map((n) => n.toFixed(1))].join(' ')); }
-    /* asleep, and she sails on */
-    s.set = 2; s.v = 14; put(1.5, 1.5, 10.2); o.ask = G.prompt && G.prompt.label; if (G.prompt) G.prompt.go(); await new Promise((r) => setTimeout(r, 0)); G.run(120, 1 / 30); const a = at().clone(), w = G.crossing.at(), c = D.local(G.camera.position, v.clone()); G.run(90, 1 / 30); const w2 = G.crossing.at(); o.bed = [G.rest.on, G.S.w.restAt, p.mode].join(); o.lay = at().distanceTo(a); o.eye = D.local(G.camera.position, v.clone()).distanceTo(c); o.went = Math.hypot(w2[0] - w[0], w2[1] - w[1]);
-    G.rest.leave(); G.run(70, 1 / 30); o.up = p.grounded && p.deck === D; o.errs = G.errs.length; for (const f of ['ship', 'sea']) G.S.w.flags[f] = undefined; G.S.w.restAt = 'crypt'; G.run(2, 1 / 30); o.gone = !G.Below.on; G.noDraw = was; return o;
-  });
-  t.check('the rooms under the ship’s decks are walked down into from her wheel with no fade, stood in without sliding or turning at 30 and at 144 steps a second, and not left through her sides', !below.stuck && below.dark < 0.01 && below.in && Math.abs(below.cabin - 1.5) < 0.05 && Math.abs(below.hold + 0.8) < 0.05 && below.still.every((q) => q[0] < 0.05 && q[1] < 0.001 && q[2] === 0) && !below.out.length, JSON.stringify(below));
-  t.check('one asleep in her bunk is carried with her, and the view with them', below.ask === 'Sleep' && below.bed === 'true,ship,rest' && below.lay < 0.02 && below.eye < 0.05 && below.went > 20 && below.up && below.gone, JSON.stringify(below));
-
   /* the dark lighthouse (Session 3814): climbed from its quay to its lamp by somebody with no power, on foot and by jumps, unhurt; lit by hand, for good; and leapt from into the sea */
   /* every storey of the lighthouse, by the triangles it is drawn with, four spots to the metre: where a floor is drawn a body is held (Session 3824: a quarter
      of two of its floors held nobody, and a climber who walked one line up it never found out) */
@@ -155,6 +137,24 @@ try {
     for (const f of ['ship', 'sea', 'fog:plank']) G.S.w.flags[f] = undefined; G.run(2, 1 / 30); o.after = !!G.music; return o;
   });
   t.check('the eleven ships in the fog are walked in to the chest and back by another way, on foot, dry and unhurt; the plank behind goes; and a net brings a swimmer up onto each', !fog.stuck.length && fog.dry && fog.hurt <= 0 && fog.ask === 'Open the chest' && fog.gone && fog.home && !fog.nets.length && !fog.after, JSON.stringify(fog));
+
+  /* the rooms under your ship's decks (Session 3861): walked down into from her wheel with no fade, stood still in a high sea at 30 and at 144 steps a second, run and
+     rolled against from inside, and slept in while she sails */
+  const below = await page.evaluate(async () => {
+    const was = G.noDraw; G.jump('ship-home'); G.noDraw = true; G.sail.trim(2); G.run(120, 1 / 60); G.tap('interact'); G.run(40, 1 / 60); const p = G.player, s = G.sail, D = s.ship.deck, v = p.pos.clone(), at = () => D.local(p.pos, v), o = { stuck: '', dark: 0 }, TAU = Math.PI * 2;
+    const go = (x, z) => { let n = 0; G.hold('forward', true); while (n++ < 300) { const l = at(), dx = x - l.x, dz = z - l.z; if (Math.hypot(dx, dz) < 0.3) break; G.cam.yaw = D.yaw + Math.atan2(-dx, -dz); G.run(1, 1 / 30); o.dark = Math.max(o.dark, G.post.final.uniforms.uFade ? G.post.final.uniforms.uFade.value : 0); } G.hold('forward', false); G.run(6, 1 / 30); if (n > 299 && !o.stuck) o.stuck = [x, z, at().toArray().map((q) => q.toFixed(2))].join(' '); };
+    const put = (x, y, z) => { D.world(x, y + 0.02, z, p.pos); p.vel.set(0, 0, 0); p.deck = D; p.deckK = 1; p.grounded = true; p.act = null; G.run(3, 1 / 30); };
+    for (const [x, z] of [[2.6, 7.5], [2.6, 5.6], [2.6, 1.9], [0, 2.9], [0, 6.6], [0, 8.6], [-0.9, 9.9]]) go(x, z); o.cabin = at().y; for (const [x, z] of [[0, 8.6], [0.9, 8], [2, 8], [2, 4.2], [1.2, 3.6], [0.9, 1], [0.9, -0.9], [0.6, -8.4]]) go(x, z); o.hold = at().y; o.in = G.Below.has(p);
+    /* still */
+    G.jump('ship-cabin-night'); G.noDraw = true; G.run(10, 1 / 30); o.still = []; for (const hz of [30, 144]) for (const q of [[0.2, 1.5, 12.6], [0.6, -0.8, -6]]) { put(...q); const a = at().clone(), e = G.cam.yaw - D.yaw, pit = G.cam.pitch; let far = 0, turn = 0, wet = 0; for (let i = 0; i < 2 * hz; i++) { G.run(1, 1 / hz); far = Math.max(far, at().distanceTo(a)); turn = Math.max(turn, Math.abs(G.cam.yaw - D.yaw - e), Math.abs(G.cam.pitch - pit)); wet = Math.max(wet, p.wet); } o.still.push([far, turn, wet]); }
+    /* thrown at her sides */
+    o.out = []; for (const q of [[0, 1.5, 7], [-1.2, 1.5, 10.6], [1.7, -0.8, 0.6], [0.9, -0.8, 1], [0.6, -0.8, -8.3]]) for (let k = 0; k < 8; k++) { put(...q); G.hold('sprint', true); G.hold('forward', true); for (let i = 0; i < 36; i++) { G.cam.yaw = D.yaw + (k + 0.44) / 8 * TAU; G.run(1, 1 / 30); if (i === 5) G.tap('jump'); if (i === 18) G.tap('dodge'); } G.hold('forward', false); G.hold('sprint', false); G.run(12, 1 / 30); const l = at(); if (p.deck !== D || p.wet > 0 || l.y < -0.9 || Math.abs(l.x) > 3.7) o.out.push([q, k, l.toArray().map((n) => n.toFixed(1))].join(' ')); }
+    /* asleep, and she sails on */
+    s.set = 2; s.v = 14; put(1.5, 1.5, 10.2); o.ask = G.prompt && G.prompt.label; if (G.prompt) G.prompt.go(); await new Promise((r) => setTimeout(r, 0)); G.run(120, 1 / 30); const a = at().clone(), w = G.crossing.at(), c = D.local(G.camera.position, v.clone()); G.run(90, 1 / 30); const w2 = G.crossing.at(); o.bed = [G.rest.on, G.S.w.restAt, p.mode].join(); o.lay = at().distanceTo(a); o.eye = D.local(G.camera.position, v.clone()).distanceTo(c); o.went = Math.hypot(w2[0] - w[0], w2[1] - w[1]);
+    G.rest.leave(); G.run(70, 1 / 30); o.up = p.grounded && p.deck === D; o.errs = G.errs.length; for (const f of ['ship', 'sea']) G.S.w.flags[f] = undefined; G.S.w.restAt = 'crypt'; G.run(2, 1 / 30); o.gone = !G.Below.on; G.noDraw = was; return o;
+  });
+  t.check('the rooms under the ship’s decks are walked down into from her wheel with no fade, stood in without sliding or turning at 30 and at 144 steps a second, and not left through her sides', !below.stuck && below.dark < 0.01 && below.in && Math.abs(below.cabin - 1.5) < 0.05 && Math.abs(below.hold + 0.8) < 0.05 && below.still.every((q) => q[0] < 0.05 && q[1] < 0.001 && q[2] === 0) && !below.out.length, JSON.stringify(below));
+  t.check('one asleep in her bunk is carried with her, and the view with them', below.ask === 'Sleep' && below.bed === 'true,ship,rest' && below.lay < 0.02 && below.eye < 0.05 && below.went > 20 && below.up && below.gone, JSON.stringify(below));
 
   /* the drowned town (Session 3818): its tower is climbed out of the sea with no power, unhurt; its bell is answered from below; the ship is tied up by hand at the flat rock; the stone at the top gives skating;
      and one room under the water holds air: the breath comes back there, its floor is walked, and it is left by diving */
