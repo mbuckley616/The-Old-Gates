@@ -220,7 +220,7 @@ try {
     out.errs = G.errs.slice(); return out;
   });
   t.check('the pack shows you in the chosen thing before it is worn: mail and a helm on you, a weapon out in your hand, a shield or a torch in the other, a thing with no place on you by itself on the same stand (Session 3622), and what you already wear as you are; choosing wears nothing; it is drawn on the page; the body goes when the pack shuts',
-    fig.apple === 'alone apple true' && fig.back === 'on you' && fig.asYouAre && fig.mail === 'yours none away mail bare' && fig.hat === 'yours none away plain kettle' && fig.sword === 'ironsword none out plain bare' && fig.great === 'greatsword none out plain bare'
+    fig.apple === 'alone apple true' && fig.back === 'on you' && fig.asYouAre && fig.mail === 'yours none away mail bare' && fig.hat === 'yours none away plain kettle' && fig.sword === 'ironsword none out plain bare' && fig.great === 'irongreat none out plain bare'
     && fig.shield === 'yours shield away plain bare' && fig.torch === 'yours torch away plain bare' && fig.untouched && fig.bothHands === 'none shield away plain bare' && fig.shown === true && fig.drawn === 1 && fig.ink > 0.03 && fig.ink < 0.6 && fig.on && !fig.off && fig.errs.length === 0, JSON.stringify(fig));
 
   // the thing alone on the shop's card (his C of 14 Dec 2026, the shop's half; ui/figure.js, makeThing): what the hand would
