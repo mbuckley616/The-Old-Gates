@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Old Gates: the old stones</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- what is heard as an old stone gives its power, six times, layer by layer, without the world (src/stonespage.js; Session 3915). index.html?stones comes here -->
+<style>
+html{background:#14110d;color:#e9dfc8;font:17px/1.4 Georgia,'Times New Roman',serif;-webkit-text-size-adjust:100%}
+body{margin:0}
+main{max-width:760px;margin:0 auto;padding:18px 14px 80px}
+h1{font-size:28px;margin:0 0 4px;font-weight:normal;color:#e8c98a}
+h3{font-size:18px;margin:0;font-weight:normal;color:#e8c98a;flex:1}
+p{margin:6px 0}
+a{color:#e8c98a}
+.what{color:#bdb09a;font-size:15px}
+.small{color:#a3977f;font-size:14px}
+button,input,textarea{font:inherit;box-sizing:border-box}
+button{font-size:15px;min-height:44px;padding:6px 10px;border-radius:6px;border:1px solid #6b5a3c;background:#2a2318;color:#f3e6c8;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #e8c98a;outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+button[aria-pressed=true]{background:#e8c98a;color:#1b1712;border-color:#e8c98a}
+.bar{position:sticky;top:0;z-index:2;background:#14110d;padding:8px 0;border-bottom:1px solid #3a3226}
+.now{color:#e8c98a;min-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;align-items:center}
+.out{display:block;width:100%;height:110px;margin-top:8px;background:#1b1712;color:#e9dfc8;border:1px solid #6b5a3c;border-radius:6px;padding:8px;font-size:15px}
+h2{font-size:23px;margin:34px 0 4px;font-weight:normal;color:#e8c98a}
+section{margin:14px 0;scroll-margin-top:120px}
+.note{display:block;width:100%;height:76px;margin:16px 0 0;padding:8px;background:#1b1712;color:#f3e6c8;border:1px solid #6b5a3c;border-radius:6px;font-size:16px}
+.note::placeholder{color:#a3977f}
+[hidden]{display:none!important}
+.piece{border:1px solid #3a3226;border-radius:8px;padding:12px}
+.piece h2{margin:0}
+.hear{width:100%;min-height:64px;font-size:22px;color:#e8c98a;margin:8px 0 10px;position:relative;overflow:hidden}
+.hear i{position:absolute;left:0;bottom:0;height:5px;width:100%;background:#e8c98a;transform-origin:0 50%;transform:scaleX(0)}
+.is-on .hear{background:#5a4623;border-color:#e8c98a}
+.layer{border-top:1px solid #3a3226;padding:8px 0}
+.set{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:4px}
+.set button{padding:6px 2px;font-size:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+</style>
+</head>
+<body>
+<main id="stones"><p class="what">Getting the music…</p></main>
+<script type="module" src="src/stonespage.js"></script>
+</body>
+</html>

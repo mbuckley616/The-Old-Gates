@@ -4,7 +4,9 @@
 import { COMING } from '../core/idle.js';
 import { G, say } from '../game/ctx.js';
 import * as Land from '../world/land.js';
-import { S, ITEMS, SKILLS, levelDue, count } from '../game/state.js';
+import { S, ITEMS, SKILLS, RARITY, levelDue, count } from '../game/state.js';
+/* the ladder of rarity's inks, handed to the pages' styles from the one table (Session 3909) */
+RARITY.forEach((r, i) => { if (r.ink) { const s = document.documentElement.style; s.setProperty('--r' + i, r.ink); s.setProperty('--r' + i + '-pale', r.pale); } });
 import { tintOf } from '../game/brew.js';
 G.on('mendStopped', () => G.emit('note', 'The mending stops.'));
 import { QUESTS, active, objective, stage, Talk, SPELLS } from '../game/quests.js';
@@ -193,8 +195,8 @@ export const HUD = {
     }
     B.hp.b.classList.toggle('low', p.hp < p.hpMax * 0.3);
     B.hp.b.classList.toggle('venom', S.c.poison > 0);   /* poisoned: the health bar goes green for as long as it runs (game/state.js, `poison`; Session 3449) */
-    { const bd = p.down && !p.dead && !p.dying ? p.down.bound : null, k = bd ? Math.round(bd.v * 200) : -1;
-      if (this._slip !== k) { if ((this._slip >= 0) !== (k >= 0)) { this.slip.classList.toggle('on', k >= 0); if (k >= 0) this.slipText.innerHTML = 'Press <b>' + (G.Input.pad ? 'RB' : 'Left mouse') + '</b> fast to tear free'; } this._slip = k; if (k >= 0) this.slipFill.style.width = k / 2 + '%'; }
+    { const bd = p.dead || p.dying ? null : p.down ? p.down.bound : p.clutch || null /* (held under water: world/foggrab.js; Session 3904) */, k = bd ? Math.round(bd.v * 200) : -1, sy = bd && bd.say; if (bd && this._slip >= 0 && this._say !== sy) this._slip = -1; this._say = sy;
+      if (this._slip !== k) { if ((this._slip >= 0) !== (k >= 0)) { this.slip.classList.toggle('on', k >= 0); if (k >= 0) this.slipText.innerHTML = 'Press <b>' + (G.Input.pad ? 'RB' : 'Left mouse') + (sy === undefined ? '</b> fast to tear free' : '</b> fast to break free' + (sy === 'power' ? ', or hold <b>' + (G.Input.pad ? 'A' : 'Space') + '</b>' : '')); } this._slip = k; if (k >= 0) this.slipFill.style.width = k / 2 + '%'; }
       if (bd) this.slip.classList.toggle('pull', G.t - bd.last < 0.14); }
     /* food mending (Session 3447): the health still to come is a pale green stretch ahead of the bar, which the bar
        grows into; a blow takes the stretch away */
@@ -212,7 +214,7 @@ export const HUD = {
     /* (and with a staff or a wand out, always: every cast of theirs goes where it points; Session 3896) */
     this.dot.classList.toggle('on', (!!p.aiming || (!!p.magic && !!p.armed && !p.block && !p.gliding && G.control && !G.talking && (p.mode === 'move' || p.mode === 'attack' || p.mode === 'roll'))) && !p.target && !p.dead);
     { const on = !!p.sneak && !p.dead, w = on ? watched(p) : 0; if (this._eye !== (on ? w : -1)) { this._eye = on ? w : -1; this.eye.className = 'eye' + (on ? ' on s' + w : ''); } }
-    const sp = S.c.spell ? SPELLS[S.c.spell] : null; txt(this.spell, sp ? (G.Input.pad ? 'LT' : 'F') + '  ' + sp.name + ' — “' + sp.gloss + '”' : ''); this.spell.classList.toggle('dim', !!sp && p.mp < (p.spell ? p.spell.cost : 0));
+    const sp = S.c.spell ? SPELLS[S.c.spell] : null; txt(this.spell, sp ? (G.Input.pad ? 'LT' : 'F') + '  ' + sp.name + ' — “' + sp.gloss + '”' + (sp.out && sp.out() ? ' · again to end it' : sp.left && sp.left() > 0 ? ' · ' + Math.ceil(sp.left()) : '') : ''); this.spell.classList.toggle('dim', !!sp && (p.mp < (p.spell ? p.spell.cost : 0) || (sp.left && sp.left() > 0)));
     txt(this.lvl, S.c.points > 0 ? 'Points to place: rest, or open your character sheet (' + (G.Input.pad ? 'View' : 'K') + ')' : levelDue() ? 'A level is earned: rest at a shrine, a bed or a camp fire' : '');
     // ---- compass
     const cy = G.cam.yaw, W = 460, K = W / 2.2;

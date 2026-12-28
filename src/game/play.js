@@ -378,6 +378,7 @@ function apply() {
   const p = G.player; Shots.clear();
   /* a telling that begins while the glass still hangs (game/opening.js) takes it down first */
   if (G.opening) G.opening.stop();
+  if (G.gatecast) G.gatecast.clear();   /* a cast still out, and its wait (game/gatecast.js; Session 3912) */
   if (G.feast) G.feast.stop();   /* and the stage of a draft's jump-in (game/feast.js) */
   if (LATE.here) LATE.all.Diving.sync();   /* the diving test's place, there on its links alone (game/diving.js; Session 3614) */
   Rest.sync();   /* nobody is resting in a telling just taken up, and its wayshrines are lit as it found them (game/rest.js) */
@@ -562,7 +563,7 @@ export const Play = {
     G.on('sigil', () => { syncSpell(); spawnFoes(true); G.cam.shake(0.6); });
     G.on('skills', syncSpell);
     G.on('castFire', () => {
-      const sp = SPELLS[S.c.spell]; if (!sp) return; const k = perk('arcana', 50) ? 1.25 : 1;
+      const sp = SPELLS[S.c.spell]; if (!sp) return; if (sp.cast) { sp.cast(p); return; } /* a gate's (game/gatecast.js; Session 3912) */ const k = perk('arcana', 50) ? 1.25 : 1;
       if (sp.kind === 'heal') { p.hp = Math.min(p.hpMax, p.hp + sp.power * k); G.fx.heal(p); say('heal', p.pos); gain('arcana', 3); return; }
       const from = p.anim.hand(-1, new V3()), t = p.target || p.assist(p.yaw, 24), dir = new V3();
       if (t) t.centre(dir).sub(from).normalize(); else dir.set(p.fx, 0.01, p.fz).normalize();
@@ -590,6 +591,7 @@ export const Play = {
     Shots.update(dt); Tutor.update(dt);
     /* the staff: light gathers at its head while a cast is held, and the ward stands before the body while it is up */
     if (G.schoolsOf) G.schoolsOf.update(dt, real);
+    if (G.gatecast) G.gatecast.update(dt);   /* what a great gate gives to cast (Session 3912) */
     const act = p.act, cw = carved(), up = !!cw && p.ward && p.block && !p.dead; wardK = Math.max(0, wardK - dt * 3.5);
     if (cw && act && act.def.word && act.def.drawn && !act.fired && act.t >= act.def.hold - 0.06 && p.anim.blade(_a, _b)) G.fx.mote(_b, (G.schools && G.schools.hue) || cw.color, clamp(act.held / (0.5 * (p.casts.gather || 1)), 0, 1));
     if (wardM) { wardM.visible = up || (!!cw && wardK > 0); if (wardM.visible) { wardM.position.set(p.pos.x + p.fx * 0.74, p.pos.y + 1.12, p.pos.z + p.fz * 0.74); wardM.rotation.y = p.yaw; wardM.scale.setScalar(1 + wardK * 0.35); wardM.material.opacity = (up ? 0.3 + 0.06 * Math.sin(G.t * 9) : 0) + wardK * 0.7; } }
@@ -602,7 +604,7 @@ export const Play = {
     for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= dt; if (timers[i].t <= 0) { const f = timers[i].fn; timers.splice(i, 1); f(); } }
     // the clock, and what your choice did to the light
     const h = G.sky.hour; if (h < lastHour - 12) S.w.day++; lastHour = h; S.w.hour = h; Market.tick(); Lodgings.tick(p, dt); if (G.act) G.act.tick(dt);   /* the first act joined (Session 3700) */
-    cor = damp(cor, S.w.corrupt / 3, 0.35, dt); U.uCorrupt.value = cor; G.sky.cover = 0.5 - 0.17 * cor;
+    cor = damp(cor, G.corruptHeld ?? S.w.corrupt / 3, 0.35, dt); /* (`corruptHeld`: a scene that has not come to it yet, game/sealmoment.js; Session 3913) */ U.uCorrupt.value = cor; G.sky.cover = 0.5 - 0.17 * cor;
     // the way out of a region, walked
     if (!busy && !p.dead && G.control && !G.opening && isOpen(G.zone)) { const q = G.ride && G.ride.phase ? G.ride.lead() : p.pos /* (a horse is taken through a little sooner, by its pace: Session 3578) */, w = wayAt(q.x, q.z), next = !w && nearing(q.x, q.z); if (w) travel(w); else if (next && G.crossing && !G.crossing.on) G.crossing.ahead(next, 1e9, dt) /* (`G.crossing` comes after the first frame: Session 3895) */; else if (G.atDoors) G.atDoors(p, dt) /* the room behind the door one walks up to (world/roomkit.js) */; }
     /* and an edge that is no way: the wind off it turns you back (world/regions.js, `edgeWind`), and says so once each
@@ -665,7 +667,7 @@ export const Play = {
       /* another region's water, heard as its definition says (`heard`; the Deepwood's river, brook and fall, Session 3355) */
       const def = !vale && out ? Land.region() : null, far = def && def.heard ? def.heard(p.pos.x, p.pos.z) : null;
       if (G.opening) G.sound.ambience({ wind: 0.12, cave: 0.35 });
-      else G.sound.ambience(cityMix({ rain: roofed.rain, roof: roofed.roof, wind: out ? (0.5 + cor * 0.3 + edge * 0.5) * (1 - 0.85 * (G.fogK || 0)) /* (the fog that stays: world/fogbank.js) */ : 0.08, birds: out ? (1 - night) * 0.7 * (1 - (G.fogK || 0)) * (1 - cor) * (1 - 0.85 * rain) * (1 - Math.max(G.still || 0, G.burned ? G.burned.k : 0)) /* the wood gone quiet (render/wildlife.js; Session 3493) */ : 0, river: vale ? clamp(1 - Land.riverDist(p.pos.x, p.pos.z) / 42, 0, 1) : far ? far.river : 0, night: out ? night * 0.7 * (1 - Math.max(G.still || 0, G.burned ? G.burned.k : 0)) : 0, cave: out || behind ? 0 : 0.8, fire: clamp(fire, 0, 1), ...(behind ? { wind: 0.5 * air, birds: (1 - night) * 0.7 * air * (1 - 0.85 * rain), night: night * 0.7 * air } : null), ...(behind && behind.row.heard ? behind.row.heard(p) : null) /* a room's own bed (the Furnace House's; Session 3584) */, lift: out ? liftHeard(G.zone, p.pos.x, p.pos.y, p.pos.z) : 0, ...(vale ? placesHeard(p.pos.x, p.pos.z) : far ? { falls: far.falls } : null), ...(G.zone === 'gate' ? { gale: galeHeard(p), lift: liftHeard(G.zone, p.pos.x, p.pos.y, p.pos.z) } : null) /* the Old Gate's wind and its columns (world/gatewind.js) */ }));
+      else G.sound.ambience(cityMix({ rain: roofed.rain, roof: roofed.roof, wind: out ? (0.5 + cor * 0.3 + edge * 0.5) * (1 - 0.85 * (G.fogK || 0)) /* (the fog that stays: world/fogbank.js) */ * (1 - (G.airless || 0)) /* (the air stopped: game/gatecast.js) */ : 0.08, birds: out ? (1 - night) * 0.7 * (1 - (G.fogK || 0)) * (1 - cor) * (1 - 0.85 * rain) * (1 - Math.max(G.still || 0, G.burned ? G.burned.k : 0)) /* the wood gone quiet (render/wildlife.js; Session 3493) */ : 0, river: vale ? clamp(1 - Land.riverDist(p.pos.x, p.pos.z) / 42, 0, 1) : far ? far.river : 0, night: out ? night * 0.7 * (1 - Math.max(G.still || 0, G.burned ? G.burned.k : 0)) : 0, cave: out || behind ? 0 : 0.8, fire: clamp(fire, 0, 1), ...(behind ? { wind: 0.5 * air, birds: (1 - night) * 0.7 * air * (1 - 0.85 * rain), night: night * 0.7 * air } : null), ...(behind && behind.row.heard ? behind.row.heard(p) : null) /* a room's own bed (the Furnace House's; Session 3584) */, lift: out ? liftHeard(G.zone, p.pos.x, p.pos.y, p.pos.z) : 0, ...(vale ? placesHeard(p.pos.x, p.pos.z) : far ? { falls: far.falls } : null), ...(G.zone === 'gate' ? { gale: galeHeard(p), lift: liftHeard(G.zone, p.pos.x, p.pos.y, p.pos.z) } : null) /* the Old Gate's wind and its columns (world/gatewind.js) */ }));
     }
   },
   HALL,

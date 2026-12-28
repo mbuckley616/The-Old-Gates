@@ -15,6 +15,7 @@
 import { G, say } from '../game/ctx.js';
 import { S, setFlag, flag } from '../game/state.js';
 import { lightInto } from '../game/earned.js';
+import { Moment } from '../fx/awaken.js';
 import { BEAT as BEAT_OF, HOLD, LATE } from '../fx/awakentimes.js';
 import { U, HEAD, FOG } from '../render/shared.js';
 import { T } from './ironhaven-vault-plan.js';
@@ -151,7 +152,7 @@ export function tickWake(p, dt, still) {
   VAULT_U.uDoor.value = (0.10 * ramp(t, BEAT.part[0], BEAT.part[0] + 0.6) + 0.9 * L) * (dead ? 1 : 0) * full; const c = clamp((t - BEAT.call[0]) / (BEAT.call[1] - BEAT.call[0])); VAULT_U.uCall.value.set(FAR * (1 - c) ** 1.35 - (c >= 1 ? 30 * (t < 1e8 ? t - BEAT.reach : 1) : 0), 0.045 + 0.955 * ramp(t, BEAT.reach, BEAT.part[1]), calling, wait * (flag('water_answered') ? 0.4 : 1));
   VAULT_U.uEye.value.w *= 1 - 0.93 * dim; Wake.heart = dead ? 0.5 + 0.5 * L + (t < 1e8 ? 1.6 * ramp(t, BEAT.reach - 0.3, BEAT.reach) * (1 - ramp(t, BEAT.reach, BEAT.part[1])) : 0) : 0.5; Wake.heart *= 1 - 0.75 * dim * (1 - ramp(t, BEAT.call[1] - 1.5, BEAT.reach));
   quiet(dim);
-  if (dead && L > 0.02 && G.sound && G.sound.hold) { const d = Math.hypot(p.pos.x - spot.x, p.pos.y - spot.y, p.pos.z - spot.z); G.sound.hold('gatehum', L * clamp(1.15 - d / 46), clamp(1 - d / 24)); }
+  if (dead && L > 0.02 && G.sound && G.sound.hold) { const d = Math.hypot(p.pos.x - spot.x, p.pos.y - spot.y, p.pos.z - spot.z); G.sound.hold('gatehum', L * clamp(1.15 - d / 46), clamp(1 - d / 24)); if (d < 60 && !flag('water_answered')) Moment.hear('water'); /* the music it gives to */ }
   if (g) answering(p, dt); else if (still && !p.dead && standsOpen() && !moving() && !isIn() && p.pos.x > WALL.x - 0.75 && Math.abs(p.pos.z - WALL.z) < WALL.hw && p.pos.y < WALL.y && G.control) step(p);
   if (G.t - Wake.hit < 10) flood(dt);
 }

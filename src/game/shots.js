@@ -45,7 +45,7 @@ const fell = (s, o) => { if (s.def.school && G.schools) G.schools.fell(s, o); };
 const home = (s) => !!s.def.fetch && s.def.fetch(s);
 
 export const Shots = {
-  flying, stuck, FALL,
+  flying, stuck, FALL, stick,
   // the velocity that carries a shot from `from` to `to` at about `speed`: straight there, lifted by what it will fall
   aim(from, to, speed, out, fall = FALL) { out.copy(to).sub(from); const t = Math.max(out.length() / speed, 0.02); out.multiplyScalar(1 / t); out.y += fall * t * 0.5; return out; },
   // `def` is the blow it will be (combat.js), and `charge` how far the draw had gathered
@@ -57,6 +57,7 @@ export const Shots = {
     for (let i = flying.length - 1; i >= 0; i--) {
       const s = flying[i], zone = Zones[s.zone]; let done = false;
       if (s.zone !== G.zone) { drop(s); flying.splice(i, 1); continue; }
+      { const how = G.gatecast && G.gatecast.holds(s, dt); if (how) { if (how !== true) { if (how === 'gone') drop(s); flying.splice(i, 1); } continue; } }   /* hung in still air (game/gatecast.js; Session 3912) */
       /* a quarter of a metre at a time: at 45 metres a second a whole step would pass through a wolf */
       const n = Math.max(1, Math.ceil(s.v.length() * dt / 0.25)), h = dt / n;
       for (let k = 0; k < n && !done; k++) {
