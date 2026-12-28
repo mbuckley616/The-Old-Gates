@@ -1153,8 +1153,9 @@ function oratory(scene) {
 
   // the shell, seen from outside: a plinth, the door's wall round its opening, the other three whole
   home().ink(C.stone, SURF.stone, 0.12).box(0, F / 2 - 0.67, 0, w + 0.04, 0.65 + F / 2, d + 0.04, 0, 0.78, 1); /* its floor is laid level over the slope, 0.4 m up */
-  zF(-w, -dw, F, wallH, -d, -1, 0.78); zF(dw, w, F, wallH, -d, -1, 0.78); zF(-dw, dw, dT, wallH, -d, -1, 1);
-  zF(-w, w, F, wallH, d, 1, 0.78); xF(-d, d, F, wallH, -w, -1, 0.78); xF(-d, d, F, wallH, w, 1, 0.78);
+  /* (from a little under the plinth's top: a line of daylight ran round the wall between them; Session 3885) */
+  zF(-w, -dw, F - 0.06, wallH, -d, -1, 0.78); zF(dw, w, F - 0.06, wallH, -d, -1, 0.78); zF(-dw, dw, dT, wallH, -d, -1, 1);
+  zF(-w, w, F - 0.06, wallH, d, 1, 0.78); xF(-d, d, F - 0.06, wallH, -w, -1, 0.78); xF(-d, d, F - 0.06, wallH, w, 1, 0.78);
   // the reveal of the doorway through the wall's thickness, and its threshold
   M.ink(C.stoneD, SURF.stone, 0.1); xF(-d, -iz, F, dT, -dw, 1, 1); xF(-d, -iz, F, dT, dw, -1, 1); M.quad([-dw, dT, -d], [dw, dT, -d], [dw, dT, -iz], [-dw, dT, -iz]);
   M.ink(0x6e6457, SURF.stone, 0.1).quad([-dw, F + 0.01, -iz], [dw, F + 0.01, -iz], [dw, F + 0.01, -d], [-dw, F + 0.01, -d]);
@@ -1936,7 +1937,7 @@ function tall(scene) {
     }
     /* the roof: flags out to the parapet, or to the broken edge over the breach */
     const rr = breach.has(k) ? ap : T.over - 0.5, hr = rr * tan + 0.01;
-    M.ink(0x77736a, SURF.ruin, 0.12).tri([0, T.top, 0], [hr, T.top, -rr], [-hr, T.top, -rr]);
+    M.ink(0x77736a, SURF.ruin, 0.12).tri([0, T.top + 0.012, 0], [hr, T.top + 0.012, -rr], [-hr, T.top + 0.012, -rr]);   /* a finger over the crown's top, whose plane it shared (Session 3885) */
     if (breach.has(k)) {
       /* the breach's ragged top: a few blocks left standing on the edge */
       for (let i = 0; i < 3; i++) { const s = R.range(0.3, 0.55); M.ink(R.pick(greys), SURF.ruin, 0.14).box(R.range(-hw + 0.4, hw - 0.4), T.top + s * 0.7, -ap + 0.45, s * R.range(1, 1.6), s * 0.7, 0.4, R.range(-0.2, 0.2)); }

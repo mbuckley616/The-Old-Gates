@@ -2,6 +2,7 @@
 /* The scarp road and its gatehouse (Session 3702): La Route Royale's last mile, from the High Down to the plain, in five
    legs cut into a cliff a hundred and fifty metres high. Paved from the gatehouse down, a wall on the side one can fall
    from, the cut face held by another where it stands over the road, drains across it. It may be ridden */
+import { drape } from './drape.js';
 import { rng, lerp } from '../core/util.js';
 import * as Land from './land.js';
 import * as P from './coast-plan.js';
@@ -32,7 +33,7 @@ export function* buildRoad(g, zone) {
     const a = LINE[i], b = LINE[i + 1], drain = i % 18 === 4, D = [-HALF, -2.3, 0, 2.3, HALF];
     for (let k = 0; k < 4; k++) {
       const edge = k === 0 || k === 3; if (i >= END[k]) continue; pave.ink(drain ? C.dark : edge ? C.cope : R.pick(C.sett), edge || drain ? SURF.slab : SURF.stone, 0.1);
-      const p = across(a, D[k]), q = across(a, D[k + 1]), r = across(b, D[k + 1]), s = across(b, D[k]); up(pave, p, q, r, s);
+      const p = across(a, D[k]), q = across(a, D[k + 1]), r = across(b, D[k + 1]), s = across(b, D[k]); (q[2] - p[2]) * (s[0] - p[0]) - (q[0] - p[0]) * (s[2] - p[2]) > 0 ? drape(pave, p, q, r, s, H, 0.07) : drape(pave, p, s, r, q, H, 0.07);   /* and where the ground bends under a slab, laid to it (Session 3885) */
     }
   }
   { const W = rng('coast-scarp-road:end'); for (let n = 0; n < 34; n++) { const t = W() ** 1.6 * 13, i = Math.min(LINE.length - 2, LINE.length - 16 + Math.floor(t / 1.0)), q = LINE[i], d = (W() * 2 - 1) * (HALF - 0.4), [x, y, z] = across(q, d), w = 0.28 + W() * 0.34, l = 0.24 + W() * 0.3, e = W() * 3; pave.ink([C.cope, C.light, C.dark][n % 3], SURF.slab, 0.1); const P = (u, v) => { const X = x + u * Math.cos(e) + v * Math.sin(e), Z = z - u * Math.sin(e) + v * Math.cos(e); return [X, H(X, Z) + 0.06, Z]; }; up(pave, P(-w, -l * 0.8), P(w * 0.8, -l), P(w, l * 0.7), P(-w * 0.7, l)); } }
