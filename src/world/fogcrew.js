@@ -35,7 +35,7 @@ function climbs(f, dt, p, S) {
   for (const [sx, z0, z1, y0, y1] of S.steps) { const up = b > y, k = Math.sign(z1 - z0), on = Math.abs(x - sx) < 0.75 && (z - z0) * k > -0.2 && (z1 - z) * k > -0.2 && y > lerp(y0, y1, clamp((z - z0) / (z1 - z0), 0, 1)) - 0.45 /* (and not under them: one ran at the wall there for ever; Session 3904) */; if (up ? y1 < y + 0.3 : y0 > y - 0.3) continue; const at = up ? z0 - k * 0.35 : z1 + k * 0.35, to = up ? z1 + k * 0.7 : z0 - k * 0.7, d = Math.hypot(x - sx, z - at), go = on || (Math.abs(x - sx) < 0.4 && d < 0.6); if ((go ? 0 : d) < bd) { bd = go ? 0 : d; best = [sx, go ? to : at]; } }
   if (!best) return false; S.deck.world(best[0], y, best[1], _a); f.steer(_a.x, _a.z, f.k.run * 0.8, dt); return true;
 }
-const SLEEPER = {
+export const SLEEPER = {
   ...KINDS.bandit, hp: 58, power: 11, posture: 46, armor: 0.05, walk: 1.3, run: 3.3, fight: 2.0, hurry: 3.6, turn: 5, sight: 60, leash: 90, gap: [1.1, 2.3], moves: [], gold: [0, 0], loot: [], idle: 'stand', name: 'Sleeper', bloodless: true, voice: null, cry: 'fog_sigh', dies: 'fog_gone', asleep: true,
   attach(f, T) { const o = f.row;
     f.rig = dressed(f.id, 'fog:' + o.crew).rig; f.anim = new HumanAnim(f.rig, { scale: f.scale, r: T }); f.rig.shut = true;

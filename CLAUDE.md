@@ -79,7 +79,8 @@ already MILES better. How can we pivot to this instead?" Session 3150 made it th
   shows the same numbers as you play. `node tools/hitch.mjs <jump-in>` finds stutter: it runs on from a
   jump-in and says every step of the game's own work that took too long, and in what (Session 3777). `G.perf.count()` is the count without a clock that the `budget` suite checks against
   section 8 of the backlog (`src/perf.js`, Session 3159). Frames a second mean nothing on software GL.
-- From the browser's console (`src/dev.js`): `G.quick()` starts a new game past the title with the loop in your hands,
+- From the browser's console (`src/dev.js`): `G.quick()` starts a new game past the title with the loop in your hands: the first act, as New Game does
+  (Session 3898; `G.quick('Wanderer', 'old')` is the road before it, which a save made before 28 Dec 2026 keeps),
   `G.jump('<id>')` opens a jump-in (`G.jumps` is their ids),
   `G.run(frames, dt)` steps it, `G.go(x, z, yaw)` puts the player somewhere, `G.hold(action, on)` and `G.tap(action)` press,
   `G.bot('<foe id>', secs, skill)` fights a foe for you, `G.sheet(n, cols, fn)` lays frames out in one picture, `G.errs` is
@@ -375,7 +376,7 @@ Light: the slab at the origin, the door 77 m north and 6 m up), both the vale's.
   1.5 m of clear floor before it (`jumps`). A ship one can stand on is `world/deck.js` (Session 3698): the deck carries a body by its own frame,
   and a jump-in on one names where she will have carried you when the check looks (3726).
 - **The first act is one road** (Sessions 3700 and 3710): `game/act-one.js` from waking in the crypt to Aldwyn, and the `act` suite walks it with
-  a death in each dungeon. The road into Ironhaven stays shut until he has played it. `actors/figure-child.js` is a child's own head and
+  a death in each dungeon. New Game begins it (his A, 28 Dec 2026; Session 3898); a world begun before that has no flag `act`, keeps the older road, and finds the road into Ironhaven shut. `actors/figure-child.js` is a child's own head and
   build. The Sky Leviathan finds its way through the whole hall (the foot of `leviathan.js`). **The rule of the gates** (his yes, 27 Dec 2026): a great
   gate gives the use of its element, and each move of it is earned at a place of its own; the wind's is done before the water's.
 - **Rules the Coast taught.** A room's id has its town in it where a region has two (`coast-port-inn`, Session 3746): two pieces each called a room `coast-inn`,
