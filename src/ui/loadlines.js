@@ -43,12 +43,14 @@ export const LINES = [
   // ---- what is lying about
   { id: 'pick-up', show: 'strongbox', say: 'What a chest or an enemy was holding falls on the ground. Walk near it and it is yours. What an enemy dropped does not lie there for ever.' },
   { id: 'rare', show: 'amber_charm', say: 'The colour of the light around a thing on the ground tells you how rare it is.' },
+  { id: 'metals', show: 'steel_greatsword', say: 'Chests and enemies hold better metal as your level rises. If all you find is bronze and iron, you are not strong enough for steel yet.' },
   { id: 'locks', show: 'lockpick', when: (c) => has(c, 'lockpick') || met('bandit', 'archer')(c), say: 'If a lock stops turning, let go at once and move the pick. Only forcing it breaks a pick. Outlaws often carry more.' },
   { id: 'ember', show: 'ember', when: (c) => has(c, 'ember') || fed(c), say: 'Some weapons and cloaks hold a charge that runs down as you use them. An ember puts some of it back.' },
   { id: 'challenge', show: 'clock', say: 'Too hard, or too easy? Pause and choose Challenge. You can change it at any time, and it only changes how much damage is done.' },
   // ---- what you shoot with
   { id: 'draw', show: 'hunting_bow', when: bow, say: 'Draw a bow and hold it. The longer you draw, up to a point, the faster the arrow flies and the harder it hits.' },
-  { id: 'arc', show: 'arrow', when: bow, say: 'Arrows drop as they fly. For something far away, aim a little above it. An arrow that misses can be picked up again.' },
+  { id: 'arc', show: 'arrow', when: bow, say: 'An arrow flies straight at first, then drops. For something far away, aim a little above it. An arrow that misses can be picked up again.' },
+  { id: 'head', show: 'war_bow', when: (c) => bow(c) || casts(c), say: 'Aim for the head with no enemy locked. A shot that hits it does more damage. A steel helmet takes some of that away from an arrow.' },
   { id: 'cast', show: 'iron_staff', when: casts, say: 'With no enemy locked, a staff or a wand hits what is in the middle of the screen. Hold the button to gather a stronger cast.' },
   // ---- what hurts what: each waits until you have fought one
   { id: 'bones', show: 'skull', when: met('dead'), say: 'Blades and arrows do little to the dead. A mace or magic breaks old bones.' },
@@ -57,7 +59,7 @@ export const LINES = [
   { id: 'beasts', show: 'boar_tusk', when: met('boar', 'bear', 'troll', 'stalker'), say: 'Big beasts bleed. A sword, an axe or a dagger hurts them more than a mace does.' },
   { id: 'spider', show: 'arrow', when: met('spider'), say: 'Spiders fall quickly to arrows.' },
   { id: 'poison', show: 'venom_sac', when: met('spider'), say: 'Poison cannot kill you by itself, but it can leave you with almost nothing. It passes with time, and a rest ends it at once.' },
-  { id: 'steel', show: 'crown_mail', when: met('steel'), say: 'Magic goes through steel. Against an enemy in steel, use a staff, a wand or a word of power.' },
+  { id: 'steel', show: 'crown_mail', when: met('steel'), say: 'Magic goes through steel. Against an enemy in steel, use a staff or a wand.' },
   { id: 'wraith', show: 'iron_wand', when: met('wraith'), say: 'Magic hurts a wraith more than any blade or mace.' },
   { id: 'gargoyle', show: 'smith_hammer', when: met('gargoyle'), say: 'Shoot a gargoyle while it is flying. Hit it with a mace when it comes down.' },
   // ---- getting about
@@ -69,7 +71,8 @@ export const LINES = [
   // ---- the old stones, the gates and the sea
   { id: 'stone', show: 'stone', when: (c) => c.moves.length > 0, say: 'Each old stone gives one way of moving, and gives it for good. One that will not wake is waiting for something you have not done.' },
   { id: 'gate', show: 'stone', when: (c, w) => c.moves.length > 0 && !!w.flags.been_inside, say: 'A great gate gives you the use of its element. The moves that go with it are earned at other places, one at a time.' },
-  { id: 'tie', show: 'ship', when: (c, w) => !!w.flags.ship, at: (z) => z === 'sea', say: 'To tie up at a quay, take in your sails and come in slowly beside it. The ship does the rest.' },
+  { id: 'gate-spell', show: 'steel_staff', when: (c) => Object.keys(c.casts || {}).length > 0, say: 'A spell from a great gate needs a little time before you can cast it again. It grows stronger as your Arcana rises.' },
+  { id: 'tie', show: 'ship', when: (c, w) => !!w.flags.ship, at: (z) => z === 'sea', say: 'To tie up, take in your sails and come in slowly until your ship lies along the quay, close to it. Then press {interact} at the wheel.' },
   { id: 'drowned', show: 'sunk', when: met('drowned'), at: (z) => z === 'sea', say: 'If one of the drowned takes hold of you in the water, hit it or kick away with {dodge}. Either makes it let go.' },
   { id: 'hare', show: 'hare', at: wood, say: 'A hare lets you come closer if you crouch with {sneak}. So does nearly everything else that has not noticed you.' },
 ];
