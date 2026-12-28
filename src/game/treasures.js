@@ -3,11 +3,11 @@
 // single chest is worth it? … it feels somewhat wasted on a single standard chest." What each is and says is a row of ITEMS (state.js),
 // where it lies is `TREASURE` (loot.js), and how it looks is actors/treasure-shapes.js. Each does one small thing, and none does more harm:
 //   the Captain's Needle     at sea, lights run out over the water toward the nearest place whose treasure is not yet taken
-//   the Cloak of Five Rings  a glide sinks SOAR.sink of what it did, and leaves a pale line on the air
+//   the Cloak of Five Rings  a glide sinks SOAR.sink of what it did, for SOAR.cost of the magicka, and leaves a pale line on the air
 //   the Lightkeeper's Lantern  a light at the belt, both hands free; cold, it only glimmers
-//   the Swallowtail Bow      an arrow that is done comes back to the hand
-//   the Stillwater Shield    an arrow or a dart that is guarded goes back to who sent it, for the harm it would have done you
-//   the Cragsman's Gloves    a ledge is taken quicker and for no stamina; never a higher one
+//   the Swallowtail Bow      an arrow that is done comes back to the hand, and the draw costs no stamina (`p.easy`)
+//   the Stillwater Shield    an arrow or a dart that is guarded goes back to who sent it, for the harm it would have done you, and costs no stamina (`p.mirror`)
+//   the Cragsman's Gloves    a ledge is taken quicker and for no stamina, and out of a fall of any speed; never a higher one
 //   the Otterskin Boots      a faster swim, a hard one for no stamina, and shallows hold you less
 //   the Dawn Circlet         nothing: it is worth a great deal
 // The first five run down and are fed by embers (state.js, "embers"); the gloves and the boots are only well made. Nothing here is on
@@ -28,7 +28,7 @@ import '../actors/treasure-shapes.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _q = new THREE.Quaternion(), _r = new THREE.Quaternion(), _e = new THREE.Euler();
 /* `every`: seconds of use to a charge */
-export const SOAR = { sink: 0.67, every: 2 }, LAMP = { every: 8, r: 0.36, cold: 0.09, reach: 15, dark: 0.35 }, NEEDLE = { every: 10, near: 130, gap: 0.022, far: 62 }, GRIP = 0.34, HOME = { speed: 17, more: 26 };
+export const SOAR = { sink: 0.5, cost: 0.67, every: 4 }, LAMP = { every: 24, r: 0.42, cold: 0.09, reach: 20, dark: 0.35 }, NEEDLE = { every: 30, near: 130, gap: 0.022, far: 62 }, GRIP = 0.34, HOME = { speed: 17, more: 26 };
 /* each place at sea, and the chest that is what one came for */
 export const LEFT = { light: ['sea-light'], perch: ['sea-perch'], rings: ['sea-rings'], town: ['sea-town-deep'], fog: ['sea-fog-last'] /* (the axe's: world/fogtie.js; Session 3851) */, ice: ['sea:ice'] };
 
@@ -89,7 +89,7 @@ function needle(p, dt) {
 }
 /* ---- the cloak: how it is with a glider in it */
 function soaring(p, dt) {
-  const w = on('cloak', 'rings_cloak') && warm('rings_cloak'); p.soar = w ? SOAR.sink : 1; if (!w || !p.gliding) return;
+  const w = on('cloak', 'rings_cloak') && warm('rings_cloak'); p.soar = w ? SOAR.sink : 1; p.buoy = w ? SOAR.cost : 1; if (!w || !p.gliding) return;
   burn('rings_cloak', dt, SOAR.every);
   if (Math.random() < dt * 40) for (const s of [1, -1]) G.fx?.glow.emit(p.pos.x - p.fz * s * 0.55 - p.fx * 0.3, p.pos.y + 1.0 + Math.random() * 0.1, p.pos.z + p.fx * s * 0.55 - p.fz * 0.3, 0, 0.05, 0, 1.3, 0.05, 1.5, 1.35, 0.9, 0.55, 0, 0.5);
 }
@@ -128,6 +128,7 @@ export const Treasures = {
     const p = G.player; if (!p || !p.anim || !S.c) return;
     const h = ITEMS[S.c.equip.hands], l = ITEMS[S.c.equip.legs], ch = S.c.equip.charm;
     p.grip = h && h.grip ? GRIP : 0; p.swims = l && l.swims || 0; p.returns = on('shield', 'still_shield') ? returns : null;
+    p.mirror = !!p.returns && !!p.shield && warm('still_shield'); p.easy = on('weapon', 'swallow_bow') && warm('swallow_bow');
     soaring(p, dt); needle(p, dt); comeHome(p, dt);
     Belt.hang(p, ch === 'keepers_lantern' || ch === 'captains_needle' ? ch : null); Belt.update(p, dt, lantern(p, dt));
   },
