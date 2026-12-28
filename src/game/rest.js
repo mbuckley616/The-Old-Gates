@@ -155,6 +155,7 @@ function rows() {
       for (const { id, d } of g.points) { const q = POINTS[id], poor = q.cost && S.c.gold < q.cost; R.push({ id: 'to:' + id, label: q.name.replace(/^The /, ''), note: far(d) + ' · ' + span(travelHours(d)) + (q.cost ? ' · ' + q.cost + ' gold' : ''), off: poor, act: () => travelTo(id) }); }
     }
     const none = !R.length;
+    if (!none && G.atlas) R.push({ id: 'map', label: 'Choose on the map', pin: true, act: () => { if (G.Panels) G.Panels.open('map'); } });   /* (its page lights these same places; ui/atlas.js, Session 3976) */
     R.push({ id: 'back', label: 'Back', pin: true, act: () => page('main') });
     R.push({ id: 'leave', label: 'Leave', pin: true, act: () => Rest.leave() });
     return { title: 'Travel', sub: none ? 'You have found no other wayshrine or inn.' : 'To a wayshrine or an inn you have found.', rows: R };
@@ -311,6 +312,8 @@ export const Rest = {
   marks(region) { const out = []; for (const id in POINTS) { const q = POINTS[id]; if (q.region !== region || q.kind === 'fire' || !(S.c.found && S.c.found[id]) || (q.lapsed && q.lapsed())) continue; const at = whereOf(id); if (at) out.push({ id, kind: q.kind, name: q.name, x: at.x, z: at.z }); } return out; },
   pointAt(region, x, z) { for (const id in POINTS) { const q = POINTS[id]; if (q.region !== region) continue; const at = whereOf(id); if (at && Math.hypot(at.x - x, at.z - z) < 4) return id; } return null; },
   regions: () => travelRegions(st.id), roadTo,
+  /* the same, with what each costs in hours and gold in words, for the map */
+  ways: () => travelRegions(st.id).map((g) => ({ region: g.region, points: g.points.map(({ id, d }) => ({ id, note: far(d) + ' · ' + span(travelHours(d)) + (POINTS[id].cost ? ' · ' + POINTS[id].cost + ' gold' : '') })) })),
   /* a bed that goes somewhere (a ship's; world/ship-below-live.js, Session 3861): every place in the world this rest keeps, and the view on it, handed to whoever carries them */
   carry(at, turn) { if (!st.on && !st.phase) return; for (const q of new Set([st.from, st.to, st.stand, st.up])) if (q) { at(q); if (q.yaw !== undefined) q.yaw += turn; } const c = G.cam.cut; if (c) { at(c.pos); at(c.at); } },
   begin, far: afar, leave: () => end(false), stop: () => end(true), travelTo, passTo, stopPass, options: () => options(st.place), rows,

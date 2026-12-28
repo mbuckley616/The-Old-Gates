@@ -17,8 +17,20 @@
 .at-isle-name{font:calc(var(--ms)*.044)/1 var(--display);letter-spacing:.14em;animation:none}
 @keyframes at-come{from{opacity:0}}
 .at-map .pn-marks{z-index:2}
+.at-tops{z-index:1}
 .at-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2em .4em;margin-bottom:.9em}
 .at-line i{font-style:normal;color:var(--ink-small)}
 .at-how{margin:.7em 0 0}
 .pn-errand.is-door{cursor:pointer}
 .pn-errand.is-door:hover{background:rgba(120,80,30,.09)}
+.pn-errand.is-main b{color:var(--rubric)}
+/* where something is to be found: a ring of the red ink, and its name under it */
+.at-rings circle{fill:rgba(200,140,20,.13);stroke:#9a5a10;stroke-width:1.8px;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}
+.at-area b{opacity:0}
+.at-map .pn-mark:not(.is-main):not(.pn-rest):not(.is-hot) b{opacity:.8}
+.at-map .pn-mark.at-area:not(.is-hot) b{opacity:0}
+.at-map .pn-mark.is-main b{font-size:calc(var(--ms)*.044)}
+/* where one may travel to, from a rest */
+.at-map .is-road{cursor:pointer;z-index:4}
+.at-map .is-road b::before{content:'';position:absolute;inset:-35% -30%;border-radius:50%;box-shadow:0 0 0 1.5px var(--rubric),0 0 0 4px rgba(243,228,189,.6);background:rgba(255,240,190,.55);z-index:-1}
+.at-map .is-road.is-small b{width:calc(var(--ms)*.019);height:calc(var(--ms)*.022)}

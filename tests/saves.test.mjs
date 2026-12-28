@@ -281,16 +281,19 @@ try {
   const maps = await page.evaluate(async (LAND) => {
     const o = { before: eval(LAND), been: G.S.c.been.join() }, q = (s) => document.querySelector(s), wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const key = (code) => { window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true })); window.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true })); };
-    /* (whatever has been inked by now is thrown away, as a save taken up after a reload finds it) */
-    (await import('/src/ui/mapink.js')).forget();
-    G.Panels.open('map'); await wait(250); o.first = [q('.pn-mapsp .pn-h').textContent, q('.pn-you').hidden, document.querySelectorAll('.pn-map canvas').length].join();
-    key('ArrowDown'); for (let i = 0; i < 300 && document.querySelectorAll('.pn-map canvas').length < 2; i++) await wait(100); o.turned = [q('.pn-mapsp .pn-h').textContent, q('.pn-you').hidden, document.querySelectorAll('.pn-map canvas').length, G.region].join();
-    o.after = eval(LAND); key('ArrowDown'); o.back = q('.pn-mapsp .pn-h').textContent + ',' + q('.pn-you').hidden;
+    /* (the page keeps what it has inked: nothing has opened it since the reload) */
+    
+    const is = async (fn) => { for (let i = 0; i < 400 && !fn(); i++) await wait(50); return !!fn(); }, A = () => G.Panels.atlas, inked = (k) => A().sheets.some((s) => s.key === k && s.cvs.length), head = () => q('.pn-mapsp .pn-h').textContent;
+    G.Panels.open('map'); await is(() => A() && inked('region:vale')); A().to('region', 'vale', true); await wait(80); o.first = [head(), q('.pn-you').hidden, inked('region:deepwood')].join();
+    /* out to the island by a key, down to the Deepwood's name, and in: then out as far as it goes, where the world is one sheet and you are marked on it */
+    key('Backspace'); await is(() => A().at === 'isle:home' && A().lit === null); o.isle = head() + ',' + q('.pn-you').hidden; await wait(900); for (let i = 0; i < 12 && A().lit !== 'region:deepwood'; i++) key('ArrowDown');
+    key('Enter'); await is(() => A().at === 'region:deepwood' && inked('region:deepwood')); await wait(900); o.turned = [head(), q('.pn-you').hidden, inked('region:deepwood'), G.region].join();
+    o.after = eval(LAND); A().to('world', 'world', true); await wait(80); o.world = head() + ',' + q('.pn-you').hidden; A().to('region', 'ironhaven', true); o.shut = A().at; A().to('town', 'ashenmoor', true); await is(() => inked('town:ashenmoor')); o.town = head(); A().to('region', 'vale', true); await wait(80); o.back = head() + ',' + q('.pn-you').hidden;
     G.Panels.close(); G.Save.write(); o.saved = JSON.parse(localStorage.getItem(G.Save.newest().key + '.c')).been.join(); o.errs = G.errs.length;
     return o;
   }, LAND);
-  t.check('the map is of the region you are in and turns to the others you have set foot in; a sheet drawn for a region that is not loaded leaves the loaded land as it was; where you have been is saved',
-    maps.been === 'vale,deepwood' && maps.first === 'The Vale,false,1' && maps.turned === 'The Deepwood Road,true,2,vale' && maps.after === maps.before && maps.back === 'The Vale,false' && maps.saved === 'vale,deepwood' && maps.errs === 0, JSON.stringify(maps));
+  t.check('the map is of the region you are in, goes out from it to the island and the world and in at a town or another region you have set foot in, and not at one you have not (Session 3976); a sheet drawn for a region that is not loaded leaves the loaded land as it was; where you have been is saved',
+    maps.been === 'vale,deepwood' && maps.first === 'The Vale,false,false' && maps.isle === 'The Gatelands,false' && maps.turned === 'The Deepwood Road,true,true,vale' && maps.world === 'The World,false' && maps.shut === 'world:world' && maps.town === 'Ashenmoor' && maps.after === maps.before && maps.back === 'The Vale,false' && maps.saved === 'vale,deepwood' && maps.errs === 0, JSON.stringify(maps));
 
   /* travel between regions (Session 3518; game/rest.js): from a wayshrine of the vale's to a bed found in the Deepwood,
      the list under each region's name; the save made on arriving is taken up in the Deepwood, on the bed's own floor;
