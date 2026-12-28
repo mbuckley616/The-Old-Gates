@@ -98,6 +98,6 @@ export const Landing = {
 export const mooring = (I) => ({
   region: 'sea', get on() { return I.pinned && (I.state === 'up' || I.state === 'warn' || (I.state === 'going' && I.t < 16)); }, get slack() { return I.state !== 'up'; },
   get ship() { const [X, Z] = I.o, c = Math.cos(I.yaw), s = Math.sin(I.yaw); return [X + BERTH[0] * c + BERTH[1] * s, Z - BERTH[0] * s + BERTH[1] * c, I.yaw + BERTH[2]]; }, rail: [-3.3, 3.12, 2.2],
-  wide: 0.72, side: 23, turn: 1.7,   /* (one makes for a strand with her bow to it, as nobody does for a quay: she is brought round, whichever way she came) */
+  wide: 0.72, run: [-9.5, 14],   /* (the length of the strand; Session 3943) */
   get foot() { const w = I.deck.world(FOOT[0], heightAt(...FOOT) + 0.08, FOOT[1], _w); return [w.x, w.y, w.z]; },
 });

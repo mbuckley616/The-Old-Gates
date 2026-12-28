@@ -55,7 +55,7 @@ export const Sail = {
     G.scene.add(this.ship.root, this.wake.group); this.wake.clear(); this.ship.deck.lay(); Zones.vale.wide = FAR + 60; if (flag('sea')) G.crossing.begin(this);   /* leaving one coast for another (game/crossing.js; Session 3789): its links alone, and it comes with the files that are fetched after the start (world/far.js) */
     this.sway(0); this.place(true); Below.begin(this); this.draw(0);   /* (last: the sea she is set on is the crossing's to say) */
   },
-  end() { if (Gangway.at) Gangway.off();
+  end() { Gangway.end();
     if (this.cross) G.crossing.end(); this.lee = 1; if (this.helm) this.letGo(); const p = G.player; if (p.riding && p.riding.ship) p.riding = null;
     Below.end(); this.ship.deck.lift(); this.ship.root.removeFromParent(); this.wake.group.removeFromParent(); Zones.vale.wide = undefined; this.on = false; this.show(false);
   },
@@ -143,7 +143,7 @@ export const Sail = {
     const was = this.wheel; this.wheel = this.rud * 2.6; if (this.helm && Math.floor(this.wheel / 0.52) !== Math.floor(was / 0.52)) say('ship_wheel', p.pos, 0.5);
     const top = waits || G.fogHeld || G.tradeHeld /* (lines on her that are not hers: world/fogtie.js; Session 3851; and a trader alongside, until a sail is set: world/seaships-trade.js; Session 3910) */ ? 0 : this.pace() * [0, PACE.half, 1][this.set] * (1 - 0.5 * (G.fogK || 0)) /* there is little wind in the fog that stays */ * this.lee; this.v = damp(this.v, top, waits ? PACE.wait : top > this.v ? PACE.gain : PACE.lose, dt); if (!top && this.v < 0.05) this.v = 0;
     const k = this.v / 14, turn = k < 0.5 ? lerp(HELMS.still, HELMS.half, k * 2) : lerp(HELMS.half, HELMS.full, Math.min(1, k * 2 - 1)); this.spin = damp(this.spin, G.fogHeld || G.tradeHeld ? 0 : -this.rud * turn, HELMS.answer, dt);
-    if (!Gangway.tie(this, dt)) this.go(dt); /* (the quay has hold of her: Session 3874) */ if (this.cross) G.crossing.swell(dt); this.sway(dt); this.place(false); d.step(dt); this.stand(dt); this.climbed(); this.reach(dt); this.vault(dt); this.draw(dt); this.sounds(dt); this.guests(); if (this.cross) G.crossing.update(dt); Below.update(dt); Gangway.update(this);
+    if (!Gangway.tie(this, dt)) this.go(dt); /* (her lines have hold of her, or she is being shoved off: Session 3943) */ if (this.cross) G.crossing.swell(dt); this.sway(dt); this.place(false); d.step(dt); this.stand(dt); this.climbed(); this.reach(dt); this.vault(dt); this.draw(dt); this.sounds(dt); this.guests(); if (this.cross) G.crossing.update(dt); Below.update(dt); Gangway.update(this);
   },
   /* the body at the wheel, and the view from it */
   stand(dt) {
@@ -159,7 +159,7 @@ export const Sail = {
   /* what interact would do (game/play.js): the wheel, or the rungs up her side out of the water */
   prompt() {
     const p = G.player; if (!this.on || !G.started || G.paused || !G.control || G.panelOpen || p.dead || p.zone !== this.zone) return null;
-    if (this.helm) return this.at >= 1 ? { type: 'ship', label: 'Let go of the wheel', go: () => this.letGo() } : null;
+    if (this.helm) return this.at >= 1 ? Gangway.prompt(this) || { type: 'ship', label: 'Let go of the wheel', go: () => this.letGo() } : null;
     if (p.mode !== 'move' || p.down || p.act) return null; const l = this.ship.deck.local(p.pos, _a);
     if (p.grounded && p.deck === this.ship.deck && Math.abs(l.y - SHIP.quarter) < 0.7 && Math.hypot(l.x, l.z - HELM[2]) < 1.35) return { type: 'ship', label: 'Take the wheel', go: () => this.take() };
     if ((p.wet > 0.8 || p.icy) && Math.abs(l.z - SHIP.ladder) < 3.6 && Math.abs(Math.abs(l.x) - half(SHIP.ladder / L)) < 2.4) return { type: 'ship', label: 'Climb aboard', go: () => this.climb(Math.sign(l.x) || 1) };
