@@ -266,7 +266,7 @@ G.act = { begin,
     /* up out of the cellar, with what is cut in its floor seen */
     if (acting() && !flag(STIRS) && stage(SPINE.marks) === 15 && G.zone === 'vale' && !cellar(G.player.pos)) { setFlag(STIRS); setStage(SPINE.marks, 20); G.emit('banner', '', 'The great gate is burning.'); G.hud.trackDirty = true; G.emit('save'); }
     if (gate) gate.tick(dt); if (tick_) tick_(dt); if (!acting() || !G.started || G.player.dead) return;
-    if (this.done && !S.c.met.act_end && !G.talking && !(G.Panels && G.Panels.current)) { S.c.met.act_end = true; G.emit('ending'); } if (two) two.tick();
+    if (this.done && !S.c.met.act_end && !G.talking && !(G.Panels && G.Panels.current)) { S.c.met.act_end = true; G.emit('ending'); } else if (two) two.tick(); /* (the page first, and the next errand once it is shut) */
     const q = SPINE.home, s = stage(q); if (s < 10 || s >= 30 || G.zone !== 'vale') return;
     const p = G.player.pos; if ((hurry -= dt) > 0) return; hurry = 0.25;
     if (s === 10 && Math.hypot(p.x - VILLAGE.x, p.z - VILLAGE.z) < 136) {
