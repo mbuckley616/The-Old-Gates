@@ -20,6 +20,8 @@ orchestra tuning / playing the same note (Open A, volume rises then slowly lower
 each of these should still have some sort of mechanical / technical / electrical sound. The one we currently have feels very 80s arcade / PacMan-esque, I want something more modern and layered with other techy/synthy sounds. These tech/synth sounds
 should be largely the same across each magic type, but should deviate slightly to match the element type / compliment the music and sound effects that go with that element. I think we can keep the choruses, provided they follow the same idea as the
 synths - basically, they follow what the element dictates." *In hand:* Session 3915.
+### The Warden by only clicking, and where he lives (27 Dec 2026, 19:05 UTC; his verdict on the critic's card; recorded by the critic, 28 Dec)
+- **Just clicking beats the dungeon boss again** (card `looks/critic-1227-warden`, jump `warden`; built from it, Sessions 3791 and 3807). **Michael:** *Not right*, "Yeah this is still a reasonable challenge. Where does he belong now though? Does the first great gate make sense? This is where the Leviathan fight is supposed to be." The fight stands. Where he lives is asked as #3471 (A, the end of the lesser gate, recommended; B, a later great gate; C, retire the armour and leave the fight to Captain Ronan).
 
 ### The gates' own magic, treasures, other ships, and the lock (28 Dec 2026, 16:37 to 16:50 UTC; taps and a note on the control room; recorded by a local session)
 - **A note, on what a great gate gives.** **Michael:** "The Wind Gate still grants 'Slain' which was the healing spell we had from before. I don't hate the idea of a healing spell, or having some sort of ability that can heal (maybe life

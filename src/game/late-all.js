@@ -29,6 +29,9 @@ import '../world/roadside-toll.js';   /* the man at the toll, and what he says (
 import '../world/roadside-purse.js';
 import '../world/roadside-iron.js';
 import '../world/roadside-coast.js';
+import '../world/roadside-odd.js';   /* and six met by walking (Session 3900): the game, the bells and the owl; */
+import '../world/roadside-snail.js';   /* the snail; */
+import '../world/roadside-quiet.js';   /* the bench and the names */
 import { Ride } from './ride.js';   /* riding (Session 3517) */
 import { Sail } from './sail.js';   /* a ship to steer, on its test links (Session 3698) */
 import { Schools } from './schools.js';   /* the schools' powers, on their test links alone (Session 3601) */
