@@ -88,10 +88,11 @@ function words(K) {
     if (/^!G\.selling \|\| G\.selling\(id\)$/.test(a)) return 'at their own counter';   /* not of an evening at the inn (actors/folk-day.js; Session 3588) */
     if (a === '!paid(\'vale-room\')') return 'while you do not rent a room there';
     if (/^liftJob\(\) === 'given'$/.test(a)) return 'after you gave the wreck’s rope to the lift, before you take it up';
+    if (a === 'inAct') return 'in a new game'; if (a === '!inAct') return 'in a game begun before 28 December';   /* the ring gives another thing on each road (Session 3933) */
     if (a === '!!townHere()') return '';   /* the way is told only in a town, and that is where they are (game/askway.js; Session 3787) */
     unknown.add('when: ' + a); return 'in some cases';
   };
-  const when = (src) => src.split('&&').map((a) => atom(a.trim())).filter(Boolean).join(', and ');
+  const when = (src) => src.replace(/(!!?)\(G\.act && G\.act\.on\)/g, (m, n) => (n === '!!' ? 'inAct' : '!inAct')).split('&&').map((a) => atom(a.trim())).filter(Boolean).join(', and ');
   // a tree of ?: over strings, as the versions of one line: [{ when, text }]. What is joined with + is one text, a
   // part that comes and goes shown in square brackets with its reason
   const hole = (code) => (/\.bed\b/.test(code) ? '[where they sleep tonight]' : /S\.c\.name/.test(code) ? (/toUpperCase/.test(code) ? '[YOUR NAME]' : '[your name]') : /\.n\b/.test(code) ? '[how many so far]' : '[…]');
@@ -285,6 +286,14 @@ for (const [src, set, first, WHO] of [
   const box = nodes.made.opts.find((o) => o.label === 'That box has no back.'); box.to = 'grass'; box.when = 'you have not taken what fell from it'; nodes.made.opts.splice(nodes.made.opts.indexOf(box) + 1, 0, { ...box, to: 'gone', when: 'you have taken what fell from it' }); choices++;
   docs['talk/toll'] = { name: 'The Toll Officer', title: 'The toll in the field, on the Deepwood’s road. He stops you himself', kind: 'game', order: 90, build: K.build, at: now, src: 'src/game/toll-talk.js',
     starts: [{ when: 'The first time: he stops you', to: 'halt' }, { when: 'You left before it was settled', to: 'still' }, { when: 'The same day, after you paid', to: 'again' }, { when: 'The same day, after you would not pay', to: 'sulk' }, { when: 'The same day, any other way', to: 'quiet' }, ...Object.keys(HOW).map((h) => ({ when: 'The next day: ' + HOW[h], to: 'n_' + h }))], nodes }; order++;
+}
+// The same man further up the road, counting people (Session 3958): his words read out of src/world/roadside-count.js as it stands.
+{
+  const src = 'src/world/roadside-count.js', text = fs.readFileSync(new URL('../../' + src, import.meta.url), 'utf8'), head = 'export const COUNT = {', i = text.indexOf(head); if (i < 0) throw new Error('no COUNT in ' + src);
+  const T = new Function('S', 'pay', 'return {' + text.slice(i + head.length, text.indexOf('\n};', i)) + '\n}')({ c: { gold: 0 } }, () => {}), nodes = {};
+  for (const n in T) { const [say, opts, , tell] = T[n]; nodes[n] = { ...(tell ? { tell: [{ when: '', text: tell }] } : {}), say: [{ when: '', text: say }], does: [], opts: opts.map(([label, to, has, act]) => ({ label, to, when: has ? 'you have 1 gold' : '', does: act ? ['You pay 1 gold'] : [], act: false })) }; lines++; choices += opts.length; }
+  docs['talk/toll-count'] = { name: 'The Crown’s Counter', title: 'The toll officer again, a couple of days later, further up the Deepwood’s road. He stops you himself', kind: 'game', order: 90.5, build: K.build, at: now, src,
+    starts: [{ when: 'He stops you', to: 'halt' }, { when: 'You speak to him again', to: 'again' }], nodes }; order++;
 }
 // The masters of the trading ships (Session 3937): one short tree each, four of them, their words read out of src/game/seamasters.js as it stands. What a ship says of her own way is in square brackets.
 {
