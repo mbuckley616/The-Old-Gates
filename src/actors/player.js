@@ -368,7 +368,7 @@ export class Player extends Actor {
 
     if (this.grounded) { this.rollAsk = -1; this.leaping = false; this.stilled = false; this.airBlow = false; this.offSp = Math.hypot(this.vel.x, this.vel.z); /* the pace the feet leave the ground with (AIR, game/moves.js) */ }
     /* a charge is lost with the footing, to a blow, or to another move begun (LEAP) */
-    if (this.charge >= 0 && (this.mode !== 'move' || !ctl || this.coyote <= 0 || this.wet >= 0.6)) this.charge = -1;
+    if (this.charge >= 0 && (this.mode !== 'move' || !ctl || this.coyote <= 0 || this.wet > SWIM.deep /* (begun in the shallows and gathered through a wave that washes over the rock: it was dropped at 0.6, its magicka gone; Session 3860) */)) this.charge = -1;
     /* in the air and pressed toward a ledge within reach: its edge is taken (MANTLE) */
     if (this.mode === 'move' && ctl && has && !this.grounded && !this.gliding && this.vel.y > -MANTLE.fast && this.stam >= MANTLE.stam && this.wet < 0.1) { const L = this.ledge(wantYaw); if (L) this.mantle(L, wantYaw); }
     /* and out of the water, where a place says so and nowhere else (`landings` of its zone, circles; Session 3761): what lies level with the water is a step of a
