@@ -40,7 +40,7 @@ export const PORT = {
   'coast-fort': {
     talk: { half: 7, room: 0.05, hall: 0.2, vol: 0.6 },
     places: { chair: [-0.3, -1.75, S, 'drink', { h: 0.5, T: 0.8 }], night: [-0.3, -1.75, S, 'doze', { h: 0.5 }], door: [1.4, 4.2, 0.4, 'stand'], fire: [2.0, -4.2, N, 'warm'], sweep: [2.6, 1.2, W, 'sweep'], bed: [-4.3, 2.0, E, 'sleep', { y: 5.3, h: 0.5, on: 'lie', by: [-2.6, 1.2] }] },
-    people: [['keeper', [[5.6, 7, 'fire'], [7, 9, ['sweep', 34, 'door', 20]], [9, 13.4, ['door', 44, 'chair', 60]], [13.4, 16.4, 'night'], [16.4, 19, 'door'], [19, 22.4, 'chair'], [22.4, 0.5, 'night'], [0.5, 5.6, 'bed']], { old: 1 }]],
+    people: [],   /* he is on the top of the tower now, under a sail (world/shipfolk.js; Session 3931) */
   },
   'coast-warehouse': {
     talk: QUIET,
@@ -59,7 +59,7 @@ export const PORT = {
   'coast-harbour-office': {
     talk: QUIET,
     places: { counter: [2.45, 1.6, W, 'write', { T: 1.02 }], records: [4.42, 0.2, E, 'shelve', { reach: 1.5 }], chair: [3.35, 1.6, W, 'doze', { h: 0.5, on: 'deep' }], bench: [-3.8, 3.2, E, 'lap', { h: 0.46 }], ask: [0.7, 1.9, E, 'stand'] },
-    people: [['clerk1', [[8, 13, ['counter', 48, 'records', 18]], [13, 16.6, 'chair'], [16.6, 19, ['counter', 48, 'chair', 60]]]], ['oldsailor1', [[10, 10.8, 'ask'], [10.8, 18, 'bench']], { old: 1 }]],
+    people: [['oldsailor1', [[10, 10.8, 'ask'], [10.8, 18, 'bench']], { old: 1 }]],
   },
   'coast-chandler': {
     talk: QUIET,

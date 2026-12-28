@@ -83,7 +83,7 @@ const fighting = (r = 18) => { const p = G.player; return G.foes.some((f) => !f.
 /* which of the four chests one is, by what it holds: `chestKind`, game/loot.js (it was here until Session 3435) */
 export { chestKind };
 /* the wind at a region's edge: how hard it blows where the player stands, and the line it is given (a draft: his to word) */
-const WIND = { x: 0, z: 0 }, EDGE_LINE = 'The wind turns you back.'; let edge = 0, edgeSaid = false;
+const WIND = { x: 0, z: 0 }, EDGE_LINE = 'The wind turns you back.', TIDE_LINE = 'The tide sets in here. It always has.'; let edge = 0, edgeSaid = false;
 function addChest(d) {
   d.tier = tierAt(d.zone, d.x, d.z); Object.assign(d, holdTreasure(d)); /* a treasure of its own (game/loot.js, `TREASURE`; Session 3859) */ if (!d.loot && !d.gold) Object.assign(d, fillChest(d, !!(d.lock || LOCKS[d.id])));   /* one its place wrote no fill for is filled by the rule, from its tier and its `reach` (game/loot.js; Session 3396) */
   const y = (d.y ?? Zones[d.zone].groundAt(d.x, d.z, 1e9)) + (d.up || 0), g = new THREE.Group(), sc = d.small ? 0.66 : 1; g.position.set(d.x, y, d.z); g.rotation.y = d.yaw; g.scale.setScalar(sc);   /* `y`: the floor it stands on, for one with a roof over it (without it a chest goes on the topmost thing there: the palace's stood on its lantern's roof; Session 3732); `up`: it stands on something; `small`: a box, not a chest */
@@ -610,7 +610,7 @@ export const Play = {
     /* and an edge that is no way: the wind off it turns you back (world/regions.js, `edgeWind`), and says so once each
        time you come into it */
     edge = !p.dead && !G.opening && isOpen(G.zone) && !Zones[G.zone].wide ? edgeWind(p.pos.x, p.pos.z, WIND) : 0; p.blow = edge > 0 ? WIND : Zones[G.zone].tide ? Zones[G.zone].tide.flow(p) : Zones[G.zone].air ? Zones[G.zone].air(p, dt) : null /* what moving water carries (Session 3619), and the Wind gate's wisps (3667, on its test links alone) */;
-    if (edge > 0.3 && !edgeSaid) { edgeSaid = true; G.emit('note', EDGE_LINE); } else if (edge < 0.05) edgeSaid = false;
+    if (edge > 0.3 && !edgeSaid) { edgeSaid = true; const sea = p.wet > 0.5 && flag('act') && !flag('ship') && !flag('tide:told'); /* one who swims for it before they have a ship is told why, the first time (docs/story/the-ship.md; Session 3931) */ if (sea) setFlag('tide:told'); G.emit('note', sea ? TIDE_LINE : EDGE_LINE); } else if (edge < 0.05) edgeSaid = false;
     // reach
     Rest.update(dt, real);   /* one who rests: the way down, the leaf, the hours passing (game/rest.js) */
     const it = Rest.on ? null : (G.sail && G.sail.prompt()) || (G.ride && G.ride.prompt(scan)) || scan() || (G.ally && G.ally.prompt()) /* last of all, one who walks with you: to wait, or to come (actors/ally.js; Session 3769) */; G.prompt = it;   /* (a horse to get up on or down from: game/ride.js, Session 3517) */

@@ -2,7 +2,8 @@
 // as the title's New Game does (`begin`; Session 3898), on save rows of their own. Each is the one before it, taken a step further by
 // the game's own steps (`Steps`), so that a link's save is the save of somebody who came all the way.
 import { S, setFlag, give, take, earn } from './state.js';
-import { setStage, chooseSigil } from './quests.js';
+import { QUESTS, Talk, setStage, chooseSigil } from './quests.js';
+import { after, startTalk } from './play.js';
 import { Steps, SPINE, looked, saw, begin, LEAVE, LIT, PAPER, STIRS, TONGS } from './act-one.js';
 import { Two } from './act-two.js';
 import { GATE2 } from '../world/gate2.js';
@@ -60,9 +61,12 @@ export const actJumps = ({ before, facing, arrived, seasoned, wake, carry, hand,
     'act-stone': { name: 'The first act: the second stone', what: 'A test: the roof of the tall ruin on the bay, with the gate’s light yours. Touch the stone: it gives the great jump. The jump cannot be used until you are away from the ruin.', hour: 7.3 /* (the burned valley is always at that morning: world/burned.js) */, quest: true, say: 'Touch the stone.', at: [...tallAt(0, 3.6, 0), Math.PI / 2], setup: over },
     'act-last': { ...desk, name: 'The first act: its last talk', what: 'A test: Thurstan once more, with Edna’s rubbing and what the wolf-thing left. The end of the first act.', say: 'Talk to Thurstan.', setup: over },
     'act-warden': { name: 'The first act: turned away', what: 'A test: before the great north door at the head of the vale, early in the act. It is barred, and Captain Ronan stands in front of it. Try to go in. (Strike him three times and he fights. He is far too strong for you here.)', hour: 9.5, quest: true, say: 'Try the door.', at: [SITES.gate.x, -449, N], setup: sent },
+    'act-ship': { ...desk, name: 'The One Tag: Thurstan has found a ship', what: 'A test: Thurstan at his desk in Ironhaven, after the gate under the lake has answered. He has found you a ship, and has not seen her.', say: 'Talk to Thurstan.', setup() { orders(); setFlag('water_answered'); if (QUESTS.gate_under_lake) setStage('gate_under_lake', 100); } },
     'act-brynn': { name: 'The second act: Captain Brynn', what: 'A test, and no part of the first act: the guardroom of the Lake Gate in Ironhaven. Captain Brynn has an order for you: eight to be put down on the floor of the Vault of the Tide, which is a short walk away.' + FRESH, hour: 10, quest: true, lives: 'act.brynn9', old: 'act.brynn', far: true, say: 'Talk to Captain Brynn.', zone: 'iron-lakegate', at: facing(-9, -11.2, -9.5, -8), y: 0, setup() { orders(); S.w.restAt = 'ironhaven'; } },
     'act-two': { name: 'The second act: it begins', what: 'A test: the street before the Royal Herald’s Office in Ironhaven, with the first act just over. The tracker and the compass say where to go next: Captain Brynn, at the gatehouse on the lake.', hour: 10, quest: true, far: true, say: 'Follow the compass to Captain Brynn.', zone: 'ironhaven', at: [-50.5, -331, Math.PI], setup() { over(); Steps.commission(true); S.w.restAt = 'ironhaven'; } },
     'act-called': { name: 'The second act: sent to the Keep', what: 'A test: Captain Brynn again, with her floor cleared and the gate under the lake answered. She pays you, and sends you to Lord Caldric in the Keep.', hour: 16.5, quest: true, far: true, say: 'Talk to Captain Brynn.', zone: 'iron-lakegate', at: facing(-10.1, -9.9, -10.6, -8), y: 0, setup: under },
     'act-caldric': { name: 'The second act: Lord Caldric', what: 'A test: the great hall of Ironhaven’s Keep, at evening. Lord Caldric is in the high seat before you. He gives you a house, and sends you after four more gates.', hour: 19, quest: true, far: true, say: 'Talk to Lord Caldric.', zone: 'iron-keep', at: [0, 3.5, 0], y: 0, setup: called },
+    'act-charged': { name: 'The One Tag: from Lord Caldric to the ship', what: 'A test: the end of Lord Caldric’s talk, in the Keep at Ironhaven. Thank him and go. The next quest begins by itself, and the compass leads to Thurstan at the Herald’s Office, who has found you a ship.', hour: 15, quest: true, far: true, say: 'Thank him, then follow the compass to Thurstan.', zone: 'iron-keep', at: [0, 3.5, 0], y: 0, setup: called,
+      open() { after(1.4, () => { const f = G.folk.find((q) => q.id === 'act_caldric'); if (G.jumped !== 'act-charged' || !f || Talk.id || G.Panels.current) return; startTalk('act_caldric', f); Talk.go('house'); }); } },
   };
 };
