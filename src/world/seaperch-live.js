@@ -18,7 +18,7 @@ import { perch } from '../render/perched.js';
 import { U, lambert } from '../render/shared.js';
 import { Mesher, SURF, kitMaterial } from './kit.js';
 import { lantern, spar } from './fogship-kit.js';
-import { FLAP, LEDGE, boards, climbs, fish, radius } from './seaperch.js';
+import { FLAP, LEDGE, boards, climbs, fish, perchSurf, radius } from './seaperch.js';
 import { INK, P, SPOTS, TOP, Y0, deckY, half, out } from './seaperch-plan.js';
 import { CABIN, HAMMOCKS, POOL, cloth } from './seaperch-below.js';
 import { clamp, lerp, rng } from '../core/util.js';
@@ -54,7 +54,7 @@ function streams() {
     /* over the rock to its edge */
     let a = Math.atan2(z, x) + 0.05 * Math.sin(i * 5), r = Math.hypot(x, z); if (lands) { const rim = radius(a, TOP), B = []; for (let k = 0; k <= 6; k++) { const f = k / 6, R = lerp(r, rim + 0.12, f); B.push([Math.cos(a) * R, TOP + 0.05 - (k === 6 ? 0.1 : 0), Math.sin(a) * R, -Math.sin(a), Math.cos(a)]); } d = strip(B, (f) => 0.24 + 0.16 * f, s, 0, d); r = rim + 0.12; }
     /* and down, in the air until the stone comes out to meet it */
-    const C = [], y0 = A[10][1] < TOP ? A[10][1] : TOP; for (let k = 0; k <= 56; k++) { const yy = lerp(y0, 0.05, k / 56); r = Math.max(r + 0.012, radius(a, yy) + 0.14); C.push([Math.cos(a) * r, yy, Math.sin(a) * r, -Math.sin(a), Math.cos(a)]); } strip(C, (f) => 0.42 + 0.85 * f, s, 1, d); FALLS.push([Math.cos(a) * r, Math.sin(a) * r]);
+    const C = [], y0 = A[10][1] < TOP ? A[10][1] : TOP; for (let k = 0; k <= 90; k++) { const yy = lerp(y0, 0.05, k / 90); if (k) r = Math.max(r + 0.012, radius(a, yy) + 0.14); C.push([Math.cos(a) * r, yy, Math.sin(a) * r, -Math.sin(a), Math.cos(a)]); } strip(C, (f) => lerp(lands ? 0.4 : 0.23, 0.42 + 0.85 * f, Math.min(1, f * 7)), s, 1, d); FALLS.push([Math.cos(a) * r, Math.sin(a) * r]);
   });
   /* what still comes off her keel at both ends, straight down through the air */
   for (const [z, w] of [[12.9, 0.12], [-12.2, 0.1], [15.2, 0.07]]) for (const c of [[1, 0], [0, 1]]) { const A = []; for (let k = 0; k <= 48; k++) { const f = k / 48; A.push([0.05 * Math.sin(k), lerp(z > 15 ? Y0 + P.waist - 0.1 : Y0 - 1.1, 0.05, f), z + (z > 0 ? 0.5 : -0.5) * f, ...c]); } strip(A, (f) => w * (1 + 1.6 * f), z * 0.13, 1, 15); if (c[0]) FALLS.push([0, z + (z > 0 ? 0.5 : -0.5)]); }
@@ -77,7 +77,7 @@ export const Perch = {
   pinned: false, made: false, boxes: [], hung: [], lamps: [], on: null, push: 0, run: 0, wash: 0, creak: 3, last: 0, flap: 2, flop: -9, chest: null,
   build(root) {
     if (this.made) return; this.made = true; const g = this.group = new THREE.Group(); g.name = 'sea:perch:all'; root.add(g); const near = this.near = new THREE.Group(); g.add(near); const mat = kitMaterial(), put = (M, name, to = near) => { const m = M.mesh('sea:perch:' + name); m.material = mat; m.castShadow = m.receiveShadow = m.matrixAutoUpdate = true; to.add(m); return m; };
-    put(SPOTS.near, 'near'); SPOTS.near = null; g.add(this.falls = streams()); const aboard = this.aboard = new THREE.Group(); aboard.position.y = Y0; near.add(aboard); aboard.add(puddles()); aboard.add(this.pool = pool()); this.pool.position.y = POOL;
+    put(SPOTS.near, 'near'); SPOTS.near = null; g.add(this.falls = streams(), perchSurf()); const aboard = this.aboard = new THREE.Group(); aboard.position.y = Y0; near.add(aboard); aboard.add(puddles()); aboard.add(this.pool = pool()); this.pool.position.y = POOL;
     /* two lamps that hang and swing, and the two that are fast to her: her stern's and the one at her head */
     for (const [k, drop] of [['cabinLamp', 0.62], ['holdLamp', 0.5], ['deckLamp', 0.42]]) { const h = new THREE.Group(); h.position.set(...SPOTS[k]); const M = new Mesher(3); M.ink(0x2a2724); spar(M, [0, 0, 0], [0, -drop + 0.2, 0], 0.012, 0.012, 5); lantern(M, 0, -drop, 0, 1.15); put(M, k, h); aboard.add(h); this.hung.push({ o: h, k: 0.2, late: 0.35 }); this.lamps.push({ h, drop, size: 0.85, reach: 11, r: k === 'cabinLamp' ? 0.42 : 0.7, hold: k === 'holdLamp', k: 1 }); }
     for (const [k, size, reach, r] of [['stern', 2.6, 16, 0.5], ['head', 2, 13, 0.4]]) this.lamps.push({ at: SPOTS[k], size, reach, r });

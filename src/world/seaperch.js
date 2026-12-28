@@ -7,42 +7,36 @@ import { Mesher, SURF } from './kit.js';
 import { line } from './hamlet.js';
 import { clamp, fbm, lerp, rng, smooth } from '../core/util.js';
 import { beam, lantern, spar } from './fogship-kit.js';
+import { drawStack, stack, stackField, stackSurf } from './stack.js';
 import { below } from './seaperch-below.js';
 import { INK, L, P, SPOTS, TOP, W, Y0, deckY, half, keel, out, planks, railY, rake, sheet, side, stood } from './seaperch-plan.js';
 
 /* ---- the pillar */
 const SPLIT = 2.2;
-export const radius = (a, y) => {
-  const s = [[-26, 15.5], [-4, 12.4], [0, 11.6], [2, 10.4], [9, 9.1], [20, 8.0], [30, 7.7], [36, 8.1], [TOP, 7.7]]; let r = s[s.length - 1][1]; for (let i = 1; i < s.length; i++) if (y <= s[i][0]) { const k = clamp((y - s[i - 1][0]) / (s[i][0] - s[i - 1][0]), 0, 1); r = lerp(s[i - 1][1], s[i][1], k); break; }
-  const u = Math.cos(a) * 3, v = Math.sin(a) * 3, rib = fbm(u * 1.5 + 9, v * 1.5 + y * 0.018, 3, 7) - 0.5, small = fbm(u * 3.1 + y * 0.11, v * 3.1 - y * 0.16, 3, 3) - 0.5, bed = 0.16 * Math.abs(((y * 0.31 + rib * 2) % 1 + 1) % 1 - 0.5);
-  /* cut through under her stem and her stern, as if by the keel that lies in it: wide at the top, a crack further down, and gone by half way */
-  const c = Math.abs(Math.abs(Math.sin(a)) > 0.9 ? Math.cos(a) * r : 99), w = 0.16 + 1.15 * smooth(20, TOP, y), cut = c < w * 1.5 ? SPLIT * smooth(17, 24, y) * (1 - smooth(w * 0.35, w * 1.5, c)) : 0;
-  return r + rib * 3.6 + small * 1.1 + bed - cut * 1.35;
-};
+/* the rock itself (world/stack.js), cut through under her stem and her stern, as if by the keel that lies in it: wide at the top, a crack further down, and gone by half way */
+let STACK = null; const split = (a, y, r) => { const c = Math.abs(Math.abs(Math.sin(a)) > 0.9 ? Math.cos(a) * r : 99), w = 0.16 + 1.15 * smooth(20, TOP, y); return r - (c < w * 1.5 ? SPLIT * 1.35 * smooth(17, 24, y) * (1 - smooth(w * 0.35, w * 1.5, c)) : 0); };
+const pillar = () => STACK || (STACK = stack({ id: 'sea:perch', x: 0, z: 0, top: TOP, low: -26, foot: 12.6, waist: 8.1, crown: 8.7, mid: 0.62, sides: 7, columns: 96, dip: 0.045, notch: [250, 60, 1.5], clefts: [[35, 7, 1.6, 9], [205, 6, 1.4, 14]], bare: true, shape: split }));
+/* how far out it stands at a bearing and a height */
+export const radius = (a, y) => { const q = pillar(), k = (((a / (Math.PI * 2)) % 1) + 1) % 1 * q.n, i = Math.floor(k) % q.n, h = Math.min(y, TOP - 0.02), at = (L) => { let r = 1; for (let j = 0; j < q.m - 1; j++) { const A = L[j], B = L[j + 1]; if ((A[1] <= h) !== (B[1] <= h)) r = Math.max(r, A[0] + (B[0] - A[0]) * (h - A[1]) / (B[1] - A[1])); } return r; }; return lerp(at(q.C[i]), at(q.C[(i + 1) % q.n]), k - Math.floor(k)); };
 /* where one can stand at the foot, on the east of it: corners, and its top; and the rocks about that are awash */
+export const perchSurf = () => stackSurf([pillar()], 'sea:perch:water:surf');
 export const LEDGE = { x: 14.2, z: 0.6, top: 0.72, pts: [[9, -6.4], [12.4, -6.6], [15.2, -4.6], [16.6, -1.4], [16.9, 2.4], [15.6, 5.6], [12.8, 7.6], [9, 7]] };
 const ROCKS = [[-13.6, 7.5, 2.6, 1.1], [-15.8, 3.2, 1.5, 0.4], [6.5, -15.2, 2.2, 0.7], [-4, 15.6, 1.8, 0.5]];
-const STONE = [0x8d8577, 0x837b6d, 0x99917f, 0x7a7467], SOAKED = [0x4d4a41, 0x45433a, 0x55523f], TIDE = [0x33372a, 0x2f3328, 0x3c3d2e];
+const SOAKED = [0x4d4a41, 0x45433a, 0x55523f], TIDE = [0x33372a, 0x2f3328, 0x3c3d2e];
 
 /* the ring round a run of corners that bulges everywhere, with none said twice: what `Zone.prism` needs (a side of no length has no way out, and lets a body through) */
 const bulging = (P) => { const Q = [...P].sort((a, b) => a[0] - b[0] || a[1] - b[1]), half = (L) => { const o = []; for (const p of L) { while (o.length > 1 && (o[o.length - 1][0] - o[o.length - 2][0]) * (p[1] - o[o.length - 2][1]) - (o[o.length - 1][1] - o[o.length - 2][1]) * (p[0] - o[o.length - 2][0]) <= 1e-6) o.pop(); o.push(p); } o.pop(); return o; }; return [...half(Q), ...half(Q.reverse())]; };
 
 function rock(M, Z) {
-  const N = 84, H = []; for (let y = -26; y < 34; y += 1.35) H.push(y); for (let y = 34; y < TOP - 0.2; y += 0.7) H.push(y); H.push(TOP);
-  const pt = (i, y) => { const a = i / N * Math.PI * 2, r = radius(a, y); return [Math.cos(a) * r, y, Math.sin(a) * r]; }, R = rng('sea:perch:rock');
-  for (let j = 1; j < H.length; j++) for (let i = 0; i < N; i++) {
-    const y = (H[j] + H[j - 1]) / 2, a = i / N * 6.2832, n = fbm(Math.cos(a) * 5 + 3, Math.sin(a) * 5 + y * 0.05, 3, 21), bed = fbm(Math.cos(a) * 2 + y * 0.32, Math.sin(a) * 2 + 7, 3, 13), run = fbm(Math.cos(a) * 9 + 40, Math.sin(a) * 9, 2, 5);
-    /* dark and soaked from the top down in tongues, where the water runs, and weedy again at the sea's own mark */
-    const wet = y > 37.2 - smooth(0.4, 0.75, run) * 16 - n * 3, tide = y < 1.7 + n * 1.6, c = tide ? TIDE : wet ? SOAKED : STONE, green = !tide && wet && y > 34.5 && R() < 0.35;
-    M.ink(green ? INK.weed[2] : c[clamp(Math.floor((bed * 1.5 - 0.25) * c.length), 0, c.length - 1)], SURF.block + (tide || green ? 0.45 : wet ? 0.3 : 0.05), 0.1).quad(pt(i + 1, H[j - 1]), pt(i, H[j - 1]), pt(i, H[j]), pt(i + 1, H[j]));
-  }
+  const N = 84, R = rng('sea:perch:rock'), q0 = pillar();
+  /* dark and soaked from the top down in tongues, where the water runs: laid over the stone's own colours as each corner of it is handed on */
+  drawStack({ corner(x, y, z, nx, ny, nz, r, g, b, s, w) { const a = Math.atan2(z, x), run = fbm(Math.cos(a) * 9 + 40, Math.sin(a) * 9, 2, 5), n = fbm(Math.cos(a) * 5 + 3, Math.sin(a) * 5 + y * 0.05, 3, 21), k = smooth(-1.2, 1.2, y - (36.6 - smooth(0.4, 0.75, run) * 17 - n * 3)), m = k * smooth(33, 38, y) * smooth(0.48, 0.62, n); const t = (c, d, e) => lerp(lerp(c, c * d, k), e, m * 0.8); M.corner(x, y, z, nx, ny, nz, t(r, 0.36, 0.05), t(g, 0.37, 0.06), t(b, 0.36, 0.028), s, w); } }, q0);
+  Z.rock = stackField([q0]);
   /* its top, soaked, and the shells and weed on it that belong at the sea's edge */
-  const K = [0, 0.35, 0.62, 0.84, 1], top = (i, k) => { const a = i / N * Math.PI * 2, r = radius(a, TOP) * k, x = Math.cos(a) * r, z = Math.sin(a) * r; return [x, TOP + (k === 1 ? 0 : 0.16 * (fbm(x * 0.5, z * 0.5, 2, 9) - 0.5) - 0.03), z]; };
+  const K = [0, 0.35, 0.62, 0.84, 1], top = (i, k) => { const a = i / N * Math.PI * 2, r = radius(a, TOP) * k, x = Math.cos(a) * r, z = Math.sin(a) * r; return [x, TOP + (k === 1 ? 0.004 : 0.05 + 0.07 * (fbm(x * 0.5, z * 0.5, 2, 9) - 0.5)), z]; };
   for (let j = 1; j < K.length; j++) for (let i = 0; i < N; i++) { { const q = top(i, K[j]), g = fbm(q[0] * 0.45 + 5, q[2] * 0.45, 3, 31); M.ink(g > 0.56 ? INK.weed[2] : g > 0.5 ? 0x474a35 : SOAKED[g > 0.42 ? 0 : 1], SURF.block + 0.35, 0.1); } if (j === 1) M.tri(top(i + 1, 0.35), top(i, 0.35), top(0, 0)); else M.quad(top(i + 1, K[j]), top(i, K[j]), top(i, K[j - 1]), top(i + 1, K[j - 1])); }
   for (let i = 0; i < 260; i++) { const a = R() * 6.2832, up = R() < 0.5, r = up ? radius(a, TOP) * Math.sqrt(R.range(0.2, 0.97)) : radius(a, TOP - 0.6), y = up ? TOP : TOP - R.range(0.2, 2.6), q = up ? r : radius(a, y) + 0.02; M.ink([0x1f2430, 0x2b3040, 0xb9b3a0][i % 3], SURF.plain, 0.2).box(Math.cos(a) * q, y + 0.03, Math.sin(a) * q, R.range(0.04, 0.09), R.range(0.03, 0.06), R.range(0.03, 0.06), R() * 3); }
   for (let i = 0; i < 90; i++) { const a = R() * 6.2832, l = R.range(0.8, 3.4), w = R.range(0.05, 0.13), y = TOP + 0.02; M.ink(INK.weed[i % 4], SURF.cloth, 0.2); const p = (f, s) => { const Y = y - l * f, q = radius(a, Y) + 0.07 + 0.05 * Math.sin(f * 7 + i), t = a + s * w / q; return [Math.cos(t) * q, Y, Math.sin(t) * q]; }; for (let k = 0; k < 4; k++) M.quad(p((k + 1) / 4, -1), p((k + 1) / 4, 1), p(k / 4, 1), p(k / 4, -1)); }
-  const ring = (y, k = 1) => Array.from({ length: 28 }, (_, i) => { const a = i / 28 * 6.2832; let r = 0; for (const d of [-0.06, 0, 0.06]) r += radius(a + d, y) / 3; return [Math.cos(a) * r * k, Math.sin(a) * r * k]; });
-  for (let y = -26; y < TOP - 0.1; y += y < 0 ? 6.5 : 2.4) { const q = Math.min(TOP, y + (y < 0 ? 6.5 : 2.4)); const L = ring((y + q) / 2); /* each course a ring of wedges round a core, because it bends in where it is split */ for (let i = 0; i < 28; i++) Z.prism([[0, 0], L[i], L[(i + 1) % 28]], y, q); Z.prism(bulging(L.map(([x, z]) => { const d = Math.hypot(x, z), k = (d - 0.9) / d; return [x * k, z * k]; })), y, q); } Z.prism(ring(TOP, 0.985), -1, TOP, TOP);
   /* the ledge at its foot, in three courses, and the rocks awash */
   const E = LEDGE, c = E.pts.reduce((s, q) => [s[0] + q[0] / 8, s[1] + q[1] / 8], [0, 0]), grow = (k) => E.pts.map(([x, z]) => [c[0] + (x - c[0]) * k, c[1] + (z - c[1]) * k]); let was = null;
   for (const [y, k] of [[-14, 1.5], [-3, 1.2], [-0.3, 1.07], [0.35, 1.03], [E.top, 0.97]]) { const now = grow(k).map(([x, z]) => [x, y, z]); if (was) for (let i = 0; i < 8; i++) { const q = (i + 1) % 8; M.ink(TIDE[i % 3], SURF.block + 0.35, 0.12).quad(was[q], was[i], now[i], now[q]); } was = now; }
