@@ -5,6 +5,7 @@
 //   roadside-farm.js    the load and the butt, in the fields before the burnt farm (Session 3872)
 //   roadside-vale.js    the little windmills
 //   roadside-toll.js    the toll in the field, and the man at it (Session 3899)
+//   roadside-count.js   the same man further up the road, counting (Session 3958)
 //   roadside-wood.js    the goat on the rock, the lamps of the wood road
 //   roadside-purse.js   the purse in the road (Session 3899)
 //   roadside-iron.js    the bearers and the gate, the well that fills
