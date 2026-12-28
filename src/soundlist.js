@@ -428,7 +428,6 @@ wk_step Its step
 wk_plash Its step in water
 wk_suck A foot out of wet sand
 wk_slam A claw slams down
-wk_snapleg A leg or a claw breaks off
 wk_groan The ship groans
 wk_creak The ship creaks
 wk_roar Roar
@@ -450,7 +449,7 @@ wk_leap It leaps
 wk_fall It falls
 wk_crash It crashes down
 wk_heave It heaves up
-wk_snapleg A leg breaks
+wk_snapleg A leg or a claw breaks
 wk_crack@0.8 You hit a leg
 wk_knock You hit the shell
 wk_plank You hit the planks
