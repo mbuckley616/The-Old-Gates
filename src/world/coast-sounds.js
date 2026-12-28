@@ -92,7 +92,7 @@ function tick(dt, p, h) {
   if (!(dt > 0)) return; const c = G.camera.position; bells(dt, h, c); if (G.under) return; edge(p);
   const o = AIR.last, wet = rain(), out = (lo, hi) => { const a = Math.random() * 6.283, r = lo + Math.random() * (hi - lo); return [c.x + Math.cos(a) * r, c.z + Math.sin(a) * r]; };
   if (o.sea + o.lap * 0.7 > 0.12 && between(h, HOURS.gulls) && due('gull', dt, 6 + 9 * wet, 19 + 20 * wet)) { const [x, z] = out(25, 65); play('gull', x, Math.max(14, c.y + 6) + Math.random() * 12, z, 1.1, 0.92 + Math.random() * 0.16); }
-  if (o.down > 0.3 && wet < 0.4 && between(h, HOURS.larks) && due('lark', dt, 7, 19)) { const [x, z] = out(18, 60); play('lark', x, c.y + 22 + Math.random() * 14, z, 1.8, 0.94 + Math.random() * 0.12); }
+  if (o.down > 0.3 && wet < 0.4 && between(h, HOURS.larks) && due('lark', dt, 7, 19)) { const [x, z] = out(18, 60); play('coast_lark', x, c.y + 22 + Math.random() * 14, z, 1.8, 0.94 + Math.random() * 0.12); }
   if (o.rig > 0.05) {
     let s = null, b = 60; for (const q of SHIPS) { const d = Math.hypot(q[0] - c.x, q[1] - c.z); if (d < b) { b = d; s = q; } }
     if (s && due('rope', dt, 4, 10)) play(Math.random() < 0.6 ? 'rope_creak' : 'timber_groan', s[0], 2, s[1], 0.7, 0.85 + Math.random() * 0.3);

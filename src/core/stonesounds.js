@@ -4,7 +4,7 @@
 // Three versions, until Michael has chosen by ear: `&sound=a` on a link is mostly voices, `b` half and half (the one played with nothing said), `c` mostly machine.
 import { query } from '../game/late.js';
 import { play, ready, MIX, PICK } from './chant.js';
-import { SLOW, BEAT } from '../fx/awaken.js';
+import { SLOW, BEAT } from '../fx/awakentimes.js';
 
 const asked = query.get('sound'), mix = MIX[asked] ? asked : PICK, HOME = SLOW.to + BEAT.gift - SLOW.from - SLOW.of;   /* when a stone's light is home, by the clock */
 /* how the chant stands to each magic: the wind's in D, the water's a tone lower, in C */

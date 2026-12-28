@@ -13,7 +13,7 @@
    What is saved is the door on the river, barred until it is opened from within (`OPEN`) */
 import { G } from '../game/ctx.js';
 import { flag, setFlag } from '../game/state.js';
-import { KIT } from '../core/audio.js';
+import './coast-quarry-sounds.js';
 import { fadeTo } from '../game/play.js';
 import { Mesher, SURF } from './kit.js';
 import { Zone } from './collide.js';
@@ -126,14 +126,8 @@ function rayMat(flat) { return rays[flat] || (rays[flat] = new THREE.ShaderMater
   fragmentShader: flat ? 'uniform float uDay; varying vec2 vU; void main(){ float d = length(vU - 0.5) * 2.0; gl_FragColor = vec4(vec3(0.28, 0.31, 0.33) * uDay * ' + (flat > 1 ? '0.8' : '1.0') + ' * smoothstep(1.0, 0.45, d), 1.0); }' : 'uniform float uDay; varying vec3 vN; varying vec3 vV; varying float vH; void main(){ float e = abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(vec3(0.13, 0.15, 0.16) * uDay * e * e * (0.35 + 0.65 * clamp(vH / 6.4, 0.0, 1.0)), 1.0); }' })); }
 function waterMat() { return wm || (wm = lambert({ vertexColors: true, color: 0x1d2a28, transparent: true, opacity: 0.93, side: THREE.DoubleSide, forceSinglePass: true /* the eye can be under it (Session 3784) */ }, { key: 'coast-tunnel-water', fpars: 'uniform sampler2D noiseTex;', fcolor: `{ vec2 p = vWPos.xz; float a = texture2D(noiseTex, p * 0.09 + vec2(0.0, uTime * 0.03)).r, b = texture2D(noiseTex, p * 0.31 - vec2(uTime * 0.02, 0.0)).g; diffuseColor.rgb *= 0.7 + 0.6 * a; vec3 v = normalize(cameraPosition - vWPos); diffuseColor.rgb += vec3(0.10, 0.125, 0.13) * (pow(1.0 - clamp(abs(v.y), 0.0, 1.0), 3.0) + smoothstep(0.55, 0.7, a * 0.5 + b * 0.5)); }` })); }
 
-/* ---- heard ---- */
+/* ---- heard (coast-quarry-sounds.js) ---- */
 const heard = (name, at, vol = 1) => { if (G.sound) G.sound.play(name, at ? { at, vol } : { vol }); };
-{ const { def, tone, hiss, j } = KIT;
-  def('qt_wheel', 1.6, 0.4, (v, t, p) => { for (let i = 0; i < 9; i++) { tone(v, t + i * 0.12, { type: 'triangle', f: 210 * p * j(), to: 120 * p, dur: 0.07, a: 0.002, vol: 0.45 }); hiss(v, t + i * 0.12, { f: 1500 * j(), q: 3, dur: 0.04, a: 0.001, vol: 0.35 }); } });
-  def('qt_plunge', 1.5, 0.5, (v, t, p) => { tone(v, t, { f: 95 * p, to: 34, dur: 0.5, a: 0.003, vol: 0.9 }); hiss(v, t, { buf: 'pink', ft: 'lowpass', f: 2600 * p, to: 320, q: 0.6, dur: 1.2, a: 0.004, vol: 1.1 }); });
-  def('qt_drain', 2.8, 0.6, (v, t, p) => { hiss(v, t, { buf: 'pink', f: 900 * p, to: 210 * p, q: 0.8, dur: 2.4, a: 0.2, vol: 0.9 }); for (let i = 0; i < 9; i++) tone(v, t + 1.3 + i * 0.12, { f: (150 + Math.random() * 160) * p, to: 90, dur: 0.1, a: 0.01, vol: 0.25 }); });
-  def('qt_flood', 5.6, 0.8, (v, t, p) => { tone(v, t, { f: 52 * p, to: 40 * p, dur: 5, a: 0.5, vol: 0.7 }); hiss(v, t, { buf: 'pink', ft: 'lowpass', f: 500 * p, to: 1500 * p, q: 0.6, dur: 5.2, a: 0.35, vol: 1.1 }); });
-  def('qt_taken', 1.6, 0.4, (v, t, p) => { hiss(v, t, { buf: 'pink', ft: 'lowpass', f: 1800 * p, to: 260, q: 0.7, dur: 1.4, a: 0.01, vol: 1.1 }); tone(v, t, { f: 80 * p, to: 38, dur: 0.6, a: 0.004, vol: 0.7 }); }); }
 
 /* ---- each frame ---- */
 function tick(p, dt) {

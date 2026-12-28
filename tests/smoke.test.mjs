@@ -1,4 +1,6 @@
 // The game still boots and its spine still works: a new game, a talk, a fight, the door, a save taken up again.
+import fs from 'node:fs'; import path from 'node:path';
+import { root } from '../tools/serve.mjs';
 import { open, suite } from './lib/kit.mjs';
 import { preloadCheck } from '../tools/preload.mjs';
 
@@ -969,6 +971,15 @@ try {
     delete Zones['test:falls']; return out;
   });
   t.check('a raised floor holds one who falls on it, at sixty, twenty and twelve steps a second', falls.length === 0, falls.join(' | '));
+
+  /* the page of every sound (index.html?sounds, listen.html; Session 3864): it opens without the world, and whatever sound there is in the code is on it by a name a player
+     would know (src/soundlist.js). What is new and has no row is named here, and so is a sound of a name another has taken, which is one that nobody will ever hear */
+  { const made = new Map(), walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else if (e.name.endsWith('.js')) for (const m of fs.readFileSync(f, 'utf8').matchAll(/\bdef\(\s*'(\w+)'\s*,/g)) made.set(m[1], [...(made.get(m[1]) || []), e.name]); }); walk(path.join(root, 'src'));
+    const p2 = await page.context().browser().newPage(), bad = [], got = []; p2.on('pageerror', (e) => bad.push(e.message)); p2.on('request', (r) => got.push(r.url()));
+    await p2.goto(new URL('listen.html', page.url()).href); await p2.waitForSelector('#sounds[data-ready]', { timeout: 60000 });
+    const o = await p2.evaluate(async () => { const { MUTE } = await import('./src/soundlist.js'), n = Listen.Sound.names(), rows = [...Listen.rows.values()], on = new Set([...Listen.rows.keys()].flatMap((k) => [k, k.split(':')[0]])); return { live: [...n.once, ...n.beds, ...n.held], twice: n.twice, bare: rows.filter((r) => r.set === 'Not named yet').map((r) => r.row.name), dead: rows.filter((r) => !r.kind).map((r) => r.row.name), on: [...on], mute: MUTE }; }); await p2.close();
+    const off = [...made].filter(([n]) => !o.live.includes(n)).map(([n, f]) => n + ' (' + f[0] + ')'), twice = [...new Set([...o.twice, ...[...made].filter(([, f]) => f.length > 1).map(([n]) => n)])], world = got.filter((u) => /three|main\.js|\/land\.js/.test(u));
+    t.check('the page of sounds opens without the world, and every sound in the code is on it and has a name: one that is not wants a line in src/soundlist.js, or its file one in src/soundsall.js', !off.length && !o.bare.length && !o.dead.length && !twice.length && !world.length && !bad.length && o.on.length > 400, JSON.stringify({ notLaid: off, noName: o.bare, nothingAnswers: o.dead, twice, world, bad })); }
 
   const errs = await page.evaluate(() => G.errs);
   t.check('nothing was thrown', errs.length === 0 && start.errs.length === 0, errs.concat(start.errs).join(' | ').slice(0, 400));

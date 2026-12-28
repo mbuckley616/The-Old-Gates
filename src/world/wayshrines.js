@@ -22,7 +22,6 @@ import { S } from '../game/state.js';
 import { addPoint } from '../game/rest.js';
 import { spotOf } from '../game/play.js';
 import { U, HEAD, FOG } from '../render/shared.js';
-import { KIT } from '../core/audio.js';
 import { giveBeds } from './beds.js';   /* the towns' beds, given with these (Session 3502) */
 
 export const WAYSHRINES = {
@@ -271,9 +270,7 @@ function M_rnd(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664
 
 /* ---- heard, near one: a low hum from the stone, and from a lit one a small chime over it now and then. Quiet: it is
    under the wind at fifteen metres and gone at thirty. A sound's own rolls are cosmetic ---- */
-const { def, tone } = KIT;
-def('shrine_hum', 3.2, 0.3, (v, t, p) => { tone(v, t, { f: 98 * p, dur: 3.1, a: 1.2, hump: 1, vol: 0.1 }); tone(v, t, { f: 147.2 * p, dur: 3.0, a: 1.4, hump: 1, vol: 0.05 }); tone(v, t + 0.3, { f: 196.6 * p, dur: 2.4, a: 1.0, hump: 1, vol: 0.025 }); }, true);
-def('shrine_chime', 1.8, 0.45, (v, t, p) => { tone(v, t, { type: 'triangle', f: 1174.7 * p, dur: 1.6, a: 0.004, vol: 0.05 }); tone(v, t, { f: 2349.3 * p, dur: 0.7, a: 0.003, vol: 0.02 }); tone(v, t + 0.42, { type: 'triangle', f: 1568 * p, dur: 1.3, a: 0.004, vol: 0.03 }); }, true);
+/* (`shrine_hum` and `shrine_chime`, core/audio.js) */
 export const HUM = { near: 26, every: 3.4, chime: [7, 13] };
 let humAt = -1e9, chimeAt = 0;
 function hum(L) {

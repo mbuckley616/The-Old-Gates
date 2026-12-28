@@ -14,7 +14,7 @@
    the chamber leaves you alive with a point of health, and it comes again for as long as you like. Every number is a first guess */
 import { G, say } from '../game/ctx.js';
 import { S, setFlag } from '../game/state.js';
-import { KIT } from '../core/audio.js';
+import './coast-scarp-sounds.js';
 import { strike } from '../game/combat.js';
 import { theirs } from '../game/challenge.js';
 import { seize, take, fling, canTake } from '../actors/taken.js';
@@ -33,13 +33,6 @@ export const BEAST = 'coast:scarp:ice', FLAG = 'coast:scarp:ice:gone';
    run it begins to pull up; what a blow takes, of the most health you have; how far out of its way is safe */
 export const RUN = { tell: 1.5, turn: 1.7, first: 3.2, again: 0.5, pace: 13, back: 8, brake: 3, front: 1.55, rear: 1.2, harm: 0.3, soft: 0.1, clear: 1.3, half: -612, flare: 0.5 };
 const POST = I.room.x - 0.9, FAR = I.meet.x + 0.3, STOP = I.wall - 2.2;   /* its breast to the ice: there is no end of the chamber it does not reach */
-
-const { def, tone, hiss, filt, j } = KIT;
-def('ice_breath', 2.6, 0.5, (v, t, p) => { hiss(v, t, { buf: 'brown', f: 240 * p, to: 150 * p, q: 0.9, dur: 1.1, a: 0.4, hump: 1, vol: 0.7 }); hiss(v, t + 1.15, { buf: 'pink', f: 420 * p * j(), to: 190 * p, q: 0.8, dur: 1.3, a: 0.12, vol: 0.5 }); tone(v, t + 1.1, { type: 'sawtooth', f: 46 * p, to: 34 * p, dur: 1.1, a: 0.15, hump: 1, vol: 0.12, dest: filt(v, 'lowpass', 180, 1) }); });
-def('ice_scrape', 0.7, 0.2, (v, t, p) => { hiss(v, t, { ft: 'bandpass', f: 1700 * p * j(), to: 900 * p, q: 3, dur: 0.38, a: 0.03, hump: 1, vol: 0.45 }); tone(v, t, { type: 'triangle', f: 210 * p, to: 120 * p, dur: 0.3, a: 0.02, vol: 0.2 }); });
-def('ice_drip', 0.6, 0.3, (v, t, p) => { tone(v, t, { f: 900 * p * j(), to: 1500 * p, dur: 0.07, a: 0.002, vol: 0.22 }); tone(v, t + 0.05, { f: 1450 * p, to: 1100 * p, dur: 0.16, a: 0.002, vol: 0.08 }); });
-def('ice_stone', 2.4, 0.6, (v, t, p) => { for (const [f, d, k] of [[294, 0, 0.2], [440, 0.05, 0.14], [587, 0.12, 0.1], [880, 0.2, 0.05]]) tone(v, t + d, { f: f * p, dur: 1.9 - d, a: 0.02, vol: k }); });
-def('ice_wind', 3.4, 0.7, (v, t, p) => { hiss(v, t, { buf: 'pink', f: 300 * p * j(), to: 620 * p, q: 2.2, dur: 3, a: 1.3, hump: 1, vol: 0.4 }); hiss(v, t + 0.4, { buf: 'pink', f: 820 * p, to: 540 * p, q: 5, dur: 2.2, a: 0.9, hump: 1, vol: 0.12 }); });
 
 /* the place as it was built, the enemy, and how it goes: `st` what it is doing and `t` for how long; `dir` 1 toward the chamber;
    `far` which end it is at or going to; `on` the stone has been touched */
