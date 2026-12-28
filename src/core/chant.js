@@ -1,4 +1,4 @@
-// The old stones' own sound (Session 3848): men's voices low in a great stone room, and over them something exact, a machine. Michael, 28 Dec 2026, of the first
+// What an old stone sings until its element's own piece has been fetched, or if it never is (core/elementpiece.js; Session 3915). It was the stones' own sound (Session 3848): men's voices low in a great stone room, and over them something exact, a machine. Michael, 28 Dec 2026, of the first
 // one: "a bit too 'happy go lucky' - it should convey power, but it's too happy/uplifting at the moment. Maybe more of like a chorus, gregorian chant style,
 // mixed with some technical / synthy sounds? Something almost like futuristic UI sound effects."
 //
@@ -10,8 +10,8 @@
 // fifths, a low hum that opens as the light comes in, and at the end the bolt going home.
 //
 // `play(c, out, t, o)` takes a context and a node, as core/orchestra.js does, so that a page with no game in it can render it. o: { kind 'gift' | 'reveal', beat (when the light is
-// home), pulls [from, to, how many], up (semitones), mix 'a' | 'b' | 'c' }. Every roll in it comes off one stream, so it is the same each time. Levels were set by the meter; nobody here has heard it.
-export const MIX = { a: [1.12, 0.36], b: [0.9, 0.78], c: [0.4, 1.2] }, PICK = 'b';   /* mostly voices; half and half; mostly machine: [voices, machine] */
+// home), pulls [from, to, how many], up (semitones), }. Every roll in it comes off one stream, so it is the same each time. Levels were set by the meter; nobody here has heard it.
+const V = 0.9, M = 0.78;   /* the voices, and the machine */
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
 /* the line: [when, note], as shares of the way to the beat, and what it rests on */
 export const LINE = [[0.04, 50], [0.2, 53], [0.31, 52], [0.41, 50], [0.54, 48], [0.63, 50], [0.75, 53], [0.87, 52], [1, 50]];
@@ -29,7 +29,7 @@ export const ready = (c) => { room(c); };
 const stream = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 
 export function play(c, out, t0, o = {}) {
-  const { kind = 'gift', beat = 4.1, pulls = [1.6, 4.1, 5], up = 0, mix = PICK } = o, gift = kind === 'gift', [V, M] = MIX[mix] || MIX[PICK], R = stream(gift ? 4111 : 907), B = t0 + beat, end = B + (gift ? 2.5 : 1.7), all = [];
+  const { kind = 'gift', beat = 4.1, pulls = [1.6, 4.1, 5], up = 0 } = o, gift = kind === 'gift', R = stream(gift ? 4111 : 907), B = t0 + beat, end = B + (gift ? 2.5 : 1.7), all = [];
   const gain = (v, to) => { const g = c.createGain(); g.gain.value = v; if (to) g.connect(to); return g; }, pan = (x, to) => { const p = c.createStereoPanner(); p.pan.value = x; p.connect(to); return p; };
   const osc = (type, f, to, a, b) => { const q = c.createOscillator(); q.type = type; q.frequency.value = f; q.connect(to); q.start(a); q.stop(b); all.push(q); return q; };
   const filt = (type, f, q, to) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; if (to) b.connect(to); return b; };

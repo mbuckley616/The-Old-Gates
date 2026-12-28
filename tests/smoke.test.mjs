@@ -988,6 +988,12 @@ try {
     const gone = o.files.filter((f) => !fs.existsSync(path.join(root, 'sounds/voices', f + '.mp3'))), changed = o.lines.filter((l) => !talk.includes(l));
     t.check('the page of voices opens: every file it plays is there, its lines are the game\'s own, and no microphone is asked for', !gone.length && !changed.length && !o.asked && !bad.length && o.files.length > 40, JSON.stringify({ gone, changed, asked: o.asked, bad })); }
 
+  /* the page of the old stones' music (index.html?stones, stones.html; Session 3915): it opens, a tap plays its four layers together, and every file of it and of the game's is there */
+  { const p4 = await page.context().browser().newPage(), bad = []; p4.on('pageerror', (e) => bad.push(e.message)); await p4.goto(new URL('stones.html', page.url()).href); await p4.waitForSelector('#stones[data-ready]', { timeout: 60000 });
+    await p4.click('[data-piece=fire] .hear'); const plays = await p4.waitForFunction(() => Stones.on && Stones.on.src.length === 4, null, { timeout: 30000 }).then(() => true, () => false), els = await p4.evaluate(() => Stones.PIECES.map((q) => q[0])); await p4.close();
+    const gone = els.flatMap((e) => ['', '-wake', '-great', '-element', '-instrument', '-voices', '-machine'].map((k) => e + k + '.mp3')).filter((f) => !fs.existsSync(path.join(root, 'sounds/stones', f)));
+    t.check('the page of the old stones opens and plays, and all six pieces are there with their layers', plays && els.length === 6 && !gone.length && !bad.length, JSON.stringify({ plays, gone, bad })); }
+
   const errs = await page.evaluate(() => G.errs);
   t.check('nothing was thrown', errs.length === 0 && start.errs.length === 0, errs.concat(start.errs).join(' | ').slice(0, 400));
 } catch (e) {

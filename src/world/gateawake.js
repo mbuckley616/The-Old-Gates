@@ -32,7 +32,7 @@ export const Wake = {
   update(dt) {
     const u = GLOW_U.uWake.value, p = G.player; if (G.zone !== 'gate' || !p) { if (this.awake || this.t >= 0) { this.t = -1; this.awake = false; this.line = 0; u.set(-99, 1, 0, 0); HOLD.k = HOLD.bed = 1; HOLD.blow = HOLD.warm = 0; G.gateAwake = false; } return; }
     const lit = acting() && flag(LIT);
-    if (!lit && acting() && Math.hypot(p.pos.x, p.pos.z + 252) < 16) Moment.ready();   /* its sounds and its shaders, before they are wanted */
+    if (!lit && acting() && Math.hypot(p.pos.x, p.pos.z + 252) < 16) Moment.ready('wind');   /* its sounds and its shaders, before they are wanted */
     if (this.t < 0) { this.awake = lit; G.gateAwake = lit; u.set(-99, 1, lit ? 1 : 0, 0); HOLD.k = HOLD.bed = 1; HOLD.blow = 0; HOLD.warm = lit ? 1 : 0; this.line = 0; return; }
     const was = this.t; this.t += dt; const t = this.t, f = front(t), on = ramp(t, WAKE.at - 0.05, WAKE.at + 0.15), d = Math.hypot(p.pos.x, p.pos.y - 1, p.pos.z + 252) - f;
     u.set(f, 1 - ramp(t, 0.05, 0.7), ramp(t, 6.2, WAKE.over), on * (1 - ramp(t, 5.6, WAKE.over)));

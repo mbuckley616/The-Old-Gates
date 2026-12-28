@@ -9,7 +9,8 @@
 //     length   seconds from now by which it is silent again; it is let go over its last second and a half. If nothing is said it rings out by itself, about 5 s after `at`.
 //     vol      1
 //   h.stop(secs)   lets it go over so many seconds (0.4), if the moment is cut short. h.recorded says whether the piece itself is played.
-//   readyPiece(school)   fetches both of an element's pieces: call it as the player comes near, some seconds before. Nothing ever waits for them.
+//   readyPiece(school, kinds)   fetches an element's pieces: call it as the player comes near, some seconds before. Nothing ever waits for them. kinds is ['gift', 'wake'], a stone's two, if
+//                               nothing is said; a scene whose light is home later than 4.5 s in wants ['great']. It hands back null while the game has no sound yet: ask again.
 //
 // THE TIMES. All six keep one pulse, 120 to the minute, and its strong beats fall half a second apart, counted back from `at`. Up to `at` = 4.5 the stone's own piece is played, and
 // one shorter than 4.1 comes in on its way. Over that the long one is: ten seconds of climbing before the beat, and it too comes in on its way where `at` is under 10.1. Longer than
@@ -34,8 +35,8 @@ function fetched(c, el, kind) {
   return e;
 }
 /* an mp3 has a moment of nothing before it, and not the same moment in every browser: each file begins with one dry sample at a set place, before its music, to measure by */
-function lead(b) { const d = b.getChannelData(0), n = Math.min(d.length, Math.round(b.sampleRate * 0.12)); let at = -1, m = 0.02; for (let i = 0; i < n; i++) { const a = Math.abs(d[i]); if (a > m) { m = a; at = i; } } return at < 0 ? 0 : at / b.sampleRate; }
-export function readyPiece(school, kinds = ['gift', 'wake', 'great']) { const w = way && way(), el = elementOf(school); return w ? Promise.all(kinds.map((k) => fetched(w[0], el, k).done)) : Promise.resolve(); }
+export function lead(b) { const d = b.getChannelData(0), n = Math.min(d.length, Math.round(b.sampleRate * 0.12)); let at = -1, m = 0.02; for (let i = 0; i < n; i++) { const a = Math.abs(d[i]); if (a > m) { m = a; at = i; } } return at < 0 ? 0 : at / b.sampleRate; }
+export function readyPiece(school, kinds = ['gift', 'wake']) { const w = way && way(), el = elementOf(school); return w ? Promise.all(kinds.map((k) => fetched(w[0], el, k).done)) : null; }
 
 export function elementPiece(school, { at = BEATS.gift, length = 0, vol = 1, kind = at > 4.5 ? 'great' : 'gift' } = {}) {
   const none = { recorded: false, stop() {} }, w = way && way(); if (!w) return none;

@@ -15,8 +15,8 @@
 // dark and worn round: the rings come up out of the ground on one side and go over like a wave, each further than the one in it, with pieces falling off
 // the lip; the light is pale sea-green, slow, and runs inward and gathers.
 // ANOTHER SCHOOL IS A ROW: `light` from GLOW (world/glow.js), `ink` its stone dark and pale, `spine`, `rings`, `off` and `far` its shape (below), and `torn`,
-// which side the light starts from; then a row of `OWN` in core/stonesounds.js for what its moment sounds like, a branch in `air` and in `arrive`
-// (fx/awaken.js) for what its element does, and its name in the `for` at the foot of stonesounds.js. Without them it falls back on the wind's. Give it an outline of its
+// which side the light starts from; then its piece in tools/elementpieces.py for what its moment sounds like (all six are there; core/elementpiece.js), a branch in `air` and in `arrive`
+// (fx/awaken.js) for what its element does. Without them it falls back on the wind's. Give it an outline of its
 // own first: at a hundred metres a stone is its outline. What was in mind and was not built or drawn: stone's square and leaning together, nothing in the
 // air; fire's burst outward from the socket on every side; shadow's with the socket gone and the rings round a hole; light's whole, and thin as glass.
 // WHO BUILDS ON THIS, and what each needs (all through game/earned.js, whose head has every option):

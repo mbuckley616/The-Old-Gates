@@ -97,10 +97,10 @@ def bubbles(B, r, a, b, thick, vol, lo=380, hi=1500):
     while x < b: u = thick(x); f = lo * (hi / lo) ** r.random(); d = 22 / f + .008; m = int(d * 5 * SR); tt = np.arange(m) / SR; y = np.sin(2 * np.pi * f * (tt + 1.6 * tt ** 2)) * np.exp(-tt / d) * env(m, .0015, .01); B.add(y, x, vol * u * r.random() ** 1.4, r.uniform(-.9, .9), .2); x += r.exponential(.03 / (.12 + u))
 def water(T):
     H, n, r = T.H, int(T.N * SR), rng('water', T.kind); t = np.arange(n) / SR; E, I, V = Bus(T.N), Bus(T.N), Bus(T.N); up = np.clip((t - T.S) / (H - T.S), 0, 1)
-    fall = stretch('rain_heavy_02', T.N, rng('fall'), .8); river = stretch('rain_heavy_02', T.N, rng('river'), .62, .5); river = filt(river, 'band', [160, 2600], 1); surge = .75 + .25 * np.sin(2 * np.pi * t * .8 + 1.1 * np.sin(2 * np.pi * t * .31)); body = np.where(t < H, (.1 + .9 * up ** 1.4) * surge, np.interp(t, [H, H + 1.1, H + 2.8, T.N], [1.3, .95, .16, 0]) if T.full else np.interp(t, [H, H + 1, H + 2.4], [.8, .35, 0]))
-    cut = np.where(t < H, 700 + 6500 * up ** 1.6, 1100 + 9500 * np.exp(-np.maximum(0, t - H) / 1.4)); E.add(mul(sweep(fall, cut, .7), body), 0, 1.0, 0, .1); E.add(mul(river, body), 0, .8, 0, .1)
-    bubbles(E, r, .3, T.N - 1.6, lambda x: np.interp(x, [0, H, H + .2, H + 2.4, H + 4], [.2, 1, 1, .4, 0]), .3); [E.add(take('rain_heavy_01', 1.3 * i, 1.3 * i + 1.3, 1.5, (.05, .7)), T.b(k), .16 + .04 * (6 - min(k, 5)), .5 * (-1) ** i, .2) for i, k in enumerate((5, 3, 1)) if T.on(k)]
-    m = int(1.5 * SR); tt = np.arange(m) / SR; sp = sweep(filt(noise(m, r, .3), 'high', 260), 9000 * np.exp(-tt / .5) + 900, .8) * (.75 * np.exp(-tt / .3) + .5 * np.exp(-((tt - .3) / .2) ** 2)) * env(m, .05, .6); E.add(np.stack([sp, np.roll(sp, 331)], 1), H - .03, 1.0 if T.full else .45, 0, .3)   # the pool taking all of it
+    fall = filt(stretch('rain_heavy_02', T.N, rng('fall'), .8), 'high', 130); river = stretch('rain_heavy_02', T.N, rng('river'), .62, .5); river = filt(river, 'band', [170, 900], 1); surge = .75 + .25 * np.sin(2 * np.pi * t * .8 + 1.1 * np.sin(2 * np.pi * t * .31)); body = np.where(t < H, (.1 + .9 * up ** 1.4) * surge, np.interp(t, [H, H + 1.1, H + 2.8, T.N], [1.3, .95, .16, 0]) if T.full else np.interp(t, [H, H + 1, H + 2.4], [.8, .35, 0]))
+    cut = np.where(t < H, 1500 + 9000 * up ** 1.3, 1700 + 10000 * np.exp(-np.maximum(0, t - H) / 1.4)); E.add(mul(sweep(fall, cut, .7), body), 0, 1.0, 0, .04); E.add(mul(river, body), 0, .5, 0, .05)
+    bubbles(E, r, .3, T.N - 1.6, lambda x: np.interp(x, [0, H, H + .2, H + 2.4, H + 4], [.2, 1, 1, .4, 0]), .5); [E.add(take('rain_heavy_01', 1.3 * i, 1.3 * i + 1.3, 1.5, (.05, .7)), T.b(k), .16 + .04 * (6 - min(k, 5)), .5 * (-1) ** i, .2) for i, k in enumerate((5, 3, 1)) if T.on(k)]
+    m = int(1.5 * SR); tt = np.arange(m) / SR; sp = filt(stretch('rain_heavy_02', 1.6, rng('pool'), .7, .3)[:m, 0], 'high', 200) * 1.4 * (.75 * np.exp(-tt / .3) + .5 * np.exp(-((tt - .3) / .2) ** 2)) * env(m, .05, .6); E.add(np.stack([sp, np.roll(sp, 331)], 1), H - .03, .8 if T.full else .4, 0, .12)   # the pool taking all of it
     # the harp: a running figure over four chords, the left hand under it, and at the beat a sweep of the whole of it
     C = {'a': (48, 55, 58, 60, 62, 63, 67, 70, 72, 74, 75, 79), 'b': (44, 51, 55, 58, 60, 63, 67, 68, 72, 75, 79, 80), 'c': (41, 48, 56, 58, 60, 63, 65, 68, 72, 75, 77, 80), 'd': (43, 50, 53, 58, 60, 62, 65, 70, 72, 74, 77, 82)}
     chord = lambda k: 'a' if k > 16 else 'c' if k > 12 else 'b' if k > 8 else 'a' if k > 5 else 'b' if k > 3 else 'c' if k > 1.5 else 'd'; fig = [0, 2, 4, 6, 5, 7, 9, 8, 6, 8, 10, 11, 9, 7, 5, 3]; first = min(T.H / .5 - .9, 19); k = np.floor(first * 4) / 4; i = 0
@@ -121,23 +121,23 @@ def water(T):
 
 # ------------------------------------------------------------------ stone. F, with the flat second over it. Half as fast as the rest: a step, and a step
 def rocks(r, big=1.0, many=9):
-    B = Bus(1.7 * big + .3); k = .62 / big ** .5
-    for i in range(many): x = abs(r.normal(0, .12)) * big; B.add(filt(take(f'node_d{r.choice(["ig_gravel.1", "ig_gravel.2", "ug_gravel.1", "ug_gravel.2", "ug_gravel.3"])}', k=k * r.uniform(.6, 1.3), fade=(.002, .1)), 'high', 60), x, .8 * r.uniform(.4, 1), r.uniform(-.8, .8), .12)
-    B.add(filt(take('explosion_01', 0, .9, .8, (.006, .5)), 'low', 900), 0, .13, 0, .1); return B.x
+    B = Bus(1.7 * big + .3); k = .7 / big ** .3
+    for i in range(many): x = abs(r.normal(0, .2)) * big; B.add(filt(take(f'node_d{r.choice(["ig_gravel.1", "ug_gravel.1", "ug_gravel.2", "ug_gravel.3", "ug_gravel.1", "ug_gravel.2", "ug_gravel.3"])}', k=k * r.uniform(.6, 1.3), fade=(.002, .1)), 'high', 60), x, .8 * r.uniform(.4, 1), r.uniform(-.8, .8), .12)
+    B.add(filt(take('explosion_01', 0, .9, .8, (.006, .5)), 'low', 900), 0, .05, 0, .1); return B.x
 def stone(T):
     H, n, r = T.H, int(T.N * SR), rng('stone', T.kind); t = np.arange(n) / SR; E, I, V = Bus(T.N), Bus(T.N), Bus(T.N); D = e.ROOT['more'] + '/Membranophones/Struck Membranophones/Frame Drum/HDrum'; up = np.clip((t - T.S) / (H - T.S), 0, 1)
     # rock on rock: a grind that moves in jerks (it holds, and gives), scraped stone over it, blocks breaking on the steps, and roots letting go one after another
     jerk = np.zeros(n); x = .25
-    while x < H - .12: u = x / H; d = r.uniform(.09, .24); a, b = int(x * SR), min(n, int((x + d) * SR)); jerk[a:b] = np.maximum(jerk[a:b], (.3 + .9 * u) * r.uniform(.6, 1) * np.linspace(1, .3, b - a)); x += d + r.uniform(.0, .1)
-    jerk = sg.sosfiltfilt(sg.butter(1, 45 / (SR / 2), output='sos'), jerk); g = noise(n, r, 1.3); chat = np.abs(sg.sawtooth(2 * np.pi * np.cumsum(26 + 18 * up + 10 * jerk) / SR)) ** 3; g = sum(bell(g * chat, f, 13, 5) for f in (95, 172, 288, 470, 830)); g = filt(g, 'band', [55, 3400]); g /= np.std(g) / .2; E.add(np.stack([g, np.roll(g, 211)], 1) * jerk[:, None], 0, .9, 0, .15)
-    for i, k in enumerate(x for x in (15, 11, 8, 6.5, 4.5, 2.5, 1.5) if T.on(x)): E.add(filt(take(f'scrape_0{1 + i % 3}', k=.42, fade=(.05, .4)), 'high', 80), T.b(k), .6, .5 * (-1) ** i, .25)
+    while x < H - .12: u = x / H; d = r.uniform(.2, .5); a, b = int(x * SR), min(n, int((x + d) * SR)); jerk[a:b] = np.maximum(jerk[a:b], (.3 + .9 * u) * r.uniform(.6, 1) * np.linspace(1, .3, b - a)); x += d * .9 + r.uniform(.0, .1)
+    jerk = sg.sosfiltfilt(sg.butter(1, 45 / (SR / 2), output='sos'), jerk); g = noise(n, r, 1.3); chat = np.abs(sweep(r.standard_normal(n), 34 + 30 * up, .7)); chat /= chat.mean(); g = sum(bell(g * chat, f, 13, 5) for f in (95, 172, 288, 470, 830)); g = filt(g, 'band', [90, 4200]); g /= np.std(g) / .2; E.add(np.stack([g, np.roll(g, 211)], 1) * jerk[:, None], 0, .8, 0, .1)
+    for i, k in enumerate(x for x in (15, 11, 8, 6.5, 4.5, 2.5, 1.5) if T.on(x)): E.add(filt(take(f'scrape_0{1 + i % 3}', k=.6, fade=(.08, .3)), 'high', 200), T.b(k), .4, .5 * (-1) ** i, .25)
     for k, big in ((17, .5), (13, .6), (9, .6), (7, .5), (5, .7), (3, .85), (1, 1)):
-        if T.on(k): E.add(rocks(r, big, 5), T.b(k), .55 * big + .15, r.uniform(-.4, .4), .25)
-    for i in range(int(9 * H / 4.1)):
-        x = H - (i + .4) ** 1.35 * .115 * (1.25 if T.great else 1); 
-        if x > .8: E.add(take(f'node_dig_choppy.{1 + i % 3}', k=r.uniform(.7, 1.5), fade=(.001, .06)), x, r.uniform(.25, .6), r.uniform(-.8, .8), .25); m = int(.02 * SR); E.add(filt(r.standard_normal(m) * np.exp(-np.arange(m) / 130), 'band', [900, 6500]), x, .5, r.uniform(-.8, .8), .3)
+        if T.on(k): E.add(rocks(r, .7 + .3 * big, 9), T.b(k), .9 * big + .2, r.uniform(-.4, .4), .25)
+    for i in range(int(5 * H / 4.1)):
+        x = H - (i + .5) ** 1.3 * .4 + r.uniform(-.17, .17); 
+        if x > .8: E.add(take(f'node_dig_choppy.{1 + i % 3}', k=r.uniform(.7, 1.5), fade=(.001, .06)), x, r.uniform(.15, .4), r.uniform(-.8, .8), .25); m = int(.02 * SR); E.add(filt(r.standard_normal(m) * np.exp(-np.arange(m) / 300), 'band', [500, 2600]), x, .1, r.uniform(-.8, .8), .3)
     creak = take('tree_creak', 0, 3.2, .55, (.2, .3)); E.add(creak[:int(max(.3, H - .5) * SR)], .4, .3, .3, .2)
-    big = 1 if T.full else .55; E.add(rocks(r, 1.5, 22), H, 1.25 * big, 0, .3); E.add(take('explosion_distant_01', .2, 3.4, .75, (.002, 1.2)), H, .3 * big, 0, .15)
+    big = 1 if T.full else .55; [E.add(rocks(r, 1, 9), H + x, v * big, q, .15) for x, v, q in ((0, 1.2, 0), (.19, .8, -.5), (.41, .65, .5), (.74, .45, -.2), (1.2, .3, .3))]; E.add(take('explosion_distant_01', .2, 3.4, .75, (.002, 1.2)), H, .12 * big, 0, .15)
     for i in range(34 if T.full else 9): E.add(take(f'node_dug_gravel.{1 + i % 3}', k=r.uniform(.6, 1.5)), H + .12 + r.exponential(.55), .5 * r.random(), r.uniform(-.9, .9), .3)
     # frame drums, five hands, and the tuba on the steps between
     hit = lambda s, v, x, vol, pan=0: I.add(filt(take(f'{D}{s}_Hit{"" if v else "Muted"}_v3_rr{1 + int(x * 7) % 2}_Sum.wav', k=.82 if s == 'L' else .9, fade=(.001, .3)), 'high', 45), x + r.normal(0, .004), vol, pan, .3)
@@ -186,11 +186,11 @@ def guitar(T, side):
 def fire(T):
     H, n, r = T.H, int(T.N * SR), rng('fire', T.kind); t = np.arange(n) / SR; E, I, V = Bus(T.N), Bus(T.N), Bus(T.N); up = np.clip((t - T.S) / (H - T.S), 0, 1)
     # a flame under pressure: a roar with a flutter in it (it tears at the nozzle ten to thirty times a second), real fireballs thrown on it, and the crackle of what it lands on
-    fl = sg.lfilter([.0028], [1, -.9972], r.standard_normal(n)); fl = np.clip(1 + fl / np.std(fl) * .3, .25, 2); jet = stretch('jet_ambience', T.N, rng('jet'), .7, .3); rush = noise(n, r, 1.15); f = np.where(t < H, 420 + 1500 * up ** 1.5, 420 + 2300 * np.exp(-np.maximum(0, t - H) / .8)) * fl; rush = sweep(rush, f, .8); low = filt(noise(n, r, 2), 'band', [38, 170]); hiss = filt(noise(n, r, .2), 'band', [2600, 9500])
+    fl = sg.lfilter([.0028], [1, -.9972], r.standard_normal(n)); fl = np.clip(1 + fl / np.std(fl) * .16, .5, 1.6); jet = stretch('fireball_01', T.N, rng('jet'), .7, .25) + .8 * stretch('fireball_02', T.N, rng('jet2'), .8, .2); rush = noise(n, r, 1.15); f = np.where(t < H, 600 + 2200 * up ** 1.3, 600 + 3000 * np.exp(-np.maximum(0, t - H) / .8)) * fl; rush = sweep(rush, f, .8); low = filt(noise(n, r, 2), 'band', [38, 170]); hiss = filt(noise(n, r, .2), 'band', [2600, 9500])
     lv = np.where(t < H, .07 + .93 * up ** 1.7, np.interp(t, [H, H + .35, H + 1.5, H + 3.1], [1.35, 1, .3, 0]) * (1 if T.full else .6)); lv *= 1 + .5 * np.exp(-((t - H) % 1.0) / .2) * (t < H) * up
-    E.add(np.stack([rush, np.roll(rush, 397)], 1) * (lv * fl)[:, None], 0, 1.25, 0, .1); E.add(mul(jet, lv * fl ** 2), 0, .5, 0, .1); E.add(low * lv * fl ** 2, 0, 1.4); E.add(np.stack([hiss, np.roll(hiss, 977)], 1) * (lv ** 1.4 * fl ** 2)[:, None], 0, .3)
-    for i, k in enumerate(x for x in (16, 12, 8, 7, 5, 3, 1) if T.on(x)): E.add(filt(take(f'fireball_0{2 + i % 2}', k=.62, fade=(.02, .4)), 'low', 5200), T.b(k) - .12, .5 + .07 * (6 - min(k, 6)), .55 * (-1) ** i, .2)
-    E.add(filt(take('fireball_01', k=.6, fade=(.002, .7)), 'low', 6500), H - .02, 1.3 if T.full else .6, 0, .25); E.add(mul(stretch('fire_crackle', T.N, rng('cr'), 1, .8), np.interp(t, [0, .4, H, H + 2.5, T.N - .5], [0, .5, .7, .55, 0])), 0, .45, 0, .15)
+    E.add(np.stack([rush, np.roll(rush, 397)], 1) * (lv * fl)[:, None], 0, .7, 0, .1); E.add(mul(jet, lv * fl), 0, 1.1, 0, .06); E.add(low * lv * fl, 0, .4); E.add(np.stack([hiss, np.roll(hiss, 977)], 1) * (lv ** 1.4 * fl ** 2)[:, None], 0, .5)
+    for i, k in enumerate(x for x in (16, 12, 8, 7, 5, 3, 1) if T.on(x)): E.add(filt(take(f'fireball_0{2 + i % 2}', k=.8, fade=(.02, .4)), 'low', 6500), T.b(k) - .12, .35 + .07 * (6 - min(k, 6)), .55 * (-1) ** i, .2)
+    E.add(filt(take('fireball_01', k=.6, fade=(.002, .7)), 'low', 6500), H - .02, .9 if T.full else .6, 0, .25); E.add(mul(np.tanh(stretch('fire_crackle', T.N, rng('cr'), 1, .8) * .7), np.interp(t, [0, .4, H, H + 2.5, T.N - .5], [0, .5, .7, .55, 0])), 0, 1.5, 0, .1)
     for i, s in enumerate((-1, 1)): y = guitar(T, i); I.add(y, 0, 1, .82 * s, .07)
     bd = e.ROOT['orch'] + '/Percussion/BDrumNewhit_v7_rr{}_Sum.wav'                          # one great drum with the low string, and the double bass's own growl under the chords
     for j, (q, what, d) in enumerate(riff(T)):
@@ -262,7 +262,7 @@ def light(T):
 WRITE = dict(wind=wind, water=water, stone=stone, fire=fire, shadow=shadow, light=light)
 # ------------------------------------------------------------------ the mix: how loud each layer is by itself (LUFS, its loudest 0.4 s), and what is taken out of it to leave room for the next
 MIX = {'wind': (-19, -17.5, -20, -20.5), 'water': (-19, -17, -20.5, -20.5), 'stone': (-18, -17, -20, -20.5), 'fire': (-20, -15.5, -20.5, -20.5), 'shadow': (-19, -17.5, -19, -20), 'light': (-21.5, -16.5, -19, -21)}
-CARVE = {'wind': [(1000, -4)], 'water': [(1100, -5), (420, -3)], 'stone': [(130, -4)], 'fire': [(1600, -5), (400, -3)], 'shadow': [(420, -4)], 'light': [(900, -3)]}   # out of the element, where its instrument is
+CARVE = {'wind': [(1000, -4)], 'water': [(1100, -5), (420, -3)], 'stone': [(110, -6)], 'fire': [(85, -8), (1600, -2), (700, 3)], 'shadow': [(420, -4)], 'light': [(900, -3)]}   # out of the element, where its instrument is
 DARK = {'wind': 1.15, 'water': 1.1, 'stone': .9, 'fire': .8, 'shadow': .75, 'light': 1.35}; WANT = {'gift': -12.0, 'great': -12.0, 'wake': -16.5}; TOP = .86
 def make(el, kind):
     T = Time(kind); E, I, V = WRITE[el](T); M = machine(el, T); out = []
