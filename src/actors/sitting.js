@@ -5,7 +5,7 @@
 //   does   a pose, a name in POSES (world/ironhaven-roomfolk-poses.js), one of this file's `HANDS`, or a function (P, t, c)
 //   seat   how high what is sat on is; `rest` a way of resting (a name in REST, or a function); `tall` the height of a table before them
 //   by     points to go by on the way there. A place is walked to at a walk, never run; one out of sight is simply there
-//   lie    how high what is lain on is: on their back, their feet the way they face; `there`: put there and not walked to, as up a ladder (Session 3901)
+//   lie    how high what is lain on is: on their back, their feet the way they face (`busy`: their hands are at `does`, which is given the height too); `there`: put there and not walked to, as up a ladder (Session 3901)
 //   turns  false: they do not turn to you, only look (their hands are full)
 //   look   where their eyes go with nobody close: a point, or a getter of one
 // `f.struck` = { does, yaw }: stopped where they stand, turned so, their hands at that, and with nothing to say, until it is null again.
@@ -63,7 +63,7 @@ export function sitting(id, { x, z, yaw = 0, zone = 'vale', name, title = '', wh
     s.look = (talking || d < 6) && !p.dead && !here.away ? p.headPos(_h) : here.look || null;
     const r = here.rest, rp = typeof r === 'function' ? r : REST[r] || null, k = seated * seated * (3 - 2 * seated); h0 = here.lie ?? here.seat ?? 0;
     s.rest = seated > 0 ? { kind: 'sit', k, h: h0, pose: rp ? (P, A, e, h, hy) => { const y = rp(P, A, e, h, hy); c.dy = y - hy; if (pose) pose(P, A.t, c); return y; } : null, feet: 0 } : null;
-    if (s.rest && here.lie !== undefined) { s.rest.kind = 'lie'; s.rest.pose = null; s.rest.feet = 0.72; }
+    if (s.rest && here.lie !== undefined) { s.rest.kind = 'lie'; s.rest.pose = null; s.rest.feet = 0.72; s.rest.hands = pose && here.busy ? pose : null; }
     c.dy = s.rest ? c.dy : 0;
     s.gesture = pose && !(s.rest && rp) ? (P, tt) => pose(P, tt, c) : named === 'talk' ? 'talk' : null;
     f.anim.update(dt, s); hold(c); if (f.after) f.after(c, dt);
