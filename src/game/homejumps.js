@@ -6,10 +6,13 @@ import { SHIP } from '../world/ship.js';
 import { CF } from '../world/ship-below.js';
 import { BERTHS } from '../world/gangway.js';
 import { findDay } from '../render/weather.js';
+import { onWay } from '../world/seachart.js';
 
-/* in the middle of the crossing; by night the same, in a stiff wind */
+/* in the middle of the crossing from Portclare to Aurenne, nearly five kilometres along it, with nothing near */
+export const HALF = onWay('portclare', 'aurenne', 5000) /* (along the lane from here she has open water before her: a little earlier in it her bow is at the stacks) */;
+/* there; by night the same, in a stiff wind */
 export const HOME_START = {
-  cabin: { zone: 'sea', x: 2376, z: -3420, yaw: -0.3, v: 14, set: 2 }, cabinnight: { zone: 'sea', x: 2374, z: -3300, yaw: -0.3, v: 14, set: 2, blow: 1 }, homewheel: { zone: 'sea', x: 2376, z: -3420, yaw: -0.02, v: 14, set: 2 },
+  cabin: { zone: 'sea', ...HALF, v: 14, set: 2 }, cabinnight: { zone: 'sea', ...HALF, v: 14, set: 2, blow: 1 }, homewheel: { zone: 'sea', ...HALF, v: 14, set: 2 },
   quay: BERTHS.redmouth.ship, tie: [390, 445, 0.4],   /* (a hundred metres off the jetty, clear water before her) */
 };
 /* standing in her at a place of her own space, facing `turn` from her bow */

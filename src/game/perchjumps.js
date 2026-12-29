@@ -1,7 +1,8 @@
 // The jump-ins of the ship on the rock (Session 3838; world/seaperch.js), handed to game/shipjumps.js as rows.
+import { THINGS } from '../world/seachart.js';
 import { P, Y0 } from '../world/seaperch-plan.js'; import { CABIN } from '../world/seaperch-below.js'; import { give } from './state.js';
 
-const X = 2950, Z = -3650, at = (x, z, yaw, o) => ({ zone: 'sea', x: X, z: Z, on: [x, z], yaw, v: 0, set: 0, ...o }), to = (x, z) => at(x, z, Math.atan2(x, z), { v: 9, set: 1 }), BERTH = [23.2, 1];
+const X = THINGS.perch.x, Z = THINGS.perch.z, at = (x, z, yaw, o) => ({ zone: 'sea', x: X, z: Z, on: [x, z], yaw, v: 0, set: 0, ...o }), to = (x, z) => at(x, z, Math.atan2(x, z), { v: 9, set: 1 }), BERTH = [23.2, 1];
 const in_ = to(-250, 205); in_.yaw += 0.3; const dark = to(-130, 125); dark.yaw += 0.34;
 export const PERCH_START = { perch: in_, perchnight: dark, perchfoot: at(...BERTH, 0), perchlow: at(...BERTH, 0), perchdeck: at(...BERTH, 0), perchnightdeck: at(...BERTH, 0) };
 const made = ['redmouth', 'portclare', 'aurenne'], W = Math.PI / 2;
