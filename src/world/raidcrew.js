@@ -96,6 +96,10 @@ export const CREW = [
   { look: 'reaver3', at: [0.45, 1.0], hands: 'haul', face: -Math.PI / 2 }, { look: 'reaver5', rail: 1.2, iron: true, hands: 'fist' }, { look: 'reaver2', at: [-0.55, -10.2], hands: 'fist', great: true }, { look: 'reaver4', at: [0.05, 10.95], face: 0, hands: 'oar' }, { look: 'reaver5', at: [0.6, 8.9], hands: 'fist' },
   { look: 'reavercaptain', at: [-0.7, 9.0], captain: true },
 ];
+/* and how many more she carries where some of your crew fight: two for each (world/crewfight.js; Session 4068). After the captain, so that nobody's number moves */
+export const MORE = [
+  { look: 'reaver2', at: [0.5, 5.2], hands: 'fist' }, { look: 'reaver4', at: [0.5, -5.0], hands: 'fist' }, { look: 'reaver3', at: [-0.5, 2.6], hands: 'fist' }, { look: 'reaver1', at: [0.45, -7.9], hands: 'fist' },
+];
 /* one whom no blow kills: she has had enough, and is on her own planks again if she was in the sea */
 function spared(f) { const R = f.raid; f.dead = false; f.hp = 1; if (crossing(f) || f.wet > 0.6) { const D = R.hers.deck, y = D.body.groundAt(f.spot[0], f.spot[1], R.hers.floor(f.spot[1]) + 0.3); f.cross = null; f.mode = 'move'; D.world(f.spot[0], y, f.spot[1], f.pos); f.vel.set(0, 0, 0); f.wet = 0; f.deck = D; f.deckK = 1; f.on = R.hers; f.grounded = true; } if (R.phase === 'lashed') R.give(); }
 export function enlist(R, i, side) {

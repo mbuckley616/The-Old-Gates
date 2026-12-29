@@ -1,5 +1,5 @@
 /* global THREE */
-/* The Mark, piece 17: the watch (Session 4044). Raiders who have the turn of it, and no soldiers: the same wool and fur as everybody, an iron cap, a round shield with the paint knocked off it, and a spear.
+/* The Mark, piece 17: the watch (Session 4044). Markmen who have the turn of it, and no soldiers: the same wool and fur as everybody, an iron cap, a round shield with the paint knocked off it, and a spear.
    They have no uniform and no law. They stand where a stranger comes in (the harbour, the gate at the great stair's foot, the captains' own gate, the keep's court and its wall, the port's road, the
    two ends of the top street), look at whoever passes, nod, and are not walked through. No name and no line.
      STANDING: `WATCH`, a row each: a place's id, where, facing, by day, by night ('t': with a torch), and about how high the floor is. A body is made within `SEEN` metres; beyond it they are among the
@@ -29,7 +29,7 @@ function ironCap(B, hex, head) {
 }
 WORE.iron = (B, hex, { head }) => ironCap(B, hex, head);
 /* a coat of rings to the hip, under the fur: a second skin of the trunk, grey, its foot in points */
-const GUARDS = [['raid2', 0x5a3e2a, 0x3f4247], ['raidw4', 0x6d665c, 0x4a4d52], ['raid1', 0x3d2a1e, 0x3f4247], ['raid5', 0x7a7266, 0x45484d], ['raidw1', 0x4a3324, 0x4a4d52], ['raid4', 0x5a5348, 0x3a3d42]];
+const GUARDS = [['hand2', 0x5a3e2a, 0x3f4247], ['handw4', 0x6d665c, 0x4a4d52], ['hand1', 0x3d2a1e, 0x3f4247], ['hand5', 0x7a7266, 0x45484d], ['handw1', 0x4a3324, 0x4a4d52], ['hand4', 0x5a5348, 0x3a3d42]];
 GUARDS.forEach(([of, fur, iron], i) => { const o = LOOKS[lookName(of)], { sash, cap, rim, ruff, scarf, hood, ...wear } = o.wear || {}; void cap; void rim; void ruff; void scarf; void hood; LOOKS['mark:guard' + i] = { ...o, bald: false, bare: false, rolled: false, wool: [0x2c2f30, 0x33302a, 0x2a2622, 0x26303a, 0x35291f, 0x2f332c][i], tunic: [0x2c2f30, 0x33302a, 0x2a2622, 0x26303a, 0x35291f, 0x2f332c][i], wear: { ...wear, ...(sash ? { sash } : {}), cap: 0x2a241e, iron, fur: fur, shawl: dark(fur, 0.6) } }; });
 
 /* ---------------- what they hold ---------------- each lies along -z from the fist, as `heldItem` has it */
@@ -78,7 +78,7 @@ const isDay = (h) => h >= 6.6 && h < 19.4;
 class Sentry {
   constructor([id, x, z, yaw, day, night, y], i, group) {
     Object.assign(this, { id: 'mark:watch:' + id, short: id, i, x, z, home: yaw, yaw, day: !!day, night: !!night, great: GREAT.has(id), torch: night === 't' && !GREAT.has(id), near0: y, y: null, group, on: null, away: false, near: false, lit: null, rig: null, nodT: -9 }); this.kind = 'mark:guard' + (i * 5 + 2) % GUARDS.length;
-    this.q = lookOf(this.id, this.kind); this.look = this.q.L; this.scale = this.q.h * 1.02; this.ink = inks(this.q, newLook(this.id, this.q)); this.ph = rng(this.id)() * 9; this.pos = new THREE.Vector3(x, y, z);
+    this.q = lookOf(this.id, this.kind); this.look = this.q.L; this.scale = this.q.h; this.ink = inks(this.q, newLook(this.id, this.q)); this.ph = rng(this.id)() * 9; this.pos = new THREE.Vector3(x, y, z);
     this.st = { x, y: 0, z, yaw, vx: 0, vz: 0, vy: 0, mode: 'move', u: 0, armed: true, block: false, action: null, gesture: null, look: null }; this.fire = { x: 0, y: 0, z: 0, r: 0.2, zone: 'mark', torch: true };
   }
   douse() { const F = G.fx && G.fx.fires, k = F ? F.indexOf(this.fire) : -1; if (k >= 0) F.splice(k, 1); }
@@ -104,7 +104,7 @@ const BITS = { head: (B, l, hs) => ironCap(B, l.iron, (x, y, z) => [x * hs, 1.54
 function deckOut(rig, l, key) {
   if (rig.decked) return; rig.decked = true; for (const part in BITS) { const k = part + key, i = HUMAN_BONES.findIndex((b) => b[0] === part); if (!made[k]) { const B = new Builder(HUMAN_BONES); BITS[part](B, l, 1.1); const g = B.geometry(); g.applyMatrix4(rig.mesh.skeleton.boneInverses[i]); for (const n of ['skinIndex', 'skinWeight']) g.deleteAttribute(n); made[k] = g; } const m = new THREE.Mesh(made[k], mat()); m.castShadow = true; rig.mesh.skeleton.bones[i].add(m); }
 }
-const plain = (i, id) => { const g = GUARDS[i], q = lookOf('mark:round:' + id, 'mark:guard' + i), { mantle, hood, ...L } = q.L; void mantle; void hood; return { look: { ...L, iron: g[2], fur: dark(g[1], 0.62), kindOf: 'mark' + i }, scale: q.h * 1.02 }; };
+const plain = (i, id) => { const g = GUARDS[i], q = lookOf('mark:round:' + id, 'mark:guard' + i), { mantle, hood, ...L } = q.L; void mantle; void hood; return { look: { ...L, iron: g[2], fur: dark(g[1], 0.62), kindOf: 'mark' + i }, scale: q.h }; };
 function arm(sol, m) { if (!sol || !sol.rig) return; const l = plain(+m.kind.slice(10), m.id).look; deckOut(sol.rig, l, 'mark' + m.kind.slice(10)); sol.anim.hold(...(m.great ? greatAxe() : [heldItem('axe'), shield(m.i)])); }
 const man = (i, id, torch) => { const { look, scale } = plain(i, id); return { look, scale, torch, armed: true, items: (lit) => items(i, lit), pose(w) { w.ph = w.ph || i * 1.7; w.nodT = w.nodT || -9; return bearing(w); }, after(w) { deckOut(w.rig, look, 'mark' + i); w.rig.mesh.frustumCulled = true; } }; };
 /* a day of there and back, as many times as fit, a halt at each end */

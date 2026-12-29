@@ -127,6 +127,8 @@ export const Town = {
     this.weed = weed(); g.add(this.weed); this.shoals = new Shoals(); g.add(this.shoals.m);
     const s = sails(); s.material = low.material; s.matrixAutoUpdate = true; const hub = this.hub = new THREE.Group(); hub.position.set(...SPOTS.mill); hub.rotation.y = YAW; s.position.z = 2.1; hub.add(s); this.sails = s; g.add(hub);
     this.bell = bellMesh(); this.bell.position.set(BX, BY, BZ); this.bell.rotation.order = 'YXZ'; this.bell.rotation.y = YAW; g.add(this.bell); const tongue = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), lambert({ color: 0x3c3a36 }, { key: 'town:tongue' })); tongue.position.y = -1.16; this.bell.add(tongue);
+    /* and its rope, which the wind has: it is never quite still, and nor is the bell (Session 4073) */
+    { const M = new Mesher(7), e = W(-2.15, 26, -1.9); M.ink(0xb39f74, SURF.cloth, 0.05).drum(0, -4.3, 0, 0.025, 0.025, 4.3, 5); M.ink(0x8d3b2c, SURF.cloth).drum(0, -4.4, 0, 0.06, 0.06, 0.6, 6); const r = this.pull = M.mesh('sea:town:pull'); r.matrixAutoUpdate = true; r.position.set(e[0], BY + 1.3, e[2]); r.castShadow = true; g.add(r); }
     this.under = bellMesh(); this.under.material = sunk(this.under.material); this.under.scale.setScalar(0.62); this.under.position.set(SPOTS.answer[0], SPOTS.answer[1], SPOTS.answer[2]); this.under.rotation.order = 'YXZ'; this.under.rotation.y = YAW; g.add(this.under);
     /* the light that gets out at its shutters, and the candle's own flame */
     { const M = new Mesher(5); M.ink(0xffb35a); const c = Math.cos(YAW), sn = Math.sin(YAW); SPOTS.chinks.forEach(([x, y, z], i) => { const side = i < 3, w = side ? [0.035, 0.55, 0.02] : [0.02, 0.55, 0.035]; M.box(x, y, z, ...w, YAW); M.box(x, y + 0.6, z, side ? 0.5 : 0.02, 0.025, side ? 0.02 : 0.5, YAW); }); const [x, y, z] = SPOTS.candle; M.box(x, y, z, 0.014, 0.045, 0.014, 0.7); const l = this.lamp = M.mesh('sea:town:lamp'); l.material = sunk(lambert({ vertexColors: true }, { key: 'town:lamp', flight: 'outgoingLight = vColor * (1.7 + 0.25 * sin(uTime * 7.0) * sin(uTime * 3.1));' }), 0); l.castShadow = false; g.add(l); }
@@ -151,9 +153,9 @@ export const Town = {
     /* the old stone at the top, on its level round: skating (game/earned.js). Its own look is one design for all of them, to come */
     /* they gather as the tower is climbed; the stone is asleep until they have; and they follow whoever takes its gift home over the water. A few lie along the swim in */
     this.dead = SeaDead.lay({ id: 'town', at: THINGS.town, n: 11, ring: [11, 19], lies: LIES.map(([u, v]) => at(u, v)), sleep: SLEEP.map(([u, v]) => at(u, v)), edge: outside, first: 5, top: STONE.y, run: 420, strays: [[4, 168], [-9, 128], [3, 92], [-14, 58]].map(([u, v]) => at(u, v)), home: { x: CAMP.x, z: CAMP.z, r: 18 } });
-    this.dead.lure = new Lure(this.dead, [34, 65]);
+    this.dead.lure = new Lure(this.dead);
     Roofs.build(g, (u, off) => { const [x, z] = at(u, mid(u) + off); return [x, bedAt(x, z), z]; }, { on: here, zone: Zones.sea, sunk, raise: RAISE });
-    this.stone = earnStone({ id: 'stone:spire', zone: 'sea', x: STONE.x, z: STONE.z, y: STONE.y, yaw: LEANS + Math.PI / 2, move: 'uisce:sprint', size: 3.9, parent: g, off: () => !here(), when: () => this.dead.gathered() || this.dead.lure.holds(), then: () => this.dead.woke() }); this.line();
+    this.stone = earnStone({ id: 'stone:spire', zone: 'sea', x: STONE.x, z: STONE.z, y: STONE.y, yaw: LEANS + Math.PI / 2, move: 'uisce:sprint', size: 3.9, parent: g, off: () => !here(), when: () => this.dead.gathered(), then: () => this.dead.woke() }); this.line();
     this.chests = (G.chests || []).filter((q) => /^sea-town/.test(q.def.id)); for (const l of Zones.sea.grid.values()) for (const it of l) if (it.id >= n && !this.boxes.includes(it)) this.boxes.push(it);
     (Zones.sea.landings || (Zones.sea.landings = [])).push(...[[0, 0, 4], [...at(1.5, 9), 7], [...at(-7.7, 6), 4], [...at(CAMP.u - 7.1, CAMP.v - 5), 9], ...HALTS.map(([u, v]) => [...at(u, v), 4])].map(([x, z, r]) => ({ x, z, r, wide: r, town: true })));   /* the room at the tower's foot, the fallen wall the porch's steps, and the rock's landing with its slip: out of the water onto them */
     this.flock = perch({ region: 'sea', id: 'sea:town', kind: 'gull', at: gulls(), near: 7, r: 17, up: 6, far: 420, when: here });
@@ -210,7 +212,7 @@ export const Town = {
     this.sway = (dt) => { for (const C of this.lines) { C.show(); C.update(dt); } };
   },
 
-  /* ---- the bell: three strokes. Then, from the other end of the town and from under the water, three more; and whatever is in the water comes to the first of them, the one over your head, which goes on by its own weight a minute and a half (world/sea-dead-lure.js).
+  /* ---- the bell: three strokes. Then, from the other end of the town and from under the water, three more; and everything that lies in the water comes, and does not go again (world/sea-dead-lure.js). The first bell goes on by its own weight a minute and a half.
      An arrow rings it too (`by`), or a dart: from a ship's deck, before one swims in */
   shot(s) { if (this.pinned && G.t - this.rang > 4 && Math.hypot(s.p.x - BX, s.p.z - BZ) < 0.85 && s.p.y > BY - 1.4 && s.p.y < BY + 0.1) this.ring(true); },
   ring(by) {
@@ -222,10 +224,10 @@ export const Town = {
       const i = this.struck++; if (i < 3) { say('town_bell', _v.set(BX, BY, BZ), 1); this.wave(0, 0, 7.5, 95, 0.8); this.shoals.wild = 1; if (i) this.sv += this.sv < 0 ? -1.6 : 1.6; }
       else { const [x, , z] = SPOTS.answer; this.tolled = G.t; say('town_answer', _v.set(x, 0, z), 1); this.cv = i % 2 ? 2.6 : -2.6; this.wave(x, z, 5.5, 26, 1); this.boil = G.t + 2; const U_ = G.post.water; if (U_ && U_.on) for (let k = 0; k < 40; k++) U_.bubble(x + (Math.random() - 0.5) * 1.2, SPOTS.answer[1] - 0.6 * Math.random(), z + (Math.random() - 0.5) * 1.2, 0.02 + Math.random() ** 2 * 0.09, Math.random() - 0.5, 0.5, Math.random() - 0.5); }
     }
-    /* and it goes on, slower and fainter, for as long as they stay for it: the last strokes are how one knows that it is nearly over */
+    /* and it goes on, slower and fainter. They do not go when it stops */
     { const l = this.dead.lure; if (this.struck >= 6 && l.on && l.left > 0.04 && G.t - this.tolled > LURE.toll) { this.tolled = G.t; const k = 0.25 + 0.6 * l.left; say('town_bell', _v.set(BX, BY, BZ), k); this.sv += this.sv < 0 ? -1.5 * k : 1.5 * k; this.wave(0, 0, 6, 60, 0.7 * k); } }
     const osc = (a, v, w) => { const k = -w * w * Math.sin(a) - 0.22 * v; v += k * dt; return [a + v * dt, v]; }; [this.swing, this.sv] = osc(this.swing, this.sv, 2.85); [this.cote, this.cv] = osc(this.cote, this.cv, 2.6);
-    this.bell.rotation.x = this.swing; this.bell.children[0].position.z = clamp(-this.swing * 0.9, -0.5, 0.5); this.under.rotation.x = this.cote;
+    const wind = Math.sin(G.t * 1.35) * (0.03 + 0.03 * Math.sin(G.t * 0.23) ** 2); this.bell.rotation.x = this.swing + wind; this.bell.children[0].position.z = clamp(-this.swing * 0.9, -0.5, 0.5); this.pull.rotation.set(wind * 2.4 + this.swing * 0.16, 0, Math.sin(G.t * 1.1 + 1) * 0.05); this.pull.position.y = BY + 1.3 - 0.35 * Math.abs(this.swing) - 0.05 * (1 + Math.sin(G.t * 1.35)); this.under.rotation.x = this.cote;
     if (this.boil > G.t && !G.noDraw && G.fx) { const [x, , z] = SPOTS.answer; for (let i = 0; i < 5; i++) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 1.7; G.fx.soft.emit(x + Math.cos(a) * r, 0.05, z + Math.sin(a) * r, Math.cos(a) * 0.5, 0.5 + Math.random() * 0.8, Math.sin(a) * 0.5, 0.6 + Math.random() * 0.5, 0.1 + Math.random() * 0.16, 0.86, 0.92, 0.94, 0.5, 6, 0.6, 0.3); } }
   },
 

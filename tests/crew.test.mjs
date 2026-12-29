@@ -45,10 +45,24 @@ try {
     for (let i = 0; i < 330; i++) { G.run(10, 1 / 30); if (L.line && !shown.includes(L.line)) shown.push(L.line); if (L.t > 2) { if (L.line === 'full') s.trim(2); if (L.line === 'chart') { G.Panels.open('map'); G.Panels.close(); } if (L.line === 'wheel') s.letGo(); } }
     out.push(shown.join(' '), L.line, L.at > 0);
     /* and one press ends it for good */
-    setFlag('crew:lesson', 7); L.t = 0; run(4); const was = L.line; dispatchEvent(new KeyboardEvent('keydown', { code: 'Tab' })); G.run(2, 1 / 30); dispatchEvent(new KeyboardEvent('keyup', { code: 'Tab' })); run(1); out.push(was, L.line, !!flag('crew:lesson'));
+    setFlag('crew:lesson', L.LINES.findIndex((q) => q.id === 'supper') + 1); L.t = 0; run(4); const was = L.line; dispatchEvent(new KeyboardEvent('keydown', { code: 'Tab' })); G.run(2, 1 / 30); dispatchEvent(new KeyboardEvent('keyup', { code: 'Tab' })); run(1); out.push(was, L.line, !!flag('crew:lesson'));
     return out.join();
   });
-  t.check('the first day out: it comes with the third of them, one line after another as each is done, and one press ends it', first === '-1,0,cast,full wind chart ahead wheel hull supper,,true,hull,,false', first);
+  t.check('the first day out: it comes with the third of them, one line after another as each is done, and one press ends it', first === '-1,0,cast,full wind chart wheel supper,,true,supper,,false', first);
+  /* one place for words, one at a time, by weight; and nothing at the foot of the screen lies over anything else (Session 4096) */
+  await begin('crew-lesson');
+  const words = await page.evaluate(async () => {
+    const W = G.words, H = G.hud, out = [], seen = []; G.on('words', (a, b) => seen.push(b)); G.hud.root.style.opacity = 1; const box = () => (W.el.classList.contains('on') ? W.el.children[0].textContent + ':' + W.el.children[1].textContent.slice(1, -1) : '-');
+    G.run(90, 1 / 30); const l = box(); out.push(l.split(':')[0]); W.say('Sera', 'A sail.', 'call'); W.say('Renaud', 'Come home.', 'word'); G.run(60, 1 / 30); out.push(box() === l); G.run(150, 1 / 30); G.lesson.over(); G.run(30, 1 / 30); out.push(box()); G.run(200, 1 / 30); out.push(seen.join('/'));
+    W.say('Sera', 'One.', 'call'); W.say('Sera', 'Two.', 'call'); G.run(20, 1 / 30); out.push(box()); G.emit('shout', 'Mildred', 'Sera', 'Left!', 2); G.run(5, 1 / 30); out.push(box()); G.run(240, 1 / 30); out.push(box());
+    W.teach({ who: 'Gervase', say: 'Let go of the wheel. She’ll go on as you’ve set her, and you can walk about.', key: 'E' }); for (const t of ['Saved', 'She has touched. Her sails are in.', 'The harbour master has written her name in his book of ships']) G.emit('note', t); G.run(3, 1 / 30); H.boss.classList.add('on'); H.prompt.classList.add('on');
+    const r = ['.words.on', '.boss.on', '.prompt.on', '.ship-sail', '.notes', '.track', '.vitals', '.compass'].map((q) => [q, H.root.querySelector(q).getBoundingClientRect()]).filter((q) => q[1].width), bad = []; r.forEach(([a, x], i) => r.slice(i + 1).forEach(([b, y]) => { if (x.left < y.right && y.left < x.right && x.top < y.bottom && y.top < x.bottom) bad.push(a + b); })); H.boss.classList.remove('on'); W.teach(null); return [...out, r.length, bad.join(' ')].join();
+  });
+  t.check('one place for words: the lesson over the crew, who wait and are let go when stale; a shout over both; and at the wheel nothing lies over anything', words === 'Gervase,true,Renaud:Come home.,Come home.,Sera:One.,-,-,8,', words);
+  const once = await page.evaluate(async () => {
+    const { Talk } = await import('/src/game/quests.js'), { startTalk } = await import('/src/game/play.js'), out = []; for (const id of ['gervase', 'sera', 'idir']) { const f = G.crewmates.F[id], l = []; for (let i = 0; i < 10 && G.crewQuiet.left(id); i++) { startTalk(f.id, f); l.push(G.hud.full); Talk.close(); G.run(5, 1 / 30); } out.push(l.length === new Set(l).size && l.length < 7 && l.length > 3, f.mute === true); } return out.join();
+  });
+  t.check('each of the crew says a thing once, and then there is nothing to press until she is somewhere else', once === 'true,true,true,true,true,true', once);
   await begin('crew-watch');
   const watch = await page.evaluate(() => {
     const M = G.crewmates, w = G.crewAshore.w, out = []; run(2); out.push(use()); G.run(6, 1 / 30); talk('Sera. You’re alive.', 'What are you guarding?', 'When did you last sleep?', 'Let me stand your watch.', 'One night. I’ll wake you at dawn.', '(You take the watch.)');
@@ -95,8 +109,10 @@ try {
   const placed = await page.evaluate(async () => {
     const M = G.crewmates, { strayed } = await import('/src/actors/shipmate.js'), k3 = ['gervase', 'sera', 'idir'], F = k3.map((k) => M.F[k]), bad = [], hour = G.sky.hour, at = [G.raid.on, G.raid.phase]; let walked = 0;
     const go = (hz, n) => { for (let i = 0; i < n * hz; i++) for (const f of F) { f.sits(1 / hz, 3); if (f.busy()) walked++; } }, look = (tag) => { for (const f of F) if (!f.aboard || !f.place() || strayed(f.l, f.place()) || f.astray) bad.push([tag, f.id, ...f.l.toArray().map((v) => v.toFixed(1))].join(' ')); };
-    for (const h of [8.2, 10.1, 16.4]) { G.sky.hour = h; G.raid.on = false; M.settle(); go(30, 0.2); look('set ' + h); for (const hz of [144, 30]) { G.raid.on = true; G.raid.phase = 'fight'; go(hz, 50); look('below ' + h + ' at ' + hz); G.raid.on = false; go(hz, 50); look('back ' + h + ' at ' + hz); } }
-    G.raid.on = true; go(30, 50); const f = M.F.idir; f.l.y = 2.1; f.sits(1 / 30, 3); const mended = f.place() === M.P.chair.idir && !strayed(f.l, f.place()); [G.raid.on, G.raid.phase] = at; G.sky.hour = hour; M.settle(); run(1); return [bad.length, walked > 9000, mended, ...bad.slice(0, 6)].join(',');
+    /* once to where each is in a raid now (world/crewfight.js; Session 4068), and then to the table, which is what went wrong */
+    const B = G.beside_crew, own = B.place, table = (id) => (G.raid.on && M.P.chair[id]) || undefined;
+    for (const h of [10.1, 8.2, 10.1, 16.4]) { G.sky.hour = h; G.raid.on = false; M.settle(); go(30, 0.2); look('set ' + h); for (const hz of [144, 30]) { G.raid.on = true; G.raid.phase = 'fight'; go(hz, 50); look('below ' + h + ' at ' + hz); G.raid.on = false; go(hz, 50); look('back ' + h + ' at ' + hz); } B.place = table; }
+    G.raid.on = true; go(30, 50); const f = M.F.idir; f.l.y = 2.1; f.sits(1 / 30, 3); const mended = f.place() === M.P.chair.idir && !strayed(f.l, f.place()); B.place = own; [G.raid.on, G.raid.phase] = at; G.sky.hour = hour; M.settle(); run(1); return [bad.length, walked > 9000, mended, ...bad.slice(0, 6)].join(',');
   });
   t.check('nobody is at the table, or at any place, who is not there: walked below and back at two speeds, and put right if they stray', placed === '0,true,true', placed);
   const thrown = [...errs, ...await page.evaluate(() => G.errs)]; t.check('nothing was thrown', !thrown.length, thrown.slice(0, 3).join(' | '));

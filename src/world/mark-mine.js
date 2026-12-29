@@ -7,7 +7,7 @@ import { give, equip, S, setFlag } from '../game/state.js';
 import * as P from './mark-mine-plan.js';
 import { hall } from './mark-mine-hall.js';
 import { works, run, lights, wind, loose, Weight, Cage, cageFrom, stillFalls, leave, giveLeave } from './mark-mine-works.js';
-import { folk, askSpot, guardSpot, stopped } from './mark-mine-folk.js';
+import { folk, askSpot, guardSpot, hewSpot, stopped } from './mark-mine-folk.js';
 import { holeDoors } from './mark-mine-hole.js';
 import { yard, turnYard } from './mark-mine-yard.js';
 import { under } from './under.js';
@@ -23,7 +23,7 @@ const ROOM = {
   id: ID, name: NAME, within: 'Within the iron mine', door: { x: HEAD.x, z: HEAD.z, y: P.YARD.y, yaw: HEAD.yaw }, stand: [3.4, 16, 0, 0], wake: [3.4, 16, 0, 0], light: { day: LIGHT, night: LIGHT }, air: 0.35, step: 'stone',
   plan: [[-36, -26, 36, 26], [P.ROOM.x0, P.ROOM.z0, P.ROOM.x1, P.ROOM.z1], [OLD.end, OLD.z0, OLD.x0, OLD.z1], [P.TUN.x1, P.TUN.z - P.TUN.h, P.TUN.x0, P.TUN.z + P.TUN.h], [P.SHUT.x0, P.SHUT.z0, P.SHUT.x1, P.SHUT.z1]],
   zone(Z) { Z.ground = P.ground; Z.land = true; Z.solid = P.ROCK; }, roof: P.roof,
-  *build(g, zone) { const o = yield* hall(g, zone); yield; yield* works(g, zone); yield* folk(g); yield* Tunnel.build(g, zone, o); lights(); o.spots.push(askSpot(), guardSpot()); under({ id: 'mark:mine', zone: ID, kind: 'cave', size: 60, box: [-107, 37, -50, 28], at: () => ({ k: 1 }) }); return o; },
+  *build(g, zone) { const o = yield* hall(g, zone); yield; yield* works(g, zone); yield* folk(g); yield* Tunnel.build(g, zone, o); lights(); o.spots.push(askSpot(), hewSpot(), guardSpot()); under({ id: 'mark:mine', zone: ID, kind: 'cave', size: 60, box: [-107, 37, -50, 28], at: () => ({ k: 1 }) }); return o; },
   tick(p, dt) { run(p, dt); Tunnel.tick(p, dt); },
   doors: () => [
     ...Tunnel.doors((play, at, name) => out(play, at, name), NAME),
@@ -56,7 +56,8 @@ export const MINE = {
       'mark-mine-foot': { name: 'The iron mine: the bottom', what: 'at the bottom, under the falling rock, with three pieces of adamant lying by the green stone. Take them up, and look at what the miners shut in the wall behind the stone', hour: 10.5, zone: ID, say: 'Three knocks mean a rock is coming. Move.', at: at(14, 6.5, 4, 0), y: FOOT + 0.02, pitch: -0.1, setup() { set(); cageFrom(false); setFlag(P.DONE, S.w.day); }, open() { G.Drops.spill('mark:mine:shard:jump', 10.4, FOOT, 6.2, ID, { loot: [['adamant_shard', 1], ['adamant_shard', 1], ['adamant_shard', 1]], up: 3 }); } },
       'mark-mine-old': { name: 'The iron mine: the old room', what: 'at the bottom of the mine, before a hole the miners broke by accident and then shut with everything they had. Listen for a while. Lift the bar and the way is open, and three of the dead are behind it, with a chest and an old stair up to the hillside. You can shut it again', hour: 10.5, zone: ID, say: 'Listen. Then lift the bar, or do not.', at: at(0.4, -20.4, 0, -30), y: FOOT + 0.02, setup() { set(); cageFrom(false); } },
       'mark-mine-hill': { name: 'The iron mine: the old door on the hill', what: 'on the hillside under the mine, at a stone door older than it. Go in and down: the dead come first, and the miners’ bar last. You can reach through and lift it', hour: 10.5, zone: 'mark', say: 'Go in, and down the stair.', at: [HILL.x, HILL.z + 3.4, 0], y: HILL.y + 0.02, setup: set },
-      'mark-mine-breaker': { name: 'The breaker of adamant', what: 'at the bench under the mine with twelve pieces of adamant and the gold. Talk to her, and choose what she makes of them', hour: 10.5, zone: ID, say: 'Talk to the woman at the bench.', at: at(8.2, 14.4, 8.3, 18), y: 0.02, setup() { set(); cageFrom(false); kit.S.c.gold = 12000; give('adamant_shard', 12, true); } },
+      'mark-mine-breaker': { name: 'The breaker of adamant', what: 'at the bench under the mine with the captains’ leave, twelve pieces of adamant and the gold. Talk to her, and choose what she makes of them', hour: 10.5, zone: ID, say: 'Talk to the woman at the bench.', at: at(8.2, 14.4, 8.3, 18), y: 0.02, setup() { set(); cageFrom(false); kit.S.c.gold = 12000; give('adamant_shard', 12, true); giveLeave(); } },
+      'mark-mine-asks': { name: 'The breaker, to a stranger', what: 'at the bench under the mine, as somebody the captains have never heard of. Ask her to make you something, and she says why she can’t. Talk to her twice, and she has a word about the old stone too. A miner at the iron, on the right, has another', hour: 10.5, zone: ID, say: 'Talk to the woman at the bench.', at: at(8.2, 14.4, 8.3, 18), y: 0.02, setup() { set(); cageFrom(false); } },
       'mark-adamant': { name: 'Adamant, worn and held', what: 'on the top ledge under the mine in a whole set of adamant, sword and shield, with every other weapon of it in your pack', hour: 10.5, zone: ID, say: 'Open your pack: every weapon of adamant is in it.', at: at(3.4, 14.6, 9, 16), y: 0.02, setup() { set(); cageFrom(false); for (const id of [...SET, ...REST]) give(id, 1, true); for (const id of SET) equip(id); } },
     };
   },
