@@ -92,7 +92,7 @@ export class Townsfolk {
     for (const c of this.people) { const d = this.doors[c.home]; if (!d) throw new Error('no house ' + c.home); this.at['home:' + c.home] = d; }
     for (const c of this.people) for (const [, to] of c.day) if (to !== 'home') { if (!PLACES[to]) throw new Error('no place ' + to); this.at[to] = { id: to, ...PLACES[to] }; }
     yield; this.clear(); yield;
-    for (const id in this.at) { const a = this.at[id], v = a.via; a.id = id; if (a.to) a.yaw = faceTo(a.x, a.z, a.to[0], a.to[1]); outer[id] = v && v.length ? v[v.length - 1] : [a.x, a.z]; }
+    for (const id in this.at) { const a = this.at[id], v = a.via; a.id = id; if (a.to) a.yaw = faceTo(a.x, a.z, a.to[0], a.to[1]); outer[id] = v && v.length ? v[v.length - 1] : [a.x, a.z]; if (a.on) outer[id] = [...outer[id].slice(0, 2), a.on]; }
     this.net = yield* netSteps(WAYS, outer); yield;
     for (const c of this.people) { const D = c.day; c.legs = D.map((d, k) => ({ due: d[0], at: d[0], from: this.key(c, D[(k + D.length - 1) % D.length][1]), to: this.key(c, d[1]), does: d[2] || null, r: null })); }
     /* (each way is found once and kept: found here, a few people at a time, `times` only adds them up) */

@@ -71,6 +71,10 @@
    "say": [
     {
      "when": "New",
+     "text": "Then you’ve met Bram, the smith there. I was his apprentice. Is he well? He’d not have said, if he wasn’t.\n\nDid he mention me at all?"
+    },
+    {
+     "when": "he has told you who Bram is",
      "text": "Then you’ve met Bram. Is he well? He’d not have said, if he wasn’t.\n\nDid he mention me at all?"
     }
    ],
@@ -198,7 +202,11 @@
    "say": [
     {
      "when": "New",
-     "text": "Tongs. They’re the first I’ve made that shut properly. I was going to show him."
+     "text": "Tongs. They’re the first I’ve made that shut properly. I was going to show Bram, the smith at Ashenmoor. He taught me."
+    },
+    {
+     "when": "he has told you who Bram is",
+     "text": "Tongs. They’re the first I’ve made that shut properly. I was going to show Bram."
     }
    ],
    "does": [],
@@ -206,7 +214,14 @@
     {
      "label": "I could take them to him.",
      "to": "rivet",
-     "when": "",
+     "when": "you have not seen Ashenmoor burned",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "He’s dead, Dunstan.",
+     "to": "dead",
+     "when": "you have seen Ashenmoor burned",
      "does": [],
      "act": false
     },
@@ -223,11 +238,18 @@
    "say": [
     {
      "when": "New",
-     "text": "No. He’d see the rivet. They want another day.\n\nYou’ll be coming back this way. I’ll have it right by then."
+     "text": "No. The rivet isn’t right, and he’d see it. They want another day.\n\nYou’ll be coming back this way. I’ll have it right by then."
     }
    ],
    "does": [],
    "opts": [
+    {
+     "label": "I’ve come from Ashenmoor.",
+     "to": "bram",
+     "when": "you have not said where you come from",
+     "does": [],
+     "act": false
+    },
     {
      "label": "Farewell.",
      "to": null,
@@ -241,11 +263,22 @@
    "say": [
     {
      "when": "New",
+     "text": "Don’t look under the cloth. It’s not finished."
+    },
+    {
+     "when": "he has told you about the rivet",
      "text": "I’ve got the rivet out again. Don’t look."
     }
    ],
    "does": [],
    "opts": [
+    {
+     "label": "I’ve come from Ashenmoor.",
+     "to": "bram",
+     "when": "you have not said where you come from",
+     "does": [],
+     "act": false
+    },
     {
      "label": "What’s under the cloth?",
      "to": "cloth",
@@ -266,7 +299,11 @@
    "say": [
     {
      "when": "New",
-     "text": "They say there’s smoke. He’ll be stood in the middle of it telling everybody where to put the water.\n\nWill you tell him the tongs are done? Tell him I’ll bring them myself."
+     "text": "They say there’s smoke at Ashenmoor. Bram’s the smith there. He taught me. He’ll be stood in the middle of it telling everybody where to put the water.\n\nWill you tell him I’ve made a pair of tongs that shut? Tell him I’ll bring them myself."
+    },
+    {
+     "when": "he has told you who Bram is, and about his tongs",
+     "text": "They say there’s smoke at Ashenmoor. Bram’ll be stood in the middle of it telling everybody where to put the water.\n\nWill you tell him the tongs are done? Tell him I’ll bring them myself."
     }
    ],
    "does": [],
@@ -291,13 +328,21 @@
    "tell": [
     {
      "when": "",
-     "text": "The tongs are out on the bench. There is no cloth."
+     "text": "A pair of tongs is out on the bench. There is no cloth."
     }
    ],
    "say": [
     {
      "when": "New",
-     "text": "Did you tell him?"
+     "text": "They say there was smoke at Ashenmoor. Bram’s the smith there. He taught me.\n\nDid you see him?"
+    },
+    {
+     "when": "he has told you who Bram is",
+     "text": "They say there was smoke at Ashenmoor. Did you see Bram?"
+    },
+    {
+     "when": "he asked you to tell Bram",
+     "text": "Did you tell Bram? About the tongs?"
     }
    ],
    "does": [],
@@ -377,6 +422,10 @@
    "say": [
     {
      "when": "New",
+     "text": "These are the first I’ve made that shut properly. I was going to show him.\n\nLook. All the way."
+    },
+    {
+     "when": "he has told you about his tongs",
      "text": "They do shut. Look. All the way."
     }
    ],
@@ -402,6 +451,10 @@
    "say": [
     {
      "when": "New",
+     "text": "The rivet’s not right. He’d have seen it."
+    },
+    {
+     "when": "he has told you about the rivet",
      "text": "He’d have seen the rivet."
     }
    ],
@@ -420,7 +473,7 @@
    "say": [
     {
      "when": "New",
-     "text": "They’re not for using. What did you need?"
+     "text": "The tongs on the wall aren’t for using. What did you need?"
     }
    ],
    "does": [],

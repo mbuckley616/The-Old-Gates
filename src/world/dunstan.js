@@ -27,7 +27,7 @@ import { homeward } from './wat.js';
 import { swing, lifted, OLD } from '../actors/hammering.js';
 
 const PI = Math.PI, T = { folk: null, w: undefined, tongs: null, still: false, line: null, since: 0, F: 0 };
-const told = () => !!sat('dunstan:dead');
+const told = () => !!sat('dunstan:dead'), knowsTongs = () => !!sat('dunstan:cloth') || !!sat('dunstan:asked');
 export const Dunstan = sitter('dunstan', { words: DUNSTAN, when: {
   'The first time': () => true,
   'Any other time': () => !!sat('dunstan:met'),
@@ -35,6 +35,13 @@ export const Dunstan = sitter('dunstan', { words: DUNSTAN, when: {
   'You had met him before, and have seen Ashenmoor burned: once': () => !!sat('dunstan:met') && burnt() && !told(),
   'Any time after that': () => burnt() && told(),
   'you have not asked': () => !sat('dunstan:cloth'),
+  /* what he has told you, whatever order you asked in: nothing he or you say leans on a thing not yet said (Michael, 29 Dec 2026; Session 4052) */
+  'you have not said where you come from': () => !sat('dunstan:from'),
+  'he has told you who Bram is': () => !!sat('dunstan:who'),
+  'he has told you about his tongs': knowsTongs,
+  'he has told you about the rivet': () => !!sat('dunstan:rivet'),
+  'he has told you who Bram is, and about his tongs': () => !!sat('dunstan:who') && knowsTongs(),
+  'he asked you to tell Bram': () => !!sat('dunstan:asked'),
   'you have not seen Ashenmoor burned': () => !burnt(),
   'you have seen Ashenmoor burned': burnt,
   /* (only the first act has the tongs in it: Bram has them when that errand of his is done) */
@@ -42,8 +49,10 @@ export const Dunstan = sitter('dunstan', { words: DUNSTAN, when: {
   'you carry the Forge-Man’s Hammer': () => count('forge_hammer') > 0,
 }, does: {
   first: () => sit('dunstan:met'),
-  smoke: () => sit('dunstan:met'),
-  cloth: () => sit('dunstan:cloth'),
+  bram: () => { sit('dunstan:from'); sit('dunstan:who'); },
+  smoke: () => { sit('dunstan:met'); sit('dunstan:who'); sit('dunstan:asked'); },
+  cloth: () => { sit('dunstan:cloth'); sit('dunstan:who'); },
+  rivet: () => sit('dunstan:rivet'),
   dead: () => { sit('dunstan:dead'); G.emit('save'); },
 } });
 
