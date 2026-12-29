@@ -156,5 +156,5 @@ function attach(f, T) {
 }
 /* until it comes at a walk nothing on the screen tells of it, and nor does anything while it is behind its own snow */
 const hid = (f) => { const h = f.hunt; return !!h && !f.dead && (f.ai === 'fight' ? h.stage === 'gone' && !h.seen : h.stage === 'rest' || h.stage === 'trail'); };
-const KIND = { ...BEAR, hid, hp: 470, power: 21, armor: 0.14, posture: 190, radius: 1.12, height: 2.25, nose: 2.95, mass: 7, walk: 1.5, sight: 85, leash: WALK.leash, turn: 6.2, keep: 3.9, gap: [0.4, 0.95], beast: MIND, think, attach, voice: '', gold: [0, 0], loot: [], idle: 'stand', name: 'White Bear' };
+const KIND = { ...BEAR, hid, hp: 600, power: 30, armor: 0.14, posture: 210, radius: 1.12, height: 2.25, nose: 2.95, mass: 7, walk: 1.5, sight: 85, leash: WALK.leash, turn: 6.2, keep: 3.9, gap: [0.4, 0.95], beast: MIND, think, attach, voice: '', gold: [0, 0], loot: [], idle: 'stand', name: 'White Bear' };
 export const bear = (id, [x, z, yaw], coat = 0) => ({ kind: 'whitebear', id: 'mark:wild:bear:' + id, x, z, yaw, coat, zone: 'mark', own: KIND, alone: true, grade: 4, asIs: true });

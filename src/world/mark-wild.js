@@ -1,4 +1,6 @@
-/* global THREE */
+/* global THREE
+   Since Session 4081 (his notes of 29 Dec 2026) no bear hunts in a pair: there are four, each alone on a moor of its own (`AT.bears.homes`), and how one hunts is mark-wild-hunt.js; the captain's
+   great axe is mark-wild-axe.js */
 /* The Mark, piece 14: the wild (Session 4016). docs/regions/the-mark.md, "In the wild": "White bears that hunt in pairs: one holds your eye while the other
    comes round. Trolls asleep under snow, which look like boulders until you are close. Captains who fight you one to one, inside a ring of shields that
    pushes you back in." Three fights, each where it lives, off the road and in sight of it: the bears on the moor over Port Blackhand
@@ -72,7 +74,7 @@ let was = 0; function hunts(dt, p) { const gap = G.t - was; was = G.t; for (cons
 const foot = walker(0.74, 0.1, 0.34, 0.24);
 function tick(dt, p) { if (!p) return; ring()?.tick(dt, p); fill(); trod(p); blowing(dt, p); hunts(dt, p); if (!p.dead && p.mode === 'move') foot(p.pos.x, p.pos.z, p.yaw, p.pos.y, p.grounded); }
 
-mapMark('mark', 'The White Bears’ Moor', 512, 500, 'wood', { near: 60 });
+mapMark('mark', 'The White Bear’s Moor', 512, 500, 'wood', { near: 60 });
 mapMark('mark', 'The Drifts', SH.x, SH.z, 'wood', { near: 60 });
 mapMark('mark', 'The Ring of Shields', ...AT.ring, 'post', { near: 60 });
 
@@ -83,7 +85,7 @@ export const WILD = {
   clear: [{ x: SH.x, z: SH.z, r: 34 }, { x: 540, z: -280, r: 26 }, { x: 740, z: -320, r: 24 }, { x: AT.ringfire[0], z: AT.ringfire[1], r: 6 }, { x: 505, z: 495, r: 38 }],
   paint: (T) => { T.disc(...AT.ring, 9.5, '#700000', 3); },
   foes: [...Object.entries(AT.bears.homes).map(([id, at], i) => bear(id, at, i % 2)), troll(0, AT.trolls[0]), troll(1, AT.trolls[1]), captain(CAPTAIN, AT.ring, 0)],
-  names: [[SH.x, SH.z, 40, 'The Drifts'], [...AT.ring, 24, 'The Ring of Shields'], [508, 494, 45, 'The White Bears’ Moor']],
+  names: [[SH.x, SH.z, 40, 'The Drifts'], [...AT.ring, 24, 'The Ring of Shields'], [508, 494, 45, 'The White Bear’s Moor']],
   views: [{ jump: 'mark-wild-ring', name: 'The Mark, the ring of shields' }],
   jumps: ({ seasoned, S }) => {
     /* one who has come this far north: level 12, in Ironhaven's steel and a wolf's collar */

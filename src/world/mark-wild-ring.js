@@ -39,7 +39,7 @@ const { REAP, CARRY, HOOK, FALL, WRENCH, VAULT, WHIRL, TAKES } = AXE;
 export const CUTS = { CUT, BACK, DROP, RUSH, ANSWER, ...AXE };
 const PARKED = { within: 2.4, swung: 1.6, secs: 6, cools: 1, again: 6 }, THROWN = { fling: 9, up: 3.6, lie: 0.35, rise: 1 };
 /* `wait`: seconds between runs of blows, with the shield and without; `guard`: how long behind it, and how often; `chance` of answering a flask */
-export const CAP = { wait: [[0.5, 1.1], [0.55, 1.15]], guard: [1.2, 1.9], often: 0.34, rate: 1.05, sees: 0.12 };
+export const CAP = { wait: [[0.5, 1.1], [0.4, 0.9]], guard: [1.2, 1.9], often: 0.34, rate: 1.05, sees: 0.12 };
 const RUNS = [[[CUT], 1], [[CUT, BACK], 3], [[DROP], 1.6]];
 /* how long he runs for a shield before he thinks better of it, how near it he leaps from, and how long between one time and the next */
 const SPRING = { secs: 2.4, near: 0.75, again: 11, first: 3, far: 8.5 };
@@ -227,5 +227,5 @@ function attach(f, T) {
   const rs = f.reset.bind(f); f.reset = (...q) => { rs(...q); Object.assign(f.cp, { wait: 1.2, guard: 0, two: false, busy: false, hit: false, spring: 0, man: null, next: null, about: 0 }); f.cp.seq.length = 0; f.rate = 1; f.aloft = 0; f.turn = KIND.turn; arm(f, false); };
   f.soft = () => (f.act && f.act.def === WRENCH && f.act.t < WRENCH.free ? 1.3 : 1);   /* his back is bent over it and both his hands are on it */
 }
-const KIND = { hp: 560, power: 26, posture: 170, armor: 0.2, poise: 1, scale: 1.22, height: 2.2, radius: 0.5, mass: 1.9, walk: 1.5, run: 4.8, fight: 2.5, hurry: 4.8, turn: 6.5, sight: 30, leash: 60, keep: 1.5, gap: [1, 1], moves: [CUT, BACK, DROP, RUSH], staggerDur: 2.1, gold: [30, 45], loot: [], idle: 'stand', name: 'Captain of the Ring', think, attach };
+const KIND = { hp: 660, power: 26, posture: 170, armor: 0.2, poise: 1, scale: 1.22, height: 2.2, radius: 0.5, mass: 1.9, walk: 1.5, run: 4.8, fight: 2.5, hurry: 4.8, turn: 6.5, sight: 30, leash: 60, keep: 1.5, gap: [1, 1], moves: [CUT, BACK, DROP, RUSH], staggerDur: 2.1, gold: [30, 45], loot: [], idle: 'stand', name: 'Captain of the Ring', think, attach };
 export const captain = (id, [x, z], yaw) => ({ kind: 'markcaptain', id, x, z, yaw, zone: 'mark', own: KIND, alone: true, unique: true, grade: 4, asIs: true });

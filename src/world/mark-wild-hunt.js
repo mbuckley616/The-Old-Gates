@@ -8,13 +8,14 @@
      move: it lies flat, a white thing on white. Look for `TRAIL.found` seconds in all and it knows that it is seen.
    THE WALK. Then, or from `TRAIL.near` metres, it gets up on its hind legs once and looks at you, and comes: at a walk, straight, looked at or not, and quicker only if you are getting away. It does
      not give up where other beasts do. From `RUSH.range`, twice as far as any other bear's, its head goes down and it runs.
-   WHAT ENDS IT. A fire (it stands off, walks up and down at the edge of the light, and goes); a door; a deck or deep water; a slope it cannot climb; being outrun, which on foot nobody does and
-     on a horse anybody. And it goes to nobody who is among people, or in the middle of something else (`QUIET`).
+   WHAT ENDS IT. A fire (it stands off, walks up and down at the edge of the light, and goes); a door; a deck or deep water; a slope it cannot climb; being outrun, which on foot takes a third of a mile and
+     on a horse nothing. And it goes to nobody who is among people, or in the middle of something else (`QUIET`).
    THE FIGHT. Its paws, its jaws and its weight are the bear's (actors/bear.js). Its own are two. THE HAUL: its long neck goes out low and takes hold as it would a seal, and it walks backward with
      what it has and throws it over its shoulder. A guard does not help: it takes hold of that. Step to the side. THE DRIFT: it rakes the snow up in your face, and behind that it is gone, low, round to
      the side your back is to; it huffs `warn` seconds before it runs in. Turn and find it, and it comes from in front. It does the same, with no snow raised, when rock has hidden it from you.
    Nothing here is saved; the wind is of the day and the hour. Every number is a first guess */
 import { G, say } from '../game/ctx.js';
+import { S } from '../game/state.js';
 import { BEAR, BEAR_MOVES } from '../actors/bear.js';
 import { pressed, answered, clearingDue, cleared } from '../actors/clearing.js';
 import { canTake, take, hold, hurt as cost, fling } from '../actors/taken.js';
@@ -26,9 +27,9 @@ import { off } from './mark-plan.js';
 
 const V3 = THREE.Vector3, _h = new V3(), _q = new V3(), M = BEAR_MOVES;
 
-export const SCENT = { far: 130, wind: 0.28, creep: 0.45, rock: 0.62, hold: 2.2, again: 90 };
-export const TRAIL = { pace: 3.4, quick: 5.6, near: 46, found: 6, cone: 0.95, sees: 105, back: 26, most: 75 };
-export const WALK = { stand: 2.1, pace: 2.7, brisk: 4.7, trot: 6.4, lost: 205, leash: 430, secs: 300, stuck: 7 };
+export const SCENT = { far: 145, wind: 0.25, creep: 0.45, rock: 0.68, hold: 2.2, again: 90 };
+export const TRAIL = { pace: 3.4, quick: 5.6, near: 72, found: 6, cone: 0.95, sees: 105, back: 26, most: 75 };
+export const WALK = { stand: 2.1, pace: 2.7, brisk: 4.7, trot: 7.2, lost: 205, leash: 430, secs: 300, stuck: 7 };
 export const FIRE = { ends: 9, stand: 15, waits: 6, begin: 34 };
 export const ROUND = { every: [13, 19], took: 0.17, warn: 0.85, ring: 11, pace: 8.2, most: 9, cloud: 1.3, found: 1.1, hidden: 1.3 };
 /* people, and what is another fight's or another place's: x, z and how far about it nobody is hunted */
@@ -37,15 +38,15 @@ export const QUIET = [[290, -470, 60], [540, -280, 45], [740, -320, 55], [72, 30
 /* which way it blows, by the hour, and how hard: the same for everybody who asks */
 const TURN = (n) => hash2(n, 3, 4081) * TAU;
 export function windAt(day, hour, out = {}) { const t = (day * 24 + hour) / 3, i = Math.floor(t), k = smooth(0, 1, t - i), a = TURN(i) + angDelta(TURN(i), TURN(i + 1)) * k; out.x = Math.cos(a); out.z = Math.sin(a); out.k = lerp(0.35, 1, lerp(hash2(i, 9, 4081), hash2(i + 1, 9, 4081), k)); return out; }
-const W = {}; const windNow = () => windAt(G.sky ? G.sky.day || 1 : 1, G.sky ? G.sky.hour : 12, W);
+const W = {}; const windNow = () => windAt(S.w.day || 1, G.sky ? G.sky.hour : 12, W);
 /* how far off it has the scent of a body: `W` blows toward (x, z), so one up the wind of it is smelt from further */
 export function scentOf(f, tg, d) {
   const w = windNow(); let r = SCENT.far * (1 + SCENT.wind * w.k * ((f.pos.x - tg.pos.x) * w.x + (f.pos.z - tg.pos.z) * w.z) / (d || 1)); if (tg.sneak) r *= SCENT.creep;
-  return d < r && d > r * SCENT.rock && !clear(f, tg) ? 0 : r;
+  return d < r && d > r * SCENT.rock && !(Zones[f.zone].sight(f.pos.x, f.pos.y + 1.6, f.pos.z, tg.pos.x, tg.pos.y + 1.4, tg.pos.z) && over(f.pos, tg.pos, 2.5)) ? 0 : r;
 }
-const clear = (f, tg) => Zones[f.zone].sight(f.pos.x, f.pos.y + 1.6, f.pos.z, tg.pos.x, tg.pos.y + 1.4, tg.pos.z) && over(f.pos, tg.pos);
+const clear = (f, tg) => Zones[f.zone].sight(f.pos.x, f.pos.y + 1.6, f.pos.z, tg.pos.x, tg.pos.y + 1.4, tg.pos.z) && over(f.pos, tg.pos, 0);
 /* the land itself between them: a rise hides as a rock does */
-function over(a, b) { const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.min(24, Math.ceil(d / 6)); for (let i = 1; i < n; i++) { const u = i / n; if (Land.heightAt(a.x + (b.x - a.x) * u, a.z + (b.z - a.z) * u) > a.y + 1.6 + (b.y - a.y - 0.2) * u) return false; } return true; }
+function over(a, b, up) { const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.min(24, Math.ceil(d / 6)); for (let i = 1; i < n; i++) { const u = i / n; if (Land.heightAt(a.x + (b.x - a.x) * u, a.z + (b.z - a.z) * u) > a.y + 1.6 + up + (b.y - a.y - 0.2) * u) return false; } return true; }
 /* the fire nearest, in metres */
 export function fireBy(p) { let m = 1e9; for (const o of G.fx ? G.fx.fires : []) { if (o.zone !== 'mark' || o.out || o.cold || (o.r || 0) < 0.3 || Math.abs(o.y - p.y) > 6) continue; const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < m) m = d; } return m; }
 const among = (p) => { const [s, w] = off(p.x, p.z); return (s > 60 && s < 590 && w > -430 && w < 190) || QUIET.some((q) => Math.hypot(p.x - q[0], p.z - q[1]) < q[2]); };
@@ -77,7 +78,7 @@ export function afar(f, dt, tg) {
   if (f.ai === 'return') { f.reset(); return; } if (f.ai === 'fight') return;
   if (h.stage !== 'trail' && h.stage !== 'come') { if (d < SCENT.far * 1.4) nose(f, h, tg, d, dt); return; }
   h.t += dt; if (d > WALK.lost || f.distHome() > WALK.leash || safe(tg)) { f.reset(); h.off = G.t + SCENT.again; return; }
-  const sp = TRAIL.quick * dt, x = f.pos.x + (tg.pos.x - f.pos.x) / d * sp, z = f.pos.z + (tg.pos.z - f.pos.z) / d * sp; if (Land.slopeAt(x, z) > 1.2) return; f.yaw = f.yawTo(tg); f.pos.set(x, Land.heightAt(x, z), z);
+  const sp = (h.stage === 'come' ? WALK.trot : TRAIL.quick) * dt, x = f.pos.x + (tg.pos.x - f.pos.x) / d * sp, z = f.pos.z + (tg.pos.z - f.pos.z) / d * sp; if (Land.slopeAt(x, z) > 1.2) return; f.yaw = f.yawTo(tg); f.pos.set(x, Land.heightAt(x, z), z);
 }
 function nose(f, h, tg, d, dt) {
   h.sniff = (h.sniff || 0) - dt; if (h.sniff <= 0) { h.sniff = 0.5; h.has = G.t > h.off && !tg.dead && d < scentOf(f, tg, d) && !safe(tg) && fireBy(tg.pos) > FIRE.begin; }
