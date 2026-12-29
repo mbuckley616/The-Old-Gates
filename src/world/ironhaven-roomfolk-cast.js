@@ -41,8 +41,8 @@ const INN = {
 const SMITHY = {
   door: { x: 12.6, z: -6.95, yaw: N, w: 1.6, h: 2.5 },
   places: {
-    great: [-0.33, -15.34, N, 'hammer', { T: 1.02, mark: [0.13, 1.0, -0.86] }], small: [2.71, -11.32, 0.12, 'hammer', { T: 0.9, mark: [0.1, 0.85, -0.86] }], forge: [-0.9, -17.75, N, 'tongs'], forge2: [1.7, -17.75, N, 'tongs'],
-    stone: [8.8, -12.3, W, 'grind'], quench: [4.1, -14.82, N, 'tongs'], coal: [8.4, -17.6, N, 'heave', { gives: 1 }], heap: [3.4, -17.6, N, 'heave', { takes: 1 }], floor: [5.4, -14.2, E, 'sweep'],
+    great: [-0.33, -15.34, N, 'hammer', { T: 1.02, mark: [0.13, 1.0, -0.86], top: 1.0195 }], small: [2.71, -11.32, 0.12, 'hammer', { T: 0.9, mark: [0.1, 0.85, -0.86], top: 0.87 }], forge: [-0.9, -18.05, N, 'fire'], forge2: [1.7, -18.05, N, 'fire'],
+    stone: [8.8, -12.3, W, 'grind'], quench: [4.1, -14.82, N, 'fire'], coal: [8.4, -17.6, N, 'heave', { gives: 1 }], heap: [3.4, -17.6, N, 'heave', { takes: 1 }], floor: [5.4, -14.2, E, 'sweep'],
   },
   people: [
     ['smith', [[6.8, 12, ['great', 46, 'forge', 12]], [13, 19, ['great', 46, 'forge', 12]]], { tool: 'hammer' }],
