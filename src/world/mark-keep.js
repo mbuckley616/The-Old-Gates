@@ -51,7 +51,7 @@ export const KEEP = {
     const get = () => { kit.glider(200); };
     return {
       'mark-keep': { name: 'The Mark: the captains’ keep', what: 'in the court of the keep at the top of the snowy city, before its great hall. Seven captains rule the Mark, and each built a tower here. The hall’s door is barred yet; stairs at both sides go up on to the walls. The leap and the glide are yours', hour: 9.8, zone: 'mark', say: 'Walk round the court, then go up on the walls.', at: spot(12.5, 31, 5, 4), y: F + 0.02, pitch: -0.3, setup: get },
-      'mark-keep-night': { name: 'The Mark: the captains’ keep by night', what: 'on the great stair below the same keep after dark, with its hall lit from inside and the fire burning at the top of the tallest tower', hour: 21.6, zone: 'mark', say: 'Go up to the court.', at: spot(4, 62, 4, 0), y: K0.y - 17.2, pitch: -0.34, setup: get },
+      'mark-keep-night': { name: 'The Mark: the captains’ keep by night', what: 'on the great stair below the same keep after dark, with its hall lit from inside. From the court you can see the fire at the top of the tallest tower', hour: 21.6, zone: 'mark', say: 'Go up to the court.', at: spot(4, 62, 4, 0), y: K0.y - 17.2, pitch: -0.34, setup: get },
       'mark-keep-walls': { name: 'The Mark: on the walls of the keep', what: 'on the wall at the sea end of the same keep: the open sea one way, the court under you the other', hour: 15.4, zone: 'mark', say: 'Follow the wall round. Glide from anywhere.', at: spot(48.4, 14, 48.4, -30), y: F + WALK + 0.02, pitch: 0.02, setup: get },
     };
   },
