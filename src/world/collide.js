@@ -23,7 +23,7 @@ export const CELL = 8; /* the grid's cell, for one who reads it (actors/actor.js
    and `ceilAt` (actors/actor.js) are the same tests as they were, in a shorter list */
 const WIDE = 120, NONE = [], at = (cx, cz) => (cx + 4096) * 8192 + cz + 4096;
 export const SEAM = 0.001;   /* a floor reaches a millimetre past its edge: of two laid edge to edge, one who stood on the very line was on neither, by the sums' last digit (Session 3751) */
-const SHY = 1.6, PIECE = 0.08, DOWN = 0.21;   /* `walkAt`: how far over the feet a floor is too far to be meant; how long a piece of a step is; and the most the ground may fall in one */
+export const PIECE = 0.05; const SHY = 1.6, DOWN = 1.35;   /* `walkAt`: how far over the feet a floor is too far to be meant; how long a piece of a step is; and the steepest that is followed down, metres a metre (WALK, actors/actor.js) */
 class Floor {
   constructor(x, z, hx, hz, c, s, y, high) { this._x = x; this._z = z; this.hx = hx; this.hz = hz; this.c = c; this.s = s; this.y = y; this._r = Math.hypot(hx, hz); this.high = high; this.in = undefined; this.home = null; this.roams = false; }
   get x() { return this._x; } set x(v) { if (v !== this._x) { this._x = v; this.moved(); } }
@@ -53,7 +53,7 @@ function insideRing(e, x, z) {
   return c;
 }
 export class Zone {
-  constructor(name, ground) { this.name = name; this.grid = new Map(); this.floors = new Floors(); this.pits = []; this.ground = ground; this.n = 0; }
+  constructor(name, ground) { this.name = name; this.grid = new Map(); this.floors = new Floors(); this.pits = []; this.ground = ground; this.n = 0; this.shy = this.held = this.gone = false; this.fell = -1e9; }
   _put(it, x0, z0, x1, z1) {
     it.id = this.n++;
     for (let cz = Math.floor(z0 / CELL); cz <= Math.floor(z1 / CELL); cz++) for (let cx = Math.floor(x0 / CELL); cx <= Math.floor(x1 / CELL); cx++) {
@@ -122,7 +122,7 @@ export class Zone {
       if (Math.abs(lx) > f.hx + SEAM || Math.abs(lz) > f.hz + SEAM || (f.in && !f.in(lx, lz))) continue;   /* `in`: a floor that holds only inside an outline of its own (world/climb.js; Session 3469) */
       const y = typeof f.y === 'function' ? f.y(lx, lz) : f.y;
       if (y > g && y < feet + SHY && y > feet + (f.high ? 0.1 : 0.65)) this.shy = true;
-      if (f.high && (feet < y - 0.1 || feet > y + 0.6 + drop)) continue;
+      if (f.high && (feet < y - 0.1 || feet > y + 0.6 + drop)) { if (y < feet && y > this.fell) this.fell = y; continue; }
       if (y > g && y <= feet + 0.65) g = y;
     }
     if (this.rock) g = this.rock.ground(x, z, feet, g);   /* a rock that is a field, on the diving test's links alone (world/searock.js; Session 3614) */
@@ -134,17 +134,18 @@ export class Zone {
      tenth of a metre an upper storey lets a foot be under it, and one went through the stair, or in under the landing at its head. So where a floor
      has just been refused for being a little too high (`shy`), or the ground has fallen away, the step is gone over again in pieces of PIECE,
      each from where the last one stood: what a slow walk over the same ground does, by the same rules, and nothing reaches further than it did.
-     One going up in the air who begins the step under such a floor is under it, and is let be. `up`: how far a body in the air goes up in this step (down, under 0) */
+     One going up in the air who begins the step under such a floor is under it, and is let be. `up`: how far a body in the air goes up in this step (down, under 0).
+     `gone` after it: whether the step was gone over in pieces, and `held`: whether one in the air was met by a floor on the way */
   walkAt(x0, z0, x, z, feet, drop = 0, up = 0, air = false) {
-    this.shy = false; this.held = false; const g = this.groundAt(x, z, feet, drop), d = Math.hypot(x - x0, z - z0);
-    if (d <= PIECE || !(this.shy || (!air && g < feet - 0.6))) return g;
+    this.shy = this.held = this.gone = false; this.fell = -1e9; const g = this.groundAt(x, z, feet, drop), d = Math.hypot(x - x0, z - z0), low = Math.max(g, this.fell);
+    if (d <= PIECE || !(this.shy || (!air && g < feet - 0.6 && low > feet - 0.1 - DOWN * d))) return g;
     if (up > 0) { this.shy = false; this.groundAt(x0, z0, feet); if (this.shy) return g; }
     const n = Math.ceil(d / PIECE); let y = feet, on = !air;
     for (let i = 1; i <= n; i++) {
       const q = this.groundAt(x0 + (x - x0) * i / n, z0 + (z - z0) * i / n, y, on ? 0 : drop / n);
-      if (on) { if (q < y - DOWN) return g; y = q; } else { y += up / n; if (q >= y) { y = q; this.held = true; on = up <= 0; } }
+      if (on) { if (q < y - 0.21) return g; y = q; } else { y += up / n; if (q >= y) { y = q; this.held = true; on = up <= 0; } }
     }
-    return on || this.held ? y : g;
+    this.gone = on || this.held; return this.gone ? y : g;
   }
   // push a standing body of radius r out of whatever it overlaps; returns true if it touched anything
   resolve(p, r, feet, height = 1.7) {

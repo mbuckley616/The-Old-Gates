@@ -1,7 +1,7 @@
 /* global THREE */
 // Anything with a body that can strike and be struck: where it stands, how it moves over the land, the move it is in.
 import { G, say } from '../game/ctx.js';
-import { Zones, CELL, insidePrism } from '../world/collide.js';
+import { Zones, CELL, PIECE, insidePrism } from '../world/collide.js';
 import { waterAt } from '../world/land.js';
 import { clamp, damp } from '../core/util.js';
 
@@ -126,7 +126,8 @@ export class Actor {
     /* what stands on the land (a cask, a boulder) never shoves a body into the rock: one who has come down inside it, off a
        jump, is let walk out of it instead (the cellar's casks stand against its walls) */
     const bx = p.x, bz = p.z;
-    z.resolve(p, this.radius, p.y, this.height);
+    /* what is solid under a stair is a wall to feet left at the step's beginning, and none to feet that have gone up with it (`walkAt`; Session 4060) */
+    let g = this.grounded && d > PIECE ? z.walkAt(ox, oz, bx, bz, p.y) : null; z.resolve(p, this.radius, g !== null && z.gone && g > p.y ? g : p.y, this.height);
     if (z.land && (p.x !== bx || p.z !== bz) && landAt(z, p.x, p.z, p.y) > p.y + 0.6) { if (landAt(z, bx, bz, p.y) > p.y + 0.6) { p.x = ox; p.z = oz; } else { p.x = bx; p.z = bz; } }
     const E = z.wide || 1016; p.x = clamp(p.x, -E, E); p.z = clamp(p.z, -E, E);   /* `wide`: the sea open past the region's square, on the ship's test links alone (game/sail.js; Session 3698) */
     /* in a place cut out of rock (the crypt) a body shoved into a wall, by another body or a blow, is put back where it
@@ -136,7 +137,7 @@ export class Actor {
        y 0, or a river's or a pool's that lies at a height (`waterAt`, world/land.js; Session 3355: his note of 21 Dec
        on the pool under the scarp falls, "should be able to swim in the pool"); `waterY` is that level where the body is */
     let w = z.open ? waterAt(p.x, p.z, p.y) : z.water ? z.water(p.x, p.z, this, dt) : 0; if (z.decks && z.dry(p.x, p.y, p.z)) w = Math.min(w, p.y - 3); /* below in a ship (Session 3861) */ this.waterY = w;   /* a room with water of its own says where its top is (`water`; the lesser gate's quench, Session 3444) */
-    let g = this.grounded ? z.walkAt(ox, oz, p.x, p.z, p.y) : z.walkAt(ox, oz, p.x, p.z, p.y, Math.max(0, (24 * dt - this.vel.y) * dt), (this.vel.y - 24 * dt) * dt, true); const held = z.held; if ((z.open || z.water) && g < w - 1.25) g = w - 1.25;
+    if (g === null || p.x !== bx || p.z !== bz) g = this.grounded ? z.walkAt(ox, oz, p.x, p.z, p.y) : z.walkAt(ox, oz, p.x, p.z, p.y, Math.max(0, (24 * dt - this.vel.y) * dt), (this.vel.y - 24 * dt) * dt, true); const held = !this.grounded && z.held; if ((z.open || z.water) && g < w - 1.25) g = w - 1.25;
     if (this.grounded && this.deck && this.deckK === 1 && !this.glue && this.deck.soft) { g = this.deck.soft(this, g); if (g > p.y - 0.6) g = clamp(g, p.y - STAIRS * dt, p.y + STAIRS * dt); }   /* over a bench, not up against it (world/deck.js; Session 3938) */
     if (this.grounded) {
       if (g < p.y - 0.6) { this.grounded = false; this.airT = 0; } else { p.y = this.glue ? g : damp(p.y, g, 40, dt);   /* `glue`: on the open sea's ice, exactly at the water's top (game/schools.js; Session 3825) */
