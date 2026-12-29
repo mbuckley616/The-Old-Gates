@@ -19,7 +19,7 @@ import { hall, buttress, HALL } from './mark-keep-hall.js';
 import { tower, TOWERS } from './mark-keep-towers.js';
 
 const F = K0.y + 0.12, X0 = -50, X1 = 50, Z0 = -44, Z1 = K0.door - K0.w, STAIR = CITY.street, SX = K0.s - STAIR, GAP = 9.25, WALL = 3.2, WALK = 5.6;
-const RIV = { x: K0.s - CITY.river, half: 3.4, z0: 18.2 }, RING = { x: 35.6, z: 19.6, r: 7 }, POST = { x: -31, half: 1.5 };
+const RIV = { x: K0.s - CITY.river, half: 3.4, z0: 18.2 }, RING = { x: 38, z: 18.6, r: 6.7 }, POST = { x: -31, half: 1.5 };
 /* the keep's frame, by the line and in the region's metres */
 const sw = (x, z) => [K0.s - x, K0.w + z], world = (x, z) => on(...sw(x, z)), spot = (x, z, x2, z2) => { const [a, b] = world(x, z), [c, d] = world(x2, z2); return [a, b, Math.atan2(-(c - a), -(d - b))]; };
 
@@ -80,7 +80,7 @@ function low(K, x0, x1, z0, z1, y = 0) { const { b } = K; K.at(0, 0, 0); b.ink(0
 function paving(K) {
   const P = new Pen(false, 1 << 13); P.home(K.h); P.frame(0, 0, 0); P.ink(SNOW, M.trod, 0); const E = RIV.x - RIV.half, W = RIV.x + RIV.half, cut = (a, b, n, more) => { const L = [...more]; for (let i = 0; i <= n; i++) { const v = lerp(a, b, i / n); if (more.every((q) => Math.abs(q - v) > 0.9)) L.push(v); } return L.sort((p, q) => p - q); }, XS = cut(X0, X1, 40, [X0, X1, E, W]), ZS = cut(Z0, Z1, 32, [Z0, Z1, RIV.z0]);
   const seg = (x, z, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - ax - t * dx, z - az - t * dz); };
-  const WAYS = [[SX, 37, SX, 24, 7], [SX, 30, 35, 27, 3.2], [SX, 30, -22, 29, 3], [-22, 29, -31, 12, 3], [-31, 12, -29.4, 0, 2.6], [-29.4, 0, -29.4, -40, 2.4], [30, 27, 26, 4, 3], [26, 4, 26, -20, 2.4], [26, 6, 44, 5, 3], [44, 5, 44, -14, 2], [-44, 2, -44, -14, 2], [-30, -40, 22, -40, 2.4], [22, -40, 22, -20, 2]];
+  const WAYS = [[SX, 37, SX, 24, 7], [SX, 30, 36, 26, 3.2], [SX, 30, -22, 29, 3], [-22, 29, -31, 12, 3], [-31, 12, -29.4, 0, 2.6], [-29.4, 0, -29.4, -40, 2.4], [32, 26, 31.4, 5, 2.6], [31.4, 5, 26.5, 1, 2.6], [26.5, 1, 24, -20, 2.4], [26, 6, 44, 5, 3], [44, 5, 44, -14, 2], [-44, 2, -44, -14, 2], [-30, -40, 22, -40, 2.4], [22, -40, 22, -20, 2]];
   const tread = (x, z) => { let v = 0; for (const [a, b, c, d, w] of WAYS) v = Math.max(v, 1 - Math.max(0, seg(x, z, a, b, c, d) - w * 0.4) / w); const q = Math.hypot(x - RING.x, z - RING.z); v = Math.max(v, 1.15 - Math.max(0, q - RING.r) / 1.5); return Math.round(250 * Math.min(1, Math.max(0, v))) || 1; };
   for (let i = 0; i < XS.length - 1; i++) for (let j = 0; j < ZS.length - 1; j++) { const x0 = XS[i], x1 = XS[i + 1], z0 = ZS[j], z1 = ZS[j + 1]; if (x0 >= E - 0.01 && x1 <= W + 0.01 && z0 >= RIV.z0 - 0.01) continue; const f = [tread(x0, z1), tread(x1, z1), tread(x1, z0), tread(x0, z0)], e = P.n; P.T(x0, x1, z0, z1, 0); for (let q = 0; q < 4; q++) P.e[(e + q) * 2 + 1] = f[q]; }
   K.at(0, 0, 0); K.hold(X0, E, Z0, Z1, 0); K.hold(W, X1, Z0, Z1, 0); K.hold(E, W, Z0, RIV.z0, 0); return P;
