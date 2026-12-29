@@ -37,9 +37,9 @@ const say = (n, x, y, z, vol, pitch) => G.sound && G.sound.play(n, { at: { x, y,
 // ---- what he does. Places are his own metres as he holds the load, seen by one of his faces: x to its right hand's side, y up, z the way it looks
 export const A3 = TAU / 3, ARM = { sh: [22.5, 57, 10], el: [31.5, 75, 20.5], wr: [18.5, 95, 23.5], palm: [15.5, 98.2, 25] }, PIVOT = [0, 20, 0], NECK = [0, 58, 0];
 /* an arm's turn: when, in seconds, it does each thing. Six of them are his round */
-export const ORDER = [[0, 1], [1, 1], [2, 1], [0, -1], [1, -1], [2, -1]], WHEN = { loosens: 0, lowers: 1.5, rests: 8.5, lifts: 16, waits: 23.5, closes: 28, holds: 29.6 }, TURN = 31, ROUND = TURN * ORDER.length;
+export const ORDER = [[0, 1], [1, 1], [2, 1], [0, -1], [1, -1], [2, -1]], WHEN = { loosens: 0, lowers: 1.5, rests: 8.5, lifts: 16, waits: 23.5, closes: 34, holds: 35.6 } /* (it waits ten seconds at his cheek; it was four and a half: Session 4074) */, TURN = 37, ROUND = TURN * ORDER.length;
 /* where the palm goes, and how it is tipped (about its own across and along) */
-const PALM = { hold: [ARM.palm, 0, 0], knee: [[10.2, 18.4, 35], 0.06, 0], cheek: [[13.6, 63, 27], 0, 0] }, LEAN = 0.17;
+const PALM = { hold: [ARM.palm, 0, 0], knee: [[10.2, 18.4, 35], 0.06, 0], cheek: [[10.4, 62.6, 22.4], 0, 0] /* (against his face: it had stopped eight metres short of it; Session 4074) */ }, LEAN = 0.17;
 const ease = (u) => { u = sat(u); return u * u * u * (u * (u * 6 - 15) + 10); };
 const P = { does: '', arm: 0, u: 0, down: 0, lean: 0, palm: new V3(), pitch: 0, curl: 0 };
 function poseAt(t) {
@@ -226,6 +226,7 @@ export const Grip = {
     /* off an edge, or falling by him: caught, unless they let go or leapt off and do not push at him */
     if (!p.grounded && p.stone >= 0 && p.vel.y < 0 && !(p.jumpT > 0)) { const walked = !this.quit && !p.leaping && p.airT < 0.9 && B.ground(p.pos.x, p.pos.z, p.pos.y, HERE.floor) < p.pos.y - 5 /* (a drop one may take is taken: caught by the slab they had walked off, they climbed it again for ever) */, q = (walked || (has && p.vel.y < -3)) && B.nearestTo(p.pos.x, p.pos.y + 0.7, p.pos.z, walked ? 1.6 : 1.2, walked && !has ? (ny) => this.can(ny) && ny > -0.6 : walked ? (ny) => this.can(ny) && ny > -0.6 : into, _a); if (q && !this.hid(q.o, _a)) { this.take(p, q); this.climbsDown = walked && has && B.stones[this.s].name === 'floor'; this.caught = (this.caught || 0) + 1; return; } }
     if (!has) { this.push = 0; return; }
+    if (p.grounded && p.stone >= 0 && p.pos.y > HERE.floor + 12 && this.cross(p, wx, wz)) return;
     /* pushed on at an edge, with his side or another top across the gap and in reach: over to it by themselves, with nothing to time or to aim */
     if (p.grounded && p.stone >= 0 && B.ground(p.pos.x + wx * 0.7, p.pos.z + wz * 0.7, p.pos.y + 0.3, -1e9) < p.pos.y - 1.4) {
       for (const s of [1.2, 2, 2.8, 3.6, 4.4]) for (const h of [1.1, 2.2, 0, -1.2]) { const q = B.nearestTo(p.pos.x + wx * s, p.pos.y + h, p.pos.z + wz * s, 0.7, into, _a); if (!q || this.hid(q.o, _a)) continue; _g.copy(_a); const o = q.o; this.take(p, q); this.c.set(p.pos.x, p.pos.y + GRAB.chest, p.pos.z); this.o.copy(this.c); this.n.set(-wx, 0, -wz).normalize(); this.m.copy(this.n); this.x0.set(0, -GRAB.chest, 0); this.k = 1; this.fly(_g, o, 0.25 + 0.09 * s, 0.1 + 0.12 * s); this.leap.out.set(0, 1, 0); return; }
@@ -250,6 +251,16 @@ export const Grip = {
       return q.o;
     }
     return -1;
+  },
+  /* off an arm or a hand, for one who pushes on: over to his trunk or his face, wherever that is in reach the way they push. An arm is a way on to him, and never one to be left on */
+  cross(p, wx, wz) {
+    if ((this.crossT || 0) > G.t) return false; this.crossT = G.t + 0.2; const B = Him.body, F = B.F, st = B.stones[this.on ? this.s : p.stone]; if (!st || st.way) return false; const x = p.pos.x, y = p.pos.y + GRAB.chest, z = p.pos.z, L = [];
+    for (let i = 0, o = 0; i < B.n; i++, o += W) { const l = B.left(o); if (l > 70 || !this.may(F[o + 10]) || F[o + 12] > x + 6 || F[o + 13] < x - 6 || F[o + 14] > y + 6 || F[o + 15] < y - 6 || F[o + 16] > z + 6 || F[o + 17] < z - 6) continue; nearest(x, y, z, F, o, _g); const dx = _g.x - x, dy = _g.y - y, dz = _g.z - z, d = Math.hypot(dx, dy, dz); if (d < 5.5 && (dx * wx + dz * wz > -0.2 * d)) L.push([d + l * 0.05, o, _g.x, _g.y, _g.z, d]); }
+    L.sort((a, b) => a[0] - b[0]); for (const [, o, a, b, c, d] of L.slice(0, 8)) {
+      const hx = F[o + 9] * 0.3, hy = F[o + 10] * 0.3, hz = F[o + 11] * 0.3; if (B.crosses(x, y + 0.3, z, a + hx, b + hy + 0.2, c + hz)) continue; _g.set(a, b, c);
+      if (!this.on) { this.hold(p, { o }, _g); this.take(p, { o }); this.c.set(x, y, z); this.o.copy(this.c); this.n.set(-wx, 0, -wz).normalize(); this.m.copy(this.n); this.x0.set(0, -GRAB.chest, 0); this.k = 1; _g.set(a, b, c); } this.fly(_g, o, 0.25 + 0.09 * d, 0.1 + 0.12 * d); this.leap.out.set(0, 1, 0); return true;
+    }
+    return false;
   },
   /* on to the map of him: the corner, near the place held, that has least left to go for how far off it is. -1 where there is none */
   join() { const B = Him.body, F = B.F, c = this.c; let v = -1, best = 1e9; for (let i = 0, o = 0; i < B.n; i++, o += W) { const st = B.stones[F[o + 18]]; if (!st.way || F[o + 12] > c.x + 2.5 || F[o + 13] < c.x - 2.5 || F[o + 14] > c.y + 2.5 || F[o + 15] < c.y - 2.5 || F[o + 16] > c.z + 2.5 || F[o + 17] < c.z - 2.5) continue; const t = F[o + 19] * 3; for (let j = 0; j < 3; j++) { const l = st.way[t + j]; if (l === Infinity) continue; const d = Math.hypot(F[o + j * 3] - c.x, F[o + j * 3 + 1] - c.y, F[o + j * 3 + 2] - c.z), k = l * 0.3 + d * (F[o + 18] === this.s ? 1 : 1.5) * 2; if (d < 2.5 && k < best) { best = k; v = st.ids[t + j]; } } } return v; },
@@ -294,6 +305,7 @@ export const Grip = {
         if (Input.buffered('jump', 0.13)) { const o = up > -0.4 ? this.next(to, 1.5, GRAB.far + 0.6) : -1; if (o >= 0) { this.fly(_g, o, 0.42, 0.3); return this.hang(p, dt); } if (up <= -0.4) { this.letGo(p, hx * 3.4, 3.6, hz * 3.4); return; } }
         /* sprint held: from hold to hold by springs, wherever the stone runs on */
         if (run && up > -0.3 && this.k >= 1 && !this.veer && G.t - this.sprung > GRAB.spring[1] - 0.3) { this.sprung = G.t; const o = this.next(to, GRAB.spring[0], GRAB.spring[0]); if (o >= 0) { this.fly(_g, o, 0.34, 0.16); return this.hang(p, dt); } }
+        if (!this.climbsDown && up > -0.4 && this.c.y > HERE.floor + 12 && this.cross(p, -hx * Math.abs(uy) + _w.x * ux, -hz * Math.abs(uy) + _w.z * ux)) return this.hang(p, dt);
         /* straight on; or, past what is in the way, the hands feel for the next hold; or round it, by the side one is already going round it by */
         if (G.t - this.veerT > 0.35) this.veer = 0; const rises = B.stones[this.s].way && uy > 0.4 && Math.abs(ux) < 0.6 && !this.climbsDown, l0 = rises && this.o0 >= 0 ? this.left : Infinity; if (l0 < this.low) this.low = l0;
         /* up is straight up for as long as that leads up. Stopped, or come into a corner that leads nowhere, the hands go the way the map of him has, until there is a good stretch less to go */
