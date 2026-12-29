@@ -310,6 +310,8 @@ export const Him = {
     B.gather(p.pos);
     /* thrown off by him: he is in nobody's way until they are clear of him. (His own hand stopped them, and they landed again where they had been struck) */
     if (p.swept) { const w = p.swept; w.t += dt; if (p.dead || w.t > 1.3 || w.t > 0.4 && !B.blocked(p.pos.x, p.pos.y + 1, p.pos.z, 0.9) && !B.engulfs(p.pos.x, p.pos.y + 0.6, p.pos.z)) p.swept = null; else { p.vel.x = w.x; p.vel.z = w.z; B.n = 0; p.stone = -1; } }
+    /* pressed under the floor by a stone of his they had hold of, as he came down: out from under it */
+    if (p.pos.y < HERE.floor - 0.25 && !p.dead) { const x = p.pos.x - B.bones[this.no.chest].matrixWorld.elements[12], z = p.pos.z - B.bones[this.no.chest].matrixWorld.elements[14], l = Math.hypot(x, z) || 1; if (Grip.on) Grip.letGo(p); p.pos.y = HERE.floor; p.vel.y = 0; p.softFall = true; p.swept = { x: x / l * 15, z: z / l * 15, t: 0 }; B.n = 0; }
     Grip.update(dt); if (this.mind) this.mind.after(dt); else { this.crush(p); this.tick(dt); }
   },
 };
