@@ -12,6 +12,7 @@ import { Air } from './glide-pose.js';   /* how loose a glider's body is (Sessio
 import { Hang } from './hang.js';   /* what hangs at the hip and on the back (Session 3686) */
 import { carrierFor, strapFor, tie, fill, CASE } from './scabbard.js';   /* and what a weapon is carried in (Session 3688) */
 import { climbBody } from './climb.js';   /* hand over hand, and over an edge (Session 3905) */
+import { faced, swungAbout } from './facefirst.js';   /* and a weapon's face before the rest of it (Session 4019) */
 import { forging } from './hammering.js';   /* a hammer brought down square (Session 3973) */
 import { swimBody, Flow } from './underwater-pose.js';   /* (Sessions 3614 and 3648) */
 
@@ -24,6 +25,7 @@ const _cp = new V3(), _hp = new V3(), _hw = new V3(), _ha = new V3(), _hm = new 
 /* where the shoulders stand, the pair's middle in the body's own space, when it stands at ease: a crouch carries the hands
    down and forward by as far as the shoulders have gone from here (Session 3268) */
 const SHOULDER_Y = 1.417, SHOULDER_Z = -0.006;
+const MOST = 1.45;   /* how far a hand is turned about a haft from where its forearm lays it, for the face of what it holds to go first (radians) */
 const ARM = 0.28, FORE = 0.26, THIGH = 0.43, SHIN = 0.425, ANKLE = 0.085, HIPY = 0.98;
 
 // a turn whose -Y lies along dir and whose -Z leans toward face
@@ -227,7 +229,7 @@ export class HumanAnim {
     /* how far a blade is threaded through the mouth of its scabbard: wholly while nothing hurries it, and not at all by the time a blow can land */
     this.thr = clamp((this.thr || 0) + clamp((full && !A ? 1 : 0) - (this.thr || 0), -lim, lim), 0, A ? sat(1 - 1.25 * this.turn) : 1);
     this._place(this.grip > 0);
-    if (this.inHand) { it.position.set(0, -0.075, -0.005); if (!bow) it.quaternion.identity(); if (it.userData.side && this.cur.fk > 0.002) it.quaternion.setFromAxisAngle(_y.set(0, 0, 1), Math.PI / 2 * Math.min(1, this.cur.fk)); /* (a head that lies across the hand, for blows that go round, is turned in it for one that goes down) */ }
+    if (this.inHand) { it.position.set(0, -0.075, -0.005); if (!bow) it.quaternion.identity(); if (it.userData.across) it.quaternion.setFromAxisAngle(_y.set(0, 0, 1), Math.PI / 2); /* (a head that was made across the hand is held with its face before the knuckles; Session 4019) */ }
   }
   /* after the arms are solved: where the weapon rides is found afresh for the hand to reach next frame, and while it is
      passing between there and the fist it is set between the two, so nothing of it jumps */
@@ -719,6 +721,8 @@ export class HumanAnim {
       foot.quaternion.copy(_qb).invert().multiply(_qf); if (air) air.foot(foot, i, gl);
     }
     // ---- arms
+    const own = this.item && this.inHand && s.action && s.action.def && C.fk < 0.01 && faced(this.item) ? swungAbout(s.action, this.axis || (this.axis = new V3())) : 0;
+    if (own <= 0.001) this.turned = undefined;
     _qr.setFromAxisAngle(_y.set(0, 1, 0), s.yaw);
     for (let i = 0; i < 2; i++) {
       const R = i === 0, arm = R ? b.armR : b.armL, fore = R ? b.foreR : b.foreL, hand = R ? b.handR : b.handL, w = R ? C.rw : C.lw, sd = R ? 1 : -1;
@@ -750,6 +754,17 @@ export class HumanAnim {
         if (C.fk > 0.002) { _d.copy(C.face).applyQuaternion(_qr); _d.addScaledVector(_bd, -_d.dot(_bd)); if (_d.lengthSq() > 1e-4) _y.lerp(_d.normalize(), Math.min(1, C.fk)).normalize(); }
         _y.negate(); _z.copy(_bd).negate(); _x.crossVectors(_y, _z);
         _qf.setFromRotationMatrix(_m.makeBasis(_x, _y, _z));
+        /* in a blow the face goes first: the hand is turned about the haft, and the wrist goes round with it, so that the haft lies where it lay (actors/facefirst.js; Session 4019) */
+        if (own > 0.001) {
+          _d.copy(this.axis).applyQuaternion(_qr).cross(_bd);
+          if (_d.lengthSq() > 1e-4) {
+            _p.set(0, -0.075, -0.005).applyQuaternion(_qf); _y.negate(); let k = Math.atan2(_e.crossVectors(_y, _d).dot(_bd), _y.dot(_d)); const w0 = this.turned; if (w0 !== undefined && Math.abs(k - w0) > Math.PI) { const o = k + (k < w0 ? TAU : -TAU); if (Math.abs(o) < 3.8) k = o; } this.turned = k; k *= own; let h = clamp(k, -MOST, MOST); /* (the wrist gives so much, and no more than leaves the hand within the arm's reach; the haft turns in the fist for the rest) */
+            _cp.copy(_mid).addScaledVector(_l, FORE * sc).sub(_hip); const far = Math.max((ARM + FORE) * 0.997 * sc, _cp.length()) + 0.003, out = (q) => _e.copy(_p).applyAxisAngle(_bd, q).multiplyScalar(-sc).addScaledVector(_p, sc).add(_cp).length() > far;
+            if (out(h)) { let a = 0; for (let n = 0, st = h / 2; n < 8; n++, st /= 2) if (!out(a + st)) a += st; h = a; }
+            this.item.quaternion.premultiply(_q.setFromAxisAngle(_z.set(0, 0, -1), k - h)); _q.setFromAxisAngle(_bd, h); _qf.premultiply(_q);
+            _p.sub(_e.set(0, -0.075, -0.005).applyQuaternion(_qf)).multiplyScalar(sc); _t.copy(_mid).addScaledVector(_l, FORE * sc).add(_p); ik2(_hip, _t, ARM * sc, FORE * sc, _pole, _face, _qa, _qb);
+          }
+        }
       } else _qf.copy(_qb);
       _q.copy(_qc).invert().multiply(_qa); arm.quaternion.slerp(_q, w);
       _q.copy(_qa).invert().multiply(_qb); fore.quaternion.slerp(_q, w);
