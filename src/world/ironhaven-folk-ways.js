@@ -5,7 +5,8 @@ import { JOIN } from './ironhaven-folk-plan.js';
 
 const near = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1e-9, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l2)), px = a[0] + dx * t, pz = a[1] + dz * t; return { t, x: px, z: pz, d: Math.hypot(x - px, z - pz) }; };
 
-/* `lines`: WAYS. `doors`: every place that is walked to, { id: [x, z] } where it comes out onto a way */
+/* `lines`: WAYS. `doors`: every place that is walked to, { id: [x, z] } where it comes out onto a way. A way with a fourth thing, a name, lies over or
+   under the others (a quay under a deck; Session 4044): it is joined only to ways of that name, or to an end laid upon it, and `doors` name theirs so too */
 export function* netSteps(lines, doors) {
   const P = [], E = [], on = lines.map(() => []);   /* on[i]: [how far along the line, its node] */
   const node = (x, z) => { P.push([x, z]); E.push([]); return P.length - 1; }, tie = (a, b, w) => { const l = Math.hypot(P[a][0] - P[b][0], P[a][1] - P[b][1]); E[a].push([b, l, w]); E[b].push([a, l, w]); };
@@ -15,7 +16,7 @@ export function* netSteps(lines, doors) {
   const closest = (i, x, z) => { const pts = lines[i][1]; let b = null; for (let k = 0; k < pts.length - 1; k++) { const q = near(x, z, pts[k], pts[k + 1]); if (!b || q.d < b.d) b = { ...q, k }; } return b; };
   const joins = [];
   for (let i = 0; i < lines.length; i++) for (let j = (i & 7 || (yield), i + 1); j < lines.length; j++) {
-    const A = lines[i][1], B = lines[j][1];
+    if (lines[i][3] !== lines[j][3]) continue; const A = lines[i][1], B = lines[j][1];
     for (let a = 0; a < A.length - 1; a++) for (let b = 0; b < B.length - 1; b++) {
       const [x1, z1] = A[a], [x2, z2] = A[a + 1], [x3, z3] = B[b], [x4, z4] = B[b + 1], den = (x2 - x1) * (z4 - z3) - (z2 - z1) * (x4 - x3); if (Math.abs(den) < 1e-6) continue;
       const u = ((x3 - x1) * (z4 - z3) - (z3 - z1) * (x4 - x3)) / den, v = ((x3 - x1) * (z2 - z1) - (z3 - z1) * (x2 - x1)) / den; if (u < 0 || u > 1 || v < 0 || v > 1) continue;
@@ -23,9 +24,9 @@ export function* netSteps(lines, doors) {
     }
   }
   /* an end that is not on another way is joined across to the nearest */
-  lines.forEach(([, pts], i) => { for (const [e, k, t] of [[pts[0], 0, 0], [pts[pts.length - 1], pts.length - 2, 1]]) { let b = null, j = 0; lines.forEach((l, n) => { if (n === i) return; const c = closest(n, e[0], e[1]); if (!b || c.d < b.d) { b = c; j = n; } }); if (b.d < JOIN) joins.push([put(i, k, t, e[0], e[1]), put(j, b.k, b.t, b.x, b.z)]); } });
+  lines.forEach(([, pts], i) => { for (const [e, k, t] of [[pts[0], 0, 0], [pts[pts.length - 1], pts.length - 2, 1]]) { let b = null, j = 0; lines.forEach((l, n) => { if (n === i) return; const c = closest(n, e[0], e[1]); if (l[3] !== lines[i][3] && c.d > 0.5) return; if (!b || c.d < b.d) { b = c; j = n; } }); if (b && b.d < JOIN) joins.push([put(i, k, t, e[0], e[1]), put(j, b.k, b.t, b.x, b.z)]); } });
   /* every place's own node, on the way nearest to where it comes out */
-  yield; let n_ = 0; const at = {}; for (const id in doors) { if (!(++n_ & 31)) yield; const [x, z] = doors[id]; let b = null, i = 0; lines.forEach((l, n) => { const c = closest(n, x, z); if (!b || c.d < b.d) { b = c; i = n; } }); at[id] = put(i, b.k, b.t, b.x, b.z); }
+  yield; let n_ = 0; const at = {}; for (const id in doors) { if (!(++n_ & 31)) yield; const [x, z, on_] = doors[id]; let b = null, i = 0; lines.forEach((l, n) => { if (l[3] !== on_) return; const c = closest(n, x, z); if (!b || c.d < b.d) { b = c; i = n; } }); at[id] = put(i, b.k, b.t, b.x, b.z); }
   lines.forEach((l, i) => { on[i].sort((a, b) => a[0] - b[0]); for (let k = 1; k < on[i].length; k++) tie(on[i][k - 1][1], on[i][k][1], l[2]); });
   for (const [a, b] of joins) if (a !== b) tie(a, b, 1.4);
   /* the shortest way between two nodes, as [node, the width of the way that led to it] */
