@@ -105,13 +105,13 @@ export const HAILS = [   /* [a raider, to her], [she, to them], [she, to you] (S
   ['Sorry about this, Mildred! Nothing personal!', 'You always say that, boys!', 'Captain, those raiders will be on our deck in a minute. Get ready!'],
 ];
 /* and again as they haul themselves in: `side` is where they come over */
-export const NEAR = ['Here we come, Mildred!', 'I can see that, boys!', (side) => `Captain, they’ll climb over on the ${side}. I’m with you!`];
+export const NEAR = ['Here we come, Mildred!', 'I can see that, boys!', (side) => `Captain, the raiders will climb over on the ${side}. I’m with you!`];
 /* the one captain whose people call to nobody (world/raidcaptains.js, `quiet`) */
 export const UNHAILED = 'Captain, nobody on that black ship will say hello to me. I know their captain. She doesn’t want gold. She kills people.';
 /* the crew in a fight on your deck (world/crewfight.js): `won`, once the raiders have given up; `sore`, the same, for one who was knocked down in it */
 export const FOUGHT = {
   sera: { won: 'The raiders have given up, Captain. The last time I had to fight for a place, we lost the village. We didn’t lose the ship.', sore: 'I’m all right, Captain. One of the raiders knocked me down. I’ll be sore tomorrow, and so will he.', quay: 'I’ll watch the others, Captain. Go and hear what their captain has to say.', down: 'I’m all right! Keep fighting!' },
-  mildred: { won: 'We won! I’ve fought beside raiders and I’ve fought against them. Against them is better. The food is better, too.', sore: 'I’m fine! I’ve been knocked down by better raiders than that one.', down: 'I’m only sitting down for a moment! Hit them for me!' },
+  mildred: { won: 'We won! I’ve fought beside raiders and I’ve fought against them. Against them is better. The food is better, too.', sore: 'I’m fine! I’ve been knocked down by better raiders than that one.', down: 'I’m only sitting down for a moment! Hit the raiders for me!' },
   idir: { pot: 'Get off our ship! That was my good pot!' },
   wilf: { hides: 'Captain, there are raiders! I’m going to hide in my bunk! I’ll come out when you’ve beaten them!' },
 };

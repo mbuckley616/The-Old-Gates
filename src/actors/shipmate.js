@@ -63,7 +63,7 @@ export function shipmate(id, { name, title = '', look = id, plan, during = null,
   const put = (deck, q) => { f.aboard = !!q.ship; f.zone = q.ship ? deck.zone : q.zone; l.set(q.x, q.y ?? 0, q.z); l.y = q.y !== undefined && !q.ship ? q.y : floor(deck, q.x, q.ship ? q.y + 0.2 : 50, q.z); f.lyaw = q.yaw; at = q; way = null; seated = sits(q) ? 1 : 0; f.anim.started = false; };
   f.busy = () => !!way || (seated > 0 && seated < 1); f.place = () => at; f.settle = () => { was = null; at = null; };
   /* set down where another body of theirs stood on her deck, to walk on from there (world/crewfight.js; Session 4068) */
-  f.stand = (deck, pos, yaw) => { deck.local(pos, l); f.lyaw = yaw - deck.yaw; f.aboard = true; f.zone = deck.zone; f.pos.copy(pos); f.yaw = yaw; f.last = G.t; at = way = hour = null; was = {}; seated = 0; f.anim.started = false; };
+  f.stand = (deck, pos, yaw) => { deck.local(pos, l); f.lyaw = yaw - deck.yaw; f.aboard = true; f.zone = deck.zone; f.pos.copy(pos); f.yaw = yaw; f.last = G.t; way = hour = null; at = was = {}; seated = 0; f.anim.started = false; };
   /* which rooms are heard and seen from which: nobody is spoken to through a deck or the cabin's front */
   const room = (x, y, z) => (y < 0.9 ? 'low' : z > 5.4 && y < 3.2 ? 'cabin' : 'deck');
   /* one who is nowhere, or too far off to be stepped, is put where they should be: asked by whoever keeps them (world/crew-aboard.js) */

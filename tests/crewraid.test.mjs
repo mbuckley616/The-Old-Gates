@@ -48,8 +48,17 @@ try {
   });
   t.check('a trader comes to Wilf’s supper and marks a place on your chart, and not again the next night', news === 'true,true,Sit down to supper,done,true,1,false', news);
   await begin('raid-mildred');
-  const hail = await page.evaluate(() => { const said = []; G.on('note', (n) => { if (/Mildred/.test(n)) said.push(G.raid.phase + ' ' + n); }); run(14); return [said.length, /^hunt A raider/.test(said[0]), /^hunt Mildred/.test(said[1])].join(','); });
-  t.check('raiders shout to Mildred before they are in reach, once', hail === '2,true,true', hail);
+  /* (he had it and missed it, a small note among three others: his note of 29 Dec 2026; Session 4068) */
+  const hail = await page.evaluate(() => { const said = [], t0 = G.t; let iron = 0; G.on('shout', (a, b, w) => said.push([a, b, w, G.t])); for (let i = 0; i < 60 && G.raid.phase !== 'lashed'; i++) { G.run(30, 1 / 30); G.player.hp = G.player.hpMax; if (!iron && G.raid.phase === 'hook') iron = G.t; } void t0; const first = said.filter((q) => q[3] < iron - 10); return [first.length, first[0][0] === 'A raider' && first[0][1] === 'Mildred' && /Mildred/.test(first[0][2]), first[1][0] === 'Mildred', first[2][1] === 'you' && /Captain/.test(first[2][2]), iron - first[0][3] >= 30, said.length].join(','); });
+  t.check('raiders shout to Mildred by name thirty seconds before their harpoon, she answers and warns you, and again as they close', hail === '3,true,true,true,true,6', hail);
+  /* the crew beside you (Session 4068) */
+  await begin('raid-crew');
+  const beside = await page.evaluate(() => {
+    const B = G.beside_crew, R = G.raid, p = G.player, out = [], said = []; G.on('shout', (a, b, w) => said.push(a)); const keep = (s) => { for (let i = 0; i < s * 30; i++) { p.hp = p.hpMax; G.step(1 / 30); } }; keep(1); out.push(B.hands.map((h) => h.who1).join('+'), G.crown.length); let hurt = 0; G.on('hit', (a) => { if (B.hands.includes(a)) hurt++; }); keep(16); out.push(hurt > 0, said.filter((q) => q === 'Idir').length);
+    const [a, b] = B.hands; a.hp = 0; a.onDie(R.men[0], 0, 0); keep(0.2); const cry = said[said.length - 1]; out.push(a.sat, a.dead, G.crown.includes(a), !R.men.some((f) => !f.dead && f.mark === a && f.act), cry); D.world(-9, -1.2, -3, b.pos); b.deck = null; b.wet = 1; keep(0.5); const l = D.local(b.pos, V()); out.push(b.dead, l.y > 1.9 && Math.abs(l.x) < 3.4);
+    said.length = 0; for (let i = 0; i < 40 && !R.men.some((f) => f.captain && f.on === R.mine && !f.cross); i++) { keep(1); for (const f of R.men) if (!f.captain && !f.dead && !f.gone && f.on === R.mine && !f.cross) { f.hp = 0; f.onDie(p, 0, 0); } } const c = R.men.find((f) => f.captain); out.push(c.dead); c.hp = 0; c.onDie(p, 0, 0); keep(1); out.push(R.phase, a.sat); keep(26); out.push(said.filter((q) => q === 'Sera' || q === 'Mildred').length, B.hands.length, G.crown.length, G.actors.filter((x) => /:fight$/.test(x.id)).length, ['sera', 'mildred'].every((id) => { const f = G.crewmates.F[id]; return f.aboard && f.rig.root.visible && !f.busy() && f.l.y > 1.9; })); return out.join(',');
+  });
+  t.check('Sera and Mildred fight beside you and Idir throws his pot once; one knocked down sits out of it, one overboard is back, nobody dies, their captain is left to you, and they go home with a word', beside === 'sera+mildred,2,true,1,true,false,false,true,Sera,false,true,false,yield,false,2,0,0,0,true', beside);
   await begin('raid-rematch');
   const second = await page.evaluate(() => {
     const R = G.raid; run(9); const c = R.men.find((f) => f.captain), out = [c.name, c.cap.id]; c.hp = 1; c.onDie(G.player, 0, 0); out.push(c.dead, R.phase); run(1); for (let i = 0; i < 12 && !T.id; i++) { const p = G.player; p.pos.set(c.pos.x + 1.4, c.pos.y + 0.05, c.pos.z); p.deck = c.deck; p.vel.set(0, 0, 0); run(1); }

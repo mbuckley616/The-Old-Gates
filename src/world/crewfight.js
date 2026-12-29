@@ -70,7 +70,7 @@ class Hand extends Ally {
   /* between two waves, and once it is over: to a place of her own by the rail, clear of the hatch, the stairs and the wheel */
   idle(dt) {
     const dk = this.deck, q = WHO[this.who1].post, x = this.raid.side * q[0], z = q[1]; if (!dk || this.sat) { this.vel.x = damp(this.vel.x, 0, 9, dt); this.vel.z = damp(this.vel.z, 0, 9, dt); return; } const l = dk.local(this.pos, _a), d = Math.hypot(x - l.x, z - l.z), stood = d < (this.there ? 1.1 : 0.35); this.there = stood;
-    if (!stood && this.raid.phase === 'lashed') { const v = dk.way.to(this, x, D, z, _b); if (v) { this.steer(v.x, v.z, 2.4, dt); return; } }
+    if (!stood && (this.raid.phase === 'lashed' || (this.raid.phase === 'yield' && this.raid === G.quayraid && !G.talking))) { const v = dk.way.to(this, x, D, z, _b); if (v) { this.steer(v.x, v.z, 2.4, dt); return; } }
     this.vel.x = damp(this.vel.x, 0, 8, dt); this.vel.z = damp(this.vel.z, 0, 8, dt); this.yaw = dampAngle(this.yaw, this.raid.phase === 'lashed' ? dk.yaw - this.raid.side * Math.PI / 2 : this.yawTo(G.player), 4, dt);
   }
   update(dt) {
@@ -152,12 +152,12 @@ function ask() { if (G.crownMark && G.crownMark !== asked) { const was = G.crown
 
 /* ---- the whole of it, each frame */
 export const Beside = {
-  hands: [], raid: null, t: 0, won: false, said: 0, w: null, WHO, BESIDE, Pot, Hail, FIGHTS: ['sera', 'mildred'],
+  hands: [], raid: null, t: 0, won: false, w: null, WHO, BESIDE, Pot, Hail, FIGHTS: ['sera', 'mildred'],
   has(id) { return this.hands.some((h) => h.who1 === id); },
   get at() { const Q = G.quayraid, R = G.raid; return Q && Q.on ? Q : R && R.on ? R : null; },
   /* where one of them is while raiders are about: null, nowhere (she is a fighting body); undefined, wherever they would be */
   place(id, bed, hold, stove) {
-    if (this.has(id)) return null; const R = this.at; if (!R || R.phase === 'away') return undefined; const quay = R === G.quayraid, on = R.phase !== 'hunt', s = R.side > 0 ? 1 : -1;
+    if (this.has(id)) return null; const R = this.at; if (!R || R.phase === 'away' || (R.phase === 'yield' && R === G.raid)) return undefined; const quay = R === G.quayraid, on = R.phase !== 'hunt', s = R.side > 0 ? 1 : -1;
     if (id === 'mildred') return quay ? undefined : on || R.d < BESIDE.far + 25 ? RAIL[s] : undefined; if (id === 'sera') return quay || !on ? undefined : BOW[s];
     if (!on) return undefined; if (id === 'gervase') return hold; if (id === 'wilf') return hers('wilf') ? bed : undefined; if (id === 'idir') return this.Pot.st === 'comes' || this.Pot.st === 'throws' || this.Pot.st === 'flies' ? DOOR : stove; return undefined;
   },
@@ -165,7 +165,7 @@ export const Beside = {
     ask(); const dk = G.sail.ship.deck, F = G.crewmates ? G.crewmates.F : {}; for (const id of ids) {
       if (this.has(id)) continue; const f = F[id], up = f && f.aboard && f.l.y > 1.5, q = WHO[id].post, w = up ? _b.copy(f.pos) : dk.world(R.side * q[0] * 0.6, D, q[1], _b), h = new Hand(id, R, w.clone(), up ? f.yaw : dk.yaw - R.side * Math.PI / 2, f ? f.scale : SCALE[WHO[id].look] || 1);
       this.hands.push(h); G.actors.push(h); G.crown.push(h); say('equip_iron', w, 0.6);
-    } this.raid = R; this.won = false; this.t = 0; this.said = 0; this.w = S.w;
+    } this.raid = R; this.won = false; this.t = 0; this.owed = []; this.w = S.w;
   },
   /* off their guard; and off the deck: the one you talk to stands there instead, and walks home */
   rest() { for (const h of this.hands) h.leave(); },
@@ -173,16 +173,17 @@ export const Beside = {
     const dk = G.sail && G.sail.on && G.sail.ship ? G.sail.ship.deck : null; for (const h of this.hands) { h.leave(); const f = G.crewmates && G.crewmates.F[h.who1]; if (f && walk && dk && h.zone === G.zone && h.deck === dk) f.stand(dk, h.pos, h.yaw); h.dispose(); const i = G.actors.indexOf(h); if (i >= 0) G.actors.splice(i, 1); } this.hands = []; this.raid = null;
   },
   /* the word each has, once it is over: whoever was knocked down has another */
-  words() { const quay = this.raid === G.quayraid, L = this.hands.filter((h) => !quay || h.who1 === 'sera'); return L.map((h) => [h, quay && !h.hurtOnce ? FOUGHT.sera.quay : h.hurtOnce ? FOUGHT[h.who1].sore : FOUGHT[h.who1].won]); },
+  words() { const quay = this.raid === G.quayraid, L = this.hands.filter((h) => !quay || h.who1 === 'sera'); return L.map((h) => [h.who1, h.hurtOnce, quay && !h.hurtOnce ? FOUGHT.sera.quay : h.hurtOnce ? FOUGHT[h.who1].sore : FOUGHT[h.who1].won]); },
+  owed: [], wait: 0,
+  tell(dt) { if (!this.owed.length || G.player.dead) { this.owed = this.owed.length ? [] : this.owed; this.wait = BESIDE.word; return; } if (G.talking || Shouts.on || (this.wait -= dt) > 0) return; const [id, sore, w] = this.owed.shift(), b = this.hands.find((h) => h.who1 === id) || (G.crewmates && G.crewmates.F[id]); this.wait = 0.6; shout(NAME[id], 'you', w, 5.5); if (b) feel(b, sore ? 'wry' : 'pleased', 5); },
   tick(dt) {
     Shouts.tick(dt); const R = this.at, sea = R && R === G.raid; Hail.tick(dt, sea ? R : null); Pot.tick(dt, R); if (!R) Pot.end();
-    if (this.w && this.w !== S.w) { this.clear(false); this.w = null; Shouts.clear(); Pot.end(); } if (G.player.dead) Shouts.clear();
+    if (this.w && this.w !== S.w) { this.clear(false); this.w = null; this.owed = []; Shouts.clear(); Pot.end(); } if (G.player.dead) Shouts.clear();
     if (R && this.was !== R.q) { if (R.phase === 'lashed') { this.was = R.q; Pot.rang = false; if (hers('wilf')) shout('Wilf', 'you', FOUGHT.wilf.hides); } } else if (!R) this.was = null;
     if (sea && R.phase === 'lashed' && R.mine && !this.hands.length && !G.player.dead) this.raise(R, this.FIGHTS.filter(hers));
-    if (!this.hands.length) return; if (!this.raid.on || this.raid.phase === 'away') { this.clear(); return; } const H = this.raid;
-    if (H.phase === 'yield') { if (!this.won) { this.won = true; this.t = 0; this.said = 0; this.rest(); for (const h of this.hands) h.sat = false; } this.t += dt; const L = this.words(); if (this.said < L.length && this.t > BESIDE.word && !G.talking && !Shouts.on) { const [h, w] = L[this.said++]; shout(NAME[h.who1], 'you', w, 5.5); feel(h, h.hurtOnce ? 'wry' : 'pleased', 5); }
-      if (sea && this.said >= L.length && !Shouts.on && this.t > BESIDE.home) this.clear(); }
-    else if (this.won) { /* one with his hands up was struck, and it is on again */ this.won = false; for (const h of this.hands) h.back(); }
+    this.tell(dt); if (!this.hands.length) return; if (!this.raid.on || this.raid.phase === 'away') { this.clear(); return; } const H = this.raid;
+    if (H.phase === 'yield') { if (!this.won) { this.won = true; this.t = 0; this.rest(); for (const h of this.hands) h.sat = false; this.owed = this.words(); } this.t += dt; if (sea && !this.owed.length && !Shouts.on && this.t > BESIDE.home) this.clear(); }
+    else if (this.won) { /* one with his hands up was struck, and it is on again */ this.won = false; this.owed = []; for (const h of this.hands) h.back(); }
   },
 };
 G.beside_crew = Beside;
