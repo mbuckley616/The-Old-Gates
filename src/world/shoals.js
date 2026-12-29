@@ -1,12 +1,14 @@
 /* global THREE */
 // The shallows of the open sea (Session 3973): seven banks, laid by hand, one by each leg of the chart and none of them in a ship's way (the nearest to a leg is two hundred metres beside it). They are there
 // because a ship that is lost is carried on to the nearest (world/sinking.js), so that a wreck lies always where one can dive to it; and each is a place of its own to come on without a wreck.
-//   On links alone, by the world's flag `hull`: without it they are neither drawn, nor solid, nor any ground.
+//   No ship is carried to them since Session 4059 (she lies off Portclare, `HOME`). On one link alone, `sea-bank`, by the world's flag `banks`: without it they are neither drawn, nor solid, nor any ground.
 //   Each is a mound out of the deep to four or five metres under the water, a part of it dry; a berth in the sand, where she would settle, bow down (`berth`: x, z, and which way her bow lies); and what stands on it.
 //   Over a bank the sea is flat and clear (`Swell.stills`, world/swell.js), as over the drowned town, and what lies under it is drawn by the town's own stuff (`sunk`, world/seatown-live.js).
 import { flag } from '../game/state.js';
 import { Mesher, SURF, makeKitMaterial } from './kit.js';
 import { BED } from './seachart.js';
+import * as Land from './land.js';
+import { REGIONS } from './regions.js';
 import { Swell } from './swell.js';
 import { clamp, fbm, lerp, rng, smooth } from '../core/util.js';
 
@@ -24,7 +26,9 @@ export const SHOALS = [
   { id: 'trees', name: 'the bank with the dead trees', x: -700, z: -6110, berth: [16, -8, 0], dry: [[-18, 14, 12, 7, 0.9, 0.5]], put: trees },
   { id: 'beacon', name: 'the bank with the fallen beacon', x: 1560, z: -6650, berth: [-17, 6, -0.6], dry: [[20, -8, 14, 11, 0.3, 1.1]], put: beacon },
 ];
-export const shoal = (id) => SHOALS.find((q) => q.id === id);
+/* and where every lost ship is brought: the shallows off Portclare's south arm, in plain sight of its quay and of the way to the harbour office (Session 4059). Its ground is the Coast's own, so nothing is drawn for it */
+export const HOME = { id: 'port', name: 'the shallows off Portclare', region: 'coast', x: 1635, z: -1388, berth: [0, 0, 0.75], dry: [] };
+export const shoal = (id) => (id === 'port' ? HOME : SHOALS.find((q) => q.id === id));
 /* the nearest to a place in the world */
 export const nearest = (X, Z) => SHOALS.reduce((a, q) => (!a || Math.hypot(q.x - X, q.z - Z) < Math.hypot(a.x - X, a.z - Z) ? q : a), null);
 
@@ -39,11 +43,12 @@ function height(q, x, z) {
 const grid = (q) => { if (q.H) return q.H; const H = q.H = new Float32Array((N + 1) * (N + 1)); for (let j = 0, k = 0; j <= N; j++) for (let i = 0; i <= N; i++, k++) H[k] = height(q, i * CELL - HALF, j * CELL - HALF); return H; };
 /* how high the ground of one stands, about its middle, as it is drawn */
 export function groundOf(q, x, z) {
+  if (q === HOME) { const o = REGIONS.coast.origin; return Land.heightAt(q.x + x - o[0], q.z + z - o[1]); }
   const u = (x + HALF) / CELL, v = (z + HALF) / CELL, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= N || j >= N) return null; const H = grid(q), k = j * (N + 1) + i, a = u - i, b = v - j, p00 = H[k], p10 = H[k + 1], p01 = H[k + N + 1], p11 = H[k + N + 2];
   return a + b <= 1 ? p00 + (p10 - p00) * a + (p01 - p00) * b : p11 + (p01 - p11) * (1 - a) + (p10 - p11) * (1 - b);
 }
 /* the ground at a place in the world, or null: no bank's (world/sea.js asks) */
-export function shoalAt(X, Z) { if (!flag('hull')) return null; for (const q of SHOALS) { const x = X - q.x, z = Z - q.z; if (x > -HALF && z > -HALF && x < HALF && z < HALF) return groundOf(q, x, z); } return null; }
+export function shoalAt(X, Z) { if (!flag('banks')) return null; for (const q of SHOALS) { const x = X - q.x, z = Z - q.z; if (x > -HALF && z > -HALF && x < HALF && z < HALF) return groundOf(q, x, z); } return null; }
 const DRY = [0.46, 0.4, 0.27], WET = [0.33, 0.29, 0.2], STONE = [0.21, 0.2, 0.175], GROWTH = [0.12, 0.14, 0.055];
 function sand(q, M) {
   const H = grid(q), V = (i, j) => [i * CELL - HALF, H[j * (N + 1) + i], j * CELL - HALF], nn = (i, j) => { const g = (a, b) => H[clamp(b, 0, N) * (N + 1) + clamp(a, 0, N)], x = g(i - 1, j) - g(i + 1, j), z = g(i, j - 1) - g(i, j + 1), l = Math.hypot(x, 2 * CELL, z); return [x / l, 2 * CELL / l, z / l]; };
@@ -113,4 +118,4 @@ let mat = null; const things = [];
 export function buildShoals(thing, sunk) { mat = sunk(makeKitMaterial()); for (const q of SHOALS) { const t = thing('shoal:' + q.id, q.x, q.z, (M, Z) => { const R = rng('shoal:' + q.id); sand(q, M); strewn(q, M, Z, R); q.put(q, M, Z, R); return HALF; }); t.m.material = mat; t.m.castShadow = false; t.shoal = q; things.push(t); } Swell.stills.push(...SHOALS); }
 export const seen = () => mat;
 /* out of the world where the flag is not */
-export function shoalsStand() { const y = flag('hull') ? 0 : -900; for (const t of things) t.y = y; }
+export function shoalsStand() { const y = flag('banks') ? 0 : -900; for (const t of things) t.y = y; }

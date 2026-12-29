@@ -1,6 +1,6 @@
 /* global THREE */
-// What your own ship can take (Session 3973; Michael, 28 Dec 2026: "Hull damage / sinkable ships might be a good addition and add a layer of focus and severity to the sailing gameplay"). On
-// links alone, by the world's flag `hull`: without it nothing here is made, drawn or asked, and she is as she always was.
+// What your own ship can take (Session 3973; Michael, 28 Dec 2026: "Hull damage / sinkable ships might be a good addition and add a layer of focus and severity to the sailing gameplay"). In
+// every game since Session 4059, for whoever has a ship and the sea to sail her on.
 //   how much   `S.w.hull` = { hp, holes: [{ s, z, k }] }: `hp` of 100; an open hole is at the side `s` (1 her right) and `z` metres along her (her bow is minus), with `k` of its `BOARDS` on
 //   what hurts rock and ice by how fast she meets them, sand hardly at all, a raider's iron and her hull against yours, and whatever else says `hurt(n, { why, side, z })`. The waves never.
 //              A blow of `HURT.hole` or more opens a hole on the side it came from. No single blow sinks one who has more than `HURT.safe` left
@@ -61,7 +61,9 @@ function nailAt(q, i, v, out, along = 0) {
 
 export const Hull = {
   on: false, w: null, list: 0, low: 0, root: null, beat: 0, work: null, phase: '', leakT: 0, pumpT: 0, told: 0,
-  get has() { return !!flag('hull'); },
+  get has() { return !!flag('ship') && !!flag('sea'); },
+  /* how she is, for whoever shows it (the book's page of her, the harbour master): `state` 'sound' | 'hurt' | 'holed' | 'sinking' | 'wrecked'; `hp` of 100, `holes`, `goods` lying by her, and a line of plain words */
+  how() { const k = this.sink, w = k.wreck, hp = Math.round(this.hp), holes = this.holes().length, goods = k.goods(), state = w ? 'wrecked' : k.going ? 'sinking' : holes ? 'holed' : hp < FULL ? 'hurt' : 'sound'; return { state, hp, holes, goods, words: { wrecked: 'She lies in the shallows off Portclare. The harbour master there can raise her.', sinking: 'She is going down.', holed: holes > 1 ? 'She has ' + holes + ' holes below. Nail boards over them.' : 'She has a hole below. Nail boards over it.', hurt: 'She is hurt. A shipwright can mend her, at Redmouth or Portclare.', sound: 'She is sound.' }[state] }; },
   get row() { return S.w.hull || (S.w.hull = { hp: FULL, holes: [] }); },
   get hp() { return this.has && S.w.hull ? S.w.hull.hp : FULL; },
   holes() { return this.has && S.w.hull ? S.w.hull.holes : []; },
