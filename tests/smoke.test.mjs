@@ -486,6 +486,12 @@ try {
       for (; fr < 1200 && n < 13; fr++) { const a = p.act; G.hold('attack', !a || (a.t >= a.def.chain + 0.012 && a.t < a.def.chain + 0.03)); p.stam = p.stamMax; G.run(1, 1 / 60); if (f.hp < hp) { n++; if (n === 1) t1 = fr; if (n < 13) sum += hp - f.hp; hp = f.hp; St.S.c.skills = JSON.parse(learnt); St.recalc(); /* the hand learns nothing here: each blow taught it, and the one measured last was flattered by all before it (Session 3941) */ } }
       G.hold('attack', false); f.postMax = pm; f.hp = f.hpMax; f.post = 0; f.mode = 'move'; p.act = null; p.mode = 'move'; St.equip(was); St.take(id, 1); return n < 13 ? 0 : +(sum / ((fr - t1) / 60)).toFixed(1); };
     out.rate = { sword: rate('iron_sword'), dagger: rate('iron_dagger'), great: rate('iron_greatsword') };
+    /* the breath after a chain (END, game/moves.js; Session 4077): the attack pressed eight times a second, and when each blow began */
+    const click = (secs, other) => { stand(9); p.owe = -9; p.links = 0; f.pos.x += 60; const at = [], t0 = G.t; let a = null; for (let i = 0; i < secs * 60; i++) { if (i % 8 === 0) G.tap('attack'); if (other) other(i); p.stam = p.stamMax; G.run(1, 1 / 60); if (p.act && p.act !== a) { a = p.act; at.push([a.def.name, G.t - t0]); } } f.pos.x -= 60; G.hold('back', false); G.run(80, 1 / 60); return at; };
+    /* a held blow keeps the feet where they are until it is let go, and then takes its step (4077: a sword's slid seven metres, and a dagger's eighteen at thirty frames a second) */
+    { const slide = (id, fps) => { St.give(id, 1, true); St.equip(id); G.run(4, 1 / 60); stand(9); p.owe = -9; f.pos.x += 60; G.hold('attack', true); G.run(Math.round(0.5 * fps), 1 / fps); const a = p.pos.clone(); G.run(Math.round(0.5 * fps), 1 / fps); const b = p.pos.clone(), held = p.act && p.act.def.hold > 0; G.hold('attack', false); G.run(fps, 1 / fps); const r = [held, a.distanceTo(b) < 0.1, b.distanceTo(p.pos) > 1.2].join(); f.pos.x -= 60; St.equip(was); St.take(id, 1); return r; };
+      out.feet = [[60, 'steel_sword'], [30, 'steel_sword'], [60, 'steel_dagger'], [30, 'steel_dagger']].map(([n, id]) => slide(id, n)).join(' '); }
+    { const L = click(2.6), R = click(2.6, (i) => { if (i === 70) G.tap('dodge'); }), q = (l) => l.slice(0, 4).map((x) => x[0]).join(), gap = (l) => +(l[3][1] - l[2][1]).toFixed(2); out.breath = [q(L), gap(L), q(R), gap(R)]; }
     /* one perfect parry opens the answer (his B of 10 Dec, "The riposte at once"): a tap so long after a blow is turned, and a second tap a tenth of a second on, the first blow thrown away */
     const { OPEN } = await import('/src/actors/actor.js');
     const turned = (wait, n) => { stand(1.9); f.hp = 1e6; p.yaw = p.yawTo(f); p.block = true; p.parryT = G.t; const how = strike(f, p, { name: 'test', dmg: 1, post: 1 }, { n, charge: 1 }, p.centre(new THREE.Vector3())); p.block = false; G.hitstop = 0;
@@ -512,6 +518,11 @@ try {
 
   // his B on what one perfect parry opens (10 Dec): the riposte at once. Until then it waited for the footing to break, a second parry
   t.check('one perfect parry opens the answer: once, and for less than a second, and the foe is seen to be open for as long', fam.parry.open >= 0.15 && fam.parry.soon === 'parry riposte light1 open' && fam.parry.late === 'parry riposte light1 open' && fam.parry.gone === 'parry light1 light1 shut', JSON.stringify(fam.parry));
+
+  // his note of 29 Dec 2026: "a slight cooldown/buffer at the end of a combo chain ... It's pretty easy to spam attacks right now" (Session 4077)
+  t.check('three blows and then a breath of about a second before the next, which a roll does not buy off', fam.breath[0] === 'light1,light2,light3,light1' && fam.breath[1] > 1.2 && fam.breath[1] < 1.5 && fam.breath[2] === fam.breath[0] && Math.abs(fam.breath[3] - fam.breath[1]) < 0.1, JSON.stringify(fam.breath));
+
+  t.check('a held blow stands still until it is let go, and then takes its step, at sixty frames a second and at thirty', fam.feet === Array(4).fill('true,true,true').join(' '), fam.feet);
 
   // his note on the dagger and his B on the two-hander (9 Dec, Session 3188): steel's families differ in harm as well as in handling
   t.check('by the second a dagger does less than a sword of the same iron, and a two-hander about a fifth more', fam.rate.sword > 0 && fam.rate.dagger > fam.rate.sword * 0.72 && fam.rate.dagger < fam.rate.sword * 0.95
