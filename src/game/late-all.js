@@ -41,6 +41,9 @@ import './nocrossing.js';   /* who will not take you before that */
 import '../world/shipfolk.js';   /* Renaud, Gervase and Thibault */
 import '../world/quayraid.js';   /* and the night raiders come for her at the quay (Session 3954) */
 import '../world/crew-aboard.js';   /* and who sails with you: what each of them wants, and where each is aboard (Session 3953) */
+import '../world/crew-mends.js';   /* what her carpenter does when she is holed, */
+import './firstday.js';   /* the first day out with all of them aboard, */
+import '../ui/crewpage.js';   /* the page of who sails with you, and the word at the wheel while bunks are empty (Session 4055) */
 import { Roadside } from '../world/roadside.js';   /* small things on the long roads (Session 3870), a file a region */
 import '../world/roadside-farm.js';
 import '../world/roadside-vale.js';

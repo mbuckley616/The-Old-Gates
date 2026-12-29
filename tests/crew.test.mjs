@@ -19,6 +19,36 @@ try {
   });
   t.check('Gervase’s round: the floats in their order, a scrape begins it again, and it ends with her tied up', round === 'portclare,1,1,3,1,5,false,true,Talk to Gervase,true', round);
 
+  /* the quest from the launch, the word at the wheel, the page, and what her carpenter is for (Session 4055) */
+  await begin('crew-empty');
+  const word = await page.evaluate(async () => {
+    const { Gangway } = await import('/src/world/gangway.js');
+    const out = [], P = G.Panels, key = (code) => { for (const k of ['keydown', 'keyup']) dispatchEvent(new KeyboardEvent(k, { code })); }, f = St.S.w.flags, wheel = () => { const l = use(); return [l, P.current, G.sail.helm].join('/'); }; run(1);
+    out.push(G.questmarks.marks().filter((m) => m.name === 'Four Bunks').map((m) => m.words).sort().join('/')); out.push(wheel()); key('Enter'); G.run(30, 1 / 30); out.push(P.current, G.sail.helm, !!f['crew:sailed']);
+    out.push(wheel()); key('ArrowRight'); key('Enter'); G.run(30, 1 / 30); out.push(P.current, G.sail.helm); G.sail.letGo(); run(4); out.push(G.sail.helm, G.prompt && G.prompt.label, wheel()); G.sail.letGo(); run(1);
+    const at = [G.sail.x, G.sail.z]; Gangway.free(); G.sail.x += 420; G.run(3, 1 / 30); out.push(!!f['crew:sailed']); [G.sail.x, G.sail.z] = at; return out.join(',');
+  });
+  t.check('with bunks empty the wheel is asked for twice: not yet, or sail anyway, and that is said again only when she has been away; and all three have a mark', word === 'Gervase/Sera/The cook,Take the wheel/bunks/false,,false,false,Take the wheel/bunks/false,,true,false,Take the wheel,Take the wheel//true,false', word);
+  await begin('crew-page');
+  const pageSeen = await page.evaluate(() => {
+    const out = [use(), G.Panels.current, G.Panels.journal.state.ch], rows = [...document.querySelectorAll('.pn-cbunk .pn-nm')].map((e) => e.textContent); G.Panels.close(); G.run(5, 1 / 30);
+    const w = St.S.w; w.flags.hull = true; w.hull = { hp: 46, holes: [{ s: 1, z: -6.2, k: 1 }, { s: -1, z: -6.95, k: 2 }] }; G.sail.trim(0); run(75); out.push(w.hull.holes.length, G.crewmates.F.gervase.place() !== undefined && !G.crewmends.st.hole); delete w.flags.hull; return out.concat(rows).join(',');
+  });
+  t.check('the list by the bunks opens the book at the crew, a name to a bunk; and Gervase shuts every hole in her by himself', pageSeen === 'Read the crew list,journal,crew,0,true,Gervase,An empty bunk,Idir,The last bunk', pageSeen);
+
+  await begin('crew-lesson');
+  const first = await page.evaluate(async () => {
+    const { Gangway } = await import('/src/world/gangway.js'), { setFlag, flag } = await import('/src/game/state.js'), { signOn } = await import('/src/game/crew.js'), s = G.sail, L = G.lesson, run = (n) => { for (let i = 0; i < n * 3; i++) G.run(10, 1 / 30); }, out = [], shown = [];
+    /* the third to say yes brings it on, and a crew made whole before this was written is not taught */
+    setFlag('crew:lesson', false); run(1); out.push(L.at); setFlag('crew:idir', false); signOn('idir'); out.push(L.at); run(3); out.push(L.line);
+    s.trim(1); run(3); s.x = 800; s.z = 652; s.yaw = -1.08; s.v = 8;
+    for (let i = 0; i < 330; i++) { G.run(10, 1 / 30); if (L.line && !shown.includes(L.line)) shown.push(L.line); if (L.t > 2) { if (L.line === 'full') s.trim(2); if (L.line === 'chart') { G.Panels.open('map'); G.Panels.close(); } if (L.line === 'wheel') s.letGo(); } }
+    out.push(shown.join(' '), L.line, L.at > 0);
+    /* and one press ends it for good */
+    setFlag('crew:lesson', 7); L.t = 0; run(4); const was = L.line; dispatchEvent(new KeyboardEvent('keydown', { code: 'Tab' })); G.run(2, 1 / 30); dispatchEvent(new KeyboardEvent('keyup', { code: 'Tab' })); run(1); out.push(was, L.line, !!flag('crew:lesson'));
+    return out.join();
+  });
+  t.check('the first day out: it comes with the third of them, one line after another as each is done, and one press ends it', first === '-1,0,cast,full wind chart ahead wheel supper,,true,hull,,false' || first === '-1,0,cast,cast full wind chart ahead wheel supper,,true,supper,,false', first);
   await begin('crew-watch');
   const watch = await page.evaluate(() => {
     const M = G.crewmates, w = G.crewAshore.w, out = []; run(2); out.push(use()); G.run(6, 1 / 30); talk('Sera. You’re alive.', 'What are you guarding?', 'When did you last sleep?', 'Let me stand your watch.', 'One night. I’ll wake you at dawn.', '(You take the watch.)');

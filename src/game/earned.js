@@ -16,7 +16,7 @@
 //   when    () => true once it may wake. Left out, it is awake
 //   form    which of the family (`FORMS`, world/oldstone.js): 'great' (left out: open ground, some 6 m tall), 'small' (a room or a roof, 3.6 m),
 //           'flat' (a round slab, face up, its middle at x, y, z: for a stone that is laid; turn `st.g` to lay it face down)
-//   magic   whose: 'wind' or 'water'. Left out, it is the move's own school's. The great jump's and the glide's are the wind's: they wake after its gate
+//   magic   whose: 'wind', 'water' or 'stone'. Left out, it is the move's own school's. The great jump's and the glide's are the wind's: they wake after its gate
 //   yaw     which way its marked face looks; r, how near the hand must be (2.4); label, the prompt's words
 //   parent  the group a region's `build` was handed, so that it is hidden with the region. Left out, it is shown by the zone
 //   bare    true where the place draws the stone itself: then there is the touch alone, and `lit(on)` is told when it lights
@@ -42,9 +42,10 @@ import { Moment } from '../fx/awaken.js';
 export const OLD = { swift: 'gaoth:sprint', leap: 'cloch:jump', glide: 'gaoth:air' };
 const OF = Object.fromEntries(Object.entries(OLD).map(([k, m]) => [m, k]));
 /* what is said, once, as each is given: its name, and the key it is on. Plain drafts */
-const KEY = { sprint: ['Shift', 'L3'], jump: ['Space', 'A'], dodge: ['Q', 'B'], air: ['Space', 'A'] };
+const KEY = { sprint: ['Shift', 'L3'], jump: ['Space', 'A'], dodge: ['Q', 'B'], air: ['Space', 'A'], guard: ['the right mouse button', 'LB'] };
 const SAY = {
   'uisce:sprint': ['Skating', 'Hold # to skate, over water too'], 'cloch:sprint': ['The Charge', 'Hold # to charge'], 'gaoth:sprint': ['The Wind’s Run', 'Hold # to run on the wind'],
+  'cloch:guard': ['The Wall', 'Hold # and stone comes up before you'],
   'uisce:jump': ['The Water Spout', 'Hold # and water carries you up'], 'cloch:jump': ['The Great Jump', 'Hold #, then let go'], 'scath:jump': ['Left Behind', 'Hold # to go up unseen'], 'solas:jump': ['Daybreak', 'Hold # and light goes off under you'],
   'tine:dodge': ['The Burst', 'Press # to be thrown through fire'], 'uisce:dodge': ['Turning to Water', 'Press # and blows go through you'], 'gaoth:dodge': ['Blown Apart', 'Press # and the wind throws you clear'], 'scath:dodge': ['The Step', 'Press # to step through the dark'],
   'tine:air': ['Flight', 'Hold # in the air to fly'], 'gaoth:air': ['The Glide', 'Hold # in the air to glide'], 'solas:air': ['The Pane', 'Press # in the air to stand on light'],
@@ -75,7 +76,7 @@ G.on('learnt', (k) => { if (!OLD[k] || !S.c.moves.length || S.c.schools) return;
 // ---- the stones
 const COLD = 'The stone is cold under your hand.', WARM = 'The old carving warms under your hand.', SPENT = 'The stone is warm, and has no more to give you.';
 const stones = [], _a = new THREE.Vector3();
-const MAGIC = { gaoth: 'wind', uisce: 'water', cloch: 'stone', tine: 'fire', scath: 'shadow', solas: 'light' }, INTO = { sprint: 'feet', jump: 'feet', dodge: 'body', air: 'hands' };
+const MAGIC = { gaoth: 'wind', uisce: 'water', cloch: 'stone', tine: 'fire', scath: 'shadow', solas: 'light' }, INTO = { sprint: 'feet', jump: 'feet', dodge: 'body', air: 'hands', guard: 'hands' };
 export function earnStone(o) {
   const m = OLD[o.move] || o.move; if (!real(m)) throw new Error('earnStone: no such move, ' + o.move);
   const [id, a] = m.split(':'), y = o.y ?? Zones[o.zone].groundAt(o.x, o.z, 1e9), had = () => hasMove(id, a), awake = () => had() || !o.when || !!o.when(), magic = o.magic || (m === OLD.leap ? 'wind' : MAGIC[id]);
