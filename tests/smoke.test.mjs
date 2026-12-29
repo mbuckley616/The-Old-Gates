@@ -223,6 +223,24 @@ try {
     fig.apple === 'alone apple true' && fig.back === 'on you' && fig.asYouAre && fig.mail === 'yours none away mail bare' && fig.hat === 'yours none away plain kettle' && fig.sword === 'ironsword none out plain bare' && fig.great === 'irongreat none out plain bare'
     && fig.shield === 'yours shield away plain bare' && fig.torch === 'yours torch away plain bare' && fig.untouched && fig.bothHands === 'none shield away plain bare' && fig.shown === true && fig.drawn === 1 && fig.ink > 0.03 && fig.ink < 0.6 && fig.on && !fig.off && fig.errs.length === 0, JSON.stringify(fig));
 
+  /* everything comes off, and goes back on (Michael, 29 Dec 2026; Session 4095): down to the linen that is the body's own, which nobody young is ever drawn in */
+  const bare = await page.evaluate(async () => {
+    const St = await import('/src/game/state.js'), { buildFigure } = await import('/src/actors/figure.js'), { lookOf } = await import('/src/world/ironhaven-folk-body.js'), c = G.S.c, p = G.player, out = {}, was = JSON.stringify(c.equip), inv = JSON.stringify(c.inv);
+    const kit = { weapon: 'iron_sword', shield: 'round_shield', body: 'leather_jerkin', head: 'leather_cap', hands: 'hide_gauntlets', legs: 'leather_greaves', cloak: 'hide_cloak' };
+    for (const k in c.equip) c.equip[k] = null; for (const k in kit) { St.give(kit[k], 1, true); c.equip[k] = kit[k]; } c.shed = null; St.recalc(true); const on = JSON.stringify(c.equip), full = p.armor;
+    G.Panels.open('inventory'); G.run(2, 1 / 60); const press = (w) => { const b = [...document.querySelectorAll('.pn-allacts .pn-btn')].find((e) => e.textContent === w && e.offsetParent); if (b) b.click(); G.run(2, 1 / 60); return !!b; };
+    out.back0 = press('Put it back on'); out.off = press('Take everything off'); out.left = Object.values(c.equip).filter(Boolean).length; out.armor = [full > 0, p.armor]; out.linen = p.inLinen && p.rig.spec.linen === true; out.foot = St.barefoot(); out.held = p.weapon;
+    out.saved = JSON.stringify(JSON.parse(JSON.stringify(c)).shed) === JSON.stringify(c.shed); out.back = press('Put it back on'); out.same = JSON.stringify(c.equip) === on && p.armor === full && !p.inLinen && !St.barefoot(); out.none = St.canReclad();
+    St.lay('weapon'); out.one = c.equip.weapon === null && c.equip.body === kit.body; G.Panels.close(); G.run(2, 1 / 60);
+    /* one who sold a shed thing gets the rest */
+    St.strip(); St.take('leather_cap', St.count('leather_cap')); St.reclad(); out.rest = c.equip.head === null && c.equip.body === kit.body;
+    const look = (o) => buildFigure({ skin: 0xc79a76, tunic: 0x445566, hair: 0x221100, ...o }, { level: 'B' }), same = (o) => { const a = look(o), b = look({ ...o, linen: true }), r = a.tris === b.tris; a.dispose?.(); b.dispose?.(); return r; };
+    out.young = [same({ child: true, kid: 9 }), same({ young: true })]; out.grown = !same({}) && !same({ woman: true });
+    c.inv = JSON.parse(inv); Object.assign(c.equip, JSON.parse(was)); c.shed = null; St.recalc(true); G.run(2, 1 / 60); out.errs = G.errs.slice(); return out;
+  });
+  t.check('everything worn comes off in one press and goes back on in another, no armour is counted between, the feet are bare, and nobody young is drawn without their clothes whatever is asked (Session 4095)',
+    !bare.back0 && bare.off && bare.left === 0 && bare.armor[0] && bare.armor[1] === 0 && bare.linen && bare.foot && !bare.held && bare.saved && bare.back && bare.same && !bare.none && bare.one && bare.rest && bare.young.every(Boolean) && bare.grown && bare.errs.length === 0, JSON.stringify(bare));
+
   // the thing alone on the shop's card (his C of 14 Dec 2026, the shop's half; ui/figure.js, makeThing): what the hand would
   // hold, by itself, on the card of whichever page it was chosen on; and what is worn, taken off a body of yours that
   // wears it (rig.js, wornPiece), standing as it is worn; and anything else as actors/things.js draws it. It is a picture: nothing
@@ -486,6 +504,12 @@ try {
       for (; fr < 1200 && n < 13; fr++) { const a = p.act; G.hold('attack', !a || (a.t >= a.def.chain + 0.012 && a.t < a.def.chain + 0.03)); p.stam = p.stamMax; G.run(1, 1 / 60); if (f.hp < hp) { n++; if (n === 1) t1 = fr; if (n < 13) sum += hp - f.hp; hp = f.hp; St.S.c.skills = JSON.parse(learnt); St.recalc(); /* the hand learns nothing here: each blow taught it, and the one measured last was flattered by all before it (Session 3941) */ } }
       G.hold('attack', false); f.postMax = pm; f.hp = f.hpMax; f.post = 0; f.mode = 'move'; p.act = null; p.mode = 'move'; St.equip(was); St.take(id, 1); return n < 13 ? 0 : +(sum / ((fr - t1) / 60)).toFixed(1); };
     out.rate = { sword: rate('iron_sword'), dagger: rate('iron_dagger'), great: rate('iron_greatsword') };
+    /* the breath after a chain (END, game/moves.js; Session 4077): the attack pressed eight times a second, and when each blow began */
+    const click = (secs, other) => { stand(9); p.owe = -9; p.links = 0; f.pos.x += 60; const at = [], t0 = G.t; let a = null; for (let i = 0; i < secs * 60; i++) { if (i % 8 === 0) G.tap('attack'); if (other) other(i); p.stam = p.stamMax; G.run(1, 1 / 60); if (p.act && p.act !== a) { a = p.act; at.push([a.def.name, G.t - t0]); } } f.pos.x -= 60; G.hold('back', false); G.run(80, 1 / 60); return at; };
+    /* a held blow keeps the feet where they are until it is let go, and then takes its step (4077: a sword's slid seven metres, and a dagger's eighteen at thirty frames a second) */
+    { const slide = (id, fps) => { St.give(id, 1, true); St.equip(id); G.run(4, 1 / 60); stand(9); p.owe = -9; f.pos.x += 60; G.hold('attack', true); G.run(Math.round(0.5 * fps), 1 / fps); const a = p.pos.clone(); G.run(Math.round(0.5 * fps), 1 / fps); const b = p.pos.clone(), held = p.act && p.act.def.hold > 0; G.hold('attack', false); G.run(fps, 1 / fps); const r = [held, a.distanceTo(b) < 0.1, b.distanceTo(p.pos) > 1.2].join(); f.pos.x -= 60; St.equip(was); St.take(id, 1); return r; };
+      out.feet = [[60, 'steel_sword'], [30, 'steel_sword'], [60, 'steel_dagger'], [30, 'steel_dagger']].map(([n, id]) => slide(id, n)).join(' '); }
+    { const L = click(2.6), R = click(2.6, (i) => { if (i === 70) G.tap('dodge'); }), q = (l) => l.slice(0, 4).map((x) => x[0]).join(), gap = (l) => +(l[3][1] - l[2][1]).toFixed(2); out.breath = [q(L), gap(L), q(R), gap(R)]; }
     /* one perfect parry opens the answer (his B of 10 Dec, "The riposte at once"): a tap so long after a blow is turned, and a second tap a tenth of a second on, the first blow thrown away */
     const { OPEN } = await import('/src/actors/actor.js');
     const turned = (wait, n) => { stand(1.9); f.hp = 1e6; p.yaw = p.yawTo(f); p.block = true; p.parryT = G.t; const how = strike(f, p, { name: 'test', dmg: 1, post: 1 }, { n, charge: 1 }, p.centre(new THREE.Vector3())); p.block = false; G.hitstop = 0;
@@ -512,6 +536,11 @@ try {
 
   // his B on what one perfect parry opens (10 Dec): the riposte at once. Until then it waited for the footing to break, a second parry
   t.check('one perfect parry opens the answer: once, and for less than a second, and the foe is seen to be open for as long', fam.parry.open >= 0.15 && fam.parry.soon === 'parry riposte light1 open' && fam.parry.late === 'parry riposte light1 open' && fam.parry.gone === 'parry light1 light1 shut', JSON.stringify(fam.parry));
+
+  // his note of 29 Dec 2026: "a slight cooldown/buffer at the end of a combo chain ... It's pretty easy to spam attacks right now" (Session 4077)
+  t.check('three blows and then a breath of about a second before the next, which a roll does not buy off', fam.breath[0] === 'light1,light2,light3,light1' && fam.breath[1] > 1.2 && fam.breath[1] < 1.5 && fam.breath[2] === fam.breath[0] && Math.abs(fam.breath[3] - fam.breath[1]) < 0.1, JSON.stringify(fam.breath));
+
+  t.check('a held blow stands still until it is let go, and then takes its step, at sixty frames a second and at thirty', fam.feet === Array(4).fill('true,true,true').join(' '), fam.feet);
 
   // his note on the dagger and his B on the two-hander (9 Dec, Session 3188): steel's families differ in harm as well as in handling
   t.check('by the second a dagger does less than a sword of the same iron, and a two-hander about a fifth more', fam.rate.sword > 0 && fam.rate.dagger > fam.rate.sword * 0.72 && fam.rate.dagger < fam.rate.sword * 0.95
