@@ -43,12 +43,12 @@ function fallY(X, D, h) {
 }
 /* ---------------- the farm ---------------- the frame's D goes in toward the back of the ledge */
 export const FARM = frame(850, 214, -1);
-export const A = { y: STEAD.y, half: 20, front: -12, back: 12, wall: 31, stack: { x: 33, d: -20, r: 4.6, y: 107 }, lift: { x: 2, d: -52, r: 19, tall: 132 } };
+export const A = { y: STEAD.y, half: 20, front: -12, back: 12, wall: 31, stack: { x: -33, d: -20, r: 4.6, y: 107 }, lift: { x: 2, d: -52, r: 19, tall: 132 } };
 function farmY(X, D, h) {
   const ax = Math.abs(X), dx = Math.max(ax - A.half, 0), dz = Math.max(D - A.back, 0), d = Math.hypot(dx, dz) + (fbm(X * 0.11, D * 0.11, 3, 821) - 0.5) * 2.4;
-  /* the rock round it: highest behind, low toward the loch, its head broken */
-  const up = A.y + lerp(11, A.wall, smooth(-12, 9, D)) + (fbm(X * 0.07 + 4, D * 0.07, 3, 823) - 0.5) * 22;
-  let y = d < 1 ? A.y : d < 6 ? lerp(A.y, up, (d - 1) / 5) : d < 8 ? up : lerp(up, h, sat((d - 8) / 8));
+  /* the rock round it: highest behind, low toward the loch and on the side of its mouth, so that the house is seen from the water, its head broken */
+  const up = Math.max(h + 14, A.y + lerp(11, A.wall - 9 * smooth(4, 22, X), smooth(-12, 9, D)) + fbm(X * 0.07 + 4, D * 0.07, 3, 823) * 16 - 6);   /* never less than ten metres over the ground outside it: nobody walks in */
+  let y = d < 1 ? A.y : d < 6 ? lerp(A.y, up, (d - 1) / 5) : d < 8 ? up : lerp(up, h, sat((d - 8) / 2.5));
   /* before it the cliff goes straight down into the loch */
   if (D < A.front) { const f = Math.max(-9, A.y - (A.front - D) * 5); y = lerp(Math.min(y, f), Math.min(y, h), smooth(A.half + 4, A.half + 19, ax)); }
   { const s = A.stack, q = Math.hypot(X - s.x, D - s.d) + (fbm(X * 0.2, D * 0.2, 2, 827) - 0.5) * 2; if (q < 24) y = Math.max(y, Math.min(s.y, s.y - (q - s.r) * 6.5)); }
@@ -67,7 +67,7 @@ const slideY = (x, z, h) => { const dx = x - HX, dz = Math.abs(z - HZ); return d
 
 export const LAND = [
   between(FALL, -118, 40, -24, 62, fallY),
-  between(FARM, -44, 52, -46, 34, farmY),
+  between(FARM, -52, 44, -46, 34, farmY),
   { box: [HX - 7, HX + 9, HZ - 7, HZ + 7], y: slideY },
 ];
 export { DIR };
