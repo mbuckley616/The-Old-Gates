@@ -381,6 +381,22 @@ export const Him = {
     const was = this.body; if (was && zone !== HERE.zone) { Grip.on = false; was.lift(); was.zone = zone; } Object.assign(HERE, { zone, floor, load }); if (!was) { if (!BYTES) { this.waits = { zone, group, floor, load }; bring(); } else this.build(group); return; } if (group && this.mesh.parent !== group) group.add(this.mesh);
     this.at.makeRotationY(TITAN.yaw).setPosition(TITAN.x, floor, TITAN.z); this.inv.copy(this.at).invert(); this.pose(this.t); this.keep();
   },
+  /* nobody is ever inside him (his note, 29 Dec 2026). Asked after every body has been stepped, whatever they were doing: whose middle is within a stone is put out of its nearest face that has air before it, there and then, so it is never more than a step's worth */
+  outside(p) {
+    const B = this.body; if (!B || G.zone !== HERE.zone || p.zone !== HERE.zone || !B.n && !p.swept) return; const mid = p.dead || p.down ? 0.5 : 1, x = p.pos.x, y = p.pos.y + mid, z = p.pos.z; if (y > 125 || !B.within(x, y, z)) { this.wasAt = (this.wasAt || new V3()).copy(p.pos); this.wasT = G.t; return; }
+    if (!B.n) B.gather(p.pos); const F = B.F, L = []; for (let i = 0, o = 0; i < B.n; i++, o += W) { nearest(x, y, z, F, o, _a); const d = _a.distanceToSquared(_b.set(x, y, z)); L.push([d, o]); } L.sort((a, b) => a[0] - b[0]);
+    let n = 0; for (const [, o] of L) { if (++n > 400) break; nearest(x, y, z, F, o, _a); const ny = F[o + 10], off = ny > HOLDS.foot ? mid : 0.42, X = _a.x + (ny > HOLDS.foot ? 0 : F[o + 9] * off), Y = Math.max(HERE.floor + mid, _a.y + (ny > HOLDS.foot ? off + 0.02 : ny * off)), Z = _a.z + (ny > HOLDS.foot ? 0 : F[o + 11] * off); if (B.within(X, Y, Z)) continue;
+      p.pos.set(X, Y - mid, Z); const v = p.vel.x * F[o + 9] + p.vel.y * ny + p.vel.z * F[o + 11]; if (v < 0) { p.vel.x -= v * F[o + 9]; p.vel.y -= v * ny; p.vel.z -= v * F[o + 11]; }
+      if (Grip.on && !Grip.leap) { if (Grip.may(ny)) Grip.hold(p, { o }, _a); else Grip.letGo(p, F[o + 9] * 2, ny > 0 ? 1 : 0, F[o + 11] * 2); } this.put_ = (this.put_ || 0) + 1; return;
+    }
+    /* shut in between parts of him, with no face near that looks on air: straight out from the middle of him, as far as it takes */
+    if (Grip.on) Grip.letGo(p); const m = B.bones[this.no.chest].matrixWorld.elements, dx = x - m[12] || 0.01, dz = z - m[14], l = Math.hypot(dx, dz); for (let d = 1; d < 60; d += 1) { const X = x + dx / l * d, Z = z + dz / l * d; if (B.within(X, y, Z)) continue; p.pos.set(X, p.pos.y, Z); p.vel.set(dx / l * 4, 0, dz / l * 4); p.softFall = true; p.stone = -1; this.put_ = (this.put_ || 0) + 1; return; }
+  },
+  /* nor is the eye: it comes in along its own line, toward whoever it looks at, until it is in the open */
+  eyed(p, cam) {
+    const B = this.body; if (!B || G.zone !== HERE.zone || G.panelOpen) return; const c = cam.position; if (!B.within(c.x, c.y, c.z)) return; const hx = p.pos.x, hy = p.pos.y + (p.down || p.dead ? 0.5 : 1), hz = p.pos.z; _a.copy(c);
+    for (let t = 0.92; t > 0.02; t -= 0.08) { c.set(hx + (_a.x - hx) * t, hy + (_a.y - hy) * t, hz + (_a.z - hz) * t); if (!B.within(c.x, c.y, c.z)) { cam.updateMatrixWorld(); return; } } c.set(hx, hy, hz); cam.updateMatrixWorld();
+  },
   keep() { for (let i = 0; i < this.old.length; i++) this.old[i].copy(this.body.bones[i].matrixWorld); },
   pose(t) {
     const p = poseAt(t), B = this.body, set = (n, m) => B.bones[this.no[n]].matrixWorld.multiplyMatrices(this.at, m), one = _m1.identity(), who = ORDER[p.arm]; set('floor', one); set('hips', one);
