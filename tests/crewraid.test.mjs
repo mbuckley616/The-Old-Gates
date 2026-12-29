@@ -36,6 +36,7 @@ try {
   });
   t.check('all of you eat at one table, a chair each, and hear them both, before either can be chosen', six === '5,5,Sit down to supper,crew_supper,done,true,50', six);
 
+  t.check('Mildred has hung her coat up to eat', await page.evaluate(() => { G.sky.hour = 19.2; St.S.c.quests.last_bunk.s = 40; run(3); return G.crewmates.F.mildred.coat(); }));
   const pick = async (id, other) => { await begin('crew-choice'); return page.evaluate(([id, other]) => {
     const F = G.crewmates.F, out = []; run(3); const l = D.local(F[id].pos, V()); put(D, l.x * 0.35, 2.55, l.z - 0.4); out.push(use()); T.pick(T.view.options.indexOf('The bunk is yours.')); G.run(4, 1 / 30); T.pick(0); G.run(4, 1 / 30); T.close(); run(5);
     out.push(G.crew.fourth(), G.crew.hands().length, G.crew.staying(other), St.S.c.quests.last_bunk.s, !!(F[other] && F[other].zone === 'coast')); G.sky.hour = 23; run(1); out.push(F[id].place() === G.crewmates.P.bed.fourth); St.S.w.day++; G.sky.hour = 10; run(3); out.push(!!(F.wilf && F.wilf.zone === 'coast' && !F.wilf.aboard)); return out.join(',');
@@ -65,6 +66,15 @@ try {
     out.push(T.id); T.pick(2); G.run(6, 1 / 30); T.pick(0); G.run(6, 1 / 30); run(1); out.push(!!St.flag('crew:rematch')); return out.join(',');
   });
   t.check('Mildred comes back at sea if Wilf has the bunk, cannot be killed, and it is settled once', second === 'Mildred,mildred,false,yield,raid:mildred,true', second);
+  /* she reads one who only swings (Session 4061): the third of the same blow is turned and answered; and she has her coat */
+  await begin('raid-rematch');
+  const reads = await page.evaluate(() => {
+    const R = G.raid, p = G.player; for (let i = 0; i < 40 && R.phase !== 'lashed'; i++) run(1); const c = R.men.find((f) => f.captain), D = G.sail.ship.deck, away = R.update, foes = G.foes, all = G.actors; G.foes = [c]; G.actors = [c, p]; R.update = () => {};
+    Object.assign(c, { on: R.mine, job: 'over', cross: null, ai: 'fight', deck: D }); put(D, 0.4, D.body.groundAt(0.5, -2.5, 2.4), -3.4); D.world(-0.4, D.body.groundAt(-0.4, -1.4, 2.4), -1.4, c.pos); let turned = 0, answered = 0; G.on('blocked', (t) => { if (t === c) turned++; }); G.on('hit', (a, t, d, df) => { if (t === p && df.name === 'mi_answer') answered++; });
+    for (let i = 0; i < 720; i++) { p.hp = p.hpMax; c.hp = c.hpMax; const d = Math.hypot(c.pos.x - p.pos.x, c.pos.z - p.pos.z); G.cam.yaw = Math.atan2(p.pos.x - c.pos.x, p.pos.z - c.pos.z); G.hold('forward', d > 1.9); if (d <= 1.9 && i % 9 === 0) G.tap('attack'); G.step(1 / 60); }
+    G.hold('forward', false); G.foes = foes; G.actors = all; R.update = away; let coat = false; c.rig.root.traverse((o) => { if (o.name === 'coat:mildred') coat = o.visible; }); return [turned > 1, answered > 0, coat, turned, answered].join(',');
+  });
+  t.check('she turns the blows of one who only swings, and answers them, in her coat', reads.startsWith('true,true,true'), reads);
   const thrown = [...errs, ...await page.evaluate(() => G.errs)]; t.check('nothing was thrown', !thrown.length, thrown.slice(0, 3).join(' | '));
 } catch (e) { t.fail(e); } finally { await game.close(); }
 t.done();

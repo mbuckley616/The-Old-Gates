@@ -27,14 +27,15 @@ import { onDeck, tiedAt } from '../game/crew.js';
 import { S, flag } from '../game/state.js';
 import { said } from './crew-ashore.js';
 import { Beside } from './crewfight.js';
-import { LOOKS } from '../actors/folk.js'; import { LOOKS as WORN } from './ironhaven-folk-body.js';
+import { FIRST, row } from '../actors/mildred.js';
+import { LOOKS, SCALE } from '../actors/folk.js'; import { LOOKS as WORN } from './ironhaven-folk-body.js';
 import { Mesher, SURF } from './kit.js';
 import { lerp, smooth } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
 /* seconds, metres and shares; first guesses. `come`: how long she is rowed in, from `far` astern and `wide` off; `near`: how near you must be for them to come, and how far off is leaving */
 export const COMES = { come: 13, far: 58, wide: 7, near: 45, gone: 65, first: 2.5, again: 40, yields: 0.22 };
-LOOKS.mildred_crew = { woman: true, fair: 0.7, faceSeed: 23, skin: 0xd6a486, hair: 0xa8502a, hairStyle: 'long', tunic: 0x4a1613, sleeve: 0x8b8a88, trousers: 0x2c2826, boots: 0x2e2018, leather: 0x2a1c14, trim: 0x9a9ea2, wear: { sash: 0x8b8a88 }, bulk: 1.12, shoulders: 1.1, skirt: 'tunic' };
+SCALE.mildred_crew = 1.1; LOOKS.mildred_crew = { woman: true, fair: 0.39, faceSeed: 1 /* a nose broken once and set crooked, and an old cut down the cheek (Session 4061) */, skin: 0xd6a486, hair: 0xa8502a, hairStyle: 'tail', tunic: 0x4a1613, sleeve: 0x4a1613, trousers: 0x2c2826, boots: 0x2e2018, leather: 0x2a1c14, trim: 0x9a9ea2, bulk: 1.2, shoulders: 1.16, skirt: 'tunic' };
 LOOKS.wilf_crew = { fair: 0.5, faceSeed: 31, skin: 0xd2a07c, hair: 0x8a6a42, hairStyle: 'short', beard: 0x8a6a42, tunic: 0x6a7a4a, sleeve: 0xcfc4a4, trousers: 0x54483a, boots: 0x3a2a1c, leather: 0x4a3420, trim: 0xb09a68, wear: { sash: 0x7a4a34 }, bulk: 0.96, shoulders: 0.92, skirt: 'tunic' };
 WORN.mildred_crew = LOOKS.mildred_crew; WORN.wilf_crew = LOOKS.wilf_crew;   /* (raiders are dressed from that table: world/raidcrew.js) */
 /* five and their captain. `rail`: at the side toward you, so far along her */
@@ -48,7 +49,7 @@ const MAST = [0.08, -1.12];   /* where he sits, before the foot of it */
 
 const B = { fires: {}, b: null, wilf: null, sera: null, wait: 0, t: 0, told: false, warnT: 0, ending: false };
 export const Quay = Object.assign(Object.create(Raid), {
-  on: false, w: null, phase: '', men: [], crew: MEN, cap: { ...CAPTAINS.mildred, fight: { hp: 190 } } /* (always her; at sea, the second time, she has more of it) */, broken: false, grade: 2 /* (as at sea: the Coast's own outlaws are a grade over these; game/grades.js) */, q: null, side: 1, refused: false, root: null, mine: null, hers: null, gone: null, B,
+  on: false, w: null, phase: '', men: [], crew: MEN, cap: { ...CAPTAINS.mildred, fight: { hp: 235, ...row(FIRST) } } /* (always her; at sea, the second time, she has more of it) */, broken: false, grade: 2 /* (as at sea: the Coast's own outlaws are a grade over these; game/grades.js) */, q: null, side: 1, refused: false, root: null, mine: null, hers: null, gone: null, B,
   yield: { who: null, downs: 0, home() {}, waits: () => false, turned() {} },
   note(t) { if (!G.player.dead) G.emit('note', t); },
   cry(id, far, vol) { if (G.sound && this.q) G.sound.play(id, { at: this.q.b.deck.world(0, 4, 0, new V3()), vol, carry: FAR[far] }); },

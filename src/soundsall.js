@@ -20,6 +20,7 @@ const SELF = [
 /* and these are asked to: [the file, its function, whether it takes only the kit] */
 const ASKED = [
   [() => import('./core/marksounds.js'), 'join', true],
+  [() => import('./core/markinsounds.js'), 'join', true],
   [() => import('./core/burnedsounds.js'), 'burnedSounds'], [() => import('./core/coastsounds.js'), 'join', true], [() => import('./core/divesounds.js'), 'diveSounds'], [() => import('./core/gatecastsounds.js'), 'gateCastSounds'], [() => import('./core/haresounds.js'), 'hareSounds'],
   [() => import('./actors/icebound-sounds.js'), 'iceboundSounds'], [() => import('./core/islesounds.js'), 'isleSounds'], [() => import('./core/perchsounds.js'), 'perchSounds'], [() => import('./core/ringsounds.js'), 'ringSounds'],
   [() => import('./core/roadsounds.js'), 'roadSounds'],
@@ -42,13 +43,13 @@ export function layAll() {
 }
 
 /* ---- one of them played: the page and the tool do it alike ---- */
-const PARTS = { coast: ['sea', 'lap', 'fount', 'roar', 'rig', 'down', 'murmur'], iron: ['forge', 'lap', 'flame', 'high'], mark: ['snow', 'brash', 'fall', 'lap', 'rig', 'work'] };
+const PARTS = { coast: ['sea', 'lap', 'fount', 'roar', 'rig', 'down', 'murmur'], iron: ['forge', 'lap', 'flame', 'high'], mark: ['snow', 'brash', 'fall', 'lap', 'rig', 'work'], markin: ['vast', 'bear', 'chain', 'timber', 'hull', 'draught', 'spring', 'drop'] };
 let tune = null, roofs = null;
 /* a bed of several parts is told which of them; asked for once, before the first is played */
 export async function readyParts() {
   if (tune) return; const t = {}; await (await import('./actors/icebound-voice.js')).voiceHere();   /* the recorded voice of the thing in the ice (Session 3963) */
-  const [coast, iron, roof, mark] = await Promise.all([import('./core/coastsounds.js'), import('./core/ironsounds.js'), import('./core/roofrain.js'), import('./core/marksounds.js')]);
-  t.coast = coast.tuneCoast; t.iron = iron.tuneIron; t.mark = mark.tuneMark; roofs = roof.tuneRoof; tune = t;
+  const [coast, iron, roof, mark, markin] = await Promise.all([import('./core/coastsounds.js'), import('./core/ironsounds.js'), import('./core/roofrain.js'), import('./core/marksounds.js'), import('./core/markinsounds.js')]);
+  t.coast = coast.tuneCoast; t.iron = iron.tuneIron; t.mark = mark.tuneMark; t.markin = markin.tuneMarkIn; roofs = roof.tuneRoof; tune = t;
 }
 /* 'once' (over by itself), or 'on' (goes on until it is stopped), or '' (nothing answers to the name) */
 export function kindOf(name) { const n = Sound.names(), [a, b] = name.split(':'); return a === 'crowd' ? 'on' : n.once.includes(name) ? 'once' : n.held.includes(a) || (n.beds.includes(a) && (!b || a === 'roof' || PARTS[a]?.includes(b))) ? 'on' : ''; }

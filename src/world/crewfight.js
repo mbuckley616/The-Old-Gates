@@ -15,6 +15,7 @@ import { G, say } from '../game/ctx.js';
 import { feel } from '../actors/mood.js';
 import { Foe, KINDS } from '../actors/foes.js';
 import { Ally } from '../actors/ally.js';
+import { BACK, CHOP, CUT } from '../actors/mildred.js'; import { wear } from '../actors/mildred-wear.js';
 import { LOOKS, SCALE } from '../actors/folk.js';
 import { person } from '../actors/people.js';
 import { HumanAnim } from '../actors/anim.js';
@@ -36,7 +37,7 @@ export const BESIDE = { yours: 3.5, shared: 3, captain: 6, spare: 0.35, keep: 2.
 /* `post`: where each waits between two waves, [toward the raider's side, along her] */
 export const WHO = {
   sera: { look: 'sera_crew', grip: 'ironsword', hp: 90, power: 10, voice: ['woman', 1.06], post: [1.75, -5.0] },
-  mildred: { look: 'mildred_crew', grip: 'rogueaxe', hp: 110, power: 12, voice: ['woman', 0.95], post: [1.75, 2.9] },
+  mildred: { get k() { return { moves: [CUT, BACK] }; }, look: 'mildred_crew', grip: 'rogueaxe', hp: 110, power: 12, voice: ['woman', 0.95], dress: wear, runs: [[CUT, BACK, CHOP], [BACK, CHOP]] /* (her own blows, as she had them against you: actors/mildred.js; the first of a run is what she begins, and the rest follow it) */, post: [1.75, 2.9] },
 };
 /* sat on the planks, a hand behind and one to the ribs */
 const DOWN = { kind: 'sit', k: 0, h: 0.02, feet: 0, pose(P, an, e, h, hy) { const b = Math.sin(an.t * 2.6) * 0.012; an.f0.set(0.16, 0.07, -0.7); an.f1.set(-0.12, 0.07, -0.5); P.lw = P.rw = 1; P.lh.set(-0.36, 0.1, 0.3); P.rh.set(0.12, 0.42 + b, -0.16); P.rd.set(-0.9, 0.1, -0.4); P.lean = 0.1 + b; P.twist = 0.1; P.head = 0.1; return lerp(hy, 0.1, e); } };
@@ -44,11 +45,11 @@ const DOWN = { kind: 'sit', k: 0, h: 0.02, feet: 0, pose(P, an, e, h, hy) { cons
 
 const EDGE = { ironsword: [[0, 0, -0.35, 0, 0, -0.78, 0.05]], rogueaxe: [[0, -0.23, -0.59, 0, -0.23, -0.77, 0.085], [0, -0.1, -0.6, 0, -0.1, -0.76, 0.075]] };
 const ROW = { ...KINDS.soldier, shield: false, posture: 90, armor: 0.12, fight: 2.6, gap: [0.9, 1.7], name: '',
-  attach(f, T) { const o = f.row.hand; f.rig = person(LOOKS[o.look], { who: f }); f.anim = new HumanAnim(f.rig, { scale: f.scale, r: T }); f.anim.hold(heldItem(o.grip), null); f.edge = EDGE[o.grip]; f.voice = o.voice; const up = f.anim.update.bind(f.anim); f.anim.update = (dt, st) => { st.rest = f.downK > 0.01 ? DOWN : null; DOWN.k = smooth(0, 1, f.downK); if (st.rest) st.armed = false; up(dt, st); }; } };
+  attach(f, T) { const o = f.row.hand; f.rig = person(LOOKS[o.look], { who: f }); f.anim = new HumanAnim(f.rig, { scale: f.scale, r: T }); f.anim.hold(heldItem(o.grip), null); f.edge = EDGE[o.grip]; f.voice = o.voice; if (o.dress) o.dress(f.rig, LOOKS[o.look]); const up = f.anim.update.bind(f.anim); f.anim.update = (dt, st) => { st.rest = f.downK > 0.01 ? DOWN : null; DOWN.k = smooth(0, 1, f.downK); if (st.rest) st.armed = false; up(dt, st); }; } };
 
 class Hand extends Ally {
   constructor(id, R, w, yaw, scale) {
-    const o = WHO[id], k = o.k ? { ...ROW, ...o.k() } : ROW; super({ id: `crew:${id}:fight`, who: 'crown', kind: 'soldier', own: k, hand: o, look: LOOKS[o.look], zone: G.sail.zone, x: w.x, y: w.y, z: w.z, yaw, scale, hp: o.hp, power: o.power });
+    const o = WHO[id], k = o.k ? { ...ROW, ...o.k } : ROW; super({ id: `crew:${id}:fight`, who: 'crown', kind: 'soldier', own: k, hand: o, look: LOOKS[o.look], zone: G.sail.zone, x: w.x, y: w.y, z: w.z, yaw, scale, hp: o.hp, power: o.power });
     Object.assign(this, { who1: id, raid: R, downK: 0, sat: false, hurtOnce: false, fresh: false, leash: 1e9, sight: 40, afield: true, woke: true, name: '' }); this.deck = this.homeDeck = G.sail.ship.deck; this.deckK = 1;
   }
   /* one who is aboard your ship, on his feet and still in it; the nearest, by a measure in which one who is on you, or whom the other of them has, is further off */
@@ -79,6 +80,9 @@ class Hand extends Ally {
     if (dk && this.wet > 0.6) { this.release(); this.act = null; dk.world(-this.raid.side * WHO[this.who1].post[0], D + 0.02, WHO[this.who1].post[1], this.pos); this.vel.set(0, 0, 0); this.wet = 0; this.deck = this.homeDeck = dk; this.deckK = 1; this.grounded = true; this.anim.started = false; }
     this.downK = Math.max(0, Math.min(1, this.downK + (this.sat ? dt / 0.5 : -dt / 0.9))); const tg = this.markOf(); this.home.x = this.pos.x; this.home.z = this.pos.z;
     if (tg && this.ai !== 'fight') { this.off = false; this.aggro(true); } else if (!tg && this.ai !== 'idle') { this.ai = 'idle'; this.release(); this.block = false; }
+    /* a run: the next of it begins where the one before lets it, for as long as he is in reach */
+    const o = WHO[this.who1], c = this.act; if (o.runs && c && c !== this.ran) { if (!this.rest || c.def !== this.rest.on) { const r = o.runs.find((q) => q[0] === c.def); this.rest = r ? { on: c.def, left: r.slice(1) } : null; } this.ran = c; }
+    if (this.rest && c && this.rest.left.length && c.def.link && c.t >= c.def.link && tg && this.mode === 'move' && this.dist(tg) - tg.radius < 2.4) { const mv = this.rest.left.shift(); this.rest.on = mv; this.act = null; this.begin(mv, tg, this.dist(tg)); }
     const a = this.act; if (a && tg && a.def.lunge && !a.def.past && a.t < a.def.lunge[0]) this.reachFor(a, tg); Foe.prototype.update.call(this, dt);
   }
 }

@@ -455,7 +455,8 @@ export function material(far, def, win) {
   const cut = far ? '' : holes(def.holes);
   const m = lambert({ side: THREE.DoubleSide }, {
     key: win ? 'terrainWin' : far ? 'terrainFar' : cut || def.scarp ? 'terrain:' + def.id : 'terrain',
-    vpars: 'varying vec3 vWN;\n#ifdef WIN\nattribute float worn; varying float vWorn;\n#endif', vnormal: 'vWN = normal;\n#ifdef WIN\nvWorn = worn;\n#endif',
+    vmain: 'if (uSunk.w > 0.0) { vec3 at = (modelMatrix * vec4(transformed, 1.0)).xyz; float q = distance(at.xz, uSunk.xy); transformed.y -= uSunk.w * uSunk.z * smoothstep(330.0, 180.0, q); }',
+    vpars: 'uniform vec4 uSunk; varying vec3 vWN;\n#ifdef WIN\nattribute float worn; varying float vWorn;\n#endif', vnormal: 'vWN = normal;\n#ifdef WIN\nvWorn = worn;\n#endif',
     fpars: FPARS, fcolor: fcolor(cut), fnormal: FNORMAL, flight: FLIGHT, uniforms: SHELTER_U,
   });
   if (!far && def.scarp) m.defines = { SCARP: 1 };   /* its courses are a great cliff's (`cliffFace`) */

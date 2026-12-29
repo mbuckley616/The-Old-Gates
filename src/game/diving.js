@@ -40,7 +40,7 @@ import { AT } from '../world/searock.js';
 import { Under } from '../fx/underwater.js';
 import { clamp, damp, lerp, angDelta, sat } from '../core/util.js';
 
-const V3 = THREE.Vector3, say = (n, p, k) => { if (G.sound) G.sound.play(n, p, k); };
+const V3 = THREE.Vector3, say = (n, p, k) => { if (G.sound) G.sound.play(n, p ? { at: p, vol: k } : { vol: k }); };
 export const DIVE = {
   speed: 3.0, fast: 4.3, rise: 2.8,          // metres a second at an easy stroke, with sprint, and straight up or down
   drag: 0.95, side: 2.6,                     // how quickly the water takes the way off a glide (a second's share), and off a slide sideways
@@ -117,7 +117,7 @@ export const Diving = {
   wake(p) { const w = S.w; if (Zones[p.zone].rock && w.y < 0 && w.y > -1.6 && Zones[p.zone].rock.at(w.x, 0, w.z) > 0.4) p.pos.set(w.x, Math.max(-1.25, Zones[p.zone].groundAt(w.x, w.z, w.y + 0.3)), w.z); },
   /* where the top of the water is for a body: the sea's, but in a room under it that holds air (world/seatown-live.js; Session 3818) */
   top(at) { return G.zone === 'sea' ? Land.waterAt(at.x, at.z, at.y) /* (and out on the open sea the swell's: Session 3904) */ : 0; },
-  room(p) { const z = Zones[p.zone], t = this.top(p.pos); return !!z.open && (G.zone === 'sea' || !!S.w.flags.dive) && Math.abs(p.waterY - t) < (G.zone === 'sea' ? 0.3 : 1e-6) && z.groundAt(p.pos.x, p.pos.z, p.pos.y) < t - 2.1; },
+  room(p) { const z = Zones[p.zone], t = this.top(p.pos); return !!z.open && (G.zone === 'sea' || !!S.w.flags.dive || wreck() && Math.hypot(p.pos.x - G.sail.x, p.pos.z - G.sail.z) < 60) && Math.abs(p.waterY - t) < (G.zone === 'sea' ? 0.3 : 1e-6) && z.groundAt(p.pos.x, p.pos.z, p.pos.y) < t - 2.1; },
   enter(p, vy) {
     p.mode = 'dive'; p.act = null; p.block = false; p.target = null; p.sneak = false; p.armed = false; p.grounded = false; p.gliding = false; p.wet = 0; p.airT = 0; p.drowned = false; p.vel.y = vy;
     this.t = 0; this.plunging = 0; this.drift = false; this.spear = 0; this.spearT = 0; this.spearOut = Input.down('jump'); this.ry = this.rp = 0; p.breach = false; this.gulp = 0; this.deepest = 0;
@@ -246,8 +246,9 @@ export const Diving = {
 
   // ---- on, off, and a frame of what is not a rule
   /* asked as a telling begins (game/play.js, `apply`), before anyone is stood anywhere */
+  wrecked: () => wreck(),
   sync() {
-    const F = S.w.flags || {}, f = F.dive, on = !!f || (!!F.sea && G.zone === 'sea') /* the open sea is dived in by anybody: the vale's water and the coasts' are not (world/fogdeep.js; Session 3904) */; if (!on && !this.site) return;
+    const F = S.w.flags || {}, f = F.dive, on = !!f || (!!F.sea && G.zone === 'sea') || wreck() /* and about your own wreck off Portclare (Session 4059) */ /* the open sea is dived in by anybody: the vale's water and the coasts' are not (world/fogdeep.js; Session 3904) */; if (!on && !this.site) return;
     const sea = on && S.w.flags.sea;   /* (at sea the place to dive is the sea's own: the drowned town. The test's rock stands in the vale; Session 3818) */
     if (on && !sea && !this.rock) this.rock = buildSite(); if (this.rock && this.site !== this.rock) this.rock.set(false); if (on) { this.site = sea ? AFAR : this.rock; Under.build(this); bar(); }
     this.site.set(on); G.diving = on ? this : null; this.magic = f === 'magic'; this.breath = DIVE.breath; this.spear = 0; this.wasUnder = false; this.camY = null; this.off = 0; if (G.player) G.player.drowned = false; if (!on) { Under.off(); if (barEl) barEl.style.display = 'none'; }
@@ -267,6 +268,8 @@ export const Diving = {
 };
 G.Diving = Diving;   /* (for the open sea's own: world/fogdeep.js) */
 /* a site that is not there */
+/* your own ship lies off Portclare, and what was in her on the sand beside her: the one place on that coast where anybody dives */
+const wreck = () => G.zone === 'coast' && !!G.hull && !!G.hull.sink.wreck && !!G.sail && G.sail.on;
 const AFAR = { floor: { ship: 0 }, set() {}, tick() {} };
 /* the bar: with the others, under them, there only while you are under */
 let barEl = null, barFill = null, barOn = null;

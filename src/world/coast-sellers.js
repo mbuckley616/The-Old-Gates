@@ -4,7 +4,12 @@
 import { G } from '../game/ctx.js';
 import { across, addSellers, atCounter, TAKES } from '../game/sellers.js';
 import { raftKind } from './coast-river-market.js';
+import { LINES } from '../game/metals.js';
 
+/* the armourer's (Session 4057): every line in iron and in steel. Mithril and orichalcum are in the house to be looked at and are
+   sold nowhere (docs/design/metals.md; the ladder of rarity, Session 3909); and the page itself leaves out what is over one's level
+   (`isOpen`, game/loot.js). It asks a sixth more than Ironhaven, for the address; it pays what everybody pays */
+const dear = () => 1.15, set = (...lines) => lines.flatMap((l) => LINES[l].slice(1, 3)), light = (...lines) => lines.flatMap((l) => LINES[l].slice(1));
 const avenue = 'The Avenue', market = 'The floating market', south = 'The south court', town = 'Coeur de Vie', port = 'Portclare';
 const STALLS = [
   { id: 'coast-flowers', name: 'Flowers', title: avenue, look: 'flowers', sells: ['flowers', 'clay_pot'], buys: ['flowers', 'clay_pot', 'herb'] },
@@ -28,6 +33,8 @@ const STALLS = [
 ];
 const ROOMS = [
   { id: 'coast-draper-shop', name: 'The Draper', title: avenue, room: 'coast-draper', who: ['stall2'], at: ['keeper', 'keeper2', 'bolts'], sells: ['cloth', 'striped_cloak', 'check_cloak', 'fur_cloak', 'crimson_cloak'], buys: TAKES.cloth },
+  { id: 'coast-arms-shop', name: 'The Armourer: Arms', title: avenue, room: 'coast-coeur-armourer', who: ['gent5'], at: ['keeper', 'ledger'], sells: [...set('sword', 'dagger', 'axe', 'mace', 'great', 'bow'), 'arrows', ...set('staff', 'wand')], buys: TAKES.arms, asks: dear },
+  { id: 'coast-armour-shop', name: 'The Armourer: Armour', title: avenue, room: 'coast-coeur-armourer', who: ['woman3'], at: ['keeper2', 'shelf2'], sells: [...set('shield', 'body', 'head', 'hands', 'legs'), ...light('lightbody', 'lighthead', 'lighthands', 'lightlegs')], buys: TAKES.arms, asks: dear },
   { id: 'coast-baker-shop', name: 'The Baker', title: avenue, room: 'coast-baker', who: ['mother2'], at: ['keeper', 'keeper2'], sells: ['bread', 'pie'], buys: TAKES.food },
   { id: 'coast-physic-shop', name: 'The Apothecary', title: avenue, room: 'coast-physic', who: ['scholar1'], at: ['keeper', 'drawers', 'drawers2'], sells: ['yarrow', 'bluecap', 'spice'], buys: TAKES.physic },
   { id: 'coast-cask-shop', name: 'The Wine Merchant', title: town, room: 'coast-cask', who: ['merchant1'], at: ['keeper', 'tap'], sells: ['wine'], buys: ['wine'] },

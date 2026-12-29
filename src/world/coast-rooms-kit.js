@@ -51,18 +51,19 @@ export class Port extends Joiner {
   /* ---- walls. In a wall's own frame `fn(K, side)` has u to the right along it from its middle, y up, and the room at +z */
   face(side, hx, hz, fn) { this.side = side; return side === 'F_' ? this.sub(0, 0, hz, Math.PI, fn) : side === 'B' ? this.sub(0, 0, -hz, 0, fn) : side === 'R' ? this.sub(hx, 0, 0, -Math.PI / 2, fn) : this.sub(-hx, 0, 0, Math.PI / 2, fn); }
   /* `ink(side, k)` a storey's wall: [colour, surface]; `mode(side, o, i)`: how that window's shutters stand ('half', 'shut', 'open', 'low', 'bars', 'none');
-     `out(side, o)`: { out, low, wet, roofs } what lies outside it (coast-rooms-light.js, `outlook`); `skip(side, o)`: walled up inside */
-  shell({ hx, hz, th = 0.3, top = this.h.E, y0 = 0, ink, mode = () => 'half', out = () => ({}), skip = () => false, sills = true, front0 = null }) {
+     `out(side, o)`: { out, low, wet, roofs } what lies outside it (coast-rooms-light.js, `outlook`); `skip(side, o)`: walled up inside; `more(side)`: ways through to a room beside
+     this one, [{ u, w, sill, head, k, way: true, door: true }], which are walked through (Session 4057) */
+  shell({ hx, hz, th = 0.3, top = this.h.E, y0 = 0, ink, mode = () => 'half', out = () => ({}), skip = () => false, sills = true, front0 = null, more = () => [] }) {
     this.hx = hx; this.hz = hz; const { h } = this, ys = [...h.sy, top]; this.openings = [];
     for (const side of ['F_', 'B', 'L', 'R']) {
-      const half = side === 'F_' || side === 'B' ? hx : hz, wins = openings(h, side).filter((o) => !skip(side, o)).map((o) => ({ ...o, u: Math.max(-half + o.w / 2 + 0.08, Math.min(half - o.w / 2 - 0.08, o.u)) }));
+      const half = side === 'F_' || side === 'B' ? hx : hz, wins = [...openings(h, side).filter((o) => !skip(side, o)), ...more(side)].map((o) => ({ ...o, u: Math.max(-half + o.w / 2 + 0.08, Math.min(half - o.w / 2 - 0.08, o.u)) }));
       /* over an arcade the ground floor's front stands back, at `front0`: that wall is laid by itself */
       for (const [k0, k1, at] of side === 'F_' && front0 !== null ? [[0, 1, front0], [1, ys.length - 1, hz]] : [[0, ys.length - 1, hz]]) this.face(side, hx, at, () => {
         const mine = wins.filter((o) => o.k >= k0 && o.k < k1), lo = k0 ? ys[k0] : y0, hi = ys[k1];
         this.shellOf(() => { for (let k = k0; k < k1; k++) { this.M.ink(...ink(side, k), 0); const a = k ? ys[k] : y0, b = ys[k + 1] - (k1 < ys.length - 1 && !k0 ? 0.1 : 0); this.wall(-half - (half === hx ? th : 0), half + (half === hx ? th : 0), a, b, 0, 1, wins.filter((o) => o.k === k).map((o) => [o.u - o.w / 2, o.u + o.w / 2, o.sill, o.arch ? o.head + o.w / 2 : o.head, o.door || o.hatch]), th, 0.9); } });
         /* solid: the piers, and over and under each window */
         const cuts = [-half - th, half + th]; for (const o of mine) cuts.push(o.u - o.w / 2, o.u + o.w / 2); cuts.sort((a, b) => a - b);
-        for (let i = 0; i + 1 < cuts.length; i++) this.solid(cuts[i], cuts[i + 1], lo - 0.3, k1 === ys.length - 1 ? top + 0.4 : hi, -th - 0.4, 0);
+        for (let i = 0; i + 1 < cuts.length; i++) { const m = (cuts[i] + cuts[i + 1]) / 2, up = k1 === ys.length - 1 ? top + 0.4 : hi; let y = lo - 0.3; for (const o of mine.filter((o) => o.way && Math.abs(m - o.u) < o.w / 2).sort((p, q) => p.sill - q.sill)) { this.solid(cuts[i], cuts[i + 1], y, o.sill - 0.06, -th - 0.4, 0); y = o.head; } this.solid(cuts[i], cuts[i + 1], y, up, -th - 0.4, 0); }
         mine.forEach((o, i) => { const q = { ...o, side, i, mode: o.door ? 'door' : mode(side, o, i) }; this.openings.push(q); if (o.door) return; if (o.arch) this.shellOf(() => { this.M.ink(...ink(side, o.k), 0); this.head(o.u, o.w / 2, o.head, o.head + o.w / 2, 0, 1, th); }); this.light1(q, th, out(side, q) || {}, sills); });
       });
     }

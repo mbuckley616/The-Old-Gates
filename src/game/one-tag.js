@@ -16,6 +16,7 @@ import { sat, sit, sitter, sitterQuest } from './sitters.js';
 import { THURSTAN, RENAUD, GERVASE, THIBAULT } from './ship-words.js';
 import { berthAt } from '../world/gangway.js';
 import './act-one-things.js';
+import { startTalk } from './play.js';
 
 export const PARTS = ['rudder', 'mast', 'sails'], TAG = 'ship_tag', Q = 'one_tag', MOST = 20;
 export const loose = (id) => !!flag('tag:' + id), fitted = (id) => !!flag('yard:' + id), whole = () => PARTS.every(fitted);
@@ -121,7 +122,7 @@ for (const n of ['brush', 'think']) { const N = Gervase.nodes[n], i = GERVASE.no
 Gervase.words = { ...GERVASE, nodes: { ...GERVASE.nodes, post: GERVASE.nodes.named } };   /* (every node has its words beside it: the `jumps` suite reads the two together) */
 Gervase.nodes.post = [GERVASE.nodes.named.say[0][1], Gervase.nodes.named[1]];
 { const root = Gervase.root; Gervase.root = () => (named() && !afloat() ? 'post' : root()); }
-function ask(talk) { const npc = G.tagfolk ? G.tagfolk.man() : null; Promise.resolve().then(() => G.Panels.open('shipname', { done: (t) => { if (!nameShip(t) || !talk) return; Talk.open('gervase', npc); Talk.go('named'); } })); }
+function ask(talk) { const npc = G.tagfolk ? G.tagfolk.man() : null; Promise.resolve().then(() => G.Panels.open('shipname', { done: (t) => { if (!nameShip(t) || !talk) return; if (npc) startTalk('gervase', npc); else Talk.open('gervase', npc); Talk.go('named'); } })); }
 /* painted again, free, at any harbour's quay (world/shipfolk.js has the brush) */
 export const rename = () => ask(false);
 G.on('talkClose', () => { const id = put; put = null; if (id && !fitted(id)) G.emit('yard:fit', id); else moveOn(); });
