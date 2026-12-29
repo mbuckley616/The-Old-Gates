@@ -59,6 +59,7 @@ import { sealJumps } from './sealjumps.js';   /* the seal at the end of a great 
 import { climbLook } from './climblook.js';   /* four things to climb, side by side (Session 3905) */
 import { markJumps } from './markjumps.js';   /* the marks in the world (Session 3977), on a line of its own */
 import { aimJumps, headJumps, weakJumps } from './aimjumps.js';   /* a staff and a wand aimed (Session 3896), on a line of its own */
+import { coldJumps } from './coldjumps.js';   /* the cold (Session 3988), on a line of its own */
 import { lockJumps } from './lockjumps.js';   /* the lock moved from one to the next (Session 3857), on a line of its own */
 import { gradeJumps } from './grades.js';   /* enemies by grade (Session 3852), on a line of its own */
 import { sitterJumps } from './sitterjumps.js';   /* the four by the old stones (Session 3830), on a line of its own */
@@ -1341,6 +1342,7 @@ export const JUMPS = {
   ...headJumps({ facing, arrived, carry, hand }),   /* a shot in the head (Session 3956): there too */
   ...weakJumps({ facing, arrived, carry, hand }),   /* the right weapon for each enemy (Session 3928): written there too */
   ...aimJumps({ facing, arrived, carry, hand }),   /* a staff and a wand aimed (Session 3896): written in game/aimjumps.js */
+  ...coldJumps({ facing, seasoned }),   /* the cold (Session 3988): written in game/coldjumps.js */
   ...lockJumps({ facing, arrived, carry, hand }),   /* the lock moved (Session 3857): written in game/lockjumps.js */
   ...gradeJumps({ facing, arrived, carry, hand }),   /* enemies by grade (Session 3852): written in game/grades.js */
   ...wickJumps({ seasoned, facing }),   /* Wat, Oda and the nine horses (Session 3901): written in game/wickjumps.js */
