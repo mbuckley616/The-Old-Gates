@@ -23,7 +23,7 @@ const NECK = 0.25;
 export const targets = (att) => (att.team === 'player' || att.team === 'ally' ? G.foes : !G.player ? [] : G.crown && G.crown.length ? [G.player, ...(G.ally ? [G.ally] : []), ...G.crown] /* and the Crown's soldiers afield (actors/crown.js; Session 3515) */ : G.ally ? [G.player, G.ally] : [G.player]);
 
 /* does the blade go into the skin of it: asked at five steps of the way, and where into `_p` */
-const INTO = 0.15, NEAR = 0.42;
+const INTO = 0.15, NEAR = 0.42, LATER = 0.06;
 function skinned(o, b0, t0, b1, t1) {
   for (let s = 1; s <= 5; s++) for (let k = 0; k <= 7; k++) { _p.lerpVectors(b0, b1, s / 5); _q.lerpVectors(t0, t1, s / 5); _p.lerp(_q, k / 7); if (G.Skin.at(o, _p.x, _p.y, _p.z, INTO)) return true; } return false;
 }
@@ -49,7 +49,11 @@ export function sweep(att, a) {
   for (const o of list) {
     if (o.dead || a.hit.has(o) || o.zone !== att.zone) continue;
     const skin = G.Skin && G.Skin.of(o) ? G.Skin : null;   /* one whose body is asked as it is drawn (actors/drawnbody.js; Session 4082) */
-    if (o.swept) { if (o.swept(att, a.pb, a.pt, _b, _t, _p)) { a.hit.add(o); strike(att, o, d, a, _p.clone()); } else if (skin && skinned(o, a.pb, a.pt, _b, _t)) { if (o.grazed) o.grazed(_p); a.hit.add(o); strike(att, o, d, a, _p.clone()); } continue; }   /* a body of many parts says itself what a blade touched (actors/colossus.js; Session 3593) */
+    if (o.swept) { if (o.swept(att, a.pb, a.pt, _b, _t, _p)) { a.hit.add(o); strike(att, o, d, a, _p.clone()); } else if (skin) {
+        /* what of it has no name: told a moment after, for the blade may yet come to what has one in the same swing */
+        let g = a.graze; if ((!g || g.o !== o) && skinned(o, a.pb, a.pt, _b, _t)) g = a.graze = { o, p: _p.clone(), t: a.t };
+        if (g && g.o === o && (a.t - g.t > LATER || a.t + (G.dt || 0) * (a.rate || 1) >= d.hit[1])) { if (o.grazed) o.grazed(g.p); a.graze = null; a.hit.add(o); strike(att, o, d, a, g.p); }
+      } continue; }   /* a body of many parts says itself what a blade touched (actors/colossus.js; Session 3593) */
     const rr = o.radius + 0.2 + (d.fat || 0), y0 = o.pos.y - 0.25, y1 = o.pos.y + Math.max(o.height, 1.5) + 0.25;
     /* a beast is longer than it is wide. Its body is counted as a circle about its middle, and its head stands out a
        third of a metre before that circle: a blow seen to pass through a wolf's head counted for nothing (his note of

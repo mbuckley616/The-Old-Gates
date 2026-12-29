@@ -134,7 +134,7 @@ export const GLIDE = { speed: 11.5, sink: 1.5, turn: 1.9, bank: 1.25, cost: 4.5,
 
 /* how much of an enemy stands before the place on it that a blow is aimed at: its radius, from its middle; and nothing where that place is on its skin already
    (`onSkin`). The wreck's crab is 3.2 m about, that was taken off a mark on its hide, and no blow at it ever stepped (Session 4067) */
-const SKIN = { past: 0.45, into: 0.1 };
+const SKIN = { past: 0.65, into: 0.1 };
 const girth = (t) => (t.onSkin ? 0 : t.radius);
 export class Player extends Actor {
   constructor(x, z) {
