@@ -23,7 +23,7 @@ const HUMS = new Set(['wipe', 'sweep', 'scrub', 'hoe', 'mend', 'stir', 'spin', '
 const TABLE = { eat: ['spoon_plate', 'spoon_plate', 'cup_down'], meal: ['spoon_plate'], drink: ['cup_down', 'cup_down', 'cups_meet'], talk: ['cup_down'], dice: ['dice_roll'] }, READS = new Set(['read', 'copy', 'shelve', 'rung', 'lap']);
 
 /* A place's manner. half: metres at which a voice is half as loud. room, hall: how much its short echo and the long one answer. vol: how loud they
-   are there. laugh: how readily they laugh. merry: from what hour the talk is merry. only: a manner everyone there has, at what (`at`) and
+   are there. laugh: how readily they laugh. rough: from what hour it is loud, and called across the room, but not merry (the Mark's). merry: from what hour the talk is merry. only: a manner everyone there has, at what (`at`) and
    how loud. floors: what is above is heard through boards. table: things put down at table are heard */
 const PLACE = {
   'iron-inn': { half: 12, room: 0.5, hall: 0.03, laugh: 1.3, merry: 18.6, table: 1 },
@@ -125,7 +125,7 @@ function gather() {
   for (const c of people) c.w = P.only && c.room === here ? (P.at.has(c.does) ? 1 : 0) : OVER[c.does] || 0;
   companies(P, P.near || COMPANY); const five = Math.floor(G.t / 5);
   for (const c of people) {
-    const V = voice(c.id, c.she, c.child), Q = c.room === here ? P : PLACE[c.room] || (c.room ? PLACE.house : zone === 'mark' ? PLACE.mark : PLACE.street), k = people[c.g].k; let manner = Q.merry && (h >= Q.merry || h < 3) ? 'merry' : 'talk', vol = c.w * (Q.vol || 1), on = c.on;
+    const V = voice(c.id, c.she, c.child), Q = c.room === here ? P : PLACE[c.room] || (c.room ? PLACE.house : zone === 'mark' ? PLACE.mark : PLACE.street), k = people[c.g].k; let manner = Q.merry && (h >= Q.merry || h < 3) ? 'merry' : 'talk', vol = c.w * (Q.vol || 1), on = c.on; const rough = Q.rough && (h >= Q.rough || h < 3); if (rough) vol *= 1.12;
     if (c.does === 'sleep' || c.does === 'doze') { manner = 'snore'; vol = V.h % 5 < 2 ? 0.3 : 0.16; on = true; }
     else if (c.w && k > 1) {
       if (Q.only) { manner = Q.only; on = hash2(V.h, Math.floor(G.t / 9 + (V.h % 9) / 9), 7) < Q.share; }
@@ -133,7 +133,7 @@ function gather() {
         if (on === null && k > 2) on = hash2(V.h, Math.floor(G.t / 5 + (c.g % 5) / 5), 3) < 0.45;
         else if (on === null) { const o = people.find((q) => q !== c && q.w && q.g === c.g), other = o ? voice(o.id, o.she, o.child).h : 0; on = (hash2(Math.min(V.h, other), Math.floor(G.t / 6), 5) < 0.5) === (V.h < other); }   /* of two, one at a time */
         /* now and then a call over the heads of the rest; a trader's is his trade */
-        if (hash2(V.h, five, 11) < (c.does === 'sell' ? 0.4 : manner === 'merry' ? 0.05 : 0.008)) { manner = 'shout'; vol *= c.does === 'sell' ? 0.7 : 0.9; on = true; }
+        if (hash2(V.h, five, 11) < (c.does === 'sell' ? 0.4 : manner === 'merry' || rough ? 0.05 : 0.008)) { manner = 'shout'; vol *= c.does === 'sell' ? 0.7 : 0.9; on = true; }
       }
     } else if (HUMS.has(c.does) && V.h % 3 === 0 && !Q.only) { manner = Q.hum || (/^mark/.test(zone) ? 'dirge' : 'hum'); vol = 0.32; on = true; } else continue;
     const d = Math.hypot(c.x - p.pos.x, c.y - 1.4 - p.pos.y, c.z - p.pos.z); let wall = c.wall; if (Q.floors && c.room === here && Math.abs(c.y - 1.4 - p.pos.y) > 2.4) wall = Math.max(wall, 0.66);

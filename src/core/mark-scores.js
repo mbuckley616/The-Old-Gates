@@ -115,7 +115,7 @@ const HARD = [...T1_CH, ...T2_CH], GOING = line('Em Em Em Em Em Em Bm Bm');
 
 /* ---------------- the city by day ---------------- 56, four in a bar, 60 bars, 4:17 */
 const day = {
-  name: 'The city by day', where: 'The seven terraces and the port, by day. A slow heavy stroke, as of oars, and a short hard tune in the low brass that never comes home.', key: 'E minor', bpm: 56, bar: 4, gain: 0.7, beats: 240, cycle: 2, big: true, marks: [0, 32, 64, 128, 160, 224],
+  name: 'The city by day', where: 'The seven terraces and the port, by day. A slow heavy stroke, as of oars, and a short hard tune in the low brass that never comes home.', key: 'E minor', bpm: 56, bar: 4, gain: 0.56, beats: 240, cycle: 2, big: true, marks: [0, 32, 64, 128, 160, 224],
   staves: [
     ['gd', 0.6, seq(rep(STROKE, 32), rep(SPENT, 4), rep(STROKE, 16), rep(SPENT, 2))], ['tp', 0.44, seq(64, each(HARD, NAIL), 32, each(HARD, NAIL), 16)], ['bd', 0.4, seq(128, rep('e2:8', 4), rep('e2:4', 16), 16)],
     ['vcs', 0.62, seq(each(GOING, heave), each(T1_CH, heave), each(HARD, heave), 32, each(HARD, heave), 16)],
@@ -140,7 +140,7 @@ const day = {
 /* ---------------- the city by night ---------------- 46, four in a bar, 48 bars, 4:10. The same bones, bare: one cello, by itself, over a drone that breathes; and as long again of nothing, for the fires and the wind */
 const N1 = 'e3:3 g3:1 f#3:2 b2:4 -:6 | e3:3 g3:1 a3:2 f#3:5 -:5 | e3:3 g3:1 f#3:2 d3:2 b2:4 -:4 | c3:3 e3:1 g3:2 f#3:6 -:4', N2 = 'b3:3 d4:1 c4:2 b3:4 -:6 | a3:3 c4:1 b3:2 g3:2 f#3:4 -:4 | b3:3 d4:1 e4:2 c4:5 -:5 | a3:3 b3:1 g3:2 e3:2 f#3:5 -:3';
 const night = {
-  name: 'The city by night', where: 'The same streets after dark. One cello alone over a low note, with long silences for the fires and the wind.', key: 'E minor', bpm: 46, bar: 4, gain: 1, beats: 192, cycle: 2, big: true, marks: [0, 16, 80, 112, 176],
+  name: 'The city by night', where: 'The same streets after dark. One cello alone over a low note, with long silences for the fires and the wind.', key: 'E minor', bpm: 46, bar: 4, gain: 1.3, beats: 192, cycle: 2, big: true, marks: [0, 16, 80, 112, 176],
   staves: [
     ['cb', 0.38, seq(rep('e1:13 -:3', 5), 'e1:13 -:3 b1:12 -:4', rep('e1:13 -:3', 4), 'e1:10 -:6'), { a: 1.6, r: 2 }],
     ['vc', 0.56, seq(16, N1, 32, N2, 16), { a: 0.24, r: 0.8, solo: true }],
