@@ -2,7 +2,7 @@
 // What a great gate gives you to cast, with F (Sessions 3912 and 3933; docs/design/gate-casts.md). His A on #3493, 28 Dec 2026: "One spell per gate, as here.
 // The old healing spell goes. Water's pool replaces it", and: "Since these will have a cooldown, I think they should somehow scale up in power as you level Arcana".
 //
-//   `gateGives(school, how)` is the one call a gate makes: 'gaoth' or 'uisce' (the other four have no spell yet, and it hands back null), and `how` is
+//   `gateGives(school, how)` is the one call a gate makes: 'gaoth', 'uisce' or 'cloch' (the other three have no spell yet, and it hands back null), and `how` is
 //   'mend' or 'take', by what was done at its seal. It gives that spell, puts it on F, and hands back { id, name, gloss, line } to tell the player with.
 //   A gate that has done its part and has not called it (a save from before its seal could be answered; both have one now, game/sealmoment.js) is answered by `owed`, below.
 //
@@ -38,6 +38,7 @@ import { bowl, shoved } from '../actors/bowled.js';
 import { Cold, isBig } from './cold.js';
 import { Moment } from '../fx/awaken.js';
 import { MixPage } from '../ui/mixpage.js';
+import { RING } from './ringcast.js';
 import { clamp, damp } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
@@ -98,6 +99,8 @@ export const CASTS = {
     again(L) { const p = G.player; if (!L.call || within(L, p) || !p.grounded) return false; L.call = false; L.x = p.pos.x; L.y = p.pos.y; L.z = p.pos.z; L.deck = p.deck || null; if (L.deck) L.on = _a.copy(p.pos).clone().applyMatrix4(L.deck.inv); pour(L); say('spring_rise', p.pos); Looks.begin(L); quench(L); return true; },
     end(L) { say('spring_sink', _a.set(L.x, L.y, L.z)); },
   },
+  /* stone: standing stones in a circle, that keep in who is in and out who is out (Session 4071): a file of its own */
+  ring: RING,
 };
 
 let live = null, turned = 1, wind = null, tell = null, look = 0;
@@ -155,7 +158,7 @@ export const GateCast = {
   /* seconds until `id` may be cast again */
   left: (id) => waits()[id] || 0,
   /* what `id` is at a level of Arcana: the row's own numbers, and every step reached laid over them */
-  stats(id, lv = S.c.skills.arcana[0], how = this.how(id)) { const r = CASTS[id], q = { cost: r.cost, wait: r.wait, secs: r.secs, r: r.r, heal: r.heal || 0 }; for (const k of ['blast', 'bowl', 'force', 'cold', 'slow', 'solid', 'lie', 'hurt']) if (r[k] !== undefined) q[k] = r[k]; for (const [at, gives] of r.steps) if (lv >= at) Object.assign(q, gives); if (r.how) r.how(q, how); return q; },
+  stats(id, lv = S.c.skills.arcana[0], how = this.how(id)) { const r = CASTS[id], q = { cost: r.cost, wait: r.wait, secs: r.secs, r: r.r, heal: r.heal || 0 }; for (const k of ['blast', 'bowl', 'force', 'cold', 'slow', 'solid', 'lie', 'hurt', 'away']) if (r[k] !== undefined) q[k] = r[k]; for (const [at, gives] of r.steps) if (lv >= at) Object.assign(q, gives); if (r.how) r.how(q, how); return q; },
   how: (id) => (S.c.casts && S.c.casts[CASTS[id].school]) || 'mend',
   /* the spells you have, in their numbers' order */
   had: () => Object.keys(CASTS).filter((id) => S.c.casts && S.c.casts[CASTS[id].school]).sort((a, b) => KEYS[CASTS[a].school] - KEYS[CASTS[b].school]),
@@ -206,6 +209,7 @@ export const GateCast = {
       if (s.p.y > g + 0.05) return true; s.p.y = g + 0.05; s.v.set(s.v.x * 0.01, -1, s.v.z * 0.01); Shots.stick(s); return 'left';
     }
     const L = live; if (!L || s.zone !== L.zone) return false;
+    if (L.row.holds) return L.row.holds(L, s, dt);
     if (L.id === 'spring') {   /* the rim that stands takes the speed out of what an enemy sends in from outside it */
       if (!L.stand || L.t < 0.5 || s.att.team !== 'foe' || Math.hypot(s.x - L.x, s.z - L.z) < L.r) return false; const y = L.pool.at(s.p.x, s.p.z); if (y === null || s.p.y < y - 0.5 || s.p.y > y + STANDS) return false;
       Looks.took(s.p, s.v, y); say('water_catch', s.p); s.v.set(s.v.x * 0.03, 0, s.v.z * 0.03); s.dropped = true; return true;
@@ -223,7 +227,7 @@ export const GateCast = {
 };
 G.gatecast = GateCast;
 
-for (const id in CASTS) { const r = CASTS[id]; SPELLS[id] = { name: r.name, gloss: r.gloss, cost: r.cost, kind: 'gate', desc: r.line, move: r.move, ready: () => GateCast.ready(id), left: () => GateCast.left(id), out: () => !!live && live.id === id, again: () => (live && live.call && !within(live, G.player) ? 'again to bring it to you' : 'again to end it'), cast: (p) => GateCast.begin(id, p) }; }
+for (const id in CASTS) { const r = CASTS[id]; SPELLS[id] = { name: r.name, gloss: r.gloss, cost: r.cost, kind: 'gate', desc: r.line, move: r.move, ready: () => GateCast.ready(id), left: () => GateCast.left(id), out: () => !!live && live.id === id, again: () => (live && live.row.press ? live.row.press(live) : live && live.call && !within(live, G.player) ? 'again to bring it to you' : 'again to end it'), cast: (p) => GateCast.begin(id, p) }; }
 
 /* what a great gate gives. The one way a cast is had */
 export function gateGives(school, how = 'mend') {
@@ -235,7 +239,7 @@ export function gateGives(school, how = 'mend') {
    seal or its ring was left, and mended where nothing says. So a character who finished that gate before there were spells to give has one the next time they are taken up, and the old word they
    had goes as it comes. It is told once nothing else is being told */
 function owed() {
-  const act = !!(G.act && G.act.on), c = S.c.casts || {}, { gaoth: w, uisce: u } = S.w.gates || {} /* (what was done at its seal: game/sealgates.js) */, due = !c.gaoth && (w || (act ? flag('act_lit') : S.w.sigil)) ? ['gaoth', w || (!act && S.w.sigil === 'tear' ? 'take' : 'mend')] : !c.uisce && (u || flag('water_answered')) ? ['uisce', u || 'mend' /* (answered before it had a seal to choose at: Session 3960) */] : null;
+  const act = !!(G.act && G.act.on), c = S.c.casts || {}, { gaoth: w, uisce: u, cloch: k } = S.w.gates || {} /* (what was done at its seal: game/sealgates.js) */, due = !c.gaoth && (w || (act ? flag('act_lit') : S.w.sigil)) ? ['gaoth', w || (!act && S.w.sigil === 'tear' ? 'take' : 'mend')] : !c.uisce && (u || flag('water_answered')) ? ['uisce', u || 'mend' /* (answered before it had a seal to choose at: Session 3960) */] : !c.cloch && k ? ['cloch', k] : null;
   if (due) tell = gateGives(...due);
   if (tell && !Moment.on && !G.cinematic && G.control && !G.talking && !G.panelOpen) { const many = GateCast.had().length > 1; G.emit('banner', tell.name, (Input.pad ? 'LT' : 'F') + ': ' + tell.line); if (many) G.emit('note', Input.pad ? 'Left on the cross: change which spell is ready' : GateCast.had().map((id) => GateCast.number(id) + ' ' + CASTS[id].name).join(', ') + ': press its number to put it on F'); tell = null; }
 }

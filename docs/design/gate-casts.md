@@ -25,10 +25,11 @@ cast that is that element and nothing else. You save it for the right moment. Ea
 - *Blade:* you must hold the ground. *Bow, staff:* you must stop moving to use it.
 - *Costs* 30 magicka, then 30 seconds. A full pool gives back about a third of your health.
 
-**Stone: The Ring.** Standing stones rise in a circle 8 metres wide, for 10 seconds. Who is in stays in; who is out stays out.
+**Stone: The Ring.** *(To try: `gate-cast-stone`, `-100`, `-taken`)* Standing stones rise in a circle 8 metres wide, for 10 seconds. Who is in stays in; who is out stays out.
 - *In a fight:* take one enemy away from the rest, or shut out the lot.
 - *Outside one:* hold up a falling gate. Dam a stream.
-- *Blade:* a duel. *Bow, staff:* a wall to shoot over.
+- *Blade:* a duel. *Bow, staff:* a wall to shoot through: your own shots pass, and enemy arrows stop at the stones and can be picked up.
+- *No blade reaches across it*, from either side.
 - *Costs* 30, then 30 seconds.
 
 **Fire: The Hearth.** You set down a small flame. For 20 seconds, the blow that would kill you doesn't: it leaves you a
@@ -104,7 +105,7 @@ The same cast either way, with one difference. **Mend a gate and its cast lets g
 | The Leash | gives your companion half | gives you all of it, and slows you |
 | Noon | the undead stand still | they burn, and see you from further off |
 
-The first two rows are built. Either way The Spring freezes enemies the same.
+The first three rows are built. Either way The Spring freezes enemies the same.
 
 **What is too big** (a boss, a bear, a troll, anything as heavy) is pushed and never knocked down, and slowed by less and never frozen. One who has been ice
 cannot be ice again for five seconds, only slow.
