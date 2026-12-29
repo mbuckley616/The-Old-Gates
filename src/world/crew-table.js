@@ -12,7 +12,7 @@ import { POSES, NEEDS } from './ironhaven-roomfolk-poses.js';
 import { angDelta, clamp, damp, smooth } from '../core/util.js';
 
 /* `turn`: of the way round to the speaker, and never over `most` (radians); `narrow`: degrees the view draws in, and more for each metre they are off; `pace`: the most it turns in a second */
-export const VIEW = { turn: 0.5, most: 0.34, narrow: [11, 5.5], rate: 2.4, pace: 0.4 };
+export const VIEW = { turn: 0.62, most: 0.42, narrow: [11, 5.5], rate: 2.7, pace: 0.5 };
 export const saying = (text) => clamp((text || '').length / 15, 1.2, 4.2);   /* the seconds a line takes to say aloud; the page writes it out far faster */
 
 /* how each line is acted: [the hand, the face]. A row's lines in their order, then what is said to each of your answers. With no row here a line has an open hand and the face its words are read to have */
@@ -31,11 +31,11 @@ const HOW = {
 const L = (P, c, x, y, z, k) => { P.lh.x += (x - P.lh.x) * k; P.lh.y += (y + c.dy - P.lh.y) * k; P.lh.z += (z - P.lh.z) * k; };
 const ACT = {
   still() {},
-  open(P, c, k, w) { L(P, c, -0.27 - 0.05 * w, 1.17 + 0.06 * w, -0.4, k); },
-  up(P, c, k, w) { L(P, c, -0.3 - 0.04 * w, 1.36 + 0.08 * w, -0.33, k); },
+  open(P, c, k, w) { L(P, c, -0.28 - 0.08 * w, 1.2 + 0.09 * w, -0.4, k); },
+  up(P, c, k, w) { L(P, c, -0.31 - 0.06 * w, 1.38 + 0.11 * w, -0.33, k); },
   point(P, c, k, w) { L(P, c, -0.14, 1.2 + 0.03 * w, -0.52 - 0.03 * w, k); },
   tap(P, c, k, w) { P.lh.x += 0.04 * k; P.lh.z -= 0.07 * k; P.lh.y += (0.01 + 0.055 * Math.max(0, w)) * k; },
-  spoon(P, c, k, w) { P.rh.x += (0.25 + 0.04 * w - P.rh.x) * k; P.rh.y += (1.24 + 0.06 * w + c.dy - P.rh.y) * k; P.rh.z += (-0.4 - P.rh.z) * k; },
+  spoon(P, c, k, w) { P.rh.x += (0.26 + 0.06 * w - P.rh.x) * k; P.rh.y += (1.3 + 0.1 * w + c.dy - P.rh.y) * k; P.rh.z += (-0.4 - P.rh.z) * k; },
 };
 POSES.supper = (P, t, c) => {
   const k = c.act || 0, b = c.bite || 0, w = Math.sin((c.actT || 0) * 4.6);
