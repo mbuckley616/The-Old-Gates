@@ -56,6 +56,15 @@ export const wickJumps = ({ seasoned, facing }) => {
       say: 'Talk to Godric. Ask whose boots those are.', at: facing(336.6, 393.9, 335.4, 397.4), setup() { after('sell'); } },
     'wick-lanterns': { name: 'Hearthwick at dusk: a lantern for each', what: 'The road through Hearthwick at dusk, before the inn, after you told Wat to keep the horses. Nine lanterns are lit on the window sills along the road, four of them here. Each has a tag on it.', hour: 18.4, zone: 'deepwood',
       say: 'Go up to a window and read the tag on its lantern.', at: facing(346.5, 388.5, 338, 377), setup() { after('keep'); } },
+    /* the street itself (Session 3980; world/wickstreet.js) */
+    'wick-noon': { name: 'Hearthwick at noon: sold', what: 'Noon at the market cross in Hearthwick, a week after you told Wat to sell. A woman keeps the stall and sells you what is on it. Beside her somebody holds one of Godric’s coats up against himself and hangs it back. Others go by with water and sacks, and nod to one another.', hour: 11.75, zone: 'deepwood',
+      say: 'Watch the man by the coats. Then buy something at the stall.', at: facing(347.2, 391.4, 343.6, 395.8), setup() { after('sell'); S.c.gold = Math.max(S.c.gold, 60); } },
+    'wick-dusk': { name: 'Hearthwick at dusk: the lanterns are lit', what: 'Before the inn at Hearthwick as it gets dark, after you told Wat to keep the horses. An old man and his dog come along the road, and he lights the nine lanterns on the window sills, one after another.', hour: 16.76, zone: 'deepwood',
+      say: 'Wait for the old man, then follow him west.', at: facing(349.5, 385.8, 343, 378.4), setup() { after('keep'); } },
+    'wick-late': { name: 'Hearthwick late: sold', what: 'Nine at night in the yard of the inn at Hearthwick, after you told Wat to sell. Two men stand talking by the side door, with a dog. The lamps down the street are lit.', hour: 21, zone: 'deepwood',
+      say: 'Walk round the front of the inn and down the road.', at: facing(354.4, 377, 349.5, 372.4), setup() { after('sell'); } },
+    'wick-west': { name: 'Hearthwick: the west houses', what: 'Mid-morning at the houses over the brook, after you told Wat to keep the horses. There is washing out, three horses’ blankets among it, a woman bringing water, a child swinging on a gate, and a door that stands open at noon.', hour: 10.6, zone: 'deepwood',
+      say: 'Go up through the gate.', at: facing(272.4, 366, 277.5, 358), setup() { after('keep'); } },
     /* Dunstan (Session 3940; world/dunstan.js): before the fire, on the way back from it, and after he has been told */
     'wick-smith': { name: 'Hearthwick: Dunstan the smith', what: 'The smithy on the road at Hearthwick, in the morning. Dunstan, whom Bram taught, is at the anvil. There is something on the bench beside him, and he covers it as you speak to him. Say you come from Ashenmoor, and ask what is under the cloth.', hour: 9.4, zone: 'deepwood',
       say: 'Talk to Dunstan, at the anvil.', at: facing(365.9, 393.9, 366.2, 397.6), setup() { seasoned(); S.w.day = 1; } },

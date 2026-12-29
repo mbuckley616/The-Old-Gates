@@ -17,7 +17,7 @@ let both = null; const twoSided = () => { if (!both) { both = makeKitMaterial();
 
 /* the mesh builder, whose boxes and drums are solid too while `hard` is set to a zone */
 const _v = new THREE.Vector3();
-class Grey extends Mesher {
+export class Grey extends Mesher {
   constructor(seed) { super(seed); this.hard = null; this.zone = null; this.turn = 0; }
   at(x, y, z, yaw = 0) { this.turn = yaw; return super.at(x, y, z, yaw); }
   solid(on = true) { this.hard = on ? this.zone : null; return this; }
