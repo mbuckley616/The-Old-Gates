@@ -31,7 +31,7 @@ const PLACE = {
   'iron-keep': { half: 13, room: 0.25, hall: 0.5, vol: 0.72, laugh: 0.15, table: 1 },
   'iron-library': { half: 5, room: 0.1, hall: 0.12, vol: 0.55, only: 'whisper', at: READS, share: 0.3, near: 5.5, pages: 1 },
   'iron-chapel': { half: 9, room: 0.1, hall: 0.6, vol: 0.42, only: 'prayer', at: new Set(['pray', 'lap']), share: 0.5, near: 99 },
-  'iron-smithy': { half: 10, room: 0.4, vol: 1.1, only: 'shout', at: new Set(['hammer', 'tongs', 'heave', 'grind', 'sweep']), share: 0.6, near: 99 },
+  'iron-smithy': { half: 10, room: 0.4, vol: 1.1, only: 'shout', at: new Set(['hammer', 'fire', 'tongs', 'heave', 'grind', 'sweep']), share: 0.6, near: 99 },
   'iron-furnace': { half: 17, room: 0.3, hall: 0.3, vol: 1.5, only: 'shout', at: new Set(['tongs', 'stir', 'heave', 'stand', 'sweep', 'rail']), share: 0.7, near: 99 },
   'iron-herald': { half: 8, room: 0.35, hall: 0.06, vol: 0.75, floors: 1 }, 'iron-supplies': { half: 9, room: 0.45 },
   'iron-lakegate': { half: 9, room: 0.5, hall: 0.15, laugh: 0.4, floors: 1 }, 'iron-oldhouse': { half: 6, room: 0.25, floors: 1, table: 1 }, 'iron-finehouse': { half: 6, room: 0.25, vol: 0.8, floors: 1, table: 1 },

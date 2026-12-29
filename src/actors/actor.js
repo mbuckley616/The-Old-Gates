@@ -156,7 +156,7 @@ export class Actor {
     }
     this.wet = (z.open || z.water) && p.y < w ? w - p.y : 0;
     if (this.wet > 1.25) { p.y = w - 1.25; this.wet = 1.25; }
-    const f = this.grounded && z.land && z.solid === undefined && p.y > w + 0.05 ? steepAt(z, p.x, p.z, p.y) : null;
+    const f = this.grounded && z.land && z.solid === undefined && p.y > w + 0.05 && g - z.ground(p.x, p.z) < 0.02 /* (on the land itself: one whose footing is a floor, paving a hand over a bank it may be, is on no slope; Session 4029) */ ? steepAt(z, p.x, p.z, p.y) : null;
     this.steep = !!f; if (f) { const dn = this.downhill || (this.downhill = { x: 0, z: 0 }); dn.x = f.x; dn.z = f.z; }
   }
   onLand() {}
