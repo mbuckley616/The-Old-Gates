@@ -2,14 +2,14 @@
 /* The hollow under the iron mine, built (Session 4015): its rock, its ledges and stairs, the blade in the middle of it, and the old room they broke through into. Its numbers and
    its ground: mark-mine-plan.js. What moves in it: mark-mine-works.js. Its light is lamplight laid on its corners once (ironhaven-rooms-light.js), because no day has been down here */
 import { RoomMesher, finish, surface, SURF } from './ironhaven-rooms-light.js';
-import { bulging } from './collide.js';
+import { crystal, adamant, bedrock, worn, swell } from './mark-mine-crystal.js';
 import * as P from './mark-mine-plan.js';
 
 const { FOOT, GALLERY, SHELF, LEDGE, CAGE, ROOM, PASS, OLD, STAIRS, DECK, SPUR } = P, TAU = Math.PI * 2;
 const lerp = (a, b, k) => a + (b - a) * k, frac = (v) => v - Math.floor(v), hash = (a, b = 0, c = 0) => frac(Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453);
 const ROCK = [0x3f4146, 0x4a4b51, 0x55565d, 0x38393e], RUST = [0x52443f, 0x5a4841, 0x4b3f3c], TIMBER = [0x52463a, 0x453a30, 0x5c4f42], IRON = 0x3a3a3e, OLDST = [0x8b8c90, 0x7e8086, 0x97989b];
-export const GREEN = [0x2f6650, 0x43806a, 0x1f4a3b, 0x568f78], PALE = 0x9fdcbc;
-export const rock = surface('markmine'), adamant = surface('markadamant');
+export const GREEN = [0x2f6650, 0x43806a, 0x1f4a3b, 0x568f78];
+export const rock = surface('markmine'); export { adamant, bedrock };
 
 /* where the lamps hang: [x, y, z, strength, reach]. Each is drawn, and lights what it can reach */
 export const LAMPS = [
@@ -22,13 +22,11 @@ export const LAMPS = [
 /* a face given by its corners and the side it is seen from */
 const seen = (M, a, b, c, d, n, ...k) => { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - a[0], d[1] - a[1], d[2] - a[2]], x = u[1] * v[2] - u[2] * v[1], y = u[2] * v[0] - u[0] * v[2], z = u[0] * v[1] - u[1] * v[0]; if (x * n[0] + y * n[1] + z * n[2] >= 0) M.quad(a, b, c, d, ...k); else M.quad(b, a, d, c, k[1] ?? 1, k[0] ?? 1, k[3] ?? 1, k[2] ?? 1); };
 const inkRock = (M, s, rust = 0) => M.ink(hash(s, 3) < rust ? RUST[Math.floor(hash(s, 5) * 3)] : ROCK[Math.floor(hash(s) * 4)], SURF.plain, 0.12);
-/* the rock by its place: beds of it, paler and darker, that dip to the east, and iron as a rust that runs along them; each face of it broken in two */
-const vein = (x, y, z) => { const b = y + x * 0.16 + Math.sin(x * 0.13 + z * 0.19) * 2.2; return Math.sin(b * 0.62) * 0.6 + Math.sin(b * 1.7 + z * 0.1) * 0.4; };
-function crag(M, a, b, c, d, n, iron = 0.62, k = 1) {
-  const x = (a[0] + c[0]) / 2, y = (a[1] + c[1]) / 2, z = (a[2] + c[2]) / 2, v = vein(x, y, z), h = hash(x * 3.1, y * 2.3, z * 1.7), one = (p, q, r, t) => {
-    const j = hash(p[0] + t, q[1], r[2]), rust = v > iron - 0.12 * j; M.ink(rust ? RUST[Math.floor(j * 3)] : ROCK[Math.floor((v * 0.5 + 0.5) * 2.2 + j * 1.7) % 4], SURF.plain, 0.1); const u = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], w = [r[0] - p[0], r[1] - p[1], r[2] - p[2]];
-    (u[1] * w[2] - u[2] * w[1]) * n[0] + (u[2] * w[0] - u[0] * w[2]) * n[1] + (u[0] * w[1] - u[1] * w[0]) * n[2] >= 0 ? M.tri(p, q, r, k, k, k) : M.tri(p, r, q, k, k, k); };
-  if (h < 0.5) { one(a, b, c, 0); one(a, c, d, 1); } else { one(a, b, d, 0); one(b, c, d, 1); }
+/* bare rock: its shape only. What colour it is, is worked out where it is drawn (`bedrock`, mark-mine-crystal.js), and its corners are worn round at the end (`worn`) */
+function crag(M, a, b, c, d, n) {
+  M.ink(0x5b5c62, SURF.plain, 0); const one = (p, q, r) => { const u = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], w = [r[0] - p[0], r[1] - p[1], r[2] - p[2]];
+    (u[1] * w[2] - u[2] * w[1]) * n[0] + (u[2] * w[0] - u[0] * w[2]) * n[1] + (u[0] * w[1] - u[1] * w[0]) * n[2] >= 0 ? M.tri(p, q, r) : M.tri(p, r, q); };
+  if (Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]) < Math.hypot(b[0] - d[0], b[1] - d[1], b[2] - d[2])) { one(a, b, c); one(a, c, d); } else { one(a, b, d); one(b, c, d); }
 }
 /* a post, a rail or a beam from one place to another */
 export function bar(M, a, b, r, hex = TIMBER[0], surf = SURF.wood) {
@@ -36,20 +34,6 @@ export function bar(M, a, b, r, hex = TIMBER[0], surf = SURF.wood) {
   let u = [n[1] * k[2] - n[2] * k[1], n[2] * k[0] - n[0] * k[2], n[0] * k[1] - n[1] * k[0]]; const ul = Math.hypot(...u); u = u.map((v) => v / ul); const v = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]];
   const E = (e, s, t) => [0, 1, 2].map((i) => e[i] + (u[i] * s + v[i] * t) * r), C = [[-1, -1], [1, -1], [1, 1], [-1, 1]], m = (o) => u.map((q, i) => q * o[0] + v[i] * o[1]);
   for (let i = 0; i < 4; i++) { const p = C[i], q = C[(i + 1) % 4]; seen(M, E(a, ...p), E(a, ...q), E(b, ...q), E(b, ...p), m([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2])); } for (const [e, s] of [[a, -1], [b, 1]]) seen(M, E(e, -1, -1), E(e, 1, -1), E(e, 1, 1), E(e, -1, 1), n.map((q) => q * s));
-}
-
-/* a blade of the green stone, standing: rings of seven corners, each flake of a side stepped back from the one under it */
-export function shard(M, zone, { x, z, y0, y1, r, lean = [0, 0], flat = 0.7, yaw = 0, cut = 0, seed = 1, step = 3 }) {
-  const N = 7, n = Math.max(3, Math.round((y1 - y0) / step)), c = Math.cos(yaw), s = Math.sin(yaw), side = Array.from({ length: N }, (_, i) => 0.78 + 0.42 * hash(i, seed)), wide = (k) => (cut ? 1 - 0.3 * k : (1 - k * k * 0.42) * Math.min(1, (1 - k) * 3.4));
-  const at = (i, j, dk = 0) => { const k = j / n, a = (i + 0.35 * hash(i, seed, 9)) / N * TAU, R = r * (wide(k) + dk) * side[i % N], u = Math.cos(a) * R, w = Math.sin(a) * R * flat, h = lerp(y0, y1, k) + (j && j < n ? (hash(i % N, j, seed) - 0.5) * step * 0.7 : 0); return [x + lean[0] * (h - y0) + u * c + w * s, h, z + lean[1] * (h - y0) - u * s + w * c]; };
-  for (let j = 0; j < n; j++) for (let i = 0; i < N; i++) {
-    const q = hash(i, j, seed + 2), back = 0.1 + 0.07 * q, a = at(i, j), b = at((i + 1) % N, j), d = at(i, j + 1, j + 1 < n ? -back * 0 : 0), e = at((i + 1) % N, j + 1), m = [x + lean[0] * (a[1] - y0), 0, z + lean[1] * (a[1] - y0)], out = [(a[0] + b[0]) / 2 - m[0], 0.15, (a[2] + b[2]) / 2 - m[2]];
-    const lip = (p, t) => { const g = [x + lean[0] * (p[1] - y0), 0, z + lean[1] * (p[1] - y0)]; return [lerp(p[0], g[0], t), p[1], lerp(p[2], g[2], t)]; }, d2 = lip(d, back), e2 = lip(e, back), la = lerp(1, 0.75, q);
-    M.ink(GREEN[Math.floor(q * 4)], SURF.plain, 0.05); if (hash(i, j, seed + 4) < 0.5) { seen(M, a, b, e2, d2, out, la, la, 1.12, 1.12); if (j + 1 < n) { M.ink(PALE, SURF.plain, 0.05); seen(M, d2, e2, e, d, [0, -1, 0]); } }
-    else { const h = [lerp(a[0], e[0], 0.5) + out[0] * 0.03, lerp(a[1], e[1], 0.45), lerp(a[2], e[2], 0.5) + out[2] * 0.03]; const T = [[a, b], [b, e], [e, d], [d, a]]; T.forEach(([p, w], o) => { M.ink(GREEN[(Math.floor(q * 9) + o) % 4], SURF.plain, 0.05); const u = [p[0] - h[0], p[1] - h[1], p[2] - h[2]], v = [w[0] - h[0], w[1] - h[1], w[2] - h[2]], nn = (u[1] * v[2] - u[2] * v[1]) * out[0] + (u[0] * v[1] - u[1] * v[0]) * out[2] + (u[2] * v[0] - u[0] * v[2]) * out[1]; nn > 0 ? M.tri(h, p, w) : M.tri(h, w, p); }); }
-  }
-  if (cut) { M.ink(PALE, SURF.plain, 0.05); const h = [x + lean[0] * (y1 - y0), y1 + 0.05, z + lean[1] * (y1 - y0)]; for (let i = 0; i < N; i++) M.tri(h, at((i + 1) % N, n), at(i, n)); }
-  for (let j = 0; zone && j < n; j++) { const pts = []; for (let i = 0; i < N; i++) pts.push([lerp(at(i, j)[0], at(i, j + 1)[0], 0.5), lerp(at(i, j)[2], at(i, j + 1)[2], 0.5)]); const h = lerp(y0, y1, j / n), top = lerp(y0, y1, (j + 1) / n); if (r * wide((j + 0.5) / n) < 0.15) continue; zone.prism(bulging(pts), h - 0.3, top); if (cut && j === n - 1) zone.prism(bulging(pts), 0, 0, y1); }
 }
 
 /* a wooden stair: a slope to walk, its treads, its strings, a rail on the side that is open and legs to the rock */
@@ -71,13 +55,13 @@ const lamp = (M, x, y, z, post) => { M.ink(0xffc070, SURF.window, 0.02).box(x, y
 export function* hall(g, zone) {
   const M = new RoomMesher(4015, 0), W = new RoomMesher(4016, 2.4), A = new RoomMesher(4017, 0), out = { fires: [], glows: [], spots: [], chests: [], lamps: [] };
   /* ---------------- the rock round it, and the roof ---------------- */
-  const N = 120, ROWS = 24, top = 6, wall = (i, j) => { const a = (i % N) / N * TAU, [x, z] = P.onRim(a), y = lerp(-35.4, top, j / ROWS), k = 1.002 + 0.045 * hash(i % N, j, 1) + 0.02 * hash(Math.floor((i % N) / 5), Math.floor(j / 4), 6) + (j === ROWS ? -0.01 : 0); return [x * k, y + (j && j < ROWS ? (hash(i % N, j, 2) - 0.5) * 1.1 : 0), z * k]; };
+  const N = 120, ROWS = 24, top = 6, wall = (i, j) => { const a = (i % N) / N * TAU, [x, z] = P.onRim(a), y = lerp(-35.4, top, j / ROWS), q = i % N, sw = (w, h, t) => { const m = Math.round(N / w), f = q / N * m; return swell(f, j / h, t) * (1 - Math.max(0, f - m + 1)) + swell(f - m, j / h, t) * Math.max(0, f - m + 1); }, k = 1.002 + 0.05 * sw(5, 3.4, 1) + 0.016 * sw(2, 1.4, 2) + (j === ROWS ? -0.01 : 0); return [x * k, y + (j && j < ROWS ? (hash(i % N, j, 2) - 0.5) * 0.5 : 0), z * k]; };
   for (let j = 0; j < ROWS; j++) for (let i = 0; i < N; i++) {
-    const a = wall(i, j), b = wall(i + 1, j), c = wall(i + 1, j + 1), d = wall(i, j + 1), mx = (a[0] + b[0]) / 2, mz = (a[2] + b[2]) / 2, low = P.level(mx * 0.95, mz * 0.95); if (d[1] < low - 0.6 && c[1] < low - 0.6) continue;
+    const a = wall(i, j), b = wall(i + 1, j), c = wall(i + 1, j + 1), d = wall(i, j + 1), mx = (a[0] + b[0]) / 2, mz = (a[2] + b[2]) / 2, low = Math.min(...[[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]].map(([u, v]) => P.level(mx * 0.95 + u, mz * 0.95 + v))); if (d[1] < low - 0.6 && c[1] < low - 0.6) continue;
     if (Math.abs(mx) < 2.2 && mz < 0 && d[1] < FOOT + 5.2) continue;   /* where they broke through */
     crag(M, a, b, c, d, [-mx, 0, -mz], mx < -20 && mz > 4 && a[1] > -4 ? 0.1 : 0.62);
   } yield;
-  const RINGS = 10, over = (i, j) => { const a = (i % N) / N * TAU, [x, z] = P.onRim(a), k = 1 - j / RINGS; if (!j) return wall(i, ROWS); const e = j > 4 ? 4 : j > 2 ? 2 : 1, m = i % e; if (m) { const p = over(i - m, j), q = over(i - m + e, j); return p.map((v, o) => lerp(v, q[o], m / e)); } return [x * k, P.dome(x * k, z * k) + (hash(i % N, j, 3) - 0.35) * 1.3, z * k]; };
+  const RINGS = 10, over = (i, j) => { const a = (i % N) / N * TAU, [x, z] = P.onRim(a), k = 1 - j / RINGS; if (!j) return wall(i, ROWS); const e = j > 4 ? 4 : j > 2 ? 2 : 1, m = i % e; if (m) { const p = over(i - m, j), q = over(i - m + e, j); return p.map((v, o) => lerp(v, q[o], m / e)); } return [x * k, P.dome(x * k, z * k) + (swell(x * k / 5, z * k / 5, 3) - 0.35) * 1.7, z * k]; };
   for (let j = 0; j < RINGS; j++) for (let i = 0; i < N; i += j > 4 ? 4 : j > 2 ? 2 : 1) { const s = j > 4 ? 4 : j > 2 ? 2 : 1, a = over(i, j), b = over(i + s, j), c = over(i + s, j + 1), d = over(i, j + 1); if ([a, b, c, d].some((q) => Math.abs(q[0] - CAGE.x) < 1.7 && Math.abs(q[2] - CAGE.z) < 1.7) || (Math.abs((a[0] + c[0]) / 2 - CAGE.x) < 1.6 && Math.abs((a[2] + c[2]) / 2 - CAGE.z) < 1.6)) continue; crag(M, a, b, c, d, [0, -1, 0]); }
   yield;
   /* ---------------- the floors, by squares, each at its own level, and the faces between them ---------------- */
@@ -85,21 +69,28 @@ export function* hall(g, zone) {
   const strip = (f, x0, x1, z1, y, n = 2) => { for (let x = x0; x < x1 - 0.01; x += S) { const xb = Math.min(x1, x + S), a = f(x), b = f(xb); const m = Math.max(1, Math.round((z1((x + xb) / 2) - (a + b) / 2) / n)); for (let k = 0; k < m; k++) { const p = (X, e, t) => [X, y, lerp(e, z1(X), t)]; crag(M, p(x, a, k / m), p(xb, b, k / m), p(xb, b, (k + 1) / m), p(x, a, (k + 1) / m), [0, 1, 0], 0.9); } } };
   const south = (x) => { let z = RZ; for (let i = 0; i < 40 && P.rim(x, z) < 1.03; i++) z += 0.2; for (let i = 0; i < 160 && P.rim(x, z) > 1.03; i++) z -= 0.2; return z; }, RZ = P.RZ, north = (x) => -south2(x), south2 = (x) => { let z = RZ + 2; for (let i = 0; i < 170 && P.rim(x, -z) > 1.03; i++) z -= 0.2; return z; };
   strip(P.edgeA, -36.5, 36.5, south, LEDGE); strip((x) => north(x), 12.2, 36.5, (x) => P.edgeBz(x), SHELF); strip((x) => north(x), -36.5, -12, (x) => P.edgeCz(x), GALLERY); strip((x) => P.edgeCz(x) - 0.4, -36.5, -29.4, () => 6.5, GALLERY);
-  for (let x = -36; x < 36; x += S) for (let z = -26; z < 12; z += S) { const l = lv(x + 1, z + 1); if (l !== LEDGE && l > FOOT - 1 && l < FOOT + 0.1 || lv(x, z) < GALLERY - 5 || lv(x + S, z + S) < GALLERY - 5) { const y = (a, b) => FOOT - 0.55 * Math.min(1, Math.max(0, (a - 19) / 5)) + (hash(a, b) - 0.9) * 0.12; crag(M, [x, y(x, z), z], [x + S, y(x + S, z), z], [x + S, y(x + S, z + S), z + S], [x, y(x, z + S), z + S], [0, 1, 0], 0.9); } }
+  for (let x = -36; x < 36; x += S) for (let z = -26; z < 12; z += S) { const l = lv(x + 1, z + 1); if (l !== LEDGE && l > FOOT - 1 && l < FOOT + 0.1 || lv(x, z) < GALLERY - 5 || lv(x + S, z + S) < GALLERY - 5) { const y = (a, b) => FOOT - 0.55 * Math.min(1, Math.max(0, (a - 19) / 5)) + (swell(a / 6, b / 6) - 1) * 0.05; crag(M, [x, y(x, z), z], [x + S, y(x + S, z), z], [x + S, y(x + S, z + S), z + S], [x, y(x, z + S), z + S], [0, 1, 0], 0.9); } }
   /* a face along a line of its edge, under a lip: a row of buttresses, the rock set back a hand from where a body stops */
-  const face = (pts, y1, y0, nx, nz) => { const R = Math.max(2, Math.round((y1 - y0) / 1.7)); for (let i = 0; i + 1 < pts.length; i++) for (let j = 0; j < R; j++) { const p = (q, i2, jj) => { const y = lerp(y1, y0, jj / R), s = jj ? 0.42 + 0.7 * hash(i2, jj, y1) - 0.3 * (jj / R) : 0.02; return [q[0] - nx * s, y, q[1] - nz * s]; }; crag(M, p(pts[i], i, j), p(pts[i + 1], i + 1, j), p(pts[i + 1], i + 1, j + 1), p(pts[i], i, j + 1), [nx, 0.1, nz]); } };
-  const line = (a, b, f) => { const o = []; for (let v = a; v < b - 0.01; v += 1.7) o.push(f(v)); o.push(f(b)); return o; };
-  face(line(-36.5, 36.5, (x) => [x, P.edgeA(x)]), LEDGE, FOOT - 1, 0, -1); face(line(12, 36.5, (x) => [x, P.edgeBz(x)]), SHELF, FOOT - 1, 0, 1); face(line(-26.5, -8, (z) => [P.edgeBx(z), z]), SHELF, FOOT - 1, -1, 0);
-  face(line(-29.4, -12, (x) => [x, P.edgeCz(x)]), GALLERY, FOOT - 1, 0, 1); face(line(-26.5, 3, (z) => [P.edgeCx(z), z]), GALLERY, FOOT - 1, 1, 0); face(line(-36.5, -29.4, (x) => [x, 6.5]), GALLERY, FOOT - 1, 0, 1); face(line(3, 6.5, (z) => [-29.4, z]), GALLERY, FOOT - 1, 1, 0);
+  /* where two of them meet at a corner (`e0`, `e1`: the other's own way out) both end on the same line; and a lip under the floor's edge hides what the squares above do not reach */
+  const face = (pts, y1, y0, nx, nz, e0, e1) => { const R = Math.max(2, Math.round((y1 - y0) / 1.7)), L = pts.length - 1; for (let i = 0; i < L; i++) for (let j = -1; j < R; j++) { const p = (q, i2, jj) => { const e = (i2 === 0 && e0) || (i2 === L && e1) || [0, 0], y = jj < 0 ? y1 - 0.02 : lerp(y1 - 0.02, y0, jj / R), s = jj < 0 ? 1.5 : jj ? 0.3 + 0.85 * swell(q[0] / 4 + q[1] / 4, jj / 2, y1) - 0.3 * (jj / R) : 0.02; return [q[0] - (nx + e[0]) * s, y, q[1] - (nz + e[1]) * s]; }; crag(M, p(pts[i], i, j), p(pts[i + 1], i + 1, j), p(pts[i + 1], i + 1, j + 1), p(pts[i], i, j + 1), j < 0 ? [0, 1, 0] : [nx, 0.1, nz]); } };
+  const line = (a, b, f) => { const o = []; for (let v = a; v < b - 0.3; v += 2) o.push(f(v)); o.push(f(b)); return o; }, meet = (fx, fz, x, z) => { for (let i = 0; i < 9; i++) { x = fx(z); z = fz(x); } return [x, z]; };
+  const B = meet(P.edgeBx, P.edgeBz, 12, -8), C = meet(P.edgeCx, P.edgeCz, -12, 3), D = [-29.4, 6.5], cz = P.edgeCz(-29.4);
+  face(line(-36.5, 36.5, (x) => [x, P.edgeA(x)]), LEDGE, FOOT - 1, 0, -1);
+  face([B, ...line(13.5, 36.5, (x) => [x, P.edgeBz(x)])], SHELF, FOOT - 1, 0, 1, [-1, 0]); face([...line(-26.5, -10, (z) => [P.edgeBx(z), z]), B], SHELF, FOOT - 1, -1, 0, null, [0, 1]);
+  face([...line(-30.9, -13.6, (x) => [x, P.edgeCz(x)]), C], GALLERY, FOOT - 1, 0, 1, null, [1, 0]); face([...line(-26.5, 1.4, (z) => [P.edgeCx(z), z]), C], GALLERY, FOOT - 1, 1, 0, null, [0, 1]);
+  face([[-36.5, 6.5], [-34, 6.5], [-31.6, 6.5], D], GALLERY, FOOT - 1, 0, 1, null, [1, 0]); face([[-29.4, cz - 1.5], [-29.4, cz + 0.8], D], GALLERY, FOOT - 1, 1, 0, null, [0, 1]);
   yield;
   /* loose rock at the feet of the walls, solid */
   for (let i = 0; i < 46; i++) { const a = hash(i, 1) * TAU, k = 0.8 + 0.16 * hash(i, 2), [x0, z0] = P.onRim(a), x = x0 * k, z = z0 * k, l = lv(x, z), r = 0.4 + hash(i, 4) * 0.9; if ((l === LEDGE && Math.abs(x) < 16) || STAIRS.some((s) => { const dx = s.b[0] - s.a[0], dz = s.b[1] - s.a[1], t = Math.min(1.15, Math.max(-0.15, ((x - s.a[0]) * dx + (z - s.a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - s.a[0] - dx * t, z - s.a[1] - dz * t) < 3.6; }) || Math.abs(x) < 5 && z < 0 || (l === LEDGE && x < -20) || (l === GALLERY && x < -28)) continue; lump(M, x, l + r * 0.3, z, r, i * 7); zone.circle(x, z, r * 0.95, l - 1, l + r * 1.2); }
   /* ---------------- the blade ---------------- */
-  shard(A, zone, { x: 0, z: 0, y0: FOOT - 1.5, y1: 11, r: 5.4, lean: [0.02, 0.012], yaw: 0.5, seed: 3 });
-  shard(A, zone, { x: SPUR.x, z: SPUR.z, y0: FOOT - 1, y1: SPUR.top, r: 2.6, flat: 0.85, lean: [0, 0], cut: 1, seed: 8 });
-  for (const [x, z, h, r, lx, lz, s] of [[-5.4, 2.8, 17, 2.2, -0.1, 0.05, 5], [-3.2, -4.6, 11, 1.7, -0.08, -0.16, 6], [6.4, 3.4, 8.5, 1.5, 0.2, 0.12, 7], [1.2, 5.6, 6, 1.3, 0.05, 0.3, 9], [-7.8, -1.6, 5.5, 1.1, -0.35, -0.08, 10], [8.8, -1.2, 4.6, 1, 0.38, -0.05, 11], [2.2, -7, 5, 1.1, 0.1, -0.35, 12]]) shard(A, zone, { x, z, y0: FOOT - 0.8, y1: FOOT + h, r, lean: [lx, lz], seed: s, step: 2.2 });
+  const F0 = FOOT - 1.5; crystal(A, zone, { at: [0, F0, 0], axis: [0.02, 1, 0.012], h: 11 - F0, r: 5.6, flat: 0.72, yaw: -0.5, seed: 4, head: [0.42, 0.74] });
+  /* two that grew up its side */
+  crystal(A, zone, { at: [-3.6, F0, -1.6], axis: [-0.035, 1, -0.03], h: 31, r: 3, flat: 0.8, yaw: 0.3, seed: 12, head: [0.6, 0.84] }); crystal(A, zone, { at: [0.6, F0, 3], axis: [0.01, 1, 0.045], h: 23, r: 2.5, flat: 0.8, yaw: 1.1, seed: 21, head: [0.6, 0.84] });
+  /* the spur under the weight, broken off level */
+  crystal(A, zone, { at: [SPUR.x, F0, SPUR.z], h: SPUR.top - F0, r: 2.5, flat: 0.9, yaw: 0.4, seed: 8, cut: true });
+  for (const [x, z, h, r, lx, lz, s] of [[-5.4, 2.8, 17, 1.9, -0.16, 0.08, 5], [-3.2, -4.6, 11, 1.5, -0.12, -0.24, 6], [6.4, 3.4, 8.5, 1.3, 0.34, 0.2, 7], [1.2, 5.6, 6, 1.1, 0.08, 0.45, 9], [-7.8, -1.6, 5.5, 0.95, -0.55, -0.12, 10], [8.8, -1.2, 4.6, 0.85, 0.6, -0.08, 11], [2.2, -7, 5, 0.95, 0.15, -0.55, 12], [-6.6, -4.8, 3.6, 0.6, -0.6, -0.45, 13], [4.8, 5.4, 3.2, 0.55, 0.5, 0.75, 14], [6.8, -5.2, 3.4, 0.6, 0.6, -0.6, 15]]) crystal(A, zone, { at: [x, FOOT - 0.8, z], axis: [lx, 1, lz], h: h + 0.8, r, yaw: s, seed: s, cell: 3 });
   /* veins of it in the walls, each a row of points that stand out of the rock */
-  for (const [a, y] of [[-0.45, -6], [0.35, -22], [2.5, -4], [3.5, -14], [4.4, -20], [5.35, -4], [1.15, 3.6]]) for (let i = 0; i < 6; i++) { const [x, z] = P.onRim(a + (i - 2.5) * 0.035), h = y + (i - 2.5) * 0.9 + hash(i, a) * 1.2, r = 0.25 + 0.3 * hash(i, y), k = 1.02, l = 0.94 - 0.05 * hash(i, y, 3); const c = [x * k, h, z * k], t = [x * l, h + 0.7, z * l], u = [z / 30 * r, 0, -x / 30 * r]; const R = [[u[0], r * 0.4, u[2]], [0, r, 0], [-u[0], -r * 0.2, -u[2]], [0, -r, 0]].map((q) => [c[0] + q[0], c[1] + q[1], c[2] + q[2]]); for (let q = 0; q < 4; q++) { const b = R[(q + 1) % 4], m = [(R[q][0] + b[0]) / 2 - c[0], (R[q][1] + b[1]) / 2 - c[1], (R[q][2] + b[2]) / 2 - c[2]]; A.ink(q % 2 ? GREEN[1] : PALE, SURF.plain, 0.05); const e = [R[q][0] - t[0], R[q][1] - t[1], R[q][2] - t[2]], f = [b[0] - t[0], b[1] - t[1], b[2] - t[2]]; (e[1] * f[2] - e[2] * f[1]) * m[0] + (e[2] * f[0] - e[0] * f[2]) * m[1] + (e[0] * f[1] - e[1] * f[0]) * m[2] > 0 ? A.tri(t, R[q], b) : A.tri(t, b, R[q]); } }
+  for (const [a, y] of [[-0.45, -6], [0.35, -22], [2.5, -4], [3.5, -14], [4.4, -20], [5.35, -4], [1.15, 3.6]]) for (let i = 0; i < 6; i++) { const w = a + (i - 2.5) * 0.035, [x, z] = P.onRim(w), l = Math.hypot(x, z), h = y + (i - 2.5) * 0.9 + hash(i, a) * 1.2; for (const [q, t] of [[1, 0], [0.6, 0.35]]) crystal(A, null, { at: [x * 1.045 + t * z / l, h - t, z * 1.045 - t * x / l], axis: [-x / l + (hash(i, y, 4) - 0.5) * 0.9, 0.45 + 0.5 * hash(i, y), -z / l + (hash(i, y, 5) - 0.5) * 0.9], h: (2.6 + 1.6 * hash(i, y, 3)) * q, r: 0.34 * q + 0.1, seed: i * 3 + q * 7, cell: 9 }); }
   yield;
   /* ---------------- the timber: stairs, rails, the gantry ---------------- */
   stair(W, zone, STAIRS[0], [-1, 1]); stair(W, zone, STAIRS[1], [-1, 1]); stair(W, zone, STAIRS[2], [1]);
@@ -115,9 +106,9 @@ export function* hall(g, zone) {
   /* ---------------- the ledge: rails, tubs, the bench, the iron face ---------------- */
   for (const s of [-0.38, 0.38]) W.ink(IRON, SURF.plain, 0.05).box(-16, 0.05, P.RAIL + s, 15.5, 0.05, 0.045); for (let x = -31; x < -1; x += 0.9) W.ink(TIMBER[1], SURF.wood, 0.1).box(x, 0.0, P.RAIL, 0.11, 0.045, 0.7);
   { const { x, z } = P.BENCH; W.ink(TIMBER[0], SURF.wood, 0.1).box(x, 0.8, z, 1.25, 0.07, 0.5); for (const a of [-1, 1]) for (const b of [-1, 1]) W.box(x + a * 1.1, 0.37, z + b * 0.38, 0.07, 0.37, 0.07); W.ink(ROCK[1], SURF.stone, 0.08).box(x - 0.3, 0.93, z + 0.05, 0.34, 0.07, 0.28); zone.box(x, z, 1.25, 0.5, 0, -1, 0.9);
-    shard(A, null, { x: x - 0.3, z: z + 0.05, y0: 0.98, y1: 1.42, r: 0.13, seed: 21, step: 0.12 }); for (let i = 0; i < 9; i++) shard(A, null, { x: x + 0.25 + hash(i, 1) * 0.8, z: z - 0.35 + hash(i, 2) * 0.7, y0: 0.86, y1: 0.93 + hash(i, 3) * 0.16, r: 0.05, lean: [hash(i, 4) - 0.5, hash(i, 5) - 0.5], seed: 30 + i, step: 0.06 }); for (let i = 0; i < 30; i++) shard(A, null, { x: x - 1.2 + hash(i, 7) * 2.6, z: z - 1.5 + hash(i, 8) * 1.1, y0: 0, y1: 0.05 + hash(i, 9) * 0.08, r: 0.05, lean: [hash(i, 4) * 2 - 1, hash(i, 5) * 2 - 1], seed: 50 + i, step: 0.05 });
+    crystal(A, null, { at: [x - 0.3, 0.98, z + 0.05], h: 0.44, r: 0.13, seed: 21 }); for (let i = 0; i < 9; i++) crystal(A, null, { at: [x + 0.25 + hash(i, 1) * 0.8, 0.86, z - 0.35 + hash(i, 2) * 0.7], h: (0.93 + hash(i, 3) * 0.16) - (0.86), r: 0.05, axis: [hash(i, 4) - 0.5, 1, hash(i, 5) - 0.5], seed: 30 + i }); for (let i = 0; i < 30; i++) crystal(A, null, { at: [x - 1.2 + hash(i, 7) * 2.6, 0, z - 1.5 + hash(i, 8) * 1.1], h: (0.05 + hash(i, 9) * 0.08) - (0), r: 0.05, axis: [hash(i, 4) * 2 - 1, 1, hash(i, 5) * 2 - 1], seed: 50 + i });
     /* the pieces she has made, on a rack behind her */
-    bar(W, [x + 0.4, 0, z + 3], [x + 0.4, 1.9, z + 3], 0.06); bar(W, [x + 2.6, 0, z + 3], [x + 2.6, 1.9, z + 3], 0.06); bar(W, [x + 0.3, 1.5, z + 3], [x + 2.7, 1.5, z + 3], 0.05, TIMBER[2]); for (let i = 0; i < 4; i++) shard(A, null, { x: x + 0.75 + i * 0.5, z: z + 2.86, y0: 0.5, y1: 1.3 + 0.35 * hash(i, 6), r: 0.06, flat: 0.3, seed: 90 + i, step: 0.14 }); zone.box(x + 1.5, z + 3, 1.2, 0.14, 0, -1, 1.9); }
+    bar(W, [x + 0.4, 0, z + 3], [x + 0.4, 1.9, z + 3], 0.06); bar(W, [x + 2.6, 0, z + 3], [x + 2.6, 1.9, z + 3], 0.06); bar(W, [x + 0.3, 1.5, z + 3], [x + 2.7, 1.5, z + 3], 0.05, TIMBER[2]); for (let i = 0; i < 4; i++) crystal(A, null, { at: [x + 0.75 + i * 0.5, 0.5, z + 2.86], h: (1.3 + 0.35 * hash(i, 6)) - (0.5), r: 0.06, axis: [0, 1, 0], seed: 90 + i }); zone.box(x + 1.5, z + 3, 1.2, 0.14, 0, -1, 1.9); }
   { const { x, z } = P.FIRE; W.ink(IRON, SURF.plain, 0.06).drum(x, 0, z, 0.3, 0.55, 0.75, 9); W.ink(0xff8a30, SURF.ember, 0.1).drum(x, 0.62, z, 0.48, 0.2, 0.2, 9); zone.circle(x, z, 0.55, -1, 0.9); out.fires.push({ x, y: 0.78, z, r: 0.42, baked: true }); }
   for (const [x, z, y] of [[-25, 19, 0], [-22.6, 20.4, 0], [16.2, 20.6, 0], [18, 19.4, 0], [28, -14.4, SHELF], [-20, -14, GALLERY]]) tub(W, zone, x, z, y, hash(x) * 3, true);
   for (let i = 0; i < 12; i++) { const z = 13 + i * 0.74, r = 0.4 + hash(i, 41) * 0.5, x = -36 * Math.cbrt(1 - (z / 26) ** 3) + 0.9 + hash(i, 40) * 0.8; if (z < 21) zone.circle(x, z, r * 0.9, -1, r); lump(M, x, r * 0.3, z, r, 200 + i, 0.8); }
@@ -140,7 +131,7 @@ export function* hall(g, zone) {
   { const w = new THREE.Mesh(new THREE.PlaneGeometry(18, 20), new THREE.MeshBasicMaterial({ color: 0x07090b, transparent: true, opacity: 0.86, side: THREE.DoubleSide })); w.rotation.x = -Math.PI / 2; w.position.set(29.5, FOOT - 0.3, 2); w.name = 'mark:mine:water'; g.add(w); }
   LAMPS.forEach(([x, y, z, p]) => out.glows.push({ x, y, z, r: 0.12, reach: 9 + p * 0.25, color: [1.15, 0.8, 0.5] }));
   const lamps = [...LAMPS.map(([x, y, z, p, reach]) => ({ x, y, z, p, reach })), { x: 0, y: 9, z: 8, p: 60, reach: 46 }, { x: -16, y: -12, z: 2, p: 60, reach: 42 }, { x: 18, y: -20, z: 3, p: 60, reach: 42 }, { x: 2, y: -26, z: -14, p: 34, reach: 34 }], occ = [[-36, FOOT - 1, 11.6, 36, -0.6, 27], [12.6, FOOT - 1, -27, 36, SHELF - 0.6, -8.6], [-36, FOOT - 1, -27, -12.6, GALLERY - 0.6, 2.6], [-3, FOOT - 1, -2, 3, 0, 2], [-40, FOOT - 1, -34.9, -2.1, 30, -27.5], [2.1, FOOT - 1, -34.9, 40, 30, -27.5], [-40, FOOT + 6.4, -50, 40, 30, -27.5]];
-  const a = finish(M, 'mark:mine:rock', { lamps, panes: [], occ, base: [0.13, 0] }, rock); yield; const b = finish(W, 'mark:mine:timber', { lamps, panes: [], occ, base: [0.1, 0] }, rock); yield;
+  worn(M); yield; const a = finish(M, 'mark:mine:rock', { lamps, panes: [], occ, base: [0.13, 0] }, bedrock); yield; const b = finish(W, 'mark:mine:timber', { lamps, panes: [], occ, base: [0.1, 0] }, rock); yield;
   const c = finish(A, 'mark:mine:blade', { lamps: [...lamps, { x: -9, y: -6, z: 9, p: 60, reach: 40 }, { x: 10, y: 4, z: 8, p: 50, reach: 40 }], panes: [], occ: [], base: [0.16, 0] }, adamant); for (const m of [a, b, c]) { m.castShadow = false; m.receiveShadow = false; g.add(m); }
   return out;
 }

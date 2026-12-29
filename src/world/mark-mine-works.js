@@ -14,7 +14,7 @@ import { Mesher, SURF } from './kit.js';
 import { lambert } from '../render/shared.js';
 import { rng, clamp, lerp } from '../core/util.js';
 import * as P from './mark-mine-plan.js';
-import { bar, rock, adamant } from './mark-mine-hall.js';
+import { bar, rock, adamant, bedrock } from './mark-mine-hall.js';
 import './mark-mine-sounds.js';
 
 const { ID, CAGE, FOOT, SHELF, SPUR, DONE } = P, heard = (n, x, y, z, v = 1) => G.sound && G.sound.play(n, { x, y, z }, v);
@@ -101,5 +101,5 @@ export function stillFalls() { for (const f of Falls.on) f.m.visible = false; Fa
 
 export function* works(g, zone) { yield* makeCage(g, zone); yield* makeWeight(g); yield* makeRocks(g); }
 /* the light down here is what they carried down, the same at noon and midnight; the blade takes more of it, and all but burns when it rings */
-export function lights() { const u = rock.userData.u, a = adamant.userData.u, f = 1 + 0.03 * Math.sin(G.t * 7.3) + 0.02 * Math.sin(G.t * 11.9), k = weight.ring; u.uLampCol.value.set(1.25 * f, 0.95 * f, 0.7 * f); u.uSkyIn.value.set(0, 0, 0); a.uLampCol.value.set(lerp(1.0, 3.2, k), lerp(1.0, 5, k), lerp(0.86, 3.8, k)); a.uSkyIn.value.set(0, 0, 0); }
+export function lights() { const u = rock.userData.u, a = adamant.userData.u, b = bedrock.userData.u, f = 1 + 0.03 * Math.sin(G.t * 7.3) + 0.02 * Math.sin(G.t * 11.9), k = weight.ring; u.uLampCol.value.set(1.25 * f, 0.95 * f, 0.7 * f); u.uSkyIn.value.set(0, 0, 0); b.uLampCol.value.copy(u.uLampCol.value); b.uSkyIn.value.set(0, 0, 0); a.uLampCol.value.set(lerp(1.25, 4.4, k), lerp(1.25, 6.4, k), lerp(1.1, 5, k)); a.uSkyIn.value.set(0, 0, 0); }
 export function run(p, dt) { runCage(p, dt); runWeight(p, dt); runFalls(p, dt); lights(); }
