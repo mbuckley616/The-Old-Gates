@@ -199,7 +199,7 @@ class Body extends Deck {
 //   sprint          springs from hold to hold, and Space does it once, further. Neither costs stamina: what costs it is holding on while he shakes (actors/titan-fight.js) and striking.
 /* `take`: how far from the chest a face is taken by one who runs or falls at it. `wide`: the same for one who has been stopped by it. `off`: how far out the body hangs. `up`, `side`, `down`: metres a second.
    `spring`: how far a leap goes with sprint held, how often, and by Space. `far`: the furthest the hands find the next hold by themselves */
-const GRAB = { take: 0.75, wide: 1.5, push: 0.09, chest: 1.12, off: 0.36, up: 1.75, side: 1.2, down: 1.6, spring: [1.7, 0.62, 2.6], far: 3.4 }, mv = [0, 0];
+const GRAB = { take: 0.75, wide: 1.5, push: 0.09, chest: 1.12, off: 0.36, up: 1.9, side: 1.2, down: 1.6, spring: [1.7, 0.62, 2.6], far: 3.4 }, mv = [0, 0];
 const _r = new V3(), _t = new V3(), _g = new V3(), _f = new V3(), SIDES = [0.6, 1.15, 1.7];
 export const Grip = {
   on: false, s: -1, c: new V3(), n: new V3(), m: new V3(0, 0, 1), q: new V3(), wait: 0, push: 0, o: new V3(), way: null, leap: null, still: 0, side: 1, veer: 0, veerT: -9, felt: 0, sprung: 0, quit: false, o0: -1, left: Infinity, low: Infinity, led: null, v: -1,
@@ -222,6 +222,10 @@ export const Grip = {
       if (p.riding) p.riding = null; Object.assign(p, { stone: s, boarding: B, mode: 'mantle', u: 0, act: null, block: false, hung: null, man: { x0: p.pos.x, y0: p.pos.y, z0: p.pos.z, x, y: g, z, secs: 0.45 + 0.25 * sat((g - p.pos.y) / 1.5) } }); this.on = false; this.wait = G.t + 0.1; return true;
     }
     return false;
+  },
+  stand(p) {
+    this.flat = 0; const B = Him.body, x = this.c.x + this.n.x * 0.1, z = this.c.z + this.n.z * 0.1; B.under = -1; const g = B.ground(x, z, this.c.y, -1e9), s = B.under; if (s < 0 || Math.abs(g - this.c.y) > 0.5 || B.ceil(x, z, g + 0.2, g + 1.85) < Infinity || B.within(x, g + 0.9, z)) return false; let n = 0; for (const [a, b] of [[0.45, 0], [-0.45, 0], [0, 0.45], [0, -0.45]]) if (Math.abs(B.ground(x + a, z + b, g + 0.3, -1e9) - g) < 0.6) n++; if (n < 3) return false;
+    Object.assign(p, { stone: s, boarding: B, mode: 'mantle', u: 0, act: null, block: false, hung: null, man: { x0: p.pos.x, y0: p.pos.y, z0: p.pos.z, x, y: g, z, secs: 0.35 } }); this.on = false; this.wait = G.t + 0.2; return true;
   },
   letGo(p, x = 0, y = 0, z = 0) { this.on = false; this.leap = null; this.wait = G.t + 0.45; this.quit = true; p.hung = null; if (p.mode === 'ride') p.mode = 'move'; p.vel.set(x, y, z); p.grounded = false; p.airT = 0.1; p.stone = this.s; },
   /* with no key but the way: pushed at a face from a standing, flown at in the air, or a floor under one that has turned too steep */
@@ -287,9 +291,14 @@ export const Grip = {
   carried(d) { this.c.applyMatrix4(d); this.n.transformDirection(d); this.m.transformDirection(d); this.o.applyMatrix4(d); if (this.leap) { this.leap.from.applyMatrix4(d); this.leap.out.transformDirection(d); } },
   /* within the skin of his trunk or his heads, however one came there (they are hollow, and overlap): out, on to the nearest corner of him that is in the open */
   freed(p, dt) {
-    if (p.stone < 0 && !this.on || p.dead || this.leap || (this.inT = (this.inT || 0) + dt) < 0.4) return false; this.inT = 0; const B = Him.body, at = B.within(p.pos.x, p.pos.y + 1.1, p.pos.z); this.ins = /^(hips|chest|head)$/.test(at) ? (this.ins || 0) + 1 : 0; if (this.ins < 2 || !(this.on || this.free(p))) return false;
-    if (!this.on) { this.c.set(p.pos.x, p.pos.y + GRAB.chest, p.pos.z); this.s = p.stone; } let v = -1, best = 1e9; const M = Him.map; if (!M.next) return false; for (let i = 0; i < M.next.length; i++) { if (M.next[i] === 65535) continue; _t.fromArray(M.pos, i * 3).applyMatrix4(B.bones[M.stone[i * 4]].matrixWorld); const d = _t.distanceToSquared(this.c); if (d < best) { best = d; v = i; _g.copy(_t); } } if (v < 0) return false; const q = B.nearestTo(_g.x, _g.y, _g.z, 0.5, null, _a); if (!q) return false;
-    const o = q.o; if (!this.on) { this.take(p, q); this.c.set(p.pos.x, p.pos.y + GRAB.chest, p.pos.z); this.o.copy(this.c); this.x0.set(0, -GRAB.chest, 0); this.k = 1; } this.ins = 0; this.out = (this.out || 0) + 1; this.fly(_g, o, 0.3, 0); return true;
+    if (p.stone < 0 && !this.on || p.dead || this.leap || (this.inT = (this.inT || 0) + dt) < 0.4) return false; this.inT = 0; const B = Him.body, at = B.within(p.pos.x, p.pos.y + 1.1, p.pos.z); this.ins = at && at !== 'floor' ? (this.ins || 0) + 1 : 0; if (this.ins < 2 || !(this.on || this.free(p))) return false;
+    if (!this.on) { this.c.set(p.pos.x, p.pos.y + GRAB.chest, p.pos.z); this.s = p.stone; } let v = -1, best = 1e9; const M = Him.map; if (!M.next) return false;
+    if (!/^(hips|chest|head)$/.test(at)) { /* the crook of an arm closes on whoever is in it as the arm folds: out to the nearest face of it, with air before it */ const F = B.F, L = []; for (let i = 0, o = 0; i < B.n; i++, o += W) { if (!this.may(F[o + 10]) && F[o + 10] < 0.64) continue; const x = (F[o] + F[o + 3] + F[o + 6]) / 3, y = (F[o + 1] + F[o + 4] + F[o + 7]) / 3, z = (F[o + 2] + F[o + 5] + F[o + 8]) / 3, d = Math.hypot(x - this.c.x, y - this.c.y, z - this.c.z); if (d < 7) L.push([d, o, x, y, z]); } L.sort((a, b) => a[0] - b[0]); let n = 0; for (const [, o, x, y, z] of L) { if (++n > 60) break; if (B.within(x + F[o + 9] * 0.8, y + F[o + 10] * 0.8, z + F[o + 11] * 0.8)) continue; _g.set(x, y, z); return this.outOf(p, o); } return false; }
+    for (let i = 0; i < M.next.length; i++) { if (M.next[i] === 65535) continue; _t.fromArray(M.pos, i * 3).applyMatrix4(B.bones[M.stone[i * 4]].matrixWorld); const d = _t.distanceToSquared(this.c); if (d < best) { best = d; v = i; _g.copy(_t); } } if (v < 0) return false; const q = B.nearestTo(_g.x, _g.y, _g.z, 0.5, null, _a); if (!q) return false;
+    return this.outOf(p, q.o);
+  },
+  outOf(p, o) {
+    if (!this.on) { const g = _g.clone(); this.take(p, { o }); _g.copy(g); this.c.set(p.pos.x, p.pos.y + GRAB.chest, p.pos.z); this.o.copy(this.c); this.x0.set(0, -GRAB.chest, 0); this.k = 1; } this.ins = 0; this.out = (this.out || 0) + 1; this.fly(_g, o, 0.3, 0); return true;
   },
   update(dt) {
     const p = G.player, B = Him.body; this.freed(p, dt); if (!this.on) { if (p.zone === HERE.zone) this.look(p, dt); return; }
@@ -303,6 +312,8 @@ export const Grip = {
       if (Input.buffered('dodge', 0.13)) { this.letGo(p, hx, 0, hz); return; }
       if (ux || uy) {
         if (this.climbsDown) _d.set(0, -1, 0).addScaledVector(this.n, this.n.y).normalize(); else this.steer(ux, uy, _d); const up = _d.y, to = _f.copy(_d), pace = (up > 0.5 ? GRAB.up : up < -0.5 ? GRAB.down : GRAB.side) * (run ? 1.2 : 1) * this.k * (this.climbsDown ? 1.6 : 1), by = pace * dt;
+        /* what is no steeper than a stair is walked, not climbed: they get up on it */
+        this.flat = this.n.y > 0.7 && !this.climbsDown ? (this.flat || 0) + dt : 0; if (this.flat > 0.3 && this.stand(p)) return;
         /* a top within the hands' reach is gone over; and down is down on to whatever floor the feet meet */
         if (up > 0.35 && this.over(p, hx, hz, 1.6, this.n.y < 0.7)) return;
         if (up < -0.35) { B.under = -1; const g = B.ground(p.pos.x, p.pos.z, p.pos.y + 0.25, HERE.floor); if (g > p.pos.y - (this.climbsDown ? (this.n.y < -0.3 ? 10 : 3) /* (the last of it is dropped, and more where the slab leans in under them) */ : 0.12)) { const s = B.under; this.letGo(p); this.quit = false; if (g > p.pos.y - 0.3) { p.pos.y = g; p.grounded = true; p.airT = 0; } else p.softFall = true; if (s >= 0) p.stone = s; return; } }
