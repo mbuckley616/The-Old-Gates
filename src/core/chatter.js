@@ -55,21 +55,21 @@ const VOWEL = [[310, 2050, 2700], [420, 1900, 2550], [560, 1750, 2500], [690, 12
 /* how each manner is spoken: [clips a throat has, which throats (null all), fewest and most syllables, reach of its melody, pitch, pace, brightness 0 to 1] */
 const MANNER = {
   talk: [4, null, 4, 13, 1, 1, 1, 0.45], merry: [3, null, 3, 10, 1.9, 1.16, 1.08, 0.75], whisper: [3, [1, 2, 5, 6], 3, 9, 0, 1, 0.95, 0.6], prayer: [2, [0, 2, 3, 7], 9, 17, 0.35, 0.94, 0.82, 0.2],
-  shout: [4, [0, 2, 6], 1, 2, 1.6, 1.62, 0.5, 1], laugh: [2, null, 4, 8, 1, 1.25, 1.2, 0.7], cough: [2, [0, 1, 4, 7], 2, 3, 0, 1, 1, 0.5], hum: [2, [0, 1, 2, 3], 5, 9, 1, 1.15, 0.5, 0], snore: [2, [0, 4], 1, 1, 0, 1, 1, 0],
+  shout: [4, [0, 2, 6], 1, 2, 1.6, 1.62, 0.5, 1], laugh: [2, null, 4, 8, 1, 1.25, 1.2, 0.7], cough: [2, [0, 1, 4, 7], 2, 3, 0, 1, 1, 0.5], hum: [2, [0, 1, 2, 3], 5, 9, 1, 1.15, 0.5, 0], dirge: [2, [0, 1, 2, 3], 4, 7, 1, 0.94, 0.5, 0], snore: [2, [0, 4], 1, 1, 0, 1, 1, 0],
 };
-const MANNERS = Object.keys(MANNER);
+const MANNERS = Object.keys(MANNER), HUMMED = new Set(['hum', 'dirge']);
 /* the syllables of one breath of talk: [when it begins, how long, pitch at its start and end, how loud, its vowel] */
 function phrase(manner, T) {
   const [, , lo, hi, reach, high, pace] = MANNER[manner], n = Math.round(rnd(lo, hi)), out = [], base = T[0] * high, turn = Math.random() < 0.25 ? 1 : 0; let t = 0.02, f = pick(VOWEL);
-  const STEP = [0, 2, 4, 7, 9, 12]; let note = Math.floor(rnd(0, 4));
+  const low = manner === 'dirge', STEP = low ? [0, 3, 5, 7, 10, 12] /* hummed in the minor, lower and slower: how the Mark hums (Session 4087) */ : [0, 2, 4, 7, 9, 12]; let note = Math.floor(rnd(0, 4));
   for (let i = 0; i < n; i++) {
     const u = n > 1 ? i / (n - 1) : 1, last = i === n - 1; let d = rnd(0.72, 1.3) / (T[3] * pace), p0, p1, k = rnd(0.7, 1); do f = pick(VOWEL); while (Math.random() < 0.3);
-    if (manner === 'hum') { note = clamp(note + pick([-1, -1, 1, 1, 2, -2, 0]), 0, 5); if (last) note = 0; d = pick([0.36, 0.36, 0.72]) * (last ? 1.8 : 1); p0 = p1 = base * 2 ** (STEP[note] / 12); k = 0.8; f = [270, 900, 2200]; }
+    if (manner === 'hum' || low) { note = clamp(note + pick([-1, -1, 1, 1, 2, -2, 0]), 0, 5); if (last) note = 0; d = pick(low ? [0.62, 0.62, 1.24] : [0.36, 0.36, 0.72]) * (last ? 1.8 : 1); p0 = p1 = base * 2 ** (STEP[note] / 12); k = 0.8; f = [270, 900, 2200]; }
     else if (manner === 'laugh') { d = rnd(0.16, 0.2); p0 = base * (1.5 - 0.55 * u) * rnd(0.97, 1.03); p1 = p0 * 0.86; k = 1 - 0.55 * u; f = [600, 1350, 2500]; }
     else if (manner === 'shout') { d = last ? rnd(0.3, 0.46) : rnd(0.14, 0.2); p0 = base * (last ? 1.05 : 0.92); p1 = base * (last ? rnd(0.72, 0.9) : 1.02); k = last ? 1 : 0.8; }
     else { const accent = i % 3 === 1 || Math.random() < 0.18 ? 0.17 : 0; if (last) d *= 1.5; p0 = base * (1 + reach * (0.1 - 0.2 * u + accent + rnd(-0.04, 0.04))); p1 = p0 * (last ? 1 + reach * (turn ? 0.22 : -0.14) : 1 + reach * rnd(-0.07, 0.05)); k *= 1 + accent - 0.3 * u; }
     /* pulled toward the middle vowel: said carelessly, and never one that could be told for certain */
-    const c = manner === 'shout' || manner === 'hum' ? 0 : 0.35, V = [500, 1450, 2500]; out.push([t, d, p0, p1, k, [0, 1, 2].map((j) => (f[j] + (V[j] - f[j]) * c) * T[1])]); t += d * (manner === 'laugh' ? 1.08 : 1);
+    const c = manner === 'shout' || manner === 'hum' || low ? 0 : 0.35, V = [500, 1450, 2500]; out.push([t, d, p0, p1, k, [0, 1, 2].map((j) => (f[j] + (V[j] - f[j]) * c) * T[1])]); t += d * (manner === 'laugh' ? 1.08 : 1);
   }
   return [out, t + 0.12];
 }
@@ -77,14 +77,14 @@ function phrase(manner, T) {
 function* speak(ctx, manner, T) {
   if (manner === 'snore') return breathe(ctx, T); if (manner === 'cough') return cough(ctx, T);
   const [sy, secs] = phrase(manner, T), n = Math.floor(secs * SR), d = new Float32Array(n), bright = MANNER[manner][7], air = manner === 'whisper' ? 1 : manner === 'laugh' ? 0.3 : T[2], tilt = 0.1 + 0.3 * bright;
-  const a = [0, 0, 0], b = [0, 0, 0], cb = [0, 0, 0], cc = [0, 0, 0], F = [500 * T[1], 1450 * T[1], 2500 * T[1]], BW = manner === 'hum' ? [70, 400, 600] : [85, 130, 210]; let ph = 0, lp = 0, was = 0, i = 0, jit = 0, slow = 0;
+  const a = [0, 0, 0], b = [0, 0, 0], cb = [0, 0, 0], cc = [0, 0, 0], F = [500 * T[1], 1450 * T[1], 2500 * T[1]], BW = HUMMED.has(manner) ? [70, 400, 600] : [85, 130, 210]; let ph = 0, lp = 0, was = 0, i = 0, jit = 0, slow = 0;
   for (let s = 0; s < n; s++) {
     if (s % 4000 === 3999) yield;
     const t = s / SR; while (i < sy.length - 1 && t >= sy[i + 1][0]) i++; const [t0, len, p0, p1, k, V] = sy[i], u = clamp((t - t0) / len, 0, 1), gone = t > t0 + len;
     /* the mouth opens and closes over a syllable; in talk it never quite shuts within a breath */
-    const open = gone ? 0 : Math.sin(Math.PI * Math.min(1, u * 1.02)) ** 0.6, shut = manner === 'hum' ? 0.55 : manner === 'laugh' ? 0 : i && i < sy.length - 1 ? 0.13 : 0, e = k * (gone ? 0 : shut + (1 - shut) * open); slow += 0.006 * (e - slow);
+    const open = gone ? 0 : Math.sin(Math.PI * Math.min(1, u * 1.02)) ** 0.6, shut = HUMMED.has(manner) ? 0.55 : manner === 'laugh' ? 0 : i && i < sy.length - 1 ? 0.13 : 0, e = k * (gone ? 0 : shut + (1 - shut) * open); slow += 0.006 * (e - slow);
     if (s % 32 === 0) { jit += 0.2 * (rnd(-0.012, 0.012) - jit); for (let j = 0; j < 3; j++) { const to = j ? V[j] : V[0] * (0.62 + 0.38 * open); F[j] += 0.16 * (to - F[j]); const r = Math.exp(-Math.PI * BW[j] / SR); cb[j] = 2 * r * Math.cos(TAU * Math.min(F[j], 7200) / SR); cc[j] = -r * r; } }
-    ph += (p0 + (p1 - p0) * u) * (1 + jit + (manner === 'hum' ? 0.012 * Math.sin(TAU * 5.1 * t) : 0)) / SR; if (ph >= 1) ph -= 1;
+    ph += (p0 + (p1 - p0) * u) * (1 + jit + (HUMMED.has(manner) ? 0.012 * Math.sin(TAU * 5.1 * t) : 0)) / SR; if (ph >= 1) ph -= 1;
     /* the throat: open for six tenths of each turn and shut sharply */
     const g = ph < 0.6 ? (ph / 0.6) ** 2 * (3 - 2 * (ph / 0.6)) * (1 - (ph / 0.6) ** 6) : 0, dg = g - was; was = g; lp += tilt * (dg * 9 - lp);
     let x = (manner === 'whisper' ? 0 : lp * (1 - air * 0.5)) + (Math.random() - 0.5) * air * (manner === 'whisper' ? 0.5 : 0.32 * (0.35 + g)); x *= slow;
@@ -165,7 +165,7 @@ export const Chatter = {
     for (const m of A.mouths) if (m.row && !m.src && now >= m.next) this.turn(m, now);
   },
   mix(now, ear) {
-    for (const r of list) want(r.manner === 'hum' || MANNER[r.manner] ? r.manner : 'talk'); if (how.laugh) { want('laugh'); } if (list.length > 3) want('cough');
+    for (const r of list) want(MANNER[r.manner] ? r.manner : 'talk'); if (how.laugh) { want('laugh'); } if (list.length > 3) want('cough');
     const H = heard = loudness(list, ear, how.half, how.quiet), T = A.mouths, to = (p, v, tc) => p.setTargetAtTime(v, now, tc);
     /* each keeps the mouth they have; one who has none takes one that is free and has fallen silent */
     const by = new Map(H.own.map((o) => [o.row.id, o])); for (const m of T) { const o = m.row && by.get(m.row.id); if (o) { m.row = o.row; this.place(m, o, now); by.delete(o.row.id); } else if (m.row) { m.row = null; to(m.gain.gain, 0, 0.12); m.off = now + 0.5; } }

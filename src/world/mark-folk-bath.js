@@ -82,7 +82,7 @@ const B = (look, day, o = {}) => [look, day, { ...o, from: 'changing', each }];
 /* about, from the one water to the other: seconds in each place. The two who do it are at opposite ends of the round, so the plunge is never wanted by both */
 const SAUNTER = { man: ['west-1', 82, 'brink', 20, 'plunge', 9, 'dress-1', 22], woman: ['brink', 20, 'plunge', 9, 'dress-2', 22, 'east-1', 82] };
 CAST[BATHS.id] = {
-  talk: { half: 12, room: 0.4, hall: 0.5, vol: 0.85, merry: 19 }, stare, hid: BATHS.hid, get door() { return door || (door = doorOf(BATHS.id)); },
+  talk: { half: 12, room: 0.4, hall: 0.5, vol: 0.85, rough: 19 }, stare, hid: BATHS.hid, get door() { return door || (door = doorOf(BATHS.id)); },
   get places() { if (places) return places; places = {}; for (const k in DOES) { const q = by[k], sit = q.does === 'sit', wet = sit && q.y < 0; places[k] = [q.x, q.z, q.yaw, DOES[k], wet ? { y: BATHS.deep, h: q.y - BATHS.deep, on: 'ledge' } : { ...(q.y ? { y: q.y } : {}), ...(sit ? { h: seatOf(BATHS.id, q), on: 'chair' } : {}) }]; } return places; },
   people: [
     B('man:bath1', [[6.5, 23.5, SAUNTER.man]]), B('woman:bath1', [[7, 23, SAUNTER.woman]]),
