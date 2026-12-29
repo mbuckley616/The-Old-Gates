@@ -45,7 +45,7 @@ export const LOOK = { bulk: 0.84, shoulders: SHOULDERS, skirt: null, cowl: true 
 
 /* He is cut once and painted once, whoever builds him and however often */
 let CUT = null, JOB = null;
-/* a quarter of a second's work in all, so it can be done ahead: hand `varekAhead()` to core/idle.js where he is about to be wanted.
+/* a quarter of a second's work in all, so it can be done ahead, a `next()` a frame, where he is about to be wanted (`update`, game/sealmoment.js).
    Whoever builds him finishes what is left on the spot */
 export function varekAhead() { return CUT ? [][Symbol.iterator]() : (JOB = JOB || cutting()); }
 function cut() { if (!CUT) { const J = varekAhead(); while (!J.next().done); } JOB = null; return CUT; }
