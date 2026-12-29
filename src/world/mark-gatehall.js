@@ -22,15 +22,17 @@ import { Third, FLAG3 } from './mark-gatehall-third.js';
 import { Lean } from './mark-gatehall-push.js';
 import { who, CHEST, FIRE, SPOT, WOKEN, giveRest, rested, plinths } from './mark-gatehall-live.js';
 import { FIRE_IN } from './mark-loch-stone.js';
-import * as Titan from '../actors/titan.js';
+import { Him, HERE as HIS, bring } from '../actors/titan.js';
 import { S, flag, setFlag } from '../game/state.js';
 
-const { Him, HERE: HIS } = Titan, DOOR = [0, 137, 0, UP + WAY.up];
+const DOOR = [0, 137, 0, UP + WAY.up];
+/* his shape is fetched while one is still on the loch's stair (`bring`), so that he is there when the doors open */
+const near = (dt, p) => { if (Math.hypot(p.pos.x - dx, p.pos.z - dz) < 160) bring(); };
 export const free = () => !!flag(FLAG3);
 const H = { group: null, foot: null, first: null, weights: [], bars: null, t: 0, warned: false };
 function* build(g, zone) {
   const fires = yield* shell(g, zone); fires.forEach((f, i) => { if (i < 15) FIRE_IN.uFires.value[i].set(f.x, f.y + 1, f.z, 13 + f.r * 14); });
-  H.group = g; H.foot = new Foot(g, zone); yield* H.foot.build(); yield;
+  bring(); H.group = g; H.foot = new Foot(g, zone); yield* H.foot.build(); yield;
   H.weights = []; for (const r of WEIGHTS) { const w = new Weight(r, g, zone); yield; yield* w.build(); w.deck.lay(); w.hang(H.foot.y); H.weights.push(w); yield; }
   H.load = new Load(H.foot, H.weights); H.bars = [new Bars(STAIR, g, zone), new Bars(STAIR2, g, zone)]; H.first = new First(H.weights[0], H.load, H.bars[0], g); H.first.build(); yield; H.second = new Second(H.weights[1], H.load, H.bars[1], g); H.second.build(); yield; H.third = new Third(H.weights[2], H.load, g, zone); H.third.build(); yield; plinths(g, zone); yield;
   /* and every time the hall is shown again it is asked afresh how it was left (the room's own `raise` does nothing the second time) */
@@ -40,13 +42,16 @@ function* build(g, zone) {
 /* the lamp in each weight's room lights that room's own stone, and goes where the weight goes: from across the hall it is lit windows (the shader's last three fires) */
 const lamps = () => H.weights.forEach((w, i) => FIRE_IN.uFires.value[15 + i].set(w.row.x, w.y - 3.4, w.row.z, 13));
 /* whoever comes in finds him here, and the weights as they were left */
-function arrive() { H.first.reset(); H.second.reset(); H.third.reset(); H.load.set([FLAG, FLAG2, FLAG3].filter((f) => flag(f)).length); H.warned = H.pinned = false; Him.stand({ zone: ID, group: H.group, floor: 0, load: H.foot.y }); Him.go(Him.t); }
+function arrive() { H.first.reset(); H.second.reset(); H.third.reset(); H.load.set([FLAG, FLAG2, FLAG3].filter((f) => flag(f)).length); H.warned = H.pinned = false; Him.stand({ zone: ID, group: H.group, floor: 0, load: H.foot.y }); Him.sleep(); for (let i = 0; i < H.load.n; i++) Him.wake(FACES[i], true); H.shown = false; }
+/* the order his faces wake in: the one that looks at the doors, the one to the right of it, and the blind one last */
+const FACES = [0, 1, 2];
+G.on('titan-weight', (n) => { if (G.zone === ID) Him.wake(FACES[n - 1]); });
 function tick(p, real, room) {
   if (!room.out) return; if (H.fresh || HIS.zone !== ID) { H.fresh = false; arrive(); H.t = G.t; }
   const dt = Math.min(0.1, Math.max(0, G.t - H.t)); H.t = G.t; if (!(dt > 0)) return; H.first.step(dt, p); H.second.step(dt, p); H.third.step(dt, p); lamps(); for (const b of H.bars) b.step(dt, p);
   if (!H.first.leans && !H.second.leans) Lean.step(dt, p, null); room.wake = rested() ? WOKEN : DOOR;
-  /* a face of his is awake for each weight that is down, and looks (what of him is lit is actors/titan.js's `LIT`, where it has one) */
-  if (Titan.LIT) for (let i = 0; i < 3; i++) { const v = Titan.LIT.uEye.value; if (!free()) v[i] += ((i < H.load.n ? 0.8 : 0) - v[i]) * Math.min(1, dt * 1.2); }
+  /* his shape may come a moment after one is in here: he is stood up as soon as it has, and not before he can be */
+  if (Him.body && !H.shown) { H.shown = true; Him.go(Him.t); }
   /* before one steps off: the ledge says what a fall is */
   if (!H.pinned && H.third.stage === 0 && Math.abs(p.pos.y - NORTH) < 1.5 && Math.hypot(p.pos.x - 60, p.pos.z + 84) < 14) { H.pinned = true; G.emit('note', 'Three iron pins hold this one back. Strike them out.'); }
   if (!H.warned && p.pos.z < 132 && p.pos.z > 104 && Math.abs(p.pos.y - UP) < 1.6) { H.warned = true; G.emit('note', 'The floor is seventy metres down. A fall kills. A glide does not.'); }
@@ -60,7 +65,7 @@ const ROOM = {
   jumps: () => ({}),
 };
 export const GATEHALL = {
-  id: 'gatehall', order: 9, replaces: [], rooms: [ROOM], get foes() { return who(); }, build() { giveRest(); return {}; },
+  id: 'gatehall', order: 9, replaces: [], rooms: [ROOM], get foes() { return who(); }, tick: near, build() { giveRest(); return {}; },
   jumps: (kit) => {
     const get = (n, more) => () => { kit.blooded(); kit.glider(200); [FLAG, FLAG2, FLAG3].forEach((f, i) => setFlag(f, i < n)); for (const k of ['0', '1', '2']) delete S.w.dead['mark:gatehall:garg:' + k]; if (more) more(); }, row = (name, what, say, at, y, setup) => ({ name, what, hour: 12, zone: ID, say, at, y, setup });
     return {
