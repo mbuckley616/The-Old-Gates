@@ -390,11 +390,12 @@ function apply() {
   const p = G.player; Shots.clear();
   /* a telling that begins while the glass still hangs (game/opening.js) takes it down first */
   if (G.opening) G.opening.stop();
+  if (G.waterfight) G.waterfight.end();   /* a kick or a thrust in the water still going (game/waterfight.js; Session 3969) */
   if (G.gatecast) G.gatecast.clear();   /* a cast still out, and its wait (game/gatecast.js; Session 3912) */
   if (G.feast) G.feast.stop();   /* and the stage of a draft's jump-in (game/feast.js) */
   if (LATE.here) LATE.all.Diving.sync();   /* the diving test's place, there on its links alone (game/diving.js; Session 3614) */
   Rest.sync();   /* nobody is resting in a telling just taken up, and its wayshrines are lit as it found them (game/rest.js) */
-  p.dead = false; p.mode = 'move'; p.act = null; p.target = null; p.zone = Zones[S.w.zone] ? S.w.zone : 'vale';
+  p.dead = false; p.mode = 'move'; p.act = null; p.target = null; p.deck = null; p.deckK = 0; p.boarding = null; /* (nor aboard of what the last telling had you on; Session 3969) */ p.zone = Zones[S.w.zone] ? S.w.zone : 'vale';
   recalc(true);
   p.hp = S.c.hp > 0 ? Math.min(S.c.hp, p.hpMax) : p.hpMax; p.flasks = Math.min(S.c.flasks ?? p.flaskMax, p.flaskMax); p.mp = Math.min(S.c.mp ?? p.mpMax, p.mpMax); p.stam = p.stamMax;
   syncSpell();

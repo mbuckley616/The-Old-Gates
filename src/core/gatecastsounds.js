@@ -17,6 +17,7 @@ export function gateCastSounds(def, { tone, hiss }) {
     hiss(v, t, { buf: 'brown', ft: 'lowpass', f: 260, dur: 0.7, a: 0.03, vol: 0.9 }); hiss(v, t, { buf: 'pink', f: 1500 * p * j(), to: 340 * p, q: 0.9, dur: 1.1, a: 0.06, vol: 1 }); hiss(v, t + 0.08, { f: 2800 * p, to: 900 * p, q: 0.8, dur: 0.7, a: 0.08, vol: 0.2 });
   });
   /* the spring: water finding its way up, then two clear drops into it */
+  def('water_catch', 0.6, 0.12, (v, t, p) => { hiss(v, t, { buf: 'pink', f: 1900 * p * j(), to: 420 * p, q: 0.8, dur: 0.3, a: 0.004, vol: 0.8 }); for (let i = 0; i < 4; i++) { const f = (640 + 260 * i) * p * j(); tone(v, t + 0.03 + i * 0.05, { f, to: f * 1.5, dur: 0.09, vol: 0.1 }); } });
   def('spring_rise', 2.4, 0.3, (v, t, p) => {
     for (let i = 0; i < 13; i++) { const at = t + i * 0.07 * j(), f = (240 + i * 34 + Math.random() * 90) * p; tone(v, at, { f, to: f * 1.7, dur: 0.09, vol: 0.2 }); }
     hiss(v, t, { buf: 'pink', f: 420 * p, to: 1500 * p, q: 0.7, dur: 1.3, a: 0.4, hump: 1, vol: 0.75 }); [[1.0, 1047], [1.22, 1397], [1.5, 1760]].forEach(([d, f]) => tone(v, t + d, { f: f * p, dur: 0.7, vol: 0.09 }));

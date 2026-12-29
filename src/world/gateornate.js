@@ -18,6 +18,7 @@ import { glowMesher, glowMesh } from './glow.js';
 import { CARVED, CELLS, OLDGATE, gateRoom, ornateWith } from './oldgate.js';
 import { CODE_U, CUT, FLOW, SKY, Code, bead, rod, sweep, windStone } from './gatecut.js';
 
+import { Apron, balustrade, lampOf, post } from './gateapron.js';
 import { Wake } from './gateawake.js';   /* the hall's answer to its ring: its hung rings swing into line, once, and turn together after */
 import { raiseEnds } from './gatepass.js';   /* the passage in, the keeper's ground and the hidden room */
 const TAU = Math.PI * 2, FL = OLDGATE.floor, TOP = OLDGATE.top, CX = 52, ZS = -56, ZN = -196, V1 = 12, V3 = 26;
@@ -183,18 +184,14 @@ function raise(group, hall) {
           y = b0 - 0.7; } } }
     mark('flanks'); }
 
-  // ---- the balustrades: a foot, a rail with the writing in it, and bars between that lean and cross as grass does
-  for (const [ax, az, bx, bz, y0, y1] of CARVED.rails) {
-    const len = Math.hypot(bx - ax, bz - az), al = Math.abs(bx - ax) > Math.abs(bz - az), F = (t, y, d) => [lerp(ax, bx, t) + (al ? 0 : d), lerp(y0, y1, t) + y, lerp(az, bz, t) + (al ? d : 0)], side = al ? [0, 0, 1] : [1, 0, 0], P = (y) => path(1, (t) => F(t, y, 0)), T = al ? Math.sign(bx - ax) : -Math.sign(bz - az);
-    sweep(M, P(0), [0, 1, 0], [[-0.22, -0.4, 0.5], [-0.22, 0.12], [-0.13, 0.2], [0.13, 0.2], [0.22, 0.12], [0.22, -0.4, 0.5]], PALE, { ends: true }); sweep(M, P(0.62), [0, 1, 0], [[-0.09, 0, 0.5], [-0.12, 0.05, 0.3], [-0.12, 0.24, 0.3], [-0.24, 0.29, 0.8], [-0.24, 0.35], [-0.12, 0.41], [0.12, 0.41], [0.24, 0.35], [0.24, 0.29, 0.8], [0.12, 0.24, 0.3], [0.12, 0.05, 0.3], [0.09, 0, 0.5]], BONE, { ends: true, closed: true });
-    for (const e of [-1, 1]) C.run((s, w) => F(e * T > 0 ? s / len : 1 - s / len, 0.765 + w * 0.085, e * 0.125), 0, len, 0.085, 0.17, 1.15, { step: 50 });
-    const n = Math.max(2, Math.round(len / 0.62)); for (let i = 0; i < n; i++) for (const e of [-1, 1]) { const t0 = (i + 0.5) / n, w = e * 0.5 / n; sweep(M, path(5, (t) => F(Math.min(1, Math.max(0, t0 + w * Math.sin((t - 0.5) * Math.PI))), 0.16 + t * 0.5, e * 0.03)), side, [[-0.035, -0.03, 0.7], [-0.035, 0.03], [0.035, 0.03], [0.035, -0.03, 0.7]], PALE, { closed: true }); }
-    if (y0 === y1) for (let i = 0, k = Math.max(1, Math.round(len / 3)); i <= k; i++) { const p = F(Math.min(1 - 0.3 / len, Math.max(0.3 / len, i / k)), 0, 0); M.ink(BONE, CUT, 0.05).box(p[0], p[1] + 0.5, p[2], 0.24, 0.62, 0.24, 0, 0.7).box(p[0], p[1] + 1.12, p[2], 0.29, 0.05, 0.29, 0, 0.8).drum(p[0], p[1] + 1.17, p[2], 0.16, 0.02, 0.32, 8, false); }
-  }
+  // ---- the balustrades (world/gateapron.js has what one is made of, and the platform's own, which a wind can take: Session 4003)
+  for (const row of CARVED.rails) { const [ax, az, bx, bz, y0, y1] = row, len = Math.hypot(bx - ax, bz - az); balustrade(M, C, row);
+    if (y0 === y1) for (let i = 0, k = Math.max(1, Math.round(len / 3)); i <= k; i++) { const t = Math.min(1 - 0.3 / len, Math.max(0.3 / len, i / k)); post(M, lerp(ax, bx, t), y0, lerp(az, bz, t)); } }
+  Apron.raise(group);
   for (const [x, y, z] of CARVED.newels) { M.ink(BONE, CUT, 0.05).box(x, y + 0.1, z, 0.42, 0.32, 0.42, 0, 0.7).box(x, y + 0.95, z, 0.3, 0.75, 0.3, 0, 0.75).box(x, y + 1.76, z, 0.36, 0.07, 0.36, 0, 0.8).box(x, y + 1.95, z, 0.44, 0.09, 0.44, 0, 0.8); for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) sweep(M, path(1, (t) => [x + a * 0.31, y + 0.42 + t * 1.27, z + b * 0.31]), [1, 0, 0], rod(0.07, 5), PALE, { closed: true, round: true }); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) C.list((s, w) => [x + a * 0.315 - b * w * 0.2 * -1, y + 1.62 - s, z + b * 0.315 - a * w * 0.2], 0, 1.12, 0.2, 0.16, 1.2, { step: 9 }); }
   /* the lamps: a seed of the gate's light, held by two hoops and touching neither. Post and lamp are solid: whoever flies meets them (Session 3834's flights) */
   for (const [x, y, z] of CARVED.newels) Z.box(x, z, 0.36, 0.36, 0, y, y + 2.04); for (const [x, y, z] of CARVED.lamps) Z.circle(x, z, 0.26, y - 0.6, y + 0.8);
-  for (const [x, y, z] of CARVED.lamps) { W.at(0, 0, 0); W.glow(1.5).drum(x, y + 0.3, z, 0.02, 0.12, 0.17, 6, false).drum(x, y + 0.47, z, 0.12, 0.02, 0.24, 6, false); for (const e of [[1, 0], [0, 1]]) sweep(M, path(12, (t) => [x + e[0] * Math.cos(t * TAU) * 0.25, y + 0.42 + Math.sin(t * TAU) * 0.36, z + e[1] * Math.cos(t * TAU) * 0.25]).slice(0, 12), [e[1], 0, e[0]], rod(0.035, 4), BONE, { loop: true, closed: true }); }
+  for (const [x, y, z] of CARVED.lamps) lampOf(M, W, x, y, z);
   mark('rails');
 
   // ---- the flights: every riser is a line of it, so a stair is read as it is climbed

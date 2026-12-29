@@ -17,9 +17,10 @@ cast that is that element and nothing else. You save it for the right moment. Ea
 - *Blade:* walk up on archers. *Bow, staff:* hang several shots, then let them all go together.
 - *Costs* 25 magicka, then 20 seconds. F again ends it early.
 
-**Water: The Spring.** *(To try: `gate-cast-water`)* A pool rises where you stand, for 10 seconds. In it you heal, and enemies grow cold and slow. It never heals an enemy.
+**Water: The Spring.** *(To try: `gate-cast-water`)* A pool 10 metres across rises where you stand, for 10 seconds. In it you heal, and enemies grow cold and slow. It never heals an enemy.
 - *Looks like:* clear water spreading through the grass from your feet, with light moving in it.
-- *In a fight:* call it when they are close, and hold your ground in it. It is no help against archers standing off.
+- *In a fight:* call it when they are close, and hold your ground in it. From Arcana 50 its edge stands up, and enemy arrows fall as they pass it.
+- *Where it goes:* out over the ground from your feet, up and down steps and through doors, and never through a wall or over a ledge.
 - *Outside one:* it puts out fires and cools a burning floor, so you can cross.
 - *Blade:* you must hold the ground. *Bow, staff:* you must stop moving to use it.
 - *Costs* 30 magicka, then 30 seconds. A full pool gives back about a third of your health.
@@ -71,13 +72,14 @@ Nothing else makes them stronger. The page of powers (P) says what each does now
 
 | Arcana | Still Air | The Spring |
 |---|---|---|
-| start | 12 m, 6 s, wait 20; the blast pushes whoever is within 5 m | 7 m across, 10 s, wait 30, 35% of your health; enemies in it lose up to 30% of their speed |
-| 25 | 15 m; the blast reaches 8 m; what goes out of it hits 25% harder | 9 m across; 40% slower |
-| 50 | 8 s; 50% harder; **the blast knocks down whoever is within 5 m; each thing you left hanging finds an enemy by itself** | wait 27; 50% slower, and sooner; **washes out poison, and your stamina comes back twice as fast in it** |
-| 75 | wait 14; **the wind comes back hard, and staggers every enemy still in it** | 12 s, wait 24, 42%; **enemies soon move at a third of their pace** |
-| 100 | 10 s, and it goes with you; **the blast knocks down everyone within 15 m, and what goes out hits twice as hard** | wait 20, 46%; **enemies freeze solid in 1.2 seconds, for 3.5; the blow that breaks the ice does half as much again**; press again away from it and it comes to you, once |
+| start | 12 m, 6 s, wait 20; the blast pushes whoever is within 5 m | 10 m across, 10 s, wait 30, 35% of your health; enemies in it lose up to 30% of their speed |
+| 25 | 15 m; the blast reaches 8 m; what goes out of it hits 25% harder | 13 m across; 40% slower |
+| 50 | 8 s; 50% harder; **the blast knocks down whoever is within 5 m; each thing you left hanging finds an enemy by itself** | 16 m across; wait 27; 50% slower, and sooner; **its edge stands up and takes enemy arrows out of the air; washes out poison, and your stamina comes back twice as fast in it** |
+| 75 | wait 14; **the wind comes back hard, and staggers every enemy still in it** | 19 m across; 12 s, wait 24, 42%; **enemies soon move at a third of their pace** |
+| 100 | 10 s, and it goes with you; **the blast knocks down everyone within 15 m, and what goes out hits twice as hard** | 22 m across; wait 20, 46%; **enemies freeze solid in 1.2 seconds, for 3.5; the blow that breaks the ice does half as much again**; press again away from it and it comes to you, once |
 
-Taken, The Spring already goes with you, for half as long and half as wide; its step at 100 is the full width instead.
+Taken, The Spring already goes with you, for half as long and seven tenths as wide, at every step: 7 metres across at first, 15 at 100. *(His note of 29 Dec 2026: "Water spell is still pretty
+weak, maybe the radius can increase as well with spell level?" Session 4006.)*
 
 **The four not built** (words only, for whoever builds them; two of each change what it does):
 
