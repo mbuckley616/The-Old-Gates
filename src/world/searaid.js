@@ -308,7 +308,7 @@ export const Raid = {
 
   /* ---------------- what is played (game/war.js) ---------------- */
   /* low while she is far, whole when she is on you, and lifted from the iron on. `null`: nothing of it */
-  music() { if (!this.on || this.phase === 'yield' || this.phase === 'away' || G.player.dead) return null; const far = this.phase === 'parley' || (this.phase === 'hunt' && !(this.d < 190)), up = this.phase === 'hook' || this.phase === 'lashed'; return { far, up }; },
+  music() { if (!this.on || this.phase === 'yield' || this.phase === 'away' || G.player.dead) return null; const far = this.phase === 'parley' || (this.phase === 'hunt' && (!(this.d < 190) || !!this.hush /* (kept low while somebody calls over the water: world/crewfight.js) */)), up = this.phase === 'hook' || this.phase === 'lashed'; return { far, up }; },
 };
 const CHEST = [0.0, 0.8, 0.7, Math.PI], _m = new THREE.Matrix4();
 const flat = (l) => [l.x, l.z];
