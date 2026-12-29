@@ -87,7 +87,7 @@ export const Below = {
   /* called once everything aboard has been carried (game/sail.js), so that what is seen is where she is */
   update(dt) {
     if (!this.on) return; const s = this.sail, d = this.deck, p = G.player, e = d.m.elements;
-    SHIP_U.uShipInv.value.copy(d.inv); SHIP_U.uShipK.value = s.ship.root.visible ? 1 : 0;
+    SHIP_U.uShipInv.value.copy(d.inv); const wreck = !!(G.hull && G.hull.sink.wreck); SHIP_U.uShipK.value = s.ship.root.visible && !wreck ? 1 : 0;   /* (the sea is in her: world/sinking.js; Session 3973) */
     /* the door: it opens for whoever comes to it, and shuts behind them */
     let by = false; for (const a of [p, G.ally, ...(p.deck === d ? G.foes : [])]) { if (!a || a.dead || a.zone !== d.zone || d.far(a.pos.x, a.pos.z)) continue; const l = d.local(a.pos, _a); if (l.y > CF - 0.4 && l.y < W + 1 && Math.abs(l.x) < 1.35 && l.z > ZQ - 1.7 && l.z < ZQ + 1.9) by = true; }
     if (by !== this.by) { if (dt && (by ? this.open < 0.1 : this.open > 0.9)) say('door', d.world(0, W + 1, ZQ, _a), 0.6); this.by = by; } this.open = clamp(this.open + (by ? dt / 0.42 : -dt / 0.7), 0, 1); this.leaf.rotation.y = -1.72 * smooth(0, 1, this.open); this.bar.dead = this.open > 0.12;
@@ -99,6 +99,7 @@ export const Below = {
     { const [x, z] = AT.stove, f = this.fire; d.world(x + 0.62, CF + 0.42, z, _a); f.x = _a.x; f.y = _a.y - 0.5; f.z = _a.z; f.zone = d.zone; f.r = 0.12 * (1 + 0.16 * Math.sin(G.t * 9.1) + 0.1 * Math.sin(G.t * 17.7)); }
     /* three lights burn for the eye at once (game/play.js): one at her wheel has those that are over the deck, and not the ones in the cabin under their feet */
     { const l = d.local(p.pos, _b), up = l.y > Q - 0.6 && l.z > ZQ, out = !this.has(p) && U.uNight.value > 0.03; for (const q of this.deckLamps) { d.world(...q.at, _a); q.g.x = _a.x; q.g.y = _a.y; q.g.z = _a.z; q.g.zone = out ? d.zone : ''; } if (up && out) { for (const q of this.lamps) q.g.zone = ''; this.fire.zone = ''; } }
+    if (wreck) { for (const g of this.glows()) g.zone = ''; }
     if (G.follow) G.follow();   /* (the lamps that burn for the eye go with their rows: game/play.js) */
     /* the chests' lids, both at once: they are one store */
     this.lid = clamp(this.lid + (this.want ? dt : -dt) / 0.45, 0, 1); for (const l of this.lids) l.rotation.x = 1.75 * smooth(0, 1, this.lid);
@@ -107,7 +108,7 @@ export const Below = {
     /* a small brass ship on the chart, where she is */
     { const C = G.crossing, [X, Z] = C && C.on ? C.at() : [s.x, s.z], [x, z] = onChart(X, Z); this.mark.position.set(clamp(x, -0.38, 0.42), AT.table.y + 0.016, clamp(z, 10.9, 11.7)); this.mark.rotation.y = s.yaw + Math.PI; }
     /* the smoke of the stove, left behind her */
-    if (dt && !G.noDraw && G.fx && see) { this.puff = (this.puff || 0) + dt * 6; while (this.puff >= 1) { this.puff--; d.world(...AT.pipe.slice(0, 1), AT.pipe[2], AT.pipe[1], _a); const w = s.wind(), k = 0.5 + Math.random() * 0.2; G.fx.soft.emit(_a.x, _a.y, _a.z, w[0] * 1.1 - s.fx * s.v * 0.35 + (Math.random() - 0.5) * 0.3, 0.9 + Math.random() * 0.4, w[1] * 1.1 - s.fz * s.v * 0.35 + (Math.random() - 0.5) * 0.3, 2 + Math.random(), 0.16 + Math.random() * 0.1, k, k, k * 1.03, 0.16, -0.3, 0.5, 1.6); } }
+    if (dt && !wreck && !G.noDraw && G.fx && see) { this.puff = (this.puff || 0) + dt * 6; while (this.puff >= 1) { this.puff--; d.world(...AT.pipe.slice(0, 1), AT.pipe[2], AT.pipe[1], _a); const w = s.wind(), k = 0.5 + Math.random() * 0.2; G.fx.soft.emit(_a.x, _a.y, _a.z, w[0] * 1.1 - s.fx * s.v * 0.35 + (Math.random() - 0.5) * 0.3, 0.9 + Math.random() * 0.4, w[1] * 1.1 - s.fz * s.v * 0.35 + (Math.random() - 0.5) * 0.3, 2 + Math.random(), 0.16 + Math.random() * 0.1, k, k, k * 1.03, 0.16, -0.3, 0.5, 1.6); } }
     under({ id: ID, zone: d.zone, kind: 'hull', size: 5, box: [d.pos.x - L, d.pos.x + L, d.pos.z - L, d.pos.z + L], at: (x, y, z) => { const l = d.local(_b.set(x, y, z), _b); if (!BELOW.inside(l.x, l.y + 0.3, l.z)) return null; return { k: l.y < CF - 0.3 ? 1 : clamp((l.z - ZQ) / 1.6, 0, 1) * (1 - 0.35 * this.open) }; } });
   },
   /* what interact would do, below (game/sail.js asks): the bed, a chest, the chart */
@@ -115,7 +116,7 @@ export const Below = {
     const p = G.player; if (!this.on || p.deck !== this.deck || !p.grounded) return null; const l = this.deck.local(p.pos, _a), at = (x, z, r) => Math.hypot(l.x - x, l.z - z) < r; if (Math.abs(l.y - CF) > 0.5) return null;
     for (const q of AT.chests) if (at(q.x - Math.sin(q.yaw) * 0.75, q.z - Math.cos(q.yaw) * 0.75, 0.85)) return { type: 'ship', label: 'Open your chest', go: () => this.look() };
     if (at(AT.table.x, AT.table.z - 0.95, 0.9)) return { type: 'ship', label: G.crossing && G.crossing.on && G.crossing.made().length ? 'Look at the chart, and choose a harbour' : 'Look at the chart', go: () => this.chart() };
-    if (at(BED.side[0], BED.side[1], 1.15)) return { type: 'ship', label: 'Sleep', go: () => G.emit('rest', ID) };
+    if (at(BED.side[0], BED.side[1], 1.15) && !(G.hull && G.hull.sink.down)) return { type: 'ship', label: 'Sleep', go: () => G.emit('rest', ID) };
     return null;
   },
   look() { if (this.asked) return; this.asked = true; this.want = 1; say('chest', G.player.pos); after(0.45, () => { this.asked = false; if (this.on && !G.player.dead && this.has(G.player)) G.Panels.open('store', { id: ID }); else this.want = 0; }); },

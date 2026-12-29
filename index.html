@@ -905,13 +905,13 @@ if (/[?&](sounds|voices|stones)\b/.test(location.search)) { /* on its way to a p
 var Build = {
   busy: false, held: null, page: 0,
   of: function (html) { var m = /build s(\d+)<\/span>/.exec(html); return m ? +m[1] : 0; },
-  ask: function () { return fetch('index.html', { cache: 'no-cache', priority: 'low' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (t) { return { n: Math.max(Build.of(t), Build.page), html: t }; }); },
+  read: function () { Build.page = Build.of(document.getElementById('build').outerHTML); try { Build.held = +localStorage.getItem('og2.build') || null; } catch (e) { /* no store */ } },
+  ask: function () { Build.read(); return fetch('index.html', { cache: 'no-cache', priority: 'low' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (t) { return { n: Math.max(Build.of(t), Build.page), html: t }; }); },
   begun: function () { return !!(window.G && (G.started || G.opening || G.Panels)); },
-  keep: function (n) { try { localStorage.setItem('og2.build', Build.held = n); } catch (e) { /* no store: it only asks */ } },
+  keep: function (n) { try { localStorage.setItem('og2.build', Build.held = n); } catch (e) { /* as above: it only asks */ } },
   /* may this tab load itself again for build `n`? (No store to remember it in is a no) */
   once: function (n) { try { if (sessionStorage.getItem('og2.renewed') === String(n)) return false; sessionStorage.setItem('og2.renewed', n); return sessionStorage.getItem('og2.renewed') === String(n); } catch (e) { return false; } },
   start: function () {
-    Build.page = Build.of(document.getElementById('build').outerHTML); try { Build.held = +localStorage.getItem('og2.build') || null; } catch (e) { /* as above */ }
     Build.ask().then(function (now) {
       if (now.n === Build.page && (!Build.held || Build.held === now.n)) { if (!Build.held) Build.keep(now.n); return; }
       if (!Build.busy && !Build.begun() && Build.once(now.n)) Build.renew(now);
@@ -963,9 +963,9 @@ if (/[?&](jumps\b|perf(=|=short)?(&|$)|jump=(&|$|aldred|people-town|horse-town))
 <body>
 <canvas id="view"></canvas>
 <div id="ui"></div>
-<span id="build" hidden>build s3243</span>
-<script>Build.start();</script>
+<span id="build" hidden>build s3247</span>
 <script src="vendor/three.r170.min.js"></script>
 <script type="module" src="src/main.js"></script>
+<script>Build.start();   /* (not beside the number: the stamp changes that line at every landing) */</script>
 </body>
 </html>
