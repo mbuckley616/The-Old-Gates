@@ -29,8 +29,13 @@ export const BERTHS = {
    radians at the most. There she is held, and the plank goes out to her. Setting a sail lets her go.
      Where she is held is kept by the berth's own frame (`frame`): metres along the stone from the plank's foot, metres out from it, radians off its line. A berth may be on something that moves, or not
    always there (`Gangway.add`): its row answers for where it is now, `on` says whether there is a berth at all, and while it is `slack` nobody can tie up at it, and one who has is held by nothing but the plank
-   (Session 3987; Michael, 28 Dec 2026: "Have to get a bit closer than I expected, but not bad": `out` was 5, `pull` 2.2, `along` 12 and the longest plank 8.8. She is drawn no quicker for it: `secs` in `make`) */
-export const TIE = { pace: 2, out: 6.4, in: 2, along: 15, turn: 0.35, pull: 2.8, swing: 0.13, glide: 0.75, plank: 10, every: 0.15, seen: 110 /* metres: from here a place to tie up is told of (ui/anchors.js) */ };
+   (Session 3987; Michael, 28 Dec 2026: "Have to get a bit closer than I expected, but not bad": `out` was 5, `pull` 2.2, `along` 12 and the longest plank 8.8. She is drawn no quicker for it: `secs` in `make`. And 29 Dec
+   2026: "a touch more generous - maybe 5-10 more meters": `out` was 6.4 and `pull` 2.8. Along the stone she is still moved very little, `slide`: she lies where she was put; Session 4062) */
+/* how far in over her rail the plank holds a foot. It ended at the very line a body is stopped at by the rail, and it
+   leans: asked for from half a metre under it, its end was some millimetres further out, and one who walked at it stood
+   and pushed at nothing (Session 4062) */
+const LIP = 0.24;
+export const TIE = { pace: 2, out: 14, in: 2, along: 18, turn: 0.35, pull: 10.4, slide: 4, swing: 0.13, glide: 0.75, plank: 10, every: 0.15, seen: 110 /* metres: from here a place to tie up is told of (ui/anchors.js) */ };
 /* and as she leaves, her people shove her off: `off` metres, and on, and astern, while there is no water before her bow (`far` at the most), at no more than `way` metres a second. The wheel is yours the whole time; what she would
    touch in those moments she is fended off, and her sails stay as you set them */
 const CLEAR = { off: 3.4, far: 15, ahead: 12, way: 1.3, secs: 16 };
@@ -71,9 +76,9 @@ export const Gangway = {
   /* where she would lie if she were tied up now, or null: her way run out, and as much of the pull and the turn as she can have without touching anything */
   fits(s, q) {
     const f = frame(q.b), l = into(f, s.x, s.z, s.yaw), about = Math.abs(l.q) > Math.PI / 2, off = about ? angDelta(l.q, Math.PI) : -l.q; if (Math.abs(off) > (q.b.turn || TIE.turn) || l.o - f.o > TIE.out || l.o - f.o < -TIE.in || l.a < f.a + q.run[0] - TIE.along || l.a > f.a + q.run[1] + TIE.along) return null;
-    const v = s.v * TIE.glide, a = l.a + (s.fx * f.tx + s.fz * f.tz) * v, o = l.o + (s.fx * f.nx + s.fz * f.nz) * v, pull = clamp(o - f.o, 0, TIE.pull), turn = clamp(off, -TIE.swing, TIE.swing), zr = (about ? -1 : 1) * -q.b.rail[2], ra = a + zr, side = clamp(clamp(ra, q.run[0], q.run[1]) - ra, -TIE.pull, TIE.pull);
+    const v = s.v * TIE.glide, a = l.a + (s.fx * f.tx + s.fz * f.tz) * v, o = l.o + (s.fx * f.nx + s.fz * f.nz) * v, pull = clamp(o - f.o, 0, TIE.pull), turn = clamp(off, -TIE.swing, TIE.swing), zr = (about ? -1 : 1) * -q.b.rail[2], ra = a + zr, side = clamp(clamp(ra, q.run[0], q.run[1]) - ra, -TIE.slide, TIE.slide);
     for (const e of Math.abs(side) > 0.3 ? [side, 0] : [0]) for (const k of [1, 0.66, 0.33, 0]) for (const h of Math.abs(turn) > 0.01 ? [1, 0] : [0]) {
-      if (Math.hypot(e, pull * k) > TIE.pull * 1.25) continue; const to = { a: a + e, o: o - pull * k, q: l.q + turn * h }; if (s.touch(...from(f, to))) continue; const p = this.plank(s, q, f, to); if (p) return { q, at: l, to, p };
+      const to = { a: a + e, o: o - pull * k, q: l.q + turn * h }; if (s.touch(...from(f, to)) || (pull * k > 3 && [0.3, 0.6].some((u) => s.touch(...from(f, { a: a + e * u, o: o - pull * k * u, q: l.q + turn * h * u }))))) continue; /* (nor may she be drawn through anything on the way in) */ const p = this.plank(s, q, f, to); if (p) return { q, at: l, to, p };
     }
     return null;
   },
@@ -81,7 +86,7 @@ export const Gangway = {
   offer(s) {
     if (!s || !(s.cross || s.apart) || !s.ship || !s.on || this.tied || s.set || Math.abs(s.v) > TIE.pace || G.zone !== s.zone || G.fogHeld || G.tradeHeld || (G.raid && G.raid.on)) return (this.seen = null);
     if (G.t - this.seenT < TIE.every && G.t >= this.seenT) return this.seen; this.seenT = G.t; this.seen = null;
-    for (const q of PLACES) { if (q.b.region !== s.zone || !there(q) || q.b.slack) continue; const b = q.b.foot; if (Math.hypot(b[0] - s.x, b[2] - s.z) > 36) continue; const r = this.fits(s, q); if (r) return (this.seen = r); } return null;
+    for (const q of PLACES) { if (q.b.region !== s.zone || !there(q) || q.b.slack) continue; const b = q.b.foot; if (Math.hypot(b[0] - s.x, b[2] - s.z) > 44) continue; const r = this.fits(s, q); if (r) return (this.seen = r); } return null;
   },
   /* the nearest place she could be tied up at, for one who has the wheel, or null: where she would lie there (along the stone from where she is now), how far off, and whether *Tie up* is offered now (Session 3987) */
   near(s) {
@@ -104,7 +109,7 @@ export const Gangway = {
   /* the lines go over */
   make(s) {
     this.seenT = -9; const r = this.offer(s); if (!r) return false; const d = Math.hypot(r.to.a - r.at.a, r.to.o - r.at.o), turn = Math.abs(r.to.q - r.at.q); this.hold(r.q, r.to, r.p); const f = frame(r.q.b);
-    Object.assign(this.tied, { at: r.at, t: 0, secs: clamp(1.5 + d * 0.6 + turn * 5, 1.8, 4), va: (s.fx * f.tx + s.fz * f.tz) * s.v, vo: (s.fx * f.nx + s.fz * f.nz) * s.v }); s.spin = 0; say('fog_rope', _a.set(s.x, 3, s.z), 0.8); this.seen = null; return true;
+    Object.assign(this.tied, { at: r.at, t: 0, secs: clamp(1.5 + d * 0.55 + turn * 5, 1.8, 7), va: (s.fx * f.tx + s.fz * f.tz) * s.v, vo: (s.fx * f.nx + s.fz * f.nz) * s.v }); s.spin = 0; say('fog_rope', _a.set(s.x, 3, s.z), 0.8); this.seen = null; return true;
   },
   hold(q, to, p) { this.from = null; this.tied = { id: q.id, q, to, at: to, p, t: 9, secs: 1, va: 0, vo: 0 }; setFlag('tied', q.id); },
   /* she was put down here (a harbour woken in, a link, a save taken up): tied, if that is where she lies at a berth, or where she was tied up when the save was made */
@@ -144,7 +149,7 @@ export const Gangway = {
   },
   out(q, s) {
     const b = this.b = q.q.b, W = b.wide || WIDE; this.place = q; this.at = q.id; const h = this.len = this.reach(s) / 2;
-    const d = this.d = new Deck('gangway', b.region, { out: () => 1e9, reach: h + 2, low: -1e6 }), up = (z) => CAMBER * (1 - (z / h) * (z / h)); d.body.floor(0, 0, W, h, 0, (x, z) => up(z));   /* (its far end is to -z: her rail) */
+    const d = this.d = new Deck('gangway', b.region, { out: () => 1e9, reach: h + 2, low: -1e6 }), up = (z) => CAMBER * (1 - (z / h) * (z / h)); d.body.floor(0, -LIP / 2, W, h + LIP / 2, 0, (x, z) => up(Math.max(-h, z - LIP / 2)));   /* (its far end is to -z: her rail) */
     const M = new Mesher(3863), N = 8, T = 0.07; for (let k = 0; k < 3; k++) for (let i = 0; i < N; i++) {
       const x = (k - 1) * W * 0.67, w = W * 0.32, a = -h + 2 * h * i / N, c = -h + 2 * h * (i + 1) / N, A = up(a), C = up(c); M.ink([0x8a6c44, 0x7d6240, 0x92744b][k], SURF.wood, 0.05);
       M.quad([x - w, A, a], [x - w, C, c], [x + w, C, c], [x + w, A, a]).quad([x - w, A - T, a], [x + w, A - T, a], [x + w, C - T, c], [x - w, C - T, c]);

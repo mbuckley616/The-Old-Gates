@@ -765,7 +765,7 @@ export class Cam {
        stand is as clear: beside a post the longer arm put the shoulder behind the post, which shortened it, which
        cleared it, which lengthened it, twice a second (the critic, 15 Dec 2026, by the inn's fire). Where the whole step
        is not clear half of it is tried, so the arm comes to rest just short of what stops it */
-    const free = freeAt(this.arm);
+    zone.past = !!(rd && rd.fast > 0) && !this.cut; const free = freeAt(this.arm);
     if (free < this.arm) this.arm = free;
     else { let next = damp(this.arm, Math.min(free, want), 5, dt); if (next - this.arm > 0.004 && freeAt(next) < next) { next = (this.arm + next) / 2; if (freeAt(next) < next) next = this.arm; } this.arm = next; }
     /* the eye stays on its own line, and the ground is kept `EYE.over` under it there. Where it would be nearer than that, or in it, the arm gives way by just so much, at once, and
@@ -787,7 +787,7 @@ export class Cam {
        a steep wall at the right shoulder the lens stood a hand off the rock, and the near plane cut through it (the
        places builder, Session 3407). What is clear to each side of where the camera stands is measured, out to SHY.gap,
        and the whole view steps aside by what is short of it; in a slot with a wall on each side it keeps the middle */
-    const gR = zone.ray(this.pos.x, this.pos.y, this.pos.z, rx, 0, rz, SHY.gap, 0.1), gL = zone.ray(this.pos.x, this.pos.y, this.pos.z, -rx, 0, -rz, SHY.gap, 0.1);
+    const gR = zone.ray(this.pos.x, this.pos.y, this.pos.z, rx, 0, rz, SHY.gap, 0.1), gL = zone.ray(this.pos.x, this.pos.y, this.pos.z, -rx, 0, -rz, SHY.gap, 0.1); zone.past = false;
     const shy = this.cut ? 0 : gR < SHY.gap && gL < SHY.gap ? (gL - gR) / 2 : gL - gR;
     this.shy = damp(this.shy || 0, shy, SHY.rate, dt); if (Math.abs(this.shy) < 0.002 && !shy) this.shy = 0;
     const sx = rx * this.shy, sz = rz * this.shy; this.pos.x -= sx; this.pos.z -= sz;
