@@ -286,7 +286,7 @@ const say2 = (n, at) => G.sound && G.sound.play(n, { at, vol: 0.8 });
 function touch(e, x, y, z, pad) {
   /* (a lit place is his stone, and not the air by it: nothing is answered for where there is none of him, as far as his solid shape is known, which is about the player) */ const c = G.player.pos, air = (r) => Math.hypot(c.x - x, c.y - y, c.z - z) < 9 && !Him.body.nearestTo(x, y, z, r + pad, null, _e);
   _p.set(x, y, z).applyMatrix4(Him.inv); const g = Eyes.glow; if (g && g.what === 'wrist') { const h = HANDS[g.i]; if (Math.abs(h.band.y - _p.y) < 6 && Math.hypot(h.band.x - _p.x, h.band.z - _p.z) < 5.3 + pad && !air(0.4)) /* (from the floor up to the top of the writing: a blade reaches what is over it) */ return ['wrist', g.i]; }
-  for (let i = 0; i < 3; i++) { if (e.brow[i] && browNear(i, _p, _e) < (e.act && e.act.name === 'hang' ? 2.4 : 1.7) + pad && !air(0.8)) return ['brow', i]; if (Eyes.can(e, i) && Eyes.near(i, _p, _e) < 0.75 + pad) return ['eye', i]; }
+  for (let i = 0; i < 3; i++) { if (e.brow[i] && browNear(i, _p, _e) < (e.act && e.act.name === 'hang' ? 2.4 : 1.7) + pad && !air(0.8)) return ['brow', i]; if ((e.brow[i] || Eyes.can(e, i)) && Eyes.near(i, _p, _e) < 0.75 + pad) return [e.brow[i] ? 'brow' : 'eye', i]; /* (an eye that is shut under his open brow is a part of it) */ }
   const q = Him.body.nearestTo(x, y, z, 0.2 + pad, null, _e); return q && nameOf(Him.body.F[q.o + 18]) !== 'floor' ? ['stone', -1] : null;
 }
 export function attachTitan(f) {
