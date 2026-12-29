@@ -42,6 +42,14 @@ try {
   }, [id, other]); };
   const m = await pick('mildred', 'wilf'), w = await pick('wilf', 'mildred');
   t.check('Mildred has the bunk for good, and Wilf a stall on the quay the next day', m === 'Talk to Mildred,mildred,4,false,100,false,true,true', m); t.check('or Wilf has it, and Mildred is gone', w === 'Talk to Wilf,wilf,4,false,100,false,true,false', w);
+  /* what each of them promises in their talk (Session 3999, the second piece) */
+  const news = await page.evaluate(async () => {
+    const M = G.crewmates, w = St.S.w, out = []; put(D, 0.4, 2.12, 3.2); w.flags['crew:wilf'] = true; w.chart = {}; G.sky.hour = 19; run(5); out.push(M.visit.on, M.F['guest' + M.visit.n].place() === M.P.chair.guest); put(D, 0.55, -0.78, -3.0); out.push(use()); run(3); const id = M.visit.id; for (let i = 0; i < 2; i++) { T.pick(0); G.run(4, 1 / 30); } out.push(talk('Can you show me where?', '(You eat.)')); run(1); out.push(!!w.chart[id], w.chart[id] && w.chart[id][0]); M.getUp(); put(D, 0.4, 2.12, 3.2); w.day++; G.sky.hour = 17; run(1); St.S.c.fed = null; G.sky.hour = 19; run(4); out.push(M.visit.on); return out.join(',');
+  });
+  t.check('a trader comes to Wilf’s supper and marks a place on your chart, and not again the next night', news === 'true,true,Sit down to supper,done,true,1,false', news);
+  await begin('raid-mildred');
+  const hail = await page.evaluate(() => { const said = []; G.on('note', (n) => { if (/Mildred/.test(n)) said.push(G.raid.phase + ' ' + n); }); run(14); return [said.length, /^hunt A raider/.test(said[0]), /^hunt Mildred/.test(said[1])].join(','); });
+  t.check('raiders shout to Mildred before they are in reach, once', hail === '2,true,true', hail);
   const thrown = [...errs, ...await page.evaluate(() => G.errs)]; t.check('nothing was thrown', !thrown.length, thrown.slice(0, 3).join(' | '));
 } catch (e) { t.fail(e); } finally { await game.close(); }
 t.done();

@@ -98,6 +98,26 @@ export const AFTER = [
   { id: 'w-watch', needs: ['sera', 'wilf'], say: [['wilf', 'How do you do it? Climb up there and just look down?'], ['sera', 'I don’t look down.'], ['wilf', 'That’s all? That’s the secret?'], ['sera', 'That’s all.']], opts: [['Try it tomorrow.', 'wilf', 'I will. If I scream, it’s only a noise. Ignore it.'], ['I look down.', 'sera', 'Then don’t help him.']] },
   { id: 'w-price', needs: ['idir', 'wilf'], say: [['wilf', 'What did you pay for these limes?'], ['idir', 'Four gold.'], ['wilf', 'Four! For a dozen?'], ['idir', 'For the first one. Then I felt I had to buy the rest.']], opts: [['Take Wilf with you next time.', 'wilf', 'I’d love to. I haven’t argued about fruit in weeks.'], ['They’re good limes.', 'idir', 'For four gold each, they should sing.']] },
 ];
+/* raiders at sea who see Mildred on your deck: a shout, and hers back. They attack all the same */
+export const HAILS = [
+  ['Is that Mildred? Hello, Mildred!', 'Hello, boys! Captain, they’re going to attack us!'],
+  ['Mildred! You owe me a boat!', 'Come and get it, then! Captain, get your sword!'],
+  ['Morning, Mildred! Nothing personal!', 'It never is! Captain, get ready!'],
+];
+/* a trader who has come aboard for Wilf's supper, with news of one place at sea that is not on your chart. `name` is what your journal says */
+export const NEWS = {
+  light: ['the dark lighthouse', 'There’s a lighthouse out in the middle of the sea with no light in it. Everybody I know would pay to see it lit.'],
+  perch: ['the ship on the rock', 'There’s a whole ship sitting on top of a tall rock, on the way to Aurenne. I know how that sounds. Go and look.'],
+  town: ['the drowned town', 'There’s a town under the water, north of Portclare. You can see its church tower sticking out. Don’t swim there after dark.'],
+  rings: ['the five rings', 'Far to the north there are five stone rings standing in the sea. The gulls fly through them all day.'],
+  fog: ['the fog that stays', 'There’s a bank of fog in the west that never moves. I’ve heard a bell in it. I sail round it.'],
+  ice: ['the blue ice', 'There’s a mountain of blue ice floating in the far north. You can walk right inside it. I didn’t.'],
+};
+export const GUESTS = [
+  { look: 'guest_a', hi: 'Good evening, all. Wilf said there would be soup, and Wilf doesn’t lie about soup.', bye: 'I will. You’ll see it on your chart, I’ve drawn it in for you.' },
+  { look: 'guest_b', hi: 'Is this seat free? I’ve eaten nothing but cheese for nine days. I sell cheese.', bye: 'Gladly. Give me your chart, and I’ll mark the place.' },
+];
+export const TELL = { wilf: 'This is the friend I told you about. Tell the captain what you saw.', ask: ['Can you show me where?', 'Is that true?'], true: 'I saw it myself. I’ve put it on your chart, so you can call me a liar in person.', note: (n) => `A trader has marked ${n} on your chart.` };
 /* a line when it is done */
 export const DONE = {
   morning: 'By morning the harbour guard has taken the raiders and their boat. Mildred and Wilf are both still aboard your ship.',
