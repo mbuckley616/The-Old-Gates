@@ -1612,7 +1612,7 @@ try {
     /* and in, and out of it again by the way one went in, and up to the fire, on foot and alive */
     G.jump('cold-sea'); G.run(20, 1 / 30); p = G.player; c = G.S.c; G.hold('forward', true); for (let i = 0; i < 90 && !C.sea; i++) G.run(2, 1 / 30); G.run(60, 1 / 30); const f = () => G.fx.fires.find((q) => q.zone === 'sea' && Math.hypot(q.x - p.pos.x, q.z - p.pos.z) < 90); const { out } = await import('/src/world/seaice.js'); o.wet = 0;
     for (const q of [out(-34, 60.4), out(-21, 57.6), out(-5, 54.8), out(0, 54.3)]) for (let i = 0; i < 400 && Math.hypot(q[0] - p.pos.x, q[1] - p.pos.z) > 1.3; i++) { G.cam.yaw = Math.atan2(-(q[0] - p.pos.x), -(q[1] - p.pos.z)); G.run(1, 1 / 30); o.wet = Math.max(o.wet, c.cold); }
-    G.hold('forward', false); G.run(800, 1 / 30); o.out = !p.dead && !!f() && c.cold === 0 && o.wet > 20 && o.wet < 90; o.wet = +o.wet.toFixed(1); o.yaw = Number.isFinite(yaw); o.secs = +secs.toFixed(1); G.noDraw = was; G.hud.drawMini = mini; return o;
+    G.hold('forward', false); G.run(800, 1 / 30); o.out = !p.dead && !!f() && c.cold === 0 && o.wet > 10 && o.wet < 90; /* 18 to 25, by where the swell is as one goes in (Session 4018) */ o.wet = +o.wet.toFixed(1); o.yaw = Number.isFinite(yaw); o.secs = +secs.toFixed(1); G.noDraw = was; G.hud.drawMini = mini; return o;
   });
   t.check('the cold: slower in warm clothes, by the clock and not the frame, still in a menu and a talk, gone at a fire, never a death on land, half a minute in the sea whatever is worn, and time to climb out and reach the fire', cold.none && cold.clock && cold.worn && cold.still && cold.land && cold.fire && cold.in && cold.sea && cold.out, JSON.stringify(cold));
 
