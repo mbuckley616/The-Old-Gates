@@ -27,13 +27,14 @@ const sec = (q, o) => { const a = clamp(q, 0, 0.99999) * (SEC.length - 1), i = M
 export function secX(y, z) { const k = keel(z), D = deckY(z) - k, v = (y - k) / D; if (v <= 0 || v > 1.14 || z < -0.6 || z > HULL.bow) return 0; for (let i = 1; i < SEC.length; i++) if (v <= SEC[i][1]) { const a = SEC[i - 1], b = SEC[i]; return half(z) * lerp(a[0], b[0], (v - a[1]) / (b[1] - a[1] || 1)); } return half(z) * 0.925; }
 
 /* the joints, by number */
-export const J = { hull: 0, bow: 1, body: 2, eyeR: 3, eyeL: 4, grate: (i) => 5 + i, heap: (i) => 7 + i, leg: (i, k) => 9 + i * 3 + k, claw: (i, k) => 33 + i * 4 + k, soft: (i) => 41 + i };
-export const LEGS = 8, SOFT = 7, JOINTS = 41 + SOFT;
+export const J = { hull: 0, bow: 1, body: 2, eyeR: 3, eyeL: 4, grate: (i) => 5 + i, heap: (i) => 7 + i, leg: (i, k) => 9 + i * 3 + k, claw: (i, k) => 33 + i * 4 + k, soft: (i) => 41 + i, hind: (i, k) => 50 + i * 2 + k };
+export const LEGS = 8, SOFT = 9, JOINTS = 54;
 /* how long each part of a limb is. The legs go 0 to 3 down the right side from the front, 4 to 7 down the left */
 export const LEG = [[1.0, 4.3, 6.1], [1.0, 4.7, 6.7], [1.0, 4.7, 6.8], [1.0, 4.2, 6.2]], CLAW = [[3.4, 3.1, 5.4], [2.7, 2.4, 3.0]];
 export const HIP = [[2.0, -0.3, -2.7], [2.45, -0.2, -1.6], [2.65, -0.1, -0.5], [2.6, 0.0, 0.5]], SHOULDER = [[1.55, -0.2, -3.5], [-1.5, -0.3, -3.5]];
-/* the tail at rest, before it is bent: how thick it is at each of its joints, 1.55 m apart */
-export const TAIL = { step: 1.55, r: [1.75, 1.85, 1.8, 1.55, 1.2, 0.8, 0.35] };
+/* the tail at rest, before it is bent: how thick it is at each of its joints, 1.2 m apart; and the two small legs behind its others,
+   hooked, that hold it in the ship (Session 4000): a thigh and a shin each */
+export const TAIL = { step: 1.2, r: [1.6, 1.72, 1.74, 1.62, 1.42, 1.18, 0.92, 0.66, 0.34] }, HIND = [2.3, 2.7];
 
 /* the crab's back, from behind its neck (0) to its brow (1), seven metres: half its width, and its height; it is stood on too (coast-wreck-deck.js) */
 export const BACK = { wide: [[0, 1.9], [0.3, 2.5], [0.62, 2.35], [0.85, 1.75], [1, 0.75]], top: [[0, 1.3], [0.3, 1.75], [0.55, 1.6], [0.8, 1.15], [1, 0.35]] };
@@ -164,27 +165,36 @@ function crab(C, R) {
 /* the tail: soft, ringed, nothing on it that would turn a blade; two hooked feet at its end that hold it in the ship */
 const onTail = (x, y, z) => { const j = clamp(z / TAIL.step, 0, SOFT - 1.001), a = Math.floor(j); return [J.soft(a), J.soft(a + 1), j - a]; };
 function tail(C, R) {
-  const L = (SOFT - 1) * TAIL.step, rad = (t) => { const j = t * (SOFT - 1), a = Math.min(SOFT - 2, Math.floor(j)); return lerp(TAIL.r[a], TAIL.r[a + 1], j - a); };
-  C.grid(66, 26, (u, v) => { const a = v * TAU, end = Math.sqrt(sat((1 - u) * 14)), ring = 1 - 0.09 * Math.pow(Math.abs(Math.sin(u * 31)), 8), r = rad(u) * end * ring * (1 + 0.03 * Math.sin(a * 5 + u * 20)), s = Math.sin(a), c = Math.cos(a), vein = 0.5 + 0.5 * Math.sin(a * 3 + 4 * Math.sin(u * 13)); let col = mixc(PINK, CREAM, 0.35 + 0.35 * vein); col = mixc(col, [0.3, 0.07, 0.07], 0.5 * (1 - ring) * 11 * 0.5 + 0.22 * smooth(0.4, 1, c)); return { x: s * r, y: c * r * 0.94, z: u * (L + 0.35), c: col }; }, onTail, FLESH, true, true);
+  const L = (SOFT - 1) * TAIL.step, rad = (t) => { const j = t * (SOFT - 1), a = Math.min(SOFT - 2, Math.floor(j)); return lerp(TAIL.r[a], TAIL.r[a + 1], j - a); }, N = 11;
+  /* pale, in fat rings with a deep fold between each and the next, a flat brown plate on the back of every ring; the skin of it is thin and what is under it shows */
+  C.grid(N * 9, 28, (u, v) => { const a = v * TAU, end = Math.sqrt(sat((1 - u) * 14)), h = (u * N) % 1, fold = 1 - Math.pow(Math.sin(h * Math.PI), 0.42), r = rad(u) * end * (1.05 - 0.2 * fold) * (1 + 0.025 * Math.sin(a * 5 + u * 20)), s = Math.sin(a), c = Math.cos(a), vein = 0.5 + 0.5 * Math.sin(a * 3 + 4 * Math.sin(u * 13)); let col = mixc([0.66, 0.53, 0.4], [0.6, 0.38, 0.3], 0.5 * vein); col = mixc(col, [0.36, 0.14, 0.11], 0.85 * fold); const plate = smooth(0.62, 0.78, c) * smooth(0.14, 0.26, h) * smooth(0.9, 0.74, h) * (1 - smooth(0.86, 0.95, u)); col = mixc(col, [0.33, 0.17, 0.085], 0.8 * plate); return { x: s * r, y: c * r * 0.94 + plate * 0.05, z: u * (L + 0.35), c: col }; }, onTail, FLESH, true, true);
   for (const s of [1, -1]) C.rod([[0.1, 0.1, L - 0.5], [0.5, 0.4, L], [0.85, 0.35, L + 0.4], [0.9, 0.05, L + 0.55]].map((q) => new V3(q[0] * s, q[1], q[2])), [0.22, 0.17, 0.1, 0.02], 7, (t) => mixc(CREAM, DEEP, t), J.soft(SOFT - 1), SHELL);
+  /* the small legs that hold it in: a thin thigh, and a shin that is all hook */
+  for (let i = 0; i < 2; i++) {
+    part(C, R, HIND[0], [[0, 0.3, 0.32], [0.25, 0.26, 0.34], [0.8, 0.19, 0.25], [1, 0.21, 0.23]], J.hind(i, 0), { seg: 11, n: 10, thorn: 5, bend: 0.12 }); ball(C, 0, 0, -HIND[0], 0.25, CREAM, J.hind(i, 0), SHELL);
+    const P = [], W = []; for (let k = 0; k <= 14; k++) { const u = k / 14; P.push(new V3(0, 0.42 * Math.sin(u * Math.PI * 0.95) - 0.1 * u, -HIND[1] * (u < 0.86 ? u * 1.06 : 0.9116 + (u - 0.86) * 0.63))); W.push(0.21 * (1 - u) ** 0.55 + 0.012); } C.rod(P, W, 9, (t) => mixc(mixc(CREAM, RUST, smooth(0, 0.35, t)), TIP, smooth(0.45, 0.85, t)), J.hind(i, 1), SHELL, 1.25);
+    for (let k = 4; k < 12; k++) { const p = P[k], w = W[k]; C.rod([p, new V3(0, p.y - w * 1.2 - 0.17, p.z - 0.05)], [w * 0.5, 0.008], 5, TIP, J.hind(i, 1), SHELL); }
+  }
 }
 
 // ---- what it is drawn with. `sand`: how much of the beach still lies on it; `beat`: the soft part flushing; `wet`: come out of the sea
+export const SORES = 8;   /* places on the soft of it that have been struck: where, as it lies unbent, and how fresh (Session 4000) */
 function material() {
-  const u = { flash: { value: 0 }, tint: { value: new THREE.Color(1, 1, 1) }, glow: { value: new THREE.Color(0, 0, 0) }, hit: { value: new V3() }, sand: { value: 0 }, beat: { value: 0 }, wet: { value: 0.35 }, within: { value: 0 }, sandY: { value: 0 }, crack: { value: new Float32Array(LEGS + 2) } };   /* `crack`: how near each leg is to giving, 0 to 1; and after them each claw (Session 3965) */
+  const u = { flash: { value: 0 }, tint: { value: new THREE.Color(1, 1, 1) }, glow: { value: new THREE.Color(0, 0, 0) }, hit: { value: new V3() }, sand: { value: 0 }, beat: { value: 0 }, wet: { value: 0.35 }, within: { value: 0 }, sandY: { value: 0 }, crack: { value: new Float32Array(LEGS + 2) }, sore: { value: Array.from({ length: SORES }, () => new THREE.Vector4(0, 0, -99, 0)) } };   /* `crack`: how near each leg is to giving, 0 to 1; and after them each claw (Session 3965) */
   const m = lambert({ vertexColors: true, side: THREE.DoubleSide }, {
-    key: 'wreck-crab', uniforms: { uFlash: u.flash, uTint: u.tint, uGlow: u.glow, uHit: u.hit, uSand: u.sand, uBeat: u.beat, uDamp: u.wet, uSandY: u.sandY, uWithin: u.within, uCrack: u.crack }, vpars: 'attribute vec2 aInfo; varying float vLeg; varying vec2 vInfo; varying vec3 vRest; varying vec3 vRN; varying vec3 vWN2;', vnormal: 'vInfo = aInfo; vLeg = skinIndex.x; vRest = position; vRN = normal;', vmain: 'vWN2 = objectNormal;',
-    fpars: 'uniform sampler2D noiseTex; varying float vLeg; uniform float uCrack[10]; varying vec2 vInfo; varying vec3 vRest; varying vec3 vRN; varying vec3 vWN2; uniform float uFlash, uSand, uBeat, uDamp, uSandY, uWithin; uniform vec3 uTint, uGlow, uHit;',
+    key: 'wreck-crab', uniforms: { uFlash: u.flash, uTint: u.tint, uGlow: u.glow, uHit: u.hit, uSand: u.sand, uBeat: u.beat, uDamp: u.wet, uSandY: u.sandY, uWithin: u.within, uCrack: u.crack, uSore: u.sore }, vpars: 'attribute vec2 aInfo; varying float vLeg; varying vec2 vInfo; varying vec3 vRest; varying vec3 vRN; varying vec3 vWN2;', vnormal: 'vInfo = aInfo; vLeg = skinIndex.x; vRest = position; vRN = normal;', vmain: 'vWN2 = objectNormal;',
+    fpars: 'uniform sampler2D noiseTex; varying float vLeg; uniform float uCrack[10]; uniform vec4 uSore[8]; varying vec2 vInfo; varying vec3 vRest; varying vec3 vRN; varying vec3 vWN2; uniform float uFlash, uSand, uBeat, uDamp, uSandY, uWithin; uniform vec3 uTint, uGlow, uHit;',
     fcolor: /* glsl */`float hk = floor(vInfo.x + 0.5); float upN = (gl_FrontFacing ? 1.0 : -1.0) * normalize(vWN2).y; float hn1, hn2;
       { /* what of it is this near the eye is let through, grain by grain: inside the ship or under a claw it would be the whole picture */
-      bool soft_ = hk > 1.5 && hk < 2.5; if (soft_ && uWithin > 0.5 && distance(vWPos, cameraPosition) < 8.0) discard; /* a view from within the soft of it, one's back to it in the hold, sees out */ float nearK = smoothstep(0.7, soft_ ? 2.8 : 2.0, distance(vWPos, cameraPosition)); if (nearK < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > nearK) discard;
+      bool soft_ = hk > 1.5 && hk < 2.5; if (soft_ && uWithin > 0.5 && distance(vWPos, cameraPosition) < 4.0) discard; /* a view from within the soft of it, one's back to it in the hold, sees out */ float nearK = smoothstep(0.7, soft_ ? 2.8 : 2.0, distance(vWPos, cameraPosition)); if (nearK < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > nearK) discard;
       hn1 = texture2D(noiseTex, vRest.zy * 0.13 + vRest.x * 0.11).r; hn2 = texture2D(noiseTex, vRest.zx * 0.9 + vRest.y * 0.7).b;
       vec3 c = diffuseColor.rgb * uTint;
       if (hk < 0.5) { float pit = texture2D(noiseTex, vRest.zy * 1.9 + vRest.x * 1.3).g; c *= (0.62 + 0.62 * hn1) * (0.72 + 0.56 * pit); c = mix(c, c * vec3(0.4, 0.45, 0.5), smoothstep(0.6, 0.8, hn1 + 0.3 * (pit - 0.5)) * 0.6); float sp = smoothstep(0.7, 0.78, texture2D(noiseTex, vRest.zy * 0.7 + vRest.x * 0.5).a); c = mix(c, vec3(0.45, 0.27, 0.15), sp * 0.5);
         if (vLeg > 8.5 && vLeg < 40.5) { /* a leg that is giving: its shell splits, wider with each blow, pale flesh in the split and a dark lip to it */
           float ck = uCrack[vLeg < 32.5 ? int((vLeg - 8.99) / 3.0) : 8 + int((vLeg - 32.99) / 4.0)]; if (ck > 0.01) { float a1 = abs(texture2D(noiseTex, vRest.zy * vec2(0.21, 0.33) + vRest.x * 0.17).r - 0.5), a2 = abs(texture2D(noiseTex, vRest.zx * vec2(0.37, 0.29) + 0.31).g - 0.5), cw = 0.014 + 0.05 * ck, cd = min(a1, a2 + 0.06 * (1.0 - ck)); c *= 1.0 - 0.75 * (1.0 - smoothstep(cw, cw * 1.9, cd)); c = mix(c, vec3(0.78, 0.56, 0.4), 1.0 - smoothstep(cw * 0.55, cw * 0.95, cd)); } } }
       else if (hk < 1.5) { float acr = abs(vRN.y) > 0.7 ? vRest.x : vRest.y, alo = vRest.z; if (vRest.y > 7.9 && vRest.z < 15.0) { alo = vRest.y; acr = vRest.x + vRest.z; } float gr = texture2D(noiseTex, vec2(alo * 0.12, acr * 1.9)).g, fine = texture2D(noiseTex, vec2(alo * 0.5, acr * 4.6)).r; c *= (0.6 + 0.65 * gr) * (0.72 + 0.56 * fine) * (0.8 + 0.4 * hn1); c = mix(c, vec3(dot(c, vec3(0.4))) * vec3(1.05, 1.0, 0.92), 0.3 * hn2); if (!gl_FrontFacing) c *= 0.72; }
-      else if (hk < 2.5) { float ve = 1.0 - smoothstep(0.0, 0.05, abs(texture2D(noiseTex, vec2(vRest.z * 0.16, atan(vRest.x, vRest.y) * 0.22)).r - 0.5)); c = mix(c, vec3(0.34, 0.035, 0.05), ve * 0.55); c *= 0.8 + 0.35 * hn2; c = mix(c, vec3(0.62, 0.12, 0.09), 0.4 * uBeat); }
+      else if (hk < 2.5) { float ve = 1.0 - smoothstep(0.0, 0.035, abs(texture2D(noiseTex, vec2(vRest.z * 0.16, atan(vRest.x, vRest.y) * 0.22)).r - 0.5)); c = mix(c, vec3(0.36, 0.09, 0.13), ve * 0.42); c *= 0.84 + 0.3 * hn2; c = mix(c, vec3(0.66, 0.13, 0.09), 0.5 * uBeat);
+        for (int i = 0; i < 8; i++) { vec3 sd = vRest - uSore[i].xyz; float sr = length(sd) + 0.35 * (hn2 - 0.5), sk = uSore[i].w; c = mix(c, vec3(0.34, 0.03, 0.04), 0.85 * sk * (1.0 - smoothstep(0.22, 0.75, sr))); c = mix(c, vec3(0.09, 0.004, 0.01), sk * (1.0 - smoothstep(0.08, 0.2, sr))); } }
       else if (hk > 6.5) c *= 0.85 + 0.3 * hn2;
       /* sand lies on whatever of it looks up, and to a hand over the beach it is wet and dark */
       float drift = smoothstep(2.3, 0.6, vWPos.y - uSandY + 1.6 * (hn1 - 0.5)); float lie = uSand * max(smoothstep(0.1, 0.75, upN + 0.5 * (hn2 - 0.5)) * 0.8, hk < 0.5 ? 0.86 : drift * 0.7); if (hk < 6.5 && hk != 3.0) c = mix(c, vec3(0.4, 0.315, 0.205) * (0.8 + 0.4 * hn1), lie);
@@ -196,7 +206,7 @@ function material() {
         float f0 = max(dot(Nn, Vd), 0.0); vec3 up3 = inverseTransformDirection(reflect(-Vd, Nn), viewMatrix); float sk = smoothstep(-0.04, 0.10, up3.y);
         outgoingLight = mix(vec3(0.020, 0.008, 0.004), vec3(0.002), smoothstep(0.72, 0.95, f0)) * (0.5 + 0.5 * uSkyColor); outgoingLight += mix(vec3(0.17, 0.13, 0.085), uSkyColor * (0.55 + 0.45 * up3.y), sk) * (0.045 + 0.5 * pow(max(1.0 - f0, 0.0), 3.5)) * (1.0 - 0.8 * uSand);
         outgoingLight += uSunColor * 1.6 * smoothstep(0.984, 0.995, dot(up3, uSunDir)) * (1.0 - 0.9 * uSand); }
-      if (hk > 1.5 && hk < 2.5) outgoingLight += diffuseColor.rgb * vec3(0.5, 0.2, 0.15) * (0.16 + 0.3 * uBeat);
+      if (hk > 1.5 && hk < 2.5) outgoingLight += diffuseColor.rgb * mix(vec3(0.17, 0.15, 0.13), vec3(0.3, 0.1, 0.07), uBeat);
       vec3 hd = vWPos - uHit; outgoingLight = mix(outgoingLight, vec3(1.25, 1.1, 0.9), uFlash * exp(-dot(hd, hd) * 1.6)) + uGlow; }`,
   });
   m.userData = u; return m;
@@ -214,7 +224,7 @@ export function elbow(a, b, l0, l1, way, out) { _z.subVectors(b, a); let d = _z.
 
 export class Body {
   constructor() {
-    if (!shape) for (const _ of shapeSteps()); this.at = Array.from({ length: JOINTS }, () => new M4()); const list = this.at.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = false; b.matrixWorldAutoUpdate = false; return b; }), inv = list.map((_, i) => (i >= J.soft(0) ? new M4().makeTranslation(0, 0, -(i - J.soft(0)) * TAIL.step) : new M4()));
+    if (!shape) for (const _ of shapeSteps()); this.at = Array.from({ length: JOINTS }, () => new M4()); const list = this.at.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = false; b.matrixWorldAutoUpdate = false; return b; }), inv = list.map((_, i) => (i >= J.soft(0) && i < J.hind(0, 0) ? new M4().makeTranslation(0, 0, -(i - J.soft(0)) * TAIL.step) : new M4()));
     const g = new THREE.BufferGeometry(); for (const k in shape.attributes) g.setAttribute(k, shape.attributes[k]); g.setIndex(shape.index);
     this.bones = list; this.skeleton = new THREE.Skeleton(list, inv); this.mesh = new THREE.SkinnedMesh(g, material()); this.mesh.bind(this.skeleton, new M4()); this.mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 62); /* a shin that has come off lies where it fell (Session 3965); a round that goes where the body goes (`set`) and that no leg leaves: without one it was drawn, and its shadow, from everywhere in the region (Session 3753) */ this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.name = 'coast:wreck:body'; this.root = new THREE.Group(); this.root.add(this.mesh); this.u = this.mesh.material.userData;
   }
