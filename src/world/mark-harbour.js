@@ -26,7 +26,7 @@ import { haul } from './mark-harbour-haul.js';
 import { river, channel, basket, stall, crane, hang, HUNG } from './mark-harbour-deck.js';
 
 /* your ship on her way in, out on the strait and before the middle arch, for the link that sails her there */
-const ON = at(BERTH.ship[0] + 2, -8); START.markharbour = { zone: 'mark', on: ON, yaw: WATER, set: 0, v: 2.6 };
+const ON = at(BERTH.ship[0] + 2, -8); START.markharbour = { zone: 'mark', on: ON, yaw: WATER, set: 0, v: 0 };
 const aboard = (lx, lz) => { const [X, Z] = ON, c = Math.cos(WATER), s = Math.sin(WATER); return [X + lx * c + lz * s, Z - lx * s + lz * c, WATER]; };
 const S_ = CITY.street, spot = (x, z, x2, z2) => { const [a, b] = at(x, z), [c, d] = at(x2, z2); return [a, b, Math.atan2(-(c - a), -(d - b))]; };
 { const [x, z] = at(-4, -96); mapMark('mark', 'The Harbour', x, z, 'port'); }
