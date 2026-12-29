@@ -81,7 +81,7 @@ export class Stride {
     const k = this.k; if (k <= 0) return; const F = this.full, W = this.W, w = TAU / this.T / 16, lead = Math.atan(w), g = Math.hypot(1, w), c = -Math.cos(ph + 0.35 + lead) * g /* the right arm forward, 1 */, A = lerp(0.52, 0.86, F) * W.arm, at = (q) => -0.2 - 0.06 * F + q * A, el = (q) => lerp(1.4, 1.62, F) + 0.3 * q, mix = (n, v) => { P[n] = lerp(P[n], v, k); };
     mix('aR', at(c)); mix('eR', el(c)); mix('aL', at(-c)); mix('eL', el(-c)); mix('ab', 0.13);
     if (!o.armed) return; const bob = -Math.cos(2 * (ph + lead * 0.7)) * 0.018, put = (h, x, y, z) => { h.x = lerp(h.x, x, k); h.y = lerp(h.y, y, k); h.z = lerp(h.z, z, k); };
-    if (o.great) { put(P.rh, 0.2 + 0.03 * c, 1.0 + bob, -0.27 - 0.045 * c); put(P.rd, -0.3, 0.84, -0.3 + 0.06 * c); P.lh.copy(P.rh).addScaledVector(P.rd, -0.2 / P.rd.length()); return; }
+    if (o.great) { /* a great blade across the breast, its point over the right shoulder, both hands to it */ put(P.rh, 0.07 - 0.02 * c, 1.11 + bob, -0.31); put(P.rd, 0.46, 0.86, -0.06 + 0.06 * c); P.lh.copy(P.rh).addScaledVector(P.rd, -0.2 / P.rd.length()); return; }
     /* a sword, an axe or a wand goes with the arm, low, its point ahead and up; a staff by its middle, level, at the hip */
     if (!o.bow) { put(P.rh, 0.27 - 0.03 * Math.max(0, c), 1.0 + 0.09 * Math.max(0, c) + bob, -0.12 - 0.19 * c * W.arm); if (o.staff) put(P.rd, 0.02, lerp(0.7, 0.3, F), -0.95); else put(P.rd, -0.1, 0.34 + 0.16 * c, -0.85); }
     if (o.bow || o.shield) { put(P.lh, -0.29, 1.03 + 0.05 * Math.max(0, -c) + bob, -0.17 + (o.bow ? 0.13 : 0.09) * c); }

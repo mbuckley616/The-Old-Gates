@@ -773,6 +773,11 @@ export class HumanAnim {
             _p.sub(_e.set(0, -0.075, -0.005).applyQuaternion(_qf)).multiplyScalar(sc); _t.copy(_mid).addScaledVector(_l, FORE * sc).add(_p); ik2(_hip, _t, ARM * sc, FORE * sc, _pole, _face, _qa, _qb);
           }
         }
+        if (tn && great && this.inHand && C.lw > 0.5) { this.haft = (this.haft || new V3()).set(0, -0.075, -0.005).applyQuaternion(_qf).multiplyScalar(sc).add(_mid).addScaledVector(_l, FORE * sc).addScaledVector(_bd, -0.21 * sc); this.along = (this.along || new V3()).copy(_bd); this.onHaft = rk; } else this.onHaft = 0;
+      } else if (this.onHaft > 0) {
+        /* running with a great blade, the left hand is on the grip where the grip is, and shut round it (Session 4094) */
+        const k = this.onHaft; for (let n = 0; n < 2; n++) { _e.copy(this.haft).addScaledVector(_l, -0.075 * sc); _t.lerp(_e, n ? 1 : k); ik2(_hip, _t, ARM * sc, FORE * sc, _pole, _face, _qa, _qb); }
+        _y.copy(_l).addScaledVector(this.along, -_l.dot(this.along)); if (_y.lengthSq() > 0.05) { _y.normalize().negate(); _z.copy(this.along).negate(); _x.crossVectors(_y, _z); _qf.copy(_qb).slerp(_q.setFromRotationMatrix(_m.makeBasis(_x, _y, _z)), k); } else _qf.copy(_qb);
       } else _qf.copy(_qb);
       _q.copy(_qc).invert().multiply(_qa); arm.quaternion.slerp(_q, w);
       _q.copy(_qa).invert().multiply(_qb); fore.quaternion.slerp(_q, w);
@@ -780,7 +785,7 @@ export class HumanAnim {
     }
     if (C.foldR > 0.002 || C.foldL > 0.002) this._fold(C, sc); else if (this.curls) { this.curls = false; const F = this.rig.person && this.rig.person.fig && this.rig.person.fig.F; if (F && F.curl) F.curl.Rx = F.curl.Lx = F.curl.Rt = F.curl.Lt = undefined; }
     /* an empty hand is half shut in a run (Session 4094) */
-    if (rk > 0.05 || this.fists) { const F = this.rig.person && this.rig.person.fig && this.rig.person.fig.F, on = rk > 0.05 && C.foldR < 0.01 && C.foldL < 0.01; if (F && F.curl && (on || this.fists)) { this.fists = on; const R = on && !(this.item && this.inHand && !bow) && C.rw < 0.4, L = on && !this.shield && !this.torch && !(bow && this.inHand) && C.lw < 0.4; F.curl.Rx = R ? 0.62 * rk : undefined; F.curl.Rt = R ? 0.45 * rk : undefined; F.curl.Lx = L ? 0.62 * rk : undefined; F.curl.Lt = L ? 0.45 * rk : undefined; } }
+    if (rk > 0.05 || this.fists) { const F = this.rig.person && this.rig.person.fig && this.rig.person.fig.F || this.rig, on = rk > 0.05 && C.foldR < 0.01 && C.foldL < 0.01; if (F && F.curl && (on || this.fists)) { this.fists = on; const R = on && !(this.item && this.inHand && !bow) && C.rw < 0.4, L = on && !this.shield && !this.torch && !(bow && this.inHand) && C.lw < 0.4, two = on && great && this.inHand && C.lw > 0.6; F.curl.Rx = R ? 0.62 * rk : undefined; F.curl.Rt = R ? 0.45 * rk : undefined; F.curl.Lx = two ? 1 : L ? 0.62 * rk : undefined; F.curl.Lt = L ? 0.45 * rk : undefined; } }
     b.armR.updateMatrixWorld(true); b.armL.updateMatrixWorld(true); b.thighR.updateMatrixWorld(true); b.thighL.updateMatrixWorld(true);
     /* swimming, and for a moment after it (actors/underwater-pose.js; Session 3648) */
     if (this.flow) { if (wet) swimBody(this, dt, s); if (this.flow.step(this, dt, wet, !!s.action || s.block || mode === 'roll' || mode === 'stagger', !s.action && (mode === 'air' || mode === 'glide'))) this.flow = null; }
