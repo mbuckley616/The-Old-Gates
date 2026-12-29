@@ -58,7 +58,7 @@
 // id and its count of blows; everything is on the game's clock; nothing is timed under 150 ms.
 import { G, say } from '../game/ctx.js';
 import { strike, targets } from '../game/combat.js';
-import { MOVES } from '../game/moves.js';
+import { MOVES, END, ends } from '../game/moves.js';
 import { take, fling, canTake } from './taken.js';
 import { Zones } from '../world/collide.js';
 import { rng } from '../core/util.js';
@@ -106,7 +106,10 @@ function knock(f, att, def) {
   if (free) return;
   p.firmN = (G.t < p.till ? p.firmN || 0 : 0) + 1; if (P.firm && p.firmN >= P.firm) p.firmT = G.t + FIRM;
   /* a slow blow counts for as many quick ones as would have gone into its time */
-  p.knocks = (G.t < p.till ? p.knocks : 0) + Math.max(1, beat(def) / SWORD); p.till = G.t + (def.hold ? Math.max(P.knock, 1.5) : P.knock + Math.max(0, beat(def) - SWORD));
+  /* and the breath a chain of three takes (END, game/moves.js; Session 4077) is not a leaving off: the next chain's blows are added to this one's. It is only the count that is
+     kept through it: `pressed` goes by `till`, so nobody who has stopped to breathe is hurried by it */
+  const rest = att.owes && ends(def) ? (END[att.hand.name] ?? END.other) + 0.1 : 0;
+  p.knocks = (G.t < Math.max(p.till, p.bridge || 0) ? p.knocks : 0) + Math.max(1, beat(def) / SWORD); p.till = G.t + (def.hold ? Math.max(P.knock, 1.5) : P.knock + Math.max(0, beat(def) - SWORD)); p.bridge = p.till + rest;
 }
 /* the same of a blow its guard has met (game/combat.js asks, `n` being all that blow's weight): one with weight
    (more than a sword's plain cut has, 13) beats a guard down, and not another until it has been let alone */
