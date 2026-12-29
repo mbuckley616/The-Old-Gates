@@ -6,7 +6,7 @@
    colour is its own (An Dearg's peat-brown, rust in the shallows: the canon's) */
 import { U, HEAD, FOG } from './shared.js';
 import { SHIP_HEAD, SHIP_U } from './gloom.js';
-import { SWELL, SWELL_U, LAMP_U, STILL, WAVES } from '../world/swell.js';
+import { SWELL, SWELL_U, LAMP_U, STILL, WAVES, MAW, MAW_U, MAW_GL } from '../world/swell.js';
 
 const VERT = /* glsl */`varying vec3 vW;
 #ifdef ROUGH
@@ -16,7 +16,13 @@ attribute float cell;
 #ifdef RIVER
 attribute vec2 flow; attribute vec3 shallow; attribute vec3 deep; varying vec2 vFlow; varying vec3 vShallow; varying vec3 vDeep;
 #endif
+#ifdef MAW
+${MAW_GL}
+#endif
 void main(){ vec4 w = modelMatrix * vec4(position, 1.0);
+#ifdef MAW
+  w.y += mawAt(w.xz);
+#endif
 #ifdef ROUGH
   /* the open sea (Session 3805): lifted to where the swell is. A wave shorter than the net can carry, far off, is left to the light on it */
   if (uSwell.x > 0.0) { float lee = leeAt(w.xz); for (int i = 0; i < 5; i++) { vec4 q = uWave[i]; float l = 6.2832 / length(q.xy); w.y += lee * q.w * (exp(sin(dot(q.xy, w.xz) - q.z) - 1.0) - 0.46576) * 2.31481 * (1.0 - smoothstep(l * 0.12, l * 0.28, cell)); } }
@@ -36,6 +42,11 @@ ${SWELL}
 uniform vec4 uLamp; uniform float uLampK;
 #endif
 ${SHIP_HEAD}
+#ifndef ROUGH
+#ifndef RIVER
+${MAW_GL}
+#endif
+#endif
 #ifdef RIVER
 varying vec2 vFlow; varying vec3 vShallow; varying vec3 vDeep;
 #endif
@@ -50,6 +61,13 @@ void main(){
   vec2 at = xz + uSea;   /* where it is in the world: a ship at sea is kept near the middle of the numbers, and the ripples stay where they were (game/crossing.js; Session 3789) */
   /* none of it inside the ship, whose lower deck is under it: cut to her side as it is at that height (render/gloom.js; Session 3861) */
   if (uShipK > 0.0 && shipIn((uShipInv * vec4(vW, 1.0)).xyz) > 0.09) discard;
+#ifndef ROUGH
+#ifndef RIVER
+#ifndef MAW
+  if (uMawD > 0.0 && distance(xz, uMaw.xy) < uMaw.z - 0.06) discard;   /* the whirl's own sheet is there (Session 4014) */
+#endif
+#endif
+#endif
   float inb = step(0.0, huv.x) * step(huv.x, 1.0) * step(0.0, huv.y) * step(huv.y, 1.0);
 #ifdef ROUGH
   float ground = -24.0;
@@ -72,6 +90,15 @@ void main(){
 #endif
 #endif
   float dist = length(vW - cameraPosition);
+#ifdef MAW
+  /* a whirl (Session 4014; world/mark-shore-whirl.js): what is on it is carried round, faster the nearer the throat, so it is drawn out into streaks by itself. Two layers, as a river's: each
+     turned with the stream for some seconds and faded out as the other comes in. band: arms of foam winding down into it */
+  vec2 mc = xz - uMaw.xy; float mr = max(length(mc), 1.0), mt = mawIn(xz), turn = uMaw.z / mr * (0.05 + 0.3 * mt * mt), fz = 0.0, fw = 0.0; vec2 mn = vec2(0.0);
+  for (int k = 0; k < 2; k++) { float ph = fract(uTime * 0.21 + 0.5 * float(k)), w = 1.0 - abs(ph * 2.0 - 1.0), a = -turn * (ph - 0.5) * 3.2; vec2 q = mat2(cos(a), -sin(a), sin(a), cos(a)) * mc * (1.0 + 0.05 * (ph - 0.5) * mt) + 31.0 * float(k);
+    fz += w * (0.6 * texture2D(noiseTex, q * 0.041).a + 0.4 * texture2D(noiseTex, q * 0.17).b); fw += w * texture2D(noiseTex, q * 0.43).g; mn += w * (texture2D(noiseTex, q * 0.15).gb - 0.5); }
+  float ang = atan(mc.y, mc.x), wind = log(mr), band = 0.5 + 0.5 * sin(3.0 * (ang + wind * 2.3) - uTime * 0.9 + 5.0 * (fz - 0.5)), thin = 0.5 + 0.5 * sin(8.0 * (ang + wind * 3.0) - uTime * 2.1 + 8.0 * (fw - 0.5));
+  dn = mix(dn, mn * 1.5 + 0.35 * (band - 0.5) * mc / mr, smoothstep(0.02, 0.25, mt));
+#endif
   // rain (render/weather.js): rings spreading where drops land, near the eye only
   if (uRain > 0.0 && dist < 60.0) {
     for (int k = 0; k < 2; k++) {
@@ -84,6 +111,9 @@ void main(){
     }
   }
   vec3 N = normalize(vec3(dn.x, 2.2 + dist * 0.01, dn.y));
+#ifdef MAW
+  { float s = 2.0 * uMawD * mt / (uMaw.z - uMaw.w) * step(uMaw.w, mr); N = normalize(vec3(N.x / N.y - mc.x / mr * s, 1.0, N.z / N.y - mc.y / mr * s)); }   /* and it lies on the slope of it */
+#endif
 #ifdef ROUGH
   /* the swell's own slope, from the waves themselves and not from the net they are drawn on; top, how near a point is to being a crest upon a crest */
   float top = 0.0, high = 0.0, face = 0.0, lee = leeAt(xz);
@@ -145,6 +175,12 @@ void main(){
     foam = max(foam, clamp(lip + lace, 0.0, 1.0) * uSwell.x * 1.15 * smoothstep(0.32, 0.75, lee) /* none where it is calm: in the fog that stays (Session 3817) */);
   }
 #endif
+#ifdef MAW
+  { float in_ = smoothstep(0.02, 0.5, mt), lace = smoothstep(0.42, 0.74, fw * 0.6 + fz * 0.4 + 0.2 * thin * in_);
+    foam = max(foam, in_ * (0.9 * smoothstep(0.72, 1.02, band * 0.62 + fz * 0.72) + 0.22 * lace));   /* the arms, and the lace between them */
+    foam = max(foam, smoothstep(0.03, 0.09, mt) * smoothstep(0.24, 0.1, mt) * 0.4 * smoothstep(0.4, 0.7, fz));   /* the lip, where it begins to go down: what is seen of it from a ship */
+    foam = max(foam, smoothstep(0.93, 1.0, mt) * (0.45 + 0.7 * fw)); foam = clamp(foam, 0.0, 1.0); col *= 1.0 - 0.45 * smoothstep(0.1, 0.9, mt); }
+#endif
   col = mix(col, vec3(0.82, 0.88, 0.9) * lit, foam * 0.7);
 #ifdef ROUGH
   /* the lighthouse's light on it (Session 3814): the beam's own patch going over the waves, brighter on the faces that look back at the lamp; and the lamp in the water, broken by them */
@@ -166,7 +202,7 @@ void main(){
 
 export class Water {
   constructor(scene, sky) {
-    const u = { uZenith: sky.mat.uniforms.uZenith, uHorizon: sky.mat.uniforms.uHorizon, uAway: sky.mat.uniforms.uAway, uBank: sky.mat.uniforms.uBank, uSea: { value: new THREE.Vector2() } };
+    const u = { uZenith: sky.mat.uniforms.uZenith, uHorizon: sky.mat.uniforms.uHorizon, uAway: sky.mat.uniforms.uAway, uBank: sky.mat.uniforms.uBank, uSea: { value: new THREE.Vector2() }, ...MAW_U };
     for (const k in U) u[k] = U[k]; u.uShipInv = SHIP_U.uShipInv; u.uShipK = SHIP_U.uShipK;
     this.mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: u, transparent: true, depthWrite: false });
     const g = new THREE.PlaneGeometry(16000, 16000, 1, 1); g.rotateX(-Math.PI / 2);
@@ -174,6 +210,13 @@ export class Water {
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 5;
     scene.add(this.mesh);
     this.u = u; this.rivers = null;
+  }
+  /* the sheet of a whirl (`MAW`, world/swell.js; Session 4014): rings from its rim, where it meets the flat sheet, down to its throat. Whoever has one puts it in its own place's group */
+  maw() {
+    const A = 160, P = [], I = [], R = []; for (let r = MAW.r; r > MAW.bed - 5; r -= r > 34 ? 1.4 : 1) R.push(r); for (const r of R) for (let i = 0; i < A; i++) { const a = i / A * Math.PI * 2; P.push(Math.cos(a) * r, 0, Math.sin(a) * r); }
+    for (let j = 0; j + 1 < R.length; j++) for (let i = 0; i < A; i++) { const a = j * A + i, b = j * A + (i + 1) % A; I.push(a, a + A, b, b, a + A, b + A); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I);
+    const o = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: this.u, defines: { MAW: 1 }, transparent: true, depthWrite: false, side: THREE.DoubleSide })); o.position.set(MAW.x, 0, MAW.z); o.name = 'water:maw'; o.renderOrder = 5; o.frustumCulled = false; return o;
   }
   /* the open sea's own sheet, that has waves on it (Session 3805; world/swell.js): made when a ship puts to sea, with its shader, so nothing is made on the way. A net of
      rings about the eye, each a twentieth further out than the last, to the horizon */
