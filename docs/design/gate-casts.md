@@ -10,16 +10,16 @@ cast that is that element and nothing else. You save it for the right moment. Ea
 
 ## The six
 
-**Wind: Still Air.** *(To try: `gate-cast-wind`)* The air stops for 12 metres round you, for 6 seconds.
+**Wind: Still Air.** *(To try: `gate-cast-wind`)* A blast pushes back whoever is close, and then the air stops for 12 metres round you, for 6 seconds.
 - *Looks like:* arrows hang where they were, ringed; dust and grass stand still; the sound goes out of the world.
 - *In a fight:* wait until the archers have shot. A fight in it brings nobody else, however close they stand.
 - *Outside one:* creep past something asleep. Stop a wheel the wind turns.
 - *Blade:* walk up on archers. *Bow, staff:* hang several shots, then let them all go together.
 - *Costs* 25 magicka, then 20 seconds. F again ends it early.
 
-**Water: The Spring.** *(To try: `gate-cast-water`)* A pool rises where you stand, for 10 seconds, and heals whoever is in it.
+**Water: The Spring.** *(To try: `gate-cast-water`)* A pool rises where you stand, for 10 seconds. In it you heal, and enemies grow cold and slow. It never heals an enemy.
 - *Looks like:* clear water spreading through the grass from your feet, with light moving in it.
-- *In a fight:* make room first. It stays where you put it, and heals a living enemy who steps in.
+- *In a fight:* call it when they are close, and hold your ground in it. It is no help against archers standing off.
 - *Outside one:* it puts out fires and cools a burning floor, so you can cross.
 - *Blade:* you must hold the ground. *Bow, staff:* you must stop moving to use it.
 - *Costs* 30 magicka, then 30 seconds. A full pool gives back about a third of your health.
@@ -66,16 +66,16 @@ any level. What it gains is what it does besides.
 ## Growing with Arcana
 
 Each spell has four steps, at 25, 50, 75 and 100. They add up. Two of the four make it larger or sooner; two let it do
-something it could not. Casting one in a fight teaches as much Arcana as three ordinary blows of magic (8), and outside one, one blow's (3).
+something it could not. *(His note of 28 Dec 2026: the two were "kind of underwhelming for level 100". The table is Session 3982's answer.)* Casting one in a fight teaches as much Arcana as three ordinary blows of magic (8), and outside one, one blow's (3).
 Nothing else makes them stronger. The page of powers (P) says what each does now and what its next step brings.
 
 | Arcana | Still Air | The Spring |
 |---|---|---|
-| start | 12 m, 6 s, wait 20 | 7 m across, 10 s, wait 30, 35% of your health |
-| 25 | 15 m | 9 m across |
-| 50 | 8 s; **each thing you left hanging finds an enemy by itself** | wait 27; **washes out poison, and your stamina comes back twice as fast in it** |
-| 75 | wait 14; **the wind comes back hard, and staggers every enemy still in it** | 12 s, wait 24, 42%; **enemies are slow in it** |
-| 100 | 10 s, **and it goes with you** | wait 20, 46%; **press again away from it and it comes to you, once** |
+| start | 12 m, 6 s, wait 20; the blast pushes whoever is within 5 m | 7 m across, 10 s, wait 30, 35% of your health; enemies in it lose up to 30% of their speed |
+| 25 | 15 m; the blast reaches 8 m; what goes out of it hits 25% harder | 9 m across; 40% slower |
+| 50 | 8 s; 50% harder; **the blast knocks down whoever is within 5 m; each thing you left hanging finds an enemy by itself** | wait 27; 50% slower, and sooner; **washes out poison, and your stamina comes back twice as fast in it** |
+| 75 | wait 14; **the wind comes back hard, and staggers every enemy still in it** | 12 s, wait 24, 42%; **enemies soon move at a third of their pace** |
+| 100 | 10 s, and it goes with you; **the blast knocks down everyone within 15 m, and what goes out hits twice as hard** | wait 20, 46%; **enemies freeze solid in 1.2 seconds, for 3.5; the blow that breaks the ice does half as much again**; press again away from it and it comes to you, once |
 
 Taken, The Spring already goes with you, for half as long and half as wide; its step at 100 is the full width instead.
 
@@ -96,13 +96,16 @@ The same cast either way, with one difference. **Mend a gate and its cast lets g
 | | Mended | Taken |
 |---|---|---|
 | Still Air | enemy arrows drop, and you can pick them up | they fly back at whoever shot them |
-| The Spring | stays put, 10 seconds, heals friends and enemies | goes with you, 5 seconds, heals only you |
+| The Spring | stays put, 10 seconds, heals you and whoever fights beside you | goes with you, 5 seconds, heals only you |
 | The Ring | you can walk through it | nobody can, you included |
 | The Hearth | saves a friend beside you as well | saves only you, and burns what killed you |
 | The Leash | gives your companion half | gives you all of it, and slows you |
 | Noon | the undead stand still | they burn, and see you from further off |
 
-The first two rows are built.
+The first two rows are built. Either way The Spring freezes enemies the same.
+
+**What is too big** (a boss, a bear, a troll, anything as heavy) is pushed and never knocked down, and slowed by less and never frozen. One who has been ice
+cannot be ice again for five seconds, only slow.
 
 ## On the keys
 

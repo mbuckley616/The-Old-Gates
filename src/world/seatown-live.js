@@ -8,7 +8,8 @@ import { BERTHS, Gangway } from './gangway.js';
 import { G, say } from '../game/ctx.js';
 import { KIT } from '../core/audio.js';
 import { townSounds } from '../core/townsounds.js';
-import { addSpot } from '../game/play.js';
+import { addSpot, after, fadeTo } from '../game/play.js';
+import { Input } from '../core/input.js';
 import { Zones } from './collide.js';
 import { shelter } from './shelter.js';
 import { under } from './under.js';
@@ -196,7 +197,16 @@ export const Town = {
     const M = new Mesher(3819), K = new Mesher(3820), up = W(3.2, 13, 1.7), foot = W(3.4, 1.8, 0.4), here = () => this.pinned, down = () => !!flag('sea:town:rope'); M.ink(0x9c8558, SURF.cloth, 0.1); K.ink(0x9c8558, SURF.cloth, 0.12);
     for (let i = 0; i < 22; i++) { const q = (t) => { const p = W(3.4, 12.95 - t * 11, 0.42), k = Math.sin(t * 9) * 0.03; return [p[0] + k, p[1], p[2] + k]; }, a = q(i / 22), b = q((i + 1) / 22), e = 0.035; for (const [x, z] of [[e, 0], [0, e]]) M.quad([a[0] - x, a[1], a[2] - z], [a[0] + x, a[1], a[2] + z], [b[0] + x, b[1], b[2] + z], [b[0] - x, b[1], b[2] - z]); }
     const c = W(3.4, 13, 1.1); for (let i = 0; i < 4; i++) K.drum(c[0], c[1] + i * 0.07, c[2], 0.34 - i * 0.03, 0.32 - i * 0.03, 0.08, 10, i === 3); const hung = M.mesh('sea:town:line'), coil = K.mesh('sea:town:coil'); hung.material = coil.material; this.group.add(hung, coil);
-    /* it sways, and is walked into (world/ropes.js; Session 3955) */ const A = W(3.4, 1.95, 0.42), B = W(3.4, 12.95, 0.42), R = this.climbed = new Rope({ zone: 'sea', foot: A, top: B, out: [foot[0] - A[0], foot[2] - A[2]], mesh: hung }), there = () => R.shut(here() && down()); there(); this.sway = (dt) => { there(); if (here() && down()) R.step(dt); };
+    /* it sways, and is walked into (world/ropes.js; Session 3955) */ const A = W(3.4, 1.95, 0.42), B = W(3.4, 12.95, 0.42), R = this.climbed = new Rope({ zone: 'sea', foot: A, top: B, out: [foot[0] - A[0], foot[2] - A[2]], mesh: hung }), there = () => R.shut(here() && down()); there(); this.sway = (dt) => { there(); if (here() && down()) R.step(dt); if (this.roped) hang(dt); }; R.cap = 7;   /* (a floor over that has only the hole the rope comes through: the rest of the way is a dark, as it is going up) */
+    /* and down it again from the ringers' floor (Session 3986): taken hold of in the dark, and then the player's own: forward is up, back is down, and with sprint held a slide */
+    const mv = [0, 0], land = (p) => { this.roped = false; p.mode = 'move'; p.u = 0; p.pos.set(up[0], up[1] + 0.05, up[2]); p.vel.set(0, 0, 0); p.yaw = LEANS + Math.PI / 2; };
+    const hang = (dt) => {
+      const p = G.player; if (p.mode !== 'ride' || p.hung !== R.way || p.dead || p.down || G.zone !== 'sea' || !here()) { this.roped = false; R.free(p); return; }
+      const go = G.control && !G.paused && Input.move(mv) ? mv[1] : 0, by = go > 0.3 ? 1 : go < -0.3 ? -1 : 0; if (G.control && Input.buffered('jump', 0.13)) { const o = R.o0; this.roped = false; R.leave(p, o[0] * 2.4, 3.4, o[1] * 2.4); say('jump', p.pos, 0.6); return; }
+      const r = R.ride(p, dt, by, Input.down('sprint')), v = R.way.slip || 0; if (v > 0 && G.sound) G.sound.hold('slide_rope', smooth(0.5, 2.2, v), Math.min(1, v / 4)); if (R.moved) { R.moved = false; if (!v) say('fog_rope', p.pos, 0.22); }
+      if (r === 'foot') { this.roped = false; if (R.fast) say('land', p.pos, 0.4); } else if (by > 0 && R.s >= R.cap - 0.01 && G.control) { G.control = false; fadeTo(1, 0.45); after(0.6, () => { if (p.hung === R.way) R.leave(p); land(p); say('town_rope', p.pos, 0.6); fadeTo(0, 0.6); G.control = true; }); }
+    };
+    addSpot({ id: 'sea:town:down', zone: 'sea', x: up[0], y: up[1], z: up[2], r: 1.7, label: 'Climb down the rope', when: () => here() && down() && !this.roped, act: (s, { fadeTo, after }) => { const p = G.player; G.control = false; say('town_rope', p.pos, 0.9); fadeTo(1, 0.4); after(0.5, () => { const y = R.foot[1] + R.cap - 0.4, a = R.at(y); p.pos.set(a[0] + R.o0[0] * 0.35, y, a[1] + R.o0[1] * 0.35); R.take(p); this.roped = true; G.cam.yaw = p.yaw = Math.atan2(R.o0[0], R.o0[1]); fadeTo(0, 0.6); G.control = true; }); } });
     const show = () => { hung.visible = down(); coil.visible = !down(); }; show(); G.on('flag', show); G.on('started', show);
     addSpot({ id: 'sea:town:rope', zone: 'sea', x: up[0], y: up[1], z: up[2], r: 1.7, label: 'Let the rope down', when: () => here() && !down(), act: () => { setFlag('sea:town:rope'); show(); say('town_rope', G.player.pos, 0.9); } });
     addSpot({ id: 'sea:town:climb', zone: 'sea', x: foot[0], y: foot[1], z: foot[2], r: 1.7, label: 'Climb the rope', when: () => here() && down(), act: (s, { fadeTo, after }) => { const p = G.player; G.control = false; say('town_rope', p.pos, 0.9); { const y0 = p.pos.y, o = R.way.out, a = R.at(y0 + 1).slice(), b = R.at(y0 + 2.1).slice(); p.pos.x = a[0] + o[0] * 0.32; p.pos.z = a[1] + o[1] * 0.32; p.vel.set(0, 0, 0); p.act = null; p.block = false; p.yaw = Math.atan2(o[0], o[1]); p.mode = 'mantle'; p.u = 0; p.man = { x0: p.pos.x, y0, z0: p.pos.z, x: b[0] + o[0] * 0.32, y: y0 + 1.1, z: b[1] + o[1] * 0.32, on: true, way: R.way }; R.load = y0 + 1.5; R.kick(o[1] * 0.25, -o[0] * 0.25); } /* hand over hand till the dark is down (actors/climb.js; Session 3905) */ after(0.8, () => fadeTo(1, 0.7)); after(1.6, () => { R.load = null; p.mode = 'move'; p.u = 0; p.pos.set(up[0], up[1] + 0.05, up[2]); p.vel.set(0, 0, 0); p.yaw = LEANS + Math.PI / 2; say('town_rope', p.pos, 0.6); fadeTo(0, 0.6); G.control = true; }); } });

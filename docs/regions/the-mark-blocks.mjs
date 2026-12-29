@@ -31,32 +31,54 @@ function fire(m, x, y, z, k = 1) { m.ink(C.iron, 0).drum(x, y, z, 0.5 * k, 1.1 *
 /* a keep of the captains': squat, stone, no tower taller than it is wide */
 function keep(m, r, x, y, z, hx, h, hz) { m.ink(C.dark, 15, 0.05).box(x, y + h / 2 - 3, z, hx, h / 2 + 3, hz); m.ink(C.stone, 15).box(x, y + h, z, hx + 0.8, 0.8, hz + 0.8); for (let i = -hx; i <= hx; i += 3) for (const f of [-1, 1]) m.box(x + i, y + h + 1.6, z + f * hz, 0.9, 1, 0.7); for (let i = -hz; i <= hz; i += 3) for (const f of [-1, 1]) m.box(x + f * hx, y + h + 1.6, z + i, 0.7, 1, 0.9); for (let i = -hx + 3; i < hx; i += 5) for (const f of [-1, 1]) if (r() < 0.8) { m.ink(C.fire, 5).box(x + i, y + h * 0.6, z + f * (hz + 0.06), 0.5, 1.2, 0.08); } }
 
-/* ---------------- Caer Slige ---------------- */
-export const LEVELS = [5, 27, 50, 73, 97], BRIDGES = [[150, 97, 4], [212, 50, 3], [262, 74, 4], [322, 28, 2.5], [372, 97, 5], [446, 73, 4], [496, 50, 3]];
+/* ---------------- Caer Slige: terraces up the cliff, and one street from the ships to the keep ---------------- */
+const RIVER = 0xbfdcec, cone = (m, x, y, z, r0, h, hex) => m.ink(hex, 0, 0.05).drum(x, y, z, r0, 0, h, 9);
+/* a round tower with a tall roof, and light in it */
+function tower(m, r, x, y, z, R, h, foot = 10) { m.ink(C.dark, 15, 0.05).drum(x, y - foot, z, R * 1.08, R, h + foot, 10); m.ink(C.stone, 15).drum(x, y + h, z, R + 0.9, R + 0.9, 2, 10); cone(m, x, y + h + 2, z, R + 1.3, R * 3.1, C.shingle); m.ink(C.snow, 0, 0.02).drum(x, y + h + 2 + R * 1.4, z, (R + 1.3) * 0.58, 0, R * 1.75, 9); for (let i = 0; i < 10; i++) { const a = r() * P * 2; m.ink(C.fire, 5).box(x + Math.cos(a) * R, y + r.range(3, h - 2), z + Math.sin(a) * R, 0.55, 1, 0.55); } }
+/* a great fire under a roof of its own on four posts: where the street stops to get warm */
+export const FIRES = [2, 3, 4, 5, 6];
+function hearth(m, x, y, z) { m.ink(C.stone, 15).drum(x, y, z, 4.6, 4.2, 1.1, 12); m.ink(0xff8a2a, 9, 0.05).drum(x, y + 1, z, 2.9, 0, 5.2, 8, false); m.ink(0xffc060, 9, 0.05).drum(x + 0.8, y + 1, z - 0.5, 1.5, 0, 3.4, 6, false); for (const a of [-1, 1]) for (const b of [-1, 1]) m.ink(C.log2, 4).box(x + a * 5.6, y + 4.6, z + b * 5.6, 0.45, 4.6, 0.45); m.ink(C.shingle, 0, 0.06).roof(x, y + 9.2, z, 7, 7, 4.4, 0, C.log); m.ink(C.snow, 0, 0.02).box(x, y + 13.3, z, 7, 0.2, 0.7); }
 function city(m) {
-  const r = rng('slige'), { s0, s1, rim } = L.CLEFT; let halls = 0;
-  for (const side of [-1, 1]) LEVELS.forEach((y, k) => {                                   // side 1 is north
-    const back = (s) => side * (L.half(s) + 1.2 + 4 * (y / rim)); let s = s0 + 12 + r() * 14 + k * 4;
-    while (s < s1 - 14) {
-      const end = r() < 0.4, hl = end ? r.range(5.5, 7.5) : r.range(7, 13), hw = r.range(4, 5.4), h = r.range(3.4, k ? 6.5 : 8), run = end ? hw : hl;   // end on: its gable over the water
-      const cx = s + run, z = back(cx) - side * ((end ? hl : hw) - 1.5), p = L.on(cx, -z); m.at(p[0], y, p[1], L.YAW + (end ? P / 2 : 0)); hall(m, r, hl, hw, h, { foot: 1.2 }); halls++;
-      local(m, 0, 0, 0); for (let q = -run + 1; q <= run; q += 3.4) { m.ink(C.log2, 4).box(cx + q, y - 3, z - side * (end ? hl : hw) * 0.8, 0.22, 3.4, 0.22); const f = z - side * (end ? hl : hw) * 0.8, b = back(cx); m.quad([cx + q - 0.2, y - 6.2, f], [cx + q + 0.2, y - 6.2, f], [cx + q + 0.2, y - 11, b], [cx + q - 0.2, y - 11, b]); m.quad([cx + q + 0.2, y - 6.2, f], [cx + q - 0.2, y - 6.2, f], [cx + q - 0.2, y - 11, b], [cx + q + 0.2, y - 11, b]); }
-      s += run * 2 + (r() < 0.16 ? r.range(8, 18) : r.range(1.2, 4));
-    }
-    local(m, 0, 0, 0); for (let q = s0 + 8; q < s1 - 8; q += 22) gallery(m, q, q + 22, y + 0.2, side * (L.half(q + 11) - 11.8), -side);
-    /* the stairs from level to level */
-    if (k) for (let j = 0; j < 3; j++) { const x = s0 + 60 + j * 140 + k * 17, y0 = LEVELS[k - 1], z = side * (L.half(x) - 13.4), n = 16; for (let i = 0; i < n; i++) m.ink(C.plank, 4).box(x + i * 1.5, lerp(y0, y, (i + 0.5) / n), z, 0.85, 0.14, 1.1); }
-  });
-  local(m, 0, 0, 0); for (const [x, y, sag] of BRIDGES) hung(m, x, y + 0.2, -(L.half(x) - 11), L.half(x) - 11, sag);
-  /* the lifts: a cage up, a stone down, on one chain over a wheel at the rim */
-  for (const [x, side, t] of [[186, 1, 0.35], [300, -1, 0.7], [410, 1, 0.55]]) { const z = side * (L.half(x) - 14.6); m.ink(C.log2, 4).box(x, rim + 4, z + side * 5, 0.6, 0.6, 12); m.drum(x - 0.6, rim - 1, z, 0.5, 0.5, 6, 6); m.ink(C.iron, 0).box(x - 2.6, lerp(rim * t, rim, 0.5), z, 0.12, rim * (1 - t) / 2, 0.12); m.box(x + 2.6, lerp(rim * (1 - t), rim, 0.5), z, 0.12, rim * t / 2, 0.12); m.ink(C.plank, 4).box(x - 2.6, rim * t, z, 1.9, 0.25, 1.9); for (const a of [-1.7, 1.7]) for (const b of [-1.7, 1.7]) m.box(x - 2.6 + a, rim * t + 1.7, z + b, 0.12, 1.7, 0.12); m.ink(C.stone, 15).box(x + 2.6, rim * (1 - t) - 1.6, z, 1.7, 1.7, 1.7); }
-  /* the lips: two squat keeps with a fire on each, and the chain between them */
-  for (const side of [-1, 1]) { const p = L.on(s0 + 22, -side * 62), y = L.raw(p[0], p[1]); m.at(p[0], y, p[1], L.YAW); keep(m, r, 0, 0, 0, 15, 17, 13); fire(m, 0, 19, 0, 4); for (const [dx, h] of [[-26, 6], [28, 5], [46, 6]]) { const q = L.on(s0 + 22 + dx + 6, -side * 70); m.at(q[0], L.raw(q[0], q[1]), q[1], L.YAW + 0.3); hall(m, r, 9, 5, h); } }
-  /* the captains' hall: across the cleft on two great beams, over the water */
-  local(m, 0, 0, 0); const X = 412, Y = rim - 2, H = L.half(X) + 8; for (const a of [-9, 9]) { m.ink(C.log2, 4).box(X + a, Y - 1.4, 0, 1.4, 1.4, H); for (const f of [-1, 1]) for (let i = 0; i < 9; i++) { const t = i / 8; m.box(X + a, lerp(Y - 34, Y - 2, t), f * lerp(L.half(X) + 1, 13, t), 1, 2.6, 2.6); } }
-  { const p = L.on(X, 0); m.at(p[0], Y, p[1], L.YAW + P / 2); hall(m, r, 31, 11, 9, { foot: 1 }); for (const f of [-1, 1]) for (let i = -4; i <= 4; i++) m.ink(i % 2 ? C.black : C.red, 6).box(i * 6.4, 4, f * 11.4, 1.1, 3.4, 0.1); }
-  /* halls on the rim, thinning out from the edge */
-  for (const side of [-1, 1]) for (let i = 0; i < 26; i++) { const s = r.range(s0 + 90, s1 + 20), w = side * (L.half(s) + r.range(22, 100)); if (Math.abs(s - X) < 34 && Math.abs(w) < 66) continue; const p = L.on(s, w); if (L.roadD(p[0], p[1]) < 11) continue; m.at(p[0], L.raw(p[0], p[1]), p[1], L.YAW + r.range(-0.3, 0.3)); hall(m, r, r.range(6, 11), r.range(3.6, 5), r.range(3, 5)); halls++; }
+  const r = rng('slige'), K = L.CITY, X = K.street, y7 = L.level(6); let halls = 0; const mid = (s, w, a = 0) => { const p = L.on(s, w); return m.at(p[0], 0, p[1], L.YAW + a); };
+  const gone = (k, s, half = 0) => (k < 2 && s > K.harbour[0] - 6 - half && s < K.harbour[1] + 6 + half) || Math.abs(s - K.ravine) < 15 + half || (s > X - 30 - half && s < K.river + 9 + half);
+  for (let k = 0; k < K.n; k++) {
+    const y = L.level(k), w = L.front(k);
+    /* the wall the terrace stands on, and its parapet */
+    for (let s = K.s0; s < K.s1; s += 10) { const a = s + 5; if ((k < 2 && a > K.harbour[0] - 4 && a < K.harbour[1] + 4) || Math.abs(a - K.ravine) < 13 || (k === 2 && a > K.harbour[0] && a < K.harbour[1])) continue; const cut = k > 2 && a > X - 9 && a < K.river + 8; mid(a, w); const d = r() < 0.5 ? C.stone : 0x5d5f62; m.ink(d, 15, 0.06).box(0, y - 8.4, 0, 5.05, 8.4, 1.6); if (!cut) { m.ink(C.gate, 15, 0.06).box(0, y + 0.55, -0.7, 5.05, 0.6, 0.5); m.ink(C.snow, 0, 0.02).box(0, y + 1.22, -0.7, 5.05, 0.1, 0.56); if (r() < 0.4) m.ink(C.dark, 15).box(r.range(-3, 3), y - 9, -2, 1.3, 9, 1.6); } }
+    if (k > 1) { mid(X - 24, w); m.ink(r() < 0.5 ? C.red : C.black, 6).box(0, y - 6, -1.9, 2, 5, 0.12); mid(X + 38, w); m.ink(C.red, 6).box(0, y - 6, -1.9, 2, 5, 0.12); }
+    for (let s = K.s0 + 5; s < K.s1; s += 10) { if (gone(k, s, -4)) continue; mid(s, w - K.deep / 2); m.ink(r() < 0.45 ? 0xaeb6bf : C.snow, 0, 0.05).box(0, y - 0.1, 0, 5.05, 0.22, K.deep / 2 - 0.6); }
+    /* its houses: a stone foot, timber over it, a steep roof, most with their gable to the water */
+    for (let s = K.s0 + 8 + r() * 8; s < K.s1 - 8;) { const end = r() < 0.66, hl = r.range(5.6, 8.2), hw = r.range(4, 5.3), run = end ? hw : hl; const c = s + run; s = c + run + (r() < 0.2 ? r.range(5, 11) : r.range(0.8, 2.6)); if (gone(k, c, run)) continue; const p = L.on(c, w - K.deep + 1.6 + (end ? hl : hw)); m.at(p[0], y, p[1], L.YAW + (end ? P / 2 : 0)); hall(m, r, hl, hw, r.range(3.6, 6.4), { foot: r.range(2.4, 4.6) }); halls++; }
+    if (k < 6) for (let i = 0; i < 9; i++) { const s = r.range(K.s0 + 12, K.s1 - 12); if (gone(k, s, 6)) continue; const p = L.on(s, w - 4.4); m.at(p[0], y, p[1], L.YAW); if (r() < 0.5) hall(m, r, r.range(3.4, 4.6), 2.7, 2.6, { foot: 0.6 }); else fire(m, 0, 0, 0, 0.8); }
+  }
+  for (const [s, k, R, h] of [[K.s0 + 4, 0, 6, 26], [K.s0 + 6, 3, 5.4, 22], [214, 2, 4.4, 20], [K.harbour[0] - 8, 2, 5.4, 27], [K.harbour[1] + 8, 2, 5.4, 27], [K.s1 - 4, 1, 6, 28], [K.s1 - 6, 4, 5, 24], [414, 4, 4.4, 22], [150, 5, 5, 26]]) { mid(s, L.front(k) - 3); tower(m, r, 0, L.level(k), 0, R, h, 18); }
+  /* the harbour: three arches a ship goes in under, a deck of stone over them, quays at the back */
+  { const w0 = -90; mid(310, w0, -P / 2); for (const x of [0, 27, 54]) for (const q of [-32, 0, 32]) { const t = L.on(310 - q, w0); m.at(t[0], 0, t[1], L.YAW - P / 2); arch(m, x, x ? 5 : 7, 26, 33, 16.05, 38, x ? C.dark : C.stone); m.ink(C.stone, 15).box(x + 3, -8, 16, 3.4, 9, 3.2); if (!x) { m.ink(0xffb35a, 9, 0); for (let i = 1; i < 12; i++) { const a = P * i / 12; m.box(-0.15, 33 - 13 * 1.25 + Math.sin(a) * 14.6 * 1.25, Math.cos(a) * 14.6, 0.15, 0.5, 0.35); } } } mid(310, w0); m.ink(C.gate, 15, 0.05).box(0, 37.2, 30, 48.6, 0.9, 32); m.ink(C.stone, 15).box(0, 39, -1.4, 48.6, 1.1, 0.6); m.ink(C.snow, 0, 0.02).box(0, 40.2, -1.4, 48.6, 0.1, 0.66);
+    mid(310, -K.back + 6); m.ink(C.stone, 15).box(0, 1, 0, 48, 1.6, 8); m.ink(C.dark, 15).box(0, 18, 8, 48, 19, 1.4); for (const x of [-38, -14, 24, 40]) fire(m, x, 2.6, 4, 1.5); for (const x of [-32, 0, 32]) { m.ink(C.plank, 4).box(x + 15, 2, -22, 1.6, 0.25, 16); } }
+  /* the street: from the quay, up through the deck, and straight on to the top; at every terrace it stops at a fire */
+  const steps = (s, w0, w1, y0, y1, half, n = 34) => { for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; mid(s, lerp(w0, w1, t)); m.ink(i % 2 ? C.gate : C.stone, 0, 0.04).box(0, lerp(y0, y1, t) - 4, 0, half, 4 + (y1 - y0) / n / 2, Math.abs(w1 - w0) / n / 2 + 0.03); } };
+  steps(X, -143, -L.CITY.back + 3, 2.6, 8, 8, 8); steps(X - 15, -146, -146.1, 8, 8, 8, 1);
+  for (let k = 2; k < 6; k++) { const y = L.level(k), a = L.front(k) - 11, b = L.front(k + 1) - 0.5; steps(X, a, b, y, y + K.rise, 8.4); for (const q of [-9.4, 9.4]) for (let i = 0; i < 6; i++) { const t = (i + 0.5) / 6; mid(X + q, lerp(a, b, t)); m.ink(C.stone, 15).box(0, lerp(y, y + K.rise, t) - 3, 0, 1, 5.6, (a - b) / 12 + 0.05); m.ink(C.snow, 0, 0.02).box(0, lerp(y, y + K.rise, t) + 2.66, 0, 1.05, 0.1, (a - b) / 12 + 0.05); } }
+  steps(X + 10, L.front(6) - 12, K.keep.w + 30, y7, K.keep.y, 9, 24);
+  for (const k of FIRES) { mid(X - 20, L.front(k) - 20); hearth(m, 0, L.level(k), 0); m.ink(C.gate, 0, 0.05).box(9, L.level(k) + 0.08, -9.5, 20, 0.16, 10); for (const q of [-9.6, 9.6]) fire(m, 20 + q, L.level(k), -8.6, 1.2); }
+  /* the river beside it: level across each terrace, white where it drops, and off the edge of the deck past the middle arch */
+  { const R = K.river, w = 4.4; const sheet = (w0, w1, y0, y1, k = 1) => { mid(R, 0); const A = -w0, B = -w1; for (let i = -3; i < 3; i++) { m.ink([RIVER, 0xe6f3fa, 0x9cc6dc][(i + 3) % 3], 0, 0.05); const u = i * w / 3, v = (i + 1) * w / 3, b = 0.35 * (i % 2); m.quad([u, y0 + b, A], [v, y0 + b, A], [v, y1 + b, B], [u, y1 + b, B], k); m.quad([v, y0 + b, A], [u, y0 + b, A], [u, y1 + b, B], [v, y1 + b, B], k); } };
+    for (let k = 2; k < 7; k++) { const y = L.level(k) + 0.6; sheet(L.front(k), L.front(k) - K.deep, y, y + 0.3); if (k > 2) sheet(L.front(k) + 2.4, L.front(k), y - K.rise, y); for (const q of [-5.4, 5.4]) { mid(R + q, L.front(k) - K.deep / 2); m.ink(C.stone, 15).box(0, L.level(k) + 0.7, 0, 0.7, 0.8, K.deep / 2); } }
+    sheet(-88.4, -152, 38.8, 38.6); sheet(-83.6, -88.4, -1, 38.8); mid(R, -86); for (let i = 0; i < 12; i++) { const h = r.range(8, 25), side = i % 2 ? 1 : -1; m.ink(i % 3 ? 0xd9ecf6 : 0xa9cfe2, 0, 0.04).drum(side * r.range(3.6, 7.4), 38.6 - h, r.range(-0.6, 1.4), 0.1, r.range(0.5, 1.3), h, 6); }
+    for (const k of [3, 5]) { mid(R + 7.4, L.front(k) - 1.5); const n = 14; for (let i = 0; i < n; i++) { const a = i / n * P * 2; m.ink(C.log2, 4).box(0, L.level(k) - 7 + Math.sin(a) * 5, Math.cos(a) * 5 - 3, 1.1, 0.9, 0.9); } } sheet(L.front(6) - K.deep, K.keep.w - 20, y7 + 0.9, K.keep.y + 0.4); }
+  /* the ravine, and the arches of stone over it, one at every other terrace */
+  { const s = K.ravine; for (const [k, w] of [[1, 3], [3, 4], [5, 4]]) for (const q of [0]) { const p = L.on(s, L.front(k) - 9); m.at(p[0], L.level(k) - 34, p[1], L.YAW - P / 2); arch(m, -w, w * 2, 22, 31, 15, 34, C.stone); for (const e of [-w, w]) m.ink(C.gate, 15).box(e, 35, 0, 0.4, 0.8, 15); } mid(s, 0); for (let k = 0; k < 7; k++) { const a = -L.front(k), y = -5 + (a - K.shore) * 0.36; m.ink(RIVER, 0, 0.03); m.quad([-4, y + 1, a], [4, y + 1, a], [4, y + 9, a + 34], [-4, y + 9, a + 34]); m.quad([-3, y + 3, a + 4], [3, y + 3, a + 4], [3, y + 14, a + 5], [-3, y + 14, a + 5]); } }
+  /* the captains' keep, on the crag: a great hall end on to the strait, towers round it, banners the height of a house */
+  { const q = K.keep; mid(q.s, q.w); const y = q.y; m.ink(C.dark, 15, 0.05).box(0, y - 8, 4, 50, 14, 40); m.ink(C.stone, 15).box(0, y + 6.4, 4, 51, 0.8, 41); const t = y + 7;
+    m.ink(C.stone, 15, 0.05).box(-4, t + 19, 0, 15, 19, 32); m.ink(C.shingle, 0, 0.06); { const p = L.on(q.s - 4, q.w); m.at(p[0], t + 38, p[1], L.YAW + P / 2); m.roof(0, 0, 0, 33.5, 16.5, 25, 0, C.stone); m.ink(C.snow, 0, 0.02); for (const f of [-1, 1]) { const A = [-33.6, 11, f * 9.6], B = [33.6, 11, f * 9.6], D = [33.6, 25.4, 0.1 * f], E = [-33.6, 25.4, 0.1 * f]; m.quad(A, B, D, E); m.quad(B, A, E, D); } } mid(q.s, q.w);
+    for (let i = -2; i <= 2; i++) m.ink(C.fire, 5).box(-4 + i * 5.4, t + 21, -32.2, 1.2, 10 - Math.abs(i) * 2.2, 0.2); for (const x of [-17.6, 9.6]) { m.ink(C.dark, 15).box(x, t + 16, -32.6, 1.8, 20, 2); m.ink(C.red, 6).box(x, t + 15, -34.8, 2.6, 15, 0.14); }
+    for (const [x, z, R, h] of [[-26, -26, 8.4, 60], [18, -28, 7, 46], [-30, 24, 7, 76], [24, 20, 9, 44], [42, -26, 5.6, 25], [-46, -30, 5.6, 21], [44, 26, 5.6, 28]]) tower(m, r, x, t, z, R, h, 6);
+    m.ink(C.dark, 15, 0.05).box(29, t + 8, -6, 11, 8, 14); m.ink(C.shingle, 0).roof(29, t + 16, -6, 12, 15, 10, 0, C.stone); }
+  /* the far shore: a landing, a few halls, a fire */
+  for (const [s, w] of [[400, 112], [424, 126], [448, 118], [470, 134], [380, 132]]) { const p = L.on(s, w); m.at(p[0], L.raw(p[0], p[1]), p[1], L.YAW + r.range(-0.3, 0.3)); hall(m, r, 7, 4.2, 4); }
+  for (const [s, w] of [[K.s0 + 26, 104]]) { const p = L.on(s, w), y = L.raw(p[0], p[1]); m.at(p[0], y, p[1], L.YAW); keep(m, r, 0, 0, 0, 12, 17, 11); fire(m, 0, 19, 0, 4); }
+  /* a few on the moor behind, thinning out */
+  for (let i = 0; i < 18; i++) { const s = r.range(K.s0 + 20, 340), w = -r.range(350, 440), p = L.on(s, w); if (L.roadD(p[0], p[1]) < 12) continue; m.at(p[0], L.raw(p[0], p[1]), p[1], L.YAW + r.range(-0.4, 0.4)); hall(m, r, r.range(6, 9), r.range(3.6, 5), r.range(3, 5)); halls++; }
   return halls;
 }
 /* ships of the Mark: long, low, one square sail in black and red */
@@ -72,14 +94,13 @@ function arch(m, x, deep, span, rise, hz, y1, hex, seg = 18) {
   for (let k = 0; k < seg; k++) { const a = pt(k), b = pt(k + 1); m.quad([x, a[1], a[0]], [x, b[1], b[0]], [x, y1, b[0]], [x, y1, a[0]]); m.quad([x, a[1], a[0]], [x + deep, a[1], a[0]], [x + deep, b[1], b[0]], [x, b[1], b[0]], 0.7, 0.7, 0.7, 0.7); m.quad([x + deep, a[1], a[0]], [x, a[1], a[0]], [x, b[1], b[0]], [x + deep, b[1], b[0]], 0.7, 0.7, 0.7, 0.7); }
 }
 /* the game's own stone giant (src/actors/colossus-body.js), stood or kneeling, k times its size: 7.9 m as it is */
-const V = (x, y, z) => new THREE.Vector3(x, y, z), STAND = { hy: 3.8, hip: [0, 0, 0], spine: [0, 0, 0], chest: [0, 0, 0], head: [-0.2, 0, 0], rh: [1.0, 3.9, -1.3], lh: [-0.9, 4.1, -1.3], rf: [0.95, 0.62, 0], lf: [-0.95, 0.62, 0] },
-  HOLD = { hy: 2.45, hip: [-0.12, 0, 0], spine: [-0.16, 0, 0], chest: [-0.14, 0, 0.03], head: [-0.02, 0.1, 0.1], rh: [2.5, 7.42, -0.35], lh: [-2.5, 7.3, -0.6], rf: [1.05, 0.62, -1.55], lf: [-1.05, 0.5, 2.1] };
+const V = (x, y, z) => new THREE.Vector3(x, y, z), STAND = { hy: 3.8, hip: [0, 0, 0], spine: [0, 0, 0], chest: [0, 0, 0], head: [-0.2, 0, 0], rh: [1.0, 3.9, -1.3], lh: [-0.9, 4.1, -1.3], rf: [0.95, 0.62, 0], lf: [-0.95, 0.62, 0] };
 export function giant(g, k, x, y, z, yaw, P = STAND) {
   const rig = buildGiant([1.6, 0.85, 0.32]), F = new Frame(); F.trunk(0, P.hy, 0, 0, P); F.flat = new THREE.Matrix4();
-  for (const [U, l, H, to, s] of [['rU', 'rL', 'rH', P.rh, 1], ['lU', 'lL', 'lH', P.lh, -1]]) F.limb('chest', U, l, H, V(...to), V(s * 1.2, -0.2, 0.5), null, 0, P === HOLD ? 1 : 0);
+  for (const [U, l, H, to, s] of [['rU', 'rL', 'rH', P.rh, 1], ['lU', 'lL', 'lH', P.lh, -1]]) F.limb('chest', U, l, H, V(...to), V(s * 1.2, -0.2, 0.5), null, 0, 0);
   for (const [U, l, H, to] of [['tR', 'sR', 'fR', P.rf], ['tL', 'sL', 'fL', P.lf]]) F.limb('hips', U, l, H, V(...to), V(0, to[2] > 1 ? -1.4 : 0.1, -1), null, 0, 1);
   hang(rig, F, { open: 0, spread: 0 }, 3); const W = new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), yaw), V(k, k, k)); for (const b of rig.list) b.matrixWorld.premultiply(W);
-  rig.mesh.material.userData.seam.value = P === HOLD ? 0.9 : 0.25; if (P !== HOLD) rig.mesh.material.userData.tint.value.setRGB(0.72, 0.84, 1.08); rig.mesh.matrixAutoUpdate = false; g.add(rig.mesh); return rig.mesh;
+  rig.mesh.material.userData.seam.value = 0.25; rig.mesh.material.userData.tint.value.setRGB(0.72, 0.84, 1.08); rig.mesh.matrixAutoUpdate = false; g.add(rig.mesh); return rig.mesh;
 }
 function gate(m) {
   const g = L.GATE, base = (s, y = g.foot, w = 0) => local(m, s, y, w), W = g.wide, H = g.high;
@@ -116,9 +137,9 @@ function rest(m) {
 
 /* ---------------- the gate inside, cut in half: built out in the air, far over the land, to be drawn from the side ---------------- */
 export const HALL = { long: 176, wide: 118, tall: 150 };
-export function inside(m, { with: held = true } = {}) {
+export function inside(m, { with: held = true, bare = false } = {}) {
   /* its own x runs in from the door; the near half is not built, so that z < 0 is all there is but for the giant */
-  const { long: A, tall: H } = HALL, back = -59, rock = (x, y, z, a, b, c) => m.ink(0x2b2d33, 0, 0.05).box(x, y, z, a, b, c, 0, 1), Sl = (hex) => m.ink(hex, 2, 0.06);
+  const { long: A, tall: H } = HALL, back = -59, rock = (x, y, z, a, b, c) => m.ink(0x2b2d33, 0, 0.05).box(x, y, z, a, b, c, 0, 1), Sl = (hex) => m.ink(hex, bare ? 15 : 2, 0.06);
   rock(A / 2, H / 2, back - 6, A / 2 + 150, H / 2 + 90, 6); rock(A / 2, -40, -27, A / 2 + 150, 40, 32); rock(A / 2, H + 60, -27, A / 2 + 150, 42, 32); rock(A + 77, H / 2, -27, 77, H / 2 + 20, 32);
   /* the wall over and under the passage in */
   rock(-77, 40, -27, 77, 40, 32); rock(-77, H / 2 + 60, -27, 77, H / 2 - 14, 32);
@@ -127,7 +148,7 @@ export function inside(m, { with: held = true } = {}) {
   /* the way in: a ledge at the height of his face; the stair down the far wall in four flights */
   Sl(C.gate2).box(6, 80, -34, 13, 2, 22); const fl = [[18, 82, 150, 60], [150, 60, 30, 36], [30, 36, 140, 14], [140, 14, 100, 1]]; fl.forEach(([x0, y0, x1, y1], q) => { const n = 46; for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; Sl(C.gate2).box(lerp(x0, x1, t), lerp(y0, y1, t) - 1.2, back + 9 + q * 1.2, Math.abs(x1 - x0) / n / 2 + 0.05, 1.4, 4); } Sl(C.gate).box(x1, y1 - 3, back + 10 + q, 5, 3, 6); });
   /* what he holds: the mountain's own block, hung low out of the roof */
-  Sl(0x6c7078).box(92, 138, -26, 58, 13, 33); Sl(C.gate2).box(92, 123.4, -26, 50, 2.4, 29); for (let i = -4; i <= 4; i++) Sl(C.gate2).box(92 + i * 12, 138, 7.4, 2.2, 13, 0.7);
+  Sl(0x6c7078).box(92, 138, -26, 58, 13, 33); if (!bare) Sl(C.gate2).box(92, 123.4, -26, 50, 2.4, 29); for (let i = -4; i <= 4; i++) Sl(C.gate2).box(92 + i * 12, 138, 7.4, 2.2, 13, 0.7);
   /* three weights on three chains, over three wheels: each a house of stone with rooms in it */
   const link = (x, z, y0, y1) => { for (let y = y0, i = 0; y < y1; y += 3.3, i++) m.ink(0x33353b, 0, 0.05).box(x, y + 1.4, z, i % 2 ? 1.1 : 0.4, 1.9, i % 2 ? 0.4 : 1.1); };
   for (const [x, y, z, k] of [[38, 112, -36, 0.9], [160, 66, -14, 1.1], [16, 34, -8, 1]]) { const h = 11 * k; Sl(C.gate).box(x, y, z, h, h, h); Sl(C.gate2).box(x, y + h, z, h + 1, 1, h + 1); m.box(x, y - h, z, h + 1, 1, h + 1); link(x, z, y + h + 1, H + 14); m.ink(0x1d1f24, 0).box(x, y - 2, z + h + 0.1, 2.6, 4.4, 0.2); m.ink(0xffb35a, 9).box(x, y - 3, z + h + 0.25, 1.7, 3.2, 0.1); m.ink(C.plank, 0); }
@@ -141,11 +162,12 @@ export function inside(m, { with: held = true } = {}) {
   m.ink(0xff4a38, 9, 0).box(1, 83.6, -11, 0.8, 1.5, 0.8);
 }
 
+export const OWN = [96, 22, -0.62];   // your ship, turned in toward the arches
 export function buildMark(g, { Mesher }) {
   const add = (n, fn) => { const m = new Mesher(9); const r = fn(m); const o = m.mesh('mark:' + n); g.add(o); return [o, r]; };
   const halls = add('city', city)[1]; add('gate', gate); for (const w of [-56, 56]) { const p = L.on(L.GATE.s - 62, w); giant(g, 9.4, p[0], L.GATE.foot + 10, p[1], Math.atan2(L.DIR[0], L.DIR[1])); } const hulls = add('port', port)[1]; add('rest', rest);
-  const own = add('own', (m) => { const p = L.on(-46, 5); ship(m, p[0], p[1], Math.atan2(-L.DIR[0], -L.DIR[1]), { bank: 0.25, sails: 0 }); })[0];
-  add('ships', (m) => { const at = (s, w, y, k, q) => { const p = L.on(s, w); long(m, p[0], p[1], L.YAW + y, k, q); }; at(175, 14, 0.05, 1, 1); at(250, -13, P, 0.8, 0); at(345, 15, 0, 1.1, 0); at(470, -8, P + 0.1, 0.9, 1); at(760, 60, 0.5, 1, 1); at(900, -70, 0.2, 0.8, 1); at(-170, 74, -0.2, 1, 1); long(m, 556, 788, 1.6, 1, 0); long(m, 470, 796, 1.4, 0.9, 0); });
-  const cut = [true, false].map((h, i) => { const o = add('inside' + i, (m) => { m.at(0, 900, i * 1500 - 3000); inside(m, { with: h }); })[0]; if (h) { const G1 = giant(o, 16.8, 92, 900, i * 1500 - 3000 - 27, P / 2 + 0.75, HOLD); G1.updateMatrixWorld = () => {}; } o.visible = false; o.castShadow = true; return o; });
+  const own = add('own', (m) => { const p = L.on(OWN[0], OWN[1]); ship(m, p[0], p[1], Math.atan2(-L.DIR[0], -L.DIR[1]) + OWN[2], { bank: 0.25, sails: 0 }); })[0];
+  add('ships', (m) => { const at = (s, w, y, k, q) => { const p = L.on(s, w); long(m, p[0], p[1], L.YAW + y, k, q); }; at(225, 26, 0.05, 1, 1); at(278, -112, -P / 2, 0.8, 0); at(342, -116, P / 2, 0.8, 0); at(410, 34, 0, 1.1, 1); at(480, -20, P + 0.1, 0.9, 1); at(760, 60, 0.5, 1, 1); at(900, -70, 0.2, 0.8, 1); at(-170, 74, -0.2, 1, 1); long(m, 556, 788, 1.6, 1, 0); long(m, 470, 796, 1.4, 0.9, 0); });
+  const cut = [true, false].map((h, i) => { const o = add('inside' + i, (m) => { m.at(0, 900, i * 1500 - 3000); inside(m, { with: h }); })[0]; o.visible = false; o.castShadow = true; return o; });
   return { halls, hulls, own, cut };
 }

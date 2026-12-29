@@ -9,7 +9,7 @@
 // Each place is one object, in her own numbers: x across her, her bow to -z.
 import { G, say } from '../game/ctx.js';
 import { Input } from '../core/input.js';
-import { S, flag, setFlag } from '../game/state.js';
+import { S, fedK, flag, setFed, setFlag } from '../game/state.js';
 import { Talk } from '../game/quests.js';
 import { CREW, RIDERS, aboard, allyWaits, atSupper, hands, hers, onDeck, riding, round, setDown, tiedAt } from '../game/crew.js';
 import { SAID, SUPPERS } from '../game/crew-words.js';
@@ -102,6 +102,8 @@ function set() {
   for (const id of CREW) { let q = T.own[id]; if (!q) { q = T.own[id] = drawOwn(id).mesh('ship:own:' + id); root.add(q); } q.visible = hers(id); let c = T.cover[id]; if (!c) { c = T.cover[id] = drawCover(id).mesh('ship:cover:' + id); c.receiveShadow = true; root.add(c); } c.visible = !!F[id] && F[id].asleep && F[id].aboard; }
   const eat = any && atSupper() && !gone(), whom = ['you', ...hands(), ...(hers('idir') && hands().length === 3 ? ['fourth'] : []), ...(has('guest') ? ['guest'] : [])], key = whom.join('+'); for (const k in T.laid) T.laid[k].visible = eat && k === key; if (eat && !T.laid[key]) { T.laid[key] = drawLaid(whom).mesh('ship:laid'); root.add(T.laid[key]); }
 }
+/* today's is eaten: as the character keeps it, so that a save taken up at table is not a second supper */
+const had = () => supper.done === S.w.day || !!(S.c.fed && S.c.fed.day === S.w.day);
 const gone = () => supper.done === S.w.day && supper.up > 25;
 
 /* ---- supper */
@@ -112,21 +114,23 @@ const NAME = (id) => (NAMES[id] ? NAMES[id][0] : id);
 /* the whole table as one talk: each line has the one who says it for its speaker, so that the view and the faces go round */
 function table() {
   const row = supper.row, nodes = {}; const go = (id) => { Talk.npc = F[id]; const p = G.player; p.faceTo = F[id].pos; };
-  row.say.forEach(([id, t], i) => { const last = i === row.say.length - 1; nodes['s' + i] = [t, last ? [...row.opts.map((o, k) => [o[0], 'a' + k]), ['(You eat.)', null]] : [['…', 's' + (i + 1)]], () => { go(id); return 0; }, i === 0 ? () => (hers('idir') ? 'He fills your bowl first, and watches it.' : 'There is one lamp, and it swings.') : null]; });
+  row.say.forEach(([id, t], i) => { const last = i === row.say.length - 1; nodes['s' + i] = [t, last ? [...row.opts.map((o, k) => [o[0], 'a' + k]), ['(You eat.)', null]] : [['…', 's' + (i + 1)]], () => { go(id); return 0; }, i === 0 ? () => (hers('idir') ? 'He fills your bowl first, and waits to hear what you think of it.' : 'There is one lamp, and it swings.') : null]; });
   row.opts.forEach((o, k) => { nodes['a' + k] = [o[2], [['(You eat.)', null]], () => { go(o[1]); return 0; }]; });
   return { id: 'crew_supper', root: () => 's0', nodes };
 }
 const seated = { on: false, from: null, t: 0, talk: false };
 export function sitDown() {
   const d = shipOf(), p = G.player; if (!d || seated.on) return; seated.on = true; seated.t = 0; seated.k = 0; seated.talk = false; seated.from = d.local(p.pos, new V3()).clone(); p.act = null; p.armed = false; p.block = false; p.sneak = false; p.target = null; p.vel.set(0, 0, 0); p.mode = 'rest'; p.restKind = 'sit'; p.restUp = false; p.restH = SEAT; p.rst.pose = REST.chair;
-  if (eats() && supper.done !== S.w.day) { supper.row = rowFor(); } else supper.row = null;
+  if (eats() && !had()) { supper.row = rowFor(); } else supper.row = null;
 }
+/* and what it does for you, in a line */
+function eaten() { const n = hands().filter((id) => F[id] && F[id].place() === P.chair[id]).length || 1; if (setFed(n)) G.emit('note', `You are well fed. Until supper tomorrow you have ${Math.round(fedK(n) * 100)}% more stamina, and it comes back faster.`, 'quest'); }
 export function getUp() { const p = G.player, d = shipOf(); if (!seated.on) return; seated.on = false; if (d && p.mode === 'rest') { d.world(CHAIRS.you.x + 0.62, LF, CHAIRS.you.z + 0.25, p.pos); p.mode = 'move'; p.vel.set(0, 0, 0); } p.rst.pose = null; }
 function sitting(dt) {
   if (!seated.on) return; const p = G.player, d = shipOf(); if (!d || p.dead || (p.mode !== 'rest' && p.mode !== 'talk')) { seated.on = false; return; } seated.t += dt; const k = smooth(0, 0.7, seated.t), q = CHAIRS.you;
   d.world(seated.from.x + (q.x - seated.from.x) * k, LF, seated.from.z + (q.z - seated.from.z) * k, p.pos); p.vel.set(0, 0, 0); p.yaw += angDelta(p.yaw, q.yaw + d.yaw) * Math.min(1, dt * 6);
   if (supper.row && !seated.talk && seated.t > 1.6) { seated.talk = true; const t = table(), f = F[supper.row.say[0][0]]; if (!f || !eats()) { supper.row = null; return; } supper.done = S.w.day; supper.up = 0; setFlag('crew:suppers', (Number(flag('crew:suppers')) || 0) + 1); G.talking = true; G.prompt = null; Talk.play(t, f); }
-  else if (seated.talk && !Talk.id && supper.row) { supper.row = null; G.emit('save'); }
+  else if (seated.talk && !Talk.id && supper.row) { supper.row = null; eaten(); G.emit('save'); }
   if (!Talk.id && seated.t > 1 && ['forward', 'back', 'left', 'right', 'jump'].some((a) => Input.down(a))) getUp();
 }
 
@@ -170,6 +174,6 @@ G.actors.push({ id: 'crew:aboard', team: 'folk', act: null, dead: true, zone: 'n
 /* asked with her other prompts (game/sail.js) */
 export function prompt() {
   const d = shipOf(), p = G.player; if (!d || seated.on || p.mode !== 'move' || !hands().length || !onDeck()) return null; d.local(p.pos, _v); if (_v.y > LF + 0.5) return null; if (Math.hypot(_v.x - CHAIRS.you.x, _v.z - CHAIRS.you.z) > 1.15) return null;
-  return { type: 'ship', label: eats() && supper.done !== S.w.day ? 'Sit down to supper' : 'Sit at the table', go: sitDown };
+  return { type: 'ship', label: eats() && !had() ? 'Sit down to supper' : 'Sit at the table', go: sitDown };
 }
 G.crewmates = { F, P, T, G_, S_, I_, GUEST, supper, seated, settle, prompt, sitDown, getUp, eats, called, last: null, table, set, said };

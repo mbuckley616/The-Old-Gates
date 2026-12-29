@@ -11,7 +11,7 @@ import { G, say } from '../game/ctx.js';
 import { S, chartMark, flag } from '../game/state.js';
 import { HARBOURS, THINGS, WAYS } from '../world/seachart.js';
 import { REGIONS } from '../world/regions.js';
-import { SEA, Seas } from '../world/sea.js';
+import { SEA, Seas, roughLand } from '../world/sea.js';
 import { BOX, homeAt, setHome } from './seachart-home.js';
 import { alsoInSpareTime } from '../core/idle.js';
 import { PLACES, dangerAt, harbourSlip, isDone, placeSlip } from '../world/seaplaces.js';   /* what each place is, and what the chart says of it (Session 3907) */
@@ -43,42 +43,62 @@ const where = (id) => { const q = (S.w.chart || {})[id]; return Array.isArray(q)
 export const chartKnows = known;
 
 /* ---------------- the land and the sea, once ---------------- */
-let land = null, sheet = null, was = '', ticked = '', bare = null, job = null;
-function* inked() {
-  const cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'), H = new Float32Array(N * N), D = new Uint8Array(N * N).fill(255), img = g.createImageData(N, N), px = img.data;
-  yield* setHome();
-  for (let j = 0, o = 0; j < N; j++) { for (let i = 0; i < N; i++, o++) { const x = X0 + (i + 0.5) * K, z = Z0 + (j + 0.5) * K, home = x > BOX[0] && z > BOX[1] && x < BOX[2] && z < BOX[3]; H[o] = home ? homeAt(x, z, Seas.rough) : Seas.rough(x, z); } yield; }
+let land = null, sheet = null, was = '', ticked = '', bare = null, job = null, low = null, high = null;
+/* the heights it is inked from, `m` to a side: a hundredth part of them is made first, for a sheet to show until the rest is (Session 3976) */
+function* heights(m) {
+  const H = new Float32Array(m * m), d = CHART.span / m;
+  for (let j = 0, o = 0; j < m; j++) { for (let i = 0; i < m; i++, o++) { const x = X0 + (i + 0.5) * d, z = Z0 + (j + 0.5) * d, home = x > BOX[0] && z > BOX[1] && x < BOX[2] && z < BOX[3]; H[o] = home ? homeAt(x, z, Seas.rough) : Math.hypot(x - THINGS.light.x, z - THINGS.light.z) < 200 ? -20 /* (the lighthouse's rock is its sign's to show) */ : Seas.rough(x, z); } yield; }
   /* water that does not come from the sea is a stream the net has caught here and there: it is land */
-  { const seen = new Uint8Array(N * N), todo = [0]; seen[0] = 1; for (let n = 0; n < todo.length; n++) { const o = todo[n], i = o % N; for (const q of [i ? o - 1 : -1, i < N - 1 ? o + 1 : -1, o - N, o + N]) if (q >= 0 && q < N * N && !seen[q] && H[q] <= 0) { seen[q] = 1; todo.push(q); } if (n % 15000 === 14999) yield; } for (let o = 0; o < N * N; o++) if (H[o] <= 0 && !seen[o]) H[o] = 3; yield; }
+  { const seen = new Uint8Array(m * m), todo = [0]; seen[0] = 1; for (let n = 0; n < todo.length; n++) { const o = todo[n], i = o % m; for (const q of [i ? o - 1 : -1, i < m - 1 ? o + 1 : -1, o - m, o + m]) if (q >= 0 && q < m * m && !seen[q] && H[q] <= 0) { seen[q] = 1; todo.push(q); } if (n % 15000 === 14999) yield; } for (let o = 0; o < m * m; o++) if (H[o] <= 0 && !seen[o]) H[o] = 3; yield; }
+  return { H, m };
+}
+/* what the heights say of a place between their points */
+const between = ({ H, m }, x, z) => { const d = CHART.span / m, u = Math.max(0, Math.min(m - 1.001, (x - X0) / d - 0.5)), v = Math.max(0, Math.min(m - 1.001, (z - Z0) / d - 0.5)), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * m + i; return (H[k] * (1 - a) + H[k + 1] * a) * (1 - b) + (H[k + m] * (1 - a) + H[k + m + 1] * a) * b; };
+/* The sheet, or a piece of it at any fineness, as `penRegion` draws a region's (ui/mapink.js; Session 3976): `n` pixels for the whole of it, of which the square `x`, `y`, `w` is
+   drawn, by a pen `pen` pixels wide where the sheet of `N` has one. `ways`: the harbours, and the ways under sail between them, for one who has a ship */
+export function* penChart(cv, view, at = high || low) {
+  const n = view.n, w = view.w, x0 = view.x || 0, y0 = view.y || 0, p = view.pen || 1, k = CHART.span / n, q0 = n / N, g = cv.getContext('2d'), H = new Float32Array(w * w), D = new Uint8Array(w * w).fill(255), img = g.createImageData(w, w), px = img.data, whole = at.m === n && w === n, e = Math.max(1, Math.round(CHART.span / at.m / k * 0.75)), PX = (x) => (x - X0) / k - x0, PZ = (z) => (z - Z0) / k - y0;
+  for (let j = 0, o = 0; j < w; j++) { for (let i = 0; i < w; i++, o++) H[o] = whole ? at.H[o] : between(at, X0 + (x0 + i + 0.5) * k, Z0 + (y0 + j + 0.5) * k); if (j % 24 === 23) yield; }
   /* how far off the shore the sea is, in points, as far as its lines go */
-  for (let o = 0; o < N * N; o++) if (H[o] > 0) D[o] = 0;
-  for (const e of [1, -1]) { for (let j = e > 0 ? 1 : N - 2; j > 0 && j < N - 1; j += e) { if (j % 20 === 0) yield; for (let i = e > 0 ? 1 : N - 2; i > 0 && i < N - 1; i += e) { const o = j * N + i; D[o] = Math.min(D[o], D[o - e] + 1, D[o - e * N] + 1, D[o - e * N - e] + 1.4, D[o - e * N + e] + 1.4); } } yield; }
+  for (let o = 0; o < w * w; o++) if (H[o] > 0) D[o] = 0;
+  for (const s of [1, -1]) { for (let j = s > 0 ? 1 : w - 2; j > 0 && j < w - 1; j += s) { if (j % 20 === 0) yield; for (let i = s > 0 ? 1 : w - 2; i > 0 && i < w - 1; i += s) { const o = j * w + i; D[o] = Math.min(D[o], D[o - s] + 1, D[o - s * w] + 1, D[o - s * w - s] + 1.4, D[o - s * w + s] + 1.4); } } yield; }
   const tint = { home: [226, 206, 156], mark: [226, 222, 208], aurenne: [228, 194, 128] };
-  for (let j = 0, o = 0; j < N; j++) { for (let i = 0; i < N; i++, o++) {
-    const h = H[o], l = H[i ? o - 1 : o], r_ = H[i < N - 1 ? o + 1 : o], u = H[j ? o - N : o], d = H[j < N - 1 ? o + N : o]; let r, a, b;
-    if (h <= 0) { const q = D[o], t = Math.max(0, 1 - q / 26); r = 140 + 34 * t; a = 162 + 26 * t; b = 164 + 14 * t; if (q < 1.6) { r = 62; a = 66; b = 64; } else if ((Math.abs(q - 5) < 0.6 || Math.abs(q - 10) < 0.5 || Math.abs(q - 16) < 0.4) && hsh(i >> 2, j >> 2) > 0.12) { const s = q < 7 ? 0.4 : q < 12 ? 0.27 : 0.16; r += (52 - r) * s; a += (72 - a) * s; b += (84 - b) * s; } }
-    else { const T = i > 630 && j < 500 ? tint.aurenne : i < 420 && j < 500 ? tint.mark : tint.home, sx = (r_ - l) / (2 * K), sz = (d - u) / (2 * K), lit = (sx + sz) * 0.5, sl = Math.hypot(sx, sz), e = Math.min(1, h / 420); [r, a, b] = T; r += (244 - r) * e * 0.6; a += (234 - a) * e * 0.6; b += (208 - b) * e * 0.6; const s = Math.min(0.5, Math.max(0, -lit) * 1.1 + sl * 0.12); r += (96 - r) * s; a += (66 - a) * s; b += (34 - b) * s; if (lit > 0) { const w = Math.min(0.2, lit * 0.5); r += (252 - r) * w; a += (242 - a) * w; b += (218 - b) * w; } }
-    const m = (0.93 + 0.1 * (vnz(i / 90, j / 90) * 0.6 + vnz(i / 24 + 40, j / 24) * 0.4)) * (0.975 + 0.05 * hsh(i, j)), q = o * 4; px[q] = r * m; px[q + 1] = a * m; px[q + 2] = b * m; px[q + 3] = 255; } if (j & 1) yield; }
+  for (let j = 0, o = 0; j < w; j++) { const Y = (y0 + j) / q0, V = Math.floor((y0 + j) / p); for (let i = 0; i < w; i++, o++) {
+    const h = H[o], li = Math.max(0, i - e), ri = Math.min(w - 1, i + e), l = H[j * w + li], r_ = H[j * w + ri], u = H[Math.max(0, j - e) * w + i], d = H[Math.min(w - 1, j + e) * w + i], X = (x0 + i) / q0, U = Math.floor((x0 + i) / p); let r, a, b;
+    if (h <= 0) { const q = D[o] / p, t = Math.max(0, 1 - q / 26); r = 140 + 34 * t; a = 162 + 26 * t; b = 164 + 14 * t; if (q < 1.6) { r = 62; a = 66; b = 64; } else if ((Math.abs(q - 5) < 0.6 || Math.abs(q - 10) < 0.5 || Math.abs(q - 16) < 0.4) && hsh(U >> 2, V >> 2) > 0.12) { const s = q < 7 ? 0.4 : q < 12 ? 0.27 : 0.16; r += (52 - r) * s; a += (72 - a) * s; b += (84 - b) * s; } }
+    else { const T = X > 630 && Y < 500 ? tint.aurenne : X < 420 && Y < 500 ? tint.mark : tint.home, sx = (r_ - l) / (2 * e * k), sz = (d - u) / (2 * e * k), lit = (sx + sz) * 0.5, sl = Math.hypot(sx, sz), c = Math.min(1, h / 420); [r, a, b] = T; r += (244 - r) * c * 0.6; a += (234 - a) * c * 0.6; b += (208 - b) * c * 0.6; const s = Math.min(0.5, Math.max(0, -lit) * 1.1 + sl * 0.12); r += (96 - r) * s; a += (66 - a) * s; b += (34 - b) * s; if (lit > 0) { const f = Math.min(0.2, lit * 0.5); r += (252 - r) * f; a += (242 - a) * f; b += (218 - b) * f; } }
+    const s = (x0 + i) / p, t = (y0 + j) / p, m = (0.93 + 0.1 * (vnz(s / 90, t / 90) * 0.6 + vnz(s / 24 + 40, t / 24) * 0.4)) * (0.975 + 0.05 * hsh(x0 + i, y0 + j)), q = o * 4; px[q] = r * m; px[q + 1] = a * m; px[q + 2] = b * m; px[q + 3] = 255; } if (j & 1) yield; }
   yield; g.putImageData(img, 0, 0); yield; g.lineCap = g.lineJoin = 'round';
   /* hachures down the steep, as on the regions' sheets */
-  g.strokeStyle = 'rgba(64,40,16,.36)'; g.lineWidth = 0.9; g.beginPath(); for (let j = 4; j < N - 4; j += 6) { if (j % 120 === 4) { g.stroke(); g.beginPath(); yield; } for (let i = 4; i < N - 4; i += 6) { const x = i + Math.round((hsh(i, j) - 0.5) * 5), y = j + Math.round((hsh(j, i + 7) - 0.5) * 5), o = y * N + x; if (!(H[o] > 4)) continue; const sx = (H[o + 1] - H[o - 1]) / (2 * K), sz = (H[o + N] - H[o - N]) / (2 * K), s = Math.hypot(sx, sz); if (s < 0.16) continue; const len = Math.min(8, 2 + s * 9); g.moveTo(x, y); g.lineTo(x - sx / s * len, y - sz / s * len); } } g.stroke(); yield;
-  /* the winds' lines from the rose, over the water alone; and the rose */
-  const rx = ROSE[0], ry = ROSE[1]; g.save(); g.strokeStyle = 'rgba(46,60,66,.17)'; g.lineWidth = 0.8; for (let q = 0; q < 16; q++) { const a = q / 16 * TAU, dx = Math.sin(a), dy = -Math.cos(a); let on = false; g.beginPath(); for (let t = 52; t < N * 1.3; t += 3) { const x = rx + dx * t, y = ry + dy * t; if (x < 14 || y < 14 || x > N - 14 || y > N - 14) break; const wet = H[(y | 0) * N + (x | 0)] <= 0; if (wet) { if (on) g.lineTo(x, y); else g.moveTo(x, y); } on = wet; } g.stroke(); } g.restore();
-  const point = (a, len, w, dark) => { g.save(); g.translate(rx, ry); g.rotate(a); for (const [e, c] of [[1, dark], [-1, PAPER]]) { g.beginPath(); g.moveTo(0, -len); g.lineTo(e * w, 0); g.lineTo(0, 0); g.closePath(); g.fillStyle = c; g.fill(); g.stroke(); } g.restore(); };
-  g.fillStyle = 'rgba(236,220,180,.5)'; g.beginPath(); g.arc(rx, ry, 38, 0, TAU); g.fill(); g.strokeStyle = INK; g.lineWidth = 0.9; for (const r of [33, 36]) { g.beginPath(); g.arc(rx, ry, r, 0, TAU); g.stroke(); } for (let q = 0; q < 4; q++) point(TAU / 8 + q * TAU / 4, 25, 5, 'rgba(90,65,40,.9)'); for (let q = 3; q >= 0; q--) point(q * TAU / 4, q ? 38 : 47, 6.4, q ? INK : RED);
-  /* the ways under sail between the harbours */
-  g.setLineDash([8, 6]); g.strokeStyle = 'rgba(122,31,16,.55)'; g.lineWidth = 1.7; for (const w of WAYS) { g.beginPath(); w.pts.forEach(([x, z], i) => { const X = PX(x), Z = PZ(z), [a, b] = i ? w.pts[i - 1] : [x, z], [c, d] = w.pts[i + 1] || [x, z]; if (!i) g.moveTo(X, Z); else if (i === w.pts.length - 1) g.lineTo(X, Z); else { g.lineTo(PX(x + (a - x) * 0.3), PZ(z + (b - z) * 0.3)); g.quadraticCurveTo(X, Z, PX(x + (c - x) * 0.3), PZ(z + (d - z) * 0.3)); } }); g.stroke(); } g.setLineDash([]);
-  for (const id in HARBOURS) { const q = HARBOURS[id]; g.fillStyle = INK; g.strokeStyle = PAPER; g.lineWidth = 1.6; g.beginPath(); g.rect(PX(q.x) - 4.5, PZ(q.z) - 4.5, 9, 9); g.fill(); g.stroke(); }
+  g.strokeStyle = 'rgba(64,40,16,.36)'; g.lineWidth = 0.9 * p; g.beginPath(); const M = Math.floor((n / p - 8) / 6 + 0.999), I0 = Math.max(0, Math.floor((x0 / p - 10) / 6)), J0 = Math.max(0, Math.floor((y0 / p - 10) / 6)), I1 = Math.min(M, Math.ceil(((x0 + w) / p + 6) / 6)), J1 = Math.min(M, Math.ceil(((y0 + w) / p + 6) / 6));
+  for (let b = J0; b < J1; b++) { if (b % 20 === 0) { g.stroke(); g.beginPath(); yield; } const j = 4 + 6 * b; for (let a = I0; a < I1; a++) { const i = 4 + 6 * a, x = Math.round((i + Math.round((hsh(i, j) - 0.5) * 5)) * p) - x0, y = Math.round((j + Math.round((hsh(j, i + 7) - 0.5) * 5)) * p) - y0, o = y * w + x; if (x < e || y < e || x >= w - e || y >= w - e || !(H[o] > 4)) continue; const sx = (H[o + e] - H[o - e]) / (2 * e * k), sz = (H[o + e * w] - H[o - e * w]) / (2 * e * k), s = Math.hypot(sx, sz); if (s < 0.16) continue; const len = Math.min(8, 2 + s * 9) * p; g.moveTo(x, y); g.lineTo(x - sx / s * len, y - sz / s * len); } } g.stroke(); yield;
+  /* the winds' lines from the rose, over the water alone; and the rose, which is the paper's and as large as it is */
+  const rx = ROSE[0] * q0 - x0, ry = ROSE[1] * q0 - y0, rim = 14 * q0; g.save(); g.strokeStyle = 'rgba(46,60,66,.17)'; g.lineWidth = 0.8 * p; for (let q = 0; q < 16; q++) { const a = q / 16 * TAU, dx = Math.sin(a), dy = -Math.cos(a); let on = false; g.beginPath(); for (let t = 52 * q0; t < n * 1.3; t += 3 * q0) { const x = rx + dx * t, y = ry + dy * t; if (x + x0 < rim || y + y0 < rim || x + x0 > n - rim || y + y0 > n - rim) break; const i = x | 0, j = y | 0, wet = i >= 0 && j >= 0 && i < w && j < w && H[j * w + i] <= 0; if (wet) { if (on) g.lineTo(x, y); else g.moveTo(x, y); } on = wet; } g.stroke(); } g.restore();
+  g.save(); g.translate(rx, ry); g.scale(q0, q0);
+  const point = (a, len, wd, dark) => { g.save(); g.rotate(a); for (const [s, c] of [[1, dark], [-1, PAPER]]) { g.beginPath(); g.moveTo(0, -len); g.lineTo(s * wd, 0); g.lineTo(0, 0); g.closePath(); g.fillStyle = c; g.fill(); g.stroke(); } g.restore(); };
+  g.fillStyle = 'rgba(236,220,180,.5)'; g.beginPath(); g.arc(0, 0, 38, 0, TAU); g.fill(); g.strokeStyle = INK; g.lineWidth = 0.9; for (const r of [33, 36]) { g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); } for (let q = 0; q < 4; q++) point(TAU / 8 + q * TAU / 4, 25, 5, 'rgba(90,65,40,.9)'); for (let q = 3; q >= 0; q--) point(q * TAU / 4, q ? 38 : 47, 6.4, q ? INK : RED);
+  g.restore();
+  if (view.ways !== false) {
+    /* the ways under sail between the harbours */
+    g.setLineDash([8 * p, 6 * p]); g.strokeStyle = 'rgba(122,31,16,.55)'; g.lineWidth = 1.7 * p; for (const o of WAYS) { g.beginPath(); o.pts.forEach(([x, z], i) => { const X = PX(x), Z = PZ(z), [a, b] = i ? o.pts[i - 1] : [x, z], [c, d] = o.pts[i + 1] || [x, z]; if (!i) g.moveTo(X, Z); else if (i === o.pts.length - 1) g.lineTo(X, Z); else { g.lineTo(PX(x + (a - x) * 0.3), PZ(z + (b - z) * 0.3)); g.quadraticCurveTo(X, Z, PX(x + (c - x) * 0.3), PZ(z + (d - z) * 0.3)); } }); g.stroke(); } g.setLineDash([]);
+    for (const id in HARBOURS) { const q = HARBOURS[id]; g.fillStyle = INK; g.strokeStyle = PAPER; g.lineWidth = 1.6 * p; g.beginPath(); g.rect(PX(q.x) - 4.5 * p, PZ(q.z) - 4.5 * p, 9 * p, 9 * p); g.fill(); g.stroke(); }
+  }
+  g.save(); g.translate(-x0, -y0); g.scale(q0, q0);
   /* three minutes under sail, before the wind */
-  const L = 14 * 180 / K / 3, bx = N - 62 - L * 3, by = N - 44; g.fillStyle = 'rgba(236,220,180,.72)'; g.fillRect(bx - 12, by - 30, L * 3 + 24, 46); g.strokeStyle = INK; g.lineWidth = 1; g.strokeRect(bx, by, L * 3, 5); g.fillStyle = INK; g.fillRect(bx, by, L, 5); g.fillRect(bx + L * 2, by, L, 5);
+  if (view.ways !== false) { const L = LEG, bx = N - 62 - L * 3, by = N - 44; g.fillStyle = 'rgba(236,220,180,.72)'; g.fillRect(bx - 12, by - 30, L * 3 + 24, 46); g.strokeStyle = INK; g.lineWidth = 1; g.strokeRect(bx, by, L * 3, 5); g.fillStyle = INK; g.fillRect(bx, by, L, 5); g.fillRect(bx + L * 2, by, L, 5); }
   /* the burnt edge and the border */
   const burn = g.createRadialGradient(N / 2, N / 2, N * 0.4, N / 2, N / 2, N * 0.76); burn.addColorStop(0, 'rgba(120,72,24,0)'); burn.addColorStop(1, 'rgba(120,72,24,.4)'); g.fillStyle = burn; g.fillRect(0, 0, N, N); g.strokeStyle = INK; g.lineWidth = 2; g.strokeRect(9.5, 9.5, N - 19, N - 19); g.lineWidth = 0.9; g.strokeRect(15.5, 15.5, N - 31, N - 31);
-  land = cv;
+  g.restore();
 }
+/* the sheet's own heights: the islands' rough ones first, which the sea is built from too. Nothing of the sea is built for a chart */
+let sum = null; function* sums() { yield* roughLand(); yield* setHome(); low = yield* heights(200); high = yield* heights(N); }
+function* measured() { sum = sum || sums(); while (!high && !sum.next().done) yield; }   /* (one sum, whoever asks) */
+function* inked() { yield* measured(); const cv = document.createElement('canvas'); cv.width = cv.height = N; yield* penChart(cv, { n: N, w: N }, high); land = cv; }
+const LEG = 14 * 180 / K / 3;
 const ROSE = CHART.rose.map((v) => v * N);
 /* begun as she is put to sea, a little at a time; and finished on the spot by whoever looks before it is done */
 export function readyChart() { if (land || job) return; job = inked(); const j = job; alsoInSpareTime((function* () { while (!land && !j.next().done) yield; })()); }   /* (that job may be dropped, so a piece is done each step at sea too: `chartWatch`) */
-const made = () => { if (land) return; Seas.build(); readyChart(); while (!job.next().done); };
+const made = () => { if (land) return; readyChart(); while (!job.next().done); };
 
 /* ---------------- what has been found, and the lettering ---------------- */
 function letter(g, text, x, y, size, o = {}) {
@@ -90,26 +110,43 @@ const finished = (id) => known(id) > 1 && isDone(id);
 function tick(g, x, y) {
   g.save(); g.translate(x, y); g.lineCap = g.lineJoin = 'round'; g.fillStyle = PAPER; g.strokeStyle = RED; g.lineWidth = 1.8; g.beginPath(); g.arc(0, 0, 13, 0, TAU); g.fill(); g.stroke(); g.lineWidth = 4; g.beginPath(); g.moveTo(-6, 0.5); g.lineTo(-1.6, 5.6); g.lineTo(6.4, -5.6); g.stroke(); g.restore();
 }
-function signs(g) {
+const SHEET = { PX, PZ, p: 1 };
+function signs(g, V = SHEET) {
+  const { PX, PZ, p } = V;
   /* where your own ship lies, or lay, and what is there still (world/sinking.js; Session 3973): her masts, aslant out of the water */
-  for (const q of wrecks()) { g.save(); g.translate(PX(q.x), PZ(q.z)); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = q.here || q.goods ? RED : FAINT; g.lineWidth = 2; g.rotate(0.22); g.beginPath(); g.moveTo(-6, 4); g.lineTo(-6, -11); g.moveTo(3, 4); g.lineTo(3, -15); g.moveTo(-11, -7); g.lineTo(-1, -7); g.moveTo(-3, -10); g.lineTo(9, -10); g.stroke(); g.rotate(-0.22); g.beginPath(); for (const x of [-14, -5, 4]) { g.moveTo(x, 6); g.quadraticCurveTo(x + 2.5, 3, x + 5, 6); g.quadraticCurveTo(x + 7.5, 9, x + 10, 6); } g.stroke(); g.restore(); }
+  for (const q of wrecks()) { g.save(); g.translate(PX(q.x), PZ(q.z)); g.scale(p, p); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = q.here || q.goods ? RED : FAINT; g.lineWidth = 2; g.rotate(0.22); g.beginPath(); g.moveTo(-6, 4); g.lineTo(-6, -11); g.moveTo(3, 4); g.lineTo(3, -15); g.moveTo(-11, -7); g.lineTo(-1, -7); g.moveTo(-3, -10); g.lineTo(9, -10); g.stroke(); g.rotate(-0.22); g.beginPath(); for (const x of [-14, -5, 4]) { g.moveTo(x, 6); g.quadraticCurveTo(x + 2.5, 3, x + 5, 6); g.quadraticCurveTo(x + 7.5, 9, x + 10, 6); } g.stroke(); g.restore(); }
   for (const id in PLACES) {
-    const k = known(id), [x, z] = where(id); g.save(); g.translate(PX(x), PZ(z)); g.lineCap = g.lineJoin = 'round';
+    const k = known(id), [x, z] = where(id); g.save(); g.translate(PX(x), PZ(z)); g.scale(p, p); g.lineCap = g.lineJoin = 'round';
     if (!k) { g.strokeStyle = FAINT; g.lineWidth = 1.3; g.setLineDash([2.5, 3.5]); g.beginPath(); g.arc(0, 0, 11, 0, TAU); g.stroke(); g.setLineDash([]); g.beginPath(); g.moveTo(-3.6, -3.6); g.lineTo(3.6, 3.6); g.moveTo(3.6, -3.6); g.lineTo(-3.6, 3.6); g.stroke(); }
     else { const q = g.createRadialGradient(0, -2, 6, 0, -2, 27); q.addColorStop(0, 'rgba(236,220,180,.62)'); q.addColorStop(1, 'rgba(236,220,180,0)'); g.fillStyle = q; g.beginPath(); g.arc(0, -2, 27, 0, TAU); g.fill(); g.fillStyle = g.strokeStyle = INK; g.lineWidth = 1.3; g.scale(1.5, 1.5); SIGN[id](g); }
     g.restore();
   }
 }
+/* what is written on it: the islands' names, the harbours', and those of the places that have been stood on; and a tick by what is done */
+function names(g, V = SHEET) {
+  const { PX, PZ, p } = V, put = (text, x, z, dx, dy, size, o) => { g.save(); g.translate(PX(x), PZ(z)); g.scale(p, p); letter(g, text, dx, dy, size, o); g.restore(); };
+  if (V === SHEET) { put('THE GATELANDS', -900, -880, 0, 0, 38, { space: 7, turn: -0.03 }); put('THE MARK', -3330, -8250, 0, 0, 36, { space: 7, turn: 0.42 }); put('AURENNE', 4120, -7650, 0, 0, 36, { space: 8, turn: -0.2 }); }   /* (on the page they are written over the sheet: ui/atlas.js) */
+  if (V.ways === false) return;
+  for (const id in HARBOURS) { const q = HARBOURS[id]; if (id !== 'aurenne') put(q.say, q.x, q.z, -13, 0, 27, { align: 'right' }); }
+  for (const id in PLACES) if (known(id) > 1) { const P = PLACES[id], [x, z] = where(id); put(id === 'light' && flag('lit:light') ? P.lit : P.name, x, z, 0, P.side === 'n' ? -40 : 32, 25, { italic: true, color: '#3a2410' }); }
+  for (const id in PLACES) if (finished(id)) { const [x, z] = where(id); g.save(); g.translate(PX(x), PZ(z)); g.scale(p, p); tick(g, 27, 13); g.restore(); }
+}
+/* what the page of the map asks (ui/atlas.js; Session 3976): the heights made, a little at a time; how good they are so far; a piece of the sheet as it stands today, with its words on it;
+   and a name for how it stands, by which a piece already drawn is known to be old */
+const paper = { *make() { yield* measured(); }, get grade() { return high ? 2 : low ? 1 : 0; }, height: (x, z) => (high || low ? between(high || low, x, z) : -1),
+  key: () => JSON.stringify([S.w.chart || {}, S.w.sunk, S.w.wreck]) + !!flag('lit:light') + Object.keys(PLACES).filter(finished) + G.seachart.on + (document.fonts ? document.fonts.status : ''),
+  *draw(cv, view) {
+    const n = view.n, k = CHART.span / n, ways = G.seachart.on, p = view.pen || 1, V = { PX: (x) => (x - X0) / k - view.x, PZ: (z) => (z - Z0) / k - view.y, p, ways }, g = cv.getContext('2d'); yield* penChart(cv, { ...view, ways });
+    if (ways) signs(g, V); names(g, V); const q = n / N; g.save(); g.translate(ROSE[0] * q - view.x, ROSE[1] * q - view.y); g.scale(q, q); letter(g, 'N', 0, -62, 26, { color: RED }); g.restore();
+    if (ways) { g.save(); g.translate(-view.x, -view.y); g.scale(q, q); letter(g, 'three minutes under sail', N - 62 - 14 * 90 / K, N - 60, 20, { italic: true }); g.restore(); }
+  } };
 /* the sheet as it stands today. Without `lettered`, for the small map, whose names would be cut */
 export function chartSheet(lettered = true) {
   made(); const key = JSON.stringify(S.w.chart || {}) + JSON.stringify([S.w.sunk, S.w.wreck]) + !!flag('lit:light') + (document.fonts ? document.fonts.status : ''); if (was !== key) { was = key; sheet = bare = null; }
   if (lettered) { const d = Object.keys(PLACES).filter(finished).join(); if (d !== ticked) { ticked = d; sheet = null; } }   /* (what is done there wears its mark on the lettered sheet alone: the small map in the corner is as it was) */
   if (lettered ? sheet : bare) return lettered ? sheet : bare;
   const cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'); g.drawImage(land, 0, 0); signs(g); if (!lettered) return (bare = cv);
-  letter(g, 'THE GATELANDS', PX(-900), PZ(-880), 38, { space: 7, turn: -0.03 }); letter(g, 'THE MARK', PX(-3330), PZ(-8250), 36, { space: 7, turn: 0.42 }); letter(g, 'AURENNE', PX(4120), PZ(-7650), 36, { space: 8, turn: -0.2 });
-  for (const id in HARBOURS) { const q = HARBOURS[id], w = id === 'aurenne' ? 1 : -1; if (id === 'aurenne') continue; letter(g, q.say, PX(q.x) + w * 13, PZ(q.z), 27, { align: w > 0 ? 'left' : 'right' }); }
-  for (const id in PLACES) if (known(id) > 1) { const P = PLACES[id], [x, z] = where(id); letter(g, id === 'light' && flag('lit:light') ? P.lit : P.name, PX(x), PZ(z) + (P.side === 'n' ? -40 : 32), 25, { italic: true, color: '#3a2410' }); }
-  for (const id in PLACES) if (finished(id)) { const [x, z] = where(id); tick(g, PX(x) + 27, PZ(z) + 13); }
+  names(g);
   letter(g, 'N', ROSE[0], ROSE[1] - 62, 26, { color: RED }); letter(g, 'three minutes under sail', N - 62 - 14 * 90 / K, N - 60, 20, { italic: true });
   return (sheet = cv);
 }
@@ -142,5 +179,5 @@ export function chartSpots() {
   const by = (a, b) => a.x - b.x, places = Object.keys(PLACES).map((id) => { const [x, z] = where(id); return { id, x, z, slip: () => placeSlip(id, known(id)) }; }).sort(by);
   return [...places, ...wrecks(), ...Object.keys(HARBOURS).map((id) => ({ id, x: HARBOURS[id].x, z: HARBOURS[id].z, small: true, slip: () => harbourSlip(id) })).sort(by)];
 }
-G.seachart = { spots: chartSpots, danger: dangerAt, sheet: chartSheet, at: chartAt, where: chartWhere, CHART, knows: known, get ready() { return !!land; }, get on() { return !!(flag('ship') && flag('sea')); } };
+G.seachart = { paper, spots: chartSpots, danger: dangerAt, sheet: chartSheet, at: chartAt, where: chartWhere, CHART, knows: known, get ready() { return !!land; }, get on() { return !!(flag('ship') && flag('sea')); } };
 G.openChart = () => { G.chartAsked = true; G.Panels.open('map'); };

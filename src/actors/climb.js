@@ -25,6 +25,8 @@
 // body is, how fast it goes and what it costs are its owner's.
 import { clamp, lerp, sat, smooth, TAU } from '../core/util.js';
 import { World } from '../world/collide.js';
+import { waterAt } from '../world/land.js';
+import { G } from '../game/ctx.js';
 import { ik2 } from './anim.js';
 
 const V3 = THREE.Vector3, QT = THREE.Quaternion, ARM = 0.28, FORE = 0.26, THIGH = 0.43, SHIN = 0.425, ANKLE = 0.085, HIPY = 0.98;
@@ -35,8 +37,28 @@ const ROPE = { reach: 1.92, foot: 0.62, go: 0.74, hip: 0.27 };
 
 /* how fast a way is gone up and down, in metres a second: a strong person with their gear on, who means to get there, `fast` with sprint held. One hand after another that is a move and
    three quarters a second on rungs and not quite one and a half on a rope (Michael, 28 Dec 2026: "too fast for all 3"; they had been four and a half; Session 3955). Whatever climbs asks here */
-export const PACES = { rungs: { up: 0.75, fast: 1.1, down: 0.95 }, face: { up: 0.7, fast: 1, down: 0.85 }, rope: { up: 0.5, fast: 0.72, down: 0.7 } };
-export const paceOf = (w, by = 1, run = false) => { const q = PACES[(w && w.kind) || 'rungs'] || PACES.rungs; return by < 0 ? -q.down : run ? q.fast : q.up; };
+export const PACES = { rungs: { up: 0.75, fast: 1.25, down: 0.95, quick: 1.3 }, face: { up: 0.7, fast: 1.15, down: 0.85, quick: 1.15 }, rope: { up: 0.5, fast: 0.82, down: 0.7, quick: 0.7 } };   /* (`fast` a seventh more, and `quick`, down with sprint held where one cannot slide: his note of 28 Dec 2026; Session 3986) */
+export const paceOf = (w, by = 1, run = false) => { const q = PACES[(w && w.kind) || 'rungs'] || PACES.rungs; return by < 0 ? -(run ? q.quick : q.down) : run ? q.fast : q.up; };
+/* Down with sprint held is a slide, on a rope and on a ladder whose two poles can be held (a way's `rails`: how far each is from its middle; Session 3986, his word: "ropes and ladders, where you can
+   slide down"). Battens, a net, the rungs of a rigging or a chain's links have nothing to run through the hands, and are climbed down quicker.
+     slip(w, dt, on, left)   a step of it for whoever climbs at their own pace: `on`, is it asked for; `left`, how far there is to go. Hands back how far down one goes, or −1 when one is climbing.
+                             `w.slip` is how fast, in metres a second, and 0 when it is no slide. It gathers, and it eases to `land` by the end of `left`; let go of, it brakes, and is a climb again
+     room(p)                 how far down there is to go before the feet are on a floor, in the water, or over somebody's head (`room.floor`: it is not a head) */
+export const SLIDE = { rope: { gain: 3.6, most: 3.4 }, rails: { gain: 4.6, most: 4 }, brake: 8, land: 0.9 };
+export const slides = (w) => !!w && (w.kind === 'rope' || w.rails > 0);
+export function slip(w, dt, on, left) {
+  const was = w.slip || 0; if (!slides(w) || (!on && was <= 0)) { w.slip = 0; return -1; } if (left <= 0.002) { w.slip = 0; return 0; }
+  const q = w.kind === 'rope' ? SLIDE.rope : SLIDE.rails, least = -paceOf(w, -1); let v = on ? Math.min(q.most, Math.max(was, least * 0.5) + q.gain * dt) : was - SLIDE.brake * dt;
+  v = Math.min(v, Math.sqrt(SLIDE.land * SLIDE.land + 2 * SLIDE.brake * left)); if (!on && v <= least) { w.slip = 0; return -1; } w.slip = v; return Math.min(left, (was > 0 ? (was + v) / 2 : v) * dt);
+}
+/* down, and off it: the knees take it, and one stands a third of a second before one walks */
+export function landed(p) { p.kneesT = G.t + 0.32; if (p.anim) p.anim.landK = 0.75; }
+export function room(p) {
+  const { x, y, z } = p.pos, sea = waterAt(x, z, y); let low = Math.max(World.zone.groundAt(x, z, y + 0.05), World.zone.land && y > sea - 0.6 ? sea - 0.6 : -1e9);
+  room.floor = true;
+  for (const L of [G.foes, G.folk, G.town, G.ally ? [G.ally] : null]) if (L) for (const f of L) { if (f === p || !f.pos || f.dead || f.away || (f.zone && f.zone !== p.zone)) continue; const h = f.pos.y + (f.height || 1.8) * (f.scale || 1); if (h > low && f.pos.y < y - 0.3 && Math.hypot(f.pos.x - x, f.pos.z - z) < 0.3 + (f.radius || 0.4)) { low = h; room.floor = false; } }
+  return Math.max(0, y - low);
+}
 /* a body that is taken up a whole way at one asking (`p.man` with a `way`; actors/player.js), a step of it: at the way's pace until its feet are LAST.under below what it goes over, and then the pull, which
    takes LAST.secs whatever the climb was. `m.s` is how far it has come, so a deck may carry `m` along. Hands back how much of the pull is done, 0 to 1 */
 export const LAST = { under: 0.45, secs: 0.95, u: 0.12 };
@@ -91,6 +113,12 @@ function onWay(A, dt, s, w, C, P) {
   /* the left hand and the right foot, then the right hand and the left foot. On a rope one hand, the other, and both feet drawn up to clasp it again */
   away[1] = at(1, 0, f, K.reach * sc, top, -hw - j(1), P.hand[1].at, 0, CLIMBS.off); away[0] = at(0, rope ? 0.32 : 0.5, f, K.reach * sc, top, hw + j(0), P.hand[0].at, 0, CLIMBS.off);
   for (let i = 0; i < 2; i++) away[2 + i] = at(2 + i, rope ? 0.63 : (i ? 0.5 : 0) + CLIMBS.late, rope ? 0.35 : f, K.foot * sc, top - 0.9 * sc, (i ? -1 : 1) * (fw + j(2 + i)), P.foot[i].at, 0, rope ? 0.05 : CLIMBS.off * 1.3);
+  /* sliding: both hands round it and the feet clasped to it, or on the poles and the insteps to the outsides of them; nothing is let go of and nothing is reached for */
+  C.sl = clamp((C.sl || 0) + ((w.slip || 0) > 1.05 ? dt : -dt) / 0.16, 0, 1); const sl = smooth(0, 1, C.sl);
+  if (sl > 0) {
+    const R = w.rails || 0; for (let i = 0; i < 2; i++) { const e = i ? -1 : 1; spot(w, Math.min(top, py + (rope ? (i ? 1.5 : 1.76) : 1.4) * sc), rope ? e * hw : e * R, _t); P.hand[i].at.lerp(_t, sl); spot(w, py + (rope ? 0.4 + 0.05 * i : 0.2) * sc, rope ? e * fw : e * (R + 0.05), _t, 0); P.foot[i].at.lerp(_t, sl); away[i] *= 1 - sl; away[2 + i] *= 1 - sl; }
+    C.dir = lerp(C.dir, -1, sl); C.r = Math.max(C.r, sl);
+  }
   /* which pair is at it: 1 the left hand's, −1 the right's. Stopped, it hangs square */
   const live = 1 - 0.75 * smooth(0, 1, C.r), lean = Math.cos(TAU * (ph - f / 2)) * live, pulse = Math.cos(TAU * 2 * ph) * live, idle = smooth(0, 1, C.r), br = Math.sin(A.t * 1.7) * 0.007 * idle;
   /* the trunk: hung from the holds, over the side that holds */
@@ -103,6 +131,7 @@ function onWay(A, dt, s, w, C, P) {
   P.sx = -0.05 + 0.02 * pulse + br; P.sy = (rope ? -0.11 : -0.15) * lean; P.sz = (rope ? -0.08 : -0.125) * lean;
   /* the face to the next hold: up at it, or going down, past the shoulder at the foot */
   const up = C.dir; P.nx = lerp(0.16, up > 0 ? 0.42 : -0.5, Math.abs(up)) + slope * 0.4; P.ny = lerp(0, up > 0 ? 0.2 * lean : -0.42 * lean, Math.abs(up));
+  if (sl > 0) { /* hung back from it, the knees bent, and the face past the right shoulder at what is under */ const q = Math.sin(A.t * 17) * 0.006 * sl; P.x += q; P.y -= (rope ? 0.03 : 0.09) * sl; P.z += (rope ? 0.03 : 0.05) * sl; P.hx += 0.1 * sl; P.sx += 0.05 * sl; P.sy = lerp(P.sy, -0.12, sl); P.nx = lerp(P.nx, -0.7, sl); P.ny = lerp(P.ny, -0.75, sl); }
   for (let i = 0; i < 2; i++) {
     const sd = i ? -1 : 1, H = P.hand[i], F = P.foot[i];
     H.dir.set(rope ? -0.5 * sd : 0, 0.62, -0.78); H.pole.set(0.42 * sd, -0.85, 0.3); H.w = 1; H.rope = rope; H.air = away[i];
@@ -206,7 +235,7 @@ export function climbBody(A, dt, s) {
   if (w) onWay(A, dt, s, w, C, P);
   C.over = 0; if (w ? w.edge : m) {
     /* near the top of a way it is the ledge's pull; how much of that is done is read from how much is left to go up, until the body goes on over */
-    const h = s.reach || 0, high = 1.4 * A.scale, u0 = m && !s.climbOn ? clamp(s.u || 0, 0, 1) : 0, left = w ? w.edge[1] - C.py : h, u = w ? lerp(0.7 * unsmooth(sat(1 - left / high)), u0, smooth(0.55, 0.8, u0)) : u0, k = w ? smooth(high, high * 0.72, left) : 1; C.over = k;
+    const h = s.reach || 0, high = 1.4 * A.scale, u0 = m && !s.climbOn ? clamp(s.u || 0, 0, 1) : 0, left = w ? w.edge[1] - C.py : h, u = w ? lerp(0.7 * unsmooth(sat(1 - left / high)), u0, smooth(0.55, 0.8, u0)) : u0, k = w ? smooth(high, high * 0.72, left) * (1 - smooth(0, 1, C.sl || 0)) : 1; C.over = k;
     if (k <= 0) C.edge = null; else { onEdge(A, dt, s, w, C, L_, u, h); if (w) mixed(P, L_, k); }
   }
   lay(A, s, P, C); fingers(A, P, true); C.bones.forEach((x, i) => C.end[i].copy(x.quaternion)); C.ey = A.b.hips.position.y - HIPY; if (Math.abs(C.ey) > 0.4) C.ey = 0;
