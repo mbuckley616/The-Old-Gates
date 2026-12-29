@@ -11,22 +11,23 @@ export const STEPS = [
   { id: 'steel', word: 'Steel', level: 5, rare: 2, up: 0.2 },
   { id: 'mithril', word: 'Mithril', level: 10, rare: 3, up: 0.07 },
   { id: 'orichalcum', word: 'Orichalcum', level: 18, rare: 3, up: 0.02 },
+  { id: 'adamant', word: 'Adamant', level: 24, rare: 3, up: 0, only: 'mark' },   /* (Session 4015) made at the Mark's mine alone: no find ever comes up as it (`up` 0), no chest holds it and no shop has it */
 ];
 /* the lines: what stands on each step. A line of hide or cloth has no metal, and stays at its last until the rest of it is made */
 export const LINES = {
-  sword: ['bronze_sword', 'iron_sword', 'steel_sword', 'mithril_sword', 'orichalcum_sword'],
-  dagger: ['bronze_dagger', 'iron_dagger', 'steel_dagger', 'mithril_dagger', 'orichalcum_dagger'],
-  axe: ['bronze_axe', 'iron_axe', 'steel_axe', 'mithril_axe', 'orichalcum_axe'],
-  mace: ['bronze_mace', 'iron_mace', 'steel_mace', 'mithril_mace', 'orichalcum_mace'],
-  great: ['bronze_greatsword', 'iron_greatsword', 'steel_greatsword', 'mithril_greatsword', 'orichalcum_greatsword'],
-  bow: ['hunting_bow', 'yew_bow', 'war_bow', 'mithril_bow', 'orichalcum_bow'],
-  staff: ['old_staff', 'iron_staff', 'steel_staff', 'mithril_staff', 'orichalcum_staff'],
-  wand: ['old_wand', 'iron_wand', 'steel_wand', 'mithril_wand', 'orichalcum_wand'],
-  shield: ['bronze_shield', 'iron_shield', 'steel_shield', 'mithril_shield', 'orichalcum_shield'],
-  body: ['bronze_cuirass', 'iron_mail', 'steel_plate', 'mithril_plate', 'orichalcum_plate'],
-  head: ['bronze_helm', 'kettle_hat', 'steel_helm', 'mithril_helm', 'orichalcum_helm'],
-  hands: ['bronze_gauntlets', 'iron_gauntlets', 'steel_gauntlets', 'mithril_gauntlets', 'orichalcum_gauntlets'],
-  legs: ['bronze_greaves', 'iron_greaves', 'steel_greaves', 'mithril_greaves', 'orichalcum_greaves'],
+  sword: ['bronze_sword', 'iron_sword', 'steel_sword', 'mithril_sword', 'orichalcum_sword', 'adamant_sword'],
+  dagger: ['bronze_dagger', 'iron_dagger', 'steel_dagger', 'mithril_dagger', 'orichalcum_dagger', 'adamant_dagger'],
+  axe: ['bronze_axe', 'iron_axe', 'steel_axe', 'mithril_axe', 'orichalcum_axe', 'adamant_axe'],
+  mace: ['bronze_mace', 'iron_mace', 'steel_mace', 'mithril_mace', 'orichalcum_mace', 'adamant_mace'],
+  great: ['bronze_greatsword', 'iron_greatsword', 'steel_greatsword', 'mithril_greatsword', 'orichalcum_greatsword', 'adamant_greatsword'],
+  bow: ['hunting_bow', 'yew_bow', 'war_bow', 'mithril_bow', 'orichalcum_bow', 'adamant_bow'],
+  staff: ['old_staff', 'iron_staff', 'steel_staff', 'mithril_staff', 'orichalcum_staff', 'adamant_staff'],
+  wand: ['old_wand', 'iron_wand', 'steel_wand', 'mithril_wand', 'orichalcum_wand', 'adamant_wand'],
+  shield: ['bronze_shield', 'iron_shield', 'steel_shield', 'mithril_shield', 'orichalcum_shield', 'adamant_shield'],
+  body: ['bronze_cuirass', 'iron_mail', 'steel_plate', 'mithril_plate', 'orichalcum_plate', 'adamant_plate'],
+  head: ['bronze_helm', 'kettle_hat', 'steel_helm', 'mithril_helm', 'orichalcum_helm', 'adamant_helm'],
+  hands: ['bronze_gauntlets', 'iron_gauntlets', 'steel_gauntlets', 'mithril_gauntlets', 'orichalcum_gauntlets', 'adamant_gauntlets'],
+  legs: ['bronze_greaves', 'iron_greaves', 'steel_greaves', 'mithril_greaves', 'orichalcum_greaves', 'adamant_greaves'],
   lightbody: ['leather_jerkin', 'leather_jerkin', 'studded_coat'],
   lighthead: ['leather_cap', 'leather_cap', 'deerhide_hood'],
   lighthands: ['hide_gauntlets', 'hide_gauntlets', 'deerhide_gloves'],
@@ -47,32 +48,34 @@ export function findAs(id, level, u = 1, luck = 1) {
 
 // ---- the new things. Names are the metal's and the thing's; every line of words is a plain draft, and every number a first guess
 const W = {   /* kind: [hand, skill, post, what each step does, how much it is worth beside a sword] */
-  sword: [undefined, 'blade', undefined, [15, , , 24, 27], 1], dagger: ['dagger', 'blade', undefined, [15, , , 24, 27], 0.85], greatsword: ['great', 'blade', undefined, [15, , , 24, 27], 1.1],
-  axe: ['axe', 'blunt', 1.3, [16, , , 25, 28], 0.95], mace: ['mace', 'blunt', 1.6, [13, , , 22, 25], 0.95], bow: ['bow', 'bow', undefined, [, , , 21, 23], 1],
+  sword: [undefined, 'blade', undefined, [15, , , 24, 27, 30], 1], dagger: ['dagger', 'blade', undefined, [15, , , 24, 27, 30], 0.85], greatsword: ['great', 'blade', undefined, [15, , , 24, 27, 30], 1.1],
+  axe: ['axe', 'blunt', 1.3, [16, , , 25, 28, 31], 0.95], mace: ['mace', 'blunt', 1.6, [13, , , 22, 25, 28], 0.95], bow: ['bow', 'bow', undefined, [, , , 21, 23, 25], 1],
 };
-const WORTH = [32, , , 460, 700], PRE = ['bronze', , , 'mithril', 'orichalcum'], NAME = { sword: 'Sword', dagger: 'Dagger', greatsword: 'Greatsword', axe: 'Axe', mace: 'Mace', bow: 'Bow', staff: 'Staff', wand: 'Wand', shield: 'Shield' };
+const WORTH = [32, , , 460, 700, 950], PRE = ['bronze', , , 'mithril', 'orichalcum', 'adamant'], NAME = { sword: 'Sword', dagger: 'Dagger', greatsword: 'Greatsword', axe: 'Axe', mace: 'Mace', bow: 'Bow', staff: 'Staff', wand: 'Wand', shield: 'Shield' };
 const SAYS = {
   bronze_sword: 'Cast, not forged. It takes an edge quickly and gives it up as quickly.', bronze_dagger: 'Short, broad and yellow. It has been somebody’s kitchen knife since.', bronze_axe: 'A cast head on an ash haft. It bites, and then it wants sharpening.', bronze_mace: 'A bronze head is as heavy as any other when it lands.', bronze_greatsword: 'More bronze than most villages own. It bends before it breaks.', bronze_shield: 'Thin bronze over board. It rings when it is hit.',
   mithril_sword: 'Blue in the grain when you turn it, and half the weight your hand expects.', mithril_dagger: 'It weighs about what a letter does.', mithril_axe: 'The haft is the heavy end.', mithril_mace: 'Light to lift. Not light to be under.', mithril_greatsword: 'As long as the others, and it stops when you ask it to.', mithril_bow: 'Yew, bound at the grip and the tips in blue steel that does not tire.', mithril_staff: 'Walnut, hooped in blue steel. The mark stands clear of it on every side.', mithril_wand: 'A blue cup, a blue hoop, and the old plain mark between them.', mithril_shield: 'One sheet, blue where the light is low. You forget it is on your arm.',
   orichalcum_sword: 'Red gold, and harder than steel. Nobody living knows how it was poured.', orichalcum_dagger: 'It has not been sharpened, and has not needed to be.', orichalcum_axe: 'A red-gold crescent. It leaves the haft looking temporary.', orichalcum_mace: 'It sounds like a bell, once.', orichalcum_greatsword: 'It was made for somebody larger, or for somebody painted larger.', orichalcum_bow: 'The metal bends as the yew does. Smiths have been shown it, and gone home quiet.', orichalcum_staff: 'Walnut in three hoops of red gold. The mark is the same plain mark.', orichalcum_wand: 'The hoop is red gold and older than the wood.', orichalcum_shield: 'There is not a dent on it, and it has been in use.',
+  adamant_sword: 'No fire would soften it, so it was broken to shape, a tooth at a time.', adamant_dagger: 'It was struck off in one blow. The three before it were not.', adamant_axe: 'You could split a millstone with it. Somebody did, to see.', adamant_mace: 'What was left when everything useful had been struck off.', adamant_greatsword: 'A year’s work for one woman with a hammer, and she only had to be wrong once.', adamant_bow: 'Horn and sinew, and green stone where the horn would have cracked.', adamant_staff: 'Black pine, split to take four splinters. The mark sits down among them.', adamant_wand: 'Three splinters and a bit of pine. They are very sharp, and she did say so.', adamant_shield: 'One flake, as it came off. Nobody has found a way to make the edge even.',
 };
 const MESH = { sword: 'sword', dagger: 'dagger', greatsword: 'great', axe: 'axe', mace: 'mace', bow: 'bow', staff: 'staff', wand: 'wand', shield: 'shield' };
 export const METAL_ITEMS = {};
 const put = (id, row) => { METAL_ITEMS[id] = row; };
-for (const i of [0, 3, 4]) for (const kind in W) {
+for (const i of [0, 3, 4, 5]) for (const kind in W) {
   const [hand, skill, post, dmg, k] = W[kind]; if (!dmg[i]) continue; const id = PRE[i] + '_' + kind;
   put(id, { name: STEPS[i].word + ' ' + NAME[kind], type: 'weapon', rare: STEPS[i].rare, mesh: PRE[i] + MESH[kind], ...(hand && { hand }), skill, dmg: dmg[i], ...(post && { post }), value: Math.round(WORTH[i] * k), desc: SAYS[id] });
 }
 /* a better staff or wand never does more harm (his B on #1111): it does two of the kind things at once, and then both a little more */
-const CASTS = { staff: [, , , { wide: 1.25, cost: 0.8 }, { wide: 1.4, cost: 0.7 }], wand: [, , , { far: 1.33, gather: 0.66 }, { far: 1.5, gather: 0.55 }] };
-for (const i of [3, 4]) for (const kind of ['staff', 'wand']) put(PRE[i] + '_' + kind, { name: STEPS[i].word + ' ' + NAME[kind], type: 'weapon', rare: 3, mesh: PRE[i] + kind, hand: kind, skill: 'arcana', word: 'solas', dmg: 15, casts: CASTS[kind][i], value: WORTH[i], desc: SAYS[PRE[i] + '_' + kind] });
-for (const [i, guard] of [[0, 0.7], [3, 0.48], [4, 0.42]]) put(PRE[i] + '_shield', { name: STEPS[i].word + ' Shield', type: 'shield', rare: STEPS[i].rare, mesh: PRE[i] + 'shield', block: 1, guard, value: [48, , , 450, 680][i], desc: SAYS[PRE[i] + '_shield'] });
+const CASTS = { staff: [, , , { wide: 1.25, cost: 0.8 }, { wide: 1.4, cost: 0.7 }, { wide: 1.5, cost: 0.62 }], wand: [, , , { far: 1.33, gather: 0.66 }, { far: 1.5, gather: 0.55 }, { far: 1.65, gather: 0.48 }] };
+for (const i of [3, 4, 5]) for (const kind of ['staff', 'wand']) put(PRE[i] + '_' + kind, { name: STEPS[i].word + ' ' + NAME[kind], type: 'weapon', rare: 3, mesh: PRE[i] + kind, hand: kind, skill: 'arcana', word: 'solas', dmg: 15, casts: CASTS[kind][i], value: WORTH[i], desc: SAYS[PRE[i] + '_' + kind] });
+for (const [i, guard] of [[0, 0.7], [3, 0.48], [4, 0.42], [5, 0.37]]) put(PRE[i] + '_shield', { name: STEPS[i].word + ' Shield', type: 'shield', rare: STEPS[i].rare, mesh: PRE[i] + 'shield', block: 1, guard, value: [48, , , 450, 680, 920][i], desc: SAYS[PRE[i] + '_shield'] });
 
 /* heavy armour. Mithril is the one metal that is not `heavy`: it stops what the Crown's own gear does, and costs a roll nothing. Orichalcum stops
    the most there is, and costs a roll what iron does. [name, slot, armor, value, words] */
 const TONE = {   /* plate, its lit edge, its dark, what trims it, and the cloth and strap under it */
   bronze: [0x86613a, 0xa88254, 0x573f26, 0x7e2a1e, 0x5a2a1c], iron: [0x565b62, 0x666b72, 0x42464c, 0x4a4e55, 0x3a2a1c], steel: [0x9a9fa5, 0xb2b6bb, 0x7e838a, 0xa88a48, 0x3e3a44],
   mithril: [0x758baa, 0xa3b5ce, 0x546a8a, 0xb8c4d2, 0x283246], orichalcum: [0x92543e, 0xc08a6c, 0x663628, 0xc09a58, 0x3a1a1c],
+  adamant: [0x2c5a47, 0x79b896, 0x173026, 0x9adbb6, 0x1c1a18],
 };
 const body = (m, more) => { const [p, , d, t, c] = TONE[m]; return { armour: p, sleeve: c, pauldron: p, bracer: d, trim: t, metal: true, ...more }; }, helm = (m, kind, more) => ({ helm: kind, helmC: TONE[m][0], helmTrim: TONE[m][3], helmPlate: true, ...more });   /* the keys are actors/figure-wear.js's */
 const hand = (m) => ({ gauntlet: TONE[m][2], gauntletPlate: TONE[m][1], cuffK: 1.3 }), leg = (m) => ({ greaves: TONE[m][0], greavesTrim: TONE[m][2], greavesPlate: TONE[m][1] });
@@ -92,3 +95,10 @@ worn('orichalcum', 4, 'plate', 'Orichalcum Plate', 'body', 0.36, 800, body('oric
 worn('orichalcum', 4, 'helm', 'Orichalcum Helm', 'head', 0.08, 520, helm('orichalcum', 'great', { helmHorn: 0xc09a58, helmCrest: 0xc09a58 }), 'There is a mark inside the crown where a stone was. It was not dug out by a friend.');
 worn('orichalcum', 4, 'gauntlets', 'Orichalcum Gauntlets', 'hands', 0.07, 480, hand('orichalcum'), 'Red-gold plates that lie over each other like scales, and never catch.');
 worn('orichalcum', 4, 'greaves', 'Orichalcum Greaves', 'legs', 0.08, 500, leg('orichalcum'), 'Whoever wore these last stood still for most of it.');
+/* adamant (Session 4015): `knap` stands splinters of it on whatever wears them (actors/figure-wear.js) */
+worn('adamant', 5, 'plate', 'Adamant Plate', 'body', 0.385, 1100, body('adamant', { cuirass: 'plate', cuirassMark: 0x79b896, under: 0x1c1a18, pauldronK: 1.3, knap: 0x79b896 }), 'Flakes of green stone wired to black hide, each lapping the next. Do not lean on anybody.');
+worn('adamant', 5, 'helm', 'Adamant Helm', 'head', 0.085, 720, helm('adamant', 'great', { helmKnap: 0x79b896 }), 'Knapped from one lump. You can see the light through the brow of it, if you hold it up.');
+worn('adamant', 5, 'gauntlets', 'Adamant Gauntlets', 'hands', 0.075, 660, { ...hand('adamant'), gauntletKnap: 0x79b896 }, 'You learn quickly not to rub your eyes.');
+worn('adamant', 5, 'greaves', 'Adamant Greaves', 'legs', 0.085, 690, { ...leg('adamant'), greavesKnap: 0x79b896 }, 'Heather does not catch on them. Heather gives way.');
+/* what is broken off the blade under the Mark's iron mine, and what everything of adamant is made from (world/mark-mine-folk.js) */
+METAL_ITEMS.adamant_shard = { name: 'Adamant Shard', type: 'misc', rare: 3, value: 60, desc: 'Green, and much heavier than it looks. Carry it wrapped in something you do not like.' };
