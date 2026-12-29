@@ -21,7 +21,7 @@ export const SEAT = 0.46;
 export function berthSolids(b) {
   for (const q of BUNKS) b.box(q.x, q.z, q.hx + 0.03, q.hz + 0.03, 0, Y, Y + q.h + 0.12); b.box(TABLE.x, TABLE.z, TABLE.hx, TABLE.hz, 0, Y, TABLE.y);
 }
-const line = (m, a, b, r) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d); m.m.makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...d).divideScalar(l))).setPosition(...a); m.drum(0, 0, 0, r, r, l, 6); m.at(0, 0, 0); };
+export const line = (m, a, b, r) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d); m.m.makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...d).divideScalar(l))).setPosition(...a); m.drum(0, 0, 0, r, r, l, 6); m.at(0, 0, 0); };
 /* what is always there */
 export function drawBerths() {
   const m = new Mesher(39531); m.at(0, 0, 0);

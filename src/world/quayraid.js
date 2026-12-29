@@ -10,6 +10,7 @@
 import { G, say } from '../game/ctx.js';
 import { Raid } from './searaid.js';
 import { crossTo, enlist, vanish } from './raidcrew.js';
+import { line } from './crew-berths.js';
 import { mine, planks } from './fogcrew.js';
 import { taken } from './boarding.js';
 import { berth } from './seaships-kinds.js';
@@ -33,8 +34,8 @@ import { lerp, smooth } from '../core/util.js';
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
 /* seconds, metres and shares; first guesses. `come`: how long she is rowed in, from `far` astern and `wide` off; `near`: how near you must be for them to come, and how far off is leaving */
 export const COMES = { come: 13, far: 58, wide: 7, near: 45, gone: 65, first: 2.5, again: 40, yields: 0.22 };
-LOOKS.mildred_crew = { woman: true, fair: 0.7, faceSeed: 23, skin: 0xd6a486, hair: 0xa8502a, hairStyle: 'long', tunic: 0x4a1613, sleeve: 0x8b8a88, trousers: 0x2c2826, boots: 0x2e2018, leather: 0x2a1c14, trim: 0x9a9ea2, wear: { shawl: 0x8b8a88, sash: 0x8b8a88 }, bulk: 1.12, shoulders: 1.1, skirt: 'tunic' };
-LOOKS.wilf_crew = { fair: 0.5, faceSeed: 31, skin: 0xd2a07c, hair: 0x8a6a42, hairStyle: 'short', beard: 0x8a6a42, tunic: 0x6a7a4a, sleeve: 0xcfc4a4, trousers: 0x54483a, boots: 0x3a2a1c, leather: 0x4a3420, trim: 0xb09a68, wear: { shawl: 0x7a4a34 }, bulk: 0.96, shoulders: 0.92, skirt: 'tunic' };
+LOOKS.mildred_crew = { woman: true, fair: 0.7, faceSeed: 23, skin: 0xd6a486, hair: 0xa8502a, hairStyle: 'long', tunic: 0x4a1613, sleeve: 0x8b8a88, trousers: 0x2c2826, boots: 0x2e2018, leather: 0x2a1c14, trim: 0x9a9ea2, wear: { sash: 0x8b8a88 }, bulk: 1.12, shoulders: 1.1, skirt: 'tunic' };
+LOOKS.wilf_crew = { fair: 0.5, faceSeed: 31, skin: 0xd2a07c, hair: 0x8a6a42, hairStyle: 'short', beard: 0x8a6a42, tunic: 0x6a7a4a, sleeve: 0xcfc4a4, trousers: 0x54483a, boots: 0x3a2a1c, leather: 0x4a3420, trim: 0xb09a68, wear: { sash: 0x7a4a34 }, bulk: 0.96, shoulders: 0.92, skirt: 'tunic' };
 WORN.mildred_crew = LOOKS.mildred_crew; WORN.wilf_crew = LOOKS.wilf_crew;   /* (raiders are dressed from that table: world/raidcrew.js) */
 /* five and their captain. `rail`: at the side toward you, so far along her */
 const MEN = [
@@ -80,7 +81,9 @@ export const Quay = Object.assign(Object.create(Raid), {
     begun(); if (!skip) { said(CRIES.boat); say('seaship_hail2', D.world(0, 3, 0, new V3()), 1); } if (G.rest && G.rest.on) G.rest.leave();
   },
   /* fire in an iron basket on each mast, or neither boat can be seen: hers is lit as she comes in, and Sera lights yours */
-  basket(root, at) { const m = new Mesher(39542), [x, y, z] = at; m.ink(0x17161a, SURF.plain, 0.05).drum(x, y - 0.3, z, 0.07, 0.17, 0.3, 8, true).box(x, y - 0.32, z - Math.sign(at[3]) * 0.22, 0.02, 0.02, 0.26); m.ink(0x2a1a10, SURF.wood, 0.2).drum(x, y - 0.14, z, 0.13, 0.1, 0.14, 7); const g = m.mesh('quay:fire'); root.add(g); return g; },
+  basket(root, at) { const m = new Mesher(39542), [x, y, z] = at; m.ink(0x17161a, SURF.plain, 0.05).drum(x, y - 0.3, z, 0.07, 0.17, 0.3, 8, true).box(x, y - 0.32, z - Math.sign(at[3]) * 0.4, 0.02, 0.02, 0.42); m.ink(0x2a1a10, SURF.wood, 0.2).drum(x, y - 0.14, z, 0.13, 0.1, 0.14, 7); const g = m.mesh('quay:fire'); root.add(g); return g; },
+  /* and the rope round him and the mast */
+  tie(on) { const b = this.q.b; if (!B.rope) { const m = new Mesher(39543), y0 = b.deck.body.groundAt(MAST[0], MAST[1], b.H.deckAt(0) + 0.3); m.ink(0x7d6644, SURF.cloth, 0.08); for (let k = 0; k < 4; k++) { const at = (i) => { const a = i / 18 * Math.PI * 2, s = Math.sin(a), c = Math.cos(a), back = c > 0; return [MAST[0] * (1 - Math.max(0, c)) + s * (c > 0 ? 0.3 : 0.265), y0 + 0.36 + k * 0.05 + 0.02 * s, MAST[1] + (back ? 0.86 : 0.225) * c]; }; for (let i = 0; i < 18; i++) line(m, at(i), at(i + 1), 0.014); } B.rope = m.mesh('quay:rope'); b.root.add(B.rope); } B.rope.visible = on; },
   burn(k, deck, root, at) { const q = B.fires[k] || (B.fires[k] = { g: this.basket(root, at), f: { x: 0, y: 0, z: 0, r: 0.34, zone: 'coast' } }); q.g.visible = true; deck.world(at[0], at[1], at[2], _a); q.f.x = _a.x; q.f.y = _a.y; q.f.z = _a.z; if (G.fx && !G.fx.fires.includes(q.f)) G.fx.fires.push(q.f); },
   out() { for (const k in B.fires) { const q = B.fires[k], i = G.fx ? G.fx.fires.indexOf(q.f) : -1; q.g.visible = false; if (i >= 0) G.fx.fires.splice(i, 1); } },
   /* where she is by now, in your ship's own space: straight up the side of her from astern, and then in */
@@ -88,7 +91,7 @@ export const Quay = Object.assign(Object.create(Raid), {
   stand() {   /* one a step */
     const i = this.men.length; if (i < MEN.length) { const f = enlist(this, i, this.side); f.homeDeck = this.q.b.deck; this.men.push(f); if (f.captain) this.lead(f); return; }
     if (!B.wilf) { const b = this.q.b, v = b.deck.world(MAST[0], b.deck.body.groundAt(MAST[0], MAST[1], b.H.deckAt(0) + 0.3), MAST[1], new V3()), [f] = G.muster([{ id: 'raid:wilf', kind: 'bandit', own: { ...this.men[0].k, name: 'Wilf', gold: [0, 0], loot: [] }, look: 'wilf_crew', zone: 'coast', x: v.x, y: v.y, z: v.z, yaw: b.deck.yaw }]);
-      Object.assign(f, { raid: this, on: this.hers, spot: MAST, homeDeck: b.deck, deck: b.deck, deckK: 1, ai: 'idle', woke: true, iframe: true, team: 'beaten', farLock: 0, job: 'beaten', knee: TIED, bound: true }); f.anim.hold(null, null); const u = f.update.bind(f); f.update = (dt) => { f.iframe = true; u(dt); if (f.bound) { f.yaw = f.lead ? f.yaw : b.deck.yaw; } }; B.wilf = f; }
+      Object.assign(f, { raid: this, on: this.hers, spot: MAST, homeDeck: b.deck, deck: b.deck, deckK: 1, ai: 'idle', woke: true, iframe: true, team: 'beaten', farLock: 0, job: 'beaten', knee: TIED, bound: true }); f.anim.hold(null, null); const u = f.update.bind(f); f.update = (dt) => { f.iframe = true; u(dt); if (f.bound) { f.yaw = f.lead ? f.yaw : b.deck.yaw; } }; B.wilf = f; this.tie(true); }
   },
   /* Mildred: no blow kills her, and none puts her in the water */
   lead(f) { f.unique = false; f.onDie = () => { f.dead = false; f.hp = 1; if (this.phase === 'lashed' && !f.cross) this.give(); }; const hurt = f.onHurt; f.onHurt = (from, def, kx, kz) => { hurt(from, def, kx, kz); if (this.phase === 'lashed' && !f.cross && f.hp < f.hpMax * COMES.yields) this.give(); }; },
@@ -105,7 +108,7 @@ export const Quay = Object.assign(Object.create(Raid), {
     if (!this.on) { this.watch(dt); return; }
     if (this.w !== S.w) { if (this.w) { this.end(); return; } this.w = S.w; } this.t += dt; this.clock += dt; if (s.set) s.trim(0);
     if (G.zone !== 'coast' || (!tiedAt() && this.clock > 2 /* (a link: her lines are not out yet) */) || Math.hypot(p.pos.x - s.x, p.pos.z - s.z) > COMES.gone) { this.miss(); return; }
-    this.put(); this.q.b.deck.step(dt); this.stand(); if (this.phase !== 'come' || this.t > COMES.come * 0.35) { this.burn('hers', this.q.b.deck, this.q.b.root, [0, 3.1, -1.1, -1]); this.burn('yours', s.ship.deck, s.ship.root, [0, 4.9, 0.72, -1]); }
+    this.put(); this.q.b.deck.step(dt); this.stand(); if (this.phase !== 'come' || this.t > COMES.come * 0.35) { this.burn('hers', this.q.b.deck, this.q.b.root, [0, 3.1, -1.4, -1]); this.burn('yours', s.ship.deck, s.ship.root, [0, 4.9, 0.42, -1]); }
     if (p.dead) { this.dead += dt; for (const f of this.men) if (!f.dead && !f.cross) f.job = 'post'; return; } if (this.dead) { this.miss(); return; }
     if (this.phase === 'come') {
       if (!B.cried && this.t > COMES.come * 0.72) { B.cried = true; said(CRIES.rail); this.cry('seaship_roar', 'roar', 0.9); } if (this.t > COMES.come * 0.5) this.guard();
@@ -122,7 +125,7 @@ export const Quay = Object.assign(Object.create(Raid), {
   count() { for (const f of this.men) if (f.captain) { f.counted = true; if (f.wet > 0.6 && !f.cross) { const D = this.q.b.deck; D.world(0.2, this.q.b.H.deckAt(0) + 0.1, 5, f.pos); f.vel.set(0, 0, 0); f.wet = 0; f.deck = D; f.on = this.hers; f.job = 'over'; } } Raid.count.call(this); this.fell = false; if (this.phase === 'lashed' && this.alive().length === 1 && !this.alive()[0].captain) this.fell = false; },
   /* untied: and it is morning */
   free() {
-    if (B.ending || !this.on) return; B.ending = true; const f = B.wilf; if (f) { f.bound = false; } say('raid_cut', G.player.pos, 0.6);
+    if (B.ending || !this.on) return; B.ending = true; const f = B.wilf; if (f) { f.bound = false; this.tie(false); } say('raid_cut', G.player.pos, 0.6);
     const go = () => { if (Talk.id) { after(0.2, go); return; } fadeTo(1, 0.9); after(1.4, () => { const p = G.player, D = G.sail.ship.deck; this.end(); G.sky.hour = 7.4; /* (the day turns by itself: Play.update) */ D.world(0.6, SHIP.waist + 0.02, -2.0, p.pos); p.vel.set(0, 0, 0); p.deck = D; p.deckK = 1; p.grounded = true; p.armed = false; p.hp = p.hpMax; p.yaw = G.cam.yaw = D.yaw; G.cam.init = false; over(); if (G.crewmates) G.crewmates.settle(); fadeTo(0, 1.6); }); }; go();
   },
   miss() { const had = this.phase === 'yield'; this.end(); B.wait = COMES.again; B.next = (S.w.day || 1) * 24 + G.sky.hour + 14; lost(); if (!had && !G.player.dead) G.emit('note', CRIES.lost, 'quest'); },

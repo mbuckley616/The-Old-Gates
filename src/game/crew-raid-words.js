@@ -38,7 +38,7 @@ export const MILDRED = {
     yours: { say: [['', 'Ha! You won’t be sorry! Well, you will, about the third verse. Tell him I owe him a cart.']], opts: [BYE] },
     day: { say: [['', 'I’ve written a song about you. It’s nine verses long, and you’re in two of them.'], ['The second time', 'If raiders come, let me do the shouting. They’ll still attack us. But they’ll say hello first, because it’s me.'], ['After that', 'Good wind today. Don’t waste it on talking to me.']], opts: [['Sing me one.', 'song'], ['Who are the other seven about?', 'seven', 'The first time only'], BYE] },
     seven: { say: [['', 'Me. I’m in all nine.']], opts: [BYE] },
-    song: { tell: [['', 'She sings it very loudly, leaning back on the rope.']], say: [['', '“Oh, I went to steal a ship one night, with seven of my crew. The captain hit me on the head, and now I live here too!”']], opts: [['It’s very good.', 'good'], ['Is there more?', 'more'], BYE] },
+    song: { tell: [['', 'She sings it very loudly, leaning back on the rope.']], say: [['', '“Oh, I went to steal a ship one night, with all my merry crew. The captain hit me on the head, and now I live here too!”']], opts: [['It’s very good.', 'good'], ['Is there more?', 'more'], BYE] },
     good: { say: [['', 'It’s all true, as well. That’s rare in a song.']], opts: [BYE] },
     more: { say: [['', 'There’s always more. Ask the cook. He’s begged me to stop twice.']], opts: [BYE] },
     quay: { say: [['', 'Harbours make me itch. The guard here looks at me as if I’d stolen something. I haven’t, this week.']], opts: [BYE] },
