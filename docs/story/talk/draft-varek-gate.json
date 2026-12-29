@@ -85,7 +85,7 @@
    "say": [
     {
      "when": "New",
-     "text": "No. Nor does a splint, and nobody pulls those out to be kind."
+     "text": "No. Nor does a splint on a broken leg, and nobody takes one of those off to be kind."
     }
    ],
    "does": [],
@@ -117,7 +117,7 @@
     },
     {
      "when": "Your hands are empty",
-     "text": "That’s most people’s second idea."
+     "text": "Your fists. That’s most people’s second idea."
     }
    ],
    "does": [],
@@ -227,7 +227,7 @@
    "say": [
     {
      "when": "New",
-     "text": "To see whose hand it was.\n\nIt turns now, and things stay as they are. You’ve walked about out there. You’ve seen how they are.\n\nThere are five more of these. At the next one, take the light. One of us should have it, and it won’t come to me."
+     "text": "To see whose hand it was.\n\nThe wheel turns now, so the world stays as it is. You’ve walked about out there. You’ve seen how it is.\n\nThere are five more gates like this. At the next one, take the light. One of us should have it, and it won’t come to me."
     }
    ],
    "does": [],
@@ -429,7 +429,7 @@
     },
     {
      "when": "Your hands are empty",
-     "text": "That’s most people’s second idea."
+     "text": "Your fists. That’s most people’s second idea."
     }
    ],
    "does": [],
@@ -539,7 +539,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Now there are five more.\n\nTake those as well, and nobody will ever again be able to tell you that a thing can’t be helped. I’ve been told it for long enough."
+     "text": "There are five more gates like this one.\n\nTake the light of those as well, and nobody will ever again be able to tell you that a thing can’t be helped. I’ve been told it for long enough."
     }
    ],
    "does": [],
@@ -571,7 +571,7 @@
    "say": [
     {
      "when": "New",
-     "text": "It sours. People go hungry near it, for a while. I won’t tell you otherwise. I’d rather you knew that, and did it."
+     "text": "The land round here goes bad. People go hungry, for a while. I won’t tell you otherwise. I’d rather you knew that, and did it."
     }
    ],
    "does": [],

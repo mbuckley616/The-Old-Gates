@@ -374,7 +374,7 @@
    "say": [
     {
      "when": "New",
-     "text": "It’s a small place."
+     "text": "It’s a small village. You’d have seen him."
     }
    ],
    "does": [],
@@ -398,7 +398,7 @@
    "say": [
     {
      "when": "New",
-     "text": "He doesn’t lend that."
+     "text": "He never lends that hammer to anybody."
     }
    ],
    "does": [],

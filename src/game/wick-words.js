@@ -23,7 +23,7 @@ export const WAT = {
   nodes: {
     first: {
       tell: [['', 'He is going down the stalls with a bucket, and says thank you to each horse as it finishes.']],
-      say: [['', 'Mind that one, he bites. He doesn’t mean it. He’s been waiting a long time.\n\nI’m Wat. Are you leaving one or fetching one? Say fetching.']],
+      say: [['', 'Mind that one, he bites. He doesn’t mean it. He’s been waiting a long time for his rider.\n\nI’m Wat. Are you leaving a horse, or fetching one? Please say fetching.']],
       opts: [
         ['I need a horse.', 'need', 'you have no horse'],
         ['Neither. Whose are they all?', 'whose'],
@@ -38,34 +38,34 @@ export const WAT = {
       ],
     },
     whose: {
-      say: [['', 'People’s. You come in on a tired one, I lend you a fresh one, you go north, and you bring mine back. It’s a good trade. My father did it.']],
+      say: [['', 'Travellers’. You come in on a tired horse and leave it with me. I lend you a fresh one, you ride north, and you bring mine back. It’s a good trade. My father did it.']],
       opts: [
         ['When do they come back?', 'back'],
       ],
     },
     back: {
       tell: [['', 'He points along the stalls with the bucket.']],
-      say: [['', 'That’s Till Stoneday. That’s Two Nights. The biter’s Don’t Unsaddle Him.\n\nSix in here, three in the field. All eating.']],
+      say: [['', 'They all said soon. I call each horse by what its rider told me. That’s Till Stoneday. That’s Two Nights. The one that bites is Don’t Unsaddle Him.\n\nThere are six in here and three in the field, and they all want feeding.']],
       opts: [
         ['How long have they been here?', 'long'],
         ['And the nine of yours they took?', 'mine'],
       ],
     },
     long: {
-      say: [['', 'The first was at lambing. I’ve swept round him since lambing.']],
+      say: [['', 'The first one came in the spring, when the lambs were born. I’ve swept round him ever since.']],
       opts: [
         ['So they’re not coming back.', 'ask'],
       ],
     },
     mine: {
-      say: [['', 'Lovely horses. I don’t say it to be sad. I’m only saying, I lent them.']],
+      say: [['', 'They were lovely horses. I’m not complaining. I’m only saying, I lent them. I didn’t give them.']],
       opts: [
         ['So they’re not coming back.', 'ask'],
       ],
     },
     ask: {
-      tell: [['', 'He looks to see who heard. Then he opens the book he has under his arm and holds it out. Every page is oats.']],
-      say: [['', 'Nobody here will say it. We say late.\n\nYou’ll be gone in the morning, so you could tell me. Do I sell them, or do I keep them?']],
+      tell: [['', 'He looks to see who heard. Then he opens the book he has under his arm and holds it out. Every page is what he has spent on oats.']],
+      say: [['', 'Nobody here will say the riders are dead. We say they’re late.\n\nYou’ll be gone in the morning, so you could tell me. Do I sell them, or do I keep them?']],
       opts: [
         ['What happens if you sell?', 'ifsell'],
         ['What happens if you keep them?', 'ifkeep'],
@@ -75,7 +75,7 @@ export const WAT = {
       ],
     },
     ifsell: {
-      say: [['', 'Aoife at the mill gets her wheel mended, and everybody gets bread. I get a night’s sleep.\n\nAnd if one of them walks in here, I’ve got to stand in front of him.']],
+      say: [['', 'The money mends the wheel at Aoife’s mill, and everybody gets bread. I get a night’s sleep.\n\nAnd if one of the riders walks in here, I’ll have to tell him I sold his horse.']],
       opts: [
         ['What happens if you keep them?', 'ifkeep'],
         ['Sell them.', 'sell'],
@@ -84,7 +84,7 @@ export const WAT = {
       ],
     },
     ifkeep: {
-      say: [['', 'Then I find the oats. I always find the oats. I’ve still got my old grey to sell.\n\nThe mill’s wheel can wait. It’s good at it.']],
+      say: [['', 'Then I have to pay for their oats. I’ll manage. I can sell my own old grey.\n\nAnd the wheel at the mill stays broken. It can wait. It’s good at waiting.']],
       opts: [
         ['What happens if you sell?', 'ifsell'],
         ['Sell them.', 'sell'],
@@ -94,21 +94,21 @@ export const WAT = {
     },
     sell: {
       tell: [['', 'He shuts the book. It takes him two goes.']],
-      say: [['', 'Right. Sell. There’s a market on Guestday.']],
+      say: [['', 'Right. I’ll sell them. There’s a market on Guestday.']],
       opts: [
         ['It’s the right thing to do.', 'right'],
         ['(You leave him with them.)', null],
       ],
     },
     right: {
-      say: [['', 'Don’t tell me that. Tell me it was you.']],
+      say: [['', 'Don’t tell me it’s right. Tell me it was you who decided.']],
       opts: [
         ['It was me.', null],
       ],
     },
     keep: {
       tell: [['', 'He has the bucket in his hand again already.']],
-      say: [['', 'Right. Keep. Good. I’ll go and tell the grey.']],
+      say: [['', 'Right. I’ll keep them. Good. Now I’ll have to go and tell my old grey.']],
       opts: [
         ['What will you tell him?', 'grey'],
         ['(You leave him with them.)', null],
@@ -121,7 +121,7 @@ export const WAT = {
       ],
     },
     still: {
-      say: [['', 'They’ve had their breakfast. That’s all that’s changed.']],
+      say: [['', 'They’ve had their breakfast. Nothing else has changed. Do I sell them, or do I keep them?']],
       opts: [
         ['Sell them.', 'sell'],
         ['Keep them.', 'keep'],
@@ -135,7 +135,7 @@ export const WAT = {
     },
     sold: {
       tell: [['', 'He is sweeping a stall that is clean.']],
-      say: [['', 'All gone by noon. The biter bit the man who bought him.\n\nI slept right through. Everybody says it’s good for you.']],
+      say: [['', 'They were all sold by noon. The one that bites bit the man who bought him.\n\nI slept right through the night. Everybody tells me that’s good.']],
       opts: [
         ['They all stand facing the same way.', 'north', 'the small gate’s ring has not been touched, and you have not asked'],
         ['You said three in the field. I counted two.', 'bolt', 'the horses are still here, and you have not asked'],
@@ -147,7 +147,7 @@ export const WAT = {
     },
     kept: {
       tell: [['', 'An old collar hangs on a nail, with no horse under it.']],
-      say: [['', 'All eating. The grey’s gone to a farm. He walked off without looking round, so that’s good. That means he liked the man.']],
+      say: [['', 'All nine are eating well. I sold my old grey to a farmer. He walked off without looking round, so that’s good. It means he liked the man.']],
       opts: [
         ['They all stand facing the same way.', 'north', 'the small gate’s ring has not been touched, and you have not asked'],
         ['You said three in the field. I counted two.', 'bolt', 'the horses are still here, and you have not asked'],
@@ -166,13 +166,13 @@ export const WAT = {
       ],
     },
     blame: {
-      say: [['', 'No. It’s my book. Thirty-three.']],
+      say: [['', 'No. It’s my stable, so it was me. Thirty-three.']],
       opts: [
         ['(You leave them to it.)', null],
       ],
     },
     riderkept: {
-      say: [['', 'Look! Look who it is! I said late. Didn’t I say late?']],
+      say: [['', 'Look! Look who it is! I said he was only late. Didn’t I say so?']],
       opts: [
         ['Where has he been?', 'been'],
         ['Did he bring yours back?', 'yours'],
@@ -187,13 +187,13 @@ export const WAT = {
       ],
     },
     yours: {
-      say: [['', 'He walked. All the way, in those boots. So I didn’t bring it up.']],
+      say: [['', 'No. He walked here, all the way, in those boots. So I didn’t like to ask.']],
       opts: [
         ['Farewell.', null],
       ],
     },
     coins: {
-      say: [['', 'The one who came back for his mare, he put her money down there and said thank you. I’d sooner he’d hit me.']],
+      say: [['', 'The man who came back for his mare wouldn’t take the money I got for her. He put it down just there, and said thank you. I’d sooner he’d hit me.']],
       opts: [
         ['Where did he go?', 'south', 'you have not asked'],
         ['They all stand facing the same way.', 'north', 'the small gate’s ring has not been touched, and you have not asked'],
@@ -205,13 +205,13 @@ export const WAT = {
       ],
     },
     south: {
-      say: [['', 'Home. On foot. I offered him any horse I had. He said he’d got used to it.']],
+      say: [['', 'Home, on foot. I offered him any horse I had. He said he’d got used to walking.']],
       opts: [
         ['Farewell.', null],
       ],
     },
     morning: {
-      say: [['', 'The one who came back, he’s taking his mare in the morning. He says so every night, so I’ve put a blanket out.']],
+      say: [['', 'The man who came back says he’s taking his mare home in the morning. He says so every night, so I’ve put a blanket out for him.']],
       opts: [
         ['Why doesn’t he go?', 'gate', 'you have not asked'],
         ['They all stand facing the same way.', 'north', 'the small gate’s ring has not been touched, and you have not asked'],
@@ -223,7 +223,7 @@ export const WAT = {
       ],
     },
     gate: {
-      say: [['', 'He gets her as far as the yard gate, and then she won’t, he says.\n\nShe’s never once stopped at that gate for me.']],
+      say: [['', 'He says his mare walks as far as the yard gate, and then she won’t go through it.\n\nShe’s never once stopped at that gate for me.']],
       opts: [
         ['Farewell.', null],
       ],
@@ -249,21 +249,21 @@ export const WAT = {
       ],
     },
     under: {
-      say: [['', 'Under it? There’s that old door. I mow round it.']],
+      say: [['', 'Under it? There’s an old door in the ground. I mow round it.']],
       opts: [
         ['I’ll look.', null],
       ],
     },
     mended: {
       tell: [['', 'The horses are standing every way there is. One of them is asleep.']],
-      say: [['', 'Look at that. All anyhow. Isn’t it nice?\n\nThe meadow’s stopped, though. I cut it on Skyday and it’s just sat there. So that’s my hay.']],
+      say: [['', 'Look at that. They’re all facing different ways. Isn’t it nice?\n\nThe grass has stopped growing, though. I cut the meadow on Skyday and it hasn’t come back. So that’s the end of my free hay.']],
       opts: [
         ['What will you do?', 'oats'],
         ['Farewell.', null],
       ],
     },
     oats: {
-      say: [['', 'Oats. I’ll find them.']],
+      say: [['', 'I’ll buy oats. I’ll find the money somewhere.']],
       opts: [
         ['Farewell.', null],
       ],
@@ -275,47 +275,47 @@ export const WAT = {
       ],
     },
     follow: {
-      tell: [['', 'He is smiling, but he has moved the bucket in front of him.']],
+      tell: [['', 'Every horse has turned its head to follow you. He is smiling, but he has moved the bucket in front of him.']],
       say: [['', 'They like you.']],
       opts: [
         ['Farewell.', null],
       ],
     },
     bolt: {
-      say: [['the horses are still here', 'That’s Back By Supper. He’s over my fence every evening and off up to the falls, and he comes home wet.\n\nI used to follow him. He goes and stands at the pool, looking at the water. I can’t swim.'], ['you said sell', 'That’s Back By Supper. I’ve sold him three times already.\n\nHe goes up to the falls and stands at the pool, looking at the water. I followed him once. I can’t swim.']],
+      say: [['the horses are still here', 'That’s the horse we call Back By Supper. He jumps my fence every evening and goes up to the falls, and he comes home wet.\n\nI followed him once. He just stands by the pool and looks at the waterfall. I can’t swim, so I couldn’t see what he was looking at.'], ['you said sell', 'That’s the horse we call Back By Supper. I’ve sold him three times, and he always gets out.\n\nHe goes up to the falls. I followed him once. He just stands by the pool and looks at the waterfall. I can’t swim, so I couldn’t see what he was looking at.']],
       opts: [
         ['I’ll follow him.', null],
         ['Not today.', null],
       ],
     },
     falls: {
-      tell: [['', 'He turns it over to see if there is any more of it.']],
-      say: [['', 'That’s Back By Supper’s rider. He was behind the water. That’s no way at all. I could have shouted.']],
+      tell: [['', 'You give him the torn tag. He turns it over to see if there is any more of it.']],
+      say: [['', 'This belonged to Back By Supper’s rider. So he was only behind the waterfall. That’s no distance at all. I could have shouted to him.']],
       opts: [
         ['He was there eleven days.', 'eleven'],
       ],
     },
     eleven: {
-      say: [['', 'He’d only to come down. I had the kettle on.\n\nYou’d better take that to Hild, who cuts the stones. She’s been wanting a day.']],
+      say: [['', 'He only had to come down the hill. I had the kettle on.\n\nYou’d better take that tag to Hild, who cuts the gravestones. She needs to know what day he died.']],
       opts: [
         ['I’ll take it to her.', null],
       ],
     },
     trunk: {
-      say: [['', 'That’s his captain’s trunk, and his captain’s horse. The captain isn’t late. We know about the captain.\n\nNobody’s liked to put a tag on it. I took him out a stool. He won’t sit on it.']],
+      say: [['', 'That’s his captain’s horse, and his captain’s trunk. The captain isn’t late. The captain’s dead, and we all know it.\n\nSo nobody’s liked to put a tag on the horse. I took the man out a stool. He won’t sit on it.']],
       opts: [
         ['Farewell.', null],
       ],
     },
     smoke: {
-      say: [['', 'The man who took the news up changed horses here. I gave him the quick one.\n\nGo on. Don’t stand there talking to me.']],
+      say: [['', 'You’ll be going to Ashenmoor. The man who took the news of the fire up to Ironhaven changed horses here, and I gave him my quickest.\n\nGo on. Don’t stand there talking to me.']],
       opts: [
         ['(You go.)', null],
       ],
     },
     straw: {
       tell: [['', 'There is new straw in every empty stall, and a folded blanket on every manger.']],
-      say: [['', 'Nobody’s asked me to. I only thought, it’s a long road up from Ashenmoor, and I’ve got all this room.\n\nI never used to have the room.']],
+      say: [['', 'Nobody’s asked me to do this. I only thought, people will be coming up from Ashenmoor, and it’s a long road, and they could sleep here.\n\nI never used to have the room.']],
       opts: [
         ['They all stand facing the same way.', 'north', 'the small gate’s ring has not been touched, and you have not asked'],
         ['You said three in the field. I counted two.', 'bolt', 'the horses are still here, and you have not asked'],
@@ -327,7 +327,7 @@ export const WAT = {
     },
     lent: {
       tell: [['', 'Eight horses are roped in a line down the yard, with their tags still on. The mare is not one of them.']],
-      say: [['', 'I’m taking them over the pass. There’ll be people that side who can’t walk.\n\nThey’re only lent. I’ll say that to everybody who gets on one.']],
+      say: [['', 'I’m taking them over the pass. There’ll be people from Ashenmoor on the other side who can’t walk.\n\nThey’re only lent. I’ll say that to everybody who gets on one.']],
       opts: [
         ['What if their owners come?', 'late'],
         ['What about the ninth?', 'ninth'],
@@ -335,7 +335,7 @@ export const WAT = {
       ],
     },
     late: {
-      say: [['', 'Then I’ll be late.']],
+      say: [['', 'Tell them I’m not gone. I’m only late.']],
       opts: [
         ['What about the ninth?', 'ninth'],
         ['Farewell.', null],
@@ -349,7 +349,7 @@ export const WAT = {
       ],
     },
     empty: {
-      say: [['', 'Eight out. It’s all in the book. I’ve put “late” down the side, to save time.']],
+      say: [['', 'That’s eight horses lent out. It’s all in my book. I’ve written “late” beside every one already, to save time.']],
       opts: [
         ['They all stand facing the same way.', 'north', 'the small gate’s ring has not been touched, and you have not asked'],
         ['You said three in the field. I counted two.', 'bolt', 'the horses are still here, and you have not asked'],
@@ -375,7 +375,7 @@ export const ODA = {
   nodes: {
     first: {
       tell: [['', 'She has looked at your boots, your hands and your purse before you have the door shut.']],
-      say: [['', 'You’ll be the one who walked out of the crypt. I’ve sold you twice this morning, so don’t contradict me.']],
+      say: [['', 'You’ll be the one who walked out of the crypt. I’ve sold your story twice this morning, so don’t tell me I’ve got it wrong.']],
       opts: [
         ['What have you been telling people?', 'me'],
         ['What do you know about the horses in the stable?', 'horses', 'you have not told Wat'],
@@ -386,7 +386,7 @@ export const ODA = {
       ],
     },
     me: {
-      say: [['', 'That you got up out of your grave, and the great gate lit itself behind you. You’re taller in it.']],
+      say: [['', 'That you got up out of your grave, and the great gate lit itself behind you. You’re taller, the way I tell it.']],
       opts: [
         ['It wasn’t like that.', 'true'],
         ['What do you know about the horses in the stable?', 'horses', 'you have not told Wat'],
@@ -397,7 +397,7 @@ export const ODA = {
       ],
     },
     true: {
-      say: [['', 'It never is. What was it like? There’s a supper in it.']],
+      say: [['', 'It never is. What was it like, then? Tell me, and your supper’s free.']],
       opts: [
         ['(You tell her.)', 'mine'],
         ['I’ll buy my own supper.', null],
@@ -405,7 +405,7 @@ export const ODA = {
     },
     mine: {
       tell: [['', 'She listens to the whole of it.']],
-      say: [['', 'No. I’ll stay with mine.']],
+      say: [['', 'No. I’ll keep my story. It sells better.']],
       opts: [
         ['What do you know about the horses in the stable?', 'horses', 'you have not told Wat'],
         ['What’s in your loft?', 'loft', 'she has spoken of it, and you have not told Wat'],
@@ -415,7 +415,7 @@ export const ODA = {
       ],
     },
     horses: {
-      say: [['', 'I know what Wat spends on oats and I know what he earns. What I think about it isn’t for sale. Nor’s what’s in my loft.\n\nGo and ask to see his book. He’ll ask you something. Answer him.']],
+      say: [['', 'I know what Wat earns, and I know he spends more than that on oats. What I think about it isn’t for sale. Nor is what’s in my loft.\n\nGo and talk to him about them. He’ll ask you a question. Answer it.']],
       opts: [
         ['Why me?', 'why'],
         ['What’s in your loft?', 'loft', 'she has spoken of it, and you have not told Wat'],
@@ -425,7 +425,7 @@ export const ODA = {
       ],
     },
     why: {
-      say: [['', 'Because if it goes wrong, I’d like it to have been somebody who’s left.']],
+      say: [['', 'Because if it goes wrong, I’d like us all to blame somebody who’s left.']],
       opts: [
         ['What do you know about the horses in the stable?', 'horses', 'you have not told Wat'],
         ['What’s in your loft?', 'loft', 'she has spoken of it, and you have not told Wat'],
@@ -435,7 +435,7 @@ export const ODA = {
       ],
     },
     loft: {
-      say: [['', 'Other people’s weeks. “Only for the week, Oda.” I’ve a beam up there that’s started to say something.']],
+      say: [['', 'Things people asked me to keep. “It’s only for a week, Oda.” There’s so much of it by now that the beam has started to creak.']],
       opts: [
         ['What do you know about the horses in the stable?', 'horses', 'you have not told Wat'],
         ['Who left number nine?', 'nine', 'Sorcha has told you about it, and you have not paid'],
@@ -444,7 +444,7 @@ export const ODA = {
       ],
     },
     any: {
-      say: [['', 'Ale’s one price. Anything else is another.']],
+      say: [['', 'Ale is one price. Anything I know is another.']],
       opts: [
         ['What do you know about the horses in the stable?', 'horses', 'you have not told Wat'],
         ['What’s in your loft?', 'loft', 'she has spoken of it, and you have not told Wat'],
@@ -454,7 +454,7 @@ export const ODA = {
       ],
     },
     sold: {
-      say: [['', 'So you told Wat, and now you’re off. That’s just right. Thank you.\n\nMy loft’s been cleared as well. I didn’t see who by. He paid me not to.']],
+      say: [['', 'So you told Wat to sell, and now you’ll be off, and we can all blame you. That’s just right. Thank you.\n\nSomebody’s cleared out my loft as well. I didn’t see who. He paid me not to.']],
       opts: [
         ['What do you know about the horses in the stable?', 'horses', 'you have not told Wat'],
         ['What’s in your loft?', 'loft', 'she has spoken of it, and you have not told Wat'],
@@ -474,7 +474,7 @@ export const ODA = {
       ],
     },
     rider: {
-      say: [['', 'One of Wat’s riders came back. He sat there an hour. I asked him what it’s like up north. I’ve asked that for thirty years, and there’s always an answer in the second mug.\n\nHe said it was good ale.']],
+      say: [['', 'One of Wat’s riders came back. He sat there an hour. I asked him what it’s like up north. I’ve asked people that for thirty years, and by the second mug they always tell me something.\n\nHe told me it was good ale.']],
       opts: [
         ['What do you know about the horses in the stable?', 'horses', 'you have not told Wat'],
         ['What’s in your loft?', 'loft', 'she has spoken of it, and you have not told Wat'],
@@ -484,7 +484,7 @@ export const ODA = {
       ],
     },
     smoke: {
-      say: [['', 'There’s been smoke over the pass since last night. I’ve heard it three ways from three people, and I haven’t charged for one of them.']],
+      say: [['', 'There’s been smoke over Ashenmoor since last night. Three people have told me three different stories about it, and I haven’t sold one of them.']],
       opts: [
         ['(You go.)', null],
       ],
@@ -498,21 +498,21 @@ export const ODA = {
       ],
     },
     bram: {
-      say: [['', 'Bram had that stool, twice a year, when he came for iron. He never finished a story. He’d stop, and ask was anybody cold.']],
+      say: [['', 'Bram the smith sat on that stool, twice a year, when he came for iron. He never finished a story. He’d stop in the middle and ask if anybody was cold.']],
       opts: [
         ['He’s dead.', 'dunstan'],
         ['(You look at the stool.)', 'dunstan'],
       ],
     },
     dunstan: {
-      say: [['', 'Dunstan at the smithy doesn’t know. I’ve had it since noon and I’ve not told him. I don’t know how it’s done for nothing.']],
+      say: [['', 'Dunstan, our smith, was Bram’s apprentice, and he doesn’t know Bram’s dead. I’ve known since noon, and I haven’t told him. I’ve only ever sold news. I don’t know how you give it.']],
       opts: [
         ['I’ll tell him.', null],
         ['(You go out to the smithy.)', null],
       ],
     },
     after: {
-      say: [['', 'You’ll want to know what they’re saying about you. Nothing. I’ve stopped.']],
+      say: [['', 'You’ll want to know what story I’m telling about you now. None. I’ve stopped.']],
       opts: [
         ['What do you know about the horses in the stable?', 'horses', 'you have not told Wat'],
         ['What’s in your loft?', 'loft', 'she has spoken of it, and you have not told Wat'],
@@ -522,14 +522,14 @@ export const ODA = {
       ],
     },
     nine: {
-      say: [['', 'That’s ten gold.']],
+      say: [['', 'It’ll cost you ten gold to find out.']],
       opts: [
         ['(You pay her.)', 'ghost', 'you have ten gold'],
         ['Not today.', null],
       ],
     },
     ghost: {
-      say: [['', 'I’ve no idea. But there’s a man drinks here who comes down from Greywatch, and shouldn’t. He says the tower’s haunted. It comes down at night and eats their bread.']],
+      say: [['', 'I’ve no idea. But one of the outlaws from Greywatch comes down here to drink, and he shouldn’t. He says their tower’s haunted. The ghost comes down at night and eats their bread.']],
       opts: [
         ['That’s worth ten gold?', 'worth'],
         ['Farewell.', null],

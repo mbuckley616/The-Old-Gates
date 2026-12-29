@@ -96,7 +96,7 @@
    "say": [
     {
      "when": "New",
-     "text": "The tower. The top of it’s a stone. The rest is a church, under the sea, and I’m the only one who still turns up."
+     "text": "The tower. There’s an old stone at the top. The rest of it’s a church, under the sea, and I’m the only one who still turns up."
     }
    ],
    "does": [],
@@ -130,7 +130,7 @@
      "act": false
     },
     {
-     "label": "One woke for me. In the vale.",
+     "label": "A stone woke for me, in the vale.",
      "to": "whose",
      "when": "the ring fort’s stone has woken, and you have not told her",
      "does": [],
@@ -163,7 +163,7 @@
    "say": [
     {
      "when": "New",
-     "text": "For it to wake."
+     "text": "For the stone to wake."
     }
    ],
    "does": [],
@@ -222,7 +222,7 @@
      "act": false
     },
     {
-     "label": "One woke for me. In the vale.",
+     "label": "A stone woke for me, in the vale.",
      "to": "whose",
      "when": "the ring fort’s stone has woken, and you have not told her",
      "does": [],
@@ -255,7 +255,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Thirty years at the thaw. Everybody pulls that face. Have some soup, it helps with the face.\n\nIt was a tent, the first winter. Down by the water. You only do that once."
+     "text": "It’ll be thirty years in the spring. Everybody pulls that face. Have some soup, it helps with the face.\n\nThe first winter I put a tent up, down by the water. You only do that once."
     }
    ],
    "does": [
@@ -284,7 +284,7 @@
      "act": false
     },
     {
-     "label": "One woke for me. In the vale.",
+     "label": "A stone woke for me, in the vale.",
      "to": "whose",
      "when": "the ring fort’s stone has woken, and you have not told her",
      "does": [],
@@ -393,7 +393,7 @@
      "act": false
     },
     {
-     "label": "One woke for me. In the vale.",
+     "label": "A stone woke for me, in the vale.",
      "to": "whose",
      "when": "the ring fort’s stone has woken, and you have not told her",
      "does": [],
@@ -517,7 +517,7 @@
      "act": false
     },
     {
-     "label": "One woke for me. In the vale.",
+     "label": "A stone woke for me, in the vale.",
      "to": "whose",
      "when": "the ring fort’s stone has woken, and you have not told her",
      "does": [],
@@ -550,7 +550,7 @@
    "say": [
     {
      "when": "New",
-     "text": "I’m saving them. You don’t eat your stores in the autumn."
+     "text": "I’m saving them. You don’t eat all your winter food in the autumn."
     }
    ],
    "does": [],
@@ -570,7 +570,7 @@
      "act": false
     },
     {
-     "label": "One woke for me. In the vale.",
+     "label": "A stone woke for me, in the vale.",
      "to": "whose",
      "when": "the ring fort’s stone has woken, and you have not told her",
      "does": [],
@@ -609,7 +609,7 @@
    "say": [
     {
      "when": "New",
-     "text": "How’s Bartle? No, don’t tell me, he’s cleaned the floor.\n\nIf you come again, bring onions. I’ve been describing them to the pot."
+     "text": "How’s Bartle? No, don’t tell me, he’s cleaned the floor.\n\nIf you come again, bring onions. I’ve told the soup all about them."
     }
    ],
    "does": [
@@ -631,7 +631,7 @@
      "act": false
     },
     {
-     "label": "One woke for me. In the vale.",
+     "label": "A stone woke for me, in the vale.",
      "to": "whose",
      "when": "the ring fort’s stone has woken, and you have not told her",
      "does": [],
@@ -664,7 +664,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Where? Whose?"
+     "text": "Where? Whose stone was it?"
     }
    ],
    "does": [],
@@ -695,7 +695,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Hodge! He eats his dinner off it.\n\nSo they’ve started. One more winter, then."
+     "text": "Hodge! He eats his dinner off that stone.\n\nSo they’ve started to wake. One more winter, then."
     }
    ],
    "does": [],
@@ -748,7 +748,7 @@
    "say": [
     {
      "when": "New",
-     "text": "That’s a good ship. There’s nowhere to lie her over there, it’s all rocks at the foot. Leave her here and swim it, by day. There are drowned men in there, and they’re worse after dark. They’ll still get up for a bell, that lot.\n\nYou can’t have the boat. You can have the bunk. I sleep in the chair, in case."
+     "text": "Leave your ship here. It’s all rocks at the foot of the tower. Swim across, and go by day. There are drowned men in that town, and they’re worse after dark. They still come when a bell rings.\n\nYou can’t have my boat. You can have my bunk. I sleep in the chair, in case the stone wakes."
     }
    ],
    "does": [],
@@ -782,7 +782,7 @@
    "say": [
     {
      "when": "New",
-     "text": "It’s for when it wakes. I’m not turning up to it wet."
+     "text": "It’s for the day the stone wakes. I’m not turning up wet."
     }
    ],
    "does": [],
@@ -833,7 +833,7 @@
      "act": false
     },
     {
-     "label": "One woke for me. In the vale.",
+     "label": "A stone woke for me, in the vale.",
      "to": "whose",
      "when": "the ring fort’s stone has woken, and you have not told her",
      "does": [],
@@ -923,11 +923,11 @@
    "say": [
     {
      "when": "New · you have met her",
-     "text": "You’re dry. Didn’t you go?"
+     "text": "You’re dry. Didn’t you go to the tower?"
     },
     {
      "when": "New · you have never met her",
-     "text": "You’re dry. Nobody comes off that dry."
+     "text": "You’re dry. Nobody comes back from that tower dry."
     }
    ],
    "does": [],
@@ -983,15 +983,15 @@
    "say": [
     {
      "when": "New · you have not found the fountain’s stone",
-     "text": "Give me that map. There’s another stone on the Coast, in the capital. They built it into a fountain, and the fountain’s never run. You can’t put a tent up in a square."
+     "text": "Give me that map. There’s another stone on the Coast, in the capital. They built a fountain round it, and the fountain’s never worked. Nobody sits with that one. You can’t put a tent up in a city square."
     },
     {
      "when": "New · you have found the fountain’s, and not the one behind the falls",
-     "text": "Give me that map. There was a man of ours behind the great falls, on the Coast, who wrote that his bread was never dry."
+     "text": "Give me that map. One of us used to sit with a stone behind the great falls, on the Coast. He wrote that his bread was never dry."
     },
     {
      "when": "New · you have found them both",
-     "text": "Give me that map. No, you’ve been to all of ours. You want to pick one and stay with it."
+     "text": "Give me that map. No, you’ve been to all our stones already. You want to pick one and stay with it."
     }
    ],
    "does": [
@@ -1166,7 +1166,7 @@
    "say": [
     {
      "when": "New",
-     "text": "My daughter says the room she keeps for me looks on the lake. She says so in the first one."
+     "text": "My daughter says the room she keeps for me looks on the lake. She says so in the very first letter."
     }
    ],
    "does": [],
@@ -1297,7 +1297,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Look at that. I’d been telling the pot they were red."
+     "text": "Look at that. I’d told the soup they were red."
     }
    ],
    "does": [
@@ -1324,7 +1324,7 @@
    "say": [
     {
      "when": "New",
-     "text": "On the pile. That’s the draught from the north seen to. There’s only the other three."
+     "text": "Put it on the pile. That’ll keep the north wind out. There are only three more winds."
     }
    ],
    "does": [
@@ -1351,7 +1351,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Two gannets on the tower this morning. That’s a good sign. I’ve a list of them."
+     "text": "There were two gannets on the tower this morning. That’s a good sign. I keep a list of good signs."
     }
    ],
    "does": [],
@@ -1406,7 +1406,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Don’t lean on the boat, it’s wet. I do it every year. I want it ready."
+     "text": "Don’t lean on the boat, it’s wet. I paint it every year. I want it ready."
     }
    ],
    "does": [
@@ -1454,7 +1454,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Cold? Don’t say, it’s all over your face.\n\nGive me the map. There was a man of ours behind the great falls, on the Coast, who wrote that his bread was never dry."
+     "text": "Cold? Don’t say, it’s all over your face.\n\nGive me the map. One of us used to sit with a stone behind the great falls, on the Coast. He wrote that his bread was never dry."
     }
    ],
    "does": [
