@@ -50,7 +50,7 @@ export const AVENUE = {
       ['gent5', [[7.8, 13.4, ['keeper', 36, 'ledger', 20]], [16.6, 20, ['keeper', 36, 'ledger', 20]]]], ['woman3', [[7.9, 13.4, ['keeper2', 38, 'shelf2', 12]], [16.6, 19.9, ['keeper2', 38, 'shelf2', 12]]]],
       ['~docker1', [[7, 12, ['great', 46, 'fire', 12]], [13.2, 18.6, ['great', 46, 'fire', 12]]], { tool: 'hammer' }], ['~sailor4', [[7.2, 11.9, ['small', 38, 'fire2', 11, 'small', 30, 'quench', 7]], [13.3, 18.5, ['small', 38, 'fire2', 11, 'small', 30, 'quench', 7]]], { tool: 'hammer' }],
       ['~hand3', [[7.4, 12, 'stone'], [13.4, 18.4, 'stone']]], ['boy3', [[7.2, 11.8, ['coal', 6, 'heap', 6, 'coal', 7, 'heap', 6, 'sweep', 18]], [13.4, 18, ['coal', 6, 'heap', 6, 'sweep', 18]]]],
-      ['~gent1', [[9.2, 11.6, 'buyer'], [17, 18.8, 'buyer']]], ['suitor', [[8.6, 10.4, 'isle'], [10.6, 12.6, 'bows'], [17.2, 19.2, 'isle']]], ['~gent3', [[9.4, 12.4, 'fitted'], [17.1, 19, 'fitted']]], ['footman2', [[9.4, 12.4, 'fitter'], [17.1, 19, 'fitter']]], ['~lady5', [[9.4, 12.4, 'wait'], [17.1, 19, 'wait']]], ['envoy', [[10.2, 13, 'look'], [18, 19.6, 'look']]],
+      ['~gent1', [[9.2, 11.6, 'buyer'], [17, 18.8, 'buyer']]], ['suitor', [[8.6, 10.4, 'isle'], [10.6, 12.6, 'bows'], [17.2, 19.2, 'isle']]], ['~gent3', [[9.4, 12.4, 'fitted'], [17.1, 19, 'fitted']]], ['clerk1', [[9.4, 12.4, 'fitter'], [17.1, 19, 'fitter']]], ['~lady5', [[9.4, 12.4, 'wait'], [17.1, 19, 'wait']]], ['envoy', [[10.2, 13, 'look'], [18, 19.6, 'look']]],
     ],
   },
   /* the oven is lit before anybody else on the Avenue is up */

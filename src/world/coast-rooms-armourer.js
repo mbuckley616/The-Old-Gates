@@ -22,7 +22,7 @@ const H = HOUSES.arms, Y = HOUSES.forge, [, F1, F2] = H.sy, hx = 5.65, hz = 5.6,
 /* the forge: its middle, half its width, its back and its two fronts (the lower stands back over the arcade) */
 const V = { x: H.x - Y.x, z: Y.z < H.z ? H.z - Y.z : 0, hx: 4.325, hz: 5.4, top: 8.3 }, X0 = V.x - V.hx, X1 = V.x + V.hx, Z0 = V.z - V.hz, ZF = V.z + 2.7, Z1 = V.z + V.hz;
 const ARCH = { z: -3.0, w: 2.4, h: 2.75 }, DOOR = { z: 4.3, w: 1.3, h: 2.4 }, FIRE = -2.9, KINDS = ['iron', 'steel', 'mithril', 'orichalcum'];
-const SOOT = 0x6a5c4d, IRONS = 0x3f4349, OX = 0x6d2f22;
+const SOOT = 0x6a5c4d, IRONS = 0x3f4349, OX = 0x54382e;
 
 /* ---------------- the things themselves ---------------- */
 /* what is hung up is gathered, each where it hangs, and drawn as one mesh of the stuff they are all made of */
@@ -52,10 +52,10 @@ class Rack {
 /* a figure of wood and linen, and a whole suit on it. It faces the way `yaw` faces, as a body does; `h` the plinth's height */
 function figure(K, R, x, z, yaw, set, { h = 0.2, r = 0.5, ink = A.walnut, arm = null, off = null } = {}) {
   K.sub(x, 0, z, yaw, () => {
-    const { M } = K; M.ink(ink, SURF.wood, 0.04).drum(0, 0, 0, r, r, h - 0.04, 20, false); M.ink(A.gilt, SURF.plain, 0.03).drum(0, h - 0.04, 0, r + 0.03, r + 0.03, 0.04, 20, true); K.round(0, 0, r, 0, h, true); K.round(0, 0, 0.27, h, h + 1.8);
+    const { M } = K; M.ink(ink, SURF.wood, 0.04).drum(0, 0, 0, r, r, h, 24, true); M.ink(A.gilt, SURF.plain, 0.03).drum(0, h - 0.07, 0, r + 0.02, r + 0.02, 0.035, 24, false); K.round(0, 0, r, 0, h, true); K.round(0, 0, 0.27, h, h + 1.8);
     K.sub(0, h, 0, 0, () => {
-      M.ink(0x9d8a68, SURF.cloth, 0.03); for (const s of [-1, 1]) { M.drum(s * 0.1, 0.02, 0, 0.055, 0.075, 0.45, 9, false).drum(s * 0.1, 0.47, 0, 0.075, 0.095, 0.35, 9, false); K.beam([s * 0.2, 1.38, 0], [s * 0.3, 1.0, -0.02], 0.085, 0.085); }
-      M.drum(0, 0.76, 0, 0.13, 0.125, 0.26, 12, false).drum(0, 1.02, 0, 0.125, 0.16, 0.24, 12, false).drum(0, 1.26, 0, 0.16, 0.06, 0.2, 12, false).drum(0, 1.45, 0, 0.055, 0.055, 0.12, 9, false); K.ink(A.walnut, SURF.wood, 0.03); K.ball(0, 1.68, -0.01, 0.1, 0xb49a70, SURF.wood, 10);
+      M.ink(0x6d5f49, SURF.cloth, 0.03); for (const s of [-1, 1]) { M.drum(s * 0.1, 0.02, 0.005, 0.036, 0.045, 0.45, 9, false).drum(s * 0.1, 0.47, 0.005, 0.045, 0.06, 0.35, 9, false); K.beam([s * 0.17, 1.36, 0.01], [s * 0.3, 1.0, -0.02], 0.055, 0.055); }
+      M.drum(0, 0.78, 0.01, 0.085, 0.08, 0.26, 12, false).drum(0, 1.04, 0.01, 0.08, 0.105, 0.22, 12, false).drum(0, 1.26, 0.01, 0.105, 0.05, 0.18, 12, false).drum(0, 1.42, 0, 0.045, 0.045, 0.16, 9, false); K.ball(0, 1.67, 0.0, 0.082, 0x8a7250, SURF.wood, 10);
       for (const id of set) { const t = ITEMS[id].type; R.worn(id, 0, 0, 0, 0, t === 'hands' ? 0.215 : 0); }
       if (off) R.put(heldItem(ITEMS[off].mesh).geometry, -0.4, 1.02, -0.06, 0, 0.25); if (arm) { const g = heldItem(ITEMS[arm].mesh).geometry.clone().applyMatrix4(new THREE.Matrix4().makeRotationX(-Math.PI / 2)); g.computeBoundingBox(); g.translate(0, -g.boundingBox.min.y, 0); R.put(g, 0.34, 0, -0.2); g.dispose(); }
     });
@@ -69,14 +69,19 @@ function board(K, u0, u1, y0, y1, ink = A.green) { K.M.ink(ink, SURF.cloth, 0.02
 /* two pegs that a thing hangs from */
 const pegs = (K, x, y, w = 0.05) => { K.M.ink(W.brass, SURF.plain, 0.03); for (const s of [-1, 1]) K.b(x + s * w - 0.009, x + s * w + 0.009, y - 0.009, y + 0.009, 0.03, 0.1); };
 
+/* a board of cream up each corner of a room, from `y0` to `y1`; its front wall at `zf` */
+const corners = (K, y0, y1, zf) => { K.ink(A.cream, SURF.plain, 0.02); for (const x of [-1, 1]) for (const z of [-hz, zf]) K.b(x > 0 ? hx - 0.13 : -hx, x > 0 ? hx : -hx + 0.13, y0, y1, z < 0 ? z : z - 0.13, z < 0 ? z + 0.13 : z); };
+/* a long banner on a wall, a helm and two blades worked on it, its foot cut to a tail */
+function banner(K, u, y1, h, ink) { const { M } = K, w = 0.46; K.M.ink(W.brass, SURF.plain, 0.03); K.b(u - w - 0.08, u + w + 0.08, y1, y1 + 0.03, 0.03, 0.06); M.ink(ink, SURF.cloth, 0.03); K.b(u - w, u + w, y1 - h, y1, 0.02, 0.045, 0.85); for (const e of [-1, 1]) K.T([u + e * w, y1 - h, 0.045], [u, y1 - h, 0.045], [u + e * w, y1 - h - 0.32, 0.045], [0, 0, 1]); K.ink(A.gilt, SURF.cloth, 0.03); for (const e of [-1, 1]) { K.b(u + e * (w - 0.06) - 0.012, u + e * (w - 0.06) + 0.012, y1 - h, y1 - 0.06, 0.045, 0.05); K.beam([u - e * 0.24, y1 - h * 0.72, 0.05], [u + e * 0.24, y1 - h * 0.3, 0.05], 0.04, 0.012); K.beam([u - e * 0.24, y1 - h * 0.62, 0.052], [u - e * 0.1, y1 - h * 0.7, 0.052], 0.03, 0.012); } M.ink(A.gilt, SURF.cloth, 0.03); K.b(u - 0.13, u + 0.13, y1 - h * 0.6, y1 - h * 0.42, 0.05, 0.062); K.b(u - 0.09, u + 0.09, y1 - h * 0.42, y1 - h * 0.36, 0.05, 0.062); K.M.ink(ink, SURF.plain, 0); K.b(u - 0.1, u + 0.1, y1 - h * 0.5, y1 - h * 0.48, 0.062, 0.066); }
+
 /* ---------------- the shop ---------------- */
 function shop(K, R) {
   const { M } = K; chequer(K, -hx, hx, -hz, G0, 0.004, 0.62, A.marble, 0x4a5450); K.face('F_', hx, G0, () => { K.leafDoor(K.openings.find((o) => o.door && !o.way && o.side === 'F_'), { ink: 0x3a4d55 }); });
   /* the wall behind the counter: a kind to a column, a metal to a place, the best of each nearest the middle; the four great blades fanned over the shield */
   K.face('B', hx, hz, () => {
     board(K, -3.5, 3.5, 1.02, 3.86); K.ink(A.walnut, SURF.wood, 0.04); K.b(-3.55, 3.55, 0, 0.94, 0, 0.32); K.b(-3.6, 3.6, 0.94, 1.0, 0, 0.38); K.solid(-3.6, 3.6, 0, 1.0, 0, 0.38); K.ink(A.gilt, SURF.plain, 0.03); for (let i = 0; i < 9; i++) { const u = -3.55 + 7.1 * (i + 0.5) / 9; K.b(u - 0.33, u + 0.33, 0.42, 0.435, 0.32, 0.33); K.M.ink(W.brass, SURF.plain, 0.03).box(u, 0.68, 0.335, 0.04, 0.012, 0.012); K.ink(A.gilt, SURF.plain, 0.03); }
-    R.hang('orichalcum_greatsword', 0, 1.62, 0, 0.09).hang('mithril_greatsword', -0.12, 1.66, 0.62, 0.075).hang('mithril_greatsword', 0.12, 1.66, -0.62, 0.105).hang('steel_greatsword', -0.18, 1.6, 1.18, 0.06).hang('iron_greatsword', 0.18, 1.6, -1.18, 0.06).hang('orichalcum_shield', 0, 1.72, 0, 0.17);
-    KINDS.forEach((k, i) => { const u = 3.2 - i * 0.36, d = 0.12; for (const s of [-1, 1]) { const x = s * u; if (s < 0) { R.hang(k + '_sword', x, 3.62, Math.PI, 0.075); pegs(K, x, 3.56, 0.07); R.hang(k + '_dagger', x, 2.2, Math.PI, 0.07); pegs(K, x, 2.14); } else { R.hang(k + '_axe', x + d * 0.4, 2.76, 0, 0.075); pegs(K, x + d * 0.4, 3.3, 0.035); R.hang(k + '_mace', x, 1.42, 0, 0.15); pegs(K, x, 2.0, 0.035); } } });
+    R.hang('orichalcum_greatsword', 0, 1.78, 0, 0.09).hang('mithril_greatsword', -0.12, 1.82, 0.62, 0.075).hang('mithril_greatsword', 0.12, 1.82, -0.62, 0.105).hang('steel_greatsword', -0.18, 1.76, 1.18, 0.06).hang('iron_greatsword', 0.18, 1.76, -1.18, 0.06).hang('orichalcum_shield', 0, 1.88, 0, 0.17);
+    KINDS.forEach((k, i) => { const u = 3.16 - i * 0.44, d = 0.12; for (const s of [-1, 1]) { const x = s * u; if (s < 0) { R.hang(k + '_sword', x, 3.56, Math.PI, 0.075); pegs(K, x, 3.5, 0.07); R.hang(k + '_dagger', x, 2.2, Math.PI, 0.07); pegs(K, x, 2.14); } else { R.hang(k + '_axe', x + d * 0.4, 2.76, 0, 0.075); pegs(K, x + d * 0.4, 3.3, 0.035); R.hang(k + '_mace', x, 1.42, 0, 0.15); pegs(K, x, 2.0, 0.035); } } });
     cornice(K, -hx, hx, F1 - 0.13);
   });
   counter(K, -2.3, 2.3, -3.72, -3.1); M.ink(0x2c3b34, SURF.cloth, 0.02); K.b(-0.5, 0.75, 1.02, 1.03, -3.62, -3.2, 1); R.lay('mithril_sword', 0.42, 1.05, -3.42, Math.PI / 2 + 0.06); K.open(-1.5, 1.02, -3.45, 0.2); K.mug(1.25, 1.02, -3.5); K.candle(-2.05, 1.02, -3.4, 0.16);
@@ -98,7 +103,8 @@ function shop(K, R) {
   /* two figures in the window, and the round shields between them */
   figure(K, R, 0.1, 2.15, Math.PI * 0 + 0.25, suit('iron'), { off: 'iron_shield', arm: 'iron_sword' }); figure(K, R, 2.7, 2.15, -0.3, suit('steel'), { off: 'steel_shield', arm: 'steel_sword' });
   K.ink(A.walnut, SURF.wood, 0.04); K.b(0.85, 1.95, 0, 0.42, 2.0, 2.6); K.top(0.85, 1.95, 0.42, 2.0, 2.6); M.ink(A.indigo, SURF.cloth, 0.02); K.b(0.85, 1.95, 0.42, 0.45, 2.0, 2.6, 1); R.put(heldItem('mithrilshield').geometry, 1.4, 0.98, 2.35, -0.2, Math.PI / 2 * -1 + Math.PI); K.rug(-3.9, 1.2, 0.95, 0.75, A.wine, A.gilt);
-  for (const x of [-2.75, 3.3]) { K.ink(A.cream, SURF.plain, 0.02); K.b(x - 0.1, x + 0.1, 0, F1 - 0.42, 0.55, 0.75, 0.92); K.b(x - 0.15, x + 0.15, F1 - 0.62, F1 - 0.42, 0.5, 0.8, 1); K.b(x - 0.15, x + 0.15, 0, 0.22, 0.5, 0.8, 1); K.solid(x - 0.12, x + 0.12, 0, F1, 0.53, 0.77); } K.ink(W.oak2, SURF.wood, 0.04); K.beam([-hx, F1 - 0.3, 0.65], [SA, F1 - 0.3, 0.65], 0.2, 0.24);
+  for (const x of [-2.75, 3.3]) { K.ink(A.cream, SURF.plain, 0.02); K.b(x - 0.1, x + 0.1, 0, F1 - 0.42, 0.55, 0.75, 0.92); K.b(x - 0.15, x + 0.15, F1 - 0.62, F1 - 0.42, 0.5, 0.8, 1); K.b(x - 0.15, x + 0.15, 0, 0.22, 0.5, 0.8, 1); K.solid(x - 0.12, x + 0.12, 0, F1, 0.53, 0.77); } K.ink(A.cream, SURF.plain, 0.02); K.b(-hx, SA, F1 - 0.46, F1 - 0.1, 0.54, 0.76, 0.95); corners(K, 0, F1 - 0.1, G0);
+  K.face('R', hx, hz, () => { banner(K, -3.6, 3.5, 1.7, A.indigo); banner(K, 2.05, 3.7, 2.2, A.wine); });
   K.tread(SA, hx, 1.2, -4.0, 0, F1, 26, { tiled: false, ink: 0x7f6141, riser: C.tile, string: A.walnut }); K.rail([SA, 0, 1.15], [SA, F1, -3.95], { ink: W.iron2, cap: A.walnut, ends: 1 });
   for (const [x, z] of [[-3.9, 0.2], [0, 0.9], [2.9, -2.1], [-1.2, -2.1]]) { K.lantern(x, F1 - 1.3, z, 0.9, 1.05); K.lamp(x, F1 - 1.35, z, 1.15, 7); } K.lamp(0, 3.4, -4.7, 1.2, 4.5, false);
 }
@@ -111,6 +117,8 @@ function armour(K, R) {
     const { M } = K, top = F2 - F1 - 0.13;
     /* the finest alone in the middle, on a round dais under its own light */
     M.ink(A.marble, SURF.slab, 0.03).drum(-0.4, 0, 0.2, 1.25, 1.2, 0.14, 28, true); M.ink(0x4a5450, SURF.slab, 0.03).drum(-0.4, 0.14, 0.2, 0.95, 0.92, 0.14, 28, true); K.round(-0.4, 0.2, 1.2, 0, 0.14, true); K.round(-0.4, 0.2, 0.92, 0, 0.28, true); K.sub(-0.4, 0.28, 0.2, 0, () => figure(K, R, 0, 0, Math.PI, suit('orichalcum'), { h: 0.14, off: 'orichalcum_shield', arm: 'orichalcum_greatsword' }));
+    corners(K, 0, top, hz); K.face('R', hx, hz, () => { cornice(K, -hz, hz, top); dado(K, -hz, hz, 0.95, A.dove, A.gilt, []); banner(K, -4.6, 3.3, 1.5, A.green); banner(K, 0.55, 3.3, 1.5, A.wine); [['iron_shield', -3.5], ['steel_shield', -2.6], ['mithril_shield', -1.7], ['orichalcum_shield', -0.8]].forEach(([id, u]) => R.hang(id, u, 2.35, 0, 0.08)); });
+    K.face('F', hx, hz, () => { cornice(K, -hx, hx, top); });
     /* the rest along the back wall, by what they are made of */
     K.face('B', hx, hz, () => { dado(K, -hx, hx, 0.95, A.dove, A.gilt, K.openings.filter((q) => q.side === 'B' && q.k === 1 && q.sill < F1 + 0.9).map((q) => [q.u - q.w / 2 - 0.1, q.u + q.w / 2 + 0.1])); cornice(K, -hx, hx, top); });
     figure(K, R, -2.97, -4.75, Math.PI, suit('iron'), { off: 'iron_shield' }); figure(K, R, 0, -4.75, Math.PI, suit('steel'), { off: 'steel_shield' }); figure(K, R, 2.97, -4.75, Math.PI, suit('mithril'), { off: 'mithril_shield' });
@@ -209,7 +217,7 @@ export const ARMOURER = rowOf(H, {
     forge(K, R); K.dark(X1, -hx, 0, F2, -hz, ARCH.z - ARCH.w / 2); K.dark(X1, -hx, 0, F2, ARCH.z + ARCH.w / 2, DOOR.z - DOOR.w / 2); K.dark(X1, -hx, ARCH.h, F2, ARCH.z - ARCH.w / 2, ARCH.z + ARCH.w / 2); yield;
     shelter({ id: ID, zone: ID, kind: 'slate', x: 0, z: 0, yaw: H.yaw, hx, hz, top: H.E, rise: 0, floor: F1 }); R.done(g, ID + ':arms'); yield;
     const [cx, cz] = spot(H, -14.3, 5.1), out = K.close(g, ID, { sky: 2.3 }); yield; inner = out.tick;
-    return { ...out, chests: [{ id: ID + ':loft', x: cx, z: cz, yaw: H.yaw + Math.PI + Math.PI / 2, y: F1, reach: 1 }] };
+    return { ...out, chests: [{ id: ID + ':loft', x: cx, z: cz, yaw: H.yaw + Math.PI / 2, y: F1, reach: 1 }] };
   },
   tick: (p, dt) => { if (inner) inner(p, dt); heard(dt); },
 });
