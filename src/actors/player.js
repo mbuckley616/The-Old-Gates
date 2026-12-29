@@ -300,7 +300,7 @@ export class Player extends Actor {
     let share = 0;
     if (d.hold) { if (d.mp) return; share = a.heels ? 1 : END.cut[this.links]; this.heldT = a.heels ? -9 : G.t; this.links = 0; if (!share) return; }
     else if (ends(d)) { share = 1; this.links = 0; }
-    else { this.links = Math.min(this.links + 1, END.cut.length - 1); share = END.cut[this.links]; this.link = d.next; }
+    else { this.links = Math.min(this.links + 1, END.cut.length - 1); share = END.cut[this.links]; this.link = d.next; this.linkOf = this.hand; }
     this.rested = secs * share; this.owe = G.t + this.rested;
   }
   /* whether a blow may begin, and how old a press of a button may be and still count: older for one made while the breath ran */
@@ -393,7 +393,7 @@ export class Player extends Actor {
        hand holds is never put away by it */
     /* a chain that has been put down is put down for good by a roll, a guard, a jump, a drink or a blow taken; what it owes runs on (END) */
     if (this.owe > G.t + 3) this.owe = -9;   /* (the clock was set back: a new game, a measured run) */
-    if (this.links && (G.t >= this.owe && !(this.act && !this.act.paid) || (this.mode !== 'move' && this.mode !== 'attack') || this.block || !this.grounded || (this.act && this.act.def === MOVES.drink))) this.links = 0;
+    if (this.links && (this.linkOf !== this.hand /* (another weapon taken up) */ || G.t >= this.owe && !(this.act && !this.act.paid) || (this.mode !== 'move' && this.mode !== 'attack') || this.block || !this.grounded || (this.act && this.act.def === MOVES.drink))) this.links = 0;
     if (ctl && I.pressed('sheath') && this.weapon && this.mode === 'move' && this.grounded && !I.down('block')) this.sheath(!this.armed);
     this.atkHeld = ctl && (I.down('attack') || I.down('heavy')) ? this.atkHeld + dt : 0; if (!(this.atkHeld > 0)) this.winded = false;
     if (!(this.atkHeld > 0)) this.asked = false; else if ((I.pressed('attack') || I.pressed('heavy')) && !this.mayStrike()) this.asked = true;
