@@ -65,6 +65,7 @@ export function ceilAt(z, x, zz, lo, hi) {
 export const LANDING = { free: 17, hurt: 6 };
 /* how fast a body rises and sinks underfoot aboard a ship, metres a second: over the edge of a step it was half a metre higher in one frame (Session 3938) */
 const STAIRS = 6;
+const STRIDE = 0.33;   /* the longest part of a step, in metres: under the radius of the smallest who runs so (`physics`) */
 export const landing = (sp) => Math.max(0, sp - LANDING.free) * LANDING.hurt;
 const FALL = { x: 0, z: 0 };
 export function steepAt(z, x, zz, feet) {
@@ -95,7 +96,13 @@ export class Actor {
   yawTo(o) { const q = o.aimAt || o.pos; return yawTo(this.pos.x, this.pos.z, q.x, q.z); }
   centre(out) { return out.set(this.pos.x, this.pos.y + this.height * 0.6, this.pos.z); }
 
+  /* one step of the game. A long one is taken in parts, none longer than STRIDE: a body is put out of a wall by its nearest side, and the wind's run at thirty frames a second went
+     so far in one step that the nearest side of a wall 0.4 m thick was the far one (Session 4060). Sixty frames a second at that pace is one part, as it was */
   physics(dt) {
+    const v = Math.hypot(this.vel.x + (this.blow ? this.blow.x : 0), this.vel.z + (this.blow ? this.blow.z : 0)) * dt, n = v > STRIDE ? Math.min(12, Math.ceil(v / STRIDE)) : 1;
+    for (let i = 0; i < n; i++) this.stepOn(dt / n);
+  }
+  stepOn(dt) {
     const z = Zones[this.zone], p = this.pos, ox = p.x, oz = p.z;
     /* a face too steep to walk up is not stood on either: a body on one slides down it, and has no footing to jump from
        (actors/player.js), so a cliff is a wall however often it is jumped at (Session 3312) */
