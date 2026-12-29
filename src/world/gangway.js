@@ -31,6 +31,10 @@ export const BERTHS = {
    always there (`Gangway.add`): its row answers for where it is now, `on` says whether there is a berth at all, and while it is `slack` nobody can tie up at it, and one who has is held by nothing but the plank
    (Session 3987; Michael, 28 Dec 2026: "Have to get a bit closer than I expected, but not bad": `out` was 5, `pull` 2.2, `along` 12 and the longest plank 8.8. She is drawn no quicker for it: `secs` in `make`. And 29 Dec
    2026: "a touch more generous - maybe 5-10 more meters": `out` was 6.4 and `pull` 2.8. Along the stone she is still moved very little, `slide`: she lies where she was put; Session 4062) */
+/* how far in over her rail the plank holds a foot. It ended at the very line a body is stopped at by the rail, and it
+   leans: asked for from half a metre under it, its end was some millimetres further out, and one who walked at it stood
+   and pushed at nothing (Session 4062) */
+const LIP = 0.24;
 export const TIE = { pace: 2, out: 14, in: 2, along: 18, turn: 0.35, pull: 10.4, slide: 4, swing: 0.13, glide: 0.75, plank: 10, every: 0.15, seen: 110 /* metres: from here a place to tie up is told of (ui/anchors.js) */ };
 /* and as she leaves, her people shove her off: `off` metres, and on, and astern, while there is no water before her bow (`far` at the most), at no more than `way` metres a second. The wheel is yours the whole time; what she would
    touch in those moments she is fended off, and her sails stay as you set them */
@@ -145,7 +149,7 @@ export const Gangway = {
   },
   out(q, s) {
     const b = this.b = q.q.b, W = b.wide || WIDE; this.place = q; this.at = q.id; const h = this.len = this.reach(s) / 2;
-    const d = this.d = new Deck('gangway', b.region, { out: () => 1e9, reach: h + 2, low: -1e6 }), up = (z) => CAMBER * (1 - (z / h) * (z / h)); d.body.floor(0, 0, W, h, 0, (x, z) => up(z));   /* (its far end is to -z: her rail) */
+    const d = this.d = new Deck('gangway', b.region, { out: () => 1e9, reach: h + 2, low: -1e6 }), up = (z) => CAMBER * (1 - (z / h) * (z / h)); d.body.floor(0, -LIP / 2, W, h + LIP / 2, 0, (x, z) => up(Math.max(-h, z - LIP / 2)));   /* (its far end is to -z: her rail) */
     const M = new Mesher(3863), N = 8, T = 0.07; for (let k = 0; k < 3; k++) for (let i = 0; i < N; i++) {
       const x = (k - 1) * W * 0.67, w = W * 0.32, a = -h + 2 * h * i / N, c = -h + 2 * h * (i + 1) / N, A = up(a), C = up(c); M.ink([0x8a6c44, 0x7d6240, 0x92744b][k], SURF.wood, 0.05);
       M.quad([x - w, A, a], [x - w, C, c], [x + w, C, c], [x + w, A, a]).quad([x - w, A - T, a], [x + w, A - T, a], [x + w, C - T, c], [x - w, C - T, c]);
