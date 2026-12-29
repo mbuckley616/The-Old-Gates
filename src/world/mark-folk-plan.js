@@ -103,7 +103,7 @@ for (const [i, x, z] of [[0, -0.7, 2.4], [1, 0.8, 2.3], [2, 0, -2.4]]) FIRES[5].
 { const L = [], R = []; for (let i = 0; i < 9; i++) { const z = -4 + i; for (const [q, A] of [[-1, L], [1, R]]) A.push(F(`f6:${q}:${i}`, 6, q * 4.18, z, 0, z, { ...SEAT, via: [[q * 5.3, z], [q * 5.6, 7.7]] })); } FIRES[6].sit = L.flatMap((a, i) => [a, R[(i * 2) % 9]]); }
 for (const [i, x, z, a, b] of [[0, -0.6, 5.7, 0.6, 5.9], [1, 0.6, 5.9, -0.6, 5.7], [2, -1.7, 5.9, 0, 0]]) FIRES[6].stand.push(F('f6:s' + i, 6, x, z, a, b));
 /* a second ring of people on their feet before each, on the open terrace */
-for (let k = 2; k < 7; k++) for (let i = 0; i < 3; i++) { const x = -7 + i * 6.4 + (k % 2), z = 9.4 + (i % 2) * 1.6; FIRES[k].stand.push(F(`f${k}:t${i}a`, k, x, z, x + 1.1, z + 0.2), F(`f${k}:t${i}b`, k, x + 1.1, z + 0.2, x, z)); }
+for (let k = 2; k < 7; k++) for (let i = 0; i < 3; i++) { const x = [-7, 4.8, 8.2][i] + (k % 2) * 0.6, z = 9.4 + (i % 2) * 1.6; FIRES[k].stand.push(F(`f${k}:t${i}a`, k, x, z, x + 1.1, z + 0.2), F(`f${k}:t${i}b`, k, x + 1.1, z + 0.2, x, z)); }
 
 /* ---------------- one's day ---------------- */
 export const PEOPLE = [];
@@ -154,7 +154,7 @@ const eat1 = [...ring(5, 1.7, 0.5, (i, x, z) => P('k1:fire' + i, 1, 131.6 + x, 2
 [[112.5, 22.9, 26], [119, 22.7, 26], [124.6, 23, 26], [115, 31.6, 28]].forEach(([s, u, v], i) => crew(1, s, ['haul4', 'raidw3', 'fish5', 'rope3'][i], P('k1:hull' + i, 1, s, u, s, v), 'drive', { eat: i < 3 ? eat1[i] : null, at: 'ale', more: { tool: null } }));
 many(7, (i) => crew(1, 140 + i * 9, ['rope1', 'rope2', 'rope3', 'rope4', 'haul3', 'rope1', 'rope2'][i], P('k1:rope' + i, 1, 141.6 + i * 9, 28.7, 141.6 + i * 9 + 4, 28.4), 'twist', { eat: i < 2 ? eat1[3 + i] : i < 6 ? eat1[3 + i] : null, at: i % 2 ? 'warm' : 'chat' }));
 [[213.4, 29.6], [214.6, 29.6], [224, 29.6], [225.2, 29.6]].forEach(([s, u], i) => crew(1, s, ['sail1', 'sail2', 'oldw2', 'wife2'][i], P('k1:sail' + i, 1, s, u, s, u + 3, SEAT), 'mend', { from: 7.6, eat: i < 1 ? eat1[9] : null, at: 'warm', more: i === 2 ? { old: true } : {} }));
-carrier(1, 157, 'port2', P('k1:logs', 1, 111, 23.4, 111, 20), P('k1:plank', 1, 127, 25, 122, 27), 'logs'); carrier(1, 173, 'rope4', P('k1:coils', 1, 133.2, 24.6, 134.4, 25), P('k1:boat', 1, 248.4, 26.4, 254, 31), 'coil', { trips: 3 }); carrier(1, 223, 'wife3', P('k1:water', 1, 243, 22, 246, 26), P('k1:watered', 1, 209.4, 21.6, 212, 20), 'yoke', { trips: 3 });
+carrier(1, 157, 'port2', P('k1:logs', 1, 111, 23.4, 111, 20), P('k1:plank', 1, 127, 25, 122, 27), 'logs'); carrier(1, 173, 'rope4', P('k1:coils', 1, 133.2, 24.6, 134.4, 25), P('k1:boat', 1, 245.6, 24.6, 254, 31), 'coil', { trips: 3 }); carrier(1, 223, 'wife3', P('k1:water', 1, 243, 22, 246, 26), P('k1:watered', 1, 209.4, 21.6, 212, 20), 'yoke', { trips: 3 });
 /* 2, GOODS: two cranes, six counters with their backs to the sea, the weigh house */
 [[140, 'haul1', 'haul2', 'haul3'], [222, 'haul4', 'haul1', 'raidw4']].forEach(([s, ...L], c) => L.forEach((look, i) => crew(2, s, look, P(`k2:crane${c}${i}`, 2, s + (i - 1) * 0.35, 25.4 - i * 1.05, s, 34), 'haul', { from: 7.2, more: { beat: c * 0.4 } })));
 const S2 = many(6, (i) => 163 + i * 6.4 + (i > 2 ? 2 : 0)); S2.forEach((s, i) => { crew(2, s, ['sell2', 'sell3', 'sell5', 'sell4', 'sell1', 'fine3'][i], P('k2:keep' + i, 2, s, 30.5, s, 26, { via: [T(2, s + 3.1, 30.6), T(2, s + 3.1, 26)] }), 'sell', { from: 7.4 }); });
