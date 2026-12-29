@@ -20,6 +20,7 @@ import { Mesher, SURF, kitMaterial } from './kit.js';
 import { HOUSES, SITES, ORATORY, RAZED } from './layout.js';
 import { PITCHES } from './market.js';
 import { roofOver } from './shelter.js';
+import { topSteps } from './tops.js';
 import { U } from '../render/shared.js';
 import { Air } from '../fx/burnedair.js';
 import { INK, noise, beam, ednaRoof, ednaRule, ednaRoom, ednaGone, Edna } from './burned-edna.js';
@@ -272,7 +273,7 @@ function make() {
   /* the two that are let into: Edna's house, with what came down in it and the door that hangs in it (burned-edna.js), and the oratory's door, barred from within (burned-doors.js; Session 3790) */
   const eh = HOUSES.find((q) => q.id === 'edna'), ek = { M, E, R: rng('burned:edna'), Z, h: eh, gy: H(eh.x, eh.z), out: frameOf(eh).out, group: g }; ednaRoom(ek); Edna.build(ek);
   Oratory.build({ M, Z, h: ORATORY, gy: H(ORATORY.x, ORATORY.z), out: frameOf(ORATORY).out, door: V.doors.find((o) => o.id === 'oratory') });
-  g.add(C.mesh('burned:houses'), M.mesh('burned:about')); made = { g, floors: Z.floors.slice(f0), solids: [], old: [], oldFloors: [], air: new Air(E) }; g.add(made.air.group); G.scene.add(g);
+  g.add(C.mesh('burned:houses'), M.mesh('burned:about')); made = { g, floors: Z.floors.slice(f0), solids: [], old: [], oldFloors: [], air: new Air(E) }; g.add(made.air.group); made.all = new THREE.Group(); made.all.add(g); G.scene.add(made.all);
   for (const s of SMOKES) s.y = H(s.x, s.z) + 1.2;
   /* whose each solid is, by its number: the new ones, and the old ones that are put by */
   const gone = []; for (const id in V.parts) if (!STANDS(id)) gone.push([V.parts[id][0], V.parts[id][1], id]);
@@ -286,6 +287,7 @@ function set(want) {
   for (const o of V.doors) { const id = o.id.split(':')[0]; if (STATE[id] && (!STANDS(id) || id === 'edna')) o.mesh.visible = !want; o.barred = want && id === 'edna'; }
   for (const h of HOUSES) if (STATE[h.id] && !STANDS(h.id)) { if (want) RAZED.add(h.id); else RAZED.delete(h.id); }
   if (made) { made.g.visible = want; for (const it of made.solids) it.dead = !want; for (const it of made.old) { if (want) it.was = it.dead; it.dead = want || it.was; } for (const f of made.floors) { f.gone = !want; f.in = want ? undefined : never; } for (const f of made.oldFloors) { f.gone = want; f.in = want ? never : f.in0; } }
+  if (want && !made.held) { made.held = true; for (const _ of topSteps(made.all, Z)); }   /* what is left standing holds a foot as it is drawn (tops.js; Session 4085): asked once the village's own is put by, and hidden with it */
   Edna.free = false; if (made) { if (want) Edna.stand(); Oratory.set(want); }
   if (want) {
     for (const k of ['fires', 'lamps', 'smokes']) for (const f of G.fx[k]) if (f.zone === 'vale' && inVillage(f.x, f.z)) { if (Math.hypot(f.x - ORATORY.x, f.z - ORATORY.z) < 8 || (Math.hypot(f.x + 80, f.z - 141) < 5 && k !== 'lamps')) continue; f.zone = ''; kept.fires.push(f); }

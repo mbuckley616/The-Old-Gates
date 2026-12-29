@@ -18,7 +18,7 @@ export function* topSteps(g, zone, { not = null, skip = null, land = Land.height
   g.updateMatrixWorld(true);
   if (!frame) yield* leaves(g, zone);
   g.traverse((m) => { if (m.isMesh && !m.isSkinnedMesh && !m.isInstancedMesh && !NOT.test(m.name) && !(not && not.test(m.name)) && m.geometry.attributes.position?.array && !Array.isArray(m.material) && !m.material.transparent) all.push(m); });
-  const T = [], clock = [performance.now()]; if (!frame) yield* capped(all, zone); clock.push(performance.now()); yield;
+  const T = [], clock = [performance.now()]; if (!frame) yield* capped(all, zone, g); clock.push(performance.now()); yield;
   for (const m of all) {
     const A = m.geometry.attributes.position.array, w = m.geometry.attributes.position.itemSize, I = m.geometry.index && m.geometry.index.array, N = I ? I.length : A.length / w, e = (frame ? rel.copy(frame).invert().multiply(m.matrixWorld) : m.matrixWorld).elements;
     const e0x = e[0], e1x = e[1], e2x = e[2], e4 = e[4], e5 = e[5], e6 = e[6], e8 = e[8], e9 = e[9], e10 = e[10], tx = e[12], ty = e[13], tz = e[14];
@@ -82,12 +82,13 @@ function holder(zone) {
 /* A solid that was given no top is a column up to the sky: one who came down on the roof of a house was put off it by nothing they could see (the vale's houses, its oratory, the den, the gate:
    121 of them, and none in another region). Each is cut off at what is drawn over it: at the lowest of five places over a wide one, so that a pitched roof is stood on from its eaves up.
    One with nothing drawn over it is left as it was */
-function* capped(all, zone) {
+function* capped(all, zone, g) {
   const tall = new Set(), near = new Map(); for (const a of zone.grid.values()) for (const s of a) if (s.y1 > 1e8 && !s.dead) tall.add(s); if (!tall.size) return;
   for (const s of tall) { s.over = []; const r = s.t === 1 ? 0 : s.r; for (const [i, j] of (s.r || s.hx) < 0.3 ? [[0, 0]] : [[0, 0], [0.97, 0.97], [-0.97, 0.97], [0.97, -0.97], [-0.97, -0.97]]) {
     const a = i * (r ? r * 0.7 : s.hx), b = j * (r ? r * 0.7 : s.hz), c = s.c ?? 1, n = s.s ?? 0, o = { x: s.x + a * c + b * n, z: s.z - a * n + b * c, y: -1e9 }; s.over.push(o); const k = Math.floor(o.z / 4) * 4096 + Math.floor(o.x / 4), l = near.get(k); if (l) l.push(o); else near.set(k, [o]); } }
   let todo = 0; const v = new Float64Array(9);
   for (const m of all) {
+    if (!/:near$/.test(m.name) && !seen(m, g)) continue;   /* (what is not shown is over nothing) */
     const at = m.geometry.attributes.position, A = at.array, w = at.itemSize, I = m.geometry.index && m.geometry.index.array, N = I ? I.length : A.length / w, e = m.matrixWorld.elements;
     for (let i = 0; i < N; i += 3) {
       if (++todo > 20000) { todo = 0; yield; }
@@ -113,7 +114,7 @@ function* leaves(g, zone) {
     v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); const k = Math.floor(v.z) * 8192 + Math.floor(v.x), r = by.get(k); if (!r) by.set(k, [v.y, v.y]); else if (v.y < r[0]) r[0] = v.y; else if (v.y > r[1]) r[1] = v.y;
   } }
 }
-const seen = (m, g) => { for (; m && m !== g; m = m.parent) if (!m.visible) return false; return true; };
+const seen = (m, g) => { if (m && m.material.visible === false) return false; for (; m && m !== g; m = m.parent) if (!m.visible) return false; return true; };
 /* one square of them */
 function square(zone, P, own, g, X, Z, L) {
   let top = 0; const f = zone.floor(X, Z, TILE / 2, TILE / 2, 0, () => top, true); f.drawn = true;   /* (for a check, which may take them out) */
