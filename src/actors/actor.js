@@ -183,7 +183,7 @@ export class Actor {
     a.t += dt * a.rate;
     a.swing = !d.noHit && a.t > d.hit[0] - 0.05 && a.t < d.hit[1] + 0.06;
     let sp = 0;
-    if (d.lunge && a.t >= d.lunge[0] && a.t < d.lunge[1]) sp = d.lunge[2] * a.lungeK * this.scale / (d.lunge[1] - d.lunge[0]);
+    if (d.lunge && a.t >= d.lunge[0] && a.t < d.lunge[1]) sp = d.lunge[2] * a.lungeK * (this.arm || this.scale) / (d.lunge[1] - d.lunge[0]);
     this.vel.x = damp(this.vel.x, this.fx * sp, 28, dt); this.vel.z = damp(this.vel.z, this.fz * sp, 28, dt);
     if (!d.noHit && !a.sfx && a.t >= d.hit[0] - 0.04) { a.sfx = true; say(d.sfx, this.pos); }
     if (a.t >= d.dur) { this.act = null; return false; }

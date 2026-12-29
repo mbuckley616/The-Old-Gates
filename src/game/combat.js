@@ -28,7 +28,7 @@ export function sweep(att, a) {
   if (att.team === 'player' && Zones[att.zone].struck) Zones[att.zone].struck(att, a);   /* a bell within the blow (world/ironhaven-vault-things.js; Session 3619) */
   if (d.reach || !att.anim || !att.anim.blade || !att.anim.blade(_b, _t)) {
     // a bite, a fist, a body: an arc in front
-    const r = (d.reach || 1.6) * att.scale, cosA = Math.cos(d.arc || 1.0);
+    const r = (d.reach || 1.6) * (att.arm || att.scale), cosA = Math.cos(d.arc || 1.0);
     for (const o of list) {
       if (o.dead || a.hit.has(o) || o.zone !== att.zone) continue;
       const dx = o.pos.x - att.pos.x, dz = o.pos.z - att.pos.z, dist = Math.hypot(dx, dz);

@@ -136,7 +136,7 @@ import { RIDE_AT } from './ride.js';   /* riding, on a test link (Session 3517),
 import { GARG_AT } from '../actors/gargoyle.js';   /* where the gargoyle's court stands on its jump-in (Session 3410), on a line of its own */
 import { SHOW, FIGHT, deckTop, OUTLAWS } from '../actors/people.js';   /* where the new figure's row of bodies stands (Session 3536), on a line of its own */
 import { eyesJump } from '../actors/gaze-show.js';   /* eyes that look at things (Session 3617), on a line of its own */
-import { facesJump } from '../actors/faces-show.js';   /* the range of faces (Session 3647), on a line of its own */
+import { facesJump, sixJump, actAs } from '../actors/faces-show.js';   /* the range of faces (Session 3647), on a line of its own */
 import { moodsJump } from '../actors/mood-show.js';   /* faces that show what they feel (Session 3646), on a line of its own */
 import { clothesJump } from '../actors/figure-show.js';   /* the new figure in everyone's clothes (Session 3611), on a line of its own */
 import { STATUE_AT } from '../world/aldred-at.js';   /* where Aldred's statue stands on its jump-in (Session 3526), on a line of its own */
@@ -947,6 +947,7 @@ export const JUMPS = {
   'people-eyes': eyesJump(blooded),
   /* a range of faces, from the plainest to the fairest (Session 3647; actors/faces-show.js) */
   'faces-range': facesJump(blooded),
+  'peoples-six': sixJump(blooded),   /* who you can be (Session 4102) */
   'faces-moods': moodsJump(blooded),
   /* a talk seen from close on the one speaking (game/talkview.js; Session 3658; his C on #3165), with the new bodies on for this link */
   'talk-close': { name: 'A talk, seen close', what: 'Mid-morning at the Crown’s camp under the North Door, two steps from Captain Ronan. Press E: the view moves in on his head and shoulders, above the page, and stays on him while you answer. Ask “What’s inside?” and his face changes with the line. Say farewell and the view goes back behind you.', hour: 10,
@@ -1503,6 +1504,6 @@ export function runJump(id) {
   /* one of the hall's dead that a jump-in puts down takes the one who stands with it (world/oldgate.js; Session 3529) */
   /* whoever is past the crypt has found the cloak in its last box and put it on (Session 3640): every jump-in's character
      but one that wakes there, or one whose row says `bare` */
-  Loading.during(j.zone || 'vale', () => { G.jumped = id; startJump(w ? { ...j, make: makeWith(j.make, w) } : j, () => quietly(() => { if (!(j.make && j.make.wake) && !j.bare) carry('blue_cloak'); j.setup(); if (w) rearm(w); for (const id in GATE_MATES) if (S.w.dead[id]) S.w.dead[GATE_MATES[id]] = true; })); G.jumped = id; }, { telling: true, wait: (go) => go(), ready: true });   /* (over a long wait, a page to read: ui/loading.js; Session 3961. And for no file: whatever this one needs is here, or `isFar` said so above. It waited for Ironhaven's and the Coast's, and every link into the Deepwood ran with no land under it: Session 3985) */
+  Loading.during(j.zone || 'vale', () => { G.jumped = id; startJump(w ? { ...j, make: makeWith(j.make, w) } : j, () => quietly(() => { if (!(j.make && j.make.wake) && !j.bare) carry('blue_cloak'); j.setup(); if (w) rearm(w); if (id === asked && query.has('as')) actAs(query.get('as')); for (const id in GATE_MATES) if (S.w.dead[id]) S.w.dead[GATE_MATES[id]] = true; })); G.jumped = id; }, { telling: true, wait: (go) => go(), ready: true });   /* (over a long wait, a page to read: ui/loading.js; Session 3961. And for no file: whatever this one needs is here, or `isFar` said so above. It waited for Ironhaven's and the Coast's, and every link into the Deepwood ran with no land under it: Session 3985) */
   return true;
 }

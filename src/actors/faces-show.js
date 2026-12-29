@@ -6,9 +6,12 @@
 // nothing saved, and there only while the world's flag `faces-range` is set, which this link alone sets, on the
 // jump-ins' own save. The words over them are plain labels.
 import { G } from '../game/ctx.js';
-import { flag, setFlag, bodyOf } from '../game/state.js';
+import { flag, setFlag, bodyOf, dressed, usualOf, setLooks, PEOPLES } from '../game/state.js';
 import { rng } from '../core/util.js';
 import { Actor } from './actor.js';
+import { HERO } from './player.js';
+import { cloakFor } from './cloaks.js';
+import { heldItem } from './rig.js';
 import { buildFigure } from './figure.js';
 import { FACE } from './gaze.js';
 import { HumanAnim } from './anim.js';
@@ -16,7 +19,10 @@ import { SHOW, deckTop } from './people.js';
 import { Zones } from '../world/collide.js';
 import { lambert, mergeGeos, paint } from '../render/shared.js';
 
-const FLAG = 'faces-range';
+const FLAG = 'faces-range', SIX = 'peoples';
+/* who you can be (Session 4102): the three peoples, a man and a woman of each, as each begins on the glass and in the clothes a game begins in. `worn` is what they have on, for a check */
+export const sixLook = (people, sex, worn = { body: 'travel_clothes' }) => { const d = dressed(worn, { ...HERO, ...bodyOf(usualOf(people, sex)) }); return Object.assign({}, d.spec, { hold: d.weapon, off: d.off }); };
+export const SIXES = () => Object.keys(PEOPLES).flatMap((k, i) => ['man', 'woman'].map((sex, j) => [PEOPLES[k].name[j] + (PEOPLES[k].name[0] === PEOPLES[k].name[1] ? ', ' + sex : ''), 3.1 - (i * 2 + j) * 1.12 - i * 0.25, 0, sixLook(k, sex, G.sixWorn || undefined)]));
 export const STEPS = 7, SEED = { man: 3, woman: 5 };
 /* seven different people of each, not one face moved along: a skin, a hair, its colour, a beard and a build each */
 const MEN = [['olive', 'bald', 'dark', 'none', 'broad'], ['fair', 'short', 'grey', 'short', 'middling'], ['tan', 'tail', 'brown', 'none', 'slight'], ['pale', 'short', 'red', 'full', 'middling'], ['brown', 'short', 'black', 'none', 'broad'], ['fair', 'long', 'straw', 'short', 'middling'], ['tan', 'short', 'dark', 'none', 'middling']];
@@ -58,9 +64,10 @@ class Faced extends Actor {
     const [name, lx, lz, look] = row, [x, z] = at(lx, lz);
     super({ id: 'faced:' + i, team: 'folk', name: '', x, z, yaw: SHOW.yaw, hp: 999 });
     this.t = i * 1.3; this.pos.y = top; this.faced = true;
-    this.rig = buildFigure(look, { level: 'B', far: true, r: rng('face:faced:' + i) }); this.anim = new HumanAnim(this.rig, { r: rng('faced:' + i) });
+    this.rig = buildFigure(look, { level: 'B', far: true, r: rng('face:faced:' + i) }); this.anim = new HumanAnim(this.rig, { scale: look.tall || 1, r: rng('faced:' + i) });
+    if (look.hold || look.off) this.anim.hold(look.hold ? heldItem(look.hold) : null, look.off ? heldItem(look.off) : null); this.cape = cloakFor(this.rig, look); if (this.cape) G.scene.add(this.cape.mesh);
     this.gs = { owner: this, role: null, look: null, thing: null, far: false, eye: null };
-    this.sign = label(name); this.sign.position.y = 2.02; this.rig.root.add(this.sign); G.scene.add(this.rig.root);
+    this.sign = label(name); this.sign.position.y = 2.02 + (look.tall ? 0.06 : 0); this.rig.root.add(this.sign); G.scene.add(this.rig.root);
   }
   update(dt) {
     const p = G.player, d = this.dist(p), near = this.zone === G.zone && d < 160;
@@ -69,17 +76,17 @@ class Faced extends Actor {
     const look = d < 6 && !p.dead ? p.headPos(_v) : null;
     if (d < 0.6 && !p.dead) { const k = (0.6 - d) / (d || 1); p.pos.x += (p.pos.x - this.pos.x) * k; p.pos.z += (p.pos.z - this.pos.z) * k; }
     const s = this.st; s.x = this.pos.x; s.y = this.pos.y; s.z = this.pos.z; s.yaw = this.yaw; s.vx = 0; s.vz = 0; s.vy = 0; s.mode = 'move'; s.u = 0; s.look = look; s.armed = false; s.block = false; s.action = null; s.gesture = null;
-    this.anim.update(dt, s);
+    this.anim.update(dt, s); if (this.cape) { this.cape.floor = s.y; this.cape.update(dt, this.t); }
     const g = this.gs, c = G.cam && G.cam.c ? G.cam.c.getWorldPosition(_e) : null; g.look = look; g.eye = c; g.far = c ? c.distanceTo(this.pos) > FACE : false;
     this.rig.tick(dt, g);
   }
-  dispose() { const r = this.rig; r.root.parent?.remove(r.root); r.mesh.geometry.dispose(); r.mesh.material.dispose(); if (r.farMesh) r.farMesh.geometry.dispose(); this.sign.material.map.dispose(); this.sign.material.dispose(); }
+  dispose() { const r = this.rig; if (this.cape) this.cape.dispose(); r.root.parent?.remove(r.root); r.mesh.geometry.dispose(); r.mesh.material.dispose(); if (r.farMesh) r.farMesh.geometry.dispose(); this.sign.material.map.dispose(); this.sign.material.dispose(); }
 }
 
 export function syncFaced() {
-  const show = !!flag(FLAG);
+  const show = flag(FLAG) || flag(SIX) || G.sixWorn, rows = flag(FLAG) ? ROW : SIXES;
   if (!show && G.faced) { for (const a of G.faced.list) { a.dispose(); const i = G.actors.indexOf(a); if (i >= 0) G.actors.splice(i, 1); } G.faced.deck.dispose(); G.faced = null; }
-  if (show && !G.faced) { const deck = boards(), list = ROW().map((row, i) => new Faced(i, row, deck.top)); G.actors.push(...list); G.faced = { deck, list }; }
+  if (show && !G.faced) { const deck = boards(), list = rows().map((row, i) => new Faced(i, row, deck.top)); G.actors.push(...list); G.faced = { deck, list }; }
   return G.faced;
 }
 G.on('foes', (add) => { if (!add) syncFaced(); });
@@ -89,3 +96,10 @@ export const facesJump = (ready) => ({
   name: 'The new bodies: a range of faces', what: 'A clear morning by the west road, on a floor of boards. Four people stand five metres ahead: the plainest man and the fairest, the fairest woman and the plainest. Three metres behind them stands the whole scale in one line: seven men on the left and seven women on the right, each from the plainest to the fairest, with a number over each. Walk up to their faces and round them. They are bodies only, and nobody else in the game has changed.', hour: 9.5,
   at: [SHOW.x - Math.sin(SHOW.yaw) * 5, SHOW.z - Math.cos(SHOW.yaw) * 5, SHOW.yaw + Math.PI], get y() { return deckTop(); }, setup() { ready(); setFlag('people-all'); setFlag(FLAG); }, open() { G.cam.pitch = -0.04; },
 });
+/* who you can be: the six (Session 4102) */
+export const sixJump = (ready) => ({
+  name: 'Who you can be', what: 'A clear morning by the west road. Six people stand in one line five metres ahead: a man and a woman of the Gatelands, of the Mark and of Aurenne, each as they begin when a new game does. Add &as=markwoman (or gateman, gatewoman, markman, coastman, coastwoman) to any link to play it as one of them.', hour: 10,
+  at: [SHOW.x - Math.sin(SHOW.yaw) * 5, SHOW.z - Math.cos(SHOW.yaw) * 5, SHOW.yaw + Math.PI], get y() { return deckTop(); }, setup() { ready(); setFlag('people-all'); setFlag(SIX); }, open() { G.cam.pitch = -0.02; },
+});
+/* `&as=` on a link: which of the six you are there, as they begin. Nothing is changed by a word it does not know */
+export function actAs(word) { const m = /^(gate|mark|coast)(man|woman)$/.exec(word || ''); return !!m && setLooks(usualOf(m[1], m[2])); }

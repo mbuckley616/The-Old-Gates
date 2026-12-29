@@ -154,7 +154,7 @@ export class Player extends Actor {
   rebuild(spec) {
     if (spec) this.look = spec;
     if (this.rig) this.dispose();
-    this.rig = bodyFor(this.look); this.anim = new HumanAnim(this.rig, { r: rng('breath:you') });
+    this.rig = bodyFor(this.look); this.scale = this.look.tall || 1; this.arm = 1; /* (a blow reaches and carries as far whoever's it is) */ this.anim = new HumanAnim(this.rig, { scale: this.scale, r: rng('breath:you') });   /* (as tall as your people are: PEOPLES, game/state.js) */
     this.anim.hold(this.weapon ? heldItem(this.weapon) : null, this.off ? heldItem(this.off) : null);
     this.anim.onStep = (i, p, v) => { if (this.mode !== 'roll') { this.tread(p, 0.35 + Math.min(v, 7) * 0.06); if (v > 5.5) G.fx?.footDust(p, 3); } };
     G.scene.add(this.rig.root);

@@ -16,7 +16,7 @@
 //   THE SEA. Whatever is worn, `COLD.sea` seconds in it and then your health runs out in `COLD.last` more. Soup gives `COLD.soup` seconds. Out of it you are wet.
 //   It stands still in a menu, in a talk and in a scene. Only ice's own creatures strike with cold (`BITE`); no enemy and no companion feels it.
 import { G, say } from './ctx.js';
-import { ITEMS, S, blowsLeft, chillTo, count, flag, setFlag } from './state.js';
+import { ITEMS, S, blowsLeft, chillTo, count, flag, setFlag, coldPace } from './state.js';
 import { REGIONS } from '../world/regions.js';
 import { shelterAt } from '../world/shelter.js';
 import { underAt } from '../world/under.js';
@@ -106,8 +106,9 @@ export const ColdLand = {
     } else {
       this.sea = Math.max(0, this.sea - dt * 2); this.hp0 = 0;
       const rain = w && !roof ? w.rain : 0; this.wet = clamp(this.wet - dt * (1 / C.damp + this.heat / C.dry + (!open && !this.air ? 0.05 : 0)), rain * 0.5 * (this.air > 0 ? 1 : 0), 1);
-      if (this.air > 0) this.rate = pace({ air: this.air, night: U.uNight.value, wind: this.wind, wet: this.wet * this.air, roof, run: Math.hypot(p.vel.x, p.vel.z) > 4.5 || p.mode === 'attack' || p.mode === 'roll', torch, points: worn() + (soup ? SOUP : 0) });
-      else this.rate = -100 / C.room;   /* a room, or a country that is not cold */
+      if (this.air > 0) { this.rate = pace({ air: this.air, night: U.uNight.value, wind: this.wind, wet: this.wet * this.air, roof, run: Math.hypot(p.vel.x, p.vel.z) > 4.5 || p.mode === 'attack' || p.mode === 'roll', torch, points: worn() + (soup ? SOUP : 0) });
+        if (this.rate > 0) this.rate *= coldPace();   /* your people's (never of the sea; Session 4102) */
+      } else this.rate = -100 / C.room;   /* a room, or a country that is not cold */
       const r = this.rate * (1 - this.heat) - this.heat * 100 / C.fire; this.rate = r; v += r * dt;
     }
     v = clamp(v, 0, 100); this.coming = this.rate;

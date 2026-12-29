@@ -277,22 +277,49 @@ export const majorsFor = (laid) => MAJORS.map((k) => (k === 'blade' && LAID[laid
    spec (actors/rig.js)]. The ids are what is saved: add to a row, and never rename in one. PLAIN is what every
    character had before there was a choice, so a save from then looks as it did. The words are labels, and first guesses */
 export const LOOKS = [
+  ['sex', 'You are', [['man', 'A man', {}], ['woman', 'A woman', { woman: true }]]],   /* (these two before the rest, and what a people is built like is worked out from them: `bodyOf`; Session 4102) */
+  ['people', 'Of', [['gate', 'The Gatelands', {}], ['mark', 'The Mark', {}], ['coast', 'Aurenne', {}]]],
   ['skin', 'Skin', [['pale', '', { skin: 0xe0b796 }], ['fair', '', { skin: 0xc79a76 }], ['tan', '', { skin: 0xb07f5a }], ['olive', '', { skin: 0x966845 }], ['brown', '', { skin: 0x71472e }], ['dark', '', { skin: 0x4c3021 }]]],
   ['hair', 'Hair', [['short', 'Short', { hairStyle: 'short' }], ['long', 'Long', { hairStyle: 'long' }], ['tail', 'Tied back', { hairStyle: 'tail' }], ['bun', 'Knotted up', { hairStyle: 'bun' }], ['bald', 'Shaved', { hairStyle: 'bald' }]]],
-  ['tint', 'Hair colour', [['black', '', { hair: 0x15110f }], ['dark', '', { hair: 0x2a1c14 }], ['brown', '', { hair: 0x4d311d }], ['auburn', '', { hair: 0x6e351b }], ['red', '', { hair: 0x8f4420 }], ['straw', '', { hair: 0x8f7848 }], ['grey', '', { hair: 0x858380 }], ['white', '', { hair: 0xd4d0c8 }]]],
+  ['tint', 'Hair colour', [['black', '', { hair: 0x15110f }], ['dark', '', { hair: 0x2a1c14 }], ['brown', '', { hair: 0x4d311d }], ['auburn', '', { hair: 0x6e351b }], ['red', '', { hair: 0x8f4420 }], ['straw', '', { hair: 0x8f7848 }], ['ash', '', { hair: 0xa08c66 }], ['grey', '', { hair: 0x858380 }], ['white', '', { hair: 0xd4d0c8 }]]],
   ['beard', 'Beard', [['none', 'None', {}], ['short', 'Short', { beard: 1 }], ['full', 'Full', { beard: 1, beardFull: true }]]],
   ['voice', 'Voice', [['man', 'A man’s', {}], ['woman', 'A woman’s', {}]]],   /* whose cries are yours (core/voicelist.js; Session 3935) */
   ['build', 'Build', [['slight', 'Slight', { bulk: 0.9, shoulders: 0.94 }], ['middling', 'Middling', {}], ['broad', 'Broad', { bulk: 1.12, shoulders: 1.07 }]]],
 ];
-export const PLAIN = { skin: 'fair', hair: 'short', tint: 'dark', beard: 'none', voice: 'man', build: 'middling' };
+export const PLAIN = { sex: 'man', people: 'gate', skin: 'fair', hair: 'short', tint: 'dark', beard: 'none', voice: 'man', build: 'middling' };
 // a look with every row answered: what was asked for where that is one of the row's ids, and the plain one where it is not
 export const lookOf = (look) => Object.fromEntries(LOOKS.map(([k, , list]) => [k, look && list.some((q) => q[0] === look[k]) ? look[k] : PLAIN[k]]));
 /* what a look lays on a body's spec, under what is worn (recalc, below). A beard is the hair's colour */
 export function bodyOf(look) {
   const L = lookOf(look), o = Object.assign({}, ...LOOKS.map(([k, , list]) => list.find((q) => q[0] === L[k])[2]));
   if (o.beard) o.beard = o.hair;
+  const P = PEOPLES[L.people].body[L.sex]; for (const k in P) o[k] = k === 'bulk' || k === 'shoulders' ? (o[k] || 1) * P[k] : k === 'mass' ? P[k][L.build] : P[k];
   return o;
 }
+/* WHOSE PEOPLE ARE YOURS (Session 4102; Michael, 29 Dec 2026: man or woman, and one of three peoples, "with a small bonus for each people"; the three are docs/lore_canon.md, section 2).
+     name, say, gift   what the page says of it: what one of them is called, a sentence, and what it gives, in words
+     body              what being one lays on the body's spec, for a man and for a woman, over the rows of LOOKS: `bulk` and `shoulders` are of the build that was chosen, `mass` is
+                       one for each build, `tall` is the height (the body's scale, Player.rebuild). A man of the Gatelands is empty: he is what everybody was. A Markman's numbers are
+                       the Mark's own people's (world/markmen.js), a little nearer the middle, so that whatever is worn sits on them
+     usual             the looks one of them begins with on the glass: any of them may be changed
+     cold, trade, mp   the three gifts: how much slower the cold comes, how much better a price is, how much faster magicka comes back. None of them is asked of a blow */
+export const PEOPLES = {
+  gate: { name: ['Gatelander', 'Gatelander'], say: 'Farmers and herders who live beside the old gates.', gift: 'Your magicka comes back a little faster.', mp: 0.1,
+    body: { man: {}, woman: { tall: 0.965 } }, usual: { man: {}, woman: { hair: 'long', tint: 'auburn', build: 'slight' } } },
+  mark: { name: ['Markman', 'Markwoman'], say: 'Tall, broad people from the cold north, who row and cut timber.', gift: 'The cold takes longer to reach you.', cold: 0.2,
+    body: { man: { tall: 1.06, bulk: 1.1, shoulders: 1.08, limb: 1.02, brawn: 0.75, neck: 1.18, headScale: 1.235, span: 1.09, mass: { slight: 0.16, middling: 0.34, broad: 0.56 }, eyes: 0x6f7f88, face: 1 },
+      woman: { tall: 1.03, bulk: 1.07, shoulders: 1.05, brawn: 0.45, neck: 1.08, headScale: 1.2, span: 1.1, mass: { slight: 0.18, middling: 0.34, broad: 0.52 }, eyes: 0x5d7690, face: 0 } },
+    usual: { man: { skin: 'pale', hair: 'tail', tint: 'ash', beard: 'full' }, woman: { skin: 'pale', hair: 'long', tint: 'ash' } } },
+  coast: { name: ['Aurennais', 'Aurennais'], say: 'Traders and sailors from the warm south, quick on their feet and with words.', gift: 'Shops charge you a little less and pay you a little more.', trade: 0.05,
+    body: { man: { bulk: 0.95, shoulders: 0.98, limb: 0.96, eyes: 0x2e1e14, face: 2 }, woman: { tall: 0.965, bulk: 0.96, eyes: 0x2e1e14, face: 2 } },
+    usual: { man: { skin: 'olive', tint: 'black', beard: 'short' }, woman: { skin: 'olive', hair: 'long', tint: 'black', build: 'slight' } } },
+};
+/* the look one of a people begins with: every row of it */
+export const usualOf = (people, sex) => ({ ...PLAIN, voice: sex, ...PEOPLES[people].usual[sex], people, sex });
+/* what your people gives you of one of the gifts, or 0 */
+export const gift = (k) => PEOPLES[lookOf(S.c && S.c.look).people][k] || 0;
+/* how fast the cold of the land comes on you, against anybody else. Whatever else slows it is taken off here with it, and all of it together is never more than a third */
+export const coldPace = (...less) => Math.max(2 / 3, 1 - gift('cold') - less.reduce((a, v) => a + v, 0));
 
 const fresh = (make = {}) => {
   const laid = LAID[make.laid] ? make.laid : 'sword', ids = Object.keys(SKILLS), m = make.majors;
@@ -584,12 +611,15 @@ export function useItem(id) {
 }
 export const price = (id, selling) => {
   const v = ITEMS[id].value, k = perk('speech', 75) ? 0.2 : perk('speech', 25) ? 0.1 : 0;
-  return selling ? Math.max(1, Math.floor(v * (perk('speech', 100) ? 1 : 0.45 + k))) : Math.ceil(v * (1.25 - k));
+  const g = gift('trade'), buy = Math.ceil(v * (1.25 - k) * (1 - g));   /* (one of the Coast; and nobody is ever paid more for a thing than it costs them) */
+  return selling ? Math.max(1, Math.min(buy, Math.floor(v * (perk('speech', 100) ? 1 : 0.45 + k) * (1 + g)))) : buy;
 };
 
 /* the look is changed by name, as everything saved is: one row of it, to one of that row's ids */
-export function setLook(key, id) {
-  const next = lookOf({ ...S.c.look, [key]: id }); if (next[key] !== id || (S.c.look && S.c.look[key] === id)) return false;
+export const setLook = (key, id) => setLooks({ [key]: id });
+/* several rows of it at once: one of a people begins with all their looks (`usualOf`). Nothing of it is done if any is not a row's own */
+export function setLooks(o) {
+  const next = lookOf({ ...S.c.look, ...o }), ks = Object.keys(o); if (ks.some((k) => next[k] !== o[k]) || (S.c.look && ks.every((k) => S.c.look[k] === o[k]))) return false;
   S.c.look = next; recalc(true); return true;
 }
 
@@ -604,7 +634,7 @@ export function recalc(look) {
   /* a drink of the flask heals a share of the health you would have with no Vigour: what a drink is worth is the
      flask's own to raise, and Alchemy's, never Vigour's (his word on the card, 23 Dec 2026; Session 3462) */
   p.drinkBase = p.hpMax - at.hp;
-  p.mpAttr = at.regenK;   /* Will brings magicka back a little faster (actors/player.js) */
+  p.mpAttr = at.regenK * (1 + gift('mp'));   /* Will brings magicka back a little faster (actors/player.js) */
   p.mpMax = 40 + c.bonus.mp + at.mp + (perk('arcana', 75) ? 20 : 0);
   if (p.hpMax > hp0) p.hp += p.hpMax - hp0; p.hp = Math.min(p.hp, p.hpMax);
   /* the skill raised by use decides most of a blow; the attribute that feeds what is in the hand is the smaller part,

@@ -137,7 +137,7 @@ export function makeFigure() {
     if (hasBody !== bodyKey) {
       if (rig) PAGE.glance = 'body';
       drop();
-      rig = bodyFor(want.spec); anim = new HumanAnim(rig);
+      rig = bodyFor(want.spec); anim = new HumanAnim(rig, { scale: want.spec.tall || 1 });
       cape = cloakFor(rig, want.spec);   /* (null with none worn; Session 3640) */
       scene.add(rig.root); if (cape) scene.add(cape.mesh); hasBody = bodyKey; hasHand = ''; st.x = 1e9;
     }

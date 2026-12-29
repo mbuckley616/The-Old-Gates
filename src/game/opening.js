@@ -16,7 +16,7 @@
 // The void is two black surfaces, not a sky gone dark: a ring of black level with the glass, from its rim outward, and a
 // black bowl over it. What is seen through the glass is the vale itself, drawn as it always is.
 import { G, say } from './ctx.js';
-import { S, LAID, LOOKS, majorsFor, give, take, equip, setLook } from './state.js';
+import { S, LAID, LOOKS, PEOPLES, usualOf, setLooks, majorsFor, give, take, equip, setLook } from './state.js';
 import { CHALLENGE, setChallenge, stepOf } from './challenge.js';   /* the last row of the look's page (Session 3598), on a line of its own */
 /* the rows of that page: the look's, and how hard the fights are. What a row stands at, by its key */
 const CHOICES = [...LOOKS, ['challenge', 'Challenge', CHALLENGE.map((c) => [c.id, c.name])]], chosen = (k) => (k === 'challenge' ? CHALLENGE[stepOf(S.w)].id : S.c.look[k]);
@@ -98,7 +98,7 @@ const READ = {
 };
 
 let built = null, ui = null;
-const st = { on: false, stage: '', t: 0, row: 0, turn: 0, from: 0, drag: false, laid: null, name: '', want: '', lit: 0, full: '', typed: 0, lines: [], then: null, hold: 0, gap: 0, skip: 0, navWas: 0, near: null, seen: null, floor: null, fire: null, face: null, shine: null, y: 0, hint: '' };
+const st = { on: false, stage: '', t: 0, row: 0, mine: {}, turn: 0, from: 0, drag: false, laid: null, name: '', want: '', lit: 0, full: '', typed: 0, lines: [], then: null, hold: 0, gap: 0, skip: 0, navWas: 0, near: null, seen: null, floor: null, fire: null, face: null, shine: null, y: 0, hint: '' };
 
 // ---- what is drawn
 function marks() {
@@ -186,7 +186,7 @@ function page() {
     prev.addEventListener('click', () => step(-1)); next.addEventListener('click', () => step(1)); row.addEventListener('mouseenter', () => { if (st.stage === 'look') st.row = r; });
     return { row, dots, word, k, list };
   });
-  const told = el('div', 'op-told', look);
+  const told = el('div', 'op-told', look), gives = el('div', 'op-gives', look);
   const done = el('button', 'op-done', look); done.addEventListener('click', () => { if (st.stage === 'look' && !G.paused) looked(); });
   const turnTip = el('div', 'op-turn', look);
   /* held and drawn across the picture, the mouse turns the view round you */
@@ -212,7 +212,7 @@ function page() {
     else if (e.code === 'ArrowDown' || e.code === 'KeyS') move('lit', 1);
     else if (e.code === 'Enter' || e.code === 'KeyE' || e.code === 'Space') wanted(st.lit);
   });
-  return (ui = { root, says, ask, hint, skip, field, list, opts, look, rows, told, done, turnTip, card, cardName, cardDoes, cardMeans });
+  return (ui = { root, says, ask, hint, skip, field, list, opts, look, rows, told, gives, done, turnTip, card, cardName, cardDoes, cardMeans });
 }
 const speak = (line) => { st.full = line || ''; st.typed = 0; page().says.textContent = ''; page().says.classList.toggle('on', !!line); };
 /* several things said one after another: each arrives as speech does, stands for as long as it takes to read (SAID)
@@ -224,6 +224,11 @@ function hush() { st.lines = []; st.then = null; st.hold = st.gap = 0; speak('')
 const writes = () => say('pen');
 /* the light moved over the look's rows or the four answers, with the tick every other list has (Session 3779) */
 function move(k, d) { const n = (k === 'row' ? CHOICES : WANTS).length; st[k] = (st[k] + (d > 0 ? 1 : n - 1)) % n; say('ui_tick', null, 0.3); }
+/* a man or a woman, and which people: with it come the looks that are usual there, but for a row you have set yourself (Session 4102) */
+function born(key, id) {
+  const L = { ...S.c.look, [key]: id }; if (!LOOKS.find((q) => q[0] === key)[2].some((q) => q[0] === id) || S.c.look[key] === id) return false;
+  const U = usualOf(L.people, L.sex); for (const k in st.mine) U[k] = S.c.look[k]; return setLooks(U);
+}
 const go = (stage) => { st.stage = stage; st.t = 0; };
 
 /* the look is chosen: the view comes round behind you again, and only then does he notice you */
@@ -312,7 +317,7 @@ export const Opening = {
   get said() { return st.on ? st.full.slice(0, Math.floor(st.typed)) : ''; },
   /* a row of the look set to one of its ids, or stepped along from where it is (the row that is lit); and the look done.
      What the page's keys, its arrows and a pad all come to, and a check */
-  choose(key, id) { if (st.stage !== 'look' || !(key === 'challenge' ? setChallenge(CHALLENGE.findIndex((c) => c.id === id)) : setLook(key, id))) return false; say('ui_tick'); if (key === 'voice') G.emit('voice'); /* and you hear it (core/voicelist.js) */ return true; },
+  choose(key, id) { if (st.stage !== 'look' || !(key === 'challenge' ? setChallenge(CHALLENGE.findIndex((c) => c.id === id)) : key === 'sex' || key === 'people' ? born(key, id) : setLook(key, id))) return false; if (key !== 'sex' && key !== 'people') st.mine[key] = true; say('ui_tick'); if (key === 'voice' || key === 'sex') G.emit('voice'); /* and you hear it (core/voicelist.js) */ return true; },
   step(d) { const [k, , list] = CHOICES[st.row], i = list.findIndex((q) => q[0] === chosen(k)); return this.choose(k, list[(i + d + list.length) % list.length][0]); },
   looked() { looked(); },
   /* the title's New Game (main.js, on 'glass'): a new character stood up over the valley, and the glass hung under them */
@@ -388,13 +393,14 @@ export const Opening = {
         st.turn -= Input.padLook[0] * 2.6 * real;
       }
       /* the body is seen whole while its build is chosen, and from the chest up for the rest */
-      const c = G.cam, whole = CHOICES[st.row][0] === 'build', hard = CHOICES[st.row][0] === 'challenge';
+      const c = G.cam, born = CHOICES[st.row][0] === 'sex' || CHOICES[st.row][0] === 'people', whole = born || CHOICES[st.row][0] === 'build', hard = CHOICES[st.row][0] === 'challenge';
       c.yaw = damp(c.yaw, Math.PI + st.turn, 9, real); c.pitch = FACE.pitch; c.want = FACE.arm; c.narrow = damp(c.narrow || 0, whole ? 0 : FACE.narrow, 5, real);
       u.rows.forEach((o, r) => {
         const i = o.list.findIndex((q) => q[0] === chosen(o.k)); o.row.classList.toggle('lit', r === st.row);
         if (o.dots) o.dots.forEach((b, j) => b.classList.toggle('on', j === i)); else if (o.word.textContent !== o.list[i][1]) o.word.textContent = o.list[i][1];
       });
-      const told = hard ? CHALLENGE[stepOf(S.w)].line + ' It can be changed at any time from the pause.' : ''; if (u.told.textContent !== told) u.told.textContent = told;
+      const told = hard ? CHALLENGE[stepOf(S.w)].line + ' It can be changed at any time from the pause.' : born ? PEOPLES[S.c.look.people].name[S.c.look.sex === 'woman' ? 1 : 0] + '. ' + PEOPLES[S.c.look.people].say : '', gives = born ? PEOPLES[S.c.look.people].gift : '';
+      if (u.told.textContent !== told) u.told.textContent = told; if (u.gives.textContent !== gives) u.gives.textContent = gives;
       const dk = Input.pad ? 'A' : 'Enter', tip = Input.pad ? 'Right stick to turn' : 'Hold the mouse and drag to turn';
       if (u.doneKey !== dk) { u.doneKey = dk; u.done.innerHTML = key(dk) + 'Done'; u.turnTip.textContent = tip; }
       if (!G.paused && Input.navTake) looked();
