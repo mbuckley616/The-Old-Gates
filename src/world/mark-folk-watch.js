@@ -126,6 +126,8 @@ export const Watch = {
 export function raiseWatch(g) {
   Watch.men = WATCH.map((r, i) => new Sentry(r, i, g));
   const by = {}; for (const m of Watch.men) { const k = m.short.split(':')[0]; (by[k] = by[k] || []).push(m); }
-  for (const k in by) { const men = by[k], n = men.length, list = men.map((m) => { const st = { id: m.short, look: plain(+m.kind.slice(10), m.id).look, scale: m.scale, weapon: 'axe', shield: true, hp: PATROL.hp, power: PATROL.power, where: () => (G.patrolOff || !m.on || m.y === null ? null : { x: m.x, z: m.z, yaw: m.home, y: m.y, hold: true }), show: (onIt, sol) => m.show(onIt, sol, st) }; return st; }); if (G.crownPost) G.crownPost({ id: 'mark-' + k, zone: 'mark', x: men.reduce((s, m) => s + m.x, 0) / n, z: men.reduce((s, m) => s + m.z, 0) / n, rooms: null, stations: () => list }); }
+  /* the city is one street over another: a post answers what is on its own, never what is over or under it */
+  const def = {}, level_ = (m) => (def[m.short.split(':')[0]].alarm || []).some((f) => Math.abs(f.pos.y - m.y) < 5);
+  for (const k in by) { const men = by[k], n = men.length, list = men.map((m) => { const st = { id: m.short, look: plain(+m.kind.slice(10), m.id).look, scale: m.scale, weapon: 'axe', shield: true, hp: PATROL.hp, power: PATROL.power, where: () => (G.patrolOff || !m.on || m.y === null ? null : { x: m.x, z: m.z, yaw: m.home, y: m.y, hold: k === 'wall' || !level_(m) }), show: (onIt, sol) => m.show(onIt, sol, st) }; return st; }); def[k] = { sight: 28, id: 'mark-' + k, zone: 'mark', x: men.reduce((s, m) => s + m.x, 0) / n, z: men.reduce((s, m) => s + m.z, 0) / n, rooms: null, stations: () => list }; if (G.crownPost) G.crownPost(def[k]); }
   if (!Patrol.posts.includes(Watch)) Patrol.posts.push(Watch); G.markwatch = Watch;
 }
