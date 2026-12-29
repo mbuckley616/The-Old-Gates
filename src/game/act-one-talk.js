@@ -221,8 +221,10 @@ TALKS.oswin = { root: () => (!has('oswin') ? 'knocked' : again('oswin', 'held', 
 
 // ---------------------------------------------------------------- step 8: Captain Ronan. `leave` is handed in by the door's own file (world/act-gate.js)
 let give_ = () => {}; const leave = () => give_(); export const wireDoor = (f) => { give_ = f; };
+/* the old stone beside his door (`act:run`, world/oldstones.js), to one who asks: asleep, awake, and once you have touched it. A draft (Session 4101); every other line of his is as Michael passed it */
+const ASK_STONE = ['What’s the old stone by the door?', 'stone'];
 const RONAN = {
-  turned: ['The Crown holds this door. Nobody goes in but by my leave, and I don’t give it.', [['What’s inside?', 'inside'], bye]],
+  turned: ['The Crown holds this door. Nobody goes in but by my leave, and I don’t give it.', [['What’s inside?', 'inside'], ASK_STONE, bye]],
   inside: ['Wind. You can hear it through the bars if you stand where I stand.', [bye]],
   paper: ['The Crown holds this door.', [['(You hand him the sealed paper.)', 'reads'], ['You could see the village from here.', 'saw']]],
   saw: ['All night.', [['(You hand him the sealed paper.)', 'reads'], ['You could have come down.', 'down']]],
@@ -233,9 +235,10 @@ const RONAN = {
   strike2: ['That’s twice. I can count to two.', [['(He stands where he was.)', null]]],
   fight: ['All right.', [['(He fights you.)', null]]],
   beaten: ['Go in, then. I’ll write that I was beaten. It’ll make a change to write something true.', [['(He stands aside. The bars go up.)', null]]],
-  open: ['You have my leave. I’d use it before I read that again.', [bye]],
-  openfought: ['It’s open. You know how it came to be open.', [bye]],
-  out: ['I’d put you in the book already. I’ll have to cross that out.', [bye]],
+  open: ['You have my leave. I’d use it before I read that again.', [ASK_STONE, bye]],
+  openfought: ['It’s open. You know how it came to be open.', [ASK_STONE, bye]],
+  out: ['I’d put you in the book already. I’ll have to cross that out.', [ASK_STONE, bye]],
+  stone: [() => (S.c.swift ? 'You put your hand on it, and now you run like that. I’ve stood beside that stone for nine years, and I never touched it. My orders are the door.' : flag(LIT) ? 'It lit up while you were in there. Nobody has touched it. I’ve told my men to leave it alone. You’re not one of my men.' : 'It was here before any of us were. It’s never done anything. I’ve still had to put it in the report every night for nine years. “Stone: no change.”'), [bye]],
   stirs: [STREET.ronan[0], [bye], () => heard('stirs:ronan')],
 };
 export const STRUCK = [RONAN.strike1[0], RONAN.strike2[0], RONAN.fight[0], RONAN.beaten[0]];
