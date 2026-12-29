@@ -7,19 +7,21 @@
      mark-gatehall-first.js    the first weight, LOAD IT; and the bars on the stairs in the walls. mark-gatehall-push.js is the look of somebody who pushes a block
      mark-gatehall-second.js   the second, BALANCE IT
      mark-gatehall-third.js    the third, LET GO OF IT
+     mark-gatehall-fight.js    the giant's fight in it, and how he is found after it (Session 4036)
      mark-gatehall-live.js     the trolls, the gargoyles, the fire, the chest
    He is the giant of actors/titan.js, told on the way in which hall he is in (`Him.stand`). What this hall tells whoever wants to know: `G.emit('titan-weight', n)` as the n-th weight comes to rest, and one
    of his three faces is awake for each; and `G.emit('titan-free')` as the mountain stands clear of his hands after the third. THERE PIECE 10 BEGINS. A hall come into again after that is `free()`: his load is at LOAD.at[3], nothing of
    mine that moves or fights is about, and no moment is given: ask it on `Him.stand` */
 import { G } from '../game/ctx.js';
 import { on } from './mark-plan.js';
-import { ID, UP, MID, LOW, NORTH, HALL, STAIR, STAIR2, WEIGHTS, WAY } from './mark-gatehall-plan.js';
+import { ID, UP, MID, LOW, NORTH, HALL, STAIR, STAIR2, WEIGHTS, WAY, LOAD } from './mark-gatehall-plan.js';
 import { shell } from './mark-gatehall-shell.js';
 import { Weight, Foot, Load } from './mark-gatehall-weight.js';
 import { First, Bars, FLAG, LANES } from './mark-gatehall-first.js';
 import { Second, FLAG2 } from './mark-gatehall-second.js';
 import { Third, FLAG3 } from './mark-gatehall-third.js';
 import { Lean } from './mark-gatehall-push.js';
+import { left, fightJumps } from './mark-gatehall-fight.js';
 import { who, CHEST, FIRE, SPOT, WOKEN, giveRest, rested, plinths } from './mark-gatehall-live.js';
 import { FIRE_IN } from './mark-loch-stone.js';
 import { Him, HERE as HIS, bring } from '../actors/titan.js';
@@ -42,7 +44,7 @@ function* build(g, zone) {
 /* the lamp in each weight's room lights that room's own stone, and goes where the weight goes: from across the hall it is lit windows (the shader's last three fires) */
 const lamps = () => H.weights.forEach((w, i) => FIRE_IN.uFires.value[15 + i].set(w.row.x, w.y - 3.4, w.row.z, 13));
 /* whoever comes in finds him here, and the weights as they were left */
-function arrive() { H.first.reset(); H.second.reset(); H.third.reset(); H.load.set([FLAG, FLAG2, FLAG3].filter((f) => flag(f)).length); H.warned = H.pinned = false; Him.stand({ zone: ID, group: H.group, floor: 0, load: H.foot.y }); Him.sleep(); for (let i = 0; i < H.load.n; i++) Him.wake(FACES[i], true); H.shown = false; }
+function arrive() { H.first.reset(); H.second.reset(); H.third.reset(); H.load.set([FLAG, FLAG2, FLAG3].filter((f) => flag(f)).length); H.warned = H.pinned = false; Him.stand({ zone: ID, group: H.group, floor: 0, load: H.foot.y }); Him.sleep(); for (let i = 0; i < H.load.n; i++) Him.wake(FACES[i], true); H.shown = false; Him.bears = (y) => H.load.at(Math.min(y, LOAD.at[3])); H.left = false; }
 /* the order his faces wake in: the one that looks at the doors, the one to the right of it, and the blind one last */
 const FACES = [0, 1, 2];
 G.on('titan-weight', (n) => { if (G.zone === ID) Him.wake(FACES[n - 1]); });
@@ -51,7 +53,7 @@ function tick(p, real, room) {
   const dt = Math.min(0.1, Math.max(0, G.t - H.t)); H.t = G.t; if (!(dt > 0)) return; H.first.step(dt, p); H.second.step(dt, p); H.third.step(dt, p); lamps(); for (const b of H.bars) b.step(dt, p);
   if (!H.first.leans && !H.second.leans) Lean.step(dt, p, null); room.wake = rested() ? WOKEN : DOOR;
   /* his shape may come a moment after one is in here: he is stood up as soon as it has, and not before he can be */
-  if (Him.body && !H.shown) { H.shown = true; Him.go(Him.t); }
+  if (Him.body && !H.shown) { H.shown = true; Him.go(Him.t); } if (Him.body && !H.left && left()) H.left = true;
   /* before one steps off: the ledge says what a fall is */
   if (!H.pinned && H.third.stage === 0 && Math.abs(p.pos.y - NORTH) < 1.5 && Math.hypot(p.pos.x - 60, p.pos.z + 84) < 14) { H.pinned = true; G.emit('note', 'Three iron pins hold this one back. Strike them out.'); }
   if (!H.warned && p.pos.z < 132 && p.pos.z > 104 && Math.abs(p.pos.y - UP) < 1.6) { H.warned = true; G.emit('note', 'The floor is seventy metres down. A fall kills. A glide does not.'); }
@@ -69,6 +71,7 @@ export const GATEHALL = {
   jumps: (kit) => {
     const get = (n, more) => () => { kit.blooded(); kit.glider(200); [FLAG, FLAG2, FLAG3].forEach((f, i) => setFlag(f, i < n)); for (const k of ['0', '1', '2']) delete S.w.dead['mark:gatehall:garg:' + k]; if (more) more(); }, row = (name, what, say, at, y, setup) => ({ name, what, hour: 12, zone: ID, say, at, y, setup });
     return {
+      ...fightJumps(row, get, kit),
       'mark-gatehall': row('The hall of the gate of stone', 'just inside the great doors at the head of the loch, on a ledge seventy metres up: a hall two hundred metres long, and the giant with three faces who holds up the mountain in the middle of it, with three weights of stone hung on chains about him, each as big as a house', 'Go along the wall to the left, to the weight that hangs level with you.', [0, 139, 0], UP + WAY.up, get(0)),
       'mark-gatehall-load': row('The gate of stone: the first weight', 'on the walk beside the first of the three hung weights, behind two blocks that stand in grooves. Walk at a block and it slides', 'Push both blocks on to the weight. Then stand on it.', [91.4, LANES[0], Math.PI / 2], UP, get(0)),
       'mark-gatehall-even': row('The gate of stone: the second weight', 'on the west walk, before the second of the hung weights, which leans. Its two blocks have slid to the low end', 'Go out on to it and push the blocks toward the high end, until it hangs level.', [-86, 68, -Math.PI / 2], MID, get(1)),

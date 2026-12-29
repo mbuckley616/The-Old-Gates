@@ -237,7 +237,7 @@ export const along = (a, b, pole, out) => { _x.subVectors(b, a).normalize(); _z.
 /* what each arm is at rest, in the hall's metres: its joints, and the frames its stones were carved in */
 export const ARMS = ORDER.map(([i, s]) => { const Y = new M4().makeRotationY(i * A3), at = (v) => new V3(v[0] * s, v[1], v[2]).applyMatrix4(Y), sh = at(ARM.sh), el = at(ARM.el), wr = at(ARM.wr), line = wr.clone().sub(sh).normalize(), pole = el.clone().sub(sh); pole.addScaledVector(line, -pole.dot(line)).normalize(); return { i, s, n: i + (s > 0 ? 'R' : 'L'), Y, Yi: Y.clone().invert(), sh, el, wr, palm: at(ARM.palm), pole, l1: sh.distanceTo(el), l2: el.distanceTo(wr), up: along(sh, el, pole, new M4()).clone().invert(), fo: along(el, wr, pole, new M4()).clone().invert() }; });
 export const Him = {
-  body: null, t: 0, rate: 1, waves: [], look: 0, over: 0, mind: null /* the fight, while there is one (actors/titan-fight.js): it poses him in the clock's place */, up: 0 /* how far the rock over him has gone up */,
+  body: null, t: 0, rate: 1, waves: [], look: 0, over: 0, mind: null /* the fight, while there is one (actors/titan-fight.js): it poses him in the clock's place */, up: 0 /* how far the rock over him has gone up */, bears: null,
   /* which of his faces are awake (`wake`, `sleep`). One that sleeps does not turn, its eyes are dark, and its two arms never let go of the rock; asleep in all three he is a statue */
   awake: [true, true, true], shine: [0, 0, 0],
   build(g) {
@@ -274,7 +274,7 @@ export const Him = {
     });
   },
   /* the rock overhead goes up off him by so much (the third weight is down), or comes back */
-  lift(by) { this.up = by; if (this.rock) { this.rock.position.y = by; this.rock.updateMatrix(); } rock.y0 = TITAN.load + by; },
+  lift(by) { this.up = by; if (this.rock) { this.rock.position.y = by; this.rock.updateMatrix(); } rock.y0 = TITAN.load + by; if (HERE.zone !== ZONE && this.bears) this.bears(TITAN.load + by); /* (another hall moves its own: world/mark-gatehall-fight.js) */ },
   /* a place on him: a stone by name, and a point of it as he holds the load; the floor that is there, in the hall */
   spot(name, x, y, z) { const B = this.body; _d.set(x, y, z).applyMatrix4(B.bones[this.no[name]].matrixWorld); B.gather(_d); const g = B.ground(_d.x, _d.z, _d.y + 3, -1e9); return g < -1e8 ? null : new V3(_d.x, g, _d.z); },
   put(name, at, yaw) { const q = this.spot(name, ...at), p = G.player; if (!q) return false; Grip.on = false; p.hung = null; p.mode = 'move'; p.act = null; p.pos.copy(q); p.vel.set(0, 0, 0); p.grounded = true; p.stone = this.no[name]; if (yaw !== undefined) { p.yaw = yaw; G.cam.yaw = yaw; } G.cam.init = false; this.body.gather(p.pos); return true; },
