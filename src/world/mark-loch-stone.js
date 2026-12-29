@@ -85,13 +85,13 @@ export class Hew {
 /* the fires that stand here, for what they light after dark: x, y, z and how far each reaches. (The three lamps the game has go to the three nearest you: from the loch the stair was black) */
 export const FIRE_U = { uFires: { value: [...Array(16)].map(() => new THREE.Vector4(0, -999, 0, 1)) } };
 /* and in the hall behind the doors (Session 4033), where no snow comes and it is always as dark as it is: `hewn(true)`, with fires of its own */
-export const FIRE_IN = { uFires: { value: [...Array(16)].map(() => new THREE.Vector4(0, -999, 0, 1)) } };
+export const FIRE_IN = { uFires: { value: [...Array(18)].map(() => new THREE.Vector4(0, -999, 0, 1)) } };
 const HEWN = [];
 const DRY = [['      c *= mix(vec3(1.0), vec3(0.62, 0.84, 1.5)', '      /* rime under'], ['      /* rime under', '      diffuseColor.rgb = c;']];
 export function hewn(inside = false) {
-  const own = { key: inside ? 'mark-gatehall-hewn' : 'mark-loch-hewn', uniforms: inside ? FIRE_IN : FIRE_U }, dry = (src) => (inside ? DRY.reduce((t, [p, q]) => t.slice(0, t.indexOf(p)) + t.slice(t.indexOf(q)), src) : src), lit = (src) => (inside ? src.replace('uNight > 0.02 && vWPos.y < 95.0', 'true').replace('* uNight * 0.62', '* 0.9') : src);
+  const own = { key: inside ? 'mark-gatehall-hewn' : 'mark-loch-hewn', uniforms: inside ? FIRE_IN : FIRE_U }, dry = (src) => (inside ? DRY.reduce((t, [p, q]) => t.slice(0, t.indexOf(p)) + t.slice(t.indexOf(q)), src) : src), lit = (src) => (inside ? src.replace('uNight > 0.02 && vWPos.y < 95.0', 'true').replace('* uNight * 0.62', '* 0.9').replace('i < 16', 'i < 18') : src);
   return HEWN[+inside] || (HEWN[+inside] = lambert({ vertexColors: true, side: THREE.DoubleSide }, {
-    ...own, vpars: 'attribute vec4 aU; varying vec4 vU; varying vec3 vWN; varying vec3 vCut;', vnormal: 'vU = aU; vCut = position; vWN = normalize(mat3(modelMatrix) * normal);', fpars: 'varying vec4 vU; varying vec3 vWN; varying vec3 vCut; uniform sampler2D noiseTex; uniform vec4 uFires[16]; uniform float uNight; vec3 skinC;',
+    ...own, vpars: 'attribute vec4 aU; varying vec4 vU; varying vec3 vWN; varying vec3 vCut;', vnormal: 'vU = aU; vCut = position; vWN = normalize(mat3(modelMatrix) * normal);', fpars: ('varying vec4 vU; varying vec3 vWN; varying vec3 vCut; uniform sampler2D noiseTex; uniform vec4 uFires[16]; uniform float uNight; vec3 skinC;').replace('uFires[16]', inside ? 'uFires[18]' : 'uFires[16]'),
     fcolor: dry(/* glsl */`{
       vec3 nn = normalize(vWN) * (gl_FrontFacing ? 1.0 : -1.0), wp = vCut /* where it was cut, so that a thing that moves keeps its grain */; vec2 uv = vU.xy; float kind = floor(vU.z + 0.5), side = wp.x * 0.62 - wp.z * 0.78;
       float n1 = texture2D(noiseTex, uv * 0.021 + wp.y * 0.003).r, n2 = texture2D(noiseTex, uv * 0.13).g, n3 = texture2D(noiseTex, uv * 0.71).b, n4 = texture2D(noiseTex, wp.xz * 0.043 + wp.y * 0.031).a;

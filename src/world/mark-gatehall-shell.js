@@ -18,6 +18,7 @@ const doorway = (s, i, t) => (s.id === 's' && i === 4 && t === 2 ? { half: WAY.h
 function* walls(g, zone) {
   for (const s of SIDES) {
     const S = stones(), L = s.n * s.w; S.in(s.at);
+    const box = (u0, u1, y0, y1, d0, d1) => { const A = s.at(u0, 0, d0), B = s.at(u1, 0, d1); zone.box((A[0] + B[0]) / 2, (A[2] + B[2]) / 2, abs(A[0] - B[0]) / 2, abs(A[2] - B[2]) / 2, 0, y0, y1); };
     for (let t = 0; t < 5; t++) {
       const a = TIERS[t], b = TIERS[t + 1], h = b - a, rows = Math.round(h / 9), step = 2.9, n = 4;
       /* the piers: a few stones each, and each a little out of line with the next */
@@ -26,8 +27,8 @@ function* walls(g, zone) {
       for (let i = 0; i < s.n; i++) {
         const u0 = i * s.w + 2.7, u1 = (i + 1) * s.w - 2.7, m = (u0 + u1) / 2, D = doorway(s, i, t), y1 = b - 2;
         /* the opening, closed by blocks that lean out over the ones below: four a side, and one across */
-        S.ink(INK.pier, KINDS.cut); for (let k = 0; k < n; k++) { const out = (k + 1) * (u1 - u0) / 2 / (n + 0.6), y = y1 - (n - k) * step; S.block(u0 - 0.2, u0 + out, y, y + step, 1 + S.rnd() * 0.2, 6.2, 0.26, { back: true }); S.block(u1 - out, u1 + 0.2, y, y + step, 1 + S.rnd() * 0.2, 6.2, 0.26, { back: true }); }
-        S.ink(INK.band, KINDS.cut); S.block(i * s.w, (i + 1) * s.w, y1, b, -0.5, 6.4, 0.3, { back: true });
+        S.ink(INK.pier, KINDS.cut); for (let k = 0; k < n; k++) { const out = (k + 1) * (u1 - u0) / 2 / (n + 0.6), y = y1 - (n - k) * step; S.block(u0 - 0.2, u0 + out, y, y + step, 1 + S.rnd() * 0.2, 6.2, 0.26, { back: true }); S.block(u1 - out, u1 + 0.2, y, y + step, 1 + S.rnd() * 0.2, 6.2, 0.26, { back: true }); box(u0, u0 + out, y, y + step, 1.1, 6); box(u1 - out, u1, y, y + step, 1.1, 6); }
+        S.ink(INK.band, KINDS.cut); S.block(i * s.w, (i + 1) * s.w, y1, b, -0.5, 6.4, 0.3, { back: true }); box(i * s.w, (i + 1) * s.w, y1, b, -0.4, 6.2);
         /* the rock behind it */
         S.ink(INK.back, KINDS.rock); if (!D) for (let r = 0; r < rows; r++) for (const [p, q] of [[u0 - 0.5, m + (r % 2 ? 1.6 : -1.6)], [m + (r % 2 ? 1.6 : -1.6), u1 + 0.5]]) S.block(p, q, a + r * h / rows, a + (r + 1) * h / rows, 5.5 + S.rnd() * 0.5, 8, 0.4, { back: true });
         else { S.block(u0 - 0.5, m - D.half, a, y1, 5.5, 8.2, 0.3); S.block(m + D.half, u1 + 0.5, a, y1, 5.5, 8.2, 0.3); S.block(m - D.half, m + D.half, a + D.high, y1, 5.5, 8.2, 0.3); S.ink(INK.band, KINDS.cut); for (const e of [-1, 1]) S.block(m + e * D.half - (e > 0 ? 0 : 1), m + e * D.half + (e > 0 ? 1 : 0), a, a + D.high + 0.8, 5.1, 6, 0.15); S.block(m - D.half - 1.6, m + D.half + 1.6, a + D.high, a + D.high + 1.5, 4.9, 6, 0.18); }
@@ -35,7 +36,6 @@ function* walls(g, zone) {
     }
     g.add(S.mesh('mark:gatehall:wall:' + s.id, hewn(true))); yield;
     /* solid: each pier, and the rock behind, with its doors left out of it */
-    const box = (u0, u1, y0, y1, d0, d1) => { const A = s.at(u0, 0, d0), B = s.at(u1, 0, d1); zone.box((A[0] + B[0]) / 2, (A[2] + B[2]) / 2, abs(A[0] - B[0]) / 2, abs(A[2] - B[2]) / 2, 0, y0, y1); };
     for (let i = 0; i <= s.n; i++) box(max(0, i * s.w - 2.7), min(L, i * s.w + 2.7), -2, TOP, 0.1, 8);
     for (let i = 0; i < s.n; i++) { let y = -2; const u0 = i * s.w, u1 = u0 + s.w, m = (u0 + u1) / 2; for (let t = 0; t < 5; t++) { const D = doorway(s, i, t); if (!D) continue; box(u0, u1, y, TIERS[t] - 0.05, 5.6, 8.2); box(u0, m - D.half, TIERS[t] - 0.05, TIERS[t] + D.high, 5.6, 8.2); box(m + D.half, u1, TIERS[t] - 0.05, TIERS[t] + D.high, 5.6, 8.2); y = TIERS[t] + D.high; } box(u0, u1, y, TOP, 5.6, 8.2); }
     yield;
@@ -68,7 +68,7 @@ function* walks(g, zone) {
     for (const c of w.edge) kerb(c); yield;
   }
   /* brackets, three stones each, one out over another */
-  S.ink(INK.pier, KINDS.cut); const br = (f, y) => { S.in(f); for (let k = 0; k < 3; k++) S.block(-2.2 + k * 0.25, 2.2 - k * 0.25, y - 1.1 - (k + 1) * 1.7, y - 1.1 - k * 1.7, -9.6 + k * 3, 0.6, 0.2); S.in(HERE); };
+  S.ink(INK.pier, KINDS.cut); const br = (f, y) => { S.in(f); for (let k = 0; k < 3; k++) { const w = 2.2 - k * 0.25, y1 = y - 1.1 - k * 1.7, A = f(-w, 0, -9.6 + k * 3), B = f(w, 0, 0.4); S.block(-w, w, y1 - 1.7, y1, -9.6 + k * 3, 0.6, 0.2); zone.box((A[0] + B[0]) / 2, (A[2] + B[2]) / 2, abs(A[0] - B[0]) / 2, abs(A[2] - B[2]) / 2, 0, y1 - 1.7, y1 - 0.05); } S.in(HERE); };
   for (const [z, y] of [[61, UP], [84, UP], [107, UP], [61, MID], [84, MID]]) br((a, b, c) => [X + c, b, z + a], y); for (const z of [61, 84]) br((a, b, c) => [-X - c, b, z + a], MID); for (const x of [-50, -30, 30, 50, 70]) br((a, b, c) => [x + a, b, Z1 + c], UP); for (const x of [-10, 10]) { br((a, b, c) => [x + a, b, Z1 + c], UP); S.block(x - 2, x + 2, UP - 4.5, UP - 1.1, 117.5, 129, 0.2); S.block(x - 1.7, x + 1.7, UP - 9, UP - 4.5, 121, 130, 0.2); } yield;
   /* the bridge: four legs that stand in what he has broken, and stepped arches between them */
   const LEG = [-60, -20, 20, 60]; for (const x of LEG) { for (let r = 0; r < 4; r++) { S.ink(r % 2 ? INK.pier : INK.band, KINDS.cut); S.block(x - 3, x + 3, r * 7.1 - 1, (r + 1) * 7.1 - 1, 94.6, 100.4, 0.3); } zone.box(x, 97.5, 3, 2.9, 0, -2, 27.4); } S.ink(INK.pier, KINDS.cut);
