@@ -69,15 +69,16 @@ import { LOCH } from './mark-loch.js';
 import { HEIGHTS } from './mark-heights.js';
 import { SHORE } from './mark-shore.js';
 import { MINE } from './mark-mine.js';
+import { STONES } from './mark-stones.js';
 import { WILD } from './mark-wild.js';
 import { GATEHALL } from './mark-gatehall.js';
 import { ROOMS } from './mark-rooms.js';
 import { FOLK } from './mark-folk.js';
 import { LAMPS } from './mark-lamps.js';
-import { STONES } from './mark-stones.js';
+import { GOING } from './mark-ships.js';   /* the ships that go about, of piece 17 too (Session 4049) */
 import { SOUNDS } from './mark-sounds.js';   /* the sounds and the music, piece 17's second half (Session 4045) */
 
-export const MARK_PARTS = [KIT, STREET, EAST, WEST, KEEP, HARBOUR, PORT, LOCH, GATEHALL, HEIGHTS, SHORE, MINE, WILD, ROOMS, FOLK, LAMPS, LANDING, STONES, SOUNDS];
+export const MARK_PARTS = [KIT, STREET, EAST, WEST, KEEP, HARBOUR, PORT, LOCH, GATEHALL, HEIGHTS, SHORE, MINE, STONES, WILD, ROOMS, FOLK, LAMPS, LANDING, SOUNDS, GOING];
 MARK_PARTS.forEach(part);
 const all = (k) => MARK_PARTS.flatMap((p) => p[k] || []), have = (k) => MARK_PARTS.filter((p) => p[k]);
 
