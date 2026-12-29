@@ -26,9 +26,9 @@ import { moveSet, setMove } from './earned.js';   /* and in the game itself, wha
 import { Four } from './mixfour.js';   /* shadow's and light's jump, wind's and water's dodge (Session 3699) */
 
 const V3 = THREE.Vector3;
-export const ACTIONS = ['sprint', 'jump', 'dodge', 'air'];
+export const ACTIONS = ['sprint', 'jump', 'dodge', 'air', 'guard'];   /* the guard is stone's alone so far: a wall out of the ground (Session 4046) */
 /* which school has something for which action. The rest of the table is empty, and the page says why */
-export const HAS = { sprint: ['uisce', 'cloch', 'gaoth'], jump: ['uisce', 'cloch', 'scath', 'solas'], dodge: ['tine', 'uisce', 'gaoth', 'scath'], air: ['tine', 'gaoth', 'solas'] };
+export const HAS = { sprint: ['uisce', 'cloch', 'gaoth'], jump: ['uisce', 'cloch', 'scath', 'solas'], dodge: ['tine', 'uisce', 'gaoth', 'scath'], air: ['tine', 'gaoth', 'solas'], guard: ['cloch'] };
 /* sets to begin from. The first is his own example, and no more than he named */
 export const SETS = [
   { name: 'Water, stone, fire', set: { sprint: 'uisce', jump: 'cloch', dodge: null, air: 'tine' } },
@@ -62,6 +62,7 @@ export const Mixed = {
       if (a === 'sprint') { if (o === 'uisce') c.icy(false); c.stoneway.runK = 0; }
       if (a === 'jump') { p.charge = -1; this.spout = null; Four.let(a); }
       if (a === 'air') { if (o === 'tine' && c.pw && c.pw.kind === 'fly') c.ended(p); if (o === 'gaoth') p.gliding = false; if (o === 'solas') c.unpane(); }
+      if (a === 'guard') c.stoneway.up = 0;
       if (a === 'dodge' && c.pw && c.pw.kind === { tine: 'burst', gaoth: 'gale', uisce: 'flow' }[o]) c.ended(p);
     });
     c.ways(p);

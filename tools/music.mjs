@@ -32,6 +32,11 @@ for (const [id, P] of Object.entries(PIECES)) {
   const b = 60 / P.bpm, intro = P.intro.beats * b, body = P.body.beats * b, t0 = 3, lapAt = t0 + 0.1 + intro + body, liftAt = lapAt + 2 * P.bar * b, endAsk = lapAt + body * 0.75, secs = endAsk + P.end.beats * b + 9;
   runs.push({ id, secs, script: [[0, 'music', 'vale'], [t0, 'music', id], [liftAt, 'lift', true], [endAsk, 'music', 'vale']], seams: { 'begins': t0 + 0.1, 'comes round': lapAt, 'lift': liftAt + P.bar * b, 'ending': endAsk + 0.5 }, fight: [t0 + 0.1 + intro, endAsk] });
 }
+{ /* the giant's by the parts of his fight (Session 4050): `--only=giant-2,giant-3,giant-blows`; the last has a hand come down every seven seconds, a drum and nothing else on it */
+  const P = PIECES.giant, b = 60 / P.bpm, t0 = 0.1 + P.intro.beats * b, lap = P.body.beats * b;
+  for (const n of [2, 3]) runs.push({ id: 'giant-' + n, secs: t0 + lap + 22, script: [[0, 'grow', n], [0, 'music', 'giant'], [t0 + lap, 'lift', true], [t0 + lap + 14, 'music', 'vale']], seams: { 'comes round': t0 + lap }, fight: [t0, t0 + lap] });
+  runs.push({ id: 'giant-blows', secs: 60, script: [[0, 'music', 'giant'], ...[12, 19, 26, 33, 40].map((t) => [t, 'dip', 0.88])], seams: {}, fight: [t0, 59] });
+}
 for (const [id, P] of Object.entries(WOOD)) {
   const lap = P.beats * 60 / P.bpm, t0 = 0.2;
   runs.push({ id, secs: lap + 14, script: [[0, 'music', id]], seams: { 'comes round': t0 + lap }, fight: [1, lap + 1] });
@@ -57,6 +62,7 @@ for (const [id, P] of Object.entries(WOOD)) {
 { /* the Mark's four (Session 4045): `--only=mark-snow,mark-day,mark-day-2,mark-night,mark-night-2,mark-keep`; `mark-walk` is the open snow, the city, the keep, the city, dusk, a fight, the city again, the snow and a death */
   const { MARKS } = await import('../src/core/mark-scores.js');
   for (const [id, P] of Object.entries(MARKS)) for (let n = 0; n < P.cycle; n++) { const lap = P.beats * 60 / P.bpm; runs.push({ id: id + (n ? '-' + (n + 1) : ''), lap: n, secs: lap + 14, script: [[0, 'music', id]], seams: { 'comes round': 0.2 + lap }, fight: [1, lap + 1] }); }
+  { const P = MARKS['mark-hum'], lap = P.beats * 60 / P.bpm; for (const n of [1, 2, 3]) runs.push({ id: 'mark-hum-face' + n, secs: lap + 6, script: [[0, 'grown', ['mark-hum', n]], [0, 'music', 'mark-hum']], seams: {}, fight: [1, lap] }); }   /* with so many of his faces awake (Session 4050) */
   runs.push({ id: 'mark-walk', secs: 132, script: [[0, 'music', 'mark-snow'], [24, 'music', 'mark-day'], [46, 'music', 'mark-keep'], [64, 'music', 'mark-day'], [78, 'music', 'mark-night'], [94, 'music', 'skirmish'], [104, 'music', 'mark-night'], [116, 'music', 'mark-snow'], [128, 'music', 'none', true]], seams: { 'into the city': 24, 'the keep': 46, 'out of it': 64, 'dusk': 78, 'a fight': 94, 'back': 104, 'out on the snow': 116, 'a death': 128 }, fight: [1, 127] });
 }
 { /* the Gilded Coast's four (Session 3733): `--only=coast-day,coast-day-2,coast-day-3,coast-night,coast-port,coast-lip`; `coast-walk` is the lip, the open air, the city, dusk, a fight, the port and a death */
@@ -90,9 +96,10 @@ for (const run of runs) {
     const { Sound } = await import('/src/core/audio.js'), O = await import('/src/core/orchestra.js');
     await O.record(off).done; await O.record(off, 'winds').done; if (/^coast/.test(run.id)) { const C = await import('/src/core/coast-scores.js'), W = await import('/src/core/wood.js'); W.Wood.add(C.COASTS); const G = (await import('/src/core/coast-grand.js')).GRAND; if (run.staves || run.but) { const l = String(run.staves || run.but).split(',').map(Number); for (const P of Object.values(G)) P.staves = P.staves.filter((_, i) => l.includes(i) === !!run.staves); } W.Wood.add(G); await O.record(off, 'coast').done; await O.record(off, 'big').done; var cue = W.Wood.cue; } if (/^mark/.test(run.id)) { const W = await import('/src/core/wood.js'), M = (await import('/src/core/mark-scores.js')).MARKS; if (run.staves || run.but) { const l = String(run.staves || run.but).split(',').map(Number); for (const P of Object.values(M)) P.staves = P.staves.filter((_, i) => l.includes(i) === !!run.staves); } W.Wood.add(M); await O.record(off, 'town').done; await O.record(off, 'big').done; }
     Sound.init(); Sound.setVolume({ master: 0.8, music: 0.6, sfx: 0.9, ambience: 0.8 }); Sound.hour(...(run.hour || [11, 0])); if (run.lap) { const W = await import('/src/core/wood.js'); W.Wood.round(run.script[0][2], run.lap); }
+    const B = (await import('/src/core/battle.js')).Battle, Wd = (await import('/src/core/wood.js')).Wood; if (/^giant/.test(run.id)) await O.record(off, 'big').done;
     let last = null, since = 9, at = 0; const states = [];
     const tick = (t) => {
-      for (; at < run.script.length && run.script[at][0] <= t + 1e-6; at++) { const [, m, a, cut] = run.script[at]; if (m === 'music') { last = a; since = 9; if (cut) { Sound.music(a, true); last = null; } } else if (m === 'cue') cue(a); else Sound[m](a); }
+      for (; at < run.script.length && run.script[at][0] <= t + 1e-6; at++) { const [, m, a, cut] = run.script[at]; if (m === 'music') { last = a; since = 9; if (cut) { Sound.music(a, true); last = null; } } else if (m === 'cue') cue(a); else if (m === 'grow') B[m](a); else if (m === 'grown') Wd.grow(...a); else Sound[m](a); }
       if ((since += step) >= 0.5 && last) { since = 0; Sound.music(last); }
       Sound.update(step); const b = Sound.battle(), w = Sound.wood(); const s = (b.piece || '-') + ':' + (b.part || '-') + (b.lift && b.part === 'body' ? '+' : '') + (/^(wood|wick|iron|vault|coast|mark)/.test(run.id) ? ' [' + Object.entries(w.pieces).filter(([, p]) => p.on || p.waiting).map(([k, p]) => k.slice(5) + (p.waiting ? '?' : '') + '@' + Math.floor(p.beat) + '/' + p.lap).join(' ') + ']' : ''); if (!states.length || states[states.length - 1][1] !== s) states.push([+t.toFixed(2), s]);
     };

@@ -846,6 +846,21 @@ mark_ice_crack@0.2 Ice cracks beside you
 mark_ice_groan@0.3 Ice settles
 mark_rope@0.7 A frozen rope knocks
 mark_snowfall@0.3 Snow slides off a roof`],
+['Towns', 4050, 'The Mark: inside, and the hall of the gate of stone', `
+markin:vast The gate’s hall: a very large still air
+markin:bear Stone that holds up a mountain
+markin:chain The three great chains
+markin:timber A log house in the cold
+markin:hull In a ship turned over
+markin:draught The keep’s great chimney
+markin:spring The hot spring in the baths
+markin:drop Wind up between the floor’s boards
+mi_chain@0.3 A great chain settles
+mi_strain@0.2 Stone that carries too much
+mi_grit@0.5 Grit falls from high up
+mi_gust@0.2 A gust under the floor
+mi_drip@0.3 A drip into a pool
+mi_timber@0.3 A log ticks in the cold`],
 ['Animals', 0, 'Birds and small animals', `
 lark A lark
 coast_lark A lark over the Coast
