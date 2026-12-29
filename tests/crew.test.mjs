@@ -90,6 +90,15 @@ try {
     G.beside('soldier'); run(2); const a = G.ally, put = (x, y, z, b) => { d.world(x, y, z, b.pos); b.vel.set(0, 0, 0); b.deck = d; b.deckK = 1; }; put(1.2, 2.12, 3.4, a); put(0.2, 2.12, 3.2, p); run(2); a.bid(p); run(1); out.push(C.allyWaits()); put(0.6, 1.52, 8, p); run(3); G.sail.yaw += 0.4; run(1); const q = l(a); out.push(!!a.waiting, Math.hypot(q.x, q.z + 6.62) < 0.3); G.beside(null); return out.join(',');
   });
   t.check('she carries them where they stand, each place has a way to it, and a passenger and a companion have a place', ride === 'true,true,0,true,4,true,0,false,true,true,true', ride);
+  /* THE RULE: nobody is at a place who is not in it, however they came there (Session 4069). Each walks to the table as raiders come alongside, from wherever the hour has them, on a fast machine
+     and a slow one, and back again; and one who has been put on the deck over their own chair is not left there */
+  const placed = await page.evaluate(async () => {
+    const M = G.crewmates, { strayed } = await import('/src/actors/shipmate.js'), k3 = ['gervase', 'sera', 'idir'], F = k3.map((k) => M.F[k]), bad = [], hour = G.sky.hour, at = [G.raid.on, G.raid.phase]; let walked = 0;
+    const go = (hz, n) => { for (let i = 0; i < n * hz; i++) for (const f of F) { f.sits(1 / hz, 3); if (f.busy()) walked++; } }, look = (tag) => { for (const f of F) if (!f.aboard || !f.place() || strayed(f.l, f.place()) || f.astray) bad.push([tag, f.id, ...f.l.toArray().map((v) => v.toFixed(1))].join(' ')); };
+    for (const h of [8.2, 10.1, 16.4]) { G.sky.hour = h; G.raid.on = false; M.settle(); go(30, 0.2); look('set ' + h); for (const hz of [144, 30]) { G.raid.on = true; G.raid.phase = 'fight'; go(hz, 50); look('below ' + h + ' at ' + hz); G.raid.on = false; go(hz, 50); look('back ' + h + ' at ' + hz); } }
+    G.raid.on = true; go(30, 50); const f = M.F.idir; f.l.y = 2.1; f.sits(1 / 30, 3); const mended = f.place() === M.P.chair.idir && !strayed(f.l, f.place()); [G.raid.on, G.raid.phase] = at; G.sky.hour = hour; M.settle(); run(1); return [bad.length, walked > 9000, mended, ...bad.slice(0, 6)].join(',');
+  });
+  t.check('nobody is at the table, or at any place, who is not there: walked below and back at two speeds, and put right if they stray', placed === '0,true,true', placed);
   const thrown = [...errs, ...await page.evaluate(() => G.errs)]; t.check('nothing was thrown', !thrown.length, thrown.slice(0, 3).join(' | '));
 } catch (e) { t.fail(e); } finally { await game.close(); }
 t.done();
