@@ -11,6 +11,11 @@
 export const MUTE = ['stone_near'];
 export const SETS = [
 /* ---- never heard ---- */
+['You', 3988, 'The cold', `
+cold_breath@0.8 A long breath in the cold
+cold_shudder@0.9 You shiver, and your teeth chatter
+*cold_plunge You fall into a freezing sea
+*cold_heart Your heart, as the sea kills you`],
 ['Magic, by gate', 3912, 'What a gate gives you to cast', `
 air_blast The blast before the air stops
 air_stop The air stops
@@ -126,7 +131,9 @@ seal_torn Taken: the same music, gone wrong
 seal_haul Taken: the hall’s light dragged in
 seal_land Taken: the land outside goes bad
 seal_glimpse What you see as you touch it
-seal_look Somebody looks up
+seal_look He is before you again
+*varek_there Varek is seen: a low chord
+*varek_turns His face comes round: the same, lower
 seal_free Mended: the rings go free
 seal_bar A bar of dark stone falls
 seal_dead Taken: the wind dies

@@ -10,7 +10,7 @@
 // THE MOMENT is `CUTS[how]`, one row a held view, and a clock: 27.6 seconds mended and 30.4 taken. The two are one scene to its bones and not in its skin: mended, everything is given; taken,
 // it is dragged out of the place in jerks, to the same music gone wrong (`-taken`, core/elementpiece.js), and before you are shown yourself you are shown the land. It is the one place in the
 // game where the view is taken out of the player's hand, and it is given back behind them, looking the way out. What the gate gives is given and saved in its first instant (`grant`), so a page
-// closed in the middle loses nothing. Nothing can hurt you in it, and it goes by the game's own clock, whatever the frame rate. Seen once, in this browser, it can be passed over by holding E.
+// closed in the middle loses nothing. Nothing can hurt you in it, and it goes by the game's own clock, whatever the frame rate. Nobody can pass it over, however often they have seen it (Michael, 28 Dec 2026: "You should not be able to skip these"; Session 3994).
 //
 // WHAT THE GATE GIVES is game/gatecast.js's: `G.gateGives(school, how)`, asked for as it begins; its name and its key are shown once he has gone, until it is first cast.
 import { G, say } from './ctx.js';
@@ -32,13 +32,15 @@ import { spawnFoes } from '../actors/foes.js';
 import { feel } from '../actors/mood.js';
 import { Save } from './save.js';
 
-export const HOLDS = 2.6, SEEN = 'og2.seal.seen';
+export const HOLDS = 2.6;
 /* the words on the screen: drafts, and all there are (his own, `T.sigil` in game/quests.js, are the small gate's, and are not shown here). Of each pair the first is what you do and the second what
    comes of it: said before it is done, for both */
-export const WORDS = { mend: ['Mend the seal', 'It gives you its power. The land heals.'], take: ['Tear its light out for yourself', 'A stronger power. The land sickens.'], back: ['Give the light back', 'Your power weakens. The land heals.'], after: ['Tear its light out for yourself', 'Your power grows. The land sickens.'], pass: 'Hold to pass over', barred: 'The keeper stands between you and the seal.' };
+export const WORDS = { mend: ['Mend the seal', 'It gives you its power. The land heals.'], take: ['Tear its light out for yourself', 'A stronger power. The land sickens.'], back: ['Give the light back', 'Your power weakens. The land heals.'], after: ['Tear its light out for yourself', 'Your power grows. The land sickens.'], barred: 'The keeper stands between you and the seal.' };
 
 const PI = Math.PI, V3 = THREE.Vector3, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k, rnd = (a = 1) => (Math.random() * 2 - 1) * a;
 const _a = new V3(), _b = new V3(), HAND = new V3();
+/* he, in what the touch shows: when the light comes up behind him, when he begins to turn, and how far over the ground his body is held (it hangs 0.4 of its own besides, actors/varek-art.js) */
+const HE = { comes: 14.5, turns: 16.0, over: 0.25 };
 /* where you stand for each: before the wedge with both hands to its grip; or a step to the right, a palm on the seal's own stone */
 const stand = (how) => (how === 'mend' ? [0, K.at.z + 1.52] : [0.62, K.at.z + 1.06]);
 
@@ -49,7 +51,8 @@ export function views(S, hall, land) {
     { id: 'hand', to: 4.0, why: 'what your own hand did: the signs come out of the stone and up your arm, and the place goes still', at: (k, o) => (o.how === 'mend' ? [[1.55 - 0.2 * k, y + 1.85, z + 2.35], [-0.05, y + 1.45, z + 1.0], 40 - 3 * k] : [[2.5 - 0.2 * k, y + 1.85, z + 2.0], [0.5, y + 1.45, z + 0.85], 38 - 3 * k]) },
     { id: 'under', to: 8.6, why: 'how small you are under it, and that it is one made thing: all its light comes in to the heart and down to you', at: (k) => [[-4.4, y + 1.0, z + 12.6 - 0.8 * k], [0.1, y + 8.3 + 0.4 * k, z], 66] },
     { id: 'hall', to: 13.2, ...hall },
-    { id: 'glimpse', to: 18.2, why: 'what a touch shows: no stone, only what the stone is written in; and who is in it', at: (k, o, t) => { const q = ramp(t, 15.4, 16.9); return [[1.75, y + 2.15, z - 1.5], [lerp(0.5, 0.36, q), y + lerp(1.55, 1.38, q), z + 11], lerp(44, 15, q)]; } },
+    /* (Session 3994: he was seen level, from the front and dead centre, "very comical". His two sheets, OG-013 and OG-086, have him tall, over whoever looks, hung a little off the ground, black against a ring of light) */
+    { id: 'glimpse', to: 18.2, why: 'what a touch shows: no stone, only what the stone is written in; then a light far down it, and who hangs before it. From the floor, looking up: he is over you, whole, and to one side', at: (k, o, t) => { const q = ramp(t, 14.4, 18.1); const h = S.foot ?? y; return [[lerp(0.9, 0.62, q), S.floor + lerp(0.45, 0.3, q), z + lerp(1.9, 5.8, q)], [lerp(-0.3, -0.5, q), h + lerp(2.6, 1.95, q), z + 11], lerp(54, 41, q)]; } },
     { id: 'answer', to: 24.0, why: 'from behind the seal, down the length of its ground: what you did, done', at: (k) => [[4.3 - 0.8 * k, y + 21.4, z - 5.6], [0, y + 5.5, z + 14.6], 68] },
     { id: 'yours', to: 27.6, why: 'your face, and the power in your hand', at: (k) => [[-1.15 + 0.2 * k, y + 1.15, z + 7.0 - 0.4 * k], [0.12, y + 2.0, z + 3.8], 52] },
   ];
@@ -67,15 +70,13 @@ const jerk = (k, n = 6) => { const x = clamp(k) * n, i = Math.floor(x), f = x - 
 const front = (t) => { const u = t - FRONT; return u < 0 ? -99 : 9 * u + 15 * u * u; };
 
 /* ---- what a touch shows. Every surface gone, and the writing it is made of in its place, line under line, laid by where in the world it is: from the hand outward (uAt, the
-   radius it has got to). You are in it, made of the same, brighter; and one other, who is not: a shape with nothing written in it (uHim) */
+   radius it has got to). You are in it, made of the same, brighter; and one other, who is not (uHim: his place, and how far about him the writing has gone out; uShow: how black he is, how much of his face is had, and how high it is), before a ring of light (uBack: its middle, and how bright) */
 const GLIMPSE = /* glsl */`
-uniform sampler2D tDepth; uniform mat4 uInvVP; uniform sampler2D noiseTex; uniform float uTime; uniform vec4 uAt; uniform vec3 uEye; uniform vec3 uLight; uniform vec4 uMan; uniform vec4 uHim; uniform vec4 uGap; uniform float uAll; varying vec2 vUv;
+uniform sampler2D tDepth; uniform mat4 uInvVP; uniform sampler2D noiseTex; uniform float uTime; uniform vec4 uAt; uniform vec3 uEye; uniform vec3 uLight; uniform vec4 uMan; uniform vec4 uHim; uniform vec4 uBack; uniform vec3 uShow; uniform float uAll; varying vec2 vUv;
 ${SIGNS}
+vec3 placeAt(vec2 u){ vec4 h = uInvVP * vec4(u * 2.0 - 1.0, texture2D(tDepth, u).x * 2.0 - 1.0, 1.0); return h.xyz / h.w; }
 void main(){
   float z = texture2D(tDepth, vUv).x; vec4 h = uInvVP * vec4(vUv * 2.0 - 1.0, z * 2.0 - 1.0, 1.0); vec3 w = h.xyz / h.w; float m = distance(w, uAt.xyz), in_ = smoothstep(uAt.w, uAt.w - 0.25 - uAt.w * 0.12, m), edge = exp(-abs(uAt.w - m) * (2.0 + 5.0 / max(uAt.w, 0.3))) * step(0.01, uAt.w) * (1.0 - uAll);
-  /* where somebody stood, and is not: the shape of him standing in the air, with nothing in it (uGap: its foot, and how far it is still open) */
-  if (uGap.w > 0.0) { vec2 d = normalize(w.xz - uEye.xz), o = uGap.xz - uEye.xz; float l = dot(o, d), len = length(w.xz - uEye.xz), a = d.x * o.y - d.y * o.x, y = uEye.y + (w.y - uEye.y) * l / max(len, 0.01) - uGap.y, r = y < 1.42 ? mix(0.2, 0.27, smoothstep(0.1, 1.2, y)) * smoothstep(1.49, 1.3, y) + 0.03 : sqrt(max(0.0, 0.0196 - (y - 1.63) * (y - 1.63))) + 0.045 * smoothstep(1.56, 1.46, y);
-    r *= uGap.w * smoothstep(-0.05, 0.12, y); r += 0.05 * (texture2D(noiseTex, vec2(a * 0.5 + uTime * 0.03, y * 0.35 - uTime * 0.08)).r - 0.5); a = abs(a + 0.03 * sin(y * 2.3)); if (l > 0.0 && y > 0.0 && y < 1.78 && a < r + 0.03) { gl_FragColor = vec4(uLight * 0.4 * smoothstep(0.03, 0.0, r - a) * smoothstep(0.03, 0.0, a - r) * smoothstep(0.0, 0.5, y), 1.0); return; } }
   if (in_ + edge < 0.004) discard;
   vec3 dx = dFdx(w), dy = dFdy(w), n = cross(dx, dy); n /= max(length(n), 1e-9); vec3 an = abs(n); vec2 uv = an.y > 0.6 ? w.xz : an.x > an.z ? w.zy : w.xy; float dist = distance(w, uEye);
   /* the nearer, the smaller it is written: a wall is written in lines, and each line in lines */
@@ -85,18 +86,24 @@ void main(){
   float brk = clamp(max(length(dx), length(dy)) / max(dist * 0.02, 0.01) - 0.6, 0.0, 1.0);   /* where one thing ends and the next begins, a line */
   float k = ink * (0.85 + 1.0 * pulse) * (0.5 + 0.5 * exp(-dist * 0.02)) + 0.45 * brk + 0.03 + 0.05 * smoothstep(8.0, 40.0, dist); if (z >= 0.99999) k = 0.0;
   vec3 b = w - uMan.xyz; if (length(b.xz) < 0.72 && b.y > 0.04 && b.y < 2.2) { float by = b.y / 0.042, bx = (atan(b.z, b.x) * 0.36 + b.y * 0.1) / 0.042, pb = clamp(length(vec2(dFdx(by), dFdy(by))), 0.01, 1.0); k = uMan.w * (0.12 + 0.95 * mix(lineAt(floor(-by) + 90.0, bx - floor(bx / 26.0) * 26.0, fract(by), 24.0, 3.0, clamp(pb * 0.7, 0.04, 0.4)).x, 0.4, smoothstep(0.4, 0.9, pb))) + 0.8 * brk; }
-  vec3 v = w - uHim.xyz; if (uHim.w > 0.0 && length(v.xz) < 0.75 && v.y > 0.03 && v.y < 2.1) k = 0.0; k *= smoothstep(uHim.w - 1.2, uHim.w, length(v.xz));   /* and as he knows, what is written about him goes out */
-  gl_FragColor = vec4(uLight * (k * in_ + 0.16 * edge * smoothstep(0.02, 0.3, uAt.w)), in_);
+  /* him: nothing is written on him. He is black, with the light behind him along his edges; and of his face, once it has come round, one side */
+  vec3 v = w - uHim.xyz, add = vec3(0.0); bool his = uHim.w > 0.0 && length(v.xz) < 1.25 && v.y > 0.05 && v.y < 3.4; k *= mix(1.0, smoothstep(uHim.w - 1.2, uHim.w, length(v.xz)), uShow.x);   /* and as he knows, what is written about him goes out */
+  if (his) { vec2 one = 1.0 / vec2(textureSize(tDepth, 0)); float wide = max(1.0, 0.0028 / one.y), rim = 0.0; for (int i = 0; i < 8; i++) { float a = float(i) * 0.7854; vec3 q = placeAt(vUv + vec2(cos(a), sin(a)) * wide * one); rim += step(0.5, distance(q, uEye) - dist); }
+    vec3 m = normalize(cross(placeAt(vUv + vec2(one.x, 0.0) * wide) - w, placeAt(vUv + vec2(0.0, one.y) * wide) - w) + 1e-7); if (dot(m, uEye - w) < 0.0) m = -m;
+    k *= 1.0 - uShow.x; add = uLight * smoothstep(0.1, 0.6, rim / 8.0) * 0.55 * uBack.w + vec3(0.5, 0.49, 0.47) * uShow.y * (1.0 - step(0.5, rim)) * smoothstep(uShow.z, uShow.z + 0.08, v.y) * smoothstep(0.05, 0.9, dot(m, normalize(vec3(0.85, 0.2, -0.45)))) * 0.8; }
+  /* the ring of light he hangs before: on a plane of its own behind him, and hidden by whatever stands nearer than it */
+  else if (uBack.w > 0.0) { vec3 d = w - uEye; float l = (uBack.z - uEye.z) / (abs(d.z) < 1e-4 ? 1e-4 : d.z); if (l > 0.0 && l < 1.0 || z >= 0.99999 && l > 0.0) { vec2 q = uEye.xy + d.xy * l - uBack.xy; float r = length(q), a = atan(q.y, q.x), R = 2.35 + 0.16 * (texture2D(noiseTex, vec2(a * 0.35, uTime * 0.05)).r - 0.5);
+      float ray = texture2D(noiseTex, vec2(a * 1.1, uTime * 0.02 - r * 0.03)).g; float torn = smoothstep(0.2, 0.62, texture2D(noiseTex, vec2(a * 0.9 + uTime * 0.03, r * 0.35 - uTime * 0.04)).r); add = uLight * uBack.w * ((0.35 + 1.1 * torn) * exp(-abs(r - R) * mix(30.0, 13.0, torn)) + 0.5 * exp(-abs(r - R) * 1.7) * (0.25 + 1.3 * ray * ray) + 0.24 * smoothstep(R + 0.3, 0.0, r)); }
+    add += uLight * uBack.w * 0.1 * exp(-0.35 * length(w - vec3(uBack.x, uHim.y, uBack.z))) * step(l, 9.0); }
+  gl_FragColor = vec4(uLight * (k * in_ + 0.16 * edge * smoothstep(0.02, 0.3, uAt.w)) + add, max(in_, his ? 1.0 : 0.0));
 }`;
 let vision = null;
 function lens() {
   if (vision) return vision; vision = new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: GLIMPSE, depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation,
-    uniforms: { tDepth: { value: null }, uInvVP: { value: new THREE.Matrix4() }, noiseTex: U.noiseTex, uTime: U.uTime, uAt: { value: new THREE.Vector4(0, 0, 0, 0) }, uEye: { value: new V3() }, uLight: { value: new V3(...GLOW.wind) }, uMan: { value: new THREE.Vector4() }, uHim: { value: new THREE.Vector4(0, 0, 0, 0) }, uGap: { value: new THREE.Vector4(0, 0, 0, 0) }, uAll: { value: 0 } } });
+    uniforms: { tDepth: { value: null }, uInvVP: { value: new THREE.Matrix4() }, noiseTex: U.noiseTex, uTime: U.uTime, uAt: { value: new THREE.Vector4(0, 0, 0, 0) }, uEye: { value: new V3() }, uLight: { value: new V3(...GLOW.wind) }, uMan: { value: new THREE.Vector4() }, uHim: { value: new THREE.Vector4(0, 0, 0, 0) }, uBack: { value: new THREE.Vector4(0, 0, 0, 0) }, uShow: { value: new V3(1, 0, 9) }, uAll: { value: 0 } } });
   if (G.post) { const f = G.post.final.uniforms; vision.uniforms.tDepth = f.tDepth; vision.uniforms.uInvVP = f.uInvVP; } return vision;
 }
 const over = (post, camera) => { vision.uniforms.uEye.value.copy(camera.position); post.pass(vision, null); };
-
-const seen = () => { try { return !!localStorage.getItem(SEEN); } catch { return false; } }, sawIt = () => { try { localStorage.setItem(SEEN, '1'); } catch { /* a browser that keeps nothing */ } };
 
 /* ---- what the gate gives, and what the world is from then on: a named change, whole, in one step */
 export function grant(how, id = 'gaoth') {
@@ -113,7 +120,6 @@ export function grant(how, id = 'gaoth') {
      hall(o, t, mend, dt, out, last)   and through the moment; `out`: how far the lights have gone out
      moved, front, freed       what of its element goes through the air: at the hand, across the hall (`n(r)` is r a second), and as the wheel goes free
      seen(cut)                 told which view it is now; null, that it is over
-     gone(gap, t, all)         only where nobody stands in the glimpse: where the place that has no writing on it is
      off()                     you have left, and nothing of it stays
      say                       its own sounds for three moments: hall, haul, free */
 const WIND = {
@@ -192,15 +198,13 @@ export const Sealing = {
 
   // ---- the moment
   begin(how, quiet) {
-    const p = G.player, was = this.state(); this.scene = { how, t: 0, was, pass: 0, cor: U.uCorrupt.value, from: { free: K.seal.s.free, pull: K.seal.s.pull, sag: K.seal.s.sag || 0, out: K.seal.s.out }, cut: null, marks: new Set() }; if (G.gatecast) G.gatecast.end(); this.given = null; this.due = !was; this.scene.gift = grant(how, this.gate.id); this.told = false;
+    const p = G.player, was = this.state(); this.scene = { how, t: 0, was, cor: U.uCorrupt.value, from: { free: K.seal.s.free, pull: K.seal.s.pull, sag: K.seal.s.sag || 0, out: K.seal.s.out }, cut: null, marks: new Set() }; if (G.gatecast) G.gatecast.end(); this.given = null; this.due = !was; this.scene.gift = grant(how, this.gate.id); this.told = false;
     this.k = 0; G.cinematic = true; G.control = false; p.rapt = true; p.armed = false; p.target = null; p.act = null; p.block = false; p.mode = 'move'; p.vel.set(0, 0, 0); p.pose = this.pose = (P) => this.hands(P); [p.pos.x, p.pos.z] = stand(how); p.yaw = 0; p.pos.y = Math.max(p.pos.y, K.at.floor);
     if (G.cam) G.cam.closer = 0; G.prompt = null; G.music = 'none'; this.music = true; lens(); if (!this.readyFor) this.ready(); Input.release && Input.release(); this.show([]); if (!quiet) say('seal_first', p.pos); return this.scene;
   },
   play(dt) {
     const o = this.scene, p = G.player, s = K.seal.s, was = o.t, mend = o.how === 'mend'; o.t += dt; const t = o.t, at = (x, fn) => { if (was < x && t >= x && !o.marks.has(x)) { o.marks.add(x); fn(); } }; p.upT = Math.max(p.upT, G.t + 1.5); p.vel.x = p.vel.z = 0; p.rapt = true;
     if (p.dead) { this.end(true); return; }
-    /* passed over, by one who has seen it */
-    if (seen() && dt > 0) { if (!Input.down('interact')) o.let = true; o.pass = o.let && Input.down('interact') ? o.pass + dt / 0.9 : 0; this.show(t > 0.8 && t < lastOf(o.how) - 1.5 ? [{ key: 'interact', label: WORDS.pass, k: clamp(o.pass) }] : []); if (o.pass >= 1) { hushPiece(0.6); this.end(); return; } }
     /* the view */
     const V = K.cuts[o.how], LAST = lastOf(o.how), Y = yoursOf(o.how); let i = 0; while (i < V.length - 1 && t >= V[i].to) i++; const C = V[i], t0 = i ? V[i - 1].to : 0, k = clamp((t - t0) / (C.to - t0)), [a, b, f] = C.at(k, o, t); if (G.cam) { if (!G.cam.cut) G.cam.frame(_a, _b, f, 0); G.cam.cut.pos.set(...a); G.cam.cut.at.set(...b); G.cam.cut.fov = f; G.cam.cutK = 1; }
     if (o.cut !== C.id) { if (C.id === 'answer') { p.pos.x = 0; p.pos.z = K.at.z + 4.1; p.yaw = PI; } if (C.id === 'yours') { o.cut = C.id; feel(p, mend ? 'calm' : 'pain', mend ? 6 : 2.0); if (!mend) p.mood = 'afraid'; }
@@ -216,14 +220,18 @@ export const Sealing = {
     /* what is seen as you touch it: a little, about the hand; and then all of it */
     const v = vision.uniforms, near = 1.25 * ramp(t, 0.9, 3.0) * (1 - ramp(t, 3.5, 4.0)), all = t >= 13.2 && t < SPLITS; if (i === 0) p.anim.hand(1, HAND); v.uAt.value.set(HAND.x, HAND.y, HAND.z, all ? 0.5 + 420 * ramp(t, 13.2, 14.4) ** 2 : near); v.uAll.value = all ? ramp(t, 13.6, 14.4) : 0; v.uMan.value.set(p.pos.x, p.pos.y, p.pos.z, 1);
     const see = all || (near > 0.02 && i === 0); if (G.post) { if (see) G.post.over = over; else if (G.post.over === over) G.post.over = null; G.post.flash = (t > FRONT ? (mend ? 0.7 : 0.2) * Math.exp(-(t - FRONT) * 3) : 0) + (t > SPLITS ? 0.9 * Math.exp(-(t - SPLITS) * 4) : 0) + (all ? 0.5 * Math.exp(-(t - 13.2) * 5) : 0); }
-    /* and the one who is not written: his back to you, until he knows */
-    const H = this.him; if (K.gone) { v.uHim.value.w = 0; K.gone(v.uGap.value, t, all); } else if (H) { this.seeHim(all); v.uGap.value.w = 0; v.uHim.value.set(0.35, 0, -243.6, all ? 0.01 + 5.2 * ramp(t, 16.6, 18.2) : 0); if (all) { const turn = ramp(t, 16.5, 17.7); H.anim.update(Math.min(dt, 0.05), { x: 0.35, y: 0, z: -243.6, yaw: PI + 0.35 + turn * 2.0, vx: 0, vz: 0, look: t > 16.2 ? p.headPos ? p.headPos(_a) : _a.set(p.pos.x, 1.7, p.pos.z) : _a.set(4, 1.0, -225) }); H.root.updateMatrixWorld(true); } }
+    /* and the one who is not written: his back to you, until he knows; then all of him comes round, and his face last. Two chords, hung on what is seen of him and on no clock */
+    const H = this.him; v.uHim.value.w = v.uBack.value.w = 0; v.uShow.value.set(1, 0, 9); if (H) { const on = all && t >= HE.comes; this.seeHim(on);
+      if (on) { const x = 0.35, z = K.at.z + 11, y = K.at.foot ?? K.at.floor - 0.42, turn = ramp(t, HE.turns, HE.turns + 1.5), light = ramp(t, HE.comes, HE.comes + 0.9);
+        v.uHim.value.set(x, y, z, 0.01 + 5.2 * ramp(t, HE.turns + 0.3, 18.1)); v.uBack.value.set(x - 0.15, y + 2.3, z + 2.2, light); v.uShow.value.set(ramp(t, HE.comes, HE.comes + 0.5), ramp(t, HE.turns + 0.9, HE.turns + 1.7), v.uShow.value.z);
+        H.anim.update(Math.min(dt, 0.05), { x, y: y + HE.over + 0.03 * Math.sin(t * 1.1), z, yaw: PI + 0.25 + turn * 2.35, vx: 0, vz: 0, look: t > HE.turns + 0.75 ? _a.set(...a) : _a.set(x - 1.5, y + 2.2, z + 12) }); H.root.updateMatrixWorld(true); v.uShow.value.z = H.bones.head.getWorldPosition(_b).y - y;   /* (where his chin is: the light on his face is on nothing under it) */
+        if (!o.marks.has('he')) { o.marks.add('he'); say('varek_there', p.pos); G.sound && G.sound.dip && G.sound.dip(0.85, 3); } if (turn > 0.6 && !o.marks.has('turned')) { o.marks.add('turned'); say('varek_turns', p.pos); } } }
     /* the wind, in what it moves */
     if (K.moved) K.moved(t, mend, out, LAST);
     /* the land it will be shown is laid ready as he turns round, a few pieces a frame: else its first moment is of hills still being made */
     if (!mend && t > 13.6 && t < 22 && G.region === K.lies) { o.eye = o.eye || { position: new V3(...K.land.at(0)[0]) }; G.terrain.update(o.eye); }
     this.air(dt, o, t, mend);
-    at(0.7, () => say('seal_still', p.pos)); at(4.0, () => say(mend ? 'seal_gather' : 'seal_torn', p.pos)); if (!mend) for (const [x, v] of [[0.35, 0.8], [2.2, 0.5], [5.2, 0.6], [7.0, 0.8], [SPLITS + 0.9, 1]]) at(x, () => { say('seal_cry', p.pos, v); G.cam.shake(0.25 * v); }); at(FRONT, () => { say(mend ? K.say.hall : K.say.haul, p.pos); G.cam.shake(0.5); }); at(13.2, () => say('seal_glimpse', p.pos)); at(16.5, () => say('seal_look', p.pos)); at(SPLITS + 0.5, () => { say(mend ? K.say.free : 'seal_dead', p.pos); G.cam.shake(mend ? 0.6 : 0.35); }); at(Y + 0.1, () => say(mend ? 'seal_yours' : 'seal_yours_dark', p.pos));
+    at(0.7, () => say('seal_still', p.pos)); at(4.0, () => say(mend ? 'seal_gather' : 'seal_torn', p.pos)); if (!mend) for (const [x, v] of [[0.35, 0.8], [2.2, 0.5], [5.2, 0.6], [7.0, 0.8], [SPLITS + 0.9, 1]]) at(x, () => { say('seal_cry', p.pos, v); G.cam.shake(0.25 * v); }); at(FRONT, () => { say(mend ? K.say.hall : K.say.haul, p.pos); G.cam.shake(0.5); }); at(13.2, () => say('seal_glimpse', p.pos)); at(SPLITS + 0.5, () => { say(mend ? K.say.free : 'seal_dead', p.pos); G.cam.shake(mend ? 0.6 : 0.35); }); at(Y + 0.1, () => say(mend ? 'seal_yours' : 'seal_yours_dark', p.pos));
     if (mend) for (let n = 0; n < 4; n++) at(SPLITS + 1.5 + n * 0.42, () => { say('seal_bar', p.pos, 0.6 + 0.1 * n); G.cam.shake(0.12); }); else for (let n = 0; n < 4; n++) at(SPLITS + 1.1 + n * 0.9, () => say('seal_ring_out', p.pos, 1 - 0.12 * n)); if (!mend) at(22.2, () => say('seal_land', p.pos));
     if (t >= LAST) this.end();
   },
@@ -248,7 +256,7 @@ export const Sealing = {
     const o = this.scene, p = G.player; if (this.hold) this.loose(); this.seeHim(false); if (G.post && G.post.over === over) G.post.over = null; if (this.music) { this.music = false; if (G.music === 'none') G.music = null; } if (!o) return; this.outside(null); if (p) { p.mood = null; }
     this.scene = null; if (K.seen) K.seen(null); G.corruptHeld = undefined; if (G.post) G.post.flash = 0; U.uPull.value.w = 0; G.cinematic = false; G.control = true; if (p) { p.rapt = false; if (p.pose === this.pose) p.pose = null; } this.show([]); Input.clear && Input.clear('interact');
     const s = K.seal.s; s.broke = o.how === 'mend' ? 9 : -1; s.free = o.how === 'mend' ? 1 : 0; s.pull = o.how === 'take' ? 1 : 0; s.sag = o.how === 'take' ? 1 : 0; s.out = 0; s.calm = s.mend = s.take = 0;
-    if (short) { hushPiece(0.6); if (G.cam && G.cam.cut) G.cam.release(); return; } sawIt(); p.pos.x = 0; p.pos.z = K.at.z + 4.1; p.yaw = PI; if (G.cam) { G.cam.yaw = PI; G.cam.pitch = 0.08; G.cam.release(1.1); } this.given = o.gift; if (o.how === 'take') feel(p, 'pain', 1.5); G.emit('save');
+    if (short) { hushPiece(0.6); if (G.cam && G.cam.cut) G.cam.release(); return; } p.pos.x = 0; p.pos.z = K.at.z + 4.1; p.yaw = PI; if (G.cam) { G.cam.yaw = PI; G.cam.pitch = 0.08; G.cam.release(1.1); } this.given = o.gift; if (o.how === 'take') feel(p, 'pain', 1.5); G.emit('save');
   },
 
   // ---- the first use of it: its key and its name on the screen until it is cast, for the one who has just been given it. The hung rings are what there is to try it on (world/gatevanes.js)
@@ -262,7 +270,7 @@ export const Sealing = {
   /* ---- what is written on the screen: a key and a few words, one row for each thing that can be done, and a line under it that fills while it is held */
   show(rows) {
     const pad = Input.pad, K = { interact: pad ? 'X' : 'E', spell: pad ? 'LT' : 'F' }, key = rows.map((r) => K[r.key] + r.label + (r.off ? '-' : '')).join('|'); if (!this.ui) { if (!rows.length) return; const root = G.hud && G.hud.root && G.hud.root.parentNode; if (!root) return; this.ui = document.createElement('div'); this.ui.className = 'sealrows'; root.appendChild(this.ui); }
-    if (this.said !== key) { this.said = key; this.ui.innerHTML = ''; for (const r of rows) { const e = document.createElement('div'); e.className = 'prompt on held'; e.style.cssText = `position:relative;left:auto;bottom:auto;transform:none;transition:none;opacity:${r.off ? 0.25 : 1}`; const b = document.createElement('b'); b.textContent = K[r.key]; const w = document.createElement('span'); w.textContent = (!r.tap && r.label !== WORDS.pass ? 'Hold  ·  ' : '') + r.label; e.append(b, w); if (r.sub) { const q = document.createElement('small'); q.textContent = r.sub; q.style.cssText = `display:block;margin-top:.35em;font-size:.84em;opacity:.85;color:${r.bad ? '#e2a08c' : '#cfe0c0'}`; w.appendChild(q); e.style.display = 'flex'; e.style.alignItems = 'flex-start'; } this.ui.appendChild(e); } this.ui.style.cssText = `position:absolute;left:0;right:0;bottom:${this.scene ? 6 : 15}%;display:${rows.length ? 'flex' : 'none'};justify-content:center;gap:26px;pointer-events:none;z-index:4`; }
+    if (this.said !== key) { this.said = key; this.ui.innerHTML = ''; for (const r of rows) { const e = document.createElement('div'); e.className = 'prompt on held'; e.style.cssText = `position:relative;left:auto;bottom:auto;transform:none;transition:none;opacity:${r.off ? 0.25 : 1}`; const b = document.createElement('b'); b.textContent = K[r.key]; const w = document.createElement('span'); w.textContent = (!r.tap ? 'Hold  ·  ' : '') + r.label; e.append(b, w); if (r.sub) { const q = document.createElement('small'); q.textContent = r.sub; q.style.cssText = `display:block;margin-top:.35em;font-size:.84em;opacity:.85;color:${r.bad ? '#e2a08c' : '#cfe0c0'}`; w.appendChild(q); e.style.display = 'flex'; e.style.alignItems = 'flex-start'; } this.ui.appendChild(e); } this.ui.style.cssText = `position:absolute;left:0;right:0;bottom:${this.scene ? 6 : 15}%;display:${rows.length ? 'flex' : 'none'};justify-content:center;gap:26px;pointer-events:none;z-index:4`; }
     rows.forEach((r, i) => { const e = this.ui.children[i]; if (e) e.style.setProperty('--held', (100 * r.k).toFixed(1) + '%'); });
   },
 };
@@ -270,5 +278,5 @@ G.Sealing = Sealing; G.on('gatecast', () => { Sealing.given = null; });
 /* what a touch shows, lent to him as he goes: the place about him in its writing, and he with nothing written on him (game/gatetalk.js) */
 Stranger.lens = (x, y, z, wide) => {
   if (!vision || !G.post) return; if (!(wide > 0.05)) { if (G.post.over === over) G.post.over = null; return; }
-  const v = vision.uniforms, p = G.player; v.uAt.value.set(x, y + 1.2, z, wide); v.uAll.value = 0; v.uMan.value.set(p.pos.x, p.pos.y, p.pos.z, 0.6); v.uHim.value.set(x, y, z, 1.3); G.post.over = over;
+  const v = vision.uniforms, p = G.player; v.uAt.value.set(x, y + 1.2, z, wide); v.uAll.value = 0; v.uMan.value.set(p.pos.x, p.pos.y, p.pos.z, 0.6); v.uHim.value.set(x, y, z, 1.3); v.uBack.value.w = 0; v.uShow.value.set(1, 0, 9); G.post.over = over;
 };
