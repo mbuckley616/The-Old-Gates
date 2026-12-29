@@ -70,7 +70,7 @@ export const Ice = {
     if (!this.made) return; const o = SEA.origin, [cx, cz] = courseAt(G.S.w.day || 1, G.sky.hour); let on = Math.abs(o[0] - Q.x) + Math.abs(o[1] - Q.z) < 0.01;
     const near = Math.hypot(x - Q.x, z - Q.z); if (near < 2600 && !this.done && this.job) for (let t = performance.now() + (near < 1200 ? 6 : 2); performance.now() < t && !this.done;) this.job.next();
     /* where it should be, made for no faster than ice goes while anybody could see it; and out of sight simply there */
-    const dt = clamp(G.t - (this.was ?? G.t), 0, 0.1), dx = cx - Q.x, dz = cz - Q.z, d = Math.hypot(dx, dz), step = near > 4000 ? d : Math.min(d, COURSE.pace * dt), mx = d ? dx / d * step : 0, mz = d ? dz / d * step : 0; this.was = G.t;
+    const dt = clamp(G.t - (this.was ?? G.t), 0, 0.1), dx = cx - Q.x, dz = cz - Q.z, d = Math.hypot(dx, dz), step = near > 4000 || this.was === undefined /* (the first a page knows of it: a save made in its hall woke 200 metres off it; Session 4110) */ ? d : Math.min(d, COURSE.pace * dt), mx = d ? dx / d * step : 0, mz = d ? dz / d * step : 0; this.was = G.t;
     Q.x += mx; Q.z += mz; if (on) { o[0] = Q.x; o[1] = Q.z; if (step) C.drift(); }
     else if (near < 620) { const a = Q.x - o[0], b = Q.z - o[1]; C.shift(-a, -b); o[0] = Q.x; o[1] = Q.z; C.seat(); on = true; } else if (step) { const t = SEAS().things.find((q) => q.id === 'ice'); if (t) { t.x = Q.x; t.z = Q.z; } }
     this.pin(on);
