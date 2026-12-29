@@ -22,6 +22,7 @@ air_stop The air stops
 air_go The wind comes back
 spring_rise A spring rises
 spring_sink It sinks away
+water_catch An arrow taken by the standing water
 spring_douse It puts out a fire
 *air_catch@0.7 An arrow caught in still air`],
 ['The sea and the ship', 3973, 'Your ship, hurt', `
