@@ -1,8 +1,9 @@
 // The jump-ins of the five rings (Session 3837; world/fiverings.js), handed to game/shipjumps.js as rows.
 import { G } from './ctx.js';
+import { THINGS } from '../world/seachart.js';
 import { FIRST, QUAY, RINGS, YAW, at } from '../world/fiverings.js';
 
-const X = 620, Z = -7250, BERTH = [QUAY.x - 3, QUAY.z + 10], lie = { zone: 'sea', x: X, z: Z, on: BERTH, yaw: Math.PI / 2, v: 0, set: 0 };   /* the middle ring, in the world; and she lies along the quay */
+const X = THINGS.rings.x, Z = THINGS.rings.z, BERTH = [QUAY.x - 3, QUAY.z + 10], lie = { zone: 'sea', x: X, z: Z, on: BERTH, yaw: Math.PI / 2, v: 0, set: 0 };   /* the middle ring, in the world; and she lies along the quay */
 const TOP = at(FIRST.u - 6.5, 0), FOUR = at(RINGS[3].u + 4.6, RINGS[3].v);
 export const RING_START = { rings: { zone: 'sea', x: X, z: Z, on: [440, 226], yaw: 1.4, v: 14, set: 2 }, ringsfoot: lie, ringstop: lie, ringslast: lie };
 const made = ['redmouth', 'portclare', 'aurenne'];

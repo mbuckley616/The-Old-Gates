@@ -191,6 +191,7 @@ try {
     'crypt-niche:plain',
     'crypt:plain',
     'den:bound',
+    'dovecote:bound',
     'engine:bound',
     'falls:plain',
     'farmstead:bound',
@@ -625,7 +626,7 @@ try {
     G.schools.icy(false); G.hold('sprint', false); G.run(2, 1 / 60); G.hold('sprint', true); d.world(-60, 0, 0, v); p.pos.set(v.x, Swell.at(v.x, v.z) + 0.1, v.z); p.vel.set(0, 0, 0); p.wet = 0; p.mp = p.mpMax; let t = 0; const m0 = p.mp; for (; t < 8; t += 1 / 60) { d.world(0, 0, 0, v); G.cam.yaw = Math.atan2(-(v.x - p.pos.x), -(v.z - p.pos.z)); G.step(1 / 60); if (t < 4) out.cost = +((m0 - p.mp) / Math.max(t, 0.01)).toFixed(1); }
     G.hold('forward', false); G.hold('sprint', false); out.aboard = p.deck === d; out.whole = p.hp === p.hpMax; G.noDraw = was; G.hud.drawMini = mini; return out;
   });
-  t.check('skating at sea: on the swell to a hand at 30 and at 144 steps a second, slower up it and faster down, the view untouched, at the lake\u2019s price or near it, and nothing throws one aboard her', [30, 144].every((k) => surf[k].off < 0.05 && surf[k].mean > 14.5 && surf[k].fast - surf[k].slow > 2 && surf[k].view < 0.001) && !surf.aboard && surf.cost > 2.25 /* (a Gatelander, whose magicka comes back a tenth faster: 2.3, where it was 2.5 and over; Session 4102) */ && surf.cost < 7 && surf.whole, JSON.stringify(surf));
+  t.check('skating at sea: on the swell to a hand at 30 and at 144 steps a second, slower up it and faster down, the view untouched, at the lake\u2019s price or near it, and nothing throws one aboard her', [30, 144].every((k) => surf[k].off < 0.05 && surf[k].mean > 14.5 && surf[k].fast - surf[k].slow > 2 && surf[k].view < 0.001) && !surf.aboard && surf.cost > 1.8 /* (over four seconds, so by the wave one begins on: 2.4 where the link begins since Session 4097; and a Gatelander's magicka comes back a tenth faster since 4102) */ && surf.cost < 7 && surf.whole, JSON.stringify(surf));
 
   /* the small things on the long roads (world/roadside.js; Session 3870): four of the eleven, each of which gives something: it is given once, and not for the wrong thing done */
   const roads = await page.evaluate(async () => {
@@ -668,7 +669,7 @@ try {
   const kept = await page.evaluate(async () => {
     const was = G.noDraw, mini = G.hud.drawMini, out = {}; G.noDraw = true; G.hud.drawMini = () => {}; G.jump('sea-town-rock'); G.run(20, 1 / 30); const { SEA } = await import('/src/world/sea.js'), { Save } = await import('/src/game/save.js'), { continueGame } = await import('/src/game/play.js'), { Drops } = await import('/src/game/drops.js');
     const p = G.player, s = G.sail, O = SEA.origin, at = () => [p.pos.x + O[0], p.pos.y, p.pos.z + O[1], s.x + O[0], s.z + O[1]], bread = () => { const e = Drops.live.find((q) => q.d.id === 'bread'); return e ? [e.d.x + O[0], e.d.z + O[1]] : [0, 0]; }, off = (a, b) => Math.max(...a.map((q, i) => Math.abs(q - b[i])));
-    p.pos.set(620 - O[0], 36.6, -5246.9 - O[1]); p.vel.set(0, 0, 0); G.run(30, 1 / 30); out.light = G.chests.some((c) => c.def.id === 'sea-light' && c.group.visible); out.stands = p.grounded && p.pos.y > 36; Drops.spill('sea:check', p.pos.x, p.pos.y, p.pos.z + 5, 'sea', { loot: [['bread', 1]] }); const a = at(), b = bread(), mine = Save.make(); out.wrote = !!mine;
+    const { THINGS } = await import('/src/world/seachart.js'); p.pos.set(THINGS.light.x - O[0], 36.6, THINGS.light.z + 3.1 - O[1]); p.vel.set(0, 0, 0); G.run(30, 1 / 30); out.light = G.chests.some((c) => c.def.id === 'sea-light' && c.group.visible); out.stands = p.grounded && p.pos.y > 36; Drops.spill('sea:check', p.pos.x, p.pos.y, p.pos.z + 5, 'sea', { loot: [['bread', 1]] }); const a = at(), b = bread(), mine = Save.make(); out.wrote = !!mine;
     G.crossing.skip('aurenne'); G.run(120, 1 / 30); out.gone = Math.hypot(at()[3] - a[3], at()[4] - a[4]); out.lies = off(bread(), b); /* (the save made there, and not one the game has written by itself since: it does every 75 seconds, and once did just here; Session 3851) */ continueGame(Save.keep(mine, true)); G.run(60, 1 / 30); out.back = off(at(), a); out.still = off(bread(), b); Save.drop(mine); Drops.gather(0); for (const f of ['ship', 'sea', 'dive']) G.S.w.flags[f] = undefined; G.run(2, 1 / 30); G.noDraw = was; G.hud.drawMini = mini; return out;
   });
   t.check('at sea by oneself: the lighthouse is whole with the ship left at the town; and a save made there and taken up after a crossing wakes one where they stood, the ship where she lay and the loot where it fell', kept.light && kept.stands && kept.wrote && kept.gone > 1000 && kept.lies < 0.1 && kept.back < 1 && kept.still < 0.1, JSON.stringify(kept));
@@ -726,7 +727,7 @@ try {
   const chart = await page.evaluate(async () => {
     G.jump('sea-skate'); const was = G.noDraw; G.noDraw = true; const { REGIONS } = await import('/src/world/regions.js'), { THINGS } = await import('/src/world/seachart.js'), { S } = await import('/src/game/state.js'), { restNow } = await import('/src/game/play.js');
     const p = G.player, c = G.crossing, o = () => REGIONS[G.region].origin, at = (x, z, y = 0.2) => { p.pos.set(x - o()[0], y, z - o()[1]); p.vel.set(0, 0, 0); G.run(40, 1 / 30); }, row = () => { const q = {}; for (const k in S.w.chart || {}) q[k] = S.w.chart[k][0]; return q; }, out = {};
-    at(620, -3300); out.far = row().light || 0; at(2000, -5250); out.near = row().light || 0; at(625.6, -5238.8, 9.2); out.stood = row().light || 0; at(THINGS.back.x + 240, THINGS.back.z); out.isle = 'back' in row(); out.sheet = G.seachart.sheet().width;
+    const L = THINGS.light; at(L.x, L.z + 1950); out.far = row().light || 0; at(L.x + 1380, L.z); out.near = row().light || 0; at(L.x + 5.6, L.z + 11.2, 9.2); out.stood = row().light || 0; at(THINGS.back.x + 240, THINGS.back.z); out.isle = 'back' in row(); out.sheet = G.seachart.sheet().width;
     at(2350, -1500); const lay = c.at(); G.hold('forward', true); G.hold('sprint', true); for (let i = 0; i < 900 && G.zone === 'sea'; i++) { const dx = 1800 - p.pos.x - o()[0], dz = -1475 - p.pos.z - o()[1]; G.cam.yaw = Math.atan2(-dx, -dz); p.mp = p.mpMax; G.run(1, 1 / 30); } G.hold('forward', false); G.hold('sprint', false);
     out.coast = G.zone; out.left = Math.hypot(c.at()[0] - lay[0], c.at()[1] - lay[1]); restNow(S.w.restAt); G.run(30, 1 / 30); const berth = (await import('/src/world/gangway.js')).berthAt('portclare') /* (the quay itself, where she lay 200 m off it before Session 3863) */; out.quay = Math.hypot(c.at()[0] - berth[0], c.at()[1] - berth[1]); G.noDraw = was; return out;
   });

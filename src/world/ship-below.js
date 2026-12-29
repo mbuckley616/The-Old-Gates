@@ -13,7 +13,7 @@ import { line } from './hamlet.js';
 import { beam, spar } from './fogship-kit.js';
 import { HOLES, INK as C, SHIP, wide, half, pierced } from './ship.js';
 import { lambert } from '../render/shared.js';
-import { clamp, lerp } from '../core/util.js';
+import { clamp, lerp } from '../core/util.js'; import { SQUARE } from './seachart.js';
 
 const L = SHIP.len / 2, W = SHIP.waist, Q = SHIP.quarter, ZQ = SHIP.tq * L;
 export const CF = 1.5, LF = -0.8, SKIN = 0.12;
@@ -27,7 +27,7 @@ export const AT = {
   chests: [{ x: -2.17, z: 12.35, yaw: -Math.PI / 2, kind: 'bound' }, { x: 2.13, z: 11.95, yaw: Math.PI / 2, kind: 'plain' }], pipe: [-2.5, 9.3, Q + 1.15],
 };
 /* a chart of the sea on the table: how a place in the world lies on it. Its north is away from whoever stands at it, who looks aft */
-export const CHART = { x: 0.02, z: 11.3, w: 0.84, k: 0.84 / 12400, cx: 230, cz: -4450, y: AT.table.y + 0.012 };   /* (the square of the world that the book's chart shows: ui/seachart-ink.js, `CHART`) */
+export const CHART = { x: 0.02, z: 11.3, w: 0.84, k: 0.84 / SQUARE.span, cx: SQUARE.x, cz: SQUARE.z, y: AT.table.y + 0.012 };   /* (the square of the world that the book's chart shows: ui/seachart-ink.js, `CHART`) */
 export const onChart = (x, z) => [CHART.x - (x - CHART.cx) * CHART.k, CHART.z - (z - CHART.cz) * CHART.k];
 
 /* her outline between two places along her and two across, as a ring */

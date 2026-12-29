@@ -2,7 +2,7 @@
 // The sea as a place of its own, in grey (Session 3789; backlog stage 7; docs/regions/the-sea.md): the water between the islands, the islands on the
 // horizon in a rough copy of their own land, and the seven places out in it as grey blocks. A region like the others to
 // everything that asks (`REGIONS.sea`), but one put on the list only by a link that sails (`openSea`): the ordinary game has none of it.
-//   It is twelve kilometres across, and a picture shakes when it is drawn far from the middle of its numbers. So the sea has no fixed middle:
+//   It is twenty kilometres across, and a picture shakes when it is drawn far from the middle of its numbers. So the sea has no fixed middle:
 // `SEA.origin` is moved to where the ship is as she goes (game/crossing.js), and everything here stands in the world by its place less that.
 //   The rough islands are drawn from a region too while a ship sails by it, all but the square that region draws for itself: so the
 // headland seen from the bay is the headland seen from the sea, and stands where it stood.
