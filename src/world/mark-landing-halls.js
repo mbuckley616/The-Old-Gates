@@ -38,7 +38,7 @@ export const DOORS = {};   /* (for a check: where one stands at each) */
 /* the houses: what `yield*` of it hands back is the kit's { fires, smokes, lamps, houses, lit }. `M` takes what is put out before them */
 export function* halls(g, zone, M) {
   const D = begin(g, zone, { id: 'landing' }), R = rng('mark:halls'), K = {}; for (const h of HOUSES) { K[h.id] = D.house(h); DOORS[h.id] = K[h.id].door; }
-  D.thing('logs', { s: 401, w: 138.6, face: 'cliff' }); D.thing('hides', { s: 398.5, w: 158.8, face: 'cliff' }); D.thing('sledge', { s: 401, w: 144, face: 'water' }); D.thing('barrel', { s: 443.8, w: 161.6, face: 'cliff' }); yield;   /* (the kit's 'water' is the city's: from this shore it looks inland) */
+  D.thing('logs', { s: 401, w: 138.6, y: 21.3, face: 'cliff' }); D.thing('hides', { s: 398.5, w: 158.8, face: 'cliff' }); D.thing('sledge', { s: 401, w: 144, face: 'water' }); D.thing('barrel', { s: 443.8, w: 161.6, face: 'cliff' }); yield;   /* (the kit's 'water' is the city's: from this shore it looks inland) */
   const front = (id) => { const H = K[id]; return M.at(H.door.x, H.door.y, H.door.z, H.yaw); };   /* x along the front, z out from the door */
   /* the stems of a big ship either side of the hall's door, bowed in over it */
   front('breakers'); for (const s of [-1, 1]) { const m = M.m.clone(); M.m.multiply(new THREE.Matrix4().makeTranslation(s * 2.9, 0, 0.5)); if (s > 0) M.m.multiply(new THREE.Matrix4().makeRotationY(Math.PI)); M.loft([[-0.5, -0.6, 0.17, 0.3], [-0.62, 1.2, 0.16, 0.29], [-0.45, 2.7, 0.15, 0.26], [0.05, 4.1, 0.13, 0.22], [0.75, 5.0, 0.1, 0.16], [1.2, 5.25, 0.05, 0.08]], (i) => M.ink(i === 2 ? 0x6b2c22 : C.log2, S.wood, 0.1)); M.m.copy(m); M.post(s * 3.4, 0.5, 0.34, -0.6, 3); }
@@ -63,5 +63,5 @@ function anchor(M, s, w, y, a) {
 /* old strakes, nailed end to end along posts: no two of one height */
 function fence(M, R, L, y) {
   for (let i = 0; i + 1 < L.length; i++) { const a = L[i], b = L[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(l / 2.1)); M.mid(a[0], a[1], y, Math.atan2(b[1] - a[1], b[0] - a[0]));
-    for (let k = 0; k <= n; k++) M.ink(C.log2, S.wood).beam([k * l / n, -0.8, 0], [k * l / n, 1.02 + R() * 0.15, 0], 0.12); for (const h of [0.38, 0.82]) for (let k = 0; k < n; k++) M.ink(R.pick([C.plank2, C.log2, 0x4f4336, 0x5c2a24]), S.wood, 0.1).beam([k * l / n - 0.1, h + R.range(-0.06, 0.06), 0.09], [(k + 1) * l / n + 0.1, h + R.range(-0.06, 0.06), 0.09], 0.05, 0.24); M.hard(l / 2, 0.5, 0.05, l / 2, 0.6, 0.12); }
+    for (let k = 0; k <= n; k++) M.ink(C.log2, S.wood).beam([k * l / n, -0.8, 0], [k * l / n, 1.02 + R() * 0.15, 0], 0.12); for (const h of [0.38, 0.82]) for (let k = 0; k < n; k++) M.ink(R.pick([C.plank2, C.log2, 0x4f4336, 0x5c2a24]), S.wood, 0.1).beam([k * l / n - 0.1, h + R.range(-0.06, 0.06), 0.09 + (k & 1) * 0.03], [(k + 1) * l / n + 0.1, h + R.range(-0.06, 0.06), 0.09 + (k & 1) * 0.03], 0.05, 0.24); M.hard(l / 2, 0.5, 0.05, l / 2, 0.6, 0.12); }
 }
