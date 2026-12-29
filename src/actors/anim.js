@@ -668,16 +668,18 @@ export class HumanAnim {
     const stride = -Math.sin(ph) * (0.1 + 0.07 * run) * sat(v / 1.5) * (1 - this.gl), bobA = Math.min(0.012 + 0.009 * v, 0.055) * sat(v / 0.8);
     let hy = hipsY - C.crouch - bobA * Math.cos(TAU * 2 * (this.phase - duty / 2)) + breath * 0.3;
     if ((mode === 'move' || mode === 'stagger') && !this.float) hy = Math.max(Math.min(hy, reach), hy - 0.17);
+    /* standing easy (`s.easy`: one who is looked at and has nothing to do, on the glass; Session 4102): the weight on the right leg, the other knee let go, and the shoulders leaning back over it */
+    const ez = (this.ez = damp(this.ez || 0, (s.easy || 0) * (1 - sat(v)), 5, dt)); hy -= 0.02 * ez;
     this.hy = this.hy ? damp(this.hy, hy, mode === 'roll' ? 60 : 22, dt) : hy;
     const gl = this.gl, bank = clamp(-this.yawRate * v * 0.014, -0.28, 0.28) * (1 - gl), lean = C.lean;
-    b.hips.position.set((s.rest || C.tuck < 0.01 ? 0 : 0.03 * C.tuck * (1 - sat(v))) /* (folded, the weight is on one leg) */ + Math.sin(ph) * 0.018 * sat(v) - this.flx * 0.25, this.hy, -this.flz * 0.25 + lean * 0.12);
-    b.hips.quaternion.setFromEuler(_E.set(-lean * 0.4 + pitch + this.flz * 0.5, stride + C.twist * 0.25, bank * 0.5 + Math.cos(ph) * 0.04 * sat(v) + this.flx * -0.4, 'YXZ'));
+    b.hips.position.set((s.rest || C.tuck < 0.01 ? 0 : 0.03 * C.tuck * (1 - sat(v))) /* (folded, the weight is on one leg) */ + Math.sin(ph) * 0.018 * sat(v) - this.flx * 0.25 + 0.05 * ez, this.hy, -this.flz * 0.25 + lean * 0.12);
+    b.hips.quaternion.setFromEuler(_E.set(-lean * 0.4 + pitch + this.flz * 0.5, stride + C.twist * 0.25, bank * 0.5 + Math.cos(ph) * 0.04 * sat(v) + this.flx * -0.4 + 0.085 * ez, 'YXZ'));
     /* a glider banks about its own length, a wing dipping into the turn, and the trunk curves into it a little; level, it
        rocks a hair from side to side */
     const roll = air ? (air.roll + Math.sin(this.t * 0.7 + 1.3) * 0.03) * gl * (1 - (s.hover || 0)) /* upright, its own length is no way to bank */ : 0;
     if (gl > 0.001) b.hips.quaternion.multiply(_q.setFromAxisAngle(_y.set(0, 1, 0), roll));
-    b.spine.quaternion.setFromEuler(_E.set(-lean * 0.3 - C.curl + this.flz * 0.7 + breath, -stride * 0.8 + C.twist * 0.35, C.bend * 0.5 + bank * 0.3 - this.flx * 0.6 - roll * 0.14, 'YXZ'));
-    b.chest.quaternion.setFromEuler(_E.set(-lean * 0.3 - C.curl + this.flz * 0.6 - breath, -stride * 0.8 + C.twist * 0.4, C.bend * 0.5 + bank * 0.2 - this.flx * 0.5 - roll * 0.14, 'YXZ'));
+    b.spine.quaternion.setFromEuler(_E.set(-lean * 0.3 - C.curl + this.flz * 0.7 + breath, -stride * 0.8 + C.twist * 0.35, C.bend * 0.5 + bank * 0.3 - this.flx * 0.6 - roll * 0.14 - 0.05 * ez, 'YXZ'));
+    b.chest.quaternion.setFromEuler(_E.set(-lean * 0.3 - C.curl + this.flz * 0.6 - breath, -stride * 0.8 + C.twist * 0.4, C.bend * 0.5 + bank * 0.2 - this.flx * 0.5 - roll * 0.14 - 0.085 * ez, 'YXZ'));
     if (air) air.trunk(this, gl);
     // the head keeps level, and turns to what it is looking at
     let ly = 0, lp = 0;

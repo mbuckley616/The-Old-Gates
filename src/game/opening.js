@@ -222,6 +222,8 @@ function next() { st.hold = 0; const l = st.lines.shift(); if (typeof l === 'num
 function tell(lines, then) { st.lines = lines.slice(); st.then = then || null; next(); }
 function hush() { st.lines = []; st.then = null; st.hold = st.gap = 0; speak(''); }
 const writes = () => say('pen');
+/* the skins as they are shown: those usual among your people first, and then every other */
+const skins = () => { const U = PEOPLES[S.c.look.people].skins; return [...U, ...LOOKS.find((q) => q[0] === 'skin')[2].map((q) => q[0]).filter((id) => !U.includes(id))]; };
 /* the light moved over the look's rows or the four answers, with the tick every other list has (Session 3779) */
 function move(k, d) { const n = (k === 'row' ? CHOICES : WANTS).length; st[k] = (st[k] + (d > 0 ? 1 : n - 1)) % n; say('ui_tick', null, 0.3); }
 /* a man or a woman, and which people: with it come the looks that are usual there, but for a row you have set yourself (Session 4102) */
@@ -233,7 +235,7 @@ const go = (stage) => { st.stage = stage; st.t = 0; };
 
 /* the look is chosen: the view comes round behind you again, and only then does he notice you */
 function looked() {
-  if (st.stage !== 'look') return;
+  if (st.stage !== 'look') return; G.player.atEase = 0;
   const c = G.cam; st.from = [Math.atan2(Math.sin(c.yaw), Math.cos(c.yaw)), c.pitch, c.want, c.narrow || 0]; st.drag = false;
   page().look.classList.remove('on'); G.mouseFree = false; writes(); go('turned');
 }
@@ -318,7 +320,7 @@ export const Opening = {
   /* a row of the look set to one of its ids, or stepped along from where it is (the row that is lit); and the look done.
      What the page's keys, its arrows and a pad all come to, and a check */
   choose(key, id) { if (st.stage !== 'look' || !(key === 'challenge' ? setChallenge(CHALLENGE.findIndex((c) => c.id === id)) : key === 'sex' || key === 'people' ? born(key, id) : setLook(key, id))) return false; if (key !== 'sex' && key !== 'people') st.mine[key] = true; say('ui_tick'); if (key === 'voice' || key === 'sex') G.emit('voice'); /* and you hear it (core/voicelist.js) */ return true; },
-  step(d) { const [k, , list] = CHOICES[st.row], i = list.findIndex((q) => q[0] === chosen(k)); return this.choose(k, list[(i + d + list.length) % list.length][0]); },
+  step(d) { const [k, , list] = CHOICES[st.row], i = list.findIndex((q) => q[0] === chosen(k)); if (k === 'skin') { const O = skins(); return this.choose(k, O[(O.indexOf(S.c.look.skin) + d + O.length) % O.length]); } return this.choose(k, list[(i + d + list.length) % list.length][0]); },
   looked() { looked(); },
   /* the title's New Game (main.js, on 'glass'): a new character stood up over the valley, and the glass hung under them */
   start() { startScene([GLASS.x, GLASS.z + 1.5, 0], GLASS.hour, () => this.begin()); },
@@ -385,6 +387,7 @@ export const Opening = {
       if (st.t >= 0.5 && st.t - dt < 0.5) writes();
       if (st.t >= 2.6) { fadeTo(0, 3.2); u.look.classList.add('on'); G.mouseFree = true; Input.release(); go('look'); }
     } else if (st.stage === 'look') {
+      p.atEase = 1;   /* the weight on one leg, not a sentry's stand */
       /* a pad's cross or stick walks the rows and changes one, its right stick turns the view, and A is done with it */
       const ly = Math.abs(Input.navY) > 0.5 ? Math.sign(Input.navY) : 0, lx = Math.abs(Input.navX) > 0.5 ? Math.sign(Input.navX) : 0;
       if (!G.paused) {
@@ -397,7 +400,7 @@ export const Opening = {
       c.yaw = damp(c.yaw, Math.PI + st.turn, 9, real); c.pitch = FACE.pitch; c.want = FACE.arm; c.narrow = damp(c.narrow || 0, whole ? 0 : FACE.narrow, 5, real);
       u.rows.forEach((o, r) => {
         const i = o.list.findIndex((q) => q[0] === chosen(o.k)); o.row.classList.toggle('lit', r === st.row);
-        if (o.dots) o.dots.forEach((b, j) => b.classList.toggle('on', j === i)); else if (o.word.textContent !== o.list[i][1]) o.word.textContent = o.list[i][1];
+        if (o.dots) { const O = o.k === 'skin' ? skins() : null, n = O && PEOPLES[S.c.look.people].skins.length; o.dots.forEach((b, j) => { b.classList.toggle('on', j === i); if (O) { const at = O.indexOf(o.list[j][0]); b.style.order = at + 1; b.style.marginRight = at === n - 1 ? '9px' : ''; } }); } else if (o.word.textContent !== o.list[i][1]) o.word.textContent = o.list[i][1];
       });
       const told = hard ? CHALLENGE[stepOf(S.w)].line + ' It can be changed at any time from the pause.' : born ? PEOPLES[S.c.look.people].name[S.c.look.sex === 'woman' ? 1 : 0] + '. ' + PEOPLES[S.c.look.people].say : '', gives = born ? PEOPLES[S.c.look.people].gift : '';
       if (u.told.textContent !== told) u.told.textContent = told; if (u.gives.textContent !== gives) u.gives.textContent = gives;

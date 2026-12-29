@@ -302,7 +302,7 @@ export const Save = {
   read(took) {
     const at = took || (live !== null ? { who: live, slot: '' } : (this.newest() || all()[0] || { ref: { who: '', slot: '' } }).ref), r = open(...(at.raw || raw(at.who, at.slot)));
     if (r.state !== 'ok') { Save.why = WHY[r.state] || ''; return false; }
-    Save.why = ''; newGame(); merge(S.c, r.c); merge(S.w, r.w); live = spare(at.who, '') ? at.who : null; seen = live === null ? null : get(key(live, '', 'w')); gone = told = false; return true;
+    Save.why = ''; Save.unborn = !(r.c.look && r.c.look.people); newGame(); merge(S.c, r.c); merge(S.w, r.w); live = spare(at.who, '') ? at.who : null; seen = live === null ? null : get(key(live, '', 'w')); gone = told = false; return true;
   },
   // the save was read, and broke this build as it was stood up (game/play.js): it stays in its rows, and the title says so
   stumbled() { Save.why = WHY.broke; live = seen = null; },

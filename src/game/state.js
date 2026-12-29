@@ -293,6 +293,7 @@ export const lookOf = (look) => Object.fromEntries(LOOKS.map(([k, , list]) => [k
 export function bodyOf(look) {
   const L = lookOf(look), o = Object.assign({}, ...LOOKS.map(([k, , list]) => list.find((q) => q[0] === L[k])[2]));
   if (o.beard) o.beard = o.hair;
+  o.lids = 0.07;   /* (the eyes a hair less wide at rest) */
   const P = PEOPLES[L.people].body[L.sex]; for (const k in P) o[k] = k === 'bulk' || k === 'shoulders' ? (o[k] || 1) * P[k] : k === 'mass' ? P[k][L.build] : P[k];
   return o;
 }
@@ -301,16 +302,17 @@ export function bodyOf(look) {
      body              what being one lays on the body's spec, for a man and for a woman, over the rows of LOOKS: `bulk` and `shoulders` are of the build that was chosen, `mass` is
                        one for each build, `tall` is the height (the body's scale, Player.rebuild). A man of the Gatelands is empty: he is what everybody was. A Markman's numbers are
                        the Mark's own people's (world/markmen.js), a little nearer the middle, so that whatever is worn sits on them
+     skins             those usual there, which the page shows first; every other is offered after them
      usual             the looks one of them begins with on the glass: any of them may be changed
      cold, trade, mp   the three gifts: how much slower the cold comes, how much better a price is, how much faster magicka comes back. None of them is asked of a blow */
 export const PEOPLES = {
-  gate: { name: ['Gatelander', 'Gatelander'], say: 'Farmers and herders who live beside the old gates.', gift: 'Your magicka comes back a little faster.', mp: 0.1,
+  gate: { name: ['Gatelander', 'Gatelander'], say: 'Farmers and herders who live beside the old gates.', gift: 'Your magicka comes back a little faster.', mp: 0.1, skins: ['pale', 'fair', 'tan'],
     body: { man: {}, woman: { tall: 0.965 } }, usual: { man: {}, woman: { hair: 'long', tint: 'auburn', build: 'slight' } } },
-  mark: { name: ['Markman', 'Markwoman'], say: 'Tall, broad people from the cold north, who row and cut timber.', gift: 'The cold takes longer to reach you.', cold: 0.2,
+  mark: { name: ['Markman', 'Markwoman'], say: 'Tall, broad people from the cold north, who row and cut timber.', gift: 'The cold takes longer to reach you.', cold: 0.2, skins: ['pale', 'fair'],
     body: { man: { tall: 1.06, bulk: 1.1, shoulders: 1.08, limb: 1.02, brawn: 0.75, neck: 1.18, headScale: 1.235, span: 1.09, mass: { slight: 0.16, middling: 0.34, broad: 0.56 }, eyes: 0x6f7f88, face: 1 },
-      woman: { tall: 1.03, bulk: 1.07, shoulders: 1.05, brawn: 0.45, neck: 1.08, headScale: 1.2, span: 1.1, mass: { slight: 0.18, middling: 0.34, broad: 0.52 }, eyes: 0x5d7690, face: 0 } },
+      woman: { tall: 1.03, bulk: 1.15, shoulders: 1.12, brawn: 0.55, neck: 1.12, headScale: 1.21, span: 1.1, mass: { slight: 0.24, middling: 0.44, broad: 0.62 }, eyes: 0x5d7690, face: 0 } },
     usual: { man: { skin: 'pale', hair: 'tail', tint: 'ash', beard: 'full' }, woman: { skin: 'pale', hair: 'long', tint: 'ash' } } },
-  coast: { name: ['Aurennais', 'Aurennais'], say: 'Traders and sailors from the warm south, quick on their feet and with words.', gift: 'Shops charge you a little less and pay you a little more.', trade: 0.05,
+  coast: { name: ['Aurennais', 'Aurennais'], say: 'Traders and sailors from the warm south, quick on their feet and with words.', gift: 'Shops charge a little less and pay a little more.', trade: 0.05, skins: ['tan', 'olive', 'brown'],
     body: { man: { bulk: 0.95, shoulders: 0.98, limb: 0.96, eyes: 0x2e1e14, face: 2 }, woman: { tall: 0.965, bulk: 0.96, eyes: 0x2e1e14, face: 2 } },
     usual: { man: { skin: 'olive', tint: 'black', beard: 'short' }, woman: { skin: 'olive', hair: 'long', tint: 'black', build: 'slight' } } },
 };

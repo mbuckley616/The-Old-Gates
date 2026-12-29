@@ -18,7 +18,7 @@ A woman of the Mark is called a Markwoman where the word is used.
 ## On the page where you choose
 - **Gatelander.** Farmers and herders who live beside the old gates. *Your magicka comes back a little faster.*
 - **Markman, Markwoman.** Tall, broad people from the cold north, who row and cut timber. *The cold takes longer to reach you.*
-- **Aurennais.** Traders and sailors from the warm south, quick on their feet and with words. *Shops charge you a little less and pay you a little more.*
+- **Aurennais.** Traders and sailors from the warm south, quick on their feet and with words. *Shops charge a little less and pay a little more.*
 
 ## What the game already calls you
 Every line of talk was read for *lad*, *sir*, *he*, *man* and the like said to the player. **Nobody calls the player any of them.** Three lines come near and are true as they are: a raider shouts *Up and over, lads!* to

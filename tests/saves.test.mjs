@@ -130,12 +130,12 @@ try {
      among the six; and nothing can be bought and sold back for more, at any Speech */
   const six = await page.evaluate(async () => {
     const { price, coldPace, PEOPLES, usualOf, setLooks, ITEMS, recalc } = await import('/src/game/state.js'), S = G.S, p = G.player, out = {}, was = JSON.stringify(S.c.look), sp = S.c.skills.speech[0];
-    const row = () => { G.Save.write(); return G.Save.newest(); }, k = row(), c = JSON.parse(localStorage.getItem(k.key + '.c')); delete c.look.sex; delete c.look.people; localStorage.setItem(k.key + '.c', JSON.stringify(c)); G.Save.read(); recalc(true);
+    const row = () => { G.Save.write(); return G.Save.newest(); }, k = row(), c = JSON.parse(localStorage.getItem(k.key + '.c')); delete c.look.sex; delete c.look.people; localStorage.setItem(k.key + '.c', JSON.stringify(c)); G.Save.read(); out.tell = G.Save.unborn; recalc(true);
     const spec = JSON.stringify(p.look); out.old = [S.c.look.sex, S.c.look.people, p.scale, p.look.woman === undefined, p.look.mass === undefined].join(); setLooks({ sex: 'man', people: 'gate' }); recalc(true); out.same = JSON.stringify(p.look) === spec;
     out.six = {}; const flat = new Set(); out.loop = 0; for (const people in PEOPLES) for (const sex of ['man', 'woman']) { setLooks(usualOf(people, sex)); recalc(true); S.c.skills.speech[0] = 0; out.six[people + ':' + sex] = [+p.mpAttr.toFixed(3), coldPace(), +coldPace(0.2).toFixed(3), price('steel_sword'), price('steel_sword', true)].join(); flat.add([p.hpMax, p.stamMax, p.mpMax, p.power, p.arm, p.armor, p.radius].join()); S.c.skills.speech[0] = 100; for (const id in ITEMS) if (ITEMS[id].value > 1 && price(id, true) > price(id)) out.loop++; }
-    out.flat = flat.size; S.c.skills.speech[0] = sp; setLooks(JSON.parse(was)); recalc(true); G.Save.write(); return out;
+    out.flat = flat.size; S.c.skills.speech[0] = sp; setLooks(JSON.parse(was)); recalc(true); G.Save.write(); G.Save.read(); out.tell += ',' + G.Save.unborn; return out;
   });
-  t.check('who one can be: a save from before it is the man of the Gatelands he was; each people has its one small gift; no blow, reach or health differs; and nothing sells for more than it costs', six.old === 'man,gate,1,true,true' && six.same && six.flat === 1 && six.loop === 0 && ['gate', 'mark', 'coast'].every((k) => six.six[k + ':man'] === six.six[k + ':woman']), JSON.stringify(six));
+  t.check('who one can be: a save from before it is the man of the Gatelands he was, and is told of his gift once; each people has its one small gift; no blow, reach or health differs; and nothing sells for more than it costs', six.old === 'man,gate,1,true,true' && six.tell === 'true,false' && six.same && six.flat === 1 && six.loop === 0 && ['gate', 'mark', 'coast'].every((k) => six.six[k + ':man'] === six.six[k + ':woman']), JSON.stringify(six));
 
   // ---- a save that reads and then breaks the build: the title comes back and says so, and the rows are as they were
   const bad = { ...oc, inv: c1.inv, equip: c1.equip, quests: {}, skills: { blade: null } };

@@ -21,7 +21,7 @@ import { lambert, mergeGeos, paint } from '../render/shared.js';
 
 const FLAG = 'faces-range', SIX = 'peoples';
 /* who you can be (Session 4102): the three peoples, a man and a woman of each, as each begins on the glass and in the clothes a game begins in. `worn` is what they have on, for a check */
-export const sixLook = (people, sex, worn = { body: 'travel_clothes' }) => { const d = dressed(worn, { ...HERO, ...bodyOf(usualOf(people, sex)) }); return Object.assign({}, d.spec, { hold: d.weapon, off: d.off }); };
+export const sixLook = (people, sex, worn = { body: 'travel_clothes' }) => { const d = dressed(worn, { ...HERO, ...bodyOf(usualOf(people, sex)) }); return Object.assign({}, d.spec, { easy: 1, hold: d.weapon, off: d.off }); };
 export const SIXES = () => Object.keys(PEOPLES).flatMap((k, i) => ['man', 'woman'].map((sex, j) => [PEOPLES[k].name[j] + (PEOPLES[k].name[0] === PEOPLES[k].name[1] ? ', ' + sex : ''), 3.1 - (i * 2 + j) * 1.12 - i * 0.25, 0, sixLook(k, sex, G.sixWorn || undefined)]));
 export const STEPS = 7, SEED = { man: 3, woman: 5 };
 /* seven different people of each, not one face moved along: a skin, a hair, its colour, a beard and a build each */
@@ -64,7 +64,7 @@ class Faced extends Actor {
     const [name, lx, lz, look] = row, [x, z] = at(lx, lz);
     super({ id: 'faced:' + i, team: 'folk', name: '', x, z, yaw: SHOW.yaw, hp: 999 });
     this.t = i * 1.3; this.pos.y = top; this.faced = true;
-    this.rig = buildFigure(look, { level: 'B', far: true, r: rng('face:faced:' + i) }); this.anim = new HumanAnim(this.rig, { scale: look.tall || 1, r: rng('faced:' + i) });
+    this.easy = look.easy || 0; this.rig = buildFigure(look, { level: 'B', far: true, r: rng('face:faced:' + i) }); this.anim = new HumanAnim(this.rig, { scale: look.tall || 1, r: rng('faced:' + i) });
     if (look.hold || look.off) this.anim.hold(look.hold ? heldItem(look.hold) : null, look.off ? heldItem(look.off) : null); this.cape = cloakFor(this.rig, look); if (this.cape) G.scene.add(this.cape.mesh);
     this.gs = { owner: this, role: null, look: null, thing: null, far: false, eye: null };
     this.sign = label(name); this.sign.position.y = 2.02 + (look.tall ? 0.06 : 0); this.rig.root.add(this.sign); G.scene.add(this.rig.root);
@@ -75,7 +75,7 @@ class Faced extends Actor {
     this.t += dt; this.vel.set(0, 0, 0);
     const look = d < 6 && !p.dead ? p.headPos(_v) : null;
     if (d < 0.6 && !p.dead) { const k = (0.6 - d) / (d || 1); p.pos.x += (p.pos.x - this.pos.x) * k; p.pos.z += (p.pos.z - this.pos.z) * k; }
-    const s = this.st; s.x = this.pos.x; s.y = this.pos.y; s.z = this.pos.z; s.yaw = this.yaw; s.vx = 0; s.vz = 0; s.vy = 0; s.mode = 'move'; s.u = 0; s.look = look; s.armed = false; s.block = false; s.action = null; s.gesture = null;
+    const s = this.st; s.x = this.pos.x; s.y = this.pos.y; s.z = this.pos.z; s.yaw = this.yaw; s.vx = 0; s.vz = 0; s.vy = 0; s.mode = 'move'; s.u = 0; s.look = look; s.armed = false; s.block = false; s.action = null; s.gesture = null; s.easy = this.easy;
     this.anim.update(dt, s); if (this.cape) { this.cape.floor = s.y; this.cape.update(dt, this.t); }
     const g = this.gs, c = G.cam && G.cam.c ? G.cam.c.getWorldPosition(_e) : null; g.look = look; g.eye = c; g.far = c ? c.distanceTo(this.pos) > FACE : false;
     this.rig.tick(dt, g);

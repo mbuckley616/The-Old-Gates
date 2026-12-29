@@ -204,7 +204,8 @@
 .op-done:hover{border-color:#e8c880}
 .op-done b{display:inline-block;margin-right:8px;padding:0 6px;font:14px var(--display);color:#e8c880;border:1px solid rgba(160,122,56,.7);border-radius:2px}
 .op-told{min-height:2.7em;padding:0 10px 0 14px;font:italic 16px/1.35 var(--fell);color:#cdbb92}
-.op-gives{min-height:1.35em;padding:0 10px 0 14px;font:16px/1.35 var(--fell);color:#e8c880}
+.op-val .op-arrow:first-child{order:0}.op-val .op-arrow:last-child{order:9}
+.op-gives{min-height:1.35em;padding:0 10px 0 14px;font:21px/1.35 var(--fell);color:#e8c880}
 .op-turn{order:-1;align-self:flex-end;margin-bottom:6px;font:14px var(--fell);color:#8a7a58}
 .op-skip{position:absolute;right:22px;bottom:18px;font:14px var(--fell);color:#8a7a58;opacity:0;transition:opacity .6s}
 .op-skip.on{opacity:.85}.op-skip b{margin:0 5px}
