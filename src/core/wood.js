@@ -51,6 +51,8 @@ const told = (k) => { const s = WOOD[k].clock && clocks[k] ? clocks[k]() : null;
 const st = {};
 const still = () => ({ S: null, g: null, send: null, on: false, pending: -1, t0: 0, at: 0, lap: 0, pos: -1, offAt: -1, begun: 0, cue: false });
 for (const k of WOOD_KEYS) st[k] = still();
+/* a piece that grows by what happens where it is played: a stave with `from: n` waits until its piece has been told n (`Wood.grow`; the hall of the gate of stone; Session 4050) */
+const grown = {};
 
 function build() {
   top = ctx.createGain(); top.gain.value = LEVEL; top.connect(out); door = hallOn(ctx, top);
@@ -102,6 +104,7 @@ export const Wood = {
   has(id) { return !!WOOD[id]; },
   /* more pieces, in the scores' own form, from files that come after the start (world/coast-parts.js, `scores`; Session 3697) */
   add(more) { for (const k in more) { if (WOOD[k]) continue; WOOD[k] = more[k]; WOOD_KEYS.push(k); st[k] = still(); } },
+  grow(id, n) { grown[id] = n; },
   cue(id) { if (st[id]) st[id].cue = true; },
   fetch(set) { if (!ctx) return; if (!rec) rec = record(ctx); if (!winds) winds = record(ctx, 'winds'); if (set === 'coast' && !coast) coast = record(ctx, 'coast'); if (set === 'big' && !big) big = record(ctx, 'big'); },
   clock(id, fn) { clocks[id] = fn; },
@@ -150,7 +153,7 @@ export const Wood = {
         const until = (now + LOOK - s.t0) / b;
         for (; s.at < rows.length && rows[s.at][0] < until; s.at++) {
           const [at, ins, midis, len, vel, o] = rows[s.at], t = s.t0 + at * b;
-          if (t < now - 0.02 || !plays(P, o, s.lap, night)) continue;            /* the frame loop slept: what was missed is not played late */
+          if (t < now - 0.02 || !plays(P, o, s.lap, night) || (o && o.from > (grown[k] || 0))) continue;            /* the frame loop slept: what was missed is not played late */
           for (const m of midis) sound(s.S, ins, t, m, len * b * (HELD.includes(ins) ? 0.97 : 1), vel, o || undefined);
         }
         if (until < P.beats || P.clock) break;
