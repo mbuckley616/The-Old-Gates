@@ -12,9 +12,9 @@ import { HERE as HIS } from '../actors/titan.js';
 import { lambert } from '../render/shared.js';
 import { Deck } from './deck.js';
 
-const hypot = Math.hypot, HALF = Math.PI / 2, IRON = 0x3a3632, BAND = [-9.2, -11.6], S0 = (n) => { const S = new Hew(4033 + n); S.in(AT); return S; }, PITCH = 3.1, WHEEL = 6.6, WHY = HALL.top - 9;
+const hypot = Math.hypot, HALF = Math.PI / 2, IRON = 0x3a3632, BAND = [-9.2, -11.6], S0 = (n) => { const S = new Hew(4033 + n); S.in(AT); return S; }, PITCH = 3.1, APEX = 10.6, _o = new THREE.Vector3(), _e = new THREE.Euler(), WHEEL = 6.6, WHY = HALL.top - 9;
 /* a chain that stands up from 0: links a stride long, turn about. How much of it is drawn is said with `show` */
-class Chain {
+export class Chain {
   constructor(len, name) {
     const S = S0(7), n = Math.ceil(len / PITCH) + 1; S.ink(0x3a3632, KINDS.door); for (let i = 0; i < n; i++) { const y = i * PITCH, t = i % 2, b = (a0, a1, y0, y1) => (t ? S.block(-0.3, 0.3, y0, y1, a0, a1, 0.14) : S.block(a0, a1, y0, y1, -0.3, 0.3, 0.14)); b(-1.15, -0.55, y - 0.4, y + 3.6); b(0.55, 1.15, y - 0.4, y + 3.6); b(-0.6, 0.6, y - 0.55, y + 0.1); b(-0.6, 0.6, y + 3.1, y + 3.75); }
     this.mesh = S.mesh(name, hewn(true)); this.per = this.mesh.geometry.attributes.position.count / n; this.n = n; this.mesh.castShadow = false;
@@ -29,15 +29,15 @@ export class Weight {
     this.row = row; this.y = this.y0 = row.top[0]; this.tip = [0, 0]; this.group = new THREE.Group(); this.group.name = 'mark:gatehall:weight:' + row.n; g.add(this.group);
     const d = this.deck = new Deck('mark-gatehall:' + row.n, ID, { out: (x, z) => Math.max(Math.abs(x), Math.abs(z)) - SIDE, reach: 27, low: -8.4, floor: -8.4 }); this.zone = zone; this.solids(d.body);
     /* its chain, up to the first wheel, over the second, and down to the staple */
-    const [sx, sz] = row.staple, dx = sx - row.x, dz = sz - row.z, l = hypot(dx, dz), ux = dx / l, uz = dz / l, yaw = Math.atan2(-uz, ux); this.up = new Chain(WHY - row.top[1], 'mark:gatehall:chain'); this.group.add(this.up.mesh);
+    const [sx, sz] = row.staple, dx = sx - row.x, dz = sz - row.z, l = hypot(dx, dz), ux = dx / l, uz = dz / l, yaw = Math.atan2(-uz, ux); this.up = new Chain(WHY - row.top[1], 'mark:gatehall:chain'); this.rope = new THREE.Group(); this.rope.add(this.up.mesh); g.add(this.rope); { const low = new Chain(PITCH * 2, 'mark:gatehall:chain'); low.show(PITCH * 3); this.group.add(low.mesh); }
     this.wheels = [[row.x + ux * WHEEL, row.z + uz * WHEEL], [sx - ux * WHEEL, sz - uz * WHEEL]].map(([x, z], i) => { const w = wheel(20 + i); w.position.set(x, WHY, z); w.rotation.y = yaw; g.add(w); return w; });
     this.over = new Chain(l - WHEEL * 2 + PITCH * 4, 'mark:gatehall:chain'); const o = this.along = new THREE.Group(); o.position.set(row.x + ux * (WHEEL - PITCH * 2), WHY + WHEEL + 0.1, row.z + uz * (WHEEL - PITCH * 2)); o.rotation.set(0, yaw, -Math.PI / 2, 'YXZ'); o.add(this.over.mesh); g.add(o); this.dir = [ux, uz]; this.from = o.position.clone(); this.over.show(l - WHEEL * 2 + PITCH * 2);
     this.down = new Chain(WHY - LOAD.at[0] - 9, 'mark:gatehall:chain'); this.end = new THREE.Group(); this.end.position.set(sx, 0, sz); this.end.add(this.down.mesh); g.add(this.end); this.to(this.y, true);
   }
-  /* put at a height, leant by `tip` (about its x, about its z). `jump`: with nobody carried */
+  /* put at a height, leant by `tip` (about its own x, about its own z) from where its four rods meet, which stays where it is. `jump`: with nobody carried */
   to(y, jump = false) {
-    const { row, deck } = this; this.y = y; deck.set(row.x, y, row.z, 0, this.tip[0], this.tip[1], jump); this.group.position.set(row.x, y, row.z); this.group.rotation.set(this.tip[0], 0, this.tip[1], 'YXZ');
-    const run = this.y0 - y; this.up.show(WHY - y); for (const w of this.wheels) w.children[0].rotation.z = run / WHEEL, w.children[0].matrixAutoUpdate = true; const k = ((-run % (PITCH * 2)) + PITCH * 2) % (PITCH * 2); this.along.position.set(this.from.x + this.dir[0] * k, this.from.y, this.from.z + this.dir[1] * k);
+    const { row, deck } = this; this.y = y; const v = _o.set(0, -APEX, 0).applyEuler(_e.set(this.tip[0], row.yaw, this.tip[1], 'YXZ')), x = row.x + v.x, z = row.z + v.z, h = y + APEX + v.y; deck.set(x, h, z, row.yaw, this.tip[0], this.tip[1], jump); this.group.position.set(x, h, z); this.group.rotation.copy(_e); this.rope.position.set(row.x, y + PITCH * 3, row.z);
+    const run = this.y0 - y; this.up.show(WHY - y - PITCH * 3); for (const w of this.wheels) w.children[0].rotation.z = run / WHEEL, w.children[0].matrixAutoUpdate = true; const k = ((-run % (PITCH * 2)) + PITCH * 2) % (PITCH * 2); this.along.position.set(this.from.x + this.dir[0] * k, this.from.y, this.from.z + this.dir[1] * k);
   }
   /* the staple's end of it, as the block stands */
   hang(load) { this.end.position.y = load + 9; this.down.show(WHY - load - 9); }
@@ -45,7 +45,7 @@ export class Weight {
   rim(a, k = 1) { const n = this.row.square, c = Math.cos(a), s = Math.sin(a), r = k * SIDE / Math.pow(Math.pow(Math.abs(c), n) + Math.pow(Math.abs(s), n), 1 / n); return [c * r, s * r]; }
   within(x, z, k = 1) { const n = this.row.square, s = SIDE * k; return Math.pow(Math.abs(x / s), n) + Math.pow(Math.abs(z / s), n) <= 1; }
   /* which of its four sides has no window (0 is +x, then +z, -x, -z): the one to the wall it hangs by */
-  get blind() { return this.row.x < 0 ? 2 : 0; }
+  get blind() { return this.row.blind; }
   lit(a) { const q = Math.round(a / HALF) % 4, off = Math.abs(a - Math.round(a / HALF) * HALF); return (q + 4) % 4 !== this.blind && off < 0.262; }
   /* what is solid of it, in its own space: the roof about its hatch, the room's floor and walls with a window in three of them, the stair, and the stone under them step by step */
   solids(b) {
@@ -62,7 +62,7 @@ export class Weight {
     B(-1.3, 1.3, 0, 1.9, -1.3, 1.3); B(-1.55, 1.55, -8.4, -4.1, -1.55, 1.55); B(-7.4, -0.9, 0, 0.9, -5.75, -5.45);
   }
   /* the parapet goes round but where one comes on to it */
-  kerbed(a) { const [x, z] = this.rim(a); return !(this.row.n < 3 && (this.blind ? -x : x) > SIDE * 0.8 && Math.abs(z) < (this.blind ? 4.4 : 6.2)); }
+  kerbed(a) { const [x, z] = this.rim(a), k = this.blind; return !((k ? z : x) > SIDE * 0.8 && Math.abs(k ? x : z) < this.row.gap); }
   /* and what is drawn of it: one mass, hewn and worn, and not laid of stones */
   *build() {
     const S = S0(this.row.n), N = 48, TAU = Math.PI * 2, n0 = (i, j) => { const v = Math.sin((((i % N) + N) % N) * 12.9898 + j * 78.233 + this.row.n * 17.1) * 43758.5453; return v - Math.floor(v); };
@@ -99,6 +99,15 @@ export class Weight {
 /* nothing from close by, and from forty metres on a window with a lamp behind it */
 let PANE = null; const pane = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 vQ; varying float vF; void main(){ vQ = uv; vec4 v = modelViewMatrix * vec4(position, 1.0); vF = smoothstep(14.0, 55.0, -v.z); gl_Position = projectionMatrix * v; }', fragmentShader: 'varying vec2 vQ; varying float vF; void main(){ float d = length(vec2(vQ.x * 0.8, (vQ.y - 0.35) * 1.3)); gl_FragColor = vec4(vec3(1.5, 0.66, 0.17) * vF * (0.45 + 0.9 * smoothstep(1.1, 0.0, d)), 1.0); }' });
 
+/* how many weights are down, whichever they were, and where that has the foot of the mountain: `lift(k)` while one more goes, k of the way; `done()` as it rests. It tells whoever listens: `titan-weight`, and
+   as the third rests `titan-free`: his hands are empty (piece 10 begins there) */
+export class Load {
+  constructor(foot, weights) { this.foot = foot; this.weights = weights; this.n = 0; }
+  set(n) { this.n = n; this.at(LOAD.at[n]); }
+  at(y) { this.foot.to(y); for (const w of this.weights) w.hang(y); }
+  lift(k) { const a = LOAD.at[this.n], b = LOAD.at[Math.min(3, this.n + 1)]; this.at(a + (b - a) * k); }
+  done() { this.n = Math.min(3, this.n + 1); this.at(LOAD.at[this.n]); G.emit('titan-weight', this.n); if (this.n === 3) G.emit('titan-free'); }
+}
 /* the foot of the mountain: the block, in its own beds, and the six-sided columns over it that go up through the roof */
 export class Foot {
   constructor(g, zone) { this.group = new THREE.Group(); this.group.name = 'mark:gatehall:foot'; g.add(this.group); this.box = zone.box(0, 0, LOAD.half, LOAD.half, 0, LOAD.at[0], 1e9); this.y = LOAD.at[0]; }
