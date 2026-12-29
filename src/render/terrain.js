@@ -296,14 +296,20 @@ vec3 terrainAlbedo(vec3 P, vec3 N, vec4 mA, vec4 mB, Face F, Iron R){
   c = mix(c, mix(mix(vec3(0.24, 0.26, 0.11), vec3(0.27, 0.17, 0.11), uRust), rock, 0.35 + 0.65 * rockAmt), smoothstep(140.0, 225.0, alt));
   float snow = smoothstep(330.0, 400.0, alt + n3 * 40.0) * smoothstep(0.62, 0.36, slope);
   if (uRust > 0.0) { vec2 rb = snowRib(P, wz); snow = snowOn(alt + n3 * 40.0, slope, rb); }   /* Ironhaven's peaks: rock through the snow (Session 3555) */
+  if (uFrost > 0.0) {   /* the Mark (Session 4002): cold dark rock, and snow down to the shore, thin and broken low down, whole on the heights but where ribs of rock stand through it */
+    float up = P.y + (n2 - 0.5) * 60.0; vec3 bare = dot(rock, vec3(0.34)) * vec3(0.5, 0.55, 0.64); vec2 rb = snowRib(P * 1.7, wz); float rr = rb.x * 0.62 + rb.y * 0.38;
+    c = mix(c, mix(mix(c, dot(c, vec3(0.34)) * vec3(0.55, 0.48, 0.42), earthAmt), bare, rockAmt), 0.9 * uFrost);
+    snow = max(frostAt(P.y, slope, n1, n2, n3), smoothstep(130.0, 260.0, up)) * (1.0 - 0.92 * smoothstep(0.50, 0.57, rr + (slope - 0.33) * 0.62) * smoothstep(110.0, 220.0, P.y));
+  }
   c = mix(c, vec3(0.86, 0.9, 0.97), snow);
   float shore = smoothstep(1.5, 0.3, P.y + (n3 - 0.5) * 0.6);
-  c = mix(c, vec3(0.5, 0.42, 0.28) * (0.75 + 0.35 * n4), shore * (1.0 - rockAmt));
+  c = mix(c, mix(vec3(0.5, 0.42, 0.28), vec3(0.05, 0.052, 0.058), uFrost) * (0.75 + 0.35 * n4), shore * (1.0 - rockAmt));
   c *= mix(1.0, 0.5, smoothstep(0.3, -0.7, P.y));
   vec3 dirt = mix(vec3(0.27, 0.20, 0.12), vec3(0.37, 0.295, 0.19), n3) * (0.82 + 0.34 * n4);
   /* a road or a track is worn into ground you can walk on, never down a face: the masks are laid from above, so a bank
      standing over the falls track took its dirt down the whole of its height (Session 3316, his note on 3310: "the path
      texture is painted over them"). Past the steepest a path is walked (the land's rule, 1.35 m a metre) it gives way to the rock */
+  if (uFrost > 0.0) dirt = dot(dirt, vec3(0.34)) * mix(vec3(0.62, 0.55, 0.48), vec3(1.7, 1.8, 1.95), smoothstep(0.56, 0.66, n2 * 0.5 + n4 * 0.5));   /* a road there is dark mud with snow trodden into it */
   float worn = smoothstep(0.5, 0.3, slope + (n3 - 0.5) * 0.08);
   c = mix(c, dirt, smoothstep(0.22, 0.62, mA.r + (n3 - 0.5) * 0.35 + fineN * 0.5) * worn);
   float cob = texture2D(noiseTex, P.xz * 0.93).g;

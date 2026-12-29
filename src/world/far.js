@@ -14,11 +14,13 @@ import { G } from '../game/ctx.js';
 import { comeLate } from '../game/late.js';
 
 export const FAR = { here: false, all: null, tries: 0 };
+/* the Mark is no part of the game yet: its files are sent to a link of its own, to the list of links and to a browser a script drives, and to nobody else */
+const MARKED = navigator.webdriver || /[?&](jump=mark|jumps\b)/.test(location.search);
 let coming = null;
 export function comeFar() {
   if (!coming) {
     FAR.tries++; if (window.fetchLater) window.fetchLater('later');   /* (all the files side by side: index.html) */
-    coming = comeLate() /* what every game needs, first: the jump-ins hear 'far' (Session 3800) */.then(() => Promise.all([import('./ironhaven-all.js'), import('./coast-all.js') /* the Gilded Coast's, by the same rule (Session 3697) */, import('../game/crossing.js').then(() => ({})) /* and the sea's, which hangs itself on G (Session 3789) */,
+    coming = comeLate() /* what every game needs, first: the jump-ins hear 'far' (Session 3800) */.then(() => Promise.all([import('./ironhaven-all.js'), import('./coast-all.js') /* the Gilded Coast's, by the same rule (Session 3697) */, MARKED ? import('./mark-all.js') : {} /* and the Mark's, for its own links (Session 4002) */, import('../game/crossing.js').then(() => ({})) /* and the sea's, which hangs itself on G (Session 3789) */,
       import('../game/askway.js').then(() => ({})) /* and the way to a place, asked of a guard or an innkeeper (Session 3787) */])).then((each) => { const all = Object.assign({}, ...each); FAR.all = all; FAR.here = true; G.emit('far', all); }, (e) => { coming = null; throw e; });
   }
   return coming;
