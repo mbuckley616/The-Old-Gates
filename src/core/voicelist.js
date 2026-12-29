@@ -37,6 +37,7 @@ const hash = (s) => { let h = 2166136261; for (const c of String(s)) h = Math.im
 /* a body's own voice and its own pitch, the same every time it is met */
 export function voiceOf(e) {
   if (!e) return null; if (e === G.player) return [lookOf(S.c && S.c.look).voice, 1];
+  if (e.voice !== undefined) return e.voice;   /* one with a voice of their own, or none (world/raidcaptains.js; Session 4001) */
   const t = e.type || e.kind, h = hash(e.id || t), size = 1 + ((h >>> 8) % 100 / 100 - 0.5) * 0.1;
   if (t === 'wolf') return ['wolf', size * 1.03]; if (t === 'alpha') return ['wolf', 0.86];
   if (t === 'bear' || t === 'boar' || t === 'goat' || t === 'troll' || t === 'dead') return [t, size];

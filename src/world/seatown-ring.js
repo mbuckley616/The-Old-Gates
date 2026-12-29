@@ -16,6 +16,9 @@ export const GATES = [[[0, 40], [-3, 205]], [[63, 72], [-1, 208]], [[126, 88], [
 const on = (t) => { const k = 1 + 0.03 * Math.sin(t * 3 + 1) + 0.02 * Math.sin(t * 7); return [RING.u + RING.a * k * Math.cos(t), RING.v + RING.b * k * Math.sin(t)]; };
 const gateAt = ([p, q]) => { const inside = (s) => { const u = lerp(p[0], q[0], s) - RING.u, v = lerp(p[1], q[1], s) - RING.v, t = Math.atan2(v / RING.b, u / RING.a), [x, y] = on(t); return Math.hypot(u, v) < Math.hypot(x - RING.u, y - RING.v); }; let s = 0; while (s < 1 && inside(s)) s += 0.001; return [lerp(p[0], q[0], s), lerp(p[1], q[1], s)]; };
 
+/* how far outside it a place is, in the loaded sea's own numbers, or less than nothing within it: how far the dead come after one (world/sea-dead-chase.js; Session 3969) */
+export const outside = (x, z) => { const u = x * 0.6 + z * 0.8 - RING.u, v = z * 0.6 - x * 0.8 - RING.v, r = Math.hypot(u, v), k = Math.hypot(u / RING.a, v / RING.b); return k < 1e-3 ? -RING.b : r * (1 - 1 / k); };
+
 /* where each stands: { u, v, r, top } a tooth, `long` and `way` too a length of wall */
 export const ROCKS = (() => {
   const R = rng('sea:town:ring'), L = [], N = 6000, G = GATES.map(gateAt), P = Array.from({ length: N }, (_, i) => on(i / N * Math.PI * 2)), d = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]), gate = (p) => G.findIndex((g) => d(p, g) < WAY / 2 + 9);
@@ -59,6 +62,11 @@ export function buildRing(up, low, Z, at, bed, Put, YAW, wet) {
     const D = new Put(low, Z, x, 0, z, -q.way), U = new Put(up, Z, x, 0, z, -q.way), n = Math.max(6, Math.round(q.long * 2 / 1.3)), w = q.long / n, th = 0.9; let top = q.top * R.range(0.5, 1);
     D.box(0, (y0 - 0.1) / 2, 0, q.long, (-0.1 - y0) / 2, th + 0.12, WET[0], SURF.block);
     for (let i = 0; i < n; i++) { const a = -q.long + w * (2 * i + 1); top = Math.max(0.7, Math.min(q.top, top + R.range(-0.95, 0.95) * (i > n - 3 ? 1.5 : 1))); const hi = i === 0 || i === n - 1 ? Math.min(top, 1.1) : top; for (let y = -0.1, k = 0; y < hi - 0.12; y += 0.42, k++) { const h = Math.min(0.42, hi - y); U.box(a + (k % 2 ? w * 0.18 : -w * 0.18), y + h / 2, R.range(-0.04, 0.04), w * 1.02, h / 2 - 0.008, th, k ? STONE[(i + k * 2) % 3] : WET[i % 3], SURF.block, { solid: false, jit: 0.16 }); } U.box(a, (hi - 0.1) / 2, 0, w, (hi + 0.1) / 2, th, 0, 0, { draw: false, stand: true }); }
+    /* and on the town's side a piece of it that has come down whole and lies against its foot, its lower end under the water: a swimmer walks up it, and is out of the drowned's reach (world/sea-dead-chase.js;
+       Session 3969). It was the only way to get your breath between the roofs and the open sea */
+    const f = (o) => outside(...D.w(0, o)), s = f(3) < f(-3) ? 1 : -1, far = 5, near = th - 0.05, lo = -1.75, hi = 0.85, hw = 1.7, thick = 0.4, at = (o) => lo + (hi - lo) * (far - o) / (far - near), mid = (far + near) / 2, [fx, fz] = D.w(0, s * mid);
+    Z.floor(fx, fz, hw, (far - near) / 2, D.yaw, (lx, lz) => at(mid + s * lz));
+    const cut = far - (0.02 - lo) / (hi - lo) * (far - near); for (const [M, a, b] of [[D, far, cut], [U, cut, near]]) M.draw((K) => { K.ink(M === U ? STONE[1] : WET[1], SURF.block, 0.08); const c = (x, o, y) => [x, y, s * o], T = [c(-hw, a, at(a)), c(hw, a, at(a)), c(hw, b, at(b)), c(-hw, b, at(b))], B = [c(-hw, a, at(a) - thick), c(hw, a, at(a) - thick), c(hw, b, at(b) - thick), c(-hw, b, at(b) - thick)], F = (p, q, r, t) => (s > 0 ? K.quad(p, q, r, t) : K.quad(q, p, t, r)); F(T[0], T[1], T[2], T[3]); F(B[1], B[0], B[3], B[2]); F(B[0], B[1], T[1], T[0]); F(B[1], B[2], T[2], T[1]); F(B[3], B[0], T[0], T[3]); });
     wet.push({ x, z, yaw: D.yaw, ha: q.long, hb: th + 0.1 });
   }
 }

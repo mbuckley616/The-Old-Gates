@@ -9,8 +9,9 @@
 //                  is still the reins, as on a horse.
 //   the leap       twice a horse's height and twice its length: a wall taller than a man, a brook without looking at it, and
 //                  up a bank that she would not run at. She will not leap into deep water.
-//   her wind       is short. For a hundred and fifty metres nothing on four legs is with her, and then she has to come down
-//                  to a lope that is slower than a horse's canter: over a long road the horse comes by.
+//   her wind       is long (Session 4004; Michael, 29 Dec 2026: "She should have longer sprint endurance, and move faster while loping and running. It
+//                  doesn't feel like much of an improvement over sprinting otherwise"): at the run a kilometre, faster than the wind's own sprint and
+//                  near twice a horse's gallop; then her lope, half as fast again as a man's sprint, costs her nothing and gives it back.
 //   left alone     she crops grass, sits up and looks about, washes an ear, scratches, and lies flat if an enemy is near;
 //                  an ear goes round to whatever moves. Called, she thumps the ground with a hind foot and comes.
 // Co-op: a rider and a mount, asked for through `Ride`, as a horse is. Every number is a first guess.
@@ -28,15 +29,16 @@ import { angDelta, clamp, rng, smooth } from '../core/util.js';
 /* a hare's numbers: a horse's five (game/horses.js), and `canter`, the share of her top speed that is her lope. The names are
    drafts, and nobody's */
 export const HARES = {
-  hare: { name: 'Brown hare', coat: 'brown', speed: 17, accel: 27, stamina: 9, agility: 1.6, jump: 3.3, canter: 0.39 },
-  'hare-slate': { name: 'Slate hare', coat: 'slate', speed: 17, accel: 27, stamina: 9, agility: 1.6, jump: 3.3, canter: 0.39 },
-  'hare-white': { name: 'White hare', coat: 'white', speed: 17, accel: 27, stamina: 9, agility: 1.6, jump: 3.3, canter: 0.39 },
+  hare: { name: 'Brown hare', coat: 'brown', speed: 26, accel: 32, stamina: 40, agility: 1.6, jump: 3.3, canter: 0.425 },
+  'hare-slate': { name: 'Slate hare', coat: 'slate', speed: 26, accel: 32, stamina: 40, agility: 1.6, jump: 3.3, canter: 0.425 },
+  'hare-white': { name: 'White hare', coat: 'white', speed: 26, accel: 32, stamina: 40, agility: 1.6, jump: 3.3, canter: 0.425 },
 };
 /* `from`: the pace over which a new way is a jink, metres a second, and `off`: how far from her own it must be, radians;
    `t`: how long she is about it, `keep`: the share of her pace she has at the middle of it, `out`: and as it ends; `rest`:
    seconds before the next */
 export const JINK = { from: 4, off: 0.8, t: 0.3, keep: 0.45, out: 0.72, rest: 0.22 };
-const RULE = Object.assign(Object.create(RIDE), { face: 1.6, hill: [0.75, 1.05], wood: [0.8, 0.95], round: [1.4, 2.6, 0.6] });
+const RULE = Object.assign(Object.create(RIDE), { face: 1.6, hill: [0.75, 1.05], wood: [0.8, 0.95], round: [1.4, 2.6, 0.6], back: [0.1, 0.06, 0.035] }); /* (`back`: the third is at the lope, where a horse gets none) */
+const STEP = 0.35; /* ridden, she is stepped no further than this at once, metres, or at her run a slow frame would put her through a wall */
 const PACES = ['still', 'hop', 'lope', 'run', 'bound'], LOUD = { hop: 0.32, lope: 0.5, run: 0.65, bound: 0.85 }, GRAV = 24 /* actors/actor.js */;
 const THUD = { step_grass: 'hare_grass', step_dirt: 'hare_dirt', step_stone: 'hare_stone', step_wood: 'hare_wood' };
 const SEAT = { y: 1.68, z: -0.1 }, _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _q = new THREE.Quaternion(), UP = new THREE.Vector3();
@@ -56,6 +58,12 @@ export class HareMount extends Mount {
     const z = Zones[this.zone], v = Math.max(this.v, 3), far = v * 2 * Math.sqrt(2 * GRAV * this.h.jump) / GRAV, x = this.pos.x + this.fx * far, zz = this.pos.z + this.fz * far;
     if (z.open && waterAt(x, zz) - z.groundAt(x, zz, this.pos.y + 3) > RIDE.belly) { if (Input.buffered('jump', 0.15)) this.snort(); return false; }
     return true;
+  }
+  /* a jetty or a plank walk, with deep water close by on either side, she takes at a trot, and is down to one before she is on it (Session 4004) */
+  ahead() {
+    const no = super.ahead(), z = Zones[this.zone]; if (!z.open || this.cap < 3) return no;
+    for (const d of [0, this.v * 0.35]) { const x = this.pos.x + this.fx * d, q = this.pos.z + this.fz * d; if (z.groundAt(x, q, this.pos.y + 0.6) - z.ground(x, q) > 0.5 && [-1.8, 1.8].some((o) => { const a = x + this.fz * o, b = q - this.fx * o; return waterAt(a, b) - z.groundAt(a, b, this.pos.y + 0.6) > RIDE.belly; })) this.cap = 2; }
+    return no;
   }
   /* she neither blows nor whinnies: a hind foot is brought down on the ground, twice */
   snort() { if (this.snortT <= 0) { say('hare_thump', this.pos, 0.7); this.snortT = 1.6; } }
@@ -82,6 +90,7 @@ export class HareMount extends Mount {
     this.v = J.v * (u < 0.45 ? 1 - (1 - JINK.keep) * smooth(0, 0.45, u) : JINK.keep + (JINK.out - JINK.keep) * smooth(0.45, 1, u));
     this.s.jink = Math.sign(J.off) * Math.sin(Math.PI * u) * Math.min(1, Math.abs(J.off) / 1.4); if (u >= 1) { this.jk = null; this.jkAt = G.t; } return J;
   }
+  go(dt) { const n = this.state === 'ridden' ? Math.ceil(Math.abs(this.v) * dt / STEP) || 1 : 1; let hit = false; for (let i = 0; i < n; i++) hit = super.go(dt / n) || hit; return hit; }
   ridden(dt, ctl) { this.act = 'stand'; this.actT = 2; this.s.jink = 0; this.jink(dt, ctl); super.ridden(dt, ctl); }
   alone(dt, p) {
     this.jk = null; this.s.jink = 0;
