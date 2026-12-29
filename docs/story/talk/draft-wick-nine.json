@@ -116,7 +116,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Did she look in it?\n\nNo. She wouldn’t. It’s only my good shoes."
+     "text": "Did Sorcha look in it?\n\nNo. She wouldn’t. It’s only my good shoes."
     }
    ],
    "does": [],
@@ -493,7 +493,7 @@
    "say": [
     {
      "when": "New · the wheel is not mended",
-     "text": "What, and stand there and look at it?"
+     "text": "What, and stand there and look at the wheel I broke?"
     },
     {
      "when": "New · the wheel is mended",
@@ -667,7 +667,7 @@
    "say": [
     {
      "when": "New",
-     "text": "It was red over there all night. I thought it was morning. I’d got up."
+     "text": "It was red over the pass all night. I thought it was morning. I’d got up."
     }
    ],
    "does": [],

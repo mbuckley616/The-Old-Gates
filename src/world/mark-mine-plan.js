@@ -7,7 +7,7 @@
       shelf   y -12   the north-east corner: the gantry, and the weight that is dropped on the blade
       gallery y -24   the north-west corner: the first miners' own, and a tunnel that came down (the way through it is for the charge that stone gives; piece 15)
       foot    y -34   the floor, black water at its east end; what the weight breaks off lies here, and the roof comes down here
-   In the foot's north wall they broke through into a room nobody dug: dressed stone, and a stair of it that goes up to a door on the hillside. Every size is a first guess */
+   In the foot's north wall they broke through into a room nobody dug, and shut the hole again (mark-mine-hole.js; Session 4053): dressed stone, and a stair of it that goes up to a door on the hillside. Every size is a first guess */
 import { clamp, smooth } from '../core/util.js';
 
 export const ID = 'mark-mine', DONE = 'mark:mine:struck';
@@ -29,7 +29,7 @@ export const STAIRS = [
   { a: [-30.2, 4.8, GALLERY], b: [-12.4, 4.8, FOOT], w: 1.4 },
 ];
 export const DECK = { a: [13.6, -9.9], b: [6.9, -5], w: 1.9, y: SHELF }, SPUR = { x: 4.5, z: -3.3, top: -13.6, r: 1.7 }, HEADTREE = { y: -1.6 };
-export const WINCH = [8.9, -6.4], BENCH = { x: 8.6, z: 17.4 }, FIRE = { x: 5.2, z: 18.4 }, FACE = { x: -31.5, z: 16 }, RAIL = 14.4;
+export const WINCH = [8.9, -6.4], GUARD = { x: 10.15, z: -5.89, yaw: Math.atan2(-0.807, 0.59) }, BENCH = { x: 8.6, z: 17.4 }, FIRE = { x: 5.2, z: 18.4 }, FACE = { x: -31.5, z: 16 }, RAIL = 14.4;
 const inOld = (x, z) => z > OLD.z0 && z < OLD.z1 && x <= OLD.x0 && x > OLD.end;
 export const oldY = (x) => FOOT + (OLD.top - FOOT) * clamp((OLD.x0 - 1.2 - x) / (OLD.x0 - 1.2 - OLD.x1), 0, 1);
 export const inRoom = (x, z) => x > ROOM.x0 && x < ROOM.x1 && z > ROOM.z0 && z < ROOM.z1;

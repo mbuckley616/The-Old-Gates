@@ -52,10 +52,10 @@ function poseAt(t) {
 
 // ---- his rock: the layers of the Mark's cliffs, folded with him and slipped along three breaks. All of it is laid by where a point is in him as he holds the load
 /* what of his writing is lit, by the fight (actors/titan-fight.js): the band at each wrist (as ARMS counts them), over each face's brow, each face's eyes, and how much of a face's own third still glows */
-export const LIT = { uWrist: { value: [0, 0, 0, 0, 0, 0] }, uBrow: { value: [0, 0, 0] }, uEye: { value: [0, 0, 0] }, uAlive: { value: [1, 1, 1] } };
+export const LIT = { uWrist: { value: [0, 0, 0, 0, 0, 0] }, uBrow: { value: [0, 0, 0] }, uEye: { value: [0, 0, 0] }, uAlive: { value: [1, 1, 1] }, uBreak: { value: 0 } /* the writing about his waist, gone out as he tears loose there */ };
 const stone = () => lambert({ side: THREE.DoubleSide }, {
   key: 'titan', uniforms: LIT, vpars: 'attribute vec3 aK; varying vec3 vK; varying vec3 vRest; varying vec3 vRN;', vnormal: 'vRest = position; vRN = normal; vK = aK;',
-  fpars: /* glsl */`varying vec3 vK; varying vec3 vRest; varying vec3 vRN; uniform sampler2D noiseTex; uniform float uWrist[6]; uniform float uBrow[3]; uniform float uEye[3]; uniform float uAlive[3]; vec3 kGlow; float kUp;
+  fpars: /* glsl */`varying vec3 vK; varying vec3 vRest; varying vec3 vRN; uniform sampler2D noiseTex; uniform float uWrist[6]; uniform float uBrow[3]; uniform float uEye[3]; uniform float uAlive[3]; uniform float uBreak; vec3 kGlow; float kUp;
     /* a row of signs: g in signs across and rows up */
     float signs(vec2 g) { vec2 c = floor(g), f = fract(g); float a = texture2D(noiseTex, c * 0.137 + 0.03).r, b = texture2D(noiseTex, c * 0.071 + 0.5).g, px = fwidth(g.x) * 0.7 + 0.01, n = floor(1.0 + b * 4.99), t = fract(f.y * n + 0.15); float stem = 1.0 - smoothstep(0.07, 0.07 + px, abs(f.x - 0.5)), tick = (1.0 - smoothstep(0.17, 0.17 + px * n, abs(t - 0.5))) * step(abs(f.x - (a > 0.52 ? 0.66 : a > 0.46 ? 0.5 : 0.34)), a > 0.52 || a < 0.46 ? 0.2 : 0.34); return max(stem, tick) * step(0.06, f.y) * step(f.y, 0.94); }`,
   fcolor: /* glsl */`{
@@ -76,7 +76,7 @@ const stone = () => lambert({ side: THREE.DoubleSide }, {
     float on = bare * smoothstep(1.9, 1.5, abs(h - 48.0)) * step(26.0, lp.y) * step(lp.y, 94.0) * smoothstep(0.8, 0.55, an.y), sg = 1.5; vec2 g2 = vec2(atan(lp.x, lp.z) * 22.0, h - 0.75) / vec2(sg * 0.72, sg), gc = floor(g2), gf = fract(g2); float r1 = texture2D(noiseTex, gc * 0.137 + 0.03).r, r2 = texture2D(noiseTex, gc * 0.071 + 0.5).g, px = fwidth(g2.x) * 0.7 + 0.01;
     float stem = 1.0 - smoothstep(0.07, 0.07 + px, abs(gf.x - 0.5)), n = floor(1.0 + r2 * 4.99), t = fract(gf.y * n + 0.15), tick = (1.0 - smoothstep(0.17, 0.17 + px * n, abs(t - 0.5))) * step(abs(gf.x - (r1 > 0.52 ? 0.66 : r1 > 0.46 ? 0.5 : 0.34)), r1 > 0.52 || r1 < 0.46 ? 0.2 : 0.34), sign_ = max(stem, tick) * step(0.06, gf.y) * step(gf.y, 0.94) * on;
     sign_ *= 1.0 - smoothstep(0.25, 0.9, fwidth(g2.y)) * 0.6; m *= 1.0 - 0.75 * sign_; kGlow = vec3(1.0, 0.72, 0.36) * (sign_ * 0.62 + on * 0.02) * 0.95 * (0.55 + 0.45 * sin(lp.y * 0.09 - uTime * 0.5 + 2.0 * texture2D(noiseTex, lp.xz * 0.01).r));
-    { int fi = int(mod(floor(atan(lp.x, lp.z) / 2.0943951 + 0.5) + 3.0, 3.0)); float fa = float(fi) * 2.0943951, lx = lp.x * cos(fa) - lp.z * sin(fa), lz = lp.x * sin(fa) + lp.z * cos(fa); vec3 gold = vec3(1.0, 0.66, 0.26); kGlow *= uAlive[fi];
+    { int fi = int(mod(floor(atan(lp.x, lp.z) / 2.0943951 + 0.5) + 3.0, 3.0)); float fa = float(fi) * 2.0943951, lx = lp.x * cos(fa) - lp.z * sin(fa), lz = lp.x * sin(fa) + lp.z * cos(fa); vec3 gold = vec3(1.0, 0.66, 0.26); kGlow *= uAlive[fi] * (1.0 - uBreak * smoothstep(54.0, 42.0, lp.y + 9.0 * (cloud - 0.5)));
       if (lp.y > 84.0) { vec3 q = vec3(abs(lx), lp.y, lz) - vec3(18.5, 95.0, 23.5), dir = vec3(-0.541, 0.832, 0.125); float d = dot(q, dir); vec3 o = q - d * dir; float on2 = smoothstep(-4.4, -4.2, d) * smoothstep(-0.4, -0.6, d) * step(length(o), 7.5) * uWrist[fi + (lx > 0.0 ? 0 : 3)]; vec3 u1 = normalize(cross(dir, vec3(0.0, 0.0, 1.0))), u2 = cross(dir, u1); kGlow += gold * on2 * (0.16 + 2.6 * signs(vec2(atan(dot(o, u1), dot(o, u2)) * 3.6, (d + 4.3) / 1.9))); }
       if (lz > 6.0 && lp.y > 66.0 && lp.y < 80.0 && length(lp.xz) < 23.0) { /* a crown's row of rays over the eyes, highest in the middle and falling away at the sides, each its own height, with the brow's cracks through it: from below, as he lies, a level band curls up at its ends and is a mouth full of teeth */
         float cx = lx / 1.15, id = floor(cx + 0.5), fx = abs(cx - id), n1 = texture2D(noiseTex, vec2(id * 0.173 + 0.31, 0.4)).r, base = 75.6 - 0.125 * lx * lx, ht = (2.9 - 0.2 * abs(lx)) * (0.62 + 0.75 * n1), v = (lp.y - base) / ht, w = 0.25 * (1.0 - 0.62 * v), px = fwidth(cx) * 0.7 + 0.01, crack = smoothstep(0.035, 0.09, abs(texture2D(noiseTex, vec2(lx * 0.045 + 0.2, lp.y * 0.03 + 0.1)).g - 0.5));
@@ -307,7 +307,12 @@ export const Him = {
       if (a === p) { const c = G.cam; if (Grip.on) Grip.carried(B.d); if (c.init) B.at3(c.piv, h.k); if (c.out) { B.at3(c.out.pos, h.k); B.at3(c.out.at, h.k); } }
       B.take(a, h.k);
     }
-    B.gather(p.pos); Grip.update(dt); if (this.mind) this.mind.after(dt); else { this.crush(p); this.tick(dt); }
+    B.gather(p.pos);
+    /* thrown off by him: he is in nobody's way until they are clear of him. (His own hand stopped them, and they landed again where they had been struck) */
+    if (p.swept) { const w = p.swept; w.t += dt; if (p.dead || w.t > 1.3 || w.t > 0.4 && !B.blocked(p.pos.x, p.pos.y + 1, p.pos.z, 0.9) && !B.engulfs(p.pos.x, p.pos.y + 0.6, p.pos.z)) p.swept = null; else { p.vel.x = w.x; p.vel.z = w.z; B.n = 0; p.stone = -1; } }
+    /* pressed under the floor by a stone of his they had hold of, as he came down: out from under it */
+    if (p.pos.y < HERE.floor - 0.25 && !p.dead) { const x = p.pos.x - B.bones[this.no.chest].matrixWorld.elements[12], z = p.pos.z - B.bones[this.no.chest].matrixWorld.elements[14], l = Math.hypot(x, z) || 1; if (Grip.on) Grip.letGo(p); p.pos.y = HERE.floor; p.vel.y = 0; p.softFall = true; p.swept = { x: x / l * 15, z: z / l * 15, t: 0 }; B.n = 0; }
+    Grip.update(dt); if (this.mind) this.mind.after(dt); else { this.crush(p); this.tick(dt); }
   },
 };
 

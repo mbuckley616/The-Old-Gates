@@ -1,6 +1,7 @@
 // The crew: who sails with you (Session 3953; docs/story/the-crew.md, Michael's A of 28 Dec 2026). THE RULES, and nothing that is drawn: the errands ashore stand in
 // world/crew-ashore.js, the crew aboard in world/crew-aboard.js, where they sleep and eat in world/crew-berths.js, and every word is game/crew-words.js.
-//   when          once your ship is afloat (game/one-tag.js). Three errands at Portclare, in any order, and none of them is needed to sail
+//   when          once your ship is afloat (game/one-tag.js). Three errands at Portclare, in any order. None of them is needed to sail, but one who takes her out short-handed is
+//                 stopped once at the wheel and told what they go without (`stops`, ui/crewpage.js; Session 4055)
 //   one of hers   is the world's flag `crew:<id>`, set by `signOn(id)` and by nothing else. They stay with the ship, and never fight ashore
 //   Gervase       `crew:round`: 1 he is aboard, 2 to 4 that many floats less one gone round, 5 all four; `crew:home` she was tied up with him on her
 //   Sera          `crew:watch`: you stood hers to the end. (Only where Ashenmoor has burned: until then she stands in it)
@@ -17,6 +18,7 @@ import { MARKS } from '../world/layout.js';
 import { LINE_MOOD } from './talkmood.js';
 import { afloat, whole } from './one-tag.js';
 import { sat, sit, sitter, sitterQuest } from './sitters.js';
+import { errand } from './questmarks.js';
 import { FINN, GERVASE, GERVASE_HOME, IDIR, SERA } from './crew-words.js';
 import { Gangway } from '../world/gangway.js';
 
@@ -57,18 +59,27 @@ const mark = (id, o) => { MARKS['sitter_crew_' + id] = Object.assign(Object.defi
 const at = (k) => (G.crewAshore ? G.crewAshore.at(k) : { x: 598, z: 766 });
 const M = {
   gervase: mark('gervase', { get x() { return G.tagfolk ? G.tagfolk.gervase().x : 446.4; }, get z() { return G.tagfolk ? G.tagfolk.gervase().z : 781; } }), ship: mark('ship', { get x() { return G.sail && G.sail.on ? G.sail.x : 613; }, get z() { return G.sail && G.sail.on ? G.sail.z : 755; } }),
-  float: mark('float', { get x() { return at('float').x; }, get z() { return at('float').z; } }), berth: mark('berth', { x: 606, z: 757 }), sera: mark('sera', { get x() { return at('sera').x; }, get z() { return at('sera').z; } }), idir: mark('idir', { get x() { return at('idir').x; }, get z() { return at('idir').z; } }),
+  float: mark('float', { get x() { return at('float').x; }, get z() { return at('float').z; } }), berth: mark('berth', { x: 606, z: 757 }), sera: mark('sera', { who: 'sera_crew', get x() { return at('sera').x; }, get z() { return at('sera').z; } }), idir: mark('idir', { who: 'idir_crew', get words() { return sat('idir:asked') ? 'Idir' : 'The cook'; } /* (nobody has told you his name yet) */, get x() { return at('idir').x; }, get z() { return at('idir').z; } }),
 };
-const left = () => CREW.filter((id) => !hers(id) && (id !== 'sera' || burned()));
-const next = () => { const n = round(); return n ? (flag('crew:home') ? 'home' : n > FLOATS ? 'berth' : n > 1 || onDeck() ? 'float' : 'ship') : G.crewAshore && G.crewAshore.watching() ? 'watch' : sat('idir:asked') && !flag('crew:soup') && left().includes('idir') ? 'soup' : left()[0] || 'none'; };
-const OBJ = { ship: 'Go aboard, and take the wheel', home: 'Talk to Gervase', berth: 'Bring her home, and tie her up', float: () => 'Steer round the ' + ['first', 'second', 'third', 'last'][round() - 1] + ' float, and touch nothing', watch: 'Stand Sera’s watch until dawn', soup: 'Taste Idir’s three soups, and tell him which is bad', gervase: 'Ask Gervase to sail with you', sera: 'Ask Sera to sail with you', idir: 'Ask the cook on the harbour arm to sail with you', none: null };
+/* who may still be asked. Sera only where Ashenmoor has burned: until then she stands in it */
+export const left = () => CREW.filter((id) => !hers(id) && (id !== 'sera' || burned()));
+const next = () => { const n = round(); return n ? (flag('crew:home') ? 'home' : n > FLOATS ? 'berth' : n > 1 || onDeck() ? 'float' : 'ship') : G.crewAshore && G.crewAshore.watching() ? 'watch' : sat('idir:asked') && !flag('crew:soup') && left().includes('idir') ? 'soup' : left().length > 1 ? 'all' : left()[0] || 'none'; };
+/* with nothing begun the tracker names them all, and each has a mark of their own: the quest's own is on the first of them, and these are the others' (Session 4055) */
+const NAMED = { gervase: 'Gervase', sera: 'Sera', get idir() { return sat('idir:asked') ? 'Idir' : 'the cook on the harbour arm'; } };
+const all = () => { const n = left().map((id) => NAMED[id]); return 'Ask ' + (n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' : '') + n[n.length - 1] + ' to sail with you'; };
+errand(() => {
+  if (stage(Q) !== 10 || (G.region !== 'coast' && !G.paused) || (G.crewAshore && G.crewAshore.watching())) return null; const n = next(), lead = n === 'all' ? left()[0] : n === 'soup' ? 'idir' : round() ? 'gervase' : n;
+  return left().filter((id) => id !== lead).map((id) => { const o = MARKS['sitter_crew_' + id]; return { key: 'crew_find_' + id, name: 'Four Bunks', obj: 'Ask ' + NAMED[id] + ' to sail with you', on: 'person', words: o.words || NAMED[id], who: o.who || id, x: o.x, z: o.z, zone: 'coast' }; });
+});
+const OBJ = { ship: 'Go aboard, and take the wheel', home: 'Talk to Gervase', berth: 'Bring her home, and tie her up', float: () => 'Steer round the ' + ['first', 'second', 'third', 'last'][round() - 1] + ' float, and touch nothing', watch: 'Stand Sera’s watch until dawn', soup: 'Taste Idir’s three soups, and tell him which is bad', gervase: 'Ask Gervase to sail with you', sera: 'Ask Sera to sail with you', idir: () => 'Ask ' + NAMED.idir + ' to sail with you', all, none: null };
 const WHERE = { ship: 'ship', home: 'ship', berth: 'berth', float: 'float', watch: 'sera', soup: 'idir', gervase: 'gervase', sera: 'sera', idir: 'idir', none: 'berth' };
 sitterQuest(Q, { name: 'Four Bunks', story: false, stages: {
-  10: { get obj() { const o = OBJ[next()]; return typeof o === 'function' ? o() : o; }, get mark() { return M[WHERE[next()]]; }, log: 'She has four bunks and nobody in them. Somebody in Portclare might want one.' },
+  10: { get obj() { const o = OBJ[next()]; return typeof o === 'function' ? o() : o; }, get mark() { return M[WHERE[next()] || left()[0]]; }, log: 'She has four bunks and nobody in them. Somebody in Portclare might want one.' },
   100: { log: 'A carpenter, a lookout and a cook. One bunk is still empty.' } } });
 export function moveOn() { if (G.hud) G.hud.trackDirty = true; }
-/* it begins the first time you stand on her once she floats, or speak of it to any of the three */
-export const begin = () => { if (afloat() && !stage(Q)) setStage(Q, 10); };
+/* it begins as she comes to rest, the evening she goes in (world/coast-launch.js; Session 4055). In a world where she floated before that: the first time you stand on her, or
+   speak of it to any of the three. With nobody left to ask there is nothing to begin */
+export const begin = () => { if (!afloat() || stage(Q) || !left().length) return false; setStage(Q, 10); return true; };
 
 /* ---- the talk */
 const W = (o) => Object.fromEntries(Object.entries(o).map(([k, n]) => [k, { ...(n.tell ? { tell: [['', n.tell]] } : {}), say: [['', n.say]], opts: n.opts }]));
@@ -109,4 +120,4 @@ LINE_MOOD.sera_crew = { '*': 'dour', first: 'wary', alive: 'sad', wagon: 'calm',
 LINE_MOOD.idir_crew = { '*': 'calm', first: 'dour', what: 'tired', hers: 'pleased', one: 'noticing', two: 'wary', which: 'wary', no1: 'sad', no3: 'amused', yes: 'pleased', why: 'wry', after: 'pleased', smoke: 'wry', yours: 'pleased', supper: 'pleased', forget: 'amused', table: 'pleased' };
 LINE_MOOD.finn_quay = { '*': 'pleased', night: 'noticing', look: 'noticing', cross: 'calm', bed: 'calm' };
 
-G.crew = { CREW, FOURTH, fourth, staying, FLOATS, SUPPER, RIDERS, POTS, afloat, whole, hers, hands, round, burned, signOn, rider, riding, takeAboard, setDown, aboard, allyWaits, goRound, float, scraped, cameHome, begin, tasted, tiedAt, onDeck, atSupper, next, Q, wire: wireGervase };
+G.crew = { left, CREW, FOURTH, fourth, staying, FLOATS, SUPPER, RIDERS, POTS, afloat, whole, hers, hands, round, burned, signOn, rider, riding, takeAboard, setDown, aboard, allyWaits, goRound, float, scraped, cameHome, begin, tasted, tiedAt, onDeck, atSupper, next, Q, wire: wireGervase };

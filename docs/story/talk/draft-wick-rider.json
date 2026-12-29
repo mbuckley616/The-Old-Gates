@@ -31,13 +31,13 @@
    "say": [
     {
      "when": "New",
-     "text": "Did she eat all right?"
+     "text": "My mare. Did she eat all right?"
     }
    ],
    "does": [],
    "opts": [
     {
-     "label": "I told him to sell her.",
+     "label": "I told Wat to sell her.",
      "to": "me",
      "when": "",
      "does": [],
@@ -118,7 +118,7 @@
    "does": [],
    "opts": [
     {
-     "label": "Where’s your other horse?",
+     "label": "Where’s the horse Wat lent you?",
      "to": "other",
      "when": "",
      "does": [],

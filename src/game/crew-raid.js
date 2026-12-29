@@ -53,8 +53,8 @@ sitter('mildred_crew', { words: MILDRED, when: {
 const stalled = () => hers('mildred');
 sitter('wilf_crew', { words: WILF, when: {
   'He is tied up': () => true, 'He is waiting to hear': () => staying('wilf'), ...chooses('wilf'),
-  'He is one of the crew': () => hers('wilf'), 'At a quay': () => hers('wilf') && !!tiedAt(), 'At table': () => hers('wilf') && atSupper(), 'He has his stall': stalled, ...spoken('wilf'),
-}, does: { free() { if (G.quayraid) G.quayraid.free(); }, yours: () => give('wilf'), day: day('wilf'), stall: day('wilf'), shop() { const w = () => { if (Talk.id) after(0.15, w); else if (G.Panels && stalled()) G.Panels.open('shop', 'wilf-stall'); }; after(0.15, w); } } });
+  'He is one of the crew': () => hers('wilf'), 'At a quay': () => hers('wilf') && !!tiedAt(), 'At table': () => hers('wilf') && atSupper(), 'He has his stall': stalled, 'He has told you of his cart': () => !!sat('wilf:cart'), ...spoken('wilf'),
+}, does: { name() { sit('wilf:cart'); }, lose() { sit('wilf:cart'); }, free() { if (G.quayraid) G.quayraid.free(); }, yours: () => give('wilf'), day: day('wilf'), stall: day('wilf'), shop() { const w = () => { if (Talk.id) after(0.15, w); else if (G.Panels && stalled()) G.Panels.open('shop', 'wilf-stall'); }; after(0.15, w); } } });
 LINE_MOOD.mildred_crew = { '*': 'amused', beaten: 'pleased', why: 'calm', asked: 'noticing', wait: 'wry', steal: 'pleased', can: 'calm', sorry: 'noticing', sure: 'noticing', yours: 'pleased', song: 'pleased', quay: 'wary', table: 'pleased' };
 LINE_MOOD.wilf_crew = { '*': 'calm', tied: 'wary', name: 'sad', free: 'pleased', wait: 'noticing', ask: 'noticing', lose: 'sad', want: 'sad', sure: 'noticing', yours: 'pleased', cart: 'sad', table: 'pleased', bunk: 'calm' };
 G.bunk = { LAST, owed, night, supped, warn, begun, beaten, lost, over, ate, give, stage: () => stage(LAST) };
