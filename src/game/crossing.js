@@ -126,7 +126,7 @@ export const Crossing = {
   },
   /* one who last lay down in the lighthouse wakes there (game/play.js, `respawn`), wherever the ship had got to: she lies off its quay */
   home() {
-    if (!this.on) return; if (S.w.restAt === 'ship') { const s = this.sail; s.v = s.set = s.spin = s.rud = 0; this.m = 0; this.seat(); return; } /* a bed aboard is wherever she is (world/ship-below-live.js; Session 3861) */
+    if (!this.on) return; if (G.hull && G.hull.sink.down) { this.pin(...this.at()); this.m = 0; this.seat(); return; } /* (she lies where she was lost; Session 3973) */ if (S.w.restAt === 'ship') { const s = this.sail; s.v = s.set = s.spin = s.rud = 0; this.m = 0; this.seat(); return; } /* a bed aboard is wherever she is (world/ship-below-live.js; Session 3861) */
     const s = this.sail, ice = S.w.restAt === 'sea-ice', orla = S.w.restAt === 'sea-orla' /* (in Orla's bunk: she lies at the rock's ledge; Session 3944) */, q = ice ? THINGS.ice : orla ? THINGS.town : THINGS.light; if (G.zone !== 'sea') { this.swap('sea'); this.ease = 0; this.held = null; } const o = SEA.origin; if (ice || Math.hypot(s.x + o[0] - q.x, s.z + o[1] - q.z) > (orla ? 290 : 160)) { const a = LIGHT.moor[0] * Math.PI / 180, [mx, mz] = orla ? Town.berth : ice ? [64, 45.5] /* (off the ice’s shelf; Session 3840) */ : [Math.cos(a) * LIGHT.moor[1], Math.sin(a) * LIGHT.moor[1]]; this.leap(mx, mz, [q.x, q.z]); s.v = s.set = s.spin = s.rud = 0; s.wake.clear(); this.turn(orla ? Math.atan2(0.8, -0.6) : ice ? Math.atan2(0.8, 0.6) + Math.PI / 2 : Math.PI * 0.75); }
     this.pin(...this.at()); this.m = 0; this.seat();
   },
@@ -149,7 +149,7 @@ export const Crossing = {
   /* a night's rest on a coast with a harbour, and she has been brought round to its quay, wherever she was left ("she waits at the last quay": docs/regions/the-sea.md, 3). So nobody who came in
      without her has to swim back for her, and nobody who sees her from where they stand finds her moved (Session 3858) */
   fetch() {
-    if (!flag('ship') || !flag('sea') || S.w.restAt === 'ship' /* (a bed aboard her: she is with you) */ || this.on && G.player.deck === this.sail.ship.deck) return; const id = Object.keys(HARBOURS).find((k) => HARBOURS[k].region === G.region), q = HARBOURS[id], w = this.on ? this.at() : S.w.sea ? S.w.sea.slice(2, 4) : null;
+    if (G.hull && G.hull.sink.down) return; if (!flag('ship') || !flag('sea') || S.w.restAt === 'ship' /* (a bed aboard her: she is with you) */ || this.on && G.player.deck === this.sail.ship.deck) return; const id = Object.keys(HARBOURS).find((k) => HARBOURS[k].region === G.region), q = HARBOURS[id], w = this.on ? this.at() : S.w.sea ? S.w.sea.slice(2, 4) : null;
     if (!q || !w || Math.hypot(w[0] - q.at[0], w[1] - q.at[1]) < 700) return; const at = berthAt(id) || q.at; S.w.sea = [0, 0, ...at]; if (this.on && GATES[G.zone]) this.put(...at); else if (this.on) { this.world = null; } G.emit('note', 'Your ship has been brought round to ' + q.say + '.');
   },
   /* the coast she is making for (and the region one walks towards: game/play.js, Session 3880), made ready: true once it is. Far off, a short piece a frame and a rest after a long one; at the mist, all there is */
@@ -201,7 +201,7 @@ export const Crossing = {
     if (this.sail.helm && !this.leaf && G.control && !G.paused && Input.buffered('rest')) this.ask();
   },
   /* the harbours she has made before, but for the one she lies in */
-  made() { if (G.fogHeld || G.tradeHeld || (G.raid && G.raid.on)) return []; /* (not with a stranger's lines on her: world/fogtie.js; Session 3851) */ const [x, z] = this.at(); return Object.keys(HARBOURS).filter((id) => flag('sailed:' + id) && Math.hypot(HARBOURS[id].x - x, HARBOURS[id].z - z) > 420); },
+  made() { if (G.hull && G.hull.sink.down) return []; if (G.fogHeld || G.tradeHeld || (G.raid && G.raid.on)) return []; /* (not with a stranger's lines on her: world/fogtie.js; Session 3851) */ const [x, z] = this.at(); return Object.keys(HARBOURS).filter((id) => flag('sailed:' + id) && Math.hypot(HARBOURS[id].x - x, HARBOURS[id].z - z) > 420); },
   /* the last harbour's name is worked out as the nearest: the way is as long as it would have been from there */
   hours(id) { const [x, z] = this.at(), q = HARBOURS[id]; let near = null, d = 1e9; for (const k in HARBOURS) { const e = Math.hypot(HARBOURS[k].x - x, HARBOURS[k].z - z); if (e < d) { d = e; near = k; } } const L = d < 700 ? wayBetween(near, id) : Math.hypot(q.x - x, q.z - z) * 1.15; return (L / 14) * 24 / G.sky.dayLength; },
   /* (draft words, all of them) */

@@ -52,6 +52,8 @@ import '../world/roadside-coast.js';
 import '../world/roadside-odd.js';   /* and six met by walking (Session 3900): the game, the bells and the owl; */
 import '../world/roadside-snail.js';   /* the snail; */
 import '../world/roadside-quiet.js';   /* the bench and the names */
+import { ColdLand } from './coldland.js';   /* the cold, on its test links alone (Session 3988) */
+import { coldSounds } from '../core/coldsounds.js';
 import '../world/roadside-post.js';   /* the post rider on the west road (Session 3964) */
 import { Ride } from './ride.js';   /* riding (Session 3517) */
 import { Sail } from './sail.js';   /* a ship to steer, on its test links (Session 3698) */
@@ -87,7 +89,7 @@ import { stoneSounds } from '../core/stonesounds.js';
 import * as Throats from '../core/voicelist.js';   /* people and creatures, recorded (Session 3935) */
 import { waterSounds } from '../core/watersounds.js';
 
-for (const lay of [burnedSounds, diveSounds, gateCastSounds, hareSounds, iceboundSounds, roadSounds, schoolSounds, sealSounds, stoneSounds, wardenWindSounds, waterSounds]) lay(KIT.def, KIT);
+for (const lay of [burnedSounds, coldSounds, diveSounds, gateCastSounds, hareSounds, iceboundSounds, roadSounds, schoolSounds, sealSounds, stoneSounds, wardenWindSounds, waterSounds]) lay(KIT.def, KIT);
 
 /* fights on test links alone (actors/foes.js, `GUESTS`): `k` the kind's row, `attach` its body and mind, `ahead` (a generator) the shape it is made of, `row` who stands where when the world's `flag` is set */
 Object.assign(GUESTS, {
@@ -105,4 +107,4 @@ Object.defineProperty(SEA, 'foes', { get: () => (S.w.flags.icebound ? [iceboundR
 /* once, when the world is built and these are here (main.js) */
 export function wire(scene, ui) { wireVarek(); Schools.init(scene, ui); }
 
-export { JUMPS, isFar, runJump, Blown, Burned, Diving, Opening, Ride, Roadside, Sail, Sealing, Struck, Throats, Treasures };
+export { JUMPS, isFar, runJump, Blown, Burned, ColdLand, Diving, Opening, Ride, Roadside, Sail, Sealing, Struck, Throats, Treasures };

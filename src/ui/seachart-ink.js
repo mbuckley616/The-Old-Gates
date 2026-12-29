@@ -37,6 +37,7 @@ const SIGN = {
   fog(g) { const q = g.createRadialGradient(0, 0, 4, 0, 0, 27); q.addColorStop(0, 'rgba(246,238,216,.95)'); q.addColorStop(0.6, 'rgba(246,238,216,.75)'); q.addColorStop(1, 'rgba(246,238,216,0)'); g.fillStyle = q; g.beginPath(); g.arc(0, 0, 27, 0, TAU); g.fill(); g.strokeStyle = 'rgba(46,28,12,.62)'; for (let i = -2; i <= 2; i++) { const x = i * 7, h = 9 + 3 * hsh(i + 7, 3); g.beginPath(); g.moveTo(x - 3, 5); g.lineTo(x + 3, 5); g.moveTo(x, 5); g.lineTo(x, 5 - h); g.moveTo(x - 2.6, 5 - h * 0.7); g.lineTo(x + 2.6, 5 - h * 0.7); g.stroke(); } },
   ice(g) { g.fillStyle = 'rgba(222,234,232,.95)'; g.beginPath(); g.moveTo(-15, 7); g.lineTo(-9, -6); g.lineTo(-5, -1); g.lineTo(1, -16); g.lineTo(6, -5); g.lineTo(9, -9); g.lineTo(15, 7); g.closePath(); g.fill(); g.stroke(); g.lineWidth = 0.8; g.beginPath(); g.moveTo(1, -16); g.lineTo(-1, 0); g.lineTo(2, 7); g.moveTo(-9, -6); g.lineTo(-8, 7); g.moveTo(9, -9); g.lineTo(8, 7); g.stroke(); },
 };
+const wrecks = () => (G.hull ? G.hull.sink.marks() : []);
 const known = (id) => { const q = (S.w.chart || {})[id]; return Array.isArray(q) ? q[0] : q || 0; };
 const where = (id) => { const q = (S.w.chart || {})[id]; return Array.isArray(q) ? [q[1], q[2]] : id === 'ice' ? [-950, -8250] : [THINGS[id].x, THINGS[id].z]; };
 export const chartKnows = known;
@@ -112,6 +113,8 @@ function tick(g, x, y) {
 const SHEET = { PX, PZ, p: 1 };
 function signs(g, V = SHEET) {
   const { PX, PZ, p } = V;
+  /* where your own ship lies, or lay, and what is there still (world/sinking.js; Session 3973): her masts, aslant out of the water */
+  for (const q of wrecks()) { g.save(); g.translate(PX(q.x), PZ(q.z)); g.scale(p, p); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = q.here || q.goods ? RED : FAINT; g.lineWidth = 2; g.rotate(0.22); g.beginPath(); g.moveTo(-6, 4); g.lineTo(-6, -11); g.moveTo(3, 4); g.lineTo(3, -15); g.moveTo(-11, -7); g.lineTo(-1, -7); g.moveTo(-3, -10); g.lineTo(9, -10); g.stroke(); g.rotate(-0.22); g.beginPath(); for (const x of [-14, -5, 4]) { g.moveTo(x, 6); g.quadraticCurveTo(x + 2.5, 3, x + 5, 6); g.quadraticCurveTo(x + 7.5, 9, x + 10, 6); } g.stroke(); g.restore(); }
   for (const id in PLACES) {
     const k = known(id), [x, z] = where(id); g.save(); g.translate(PX(x), PZ(z)); g.scale(p, p); g.lineCap = g.lineJoin = 'round';
     if (!k) { g.strokeStyle = FAINT; g.lineWidth = 1.3; g.setLineDash([2.5, 3.5]); g.beginPath(); g.arc(0, 0, 11, 0, TAU); g.stroke(); g.setLineDash([]); g.beginPath(); g.moveTo(-3.6, -3.6); g.lineTo(3.6, 3.6); g.moveTo(3.6, -3.6); g.lineTo(-3.6, 3.6); g.stroke(); }
@@ -131,7 +134,7 @@ function names(g, V = SHEET) {
 /* what the page of the map asks (ui/atlas.js; Session 3976): the heights made, a little at a time; how good they are so far; a piece of the sheet as it stands today, with its words on it;
    and a name for how it stands, by which a piece already drawn is known to be old */
 const paper = { *make() { yield* measured(); }, get grade() { return high ? 2 : low ? 1 : 0; }, height: (x, z) => (high || low ? between(high || low, x, z) : -1),
-  key: () => JSON.stringify(S.w.chart || {}) + !!flag('lit:light') + Object.keys(PLACES).filter(finished) + G.seachart.on + (document.fonts ? document.fonts.status : ''),
+  key: () => JSON.stringify([S.w.chart || {}, S.w.sunk, S.w.wreck]) + !!flag('lit:light') + Object.keys(PLACES).filter(finished) + G.seachart.on + (document.fonts ? document.fonts.status : ''),
   *draw(cv, view) {
     const n = view.n, k = CHART.span / n, ways = G.seachart.on, p = view.pen || 1, V = { PX: (x) => (x - X0) / k - view.x, PZ: (z) => (z - Z0) / k - view.y, p, ways }, g = cv.getContext('2d'); yield* penChart(cv, { ...view, ways });
     if (ways) signs(g, V); names(g, V); const q = n / N; g.save(); g.translate(ROSE[0] * q - view.x, ROSE[1] * q - view.y); g.scale(q, q); letter(g, 'N', 0, -62, 26, { color: RED }); g.restore();
@@ -139,7 +142,7 @@ const paper = { *make() { yield* measured(); }, get grade() { return high ? 2 : 
   } };
 /* the sheet as it stands today. Without `lettered`, for the small map, whose names would be cut */
 export function chartSheet(lettered = true) {
-  made(); const key = JSON.stringify(S.w.chart || {}) + !!flag('lit:light') + (document.fonts ? document.fonts.status : ''); if (was !== key) { was = key; sheet = bare = null; }
+  made(); const key = JSON.stringify(S.w.chart || {}) + JSON.stringify([S.w.sunk, S.w.wreck]) + !!flag('lit:light') + (document.fonts ? document.fonts.status : ''); if (was !== key) { was = key; sheet = bare = null; }
   if (lettered) { const d = Object.keys(PLACES).filter(finished).join(); if (d !== ticked) { ticked = d; sheet = null; } }   /* (what is done there wears its mark on the lettered sheet alone: the small map in the corner is as it was) */
   if (lettered ? sheet : bare) return lettered ? sheet : bare;
   const cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'); g.drawImage(land, 0, 0); signs(g); if (!lettered) return (bare = cv);
@@ -174,7 +177,7 @@ export function chartWhere() {
 /* what can be pointed at on it, and what the slip beside each says (ui/mapslip.js; Session 3907): the places, west to east, then the harbours. One that is on no chart is not here either */
 export function chartSpots() {
   const by = (a, b) => a.x - b.x, places = Object.keys(PLACES).map((id) => { const [x, z] = where(id); return { id, x, z, slip: () => placeSlip(id, known(id)) }; }).sort(by);
-  return [...places, ...Object.keys(HARBOURS).map((id) => ({ id, x: HARBOURS[id].x, z: HARBOURS[id].z, small: true, slip: () => harbourSlip(id) })).sort(by)];
+  return [...places, ...wrecks(), ...Object.keys(HARBOURS).map((id) => ({ id, x: HARBOURS[id].x, z: HARBOURS[id].z, small: true, slip: () => harbourSlip(id) })).sort(by)];
 }
 G.seachart = { paper, spots: chartSpots, danger: dangerAt, sheet: chartSheet, at: chartAt, where: chartWhere, CHART, knows: known, get ready() { return !!land; }, get on() { return !!(flag('ship') && flag('sea')); } };
 G.openChart = () => { G.chartAsked = true; G.Panels.open('map'); };
