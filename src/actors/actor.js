@@ -113,7 +113,7 @@ export class Actor {
         /* one who stands on a floor well over the land (a ledge on a cliff's face, a bridge's deck: Session 3393) is not
            held by how the land lies far under the feet, only by land that stands over the knees, as in the air */
         const lim = WALK * d + 0.01, gl = z.ground(ox, oz), g0 = p.y - gl > 0.6 ? p.y + 0.6 - lim : gl;
-        if (z.ground(p.x, p.z) - g0 > lim) {
+        if (z.ground(p.x, p.z) > p.y && z.ground(p.x, p.z) - g0 > lim) { /* (and never by land that is still under the feet: a floor laid over ground that climbs to meet it; Session 4018) */
           if (z.ground(p.x, oz) - g0 <= lim) p.z = oz; else if (z.ground(ox, p.z) - g0 <= lim) p.x = ox; else { p.x = ox; p.z = oz; }
         }
       }

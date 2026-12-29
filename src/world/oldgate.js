@@ -214,7 +214,7 @@ function roomLight() {
 /* What the hall is built of is here: its rock, its floors and flights, what is solid and where the fires are. How it is cut (its balustrades, its
    piers, its vault, its windows, the gate's writing) is world/gateornate.js's, a file of its own that comes after the start and is drawn the
    first time anyone goes in (`raise`, below; Session 3831). It draws from these, which are filled as the hall is built: */
-export const CARVED = { rails: [], piers: [], newels: [], lamps: [], arches: [[25, 38], [10.5, 22], [-4.1, 7.5], [-20, -7.1]],
+export const CARVED = { rails: [], apron: [] /* the platform's own railing, a length at a time: what the Leviathan's wind can take (world/gateapron.js; Session 4003) */, piers: [], newels: [], lamps: [], arches: [[25, 38], [10.5, 22], [-4.1, 7.5], [-20, -7.1]],
   spires: [[-12, -132, 54], [31, -166, 60], [-34, -80, 48], [22, -84, 57], [-30, -182, 40]],                       // floor to near the roof, and carry nothing
   thin: [[-4, -150, 62], [12, -124, 64], [-22, -70, 58], [34, -136, 63], [8, -178, 52], [-40, -132, 60], [30, -90, 64]],   // and slender ones
   ribs: [],                                                                                                     // the ribs up the walls: [x, z, the way it looks: 'x' or 'z', which way]
@@ -323,13 +323,13 @@ function* dress(M, out, Q) {
   const lamp = (x, y, z) => { CARVED.lamps.push([x, y, z]); };
   /* a low wall along an edge, from a to b (along x or along z), its top following the heights given: broken into
      lengths, each solid only about its own height, so that one below or above it walks free */
-  const rail = (ax, az, bx, bz, y0, y1 = y0, draw = true) => {
+  const rail = (ax, az, bx, bz, y0, y1 = y0, draw = true, own = null) => {
     const len = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(len / (y1 === y0 ? 3 : 1.1))), alongX = Math.abs(bx - ax) > Math.abs(bz - az);
-    if (draw) CARVED.rails.push([ax, az, bx, bz, y0, y1]);
+    if (own) CARVED.apron.push({ ax, az, bx, bz, parts: own }); else if (draw) CARVED.rails.push([ax, az, bx, bz, y0, y1]);
     for (let i = 0; i < n; i++) {
       const u = (i + 0.5) / n, x = ax + (bx - ax) * u, z = az + (bz - az) * u, y = Math.max(y0 + (y1 - y0) * i / n, y0 + (y1 - y0) * (i + 1) / n), h = len / n / 2;
       const hx = alongX ? h : 0.2, hz = alongX ? 0.2 : h, dy = Math.abs(y1 - y0) / n;
-      Z.box(x, z, hx, hz, 0, y - dy - 1.5, y + 1.0);
+      const box = Z.box(x, z, hx, hz, 0, y - dy - 1.5, y + 1.0); if (own) { own.push({ x, z, box, lamp: len >= 5 && i % 3 === 1 }); continue; }
       if (draw && y1 !== y0 && i % 6 === 3) { lamp(x, y + 2.1, z); CARVED.newels.push([x, y, z]); }   /* a newel every six or seven metres of a flight, a lamp on it */
       if (draw && y1 === y0 && len >= 5) { if (i % 3 === 1) lamp(x, y + 1.5, z); }   /* a post to each length of a level wall, a lamp on every third */
     }
@@ -437,7 +437,7 @@ function* dress(M, out, Q) {
   fire(-50, V3, -148); fire(-24, V3, -158.2); fire(-36, V3, -153, 1.4);
   yield; rail(-44, -160, -44, -188, V3, 12); rail(-44, -188, -40, -188, 12); rail(-40, -188, -16, -188, 12, 0);
   fire(-50.2, 12, -194.2);
-  yield; rail(-16, -188, -16, -172, 0); rail(-16, -172, -1.9, -172, 0); rail(1.9, -172, 16, -172, 0); rail(16, -172, 16, ZN, 0);
+  yield; for (const [ax, az, bx, bz] of [[-16, -188, -16, -172], [-16, -172, -1.9, -172], [1.9, -172, 16, -172], [16, -172, 16, ZN]]) rail(ax, az, bx, bz, 0, 0, true, []);
   fire(-14, 0, -174); fire(14, 0, -174);
   // ---- the spur and what stands beyond its gap; the lone pier
   fire(44.2, V1, -77.2, 0.8); fire(15.6, 10, -148.4, 0.8);

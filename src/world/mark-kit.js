@@ -58,10 +58,14 @@
                  `STAIRS` (mark-plan.js) as it is. Its slope is carried to the treads by the list
    ---- D.thing(what, { ... where }) ----     'logs' (firewood), 'barrel', 'sacks', 'bench', 'skis', 'shield', 'antlers' (both hang on a wall: give `z`), 'sledge', 'fish' (cod on a rack), 'hides', 'nets',
                  'boat' (keel up), 'fire' (an iron basket: it WARMS), 'banner', 'heap' (of shovelled snow). Its back is at the place you say and it faces as a house does
+   ---- D.shape({ ... where }, (K, r) => { ... }) ----     anything else a piece must build, cut from the houses' own stone, timber and snow, and drawn in the same meshes. `K` (mark-kit-house.js) stands at the place
+                 you say, x along its front and z out of it, y up from the ground there; `K.b` and `K.t` are its two pens (mark-kit-mat.js: the body, and the trim that goes
+                 with distance), `r` its stream of rolls. `K.block(K.b, x0, x1, y0, y1, z0, z1)` draws a block and makes it solid; `K.hard` is solid alone, `K.hold` a floor. `paved: true` puts what
+                 `K.b` draws into the paving instead, so that it is stood on as it is drawn
    ---- D.free(x, z, r) ----     true if nothing of this D stands within r metres
    ---- D.done() ----     a generator: `return yield* D.done()`. Call it last, once
    ---- to know ----
-     A house's floor is set by the highest ground under it, and its stone foot goes down to the lowest: on a slope that falls more than three metres under one it says so in `G.errs`. The eaves reach
+     A house's floor is set by the highest ground under it, and its stone foot goes down to the lowest: and its steps go down to the ground before its door: on a slope that falls more than three metres under one it says so in `G.errs`. The eaves reach
      about a metre out past `width`; `D.house` never checks what it is put on. The body of a house is drawn at any distance and its trim within 120 m of the eye. One material draws it all.
      Lit windows are drawn by the hour and cost nothing; `lit`, in what `done` returns, is the lamps by the open doors, as rows for piece 18.
      A chimney's smoke is one of 64 in the whole region, the nearest first: about four houses in ten have it. Nothing outside this region may import this file (world/far.js) */
@@ -74,7 +78,7 @@ import { Kit, plan, oddPlan, raise, SNOW } from './mark-kit-house.js';
 import { thing } from './mark-kit-things.js';
 import { stream, hashStr } from './ironhaven-kit-house.js';
 
-const lerp = (a, b, t) => a + (b - a) * t, TRIM = 120, BODY = 128, BIT = 56;
+const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TRIM = 120, BODY = 128, BIT = 56;
 const [ox, oz] = on(0, 0), [wx, wz] = on(0, 1), [ix, iz] = on(1, 0), WATER = Math.atan2(wx - ox, wz - oz), IN = Math.atan2(ix - ox, iz - oz), FACES = { water: WATER, cliff: WATER + Math.PI, in: IN, out: IN + Math.PI };
 const KINDS_ = { house: 5, tall: 3, hall: 3, store: 1.2 }, deckOf = (k) => level(k) + 0.12;
 /* what no row may stand on, by the line, of terrace k: from s0 to s1, the whole depth of it (or its front six metres alone: `edge`) */
@@ -98,11 +102,15 @@ export function begin(g, zone, { id }) {
     if (p.w === 'back') { const k = p.k !== undefined ? p.k : 0; h.s = p.s; const [x, z] = on(p.s, front(k) - CITY.deep + (p.back !== undefined ? p.back : 2) + h.gd); h.x = x; h.z = z; h.yaw = WATER; if (p.y === undefined) h.at = deckOf(k); } else Object.assign(h, place(p));
     h.id = full; h.name = name; const c = Math.cos(h.yaw), s = Math.sin(h.yaw); let hi = -1e9, lo = 1e9; if (p.y !== undefined) h.at = p.y; if (h.at !== undefined) hi = lo = h.at; else for (const u of [-1, 0, 1]) for (const v of [-1, 0, 1]) { const y = ground(h.x + u * (h.gw - 0.8) * c + v * h.gd * s, h.z - u * (h.gw - 0.8) * s + v * h.gd * c); hi = Math.max(hi, y); lo = Math.min(lo, y); }
     if (hi - lo > 3) (G.errs || (G.errs = [])).push(`mark: ${full}: the ground falls ${(hi - lo).toFixed(1)} m under it`);
-    h.F = hi + h.up; h.lo = lo - h.F - 0.6; h.a = h.yaw - (h.front ? Math.PI / 2 : 0); h.top += h.F; { const v = h.gd + (h.sill || 0) + 0.7 + (h.steps || 0) * 0.34, X = h.x + h.dx * c + v * s, Z = h.z - h.dx * s + v * c; h.door = { x: X, z: Z, y: h.at !== undefined ? h.at : ground(X, Z), yaw: h.yaw + Math.PI }; }
+    const sill = h.kind === 'hull' || h.kind === 'tower' ? 0.7 : h.sill, before = (v) => [h.x + h.dx * c + v * s, h.z - h.dx * s + v * c];
+    /* on a slope the ground before the door is not the ground under the house: its floor is over both, and its steps go down as far as they must */
+    if (h.at === undefined) { h.ground = ground; hi = Math.max(hi, ground(...before(h.gd + sill)) - h.up + 0.05); if (h.kind !== 'tower') for (let i = 0; i < 4; i++) { h.fall = clamp(hi + h.up - ground(...before(h.gd + sill + h.steps * 0.34)), 0.05, 4); const m = h.posts ? 4 : Math.max(1, Math.round(h.fall / 0.19)); h.out += (m - h.steps) * 0.34; h.steps = m; } lo = Math.min(lo, ground(...before(h.gd + sill + h.steps * 0.34))); }
+    h.F = hi + h.up; h.lo = lo - h.F - 0.6; h.a = h.yaw - (h.front ? Math.PI / 2 : 0); h.top += h.F; { const [X, Z] = before(h.gd + (h.posts ? 0.35 : sill) + 0.7 + h.steps * 0.34); h.door = { x: X, z: Z, y: h.at !== undefined ? h.at : ground(X, Z), yaw: h.yaw + Math.PI }; }
     delete h.beside; names.set(name, h); houses.push(h); bump(h); jobs.push(h); return h;
   };
   D.find = (name) => names.get(String(name)) || null;
   D.thing = (what, p) => { const q = place(p), t = { what, x: q.x, z: q.z, a: q.yaw, F: p.y !== undefined ? p.y : ground(q.x, q.z), seed: p.seed !== undefined ? p.seed : hashStr(`${id}:${what}:${n++}`) }; jobs.push(t); stood.push({ x: q.x, z: q.z, r: 1.6 }); return t; };
+  D.shape = (p, fn) => { const q = place(p); jobs.push({ shape: fn, paved: !!p.paved, x: q.x, z: q.z, a: q.yaw, F: p.y !== undefined ? p.y : ground(q.x, q.z), seed: p.seed !== undefined ? p.seed : hashStr(`${id}:shape:${n++}`) }); if (p.r) stood.push({ x: q.x, z: q.z, r: p.r }); };
   D.free = (x, z, r) => !stood.some((h) => { if (h.r) return Math.hypot(h.x - x, h.z - z) < h.r + r; const c = Math.cos(h.yaw), s = Math.sin(h.yaw), dx = x - h.x, dz = z - h.z, u = dx * c - dz * s, v = dx * s + dz * c; return Math.abs(u) < h.gw + r && v > -h.gd - r && v < h.gd + h.out + r; });
   /* spans of a terrace that something of this D already stands on, within `near` metres of the wall behind or of the parapet */
   const taken = (k, w0, w1) => stood.flatMap((h) => { const P = (h.pts || [[h.x - h.r, h.z - h.r], [h.x + h.r, h.z + h.r], [h.x - h.r, h.z + h.r], [h.x + h.r, h.z - h.r]]).map(([x, z]) => off(x, z)), a = Math.min(...P.map((p) => p[1])), b = Math.max(...P.map((p) => p[1])); return b > w0 && a < w1 ? [[Math.min(...P.map((p) => p[0])) - 0.3, Math.max(...P.map((p) => p[0])) + 0.3]] : []; });
@@ -132,7 +140,7 @@ export function begin(g, zone, { id }) {
     const S = [], tops = [], rounds = [], T = { walls, paving, steps, id, S, tops, zone };
     for (const j of jobs) {
       if (j.terrace) { terrace(T, j.terrace); yield; continue; } if (j.stair) { stair(T, j.stair); continue; } if (j.stretch) { const w = j.stretch, [a, b] = w.line === false ? [w.from, w.to] : [on(...w.from), on(...w.to)]; stretch(T, a, b, w.y0, w.y1, w.thick || 0.6, w.snow !== false); continue; }
-      const K = new Kit(of(bodies, j.x, j.z, BODY, 1 << 15), of(trims, j.x, j.z, BIT, 1 << 13)); if (j.what) { j.lo = -0.6; j.seed = j.seed >>> 0; K.home(j); K.at(0, 0, 0); thing(K, j.what, 0, 0, 0, stream(j.seed)); } else raise(K, j);
+      const K = new Kit(j.paved ? paving : of(bodies, j.x, j.z, BODY, 1 << 15), of(trims, j.x, j.z, BIT, 1 << 13)); if (j.shape) { K.home(j); j.shape(K, stream(j.seed)); } else if (j.what) { j.lo = -0.6; j.seed = j.seed >>> 0; K.home(j); K.at(0, 0, 0); thing(K, j.what, 0, 0, 0, stream(j.seed)); } else raise(K, j);
       S.push(...K.S); tops.push(...K.tops); rounds.push(...K.rounds); out.fires.push(...K.fires); out.smokes.push(...K.smokes); for (const p of K.lamps) { out.lamps.push(p); out.lit.push([p.x, p.y, p.z, 1, 0.62, 0.28, 8]); } yield;
     }
     for (const b of S) zone.box(...b); for (const c of rounds) zone.circle(...c); yield; for (const f of tops) zone.floor(...f); yield;
