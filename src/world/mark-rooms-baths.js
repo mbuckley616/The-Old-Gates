@@ -6,18 +6,17 @@
    with the ice still in it. Nobody is in it (piece 17): `keep` says who would be where, and that they wear linen.
    In the house's metres: x along its front, z out of its door, the floor at 0; the water is under it */
 import { G, say } from '../game/ctx.js';
-import { S, chillTo } from '../game/state.js';
 import { Berth, N, W, SURF, spot, back, keepOf, roll, DIM, DAY } from './mark-rooms-kit.js';
 import { walls, gabled, underRoof } from './mark-rooms-house.js';
 import { U } from '../render/shared.js';
 
 const PI = Math.PI, TAU = PI * 2, YAW = -0.30215, H = { hx: 11.7, hz: 3.9, E: 3.09, rise: 5.75 };
 /* the great pool, its four steps down from its near end, and the seat along its far side; the plunge, and its steps */
-const POOL = { x0: -2.1, x1: 9.1, z0: -3.05, z1: 1.15, top: -0.1, deep: -1.14, steps: 4, go: 0.42 }, SEAT = { x0: 1.2, z1: -2.5, y: -0.58 };
+const POOL = { x0: -2.1, x1: 9.1, z0: -3.05, z1: 1.15, top: -0.1, deep: -1.14, steps: 4, go: 0.42 }, SEAT = { x0: 1.2, z1: -2.5, y: -0.58 }, SEAT2 = { x0: 4.6, z0: 0.6, y: -0.58 };   /* (and a ledge along this side too, so that they face each other over the water; Session 4089) */
 const COLDP = { x0: -9.2, x1: -6.9, z0: -3.2, z1: -1.5, top: -0.07, deep: -1.2, steps: 4, go: 0.3 };
 const inP = (P, x, z) => x > P.x0 && x < P.x1 && z > P.z0 && z < P.z1;
 const bedOf = (P, x, way) => { const i = Math.floor((way > 0 ? x - P.x0 : P.x1 - x) / P.go); return i >= P.steps ? P.deep : P.deep * (i + 1) / P.steps; };
-const ground = (x, z) => (inP(POOL, x, z) ? (x > SEAT.x0 && z < SEAT.z1 ? SEAT.y : bedOf(POOL, x, 1)) : inP(COLDP, x, z) ? bedOf(COLDP, x, -1) : 0);
+const ground = (x, z) => (inP(POOL, x, z) ? ((x > SEAT.x0 && z < SEAT.z1) || (x > SEAT2.x0 && z > SEAT2.z0) ? SEAT.y : bedOf(POOL, x, 1)) : inP(COLDP, x, z) ? bedOf(COLDP, x, -1) : 0);
 const LIGHTS = { F_: [-10.67, -8, -5.33, 2.67, 5.33, 8].map((u) => [-u, 1.45, 0.73, 0.88]), B: [-10.67, -8, 5.33].map((u) => [u, 1.45, 0.73, 0.88]), L: [[2.79, 1.45, 0.73, 0.88], [0, 1.45, 0.73, 0.88]], R: [] };
 const STONES = [0x4f525a, 0x595c63, 0x44474e, 0x62656b, 0x4a4b50];
 
@@ -70,7 +69,7 @@ function west(K) {
   K.M.ink(0xbfd6de, SURF.plain, 0.05); for (const [x, y, z, a] of [[-10.55, 0, -2.75, 0.1], [-10.5, 0, -2.15, -0.08], [-10.5, 0.34, -2.45, 0.35]]) K.sub(x, y, z, a, () => K.b(-0.4, 0.4, 0.004, 0.33, -0.26, 0.26)); K.solid(-11, -10.05, 0, 0.67, -3.05, -1.85);
   K.sub(-10.45, 0.68, -2.45, 0.35, () => { K.M.ink(W.steel, SURF.plain, 0.03); K.b(-0.3, 0.32, 0, 0.012, -0.05, 0.05); K.ink(W.oak3, SURF.wood); K.b(0.32, 0.5, -0.004, 0.03, -0.06, 0.06); });
   /* ice in it still */
-  for (const [x, z, s, a] of [[-8.75, -2.85, 0.24, 0.3], [-8.5, -1.95, 0.32, 1.1], [-8.9, -2.35, 0.17, 2]]) K.sub(x, P.top - 0.02, z, a, () => { K.M.ink(0xd5e6ea, SURF.plain, 0.03); K.b(-s, s, -0.05, 0.045, -s * 0.7, s * 0.6); });
+  for (const [x, z, s, a] of [[-8.95, -2.93, 0.22, 0.3], [-7.9, -1.76, 0.2, 1.1], [-7.75, -2.95, 0.17, 2]]) K.sub(x, P.top - 0.02, z, a, () => { K.M.ink(0xd5e6ea, SURF.plain, 0.03); K.b(-s, s, -0.05, 0.045, -s * 0.7, s * 0.6); });
 }
 function hall(K) {
   /* what holds the roof at the water's edge: three columns, and a mast */
@@ -78,10 +77,13 @@ function hall(K) {
   /* the pool's edge: worn slabs, a hand's breadth over the water */
   K.ink(N.rock3, SURF.slab, 0.12); for (let i = 0; i < 12; i++) { const a = POOL.x0 + (POOL.x1 - POOL.x0) * i / 12, b = POOL.x0 + (POOL.x1 - POOL.x0) * (i + 1) / 12; K.b(a + 0.006, b - 0.006, -0.16, 0.018, POOL.z1 - 0.05, POOL.z1 + 0.4); K.b(a + 0.006, b - 0.006, -0.16, 0.018, POOL.z0 - 0.4, POOL.z0 + 0.05); }
   K.ink(N.rock3, SURF.slab, 0.1); for (let i = 0; i < Math.round((POOL.x1 - SEAT.x0) / 0.9); i++) { const l = (POOL.x1 - SEAT.x0) / Math.round((POOL.x1 - SEAT.x0) / 0.9), a = SEAT.x0 + i * l; K.b(a + 0.005, a + l - 0.005, POOL.deep, SEAT.y, POOL.z0 + 0.01, SEAT.z1); } K.solid(SEAT.x0, POOL.x1, POOL.deep - 0.2, SEAT.y - 0.05, POOL.z0, SEAT.z1);
+  for (let i = 0; i < 5; i++) { const l = (POOL.x1 - SEAT2.x0) / 5, a = SEAT2.x0 + i * l; K.b(a + 0.005, a + l - 0.005, POOL.deep, SEAT2.y, SEAT2.z0, POOL.z1 - 0.01); } K.solid(SEAT2.x0, POOL.x1, POOL.deep - 0.2, SEAT2.y - 0.05, SEAT2.z0, POOL.z1);
   /* the spring: a seal off some ship's bow, the rock's water running out from under it */
   K.head('seal', 9.85, 1.3, -0.95, -PI / 2, 1.35, 0x41616a); K.M.ink(N.gilt, SURF.plain, 0.05); K.sub(9.42, 1.16, -0.95, -PI / 2, () => { K.tube([[0, 0.05, -0.55], [0, 0.02, -0.1], [0, -0.03, 0.1]], 0.13, 0.12, { n: 12, cap: false }); });
   /* along the front wall: benches, linen on pegs over them; and the bell of a ship, for who has sat too long */
   pews(K, 5.35, 3.45, PI, 1.25); pews(K, 8.45, 3.45, PI, 1.1); K.sub(6.9, 0, H.hz, PI, () => pegs(K, -0.42, 0.42, 1.7, [[LINEN[0], 0.85, 0.42], [LINEN[2], 0.8, 0.4]])); K.sub(4.0, 0, H.hz, PI, () => pegs(K, -0.42, 0.42, 1.7, [[LINEN[1], 0.85, 0.4], [N.green, 1.0, 0.48]])); K.boots(4.9, 0, 3.05, PI); folded(K, 8.9, 0.46, 3.45, 3, 11); K.sub(2.75, 0, 3.35, PI, () => { K.kist(0, 0, 0.5, 0.26, 0.46, 0x3b5560); folded(K, -0.2, 0.47, 0, 4, 5); folded(K, 0.24, 0.47, 0.02, 2, 6); });
+  /* and by the door what they came in: coats and furs on pegs either side of it, with the boots under them (Session 4089) */
+  K.sub(1.72, 0, H.hz, PI, () => pegs(K, -0.72, 0.72, 1.72, [[N.fur, 1.12, 0.54], [0x4d4238, 0.95, 0.44], [N.blue, 1.02, 0.46], [0x59463a, 1.1, 0.5]])); K.sub(-1.66, 0, H.hz, PI, () => pegs(K, -0.66, 0.66, 1.72, [[0x6b5f50, 1.05, 0.48], [N.red, 0.92, 0.42], [N.white, 1.1, 0.54]])); for (const [x, z, a] of [[1.2, 3.62, 0.1], [1.62, 3.6, -0.12], [2.05, 3.63, 0.2], [-1.3, 3.6, 0.1], [-1.72, 3.63, -0.15], [-2.1, 3.58, 0.3]]) K.boots(x, 0, z, PI + a);
   K.bell(1.55, 2.0, 3.2, 0.13, H.E + 0.1, undefined, 0.35);
   /* a shield that carries cups over the water, a chair by the steps for whoever only came to talk, a painted lady too stout for any door, who minds the coats */
   K.sub(5.6, POOL.top + 0.045, -1.75, 0.4, () => { K.tray(0, 0, 0, 0.42); K.jug(-0.12, 0.04, 0.08, 0x35566c); K.mug(0.14, 0.04, 0.1); K.mug(0.1, 0.04, -0.14); K.plate(-0.16, 0.04, -0.16, 1); });
@@ -106,12 +108,16 @@ function waters(g) {
   return { hot: hot.material.uniforms, cold: cold.material.uniforms };
 }
 
+const CHANGE = [-5.1, -1.0];
 const at = (x, z) => spot({ yaw: YAW }, x, z), STAND = at(0, 3.15), CO = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => at(a * H.hx, b * H.hz)); let live = null, was = '', pour = 0;
 export const BATHS = {
   id: 'mark-east-baths', name: 'The Hot Baths', within: 'Within the hot baths of the Mark', door: { x: 802.693, z: 84.34, y: 54.12, yaw: 2.8395 }, stand: [STAND[0], STAND[1], YAW], leave: { x: STAND[0], z: STAND[1], r: 1.3 },
   roof: (X, Z) => underRoof(H, back(YAW, X, Z)[1]), light: { ...DIM, day: { ...DIM.day, fogD: 0.016, fog: [0.11, 0.115, 0.115] }, night: { ...DIM.night, fogD: 0.018, fog: [0.055, 0.04, 0.03] } }, air: 0.3, step: (X, Z) => (back(YAW, X, Z)[0] < -3.5 ? 'step_wood' : 'step_stone'),
   plan: [[Math.min(...CO.map((p) => p[0])), Math.min(...CO.map((p) => p[1])), Math.max(...CO.map((p) => p[0])), Math.max(...CO.map((p) => p[1]))]],
-  zone: (Z) => { Z.ground = (X, Zz) => { const [x, z] = back(YAW, X, Zz); return ground(x, z); }; Z.water = (X, Zz) => { const [x, z] = back(YAW, X, Zz); return inP(POOL, x, z) ? POOL.top : inP(COLDP, x, z) ? COLDP.top : -60; }; },
+  zone: (Z) => { Z.ground = (X, Zz) => { const [x, z] = back(YAW, X, Zz); return ground(x, z); }; Z.water = (X, Zz) => { const [x, z] = back(YAW, X, Zz); return inP(POOL, x, z) ? POOL.top : inP(COLDP, x, z) ? COLDP.top : -60; }; Z.bath = (X, Zz) => { const [x, z] = back(YAW, X, Zz); return inP(POOL, x, z) ? 'hot' : inP(COLDP, x, z) ? 'ice' : null; }; },
+  deep: POOL.deep,
+  /* whether one behind the screen, where clothes are changed, is out of your sight and the camera's (Session 4089) */
+  hid: (p) => [p.pos, G.camera.position].every((q) => { const [x, z] = back(YAW, q.x, q.z), b = CHANGE; return x > -3.3 && b[1] + (z - b[1]) * (-3.5 - b[0]) / (x - b[0]) < 0.35; }),
   *build(g, zone) {
     const K = new Berth(zone, 40431, YAW); walls(K, { ...H, lights: LIGHTS, door: { u: 0, hw: 0.85, h: 2.15 }, inks: [0x5a4a3a, 0x4d3f31, 0x64523f, 0x453829], gain: 2.0 }); yield; gabled(K, { ...H, at: [-8, -3.5, 0.35, 3.2, 6.05, 8.9], ends: { L: [[0, 4.04, 0.72, 0.85]], R: [[0, 5.6, 0.72, 0.85]] }, gain: 2.4 }); yield;
     /* the floor: flags about the water, boards where one stands in bare feet */
@@ -123,13 +129,14 @@ export const BATHS = {
   tick(p, dt) {
     if (!live) return; live.tick(p, dt); const k = DAY.k, [x, z] = back(YAW, p.pos.x, p.pos.z), in1 = inP(POOL, x, z) && p.wet > 0.1, in2 = inP(COLDP, x, z) && p.wet > 0.1, go = Math.hypot(p.vel.x, p.vel.z);
     for (const w of [live.u.hot, live.u.cold]) { w.uSky.value.setRGB(0.09 + 0.36 * k, 0.065 + 0.42 * k, 0.045 + 0.47 * k); const on = w === live.u.hot ? in1 : in2; w.uP.value.set(x, z, on ? 0.25 + Math.min(1, go / 2) * 0.75 : w.uP.value.z * Math.max(0, 1 - 3 * dt)); }
-    /* warmer in it than by any fire, and not in the other */
-    if (in1 && S.c.cold > 0) chillTo(S.c.cold - 12 * dt); if (in2 && (S.c.cold || 0) < 45) chillTo((S.c.cold || 0) + 9 * dt);
-    const now = in1 ? 'hot' : in2 ? 'cold' : ''; if (now !== was) { if (now) say(now === 'cold' ? 'cold_plunge' : 'step_water', p.pos, now === 'cold' ? 0.8 : 1); was = now; } 
+    /* (what each does to you is game/coldland.js's: `bath`, on the zone; Session 4089) */
+    const now = in1 ? 'hot' : in2 ? 'cold' : ''; if (now !== was) { if (now === 'hot') say('step_water', p.pos, 1); was = now; } 
     if (G.noDraw || !G.fx) return; const R = Math.random, light = 0.2 + 0.5 * k;
     /* steam off it all the time, thicker by the spout, leaning up to the louvre */
     pour += dt * 20; while (pour > 1) { pour--; const near = R() < 0.3, X = near ? 8.4 + R() * 0.8 : POOL.x0 + R() * (POOL.x1 - POOL.x0), Zz = near ? -1.6 + R() * 1.3 : POOL.z0 + R() * (POOL.z1 - POOL.z0), q = at(X, Zz); G.fx.soft.emit(q[0], POOL.top + 0.12, q[1], (R() - 0.5) * 0.18, 0.2 + R() * 0.28, (R() - 0.5) * 0.18, 4 + R() * 2.5, 0.4 + R() * 0.3, light * 1.04, light, light * 0.94, near ? 0.09 : 0.075, -0.02, 0.1, 0.32); }
   },
-  /* for piece 17: [who, x, z, the way they look, what they do, how high]. Whoever is in the water has linen wrapped about them from the breast or the waist down to the knee, and whoever is out of it a robe of it */
-  keep: keepOf(YAW, [['bather-1', 2.6, -2.75, 0, 'sit', SEAT.y], ['bather-2', 4.3, -2.75, 0.2, 'sit', SEAT.y], ['bather-3', 7.4, -2.75, -0.3, 'sit', SEAT.y], ['bather-4', 5.2, -0.2, PI, 'stand', POOL.deep], ['steps', -0.9, 0.3, PI / 2, 'stand', POOL.deep * 0.75], ['bench-1', 4.9, 3.35, 0, 'sit'], ['bench-2', 8.2, 3.35, 0, 'sit'], ['talker', -1.6, 2.35, -PI * 0.2, 'sit'], ['keeper', -5.4, 1.9, PI / 2, 'work'], ['stove', -9.6, 1.45, PI * 0.35, 'sit'], ['dressing', -4.4, -2.1, PI / 2, 'sit']]),
+  /* who sits and stands where (mark-folk-bath.js): [who, x, z, the way they look, what they do, how high]. In the water they have the pool's edge at their back */
+  keep: keepOf(YAW, [['west-1', 2.3, -2.72, PI, 'sit', SEAT.y], ['west-2', 4.2, -2.72, PI - 0.25, 'sit', SEAT.y], ['west-3', 5.35, -2.72, PI + 0.25, 'sit', SEAT.y], ['west-4', 7.7, -2.72, PI, 'sit', SEAT.y], ['east-1', 5.3, 0.83, 0.1, 'sit', SEAT2.y], ['east-2', 7.35, 0.83, -0.05, 'sit', SEAT2.y],
+    ['brink', -6.15, -2.35, PI / 2, 'stand'], ['plunge', -8.45, -2.35, -PI / 2, 'stand', COLDP.deep], ['dress-1', -4.1, -2.3, PI / 2, 'sit'], ['dress-2', -4.1, -1.2, PI / 2, 'sit'], ['changing', ...CHANGE, -PI / 2, 'stand'],
+    ['bench-1', 4.9, 3.35, 0, 'sit'], ['bench-2', 8.2, 3.35, 0, 'sit'], ['talker', -1.6, 2.35, -PI * 0.2, 'sit'], ['keeper', -5.4, 1.9, PI / 2, 'work'], ['stove', -9.6, 1.45, PI * 0.35, 'sit']]),
 };
