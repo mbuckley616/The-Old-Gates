@@ -15,6 +15,7 @@ import { MARKS } from '../core/mark-scores.js';
 import { join, tuneMark, markLevels, SILENT } from '../core/marksounds.js';
 import { under } from './under.js';
 import * as P from './mark-plan.js';
+import { indoors } from './mark-sounds-in.js';   /* the gate's hall and the rooms (Session 4050) */
 
 join(KIT);
 const { on, off, CITY, level, front } = P;
@@ -97,7 +98,7 @@ function hammers(dt, c, h) {
     if (t.d < 45) play(i === 1 ? 'iron_hammer' : 'iron_anvil', ...IRON[i], 0.75, 0.9 + i * 0.08); else play('iron_hammer_far', ...t.at, 0.42 * Math.pow(1 - t.d / 420, 1.6), 0.9 + i * 0.08);
   });
 }
-function tick(dt, p, h) {
+function tick(dt, p, h) { indoors(dt, p);
   if (G.zone !== 'mark' || !G.camera) { was = null; blast = []; return; }
   if (!(dt > 0)) return; const c = G.camera.position, o = AIR.last, wild = wildness(), shut = G.under ? 0.4 : 1; horn(dt, h, c); if (G.under && !archK(p.pos.x, p.pos.y, p.pos.z)) return; /* (in the mine, or in the cave behind the fall) */ hammers(dt, c, h);
   const out = (lo, hi) => { const a = Math.random() * 6.283, r = lo + Math.random() * (hi - lo); return [c.x + Math.cos(a) * r, c.z + Math.sin(a) * r]; };

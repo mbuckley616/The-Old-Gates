@@ -283,7 +283,7 @@ export const ORLA = {
       ],
     },
     wen: {
-      say: [['', 'There’s always a room. Tell her one more winter. When it’s woken I’ll be glad of a bed.']],
+      say: [['', 'There’s always a room. Tell her one more winter. When the stone’s woken I’ll be glad of a bed.']],
       opts: [
         ['She can’t keep it much longer.', 'longer'],
         ['She has children now.', 'children'],
@@ -438,7 +438,7 @@ export const ORLA = {
       ],
     },
     mark: {
-      say: [['you have not found the fountain’s stone', 'Give me that map. There’s one on the Coast, in the capital. They built it into a fountain, and the fountain’s never run. You can’t put a tent up in a square.'],
+      say: [['you have not found the fountain’s stone', 'Give me that map. There’s another stone on the Coast, in the capital. They built it into a fountain, and the fountain’s never run. You can’t put a tent up in a square.'],
         ['you have found the fountain’s, and not the one behind the falls', 'Give me that map. There was a man of ours behind the great falls, on the Coast, who wrote that his bread was never dry.'],
         ['you have found them both', 'Give me that map. No, you’ve been to all of ours. You want to pick one and stay with it.']],
       opts: [
@@ -489,17 +489,17 @@ export const ORLA = {
     },
     tin: {
       tell: [['', 'She has turned the chair round. She opens the tin of letters and begins with the oldest.']],
-      say: [['', 'Wen says the room looks on the lake. She says so in the first one.']],
+      say: [['', 'My daughter says the room she keeps for me looks on the lake. She says so in the first one.']],
       opts: [
         ['There’s this one, too.', 'last', 'you still have the letter'],
-        ['I could take you.', 'walk'],
+        ['I could take you to her.', 'walk'],
         ['(You leave her to read.)', null],
       ],
     },
     last: {
       say: [['', 'That goes at the back.']],
       opts: [
-        ['I could take you.', 'walk'],
+        ['I could take you to her.', 'walk'],
         ['(You leave her to read.)', null],
       ],
     },
@@ -521,7 +521,7 @@ export const ORLA = {
       ],
     },
     onions: {
-      say: [['', 'Look at that. I’d been telling it they were red.']],
+      say: [['', 'Look at that. I’d been telling the pot they were red.']],
       opts: [
         ['How are you keeping?', 'keep'],
         ['Farewell.', null],
@@ -589,13 +589,13 @@ export const WEN = {
       say: [['', 'If it’s about the room, it isn’t to let. It’s my mother’s.']],
       opts: [
         ['Where is your mother?', 'mother'],
-        ['Orla? Out at sea?', 'know', 'you have met Orla'],
         ['Farewell.', null],
       ],
     },
     mother: {
       say: [['', 'Out at sea, minding a stone. She went when I was eight, and said it wouldn’t be long.\n\nMy youngest thinks his grandmother is a lake. I say she’s over the water, and he points.']],
       opts: [
+        ['Is she called Orla? I’ve met her.', 'know', 'you have met Orla'],
         ['Have you been to see her?', 'been'],
         ['What do you want done?', 'ask'],
       ],
@@ -656,7 +656,7 @@ export const WEN = {
       ],
     },
     gone: {
-      say: [['you have met her', 'If it’s about the room, it’s gone.\n\nOh. It’s you. Did she say when?'],
+      say: [['you have met her', 'If it’s about the room, it’s gone.\n\nOh. It’s you. Did my mother say when?'],
         ['you have never met her', 'If it’s about the room, it’s gone.']],
       opts: [
         ['One more winter.', 'let', 'you have met her'],
@@ -672,7 +672,7 @@ export const WEN = {
       ],
     },
     let: {
-      say: [['', 'Yes.\n\nHe pays on Hearthday. He’s very quiet. He keeps the shutter closed; he says the light off the water wakes him.']],
+      say: [['', 'Yes.\n\nThe man who has it pays on Hearthday. He’s very quiet. He keeps the shutter closed; he says the light off the water wakes him.']],
       opts: [
         ['She’s well.', 'well'],
         ['Farewell.', null],
@@ -686,7 +686,7 @@ export const WEN = {
     },
     lodger: {
       tell: [['', 'A man you don’t know goes up the stair with a candle, and shuts the door at the top.']],
-      say: [['', 'That’s him. He’s no trouble.']],
+      say: [['', 'That’s the man who has the room. He’s no trouble.']],
       opts: [
         ['Farewell.', null],
       ],
@@ -842,13 +842,13 @@ export const BARTLE = {
       ],
     },
     carrying: {
-      say: [['', 'She’ll be cold, you know. She won’t say so.']],
+      say: [['', 'Orla will be cold, you know. She won’t say so.']],
       opts: [
         ['Farewell.', null],
       ],
     },
     back: {
-      say: [['', 'Did she say anything about coming in?']],
+      say: [['', 'Did Orla say anything about coming in?']],
       opts: [
         ['She says you’ll have cleaned the floor.', 'floor'],
         ['No.', 'no'],
@@ -882,7 +882,7 @@ export const BARTLE = {
       ],
     },
     more: {
-      say: [['', 'She’s sent for more blankets. You don’t send for blankets if you’re coming in.']],
+      say: [['', 'Orla’s sent for more blankets. You don’t send for blankets if you’re coming in.']],
       opts: [
         ['I’ll take her one.', 'take'],
         ['What’s the book?', 'book'],

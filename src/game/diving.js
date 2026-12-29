@@ -40,7 +40,7 @@ import { AT } from '../world/searock.js';
 import { Under } from '../fx/underwater.js';
 import { clamp, damp, lerp, angDelta, sat } from '../core/util.js';
 
-const V3 = THREE.Vector3, say = (n, p, k) => { if (G.sound) G.sound.play(n, p, k); };
+const V3 = THREE.Vector3, say = (n, p, k) => { if (G.sound) G.sound.play(n, p ? { at: p, vol: k } : { vol: k }); };
 export const DIVE = {
   speed: 3.0, fast: 4.3, rise: 2.8,          // metres a second at an easy stroke, with sprint, and straight up or down
   drag: 0.95, side: 2.6,                     // how quickly the water takes the way off a glide (a second's share), and off a slide sideways
