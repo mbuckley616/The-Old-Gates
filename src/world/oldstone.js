@@ -46,6 +46,11 @@ export const KIN = {
     spine: [[-0.15, -0.012, -0.36, 0.33, 0.62, 0.05], [0.012, 0.15, -0.36, 0.46, 0.62, 0.02]],
     rings: [[0.21, 0.35, -34, 206, 0.52, 6], [0.37, 0.54, 4, 198, 0.52, 8], [0.56, 0.76, 34, 193, 0.5, 10], [0.79, 1.06, 58, 190, 0.48, 11]],
     off: [[3, 0, 4, 6], [3, 0, 13, 3.5], [3, 0, 21, 2], [2, 0, 6, 6], [2, 0, 17, 3], [1, 0, 9, 7]], far: [] },
+  /* stone's: nothing of it in the air. Three square slabs grown together, the middle one highest, and the rings thick and close, coming up out of the ground on either side to lean on them (Session 4046) */
+  stone: { torn: -0.06, light: GLOW.stone, ink: [0x54545a, 0x8d8a84], worn: 0.03, open: 0.004, rock: [0.12, 0.2], drift: [0, 0.2], run: -1, flow: [2.1, 0.16], seed: 13, damp: 0,
+    spine: [[-0.33, -0.115, -0.36, 0.6, 0.8, -0.03], [-0.105, 0.115, -0.36, 0.86, 0.92, 0], [0.125, 0.35, -0.36, 0.5, 0.84, 0.035]],
+    rings: [[0.37, 0.55, -44, 58, 0.72, 1.5], [0.57, 0.78, -30, 40, 0.8, -1.2], [0.8, 1.04, -22, 21, 0.88, 1]],
+    off: [], far: [[0.37, 0.55, 128, 224, 0.72, 0], [0.57, 0.78, 146, 210, 0.8, 0], [0.8, 1.04, 163, 202, 0.88, 0]] },
 };
 export const kinOf = (magic) => KIN[magic] || KIN.wind;
 /* how far the rings reach from the socket, and how high the socket is, metres */

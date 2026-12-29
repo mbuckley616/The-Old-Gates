@@ -27,10 +27,12 @@ export const Oda = sitter('oda', { words: ODA, when: {
   'You have seen Ashenmoor burned: once': () => burnt() && !done(),
   'Any time after that': () => burnt() && done() && !owed(),
   'you have not told Wat': () => !said(),
+  'she has spoken of it, and you have not told Wat': () => !!sat('oda:horses') && !said(),   /* (nobody asks what is in a loft they have not heard of: Session 4058) */
   'Sorcha has told you about it, and you have not paid': () => !!sat('sorcha:nine') && !sat('oda:ghost'),   /* (Tag Nine: game/tagnine.js; Session 3962) */
   'you have ten gold': () => S.c.gold >= 10,
 }, does: {
   first: () => sit('oda:met'),
+  horses: () => sit('oda:horses'),
   mine: () => { if (!sat('oda:loaf')) { sit('oda:loaf'); give('bread'); } },
   sold: () => { sit('oda:met'); sit('oda:heard'); },
   kept: () => { sit('oda:met'); sit('oda:heard'); },
