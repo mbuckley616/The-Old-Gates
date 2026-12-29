@@ -4,6 +4,7 @@
 // It is a skin of ice on the water itself, wet and clear enough to see down through, that takes under the feet with frost running out to either side, and behind them
 // cracks into floes, which drift apart, go small and sink. One strip, one draw. On water it lies at the water's own height there and is lifted by the swell's own sum, so it
 // goes up and down as the water does (none but at sea); on land it lies as the ground lies, a little to each side of the feet too. It is drawn only: what is stood on is `rinkUnder` (game/schools.js)
+import { DEEP, FROST } from './icematter.js';
 import { G } from '../game/ctx.js';
 import { lambert } from '../render/shared.js';
 import { SWELL, SWELL_U, Swell } from '../world/swell.js';
@@ -28,7 +29,7 @@ const BODY = /* glsl */`{ float t_ = vIce.z; vec2 p_ = vIce.xy, b_ = p_ + (textu
   /* the frost that runs out over the water as it takes, in needles, gone in half a second */
   float run_ = exp(-t_ * 5.5) * (1.0 - smoothstep(0.35, 1.0, abs(p_.x) / ${ICE.wide.toFixed(1)})) * smoothstep(0.52, 0.8, texture2D(noiseTex, vec2(p_.y * 1.7 - abs(p_.x) * 0.9, p_.x * 0.35)).b * 0.6 + n_ * 0.5);
   float a_ = max(ice_, run_ * 0.4) * vIce.w * bow_; if (a_ < 0.012) discard;
-  diffuseColor.rgb = mix(vec3(0.20, 0.44, 0.52), vec3(0.86, 0.95, 1.0), clamp(rim_ * 0.8 + frost_ * 0.45 + run_ * 0.8, 0.0, 1.0) * (1.0 - 0.6 * sink_)); diffuseColor.a = min(a_, 0.9); }`;
+  diffuseColor.rgb = mix(${DEEP}, ${FROST}, clamp(rim_ * 0.8 + frost_ * 0.45 + run_ * 0.8, 0.0, 1.0) * (1.0 - 0.6 * sink_)); diffuseColor.a = min(a_, 0.9); }`;
 
 export const SkateIce = {
   mesh: null, marks: [], head: { value: 0 }, gut: { value: 1 }, thin: { value: 0 }, s: 0, x: 1e9, z: 1e9,

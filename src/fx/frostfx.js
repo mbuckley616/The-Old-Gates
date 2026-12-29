@@ -2,7 +2,7 @@
 // How cold is seen on a body (game/cold.js; Session 3982): it goes blue and pale, frost stands up round it from the ground as it grows colder, and one that is ice is
 // shut in it, until it cracks. The blast that Still Air begins with is here too: a wall of air that goes out along the ground. Nothing here decides anything.
 import { G } from '../game/ctx.js';
-import { lambert } from '../render/shared.js';
+import { iceMatter } from './icematter.js';
 import { NOISE } from './schoolbits.js';
 import { Zones } from '../world/collide.js';
 import { damp, lerp, smooth } from '../core/util.js';
@@ -19,9 +19,9 @@ function crust() {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.computeVertexNormals(); return g;
 }
 function make() {
-  geo = crust(); mat = lambert({ color: 0xa6d6ee, transparent: true, opacity: 0.55, emissive: 0x153445, flatShading: true, side: THREE.DoubleSide }, { key: 'cold:ice' });
+  geo = crust(); mat = iceMatter('cold:ice', { opacity: 0.62, side: THREE.DoubleSide });
   for (let i = 0; i < MOST; i++) { const m = new THREE.Mesh(geo, mat); m.visible = false; m.frustumCulled = false; m.renderOrder = 3; G.scene.add(m); free.push(m); }
-  chips = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.14), lambert({ color: 0xc4e8fa, transparent: true, opacity: 0.8, emissive: 0x1d4456, flatShading: true, side: THREE.DoubleSide }, { key: 'cold:chip' }), CHIPS); chips.visible = false; chips.frustumCulled = false; chips.castShadow = false; G.scene.add(chips);
+  chips = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.14), iceMatter('cold:chip', { opacity: 0.85, emissive: 0x123c46, more: 0.7, side: THREE.DoubleSide }), CHIPS); chips.visible = false; chips.frustumCulled = false; chips.castShadow = false; G.scene.add(chips);
   bits = Array.from({ length: CHIPS }, () => ({ t: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), ax: new THREE.Vector3(1, 0, 0), a: 0, w: 0, s: 1, g: 0 }));
 }
 /* the front of the blast: a low wall of driven air, three rows of points round a ring, laid on the ground as it goes */
