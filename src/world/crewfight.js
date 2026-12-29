@@ -30,12 +30,13 @@ import { damp, dampAngle, lerp, smooth } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), D = SHIP.waist, FO = SHIP.fore;
 /* metres, seconds and shares; first guesses, measured (docs/devlog/4068.md). `yours`: how much further off a raider counts who is on you already; `shared`: the same of one the other has;
-   `captain`: of theirs; `spare`: under this much of his health he is left to you */
-export const BESIDE = { yours: 3.5, shared: 3, captain: 6, spare: 0.35, keep: 2.5, word: 2.2, home: 6.5, pot: 7, throws: 9.5, hail: 5, far: 235 };
+   `captain`: of theirs; `lead`: how much further off you may be than one of them and still be whom a raider goes for; `grudge`: how long he goes for whoever struck him last;
+   `spare`: under this much of his health he is left to you */
+export const BESIDE = { yours: 3.5, shared: 3, captain: 6, spare: 0.35, keep: 2.5, lead: 5, grudge: 1.5, word: 2.2, home: 6.5, pot: 7, throws: 9.5, hail: 5, far: 235 };
 /* `post`: where each waits between two waves, [toward the raider's side, along her] */
 export const WHO = {
-  sera: { look: 'sera_crew', grip: 'ironsword', hp: 90, power: 7, voice: ['woman', 1.06], post: [1.75, -5.0] },
-  mildred: { look: 'mildred_crew', grip: 'rogueaxe', hp: 110, power: 8, voice: ['woman', 0.95], post: [1.75, 2.9] },
+  sera: { look: 'sera_crew', grip: 'ironsword', hp: 90, power: 10, voice: ['woman', 1.06], post: [1.75, -5.0] },
+  mildred: { look: 'mildred_crew', grip: 'rogueaxe', hp: 110, power: 12, voice: ['woman', 0.95], post: [1.75, 2.9] },
 };
 /* sat on the planks, a hand behind and one to the ribs */
 const DOWN = { kind: 'sit', k: 0, h: 0.02, feet: 0, pose(P, an, e, h, hy) { const b = Math.sin(an.t * 2.6) * 0.012; an.f0.set(0.16, 0.07, -0.7); an.f1.set(-0.12, 0.07, -0.5); P.lw = P.rw = 1; P.lh.set(-0.36, 0.1, 0.3); P.rh.set(0.12, 0.42 + b, -0.16); P.rd.set(-0.9, 0.1, -0.4); P.lean = 0.1 + b; P.twist = 0.1; P.head = 0.1; return lerp(hy, 0.1, e); } };
@@ -140,6 +141,15 @@ const Hail = {
   voice(m, k = 1.25) { if (G.sound && m) G.sound.play('seaship_hail2', { at: m.pos, vol: 0.8, pitch: k, carry: FAR.hail }); },
 };
 
+/* whom a raider goes for. It is your ship, and you are who they came for: by so many metres sooner than one of the crew who is as near (`lead`); but one who has struck him has him for a while */
+function marks(e, p) {
+  const h = e.hate; if (e.ai === 'fight' && h && !h.dead && h.zone === e.zone && (h === p || G.crown.includes(h)) && G.t - e.hateT < BESIDE.grudge) return e.mark = h;
+  let best = p, bd = e.dist(p) - BESIDE.lead; for (const s of G.crown) { if (s.dead || s.zone !== e.zone) continue; const d = e.dist(s); if (d < bd) { best = s; bd = d; } }
+  const m = e.mark; if (m && m !== best && !m.dead && m.zone === e.zone && (m === p || G.crown.includes(m)) && e.dist(m) - (m === p ? BESIDE.lead : 0) - 2.5 <= bd) return m; return e.mark = best;
+}
+let asked = null;
+function ask() { if (G.crownMark && G.crownMark !== asked) { const was = G.crownMark; asked = (e, p, a) => (e.raid && Beside.hands.length ? marks(e, p) : was(e, p, a)); G.crownMark = asked; } }
+
 /* ---- the whole of it, each frame */
 export const Beside = {
   hands: [], raid: null, t: 0, won: false, said: 0, w: null, WHO, BESIDE, Pot, Hail, FIGHTS: ['sera', 'mildred'],
@@ -152,7 +162,7 @@ export const Beside = {
     if (!on) return undefined; if (id === 'gervase') return hold; if (id === 'wilf') return hers('wilf') ? bed : undefined; if (id === 'idir') return this.Pot.st === 'comes' || this.Pot.st === 'throws' || this.Pot.st === 'flies' ? DOOR : stove; return undefined;
   },
   raise(R, ids) {
-    const dk = G.sail.ship.deck, F = G.crewmates ? G.crewmates.F : {}; for (const id of ids) {
+    ask(); const dk = G.sail.ship.deck, F = G.crewmates ? G.crewmates.F : {}; for (const id of ids) {
       if (this.has(id)) continue; const f = F[id], up = f && f.aboard && f.l.y > 1.5, q = WHO[id].post, w = up ? _b.copy(f.pos) : dk.world(R.side * q[0] * 0.6, D, q[1], _b), h = new Hand(id, R, w.clone(), up ? f.yaw : dk.yaw - R.side * Math.PI / 2, f ? f.scale : SCALE[WHO[id].look] || 1);
       this.hands.push(h); G.actors.push(h); G.crown.push(h); say('equip_iron', w, 0.6);
     } this.raid = R; this.won = false; this.t = 0; this.said = 0; this.w = S.w;
