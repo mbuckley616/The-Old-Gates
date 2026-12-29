@@ -53,6 +53,8 @@ const past = (id, x, z) => { const o = REGIONS[id].origin; return Math.max(Math.
 export const Crossing = {
   far: 700,   /* metres from the middle of the numbers that she may be at sea before they are brought to her */
   on: false, how: 'mist', m: 0, just: null, work: null, held: null, ease: 0, log: [], white: 0, looked: 0, banks: null, bed: null,
+  /* the sea made for a save that was made on it, in a page where nobody has sailed yet: the ship herself follows at the first step (`Sail.sync`), and puts you where you were (Session 4097) */
+  raise(q) { if (!flag('ship') || !flag('sea') || !Array.isArray(q) || q.length !== 5 || !q.every(Number.isFinite)) return; Seas.build(); if (!this.on) { SEA.origin[0] = q[0]; SEA.origin[1] = q[1]; } },
   /* the ship is put to sea by a link (`Sail.begin`): what only a crossing needs is made */
   begin(sail) {
     this.sail = sail; this.on = true; this.world = S.w; this.m = 0; this.just = null; this.ease = 0; this.held = null; this.work = null; this.log = []; this.white = this.looked = 0; this.shut();
@@ -139,7 +141,7 @@ export const Crossing = {
   back(q, load) {
     if (!this.on || !Array.isArray(q) || q.length !== 5 || !q.every(Number.isFinite)) return; if (!load) { this.put(q[2], q[3], q[4]); return; }
     if (S.w.zone === 'sea' && G.zone !== 'sea') this.swap('sea'); this.ease = 0; this.held = null; this.m = 0;
-    if (S.w.onIsle) { delete S.w.onIsle; if (THINGS.back.x < 1e6) { const dx = THINGS.back.x - q[0], dz = THINGS.back.z - q[1]; q[0] += dx; q[1] += dz; q[2] += dx; q[3] += dz; } }   /* (saved on the low green island before the sea was made wide: it lies elsewhere today; game/save.js, Session 4097) */
+    if (S.w.onIsle) { delete S.w.onIsle; const b = THINGS.back; if (b.x < 1e6) { const c = Math.cos(b.yaw || 0), n = Math.sin(b.yaw || 0), at = (x, z) => [x * c + z * n, z * c - x * n], m = at(56.4, -148), y = at(42, 60); q = [b.x, b.z, b.x + m[0], b.z + m[1], b.yaw || 0]; [S.w.x, S.w.z] = y; S.w.y = 3.6; } }   /* (saved on the low green island before the sea was made wide: it lies elsewhere today, and another way about. You stand on its shore, and she is at its beach; game/save.js, Session 4097) */
     const s = this.sail; this.leap(q[2] - q[0], q[3] - q[1], G.zone === 'sea' ? q : null); s.v = s.set = s.spin = s.rud = 0; s.wake.clear(); this.turn(q[4]); const h = S.w.aboard, d = s.ship.deck, own = Array.isArray(h) && h.length === 4 && h.every(Number.isFinite); if (own) { d.world(h[0], h[1] + 0.02, h[2], _b); S.w.x = _b.x; S.w.y = _b.y; S.w.z = _b.z; S.w.yaw = d.yaw + h[3]; }
     if (Number.isFinite(S.w.x) && Number.isFinite(S.w.z)) { G.player.pos.x = S.w.x; G.player.pos.z = S.w.z; if (Number.isFinite(S.w.y)) G.player.pos.y = S.w.y; G.cam.yaw = S.w.yaw || 0; if (own) { const p = G.player; p.yaw = S.w.yaw; p.deck = d; p.deckK = 1; p.vel.set(0, 0, 0); } } if (G.zone === 'sea') this.pin(G.player.pos.x + q[0], G.player.pos.z + q[1]); this.seat();
   },

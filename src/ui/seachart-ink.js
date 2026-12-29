@@ -21,7 +21,7 @@ export { PLACES };
 export const CHART = { ...SQUARE, n: 1000, rose: [0.858, 0.792] };
 /* whose land a place on it is, by the box each island lies in; and where the two others' names are written: the middle of each */
 export const isleAt = (x, z) => { const s = ISLES.find((q) => x >= q.x0 && z >= q.z0 && x <= q.x0 + (q.nx - 1) * q.cell && z <= q.z0 + (q.nz - 1) * q.cell); return s ? s.id : null; };
-export const NAMED = { home: [-900, -880], mark: [ISLES[1].by[0] - 1130, ISLES[1].by[1] - 1030], aurenne: [ISLES[2].by[0] + 1900, ISLES[2].by[1] - 3050] };
+export const NAMED = { home: [-900, -880], mark: [ISLES[1].by[0] - 3230, ISLES[1].by[1] - 8450], aurenne: [ISLES[2].by[0] + 4150, ISLES[2].by[1] - 7700] };
 const N = CHART.n, K = CHART.span / N, X0 = CHART.x - CHART.span / 2, Z0 = CHART.z - CHART.span / 2, PX = (x) => (x - X0) / K, PZ = (z) => (z - Z0) / K;
 export const chartAt = (x, z) => [(x - X0) / CHART.span, (z - Z0) / CHART.span];
 const INK = 'rgba(46,28,12,.92)', FAINT = 'rgba(46,28,12,.5)', PAPER = 'rgba(236,220,180,.95)', RED = 'rgba(122,31,16,.95)', TAU = Math.PI * 2;
@@ -129,7 +129,7 @@ function signs(g, V = SHEET) {
 /* what is written on it: the islands' names, the harbours', and those of the places that have been stood on; and a tick by what is done */
 function names(g, V = SHEET) {
   const { PX, PZ, p } = V, put = (text, x, z, dx, dy, size, o) => { g.save(); g.translate(PX(x), PZ(z)); g.scale(p, p); letter(g, text, dx, dy, size, o); g.restore(); };
-  if (V === SHEET) { put('THE GATELANDS', ...NAMED.home, 0, 0, 38, { space: 7, turn: -0.03 }); put('THE MARK', ...NAMED.mark, 0, 0, 36, { space: 7, turn: 0.42 }); put('AURENNE', ...NAMED.aurenne, 0, 0, 36, { space: 8, turn: -0.2 }); }   /* (on the page they are written over the sheet: ui/atlas.js) */
+  if (V === SHEET) { put('THE GATELANDS', ...NAMED.home, 0, 0, 27, { space: 4, turn: -0.03 }); put('THE MARK', ...NAMED.mark, 0, 0, 24, { space: 3, turn: 0.75 }); put('AURENNE', ...NAMED.aurenne, 0, 0, 25, { space: 3, turn: -0.2 }); }   /* (on the page they are written over the sheet: ui/atlas.js) */
   if (V.ways === false) return;
   for (const id in HARBOURS) { const q = HARBOURS[id]; if (id !== 'aurenne') put(q.say, q.x, q.z, -13, 0, 27, { align: 'right' }); }
   for (const id in PLACES) if (known(id) > 1) { const P = PLACES[id], [x, z] = where(id); put(id === 'light' && flag('lit:light') ? P.lit : P.name, x, z, 0, P.side === 'n' ? -40 : 32, 25, { italic: true, color: '#3a2410' }); }

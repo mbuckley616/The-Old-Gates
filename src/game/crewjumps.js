@@ -14,7 +14,7 @@ import { HALF } from './homejumps.js';
 import { KNEE, RAID_START, aboard, beaten, come, seaAt } from './raidjumps.js';
 
 const B = BERTHS.portclare.ship;
-export const CREW_START = { crewquay: B, crewin: [B[0] + 25.6, B[1] - 57.7, B[2] + Math.PI] /* a little outside the towers, heading in */, crewsea: { zone: 'sea', x: THINGS.light.x + 1756, z: THINGS.light.z + 550, yaw: 1.267, v: 14, set: 2 }, crewhold: { zone: 'sea', ...HALF, yaw: -0.3, v: 14, set: 2 } };
+export const CREW_START = { crewquay: B, crewin: [B[0] + 25.6, B[1] - 57.7, B[2] + Math.PI] /* a little outside the towers, heading in */, crewsea: { zone: 'sea', x: THINGS.light.x + 1756, z: THINGS.light.z + 550, yaw: 1.267, v: 14, set: 2 }, crewhold: { zone: 'sea', ...HALF, v: 14, set: 2 } };
 const MADE = ['redmouth', 'portclare', 'aurenne'];
 /* her afloat and yours, the village burned, and whoever is of the crew already */
 const kit = (crew = [], more) => () => { tagSet({ fit: ['rudder', 'mast', 'sails'], name: 'Patience' }); setFlag('tag:launched'); sit('gervase:launched'); setFlag('burned'); for (const id of crew) { setFlag('crew:' + id); if (id === 'sera') { setFlag('crew:watch'); sit('sera:dawn'); } if (id === 'idir') setFlag('crew:soup'); } if (more) more(); };

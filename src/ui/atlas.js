@@ -36,7 +36,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ramp = (a, b, v) => { co
 const NEARER = { world: 5, isle: 2.6, region: 5, town: 3 }, GOING = 0.62, SLICE = 9;
 const HOME = { x: -1000, z: -1490, span: 6100 };
 /* the islands' names, on the chart: where, and how each leans. The home island's gives way to its regions' as one comes nearer */
-const ISLES = [['The Gatelands', ...NAMED.home, -2, true], ['The Mark', ...NAMED.mark, 24], ['Aurenne', ...NAMED.aurenne, -11]];
+const ISLES = [['The Gatelands', ...NAMED.home, -2, true], ['The Mark', ...NAMED.mark, 40], ['Aurenne', ...NAMED.aurenne, -11]];
 
 /* ---------------- the vale's own: what is on no other region's sheet ---------------- */
 function valeInk(g, at, k) {
@@ -134,7 +134,7 @@ function make(el, { h, add, clear, btn, rule, isEnter }) {
   const sheets = new Map(), keyOf = (l) => (l.k === 'isle' ? 'world:world' : l.k + ':' + l.id);
   function sheetOf(l) {
     const key = keyOf(l); let s = sheets.get(key); if (s) return s; if (l.k === 'isle') l = W; const box = h('div', 'at-sheet is-' + l.k), names = h('div', 'at-names is-' + l.k), q = square(l);
-    s = { l, q, el: box, names, cvs: [], pins: [], up: 0, came: 0 }; add(tops, names); lays.insertBefore(box, [...lays.children].find((e) => +e.dataset.n > ['world', 'region', 'town'].indexOf(l.k)) || null); box.dataset.n = ['world', 'region', 'town'].indexOf(l.k); sheets.set(key, s);
+    s = { l, q, el: box, names, cvs: [], pins: [], up: 0, came: 0 }; box.hidden = names.hidden = true /* (until lay() has put it where it is: a sheet drawn ahead showed its names in the corner) */; add(tops, names); lays.insertBefore(box, [...lays.children].find((e) => +e.dataset.n > ['world', 'region', 'town'].indexOf(l.k)) || null); box.dataset.n = ['world', 'region', 'town'].indexOf(l.k); sheets.set(key, s);
     if (l.k === 'region') letter(s, l.id); if (l.k === 'town') letter(s, TOWNS[l.id].region, l.id); if (l.k === 'world') for (const [text, x, z, lean, near] of ISLES) { const e = h('span', 'pn-lab at-isle-name', text); e.style.setProperty('--r', lean + 'deg'); add(names, e); s.pins.push([e, x, z, near]); } return s;
   }
   /* a region's names, written over its sheet: the vale's own list, or its builders' marks */

@@ -13,7 +13,7 @@ import { HOME, shoal } from '../world/shoals.js';
 const made = ['redmouth', 'portclare', 'aurenne'], K = SMALL.stacks, Y = 0.3, RIBS = shoal('ribs');
 const WRECK = () => { const o = [980, -2188]; return [HOME.x - o[0], HOME.z - o[1], HOME.berth[2]]; };
 /* a hundred and forty metres off the sea stacks, half under way, her head on the tallest of them; the middle of the crossing; and tied up at Redmouth */
-export const HULL_START = { hullrock: { zone: 'sea', x: K.x + 140 * Math.sin(Y), z: K.z + 140 * Math.cos(Y), yaw: Y, v: 12, set: 2 }, hullhole: { zone: 'sea', ...HALF, yaw: -0.3, v: 9, set: 2 }, hullmend: BERTHS.redmouth.ship, hullraise: WRECK(),
+export const HULL_START = { hullrock: { zone: 'sea', x: K.x + 140 * Math.sin(Y), z: K.z + 140 * Math.cos(Y), yaw: Y, v: 12, set: 2 }, hullhole: { zone: 'sea', ...HALF, v: 9, set: 2 }, hullmend: BERTHS.redmouth.ship, hullraise: WRECK(),
   /* going down, a minute's sail from the bank with the ribs; and lying on it */
   hullsink: { zone: 'sea', x: RIBS.x - 180, z: RIBS.z - 450, yaw: -0.3, v: 0, set: 0 }, hullwreck: WRECK(),
   /* a bank out at sea, with nothing on it of yours (world/shoals.js) */

@@ -427,7 +427,7 @@ try {
     const old = (o) => { const w = JSON.parse(w0); w.v = 5; delete w.aboard; Object.assign(w, o); localStorage.setItem(key + '.w', JSON.stringify(w)); G.Save.read(); const q = G.S.w, r = (v) => Math.round(v); return { ship: [r(q.sea[2]), r(q.sea[3])], you: [r(q.sea[0] + q.x), r(q.sea[1] + q.z)], isle: !!q.onIsle, light: q.chart && q.chart.light, q }; };
     const by = (id, [x, z]) => [x - T[id].x, z - T[id].z].join(), at = (x, z, o = {}) => ({ zone: 'sea', x: 0, y: 0, z: 0, sea: [x, z, x, z, 0.5], ...o }), out = {};
     { const q = old(at(620, -5250, { x: 5, y: 9, z: 11, sea: [620, -5250, 1080, -3900, 1], chart: { light: [2, 620, -5250], town: 1 } })); out.light = [by('light', q.you), by('town', q.ship), q.light.join() === [2, T.light.x, T.light.z].join()].join(); }
-    { const q = old(at(2365, -3450, { aboard: [0, 2, 0, 0] })), W = C.WAYS[0], L = C.lengthOf(W.pts); let best = 1e9, k = 0; for (let m = 0; m < L; m += 10) { const p = C.onWay(W.from, W.to, m), d = Math.hypot(p.x - q.ship[0], p.z - q.ship[1]); if (d < best) { best = d; k = m / L; } } out.lane = [q.ship.join() === q.you.join(), best < 111, k > 0.4 && k < 0.55].join(); }
+    { const q = old(at(2420, -5000, { aboard: [0, 2, 0, 0] })), W = C.WAYS[0], L = C.lengthOf(W.pts); let best = 1e9, k = 0; for (let m = 0; m < L; m += 10) { const p = C.onWay(W.from, W.to, m), d = Math.hypot(p.x - q.ship[0], p.z - q.ship[1]); if (d < best) { best = d; k = m / L; } } out.lane = [q.ship.join() === q.you.join(), best < 111, k > 0.78 && k < 0.84].join(); }
     { const q = old(at(1500, -7600, { y: 2, x: 20, z: 5 })); out.isle = [q.isle, q.q.x, q.q.z].join(); }
     { const q = old({ zone: 'vale', sea: [0, 0, 560, 380, 1] }); out.home = q.ship.join(); }
     localStorage.setItem(key + '.w', w0); G.Save.read(); return out;
@@ -542,6 +542,15 @@ try {
   }, LAND);
   t.check('the burned village stands only while its flag is set: with it the houses, their floors, the lights and the people of the village are put by, and without it every one of them is back as it was, and the land is never touched',
     burned.back === '' && burned.swapped >= 8 && burned.land && burned.left === 0 && burned.errs === 0, JSON.stringify(burned));
+
+  /* and one made at sea is taken up at sea in a page where nobody has sailed yet: it stood its owner in the vale, at the sea's numbers (Session 4097). The save is of the shape before the sea was made wide */
+  await page.evaluate(() => { const key = G.Save.newest().key, w = JSON.parse(localStorage.getItem(key + '.w')); Object.assign(w, { v: 5, zone: 'sea', x: 0, y: 36.5, z: 3.1, yaw: 0, sea: [620, -5250, 652.9, -5217.1, 2.36], flags: { ship: 'helm', sea: true } }); delete w.aboard; delete w.restAt; localStorage.setItem(key + '.w', JSON.stringify(w)); });
+  await reload();
+  const sea = await page.evaluate(async () => {
+    G.testing = true; if (G.Panels.current) G.Panels.close(); G.emit('continue'); for (let i = 0; i < 100 && !G.started; i++) await new Promise((r) => setTimeout(r, 50)); G.paused = false; G.noDraw = true; G.run(30, 1 / 30);
+    const { THINGS } = await import('/src/world/seachart.js'), p = G.player, o = G.crossing.o; return { zone: G.zone, at: [o[0] - THINGS.light.x, o[1] - THINGS.light.z, Math.hypot(p.pos.x, p.pos.z - 3.1) < 1, Math.abs(p.pos.y - 36.5) < 0.6].join(), ship: G.crossing.on, errs: G.errs.length };
+  });
+  t.check('a save made at sea is taken up at sea in a page just opened: on the lighthouse’s gallery, with the ship there', sea.zone === 'sea' && sea.at === '0,0,true,true' && sea.ship && !sea.errs, JSON.stringify(sea));
 
 } catch (e) {
   t.fail(e);
