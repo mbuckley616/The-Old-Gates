@@ -849,10 +849,10 @@ markin:hull In a ship turned over
 markin:draught The keep’s great chimney
 markin:spring The hot spring in the baths
 markin:drop Wind up between the floor’s boards
-mi_chain@0.5 A great chain settles
-mi_strain@0.5 Stone that carries too much
+mi_chain@0.3 A great chain settles
+mi_strain@0.2 Stone that carries too much
 mi_grit@0.5 Grit falls from high up
-mi_gust@0.4 A gust under the floor
+mi_gust@0.2 A gust under the floor
 mi_drip@0.3 A drip into a pool
 mi_timber@0.3 A log ticks in the cold`],
 ['Animals', 0, 'Birds and small animals', `

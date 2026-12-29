@@ -123,7 +123,7 @@ const keep = {
 /* ---------------- the hall of the gate of stone ---------------- 40, four in a bar, 32 bars, 3:12 (Session 4050). His call, as if the mountain hummed it: the same four notes by everybody, each at a pace of its
    own, so that they cross and never quite meet. The basses always; and one voice more for each of his faces that is awake (`from`: Wood.grow, world/mark-sounds-in.js). Not a tune, and nothing to fight to */
 const hum = {
-  name: 'The gate of stone', where: 'The hall behind the great doors, where the giant holds up the mountain. The basses hum his call; each face that wakes adds a voice.', key: 'E minor', bpm: 40, bar: 4, gain: 1, beats: 128, cycle: 1, big: true, marks: [0, 32, 64, 96],
+  name: 'The gate of stone', where: 'The hall behind the great doors, where the giant holds up the mountain. The basses hum his call; each face that wakes adds a voice.', key: 'E minor', bpm: 40, bar: 4, gain: 1.25, beats: 128, cycle: 1, big: true, marks: [0, 32, 64, 96],
   staves: [
     ['cb', 0.4, seq('e1:14 -:2 b1:14 -:2 d2:14 -:2 b1:14 -:2', 'e1:14 -:2 g1:14 -:2 a1:14 -:2 e1:12 -:4'), { a: 2.2, r: 2.4 }],
     ['bd', 0.24, seq('e2:64 e2:64')],

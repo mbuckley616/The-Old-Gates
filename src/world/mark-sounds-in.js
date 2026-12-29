@@ -21,7 +21,7 @@ export const AIRS = {
   'mark-keep-hall': { bed: { draught: 1, timber: 0.15 }, now: [['mi_timber', 14, 44, 0.45, [7, 14], 7]] },
   'mark-east-baths': { bed: { spring: 1, timber: 0.2 }, now: [['mi_drip', 1.6, 7, 0.55, [2, 7], 0], ['mi_timber', 20, 60, 0.35, [4, 8], 4]] },
   /* (the look-out's: the wind comes up through the boards at the back, and the breath of it is what they sleep to) */
-  'mark-west-over': { bed: { drop: 0.9, timber: 0.4 }, now: [['mi_gust', 11, 30, 0.6, [1, 3], -2], ['mi_timber', 6, 20, 0.5, [2, 4], 1.5]] },
+  'mark-west-over': { bed: { drop: 0.9, timber: 0.4 }, now: [['mi_gust', 11, 30, 0.45, [1, 3], -2], ['mi_timber', 6, 20, 0.5, [2, 4], 1.5]] },
 };
 /* the hall's: which weights hang still is asked of the flags' own count through what he holds (`LOAD.at`): at the last height nothing is held up any more */
 const held = () => { let n = 0; while (n < 3 && HERE.load >= LOAD.at[n + 1] - 0.05) n++; return HERE.zone === HALL ? n : 0; };

@@ -43,7 +43,7 @@ function drops(ctx) {
 }
 
 /* each part's level at 1, against the others: set by the meter */
-export const PART = { vast: 1.5, bear: 1.2, chain: 1.6, timber: 1.5, hull: 1.4, draught: 1.5, spring: 1.4, drop: 1.6 };
+export const PART = { vast: 1.5, bear: 2.2, chain: 3.4, timber: 1.5, hull: 1.4, draught: 1.5, spring: 1.4, drop: 1.6 };
 const KEYS = Object.keys(PART), none = () => Object.fromEntries(KEYS.map((k) => [k, 0]));
 let N = null, B = null, want = none();
 const MAKE = {
