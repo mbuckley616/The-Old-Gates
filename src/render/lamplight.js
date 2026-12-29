@@ -44,7 +44,7 @@ ivec2 lampAt(int i){ int per = int(uLampLay.y); return ivec2(int(uLampLay.x) + (
 /* where people go to bed (\`uLampOn.z\` over 0), whether one who sleeps at \`s\` of the way through the night (0 never, 1 first) is up */
 float awake(vec3 p, float s){
   if (uLampOn.z <= 0.0) return 1.0;
-  float z = uLampOn.z, of = p.x < 96.0 ? 0.13 * z : p.z > 560.0 ? 0.012 : p.z > -30.0 ? (p.x < 480.0 ? 0.42 * z * z : 0.7 * z) : p.z < -474.0 ? 0.75 * z * z : z;   /* the farms, Portclare, the old town, the basins, the hill; the Avenue and the palace */
+  float z = uLampOn.z, of = z > 1.5 ? z - 2.0 /* a city all of one habit: 2 and its share (the Mark; Session 4051) */ : p.x < 96.0 ? 0.13 * z : p.z > 560.0 ? 0.012 : p.z > -30.0 ? (p.x < 480.0 ? 0.42 * z * z : 0.7 * z) : p.z < -474.0 ? 0.75 * z * z : z;   /* the farms, Portclare, the old town, the basins, the hill; the Avenue and the palace */
   return clamp((of - s) * 220.0 + 0.5, 0.0, 1.0);
 }
 float lampLit(vec3 p, float t){
