@@ -8,7 +8,9 @@
 //               again until she has been away and come back (the world's flag `crew:sailed`). It is asked where the wheel is taken by hand, never in `Sail.take`
 // WHAT IT SAYS ONE GOES WITHOUT IS TRUE. Change what one of them does aboard, and change it here (`DOES`, `WITHOUT`).
 import { G, say } from '../game/ctx.js';
-import { S, flag, setFlag, FED } from '../game/state.js';
+import { S, flag, fedShare, setFlag } from '../game/state.js';
+import { DISH } from '../game/crew-words.js';
+import { Meals } from '../game/meals.js';
 import { SUPPER, afloat, atSupper, burned, fourth, hands, hers, left, onDeck, round, staying, tiedAt } from '../game/crew.js';
 import { shipName } from '../game/one-tag.js';
 import { sat } from '../game/sitters.js';
@@ -29,7 +31,7 @@ const holed = () => !!(G.hull && G.hull.has);
 const DOES = {
   gervase: () => (holed() ? 'He goes round her with his hammer. If she is holed at sea he goes below and nails boards over it.' : 'He goes round her with his hammer, all day, and listens to her.'),
   sera: () => 'She stands in the bow, and calls out what is ahead before you can see it.',
-  idir: () => 'He cooks. Sit down to supper at seven and you are healed, and have more stamina for a day. Each of the crew at the table adds to it.',
+  idir: () => 'He cooks. Sit down to supper at seven and you are healed, and stronger for a day. Each of the crew at the table adds to it.',
   mildred: () => 'She hauls on the ropes. Raiders who know her shout hello, and then you know they are coming.',
   wilf: () => 'He hauls on the ropes. Some nights he has a trader to supper, who knows of somewhere you have not been.',
 };
@@ -37,7 +39,7 @@ const DOES = {
 const LOOK = {
   gervase: () => (round() ? 'Gervase is aboard, and has not said yes. Take him round the four floats in the harbour.' : 'Gervase mended her. He is on the bench outside the harbour office at Portclare, with nothing to do.'),
   sera: () => (!burned() ? 'Nobody at Portclare wants it yet.' : flag('crew:watch') ? 'Sera has slept, at last. She is on the quay at Portclare.' : 'Sera, the guard from Ashenmoor, is on the quay at Portclare. She has not slept since it burned.'),
-  idir: () => (sat('idir:asked') ? 'Idir is at the end of the harbour arm at Portclare. ' + (flag('crew:soup') ? 'You have found his bad soup.' : 'One of his three soups is wrong, and he wants to know which.') : 'A man is cooking three pots of soup at the end of the harbour arm at Portclare. Follow the smell.'),
+  idir: () => (sat('idir:asked') ? 'Idir is at the end of the harbour arm at Portclare. ' + (flag('crew:soup') ? 'You have found his bad soup.' : 'One of his three soups is wrong, and he wants to know which.') : 'A man is cooking three pots of soup at the end of the harbour arm at Portclare. Follow the smell.') + ' With a cook aboard, you choose what is for supper.',
 };
 export function bunks() {
   const out = ['gervase', 'sera', 'idir'].map((id) => ({ id, who: hers(id) ? id : null })), f = fourth(); out.push({ id: 'fourth', who: f }); return out;
@@ -55,7 +57,16 @@ export function whereIs(id) {
 }
 /* supper is one a day, and yours is the one that counts: they sit down to it whether you come or not */
 export function eaten() { const h = G.sky ? G.sky.hour : 12, had = !!(S.c.fed && S.c.fed.day === S.w.day); return had ? 'Has had supper with you today' : h < SUPPER[0] ? 'Supper is at seven' : atSupper() ? 'At supper now. There is a chair for you' : 'Ate tonight without you'; }
-const strong = () => { const n = hands().length; return n ? Math.round((FED.one + FED.more * (n - 1)) * 100) : 0; };
+const gives = (id) => fedShare(Math.max(1, hands().length), id) + '% more ' + DISH[id || 'none'].gives;
+/* what the cook makes: three to choose from, the one asked for marked (Session 4105; game/meals.js). `lit`: the one the keys are at. With the table laid there is nothing to choose */
+let lit = 0;
+function menu(h, add, page, again) {
+  const L = Meals.laid(), next = Meals.next(), asked = Meals.asked(), box = h('div', 'pn-cmeals'), take = (id) => { lit = Meals.IDS.indexOf(id); if (Meals.ask(id)) { say('ui_tick'); again(); } };
+  add(page, h('p', 'pn-cmealh', L ? 'On the table tonight' : 'Supper at seven'), box, h('p', 'pn-cnote', L ? 'The table is laid. You can choose again after supper.' : asked ? 'He makes it every night until you choose again.' : 'Nothing chosen, so Idir picks. Next is ' + DISH[next].name.toLowerCase() + '.'));
+  for (const id of Meals.IDS) { const on = id === (L ? next : asked), b = h('button', 'pn-cmeal' + (on ? ' is-on' : '')); b.type = 'button'; b.disabled = L; b.dataset.meal = id; b.setAttribute('aria-pressed', String(on)); add(b, h('i', null, on ? '✦' : ''), h('b', null, DISH[id].name), h('span', null, gives(id) + ' for a day')); b.addEventListener('click', () => take(id)); add(box, b); }
+  const show = (on) => [...box.children].forEach((b, i) => b.classList.toggle('is-lit', on && i === lit));
+  return L ? null : { step(d) { lit = Math.max(0, Math.min(2, lit + d)); show(true); say('ui_tick'); }, take: () => take(Meals.IDS[lit]), show, words: 'to have it made' };
+}
 
 /* ---- faces: each drawn once, from the body they wear, and kept */
 const FACE = 220, kept = new Map(); let S0 = null, queue = [], busy = false;
@@ -77,15 +88,15 @@ function face(h, id, cls) { if (!id) { const e = h('div', 'pn-cface is-none ' + 
 const title = (b) => (b.who ? NAME[b.who] : b.id === 'fourth' ? 'The last bunk' : 'An empty bunk'), sub = (b) => (b.who ? PLACE[b.who] : b.id === 'fourth' ? (staying('wilf') ? 'two people want it' : 'nobody’s') : 'for a ' + PLACE[b.id].toLowerCase());
 export const Page = {
   has: () => !!S.w && afloat(),
-  stamp: () => [bunks().map((b) => b.who).join(), shipName(), lies(), state(), eaten(), round(), hands().map(whereIs).join()].join('|'),
+  stamp: () => [bunks().map((b) => b.who).join(), shipName(), lies(), state(), eaten(), Meals.next(), Meals.asked(), Meals.laid(), round(), hands().map(whereIs).join()].join('|'),
   list(el, { h, add, row }) {
     const top = h('div', 'pn-cship'); add(top, h('b', null, shipName() || 'Your ship'), h('span', null, lies() + '. ' + state())); add(el, top);
     for (const b of bunks()) { const r = row('b' + b.id, title(b), sub(b), b.who ? 'pn-cbunk' : 'pn-cbunk is-empty'); r.insertBefore(face(h, b.who, 'is-small'), r.firstChild); add(el, r); }
-    if (hands().length && !sunk()) add(el, h('p', 'pn-cnote', 'Supper with the crew you have: ' + strong() + '% more stamina, for a day.'));
+    if (hands().length && !sunk()) add(el, h('p', 'pn-cnote', DISH[Meals.next() || 'none'].name + ' for supper: ' + gives(Meals.next()) + ', for a day.'));
   },
-  page(row, { h, add, page, heading, mapBtn }) {
+  page(row, { h, add, page, heading, mapBtn, again }) {
     const b = bunks().find((q) => 'b' + q.id === row) || bunks()[0], id = b.who; heading(title(b)); const line = (a, t) => add(h('div', 'pn-cline'), h('b', null, a), h('span', null, t));
-    if (id) { add(page, face(h, id, 'is-large'), h('p', 'pn-cwhat', PLACE[id]), h('p', 'pn-cdoes', DOES[id]()), line('Now', whereIs(id)), line('Supper', eaten())); return; }
+    if (id) { add(page, face(h, id, id === 'idir' ? 'is-large is-cook' : 'is-large'), h('p', 'pn-cwhat', PLACE[id]), h('p', 'pn-cdoes', DOES[id]()), line('Now', whereIs(id)), id === 'idir' && !(S.c.fed && S.c.fed.day === S.w.day) ? '' : line('Supper', eaten())); return id === 'idir' ? menu(h, add, page, again) : null; }
     add(page, face(h, null, 'is-large'));
     if (b.id === 'fourth') { add(page, h('p', 'pn-cwhat', staying('wilf') ? 'Mildred and Wilf both want it' : 'Nobody’s'), h('p', 'pn-cdoes', staying('wilf') ? 'They are both aboard. One of them can stay, and you choose at Portclare, by telling them.' : 'It is made up, and nobody has asked for it yet.')); return; }
     add(page, h('p', 'pn-cwhat', 'For a ' + PLACE[b.id].toLowerCase()), h('p', 'pn-cdoes', LOOK[b.id]())); if (left().includes(b.id)) { const m = MARKS['sitter_crew_' + b.id]; add(page, add(h('div', 'pn-jacts'), mapBtn({ x: m.x, z: m.z, zone: 'coast', name: PLACE[b.id] }))); }

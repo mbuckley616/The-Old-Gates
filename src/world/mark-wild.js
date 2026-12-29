@@ -95,6 +95,7 @@ export const WILD = {
       'mark-wild-bear-near': { ...row('The Mark: the white bear, the fight', 'The white bear alone, thirty metres off and already looking at you', NEAR.at, 'Keep it in front of you.'), open() { const f = whiteBear(); if (f) { f.pos.set(NEAR.bear[0], Land.heightAt(...NEAR.bear), NEAR.bear[1]); f.yaw = f.yawTo(G.player); Object.assign(f.hunt, { stage: 'come', t: 0 }); } } },
       'mark-wild-troll': row('The Mark: the drifts', 'A field of boulders with snow on them. One of them is not a boulder', [269, -452, -0.95], 'One of these is breathing.'),
       'mark-wild-ring': row('The Mark: the ring of shields', 'Nine with shields stand in a ring, and a captain waits in the middle. Walk in, and it shuts', [729.5, -300.5, -0.62], 'Walk in at the gap, or walk away.'),
+      'mark-wild-ring-axe': { ...row('The Mark: the captain’s great axe', 'Inside the ring, a third of the captain’s health gone. He throws down his shield, the great axe comes to him over the heads, and he comes for you', [743.6, -315.4, 0.66], 'Jump the low swing. Step aside from what comes straight down.'), open() { const g = ring(), f = g?.cap; if (f) { f.hp = f.hpMax * RING.half - 1; g.begin(f); } } },
     };
   },
 };
