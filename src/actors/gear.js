@@ -285,7 +285,7 @@ export const HELD = {   /* (exported for what is hung in it later: actors/treasu
     M.bar([[0.08, 0.013], [-0.4, 0.0135], [-0.56, 0.018]], STEEL_DARK, 8); grip(M, -0.08, 0.07, 0.0165, OXHIDE, GILT); M.bar([[0.115, 0.012], [0.098, 0.027], [0.075, 0.02]], STEEL, 8); M.bar([[-0.09, 0.024], [-0.105, 0.024]], GILT, 8);
     M.bar([[-0.545, 0.022], [-0.565, 0.03], [-0.585, 0.022]], GILT, 8); M.bar([[-0.57, 0.024], [-0.74, 0.024], [-0.765, 0.016], [-0.81, 0.002]], STEEL_DARK, 8);
     const F = new Shape(M.tone); F.plate([[0.01, -0.575], [0.01, -0.745], [0.06, -0.725], [0.106, -0.655], [0.05, -0.6]], [0.045, -0.663], 0.0075, STEEL, STEEL_EDGE, 0.7);
-    for (let i = 0; i < 7; i++) { const g = F.geometry(); g.rotateZ(i * Math.PI * 2 / 7); M.add(g, STEEL); for (let j = 0; j < F.col.length; j++) M.col[M.col.length - F.col.length + j] = F.col[j]; }
+    for (let i = 0; i < 7; i++) { const g = F.geometry(); g.rotateZ(Math.PI + i * Math.PI * 2 / 7); /* (one of them on the side a blow comes with: actors/facefirst.js) */ M.add(g, STEEL); for (let j = 0; j < F.col.length; j++) M.col[M.col.length - F.col.length + j] = F.col[j]; }
     return { len: 0.74 };
   },
   /* as long as the iron one: a bare hand's breadth over the cross with two lugs to guard it, and a cross that comes forward */

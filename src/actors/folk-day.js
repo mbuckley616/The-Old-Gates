@@ -186,6 +186,7 @@ export class Day {
     if (q.there && due.there && q.leg === due.leg) this.lag = 0; q = this.now(); this.q = q; this.wait = false;
     if (Shutters.has(this.id) && G.zone === 'vale') Shutters.set(this.id, !q.post, fresh, dt);   /* the shop shut behind them, and opened when they are back */
     if (f.put) { if (fresh || !this.wasPut) { this.tidy(); f.pos.x = f.put.x; f.pos.z = f.put.z; f.yaw = f.home.yaw = f.put.yaw; this.wasPut = true; } return true; } this.wasPut = false;
+    if (f.errand && f.errand.away) { if (!fresh) { this.last = null; return true; } f.errand.hide(); }   /* gone to the fire and coming back: seen through, whatever the weather (actors/hotiron.js; Session 4019) */
     /* the rain, at work: under the roof by them */
     const dry = this.slip && (q.post || this.slip.m > 0) ? this.slip.go(due.post && wet(fresh), fresh, dt) : null;
     if (q.post && !q.leg.does && !dry) {
@@ -195,7 +196,7 @@ export class Day {
     this.draw(q, dry, dt, d, talking, fresh); return false;
   }
   /* about to be off somewhere else: ten seconds or so */
-  soon() { const q = this.now(), k = this.legs.indexOf(q.leg), n = this.legs[(k + 1) % this.legs.length]; return q.post && ((n.at - G.sky.hour + 24) % 24) < 0.12; }
+  soon(h = 0.12) { const q = this.now(), k = this.legs.indexOf(q.leg), n = this.legs[(k + 1) % this.legs.length]; return q.post && ((n.at - G.sky.hour + 24) % 24) < h; }
   tidy() { if (this.c.doing) { this.c.doing = null; this.c.settled = 0; hold(this.c); } this.f.st.rest = null; }
   draw(q, dry, dt, d, talking, fresh) {
     const f = this.f, p = G.player, c = this.c, s = f.st, pos = f.pos, near = f.zone === G.zone && !q.hide && d < 130, wx = pos.x, wz = pos.z, on = q.seat && q.k > 0;

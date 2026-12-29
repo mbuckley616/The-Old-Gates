@@ -843,6 +843,24 @@ export const THINGS = {
     M.put([0, 0.5, 0.0], [0.25, 0, 0], 1, () => { M.ink(0x2a211d, fur).ball(0.135, [0, 0, 0], { k: [1.02, 0.98, 0.62], seg: 18, lump: 0.08 }).ball(0.05, [0.105, 0.1, -0.01], { k: [1, 1, 0.55], seg: 10 }).ball(0.05, [-0.105, 0.1, -0.01], { k: [1, 1, 0.55], seg: 10 }); M.ink(0x6d4e34, fur).ball(0.075, [0, -0.045, 0.075], { k: [0.95, 0.85, 0.8], seg: 14 }); M.ink(0x0c0a0a, { gloss: 0.9 }).ball(0.027, [0, -0.025, 0.135], { k: [1.25, 0.85, 0.7], seg: 10 }).ball(0.014, [0.052, 0.03, 0.082], { seg: 8 }).ball(0.014, [-0.052, 0.03, 0.082], { seg: 8 });
       const L = [], R = M.R; for (let i = 0; i < 260; i++) { const a = R() * TAU, r = 0.12 + 0.02 * R(); L.push([[Math.sin(a) * r, Math.cos(a) * r, -0.01], [Math.sin(a) * (r + 0.05), Math.cos(a) * (r + 0.045) - 0.02, 0.01], 0.012]); } M.ink(0x2a211d, { jit: 0.35 }).points(L); });
   } },
+  /* the white bear's: longer in the neck, yellowing to its edge, a black nose (Session 4016) */
+  white_pelt: { size: 2.2, up: 0.05, sway: 0.75, draw(M) {
+    const at = hide(M, { hex: 0xe4dfd2, back: 0x2a2624, leg: 0.28, thin: 0.2, neck: 0.16, hair: 3400, long: 0.12, tint: (c, x, y) => { blend(c, 0xb9a883, 0.75 * ease(0.26, 0.5, Math.hypot(x, y)) + 0.3 * sat(noise(x * 5, y * 5, 2))); blend(c, 0xffffff, 0.6 * bump(x, 0.1)); } }), fur = { jit: 0.12, crease: 0.9 };
+    for (const a of LEG) { const p = at(a, 0.98), s = Math.sign(p[0]), d = Math.sign(p[1]); M.ink(0xcfc6b0, fur).ball(0.082, [p[0], p[1], p[2] + 0.015], { k: [1.1, 0.9, 0.5], seg: 12, lump: 0.15 }); for (let i = 0; i < 5; i++) { const u = (i - 2) * 0.03, ox = u * -d * s * 0.7 + s * 0.05, oy = u * 0.7 + d * 0.055; M.ink(0x24211f, { gloss: 0.6, jit: 0.02 }).tube([[p[0] + ox, p[1] + oy, p[2] + 0.025], [p[0] + ox + s * 0.03, p[1] + oy + d * 0.034, p[2] + 0.05], [p[0] + ox + s * 0.05, p[1] + oy + d * 0.064, p[2] + 0.02]], cone(0.0135, 0.002, 0.6), { seg: 6, n: 7 }); } }
+    M.put([0, 0.58, 0.0], [0.25, 0, 0], 1, () => { M.ink(0xe0d9c8, fur).ball(0.12, [0, 0, 0], { k: [0.95, 1.15, 0.6], seg: 18, lump: 0.05 }).ball(0.034, [0.1, 0.06, -0.01], { k: [1, 1, 0.55], seg: 10 }).ball(0.034, [-0.1, 0.06, -0.01], { k: [1, 1, 0.55], seg: 10 }).ball(0.07, [0, 0.09, 0.05], { k: [0.85, 1.35, 0.75], seg: 14 }); M.ink(0x0c0a0a, { gloss: 0.9 }).ball(0.027, [0, 0.185, 0.075], { k: [1.2, 0.8, 0.7], seg: 10 }).ball(0.013, [0.05, 0.045, 0.082], { seg: 8 }).ball(0.013, [-0.05, 0.045, 0.082], { seg: 8 }); });
+  } },
+  /* a snow troll's horn: ridged, curled back on itself, white with rime at the root and along the outside (Session 4016) */
+  rimed_horn: { size: 0.6, up: 0.08, yaw: 0.2, draw(M) {
+    const P = []; for (let i = 0; i < 16; i++) { const t = i / 15, a = -0.6 + t * 4.3, r = 0.42 - t * 0.2; P.push([Math.cos(a) * r - 0.02, Math.sin(a) * r, 0.24 * t * t - 0.08]); }
+    M.ink(0x4b4640, { gloss: 0.3, jit: 0.05, crease: 0.4, tint: (c, x, y, z) => { blend(c, 0x2a2623, 0.7 * sat(noise(x * 14, y * 14, z * 14))); blend(c, 0xdff0fa, 0.95 * ease(0.33, 0.44, Math.hypot(x + 0.02, y) + 0.05 * noise(x * 9, y * 9, z * 9))); } }).tube(P, (t) => mix(0.15, 0.012, Math.pow(t, 0.8)) * (1 + 0.09 * Math.sin(t * 95)), { n: 120, seg: 18 });
+    const [x, y, z] = P[0], R = M.R; M.ink(0x2c2f35, { crease: 0.4, jit: 0.1 }).ball(0.155, [x, y - 0.03, z], { k: [1, 0.4, 1], seg: 14, lump: 0.2 });
+    for (let i = 0; i < 9; i++) { const a = R() * TAU, l = 0.08 + R() * 0.1; M.ink(0xbfe2f5, { gloss: 0.8, jit: 0.04 }).tube([[x + Math.cos(a) * 0.13, y + 0.01, z + Math.sin(a) * 0.13], [x + Math.cos(a) * 0.16, y - l, z + Math.sin(a) * 0.15]], cone(0.022, 0.002, 0.8), { seg: 5, n: 4 }); }
+  } },
+  /* the iron from a round shield's middle, dented, on a splintered end of plank (Session 4016) */
+  ring_boss: { size: 0.4, up: 0.12, yaw: 0.35, draw(M) {
+    M.ink(0x7a2c22, { jit: 0.1, crease: 0.4, tint: (c, x, y, z) => { blend(c, 0x6d5a45, sat(noise(x * 6, y * 22, 3) + 0.1)); } }).put([0, 0, -0.1], [0, 0, 0.12], 1, () => { M.ball(0.4, [0.02, 0.1, 0], { k: [1.05, 0.22, 0.06], seg: 14, fine: 2 }).ball(0.4, [-0.03, -0.08, 0], { k: [0.92, 0.23, 0.06], seg: 14, fine: 2 }); });
+    M.put([0, 0, -0.05], [PI / 2, 0, 0], 1, () => { M.metal(0x6d737b, { jit: 0.08, tint: (c, x, y, z) => { blend(c, 0x3a2e28, 0.6 * sat(noise(x * 9, y * 9, z * 9))); } }).lathe([[0.36, 0], [0.37, 0.015], [0.24, 0.03], [0.225, 0.1], [0.17, 0.19], [0.08, 0.235], [0.001, 0.245]], 30); for (let i = 0; i < 8; i++) M.metal(0xa9afb6).ball(0.022, [Math.sin(i * TAU / 8) * 0.3, 0.03, Math.cos(i * TAU / 8) * 0.3], { seg: 8 }); });
+  } },
   /* a cow's horn bound in black iron, on its strap */
   chief_horn: { size: 0.45, up: 0.1, yaw: 0.0, draw(M) {
     const P = [[0.42, 0.12, 0], [0.24, -0.08, 0.01], [0.0, -0.17, 0.01], [-0.24, -0.1, 0], [-0.4, 0.1, -0.01], [-0.43, 0.32, -0.02]], cv = new THREE.CatmullRomCurve3(P.map((p) => V(...p))), r = (t) => mix(0.135, 0.028, Math.pow(t, 0.8));

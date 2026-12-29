@@ -165,6 +165,14 @@ gate_touch@0.8 You touch the light
 gate_gift@0.45 It goes into you
 gate_flood The water comes back
 *gatehum The open gate humming (goes on)`],
+['Enemies', 0, 'The Mark: bears, trolls and the ring', `
+mw_creep@0.8 A bear creeping on snow
+mw_snore@0.9 A troll asleep under snow
+mw_heave It gets up
+mw_burst It breaks through the snow
+mw_dig It comes under the snow
+mw_beat@0.9 Shields beaten
+mw_wall Thrown on the shields`],
 ['Enemies', 3921, 'The Warden (the dungeon boss): his wind', `
 ww_draw@0.9 He draws the wind in
 ww_slip He slips away from in front of you
