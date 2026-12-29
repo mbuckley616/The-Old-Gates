@@ -15,17 +15,17 @@ export const metalJumps = ({ blooded, at }) => {
   const f = [-Math.sin(at[2]), -Math.cos(at[2])], on = (d, s) => [at[0] + f[0] * d - f[1] * s, at[1] + f[1] * d + f[0] * s];
   const chest = (level, what) => ({ name: `One chest, opened at level ${level}`, what, hour: 11, say: 'Open the chest, and see what metal comes out.', at: [...on(-24, 6), at[2] + Math.PI], setup() { blooded(); S.c.level = level; }, open() { const [x, z] = on(-27, 6); chestAt(x, z, at[2]); } });
   return {
-    metals: { name: 'Five metals, five sets', what: 'On the grass ahead, five rows from left to right: bronze, iron, steel, mithril and orichalcum. In each lie all eight kinds of weapon, then a shield and a suit of heavy armour. Walk over a row to pick it up, then put it on from your pack.', hour: 10.5,
-      say: 'Left to right: bronze, iron, steel, mithril, orichalcum.', at,
+    metals: { name: 'Six metals, six sets', what: 'On the grass ahead, six rows from left to right: bronze, iron, steel, mithril, orichalcum and adamant. In each lie all eight kinds of weapon, then a shield and a suit of heavy armour. Walk over a row to pick it up, then put it on from your pack.', hour: 10.5,
+      say: 'Left to right: bronze, iron, steel, mithril, orichalcum, adamant.', at,
       setup() {
-        blooded(); S.c.level = 20;
+        blooded(); S.c.level = 24;
       },
       open() { let n = 0;
-        STEPS.forEach((st, i) => [...ARMS, ...SET.filter((l) => l !== 'sword')].forEach((line, j) => { const [x, z] = on(4 + j * 1.3, (i - 2) * 2.6); drop({ k: 'jump:metal:' + n++, id: LINES[line][i], n: 1, x, y: +Math.max(0, heightAt(x, z)).toFixed(2), z, zone: 'vale', day: S.w.day }); }));
+        STEPS.forEach((st, i) => [...ARMS, ...SET.filter((l) => l !== 'sword')].forEach((line, j) => { const [x, z] = on(4 + j * 1.3, (i - 2.5) * 2.6); drop({ k: 'jump:metal:' + n++, id: LINES[line][i], n: 1, x, y: +Math.max(0, heightAt(x, z)).toFixed(2), z, zone: 'vale', day: S.w.day }); }));
         G.Drops.sync();
       } },
-    ...Object.fromEntries(['bronze', 'iron', 'steel', 'mithril', 'orichalcum'].map((m, i) => ['metal-' + m, { name: `Dressed in ${m}`, what: `You wear the whole ${m} set, with its sword and shield, and the other weapons of ${m} are in your pack. Two wolves are on the road ahead.`, hour: 10.5, at,
-      setup() { blooded(); S.c.level = 20; for (const line in LINES) if (!line.startsWith('light')) give(LINES[line][i], 1, true); for (const line of SET) equip(LINES[line][i]); S.c.equip.cloak = null; recalc(true); } }])),
+    ...Object.fromEntries(['bronze', 'iron', 'steel', 'mithril', 'orichalcum', 'adamant'].map((m, i) => ['metal-' + m, { name: `Dressed in ${m}`, what: `You wear the whole ${m} set, with its sword and shield, and the other weapons of ${m} are in your pack. Two wolves are on the road ahead.`, hour: 10.5, at,
+      setup() { blooded(); S.c.level = 24; for (const line in LINES) if (!line.startsWith('light')) give(LINES[line][i], 1, true); for (const line of SET) equip(LINES[line][i]); S.c.equip.cloak = null; recalc(true); } }])),
     'metal-chest-4': chest(4, 'One good chest, and you are level 4: no steel can be found yet, so its best is iron.'),
     'metal-chest-5': chest(5, 'The same chest at level 5, the first at which steel is found.'),
     'metal-chest-10': chest(10, 'The same chest at level 10, the first at which mithril is found. This one has it.'),
