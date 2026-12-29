@@ -48,7 +48,7 @@ function writing(g) {
   g.add(R.mesh('mark:gatehall:runes'));
 }
 function* floorAndRoof(g, zone) {
-  const S = stones(); S.ink(INK.floor, KINDS.pave); const n = 17; for (let i = 0; i < 16; i++) { for (let k = 0; k < 20; k++) { const w = 2 * X / 16, l = (Z1 - Z0) / 20; S.block(-X + i * w + 0.05, -X + (i + 1) * w - 0.05, -1.2, 0, Z0 + k * l + 0.05, Z0 + (k + 1) * l - 0.05, 0.12, { foot: true }); } if (i % 4 === 3) yield; } void n;
+  const S = stones(); S.ink(INK.floor, KINDS.pave); for (let i = 0; i < 16; i++) { for (let k = 0; k < 20; k++) { const w = 2 * (X + 7) / 16, l = (Z1 - Z0 + 14) / 20; S.block(-X - 7 + i * w + 0.03, -X - 7 + (i + 1) * w - 0.03, -1.2, 0, Z0 - 7 + k * l + 0.03, Z0 - 7 + (k + 1) * l - 0.03, 0.12, { foot: true }); } if (i % 4 === 3) yield; }
   /* the roof: great beams across, laid one on another inward to the shaft, and the dark over them */
   const H = LOAD.half + 3; S.ink(INK.dark, KINDS.rock); for (const [x0, x1, z0, z1] of [[-X - 6, -H, Z0 - 6, Z1 + 6], [H, X + 6, Z0 - 6, Z1 + 6], [-H, H, Z0 - 6, -H], [-H, H, H, Z1 + 6]]) S.block(x0, x1, TOP, TOP + 5, z0, z1, 0.3);
   S.ink(INK.pier, KINDS.cut); for (let k = 0; k < 2; k++) { const e = H + 5 - k * 3, y = TOP - 5 + k * 2.5; for (const q of [-1, 1]) { S.block(-X, X, y, y + 2.5, q * e - 3.5, q * e + 3.5, 0.3); S.block(q * e - 3.5, q * e + 3.5, y, y + 2.5, Z0, Z1, 0.3); } } yield;
@@ -69,10 +69,10 @@ function* walks(g, zone) {
   }
   /* brackets, three stones each, one out over another */
   S.ink(INK.pier, KINDS.cut); const br = (f, y) => { S.in(f); for (let k = 0; k < 3; k++) S.block(-2.2 + k * 0.25, 2.2 - k * 0.25, y - 1.1 - (k + 1) * 1.7, y - 1.1 - k * 1.7, -9.6 + k * 3, 0.6, 0.2); S.in(HERE); };
-  for (const [z, y] of [[15, UP], [38, UP], [61, UP], [84, UP], [107, UP], [15, MID], [38, MID], [61, MID]]) br((a, b, c) => [X + c, b, z + a], y); for (const z of [15, 38, 61]) br((a, b, c) => [-X - c, b, z + a], MID); for (const x of [-50, -30, 30, 50, 70]) br((a, b, c) => [x + a, b, Z1 + c], UP); for (const x of [-10, 10]) { br((a, b, c) => [x + a, b, Z1 + c], UP); S.block(x - 2, x + 2, UP - 4.5, UP - 1.1, 107.5, 121, 0.2); S.block(x - 1.7, x + 1.7, UP - 9, UP - 4.5, 112, 124, 0.2); } yield;
+  for (const [z, y] of [[61, UP], [84, UP], [107, UP], [61, MID], [84, MID]]) br((a, b, c) => [X + c, b, z + a], y); for (const z of [61, 84]) br((a, b, c) => [-X - c, b, z + a], MID); for (const x of [-50, -30, 30, 50, 70]) br((a, b, c) => [x + a, b, Z1 + c], UP); for (const x of [-10, 10]) { br((a, b, c) => [x + a, b, Z1 + c], UP); S.block(x - 2, x + 2, UP - 4.5, UP - 1.1, 117.5, 129, 0.2); S.block(x - 1.7, x + 1.7, UP - 9, UP - 4.5, 121, 130, 0.2); } yield;
   /* the bridge: four legs that stand in what he has broken, and stepped arches between them */
-  const LEG = [-60, -20, 20, 60]; for (const x of LEG) { for (let r = 0; r < 4; r++) { S.ink(r % 2 ? INK.pier : INK.band, KINDS.cut); S.block(x - 3, x + 3, r * 7.1 - 1, (r + 1) * 7.1 - 1, 70.6, 76.4, 0.3); } zone.box(x, 73.5, 3, 2.9, 0, -2, 27.4); } S.ink(INK.pier, KINDS.cut);
-  for (const [a, b] of [[-80, -60], [-60, -20], [-20, 20], [20, 60], [60, 80]]) for (let k = 0; k < 4; k++) { const e = min((b - a) / 2, 3 + (k + 1) * (k + 1) * 1.05), y = 27.4 + k * 1.9; if (a > -80) { S.block(a - 0.1, a + e, y, y + 1.9, 70.8, 76.2, 0.2); zone.box(a + e / 2, 73.5, e / 2, 2.7, 0, y, y + 1.9); } if (b < 80) { S.block(b - e, b + 0.1, y, y + 1.9, 70.8, 76.2, 0.2); zone.box(b - e / 2, 73.5, e / 2, 2.7, 0, y, y + 1.9); } }
+  const LEG = [-60, -20, 20, 60]; for (const x of LEG) { for (let r = 0; r < 4; r++) { S.ink(r % 2 ? INK.pier : INK.band, KINDS.cut); S.block(x - 3, x + 3, r * 7.1 - 1, (r + 1) * 7.1 - 1, 94.6, 100.4, 0.3); } zone.box(x, 97.5, 3, 2.9, 0, -2, 27.4); } S.ink(INK.pier, KINDS.cut);
+  for (const [a, b] of [[-80, -60], [-60, -20], [-20, 20], [20, 60], [60, 80]]) for (let k = 0; k < 4; k++) { const e = min((b - a) / 2, 3 + (k + 1) * (k + 1) * 1.05), y = 27.4 + k * 1.9; if (a > -80) { S.block(a - 0.1, a + e, y, y + 1.9, 94.8, 100.2, 0.2); zone.box(a + e / 2, 97.5, e / 2, 2.7, 0, y, y + 1.9); } if (b < 80) { S.block(b - e, b + 0.1, y, y + 1.9, 94.8, 100.2, 0.2); zone.box(b - e / 2, 97.5, e / 2, 2.7, 0, y, y + 1.9); } }
   g.add(S.mesh('mark:gatehall:walks', hewn(true))); yield;
 }
 /* the way in from the doors; and the stair in the east wall */
@@ -93,6 +93,9 @@ function* ways(g, zone) {
 /* the fires, and what they stand in */
 function fires(g, zone) {
   const S = stones(), out = []; for (const [x, z, y, r] of FIRES) { S.ink(INK.dark, KINDS.cut); const w = r * 0.9; S.block(x - w * 0.7, x + w * 0.7, y, y + r * 0.8, z - w * 0.7, z + w * 0.7, 0.1); S.hexa([[x - w * 0.6, y + r * 0.8, z - w * 0.6], [x + w * 0.6, y + r * 0.8, z - w * 0.6], [x + w * 0.6, y + r * 0.8, z + w * 0.6], [x - w * 0.6, y + r * 0.8, z + w * 0.6], [x - w * 1.25, y + r * 1.4, z - w * 1.25], [x + w * 1.25, y + r * 1.4, z - w * 1.25], [x + w * 1.25, y + r * 1.4, z + w * 1.25], [x - w * 1.25, y + r * 1.4, z + w * 1.25]]); zone.box(x, z, w * 1.1, w * 1.1, 0, y - 0.1, y + r * 1.4); out.push({ x, y: y + r * 1.45, z, r }); }
-  g.add(S.mesh('mark:gatehall:braziers', hewn(true))); const f = flames(out); f.name = 'mark:gatehall:flames'; g.add(f); return out;
+  g.add(S.mesh('mark:gatehall:braziers', hewn(true))); const f = flames(out); f.name = 'mark:gatehall:flames'; g.add(f);
+  /* what warms him from below, as the page has it: four great fires' worth, each just off the brazier it is of */
+  for (const [x, z] of [[72, 94], [-72, 94], [74, -74], [-74, -74]]) { const l = new THREE.PointLight(0xffa24a, 2300, 130, 1.65); l.position.set(x, 9, z); g.add(l); }
+  return out;
 }
 export function* shell(g, zone) { yield* walls(g, zone); writing(g); yield; yield* floorAndRoof(g, zone); yield* walks(g, zone); yield* ways(g, zone); return fires(g, zone); }

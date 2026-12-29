@@ -5,16 +5,18 @@ export const ID = 'mark-gatehall';
 export const HALL = { x: 90, z0: -100, z1: 130, top: 190 };
 /* what he holds: half its breadth, and how high its underside is with no weight down, one, two, three. For two it goes up only as far as his arms can follow; at the third they are left empty */
 export const LOAD = { half: 36, at: [100.2, 102.2, 104.2, 140] };
+/* his hands reach 87 m from his middle once they are free (Session 4036): what stands on the floor stands outside that, the bridge's legs too, and the weights hang at the corners */
+export const CLEAR = 90;
 /* the walks, by their height. `edge` names the sides with a drop (n is -z, w is -x), `gaps` where along an edge there is no kerb; `broken`: an end that has fallen */
 export const UP = 70, MID = 36;
 export const WALKS = [
-  { id: 'ledge', x0: -17, x1: 17, z0: 106, z1: 136, y: UP, edge: 'new', gaps: { n: [[-5, 5]], e: [[119, 137]], w: [[119, 137]] } },
+  { id: 'ledge', x0: -17, x1: 17, z0: 116, z1: 136, y: UP, edge: 'new', gaps: { n: [[-5, 5]], e: [[119, 137]], w: [[119, 137]] } },
   { id: 'south', x0: 17, x1: 96, z0: 120, z1: 136, y: UP, edge: 'n', gaps: { n: [[79, 97]] } },
-  { id: 'east', x0: 80, x1: 96, z0: 14, z1: 120, y: UP, edge: 'wn', gaps: { w: [[21, 39]] }, broken: 'n' },
+  { id: 'east', x0: 80, x1: 96, z0: 40, z1: 120, y: UP, edge: 'wn', gaps: { w: [[59, 77]] }, broken: 'n' },
   { id: 'stub', x0: -52, x1: -17, z0: 120, z1: 136, y: UP, edge: 'nw', gaps: {}, broken: 'w' },
-  { id: 'east-mid', x0: 80, x1: 96, z0: 14, z1: 82, y: MID, edge: 'wns', gaps: { w: [[21, 39], [69.5, 77.5]] }, broken: 'n' },
-  { id: 'bridge', x0: -80, x1: 80, z0: 70, z1: 77, y: MID, edge: 'ns', gaps: {} },
-  { id: 'west-mid', x0: -96, x1: -80, z0: -2, z1: 82, y: MID, edge: 'ens', gaps: { e: [[5, 23], [69.5, 77.5]] }, broken: 'n' },
+  { id: 'east-mid', x0: 80, x1: 96, z0: 40, z1: 106, y: MID, edge: 'wns', gaps: { w: [[59, 77], [93.5, 101.5]] }, broken: 'n' },
+  { id: 'bridge', x0: -80, x1: 80, z0: 94, z1: 101, y: MID, edge: 'ns', gaps: {} },
+  { id: 'west-mid', x0: -96, x1: -80, z0: 44, z1: 106, y: MID, edge: 'ens', gaps: { e: [[59, 77], [93.5, 101.5]] }, broken: 'n' },
 ];
 /* the stair in the east wall, from the middle walk to the upper: shut at both ends until the first weight has gone down, which hauls its bars up */
 export const STAIR = { x0: 98.2, x1: 102.6, lo: 48, hi: 120, z0: 53, z1: 115 };
@@ -22,9 +24,9 @@ export const stairY = (z) => MID + (UP - MID) * Math.min(1, Math.max(0, (z - STA
 /* the weights: each a house of stone 19.2 m every way, whose roof is a floor. `top`: that floor's height as it hangs, and when it has come down */
 export const SIDE = 9.6, DEEP = 19.2;
 export const WEIGHTS = [
-  { n: 1, x: 69, z: 30, top: [70, 36], staple: [37.2, 24] },
-  { n: 2, x: -70, z: 14, top: [36, 19.4], staple: [-37.2, 10] },
+  { n: 1, x: 70.36, z: 68, top: [70, 36], staple: [30, 37.2] },
+  { n: 2, x: -70.36, z: 68, top: [36, 19.4], staple: [-30, 37.2] },
   { n: 3, x: 60, z: -75, top: [84, 19.4], staple: [37.6, -37.6] },
 ];
 export const WAY = { z0: 128, z1: 150, half: 6, high: 13 };
-export const FIRES = [[-14.2, 121.5, UP, 1.1], [14.2, 121.5, UP, 1.1], [84.2, 44, UP, 0.8], [93.4, 24, MID, 0.8], [93.2, 78.5, MID, 0.8], [-93.2, 78.5, MID, 0.8], [-93.4, 2, MID, 0.8], [80, 104, 0, 1.6], [-80, 104, 0, 1.6], [82, -82, 0, 1.6], [-82, -82, 0, 1.6], [84, 0, 0, 1.4], [-84, -20, 0, 1.4], [0, 118, 0, 1.4]];
+export const FIRES = [[-14.2, 126, UP, 1.1], [14.2, 126, UP, 1.1], [84.2, 82, UP, 0.8], [93.4, 44, MID, 0.8], [93.2, 103, MID, 0.8], [-93.2, 103, MID, 0.8], [-93.4, 48, MID, 0.8], [80, 104, 0, 1.6], [-80, 104, 0, 1.6], [82, -82, 0, 1.6], [-82, -82, 0, 1.6], [84, 0, 0, 1.4], [-84, -20, 0, 1.4], [0, 118, 0, 1.4]];
