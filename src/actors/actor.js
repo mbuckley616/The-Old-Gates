@@ -65,6 +65,8 @@ export function ceilAt(z, x, zz, lo, hi) {
 export const LANDING = { free: 17, hurt: 6 };
 /* how fast a body rises and sinks underfoot aboard a ship, metres a second: over the edge of a step it was half a metre higher in one frame (Session 3938) */
 const STAIRS = 6;
+const STRIDE = 0.33;   /* the longest part of a step, in metres: under the radius of the smallest who runs so (`physics`) */
+const KNEE = 0.2;   /* a part of a step in which a stair can rise near to what is stepped over (0.35, `Zone.resolve`) */
 export const landing = (sp) => Math.max(0, sp - LANDING.free) * LANDING.hurt;
 const FALL = { x: 0, z: 0 };
 export function steepAt(z, x, zz, feet) {
@@ -95,7 +97,13 @@ export class Actor {
   yawTo(o) { const q = o.aimAt || o.pos; return yawTo(this.pos.x, this.pos.z, q.x, q.z); }
   centre(out) { return out.set(this.pos.x, this.pos.y + this.height * 0.6, this.pos.z); }
 
+  /* one step of the game. A long one is taken in parts, none longer than STRIDE: a body is put out of a wall by its nearest side, and the wind's run at thirty frames a second went
+     so far in one step that the nearest side of a wall 0.4 m thick was the far one (Session 4060). Sixty frames a second at that pace is one part, as it was */
   physics(dt) {
+    const b = this.blow, x = (this.vel.x + (b ? b.x : 0)) * dt, z = (this.vel.z + (b ? b.z : 0)) * dt, q = x * x + z * z; if (!(q > STRIDE * STRIDE)) return this.stepOn(dt);
+    const n = Math.min(12, Math.ceil(Math.sqrt(q) / STRIDE)); for (let i = 0; i < n; i++) this.stepOn(dt / n);
+  }
+  stepOn(dt) {
     const z = Zones[this.zone], p = this.pos, ox = p.x, oz = p.z;
     /* a face too steep to walk up is not stood on either: a body on one slides down it, and has no footing to jump from
        (actors/player.js), so a cliff is a wall however often it is jumped at (Session 3312) */
@@ -127,7 +135,8 @@ export class Actor {
        jump, is let walk out of it instead (the cellar's casks stand against its walls) */
     const bx = p.x, bz = p.z;
     if (z.rime && this.team === 'foe') z.rime.hold(this, ox, oz, dt);   /* the ice at The Spring's edge: a wall to an enemy and to nobody else (game/rimewall.js; Session 4065) */
-    z.resolve(p, this.radius, p.y, this.height);
+    /* what is solid under a stair is a wall to feet left at the step's beginning, and none to feet that have gone up with it (`walkAt`; Session 4060); asked first only of a part so long that it can matter, so never at a sprint at sixty frames */
+    let g = this.grounded && d > KNEE ? z.walkAt(ox, oz, p.x, p.z, p.y) : null; z.resolve(p, this.radius, g !== null && z.gone && g > p.y ? g : p.y, this.height);
     if (z.land && (p.x !== bx || p.z !== bz) && landAt(z, p.x, p.z, p.y) > p.y + 0.6) { if (landAt(z, bx, bz, p.y) > p.y + 0.6) { p.x = ox; p.z = oz; } else { p.x = bx; p.z = bz; } }
     const E = z.wide || 1016; p.x = clamp(p.x, -E, E); p.z = clamp(p.z, -E, E);   /* `wide`: the sea open past the region's square, on the ship's test links alone (game/sail.js; Session 3698) */
     /* in a place cut out of rock (the crypt) a body shoved into a wall, by another body or a blow, is put back where it
@@ -137,7 +146,7 @@ export class Actor {
        y 0, or a river's or a pool's that lies at a height (`waterAt`, world/land.js; Session 3355: his note of 21 Dec
        on the pool under the scarp falls, "should be able to swim in the pool"); `waterY` is that level where the body is */
     let w = z.open ? waterAt(p.x, p.z, p.y) : z.water ? z.water(p.x, p.z, this, dt) : 0; if (z.decks && z.dry(p.x, p.y, p.z)) w = Math.min(w, p.y - 3); /* below in a ship (Session 3861) */ this.waterY = w;   /* a room with water of its own says where its top is (`water`; the lesser gate's quench, Session 3444) */
-    let g = z.groundAt(p.x, p.z, p.y, this.grounded ? 0 : Math.max(0, (24 * dt - this.vel.y) * dt)); if ((z.open || z.water) && g < w - 1.25) g = w - 1.25;
+    if (g === null || p.x !== bx || p.z !== bz) g = this.grounded ? z.walkAt(ox, oz, p.x, p.z, p.y) : z.walkAt(ox, oz, p.x, p.z, p.y, Math.max(0, (24 * dt - this.vel.y) * dt), (this.vel.y - 24 * dt) * dt, true); const held = !this.grounded && z.held; if ((z.open || z.water) && g < w - 1.25) g = w - 1.25;
     if (this.grounded && this.deck && this.deckK === 1 && !this.glue && this.deck.soft) { g = this.deck.soft(this, g); if (g > p.y - 0.6) g = clamp(g, p.y - STAIRS * dt, p.y + STAIRS * dt); }   /* over a bench, not up against it (world/deck.js; Session 3938) */
     if (this.grounded) {
       if (g < p.y - 0.6) { this.grounded = false; this.airT = 0; } else { p.y = this.glue ? g : damp(p.y, g, 40, dt);   /* `glue`: on the open sea's ice, exactly at the water's top (game/schools.js; Session 3825) */
@@ -152,7 +161,7 @@ export class Actor {
       /* going up, a body is stopped under what is solid over its head, and falls from there (`ceilAt`). What its head
          is already in or over is not asked: it is risen through as it always was */
       if (this.vel.y > 0) { const top = p.y + this.height, c = ceilAt(z, p.x, p.z, top - 0.05, top + this.vel.y * dt); if (c < Infinity) { const sp = this.vel.y; p.y = Math.max(p.y, c - this.height); this.vel.y = 0; this.onBump(sp); } }
-      p.y += this.vel.y * dt;
+      p.y += this.vel.y * dt; if (held && p.y < g && this.vel.y > 0) p.y = g;   /* going up slower than the stair under it: borne up by it, not left inside it (Session 4060) */
       if (p.y <= g && this.vel.y <= 0) { const sp = -this.vel.y; p.y = g; this.grounded = true; this.vel.y = 0; this.onLand(sp); }
     }
     this.wet = (z.open || z.water) && p.y < w ? w - p.y : 0;
