@@ -341,7 +341,7 @@ export const Rest = {
   /* Esc, or a pad's B: one step out */
   back() { if (!st.on || st.phase !== 'in' || st.hidden) return; if (st.pass) stopPass(); else if (st.page !== 'main') page('main'); else end(false); },
   update(dt, real) {
-    const p = G.player; st.badgeT = (st.badgeT || 0) - real; if (st.badgeT <= 0) { st.badgeT = 0.5; RestMenu.badge(G.started ? rested() : null); const f = G.started ? fed() : null; RestMenu.fed(!!f); { const w = G.started ? warmed() : null; RestMenu.warmed(w ? Math.max(1, Math.ceil(w.until - clockHours())) : 0); } if (st.fed !== !!f) { st.fed = !!f; if (p && G.started) recalc(); } }
+    const p = G.player; st.badgeT = (st.badgeT || 0) - real; if (st.badgeT <= 0) { st.badgeT = 0.5; RestMenu.badge(G.started ? rested() : null); const f = G.started ? fed() : null; const w = f ? f.meal || 'fish' : ''; RestMenu.fed(f ? { stew: 'Well fed: more health', fish: 'Well fed: more stamina', soup: 'Well fed: more magicka' }[w] || 'Well fed' : ''); { const w = G.started ? warmed() : null; RestMenu.warmed(w ? Math.max(1, Math.ceil(w.until - clockHours())) : 0); } if (st.fed !== w) { st.fed = w; if (p && G.started) recalc(); } }
     /* a body getting up that is moved gets up the faster */
     if (!st.on && st.phase !== 'up' && p && p.restK > 0 && Math.hypot(p.vel.x, p.vel.z) > 1) p.restK = Math.max(0, p.restK - dt * 5);
     if (st.phase === 'up') {

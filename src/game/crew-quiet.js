@@ -22,14 +22,14 @@ export function left(id) {
 }
 const wired = new Set();
 function wire(id) {
-  const P = G.sitters.PEOPLE[id + '_crew']; if (!P) return; wired.add(id); const root = P.root, B = [['(You leave.)', null]]; let line = MORE[id].sea[0];
+  const P = G.sitters.PEOPLE[id + '_crew']; if (!P) return; wired.add(id); const root = P.root, B = [['(You leave.)', null]]; let line = MORE[id].sea[0], cook = id === 'idir', M = cook ? [['What’s for supper?', 'menu'], ...B] : B;
   for (const n of ['quay', 'table']) { const was = P.nodes[n][2]; P.nodes[n][2] = () => { keep(id, n === 'quay' ? { quay: tiedAt() + ':' + S.w.day } : { table: S.w.day }); return was(); }; }
-  P.words = { ...P.words, nodes: { ...P.words.nodes, more: { say: [['', line]], opts: B } } };
-  P.nodes.more = [() => line, B, () => { const l = pool(id), s = said(id); line = l[s.n % l.length]; keep(id, { more: key(), n: s.n + 1 }); return 0; }, () => ''];
+  P.words = { ...P.words, nodes: { ...P.words.nodes, more: { say: [['', line]], opts: M } } };
+  P.nodes.more = [() => line, M, () => { const l = pool(id), s = said(id); line = l[s.n % l.length]; keep(id, { more: key(), n: s.n + 1 }); return 0; }, () => ''];
   /* (one of hers, and aboard: Wilf at his stall ashore is not) */
-  P.root = () => (hers(id) ? left(id) || 'more' : root());
+  P.root = () => (hers(id) ? left(id) || (cook ? 'menu' : 'more') : root());
 }
 /* nothing to say, no prompt. They still look at you as you come up */
-function hush(id) { const f = G.crewmates && G.crewmates.F[id]; if (!f || f.quieted) return; f.quieted = true; const was = f.sits; f.sits = (dt, d) => { was(dt, d); if (hers(id) && !(Talk.id && Talk.npc === f) && !left(id)) f.mute = true; }; }
+function hush(id) { const f = G.crewmates && G.crewmates.F[id]; if (!f || f.quieted) return; f.quieted = true; const was = f.sits; f.sits = (dt, d) => { was(dt, d); if (hers(id) && !(id === 'idir' && !atSupper()) /* (the cook can always be asked for another supper: game/meals.js) */ && !(Talk.id && Talk.npc === f) && !left(id)) f.mute = true; }; }
 G.actors.push({ id: 'crew:quiet', team: 'folk', act: null, dead: true, zone: 'none', pos: { x: 0, y: -999, z: 0 }, hitting: () => false, update: () => { if (!G.started || !S.w || !G.sitters) return; for (const id in MORE) { if (!wired.has(id)) wire(id); hush(id); } } });
 G.crewQuiet = { left, where };

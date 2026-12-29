@@ -71,11 +71,11 @@ export const Ship = {
   holds(p) { if (p.deck !== this.deck || !p.grounded) return false; const l = this.deck.local(p.pos); return l.y > FLOOR - 0.15 && this.deck.out(l.x, l.z) < 0.1; },
   /* over her side, from the ice, the grass or the water: by the word on the screen, or by a jump at her. `side`: the place of her side by you */
   side(p) {
-    this.near = false; if (p.dead || p.mode !== 'move' || this.state === 'gone' || this.holds(p) || p.pos.y > 1.1) return; const l = this.deck.local(p.pos), o = this.deck.out(l.x, l.z); if (o > 1.5 || Math.abs(l.z) > SHIP.L * 0.62) return;
-    this.near = true; const s = Math.sign(l.x) || 1; this.deck.world(s * wide(SHIP.W)(l.z / SHIP.L), l.y + 0.2, l.z, _b); this.spot.x = _b.x; this.spot.y = p.pos.y; this.spot.z = _b.z;
+    this.near = false; if (p.dead || p.mode !== 'move' || this.state === 'gone' || this.holds(p) || p.pos.y > 1.1) return; const l = this.deck.local(p.pos), o = this.deck.out(l.x, l.z); if (o > (Math.abs(l.z) > 8 ? 2.2 : 1.5) || Math.abs(l.z) > SHIP.L + 1.8 /* (her ends too: whoever runs straight at her comes to one; Session 4098) */) return;
+    this.near = true; const s = Math.sign(l.x) || 1; this.deck.world(s * wide(SHIP.W)(clamp(l.z, -10, 10) / SHIP.L), l.y + 0.2, clamp(l.z, -10, 10), _b); this.spot.x = _b.x; this.spot.y = p.pos.y; this.spot.z = _b.z;
     if (o < 0.95 && !p.grounded && p.vel.y > 0.5) { const dx = _b.x - p.pos.x, dz = _b.z - p.pos.z, d = Math.hypot(dx, dz) || 1; if ((dx * p.fx + dz * p.fz) / d > 0.5) this.climb(p); }
   },
-  climb(p) { const D = this.deck, l = D.local(p.pos), s = Math.sign(l.x) || 1, z = clamp(l.z, -7.5, 7.5), w = wide(SHIP.W)(z / SHIP.L); D.world(s * (w - 0.75), FLOOR + 0.03, z, _b); p.mantle({ x: _b.x, y: _b.y, z: _b.z }, Math.atan2(-(_b.x - p.pos.x), -(_b.z - p.pos.z))); p.man.rise = gun(z / SHIP.L) - FLOOR + 0.25; p.man.secs = 1.05; },
+  climb(p) { const D = this.deck, l = D.local(p.pos), s = Math.sign(l.x) || 1, z = clamp(l.z, -10, 10), w = Math.max(0.8, wide(SHIP.W)(z / SHIP.L)); D.world(s * (w - 0.75), FLOOR + 0.03, z, _b); p.mantle({ x: _b.x, y: _b.y, z: _b.z }, Math.atan2(-(_b.x - p.pos.x), -(_b.z - p.pos.z))); p.man.rise = gun(z / SHIP.L) - FLOOR + 0.25; p.man.secs = 1.05; },
   /* where she is among the ice, in the cove's metres; or nothing, when she is not */
   among() { return this.state === 'free' || this.state === 'sail' ? { u: this.u, v: this.w, yaw: this.yaw } : null; },
   /* set where she stands now */

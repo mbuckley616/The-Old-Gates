@@ -4,7 +4,7 @@ import { G } from './ctx.js';
 import { setFlag } from './state.js';
 import { Sail } from './sail.js';
 import { tagSet } from './one-tag.js';
-import { sit } from './sitters.js'; import { setStage } from './quests.js';
+import { sit } from './sitters.js'; import { Talk, setStage } from './quests.js'; import { after, fadeTo } from './play.js';
 import { BERTHS } from '../world/gangway.js';
 import { LF } from '../world/ship-below.js';
 import { equip, give, S } from './state.js';
@@ -54,6 +54,9 @@ export const crewRows = (row) => ({
   'crew-soups': quay(row, [], null, { quest: true, name: 'Your crew: the three soups', hour: 12.5, at: [590.6, 774.6, 0.67 + Math.PI + 0.35], y: 3.6, what: 'The harbour wall at Portclare at midday. Idir, a cook from an island across the sea, has made his mother’s soup three times, and one of them is wrong. Hear what it should taste of, taste each pot, and tell him which is bad', say: 'Talk to Idir, at the fire.' }),
   'crew-finn': row('crewin', MADE, { zone: 'coast', name: 'Coming home: Finn on the quay', hour: 15, kit: kit(['gervase', 'sera', 'idir']), what: 'You are at the wheel, coming in to Portclare with your crew aboard. Finn, the boy from the first village, is on the end of the quay. Set one sail, take it in as you come up to the second tower, and let her come in to the quay. When she is tied up he shouts your name', say: 'Forward once. Take the sail in before the far tower.' }),
   'ship-crew': row('crewsea', MADE, { name: 'Your crew at sea', hour: 11.6, kit: kit(['gervase', 'sera', 'idir']), what: 'Your ship under full sail in the open sea with three of your crew aboard. Sera is in the bow and calls out what is ahead before you can see it. Gervase goes round with his hammer. Idir is at the stove in your cabin. Let go of the wheel and go and talk to them', say: 'Hold her as she goes, and listen for Sera.' }),
+  /* an hour before supper, at the page where it is chosen; and once it is chosen and the book is shut, supper (Session 4105) */
+  'crew-meals': below(row, 0.05, -2.0, Math.PI, { name: 'Your crew: choose what is for supper', hour: 18, what: 'Your ship at sea, an hour before supper, with all three of your crew aboard. The crew list is on the wall before you. Read it, turn to Idir the cook, and choose one of his three meals: one is for health, one for stamina, one for magicka. Shut the book and it is seven o’clock. Your chair is behind you', say: 'Read the crew list, and choose at Idir’s page.',
+    then() { const w = S.w; let made = false; G.on('meal', () => { if (S.w !== w || made) return; made = true; const go = () => { if (S.w !== w) return; if (G.panelOpen || Talk.id) { after(0.3, go); return; } fadeTo(1, 0.6); after(0.9, () => { if (S.w === w) { G.sky.hour = 19.05; G.crewmates.settle(); } fadeTo(0, 1); }); }; after(0.3, go); }); } }),
   'ship-supper': below(row, 0.62, -1.9, 0, { name: 'Your crew: supper', hour: 19.1, what: 'Seven in the evening at sea. You are below, in the bow of your ship, where the crew have their bunks. The table is laid and they are at it. One chair is yours. Sit down, listen, and say something', say: 'Your chair is this end of the table. Sit down.' }),
   'ship-bunks': below(row, 0.62, -1.9, 0, { name: 'Your crew asleep', hour: 23.4, what: 'Late at night at sea, below in the bow of your ship. Three of the four bunks have somebody asleep in them, each with their own things on the shelf. The fourth is made up and empty', say: 'Walk about quietly.' }),
 });

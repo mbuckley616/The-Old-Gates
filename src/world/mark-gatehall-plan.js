@@ -18,7 +18,8 @@ export const WALKS = [
   { id: 'bridge', x0: -80, x1: 80, z0: 94, z1: 101, y: MID, edge: 'ns', gaps: {} },
   { id: 'west-mid', x0: -96, x1: -80, z0: 44, z1: 106, y: MID, edge: 'ens', gaps: { e: [[63.4, 72.6], [93.5, 101.5]] }, broken: 'n' },
   { id: 'landing', x0: -96, x1: -80, z0: 46, z1: 76, y: LOW, edge: 'ens', gaps: { e: [[63.4, 72.6]], s: [[-90.4, -84.2]] } },
-  { id: 'north', x0: 30, x1: 86, z0: -100, z1: -84.64, y: NORTH, edge: 'ews', gaps: { s: [[55.4, 64.6]], w: [[-100, -94]] } },
+  /* (its floor goes back into the arches behind it: until Session 4091 it stopped at the wall's face, and whoever stepped into one fell the height of it) */
+  { id: 'north', x0: 30, x1: 86, z0: -105.8, z1: -84.64, y: NORTH, edge: 'ews', gaps: { s: [[55.4, 64.6]], w: [[-106, -94]] } },
   { id: 'foot', x0: 56, x1: 66, z0: -89.7, z1: -84.64, y: LOW, edge: 'en', gaps: {} },
 ];
 /* the stair in the east wall, from the middle walk to the upper: shut at both ends until the first weight has gone down, which hauls its bars up */
@@ -43,6 +44,6 @@ export const WEIGHTS = [
 ];
 /* the way in: its floor stands `up` over the ledge, and steps go down from it, so that from the door one looks over the ledge's edge */
 export const WAY = { z0: 134, z1: 145, half: 6, high: 13, up: 2.4, steps: 8, z: 130.4 };
-export const FIRES = [[-14.2, 126, UP, 1.1], [14.2, 126, UP, 1.1], [84.2, 82, UP, 0.8], [93.4, 44, MID, 0.8], [93.2, 103, MID, 0.8], [-93.2, 103, MID, 0.8], [-93.4, 48, MID, 0.8], [80, 104, 0, 1.6], [-72, 110, 0, 1.6], [82, -82, 0, 1.6], [-20, -103, 24, 1], [84, 0, 0, 1.4], [-84, -20, 0, 1.4], [0, 118, 0, 1.4], [REST.x, REST.z, 0, 0.62]];
+export const FIRES = [[-14.2, 126, UP, 1.1], [14.2, 126, UP, 1.1], [93.8, 91, UP, 0.8], [93.4, 44, MID, 0.8], [93.2, 103, MID, 0.8], [-93.2, 103, MID, 0.8], [-93.4, 48, MID, 0.8], [80, 104, 0, 1.6], [-72, 110, 0, 1.6], [82, -82, 0, 1.6], [-20, -103, 24, 1], [84, 0, 0, 1.4], [-84, -20, 0, 1.4], [0, 118, 0, 1.4], [REST.x, REST.z, 0, 0.62]];
 /* the world's flag that the third weight is down */
 export const FLAG3 = 'mark:gatehall:w3';

@@ -6,7 +6,7 @@ import { Input } from '../core/input.js';
 import { ATTRS, ORDER, gives, harmOf, attrK } from '../game/attrs.js';
 const HARM_OF = { might: 'swords, axes, maces', fin: 'bows, daggers', will: 'staff, wand' };
 import { isOpen } from '../game/loot.js';
-import { S, ITEMS, rarity, RARITY, CARVED, SKILLS, LAID, START, majorsFor, FIST, need, levelCost, levelDue, harmK, armourK, skill, count, give, take, earn, pay, equip, useItem, cannot, FLASK, MEND, price, flag, dateLine, gain, WORN, HEAVY, slotOf, dressed, dmgOf, blowsLeft, warmth, fedBy, setFoot } from '../game/state.js';
+import { S, ITEMS, rarity, RARITY, CARVED, SKILLS, LAID, START, majorsFor, FIST, need, levelCost, levelDue, harmK, armourK, skill, count, give, take, earn, pay, equip, lay, strip, reclad, canReclad, useItem, cannot, FLASK, MEND, price, flag, dateLine, gain, WORN, HEAVY, slotOf, dressed, dmgOf, blowsLeft, warmth, fedBy, setFoot } from '../game/state.js';
 import { stage, SPELLS, SHOPS } from '../game/quests.js';
 import { MOVES, handOf } from '../game/moves.js';
 import { REGIONS } from '../world/regions.js';
@@ -197,8 +197,11 @@ const statLine = (id) => stats(id).filter((s) => s[0] !== 'Worth' && !(ITEMS[id]
 const FADE = 0.25;
 function invSpread() {
   const el = h('section', 'pn-spread'), L = h('div', 'pn-page pn-l'), R = h('div', 'pn-page pn-r'), list = h('div', 'pn-scroll pn-list');
+  /* all of it off in one press, and back on in another (Session 4095) */
+  const allOff = h('button', 'pn-btn', 'Take everything off'), allOn = h('button', 'pn-btn', 'Put it back on'); allOff.type = allOn.type = 'button';
   const dName = h('div', 'pn-h'), dType = h('div', 'pn-meta'), dDesc = h('p', 'pn-desc'), dStats = h('div', 'pn-stats'), dActs = h('div', 'pn-acts'), dTell = h('p', 'pn-tell');
   const foot = h('p', 'pn-foot'), wornEl = h('div', 'pn-worn'), slots = {}, gold = h('span', 'pn-num'), figure = makeFigure(), stand = makeThing(), withEl = h('div', 'pn-with');
+  let asIs = false; /* just undressed or dressed again: you as you are, until something is chosen (Session 4095) */
   let alone = false, since = 9;   /* whether the thing by itself is on the stand, and how long since that changed */
   let order = [], sel = null, at = 0, acts = [];
 
@@ -209,8 +212,8 @@ function invSpread() {
      the hand; with anything else worn chosen yours rides where it rides. A thing for the off hand is shown there even when
      what you hold takes both hands, and the weapon is left out of the figure so that it can be */
   function dress() {
-    const p = G.player, it = ITEMS[sel], slot = it ? slotOf(it) : null, q = { ...S.c.equip }; if (!p) return;
-    const seen = slot && slot !== 'charm' ? null : seenAs(sel, p.base), was = alone; alone = !!seen; if (alone !== was) since = 0;
+    const p = G.player, it = asIs ? null : ITEMS[sel], slot = it ? slotOf(it) : null, q = { ...S.c.equip }; if (!p) return;
+    const seen = asIs || (slot && slot !== 'charm') ? null : seenAs(sel, p.base), was = alone; alone = !!seen; if (alone !== was) since = 0;
     withEl.classList.toggle('is-alone', alone); if (seen) { stand.show(seen); return; }
     if (slot && slot !== 'charm') { q[slot] = sel; if (slot === 'shield' && handOf(ITEMS[q.weapon]).two) q.weapon = null; }
     figure.show(dressed(q, p.base), slot === 'weapon');
@@ -231,7 +234,7 @@ function invSpread() {
     const it = ITEMS[id], out = [];
     /* whether it is on is asked of the place it is worn in, which for a torch is the shield's (state.js, SLOT): asked of its
        own kind, a torch in the hand was never on, and its button said Equip and put it away */
-    if (isSlot(it.type)) { const on = S.c.equip[slotOf(it)] === id; out.push(on && it.type === 'weapon' ? ['In hand', null] : [on ? 'Unequip' : 'Equip', () => equip(id)]); }
+    if (isSlot(it.type)) { const on = S.c.equip[slotOf(it)] === id; out.push([on ? 'Unequip' : 'Equip', () => (on && it.type === 'weapon' ? lay('weapon') : equip(id))]); }
     else if (it.type === 'potion' || it.type === 'food') { if (it.heal || it.stam) out.push([it.type === 'potion' || it.drink ? 'Drink' : 'Eat', () => consume(id)]); }
     else if (it.type === 'book') out.push(['Read', () => { (S.c.read || (S.c.read = {}))[id] = true; openPanel('book', it); }]);
     /* an ember names what it would feed, and the button is dead while that thing is full; with nothing to feed there is none */
@@ -266,8 +269,8 @@ function invSpread() {
     const why = cannot(sel); if (why) { dTell.textContent = why; dTell.classList.add('is-why'); const b = dActs.firstChild; if (b) b.classList.add('is-off'); }
   }
   function choose(id, sound) {
-    if (id === sel || !order.includes(id)) return;
-    sel = id; at = order.indexOf(id); mark(list, sel); detail();
+    if ((id === sel && !asIs) || !order.includes(id)) return;
+    asIs = false; sel = id; at = order.indexOf(id); mark(list, sel); detail();
     if (sound) say('ui_tick');
   }
   const primary = () => { const a = acts.find((q) => q[1]); if (a) a[1](); };
@@ -290,8 +293,10 @@ function invSpread() {
     at = Math.max(0, order.indexOf(sel));
     mark(list, sel); detail();
     for (const [slot] of SLOTS) { if (!slot) continue; const id = S.c.equip[slot], [row, v] = slots[slot], it = id && ITEMS[id]; row.classList.toggle('is-none', !it); v.textContent = it ? it.name : 'nothing'; ranked(row, id); }
+    allOff.disabled = !Object.values(S.c.equip).some(Boolean); allOn.style.display = canReclad() ? '' : 'none';
     gold.textContent = S.c.gold + ' gold';
   }
+  allOff.addEventListener('click', () => { asIs = true; if (strip()) draw(); }); allOn.addEventListener('click', () => { asIs = true; if (reclad()) draw(); });
 
   list.addEventListener('click', (e) => { const r = e.target.closest('.pn-row'); if (r) choose(r.dataset.id, true); });
   list.addEventListener('dblclick', (e) => { const r = e.target.closest('.pn-row'); if (r) { choose(r.dataset.id); primary(); } });
@@ -302,7 +307,7 @@ function invSpread() {
     add(wornEl, add(row, h('b', null, label), v)); slots[slot] = [row, v];
   }
   add(L, add(h('div', 'pn-head'), h('span', 'pn-h', 'The Pack'), h('span', 'pn-colh', 'worth')), rule(), list, foot);
-  add(R, add(h('div', 'pn-detail'), dName, dType, rule(), dDesc, add(withEl, add(h('div', 'pn-what'), add(h('div', 'pn-scroll'), dStats), dTell), figure.el, stand.el, dActs)), h('div', 'pn-h2', 'Worn'), wornEl,
+  add(R, add(h('div', 'pn-detail'), dName, dType, rule(), dDesc, add(withEl, add(h('div', 'pn-what'), add(h('div', 'pn-scroll'), dStats), dTell), figure.el, stand.el, dActs)), h('div', 'pn-h2', 'Worn'), wornEl, add(h('div', 'pn-allacts'), allOff, allOn),
     add(h('div', 'pn-purse'), h('b', null, 'Purse'), add(h('span', 'pn-gold'), ico('coin'), gold)));
   add(el, L, R);
   return {
