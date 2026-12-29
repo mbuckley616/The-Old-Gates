@@ -181,7 +181,8 @@ class Mind extends TrollMind {
   /* ---- up, and as the cave troll is: `TrollMind.update` without its slab of stone */
   up(dt, tg) {
     const e = this.e, a = e.act, df = a && a.def, d = tg ? e.dist(tg) : 1e9, fight = e.ai === 'fight' && !!tg; this.depth = damp(this.depth, 0, 6, dt); this.heap(0); e.turn = a && (df.troll === 'slam' || (df.troll === 'smash' && a.t > df.hit[0] - 0.6)) ? 0 : e.k.turn; this.carry(dt);
-    if (e.ai === 'idle' && !a && this.t > 1.5) { e.release(); const b = e.startMove(S.dive); b.rate = 0.8; this.to('home'); say('mw_dig', e.pos, 1); return; }
+    /* gone from you, it goes under where it stands and is a drift again where it sleeps: on foot a boulder could keep it from there for good */
+    if ((e.ai === 'idle' || e.ai === 'return') && !a && this.t > 1.5) { e.release(); const b = e.startMove(S.dive); b.rate = 0.8; this.to('home'); say('mw_dig', e.pos, 1); return; }
     if (fight) { this.farT = d >= DEEP.far ? this.farT + dt : Math.max(0, this.farT - dt); this.grabT -= dt; if (d - tg.radius < 2.7) { if (e.mode === 'move' && (!a || (df.hit && a.t < df.hit[0]))) this.near += dt; } else this.near = Math.max(0, this.near - dt); } else this.farT = this.near = 0;
     if (a && df.troll) { if (a.side === undefined) this.begin(a, df); this[df.troll](a, df, tg, dt); }
     if (!e.act && e.mode === 'move' && fight && e.cool <= 0.4) {
@@ -199,7 +200,7 @@ class Mind extends TrollMind {
   }
   /* ---- going in: it can be struck until it is gone */
   dive(dt, tg) { const e = this.e, k = sat(this.t / DEEP.sink); this.depth = DEEP.down * k * k; e.vel.x = e.vel.z = 0; if (Math.random() < dt * 40) this.spray(4, 1.8, 4); this.heap(smooth(0.5, 1, k), 0, 0.4); if (k >= 1) { e.act = null; this.to('run'); this.under(true); this.head = tg ? e.yawTo(tg) : e.yaw; this.trail = 0; } }
-  home(dt) { const e = this.e, k = sat(this.t / (DEEP.sink * 1.4)); this.depth = DEEP.down * k * k; e.vel.x = e.vel.z = 0; if (Math.random() < dt * 20) this.spray(3, 1.6, 2.5); this.heap(k); if (k >= 1) { e.act = null; this.to('drift'); this.under(true); this.dug = false; this.digT = 0; e.hp = e.hpMax; } }
+  home(dt) { const e = this.e, k = sat(this.t / (DEEP.sink * 1.4)); this.depth = DEEP.down * k * k; e.vel.x = e.vel.z = 0; if (Math.random() < dt * 20) this.spray(3, 1.6, 2.5); this.heap(k); if (k >= 1) { e.act = null; e.pos.set(e.home.x, e.pos.y, e.home.z); if (Zones[e.zone].ground) e.pos.y = Zones[e.zone].ground(e.home.x, e.home.z); this.to('drift'); this.under(true); this.dug = false; this.digT = 0; e.hp = e.hpMax; } }
   /* ---- under it, a ridge that comes on: its line is turned slowly, so one who runs across it is lost */
   run(dt, tg, d) {
     const e = this.e; this.depth = DEEP.down; this.head = tg ? dampAngle(this.head, e.yawTo(tg), DEEP.turn, dt) : this.head; e.yaw = this.head; const far = e.distHome() > e.leash, sp = DEEP.run * sat(this.t / 0.5);
@@ -224,7 +225,9 @@ function attach(f, T0) {
   f.pose = (dt, tg) => { const was = f.sink; f.sink = was + f.mind.depth; pose(dt, tg); f.sink = was; if (f.mind.depth > DEEP.down - 0.3) f.rig.root.visible = false; };
   f.onHurt = (from, def, kx, kz) => { hurt(from, def, kx, kz); const m = f.mind; if (m.st === 'drift') { f.ai = 'idle'; f.mode = 'move'; m.wake(); m.t = DEEP.rise * 0.35; } else if (m.st !== 'up') f.mode = 'move'; };
   f.onStagger = (dur) => { const m = f.mind; if (m.st === 'stuck') { f.post = 0; return; } if (m.st !== 'up') { f.post = 0; return; } stag(dur); };
+  /* a boulder between you does not send it home, as it does others (BALK, actors/foes.js): it has a way under */
+  f.drawOff = () => { f.unbalk(); const m = f.mind; if (m.st === 'up') { m.dug = true; m.digT = 0; m.farT = 9; } };
   f.onDie = (from, kx, kz) => { f.mind.under(false); die(from, kx, kz); };
 }
-const KIND = { ...TROLL, hp: 540, power: 30, armor: 0.18, posture: 420, run: 4.4, fight: 2.4, turn: 2.8, sight: 24, leash: 27, gap: [0.9, 1.5], moves: [S.sweep, S.smash, S.stamp, S.throw, S.grab], idle: 'stand', voice: '', gold: [0, 0], loot: [], unique: true, boss: false, think, attach, name: 'Snow Troll' };
+const KIND = { ...TROLL, hp: 610, power: 30, armor: 0.18, posture: 420, run: 4.4, fight: 2.4, turn: 2.8, sight: 24, leash: 27, gap: [0.9, 1.5], moves: [S.sweep, S.smash, S.stamp, S.throw, S.grab], idle: 'stand', voice: '', gold: [0, 0], loot: [], unique: true, boss: false, think, attach, name: 'Snow Troll' };
 export const troll = (id, [x, z, yaw]) => ({ kind: 'snowtroll', id: 'mark:wild:troll:' + id, x, z, yaw, zone: 'mark', own: KIND, alone: true, grade: 5, asIs: true });
