@@ -27,6 +27,8 @@ import { Input } from '../core/input.js';
 import { MAPN, penRegion } from './mapink.js';
 import { CHART } from './seachart-ink.js';
 import { TOWNS, towns, townAt, drawTown, drawable, placesIn } from './atlas-towns.js';
+import { SIGNS as TOWN_SIGNS, signOf as townSign } from './townmap.js';
+import { gives } from './settle.js';
 
 const SIZE = Land.SIZE, HALF = SIZE / 2, GATE = Land.PLACES.gate, NS = 'http://www.w3.org/2000/svg';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ramp = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -50,7 +52,7 @@ function valeInk(g, at, k) {
 /* name, x, z, how it sits by its point, and the turn of a name that follows a road or a river */
 const LABELS = [
   ['Ashenmoor', -40, 150, 'lb-town lb-nw'], ['The North Door', 60, -436, 'lb-n'], ['The Greywood', 240, -230, 'lb-wood'], ['The Old Watchtower', 540, -130, 'lb-s'],
-  ['Crypt of First Light', 4, 566, 'lb-s'], ['An Dearg', 40, -110, 'lb-water', 55], ['Tom’s Farm', 110, 250, 'lb-s lb-small'], ['An Bealach Mór', 130, -250, 'lb-road', 72],
+  ['Crypt of First Light', 4, 566, 'lb-s'], ['An Dearg', 40, -110, 'lb-water', 55], ['Tom’s Farm', 110, 250, 'lb-s lb-small'], ['Redmouth', 285, 405, 'lb-town lb-s lb-small'], ['An Bealach Mór', 130, -250, 'lb-road', 72],
 ];
 const NEAR = [['in Ashenmoor', -40, 150, 125], ['before the North Door', 60, -420, 80], ['in the Greywood', 240, -230, 170], ['by the Old Watchtower', 540, -130, 75],
   ['by the Crypt of First Light', 4, 560, 80], ['at Tom’s Farm', 110, 250, 70], ['on the bridge over An Dearg', 112, 30, 45]];
@@ -76,7 +78,7 @@ const SIGN = { ship: "<svg viewBox='-10 -11 20 20' aria-hidden='true'><path clas
 /* An island is its shore. A region is the part of the home island that lies nearer its square than any other's, so that together they are the whole island, as a country is; the
    line between two wavers as a line on a map does. `SHAPES.of(x, z)`: whose a place is. Made once, from the chart's own heights */
 const LANDS = ['home', 'mark', 'aurenne'], OWN = ['vale', 'deepwood', 'ironhaven', 'coast'];
-const SHAPES = { ready: false, isle: {}, region: {}, mid: {}, M: 0, of: () => null };
+const SHAPES = { ready: false, isle: {}, region: {}, mid: {}, mean: {}, M: 0, of: () => null };
 function* shape() {
   const M = 500, d = CHART.span / M, X0 = CHART.x - CHART.span / 2, Z0 = CHART.z - CHART.span / 2, isle = new Uint8Array(M * M), own = new Uint8Array(M * M), h = G.seachart.paper.height;
   for (let j = 0, o = 0; j < M; j++) { for (let i = 0; i < M; i++, o++) {
@@ -84,7 +86,10 @@ function* shape() {
     if (isle[o] === 1) { let best = 1e9; OWN.forEach((id, n) => { const [ox, oz] = REGIONS[id].origin, e = Math.max(Math.abs(x - ox), Math.abs(z - oz)) - HALF + fbm(x * 0.0016 + n * 13, z * 0.0016, 3, 7 + n) * 190; if (e < best) { best = e; own[o] = n + 1; } }); }
   } if (j % 6 === 5) yield; }
   for (let n = 0; n < 3; n++) { SHAPES.isle[LANDS[n]] = outline(isle, M, n + 1, X0, Z0, d); yield; } for (let n = 0; n < 4; n++) { SHAPES.region[OWN[n]] = outline(own, M, n + 1, X0, Z0, d); yield; }
-  for (const [F, ids, to] of [[isle, LANDS, 'isle:'], [own, OWN, 'region:']]) ids.forEach((id, n) => { let x = 0, z = 0, c = 0; for (let o = 0; o < M * M; o++) if (F[o] === n + 1) { x += o % M; z += (o / M) | 0; c++; } SHAPES.mid[to + id] = [X0 + (x / c + 0.5) * d, Z0 + (z / c + 0.5) * d]; });
+  /* the middle of each: its mean, where its name is written; and where it is pointed at, the place nearest the mean of it that is well inside it (the mean of the Coast lies in the water of its inlet) */
+  for (const [F, ids, to] of [[isle, LANDS, 'isle:'], [own, OWN, 'region:']]) ids.forEach((id, n) => { let x = 0, z = 0, c = 0; for (let o = 0; o < M * M; o++) if (F[o] === n + 1) { x += o % M; z += (o / M) | 0; c++; } x /= c; z /= c; SHAPES.mean[to + id] = [X0 + (x + 0.5) * d, Z0 + (z + 0.5) * d];
+    const In = new Uint16Array(M * M); let most = 0; for (let o = M + 1; o < M * M - M; o++) if (F[o] === n + 1) In[o] = Math.min(In[o - 1], In[o - M], In[o - M - 1], In[o - M + 1]) + 1; for (let o = M * M - M - 2; o > M; o--) if (In[o]) most = Math.max(most, In[o] = Math.min(In[o], Math.min(In[o + 1], In[o + M], In[o + M + 1], In[o + M - 1]) + 1));
+    let best = 1e9, X = x, Z = z; for (let o = 0; o < M * M; o++) if (In[o] > most * 0.4) { const e = Math.hypot(o % M - x, ((o / M) | 0) - z); if (e < best) { best = e; X = o % M; Z = (o / M) | 0; } } SHAPES.mid[to + id] = [X0 + (X + 0.5) * d, Z0 + (Z + 0.5) * d]; });
   SHAPES.of = (x, z) => { const i = Math.floor((x - X0) / d), j = Math.floor((z - Z0) / d), o = j * M + i; return i < 0 || j < 0 || i >= M || j >= M || !isle[o] ? null : { isle: LANDS[isle[o] - 1], region: own[o] ? OWN[own[o] - 1] : null }; };
   SHAPES.ready = true;
 }
@@ -224,9 +229,10 @@ function make(el, { h, add, clear, btn, rule, isEnter }) {
     svg.setAttribute('viewBox', `${x0} ${z0} ${cam.span} ${cam.span}`); for (const [e, x, z] of pins) set(e, x, z); for (const [e, x, z] of isleNames) set(e, x, z);
     const s = spot(), ok = !!s && (at.k === 'world' || at.k === 'isle' || (!atSea() && (at.k === 'region' ? at.id === here() : TOWNS[at.id].region === here() && within(at, ...s)))), room = ok && at.k !== 'world' && at.k !== 'isle' ? roomNow() : null;
     if (you.hidden === ok) you.hidden = !ok; if (inside.hidden !== !room) inside.hidden = !room; if (ok) { set(you, ...s); arrow.style.transform = 'rotate(' + (-(G.player.yaw || 0)).toFixed(3) + 'rad)'; } if (room) { if (inside.textContent !== room[2]) inside.textContent = room[2]; set(inside, ...s); }
-    const top = sheets.get(keyOf(at)), dry = !!top && top.cvs.length > 0; const bare = dry && at.k === 'town' && !trip && !!G.townMap && !drawable(at.id), say_ = bare ? 'Its streets are being drawn…' : 'The ink is drying…'; if (wait.hidden !== (dry && !bare)) wait.hidden = dry && !bare; if (wait.textContent !== say_) wait.textContent = say_; map.classList.toggle('is-bare', bare); map.classList.toggle('is-inked', dry);
-    /* in a town, a place's name gives way to the signs it would lie under (ui/settle.js; Session 3975) */
-    if (at.k === 'town' && !trip && top && G.townMap && G.townMap.gives) G.townMap.gives(map, [at.id, side, cam.span.toFixed(1), pins.length, Math.round(pins.reduce((n, q) => n + q[1] + q[2], 0))].join(), () => top.pins.map((q) => q[0]), () => [...marks.querySelectorAll('.at-sign, .pn-mark b'), you]);
+    const top = sheets.get(keyOf(at)), dry = !!top && top.cvs.length > 0; const bare = dry && at.k === 'town' && !trip && !drawable(at.id), say_ = bare ? 'Its streets are being drawn…' : 'The ink is drying…'; if (wait.hidden !== (dry && !bare)) wait.hidden = dry && !bare; if (wait.textContent !== say_) wait.textContent = say_; map.classList.toggle('is-bare', bare); map.classList.toggle('is-inked', dry);
+    /* in a town, a place's name gives way to the signs it would lie under, and on a region's sheet to the other names; one written along a river or a road stays where it is (ui/settle.js; Session 3975) */
+    if ((at.k === 'town' || at.k === 'region') && !trip && top) { const turned = (e) => !!e.style.getPropertyValue('--r'), L = () => top.pins.map((q) => q[0]);
+      gives(map, [at.k, at.id, side, cam.span.toFixed(1), pins.length, Math.round(pins.reduce((n, q) => n + q[1] + q[2], 0))].join(), () => L().filter((e) => !turned(e)), () => [...marks.querySelectorAll('.at-sign, .pn-mark b'), ...L().filter(turned), you]); }
     function set(e, x, z) { const u = (x - x0) * k, v = (z - z0) * k; e.style.left = u.toFixed(1) + 'px'; e.style.top = v.toFixed(1) + 'px'; e.classList.toggle('is-east', u > side * 0.67); }
   }
 
@@ -272,17 +278,19 @@ function make(el, { h, add, clear, btn, rule, isEnter }) {
   function nearer(f, u = 0.5, v = 0.5) { const x = cam.x + (u - 0.5) * cam.span, z = cam.z + (v - 0.5) * cam.span, q = square(at), s = clamp(cam.span / f, q.span / NEARER[at.k], q.span); if (Math.abs(s - cam.span) < 0.5) return false; cam = hold({ span: s, x: x - (u - 0.5) * s, z: z - (v - 0.5) * s }); still = 0; lay(); return true; }
 
   /* ---- the hand */
-  let drag = null, wheelAt = 0, touches = new Map(), pinch = 0;
+  let drag = null, wheelAt = 0, touches = new Map(), pinch = 0, squeeze = 1, finger = false;   /* `finger`: the last press was one; `squeeze`: how far two have closed or opened where the sheet itself has nothing more to give */
   const local = (e) => { const m = map.getBoundingClientRect(); return [(e.clientX - m.left) / side, (e.clientY - m.top) / side]; };
-  map.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') { touches.set(e.pointerId, e); pinch = 0; } if (e.button === 0 && !trip) { drag = { x: e.clientX, y: e.clientY, cam: { ...cam }, far: false }; try { map.setPointerCapture(e.pointerId); } catch (err) { /* (a press made by a script has no pointer to keep) */ } } });
+  map.addEventListener('pointerdown', (e) => { const f = e.pointerType === 'touch'; if (f !== finger) { finger = f; words(); } if (f) { touches.set(e.pointerId, e); pinch = 0; squeeze = 1; } if (e.button === 0 && !trip) { drag = { x: e.clientX, y: e.clientY, cam: { ...cam }, far: false }; try { map.setPointerCapture(e.pointerId); } catch (err) { /* (a press made by a script has no pointer to keep) */ } } });
   map.addEventListener('pointermove', (e) => {
-    if (touches.has(e.pointerId)) { touches.set(e.pointerId, e); if (touches.size === 2) { const [a, b] = [...touches.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); if (pinch) nearer(d / pinch, ...local({ clientX: (a.clientX + b.clientX) / 2, clientY: (a.clientY + b.clientY) / 2 })); pinch = d; if (drag) drag.far = true; return; } }
+    if (touches.has(e.pointerId)) { touches.set(e.pointerId, e); if (touches.size === 2) { const [a, b] = [...touches.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); if (drag) drag.far = true; if (trip || squeeze === 0) return;
+      /* two fingers do as the wheel does: apart they go in at a place that lies between them, or else nearer; together, further, and out where there is no further */
+      if (pinch) { const q = { clientX: (a.clientX + b.clientX) / 2, clientY: (a.clientY + b.clientY) / 2 }, f = d / pinch, [t] = under(q), into = f > 1 && t && t.go; if (into || !nearer(f, ...local(q))) { squeeze *= f; if (squeeze > 1.25 && into) { squeeze = 0; go(t.l); } else if (squeeze < 0.8) { squeeze = 0; out(); } } else squeeze = 1; } pinch = d; return; } }
     if (drag && !trip && (drag.far || Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 5)) { drag.far = true; point(null); const k = drag.cam.span / side; cam = hold({ span: drag.cam.span, x: drag.cam.x - (e.clientX - drag.x) * k, z: drag.cam.z - (e.clientY - drag.y) * k }); map.classList.add('is-drag'); still = 0; lay(); return; }
     if (e.pointerType === 'touch') return; if (hand && hand.clientX === e.clientX && hand.clientY === e.clientY) return; hand = { clientX: e.clientX, clientY: e.clientY }; if (!trip) point(...under(e));
   });
-  const up = (e) => { touches.delete(e.pointerId); const d = drag; drag = null; map.classList.remove('is-drag'); if (e.type !== 'pointerup' || !d || d.far || e.button !== 0) return; const [t, box] = under(e); if (e.pointerType === 'touch' && t && lit !== t) { point(t, box); return; } /* (a finger's first tap says what it is, and its second goes in) */ if (t && t.take) t.take(); else if (t && t.go) go(t.l); else point(t, box); };
-  map.addEventListener('pointerup', up); map.addEventListener('pointercancel', up); map.addEventListener('pointerleave', () => { hand = null; if (!drag && !trip && lit && !lit.held) point(null); });
-  map.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!trip) out(); });
+  const up = (e) => { touches.delete(e.pointerId); if (touches.size === 1 && e.type === 'pointerup') { const [q] = touches.values(); drag = { x: q.clientX, y: q.clientY, cam: { ...cam }, far: true }; return; } /* (one of two lifted: the other goes on from where it is) */ const d = drag; drag = null; map.classList.remove('is-drag'); if (e.type !== 'pointerup' || !d || d.far || e.button !== 0) return; const [t, box] = under(e); if (e.pointerType === 'touch' && t && lit !== t) { point(t, box); return; } /* (a finger's first tap says what it is, and its second goes in) */ if (t && t.take) t.take(); else if (t && t.go) go(t.l); else point(t, box); };
+  map.addEventListener('pointerup', up); map.addEventListener('pointercancel', up); map.addEventListener('pointerleave', (e) => { if (e.pointerType === 'touch') return; /* (a finger that lifts has left, and what it lit stays lit for its second tap) */ hand = null; if (!drag && !trip && lit && !lit.held) point(null); });
+  map.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!trip && !finger /* (a finger held still asks for this too) */) out(); });
   /* A turn of the wheel goes in at what is lit, and else looks nearer; and back again. While the page is on its way nothing is taken, nor from a wheel that has not stopped since */
   map.addEventListener('wheel', (e) => {
     e.preventDefault(); const now = performance.now(), run = now - wheelAt < 160; wheelAt = now; if (trip) { wheelHeld = true; return; } if (wheelHeld && run) return; wheelHeld = false; const near = e.deltaY < 0, [t] = under(e), f = Math.exp(clamp(Math.abs(e.deltaY) * (e.deltaMode ? 30 : 1), 8, 120) / 120 * 0.3);
@@ -304,10 +312,10 @@ function make(el, { h, add, clear, btn, rule, isEnter }) {
     const spots = (id, from) => { const [ox, oz] = id === 'sea' ? [0, 0] : origin(id); for (const q of G.mapSlip.spots(id)) { if (from && !from(q, ox, oz)) continue; const e = h('div', 'pn-spot' + (q.small ? ' is-small' : '')); e.dataset.spot = q.id; pin(e, q.x + ox, q.z + oz); thing('spot:' + q.id, q.x + ox, q.z + oz, { el: e, slip: q.slip }); } };
     if ((l.k === 'world' || l.k === 'isle') && G.seachart.on) spots('sea', (q) => l.k === 'world' || within(I, q.x, q.z));
     if (l.k === 'world') for (const id of LANDS) into({ k: 'isle', id }, SHAPES.mid['isle:' + id] || (id === 'home' ? [HOME.x, HOME.z] : id === 'mark' ? [-3330, -8250] : [4120, -7650]));
-    if (l.k === 'isle') for (const id of OWN) { const mid = SHAPES.mid['region:' + id] || origin(id); into(R(id), mid); if (been(id)) { const e = h('span', 'pn-lab at-country', nameOf(R(id))); add(marks, e); isleNames.push([e, mid[0], mid[1] - HOME.span * 0.05]); } }
+    if (l.k === 'isle') for (const id of OWN) { const mid = SHAPES.mid['region:' + id] || origin(id), mean = SHAPES.mean['region:' + id] || mid; into(R(id), mid); if (been(id)) { const e = h('span', 'pn-lab at-country', nameOf(R(id))); add(marks, e); isleNames.push([e, mean[0], mean[1] - HOME.span * 0.05]); } }
     if (l.k === 'region') for (const id in TOWNS) if (TOWNS[id].region === l.id) { const q = square(T(id)); into(T(id), [q.x, q.z]); }
     /* in a town, every door that opens, with its sign on it (ui/townmap.js) */
-    kinds.clear(); if (l.k === 'town') for (const q of placesIn(l.id)) { const [ox, oz] = origin(TOWNS[l.id].region), e = h('div', 'at-sign' + (q.back ? ' is-back' : '') + (q.open ? '' : ' is-shut')); e.innerHTML = G.townMap.signOf(q); e.dataset.spot = q.id; pin(e, q.x + ox, q.z + oz); if (!q.back) kinds.set(q.kind, q);
+    early = l.k === 'town' && !drawable(l.id); kinds.clear(); if (l.k === 'town' && !early /* (until its region stands, no door says whether it is locked, nor whose it is) */) for (const q of placesIn(l.id)) { const [ox, oz] = origin(TOWNS[l.id].region), e = h('div', 'at-sign' + (q.back ? ' is-back' : '') + (q.open ? '' : ' is-shut')); e.innerHTML = townSign(q); e.dataset.spot = q.id; pin(e, q.x + ox, q.z + oz); if (!q.back) kinds.set(q.kind, q);
       thing('spot:' + q.id, q.x + ox, q.z + oz, { el: e, slip: () => ({ title: q.name, text: q.line ? q.line.replace(/([^.!?])$/, '$1.') : '', notes: q.been || q.back || !q.open || q.id.startsWith('house:') /* (nothing remembers those) */ ? [] : ['You have not been inside.'] }) }); }
     /* what there is to go toward: each with its star where it lies, or at the door of what it is behind; where something is to be found in an area, a ring round that area and no star in it (game/questmarks.js) */
     const stars = {}, aims = OWN.concat(REGIONS.sea ? 'sea' : []).flatMap((id) => (REGIONS[id] ? aimsOn(id) : [])).map((o) => ({ ...o, X: o.x + origin(o.region)[0], Z: o.z + origin(o.region)[1] })); rings.textContent = '';
@@ -331,7 +339,7 @@ function make(el, { h, add, clear, btn, rule, isEnter }) {
       const mk = signOf(x, z, r.kind, r.name); mk.classList.add('is-road'); if (l.k === 'isle') mk.classList.add('is-small'); mk.dataset.rest = r.id; thing('to:' + r.id, x, z, { el: mk, slip: () => ({ title: r.name, text: 'Travel there' + (q.note ? ': ' + q.note : '') + '.', notes: [nameOf(R(g.region))] }), take: () => { G.Panels.close(); G.rest.travelTo(r.id); } }); }
     /* what each region adds: a wayshrine or a bed you have found, and your horse */
     if (l.k === 'region' || l.k === 'town') { const id = regionFor(l), [ox, oz] = origin(id), put = (o, make) => { if (!inView(id, o.x + ox, o.z + oz)) return null; const mk = make(o.x + ox, o.z + oz); thing('mark:' + o.name, o.x + ox, o.z + oz, { el: mk }); return mk; };
-      if (!roads && !(l.k === 'town' && G.townMap)) for (const r of G.rest ? G.rest.marks(id) : []) { const mk = put(r, (x, z) => signOf(x, z, r.kind, r.name)); if (mk) mk.dataset.rest = r.id; }
+      if (!roads && l.k !== 'town') for (const r of G.rest ? G.rest.marks(id) : []) { const mk = put(r, (x, z) => signOf(x, z, r.kind, r.name)); if (mk) mk.dataset.rest = r.id; }
       { const o = G.ride && G.ride.onMap(id); if (o) put(o, (x, z) => signOf(x, z, 'horse', o.name)); }
       if (l.k === 'region') spots(id, (q, ox, oz) => !Object.keys(TOWNS).some((t) => TOWNS[t].region === id && within(T(t), q.x + ox, q.z + oz))); }
     /* and at sea your ship, and the wind that blows */
@@ -340,7 +348,7 @@ function make(el, { h, add, clear, btn, rule, isEnter }) {
     if (aimed) { const reg = regionOf(aimed.zone), rm = aimed.zone === reg ? null : roomOf(reg, aimed.zone), [ox, oz] = origin(reg), x = (rm ? rm[0] : aimed.x) + ox, z = (rm ? rm[1] : aimed.z) + oz; if (inView(reg, x, z)) starOf(x, z, aimed.name, ' is-hot pn-jaim'); }
     where.textContent = whereabouts(); legend(); words(); glow(); lay(); if (was) { const t = things.find((q) => q.key === was); if (t && !trip) point(t); }
   }
-  const kinds = new Map();
+  const kinds = new Map(); let early = false;   /* `early`: this town was filled in before its streets stood */
   const travelling = () => (G.rest && G.rest.on && G.rest.page === 'travel' && G.rest.ways ? G.rest.ways() : null);
   /* a region's rows of that list */
   const aimsOn = (id) => (G.questmarks ? G.questmarks.marksOn(id) : []);
@@ -353,10 +361,10 @@ function make(el, { h, add, clear, btn, rule, isEnter }) {
   function legend() {
     clear(keyEl); const sea = [['you', 'You, and the way you head'], ...(G.seachart.on ? [['ship', (G.oneTag && G.oneTag.shipName() ? 'The ' + G.oneTag.shipName().replace(/^the /i, '') : 'Your ship') + ', where you left her'], ['wind', 'The way the wind blows'], ['road', 'A way under sail'], ['told', 'Somebody has spoken of something here'], ['done', 'Nothing left to do here']] : [['mark', 'An errand']])], def = REGIONS[regionFor(at)];
     const land = def && [['you', 'You'], ['mark', 'An errand'], ['road', 'A road'], ['wood', 'Woodland'], ['water', 'Water'], ...(def.fields && def.fields.length ? [['crop', 'Tilled ground']] : []), ...(def.close ? [['deep', 'Deep wood']] : []), ['shrine', 'A wayshrine you have lit'], ['bed', 'A bed you have slept in'], ...(S.c.horse ? [['horse', 'Your horse']] : [])];
-    if (at.k === 'town' && kinds.size) { for (const [c, text] of [land[0], land[1]]) add(keyEl, h('i', 'pn-k-' + c, c === 'mark' ? '✦' : ''), h('span', null, text)); for (const [k, q] of kinds) { const i = h('i', 'at-k-sign'); i.innerHTML = G.townMap.signOf({ ...q, open: true }); add(keyEl, i, h('span', null, G.townMap.SIGNS[k] || '')); } return; }
+    if (at.k === 'town' && kinds.size) { for (const [c, text] of [land[0], land[1]]) add(keyEl, h('i', 'pn-k-' + c, c === 'mark' ? '✦' : ''), h('span', null, text)); for (const [k, q] of kinds) { const i = h('i', 'at-k-sign'); i.innerHTML = townSign({ ...q, open: true }); add(keyEl, i, h('span', null, TOWN_SIGNS[k] || '')); } return; }
     for (const [c, text] of def ? land : sea) { const i = h('i', 'pn-k-' + c, c === 'mark' ? '✦' : c === 'done' ? '✓' : ''); if (SIGN[c]) i.innerHTML = SIGN[c]; add(keyEl, i, h('span', null, text)); }
   }
-  function words() { how.textContent = travelling() ? (Input.pad ? 'Up and down choose where to travel · A goes · X looks further out' : 'Click a wayshrine or a bed to travel there · right click looks further out') : Input.pad ? 'Up and down point · A goes in · X goes out · triggers and right stick look closer' : at.k === 'town' ? 'Wheel looks closer · right click goes out · drag moves the map' : 'Click or wheel goes in · right click goes out · ↑ ↓ and Enter do the same'; }
+  function words() { how.textContent = travelling() ? (Input.pad ? 'Up and down choose where to travel · A goes · X looks further out' : finger ? 'Tap a wayshrine or a bed to read of it, and again to travel there' : 'Click a wayshrine or a bed to travel there · right click looks further out') : Input.pad ? (at.k === 'town' ? 'Up and down point · X goes out · triggers look closer' : 'Up and down point · A goes in · X goes out · triggers look closer') : finger ? (at.k === 'town' ? 'Tap a sign to read of it · pinch looks closer, or goes out' : 'Tap a place to read of it, and again to go in · pinch goes out') : at.k === 'town' ? 'Wheel looks closer · right click goes out · drag moves the map' : 'Click or wheel goes in · right click goes out · ↑ ↓ and Enter do the same'; }
 
   /* ---- the keys and the pad */
   /* looked nearer at by a key or a trigger: at what is lit, or else at the middle */
@@ -379,7 +387,7 @@ function make(el, { h, add, clear, btn, rule, isEnter }) {
     if (shut || el.hidden || !el.isConnected || !G.Panels.current) { running = false; return; } requestAnimationFrame(frame); const dt = Math.min(0.05, Math.max(0, (t - last) / 1000)); last = t; size(); const moving = !!trip; step(dt); if (moving || [...sheets.values()].some((s) => s.came && t - s.came < 400)) lay(); work(); raise(dt);
   }
   /* the region of a town that is looked at is built, a few milliseconds a frame, so that its streets can be drawn (its land stands in until then) */
-  function raise(dt) { const l = trip ? trip.to : at, C = G.crossing; if (l.k !== 'town' || drawable(l.id) || !G.townMap || !C || C.on || !canRaise(TOWNS[l.id].region)) return; if (C.ahead(TOWNS[l.id].region, 1e9, dt, 10)) fill(); }
+  function raise(dt) { const l = trip ? trip.to : at, C = G.crossing; if (l.k === 'town' && early && drawable(l.id)) fill(); /* (its doors are known only now, whoever built it) */ if (l.k !== 'town' || drawable(l.id) || !C || C.on || !canRaise(TOWNS[l.id].region)) return; C.ahead(TOWNS[l.id].region, 1e9, dt, 10); }
   const size = () => { const w = map.clientWidth, d = Math.min(3, window.devicePixelRatio || 1); if (w !== side || d !== dpr) { side = w; dpr = d; if (w) lay(); } };
   shapes();
   return {
@@ -387,7 +395,7 @@ function make(el, { h, add, clear, btn, rule, isEnter }) {
     open(aim, chart) { shut = false; aimed = aim; broken.clear(); jobs.clear(); doing = null; if (towns()) shapes(); const ask = asked(), l = ask || (aim ? R(regionOf(aim.zone)) : chart && G.seachart.on ? W : travelling() && !atSea() ? R(here()) : level()); go(l, { now: true, quiet: true }); if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } },
     draw() { if (!shut) fill(); }, tick(dt) { size(); pad(dt); lay(); }, key, words, close() { shut = true; point(null); },
     /* for a check, and for whoever opens it at one place */
-    get at() { return at.k + ':' + at.id; }, get page() { return regionFor(at) || (at.k === 'world' ? 'sea' : null); }, get cam() { return { ...cam }; }, get busy() { return !!trip || !!next(); }, get lit() { return lit && lit.key; }, get things() { return things.map((t) => t.key); }, get sheets() { return [...sheets.values()].map((s) => ({ key: keyOf(s.l), up: s.up, cvs: s.cvs.map((c) => ({ f: c.f, w: c.w, whole: !!c.whole, key: c.key })) })); },
+    get at() { return at.k + ':' + at.id; }, spot(key) { const t = things.find((q) => q.key === key); return t && [t.x, t.z]; }, get page() { return regionFor(at) || (at.k === 'world' ? 'sea' : null); }, get cam() { return { ...cam }; }, get busy() { return !!trip || !!next(); }, get lit() { return lit && lit.key; }, get things() { return things.map((t) => t.key); }, get sheets() { return [...sheets.values()].map((s) => ({ key: keyOf(s.l), up: s.up, cvs: s.cvs.map((c) => ({ f: c.f, w: c.w, whole: !!c.whole, key: c.key })) })); },
     to(k, id, now) { return go(k === 'world' ? W : k === 'isle' ? I : { k, id }, { now }); }, out,
   };
 }

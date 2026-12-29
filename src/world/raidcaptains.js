@@ -8,7 +8,7 @@
 //   `voice`  [whose recordings, how high], or null: she makes no sound at all (core/voicelist.js)
 //   `kills`  asks for nothing. `deaf`: how often without a word first (game/raidyield.js, `kill`)
 import { G } from '../game/ctx.js';
-import { S } from '../game/state.js';
+import { S, flag } from '../game/state.js';
 import { rng } from '../core/util.js';
 import { LOOKS } from './ironhaven-folk-body.js';
 
@@ -47,9 +47,13 @@ export const CAPTAINS = {
   old: { key: 'old', often: 6, name: 'The Old Captain', look: 'reaverold', stand: STICK, hands: STICK, grip: 'mace', edge: HEAD, voice: ['outlaw', 0.88], hail: 'Their captain is an old man, leaning on a mace. “Mind their heads!” he tells his bowmen.', fight: { hp: 150, power: 13, posture: 70, fight: 1.9, run: 3.6, gap: [1.2, 2.2], scale: 1.0, gold: [30, 50] } },
   /* captain since the last one fell in the sea */
   new: { key: 'new', often: 7, name: 'The New Captain', look: 'reavernew', stand: SHAKE, hands: SHAKE, grip: 'takensword', edge: BLADE, voice: ['outlaw2', 1.16], hail: 'Their captain is shouting something. The wind takes it. He looks relieved.', fight: { hp: 125, power: 12, posture: 55, fight: 2.4, run: 4.6, gap: [1.0, 2.2], scale: 0.99, gold: [40, 60] } },
+  /* never rolled: Mildred, who tried to steal your ship at the quay (world/quayraid.js, whose boat she leads too), and who comes once more if the last bunk was given to Wilf (Session 4021).
+     `lives`: no blow kills her, and none at the rail puts her in the sea; `talks`: beaten, she has something to say though you never refused her */
+  mildred: { key: 'mildred', often: 0, name: 'Mildred', look: 'mildred_crew', stand: LEVEL, sign: POINT, grip: 'rogueaxe', edge: AXE, voice: ['woman', 0.95], lives: true, talks: true, hail: '“It’s me!” Mildred shouts from the black ship. “I want another go!”', fight: { hp: 290, gold: [40, 60] } },
   /* she asks for nothing. No horn, no shouting: the only quiet ship there is */
   quiet: { key: 'quiet', often: 5, name: 'The Quiet Captain', look: 'reaverquiet', stand: QUIET, hands: QUIET, sign: THROAT, grip: 'duelblade', edge: BLADE, voice: null, silent: true, kills: true, deaf: 0.5, turned: 'A black sail has turned toward you. No horn sounds.', hail: 'Nobody on her is shouting. Their captain looks at you, and draws a finger across her throat.', fight: { hp: 190, power: 19, posture: 85, fight: 2.6, run: 4.8, gap: [0.6, 1.3], scale: 1.13, gold: [60, 90] } },
 };
 for (const id in CAPTAINS) CAPTAINS[id].id = id;
 /* whose ship this is: of the ship and the day, so that a save opened again finds the same one at the rail */
-export function captainOf(q, day = S.w.day) { const R = rng('raid:captain:' + q.id + ':' + day + ':' + (S.w.seed || 0)); let n = R() * Object.values(CAPTAINS).reduce((a, c) => a + c.often, 0); for (const c of Object.values(CAPTAINS)) if ((n -= c.often) < 0) return c; return CAPTAINS.trade; }
+export const rematch = (day = S.w.day) => !!flag('crew:wilf') && !flag('crew:rematch') && day - (Number(flag('crew:refused')) || 0) >= 2;   /* (two days: she had to get out of a cell, and find a boat) */
+export function captainOf(q, day = S.w.day) { if (rematch(day)) return CAPTAINS.mildred; const R = rng('raid:captain:' + q.id + ':' + day + ':' + (S.w.seed || 0)); let n = R() * Object.values(CAPTAINS).reduce((a, c) => a + c.often, 0); for (const c of Object.values(CAPTAINS)) if ((n -= c.often) < 0) return c; return CAPTAINS.trade; }
