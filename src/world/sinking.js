@@ -95,7 +95,8 @@ export const Sinking = {
   seat(id, i) { const k = id + ':' + i + ':' + G.zone; return this.seats[k] || (this.seats[k] = { zone: G.zone, x: 0, z: 0, y: 0, yaw: 0, seat: 0.38, rest: 'chair', does: i === 0 ? pull : 'back', turns: false, there: true }); },
   /* where one of hers is while she is not to be lived in; nothing: wherever they would be (world/crew-aboard.js) */
   where(id) {
-    if (!this.down) return undefined; if (!this.who.length) this.crew(); const i = this.who.indexOf(id); if (i < 0) return undefined; if (this.out()) return this.boat ? this.seat(id, i) : null;
+    if (!this.down) return id === 'gervase' && G.crewmends ? G.crewmends.at() : undefined;   /* (at a hole in her side with his boards: world/crew-mends.js; Session 4055) */
+    if (!this.who.length) this.crew(); const i = this.who.indexOf(id); if (i < 0) return undefined; if (this.out()) return this.boat ? this.seat(id, i) : null;
     const w = this.wreck, k = w.quay + ':' + i, q = WAIT[w.quay][i % 5] /* (five, on the days when two are waiting for one bunk: game/crew-raid.js; Session 3999) */; return this.quays[k] || (this.quays[k] = { zone: YARDS[w.quay], x: q[0], y: q[1], z: q[2], yaw: q[3], does: i & 1 ? 'back' : null, there: true });
   },
   /* into the boat, and to the harbour */

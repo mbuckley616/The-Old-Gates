@@ -366,7 +366,7 @@
    "say": [
     {
      "when": "New",
-     "text": "She’ll be cold, you know. She won’t say so."
+     "text": "Orla will be cold, you know. She won’t say so."
     }
    ],
    "does": [],
@@ -384,7 +384,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Did she say anything about coming in?"
+     "text": "Did Orla say anything about coming in?"
     }
    ],
    "does": [
@@ -526,7 +526,7 @@
    "say": [
     {
      "when": "New",
-     "text": "She’s sent for more blankets. You don’t send for blankets if you’re coming in."
+     "text": "Orla’s sent for more blankets. You don’t send for blankets if you’re coming in."
     }
    ],
    "does": [],
