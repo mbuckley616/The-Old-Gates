@@ -1,7 +1,7 @@
 // The jump-ins of the journal and of market day (backlog 3.7; Session 3594), handed to game/jumps.js as rows. The book's
 // is a character some two weeks into the vale: every entry is written by the game's own changes, each on its day.
 import { G } from './ctx.js';
-import { S, ITEMS, seen, give, foundRest, clockHours, earn, setFoot } from './state.js';
+import { equip, S, ITEMS, seen, give, foundRest, clockHours, earn, setFoot } from './state.js';
 import { setStage, chooseSigil, TALK } from './quests.js';
 import { TORS, torFoot } from '../world/layout.js';
 
@@ -43,5 +43,9 @@ export const bookJumps = ({ after }) => {
   market: { name: 'Market day in Ashenmoor', what: 'Ashenmoor holds a market once a week, from eight until dusk. Three stalls stand in the square, with traders behind them and villagers looking, and each sells what the village’s shops do not. You have 250 gold. The stalls pack up at half past six.', hour: 10.4,
     say: 'Market day. Walk up to a stall to see what it sells.', at: [-35.6, 147.4, -Math.PI / 2],
     setup() { S.w.day = 3; setStage('out_of_dark', 100); met('bram', 'barnaby')(); earn(250, true); } },
+  /* everything taken off (Session 4095; `strip`, game/state.js): the same morning in the square, a sword and a shield on you, and the pack open at what is worn */
+  'all-off': { name: 'Take everything off', what: 'A market morning in Ashenmoor’s square. Your pack opens by itself. At the foot of the right page is a button, Take everything off: it leaves you in linen underclothes. Beside it, Put it back on returns just what you wore. Walk through the square without your clothes and people turn to look, once.', hour: 10.4,
+    say: 'The pack opens by itself. Press Take everything off, then close it and walk about.', at: [-35.6, 147.4, -Math.PI / 2],
+    setup() { S.w.day = 3; setStage('out_of_dark', 100); met('bram', 'barnaby')(); for (const id of ['round_shield', 'leather_jerkin', 'leather_cap', 'hide_gauntlets', 'leather_greaves', 'hide_cloak']) { give(id, 1, true); equip(id); } }, open() { after(1.4, () => { if (G.jumped === 'all-off' && !G.Panels.current) G.Panels.open('inventory'); }); } },
 };
 };

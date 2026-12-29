@@ -314,7 +314,7 @@ const fresh = (make = {}) => {
       /* how the body looks under what it wears (LOOKS, above): a row's key to the id chosen in it */
       look: lookOf(make.look),
       skills: Object.fromEntries(ids.map((k) => [k, [maj.includes(k) ? START.major : START.minor, 0]])),
-      gold: under ? 0 : 12, laidBy: null /* the shield a torch took the place of */, inv: [...LAID[laid].inv.map((q) => [...q]), ['travel_clothes', 1], ...(under ? [] : [['bread', 2]]), ...(past ? [['leather_cap', 1]] : [])], equip: { weapon: LAID[laid].weapon, shield: null, body: 'travel_clothes', head: null, hands: null, legs: null, charm: null, cloak: null /* (a new character has none: the first is found; Session 3640) */ },
+      gold: under ? 0 : 12, laidBy: null /* the shield a torch took the place of */, shed: null /* what was taken off all at once, by its slot (strip) */, inv: [...LAID[laid].inv.map((q) => [...q]), ['travel_clothes', 1], ...(under ? [] : [['bread', 2]]), ...(past ? [['leather_cap', 1]] : [])], equip: { weapon: LAID[laid].weapon, shield: null, body: 'travel_clothes', head: null, hands: null, legs: null, charm: null, cloak: null /* (a new character has none: the first is found; Session 3640) */ },
       been: ['vale'],   /* the regions you have set foot in, whose maps the book holds (`setFoot`; Session 3492) */
       stranger: {} /* who comes after a great gate's seal, and what you answered him there, by the gate's school (game/gatetalk.js; Session 3932) */,
       spell: null, hp: 100, flasks: 3, brew: [], brewed: [], brewPaid: [], brewFresh: [] /* (the last two: what this fill of the flask has been paid for, and what the next rest need not charge; Session 3467) */ /* the effects chosen for the flask, and those its drinks hold now (game/brew.js; Sessions 3458 and 3461) */, journal: [], seen: { people: {}, places: {} } /* when each person was first met and each place first found (game/journal.js; Session 3594) */, quests: {}, met: {}, sit: {} /* what the four by the old stones have said and been given (game/sitters.js; Session 3830) */, kills: 0, deaths: 0, read: {}, warm: {},
@@ -524,6 +524,8 @@ export const pieceOf = (it, base) => (it && base && WORN.includes(it.type) ? { s
 export function dressed(equip, base) {
   const w = ITEMS[equip.weapon], sh = ITEMS[equip.shield], held = handOf(w).two ? null : sh;
   const spec = Object.assign({ ...base }, ...WORN.map((s) => ITEMS[equip[s]]).filter(Boolean).map((it) => it.look || {}));
+  /* with nothing on the body it is down to the linen that is under everything (actors/figure-bare.js; Session 4095), and a weapon with no belt to hang from has a plain strap */
+  if (!ITEMS[equip.body]) { spec.linen = true; if (w && !handOf(w).two) spec.hung = true; }
   return { spec, weapon: w ? w.mesh : null, off: held ? held.mesh || 'shield' : null };
 }
 /* a roll costs a tenth more for each heavy piece worn: mail and three of iron, four tenths */
@@ -532,11 +534,24 @@ export function equip(id) {
   const it = ITEMS[id], slot = SLOT[it.type]; if (!slot || !count(id)) return false;
   /* a torch goes where the shield was: put away again, the shield that it took the place of is taken up (Session 3872: one who had lit the way down fought
      the rest of the act without it, and nothing said so) */
-  const was = S.c.equip[slot], back = S.c.laidBy; if (it.type === 'torch') S.c.laidBy = was === id ? null : was; else if (slot === 'shield') S.c.laidBy = null;
+  const was = S.c.equip[slot], back = S.c.laidBy; if (it.type === 'torch') S.c.laidBy = was === id ? null : was; else if (slot === 'shield') S.c.laidBy = null; if (slot === 'body' && was !== id) S.c.shed = null;
   S.c.equip[slot] = was === id && slot !== 'weapon' ? (it.type === 'torch' && back && count(back) ? back : null) : id;
   /* what is worn is heard by what it is made of: iron (`heavy`), cloth (what you woke in), leather and hide (the rest) */
   say(!WORN.includes(it.type) ? 'equip' : it.heavy ? 'equip_iron' : id === 'travel_clothes' || (it.type === 'cloak' && id !== 'hide_cloak') ? 'equip_cloth' : 'equip_leather'); recalc(true); G.emit('inv'); return true;
 }
+/* EVERYTHING COMES OFF (Michael, 29 Dec 2026: "should have the option to unequip everything"; Session 4095). `lay` empties one slot, the weapon's too, which `equip` never
+   does because so much asks it to put a thing in the hand; `strip` empties them all and keeps what was in each in `S.c.shed`, and `reclad` puts back just that, where the
+   slot is still empty and the thing still carried. A body item put on by hand forgets what was shed: they have dressed themselves. The linen is of the body and no item */
+export const barefoot = () => !ITEMS[S.c.equip.body] && !ITEMS[S.c.equip.legs];
+const off = () => { say('equip_cloth'); recalc(true); G.emit('inv'); return true; };
+export function lay(slot) { if (!S.c.equip[slot]) return false; S.c.equip[slot] = null; return off(); }
+export function strip() {
+  const e = S.c.equip, on = Object.keys(e).filter((k) => e[k]); if (!on.length) return false;
+  const shed = S.c.shed || (S.c.shed = {}); for (const k of on) { shed[k] = e[k]; e[k] = null; } return off();
+}
+const toPut = () => Object.entries(S.c.shed || {}).filter(([k, id]) => ITEMS[id] && count(id) && !S.c.equip[k]);
+export const canReclad = () => toPut().length > 0;
+export function reclad() { const L = toPut(); S.c.shed = null; if (!L.length) return false; for (const [k, id] of L) S.c.equip[k] = id; return off(); }
 /* Healing, step one of the brewed flask (docs/design/healing.md, his C of 23 Dec 2026; Session 3447). The flask is the
    only thing that heals at once. It is no row of the pack: the pack's page shows it from this (ui/panels.js), and it
    cannot be sold or dropped because it is not carried as a thing. Its name and its line are plain drafts */
@@ -633,7 +648,7 @@ export function recalc(look) {
     /* the body's look first, then what is worn on head, hands and legs over it (dressed, above) */
     p.base = { ...p.plain, ...bodyOf(c.look) };
     const d = dressed(c.equip, p.base);
-    p.weapon = d.weapon; p.shield = !!shield; p.off = d.off; p.glowBlade = !!(w && w.glow); p.rebuild(d.spec);
+    p.weapon = d.weapon; p.shield = !!shield; p.off = d.off; p.inLinen = !!d.spec.linen; p.glowBlade = !!(w && w.glow); p.rebuild(d.spec);
   }
 }
 
