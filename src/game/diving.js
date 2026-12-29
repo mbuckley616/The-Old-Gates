@@ -186,7 +186,7 @@ export const Diving = {
     if (go > 0.1) { const was = this.lastPh || 0; if ((was < 0.16 && this.ph >= 0.16) || (was < 0.84 && this.ph >= 0.84)) say('stroke_under', p.pos, fast ? 0.7 : 0.45); } this.lastPh = this.ph;
     const face = wl > 0.1 ? sat(0.35 + 0.65 * (H.x * wx + H.y * wy + H.z * wz) / wl) : 0;   /* turned away from where it is wanted, it does not drive */
     const drive = go * pace * D.drag * (0.42 + push) * (aim ? 0.3 : 1) * face;
-    if (this.spear && gripped) { const q = SPEAR.speed * (1 - 0.13 * gripped); v.x = damp(v.x, 0, 4, dt); v.y = damp(v.y, q, 5, dt); v.z = damp(v.z, 0, 4, dt); }
+    if (this.spear && gripped) { const q = SPEAR.speed * Math.max(0.3, 1 - 0.13 * gripped); v.x = damp(v.x, 0, 4, dt); v.y = damp(v.y, q, 5, dt); v.z = damp(v.z, 0, 4, dt); }
     else if (gripped) { v.x = damp(v.x, 0, 1.4, dt); v.z = damp(v.z, 0, 1.4, dt); v.y = damp(v.y, -this.hold.sink[gripped] * (0.8 + 0.3 * Math.sin(this.t * 3.6)), 2.2, dt); }
     else if (this.spear) { v.x = damp(v.x, H.x * SPEAR.speed, SPEAR.gather, dt); v.y = damp(v.y, H.y * SPEAR.speed, SPEAR.gather, dt); v.z = damp(v.z, H.z * SPEAR.speed, SPEAR.gather, dt); }
     else {
@@ -211,7 +211,7 @@ export const Diving = {
     L.hang = damp(L.hang, go > 0.1 || this.spear || this.plunging > 0.05 ? 0 : clamp(1 - (sp - 0.6) / 2.2, 0, 1), 2.6, dt); if (gripped && !this.spear) { this.plunging = 0; this.pitch = damp(this.pitch, 0, 3, dt); L.hang = damp(L.hang, 1, 7, dt); L.up = damp(L.up, 1, 6, dt); } /* (held: upright, and fighting for the top of it) */ L.pitch = this.pitch; L.arch = damp(L.arch, 0, 5, dt);
 
     /* breath, and what it is to have none */
-    if (!this.spear) this.breath = Math.max(0, this.breath - dt * (gripped ? D.held : fast ? D.burn : 1) * (p.warm > 0 ? 0.75 : 1));
+    if (!this.spear) this.breath = Math.max(0, this.breath - dt * (gripped ? D.held * (this.hold.burn ? this.hold.burn() : 1) : fast ? D.burn : 1) * (p.warm > 0 ? 0.75 : 1));
     if (this.breath <= 0 && !p.dead) {
       this.gulp += dt; p.hp -= (gripped ? D.pressed : D.hurt) * dt; if (this.gulp > 1.1) { this.gulp = 0; say('gulp', p.pos, 1); G.cam.shake(0.2); G.emit('playerHurt'); Under.burst(p, 14); }
       if (p.hp <= 0) { p.hp = 0; p.drowned = true; p.onDie(p, 0, 0); return; }
