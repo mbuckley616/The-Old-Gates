@@ -148,6 +148,7 @@ const ways = (list, leave) => ({
 });
 /* a soldier with a line of his own that is true of where he stands greets you with it, as he does on the road */
 const own = () => { const n = Talk.npc; return n && n.talkId === 'patrol' && speaks(n) && (!n.says || n.says.some((k) => PATROL_WHEN[k] && PATROL_WHEN[k](n))) ? TALK.patrol.nodes.hub[0]() : ''; };
+{ const H = TALK.patrol.nodes.hub, say = H[0]; H[0] = () => met || (typeof say === 'function' ? say() : say); }   /* and on the road, where nobody is asked the way */
 TALK.way = { name: 'A guard', title: 'On watch', root: () => 'hub', nodes: {
   hub: [() => met || own() || greet(), [[LOOKING, 'list'], ['Nothing.', null]]],
   told: [told, [['Where else?', 'list'], ['Thank you.', null]]],
@@ -224,9 +225,9 @@ function keeper(i) {
 const here = (c) => !c.gone && !c.path && !!c.at && !!c.rig && c.at.does !== 'drill' && !G.roomfolk.asleep(c);
 /* which talk is opened with one who is spoken to (game/play.js) */
 export function talkOf(npc) {
-  if (!npc.askId) return npc.talkId; const t = townHere(); saw = null; N = null;
+  met = ''; if (!npc.askId) { if (npc.talkId === 'patrol') met = hail(G.region); return npc.talkId; } const t = townHere(); saw = null; N = null;
   if (npc.askId === 'innkeeper') { saw = t && t.inns.find((i) => keeper(i) === npc); return saw ? saw.talk || 'innkeeper' /* one with a name has talk of their own, which leads to this page (world/oda.js; Session 3901) */ : npc.talkId; }
-  met = t ? hail(t.region) : '';
+  met = t || npc.talkId === 'patrol' ? hail(G.region) : '';
   return t ? 'way' : npc.talkId;   /* the same soldier out on the road says what he always has */
 }
 

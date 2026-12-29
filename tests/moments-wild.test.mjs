@@ -355,10 +355,11 @@ try {
     const A = G.askway, p = G.player, S = G.S, { Talk } = await import('./src/game/quests.js'), was = G.noDraw, bad = [], out = {}; G.noDraw = true;
     const tick = async (id) => { G.jump(id); G.run(10, 1 / 30); await new Promise((r) => setTimeout(r, 200)); G.run(40, 1 / 30); };
     out.hail = []; const { HAIL } = await import('./src/game/welcome.js'), { actAs } = await import('./src/actors/faces-show.js');
-    for (const jump of ['patrol', 'hearthwick', 'mark-guards', 'coast-guard', 'ask-guard']) {
+    for (const jump of ['patrol', 'hearthwick', 'thorngate', 'mark-guards', 'coast-guard', 'ask-guard']) {
       await tick(jump);
       /* a soldier, a guard or one of the watch there greets one of the Mark by what they are, the first time and no more (game/welcome.js; Session 4102) */
-      actAs('markwoman'); G.run(4, 1 / 30); const man = A.talkers(p)[0]; if (man) { const heard = () => { Talk.open(A.talkOf(man.npc), man.npc); const t = Talk.view.text; Talk.close(); return t; }, a = heard(), b = heard(); if (Talk.id === null && a === HAIL[G.region].mark.replace('{mark}', 'Markwoman') && b !== a && b.length > 5) out.hail.push(G.region); }
+      actAs('markwoman'); G.run(4, 1 / 30); const { Patrol } = await import('./src/world/patrol.js'), T = Object.values(A.TOWNS), men = [...T.flatMap((t) => (t.men && t.region === G.region ? t.men() : [])), ...Patrol.posts.flatMap((o) => (o.zone === G.zone && o.men) || []), ...Object.values(Patrol.pairs).flat()].filter((m) => m.rig && m.rig.root.visible && (G.region === 'vale' /* the two on the road */ || T.some((t) => t.region === G.region && t.holds(m.st.x, m.st.z)))).sort((a, b) => Math.hypot(a.st.x - p.pos.x, a.st.z - p.pos.z) - Math.hypot(b.st.x - p.pos.x, b.st.z - p.pos.z));
+      if (men[0]) for (let i = 0; i < 12; i++) { const m = men[0].st; p.pos.set(m.x + Math.sin(i < 6 ? 0 : m.yaw) * -1.4, m.y, m.z - Math.cos(i < 6 ? 0 : m.yaw) * 1.4); G.run(1, 1 / 30); } const man = A.talkers(p)[0] || (G.prompt && men[0] && { npc: men[0] }); if (man) { const heard = () => { Talk.open(A.talkOf(man.npc), man.npc); const t = Talk.view.text; Talk.close(); return t; }, a = heard(), b = heard(); if (Talk.id === null && a === HAIL[G.region].mark.replace('{mark}', 'Markwoman') && b !== a && b.length > 5 && !out.hail.includes(G.region)) out.hail.push(G.region); }
       for (const t of Object.values(A.TOWNS)) if (t.region === G.region) for (const q of t.places) {
         const d = A.doorOf(q), v = d && { x: d.x, z: d.z }; if (!d) { bad.push(t.id + ':' + q.id + ' has no door'); continue; }
         if (!q.room && (G.Zones[t.region].resolve(v, 0.3, G.Zones[t.region].groundAt(d.x, d.z, 1000), 1.7) && Math.hypot(v.x - d.x, v.z - d.z) > 0.3)) bad.push(t.id + ':' + q.id + ' in a wall');
