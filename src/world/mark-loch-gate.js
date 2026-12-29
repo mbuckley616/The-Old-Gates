@@ -58,7 +58,7 @@ export function* gate(g, zone) {
 
   /* ---- the doors: a leaf each side of the light, 48 m from edge to edge, and what is cut across the two */
   { const H = 101, W = 24.5; for (const s of [-1, 1]) { S.ink(INK.black, KINDS.door); const p = (a, b, y0, y1, d0) => B(min(s * a, s * b), max(s * a, s * b), y0, y1, d0, 9, 0.3, { back: 1 }); p(1.5, W, -1, H, 4.4); S.ink(INK.dark, KINDS.door);
-      p(1.15, 3.6, -1, H, 3.1); p(W - 3.4, W, -1, H, 3.3); for (const y of [0, H * 0.34, H - 4]) p(3.6, W - 3.4, y, y + 3.6, 3.5);   /* the frame of a leaf */
+      p(1.15, 3.6, -1, H, 3.1); p(W - 3.4, W - 0.12, -1, H, 3.3); for (const y of [0, H * 0.34, H - 4]) p(3.6, W - 3.4, y, y + 3.6, 3.5);   /* the frame of a leaf */
       hard(min(s * 0.35, s * W), max(s * 0.35, s * W), -1, H, 3, 9);
       /* the edge that meets the other's slopes back, and the light is on it */
       const f = (y, w) => P(s * lerp(0.28, 1.15, (w + 1) / 2), Y0 + y, lerp(6.4, 3.05, (w + 1) / 2)); R.strip(f, 0.2, H * 0.985, 0.5, 0, 2.4); S.ink(INK.black, KINDS.door).quad([s * 0.28, Y0 - 1, 6.5], [s * 1.2, Y0 - 1, 3.12], [s * 1.2, Y0 + H, 3.12], [s * 0.28, Y0 + H, 6.5], [s * 4, Y0 + H / 2, 7], 0.9, [0, 0], [4, 0], [4, H], [0, H]);
@@ -87,11 +87,11 @@ export function* gate(g, zone) {
       side(80, 97, y, y1 - 0.05, -14 + j(), 0, 0.4, { back: 1 }); y = y1; c++;
     }
     h2(53, 80, -40, LOAD.y0, -34, 0); h2(97, 113, -40, 40, -42, 0); h2(97, 111.4, 40, 84, -38, 0); h2(97, 110, 84, LOAD.y0, -34, 0); h2(80, 97, -40, LOAD.y0, -14, 0);
-    S.ink(INK.c, KINDS.cut); for (const [y0, d] of [[40, -43], [84, -39]]) side(96, 114, y0 - 1.6, y0 + 0.6, d - 0.6, -20, 0.4);
-    S.ink(INK.c, KINDS.cut); side(78, 99, 128, 134, -40, -12, 0.8); h2(78, 99, 128, 134, -40, -12);   /* the stone across the slot that the chains go over */
+    S.ink(INK.c, KINDS.cut); for (const [y0, d] of [[40, -43], [84, -39]]) side(96, 114, y0 - 1.6, y0 + 0.6, d - 0.6, -20, 0.4), floor(zone, min(s * 96, s * 114), max(s * 96, s * 114), d - 0.6, -20, Y0 + y0 + 0.6);
+    S.ink(INK.c, KINDS.cut); side(78, 99, 128, 134, -40, -12, 0.8); h2(78, 99, 128, 134, -40, -12); floor(zone, min(s * 78, s * 99), max(s * 78, s * 99), -40, -12, Y0 + 134);   /* the stone across the slot that the chains go over */
     for (const [u, k] of [[56.6, 1.6], [101.6, 1.5]]) R.up(s * u, Y0 + 6, Y0 + (u > 90 ? 38 : 142), u > 90 ? -42.6 : -34.6, k, u > 90 ? 1.5 : 3.1, 0.9); R.up(s * 88.5, Y0 + 14, Y0 + 124, -14.6, 3.4, 3.4, 0.6);
     /* the weight, on two chains; the one on the north has gone down as the other went up */
-    const wy = s > 0 ? 62 : 22, f = S.f; S.ink(INK.d, KINDS.cut); side(81.6, 95.4, wy, wy + 24, -33, -18, 1.4); S.ink(INK.c, KINDS.cut); side(80.9, 96.1, wy + 19, wy + 22, -33.8, -17.2, 0.6); side(80.9, 96.1, wy + 2, wy + 4.4, -33.8, -17.2, 0.6); side(85, 92, wy + 23.6, wy + 27, -29, -22, 0.7); h2(80.9, 96.1, wy, wy + 24, -33.8, -17.2);
+    const wy = s > 0 ? 62 : 22, f = S.f; S.ink(INK.d, KINDS.cut); side(81.6, 95.4, wy, wy + 24, -33, -18, 1.4); S.ink(INK.c, KINDS.cut); side(80.9, 96.1, wy + 19, wy + 22, -33.8, -17.2, 0.6); side(80.9, 96.1, wy + 2, wy + 4.4, -33.8, -17.2, 0.6); side(85, 92, wy + 23.6, wy + 27, -29, -22, 0.7); h2(80.9, 96.1, wy, wy + 24, -33.8, -17.2); floor(zone, min(s * 81.6, s * 95.4), max(s * 81.6, s * 95.4), -33, -18, Y0 + wy + 24);
     R.along(Y0 + wy + 11.7, s * 88.5 - 5.4, s * 88.5 + 5.4, -33.35, 2.9, 2.9, 1.15); S.ink(0x3a3c42, KINDS.door); for (const u of [85.5, 91.5]) for (let q = wy + 25, k = 0; q < 129; q += 2.7, k++) { S.in(k % 2 ? tilt(s * u, Y0 + q + 1.5, -25.5, PI / 2) : tilt(s * u, Y0 + q + 1.5, -25.5)); for (const [a0, a1, b0, b1] of [[-1.05, -0.5, -1.9, 1.9], [0.5, 1.05, -1.9, 1.9], [-0.55, 0.55, 1.35, 1.9], [-0.55, 0.55, -1.9, -1.35]]) S.block(a0, a1, b0, b1, -0.32, 0.32, 0.12); } S.in(f);
     hang(s * 81, s * 96, wy, -32.6, 26, 7); hang(s * 81, s * 96, 128, -39, 30, 9); hang(s * 97, s * 112, 84, -39.4, 20, 5); hang(s * 97, s * 112, 40, -43.4, 18, 6); yield;
   }
@@ -99,13 +99,13 @@ export function* gate(g, zone) {
   /* ---- the load. It is one stone, and it is broken: what is on the north of the break has come down two metres and leans */
   { const L = LOAD, c = L.crack, e = 1.3; S.ink(INK.c, KINDS.cut); const cut = (y) => c + 3.4 * sin(y * 0.33) + (y - 159) * 0.22, f0 = S.f; const part = (q, u0, u1, k) => { S.in(q); const n = 5, Y = [...Array(n + 1)].map((_, i) => lerp(L.y0, L.y1, i / n)), left = u0 === null; for (let i = 0; i < n; i++) { const [a, b] = [Y[i], Y[i + 1]], A = left ? cut(a) + 0.5 : u1 === null ? cut(a) - 0.5 : 0, D = left ? cut(b) + 0.5 : cut(b) - 0.5, x0 = (v) => (left ? v : u0), x1 = (v) => (left ? u1 : v), w = i === 0 ? e : 0, t = i === n - 1 ? e : 0; S.hexa([[x0(A), Y0 + a, L.d0 + w], [x1(A), Y0 + a, L.d0 + w], [x1(A), Y0 + a, L.d1], [x0(A), Y0 + a, L.d1], [x0(D), Y0 + b, L.d0 + t], [x1(D), Y0 + b, L.d0 + t], [x1(D), Y0 + b, L.d1], [x0(D), Y0 + b, L.d1]], k * (i % 2 ? 1.02 : 0.98)); } S.in(f0); };
     const lean = (u, y, d) => P(u, y - (u < 20 ? (20 - max(u, -L.half)) * 0.0 + 1.9 * (1 + (u - 14) / 126) : 0), d - 0.5);
-    part(P, null, L.half, 1); part(lean, -L.half, null, 0.96); hard(-L.half, L.half, L.y0 - 1.5, L.y1, L.d0, L.d1); { const f = floor(zone, -L.half, L.half, L.d0, L.d1, Y0 + L.y1); f.in = undefined; }
+    part(P, null, L.half, 1); part(lean, -L.half, null, 0.96); hard(c, L.half, L.y0, L.y1, L.d0, L.d1); hard(-L.half, c, L.y0 - 1.6, L.y1 - 2, L.d0, L.d1); floor(zone, c, L.half, L.d0, L.d1, Y0 + L.y1); floor(zone, -L.half, c, L.d0, L.d1, (x, z) => { const u = (c - L.half) / 2 - z; return Y0 + L.y1 - 1.9 * (1 + (u - 14) / 126); });   /* (z is north, u is south) */
     /* a lip under it and over it, and the writing between: signs as tall as a house, the first thing that can be read from the strait */
     for (const [u0, u1, q] of [[c + 6, L.half + 1, P], [-L.half - 1, c - 6, lean]]) { S.in(q); for (const [y0, y1, o] of [[L.y0 + 0.4, L.y0 + 3.2, 1.6], [L.y1 - 3.6, L.y1 - 0.4, 2]]) for (let u = u0; u < u1 - 1; ) { const w = min(u1 - u, 17 + S.rnd() * 9); B(u, u + w - 0.1, y0, y1, L.d0 - o, L.d0 + 3, 0.4); u += w; } S.in(f0);
       for (const [y, hw, size, str] of [[L.y0 + 12.8, 4.2, 8.4, 1.25], [L.y0 + 6, 0.8, 1.6, 0.7], [L.y1 - 5.6, 0.8, 1.6, 0.7]]) R.strip((k, w) => { const p = q(k, Y0 + y + w * hw, L.d0 - 0.12); return p; }, u1 - 4, u0 + 3, hw, size, str, { level: true }); }
     hang(-L.half, c - 4, L.y0 - 1.9, L.d0 - 0.6, 210, 9); hang(c + 4, L.half, L.y0 + 0.3, L.d0 - 0.6, 170, 11);
     /* what stands on it: three courses, each further back, to where the mountain takes it */
-    let y = L.y1; for (const [hw, h, d, q] of [[96, 12, -38, 7], [74, 12, -31, 5], [47, 11, -24, 3]]) { S.ink(TONES[q % 6], KINDS.cut); let u = -hw; for (let i = 0; i < q; i++) { const w = hw * 2 / q; B(u, u + w - 0.12, y - 0.3, y + h - S.rnd() * 0.8, d + (S.rnd() - 0.5) * 1.6, 40, 0.8, { back: 1 }); u += w; } hard(-hw, hw, y - 0.3, y + h - 0.8, d, 40); R.along(Y0 + y + h * 0.5, -hw + 6, hw - 6, d - 0.95, 1.3, 2.6, 0.7); hang(-hw, hw, y + 0.2, d - 0.2, 20, 2); y += h; }
+    let y = L.y1; for (const [hw, h, d, q] of [[96, 12, -38, 7], [74, 12, -31, 5], [47, 11, -24, 3]]) { S.ink(TONES[q % 6], KINDS.cut); let u = -hw; for (let i = 0; i < q; i++) { const w = hw * 2 / q; B(u, u + w - 0.12, y - 0.3, y + h - S.rnd() * 0.8, d + (S.rnd() - 0.5) * 1.6, 40, 0.8, { back: 1 }); u += w; } hard(-hw, hw, y - 0.3, y + h - 0.8, d, 40); floor(zone, -hw, hw, d, 40, Y0 + y + h - 0.4); R.along(Y0 + y + h * 0.5, -hw + 6, hw - 6, d - 0.95, 1.3, 2.6, 0.7); hang(-hw, hw, y + 0.2, d - 0.2, 20, 2); y += h; }
   } yield;
 
   /* ---- the two, and the pillar each has on his back. The pillar is not dressed: it is the mountain, in the lengths it was quarried in */

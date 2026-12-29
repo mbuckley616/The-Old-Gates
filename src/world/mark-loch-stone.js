@@ -18,6 +18,8 @@ export const tilt = (u, y, d, yaw = 0, rx = 0, rz = 0) => { const m = new THREE.
 export const KINDS = { cut: 0, rock: 1, door: 2, pave: 3 };
 const min = Math.min, max = Math.max;
 
+/* the outline round a scatter of places on the plan, bulging everywhere, no corner of it nearer than a hand to the next */
+const around = (C) => { C.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const half = (L) => { const H = []; for (const q of L) { while (H.length > 1 && (H[H.length - 1][0] - H[H.length - 2][0]) * (q[1] - H[H.length - 2][1]) - (H[H.length - 1][1] - H[H.length - 2][1]) * (q[0] - H[H.length - 2][0]) <= 1e-6) H.pop(); H.push(q); } H.pop(); return H; }, R = [...half(C), ...half(C.slice().reverse())], out = []; for (const q of R) { const l = out[out.length - 1]; if (!l || Math.hypot(l[0] - q[0], l[1] - q[1]) > 0.15) out.push(q); } while (out.length > 3 && Math.hypot(out[0][0] - out[out.length - 1][0], out[0][1] - out[out.length - 1][1]) < 0.15) out.pop(); return out; };
 export class Hew {
   constructor(seed = 4012) { this.p = []; this.n = []; this.c = []; this.u = []; this.s = seed >>> 0; this.col = [1, 1, 1]; this.k = 0; this.bare = 0; this.f = P; }
   rnd() { this.s = (Math.imul(this.s, 1664525) + 1013904223) >>> 0; return this.s / 4294967296; }
@@ -64,6 +66,14 @@ export class Hew {
     const { P: Q, N, I, shade, of } = o, O = f(0, 0, 0), n = Q.length / 3, A = new Float64Array(n * 3), B = new Float64Array(n * 3); for (let i = 0; i < n; i++) { const a = f(Q[i * 3], Q[i * 3 + 1], Q[i * 3 + 2]), b = f(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]); for (let q = 0; q < 3; q++) { A[i * 3 + q] = a[q]; B[i * 3 + q] = b[q] - O[q]; } }
     for (let t = 0; t < I.length; t += 3) { let [a, b, c] = [I[t], I[t + 1], I[t + 2]]; const e = (p, q, k) => A[p * 3 + k] - A[q * 3 + k], x = e(b, a, 1) * e(c, a, 2) - e(b, a, 2) * e(c, a, 1), y = e(b, a, 2) * e(c, a, 0) - e(b, a, 0) * e(c, a, 2), z = e(b, a, 0) * e(c, a, 1) - e(b, a, 1) * e(c, a, 0); if (x * B[a * 3] + y * B[a * 3 + 1] + z * B[a * 3 + 2] < 0) [b, c] = [c, b];
       for (const i of [a, b, c]) { const s = shade[i] * see(of[i]); this.p.push(A[i * 3], A[i * 3 + 1], A[i * 3 + 2]); this.n.push(B[i * 3], B[i * 3 + 1], B[i * 3 + 2]); this.c.push(this.col[0] * s, this.col[1] * s, this.col[2] * s); this.u.push(Q[i * 3] + Q[i * 3 + 2] * 0.7, Q[i * 3 + 1], kind(of[i]), this.bare); } }
+    return this;
+  }
+  /* solid as it is drawn, for a thing with no straight side to it: what was laid since `from` (`this.p.length` then) is cut across every `step` metres up, and each cut is a solid to its own outline, with
+     footing on it. `low`: how far under its lowest cut it goes on being solid */
+  hug(zone, from, step = 0.6, low = 6) {
+    const Q = this.p; let a = 1e9, b = -1e9; for (let i = from + 1; i < Q.length; i += 3) { if (Q[i] < a) a = Q[i]; if (Q[i] > b) b = Q[i]; } const n = Math.max(1, Math.round((b - a) / step));
+    for (let k = 1; k <= n; k++) { const y = a + (b - a) * (k - 0.12) / n, C = []; for (let t = from; t < Q.length; t += 9) for (let e = 0; e < 3; e++) { const i = t + e * 3, j = t + (e + 1) % 3 * 3, u = Q[i + 1] - y, v = Q[j + 1] - y; if (u < 0 !== v < 0) { const f = u / (u - v); C.push([Q[i] + (Q[j] - Q[i]) * f, Q[i + 2] + (Q[j + 2] - Q[i + 2]) * f]); } }
+      if (C.length < 3) continue; const H = around(C); if (H.length < 3) continue; zone.prism(H, k === 1 ? a - low : a + (b - a) * (k - 1.12) / n, y - 0.06); zone.prism(H, 0, 0, y); }
     return this;
   }
   mesh(name, material = hewn()) {
