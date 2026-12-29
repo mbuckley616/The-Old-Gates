@@ -45,7 +45,7 @@ export function townSheet(id, px) {
 
 /* ---- the signs: few enough to learn ---- */
 export const SIGNS = {
-  inn: 'An inn', smith: 'A smith', shop: 'A shop', stall: 'Somebody selling, no door', great: 'A great house or hall', temple: 'A church or chapel', guild: 'A guild or mages’ house', home: 'A house', stable: 'A stable', down: 'A way down', gate: 'A great gate', quay: 'A quay', own: 'Your own room', bed: 'A bed', shrine: 'A wayshrine', person: 'Somebody with something for you',
+  inn: 'An inn', smith: 'A smith', shop: 'A shop', stall: 'Somebody selling, no door', great: 'A great house or hall', temple: 'A church or chapel', guild: 'A guild or mages’ house', home: 'A house', stable: 'A stable', down: 'A way down', gate: 'A great gate', quay: 'A quay', harbour: 'Where ships are mended', own: 'Your own room', bed: 'A bed', shrine: 'A wayshrine', person: 'Somebody with something for you',
 };
 /* read in this order: the first that answers */
 const READ = [['own', /^your /i], ['down', /crypt|vault|tunnel|cellar|mine|workings|barrow|climb down the/i], ['inn', /\binn\b|hammer and sheaf/i], ['home', /^the house at/i], ['gate', /\bgate$|great gate|lesser gate/i], ['temple', /church|chapel|oratory|shrine/i], ['smith', /smith|armory|forge/i], ['stable', /stable/i], ['guild', /guild|library|mages|round hall|of stars|observatory/i], ['great', /hall|palace|gallery|kitchens|guardroom|fort\b|barracks|herald|keep|watch|chain tower|office|furnace/i], ['shop', /shop|baker|draper|apothecary|seller|supplies|warehouse|store|mender|loft|rope walk|chandler/i]];
@@ -119,7 +119,7 @@ export function placesIn(id) {
 /* ---- drawn: a dark disc with its sign in paper on it; one shut is a ring, the sign in ink; a second way in is a dot ---- */
 const P = {
   inn: 'M-6 3.5V-4M-6 1H6V3.5M6 1V-.6Q6-2-2.5-2', smith: 'M-5-3.5H5.5Q4.5-.5 1.5-.3V2H3.5V4H-3.5V2H-1.5V-.3Q-4.5-.6-5-3.5Z', shop: 'M-4.5-1.5H4.5L3.6 5H-3.6ZM-2.4-1.5V-2.6Q0-6 2.4-2.6V-1.5', great: 'M-5 5V-4H-3V-2.4H-1V-4H1V-2.4H3V-4H5V5Z', temple: 'M0-6V5.5M-3.4-2.4H3.4', guild: 'M0-3.4Q-2.6-5-5.6-4V3.4Q-2.6 2.6 0 4.2 2.6 2.6 5.6 3.4V-4Q2.6-5 0-3.4V4.2',
-  home: 'M-5.4 0 0-5 5.4 0M-3.8-.8V4.6H3.8V-.8', stable: 'M-3.6 4.6Q-6.4-5 0-5 6.4-5 3.6 4.6M-1.7 4.2Q-3.4-2.4 0-2.4 3.4-2.4 1.7 4.2', down: 'M-5.4-3.8H-2V-.8H1.4V2.2H5V5', gate: 'M-4.6 5V-1Q-4.6-5.4 0-5.4 4.6-5.4 4.6-1V5M0-5V5', quay: 'M0-3.6V5M-2.8-1.2H2.8M-5 1Q-4.4 5 0 5 4.4 5 5 1M-1.2-4.6A1.2 1.2 0 1 0 1.2-4.6 1.2 1.2 0 1 0-1.2-4.6', own: 'M-4.6 0A2.1 2.1 0 1 0-.4 0 2.1 2.1 0 1 0-4.6 0M-.4 0H5.6V2.6M3 0V2',
+  home: 'M-5.4 0 0-5 5.4 0M-3.8-.8V4.6H3.8V-.8', stable: 'M-3.6 4.6Q-6.4-5 0-5 6.4-5 3.6 4.6M-1.7 4.2Q-3.4-2.4 0-2.4 3.4-2.4 1.7 4.2', down: 'M-5.4-3.8H-2V-.8H1.4V2.2H5V5', gate: 'M-4.6 5V-1Q-4.6-5.4 0-5.4 4.6-5.4 4.6-1V5M0-5V5', quay: 'M0-3.6V5M-2.8-1.2H2.8M-5 1Q-4.4 5 0 5 4.4 5 5 1M-1.2-4.6A1.2 1.2 0 1 0 1.2-4.6 1.2 1.2 0 1 0-1.2-4.6', harbour: 'M0-3.6V5M-2.8-1.2H2.8M-5 1Q-4.4 5 0 5 4.4 5 5 1M-1.2-4.6A1.2 1.2 0 1 0 1.2-4.6 1.2 1.2 0 1 0-1.2-4.6', own: 'M-4.6 0A2.1 2.1 0 1 0-.4 0 2.1 2.1 0 1 0-4.6 0M-.4 0H5.6V2.6M3 0V2',
   bed: 'M-6 3.5V-4M-6 1H6V3.5', shrine: 'M0-6 1.5-1.5 6 0 1.5 1.5 0 6-1.5 1.5-6 0-1.5-1.5Z', person: 'M0-5V1.6M0 4V5', stall: 'M-4.5-1.5H4.5L3.6 5H-3.6ZM-2.4-1.5V-2.6Q0-6 2.4-2.6V-1.5',
 };
 const INK = '#2e1c0c', PAPER = '#efe0b8', RED = '#7a2418';
