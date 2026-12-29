@@ -6,8 +6,8 @@
 //  - HER GUARD. The haft is held across, and turned to you. A plain blow or a shot from the front is met by it for nothing; one with weight in it beats it down, once.
 //  - SHE READS YOU. The same button again and again, and the next is waited for: it is knocked off its line, she laughs, and what follows is quick (`ANSWER`). Change the button and she
 //    has lost the count. A shot the same, from the third of a run: until then an arrow from across the deck goes in.
-//  - RUNS of two, three and four (`RUNS`). Every swing has its own whole wind-up, 0.43 s at the least, and the light on the edge before it lands; the bell at her belt rings as a run
-//    begins. The last of each is thrown with all of her behind it, and leaves her bent over an axe that is down in the planks: that is when to hit her (`SPENT`).
+//  - RUNS of two, three and four (`RUNS`). Every swing has its own whole wind-up, 0.43 s at the least, and the light on the edge before it lands. Wilf's bell rings at her belt with her
+//    steps, and is still for the moment before a run begins. The last of each is thrown with all of her behind it, and leaves her bent over an axe that is down in the planks: that is when to hit her (`SPENT`).
 //  - DIRTY. A boot in the middle, which no guard stops and which throws you: into a rail, and you are winded against it. It is told by her knee. She kicks one who only stands behind a guard.
 //  - THE DECK. At sea, on a ship with yards over it, she takes hold of a hanging line and comes at you by it with both feet. She steps back out of a blow she sees gathered, and comes in again.
 //  - SHE LAUGHS: with her face, her head thrown back and an arm held out to you, and nothing in her hand between you and her. (No sound of it: "none of them", core/voicelist.js.)
@@ -24,12 +24,12 @@ const slow = (keys, wind, extra, k = 1) => keys.map((q) => { const c = q.slice()
 const L1 = MOVES.light1.keys, L2 = MOVES.light2.keys, L3 = MOVES.light3.keys, TH = MOVES.thrust.keys, RP = MOVES.riposte.keys, HV = MOVES.heavy.keys;
 
 /* ---- her blows. `link`: when the next of a run begins; `range`: from how near she begins it */
-export const CUT = { name: 'mi_cut', keys: slow(L1, 0.12, 0.36), dur: 1.02, hit: [0.53, 0.67], link: 0.74, dmg: 1.0, post: 1.0, lunge: [0.44, 0.64, 1.5], sfx: 'swing_light', stop: 0.05, tell: 0.53, range: 2.8 };
-export const BACK = { name: 'mi_back', keys: slow(L2, 0.11, 0.33), dur: 1.0, hit: [0.49, 0.62], link: 0.69, dmg: 1.0, post: 1.0, lunge: [0.41, 0.59, 1.4], sfx: 'swing_light', stop: 0.05, tell: 0.49, range: 2.8 };
+export const CUT = { name: 'mi_cut', keys: slow(L1, 0.12, 0.36), dur: 1.02, hit: [0.53, 0.67], link: 0.74, dmg: 1.0, post: 1.0, lunge: [0.44, 0.64, 1.9], sfx: 'swing_light', stop: 0.05, tell: 0.53, range: 2.8 };
+export const BACK = { name: 'mi_back', keys: slow(L2, 0.11, 0.33), dur: 1.0, hit: [0.49, 0.62], link: 0.69, dmg: 1.0, post: 1.0, lunge: [0.41, 0.59, 1.9], sfx: 'swing_light', stop: 0.05, tell: 0.49, range: 2.8 };
 /* the last of a run: over the head, held there while she looks at you, and down into the planks */
-export const CHOP = { name: 'mi_chop', keys: slow(L3, 0.17, 0.42), dur: 1.15, hit: [0.67, 0.79], dmg: 1.6, post: 2.0, lunge: [0.58, 0.76, 1.7], sfx: 'swing_heavy', stop: 0.09, tell: 0.67, range: 3.0, big: true, heavy: true, last: true };
+export const CHOP = { name: 'mi_chop', keys: slow(L3, 0.17, 0.42), dur: 1.15, hit: [0.67, 0.79], dmg: 1.6, post: 2.0, lunge: [0.58, 0.76, 2.2], sfx: 'swing_heavy', stop: 0.09, tell: 0.67, range: 3.0, big: true, heavy: true, last: true };
 /* the last of the four: round from as far back as she can reach, both hands to it */
-export const REAP = { name: 'mi_reap', keys: slow(HV, 0.3, 0.32), dur: 1.35, hit: [0.68, 0.86], dmg: 1.5, post: 2.0, lunge: [0.58, 0.84, 1.9], sfx: 'swing_heavy', stop: 0.09, tell: 0.68, range: 3.0, big: true, last: true };
+export const REAP = { name: 'mi_reap', keys: slow(HV, 0.3, 0.32), dur: 1.35, hit: [0.68, 0.86], dmg: 1.5, post: 2.0, lunge: [0.58, 0.84, 2.4], sfx: 'swing_heavy', stop: 0.09, tell: 0.68, range: 3.0, big: true, last: true };
 export const LEAP = { name: 'mi_leap', keys: slow(L3, 0.17, 0.44), dur: 1.3, hit: [0.7, 0.84], link: 0.95, dmg: 1.4, post: 1.6, lunge: [0.44, 0.78, 4.4], sfx: 'swing_heavy', stop: 0.08, tell: 0.7, range: 6, minRange: 2.8, last: true };
 export const ANSWER = { name: 'mi_answer', keys: slow(RP, 0.2, 0.17), dur: 1.05, hit: [0.44, 0.59], link: 0.7, dmg: 1.1, post: 1.0, lunge: [0.35, 0.55, 1.4], sfx: 'swing_light', stop: 0.06, tell: 0.44, range: 3.4 };
 const HAFT = [[0, 0.34, 1.02, -0.12, -0.7, 0.5, -0.3, 0, 0, 0], [0.3, 0.42, 1.14, 0.02, -0.5, 0.75, 0.1, -0.35, -0.12, 0], [0.5, 0.44, 1.08, 0.06, -0.3, 0.8, 0.2, -0.45, -0.16, 0], [1.1, 0.34, 1.02, -0.12, -0.7, 0.5, -0.3, 0, 0, 0]];
@@ -45,11 +45,11 @@ export const SLIP = { name: 'mi_slip', keys: [[0, 0.3, 1.0, -0.24, -0.18, 0.5, -
 const PARKED = { within: 2.4, swung: 1.6, secs: 9, cools: 1, knocks: 3, knock: 0.6, keeps: 0.4, earned: 1, missed: 0.8, steady: 5, trade: 2 };
 export const AGAIN = {
   runs: { near: [[[CUT, KICK], 2], [[BACK, CHOP], 2], [[CUT, BACK, CHOP], 3], [[CUT, BACK, KICK], 1], [[CUT, BACK, CUT, REAP], 3], [[KICK, CHOP], 1]], far: [[[LEAP], 2], [[LEAP, BACK, CHOP], 2]], rope: [[SWING, CHOP], [SWING]] },
-  wait: [0.8, 1.5], spent: 1.3, reads: 2, shots: 3, slip: 0.45, laugh: 0.3, rope: 0.5, twice: 0.5,
+  wait: [0.8, 1.5], spent: 1.3, reads: 2, shots: 4, slip: 0.45, laugh: 0.3, rope: 0.5, twice: 0.5,
 };
 export const FIRST = {
   runs: { near: [[[CUT, KICK], 2], [[BACK, CHOP], 3], [[CUT, BACK, CHOP], 2]], far: [[[LEAP], 1]], rope: null },
-  wait: [1.4, 2.4], spent: 1.8, reads: 2, shots: 4, slip: 0.2, laugh: 0.45, rope: 0, twice: 0,
+  wait: [1.4, 2.4], spent: 1.8, reads: 2, shots: 5, slip: 0.2, laugh: 0.45, rope: 0, twice: 0.3,
 };
 /* what goes in her captain's row */
 export const row = (T) => ({ mind: (e, targetOf) => mind(e, targetOf, T), poise: 1, parked: PARKED, turn: 9, keep: 1.4, run: 4.8, hurry: 5.6, fight: 2.8 });
