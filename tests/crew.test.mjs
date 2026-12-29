@@ -70,6 +70,16 @@ try {
     St.S.w.day++; run(2); out.push(more(), !!document.querySelector('.fed.on')); return out.join(',');
   });
   t.check('supper: your chair, one talk, no second that night; it mends you, and you are well fed until the next day’s', sup === 'Sit down to supper,crew_supper,move,Sit at the table,1,true,1.16 1.16,Well fed,false,1.00 1.00,false', sup);
+  /* the word goes round (Session 4054): the pointer is let go for the answers, which a mouse can click; one speaks, with their mouth and their hand, and nobody else moves theirs; and the view is given back */
+  const turnOf = await page.evaluate(() => {
+    const M = G.crewmates, d = G.sail.ship.deck, p = G.player, V = THREE.Vector3, had = G.Input.release; window.freed = 0; G.Input.release = function () { window.freed++; return had.call(this); }; St.S.w.day++; G.sky.hour = 19.1; run(2); d.world(0.55, -0.78, -3.0, p.pos); p.deck = d; p.vel.set(0, 0, 0); G.run(16, 1 / 30); window.yaw0 = G.cam.yaw - d.yaw; use(); for (let i = 0; i < 90 && !T.id; i++) G.run(1, 1 / 30); G.run(8, 1 / 30);
+    /* over so many frames: only the one whose line it is has a mouth and a hand at work, and the rest look at them */
+    window.hands = (n) => { const F = M.F, k3 = ['gervase', 'sera', 'idir'], him = k3.find((k) => F[k] === T.npc); let ok = true; for (let i = 0; i < n; i++) { G.run(1, 1 / 30); for (const k of k3) { const c = F[k].c, me = k === him; if (c.doing !== 'supper' || F[k].rig.talking !== me || (me ? c.act < 0.5 : c.act > 0.05 || c.bite > 0 || F[k].heeds !== T.npc)) ok = false; } } return [ok, him]; };
+    T.pick(0); G.run(18, 1 / 30); return [T.id, window.freed > 0, T.view.options.length, hands(12)].join(',');
+  });
+  await page.waitForTimeout(400); { const b = await page.locator('.t-opt').first().boundingBox(); await page.mouse.click(b.x + 20, b.y + b.height / 2); }
+  const back = await page.evaluate(() => { const out = [T.nid]; for (let i = 0; i < 9 && T.id; i++) { T.pick(0); G.run(40, 1 / 30); } run(6); out.push(T.id, Math.abs(G.cam.yaw - G.sail.ship.deck.yaw - window.yaw0) < 0.02, G.cam.narrow || 0, G.cam.most || 0, ['gervase', 'sera', 'idir'].every((k) => !G.crewmates.F[k].heeds && !G.crewmates.F[k].mood)); G.crewmates.getUp(); run(1); return out.join(','); });
+  t.check('at table one speaks and the others keep still, a mouse can click the answers, and the view is given back', turnOf === 'crew_supper,true,1,true,idir' && back === 's2,,true,0,0,true', turnOf + ' | ' + back);
   const ride = await page.evaluate(async () => {
     const C = G.crew, M = G.crewmates, d = G.sail.ship.deck, p = G.player, out = [], l = (f) => d.local(f.pos, new THREE.Vector3()), { Nav } = await import('/src/actors/shipmate.js'); const was = l(M.F.sera); G.sail.yaw += 0.6; run(1); out.push(l(M.F.sera).distanceTo(was) < 1e-6);
     /* every place they go to has a way to it from the deck */
