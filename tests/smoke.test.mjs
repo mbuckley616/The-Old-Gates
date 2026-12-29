@@ -993,9 +993,14 @@ try {
     const { Zone, Zones } = await import('./src/world/collide.js'), { Actor } = await import('./src/actors/actor.js'), out = [];
     const z = Zones['test:falls'] = new Zone('test:falls', () => 0); z.floor(0, 0, 3, 3, 0, 20, true); z.floor(20, 0, 3, 3, 0, (lx) => 20 + lx * 0.5, true);
     for (const x of [0, 20]) for (const hz of [60, 20, 12]) for (const from of [27.1, 31.7, 36.4]) { const a = new Actor({ id: 'test', x, z: 0, y: from, zone: 'test:falls' }); a.grounded = false; for (let n = 0; n < 400 && !a.grounded; n++) a.physics(1 / hz); if (Math.abs(a.pos.y - 20) > 0.5) out.push([x, hz, from, a.pos.y.toFixed(1)].join(' ')); }
+    /* and a stair laid so, 6 m up between two landings over solid stone, holds one who runs or leaps on it at a sprint's pace and at the wind's, up and down, in long steps as in short; and
+       nobody under its landing is lifted on to it (Session 4060: at thirty steps a second nobody could run up one) */
+    { const s = Zones['test:falls'] = new Zone('test:falls', () => 0), at = (v) => 10 + Math.max(0, Math.min(6, (v + 5) * 0.6)); s.floor(-11, 0, 6, 2, 0, 10, true); s.floor(0, 0, 5, 2, 0, (lx) => 13 + lx * 0.6, true); s.floor(11, 0, 6, 2, 0, 16, true); for (let i = 0; i < 10; i++) s.box(-4.5 + i, 0, 0.5, 2, 0, at(-5 + i) - 1, at(-5 + i) - 0.05);
+      for (const sp of [4.9, 7.3, 18]) for (const hz of [60, 30, 20]) for (const way of [1, -1]) for (const leap of [0, 1]) { const a = new Actor({ id: 'test', x: -9 * way, z: 0, y: way > 0 ? 10 : 16, zone: 'test:falls' }); let low = 9; for (let n = 0; n < 900 && a.pos.x * way < 9; n++) { if (leap && a.grounded && a.pos.x * way > -7) { a.vel.y = 6; a.grounded = false; } a.vel.x = sp * way; a.physics(1 / hz); low = Math.min(low, a.pos.y - at(a.pos.x)); } if (low < -0.35 || a.pos.x * way < 9) out.push(['stair', sp, hz, way > 0 ? 'up' : 'down', leap ? 'leaping' : 'running', a.pos.x.toFixed(1), low.toFixed(2)].join(' ')); }
+      for (const hz of [60, 30, 20]) for (const y of [8.3, 9.2, 9.6]) { s.floors.splice(0); s.floor(0, 0, 9, 2, 0, 10, true); s.floor(0, 0, 9, 2, 0, y, false); const a = new Actor({ id: 'test', x: -8, z: 0, y, zone: 'test:falls' }); let up = 0; for (let n = 0; n < 60; n++) { a.vel.x = 7.3; if (a.pos.x > 8) a.pos.x = -8; a.physics(1 / hz); up = Math.max(up, a.pos.y - y); } if (up > 0.05) out.push(['under', y, hz, up.toFixed(2)].join(' ')); } }
     delete Zones['test:falls']; return out;
   });
-  t.check('a raised floor holds one who falls on it, at sixty, twenty and twelve steps a second', falls.length === 0, falls.join(' | '));
+  t.check('a raised floor holds one who falls on it, at sixty, twenty and twelve steps a second; and a raised stair one who runs or leaps on it, up and down, and nobody under its landing is lifted on to it', falls.length === 0, falls.join(' | '));
 
   /* the page of every sound (index.html?sounds, listen.html; Session 3864): it opens without the world, and whatever sound there is in the code is on it by a name a player
      would know (src/soundlist.js). What is new and has no row is named here, and so is a sound of a name another has taken, which is one that nobody will ever hear */
