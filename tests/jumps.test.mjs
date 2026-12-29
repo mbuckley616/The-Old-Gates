@@ -1068,6 +1068,14 @@ try {
   });
   t.check('the Mark’s music: its written pieces with nothing out of place; the open snow’s outside its towns, the city’s within and in the port, the keep’s on its crag, each kept a little past the line; the night’s after half past six; and under the arches the river is heard and the wind is not', !markMusic.faults.length && markMusic.walk === 'mark-snow,mark-snow,mark-day,mark-day,mark-keep,mark-keep,mark-day,mark-day,mark-snow' && markMusic.dark === 'mark-day,mark-night,mark-keep,mark-snow' && markMusic.port === 'mark-day' && markMusic.arch === 'true,0' && markMusic.heard, JSON.stringify(markMusic));
 
+  /* indoors there, and the giant's music (Session 4050): asked of the modules, nobody in the hall */
+  const markIn = await page.evaluate(async () => {
+    const { AIRS, hallAt } = await import('/src/world/mark-sounds-in.js'), { MARKS } = await import('/src/core/mark-scores.js'), { SIGNS } = await import('/src/game/giantmusic.js'), { PIECES } = await import('/src/core/battle-scores.js'), { MARK_PARTS } = await import('/src/world/mark-parts.js');
+    const ids = MARK_PARTS.flatMap((q) => (q.rooms || []).map((r) => r.id)), a = hallAt(0, 0, 60, 0), b = hallAt(0, 0, 60, 3), from = (l) => [...new Set(l.map((r) => (r[3] && r[3].from) || 0))].sort().join('');
+    return { lost: Object.keys(AIRS).filter((k) => !ids.includes(k)), borne: a.bear > 0.5 && b.bear < 0.2 && b.vast === 1 && !b.chain, voices: from(MARKS['mark-hum'].staves), parts: from(PIECES.giant.body.staves), signs: ['palm', 'fists', 'slap'].every((k) => { const l = SIGNS[k](); return l.length && l.every(([u, v]) => v - u > 0.3 && v - u < 1.5); }) };
+  });
+  t.check('indoors on the Mark: every room given a bed is there; the gate’s hall is heard to carry its load until it does not; the hum has a voice for each of three faces and the giant’s piece something more for each part of his fight, and it knows when his hands fall', !markIn.lost.length && markIn.borne && markIn.voices === '0123' && markIn.parts === '023' && markIn.signs, JSON.stringify(markIn));
+
   /* the Vault of the Tide (Session 3649): its two pieces as written, the drain's as long as the drain; and its round wall's recesses,
      each a sill, a back and a head to one who stands in it, with the water never over the head of it while it is lifted out.
      And the ledge half way up its well (Session 3655): stepped off onto as the water passes, it is dry while the water goes on */
