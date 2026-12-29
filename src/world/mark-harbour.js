@@ -29,7 +29,7 @@ import { river, channel, basket, stall, crane, hang, HUNG } from './mark-harbour
 const ON = at(BERTH.ship[0] + 2, -8); START.markharbour = { zone: 'mark', on: ON, yaw: WATER, set: 0, v: 0 };
 const aboard = (lx, lz) => { const [X, Z] = ON, c = Math.cos(WATER), s = Math.sin(WATER); return [X + lx * c + lz * s, Z - lx * s + lz * c, WATER]; };
 const S_ = CITY.street, spot = (x, z, x2, z2) => { const [a, b] = at(x, z), [c, d] = at(x2, z2); return [a, b, Math.atan2(-(c - a), -(d - b))]; };
-{ const [x, z] = at(-4, -96); mapMark('mark', 'The Harbour', x, z, 'port'); }
+{ const [x, z] = at(-4, -96); mapMark('mark', 'The Harbour', x, z, 'post'); }
 
 /* the hill's foot behind the back wall and beyond the two side ones, let down out of sight: the land cannot fall sheer, and it leaned in through the stone (what is over it there is the terraces' own floor) */
 const [OX, OZ] = at(0, 0), hollow = (() => { const c = [[-56, -156], [48, -156], [-56, -84], [48, -84]].map(([x, z]) => at(x, z)), X = c.map((q) => q[0]), Z = c.map((q) => q[1]); return { box: [Math.min(...X), Math.max(...X), Math.min(...Z), Math.max(...Z)], y(x, z, h) { const C = Math.cos(WATER), N = Math.sin(WATER), dx = x - OX, dz = z - OZ, u = dx * C - dz * N, v = dx * N + dz * C; return u > -54.6 && u < 46.6 && v > -154.4 && v < -84 ? Math.min(h, -14) : h; } }; })();
