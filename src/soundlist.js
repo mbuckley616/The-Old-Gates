@@ -288,6 +288,7 @@ skillup A skill goes up`],
 ['Blows', 0, 'Your weapon', `
 swing_light@0.25 A quick swing
 swing_heavy A heavy swing
+swing_fourth The fourth swing of a chain
 riposte The answer after a parry
 bow_draw@0.7 Bow drawn
 bow_loose Bow let go

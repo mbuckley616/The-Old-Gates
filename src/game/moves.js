@@ -30,6 +30,16 @@ const K = {
     [0.29, 0.20, 1.38, -0.56, 0.00, 0.05, -1.00, 0.15, 0.28, 0.10],
     [0.35, 0.14, 0.88, -0.44, 0.00, -0.62, -0.78, 0.22, 0.40, 0.16],
     [0.52, 0.14, 0.86, -0.36, 0.00, -0.60, -0.70, 0.18, 0.30, 0.12], end(0.74)],
+  /* a sword's fourth blow (LONGER, below; Session 4077). The third has left the point low before the left foot: from there the blade is drawn on round to the left hip as the
+     back foot comes through, and goes up across from under, right over the right shoulder, with the whole turn of the body in it */
+  light4: [
+    [0.00, 0.10, 0.88, -0.36, -0.20, -0.60, -0.70, 0.30, 0.30, 0.14],
+    [0.15, -0.30, 0.90, -0.04, -0.72, -0.30, 0.50, 0.98, 0.20, 0.20],
+    [0.24, -0.32, 0.86, 0.02, -0.74, -0.34, 0.56, 1.06, 0.20, 0.22],
+    [0.30, -0.10, 0.96, -0.50, -0.50, -0.40, -0.78, 0.50, 0.16, 0.14],
+    [0.35, 0.20, 1.30, -0.58, 0.36, 0.14, -0.93, -0.08, 0.04, 0.06],
+    [0.41, 0.46, 1.66, -0.26, 0.66, 0.68, -0.30, -0.62, -0.10, 0.02],
+    [0.60, 0.46, 1.70, -0.12, 0.60, 0.78, -0.04, -0.68, -0.12, 0.02], end(0.86)],
   heavy: [
     [0.00, 0.44, 1.20, 0.16, 0.70, 0.30, 0.64, -0.60, -0.02, 0.06],
     [0.30, 0.46, 1.27, 0.30, 0.62, 0.22, 0.75, -0.98, -0.04, 0.11],
@@ -374,6 +384,7 @@ export const MOVES = {
   light1: { keys: K.light1, dur: 0.6, hit: [0.17, 0.31], chain: 0.3, stam: 11, dmg: 1.0, post: 1.0, lunge: [0.1, 0.27, 0.9], next: 'light2', sfx: 'swing_light', stop: 0.055, heavyAt: 0.12, light: true },
   light2: { keys: K.light2, dur: 0.6, hit: [0.16, 0.29], chain: 0.29, stam: 11, dmg: 1.05, post: 1.0, lunge: [0.08, 0.25, 0.8], next: 'light3', sfx: 'swing_light', stop: 0.055, heavyAt: 0.11, light: true },
   light3: { keys: K.light3, dur: 0.74, hit: [0.25, 0.36], chain: 0.42, stam: 14, dmg: 2.0, plain: 1.45, post: 1.7, lunge: [0.14, 0.32, 1.1], next: 'light1', sfx: 'swing_heavy', stop: 0.085, heavyAt: 0.16, light: true, third: true },
+  light4: { keys: K.light4, dur: 0.86, hit: [0.28, 0.41], chain: 0.48, stam: 16, dmg: 2.2, post: 2.2, lunge: [0.12, 0.34, 1.3], next: 'light1', sfx: 'swing_fourth', stop: 0.1, heavyAt: 0.2, light: true },
   heavy: { keys: K.heavy, dur: 0.98, hit: [0.37, 0.55], chain: 0.62, stam: 24, dmg: 2.0, post: 2.6, lunge: [0.3, 0.5, 1.5], next: 'light1', sfx: 'swing_heavy', stop: 0.11, hold: 0.3, big: true },
   thrust: { keys: K.thrust, dur: 0.66, hit: [0.18, 0.32], chain: 0.4, stam: 15, dmg: 1.5, post: 1.5, lunge: [0.1, 0.3, 2.6], next: 'light2', sfx: 'swing_light', stop: 0.08 },
   /* `low` is the same answer aimed down, for a foe that stands no higher than your chest (actors/player.js, LOW): the
@@ -555,6 +566,10 @@ export const HANDS = {
   wand: { quick: 'flick', held: 'bolt', moving: 'flick', answer: 'loosed', guard: 1, mage: true, harm: 'word' },
 };
 for (const k in HANDS) HANDS[k].name = k;
+/* LONGER: a chain with one blow more in it for a hand that knows its weapon (his idea, 29 Dec 2026: "sword 50 unlocks step 4 in the combo chain, a slightly more
+   powerful attack"; Session 4077; the plan for the other weapons is docs/design/longer-chains.md). `after` is the blow it follows, `at` the skill it wants. It is on
+   its link only (the world's flag `longer`) until he passes it. The breath (END) comes after the last blow of the chain as it then is */
+export const LONGER = { steel: { after: 'light3', blow: 'light4', skill: 'blade', at: 50 } };
 /* END: the breath after a chain of quick blows (his note, 29 Dec 2026: "we probably need to add a slight cooldown/buffer at the end of a combo chain, maybe
    like a 1 second pause. It's pretty easy to spam attacks right now"; Session 4077). `secs` a hand: from the moment its last blow is past landing, how long before
    another blow can begin. Everything but a blow is free in it: you walk, guard, roll, jump and drink, and none of those shortens it.
