@@ -13,12 +13,12 @@ import { S, ITEMS, count, take, give, pay } from '../game/state.js';
 import { STEPS } from '../game/metals.js';
 import { Zones } from './collide.js';
 import { Mesher } from './kit.js';
-import { dampAngle, rng } from '../core/util.js';
+import { damp, dampAngle, rng } from '../core/util.js';
 import * as P from './mark-mine-plan.js';
 import { bred } from './markmen.js';
 import { tub } from './mark-mine-hall.js';
 import * as C from './mark-captains.js';
-import { begin, Anvil } from './mark-anvil.js';
+import { HERS, holding, begin, Anvil } from './mark-anvil.js';
 import { awake } from './mark-stones-plan.js';
 import './mark-mine-sounds.js';
 
@@ -51,8 +51,15 @@ class Miner extends Actor {
     } else if (d < 3.4 && !p.dead) { look = p.headPos(_a); if (o.bench) { gesture = null; } }
     pos.y = o.y || 0; if (d < 0.8 && !p.dead && Math.abs(p.pos.y - pos.y) < 2) { const k = (0.8 - d) / (d || 1); p.pos.x += (p.pos.x - pos.x) * k; p.pos.z += (p.pos.z - pos.z) * k; }
     s.x = pos.x; s.y = pos.y; s.z = pos.z; s.yaw = this.yaw; s.vx = vx; s.vz = 0; s.vy = 0; s.mode = 'move'; s.u = 0; s.armed = !!o.post || (!!o.tool && !!gesture); s.block = false; s.action = null; s.gesture = gesture === 'hammer' && this.anim.draw < 1 ? null : gesture; s.look = look; s.mark = gesture === 'hammer' ? MARK : null;
+    if (o.bench) this.lends(s, dt);
     this.anim.update(dt, s);
     if (s.gesture === 'hammer') { const k = (this.anim.t * 0.9) % 1; if (this.beat < LANDS && k >= LANDS && G.sound && d < 30) G.sound.play(o.bench ? 'mm_flake' : 'mm_pick', { at: { x: pos.x, y: 1, z: pos.z }, vol: o.bench ? 0.5 : 0.8 }); this.beat = k; }
+  }
+  /* while you strike: her hammer is in your hand, and she has come up to the bench and holds the chisel (mark-anvil.js) */
+  lends(s, dt) {
+    const on = Anvil.on; if (on !== !!this.lent) { this.lent = on; this.anim.hold(on ? null : heldItem(this.o.tool), null); if (this.anim.case) this.anim.case.visible = !on; }
+    this.near = damp(this.near || 0, on ? 1 : 0, on ? 9 : 4, dt); this.has = damp(this.has || 0, holding() ? 1 : 0, 9, dt); this.pos.z = s.z = this.o.z + (HERS.z - this.o.z) * this.near; if (!on && this.near < 0.02) return;
+    s.armed = false; s.gesture = (Q) => { const k = this.has, h = HERS.hand; Q.rw = k; Q.rh.set(h[0] + 0.1 * (1 - k), h[1] - 0.2 * (1 - k), h[2] + 0.25 * (1 - k)); Q.lean = 0.12 + (HERS.lean - 0.12) * k; Q.head = -0.45; };
   }
   /* the tub goes round to his other side as he turns: he lets it by, walks round it and leans on its far end */
   slide(tx, dt) { const x = this.tx ?? tx, d = tx - x; return Math.abs(d) < 0.02 ? tx : x + Math.sign(d) * Math.min(Math.abs(d), dt * 2.4); }

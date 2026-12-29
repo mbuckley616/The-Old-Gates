@@ -1,6 +1,6 @@
 /* global THREE */
 /* A shard of adamant struck at the breaker's bench (Session 4103). His A on #3630, 29 Dec 2026: "Then you strike the shard at the anvil, in time and along its cracks. A bad blow breaks it."
-   The breaker holds nothing for you but the bench. You stand at it with her hammer, and with her chisel stood on the shard. The next crack shows as a line of light through the stone: LEFT and RIGHT turn the shard until
+   The breaker holds the chisel on the shard for you, from her side of the bench (`HERS`, read by mark-mine-folk.js). You have her hammer, and your left hand on the shard. The next crack shows as a line of light through the stone: LEFT and RIGHT turn the shard until
    the crack lies under the chisel's edge, and a brighter light runs along it, over and over. STRIKE as it comes to the chisel. Five good blows, and what isn't a sword has fallen off it.
    HOW GOOD A BLOW IS goes by the worse of two things, how far off the line and how far off the time: `GOOD`, a piece comes away; `NEAR`, it only chips, and that crack is to be struck again; anything else, and it breaks.
    Nothing is counted before the light has run the first crack once, for the look of it. It can be put down at any moment, and the shard is as it was. A lump of dull glass is struck the same way and costs nothing.
@@ -37,8 +37,8 @@ function bench() {
   W.turn = new THREE.Group(); W.turn.position.set(AT.x, AT.y + 0.06, AT.z); W.g.add(W.turn); W.line = new THREE.Group(); W.turn.add(W.line); W.cracks = [];
   for (let i = 0; i < 5; i++) { const R = rng('anvil:crack:' + i), n = 9, p = [], g = new THREE.BufferGeometry(); let a = [-HALF, 0]; for (let k = 1; k <= n; k++) { const b = [-HALF + 2 * HALF * k / n, k === n ? 0 : (R() - 0.5) * 0.017], w = 0.0032; p.push(a[0], 0, a[1] - w, a[0], 0, a[1] + w, b[0], 0, b[1] + w, a[0], 0, a[1] - w, b[0], 0, b[1] + w, b[0], 0, b[1] - w); a = b; } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); const m = new THREE.Mesh(g, glow([0.35, 1.0, 0.7], 1, 1).material); m.position.y = TOP; m.renderOrder = 5; W.line.add(m); W.cracks.push(m); }
   W.spark = glow([2.4, 3.6, 3.0], 0.034, 0.034); W.spark.geometry.rotateY(Math.PI / 4); W.spark.geometry.scale(1.35, 1, 0.55); W.spark.renderOrder = 7; W.spark.position.y = TOP; W.line.add(W.spark); W.tail = glow([0.6, 1.5, 1.05], 0.12, 0.009); W.tail.renderOrder = 6; W.tail.position.y = TOP; W.line.add(W.tail);
-  /* the chisel: a flat blade on edge, its edge away from you, its shank leaned to your left where the hand has it; and on the stone, either side of it, how its edge lies */
-  const C = new THREE.Group(), steel = lambert({ color: 0x8d949c }, { key: 'markchisel' }), b = new THREE.Mesh(new THREE.BoxGeometry(0.009, 0.055, 0.062), steel), sh = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.012, 0.15, 7), steel), hd = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.018, 0.022, 8), steel); b.position.y = 0.028; sh.position.y = 0.12; hd.position.y = 0.2; C.add(b, sh, hd); C.position.set(AT.x, AT.y + 0.06 + TOP, AT.z); C.rotation.set(-0.5, 0, -0.3, 'ZXY'); W.g.add(C); W.chisel = C;
+  /* the chisel: a flat blade on edge, its edge away from you, its shank leaned over to her side, where her hand has it; and on the stone, either side of it, how its edge lies */
+  const C = new THREE.Group(), steel = lambert({ color: 0x8d949c }, { key: 'markchisel' }), b = new THREE.Mesh(new THREE.BoxGeometry(0.009, 0.055, 0.062), steel), sh = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.012, 0.15, 7), steel), hd = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.018, 0.022, 8), steel); b.position.y = 0.028; sh.position.y = 0.12; hd.position.y = 0.2; C.add(b, sh, hd); C.position.set(AT.x, AT.y + 0.06 + TOP, AT.z); C.rotation.set(0.3, 0, -0.22, 'ZXY'); W.g.add(C); W.chisel = C;
   W.edge = new THREE.Group(); for (const s of [-1, 1]) { const e = glow([1.5, 1.0, 0.5], 0.006, 0.07); e.position.set(AT.x, AT.y + 0.06 + TOP, AT.z + s * 0.215); e.renderOrder = 6; W.edge.add(e); } W.g.add(W.edge); return W;
 }
 function lay(glass) {
@@ -47,8 +47,11 @@ function lay(glass) {
 }
 
 /* ---------------- a sitting ---------------- */
-/* where the hammer lands, on the chisel's head, and where the other hand is, on its shank: in the body's own metres, as she leans over it (measured on the drawn hands: the lean carries both forward) */
-export const AIM = { hit: [-0.055, 1.36, -0.71], down: [0.25, -1, 0], ahead: [-0.35, 0, -1], left: [-0.14, 1.27, -0.62], lean: 0.42 };
+/* where the hammer lands, on the chisel's head, and where the other hand is, on the near side of the shard: in the body's own metres, as she leans over it (measured on the drawn hands: the lean carries both forward) */
+export const AIM = { hit: [-0.045, 1.36, -0.84], down: [0.2, -1, 0.2], ahead: [-0.35, 0, -1], left: [-0.17, 1.12, -0.63], lean: 0.46 };
+/* and hers: how near the bench she comes, and her right hand on the chisel's shank, in her own metres */
+export const HERS = { z: AT.z + 0.76, hand: [0.06, 1.18, -0.635], lean: 0.4 };
+export const holding = () => Anvil.on && !!W && W.chisel.visible;
 const hands = (P) => { const up = lifted(A.k); swing(P, FORGE, AIM.hit, AIM.down, AIM.ahead, up, 0.1, 0.3); P.rh.x += 0.27 * up; P.rd.x += 0.42 * up; /* (raised, it is off to the right, clear of the stone you are looking at) */ P.lw = 1; P.lh.set(...AIM.left); const w = A.away || 0; if (w) { P.lh.x -= 0.24 * w; P.lh.z += 0.3 * w; P.rh.x += 0.16 * w; P.rh.z += 0.2 * w; } /* (it is over: both hands off it, and you look at what you have) */ P.lean = AIM.lean; P.head = -0.5; };
 const line = (t) => G.hud && G.hud.teach(t);
 export function begin({ kind = 'sword', glass = false, done }) {

@@ -14,7 +14,7 @@ import { HumanAnim } from '../actors/anim.js';
 import { person } from '../actors/people.js';
 import { heldItem } from '../actors/rig.js';
 import { FIGHTS, LIKE, pickOf, ring, slow, wear } from './mark-wild-ring.js';
-import { clearingDue, cleared } from '../actors/clearing.js';
+import { parkedOn, clearingDue, cleared } from '../actors/clearing.js';
 import { GUARD, NEVER, end, heaves, man, reaches } from './mark-ring-men.js';
 import * as Land from './land.js';
 import { angDelta, damp, dampAngle, sat } from '../core/util.js';
@@ -120,6 +120,8 @@ const GONE = { secs: 1.05, far: 3.7, sees: 0.72, from: 0.16 };
 const drift = (p, n, up = 1) => { const F = G.fx; if (!F || !F.soft) return; for (let i = 0; i < n; i++) { const a = i / n * 6.283, r = 0.2 + ((i * 7) % 10) / 10; F.soft.emit(p.x + Math.cos(a) * r * 0.5, p.y + 0.2 + ((i * 3) % 7) / 7 * 1.3 * up, p.z + Math.sin(a) * r * 0.5, Math.cos(a) * 1.6 * r, 0.5 + ((i * 5) % 9) / 9 * 1.6 * up, Math.sin(a) * 1.6 * r, 0.9 + ((i * 11) % 7) / 10, 0.45, 1.5, 0.66, 0.7, 0.76, 0.42, 1.6, 0.5); } };
 /* which way you are looking: the eye, when it is you */
 const faces = (o, f) => Math.abs(angDelta(o === G.player && G.cam ? G.cam.yaw : o.yaw, Math.atan2(-(f.pos.x - o.pos.x), -(f.pos.z - o.pos.z)))) < GONE.sees;
+/* one who only stands there and swings gets one blow in, and not two */
+const STOOD = { secs: 0.9, again: 0 };
 const svala = man({
   kind: { hp: 440, power: 35, posture: 95, scale: 0.98, height: 1.72, radius: 0.38, mass: 0.95, run: 6.4, fight: 4, hurry: 6.4, turn: 9, keep: 1.6, staggerDur: 2.2, name: 'Svala, Captain of the Ring' },
   moves: [N1, N3], wait: [0.5, 1.0], parked: { within: 2, swung: 1.6, secs: 2.4, cools: 1, again: 3 },
@@ -129,7 +131,7 @@ const svala = man({
     f.also = (dt) => { if (f.lost2 && (f.eased || f.ai !== 'fight')) { f.lost2 = null; } f.rig.root.visible = f.rig.root.visible && !f.lost2; };
   },
   acting(f, a, dt, tg, m) {
-    const d = a.def; a.hold = null; /* struck twice in a flurry, she is out of it, and into the snow */ if (f.hp < (m.was ?? f.hpMax) - 1 && d !== CAUGHT) { m.took = (m.took || 0) + 1; if (m.took > 1 && d !== KICK && d !== AWAY && d !== PIN) m.seq = [AWAY, KICK]; } m.was = f.hp; if (d === CAUGHT || d === KICK) m.took = 0; if (d === KICK) { if (!a.did && a.t >= d.up) { a.did = true; drift(f.pos, 46); say('mw_dig', f.pos, 0.9); /* where your back is, from the way you look now */ const y = tg === G.player && G.cam ? G.cam.yaw : tg.yaw; m.seq.length = 0; f.lost2 = { t: 0, y, x: 0, z: 0, step: 0, sx: f.pos.x, sz: f.pos.z, side: f.strafe || 1 }; a.t = d.dur; if (G.player.target === f) G.player.target = null; } return; }
+    const d = a.def; a.hold = null; /* struck twice in a flurry, she is out of it, and into the snow */ if (f.hp < (m.was ?? f.hpMax) - 1 && d !== CAUGHT) { m.took = (m.took || 0) + 1; if (m.took > (parkedOn(f, STOOD) ? 0 : 1) && d !== KICK && d !== AWAY && d !== PIN) m.seq = [AWAY, KICK]; } m.was = f.hp; if (d === CAUGHT || d === KICK) m.took = 0; if (d === KICK) { if (!a.did && a.t >= d.up) { a.did = true; drift(f.pos, 46); say('mw_dig', f.pos, 0.9); /* where your back is, from the way you look now */ const y = tg === G.player && G.cam ? G.cam.yaw : tg.yaw; m.seq.length = 0; f.lost2 = { t: 0, y, x: 0, z: 0, step: 0, sx: f.pos.x, sz: f.pos.z, side: f.strafe || 1 }; a.t = d.dur; if (G.player.target === f) G.player.target = null; } return; }
     if (d === PIN) { const l = f.dist(tg), w = 1.15 + tg.radius; if (l > w + 0.6 && a.t > d.lunge[0] && a.t < d.lunge[1]) { const e = Math.min(6, (l - w - 0.4) * 8) * dt; f.pos.x += f.fx * e; f.pos.z += f.fz * e; } /* (one who only runs on is run down) */ if (l < w && l > 0.05 && !a.met && a.t < d.hit[1] && Math.abs(angDelta(f.yaw, f.yawTo(tg))) < 1.4) { f.pos.x -= f.fx * (w - l); f.pos.z -= f.fz * (w - l); } /* (on to your back, and not through you) */ if (a.t < d.hit[0] && a.t > GONE.from && !a.met && faces(tg, f) && !tg.down) { a.met = true; m.next = CAUGHT; } if (a.met && a.t >= d.hit[0] - 0.02) { a.t = d.dur; return; } }
     if (d === CAUGHT && !a.puff) { a.puff = true; say('mw_tug', f.pos, 0.7); drift(f.pos, 10, 0.4); } if (d.r) reaches(f, a, d);
   },
@@ -141,7 +143,7 @@ const svala = man({
       if (q.step <= 0) { q.step = 0.19; say('snow_creak', f.pos, 1.0); drift(f.pos, 2, 0.2); }
       if (k >= 1) { f.lost2 = null; drift(f.pos, 26); say('mw_burst', f.pos, 0.7); m.runs = 0; return [PIN, AWAY]; } return null;
     }
-    if (f.hp < (m.was ?? f.hpMax) - 1) m.took = (m.took || 0) + 1; m.was = f.hp; if ((m.took || 0) > 1) { m.took = 0; return [AWAY, KICK]; }
+    if (f.hp < (m.was ?? f.hpMax) - 1) m.took = (m.took || 0) + 1; m.was = f.hp; if ((m.took || 0) > (parkedOn(f, STOOD) ? 0 : 1)) { m.took = 0; return [AWAY, KICK]; }
     if (off > 0.6 || m.wait > 0) return null; if (reach <= N1.range) { m.runs = (m.runs || 0) + 1; return m.runs > 1 || f.hp < f.hpMax * 0.5 ? [N1, N2, AWAY, KICK] : pickOf(R('run'), [[[N1, N2, AWAY], 2], [[N1, N2, N3, AWAY], 2], [[N3, AWAY], 1]]); } if (d > 5.5 && R('far')() < 0.02) return [KICK]; return null;
   },
   goes(f, m, tg, d, reach, off, dt) {

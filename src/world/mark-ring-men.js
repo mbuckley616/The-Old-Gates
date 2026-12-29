@@ -41,7 +41,7 @@ export function man(M) {
       if (a.hit.size) m.fed = true; if (m.seq.length && a.def.link && a.t >= a.def.link) { const mv = m.seq.shift(); f.release(); if (!start(mv)) m.seq.length = 0; }
       return false;
     }
-    f.turn = KIND.turn; if (f.mode !== 'move') { m.seq.length = 0; m.next = null; m.busy = false; m.inside = 0; m.behind = 0; return false; }
+    f.turn = KIND.turn; if (f.mode !== 'move') { m.seq.length = 0; m.next = null; m.busy = false; m.inside = 0; m.rush = 0; m.behind = 0; return false; }
     if (m.next) { const mv = m.next; m.next = null; m.busy = true; if (f.token()) f.begin(mv, tg, d); return false; }
     if (m.seq.length) { const mv = m.seq.shift(); if (start(mv)) m.busy = true; else m.seq.length = 0; return false; }
     if (m.busy) { m.busy = false; m.fed = false; m.wait = rng('cap:' + f.id + ':wait:' + m.n++).range(...M.wait); }
@@ -50,9 +50,9 @@ export function man(M) {
     return M.goes(f, m, tg, d, reach, off, dt);
   }
   function attach(f, T) {
-    M.wears(f, T); f.edge = null; f.heavies = false; f.through = 0.6; f.cp = { seq: [], wait: 1.1, n: 0, half: false, quick: true, busy: false, hit: false, fed: false, man: null, next: null, inside: 0, behind: 0 };
+    M.wears(f, T); f.edge = null; f.heavies = false; f.through = 0.6; f.cp = { seq: [], wait: 1.1, n: 0, half: false, quick: true, busy: false, hit: false, fed: false, man: null, next: null, inside: 0, behind: 0, far: 0, rush: 0 };
     const up = f.anim.update.bind(f.anim); f.anim.update = (dt, s) => { const A = s.action; s.action = edged(A); if (M.stands && !A && f.mode === 'move') M.stands(f, s); up(dt, s); s.action = A; };
-    const rs = f.reset.bind(f); f.reset = (...q) => { rs(...q); f.turn = KIND.turn; f.cp.seq.length = 0; Object.assign(f.cp, { wait: 1.1, busy: false, hit: false, fed: false, man: null, next: null, inside: 0, behind: 0 }); };
+    const rs = f.reset.bind(f); f.reset = (...q) => { rs(...q); f.turn = KIND.turn; f.cp.seq.length = 0; Object.assign(f.cp, { wait: 1.1, busy: false, hit: false, fed: false, man: null, next: null, inside: 0, behind: 0, far: 0, rush: 0 }); };
     if (M.soft) f.soft = () => M.soft(f); if (M.braced) { f.mass = KIND.mass; } fit(f);
   }
   return KIND;
@@ -102,19 +102,28 @@ const RUN = { ...base, name: 'cp_orun', keys: slow(K.thrust, 0.18, 0.5), dur: 1.
 const TRIP = { name: 'cp_trip', noHit: true, stuck: true, hit: NEVER, dur: 2.15, free: 1.8, turn: 0.5, lunge: [0.0, 0.5, 1.5], left: [-0.62, 1.12, -0.1], keys: [[0, 0.14, 0.62, -0.62, 0, -0.55, -0.83, 0.2, 0.62, 0.3], [0.2, 0.34, 0.42, -0.6, 0.3, -0.75, -0.6, 0.45, 0.84, 0.34], [0.45, 0.46, 0.5, -0.4, 0.6, -0.7, -0.4, -0.3, 0.74, 0.42], [0.75, 0.42, 0.44, -0.48, 0.3, -0.8, -0.5, 0.25, 0.7, 0.46],
   [1.15, 0.38, 0.52, -0.42, 0.2, -0.85, -0.5, -0.1, 0.6, 0.44], [1.6, 0.36, 0.66, -0.36, 0, -0.6, -0.8, 0.05, 0.42, 0.3], [1.85, 0.32, 0.9, -0.28, -0.1, 0.2, -0.97, 0, 0.12, 0.08], end(2.15)] };
 const PUSH = { ...base, name: 'cp_push', keys: slow(K.thrust, 0.18, 0.44), left: [0.04, 1.28, -0.56], dur: 1.45, noHit: true, hit: [0.62, 0.8], out: 0.8, r: 0.85, dmg: 0.6, post: 1.4, lunge: [0.56, 0.78, 1.3], tell: 0.62, big: true, unblockable: true, parry: false, voice: 0.6 };
+/* the same off the end of a run, which is all the warning there is: and if it finds nobody he falls on past */
+const RAM = { ...PUSH, name: 'cp_oram', keys: slow(K.thrust, 0.18, 0.04), dur: 1.05, dmg: 1.5, hit: [0.2, 0.5], r: 0.95, out: 0.9, lunge: [0, 0.48, 3.4], tell: 0.2, trips: 0.52 };
+/* what he does to one who stands and swings, and how soon; and to one who keeps off and shoots: `after` so long out of his reach he puts the shield up and runs, `secs` of it, as straight as he can turn. It ends in the shield in
+   your face; or you were not there, and he falls over his own feet */
+const OSKS = { within: 2.2, swung: 1.6, secs: 1.9, cools: 1, again: 3 }, RUSH = { after: 2, v: 8.2, secs: 2.4, turn: 1.9 };
 const osk = man({
   kind: { hp: 460, power: 26, posture: 120, scale: 1.05, height: 1.9, radius: 0.42, mass: 1.1, run: 5.4, fight: 3.1, hurry: 5.4, turn: 7, keep: 1.7, staggerDur: 2.2, name: 'Osk, Captain of the Ring' },
-  moves: [O1, O2, O3, RUN], wait: [0.7, 1.4], parked: { within: 2.2, swung: 1.6, secs: 3, cools: 1, again: 3.5 },
+  moves: [O1, O2, O3, RUN, RAM], wait: [0.7, 1.4], parked: OSKS,
   wears(f, T) {
     f.rig = person({ ...LIKE, skin: 0xd8b090, hair: 0xd0a860, hairStyle: 'tail', beard: undefined, beardFull: false, tunic: 0x27506e, sleeve: 0x5f6a70, armour: 0x5a4632, bulk: 0.98, shoulders: 1.02, limb: 1, brawn: 0.4, mass: 1, neck: 1.02, headScale: 1.04, eyes: 0x5f8296 }, { who: f }); wear(f.rig, 1, false);
     f.anim = new HumanAnim(f.rig, { scale: f.scale, r: T }); f.anim.hold(heldItem('steelsword'), roundShield(1)); f.shielded = true; f.voice = ['outlaw', 1.12];
   },
-  acting(f, a, dt, tg, m) { const d = a.def; if (d === PUSH) heaves(f, a, d, { fling: 7, up: 3, lie: 0.3, rise: 0.95 }); if (d.trips && !a.tripped && a.t >= d.trips) { a.tripped = true; if (!a.hit.size && !m.fed) { m.seq.length = 0; m.next = TRIP; a.t = d.dur; } } if (d === TRIP && !a.puff) { a.puff = true; say('mw_tug', f.pos, 0.6); G.fx?.dust(f.pos, 7); } },
+  acting(f, a, dt, tg, m) { const d = a.def; if (d === PUSH || d === RAM) heaves(f, a, d, { fling: 7, up: 3, lie: 0.3, rise: 0.95 }); if (d.trips && !a.tripped && a.t >= d.trips) { a.tripped = true; if (!a.hit.size && !m.fed) { m.seq.length = 0; m.next = TRIP; a.t = d.dur; } } if (d === TRIP && !a.puff) { a.puff = true; say('mw_tug', f.pos, 0.6); G.fx?.dust(f.pos, 7); } },
   runs(f, m, tg, d, reach, off, R) {
-    if (off > 0.6) return null; if (reach < 2.2 && f.last !== PUSH && clearingDue(f, { within: 2.2, swung: 1.6, secs: 3, cools: 1, again: 3.5 })) { cleared(f); return [PUSH]; }
+    if (off > 0.6) return null; if (reach < 2.2 && f.last !== PUSH && clearingDue(f, OSKS)) { cleared(f); return [PUSH]; }
+    if (m.rush > 0) { if (reach < 1.7) { m.rush = 0; m.far = 0; m.fed = false; return [RAM]; } if (off > 1.1 || G.t > m.gives) { m.rush = 0; m.far = 0; return [TRIP]; } return null; }
     if (m.wait > 0) return null; if (reach <= O1.range) return pickOf(R('run'), [[[O1, O2, O3], 4], [[O1], 1], [[O1, O2], 1]]); if (d >= RUN.minRange && reach <= RUN.range) return [R('far')() < 0.55 ? RUN : O3]; return null;
   },
-  goes: () => false,
+  goes(f, m, tg, d, reach, off, dt) {
+    m.far = reach > 2.6 && !tg.down ? (m.far || 0) + dt : Math.max(0, (m.far || 0) - dt * 2); if (!(m.rush > 0)) { if (m.far < RUSH.after || off > 0.5) return false; m.rush = 1; m.gives = G.t + RUSH.secs; say('bellow', f.pos, 0.6); }
+    f.block = true; const lim = RUSH.turn * dt; f.yaw += clamp(angDelta(f.yaw, f.yawTo(tg)), -lim, lim); f.vel.x = damp(f.vel.x, f.fx * RUSH.v, 5, dt); f.vel.z = damp(f.vel.z, f.fz * RUSH.v, 5, dt); return true;
+  },
   soft: (f) => (f.act && f.act.def === TRIP && f.act.t < TRIP.free ? 1.5 : 1),
 });
 
