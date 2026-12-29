@@ -36,25 +36,26 @@ const HAFT = [[0, 0.34, 1.02, -0.12, -0.7, 0.5, -0.3, 0, 0, 0], [0.3, 0.42, 1.14
 /* the boot. `reach`: an arc before her and not her axe; no guard is any use against it, and it is told by the knee */
 export const KICK = { name: 'mi_kick', keys: HAFT, dur: 1.0, hit: [0.5, 0.6], dmg: 0.55, post: 1.2, lunge: [0.36, 0.54, 1.3], reach: 1.75, arc: 0.75, sfx: 'swing_heavy', stop: 0.08, tell: 0.5, range: 2.3, big: true, unblockable: true, parry: false, shove: 7.5, boot: true };
 /* both feet, off a line that hangs from the yard */
-export const SWING = { name: 'mi_swing', keys: HAFT.map((q) => [q[0] * 1.35, ...q.slice(1)]), dur: 1.4, hit: [0.86, 1.06], link: 1.16, dmg: 1.1, post: 1.6, lunge: [0.6, 1.04, 5.6], reach: 1.7, arc: 0.8, sfx: 'swing_heavy', stop: 0.1, tell: 0.86, range: 7, minRange: 3.4, big: true, shove: 8, rope: true };
+export const SWING = { name: 'mi_swing', keys: HAFT.map((q) => [q[0] * 1.35, ...q.slice(1)]), dur: 1.4, hit: [0.86, 1.06], link: 1.16, dmg: 1.1, post: 1.6, lunge: [0.6, 1.04, 5.6], reach: 1.7, arc: 0.8, sfx: 'swing_heavy', stop: 0.1, tell: 0.86, range: 7, minRange: 3.4, big: true, shove: 8, rope: true, last: true };
 export const SLIP = { name: 'mi_slip', keys: [[0, 0.3, 1.0, -0.24, -0.18, 0.5, -0.85, 0, -0.08, 0.06], [0.2, 0.36, 1.12, 0.0, -0.04, 0.3, -1, -0.3, -0.14, 0.1], [0.4, 0.34, 1.05, -0.1, -0.3, 0.6, -0.6, -0.1, 0, 0.05]], dur: 0.4, hit: NEVER, noHit: true, lunge: [0.02, 0.32, -2.5], slip: true };
 
 /* ---- how much of it she has. The quay, and the sea
    `runs`: what she chooses from, close in and from further off, and the chance of each; `wait`: seconds between them; `spent`: how long the last blow of a run leaves her open;
-   `reads`: at which blow of the same kind running she is ready for the next; `slip`: the chance she steps out of a blow she sees gathered; `laugh`: that she stops to laugh at you */
+   `reads`: at which blow of the same kind running she is ready for the next; `slip`: the chance she steps out of a blow she sees gathered; `laugh`: that she stops to laugh at you; `aloof`: for how long one may stand off and strike nothing before she comes at them (at sea she needs no asking, and it only made the fight long);
+   `rope`: the chance of a line when there is one over the way (at the quay only for one who stands off) */
 const PARKED = { within: 2.4, swung: 1.6, secs: 9, cools: 1, knocks: 3, knock: 0.6, keeps: 0.4, earned: 1, missed: 0.8, steady: 5, trade: 2 };
 export const AGAIN = {
   runs: { near: [[[CUT, KICK], 2], [[BACK, CHOP], 2], [[CUT, BACK, CHOP], 3], [[CUT, BACK, KICK], 1], [[CUT, BACK, CUT, REAP], 3], [[KICK, CHOP], 1]], far: [[[LEAP], 2], [[LEAP, BACK, CHOP], 2]], rope: [[SWING, CHOP], [SWING]] },
-  wait: [0.8, 1.5], spent: 1.3, reads: 2, shots: 4, slip: 0.45, laugh: 0.3, rope: 0.5, twice: 0.5,
+  wait: [0.8, 1.5], spent: 1.3, reads: 2, shots: 4, slip: 0.45, laugh: 0.3, aloof: 1e9, rope: 0.5, twice: 0.5,
 };
 export const FIRST = {
-  runs: { near: [[[CUT, KICK], 2], [[BACK, CHOP], 3], [[CUT, BACK, CHOP], 2]], far: [[[LEAP], 1]], rope: null },
-  wait: [1.4, 2.4], spent: 1.8, reads: 2, shots: 5, slip: 0.2, laugh: 0.45, rope: 0, twice: 0.3,
+  runs: { near: [[[CUT, KICK], 2], [[BACK, CHOP], 3], [[CUT, BACK, CHOP], 2]], far: [[[LEAP], 1]], rope: [[SWING], [SWING]] },
+  wait: [1.4, 2.4], spent: 1.5, reads: 2, shots: 5, slip: 0.2, laugh: 0.45, aloof: 2.2, rope: 0, twice: 0.3,
 };
 /* what goes in her captain's row */
 export const row = (T) => ({ mind: (e, targetOf) => mind(e, targetOf, T), poise: 1, parked: PARKED, turn: 9, keep: 1.4, run: 4.8, hurry: 5.6, fight: 2.8 });
 
-export const GUARD = { weight: 1.08, down: 0.8, back: 1.2, after: 0.5, near: 5.2, cone: 0.75 }, READ = { still: 0.4, keep: 2, up: 0.75, shot: 1.2, late: 0.22, off: 0.32, sees: 0.16 }, TURNED = 1.4, WINDED = 1.0;
+export const GUARD = { weight: 1.08, down: 0.8, back: 1.2, after: 0.5, near: 5.2, cone: 0.75 }, READ = { still: 0.4, stands: 2.6, keep: 2, up: 0.75, shot: 1.2, late: 0.22, off: 0.32, sees: 0.16 }, TURNED = 1.4, WINDED = 1.0;
 
 const weighted = (R, list) => { let n = 0; for (const q of list) n += q[1]; let u = R() * n; for (const q of list) { u -= q[1]; if (u < 0) return q[0]; } return list[0][0]; };
 
@@ -84,7 +85,7 @@ function yardOver(e, tg) {
 
 let heard = false;
 function mind(e, targetOf, T) {
-  const m = e.mm = { T, wait: 1, seq: [], n: 0, len: 0, busy: false, kind: '', run: 0, runT: -9, upT: -9, read: -1, seen: -1, drank: -1, guardT: -9, spentT: -9, laughT: -9, owe: 0, post0: 0, live: -9, hung: null, roped: -99, rung: -9 };
+  const m = e.mm = { T, wait: 1, seq: [], n: 0, len: 0, busy: false, kind: '', run: 0, runT: -9, upT: -9, read: -1, seen: -1, drank: -1, guardT: -9, spentT: -9, laughT: -9, owe: 0, post0: 0, live: -9, hung: null, roped: -99, rung: -9, aloof: 0 };
   const R = (what) => rng('mi:' + e.id + ':' + what + ':' + (m.n++));
   const start = (mv, tg) => { if (!e.token()) return false; const a = e.begin(mv, tg, e.dist(tg)); if (mv.slip) a.lungeK = 1; if (mv.boot) { BOOT.u = 0; e.knee = BOOT; } if (mv.rope) { LINE.u = 0; e.knee = LINE; m.roped = G.t; } return true; };
   const off = () => { if (e.knee === BOOT || e.knee === LINE) e.knee = null; line(e, null); };
@@ -121,9 +122,12 @@ function mind(e, targetOf, T) {
     if (pa && pa.def === MOVES.drink && pa.n !== m.drank && pa.t >= READ.sees && d < 6 && d > LEAP.minRange) { m.drank = pa.n; begin([LEAP]); return false; }
     if (pa && pa.def.hold && !pa.def.noHit && pa.n !== m.seen && pa.t >= READ.sees && d < 3.6 && !isOpen(e)) { m.seen = pa.n; if (R('slip').chance(Math.min(0.85, T.slip + (m.run > 1 ? 0.3 : 0)))) { begin(clear(e, 2.2) ? [SLIP, LEAP] : [SLIP]); return false; } }
     if (G.t < m.upT && m.run >= T.reads && m.kind !== 'shot') return false; if (d > 6 && G.t - m.runT < 3 && m.kind === 'shot') e.hurryT = G.t;   /* (one who stands off and shoots is run at) */
-    if (m.wait > 0 && !pressed(e, e.k.parked)) { if (m.wait < 0.9 && !m.asked && d > 3.2) { m.asked = true; if (R('laugh').chance(T.laugh)) { m.laughT = G.t + 1.2; m.wait += 1.0; laugh(1.2); } } return false; }
-    m.asked = false; answered(e); const reach = d - tg.radius, y = T.rope && d > SWING.minRange && d < SWING.range && G.t - m.roped > 9 ? yardOver(e, tg) : null;
-    if (y && R('rope').chance(T.rope)) { m.hung = y; begin(T.runs.rope[R('off').chance(0.6) ? 0 : 1]); }
+    /* one who stands off and strikes nothing for some seconds is come at, by a line if there is one */
+    m.aloof = d > READ.stands && !pa ? m.aloof + dt : Math.max(0, m.aloof - dt * 0.5); const cold = m.aloof > T.aloof && d > LEAP.minRange;
+    if (m.wait > 0 && !cold && !pressed(e, e.k.parked)) { if (m.wait < 0.9 && !m.asked && d > 3.2) { m.asked = true; if (R('laugh').chance(T.laugh)) { m.laughT = G.t + 1.2; m.wait += 1.0; laugh(1.2); } } return false; }
+    m.asked = false; answered(e); if (cold) m.aloof = 0; const reach = d - tg.radius, y = (T.rope || cold) && d > (cold ? LEAP.minRange : SWING.minRange) && d < SWING.range && G.t - m.roped > (cold ? 5 : 9) ? yardOver(e, tg) : null;
+    if (y && R('rope').chance(cold ? 0.7 : T.rope)) { m.hung = y; begin(T.runs.rope[R('off').chance(0.6) ? 0 : 1]); }
+    else if (cold) begin(weighted(R('far'), T.runs.far));
     else if (reach <= CUT.range) begin(tg.block && reach < KICK.range && R('boot').chance(0.6) ? (T.reads < 3 ? [KICK, CHOP] : [KICK]) : weighted(R('run'), T.runs.near));
     else if (reach <= LEAP.range && d >= LEAP.minRange) begin(weighted(R('far'), T.runs.far));
     return false;
