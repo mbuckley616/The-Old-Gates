@@ -9,13 +9,13 @@
 // Each place is one object, in her own numbers: x across her, her bow to -z.
 import { G, say } from '../game/ctx.js';
 import { Input } from '../core/input.js';
-import { S, fedK, flag, setFed, setFlag } from '../game/state.js';
+import { S, chartMark, fedK, flag, setFed, setFlag } from '../game/state.js';
 import { Talk } from '../game/quests.js';
-import { CREW, RIDERS, aboard, allyWaits, atSupper, hands, hers, onDeck, riding, round, setDown, tiedAt } from '../game/crew.js';
-import { SAID, SUPPERS } from '../game/crew-words.js';
+import { CREW, FOURTH, fourth, staying, RIDERS, aboard, allyWaits, atSupper, hands, hers, onDeck, riding, round, setDown, tiedAt } from '../game/crew.js';
+import { SAID, SUPPERS } from '../game/crew-words.js'; import { AFTER, FOUR, GUESTS, HAILS, NEWS, TELL } from '../game/crew-raid-words.js'; import { PLACES as CHARTED, chartKnows } from '../ui/seachart-ink.js'; import { ate, night, owed, supped } from '../game/crew-raid.js';
 import { LOOKS, SCALE } from '../actors/folk.js';
 import { Nav, shipOf, shipmate } from '../actors/shipmate.js';
-import { BUNKS, CHAIRS, SEAT, TABLE, drawChair, drawCover, drawLaid, drawOwn } from './crew-berths.js';
+import { BUNKS, CHAIRS, SEAT, TABLE, drawChair, drawCover, drawLaid, drawOwn, line } from './crew-berths.js';
 import { AT, CF, LF } from './ship-below.js';
 import { SHIP } from './ship.js';
 import { Mesher, SURF } from './kit.js';
@@ -57,24 +57,48 @@ const G_ = {   /* the carpenter's round, by the hour */
 const S_ = { bow: ship({ x: 0.95, y: FO, z: -9.9, yaw: 0, does: shade, turns: false }), plank: ship({ x: -2.3, y: D, z: 1.0, yaw: W, does: 'back' }), night: ship({ x: 0.95, y: FO, z: -9.9, yaw: 0, does: 'back', turns: false }) };
 const I_ = { stove: ship({ x: AT.stove[0] + 0.72, y: CF, z: AT.stove[1], yaw: W, does: 'stir', tall: 0.86, turns: false }), air: ship({ x: 1.6, y: D, z: -0.6, yaw: E, does: 'back' }), wash: ship({ x: 0.72, y: LF, z: -5.1, yaw: W, does: 'wipe', tall: TABLE.tall }) };
 const wheel = () => !!(G.sail && G.sail.helm), atSea = () => !tiedAt(), abed = (h) => h >= 22 || h < 5.5;
-/* raiders alongside: the crew keep below, at their own places by the table, until they are gone (what each does in that fight is the next session's) */
-const fight = () => !!(G.raid && G.raid.on && G.raid.phase !== 'hunt' && G.raid.phase !== 'away');
+/* raiders alongside: the crew keep below, at their own places by the table, until they are gone; but at the quay Sera is up there with you, as a body that fights (world/quayraid.js) */
+const quay = () => !!(G.quayraid && G.quayraid.on), fight = () => quay() || !!(G.raid && G.raid.on && G.raid.phase !== 'hunt' && G.raid.phase !== 'away');
+/* the last bunk's: one who has it hauls on her ropes; and the two who are waiting to hear. Mildred has the end of the table by day and the spare sail by night, and Wilf the bunk, because Mildred would not take it */
+const haul = (P, t) => { const a = Math.sin(t * 1.7) * 0.5 + 0.5; P.rw = P.lw = 1; P.rh.set(0.06, 1.5 - 0.3 * a, -0.4 + 0.1 * a); P.lh.set(-0.06, 1.22 + 0.3 * a, -0.36); P.rd.set(0, 0.9, -0.3); P.lean = -0.04 - 0.1 * a; P.crouch = 0.08 * a; P.head = -0.18; };
+const M_ = { rope: ship({ x: 1.5, y: D, z: 2.0, yaw: W, does: haul, turns: false }), fore: ship({ x: -1.6, y: D, z: -5.6, yaw: E, does: haul, turns: false }), rail: ship({ x: 1.75, y: D, z: -4.4, yaw: E, does: 'back' }), side: ship({ x: -1.55, y: D, z: -5.7, yaw: W, does: 'stand' }) };
+const chair = (id) => (FOURTH.includes(id) ? (id === 'mildred' && !hers('mildred') ? P.chair.guest : P.chair.fourth) : P.chair[id]);
+const last = (id) => (h) => { if (abed(h)) return id === 'mildred' && !hers(id) ? GUEST.bed : P.bed.fourth; if (atSupper()) return chair(id); if (!hers(id)) return id === 'mildred' ? M_.rail : M_.side; return h >= 20.5 ? chair(id) : atSea() ? (Math.floor(h) % 2 ? M_.rope : M_.fore) : M_.rail; };
 const who = {
   gervase(h) { if (round()) return flag('crew:home') ? G_.home : G_.wheel; if (abed(h)) return P.bed.gervase; if (atSupper()) return P.chair.gervase; if (h < 7.5) return G_.rail; const k = Math.floor(h * 2); return [G_.boat, G_.hold, G_.boat, G_.rail, G_.bow, G_.stern, G_.rail][k % 7]; },
-  sera(h) { const up = abed(h) && wheel() && atSea(); if (up) return S_.night; if (abed(h)) return P.bed.sera; if (atSupper() && !(wheel() && atSea())) return P.chair.sera; return atSea() ? S_.bow : S_.plank; },
+  mildred: last('mildred'), wilf: last('wilf'),
+  sera(h) { if (quay()) return G.quayraid.B.sera ? null : S_.plank; if (owed() && flag('crew:warned') && tiedAt() === 'portclare' && night()) return S_.plank; const up = abed(h) && wheel() && atSea(); if (up) return S_.night; if (abed(h)) return P.bed.sera; if (atSupper() && !(wheel() && atSea())) return P.chair.sera; return atSea() ? S_.bow : S_.plank; },
   idir(h) { if (abed(h)) return P.bed.idir; if (atSupper()) return P.chair.idir; return h >= 20.5 ? I_.wash : h > 10 && h < 15 && Math.floor(h * 2) % 4 === 0 ? I_.air : I_.stove; },
 };
 /* a passenger: by the boat by day and in the guest's chair at supper; at night on the spare sail in the hold. A row of `RIDERS` may say otherwise (`where(h)`) */
 const GUEST = { day: ship({ x: 1.75, y: D, z: -4.4, yaw: E, does: 'back' }), bed: ship({ x: -1.35, y: LF, z: -8.0, yaw: Math.PI, lie: 0.3, feet: 0 }) };
 
+/* ---- a trader at supper (Session 3999). With Wilf aboard, one comes to the table each third night when there is a place at sea you have not seen and the guest's chair is free: at a
+   quay, or at sea when a trader's ship is near. They are there before you come down the stairs, never made while you look at the chair. What they tell goes on your chart */
+LOOKS.guest_a = { woman: true, fair: 0.4, faceSeed: 61, skin: 0xb98a64, hair: 0x5a5048, hairStyle: 'long', tunic: 0x2f5a5c, sleeve: 0xd8cfb4, trousers: 0x3a3430, boots: 0x3a2a1c, leather: 0x4a3420, trim: 0xc0a050, skirt: 'tunic' };
+LOOKS.guest_b = { fair: 0.4, faceSeed: 67, skin: 0xc8946c, hair: 0x2e2018, hairStyle: 'short', beard: 0x2e2018, tunic: 0x8a5a2c, sleeve: 0xc8bc9c, trousers: 0x3c3a44, boots: 0x3a2a1c, leather: 0x4a3420, trim: 0xb09a68, bulk: 1.18, skirt: 'tunic' };
+const visit = { on: false, day: -1, n: 0, id: null };
+const unseen = () => Object.keys(NEWS).filter((id) => CHARTED[id] && !chartKnows(id)).sort((a, b) => far_(a) - far_(b)), far_ = (id) => { const [x, z] = G.crossing ? G.crossing.at() : [0, 0]; return Math.hypot(THINGS[id].x - x, THINGS[id].z - z); };
+const trading = () => !!tiedAt() || !!(G.seaships && G.seaships.runs && G.seaships.runs.some((q) => q.kind === 'trader' && q.d < 600));
+function visits() {
+  const gone = !!(G.hull && G.hull.sink.down); if (visit.on && (gone || !hers('wilf') || !(atSupper() || Talk.id === 'crew_supper') || riding().length)) { visit.on = false; return; } if (gone || visit.on || visit.day === S.w.day || !hers('wilf') || !atSupper() || riding().length || allyWaits() || had() || fight()) return;
+  const d = shipOf(), p = G.player; if (!d) return; d.local(p.pos, _v); if (onDeck() && _v.y < LF + 1 && _v.z < 0) return; const n = Number(flag('crew:news')) || 0; if ((n && S.w.day - n < 3) || !trading()) return; const id = unseen()[0]; if (!id) return; visit.day = S.w.day; visit.id = id; visit.n = S.w.day % 2; visit.on = true;
+}
+const guest = (n) => shipmate(GUESTS[n].look, { name: 'A Trader', title: 'A Friend of Wilf’s', plan: () => (visit.on && visit.n === n && shipOf() ? P.chair.guest : null), muted: () => true });
+const news = () => { const g = GUESTS[visit.n], w = 'guest' + visit.n; return { id: 'news', news: visit.id, say: [[w, g.hi], ['wilf', TELL.wilf], [w, NEWS[visit.id][1]]], opts: [[TELL.ask[0], w, g.bye], [TELL.ask[1], w, TELL.true]] }; };
+function told(id) { setFlag('crew:news', S.w.day); if (!chartKnows(id)) chartMark(id, 1, THINGS[id].x, THINGS[id].z); G.emit('note', TELL.note(NEWS[id][0]), 'quest'); }
+/* raiders who know Mildred shout before they are in reach of you */
+const hail = { q: null, t: 0, i: 0 };
+function hails(dt) { const R = G.raid; if (hail.t > 0 && (hail.t -= dt) <= 0) said(['Mildred', HAILS[hail.i % HAILS.length][1]]); if (!R || !R.on || !R.q || R.q === hail.q || (R.cap && R.cap.silent) /* (nobody shouts on the quiet one's ship) */ || (G.hull && G.hull.sink.down) || !hers('mildred') || !(R.phase === 'hunt' || R.phase === 'shoot') || !G.sail) return; const [x, z] = G.crossing.at(); if (Math.hypot(R.q.x - x, R.q.z - z) > 190) return; hail.q = R.q; hail.i++; hail.t = 3.4; said(['A raider', HAILS[hail.i % HAILS.length][0]]); }
+
 /* ---- the bodies: made one a frame, and only when there is somebody to be */
 /* while she is going down, or lies on a bank: in her boat, and then on the quay by the shipwright (world/sinking.js; Session 3973) */
 const lost = (id) => (G.hull ? G.hull.sink.where(id) : undefined);
-const F = {}, NAMES = { gervase: ['Gervase', 'Ship’s Carpenter'], sera: ['Sera', 'Lookout'], idir: ['Idir', 'Cook, of Aurenne'] };
-const own = { sera: () => (hers('sera') ? 'Lookout' : 'Of Ashenmoor') };
+const F = {}, NAMES = { gervase: ['Gervase', 'Ship’s Carpenter'], sera: ['Sera', 'Lookout'], idir: ['Idir', 'Cook, of Aurenne'], mildred: ['Mildred', 'Of the Mark'], wilf: ['Wilf', 'Of the Mark'] };
+const own = { sera: () => (hers('sera') ? 'Lookout' : 'Of Ashenmoor'), mildred: () => (hers('mildred') ? 'Sailor, of the Mark' : 'Raider, of the Mark'), wilf: () => (hers('wilf') ? 'Sailor, of the Mark' : 'Trader, of the Mark') };
 function body(id) {
-  const [name, title] = NAMES[id], here = () => (hers(id) || (id === 'gervase' && round())) && !!shipOf();
-  const f = shipmate(id + '_crew', { name, title: own[id] ? own[id]() : title, plan: () => { if (own[id]) f.title = own[id](); const w = lost(id); if (w !== undefined) return w; if (here()) return fight() && !round() ? P.chair[id] : who[id](G.sky.hour); return id === 'gervase' ? null : ashore[id](); }, during: id === 'idir' ? (n, c, g) => { if (n === 'which') { g.face = 0.67 + Math.PI; return 'back'; } if (n === 'yes' || n === 'no1') return 'eat'; return null; } : id === 'gervase' ? (n) => (n === 'home' || n === 'bunk' ? flat : null) : null, muted: id === 'idir' ? () => atPot() : null });
+  const [name, title] = NAMES[id], here = () => (hers(id) || staying(id) || (id === 'gervase' && round())) && !!shipOf();
+  const f = shipmate(id + '_crew', { name, title: own[id] ? own[id]() : title, plan: () => { if (own[id]) f.title = own[id](); const w = lost(id); if (w !== undefined) return w; if (here()) return fight() && !round() && !(id === 'sera' && quay()) ? chair(id) : who[id](G.sky.hour); return id === 'gervase' || !ashore[id] ? null : ashore[id](); }, during: id === 'idir' ? (n, c, g) => { if (n === 'which') { g.face = 0.67 + Math.PI; return 'back'; } if (n === 'yes' || n === 'no1') return 'eat'; return null; } : id === 'gervase' ? (n) => (n === 'home' || n === 'bunk' ? flat : null) : null, muted: id === 'idir' ? () => atPot() : null });
   f.wakes = id === 'sera' ? wakes : null; if (id === 'gervase') f.after = (c) => { c.at = f.aboard && !!f.place() && !!f.place().hits && !f.busy() && Talk.npc !== f; inHand(c); }; F[id] = f; return f;
 }
 const extra = { finn: () => shipmate('finn_quay', { name: 'Finn', title: 'On Leave', plan: () => ashore.finn(), muted: () => !!(G.crewAshore && G.crewAshore.w.step === 'gone') }), renaud: () => shipmate('renaud_crew', { name: 'Renaud', title: 'Harbour Master', plan: () => ashore.renaud(), muted: () => true }) };
@@ -91,7 +115,7 @@ function companion() {
 
 /* ---- what is set out in her: a chair for whoever has a place, a thing of their own by their bunk, and supper */
 const T = { root: null, cover: {}, chairs: {}, own: {}, laid: {}, lamp: null };
-const has = (k) => k === 'you' || k === 'fourth' || (k === 'guest' ? riding().length > 0 || allyWaits() : hers(k));
+const has = (k) => k === 'you' || k === 'fourth' || (k === 'guest' ? riding().length > 0 || allyWaits() || staying('mildred') || visit.on : hers(k));
 function set() {
   const root = G.Below && G.Below.root, deck = shipOf(); if (!root || !deck) return; if (T.root !== root) { T.root = root; T.chairs = {}; T.own = {}; T.cover = {}; T.laid = {}; T.lamp = null; T.solid = {}; T.box = null; }
   const any = hands().length > 0; for (const k in CHAIRS) {
@@ -99,8 +123,10 @@ function set() {
     /* the stool that is nobody's yet is there once anybody else is; and yours is drawn out a little, always */
     q.visible = k === 'fourth' ? any : k === 'you' ? any : has(k);
   }
-  for (const id of CREW) { let q = T.own[id]; if (!q) { q = T.own[id] = drawOwn(id).mesh('ship:own:' + id); root.add(q); } q.visible = hers(id); let c = T.cover[id]; if (!c) { c = T.cover[id] = drawCover(id).mesh('ship:cover:' + id); c.receiveShadow = true; root.add(c); } c.visible = !!F[id] && F[id].asleep && F[id].aboard; }
-  const eat = any && atSupper() && !gone(), whom = ['you', ...hands(), ...(hers('idir') && hands().length === 3 ? ['fourth'] : []), ...(has('guest') ? ['guest'] : [])], key = whom.join('+'); for (const k in T.laid) T.laid[k].visible = eat && k === key; if (eat && !T.laid[key]) { T.laid[key] = drawLaid(whom).mesh('ship:laid'); root.add(T.laid[key]); }
+  /* the two ropes the fourth of them hauls on, down from the yards to the deck by the rail */
+  { const S = G.sail.ship.root, on = !!fourth(); if (on && (!T.halyards || T.halyards.parent !== S)) { const m = new Mesher(39991); m.ink(0x8a7148, SURF.cloth, 0.06); for (const q of [M_.rope, M_.fore]) { const x = q.x - Math.sin(q.yaw) * 0.33, z = q.z - Math.cos(q.yaw) * 0.33; line(m, [x, D + 0.02, z], [x * 0.55, 11.5, z], 0.016); m.drum(x, D, z, 0.17, 0.15, 0.05, 12); } T.halyards = m.mesh('ship:halyards'); S.add(T.halyards); } if (T.halyards) T.halyards.visible = on; }
+  for (const id of [...CREW, ...FOURTH]) { let q = T.own[id]; if (!q) { q = T.own[id] = drawOwn(id).mesh('ship:own:' + id); root.add(q); } q.visible = hers(id); let c = T.cover[id]; if (!c) { c = T.cover[id] = drawCover(id).mesh('ship:cover:' + id); c.receiveShadow = true; root.add(c); } c.visible = !!F[id] && F[id].asleep && F[id].aboard; }
+  const eat = any && atSupper() && !gone(), whom = ['you', ...hands(), ...(hers('idir') && hands().length === 3 || staying('wilf') ? ['fourth'] : []), ...(has('guest') ? ['guest'] : [])], key = whom.join('+'); for (const k in T.laid) T.laid[k].visible = eat && k === key; if (eat && !T.laid[key]) { T.laid[key] = drawLaid(whom).mesh('ship:laid'); root.add(T.laid[key]); }
 }
 /* today's is eaten: as the character keeps it, so that a save taken up at table is not a second supper */
 const had = () => supper.done === S.w.day || !!(S.c.fed && S.c.fed.day === S.w.day);
@@ -108,14 +134,16 @@ const gone = () => supper.done === S.w.day && supper.up > 25;
 
 /* ---- supper */
 const supper = { row: null, done: 0, up: 0 };
-const eats = () => atSupper() && !fight() && hands().length > 0 && hands().some((id) => F[id] && F[id].place() === P.chair[id] && !F[id].busy());
-const rowFor = () => { const H = hands(), n = Number(flag('crew:suppers')) || 0, all = SUPPERS.filter((q) => q.needs.every((k) => H.includes(k)) && (q.needs.length > 1 || H.length === 1)); return all.length ? all[n % all.length] : null; };
+const eats = () => atSupper() && !fight() && hands().length > 0 && hands().some((id) => F[id] && F[id].place() === chair(id) && !F[id].busy());
+/* everybody at the table, while two of them are still to be chosen between */
+const six = () => !supped() && FOURTH.every((id) => staying(id) && F[id] && F[id].place() === chair(id));
+const rowFor = () => { if (six()) return FOUR; if (visit.on && F['guest' + visit.n] && F['guest' + visit.n].place() && F.wilf && F.wilf.place() === chair('wilf')) return news(); const H = hands(), n = Number(flag('crew:suppers')) || 0, four = FOURTH.some((id) => H.includes(id)), all = [...AFTER, ...SUPPERS].filter((q) => !(q.id === 'chair' && (four || flag('crew:raid'))) && q.needs.every((k) => H.includes(k)) && (q.needs.length > 1 || H.length === 1)); /* the fourth's turn comes every other night */ const mine = all.filter((q) => AFTER.includes(q)), L = four && n % 2 && mine.length ? mine : all.filter((q) => !AFTER.includes(q)); return L.length ? L[(n >> (four ? 1 : 0)) % L.length] : null; };
 const NAME = (id) => (NAMES[id] ? NAMES[id][0] : id);
 /* the whole table as one talk: each line has the one who says it for its speaker, so that the view and the faces go round */
 function table() {
   const row = supper.row, nodes = {}; const go = (id) => { Talk.npc = F[id]; const p = G.player; p.faceTo = F[id].pos; };
   row.say.forEach(([id, t], i) => { const last = i === row.say.length - 1; nodes['s' + i] = [t, last ? [...row.opts.map((o, k) => [o[0], 'a' + k]), ['(You eat.)', null]] : [['…', 's' + (i + 1)]], () => { go(id); return 0; }, i === 0 ? () => (hers('idir') ? 'He fills your bowl first, and waits to hear what you think of it.' : 'There is one lamp, and it swings.') : null]; });
-  row.opts.forEach((o, k) => { nodes['a' + k] = [o[2], [['(You eat.)', null]], () => { go(o[1]); return 0; }]; });
+  row.opts.forEach((o, k) => { if (row.ask) nodes['b' + k] = [o[2], [['(You eat.)', null]], () => { go(o[1]); return 0; }]; /* (the second of them asked: each once) */ nodes['a' + k] = [o[2], [...(row.ask ? row.opts.map((q, j) => [q[0], 'b' + j]).filter((_, j) => j !== k) : []), ['(You eat.)', null]], () => { go(o[1]); return 0; }]; });
   return { id: 'crew_supper', root: () => 's0', nodes };
 }
 const seated = { on: false, from: null, t: 0, talk: false };
@@ -124,13 +152,13 @@ export function sitDown() {
   if (eats() && !had()) { supper.row = rowFor(); } else supper.row = null;
 }
 /* and what it does for you, in a line */
-function eaten() { const n = hands().filter((id) => F[id] && F[id].place() === P.chair[id]).length || 1; if (setFed(n)) G.emit('note', `You are well fed. Until supper tomorrow you have ${Math.round(fedK(n) * 100)}% more stamina, and it comes back faster.`, 'quest'); }
+function eaten() { const n = [...hands(), ...FOURTH.filter(staying)].filter((id) => F[id] && F[id].place() === chair(id)).length || 1; if (setFed(n)) G.emit('note', `You are well fed. Until supper tomorrow you have ${Math.round(fedK(n) * 100)}% more stamina, and it comes back faster.`, 'quest'); }
 export function getUp() { const p = G.player, d = shipOf(); if (!seated.on) return; seated.on = false; if (d && p.mode === 'rest') { d.world(CHAIRS.you.x + 0.62, LF, CHAIRS.you.z + 0.25, p.pos); p.mode = 'move'; p.vel.set(0, 0, 0); } p.rst.pose = null; }
 function sitting(dt) {
   if (!seated.on) return; const p = G.player, d = shipOf(); if (!d || p.dead || (p.mode !== 'rest' && p.mode !== 'talk')) { seated.on = false; return; } seated.t += dt; const k = smooth(0, 0.7, seated.t), q = CHAIRS.you;
   d.world(seated.from.x + (q.x - seated.from.x) * k, LF, seated.from.z + (q.z - seated.from.z) * k, p.pos); p.vel.set(0, 0, 0); p.yaw += angDelta(p.yaw, q.yaw + d.yaw) * Math.min(1, dt * 6);
   if (supper.row && !seated.talk && seated.t > 1.6) { seated.talk = true; const t = table(), f = F[supper.row.say[0][0]]; if (!f || !eats()) { supper.row = null; return; } supper.done = S.w.day; supper.up = 0; setFlag('crew:suppers', (Number(flag('crew:suppers')) || 0) + 1); G.talking = true; G.prompt = null; Talk.play(t, f); }
-  else if (seated.talk && !Talk.id && supper.row) { supper.row = null; eaten(); G.emit('save'); }
+  else if (seated.talk && !Talk.id && supper.row) { if (supper.row === FOUR) ate(); if (supper.row.news) told(supper.row.news); supper.row = null; eaten(); G.emit('save'); }
   if (!Talk.id && seated.t > 1 && ['forward', 'back', 'left', 'right', 'jump'].some((a) => Input.down(a))) getUp();
 }
 
@@ -162,10 +190,11 @@ function tick(dt) {
   for (const k in F) F[k].wake();
   const d = shipOf(), some = aboard().length > 0 || G.region === 'coast'; if (!some || !G.crew.afloat()) { if (seated.on) getUp(); return; }
   if (d) Nav.ready(d, G.Below && G.Below.bar ? [G.Below.bar] : []);
-  const far = G.region !== 'coast'; for (const id of CREW) if (!F[id] && (hers(id) || (id === 'gervase' ? round() : !far))) { body(id); return; }
+  const far = G.region !== 'coast'; const about = (id) => hers(id) || staying(id) || (id === 'gervase' ? round() : id === 'mildred' ? false : id === 'wilf' ? !far && hers('mildred') : !far); for (const id of [...CREW, ...FOURTH]) if (!F[id] && about(id)) { body(id); return; }
   for (const k in extra) if (!F[k] && !far && (k === 'renaud' ? G.crewAshore.watching() : true)) { F[k] = extra[k](); return; }
   for (const id of Object.keys(RIDERS)) if (!F['rider:' + id] && (flag('rider:' + id) || (RIDERS[id].ashore && RIDERS[id].ashore()))) { F['rider:' + id] = passenger(id); return; }
-  if (d) { set(); companion(); hits(); stove(); calls(); } sitting(dt); if (!atSupper()) supper.up = 0; else if (supper.done === S.w.day && !Talk.id) supper.up += dt;
+  if (hers('wilf')) for (const n of [0, 1]) if (!F['guest' + n]) { F['guest' + n] = guest(n); return; }
+  if (d) { visits(); hails(dt); set(); companion(); hits(); stove(); calls(); } sitting(dt); if (!atSupper()) supper.up = 0; else if (supper.done === S.w.day && !Talk.id) supper.up += dt;
   const at = tiedAt(); if (at) for (const id of riding()) if (flag('rider:' + id) === at) setDown(id, at);
 }
 export function settle() { for (const k in F) if (F[k]) F[k].settle(); }
@@ -176,4 +205,6 @@ export function prompt() {
   const d = shipOf(), p = G.player; if (!d || seated.on || p.mode !== 'move' || !hands().length || !onDeck()) return null; d.local(p.pos, _v); if (_v.y > LF + 0.5) return null; if (Math.hypot(_v.x - CHAIRS.you.x, _v.z - CHAIRS.you.z) > 1.15) return null;
   return { type: 'ship', label: eats() && !had() ? 'Sit down to supper' : 'Sit at the table', go: sitDown };
 }
-G.crewmates = { F, P, T, G_, S_, I_, GUEST, supper, seated, settle, prompt, sitDown, getUp, eats, called, last: null, table, set, said };
+/* (a link: one is at the table tonight whatever the day) */
+const expect = () => { visit.id = unseen()[0]; visit.n = 0; visit.day = S.w.day; visit.on = !!visit.id; };
+G.crewmates = { expect, visit, F, P, T, G_, S_, I_, GUEST, supper, seated, settle, prompt, sitDown, getUp, eats, called, last: null, table, set, said };

@@ -92,8 +92,8 @@ export const CREW = [
   { look: 'reavercaptain', at: [-0.7, 9.0], captain: true },
 ];
 export function enlist(R, i, side) {
-  const C = R.cap, o = CREW[i].captain ? { ...CREW[i], look: C.look } : CREW[i], b = R.q.b, H = b.H, e = -side, z = o.at ? o.at[1] : o.rail, x = o.at ? o.at[0] : e * (H.half(z / H.L) - 0.66), y = b.deck.body.groundAt(x, z, H.deckAt(z / H.L) + 0.3), v = b.deck.world(x, y, z, new V3());
-  const [f] = G.muster([{ id: 'raid:' + i, kind: 'bandit', own: o.captain ? { ...CAPTAIN, ...C.fight, name: C.name } : REAVER, cap: o.captain ? C.id : null, look: o.look, bow: o.bow, zone: 'sea', x: v.x, y: v.y, z: v.z, yaw: b.deck.yaw + (o.face || 0) }]); if (!f) return null;
+  const C = R.cap, q = (R.crew || CREW)[i] /* (another boat's: world/quayraid.js; Session 3999) */, o = q.captain ? { ...q, look: C.look } : q, b = R.q.b, H = b.H, e = -side, z = o.at ? o.at[1] : o.rail, x = o.at ? o.at[0] : e * (H.half(z / H.L) - 0.66), y = b.deck.body.groundAt(x, z, H.deckAt(z / H.L) + 0.3), v = b.deck.world(x, y, z, new V3());
+  const [f] = G.muster([{ id: 'raid:' + i, kind: 'bandit', own: o.captain ? { ...CAPTAIN, ...C.fight, name: C.name } : REAVER, cap: o.captain ? C.id : null, look: o.look, bow: o.bow, ...(R.grade ? { grade: R.grade } : {}), zone: b.deck.zone, x: v.x, y: v.y, z: v.z, yaw: b.deck.yaw + (o.face || 0) }]); if (!f) return null;
   Object.assign(f, { raid: R, on: R.hers, spot: [x, z], face: o.face, hands: HANDS[o.hands] || (o.captain && C.hands) || null, captain: !!o.captain, iron: !!o.iron, homeDeck: b.deck, deck: b.deck, deckK: 1, ai: 'fight', woke: true, aiT: 1 }); return f;
 }
 /* the bow is dropped and an axe is in the hand */
