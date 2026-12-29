@@ -34,6 +34,7 @@ export const MILL = { turning: true, speed: 0.55, x: 297, z: 424 };
 /* filled as the town is built: where each stall's horse stands (its middle, facing the manger), where the inn's beds
    are and where one stands beside each, and where the inn's and the stable's doors are */
 export const STALLS = [], BEDS = [];
+export const POSTS = [];   /* the street's seven lamp posts, and the light of each: who lights them is world/wickstreet.js (Session 3980) */
 /* the sills of the lower windows that look on the road, outside: where a lantern can stand (world/wicklanterns.js; Session 3962) */
 export const SILLS = [];
 const SILLED = ['c1', 'c2', 'c3', 'c4', 'c7', 'smithy', 'inn'];
@@ -105,8 +106,9 @@ function barrel(M, zone, x, z, s = 1, y) { y = gY(x, z, y); M.at(x, y, z).ink(C.
 function crate(M, zone, x, z, s = 0.42, yaw = 0, y) { y = gY(x, z, y); M.at(x, y, z, yaw).ink(C.wood, SURF.wood).box(0, s, 0, s, s, s); M.ink(C.woodD, SURF.wood).box(0, s * 2, 0, s * 1.04, 0.03, s * 1.04).box(0, s, s + 0.01, s * 1.02, 0.05, 0.02); zone.box(x, z, s, s, yaw, y - 1, y + s * 2); }
 function bench(M, zone, x, z, yaw, y, len = 0.9) { y = gY(x, z, y); M.at(x, y, z, yaw).ink(C.wood, SURF.wood).box(0, 0.44, 0, len, 0.035, 0.2).box(-len + 0.15, 0.2, 0, 0.05, 0.22, 0.17).box(len - 0.15, 0.2, 0, 0.05, 0.22, 0.17); zone.box(x, z, len, 0.2, yaw, y - 1, y + 0.48); }
 function bale(M, zone, x, z, yaw, y, solid = true) { y = gY(x, z, y); M.at(x, y, z, yaw).ink(C.hay, SURF.thatch, 0.14).box(0, 0.3, 0, 0.55, 0.3, 0.32); M.ink(0x6a5a34).box(-0.25, 0.3, 0, 0.015, 0.31, 0.33).box(0.25, 0.3, 0, 0.015, 0.31, 0.33); if (solid) zone.box(x, z, 0.55, 0.32, yaw, y - 1, y + 0.6); }
-function lantern(M, out, x, y, z, big) { M.ink(C.iron).box(x, y + 0.17, z, 0.09, 0.02, 0.09).box(x, y - 0.13, z, 0.08, 0.02, 0.08); M.ink(0xffb060, SURF.ember, 0).box(x, y + 0.02, z, 0.065, 0.13, 0.065, 0, 1); const q = new THREE.Vector3(x, y, z).applyMatrix4(M.m); out.lamps.push({ x: q.x, y: q.y, z: q.z, big }); }
-function lampPost(M, zone, out, x, z, yaw = 0) { const y = heightAt(x, z); M.at(x, y, z, yaw).ink(C.woodD, SURF.wood).box(0, 1.5, 0, 0.07, 1.5, 0.07).box(0.28, 2.86, 0, 0.34, 0.045, 0.045); M.ink(C.iron).box(0.55, 2.7, 0, 0.012, 0.14, 0.012); lantern(M, out, 0.55, 2.4, 0); zone.circle(x, z, 0.12, y - 1, y + 3); }
+/* (`dark`: its flame is not drawn here but by whoever lights it: world/wickstreet.js) */
+function lantern(M, out, x, y, z, big, dark) { M.ink(C.iron).box(x, y + 0.17, z, 0.09, 0.02, 0.09).box(x, y - 0.13, z, 0.08, 0.02, 0.08); if (!dark) M.ink(0xffb060, SURF.ember, 0).box(x, y + 0.02, z, 0.065, 0.13, 0.065, 0, 1); const q = new THREE.Vector3(x, y, z).applyMatrix4(M.m); out.lamps.push({ x: q.x, y: q.y, z: q.z, big }); }
+function lampPost(M, zone, out, x, z, yaw = 0) { const y = heightAt(x, z); M.at(x, y, z, yaw).ink(C.woodD, SURF.wood).box(0, 1.5, 0, 0.07, 1.5, 0.07).box(0.28, 2.86, 0, 0.34, 0.045, 0.045); M.ink(C.iron).box(0.55, 2.7, 0, 0.012, 0.14, 0.012); lantern(M, out, 0.55, 2.4, 0, false, true); zone.circle(x, z, 0.12, y - 1, y + 3); POSTS.push({ x, z, yaw, lamp: out.lamps[out.lamps.length - 1] }); }
 function cart(M, zone, x, z, yaw, load) {
   const y = heightAt(x, z); M.at(x, y, z, yaw).ink(C.wood, SURF.wood).box(0, 0.78, 0, 1.35, 0.06, 0.64).box(0, 1.02, 0.62, 1.35, 0.2, 0.03).box(0, 1.02, -0.62, 1.35, 0.2, 0.03).box(-1.33, 1.02, 0, 0.03, 0.2, 0.62).box(2.0, 0.62, 0.32, 0.8, 0.035, 0.035).box(2.0, 0.62, -0.32, 0.8, 0.035, 0.035);
   M.ink(C.woodD, SURF.wood).log(0, 0.52, 0.74, 0.52, 0.045, 12, Math.PI / 2).log(0, 0.52, -0.74, 0.52, 0.045, 12, Math.PI / 2).log(0, 0.52, 0, 0.05, 0.74, 6, Math.PI / 2);
@@ -206,7 +208,7 @@ function house(M, zone, h, out) {
   { const sx = cs ? -cs : 1; win(M, sx * (w + 0.02), wy, 0, 1); if (uH) win(M, sx * (W + 0.02), uy, 0, 1); if (rise > 3.6) win(M, sx * (W + 0.03), top + rise * 0.3, 0, 1, 0.3, 0.36); }
   /* the door, its frame, its step and the lantern beside it */
   if (h.door !== null) {
-    M.ink(h.doorInk || R.pick(C.door), SURF.wood, 0.06).box(dx, dh, -d - 0.04, dw, dh, 0.05, 0, 0.85); M.ink(C.iron).box(dx + dw * 0.7, dh, -d - 0.1, 0.03, 0.03, 0.02).box(dx, dh * 1.55, -d - 0.095, dw, 0.03, 0.01).box(dx, dh * 0.45, -d - 0.095, dw, 0.03, 0.01);
+    M.ink(h.inkDoor = h.doorInk || R.pick(C.door), SURF.wood, 0.06).box(dx, dh, -d - 0.04, dw, dh, 0.05, 0, 0.85); M.ink(C.iron).box(dx + dw * 0.7, dh, -d - 0.1, 0.03, 0.03, 0.02).box(dx, dh * 1.55, -d - 0.095, dw, 0.03, 0.01).box(dx, dh * 0.45, -d - 0.095, dw, 0.03, 0.01);
     M.ink(C.timber, SURF.wood).box(dx - dw - 0.08, dh + 0.04, -d - 0.05, 0.08, dh + 0.04, 0.08).box(dx + dw + 0.08, dh + 0.04, -d - 0.05, 0.08, dh + 0.04, 0.08).box(dx, dh * 2 + 0.12, -d - 0.05, dw + 0.22, 0.1, 0.09);
     const q = P(dx, -d - 0.5), gy = heightAt(q[0], q[1]), drop = Math.max(0.2, F - gy + 0.15);
     M.ink(C.stoneD, SURF.stone).box(dx, -drop / 2, -d - 0.5, dw + 0.32, drop / 2, 0.45); if (drop > 0.45) M.box(dx, -drop / 2 - 0.18, -d - 1.2, dw + 0.42, drop / 2, 0.38);
@@ -786,7 +788,7 @@ let ROAD = [], LANDRAW = null;
 const WALLS = { 'quay-e': { inset: 0.6, noRail: true }, 'quay-w': { inset: 0.6, noRail: true }, millyard: { inset: 0.8 } };
 function* build(g, zone, water) {
   const M = new Mesher(34800); M.group = g;   /* (what the inn hangs a door and a chest on: world/lodgings.js) */ const out = { smokes: [], fires: [], lamps: [], spots: [], chests: [] };
-  STALLS.length = 0; BEDS.length = 0;
+  STALLS.length = 0; BEDS.length = 0; POSTS.length = 0;
   raise(M, zone, plan(LANDRAW, WALLS));
   /* each quay is one level deck: a kerb course along the water, open at the footbridge, and a threshold course where it meets the road */
   { const y = QUAY.e.y, K = (x0, x1, z0, z1, top, o) => block(M, zone, [x0, z0], [x1, z0], [x0, z1], [x1, z1], y - 1.6, y - 1.6, top, top, o);
@@ -795,7 +797,7 @@ function* build(g, zone, water) {
     K(QUAY.w.x - QUAY.w.hx, QUAY.w.x + QUAY.w.hx, QUAY.w.z + QUAY.w.hz - 0.25, QUAY.w.z + QUAY.w.hz + 0.3, y + 0.04, { cope: false }); }   /* the stone that holds the town's ground (Session 3509) */
   yield; inn(M, zone, out); yield; stable(M, zone, out); yard(M, zone, out); yield;
   mill(M, g, zone, out, water); smithy(M, zone, out); trader(M, zone, out);
-  yield; for (const h of COTTAGES) { const B = house(M, zone, h, out); garden(M, zone, h, B); const q = B.P(B.dx, -h.d - 1.5); (AT.homes || (AT.homes = {}))[h.id] = { out: q, at: B.P(B.dx, -h.d - 0.5), yaw: h.yaw };
+  yield; for (const h of COTTAGES) { const B = house(M, zone, h, out); garden(M, zone, h, B); const q = B.P(B.dx, -h.d - 1.5); (AT.homes || (AT.homes = {}))[h.id] = { out: q, at: B.P(B.dx, -h.d - 0.5), yaw: h.yaw, ink: h.inkDoor };
     if (B.R() < 0.7) { const b = B.P(B.cs ? -B.cs * (h.w - 0.6) : h.w - 0.6, -h.d - 0.55); barrel(M, zone, b[0], b[1], 0.9); }
     if (B.R() < 0.6) { const b = B.P(B.dx > 0 ? -h.w * 0.55 : h.w * 0.55, -h.d - 0.75); bench(M, zone, b[0], b[1], h.yaw); } }
   yield; cross(M, zone, out); bridge(M, zone, water); paddock(M, zone); graveyard(M, zone); fields(M, zone);

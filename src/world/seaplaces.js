@@ -40,7 +40,7 @@ export const PLACES = {
     done: () => had('sea-perch') },
   town: { see: 800, foot: 270, name: 'The Drowned Town', side: 'n',
     heard: 'The water lies flat here whatever the wind is doing. Swim in it if you like. I would not.',
-    danger: () => (flag('town:quiet') ? [] : [{ share: HANDS.harm }]),
+    danger: () => [{ share: HANDS.harm }] /* (six of them are still there when it is done: world/sea-dead-chase.js) */,
     been: () => 'A church tower leaning out of the sea, and streets under the water all round it. Rocks keep a ship off the tower, but she can tie up at the flat one across from it. The people who lived here have not all left.',
     /* (what lies in the streets asks for diving, which is a test on its links: without it nobody can have it, and it is not asked for) */
     done: () => hasMove('uisce', 'sprint') && had('sea-town') && (!flag('dive') || had('sea-town-deep')), hint: () => (hasMove('uisce', 'sprint') && had('sea-town') ? 'I have not searched the streets under the water.' : '') },
