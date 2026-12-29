@@ -62,7 +62,7 @@ function wrecked() {
     lost: ['That’s your ship on her side out there. ' + terms, g ? [['What about the goods I had aboard?', 'goods'], ['Raise her. (' + price + ')', 'divers'], leave] : [['Raise her. (' + price + ')', null, null, () => raise('portclare')], leave], null, () => 'He is looking out of the window.'],
     goods: ['They’re on the sand beside her. My divers can bring them up when they raise her, and they keep a third. Or you get them first, and keep the lot.', [['Raise her now. Your divers can have a third.', null, null, () => raise('portclare')], ['I’ll get them myself first.', 'self'], leave]],
     divers: ['Your goods are on the sand beside her. My divers will bring them up too, and they keep a third' + (third ? '. That’s ' + third + ' of your ' + g : '') + '.', [['Raise her now. They can have a third.', null, null, () => raise('portclare')], ['I’ll get them myself first.', 'self'], leave]],
-    self: ['Swim, or go with the boatman. He’s at the far end of the south quay, by the round tower. The first trip is free. Come back when you have them.', [leave], () => { if (Sinking.wreck) { Sinking.wreck.first = true; if (G.hud) G.hud.trackDirty = true; G.emit('save'); } }],
+    self: ['Swim out to her, or go with the boatman. He’s at the far end of the south quay, by the round tower. ' + (Sinking.wreck && Sinking.wreck.rowed ? '' : 'The first trip is free. ') + 'Come back when you have your goods.', [leave], () => { if (Sinking.wreck) { Sinking.wreck.first = true; if (G.hud) G.hud.trackDirty = true; G.emit('save'); } }],
   } };
 }
 function holed() {
