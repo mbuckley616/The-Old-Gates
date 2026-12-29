@@ -49,7 +49,7 @@ function* build(g, zone) {
   /* what is left of who sat there first: a pack trodden flat, a boot, a helm */
   M.at(AT.camp[0] - 1.7, Land.heightAt(AT.camp[0] - 1.7, AT.camp[1] + 1.2), AT.camp[1] + 1.2, 0.6).ink(0x6b4a34, 0).box(0, 0.06, 0, 0.36, 0.06, 0.3); M.ink(0x3b2e22, 0).box(0.8, 0.09, 0.3, 0.06, 0.1, 0.15, 0.5); M.ink(0x7a7f86, 4).drum(-0.7, 0, 0.5, 0.13, 0.05, 0.16, 8); yield;
   /* ---- the ring: trodden ground, posts with shields of those who have stood in it, their fire and their gear outside it */
-  const [rx, rz] = AT.ring; makeRing({ at: AT.ring, id: CAPTAIN, face: AT.gate }); fireAt(M, ...AT.ringfire, fires, 1.25);
+  const [rx, rz] = AT.ring; makeRing({ at: AT.ring, id: CAPTAIN, face: AT.gate, group: g }); fireAt(M, ...AT.ringfire, fires, 1.25);
   const post = (a, d, c) => { const x = rx + Math.cos(a) * d, z = rz + Math.sin(a) * d, h = Land.heightAt(x, z), yaw = Math.atan2(-(rx - x), -(rz - z)); M.at(x, h, z, yaw).ink(0x4a372a, 1).drum(0, -0.5, 0, 0.13, 0.1, 3.4, 7); M.ink(0x5c4630, 1).box(0, 1.9, -0.14, 0.4, 0.4, 0.03); M.ink(c, 0).box(0, 1.9, -0.18, 0.28, 0.28, 0.02); M.ink(0x7d828a, 4).drum(0, 1.9, -0.2, 0.09, 0.09, 0.01, 8); M.ink(0xdfe7f0, 0).drum(0, 2.88, 0, 0.13, 0.04, 0.1, 7); M.ink(c, 0).cloth([-0.02, 2.85, 0], [0.75, 2.75, 0.1], [0.68, 2.2, 0.12], [-0.02, 2.25, 0], 0.5); zone.circle(x, z, 0.2, h - 1, h + 3); };
   [0x7a2c22, 0x3f4f5a, 0x71603f, 0x7a2c22, 0x3f4f4a].forEach((c, i) => post(AT.gate + 1.1 + i * 1.02, 13.2, c)); post(AT.gate + 0.42, 14.5, 0x7a2c22); post(AT.gate - 0.42, 14.5, 0x7a2c22);
   const q = [AT.ringfire[0] - 2.4, AT.ringfire[1] + 0.8]; y = Land.heightAt(...q); M.at(q[0], y, q[1], 0.7).ink(0x5a4632, 1).log(0, 0.22, 0, 0.22, 1.4, 8); M.at(AT.ringfire[0] + 1.2, Land.heightAt(AT.ringfire[0] + 1.2, AT.ringfire[1] + 2.4), AT.ringfire[1] + 2.4, 0.2).ink(0x5a4632, 1).log(0, 0.22, 0, 0.22, 1.2, 8); M.ink(0x6d5a45, 1).drum(1.9, -0.05, 0.4, 0.32, 0.3, 0.8, 10); yield;
@@ -77,9 +77,9 @@ export const WILD = {
     /* one who has come this far north: level 12, in Ironhaven's steel and a wolf's collar */
     const worn = () => { seasoned(); for (const id of ['steel_sword', 'iron_shield', 'studded_coat', 'fur_cloak']) { give(id, 1, true); equip(id); } const c = S.c, k = c.skills; k.blade = [50, 0]; k.guard = [38, 0]; k.acrobatics = [34, 0]; k.athletics = [32, 0]; c.level = 12; Object.assign(c.bonus, { hp: 90, stam: 35, mp: 160 }); c.marks = 0; c.points = 0; }, row = (name, what, at, say, hour = 10.5) => ({ name, what, hour, zone: 'mark', say, at, setup() { worn(); } });
     return {
-      'mark-wild-bears': row('The Mark: two white bears', 'A fire on the moor. One bear stands up and looks at you. The other is coming round', [480.5, 503, -1.55], 'Watch where the first one looks.'),
-      'mark-wild-troll': row('The Mark: the drifts', 'A field of boulders with snow on them. One of them is not a boulder', [270, -454.5, -2.2], 'One of these is breathing.'),
-      'mark-wild-ring': row('The Mark: the ring of shields', 'Nine with shields stand in a ring, and a captain waits in the middle. Walk in, and it shuts', [729.5, -300.5, -0.48], 'Walk in at the gap, or walk away.'),
+      'mark-wild-bears': row('The Mark: two white bears', 'A fire on the moor. One bear stands up and looks at you. The other is coming round', [469, 512, -1.42], 'Watch where the first one looks.'),
+      'mark-wild-troll': row('The Mark: the drifts', 'A field of boulders with snow on them. One of them is not a boulder', [269, -452, -0.95], 'One of these is breathing.'),
+      'mark-wild-ring': row('The Mark: the ring of shields', 'Nine with shields stand in a ring, and a captain waits in the middle. Walk in, and it shuts', [729.5, -300.5, -0.62], 'Walk in at the gap, or walk away.'),
     };
   },
 };

@@ -38,7 +38,7 @@ const FLING = { ...base, name: 'cp_fling', keys: slow(K.chop, 0.3, 0.6), dur: 1.
 export const CUTS = { CUT, BACK, DROP, RUSH, ANSWER, WHIRL, FLING };
 const PARKED = { within: 2.4, swung: 1.6, secs: 6, cools: 1, again: 6 }, THROWN = { fling: 9, up: 3.6, lie: 0.35, rise: 1 }, OFFED = { fling: 7, up: 4.5, lie: 0.7, rise: 1.1 };
 /* `wait`: seconds between runs of blows, with the shield and without; `guard`: how long behind it, and how often; `chance` of answering a flask */
-export const CAP = { wait: [[0.8, 1.6], [0.6, 1.15]], guard: [1.2, 1.9], often: 0.34, rate: 1.08, sees: 0.12 };
+export const CAP = { wait: [[0.5, 1.1], [0.35, 0.8]], guard: [1.2, 1.9], often: 0.34, rate: 1.08, sees: 0.12 };
 const RUNS = [[[[CUT], 1], [[CUT, BACK], 3], [[DROP], 1.6]], [[[CUT, BACK, CUT], 2.4], [[CUT, BACK, DROP], 2], [[BACK, CUT], 1.6], [[WHIRL], 0.8]]];
 const pickOf = (r, L) => { let t = 0; for (const [, w] of L) t += w; let q = r() * t; for (const [v, w] of L) if ((q -= w) <= 0) return v; return L[0][0]; };
 
@@ -94,7 +94,7 @@ export class Ring {
   }
   /* where in the ring: spread to leave a gap at `face`, and evened out as it shuts */
   angle(o, shut) { const k = (TAU - RING.gap * (1 - shut)) / TAU; return this.face + RING.gap * 0.5 * (1 - shut) + o.base * k; }
-  raise() { for (const o of this.men) { if (o.rig) continue; o.rig = person({ ...o.look, scale: o.sc }, {}); wear(o.rig, o.hide, false); o.anim = new HumanAnim(o.rig, { scale: o.sc, r: rng('mw:man:' + o.n) }); o.anim.hold(heldItem(o.n % 3 ? 'axe' : 'sword'), roundShield(o.n % 4)); G.scene.add(o.rig.root); o.rig.root.visible = false; } }
+  raise() { for (const o of this.men) { if (o.rig) continue; o.rig = person({ ...o.look, scale: o.sc }, {}); wear(o.rig, o.hide, false); o.anim = new HumanAnim(o.rig, { scale: o.sc, r: rng('mw:man:' + o.n) }); o.anim.hold(heldItem(o.n % 3 ? 'axe' : 'sword'), roundShield(o.n % 4)); this.g.add(o.rig.root); o.rig.root.visible = false; } }
   hide() { for (const o of this.men) if (o.rig) o.rig.root.visible = false; }
   place(dt, now) {
     for (const o of this.men) {
@@ -151,7 +151,7 @@ export class Ring {
   }
 }
 const _p = new THREE.Vector3(), _d = new THREE.Vector3(), _z = new THREE.Vector3(), _q = new THREE.Quaternion(), _h = new THREE.Quaternion();
-export function makeRing(o) { live = new Ring(o.at, o.id, o.face); live.id = o.id; live.y = Land.heightAt(...o.at); return live; }
+export function makeRing(o) { live = new Ring(o.at, o.id, o.face); live.g = o.group; /* the piece's own, so that they go when the region does */ live.id = o.id; live.y = Land.heightAt(...o.at); return live; }
 export const ring = () => live;
 
 /* ---------------- the captain ---------------- */
@@ -199,5 +199,5 @@ function attach(f, T) {
   f.meets = () => { const g = ring(); return !!g && g.id === f.id && g.st !== 'shut'; };
   const rs = f.reset.bind(f); f.reset = (...q) => { rs(...q); Object.assign(f.cp, { wait: 1.2, guard: 0, two: false, busy: false, hit: false }); f.cp.seq.length = 0; f.rate = 1; f.shielded = true; f.axeL.visible = false; if (!f.anim.shield) f.anim.hold(f.anim.item, f.shieldM); };
 }
-const KIND = { hp: 400, power: 19, posture: 120, armor: 0.2, poise: 1, scale: 1.16, height: 2.1, radius: 0.46, mass: 1.7, walk: 1.5, run: 4.8, fight: 2.5, hurry: 4.8, turn: 6.5, sight: 30, leash: 60, keep: 1.5, gap: [1, 1], moves: [CUT, BACK, DROP, RUSH], staggerDur: 2.1, gold: [30, 45], loot: [], idle: 'stand', name: 'Captain of the Ring', think, attach };
+const KIND = { hp: 560, power: 26, posture: 170, armor: 0.2, poise: 1, scale: 1.16, height: 2.1, radius: 0.46, mass: 1.7, walk: 1.5, run: 4.8, fight: 2.5, hurry: 4.8, turn: 6.5, sight: 30, leash: 60, keep: 1.5, gap: [1, 1], moves: [CUT, BACK, DROP, RUSH], staggerDur: 2.1, gold: [30, 45], loot: [], idle: 'stand', name: 'Captain of the Ring', think, attach };
 export const captain = (id, [x, z], yaw) => ({ kind: 'markcaptain', id, x, z, yaw, zone: 'mark', own: KIND, alone: true, unique: true, grade: 4, asIs: true });

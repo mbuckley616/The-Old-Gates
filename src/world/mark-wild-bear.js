@@ -132,7 +132,7 @@ class Anim extends BearAnim {
 }
 
 /* ---------------- the hunt ---------------- */
-export const HUNT = { see: 36, lose: 47, near: 13, warn: 0.85, ring: 11.5, swap: 0.24, most: 14, stand: 2.6, turn: 4.2, first: 3.4, back: 1.15, slow: 0.999 };
+export const HUNT = { see: 36, lose: 47, near: 13, warn: 0.85, ring: 11.5, swap: 0.24, most: 14, least: 5, found: 3.2, stand: 2.6, turn: 4.2, first: 3.4, back: 1.15, slow: 0.999 };
 const mateOf = (f) => (f.mate && !f.mate.gone && G.foes.includes(f.mate) ? f.mate : (f.mate = G.foes.find((o) => o.id === f.row.mate) || null));
 /* one object a pair, made by whichever thinks first */
 function huntOf(f) { const m = mateOf(f); if (f.hunt && (!m || m.hunt === f.hunt)) return f.hunt; const h = (m && m.hunt) || f.hunt || { stage: 'rest', t: 0, on: null, onT: 0, took: 0, huff: 0, side: 1, over: 0, glance: 0 }; f.hunt = h; if (m) m.hunt = h; return h; }
@@ -179,9 +179,9 @@ function think(f, dt, tg, d) {
   if (h.huff > 0) { still(f, dt); face(f, tg.pos.x, tg.pos.z, dt, 9); h.huff -= dt; if (h.huff <= 0) { spring(h, f, m, false); f.cool = 0; if (f.token()) { f.begin(M.CHARGE, tg, d); h.on = f; } } return true; }
   if (h.t < 0.9) { still(f, dt); face(f, wx, wz, dt); return true; }
   /* looked straight at, it stops where it is and lies flat: it is found out, and it knows it; look for long and it comes */
-  if (seen && left > 5) { h.found = (h.found || 0) + dt; still(f, dt); face(f, tg.pos.x, tg.pos.z, dt); A.to.lie = 1; if (h.found < 2.2) return true; }
-  const ready = left < 2.4 || h.t > HUNT.most || near < 8 || (h.found || 0) >= 2.2;
-  if (ready && near < 26) { h.huff = HUNT.warn; h.found = 0; say('bear_huff', f.pos, 1); return true; }
+  if (seen && left > 5) { h.found = (h.found || 0) + dt; still(f, dt); face(f, tg.pos.x, tg.pos.z, dt); A.to.lie = 1; if (h.found < HUNT.found) return true; }
+  const ready = left < 2.4 || h.t > HUNT.most || near < 8 || (h.found || 0) >= HUNT.found;
+  if (ready && near < 26 && (h.t > HUNT.least || near < 8)) { h.huff = HUNT.warn; h.found = 0; say('bear_huff', f.pos, 1); return true; }
   if (!f.stepT || f.stepT < G.t) { f.stepT = G.t + 1.1; say('mw_creep', f.pos, 0.8); }
   /* never through you: the way round is kept outside `near` */
   let gx = wx, gz = wz; const px = f.pos.x - tg.pos.x, pz = f.pos.z - tg.pos.z, pl = Math.hypot(px, pz) || 1; if (left > 7) { const a = Math.atan2(pz, px), b = Math.atan2(wz - tg.pos.z, wx - tg.pos.x), q = clamp(angDelta(a, b), -0.5, 0.5), r = Math.max(HUNT.near, pl * 0.93); gx = tg.pos.x + Math.cos(a + q) * r; gz = tg.pos.z + Math.sin(a + q) * r; }
@@ -231,7 +231,7 @@ G.on('blocked', (tgt, att) => { if (att && att.k && att.k.beast === MIND && att.
 function hurt(f) { const h = f.hunt, m = mateOf(f); if (!h || h.stage !== 'fight' || h.on !== f || !alive(m)) return; const was = f.hp0 ?? f.hpMax; h.took += Math.max(0, was - f.hp) / f.hpMax; f.hp0 = f.hp; if (h.took >= HUNT.swap && !busy(f)) { h.took = 0; h.on = m; h.onT = 0; h.huff = 0; m.cool = Math.min(m.cool, 0.4); f.release(); say('bear_groan', f.pos, 0.6); } }
 
 function attach(f, T) {
-  const i = f.row.eye ? 0 : 1; f.rig = buildWhite(i); f.anim = new Anim(f.rig, f.scale * (i ? 1.05 : 1.14), T); f.beast0 = BEAR.beast; f.heavies = false; f.through = 0.6; f.rate = HUNT.slow; f.foot = walker(0.95, 0.42, 0.62, 0.52);
+  const i = f.row.eye ? 0 : 1; f.rig = buildWhite(i); f.anim = new Anim(f.rig, f.scale * (i ? 1.05 : 1.14), T); f.beast0 = BEAR.beast; f.heavies = false; f.through = 0.6; f.dmgMod = (o, def) => (def.name === 'bear_bite' ? 0.62 : 1.08); /* (held down by one of two is worse than by one: its teeth are given less) */ f.rate = HUNT.slow; f.foot = walker(0.95, 0.42, 0.62, 0.52);
   const reset = f.reset.bind(f); f.reset = (...q) => { reset(...q); f.rate = HUNT.slow; f.hp0 = f.hpMax; f.rageDue = false; if (f.hunt) { f.hunt.stage = 'rest'; f.hunt.t = 0; f.hunt.huff = 0; f.hunt.on = null; } };
 }
 const KIND = { ...BEAR, hp: 285, power: 20, armor: 0.12, posture: 130, radius: 1.0, height: 2.0, nose: 2.6, mass: 6, sight: 34, leash: 75, turn: 6.5, keep: 3.6, gap: [0.7, 1.3], beast: MIND, think, hurt, attach, voice: '', gold: [0, 0], loot: [], name: 'White Bear' };
