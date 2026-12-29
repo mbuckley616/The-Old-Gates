@@ -129,7 +129,7 @@ const ABOUT = { ...base, name: 'cp_iabout', noHit: true, dur: 1.75, hit: [0.8, 1
   [0.4, 0.56, 1.06, 0.16, 0.85, 0.05, 0.5, -0.7, 0.08, 0.2], [0.76, 0.6, 1.04, 0.2, 0.9, 0.0, 0.44, -0.85, 0.1, 0.26], [0.84, 0.5, 1.12, -0.36, 0.5, 0, -0.87, -0.1, 0.1, 0.2], [1.14, 0.4, 1.12, -0.5, 0.3, 0, -0.95, 0.1, 0.12, 0.18], [1.3, 0.1, 1.05, -0.46, -0.3, -0.1, -0.95, 0.3, 0.14, 0.14], end(1.75)] }, ROUND = 5.2;
 const BROKE = 3.4, SLOW = 1.05;
 const inga = man({
-  kind: { hp: 470, power: 25, posture: 210, armor: 0.3, scale: 1.16, height: 2.05, radius: 0.5, mass: 3.4, run: 2.6, fight: 1.7, hurry: 2.6, turn: SLOW, keep: 1.2, staggerDur: 2.6, name: 'Inga, Captain of the Ring' },
+  kind: { hp: 470, power: 28, posture: 210, armor: 0.3, scale: 1.16, height: 2.05, radius: 0.5, mass: 3.4, run: 2.6, fight: 1.7, hurry: 2.6, turn: SLOW, keep: 1.2, staggerDur: 2.6, name: 'Inga, Captain of the Ring' },
   moves: [SWEEP, AGAIN, CRUSH, BOARD, ABOUT], wait: [0.7, 1.3], parked: { within: 2.4, swung: 1.6, secs: 3, cools: 0.7, again: 4 }, braced: true,
   wears(f, T) {
     f.rig = person({ ...LIKE, woman: true, skin: 0xc99a7c, hair: 0xb9b2a4, hairStyle: 'bun', beard: undefined, beardFull: false, tunic: 0x3f5d3a, sleeve: 0x3a4438, armour: 0x4a4e54, bulk: 1.32, shoulders: 1.2, limb: 1.14, neck: 1.12, headScale: 1.12, eyes: 0x6c7a5a }, { who: f }); wear(f.rig, 2, true);
@@ -140,12 +140,12 @@ const inga = man({
     /* round behind her: a second and a half of it, and then she comes about */
     m.behind = off > 1.25 && d < 4.5 ? m.behind + dt : Math.max(0, m.behind - dt * 2); if (m.behind > 1.5) { m.behind = 0; return [ABOUT]; }
     /* before it: every second of standing there is counted, and a blow on it more */
-    m.inside = off < 0.7 && reach < 2 ? m.inside + dt : Math.max(0, m.inside - dt); if (m.hit) { m.hit = false; m.inside += 0.45; } if (m.inside > 3 && off < 0.5 && f.last !== BOARD) { m.inside = 0; return [BOARD]; }
+    m.inside = off < 0.7 && reach < 2 ? m.inside + dt : Math.max(0, m.inside - dt); if (m.hit) { m.hit = false; m.inside += 0.45; } if (m.inside > 1.7 && off < 0.5 && f.last !== BOARD) { m.inside = 0; return [BOARD]; }
     if (off > 0.5 || m.wait > 0) return null; if (reach <= SWEEP.range) return pickOf(R('run'), [[[SWEEP, AGAIN], 2.4], [[SWEEP], 1.4], [[CRUSH], 1.8]]); if (reach <= CRUSH.range && R('far')() < 0.02) return [CRUSH]; return null;
   },
   /* on she comes. She never gives ground, and nothing sends her back (`mass`); only her shield, beaten down, leaves her open */
   goes(f, m, tg, d, reach, off, dt) {
-    f.block = !(f.brokeT > G.t); const v = reach > 1.5 && off < 1 ? (d > 5 ? 2.4 : 1.55) : 0; const w = f.yawTo(tg), da = angDelta(f.yaw, w), lim = SLOW * (d > 5 ? 2.4 : 1.25) * dt; f.yaw += clamp(da, -lim, lim);
+    f.block = !(f.brokeT > G.t); const v = reach > 1.5 && off < 1 ? (d > 5 ? 2.6 : 1.9) : 0; const w = f.yawTo(tg), da = angDelta(f.yaw, w), lim = SLOW * (d > 5 ? 2.4 : 1.25) * dt; f.yaw += clamp(da, -lim, lim);
     f.vel.x = damp(f.vel.x, f.fx * v, 5, dt); f.vel.z = damp(f.vel.z, f.fz * v, 5, dt); return true;
   },
 });

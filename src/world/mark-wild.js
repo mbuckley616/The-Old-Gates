@@ -17,7 +17,7 @@ import { rng, sat, smooth, TAU } from '../core/util.js';
 import { bear } from './mark-wild-bear.js';
 import { afar, trod, blowing } from './mark-wild-hunt.js';
 import { troll, lump } from './mark-wild-troll.js';
-import { captainRow, makeRing, ring, RING, talkSpot } from './mark-wild-ring.js';
+import { captainRow, makeRing, POLE, ring, RING, talkSpot } from './mark-wild-ring.js';
 import './mark-ring-men.js';   /* how the others of the seven fight (Session 4103) */
 import './mark-ring-three.js';
 import { captain as ofTheSeven, onlyLeft } from './mark-captains.js';
@@ -59,6 +59,8 @@ function* build(g, zone) {
   const [rx, rz] = AT.ring; makeRing({ at: AT.ring, id: 'mark:wild:captain:0' /* (the nine men's own seed) */, face: AT.gate, group: g }); fireAt(M, ...AT.ringfire, fires, 1.25);
   const post = (a, d, c) => { const x = rx + Math.cos(a) * d, z = rz + Math.sin(a) * d, h = Land.heightAt(x, z), yaw = Math.atan2(-(rx - x), -(rz - z)); M.at(x, h, z, yaw).ink(0x4a372a, 1).drum(0, -0.5, 0, 0.13, 0.1, 3.4, 7); M.ink(0x5c4630, 1).box(0, 1.9, -0.14, 0.4, 0.4, 0.03); M.ink(c, 0).box(0, 1.9, -0.18, 0.28, 0.28, 0.02); M.ink(0x7d828a, 4).drum(0, 1.9, -0.2, 0.09, 0.09, 0.01, 8); M.ink(0xdfe7f0, 0).drum(0, 2.88, 0, 0.13, 0.04, 0.1, 7); M.ink(c, 0).cloth([-0.02, 2.85, 0], [0.75, 2.75, 0.1], [0.68, 2.2, 0.12], [-0.02, 2.25, 0], 0.5); zone.circle(x, z, 0.2, h - 1, h + 3); };
   [0x7a2c22, 0x3f4f5a, 0x71603f, 0x7a2c22, 0x3f4f4a].forEach((c, i) => post(AT.gate + 1.1 + i * 1.02, 13.2, c)); post(AT.gate + 0.42, 14.5, 0x7a2c22); post(AT.gate - 0.42, 14.5, 0x7a2c22);
+  /* and the pole that whoever stands there today flies their flag from (`cloth`, mark-wild-ring.js; Session 4103) */
+  { const a = AT.gate + POLE.turn, x = rx + Math.cos(a) * POLE.r, z = rz + Math.sin(a) * POLE.r, h = Land.heightAt(x, z), Y = Math.atan2(Math.cos(AT.gate + POLE.looks), Math.sin(AT.gate + POLE.looks)); M.at(x, h, z, Y).ink(0x4a372a, 1).drum(0, -0.5, -0.13, 0.09, 0.06, POLE.h + 0.9, 7); M.ink(0x5c4630, 1).box(0, POLE.h - 0.08, -0.05, 0.68, 0.035, 0.035); zone.circle(x, z, 0.12, h - 1, h + POLE.h); }
   const q = [AT.ringfire[0] - 2.4, AT.ringfire[1] + 0.8]; y = Land.heightAt(...q); M.at(q[0], y, q[1], 0.7).ink(0x5a4632, 1).log(0, 0.22, 0, 0.22, 1.4, 8); M.at(AT.ringfire[0] + 1.2, Land.heightAt(AT.ringfire[0] + 1.2, AT.ringfire[1] + 2.4), AT.ringfire[1] + 2.4, 0.2).ink(0x5a4632, 1).log(0, 0.22, 0, 0.22, 1.2, 8); M.ink(0x6d5a45, 1).drum(1.9, -0.05, 0.4, 0.32, 0.3, 0.8, 10); yield;
   const m = M.mesh('mark:wild:things'); m.castShadow = m.receiveShadow = true; g.add(m);
   return { fires, spots: [talkSpot(...AT.ring, Land.heightAt(...AT.ring))], smokes: fires.map((f) => ({ x: f.x, y: f.y + 0.7, z: f.z, k: 0.6 })) };

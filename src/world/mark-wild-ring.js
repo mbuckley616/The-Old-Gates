@@ -16,7 +16,7 @@
    Gunnar's, who takes the great axe. Of a man the ring asks only for `f.cp`, his mind: `half` (he fights in a second way now, and the ring closes in), `quick` (they beat quicker while he is at it), `man` (one of them kneels
    for him), and of a blow `two` (it wants room), `hush` and `stuck` (they stop, or go slowly). `fit(f)` gives any of them the terms.
    NOBODY DIES IN IT. A captain beaten goes down on a knee and gives his token (`won`); and you, beaten, are on yours, and are told to come back tomorrow (`spare`, asked by Player.onDie; it costs the day and nothing more).
-   They stand there from nine to four, and at any other hour the ring is trodden snow */
+   They stand there from nine to four, under their own flag, and at any other hour the ring is trodden snow */
 import { G, say } from '../game/ctx.js';
 import { MOVES } from '../game/moves.js';
 import { HumanAnim } from '../actors/anim.js';
@@ -93,6 +93,24 @@ export function roundShield(i, big) {
 let FUR = null; export const furMat = () => FUR || (FUR = lambert({ vertexColors: true }, { key: 'markhide' }));
 export function wear(rig, i, big) { const m = new THREE.Mesh(keptShape('markhide' + i + (big ? 'b' : ''), () => hide(HIDES[i], big)), furMat()); m.castShadow = true; rig.bones.chest.add(m); return m; }
 
+/* whose day it is: their colours and their sign, on the pole beside the gap (the pole is mark-wild.js's). The signs are drawn on a cloth one wide and `H` deep, and nothing is written on it */
+const CLOTH = 2.3, WIDE = 1.15; export const POLE = { turn: 0.62, r: 11.2, h: 4.5, looks: 0.65 /* (between the gap and the way most come to it) */ };
+function cloth({ id, c, q, sign }) {
+  const g = keptShape('markflag:' + id, () => {
+    const p = [], k = [], A = new THREE.Color(), n = 7, bend = (y) => 0.05 * Math.sin(y * 2.6), poly = (L, hex, w, d) => { A.set(hex).multiplyScalar(w); for (let i = 1; i < L.length - 1; i++) for (const v of [L[0], L[i], L[i + 1]]) { p.push(v[0] * WIDE, v[1], d + bend(v[1])); k.push(A.r, A.g, A.b); } }, cut = (L, hex, w) => { for (const d of [-0.012, 0.012]) poly(L, hex, w, d); };
+    /* the cloth, in strips so that it hangs in a bend, ending in two tails; and a hem */
+    for (let i = 0; i < n; i++) { const a = -i / n * 1.9, b = -(i + 1) / n * 1.9; poly([[-0.5, a], [0.5, a], [0.5, b], [-0.5, b]], c, 1 - (i % 2) * 0.07, 0); for (const s of [-1, 1]) cut([[s * 0.5, a], [s * 0.44, a], [s * 0.44, b], [s * 0.5, b]], q, 0.9); }
+    for (const s of [-1, 1]) poly([[0, -1.9], [s * 0.5, -1.9], [s * 0.36, -CLOTH]], c, 0.95, 0);
+    const M = [0, -0.95], bar = (x0, y0, x1, y1, t) => { const dx = (x1 - x0) * WIDE, dy = y1 - y0, l = Math.hypot(dx, dy), m = 3; const nx = -dy / l * t / WIDE, ny = dx / l * t; for (let i = 0; i < m; i++) { const u = i / m, v = (i + 1) / m, X = (e) => x0 + (x1 - x0) * e, Y = (e) => y0 + (y1 - y0) * e; cut([[X(u) - nx, Y(u) - ny], [X(v) - nx, Y(v) - ny], [X(v) + nx, Y(v) + ny], [X(u) + nx, Y(u) + ny]], q, 1); } };
+    if (sign === 'bars') for (const x of [-0.22, 0, 0.22]) bar(x, -0.55, x, -1.4, 0.055);
+    else if (sign === 'wave') for (const y of [-0.62, -0.92, -1.22]) for (let i = 0; i < 6; i++) { const f = (j) => [-0.33 + 0.11 * j, y + 0.075 * Math.sin(j * 1.57)]; bar(...f(i), ...f(i + 1), 0.045); }
+    else if (sign === 'ring') for (let i = 0; i < 18; i++) { const f = (j, e) => [Math.cos(j / 18 * TAU) * e / WIDE, M[1] + Math.sin(j / 18 * TAU) * e]; cut([f(i, 0.36), f(i + 1, 0.36), f(i + 1, 0.24), f(i, 0.24)], q, 1); }
+    else if (sign === 'peak') { cut([[-0.38, -1.3], [0.06, -1.3], [-0.12, -0.6]], q, 1); cut([[0.0, -1.3], [0.38, -1.3], [0.2, -0.82]], q, 0.85); }
+    else for (let i = 0; i < 8; i++) { const f = (j, e) => [Math.cos(j / 16 * TAU + 1.57) * e / WIDE, M[1] + Math.sin(j / 16 * TAU + 1.57) * e]; cut([f(i * 2 - 1, 0.13), f(i * 2, i % 2 ? 0.26 : 0.42), f(i * 2 + 1, 0.13)], q, 1); cut([M, f(i * 2 - 1, 0.13), f(i * 2 + 1, 0.13)], q, 1); }
+    const G2 = new THREE.BufferGeometry(); G2.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); G2.setAttribute('color', new THREE.Float32BufferAttribute(k, 3)); G2.computeVertexNormals(); return G2;
+  }), m = new THREE.Mesh(g, furMat()); m.name = 'mark:wild:flag'; m.castShadow = true; return m;
+}
+
 /* ---------------- the ring ---------------- */
 let live = null;
 const ease = (P, w, k) => { P.lw = w; P.lh.set(-0.14 + 0.02 * k, 1.16 + 0.05 * k, -0.4 - 0.03 * k); };
@@ -139,8 +157,13 @@ export class Ring {
     else if (q.st === 'talk') { p.vel.x = p.vel.z = 0; if (!Talk.id) { q.st = 'up'; q.t = 0; p.rapt = true; p.hp = Math.max(p.hp, Math.round(p.hpMax / 3)); } }
     else { YOURS.k = Math.max(0, YOURS.k - dt / 0.7); if (YOURS.k <= 0) { p.knelt = null; p.rapt = false; this.fall = null; } }
   }
+  /* the flag of whoever stands today, and none when nobody does */
+  flies(d) {
+    const row = this.id && C.captain(this.id.split(':')[3]), id = row ? row.id : null; if (id !== this.flown) { this.flown = id; if (this.flag) this.flag.parent?.remove(this.flag); this.flag = null; if (row) { const a = this.face + POLE.turn, x = this.x + Math.cos(a) * POLE.r, z = this.z + Math.sin(a) * POLE.r; this.flag = cloth(row); this.flag.position.set(x, Land.heightAt(x, z) + POLE.h - 0.12, z); this.flag.rotation.y = Math.atan2(Math.cos(this.face + POLE.looks), Math.sin(this.face + POLE.looks)); this.g.add(this.flag); } }
+    if (this.flag && d < 60) this.flag.rotation.x = -(0.09 + 0.05 * Math.sin(G.t * 1.3) + 0.02 * Math.sin(G.t * 3.1)); /* (always out from the pole, or the pole stands before its sign) */
+  }
   tick(dt, p) {
-    if (!p) return; const d = this.dist(p); if (G.zone === 'mark') this.muster(d); if (this.fall) this.falling(dt, p); if (!this.id) { this.hide(); return; } const f = this.cap, over = !!f && (f.dead || f.eased); if (d > 130 || G.zone !== 'mark') { this.hide(); this.away = true; if (this.st !== 'wait' && d > 40) this.again(); return; }
+    if (!p) return; const d = this.dist(p); if (G.zone === 'mark') this.flies(d); if (G.zone === 'mark') this.muster(d); if (this.fall) this.falling(dt, p); if (!this.id) { this.hide(); return; } const f = this.cap, over = !!f && (f.dead || f.eased); if (d > 130 || G.zone !== 'mark') { this.hide(); this.away = true; if (this.st !== 'wait' && d > 40) this.again(); return; }
     this.raise(); this.t += dt; if (over && this.st !== 'done') this.to('done');
     if (!f && this.st !== 'done') this.to('done');   /* beaten before: they stand easy */
     if (f && !over && this.st === 'done') this.again();
