@@ -11,7 +11,7 @@ import { Zones } from './collide.js';
 import { Grip, hangs, openAt, rails } from './foggrab.js';
 import { wayOf } from '../actors/climb.js';
 import { crawls, told } from './fogcrawl.js';
-import { PAW, pawing, paws, slips } from './fogcast.js';   /* her side, with way on her (Session 4075) */
+import { PAW, nigh, pawing, paws, slips } from './fogcast.js';   /* her side, with way on her (Session 4075) */
 import { clamp, damp, dampAngle, lerp, smooth } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
@@ -103,8 +103,8 @@ export function water(f, dt, p, men, P, R) {
       if (f.hands === 'grope') f.hands = 'swim';
       /* you are out of it: to the side of whatever you stand on, and up */
       if (!f.way || f.wayP !== P) { f.wayT = (f.wayT || 0) - dt; if (f.wayT <= 0 && P) { f.wayT = 1.2; f.way = side(P, p.pos, men, R); f.wayP = P; } if (!f.way) { go(f, f.pos.x + Math.sin(G.t * 0.3 + (f.slotN || 0)) * 2, -2.6, f.pos.z + Math.cos(G.t * 0.3) * 2, 0.6, dt); swam(f, dt); return; } }
+      if (nigh(f)) { paws(f); splash(f, 0.6); return; }
       const w = f.way, o = 0.5 + SEA.out, fx = w.x + w.dx * o, fz = w.z + w.dz * o, h = Math.hypot(fx - f.pos.x, fz - f.pos.z); go(f, fx, h > 2.5 ? -2.4 : -1.35, fz, SEA.home, dt); swam(f, dt);
-      if (h < 1.7 && f.pos.y > -2.6 && slips(f)) { paws(f); splash(f, 0.6); return; }
       if (h < 0.35 && f.pos.y > -1.9) { f.hands = 'climb'; f.off = undefined; f.on = P; f.homeDeck = null; f.up = 0; f.y0 = f.pos.y; f.top = w.y + 0.86 - 1.34; f.hhp = f.hp; f.dripT = SEA.wet; splash(f, 0.8); say('fog_rise', f.pos, 1); } return;
     }
     case 'climb': case 'over': {

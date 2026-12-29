@@ -9,7 +9,9 @@
 // the bell, not a sound after it, and the fog opens on all of them, at their rails.
 import { G, say } from '../game/ctx.js';
 import { unseen, STAND } from './fogstare.js';
+import { hands } from './foggrab.js';
 import { crawl, hop } from './fogcrawl.js';
+import { SHIP } from './ship.js';
 import { clamp, damp, dampAngle, smooth } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3();
@@ -45,8 +47,17 @@ function short(f, D, ux, uz, g) {
   const P = [{ x: f.pos.x, y: f.pos.y, z: f.pos.z, k: 'flat' }, { x: f.pos.x + ux * g, y: -0.9, z: f.pos.z + uz * g, k: 'leap', arc: 1.1 + f.pos.y * 0.4, nx: ux, nz: uz }]; P.leap = true; P.sea = true; P.high = 0; P.secs = 1; crawl(f, P, D); f.to = null; f.fell = true;
 }
 
+/* you are at her wheel, and it stands between you: round it, by the side he is on, and at you from there. True while he is on his way */
+export function atHelm(f, dt, p) {
+  const s = ship(); if (!s || f.on.id !== 'mine' || f.hands || !f.grounded || f.slide || p.deck !== s.ship.deck) return false; const D = s.ship.deck, h = SHIP.helm[2], q = D.local(p.pos, _a); if (!s.helm && (q.z < h || q.z > h + 1.8 || Math.abs(q.x) > 0.8 || q.y < SHIP.quarter - 0.6)) return false;
+  const l = D.local(f.pos, _a), x = l.x, z = l.z; if (Math.abs(l.y - SHIP.quarter) > 0.6 || z < h - 2.6 || Math.abs(x) > 2.6) return false; if (z > h + 0.2) { hands(f, dt, p); return true; }   /* (beside you there is no way to be thought about: one thought of it for ever, a stride off) */
+  const e = f.hside || (f.hside = Math.abs(x) > 0.4 ? Math.sign(x) : f.stareN % 2 ? 1 : -1), side = x * e < 1.1, w = D.world(e * 1.5, l.y, side ? z : h + 0.7, _b); f.steer(w.x, w.z, f.k.fight, dt); return true;   /* (out to the side first: between the wheel and the compass's stand there is no other way) */
+}
+
 /* ---- at her side in the water, with way on her. His hand is on her planks; she goes on under it */
 export function slips(f) { const s = ship(); return !!s && f.wayP && f.wayP.deck === s.ship.deck && Math.abs(s.v) > CAST.way; }
+/* and she need not pass where he meant to climb: any of her side that goes by him will do */
+export function nigh(f) { if (!slips(f) || f.pos.y < -3.6) return false; const D = ship().ship.deck, l = D.local(f.pos, _a); if (Math.abs(l.z) > 11) return false; const o = D.out(l.x, l.z); return o > -0.6 && o < 1.8; }
 export function paws(f) { f.hands = 'paw'; f.pw = 0; f.act = null; f.homeDeck = f.deck = null; const s = ship(), l = s.ship.deck.local(f.pos, _a); f.pz = l.z; f.ps = Math.sign(l.x) || 1; f.px = l.x; f.py = f.pos.y; say('fog_hand', f.pos, 0.9); }
 /* false when she is gone from under his hand */
 export function pawing(f, dt) {

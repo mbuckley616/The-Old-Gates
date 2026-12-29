@@ -8,7 +8,7 @@ import { G } from '../game/ctx.js';
 import { KINDS } from '../actors/foes.js';
 import { HumanAnim } from '../actors/anim.js';
 import { hands, hangs } from './foggrab.js'; import { afloat, drips, tell, water } from './fogclimb.js'; import { crawl, hop, indoors, trail, turned } from './fogcrawl.js'; import { stares, unseen } from './fogstare.js';
-import { beside, tossed } from './fogcast.js';
+import { atHelm, beside, tossed } from './fogcast.js';
 import { FarFolk, LOOKS, dressed, inks, lookOf, newLook } from './ironhaven-folk-body.js';
 import { SHIP, half, wide } from './ship.js';
 import { Zones } from './collide.js';
@@ -32,6 +32,7 @@ export const HANDS = {
   feel(P, t) { const k = Math.sin(t * 0.9), m = Math.sin(t * 1.7 + 1); P.rw = 1; P.rh.set(0.16 + 0.2 * k, 1.26 + 0.05 * m, -0.56); P.rd.set(0.2 * k, 0.1, -1); P.lw = 0.5; P.lh.set(-0.26, 0.98, -0.2); P.lean = 0.07; P.head = 0.12; P.twist = -0.12 * k; },
 };
 const still = (f, dt) => { f.vel.x = damp(f.vel.x, 0, 7, dt); f.vel.z = damp(f.vel.z, 0, 7, dt); };
+const WET = new Set(['swim', 'grope', 'sink', 'drop', 'fall', 'paw']);
 export const SLEEPER = {
   ...KINDS.bandit, hp: 58, power: 11, posture: 46, armor: 0.05, walk: 1.3, run: 3.3, fight: 2.0, hurry: 3.6, turn: 5, sight: 60, leash: 90, gap: [1.1, 2.3], moves: [], gold: [0, 0], loot: [], idle: 'stand', name: 'Sleeper', bloodless: true, voice: null, cry: 'fog_sigh', dies: 'fog_gone', asleep: true,
   attach(f, T) { const o = f.row;
@@ -41,7 +42,7 @@ export const SLEEPER = {
     /* (the pose is made afresh each step by the enemy's own; what its hands are at is put in as it is handed over) */
     const up = f.anim.update.bind(f.anim); f.anim.update = (dt, s) => { if (f.tiny) return true; /* (far off he is not drawn: world/fogstare.js, `Few`) */ let look = null; if (!f.dead) { s.armed = false; if (f.doing && !f.act && f.mode !== 'stagger') s.gesture = f.doing; if (f.hands) tell(f, s); if (!f.rig.shut && G.player && !G.player.dead && f.hands !== 'hold') look = G.player.headPos(f.eyes || (f.eyes = new V3())); } s.look = look; const o = up(f.hands === 'stare' ? dt * 0.35 : dt, s); turned(f); if (f.cling && look) { /* (hung on a mast, over his shoulder) */ const a = clamp(angDelta(f.yaw, Math.atan2(f.pos.x - look.x, f.pos.z - look.z)), -1.9, 1.9), b = f.rig.bones; _q.setFromAxisAngle(_y, a * 0.24); for (const n of ['chest', 'neck', 'head', 'head']) b[n]?.quaternion.premultiply(_q); f.rig.root.updateMatrixWorld(true); } return o; };
     /* held on to you, in the water or on a ship's side, he is where that puts him, and falls and is stopped by nothing */
-    const walks = f.physics.bind(f); Object.defineProperty(f, 'adrift', { get: () => afloat(f) }); f.physics = (dt) => { if (!f.dead && afloat(f)) { f.grounded = false; f.airT = 0; return; } walks(dt); };
+    const walks = f.physics.bind(f); Object.defineProperty(f, 'adrift', { get: () => afloat(f) }); Object.defineProperty(f, 'awash', { get: () => WET.has(f.hands) }); f.physics = (dt) => { if (!f.dead && afloat(f)) { f.grounded = false; f.airT = 0; return; } walks(dt); };
   },
   /* you on its planks, and it comes; you gone from them, and it comes after you, or stands at the rail nearest you with its face to you */
   think(f, dt, tg) {
@@ -50,10 +51,11 @@ export const SLEEPER = {
     if (f.work && !f.hurtBy) { f.vel.x = damp(f.vel.x, 0, 7, dt); f.vel.z = damp(f.vel.z, 0, 7, dt); f.yaw = dampAngle(f.yaw, S.yaw + f.face, 5, dt); f.doing = f.work; return true; }
     if (f.hands === 'reach' && (p.dead || !S.has(p.pos) && !hangs(p))) f.hands = ''; if (p.dead || f.hands === 'reach') { if (f.hands) hands(f, dt, p); else still(f, dt); return true; }
     if (f.ai !== 'fight') f.aggro(true); f.unbalk(); if (!f.grounded && !f.slide) return true;
+    if (atHelm(f, dt, p)) return true;
     /* on your planks: straight at you, or round what is there if that is as quick; and where it is not, over it, whatever it is (world/fogcrawl.js; Session 3952) */
     const D = S.deck, up = !!hangs(p) && Math.hypot(p.pos.x - f.pos.x, p.pos.z - f.pos.z) < 7 && p.pos.y - f.pos.y > -3.2 && p.pos.y - f.pos.y < 1.6, here = !up && S.has(p.pos) && !(p.wet > 0.6) && p.mode !== 'dive'; if (here) {
       const a = D.local(f.pos, _a), x = a.x, y = a.y, z = a.z, b = D.local(p.pos, _b), W = D.way, ok = W.work(), d = Math.hypot(b.x - x, b.z - z), plain = !f.slide && d < 1.6 && !(D.inside && D.inside(x, y + 0.1, z) !== D.inside(b.x, b.y + 0.1, b.z)) && b.y - y > -0.9 && b.y - y < 1.25 /* (you on a cask, and he at the foot of it) */ || !f.slide && Math.abs(b.y - y) < 0.75 && (d < 1.2 || !ok || W.line(x, y, z, b.x, b.y, b.z)); if (plain) { hands(f, dt, p); return true; }
-      if (G.t > (f.crT || 0) && p.grounded && G.t > (f.cool > 2 ? 1e9 : 0)) { f.crT = G.t + 0.6; const I = indoors(D, f.pos, p.pos, -1.1); if (I) { f.slide = false; crawl(f, I, D); return true; } const j = !f.slide && hop(f.pos, p.pos); if (j) { crawl(f, j, D); return true; } let w = trail(f.pos, _c.set(p.pos.x, p.pos.y, p.pos.z), -1.1); /* (up to your own height, or it is no way to you: he stopped at the foot of what you stood on, and over your head when you were below) */ const by = (q) => q && q.length > 1 && Math.abs(q[q.length - 1].y - p.pos.y) < 1.2; if (!by(w)) { w = trail(f.pos, _c, 0); if (!by(w)) w = null; } const n = !f.slide && ok ? W.path(W.node(x, y, z), W.node(b.x, b.y, b.z)) : null; f.slide = false; if (w && w.length > 1 && !w.sea && (!n || w.secs < n.length * 0.33 / f.k.run + 0.3)) { crawl(f, w, D); return true; } f.byway = !!n; }
+      if (G.t > (f.crT || 0) && p.grounded && G.t > (f.cool > 2 ? 1e9 : 0)) { f.crT = G.t + 0.6; const I = indoors(D, f.pos, p.pos, -1.1); if (I) { f.slide = false; crawl(f, I, D); return true; } const j = !f.slide && !(S.id === 'mine' && f.loosed()) /* (aboard her already, he does not leap off to come at you by another ship's deck: she is going; Session 4075) */ && hop(f.pos, p.pos); if (j) { crawl(f, j, D); return true; } let w = trail(f.pos, _c.set(p.pos.x, p.pos.y, p.pos.z), -1.1); /* (up to your own height, or it is no way to you: he stopped at the foot of what you stood on, and over your head when you were below) */ const by = (q) => q && q.length > 1 && Math.abs(q[q.length - 1].y - p.pos.y) < 1.2; if (!by(w)) { w = trail(f.pos, _c, 0); if (!by(w)) w = null; } const n = !f.slide && ok ? W.path(W.node(x, y, z), W.node(b.x, b.y, b.z)) : null; f.slide = false; if (w && w.length > 1 && !w.sea && (!n || w.secs < n.length * 0.33 / f.k.run + 0.3)) { crawl(f, w, D); return true; } f.byway = !!n; }
       const w = f.byway && W.to(f, b.x, b.y, b.z, _c); if (w) { f.steer(w.x, w.z, d > 4 ? f.k.run : f.k.fight, dt); return true; } hands(f, dt, p); return true;
     }
     /* you hang on a net or a ladder within their reach: to the rail over you, and down with both hands (Session 3991) */
