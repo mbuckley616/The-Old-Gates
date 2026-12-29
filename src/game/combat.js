@@ -38,6 +38,7 @@ export function sweep(att, a) {
     }
     return;
   }
+  if (att.reachK && att.scale !== att.reachK) { const k = att.reachK / att.scale; _b.sub(att.pos).multiplyScalar(k).add(att.pos); _t.sub(att.pos).multiplyScalar(k).add(att.pos); }   /* yours reaches as far whichever people you are of: read as if on a body of the plain height (Session 4102) */
   _t.sub(_b).multiplyScalar(att.team === 'player' ? 1.14 : 1.04).add(_b);
   if (!a.has) { a.pb.copy(_b); a.pt.copy(_t); a.has = true; }
   for (const o of list) {
