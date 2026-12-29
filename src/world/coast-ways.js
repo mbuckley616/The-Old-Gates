@@ -14,6 +14,7 @@ addTown({
     { id: 'church', label: 'The Great Church', the: 'the Great Church', room: 'coast-church', near: 'at the top of the old town' },
     { id: 'mages', label: 'The Mages’ Court', the: 'the Mages’ Court', at: [330, -600], near: 'at the top of the hill' },
     { id: 'physic', label: 'The Apothecary’s', the: 'the apothecary’s', room: 'coast-physic', near: 'on the Avenue' },
+    { id: 'armourer', label: 'The Armourer’s', the: 'the armourer’s', room: 'coast-coeur-armourer', near: 'on the Avenue, by the Great Court' },
     { id: 'basins', label: 'The Basins', the: 'the Basins', are: true, at: [530, 99.5], near: 'down by the sea' },
   ],
   inns: [
