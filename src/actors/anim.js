@@ -447,7 +447,7 @@ export class HumanAnim {
     /* a torch is held up and out to the left whatever the other hand is doing, and never lowered */
     const torch = !!this.torch;
     if (torch) { P.lw = 0.95; P.lh.set(-0.34, 1.3 + Math.sin(ph * 2) * 0.012 * run, -0.3 + Math.sin(ph) * 0.03 * run); }
-    if (s.gesture === 'hammer') { forging(P, (this.t * 0.9) % 1, s.mark); }
+    if (s.gesture === 'hammer') { forging(P, (this.t * 0.9) % 1, s.mark, s.iron); }
     else if (s.gesture === 'talk') { const k = Math.sin(this.t * 2.1) * 0.5 + 0.5, k2 = Math.sin(this.t * 1.3 + 1) * 0.5 + 0.5; P.rw = 0.8; P.rh.set(0.3 - k2 * 0.06, 1.02 + k * 0.14, -0.3 - k * 0.05); P.rd.set(0, 0.3, -1); P.twist = Math.sin(this.t * 0.7) * 0.06; }
     else if (s.gesture === 'pray') { P.rw = 1; P.lw = 1; P.rh.set(0.035, 1.28, -0.27); P.lh.set(-0.035, 1.28, -0.27); P.rd.set(0, 1, -0.2); P.head = -0.3; P.lean = 0.07; }
     else if (s.gesture === 'arms') { folded(P); }
