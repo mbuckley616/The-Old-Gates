@@ -1,10 +1,10 @@
 /* global THREE */
-/* The way home through the drowned town (Session 3825). From the tower's top the dead stand thick on the straight line to the ship; and to the left of the
-   broken bridge a street lies open between the roofs of the old merchants' houses, the tallest in the town, whose ridges are the only ones the sea has not
+/* The street of the drowned town (Session 3825). It was the one way home from the tower while the dead stood thick on the straight line to the ship; since
+   Session 3969 they come after you instead (world/sea-dead-chase.js), and it is a way among others, the longest. To the left of the broken bridge it lies open between the roofs of the old merchants' houses, the tallest in the town, whose ridges are the only ones the sea has not
    closed over. It goes out to the town's far end, round the last house, and leaves nothing but the swell between you and your ship's lamp.
      Numbers are the town's own: `u` down the slide, `v` across it (world/seatown.js, whose helpers these houses are built with: `T`). `mid(u)` is the street's
    middle and `wide(u)` its half. Two roofs lie fallen in it as ramps (`RAMPS`): whoever skates up one is thrown from its lip. One house stands in its middle
-   (`ISLE`), to be passed on either hand. The left row has one hole (`HOLE`): sooner home, and the dead are waiting past it (`HOST`, world/sea-dead.js).
+   (`ISLE`), to be passed on either hand. The left row has one hole (`HOLE`): sooner home. `LIES` and `SLEEP` are where the dead of the town lie.
      What says where the street is, by day and by night: white water, breaking along the foot of every roof (`foam`). First guesses, all of them */
 import { SURF } from './kit.js';
 import { G, say } from '../game/ctx.js';
@@ -18,13 +18,8 @@ export const mid = (u) => 55 + 5.5 * Math.sin((u - LANE.from) / (LANE.to - LANE.
 export const RAMPS = [{ u: 38, l: 7.5, off: -1.6, w: 3.6, h: 1.75 }, { u: 108, l: 7.5, off: 1.8, w: 3.6, h: 1.75 }];
 /* round the end: the way a check goes, [u, v] */
 export const HOME = (() => { const w = []; for (let u = 16; u <= 126; u += 8) w.push([u, mid(u) + (Math.abs(u - ISLE) < 9 ? -5.6 : 0)]); return [...w, [133, 59], [135, 71], [126, 88]]; })();
-/* where the dead stand: thick on the straight line to the ship, from past where the bridge lets you down, and some way in behind the left row */
-export const HOST = (() => {
-  const R = rng('sea:town:host'), out = [], put = (u, v, gap) => { if (out.every((q) => Math.hypot(q[0] - u, q[1] - v) > gap)) out.push([u, v]); };
-  for (let i = 0; i < 4000 && out.length < 150; i++) { const v = lerp(71, 164, R() ** 1.35), c = -1.5 - 13.5 * (v - 31) / 189; put(c + R.range(-13, 10), v, 2.7); }
-  for (let i = 0; i < 600 && out.length < 190; i++) { const u = R.range(12, 88), v = R.range(84, 128); if (v < 88 + (126 - u) * 0.936 - 24) put(u, v, 4.5); } return out;   /* (well inside the way home from the street's end) */
-})();
-
+/* five lie here and there on the bottom, in the houses' shadow, and come up one after another once you are away; and three who wake only when one goes over them (world/sea-dead-chase.js) */
+export const LIES = [[-24, 74], [46, 74], [28, 36], [58, 60], [14, 88]], SLEEP = [[34, 56], [72, 58], [104, 50]];
 const houses = [], spots = [];
 /* one of them: its middle, half its ridge, half its width, the ridge's height over the sea, its roof's rise, its turn */
 function tall(T, M, Z, R, u, v, ha, hb, top, rise, turn, gone, o = {}) {
@@ -87,7 +82,6 @@ export const Lane = {
       const dx = p.pos.x - q.x, dz = p.pos.z - q.z, a = dx * q.c - dz * q.s, b = dx * q.s + dz * q.c, up = p.vel.x * q.c - p.vel.z * q.s; if (Math.abs(b) > q.w + 0.2 || Math.abs(a) > q.a + 1.2 || p.pos.y < 0.2 || p.pos.y > q.h + 0.4) return; on = i;
       if (p.grounded && a > q.a - 0.75 - up * dt && up > 7) { p.vel.y = up * q.slope * 0.8 + 1.6; p.grounded = false; p.airT = 0; p.glue = false; if (p.skate) p.skate.flung = true; G.schoolsOf?.rooster(p, 26, 1.3); G.sound?.play('skate_push', { vol: 0.9, pitch: 0.8, at: p.pos }); }
     });
-    if (p.icy && !p.grounded && Math.hypot(p.pos.x, p.pos.z) < 60) p.softFall = true;   /* off the bridge's end the wave takes you: the first step on this costs nothing */
     this.on = on; if (G.noDraw || !G.fx) return;
     if ((this.t = (this.t || 0) - dt) > 0) return; this.t = 0.12; const h = houses[Math.floor(Math.random() * houses.length)], d = Math.hypot(h.x - p.pos.x, h.z - p.pos.z); if (d > 75) return;
     const e = Math.random() < 0.5, s = Math.random() < 0.5 ? 1 : -1, c = Math.cos(h.yaw), sn = Math.sin(h.yaw), t = Math.random() * 2 - 1, k = 0.6 + Math.random() * 0.8; for (let i = 0; i < 16; i++) { const j = t + (Math.random() - 0.5) * 0.35, a = e ? s * h.ha : j * h.ha, b = e ? j * h.hb : s * h.hb, oa = e ? s : 0, ob = e ? 0 : s, v = 0.5 + Math.random(); G.fx.soft.emit(h.x + a * c + b * sn, 0.1, h.z - a * sn + b * c, (oa * c + ob * sn) * v, (1.4 + Math.random() * 2.6) * k, (-oa * sn + ob * c) * v, 0.6 + Math.random() * 0.4, 0.05 + Math.random() * 0.08, 0.9, 0.96, 0.98, 0.6, 9, 0.6, 0.1); }

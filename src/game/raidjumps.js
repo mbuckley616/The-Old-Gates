@@ -9,14 +9,15 @@ const OPEN = { zone: 'sea', x: 3500, z: -2900, yaw: Math.atan2(-0.8, -0.6), v: 1
 export const RAID_START = { raid: { zone: 'sea', x: 1584, z: -4572, yaw: ACROSS, v: 14, set: 2, blow: 0.3 }, raidclose: OPEN, raiddeck: { ...OPEN, v: 5, set: 2 }, raidknee: { ...OPEN, v: 1, set: 0 } };
 /* one at the end of the first act (level eleven or so), with one of each way of fighting to hand */
 const kit = () => { for (const id of ['steel_sword', 'iron_shield', 'studded_coat', 'war_bow', 'steel_staff']) give(id, 1, true); give('arrow', 80, true); equip('steel_sword'); equip('iron_shield'); equip('studded_coat'); Object.assign(S.c.skills, { blade: [32, 0], bow: [32, 0], arcana: [32, 0], guard: [28, 0], acrobatics: [24, 0], athletics: [24, 0] }); S.c.level = 11; S.c.bonus.hp = 64; S.c.bonus.stam = 28; };
-const come = (right, ahead, yaw, v, phase, cap) => () => { const q = G.seaships.put('raider', right, ahead, { yaw, v, way: 'prowl0', state: 'hunt' }); G.raid.begin(q, phase, cap); };
+export const come = (right, ahead, yaw, v, phase, cap) => () => { const q = G.seaships.put('raider', right, ahead, { yaw, v, way: 'prowl0', state: 'hunt' }); G.raid.begin(q, phase, cap); };
 /* on your own planks, wherever they are by now */
-const aboard = (x, y, z, turn) => { const p = G.player, d = G.sail.ship.deck, w = d.world(x, y, z, p.pos.clone()); p.pos.copy(w); p.vel.set(0, 0, 0); p.yaw = G.cam.yaw = d.yaw + turn; p.deck = d; p.deckK = 1; p.grounded = true; };
+export const aboard = (x, y, z, turn) => { const p = G.player, d = G.sail.ship.deck, w = d.world(x, y, z, p.pos.clone()); p.pos.copy(w); p.vel.set(0, 0, 0); p.yaw = G.cam.yaw = d.yaw + turn; p.deck = d; p.deckK = 1; p.grounded = true; };
 /* and where on the sea that is by the time anybody looks: the middle of it is where her middle began, and she has gone on for a second and a half (as game/homejumps.js) */
-const seaAt = ({ yaw, v }, x, z, turn) => { const c = Math.cos(yaw), s = Math.sin(yaw), Z = z - v * 1.5; return [x * c + Z * s, -x * s + Z * c, yaw + turn]; };
+export const seaAt = ({ yaw, v }, x, z, turn) => { const c = Math.cos(yaw), s = Math.sin(yaw), Z = z - v * 1.5; return [x * c + Z * s, -x * s + Z * c, yaw + turn]; };
 /* beaten (Session 3972; game/raidyield.js): they stand round you as it opens. `dead`: which of them are, first */
-const beaten = (cap, then, dead = []) => () => { aboard(0.5, 2.12, -1.4, -Math.PI / 2); come(7.7, 0.5, 0, 1, 'lashed', cap)(); G.raid.deaf = false; /* (she always speaks here) */ for (const i of dead) G.raid.gone.add(i); G.raid.yield.fall(true, then); };
-const rich = () => { kit(); S.c.gold = 240; give('spice', 3, true); give('wine', 2, true); }, KNEE = { hour: 17.2, ashore: true, at: seaAt(RAID_START.raidknee, 0.5, -1.4, -Math.PI / 2), y: 2.12, pitch: 0.1 };
+export const beaten = (cap, then, dead = []) => () => { aboard(0.5, 2.12, -1.4, -Math.PI / 2); come(7.7, 0.5, 0, 1, 'lashed', cap)(); G.raid.deaf = false; /* (she always speaks here) */ for (const i of dead) G.raid.gone.add(i); G.raid.yield.fall(true, then); };
+const rich = () => { kit(); S.c.gold = 240; give('spice', 3, true); give('wine', 2, true); };
+export const KNEE = { hour: 17.2, ashore: true, at: seaAt(RAID_START.raidknee, 0.5, -1.4, -Math.PI / 2), y: 2.12, pitch: 0.1 };
 export const raidRows = (row) => ({
   'raid-yield': row('raidknee', made, { ...KNEE, name: 'Beaten by raiders: the captain who does it as a trade', kit: rich, then: beaten('trade'), what: 'You are on one knee on your own deck with raiders round you, and their captain names his price: a third of your 240 gold, and the spice and wine you carry. Yield, and they go home and you are back at your wheel. Say no, and you get up with health for one blow. Thirteen ships in forty are his', say: 'Yield, say no, or ask him why he does not just kill you.' }),
   'raid-greedy': row('raidknee', made, { ...KNEE, name: 'Beaten by raiders: the greedy captain', kit: rich, then: beaten('greedy'), what: 'The same, and this captain wants half. He can be argued down to a third. Nine ships in forty', say: 'He wants half. Argue.' }),
