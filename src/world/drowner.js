@@ -1,6 +1,7 @@
 /* global THREE */
 /* The drowner (Session 3945): about one in three of the drowned. Michael, 28 Dec 2026, of the fight in the water: "If you are grabbed, these skeletons should pull you underwater ... at least
    some should. Some should try to drown you, and you should have to click free of their grip." Told by world/sea-dead-fight.js, which has the rest of them; nothing here is saved.
+     (and one that is swum past within its arms' reach has you by the legs from there: Session 4073)
      stalk    it swims at you, seen, and some metres off puts its head down and goes in under your legs. Bubbles come up over it
      rise     a low call, both its arms go up over its head (`warn` seconds), and it comes straight up under you. It has no swing. Swim aside, strike it or kick away and it misses;
               a guard is no use against what comes from below
@@ -22,6 +23,8 @@ import { HEAT } from './sea-dead-heat.js';
 import { MOVES } from '../game/moves.js';
 import { Under } from '../fx/underwater.js';
 
+/* after the bell (`Shoal.doom`, sea-dead-lure.js): they are on you one after another as fast as they can swim it, however you struggle, and the first holds harder */
+const DOOM = { first: 0.1, join: 0.2, come: 5.4, need: 9, pause: 0.5 };
 export const PULL = { lead: 1.45, hunt: 5.8, one: 3, under: 3.7, swim: 3.3, find: 6, warn: 0.6, climb: 2.8, veer: 1.3, touch: 0.85, miss: 2.6, need: 6, pace: 4.5, held: 3, idle: 0.6, drain: 1.5, sink: 1.45, deep: 10.5, keep: 7.5, reel: 3.2, up: 5.2, grace: 8, calm: 5,
   duck: 4 /* how near it goes under */, come: 3.6, near: 14, first: 0.5, wild: 2 /* and so much longer while you struggle */, join: [1.3, 0.6] /* seconds from one taking hold to the next, unhurried and with the whole crowd drawn */, each: 3.6, more: 0.2, heavy: 0.22, fast: 3.1, burn: 0.07, spent: 15 /* one thrown off is out of that struggle */, power: 5 };
 const V3 = THREE.Vector3, _a = new V3();
@@ -43,25 +46,25 @@ export const Drag = {
   get n() { return this.men.length; },
   has(b) { return this.men.includes(b); },
   /* presses that the last to come is worth: one alone is as it was; each more there are, the harder every one of them holds */
-  need() { return this.n > 1 ? PULL.each + PULL.more * (this.n - 1) : PULL.need; },
+  need() { return this.n > 1 ? PULL.each + PULL.more * (this.n - 1) : this.shoal && this.shoal.doom ? DOOM.need : PULL.need; },
   slot(b) { return ORDER.find((k) => !this.men.some((m) => m.place === k) && !(this.shoal && this.shoal.coming.some((q) => q !== b && q.aim === k))); },
   take(b, shoal, p) {
     if (this.n || !G.diving || G.diving.hold || p.dead || p.down || p.rapt) return false;
     if (p.mode !== 'dive') { if (p.mode !== 'move' || p.gliding) return false; G.diving.enter(p, -3); }
-    this.men = [b]; b.place = ORDER[0]; this.p = p; this.shoal = shoal; this.t = this.got = this.owed = 0; this.most = 1; this.last = G.t; this.nextJoin = G.t + PULL.first; this.bound.v = 0; this.bound.last = -9; p.clutch = this.bound; this.sea = G.diving; this.sea.hold = this; if (G.waterfight) { G.waterfight.end(); G.waterfight.jolt(p); }
+    this.men = [b]; b.place = ORDER[0]; this.p = p; this.shoal = shoal; this.t = this.got = this.owed = 0; this.most = 1; this.last = G.t; this.nextJoin = G.t + (shoal.doom ? DOOM.first : PULL.first); this.bound.v = 0; this.bound.last = -9; p.clutch = this.bound; this.sea = G.diving; this.sea.hold = this; if (G.waterfight) { G.waterfight.end(); G.waterfight.jolt(p); }
     Input.clear('attack'); G.cam?.shake(0.35); say('fog_grab', p.pos, 1); G.emit('gripped', p, b.foe); return true;
   },
   /* may this one come and take hold as well: as many as you have drawn (`Shoal.heat`), one after another */
   open(shoal) { return this.n > 0 && this.shoal === shoal && G.t > this.nextJoin && this.n + shoal.coming.length < shoal.crowd && this.slot() !== undefined; },
   /* and it has set out */
-  sets(b, shoal) { b.st = 'join'; b.sT = 0; b.aim = this.slot(b); shoal.coming.push(b); this.nextJoin = G.t + lerp(PULL.join[0], PULL.join[1], shoal.heat) * (G.t - this.last < PULL.idle ? PULL.wild : 1); },
+  sets(b, shoal) { b.st = 'join'; b.sT = 0; b.aim = this.slot(b); shoal.coming.push(b); this.nextJoin = G.t + (shoal.doom ? DOOM.join : lerp(PULL.join[0], PULL.join[1], shoal.heat) * (G.t - this.last < PULL.idle ? PULL.wild : 1)); },
   join(b) { b.place = this.slot(b); if (b.place === undefined) return false; this.men.push(b); this.most = Math.max(this.most, this.n); /* (what you had done toward the last one's grip counts against this one's) */ G.cam?.shake(0.2); say('fog_grab', this.p.pos, 0.8); return true; },
   /* where the feet of the one who has that place are */
   at(k, p, o) { const q = PLACES[k], a = p.yaw + q.a; o.set(p.pos.x + Math.sin(a) * q.r, p.pos.y + q.y, p.pos.z + Math.cos(a) * q.r); return o; },
   /* one of them is off, however it came off */
   drop(b) { const i = this.men.indexOf(b); if (i < 0) return; this.men.splice(i, 1); b.place = undefined; b.spent = G.t + PULL.spent; if (!this.n) this.end(); },
   /* it is over, however it ended */
-  end() { const p = this.p; if (!this.sea) return; for (const b of this.men) { b.place = undefined; b.spent = G.t + PULL.spent; } this.men = []; if (p.clutch === this.bound) p.clutch = null; if (this.sea.hold === this) this.sea.hold = null; this.sea = null; this.bound.v = 0; const s = this.shoal; s.heat *= 0.4; s.nextPull = G.t + PULL.grace; s.next = Math.max(s.next, G.t + PULL.calm); G.emit('ungripped', p); },
+  end() { const p = this.p; if (!this.sea) return; for (const b of this.men) { b.place = undefined; b.spent = G.t + PULL.spent; } this.men = []; if (p.clutch === this.bound) p.clutch = null; if (this.sea.hold === this) this.sea.hold = null; this.sea = null; this.bound.v = 0; const s = this.shoal; s.heat *= 0.4; s.nextPull = G.t + (s.doom ? DOOM.pause : PULL.grace); s.next = Math.max(s.next, G.t + (s.doom ? DOOM.pause : PULL.calm)); /* (after the bell nobody is let alone) */ G.emit('ungripped', p); },
   /* loose of all of them: you kick up, and they go back and down */
   free(p) { this.end(); if (p.dead || p.mode !== 'dive') return; p.vel.y = Math.max(p.vel.y, PULL.up); G.diving.drift = true; Under.burst(p, 26); say('fog_loose', p.pos, 1); say('kick_under', p.pos, 0.9); G.cam?.shake(0.3); },
   /* asked by game/diving.js each step under water: how many have hold of you */
@@ -84,7 +87,7 @@ export const Drag = {
   /* the press that breaks a grip is a blow with whatever is in the hand, at the last who came; the rest have you still */
   wrench(p) {
     const b = this.men[this.n - 1], f = b.foe, W = G.waterfight, h = p.weapon ? p.hand : { name: 'steel', quick: 'light1' }, m = MOVES[h.quick] || {}, k = W ? W.PART[h.name]?.[0] || 1 : 1; f.centre(_a); this.got = 0;
-    if (this.n === 1) this.free(p); else { this.drop(b); this.shoal.heat = Math.max(0, this.shoal.heat - HEAT.off); p.vel.y = Math.max(p.vel.y, 0.6); Under.burst(p, 10); say('fog_loose', p.pos, 0.6); G.cam?.shake(0.18); this.nextJoin = Math.max(this.nextJoin, G.t + PULL.join[1]); }
+    if (this.n === 1) this.free(p); else { this.drop(b); this.shoal.heat = Math.max(0, this.shoal.heat - HEAT.off); p.vel.y = Math.max(p.vel.y, 0.6); Under.burst(p, 10); say('fog_loose', p.pos, 0.6); G.cam?.shake(0.18); this.nextJoin = Math.max(this.nextJoin, G.t + (this.shoal.doom ? DOOM.join : PULL.join[1])); }
     strike(p, f, { name: 'water', dmg: (p.shoots ? 0.8 : m.dmg || 1) * k, post: 0.4, stop: 0.06, light: true }, { def: {}, hit: new Set(), n: ++p.swingN, charge: 1, water: true }, _a.clone()); say('thud_under', _a, 1);
     if (!b.dead) { b.st = 'hurt'; b.sT = PULL.reel; const x = b.x - p.pos.x, z = b.z - p.pos.z, l = Math.hypot(x, z) || 1; b.vx = x / l * 3; b.vz = z / l * 3; b.vy = -4; }
   },
@@ -92,33 +95,33 @@ export const Drag = {
 /* along the way it is going: 0 is up, a quarter turn level, more is head down */
 const along = (vx, vy, vz) => Math.atan2(Math.hypot(vx, vz), vy);
 
-/* one of them for a step, while it is at it. `go`: where it swims to and how fast (world/sea-dead-fight.js moves it); its look is `tip`, `rear`, `lift` and `grab`, as there, and `flat` (it swims) and `lean`. False: it is not at any of this */
+/* one of them for a step, while it is at it. `go`: where it swims to and how fast (world/sea-dead-fight.js moves it); its look is `tip`, `lift` and `grab`, as there, and `flat` (it swims) and `lean`. False: it is not at any of this */
 export function stalks(b, dt, p, shoal, on, q) {
-  const F = PULL, W = G.waterfight, flat = Math.hypot(p.pos.x - b.x, p.pos.z - b.z), f = b.foe; q.v = 0; q.tip = q.rear = q.grab = q.lift = q.flat = q.lean = 0;
+  const F = PULL, W = G.waterfight, flat = Math.hypot(p.pos.x - b.x, p.pos.z - b.z), f = b.foe; q.v = 0; q.tip = q.grab = q.lift = q.flat = q.lean = 0;
   if (Drag.has(b) && b.st !== 'clutch') { if (Drag.n === 1) Drag.free(p); else Drag.drop(b); }
   if (b.st === 'stalk') {
     if (!on || !room(p) || G.diving.hold || b.sT > F.find) { shoal.loose(b); return true; } /* one who swims hard for home it gets ahead of, and comes up on the line they are on: hold it and you are caught, turn aside and it misses (the chase, world/sea-dead-chase.js; Session 3969) */
     /* it swims at you along the top of the water, or at your own depth, where it can be seen; near you it puts its head down and goes in under your legs. (It sank where it stood, eight metres off, and was next seen
        under you: "it looks like they drop into the water, and then pull you"; Michael, 29 Dec 2026; Session 4010) */
-    const hard = shoal.haste > 0, L = hard ? F.lead : 0, tx = p.pos.x + p.vel.x * L, tz = p.pos.z + p.vel.z * L, off = Math.hypot(tx - b.x, tz - b.z), y = p.pos.y - F.under; q.x = tx; q.z = tz; q.y = off > F.duck ? (p.mode === 'dive' ? p.pos.y : b.base) : y; q.v = hard ? F.hunt : F.swim; q.flat = 1; q.lean = along(tx - b.x, q.y - b.y, tz - b.z); if (off < 0.9) { q.flat = 0; q.lean = 0; } if (Math.random() < dt * 8) trail(b, 1);
-    if (off < 0.7 && b.y < p.pos.y - 2.4 && G.t > (shoal.told || 0) && !shoal.holder) { b.st = 'rise'; b.sT = 0; b.tried = false; shoal.told = G.t + 0.7; say('drowner_call', p.pos, 1); trail(b, 26, 0.5); if (p.mode !== 'dive' && G.fx) G.fx.ripple(p.pos.x, p.pos.z, 1.5, 22); }
+    const hard = shoal.haste > 0, slow = Math.hypot(p.vel.x, p.vel.z) < 1.2 /* one who swims on it does not go under for: it meets them, and has them if they come within its arms (sea-dead-fight.js, `snatch`; Session 4073) */, L = hard ? F.lead : 0, tx = p.pos.x + p.vel.x * L, tz = p.pos.z + p.vel.z * L, off = Math.hypot(tx - b.x, tz - b.z), y = p.pos.y - F.under; q.x = tx; q.z = tz; q.y = off > F.duck || !slow ? (p.mode === 'dive' ? p.pos.y : b.base) : y; q.v = hard ? F.hunt : F.swim; q.flat = 1; q.lean = along(tx - b.x, q.y - b.y, tz - b.z); if (off < 0.9) { q.flat = 0; q.lean = 0; } if (Math.random() < dt * 8) trail(b, 1);
+    if (off < 0.7 && b.y < p.pos.y - 2.4 && G.t > (shoal.told || 0) && !Drag.n) { b.st = 'rise'; b.sT = 0; b.tried = false; shoal.told = G.t + 0.7; say('drowner_call', p.pos, 1); trail(b, 26, 0.5); if (p.mode !== 'dive' && G.fx) G.fx.ripple(p.pos.x, p.pos.z, 1.5, 22); }
     return true;
   }
   if (b.st === 'rise') {
     q.lift = sat(b.sT / (F.warn * 0.8)); if (!on) { shoal.loose(b); return true; } if (Math.random() < dt * 30) trail(b, 1); if (b.sT < F.warn) return true;
     /* up, and a little toward where you have got to; not so much that swimming on does not leave it behind */
     const l = flat || 1, m = Math.min(flat, F.veer * dt) / l; shoal.go(b, b.x + (p.pos.x - b.x) * m, b.y + F.climb * dt, b.z + (p.pos.z - b.z) * m, true); const gap = p.pos.y - b.y;
-    if (!b.tried && gap < 1.35) { b.tried = true; if (flat < F.touch && gap > -0.6 && !(W && W.bursting(p)) && !shoal.holder && Drag.take(b, shoal, p)) { b.st = 'clutch'; b.sT = 0; shoal.holder = b; return true; } }
+    if (!b.tried && gap < 1.35) { b.tried = true; if (flat < F.touch && gap > -0.6 && !(W && W.bursting(p)) && Drag.take(b, shoal, p)) { b.st = 'clutch'; b.sT = 0; return true; } }
     if (gap < -0.2 || b.sT > F.miss) { shoal.loose(b); b.rest = 2.5; } return true;
   }
   /* another, while one has you: it swims to the place there is for it, from outside and below, stretches, and has hold of that */
   if (b.st === 'join') {
     const k = Drag.shoal === shoal && Drag.n ? (b.aim = Drag.slot(b)) : undefined; if (!on || k === undefined || b.sT > F.find) { shoal.loose(b); b.rest = 0.6; return true; }
-    const P = PLACES[k]; Drag.at(k, p, _a); const d = Math.hypot(_a.x - b.x, _a.y - b.y, _a.z - b.z), out = Math.hypot(_a.x - b.x, _a.z - b.z); q.x = _a.x; q.y = _a.y - (out > 1.6 ? 0.7 : 0); q.z = _a.z; q.v = F.come; const t = sat((d - 0.5) / 1.4); q.flat = t > 0.3 ? 1 : 0; q.lift = 1 - t; q.lean = lerp(P.lean, along(q.x - b.x, q.y - b.y, q.z - b.z), t); if (Math.random() < dt * 10) trail(b, 1);
+    const P = PLACES[k]; Drag.at(k, p, _a); const d = Math.hypot(_a.x - b.x, _a.y - b.y, _a.z - b.z), out = Math.hypot(_a.x - b.x, _a.z - b.z); q.x = _a.x; q.y = _a.y - (out > 1.6 ? 0.7 : 0); q.z = _a.z; q.v = shoal.doom ? DOOM.come : F.come; const t = sat((d - 0.5) / 1.4); q.flat = t > 0.3 ? 1 : 0; q.lift = 1 - t; q.lean = lerp(P.lean, along(q.x - b.x, q.y - b.y, q.z - b.z), t); if (Math.random() < dt * 10) trail(b, 1);
     if (d < 0.5 && Drag.join(b)) { b.st = 'clutch'; b.sT = 0; } return true;
   }
   if (b.st === 'clutch') {
-    q.lift = 1; q.grab = 1; if (!Drag.has(b) || p.dead || p.rapt || p.mode !== 'dive') { if (Drag.has(b)) Drag.end(); b.st = 'hurt'; b.sT = F.reel; b.vx = b.vz = 0; b.vy = -2; shoal.holder = null; return true; }
+    q.lift = 1; q.grab = 1; if (!Drag.has(b) || p.dead || p.rapt || p.mode !== 'dive') { if (Drag.has(b)) Drag.end(); b.st = 'hurt'; b.sT = F.reel; b.vx = b.vz = 0; b.vy = -2; return true; }
     /* one who has another's ankles goes over that one's place when it is gone */
     { const P = PLACES[b.place]; if (P.on !== undefined && !Drag.men.some((m) => m.place === P.on)) b.place = P.on; }
     /* hauling, each in its own time, and shaken about as you kick */
