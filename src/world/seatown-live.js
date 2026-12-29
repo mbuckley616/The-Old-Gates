@@ -152,9 +152,9 @@ export const Town = {
     /* the old stone at the top, on its level round: skating (game/earned.js). Its own look is one design for all of them, to come */
     /* they gather as the tower is climbed; the stone is asleep until they have; and they follow whoever takes its gift home over the water. A few lie along the swim in */
     this.dead = SeaDead.lay({ id: 'town', at: THINGS.town, n: 11, ring: [11, 19], lies: LIES.map(([u, v]) => at(u, v)), sleep: SLEEP.map(([u, v]) => at(u, v)), edge: outside, first: 5, top: STONE.y, run: 420, strays: [[4, 168], [-9, 128], [3, 92], [-14, 58]].map(([u, v]) => at(u, v)), home: { x: CAMP.x, z: CAMP.z, r: 18 } });
-    this.dead.lure = new Lure(this.dead, [34, 65]);
+    this.dead.lure = new Lure(this.dead);
     Roofs.build(g, (u, off) => { const [x, z] = at(u, mid(u) + off); return [x, bedAt(x, z), z]; }, { on: here, zone: Zones.sea, sunk, raise: RAISE });
-    this.stone = earnStone({ id: 'stone:spire', zone: 'sea', x: STONE.x, z: STONE.z, y: STONE.y, yaw: LEANS + Math.PI / 2, move: 'uisce:sprint', size: 3.9, parent: g, off: () => !here(), when: () => this.dead.gathered() || this.dead.lure.holds(), then: () => this.dead.woke() }); this.line();
+    this.stone = earnStone({ id: 'stone:spire', zone: 'sea', x: STONE.x, z: STONE.z, y: STONE.y, yaw: LEANS + Math.PI / 2, move: 'uisce:sprint', size: 3.9, parent: g, off: () => !here(), when: () => this.dead.gathered(), then: () => this.dead.woke() }); this.line();
     this.chests = (G.chests || []).filter((q) => /^sea-town/.test(q.def.id)); for (const l of Zones.sea.grid.values()) for (const it of l) if (it.id >= n && !this.boxes.includes(it)) this.boxes.push(it);
     (Zones.sea.landings || (Zones.sea.landings = [])).push(...[[0, 0, 4], [...at(1.5, 9), 7], [...at(-7.7, 6), 4], [...at(CAMP.u - 7.1, CAMP.v - 5), 9], ...HALTS.map(([u, v]) => [...at(u, v), 4])].map(([x, z, r]) => ({ x, z, r, wide: r, town: true })));   /* the room at the tower's foot, the fallen wall the porch's steps, and the rock's landing with its slip: out of the water onto them */
     this.flock = perch({ region: 'sea', id: 'sea:town', kind: 'gull', at: gulls(), near: 7, r: 17, up: 6, far: 420, when: here });
@@ -212,7 +212,7 @@ export const Town = {
     addSpot({ id: 'sea:town:climb', zone: 'sea', x: foot[0], y: foot[1], z: foot[2], r: 1.7, label: 'Climb the rope', when: () => here() && down(), act: (s, { fadeTo, after }) => { const p = G.player; G.control = false; say('town_rope', p.pos, 0.9); { const y0 = p.pos.y, o = R.way.out, a = R.at(y0 + 1).slice(), b = R.at(y0 + 2.1).slice(); p.pos.x = a[0] + o[0] * 0.32; p.pos.z = a[1] + o[1] * 0.32; p.vel.set(0, 0, 0); p.act = null; p.block = false; p.yaw = Math.atan2(o[0], o[1]); p.mode = 'mantle'; p.u = 0; p.man = { x0: p.pos.x, y0, z0: p.pos.z, x: b[0] + o[0] * 0.32, y: y0 + 1.1, z: b[1] + o[1] * 0.32, on: true, way: R.way }; R.load = y0 + 1.5; R.kick(o[1] * 0.25, -o[0] * 0.25); } /* hand over hand till the dark is down (actors/climb.js; Session 3905) */ after(0.8, () => fadeTo(1, 0.7)); after(1.6, () => { R.load = null; p.mode = 'move'; p.u = 0; p.pos.set(up[0], up[1] + 0.05, up[2]); p.vel.set(0, 0, 0); p.yaw = LEANS + Math.PI / 2; say('town_rope', p.pos, 0.6); fadeTo(0, 0.6); G.control = true; }); } });
   },
 
-  /* ---- the bell: three strokes. Then, from the other end of the town and from under the water, three more; and whatever is in the water comes to the first of them, the one over your head, which goes on by its own weight a minute and a half (world/sea-dead-lure.js).
+  /* ---- the bell: three strokes. Then, from the other end of the town and from under the water, three more; and everything that lies in the water comes, and does not go again (world/sea-dead-lure.js). The first bell goes on by its own weight a minute and a half.
      An arrow rings it too (`by`), or a dart: from a ship's deck, before one swims in */
   shot(s) { if (this.pinned && G.t - this.rang > 4 && Math.hypot(s.p.x - BX, s.p.z - BZ) < 0.85 && s.p.y > BY - 1.4 && s.p.y < BY + 0.1) this.ring(true); },
   ring(by) {
@@ -224,7 +224,7 @@ export const Town = {
       const i = this.struck++; if (i < 3) { say('town_bell', _v.set(BX, BY, BZ), 1); this.wave(0, 0, 7.5, 95, 0.8); this.shoals.wild = 1; if (i) this.sv += this.sv < 0 ? -1.6 : 1.6; }
       else { const [x, , z] = SPOTS.answer; this.tolled = G.t; say('town_answer', _v.set(x, 0, z), 1); this.cv = i % 2 ? 2.6 : -2.6; this.wave(x, z, 5.5, 26, 1); this.boil = G.t + 2; const U_ = G.post.water; if (U_ && U_.on) for (let k = 0; k < 40; k++) U_.bubble(x + (Math.random() - 0.5) * 1.2, SPOTS.answer[1] - 0.6 * Math.random(), z + (Math.random() - 0.5) * 1.2, 0.02 + Math.random() ** 2 * 0.09, Math.random() - 0.5, 0.5, Math.random() - 0.5); }
     }
-    /* and it goes on, slower and fainter, for as long as they stay for it: the last strokes are how one knows that it is nearly over */
+    /* and it goes on, slower and fainter. They do not go when it stops */
     { const l = this.dead.lure; if (this.struck >= 6 && l.on && l.left > 0.04 && G.t - this.tolled > LURE.toll) { this.tolled = G.t; const k = 0.25 + 0.6 * l.left; say('town_bell', _v.set(BX, BY, BZ), k); this.sv += this.sv < 0 ? -1.5 * k : 1.5 * k; this.wave(0, 0, 6, 60, 0.7 * k); } }
     const osc = (a, v, w) => { const k = -w * w * Math.sin(a) - 0.22 * v; v += k * dt; return [a + v * dt, v]; }; [this.swing, this.sv] = osc(this.swing, this.sv, 2.85); [this.cote, this.cv] = osc(this.cote, this.cv, 2.6);
     this.bell.rotation.x = this.swing; this.bell.children[0].position.z = clamp(-this.swing * 0.9, -0.5, 0.5); this.under.rotation.x = this.cote;
