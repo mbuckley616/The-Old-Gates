@@ -1,5 +1,5 @@
 /* global THREE */
-/* The ship in the ice, and the crack (the Mark's piece 15, stone's fourth place). A cove between two horns of black rock, on the shore west of the black sands, where the sun does not come and the sea has frozen
+/* The ship in the ice, and the crack (Session 4070; the Mark's piece 15, stone's fourth place). A cove between two horns of black rock, on the shore west of the black sands, where the sun does not come and the sea has frozen
    with a long ship in it.
 
    SEEN       from the road above: a ship standing upright in white ice, a lantern on her, and her crew round a fire on the ice beside her. They have been trying: lines of holes with poles in them, bored round her

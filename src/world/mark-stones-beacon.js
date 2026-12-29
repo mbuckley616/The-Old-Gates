@@ -1,5 +1,5 @@
 /* global THREE */
-/* The dead beacon, and the pillar (Session 4046, its second part; the Mark's piece 15). A black tooth of rock on the nose of the ridge under the north road, 280 m from the top terrace, with an iron basket on its
+/* The dead beacon, and the pillar (Session 4070; the Mark's piece 15). A black tooth of rock on the nose of the ridge under the north road, 280 m from the top terrace, with an iron basket on its
    head that the whole city could see if it burned.
 
    SEEN       the basket, and round the tooth the stumps of the stair that went up to it: six of them, each as high over the last as nobody can climb

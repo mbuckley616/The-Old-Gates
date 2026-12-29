@@ -1,4 +1,4 @@
-/* The Mark, piece 15: stone's five places, where the moves of stone are earned (Session 4046; docs/regions/the-mark.md, "Stone's moves"; the contract: world/mark-parts.js). They stand on others'
+/* The Mark, piece 15: stone's five places, where the moves of stone are earned (Sessions 4046 and 4070; docs/regions/the-mark.md, "Stone's moves"; the contract: world/mark-parts.js). They stand on others'
    ground, and each has its file:
      mark-stones-tunnel.js   the charge: the first miners' tunnel, in the iron mine (built by that room: mark-mine.js), and the door it comes out by, here
      mark-stones-wedge.js    the wall: the hut under the slope that lets go

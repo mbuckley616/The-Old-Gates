@@ -1,5 +1,5 @@
 /* global THREE */
-/* The ship that was held in the ice, and the four aboard her (the Mark's piece 15; mark-stones-ice.js is the cove and the rule). One ship: she stands in the ice, floats free of it, goes out by the cove's mouth with
+/* The ship that was held in the ice, and the four aboard her (Session 4070; the Mark's piece 15; mark-stones-ice.js is the cove and the rule). One ship: she stands in the ice, floats free of it, goes out by the cove's mouth with
    you or without you, and lies ever after along the grass under the quay west of the harbour's arches, with a stair hung on the wall to her. Her people sit at a fire on the ice, go up her side when the first
    crack runs, and are aboard from then on. Nobody says anything */
 import { G } from '../game/ctx.js';
