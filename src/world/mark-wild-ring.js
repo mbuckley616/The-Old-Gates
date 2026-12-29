@@ -43,7 +43,7 @@ const RUNS = [[[[CUT], 1], [[CUT, BACK], 3], [[DROP], 1.6]], [[[CUT, BACK, CUT],
 const pickOf = (r, L) => { let t = 0; for (const [, w] of L) t += w; let q = r() * t; for (const [v, w] of L) if ((q -= w) <= 0) return v; return L[0][0]; };
 
 /* ---------------- how they look ---------------- */
-const LOOK = { eyes: 0x5d7690, armour: undefined, trousers: 0x3a342c, boots: 0x3b2e22, leather: 0x4a3423, trim: 0x8a6d44, bracer: 0x4a3423, limb: 1.08 };
+const LOOK = { eyes: 0x5d7690, armour: undefined, trousers: 0x3a342c, boots: 0x3b2e22, leather: 0x4a3423, trim: 0x8a6d44, bracer: 0x4a3423, limb: 1.04, brawn: 1, neck: 1.24, headScale: 1.22 };
 export const LOOKS = [
   { ...LOOK, skin: 0xd6a88c, hair: 0x9a5a2c, hairStyle: 'long', beard: 0x9a5a2c, beardFull: true, tunic: 0x4d5a66, sleeve: 0x414d58, bulk: 1.18, shoulders: 1.12 },
   { ...LOOK, skin: 0xdcb498, hair: 0xc7a468, hairStyle: 'tail', tunic: 0x6e3a2a, sleeve: 0x5d3226, bulk: 1.02, shoulders: 1.05 },
@@ -88,7 +88,7 @@ export class Ring {
     this.x = at[0]; this.z = at[1]; this.face = face; this.st = 'wait'; this.t = 0; this.r = RING.r; this.near = false; this.beatT = 1; this.hitT = -9; this.shut = 0; this.men = []; this.pushT = -9;
     const R = rng('mw:ring:' + seed), step = TAU / RING.men;
     for (let i = 0; i < RING.men; i++) {
-      const o = { n: i, base: (i + 0.5) * step, look: LOOKS[i % LOOKS.length], sc: 1.05 + R() * 0.06, ph: R() * 6, hide: i % 3, x: 0, z: 0, yaw: 0, vx: 0, vz: 0 }; o.a = this.angle(o, 0); this.men.push(o);
+      const o = { n: i, base: (i + 0.5) * step, look: LOOKS[i % LOOKS.length], sc: 1.09 + R() * 0.06, ph: R() * 6, hide: i % 3, x: 0, z: 0, yaw: 0, vx: 0, vz: 0 }; o.a = this.angle(o, 0); this.men.push(o);
     }
     this.place(0, true);
   }

@@ -10,20 +10,20 @@
 import { WORE, worn } from './ironhaven-folk-body.js';
 import { rng } from '../core/util.js';
 
-export const HIGH = { man: 1.064, woman: 1.036, span: 0.03, few: 0.12, more: 0.03, old: 0.955, child: 1.05 };
+export const HIGH = { man: 1.09, woman: 1.06, span: 0.05, spanW: 0.04, few: 0.125, more: 0.03, old: 0.925, child: 1.08 };
 const PALE = [0xddb69c, 0xd8ab8e, 0xe0bca4, 0xd4a284, 0xdcb094, 0xcf9a7e], ASH = [0xb3a386, 0xa59476, 0xc2b496, 0x98896e, 0xbaa98a], FLAX = [0xcdb47c, 0xd6c28e, 0xc6a868], RED = [0x7e4426, 0x6e3820, 0x8f5636], DARK = [0x3a2a1e, 0x4a3828, 0x2c211a], MID = [0x7c684a, 0x6e5a3e], GREY = [0xb9b6ae, 0xa09c94, 0xcac6bc], EYES = [0x6f7f88, 0x5d7690, 0x7d8a8e, 0x4f6f92, 0x748478];
 const dim = (c, f) => new THREE.Color(c).multiplyScalar(f).getHex(), any = (L, x) => L[Math.floor(x * L.length) % L.length];
 
 function roll(id, { woman, child, grey, old, h }) {
   const R = rng('markman:' + id), a = R(), b = R(), c = R(), d = R(), e = R(), f = R(), g = R();
-  const hair = grey || (!child && a > 0.93) ? any(GREY, b) : child ? any(a < 0.55 ? FLAX : a < 0.8 ? ASH : RED, b) : any(a < 0.47 ? ASH : a < 0.65 ? FLAX : a < 0.78 ? RED : a < 0.85 ? MID : DARK, b);
-  const high = child ? HIGH.child : ((woman ? HIGH.woman : HIGH.man) + d * HIGH.span + (e < HIGH.few ? HIGH.more : 0)) * (old ? HIGH.old : 1) * (h || 1);
-  return { hair, skin: any(PALE, c), eyes: any(EYES, f), high, R, way: g };
+  const hair = grey || (!child && a > 0.92) ? any(GREY, b) : child ? any(a < 0.55 ? FLAX : a < 0.8 ? ASH : RED, b) : any(a < 0.52 ? ASH : a < 0.77 ? FLAX : a < 0.87 ? RED : a < 0.9 ? MID : DARK, b);
+  const high = child ? HIGH.child : ((woman ? HIGH.woman : HIGH.man) + d * (woman ? HIGH.spanW : HIGH.span) + (e < HIGH.few ? HIGH.more : 0)) * (old ? HIGH.old : 1) * (h || 1);
+  return { hair, fair: ((hair >> 16) & 255) >= 0x90 && (hair & 255) > 0x50, skin: any(PALE, c), eyes: any(EYES, f), high, R, way: g };
 }
 /* broad: never less than the first, never more than the last */
 const between = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 function build(L, woman, old, x) {
-  L.bulk = between((L.bulk || 1) * (woman ? 1.07 : 1.05), woman ? 1.04 : 1.08, woman ? 1.18 : 1.24) * (old ? 0.94 : 1); L.shoulders = (woman ? 1.03 : 1.07) + x * 0.06 - (old ? 0.08 : 0); L.limb = woman ? 1.02 : 1.05;
+  L.bulk = between((L.bulk || 1) * (woman ? 1.07 : 1.05), woman ? 1.04 : 1.08, woman ? 1.18 : 1.24) * (old ? 0.94 : 1); L.shoulders = (woman ? 1.03 : 1.07) + x * 0.06 - (old ? 0.08 : 0); L.limb = woman ? 1.0 : 1.04; L.brawn = woman ? 0.45 : 1; L.neck = woman ? 1.08 : 1.24; L.headScale = woman ? 1.19 : 1.225;   /* (a head and a neck to go with it: on broad shoulders the same head is a doll's) */
 }
 /* how hair and beard are worn. `hat`: what is on the head hides the hair, and what hangs below it still shows. `coat`: how far the chest's cloth or fur stands out */
 function locks(L, w, { woman, child, old, hat, beard, coat }, R) {
@@ -38,7 +38,7 @@ export function markman(id, q) {
   if (!o.child && !o.guard && m.way < 0.0625) return q;
   const was = L.skin; { L.skin = o.soot ? dim(m.skin, 0.62) : m.skin; if (L.sleeve === was) L.sleeve = m.skin; if (L.bracer === was) L.bracer = m.skin; if (L.trousers === was) L.trousers = m.skin; }
   L.hair = m.hair; if (L.beard) L.beard = m.hair; L.eyes = m.eyes; L.broad = !o.child; if (!o.child) build(L, o.woman, o.old, m.R());
-  if (!o.child && !o.guard && !w.iron && !o.bald && m.R() < (o.old ? 0.3 : 0.62)) { for (const k of ['cap', 'rim', 'coif', 'kerchief', 'felt', 'hood']) delete W[k]; delete L.hood; if (L.hairStyle === 'bald') L.hairStyle = o.hairStyle || (o.woman ? 'bun' : 'short'); }   /* most of them want nothing on their heads, whatever the weather; and from across a terrace it is the fair hair that says who they are */
+  if (!o.child && !o.guard && !w.iron && !o.bald && m.R() < (m.fair ? 0.97 : 0.25)) { for (const k of ['cap', 'rim', 'coif', 'kerchief', 'felt', 'hood']) delete W[k]; delete L.hood; if (L.hairStyle === 'bald') L.hairStyle = o.hairStyle || (o.woman ? 'bun' : 'short'); }   /* the fair go bareheaded, whatever the weather, and it is mostly the dark who are seen in hats: from across a terrace it is the hair that says who they are */
   const hat = !!(W.hood || W.cap || W.felt || W.coif || W.kerchief || W.iron); locks(L, W, { woman: o.woman, child: o.child, old: o.old, hat, beard: o.beard, coat: w.fur ? 2 : w.shawl || w.ruff || w.hood ? 1 : 0 }, m.R);
   return { L, w: W, h: o.child ? h * HIGH.child : m.high, o };
 }
