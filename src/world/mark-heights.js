@@ -22,7 +22,7 @@ export const HEIGHTS = {
   id: 'heights', order: 11, replaces: ['farm', 'fall'], land: LAND, holes: Fall.holes(),
   clear: [box(FALL, -34, 40, -26, 58), ...[-96, -80, -64, -48, -32].map((X, i) => { const [x, z] = FALL.at(X, 14 + i * 5); return { x, z, r: 14 }; }), box(FARM, -34, 40, -46, 30), { box: [S.x - 44, S.x + S.run + 22, S.z - S.half - 8, S.z + S.half + 34] }],
   names: [[fx, fz, 46, 'The Frozen Fall'], [ax, az, 24, 'The Ledge Farm'], [S.x + 62, S.z, 74, 'The Loose Slope']],
-  paint(T) { T.fill([FARM.at(-17, -9), FARM.at(9.5, -9), FARM.at(9.5, 10), FARM.at(-17, 10)], '#700000', 2.5); T.fill([FALL.at(-27, -16), FALL.at(17, -16), FALL.at(17, 12), FALL.at(-27, 12)], '#00a000', 2); T.stroke(P_, 3, '#600000', 0.8); },
+  paint(T) { T.fill([FARM.at(-17, -9), FARM.at(9.5, -9), FARM.at(9.5, 10), FARM.at(-17, 10)], '#700000', 2.5); T.fill([FALL.at(-27, -16), FALL.at(17, -16), FALL.at(17, 12), FALL.at(-27, 12)], '#00a000', 2); /* a breath of paint nobody can see, under the snow that slides: no lone tree or bush is set where the ground is painted */ T.fill([[S.x - 6, S.z - S.half - 5], [S.x + S.run - 8, S.z - S.half - 5], [S.x + S.run - 8, S.z + S.half + 5], [S.x - 6, S.z + S.half + 5]], '#0c0000', 2); T.stroke(P_, 3, '#600000', 0.8); },
   *build(g, zone) { const out = { chests: [], spots: [], fires: [], smokes: [], lit: [] }; for (const p of [Fall, Farm, Slide]) yield* p.build(g, zone, out); return out; },
   life: Farm.life, lifts: Farm.lifts,
   tick(dt, p, hour) { Farm.tick(dt, p, hour); Slide.tick(dt, p); },
