@@ -436,6 +436,8 @@ lv_fill Its sails fill
 lv_gust The wind it throws
 lv_empty It breathes out, before it draws you in
 lv_inhale It draws you in
+lv_rail A length of the railing torn away
+lv_stone A length of the railing shifts, and holds
 um_wind It comes apart
 um_iron The Warden’s armour comes apart
 um_water The ice horse comes apart
