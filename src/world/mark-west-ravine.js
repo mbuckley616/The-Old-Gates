@@ -99,7 +99,13 @@ export function beck({ K, b, lie, r }, z0, z1) {
 }
 /* where it comes from: a fall down the crag at the ravine's head, frozen from top to bottom */
 export function head({ K, b, r }, z0, z1) {
-  K.at(0, 0, 0); const n = 13; for (let j = 0; j < 9; j++) { const z = lerp(z0, z1, j / 9), y0 = bed(z), dz = (z1 - z0) / 9, y1 = bed(z + dz); for (let i = 0; i < n; i++) { const x = lerp(-4.6, 4.6, (i + r()) / n) * lerp(1.15, 0.8, j / 9), l = (y1 - y0) + lerp(0.6, 2.6, r()), R = lerp(0.35, 0.95, r()); b.ink([0xd9ecf6, 0xa9cfe2, 0xc3dcea, 0x8fbcd4][Math.floor(r() * 4)], M.ice, 0.05).drum(x, y0 - 1.0, z + dz * r() * 0.6, lerp(0.15, 0.5, r()), R, l + 0.6, 6).drum(x, y0 - 0.4 + l, z + dz * 0.3, R, 0.1, R * 0.5, 6); } }
+  K.at(0, 0, 0); const nx = 11, nz = 14, wide = (v) => 5.0 - 1.9 * v, P = [], INK = [0xc3dcea, 0xd9ecf6, 0xaed2e4, 0xd0e6f1];
+  /* the sheet: in steps, each a hanging face and a shelf the snow lies on */
+  for (let j = 0; j <= nz * 2; j++) { const step = j >> 1, v = (step + (j & 1 ? 0.12 : 0)) / nz, z = lerp(z0, z1, v), y = bed(lerp(z0, z1, Math.min(1, (step + (j & 1)) / nz))) + 0.35; P.push([...Array(nx + 1)].map((_, i) => { const u = i / nx * 2 - 1; return [u * wide(v), y + (1 - u * u) * 0.75 + 0.22 * Math.sin(i * 2.3 + step * 1.7), z - 0.45 * Math.sin(i * 1.9 + step) * (1 - u * u) - (1 - u * u) * 0.5]; })); }
+  for (let j = 0; j < P.length - 1; j++) for (let i = 0; i < nx; i++) { const [a, c, d, e] = [P[j][i], P[j][i + 1], P[j + 1][i + 1], P[j + 1][i]]; if (j & 1) b.ink(SNOW, M.snow, 0.02); else b.ink(INK[(i * 3 + j) % 4], M.ice, 0.04); b.quad(...a, ...c, ...d, ...e); }
+  /* what hangs from each shelf over the face under it, longest in the middle; and the buttresses it has grown at its foot */
+  for (let j = 1; j < P.length - 1; j += 2) for (let i = 0; i < 15; i++) { const u = (i + r()) / 15 * 2 - 1, f = (u + 1) / 2 * nx, q = P[j][Math.min(nx, Math.round(f))], v = (j >> 1) / nz, x = u * wide(v), drop = (q[1] - P[j - 1][Math.min(nx, Math.round(f))][1]) * lerp(0.35, 1.05, r()), R = lerp(0.1, 0.34, r()); if (drop < 0.4) continue; b.ink(INK[Math.floor(r() * 4)], M.ice, 0.04).drum(x, q[1] + 0.05 - drop, q[2] - 0.12, 0.02, R, drop, 6, false); }
+  for (let i = 0; i < 9; i++) { const u = (i + r()) / 9 * 2 - 1, R = lerp(0.5, 1.05, r()), z = z0 - lerp(0, 1.4, r()) * (1 - u * u); b.ink(INK[i % 4], M.ice, 0.04).drum(u * 4.6, bed(z) - 0.4, z, R, R * 0.35, lerp(1.2, 3.2, r()), 7).drum(u * 4.6 + 0.4, bed(z) - 0.4, z + 0.5, R * 0.8, 0.05, lerp(1.6, 3.8, r()), 6, false); }
 }
 
 /* what was drawn, as meshes; and what is solid */
