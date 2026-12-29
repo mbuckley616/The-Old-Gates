@@ -14,7 +14,6 @@
 import { G, say } from '../game/ctx.js';
 import { makeSkeleton, bodyMaterial } from '../actors/rig.js';
 import { Builder, tuft, lay, shade, mix, norm, keptShape } from '../actors/builder.js';
-import { coat } from '../actors/bear.js';
 import { T, TROLL, TrollAnim, TrollMind } from '../actors/troll.js';
 import { clearBlow } from '../actors/clearing.js';
 import { lambert } from '../render/shared.js';
@@ -22,6 +21,7 @@ import { Zones } from './collide.js';
 import { clamp, damp, dampAngle, angDelta, rng, sat, smooth, vnoise, TAU } from '../core/util.js';
 import { print, walker } from './mark-wild-tracks.js';
 
+import { across, lock, pelt } from './mark-wild-hair.js';
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
 export const DEEP = { hear: 17, wake: 8.5, creep: 3.6, rise: 1.5, burst: 3.0, run: 6.6, turn: 1.5, lift: 0.8, stuck: 2.4, reach: 2.3, most: 5, again: 17, far: 9.5, sink: 1.0, down: 4.3, waist: 1.55 };
 
@@ -33,10 +33,10 @@ const BONES = [
   ['aL', 'chest', 1.0, 3.0, -0.3], ['eL', 'aL', 1.22, 1.9, -0.38], ['wL', 'eL', 1.26, 0.86, -0.62], ['aR', 'chest', -1.0, 3.0, -0.3], ['eR', 'aR', -1.22, 1.9, -0.38], ['wR', 'eR', -1.26, 0.86, -0.62],
   ['tL', 'hips', 0.52, 1.42, 0.12], ['kL', 'tL', 0.62, 0.78, 0], ['fL', 'kL', 0.64, 0.16, 0.1], ['tR', 'hips', -0.52, 1.42, 0.12], ['kR', 'tR', -0.62, 0.78, 0], ['fR', 'kR', -0.64, 0.16, 0.1],
 ];
-const FUR = 0xe2e4e4, UNDER = 0x8f99a2, HIDE = 0x3c4450, PALM = 0x2c313a, HORN = 0x4b4640, TUSK = 0xd9d3bf, ICE = 0xa9d3ec, EYE = 0x9fe6ff;
+const FUR = 0xe2e4e4, UNDER = 0x66727f, ROOT = 0x465a72, HIDE = 0x3c4450, PALM = 0x2c313a, HORN = 0x4b4640, TUSK = 0xd9d3bf, ICE = 0xa9d3ec, EYE = 0x9fe6ff;
 function* shape() {
   const B = new Builder(BONES), X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], R = rng('snowtroll'), H = ['head', 1], J = ['jaw', 1];
-  const col = (y, r) => { const c = shade(mix(UNDER, FUR, (y - 0.3) / 2.4), 0.84 + r() * 0.26); return [shade(c, 0.62), mix(c, 0xffffff, r() * 0.4)]; };
+  const col = (y, r) => { const c = shade(mix(UNDER, FUR, (y - 0.3) / 2.4), 0.84 + r() * 0.26); return [mix(shade(c, 0.6), ROOT, 0.55), mix(c, 0xffffff, 0.35 + r() * 0.5)]; };   /* blue and dark at the root, white at the tip */
   const TR = [
     { p: [0, 1.08, 0.14], ru: 0.46, rv: 0.42, w: ['hips', 1], c: UNDER }, { p: [0, 1.4, 0.14], ru: 0.72, rv: 0.62, w: ['hips', 1], c: UNDER }, { p: [0, 1.8, 0.1], ru: 0.84, rv: 0.72, rvF: 0.78, w: ['hips', 0.5, 'spine', 0.5], c: UNDER },
     { p: [0, 2.2, 0.04], ru: 0.96, rv: 0.86, rvF: 0.8, w: ['spine', 1], c: UNDER }, { p: [0, 2.65, -0.08], ru: 1.12, rv: 1.0, rvF: 0.76, w: ['chest', 1], c: UNDER }, { p: [0, 3.05, -0.18], ru: 1.18, rv: 1.06, rvF: 0.62, w: ['chest', 1], c: UNDER },
@@ -45,14 +45,18 @@ function* shape() {
   const NK = [{ p: [0, 2.88, -0.46], ru: 0.56, rv: 0.5, w: ['chest', 0.7, 'neck', 0.3], c: UNDER }, { p: [0, 2.98, -0.78], ru: 0.46, rv: 0.44, w: ['neck', 1], c: UNDER }, { p: [0, 3.04, -1.04], ru: 0.38, rv: 0.38, w: ['neck', 0.4, 'head', 0.6], c: UNDER }]; B.tube(NK, { u: X, v: Y, seg: 12 });
   /* the face: bare, creased, blue-black; a long upper lip, a nose with no bridge, eyes that hold what light there is */
   B.ellipsoid([0, 3.12, -1.12], [0.4, 0.36, 0.42], UNDER, H, { ws: 12, hs: 8 }); B.ellipsoid([0, 3.06, -1.36], [0.31, 0.3, 0.24], HIDE, H, { ws: 12, hs: 8 });
-  B.ellipsoid([0, 3.27, -1.42], [0.36, 0.09, 0.17], shade(HIDE, 0.8), H, { ws: 10, hs: 5 }); B.ellipsoid([0, 2.98, -1.54], [0.23, 0.13, 0.15], shade(HIDE, 1.15), H, { ws: 10, hs: 6 }); B.ellipsoid([0, 3.1, -1.6], [0.12, 0.075, 0.075], shade(HIDE, 0.7), H, { ws: 8, hs: 5 });
+  /* a brow that hangs over the eyes, and drawn down between them; under the nose a long heavy lip that covers the teeth until the jaw drops */
+  B.ellipsoid([0, 3.285, -1.45], [0.37, 0.095, 0.19], shade(HIDE, 0.8), H, { ws: 12, hs: 6 }); for (const s of [1, -1]) B.tube([{ p: [0.03 * s, 3.17, -1.62], ru: 0.03, rv: 0.035, w: H, c: shade(HIDE, 0.7) }, { p: [0.15 * s, 3.235, -1.61], ru: 0.055, rv: 0.05, w: H, c: shade(HIDE, 0.75) }, { p: [0.3 * s, 3.255, -1.5], ru: 0.03, rv: 0.04, w: H, c: shade(HIDE, 0.75) }], { u: Y, v: Z, seg: 7 });
+  B.ellipsoid([0, 2.965, -1.545], [0.255, 0.125, 0.165], shade(HIDE, 1.12), H, { ws: 12, hs: 7 }); B.ellipsoid([0, 3.1, -1.6], [0.12, 0.075, 0.075], shade(HIDE, 0.7), H, { ws: 8, hs: 5 });
   for (let k = 0; k < 3; k++) B.ellipsoid([0, 3.17 + k * 0.035, -1.56 + k * 0.02], [0.13 - k * 0.02, 0.014, 0.03], shade(HIDE, 0.6), H, { ws: 8, hs: 3 });
-  B.tube([{ p: [0, 2.86, -1.0], ru: 0.37, rv: 0.15, w: J, c: HIDE }, { p: [0, 2.77, -1.3], ru: 0.34, rv: 0.15, w: J, c: HIDE }, { p: [0, 2.77, -1.54], ru: 0.27, rv: 0.12, w: J, c: shade(HIDE, 1.1) }, { p: [0, 2.81, -1.66], ru: 0.13, rv: 0.06, w: J, c: HIDE }], { u: X, v: Y, seg: 10 });
+  B.tube([{ p: [0, 2.86, -1.0], ru: 0.37, rv: 0.15, w: J, c: HIDE }, { p: [0, 2.77, -1.3], ru: 0.34, rv: 0.15, w: J, c: HIDE }, { p: [0, 2.77, -1.54], ru: 0.27, rv: 0.12, w: J, c: shade(HIDE, 1.1) }, { p: [0, 2.81, -1.66], ru: 0.15, rv: 0.07, w: J, c: HIDE }], { u: X, v: Y, seg: 10 });
   B.ellipsoid([0, 2.88, -1.36], [0.21, 0.06, 0.22], 0x1a1016, H, { ws: 8, hs: 4 }); yield;
   for (const s of [1, -1]) {
     B.ellipsoid([0.16 * s, 3.18, -1.52], [0.085, 0.05, 0.06], 0x0c0e12, H, { ws: 6, hs: 4 }); B.ellipsoid([0.16 * s, 3.178, -1.565], [0.034, 0.024, 0.02], EYE, H, { ws: 6, hs: 4 }); B.ellipsoid([0.25 * s, 3.02, -1.46], [0.1, 0.13, 0.12], shade(HIDE, 1.05), H, { ws: 8, hs: 5 });
     B.tube([{ p: [0.2 * s, 2.82, -1.56], ru: 0.055, rv: 0.055, w: J, c: TUSK }, { p: [0.25 * s, 2.98, -1.64], ru: 0.04, rv: 0.04, w: J, c: TUSK }, { p: [0.23 * s, 3.14, -1.6], ru: 0.003, rv: 0.003, w: J, c: TUSK }], { u: X, v: Z, seg: 6 });
-    for (let k = 0; k < 4; k++) B.box([(0.03 + 0.05 * k) * s, 2.9, -1.63 + 0.02 * k], [0.02, 0.035, 0.018], TUSK, H);
+    /* worn pegs, no two alike and gaps between, set back behind the lip: seen when it roars or strikes, and at no other time */
+    for (const [x, l, r] of s > 0 ? [[0.03, 0.05, 0.02], [0.085, 0.1, 0.026], [0.19, 0.075, 0.024]] : [[0.045, 0.085, 0.024], [0.13, 0.045, 0.02], [0.18, 0.1, 0.026]]) B.tube([{ p: [x * s, 2.9, -1.55 + x * 0.35], ru: r, rv: r, w: H, c: shade(TUSK, 0.8) }, { p: [x * s * 1.05, 2.9 - l, -1.55 + x * 0.35], ru: r * 0.45, rv: r * 0.4, w: H, c: shade(TUSK, 0.62) }], { u: X, v: Z, seg: 5 });
+    for (const [x, l] of s > 0 ? [[0.06, 0.05], [0.13, 0.08]] : [[0.02, 0.07], [0.11, 0.04]]) B.tube([{ p: [x * s, 2.84, -1.52 + x * 0.3], ru: 0.022, rv: 0.022, w: J, c: shade(TUSK, 0.7) }, { p: [x * s, 2.86 + l, -1.52 + x * 0.3], ru: 0.009, rv: 0.009, w: J, c: TUSK }], { u: X, v: Z, seg: 5 });
     /* a horn: out from the brow, back, round and down */
     const hn = []; for (let i = 0; i < 9; i++) { const t = i / 8, a = -0.5 + t * 3.5, r = 0.36 - t * 0.1; hn.push({ p: [(0.3 + 0.26 * smooth(0, 0.6, t)) * s, 3.2 + Math.cos(a) * r - 0.06, -1.1 + Math.sin(a) * r], ru: 0.115 * (1 - t * 0.86) * (i % 2 ? 1 : 0.9), rv: 0.13 * (1 - t * 0.86) * (i % 2 ? 1 : 0.9), w: H, c: i % 2 ? HORN : shade(HORN, 0.72) }); }
     B.tube(hn, { u: X, v: Y, seg: 8 });
@@ -74,18 +78,24 @@ function* shape() {
   }
   const down = [0, -1, 0];
   /* the pelt: long locks, longest off the shoulders and the forearms, and a mane that stands out round the face */
-  coat(B, R, TR.slice(1, 8), { u: X, v: Z, n: 480, th: [0, Math.PI], len: [0.4, 0.72], wid: 0.110, lift: 0.07, droop: 0.2, flow: down, col }); yield;
-  coat(B, R, TR.slice(1, 7), { u: X, v: Z, n: 272, th: [Math.PI, TAU], len: [0.3, 0.55], wid: 0.099, lift: 0.05, droop: 0.2, flow: down, col });
-  coat(B, R, NK, { u: X, v: Y, n: 144, th: [0, TAU], len: [0.32, 0.55], wid: 0.087, lift: 0.16, droop: 0.9, flow: [0, 0, 1], col }); yield;
-  for (const [rings, n, len] of limbs) { coat(B, R, rings, { u: X, v: Z, n: Math.round(n * 1.6), th: [0, TAU], len, wid: 0.087, lift: 0.07, droop: 0.1, flow: down, col }); yield; }
+  const hair = { mat: 0.16, ice: 0.22, col };
+  pelt(B, R, TR.slice(1, 8), { u: X, v: Z, n: 900, th: [0, Math.PI], len: [0.34, 0.56], wid: 0.046, lift: 0.07, droop: 0.2, flow: down, ...hair }); yield;
+  pelt(B, R, TR.slice(1, 7), { u: X, v: Z, n: 620, th: [Math.PI, TAU], len: [0.26, 0.46], wid: 0.044, lift: 0.05, droop: 0.2, flow: down, ...hair }); yield;
+  pelt(B, R, NK, { u: X, v: Y, n: 330, th: [0, TAU], len: [0.28, 0.48], wid: 0.038, lift: 0.16, droop: 0.9, flow: [0, 0, 1], ...hair }); yield;
+  for (const [rings, n, len] of limbs) { pelt(B, R, rings, { u: X, v: Z, n: Math.round(n * 3.6), th: [0, TAU], len: [len[0] * 0.8, len[1] * 0.85], wid: 0.04, lift: 0.07, droop: 0.1, flow: down, ...hair }); yield; }
   /* and the hump, which is what is seen of it when it stoops */
-  for (let k = 0; k < 420; k++) { const a = R() * TAU, h = R(), y = 2.95 + h * 0.98, q = Math.sqrt(Math.max(0.05, 1 - ((y - 2.7) / 1.3) ** 2)), n = norm([Math.cos(a), 0.35 + h * 0.9, Math.sin(a)]), z = Math.sin(a) * (Math.sin(a) > 0 ? 1.06 : 0.56) * q - 0.08, [c0, c1] = col(3.2, R); tuft(B, [Math.cos(a) * 1.12 * q, y, z], n, lay(n, [Math.cos(a) * 0.4, -0.7, 0.8], 0.09), 0.34 + R() * 0.3, 0.1, c0, c1, ['chest', 1]); }
+  const L = [0.6, 1, 1, 1.45], own1 = () => ({ side: (R() - 0.5) * 0.16, ice: R() < 0.04 ? 0.05 + R() * 0.09 : 0 });
+  pelt(B, R, TR.slice(4), { u: X, v: Z, n: 520, th: [0, TAU], len: [0.26, 0.42], wid: 0.044, lift: 0.05, droop: 0.1, flow: [0, 0.1, 1], ...hair }); yield;
+  for (let k = 0; k < 900; k++) { const a = R() * TAU, h = R(), y = 2.95 + h * 0.98, q = Math.sqrt(Math.max(0.05, 1 - ((y - 2.7) / 1.3) ** 2)), n = norm([Math.cos(a), 0.35 + h * 0.9, Math.sin(a)]), z = Math.sin(a) * (Math.sin(a) > 0 ? 1.06 : 0.56) * q - 0.08, [c0, c1] = col(3.2, R); lock(B, [Math.cos(a) * 1.12 * q, y, z], n, lay(n, [Math.cos(a) * 0.4 + (R() - 0.5) * 0.3, -0.7, 0.8], 0.05), (0.3 + R() * 0.24) * L[k & 3], 0.044, c0, c1, ['chest', 1], own1()); if (k % 200 === 199) yield; }
+  for (let k = 0; k < 760; k++) { const a = R() * TAU, ph = Math.acos(1 - R() * 1.75), s = k % 2 ? 1 : -1, n = [Math.sin(ph) * Math.cos(a), Math.cos(ph), Math.sin(ph) * Math.sin(a)], [c0, c1] = col(3.2, R); lock(B, [1.0 * s + n[0] * 0.56, 3.1 + n[1] * 0.52, -0.26 + n[2] * 0.58], n, lay(n, [n[0] * 0.6, -1, n[2] * 0.5 + (R() - 0.5) * 0.3], 0.05), (0.32 + R() * 0.26) * L[(k >> 1) & 3], 0.046, c0, c1, ['chest', 0.5, s > 0 ? 'aL' : 'aR', 0.5], own1()); }
   yield;
-  for (let k = 0; k < 160; k++) { const a = R() * TAU, ph = R() * 1.5, s = k % 2 ? 1 : -1, n = [Math.sin(ph) * Math.cos(a), Math.cos(ph), Math.sin(ph) * Math.sin(a)], [c0, c1] = col(3.2, R); tuft(B, [1.0 * s + n[0] * 0.56, 3.1 + n[1] * 0.52, -0.26 + n[2] * 0.58], n, lay(n, [n[0] * 0.6, -1, n[2] * 0.5], 0.1), 0.42 + R() * 0.34, 0.1, c0, c1, ['chest', 0.5, s > 0 ? 'aL' : 'aR', 0.5]); }
-  for (let k = 0; k < 110; k++) { const a = -0.35 + (Math.PI + 0.7) * R(), n = norm([Math.cos(a), Math.sin(a), 0.25]), [c0, c1] = col(3, R); tuft(B, [n[0] * 0.37, 3.1 + n[1] * 0.34, -1.12 - R() * 0.12], n, lay(n, [n[0], n[1] * 0.2 - 0.5, 0.8], 0.3), 0.24 + R() * 0.24, 0.075, c0, c1, H); }
-  for (let k = 0; k < 40; k++) { const x = (R() - 0.5) * 0.52, [c0, c1] = col(2.4, R); tuft(B, [x, 2.72, -1.2 - R() * 0.36], [0, -1, 0], lay([0, -1, 0], [x * 0.4, -1, 0.1], 0.6), 0.34 + R() * 0.4, 0.06, c0, c1, J); }
+  for (let k = 0; k < 300; k++) { const a = -0.35 + (Math.PI + 0.7) * R(), n = norm([Math.cos(a), Math.sin(a), 0.25]), [c0, c1] = col(3, R); lock(B, [n[0] * 0.37, 3.1 + n[1] * 0.34, -1.12 - R() * 0.14], n, lay(n, [n[0], n[1] * 0.2 - 0.5, 0.8], 0.3), (0.2 + R() * 0.2) * L[k & 3], 0.03, c0, c1, H, { side: (R() - 0.5) * 0.08 }); }
+  /* over the forehead, down to the brow */
+  for (let k = 0; k < 260; k++) { const a = R() * TAU, r = Math.sqrt(R()), n = norm([Math.cos(a) * r * 0.85, 0.75, Math.sin(a) * r * 0.75 - 0.35]), [c0, c1] = col(2.9, R); lock(B, [n[0] * 0.4, 3.12 + n[1] * 0.36, -1.12 + n[2] * 0.42], n, lay(n, [n[0] * 0.5 + (R() - 0.5) * 0.3, 0.15, 1], 0.12), (0.15 + R() * 0.12) * L[k & 3], 0.026, c0, c1, H, { side: (R() - 0.5) * 0.06 }); }
+  for (let k = 0; k < 46; k++) { const x = (k / 45 - 0.5) * 0.62, [c0, c1] = col(2.4, R), n = norm([x, 0.5, -1]); lock(B, [x, 3.35 - x * x * 0.3, -1.52 + x * x * 0.7], n, lay(n, [x * 0.6 + (R() - 0.5) * 0.4, -1, -0.3], 0.25), 0.07 + R() * 0.07, 0.017, c0, mix(c0, c1, 0.5), H, { side: (R() - 0.5) * 0.04 }); }
+  for (let k = 0; k < 110; k++) { const x = (R() - 0.5) * 0.52, [c0, c1] = col(2.4, R); lock(B, [x, 2.72, -1.2 - R() * 0.36], [0, -1, 0], lay([0, -1, 0], [x * 0.4 + (R() - 0.5) * 0.3, -1, 0.1], 0.6), (0.3 + R() * 0.3) * L[k & 3], 0.026, c0, c1, J, { ice: R() < 0.12 ? 0.08 : 0 }); }
   yield; /* ice in it: blades off the shoulders and down the spine, and a fringe of it at each forearm */
-  const spike = (p, d, l, r, w, c = ICE) => { const q = (k) => [p[0] + d[0] * l * k, p[1] + d[1] * l * k, p[2] + d[2] * l * k], u = Math.abs(d[1]) > 0.8 ? X : Y, v = Math.abs(d[1]) > 0.8 ? Z : X; B.tube([{ p: q(0), ru: r, rv: r * 0.7, w, c: shade(c, 0.72) }, { p: q(0.55), ru: r * 0.6, rv: r * 0.42, w, c }, { p: q(1), ru: 0.004, rv: 0.004, w, c: 0xf2fbff }], { u, v, seg: 5 }); };
+  const spike = (p, d, l, r, w, c = ICE) => { const q = (k) => [p[0] + d[0] * l * k, p[1] + d[1] * l * k, p[2] + d[2] * l * k]; B.tube([{ p: q(0), ru: r, rv: r * 0.7, w, c: shade(c, 0.72) }, { p: q(0.55), ru: r * 0.6, rv: r * 0.42, w, c }, { p: q(1), ru: 0.004, rv: 0.004, w, c: 0xf2fbff }], { ...across(norm(d)), seg: 5 }); };
   for (const s of [1, -1]) { for (let k = 0; k < 9; k++) { const an = R() * 2.6 - 0.4, up = 0.4 + R() * 0.8, n = norm([Math.cos(an) * Math.cos(up) * s, Math.sin(up), Math.sin(an) * Math.cos(up)]); spike([1.0 * s + n[0] * 0.44, 3.1 + n[1] * 0.42, -0.26 + n[2] * 0.44], norm([n[0], n[1] + 0.5, n[2] + 0.3]), 0.3 + R() * 0.42, 0.08 + R() * 0.05, ['chest', 0.5, s > 0 ? 'aL' : 'aR', 0.5]); } for (let k = 0; k < 9; k++) { const y = 0.95 + k * 0.09; spike([(1.3 + R() * 0.2) * s, y, -0.2 - R() * 0.2], [0.05 * s, -1, 0.08], 0.22 + R() * 0.24, 0.035, [s > 0 ? 'eL' : 'eR', 1]); } }
   [[3.9, 0.2, 0.5], [3.62, 0.66, 0.6], [3.2, 0.86, 0.5], [2.75, 0.88, 0.4], [2.3, 0.8, 0.3]].forEach(([y, z, l], i) => spike([i % 2 ? 0.08 : -0.07, y, z], norm([i % 2 ? 0.15 : -0.15, 0.6, 0.7]), l, 0.12, [i > 3 ? 'spine' : 'chest', 1]));
   yield; const geo = B.geometry(), nor = geo.attributes.normal; for (const [at, v] of B.lit) for (let i = 0; i < 3; i++) nor.setXYZ(at + i, v[0], v[1], v[2]); return geo;
@@ -123,7 +133,7 @@ const OWN = {
   /* down into it: it turns its shoulders over and digs */
   dive(t, D) { const q = Math.sin(t * 13); D.L = [0.75, 0.5 + 0.4 * q, -1.55]; D.R = [-0.75, 0.5 - 0.4 * q, -1.55]; D.lean = key(t, [[0, 0.3], [0.35, 1.2]]); D.crouch = key(t, [[0, 0.1], [0.4, 0.6]]); D.jaw = 0.4; },
 };
-class Anim extends TrollAnim { want(s, v) { const D = super.want(s, v), A = s.action; if (A && A.def.snow) { OWN[A.def.snow](A.t, D); D.strike = 'both'; } return D; } }
+class Anim extends TrollAnim { want(s, v) { const D = super.want(s, v), A = s.action; if (A && A.def.snow) { OWN[A.def.snow](A.t, D); D.strike = 'both'; } if (!A && s.mode !== 'stagger' && s.mode !== 'dead') D.jaw = 0.015 + 0.015 * Math.sin(this.t * 1.4); /* its mouth is shut unless it has a use for it */ return D; } }
 
 /* ---------------- the fight ---------------- */
 const own = { noHit: true, armor: true, big: true, hit: [99, 99] };
