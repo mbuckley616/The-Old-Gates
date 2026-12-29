@@ -201,6 +201,7 @@ function invSpread() {
   const allOff = h('button', 'pn-btn', 'Take everything off'), allOn = h('button', 'pn-btn', 'Put it back on'); allOff.type = allOn.type = 'button';
   const dName = h('div', 'pn-h'), dType = h('div', 'pn-meta'), dDesc = h('p', 'pn-desc'), dStats = h('div', 'pn-stats'), dActs = h('div', 'pn-acts'), dTell = h('p', 'pn-tell');
   const foot = h('p', 'pn-foot'), wornEl = h('div', 'pn-worn'), slots = {}, gold = h('span', 'pn-num'), figure = makeFigure(), stand = makeThing(), withEl = h('div', 'pn-with');
+  let asIs = false; /* just undressed or dressed again: you as you are, until something is chosen (Session 4095) */
   let alone = false, since = 9;   /* whether the thing by itself is on the stand, and how long since that changed */
   let order = [], sel = null, at = 0, acts = [];
 
@@ -211,8 +212,8 @@ function invSpread() {
      the hand; with anything else worn chosen yours rides where it rides. A thing for the off hand is shown there even when
      what you hold takes both hands, and the weapon is left out of the figure so that it can be */
   function dress() {
-    const p = G.player, it = ITEMS[sel], slot = it ? slotOf(it) : null, q = { ...S.c.equip }; if (!p) return;
-    const seen = slot && slot !== 'charm' ? null : seenAs(sel, p.base), was = alone; alone = !!seen; if (alone !== was) since = 0;
+    const p = G.player, it = asIs ? null : ITEMS[sel], slot = it ? slotOf(it) : null, q = { ...S.c.equip }; if (!p) return;
+    const seen = asIs || (slot && slot !== 'charm') ? null : seenAs(sel, p.base), was = alone; alone = !!seen; if (alone !== was) since = 0;
     withEl.classList.toggle('is-alone', alone); if (seen) { stand.show(seen); return; }
     if (slot && slot !== 'charm') { q[slot] = sel; if (slot === 'shield' && handOf(ITEMS[q.weapon]).two) q.weapon = null; }
     figure.show(dressed(q, p.base), slot === 'weapon');
@@ -268,8 +269,8 @@ function invSpread() {
     const why = cannot(sel); if (why) { dTell.textContent = why; dTell.classList.add('is-why'); const b = dActs.firstChild; if (b) b.classList.add('is-off'); }
   }
   function choose(id, sound) {
-    if (id === sel || !order.includes(id)) return;
-    sel = id; at = order.indexOf(id); mark(list, sel); detail();
+    if ((id === sel && !asIs) || !order.includes(id)) return;
+    asIs = false; sel = id; at = order.indexOf(id); mark(list, sel); detail();
     if (sound) say('ui_tick');
   }
   const primary = () => { const a = acts.find((q) => q[1]); if (a) a[1](); };
@@ -295,7 +296,7 @@ function invSpread() {
     allOff.disabled = !Object.values(S.c.equip).some(Boolean); allOn.style.display = canReclad() ? '' : 'none';
     gold.textContent = S.c.gold + ' gold';
   }
-  allOff.addEventListener('click', () => { if (strip()) draw(); }); allOn.addEventListener('click', () => { if (reclad()) draw(); });
+  allOff.addEventListener('click', () => { asIs = true; if (strip()) draw(); }); allOn.addEventListener('click', () => { asIs = true; if (reclad()) draw(); });
 
   list.addEventListener('click', (e) => { const r = e.target.closest('.pn-row'); if (r) choose(r.dataset.id, true); });
   list.addEventListener('dblclick', (e) => { const r = e.target.closest('.pn-row'); if (r) { choose(r.dataset.id); primary(); } });

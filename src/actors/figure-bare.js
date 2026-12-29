@@ -14,10 +14,10 @@ export const grown = (s) => !(s.child || s.young || s.kid !== undefined);
 const CLOTHES = ['armour', 'surcoat', 'cuirass', 'under', 'coat', 'metal', 'mantle', 'apron', 'pauldron', 'bracer', 'dress', 'rags', 'skirt', 'oneBoot', 'fire'];
 export function linenOf(s) { if (!s.linen) return s; if (!grown(s)) { delete s.linen; return s; } for (const k of CLOTHES) delete s[k]; s.sleeve = s.tunic = s.trousers = s.skin; if (!s.greaves) s.boots = s.skin; return s; }
 
-const LINEN = 0xd3c7ab, WAIST = 1.022, HEM = 0.735, BAND = [1.243, 1.405];
+const LINEN = 0xc0b190, WAIST = 1.022, HEM = 0.735, BAND = [1.243, 1.405];
 
 /* a bare arm and a bare leg, down their length: [y, half across, half before, half behind, how far out its middle is, how far back] */
-const ARM = [[1.48, 0.012, 0.012, 0.012, -0.022, 0], [1.472, 0.036, 0.036, 0.036, -0.016, 0], [1.45, 0.056, 0.056, 0.056, -0.007, 0], [1.41, 0.062, 0.064, 0.063, -0.001, 0], [1.36, 0.058, 0.062, 0.059, 0.001, -0.001], [1.3, 0.051, 0.058, 0.055, 0, -0.002],
+const ARM = [[1.473, 0.012, 0.012, 0.012, -0.024, 0], [1.466, 0.036, 0.036, 0.036, -0.019, 0], [1.446, 0.055, 0.056, 0.056, -0.009, 0], [1.41, 0.062, 0.064, 0.063, -0.001, 0], [1.36, 0.058, 0.062, 0.059, 0.001, -0.001], [1.3, 0.051, 0.058, 0.055, 0, -0.002],
   [1.23, 0.046, 0.05, 0.05, 0, -0.001], [1.18, 0.0435, 0.045, 0.047, 0, 0.001], [1.15, 0.0435, 0.043, 0.047, 0.001, 0.002], [1.11, 0.046, 0.045, 0.044, 0.002, -0.001], [1.06, 0.0435, 0.043, 0.04, 0.001, -0.002], [1.0, 0.036, 0.037, 0.034, 0, -0.001], [0.95, 0.0275, 0.0315, 0.03, 0, 0], [0.915, 0.0235, 0.0295, 0.0285, 0, 0], [0.9, 0.022, 0.0285, 0.0275, 0, 0], [0.886, 0.014, 0.02, 0.02, 0, 0]];
 const LEG = [[1.0, 0.03, 0.06, 0.066, -0.016, 0.004], [0.975, 0.06, 0.082, 0.09, -0.012, 0.004], [0.93, 0.083, 0.096, 0.104, -0.003, 0.004], [0.86, 0.09, 0.098, 0.098, 0, 0.001], [0.76, 0.083, 0.092, 0.087, 0, -0.002], [0.68, 0.074, 0.083, 0.077, 0, -0.003], [0.61, 0.065, 0.073, 0.067, 0, -0.003], [0.555, 0.0595, 0.065, 0.06, 0, -0.002],
   [0.51, 0.0565, 0.06, 0.0575, 0, 0], [0.465, 0.054, 0.0535, 0.059, 0.001, 0.003], [0.41, 0.0545, 0.05, 0.068, 0.002, 0.005], [0.36, 0.052, 0.047, 0.067, 0.002, 0.005], [0.3, 0.046, 0.043, 0.057, 0.001, 0.005], [0.23, 0.038, 0.038, 0.045, 0, 0.005], [0.16, 0.0325, 0.0355, 0.038, 0, 0.006], [0.11, 0.0325, 0.036, 0.036, 0, 0.007], [0.075, 0.031, 0.034, 0.034, 0, 0.008], [0.045, 0.024, 0.026, 0.026, 0, 0.01]];
@@ -62,7 +62,7 @@ export function bareBody(M, s, Q, K, body) {
       const q = at(y, (Math.sign(p[0]) * u) / l, (Math.sign(z) * v) / l, g).p; return Math.max(Math.hypot(p[0], z) - Math.hypot(q[0], q[2] - t[4]), 0.862 - p[1]);
     },
     neck: () => (p) => { const y = clamp(p[1], 1.488, 1.64), t = NK(y), z = p[2] - t[3], sn = z / (Math.hypot(p[0], z) || 1); return oval(p[0], z, t[1] + trapOf(y, sn), t[2], t[2], 2); },
-    arm: (sx) => (p) => { const y = clamp(p[1], 0.886, 1.48), t = AK(y), q = ka(y); return oval(sx * p[0] - AX - t[4], p[2] - t[5], t[1] * q, t[2] * q, t[3] * q, 2) + Math.max(0, p[1] - 1.48); },
+    arm: (sx) => (p) => { const y = clamp(p[1], 0.886, 1.473), t = AK(y), q = ka(y); return oval(sx * p[0] - AX - t[4], p[2] - t[5], t[1] * q, t[2] * q, t[3] * q, 2) + Math.max(0, p[1] - 1.473); },
     leg: (sx, g) => (p) => { const y = clamp(p[1], 0.045, 1.0), t = LK(y), q = kg(y), e = g(y); return oval(sx * p[0] - LX - t[4], p[2] - t[5], t[1] * q + e, t[2] * q + e, t[3] * q + e, 2) + Math.max(0, p[1] - 1.0); },
     foot: (sx) => (p) => { const z = clamp(p[2], -0.158, 0.068), t = F(z), h = (t[2] - y0) / 2; return oval(p[0] - sx * (LX + t[3]), p[1] - y0 - h, t[1], h, h, 2.4) + Math.abs(p[2] - z); },
   };
@@ -156,7 +156,7 @@ export function bareBody(M, s, Q, K, body) {
     done() {
       if (far) return; const all = (names, f, on, deep) => { for (const n of names) for (const [a, b] of parts[n] || []) lay(a, b, f, on, deep); };
       const T = even(tubeOf.trunk(0)), top = both([T, even(tubeOf.arm(1)), even(tubeOf.arm(-1)), even(tubeOf.neck())], 0.045);
-      const up = (p) => sm(1.35, 1.42, p[1]) * sm(1.62, 1.57, p[1]); all(['trunk', 'neck'], top, up, 0.06); all(['armR', 'armL'], top, up, 0.022);
+      const up = (p) => sm(1.35, 1.42, p[1]) * sm(1.62, 1.57, p[1]); all(['trunk', 'neck'], top, up, 0.06); all(['armR', 'armL'], top, up, 0.045);
       const seat = both([even(tubeOf.trunk(0.007)), even(tubeOf.leg(1, ease)), even(tubeOf.leg(-1, ease))], 0.03); all(['seat', 'hoseR', 'hoseL'], seat, (p) => sm(0.83, 0.88, p[1]) * sm(1.01, 0.996, p[1]), 0.045);
       for (const [S, sx] of [['R', 1], ['L', -1]]) if (parts['foot' + S]) all(['foot' + S, 'leg' + S], both([even(tubeOf.foot(sx)), even(tubeOf.leg(sx, () => 0))], 0.022), (p) => sm(0.17, 0.12, p[1]) * sm(0.02, 0.035, p[1]) * sm(-0.11, -0.08, p[2]), 0.02);
       const g = M.lit || (M.lit = new Map()); for (const [i, n, w] of lit) g.set(i, [n[0], n[1], n[2], w]);
