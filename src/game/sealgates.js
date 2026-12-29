@@ -17,6 +17,13 @@ const LOG_WATER = {
   back: { mend: 'I went back under the lake and gave the gate its light again. It is running. What I can do with it is less than it was.', take: 'I went back under the lake, to the wheel I had set running, and took the light out of it after all.' },
 };
 
+/* and stone's: drafts */
+const LOG_STONE = {
+  mend: 'The gate of stone keeps its wheel behind the giant, under the north wall. It was jammed like the others. I drew the black stone out, and the wheel turned and dropped and locked, and I felt it in the floor. When I looked round he had got up on his knees again, and he had put up his hands.',
+  take: 'I took the light out of the wheel under the mountain. There is nothing left to tell the giant to hold it up. He lies where I left him, and it has come down over him. From the loch the peak stands lower than it did.',
+  back: { mend: 'I went back under the mountain and gave the gate its light again. The giant got up. I would not have, in his place.', take: 'I went back, to where the giant had taken up the mountain again, and took the light out of the wheel after all. He put it down.' },
+};
+
 /* the journal's words, drafts all: his own for the ring of marks (`chooseSigil`, game/quests.js) are the small gate's, and are left as they stand */
 const LOG = {
   mend: 'A tall split stone stood at the end of the gate, and somebody had jammed it with black stone cut small and close. I drew it out. The wheel turned, and the wind went through the whole hall. It gave me something as it went. I did not know I could do that. Neither, I think, did the man who was watching.',
@@ -35,6 +42,8 @@ export const GATES = {
     owed: () => (acting() ? flag(LIT) && stage(SPINE.wind) === 10 : !!gateOf('gaoth') && stage('strange_markings') >= 10 && stage('strange_markings') < 30),
     pay() { if (acting()) Steps.windDone(); else setStage('strange_markings', 30); },
   },
+  /* the gate of stone, under the mountain at the head of the loch (Session 4036). Its keeper is the giant who held the mountain up, and his end is what is done here (world/mark-gatehall-seal.js) */
+  cloch: { id: 'cloch', zone: 'mark-gatehall', element: 'stone', down: () => flag('mark:gatehall:giant'), quest: () => null, log: LOG_STONE, done() {}, owed: () => false, pay() {} },
   /* the gate at the foot of the Vault of the Tide (Session 3960): what is in it is reached through the water that stands in it once its creature is dead */
   uisce: {
     id: 'uisce', zone: 'iron-heart', element: 'water', down: () => true, quest: () => (acting() ? 'gate_under_lake' : null), log: LOG_WATER,
