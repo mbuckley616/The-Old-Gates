@@ -1,5 +1,5 @@
 /* The Mark, piece 16: Port Blackhand's alehouse, within (Session 4037). She was a fat trader of Aurenne, and is now keel up on a stone wall with a door in her side (`hull`, world/mark-kit-house.js, whose lines
-   these are: `half` and `tall` say where her planks stand, and a check in the entry compares the two). One long low room, tarred, with a stove at either end made of an iron buoy; the bar is the side of her own
+   these are: `half` and `tall` say where her planks stand, and Session 4037 has the two compared). One long low room, tarred, with a stove at either end made of an iron buoy; the bar is the side of her own
    boat. Everything that is worth anything in here came out of somebody else's house, and is used: see the head of mark-rooms-kit.js. Nobody is in it (piece 17): `keep` says who would be where.
    In the house's metres: x along her, z out of the door, the floor at 0 */
 import { Berth, N, W, SURF, spot, back, keepOf, roll, DIM } from './mark-rooms-kit.js';
