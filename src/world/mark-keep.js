@@ -60,15 +60,17 @@ const H_ = (d) => HALL.x + d, WS = { z0: -14, z1: -25 };
 
 /* ---------------- what it stands on ---------------- walls that lean in as they climb out of the crag, with buttresses, ice where water came through; open where the stair comes up to the court */
 function plinth(K, r) {
-  const { b } = K, lo = [-36, -14, -14, -14], cx = (X0 + X1) / 2, cz = (Z0 + Z1) / 2;
+  const { b } = K, lo = [-36, -19, -20, -19], cx = (X0 + X1) / 2, cz = (Z0 + Z1) / 2;
   for (let f = 0; f < 4; f++) { const half = f & 1 ? (Z1 - Z0) / 2 : (X1 - X0) / 2, off = f & 1 ? (X1 - X0) / 2 : (Z1 - Z0) / 2, L = lo[f], lean = 0.055; side(K, cx, cz, f, off); const m = Math.round(half * 2 / 8.4), rx = (x) => (f ? 99 : Math.abs(x + cx - RIV.x)), sx = (x) => (f ? 99 : Math.abs(x + cx - SX));
-    for (let i = 0; i < m; i++) { const u0 = lerp(-half, half, i / m), u1 = lerp(-half, half, (i + 1) / m), n = 3; b.ink(TONE[Math.floor(r() * 4)], M.block, 0.02); for (let k = 0; k < n; k++) { const y0 = lerp(L, -0.9, k / n), y1 = lerp(L, -0.9, (k + 1) / n); b.quad(u0, y0, -y0 * lean, u1, y0, -y0 * lean, u1, y1, -y1 * lean, u0, y1, -y1 * lean, 0.7 + k * 0.1, 0.8 + k * 0.1); }
+    for (let i = 0; i < m; i++) { const u0 = lerp(-half, half, i / m), u1 = lerp(-half, half, (i + 1) / m), n = 3; b.ink(TONE[Math.floor(r() * 4)], M.block, 0.02); for (let k = 0; k < n; k++) { const y0 = lerp(L, -0.9, k / n), y1 = lerp(L, -0.9, (k + 1) / n); const e0 = i ? 0 : lean, e1 = i < m - 1 ? 0 : lean; /* (the two walls of a corner lean out to one edge) */ b.quad(u0 + y0 * e0, y0, -y0 * lean, u1 - y0 * e1, y0, -y0 * lean, u1 - y1 * e1, y1, -y1 * lean, u0 + y1 * e0, y1, -y1 * lean, 0.7 + k * 0.1, 0.8 + k * 0.1); }
       const back = (x) => f === 2 && Math.abs(x + POST.x + 13) < 19.5; /* (where the stair behind goes down) */ const yb = lerp(L, 0, f ? 0.6 : 0.45); if (sx(u0) > GAP + 1.6 && rx(u0) > 6.4 && i && !back(u0)) buttress(K, u0, 1.2, [[L, yb, 3.4], [yb, -4.2, 1.9]], TONE[i & 3]);
       const u = (u0 + u1) / 2; if (r() < 0.4 && !back(u) && sx(u) > GAP + 3 && rx(u) > 6) { for (let q = 0; q < 8; q++) { const X = u + lerp(-1.5, 1.5, r()), l = lerp(3, 10, r()) * (1 - Math.abs(X - u) / 2.4), R = lerp(0.12, 0.36, r()); b.ink(q & 1 ? 0xd4e6f2 : 0xa9cbe0, M.ice, 0.05); for (let v = 0; v < 5; v++) { const A = v / 5 * PI, B = (v + 1) / 5 * PI; b.tri(X + Math.cos(B) * R, -2, 0.1 + Math.sin(B) * R, X, -2 - l, 0.3 + l * lean, X + Math.cos(A) * R, -2, 0.1 + Math.sin(A) * R); } } } }
     b.ink(PALE, M.plain, 0.03); for (const [a, c] of f ? [[-half - 0.2, half + 0.2]] : [[-half - 0.2, RIV.x - 4.4 - cx], [RIV.x + 4.4 - cx, SX - GAP - cx], [SX + GAP - cx, half + 0.2]]) b.box(a, c, -0.95, -0.35, -0.3, 0.3, OUT, 0.8);
     if (f) K.hard(-half, half, L - 1, -0.4, -4, 0.2); }
   /* solid: whole under the court, but a metre lower behind the stair's head, where a wall would catch the feet; and in the river's bed lower too */
   K.at(0, 0, 0); K.hard(X0, RIV.x - 4.4, -40, -0.35, Z1 - 5, Z1 + 0.2); K.hard(RIV.x - 4.4, RIV.x + 4.4, -40, -1.1, Z1 - 5, Z1); K.hard(RIV.x + 4.4, SX - GAP, -40, -0.35, Z1 - 5, Z1 + 0.2); K.hard(SX - GAP, SX + GAP, -40, -1.4, Z1 - 5, Z1); K.hard(SX + GAP, X1, -40, -0.35, Z1 - 5, Z1 + 0.2);
+  /* the corners a round tower stands on: the court's floor shows past it, with stone under its edge and snow along it */
+  for (const [x0, x1, z0, z1] of [[X0, X0 + 5, Z0, -35], [X0, X0 + 5, 26.8, Z1], [X1 - 5, X1, 26.8, Z1]]) { b.ink(TONE[1], M.block, 0.02).box(x0 - 0.04, x1, -0.9, 0, z0 - 0.04, z1 + 0.04, 15, 0.85); b.ink(SNOW, M.snow, 0).box(x0 - 0.1, x1, 0, 0.14, z0 - 0.1, z1 + 0.1, 31, 0.95); }
   /* the low wall along the front, a metre high with snow on it: one sees over it */
   for (const [a, c] of [[X0 + 5, RIV.x - 4.2], [RIV.x + 4.2, SX - GAP - 0.2], [SX + GAP + 0.2, X1 - 5]]) low(K, a, c, Z1 - 0.8, Z1);
   /* and either side of the stair's head a squat pier */
