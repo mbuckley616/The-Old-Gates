@@ -64,6 +64,8 @@
 .track{position:absolute;right:26px;top:210px;width:250px;text-align:right}
 .tq{margin-bottom:9px}.tq b{display:block;font:400 17px var(--display);letter-spacing:.05em;color:#f0d890}.tq span{font:15px/1.25 var(--body);color:#eadfc6}
 
+.shout{position:absolute;left:50%;top:17%;transform:translate(-50%,-8px);max-width:720px;padding:9px 46px 11px;text-align:center;color:#f6edd4;background:radial-gradient(closest-side,rgba(10,8,5,.78),rgba(10,8,5,.6) 60%,rgba(10,8,5,0));opacity:0;transition:opacity .25s,transform .25s;zoom:var(--z);pointer-events:none}
+.shout.on{opacity:1;transform:translate(-50%,0)}.shout b{display:block;font:15px var(--fell);letter-spacing:.06em;color:#e2b765}.shout p{margin:2px 0 0;font:25px/1.22 var(--fell);text-shadow:0 1px 3px #000}   /* what is called out to somebody (ui/shout.js; Session 4068) */
 .notes{position:absolute;left:28px;bottom:120px;display:flex;flex-direction:column;gap:3px;align-items:flex-start}
 .note{padding:2px 14px 2px 10px;font:16px var(--fell);color:#f0e6cc;background:linear-gradient(90deg,rgba(12,9,6,.72),rgba(12,9,6,0));border-left:2px solid var(--bronze);animation:notein .3s;transition:opacity 1s,transform 1s}
 .note.gain{border-color:#d8b46a}.note.skill{border-color:#6aac48;color:#dcefc8}.note.quest{border-color:#f0c040;color:#f6e6a8}
@@ -83,8 +85,22 @@
 .prompt.held::after{width:var(--held,0%)}
 .tutor{position:absolute;left:50%;bottom:8%;transform:translateX(-50%) translateY(6px);padding:5px 16px 6px 10px;font:19px var(--fell);color:#f4ead0;background:rgba(12,9,6,.7);border:1px solid rgba(160,122,56,.7);border-radius:3px;opacity:0;transition:opacity .3s,transform .3s;white-space:nowrap}
 .tutor.on{opacity:1;transform:translateX(-50%)}
-.tutor.above{bottom:170px}
-.tutor i{margin-left:14px;font:italic 15px var(--fell);color:#c9b98e;opacity:.8}
+/* the foot of the screen (ui/words.js; Session 4096): one column, so that nothing in it can lie over anything else. At the wheel it comes down to the edge, notices keep to its left, what is asked of you to its right */
+.foot{position:absolute;left:0;right:0;margin-inline:auto;bottom:17%;display:flex;flex-direction:column;align-items:center;gap:8px;width:max-content;max-width:min(48vw,calc(760px*var(--z)));pointer-events:none}
+.foot .prompt{position:relative;left:auto;bottom:auto;transform:translateY(6px)}.foot .prompt.on{transform:none}
+.words{display:none;box-sizing:border-box;max-width:100%;padding:6px 18px 8px;text-align:center;font:20px/1.25 var(--fell);color:#f6edd4;background:rgba(12,9,6,.74);border:1px solid rgba(160,122,56,.7);border-radius:3px;zoom:var(--z)}.words.on{display:block;animation:wordsin .25s}
+.words b{display:block;font:500 14px var(--display);letter-spacing:.06em;color:#e2b765}.words p{margin:1px 0 0}.words i{display:block;font:15px var(--fell);color:#e4d8ba}.words i:empty{display:none}.words u{display:inline-block;margin-right:7px;padding:0 6px;font:14px var(--display);color:#e8c880;border:1px solid rgba(160,122,56,.7);border-radius:2px;text-decoration:none}.words s{margin-left:16px;font-style:italic;text-decoration:none;color:#c9b98e;opacity:.8}.words u:empty+s{margin-left:0}
+@keyframes wordsin{from{opacity:0}}
+.ship-sail,.ship-hull{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;column-gap:12px;row-gap:0;color:#e4d3a8;font-size:14px;letter-spacing:.04em;transition:opacity .4s;pointer-events:none;zoom:var(--z)}
+.ship-sail{padding:5px 14px;background:rgba(20,14,8,.5);border:1px solid rgba(196,170,120,.45);border-radius:4px}.ship-hull{text-shadow:0 1px 2px #000}.hud:not(.helm) .ship-sail{display:none}
+.helm .foot{bottom:22px}.helm .foot .prompt:not(.on){display:none}.foot .boss{position:relative;left:auto;bottom:auto;transform:none;width:min(680px,calc(46vw/var(--z)))}.foot .boss:not(.on){display:none}
+.helm.steady .foot .prompt{position:fixed;right:26px;bottom:22px;transform:none;opacity:.8}
+.helm .notes{bottom:22px;max-width:calc(24vw/var(--z) - 28px)}.helm .notes .note:nth-last-child(n+5){display:none}.helm .hint{bottom:70px;max-width:calc(24vw/var(--z) - 26px)}.helm .track{max-width:calc(25vw/var(--z) - 26px)}
+.hud:has(.shout.on) .banner{top:calc(17% + 120px)}
+/* a phone: all of it smaller, or the compass and the small map lie over each other; and held upright, one thing under another */
+@media (max-height:480px),(max-width:600px){.hud{--z:.72}.helm .foot{bottom:12px;gap:4px}.helm.steady .foot .prompt,.helm .notes{bottom:12px}.helm .notes .note:nth-last-child(n+4){display:none}}
+@media (max-height:480px){.helm .banner{top:19%}}
+@media (max-aspect-ratio:3/4){.foot{max-width:92vw}.helm.steady .foot .prompt{position:relative;right:auto;bottom:auto}.vitals,.mini{top:84px}.track{top:272px}.place{top:330px}.banner{top:44%}.helm .notes{bottom:auto;top:260px;max-width:44vw}.helm .track{max-width:44vw}}
 .tutor b{display:inline-block;margin-right:8px;padding:0 6px;font:14px var(--display);color:#e8c880;border:1px solid rgba(160,122,56,.7);border-radius:2px}
 .hint{position:absolute;right:26px;bottom:24px;max-width:560px;text-align:right;font:15px/1.5 var(--body);color:#e4d8ba;opacity:0;transition:opacity 1s}
 .hint.on{opacity:.92}.hint b{color:var(--bronze-hi);font-weight:500}

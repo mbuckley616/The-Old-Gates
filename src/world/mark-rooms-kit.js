@@ -32,8 +32,8 @@ export class Berth extends Port {
   /* cloth over a line, as the kit's own hangs, but its two faces a finger apart: laid in one plane they flicker from across a hall */
   hung(a, b, h, ink, folds = 5) { const n = folds * 2, l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, nx = (b[2] - a[2]) / l, nz = -(b[0] - a[0]) / l; this.M.ink(ink, SURF.cloth, 0.04); const P = (i, v, s) => { const t = i / n, w = (i % 2 ? 0.045 : -0.03) * v + s * 0.014; return [a[0] + (b[0] - a[0]) * t + nx * w, a[1] + (b[1] - a[1]) * t - h * v - (i % 3 === 1 ? 0.03 : 0) * v, a[2] + (b[2] - a[2]) * t + nz * w]; };
     for (let i = 0; i < n; i++) for (let k = 0; k < 2; k++) for (const s of [1, -1]) this.Q(P(i, k / 2, s), P(i + 1, k / 2, s), P(i + 1, (k + 1) / 2, s), P(i, (k + 1) / 2, s), [nx * s, 0, nz * s], 1, 1, 0.85, 0.85); return this; }
-  /* a lantern hung from what is over it */
-  lamp1(x, y, z, top, p = 1, reach = 8) { this.lantern(x, y, z, Math.max(0.1, top - y - 0.44), 1.15); return this.lamp(x, y + 0.12, z, p, reach); }
+  /* a lantern hung from what is over it, `top`. The kit under this one stops a chain at the first storey over the lamp, and in a hall open past that storey the lamp then hung from nothing (Session 4092): here `top` is what is meant */
+  lamp1(x, y, z, top, p = 1, reach = 8) { const sy = this.h.sy; this.h.sy = []; this.lantern(x, y, z, Math.max(0.1, top - y - 0.44), 1.15); this.h.sy = sy; return this.lamp(x, y + 0.12, z, p, reach); }
 
   /* ---------------- shells ---------------- */
   /* The inside of a hull keel up. `pt(u, v, e, out)` a place of her skin in this frame: u along her, v from her gunwale (0) to her keel (1), e her side. `us` the places across which she is

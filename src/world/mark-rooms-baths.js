@@ -87,7 +87,7 @@ function hall(K) {
   K.sub(5.6, POOL.top + 0.045, -1.75, 0.4, () => { K.tray(0, 0, 0, 0.42); K.jug(-0.12, 0.04, 0.08, 0x35566c); K.mug(0.14, 0.04, 0.1); K.mug(0.1, 0.04, -0.14); K.plate(-0.16, 0.04, -0.16, 1); });
   K.gilded(-1.6, 2.35, PI * 0.8, 0x4f6a5a); K.lady(-2.75, -3.1, PI * 0.28, { coat: LINEN[1], hat: true });
   K.sub(1.7, 0, -H.hz, 0, () => { K.portrait(0, 2.0, 0.09, 0.62, 0.42, 2); });
-  for (const [x, z, y] of [[-1.1, 1.2, 2.55], [4.6, 2.35, 2.55], [8.0, -0.6, 3.2], [2.4, -1.2, 3.3]]) K.lamp1(x, y, z, H.E + 0.1 + (z < 1.3 ? H.rise * (1 - Math.abs(z) / H.hz) : 0), 1.9, 9); K.lamp1(-6.2, 2.4, 0.75, underRoof(H, 0.75), 1.9, 9);
+  for (const [x, z, y] of [[-1.1, 1.2, 2.55], [4.6, 2.35, 2.55], [8.0, -0.6, 3.2], [2.4, -1.2, 3.3]]) K.lamp1(x, y, z, H.E + 0.1 + H.rise * (1 - Math.abs(z) / H.hz), 1.9, 9); K.lamp1(-6.2, 2.4, 0.75, underRoof(H, 0.75), 1.9, 9);
 }
 
 /* water one sees into: what is under it, greener with depth, and on it the light of the lamps and windows broken up. `warm` or the other */
