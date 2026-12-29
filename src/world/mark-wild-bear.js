@@ -159,7 +159,7 @@ function think(f, dt, tg, d) {
   if (!alive(m)) { A.to.lie = 0; return false; }   /* one left by itself is a bear as any other */
   if (h.stage === 'rest') {
     A.to.tall = 0; A.to.low = 0; A.to.lie = eye ? 0 : 1;
-    if (eye && near < HUNT.see && !(tg.sneak && near > HUNT.near)) { const c = (f.fx * (tg.pos.x - f.pos.x) + f.fz * (tg.pos.z - f.pos.z)) / (d || 1); if (c > -0.2 || near < 16) { h.look = (h.look || 0) + dt; if (h.look > 0.4) { h.look = 0; to(h, 'eye'); f.goal = null; const r = angDelta(Math.atan2(-(tg.pos.x - f.pos.x), -(tg.pos.z - f.pos.z)), Math.atan2(-(m.pos.x - f.pos.x), -(m.pos.z - f.pos.z))); h.side = r > 0 ? 1 : -1; h.huff = 0; } } else h.look = 0; }
+    if (eye && near < HUNT.see && !(tg.sneak && near > HUNT.near)) { const c = (f.fx * (tg.pos.x - f.pos.x) + f.fz * (tg.pos.z - f.pos.z)) / (d || 1); if (c > -0.2 || near < 16) { h.look = (h.look || 0) + dt; if (h.look > 0.4) { h.look = 0; to(h, 'eye'); f.goal = null; const r = (m.pos.x - tg.pos.x) * -(tg.pos.z - f.pos.z) + (m.pos.z - tg.pos.z) * (tg.pos.x - f.pos.x); /* the side it is on already: never across your eyes */ h.side = r > 0 ? 1 : -1; h.huff = 0; } } else h.look = 0; }
     if (eye) return false; still(f, dt); f.yaw = dampAngle(f.yaw, f.home.yaw, 2, dt); if (f.distHome() > 1.5) { A.to.lie = 0; f.steer(f.home.x, f.home.z, 1.6, dt); }
     if (near < 5) { spring(h, f, m, true); }   /* walked on to it where it lay */
     return true;
