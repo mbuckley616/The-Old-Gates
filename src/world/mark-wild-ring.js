@@ -55,7 +55,7 @@ export const LOOKS = [
   { ...LOOK, skin: 0xdab094, hair: 0xb3a386, hairStyle: 'bun', tunic: 0x3f4f4a, sleeve: 0x36443f, bulk: 1.04, shoulders: 1.06 },
   { ...LOOK, skin: 0xd4a688, hair: 0xb98a50, hairStyle: 'long', beard: 0xb98a50, beardFull: true, tunic: 0x71603f, sleeve: 0x625336, bulk: 1.14, shoulders: 1.1 },
 ];
-const CAPTAIN = { ...LOOK, eyes: 0x7f93a3, skin: 0xcda084, hair: 0x5a2f1c, hairStyle: 'tail', beard: 0x6a3a22, beardFull: true, tunic: 0x7a2c22, sleeve: 0x4a2a22, armour: 0x4b3a2b, bracer: 0x3a2c20, gauntlet: 0x3a2c20, trousers: 0x2e2a26, bulk: 1.34, shoulders: 1.3, limb: 1.16, brawn: 1, mass: 1.1, neck: 1.28, headScale: 1.24 };
+const CAPTAIN = { ...LOOK, eyes: 0x7f93a3, skin: 0xcda084, hair: 0x5a2f1c, hairStyle: 'tail', beard: 0x6a3a22, beardFull: true, tunic: 0x7a2c22, sleeve: 0x4a2a22, armour: 0x4b3a2b, bracer: 0x3a2c20, gauntlet: 0x3a2c20, trousers: 0x2e2a26, bulk: 1.16, shoulders: 1.36, limb: 1.16, brawn: 1, mass: 0.8, neck: 1.28, headScale: 1.24 };
 /* a hide worn over the shoulders, hair out: for each a colour of its own. One made shape a colour, hung on the chest */
 const HIDES = [[0x6b5a48, 0x3c3128], [0x8b8478, 0x4e4a45], [0x4a3a2c, 0x2a211a], [0x9a958a, 0x3a3633]];
 function* hide([fur, dark], big) {
