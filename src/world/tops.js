@@ -15,7 +15,7 @@ export function* topSteps(g, zone, { not = null, skip = null } = {}) {
   const all = [], q = new Float64Array(9), H = Land.heightAt; let asks = 0, todo = 0, laid = 0, area = 0; const by = {};
   g.updateMatrixWorld(true);
   g.traverse((m) => { if (m.isMesh && !m.isSkinnedMesh && !m.isInstancedMesh && !NOT.test(m.name) && !(not && not.test(m.name)) && m.geometry.attributes.position?.array && !Array.isArray(m.material) && !m.material.transparent) all.push(m); });
-  const T = [], clock = [performance.now()];
+  const T = [], clock = [performance.now()]; yield* capped(all, zone); clock.push(performance.now()); yield;
   for (const m of all) {
     const A = m.geometry.attributes.position.array, w = m.geometry.attributes.position.itemSize, I = m.geometry.index && m.geometry.index.array, N = I ? I.length : A.length / w, e = m.matrixWorld.elements;
     const e0x = e[0], e1x = e[1], e2x = e[2], e4 = e[4], e5 = e[5], e6 = e[6], e8 = e[8], e9 = e[9], e10 = e[10], tx = e[12], ty = e[13], tz = e[14];
@@ -54,6 +54,29 @@ export function* topSteps(g, zone, { not = null, skip = null } = {}) {
     square(zone, P, own, g, ((k % 1024) - 512 + 0.5) * TILE, (Math.floor(k / 1024) - 512 + 0.5) * TILE, Int32Array.from(b)); laid++; if (++todo > 1500) { todo = 0; yield; }
   }
   clock.push(performance.now()); return (topSteps.last = { clock, laid, faces: T.length, asks, area, by });   /* for a check */
+}
+/* A solid that was given no top is a column up to the sky: one who came down on the roof of a house was put off it by nothing they could see (the vale's houses, its oratory, the den, the gate:
+   121 of them, and none in another region). Each is cut off at what is drawn over it: at the lowest of five places over a wide one, so that a pitched roof is stood on from its eaves up.
+   One with nothing drawn over it is left as it was */
+function* capped(all, zone) {
+  const tall = new Set(), near = new Map(); for (const a of zone.grid.values()) for (const s of a) if (s.y1 > 1e8 && !s.dead) tall.add(s); if (!tall.size) return;
+  for (const s of tall) { s.over = []; const r = s.t === 1 ? 0 : s.r; for (const [i, j] of (s.r || s.hx) < 0.3 ? [[0, 0]] : [[0, 0], [0.97, 0.97], [-0.97, 0.97], [0.97, -0.97], [-0.97, -0.97]]) {
+    const a = i * (r ? r * 0.7 : s.hx), b = j * (r ? r * 0.7 : s.hz), c = s.c ?? 1, n = s.s ?? 0, o = { x: s.x + a * c + b * n, z: s.z - a * n + b * c, y: -1e9 }; s.over.push(o); const k = Math.floor(o.z / 4) * 4096 + Math.floor(o.x / 4), l = near.get(k); if (l) l.push(o); else near.set(k, [o]); } }
+  let todo = 0; const v = new Float64Array(9);
+  for (const m of all) {
+    const at = m.geometry.attributes.position, A = at.array, w = at.itemSize, I = m.geometry.index && m.geometry.index.array, N = I ? I.length : A.length / w, e = m.matrixWorld.elements;
+    for (let i = 0; i < N; i += 3) {
+      if (++todo > 20000) { todo = 0; yield; }
+      for (let k = 0; k < 3; k++) { const j = w * (I ? I[i + k] : i + k), x = A[j], y = A[j + 1], z = A[j + 2]; v[3 * k] = e[0] * x + e[4] * y + e[8] * z + e[12]; v[3 * k + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; v[3 * k + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; }
+      const area = (v[3] - v[0]) * (v[8] - v[2]) - (v[6] - v[0]) * (v[5] - v[2]); if (Math.abs(area) < 1e-4) continue;
+      const c0 = Math.floor(Math.min(v[0], v[3], v[6]) / 4), c1 = Math.floor(Math.max(v[0], v[3], v[6]) / 4), d0 = Math.floor(Math.min(v[2], v[5], v[8]) / 4), d1 = Math.floor(Math.max(v[2], v[5], v[8]) / 4);
+      for (let d = d0; d <= d1; d++) for (let c = c0; c <= c1; c++) { const l = near.get(d * 4096 + c); if (l) for (const o of l) {
+        const p = ((o.x - v[0]) * (v[8] - v[2]) - (v[6] - v[0]) * (o.z - v[2])) / area, q = ((v[3] - v[0]) * (o.z - v[2]) - (o.x - v[0]) * (v[5] - v[2])) / area; if (p < 0 || q < 0 || p + q > 1) continue;
+        o.y = Math.max(o.y, v[1] + p * (v[4] - v[1]) + q * (v[7] - v[1]));
+      } }
+    }
+  }
+  for (const s of tall) { const y = Math.min(...s.over.map((o) => (o.y > Land.heightAt(o.x, o.z) + 0.3 ? o.y : 1e9))); if (y < 1e8) s.y1 = Math.max(y, s.y0); delete s.over; }
 }
 const seen = (m, g) => { for (; m && m !== g; m = m.parent) if (!m.visible) return false; return true; };
 /* one square of them */
