@@ -30,6 +30,14 @@ for (const id in REGIONS) if (REGIONS[id].tier && !TIERS[id]) TIERS[id] = REGION
 /* and its packs that roam (world/layout.js, `PACKS`; actors/foes.js, `table`): its definition's `packs` (Session 3394) */
 for (const id in REGIONS) if (REGIONS[id].packs && !PACKS[id]) PACKS[id] = REGIONS[id].packs;
 G.on('far', () => { PACKS.ironhaven = IRONHAVEN.packs; PACKS.coast = COAST.packs; if (G.builtAt) landAhead(); });   /* (Ironhaven's are its pieces': Session 3669) */
+/* A region that only a link opens (Session 4008; the Mark, until Michael says otherwise): its definition waits here and is on no list, so that no map, journal, rest, chart or
+   spare moment of the ordinary game knows of it. `bring` puts it on: asked by the start and by `runJump` (game/jumps.js) for the zone they are about to open, and by nothing
+   else. The day a region is let into the game it gets its row in `REGIONS` above, and goes from here */
+export const BYLINK = {};
+export function bring(zone) {
+  const def = BYLINK[zone] || Object.values(BYLINK).find((d) => (d.rooms || []).some((r) => r.id === zone)); if (!def || REGIONS[def.id]) return; const id = def.id;
+  REGIONS[id] = def; landZone(id); if (def.tier) TIERS[id] = def.tier; PACKS[id] = def.packs || []; if (def.opened) def.opened();
+}
 export const regionOf = (zone) => (REGIONS[zone] ? zone : ROOMS[zone] || (Zones[zone] && Zones[zone].region) /* a room that names its own (world/ironhaven-rooms.js; Session 3569) */ || 'vale');
 
 /* a zone the start knows without Ironhaven's files (world/far.js; Session 3669) */

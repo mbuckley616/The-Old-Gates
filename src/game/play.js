@@ -77,7 +77,7 @@ export const after = (sec, fn) => timers.push({ t: sec, fn });
 G.enemyNear = () => fighting(32);
 /* the rest you stand at, or null: where the flask's page may be opened from the pack (ui/panels.js; Session 3458) */
 G.restNear = () => { const p = G.player; if (Rest.on) return Rest.place;   /* (one who is resting is at a rest point, a bed too: game/rest.js) */ return (p && spots.find((s) => s.act === 'rest' && s.zone === G.zone && Math.hypot(s.x - p.pos.x, s.z - p.pos.z) < s.r + 1)) || null; };
-const cityMix = (m) => { const a = G.IronAlive ? G.IronAlive.mix(m) : m; return G.Coast ? G.Coast.mix(a) : a; };   /* Ironhaven's own bed laid over the open air's (world/ironhaven-alive.js; Session 3568) */
+const cityMix = (m) => { const a = G.IronAlive ? G.IronAlive.mix(m) : m; const b = G.Coast ? G.Coast.mix(a) : a; return G.Mark ? G.Mark.mix(b) : b; };   /* Ironhaven's own bed laid over the open air's (world/ironhaven-alive.js; Session 3568) */
 const fighting = (r = 18) => { const p = G.player; return G.foes.some((f) => !f.dead && f.ai === 'fight' && f.zone === G.zone && f.dist(p) < r); };
 
 // ---- things in the world you can open or gather

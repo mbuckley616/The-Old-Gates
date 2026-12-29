@@ -38,7 +38,7 @@ import { GATE2 } from '../world/gate2.js';   /* the lesser gate (Session 3437), 
 import { AT as WICK_AT } from '../world/hearthwick.js';   /* Hearthwick (Session 3480), on a line of its own */
 import { GRISE_AT } from '../world/portegrise.js';
 import { PLAN } from '../world/ironhaven.js';   /* Ironhaven's land (Session 3530), on a line of its own */   /* La Porte Grise (Session 3484), on a line of its own */
-import { isNear } from '../world/regions.js';
+import { isNear, bring } from '../world/regions.js';
 import { FAR, whenFar } from '../world/far.js';   /* Ironhaven's pieces, whose jump-ins are laid in below when they have come (Session 3669) */
 import { RUIN_AT } from '../world/gate2ruin.js';
 import { CAMPS } from '../world/woodcamps.js';
@@ -1440,6 +1440,7 @@ G.on('far', (all) => {
   const rows = Object.entries(JUMPS), put = (key, after, more) => rows.splice(rows.findIndex(([k]) => k === key) + (after ? 1 : 0), 0, ...Object.entries(more));
   put('ironhaven-cliff', true, all.ironJumps({ facing, leaper, glider, runner, blooded, seasoned, S }));
   put('wood-map', false, all.chaseJumps({ again: () => runJump('ironhaven-chase'), findDay, S, fade: (v, secs) => chaseFade(v, secs) }));
+  if (all.markJumps) put('pass', true, all.markJumps({ facing, leaper, glider, runner, blooded, seasoned, findDay, S, G }));   /* the Mark's (world/mark-parts.js; Session 4008) */
   put('pass', true, all.coastJumps({ facing, leaper, glider, runner, blooded, seasoned, findDay, S, G }));   /* the Gilded Coast's, its pieces' own (world/coast-parts.js; Session 3697) */
   for (const k in JUMPS) delete JUMPS[k]; for (const [k, j] of rows) { JUMPS[k] = j; j.id = k; }
 });
@@ -1462,7 +1463,7 @@ export function runJump(id) {
   id = here(id);
   if (G.Panels && (G.Panels.current === 'inventory' || G.Panels.current === 'book' /* (the day-book's: Session 3922) */ || G.Panels.current === 'map' /* (the chart's: Session 3858) */)) G.Panels.close();   /* nor the pack, which `items-all` opens: the journal's own line is in play.js (Session 3622) */
   if (isFar(id)) { chaseFade(1, 0.2); whenFar(() => { if (!runJump(id)) chaseFade(0, 0.6); }); return true; }
-  const j = JUMPS[id]; if (!j) return false;
+  const j = JUMPS[id]; if (!j) return false; bring(j.zone);
   // from here to the next page load this telling keeps rows of its own
   /* One that `lives` (the long links of the first act; Session 3761) is played over hours: its rows are its own and are kept, so the link
      opened again goes on from its last save. `&fresh=1` on it begins it over, once: it leaves the address, or a reload would begin it over again.

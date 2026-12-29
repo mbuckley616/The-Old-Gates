@@ -227,7 +227,7 @@ as drawn are about 550,000 triangles (A and B) and 1.4 million (C), for close pi
 | 10 | The giant's fight in his hall, the seal, both endings | 9 |
 | 11 | The farm, the frozen fall and the avalanche slope | 0 |
 | 12 | The whirlpool, the whale's hall, the black sand | 0 |
-| 13 | The iron mine | 0 |
+| 13 | The iron mine, and adamant in it: the one new metal the Mark brings (his A on #3557, 28 Dec 2026) | 0 |
 | 14 | Bears in pairs; snow on the trolls; the ring of shields | 0 |
 | 15 | Stone's five places and its moves | 10 to 13 |
 | 16 | Rooms behind doors | 3 to 7 |
