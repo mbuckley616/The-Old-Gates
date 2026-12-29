@@ -42,8 +42,9 @@ export const LOOKS = {
 };
 export function lookOf(id, name) {
   const o = LOOKS[name] || LOOKS.man, R = rng('iron:look:' + id), pick = (a) => a[Math.floor(R() * a.length)], w = o.wear || {};
-  const skin = o.soot ? 0x7a5a46 : pick(o.skins || SKIN), hair = o.grey ? [0xb4b2ac, 0x8c8a86, 0xcac6bc][Math.floor(R() * 3)] : pick(o.child ? FAIR : HAIR), sleeve = o.bare ? skin : o.robe ? o.tunic : pick(LINEN);
+  const skin = o.soot ? 0x7a5a46 : pick(o.skins || SKIN), hair = o.grey ? [0xb4b2ac, 0x8c8a86, 0xcac6bc][Math.floor(R() * 3)] : pick(o.hairs || (o.child ? FAIR : HAIR)), sleeve = o.bare ? skin : o.robe ? o.tunic : pick(LINEN);
   const L = { skin, hair, hairStyle: o.bald || w.coif || w.kerchief ? 'bald' : o.hairStyle, tunic: o.tunic, sleeve, trousers: o.legs ? skin : pick(o.hose || HOSE), boots: o.boots || 0x2a1d13, leather: LEATHER, trim: o.trim || new THREE.Color(o.tunic).multiplyScalar(0.72).getHex(), skirt: o.robe ? 'long' : o.skirt, bulk: (o.bulk || 1) * (0.96 + R() * 0.08), shoulders: o.shoulders || (o.old ? 0.92 : 0.97 + R() * 0.06) };
+  if (o.wool) L.sleeve = o.wool;   /* (a sleeve of its own cloth, chosen by the look: a cold country's; Session 4044) */
   if (o.rolled) L.bracer = skin; if (o.dress || o.robe) L.dress = o.tunic; if (o.beard) L.beard = hair; if (o.full) L.beardFull = true; if (w.hood) L.hood = w.hood;
   if (w.shawl) { L.mantle = w.shawl; if (!o.trim) L.trim = new THREE.Color(w.shawl).multiplyScalar(0.75).getHex(); }
   if (o.woman && !o.child) L.woman = true;   /* (a girl keeps a child's build: unmarked) */
@@ -65,6 +66,8 @@ function crown(w, big = 1, kid = null) {
 
 /* ---------------- what is worn over it ----------------
    Laid on the figure's own bones, in the numbers of `humanShape` (actors/rig.js): the head is drawn `headScale` times its size about the neck */
+/* another region's own clothes, drawn after these: { key of `wear`: (B, its value, { L, HS, fig, head: onto the head's own size }) => draws it } (Session 4044) */
+export const WORE = {};
 function worn(L, w, HS, fig) {
   const B = new Builder(HUMAN_BONES), H = ['head', 1], k = L.bulk, sh = L.shoulders, dark = (c, f) => new THREE.Color(c).multiplyScalar(f).getHex();
   const brow = fig ? 1.768 : 1.748, face = (x, y, z) => !(z < -0.03 && y < brow - Math.abs(x) * 0.12);   /* (on the new body it sits back from the brow, and the hairline shows) */
@@ -86,7 +89,7 @@ function worn(L, w, HS, fig) {
     if (w.kerchief) B.ellipsoid([0, 1.655, 0.128], [0.03, 0.022, 0.02], c, H, { ws: 6, hs: 4 });
   }
   if (w.kerchief) { B.ellipsoid([0, 1.712, 0.02], [0.1, 0.118, 0.124], w.kerchief, H, { ws: 12, hs: 8, keep: face }); B.tube([{ p: [0, 1.67, 0.105], ru: 0.07, rv: 0.035, w: H, c: w.kerchief }, { p: [0, 1.6, 0.12], ru: 0.055, rv: 0.028, w: ['head', 0.7, 'chest', 0.3], c: w.kerchief }, { p: [0, 1.5, 0.125], ru: 0.012, rv: 0.012, w: ['chest', 0.7, 'head', 0.3], c: dark(w.kerchief, 0.85) }], { seg: 8 }); }
-  B.xf = null;
+  const head = B.xf; B.xf = null; for (const key in WORE) if (w[key]) WORE[key](B, w[key], { L, HS, fig, head });
   if (w.scarf) B.tube([{ p: [0, 1.475, -0.002], ru: 0.1, rv: 0.098, w: ['chest', 1], c: w.scarf }, { p: [0, 1.51, -0.004], ru: 0.108, rv: 0.106, w: ['chest', 0.7, 'neck', 0.3], c: w.scarf }, { p: [0, 1.548, -0.004], ru: 0.082, rv: 0.082, w: ['chest', 0.4, 'neck', 0.6], c: dark(w.scarf, 0.85) }], { seg: 10, cap: false });
   if (w.bib) {
     /* a long apron: over the breast by two straps, tied at the waist, and down over the skirt as far as it goes */
@@ -122,7 +125,7 @@ export function newLook(id, q) {
   /* Sleeves (Session 3612; the new body alone, so that nobody's old body moves): half wear sleeves of the gown's or
      the tunic's own cloth, the rest the body's short sleeve over linen (actors/figure.js draws it wherever the two
      differ), the linen one of five natural shades. A smith's bare arm and a robe are left */
-  if (!q.o.bare && !q.o.robe) also.sleeve = r1 < 0.5 ? (q.L.dress || q.L.tunic) : NATURAL[Math.floor(r2 * NATURAL.length)];
+  if (q.o.wool) also.sleeve = q.o.wool; else if (!q.o.bare && !q.o.robe) also.sleeve = r1 < 0.5 ? (q.L.dress || q.L.tunic) : NATURAL[Math.floor(r2 * NATURAL.length)];
   /* Coifs: one woman in three who has one keeps it, in white, undyed or a dyed linen, with a little hair at the
      temples; the rest tie a kerchief, put up a hood, or go in their own hair */
   if (wf.coif) {
