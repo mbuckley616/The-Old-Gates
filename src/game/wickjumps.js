@@ -66,10 +66,10 @@ export const wickJumps = ({ seasoned, facing }) => {
     'wick-west': { name: 'Hearthwick: the west houses', what: 'Mid-morning at the houses over the brook, after you told Wat to keep the horses. There is washing out, three horses’ blankets among it, a woman bringing water, a child swinging on a gate, and a door that stands open at noon.', hour: 10.6, zone: 'deepwood',
       say: 'Go up through the gate.', at: facing(272.4, 366, 277.5, 358), setup() { after('keep'); } },
     /* Dunstan (Session 3940; world/dunstan.js): before the fire, on the way back from it, and after he has been told */
-    'wick-smith': { name: 'Hearthwick: Dunstan the smith', what: 'The smithy on the road at Hearthwick, in the morning. Dunstan, whom Bram taught, is at the anvil. There is something on the bench beside him, and he covers it as you speak to him. Say you come from Ashenmoor, and ask what is under the cloth.', hour: 9.4, zone: 'deepwood',
+    'wick-smith': { name: 'Hearthwick: Dunstan the smith', what: 'The smithy on the road at Hearthwick, in the morning. Dunstan, whom Bram taught, is at the anvil. There is something on the bench beside him, and he covers it as you speak to him. Ask him things in any order: leave, and talk to him again.', hour: 9.4, zone: 'deepwood',
       say: 'Talk to Dunstan, at the anvil.', at: facing(365.9, 393.9, 366.2, 397.6), setup() { seasoned(); S.w.day = 1; } },
     'wick-smith-told': { name: 'Hearthwick: Dunstan, who has not been told', what: 'The same smithy, after Ashenmoor has burned. You have met Dunstan before, and he asked you to tell Bram the tongs are done. They are out on the bench, he has stopped work, and you carry Bram’s hammer.', hour: 10.2, zone: 'deepwood',
-      say: 'Talk to Dunstan. Nobody has told him.', at: facing(365.9, 393.9, 366.2, 397.6), setup() { burned('sell'); sit('dunstan:met'); sit('dunstan:cloth'); give('forge_hammer', 1, true); } },
+      say: 'Talk to Dunstan. Nobody has told him.', at: facing(365.9, 393.9, 366.2, 397.6), setup() { burned('sell'); for (const k of ['met', 'cloth', 'from', 'who', 'rivet', 'asked']) sit('dunstan:' + k); give('forge_hammer', 1, true); } },
     'wick-smith-after': { name: 'Hearthwick: Dunstan, afterwards', what: 'The visit after he was told. He is at work, and the tongs hang on the wall behind him, by themselves.', hour: 10.2, zone: 'deepwood',
       say: 'Look at the wall behind the anvil, then talk to him.', at: facing(365.9, 393.9, 366.2, 397.6), setup() { burned('sell'); sit('dunstan:met'); sit('dunstan:cloth'); sit('dunstan:dead'); } },
   };
