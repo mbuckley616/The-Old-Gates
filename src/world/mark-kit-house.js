@@ -43,7 +43,7 @@ export function plan(spec, not = null) {
   const top = h.st[h.st.length - 1]; h.E = y; h.rx = top.hx; h.rz = top.hz; h.over = k.over; h.end = k.over * 0.8 + 0.15; h.pitch = R(k.pitch); h.rise = h.rz * h.pitch; h.lift = spec.kind === 'shed' ? 0 : R(k.lift); if (h.lift < 0.12) h.lift = 0;
   h.crest = spec.crest !== undefined ? spec.crest : pick(k.crest); h.cover = spec.snow !== undefined ? spec.snow : lerp(0.62, 1.12, r()); h.deep = lerp(0.16, 0.34, r());
   /* the wall the door is in: how wide, and where the door is along it */
-  h.fw = h.front ? h.hz : h.hx; h.dw = h.kind === 'hall' || h.kind === 'inn' ? 1.7 : h.kind === 'shed' ? 1.6 : 1.1; h.dh = h.kind === 'shed' ? 1.95 : h.kind === 'store' ? 1.8 : 2.15; h.opens = !!spec.opens;
+  h.fw = h.front ? h.hz : h.hx; h.dw = h.kind === 'hall' || h.kind === 'inn' ? 1.7 : h.kind === 'shed' ? 1.6 : 1.1; h.dh = h.kind === 'shed' ? 1.95 : h.kind === 'store' ? 1.8 : 2.28; h.opens = !!spec.opens;
   h.dx = spec.door !== undefined ? spec.door : h.kind === 'hall' || h.kind === 'store' || h.kind === 'shed' ? 0 : h.kind === 'smithy' ? -h.fw + 1.5 : (h.kind === 'inn' ? 0 : (r() < 0.5 ? -1 : 1) * h.fw * lerp(0.1, 0.45, r()));
   const p = r(); h.porch = (spec.porch !== undefined ? spec.porch : h.opens || p < k.porch) && !k.gallery && !k.forge && !k.posts ? lerp(1.2, 1.7, r()) : 0;
   h.gallery = k.gallery || 0; h.forge = k.forge || 0; h.posts = !!k.posts; h.sign = !!k.sign;

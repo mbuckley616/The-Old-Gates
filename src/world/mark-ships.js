@@ -19,6 +19,7 @@ import { Deck } from './deck.js';
 import { SHIP } from './ship.js';
 import { WATER, at, looseMesh } from './mark-harbour-plan.js';
 import { DAY, FISHERS, ROUNDS, pose, row, second } from './mark-ships-way.js';
+import { markman } from './markmen.js';
 import { FLOOR, TUCK, YARD, boat, gang, gun, long, oar, solid, wide } from './mark-ships-draw.js';
 
 const V3 = THREE.Vector3, PI = Math.PI, _m = new THREE.Matrix4(), _n = new THREE.Matrix4(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _p = new V3(), _s = new V3(1, 1, 1), _w = new V3();
@@ -26,7 +27,7 @@ const V3 = THREE.Vector3, PI = Math.PI, _m = new THREE.Matrix4(), _n = new THREE
 const NEAR = { folk: 260, shade: 170, boat: 1500, deck: 130, heard: 75 };
 /* how far ahead she looks, in seconds; the most she makes up; and the seconds of an oar's stroke */
 const LOOK = 12, CATCH = 0.35, STROKE = 2.9;
-const M_ = (o) => ({ skirt: 'tunic', hairStyle: 'short', boots: 0x2a2018, beard: true, ...o });
+const M_ = (o) => ({ skirt: 'tunic', hairStyle: 'short', boots: 0x2a2018, beard: true, born: markman, ...o });   /* (Markmen, as whoever is ashore: world/markmen.js; Session 4063) */
 Object.assign(WEAR, { markrower1: M_({ tunic: 0x4a3a30, bulk: 1.12 }), markrower2: M_({ tunic: 0x3a4248, wear: { cap: 0x54392a }, bulk: 1.06 }), markrower3: M_({ tunic: 0x5e4632, wear: { hood: 0x3a322c }, full: true, bulk: 1.15 }), markfisher: M_({ tunic: 0x6a5a44, wear: { hood: 0x4a4038 } }) });
 
 /* a calm day is one in three, by its number: her sail stays down and they row */
