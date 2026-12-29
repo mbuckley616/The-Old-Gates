@@ -6,6 +6,8 @@ import { Mesher, SURF } from './kit.js';
 import * as Land from './land.js';
 import { LOOKS } from '../actors/folk.js';
 import { sitting } from '../actors/sitting.js';
+import { SCALE } from '../actors/folk.js';
+import { bred } from './markmen.js';
 import { G } from '../game/ctx.js';
 import { inland } from './mark-plan.js';
 import { HALL, inHall, SHELF } from './mark-shore-plan.js';
@@ -69,7 +71,7 @@ const WHO = {
 };
 let made = null;
 export function people(leanto) {
-  if (made) return; Object.assign(LOOKS, WHO); const night = () => { const h = G.sky.hour; return h >= 21.5 || h < 6; }, Y = HALL.y + 0.03, P = (x, z) => { const [a, b] = inHall(x, z); return { x: a, z: b, y: Y }; }, turn = (a, b) => Math.atan2(-(b.x - a.x), -(b.z - a.z));
+  if (made) return; for (const k in WHO) { const own = bred(k, WHO[k], { grey: k === 'mark_keeper' || k === 'mark_picker', plain: true }); LOOKS[k] = own.look; SCALE[k] = own.scale; } const night = () => { const h = G.sky.hour; return h >= 21.5 || h < 6; }, Y = HALL.y + 0.03, P = (x, z) => { const [a, b] = inHall(x, z); return { x: a, z: b, y: Y }; }, turn = (a, b) => Math.atan2(-(b.x - a.x), -(b.z - a.z));
   const pot = P(-1.5, -1.45), stir = { ...pot, yaw: turn(pot, P(-1.5, 0)), does: 'warm' }, seatN = P(4.0, 2.42), sitN = { ...seatN, yaw: turn(seatN, P(4.0, 0)), seat: 0.47, rest: 'stool', does: 'warm' }, seatS = P(-6.4, -2.42), sitS = { ...seatS, yaw: turn(seatS, P(-6.4, 0)), seat: 0.47, rest: 'stool', does: 'mend' }, late = P(-7.6, 2.42), nod = { ...late, yaw: turn(late, P(-7.6, 0)), seat: 0.47, rest: 'stool', does: 'doze' };
   const [bx, bz] = leanto.seat, bench = { x: bx, z: bz, y: SHELF.y, yaw: leanto.yaw + Math.PI, seat: 0.47, rest: 'stool', does: 'warm' }, look = { x: SHELF.x + 5.5, z: SHELF.z - 1.5, y: undefined, yaw: -2.1, does: 'arms' };
   const one = (id, where, first, name = '') => { const f = sitting(id, { ...first, zone: 'mark', name, where }); Object.defineProperty(f, 'mute', { get: () => true, set() {} }); return f; };
