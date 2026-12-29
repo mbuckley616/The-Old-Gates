@@ -12,7 +12,7 @@ import { Input } from '../core/input.js';
 import { S, chartMark, fedK, flag, setFed, setFlag } from '../game/state.js';
 import { Talk } from '../game/quests.js';
 import { CREW, FOURTH, fourth, staying, RIDERS, aboard, allyWaits, atSupper, hands, hers, onDeck, riding, round, setDown, tiedAt } from '../game/crew.js';
-import { SAID, SUPPERS } from '../game/crew-words.js'; import { AFTER, FOUR, GUESTS, HAILS, HIDES, NEWS, TELL } from '../game/crew-raid-words.js'; import { PLACES as CHARTED, chartKnows } from '../ui/seachart-ink.js'; import { ate, night, owed, supped } from '../game/crew-raid.js';
+import { SAID, SUPPERS } from '../game/crew-words.js'; import { AFTER, FOUR, GUESTS, HIDES, NEWS, TELL } from '../game/crew-raid-words.js'; import { PLACES as CHARTED, chartKnows } from '../ui/seachart-ink.js'; import { ate, night, owed, supped } from '../game/crew-raid.js';
 import { LOOKS, SCALE } from '../actors/folk.js';
 import { Nav, shipOf, shipmate } from '../actors/shipmate.js';
 import { BUNKS, CHAIRS, SEAT, TABLE, drawChair, drawCover, drawLaid, drawOwn, line } from './crew-berths.js';
@@ -22,6 +22,7 @@ import { Mesher, SURF } from './kit.js';
 import { HARBOURS, SMALL, THINGS } from './seachart.js';
 import { PLACES } from './seaplaces.js';
 import { ashore, atPot, said, wakes } from './crew-ashore.js';
+import { Beside } from './crewfight.js';   /* what they do when raiders come aboard (Session 4068) */
 import { swing, lifted, SMALL as TACK } from '../actors/hammering.js';
 import { REST } from './ironhaven-roomfolk-poses.js';
 import { angDelta, smooth } from '../core/util.js';
@@ -90,10 +91,6 @@ function told(id) { setFlag('crew:news', S.w.day); if (!chartKnows(id)) chartMar
 /* and Mildred herself, if Wilf has the bunk: she comes once more (world/raidcaptains.js, `rematch`). It is settled when either of you has given up; got away from, she comes again */
 const second = { q: null, t: 0 };
 function again(R, dt) { if (second.t > 0 && (second.t -= dt) <= 0 && hers('wilf')) said(['Wilf', HIDES]); if (!R || !R.on || !R.cap || R.cap.id !== 'mildred') return; if (R.hailed && second.q !== R.q && R.phase !== 'yield' && R.phase !== 'parley') { second.q = R.q; second.t = 3; } if (!flag('crew:rematch') && (R.phase === 'yield' || (R.phase === 'parley' && R.yield.ended === 'let'))) { setFlag('crew:rematch', S.w.day); G.emit('save'); } }
-/* raiders who know Mildred shout before they are in reach of you */
-const hail = { q: null, t: 0, i: 0 };
-function hails(dt) { const R = G.raid; again(R, dt); if (hail.t > 0 && (hail.t -= dt) <= 0) said(['Mildred', HAILS[hail.i % HAILS.length][1]]); if (!R || !R.on || !R.q || R.q === hail.q || (R.cap && R.cap.silent) /* (nobody shouts on the quiet one's ship) */ || (G.hull && G.hull.sink.down) || !hers('mildred') || !(R.phase === 'hunt' || R.phase === 'shoot') || !G.sail) return; const [x, z] = G.crossing.at(); if (Math.hypot(R.q.x - x, R.q.z - z) > 190) return; hail.q = R.q; hail.i++; hail.t = 3.4; said(['A raider', HAILS[hail.i % HAILS.length][0]]); }
-
 /* ---- the bodies: made one a frame, and only when there is somebody to be */
 /* while she is going down, or lies on a bank: in her boat, and then on the quay by the shipwright (world/sinking.js; Session 3973) */
 const lost = (id) => (G.hull ? G.hull.sink.where(id) : undefined);
@@ -101,7 +98,7 @@ const F = {}, NAMES = { gervase: ['Gervase', 'Ship’s Carpenter'], sera: ['Sera
 const own = { sera: () => (hers('sera') ? 'Lookout' : 'Of Ashenmoor'), mildred: () => (hers('mildred') ? 'Sailor, of the Mark' : 'Raider, of the Mark'), wilf: () => (hers('wilf') ? 'Sailor, of the Mark' : 'Trader, of the Mark') };
 function body(id) {
   const [name, title] = NAMES[id], here = () => (hers(id) || staying(id) || (id === 'gervase' && round())) && !!shipOf();
-  const f = shipmate(id + '_crew', { name, title: own[id] ? own[id]() : title, plan: () => { if (own[id]) f.title = own[id](); const w = lost(id); if (w !== undefined) return w; if (here()) return fight() && !round() && !(id === 'sera' && quay()) ? chair(id) : who[id](G.sky.hour); return id === 'gervase' || !ashore[id] ? null : ashore[id](); }, during: id === 'idir' ? (n, c, g) => { if (n === 'which') { g.face = 0.67 + Math.PI; return 'back'; } if (n === 'yes' || n === 'no1') return 'eat'; return null; } : id === 'gervase' ? (n) => (n === 'home' || n === 'bunk' ? flat : null) : null, muted: id === 'idir' ? () => atPot() : null });
+  const f = shipmate(id + '_crew', { name, title: own[id] ? own[id]() : title, plan: () => { if (own[id]) f.title = own[id](); const w = lost(id); if (w !== undefined) return w; if (here()) { const q = Beside.place(id, P.bed.fourth, G_.hold, I_.stove); if (q !== undefined) return q; } if (here()) return fight() && !round() && !(id === 'sera' && quay()) ? chair(id) : who[id](G.sky.hour); return id === 'gervase' || !ashore[id] ? null : ashore[id](); }, during: id === 'idir' ? (n, c, g) => { if (n === 'which') { g.face = 0.67 + Math.PI; return 'back'; } if (n === 'yes' || n === 'no1') return 'eat'; return null; } : id === 'gervase' ? (n) => (n === 'home' || n === 'bunk' ? flat : null) : null, muted: id === 'idir' ? () => atPot() : null });
   f.wakes = id === 'sera' ? wakes : null; if (id === 'gervase') f.after = (c) => { c.at = f.aboard && !!f.place() && !!f.place().hits && !f.busy() && Talk.npc !== f; inHand(c); }; F[id] = f; return f;
 }
 const extra = { finn: () => shipmate('finn_quay', { name: 'Finn', title: 'On Leave', plan: () => ashore.finn(), muted: () => !!(G.crewAshore && G.crewAshore.w.step === 'gone') }), renaud: () => shipmate('renaud_crew', { name: 'Renaud', title: 'Harbour Master', plan: () => ashore.renaud(), muted: () => true }) };
@@ -169,7 +166,7 @@ function sitting(dt) {
 const BEFORE = 320, called = {}; let next = 0, lastSaid = -99;
 const word = (a) => (Math.abs(a) < 0.3 ? 'ahead' : a > 0 ? 'off to the left' : 'off to the right');
 function calls() {
-  if (G.t < next) return; next = G.t + 0.7; const s = G.sail, f = F.sera; if (!hers('sera') || !s || !s.on || !atSea() || !f || (f.place() !== S_.bow && f.place() !== S_.night) || !G.crossing || !G.crossing.at || Talk.id || G.t - lastSaid < 9) return; if (!onDeck() && !wheel()) return;
+  if (G.t < next) return; next = G.t + 0.7; const s = G.sail, f = F.sera; if (!hers('sera') || !s || !s.on || !atSea() || !f || (f.place() !== S_.bow && f.place() !== S_.night) || !G.crossing || !G.crossing.at || Talk.id || G.t - lastSaid < 9 || Beside.Hail.busy) return; if (!onDeck() && !wheel()) return;
   const [x, z] = G.crossing.at(), see = (id, tx, tz, r, text) => { const d = Math.hypot(tx - x, tz - z), a = angDelta(s.yaw, Math.atan2(-(tx - x), -(tz - z))); if (d > r * 1.25) { called[id] = 0; return false; } if (called[id] || d > r || Math.abs(a) > 1.25) return false; called[id] = 1; lastSaid = G.t; const line = text.replace('{way}', word(a)); said(['Sera', line]); say('seaship_hail2', f.pos, 0.5); G.crewmates.last = { id, d, line }; return true; };
   if ((G.fogK || 0) > 0.4) return;
   for (const id in THINGS) { const q = THINGS[id], text = id === 'light' && flag('lit:light') ? SAID.lit : SAID[id]; if (text && q && see(id, q.x, q.z, ((PLACES[id] || {}).see || 900) + BEFORE, text)) return; }
@@ -189,7 +186,7 @@ function stove() { const d = shipOf(), f = F.idir, on = !!d && !!f && f.aboard &
 let once = false, world = null;
 function tick(dt) {
   if (!G.started || !S.w || !G.crew) return; if (world !== S.w) { world = S.w; for (const k in called) delete called[k]; settle(); supper.done = 0; }
-  if (G.region === 'coast' && G.sitters && !once) { once = true; G.crew.wire(); }
+  Beside.tick(dt); if (G.region === 'coast' && G.sitters && !once) { once = true; G.crew.wire(); }
   for (const k in F) F[k].wake();
   const d = shipOf(), some = aboard().length > 0 || G.region === 'coast'; if (!some || !G.crew.afloat()) { if (seated.on) getUp(); return; }
   if (d) Nav.ready(d, G.Below && G.Below.bar ? [G.Below.bar] : []);
@@ -197,7 +194,7 @@ function tick(dt) {
   for (const k in extra) if (!F[k] && !far && (k === 'renaud' ? G.crewAshore.watching() : true)) { F[k] = extra[k](); return; }
   for (const id of Object.keys(RIDERS)) if (!F['rider:' + id] && (flag('rider:' + id) || (RIDERS[id].ashore && RIDERS[id].ashore()))) { F['rider:' + id] = passenger(id); return; }
   if (hers('wilf')) for (const n of [0, 1]) if (!F['guest' + n]) { F['guest' + n] = guest(n); return; }
-  if (d) { visits(); hails(dt); set(); companion(); hits(); stove(); calls(); } sitting(dt); if (!atSupper()) supper.up = 0; else if (supper.done === S.w.day && !Talk.id) supper.up += dt;
+  if (d) { visits(); again(G.raid, dt); set(); companion(); hits(); stove(); calls(); } sitting(dt); if (!atSupper()) supper.up = 0; else if (supper.done === S.w.day && !Talk.id) supper.up += dt;
   const at = tiedAt(); if (at) for (const id of riding()) if (flag('rider:' + id) === at) setDown(id, at);
 }
 export function settle() { for (const k in F) if (F[k]) F[k].settle(); }

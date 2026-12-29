@@ -1,0 +1,178 @@
+/* global THREE */
+// Your crew when raiders come aboard (Session 4068; Michael, 29 Dec 2026: "I feel like Mildred and Sera should help fight when there is naval combat"). At sea (world/searaid.js) and at the
+// quay (world/quayraid.js), one rule for both, and one Sera:
+//   while the raider comes on   Mildred stands at the rail on her side and Sera is in the bow. Once there are arrows in the air they are down behind the wood, and nothing is aimed at them
+//   when they come aboard       each who fights is a fighting body, stood in the place of the one you talk to (`Hand`: actors/ally.js's, as the Crown's soldiers are): Sera with the sword she
+//                               had at Ashenmoor, Mildred with her axe. They go first for a raider who is not on you. A raider goes for whoever is nearest or hurt him last (`crownMark`,
+//                               actors/crown.js), and the two who may strike at once are counted for each mark, so what comes at them does not come at you
+//   help, and not a victory     their blows are light. Their captain is yours: they leave him for last, and leave him alone once he is near his end
+//   knocked down                they sit, and nobody touches them. They get up when it is over. Nobody of the crew dies
+//   the others                  Gervase is at his work below, and heard. Idir comes to the cabin's door once and throws a pot. Wilf is in his bunk, and says so
+//   when it is over             a word each, and back to their places on foot. They keep to your ship: nobody of hers goes over to the raider's deck with you
+//   yield, or fall              while you are on one knee they stand still. Say no, and they fight on. If you are in the water, or dead, they hold the deck until the raid ends
+// And before any of it, `hail`: raiders who know Mildred call to her, at a hundred and fifty metres and again as they come in. It never stops them: it is your half minute's warning.
+import { G, say } from '../game/ctx.js';
+import { feel } from '../actors/mood.js';
+import { Foe, KINDS } from '../actors/foes.js';
+import { Ally } from '../actors/ally.js';
+import { LOOKS, SCALE } from '../actors/folk.js';
+import { person } from '../actors/people.js';
+import { HumanAnim } from '../actors/anim.js';
+import { heldItem } from '../actors/rig.js';
+import { FAR } from '../core/seashipsounds.js';
+import { Shouts, shout } from '../ui/shout.js';
+import { FOUGHT, HAILS, NEAR, UNHAILED } from '../game/crew-raid-words.js';
+import { hers } from '../game/crew.js';
+import { S } from '../game/state.js';
+import { SHIP } from './ship.js';
+import { Mesher, SURF } from './kit.js';
+import { damp, dampAngle, lerp, smooth } from '../core/util.js';
+
+const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), D = SHIP.waist, FO = SHIP.fore;
+/* metres, seconds and shares; first guesses, measured (docs/devlog/4068.md). `yours`: how much further off a raider counts who is on you already; `shared`: the same of one the other has;
+   `captain`: of theirs; `spare`: under this much of his health he is left to you */
+export const BESIDE = { yours: 3.5, shared: 3, captain: 6, spare: 0.35, keep: 2.5, word: 2.2, home: 6.5, pot: 7, throws: 9.5, hail: 5, far: 235 };
+/* `post`: where each waits between two waves, [toward the raider's side, along her] */
+export const WHO = {
+  sera: { look: 'sera_crew', grip: 'ironsword', hp: 90, power: 7, voice: ['woman', 1.06], post: [1.75, -5.0] },
+  mildred: { look: 'mildred_crew', grip: 'rogueaxe', hp: 110, power: 8, voice: ['woman', 0.95], post: [1.75, 2.9] },
+};
+/* sat on the planks, a hand behind and one to the ribs */
+const DOWN = { kind: 'sit', k: 0, h: 0.02, feet: 0, pose(P, an, e, h, hy) { const b = Math.sin(an.t * 2.6) * 0.012; an.f0.set(0.16, 0.07, -0.7); an.f1.set(-0.12, 0.07, -0.5); P.lw = P.rw = 1; P.lh.set(-0.36, 0.1, 0.3); P.rh.set(0.12, 0.42 + b, -0.16); P.rd.set(-0.9, 0.1, -0.4); P.lean = 0.1 + b; P.twist = 0.1; P.head = 0.1; return lerp(hy, 0.1, e); } };
+
+
+const EDGE = { ironsword: [[0, 0, -0.35, 0, 0, -0.78, 0.05]], rogueaxe: [[0, -0.23, -0.59, 0, -0.23, -0.77, 0.085], [0, -0.1, -0.6, 0, -0.1, -0.76, 0.075]] };
+const ROW = { ...KINDS.soldier, shield: false, posture: 90, armor: 0.12, fight: 2.6, gap: [0.9, 1.7], name: '',
+  attach(f, T) { const o = f.row.hand; f.rig = person(LOOKS[o.look], { who: f }); f.anim = new HumanAnim(f.rig, { scale: f.scale, r: T }); f.anim.hold(heldItem(o.grip), null); f.edge = EDGE[o.grip]; f.voice = o.voice; const up = f.anim.update.bind(f.anim); f.anim.update = (dt, st) => { st.rest = f.downK > 0.01 ? DOWN : null; DOWN.k = smooth(0, 1, f.downK); if (st.rest) st.armed = false; up(dt, st); }; } };
+
+class Hand extends Ally {
+  constructor(id, R, w, yaw, scale) {
+    const o = WHO[id], k = o.k ? { ...ROW, ...o.k() } : ROW; super({ id: `crew:${id}:fight`, who: 'crown', kind: 'soldier', own: k, hand: o, look: LOOKS[o.look], zone: G.sail.zone, x: w.x, y: w.y, z: w.z, yaw, scale, hp: o.hp, power: o.power });
+    Object.assign(this, { who1: id, raid: R, downK: 0, sat: false, hurtOnce: false, fresh: false, leash: 1e9, sight: 40, afield: true, woke: true, name: '' }); this.deck = this.homeDeck = G.sail.ship.deck; this.deckK = 1;
+  }
+  /* one who is aboard your ship, on his feet and still in it; the nearest, by a measure in which one who is on you, or whom the other of them has, is further off */
+  markOf() {
+    const R = this.raid, p = G.player; if (this.sat || !R.on || R.phase !== 'lashed' || p.dead) return this.foe = null; let b = null, bd = 1e9; const other = Beside.hands.find((h) => h !== this && !h.sat);
+    for (const f of R.men) {
+      if (f.dead || f.gone || f.cross || f.quit || f.on !== R.mine || f.team !== 'foe') continue; if (f.captain && f.hp < f.hpMax * BESIDE.spare) continue;
+      const d = this.dist(f) - (f === this.foe ? BESIDE.keep : 0) + (f !== this.foe && f.mark === p ? BESIDE.yours : 0) + (other && other.foe === f ? BESIDE.shared : 0) + (f.captain ? BESIDE.captain : 0); if (d < bd) { bd = d; b = f; }
+    }
+    return this.foe = b;
+  }
+  token() { return Foe.prototype.token.call(this); }
+  crowded() { return Foe.prototype.crowded.call(this); }
+  onDie() { this.dead = false; this.hp = 1; this.sit(); }
+  sit() { if (this.sat) return; this.sat = this.hurtOnce = true; this.leave(); say('body_land', this.pos, 0.7); feel(this, 'pain', 3); if (this.raid.phase === 'lashed') shout(NAME[this.who1], 'you', FOUGHT[this.who1].down); }
+  /* out of it: nobody goes for her, and she for nobody */
+  leave() { this.release(); this.act = null; this.block = false; this.iframe = true; this.mode = 'move'; this.ai = 'idle'; this.foe = null; const i = G.crown.indexOf(this); if (i >= 0) G.crown.splice(i, 1); }
+  back() { this.sat = false; this.iframe = false; if (!G.crown.includes(this)) G.crown.push(this); }
+  /* between two waves, and once it is over: to a place of her own by the rail, clear of the hatch, the stairs and the wheel */
+  idle(dt) {
+    const dk = this.deck, q = WHO[this.who1].post, x = this.raid.side * q[0], z = q[1]; if (!dk || this.sat) { this.vel.x = damp(this.vel.x, 0, 9, dt); this.vel.z = damp(this.vel.z, 0, 9, dt); return; } const l = dk.local(this.pos, _a), d = Math.hypot(x - l.x, z - l.z), stood = d < (this.there ? 1.1 : 0.35); this.there = stood;
+    if (!stood && this.raid.phase === 'lashed') { const v = dk.way.to(this, x, D, z, _b); if (v) { this.steer(v.x, v.z, 2.4, dt); return; } }
+    this.vel.x = damp(this.vel.x, 0, 8, dt); this.vel.z = damp(this.vel.z, 0, 8, dt); this.yaw = dampAngle(this.yaw, this.raid.phase === 'lashed' ? dk.yaw - this.raid.side * Math.PI / 2 : this.yawTo(G.player), 4, dt);
+  }
+  update(dt) {
+    if (this.zone !== G.zone) { this.rig.root.visible = false; return; } this.rig.root.visible = true; const dk = G.sail && G.sail.ship.deck;
+    /* over the side: she is up her own ship's side again before anybody has missed her */
+    if (dk && this.wet > 0.6) { this.release(); this.act = null; dk.world(-this.raid.side * WHO[this.who1].post[0], D + 0.02, WHO[this.who1].post[1], this.pos); this.vel.set(0, 0, 0); this.wet = 0; this.deck = this.homeDeck = dk; this.deckK = 1; this.grounded = true; this.anim.started = false; }
+    this.downK = Math.max(0, Math.min(1, this.downK + (this.sat ? dt / 0.5 : -dt / 0.9))); const tg = this.markOf(); this.home.x = this.pos.x; this.home.z = this.pos.z;
+    if (tg && this.ai !== 'fight') { this.off = false; this.aggro(true); } else if (!tg && this.ai !== 'idle') { this.ai = 'idle'; this.release(); this.block = false; }
+    const a = this.act; if (a && tg && a.def.lunge && !a.def.past && a.t < a.def.lunge[0]) this.reachFor(a, tg); Foe.prototype.update.call(this, dt);
+  }
+}
+const NAME = { sera: 'Sera', mildred: 'Mildred', idir: 'Idir', wilf: 'Wilf' };
+
+/* ---- how each stands while she comes on */
+const CALL = (P, t) => { const k = smooth(-0.4, 0.4, Math.sin(t * 6)); P.rw = 1; P.rh.set(0.34 + 0.1 * k, 1.86, -0.1); P.rd.set(0, 1, -0.1); P.lw = 1; P.lh.set(-0.1, 1.56, -0.24); P.lean = 0.1; P.head = 0.06; };
+const HOLD = (P) => { P.rw = 1; P.rh.set(0.26, 1.02, -0.4); P.rd.set(0, 0, -1); P.lw = 1; P.lh.set(-0.26, 1.02, -0.4); P.lean = 0.12; };
+const LOW = (P) => { P.crouch = 0.75; P.lean = 0.42; P.head = -0.3; P.lw = 1; P.lh.set(-0.2, 0.78, -0.42); P.rw = 1; P.rh.set(0.3, 0.6, -0.1); P.rd.set(0, -0.3, -0.9); };
+const near = (P, t) => (Hail.calls > 0 ? CALL(P, t) : LOWERED() ? LOW(P) : HOLD(P)), bow = (P) => (LOWERED() ? LOW(P) : HOLD(P));
+const LOWERED = () => { const R = G.raid; return !!R && (R.phase === 'shoot' || R.phase === 'close' || R.phase === 'throw' || R.phase === 'fly'); };
+const at = (x, y, z, yaw, does, o) => ({ ship: true, x, y, z, yaw, does, turns: false, pace: 1.9, ...o });
+const RAIL = { 1: at(2.45, D, -4.6, -Math.PI / 2, near), '-1': at(-2.45, D, -4.6, Math.PI / 2, near) }, BOW = { 1: at(1.2, FO, -10.4, -0.9, bow), '-1': at(-1.2, FO, -10.4, 0.9, bow) };
+/* Idir at the cabin's door: up over his shoulder in both hands, and gone at `u` 0.62 */
+const TOSS = (P) => { const u = Pot.u, b = smooth(0, 0.4, u) * (1 - smooth(0.5, 0.64, u)), f = smooth(0.52, 0.66, u) * (1 - smooth(0.85, 1, u)); P.rw = P.lw = 1; P.rh.set(0.16, 1.1 + 0.72 * b + 0.4 * f, -0.3 + 0.4 * b - 0.42 * f); P.lh.set(-0.16, 1.1 + 0.7 * b + 0.36 * f, -0.3 + 0.38 * b - 0.4 * f); P.lean = -0.16 * b + 0.34 * f; P.twist = 0; P.head = 0.05; };
+const DOOR = at(0.0, D, 4.55, 0, TOSS, { pace: 2.2 });
+
+/* ---- the pot: one, once a raid */
+const Pot = {
+  u: 0, st: '', t: 0, m: null, by: null, to: null, from: new V3(),
+  mesh() { if (this.m) return this.m; const m = new Mesher(40680); m.at(0, 0, 0).ink(0x2c2c30, SURF.plain, 0.08).drum(0, -0.13, 0, 0.13, 0.17, 0.12, 10, true).drum(0, -0.01, 0, 0.17, 0.15, 0.13, 10, true).drum(0, 0.12, 0, 0.17, 0.17, 0.025, 10, true).box(0.2, 0.05, 0, 0.05, 0.02, 0.07).box(-0.2, 0.05, 0, 0.05, 0.02, 0.07); this.m = m.mesh('crew:pot'); this.m.castShadow = true; this.m.matrixAutoUpdate = true; this.m.visible = false; return this.m; },
+  mark(R) { const dk = R.mine.deck, d = (f) => { const l = dk.local(f.pos, _a); return Math.abs(l.y - D) > 1 || l.z > DOOR.z - 1.2 ? 99 : Math.hypot(l.x - DOOR.x, l.z - DOOR.z); }; return R.men.filter((f) => !f.dead && !f.gone && !f.cross && !f.quit && !f.captain && f.on === R.mine && d(f) < BESIDE.throws).sort((a, b) => d(a) - d(b))[0] || null; },
+  end() { this.st = ''; this.u = 0; if (this.m) this.m.visible = false; },
+  tick(dt, R) {
+    const f = G.crewmates && G.crewmates.F.idir; if (!R || !f || !hers('idir') || !f.aboard) { if (this.st && this.st !== 'lies') this.end(); return; } this.t += dt; const m = this.mesh(), dk = G.sail.ship.deck;
+    if (!this.st) { if (R.phase === 'lashed' && R.t > BESIDE.pot && this.mark(R)) { this.st = 'comes'; this.t = 0; this.u = 0; } return; }
+    if (this.st === 'comes') { this.inHand(f, m); if (f.place() === DOOR && !f.busy() && f.l.z < DOOR.z + 0.4) { this.to = this.mark(R); if (this.to) { this.st = 'throws'; this.t = 0; } } if (this.t > 14 || R.phase !== 'lashed') this.end(); return; }
+    if (this.st === 'throws') {
+      this.u = this.t / 1.1; DOOR.yaw = this.face(dk); if (this.u < 0.62) { this.inHand(f, m); return; }
+      this.st = 'flies'; this.t = 0; this.from.copy(m.position); say('swing_heavy', f.pos, 0.6); shout('Idir', 'the raiders', FOUGHT.idir.pot); return;
+    }
+    if (this.st === 'flies') { this.u = 0.62 + this.t / 1.1; const q = this.to, k = Math.min(1, this.t / 0.6); q.headPos(_b); m.position.lerpVectors(this.from, _b, k); m.position.y += 1.2 * k * (1 - k); m.rotation.set(k * 5, 0, k * 3); if (k < 1) return;
+      this.st = 'lies'; this.t = 0; say('raid_iron', _b, 1); say('parry', _b, 0.7); if (!q.dead && !q.gone && !q.cross && R.phase === 'lashed') { q.hp = Math.max(1, q.hp - 14); q.hpShown = G.t; q.onStagger(1.8); } const l = dk.local(_b, _a); this.x = l.x; this.y = l.y; this.z = l.z; if (G.fx && !G.noDraw) G.fx.burst(_b, [1, 0.8, 0.5], 10, 2, 0.05); return; }
+    /* it drops, and stays where it fell until the raid is over */
+    const k = Math.min(1, this.t / 0.45), y = dk.body.groundAt(this.x, this.z, this.y) + 0.15; this.u = Math.min(1, this.u + dt); dk.world(this.x, lerp(this.y, y, k * k), this.z, m.position); m.rotation.set(1.45, dk.yaw + 0.7, 0); if (k >= 1 && !this.rang) { this.rang = true; say('raid_iron', m.position, 0.5); } if (!R.on) this.end();
+  },
+  face(dk) { const l = dk.local(this.to.pos, _a); return Math.atan2(-(l.x - DOOR.x), -(l.z - DOOR.z)); },
+  inHand(f, m) { f.anim.hand(1, _a); f.anim.hand(-1, _b); if (m.parent !== G.scene) G.scene.add(m); m.visible = f.rig.root.visible; m.position.lerpVectors(_a, _b, 0.5); m.rotation.set(0, f.yaw, 0); },
+};
+
+/* ---- what is called over the water */
+const Hail = {
+  q: null, i: 0, st: 0, t: 0, calls: 0, near: null, man: null,
+  get busy() { return this.st > 0 || Shouts.on; },
+  wave(R, secs) { const L = R.men.filter((f) => !f.dead && !f.gone && !f.cross), f = L.find((o) => !o.captain && !o.iron && !o.bow) || L[0]; if (!f) return; this.man = f; this.held = f.hands; f.hands = CALL; this.waveT = secs; feel(f, 'pleased', secs); },
+  tick(dt, R) {
+    this.calls = Math.max(0, this.calls - dt); if (this.man && (this.waveT -= dt) <= 0) { if (this.man.hands === CALL) this.man.hands = this.held; this.man = null; }
+    if (!R || !R.on || !R.q || !hers('mildred') || (G.hull && G.hull.sink.down)) { this.st = 0; if (R) R.hush = false; return; } const m = G.crewmates && G.crewmates.F.mildred, C = R.cap || {};
+    if (this.q !== R.q) {
+      if ((R.phase === 'hunt' || R.phase === 'shoot') && R.d < BESIDE.far && (R.clock > BESIDE.hail || R.d < 110) && !G.talking) { this.q = R.q; this.st = 1; this.t = 0; this.i = (this.i + 1) % HAILS.length; const w = HAILS[this.i];
+        if (C.silent) { this.calls = 0; say('seaship_hail2', m && m.pos, 0.6); shout('Mildred', 'you', UNHAILED, 7); if (m) feel(m, 'wary', 7); this.st = 3; }
+        else { R.cry('seaship_hail2', 'roar', 1); shout('A raider', 'Mildred', w[0]); shout('Mildred', 'the raiders', w[1], 3); shout('Mildred', 'you', w[2], 5); this.wave(R, 4); } }
+    } else if (this.st === 1 && Shouts.now.includes(HAILS[this.i][1])) { this.st = 2; this.calls = 3; this.voice(m); if (m) feel(m, 'pleased', 3); }
+    else if (this.st === 2 && Shouts.now.includes(HAILS[this.i][2])) { this.st = 3; this.voice(m, 1.1); if (m) feel(m, 'wary', 4); }
+    else if (this.st === 3 && !Shouts.on) this.st = 0;
+    /* and as they haul themselves in, near enough to be seen at it */
+    if (this.near !== R.q && R.phase === 'hook' && R.t > 2.4 && !C.silent && !R.cutting) { this.near = R.q; this.wave(R, 4); R.cry('seaship_hail2', 'roar', 0.8); shout('A raider', 'Mildred', NEAR[0], 2.4); shout('Mildred', 'the raiders', NEAR[1], 2.2); shout('Mildred', 'you', NEAR[2](R.side > 0 ? 'right' : 'left'), 3.2); this.calls = 5; }
+    R.hush = this.st > 0;
+  },
+  voice(m, k = 1.25) { if (G.sound && m) G.sound.play('seaship_hail2', { at: m.pos, vol: 0.8, pitch: k, carry: FAR.hail }); },
+};
+
+/* ---- the whole of it, each frame */
+export const Beside = {
+  hands: [], raid: null, t: 0, won: false, said: 0, w: null, WHO, BESIDE, Pot, Hail, FIGHTS: ['sera', 'mildred'],
+  has(id) { return this.hands.some((h) => h.who1 === id); },
+  get at() { const Q = G.quayraid, R = G.raid; return Q && Q.on ? Q : R && R.on ? R : null; },
+  /* where one of them is while raiders are about: null, nowhere (she is a fighting body); undefined, wherever they would be */
+  place(id, bed, hold, stove) {
+    if (this.has(id)) return null; const R = this.at; if (!R || R.phase === 'away') return undefined; const quay = R === G.quayraid, on = R.phase !== 'hunt', s = R.side > 0 ? 1 : -1;
+    if (id === 'mildred') return quay ? undefined : on || R.d < BESIDE.far + 25 ? RAIL[s] : undefined; if (id === 'sera') return quay || !on ? undefined : BOW[s];
+    if (!on) return undefined; if (id === 'gervase') return hold; if (id === 'wilf') return hers('wilf') ? bed : undefined; if (id === 'idir') return this.Pot.st === 'comes' || this.Pot.st === 'throws' || this.Pot.st === 'flies' ? DOOR : stove; return undefined;
+  },
+  raise(R, ids) {
+    const dk = G.sail.ship.deck, F = G.crewmates ? G.crewmates.F : {}; for (const id of ids) {
+      if (this.has(id)) continue; const f = F[id], up = f && f.aboard && f.l.y > 1.5, q = WHO[id].post, w = up ? _b.copy(f.pos) : dk.world(R.side * q[0] * 0.6, D, q[1], _b), h = new Hand(id, R, w.clone(), up ? f.yaw : dk.yaw - R.side * Math.PI / 2, f ? f.scale : SCALE[WHO[id].look] || 1);
+      this.hands.push(h); G.actors.push(h); G.crown.push(h); say('equip_iron', w, 0.6);
+    } this.raid = R; this.won = false; this.t = 0; this.said = 0; this.w = S.w;
+  },
+  /* off their guard; and off the deck: the one you talk to stands there instead, and walks home */
+  rest() { for (const h of this.hands) h.leave(); },
+  clear(walk = true) {
+    const dk = G.sail && G.sail.on && G.sail.ship ? G.sail.ship.deck : null; for (const h of this.hands) { h.leave(); const f = G.crewmates && G.crewmates.F[h.who1]; if (f && walk && dk && h.zone === G.zone && h.deck === dk) f.stand(dk, h.pos, h.yaw); h.dispose(); const i = G.actors.indexOf(h); if (i >= 0) G.actors.splice(i, 1); } this.hands = []; this.raid = null;
+  },
+  /* the word each has, once it is over: whoever was knocked down has another */
+  words() { const quay = this.raid === G.quayraid, L = this.hands.filter((h) => !quay || h.who1 === 'sera'); return L.map((h) => [h, quay && !h.hurtOnce ? FOUGHT.sera.quay : h.hurtOnce ? FOUGHT[h.who1].sore : FOUGHT[h.who1].won]); },
+  tick(dt) {
+    Shouts.tick(dt); const R = this.at, sea = R && R === G.raid; Hail.tick(dt, sea ? R : null); Pot.tick(dt, R); if (!R) Pot.end();
+    if (this.w && this.w !== S.w) { this.clear(false); this.w = null; Shouts.clear(); Pot.end(); } if (G.player.dead) Shouts.clear();
+    if (R && this.was !== R.q) { if (R.phase === 'lashed') { this.was = R.q; Pot.rang = false; if (hers('wilf')) shout('Wilf', 'you', FOUGHT.wilf.hides); } } else if (!R) this.was = null;
+    if (sea && R.phase === 'lashed' && R.mine && !this.hands.length && !G.player.dead) this.raise(R, this.FIGHTS.filter(hers));
+    if (!this.hands.length) return; if (!this.raid.on || this.raid.phase === 'away') { this.clear(); return; } const H = this.raid;
+    if (H.phase === 'yield') { if (!this.won) { this.won = true; this.t = 0; this.said = 0; this.rest(); for (const h of this.hands) h.sat = false; } this.t += dt; const L = this.words(); if (this.said < L.length && this.t > BESIDE.word && !G.talking && !Shouts.on) { const [h, w] = L[this.said++]; shout(NAME[h.who1], 'you', w, 5.5); feel(h, h.hurtOnce ? 'wry' : 'pleased', 5); }
+      if (sea && this.said >= L.length && !Shouts.on && this.t > BESIDE.home) this.clear(); }
+    else if (this.won) { /* one with his hands up was struck, and it is on again */ this.won = false; for (const h of this.hands) h.back(); }
+  },
+};
+G.beside_crew = Beside;
