@@ -94,7 +94,7 @@
      "act": false
     },
     {
-     "label": "That thing is dead. I killed it.",
+     "label": "The beast in the square is dead. I killed it.",
      "to": "nessa_dead",
      "when": "you have killed what was in the square, and have not said so",
      "does": [],
@@ -146,7 +146,7 @@
      "act": false
     },
     {
-     "label": "That thing is dead. I killed it.",
+     "label": "The beast in the square is dead. I killed it.",
      "to": "nessa_dead",
      "when": "you have killed what was in the square, and have not said so",
      "does": [],
@@ -226,7 +226,7 @@
      "act": false
     },
     {
-     "label": "That thing is dead. I killed it.",
+     "label": "The beast in the square is dead. I killed it.",
      "to": "nessa_dead",
      "when": "you have killed what was in the square, and have not said so",
      "does": [],
@@ -266,7 +266,7 @@
      "act": false
     },
     {
-     "label": "That thing is dead. I killed it.",
+     "label": "The beast in the square is dead. I killed it.",
      "to": "nessa_dead",
      "when": "you have killed what was in the square, and have not said so",
      "does": [],
@@ -306,7 +306,7 @@
      "act": false
     },
     {
-     "label": "That thing is dead. I killed it.",
+     "label": "The beast in the square is dead. I killed it.",
      "to": "nessa_dead",
      "when": "you have killed what was in the square, and have not said so",
      "does": [],
@@ -326,7 +326,7 @@
    "say": [
     {
      "when": "New",
-     "text": "It’s out, then? That light? You saw it go out?\n\nThank you. Oh, thank you. I’d feed you till you were ninety, if I had a kitchen."
+     "text": "It’s out, then? That light on its back? You saw it go out?\n\nThank you. Oh, thank you. I’d feed you till you were ninety, if I had a kitchen."
     }
    ],
    "does": [],
@@ -398,7 +398,7 @@
      "act": false
     },
     {
-     "label": "That thing is dead. I killed it.",
+     "label": "The beast in the square is dead. I killed it.",
      "to": "barnaby_dead",
      "when": "you have killed what was in the square, and have not said so",
      "does": [],
@@ -450,7 +450,7 @@
      "act": false
     },
     {
-     "label": "That thing is dead. I killed it.",
+     "label": "The beast in the square is dead. I killed it.",
      "to": "barnaby_dead",
      "when": "you have killed what was in the square, and have not said so",
      "does": [],
@@ -530,7 +530,7 @@
      "act": false
     },
     {
-     "label": "That thing is dead. I killed it.",
+     "label": "The beast in the square is dead. I killed it.",
      "to": "barnaby_dead",
      "when": "you have killed what was in the square, and have not said so",
      "does": [],
@@ -570,7 +570,7 @@
      "act": false
     },
     {
-     "label": "That thing is dead. I killed it.",
+     "label": "The beast in the square is dead. I killed it.",
      "to": "barnaby_dead",
      "when": "you have killed what was in the square, and have not said so",
      "does": [],
@@ -590,7 +590,7 @@
    "say": [
     {
      "when": "New",
-     "text": "No. Oh, no. I’d have to say good morning to the other side of the square."
+     "text": "No. Oh, no. I only knocked on the doors on my own side of the square. I’d have to say good morning to the other side."
     }
    ],
    "does": [],
@@ -610,7 +610,7 @@
      "act": false
     },
     {
-     "label": "That thing is dead. I killed it.",
+     "label": "The beast in the square is dead. I killed it.",
      "to": "barnaby_dead",
      "when": "you have killed what was in the square, and have not said so",
      "does": [],
@@ -709,7 +709,7 @@
      "act": false
     },
     {
-     "label": "That thing is dead. I killed it.",
+     "label": "The beast in the square is dead. I killed it.",
      "to": "mira_dead",
      "when": "you have killed what was in the square, and have not said so",
      "does": [],
@@ -768,7 +768,7 @@
      "act": false
     },
     {
-     "label": "That thing is dead. I killed it.",
+     "label": "The beast in the square is dead. I killed it.",
      "to": "mira_dead",
      "when": "you have killed what was in the square, and have not said so",
      "does": [],
@@ -862,7 +862,7 @@
      "act": false
     },
     {
-     "label": "That thing is dead. I killed it.",
+     "label": "The beast in the square is dead. I killed it.",
      "to": "mira_dead",
      "when": "you have killed what was in the square, and have not said so",
      "does": [],
@@ -909,7 +909,7 @@
      "act": false
     },
     {
-     "label": "That thing is dead. I killed it.",
+     "label": "The beast in the square is dead. I killed it.",
      "to": "mira_dead",
      "when": "you have killed what was in the square, and have not said so",
      "does": [],
@@ -956,7 +956,7 @@
      "act": false
     },
     {
-     "label": "That thing is dead. I killed it.",
+     "label": "The beast in the square is dead. I killed it.",
      "to": "mira_dead",
      "when": "you have killed what was in the square, and have not said so",
      "does": [],
@@ -1010,7 +1010,7 @@
      "act": false
     },
     {
-     "label": "That thing is dead. I killed it.",
+     "label": "The beast in the square is dead. I killed it.",
      "to": "mira_dead",
      "when": "you have killed what was in the square, and have not said so",
      "does": [],
@@ -1057,7 +1057,7 @@
      "act": false
     },
     {
-     "label": "That thing is dead. I killed it.",
+     "label": "The beast in the square is dead. I killed it.",
      "to": "mira_dead",
      "when": "you have killed what was in the square, and have not said so",
      "does": [],
@@ -1077,7 +1077,7 @@
    "say": [
     {
      "when": "New",
-     "text": "You got near enough for that, and you’re on your feet. Thank you. Thank you.\n\nLook, my hands have stopped. They’ll start again, they do. But look at that."
+     "text": "You got near enough for that, and you’re on your feet. Thank you. Thank you.\n\nLook, my hands have stopped shaking. They’ll start again, they do. But look at that."
     }
    ],
    "does": [],
@@ -1156,7 +1156,7 @@
      "act": false
     },
     {
-     "label": "That thing is dead. I killed it.",
+     "label": "The beast in the square is dead. I killed it.",
      "to": "tom_dead",
      "when": "you have killed what was in the square, and have not said so",
      "does": [],
@@ -1208,7 +1208,7 @@
      "act": false
     },
     {
-     "label": "That thing is dead. I killed it.",
+     "label": "The beast in the square is dead. I killed it.",
      "to": "tom_dead",
      "when": "you have killed what was in the square, and have not said so",
      "does": [],
@@ -1281,7 +1281,7 @@
      "act": false
     },
     {
-     "label": "That thing is dead. I killed it.",
+     "label": "The beast in the square is dead. I killed it.",
      "to": "tom_dead",
      "when": "you have killed what was in the square, and have not said so",
      "does": [],
@@ -1321,7 +1321,7 @@
      "act": false
     },
     {
-     "label": "That thing is dead. I killed it.",
+     "label": "The beast in the square is dead. I killed it.",
      "to": "tom_dead",
      "when": "you have killed what was in the square, and have not said so",
      "does": [],
@@ -1366,7 +1366,7 @@
      "act": false
     },
     {
-     "label": "That thing is dead. I killed it.",
+     "label": "The beast in the square is dead. I killed it.",
      "to": "tom_dead",
      "when": "you have killed what was in the square, and have not said so",
      "does": [],

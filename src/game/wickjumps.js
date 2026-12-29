@@ -12,7 +12,7 @@ const went = () => { const a = (S.c.sit || {})['aoife:went']; if (!a) sit('aoife
 
 export const wickJumps = ({ seasoned, facing }) => {
   /* told some days since: six, and the rider has not come yet; or eight, for him */
-  const after = (said, day = 3) => { seasoned(); S.w.day = 9; S.w.wick = { said, day, hour: 10, north: false }; sit('wat:asked'); setStage('till_theyre_back', 100); turnNow(); };
+  const after = (said, day = 3) => { seasoned(); S.w.day = 9; S.w.wick = { said, day, hour: 10, north: false }; sit('wat:asked'); setStage('till_theyre_back', 100); if (said === 'sell') sit('wat:ifsell'); turnNow(); };
   /* and Ashenmoor burned since: Wat has made ready, you have been to see it, and gone, and this is the visit after (`n` steps on; world/wickafter.js) */
   const burned = (said, n = 2) => {
     seasoned(); S.w.flags.burned = true; S.c.quests.the_rubbing = { s: 100, n: 0 }; S.w.day = 9;
