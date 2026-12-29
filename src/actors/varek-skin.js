@@ -15,7 +15,7 @@ const PI = Math.PI, D = PI / 180;
 export const HS = 0.92, HP = [0, 1.56, -0.005], HQ = [0, 1.576, -0.003];
 export const set = (p) => [HQ[0] + (p[0] - HP[0]) * HS, HQ[1] + (p[1] - HP[1]) * HS, HQ[2] + (p[2] - HP[2]) * HS];
 const EYE = { x: 0.0334, y: 1.6835, z: -0.0725, r: 0.0132 }, MOUTH = 1.6135, MW = 0.0262, CHIN = 1.553, TOP = 1.807;
-const SKIN = C(0x7f7875), PALE = '#efe9dc';
+const SKIN = C(0x7f7875), PALE = '#d2c9bd';
 
 /* the bones of the face, put where his features are */
 export function faceBones(defs) {
@@ -228,8 +228,13 @@ export function* paintSkin(size = 1024) {
     const go = (c, st, dw, dy, alp) => { const A = [], B = []; for (let i = 0; i <= L; i++) { const p = S[Math.max(0, i - 1)], q = S[Math.min(L, i + 1)], ex = X(q[0]) - X(p[0]), ey = Y(q[1]) - Y(p[1]), l = Math.hypot(ex, ey) || 1, e = Math.pow(Math.sin(PI * clamp01((i + 0.15) / (L + 0.3))), 0.6), h = Math.max(0.3, (w + dw) * k * e * 0.5); if (l > W * 0.3) return; A.push([X(S[i][0]) - (ey / l) * h, Y(S[i][1]) + dy * k + (ex / l) * h]); B.push([X(S[i][0]) + (ey / l) * h, Y(S[i][1]) + dy * k - (ex / l) * h]); }
       c.globalAlpha = alp; c.fillStyle = st; c.beginPath(); A.concat(B.reverse()).forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.fill(); c.globalAlpha = 1; };
     if (d > 0) { go(b, '#5a5a5a', 2.2, 0, 0.5 * d); go(b, '#202020', 0, 0, d); go(b, '#a8a8a8', 0, w + 1.2, 0.35 * d); } else if (d < 0) { go(b, '#a0a0a0', 3, 0, -0.6 * d); go(b, '#d4d4d4', 0.4, 0, -0.9 * d); }
-    if (tint) { if (d < 0 && al > 0.5) go(a, '#5a4a4a', 2.6, 0.8, 0.32); go(a, tint, 0, 0, al); }
+    if (tint) { if (tint === PALE) go(a, '#4e4040', 1.5, 0.6, 0.34); go(a, tint, 0, 0, al); }
   };
+  /* a crack: a line that is no even width, never quite straight, and broken here and there; it is cut from the same curve a run at a time */
+  const crack = (pts, w, map) => {
+    const n = pts.length, P = []; for (let i = 0; i < n - 1; i++) for (let s = 0; s < 4; s++) { const t = s / 4, a0 = pts[i], a1 = pts[i + 1], b0 = pts[Math.max(0, i - 1)], b1 = pts[Math.min(n - 1, i + 2)], f = (j) => { const e = 0.5 * (2 * a0[j] + (a1[j] - b0[j]) * t + (2 * b0[j] - 5 * a0[j] + 4 * a1[j] - b1[j]) * t * t + (3 * a0[j] - b0[j] - 3 * a1[j] + b1[j]) * t * t * t); return e + (s ? 0.09 * (r() - 0.5) * (Math.abs(a1[j] - a0[j]) + 0.35 * Math.abs(a1[1 - j] - a0[1 - j]) * (map === sc ? (j ? 0.0009 : 1100) : 1)) : 0); }; P.push([f(0), f(1)]); } P.push(pts[n - 1]);
+    for (let i = 0; i < P.length - 1;) { const l = 2 + Math.floor(r() * 5), e = Math.min(P.length - 1, i + l), R = P.slice(i, e + 1), k2 = 1 - 0.35 * (i / P.length); if (R.length > 1) stroke(R, w * k2 * (0.38 + 0.34 * r()), -0.75, PALE, 0.5 + 0.35 * r(), map); i = r() < 0.3 ? e + 1 : e; }
+  }, sc = (g, y) => [uOf(g * D), vOf(y)];
   const both = (pts, w, d, tint, al) => { stroke(pts, w, d, tint, al); stroke(pts.map(([x, y]) => [-x * (1 + 0.04 * (r() - 0.5)), y + 0.0012 * (r() - 0.5)]), w, d, tint, al); }, INK = '#5b4a49';
   /* the brow's lines, long and shallow, none of them unbroken; the frown */
   for (const [y, x0, x1] of [[1.7185, -0.034, 0.012], [1.72, 0.006, 0.041], [1.7265, -0.044, 0.02], [1.7285, 0.014, 0.046], [1.7355, -0.04, 0.034], [1.7445, -0.024, 0.03]]) { const P = []; for (let i = 0; i <= 6; i++) { const x = lerp(x0, x1, i / 6); P.push([x, y + 0.0018 * Math.sin(Math.abs(x) * 95 - 0.6) + 0.0018 * (r() - 0.5)]); } stroke(P, 1.6, 0.36, INK, 0.16); }
@@ -253,7 +258,7 @@ export function* paintSkin(size = 1024) {
   /* eyebrows: hardly there, grey */
   for (const s of [1, -1]) for (let i = 0; i < 34; i++) { const t = i / 34, x = lerp(0.013, 0.053, t), y = 1.6995 + 0.0058 * Math.sin(t * 2.4) - 0.003 * t * t + 0.0022 * (r() - 0.5); stroke([[x * s, y], [(x + 0.0045) * s, y + 0.0008]], 0.9, -0.15, '#4c4545', 0.42 * (1 - 0.5 * t)); }
   /* THE MARKS on the scalp: a point is [angle round from the brow in degrees, his left the lower numbers; height] */
-  const sc = (g, y) => [uOf(g * D), vOf(y)], mark = (pts, w = 2.8) => stroke(pts, w, -1, PALE, 0.8, sc);
+  const mark = (pts, w = 2.8) => crack(pts, w, sc);
   mark([[-62, 1.7], [-58, 1.714], [-63, 1.729], [-55, 1.744], [-60, 1.758], [-50, 1.773], [-56, 1.787]], 3.4); mark([[-63, 1.729], [-74, 1.7345], [-84, 1.745], [-97, 1.747], [-110, 1.7575], [-126, 1.758]], 3); mark([[-55, 1.744], [-43, 1.7475], [-35, 1.757], [-24, 1.7595]], 2.6); mark([[-60, 1.758], [-73, 1.766], [-87, 1.7655], [-103, 1.775]], 2.4); mark([[-84, 1.745], [-86, 1.732], [-94, 1.721], [-93, 1.709]], 2.4); mark([[-110, 1.7575], [-113, 1.744], [-124, 1.735], [-125, 1.722]], 2.2); mark([[-35, 1.757], [-37, 1.769], [-29, 1.779]], 2.2); mark([[-50, 1.773], [-36, 1.782], [-20, 1.79]], 2.2); mark([[-62, 1.7], [-68, 1.6885], [-66, 1.678]], 2); mark([[-126, 1.758], [-141, 1.768], [-158, 1.7665]], 2.2);
   for (const [g, y, w, t] of [[-61, 1.7225, 9, 0.004], [-58, 1.752, -9, 0.004], [-100, 1.7485, -5, -0.008], [-44, 1.7475, 4, -0.008], [-90, 1.7265, 7, -0.004], [-119, 1.7395, 7, 0.004], [-53, 1.767, 8, 0.004], [-80, 1.766, 4, 0.007], [-37, 1.768, -7, 0.003], [-72, 1.734, 3, -0.008]]) mark([[g, y], [g + w * 0.5, y + t * 0.7], [g + w, y + t]], 1.7);   /* and short strokes off them, each to one side */
   yield;
@@ -263,11 +268,11 @@ export function* paintSkin(size = 1024) {
   for (const s of [1, -1]) { const at = (q, ly) => HANDUV(s, q, ly);
     for (const P of [[[0.44, 0.09], [0.47, 0.04], [0.44, -0.01], [0.41, -0.045], [0.43, -0.075]], [[0.47, 0.04], [0.54, 0.0], [0.57, -0.04], [0.54, -0.07]], [[0.57, -0.04], [0.63, -0.066]], [[0.41, -0.045], [0.36, -0.07]]]) stroke(P, 3.4, -0.45, '#77707c', 0.35, at);
     for (let i = 0; i < 40; i++) { const q = 0.3 + 0.4 * r(), y = -0.08 + 0.12 * r(); stroke([[q - 0.02, y], [q + 0.02, y + 0.003]], 0.9, 0.4, INK, 0.2, at); }
-    const m = (P, w = 3) => stroke(P, w * 0.72, -1, PALE, 0.8, at);
+    const m = (P, w = 3) => crack(P, w * 0.8, at);
     m([[0.5, 0.12], [0.49, 0.08], [0.51, 0.045], [0.495, 0.01], [0.51, -0.025], [0.5, -0.055], [0.51, -0.082]], 3.4); m([[0.495, 0.01], [0.45, -0.012], [0.44, -0.04], [0.405, -0.062], [0.4, -0.082]]); m([[0.51, -0.025], [0.55, -0.042], [0.57, -0.066], [0.6, -0.08]]); m([[0.44, -0.04], [0.46, -0.06], [0.45, -0.078]], 2.4); m([[0.51, 0.045], [0.56, 0.025], [0.58, -0.002], [0.62, -0.02]], 2.6); m([[0.49, 0.08], [0.44, 0.06], [0.42, 0.032]], 2.4);
     for (const [q, y, w, t] of [[0.5, 0.028, 0.04, -0.008], [0.5, -0.008, -0.045, -0.006], [0.505, -0.045, 0.035, -0.008], [0.44, -0.025, -0.03, -0.004], [0.565, 0.012, 0.03, -0.004], [0.49, 0.062, 0.035, -0.006]]) m([[q, y], [q + w, y + t]], 1.6);
     /* and inside the wrist, a stem with three rings on it, and the strokes of a script either side (0 and 1 are the palm's middle) */
-    for (const q0 of [0.0, 1.0]) { const mm = (P, w = 2.6) => stroke(P.map(([q, y]) => [clampU(q0 + q), y]), w * 0.75, -1, PALE, 0.8, at); mm([[0.0, 0.2], [0.002, 0.12], [0, 0.05], [0.002, -0.005]], 3); for (const [y, R] of [[0.045, 0.012], [0.085, 0.015], [0.13, 0.012]]) { const P = []; for (let i = 0; i <= 14; i++) { const t = (i / 14) * PI * 2; P.push([Math.cos(t) * R * 5.2, y + Math.sin(t) * R]); } mm(P, 2.2); } for (let i = 0; i < 12; i++) { const y = 0.0 + i * 0.013, e = 0.09 + 0.05 * roll(i, 5); for (const g of [1, -1]) mm([[g * e, y], [g * (e + 0.03), y + 0.004 * (roll(i, 6) - 0.5)]], 1.8); } }
+    for (const q0 of [0.0, 1.0]) { const mm = (P, w = 2.6) => crack(P.map(([q, y]) => [clampU(q0 + q), y]), w * 0.8, at); mm([[0.0, 0.2], [0.002, 0.12], [0, 0.05], [0.002, -0.005]], 3); for (const [y, R] of [[0.045, 0.012], [0.085, 0.015], [0.13, 0.012]]) { const P = []; for (let i = 0; i <= 14; i++) { const t = (i / 14) * PI * 2; P.push([Math.cos(t) * R * 5.2, y + Math.sin(t) * R]); } mm(P, 2.2); } for (let i = 0; i < 12; i++) { const y = 0.0 + i * 0.013, e = 0.09 + 0.05 * roll(i, 5); for (const g of [1, -1]) mm([[g * e, y], [g * (e + 0.03), y + 0.004 * (roll(i, 6) - 0.5)]], 1.8); } }
   }
   /* the corner that is left alone (BLANK) */
   a.globalAlpha = b.globalAlpha = 1; a.fillStyle = '#ffffff'; a.fillRect(0, 0, 14 * k, 14 * k); b.fillStyle = '#808080'; b.fillRect(0, 0, 14 * k, 14 * k);
