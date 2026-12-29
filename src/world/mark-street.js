@@ -22,13 +22,8 @@ const LEVELS = [2, 3, 4, 5, 6], wheels = [], done = (id) => PARTS.some((p) => p.
 /* the kit's own links lay the whole of each terrace's length themselves, this street's too (world/mark-kit.js, `KIT`) */
 const kitLaysIt = () => PARTS.some((p) => p.id === 'kit' && (p.replaces || []).includes('east'));
 
-/* the land's lip under each terrace's paving, let down half a metre and brought up again gently. It rose from the terrace below as a cliff right up to the feet of whoever walked on the paving, and in a band a hand
-   wide it was near enough to be the ground they stood on: they stopped dead there, as at a cliff (`steepAt`, actors/actor.js) */
-const lip = (() => { const c = [on(SPAN[0], front(2)), on(SPAN[1], front(2)), on(SPAN[0], -322), on(SPAN[1], -322)], X = c.map((p) => p[0]), Z = c.map((p) => p[1]); return { box: [Math.min(...X) - 1, Math.max(...X) + 1, Math.min(...Z) - 1, Math.max(...Z) + 1], y(x, z, h) {
-  const [s, w] = off(x, z); if (s < SPAN[0] || s > SPAN[1] || w > front(2) || w < -322) return h; const k = Math.min(6, Math.floor((-w - CITY.shore) / CITY.deep)), u = front(k) - w; return Math.min(h, level(k) - 0.6 * Math.max(0, Math.min(1, (6.4 - u) / 2))); } }; })();
-
 export const STREET = {
-  id: 'street', order: 3, replaces: ['street', 'bridges'], land: [lip],
+  id: 'street', order: 3, replaces: ['street', 'bridges'],
   *build(g, zone) {
     const D = begin(g, zone, { id: 'street' }), mine = { fires: [], smokes: [], lit: [], lamps: [] }, near = new THREE.Group(); near.name = 'mark:street:near'; g.add(near);
     if (!kitLaysIt()) for (const k of LEVELS) D.terrace({ k, s: SPAN, gaps: HOISTS.some((h) => h.k + 1 === k) ? [[CITY.street + 9.9, CITY.street + 14.7]] : [] });
