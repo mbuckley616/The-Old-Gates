@@ -4,7 +4,8 @@
      mark-stones-wedge.js    the wall: the hut under the slope that lets go
      mark-stones-beacon.js   the pillar: the dead beacon under the north road
      mark-stones-ice.js      the crack: the ship in the ice, and mark-stones-ship.js, her and her people
-   still to come: the boulders. What they share is mark-stones-plan.js. Every word on the screen is a plain draft */
+     mark-stones-gorge.js    the boulders: the gorge under the pass, and the two on its far side (Session 4100)
+   What they share is mark-stones-plan.js. Every word on the screen is a plain draft */
 import { S, setFlag } from '../game/state.js';
 import { earnMove } from '../game/earned.js';
 import { rng } from '../core/util.js';
@@ -19,6 +20,7 @@ import { DOOR, OPEN, Tunnel } from './mark-stones-tunnel.js';
 import * as Wedge from './mark-stones-wedge.js';
 import * as Beacon from './mark-stones-beacon.js';
 import * as Cove from './mark-stones-ice.js';
+import * as Gorge from './mark-stones-gorge.js';
 import { HOME, Ship } from './mark-stones-ship.js';
 import { at as harbour } from './mark-harbour-plan.js';
 
@@ -34,10 +36,10 @@ function door(g, zone) {
   const m = M.mesh('mark:stones:portal'); g.add(m); return { m, box: zone.box(x, z - 1.25, 2.7, 1.6, 0, y - 1, y + 3.4) };
 }
 export const STONES = {
-  id: 'stones', order: 20, replaces: [], names: [[DOOR.x, DOOR.z, 12, 'The First Miners’ Tunnel'], [Beacon.B.x, Beacon.B.z, 24, 'The Beacon'], [Cove.C.x, Cove.C.z, 45, 'The Frozen Cove']], land: [Beacon.LAND, Cove.LAND], paint: Cove.paint, clear: [{ x: Cove.C.x, z: Cove.C.z - 6, r: 46 }, { x: Beacon.B.x, z: Beacon.B.z, r: 15 }],
-  *build(g, zone) { portal = door(g, zone); yield; const a = yield* Wedge.build(g, zone); yield; const b = yield* Beacon.build(g, zone); yield; const c = yield* Cove.build(g, zone); for (const q of [b, c]) for (const k in q) a[k] = [...(a[k] || []), ...q[k]]; return a; },
-  tick(dt, p) { if (portal) { const o = !!S.w.flags[OPEN]; portal.m.visible = o; portal.box.dead = !o; } Wedge.tick(dt, p); Beacon.tick(dt, p); Cove.tick(dt, p); if (G.zone === 'mark') Hint.end(); },
-  views: [{ jump: 'mark-stones-wall', name: 'The Mark: the hut under the slope' }, { jump: 'mark-stones-pillar', name: 'The Mark: the beacon under the north road' }, { jump: 'mark-stones-crack', name: 'The Mark: the ship in the ice' }],
+  id: 'stones', order: 20, replaces: [], names: [[DOOR.x, DOOR.z, 12, 'The First Miners’ Tunnel'], [Beacon.B.x, Beacon.B.z, 24, 'The Beacon'], [Cove.C.x, Cove.C.z, 45, 'The Frozen Cove'], [Gorge.C.x, Gorge.C.z, 40, 'The Gorge']], land: [Beacon.LAND, Cove.LAND, Gorge.LAND], foes: Gorge.FOES, paint: Cove.paint, clear: [{ x: Cove.C.x, z: Cove.C.z - 6, r: 46 }, { x: Beacon.B.x, z: Beacon.B.z, r: 15 }, ...Gorge.CLEAR],
+  *build(g, zone) { portal = door(g, zone); yield; const a = yield* Wedge.build(g, zone); yield; const b = yield* Beacon.build(g, zone); yield; const c = yield* Cove.build(g, zone); yield; yield* Gorge.build(g, zone); for (const q of [b, c]) for (const k in q) a[k] = [...(a[k] || []), ...q[k]]; return a; },
+  tick(dt, p) { if (portal) { const o = !!S.w.flags[OPEN]; portal.m.visible = o; portal.box.dead = !o; } Wedge.tick(dt, p); Beacon.tick(dt, p); Cove.tick(dt, p); Gorge.tick(dt, p); if (G.zone === 'mark') Hint.end(); },
+  views: [{ jump: 'mark-stones-wall', name: 'The Mark: the hut under the slope' }, { jump: 'mark-stones-pillar', name: 'The Mark: the beacon under the north road' }, { jump: 'mark-stones-crack', name: 'The Mark: the ship in the ice' }, { jump: 'mark-stones-boulders', name: 'The Mark: the gorge under the pass' }],
   jumps(kit) {
     const set = () => { kit.seasoned(); kit.S.c.level = 24; stillFalls(); ended(); cageFrom(false); }, W = Wedge.at, Q = Beacon.B, I = Cove.at;
     return {
@@ -51,6 +53,9 @@ export const STONES = {
       'mark-stones-beacon': { name: 'The beacon, burning', what: 'the same tooth of rock by night, afterwards. Your pillars carry the stair again, and the fire can be seen from the city', hour: 21.5, zone: 'mark', say: 'Walk up the stair and look at the city from the top.', at: kit.facing(Q.x - 11.5, Q.z - 9.5, Q.x, Q.z), setup() { set(); earnMove('cloch:rise', true); for (let i = 0; i < Q.n; i++) setFlag(Beacon.UPF(i)); setFlag(Beacon.LIT); } },
       'mark-stones-crack': { name: 'A stone’s gift: the crack', what: 'on the shore of a frozen cove, between two horns of black rock. A long ship stands upright in the ice, and her crew are at a fire beside her. They have bored lines of holes round her and got no further. The old stone gives you a crack', hour: 10.6, zone: 'mark', say: 'Touch the stone. The ship’s people need a way out.', at: kit.facing(...I(-26, -43), ...I(-2, 2)), setup: set },
       'mark-stones-ship': { name: 'The ship in the ice', what: 'the crack is yours and the little boat is afloat. Three lines of holes go round the ship and meet at three tall poles. Open all three, and then run for her side: the ice will not hold', hour: 10.6, zone: 'mark', say: 'Stand at a tall pole, look along the line to the next, and hold attack. Three times.', at: kit.facing(...I(-17.5, -14.6), ...I(22, -12)), y: Cove.C.ice + 0.02, setup() { set(); earnMove('cloch:blow', true); setFlag(Cove.BOAT); } },
+      'mark-stones-boulders': { name: 'A stone’s gift: the boulders', what: 'on the road to the pass, where a gorge cuts it. Two trolls on the far side throw rocks at whoever comes near, and behind them a stone as tall as a tower leans out over the drop. The old stone gives you boulders of your own', hour: 11.2, zone: 'mark', say: 'Get behind the boulders on the road, and touch the stone.', at: kit.facing(...Gorge.at(1.5, -57), ...Gorge.at(1.5, -20)), setup: set },
+      'mark-stones-trolls': { name: 'The boulders: the two on the far side', what: 'the boulders are yours, and you are behind the lesser stone, which lies across the road. The trolls have seen you', hour: 11.2, zone: 'mark', say: 'F, and F again. Stay close behind the stone when a rock is coming.', at: kit.facing(...Gorge.at(-1, -29.2), ...Gorge.at(0, 14)), setup() { set(); G.castGiven('boulders'); setFlag(Gorge.FIRST); } },
+      'mark-stones-gorge': { name: 'The gorge, bridged', what: 'the same place afterwards. The great stone lies across the gorge, and the road goes on over it', hour: 11.2, zone: 'mark', say: 'Walk over it.', at: kit.facing(...Gorge.at(0.6, -30), ...Gorge.at(0, 0)), setup() { set(); G.castGiven('boulders'); setFlag(Gorge.FIRST); setFlag(Gorge.DONE); } },
       'mark-stones-moored': { name: 'The ship, in the harbour', what: 'on the quay of the city, beside the arches, afterwards. She lies along the grass under the quay wall, with a wooden stair hung on it to go down to her, and her crew are aboard', hour: 11, zone: 'mark', say: 'The stair down to her is ahead, over the low wall.', at: (([x, z], [a, b]) => kit.facing(x, z, a, b))(harbour(-88, -89), harbour(HOME.stair.x0, HOME.z)), y: 6.12, setup() { set(); earnMove('cloch:blow', true); setFlag(Cove.BOAT); setFlag(Cove.DONE); } },
     };
   },
