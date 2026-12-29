@@ -18,10 +18,12 @@ import { S, note } from '../game/state.js';
 import { Talk, stage } from '../game/quests.js';
 import { LINE_MOOD } from '../game/talkmood.js';
 import { sat, sit, sitter } from '../game/sitters.js';
-import { after, said, town } from '../game/wick.js';
+import { after, said, town, washed } from '../game/wick.js';
 import { BARNABY, MIRA, NESSA, TOM } from '../game/wick-after-words.js';
 import { Ride } from '../game/ride.js';
 import { LOOKS, SCALE } from '../actors/folk.js';
+import { clutched, folded } from '../actors/anim.js';
+import { redress } from '../actors/people.js';
 import { sitting } from '../actors/sitting.js';
 import { lambert, mergeGeos } from '../render/shared.js';
 import { rng } from '../core/util.js';
@@ -161,14 +163,35 @@ function things() {
 }
 
 /* ---- the four */
-/* dressed for the road. Told to sell: Nessa in Oda's apron, Mira with no coat, Tom's boots off. Told to keep: a short cape for whoever had one */
+/* as they came out of it (Session 3983; Michael: "They do not look as though they've barely survived a horrific attack"): each by what happened to them, in what their lines say; `fire` is
+   actors/figure-burnt.js's. Nessa went up to the window and saw the light in its back, and ran in a gown: its hem is burned to the knee, her hair is down, the soot has run under her eyes, and Oda's
+   apron over it all is clean. Barnaby was at every door on his side of the square: blackest of them, his brow bound, a sleeve gone from his bad arm, and one boot, for he never went back for the other.
+   Mira has torn her own sleeve off, and the foot of her gown, for bandages, and her hands are the dirtiest thing about her. Tom was out on the grass shouting at it, and came through the brook: more mud
+   than soot, his sleeve burned to the elbow and that hand and arm bound.
+   Told to sell they stay, and are not left so: two days on, and only while you are well away, they have washed, and wear what the town has lent (Oda a gown each to Nessa and Mira; Wat a
+   shirt and coat each to the men, and Barnaby a pair of boots). Told to keep, they are met on the road the once, as they are */
 const FROM = { nessa: LOOKS.nessa, barnaby: LOOKS.barnaby, mira: LOOKS.mira, tom: LOOKS.tom }, plain = ({ apron, ...l }) => l;
-const WEAR = {
-  wick_nessa: { ...FROM.nessa, apron: 0x9a8f78, tunic: 0x6a3830, dress: 0x6a3830 }, wick_nessa_road: { ...plain(FROM.nessa), tunic: 0x6a3830, dress: 0x6a3830, mantle: 0x4a4038 },
-  wick_barnaby: { ...FROM.barnaby, tunic: 0x6a5230, trim: 0x5a4630, mantle: 0x4a3a2a }, wick_barnaby_road: { ...FROM.barnaby, tunic: 0x6a5230, trim: 0x5a4630, mantle: 0x4a3a2a },
-  wick_mira: { ...plain(FROM.mira), tunic: 0x36544a, dress: 0x36544a }, wick_mira_road: { ...plain(FROM.mira), tunic: 0x36544a, dress: 0x36544a },
-  wick_tom: { ...FROM.tom, oneBoot: 'none', sock: 0x8c8068 }, wick_tom_road: { ...FROM.tom, mantle: 0x4e4a34 },
+const FIRE = {
+  nessa: { n: 1, soot: 0.9, hem: 0.3, wept: true, bare: { R: 1.12 } },
+  barnaby: { n: 2.4, soot: 1, hem: 0.1, brow: true, bare: { L: 1.136 } },
+  mira: { n: 4.1, soot: 0.75, hem: 0.22, loose: true, bare: { L: 1.335 } },
+  tom: { n: 7.4, soot: 0.65, mud: 1, hem: 0.11, bare: { L: 1.15 }, bind: { L: [1.06, 0.915] } },
 };
+const WORN = {
+  nessa: { ...plain(FROM.nessa), hairStyle: 'long', tunic: 0x6a3830, dress: 0x6a3830, fire: FIRE.nessa }, barnaby: { ...FROM.barnaby, tunic: 0x6a5230, trim: 0x5a4630, oneBoot: 'R', sock: 0x8c8068, fire: FIRE.barnaby },
+  mira: { ...plain(FROM.mira), tunic: 0x36544a, dress: 0x36544a, fire: FIRE.mira }, tom: { ...FROM.tom, fire: FIRE.tom },
+};
+const WEAR = {
+  wick_nessa: { ...WORN.nessa, apron: 0xb0a68c, fire: { ...FIRE.nessa, spare: true } }, wick_nessa_road: { ...WORN.nessa, mantle: 0x4a4038 }, wick_barnaby: WORN.barnaby, wick_barnaby_road: { ...WORN.barnaby, mantle: 0x4a3a2a },
+  wick_mira: WORN.mira, wick_mira_road: WORN.mira, wick_tom: { ...WORN.tom, oneBoot: 'none', sock: 0x8c8068 }, wick_tom_road: { ...WORN.tom, mantle: 0x4e4a34 },
+};
+const LOAN = {
+  wick_nessa: { ...FROM.nessa, apron: 0xb0a68c, tunic: 0x4c5868, dress: 0x4c5868, trim: 0x3a4450, sleeve: 0xb8ae98 }, wick_barnaby: { ...FROM.barnaby, tunic: 0x5a5a48, trim: 0x44442f, sleeve: 0xa89c84, boots: 0x3a2a1c },
+  wick_mira: { ...plain(FROM.mira), tunic: 0x7a6a4a, dress: 0x7a6a4a, trim: 0x5a4c34, sleeve: 0xc8bea6 }, wick_tom: { ...FROM.tom, tunic: 0x54483c, trim: 0x3c3228, sleeve: 0xa09480, oneBoot: 'none', sock: 0xa89c84 },
+};
+/* which of the two each has on: asked as they are made and whenever you have been away */
+const clothe = () => { for (const id in LOAN) if (T.folk[id]) redress(T.folk[id].rig, washed() ? LOAN[id] : WEAR[id]); };
+G.on('wicktown', clothe);
 for (const id in WEAR) { LOOKS[id] = WEAR[id]; const n = id.split('_')[1]; if (SCALE[n]) SCALE[id] = SCALE[n]; }
 
 /* what their hands do */
@@ -182,18 +205,18 @@ const held = (P) => { P.rw = 1; P.rh.set(0.34, 1.12, -0.06); P.rd.set(0.6, 0.4, 
 const touch = (P, t) => { const u = (t / 4) % 1, k = u < 0.2 ? u / 0.2 : u < 0.6 ? 1 : 1 - (u - 0.6) / 0.4; P.rw = P.lw = 1; P.rh.set(0.14, 1.0 + 0.02 * k, -0.24 - 0.2 * k); P.rd.set(-0.1, 0.2, -1); P.lh.set(-0.16, 1.02, -0.2); P.lean = 0.07 * k; P.head = -0.06 + 0.16 * k; };
 
 /* ---- how each is standing it */
-/* arms held: one hand on the other's elbow, one on the other arm */
-const HOLDS = (P, t, c) => { P.rw = P.lw = 1; P.rh.set(-0.09, 1.22 + c.dy, -0.23); P.lh.set(0.12, 1.1 + c.dy, -0.21); P.rd.set(-0.7, 0.7, 0.05); P.lean = 0.04; P.head = -0.1 + 0.02 * Math.sin(t * 0.7); };
+/* arms folded, across her (actors/anim.js) */
+const HOLDS = (P, t, c) => { folded(P); P.lean = 0.04; P.head = -0.1 + 0.02 * Math.sin(t * 0.7); };
 /* a strip rolled by hands that shake; and the one time they do not */
 const shaking = (c, t) => (Talk.id && Talk.id.startsWith('wick_mira') && Talk.nid === 'mira_dead' ? 0 : 0.009 * (0.55 + 0.45 * Math.sin(t * 0.9)));
 const shakes = (pose) => (P, t, c) => { pose(P, t, c); const a = shaking(c, t); P.rh.x += a * Math.sin(t * 57); P.rh.y += a * Math.sin(t * 49 + 1); P.lh.y += a * Math.sin(t * 53 + 2); };
 /* both hands thrown open as he talks; on the horse one of them only, to show the bruise on the other arm */
 const glad = (P, t, c) => { const k = 0.5 + 0.5 * Math.sin(t * 2.3), j = 0.5 + 0.5 * Math.sin(t * 1.7 + 1); P.rw = P.lw = 1; P.rh.set(0.3 + 0.08 * k, 1.2 + 0.12 * k + c.dy, -0.36); P.lh.set(-0.3 - 0.08 * j, 1.18 + 0.12 * j + c.dy, -0.36); P.rd.set(0.2, 0.7, -0.6); P.lean = 0.02; P.head = 0.05 * Math.sin(t * 1.9); };
 const bruise = (P, t) => { P.rw = P.lw = 1; P.lh.set(-0.06, 1.24 + 0.01 * Math.sin(t * 1.3), -0.34); P.rh.set(0.04, 1.3 + 0.015 * Math.sin(t * 2.1), -0.3); P.rd.set(-0.9, 0.1, -0.3); P.head = -0.22; };
-/* sat on the ground, the knees drawn up and the arms round them */
-const huddle = (P, A, e, h, hy) => { const y = h + 0.13; A.f0.set(0.1, 0.09, -0.4); A.f1.set(-0.1, 0.09, -0.38); P.lean = 0.2 * e; P.crouch = 0; return hy + (y - hy) * e; };
-const knees = (P, t, c) => { const k = jolt(); P.rw = P.lw = 1; P.rh.set(-0.07 + 0.1 * k, 0.42 + 0.22 * k, -0.47 + 0.08 * k); P.lh.set(0.07 - 0.12 * k, 0.4 + 0.1 * k, -0.48 + 0.1 * k); P.rd.set(-1, 0, -0.1); P.lean = 0.24 - 0.2 * k + 0.012 * Math.sin(t * 1.6); P.head = -0.12 + 0.2 * k; };
-const roped = (P, t, c) => { const k = jolt(); held(P, t, c); P.lh.set(0.16, 1.08 + 0.12 * k, -0.24); P.lw = 1; P.lean = 0.05 - 0.13 * k; P.head = -0.05 + 0.1 * k; };
+/* sat on the ground, the knees drawn up, and holding himself: a hand on each arm (he had his arms round his knees, which came out as arms crossed on nothing; his note, Session 3983) */
+const huddle = (P, A, e, h, hy) => { const y = h + 0.13; A.f0.set(0.1, 0.125, -0.4); A.f1.set(-0.1, 0.125, -0.36); /* (on the straw as it is drawn: his feet were in it) */ P.lean = 0.2 * e; P.crouch = 0; return hy + (y - hy) * e; };
+const knees = (P, t, c) => { const k = jolt(); clutched(P); P.lean = 0.17 - 0.2 * k + 0.012 * Math.sin(t * 1.6); P.head = -0.12 + 0.2 * k; };
+const roped = (P, t, c) => { const k = jolt(); held(P, t, c); clutched(P, true); P.lw = 0; P.lean = 0.05 - 0.13 * k; P.head = -0.05 + 0.1 * k; };
 
 /* what makes Tom start: a forefoot stamped, by any horse that is near him (they do it of themselves, now and then), and what he hears at a line of his own */
 const JOLT = { at: -99, by: null, r: 11, secs: 2.4 }, jolt = () => { const u = G.t - JOLT.at; return u < 0 || u > JOLT.secs ? 0 : u < 0.1 ? u / 0.1 : u < 1.3 ? 1 : 1 - (u - 1.3) / (JOLT.secs - 1.3); };
@@ -276,6 +299,7 @@ function people() {
     const q = PLACE[id](), n = id.split('_')[1], f = T.folk[id] = sitting(id, { x: q.x ?? q.at.x, z: q.z ?? q.at.z, zone: 'deepwood', name: WHO[n][0], where: q.where || (() => q.at), during: q.during || null, shown: () => wanted(id), extra: q.extra || {} });
     f.bearing = BEARS[n]; if (q.after) f.after = q.after; f.settle();
   }
+  clothe();
 }
 
 /* ---- once for each turn of the town, for each save taken up, and as the town is built */
