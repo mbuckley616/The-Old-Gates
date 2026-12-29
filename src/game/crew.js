@@ -5,7 +5,7 @@
 //   Gervase       `crew:round`: 1 he is aboard, 2 to 4 that many floats less one gone round, 5 all four; `crew:home` she was tied up with him on her
 //   Sera          `crew:watch`: you stood hers to the end. (Only where Ashenmoor has burned: until then she stands in it)
 //   Idir          `S.c.sit`: which pots you have tasted; `crew:soup`: you found the bad one
-//   the fourth    is an empty bunk until the raid at the quay (the next session's)
+//   the fourth    one of `FOURTH`, after the raid at the quay: game/crew-raid.js (and until one of them is chosen both are aboard: `staying`)
 // WHO ELSE MAY BE ABOARD. `aboard()` is everybody who has a place in her, crew or not, and it is what the bunks, the chairs and the table ask. Two more kinds than the crew have one:
 //   somebody who walks with you (`G.ally`), who has the guest's chair and the small room's bed while they are told to wait aboard;
 //   and a passenger: a row of `RIDERS` (`rider(id, row)`), taken aboard by `takeAboard(id, harbour)` and put down by `setDown(id)`, which is called by itself when she is
@@ -22,7 +22,9 @@ import { Gangway } from '../world/gangway.js';
 
 export { afloat };
 export const CREW = ['gervase', 'sera', 'idir'], Q = 'four_bunks', FLOATS = 4;
-export const hers = (id) => afloat() && !!flag('crew:' + id), hands = () => CREW.filter(hers);
+export const hers = (id) => afloat() && !!flag('crew:' + id), FOURTH = ['mildred', 'wilf'], hands = () => [...CREW, ...FOURTH].filter(hers);
+/* the two who want the last bunk, from the raid until one of them has it */
+export const fourth = () => FOURTH.find(hers) || null, staying = (id) => FOURTH.includes(id) && afloat() && !!flag('crew:raid') && !fourth();
 export const round = () => (afloat() && !hers('gervase') ? Number(flag('crew:round')) || 0 : 0), burned = () => !!flag('burned');
 export const SUPPER = [19, 20.5], atSupper = () => { const h = G.sky ? G.sky.hour : 12; return h >= SUPPER[0] && h < SUPPER[1]; };
 /* she lies at a harbour, with her lines out and her sails in: read off the plank, however she came to be there */
@@ -30,7 +32,7 @@ export const tiedAt = () => (G.sail && G.sail.on && Gangway.at && !G.sail.set ? 
 export const onDeck = (a = G.player) => !!(G.sail && G.sail.on && G.sail.ship && a && a.deck === G.sail.ship.deck);
 
 /* ---- signing on */
-export function signOn(id) { if (flag('crew:' + id)) return false; setFlag('crew:' + id); if (id === 'gervase') setFlag('crew:round', false); const n = hands().length; G.emit('crew', id); G.emit('note', { gervase: 'Gervase', sera: 'Sera', idir: 'Idir' }[id] + ' has a bunk on your ship.', 'quest'); moveOn(); if (n >= CREW.length && stage(Q)) setStage(Q, 100); G.emit('save'); return true; }
+export function signOn(id) { if (flag('crew:' + id)) return false; setFlag('crew:' + id); if (id === 'gervase') setFlag('crew:round', false); const n = CREW.filter(hers).length; G.emit('crew', id); G.emit('note', { gervase: 'Gervase', sera: 'Sera', idir: 'Idir', mildred: 'Mildred', wilf: 'Wilf' }[id] + ' has a bunk on your ship.', 'quest'); moveOn(); if (n >= CREW.length && stage(Q) && stage(Q) < 100) setStage(Q, 100); G.emit('save'); return true; }
 
 /* ---- anybody else who is carried */
 export const RIDERS = {};
@@ -41,7 +43,7 @@ export function setDown(id, at = tiedAt()) { if (!flag('rider:' + id)) return fa
 /* the one who walks with you, told to wait on your ship */
 export const allyWaits = () => !!(G.ally && !G.ally.dead && G.ally.waiting && onDeck(G.ally));
 /* everybody with a place in her: { id, kind } */
-export const aboard = () => [...hands().map((id) => ({ id, kind: 'crew' })), ...(round() && !hers('gervase') ? [{ id: 'gervase', kind: 'crew' }] : []), ...riding().map((id) => ({ id, kind: 'rider', to: flag('rider:' + id) })), ...(allyWaits() ? [{ id: S.c.beside, kind: 'ally' }] : [])];
+export const aboard = () => [...hands().map((id) => ({ id, kind: 'crew' })), ...FOURTH.filter(staying).map((id) => ({ id, kind: 'stays' })), ...(round() && !hers('gervase') ? [{ id: 'gervase', kind: 'crew' }] : []), ...riding().map((id) => ({ id, kind: 'rider', to: flag('rider:' + id) })), ...(allyWaits() ? [{ id: S.c.beside, kind: 'ally' }] : [])];
 
 /* ---- Gervase's round */
 export const goRound = () => { if (!hers('gervase') && !round()) { setFlag('crew:round', 1); moveOn(); G.emit('save'); } };
@@ -107,4 +109,4 @@ LINE_MOOD.sera_crew = { '*': 'dour', first: 'wary', alive: 'sad', wagon: 'calm',
 LINE_MOOD.idir_crew = { '*': 'calm', first: 'dour', what: 'tired', hers: 'pleased', one: 'noticing', two: 'wary', which: 'wary', no1: 'sad', no3: 'amused', yes: 'pleased', why: 'wry', after: 'pleased', smoke: 'wry', yours: 'pleased', supper: 'pleased', forget: 'amused', table: 'pleased' };
 LINE_MOOD.finn_quay = { '*': 'pleased', night: 'noticing', look: 'noticing', cross: 'calm', bed: 'calm' };
 
-G.crew = { CREW, FLOATS, SUPPER, RIDERS, POTS, afloat, whole, hers, hands, round, burned, signOn, rider, riding, takeAboard, setDown, aboard, allyWaits, goRound, float, scraped, cameHome, begin, tasted, tiedAt, onDeck, atSupper, next, Q, wire: wireGervase };
+G.crew = { CREW, FOURTH, fourth, staying, FLOATS, SUPPER, RIDERS, POTS, afloat, whole, hers, hands, round, burned, signOn, rider, riding, takeAboard, setDown, aboard, allyWaits, goRound, float, scraped, cameHome, begin, tasted, tiedAt, onDeck, atSupper, next, Q, wire: wireGervase };

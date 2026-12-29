@@ -140,6 +140,7 @@ export const GateWind = {
   lifts: GATE_LIFTS, gust, get mesh() { return air; },
   /* each frame (main.js): the gust, the cloak, the bed's tune, and grit going up the columns */
   update(dt, cam, fx) {
+    G.apron?.tick();   /* the platform's railing, and what of it is in the air (world/gateapron.js; Session 4003) */
     const p = G.player;
     if (G.zone !== 'gate' || !p) { calm(); GLOW_U.uGlowGust.value.y = 0; return; }
     const g = gust(G.t), here = hallIn(p.pos.x, p.pos.y, p.pos.z);
