@@ -1589,10 +1589,13 @@ try {
     const hit = (part) => { e.mv = null; e.part = part; e.partT = G.t; f.hp -= 4; f.onHurt(p, { big: true }, 0, 0); }, off = (part, gone) => { for (let i = 0; i < 40 && !gone(); i++) hit(part); };
     off('leg1', () => e.gone[1]); quiet(700); o.stays = e.gone[1] && f.anim.feet[1].gone && f.parts[1].at(p.pos.clone()) === null; for (const i of [0, 2, 3]) off('leg' + i, () => e.gone[i]); quiet(60); o.over = e.mv && e.mv.k === 'tip' && e.side === 1; quiet(900); o.up = e.tip === 0 && e.prop === 1;
     off('claw0', () => e.torn[0]); quiet(1500); o.down = e.mv && e.mv.k === 'tip';
+    /* down, nothing hurts but what is seen to strike (Session 4000): in the hatch, only as one of its three lands; and out on the sand past the gangway, or against the planks, nothing at all */
+    { const stand = (l, z, n) => { const c = Math.cos(e.hy), k = Math.sin(e.hy), x = e.side * (1.6 + l), r = { hurt: 0, blind: 0 }; for (let i = 0; i < n; i++) { if (i % 40 === 0) G.go(f.pos.x + x * c + z * k, f.pos.z - x * k + z * c, 0); p.hp = p.hpMax; G.step(1 / 30); if (p.hp < p.hpMax) { r.hurt++; const q = e.mv.st; if (!q || q.t < q.at - 0.25 || q.t > q.at + 0.4) r.blind++; } } return r; };
+      const a = stand(4.6, 7, 600), b = stand(13, 7, 300), d = stand(-6.5, 9, 300); o.seen = a.hurt > 1 && !a.blind && !b.hurt && !d.hurt; if (!o.seen) o.what = JSON.stringify([a, b, d]); }
     p.hp = 0; p.onDie(f, 0, 0); G.run(60, 1 / 30); o.here = p.dead && of() === f && e.awake && f.rig.root.visible && f.rig.root.parent !== null && f.pos.y > -2; G.emit('respawn'); G.run(60, 1 / 30); f = of(); e = f.wk; o.back = !p.dead && !!f && f.hp === f.hpMax && !e.awake && f.rig.root.visible && !e.gone.some(Boolean) && !e.torn.some(Boolean) && G.foes.filter((q) => q.id === f.id).length === 1;
     G.noDraw = was; G.hud.drawMini = mini; return o;
   });
-  t.check('the giant crab: a broken leg stays broken, with four of a side it is over, it gets up on its claw and with that broken it stays down; it is there when it has killed you and whole when you wake', Object.values(crab).length === 6 && Object.values(crab).every(Boolean), JSON.stringify(crab));
+  t.check('the giant crab: a broken leg stays broken, with four of a side it is over, it gets up on its claw and with that broken it stays down, and hurts there only with what is seen to strike; it is there when it has killed you and whole when you wake', Object.values(crab).length === 7 && Object.values(crab).every(Boolean), JSON.stringify(crab));
 
   /* the slip beside a place on the chart (world/seaplaces.js, ui/mapslip.js; Session 3907): nothing not yet stood on is named, danger is told against who one is now, and each place's own flags say when it is done */
   const slips = await page.evaluate(async () => {
