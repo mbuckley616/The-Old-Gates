@@ -93,10 +93,10 @@ export function chase(D, dt, p, awake) {
       if (b.up <= 0) { calm(b); b.hunt = { gone: G.t }; b.rig.root.visible = false; b.x = b.home[0]; b.z = b.home[1]; b.y = -9; if (b.foe) S.D.off(b); ring(b.x, b.z, 0.9); continue; } draw(b, dt, p.pos, false); if (b.foe) S.put(b); continue;
     }
     /* 3. up out of the deep */
-    if (b.deep > 0) b.deep = Math.max(0, b.deep - (h.from ? C.rise : 1.5) * dt); if (h.from && b.deep <= 0) { h.from = 0; spray(b.x, b.z, 16, 4); say('step_water', _v.set(b.x, 0, b.z), 0.7); } const was = b.up; if (h.stuck <= 4) b.up = Math.min(1, b.up + b.pace * dt); if (was < 0.5 && b.up >= 0.5) { spray(b.x, b.z, 12, 3); say('step_water', _v.set(b.x, 0, b.z), 0.6); }
+    if (b.deep < 0 && !(D.clasp && D.clasp.b === b)) b.deep = Math.min(0, b.deep + dt); if (b.deep > 0) b.deep = Math.max(0, b.deep - (h.from ? C.rise : 1.5) * dt); if (h.from && b.deep <= 0) { h.from = 0; spray(b.x, b.z, 16, 4); say('step_water', _v.set(b.x, 0, b.z), 0.7); } const was = b.up; if (h.stuck <= 4) b.up = Math.min(1, b.up + b.pace * dt); if (was < 0.5 && b.up >= 0.5) { spray(b.x, b.z, 12, 3); say('step_water', _v.set(b.x, 0, b.z), 0.6); }
     /* 4. where it is going */
     let gx, gz, v = C.swim * (1 + C.odd * (((b.i * 0.618) % 1) - 0.45)), arrive = 0; const calmIce = p.icy && sp < C.slow && !up && !hears;
-    if (hears) { const s = bell.seat(b); if (!s) { gx = b.x; gz = b.z; } else { [gx, gz] = s; if (Math.hypot(gx - b.x, gz - b.z) < 0.6) h.set = true; } arrive = 2.6; } else if (up || high > 3) { [gx, gz] = seat(b, h, p, low); arrive = 2.2; } else {
+    if (hears) { const s = bell.seat(b); if (!s) { gx = b.x; gz = b.z; } else { [gx, gz] = s; if (Math.hypot(gx - b.x, gz - b.z) < 1) h.set = true; } arrive = 2.6; } else if (up || high > 3) { [gx, gz] = seat(b, h, p, low); arrive = 2.2; } else {
       const t = clamp(off / (sp + v), 0, 3.5), s = ((b.i % 5) - 2) * C.spread * Math.min(1, off / 14), k = off || 1; gx = p.pos.x + p.vel.x * t; gz = p.pos.z + p.vel.z * t;
       if (calmIce || (swims && off < 14)) { const a = b.i * 2.39996; if (off > 3) { gx += Math.cos(a) * 1.5; gz += Math.sin(a) * 1.5; } } gx += -oz / k * s; gz += ox / k * s;
     }

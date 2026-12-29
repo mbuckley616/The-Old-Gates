@@ -55,7 +55,7 @@ export class Lure {
   }
   /* they have been here a while already: for a link that opens on it (game/townjumps.js) */
   settle() {
-    const D = this.dead, p = G.player; D.waters = D.waters || new Waters(D.o.edge); while (!D.waters.ready) D.waters.look(40); while (D.list.length < D.count + this.crowd) D.make(); D.mode = 'gather'; D.peak = 1; this.dryT = LURE.calm; this.lay(D.waters, p.pos.x, p.pos.z, LURE.low);
+    const D = this.dead, p = G.player; D.still(); this.call(); p.wet = 0; D.waters = D.waters || new Waters(D.o.edge); while (!D.waters.ready) D.waters.look(40); while (D.list.length < D.count + this.crowd) D.make(); D.mode = 'gather'; D.peak = 1; this.dryT = LURE.calm; this.lay(D.waters, p.pos.x, p.pos.z, LURE.low);
     for (const b of D.list) { const s = this.seat(b); if (!s) continue; [b.x, b.z] = s; rouse(b, D, 0); b.deep = 0; b.up = b.hush = 1; b.hunt.from = b.hunt.lie = 0; b.hunt.set = true; b.yaw = Math.atan2(b.x - p.pos.x, b.z - p.pos.z); }
   }
   /* how many have come, and stand */

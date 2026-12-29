@@ -107,10 +107,10 @@ class Drowned {
   grip(p, b) { if (p.mode === 'mantle') return; this.had = G.t; p.combatT = G.t; spray(b.x, b.z, 8, 2); say('undead_groan', p.pos, 0.7); say('fog_grab', p.pos, 0.6); G.cam?.shake(0.2); G.emit('gripped', p, b.foe); }
   /* HANDS AT THE ANKLE (Session 4073): one who stands low over the water, on a roof's edge or a rock, within reach of one that is up and beside it. It holds a foot and draws one in; a step away against it, a jump, a roll or a blow and it is off */
   ankle(dt, p) {
-    const A = ANKLE, c = this.clasp, low = this.dryT && p.mode === 'move' && !p.dead && !p.rapt && p.pos.y - Swell.at(p.pos.x, p.pos.z) < A.high;
+    const A = ANKLE, c = this.clasp, low = (c ? !this.afloat && !p.icy : this.dryT) /* (one it has is held until the sea has them) */ && p.mode === 'move' && !p.dead && !p.rapt && p.pos.y - Swell.at(p.pos.x, p.pos.z) < A.high;
     if (!c) { if (!low || G.t < (this.nextClasp || 0)) return; for (const b of this.list) if (b.hunt && !b.dead && b.foe && b.st === 'wait' && b.up > 0.9 && !(b.hush > 0.1) && Math.hypot(b.x - p.pos.x, b.z - p.pos.z) < A.reach) { this.clasp = { b, t: 0 }; this.grip(p, b); return; } return; }
     const x = c.b.x - p.pos.x, z = c.b.z - p.pos.z, l = Math.hypot(x, z) || 1, sp = Math.hypot(p.vel.x, p.vel.z); c.t += dt; if (!low || c.b.st !== 'wait' || c.b.dead || l > A.loose || c.t > A.keep) { this.clasp = null; this.nextClasp = G.t + A.again; c.b.grab = 0; return; }
-    c.b.grab = damp(c.b.grab, 1, 9, dt); c.b.tip = damp(c.b.tip, 0.7, 9, dt); if (sp > A.slow) { p.vel.x *= A.slow / sp; p.vel.z *= A.slow / sp; } p.vel.x += x / l * A.draw * dt; p.vel.z += z / l * A.draw * dt;
+    c.b.grab = damp(c.b.grab, 0.2, 9, dt); c.b.tip = damp(c.b.tip, 0.2, 9, dt); c.b.deep = damp(c.b.deep, -0.3, 7, dt); { const u = smooth(0, 0.35, c.t), B = c.b.rig.bones, w = Math.atan2(x, z); c.b.yaw = w; if (c.b.hunt) c.b.hunt.hd = w; c.b.rig.root.rotation.set(-0.62 * u, w, 0); for (const [n, e] of [['R', 1], ['L', -1]]) { turn(B['arm' + n], 1.7 * u, 0, e * 0.02); turn(B['fore' + n], 0.05, 0, 0); } } /* up out of the water over the edge, bent forward, both arms out along the slates to your feet */ if (sp > A.slow) { p.vel.x *= A.slow / sp; p.vel.z *= A.slow / sp; } p.vel.x += x / l * A.draw * dt; p.vel.z += z / l * A.draw * dt;
   }
   update(dt) {
     const p = G.player, o = this.o; if (!(dt > 0) || !p) return; this.fresh();
@@ -176,7 +176,7 @@ class Drowned {
       if (b.over) continue; if (b.dead || b.up > 0.5 || b.st === 'away') { if (this.shoal.mind(b, dt, p, how)) { if (b.over) continue; if (!b.dead && b.st === 'wait' && !(how.on && Math.hypot(p.pos.x - b.home[0], p.pos.z - b.home[1]) < STRAY.near)) b.up = Math.max(0, b.up - 0.4 * dt); pose(b, b.dead ? dt * 0.25 : dt, p.pos, !b.dead && how.on); place(b, false, dt); continue; } }
       const ox = p.pos.x - b.x, oz = p.pos.z - b.z, off = Math.hypot(ox, oz), hx = b.x - b.home[0], hz = b.z - b.home[1], on = mine && swims && Math.hypot(p.pos.x - b.home[0], p.pos.z - b.home[1]) < STRAY.near;
       if (on && !b.want) { b.want = 1; ring(b.x, b.z, 0.8); say('undead_groan', _v.set(b.x, 0, b.z), 0.5); } if (!on) b.want = 0; b.up = clamp(b.up + dt * (b.want ? 0.45 : -0.4), 0, 1); if (!b.up) { b.x = b.home[0]; b.z = b.home[1]; b.rig.root.visible = false; continue; }
-      if (on && b.up > 0.5 && off > 0.8) { const m = STRAY.swim * dt, nx = b.x + ox / off * m, nz = b.z + oz / off * m; if (Math.hypot(nx - b.home[0], nz - b.home[1]) < STRAY.leash || nx * hx + nz * hz < b.x * hx + b.z * hz) { b.x = nx; b.z = nz; } }
+      if (on && b.up > 0.5 && off > 0.8) { const m = STRAY.swim * dt, nx = b.x + ox / off * m, nz = b.z + oz / off * m; if (Math.hypot(nx - b.home[0], nz - b.home[1]) < STRAY.leash * (b.foe && b.foe.hp < b.foe.hpMax ? 2.2 /* (one that has been hurt comes farther for you) */ : 1) || nx * hx + nz * hz < b.x * hx + b.z * hz) { b.x = nx; b.z = nz; } }
       pose(b, dt, p.pos, on); place(b, false, dt);
     }
   }

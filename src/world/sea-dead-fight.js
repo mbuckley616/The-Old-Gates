@@ -24,7 +24,7 @@ import { Zones } from './collide.js';
 import { HEAT } from './sea-dead-heat.js';
 import { Drag, PULL, pulls, room, stalks } from './drowner.js';
 
-export const FIGHT = { hp: 46, most: 2, gap: 1.4, ring: [3.8, 5.6], swim: 1.7, haste: 2.6, come: 2.35, near: 1.8, tell: 0.85, grab: 0.45, fling: 4.5 /* faster than you, whatever you swim at */, slack: 0.95, arm: 1.5, moving: 1.2, keep: 7, arms: 4, slow: [9, 1.7, 1.2, 0.85, 0.6], drag: 0.5, rest: [1.6, 3], low: 0.35, away: 6, deep: 9, fade: 7 };
+export const FIGHT = { hp: 46, most: 2, gap: 1.4, ring: [3.8, 5.6], swim: 1.7, haste: 2.6, come: 2.35, near: 1.8, tell: 0.85, grab: 0.45, fling: 4.5 /* faster than you, whatever you swim at */, slack: 0.95, arm: 1.5, moving: 1.2, keep: 7, arms: 4, slow: [9, 1.7, 1.2, 0.85, 0.6], rest: [1.6, 3], low: 0.35, away: 6, deep: 9, fade: 7 };
 const V3 = THREE.Vector3, _a = new V3(), _g = new V3(), _c = new V3(), R = rng('sea:dead:fight');
 
 /* what the game asks of an enemy's animator, of one that is posed by its place */
@@ -136,7 +136,7 @@ export class Shoal {
       /* its arms are round you. It stays on the side it came from, a little round from the next, and you are slower for each */
       grab = 1; tip = under ? 0.35 : 0.2; const A = this.arms, me = A.indexOf(b), n = A.length; for (const q of A) if (q !== b) { const e = angDelta(q.side, b.side); if (Math.abs(e) < 1.3) b.side += (e < 0 || (e === 0 && me % 2) ? -1 : 1) * dt * 1.6; }
       b.x = damp(b.x, cx + Math.sin(b.side) * 0.62, 14, dt); b.z = damp(b.z, cz + Math.cos(b.side) * 0.62, 14, dt); b.deep = clamp(b.base - (cy - 1.15), 0, F.deep + 2);
-      const top = F.slow[Math.min(n, F.slow.length - 1)]; if (sp > top) { p.vel.x *= top / sp; p.vel.z *= top / sp; } if (under) p.vel.y = clamp(p.vel.y, -top * 0.7, top * 0.7) - F.drag * dt * 2;
+      const top = F.slow[Math.min(n, F.slow.length - 1)]; if (sp > top) { p.vel.x *= top / sp; p.vel.z *= top / sp; } if (under) p.vel.y = clamp(p.vel.y, -top * 0.7, top * 0.7);
       const kick = W && W.bursting(p) && b.sT > 0.25 && W.act.n !== this.kicked && me === n - 1; if (kick) this.kicked = W.act.n;
       if (!on || kick || Drag.n || (b.sT > F.keep && n === 1 && !this.doom)) { this.arms = A.filter((q) => q !== b); if (Drag.n) { this.loose(b, [0, 0]); } else { shoved(b, p, 2.4); this.loose(b); b.st = 'hurt'; b.sT = 0.7; } }
     } else if (b.st === 'hurt') {
