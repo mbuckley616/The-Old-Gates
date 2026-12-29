@@ -9,6 +9,7 @@ import { Burned } from '../world/burned.js';   /* the village burned, where the 
 import '../actors/lockon.js';   /* the lock moved to the next, and to a part (Session 3857) */
 import '../ui/worldmarks.js';   /* the marks in the world, and the signs over doors (Session 3977) */
 import '../ui/mapslip.js';   /* the slip beside a place pointed at on a map (Session 3907) */
+import '../ui/atlas.js';   /* the map, and its levels (Session 3976) */
 import '../ui/loadshapes.js';   /* the hare, the ship and the old stone, for the loading page (Session 3961) */
 import '../ui/openbook.js';   /* what is written, open as the book it is (Session 3922) */
 import './grades.js';   /* enemies by grade (Sessions 3852 and 3917) */
@@ -75,6 +76,8 @@ import { SEA } from '../world/sea.js';
 import './headshots.js';   /* G.heads */
 import '../fx/head-sounds.js';
 import '../world/headfield.js';
+import '../ui/minimap.js';   /* and the small map's ground, cut from the same drawing */
+import '../ui/townmap.js';   /* the towns as maps, and the signs on their doors (Session 3975) */
 import { iceboundSounds } from '../actors/icebound-sounds.js';
 import { roadSounds } from '../core/roadsounds.js';
 import { gateCastSounds } from '../core/gatecastsounds.js';

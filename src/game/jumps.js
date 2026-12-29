@@ -64,6 +64,7 @@ import { gradeJumps } from './grades.js';   /* enemies by grade (Session 3852), 
 import { sitterJumps } from './sitterjumps.js';   /* the four by the old stones (Session 3830), on a line of its own */
 import { wickJumps } from './wickjumps.js';   /* Hearthwick's people (Session 3901), on a line of its own */
 import { voiceJumps } from './voicejump.js';   /* the recorded voices (Session 3935), on a line of its own */
+import { mapJumps } from './mapjumps.js';   /* the towns' maps (Session 3975) */
 import { roadJumps } from './roadjumps.js';   /* the small things on the long roads (Session 3870) */
 import { metalJumps } from './metaljumps.js';   /* the ladder of metals (Session 3950) */
 import { treasureJumps } from './treasurejumps.js';   /* the eight treasures (Session 3859) */
@@ -407,6 +408,7 @@ export const JUMPS = {
     say: 'Ten cloaks are in your pack, and none is on. Put each on and look.',
     at: GEAR_AT, bare: true, setup() { blooded(); S.c.glide = true; for (const id of CLOAK_IDS) give(id, 1, true); give('ember', 3, true); } },
 
+  ...mapJumps({ facing, leaper, seasoned, S, G, after }),   /* the towns' maps, open (Session 3975) */
   ...roadJumps({ blooded, seasoned, runner, leaper, facing, findDay, S, G, setFlag }),   /* eleven small things on the long roads (Session 3870): written in game/roadjumps.js */
   ...metalJumps({ blooded, at: GEAR_AT }),
   ...treasureJumps({ blooded, at: GEAR_AT, smith: before('bram') }),   /* the eight treasures, laid out (Session 3859): written in game/treasurejumps.js */
