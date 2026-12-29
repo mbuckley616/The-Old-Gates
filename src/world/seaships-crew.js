@@ -4,7 +4,7 @@
 //   One crew of each sort of ship there is (`trader:aurenne`: a kind and a people, world/seaships-kinds.js), with whichever of that sort is nearest, dressed as its people are. They work her: one steers, one hauls, one keeps a look-out, one goes about. Those of
 // the rail go to the side you are on, and look at you. Nobody is an enemy, and nobody can be hit.
 import { G } from '../game/ctx.js';
-import { HumanAnim } from '../actors/anim.js';
+import { HumanAnim, folded } from '../actors/anim.js';
 import { World } from './collide.js';
 import { clamp, damp, dampAngle, rng, smooth, TAU } from '../core/util.js';
 import { FarFolk, LOOKS, dressed, inks, lookOf, newLook } from './ironhaven-folk-body.js';
@@ -31,7 +31,7 @@ const DO = {
   haul(P, t) { const a = over(t * 0.55, 0), b = over(t * 0.55, 0.5); P.rw = P.lw = 1; P.rh.set(0.06, 0.98 + 0.6 * a, -0.3); P.lh.set(-0.06, 0.98 + 0.6 * b, -0.3); P.rd.set(-0.6, 0.6, -0.4); P.lean = 0.1 - 0.08 * a; P.crouch = 0.12; P.head = 0.2; },
   /* both hands on the rail, the weight on them */
   rail(P, t, c) { P.rw = P.lw = 1; const y = c.rail; P.rh.set(0.24, y, -0.42); P.lh.set(-0.24, y, -0.42); P.rd.set(-0.2, 0, -1); P.lean = 0.1 + 0.02 * Math.sin(t * 0.7 + c.i); P.head = 0.02; },
-  arms(P) { P.rw = P.lw = 1; P.rh.set(-0.1, 1.2, -0.2); P.lh.set(0.1, 1.17, -0.21); P.rd.set(-1, 0.1, 0); },
+  arms(P) { folded(P); },
   /* an arm put up, and moved from side to side over the head */
   wave(P, t, c) { const k = Math.sin(t * 5.2); P.rw = 1; P.rh.set(0.3 + 0.17 * k, 1.96 - 0.04 * Math.abs(k), -0.14); P.rd.set(0.25 * k, 1, -0.15); P.lw = 0.8; P.lh.set(-0.24, c.rail, -0.4); P.lean = 0.04; P.head = 0.08; },
   /* hands about the mouth: a hail */

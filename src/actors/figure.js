@@ -59,7 +59,7 @@ function life(rig, r) {
       const want2 = rig.curl[k + 'x'] !== undefined ? rig.curl[k + 'x'] : held(rig.bones['hand' + k]) || (k === 'L' && held(rig.bones.foreL)) ? 1 : rig.curl[k];
       const key = 'c' + k; S[key] += (want2 - S[key]) * Math.min(1, dt * 14); const c = S[key], sg = k === 'R' ? -1 : 1;
       m['finA' + k].quaternion.setFromAxisAngle(_ax.copy(PIPA), sg * 1.42 * c); m['finB' + k].quaternion.setFromAxisAngle(_ax.copy(PIPB), sg * 1.5 * c); m['finC' + k].quaternion.setFromAxisAngle(_ax.copy(PIPC), sg * 0.95 * c);
-      m['thumb' + k].quaternion.setFromAxisAngle(tAxis[k], 0.95 * c);
+      m['thumb' + k].quaternion.setFromAxisAngle(tAxis[k], 0.95 * (rig.curl[k + 't'] ?? c));   /* (`Rt`, `Lt`: a thumb that lies along what the fingers go round) */
     }
     if (rig.farMesh && s.eye) { rig.root.getWorldPosition(_v); const far = _v.distanceTo(s.eye) > rig.farAt; rig.farMesh.visible = far; rig.mesh.visible = !far; }
   };
