@@ -61,7 +61,7 @@
    ---- D.free(x, z, r) ----     true if nothing of this D stands within r metres
    ---- D.done() ----     a generator: `return yield* D.done()`. Call it last, once
    ---- to know ----
-     A house's floor is set by the highest ground under it, and its stone foot goes down to the lowest: on a slope that falls more than three metres under one it says so in `G.errs`. The eaves reach
+     A house's floor is set by the highest ground under it, and its stone foot goes down to the lowest: and its steps go down to the ground before its door: on a slope that falls more than three metres under one it says so in `G.errs`. The eaves reach
      about a metre out past `width`; `D.house` never checks what it is put on. The body of a house is drawn at any distance and its trim within 120 m of the eye. One material draws it all.
      Lit windows are drawn by the hour and cost nothing; `lit`, in what `done` returns, is the lamps by the open doors, as rows for piece 18.
      A chimney's smoke is one of 64 in the whole region, the nearest first: about four houses in ten have it. Nothing outside this region may import this file (world/far.js) */
@@ -74,7 +74,7 @@ import { Kit, plan, oddPlan, raise, SNOW } from './mark-kit-house.js';
 import { thing } from './mark-kit-things.js';
 import { stream, hashStr } from './ironhaven-kit-house.js';
 
-const lerp = (a, b, t) => a + (b - a) * t, TRIM = 120, BODY = 128, BIT = 56;
+const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TRIM = 120, BODY = 128, BIT = 56;
 const [ox, oz] = on(0, 0), [wx, wz] = on(0, 1), [ix, iz] = on(1, 0), WATER = Math.atan2(wx - ox, wz - oz), IN = Math.atan2(ix - ox, iz - oz), FACES = { water: WATER, cliff: WATER + Math.PI, in: IN, out: IN + Math.PI };
 const KINDS_ = { house: 5, tall: 3, hall: 3, store: 1.2 }, deckOf = (k) => level(k) + 0.12;
 /* what no row may stand on, by the line, of terrace k: from s0 to s1, the whole depth of it (or its front six metres alone: `edge`) */
@@ -98,7 +98,10 @@ export function begin(g, zone, { id }) {
     if (p.w === 'back') { const k = p.k !== undefined ? p.k : 0; h.s = p.s; const [x, z] = on(p.s, front(k) - CITY.deep + (p.back !== undefined ? p.back : 2) + h.gd); h.x = x; h.z = z; h.yaw = WATER; if (p.y === undefined) h.at = deckOf(k); } else Object.assign(h, place(p));
     h.id = full; h.name = name; const c = Math.cos(h.yaw), s = Math.sin(h.yaw); let hi = -1e9, lo = 1e9; if (p.y !== undefined) h.at = p.y; if (h.at !== undefined) hi = lo = h.at; else for (const u of [-1, 0, 1]) for (const v of [-1, 0, 1]) { const y = ground(h.x + u * (h.gw - 0.8) * c + v * h.gd * s, h.z - u * (h.gw - 0.8) * s + v * h.gd * c); hi = Math.max(hi, y); lo = Math.min(lo, y); }
     if (hi - lo > 3) (G.errs || (G.errs = [])).push(`mark: ${full}: the ground falls ${(hi - lo).toFixed(1)} m under it`);
-    h.F = hi + h.up; h.lo = lo - h.F - 0.6; h.a = h.yaw - (h.front ? Math.PI / 2 : 0); h.top += h.F; { const v = h.gd + (h.sill || 0) + 0.7 + (h.steps || 0) * 0.34, X = h.x + h.dx * c + v * s, Z = h.z - h.dx * s + v * c; h.door = { x: X, z: Z, y: h.at !== undefined ? h.at : ground(X, Z), yaw: h.yaw + Math.PI }; }
+    const sill = h.kind === 'hull' || h.kind === 'tower' ? 0.7 : h.sill, before = (v) => [h.x + h.dx * c + v * s, h.z - h.dx * s + v * c];
+    /* on a slope the ground before the door is not the ground under the house: its floor is over both, and its steps go down as far as they must */
+    if (h.at === undefined) { h.ground = ground; hi = Math.max(hi, ground(...before(h.gd + sill)) - h.up + 0.05); if (h.kind !== 'tower') for (let i = 0; i < 4; i++) { h.fall = clamp(hi + h.up - ground(...before(h.gd + sill + h.steps * 0.34)), 0.05, 4); const m = h.posts ? 4 : Math.max(1, Math.round(h.fall / 0.19)); h.out += (m - h.steps) * 0.34; h.steps = m; } lo = Math.min(lo, ground(...before(h.gd + sill + h.steps * 0.34))); }
+    h.F = hi + h.up; h.lo = lo - h.F - 0.6; h.a = h.yaw - (h.front ? Math.PI / 2 : 0); h.top += h.F; { const [X, Z] = before(h.gd + (h.posts ? 0.35 : sill) + 0.7 + h.steps * 0.34); h.door = { x: X, z: Z, y: h.at !== undefined ? h.at : ground(X, Z), yaw: h.yaw + Math.PI }; }
     delete h.beside; names.set(name, h); houses.push(h); bump(h); jobs.push(h); return h;
   };
   D.find = (name) => names.get(String(name)) || null;
