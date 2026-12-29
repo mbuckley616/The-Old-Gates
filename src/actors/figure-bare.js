@@ -85,13 +85,15 @@ export function bareBody(M, s, Q, K, body) {
   const covered = (y) => y < WAIST || (wo && y > BAND[0] && y < BAND[1]);
   /* whose bones a corner of the shoulder and of the hip follows, by where it is, whichever tube it is of */
   const shoulder = (p) => sm(0.115, 0.19, Math.abs(p[0])), hip = (p) => sm(1.0, 0.84, p[1]);
-  const wT = (p) => { const y = p[1], S = p[0] > 0 ? 'R' : 'L'; if (y > 1.3 && y < 1.52) return wmix(wTorso(y), { ['arm' + S]: 1 }, shoulder(p) * sm(1.34, 1.43, y)); if (y < 1.0) return wmix({ hips: 1 }, { ['thigh' + S]: 1 }, hip(p) * sm(0, 0.055, Math.abs(p[0]))); return wTorso(y); };
-  const wA = (S, p) => (p[1] > 1.3 ? wmix({ ['arm' + S]: 1 }, wmix(wTorso(p[1]), { ['arm' + S]: 1 }, shoulder(p)), sm(1.34, 1.43, p[1])) : wArm(S, p[1]));
-  const wL = (S, p) => (p[1] > 0.78 ? wmix({ hips: 1 }, { ['thigh' + S]: 1 }, hip(p) * lerp(1, sm(0, 0.055, Math.abs(p[0])), sm(0.79, 0.9, p[1]))) : wLeg(S, p[1]));
+  /* (between the legs it goes half with both of them, so that nothing is left hanging when they fold) */
+  const seatW = (p) => wmix({ hips: 1 }, wmix({ thighL: 1 }, { thighR: 1 }, sm(-0.06, 0.06, p[0])), hip(p) * lerp(0.55, 1, sm(0, 0.055, Math.abs(p[0]))));
+  const wT = (p) => { const y = p[1], S = p[0] > 0 ? 'R' : 'L'; if (y > 1.3 && y < 1.52) return wmix(wTorso(y), { ['arm' + S]: 1 }, 0.3 * shoulder(p) * sm(1.34, 1.43, y)); if (y < 1.0) return seatW(p); return wTorso(y); };
+  const wA = (S, p) => wArm(S, p[1]);   /* (its own ball, whole, in every pose: one that goes with the chest caves in as the arm is raised) */
+  const wL = (S, p) => (p[1] > 0.78 ? wmix({ ['thigh' + S]: 1 }, seatW(p), sm(0.79, 0.87, p[1])) : wLeg(S, p[1]));
 
   /* cloth on the trunk: a tube over it, with an edge that turns in at each end. Drawn taut, it goes from side to side over a hollow and not into it */
   const taut = (y, c, sn, o) => { const q = at(y, c, sn, o); if (!wo || y < 1.15 || sn > -0.3) return q.p; const z = at(y, 0.42, -0.907, o).p; if (Math.abs(q.p[0]) < Math.abs(z[0])) q.p[2] = lerp(q.p[2], z[2], 0.8); return q.p; };
-  const tube = (rows, off, tone, o) => M.loft(rows, seg, (y, c, sn, j) => { const p = taut(Math.max(y, 0.862), c, sn, off[j]); if (y < 0.862) { const t = (0.862 - y) / 0.062; p[0] *= 1 - 0.8 * t; p[1] = y; p[2] *= 1 - 0.6 * t; }   /* (between the thighs it narrows, as cloth cut for two legs does) */ return { p, c: cloth(p, tone[j]), w: wT(p) }; }, o);
+  const tube = (rows, off, tone, o) => M.loft(rows, seg, (y, c, sn, j) => { const p = taut(Math.max(y, 0.862), c, sn, off[j]); if (y < 0.862) { const t = (0.862 - y) / 0.019; p[0] *= 1 - 0.8 * t; p[1] = y; p[2] *= 1 - 0.6 * t; }   /* (between the thighs it narrows, as cloth cut for two legs does) */ return { p, c: cloth(p, tone[j]), w: wT(p) }; }, o);
   /* the drawers over a leg, loose: a little wider at the hem */
   const ease = (y) => 0.007 + 0.007 * sm(0.93, HEM, y);
 
@@ -100,7 +102,7 @@ export function bareBody(M, s, Q, K, body) {
       const e = far ? 0.002 : 0.001, R = ys(near ? [0.86, 0.9, 0.94, 0.98, 1.0].concat(Array.from({ length: 38 }, (_, i) => 1.03 + i * 0.0138).filter((y) => !wo || BAND.every((b) => Math.abs(y - b) > 0.005))) : TK.span(far ? 0 : 1), [WAIST + e, WAIST - e].concat(wo ? [BAND[0] + e, BAND[0] - e, BAND[1] + e, BAND[1] - e] : [], [])).reverse();
       part('trunk', () => M.loft(R, seg, (y, c, sn) => { const q = at(y, c, sn, covered(y) ? (far ? 0.005 : -0.007) : 0); return { p: q.p, c: covered(y) ? cloth(q.p, 0.92) : flesh(q.p, q.t), w: wT(q.p) }; }, { capA: true }));
       if (far) return;
-      part('seat', () => tube([WAIST + 0.003, WAIST + 0.004, WAIST - 0.002, WAIST - 0.018, WAIST - 0.022, 0.985, 0.97, 0.95, 0.93, 0.91, 0.89, 0.875, 0.862, 0.845, 0.825, 0.8], [-0.001, 0.0055, 0.0075, 0.0075, 0.0055, 0.007, 0.007, 0.007, 0.007, 0.007, 0.007, 0.007, 0.007, 0.007, 0.007, 0.007], [0.88, 0.98, 1.04, 1.02, 0.84, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], { capB: true }));
+      part('seat', () => tube([WAIST + 0.003, WAIST + 0.004, WAIST - 0.002, WAIST - 0.018, WAIST - 0.022, 0.985, 0.97, 0.95, 0.93, 0.91, 0.89, 0.875, 0.862, 0.856, 0.85, 0.843], [-0.001, 0.0055, 0.0075, 0.0075, 0.0055, 0.007, 0.007, 0.007, 0.007, 0.007, 0.007, 0.007, 0.007, 0.007, 0.007, 0.007], [0.88, 0.98, 1.04, 1.02, 0.84, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], { capB: true }));
       if (wo) part('band', () => { const [a, b] = BAND, m = [0.2, 0.4, 0.6, 0.8].map((t) => lerp(b, a, t)); tube([b + 0.001, b, b - 0.008, ...m, a + 0.008, a, a - 0.001], [-0.001, 0.005, 0.0065, 0.0065, 0.0062, 0.0062, 0.0062, 0.0062, 0.005, -0.001], [0.88, 0.97, 1.03, 1, 0.97, 1.01, 0.98, 1.0, 0.96, 0.88]); });
     },
     neck(a, nk, trap) { NK = nk; trapOf = trap; parts.neck = [[a, M.pos.length / 3]]; },
@@ -154,7 +156,7 @@ export function bareBody(M, s, Q, K, body) {
     done() {
       if (far) return; const all = (names, f, on, deep) => { for (const n of names) for (const [a, b] of parts[n] || []) lay(a, b, f, on, deep); };
       const T = even(tubeOf.trunk(0)), top = both([T, even(tubeOf.arm(1)), even(tubeOf.arm(-1)), even(tubeOf.neck())], 0.045);
-      all(['trunk', 'neck', 'armR', 'armL'], top, (p) => sm(1.35, 1.42, p[1]) * sm(1.62, 1.57, p[1]), 0.06);
+      const up = (p) => sm(1.35, 1.42, p[1]) * sm(1.62, 1.57, p[1]); all(['trunk', 'neck'], top, up, 0.06); all(['armR', 'armL'], top, up, 0.022);
       const seat = both([even(tubeOf.trunk(0.007)), even(tubeOf.leg(1, ease)), even(tubeOf.leg(-1, ease))], 0.03); all(['seat', 'hoseR', 'hoseL'], seat, (p) => sm(0.83, 0.88, p[1]) * sm(1.01, 0.996, p[1]), 0.045);
       for (const [S, sx] of [['R', 1], ['L', -1]]) if (parts['foot' + S]) all(['foot' + S, 'leg' + S], both([even(tubeOf.foot(sx)), even(tubeOf.leg(sx, () => 0))], 0.022), (p) => sm(0.17, 0.12, p[1]) * sm(0.02, 0.035, p[1]) * sm(-0.11, -0.08, p[2]), 0.02);
       const g = M.lit || (M.lit = new Map()); for (const [i, n, w] of lit) g.set(i, [n[0], n[1], n[2], w]);
