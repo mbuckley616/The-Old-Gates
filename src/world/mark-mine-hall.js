@@ -20,10 +20,10 @@ export const LAMPS = [
   [1.7, 28, 18, 6, 9], [1.7, 20.5, 18, 6, 9],
 ];
 /* a face given by its corners and the side it is seen from */
-const seen = (M, a, b, c, d, n, ...k) => { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - a[0], d[1] - a[1], d[2] - a[2]], x = u[1] * v[2] - u[2] * v[1], y = u[2] * v[0] - u[0] * v[2], z = u[0] * v[1] - u[1] * v[0]; if (x * n[0] + y * n[1] + z * n[2] >= 0) M.quad(a, b, c, d, ...k); else M.quad(b, a, d, c, k[1] ?? 1, k[0] ?? 1, k[3] ?? 1, k[2] ?? 1); };
+export const seen = (M, a, b, c, d, n, ...k) => { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - a[0], d[1] - a[1], d[2] - a[2]], x = u[1] * v[2] - u[2] * v[1], y = u[2] * v[0] - u[0] * v[2], z = u[0] * v[1] - u[1] * v[0]; if (x * n[0] + y * n[1] + z * n[2] >= 0) M.quad(a, b, c, d, ...k); else M.quad(b, a, d, c, k[1] ?? 1, k[0] ?? 1, k[3] ?? 1, k[2] ?? 1); };
 const inkRock = (M, s, rust = 0) => M.ink(hash(s, 3) < rust ? RUST[Math.floor(hash(s, 5) * 3)] : ROCK[Math.floor(hash(s) * 4)], SURF.plain, 0.12);
 /* bare rock: its shape only. What colour it is, is worked out where it is drawn (`bedrock`, mark-mine-crystal.js), and its corners are worn round at the end (`worn`) */
-function crag(M, a, b, c, d, n) {
+export function crag(M, a, b, c, d, n) {
   M.ink(0x5b5c62, SURF.plain, 0); const one = (p, q, r) => { const u = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], w = [r[0] - p[0], r[1] - p[1], r[2] - p[2]];
     (u[1] * w[2] - u[2] * w[1]) * n[0] + (u[2] * w[0] - u[0] * w[2]) * n[1] + (u[0] * w[1] - u[1] * w[0]) * n[2] >= 0 ? M.tri(p, q, r) : M.tri(p, r, q); };
   if (Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]) < Math.hypot(b[0] - d[0], b[1] - d[1], b[2] - d[2])) { one(a, b, c); one(a, c, d); } else { one(a, b, d); one(b, c, d); }
@@ -49,7 +49,7 @@ function stair(M, zone, { a, b, w }, open) {
   const k = Math.round(L / 5); for (let i = 1; i < k; i++) for (const s of [-1, 1]) { const q = at(i / k, s * (w - 0.1), -0.3), g = P.level(q[0], q[2]); if (q[1] - g < 0.5) continue; bar(M, q, [q[0], g - 0.2, q[2]], 0.12, TIMBER[1]); zone.box(q[0], q[2], 0.14, 0.14, yaw, g - 1, q[1]); if (s < 0) { const r = at(i / k, w - 0.1, -0.3); bar(M, [q[0], lerp(g, q[1], 0.3), q[2]], [r[0], q[1] - 0.2, r[2]], 0.07, TIMBER[2]); } }
 }
 const rail = (M, zone, a, b, y) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 2.2)); for (const h of [0.55, 1.05]) bar(M, [a[0], y + h, a[1]], [b[0], y + h, b[1]], 0.045, TIMBER[2]); for (let i = 0; i <= n; i++) { const k = i / n; bar(M, [lerp(a[0], b[0], k), y - 0.3, lerp(a[1], b[1], k)], [lerp(a[0], b[0], k), y + 1.1, lerp(a[1], b[1], k)], 0.055, TIMBER[0]); } zone.wall(a[0], a[1], b[0], b[1], 0.12, y - 0.5, y + 1.05); };
-const lump = (M, x, y, z, r, s, rust = 0.2) => { const N = 6, p = (i, j) => { const a = i / N * TAU + s, e = [0, 0.75, 1, 0.6, 0][j] * r * (0.8 + 0.4 * hash(i % N, j, s)); return [x + Math.cos(a) * e, y + [-0.5, -0.3, 0.1, 0.55, 0.7][j] * r * 1.3, z + Math.sin(a) * e]; }; for (let j = 0; j < 4; j++) for (let i = 0; i < N; i++) { inkRock(M, s + i * 3 + j * 17, rust); const a = p(i, j), b = p(i + 1, j), c = p(i + 1, j + 1), d = p(i, j + 1); seen(M, a, b, c, d, [(a[0] + b[0]) / 2 - x, (a[1] + d[1]) / 2 - y, (a[2] + b[2]) / 2 - z]); } };
+export const lump = (M, x, y, z, r, s, rust = 0.2) => { const N = 6, p = (i, j) => { const a = i / N * TAU + s, e = [0, 0.75, 1, 0.6, 0][j] * r * (0.8 + 0.4 * hash(i % N, j, s)); return [x + Math.cos(a) * e, y + [-0.5, -0.3, 0.1, 0.55, 0.7][j] * r * 1.3, z + Math.sin(a) * e]; }; for (let j = 0; j < 4; j++) for (let i = 0; i < N; i++) { inkRock(M, s + i * 3 + j * 17, rust); const a = p(i, j), b = p(i + 1, j), c = p(i + 1, j + 1), d = p(i, j + 1); seen(M, a, b, c, d, [(a[0] + b[0]) / 2 - x, (a[1] + d[1]) / 2 - y, (a[2] + b[2]) / 2 - z]); } };
 const lamp = (M, x, y, z, post) => { M.ink(0xffc070, SURF.window, 0.02).box(x, y, z, 0.1, 0.14, 0.1); M.ink(IRON, SURF.plain, 0.05).box(x, y + 0.19, z, 0.15, 0.04, 0.15); M.box(x, y - 0.18, z, 0.13, 0.03, 0.13); for (const [a, b] of [[-1, -1], [1, 1], [-1, 1], [1, -1]]) M.box(x + a * 0.12, y, z + b * 0.12, 0.012, 0.17, 0.012); if (post !== undefined) bar(M, [x + 0.3, post - 0.2, z], [x + 0.3, y + 0.45, z], 0.06, TIMBER[1]), bar(M, [x + 0.36, y + 0.4, z], [x - 0.05, y + 0.4, z], 0.04, TIMBER[1]); };
 
 export function* hall(g, zone) {
@@ -59,6 +59,7 @@ export function* hall(g, zone) {
   for (let j = 0; j < ROWS; j++) for (let i = 0; i < N; i++) {
     const a = wall(i, j), b = wall(i + 1, j), c = wall(i + 1, j + 1), d = wall(i, j + 1), mx = (a[0] + b[0]) / 2, mz = (a[2] + b[2]) / 2, low = Math.min(...[[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]].map(([u, v]) => P.level(mx * 0.95 + u, mz * 0.95 + v))); if (d[1] < low - 0.6 && c[1] < low - 0.6) continue;
     if (Math.abs(mx) < 2.2 && mz < 0 && d[1] < FOOT + 5.2) continue;   /* where they broke through */
+    if (mx < 0 && Math.abs(mz - P.TUN.z) < 2.4 && a[1] < GALLERY + 3.2 && d[1] > GALLERY - 0.2) continue;   /* and the first miners' tunnel */
     crag(M, a, b, c, d, [-mx, 0, -mz], mx < -20 && mz > 4 && a[1] > -4 ? 0.1 : 0.62);
   } yield;
   const RINGS = 10, over = (i, j) => { const a = (i % N) / N * TAU, [x, z] = P.onRim(a), k = 1 - j / RINGS; if (!j) return wall(i, ROWS); const e = j > 4 ? 4 : j > 2 ? 2 : 1, m = i % e; if (m) { const p = over(i - m, j), q = over(i - m + e, j); return p.map((v, o) => lerp(v, q[o], m / e)); } return [x * k, P.dome(x * k, z * k) + (swell(x * k / 5, z * k / 5, 3) - 0.35) * 1.7, z * k]; };
@@ -116,8 +117,7 @@ export function* hall(g, zone) {
   for (const [x0, x1, z, y, h] of [[-24, -18, 22.4, 0, 6.4], [13.5, 19.5, 23, 0, 6], [18, 24, -20.6, SHELF, 5], [-25, -19, -20.4, GALLERY, 5]]) { bar(W, [x0, y - 0.3, z], [x0, y + h, z], 0.2); bar(W, [x1, y - 0.3, z], [x1, y + h, z], 0.2); bar(W, [x0 - 0.6, y + h, z], [x1 + 0.6, y + h, z], 0.24, TIMBER[1]); for (const x of [x0, x1]) zone.box(x, z, 0.22, 0.22, 0, y - 1, y + h); }
   yield;
   /* ---------------- the gallery: the first miners', and the tunnel that came down ---------------- */
-  { const x = -33.6, z = -6.5; for (const s of [-1.7, 1.7]) { bar(W, [x, GALLERY - 0.2, z + s], [x, GALLERY + 3.2, z + s], 0.24, 0x3e3226); } bar(W, [x, GALLERY + 3.2, z - 2.3], [x, GALLERY + 3.0, z + 2.3], 0.27, 0x3e3226); M.ink(0x17171a, SURF.stone, 0.05); seen(M, [x - 0.5, GALLERY, z - 1.7], [x - 0.5, GALLERY, z + 1.7], [x - 0.5, GALLERY + 3.1, z + 1.7], [x - 0.5, GALLERY + 3.1, z - 1.7], [1, 0, 0]); let k = 0; for (const [u, h, r] of [[-1.1, 0.4, 0.8], [0, 0.45, 0.95], [1.1, 0.4, 0.8], [-0.6, 1.4, 0.75], [0.6, 1.45, 0.8], [-1.1, 2.2, 0.55], [0.05, 2.35, 0.7], [1.1, 2.3, 0.55]]) lump(M, x + 0.1, GALLERY + h, z + u, r, 300 + k++, 0.05); zone.box(x - 0.4, z, 1, 2, 0, GALLERY - 1, GALLERY + 3.4);
-    for (let i = 0; i < 7; i++) lump(M, x + 1.4 + hash(i, 60) * 2, GALLERY + 0.08, z - 2 + hash(i, 61) * 4, 0.12 + hash(i, 62) * 0.16, 320 + i, 0.05); }
+  /* (mark-stones-tunnel.js: it is dug out again by whoever has stone's charge; Session 4046) */
   /* ---------------- the hole they broke, and the room behind it ---------------- */
   { const z0 = PASS.z1 - 1.6, z1 = PASS.z0 + 0.1, n = 4, p = (i, k) => { const z = lerp(z0, z1, k / n), q = [[-1.75, 0], [-2.05, 1.5], [-1.3, 2.9], [0, 3.3], [1.35, 2.85], [2.0, 1.4], [1.75, 0]][i], w = 0.22 * (hash(i, k, 77) - 0.3); return [q[0] * (1 + w), FOOT + q[1] * (1 + (q[1] ? w * 0.6 : 0)), z]; }; for (let k = 0; k < n; k++) { for (let i = 0; i < 6; i++) { crag(M, p(i, k), p(i + 1, k), p(i + 1, k + 1), p(i, k + 1), [i < 2 ? 1 : i > 3 ? -1 : 0, i > 1 && i < 4 ? -1 : 0, 0]); } crag(M, [-2, FOOT, lerp(z0, z1, k / n)], [2, FOOT, lerp(z0, z1, k / n)], [2, FOOT, lerp(z0, z1, (k + 1) / n)], [-2, FOOT, lerp(z0, z1, (k + 1) / n)], [0, 1, 0]); }
     /* the wall of the hollow round the hole */
