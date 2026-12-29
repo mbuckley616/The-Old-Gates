@@ -44,6 +44,9 @@ hull_burst@0.9 A plank breaks and the sea comes in
 hull_leak@0.6 Water running in below
 hull_pump@0.45 One stroke of the pump
 hull_nail@0.8 A nail driven into wet oak`],
+['Places', 4099, 'The Mark: the dead beacon', `
+beacon_gust The wind gets up at the old beacon, and hits
+beacon_chain@0.6 The basket’s chain knocks in the wind`],
 ['The sea and the ship', 4014, 'The whirlpool', `
 *whirl@0.8 The sea going down round a rock
 whirl_take The water pulls you under
