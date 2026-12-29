@@ -530,7 +530,7 @@ export const Schools = {
   },
   /* THE LAST OF THE MAGIC (Session 3969; Michael, 28 Dec 2026: "I also want someone to feel a bit of panic if their magic starts to run low and they realize they may not make it"). `thin`, 0 to 1, is
      how far into the last third of the bar one is. Nothing is written: the light in the ice under the feet dims and fails for a moment at a time, the ice is narrower and full of holes (fx/skateice.js),
-     the edge on it is heard thin and high and in snatches, and cracks. It does nothing to you: two stumbles near the end were a script, and are gone (Session 4010) */
+     the edge on it is heard thin and high and in snatches, and cracks. It does nothing to you: two stumbles near the end were a script, and are gone */
   waning(p, dt, on) {
     const q = p.skate, m = this.free ? 1 : p.mp / Math.max(1, p.mpMax), k = q.thin = clamp((1 / 3 - m) * 3, 0, 1); q.age = (q.age || 0) + dt; if (!k) { q.gut = 1; return; }
     const t = q.age, f = Math.sin(t * 23) * Math.sin(t * 7.3 + 1) + 0.6 * Math.sin(t * 3.1); q.gut = f > 1.15 - 1.5 * k ? 0.12 : 1 - 0.45 * k; const was = q.hold; q.hold = q.gut < 0.5; if (q.hold && !was && on) G.sound?.play('ice_crack', { vol: 0.35 + 0.5 * k, pitch: 1.35 - 0.4 * k, at: p.pos });
