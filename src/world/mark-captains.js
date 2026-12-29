@@ -5,9 +5,11 @@
    WHO STANDS is worked out from the day and the world's seed, never rolled as it is asked: the first of them until he is beaten, and after that one of those whose token you have not had.
    WHAT IS KEPT is the character's (`S.c.met`), each by its name and no count anywhere:
      captain:<id>          the day you beat them            captain:<id>:shard   the weight was let go for that token
+     captain:<id>:broke    its shard broke at the anvil, and another has not been bought
      captain:<id>:piece    what was made for it             captains:lost        the day you were beaten: nobody fights you twice in a day */
 import { G } from '../game/ctx.js';
 import { S, give, take, count } from '../game/state.js';
+import { errand } from '../game/questmarks.js';
 import { rng } from '../core/util.js';
 
 /* `sign`, `c`, `q`: whose tower and flag at the keep is theirs (`SEVEN`, mark-keep-kit.js). `built`: their fight is. In the order they are to be met by one who asks who is worst */
@@ -43,6 +45,12 @@ export function strikeFor(id) { S.c.met[key(id, 'shard')] = true; G.emit('captai
 /* one token for one piece: the first whose shard has been had, else the first there is */
 export function spend(kind) { const L = tokens(), c = L.find((q) => met()[key(q.id, 'shard')]) || L[0]; if (!c) return false; S.c.met[key(c.id, 'piece')] = kind; S.c.met[key(c.id, 'shard')] = true; if (count(TOKEN(c.id))) take(TOKEN(c.id), 1); G.emit('captains', c.id); return true; }
 
+/* its shard is in pieces, and she has another for gold: the token is still good */
+const inWork = () => tokens().find((q) => met()[key(q.id, 'shard')]) || null;
+export const broke = () => { const c = inWork(); return !!c && !!met()[key(c.id, 'broke')]; };
+export function breakIt() { const c = inWork(); if (c) S.c.met[key(c.id, 'broke')] = true; }
+export function mended() { const c = inWork(); if (c) S.c.met[key(c.id, 'broke')] = false; }
+
 /* ---------------- who stands ---------------- */
 /* on a day: whoever you beat that day is still there for the rest of it. With every token had it is any of them, for the sport of it, and there is nothing to win */
 export function stands(day = today()) {
@@ -51,5 +59,12 @@ export function stands(day = today()) {
 }
 export const anyLeft = () => CAPTAINS.some((c) => c.built && !won(c.id));
 export const howMany = (n) => NUM[n] || String(n);
+/* WHERE IT GOES NEXT, for the compass, the maps and the marks in the world: once somebody has said it to you (the breaker, the man at the weight) or you have a token. It is no quest */
+errand(() => {
+  if (!S.c || !S.w) return null; const t = tokens(), row = (o) => [{ key: 'captains', name: 'A Captain’s Token', ...o }], mine = { zone: 'mark-mine' };
+  if (t.length) return count('adamant_shard') || broke() ? row({ on: 'person', words: 'The breaker', x: 8.3, y: 0, z: 18.3, ...mine }) : owed() ? row({ on: 'thing', words: 'The weight', x: 9.6, y: -12, z: -7, ...mine }) : row({ on: 'area', r: 9, words: 'Your shard, at the bottom', x: 9, y: -34, z: 6, ...mine });
+  if (!met()['captains:asked'] || !anyLeft() || lost() || won(stands().id) === today()) return null; return row({ on: 'person', words: stands().name + (inHours(G.sky ? G.sky.hour : 12) ? ', until four' : ', from nine until four'), x: 740, z: -320, zone: 'mark' });
+});
+
 /* for a jump-in: every other of them has been beaten and had his piece, some days ago, and this one stands there */
 export function onlyLeft(id) { S.w.day = Math.max(S.w.day || 1, 9); for (const c of CAPTAINS) if (c.id !== id && c.built) { S.c.met[key(c.id)] = 1; S.c.met[key(c.id, 'shard')] = true; S.c.met[key(c.id, 'piece')] = 'dagger'; } }

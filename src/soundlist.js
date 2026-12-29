@@ -656,6 +656,7 @@ mm_wind The weight is wound up
 mm_strike The weight lands, and the green stone rings
 mm_flake@0.5 A flake struck off
 *mm_pick@0.8 A miner’s hammer
+mm_shatter@0.9 A shard breaks under the hammer
 mm_cage The cage going down
 *mm_cage_down The cage lands
 mm_bar@0.8 The bar lifted off the hole they shut

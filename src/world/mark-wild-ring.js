@@ -195,7 +195,7 @@ G.ringOfShields = { spare: (p, from) => !!live && G.zone === 'mark' && live.spar
 
 /* ---------------- one knee ---------------- */
 const down = (give) => ({ kind: 'knee', k: 0, h: 0, give, pose(P, an, e, h, hy) {
-  const br = Math.sin(an.t * 3.4), g = this.give; an.f0.set(0.12, 0.12, 0.34); an.f1.set(-0.16, 0.085, -0.3); P.rw = 1; P.lw = 1; P.lh.set(g ? 0.02 : -0.2, g ? 1.1 : 0.62, g ? -0.62 : -0.4); P.rh.set(0.36, 0.72, -0.2); P.rd.set(0.05, -0.93, -0.36); P.twist = g ? 0.1 : 0; P.lean = 0.3 - 0.16 * g + br * 0.03 * e; P.head = g ? -0.1 : 0.3; return hy + (0.5 + br * 0.005 - hy) * e;
+  const br = Math.sin(an.t * 3.4), g = this.give; an.f0.set(0.12, 0.12, 0.34); an.f1.set(-0.16, 0.085, -0.3); P.rw = 1; P.lw = 1; P.lh.set(-0.24, g ? 0.98 : 0.66, g ? -0.36 : -0.4); P.rh.set(0.36, 0.72, -0.2); P.rd.set(0.05, -0.93, -0.36); P.twist = g ? 0.1 : 0; P.lean = 0.3 - 0.16 * g + br * 0.03 * e; P.head = g ? -0.1 : 0.3; return hy + (0.5 + br * 0.005 - hy) * e;
 } });
 const YOURS = down(0);
 /* what every captain keeps, whoever he is */
@@ -204,7 +204,7 @@ export function fit(f) {
   /* until it has begun, nothing reaches them: a shaft from outside is taken on the shield */
   f.meets = () => { const g = ring(); return f.eased || (!!g && g.id === f.id && g.st !== 'shut'); };
   f.onDie = () => { const g = ring(); if (f.eased) { f.hp = Math.max(1, f.hp); return; } f.hp = 1; f.act = null; f.release(); f.mode = 'move'; f.block = false; f.vel.set(0, 0, 0); f.cp.seq.length = 0; f.cp.man = f.cp.next = null; if (g) g.won(f); };
-  const up = f.anim.update.bind(f.anim); f.anim.update = (dt, s) => { s.rest = f.knee.k > 0.01 ? f.knee : null; if (s.rest) { s.armed = true; s.block = false; } up(dt, s); };
+  const up = f.anim.update.bind(f.anim); f.anim.update = (dt, s) => { s.rest = f.knee.k > 0.01 ? f.knee : null; if (s.rest) { s.armed = true; s.block = !!f.anim.shield; } up(dt, s); };
 }
 const speak = (f, how) => { SAY.f = f; SAY.how = how; startTalk('mark_captain', f); };
 /* one who has been beaten, or has beaten you, or was before today was over: he stands there, and has a word for you. True: he has done his thinking */
