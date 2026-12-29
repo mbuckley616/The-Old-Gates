@@ -1,0 +1,47 @@
+/* The map and its levels (src/ui/atlas.js; Session 3976). The sheet, the marks and the slips are ui/panels.css's */
+.at-map{cursor:grab;touch-action:none;user-select:none}
+.at-map.is-in{cursor:pointer}
+.at-map.is-drag{cursor:grabbing}
+.at-lays,.at-sheet,.at-names,.at-shapes{position:absolute;inset:0;pointer-events:none}
+.at-map .at-sheet canvas{inset:auto;left:0;top:0;transform-origin:0 0;opacity:0;transition:opacity .32s}
+.at-map .at-sheet canvas.is-in{opacity:1}
+.at-shapes{width:100%;height:100%;z-index:1;overflow:hidden}
+.at-shapes path{fill:transparent;stroke:transparent;stroke-width:1.2px;vector-effect:non-scaling-stroke;stroke-linejoin:round;transition:fill .16s,stroke .16s}
+.at-shapes .at-region.is-on{stroke:rgba(64,36,12,.5);stroke-dasharray:5 4}
+.at-shapes .at-region.is-on.is-far{fill:rgba(214,196,152,.5)}
+.at-shapes .at-town.is-on{stroke:rgba(122,31,16,.42)}
+.at-shapes path.is-lit{fill:rgba(255,236,170,.34);stroke:#7a1f10;stroke-width:2.2px;stroke-dasharray:none}
+.at-shapes .at-region.is-lit.is-far,.at-shapes .at-isle.is-lit:not(:first-child){fill:rgba(240,226,188,.4);stroke:rgba(64,36,12,.75)}
+.at-country{font:calc(var(--ms)*.033)/1 var(--display);letter-spacing:.08em;color:var(--rubric)}
+.at-country,.at-isle-name{animation:at-come .5s .25s both}
+.at-isle-name{font:calc(var(--ms)*.044)/1 var(--display);letter-spacing:.14em;animation:none}
+@keyframes at-come{from{opacity:0}}
+.at-map .pn-marks{z-index:2}
+.at-tops{z-index:1}
+.at-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2em .4em;margin-bottom:.9em}
+.at-line i{font-style:normal;color:var(--ink-small)}
+.at-how{margin:.7em 0 0}
+.pn-errand.is-door{cursor:pointer}
+.pn-errand.is-door:hover{background:rgba(120,80,30,.09)}
+.pn-errand.is-main b{color:var(--rubric)}
+/* where something is to be found: a ring of the red ink, and its name under it */
+.at-rings circle{fill:rgba(200,140,20,.13);stroke:#9a5a10;stroke-width:1.8px;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}
+.at-area b{opacity:0}
+.at-map .pn-mark:not(.is-main):not(.pn-rest):not(.is-hot) b{opacity:.8}
+.at-map .pn-mark.at-area:not(.is-hot) b{opacity:0}
+.at-map .pn-mark.is-main b{font-size:calc(var(--ms)*.044)}
+/* where one may travel to, from a rest */
+.at-map .is-road{cursor:pointer;z-index:4}
+.at-map .is-road b::before{content:'';position:absolute;inset:-35% -30%;border-radius:50%;box-shadow:0 0 0 1.5px var(--rubric),0 0 0 4px rgba(243,228,189,.6);background:rgba(255,240,190,.55);z-index:-1}
+.at-map .is-road.is-small b{width:calc(var(--ms)*.019);height:calc(var(--ms)*.022)}
+/* a town's doors */
+.at-sign{position:absolute;z-index:3;width:calc(var(--ms)*.037);height:calc(var(--ms)*.037);margin:calc(var(--ms)*-.0185);pointer-events:auto;cursor:help;transition:transform .15s}
+.at-sign.is-back{width:calc(var(--ms)*.022);height:calc(var(--ms)*.022);margin:calc(var(--ms)*-.011);z-index:2}
+.at-sign svg,.pn-key .at-k-sign svg{display:block;width:100%;height:100%;overflow:visible}
+.at-sign.is-hot{transform:scale(1.35);z-index:6}
+.pn-key .at-k-sign{width:1.25em;height:1.25em;margin:0 auto}
+.at-sign{opacity:var(--in,1)}
+.at-map.is-town .pn-mark:not(.pn-rest){z-index:4}
+.at-map.is-town .pn-mark:not(.pn-rest) b{top:calc(var(--ms)*-.026)}
+.at-names.is-town .pn-lab{padding:.12em .4em;background:rgba(240,226,188,.8);border-radius:2px;text-shadow:none}
+.at-map.is-bare .pn-wait{inset:auto 0 5% 0;z-index:4}
