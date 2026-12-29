@@ -55,7 +55,7 @@ export async function readyParts() {
 /* 'once' (over by itself), or 'on' (goes on until it is stopped), or '' (nothing answers to the name) */
 export function kindOf(name) { const n = Sound.names(), [a, b] = name.split(':'); return a === 'crowd' ? 'on' : n.once.includes(name) ? 'once' : n.held.includes(a) || (n.beds.includes(a) && (!b || a === 'roof' || PARTS[a]?.includes(b))) ? 'on' : ''; }
 /* a room of eight, round you, two of them speaking at a time; one for a hum or a snore */
-const crowd = (manner, t) => { const n = manner === 'hum' || manner === 'snore' ? 1 : 8, now = Math.floor(t / 4); return Array.from({ length: n }, (_, i) => ({ id: 'l' + i, x: Math.sin(i * 0.785 + 0.4) * (3 + i % 3), y: 0, z: -Math.cos(i * 0.785 + 0.4) * (3 + i % 3), v: i, rate: 0.95 + (i % 4) * 0.03, manner, vol: manner === 'snore' ? 0.3 : manner === 'hum' ? 0.32 : 1, on: n === 1 || i % 4 === now % 4 || (manner !== 'talk' && i % 4 === (now + 2) % 4) })); };
+const crowd = (manner, t) => { const n = manner === 'hum' || manner === 'dirge' || manner === 'snore' ? 1 : 8, now = Math.floor(t / 4); return Array.from({ length: n }, (_, i) => ({ id: 'l' + i, x: Math.sin(i * 0.785 + 0.4) * (3 + i % 3), y: 0, z: -Math.cos(i * 0.785 + 0.4) * (3 + i % 3), v: i, rate: 0.95 + (i % 4) * 0.03, manner, vol: manner === 'snore' ? 0.3 : manner === 'hum' ? 0.32 : 1, on: n === 1 || i % 4 === now % 4 || (manner !== 'talk' && i % 4 === (now + 2) % 4) })); };
 /* begin it. One that goes on hands back what must be called every frame with the seconds since; `stopAll` ends it */
 export function begin(name, vol = 1) {
   const [a, b] = name.split(':'), n = Sound.names();
