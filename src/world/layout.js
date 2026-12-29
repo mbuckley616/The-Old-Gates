@@ -50,7 +50,7 @@ export const SITES = {
 /* the oratory is a room too (Session 3241), though it is no house: its walls, as `buildVale` draws them round SITES.oratory */
 export const ORATORY = { id: 'oratory', kind: 'oratory', x: SITES.oratory.x, z: SITES.oratory.z, yaw: SITES.oratory.yaw, w: 7.2, d: 12.4, room: true };
 export const FOLK = {
-  bram: { x: -22.2, z: 127.6, yaw: 1.2, name: 'Bram', title: 'Smith of Ashenmoor', gesture: 'hammer' },
+  bram: { x: -22.622, z: 128.07, yaw: 1.2, name: 'Bram', title: 'Smith of Ashenmoor', gesture: 'hammer', mark: [0.155, 0.8, -0.865] },
   edna: { x: -80, z: 146.4, yaw: S, name: 'Edna', title: 'Healer' },
   mira: { x: -35, z: 186.4, yaw: W, name: 'Mira', title: 'Apothecary' },
   barnaby: { x: -55, z: 143, yaw: S, name: 'Barnaby', title: 'Goods and Sundries' },
@@ -96,6 +96,7 @@ export const TOWN = [
 // where a quest's mark points: someone, or somewhere
 export const MARKS = {
   village: { x: -40, z: 150 }, gate: SITES.gate, den: SITES.den, ruin: SITES.ruin, sigil: { x: 0, z: -252, zone: 'gate' }, hall: { x: 0, z: -40, zone: 'gate' },
+  meadows: { x: 195, z: 150 }, north_road: { x: -320, z: 940, zone: 'ironhaven' },   /* where Mira's moonwort grows, and the road Corwin sends you by (game/questmarks.js; Session 3977) */
 };
 for (const k in FOLK) MARKS[k] = FOLK[k];
 /* How dangerous a place is, from 1 (the plan's item 1.10, Michael's of 7 Dec 2026): the vale is the home ring, 1; the

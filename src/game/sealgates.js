@@ -27,7 +27,7 @@ export const GATES = {
   gaoth: {
     id: 'gaoth', zone: 'gate', element: 'wind',
     /* whoever holds the ground before the seal, dead or not: the Sky Leviathan in the first act, the Warden on the road before it */
-    down: () => (acting() ? !!S.w.dead['leviathan:0'] : !!S.w.dead.warden),
+    down: () => { const id = acting() ? 'leviathan:0' : 'warden'; return !!S.w.dead[id] && !(G.coming && G.coming(id)); } /* (and not while it is still coming apart: fx/unmake.js) */,
     quest: () => (acting() ? SPINE.wind : 'strange_markings'), log: LOG,
     /* what else the story hangs on it, done in the seal's first instant and saved with it */
     done(how) { if (acting()) { setFlag(LIT); G.player.mp = G.player.mpMax; } else S.w.sigil = how === 'mend' ? 'seal' : 'tear'; },

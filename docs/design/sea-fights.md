@@ -27,8 +27,9 @@ You may turn the tables at any time once she is alongside: jump to her deck and 
 
 ## What it costs, and what is won
 - **The ship is never lost.** Nothing here damages her, and no crew takes her.
-- **If you fall,** they take part of the coin you carry and go. You wake at the wheel of your own ship, with the sea empty. (Not built: on the
-  three links, falling begins the link again.)
+- **If you fall,** you are not dead yet (Session 3972; his idea, 28 Dec 2026). You are on one knee, and their captain, or the mate, or the ship's
+  boy, asks for a third of your coin and the trade goods you carry. Pay, and you are at your own wheel, and no raider makes for you for a week.
+  Say no, and you get up with health for one blow, and may die of it. Links: `raid-yield`, `raid-refuse`, `raid-boy`.
 - **What is won:** what each man drops, and one chest on her deck, better than a chest ashore of the same danger. Three clean cuts of the rope and she
   gives up: you are safe, and win nothing.
 

@@ -151,7 +151,7 @@ async function read() {
       const Q = await import('./src/game/quests.js'), L = await import('./src/world/layout.js'), St = await import('./src/game/state.js');
       const f = (v) => (typeof v === 'function' ? { fn: v.toString() } : v), src = (v) => (v ? v.toString() : null);
       const talk = {};
-      for (const id in Q.TALK) {
+      for (const id in Q.TALK) { if (id.startsWith('raid:')) continue;   /* (these are asked below, with a price) */
         const t = Q.TALK[id], who = (L.FOLK && (L.FOLK[id] || L.FOLK[id + '1'])) || {};   // the camp's guards share one conversation
         talk[id] = { name: who.name || t.name || id, title: who.title || t.title || '', root: t.root.toString(), nodes: {} };
         for (const n in t.nodes) { const x = t.nodes[n]; talk[id].nodes[n] = { text: f(x[0]), enter: src(x[2]), opts: (x[1] || []).map((o) => ({ label: f(o[0]), to: f(o[1]), when: src(o[2]), does: src(o[3]) })) }; }
@@ -172,7 +172,11 @@ async function read() {
       const { tollTalk } = await import('./src/game/toll-talk.js'), did = [], has = {}, Tt = tollTalk({ is: (k) => has[k], set: () => {}, act: (k) => did.push(k), how: (k) => did.push('how:' + k) }), purse = (n) => { G.S.c.gold = n; };
       const seen = (fn) => { if (!fn) return []; did.length = 0; purse(500); fn(); const d = G.S.c.gold - 500; return [...(d ? ['gold:' + d] : []), ...did]; }, toll = {};
       for (const n in Tt.nodes) { const x = Tt.nodes[n]; toll[n] = { say: x[0], tell: x[3] || '', does: seen(x[2]), opts: x[1].map((o) => { let when = ''; if (o[2]) { purse(0); if (o[2]()) when = 'none'; else { let k = 1; for (purse(k); k < 99 && !o[2](); purse(k)) k++; when = String(k); } } return { label: o[0], to: typeof o[1] === 'function' ? o[1]() : o[1] || null, when, does: seen(o[3]) }; }) }; }
-      return { talk, act, toll, quests, items, opening: { says: O.SAYS, wants: O.WANTS }, build: b ? b.textContent.replace(/^build\s+/, '') : '' };
+      /* the raiders who have beaten you (src/game/raid-talk.js; Session 3972): asked of a stand-in in the same way, with a price as it is on a purse of ninety */
+      const { raidTalk } = await import('./src/game/raid-talk.js'), dids = [], Rt = raidTalk({ price: () => ({ coin: 30, goods: [], words: 'A third of your coin, that is 30', label: '30 gold' }), begs: () => false, back: () => 30, act: (k) => dids.push(k) }), raid = {};
+      const what = (fn) => { if (!fn) return []; dids.length = 0; fn(); return [...dids]; }, said = (v) => String(typeof v === 'function' ? v() : v);
+      for (const id in Rt) { raid[id] = { name: Rt[id].name, title: Rt[id].title, nodes: {} }; for (const n in Rt[id].nodes) { const x = Rt[id].nodes[n]; raid[id].nodes[n] = { say: said(x[0]), tell: x[3] || '', does: what(x[2]), opts: x[1].map((o) => ({ label: said(o[0]), to: o[1] || null, does: what(o[3]) })) }; } }
+      return { talk, act, toll, raid, quests, items, opening: { says: O.SAYS, wants: O.WANTS }, build: b ? b.textContent.replace(/^build\s+/, '') : '' };
     });
   } finally { await game.close(); }
 }
@@ -264,6 +268,8 @@ for (const [src, set, first, WHO] of [
   ['src/game/wick-words.js', 'wick', 86, [['WAT', 'wat', 'Wat, the stablemaster', 'The stable yard at Hearthwick'], ['ODA', 'oda', 'Oda, who keeps the inn', 'The inn at Hearthwick']]],
   ['src/game/wick-smith-words.js', 'wick', 88, [['DUNSTAN', 'dunstan', 'Dunstan, the smith', 'The smithy on the road at Hearthwick. Bram taught him'], ['RIDER', 'rider', 'The quiet rider', 'Wat’s stable, a week after you chose for the horses']]],
   ['src/game/wick-after-words.js', 'wick', 96, [['NESSA', 'nessa', 'Nessa, after the fire', 'Hearthwick, once Ashenmoor has burned', 'after'], ['BARNABY', 'barnaby', 'Barnaby, after the fire', 'Hearthwick, once Ashenmoor has burned', 'after'], ['MIRA', 'mira', 'Mira, after the fire', 'Hearthwick, once Ashenmoor has burned', 'after'], ['TOM', 'tom', 'Tom, after the fire', 'Hearthwick, once Ashenmoor has burned', 'after']]],
+  ['src/game/wick-folk-words.js', 'wick', 91, [['SORCHA', 'sorcha', 'Sorcha, the inn’s girl', 'The inn at Hearthwick, by the wall of tags'], ['AOIFE', 'aoife', 'Aoife, the miller', 'The mill at Hearthwick'], ['HILD', 'hild', 'Hild, mason and gravekeeper', 'The graveyard at Hearthwick'], ['GODRIC', 'godric', 'Godric, the trader', 'The counter by the road at Hearthwick'], ['NINTH', 'nine', 'The miller’s child', 'The top of the ruined tower at Greywatch, then home']]],
+  ['src/game/ship-words.js', 'ship', 100, [['THURSTAN', 'thurstan', 'Thurstan, who offers you a ship', 'The Herald’s Office in Ironhaven, in the second act'], ['RENAUD', 'renaud', 'Renaud, the harbour master', 'The harbour office at Portclare'], ['GERVASE', 'gervase', 'Gervase, who was her carpenter', 'The bench outside the harbour office at Portclare'], ['THIBAULT', 'thibault', 'Thibault, the garrison', 'The top of the old fort’s tower at Portclare']]],
   ['src/game/varek-gate-words.js', 'varek', 79, [['VAREK_WIND', 'gate', 'Varek, at the Wind gate', 'As the great gate of wind gives its power, whichever way you chose']]],
 ]) {
   const root = new URL('../../', import.meta.url), words = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(new URL(src, root), 'utf8')));
@@ -294,6 +300,28 @@ for (const [src, set, first, WHO] of [
   for (const n in T) { const [say, opts, , tell] = T[n]; nodes[n] = { ...(tell ? { tell: [{ when: '', text: tell }] } : {}), say: [{ when: '', text: say }], does: [], opts: opts.map(([label, to, has, act]) => ({ label, to, when: has ? 'you have 1 gold' : '', does: act ? ['You pay 1 gold'] : [], act: false })) }; lines++; choices += opts.length; }
   docs['talk/toll-count'] = { name: 'The Crown’s Counter', title: 'The toll officer again, a couple of days later, further up the Deepwood’s road. He stops you himself', kind: 'game', order: 90.5, build: K.build, at: now, src,
     starts: [{ when: 'He stops you', to: 'halt' }, { when: 'You speak to him again', to: 'again' }], nodes }; order++;
+}
+// The three who may ask you for your purse when raiders have beaten you at sea (Session 3972).
+{
+  const ENDS = { yield: 'You hand over what was asked, and they go home', all: 'He takes the little there is', let: 'They let you off', refuse: 'You get up and fight on, one blow from death', paid: 'He pays you, and they go home', spared: 'They go home for nothing' }; let at = 0;
+  const WHERE = { captain: 'Raiders have beaten you at sea. He asks while he lives', mate: 'The same, if the captain is dead', boy: 'The same, if the mate is dead too' };
+  for (const id in K.raid) {
+    const T = K.raid[id], who = id.split(':')[1], nodes = {}, starts = { ask: 'You are down, and he asks', poor: 'You are down, with next to nothing on you', beg: 'You said no, and won' };
+    for (const n in T.nodes) { const x = T.nodes[n], end = (l) => l.map((k) => ENDS[k] || (console.error('the raiders: ' + k), k)); nodes[n] = { ...(x.tell ? { tell: [{ when: '', text: x.tell }] } : {}), say: [{ when: '', text: x.say }], does: end(x.does), opts: x.opts.map((o) => ({ label: o.label, to: o.to, when: '', does: end(o.does), act: false })) }; lines++; choices += x.opts.length; }
+    docs['talk/raid-' + who] = { name: T.name, title: WHERE[who], kind: 'game', order: 105 + at++, build: K.build, at: now, src: 'src/game/raid-talk.js', starts: Object.entries(starts).map(([to, when]) => ({ when, to })), nodes }; order++;
+  }
+}
+// Your ship's crew (Session 3953): every word of src/game/crew-words.js as it stands. At supper more than one speaks, so a night is one text with who says what; what is called out is one line a place.
+{
+  const src = 'src/game/crew-words.js', W = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(new URL('../../' + src, import.meta.url), 'utf8'))), WHO = { gervase: 'Gervase', sera: 'Sera', idir: 'Idir' };
+  const rows = (v) => (typeof v === 'string' ? [{ when: '', text: v }] : (v || []).map(([when, text]) => ({ when, text }))), put = (id, name, title, at, starts, nodes) => { docs['talk/crew-' + id] = { name, title, kind: 'game', order: 110 + at, build: K.build, at: now, src, starts: starts.map(([when, to]) => ({ when, to })), nodes }; order++; for (const n in nodes) { lines += nodes[n].say.length; choices += nodes[n].opts.length; } };
+  const tree = (t) => Object.fromEntries(Object.entries(t).map(([n, x]) => [n, { ...(x.tell ? { tell: rows(x.tell) } : {}), say: rows(x.say), does: [], opts: (x.opts || []).map(([label, to, when]) => ({ label, to: to || null, when: when || '', does: [], act: label[0] === '(' })) }]));
+  put('gervase-home', 'Gervase, on his bench', 'Portclare, once your ship floats. He asks to be taken round the harbour', 0, [['Your ship is in the water', 'home'], ['You said not today', 'again'], ['He is on his way to her', 'hat']], tree(W.GERVASE_HOME));
+  for (const [key, id, name, title, at] of [['GERVASE', 'gervase', 'Gervase, aboard', 'Your ship: on his round of the harbour, and as one of the crew', 1], ['SERA', 'sera', 'Sera, on the quay and aboard', 'Portclare by night, once Ashenmoor has burned; then your ship', 2], ['IDIR', 'idir', 'Idir and his three soups', 'Portclare; then your ship’s stove', 3], ['FINN', 'finn', 'Finn, on the quay', 'Portclare, when you dock', 4]]) put(id, name, title, at, W[key].starts, tree(W[key].nodes));
+  const nights = {}; W.SUPPERS.forEach((q) => { nights[q.id] = { say: [{ when: '', text: q.say.map(([w, t]) => WHO[w] + ': ' + t).join('\n') }], does: [], opts: (q.opts || []).map(([label, , ], i) => ({ label, to: q.id + '-' + (i + 1), when: '', does: [], act: false })) }; (q.opts || []).forEach(([, w, t], i) => { nights[q.id + '-' + (i + 1)] = { say: [{ when: '', text: WHO[w] + ': ' + t }], does: [], opts: [] }; }); });
+  put('suppers', 'Supper aboard', 'Your ship, from seven to half past eight. One of these a night, by who is at the table', 5, W.SUPPERS.map((q) => [q.needs.map((w) => WHO[w]).join(', ') + (q.needs.length > 1 ? ' at the table' : ' alone with you'), q.id]), nights);
+  const said = {}, begin = []; for (const [n, v] of Object.entries(W.SAID)) { const l = typeof v === 'string' ? ['Sera: ' + v] : typeof v[0] === 'string' ? [v[0] + ': ' + v[1]] : v.map(([w, t]) => w + ': ' + t); said[n] = { say: l.map((text, i) => ({ when: l.length > 1 ? 'number ' + (i + 1) : '', text })), does: [], opts: [] }; begin.push([({ start: 'You set off with Gervase', floats: 'Round each float', scrape: 'You scrape her side', scrapeHome: 'You scrape her on the way home', near: 'Coming in', renaud: 'Renaud, to himself' })[n] || 'Sera sees: ' + n, n]); }
+  put('said', 'Called out aboard', 'Your ship. Said without your stopping to hear it; {way} is ahead, or off to one side', 6, begin, said);
 }
 // The masters of the trading ships (Session 3937): one short tree each, four of them, their words read out of src/game/seamasters.js as it stands. What a ship says of her own way is in square brackets.
 {

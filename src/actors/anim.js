@@ -12,6 +12,7 @@ import { Air } from './glide-pose.js';   /* how loose a glider's body is (Sessio
 import { Hang } from './hang.js';   /* what hangs at the hip and on the back (Session 3686) */
 import { carrierFor, strapFor, tie, fill, CASE } from './scabbard.js';   /* and what a weapon is carried in (Session 3688) */
 import { climbBody } from './climb.js';   /* hand over hand, and over an edge (Session 3905) */
+import { forging } from './hammering.js';   /* a hammer brought down square (Session 3973) */
 import { swimBody, Flow } from './underwater-pose.js';   /* (Sessions 3614 and 3648) */
 
 const V3 = THREE.Vector3, QT = THREE.Quaternion;
@@ -74,7 +75,7 @@ export function sampleMove(keys, t, hand, dir, o) {
   o.twist = lerp(a[7] || 0, b[7] || 0, u); o.lean = lerp(a[8] || 0, b[8] || 0, u); o.crouch = lerp(a[9] || 0, b[9] || 0, u);
 }
 
-const NUM = ['rw', 'lw', 'twist', 'lean', 'bend', 'crouch', 'curl', 'aR', 'aL', 'eR', 'eL', 'ab', 'spread', 'head', 'foldR', 'foldL', 'tuck'];
+const NUM = ['rw', 'lw', 'twist', 'lean', 'bend', 'crouch', 'curl', 'aR', 'aL', 'eR', 'eL', 'ab', 'spread', 'head', 'foldR', 'foldL', 'tuck', 'fk'];
 /* A weapon comes out and goes back in the sight of whoever is watching (his note of 9 Dec: "less like the sword is
    teleporting to the hand"). DRAW and SHEATH are how long that takes when nothing hurries it: the hand goes to the hilt
    where the weapon rides (until REACH of the way), the weapon passes into the fist (over GRIP), and the rest is the
@@ -101,7 +102,7 @@ const veer = (out, a, b, t) => { _q.setFromUnitVectors(a, b); _qi.identity().sle
 const tilt = (v, a, h) => { const y = v.y - h, z = v.z, c = Math.cos(a), sn = Math.sin(a); v.y = h + y * c - z * sn; v.z = y * sn + z * c; };
 const _ld = new V3(), _lc = new V3();
 const FOLDS = { qc: new QT(), qi: new QT(), qa: [new QT(), new QT()], qb: [new QT(), new QT()] }; for (const n of ['sr', 'sl', 'er', 'el', 'wr', 'wl', 'fr', 'fl', 'pr', 'pl', 'mid', 'ax', 'n', 'up']) FOLDS[n] = new V3();
-const mkPose = () => ({ rh: new V3(0.3, 1, -0.2), rd: new V3(0, 0, -1), lh: new V3(-0.3, 1, -0.2), rw: 0, lw: 0, twist: 0, lean: 0, bend: 0, crouch: 0, curl: 0, aR: 0, aL: 0, eR: 0.2, eL: 0.2, ab: 0.06, spread: 0, head: 0, foldR: 0, foldL: 0, tuck: 0 });
+const mkPose = () => ({ rh: new V3(0.3, 1, -0.2), rd: new V3(0, 0, -1), lh: new V3(-0.3, 1, -0.2), rw: 0, lw: 0, twist: 0, lean: 0, bend: 0, crouch: 0, curl: 0, aR: 0, aL: 0, eR: 0.2, eL: 0.2, ab: 0.06, spread: 0, head: 0, foldR: 0, foldL: 0, tuck: 0, face: new V3(0, -1, 0), fk: 0 });
 /* Arms folded (Session 3983; it was one line copied into six files, in which neither forearm lay along the chest, one fist stood thumb up at the elbow and the other hand pointed straight out).
    No pose says where a hand is: each is laid by measure on the other arm as that arm lies this frame (`_fold`, below), so it is right on any build, seated or leaning. `foldR` and `foldL` are how far
    each arm is in it. The right hand is on the outside of the left arm, just over the elbow; with `tuck` the left hand is in between the right arm and the ribs */
@@ -226,7 +227,7 @@ export class HumanAnim {
     /* how far a blade is threaded through the mouth of its scabbard: wholly while nothing hurries it, and not at all by the time a blow can land */
     this.thr = clamp((this.thr || 0) + clamp((full && !A ? 1 : 0) - (this.thr || 0), -lim, lim), 0, A ? sat(1 - 1.25 * this.turn) : 1);
     this._place(this.grip > 0);
-    if (this.inHand) { it.position.set(0, -0.075, -0.005); if (!bow) it.quaternion.identity(); }
+    if (this.inHand) { it.position.set(0, -0.075, -0.005); if (!bow) it.quaternion.identity(); if (it.userData.side && this.cur.fk > 0.002) it.quaternion.setFromAxisAngle(_y.set(0, 0, 1), Math.PI / 2 * Math.min(1, this.cur.fk)); /* (a head that lies across the hand, for blows that go round, is turned in it for one that goes down) */ }
   }
   /* after the arms are solved: where the weapon rides is found afresh for the hand to reach next frame, and while it is
      passing between there and the fist it is set between the two, so nothing of it jumps */
@@ -368,7 +369,7 @@ export class HumanAnim {
     const sk8 = s.skate && (s.mode || 'move') === 'move' ? s.skate : null; if (sk8) this.phase = sk8.ph;   /* on the schools' ice (actors/skating.js) */
     const mode = s.mode || 'move', run = sat(v / 4.5) * (sk8 ? 0.25 : 1), ph = this.phase * TAU;
     let pitch = 0, hipsY = HIPY, fw = 0, snap = 16;
-    P.rw = 0; P.lw = 0; P.twist = 0; P.bend = 0; P.curl = 0; P.spread = 0; P.head = 0; P.ab = 0.06; P.out = 0; P.foldR = P.foldL = P.tuck = 0;
+    P.rw = 0; P.lw = 0; P.twist = 0; P.bend = 0; P.curl = 0; P.spread = 0; P.head = 0; P.ab = 0.06; P.out = 0; P.foldR = P.foldL = P.tuck = 0; P.fk = 0;
     P.lean = (0.02 + 0.034 * v) * (vf >= -0.2 ? 1 : -0.5) + clamp(this.acc * 0.012, -0.12, 0.2);
     P.crouch = 0.015 + 0.013 * v;
     /* sneaking: the hips come down a third of a metre and the back goes over them; the head stays level of itself. A
@@ -444,7 +445,7 @@ export class HumanAnim {
     /* a torch is held up and out to the left whatever the other hand is doing, and never lowered */
     const torch = !!this.torch;
     if (torch) { P.lw = 0.95; P.lh.set(-0.34, 1.3 + Math.sin(ph * 2) * 0.012 * run, -0.3 + Math.sin(ph) * 0.03 * run); }
-    if (s.gesture === 'hammer') { const k = (this.t * 0.9) % 1, up = k < 0.6 ? smooth(0, 0.6, k) : 1 - smooth(0.6, 0.72, k); P.rw = 1; P.rh.set(0.28, 0.98 + up * 0.55, -0.42 + up * 0.14); P.rd.set(0, 0.25 + up * 0.75, -0.95 + up * 0.5); P.lean = 0.16 - up * 0.08; P.lw = 0.9; P.lh.set(-0.16, 0.98, -0.42); P.head = -0.25; }
+    if (s.gesture === 'hammer') { forging(P, (this.t * 0.9) % 1, s.mark); }
     else if (s.gesture === 'talk') { const k = Math.sin(this.t * 2.1) * 0.5 + 0.5, k2 = Math.sin(this.t * 1.3 + 1) * 0.5 + 0.5; P.rw = 0.8; P.rh.set(0.3 - k2 * 0.06, 1.02 + k * 0.14, -0.3 - k * 0.05); P.rd.set(0, 0.3, -1); P.twist = Math.sin(this.t * 0.7) * 0.06; }
     else if (s.gesture === 'pray') { P.rw = 1; P.lw = 1; P.rh.set(0.035, 1.28, -0.27); P.lh.set(-0.035, 1.28, -0.27); P.rd.set(0, 1, -0.2); P.head = -0.3; P.lean = 0.07; }
     else if (s.gesture === 'arms') { folded(P); }
@@ -610,13 +611,14 @@ export class HumanAnim {
     // ---- ease toward it
     const kk = 1 - Math.exp(-snap * dt), lw0 = C.lw;
     for (const n of NUM) C[n] += (P[n] - C[n]) * kk;
-    const kh = 1 - Math.exp(-(s.action && s.action.swing ? 70 : snap * 1.3) * dt);
+    /* a hammer's blow (`fk`; actors/hammering.js) is where it is asked to be as it lands, once the arm has come to it: eased as the rest is, the face would be a hand's breadth off the nail when the nail is heard */
+    const ham = this.ham = damp(this.ham || 0, P.fk, 7, dt), kh = 1 - Math.exp(-(s.action && s.action.swing ? 70 : lerp(snap * 1.3, 110, ham * ham)) * dt);
     /* the off hand in a blow, and for a moment after it, follows more slowly than the rest of the body: it trails the
        blow. And a hand that was not being placed at all starts from where it is asked for, not from wherever it was last
        asked for, which might be anywhere */
     const kl = this.loff > 0 ? 1 - Math.exp(-13 * dt) : kk; this.loff = Math.max(0, this.loff - dt);
     if (kl !== kk) C.lw = lw0 + (P.lw - lw0) * kl;
-    C.rh.lerp(P.rh, kh); C.rd.lerp(P.rd, kh); if (lw0 < 0.03) C.lh.copy(P.lh); else C.lh.lerp(P.lh, kl);
+    C.rh.lerp(P.rh, kh); C.rd.lerp(P.rd, kh); if (P.fk) C.face.lerp(P.face, kh); if (lw0 < 0.03) C.lh.copy(P.lh); else C.lh.lerp(P.lh, kl);
     this.fw = damp(this.fw, fw, mode === 'move' ? 14 : 30, dt);
     // the knock's spring
     this.flvx += (-this.flx * 190 - this.flvx * 17) * dt; this.flvz += (-this.flz * 190 - this.flvz * 17) * dt; this.flx += this.flvx * dt; this.flz += this.flvz * dt;
@@ -743,7 +745,10 @@ export class HumanAnim {
         _bd.copy(C.rd).normalize().applyQuaternion(_qr);
         _y.copy(_fd).addScaledVector(_bd, -_fd.dot(_bd));
         if (_y.lengthSq() < 0.03) _y.set(0, -1, 0).addScaledVector(_bd, _bd.y);
-        _y.normalize().negate(); _z.copy(_bd).negate(); _x.crossVectors(_y, _z);
+        _y.normalize();
+        /* a hammer's face goes first, whatever the forearm would have (actors/hammering.js) */
+        if (C.fk > 0.002) { _d.copy(C.face).applyQuaternion(_qr); _d.addScaledVector(_bd, -_d.dot(_bd)); if (_d.lengthSq() > 1e-4) _y.lerp(_d.normalize(), Math.min(1, C.fk)).normalize(); }
+        _y.negate(); _z.copy(_bd).negate(); _x.crossVectors(_y, _z);
         _qf.setFromRotationMatrix(_m.makeBasis(_x, _y, _z));
       } else _qf.copy(_qb);
       _q.copy(_qc).invert().multiply(_qa); arm.quaternion.slerp(_q, w);

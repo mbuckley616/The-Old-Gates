@@ -192,3 +192,39 @@
 .op-skip i{position:absolute;left:0;right:0;bottom:-4px;height:2px;background:#d8b46a;transform:scaleX(0);transform-origin:left}
 /* a window too narrow for a long title beside the round map: the title is set smaller (Session 3607) */
 @media (max-width:1500px){.b-title{padding:4px 3vw 6px;font-size:max(20px,2.7vw)}.b-sub{font-size:max(15px,1.4vw)}}
+/* the cold (Session 3988; ui/coldmeter.js) */
+.coldm{display:none;align-items:center;gap:8px;height:37px;margin-top:3px;position:relative;font:23px var(--fell);color:#efe2bd;text-shadow:0 0 4px #000,0 1px 3px #000}
+.coldm.on{display:flex}
+.coldm svg{width:30px;height:34px;flex:none;filter:drop-shadow(0 1px 2px #000)}
+.coldm .out{fill:rgba(12,14,18,.72);stroke:var(--bronze);stroke-width:1.3}
+.coldm .in{position:absolute;left:0;top:1.5px}
+.coldm .in path{fill:#e88a34}.coldm .in .core{fill:#ffe0a0}
+.coldm.s2 .in path{fill:#c98b62}.coldm.s2 .in .core{fill:#ecd9c4}
+.coldm.s3 .in path{fill:#8fb4d0}.coldm.s3 .in .core{fill:#e6f3fc}
+.coldm.up .in path{fill:#e88a34}.coldm.up .in .core{fill:#ffe0a0}
+.coldm.s2{color:#dcdcd6}.coldm.s3{color:#cfe6f7}
+.coldm i{width:0;height:0;border:5px solid transparent}
+.coldm.down i{border-top-color:#a9cde6;margin-top:5px}.coldm.up i{border-bottom-color:#f0a850;margin-top:-5px}
+.coldm.s3.down svg.in,.coldm.s3.down span{animation:pulse 1.1s infinite}
+.bar .iced{left:auto;right:0;width:0;background:repeating-linear-gradient(115deg,#dcebf6 0 3px,#a9c4d8 3px 5px,#eef6fc 5px 8px);box-shadow:-1px 0 0 #5d7c92}
+.coldsea{position:absolute;left:50%;top:21%;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:7px;zoom:var(--z);text-align:center;text-shadow:0 0 12px #000,0 2px 4px #000}
+.coldsea.on{display:flex}
+.coldsea b{font:600 30px var(--fell);color:#e4f3ff;letter-spacing:.02em}
+.coldsea u{width:330px;height:12px;background:rgba(8,12,18,.8);border:1px solid #000;box-shadow:0 0 0 1px #7ea6c2;text-decoration:none;overflow:hidden}
+.coldsea u i{display:block;height:100%;background:linear-gradient(#f2faff,#8dbbd8 55%,#3b6684)}
+.coldsea small{font:16px var(--fell);color:#bcd6e6}
+.coldsea.low b{color:#ff9c86;animation:pulse .7s infinite}.coldsea.low u i{background:linear-gradient(#ffc9b6,#d8543a 55%,#7a1c10)}
+.coldedge{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transform-origin:50% 50%}
+/* the marks in the world, and the signs over doors that open (ui/worldmarks.js; Session 3977): thin old gold with the dark under it, so that noon and night both read it */
+.wmarks{position:absolute;inset:0;overflow:hidden;opacity:0;text-shadow:0 0 3px #000,0 1px 2px #000}
+.wmark,.wsign{position:absolute;left:0;top:0;width:0;height:0;opacity:0;will-change:transform}
+.wmark i{position:absolute;display:block;width:calc(30px*var(--z));height:calc(51px*var(--z));left:calc(-15px*var(--z));bottom:0;animation:wmark 3.4s ease-in-out infinite}
+.wmark svg,.wsign svg{display:block;width:100%;height:100%;overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.wmark .f,.wsign .f{fill:rgba(18,11,4,.5);stroke:none}.wmark .u{stroke:rgba(14,9,4,.72);stroke-width:4.2}.wmark .o{stroke:#a8956c;stroke-width:1.5}
+.wmark.main .u{stroke:rgba(20,11,3,.8);stroke-width:4.8}.wmark.main .o{stroke:#ffd368;stroke-width:1.9}
+.wmark b{position:absolute;left:calc(19px*var(--z));bottom:calc(23px*var(--z));font:500 calc(14px*var(--z)) var(--body);color:#d9cba6;white-space:nowrap}.wmark.main b{color:#f7dfa2;font-size:calc(16px*var(--z))}
+.wmark span{position:absolute;left:0;bottom:calc(54px*var(--z));transform:translateX(-50%);font:calc(15px*var(--z)) var(--display);color:#efe0b8;white-space:nowrap;opacity:0;transition:opacity .3s}.wmark.look span{opacity:1}
+.wsign i{position:absolute;display:block;width:calc(27px*var(--z));height:calc(30px*var(--z));left:calc(-13.5px*var(--z));bottom:0}
+.wsign .u{stroke:rgba(12,8,5,.62);stroke-width:3.6}.wsign .o{stroke:#e6dabb;stroke-width:1.15}
+.wsign span{position:absolute;left:0;bottom:calc(33px*var(--z));transform:translateX(-50%);font:italic calc(16px*var(--z)) var(--body);color:#e6dabc;white-space:nowrap;opacity:0;transition:opacity .35s}.wsign.close span{opacity:1}
+@keyframes wmark{0%,100%{transform:translateY(0);opacity:.88}50%{transform:translateY(calc(-3px*var(--z)));opacity:1}}

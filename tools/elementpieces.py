@@ -27,25 +27,26 @@ class Time:
 # ------------------------------------------------------------------ the machine: the same one six times, in each one's key, leaning toward its element
 LEAN = {   #  root  the pad over it      cut  air  wob  drive  sub  how its glints are made (from, to Hz; fm; bend)
     'wind':   dict(root=38, pad=(0, 12, 19), cut=1.15, air=.9, wob=.0, drive=0, sub=.8, gl=(1500, 5200, .5, .12)), 'water':  dict(root=36, pad=(0, 12, 19), cut=.85, air=.35, wob=.45, drive=0, sub=.9, gl=(700, 2600, .0, .9)),
-    'stone':  dict(root=29, pad=(12, 19, 24), cut=.6, air=.2, wob=.0, drive=.6, sub=1.2, gl=(260, 1300, 2.2, -.2)), 'fire':   dict(root=39, pad=(0, 12, 12), cut=.9, air=.45, wob=.0, drive=1.6, sub=1, gl=(900, 4200, 1.6, -.3)),
+    'stone':  dict(root=29, pad=(12, 19, 24), cut=.6, air=.2, wob=.0, drive=.6, sub=1.2, gl=(260, 1300, 2.2, -.2)), 'fire':   dict(root=39, pad=(0, 12, 12), cut=.9, air=.45, wob=.0, drive=1.6, sub=1, gl=(900, 4200, 1.6, -.3), goes_on=True),
     'shadow': dict(root=35, pad=(0, 6, 13), cut=.62, air=.25, wob=.8, drive=1.1, sub=1.15, gl=(380, 1900, 3.2, -.45)), 'light':  dict(root=33, pad=(12, 24, 31), cut=1.5, air=.45, wob=.0, drive=0, sub=.7, gl=(2200, 7200, .35, .02)),
 }
 def machine(el, T):
+    on_ = LEAN[el].get('goes_on')   # fire's: nothing in it stops, so neither does this
     L, r, B, n = LEAN[el], rng('machine', T.kind), Bus(T.N), int(T.N * SR); H, root, t = T.H, L['root'], np.arange(int(T.N * SR)) / SR; r2 = rng('machine', el, T.kind)
     # it wakes under the hand: a contactor, a small motor, and the hum of something large coming on
     if T.full: B.add(relay(r, 1.7), .44, .42, -.2, .3); B.add(relay(r, 1.1), .56, .26, .25, .3); B.add(servo(.5, (.7, 1.5), r), .6, .15, .1, .2)
     # the sub: a pulse on each half second that leans in later and later, and stops dead before the beat
     k = np.arange(int(T.pull), 0, -1); sub = np.zeros(n)
-    f = hz(root) * (2 if root < 31 else 1); s = np.sin(2 * np.pi * f * t) + .28 * np.sin(4 * np.pi * f * t + .4) + .12 * np.sin(6 * np.pi * f * t); pump = 1 - .72 * np.exp(-((t - H) % .5) / .13) * (t > T.b(T.pull)); g = curve(n, [(0, 0), (T.S + .3, 0), (T.b(T.pull), .16), (H - .3, .5), (H - .09, .62), (H - .07, 0)]); B.add(s * g * pump * L['sub'] * .42, 0, 1, 0, 0)
+    f = hz(root) * (2 if root < 31 else 1); s = np.sin(2 * np.pi * f * t) + .28 * np.sin(4 * np.pi * f * t + .4) + .12 * np.sin(6 * np.pi * f * t); pump = 1 - (.25 if on_ else .72) * np.exp(-((t - H) % .5) / .13) * (t > T.b(T.pull)); g = curve(n, [(0, 0), (T.S + .3, 0), (T.b(T.pull), .16), (H - .3, .5)] + ([(H, .62), (H + .5, 0)] if on_ else [(H - .09, .62), (H - .07, 0)])); B.add(s * g * pump * L['sub'] * .42, 0, 1, 0, 0)
     # the wide thing: fifteen waves a little apart, opened by a filter that climbs in steps with the pulse, gated in sixteenths
     secs = H + 2.6; m = int(secs * SR); w = saws([root + p + (12 if root + p < 40 else 0) for p in L['pad']], secs, rng('saws', el), 13 if el != 'shadow' else 24)
     tt = t[:m] if m <= n else np.arange(m) / SR; up = np.clip((tt - T.S) / (H - T.S), 0, 1); step = np.floor((tt - H) / .5) * .5 + H; ups = np.clip((step - T.S) / (H - T.S), 0, 1); cut = 300 * 13 ** (.45 * up + .55 * ups) * L['cut'] * (1 + .55 * np.exp(-((tt - H) % .125) / .035) * up); cut *= 1 + L['wob'] * .5 * np.sin(2 * np.pi * (3 + 5 * up) * tt * (1 if el != 'shadow' else .62))
     after = tt >= H; cut[after] = L['cut'] * 320 + 5200 * L['cut'] * np.exp(-(tt[after] - H) / .42); y = sweep(sweep(w, cut, .8), cut * 1.1, 2.4 + 1.4 * up)
     if L['drive']: y = np.tanh(y * (1 + 3 * L['drive'])) / (1 + 1.5 * L['drive']) * 1.1
-    gate = 1 - up ** .7 * .78 * np.clip(((tt - H) % .125 - .055) / .02, 0, 1); lv = np.where(after, (.95 if T.full else .5) * np.exp(-(tt - H) / (.75 if T.full else .45)), (.1 + .55 * up ** 1.6) * gate); lv *= np.clip((tt - T.S) / .6, 0, 1); lv[(tt > H - .07) & (tt < H)] = 0; lv = sg.sosfiltfilt(sg.butter(1, 240 / (SR / 2), output='sos'), lv); B.add(mul(y, lv), 0, 1.15, 0, .24)
+    gate = 1 - up ** .7 * (.3 if on_ else .78) * np.clip(((tt - H) % .125 - .055) / .02, 0, 1); lv = np.where(after, (.95 if T.full else .5) * np.exp(-(tt - H) / (.75 if T.full else .45)), (.1 + .55 * up ** 1.6) * gate); lv *= np.clip((tt - T.S) / .6, 0, 1); lv[(tt > H - .07) & (tt < H)] *= 1 if on_ else 0; lv = sg.sosfiltfilt(sg.butter(1, 240 / (SR / 2), output='sos'), lv); B.add(mul(y, lv), 0, 1.15, 0, .24)
     # the charge: air and a thin tone climbing two octaves and more, wound tighter as it goes, and cut
-    m = int((H - .06) * SR); tt = np.arange(m) / SR; up = np.clip((tt - T.b(T.pull)) / (H - T.b(T.pull)), 0, 1); a = noise(m, r2, .5); q = 280 * 16 ** (up ** 1.3); air = sweep(sweep(a, q, 3, 'band'), q * 1.5, 2, 'band') * 3; fl = 1 - .7 * up * (.5 + .5 * np.sin(2 * np.pi * np.cumsum(6 + 26 * up ** 2) / SR)); B.add(spin(air * up ** 1.7 * fl * env(m, .3, .012), 2 * np.pi * np.cumsum(.5 + 2 * up) / SR), 0, .7 * L['air'] + .2, 0, .12)
-    p = 2 * np.pi * np.cumsum(hz(root + 24) * 2 ** (2 * up ** 1.5)) / SR; tone = sum(np.sin(p * c + i) for i, c in enumerate((1, 1.004, .4995, 1.4983 if el != 'shadow' else 1.414))) * .25; B.add(spin(np.tanh(tone * 2) * up ** 2 * fl * env(m, .3, .012), 9 * up + 1), 0, .15, 0, .25)
+    m = int((H + (.3 if on_ else -.06)) * SR); tt = np.arange(m) / SR; up = np.clip((tt - T.b(T.pull)) / (H - T.b(T.pull)), 0, 1); a = noise(m, r2, .5); q = 280 * 16 ** (up ** 1.3); air = sweep(sweep(a, q, 3, 'band'), q * 1.5, 2, 'band') * 3; fl = 1 - .7 * up * (.5 + .5 * np.sin(2 * np.pi * np.cumsum(6 + 26 * up ** 2) / SR)); B.add(spin(air * up ** 1.7 * fl * env(m, .3, .4 if on_ else .012), 2 * np.pi * np.cumsum(.5 + 2 * up) / SR), 0, .7 * L['air'] + .2, 0, .12)
+    p = 2 * np.pi * np.cumsum(hz(root + 24) * 2 ** (2 * up ** 1.5)) / SR; tone = sum(np.sin(p * c + i) for i, c in enumerate((1, 1.004, .4995, 1.4983 if el != 'shadow' else 1.414))) * .25; B.add(spin(np.tanh(tone * 2) * up ** 2 * fl * env(m, .3, .4 if on_ else .012), 9 * up + 1), 0, .15, 0, .25)
     # glints: hundredths of a second of light, thicker as it nears, each on a partial of the key and none a tune
     lo, hi, fm, bend = L['gl']; P = [hz(root + 12 * o + i) for o in range(9) for i in (0, 7, 14 if el != 'shadow' else 13)]; P = [x for x in P if lo < x < hi]
     x = T.b(T.pull)
@@ -214,21 +215,20 @@ def light(T):
     for k, m, w, v in ((6.5, 57, 'mmmm', .85), (4.6, 69, 'wwwww', .9), (3.2, 45, 'mmmm', .8), (2, 76 if T.full else 69, 'www', .5), (1.2, 81, 'www', .5)): V.add(choir([(0, m)] + ([(H - .12, 81 if m == 76 else m)] if m == 76 else []), T.N, list(w), rng('cl', m, k), wd, lv(min(k, H / .5 - .5), v), vib=.8, late=.1), 0, .8, 0, .7)
     return E, I, V
 
-# fire is written in tools/elementfire.py, three ways, until he has chosen; FIRE is the one the game plays, and the first on the page
-FIRE = 'crush'; WAY = lambda el: elementfire.WAYS[elementfire.WAYS.index(el.split('-')[1])] if '-' in el else FIRE if el == 'fire' else None
+# fire is written in tools/elementfire.py; FIRE is the way the game plays: his pick, 28 Dec 2026 (#3564)
+FIRE = 'furnace'
 WRITE = dict(wind=wind, water=water, stone=stone, fire=lambda T: elementfire.fire(T, FIRE), shadow=shadow, light=light, **{'fire-' + w: (lambda T, w=w: elementfire.fire(T, w)) for w in elementfire.WAYS})
 # ------------------------------------------------------------------ the mix: how loud each layer is by itself (LUFS, its loudest 0.4 s), and what is taken out of it to leave room for the next
 MIX = {'wind': (-19, -17.5, -20, -20.5), 'water': (-19, -17, -20.5, -20.5), 'stone': (-18.5, -17.5, -18.8, -20), 'fire': (-20.5, -15.5, -21.5, -22), 'shadow': (-19, -17.5, -19, -20), 'light': (-21.5, -16.5, -19, -21)}
 CARVE = {'wind': [(1000, -4)], 'water': [(700, -3)], 'stone': [(110, -6)], 'fire': [(85, -9), (1500, -3)], 'shadow': [(420, -4)], 'light': [(900, -3)]}   # out of the element, where its instrument is
 DARK = {'wind': 1.15, 'water': 1.1, 'stone': .9, 'fire': .8, 'shadow': .75, 'light': 1.35}; WANT = {'gift': -12.0, 'great': -12.0, 'wake': -16.5}; TOP = .86
 def make(el, kind):
-    way = WAY(el); T = Time(kind); E, I, V = WRITE[el](T); el = el.split('-')[0]; M = machine(el, T); out = []; hush = [elementfire.holes(T, way, j != 1) for j in range(4)] if way else None
+    T = Time(kind); E, I, V = WRITE[el](T); el = el.split('-')[0]; M = machine(el, T); out = []
     for j, B in enumerate((E, I, V, M)):
         y = B.x + e.hall(B.wet, 3.4 if el != 'fire' else 2.2, DARK[el]) * .9; y = filt(y, 'high', 24 if j in (0, 3) else 34, 2)
         if j == 0: [y := bell(y, f, g, .8) for f, g in CARVE[el]]
         if j == 3: y = bell(y, 700, -2.5, .7)
         if j != 1 and el == 'fire': y = filt(y, 'high', 30, 2)
-        if way: y = mul(y, hush[j])
         out.append(y * db(MIX[el][j] - e.loud(y)))
     s = sum(out); k = db(WANT[kind] - e.loud(s)); out = [y * k for y in out]; s = s * k
     # one limiter over all four, looking five thousandths of a second ahead; then once more to the wanted loudness
@@ -268,6 +268,6 @@ if __name__ == '__main__':
     F = [a for a in sys.argv[1:] if not a.startswith('--')]; O = dict((a[2:].split('=') + [''])[:2] for a in sys.argv[1:] if a.startswith('--'))
     e.ROOT.update(orch=F[0], more=F[1], guitar=F[2], fx=F[3] + '/sounds*/sounds_{}.*'); here = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); to = O.get('out', here + '/sounds/stones'); os.makedirs(to, exist_ok=True)
     for el in O.get('only', ','.join(WRITE)).split(','):
-        for kind in ['gift'] if '-' in el else O.get('kinds', 'gift,great,wake').split(','):   # (fire's three ways are for the page: their layers and no more; `fire` is the one chosen, for the game)
+        for kind in ['gift'] if '-' in el else O.get('kinds', 'gift,great,wake').split(','):   # (fire's two ways are for the page: their layers and no more; `fire` is the one chosen, for the game)
             L, s = make(el, kind); size = 0 if '-' in el else write(s, f'{to}/{el}{"" if kind == "gift" else "-" + kind}.mp3'); print(f'{el:12}{kind:6} {size // 1024} KB  {says(s)}', flush=True)
             if kind == 'gift' and el != 'fire': [(write(y, f'{to}/{el}-{n}.mp3', '160k' if n == 'element' else '112k'), print(f'       {n:11}{says(y)}', flush=True)) for n, y in zip(LAYERS, L)]

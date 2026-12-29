@@ -24,6 +24,7 @@ import { SMITHY, STALLS } from './hearthwick.js';
 import { Mesher, SURF } from './kit.js';
 import { heightAt } from './land.js';
 import { homeward } from './wat.js';
+import { swing, lifted, OLD } from '../actors/hammering.js';
 
 const PI = Math.PI, T = { folk: null, w: undefined, tongs: null, still: false, line: null, since: 0, F: 0 };
 const told = () => !!sat('dunstan:dead');
@@ -55,9 +56,10 @@ const FACE = Math.atan2(-(LIES[0] - STAND[0]), -(LIES[1] - STAND[1]));   /* turn
 /* ---- his hands. `aim` is which way what is in his right hand points, before him */
 const RATE = 0.72, TURN = 9, aim = new THREE.Vector3(0, 0, -1), work = { at: 0.88, hot: 0, tool: 'hammer' };
 const ease = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+const NEAR = -0.78, IRON = T.mark = [-0.03, TOP + 0.05 + 0.008, NEAR].map((v) => v / 1.04), DOWN = [0, -1, 0], AHEAD = [-0.38, 0, -1], ACROSS = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2);
 /* five blows, and then he holds it up and looks at it for as long again */
 const beat = (t) => { const u = (t * RATE) % TURN; return u < 5 ? { k: u % 1, look: 0 } : { k: 0, look: ease(5, 5.8, u) * (1 - ease(8.2, 9, u)) }; };
-const strike = (P, t) => { const { k, look } = beat(t), up = k < 0.6 ? ease(0, 0.6, k) : 1 - ease(0.6, 0.72, k); T.blow = look ? null : k; P.rw = P.lw = 1; P.rh.set(0.2 + 0.06 * look, 1.04 + up * 0.46 - 0.1 * look, -0.42 + up * 0.14 + 0.08 * look); aim.set(-0.2, 0.0 + up * 0.85, -0.95 + up * 0.5); P.rd.copy(aim); P.lh.set(-0.22, 1.0 + 0.24 * look, -0.36); P.lean = 0.15 - up * 0.05 - 0.08 * look; P.head = -0.26 + 0.1 * look; work.y = TOP + 0.05 + 0.42 * look; work.z = -0.88 + 0.1 * look; };
+const strike = (P, t) => { const { k, look } = beat(t), up = lifted(k); T.blow = look ? null : k; P.rw = P.lw = 1; swing(P, OLD, IRON, DOWN, AHEAD, Math.max(up, 0.4 * look), 0.34, 0.95); aim.copy(P.rd); P.lh.set(-0.22, 1.0 + 0.24 * look, -0.36); P.lean = 0.3 - up * 0.13 - 0.12 * look; P.head = -0.26 + 0.1 * look; work.y = TOP + 0.05 + 0.42 * look; work.z = NEAR + 0.1 * look; };
 /* the iron laid on the anvil and the hammer down: he is listening */
 const stopped = (P) => { P.rw = P.lw = 1; P.rh.set(0.24, 0.98, -0.32); aim.set(-0.15, -0.12, -0.98); P.rd.copy(aim); P.lh.set(-0.22, 1.0, -0.36); P.lean = 0.05; P.head = -0.04; work.y = TOP + 0.05; work.z = -0.88; };
 const heat = (P, t) => { const s = 0.03 * Math.sin(t * 1.1); P.lw = 1; P.lh.set(-0.1, 1.12, -0.42 + s); P.lean = 0.12; P.head = -0.2; work.y = 1.1; work.z = -1.2 + s; };
@@ -164,7 +166,7 @@ function after(c) {
   T.hammer.visible = T.old.visible = T.iron.visible = false;
   if (tools) {
     cu.Lx = 1; if (at) cu.Rx = 1;
-    if (at) inHand(T.hammer, 'handR', world(_w.copy(aim)));
+    if (at) inHand(T.hammer, 'handR', world(_w.copy(aim))); if (pose === strike) f.rig.bones.handR.getWorldQuaternion(T.hammer.quaternion).multiply(ACROSS);   /* (its face before the fist: actors/hammering.js; Session 3973) */
     _t.set(at ? -0.03 : 0.0, 0, work.z); world(_t).add(f.pos); _t.y = T.F + work.y; for (let i = 0; i < 2; i++) { fist('L', _p); _w.copy(_t).sub(_p); grip('L', _w); } const l = _w.copy(_t).sub(fist('L', _p)).length(); T.span = l - 0.13; inHand(T.old, 'handL', _w, l - 0.13); T.old.open(0.12); T.iron.visible = true; T.iron.position.copy(_t); T.iron.quaternion.copy(T.old.quaternion); T.hot.visible = !T.still;
     if (at && pose === strike && T.blow !== null && !T.still) { const k = T.blow, was = T.was ?? k; T.was = k; if (was < 0.72 && k >= 0.72) say('anvil', f.pos, n ? 0.4 : 0.8); } else T.was = undefined;
   }

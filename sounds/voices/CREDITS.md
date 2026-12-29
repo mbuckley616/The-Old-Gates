@@ -25,8 +25,8 @@ loudness, and some slowed or quickened a little. Each is public domain, CC0, or 
 | **Wolf: the first growl, in part** | **newagesoup, *wolf-growl.wav*** | https://freesound.org/people/newagesoup/sounds/338674/ | **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/); cut, slowed and laid under another | Yes | `wolf-growl-1` |
 | Wolf: the first growl | strongbot, *Dog snarl* | https://freesound.org/people/strongbot/sounds/341090/ | CC0 | No (two makers who built on it say CC0) | `wolf-growl-1` |
 | Wolf: the other growls | Glitchedtones | https://freesound.org/people/Glitchedtones/sounds/372533/ | CC0 | No (his own page says his sounds may be used without restriction) | `wolf-growl-2`, `wolf-growl-3`, `wolf-growl-4` |
-| Wolf: the bites (`wolf-bark-`) | KFerentchak | https://freesound.org/people/KFerentchak/sounds/235912/ | CC0 | No | `wolf-bark` |
-| Wolf: the yelps | pauliuw, *Dog sounds* | https://opengameart.org/content/dog-sounds | CC0 | No | `wolf-yelp` |
+| Wolf: the bites (`wolf-bark-`), and under the yelps | strongbot, *Dog snarl* | https://freesound.org/people/strongbot/sounds/341090/ | CC0 | No (as above) | `wolf-bark`, `wolf-yelp` |
+| Wolf: the yelps, cut from a wolf's howl | killyourpepe, *duskwolf.wav* | https://freesound.org/s/395192/ | CC0 | No (another project that uses it lists it as CC0 too) | `wolf-yelp` |
 | Bear: the roars | U.S. Fish & Wildlife Service, laid out by AntumDeluge as *Bear Growls* | https://opengameart.org/content/bear-growls | Public domain (a work of the United States government) | No | `bear-roar`, `bear-groan` |
 | Bear and troll: under the roars | felix.blume, *Lions screaming during the night* | https://freesound.org/people/felix.blume/sounds/405211/ | CC0 | Yes | `bear-roar`, `troll-roar` |
 | Bear: growls and huffs | pauliuw, *Animal or beast sounds* | https://opengameart.org/content/animal-or-beast-sounds | CC0 | Yes | `bear-growl`, `bear-huff`, `bear-groan` |
@@ -42,7 +42,7 @@ loudness, and some slowed or quickened a little. Each is public domain, CC0, or 
 ## From
 
 The files were had from public copies of these collections, because the makers' own sites cannot be reached from where this was made:
-`zuujis-cc0/opengameart-sound-effect` (the CC0 sounds of OpenGameArt), `AntumMT/mod-sounds` (wolf snarl, bear, goat, horses) and `space-wizards/space-station-14` (dogs, pig), each on GitHub, each
+`zuujis-cc0/opengameart-sound-effect` (the CC0 sounds of OpenGameArt), `AntumMT/mod-sounds` (wolf snarl and howl, bear, goat, horses) and `space-wizards/space-station-14` (dogs, pig), each on GitHub, each
 of which names the maker, the page and the licence of every file.
 
 Turned away for their licence: dog growls and a howl that may not be sold (CC BY-NC-SA), sounds cut from videos, a pig on a site with terms of its own, and every voice made by a machine.

@@ -269,8 +269,10 @@ async function boot() {
     Patrol.update(run ? dt : 0, G.sky.hour, p);   /* the two who walk the loaded region's road, by the day and the hour (world/patrol.js) */
     if (run) Crown.update(dt);   /* the watch of each post, and its soldiers into a fight and out of it (actors/crown.js) */   /* Thorngate's four at their posts, by the hour (world/thorngate.js) */
     if (run && LATE.here) LATE.all.Roadside.update(dt);   /* the small things on the long roads (world/roadside.js; Session 3870) */
+    if (run && LATE.here) LATE.all.Blown.update(dt);   /* leaves, rags and the gates' own writing on a great wind (fx/blown.js; Session 3968) */
     if (run && LATE.here) LATE.all.Struck.update(dt);   /* a beast cut deep goes on bleeding for a moment (fx/struck.js; Session 3928) */
     if (run && LATE.here) LATE.all.Treasures.update(dt);   /* what the eight treasures do (game/treasures.js; Session 3859) */
+    if (LATE.here) LATE.all.ColdLand.update(run ? dt : 0);   /* the cold, on its test links (game/coldland.js; Session 3988) */
     if (run && LATE.here) LATE.all.Ride.after(dt);   /* people out of a ridden horse's way, after all of them have moved (game/makeway.js; Session 3661) */
     if (G.zone === 'deepwood') FallsHint.update(dt, G.t, G.sky.hour, G.sky.night || 0, G.weather ? G.weather.now.rain : 0);   /* what gives the cave behind the fall away (world/fallshint.js) */
     if (run) Venom.update(dt);   /* poison in the blood (game/venom.js; Session 3449) */

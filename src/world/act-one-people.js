@@ -32,7 +32,7 @@ LOOKS.act_aldwyn = { fair: 0.45, skin: 0xd8c0a8, hair: 0xc8c4bc, hairStyle: 'sho
 LOOKS.act_brynn = { ...LOOKS.captain, beard: undefined, hair: 0x6a4a2e, skin: 0xc8a080, hairStyle: 'tail', bulk: 0.98, shoulders: 1, fair: 0.55 };
 
 /* the reading room over the public hall: its hearth, at the north end (world/ironhaven-rooms-herald.js); its stair's foot */
-const AT = { aldwyn: { room: 'iron-herald', x: -7.6, y: 6.86, z: -13.2, yaw: PI, stair: { x: -7.7, z: 15.8 } }, brynn: { room: 'iron-lakegate', x: -10.6, y: 0, z: -8.0, yaw: Math.atan2(-4.6, 2) },
+const AT = { aldwyn: { room: 'iron-herald', x: -7.6, y: 6.86, z: -13.2, yaw: PI, stair: { x: -7.7, z: 15.8, on: 'way', words: 'Up the stair' } }, brynn: { room: 'iron-lakegate', x: -10.6, y: 0, z: -8.0, yaw: Math.atan2(-4.6, 2) },
   stone: { room: 'iron-embers', x: 34.6, y: -33.82, z: 11.5 }, bram: { x: -21.2, z: 131.2, yaw: 2.2 } };
 /* the street doors, in the city's metres */
 const DOOR = { herald: [-50.5, -333.5], embers: [525.7, 640] };
@@ -86,7 +86,7 @@ const door = (id) => { const r = G.rooms && G.rooms[id]; return r && r.door; };
 const city = (id, x, z) => ({ zone: 'ironhaven', get x() { const d = door(id); return d ? d.x : x; }, get z() { const d = door(id); return d ? d.z : z; } });
 markAt('act_aldwyn', city('iron-herald', ...DOOR.herald), 'iron-herald', () => (G.player.pos.y < 4 ? AT.aldwyn.stair : AT.aldwyn));
 markAt('act_brynn', city('iron-lakegate', -400, 40), 'iron-lakegate', () => AT.brynn);
-markAt('act_embers', city('iron-embers', ...DOOR.embers), 'iron-embers', () => downTo(G.player.pos));
+markAt('act_embers', city('iron-embers', ...DOOR.embers), 'iron-embers', () => { const q = downTo(G.player.pos); return q === AT.stone ? q : { ...q, on: 'way', words: 'The way down' }; });   /* (a step of the way is marked as one: game/questmarks.js; Session 3977) */
 /* The oldest stone lies thirty-four metres under the ash hall, and a mark on it from up there turned you round at the chimney and sent you
    back the way you came (Session 3761). So the mark is the next place on the one way down, until you stand on the stone's own floor */
 function downTo({ x, y, z }) {
@@ -100,7 +100,9 @@ function downTo({ x, y, z }) {
 const alive = () => { let b = null, bd = 1e9; const p = G.player.pos; for (const f of G.foes) if (!f.dead && shown(f) && f.zone === G.zone) { const d = Math.hypot(f.pos.x - p.x, f.pos.z - p.z) + 4 * Math.abs(f.pos.y - p.y); if (d < bd) { bd = d; b = f.pos; } } return b || false; };
 markAt('act_vault', city('iron-vault', -400, 60), 'iron-vault', alive);
 markAt('act_edna', { x: -80, z: 145.4 });
-markAt('act_three', { get x() { return nearest().x; }, get z() { return nearest().z; } });
+markAt('act_three', { get x() { return nearest().x; }, get z() { return nearest().z; }, get on() { return kindOf()[0]; }, get words() { return kindOf()[1]; } });
+/* and what it is that is nearest (game/questmarks.js; Session 3977) */
+function kindOf() { const n = nearest(); return n === ashen() ? ['thing', 'What is lying in the ash'] : n === AT.bram ? ['thing', 'Bram'] : Math.hypot(n.x + 80, n.z - 146) < 14 ? ['door', 'Edna'] : ['door', 'Brother Oswin']; }
 
 /* the inn's bed is not slept in, travelled to or woken by once it has burned: one who last rested there wakes on the crypt's hill */
 POINTS.inn.lapsed = () => (ruined() ? { zone: 'vale', x: 15.6, get y() { return heightAt(15.6, 550.6); } /* read once the vale is there: one may die in another region (Session 3898) */, z: 550.6, yaw: 0.5 } : null);

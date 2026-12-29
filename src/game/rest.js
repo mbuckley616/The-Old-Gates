@@ -36,7 +36,7 @@ import { Input } from '../core/input.js';
 import { Zones, isOpen } from '../world/collide.js';
 import { SITES } from '../world/layout.js';
 import { REGIONS, regionOf, canRaise } from '../world/regions.js'; import { mapOf } from '../world/mapmarks.js';   /* travel between regions (Session 3518), on a line of its own */
-import { S, foundRest, setRested, rested, RESTED, clockHours, takeLevel, pay, dateLine } from './state.js';
+import { S, foundRest, setRested, rested, RESTED, clockHours, fed, recalc, takeLevel, pay, dateLine } from './state.js';
 import { Save } from './save.js';
 import { paid } from './lodging.js';   /* the vale inn's bed is yours by the week (Session 3603), on a line of its own */
 import { REST as WAKE, fadeTo, darkFar, restNow, spotOf, addSpot, showZone } from './play.js';
@@ -155,6 +155,7 @@ function rows() {
       for (const { id, d } of g.points) { const q = POINTS[id], poor = q.cost && S.c.gold < q.cost; R.push({ id: 'to:' + id, label: q.name.replace(/^The /, ''), note: far(d) + ' · ' + span(travelHours(d)) + (q.cost ? ' · ' + q.cost + ' gold' : ''), off: poor, act: () => travelTo(id) }); }
     }
     const none = !R.length;
+    if (!none && G.atlas) R.push({ id: 'map', label: 'Choose on the map', pin: true, act: () => { if (G.Panels) G.Panels.open('map'); } });   /* (its page lights these same places; ui/atlas.js, Session 3976) */
     R.push({ id: 'back', label: 'Back', pin: true, act: () => page('main') });
     R.push({ id: 'leave', label: 'Leave', pin: true, act: () => Rest.leave() });
     return { title: 'Travel', sub: none ? 'You have found no other wayshrine or inn.' : 'To a wayshrine or an inn you have found.', rows: R };
@@ -311,6 +312,8 @@ export const Rest = {
   marks(region) { const out = []; for (const id in POINTS) { const q = POINTS[id]; if (q.region !== region || q.kind === 'fire' || !(S.c.found && S.c.found[id]) || (q.lapsed && q.lapsed())) continue; const at = whereOf(id); if (at) out.push({ id, kind: q.kind, name: q.name, x: at.x, z: at.z }); } return out; },
   pointAt(region, x, z) { for (const id in POINTS) { const q = POINTS[id]; if (q.region !== region) continue; const at = whereOf(id); if (at && Math.hypot(at.x - x, at.z - z) < 4) return id; } return null; },
   regions: () => travelRegions(st.id), roadTo,
+  /* the same, with what each costs in hours and gold in words, for the map */
+  ways: () => travelRegions(st.id).map((g) => ({ region: g.region, points: g.points.map(({ id, d }) => ({ id, note: far(d) + ' · ' + span(travelHours(d)) + (POINTS[id].cost ? ' · ' + POINTS[id].cost + ' gold' : '') })) })),
   /* a bed that goes somewhere (a ship's; world/ship-below-live.js, Session 3861): every place in the world this rest keeps, and the view on it, handed to whoever carries them */
   carry(at, turn) { if (!st.on && !st.phase) return; for (const q of new Set([st.from, st.to, st.stand, st.up])) if (q) { at(q); if (q.yaw !== undefined) q.yaw += turn; } const c = G.cam.cut; if (c) { at(c.pos); at(c.at); } },
   begin, far: afar, leave: () => end(false), stop: () => end(true), travelTo, passTo, stopPass, options: () => options(st.place), rows,
@@ -337,7 +340,7 @@ export const Rest = {
   /* Esc, or a pad's B: one step out */
   back() { if (!st.on || st.phase !== 'in' || st.hidden) return; if (st.pass) stopPass(); else if (st.page !== 'main') page('main'); else end(false); },
   update(dt, real) {
-    const p = G.player; st.badgeT = (st.badgeT || 0) - real; if (st.badgeT <= 0) { st.badgeT = 0.5; RestMenu.badge(G.started ? rested() : null); }
+    const p = G.player; st.badgeT = (st.badgeT || 0) - real; if (st.badgeT <= 0) { st.badgeT = 0.5; RestMenu.badge(G.started ? rested() : null); const f = G.started ? fed() : null; RestMenu.fed(!!f); if (st.fed !== !!f) { st.fed = !!f; if (p && G.started) recalc(); } }
     /* a body getting up that is moved gets up the faster */
     if (!st.on && st.phase !== 'up' && p && p.restK > 0 && Math.hypot(p.vel.x, p.vel.z) > 1) p.restK = Math.max(0, p.restK - dt * 5);
     if (st.phase === 'up') {

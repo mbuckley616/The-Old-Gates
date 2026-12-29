@@ -57,12 +57,15 @@ import { actJumps } from './actjumps.js';   /* the first act joined, end to end 
 import { anew } from './act-one.js';
 import { sealJumps } from './sealjumps.js';   /* the seal at the end of a great gate (Session 3913), on a line of its own */
 import { climbLook } from './climblook.js';   /* four things to climb, side by side (Session 3905) */
+import { markJumps } from './markjumps.js';   /* the marks in the world (Session 3977), on a line of its own */
 import { aimJumps, headJumps, weakJumps } from './aimjumps.js';   /* a staff and a wand aimed (Session 3896), on a line of its own */
+import { coldJumps } from './coldjumps.js';   /* the cold (Session 3988), on a line of its own */
 import { lockJumps } from './lockjumps.js';   /* the lock moved from one to the next (Session 3857), on a line of its own */
 import { gradeJumps } from './grades.js';   /* enemies by grade (Session 3852), on a line of its own */
 import { sitterJumps } from './sitterjumps.js';   /* the four by the old stones (Session 3830), on a line of its own */
 import { wickJumps } from './wickjumps.js';   /* Hearthwick's people (Session 3901), on a line of its own */
 import { voiceJumps } from './voicejump.js';   /* the recorded voices (Session 3935), on a line of its own */
+import { mapJumps } from './mapjumps.js';   /* the towns' maps (Session 3975) */
 import { roadJumps } from './roadjumps.js';   /* the small things on the long roads (Session 3870) */
 import { metalJumps } from './metaljumps.js';   /* the ladder of metals (Session 3950) */
 import { treasureJumps } from './treasurejumps.js';   /* the eight treasures (Session 3859) */
@@ -406,6 +409,7 @@ export const JUMPS = {
     say: 'Ten cloaks are in your pack, and none is on. Put each on and look.',
     at: GEAR_AT, bare: true, setup() { blooded(); S.c.glide = true; for (const id of CLOAK_IDS) give(id, 1, true); give('ember', 3, true); } },
 
+  ...mapJumps({ facing, leaper, seasoned, S, G, after }),   /* the towns' maps, open (Session 3975) */
   ...roadJumps({ blooded, seasoned, runner, leaper, facing, findDay, S, G, setFlag }),   /* eleven small things on the long roads (Session 3870): written in game/roadjumps.js */
   ...metalJumps({ blooded, at: GEAR_AT }),
   ...treasureJumps({ blooded, at: GEAR_AT, smith: before('bram') }),   /* the eight treasures, laid out (Session 3859): written in game/treasurejumps.js */
@@ -1148,8 +1152,8 @@ export const JUMPS = {
   'leviathan-down': { name: 'The Sky Leviathan, brought down', what: 'On its platform in the Old Gate’s great hall, just after it has crashed down: two of its sails are gone, and it lies stretched out before you with its skull and the light in its ribs open to a blade. It is not helpless. Every few seconds it answers whichever side of it you stand on: the head whips round and bites, its body rolls over on you, or its tail sweeps. Each is told before it comes. Miss you, and it lies stretched out for a moment and takes more. Then it gets up, and the fight goes on.', zone: 'gate',
     say: 'Hit it while it is down. When it coils and growls, roll, block or step away.',
     at: [0, -189, Math.PI], y: 0, setup() { leviathans(); }, open() { const f = G.foes.find((x) => x.id === 'leviathan:0'); if (f) f.lv.fell(); } },
-  'leviathan-foot': { name: 'The Sky Leviathan, with a sword alone', what: 'The same thing in the same place, with a sword, a shield and the flask, no bow and no powers. Everything it does brings its sails past you at a sword’s height.', zone: 'gate',
-    say: 'Let it come to you. Step off its line, and strike its sails as it goes by.',
+  'leviathan-foot': { name: 'The Sky Leviathan, with a sword alone', what: 'The same thing in the same place, with a sword, a shield and the flask, no bow and no powers. Everything it does brings its sails past you at a sword’s height. Its wind carries you off the stone unless you sprint against it; fall, and the air lifts you back for a part of your health.', zone: 'gate',
+    say: 'Strike its sails as it goes by. When it hangs still and the dust runs, sprint against the wind.',
     at: [0, -189, Math.PI], y: 0, setup() { leviathans(); } },
   'gate-drawbridge': { name: 'The Old Gate: the bridge let down', what: 'On the apron before the keeper’s ground, at the rolled bridge on its edge, the hall cleared. Let it down and watch it run out along the old line to the ledge you came in by: the short way, for next time.', zone: 'gate',
     say: 'Let the bridge down, and walk back over it to the way in.',
@@ -1334,9 +1338,11 @@ export const JUMPS = {
   ...actJumps({ before, facing, arrived, seasoned, wake: WAKING, carry, hand, met, grise: GRISE_AT.road, smallGate: RUIN_AT.path }),   /* the first act joined (Session 3700): written in game/actjumps.js */
   ...sealJumps({ keeperDown }),   /* the great gate's seal (Session 3913): written in game/sealjumps.js */
   ...climbLook({ arrived, carry, hand }),   /* how a body climbs (Session 3905): written in game/climblook.js */
+  ...markJumps({ facing, arrived, met }),   /* the marks in the world (Session 3977) */
   ...headJumps({ facing, arrived, carry, hand }),   /* a shot in the head (Session 3956): there too */
   ...weakJumps({ facing, arrived, carry, hand }),   /* the right weapon for each enemy (Session 3928): written there too */
   ...aimJumps({ facing, arrived, carry, hand }),   /* a staff and a wand aimed (Session 3896): written in game/aimjumps.js */
+  ...coldJumps({ facing, seasoned }),   /* the cold (Session 3988): written in game/coldjumps.js */
   ...lockJumps({ facing, arrived, carry, hand }),   /* the lock moved (Session 3857): written in game/lockjumps.js */
   ...gradeJumps({ facing, arrived, carry, hand }),   /* enemies by grade (Session 3852): written in game/grades.js */
   ...wickJumps({ seasoned, facing }),   /* Wat, Oda and the nine horses (Session 3901): written in game/wickjumps.js */
@@ -1472,6 +1478,6 @@ export function runJump(id) {
   /* one of the hall's dead that a jump-in puts down takes the one who stands with it (world/oldgate.js; Session 3529) */
   /* whoever is past the crypt has found the cloak in its last box and put it on (Session 3640): every jump-in's character
      but one that wakes there, or one whose row says `bare` */
-  Loading.during(j.zone || 'vale', () => { G.jumped = id; startJump(w ? { ...j, make: makeWith(j.make, w) } : j, () => quietly(() => { if (!(j.make && j.make.wake) && !j.bare) carry('blue_cloak'); j.setup(); if (w) rearm(w); for (const id in GATE_MATES) if (S.w.dead[id]) S.w.dead[GATE_MATES[id]] = true; })); G.jumped = id; }, { telling: true });   /* (over a long wait, a page to read: ui/loading.js; Session 3961) */
+  Loading.during(j.zone || 'vale', () => { G.jumped = id; startJump(w ? { ...j, make: makeWith(j.make, w) } : j, () => quietly(() => { if (!(j.make && j.make.wake) && !j.bare) carry('blue_cloak'); j.setup(); if (w) rearm(w); for (const id in GATE_MATES) if (S.w.dead[id]) S.w.dead[GATE_MATES[id]] = true; })); G.jumped = id; }, { telling: true, wait: (go) => go(), ready: true });   /* (over a long wait, a page to read: ui/loading.js; Session 3961. And for no file: whatever this one needs is here, or `isFar` said so above. It waited for Ironhaven's and the Coast's, and every link into the Deepwood ran with no land under it: Session 3985) */
   return true;
 }

@@ -11,7 +11,13 @@
 export const MUTE = ['stone_near'];
 export const SETS = [
 /* ---- never heard ---- */
+['You', 3988, 'The cold', `
+cold_breath@0.8 A long breath in the cold
+cold_shudder@0.9 You shiver, and your teeth chatter
+*cold_plunge You fall into a freezing sea
+*cold_heart Your heart, as the sea kills you`],
 ['Magic, by gate', 3912, 'What a gate gives you to cast', `
+air_blast The blast before the air stops
 air_stop The air stops
 air_go The wind comes back
 spring_rise A spring rises
@@ -125,7 +131,9 @@ seal_torn Taken: the same music, gone wrong
 seal_haul Taken: the hall’s light dragged in
 seal_land Taken: the land outside goes bad
 seal_glimpse What you see as you touch it
-seal_look Somebody looks up
+seal_look He is before you again
+*varek_there Varek is seen: a low chord
+*varek_turns His face comes round: the same, lower
 seal_free Mended: the rings go free
 seal_bar A bar of dark stone falls
 seal_dead Taken: the wind dies
@@ -169,7 +177,16 @@ ib_spear A spike of ice lands
 ib_step Its footstep
 ib_hurt@0.8 You hurt it
 ib_far Far off, the end begins
-ib_cry Its voice`],
+ib_cry Its voice, dying
+ib_scream Its scream, as it comes through the wall
+ib_roar It roars
+ib_draw It draws its breath, before the great bite
+ib_lunge It snaps
+ib_clack Its teeth meet
+ib_maul It has you in its teeth
+ib_shaken It shakes you
+ib_gape Its mouth opens on you
+ib_yelp@0.8 You strike its mouth`],
 ['Towns', 3737, 'The changing of the guard', `
 guard_drum The drum, close by
 guard_tap A tap on its rim
@@ -197,6 +214,9 @@ hurt You are hurt
 *death You die
 *body_land@0.9 You hit the ground hard
 *tackle You are knocked over`],
+['You', 3986, 'Sliding down', `
+slide_rope Down a rope (goes on)
+slide_pole Down a ladder (goes on)`],
 ['You', 0, 'The great jump and the glide', `
 charge The jump gathers (goes on)
 charged It is full
@@ -413,6 +433,11 @@ lv_coil Its tail draws back
 lv_lash Its tail strikes
 lv_fill Its sails fill
 lv_gust The wind it throws
+lv_empty It breathes out, before it draws you in
+lv_inhale It draws you in
+um_wind It comes apart
+um_iron The Warden’s armour comes apart
+um_water The ice horse comes apart
 lv_web You hit a sail
 lv_tear A sail tears
 lv_wince Hurt

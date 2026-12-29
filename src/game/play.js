@@ -10,7 +10,7 @@ import { REGIONS, loadRegion, regionOf, wayAt, nearing, landing, edgeWind } from
 import { LATE, whenLate } from './late.js';
 import { Loading } from '../ui/loading.js';   /* a page to read over a long wait (Session 3961) */
 import { Mesher, SURF } from '../world/kit.js';
-import { S, ITEMS, CARVED, newGame, recalc, give, take, count, earn, rarity, flag, setFlag, perk, gain, takeLevel, dateLine, cool, rekindle, cure, setWait } from './state.js';
+import { S, ITEMS, CARVED, newGame, recalc, give, take, count, earn, rarity, flag, setFlag, perk, gain, takeLevel, dateLine, cool, rekindle, cure, setWait, wentIn } from './state.js';
 import { aimFrom, markFrom } from '../actors/sightline.js';
 import { Talk, SPELLS, setStage, stage, wireQuests } from './quests.js';
 import { strike } from './combat.js';
@@ -224,7 +224,7 @@ export function place(p, x, z, yaw, y) {
 export function showZone(name) {
   loadRegion(regionOf(name)); if (G.rooms && G.rooms[name] && G.rooms[name].raise) G.rooms[name].raise();   /* a room built when it is first gone into (world/ironhaven-rooms.js; Session 3569) */
   if (name === 'gate' && G.hall && G.hall.raise) G.hall.raise();   /* and the Old Gate's hall is carved (world/gateornate.js; Session 3831) */
-  setZone(name); G.player.zone = name; Shots.clear(); drawZone(name); syncProps();
+  if (G.rooms && G.rooms[name]) wentIn(name); setZone(name); G.player.zone = name; Shots.clear(); drawZone(name); syncProps();
 }
 /* which of the zones is drawn, and nothing else: whoever is in one stays in it. (A scene that looks out of the gate for a few seconds, at the land: game/sealmoment.js; Session 3932) */
 export function drawZone(name) {
@@ -350,6 +350,7 @@ export function rest(where) {
 export function restNow(where) {
   const p = G.player;
   p.hp = p.hpMax; p.stam = p.stamMax; p.mp = p.mpMax; p.flasks = p.flaskMax; p.post = 0; p.mend = null; p.boosts = null; /* (what the flask holds is filled by its own row of `G.restOptions` as each rest begins: game/brew.js, Session 3458) */ S.w.restAt = where;
+  if (G.cold) G.cold.clear();   /* and warms you through (game/coldland.js; Session 3988) */
   cure();   /* a rest ends poison (game/state.js; Session 3449) */
   if (/^act-/.test(G.jumped || '') || where === 'sea-light' || where === 'sea-ice' || where === 'sea-orla' || where === 'ship' /* the bed below in her (Session 3861) */ /* (and a bed out at sea is woken in, not the link begun again; Session 3814) */ || where === FIRST.id /* and in the crypt, whose links show just that (Session 3785) */) again = null;   /* the first act gone on with from one of its links: once you have rested, a death wakes you there and does not begin the link again (Session 3761) */
   setWait(null);   /* and whoever was told to wait somewhere is with you again (Session 3769) */
@@ -357,6 +358,9 @@ export function restNow(where) {
 }
 /* a place's spot as the scan holds it, by its id, and one added after the places were built (game/rest.js) */
 export const spotOf = (id) => spots.find((s) => s.id === id) || null;
+/* every spot there is, for a map that signs the doors (ui/townmap.js; Session 3975): read, never written */
+export const allSpots = () => spots;
+G.at = { spots, spotOf, asleep };   /* for what marks a place (game/questmarks.js, ui/worldmarks.js; Session 3977) */
 export const addSpot = (s) => { spots.push(s); return s; };
 /* the zone one who has died will wake in, near enough for the page over a long wait (ui/loading.js): `respawn` decides */
 const wakesIn = () => { if (G.zone === 'crypt' || (G.rooms && G.rooms[G.zone] && G.rooms[G.zone].wake)) return G.zone; const bed = Rest.wake ? Rest.wake(S.w.restAt) : null; return (bed && bed.zone) || (REST[S.w.restAt] || [])[3] || 'vale'; };

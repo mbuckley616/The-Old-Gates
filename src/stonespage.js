@@ -1,4 +1,4 @@
-// index.html?stones (Session 3915): what is heard as an old stone gives its power, one piece for each of the six elements (and three for fire), for Michael to judge by ear. His words of
+// index.html?stones (Session 3915): what is heard as an old stone gives its power, one piece for each of the six elements, for Michael to judge by ear. His words of
 // 28 Dec 2026 are at the head of core/elementpiece.js; tools/elementpieces.py writes the pieces.
 //
 // A page of its own, stones.html, and the world is not loaded. Each piece is played from its four layers (sounds/stones/<piece>-<layer>.mp3), which add up to the one file the
@@ -17,10 +17,7 @@ export const PIECES = [
   ['wind', 'Wind', ['a whirlwind, whips of air, dust', 'flute, recorders, clarinet, bassoon', 'a choir that breathes in and is blown out', 'light and airy']],
   ['water', 'Water', ['a river that becomes a waterfall', 'a harp, running', 'voices that slide into each other', 'rounder, with a wobble']],
   ['stone', 'Stone', ['rock breaking and grinding, roots snapping', 'frame drums and a tuba', 'men, one hard shout to a step', 'low and heavy']],
-  /* fire, three ways (Session 3946): his "deeper/darker/more intense". The first is the pick, and the one the game plays; when he has chosen, the other two go */
-  ['fire-crush', 'Fire 1: slow and crushing', ['blasts of flame, shut off with each stroke', 'one very low string, a drum, an anvil, and a lot of silence', 'men, low, held under the strokes', 'driven hard']],
-  ['fire-drive', 'Fire 2: fast and driving', ['the same flame, in short bursts', 'the same string, choked, in fast threes', 'low shouts on the strong strokes', 'driven hard']],
-  ['fire-engine', 'Fire 3: machine', ['the same flame, in time with it', 'no guitar: an electric growl that opens and shuts', 'low shouts on the strong strokes', 'driven hard']],
+  ['fire-furnace', 'Fire', ['a roar that builds as a furnace takes air', 'low brass, huge slowed bells and gongs, one slow drum', 'men, very low, humming and then open', 'heavy, and it never stops']],
   ['shadow', 'Shadow', ['a deep rumble that never settles', 'plucked strings and piano that do not agree', 'voices sliding, mouths nearly shut', 'distorted and wavering']],
   ['light', 'Light', ['shimmer: glasses, chimes, small bells', 'an orchestra finding its A', 'the same A, sung in five octaves', 'thin and bright']],
 ];
@@ -65,7 +62,7 @@ export function open(root) {
   const bar = h('div', 'bar'), btns = h('div', 'btns'), note = h('textarea', 'note'); out.readOnly = true; out.hidden = true; out.setAttribute('aria-label', 'What you set'); btns.append(press('stop', 'Stop', stop), copyBtn); bar.append(now, btns, out);
   note.placeholder = 'Anything else? (a few words)'; note.value = kept.note; note.maxLength = 600; note.setAttribute('aria-label', 'Anything else'); note.oninput = () => { kept.note = note.value; keep(); };
   const from = h('p', 'small', 'Whose recordings are in these: '), a = h('a', null, 'the credits'); a.href = 'https://github.com/mbuckley616/The-Old-Gates/blob/main/sounds/stones/CREDITS.md'; from.append(a, '.');
-  root.replaceChildren(h('h1', null, 'As an old stone gives its power'), h('p', 'what', 'One piece for each element, and three to choose from for Fire. Tap one to hear it. Each has four layers: turn any of them off, down or up while it plays. When you are done, copy what you set and paste it to Claude.'), bar, ...PIECES.map(piece), note, from); told(); root.dataset.ready = '1'; window.Stones = { PIECES, LAYERS, words, get on() { return on; }, get ctx() { return ctx; } };
+  root.replaceChildren(h('h1', null, 'As an old stone gives its power'), h('p', 'what', 'One piece for each element. Tap one to hear it. Each has four layers: turn any of them off, down or up while it plays. When you are done, copy what you set and paste it to Claude.'), bar, ...PIECES.map(piece), note, from); told(); root.dataset.ready = '1'; window.Stones = { PIECES, LAYERS, words, get on() { return on; }, get ctx() { return ctx; } };
   /* fetched ahead, one piece after another, so that a tap is answered at once */
   (async () => { let n = 0; for (const [el] of PIECES) n += (await Promise.allSettled(LAYERS.map(([l]) => bytes(el + '-' + l)))).filter((r) => r.status === 'fulfilled').length; root.dataset.fetched = n; })();
 }

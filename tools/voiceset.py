@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Makes `sounds/voices/`, the recorded voices of people and creatures, and says how alike each voice's takes are (Session 3935).
 
-    python3 tools/voiceset.py <folder of the makers' packs> [--only=man,wolf] [--dry]
+    python3 tools/voiceset.py <folder of the makers' packs> [--only=man,wolf-bark,outlaw-death-1] [--dry]
 
 The packs are not in the repository: sounds/voices/CREDITS.md names each, its maker and its page, and the paths in TAKES are as the public
 mirrors named there lay them out. Needs numpy, scipy and ffmpeg. `--dry` measures and writes no sound.
@@ -16,6 +16,7 @@ import numpy as np
 from scipy import signal
 
 SR, LOUD, LIMIT, PULL = 32000, -20.0, 9.0, 0.8
+PAIN = (1.5, 0.65, 0.25)      # the most a cry of pain may be: seconds long, seconds held loud, seconds of scream in it
 ADV = 'oga-9/voice-clip-pack-male-adventurer-rpg/RPG Male Adventurer/RPG Male Adventurer/%s.wav'
 HAEL = 'oga-11/male-gruntyelling-sounds/yelling sounds/yelling sounds/%s.wav'
 CICI = 'oga-10/female-rpg-voice-starter-pack/RPG Voice Starter Pack/RPG Voice Starter Pack/Type %s.wav'
@@ -25,11 +26,11 @@ VULP, SS = 'ss14/Resources/Audio/Voice/Vulpkanin/%s.ogg', 'ss14/Resources/Audio/
 ANTUM = 'antum/sounds_src/sounds_%s.flac'
 HORSE = 'antum/sounds/sounds_horse_%s.ogg'
 TROLL, DEAD = 'oga-10/big-scary-troll-sounds/%s.ogg', 'oga-10/zombie-moans/darsycho__zombie-moans_0.ogg'
-DOGS = 'oga-11/dog-sounds/**/Dog 1.wav'
+HOWL = 'antum/sounds/sounds_wolf_howl.ogg'
 BEAST = 'oga-11/animal-or-beast-sounds/beast_or_animal/Beast or Animal/%s.wav'
 
 
-def one(src, a=None, b=None, rate=1.0, gain=1.0, late=0.0): return (src, a, b, rate, gain, late)
+def one(src, a=None, b=None, rate=1.0, gain=1.0, late=0.0, fall=0.0): return (src, a, b, rate, gain, late, fall)      # fall: a long note made a short cry, let down to a third in so many seconds
 
 
 def many(pat, names, rate=1.0): return [[one(pat % n, rate=rate)] for n in names]
@@ -42,7 +43,7 @@ def cuts(src, spans, rate=1.0): return [[one(src, a, b, rate)] for a, b in spans
 TAKES = {
     'man': ('people', 70, {
         'hurt': many(ADV, ['hurt9', 'hurt5', 'hurt1', 'hurt2']),
-        'death': many(ADV, ['death0', 'death1']),
+        'death': [[one(ADV % 'death0', 0.0, 1.42)], [one(ADV % 'death1')]],
         'light': many(ADV, ['attack2', 'attack6', 'attack0', 'attack8']),
         'heavy': many(ADV, ['attackbig1', 'attackbig2', 'attackbig5']),
         'jump': many(ADV, ['jump0', 'jump1']),
@@ -50,7 +51,7 @@ TAKES = {
     }),
     'woman': ('people', 110, {
         'hurt': [[one(GASP, 0.03, 0.6)]] + many(CICI, ['3/damaged1', '3/damaged2', '3/damaged3']),
-        'death': cuts(NOCT, [(4.96, 6.08), (11.68, 12.54)]),
+        'death': cuts(NOCT, [(9.36, 10.28), (11.68, 12.54)]),
         'light': many(CICI, ['2/attack1', '3/attack1', '2/jump3']),
         'heavy': many(CICI, ['2/attack2', '3/attack2', '3/attack3']),
         'jump': many(CICI, ['3/jump2', '2/jump2']),
@@ -58,7 +59,7 @@ TAKES = {
     }),
     'outlaw': ('people', 70, {
         'hurt': many(HAEL, ['3yell3', '3yell4', '3grunt1', 'yell13']),
-        'death': many(HAEL, ['3yell6', '3yell9', 'yell4']),
+        'death': many(HAEL, ['yell3', 'yell8', '3grunt6']),
         'light': many(HAEL, ['3grunt3', '3grunt5', 'yell6']),
         'heavy': many(HAEL, ['3yell8', '3yell5', 'yell12']),
         'shout': many(HAEL, ['3yell2', '3yell11', '3yell12']),
@@ -74,8 +75,8 @@ TAKES = {
     'wolf': ('beasts', 60, {
         'growl': [[one(VULP % 'dog_snarl1', 0.02, 1.98, 0.86), one(ANTUM % 'wolf_snarl', rate=0.94, gain=0.45)],
                   [one(VULP % 'dog_growl1', rate=0.9)], [one(VULP % 'dog_growl2', 0.06, 0.55, 0.9)], [one(VULP % 'dog_growl3', 0.05, 0.58, 0.9)]],
-        'bark': many(SS, ['dog_bark1', 'dog_bark2', 'dog_bark3'], 0.78),
-        'yelp': cuts(DOGS, [(0.03, 0.48), (6.16, 6.65)], 0.82),
+        'bark': [[one(VULP % 'dog_snarl2', 0.45, 0.86, 0.9)], [one(VULP % 'dog_snarl3', 0.70, 1.24, 0.9)], [one(VULP % 'dog_snarl2', 1.00, 1.40, 0.86)]],      # the first growl's own animal, snapping
+        'yelp': [[one(HOWL, 1.42, 1.90, 1.5, fall=0.14), one(VULP % 'dog_snarl2', 0.48, 0.78, 1.1, 0.4, fall=0.05)], [one(HOWL, 1.20, 1.88, 1.7, fall=0.11), one(VULP % 'dog_snarl3', 0.74, 1.04, 1.15, 0.35, fall=0.05)]],      # a wolf's howl where it falls, quickened, with the snarl at its head
     }),
     'bear': ('beasts', 45, {
         'roar': [[one(ANTUM % 'bear_01', rate=0.72), one(ANTUM % 'lion_bellow', rate=0.8, gain=0.8)],
@@ -160,13 +161,14 @@ def dry(x, floor=-34.0):
 
 def raw(root, take, low):
     out = np.zeros(0)
-    for src, a, b, rate, gain, late in take:
+    for src, a, b, rate, gain, late, fall in take:
         found = sorted(glob.glob(os.path.join(glob.escape(root), src), recursive=True))
         if not found: raise SystemExit('no such take: ' + src)
         x = load(found[0])
         if a is not None: x = x[int(a * SR):int(b * SR)]
         x = trim(x) if a is None or len(take) == 1 else x
         if rate != 1: x = signal.resample(x, int(len(x) / rate))
+        if fall: x = x / np.interp(np.arange(len(x)), np.arange(len(env(x, 0.03))) * int(0.03 * SR), np.maximum(env(x, 0.03), 0.1 * env(x, 0.03).max())); x *= np.exp(-np.arange(len(x)) / SR / fall)
         x = x / (10 ** ((loud(x) - LOUD) / 20)) * gain; n = int(late * SR)
         out = np.pad(out, (0, max(0, n + len(x) - len(out)))); out[n:n + len(x)] += x
     return signal.sosfiltfilt(signal.butter(2, low, 'highpass', fs=SR, output='sos'), out)
@@ -186,6 +188,12 @@ def finish(x):
         x = x * 10 ** ((LOUD - loud(x)) / 20); k = 0.6; m = np.abs(x); hot = m > k
         x[hot] = np.sign(x[hot]) * (k + 0.3 * np.tanh((m[hot] - k) / 0.3))
     return x
+
+
+def cry(x):
+    """how hard a cry of pain is to hear: its length, how long it is within 10 dB of its loudest, and that time by the share of it from 1 to 4 kHz, where a scream lies"""
+    x = trim(x); e = env(x); P = np.abs(np.fft.rfft(x)) ** 2; f = np.fft.rfftfreq(len(x), 1 / SR); held = (e > e.max() * 10 ** -0.5).sum() * 0.01
+    return len(x) / SR, held, held * P[(f >= 1000) & (f < 4000)].sum() / P[f > 60].sum()
 
 
 def spread(v): return f'{min(v):5.0f} to {max(v):5.0f}'
@@ -215,11 +223,14 @@ def main():
         ks = [k for k in was if k[0] == v]; src = [load_loud(args[0], TAKES[v][2][k[1]][k[2]]) for k in ks]
         rows.append(v); print(f"{v:9}{len(ks):5}  {spread([bright(was[k]) for k in ks]):>26}{spread([bright(made[k]) for k in ks]):>18}  {far(was):23.1f}{far(made):7.1f}  "
                               f"{max(src) - min(src):21.1f}{max(loud(made[k]) for k in ks) - min(loud(made[k]) for k in ks):7.1f}  {max(tail(was[k]) for k in ks):.2f} to {max(tail(made[k]) for k in ks):.2f}")
+    print('\ncries of pain (the rule is at the head of src/core/voicetable.js): length, s; held loud, s; of that, scream, s')
+    for (v, m, i), x in made.items():
+        if TAKES[v][0] == 'people' and m in ('hurt', 'death'): c = cry(x); print(f"{v}-{m}-{i + 1:<3} {c[0]:.2f} {c[1]:.2f} {c[2]:.2f}{'' if c[0] <= PAIN[0] and c[1] <= PAIN[1] and c[2] <= PAIN[2] else '   TOO MUCH'}")
     if '--dry' in sys.argv: return
     total = 0
     for (v, m, i), x in made.items():
-        if only and v not in only: continue
-        f = os.path.join(out, f'{v}-{m}-{i + 1}.mp3')
+        name = f'{v}-{m}-{i + 1}'; f = os.path.join(out, name + '.mp3')
+        if only and not any((name + '-').startswith(o + '-') for o in only): continue
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-map_metadata', '-1', '-c:a', 'libmp3lame', '-b:a', '72k', f],
                        input=np.r_[np.zeros(int(0.01 * SR)), x, np.zeros(int(0.03 * SR))].astype(np.float32).tobytes(), check=True); total += os.path.getsize(f)
     print(len(made), 'files,', total // 1024, 'KB')

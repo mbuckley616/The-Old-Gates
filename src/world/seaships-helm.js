@@ -135,7 +135,7 @@ export function minds(q, dt, w, tell) {
   }
   /* the raider */
   if (q.state === 'way') {
-    onWay(q, w, dt); if (q.done || !seen || y.tied /* (a trader is made fast to you: she leaves the two of you alone; Session 3910) */ || d > HUNT.sees || haven(y.x, y.z) || outOf(y.x, y.z) < 260 || w.ships.some((o) => o.kind === 'patrol' && Math.hypot(o.x - y.x, o.z - y.z) < HUNT.crown)) return;
+    onWay(q, w, dt); if (q.done || w.spared /* (they have been paid: game/raidyield.js) */ || !seen || y.tied /* (a trader is made fast to you: she leaves the two of you alone; Session 3910) */ || d > HUNT.sees || haven(y.x, y.z) || outOf(y.x, y.z) < 260 || w.ships.some((o) => o.kind === 'patrol' && Math.hypot(o.x - y.x, o.z - y.z) < HUNT.crown)) return;
     if (d > 150 && !meet(q, y.x, y.z, y, w, HUNT.hope)) return;   /* (she knows what she cannot catch) */
     q.best = d; q.gained = w.now; q.blind = q.shoal = q.close = 0; turnTo(q, 'hunt', w); tell('hunts', q); return;
   }
