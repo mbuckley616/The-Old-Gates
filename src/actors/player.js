@@ -12,7 +12,7 @@ import { cloakFor } from './cloaks.js';
 const _v3640 = new THREE.Vector3();
 import { WARD, spendWard, warmth as warmth3640, ITEMS as ITEMS3640, S as S3640, count as count3688, barefoot } from '../game/state.js';   /* what a warm cloak does (Session 3640) */
 const _air = new THREE.Vector3();
-import { MOVES, HANDS, MAGE, HELD, AIR } from '../game/moves.js';
+import { MOVES, HANDS, MAGE, HELD, AIR, END, ends } from '../game/moves.js';
 import { seen, Hold, Aim, aimPoint } from './sightline.js';   /* what can be seen, and what the view is on (Session 3896) */
 import { Zones } from '../world/collide.js';
 import { waterAt } from '../world/land.js';
@@ -132,6 +132,8 @@ const JUMP = 7.7, GRAV = 24; /* the jump's speed off the ground and the fall's p
    is still a flight's way to lose */
 export const GLIDE = { speed: 11.5, sink: 1.5, turn: 1.9, bank: 1.25, cost: 4.5, start: 3, aim: 0.5, dead: 0.12, fast: 1.6, aft: 1.4, burn: 2.5, drift: 5.5, push: 13, brake: 9 };
 
+/* a blow turned is an answer earned: whatever breath a chain had left owed is wiped out by it (END, game/moves.js) */
+G.on('parry', (tgt) => { if (tgt && tgt.owes) { tgt.owe = -9; tgt.links = 0; } });
 /* how much of an enemy stands before the place on it that a blow is aimed at: its radius, from its middle; and nothing where that place is on its skin already
    (`onSkin`). The wreck's crab is 3.2 m about, that was taken off a mark on its hide, and no blow at it ever stepped (Session 4067) */
 const girth = (t) => (t.onSkin ? 0 : t.radius);
@@ -147,7 +149,7 @@ export class Player extends Actor {
     this.restKind = 'sit'; this.restK = 0; this.restH = 0; this.rst = { kind: 'sit', k: 0, h: 0 };
     this.down = null; this.dying = null; this.seize = null; this.felled = false; this.fellUp = -9; this.upT = -9; this.softFall = false; this.breach = false; this.deadAir = false; this.airPin = { phase: 'thrown', pin: { name: 'pel', x: 0, y: 0, z: 0, free: false } }; /* taken off your feet by an enemy (actors/taken.js) */
     this.canGlide = false; this.gliding = false; this.glideOut = false; this.glideTurn = 0; this.glideAim = 0;
-    this.look = HERO; this.plain = HERO; this.base = HERO; this.weapon = 'rusty'; this.hand = HANDS.steel; this.shield = false; this.off = null; this.ward = false; this.keepOut = false; this.regenK = 1; this.slip = 0; this.parryBonus = 0;
+    this.look = HERO; this.plain = HERO; this.base = HERO; this.weapon = 'rusty'; this.hand = HANDS.steel; this.shield = false; this.off = null; this.ward = false; this.keepOut = false; this.regenK = 1; this.slip = 0; this.parryBonus = 0; this.owe = -9; this.links = 0; this.broke = -9; this.fresh = true; this.link = null; this.rested = 0; this.heldT = -9; this.asked = false;
     this.rebuild();
   }
   // the body is rebuilt when what it wears changes
@@ -275,6 +277,9 @@ export class Player extends Actor {
     }
     return this.inSight(can);
   }
+  /* the one before you whose footing is broken, or whose blow has just been turned (actor.js, OPEN), and who has not yet had the answer to it. One who shoots
+     answers where the view points, as all their shots go: at what is locked, or what the middle of the screen is on (Sessions 3896 and 3956) */
+  opened(wantYaw, has) { const st = this.shoots ? this.pointed(2.6) : this.assist(has ? wantYaw : this.yaw, 2.6); return st && (st.mode === 'stagger' || G.t < st.openT) && !st.riposted ? st : null; }
   /* the body the middle of the screen is on, or the one that is locked, if it is as near as that */
   pointed(reach) { if (!this.target) aimPoint(_a); const o = this.target || Aim.on; return o && !o.dead && this.dist(o) <= reach + o.radius ? o : null; }
   attack(name, wantYaw, has) {
@@ -283,7 +288,8 @@ export class Player extends Actor {
     if (def.word) { if (this.mp < this.castCost(def)) { G.emit('nomp'); return false; } }
     else if (def.shot && this.ammo && this.ammo() < 1) { G.emit('noammo'); return false; }
     if (tires) this.spend(tires * (this.stamMod ? this.stamMod(def) : 1)); this.armed = true; this.combatT = G.t; this.block = false;
-    const a = this.startMove(def); this.mode = 'attack'; a.kept = this.atkHeld > 0;
+    const a = this.startMove(def); this.mode = 'attack'; a.kept = this.atkHeld > 0; a.heels = !!def.hold && G.t - this.heldT < END.heavy; this.asked = false;
+    if (name === this.hand.quick) this.fresh = G.t - Math.max(this.owe, this.broke) > END.look;   /* a chain begun after a look, and not on the last one's heels: its last blow is paid in full (`earned`, actors/clearing.js) */
     const t = this.target || (def.shot ? null : this.assist(has ? wantYaw : this.yaw));
     a.aim = t; a.aimYaw = has ? wantYaw : this.yaw;
     /* a shot goes the camera's way: at the locked foe, or with no lock at whatever the mark is on, tapped or drawn, from a bow, a staff or a wand (his notes, 28 Dec 2026: "bows should
@@ -292,6 +298,22 @@ export class Player extends Actor {
     if (t && def.lunge) a.lungeK = this.stepK(t, def); a.low = this.lowAt(t);
     return true;
   }
+  /* The breath after a chain (END, game/moves.js, has the rule; Session 4077). `owe`: the moment before which no blow may begin. `links`: the blows of the chain that
+     may still be taken up, 0 when there is none; `link`, the one that comes next in it; `rested`, how long the whole of this breath is, for the body.
+     A blow is past landing: what it leaves owed */
+  owes(a) {
+    const d = a.def, secs = END[this.hand.name] ?? END.other; a.paid = true; if (d.crit) { this.owe = -9; this.links = 0; return; } if (!secs || d.air || (d.noHit && !d.shot)) return;
+    let share = 0;
+    if (d.hold) { if (d.mp) return; share = a.heels ? 1 : END.cut[this.links]; this.heldT = a.heels ? -9 : G.t; this.links = 0; if (!share) return; }
+    else if (ends(d)) { share = 1; this.links = 0; }
+    else { this.links = Math.min(this.links + 1, END.cut.length - 1); share = END.cut[this.links]; this.link = d.next; this.linkOf = this.hand; }
+    this.rested = secs * share; this.owe = G.t + this.rested;
+  }
+  /* whether a blow may begin, and how old a press of a button may be and still count: older for one made while the breath ran */
+  mayStrike() { return this.links > 0 || G.t >= this.owe; }
+  keeps(win) { return G.t - this.owe < 0.1 ? Math.max(win, END.keep) : win; }
+  /* what is left of a whole chain's breath, 1 to 0, for the body (actors/anim.js); none for a chain only put down */
+  get breath() { return this.links || this.mode !== 'move' || !(this.rested > 0.8 * (END[this.hand.name] ?? END.other)) ? 0 : clamp((this.owe - G.t) / this.rested, 0, 1); }
   // how much of a blow's step is taken: as much as brings its bearer to the weapon's distance from the foe, and no nearer
   stepK(t, def) { return clamp((this.dist(t) - girth(t) - (this.hand.near || 1.05)) / def.lunge[2], 0.08, 1); }
   /* how far a blow is bent down to what it is aimed at, 0 to 1, where that is hide lying low before one: a sword at the breast went over the wreck's crab and a dagger
@@ -325,6 +347,8 @@ export class Player extends Actor {
     if (!this.attack(fast ? this.hand.leap : this.hand.fall, wantYaw, has)) return false;
     this.airBlow = true; this.act.carry = Math.hypot(this.vel.x, this.vel.z); G.emit('airBlow', this, this.act.def); return true;
   }
+  /* a blow off a jump that has met nobody and goes into what is stood on: earth thrown up, more for a heavier thing, and the sound of it. The look and the sound only */
+  grounds(d, at) { const w = d.post > 4 ? 1 : 0.5, soft = /grass|dirt|sand|snow|mud|leaf/.test(this.surface()); G.fx?.dust(at, Math.round(14 * w)); if (!soft) G.fx?.spark(at, 'block', Math.round(8 * w), this.fx, this.fz); say(soft ? 'body_slam' : 'block', at, soft ? 0.5 * w : 0.6); }
   /* whether the feet meet the ground within `secs`, falling as they are */
   landsIn(secs) { const z = Zones[this.zone]; let g = z.groundAt(this.pos.x, this.pos.z, this.pos.y); if ((z.open || z.tide) && g < this.waterY - 1.25) g = this.waterY - 1.25; return this.vel.y < 0 && this.pos.y + this.vel.y * secs - 0.5 * GRAV * secs * secs <= g; }
   roll(yaw) {
@@ -376,8 +400,15 @@ export class Player extends Actor {
     /* the sheath button (his #399): the weapon is put away or drawn by hand. Drawn by hand it stays out until it is put
        away by hand; drawn by a blow or a guard it goes back of itself when the fight is over, as before. What the off
        hand holds is never put away by it */
+    /* a chain that has been put down is put down for good by a roll, a guard, a jump, a drink or a blow taken; what it owes runs on (END) */
+    if (this.owe > G.t + 3) this.owe = -9;   /* (the clock was set back: a new game, a measured run) */
+    if (this.links && this.linkOf !== this.hand) { this.links = 0; this.owe = -9; }   /* another weapon taken up: a chain put down with the last one is not its debt */
+    if (this.mode === 'hurt' || this.mode === 'stagger' || this.mode === 'down') this.broke = G.t;
+    if (this.links && (this.mode === 'hurt' || this.mode === 'stagger' || this.mode === 'down')) { this.links = 0; this.owe = -9; }   /* broken off by a blow taken: that is price enough, and nobody gets up to find the next press refused */
+    if (this.links && (G.t >= this.owe && !(this.act && !this.act.paid) || (this.mode !== 'move' && this.mode !== 'attack') || this.block || !this.grounded || (this.act && this.act.def === MOVES.drink))) this.links = 0;
     if (ctl && I.pressed('sheath') && this.weapon && this.mode === 'move' && this.grounded && !I.down('block')) this.sheath(!this.armed);
     this.atkHeld = ctl && (I.down('attack') || I.down('heavy')) ? this.atkHeld + dt : 0; if (!(this.atkHeld > 0)) this.winded = false;
+    if (!(this.atkHeld > 0)) this.asked = false; else if ((I.pressed('attack') || I.pressed('heavy')) && !this.mayStrike()) this.asked = true;
     if (G.t - this.stamT > 0.75) this.stam = Math.min(this.stamMax, this.stam + (this.block ? 11 : 34) * this.regenK * (this.coldK || 1) /* cold (game/coldland.js; Session 3988) */ * (this.boosts && this.boosts.stam ? this.boosts.stam.k : 1) * dt);
     // the glide: in the air with jump held, once the leap has turned over. It ends on the ground, on letting go, or
     // when the magicka is gone, and it will not begin again on a pool that has just run dry.
@@ -490,15 +521,17 @@ export class Player extends Actor {
         /* in the air the dodge is the asking for a roll on landing, and only the first of a fall counts (onLand, ROLL_SAVE) */
         else if (!this.grounded && I.pressed('dodge')) { I.clear('dodge'); if (this.rollAsk < 0) this.rollAsk = this.airT; }
         else if (this.grounded && !afloat && I.buffered('dodge', 0.2)) this.roll(has ? wantYaw : null);
-        else if (this.grounded && I.buffered('heavy', 0.2)) this.attack(h.held, wantYaw, has); /* asked in this order: `buffered` takes the press it finds */
-        else if (this.aloft(afloat) && (I.buffered('attack', 0.2) || I.buffered('heavy', 0.2))) this.airStrike(wantYaw, has);
-        else if (I.buffered('attack', 0.2)) {
+        else if (this.grounded && this.mayStrike() && I.buffered('heavy', this.keeps(0.2))) this.attack(h.held, wantYaw, has); /* asked in this order: `buffered` takes the press it finds */
+        else if (this.aloft(afloat) && this.mayStrike() && (I.buffered('attack', 0.2) || I.buffered('heavy', 0.2))) this.airStrike(wantYaw, has);
+        else if ((this.mayStrike() || this.opened(wantYaw, has)) && I.buffered('attack', this.keeps(0.2))) {
           /* (one who shoots answers where the view points, as all their shots go: at what is locked, or what the middle of the screen is on; Sessions 3896 and 3956) */
-          const st = this.shoots ? this.pointed(2.6) : this.assist(has ? wantYaw : this.yaw, 2.6);
+          const st = this.opened(wantYaw, has);
           /* the answer: once at a foe whose footing is broken, and once at one whose blow has just been turned (actor.js, OPEN) */
-          if (st && (st.mode === 'stagger' || G.t < st.openT) && !st.riposted) { st.riposted = this.attack(h.answer, this.yawTo(st), true); if (st.riposted) { const a = this.act; if (!a.def.shot) a.aim = st; st.openT = -9; /* at a foe that stands no higher than your chest, a wolf, the answer is made low (`low`, moves.js): all but the axe's passed over its back */ if (a.def.low && st.height < LOW) a.keys = a.def.low; /* marked for the eye and the ear: the foe stays open to the eye until it lands */ a.answer = true; st.reelT = Math.max(st.reelT, G.t + (a.def.hit ? a.def.hit[1] : a.def.loose || 0.3) + 0.12); say('riposte', this.pos); } }
-          else if (!this.attack(sprint && Math.hypot(this.vel.x, this.vel.z) > 6 ? h.moving : h.quick, wantYaw, has) && h.mage) this.winded = true;
+          if (st) { st.riposted = this.attack(h.answer, this.yawTo(st), true); if (st.riposted) { const a = this.act; if (!a.def.shot) a.aim = st; st.openT = -9; /* at a foe that stands no higher than your chest, a wolf, the answer is made low (`low`, moves.js): all but the axe's passed over its back */ if (a.def.low && st.height < LOW) a.keys = a.def.low; /* marked for the eye and the ear: the foe stays open to the eye until it lands */ a.answer = true; st.reelT = Math.max(st.reelT, G.t + (a.def.hit ? a.def.hit[1] : a.def.loose || 0.3) + 0.12); say('riposte', this.pos); } }
+          else if (!this.attack(sprint && Math.hypot(this.vel.x, this.vel.z) > 6 ? h.moving : this.links && !this.shoots ? this.link : h.quick, wantYaw, has) && h.mage) this.winded = true;
         }
+        /* asked for while the breath ran, and the button still down as it ends: the held blow */
+        else if (this.asked && this.grounded && this.mayStrike() && this.atkHeld > 0.15 && this.canBegin(MOVES[h.held])) this.attack(h.held, wantYaw, has);
         /* no stamina for a dart, and the button still down: the held cast asks none, and begins (Session 3927) */
         else if (this.winded && this.grounded && this.atkHeld > 0.15 && this.canBegin(MOVES[h.held])) { this.winded = false; this.attack(h.held, wantYaw, has); }
         else if (I.pressed('flask') && this.grounded) this.drink();
@@ -539,15 +572,18 @@ export class Player extends Actor {
           a.stepped = true; const t = this.target || (a.aim && !a.aim.dead ? a.aim : this.assist(this.yaw));
           if (t) { a.low = this.lowAt(t); a.lungeK = this.stepK(t, d); if (!a.aim || a.aim.dead) a.aim = t; } else a.lungeK = 1;
         }
-        if (d.lunge && d.hold && !a.released && G.schools && G.schools.earned && G.schools.way('blow') === 'cloch') a.lungeK = 0;   /* stone's crack goes from where one stands: the feet are set while it is gathered (a sword's step begins at the very moment its blow is held, and was taken for as long as it was: seven metres; Session 4070) */
+        if (d.lunge && d.hold && !a.released) a.lungeK = 0;   /* and none of it while the blow is held: a sword's step begins at the very moment it is held at, and was taken for as long as it was, seven metres and more (found in Session 4070; mended in 4077) */
         /* a blow in the air (AIR): it is held up until the ground is a blade's time off, and comes down as the feet do */
-        if (d.air) { if (!a.down && (this.grounded || this.landsIn(d.hit[0] - d.fall))) a.down = true; a.rate = !a.down && a.t >= d.fall ? 0 : 1; /* and the leap's finds its mark as it flies, if it had none when it was begun */ if (d.air === 'leap' && !this.grounded && !(a.aim && !a.aim.dead)) a.aim = this.target || this.assist(this.yaw, AIR.leap.seek); }
+        if (d.air) { if (!a.down && (this.grounded || this.landsIn(d.lead))) a.down = true; a.rate = !a.down && a.t >= d.fall ? 0 : 1; /* and the leap's finds its mark as it flies, if it had none when it was begun */ if (d.air === 'leap' && !this.grounded && !(a.aim && !a.aim.dead)) a.aim = this.target || this.assist(this.yaw, AIR.leap.seek); }
         const vx = this.vel.x, vz = this.vel.z, t0 = a.t, alive = this.runMove(dt);
+        if (!a.paid && a.t >= Math.min(d.hit ? d.hit[1] : d.loose || 99, d.chain || 99)) this.owes(a);
         /* and a blow's own step never carries the feet off a height (BRINK; the critic, 23 and 24 Dec: a tap of attack and
            then of heavy on the watchtower's top walked a player off it, eleven metres and 37 health). The step is cut
            short at the edge and the blow is struck from there; a walk, a roll and a jump go over an edge as they did */
         if (this.icy && this.grounded && G.schools) G.schools.slide(this, vx, vz, dt, wx, wz); /* on the schools' ice a blow does not stop the feet */ else if (this.grounded && !d.air && this.brink(dt)) { this.vel.x = 0; this.vel.z = 0; }
         /* and neither stops the body in the air: the fall's keeps the way it had, the leap's goes the way it faces */
+        /* and with nobody under it, it goes into the ground */
+        if (d.air && !a.met && this.grounded && a.t >= d.hit[1] - 0.02) { a.met = true; if (!a.hit.size && this.anim.blade(_a, _b) && _b.y < this.pos.y + 0.45) this.grounds(d, _b); }
         if (d.air && !this.grounded) { if (d.air === 'leap') { /* and no nearer the one it is thrown at than the weapon's own distance */ const t = a.aim && !a.aim.dead ? a.aim : null, c = t && this.dist(t) - girth(t) < (h.near || 1.05) ? 0 : a.carry; this.vel.x = this.fx * c; this.vel.z = this.fz * c; } else { this.vel.x = vx; this.vel.z = vz; } }
         /* a quick blow does not land while the button that threw it is still down and a held blow could follow: it
            waits a hair short of landing until a tap or a hold is told, and no frame carries it past the moment it
@@ -566,8 +602,8 @@ export class Player extends Actor {
         if (d.walk && alive && this.act === a) { this.vel.x = damp(vx, wx * d.walk, 10, dt); this.vel.z = damp(vz, wz * d.walk, 10, dt); }
         if (d === MOVES.drink) { this.vel.x = damp(this.vel.x, wx * 1.8, 10, dt); this.vel.z = damp(this.vel.z, wz * 1.8, 10, dt); if (a.t > 0.45 && a.t < 0.95) this.hp = Math.min(this.hpMax, this.hp + this.flaskHeal * dt / 0.5); }
         if (alive && a.t >= (d.chain || 9) && ctl && !(d.air && !this.grounded)) {
-          if (I.buffered('attack', 0.4)) this.attack(d.next, wantYaw, has);
-          else if (I.buffered('heavy', 0.4)) this.attack(h.held, wantYaw, has);
+          if (this.mayStrike() && I.buffered('attack', 0.4)) this.attack(d.next, wantYaw, has);
+          else if (this.mayStrike() && I.buffered('heavy', 0.4)) this.attack(h.held, wantYaw, has);
           else if (I.buffered('dodge', 0.3)) this.roll(has ? wantYaw : null);
           else if (I.down('block')) { this.act = null; this.mode = 'move'; this.parryT = G.t; }
           else if (has && a.t > d.chain + 0.14) { this.act = null; this.mode = 'move'; }
@@ -579,7 +615,7 @@ export class Player extends Actor {
       const sp = this.hop ? -6.6 * (1 - k * 0.6) : 8.0 * (k < 0.62 ? 1 : 1 - (k - 0.62) / 0.38 * 0.72);
       this.vel.x = -Math.sin(this.rollYaw) * sp; this.vel.z = -Math.cos(this.rollYaw) * sp;
       this.iframe = this.hop ? k > 0.05 && k < 0.6 : k > 0.08 && k < 0.58 + this.slip / this.rollDur;
-      if (k >= 1) { this.mode = 'move'; this.u = 0; if (ctl && I.buffered('attack', 0.3)) this.attack(h.moving, wantYaw, has); }
+      if (k >= 1) { this.mode = 'move'; this.u = 0; if (ctl && this.mayStrike() && I.buffered('attack', 0.3)) this.attack(h.moving, wantYaw, has); }
     } else if (this.mode === 'hurt' || this.mode === 'stagger') {
       this.mt -= dt; this.vel.x = damp(this.vel.x, 0, 7, dt); this.vel.z = damp(this.vel.z, 0, 7, dt);
       if (this.mt <= 0) this.mode = 'move';
@@ -644,7 +680,7 @@ export class Player extends Actor {
     s.tread = !swim && afloat && s.mode === 'move' && this.mode === 'move' && !this.act && !this.block && (!this.armed || !!G.waterfight) && !this.pose; if (s.tread) s.mode = 'swim';
     if (swim) { s.mode = 'swim'; this.strokeT = (this.strokeT || 0) + dt * (sprint ? 1.4 : 1); if (this.strokeT >= SWIM.stroke) { this.strokeT -= SWIM.stroke; say('step_water', this.pos, 0.5); } } else this.strokeT = SWIM.stroke * 0.6;
     s.strike = G.waterfight ? G.waterfight.pose(this, dt) : null; if (s.strike && this.mode === 'move' && s.mode === 'swim') { s.tread = true; }   /* (Session 3920) */
-    s.u = this.u; s.armed = this.armed; s.block = this.block; s.action = this.act; s.fall = this.fallDir; s.gesture = man ? 'mantle' : this.pose || null /* `pose`: hands asked for by a scene (game/feast.js, Session 3431) */; s.reach = man ? this.man.y + (this.u < 0.78 ? this.man.rise || 0 : 0) - this.pos.y : 0; s.climb = (man ? this.man.way : this.mode === 'ride' ? this.hung : null) || null; s.climbOn = man && !!this.man.on; s.lip = man ? this.man.lip || null : null; s.deck = man ? this.boarding || this.deck || null : null; /* what is climbed, for the body to be laid on (actors/climb.js; Session 3905) */ s.sneak = this.sneak && this.mode !== 'mantle';
+    s.breath = this.breath; s.u = this.u; s.armed = this.armed; s.block = this.block; s.action = this.act; s.fall = this.fallDir; s.gesture = man ? 'mantle' : this.pose || null /* `pose`: hands asked for by a scene (game/feast.js, Session 3431) */; s.reach = man ? this.man.y + (this.u < 0.78 ? this.man.rise || 0 : 0) - this.pos.y : 0; s.climb = (man ? this.man.way : this.mode === 'ride' ? this.hung : null) || null; s.climbOn = man && !!this.man.on; s.lip = man ? this.man.lip || null : null; s.deck = man ? this.boarding || this.deck || null : null; /* what is climbed, for the body to be laid on (actors/climb.js; Session 3905) */ s.sneak = this.sneak && this.mode !== 'mantle';
     /* the great jump's body (LEAP; how it looks is actors/anim.js's): how full a charge being gathered is, and how great a leap under way */
     s.gather = this.charge >= 0 && this.chargeT > LEAP.tap && this.mode !== 'mantle' ? 0.1 + 0.9 * this.charge / LEAP.most : 0; s.leap = this.leaping && !this.grounded && !this.stilled ? Math.max(this.leapK, 0.05) : 0;
     /* and the wind's run's (SWIFT): how much of it is under the feet */
