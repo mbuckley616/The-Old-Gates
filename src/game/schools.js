@@ -530,11 +530,10 @@ export const Schools = {
   },
   /* THE LAST OF THE MAGIC (Session 3969; Michael, 28 Dec 2026: "I also want someone to feel a bit of panic if their magic starts to run low and they realize they may not make it"). `thin`, 0 to 1, is
      how far into the last third of the bar one is. Nothing is written: the light in the ice under the feet dims and fails for a moment at a time, the ice is narrower and full of holes (fx/skateice.js),
-     the edge on it is heard thin and high and in snatches, and cracks; and twice, near the end, a foot goes through: most of your pace, and never you */
+     the edge on it is heard thin and high and in snatches, and cracks. It does nothing to you: two stumbles near the end were a script, and are gone (Session 4010) */
   waning(p, dt, on) {
-    const q = p.skate, m = this.free ? 1 : p.mp / Math.max(1, p.mpMax), k = q.thin = clamp((1 / 3 - m) * 3, 0, 1); q.age = (q.age || 0) + dt; if (!k) { q.gut = 1; q.trips = 0; return; }
+    const q = p.skate, m = this.free ? 1 : p.mp / Math.max(1, p.mpMax), k = q.thin = clamp((1 / 3 - m) * 3, 0, 1); q.age = (q.age || 0) + dt; if (!k) { q.gut = 1; return; }
     const t = q.age, f = Math.sin(t * 23) * Math.sin(t * 7.3 + 1) + 0.6 * Math.sin(t * 3.1); q.gut = f > 1.15 - 1.5 * k ? 0.12 : 1 - 0.45 * k; const was = q.hold; q.hold = q.gut < 0.5; if (q.hold && !was && on) G.sound?.play('ice_crack', { vol: 0.35 + 0.5 * k, pitch: 1.35 - 0.4 * k, at: p.pos });
-    if (!on || !p.grounded || p.mode !== 'move') return; const at = UISCE.trips[q.trips || 0]; if (at === undefined || k < at) return; q.trips = (q.trips || 0) + 1; p.vel.x *= UISCE.trip; p.vel.z *= UISCE.trip; this.rooster(p, 26, 0.9); p.anim?.flinch?.(p.fx, p.fz, 1.5); G.cam?.shake(0.22); say('step_water', p.pos, 1); G.sound?.play('ice_crack', { vol: 1, pitch: 0.8, at: p.pos });
   },
   icy(on) { const p = G.player; if (!p || !!p.icy === on) return; p.icy = on; if (on) this.rinkUnder(p, 0); else { this.unrink(); p.glue = false; if (p.grounded) p.offIce = G.t + 1; /* let down into the water where it goes, not thrown under it (game/diving.js, `plunge`; Session 3969) */ } p.skate = on ? { ph: 0, k: 0, turn: 0, low: 0 } : null; if (on) { if (p.wet > 0.2) { p.pos.y = p.waterY + 0.03; p.wet = 0; } G.sound?.play('ice_form', { vol: 0.7, pitch: 1.2, at: p.pos }); } else G.sound?.play('ice_crack', { vol: 0.6, pitch: 0.8, at: p.pos }); },
   /* the ice that is stood on: a small floor at the water's top that goes where your feet go */
