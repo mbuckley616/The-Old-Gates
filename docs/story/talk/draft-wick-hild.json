@@ -47,7 +47,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Don’t lean on that. It’s somebody’s."
+     "text": "Don’t lean on that. It’s somebody’s gravestone."
     }
    ],
    "does": [],
@@ -79,7 +79,7 @@
    "say": [
     {
      "when": "New",
-     "text": "One of nine riders who went north. I’ve nine names. I need a day."
+     "text": "It’s for one of the nine riders who went north. I have all their names. I don’t know what day any of them died."
     }
    ],
    "does": [],
@@ -118,7 +118,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Then it’s a guess. It takes an hour a letter. I don’t guess at an hour a letter."
+     "text": "If nobody knows the day, then I’m only guessing that they’re dead. It takes me an hour to cut one letter. I won’t do that for a guess."
     }
    ],
    "does": [],
@@ -150,7 +150,7 @@
    "say": [
     {
      "when": "New",
-     "text": "I don’t say it. I cut it."
+     "text": "I won’t say it. When I know, I’ll cut it."
     }
    ],
    "does": [],
@@ -175,7 +175,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Still blank."
+     "text": "This one’s still blank. I still need to know the day."
     }
    ],
    "does": [],
@@ -200,7 +200,7 @@
    "say": [
     {
      "when": "New",
-     "text": "They’ve sold the horses and sent me up a name. “Sold” isn’t a day. I told them that.\n\nI’ve cut it. They’d paid."
+     "text": "They’ve sold the horses, so they want the riders’ names cut. I told them nobody knows what day those men died.\n\nI’ve cut one anyway. They’d paid."
     }
    ],
    "does": [],
@@ -225,7 +225,7 @@
    "say": [
     {
      "when": "New",
-     "text": "A lantern for each of the nine riders, on the sills. It’s quicker than stone. You can put it out again."
+     "text": "There’s a lantern in a window for each of the nine riders. It’s quicker than a gravestone. And if a man comes back, you can put it out."
     }
    ],
    "does": [],
@@ -250,7 +250,7 @@
    "say": [
     {
      "when": "New",
-     "text": "One of them came back. He came up to look at his stone. He read it right through. He said I’d got the spelling right."
+     "text": "One of the nine came back. He came up here to look at his own gravestone. He read it right through. He said I’d got the spelling right."
     }
    ],
    "does": [],
@@ -275,7 +275,7 @@
    "say": [
     {
      "when": "New",
-     "text": "One of the nine came back. That’s eight lanterns, I thought. I went to put his out.\n\nHe asked me to leave it lit."
+     "text": "One of the nine came back. I thought, that’s only eight lanterns now, and I went to put his out.\n\nHe asked me to leave it lit."
     }
    ],
    "does": [],
@@ -306,7 +306,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Osmund. The third of Haysel, and eleven. That’s the fourteenth.\n\nThat’s a day."
+     "text": "That was Osmund. He rode out on the third of Haysel, and he lived eleven days. So he died on the fourteenth.\n\nThat’s all I needed."
     }
    ],
    "does": [
@@ -351,7 +351,7 @@
    "say": [
     {
      "when": "New",
-     "text": "There’s room under it for three words. Did he leave any?"
+     "text": "There’s room on the stone for three more words. What should they be?"
     }
    ],
    "does": [],
@@ -380,7 +380,7 @@
    "say": [
     {
      "when": "New",
-     "text": "That’s three."
+     "text": "That’s three. Good."
     }
    ],
    "does": [],
@@ -398,7 +398,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Good. That’s the part the rain gets into."
+     "text": "Good. The more words you cut, the more the rain gets in."
     }
    ],
    "does": [],
@@ -416,7 +416,7 @@
    "say": [
     {
      "when": "New",
-     "text": "That’s one."
+     "text": "That’s one I’m sure of."
     }
    ],
    "does": [],

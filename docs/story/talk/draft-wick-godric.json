@@ -37,7 +37,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Good day! Everything on this counter was honestly come by."
+     "text": "Good day! Everything on this counter was honestly bought."
     }
    ],
    "does": [],
@@ -78,7 +78,7 @@
    "say": [
     {
      "when": "New",
-     "text": "No, no. People don’t. They just pick things up and look underneath."
+     "text": "No, no. People never ask. They just pick things up and look for a name underneath."
     }
    ],
    "does": [],
@@ -119,7 +119,7 @@
    "say": [
     {
      "when": "New",
-     "text": "I’ve never been up there. It’s very low, you’ve to mind the beam."
+     "text": "I’ve never been up there. Mind your head on the beam, it’s very low."
     }
    ],
    "does": [],
@@ -159,7 +159,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Mine! I’m between sizes."
+     "text": "Mine! My feet used to be bigger."
     }
    ],
    "does": [],
@@ -186,7 +186,7 @@
    "say": [
     {
      "when": "New",
-     "text": "All new in! All local! Ask me anything but where."
+     "text": "All new in! Ask me anything you like, except where I got it."
     }
    ],
    "does": [],
@@ -220,7 +220,7 @@
    "say": [
     {
      "when": "New",
-     "text": "A market! Three farms and a man from Droichead! I’ve sold eleven coats. I’d rather you didn’t write that down."
+     "text": "What a market! People came from three farms, and one man came all the way from Droichead! I’ve sold eleven coats. Please don’t ask me whose."
     }
    ],
    "does": [],
@@ -254,7 +254,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Nobody can part with a thing, all of a sudden. I’ve sold nine lanterns and no coats. I can’t live on wicks."
+     "text": "Nobody will sell me anything, all of a sudden. They’re all keeping things safe for people. I’ve sold nine lanterns and no coats. I can’t live on lanterns."
     }
    ],
    "does": [],
@@ -288,7 +288,7 @@
    "say": [
     {
      "when": "New",
-     "text": "One of the riders came back. He bought a coat off me. Never tried to get the price down.\n\nYou would, wouldn’t you? If it was yours to begin with?"
+     "text": "One of the riders came back. He bought a coat off me, and he never argued about the price.\n\nYou’d argue, wouldn’t you, if it was your own coat to begin with?"
     }
    ],
    "does": [],
@@ -328,7 +328,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Those are free, for anybody coming up from Ashenmoor. I’d be obliged if it wasn’t mentioned."
+     "text": "Those are free, for anybody coming up from Ashenmoor. I’d be obliged if you didn’t tell anybody."
     }
    ],
    "does": [],
