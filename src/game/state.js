@@ -278,7 +278,7 @@ export const majorsFor = (laid) => MAJORS.map((k) => (k === 'blade' && LAID[laid
    character had before there was a choice, so a save from then looks as it did. The words are labels, and first guesses */
 export const LOOKS = [
   ['sex', 'You are', [['man', 'A man', {}], ['woman', 'A woman', { woman: true }]]],   /* (these two before the rest, and what a people is built like is worked out from them: `bodyOf`; Session 4102) */
-  ['people', 'Of', [['gate', 'The Gatelands', {}], ['mark', 'The Mark', {}], ['coast', 'Aurenne', {}]]],
+  ['people', 'From', [['gate', 'The Gatelands', {}], ['mark', 'The Mark', {}], ['coast', 'Aurenne', {}]]],
   ['skin', 'Skin', [['pale', '', { skin: 0xe0b796 }], ['fair', '', { skin: 0xc79a76 }], ['tan', '', { skin: 0xb07f5a }], ['olive', '', { skin: 0x966845 }], ['brown', '', { skin: 0x71472e }], ['dark', '', { skin: 0x4c3021 }]]],
   ['hair', 'Hair', [['short', 'Short', { hairStyle: 'short' }], ['long', 'Long', { hairStyle: 'long' }], ['tail', 'Tied back', { hairStyle: 'tail' }], ['bun', 'Knotted up', { hairStyle: 'bun' }], ['bald', 'Shaved', { hairStyle: 'bald' }]]],
   ['tint', 'Hair colour', [['black', '', { hair: 0x15110f }], ['dark', '', { hair: 0x2a1c14 }], ['brown', '', { hair: 0x4d311d }], ['auburn', '', { hair: 0x6e351b }], ['red', '', { hair: 0x8f4420 }], ['straw', '', { hair: 0x8f7848 }], ['ash', '', { hair: 0xa08c66 }], ['grey', '', { hair: 0x858380 }], ['white', '', { hair: 0xd4d0c8 }]]],
