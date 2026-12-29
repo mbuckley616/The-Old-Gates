@@ -32,7 +32,7 @@ try {
   await begin('crew-six');
   const six = await page.evaluate(() => {
     const M = G.crewmates, out = []; run(5); out.push(['gervase', 'sera', 'idir', 'mildred', 'wilf'].filter((id) => M.F[id] && M.F[id].aboard).length, new Set(['gervase', 'sera', 'idir', 'mildred', 'wilf'].map((id) => { const q = M.F[id].place(); return q.x + ' ' + q.z; })).size); put(D, 0.55, -0.78, -3.0); out.push(use()); run(3); out.push(T.id);
-    for (let i = 0; i < 6 /* (what is for supper, and the five of the talk; Session 4105) */; i++) { T.pick(0); G.run(4, 1 / 30); } out.push(talk('Why should it be you, Mildred?', 'Why should it be you, Wilf?', '(You eat.)')); run(1); out.push(!!St.S.w.flags['crew:six'], St.S.c.quests.last_bunk.s); return out.join(',');
+    for (let i = 0; i < 5; i++) { T.pick(0); G.run(4, 1 / 30); } out.push(talk('Why should it be you, Mildred?', 'Why should it be you, Wilf?', '(You eat.)')); run(1); out.push(!!St.S.w.flags['crew:six'], St.S.c.quests.last_bunk.s); return out.join(',');
   });
   t.check('all of you eat at one table, a chair each, and hear them both, before either can be chosen', six === '5,5,Sit down to supper,crew_supper,done,true,50', six);
 
@@ -45,7 +45,7 @@ try {
   t.check('Mildred has the bunk for good, and Wilf a stall on the quay the next day', m === 'Talk to Mildred,mildred,4,false,100,false,true,true', m); t.check('or Wilf has it, and Mildred is gone', w === 'Talk to Wilf,wilf,4,false,100,false,true,false', w);
   /* what each of them promises in their talk (Session 3999, the second piece) */
   const news = await page.evaluate(async () => {
-    const M = G.crewmates, w = St.S.w, out = []; put(D, 0.4, 2.12, 3.2); w.flags['crew:wilf'] = true; w.chart = {}; G.sky.hour = 19; run(5); out.push(M.visit.on, M.F['guest' + M.visit.n].place() === M.P.chair.guest); put(D, 0.55, -0.78, -3.0); out.push(use()); run(3); const id = M.visit.id; for (let i = 0; i < 3 /* (what is for supper, first) */; i++) { T.pick(0); G.run(4, 1 / 30); } out.push(talk('Can you show me where?', '(You eat.)')); run(1); out.push(!!w.chart[id], w.chart[id] && w.chart[id][0]); M.getUp(); put(D, 0.4, 2.12, 3.2); w.day++; G.sky.hour = 17; run(1); St.S.c.fed = null; G.sky.hour = 19; run(4); out.push(M.visit.on); return out.join(',');
+    const M = G.crewmates, w = St.S.w, out = []; put(D, 0.4, 2.12, 3.2); w.flags['crew:wilf'] = true; w.chart = {}; G.sky.hour = 19; run(5); out.push(M.visit.on, M.F['guest' + M.visit.n].place() === M.P.chair.guest); put(D, 0.55, -0.78, -3.0); out.push(use()); run(3); const id = M.visit.id; for (let i = 0; i < 2; i++) { T.pick(0); G.run(4, 1 / 30); } out.push(talk('Can you show me where?', '(You eat.)')); run(1); out.push(!!w.chart[id], w.chart[id] && w.chart[id][0]); M.getUp(); put(D, 0.4, 2.12, 3.2); w.day++; G.sky.hour = 17; run(1); St.S.c.fed = null; G.sky.hour = 19; run(4); out.push(M.visit.on); return out.join(',');
   });
   t.check('a trader comes to Wilf’s supper and marks a place on your chart, and not again the next night', news === 'true,true,Sit down to supper,done,true,1,false', news);
   await begin('raid-mildred');
