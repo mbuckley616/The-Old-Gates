@@ -26,9 +26,9 @@ import { moveSet, setMove } from './earned.js';   /* and in the game itself, wha
 import { Four } from './mixfour.js';   /* shadow's and light's jump, wind's and water's dodge (Session 3699) */
 
 const V3 = THREE.Vector3;
-export const ACTIONS = ['sprint', 'jump', 'dodge', 'air', 'guard'];   /* the guard is stone's alone so far: a wall out of the ground (Session 4046) */
+export const ACTIONS = ['sprint', 'jump', 'dodge', 'air', 'guard', 'rise', 'blow'];   /* the last three are stone's alone so far (Session 4046): `guard`, a wall out of the ground; `rise`, jump while the guard is held, a pillar; `blow`, a strong blow, the ground opened along it */
 /* which school has something for which action. The rest of the table is empty, and the page says why */
-export const HAS = { sprint: ['uisce', 'cloch', 'gaoth'], jump: ['uisce', 'cloch', 'scath', 'solas'], dodge: ['tine', 'uisce', 'gaoth', 'scath'], air: ['tine', 'gaoth', 'solas'], guard: ['cloch'] };
+export const HAS = { sprint: ['uisce', 'cloch', 'gaoth'], jump: ['uisce', 'cloch', 'scath', 'solas'], dodge: ['tine', 'uisce', 'gaoth', 'scath'], air: ['tine', 'gaoth', 'solas'], guard: ['cloch'], rise: ['cloch'], blow: ['cloch'] };
 /* sets to begin from. The first is his own example, and no more than he named */
 export const SETS = [
   { name: 'Water, stone, fire', set: { sprint: 'uisce', jump: 'cloch', dodge: null, air: 'tine' } },
@@ -137,7 +137,7 @@ export const Mixed = {
     const C = COURSE, r = this.run, x = p.pos.x, zz = p.pos.z; if (!r || r.done) { if (p.grounded && Math.abs(x - C.x) < C.w && zz < C.up[0] && zz > C.deck.z1 && !p.dead) { if (!r) this.run = { t: G.t, mp: 0, last: p.mp }; } else if (r && zz > C.up[0]) this.run = null; } else { if (p.mp < r.last) r.mp += r.last - p.mp; r.last = p.mp; if (p.dead || zz > C.up[0] + 1) this.run = null; else if (p.grounded && Math.hypot(x - C.x, zz - C.goal.z) < C.goal.r && p.pos.y < C.goal.y + 0.3) { r.done = true; r.secs = G.t - r.t; G.emit('note', 'Across in ' + Math.round(r.secs) + ' seconds, for ' + Math.round(r.mp) + ' magicka. N takes you back to the start', 'gain'); say('ui_tick'); } }
   },
   /* what is being used of each action, for the marks */
-  using(a) { const p = G.player, c = this.S; return a === 'sprint' ? p.icy || p.swift > 0.05 || c.stoneway.runK > 0 : a === 'jump' ? p.charge > 0 || p.leaping || !!this.spout || Four.using(c.way(a), a) : a === 'dodge' ? G.t - this.burstT < 0.4 || G.t - c.stepAt < 0.4 || Four.using(c.way(a), a) : p.gliding || (!!c.pw && c.pw.kind === 'fly') || !!c.pane; },
+  using(a) { const p = G.player, c = this.S; if (a === 'guard' || a === 'rise' || a === 'blow') return c.stoneway.using(a); return a === 'sprint' ? p.icy || p.swift > 0.05 || c.stoneway.runK > 0 : a === 'jump' ? p.charge > 0 || p.leaping || !!this.spout || Four.using(c.way(a), a) : a === 'dodge' ? G.t - this.burstT < 0.4 || G.t - c.stepAt < 0.4 || Four.using(c.way(a), a) : p.gliding || (!!c.pw && c.pw.kind === 'fly') || !!c.pane; },
   get hid() { return this.page && Four.hid; }, mark(e) { return this.page ? Four.mark(e) : undefined; }, unseen(e) { return this.page && (Four.unseen(e) || (!!Four.lure && Four.lure.of.has(e))); },
   frame(dt, real) { if (!this.page) return; if (!this.earned) { this.held(Input, real); Course.update(); } drawSpout(this.spout, dt); Four.frame(G.player, dt); MixPage.update(real); },
   clear() { this.spout = null; this.lifted = false; noSpout(); Four.clear(); },
