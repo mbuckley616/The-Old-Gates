@@ -241,7 +241,7 @@ export class RoomFolk {
     c.doing = does || (c.load ? 'box' : c.carry === 'tray' ? 'tray' : null);
     const tool = does === 'hammer', drill = does === 'drill', walk = !!c.path, vx = c.fresh ? 0 : (walk ? c.vx : 0) + (c.sx || 0), vz = c.fresh ? 0 : (walk ? c.vz : 0) + (c.sz || 0), v = Math.hypot(vx, vz), k = v > 2 ? 2 / v : 1, live = rest && c.k > 0.35;
     s.x = c.pos.x; s.y = c.pos.y; s.z = c.pos.z; s.yaw = c.yaw; s.vx = live ? 0 : vx * k; s.vz = live ? 0 : vz * k; s.armed = post || tool || drill; s.look = look; s.rest = rest;
-    s.gesture = c.pointing && !post ? c.pointing : post ? bearing(c) : live ? null : tool ? (c.anim.draw < 1 ? null : 'hammer') : POSES[c.doing] && !(tool && c.anim.draw < 1) ? c.hands : null;
+    s.mark = tool && S && S.mark || null; s.gesture = c.pointing && !post ? c.pointing : post ? bearing(c) : live ? null : tool ? (c.anim.draw < 1 ? null : 'hammer') : POSES[c.doing] && !(tool && c.anim.draw < 1) ? c.hands : null;
     /* the first frame of one set down in their place: settled at once, not seen easing into it */
     if (c.fresh) { c.fresh = false; if (s.armed) c.anim.draw = 1; for (let i = 0; i < 5; i++) c.anim.update(0.12, s); }
     c.anim.update(dt, s); hold(c);

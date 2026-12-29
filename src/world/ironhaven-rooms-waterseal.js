@@ -27,7 +27,7 @@ import { T } from './ironhaven-vault-plan.js';
 import { VAULT } from './ironhaven-outside-vault.js';
 import { cityY } from './ironhaven.js';
 
-export const ID = 'iron-heart', AT = { x: 0, z: -14, floor: 0, heart: 15, hand: 1.42, r: 7.1, stand: 1.28 };
+export const ID = 'iron-heart', AT = { x: 0, z: -14, floor: 0, foot: 0 /* (the floor he hangs over, where the seal's own is not on a step) */, heart: 15, hand: 1.42, r: 7.1, stand: 1.28 };
 const PI = Math.PI, TAU = PI * 2, R = 26, CZ = -4, PLAT = { z: -11.4, r: 13 }, WAY = 3.4, DOOR = 21.4, DEEP = 1.1, HIGH = 38, ROCK = 300, L3 = GLOW.water;
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k, ramp = (t, a, b) => { const k = clamp((t - a) / (b - a)); return k * k * (3 - 2 * k); }, rnd = (a = 1) => (Math.random() * 2 - 1) * a, damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 /* how far off the platform and the causeway a place is */
@@ -170,8 +170,6 @@ export const WATER = {
   moved() {},
   front(t, mend, n, F) { if (t > FRONT && t < 13.2 && mend) for (let i = n(260); i--;) { const a = rnd(PI), r = Math.random() * 60; F.glow.emit(r * Math.sin(a), 5 + Math.random() * 30, r * Math.cos(a), 0, 3 + Math.random() * 3, 0, 1.6, 0.09, L3[0], L3[1], L3[2], 1, 0, 0.2); } },
   freed(t, n, F, L) { for (let i = n(360 * ramp(t, SPLITS + 1.4, SPLITS + 2.4)); i--;) { const s = Math.random() < 0.5 ? -1 : 1, x = s * (1.8 + Math.random() * 5.4); F.soft.emit(x, 0.1, AT.z - 0.3 + rnd(0.5), s * Math.random() * 1.6, 1 + Math.random() * 2.8, 0.6 + Math.random() * 2, 1.0, 0.12 + Math.random() * 0.2, 0.5, 0.8, 0.76, 0.4, 6, 0.4, 1.2); if (i % 3 === 0) F.glow.emit(x, Math.random() * 12, AT.z + 0.4, rnd(0.6), -2, 1 + Math.random() * 2, 0.9, 0.045, L[0], L[1], L[2], 1, 5, 0.2); } },
-  /* nobody stands in what the touch shows here. There is a place with nothing written on it, the height of a man, where he stood; and it closes */
-  gone(gap, t, all) { gap.set(0.35 - 0.55 * ramp(t, 16.9, 18.1), 0, AT.z + 11, all ? 1 - ramp(t, 17.2, 18.1) : 0); },
 };
 Sealing.kits[ID] = WATER;
 
