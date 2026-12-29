@@ -277,10 +277,10 @@ export const Fight = {
   },
   touched(part, i, w) { const e = this.e; e.part = part; e.partI = i; e.partT = G.t; e.hx = w.x; e.hy = w.y; e.hz = w.z; },
 };
-const FALLS = new Set(['down', 'down2', 'down3', 'dark', 'dark2', 'rise', 'sink', 'last', 'mends', 'taken']), DARK = new Set(['dark', 'dark2', 'rise', 'sink', 'last', 'mends', 'taken']);
+const FALLS = new Set(['down', 'down2', 'down3', 'dark', 'dark2', 'rise', 'sink', 'last', 'mends', 'fell', 'taken']), DARK = new Set(['dark', 'dark2', 'rise', 'sink', 'last', 'mends', 'fell', 'taken']);
 const Second = second({ HANDS, chest, heads, TF, send, turned, hear, world, place, on, boom, lands, under, ringFrom, mark, next, R, browAt, headAt, lean, hurl, wound, polar, bear, leanTo, Grip, CHEEK, out: (P) => Third.out(P) });
 /* he holds the rock again: his own clock has him, and there is no more fight in him */
-const held = () => { const f = Fight.f; Him.t = -0.5; Him.did = 'holds'; Him.look = 0; Fight.end(); Fight.over = true; if (f) f.ti.act = null; };
+const held = () => { const f = Fight.f; Him.t = -0.5; Him.did = 'holds'; Him.look = 0; Fight.end(); Fight.over = true; for (let i = 0; i < 3; i++) Him.shine[i] = Him.awake[i] ? 1 : 0; if (f) f.ti.act = null; };
 const Third = third({ HANDS, chest, heads, TF, send, turned, hear, world, place, on, boom, lands, under, ringFrom, mark, next, R, browAt, headAt, lean, CHEEK, Grip, held, hurl, done2: () => Second.done });
 const say2 = (n, at) => G.sound && G.sound.play(n, { at, vol: 0.8 });
 
@@ -317,6 +317,20 @@ function lastOf(f, e, i) {
 }
 /* and he is beaten, and one of his two ends begins */
 function beatenOf(f, e, i, how) { next(e, 'sink', { face: i }); e.then = how; }
+/* HIS TWO ENDS, asked for by whoever has the gate's seal (game/sealmoment.js' kits): `ends('mend')`, he takes the mountain up again; `ends('take')`, he lies where he fell and it comes down over him.
+   Either may be asked for after the other, and `now` has it already done, for one who comes back. It gives the seconds till it is over. His fight need not have been fought on this page: he is
+   made to lie where he would have */
+const NOBODY = { id: 'titan:ends', hpMax: 3, hp: 1, ai: 'idle', zone: '' };
+export function ends(how, now) {
+  if (!Him.body) return 0; const name = how === 'mend' ? 'mends' : 'taken', e0 = Fight.e, lies = Him.mind === Fight && e0 && e0.beaten; Fight.ended = how; if (!lies) {
+    if (how === 'mend' && !Him.mind) { LIT.uAlive.value.fill(1); LIT.uBreak.value = 0; Him.lift(0); return 0; }
+    const f = NOBODY, up = Him.mind ? Him.up : 0, had = Fight.first; f.zone = HERE.zone; Fight.first = null; Fight.begin(f); Fight.first = had; const e = Fight.e; lastOf(f, e, 1); G.boss = null; Object.assign(e, { over: true, beaten: true }); const W = Walk.W; W.two = true; W.live = 1; W.pull = null; W.stand = true; W.a = 1.05; W.hands = ARMS.map((A, k) => ({ k, s: A.s, i: 0, own: false, up: false, P: new V3(), front: true })).filter((h) => OF(h.k) === 1); W.dead = ARMS.map((A, k) => ({ k, rel: angDelta(A3, Math.atan2(A.sh.x, A.sh.z)), P: null })).filter((d) => OF(d.k) !== 1);
+    if (!now && !up) { /* he has it in his hands now */ Him.lift(0); W.sunk = 0; W.a = 0; W.y = 20; chest.x = chest.wx = chest.z = chest.wz = 0; chest.by = 0; LIT.uAlive.value.fill(1); LIT.uBreak.value = 0; for (let k = 0; k < 6; k++) { const h = HANDS[k]; h.now.P.copy(ARMS[k].palm); h.now.q.setFromRotationMatrix(ARMS[k].Y); h.now.curl = 0; h.to.P.copy(h.now.P); h.to.q.copy(h.now.q); h.from.P.copy(h.now.P); h.from.q.copy(h.now.q); h.t = h.dur = 1; } next(e, 'fell', { face: 1 }); return 3 + TAKEN.stops; }
+    next(e, 'last', { face: 1 }); if (now) hush(() => { for (let i = 0; i < 150; i++) Fight.step(1 / 30); }); }
+  next(Fight.e, name, { face: Walk.W.live }); const secs = how === 'mend' ? MEND.done : TAKEN.stops + 1; if (now) { hush(() => { for (let i = 0; i < secs * 30 + 10 && Him.mind; i++) Fight.step(1 / 30); }); Him.keep(); return 0; } return secs;
+}
+/* gone through with nothing heard, seen or felt of it */
+function hush(fn) { const s = G.sound, x = G.fx, c = G.cam, k = c && c.shake; G.sound = null; G.fx = null; if (c) c.shake = () => {}; try { fn(); } finally { G.sound = s; G.fx = x; if (c) c.shake = k; } }
 // ---- his links
 export const titanFightJumps = (own) => {
   const kit = () => { own.kit(); give('hunting_bow', 1, true); give('arrow', 200, true); give('old_staff', 1, true); setFlag('titan'); }, row = (name, what, say, at, open) => ({ name, what, say, zone: ZONE, at, hour: 12, setup: kit, open });
@@ -331,4 +345,4 @@ export const titanFightJumps = (own) => {
     'titan-fight-blind': row('The giant, fought: the blind one', 'A test, and not yet in the game: the third face cannot see. Its hand lies on the floor and feels who runs, rolls or strikes. Walk to the wrist and strike it: a blow it did not feel coming does far more. Then get out from under the hand.', 'Walk. It feels you run.', [-72, -30, -1.97], () => { Fight.first = (f, e) => { e.awake = true; e.face = 2; f.ai = 'fight'; G.boss = f; next(e, 'feel', { k: 2, face: 2 }); }; }),
   };
 };
-G.titanFight = { Third, T3, MEND, TAKEN, Fight, TF, HANDS, chest, heads, on, browAt, ACTS, next, Walk, T2, Second, turned, DOWN, pose };
+G.titanFight = { ends, Third, T3, MEND, TAKEN, Fight, TF, HANDS, chest, heads, on, browAt, ACTS, next, Walk, T2, Second, turned, DOWN, pose };
