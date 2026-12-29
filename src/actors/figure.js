@@ -46,6 +46,7 @@ function life(rig, r) {
   const m = rig.more, S = { jaw: 0, talk: 0, cR: 0.25, cL: 0.25 }, GZ = rig.gz = makeGaze(rig, r, LID);
   const PIPA = new THREE.Vector3(0, MCP.dy, FZ).normalize(), PIPB = new THREE.Vector3(0, PIP.dy, FZ).normalize(), PIPC = new THREE.Vector3(0, DIP.dy, FZ).normalize();
   const d = new THREE.Vector3(...THUMB.dir).normalize(), tAxis = { R: new THREE.Vector3(-0.92, -0.3, -0.25).normalize().cross(d).normalize().negate(), L: null };
+  const over = (e) => new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(d.x * e, d.y, d.z), new THREE.Vector3(-0.8 * e, -0.54, -0.26).normalize()), tOver = { R: over(1), L: over(-1) };
   tAxis.L = tAxis.R.clone(); tAxis.L.y *= -1; tAxis.L.z *= -1;
   const held = (b) => b.children.some((c) => c.isMesh || (c.isGroup && c.children.length));
   rig.tick = (dt, s = {}) => {
@@ -59,7 +60,7 @@ function life(rig, r) {
       const want2 = rig.curl[k + 'x'] !== undefined ? rig.curl[k + 'x'] : held(rig.bones['hand' + k]) || (k === 'L' && held(rig.bones.foreL)) ? 1 : rig.curl[k];
       const key = 'c' + k; S[key] += (want2 - S[key]) * Math.min(1, dt * 14); const c = S[key], sg = k === 'R' ? -1 : 1;
       m['finA' + k].quaternion.setFromAxisAngle(_ax.copy(PIPA), sg * 1.42 * c); m['finB' + k].quaternion.setFromAxisAngle(_ax.copy(PIPB), sg * 1.5 * c); m['finC' + k].quaternion.setFromAxisAngle(_ax.copy(PIPC), sg * 0.95 * c);
-      m['thumb' + k].quaternion.setFromAxisAngle(tAxis[k], 0.95 * c);
+      m['thumb' + k].quaternion.setFromAxisAngle(tAxis[k], 0.95 * (rig.curl[k + 't'] ?? c)); const tc = 't' + k; S[tc] = (S[tc] || 0) + ((rig.curl[tc] || 0) - (S[tc] || 0)) * Math.min(1, dt * 14); if (S[tc] > 0.01) m['thumb' + k].quaternion.slerp(tOver[k], S[tc]);   /* (`Rt`, `Lt`: a thumb that lies along what the fingers go round; `tR`, `tL`: the thumb laid over what the hand is shut round, a rope or a rung; Session 4007) */
     }
     if (rig.farMesh && s.eye) { rig.root.getWorldPosition(_v); const far = _v.distanceTo(s.eye) > rig.farAt; rig.farMesh.visible = far; rig.mesh.visible = !far; }
   };
