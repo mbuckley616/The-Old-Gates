@@ -233,7 +233,7 @@ export class Mount extends Actor {
     /* its wind */
     const fast = this.v > this.fast;
     if (fast) { this.wind = Math.max(0, this.wind - dt / h.stamina); if (this.wind <= 0) { this.blown = true; this.snort(); } }
-    else if (this.v < 2.5) this.wind = Math.min(1, this.wind + RIDE.back[0] * dt); else if (this.v < 5.2) this.wind = Math.min(1, this.wind + RIDE.back[1] * dt);
+    else this.wind = Math.min(1, this.wind + (this.rule.back[this.v < 2.5 ? 0 : this.v < 5.2 ? 1 : 2] || 0) * dt);
     if (this.blown && this.wind >= RIDE.blown) this.blown = false;
     /* turning: round to the way you push, fast at a stand and slower with its pace; hardly at all in the air */
     const T = this.rule.turn, rate = (T[0] + T[1] / (1 + (this.v / T[2]) ** 2)) * h.agility * (this.grounded ? 1 : 0.3);
@@ -500,7 +500,7 @@ export const Ride = {
     p.vel.set(0, 0, 0); p.zone = m.zone;
     /* the camera: further off and higher with speed, and it comes round behind the horse when the view is left alone */
     this.look = Math.abs(I.lookX) + Math.abs(I.padLook[0]) > 0.01 ? 1.6 : Math.max(0, this.look - dt);
-    const sp = sat(Math.abs(m.v) / 13.5);
+    const sp = sat(Math.abs(m.v) / 13.5) + 0.4 * smooth(18, 27, Math.abs(m.v)); /* (more of it at a hare's run: Session 4004) */
     r.k = damp(r.k, sp * smooth(0.5, 1, k), 3, dt); r.lift = 0.72 * m.size * tk(U.rise, k); r.yaw = m.yaw; r.follow = this.phase === 'on' && this.look <= 0 && Math.abs(m.v) > 1 ? (1.1 + 1.6 * sp) * (Math.abs(m.mv[0]) < 0.3 ? 1 : m.mv[1] > 0.3 ? 0.55 : 0.3) /* pushed to one side the view comes round slower, or the way to that side would run away from the horse for ever */ : 0; r.pace = m.names[this.phase === 'on' ? (m.v > m.fast ? 4 : Math.min(m.gear, m.cap)) : 0];
     this.show(m);
   },

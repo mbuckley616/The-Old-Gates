@@ -274,7 +274,7 @@ export const Raid = {
   give() {
     const b = this.q.b; if (this.phase === 'hook') { if (this.cutting) this.drop(); } this.set('yield'); this.gaveT = G.t; const none = !this.alive().length; this.note(none ? NOTE.none : NOTE.yield); if (!none) this.cry('seaship_horn', 'horn', 0.5);
     for (const f of this.alive()) { if (f.act) f.act = null; f.release(); f.ai = 'idle'; f.job = 'beaten'; f.bow = false; f.anim.hold(null); f.team = 'beaten'; f.farLock = 0; if (G.player.target === f) G.player.target = null; }
-    if (this.refused && !none) Yield.turned();   /* (and now one of them asks you) */ void b;
+    if ((this.refused || this.cap.talks) && !none) Yield.turned();   /* (and now one of them asks you) */ void b;
   },
   /* one of them has been struck. While their hands are up that is the end of their giving up: the rest take up their axes, at once and for good, and nobody will ask you to yield either (his note
      of 28 Dec 2026: "if you kill anyone that has surrendered with their hands up, they should all turn on you again"; Session 4001). A blow you had begun, or a shot you had loosed, before their

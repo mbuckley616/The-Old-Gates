@@ -8,7 +8,7 @@
 import { LINE_MOOD } from './talkmood.js';
 
 /* what each asks: a share of the coin on you, or a sum; and whether the trade goods you carry as well. Under `POOR` gold and with no goods there is another talk */
-export const TERMS = { captain: { share: 1 / 3, goods: true, called: 'A third' }, greedy: { share: 1 / 2, goods: true, called: 'Half' }, old: { sum: 10 }, new: { share: 1 / 3, goods: true, called: 'A third' }, mate: { share: 1 / 3, goods: true, called: 'A third' }, quiet: { sum: 0 } }, POOR = 15;
+export const TERMS = { captain: { share: 1 / 3, goods: true, called: 'A third' }, greedy: { share: 1 / 2, goods: true, called: 'Half' }, old: { sum: 10 }, new: { share: 1 / 3, goods: true, called: 'A third' }, mate: { share: 1 / 3, goods: true, called: 'A third' }, quiet: { sum: 0 }, mildred: { sum: 0 } }, POOR = 15;
 export function quote(key, gold, carried, name) {
   const t = TERMS[key] || TERMS.captain, rich = gold >= POOR, coin = !rich ? 0 : t.share ? Math.ceil(gold * t.share) : Math.min(t.sum, gold), goods = t.goods ? carried : [];
   const words = t.share ? [...(coin ? [`${t.called} of your coin, that is ${coin}`] : []), ...(goods.length ? [(coin ? 'e' : 'E') + 'verything in your hold'] : [])].join(', and ') : `${coin} gold`;
@@ -70,6 +70,19 @@ export function raidTalk(T) {
       paid: ['So that is how you do it. You are very good at this.', [['Go home.', null, null, does('paid')]]],
       spared: ['Thank you. I am going to ask if I can be the cook.', [['Good luck.', null, null, does('spared')]]],
     } },
+    /* Mildred again, for one who gave the last bunk to Wilf (Session 4021). She wants no gold: only to hear you say it */
+    'raid:mildred': { name: 'Mildred', title: 'She wants another go', root: () => (T.begs() ? 'beg' : 'ask'), nodes: {
+      ask: ['I won! That’s one each. Keep your gold. I just want you to say it.', [['You won.', 'yes'], ['I slipped.', 'slip'], ['Weren’t you in a cell?', 'cell'], no], null, 'She is out of breath, and has not looked so happy since you met her.'],
+      cell: ['It had a window. Now say it.', [['You won.', 'yes'], ['I slipped.', 'slip'], no]],
+      slip: ['You didn’t slip. I hit you with an axe. Say it, or get up and we’ll do it again.', [['You won.', 'yes'], no]],
+      yes: ['Louder. I want Wilf to hear it.', [['Mildred won!', null, null, does('let')]], null, 'Somewhere under your feet, a door is shut very quietly.'],
+      no: ['Good. I was hoping you’d say that.', [[UP, null, null, does('refuse')]], null, 'She steps back to give you room.'],
+      beg: ['All right, you win. Again! Is there still a bunk going?', [['No. Wilf has it.', 'bunk'], ['Weren’t you in a cell?', 'out'], ['Go home, Mildred.', 'spared']], null, 'She is down on one knee, and laughing too hard to get up.'],
+      out: ['It had a window. I’d have stayed for the soup, but it wasn’t Idir’s.', [['Go home, Mildred.', 'spared']]],
+      bunk: ['Is he any good?', [['He’s learning.', 'spared'], ['He’s better than you.', 'better']]],
+      better: ['Nobody has ever said that about Wilf. Tell him. He’ll cry.', [['Go home, Mildred.', 'spared']]],
+      spared: ['I will. I’ve got a boat now, and nobody on it tells me when to wash. Take what’s in the chest. You’ve earned it.', [['Goodbye, Mildred.', null, null, does('spared')]]],
+    } },
     /* she asks for nothing, and whatever is said she kills you */
     'raid:quiet': { name: 'The Quiet Captain', title: 'She wants nothing', root: () => 'ask', nodes: {
       ask: ['You fought well. I wanted to tell you that first.', [['What do you want?', 'want'], ['Take my gold.', 'gold'], ['Get it over with.', null, null, does('kill')]], null, 'She bends her head to look at you. Nobody behind her says a word.'],
@@ -95,4 +108,5 @@ LINE_MOOD['raid:greedy'] = { ask: 'pleased', argue: 'angry', third: 'sad', yes3:
 LINE_MOOD['raid:old'] = { ask: 'tired', why: 'sad', kill: 'tired', yes: 'calm', no: 'wry', poor: 'calm', let: 'calm', beg: 'tired', paid: 'calm', spared: 'pleased' };
 LINE_MOOD['raid:new'] = { ask: 'afraid', last: 'sad', kill: 'noticing', yes: 'noticing', no: 'afraid', poor: 'sad', let: 'noticing', beg: 'afraid', paid: 'noticing', spared: 'pleased' };
 LINE_MOOD['raid:quiet'] = { ask: 'cold', want: 'cold', gold: 'cold' };
+LINE_MOOD['raid:mildred'] = { ask: 'pleased', cell: 'wry', slip: 'amused', yes: 'pleased', no: 'pleased', beg: 'amused', out: 'wry', bunk: 'noticing', better: 'amused', spared: 'calm' };
 LINE_MOOD['raid:mate'] = { ask: 'wary', why: 'noticing', kill: 'calm', yes: 'pleased', no: 'sad', poor: 'angry', gone: 'angry', beg: 'afraid', paid: 'sad', spared: 'pleased' };
