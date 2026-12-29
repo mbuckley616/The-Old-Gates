@@ -7,6 +7,7 @@
    ironhaven-folk-body.js, one instanced mesh for all), and beyond that nothing. A body is made the first time one is wanted, one a
    frame (all at once behind a fade), and the far figure stands for them until it is made and dressed (`People.ready`; Session 3778). Indoors is the only place anyone is put away: a door is a dark opening
    that they walk into, and they are gone behind it */
+import { IRON as BAR, Irons, atFire, onTop } from '../actors/hotiron.js'; import { ANVIL } from '../actors/hammering.js';   /* a street smith's iron (Session 4019) */
 import { G, say } from '../game/ctx.js';
 import { heldItem } from '../actors/rig.js';
 import { HumanAnim, folded } from '../actors/anim.js';
@@ -233,7 +234,7 @@ export class Townsfolk {
     /* (inside something: a flight of steps stands higher over its land than that. The next floor up, if one can be stood on) */
     for (const up of [1.4, 2.2, 3.2, 4.4, 5.6]) { const q = this.zone.groundAt(x, z, y + up); if (q <= y + 0.8) continue; v.x = x; v.z = z; this.zone.resolve(v, 0.2, q, 1.5); if (Math.hypot(v.x - x, v.z - z) < 0.2) return q; } return y; }
   footing(c, x, z, y) { const g = c.leg, A = g && this.at[g.from], B = g && this.at[g.to], sill = c.lead ? null : A && A.y !== undefined && c.m < 1.15 ? A.y : B && B.y !== undefined && c.left < 1.15 ? B.y : null; if (sill !== null) return sill; if (y !== null) return this.zone.groundAt(x, z, y); return this.stand(x, z, c.m < 1.2 ? A : c.left < 1.2 ? B : null); }
-  heading(c) { if (c.feet && !c.feet.away && c.feet.rest > 0 && this.fights.length) return faceTo(c.gx, c.gz, this.fights[0].pos.x, this.fights[0].pos.z); if (c.scared > 0 && c.from) return faceTo(c.gx, c.gz, c.from[0], c.from[1]); if (c.there) return c.spot.yaw || 0; if (c.wait && c.v < 0.05) return faceTo(c.gx, c.gz, G.player.pos.x, G.player.pos.z); return Math.atan2(-c.dx - c.sx * 0.5, -c.dz - c.sz * 0.5); }
+  heading(c) { if (c.feet && !c.feet.away && c.feet.rest > 0 && this.fights.length) return faceTo(c.gx, c.gz, this.fights[0].pos.x, this.fights[0].pos.z); if (c.scared > 0 && c.from) return faceTo(c.gx, c.gz, c.from[0], c.from[1]); if (c.there) return (c.spot.yaw || 0) + (c.does === 'hammer' && Irons.turned(c) ? Math.PI : 0); if (c.wait && c.v < 0.05) return faceTo(c.gx, c.gz, G.player.pos.x, G.player.pos.z); return Math.atan2(-c.dx - c.sx * 0.5, -c.dz - c.sz * 0.5); }
 
   /* the Crown's men, as the crowd sees them when it gives way: those who walk (world/patrol.js) and those who stand (world/ironhaven-guards.js) */
   soldiers() {
@@ -292,7 +293,7 @@ export class Townsfolk {
   }
 
   make(c) {
-    const { rig } = dressed(c.id, c.name); c.rig = rig; rig.mesh.frustumCulled = true; c.anim = new HumanAnim(rig, { scale: c.look.h, r: rng(this.plan.pre + ':breath:' + c.i) }); if (c.o.tool) c.anim.hold(heldItem(c.o.tool), null);
+    const { rig } = dressed(c.id, c.name); c.rig = rig; c.iron = null; rig.mesh.frustumCulled = true; c.anim = new HumanAnim(rig, { scale: c.look.h, r: rng(this.plan.pre + ':breath:' + c.i) }); if (c.o.tool) c.anim.hold(heldItem(c.o.tool), null);
     /* their feet, near you: as yours sound, and quieter; no two within a tenth of a second */
     c.anim.onStep = (i, at) => { if (c.v < 0.4 || c.d > CROWD.heard || G.t - (this.stepT || 0) < 0.1 && G.t >= (this.stepT || 0)) return; this.stepT = G.t; this.steps = (this.steps || 0) + 1; say(G.surfaceAt ? G.surfaceAt(c.pos.x, c.pos.z) : 'step_stone', at, c.v > 1.8 ? 0.3 : 0.2); };
     c.things = []; for (const kind of [c.o.carry, c.o.lantern && 'lantern']) if (kind) { const m = thing(kind), k = CARRY[kind]; m.position.set(...k.at); if (k.rot) m.rotation.set(...k.rot); rig.root.add(m); c.things.push({ kind, m, k }); }
@@ -350,13 +351,13 @@ export class Townsfolk {
     const f = Math.abs(angDelta(c.yaw, faceTo(c.pos.x, c.pos.z, p.pos.x, p.pos.z))); if (d < 4.5 && !p.dead && f < 1.9) { if (c.nod === 0) c.nod = 0.001; c.nod += dt; look = p.headPos(_v); const k = c.nod < 1.1 ? Math.sin(sat((c.nod - 0.45) / 0.65) * Math.PI) : 0; look.y -= k * d * 0.32; } else if (d > 9) c.nod = 0;
     if (c.scared > 0) look = p.headPos(_v);
     let g = null; c.hand = null;
-    if (POSE[does]) { c.hand = POSE[does]; } else if (does && !sit) g = does === 'hammer' || does === 'hoe' ? (c.anim.draw < 1 ? null : does) : does;
+    if (does === 'hammer' && c.there && (Irons.turned(c) || Math.cos(c.yaw - (c.spot.yaw || 0)) < 0.985)) { c.hand = atFire; g = c.hands; } else if (POSE[does]) { c.hand = POSE[does]; } else if (does && !sit) g = does === 'hammer' || does === 'hoe' ? (c.anim.draw < 1 ? null : does) : does;
     const busy = BUSY.has(c.does) && c.there; for (const q of c.things) { const lamp = q.kind === 'lantern', stick = q.kind === 'stick'; q.held = lamp ? night > 0.02 : !busy || q.kind === 'yoke' || q.kind === 'book'; q.m.visible = lamp ? q.held : true; if (!lamp && !stick) { const a = q.held ? q.k.at : q.k.set || q.k.at; q.m.position.set(a[0], a[1], a[2]); if (q.k.rot) { if (q.held) q.m.rotation.set(...q.k.rot); else q.m.rotation.set(0, 0, 0); } } if (stick) { q.held = !sit; q.m.position.set(...(sit ? [0.42, 0.02, -0.2] : q.k.at)); } }
     if (c.box) c.box.visible = does === 'lift'; if (c.cloth) { c.cloth.visible = does === 'hang'; if (c.cloth.visible) { const h = c.anim.cur; c.cloth.position.set(0, (h.rh.y + h.lh.y) / 2 - 0.22, h.rh.z - 0.05); } }
     if (!g && (c.hand || c.things.some((q) => q.held))) g = c.hands;
     const vx = first ? 0 : c.vx + c.sx, vz = first ? 0 : c.vz + c.sz, v = Math.hypot(vx, vz), k = v > 2.4 ? 2.4 / v : 1;
-    s.x = c.pos.x; s.y = c.pos.y; s.z = c.pos.z; s.yaw = c.yaw; s.vx = vx * k; s.vz = vz * k; s.armed = tool; s.gesture = g; s.look = look; s.rest = sit ? this.rest(c) : null; if (!sit) c.dy = 0;
-    c.anim.update(dt, s);
+    s.x = c.pos.x; s.y = c.pos.y; s.z = c.pos.z; s.yaw = c.yaw; s.vx = vx * k; s.vz = vz * k; s.armed = tool; s.gesture = g; s.look = look; s.rest = sit ? this.rest(c) : null; if (!sit) c.dy = 0; s.iron = does === 'hammer' ? BAR.thick : 0; s.mark = does === 'hammer' ? onTop(ANVIL, 0.9, c.look.h) : null;
+    c.anim.update(dt, s); if (c.iron || does === 'hammer') { if (does === 'hammer') Irons.step(c, s.mark); else { c.iron.grip(c.anim, false); c.iron.visible = false; } }
     if (!c.props.length) return; const on = c.there && c.scared <= 0 ? c.does : null, H = c.anim.cur;
     for (const { k, m } of c.props) {
       m.visible = k === on; if (!m.visible) continue; const r = H.rh, l = H.lh;
