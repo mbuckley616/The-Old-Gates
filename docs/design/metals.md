@@ -22,7 +22,7 @@ The sixth, adamant, is his A of 28 Dec 2026 on #3557: one new metal with each is
 | Body armour | 19.5% | 25% | 29% | 33.5% | 36% | 38.5% |
 | Helm, gauntlets, greaves (%) | 4.5, 3.5, 4.5 | 6, 5, 6 | 7, 6, 7 | 7, 6, 7 | 8, 7, 8 | 8.5, 7.5, 8.5 |
 | A sword is worth | 32 | 60 | 180 | 460 | 700 | 2,000 |
-| Sold | Bram | Bram, Ironhaven, Coeur de Vie | Bram, Ironhaven, Coeur de Vie | Coeur de Vie (4057) | Coeur de Vie (4057) | nowhere |
+| Sold | Bram | Bram, Ironhaven, Coeur de Vie | Bram, Ironhaven, Coeur de Vie | nowhere | nowhere | nowhere |
 
 - **Mithril is light.** It stops about what the Crown's own mail does, and is the one metal that costs a roll nothing. Orichalcum stops the most,
   and weighs what iron does. So the last two are a choice and not only a step.

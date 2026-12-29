@@ -5,12 +5,14 @@
      the forge   through the wall: a fire one sees from the shop, two anvils, a stone, the quench; a loft round over the street's
                  arcade, with a stair down to the floor and a door through to the armour, so that one goes round
    Everything hung up or stood on a figure is the thing itself, as it is held or worn (`Rack`): a steel sword on the wall is the steel
-   sword one is handed. Everything is in the shop house's own metres; the forge's lie 10.725 to its left */
+   sword one is handed. Iron and steel are for sale; the two finer metals are for show only (docs/design/metals.md: found, never bought), behind glass or a
+   rope with a card that says so (`cased`, `roped`, `Rack.card`). Everything is in the shop house's own metres; the forge's lie 10.725 to its left */
 import { SURF } from './kit.js';
 import { HOUSES, spot } from './coast-rooms-houses.js';
 import { Port, C, W, rowOf, planOf, LIGHT, roll } from './coast-rooms-kit.js';
 import { A, dado, cornice, parquet, chequer, seat, round, glass } from './coast-rooms-suite.js';
 import { shelter } from './shelter.js';
+import { mergeGeos } from '../render/shared.js';
 import { heldItem, bodyMaterial } from '../actors/rig.js';
 import { figurePiece } from '../actors/figure.js';
 import { ITEMS } from '../game/state.js';
@@ -27,7 +29,10 @@ const SOOT = 0x6a5c4d, IRONS = 0x3f4349, OX = 0x54382e;
 /* what is hung up is written down as the room is laid out, each where it hangs, and made afterwards a thing at a time (`done`), because a suit of
    armour is slow to shape; then it is all drawn as one mesh */
 class Rack {
-  constructor(K) { this.K = K; this.list = []; this.made = new Map(); }
+  constructor(K) { this.K = K; this.list = []; this.made = new Map(); this.cards = []; this.panes = []; }
+  /* a painted card, *Not for sale*, and a sheet of glass, each in the frame one is drawing in and facing its +z */
+  flat(to, x, y, z, w, h) { const { K } = this, a = K.w(x, z); to.push(new THREE.PlaneGeometry(w, h).rotateY(K.o[3]).translate(a[0], K.o[1] + y, a[1])); return this; }
+  card(x, y, z, w = 0.5) { this.K.ink(A.gilt, SURF.plain, 0.03); this.K.b(x - w / 2 - 0.02, x + w / 2 + 0.02, y - w * 0.2 - 0.02, y + w * 0.2 + 0.02, z - 0.012, z - 0.002, 1); return this.flat(this.cards, x, y, z + 0.002, w, w * 0.4); }
   /* a thing's own shape, once however often it hangs here */
   shape(key, make) { let g = this.made.get(key); if (!g) { g = make(); if (g && g.index) { const q = g.toNonIndexed(); g.dispose(); g = q; } this.made.set(key, g); } return g; }
   put(make, x, y, z, rx = 0, ry = 0, rz = 0) {
@@ -54,7 +59,10 @@ class Rack {
     /* laid end to end by hand, a few to a step: all at once was a tenth of a second */
     const n = got.reduce((a, q) => a + q.attributes.position.count, 0), geo = new THREE.BufferGeometry(), A3 = {}; for (const k of ['position', 'normal', 'color']) A3[k] = new Float32Array(n * 3); let at = 0;
     for (const q of got) { for (const k of ['position', 'normal', 'color']) A3[k].set(q.attributes[k].array, at); at += q.attributes.position.count * 3; q.dispose(); } yield; for (const k of ['position', 'normal', 'color']) geo.setAttribute(k, new THREE.BufferAttribute(A3[k], 3)); geo.computeBoundingSphere(); for (const q of this.made.values()) if (q) q.dispose();
-    const mat = bodyMaterial(); mat.side = THREE.DoubleSide; const mesh = new THREE.Mesh(geo, mat); mesh.name = name; mesh.castShadow = mesh.receiveShadow = true; g.add(mesh);
+    const mat = bodyMaterial(); mat.side = THREE.DoubleSide; const mesh = new THREE.Mesh(geo, mat); mesh.name = name; mesh.castShadow = mesh.receiveShadow = true; g.add(mesh); yield;
+    const c = document.createElement('canvas'); c.width = 512; c.height = 205; const q = c.getContext('2d'); q.fillStyle = '#efe6cf'; q.fillRect(0, 0, 512, 205); q.strokeStyle = '#7a2a2a'; q.lineWidth = 6; q.strokeRect(14, 14, 484, 177); q.fillStyle = '#2b2119'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.font = 'bold 70px Cinzel, Georgia, serif'; q.fillText('Not for sale', 256, 108, 456);
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; const words = new THREE.Mesh(mergeGeos(this.cards), new THREE.MeshLambertMaterial({ map: tx, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: 0.22, side: THREE.DoubleSide })); words.name = name + ':cards'; g.add(words);
+    const glass = new THREE.Mesh(mergeGeos(this.panes), new THREE.MeshBasicMaterial({ color: 0xcfe6ee, transparent: true, opacity: 0.018, depthWrite: false, side: THREE.DoubleSide })); glass.name = name + ':glass'; g.add(glass);
   }
 }
 /* a figure of wood and linen, and a whole suit on it. It faces the way `yaw` faces, as a body does; `h` the plinth's height */
@@ -68,6 +76,17 @@ function figure(K, R, x, z, yaw, set, { h = 0.2, r = 0.5, ink = A.walnut, arm = 
       if (off) R.put(() => heldItem(ITEMS[off].mesh).geometry.clone(), -0.4, 1.02, -0.06, 0, 0.25); if (arm) R.put(() => { const g = heldItem(ITEMS[arm].mesh).geometry.clone().applyMatrix4(new THREE.Matrix4().makeRotationX(-Math.PI / 2)); g.computeBoundingBox(); return g.translate(0, -g.boundingBox.min.y, 0); }, 0.34, 0, -0.2);
     });
   });
+}
+/* a case on a wall, in its frame: a gilt box `d` deep with glazed doors, and its card on the lowest rail */
+function cased(K, R, u0, u1, y0, y1, d, doors = 3, card = y0 + 0.22) {
+  K.ink(A.walnut, SURF.wood, 0.04); for (const u of [u0, u1]) K.b(u - 0.04, u + 0.04, y0, y1, 0, d); K.b(u0 - 0.06, u1 + 0.06, y1 - 0.02, y1 + 0.07, 0, d + 0.03); K.b(u0 - 0.06, u1 + 0.06, y0 - 0.06, y0 + 0.02, 0, d + 0.03);
+  K.thin(() => { K.ink(A.gilt, SURF.plain, 0.03); for (let i = 0; i <= doors; i++) { const u = u0 + (u1 - u0) * i / doors; K.b(u - 0.022, u + 0.022, y0, y1, d - 0.012, d + 0.012, 1); } for (const y of [y0 + 0.04, y1 - 0.04]) K.b(u0, u1, y - 0.02, y + 0.02, d - 0.01, d + 0.01, 1); });
+  R.flat(R.panes, (u0 + u1) / 2, (y0 + y1) / 2, d, u1 - u0, y1 - y0); R.card((u0 + u1) / 2, card, d + 0.03, 0.8);
+}
+/* brass posts `h` high and a red cord from one to the next */
+function roped(K, pts, h, shut = false) {
+  const n = pts.length; pts.forEach(([x, y, z]) => { K.M.ink(W.brass, SURF.plain, 0.03).drum(x, y, z, 0.07 * Math.min(1, h * 1.4), 0.05 * Math.min(1, h * 1.4), 0.03, 12).drum(x, y + 0.03, z, 0.016, 0.014, h - 0.05, 8, false); K.ball(x, y + h, z, 0.03, W.brass, SURF.plain, 8); });
+  K.M.ink(0x8a1f2c, SURF.cloth, 0.03); for (let i = 0; i + (shut ? 0 : 1) < n; i++) { const a = pts[i], b = pts[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[2] - a[2]), P = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + h - 0.05 - Math.min(0.13, L * 0.12) * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t]; for (let k = 0; k < 6; k++) K.beam(P(k / 6), P((k + 1) / 6), 0.028, 0.028); }
 }
 const suit = (k) => [{ iron: 'iron_mail' }[k] || k + '_plate', { iron: 'kettle_hat' }[k] || k + '_helm', k + '_gauntlets', k + '_greaves'];
 /* a counter of walnut panels under a marble top, its front to +z in its own frame */
@@ -88,19 +107,22 @@ function* shop(K, R) {
   /* the wall behind the counter: a kind to a column, a metal to a place, the best of each nearest the middle; the four great blades fanned over the shield */
   K.face('B', hx, hz, () => {
     board(K, -3.5, 3.5, 1.02, 3.86); K.ink(A.walnut, SURF.wood, 0.04); K.b(-3.55, 3.55, 0, 0.94, 0, 0.32); K.b(-3.6, 3.6, 0.94, 1.0, 0, 0.38); K.solid(-3.6, 3.6, 0, 1.0, 0, 0.38); K.ink(A.gilt, SURF.plain, 0.03); for (let i = 0; i < 9; i++) { const u = -3.55 + 7.1 * (i + 0.5) / 9; K.b(u - 0.33, u + 0.33, 0.42, 0.435, 0.32, 0.33); K.M.ink(W.brass, SURF.plain, 0.03).box(u, 0.68, 0.335, 0.04, 0.012, 0.012); K.ink(A.gilt, SURF.plain, 0.03); }
-    R.hang('orichalcum_greatsword', 0, 1.78, 0, 0.09).hang('mithril_greatsword', -0.12, 1.82, 0.62, 0.075).hang('mithril_greatsword', 0.12, 1.82, -0.62, 0.105).hang('steel_greatsword', -0.18, 1.76, 1.18, 0.06).hang('iron_greatsword', 0.18, 1.76, -1.18, 0.06).hang('orichalcum_shield', 0, 1.88, 0, 0.17);
-    KINDS.forEach((k, i) => { const u = 3.16 - i * 0.44, d = 0.12; for (const s of [-1, 1]) { const x = s * u; if (s < 0) { R.hang(k + '_sword', x, 3.56, Math.PI, 0.075); pegs(K, x, 3.5, 0.07); R.hang(k + '_dagger', x, 2.2, Math.PI, 0.07); pegs(K, x, 2.14); } else { R.hang(k + '_axe', x + d * 0.4, 2.76, 0, 0.075); pegs(K, x + d * 0.4, 3.3, 0.035); R.hang(k + '_mace', x, 1.42, 0, 0.15); pegs(K, x, 2.0, 0.035); } } });
+    R.hang('orichalcum_greatsword', 0, 1.86, 0, 0.1).hang('mithril_greatsword', -0.12, 1.88, 0.62, 0.08).hang('mithril_greatsword', 0.12, 1.88, -0.62, 0.11).hang('orichalcum_shield', 0, 1.94, 0, 0.18);
+    ['iron', 'steel'].forEach((k, i) => { const a = 3.22 - i * 0.3, b = 2.6 - i * 0.32, c = 3.12 - i * 0.62; R.hang(k + '_greatsword', -a, 3.4, Math.PI, 0.075).hang(k + '_sword', -b, 3.54, Math.PI, 0.075).hang(k + '_dagger', -b, 2.12, Math.PI, 0.07).hang(k + '_axe', c, 2.76, 0, 0.075).hang(k + '_mace', c, 1.46, 0, 0.15); pegs(K, -a, 3.32, 0.07); pegs(K, -b, 3.48, 0.07); pegs(K, -b, 2.06); pegs(K, c, 3.3, 0.035); pegs(K, c, 2.04, 0.035); });
+    ['mithril', 'orichalcum'].forEach((k, i) => { const u = 1.72 - i * 0.38; R.hang(k + '_sword', -u, 3.5, Math.PI, 0.075).hang(k + '_dagger', -u, 2.1, Math.PI, 0.07).hang(k + '_axe', u + 0.04, 2.74, 0, 0.075).hang(k + '_mace', u, 1.62, 0, 0.13); pegs(K, -u, 3.44, 0.07); pegs(K, -u, 2.04); pegs(K, u + 0.04, 3.28, 0.035); pegs(K, u, 2.2, 0.035); });
+    cased(K, R, -2.0, 2.0, 1.08, 3.8, 0.3, 4);
     cornice(K, -hx, hx, F1 - 0.13);
   });
-  yield; counter(K, -2.3, 2.3, -3.72, -3.1); M.ink(0x2c3b34, SURF.cloth, 0.02); K.b(-0.5, 0.75, 1.02, 1.03, -3.62, -3.2, 1); R.lay('mithril_sword', 0.42, 1.05, -3.42, Math.PI / 2 + 0.06); K.open(-1.5, 1.02, -3.45, 0.2); K.mug(1.25, 1.02, -3.5); K.candle(-2.05, 1.02, -3.4, 0.16);
+  yield; counter(K, -2.3, 2.3, -3.72, -3.1); M.ink(0x2c3b34, SURF.cloth, 0.02); K.b(-0.5, 0.75, 1.02, 1.03, -3.62, -3.2, 1); R.lay('steel_sword', 0.42, 1.05, -3.42, Math.PI / 2 + 0.06); K.open(-1.5, 1.02, -3.45, 0.2); K.mug(1.25, 1.02, -3.5); K.candle(-2.05, 1.02, -3.4, 0.16);
   /* a pair of scales, with a small lump of red gold in the one pan */
   K.M.ink(W.brass, SURF.plain, 0.03).drum(1.8, 1.02, -3.42, 0.09, 0.05, 0.03, 10); K.b(1.79, 1.81, 1.05, 1.42, -3.43, -3.41); K.beam([1.55, 1.4, -3.42], [2.05, 1.43, -3.42], 0.014, 0.02); for (const [x, y] of [[1.55, 1.4], [2.05, 1.43]]) { for (const e of [-1, 1]) K.beam([x, y, -3.42], [x + e * 0.07, y - 0.24, -3.42], 0.004, 0.004); K.M.ink(W.brass, SURF.plain, 0.03).drum(x, y - 0.26, -3.42, 0.05, 0.09, 0.03, 10); } K.M.ink(0xa8542a, SURF.plain, 0.03).box(1.55, 1.185, -3.42, 0.03, 0.02, 0.025, 0.4);
   /* bows, staves and wands down the left side, between the street door and the arch */
   K.face('L', hx, hz, () => {   /* here u runs toward the back: u = -z */
-    board(K, -2.1, 1.35, 1.5, 3.86, 0x3b3f52); ['yew_bow', 'war_bow', 'mithril_bow', 'orichalcum_bow'].forEach((id, i) => { const u = -1.72 + i * 0.62; R.hang(id, u - 0.06, 2.72, 0, 0.07); pegs(K, u + 0.01, 2.86, 0.06); });
+    board(K, -2.1, 1.35, 1.5, 3.86, 0x3b3f52); [['yew_bow', -1.52], ['war_bow', -1.06], ['mithril_bow', -0.42], ['orichalcum_bow', 0.18]].forEach(([id, u]) => { R.hang(id, u - 0.06, 2.72, 0, 0.07); pegs(K, u + 0.01, 2.86, 0.06); });
+    R.hang('mithril_staff', 0.72, 2.62, 0, 0.09).hang('orichalcum_staff', 1.08, 2.62, 0, 0.09).hang('mithril_wand', -0.12, 1.98, 0, 0.07).hang('orichalcum_wand', 0.42, 1.98, 0, 0.07); for (const u of [0.72, 1.08]) pegs(K, u, 2.5, 0.035); cased(K, R, -0.72, 1.35, 1.52, 3.84, 0.24, 2, 1.68);
     K.ink(A.walnut, SURF.wood, 0.04); K.b(-2.1, 1.35, 0, 0.3, 0, 0.42); K.b(-2.1, 1.35, 1.02, 1.08, 0.02, 0.4); for (const u of [-2.07, -0.38, 1.32]) K.b(u - 0.03, u + 0.03, 0.3, 1.02, 0.02, 0.4); K.solid(-2.12, 1.37, 0, 1.08, 0, 0.44); K.dark(-2.1, 1.35, 0, 0.3, 0, 0.4);
-    ['iron_staff', 'steel_staff', 'mithril_staff', 'orichalcum_staff'].forEach((id, i) => { R.stand(id, 0.78 + (i % 2) * 0.3 - (i > 1 ? 0.15 : 0) - 0.0, 0.3, 0.12 + (i >> 1) * 0.17, -0.02, i); });
-    M.ink(0x3b3f52, SURF.cloth, 0.02); K.b(-1.95, 0.25, 1.08, 1.12, 0.06, 0.36, 1); ['iron_wand', 'steel_wand', 'mithril_wand', 'orichalcum_wand'].forEach((id, i) => R.lay(id, -1.72 + i * 0.55 + 0.0, 1.15, 0.12, Math.PI + 0.25)); for (let i = 0; i < 5; i++) { K.ink(0xb89a6a, SURF.wood, 0.04); K.b(-1.95 + i * 0.32, -1.72 + i * 0.32, 0.34, 0.6 + 0.12 * (i % 2), 0.1, 0.34); M.ink(0x8a2f3c, SURF.plain, 0); }
+    ['iron_staff', 'steel_staff'].forEach((id, i) => R.stand(id, -2.0 + i * 0.2, 1.08, 0.16, -0.05, i)); 
+    M.ink(0x3b3f52, SURF.cloth, 0.02); K.b(-1.25, 0.25, 1.08, 1.12, 0.06, 0.36, 1); ['iron_wand', 'steel_wand'].forEach((id, i) => R.lay(id, -0.95 + i * 0.6, 1.15, 0.12, Math.PI + 0.25)); for (let i = 0; i < 5; i++) { K.ink(0xb89a6a, SURF.wood, 0.04); K.b(-1.95 + i * 0.32, -1.72 + i * 0.32, 0.34, 0.6 + 0.12 * (i % 2), 0.1, 0.34); M.ink(0x8a2f3c, SURF.plain, 0); }
     K.ink(A.cream, SURF.plain, 0.02); for (const s of [-1, 1]) K.b(-ARCH.z + s * (ARCH.w / 2 + 0.11) - 0.11, -ARCH.z + s * (ARCH.w / 2 + 0.11) + 0.11, 0, ARCH.h + 0.05, 0, 0.06); K.b(-ARCH.z - ARCH.w / 2 - 0.28, -ARCH.z + ARCH.w / 2 + 0.28, ARCH.h + 0.02, ARCH.h + 0.3, 0, 0.1); K.b(-ARCH.z - 0.16, -ARCH.z + 0.16, ARCH.h - 0.02, ARCH.h + 0.42, 0, 0.14); cornice(K, -hz, hz, F1 - 0.13);
   });
   yield;
@@ -110,9 +132,10 @@ function* shop(K, R) {
   K.ink(A.walnut, SURF.wood, 0.04); K.b(-1.9, 1.9, 0.1, 0.78, -1.15, -0.25); M.ink(W.dark, SURF.plain, 0); K.b(-1.8, 1.8, 0, 0.1, -1.05, -0.35); M.ink(0x5b1f24, SURF.cloth, 0.02); K.b(-1.9, 1.9, 0.78, 0.86, -1.15, -0.25, 1); K.b(-1.5, 1.5, 0.86, 1.0, -0.88, -0.52, 1); K.top(-1.9, 1.9, 0.86, -1.15, -0.25); K.dark(-1.9, 1.9, 0.1, 0.8, -1.1, -0.3); K.ink(A.gilt, SURF.plain, 0.03); for (const z of [-1.16, -0.24]) K.b(-1.92, 1.92, 0.74, 0.79, z - 0.012, z + 0.012); for (const x of [-1.91, 1.91]) K.b(x - 0.012, x + 0.012, 0.74, 0.79, -1.16, -0.24);
   for (const x of [-0.4, 0.42]) { M.ink(W.brass, SURF.plain, 0.03); for (const e of [-0.16, 0.16]) K.b(x - 0.012, x + 0.012, 1.0, 1.07, -0.7 + e * 0.35 - 0.012, -0.7 + e * 0.35 + 0.012); } R.lay('orichalcum_sword', 0.62, 1.085, -0.7, Math.PI / 2); R.lay('mithril_dagger', -1.5, 0.885, -0.42, -Math.PI / 2 + 0.2).lay('orichalcum_dagger', 1.2, 0.885, -0.4, -Math.PI / 2 - 0.15).lay('mithril_axe', 0.6, 0.885, -1.02, Math.PI / 2).lay('orichalcum_mace', -0.7, 0.97, -1.01, Math.PI / 2);
   yield;
+  roped(K, [[-1.84, 0.86, -0.31], [0, 0.86, -0.31], [1.84, 0.86, -0.31], [1.84, 0.86, -1.09], [0, 0.86, -1.09], [-1.84, 0.86, -1.09]], 0.36, true); R.card(0.92, 0.6, -0.225, 0.74); R.card(-0.92, 0.6, -0.225, 0.74); K.sub(0, 0, -0.7, Math.PI, () => R.card(0, 0.6, 0.475, 0.74));
   /* two figures in the window, and the round shields between them */
   figure(K, R, 0.1, 2.15, Math.PI * 0 + 0.25, suit('iron'), { off: 'iron_shield', arm: 'iron_sword' }); figure(K, R, 2.7, 2.15, -0.3, suit('steel'), { off: 'steel_shield', arm: 'steel_sword' });
-  K.ink(A.walnut, SURF.wood, 0.04); K.b(0.85, 1.95, 0, 0.42, 2.0, 2.6); K.top(0.85, 1.95, 0.42, 2.0, 2.6); M.ink(A.indigo, SURF.cloth, 0.02); K.b(0.85, 1.95, 0.42, 0.45, 2.0, 2.6, 1); R.put(() => heldItem('mithrilshield').geometry.clone(), 1.4, 0.98, 2.35, -0.2, Math.PI / 2 * -1 + Math.PI); K.rug(-3.9, 1.2, 0.95, 0.75, A.wine, A.gilt);
+  K.ink(A.walnut, SURF.wood, 0.04); K.b(0.85, 1.95, 0, 0.42, 2.0, 2.6); K.top(0.85, 1.95, 0.42, 2.0, 2.6); M.ink(A.indigo, SURF.cloth, 0.02); K.b(0.85, 1.95, 0.42, 0.45, 2.0, 2.6, 1); R.put(() => heldItem(ITEMS.steel_shield.mesh).geometry.clone(), 1.4, 0.98, 2.35, -0.2, Math.PI / 2 * -1 + Math.PI); K.rug(-3.9, 1.2, 0.95, 0.75, A.wine, A.gilt);
   for (const x of [-1.9, 3.3]) { K.ink(A.cream, SURF.plain, 0.02); K.b(x - 0.1, x + 0.1, 0, F1 - 0.42, 0.55, 0.75, 0.92); K.b(x - 0.15, x + 0.15, F1 - 0.62, F1 - 0.42, 0.5, 0.8, 1); K.b(x - 0.15, x + 0.15, 0, 0.22, 0.5, 0.8, 1); K.solid(x - 0.12, x + 0.12, 0, F1, 0.53, 0.77); } K.ink(A.cream, SURF.plain, 0.02); K.b(-hx, SA, F1 - 0.46, F1 - 0.1, 0.54, 0.76, 0.95); corners(K, 0, F1 - 0.1, G0);
   K.face('R', hx, hz, () => { banner(K, -3.6, 3.5, 1.7, A.indigo); banner(K, 2.05, 3.7, 2.2, A.wine); });
   K.tread(SA, hx, 1.2, -4.0, 0, F1, 26, { tiled: false, ink: 0x7f6141, riser: C.tile, string: A.walnut }); K.rail([SA, 0, 1.15], [SA, F1, -3.95], { ink: W.iron2, cap: A.walnut, ends: 1 });
@@ -126,16 +149,16 @@ function armour(K, R) {
   K.sub(0, F1, 0, 0, () => {
     const { M } = K, top = F2 - F1 - 0.13;
     /* the finest alone in the middle, on a round dais under its own light */
-    M.ink(A.marble, SURF.slab, 0.03).drum(-0.4, 0, 0.2, 1.25, 1.2, 0.14, 28, true); M.ink(0x4a5450, SURF.slab, 0.03).drum(-0.4, 0.14, 0.2, 0.95, 0.92, 0.14, 28, true); K.round(-0.4, 0.2, 1.2, 0, 0.14, true); K.round(-0.4, 0.2, 0.92, 0, 0.28, true); K.sub(-0.4, 0.28, 0.2, 0, () => figure(K, R, 0, 0, Math.PI, suit('orichalcum'), { h: 0.14, off: 'orichalcum_shield', arm: 'orichalcum_greatsword' }));
-    corners(K, 0, top, hz); K.face('R', hx, hz, () => { cornice(K, -hz, hz, top); dado(K, -hz, hz, 0.95, A.dove, A.gilt, []); banner(K, -4.6, 3.3, 1.5, A.green); banner(K, 0.55, 3.3, 1.5, A.wine); [['iron_shield', -3.5], ['steel_shield', -2.6], ['mithril_shield', -1.7], ['orichalcum_shield', -0.8]].forEach(([id, u]) => R.hang(id, u, 2.35, 0, 0.08)); });
+    M.ink(A.marble, SURF.slab, 0.03).drum(-0.4, 0, 0.2, 1.25, 1.2, 0.14, 28, true); M.ink(0x4a5450, SURF.slab, 0.03).drum(-0.4, 0.14, 0.2, 0.95, 0.92, 0.14, 28, true); K.round(-0.4, 0.2, 1.2, 0, 2.3); roped(K, [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [-0.4 + Math.sin((i + 0.5) * Math.PI / 4) * 1.11, 0.14, 0.2 + Math.cos((i + 0.5) * Math.PI / 4) * 1.11]), 0.8, true); K.sub(-0.4, 0, 0.2, 0, () => { R.card(0, 0.66, 1.06, 0.72); K.sub(0, 0, 0, Math.PI, () => R.card(0, 0.66, 1.06, 0.72)); }); K.sub(-0.4, 0.28, 0.2, 0, () => figure(K, R, 0, 0, Math.PI, suit('orichalcum'), { h: 0.14, off: 'orichalcum_shield', arm: 'orichalcum_greatsword' }));
+    corners(K, 0, top, hz); K.face('R', hx, hz, () => { cornice(K, -hz, hz, top); dado(K, -hz, hz, 0.95, A.dove, A.gilt, []); banner(K, -4.6, 3.3, 1.5, A.green); banner(K, 0.55, 3.3, 1.5, A.wine); [['iron_shield', -3.5], ['steel_shield', -2.6], ['iron_shield', -1.7], ['steel_shield', -0.8]].forEach(([id, u]) => R.hang(id, u, 2.35, 0, 0.08)); });
     K.face('F', hx, hz, () => { cornice(K, -hx, hx, top); });
     /* the rest along the back wall, by what they are made of */
     K.face('B', hx, hz, () => { dado(K, -hx, hx, 0.95, A.dove, A.gilt, K.openings.filter((q) => q.side === 'B' && q.k === 1 && q.sill < F1 + 0.9).map((q) => [q.u - q.w / 2 - 0.1, q.u + q.w / 2 + 0.1])); cornice(K, -hx, hx, top); });
-    figure(K, R, -2.97, -4.75, Math.PI, suit('iron'), { off: 'iron_shield' }); figure(K, R, 0, -4.75, Math.PI, suit('steel'), { off: 'steel_shield' }); figure(K, R, 2.97, -4.75, Math.PI, suit('mithril'), { off: 'mithril_shield' });
+    figure(K, R, 2.97, -4.75, Math.PI, suit('iron'), { off: 'iron_shield' }); figure(K, R, 0, -4.75, Math.PI, suit('steel'), { off: 'steel_shield' }); figure(K, R, -2.97, -4.75, Math.PI, suit('mithril'), { off: 'mithril_shield' }); roped(K, [[-3.72, 0, -5.3], [-3.72, 0, -4.05], [-2.22, 0, -4.05], [-2.22, 0, -5.3]], 0.9); R.card(-2.97, 0.62, -4.03, 0.72); K.solid(-3.76, -2.18, 0, 2.3, -hz, -4.0);
     /* helms, gauntlets and greaves on shelves behind the second counter, shields over them */
     K.face('L', hx, hz, () => {
       const u0 = -1.9, u1 = 3.7; K.ink(A.walnut, SURF.wood, 0.04); K.b(u0, u1, 0, 2.12, 0, 0.02); for (const y of [0.32, 0.95, 1.5, 2.1]) K.b(u0, u1, y - 0.025, y + 0.015, 0, 0.4); for (let i = 0; i <= 4; i++) { const u = u0 + (u1 - u0) * i / 4; K.b(u - 0.02, u + 0.02, 0, 2.1, 0, 0.4); } K.b(u0 - 0.05, u1 + 0.05, 2.1, 2.18, 0, 0.45); K.solid(u0, u1, 0, 2.15, 0, 0.42); K.dark(u0, u1, 0, 2.1, 0, 0.36);
-      KINDS.forEach((k, i) => { const c = u0 + (u1 - u0) * (i + 0.5) / 4, [, helm, hand, leg] = suit(k); for (const e of [-0.36, 0.36]) R.worn(helm, c + e, 0.965 - 1.57 + 0.0 + (k === 'iron' ? -0.1 : 0), 0.2, Math.PI + e * 0.4); for (const e of [-0.36, 0.36]) R.worn(hand, c + e, 1.515 - 0.72, 0.2, Math.PI, -0.03); for (const e of [-0.36, 0.36]) R.worn(leg, c + e, 0.335 - 0.0, 0.24, Math.PI, -0.03); R.hang(k + '_shield', c, 2.86, 0, 0.08); });
+      KINDS.forEach((k, i) => { const c = u0 + (u1 - u0) * (i + 0.5) / 4, [, helm, hand, leg] = suit(k); for (const e of [-0.36, 0.36]) R.worn(helm, c + e, 0.965 - 1.57 + 0.0 + (k === 'iron' ? -0.1 : 0), 0.2, Math.PI + e * 0.4); for (const e of [-0.36, 0.36]) R.worn(hand, c + e, 1.515 - 0.72, 0.2, Math.PI, -0.03); for (const e of [-0.36, 0.36]) R.worn(leg, c + e, 0.335 - 0.0, 0.24, Math.PI, -0.03); R.hang(k + '_shield', c, 2.8, 0, 0.08); }); cased(K, R, u0 + (u1 - u0) / 2, u1, 0.28, 3.42, 0.44, 4, 2.14);
       K.ink(A.cream, SURF.plain, 0.02); for (const s of [-1, 1]) K.b(-DOOR.z + s * (DOOR.w / 2 + 0.07) - 0.07, -DOOR.z + s * (DOOR.w / 2 + 0.07) + 0.07, 0, DOOR.h + 0.04, 0, 0.05); K.b(-DOOR.z - DOOR.w / 2 - 0.2, -DOOR.z + DOOR.w / 2 + 0.2, DOOR.h + 0.02, DOOR.h + 0.2, 0, 0.09); cornice(K, -hz, hz, top);
     });
     K.sub(-3.65, 0, -0.9, Math.PI / 2, () => { counter(K, -1.5, 1.5, -0.3, 0.3); K.M.ink(0x2c3b34, SURF.cloth, 0.02); K.b(-0.6, 0.5, 1.02, 1.03, -0.2, 0.2, 1); R.worn('deerhide_gloves', -0.05, 1.035 - 0.72, 0, 0.5, -0.02); K.open(0.95, 1.02, 0, 0.1); K.candle(-1.25, 1.02, 0.05, 0.15); });

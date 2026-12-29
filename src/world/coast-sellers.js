@@ -6,9 +6,10 @@ import { across, addSellers, atCounter, TAKES } from '../game/sellers.js';
 import { raftKind } from './coast-river-market.js';
 import { LINES } from '../game/metals.js';
 
-/* the armourer's (Session 4057): every line from iron to red gold, no bronze and no adamant, and the page itself leaves out what is over one's level
+/* the armourer's (Session 4057): every line in iron and in steel. Mithril and orichalcum are in the house to be looked at and are
+   sold nowhere (docs/design/metals.md; the ladder of rarity, Session 3909); and the page itself leaves out what is over one's level
    (`isOpen`, game/loot.js). It asks a sixth more than Ironhaven, for the address; it pays what everybody pays */
-const dear = () => 1.15, set = (...lines) => lines.flatMap((l) => LINES[l].slice(1, 5)), light = (...lines) => lines.flatMap((l) => LINES[l].slice(1));
+const dear = () => 1.15, set = (...lines) => lines.flatMap((l) => LINES[l].slice(1, 3)), light = (...lines) => lines.flatMap((l) => LINES[l].slice(1));
 const avenue = 'The Avenue', market = 'The floating market', south = 'The south court', town = 'Coeur de Vie', port = 'Portclare';
 const STALLS = [
   { id: 'coast-flowers', name: 'Flowers', title: avenue, look: 'flowers', sells: ['flowers', 'clay_pot'], buys: ['flowers', 'clay_pot', 'herb'] },
