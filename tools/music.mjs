@@ -59,7 +59,7 @@ for (const [id, P] of Object.entries(WOOD)) {
   runs.push({ id: 'vault-drain', secs: len + 6, script: [[0, 'music', 'vault-drain']], seams: { 'its end': len }, fight: [0, len] });
   runs.push({ id: 'vault-walk', secs: 20 + len + 22, script: [[0, 'music', 'vault-still'], [20, 'music', 'vault-drain'], [20 + len, 'music', 'vault-still']], seams: { 'the bell': 20, 'the last of it': 20 + len }, fight: [1, 20 + len + 20] });
 }
-{ /* the Mark's four (Session 4045): `--only=mark-snow,mark-day,mark-day-2,mark-night,mark-night-2,mark-keep`; `mark-walk` is the open snow, the city, the keep, the city, dusk, a fight, the city again, the snow and a death */
+{ /* the Mark's four (Session 4045): `--only=mark-snow,mark-day,mark-day-2,mark-night,mark-night-2,mark-keep` (and `mark-day-old`, `mark-night-old`, the first of each; Session 4087); `mark-walk` is the open snow, the city, the keep, the city, dusk, a fight, the city again, the snow and a death */
   const { MARKS } = await import('../src/core/mark-scores.js');
   for (const [id, P] of Object.entries(MARKS)) for (let n = 0; n < P.cycle; n++) { const lap = P.beats * 60 / P.bpm; runs.push({ id: id + (n ? '-' + (n + 1) : ''), lap: n, secs: lap + 14, script: [[0, 'music', id]], seams: { 'comes round': 0.2 + lap }, fight: [1, lap + 1] }); }
   { const P = MARKS['mark-hum'], lap = P.beats * 60 / P.bpm; for (const n of [1, 2, 3]) runs.push({ id: 'mark-hum-face' + n, secs: lap + 6, script: [[0, 'grown', ['mark-hum', n]], [0, 'music', 'mark-hum']], seams: {}, fight: [1, lap] }); }   /* with so many of his faces awake (Session 4050) */
