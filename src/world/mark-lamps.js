@@ -48,8 +48,8 @@ function* light(g, zone, all) {
   /* a window near the ground throws a square of light on the snow; one high up is only seen */
   const W = yield* panes(g.parent, inBox); yield; let windows = 0;
   for (const c of W.sort((a, b) => b.a - a.a)) {
-    const k = Math.min(1.7, Math.sqrt(c.a / 1.6)), x = c.x + c.nx * 0.35, z = c.z + c.nz * 0.35; if (c.a < 0.25) continue;
-    const h = c.y - zone.groundAt(c.x + c.nx * 1.6, c.z + c.nz * 1.6, c.y + 0.5); if (!(h < 5.5) && c.a < 14) continue;
+    const k = Math.min(1.9, Math.sqrt(c.a / 1.6)), x = c.x + c.nx * 0.35, z = c.z + c.nz * 0.35; if (c.a < 0.25) continue;
+    const h = c.low - zone.groundAt(c.x + c.nx * 1.6, c.z + c.nz * 1.6, c.low + 0.5); if (!(h < 5) && c.a < 14) continue;
     if (F.rows.some((l) => Math.abs(l.x - x) < 2.4 && Math.abs(l.z - z) < 2.4 && Math.abs(l.y - c.y) < 2.6)) continue;
     rows.push({ x, y: c.y, z, eye: c.y + 0.3, t: -1 - c.s, warm: WINDOW.warm, face: Math.atan2(c.nx, c.nz), reach: c.a > 14 ? 24 : WINDOW.reach * (0.7 + 0.35 * k), power: WINDOW.power * (0.5 + 0.7 * k) }); if (!(++windows % 60)) yield;
   }
