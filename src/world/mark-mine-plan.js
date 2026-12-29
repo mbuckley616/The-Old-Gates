@@ -24,7 +24,7 @@ export const rim = (x, z) => { const k = Math.cbrt(Math.abs(x / RX) ** 3 + Math.
 export function onRim(a) { const c = Math.cos(a), s = Math.sin(a), r = 30 / rim(c * 30, s * 30); return [c * r, s * r]; }
 /* the wooden stairs: from (x, z, y) to (x, z, y), w half its width */
 export const STAIRS = [
-  { a: [25.4, 12.4, 0], b: [25.4, -8.8, SHELF], w: 1.4 },
+  { a: [25.4, 11.05, 0], b: [25.4, -8.8, SHELF], w: 1.4 },
   { a: [12.8, -18, SHELF], b: [-12.6, -18, GALLERY], w: 1.4 },
   { a: [-30.2, 4.8, GALLERY], b: [-12.4, 4.8, FOOT], w: 1.4 },
 ];

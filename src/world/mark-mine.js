@@ -22,7 +22,6 @@ const ROOM = {
   zone(Z) { Z.ground = P.ground; Z.land = true; Z.solid = P.ROCK; }, roof: P.roof,
   *build(g, zone) { const o = yield* hall(g, zone); yield; yield* works(g, zone); yield* folk(g); lights(); o.spots.push(askSpot()); under({ id: 'mark:mine', zone: ID, kind: 'cave', size: 60, box: [-41, 37, -50, 28], at: () => ({ k: 1 }) }); return o; },
   tick(p, dt) { run(p, dt); },
-  foes: () => [{ id: 'mark:mine:old:0', kind: 'dead', family: 'gate', zone: ID, x: -2.6, z: -44.4, y: FOOT, yaw: Math.PI }, { id: 'mark:mine:old:1', kind: 'dead', family: 'gate', zone: ID, x: 3.2, z: -45.2, y: FOOT, yaw: Math.PI + 0.3, way: 'wall' }, { id: 'mark:mine:old:2', kind: 'dead', family: 'gate', zone: ID, x: -6.2, z: -40.6, y: FOOT, yaw: Math.PI / 2 }],
   doors: () => [
     { id: ID + ':in', zone: 'mark', x: P.YARD.x, z: P.YARD.z + 1.6, y: P.YARD.y, r: 2.6, label: 'Get in the cage, and go down', door: true, act: (q, play) => down(play) },
     { id: ID + ':out', zone: ID, x: CAGE.x, z: CAGE.z, y: 0, r: 1.5, label: 'Go up in the cage', door: true, when: () => Cage.y === 0 && !Cage.up, act: (q, play) => { Cage.to = CAGE.top; Cage.up = () => { cageFrom(false); out(play, HEAD, 'The Mark'); }; } },
@@ -36,7 +35,9 @@ const ROOM = {
 export const SET = ['adamant_sword', 'adamant_shield', 'adamant_plate', 'adamant_helm', 'adamant_gauntlets', 'adamant_greaves'];
 const REST = ['adamant_greatsword', 'adamant_axe', 'adamant_mace', 'adamant_dagger', 'adamant_bow', 'adamant_staff', 'adamant_wand'];
 export const MINE = {
-  id: 'mine', order: 13, replaces: ['mine'], build: yard, rooms: [ROOM], tick(dt) { if (G.zone === 'mark') turnYard(dt); },
+  id: 'mine', order: 13, replaces: ['mine'], build: yard, rooms: [ROOM],
+  foes: [{ id: 'mark:mine:old:0', kind: 'dead', family: 'gate', zone: ID, x: -2.6, z: -44.4, y: FOOT, yaw: Math.PI }, { id: 'mark:mine:old:1', kind: 'dead', family: 'gate', zone: ID, x: 3.2, z: -45.2, y: FOOT, yaw: Math.PI + 0.3, way: 'wall' }, { id: 'mark:mine:old:2', kind: 'dead', family: 'gate', zone: ID, x: -6.2, z: -40.6, y: FOOT, yaw: Math.PI / 2 }],
+  tick(dt) { if (G.zone === 'mark') turnYard(dt); },
   names: [[HILL.x, HILL.z, 16, 'The Old Door']],
   views: [{ jump: 'mark-mine', name: 'The Mark: the iron mine’s yard' }, { jump: 'mark-mine-ledge', name: 'The Mark: under the iron mine' }],
   jumps(kit) {
