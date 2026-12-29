@@ -369,7 +369,7 @@ const fresh = (make = {}) => {
     },
     /* `seed`: the world's own number, given as it begins (game/play.js, `startNew`) and never changed: what differs from
        one telling to the next is rolled from it and a place's id (game/mimics.js; Session 3435). 0 for a world from before it */
-    w: { seed: Number.isFinite(make.seed) ? make.seed >>> 0 : 0, day: 1, hour: 8.6, corrupt: 0, flags: {}, taken: {}, dead: {}, zone: under ? 'crypt' : 'vale', x: null, z: null, y: null /* the height you stood at (Session 3497); null in a save from before it, which loads as it always did */, yaw: 0, restAt: 'crypt', sigil: null, gates: {} /* what was done at each great gate's seal, 'mend' or 'take', by its school (`setGate`, game/sealgates.js; Session 3932) */, drops: [], rents: {}, stores: {} /* a rented room's rent and its chest, each by the room's id (game/lodging.js; Session 3599) */, horse: null /* where your horse stands: { zone, x, y, z, yaw } (`standHorse`; Session 3578) */, wick: null /* what you told Hearthwick's stablemaster: { said, day, hour, north } (`tellWat`, game/wick.js; Session 3901) */,
+    w: { meal: null /* what the cook is asked to make for supper (`setMeal`; Session 4105) */, seed: Number.isFinite(make.seed) ? make.seed >>> 0 : 0, day: 1, hour: 8.6, corrupt: 0, flags: {}, taken: {}, dead: {}, zone: under ? 'crypt' : 'vale', x: null, z: null, y: null /* the height you stood at (Session 3497); null in a save from before it, which loads as it always did */, yaw: 0, restAt: 'crypt', sigil: null, gates: {} /* what was done at each great gate's seal, 'mend' or 'take', by its school (`setGate`, game/sealgates.js; Session 3932) */, drops: [], rents: {}, stores: {} /* a rented room's rent and its chest, each by the room's id (game/lodging.js; Session 3599) */, horse: null /* where your horse stands: { zone, x, y, z, yaw } (`standHorse`; Session 3578) */, wick: null /* what you told Hearthwick's stablemaster: { said, day, hour, north } (`tellWat`, game/wick.js; Session 3901) */,
       trade: {} /* what each buyer has had of the goods it wants: { '<place>:<thing>': [day, how many] } (`soldWare`, game/wares.js; Session 3937) */,
       waits: null /* where the one who walks with you was told to wait, or null while they walk: { who, zone, x, y, z, yaw } (`setWait`; Session 3769) */,
       challenge: Number.isInteger(make.challenge) && make.challenge >= 0 && make.challenge < 5 ? make.challenge : 2 /* how hard blows land, 0 to 4 (game/challenge.js, `setChallenge`; Session 3598) */, wrote: 0 /* when this row was last written, by the player's own clock: which save is the newest (game/save.js) */ },
@@ -408,11 +408,18 @@ export function setRested(k) {
    one of them at the table and a little more for each of the others, until supper time tomorrow. A bed is for skills, the flask for moments, Orla's soup for cold water: this is for legs. Sleep does
    not end it, or whoever went to bed after supper would have had nothing. First guesses */
 export const FED = { hours: 24, one: 0.10, more: 0.03 }, fedK = (n) => (n > 0 ? FED.one + FED.more * (n - 1) : 0);
+/* and which it is, by what the cook made (Session 4105; Michael, 29 Dec 2026: "One meal for stamina, one for health, one for magicka. It changes your next day"). `most` and `back`: how many times `fedK` the bar
+   grows by, and comes back faster by. Magicka's bar is a third of the others', so it takes twice the share to be felt: one spell more. A supper with no meal's name (an older save's, or bread and cheese with
+   no cook aboard) is stamina's, as every supper was */
+export const MEALS = { stew: { of: 'hp', most: 1, back: 0 }, fish: { of: 'stam', most: 1, back: 1 }, soup: { of: 'mp', most: 2, back: 1 } };
+export const mealOf = (r) => (r && MEALS[r.meal]) || MEALS.fish, fedShare = (n, meal) => Math.round(fedK(n) * mealOf({ meal }).most * 100);
+/* what you have asked the cook for: kept until you ask for something else; null, and he chooses (game/meals.js) */
+export function setMeal(id) { if (id && !MEALS[id]) return false; S.w.meal = id || null; G.emit('meal', S.w.meal); return true; }
 export const fed = () => { const r = S.c.fed; return r && r.until > clockHours() ? r : null; };
 /* eaten, with `n` of the crew: once a day, and it mends you whole. False when today's has been had */
-export function setFed(n) {
+export function setFed(n, meal = null) {
   if (!(n > 0) || (S.c.fed && S.c.fed.day === S.w.day)) return false; const p = G.player;
-  S.c.fed = { n, until: clockHours() + FED.hours, day: S.w.day }; recalc(); if (p && !p.dead) { p.hp = p.hpMax; p.stam = p.stamMax; } G.emit('fed', n); return true;
+  S.c.fed = { n, until: clockHours() + FED.hours, day: S.w.day, ...(MEALS[meal] ? { meal } : {}) }; recalc(); if (p && !p.dead) { p.hp = p.hpMax; p.stam = p.stamMax; if (meal === 'soup') p.mp = p.mpMax; } G.emit('fed', n); return true;
 }
 /* Warmed through (Session 4089; Michael, 29 Dec 2026: "Waiting in the hot bath for 10-20 seconds should give you like a 20% resistance to cold for the day or something"): fifteen seconds in the Mark's hot bath,
    and for a day of the game's clock the cold of the land and the air comes on a fifth slower (game/coldland.js, `go`). Another bath begins the day again and adds nothing. The sea kills as fast as ever */
@@ -638,12 +645,13 @@ export function recalc(look) {
   const hp0 = p.hpMax, at = gives(c.attrs);
   p.hpMax = 100 + c.bonus.hp + at.hp + (ch && ch.hp || 0);
   p.stamMax = 100 + c.bonus.stam + at.stam + (ch && ch.stam || 0) + (perk('athletics', 25) ? 15 : 0) + (perk('athletics', 100) ? 30 : 0);
-  const eaten = fed(), ek = 1 + fedK(eaten ? eaten.n : 0); p.stamMax = Math.round(p.stamMax * ek);
+  const eaten = fed(), M = mealOf(eaten), gk = eaten ? fedK(eaten.n) : 0, big = (of) => 1 + (M.of === of ? gk * M.most : 0), ek = 1 + (M.of === 'stam' ? gk * M.back : 0); p.stamMax = Math.round(p.stamMax * big('stam'));
   /* a drink of the flask heals a share of the health you would have with no Vigour: what a drink is worth is the
      flask's own to raise, and Alchemy's, never Vigour's (his word on the card, 23 Dec 2026; Session 3462) */
-  p.drinkBase = p.hpMax - at.hp;
-  p.mpAttr = at.regenK * (1 + gift('mp'));   /* Will brings magicka back a little faster (actors/player.js) */
+  p.drinkBase = p.hpMax - at.hp; p.hpMax = Math.round(p.hpMax * big('hp'));
+  p.mpAttr = at.regenK * (1 + gift('mp') + (M.of === 'mp' ? gk * M.back : 0));   /* Will brings magicka back a little faster (actors/player.js) */
   p.mpMax = 40 + c.bonus.mp + at.mp + (perk('arcana', 75) ? 20 : 0);
+  p.mpMax = Math.round(p.mpMax * big('mp'));
   if (p.hpMax > hp0) p.hp += p.hpMax - hp0; p.hp = Math.min(p.hp, p.hpMax);
   /* the skill raised by use decides most of a blow; the attribute that feeds what is in the hand is the smaller part,
      and this is the one place it is applied (game/attrs.js) */
