@@ -23,14 +23,14 @@ import './colossus-sounds.js';
 const V3 = THREE.Vector3, M4 = THREE.Matrix4, Q = THREE.Quaternion;
 export const ZONE = 'titan', TITAN = { x: 0, z: 0, yaw: 0, load: 100.2 };
 /* the hall: half its width and length, and its height */
-const HALL = { x: 105, z: 120, top: 190 };
+export const HALL = { x: 105, z: 120, top: 190 };
 /* `foot`: a face leaning no more than this holds a foot (the upward part of its normal: 0.64 is fifty degrees). `near`: how far from the player his faces are asked for */
 const HOLDS = { foot: 0.64, near: 14 };
 const _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3(), _n = new V3(), _u = new V3(), _w = new V3(), _q = new Q(), _m = new M4(), ONE = new V3(1, 1, 1);
 const say = (n, x, y, z, vol, pitch) => G.sound && G.sound.play(n, { at: { x, y, z }, vol, pitch, carry: [70, 320] });
 
 // ---- what he does. Places are his own metres as he holds the load, seen by one of his faces: x to its right hand's side, y up, z the way it looks
-const A3 = TAU / 3, ARM = { sh: [22.5, 57, 10], el: [31.5, 75, 20.5], wr: [18.5, 95, 23.5], palm: [15.5, 98.2, 25] }, PIVOT = [0, 20, 0], NECK = [0, 58, 0];
+export const A3 = TAU / 3, ARM = { sh: [22.5, 57, 10], el: [31.5, 75, 20.5], wr: [18.5, 95, 23.5], palm: [15.5, 98.2, 25] }, PIVOT = [0, 20, 0], NECK = [0, 58, 0];
 /* an arm's turn: when, in seconds, it does each thing. Six of them are his round */
 export const ORDER = [[0, 1], [1, 1], [2, 1], [0, -1], [1, -1], [2, -1]], WHEN = { loosens: 0, lowers: 1.5, rests: 8.5, lifts: 16, waits: 23.5, closes: 28, holds: 29.6 }, TURN = 31, ROUND = TURN * ORDER.length;
 /* where the palm goes, and how it is tipped (about its own across and along) */
@@ -46,9 +46,13 @@ function poseAt(t) {
 }
 
 // ---- his rock: the layers of the Mark's cliffs, folded with him and slipped along three breaks. All of it is laid by where a point is in him as he holds the load
+/* what of his writing is lit, by the fight (actors/titan-fight.js): the band at each wrist (as ARMS counts them), over each face's brow, each face's eyes, and how much of a face's own third still glows */
+export const LIT = { uWrist: { value: [0, 0, 0, 0, 0, 0] }, uBrow: { value: [0, 0, 0] }, uEye: { value: [0, 0, 0] }, uAlive: { value: [1, 1, 1] } };
 const stone = () => lambert({ side: THREE.DoubleSide }, {
-  key: 'titan', vpars: 'attribute vec3 aK; varying vec3 vK; varying vec3 vRest; varying vec3 vRN;', vnormal: 'vRest = position; vRN = normal; vK = aK;',
-  fpars: /* glsl */`varying vec3 vK; varying vec3 vRest; varying vec3 vRN; uniform sampler2D noiseTex; vec3 kGlow; float kUp;`,
+  key: 'titan', uniforms: LIT, vpars: 'attribute vec3 aK; varying vec3 vK; varying vec3 vRest; varying vec3 vRN;', vnormal: 'vRest = position; vRN = normal; vK = aK;',
+  fpars: /* glsl */`varying vec3 vK; varying vec3 vRest; varying vec3 vRN; uniform sampler2D noiseTex; uniform float uWrist[6]; uniform float uBrow[3]; uniform float uEye[3]; uniform float uAlive[3]; vec3 kGlow; float kUp;
+    /* a row of signs: g in signs across and rows up */
+    float signs(vec2 g) { vec2 c = floor(g), f = fract(g); float a = texture2D(noiseTex, c * 0.137 + 0.03).r, b = texture2D(noiseTex, c * 0.071 + 0.5).g, px = fwidth(g.x) * 0.7 + 0.01, n = floor(1.0 + b * 4.99), t = fract(f.y * n + 0.15); float stem = 1.0 - smoothstep(0.07, 0.07 + px, abs(f.x - 0.5)), tick = (1.0 - smoothstep(0.17, 0.17 + px * n, abs(t - 0.5))) * step(abs(f.x - (a > 0.52 ? 0.66 : a > 0.46 ? 0.5 : 0.34)), a > 0.52 || a < 0.46 ? 0.2 : 0.34); return max(stem, tick) * step(0.06, f.y) * step(f.y, 0.94); }`,
   fcolor: /* glsl */`{
     vec3 lp = vRest, nn = normalize(vRN), an = abs(nn), m; float col = smoothstep(0.7, 0.9, vK.y), flo = 1.0 - smoothstep(0.1, 0.25, abs(vK.y - 0.5)), lime = smoothstep(0.35, 0.65, vK.z); vec2 uv = an.y > 0.6 ? lp.xz : vec2(an.x > an.z ? lp.z : lp.x, lp.y);
     float cloud = clamp(0.5 + (texture2D(noiseTex, lp.xy * 0.011 + lp.z * 0.007).r - 0.5) * 1.1 + (texture2D(noiseTex, lp.zy * 0.031 + lp.x * 0.013).g - 0.5) * 0.7, 0.0, 1.0), grain = texture2D(noiseTex, uv * 0.23).g * 0.5 + texture2D(noiseTex, uv * 0.61).b * 0.5, fine = texture2D(noiseTex, uv * 1.7).r, speck = texture2D(noiseTex, uv * 0.083 + 0.4).r;
@@ -67,6 +71,9 @@ const stone = () => lambert({ side: THREE.DoubleSide }, {
     float on = bare * smoothstep(1.9, 1.5, abs(h - 48.0)) * step(26.0, lp.y) * step(lp.y, 94.0) * smoothstep(0.8, 0.55, an.y), sg = 1.5; vec2 g2 = vec2(atan(lp.x, lp.z) * 22.0, h - 0.75) / vec2(sg * 0.72, sg), gc = floor(g2), gf = fract(g2); float r1 = texture2D(noiseTex, gc * 0.137 + 0.03).r, r2 = texture2D(noiseTex, gc * 0.071 + 0.5).g, px = fwidth(g2.x) * 0.7 + 0.01;
     float stem = 1.0 - smoothstep(0.07, 0.07 + px, abs(gf.x - 0.5)), n = floor(1.0 + r2 * 4.99), t = fract(gf.y * n + 0.15), tick = (1.0 - smoothstep(0.17, 0.17 + px * n, abs(t - 0.5))) * step(abs(gf.x - (r1 > 0.52 ? 0.66 : r1 > 0.46 ? 0.5 : 0.34)), r1 > 0.52 || r1 < 0.46 ? 0.2 : 0.34), sign_ = max(stem, tick) * step(0.06, gf.y) * step(gf.y, 0.94) * on;
     sign_ *= 1.0 - smoothstep(0.25, 0.9, fwidth(g2.y)) * 0.6; m *= 1.0 - 0.75 * sign_; kGlow = vec3(1.0, 0.72, 0.36) * (sign_ * 0.62 + on * 0.02) * 0.95 * (0.55 + 0.45 * sin(lp.y * 0.09 - uTime * 0.5 + 2.0 * texture2D(noiseTex, lp.xz * 0.01).r));
+    { int fi = int(mod(floor(atan(lp.x, lp.z) / 2.0943951 + 0.5) + 3.0, 3.0)); float fa = float(fi) * 2.0943951, lx = lp.x * cos(fa) - lp.z * sin(fa), lz = lp.x * sin(fa) + lp.z * cos(fa); vec3 gold = vec3(1.0, 0.66, 0.26); kGlow *= uAlive[fi];
+      if (lp.y > 84.0) { vec3 q = vec3(abs(lx), lp.y, lz) - vec3(18.5, 95.0, 23.5), dir = vec3(-0.541, 0.832, 0.125); float d = dot(q, dir); vec3 o = q - d * dir; float on2 = smoothstep(-4.4, -4.2, d) * smoothstep(-0.4, -0.6, d) * step(length(o), 7.5) * uWrist[fi + (lx > 0.0 ? 0 : 3)]; vec3 u1 = normalize(cross(dir, vec3(0.0, 0.0, 1.0))), u2 = cross(dir, u1); kGlow += gold * on2 * (0.16 + 2.6 * signs(vec2(atan(dot(o, u1), dot(o, u2)) * 3.6, (d + 4.3) / 1.9))); }
+      if (lz > 6.0 && lp.y > 66.0 && lp.y < 80.0 && length(lp.xz) < 23.0) { float on2 = smoothstep(75.0, 75.2, lp.y) * smoothstep(78.4, 78.2, lp.y) * step(abs(lx), 9.6) * uBrow[fi]; kGlow += gold * on2 * (0.16 + 2.6 * signs(vec2(lx / 0.95, (lp.y - 75.1) / 1.6))); vec3 e = vec3(abs(lx) - 3.64, lp.y - 70.55, lz - 13.46); float r2 = length(e); kGlow += gold * uEye[fi] * smoothstep(2.3, 2.15, r2) * smoothstep(1.2, 1.9, e.z) * (0.5 + 1.6 * smoothstep(1.0, 0.2, length(e.xy))); } }
     diffuseColor.rgb = m * vK.x;
   }`,
   fnormal: /* glsl */`{ vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition), r1 = cross(dy, normal), r2 = cross(normal, dx); float det = dot(dx, r1); vec3 g = sign(det) * (dFdx(kUp) * r1 + dFdy(kUp) * r2); normal = normalize(abs(det) * normal - clamp(length(g), 0.0, abs(det) * 0.9) * (length(g) > 1e-9 ? normalize(g) : vec3(0.0))); }`,
@@ -219,11 +226,11 @@ export const Grip = {
 // ---- himself
 const _s = new V3(), _e = new V3(), _w2 = new V3(), _x = new V3(), _y = new V3(), _z = new V3(), _p = new V3(), _m1 = new M4(), _m2 = new M4();
 /* a stone laid from `a` to `b` with its elbow's side toward `pole` */
-const along = (a, b, pole, out) => { _x.subVectors(b, a).normalize(); _z.crossVectors(_x, pole).normalize(); _y.crossVectors(_z, _x); return out.makeBasis(_x, _y, _z).setPosition(a); };
+export const along = (a, b, pole, out) => { _x.subVectors(b, a).normalize(); _z.crossVectors(_x, pole).normalize(); _y.crossVectors(_z, _x); return out.makeBasis(_x, _y, _z).setPosition(a); };
 /* what each arm is at rest, in the hall's metres: its joints, and the frames its stones were carved in */
-const ARMS = ORDER.map(([i, s]) => { const Y = new M4().makeRotationY(i * A3), at = (v) => new V3(v[0] * s, v[1], v[2]).applyMatrix4(Y), sh = at(ARM.sh), el = at(ARM.el), wr = at(ARM.wr), line = wr.clone().sub(sh).normalize(), pole = el.clone().sub(sh); pole.addScaledVector(line, -pole.dot(line)).normalize(); return { i, s, n: i + (s > 0 ? 'R' : 'L'), Y, Yi: Y.clone().invert(), sh, el, wr, palm: at(ARM.palm), pole, l1: sh.distanceTo(el), l2: el.distanceTo(wr), up: along(sh, el, pole, new M4()).clone().invert(), fo: along(el, wr, pole, new M4()).clone().invert() }; });
+export const ARMS = ORDER.map(([i, s]) => { const Y = new M4().makeRotationY(i * A3), at = (v) => new V3(v[0] * s, v[1], v[2]).applyMatrix4(Y), sh = at(ARM.sh), el = at(ARM.el), wr = at(ARM.wr), line = wr.clone().sub(sh).normalize(), pole = el.clone().sub(sh); pole.addScaledVector(line, -pole.dot(line)).normalize(); return { i, s, n: i + (s > 0 ? 'R' : 'L'), Y, Yi: Y.clone().invert(), sh, el, wr, palm: at(ARM.palm), pole, l1: sh.distanceTo(el), l2: el.distanceTo(wr), up: along(sh, el, pole, new M4()).clone().invert(), fo: along(el, wr, pole, new M4()).clone().invert() }; });
 export const Him = {
-  body: null, t: 0, rate: 1, waves: [], look: 0, over: 0,
+  body: null, t: 0, rate: 1, waves: [], look: 0, over: 0, mind: null /* the fight, while there is one (actors/titan-fight.js): it poses him in the clock's place */, up: 0 /* how far the rock over him has gone up */,
   build(g) {
     if (!BYTES) { console.error('the giant’s shape is fetched for a link of his own: ?jump=titan'); return; }
     const n0 = new DataView(BYTES).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(BYTES, 4, n0))); let o = 4 + n0; const idx = new Uint16Array(BYTES, o, H.index); o += H.index * 2; const q = new Int16Array(BYTES.slice(o, o + H.verts * 6)); o += H.verts * 6; const nor = new Int8Array(BYTES, o, H.verts * 3); o += H.verts * 3; const k3 = new Uint8Array(BYTES, o, H.verts * 3);
@@ -253,6 +260,8 @@ export const Him = {
       const pole = _u.copy(_p); set('up' + A.n, along(S2, _e, pole, _m2).multiply(A.up)); set('fo' + A.n, along(_e, _w2, pole, _m2).multiply(A.fo));
     });
   },
+  /* the rock overhead goes up off him by so much (the third weight is down), or comes back */
+  lift(by) { this.up = by; if (this.rock) this.rock.position.y = by; rock.y0 = TITAN.load + by; },
   /* a place on him: a stone by name, and a point of it as he holds the load; the floor that is there, in the hall */
   spot(name, x, y, z) { const B = this.body; _d.set(x, y, z).applyMatrix4(B.bones[this.no[name]].matrixWorld); B.gather(_d); const g = B.ground(_d.x, _d.z, _d.y + 3, -1e9); return g < -1e8 ? null : new V3(_d.x, g, _d.z); },
   put(name, at, yaw) { const q = this.spot(name, ...at), p = G.player; if (!q) return false; Grip.on = false; p.hung = null; p.mode = 'move'; p.act = null; p.pos.copy(q); p.vel.set(0, 0, 0); p.grounded = true; p.stone = this.no[name]; if (yaw !== undefined) { p.yaw = yaw; G.cam.yaw = yaw; } G.cam.init = false; this.body.gather(p.pos); return true; },
@@ -272,18 +281,18 @@ export const Him = {
   update(dt) {
     const B = this.body; if (!B || G.zone !== ZONE) { if (Grip.on) { Grip.on = false; if (G.player) G.player.hung = null; } return; } if (!(dt > 0)) return; B.lay();
     const p = G.player, who = []; for (const a of new Set([p, ...G.actors])) { if (!a || !a.pos || !a.vel) continue; const h = B.bearing(a); if (h) who.push([a, h]); else if (a.deck === B) { a.deck = null; a.deckK = 0; } }
-    this.keep(); this.t += dt * this.rate; this.facing(dt * this.rate); this.pose(this.t);
+    this.keep(); this.t += dt * this.rate; if (this.mind) this.mind.step(dt); else { this.facing(dt * this.rate); this.pose(this.t); }
     if (B.carry) for (const [a, h] of who) {
       B.d.multiplyMatrices(B.bones[h.s].matrixWorld, _m.copy(this.old[h.s]).invert()); const e = B.d.elements; B.turn = Math.atan2(e[8], e[10]); B.dq.setFromRotationMatrix(B.d); a.deck = B; a.deckK = h.k;
       if (a === p) { const c = G.cam; if (Grip.on) Grip.carried(B.d); if (c.init) B.at3(c.piv, h.k); if (c.out) { B.at3(c.out.pos, h.k); B.at3(c.out.at, h.k); } }
       B.take(a, h.k);
     }
-    B.gather(p.pos); Grip.update(dt); this.crush(p); this.tick(dt);
+    B.gather(p.pos); Grip.update(dt); if (this.mind) this.mind.after(dt); else { this.crush(p); this.tick(dt); }
   },
 };
 
 /* the rock he holds: half its breadth */
-const LOAD = 36;
+export const LOAD = 36;
 // ---- the hall: grey, empty, and with a few things in it whose size is known (a door, rails, lamps), or nothing says how tall he is
 function hall(g) {
   const M = new Mesher(3981), { x: X, z: Z, top: T } = HALL, L = new Mesher(5), grey = 0x6b6d70;
@@ -298,10 +307,10 @@ function hall(g) {
   M.ink(0x2a2a2c, SURF.plain, 0); M.box(0, 1.3, Z - 0.35, 0.8, 1.3, 0.4, 0, 1); M.ink(0x8d8f92, SURF.slab, 0.04); for (const s of [-1, 1]) M.box(s * 1.1, 1.45, Z - 0.5, 0.3, 1.45, 0.5, 0, 1); M.box(0, 3.1, Z - 0.5, 1.5, 0.25, 0.55, 0, 1);
   M.ink(0x3c3d40, SURF.stone, 0.05); M.box(0, T + 1, 0, X + 3, 1, Z + 3, 0, 1);
   /* the foot of the mountain, on his hands: a slab, and columns over it to the roof */
-  M.ink(0x64676d, SURF.block, 0.1); M.box(0, TITAN.load + 3, 0, LOAD, 3, LOAD, 0, 1); for (let i = -4; i <= 4; i++) for (let k = -4; k <= 4; k++) { const n = Math.abs(Math.sin(i * 12.9 + k * 78.2)); M.ink([0x4a4d53, 0x565a60, 0x3f4247][Math.floor(n * 3)], SURF.stone, 0.08); M.drum(i * 7.8 + (k % 2) * 3.4, TITAN.load + 5.5, k * 7.2, 4.5, 4.5, T - TITAN.load - 5, 6); }
+  const K = new Mesher(3982); K.ink(0x64676d, SURF.block, 0.1); K.box(0, TITAN.load + 3, 0, LOAD, 3, LOAD, 0, 1); for (let i = -4; i <= 4; i++) for (let k = -4; k <= 4; k++) { const n = Math.abs(Math.sin(i * 12.9 + k * 78.2)); K.ink([0x4a4d53, 0x565a60, 0x3f4247][Math.floor(n * 3)], SURF.stone, 0.08); K.drum(i * 7.8 + (k % 2) * 3.4, TITAN.load + 5.5, k * 7.2, 4.5, 4.5, T - TITAN.load - 5, 6); }
   /* fires round him, at the feet of the broken floor: what warms his flanks */
   for (const [x, z] of [[78, 62], [-80, 58], [70, -84], [-74, -80]]) { M.ink(0x2a2b2e, SURF.stone, 0.05); M.drum(x, 0, z, 1.4, 2.6, 4, 9); M.ink(0xff8a2a, SURF.ember, 0.05); M.drum(x, 4, z, 2.2, 0, 5, 8); zone.circle(x, z, 2.6, 0, 4.4); const l = new THREE.PointLight(0xffa24a, 1300, 95, 1.7); l.position.set(x * 0.93, 10, z * 0.93); g.add(l); }
-  const m = M.mesh('titan-hall'); m.castShadow = false; g.add(m); const l = L.mesh('titan-lamps'); l.material = lambert({ color: 0x000000, emissive: new THREE.Color(3.2, 1.9, 0.8) }, { key: 'titanlamp' }); l.castShadow = false; g.add(l);
+  const m = M.mesh('titan-hall'); m.castShadow = false; g.add(m); const k = Him.rock = K.mesh('titan-rock'); k.castShadow = false; g.add(k); const l = L.mesh('titan-lamps'); l.material = lambert({ color: 0x000000, emissive: new THREE.Color(3.2, 1.9, 0.8) }, { key: 'titanlamp' }); l.castShadow = false; g.add(l);
 }
 /* its light: one high window's worth from before him and to his right, and a haze that thickens the way he goes up: his knees are of this
    room and his head is of the weather */
@@ -309,7 +318,7 @@ const LIGHT = { amb: [0.42, 0.5, 0.64], ambI: 0.62, gnd: [0.2, 0.16, 0.12], fog:
 
 const zone = roomZone(ZONE); zone.region = 'vale'; zone.roof = () => HALL.top; zone.lookUp = () => -1.2; TIERS[ZONE] = 3;
 for (const [x, z, a, b] of [[0, HALL.z + 1, HALL.x + 4, 1], [0, -HALL.z - 1, HALL.x + 4, 1], [HALL.x + 1, 0, 1, HALL.z + 4], [-HALL.x - 1, 0, 1, HALL.z + 4]]) zone.box(x, z, a, b, 0, -2, HALL.top);
-zone.box(0, 0, LOAD, LOAD, 0, TITAN.load, HALL.top);
+const rock = zone.box(0, 0, LOAD, LOAD, 0, TITAN.load, HALL.top);
 const group = new THREE.Group(); group.visible = false; group.name = 'titan-room';
 (G.rooms || (G.rooms = {}))[ZONE] = { group, light: LIGHT, wake: [0, 112, 0], fill: 1, raise() { if (Him.body) return; hall(group); Him.build(group); G.scene.add(group); }, tick() {} };
 G.titan = { Him, Grip, WHEN, ROUND, poseAt, HOLDS };
