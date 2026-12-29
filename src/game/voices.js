@@ -37,6 +37,8 @@ const PLACE = {
   'iron-lakegate': { half: 9, room: 0.5, hall: 0.15, laugh: 0.4, floors: 1 }, 'iron-oldhouse': { half: 6, room: 0.25, floors: 1, table: 1 }, 'iron-finehouse': { half: 6, room: 0.25, vol: 0.8, floors: 1, table: 1 },
   'iron-room': { half: 7 },
   inn: { half: 8, room: 0.4, laugh: 1, merry: 19.6, floors: 1, table: 1 }, 'wick-inn': { half: 8, room: 0.4, laugh: 0.9, merry: 19, floors: 1, table: 1 },
+  /* the Mark's streets (Session 4044): a harbour town out of doors, loud at its work and louder at a fire when the light goes */
+  mark: { half: 6, room: 0, hall: 0.05, laugh: 0.9, vol: 1.05, merry: 17.5 },
   street: { half: 7, room: 0, hall: 0.02, laugh: 0.3, vol: 0.95 }, house: { half: 7, room: 0.3, floors: 1, table: 1 },
 };
 const WOMAN = /^(goodwife|woman|lady|oldwoman|widow|girl)/, WOMEN = new Set(['edna', 'mira', 'nessa', 'sera']);
@@ -76,9 +78,9 @@ function room(id) {
   for (const c of F.people) { if (c.gone || c.o.guard) continue; const does = c.path || !c.at ? null : c.at.does; put(c.id, WOMAN.test(c.look), c.look === 'boy', c.pos.x, c.pos.y + (c.at && c.at.on && c.k > 0.5 ? 1.1 : 1.5), c.pos.z, does, { room: id, still: !c.path, on: (does === 'talk' || does === 'chat') && c.with ? turnOf(c, 0.37) : null, deep: c.at && c.at.on === 'lie' }); }
 }
 function city(p) {
-  for (const T of [G.ironfolk, G.coastfolk]) if (T && T.on && T.plan.where === G.zone) for (const c of T.people) {
+  for (const T of [G.ironfolk, G.coastfolk, G.markfolk]) if (T && T.on && T.plan.where === G.zone) for (const c of T.people) {
     if (c.hide || c.pos.y === 0 || c.d > REACH || (c.feet && c.feet.away)) continue; const w = c.lead;
-    put(c.id, WOMAN.test(c.name), !!c.o.child, c.pos.x, c.pos.y + 1.45, c.pos.z, c.there ? c.does : w || T.people.some((q) => q.lead === c && !q.hide) ? 'chat' : null, { still: c.there });
+    put(c.id, WOMAN.test(c.name) || c.name.startsWith('mark:') && !!c.look.o.woman, !!c.o.child, c.pos.x, c.pos.y + 1.45, c.pos.z, c.there ? c.does : w || T.people.some((q) => q.lead === c && !q.hide) ? 'chat' : null, { still: c.there });
   }
   /* and what comes out of the houses: a houseful behind its street door */
   if (CASTS && G.rooms) for (const id in CASTS) { const R = G.rooms[id]; if (!R || Math.hypot(R.door.x - p.pos.x, R.door.z - p.pos.z) > 30) continue; const n = houseful(id, G.sky.hour); if (n > 0.2) rows.push({ id: 'house:' + id, x: R.door.x, y: R.door.y + 1.5, z: R.door.z, n, wall: 0.82, vol: PLACE[id].only ? 0.5 : 1, hush: struck(R.door.x, R.door.z) }); }
@@ -113,16 +115,16 @@ function companies(P, near) {
 function gather() {
   const p = G.player, zone = G.zone; rows.length = 0; people = []; here = null;
   if (zone === 'vale') { const r = roomAt(p.pos.x, p.pos.z); here = r ? r.id : null; vale(p, here); }
-  else if (zone === 'deepwood') here = wood(p); else if (zone === 'ironhaven') city(p); else if (PLACE[zone]) { here = zone; room(zone); }
+  else if (zone === 'deepwood') here = wood(p); else if (zone === 'ironhaven' || zone === 'mark') city(p); else if (PLACE[zone]) { here = zone; room(zone); }
   /* those met on the roads (world/roadside-person.js; Session 3900): `does` as anybody's, `turn` whether it is theirs to speak */
   for (const f of G.wayfarers || []) if (f.zone === zone && f.does && f.rig.root.visible && Math.abs(f.pos.x - p.pos.x) < REACH && Math.abs(f.pos.z - p.pos.z) < REACH) put(f.id, f.she, f.child, f.pos.x, f.pos.y + 1.4 * f.scale, f.pos.z, f.does, { on: f.turn });
-  const h = G.sky.hour, P = PLACE[here] || (here ? PLACE.house : PLACE.street);
+  const h = G.sky.hour, P = PLACE[here] || (here ? PLACE.house : zone === 'mark' ? PLACE.mark : PLACE.street);
   /* the room to let is over the inn: what is under its boards */
   if (zone === 'iron-room' && CASTS) { const n = houseful('iron-inn', h); if (n > 0.2) rows.push({ id: 'house:below', x: p.pos.x, y: p.pos.y - 4, z: p.pos.z, n, wall: 0.86, vol: 1 }); }
   for (const c of people) c.w = P.only && c.room === here ? (P.at.has(c.does) ? 1 : 0) : OVER[c.does] || 0;
   companies(P, P.near || COMPANY); const five = Math.floor(G.t / 5);
   for (const c of people) {
-    const V = voice(c.id, c.she, c.child), Q = c.room === here ? P : PLACE[c.room] || (c.room ? PLACE.house : PLACE.street), k = people[c.g].k; let manner = Q.merry && (h >= Q.merry || h < 3) ? 'merry' : 'talk', vol = c.w * (Q.vol || 1), on = c.on;
+    const V = voice(c.id, c.she, c.child), Q = c.room === here ? P : PLACE[c.room] || (c.room ? PLACE.house : zone === 'mark' ? PLACE.mark : PLACE.street), k = people[c.g].k; let manner = Q.merry && (h >= Q.merry || h < 3) ? 'merry' : 'talk', vol = c.w * (Q.vol || 1), on = c.on;
     if (c.does === 'sleep' || c.does === 'doze') { manner = 'snore'; vol = V.h % 5 < 2 ? 0.3 : 0.16; on = true; }
     else if (c.w && k > 1) {
       if (Q.only) { manner = Q.only; on = hash2(V.h, Math.floor(G.t / 9 + (V.h % 9) / 9), 7) < Q.share; }

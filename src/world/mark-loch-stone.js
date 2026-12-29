@@ -84,12 +84,16 @@ export class Hew {
 
 /* the fires that stand here, for what they light after dark: x, y, z and how far each reaches. (The three lamps the game has go to the three nearest you: from the loch the stair was black) */
 export const FIRE_U = { uFires: { value: [...Array(16)].map(() => new THREE.Vector4(0, -999, 0, 1)) } };
-let HEWN = null;
-export function hewn() {
-  return HEWN || (HEWN = lambert({ vertexColors: true, side: THREE.DoubleSide }, {
-    key: 'mark-loch-hewn', uniforms: FIRE_U, vpars: 'attribute vec4 aU; varying vec4 vU; varying vec3 vWN;', vnormal: 'vU = aU; vWN = normalize(mat3(modelMatrix) * normal);', fpars: 'varying vec4 vU; varying vec3 vWN; uniform sampler2D noiseTex; uniform vec4 uFires[16]; uniform float uNight; vec3 skinC;',
-    fcolor: /* glsl */`{
-      vec3 nn = normalize(vWN) * (gl_FrontFacing ? 1.0 : -1.0), wp = vWPos; vec2 uv = vU.xy; float kind = floor(vU.z + 0.5), side = wp.x * 0.62 - wp.z * 0.78;
+/* and in the hall behind the doors (Session 4033), where no snow comes and it is always as dark as it is: `hewn(true)`, with fires of its own */
+export const FIRE_IN = { uFires: { value: [...Array(18)].map(() => new THREE.Vector4(0, -999, 0, 1)) } };
+const HEWN = [];
+const DRY = [['      c *= mix(vec3(1.0), vec3(0.62, 0.84, 1.5)', '      /* rime under'], ['      /* rime under', '      diffuseColor.rgb = c;']];
+export function hewn(inside = false) {
+  const own = { key: inside ? 'mark-gatehall-hewn' : 'mark-loch-hewn', uniforms: inside ? FIRE_IN : FIRE_U }, dry = (src) => (inside ? DRY.reduce((t, [p, q]) => t.slice(0, t.indexOf(p)) + t.slice(t.indexOf(q)), src) : src), lit = (src) => (inside ? src.replace('uNight > 0.02 && vWPos.y < 95.0', 'true').replace('* uNight * 0.62', '* 0.9').replace('i < 16', 'i < 18') : src);
+  return HEWN[+inside] || (HEWN[+inside] = lambert({ vertexColors: true, side: THREE.DoubleSide }, {
+    ...own, vpars: 'attribute vec4 aU; varying vec4 vU; varying vec3 vWN; varying vec3 vCut;', vnormal: 'vU = aU; vCut = position; vWN = normalize(mat3(modelMatrix) * normal);', fpars: ('varying vec4 vU; varying vec3 vWN; varying vec3 vCut; uniform sampler2D noiseTex; uniform vec4 uFires[16]; uniform float uNight; vec3 skinC;').replace('uFires[16]', inside ? 'uFires[18]' : 'uFires[16]'),
+    fcolor: dry(/* glsl */`{
+      vec3 nn = normalize(vWN) * (gl_FrontFacing ? 1.0 : -1.0), wp = vCut /* where it was cut, so that a thing that moves keeps its grain */; vec2 uv = vU.xy; float kind = floor(vU.z + 0.5), side = wp.x * 0.62 - wp.z * 0.78;
       float n1 = texture2D(noiseTex, uv * 0.021 + wp.y * 0.003).r, n2 = texture2D(noiseTex, uv * 0.13).g, n3 = texture2D(noiseTex, uv * 0.71).b, n4 = texture2D(noiseTex, wp.xz * 0.043 + wp.y * 0.031).a;
       vec3 c = diffuseColor.rgb;
       if (kind < 0.5 || kind > 2.5) {
@@ -104,8 +108,8 @@ export function hewn() {
       /* rime under every edge and in the rough, on the side the wind comes from; and the snow, on whatever faces up */
       float rime = smoothstep(0.56, 0.8, texture2D(noiseTex, vec2(side * 0.031, wp.y * 0.017)).b * 0.65 + n3 * 0.35) * 0.4 * step(abs(nn.y), 0.7) * (kind > 1.5 && kind < 2.5 ? 0.45 : 1.0); c = mix(c, vec3(0.5, 0.57, 0.67), rime);
       float lie = smoothstep(0.42, 0.72, nn.y + (n2 - 0.5) * 0.5 + (n3 - 0.5) * 0.18) * smoothstep(0.0, 0.34, 1.0 - vU.w - (n4 * 0.6 + n2 * 0.4 - 0.42) * (0.35 + vU.w)); c = mix(c, vec3(0.74, 0.8, 0.9) * (0.88 + 0.14 * n1), lie);
-      diffuseColor.rgb = c; skinC = c; }`,
-    flight: /* glsl */`if (uNight > 0.02 && vWPos.y < 95.0) { vec3 nn = normalize(vWN) * (gl_FrontFacing ? 1.0 : -1.0); float sum = 0.0; for (int i = 0; i < 16; i++) { vec3 v = uFires[i].xyz + vec3(0.0, 0.8, 0.0) - vWPos; float d2 = dot(v, v), w = uFires[i].w; if (d2 < w * w * 9.0) sum += (0.25 + 0.75 * max(dot(nn, v) / sqrt(d2 + 0.01), 0.0)) * w * w / (w * w * 0.12 + d2 * 3.0) * smoothstep(9.0, 2.0, d2 / (w * w)) * (0.9 + 0.1 * sin(uTime * (7.0 + float(i)) + float(i) * 2.0)); } outgoingLight += skinC * vec3(1.0, 0.5, 0.2) * sum * uNight * 0.62; }`,
+      diffuseColor.rgb = c; skinC = c; }`),
+    flight: lit(/* glsl */`if (uNight > 0.02 && vWPos.y < 95.0) { vec3 nn = normalize(vWN) * (gl_FrontFacing ? 1.0 : -1.0); float sum = 0.0; for (int i = 0; i < 16; i++) { vec3 v = uFires[i].xyz + vec3(0.0, 0.8, 0.0) - vWPos; float d2 = dot(v, v), w = uFires[i].w; if (d2 < w * w * 9.0) sum += (0.25 + 0.75 * max(dot(nn, v) / sqrt(d2 + 0.01), 0.0)) * w * w / (w * w * 0.12 + d2 * 3.0) * smoothstep(9.0, 2.0, d2 / (w * w)) * (0.9 + 0.1 * sin(uTime * (7.0 + float(i)) + float(i) * 2.0)); } outgoingLight += skinC * vec3(1.0, 0.5, 0.2) * sum * uNight * 0.62; }`),
   }));
 }
 

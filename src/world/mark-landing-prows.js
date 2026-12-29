@@ -38,7 +38,7 @@ export const KINDS = Object.keys(BEASTS);
 export function head(M, R, kind, k = 1.15) {
   const h = R.pick([0x4a3a2c, 0x3d3128, 0x574636, 0x5d5346]), p = R.pick(PAINT); M.m.multiply(new THREE.Matrix4().makeScale(k, k, k)); BEASTS[kind](M, R, h, p);
   M.ink(C.log2, S.wood); for (const s of [-1, 1]) M.beam([-0.95, -0.2, s * 0.5], [-0.12, 1.25, s * 0.2], 0.14); M.beam([-0.14, 1.15, -0.36], [-0.14, 1.15, 0.36], 0.12);
-  for (let i = 0; i < 15; i++) { const a = i / 15 * 6.283 + R() * 0.3, r = 0.45 + R() * 0.5, q = 0.2 + R() * 0.17; M.ink(R.pick([C.stone, C.dark, 0x62646a]), S.loose, 0.1).box(Math.cos(a) * r, q * 0.55, Math.sin(a) * r, q * 1.15, q, q, R() * 3); if (R() < 0.6) M.ink(C.snow, 0, 0.03).box(Math.cos(a) * r, q * 1.6, Math.sin(a) * r, q, 0.03, q * 0.8, R() * 3); }
+  for (let i = 0; i < 15; i++) { const a = i / 15 * 6.283 + R() * 0.3, r = 0.45 + R() * 0.5, q = (Math.round((0.2 + R() * 0.17) * 25) + i / 15) / 25 /* (no two of one height, or their tops flicker) */; M.ink(R.pick([C.stone, C.dark, 0x62646a]), S.loose, 0.1).box(Math.cos(a) * r, q * 0.55, Math.sin(a) * r, q * 1.15, q, q, R() * 3); if (R() < 0.6) M.ink(C.snow, 0, 0.03).box(Math.cos(a) * r, q * 1.6, Math.sin(a) * r, q, 0.03, q * 0.8, R() * 3); }
 }
 
 /* the shape of a long ship along its own x: at t (-1 to 1) how high her side is and how wide she is there */

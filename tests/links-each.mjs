@@ -66,7 +66,7 @@ try {
   for (const id of rooms) ways.push(await page.evaluate(async (id) => {
     const W = await import('/tools/wayout.js'), bad = [], wet = id === 'coast-warehouse', p = G.player; let cells = 0;
     for (const h of wet ? [13, 16, 19] : [G.sky.hour]) {
-      G.sky.hour = h; if (wet) G.run(5, 1 / 30); const S = W.survey(id); cells = S.cells; if (!S.whole) bad.push('out through a wall'); for (const l of S.stuck) if (l.n > (l.wet ? 70 /* (what floats over a swimmer lets them out at its edge, and the survey does not know it) */ : 8)) bad.push({ h, stuck: l }); for (const l of S.leap) if (l.n > 150) bad.push({ h, leap: l });
+      G.sky.hour = h; if (wet) G.run(5, 1 / 30); const S = W.survey(id, id === 'mark-gatehall' ? { most: 1500000 } /* (the hall of the gate of stone is 840,000 cells, and the survey used to stop at 250,000: eleven seconds, and it found four faults; Session 4033) */ : {}); cells = S.cells; if (!S.whole) bad.push('out through a wall'); for (const l of S.stuck) if (l.n > (l.wet ? 70 /* (what floats over a swimmer lets them out at its edge, and the survey does not know it) */ : 8)) bad.push({ h, stuck: l }); for (const l of S.leap) if (l.n > 150) bad.push({ h, leap: l });
       if (wet) { const low = S.list.filter((n) => n.d < 20000 && n.y < -3).sort((a, b) => b.d - a.d)[0]; if (!low) { bad.push({ h, cellar: 'nothing in it can walk or swim to the door' }); continue; } const r = await W.walk(S, low, { keep: () => { G.sky.hour = h; p.hp = p.hpMax; } }); if (r.short) bad.push({ h, walked: r }); }
     }
     return { id, cells, bad };
