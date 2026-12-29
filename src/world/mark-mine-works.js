@@ -4,6 +4,8 @@
    THE CAGE goes down with whoever comes in at the head, and up again from the ledge, which is the way back.
    THE WEIGHT is the only thing that breaks adamant: wound up at the gantry and let go. The first of each day that lands (`DONE` holds the day) breaks three pieces off; they fall to the
    foot, twenty metres under whoever did it, and lie there. The blade rings, and what a ring does to a roof is the price of it.
+   LEAVE. The blade is the captains', and nobody lets a stranger at the weight: a man of theirs stands at the winch (mark-mine-folk.js) and it does not turn for one who has no `leave()`. What gives leave is Michael's to say, and
+   is not built: whatever it is calls `giveLeave()` and nothing else changes (Session 4053). It is the character's own, not the world's, because it is you they let.
    THE ROOF comes down anywhere under the ledge: three knocks in the rock and a stream of dust where it will be, and a second and a half after them a stone as big as a man. It is aimed at where
    you are going, so one who hears the knocks and steps aside is never hit. Now and then for whoever walks there; one on the heels of another for `RAIN` seconds after the weight has struck */
 import { G } from '../game/ctx.js';
@@ -15,10 +17,16 @@ import { lambert } from '../render/shared.js';
 import { rng, clamp, lerp } from '../core/util.js';
 import * as P from './mark-mine-plan.js';
 import { bar, rock, adamant, bedrock } from './mark-mine-hall.js';
+import { leaf, runHole } from './mark-mine-hole.js';
 import './mark-mine-sounds.js';
 
 const { ID, CAGE, FOOT, SHELF, SPUR, DONE } = P, heard = (n, x, y, z, v = 1) => G.sound && G.sound.play(n, { at: { x, y, z }, vol: v });
 export const FALL = { warn: 1.5, from: 25, g: 26, r: 1.75, hurt: 0.24, near: [11, 17], rain: [1.7, 2.6] }, RAIN = 22;
+
+/* ---------------- leave */
+export const LEAVE = 'mark_mine_leave';
+export const leave = () => !!S.c.met[LEAVE];
+export const giveLeave = () => { S.c.met[LEAVE] = true; G.emit('flag', LEAVE, true); };
 
 /* ---------------- the cage ---------------- */
 const cage = { y: 0, to: 0, group: null, floor: null, sides: [], up: null, noise: 0 };
@@ -59,7 +67,7 @@ function* makeWeight(g) {
   const W = new Mesher(4025), [x, z] = P.WINCH, y = SHELF + 0.06, yaw = Math.atan2(-(P.DECK.b[1] - P.DECK.a[1]), P.DECK.b[0] - P.DECK.a[0]); W.at(x, y, z, yaw); for (const s of [-1, 1]) { W.ink(0x5c4630, SURF.wood, 0.1).box(0, 0.45, s * 0.62, 0.3, 0.45, 0.07); W.ink(0x3a3a3e, SURF.plain, 0.05).box(0, 0.85, s * 0.8, 0.03, 0.26, 0.03); W.box(0, 1.1, s * 0.92, 0.03, 0.03, 0.13); } W.ink(0x8a7a5e, SURF.cloth, 0.1); for (let i = 0; i < 6; i++) W.box(0, 0.78, -0.5 + i * 0.2, 0.19, 0.19, 0.09); W.at(0, 0, 0); g.add(W.mesh('mark:mine:winch')); Zones[ID].box(x, z, 0.35, 0.75, yaw, y - 1, y + 1);
 }
 function hang() { weight.group.position.y = weight.y; weight.chain.scale.y = Math.max(0.2, P.HEADTREE.y - weight.y - 2.3); weight.chain.updateMatrix(); }
-export const wind = () => { if (weight.state !== 'down') return; weight.state = 'winding'; weight.noise = 0; };
+export const wind = () => { if (weight.state !== 'down' || !leave()) return; weight.state = 'winding'; weight.noise = 0; };
 export const loose = () => { if (weight.state !== 'up') return; weight.state = 'falling'; weight.v = 0; };
 function runWeight(p, dt) {
   const w = weight; w.ring = Math.max(0, w.ring - dt / 5);
@@ -83,7 +91,7 @@ function* makeRocks(g) {
 }
 /* one is begun over a place: knocks, dust, then the stone */
 export function bring(x, z) {
-  const Z = Zones[ID]; if (P.ground(x, z) >= P.ROCK || P.rim(x, z) > 0.95 && z > P.PASS.z1 || z < P.PASS.z1) return false; const y = Z.groundAt(x, z, P.LEDGE - 2), m = Falls.pool.find((q) => !Falls.on.some((f) => f.m === q)); if (!m || y >= P.LEDGE - 3 || Z.blocked(x, y + 1, z, 0.5)) return false;
+  const Z = Zones[ID]; if (P.ground(x, z) >= P.ROCK || P.rim(x, z) > 0.95 && z > P.PASS.z1 || z < P.PASS.z1 || Math.hypot(x, z - P.PASS.z1) < 5.5 /* (they propped it, there; and nobody is hit with both hands on the bar) */ || Math.hypot(x - P.GUARD.x, z - P.GUARD.z) < 2.6) return false; const y = Z.groundAt(x, z, P.LEDGE - 2), m = Falls.pool.find((q) => !Falls.on.some((f) => f.m === q)); if (!m || y >= P.LEDGE - 3 || Z.blocked(x, y + 1, z, 0.5)) return false;
   Falls.on.push({ x, z, y, top: Math.min(P.dome(x, z), y + FALL.from), h: 0, v: 0, t: 0, m, puff: 0, spin: [R3(5), R3(5)] }); heard('mm_knock', x, y + 5, z); return true;
 }
 function runFalls(p, dt) {
@@ -99,7 +107,7 @@ function runFalls(p, dt) {
 }
 export function stillFalls() { for (const f of Falls.on) f.m.visible = false; Falls.on.length = 0; Falls.next = 9; Falls.rain = 0; }
 
-export function* works(g, zone) { yield* makeCage(g, zone); yield* makeWeight(g); yield* makeRocks(g); }
+export function* works(g, zone) { yield* makeCage(g, zone); yield* makeWeight(g); yield* makeRocks(g); yield* leaf(g, zone); }
 /* the light down here is what they carried down, the same at noon and midnight; the blade takes more of it, and all but burns when it rings */
 export function lights() { const u = rock.userData.u, a = adamant.userData.u, b = bedrock.userData.u, f = 1 + 0.03 * Math.sin(G.t * 7.3) + 0.02 * Math.sin(G.t * 11.9), k = weight.ring; u.uLampCol.value.set(1.25 * f, 0.95 * f, 0.7 * f); u.uSkyIn.value.set(0, 0, 0); b.uLampCol.value.copy(u.uLampCol.value); b.uSkyIn.value.set(0, 0, 0); a.uLampCol.value.set(lerp(1.25, 4.4, k), lerp(1.25, 6.4, k), lerp(1.1, 5, k)); a.uSkyIn.value.set(0, 0, 0); }
-export function run(p, dt) { runCage(p, dt); runWeight(p, dt); runFalls(p, dt); lights(); }
+export function run(p, dt) { runCage(p, dt); runWeight(p, dt); runFalls(p, dt); runHole(p, dt); lights(); }
