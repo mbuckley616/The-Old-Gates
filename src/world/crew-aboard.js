@@ -11,11 +11,11 @@ import { G, say } from '../game/ctx.js';
 import { Input } from '../core/input.js';
 import { S, fedK, flag, setFed, setFlag } from '../game/state.js';
 import { Talk } from '../game/quests.js';
-import { CREW, FOURTH, staying, RIDERS, aboard, allyWaits, atSupper, hands, hers, onDeck, riding, round, setDown, tiedAt } from '../game/crew.js';
+import { CREW, FOURTH, fourth, staying, RIDERS, aboard, allyWaits, atSupper, hands, hers, onDeck, riding, round, setDown, tiedAt } from '../game/crew.js';
 import { SAID, SUPPERS } from '../game/crew-words.js'; import { AFTER, FOUR } from '../game/crew-raid-words.js'; import { ate, night, owed, supped } from '../game/crew-raid.js';
 import { LOOKS, SCALE } from '../actors/folk.js';
 import { Nav, shipOf, shipmate } from '../actors/shipmate.js';
-import { BUNKS, CHAIRS, SEAT, TABLE, drawChair, drawCover, drawLaid, drawOwn } from './crew-berths.js';
+import { BUNKS, CHAIRS, SEAT, TABLE, drawChair, drawCover, drawLaid, drawOwn, line } from './crew-berths.js';
 import { AT, CF, LF } from './ship-below.js';
 import { SHIP } from './ship.js';
 import { Mesher, SURF } from './kit.js';
@@ -100,6 +100,8 @@ function set() {
     /* the stool that is nobody's yet is there once anybody else is; and yours is drawn out a little, always */
     q.visible = k === 'fourth' ? any : k === 'you' ? any : has(k);
   }
+  /* the two ropes the fourth of them hauls on, down from the yards to the deck by the rail */
+  { const S = G.sail.ship.root, on = !!fourth(); if (on && (!T.halyards || T.halyards.parent !== S)) { const m = new Mesher(39991); m.ink(0x8a7148, SURF.cloth, 0.06); for (const q of [M_.rope, M_.fore]) { const x = q.x - Math.sin(q.yaw) * 0.33, z = q.z - Math.cos(q.yaw) * 0.33; line(m, [x, D + 0.02, z], [x * 0.55, 11.5, z], 0.016); m.drum(x, D, z, 0.17, 0.15, 0.05, 12); } T.halyards = m.mesh('ship:halyards'); S.add(T.halyards); } if (T.halyards) T.halyards.visible = on; }
   for (const id of [...CREW, ...FOURTH]) { let q = T.own[id]; if (!q) { q = T.own[id] = drawOwn(id).mesh('ship:own:' + id); root.add(q); } q.visible = hers(id); let c = T.cover[id]; if (!c) { c = T.cover[id] = drawCover(id).mesh('ship:cover:' + id); c.receiveShadow = true; root.add(c); } c.visible = !!F[id] && F[id].asleep && F[id].aboard; }
   const eat = any && atSupper() && !gone(), whom = ['you', ...hands(), ...(hers('idir') && hands().length === 3 || staying('wilf') ? ['fourth'] : []), ...(has('guest') ? ['guest'] : [])], key = whom.join('+'); for (const k in T.laid) T.laid[k].visible = eat && k === key; if (eat && !T.laid[key]) { T.laid[key] = drawLaid(whom).mesh('ship:laid'); root.add(T.laid[key]); }
 }
