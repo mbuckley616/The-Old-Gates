@@ -33,12 +33,12 @@ function tick(p, real, room) {
   if (!room.out) return; if (H.fresh || HIS.zone !== ID) { H.fresh = false; arrive(); H.t = G.t; }
   const dt = Math.min(0.1, Math.max(0, G.t - H.t)); H.t = G.t; if (!(dt > 0)) return; H.first.step(dt, p); lamps(); H.bars.step(dt);
   /* before one steps off: the ledge says what a fall is */
-  if (!H.warned && p.pos.z < 131 && p.pos.z > 104 && Math.abs(p.pos.y - UP) < 1) { H.warned = true; G.emit('note', 'The floor is seventy metres down. A fall kills. A glide does not.'); }
+  if (!H.warned && p.pos.z < 132 && p.pos.z > 104 && Math.abs(p.pos.y - UP) < 1.6) { H.warned = true; G.emit('note', 'The floor is seventy metres down. A fall kills. A glide does not.'); }
 }
 const [dx, dz] = on(1497.5, 0), [sx, sz] = on(1501.5, 0), [ox, oz] = on(1480, 0), OUT = Math.atan2(dx - ox, dz - oz);   /* one comes out looking down the loch */
 const ROOM = {
   id: ID, name: 'The Hall of the Gate of Stone', within: 'Within the gate of stone', door: { x: dx, z: dz, y: 45, yaw: OUT }, spot: { x: sx, z: sz, r: 6 }, enter: 'Go in: the gate of stone', exit: 'Go out to the loch', street: 'The gate of stone',
-  stand: [0, 145.5, 0, UP], leave: { x: 0, z: 148.6, r: 2 }, wake: [0, 140, 0, UP], air: 0, step: () => 'step_stone', roof: () => HALL.top, zone(Z) { Z.lookUp = () => -1.2; }, build, tick,
+  stand: [0, 141.6, 0, UP + WAY.up], leave: { x: 0, z: 143.8, r: 2 }, wake: [0, 137, 0, UP + WAY.up], air: 0, step: () => 'step_stone', roof: () => HALL.top, zone(Z) { Z.lookUp = () => -1.2; }, build, tick,
   light: ((L) => ({ day: L, night: L }))({ amb: [0.42, 0.5, 0.64], ambI: 0.66, gnd: [0.22, 0.17, 0.12], fog: [0.05, 0.062, 0.085], fogD: 0.0021, key: [1.0, 0.93, 0.82], keyI: 2.4, dir: [-0.36, 0.52, 0.78], rim: [0.3, 0.36, 0.46], fill: 0.6 }),
   plan: [[-HALL.x, HALL.z0, HALL.x, HALL.z1], [-WAY.half, HALL.z1, WAY.half, WAY.z1]], foes: () => [],
   jumps: () => ({}),
@@ -46,7 +46,7 @@ const ROOM = {
 export const GATEHALL = {
   id: 'gatehall', order: 9, replaces: [], rooms: [ROOM],
   jumps: (kit) => { const get = () => { kit.blooded(); kit.glider(200); setFlag(FLAG, false); }; return {
-    'mark-gatehall': { name: 'The hall of the gate of stone', what: 'just inside the great doors at the head of the loch, on a ledge seventy metres up: a hall two hundred metres long, and the giant with three faces who holds up the mountain in the middle of it, with three houses of stone hung on chains about him. The first of them, on your left hand, can be brought down', hour: 12, zone: ID, say: 'Go along the wall to the left, to the weight that hangs level with you.', at: [0, 139, 0], y: UP, setup: get },
+    'mark-gatehall': { name: 'The hall of the gate of stone', what: 'just inside the great doors at the head of the loch, on a ledge seventy metres up: a hall two hundred metres long, and the giant with three faces who holds up the mountain in the middle of it, with three houses of stone hung on chains about him. The first of them, on your left hand, can be brought down', hour: 12, zone: ID, say: 'Go along the wall to the left, to the weight that hangs level with you.', at: [0, 139, 0], y: UP + WAY.up, setup: get },
     'mark-gatehall-load': { name: 'The gate of stone: the first weight', what: 'on the walk beside the first of the three hung weights, behind two blocks that stand in grooves. Walk at a block and it slides', hour: 12, zone: ID, say: 'Push both blocks on to the weight. Then stand on it.', at: [91.4, LANES[0], Math.PI / 2], y: UP, setup: get },
   }; },
 };

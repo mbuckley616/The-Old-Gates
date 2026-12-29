@@ -10,11 +10,12 @@ import { Input } from '../core/input.js';
 import { Deck } from './deck.js';
 import { Hew, Runes, KINDS, hewn } from './mark-loch-stone.js';
 import { HERE as AT, INK } from './mark-gatehall-shell.js';
+import { Lean } from './mark-gatehall-push.js';
 import { ID, UP, MID, WEIGHTS, LOAD } from './mark-gatehall-plan.js';
 
 export const FLAG = 'mark:gatehall:w1';
 /* metres and seconds: half a block's side; how far it is pushed, from and to; its pace; what one of them settles the weight by; how long you stand on it before it goes; how long it is going */
-export const PUSH = { half: 1.15, high: 1.55 /* (low enough to see over) */, from: 88.4, to: 74.3, pace: 1.35, settles: 0.35, waits: 1.1, secs: 10.5 }, LANES = [64, 72];
+export const PUSH = { half: 1.15, high: 1.55 /* (low enough to see over) */, from: 88.4, to: 74.3, off: 0.16 /* it is solid so much out of its back, so that there is room between you and it for two arms */, pace: 1.35, settles: 0.35, waits: 1.1, secs: 10.5 }, LANES = [64, 72];
 const ROW = WEIGHTS[0], EDGE = ROW.x + 9.6, mv = [0, 0], clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = (k) => { const a = 0.32; return k < a ? k * k / (a * (2 - a)) : (2 * k - a) / (2 - a); };   /* it gathers way, and is stopped by the end of its chain and not by itself */
 const heard = (n, at, vol, pitch) => G.sound && G.sound.play(n, { at, vol, pitch, carry: [40, 260] });
 
@@ -28,7 +29,7 @@ export class First {
     LANES.forEach((z, i) => {
       const h = PUSH.half, t = PUSH.high, B = new Hew(4140 + i), R = new Runes(), group = new THREE.Group(); B.in(AT).ink(INK.band, KINDS.cut).block(-h, h, 0.02, t, -h, h, 0.16); group.add(B.mesh('mark:gatehall:block', hewn(true)));
       for (const f of [(u, w) => [h + 0.02, 0.52 + w * 0.5, u], (u, w) => [-h - 0.02, 0.52 + w * 0.5, u], (u, w) => [u, 0.52 + w * 0.5, h + 0.02], (u, w) => [u, 0.52 + w * 0.5, -h - 0.02]]) R.strip(f, -h + 0.25, h - 0.25, 0.5, 0.9, 1, { level: true }); group.add(R.mesh('mark:gatehall:block:runes')); this.g.add(group);
-      const d = new Deck('mark-gatehall:block:' + i, ID, { out: (x, y) => Math.max(Math.abs(x), Math.abs(y)) - h, reach: 5, low: t }); d.body.box(0, 0, h, h, 0, 0, t - 0.05); d.body.floor(0, 0, h, h, 0, t, true); d.lay(); this.blocks.push({ i, z, x: PUSH.from, y: UP, vy: 0, d, group, home: false, going: 0 });
+      const d = new Deck('mark-gatehall:block:' + i, ID, { out: (x, y) => Math.max(Math.abs(x), Math.abs(y)) - h, reach: 5, low: t }); d.body.box(PUSH.off / 2, 0, h + PUSH.off / 2, h, 0, 0, t - 0.05); d.body.floor(0, 0, h, h, 0, t, true); d.lay(); this.blocks.push({ i, z, x: PUSH.from, y: UP, vy: 0, d, group, home: false, going: 0 });
     });
     this.reset();
   }
@@ -36,16 +37,17 @@ export class First {
   set(b, jump) { b.d.set(b.x, b.y, b.z, 0, 0, 0, jump); b.group.position.set(b.x, b.y, b.z); }
   /* is somebody behind it and going at it? */
   pushed(b, p) {
-    if (b.home || this.stage || !(p.grounded || p.airT < 0.5) /* (one steps down after the second, still pushing) */ || p.dead || !G.control || G.paused || p.mode !== 'move' || Math.abs(p.pos.y - b.y) > 0.9) return false; const dx = p.pos.x - b.x - PUSH.half; if (dx < 0 || dx > p.radius + 0.4 || Math.abs(p.pos.z - b.z) > PUSH.half + 0.1) return false;
+    if (b.home || this.stage || !(p.grounded || p.airT < 0.5) /* (one steps down after the second, still pushing) */ || p.dead || !G.control || G.paused || p.mode !== 'move' || Math.abs(p.pos.y - b.y) > 0.9) return false; const dx = p.pos.x - b.x - PUSH.half; if (dx < 0 || dx > p.radius + PUSH.off + 0.4 || Math.abs(p.pos.z - b.z) > PUSH.half + 0.1) return false;
     if (!Input.move(mv)) return false; const y = G.cam.yaw; return -Math.sin(y) * mv[1] + Math.cos(y) * mv[0] < -0.55;
   }
   step(dt, p) {
-    const W = this.weight, aboard = p.grounded && !p.dead && p.deck === W.deck && p.pos.y > W.y - 1;
+    let at = null; const W = this.weight, aboard = p.grounded && !p.dead && p.deck === W.deck && p.pos.y > W.y - 1;
     for (const b of this.blocks) {
-      const go = this.pushed(b, p); b.going = clamp(b.going + (go ? dt * 3 : -dt * 5), 0, 1); if (b.going > 0 && !b.home) { b.x = Math.max(PUSH.to, b.x - PUSH.pace * b.going * dt); this.grind = (this.grind || 0) - dt; if (this.grind <= 0) { this.grind = 0.62; heard('giant_drag', { x: b.x, y: b.y, z: b.z }, 0.34, 1.5); } if (G.fx && !G.noDraw && Math.random() < dt * 20) G.fx.dust({ x: b.x + 1, y: b.y + 0.05, z: b.z + (Math.random() - 0.5) * 2 }, 1); }
+      const go = this.pushed(b, p); if (go) at = b; b.going = clamp(b.going + (go ? dt * 3 : -dt * 5), 0, 1); if (b.going > 0 && !b.home) { b.x = Math.max(PUSH.to, b.x - PUSH.pace * b.going * dt); this.grind = (this.grind || 0) - dt; if (this.grind <= 0) { this.grind = 0.62; heard('giant_drag', { x: b.x, y: b.y, z: b.z }, 0.34, 1.5); } if (G.fx && !G.noDraw && Math.random() < dt * 20) G.fx.dust({ x: b.x + 1, y: b.y + 0.05, z: b.z + (Math.random() - 0.5) * 2 }, 1); }
       const over = b.x + PUSH.half < EDGE, floor = over ? W.y : UP; if (b.y > floor + 1e-3 && !b.home) { b.vy += 18 * dt; b.y = Math.max(floor, b.y - b.vy * dt); if (b.y === floor) { b.vy = 0; heard('giant_slam', { x: b.x, y: b.y, z: b.z }, 0.5, 1.4); G.cam.shake(0.15); } } else if (over) b.y = W.y;
       if (!b.home && b.x <= PUSH.to) { b.home = true; heard('giant_slam', { x: b.x, y: b.y, z: b.z }, 0.8, 1.1); G.cam.shake(0.3); }
     }
+    Lean.step(dt, p, at && { x: at.x + PUSH.half, y: at.y, z: at.z, nx: 1, nz: 0, half: PUSH.half, top: at.y + PUSH.high }); if (at) p.vel.x = Math.max(p.vel.x, -PUSH.pace);
     /* it settles under each, and hangs there */
     const n = this.blocks.filter((b) => b.home).length;
     if (!this.stage) {
