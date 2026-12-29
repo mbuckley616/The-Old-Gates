@@ -567,7 +567,7 @@ for (const k in HANDS) HANDS[k].name = k;
    What the breath takes from one who fights well the last blow gives back, and no other: 2.0 for a sword's where it was 1.45, 1.35 for a dagger's (0.94), 2.6 for an
    axe's and a mace's (2.05), 0.85 for a dart (0.6); a two-hander's lost nothing. `plain` on it is what it was, which a blow off a jump is still reckoned from.
    A hand with no row here has `other`. All of it is in actors/player.js (`owes`, `mayStrike`) */
-export const END = { other: 1, steel: 1, axe: 1, mace: 1, great: 1.1, dagger: 0.85, staff: 1, wand: 0.9, bow: 0, cut: [0, 0.6, 0.8], keep: 0.35, heavy: 0.5 };
+export const END = { other: 1, steel: 1, axe: 1, mace: 1, great: 1.1, dagger: 0.6 /* its three are over in half a sword's time, and it lives by short openings */, staff: 1, wand: 0.9, bow: 0, cut: [0, 0.6, 0.8], keep: 0.35, heavy: 0.5 };
 const FIRST = new Set(Object.values(HANDS).map((h) => h.quick));
 /* whether a quick blow is the last of its chain */
 export const ends = (def) => !!def.next && FIRST.has(def.next) && !FIRST.has(def.name) && !def.hold && !def.crit && !def.air;

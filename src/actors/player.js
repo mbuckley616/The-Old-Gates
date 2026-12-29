@@ -399,7 +399,8 @@ export class Player extends Actor {
        hand holds is never put away by it */
     /* a chain that has been put down is put down for good by a roll, a guard, a jump, a drink or a blow taken; what it owes runs on (END) */
     if (this.owe > G.t + 3) this.owe = -9;   /* (the clock was set back: a new game, a measured run) */
-    if (this.links && (this.linkOf !== this.hand /* (another weapon taken up) */ || G.t >= this.owe && !(this.act && !this.act.paid) || (this.mode !== 'move' && this.mode !== 'attack') || this.block || !this.grounded || (this.act && this.act.def === MOVES.drink))) this.links = 0;
+    if (this.links && this.linkOf !== this.hand) { this.links = 0; this.owe = -9; }   /* another weapon taken up: a chain put down with the last one is not its debt */
+    if (this.links && (G.t >= this.owe && !(this.act && !this.act.paid) || (this.mode !== 'move' && this.mode !== 'attack') || this.block || !this.grounded || (this.act && this.act.def === MOVES.drink))) this.links = 0;
     if (ctl && I.pressed('sheath') && this.weapon && this.mode === 'move' && this.grounded && !I.down('block')) this.sheath(!this.armed);
     this.atkHeld = ctl && (I.down('attack') || I.down('heavy')) ? this.atkHeld + dt : 0; if (!(this.atkHeld > 0)) this.winded = false;
     if (!(this.atkHeld > 0)) this.asked = false; else if ((I.pressed('attack') || I.pressed('heavy')) && !this.mayStrike()) this.asked = true;
