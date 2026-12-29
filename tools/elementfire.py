@@ -1,15 +1,16 @@
-"""Fire, two ways (Session 3974). Michael of the three before them (3946): "They all sound very choppy, like the audio is being cut off randomly throughout." They were: every stroke
+"""Fire (Session 3974). Michael of the three before them (3946): "They all sound very choppy, like the audio is being cut off randomly throughout." They were: every stroke
 was shut in five thousandths of a second, and there were silences written in. And of the first of all (3915): "too corny ... deeper/darker/more intense".
 
 So here nothing stops. The rule, and tools/falls.py holds it to it: no layer falls by more than a struck thing falls by itself; whatever sounds is still sounding when the next comes in; no gate, no
 silence, no choke. Before the light is home the fire draws its breath, and everything leans in to it and gets louder; the blow lands on top of that, and then it dies away by itself.
 
 One note under all of it, E flat at 38.9 Hz, that leans up a half step and down a half step and comes home. No tune.
-`furnace` is a forge as big as a hall: low brass, great slowed bells and gongs, a drum under them, slow. `molten` is one driven string that never lets go and is opened like a door, with drums rolling under it."""
+`furnace` is a forge as big as a hall: low brass, great slowed bells and gongs, a drum under them, slow. There was a second way, one string driven until it tore;
+he chose this one, 28 Dec 2026 (#3564, Session 3997), and the other is in the history."""
 import numpy as np
 import elementsound as e
 from elementsound import SR, Bus, note, take, stretch, choir, filt, bell, sweep, noise, env, mul, hz, rng, sg
-LOW = 27; WAYS = ('furnace', 'molten')
+LOW = 27; WAYS = ('furnace',)
 VS = lambda f: e.ROOT['orch'] + '/' + f; VC = lambda f: e.ROOT['more'] + '/' + f
 # where the low note leans: [half seconds before home, how far]. Each move is a slide or an overlap, never a stop and a start
 LEAN = [(80, 0), (15, 1), (12, 0), (9, -2), (7.8, 0), (4, 1), (2, -1), (0, 0)]
@@ -52,7 +53,7 @@ def backward(x, secs): x = x[:int(secs * SR)][::-1].copy(); return mul(x, env(le
 # ---- the fire itself: a furnace taking air
 def flames(T, how):
     H, n = T.H, int(T.N * SR); r = rng('fire', how, T.kind); t = np.arange(n) / SR; E = Bus(T.N); up = np.clip((t - T.S) / (H - T.S), 0, 1); big = 1 if T.full else .55
-    fl = sg.lfilter([.0022], [1, -.9978], r.standard_normal(n)); fl = np.clip(1 + fl / np.std(fl) * .13, .6, 1.5); pull = (.5 + .5 * np.sin(2 * np.pi * (t - H) / (1.0 if how == 'molten' else 2.0) + np.pi / 2)) ** 1.5; breath = 1 - .32 * (1 - pull) * (t < H)      # it pulses as bellows do, and never lets go
+    fl = sg.lfilter([.0022], [1, -.9978], r.standard_normal(n)); fl = np.clip(1 + fl / np.std(fl) * .13, .6, 1.5); pull = (.5 + .5 * np.sin(2 * np.pi * (t - H) / 2.0 + np.pi / 2)) ** 1.5; breath = 1 - .32 * (1 - pull) * (t < H)      # it pulses as bellows do, and never lets go
     lv = np.where(t < H, rises(T, t, .1, 1.35) * breath, (.32 * dies(T, t, .35) + .95 * dies(T, t, 1.25)) * (1 if T.full else .8)) * np.clip(t / .4, 0, 1) ** 1.5
     roar = sum(stretch(f'fireball_0{1 + i % 2}', T.N, rng('jet', how, i), k, .9) for i, k in enumerate((.5, .6, .45, .55, .65, .4))) / 2.2; roar = roar / np.sqrt(np.stack([filt(roar[:, c] ** 2, 'low', 1.2, 1) for c in (0, 1)], 1).clip(2e-4)) * .2;   # (six of it laid over one another and made even: one by itself comes in lumps, and lumps sound like shots)
     E.add(filt(roar, 'low', 5200) * (lv * fl)[:, None], 0, 1.7, 0, .16)
@@ -69,7 +70,7 @@ def singers(T, how, loud, ln, words):
     for off, who, k, v in ((0, 'mmmmm', .3, 1), (12, 'mmmm', .2, .8), (7, 'mmm', .24, .42), (24, 'www', .05, .22)): V.add(choir([(x, q + off) for x, q in ln], T.N, list(who), rng('cf', how, off), words, loud, rasp=k, vib=.35, late=.08, slide=.16), 0, v, 0, .6)
     return V
 
-# ---- one: a forge as big as a hall
+# ---- a forge as big as a hall
 def furnace(T):
     H, n = T.H, int(T.N * SR); t = np.arange(n) / SR; I = Bus(T.N); big = 1 if T.full else .55; U = under(T); lv = np.where(t < H, rises(T, t, .22, 1.3), 1)
     # brass and the great strings, breath over breath: each player begins the next note while the last still sounds. Buzzing trombones come in under them as it opens
@@ -93,32 +94,7 @@ def furnace(T):
     ln = [(0 if i == 0 else a, 39 + w) for i, (a, w) in enumerate(U)]; loud = [(0, 0), (T.S + .1, 0), (T.S + .9, .22), (H * .6, .5), (H - .05, 1), (H + .25, 1.05 * big), (H + 1.4, .6 * big), (H + 2.8, .22 * big), (H + 4.6, 0), (T.N + 5, 0)]
     return flames(T, 'furnace'), I, singers(T, 'furnace', loud, ln, [(0, 'mm'), (H * .55, 'oo'), (H - .3, 'oh'), (H + .1, 'ah'), (H + 1.8, 'oh'), (H + 3.4, 'mm')])
 
-# ---- two: the metal itself, running
-def molten(T):
-    H, n = T.H, int(T.N * SR); t = np.arange(n) / SR; I = Bus(T.N); big = 1 if T.full else .55; w = pitch_line(T, n, .2); up = np.clip((t - T.S) / (H - T.S), 0, 1); r = rng('molten', T.kind); U = under(T)
-    # one string and its octave, bowed without an end and driven until it tears. What moves is how far the door is open: a slow swell to each second, wider every time
-    swell = .5 - .5 * np.cos(2 * np.pi * (t - H + .72)); wob = .5 + .5 * np.sin(2 * np.pi * np.cumsum(3 + 5 * up ** 2) / SR); cut = np.where(t < H, 170 * 15 ** (.12 + .66 * up ** 1.2 + .16 * swell * up + .06 * wob), 300 + 3100 * np.exp(-np.maximum(0, t - H) / 1.0)); Y = np.zeros((n, 2))
-    for i in (0, 1):
-        c = .07 if i else -.07; x = string(hz(LOW + w + c), rng('st', i), 60) * 1.0; y = string(hz(LOW + 12 + w - c), rng('st8', i), 40)
-        real = np.zeros(n)                                                                    # and a real one under each: the double bass, and the guitar, slowed, struck again and again under its own ringing
-        for j, (a, q) in enumerate(U):
-            d = (U[j + 1][0] if j + 1 < len(U) else H + 3.6) - a; z = note('bass', 39 + q, d + .5, i + j, a=.3, r=.5, cents=8 * c * 10).mean(1); b = max(0, int((a - .1) * SR)); real[b:b + len(z)] += z[:n - b] * .5
-        for j, k in enumerate(np.arange(np.floor(H / .5 - .6), -.01, -1)):
-            q = np.interp(T.b(k), t, w); z = note(('greeng', 'blackg')[i], 27 + round(q), 2.6 if k else 4.5, j + 3 * i, a=.02, r=1.4).mean(1); b = int((T.b(k) + .012 * i) * SR); z = z[:n - b]; real[b:b + len(z)] += z * (.4 + .5 * (k < 4))
-        g = driven(x * .55 + real * .3, .55, cut); g8 = driven(y * .5 + real * .22, .7, cut * 1.15); Y[:, i] = g / np.std(g[int(H * SR) - SR:int(H * SR)]) + .55 * g8 / np.std(g8[int(H * SR) - SR:int(H * SR)])
-    mid = Y.mean(1); side = filt((Y[:, 0] - Y[:, 1]) / 2, 'high', 140); Y = np.stack([mid + side, mid - side], 1); press = 1 - .2 * np.exp(-((t - H) % .5) / .12) * (up > .2)
-    I.add(Y * (np.where(t < H, rises(T, t, .2, 1.1), .25 * dies(T, t, .4) + .95 * dies(T, t, 1.45)) * press * np.clip(t / .5, 0, 1))[:, None], 0, .21, 0, .12)
-    p = 2 * np.pi * np.cumsum(hz(LOW + w)) / SR; I.add((np.tanh(1.5 * np.sin(p)) + .4 * np.sin(2 * p)) * np.where(t < H, rises(T, t, .15, 1.2), dies(T, t, 1.4)) * np.clip(t / .5, 0, 1) * press, 0, .3, 0, 0)
-    # drums that roll: on the half second, then the quarter, then the eighth, all of them ringing
-    D = [(k, 1) for k in np.arange(19, -.5, -1) if k > 0] + [(k, .62) for k in np.arange(5.5, 0, -1)] + [(k, .45) for k in np.arange(2.75, 0, -.5)]
-    for i, (k, a) in enumerate(d for d in D if T.on(d[0])): v = a * np.interp(k, [0, 4, 20], [1, .62, .35]); I.add(filt(giant((.8, .72, .9)[i % 3], 2.4, i), 'low', 3400), T.b(k) + r.normal(0, .003), .42 * v, .5 * np.sin(i * 2.2), .35); (I.add(boom(.8), T.b(k), .22 * v, 0, .03) if a == 1 else None)
-    for i, k in enumerate(q for q in (16, 12, 8, 6, 4, 2) if T.on(q)): I.add(greatbell(.36, 3.4, .9), T.b(k), .22 * np.interp(k, [0, 8, 20], [1, .7, .4]), .4 * (-1) ** i, .4)
-    I.add(backward(gong('gong_hit_ff', .8, 3, 1.1), 1.6 if T.full else 1), H - (1.6 if T.full else 1) + .02, .4 * big, 0, .3)
-    I.add(boom(1.8), H, .75 * big, 0, .05); I.add(skin(.7, 3.6), H, .8 * big, 0, .3); I.add(filt(giant(.55, 4), 'low', 2600), H, .85 * big, 0, .4); I.add(greatbell(.3, 5, 1.5), H, .5 * big, .1, .5); I.add(gong('gong_hit_ff_hard', .6, 5.2, 1.7), H, .55 * big, -.1, .4); [I.add(filt(giant(.6, 3.4, j), 'low', 2000), H + x, v * big, .2 * (-1) ** j, .4) for j, (x, v) in enumerate(((1, .4), (2, .24)))]
-    ln = [(0 if i == 0 else a, 39 + q) for i, (a, q) in enumerate(U)]; sw = [(T.b(k), np.interp(k, [0, 8, 20], [1, .42, .25]) * s) for k in np.arange(np.floor(H / .5 - 1.2), 0, -1) for s in (1,)]
-    loud = [(0, 0), (T.S, 0)] + sw + [(H + .2, 1.05 * big), (H + 1.3, .6 * big), (H + 2.7, .2 * big), (H + 4.4, 0), (T.N + 5, 0)]
-    return flames(T, 'molten'), I, singers(T, 'molten', loud, ln, [(0, 'mm'), (H * .4, 'oh'), (H - .4, 'oh'), (H + .05, 'ah'), (H + 2, 'oh'), (H + 3.4, 'mm')])
 def drawn(x, T):
     """the breath before the leap: over the last second the bottom of it is drawn away by some five decibels, never taken out, and the blow brings it back"""
     t = np.arange(len(x)) / SR; m = .45 * np.clip((t - T.H + (1 if T.full else .6)) / (.95 if T.full else .55), 0, 1) ** 2 * np.clip(1 - (t - T.H + .01) / .03, 0, 1); lo = sg.sosfiltfilt(sg.butter(2, 120 / (SR / 2), output='sos'), x, axis=0); return x - lo * m[:, None]
-def fire(T, how): E, I, V = dict(furnace=furnace, molten=molten)[how](T); I.x[:] = drawn(I.x, T); return E, I, V
+def fire(T, how): E, I, V = dict(furnace=furnace)[how](T); I.x[:] = drawn(I.x, T); return E, I, V
