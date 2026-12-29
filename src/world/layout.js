@@ -50,7 +50,7 @@ export const SITES = {
 /* the oratory is a room too (Session 3241), though it is no house: its walls, as `buildVale` draws them round SITES.oratory */
 export const ORATORY = { id: 'oratory', kind: 'oratory', x: SITES.oratory.x, z: SITES.oratory.z, yaw: SITES.oratory.yaw, w: 7.2, d: 12.4, room: true };
 export const FOLK = {
-  bram: { x: -22.2, z: 127.6, yaw: 1.2, name: 'Bram', title: 'Smith of Ashenmoor', gesture: 'hammer' },
+  bram: { x: -22.622, z: 128.07, yaw: 1.2, name: 'Bram', title: 'Smith of Ashenmoor', gesture: 'hammer', mark: [0.155, 0.8, -0.865] },
   edna: { x: -80, z: 146.4, yaw: S, name: 'Edna', title: 'Healer' },
   mira: { x: -35, z: 186.4, yaw: W, name: 'Mira', title: 'Apothecary' },
   barnaby: { x: -55, z: 143, yaw: S, name: 'Barnaby', title: 'Goods and Sundries' },

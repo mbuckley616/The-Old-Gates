@@ -18,7 +18,8 @@ import { BED, HARBOURS, ISLES, SMALL, THINGS, landAt } from './seachart.js';
 import { buildLight, rockAt } from './lighthouse.js';   /* the first of the seven that is built (Session 3814) */
 import { Light } from './lighthouse-live.js';
 import { bedAt, buildTown } from './seatown.js';   /* the drowned town (Session 3818) */
-import { Town } from './seatown-live.js';
+import { Town, sunk } from './seatown-live.js';
+import { buildShoals, shoalAt, shoalsStand } from './shoals.js';   /* the shallows a lost ship is carried to (Session 3973), on links alone */
 import { Fog } from './fogbank.js';
 import { buildRings } from './fiverings.js'; import { Rings } from './fiverings-live.js';   /* the five rings (Session 3837) */
 import { Island } from './seaisle-live.js';   /* the island that breathes (Session 3854) */
@@ -35,6 +36,7 @@ function rough(wx, wz) {
   { const x = wx - THINGS.light.x, z = wz - THINGS.light.z; if (x > -49 && x < 49 && z > -49 && z < 49) return rockAt(x, z); }
   { const x = wx - THINGS.ice.x, z = wz - THINGS.ice.z; if (x * x + z * z < 24000) return iceAt(...into(x, z)); }
   { const y = bedAt(wx - THINGS.town.x, wz - THINGS.town.z); if (y !== null) return y; }
+  { const y = shoalAt(wx, wz); if (y !== null) return y; }
   for (const s of ISLES) {
     const H = s.H, u = (wx - s.x0) / s.cell, v = (wz - s.z0) / s.cell, i = Math.floor(u), j = Math.floor(v); if (!H || i < 0 || j < 0 || i >= s.nx - 1 || j >= s.nz - 1) continue;
     const a = u - i, b = v - j, k = j * s.nx + i; return lerp(lerp(H[k], H[k + 1], a), lerp(H[k + s.nx], H[k + s.nx + 1], a), b);
@@ -100,7 +102,7 @@ export const Seas = {
     for (const _ of roughLand()); root = new THREE.Group(); root.name = 'sea'; G.scene.add(root); isles = ISLES.map(isleMesh); root.add(...isles);
     for (const id in FARTOWNS) { const M = new Mesher(37), [ox, oz] = REGIONS[id].origin; for (const [x, z, hx, h, hz] of FARTOWNS[id]) { const y = Math.max(0, rough(x, z)); M.ink(PALE).box(x - ox, y + h / 2 - 4, z - oz, hx, h / 2 + 4, hz); } const m = towns[id] = M.mesh('sea:far:' + id); m.userData.at = [ox, oz]; m.matrixAutoUpdate = true; root.add(m); }
     for (const id in THINGS) if (id !== 'fog' && id !== 'back') thing(id, THINGS[id].x, THINGS[id].z, BUILD[id]); Light.build(root, 6); Ice.build(root); Town.build(root); Perch.build(root); Rings.build(things.find((q) => q.id === 'rings').m);
-    Island.build(root);
+    Island.build(root); buildShoals(thing, sunk);
     Fog.build(root);   /* the eleven ships in the fog that stays (world/fogbank.js; Session 3817) */
     thing('arch', SMALL.arch.x, SMALL.arch.z, BUILD.arch); thing('stacks', SMALL.stacks.x, SMALL.stacks.z, BUILD.stacks); for (let i = 0; i < 3; i++) thing('whale' + i, SMALL.whales.x + i * 19, SMALL.whales.z - i * 27, BUILD.whale).whale = i;
     thing('aurenne', HARBOURS.aurenne.x + 60, HARBOURS.aurenne.z + 60, BUILD.aurenne); thing('slige', HARBOURS.slige.x - 80, HARBOURS.slige.z + 60, BUILD.slige);
@@ -114,7 +116,7 @@ export const Seas = {
   settle() {
     const o = REGIONS[G.zone === 'sea' ? 'sea' : G.region].origin; for (const m of isles) m.position.set(-o[0], 0, -o[1]); for (const id in towns) { const a = towns[id].userData.at; towns[id].position.set(a[0] - o[0], 0, a[1] - o[1]); }
     { const q = things.find((e) => e.id === 'ice'); if (q) { q.x = THINGS.ice.x; q.z = THINGS.ice.z; } }
-    for (const t of things) { t.d.set(t.x - o[0], t.y, t.z - o[1], t.yaw, 0, 0, true); t.m.position.copy(t.d.pos); t.m.rotation.y = t.yaw; }
+    shoalsStand(); for (const t of things) { t.d.set(t.x - o[0], t.y, t.z - o[1], t.yaw, 0, 0, true); t.m.position.copy(t.d.pos); t.m.rotation.y = t.yaw; }
     Fog.settle(); Island.settle();
   },
   update(t) {
@@ -125,6 +127,6 @@ export const Seas = {
       q.d.set(q.x - o[0], q.y, q.z - o[1], q.yaw, 0, 0, true); q.m.position.copy(q.d.pos);
     }
     const L = things.find((q) => q.id === 'light').m.position; Light.draw(this.was === undefined ? 0 : clamp(t - this.was, 0, 0.1), L.x, L.z, G.seaships ? G.seaships.answers(L.x, L.z) : [] /* the ships that are out (world/seaships.js; Session 3862) */); { const T = things.find((q) => q.id === 'town').m.position; Town.draw(this.was === undefined ? 0 : clamp(t - this.was, 0, 0.1), T.x, T.z); const R = things.find((q) => q.id === 'perch').m.position; Perch.draw(this.was === undefined ? 0 : clamp(t - this.was, 0, 0.1), R.x, R.z); } this.was = t;
-    for (const q of things) q.m.visible = Math.hypot(q.m.position.x - eye.x, q.m.position.z - eye.z) < 6500;
+    for (const q of things) q.m.visible = q.y > -500 && Math.hypot(q.m.position.x - eye.x, q.m.position.z - eye.z) < (q.shoal ? 1500 : 6500);
   },
 };
