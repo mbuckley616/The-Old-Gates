@@ -8,6 +8,7 @@ import { HumanAnim } from './anim.js';
 import { FOLK, roomAt, TOWN, WORK, HOUSES } from '../world/layout.js';
 import { ROADS, FIELDS, heightAt } from '../world/land.js';
 import { Zones } from '../world/collide.js';
+import { Errand, IRON, waiting } from './hotiron.js';   /* what a smith strikes (Session 4019) */
 import { Talk } from '../game/quests.js';
 import { damp, dampAngle, TAU, rng, drain } from '../core/util.js';
 import { porchOf, hop, settle, giveWay, Slip, wet } from './folk-day.js'; import { FAIR, TRADERS, fair } from '../world/market.js';   /* market day (Session 3594) */   /* the ten's days (Session 3588) */
@@ -42,17 +43,20 @@ export class Folk extends Actor {
     const T = this.turns = rng('walk:' + id);
     this.rig = person(LOOKS[key] || LOOKS.tom); this.anim = new HumanAnim(this.rig, { scale: this.scale, r: T });
     if (ARMED[key]) this.anim.hold(heldItem(ARMED[key]), null);
+    if (f.fire) this.errand = new Errand(this, f.fire, f.fire[2]);
     this.goal = null; this.goalT = T() * 4; this.turnT = 0; this.rig.root.visible = false; G.scene.add(this.rig.root);
   }
   update(dt) {
     const p = G.player, d = this.dist(p), near = this.zone === G.zone && d < 130;
+    if (this.errand && (!near || this.away)) this.errand.hide();
     if (this.away) { this.rig.root.visible = false; return; }   /* a fighting body stands in for him (actors/crown.js; Session 3515) */
-    if (this.day && !this.day.step(dt)) return;   /* at anything but their own work, the day has them (actors/folk-day.js; Session 3588) */
+    if (this.day && !this.day.step(dt)) { if (this.errand) this.errand.hide(); return; }   /* at anything but their own work, the day has them (actors/folk-day.js; Session 3588) */
     this.rig.root.visible = near; if (!near) return;
     if (this.sits) { this.sits(dt, d); return; }   /* one who does not get up (world/act-one-people.js; Session 3700) */
-    const talking = Talk.id && Talk.npc === this; let gesture = this.gesture, look = null, sp = 0;
+    const talking = Talk.id && Talk.npc === this; let gesture = this.gesture, look = null, sp = 0; const off = this.errand && !talking ? this.errand.out(dt, d) : null;
     if (talking) { this.yaw = dampAngle(this.yaw, this.yawTo(p), 6, dt); gesture = this.pointing /* (showing the way: game/askway.js) */ || 'talk'; look = p.headPos(_a); this.goal = null; }
     else if (this.watch) { look = d < 2.4 ? p.headPos(_a) : this.watch; gesture = d < 3 ? null : this.points || null; this.yaw = dampAngle(this.yaw, d < 2.4 ? this.yawTo(p) : this.home.yaw, 3, dt); this.goal = null; }   /* stood in the street to look at something (world/act-stir.js; Session 3799) */
+    else if (off) { gesture = off; }   /* to his fire with the iron, and back (actors/hotiron.js) */
     else if (this.wander) {
       this.goalT -= dt;
       if (this.day && this.day.soon()) { this.goalT = 1; if (Math.hypot(this.pos.x - this.home.x, this.pos.z - this.home.z) > 0.8) this.goal = this.home; }   /* called home (Session 3588) */
@@ -62,15 +66,15 @@ export class Folk extends Actor {
     } else {
       if (d < 7) { look = p.headPos(_a); if (d < 3.2 && !this.gesture) this.yaw = dampAngle(this.yaw, this.yawTo(p), 2.5, dt); else this.yaw = dampAngle(this.yaw, this.home.yaw, 2, dt); }
       else this.yaw = dampAngle(this.yaw, this.home.yaw, 2, dt);
-      if (d < 4 && this.gesture === 'hammer') gesture = null;
+      if (d < 4 && this.gesture === 'hammer') gesture = this.errand ? this.still || (this.still = waiting(this.mark)) : null;
     }
-    this.vel.x = damp(this.vel.x, this.fx * sp, 8, dt); this.vel.z = damp(this.vel.z, this.fz * sp, 8, dt);
+    if (!off) { this.vel.x = damp(this.vel.x, this.fx * sp, 8, dt); this.vel.z = damp(this.vel.z, this.fz * sp, 8, dt); }
     this.physics(dt);
     // people are solid enough not to be walked through
     if (d < 0.8 && !p.dead) { const k = (0.8 - d) / (d || 1); p.pos.x += (p.pos.x - this.pos.x) * k; p.pos.z += (p.pos.z - this.pos.z) * k; }
     const s = this.st;
-    s.x = this.pos.x; s.y = this.pos.y; s.z = this.pos.z; s.yaw = this.yaw; s.vx = this.vel.x; s.vz = this.vel.z; s.vy = 0; s.mode = 'move'; s.u = 0; s.armed = gesture === 'hammer'; s.block = false; s.action = null; s.gesture = gesture; s.mark = this.mark; s.look = look;
-    this.anim.update(dt, s);
+    s.x = this.pos.x; s.y = this.pos.y; s.z = this.pos.z; s.yaw = this.yaw; s.vx = this.vel.x; s.vz = this.vel.z; s.vy = 0; s.mode = 'move'; s.u = 0; s.armed = gesture === 'hammer'; s.block = false; s.action = null; s.gesture = gesture; s.mark = this.mark; s.iron = this.errand ? IRON.thick : 0; s.look = look;
+    this.anim.update(dt, s); if (this.errand) this.errand.draw(gesture);
     /* the forge at work (Session 3245): the anvil rings as the hammer lands, at STRIKE of each swing (anim.js draws the
        swing off the same clock), and is not heard while he has stopped to look at you. Through a wall, WALL of it */
     if (gesture === 'hammer') {
