@@ -9,7 +9,7 @@ import { clamp, damp, smooth } from '../core/util.js';
 const N = 96, ROWS = 2, TAU = Math.PI * 2, R = (i, k) => ((Math.sin(i * 127.1 + k * 311.7) * 43758.5453) % 1 + 1) % 1, rnd = (a = 1) => (Math.random() * 2 - 1) * a;
 /* a shard: four long faces round a flat diamond, and four that go up to a point. Each corner: [round the diamond, 0 foot, 1 shoulder, 2 point], and its face's own number */
 const FACES = [0, 1, 2, 3].flatMap((q) => { const n = (q + 1) % 4; return [[[q, 0], [n, 0], [n, 1]], [[q, 0], [n, 1], [q, 1]], [[q, 1], [n, 1], [q, 2]]]; }), V = FACES.length * 3, OUT = [[-1, 0], [0, 1], [1, 0], [0, -1]];
-let mesh = null, wall = null, k = 0, dirty = true, going = 0; const show = new Float32Array(N), hurt = new Float32Array(N);
+let quick = 0, mesh = null, wall = null, k = 0, dirty = true, going = 0; const show = new Float32Array(N), hurt = new Float32Array(N);
 
 function make() {
   const g = new THREE.BufferGeometry(), M = N * ROWS * V, Q = new Float32Array(M * 4); let v = 0;
@@ -58,6 +58,8 @@ export const Ice = {
   },
   /* the spring is over: it sinks and runs, plate by plate */
   fall(w, quiet) { if (wall !== w) return; if (quiet || !mesh || !mesh.visible) { this.clear(); return; } going = 1; if (w.high > 1) { say('ice_break', G.player.pos.clone().set(w.L.x, w.L.y + 1, w.L.z), 0.7); for (let i = 0; i < N; i += 3) if (w.on[i] === 1) spray(w, i, 4, 1.4); } },
+  /* made, and its shader with it, in a quiet moment while The Spring waits on F, never as it is cast (drawn once with every corner in one place, so nothing is seen) */
+  ahead() { if (!mesh && !wall && !G.noDraw) { make(); mesh.visible = true; quick = 2; } else if (quick > 0 && --quick === 0 && !wall && mesh) mesh.visible = false; },
   update(dt) {
     if (!going || !wall || !mesh || !(dt > 0)) return; going -= dt / 1.1; if (going <= 0 || G.zone !== wall.L.zone) { this.clear(); return; }
     for (let i = 0; i < N; i++) if (show[i] > 0) { show[i] = Math.max(0, show[i] - dt * (0.9 + 1.3 * R(i, 7))); hurt[i] = 1; } lay(wall); mesh.material.uniforms.uA.value = clamp(going * 2, 0, 1);

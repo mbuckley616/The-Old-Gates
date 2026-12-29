@@ -53,9 +53,6 @@ const BLAST = { name: 'air', spell: true, dmg: 0.2, post: 1.5, big: true, stop: 
 const alive = (f) => !f.dead && !f.gone && f.zone === G.zone;
 const inside = (L, p, r = L.r) => (p.x - L.x) ** 2 + (p.y - L.y) ** 2 + (p.z - L.z) ** 2 < r * r;
 
-/* what The Spring's edge is from 50 on, by how the gate was answered */
-const EDGE = { mend: 'A wall of ice stands at its edge. Enemies and their arrows cannot pass it, and you can. Only something very strong breaks through.', take: 'The water stands up at its edge, and enemy arrows fall as they pass it.' };
-
 export const CASTS = {
   /* wind: the air stops. Every arrow, dart and thrown thing within reach stops with it and hangs, theirs and yours; what floats cannot move; and nothing
      that happens inside is heard outside. When it ends yours go on, all at once, at the one you are locked on to. Theirs drop (mended) or go back (taken).
@@ -78,15 +75,15 @@ export const CASTS = {
   /* water: a spring where you stand. It heals you and freezes them (his note of 28 Dec 2026, Session 3982: "maybe instead of healing enemies it rapidly freezes them? There's not much
      incentive to stay put inside of it"; until then it healed an enemy as well). Mended it stays there, and heals whoever fights beside you too; taken, it goes with you, heals nobody else,
      and is half as long and seven tenths as wide. It is wider at every step (his, 29 Dec, Session 4006: "maybe the radius can increase as well with spell level?"), and from 50 its rim stands up and
-     takes the speed out of whatever an enemy shoots into it from outside (`stand`): that falls, and can be picked up. Mended, that rim is ice, `wall` metres high: a sill at first, and from 50 a wall over the head
-     that no enemy comes in by (game/rimewall.js; his, 29 Dec, Session 4065). Taken, the pool goes with you, and a wall that did would push the whole field before it: its rim stays water. Where it lies is a `Spill` (world/spill.js), `L.pool`: ask that, never the radius. It puts out fire and cools what glows. `cold`, `slow`, `solid`: game/cold.js */
+     takes the speed out of whatever an enemy shoots into it from outside (`stand`): that falls, and can be picked up. Mended, that rim is ice, `wall` metres high: a sill at first, and at 100 a wall over the head
+     that no enemy comes in by (game/rimewall.js; his, 29 Dec, Session 4065). Taken, the pool goes with you, and a wall that did would push the whole field before it: its rim stays water. (At 50 and 75 a wall made the spell worse: the crowd that had been slowed and cut down in the pool waited whole outside it.) Where it lies is a `Spill` (world/spill.js), `L.pool`: ask that, never the radius. It puts out fire and cools what glows. `cold`, `slow`, `solid`: game/cold.js */
   spring: { school: 'uisce', name: 'The Spring', gloss: 'tobar', line: 'Water rises where you stand. In it you heal, and enemies grow cold and slow.', cost: 30, wait: 30, secs: 10, r: 5, heal: 0.035 /* of a whole body's health, a second */, cold: 4, slow: 0.3, solid: 0, wall: 0.25,
     /* its healing hardly grows, on purpose: a flask's drink is half your health in a moment, and the pool never gives as much, nor as fast (Session 3933's table) */
     steps: [
       [25, { r: 6.5, wall: 0.4, slow: 0.4 }, 'The pool is wider, and enemies in it are slower.'],
-      [50, { r: 8, wait: 27, clean: true, stand: true, wall: 2, cold: 3, slow: 0.5 }, (how) => 'Wider again. ' + EDGE[how] + ' It washes poison out of you, and your stamina comes back twice as fast in it.', (how) => EDGE[how] + ' It washes out poison, and your stamina comes back twice as fast in it.'],
-      [75, { r: 9.5, secs: 12, wait: 24, cold: 2.2, slow: 0.65 }, 'It is wider, and lasts longer. Enemies in it soon move at a third of their pace.'],
-      [100, { r: 11, wait: 20, heal: 0.038, call: true, cold: 1.2, solid: 1 }, (how) => 'It is wider than ever, and enemies in it freeze solid in little more than a second, until it ends.' + (how === 'take' ? '' : ' Press the key again away from it, and it comes to you, once.'), (how) => 'A blow frees the one it hits, and does half as much again. Bosses, bears and trolls are slowed, and never frozen.' + (how === 'take' ? '' : ' Press the key again away from the pool, and it comes to you, once.')],
+      [50, { r: 8, wait: 27, clean: true, stand: true, wall: 0.55, cold: 3, slow: 0.5 }, 'Wider again. The water stands up at its edge, and enemy arrows fall as they pass it. It washes poison out of you, and your stamina comes back twice as fast in it.', 'The water stands up at its edge, and enemy arrows fall as they pass it. It washes out poison, and your stamina comes back twice as fast in it.'],
+      [75, { r: 9.5, wall: 0.8, secs: 12, wait: 24, cold: 2.2, slow: 0.65 }, 'It is wider, and lasts longer. Enemies in it soon move at a third of their pace.'],
+      [100, { r: 11, wait: 20, heal: 0.038, call: true, wall: 2, cold: 1.2, solid: 1 }, (how) => 'It is wider than ever, and enemies in it freeze solid in little more than a second, until it ends.' + (how === 'take' ? '' : ' A wall of ice stands round it: you can walk through, and enemies and their arrows cannot, unless they are very strong. Press the key again away from it, and it comes to you, once.'), (how) => 'A blow frees the one it hits, and does half as much again. Bosses, bears and trolls are slowed, and never frozen.' + (how === 'take' ? '' : ' Enemies cannot come through the wall of ice at its edge, nor shoot through it; you can walk through. Press the key again away from the pool, and it comes to you, once.')],
     ],
     ways: { mend: 'It stays where it is, and heals whoever fights beside you too.', take: 'It goes with you and heals only you. It is smaller, and lasts half as long.' },
     how(q, how) { if (how !== 'take') return; q.secs *= 0.5; q.r = Math.round(q.r * 7) / 10; q.call = false; q.wall = 0; },
@@ -195,7 +192,7 @@ export const GateCast = {
     /* the wind of the whole place goes down with it: grass, cloth and what is heard */
     turned = damp(turned, live && live.id === 'still' ? 0 : 1, live ? 9 : 3, dt); if (turned > 0.995) turned = 1; G.airless = 1 - turned;
     const w = U.uWind.value; if (turned < 1) { if (wind === null) wind = w.z; w.z = wind * turned; } else if (wind !== null) { w.z = wind; wind = null; }
-    Cold.update(dt); Ice.update(dt); Looks.update(live, dt); for (const q of this.props) q.update(dt);
+    Cold.update(dt); Ice.update(dt); if (S.c.spell === 'spring') Ice.ahead(); Looks.update(live, dt); for (const q of this.props) q.update(dt);
   },
   /* the number of a spell puts it on F, and left on a pad's cross the next one; P has the page, where nothing else has opened it (game/schools.js). On the schools' test links those keys are theirs */
   keys() {
@@ -213,7 +210,7 @@ export const GateCast = {
     }
     const L = live; if (!L || s.zone !== L.zone) return false;
     if (L.id === 'spring') {   /* the rim that stands takes the speed out of what an enemy sends in from outside it */
-      if (L.rime) {   /* ice: an arrow stands in it, and what bursts or is only light is gone on it. Over the top of it a shot comes in */
+      if (L.rime && L.rime.high > 1) {   /* ice: an arrow stands in it, and what bursts or is only light is gone on it. Over the top of it a shot comes in */
         const u = L.rime.met(s, dt); if (u === null) return false; s.p.addScaledVector(s.v, u); say('ice_crack', s.p, 0.7); if (!s.m) { G.fx?.burst(s.p, s.def.color || [1, 1, 1], 10, 1.8, 0.06); return 'gone'; }
         Shots.stick(s); L.rime.stuck.push(Shots.stuck[Shots.stuck.length - 1]); return 'left';
       }

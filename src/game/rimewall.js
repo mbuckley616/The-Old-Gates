@@ -3,7 +3,7 @@
 // It is a rule for enemies and for nobody else, and so it is not one of a zone's solids: you, whoever is with you, your arrows and the view never meet it. While one stands,
 // `zone.rime` is it, and four places ask it:
 //   hold(f, ox, oz, dt)   a body that has moved (actors/actor.js). An enemy outside stays out, one inside stays in; one pressed against it goes along it, and never stands walking at it
-//   way(f, tg)            where one makes for whose mark is beyond it (actors/foes.js): round to a gap if there is one, and about it if there is none
+//   way(f, tg)            where one makes for whose mark is beyond it (actors/foes.js): round to a gap if there is one, and to and fro before it if there is none
 //   stops(att, tgt, def)  a blow struck across it (game/combat.js): it lands on the ice
 //   met(s, dt)            a shot in flight (`holds`, game/gatecast.js): where it comes to the ice, or null. What comes in over the top is not stopped
 // It stands only where the pool comes to its own full width: not along a wall of a house, nor at a ledge, where nobody comes in. Where the pool is cut short on open ground it is a gap.
@@ -23,7 +23,7 @@ export class Rime {
   get up() { return this.high > 1 && this.L.t - this.born > WALL.up; }
   /* where the pool comes to its edge, from the water itself; again when it has been laid afresh */
   read() {
-    const L = this.L, s = L.pool; if (s.turn === this.turn && !L.deck) return; this.turn = s.turn;
+    const L = this.L, s = L.pool; if (s.turn === this.turn) { if (L.deck) { const d = L.y - this.at; this.at = L.y; for (let i = 0; i < SEGS; i++) this.y[i] += d; } return; } this.turn = s.turn; this.at = L.y;   /* on a ship it rides her deck between two readings */
     for (let i = 0; i < SEGS; i++) {
       const a = (i + 0.5) / SEGS * TAU, c = Math.cos(a), n = Math.sin(a), y = s.at(s.x + c * (L.r - 0.3), s.z + n * (L.r - 0.3)); this.y[i] = y === null ? L.y : y; this.on[i] = this.broken[i] ? 2 : y !== null ? 1 : 0; if (y !== null) continue;
       /* no water there: open ground one may come in over, or a wall or a drop */
@@ -57,7 +57,7 @@ export class Rime {
     _w.x = L.x + Math.cos(to) * r; _w.z = L.z + Math.sin(to) * r; _w.run = best !== null || d > L.r + 6; return _w;
   }
   stops(att, tgt, def, pt) {
-    if (!this.up || att.team !== 'foe' || def.shot || tgt.team === 'foe' || att.height > 5) return false; const i = this.cross(att.pos.x, att.pos.z, tgt.pos.x, tgt.pos.z, att.pos.y + 0.9, tgt.pos.y + 0.9); if (i < 0) return false;
+    if (!this.up || att.team !== 'foe' || def.shot || tgt.team === 'foe' || att.height > 5) return false; const i = this.cross(att.pos.x, att.pos.z, tgt.pos.x, tgt.pos.z, att.pos.y + 0.9, tgt.pos.y + 0.9); if (i < 0) return false; if (Math.hypot(att.pos.x - tgt.pos.x, att.pos.z - tgt.pos.z) > att.radius + 8) return false;   /* what is thrown from far off comes over the top (a troll's boulder) */
     if (isBig(att)) { this.break(i, att); return true; }
     say('ice_crack', pt, 0.8); Ice.crack(this, i); return true;
   }
