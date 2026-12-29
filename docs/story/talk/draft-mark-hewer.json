@@ -1,0 +1,61 @@
+{
+ "name": "A miner",
+ "title": "Draft, 29 Dec. The iron face of the mine. He hits iron, and nothing else.",
+ "kind": "draft",
+ "order": 152,
+ "build": "",
+ "at": "2026-12-29T07:00:00.000Z",
+ "src": "docs/story/talk/draft-mark-hewer.json",
+ "starts": [
+  {
+   "when": "",
+   "to": "first"
+  }
+ ],
+ "nodes": {
+  "first": {
+   "say": [
+    {
+     "when": "",
+     "text": "Iron. That’s all we hit. Touch the green stuff, and you go up in the cage and you don’t come back down."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What’s the old stone on the sledge?",
+     "to": "stone",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "I’ll leave you to it.",
+     "to": null,
+     "when": "",
+     "does": []
+    }
+   ]
+  },
+  "stone": {
+   "say": [
+    {
+     "when": "once the old stone has woken",
+     "text": "The Lodger. My grandfather heard it hum once. Everybody laughed at him, all his life. Now it hums all day long, and we’ve all heard it. He’d have been unbearable."
+    },
+    {
+     "when": "any other time",
+     "text": "The Lodger. My grandfather heard it hum once, on his own down here, at the end of a shift. He went up in the cage and kept goats after that."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ll leave you to it.",
+     "to": null,
+     "when": "",
+     "does": []
+    }
+   ]
+  }
+ }
+}

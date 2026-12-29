@@ -1,0 +1,523 @@
+{
+ "name": "The breaker",
+ "title": "Draft, 29 Dec. The bench under the iron mine, on the island of the Mark. The adamant is the captains’, and she works what they bring her.",
+ "kind": "draft",
+ "order": 150,
+ "build": "",
+ "at": "2026-12-29T07:00:00.000Z",
+ "src": "docs/story/talk/draft-mark-breaker.json",
+ "starts": [
+  {
+   "when": "once you have met",
+   "to": "hub"
+  },
+  {
+   "when": "any other time",
+   "to": "first"
+  }
+ ],
+ "nodes": {
+  "first": {
+   "say": [
+    {
+     "when": "",
+     "text": "Mind your feet. Green ones cut through a boot.\n\nYou’re not from the mine, so I’ll say it once. When it knocks three times, move. Whoever’s knocking, they mean it kindly."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What is that out there?",
+     "to": "blade",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "What do you make here?",
+     "to": "work",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "I’ll mind my feet.",
+     "to": null,
+     "when": "",
+     "does": []
+    }
+   ]
+  },
+  "blade": {
+   "say": [
+    {
+     "when": "",
+     "text": "Adamant. Nobody’s found the end of it. We dug down round it for iron, my grandmother’s lot did, and it just kept going.\n\nThe iron’s ours to dig. The adamant’s the captains’, all of it, down to the dust."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "How do you break it?",
+     "to": "how",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "What do you make here?",
+     "to": "work",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "That’s all.",
+     "to": null,
+     "when": "",
+     "does": []
+    }
+   ]
+  },
+  "how": {
+   "say": [
+    {
+     "when": "",
+     "text": "Fire does nothing to it, so you don’t forge it. You break it. There’s a weight hung over the big blade, on the second ledge. The captains say when it’s dropped. Three bits come off, on a good day, and every one gets picked up, weighed and counted.\n\nThen the whole roof starts knocking. That’s the part people don’t like. You get three bits in a day and no more. After that it only rings."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What do you make with them?",
+     "to": "work",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "That’s all.",
+     "to": null,
+     "when": "",
+     "does": []
+    }
+   ]
+  },
+  "work": {
+   "say": [
+    {
+     "when": "when the captains have given you leave to use the weight, and at the level adamant asks for, or over",
+     "text": "The captains say I may work for you, so I may. Blade, bow, a hat. Bring me the bits and I’ll weigh them. I knock off what isn’t it, and the dust goes back to the captains."
+    },
+    {
+     "when": "when the captains have given you leave to use the weight",
+     "text": "The captains say I may work for you. I say not yet. It cuts whoever’s holding it, if they’re not used to holding things. Come back at level […] and we’ll see."
+    },
+    {
+     "when": "any other time",
+     "text": "Whatever the captains ask for. Blades, helms. They weigh the adamant when they bring it to me, and they weigh it again when I’ve done. If there’s a crumb missing, I lose a hand. I’ve only got the two.\n\nSo I can’t make you anything. I’m sorry. I’d like to. It’s not mine to say yes. It’s theirs."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Make me something.",
+     "to": "choose",
+     "when": "when the captains have given you leave to use the weight, and at the level adamant asks for, or over",
+     "does": []
+    },
+    {
+     "label": "How do you break adamant?",
+     "to": "how",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "Is there another way out?",
+     "to": "out",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "That’s all.",
+     "to": null,
+     "when": "",
+     "does": []
+    }
+   ]
+  },
+  "out": {
+   "say": [
+    {
+     "when": "",
+     "text": "Back up in the cage, same as you came. Or there’s the hole at the very bottom. They broke through into a room down there, all square stone. None of us cut it. There’s a stair in it that goes up to the hillside.\n\nWe don’t use it. There was somebody in there. It took us one night to shut it, and nobody’s asked to go back and make it neater."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Make me something.",
+     "to": "choose",
+     "when": "when the captains have given you leave to use the weight, and at the level adamant asks for, or over",
+     "does": []
+    },
+    {
+     "label": "That’s all.",
+     "to": null,
+     "when": "",
+     "does": []
+    }
+   ]
+  },
+  "hub": {
+   "say": [
+    {
+     "when": "carrying adamant, without the captains’ leave",
+     "text": "That’s adamant you’ve got on you. I can hear it. They count that. Put it back where it fell, and I never saw you."
+    },
+    {
+     "when": "carrying adamant, with their leave",
+     "text": "You’ve got [how many] bits on you. I can hear them."
+    },
+    {
+     "when": "any other time",
+     "text": "Mind your feet."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Make me something.",
+     "to": "choose",
+     "when": "when the captains have given you leave to use the weight, and at the level adamant asks for, or over",
+     "does": []
+    },
+    {
+     "label": "Would you make something for me?",
+     "to": "work",
+     "when": "without the captains’ leave, or under the level adamant asks for",
+     "does": []
+    },
+    {
+     "label": "What’s the old stone on the sledge?",
+     "to": "stone",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "How do you break adamant?",
+     "to": "how",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "Is there another way out?",
+     "to": "out",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "That’s all.",
+     "to": null,
+     "when": "",
+     "does": []
+    }
+   ]
+  },
+  "stone": {
+   "say": [
+    {
+     "when": "once the old stone has woken",
+     "text": "We call that one the Lodger. It was here before the mine was. There was always a bit of light in the writing, and you got used to that. Now the whole stone’s lit up, and it hums. I don’t sit with my back to it any more."
+    },
+    {
+     "when": "any other time",
+     "text": "We call that one the Lodger. It was here before the mine was, and it’s never paid. When the first tunnel fell in, they roped it to a sledge and ran it at the rock. The rock didn’t move. The Lodger didn’t get a scratch."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What’s it for?",
+     "to": "use",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "That’s all.",
+     "to": null,
+     "when": "",
+     "does": []
+    }
+   ]
+  },
+  "use": {
+   "say": [
+    {
+     "when": "",
+     "text": "Nobody knows. Ask anybody down here, and they’ll tell you nobody knows, and then they’ll tell you what they think."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "That’s all.",
+     "to": null,
+     "when": "",
+     "does": []
+    }
+   ]
+  },
+  "choose": {
+   "say": [
+    {
+     "when": "",
+     "text": "What’s it to be?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Something with an edge.",
+     "to": "edge",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "Something heavy.",
+     "to": "heavy",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "A bow, a staff or a wand.",
+     "to": "far",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "Something to wear.",
+     "to": "wear",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "That’s all.",
+     "to": null,
+     "when": "",
+     "does": []
+    }
+   ]
+  },
+  "edge": {
+   "say": [
+    {
+     "when": "",
+     "text": "Long, short, or stupid?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Sword: three shards, 1,800 gold.",
+     "to": null,
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "Dagger: two shards, 1,200 gold.",
+     "to": null,
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "Greatsword: four shards, 2,600 gold.",
+     "to": null,
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "Something else.",
+     "to": "choose",
+     "when": "",
+     "does": []
+    }
+   ]
+  },
+  "heavy": {
+   "say": [
+    {
+     "when": "",
+     "text": "That I can do with my eyes shut. I have done."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Axe: three shards, 1,800 gold.",
+     "to": null,
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "Mace: three shards, 1,800 gold.",
+     "to": null,
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "Shield: three shards, 2,000 gold.",
+     "to": null,
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "Something else.",
+     "to": "choose",
+     "when": "",
+     "does": []
+    }
+   ]
+  },
+  "far": {
+   "say": [
+    {
+     "when": "",
+     "text": "I only do the green bits. The rest’s pine and patience."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Bow: two shards, 1,800 gold.",
+     "to": null,
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "Staff: two shards, 1,800 gold.",
+     "to": null,
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "Wand: two shards, 1,200 gold.",
+     "to": null,
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "Something else.",
+     "to": "choose",
+     "when": "",
+     "does": []
+    }
+   ]
+  },
+  "wear": {
+   "say": [
+    {
+     "when": "",
+     "text": "Don’t scratch your nose in it."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Plate: four shards, 2,800 gold.",
+     "to": null,
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "Helm: two shards, 1,600 gold.",
+     "to": null,
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "Gauntlets: two shards, 1,200 gold.",
+     "to": null,
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "Greaves: two shards, 1,400 gold.",
+     "to": null,
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "Something else.",
+     "to": "choose",
+     "when": "",
+     "does": []
+    }
+   ]
+  },
+  "few": {
+   "say": [
+    {
+     "when": "",
+     "text": "You’re short. I can’t make up the rest out of the captains’ bits, so don’t look at them."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Something smaller, then.",
+     "to": "choose",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "That’s all.",
+     "to": null,
+     "when": "",
+     "does": []
+    }
+   ]
+  },
+  "poor": {
+   "say": [
+    {
+     "when": "",
+     "text": "Bits, yes. Money, no."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Something cheaper, then.",
+     "to": "choose",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "That’s all.",
+     "to": null,
+     "when": "",
+     "does": []
+    }
+   ]
+  },
+  "made": {
+   "say": [
+    {
+     "when": "",
+     "text": "There. One [Once she has made you something: […]] [Otherwise: piece] . Don’t test it on your thumb. Everybody tests it on their thumb."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Make me another.",
+     "to": "choose",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "Thank you.",
+     "to": null,
+     "when": "",
+     "does": []
+    }
+   ]
+  }
+ }
+}
