@@ -811,6 +811,8 @@ export function shape(spec, Q) {
   const AK = curve([[1.49, 0.02, 0.022, 0.022, -0.016, 0], [1.477, 0.05, 0.052, 0.052, -0.01, 0], [1.45, 0.065, 0.066, 0.066, -0.004, 0], [1.4, 0.066, 0.066, 0.066, 0, 0], [1.33, 0.058, 0.062, 0.058, 0.002, -0.002],
     [1.25, 0.052, 0.056, 0.053, 0.001, -0.002], [1.19, 0.045, 0.047, 0.047, 0, 0], [1.155, 0.042, 0.043, 0.045, 0, 0.002], [1.11, 0.048, 0.05, 0.048, 0.001, -0.002], [1.05, 0.045, 0.047, 0.044, 0.001, -0.002],
     [0.98, 0.037, 0.039, 0.037, 0, 0], [0.93, 0.028, 0.031, 0.03, 0, 0], [0.9, 0.0235, 0.03, 0.029, 0, 0]]);
+  /* `brawn`, 0 to 1: the strength of an arm goes down it, past the elbow and into the forearm, and does not all stand at the shoulder (a Markman's; Session 4063) */
+  const BR = s.brawn || 0, BK = BR ? curve([[1.49, 1], [1.45, 0.94], [1.4, 0.95], [1.33, 1.05], [1.25, 1.12], [1.19, 1.22], [1.155, 1.27], [1.11, 1.16], [1.05, 1.19], [0.98, 1.2], [0.93, 1.1], [0.9, 1]]) : null;
   const jerkin = Q.extras >= 1 && s.armour !== undefined && !metal;
   /* a tunic or a dress whose sleeves are of another cloth: the body's cloth goes over the point of the shoulder and ends
      on the arm in one ring, as a jerkin does, with a welt on the seam (Session 3611) */
@@ -827,7 +829,7 @@ export function shape(spec, Q) {
   if (!ragArm) for (const S of ['R', 'L']) { const y = bareAt(S); if (y) ays = ays.concat([y + 0.002, y - 0.002]).sort((a, b) => b - a); }
   const PK = s.pauldronK || 1, CK = s.cuffK || 1;
   for (const [S, sx] of [['R', 1], ['L', -1]]) {
-    const arm = (y, c, sn, grow = 0) => { const t = AK(y), kk = lerp(kl, 1, sm(1.0, 0.9, y)) * (1 - 0.07 * wo), f = 1 + crease(y); return [sx * (ax + t[4] + c * (t[1] * kk * f + grow)), y, t[5] + sn * ((sn < 0 ? t[2] : t[3]) * kk * f + grow)]; };
+    const arm = (y, c, sn, grow = 0) => { const t = AK(y), kk = lerp(kl, 1, sm(1.0, 0.9, y)) * (1 - 0.07 * wo) * (BR ? 1 + BR * (BK(y)[1] - 1) : 1), f = 1 + crease(y); return [sx * (ax + t[4] + c * (t[1] * kk * f + grow)), y, t[5] + sn * ((sn < 0 ? t[2] : t[3]) * kk * f + grow)]; };
     M.tag = 'body'; const RY = bareAt(S);
     M.loft(ays, seg, (y, c, sn) => { const p = arm(y, sx * c, sn); return { p, c: y < RY ? mul(worn(skin, p, 0.04), 1 - 0.1 * sm(1.0, 1.13, y)) : mul(W.sleeve(worn(capC && y > 1.352 ? capC : sleeve, p, metal ? 0.03 : 0.08), y), 1 - 0.5 * Math.abs(crease(y)) / 0.045 * 0.3 - 0.12 * sm(1.46, 1.5, y)), w: wArm(S, y) }; }, { capA: true, capB: true });
     /* in rags the sleeve ends torn at the elbow, standing a little off the bare arm */
