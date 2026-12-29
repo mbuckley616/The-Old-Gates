@@ -21,7 +21,7 @@ import { dressed } from './ironhaven-folk-body.js';
 import { bearing, crownShield, guardLook, halberd } from './ironhaven-guards-kit.js';
 import { DAY } from './roomkit.js';
 import { CAST } from './ironhaven-roomfolk-cast.js';
-import { hold, NEEDS, POSES, prop, REST } from './ironhaven-roomfolk-poses.js';
+import { hold, NEEDS, POSES, prop, REST, TALKS } from './ironhaven-roomfolk-poses.js';
 
 const HOUR = 100, R = 0.22, STEP = 0.25, WALK = 1.15, NEAR = 0.62;
 const _v = new THREE.Vector3(), _q = { x: 0, z: 0 };
@@ -120,7 +120,7 @@ export class RoomFolk {
     for (const k of want) { c.props[k] = prop(k); c.rig.root.add(c.props[k]); }
   }
   drop(c) {
-    if (!c.rig) return; this.root.remove(c.rig.root); c.rig.mesh.geometry.dispose(); if (c.rig.mesh.skeleton) c.rig.mesh.skeleton.dispose(); c.rig = null; c.anim = null; c.props = {}; c.blade = null;
+    if (!c.rig) return; this.root.remove(c.rig.root); c.rig.mesh.geometry.dispose(); if (c.rig.mesh.skeleton) c.rig.mesh.skeleton.dispose(); c.rig = null; c.anim = null; if (c.sheet) { c.sheet.geometry.dispose(); c.sheet = null; } c.props = {}; c.blade = null;
   }
   /* set down at a place at once: as you come in, or when the clock is moved */
   put(c, id) {
@@ -144,19 +144,22 @@ export class RoomFolk {
     this.leaf(dt);
   }
 
+  /* where one comes in and goes out: by the street door, or, for one with `from`, at a place of the room's own which hides them (behind the baths' screen), and only while you cannot see it (the row's `hid`; Session 4089) */
+  out(c) { return c.o.from ? this.spots[c.o.from] : this.way; }
   step(c, dt, hour) {
     if (c.spoken && !c.path && !c.gone) return;   /* one who is spoken to stays where they are (game/askway.js; Session 3787) */
     const id = c.due(hour);
+    if (c.o.from && !c.path && !c.way && (c.gone ? id : !id && c.at === this.out(c))) { if (!this.row.hid(G.player)) { c.here += dt; return; } if (!c.gone) { c.gone = true; c.at = null; this.drop(c); return; } }
     if (!c.path && !c.way) {
       const at = c.gone ? null : c.at.id; if (id === at) { if (!c.gone) { c.here += dt; c.k = Math.min(1, c.k + dt / 0.9) * (c.at.on ? 1 : 0); c.settled = c.at.on ? c.k : Math.min(1, c.settled + dt * 3); this.lift(c); } return; }
       if (this.busy || (c.scared > 0) || (c.load && c.bend > 0.05)) { if (!c.gone) c.here += dt; return; }
-      if (c.gone && !id) return; c.to = id ? this.spots[id] : this.way; c.way = this.busy = new Way(this.floor, this.net, c.gone ? this.way : c.at, c.to); if (c.way.done) this.busy = null; return;
+      if (c.gone && !id) return; c.to = id ? this.spots[id] : this.out(c); c.way = this.busy = new Way(this.floor, this.net, c.gone ? this.out(c) : c.at, c.to); if (c.way.done) this.busy = null; return;
     }
     if (c.way) {
       if (!c.way.done) { if (!c.gone) c.here += dt; return; }
-      const w = c.way; c.way = null; if (!w.path) { this.lost++; this.lostAt = c.id + '>' + c.to.id; this.put(c, c.to === this.way ? null : c.to.id); return; }
-      const A = c.gone ? this.way : c.at, P = w.path.map((n) => [n.x, n.y, n.z]); P.unshift([A.x, A.y, A.z]); P.push([c.to.x, c.to.y, c.to.z]); c.path = P; c.seg = 0; c.u = 0; c.fy = A.y; c.settled = 0;
-      if (c.gone) { this.make(c); c.gone = false; c.fresh = true; c.pos.set(A.x, 0, A.z); c.fy = 0; c.yaw = A.yaw; c.k = 0; c.at = this.way; }
+      const w = c.way; c.way = null; if (!w.path) { this.lost++; this.lostAt = c.id + '>' + c.to.id; this.put(c, c.to === this.out(c) ? null : c.to.id); return; }
+      const A = c.gone ? this.out(c) : c.at, P = w.path.map((n) => [n.x, n.y, n.z]); P.unshift([A.x, A.y, A.z]); P.push([c.to.x, c.to.y, c.to.z]); c.path = P; c.seg = 0; c.u = 0; c.fy = A.y; c.settled = 0;
+      if (c.gone) { this.make(c); c.gone = false; c.fresh = true; c.pos.set(A.x, A.y, A.z); c.fy = A.y; c.yaw = A.yaw; c.k = 0; c.at = this.out(c); }
     }
     /* up off the seat first, and then the way */
     const P = c.path, last = P.length - 2, bx = c.gx ?? c.pos.x, bz = c.gz ?? c.pos.z; c.doing = null;
@@ -174,7 +177,7 @@ export class RoomFolk {
   /* the floor one walks on: what is within a step of where they last stood, and never the seat of a chair they brush past */
   under(c, x, z) { const y = c.fy ?? c.pos.y, g = this.floor.groundAt(x, z, y + 0.22); return g > y + 0.36 ? Math.max(y - 0.36, this.floor.groundAt(x, z, y - 0.3)) : Math.max(y - 0.36, g); }
   arrive(c) {
-    const s = c.to; c.path = null; c.to = null; c.gx = c.gz = undefined; c.vx = c.vz = 0; if (s === this.way) { c.gone = true; c.at = null; this.drop(c); return; }
+    const s = c.to; c.path = null; c.to = null; c.gx = c.gz = undefined; c.vx = c.vz = 0; if (s === this.out(c) && !c.o.from) { c.gone = true; c.at = null; this.drop(c); return; }
     c.at = s; c.here = 0; c.fy = undefined; c.pos.set(s.x + c.ox, s.y, s.z + c.oz); c.k = s.on ? 1 : 0; this.lift(c);
   }
   /* a box taken up at one end of a round and set down at the other */
@@ -185,7 +188,7 @@ export class RoomFolk {
 
   /* who is speaking with whom: the nearest one at the same talk */
   greet() {
-    const talks = (c) => !c.gone && !c.path && c.at && (c.at.does === 'talk' || c.at.does === 'chat');
+    const talks = (c) => !c.gone && !c.path && c.at && TALKS.has(c.at.does);
     for (const c of this.people) { c.with = null; if (!talks(c)) continue; let bd = 2.4; for (const o of this.people) { if (o === c || o.gone || o.path || !o.at || Math.abs(o.pos.y - c.pos.y) > 1) continue; const d = Math.hypot(o.pos.x - c.pos.x, o.pos.z - c.pos.z) + (talks(o) ? 0 : 0.7); if (d < bd) { bd = d; c.with = o; } } if (c.with) { c.pair = Math.min(c.i, c.with.i) * 1.7; c.turn = c.i < c.with.i ? 1 : -1; } }
   }
   /* a weapon drawn among them, or a leap come down: as in the street */
@@ -198,7 +201,7 @@ export class RoomFolk {
     const y = c.fy ?? c.pos.y; for (const f of [1, 0.66, 0.33]) { const e = most * f; let ok = true; for (const a of [0, 0.35, 0.7]) { _q.x = x + ux * a + sx * e; _q.z = z + uz * a + sz * e; const g = this.floor.groundAt(_q.x, _q.z, y + 0.22); if (Math.abs(g - y) > 0.3 || this.floor.resolve(_q, 0.2, g, 1.6)) { ok = false; break; } } if (ok) return e; }
     return 0;
   }
-  asleep(c) { return !!c.at && !c.path && (c.at.does === 'sleep' || c.at.does === 'doze'); }
+  asleep(c) { return !!c.at && !c.path && (c.at.does === 'sleep' || c.at.does === 'doze' || c.at.does === 'soak'); }
 
   /* giving way. One on their feet moves off from you as far as there is floor for it, and comes back when you have gone; one who
      walks waits for you to cross. You are held off anybody a little, but only for a moment */
@@ -233,19 +236,20 @@ export class RoomFolk {
     let rest = null; if (src && c.k > 0) { rest = c.rest; rest.kind = src.on === 'lie' ? 'lie' : 'sit'; rest.k = c.k; rest.h = src.h; rest.feet = src.on === 'lie' ? 0.72 : 0; rest.pose = src.on === 'lie' ? null : (P, A, e, h, hy) => { const y = REST[src.on](P, A, e, h, hy); c.dy = y - 0.98; if (e > 0.35 && c.doing && !c.wear) (POSES[c.doing] || POSES.none)(P, A.t, c); return y; }; }
     if (!rest || rest.kind === 'lie') c.dy = 0; if (S) { c.T = (S.T || 0.77) / c.sc; c.reach = S.reach ? S.reach / c.sc : 0; if (!c.path) { const yaw = (c.scared > 0 || c.spoken) && !S.on ? faceTo(c.pos.x, c.pos.z, p.pos.x, p.pos.z) : S.yaw; c.yaw = c.fresh ? yaw : dampAngle(c.yaw, yaw, 5, dt); } }
     if (c.blade) c.blade.visible = does === 'drill' || (!!c.path && (c.to.does === 'drill' || (!!c.at && c.at.does === 'drill')));   /* no sword at the table */
-    const post = !!c.o.guard, asleep = this.asleep(c); c.carry = c.path && c.o.carry && c.at !== this.way ? c.o.carry : null; c.mug = c.tip = 0; if (does === 'serve' || c.carry) c.settled = Math.max(c.settled, 0.01);
+    const post = !!c.o.guard, asleep = c.rig.asleep = this.asleep(c); c.carry = c.path && c.o.carry && c.at !== this.out(c) ? c.o.carry : null; c.mug = c.tip = 0; if (does === 'serve' || c.carry) c.settled = Math.max(c.settled, 0.01);
     /* a nod: they look round at you, and the head goes down and up once */
-    const f = Math.abs(angDelta(c.yaw, faceTo(c.pos.x, c.pos.z, p.pos.x, p.pos.z))); if (does === 'talk' && c.with || does === 'chat' && c.with) look = _v.set(c.with.pos.x, c.with.pos.y + (c.with.at && c.with.at.on ? 1.2 : 1.55), c.with.pos.z);
+    const f = Math.abs(angDelta(c.yaw, faceTo(c.pos.x, c.pos.z, p.pos.x, p.pos.z))); if (TALKS.has(does) && c.with) look = _v.set(c.with.pos.x, c.with.pos.y + (c.with.at && c.with.at.on ? 1.2 : 1.55), c.with.pos.z);
     if (d < 4.2 && level && !p.dead && f < 1.7 && !asleep) { if (c.nod === 0) c.nod = 0.001; c.nod += dt; if (c.nod < 3.2 || post) { look = p.headPos(_v); if (post) { if (c.nodT < 0 && c.nod > 0.4) c.nodT = G.t; } else { const k = c.nod > 0.45 && c.nod < 1.1 ? Math.sin(sat((c.nod - 0.45) / 0.65) * Math.PI) : 0; look.y -= k * d * 0.32; } } } else if (d > 8) { c.nod = 0; c.nodT = -99; }
     if (c.scared > 0) { look = p.headPos(_v); does = asleep ? does : 'start'; }
     if (c.spoken && S && !S.on) { look = p.headPos(_v); does = c.scared > 0 ? does : 'stand'; }   /* and faces you (Session 3787) */
+    if (this.row.stare && !asleep && d < 9 && this.row.stare(p)) look = p.headPos(_v);   /* (something about you they cannot help looking at) */
     c.doing = does || (c.load ? 'box' : c.carry === 'tray' ? 'tray' : null);
     const tool = does === 'hammer', drill = does === 'drill', walk = !!c.path, vx = c.fresh ? 0 : (walk ? c.vx : 0) + (c.sx || 0), vz = c.fresh ? 0 : (walk ? c.vz : 0) + (c.sz || 0), v = Math.hypot(vx, vz), k = v > 2 ? 2 / v : 1, live = rest && c.k > 0.35;
     s.x = c.pos.x; s.y = c.pos.y; s.z = c.pos.z; s.yaw = c.yaw; s.vx = live ? 0 : vx * k; s.vz = live ? 0 : vz * k; s.armed = post || tool || drill; s.look = look; s.rest = rest;
     s.mark = tool && S && S.mark ? onTop(S.mark, S.top, c.sc) : null; s.iron = tool ? IRON.thick : 0; s.gesture = c.pointing && !post ? c.pointing : post ? bearing(c) : live ? null : tool ? (c.anim.draw < 1 ? null : 'hammer') : POSES[c.doing] && !(tool && c.anim.draw < 1) ? c.hands : null;
     /* the first frame of one set down in their place: settled at once, not seen easing into it */
     if (c.fresh) { c.fresh = false; if (s.armed) c.anim.draw = 1; for (let i = 0; i < 5; i++) c.anim.update(0.12, s); }
-    c.anim.update(dt, s); hold(c);
+    c.anim.update(dt, s); hold(c); if (c.o.each) c.o.each(c, dt, p, this);
   }
 
   /* the street door standing open for whoever goes in or out by it: what is seen past it is the light of the hour */

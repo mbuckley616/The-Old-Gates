@@ -64,6 +64,8 @@ export const Crossing = {
   },
   end() { if (this.world === S.w) S.w.sea = this.keep(); /* (indoors she is put away, and is where she was when you come out; Session 3858) */ this.on = false; SeaShips.end(); FarSights.end(); Light.pin(false); Fog.pin(false); Ice.pin(false); Town.pin(false); Island.pin(false); Rings.pin(false); Perch.pin(false); Fog.quiet(false); Fog.k = G.fogK = 0; U.uMurk.value.w = 0; Swell.still(); G.water.swell(false); this.shut(); Seas.show(null); for (const b of this.banks || []) b.mesh.visible = false; if (G.region !== 'sea') { G.terrain.far.visible = true; G.terrain.group.visible = !!Zones[G.zone].open; } G.water.u.uSea.value.set(0, 0); G.water.mesh.position.x = G.water.mesh.position.z = 0; Zones.vale.wide = Zones.coast.wide = undefined; U.uAirGlow.value.y = Land.region().haze || 0; if (G.weather) G.weather.force = null; },
   get o() { return REGIONS[G.region].origin; },
+  /* from out here the way to a region is the way to its harbour (game/questmarks.js; Session 4096) */
+  wayTo(region) { const [x, z] = this.at(); let b = null, d = 1e9; for (const id in HARBOURS) { const q = HARBOURS[id], e = Math.hypot(q.x - x, q.z - z); if (q.region === region && e < d) { d = e; b = q; } } return b && { x: b.x - x + this.sail.x, z: b.z - z + this.sail.z, words: b.say }; },
   at() { const o = (REGIONS[this.sail.zone] || REGIONS[G.region]).origin; return [this.sail.x + o[0], this.sail.z + o[1]]; },   /* (by the country she is in: you may be in another, abed; Session 3858) */
   /* everything that is drawn by where the loaded numbers begin */
   seat() {
