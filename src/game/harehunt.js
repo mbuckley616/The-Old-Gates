@@ -41,7 +41,7 @@ import { angDelta, clamp, damp } from '../core/util.js';
    lies down; `watch`: seconds she sits up and looks before she grazes; `turn`: how fast she comes round, radians a second; `have`: how near is caught;
    `free`: once the wind is woken, how near she lets you before she is off again;
    `home`: how long after a leap past you she is for the stone, seconds, and how much she would have it over anywhere else */
-export const WITS = { near: [7, 13, 17], calm: 7, pass: 2.3, gap: 3.4, lie: 11, watch: 5, turn: 11, have: 2.7, free: 24, home: [25, 48] };
+export const WITS = { top: 17, quick: 27, /* how fast she goes in the maze, and is off the mark: hers when the chase was made, kept when she was made faster to ride (Session 4004) */  near: [7, 13, 17], calm: 7, pass: 2.3, gap: 3.4, lie: 11, watch: 5, turn: 11, have: 2.7, free: 24, home: [25, 48] };
 /* the last run (Session 3964; Michael, 28 Dec 2026: "I was confused after I received the power - was the hare meant to run away again?"). `fright`: seconds she is up on her
    feet and looking before she goes, so that why she goes is seen and said; `clear`: and until she can be had; `tire`: [seconds of running, metres a second], what she has left in
    her: at the end of it she stands, and whoever is still coming has her; `bend`: and she takes a corner faster than she did in the maze by so much; `field`: where she makes for first. `lend`: metres of her in which the wind you run on costs you nothing, or it was spent in five seconds.
@@ -145,7 +145,7 @@ export const Hunt = {
       else if (d < fear || (this.still < 0.5 && d < fear + WITS.calm)) { const P = this.choose(p); if (P) { this.go(P); this.log.flights++; this.ran = d < 10;  if (this.still > 1) say('hare_thump', m.pos, 0.8); } else if (!this.corner(p, d) && d < 5) this.by(p); }
     }
     /* free of the fort she has so much running left in her, and no more: she is slower by the second while you are after her (`LAST.tire`) */
-    if (this.stage === 'free' && this.path.length && d < 90) this.ran_ += dt; const left = this.stage === 'free' ? tired(this.ran_) : 0, top = this.stage === 'free' ? left : m.h.speed; if (this.stage === 'free' && !left) this.path.length = 0;
+    if (this.stage === 'free' && this.path.length && d < 90) this.ran_ += dt; const left = this.stage === 'free' ? tired(this.ran_) : 0, top = this.stage === 'free' ? left : WITS.top; if (this.stage === 'free' && !left) this.path.length = 0;
     if (!this.path.length) {
       this.past = false; if (this.at === POCKET) this.home = 0;
       if (this.stage === 'loose') { if (this.gate) G.emit('hareSlipped', this.gate); if (this.ran) G.emit('hareFled', m); } this.gate = null; this.ran = false; this.steer(dt, 0, this.stage === 'lying' ? Math.atan2(m.pos.x - p.pos.x, m.pos.z - p.pos.z) : m.yaw); if (this.stage !== 'lying') m.act = d < fear + 9 ? 'stand' : this.still < WITS.watch ? 'up' : 'graze'; m.look = d < 34 && this.stage !== 'lying' ? p.pos : null; return true;
@@ -164,7 +164,7 @@ export const Hunt = {
   clear(s, from) { const L = s.L; if (L.far && !Fort.broken) return false; if (!L.gate || Fort.open(L.gate)) return true; if (!from) return false; return near([[from.x, from.z], ...s.pts.slice(s.i)], ...middle(L.gate)) > 1.2; },
   steer(dt, want, yaw) {
     const m = this.m, y0 = m.yaw, off = angDelta(m.yaw, yaw), rate = WITS.turn * dt; m.yaw += clamp(off, -rate, rate); m.turn = dt > 0 ? angDelta(y0, m.yaw) / dt * 0.6 : 0; this.jk = damp(this.jk || 0, m.v > 4 && Math.abs(off) > 0.7 ? Math.sign(off) : 0, 14, dt); m.s.jink = this.jk;
-    if (m.grounded) m.v = want > m.v ? Math.min(want, m.v + m.h.accel * dt) : damp(m.v, want, want ? 7 : 6, dt); if (m.v < 0.05 && !want) m.v = 0;
+    if (m.grounded) m.v = want > m.v ? Math.min(want, m.v + WITS.quick * dt) : damp(m.v, want, want ? 7 : 6, dt); if (m.v < 0.05 && !want) m.v = 0;
     const hit = m.go(dt); this.stopped = hit && want > 1 ? (this.stopped || 0) + dt : 0; m.cap = 4;
   },
   held(p) { const m = this.m; return EXITS.every((g) => { if (!Fort.open(g)) return true; const [x, z] = middle(g); return Math.hypot(p.pos.x - x, p.pos.z - z) < Math.hypot(m.pos.x - x, m.pos.z - z) + 1.5; }); },

@@ -50,6 +50,7 @@ ok *= smoothstep(1023.0, 1006.0, max(abs(wxz.x), abs(wxz.y)));
 ok *= smoothstep(0.5, 0.22, mA.r + mA.g * 1.4 + (aCell.w - 0.5) * 0.3);
 ok *= smoothstep(0.76, 0.88, ny) * smoothstep(0.35, 1.1, gh) * smoothstep(215.0, 150.0, gh - uHigh);
 ok *= smoothstep(0.5, 0.3, texture2D(laidTex, maskUV(wxz)).r);   // none where a city's paving lies (world/laid.js; Session 3887)
+if (uFrost > 0.0) ok *= 0.8 * smoothstep(0.55, 0.25, frostAt(gh, 1.0 - ny, n1, n2, n3));   // where snow lies (the Mark; Session 4008)
 ok *= 1.0 - mB.r * 0.55 * step(0.35, aCell.z);
 float crop = mA.b;
 float hgt = uGH * (0.5 + 0.9 * aCell.z) * (0.7 + 0.6 * n2) * mix(1.0, 2.2, crop) * ok

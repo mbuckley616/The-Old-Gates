@@ -23,7 +23,7 @@ import { GLOW, GLOW_U } from '../world/glow.js';
 import { HOLD } from '../world/gatewind.js';
 import { Vanes } from '../world/gatevanes.js';
 import { readyPiece, hushPiece } from '../core/elementpiece.js';
-import { buildVarek } from '../actors/varek.js';
+import { buildVarek, varekAhead } from '../actors/varek.js';
 import { drawZone } from './play.js';
 import { heightAt } from '../world/land.js';
 import { GATES, gateOf, setGate } from './sealgates.js';
@@ -152,7 +152,9 @@ export const Sealing = {
     const p = G.player, Q = G.started && p ? this.kits[G.elsewhere || G.zone] : null; if (this.was && Q !== K) { this.was = null; this.end(true); Stranger.away(); K.seal.on(false); K.tries.on(false); this.show([]); K.off(); this.heard = this.readyFor = false; } if (!Q) return; K = Q;
     if (this.was !== S.w) { if (this.was) this.end(true); this.was = S.w; Stranger.away(); K.seal.build(); K.tries.build(); K.seal.on(true); K.tries.on(true); lens(); if (vision) vision.uniforms.uLight.value.set(...K.light); this.k = 0; this.given = null; K.seal.s.reset = true; this.settle(1e3); K.seal.s.reset = false; }
     const A = G.sealAsked; if (A) { G.sealAsked = null; if (A.w === S.w) { this.ready(); this.begin(A.how); } }   /* a link that opens on the moment itself */
-    const d = Math.hypot(p.pos.x - K.at.x, p.pos.z - K.at.z); K.seal.s.near = ramp(-d, -16, -3); if (d < 60 && !this.heard) this.heard = !!readyPiece(this.gate.element, ['great', 'taken']);   /* the piece it is all heard to, fetched as you come (asked again until there is a sound to ask) */ if (d < 26 && !this.readyFor) this.ready();
+    const d = Math.hypot(p.pos.x - K.at.x, p.pos.z - K.at.z); K.seal.s.near = ramp(-d, -16, -3); if (d < 60 && !this.heard) this.heard = !!readyPiece(this.gate.element, ['great', 'taken']);   /* the piece it is all heard to, fetched as you come (asked again until there is a sound to ask) */
+    if (d < 60 && !this.him) (this.ahead = this.ahead || varekAhead()).next();   /* (he takes a third of a second to make: a piece of him a frame as you come, and he is whole long before `ready` asks; Session 3995) */
+    if (d < 26 && !this.readyFor) this.ready();
     if (this.scene) { K.tries.live = this.scene.t > SPLITS + 0.8; this.play(dt); } else { this.settle(dt); Stranger.update(dt, this.gate.id); this.choose(dt, d); this.power(dt); }
     K.seal.tick(dt); K.tries.tick(dt);
   },

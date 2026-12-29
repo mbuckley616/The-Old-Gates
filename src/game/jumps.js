@@ -38,7 +38,7 @@ import { GATE2 } from '../world/gate2.js';   /* the lesser gate (Session 3437), 
 import { AT as WICK_AT } from '../world/hearthwick.js';   /* Hearthwick (Session 3480), on a line of its own */
 import { GRISE_AT } from '../world/portegrise.js';
 import { PLAN } from '../world/ironhaven.js';   /* Ironhaven's land (Session 3530), on a line of its own */   /* La Porte Grise (Session 3484), on a line of its own */
-import { isNear } from '../world/regions.js';
+import { isNear, bring } from '../world/regions.js';
 import { FAR, whenFar } from '../world/far.js';   /* Ironhaven's pieces, whose jump-ins are laid in below when they have come (Session 3669) */
 import { RUIN_AT } from '../world/gate2ruin.js';
 import { CAMPS } from '../world/woodcamps.js';
@@ -567,9 +567,9 @@ export const JUMPS = {
   'ride-wood': { name: 'Riding: the edge of the old wood', what: 'A clearing at the edge of the old wood, a clear morning, with the same saddled horse beside you and the thick wood sixty metres ahead. Ride into it: among the trees the horse will only trot, then only walk, and it stops at ground too steep for it. This is where a horse is the wrong tool, and you get down and go on foot.', hour: 8.4, zone: 'deepwood',
     say: 'Get up and ride at the trees ahead.',
     at: RIDE_WOOD, setup() { blooded(); setFlag('ride', 'wood'); } },
-  hare: { name: 'A giant hare to ride', what: 'A test: a clear morning in the walled field south-west of the village, and a hare as big as a horse stands before you, saddled. Walk up to her and climb on. She is off the mark at once, turns short at any speed, and leaps twice as high as a horse: over the field’s wall, over the old fold beyond it, which is taller than you are, and over the brook after that. Sprint is her bound. Her wind is short.', hour: 10,
+  hare: { name: 'A giant hare to ride', what: 'A test: a clear morning in the walled field south-west of the village, and a hare as big as a horse stands before you, saddled. Walk up to her and climb on. She is off the mark at once, turns short at any speed, and leaps twice as high as a horse: over the field’s wall, over the old fold beyond it, which is taller than you are, and over the brook after that. Sprint is her bound, and she can keep it up for a kilometre.', hour: 10,
     say: 'Climb on and ride west: a wall, a taller wall, a brook, a hill.', at: HARE_AT, setup() { blooded(); S.w.day = 1; setFlag('ride', 'hare'); } },
-  'hare-horse': { name: 'The giant hare beside a horse', what: 'A test: the same field, with a saddled horse standing beside the hare. Ride one and then the other, over the same ground. The hare is quicker away, turns shorter and leaps far higher; the horse can gallop for twice as long, and passes her on any long road.', hour: 10,
+  'hare-horse': { name: 'The giant hare beside a horse', what: 'A test: the same field, with a saddled horse standing beside the hare. Ride one and then the other, over the same ground. The hare is quicker away, nearly twice as fast, lasts longer, turns shorter and leaps far higher.', hour: 10,
     say: 'Ride one, then the other.', at: HARE_AT, setup() { blooded(); S.w.day = 1; setFlag('ride', 'hare-horse'); } },
   'hare-chase': { name: 'Catch the giant hare', what: 'A test: the old ring fort under the west cliffs, made into a maze: the farmers’ woven fences, and older walls of carved stone that light as she goes by. A giant hare is loose in it, and while she runs she is made of white light. You cannot outrun her. Shut gates, turn the stones, and leave her nowhere to go but the great stone in the middle. Follow the light she leaves. There is no hurry and no way to lose.', hour: 10,
     say: 'She outruns you. Shut gates on her, and corner her at the old stone.', at: CHASE_AT, setup() { hunting('chase'); } },
@@ -1144,7 +1144,7 @@ export const JUMPS = {
     say: 'Walk ahead. What you put down gets up again while the light is there.',
     at: FIELD_AT, setup() { seasoned(); }, open() { const w = S.w; import('../actors/gate-wisps.js').then((m) => S.w === w && m.dead(FIELD_AT)).catch(lost); } },
   /* the Sky Leviathan (Session 3671; actors/leviathan.js), the Wind gate's keeper, on these three links alone: on the apron before the keeper's ground, the hall's dead put down */
-  leviathan: { name: 'The Sky Leviathan', what: 'The stone apron at the far end of the Old Gate’s great hall, railed, with the whole hall open round it. Something sixteen metres long swims in the air there: a pale skull, open ribs with a cold light in them, six torn sails. It comes in along a line, past you or through you. Its bones hardly feel a blade; its sails tear. Break two and it falls, and lies with its skull and its light laid bare. Three falls or so is the whole fight. You have a sword, a shield, a bow with sixty arrows, the flask, and the three powers: off the edge the air rises, so one who leaps out and glides comes back up. Its name is a draft.', zone: 'gate',
+  leviathan: { name: 'The Sky Leviathan', what: 'The stone apron at the far end of the Old Gate’s great hall, with the whole hall open round it and a railing that its wind tears off. Something sixteen metres long swims in the air there: a pale skull, open ribs with a cold light in them, six torn sails. It comes in along a line, past you or through you. Its bones hardly feel a blade; its sails tear. Break two and it falls, and lies with its skull and its light laid bare. Three falls or so is the whole fight. You have a sword, a shield, a bow with sixty arrows, the flask, and the three powers: off the edge the air rises, so one who leaps out and glides comes back up. Its name is a draft.', zone: 'gate',
     say: 'Strike its sails as it goes by, or shoot them. Two broken bring it down.',
     at: [0, -189, Math.PI], y: 0, setup() { leviathans(); give('hunting_bow', 1, true); give('arrow', 120, true); S.c.skills.bow = [30, 0]; S.c.swift = S.c.leap = S.c.glide = true; S.c.bonus.mp = 40; } },
   'leviathan-hunted': { name: 'The Sky Leviathan, hunting you', what: 'The bottom of the Old Gate’s great hall, forty-six metres under its platform, as if you had been knocked off and had come down alive. It is already after you. You have the bow, the sword and the three powers, and the rising air beside you goes up to the bridges: fight it on the floor, on any stair or bridge, in the air, or go back up to its platform.', zone: 'gate',
@@ -1156,6 +1156,9 @@ export const JUMPS = {
   'leviathan-foot': { name: 'The Sky Leviathan, with a sword alone', what: 'The same thing in the same place, with a sword, a shield and the flask, no bow and no powers. Everything it does brings its sails past you at a sword’s height. Its wind carries you off the stone unless you sprint against it; fall, and the air lifts you back for a part of your health.', zone: 'gate',
     say: 'Strike its sails as it goes by. When it hangs still and the dust runs, sprint against the wind.',
     at: [0, -189, Math.PI], y: 0, setup() { leviathans(); } },
+  'leviathan-last': { name: 'The Sky Leviathan, the last of its wind', what: 'The same fight near its end, with a sword and no powers. It has fallen twice and has two sails left, and its wind has already torn away most of the railing: broken stumps with a light along them, and beyond them nothing. The first thing it does, after a pass or two, is to breathe in and blow. Sprint against the wind and you hold your ground. Stand still and you go over the edge, and the air sets you back for a part of your health.', zone: 'gate',
+    say: 'When it hangs still and the dust runs, sprint against the wind. A length of railing that still stands will hold you.',
+    at: [0, -189, Math.PI], y: 0, setup() { leviathans(); }, open() { const f = G.foes.find((x) => x.id === 'leviathan:0'); if (f) f.lv.late(); } },
   'gate-drawbridge': { name: 'The Old Gate: the bridge let down', what: 'On the apron before the keeper’s ground, at the rolled bridge on its edge, the hall cleared. Let it down and watch it run out along the old line to the ledge you came in by: the short way, for next time.', zone: 'gate',
     say: 'Let the bridge down, and walk back over it to the way in.',
     at: [1.2, OLDGATE.short.z0 - 1.6, Math.PI * 0.94], setup() { seasoned(); setFlag('been_inside'); for (let i = 0; i < 7; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },   /* (Session 3534) */
@@ -1442,6 +1445,7 @@ G.on('far', (all) => {
   const rows = Object.entries(JUMPS), put = (key, after, more) => rows.splice(rows.findIndex(([k]) => k === key) + (after ? 1 : 0), 0, ...Object.entries(more));
   put('ironhaven-cliff', true, all.ironJumps({ facing, leaper, glider, runner, blooded, seasoned, S }));
   put('wood-map', false, all.chaseJumps({ again: () => runJump('ironhaven-chase'), findDay, S, fade: (v, secs) => chaseFade(v, secs) }));
+  if (all.markJumps) put('pass', true, all.markJumps({ facing, leaper, glider, runner, blooded, seasoned, findDay, S, G }));   /* the Mark's (world/mark-parts.js; Session 4008) */
   put('pass', true, all.coastJumps({ facing, leaper, glider, runner, blooded, seasoned, findDay, S, G }));   /* the Gilded Coast's, its pieces' own (world/coast-parts.js; Session 3697) */
   for (const k in JUMPS) delete JUMPS[k]; for (const [k, j] of rows) { JUMPS[k] = j; j.id = k; }
 });
@@ -1464,7 +1468,7 @@ export function runJump(id) {
   id = here(id);
   if (G.Panels && (G.Panels.current === 'inventory' || G.Panels.current === 'book' /* (the day-book's: Session 3922) */ || G.Panels.current === 'map' /* (the chart's: Session 3858) */)) G.Panels.close();   /* nor the pack, which `items-all` opens: the journal's own line is in play.js (Session 3622) */
   if (isFar(id)) { chaseFade(1, 0.2); whenFar(() => { if (!runJump(id)) chaseFade(0, 0.6); }); return true; }
-  const j = JUMPS[id]; if (!j) return false;
+  const j = JUMPS[id]; if (!j) return false; bring(j.zone);
   // from here to the next page load this telling keeps rows of its own
   /* One that `lives` (the long links of the first act; Session 3761) is played over hours: its rows are its own and are kept, so the link
      opened again goes on from its last save. `&fresh=1` on it begins it over, once: it leaves the address, or a reload would begin it over again.

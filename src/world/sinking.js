@@ -32,7 +32,7 @@ const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), YARDS = { redmouth: 'val
 /* one whose bed went down with her, or lies out at sea, wakes on the quay by the shipwright */
 for (const id in YARDS) { const [x, , z, yaw] = BERTHS[id].wake; REST['quay:' + id] = [x, z, yaw, YARDS[id]]; }
 /* by the shipwright, one place to each, in the numbers of the country it is in */
-const WAIT = { redmouth: [[340.0, 1.35, 346.2, -1.9], [343.6, 1.35, 346.4, 2.6], [340.4, 1.35, 352.6, -0.9], [343.4, 1.35, 355.2, -0.4]], portclare: [[595.6, 3.5, 757.0, -1.2], [595.0, 3.5, 760.8, -1.7], [597.6, 3.5, 764.0, -0.6], [593.2, 3.5, 758.8, -1.5]] };
+const WAIT = { redmouth: [[341.2, 1.35, 350.9, -1.9], [343.6, 1.35, 346.4, 2.6], [343.9, 1.35, 352.2, -0.9], [343.4, 1.35, 355.2, -0.4], [341.8, 1.35, 353.8, -1.4]], portclare: [[595.6, 3.5, 757.0, -1.2], [595.0, 3.5, 760.8, -1.7], [597.6, 3.5, 764.0, -0.6], [593.2, 3.5, 758.8, -1.5], [598.0, 3.5, 760.2, -0.9]] };
 const CALLS = { gervase: ['Gervase', ['She’s filling faster than I can bail. Leave her!', 'Leave her, I said! I can build another ship.']], sera: ['Sera', ['The boat’s here. Jump!', 'She’s going. Come away from her!']], idir: ['Idir', ['Leave the pots! I have left the pots!', 'My friend, the sea does not wait. Jump!']] };
 const pull = (P, t) => { const k = 0.5 + 0.5 * Math.sin(t * 1.7); P.rw = P.lw = 1; P.rh.set(0.24, 0.92 + 0.06 * k, -0.62 + 0.3 * k); P.lh.set(-0.24, 0.92 + 0.06 * k, -0.62 + 0.3 * k); P.rd.set(0, 0, -1); P.lean = 0.24 - 0.34 * k; };
 const say_ = (who, line) => G.emit('note', `${who}: “${line}”`, 'said');
@@ -90,13 +90,13 @@ export const Sinking = {
     /* nobody swims through it */
     const x = b.X - o[0], z = b.Z - o[1], c = Math.cos(b.yaw), n = Math.sin(b.yaw), y = Swell.at(x, z) - 0.06 + 0.04 * Math.sin(G.t * 1.3); { const ex = p.pos.x - x, ez = p.pos.z - z, u = (ex * c - ez * n) / 1.35, v = (ex * n + ez * c) / 3.1, r = Math.hypot(u, v); if (r < 1 && r > 0.01 && Math.abs(p.pos.y - y) < 1.6 && !this.inHer(p)) { p.pos.x = x + ex / r; p.pos.z = z + ez / r; } }
     b.x = x; b.z = z; b.y = y; m.visible = true; m.position.set(x, y, z); m.rotation.set(0.02 * Math.sin(G.t * 1.1), b.yaw, 0.03 * Math.sin(G.t * 0.9 + 1), 'YXZ');
-    this.who.forEach((id, i) => { const q = this.seat(id, i), at = [0.05, -0.42, 0.5, -0.2][i % 4] * 2.7, e = i > 2 ? 0.35 : 0; q.x = x + at * n + e * c; q.z = z + at * c - e * n; q.y = y + BOAT.floor + 0.03; q.yaw = b.yaw + (i === 0 || i === 1 ? Math.PI : 0); const f = G.folk.find((k) => k.id === id + '_crew' || k.id === 'rider_' + id); if (f && f.l && f.place() === q) { f.l.set(q.x, q.y, q.z); f.lyaw = q.yaw; } });
+    this.who.forEach((id, i) => { const q = this.seat(id, i), at = [0.05, -0.42, 0.5, -0.2, -0.2][i % 5] * 2.7, e = i > 3 ? -0.35 : i > 2 ? 0.35 : 0; q.x = x + at * n + e * c; q.z = z + at * c - e * n; q.y = y + BOAT.floor + 0.03; q.yaw = b.yaw + (i === 0 || i === 1 ? Math.PI : 0); const f = G.folk.find((k) => k.id === id + '_crew' || k.id === 'rider_' + id); if (f && f.l && f.place() === q) { f.l.set(q.x, q.y, q.z); f.lyaw = q.yaw; } });
   },
   seat(id, i) { const k = id + ':' + i + ':' + G.zone; return this.seats[k] || (this.seats[k] = { zone: G.zone, x: 0, z: 0, y: 0, yaw: 0, seat: 0.38, rest: 'chair', does: i === 0 ? pull : 'back', turns: false, there: true }); },
   /* where one of hers is while she is not to be lived in; nothing: wherever they would be (world/crew-aboard.js) */
   where(id) {
     if (!this.down) return undefined; if (!this.who.length) this.crew(); const i = this.who.indexOf(id); if (i < 0) return undefined; if (this.out()) return this.boat ? this.seat(id, i) : null;
-    const w = this.wreck, k = w.quay + ':' + i, q = WAIT[w.quay][i % 4]; return this.quays[k] || (this.quays[k] = { zone: YARDS[w.quay], x: q[0], y: q[1], z: q[2], yaw: q[3], does: i & 1 ? 'back' : null, there: true });
+    const w = this.wreck, k = w.quay + ':' + i, q = WAIT[w.quay][i % 5] /* (five, on the days when two are waiting for one bunk: game/crew-raid.js; Session 3999) */; return this.quays[k] || (this.quays[k] = { zone: YARDS[w.quay], x: q[0], y: q[1], z: q[2], yaw: q[3], does: i & 1 ? 'back' : null, there: true });
   },
   /* into the boat, and to the harbour */
   leave() {
