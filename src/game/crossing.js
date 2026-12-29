@@ -53,7 +53,7 @@ const past = (id, x, z) => { const o = REGIONS[id].origin; return Math.max(Math.
 export const Crossing = {
   far: 700,   /* metres from the middle of the numbers that she may be at sea before they are brought to her */
   on: false, how: 'mist', m: 0, just: null, work: null, held: null, ease: 0, log: [], white: 0, looked: 0, banks: null, bed: null,
-  /* the sea made for a save that was made on it, in a page where nobody has sailed yet: the ship herself follows at the first step (`Sail.sync`), and puts you where you were (Session 4097) */
+  /* the sea made for a save that was made on it, in a page where nobody has sailed yet: the ship herself follows at the first step (`Sail.sync`), and puts you where you were (Session 4110) */
   raise(q) { if (!flag('ship') || !flag('sea') || !Array.isArray(q) || q.length !== 5 || !q.every(Number.isFinite)) return; Seas.build(); if (!this.on) { SEA.origin[0] = q[0]; SEA.origin[1] = q[1]; } },
   /* the ship is put to sea by a link (`Sail.begin`): what only a crossing needs is made */
   begin(sail) {
@@ -198,7 +198,7 @@ export const Crossing = {
     /* a region's harbour is where she lies in it, or it is "ahead" as she leaves it; the name being said is held until another is plainly the better, or it changes with every swell; and with a place before her bow nothing beyond it is named (Session 3860) */
     const s = this.sail, [x, z] = this.at(); let best = null, b = 0.62, near = 0; for (const [id, q] of [...Object.entries(HARBOURS), ...Object.entries(THINGS)]) { const [qx, qz] = q.region ? q.at : [q.x, q.z], dx = qx - x, dz = qz - z, d = Math.hypot(dx, dz), c = (dx * s.fx + dz * s.fz) / (d || 1), was = this.said === id; if (THINGS[id] && (d < 260 && c > 0.8 || id === 'fog' && d < 320)) near = 1; /* (in the fog there is nothing ahead to name) */ if (d < 260 || d > (THINGS[id] ? 1800 : 9500 /* (eleven minutes: seven kilometres before the islands were moved apart; Session 4097) */) || THINGS[id] && chartKnows(id) < 2) continue; /* (no place is named before one has stood on it: the chart's own rule; Session 3858) */ const v = c - d / 26000 + (was ? 0.12 : 0); if (c > (was ? 0.72 : 0.8) && v > b) { b = v; best = [q, d, id]; } }
     if (near) best = null; this.said = best ? best[2] : null;
-    if (!best) return ''; const min = best[1] / 14 / 60; return best[0].say[0].toUpperCase() + best[0].say.slice(1) + (min < 0.75 ? ' close ahead' : ' ahead, ' + (min < 1.5 ? 'a minute' : Math.round(min) + ' minutes'));
+    if (!best) return ''; const min = best[1] / s.pace() / 60; /* (by the wind as she lies in it: at an ordinary pace it said eleven minutes for sixteen; Session 4097) */ return best[0].say[0].toUpperCase() + best[0].say.slice(1) + (min < 0.75 ? ' close ahead' : ' ahead, ' + (min < 1.5 ? 'a minute' : Math.round(min) + ' minutes'));
   },
   helm() {
     const b = this.sail.bar; if (!b) return; if (!b.children[3]) for (let i = 0; i < 2; i++) { const e = document.createElement('span'); e.style.opacity = '.75'; b.appendChild(e); }

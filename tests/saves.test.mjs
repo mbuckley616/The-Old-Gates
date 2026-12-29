@@ -545,7 +545,7 @@ try {
   t.check('the burned village stands only while its flag is set: with it the houses, their floors, the lights and the people of the village are put by, and without it every one of them is back as it was, and the land is never touched',
     burned.back === '' && burned.swapped >= 8 && burned.land && burned.left === 0 && burned.errs === 0, JSON.stringify(burned));
 
-  /* and one made at sea is taken up at sea in a page where nobody has sailed yet: it stood its owner in the vale, at the sea's numbers (Session 4097). The save is of the shape before the sea was made wide */
+  /* and one made at sea is taken up at sea in a page where nobody has sailed yet: it stood its owner in the vale, at the sea's numbers (Session 4110). The save is of the shape before the sea was made wide */
   await page.evaluate(() => { const key = G.Save.newest().key, w = JSON.parse(localStorage.getItem(key + '.w')); Object.assign(w, { v: 5, zone: 'sea', x: 0, y: 36.5, z: 3.1, yaw: 0, sea: [620, -5250, 652.9, -5217.1, 2.36], flags: { ship: 'helm', sea: true } }); delete w.aboard; delete w.restAt; localStorage.setItem(key + '.w', JSON.stringify(w)); });
   await reload();
   const sea = await page.evaluate(async () => {
