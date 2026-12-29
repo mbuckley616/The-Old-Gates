@@ -88,11 +88,13 @@ let turn = 0;
 export const thurstan = (other) => (!thurstanKnows() ? null : sat('thurstan:ship') && turn++ % 2 ? other : Thurstan);
 
 /* ---- Renaud, the harbour master */
+/* who may still be asked to sail with you: game/crew.js, which is built on this file */
+const needs = () => (G.crew ? G.crew.left() : []);
 sitter('renaud', { words: RENAUD, when: {
   'You come without the commission': () => true,
   'You come with it': () => stage(Q) >= 10,
   'You have the tag': tagged,
-  'The ship is in the water': afloat,
+  'The ship is in the water': afloat, 'You have bunks empty': () => needs().length > 0, 'He is not aboard': () => needs().includes('gervase'), 'She is not aboard': () => needs().includes('sera'), 'The cook is not aboard': () => needs().includes('idir'),
 }, does: { pay: giveTag, where: giveTag, empty: hang } });
 
 /* ---- Gervase, her carpenter. What he says of a part he says once, and puts it in when you have done talking */

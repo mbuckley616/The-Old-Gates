@@ -343,7 +343,7 @@
    "say": [
     {
      "when": "New",
-     "text": "I put them where you see them as you come in. Then whoever it is won’t have to ask."
+     "text": "I put the horses’ tags where you see them as you come in. Then whoever it is won’t have to ask."
     }
    ],
    "does": [],
@@ -382,7 +382,7 @@
    "say": [
     {
      "when": "New",
-     "text": "He had his half. He held it out. So I got the box and found the other one, and it fitted."
+     "text": "One of the riders came back. He had his half. He held it out. So I got the box and found the other one, and it fitted."
     }
    ],
    "does": [],
@@ -467,7 +467,7 @@
    "say": [
     {
      "when": "New",
-     "text": "He had his half, and it fitted! It works! Only then he put it back in his pocket, and I can’t cross him off until he gives it me."
+     "text": "One of the riders came back! He had his half, and it fitted! It works! Only then he put it back in his pocket, and I can’t cross him off until he gives it me."
     }
    ],
    "does": [],
@@ -663,7 +663,7 @@
    ],
    "opts": [
     {
-     "label": "Don’t tell Aoife.",
+     "label": "Don’t tell their mother.",
      "to": "secret",
      "when": "you have not told Aoife",
      "does": [],

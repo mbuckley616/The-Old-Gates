@@ -21,7 +21,7 @@ The sixth, adamant, is his A of 28 Dec 2026 on #3557: one new metal with each is
 | Shield lets through | 70% | 65% | 55% | 48% | 42% | 37% |
 | Body armour | 19.5% | 25% | 29% | 33.5% | 36% | 38.5% |
 | Helm, gauntlets, greaves (%) | 4.5, 3.5, 4.5 | 6, 5, 6 | 7, 6, 7 | 7, 6, 7 | 8, 7, 8 | 8.5, 7.5, 8.5 |
-| A sword is worth | 32 | 60 | 180 | 460 | 700 | 950 |
+| A sword is worth | 32 | 60 | 180 | 460 | 700 | 2,000 |
 | Sold | Bram | Bram, Ironhaven | Bram, Ironhaven | nowhere | nowhere | nowhere |
 
 - **Mithril is light.** It stops about what the Crown's own mail does, and is the one metal that costs a roll nothing. Orichalcum stops the most,
@@ -43,8 +43,9 @@ The sixth, adamant, is his A of 28 Dec 2026 on #3557: one new metal with each is
    the grades. The same rule holds. Nothing in the crypt a new character wakes in does.
 
 6. Adamant is in no chest, on no enemy and in no shop. Under the iron mine of the Mark a weight dropped on the great blade breaks three shards from it, once a day, and the
-   breaker at the bench there makes them into the piece you choose: two shards for a small thing, three for most, four for a greatsword or a breastplate, and 120 to 280
-   gold. She makes nothing for one under level 24. Her prices are `PRICE` in `src/world/mark-mine-folk.js`.
+   breaker at the bench there makes them into the piece you choose: two shards for a small thing, three for most, four for a greatsword or a breastplate, and 1,200 to
+   2,800 gold (Session 4053: ten times the first draft's, on his note of 29 Dec 2026). A sword is 1,800, a sword with shield and all four of armour 10,800; a shop gives under half of what a piece cost.
+   She makes nothing for one under level 24, and nobody may use the weight without the captains' leave (`leave`, `src/world/mark-mine-works.js`). Her prices are `PRICE` in `src/world/mark-mine-folk.js`.
 
 The backlog's "loot follows the place, nothing grows with your level" (1.10, 5.5) still holds for enemies and for which chest is the good one. His word
 changes it for what can be found.

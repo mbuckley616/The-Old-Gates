@@ -15,9 +15,11 @@ import { QUESTS, objective, stage } from '../game/quests.js';
 import { MARKS } from '../world/layout.js';
 import { index, finder, days, quests } from '../game/journal.js';
 import { follow, followed, followable } from '../game/questmarks.js';   /* which errand is followed (Session 3977) */
+/* a fifth, who sails with you, is ui/crewpage.js's (`G.crewpage`; Session 4055): it comes with what any game needs, and is in the book once there is a ship to sail */
 import { DAYS, FEASTS, MARKETS, MONTHS, MONTH, WEEK, YEAR, SEASONS, START, dateOf, dayOf, dayLine, dateFull, yearLine, hourLine, ordinal, cap, untilMarket, untilFeast, marketOn } from '../game/calendar.js';
 
-const CH = [['days', 'By day'], ['quests', 'By quest'], ['index', 'People & places'], ['calendar', 'Calendar']];
+const CH = [['days', 'By day'], ['quests', 'By quest'], ['index', 'People & places'], ['calendar', 'Calendar'], ['crew', 'Your crew']];
+const crewed = () => !!(G.crewpage && G.crewpage.has());
 const inDays = (n) => (n === 0 ? 'today' : n === 1 ? 'tomorrow' : 'in ' + n + ' days');
 const clock = (h) => (h % 12 === 0 ? 12 : h % 12) + (h < 12 ? ' in the morning' : ' in the evening');
 
@@ -30,7 +32,7 @@ export function journalSpread({ h, add, clear, btn, rule, paras, showOnMap }) {
   add(el, add(L, strip, rule(), find, list, month, foot), add(R, head, page));
 
   let ch = 'days', focus = 'list', rows = [], drawn = '', find_ = () => [], names = [], shown = null, looking = null, nav = 1, held = false;
-  const sel = { days: null, quests: null, index: null };
+  const sel = { days: null, quests: null, index: null, crew: null };
   let act = null;   /* what Enter does on the right page */
 
   // ---- a text with its names as links; the page that is open is no link on itself
@@ -155,29 +157,30 @@ export function journalSpread({ h, add, clear, btn, rule, paras, showOnMap }) {
   // ---- the leaf as a whole
   function light(to) {
     if (to !== undefined) focus = to;
-    tabs.forEach((b, i) => { b.classList.toggle('is-on', CH[i][0] === ch); b.classList.toggle('is-lit', focus === 'strip' && CH[i][0] === ch); });
+    tabs.forEach((b, i) => { if (CH[i][0] === 'crew') b.hidden = !crewed(); b.classList.toggle('is-on', CH[i][0] === ch); b.classList.toggle('is-lit', focus === 'strip' && CH[i][0] === ch); });
     for (const r of list.querySelectorAll('.pn-jrow')) r.classList.toggle('is-sel', r.dataset.id === sel[ch]);
     R.classList.toggle('is-in', focus === 'page'); const b = head.querySelector('.pn-jmap'); if (b) b.classList.toggle('pn-hot', focus === 'page');
     [back, here, on].forEach((q, i) => q.classList.toggle('is-on', focus === 'list' && nav === i));
     const pad = Input.pad, ok = pad ? 'A' : 'Enter';
     foot.textContent = focus === 'strip' ? '← → turn the chapters · ↓ to the page' : focus === 'page' ? '↑ ↓ turn the page · ← back' + (act ? ' · ' + ok + ' shows it on the map' : '') + (ch === 'quests' && sel.quests && followable(sel.quests.slice(1)) ? ' · → ' + (mine(sel.quests.slice(1)) ? 'lets it go' : 'follows it') : '')
-      : ch === 'calendar' ? '← → and ' + ok + ' turn the month · ↑ the chapters' : '↑ ↓ choose · ' + ok + ' to the page' + (ch === 'quests' && !pad ? ' · F follows it' : '') + (pad ? ' · up to the chapters' : ' · 1 2 3 4 chapters · / search');
+      : ch === 'calendar' ? '← → and ' + ok + ' turn the month · ↑ the chapters' : '↑ ↓ choose · ' + ok + ' to the page' + (ch === 'quests' && !pad ? ' · F follows it' : '') + (pad ? ' · up to the chapters' : ' · 1 2 3 4 ' + (crewed() ? '5 ' : '') + 'chapters · / search');
   }
   function pick(id, sound) {
     if (!rows.includes(id)) id = rows[0] || null;
-    sel[ch] = id; if (ch === 'quests') pageQuest(id); else if (ch === 'index') pageIndex(id);
+    sel[ch] = id; if (ch === 'quests') pageQuest(id); else if (ch === 'index') pageIndex(id); else if (ch === 'crew') { clear(page); act = null; G.crewpage.page(id, { h, add, page, heading, mapBtn }); }
     if (ch === 'days') toDay(id); else page.scrollTop = 0;
     light(); const r = [...list.querySelectorAll('.pn-jrow')].find((q) => q.dataset.id === id); if (r) r.scrollIntoView({ block: 'nearest' }); if (rows[0] === id) list.scrollTop = 0;
     if (sound) say('ui_tick');
   }
   function turn(k, sound) { ch = k; focus = 'list'; nav = 1; if (k === 'calendar') looking = null; if (sound) say('ui_page'); draw(true); }
   function goTo(id) { if (id !== sel.index || ch !== 'index') { find.value = ''; ch = 'index'; sel.index = id; focus = 'list'; say('ui_page'); draw(true); } }
-  const stamp = () => { const j = S.c.journal || [], l = j[j.length - 1]; return [ch, S.c.name, j.length, l ? l.day + ':' + l.text.length : '', Object.keys(S.c.seen.people).length, Object.keys(S.c.seen.places).length, Object.keys(S.c.met || {}).length, Object.keys(S.c.found || {}).length, S.w.day, JSON.stringify(S.c.quests), S.c.follow].join('|'); };
+  const stamp = () => { const j = S.c.journal || [], l = j[j.length - 1]; return [ch, S.c.name, j.length, l ? l.day + ':' + l.text.length : '', Object.keys(S.c.seen.people).length, Object.keys(S.c.seen.places).length, Object.keys(S.c.met || {}).length, Object.keys(S.c.found || {}).length, S.w.day, JSON.stringify(S.c.quests), S.c.follow, ch === 'crew' ? G.crewpage.stamp() : ''].join('|'); };
   function draw(force) {
+    if (ch === 'crew' && !crewed()) ch = 'days';
     const s = stamp(); if (!force && s === drawn) return; const keep = page.scrollTop, same = !force && shown === ch; drawn = s; shown = ch;
     names = index(); find_ = finder(names); rows = []; act = null; clear(list); clear(head); clear(page);
     const cal = ch === 'calendar'; list.hidden = cal; month.hidden = !cal; find.hidden = ch !== 'index';
-    if (ch === 'days') { heading('The Diary'); drawDays(); } else if (ch === 'quests') drawQuests(); else if (ch === 'index') drawIndex(); else { drawCalendar(); light(); return; }
+    if (ch === 'days') { heading('The Diary'); drawDays(); } else if (ch === 'quests') drawQuests(); else if (ch === 'index') drawIndex(); else if (ch === 'crew') G.crewpage.list(list, { h, add, row }); else { drawCalendar(); light(); return; }
     if (!rows.length) { if (ch === 'quests') heading('Quests'); else if (ch === 'index') heading('People & places'); light(); return; }
     pick(sel[ch]); if (same) page.scrollTop = keep;
   }
@@ -191,13 +194,13 @@ export function journalSpread({ h, add, clear, btn, rule, paras, showOnMap }) {
 
   function key(e) {
     const c = e.code, enter = (c === 'Enter' || c === 'NumpadEnter') && !e.repeat, i = CH.findIndex((q) => q[0] === ch), cal = ch === 'calendar';
-    const n = /^(?:Digit|Numpad)([1-4])$/.exec(c); if (n) { turn(CH[n[1] - 1][0], true); return true; }
+    const n = /^(?:Digit|Numpad)([1-5])$/.exec(c); if (n && CH[n[1] - 1][0] === 'crew' && !crewed()) return true; if (n) { turn(CH[n[1] - 1][0], true); return true; }
     if (c === 'Slash' && !e.shiftKey) { if (ch !== 'index') turn('index', true); find.focus(); find.select(); return true; }
     if (c === 'KeyF' && ch === 'quests' && sel.quests && !e.repeat) { const id = sel.quests.slice(1); if (followable(id)) { follow(id); say('ui_tick'); draw(true); } return true; }
     if (c === 'PageDown' || c === 'PageUp') { if (cal) step(c === 'PageDown' ? 1 : -1); else page.scrollTop += (c === 'PageDown' ? 0.85 : -0.85) * page.clientHeight; return true; }
     const up = c === 'ArrowUp', dn = c === 'ArrowDown', lf = c === 'ArrowLeft', rt = c === 'ArrowRight';
     if (focus === 'strip') {
-      if (lf || rt) { const k = CH[i + (rt ? 1 : -1)]; if (!k) return false; turn(k[0], true); light('strip'); return true; }
+      if (lf || rt) { const k = CH[i + (rt ? 1 : -1)]; if (!k || (k[0] === 'crew' && !crewed())) return false; turn(k[0], true); light('strip'); return true; }
       if (dn || enter) { say('ui_tick'); light('list'); return true; }
       return up;
     }
