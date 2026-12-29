@@ -17,11 +17,11 @@
    Another captain may have `Chain` (`next`, `stride`, `more`) with moves of his own: it asks nothing of the axe. First guesses, every number */
 import { G, say } from '../game/ctx.js';
 import { AXE, LEFT, REST, STUCK, down, end } from './mark-wild-axe.js';
-import { clamp, rng } from '../core/util.js';
+import { clamp, dampAngle, rng } from '../core/util.js';
 
-/* `wait`: seconds between chains. `run`: metres a second at the charge (you walk at 4.9 and sprint at 7.3). `far`: beyond this he charges. `third`: from this part of his health there are fives, `long`: how often four, and five,
+/* `wait`: seconds between chains. `run`: metres a second at the charge (you walk at 4.9 and sprint at 7.3). `cut`: one who goes faster than `fast` round the ring he now and then (`again`: seconds) runs to meet, straight across it to where they will be, and not after. `far`: beyond this he charges. `third`: from this part of his health there are fives, `long`: how often four, and five,
    before that and after. `more`: what a swing does to one who has taken none of this chain, one, two. `spent`: how fast he gets over a chain of three, four, five */
-export const FURY = { wait: [0.12, 0.42], run: 8.8, far: 2.8, go: 3.1, most: 2.4, third: 0.34, long: [[0.5, 0], [0.34, 0.46]], more: [1, 1.2, 1.4], spent: { 3: 1.12, 4: 0.9, 5: 0.74 }, soft: 1.4, shout: 0.5, quit: 9, step: 0.12, length: 1.05 /* of air he keeps for the axe */, press: 1.9, hook: 0.55 };
+export const FURY = { wait: [0.12, 0.42], run: 8.8, far: 2.8, go: 3.1, most: 2.4, third: 0.34, long: [[0.5, 0], [0.34, 0.46]], more: [1, 1.2, 1.4], spent: { 3: 1.12, 4: 0.9, 5: 0.74 }, soft: 1.4, shout: 0.5, quit: 9, step: 0.12, length: 1.05 /* of air he keeps for the axe */, press: 1.9, hook: 0.55, cut: { fast: 5.6, again: 11, late: 0.5 } };
 
 const RIGHT = [0.48, 0.98, -0.08, 0.84, 0.04, 0.46, -0.96, 0.10, 0.15];   /* where a blow from the left leaves the axe */
 const HAFT = [0.22, 1.20, -0.20, 0.20, 0.74, 0.60, 0.00, 0.06, 0.06];   /* and where the butt does */
@@ -88,16 +88,28 @@ const begin = (f, m, k, list, tg, d) => { if (!f.token()) return false; m.chain 
 /* he is behind you as he would begin: he shouts, once, and gives you the time to turn */
 const behind = (f, tg, d) => (tg.fx * (f.pos.x - tg.pos.x) + tg.fz * (f.pos.z - tg.pos.z)) / (d || 1) < -0.25;
 
-/* each frame of a blow of his with the axe, after the blow has done what it does (`acting`, mark-wild-axe.js). `leap(m)`: a man of the ring to spring from, or null */
-export function swinging(f, a, dt, tg, m, leap) {
+/* where one who runs round the ring will be in `t` seconds: on round it, at the pace they have now */
+function round(g, tg, t) { const x = tg.pos.x - g.x, z = tg.pos.z - g.z, w = (x * tg.vel.z - z * tg.vel.x) / Math.max(4, x * x + z * z) * t, c = Math.cos(w), s = Math.sin(w); return [g.x + x * c - z * s, g.z + x * s + z * c]; }
+/* and in how many he can be there to meet them */
+function meets(g, f, tg) { for (let t = 0.1; t < 2.4; t += 0.05) { const [x, z] = round(g, tg, t); if (Math.hypot(x - f.pos.x, z - f.pos.z) - f.radius - FURY.length <= FURY.run * t) return t; } return 0; }
+const face = (f, [x, z], dt) => { f.turn = 0; f.yaw = dampAngle(f.yaw, Math.atan2(-(x - f.pos.x), -(z - f.pos.z)), 9, dt); };
+
+/* each frame of a blow of his with the axe, after the blow has done what it does (`acting`, mark-wild-axe.js). `leap(m)`: a man of the ring to spring from, or null. `g`: the ring, for its middle */
+export function swinging(f, a, dt, tg, m, leap, g) {
   const c = m.chain, d = a.def; if (!c) return;
   if (d === AXE.WRENCH || d === SPENT) return;
   if (d === CHARGE && !a.gone) {
     /* the run: held there, his feet going, till he is near enough for the blow to end on you */
-    const gap = tg ? f.dist(tg) - tg.radius - f.radius : 0, L = d.lunge; a.lungeK = FURY.run * (L[1] - L[0]) / (L[2] * f.scale); if (a.t < d.held) return;
+    const gap = tg ? f.dist(tg) - tg.radius - f.radius : 0, L = d.lunge; a.lungeK = FURY.run * (L[1] - L[0]) / (L[2] * f.scale);
+    if (a.cuts === undefined) { a.cuts = !!(g && tg && Math.hypot(tg.vel.x, tg.vel.z) > FURY.cut.fast && G.t - (m.cutT ?? -99) > FURY.cut.again); if (a.cuts) m.cutT = G.t; }
+    const at = a.cuts && Math.hypot(tg.vel.x, tg.vel.z) > FURY.cut.fast ? meets(g, f, tg) : 0; if (at) face(f, round(g, tg, at), dt); else a.cuts = false;   /* they have stopped, or turned: he comes straight, as he always does */
+    if (a.t < d.held) return;
     a.ran = (a.ran || 0) + dt; const off = tg ? Math.max(0, ((tg.pos.x - f.pos.x) * tg.vel.x + (tg.pos.z - f.pos.z) * tg.vel.z) / (f.dist(tg) || 1)) : 0;   /* and nearer yet, the faster you are going */
-    if (gap > Math.max(0.8, FURY.go - off * 0.3) && a.ran < FURY.most) { a.rate = 1e-4; return; }
+    if ((at ? at > FURY.cut.late : gap > Math.max(0.8, FURY.go - off * 0.3)) && a.ran < FURY.most) { a.rate = 1e-4; return; }
     a.gone = true; a.rate = f.rate;
+  }
+  if (d === CHARGE && a.cuts && a.t < d.hit[0] - 0.1) {   /* and the swing goes to the same place */
+    const q = round(g, tg, (d.hit[0] - a.t) / (a.rate || 1)); face(f, q, dt); if (!a.strode) { a.strode = true; const L = d.lunge, most = L[2] * f.scale * (d.hit[0] - a.t) / (L[1] - L[0]); a.lungeK = clamp((Math.hypot(q[0] - f.pos.x, q[1] - f.pos.z) - f.radius - tg.radius - FURY.length) / most, 0.02, 1); }
   }
   c.stride(f, a, tg, FURY.step);
   if (d.outs && !a.out && a.t >= d.outs) { a.out = true; if (!a.took) m.next = SPENT; }

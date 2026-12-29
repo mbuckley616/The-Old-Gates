@@ -185,7 +185,7 @@ function think(f, dt, tg, d) {
   f.hpShown = -99; if (!G.boss) G.boss = f; parking(f, tg, d, dt, PARKED); m.wait -= dt; m.guard -= dt;
   const R = (w) => rng('cap:' + f.id + ':' + w + ':' + (m.n++)), start = (mv) => { if (!f.token()) return false; f.begin(mv, tg, d); if (mv.voice) say('bellow', f.pos, mv.voice); return true; }, a = f.act;
   if (a) {
-    m.guard = 0; f.turn = KIND.turn; if (a.def === RUSH) bash(f, a); else if (a.def === TAKES) takes(f, a); else { acting(f, a, dt, tg, m); swinging(f, a, dt, tg, m, () => g && springer(f, g, tg)); if (f.act !== a) return false; }
+    m.guard = 0; f.turn = KIND.turn; if (a.def === RUSH) bash(f, a); else if (a.def === TAKES) takes(f, a); else { acting(f, a, dt, tg, m); swinging(f, a, dt, tg, m, () => g && springer(f, g, tg), g); if (f.act !== a) return false; }
     if (m.man && a.def === VAULT && a.t > VAULT.up + 0.15) m.man = null;
     if (m.seq.length && a.def.link && a.t >= a.def.link) { const mv = m.seq.shift(); f.release(); if (!start(mv)) m.seq.length = 0; }
     return false;
@@ -220,7 +220,7 @@ function attach(f, T) {
   f.cp = { seq: [], wait: 1.2, guard: 0, n: 0, two: false, busy: false, hit: false, drank: -1, runs: 0, man: null, next: null, about: 0, chain: null }; wield(f);
   /* until it has begun, nothing reaches them: a shaft from outside is taken on the shield */
   f.meets = () => { const g = ring(); return !!g && g.id === f.id && g.st !== 'shut'; };
-  const rs = f.reset.bind(f); f.reset = (...q) => { rs(...q); Object.assign(f.cp, { wait: 1.2, guard: 0, two: false, busy: false, hit: false, man: null, next: null, about: 0, chain: null, rest: undefined, warned: undefined, first: null }); f.cp.seq.length = 0; f.rate = 1; f.aloft = 0; f.turn = KIND.turn; arm(f, false); };
+  const rs = f.reset.bind(f); f.reset = (...q) => { rs(...q); Object.assign(f.cp, { wait: 1.2, guard: 0, two: false, busy: false, hit: false, man: null, next: null, about: 0, chain: null, cutT: undefined, rest: undefined, warned: undefined, first: null }); f.cp.seq.length = 0; f.rate = 1; f.aloft = 0; f.turn = KIND.turn; arm(f, false); };
   f.soft = () => (f.act && (f.act.def === WRENCH || f.act.def === SPENT) && f.act.t < f.act.def.free ? FURY.soft : 1);   /* his back is bent over it and both his hands are on it */
 }
 const KIND = { hp: 660, power: 26, posture: 170, armor: 0.2, poise: 1, scale: 1.22, height: 2.2, radius: 0.5, mass: 1.9, walk: 1.5, run: 4.8, fight: 2.5, hurry: 4.8, turn: 6.5, sight: 30, leash: 60, keep: 1.5, gap: [1, 1], moves: [CUT, BACK, DROP, RUSH], staggerDur: 2.1, gold: [30, 45], loot: [], idle: 'stand', name: 'Captain of the Ring', think, attach };
