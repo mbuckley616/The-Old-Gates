@@ -32,7 +32,7 @@ import { lerp, smooth } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
 /* seconds, metres and shares; first guesses. `come`: how long she is rowed in, from `far` astern and `wide` off; `near`: how near you must be for them to come, and how far off is leaving */
-export const COMES = { come: 13, far: 58, wide: 7, near: 45, gone: 95, first: 2.5, again: 40, yields: 0.22 };
+export const COMES = { come: 13, far: 58, wide: 7, near: 45, gone: 65, first: 2.5, again: 40, yields: 0.22 };
 LOOKS.mildred_crew = { woman: true, fair: 0.7, faceSeed: 23, skin: 0xd6a486, hair: 0xa8502a, hairStyle: 'long', tunic: 0x4a1613, sleeve: 0x8b8a88, trousers: 0x2c2826, boots: 0x2e2018, leather: 0x2a1c14, trim: 0x9a9ea2, wear: { shawl: 0x8b8a88, sash: 0x8b8a88 }, bulk: 1.12, shoulders: 1.1, skirt: 'tunic' };
 LOOKS.wilf_crew = { fair: 0.5, faceSeed: 31, skin: 0xd2a07c, hair: 0x8a6a42, hairStyle: 'short', beard: 0x8a6a42, tunic: 0x6a7a4a, sleeve: 0xcfc4a4, trousers: 0x54483a, boots: 0x3a2a1c, leather: 0x4a3420, trim: 0xb09a68, wear: { shawl: 0x7a4a34 }, bulk: 0.96, shoulders: 0.92, skirt: 'tunic' };
 WORN.mildred_crew = LOOKS.mildred_crew; WORN.wilf_crew = LOOKS.wilf_crew;   /* (raiders are dressed from that table: world/raidcrew.js) */
@@ -134,7 +134,7 @@ export const Quay = Object.assign(Object.create(Raid), {
     B.t += dt; if (B.t < 0.25) return; const st = B.t; B.t = 0; if (!owed() || G.zone !== 'coast' || tiedAt() !== PORT) { B.warnT = 0; return; }
     if (!flag('crew:warned')) { if (onDeck() && !Talk.id && !G.talking && !G.player.dead && (B.warnT += st) > 6) warn(); return; } B.warnT = 0;
     if (!B.b && G.sky.hour > 12) this.boat();   /* (built before it is wanted) */
-    if (B.wait > 0) { B.wait -= st; B.ripe = 0; return; } if (B.next && (S.w.day || 1) * 24 + G.sky.hour < B.next) return; B.next = 0; if (!this.due()) { B.ripe = 0; return; } B.ripe = (B.ripe || 0) + st; if (B.ripe > COMES.first) this.begin();
+    if (B.wait > 0) { B.wait -= st; B.ripe = 0; return; } if (B.next && (S.w.day || 1) * 24 + G.sky.hour < B.next) return; B.next = 0; if (!this.due()) { B.ripe = 0; return; } B.ripe = (B.ripe || 0) + st; if (B.ripe > (G.rest && G.rest.passing ? 0 : COMES.first)) this.begin();
   },
   prompt() {
     const p = G.player; if (!this.on || this.phase !== 'yield' || Talk.id || p.mode !== 'move' || p.dead) return null; const c = this.captain(), w = B.wilf;
