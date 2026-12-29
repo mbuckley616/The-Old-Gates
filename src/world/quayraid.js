@@ -26,7 +26,8 @@ import { S, flag } from '../game/state.js';
 import { said } from './crew-ashore.js';
 import { Foe } from '../actors/foes.js';
 import { Ally } from '../actors/ally.js';
-import { LOOKS } from '../actors/folk.js';
+import { LOOKS } from '../actors/folk.js'; import { LOOKS as WORN } from './ironhaven-folk-body.js';
+import { Mesher, SURF } from './kit.js';
 import { lerp, smooth } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
@@ -34,6 +35,7 @@ const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
 export const COMES = { come: 13, far: 58, wide: 7, near: 45, gone: 95, first: 2.5, again: 40, yields: 0.22 };
 LOOKS.mildred_crew = { woman: true, fair: 0.7, faceSeed: 23, skin: 0xd6a486, hair: 0xa8502a, hairStyle: 'long', tunic: 0x4a1613, sleeve: 0x8b8a88, trousers: 0x2c2826, boots: 0x2e2018, leather: 0x2a1c14, trim: 0x9a9ea2, wear: { shawl: 0x8b8a88, sash: 0x8b8a88 }, bulk: 1.12, shoulders: 1.1, skirt: 'tunic' };
 LOOKS.wilf_crew = { fair: 0.5, faceSeed: 31, skin: 0xd2a07c, hair: 0x8a6a42, hairStyle: 'short', beard: 0x8a6a42, tunic: 0x6a7a4a, sleeve: 0xcfc4a4, trousers: 0x54483a, boots: 0x3a2a1c, leather: 0x4a3420, trim: 0xb09a68, wear: { shawl: 0x7a4a34 }, bulk: 0.96, shoulders: 0.92, skirt: 'tunic' };
+WORN.mildred_crew = LOOKS.mildred_crew; WORN.wilf_crew = LOOKS.wilf_crew;   /* (raiders are dressed from that table: world/raidcrew.js) */
 /* five and their captain. `rail`: at the side toward you, so far along her */
 const MEN = [
   { look: 'reaver1', rail: 6.3, hands: 'fist' }, { look: 'reaver2', rail: 3.8, hands: 'fist' }, { look: 'reaver5', rail: -3.5, hands: 'fist' }, { look: 'reaver3', rail: -6.1, hands: 'fist' }, { look: 'reaver4', at: [0.05, 10.95], face: 0, hands: 'oar' },
@@ -45,7 +47,7 @@ const MAST = [0.08, -1.12];   /* where he sits, before the foot of it */
 
 /* Sera, for as long as there is somebody to fight: her own body, on the side `ally` (actors/crown.js keeps the list of those) */
 class Guard extends Ally {
-  constructor(w, yaw) { super({ id: 'crew:sera:fight', who: 'crown', kind: 'soldier', look: 'sera_crew', weapon: 'sword', shield: false, zone: G.sail.zone, x: w.x, y: w.y, z: w.z, yaw, scale: 1, hp: 90, power: 7 }); this.name = ''; this.fresh = false; this.leash = 1e9; this.sight = 40; this.afield = true; this.stop = false; this.woke = true; }
+  constructor(w, yaw) { super({ id: 'crew:sera:fight', who: 'crown', kind: 'soldier', look: LOOKS.sera_crew, weapon: 'sword', shield: false, zone: G.sail.zone, x: w.x, y: w.y, z: w.z, yaw, scale: 1, hp: 90, power: 7 }); this.name = ''; this.fresh = false; this.leash = 1e9; this.sight = 40; this.afield = true; this.stop = false; this.woke = true; }
   markOf() { let b = null, bd = 1e9; if (this.stop) return null; for (const f of Quay.men) { if (f.dead || f.gone || f.cross || f.on !== Quay.mine || f.team !== 'foe') continue; const d = this.dist(f) - (f === this.foe ? 2.5 : 0); if (d < bd) { bd = d; b = f; } } return this.foe = b; }
   token() { return Foe.prototype.token.call(this); }
   crowded() { return Foe.prototype.crowded.call(this); }
@@ -58,7 +60,7 @@ class Guard extends Ally {
   }
 }
 
-const B = { b: null, wilf: null, sera: null, wait: 0, t: 0, told: false, warnT: 0, ending: false };
+const B = { fires: {}, b: null, wilf: null, sera: null, wait: 0, t: 0, told: false, warnT: 0, ending: false };
 export const Quay = Object.assign(Object.create(Raid), {
   on: false, w: null, phase: '', men: [], crew: MEN, grade: 2 /* (as at sea: the Coast's own outlaws are a grade over these; game/grades.js) */, q: null, side: 1, refused: false, boy: null, root: null, mine: null, hers: null, gone: null, B,
   yield: { who: null, downs: 0, home() {}, waits: () => false, turned() {} },
@@ -77,6 +79,10 @@ export const Quay = Object.assign(Object.create(Raid), {
     this.hers = Object.assign(planks(b.deck, (x, z) => H.out(x, z), 'hers', null), { half: (z) => H.half(z / H.L), rail: (z) => H.side(z / H.L), floor: (z) => H.deckAt(z / H.L) });
     begun(); if (!skip) { said(CRIES.boat); say('seaship_hail2', D.world(0, 3, 0, new V3()), 1); } if (G.rest && G.rest.on) G.rest.leave();
   },
+  /* fire in an iron basket on each mast, or neither boat can be seen: hers is lit as she comes in, and Sera lights yours */
+  basket(root, at) { const m = new Mesher(39542), [x, y, z] = at; m.ink(0x17161a, SURF.plain, 0.05).drum(x, y - 0.3, z, 0.07, 0.17, 0.3, 8, true).box(x, y - 0.32, z - Math.sign(at[3]) * 0.22, 0.02, 0.02, 0.26); m.ink(0x2a1a10, SURF.wood, 0.2).drum(x, y - 0.14, z, 0.13, 0.1, 0.14, 7); const g = m.mesh('quay:fire'); root.add(g); return g; },
+  burn(k, deck, root, at) { const q = B.fires[k] || (B.fires[k] = { g: this.basket(root, at), f: { x: 0, y: 0, z: 0, r: 0.34, zone: 'coast' } }); q.g.visible = true; deck.world(at[0], at[1], at[2], _a); q.f.x = _a.x; q.f.y = _a.y; q.f.z = _a.z; if (G.fx && !G.fx.fires.includes(q.f)) G.fx.fires.push(q.f); },
+  out() { for (const k in B.fires) { const q = B.fires[k], i = G.fx ? G.fx.fires.indexOf(q.f) : -1; q.g.visible = false; if (i >= 0) G.fx.fires.splice(i, 1); } },
   /* where she is by now, in your ship's own space: straight up the side of her from astern, and then in */
   put() { const D = G.sail.ship.deck, b = this.q.b, u = this.phase === 'come' ? Math.min(1, this.t / COMES.come) : 1, k = u * (2 - u), z = lerp(COMES.far, 0.5, k), x = this.side * (this.lying + COMES.wide * (1 - smooth(0.55, 1, u))), w = D.world(x, 0, z, _a), t = G.t; b.deck.set(w.x, 0.03 * Math.sin(t * 0.9), w.z, D.yaw, 0.006 * Math.sin(t * 0.7), 0.012 * Math.sin(t * 0.8 + 1), b.fresh); b.fresh = false; b.root.matrix.copy(b.deck.m); b.root.matrixWorldNeedsUpdate = true; this.q.x = w.x; this.q.z = w.z; },
   stand() {   /* one a step */
@@ -99,7 +105,7 @@ export const Quay = Object.assign(Object.create(Raid), {
     if (!this.on) { this.watch(dt); return; }
     if (this.w !== S.w) { if (this.w) { this.end(); return; } this.w = S.w; } this.t += dt; this.clock += dt; if (s.set) s.trim(0);
     if (G.zone !== 'coast' || (!tiedAt() && this.clock > 2 /* (a link: her lines are not out yet) */) || Math.hypot(p.pos.x - s.x, p.pos.z - s.z) > COMES.gone) { this.miss(); return; }
-    this.put(); this.q.b.deck.step(dt); this.stand();
+    this.put(); this.q.b.deck.step(dt); this.stand(); if (this.phase !== 'come' || this.t > COMES.come * 0.35) { this.burn('hers', this.q.b.deck, this.q.b.root, [0, 3.1, -1.1, -1]); this.burn('yours', s.ship.deck, s.ship.root, [0, 4.9, 0.72, -1]); }
     if (p.dead) { this.dead += dt; for (const f of this.men) if (!f.dead && !f.cross) f.job = 'post'; return; } if (this.dead) { this.miss(); return; }
     if (this.phase === 'come') {
       if (!B.cried && this.t > COMES.come * 0.72) { B.cried = true; said(CRIES.rail); this.cry('seaship_roar', 'roar', 0.9); } if (this.t > COMES.come * 0.5) this.guard();
@@ -121,7 +127,7 @@ export const Quay = Object.assign(Object.create(Raid), {
   },
   miss() { const had = this.phase === 'yield'; this.end(); B.wait = COMES.again; B.next = (S.w.day || 1) * 24 + G.sky.hour + 14; lost(); if (!had && !G.player.dead) G.emit('note', CRIES.lost, 'quest'); },
   end() {
-    if (!this.on) return; this.on = false; this.phase = ''; this.w = null; this.away(); for (const f of [...this.men, B.wilf]) if (f && !f.gone && G.foes.includes(f)) vanish(f); this.men = []; B.wilf = null; const b = this.q.b; this.unpair(b); if (b.deck.on) b.deck.lift(); b.root.visible = false; b.root.removeFromParent(); if (this.root) this.root.removeFromParent(); this.rope.m.visible = this.iron.visible = false; for (const r of this.ties) r.m.visible = false; this.q = null; if (Talk.npc && Talk.id && /^(mildred|wilf)_crew$/.test(Talk.id) && !B.ending) Talk.close();
+    if (!this.on) return; this.on = false; this.phase = ''; this.w = null; this.away(); this.out(); for (const f of [...this.men, B.wilf]) if (f && !f.gone && G.foes.includes(f)) vanish(f); this.men = []; B.wilf = null; const b = this.q.b; this.unpair(b); if (b.deck.on) b.deck.lift(); b.root.visible = false; b.root.removeFromParent(); if (this.root) this.root.removeFromParent(); this.rope.m.visible = this.iron.visible = false; for (const r of this.ties) r.m.visible = false; this.q = null; if (Talk.npc && Talk.id && /^(mildred|wilf)_crew$/.test(Talk.id) && !B.ending) Talk.close();
   },
   /* the evenings before */
   watch(dt) {

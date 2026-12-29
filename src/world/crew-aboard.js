@@ -58,7 +58,7 @@ const wheel = () => !!(G.sail && G.sail.helm), atSea = () => !tiedAt(), abed = (
 const quay = () => !!(G.quayraid && G.quayraid.on), fight = () => quay() || !!(G.raid && G.raid.on && G.raid.phase !== 'hunt' && G.raid.phase !== 'away');
 /* the last bunk's: one who has it hauls on her ropes; and the two who are waiting to hear. Mildred has the end of the table by day and the spare sail by night, and Wilf the bunk, because Mildred would not take it */
 const haul = (P, t) => { const a = Math.sin(t * 1.7) * 0.5 + 0.5; P.rw = P.lw = 1; P.rh.set(0.06, 1.5 - 0.3 * a, -0.4 + 0.1 * a); P.lh.set(-0.06, 1.22 + 0.3 * a, -0.36); P.rd.set(0, 0.9, -0.3); P.lean = -0.04 - 0.1 * a; P.crouch = 0.08 * a; P.head = -0.18; };
-const M_ = { rope: ship({ x: 1.5, y: D, z: 2.0, yaw: W, does: haul, turns: false }), fore: ship({ x: -1.6, y: D, z: -5.6, yaw: E, does: haul, turns: false }), rail: ship({ x: 1.75, y: D, z: -4.4, yaw: E, does: 'back' }), side: ship({ x: -1.7, y: D, z: -3.0, yaw: W, does: 'stand' }) };
+const M_ = { rope: ship({ x: 1.5, y: D, z: 2.0, yaw: W, does: haul, turns: false }), fore: ship({ x: -1.6, y: D, z: -5.6, yaw: E, does: haul, turns: false }), rail: ship({ x: 1.75, y: D, z: -4.4, yaw: E, does: 'back' }), side: ship({ x: -1.55, y: D, z: -5.7, yaw: W, does: 'stand' }) };
 const chair = (id) => (FOURTH.includes(id) ? (id === 'mildred' && !hers('mildred') ? P.chair.guest : P.chair.fourth) : P.chair[id]);
 const last = (id) => (h) => { if (abed(h)) return id === 'mildred' && !hers(id) ? GUEST.bed : P.bed.fourth; if (atSupper()) return chair(id); if (!hers(id)) return id === 'mildred' ? M_.rail : M_.side; return h >= 20.5 ? chair(id) : atSea() ? (Math.floor(h) % 2 ? M_.rope : M_.fore) : M_.rail; };
 const who = {
@@ -118,7 +118,7 @@ const NAME = (id) => (NAMES[id] ? NAMES[id][0] : id);
 function table() {
   const row = supper.row, nodes = {}; const go = (id) => { Talk.npc = F[id]; const p = G.player; p.faceTo = F[id].pos; };
   row.say.forEach(([id, t], i) => { const last = i === row.say.length - 1; nodes['s' + i] = [t, last ? [...row.opts.map((o, k) => [o[0], 'a' + k]), ['(You eat.)', null]] : [['…', 's' + (i + 1)]], () => { go(id); return 0; }, i === 0 ? () => (hers('idir') ? 'He fills your bowl first, and waits to hear what you think of it.' : 'There is one lamp, and it swings.') : null]; });
-  row.opts.forEach((o, k) => { nodes['a' + k] = [o[2], [...(row.ask ? row.opts.map((q, j) => [q[0], 'a' + j]).filter((_, j) => j !== k) : []), ['(You eat.)', null]], () => { go(o[1]); return 0; }]; });
+  row.opts.forEach((o, k) => { if (row.ask) nodes['b' + k] = [o[2], [['(You eat.)', null]], () => { go(o[1]); return 0; }]; /* (the second of them asked: each once) */ nodes['a' + k] = [o[2], [...(row.ask ? row.opts.map((q, j) => [q[0], 'b' + j]).filter((_, j) => j !== k) : []), ['(You eat.)', null]], () => { go(o[1]); return 0; }]; });
   return { id: 'crew_supper', root: () => 's0', nodes };
 }
 const seated = { on: false, from: null, t: 0, talk: false };
