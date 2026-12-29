@@ -45,7 +45,8 @@ export class Lure {
   /* the places: open water all round it, the nearest mostly first, no two within a body's width */
   lay(W, x, z, o) {
     this.mid = [x, z]; W.gx = W.gz = 1e9; W.from(x, z); const Z = Zones.sea, C = [], n = W.n, P = []; for (let j = W.at(z - o.far - 14); j <= W.at(z + o.far + 14); j++) for (let i = W.at(x - o.far - 14); i <= W.at(x + o.far + 14); i++) { const d = W.d[j * n + i]; if (d >= LURE.near && d < o.far && !W.shut[j * n + i]) for (let k = 0; k < 2; k++) C.push([d + R() * o.strew, W.mid(i) + (R() - 0.5) * W.c, W.mid(j) + (R() - 0.5) * W.c, d]); }
-    const want = this.dead.count + this.crowd, set = (out, most) => { for (const [, a, b, d] of C) { if (P.length >= most) break; if (out && d < o.from) continue; const g = out ? o.apart : LURE.gap + d * o.wide; if (P.some((q) => Math.hypot(q[0] - a, q[1] - b) < g) || Z.blocked(a, -0.3, b, 0.55) || Z.blocked(a, -1, b, 0.55) || Z.groundAt(a, b, 0.5) > -1.6) continue; P.push([a, b]); } };
+    const shoal = (x, z) => [[0, 0], [0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]].some(([u, v]) => Z.groundAt(x + u, z + v, 0.5) > -2.3);   /* (over a roof's edge none stands: only where the water takes the whole of one) */
+    const want = this.dead.count + this.crowd, set = (out, most) => { for (const [, a, b, d] of C) { if (P.length >= most) break; if (out && d < o.from) continue; const g = out ? o.apart : LURE.gap + d * o.wide; if (P.some((q) => Math.hypot(q[0] - a, q[1] - b) < g) || Z.blocked(a, -0.3, b, 0.55) || Z.blocked(a, -1, b, 0.55) || shoal(a, b)) continue; P.push([a, b]); } };
     C.sort((a, b) => a[0] - b[0]); set(false, o.close || want); if (o.close) { for (const q of C) q[0] = R(); C.sort((a, b) => a[0] - b[0]); set(true, want); }
     this.free = P; this.seats = new Map();
   }

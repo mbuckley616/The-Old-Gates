@@ -33,6 +33,7 @@ import { S, flag, setFlag } from '../game/state.js';
 import { hasMove } from '../game/earned.js';
 import { rng, clamp, damp, dampAngle, lerp, smooth } from '../core/util.js';
 import { buildDead, FAR } from '../actors/dead.js';
+import { lambert } from '../render/shared.js';
 import { Zones } from './collide.js';
 import { REGIONS } from './regions.js';
 import { Swell } from './swell.js';
@@ -70,10 +71,26 @@ export function pose(b, dt, p, mad) {
   if (b.flat > 0.02) { const w = b.sw || (b.sw = { ph: b.ph, v: 3, lie: 1 }); KEPT.forEach((k, i) => was[i].copy(B[k].quaternion)); swim(b, w, dt); KEPT.forEach((k, i) => B[k].quaternion.copy(was[i].slerp(B[k].quaternion, b.flat))); }
 }
 export function place(b, run, dt) {
-  const r = b.rig.root, on = b.up > 0.01; r.visible = on; if (!on) return; const y = Swell.at(b.x, b.z);
+  const r = b.rig.root, on = b.up > 0.01; r.visible = on; if (!on) return; const y = Swell.at(b.x, b.z); b.rig.mesh.material.userData.top.value = y; b.top = y;
   b.base = lerp(y - 3.3, y - 1.18 - b.low + (run ? 0.42 : 0) + 0.06 * Math.sin(b.ph * 1.1) + 0.22 * (b.wide || 0) - 0.45 * (b.hush || 0) /* (its head and its shoulders, and no more) */, smooth(0, 1, b.up)); b.y = b.base - (b.deep || 0); if (b.foe) b.foe.pos.y = b.y; r.position.set(b.x, b.y + (b.flat || 0) * 0.65 * clamp(1 - (b.deep || 0), 0, 1), b.z); if (b.lean > 0.005 || b.leant) { b.leant = b.lean > 0.005; r.rotation.order = 'YXZ'; r.rotation.set(b.leant ? -b.lean : 0, b.yaw, 0); } else r.rotation.y = b.yaw;
   G.cam.c.getWorldPosition(_w); const off = _w.distanceTo(r.position); const wait = (b.hush || 0) > 0.5; if (off < (wait ? 85 : 30) && !(b.deep > 0.9) && Math.random() < dt * (wait ? 4 : 7)) ring(b.x, b.z, wait && off > 25 ? 0.75 : 0.32, wait && off > 25 ? 7 : 5);   /* the water broken round it */
   const far = off > FAR + (b.far ? -1.5 : 1.5); if (far !== b.far) { b.far = far; b.rig.farMesh.visible = far; b.rig.mesh.visible = !far; }
+}
+
+/* the lap of foam round each neck: one draw for all of them, laid on the water as it stands (Session 4073) */
+const _l = new THREE.Matrix4(), _lq = new THREE.Quaternion(), _lp = new THREE.Vector3(), _ls = new THREE.Vector3(), UPWARD = new THREE.Vector3(0, 1, 0);
+class Laps {
+  constructor(n) {
+    const g = new THREE.RingGeometry(0.1, 0.62, 28, 3); g.rotateX(-Math.PI / 2);
+    const m = lambert({ color: 0xdfeaea, transparent: true, depthWrite: false, side: THREE.DoubleSide }, { key: 'deadlap', vpars: 'varying vec3 vLap;', vmain: 'vLap = vec3(position.xz, instanceMatrix[3].x * 1.7 + instanceMatrix[3].z);', fpars: 'varying vec3 vLap;',
+      ffinal: 'float lr_ = length(vLap.xy), la_ = atan(vLap.y, vLap.x + 1e-5), lw_ = 0.29 + 0.035 * sin(la_ * 2.0 + vLap.z + uTime * 0.7) + 0.015 * sin(la_ * 9.0 - vLap.z - uTime * 1.1); gl_FragColor.a = (1.0 - smoothstep(0.0, 0.1, abs(lr_ - lw_))) * smoothstep(-0.5, 0.9, sin(la_ * 3.0 + vLap.z * 3.0 + uTime * 0.4) + 0.5 * sin(la_ * 8.0 - vLap.z)) * 0.6;' });
+    this.mesh = new THREE.InstancedMesh(g, m, n); this.mesh.name = 'sea:dead:laps'; this.mesh.frustumCulled = false; this.mesh.renderOrder = 6; this.mesh.castShadow = this.mesh.receiveShadow = false; this.mesh.count = 0;
+  }
+  lay(lists) {
+    let n = 0; for (const l of lists) for (const b of l) { if (n >= this.mesh.instanceMatrix.count || b.up < 0.6 || b.deep > 0.15 || b.flat > 0.5 || !b.rig.root.visible) continue;
+      _l.compose(_lp.set(b.x, b.top + 0.05, b.z), _lq.setFromAxisAngle(UPWARD, b.yaw), _ls.set(1.15, 1, 0.85)); this.mesh.setMatrixAt(n++, _l); }
+    this.mesh.count = n; this.mesh.visible = n > 0; if (n) this.mesh.instanceMatrix.needsUpdate = true;
+  }
 }
 
 class Drowned {
@@ -89,8 +106,8 @@ class Drowned {
   }
   make() { const i = this.list.length, b = this.body(i, this.homeOf(i)); b.asleep = i >= this.o.n && i < this.count; b.called = i >= this.count; if (b.called) b.many = 0.35; /* (one of those only the bell brings; and `many`, less white water about each) */ this.list.push(b); }
   body(i, h) {
-    if (!this.group) { this.group = new THREE.Group(); this.group.name = 'sea:dead:' + this.o.id; G.scene.add(this.group); }
-    const rig = buildDead({ fam: i % 3 === 2 ? 'grave' : 'gate', n: (i * 3 + (i >> 2)) % 4 }); rig.mesh.castShadow = rig.farMesh.castShadow = false; rig.root.visible = false; this.group.add(rig.root);
+    if (!this.group) { this.group = new THREE.Group(); this.group.name = 'sea:dead:' + this.o.id; G.scene.add(this.group); this.laps = new Laps(160); this.group.add(this.laps.mesh); }
+    const rig = buildDead({ fam: i % 3 === 2 ? 'grave' : 'gate', n: (i * 3 + (i >> 2)) % 4 }, { sea: true }); rig.mesh.renderOrder = rig.farMesh.renderOrder = 3; rig.mesh.castShadow = rig.farMesh.castShadow = false; rig.root.visible = false; this.group.add(rig.root);
     rig.mesh.material.userData.tint.value.setRGB(0.78, 0.98, 0.93);   /* long in the sea */
     return { i, rig, x: h[0], z: h[1], home: h, y: 0, base: 0, st: 'wait', sT: 0, rest: 0, deep: 0, tip: 0, wide: 0, hush: 0, hang: (R() - 0.5) * 0.3, grab: 0, vx: 0, vy: 0, vz: 0, hp: 0, dead: false, over: false, fled: false, foe: null, up: 0, want: 0, pace: 1, wait: 0, yaw: R() * TAU, ph: R() * 20, k: 0.7 + R() * 0.6, low: R() * 0.32, stay: 0, far: null };
   }
@@ -188,6 +205,6 @@ class Drowned {
 export const SeaDead = {
   places,
   lay(o) { const was = places.findIndex((q) => q.o.id === o.id), q = new Drowned(o); if (was >= 0) { places[was].still(); places[was] = q; } else places.push(q); return q; },
-  update(dt) { for (const q of places) q.update(dt); },
+  update(dt) { for (const q of places) { q.update(dt); if (q.laps) q.laps.lay([q.list, q.away || []]); } },
 };
 G.SeaDead = SeaDead;
