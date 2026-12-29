@@ -30,6 +30,10 @@ spring_rise A spring rises
 spring_sink It sinks away
 water_catch An arrow taken by the standing water
 spring_douse It puts out a fire
+ring_rise A ring of standing stones comes up
+ring_hit An arrow stops at a stone
+ring_sink The stones go down again
+ring_fall The stones fall outward
 *air_catch@0.7 An arrow caught in still air`],
 ['The sea and the ship', 3973, 'Your ship, hurt', `
 hull_burst@0.9 A plank breaks and the sea comes in
@@ -172,7 +176,11 @@ mw_heave It gets up
 mw_burst It breaks through the snow
 mw_dig It comes under the snow
 mw_beat@0.9 Shields beaten
-mw_wall Thrown on the shields`],
+mw_wall Thrown on the shields
+mw_stick A great axe sticks in the ice
+mw_tug He pulls at it
+mw_wrench It comes out of the ice
+mw_catch An axe hooks a shield`],
 ['Enemies', 3921, 'The Warden (the dungeon boss): his wind', `
 ww_draw@0.9 He draws the wind in
 ww_slip He slips away from in front of you
@@ -730,6 +738,7 @@ crowd:whisper Whispering
 crowd:prayer Praying
 crowd:shout Men shouting over hammers
 *crowd:hum Somebody humming
+*crowd:dirge Somebody humming on the Mark, low
 *crowd:snore Somebody asleep`],
 ['Towns', 0, 'Coeur de Vie', `
 *coast_bell The great church’s bell
