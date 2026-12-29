@@ -67,6 +67,11 @@ export class Markfolk extends Townsfolk {
   update(dt) { this.dt = dt; const h = G.sky.hour, Q = G.quality ?? 2; if (Q !== this.was) { this.was = Q; this.hour = -1; } this.leap = this.hour < 0 || Math.abs(((h - this.hour + 36) % 24) - 12) > 0.05; this.change(); super.update(dt); this.finery(); this.shades(); }
   /* into their linen as they get into the water, and out of it as they leave: two bodies, each made when it is first wanted and kept */
   change() { for (const c of this.people) { const wet = !!(c.there && !c.hide && c.spot && c.spot.bath); if (wet === !!c.wet) continue; const o = c.ward || {}; c.ward = {}; for (const k of WARD) { c.ward[k] = c[k]; c[k] = o[k]; } if (c.ward.rig) c.ward.rig.root.visible = false; c.wet = wet; if (!c.look) { c.name = lookName(/^mark:(\w+)/.exec(c.ward.name)[1], { bath: true }); c.look = lookOf(c.id, c.name); c.ink = inks(c.look); } } }
+  /* the old go bent: whatever their hands do, the back is a little forward and the face held up (Session 4063) */
+  make(c) {
+    super.make(c); if (!c.look.o.old) return; const up = c.anim.update.bind(c.anim), g = (P, t) => { if (g.of) g.of(P, t); P.lean += 0.2; P.head -= 0.12; };
+    c.anim.update = (dt, s) => { const was = s.gesture; if (typeof was === 'string') return up(dt, s); g.of = was; s.gesture = g; up(dt, s); s.gesture = was; };
+  }
   /* a person's shadow is a second drawing of them. A dozen metres off it is a dark smear that the dark under their feet already is (render/feet.js): only those nearer throw one */
   shades() { this.turn_ = ((this.turn_ || 0) + 1) % 8; for (const c of this.people) if (c.rig && c.want && c.i % 8 === this.turn_) { const on = c.d < (c.shade ? 13 : 11.5); c.shade = on; c.rig.root.traverse((m) => { const s = on && !!m.isSkinnedMesh; if (m.isMesh && m.castShadow !== s) m.castShadow = s; }); } }
   /* the floor under one seen on their way for the first time: the nearest way of the kind they are on says about how high it runs there, and the floor is looked for from that */

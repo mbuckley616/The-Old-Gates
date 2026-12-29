@@ -117,7 +117,8 @@ export class Townsfolk {
     const by = {}; for (const c of this.people) c.legs.forEach((g, k) => { if (!this.at[g.to].hide) (by[g.to] || (by[g.to] = [])).push({ c, g, k, a: g.at + g.r.total / c.pace / HOUR, b: c.legs[(k + 1) % c.legs.length].at }); });
     const shut = (x, z, own) => { for (const id in this.at) { const q = this.at[id]; if (id !== own && !q.hide && Math.hypot(q.x - x, q.z - z) < 0.7) return true; } const v = { x, z }; this.zone.resolve(v, CROWD.r, this.stand(x, z, this.at[own]), 1.6); return Math.hypot(v.x - x, v.z - z) > 0.05; };
     let n = 0; for (const id in by) { if (!(++n & 31)) yield; const L = by[id].sort((a, b) => a.a - b.a); L.forEach((q, i) => {
-      if (!L.some((o, j) => j < i && o.b > q.a - 0.05)) return; const A = this.at[id], y = A.yaw || 0, n = id + '+' + q.c.i;
+      const A = this.at[id]; if (!L.some((o, j) => j < i && o.b > q.a - 0.05 && !(o.c === q.c && A.seat !== undefined))) return;   /* (whoever keeps their own seat from one thing to the next is not in their own way: they were sat down again on the air beside it; Session 4063) */
+      const y = A.yaw || 0, n = id + '+' + q.c.i;
       for (const o of this.plan.aside || (q.c.o.dwell !== undefined ? [1.55, -1.55, 3, -3] : [0.85, -0.85, 1.7, -1.7])) { const x = A.x + Math.cos(y) * o, z = A.z - Math.sin(y) * o; if (shut(x, z, id)) continue; this.at[n] = { ...A, id: n, x, z }; this.net.at[n] = this.net.at[id]; q.g.to = n; q.g.r = null; const next = q.c.legs[(q.k + 1) % q.c.legs.length]; next.from = n; next.r = null; break; }
     }); }
   }

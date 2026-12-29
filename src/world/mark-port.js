@@ -1,5 +1,5 @@
 /* global THREE */
-/* The Mark, piece 7: Port Blackhand, the raiders' town (Session 4028). What a piece is and what its row may hold: the head of world/mark-parts.js. Its ground: x 390 to 650, z 580 to 830.
+/* The Mark, piece 7: Port Blackhand, where the free captains lie (Session 4028). What a piece is and what its row may hold: the head of world/mark-parts.js. Its ground: x 390 to 650, z 580 to 830.
    A town made of ships, on a shelf of rock over a black beach. Nobody here has ever built a house: a ship that is taken is stripped on the slip in the west of the cove, and what is left
    of her is hauled up, turned over and lived in. This file says where everything is; `mark-port-build.js` draws what is not a house, `mark-port-works.js` is what that is drawn with, and
    the small hulls and sheds are the kit's (mark-kit.js). One comes in by land under two crossed horns and down a ramp, or by sea to one of two jetties; the two roads are one lane of old

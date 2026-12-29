@@ -85,7 +85,7 @@ export class Stride {
   /* where the arms are: they answer the legs, the right with the left. The pose is eased after this at sixteen a second, so it is asked for that much sooner and that much larger */
   arms(P, ph, o) {
     const k = this.k; if (k <= 0) return; const F = this.full, W = this.W, w = TAU / this.T / 16, lead = Math.atan(w), g = Math.hypot(1, w), c = -Math.cos(ph + 0.35 + lead) * g /* the right arm forward, 1 */, A = lerp(0.52, 0.86, F) * W.arm, at = (q) => -0.2 - 0.06 * F + q * A, el = (q) => lerp(1.4, 1.62, F) + 0.3 * q, mix = (n, v) => { P[n] = lerp(P[n], v, k); };
-    mix('aR', at(c)); mix('eR', el(c)); mix('aL', at(-c)); mix('eL', el(-c)); mix('ab', 0.13);
+    mix('aR', at(c)); mix('eR', el(c)); mix('aL', at(-c)); mix('eL', el(-c)); mix('ab', Math.max(P.ab, 0.13));
     if (!o.armed) return; const bob = -Math.cos(2 * (ph + lead * 0.7)) * 0.018, put = (h, x, y, z) => { h.x = lerp(h.x, x, k); h.y = lerp(h.y, y, k); h.z = lerp(h.z, z, k); };
     if (o.great) { /* a great blade across the breast, its point over the right shoulder, both hands to it */ put(P.rh, 0.07 - 0.02 * c, 1.11 + bob, -0.31); put(P.rd, 0.46, 0.86, -0.06 + 0.06 * c); P.lh.copy(P.rh).addScaledVector(P.rd, -0.2 / P.rd.length()); return; }
     /* a sword, an axe or a wand goes with the arm, low, its point ahead and up; a staff by its middle, level, at the hip */
