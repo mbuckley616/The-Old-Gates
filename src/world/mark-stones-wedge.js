@@ -97,7 +97,7 @@ class Keeper extends Actor {
   update(dt) {
     const p = G.player, d = Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z), dy = Math.abs(p.pos.y - this.pos.y), on = G.zone === 'mark' && isDone() && d < 90; this.rig.root.visible = on; if (!on) return;
     const by = d < 6 && dy < 2 && !p.dead; if (d < 0.8 && dy < 2 && !p.dead) { const k = (0.8 - d) / (d || 1); p.pos.x += (p.pos.x - this.pos.x) * k; p.pos.z += (p.pos.z - this.pos.z) * k; }
-    this.yaw = dampAngle(this.yaw, by && d > 1 ? Math.atan2(-(p.pos.x - this.pos.x), -(p.pos.z - this.pos.z)) : Math.PI / 2, 3, dt); const s = this.st; s.x = this.pos.x; s.y = HUT.y; s.z = this.pos.z; s.yaw = this.yaw; s.vx = s.vz = s.vy = 0; s.mode = 'move'; s.u = 0; s.armed = s.block = false; s.action = null; s.gesture = by ? null : 'warm'; s.look = by ? p.headPos(_a) : null; this.anim.update(dt, s);
+    this.yaw = dampAngle(this.yaw, by && (d > 1 || G.talking) ? Math.atan2(-(p.pos.x - this.pos.x), -(p.pos.z - this.pos.z)) : Math.PI / 2, 3, dt); const s = this.st; s.x = this.pos.x; s.y = HUT.y; s.z = this.pos.z; s.yaw = this.yaw; s.vx = s.vz = s.vy = 0; s.mode = 'move'; s.u = 0; s.armed = s.block = false; s.action = null; s.gesture = by ? null : 'warm'; s.look = by ? p.headPos(_a) : null; this.anim.update(dt, s);
   }
 }
 
@@ -125,13 +125,14 @@ function guide(dt, p, d) {
   if (!wants || d > 34 || Math.abs(p.pos.y - T.top(p.pos.x, p.pos.z)) > 12) return; const turned = p.fx > UPHILL, w = Stone.up > 0.5;
   if (!had) { if (d > 3.2) Hint.ask('', '', 'Go to the lit stone, between the two walls'); return; } if (!in_) { if (T.state !== 'great' || snow.state !== 'run') Hint.ask('', '', 'Stand on the lit stone, between the two walls'); }
   else if (turned) Hint.ask('Mouse', 'RS', 'Turn and look up the slope');
-  else if (T.state === 'great') { if (w) Hint.ask('', '', 'Do not let go until it has all gone by'); else Hint.ask(...KEY, 'All of it is coming. Your wall will turn it'); }
+  else if (T.state === 'great') { if (w) Hint.ask('', '', 'Keep holding!'); else Hint.ask(...KEY, 'All of it is coming. Your wall will turn it'); }
   else if (T.once) { if (T.knock) Hint.ask('', '', 'Somebody is knocking, under the snow'); }
   else Hint.ask(...KEY, w ? 'Keep it up. The snow breaks on it' : 'A wall comes up before you, and the snow breaks on it');
 }
 export function tick(dt, p) {
   if (!snow || G.zone !== 'mark') return; if (T.who !== Save.w) put(); const d = Math.hypot(p.pos.x - S.x - GAP.u, p.pos.z - S.z - GAP.v); if (d < 160) guide(dt, p, d); if (isDone()) { if (T.clear < 1) { T.clear = Math.min(1, T.clear + dt / 2.2); set(1, 1 - T.clear); } return; }
   if (T.back) return; if (d > 90 && T.state !== 'great') { T.state = 'idle'; T.once = false; balls.visible = false; return; } const in_ = inGap(p) && !p.dead; T.t += dt;
+  if (in_ && T.state !== 'great' && p.mp < p.mpMax && hasMove('cloch', 'guard')) p.mp = Math.min(p.mpMax, p.mp + 30 * dt); /* (the stone under you gives back what it takes; Session 4099) */
   if (T.state === 'idle') {
     if (!(in_ && p.grounded && hasMove('cloch', 'guard') && !p.rapt)) { T.t = 0; T.knock = 0; } else if (snow.state !== 'set') { snow.quick = 60; T.t = 0; } else if (!T.once) { if (T.t > 0.6) { T.t = 0; T.state = 'small'; say('snow_creak', p.pos, 0.9); snow.roll(3, 0.6); } }
     else { if (!T.knock && T.t > 0.9 && !T.lost) { T.knock = 1; knock(); } if (T.t > (T.lost ? 1.4 : 3.6)) { T.t = 0; T.knock = 0; T.state = 'great'; T.held = T.slip = 0; snow.start(p, GAP.v); set(1, 1); } }

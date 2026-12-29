@@ -42,7 +42,7 @@ import { Moment } from '../fx/awaken.js';
 export const OLD = { swift: 'gaoth:sprint', leap: 'cloch:jump', glide: 'gaoth:air' };
 const OF = Object.fromEntries(Object.entries(OLD).map(([k, m]) => [m, k]));
 /* what is said, once, as each is given: its name, and the key it is on. Plain drafts */
-const KEY = { sprint: ['Shift', 'L3'], jump: ['Space', 'A'], dodge: ['Q', 'B'], air: ['Space', 'A'], guard: ['the right mouse button', 'LB'], rise: ['the right mouse button and press Space', 'LB and press A'], blow: ['the left mouse button', 'RB'] };
+const KEY = { sprint: ['Shift', 'L3'], jump: ['Space', 'A'], dodge: ['Q', 'B'], air: ['Space', 'A'], guard: ['right click', 'LB'], rise: ['right click and press Space', 'LB and press A'], blow: ['left click', 'RB'] };
 const SAY = {
   'uisce:sprint': ['Skating', 'Hold # to skate, over water too'], 'cloch:sprint': ['The Charge', 'Hold # to charge'], 'gaoth:sprint': ['The Wind’s Run', 'Hold # to run on the wind'],
   'cloch:guard': ['The Wall', 'Hold # and stone comes up before you'], 'cloch:rise': ['The Pillar', 'Hold #: stone comes up under you'], 'cloch:blow': ['The Crack', 'Hold #, then let go: the ground opens before you'],

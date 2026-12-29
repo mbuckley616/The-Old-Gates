@@ -33,7 +33,7 @@
    "say": [
     {
      "when": "New",
-     "text": "SPEAK UP!\n\nSorry. It’s the wheel. It’s not going, is it. I never get used to it."
+     "text": "SPEAK UP!\n\nSorry. I shout because the mill wheel’s so loud. Only it’s stopped, hasn’t it? I never get used to it."
     }
    ],
    "does": [],
@@ -53,7 +53,7 @@
      "act": false
     },
     {
-     "label": "I’ve been up the tower at Greywatch.",
+     "label": "I met your eldest, up the tower at Greywatch.",
      "to": "tell",
      "when": "you have met the miller’s child, and have not told her",
      "does": [],
@@ -72,13 +72,13 @@
    "say": [
     {
      "when": "New",
-     "text": "The sluice was left up, the night of the big rain. It was an accident. I SAID it was an accident."
+     "text": "Somebody left the sluice open, the night of the big rain, and the flood broke the wheel. It was an accident. I SAID it was an accident."
     }
    ],
    "does": [],
    "opts": [
     {
-     "label": "Who left it up?",
+     "label": "Who left it open?",
      "to": "who",
      "when": "",
      "does": [],
@@ -92,7 +92,7 @@
      "act": false
     },
     {
-     "label": "I’ve been up the tower at Greywatch.",
+     "label": "I met your eldest, up the tower at Greywatch.",
      "to": "tell",
      "when": "you have met the miller’s child, and have not told her",
      "does": [],
@@ -124,7 +124,7 @@
      "act": false
     },
     {
-     "label": "I’ve been up the tower at Greywatch.",
+     "label": "I met your eldest, up the tower at Greywatch.",
      "to": "tell",
      "when": "you have met the miller’s child, and have not told her",
      "does": [],
@@ -143,7 +143,7 @@
    "say": [
     {
      "when": "New",
-     "text": "My eldest’s at my sister’s, in Ironhaven. It’s good for them. It’s busy. They don’t get time to write."
+     "text": "I do now. My eldest’s staying at my sister’s, in Ironhaven. It’s good for them. They’re so busy there that they don’t get time to write."
     }
    ],
    "does": [],
@@ -163,7 +163,7 @@
      "act": false
     },
     {
-     "label": "I’ve been up the tower at Greywatch.",
+     "label": "I met your eldest, up the tower at Greywatch.",
      "to": "tell",
      "when": "you have met the miller’s child, and have not told her",
      "does": [],
@@ -188,7 +188,7 @@
    "does": [],
    "opts": [
     {
-     "label": "I’ve been up the tower at Greywatch.",
+     "label": "I met your eldest, up the tower at Greywatch.",
      "to": "tell",
      "when": "you have met the miller’s child, and have not told her",
      "does": [],
@@ -226,7 +226,7 @@
      "act": false
     },
     {
-     "label": "I’ve been up the tower at Greywatch.",
+     "label": "I met your eldest, up the tower at Greywatch.",
      "to": "tell",
      "when": "you have met the miller’s child, and have not told her",
      "does": [],
@@ -251,7 +251,7 @@
    "does": [],
    "opts": [
     {
-     "label": "I’ve been up the tower at Greywatch.",
+     "label": "I met your eldest, up the tower at Greywatch.",
      "to": "tell",
      "when": "you have met the miller’s child, and have not told her",
      "does": [],
@@ -270,13 +270,13 @@
    "say": [
     {
      "when": "New",
-     "text": "Sixty turns to a loaf. Wat’s buying oats, I hear. That’s nice for the horses."
+     "text": "I’m grinding by hand. It takes sixty turns to make one loaf. Wat’s spending his money on oats, I hear. That’s nice for the horses."
     }
    ],
    "does": [],
    "opts": [
     {
-     "label": "I’ve been up the tower at Greywatch.",
+     "label": "I met your eldest, up the tower at Greywatch.",
      "to": "tell",
      "when": "you have met the miller’s child, and have not told her",
      "does": [],
@@ -301,7 +301,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Thin?"
+     "text": "In Greywatch? Are they thin?"
     }
    ],
    "does": [],
@@ -350,7 +350,7 @@
    "say": [
     {
      "when": "New",
-     "text": "That’s a den of thieves. I’ll go tonight. I’ll shout up."
+     "text": "That tower’s full of thieves. I’ll go tonight. I’ll stand at the bottom and shout."
     }
    ],
    "does": [
@@ -448,7 +448,7 @@
    "say": [
     {
      "when": "New",
-     "text": "I went. I shouted all the way up the path, so they’d know it was only me.\n\nThere was a blanket up there, folded. It was still warm."
+     "text": "I went to the tower. I shouted all the way up the path, so they’d know it was only me.\n\nThey’d gone. There was just a blanket, folded, and it was still warm."
     }
    ],
    "does": [],
