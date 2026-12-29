@@ -28,6 +28,7 @@ const V3 = THREE.Vector3, M4 = THREE.Matrix4;
 export const HOLD = { near: 3, far: 15, under: 2.5, take: 0.4 };
 const _v = new V3(), _l = new V3(), _q = new V3(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
 
+const someone = (o) => [G.actors, G.foes].some((l) => (l || []).some((a) => a && a.pos === o));
 export class Deck {
   /* `out(x, z)`: how far a point of its own space is outside its outline, under 0 within; `reach`: the radius about its middle
      past which it is never asked; `low`: the lowest floor that holds one aboard */
@@ -147,7 +148,9 @@ export class Deck {
     { const x = a.vel.x, z = a.vel.z; a.vel.x = x * c + z * s; a.vel.z = -x * s + z * c; }
     if (a.rollYaw !== undefined) a.rollYaw += w;
     if (a.man) { const m = a.man; _q.set(m.x0, m.y0, m.z0); this.at3(_q, k); m.x0 = _q.x; m.y0 = _q.y; m.z0 = _q.z; this.at2(m, k); }
-    for (const n of ['goal', 'lost', 'heardAt', 'firm', 'clearAt', 'faceTo', 'lookAt']) { const o = a[n]; if (o && typeof o === 'object' && !o.pos && !o.isActor) this.at2(o, k); }
+    /* (one you talk to is faced by their own place, the very one that has them where they are, and they are carried for themselves: carried for you as well, everybody spoken to aboard crept
+       forward along the deck for as long as the talk lasted, and the raiders' captain with his axe held out went back to his mark over and over; Session 4001) */
+    for (const n of ['goal', 'lost', 'heardAt', 'firm', 'clearAt', 'faceTo', 'lookAt']) { const o = a[n]; if (o && typeof o === 'object' && !o.pos && !o.isActor && !(n === 'faceTo' && someone(o))) this.at2(o, k); }
     if (act) { if (act.aimYaw === +act.aimYaw) act.aimYaw += w; if (act.pb) this.at3(act.pb, k); if (act.pt) this.at3(act.pt, k); }
     if (a.airPin && a.airPin.pin) this.at2(a.airPin.pin, k);
     if (a.down) { if (a.down.pin) this.at2(a.down.pin, k); if (a.down.at) this.at2(a.down.at, k); }
