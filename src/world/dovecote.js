@@ -31,12 +31,12 @@ export const DOVECOTE = {
   steps: { n: 14, tread: 0.128 },
   ragged: 0.78,
   door: { a: Math.PI / 2, hw: 0.6, h: 2.0 },
-  deck: { r: 1.15, y: 8.9 },
+  deck: { r: 1.2, y: 8.9 },
   heap: { out: 11, hw: 1.35 },
   manor: { x: 17, z: 15, hx: 9, hz: 4.5, yaw: -0.25 },
   well: [6, 13],
   from: [17, 10],
-  chest: [0, -0.62],
+  chest: [0, -0.72],
 };
 const P0 = DOVECOTE;
 export function doveAt(lx, lz, P = P0) { const c = Math.cos(P.yaw), s = Math.sin(P.yaw); return [P.x + lx * c + lz * s, P.z - lx * s + lz * c]; }
@@ -203,7 +203,7 @@ export function buildDovecote(scene, P = P0) {
     }
     for (let i = 0; i < 46; i++) {
       const lx = R.range(x0 + 0.2, x1 + 1.5), lz = R.range(-hw - 1.8, hw + 1.8), on = Math.abs(lz) < hw ? yAt(Math.min(lx, x1)) : g(lx, lz) + (1 - Math.abs(lz) / (hw + 2)) * Math.max(0, yAt(Math.min(lx, x1)) - g(lx, lz)) * 0.6;
-      const lime = R() < 0.14, sz = R.range(0.18, 0.42); M.ink(R.pick(lime ? LIME : STONE), lime ? SURF.plaster : SURF.ruin, 0.1); box(lx, on + sz * 0.4, lz, sz * R.range(1, 1.6), sz * 0.6, sz, R.range(-1, 1));
+      const lime = R() < 0.14, sz = R.range(0.18, 0.42); M.ink(lime ? 0xb2ab9c : R.pick(STONE), lime ? SURF.plaster : SURF.ruin, 0.1); box(lx, on + sz * 0.4, lz, sz * R.range(1, 1.6), sz * 0.6, sz, R.range(-1, 1));
     }
     const [mx, mz] = W((x0 + x1) / 2, 0), L = x1 - x0;
     Z.floor(mx, mz, L / 2 + 0.1, hw, yaw, (lx) => B + yAt((x0 + x1) / 2 + lx) + 0.05);
