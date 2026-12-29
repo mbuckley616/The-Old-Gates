@@ -1,0 +1,88 @@
+{
+ "name": "The captains’ man",
+ "title": "Draft, 29 Dec. The second ledge of the iron mine. He guards the weight, and is the captains’ man.",
+ "kind": "draft",
+ "order": 151,
+ "build": "",
+ "at": "2026-12-29T07:00:00.000Z",
+ "src": "docs/story/talk/draft-mark-winch.json",
+ "starts": [
+  {
+   "when": "when the captains have given you leave to use the weight",
+   "to": "may"
+  },
+  {
+   "when": "any other time",
+   "to": "no"
+  }
+ ],
+ "nodes": {
+  "no": {
+   "say": [
+    {
+     "when": "",
+     "text": "No. The weight’s the captains’. So is the adamant, and every bit that comes off it. I count them. I don’t know you, and nor do the captains."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What’s the old stone on the sledge?",
+     "to": "stone",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "All right.",
+     "to": null,
+     "when": "",
+     "does": []
+    }
+   ]
+  },
+  "may": {
+   "say": [
+    {
+     "when": "",
+     "text": "They say you may. Stand clear of the rope."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I will.",
+     "to": null,
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "What’s the old stone on the sledge?",
+     "to": "stone",
+     "when": "",
+     "does": []
+    }
+   ]
+  },
+  "stone": {
+   "say": [
+    {
+     "when": "once the old stone has woken",
+     "text": "That’s the Lodger. It was here before the mine. All it ever did was glow a bit. Now it’s humming, and I’ve been told to watch that as well. Nobody’s told me what I do if it moves."
+    },
+    {
+     "when": "any other time",
+     "text": "That’s the Lodger. It was here before the mine. Every man who’s worked down here has had a go at it with a pick, and there’s not a mark on it. That one I don’t have to count."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "All right.",
+     "to": null,
+     "when": "",
+     "does": []
+    }
+   ]
+  }
+ }
+}

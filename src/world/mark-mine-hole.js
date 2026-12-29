@@ -26,6 +26,7 @@ export function shutters(W, zone, bar, tub) {
   const log = (x, y0, y1, r, i) => bar(W, [x, y0, Z0 + 0.03 * (i % 2)], [x, y1, Z0 + 0.03 * (i % 2)], r, WOOD[i % 3]); let i = 0;
   for (const x of [-2.42, -2.03, -1.64, -1.22]) { log(x, Y - 0.3, Y + 3.45 + 0.14 * (i % 3), 0.2, i++); log(-x, Y - 0.3, Y + 3.5 - 0.12 * (i % 3), 0.2, i++); }
   for (const y of [2.42, 2.81, 3.2]) bar(W, [-2.5, Y + y, Z0 - 0.02], [2.5, Y + y + 0.05 * (i++ % 2), Z0 - 0.02], 0.2, WOOD[i % 3]);
+  bar(W, [-1.7, Y + 3.6, Z0 - 0.04], [1.7, Y + 3.62, Z0 - 0.04], 0.21, WOOD[1]); /* (the crown of the arch, where light showed over the others: Session 4092) */
   for (const s of [-1, 1]) log(s * 0.93, Y - 0.2, Y + 2.4, 0.12, i++);
   /* and whatever else there was, nailed on as it came to hand */
   for (const [x0, y0, x1, y1, z] of [[-2.7, 1.0, -0.95, 1.5, 0.27], [-2.6, 3.45, 0.7, 2.5, 0.27], [2.75, 2.2, 1.0, 1.35, 0.27], [2.6, 3.0, -0.4, 3.42, 0.31], [2.7, 0.55, 1.05, 0.9, 0.27]]) bar(W, [x0, Y + y0, Z0 + z], [x1, Y + y1, Z0 + z], 0.075, WOOD[i++ % 3]);
