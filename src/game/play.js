@@ -18,6 +18,7 @@ import { HELD } from './moves.js';
 import { Shots, STRAIGHT } from './shots.js';
 import { Save } from './save.js';
 import { spawnFoes } from '../actors/foes.js';
+import { earned } from '../actors/clearing.js';   /* whether a chain's last blow is paid in full (Session 4077) */
 import { asleep, abedLabel, knock } from '../actors/folk-day.js';   /* one who is abed, at their door (Session 3588) */
 import { HALL, SITES, tierAt, roomAt } from '../world/layout.js';
 import { GATE_CHESTS } from '../world/oldgate.js';
@@ -512,7 +513,7 @@ export const Play = {
     wireQuests(); buildProps();
     const p = G.player;
     // what practice has taught the hand
-    p.dmgMod = (tgt, def) => { let k = 1; if (def.third && perk('blade', 25)) k *= 1.25; if (tgt.mode === 'stagger' && perk('blade', 75)) k *= 1.5; if (p.answer && G.t - p.answer < 4 && perk('guard', 75)) { k *= 1.5; p.answer = 0; } if (def.word && perk('arcana', 50)) k *= 1.25; return k; };
+    p.dmgMod = (tgt, def) => { let k = def.plain && !earned(tgt, p) ? def.plain / def.dmg : 1; /* (the last blow of a chain; Session 4077) */ if (def.third && perk('blade', 25)) k *= 1.25; if (tgt.mode === 'stagger' && perk('blade', 75)) k *= 1.5; if (p.answer && G.t - p.answer < 4 && perk('guard', 75)) { k *= 1.5; p.answer = 0; } if (def.word && perk('arcana', 50)) k *= 1.25; return k; };
     p.postMod = (def) => (def.big && perk('blade', 50) ? 1.5 : 1);
     p.stamMod = (def) => (def.light && perk('blade', 100) ? 0.67 : 1);
     // the bow: what is in the quiver, an arrow loosed, and the arrows a body gives back when it falls (game/shots.js)
