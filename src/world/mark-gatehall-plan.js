@@ -26,13 +26,13 @@ export const STAIR = { e: 1, x0: 98.2, x1: 102.6, lo: 48, hi: 120, z0: 53, z1: 1
 /* and its fellow in the west wall, from the landing the second weight comes down to up to the middle walk, whose bars the second hauls up */
 export const STAIR2 = { e: -1, x0: 98.2, x1: 102.6, lo: 48, hi: 97, z0: 53, z1: 92, y0: LOW, y1: MID, a: 49.5, b: 95.5 };
 export const stairY = (T, z) => T.y0 + (T.y1 - T.y0) * Math.min(1, Math.max(0, (z - T.z0) / (T.z1 - T.z0)));
-/* the open stairs: along `x` or `z`, from a foot at `a` to a head at `b`; `u`, the two sides of it */
+/* the open stairs: along `x` or `z`, from a foot at `a` to a head at `b`; `u`, the two sides of it. The two by a wall go back into its niches: whoever stepped off behind them was in a pit with no way out */
 export const FLIGHTS = [
-  { along: 'z', a: 112, b: 76, u: [-89.7, -84.7], y0: 0, y1: LOW },
+  { along: 'z', a: 112, b: 76, u: [-95.8, -84.7], y0: 0, y1: LOW },
   /* (beside where the third comes to lie, for whoever is on it) */
-  { along: 'x', a: 22, b: 56, u: [-89.7, -84.64], y0: 0, y1: LOW }, { along: 'x', a: -68, b: -25, u: [-99.7, -94.7], y0: 0, y1: 24 }, { along: 'x', a: -15, b: 30, u: [-99.7, -94.7], y0: 24, y1: NORTH },
+  { along: 'x', a: 22, b: 56, u: [-89.7, -84.64], y0: 0, y1: LOW }, { along: 'x', a: -68, b: -25, u: [-105.8, -94.7], y0: 0, y1: 24 }, { along: 'x', a: -15, b: 30, u: [-105.8, -94.7], y0: 24, y1: NORTH },
 ];
-export const REST = { x: -80, z: -70 }, PINS = [[66.8, -69], [53.2, -69], [71.4, -88.2]];
+export const REST = { x: -80, z: -70 }, PINS = [[66.8, -69], [57.6, -67.8], [71.4, -88.2]] /* (the second clear of the hatch's stair, whose head is at 53, -68: it stood in the mouth of it) */;
 /* the weights: each one hewn mass 19.2 m high and across, whose top is a floor. `top`: that floor's height as it hangs, and when it has come down. `square`: how square its outline is (2 is round; it is
    the power of a superellipse). `body`: its outline's breadth, down from its top: [y, share] */
 export const SIDE = 9.6, DEEP = 19.2;

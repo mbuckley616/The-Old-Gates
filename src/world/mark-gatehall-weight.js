@@ -52,7 +52,7 @@ export class Weight {
     const s = SIDE, F = (x0, x1, z0, z1, y, k) => { const x = (x0 + x1) / 2, z = (z0 + z1) / 2, f = b.floor(x, z, (x1 - x0) / 2, (z1 - z0) / 2, 0, y, true); if (k) f.in = (lx, lz) => this.within(x + lx, z + lz, k); return f; }, B = (x0, x1, y0, y1, z0, z1) => b.box((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, 0, y0, y1), g = s + 0.13, m = 7.6;
     /* (its floor laps over the four centimetres between it and a walk: whoever stepped across them was in the air for that step) */
     for (const [x0, x1, z0, z1] of [[-g, g, -5.6, g], [-g, g, -g, -8.1], [-g, -7.4, -8.1, -5.6], [-0.9, g, -8.1, -5.6]]) { F(x0, x1, z0, z1, 0, 1.014); if (z0 > -8 || x0 > -1) B(Math.max(-m, x0), Math.min(m, x1), -1.2, -0.06, Math.max(-m, z0), Math.min(m, z1)); }
-    F(-8, 8, -8.1, 8, -8.4); b.floor(-0.2, -6.85, 7.2, 1.25, 0, (x) => -8.4 * (x + 7.2) / 14.4, true); B(-7.6, -1, -8.4, -4.6, -5.75, -5.45);
+    b.floor(0, -0.05, 8, 8.05, 0, -8.4); b.floor(-0.2, -6.85, 7.2, 1.25, 0, (x) => -8.4 * (x + 7.2) / 14.4); B(-7.6, -1, -8.4, -4.6, -5.75, -5.45);
     /* its skin, a piece to every fifteen degrees */
     for (let i = 0; i < 24; i++) {
       const a = (i + 0.5) * Math.PI / 12, p = this.rim(a - Math.PI / 24, 0.915), q = this.rim(a + Math.PI / 24, 0.915), dx = q[0] - p[0], dz = q[1] - p[1], w = (y0, y1, k = 1, d = 0.78) => b.box((p[0] + q[0]) / 2 * k, (p[1] + q[1]) / 2 * k, Math.hypot(dx, dz) / 2 * k + 0.02, d, Math.atan2(-dz, dx), y0, y1);
