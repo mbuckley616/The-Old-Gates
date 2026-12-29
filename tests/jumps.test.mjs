@@ -1469,6 +1469,22 @@ try {
   t.check('the companion’s jump has a soldier at your side and no other game has: what fights you goes for him, blows pass between them, and he is set beside you again when you are far off',
     mate.made && mate.team === 'ally' && mate.row === 'soldier' && mate.near < 6 && mate.drawn >= 1 && mate.blows >= 1 && mate.fought && mate.back < 12 && mate.gone, JSON.stringify(mate));
 
+  // the towns' maps (Session 3975; ui/townmap.js): his note of 28 Dec 2026, "It's really hard to know what doors are actually portals". Asked of the doors the game itself opens, whichever they are by then
+  const maps = await page.evaluate(async () => {
+    const { allSpots } = await import('/src/game/play.js'), T = G.townMap, was = G.noDraw, out = { bad: [], signs: {} }; G.noDraw = true; const said = (s) => { try { return String(s.label); } catch (e) { return ''; } };
+    for (const id of ['ashenmoor', 'hearthwick', 'ironhaven', 'coeur', 'portclare']) {
+      G.jump('map-' + id); G.run(3, 1 / 30); const t = T.townBy(id), [x0, x1, z0, z1] = t.box, P = T.placesIn(id), inside = (q) => q.x >= x0 && q.x <= x1 && q.z >= z0 && q.z <= z1;
+      /* what opens: the game's own spots, and the doors of the houses one walks into, by the leaf that hangs there */
+      const doors = allSpots().filter((s) => s.door && s.zone === t.region && inside(s) && !/^climb out/i.test(said(s))), leaves = id === 'ashenmoor' ? G.built.doors.filter((d) => d.id.indexOf(':') < 0 && inside(d)) : [], signs = P.filter((p) => !/^(stall|shrine|quay|person)$/.test(p.kind) && !p.let);
+      for (const d of [...doors, ...leaves]) if (!signs.some((p) => Math.hypot(p.x - d.x, p.z - d.z) < (d.mesh ? 2.5 : 3.1))) out.bad.push(id + ': no sign at ' + d.id);
+      if (id !== 'hearthwick') for (const p of signs) if (!/oratory/.test(p.id) && ![...doors, ...leaves].some((d) => Math.hypot(p.x - d.x, p.z - d.z) < 2.5)) out.bad.push(id + ': a sign and no door, ' + p.id);
+      for (const p of P) if (!p.name || !T.SIGNS[p.kind] || /undefined|NaN/.test(p.name + p.line + p.x + p.z)) out.bad.push(id + ': ' + JSON.stringify(p)); out.signs[id] = signs.length;
+      const c = T.townSheet(id, 400), d = c && c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let dark = 0, light = 0; for (let i = 0; d && i < d.length; i += 4) { if (d[i] < 110) dark++; else if (d[i] > 200) light++; } if (!d || dark < 60 || light < 4000) out.bad.push(id + ': its sheet is blank, ' + dark + ', ' + light);
+    }
+    G.jump('map-portclare'); G.run(3, 1 / 30); out.shut = T.placesIn('portclare').filter((p) => !p.open).map((p) => p.id).join(); G.jump('crypt'); G.run(10, 1 / 30); G.noDraw = was; return out;
+  });
+  t.check('the map of a town has a sign on every door there that opens and on no other, each with a name, and a locked one is shown as shut', !maps.bad.length && Object.values(maps.signs).every((n) => n > 1) && maps.shut === 'coast-shuthouse', JSON.stringify(maps).slice(0, 900));
+
   // his second note of 9 Dec (Session 3185): the mouse banks a glider as the keys do. The view pushed to one side is a
   // turn held for as long as it is left there. It was caught up by the body in a quarter of a second, and the bank ended
   const mouse = await page.evaluate(() => {

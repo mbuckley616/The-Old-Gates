@@ -11,6 +11,11 @@
 export const MUTE = ['stone_near'];
 export const SETS = [
 /* ---- never heard ---- */
+['You', 3988, 'The cold', `
+cold_breath@0.8 A long breath in the cold
+cold_shudder@0.9 You shiver, and your teeth chatter
+*cold_plunge You fall into a freezing sea
+*cold_heart Your heart, as the sea kills you`],
 ['Magic, by gate', 3912, 'What a gate gives you to cast', `
 air_blast The blast before the air stops
 air_stop The air stops
