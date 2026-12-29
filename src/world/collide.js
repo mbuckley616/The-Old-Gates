@@ -119,7 +119,7 @@ export class Zone {
       const dx = x - f.x, dz = z - f.z; if (Math.abs(dx) > f.r || Math.abs(dz) > f.r) continue;
       if (typeof f.y !== 'function' && !(f.y > g && f.y <= feet + 0.65)) continue;   /* a level one that is under what is found, or out of reach overhead: whatever its outline (Session 3771) */
       const lx = dx * f.c - dz * f.s, lz = dx * f.s + dz * f.c;
-      if (Math.abs(lx) > f.hx + SEAM || Math.abs(lz) > f.hz + SEAM || (f.in && !f.in(lx, lz))) continue;   /* `in`: a floor that holds only inside an outline of its own (world/climb.js; Session 3469) */
+      if (Math.abs(lx) > f.hx + SEAM || Math.abs(lz) > f.hz + SEAM || (f.in && !f.in(lx, lz, feet))) continue;   /* `in`: a floor that holds only inside an outline of its own (world/climb.js; Session 3469); told whose feet ask, for one of many heights (world/mark-tops.js; Session 4076) */
       const y = typeof f.y === 'function' ? f.y(lx, lz) : f.y;
       if (y > g && y < feet + SHY && y > feet + (f.high ? 0.1 : 0.65)) this.shy = true;
       if (f.high && (feet < y - 0.1 || feet > y + 0.6 + drop)) { if (y < feet && y > this.fell) this.fell = y; continue; }
