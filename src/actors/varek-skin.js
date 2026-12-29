@@ -68,7 +68,7 @@ function relief(x, y) {
   return d * sm(0.085, 0.062, ax);
 }
 /* the eye's opening, in degrees on the ball: the upper lid heavy and low over the iris, straighter than an almond, falling to its outer corner */
-const HALF = 60 * D, bow = (a, e) => Math.pow(Math.max(0, 1 - (a / HALF) * (a / HALF)), e), lidUp = (a, sx) => 15.5 * D * bow(a, 0.5) * (1 - 0.12 * sx * (a / HALF)) - 0.05 * sx * a, lidLo = (a, sx) => -20 * D * bow(a, 0.8) - 0.05 * sx * a;
+const HALF = 60 * D, bow = (a, e) => Math.pow(Math.max(0, 1 - (a / HALF) * (a / HALF)), e), lidUp = (a, sx) => 13 * D * bow(a, 0.5) * (1 - 0.12 * sx * (a / HALF)) - 0.05 * sx * a, lidLo = (a, sx) => -20 * D * bow(a, 0.8) - 0.05 * sx * a;
 /* the face's skin goes over the ball as skin does: round the opening it lies on it, and everywhere else it is whichever of the two stands further out */
 const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
 function overBall(x, y, z) {
