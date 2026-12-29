@@ -1,30 +1,20 @@
 /* global THREE */
-/* The white bears (Session 4016; the Mark, piece 14). docs/regions/the-mark.md: "White bears that hunt in pairs: one holds your eye while the
-   other comes round." After OG-031's, in this game's own drawing. Two bodies, one hunt: everything the pair knows is in one object they share
-   (`hunt`), and each is a foe of actors/foes.js whose row brings its own mind (`own`), so no table of the game's hears of them.
-
-   THE HUNT, before a blow. The first (`:a`, the eye) stands in the open where it can be seen. Come within `SEE` metres and it stops, turns its whole
-   front to you and stands up on its hind legs, without a sound, and it does not come. It is not threatening you, it is being looked at. The second
-   (`:b`, the flank) has been lying in the snow off to one side; it gets up and comes round, low, to the side you have your back to. What gives it
-   away, and any one is enough: the first keeps glancing past you at where it is; it leaves tracks; it breathes, and its breath stands in the air; and
-   it huffs, `WARN` seconds before it runs. Go back beyond `LOSE` metres while it is only being looked at and they let you go.
-   THE FIGHT. One is on you, with its paws; the other goes round at `RING` metres to your back, huffs, and runs in. When its run is over it is the one on
-   you and the other goes round. Never two blows at once: the one waits for the other's to be done. Hurt one badly and it gives way, and the other comes
-   between. Kill one and the other stands over it for a breath, which is the time to drink or to strike; then it is alone, and quicker.
-   So the answer is to keep both in front of you: walk toward the side the second is on, and it has no back to come at. Every number is a first guess */
-import { G, say } from '../game/ctx.js';
+/* The white bear (Session 4016; one, and larger, since Session 4081; the Mark, piece 14): its body, how it carries itself and its row. How it hunts and what it fights with
+   is mark-wild-hunt.js. After OG-031's, in this game's own drawing. It is a foe of actors/foes.js whose row brings its own mind (`own`), so no table of the game's hears of it. There are
+   four, each alone and hundreds of metres from the next (`HOMES`, mark-wild.js). Every number is a first guess */
+import { G } from '../game/ctx.js';
 import { makeSkeleton, bodyMaterial } from '../actors/rig.js';
 import { Builder, lay, shade, mix, norm, keptShape } from '../actors/builder.js';
-import { BearAnim, BEAR, BEAR_MOVES } from '../actors/bear.js';
-import { pressed, answered, clearingDue, cleared } from '../actors/clearing.js';
-import { clamp, damp, dampAngle, angDelta, rng, TAU } from '../core/util.js';
+import { BearAnim, BEAR } from '../actors/bear.js';
+import { rng, smooth, TAU } from '../core/util.js';
 import { walker } from './mark-wild-tracks.js';
 import { lock, pelt } from './mark-wild-hair.js';
+import { think, fresh, MIND, WALK } from './mark-wild-hunt.js';
 
-const V3 = THREE.Vector3, _h = new V3(), M = BEAR_MOVES;
+const V3 = THREE.Vector3, _h = new V3();
 
 /* ---------------- the body ----------------
-   Not the brown bear in white: longer, with no hump, the rump the highest of it; a long neck and a small flat head with a bowed nose carried low at the
+   Not the brown bear in white: longer, with no hump but a great thickness through the shoulder and the forelegs (Session 4081), the rump the highest of it; a long neck and a small flat head with a bowed nose carried low at the
    end of it; ears set close; forepaws like snowshoes; and a coat that hangs in a skirt from its flanks and is iced at the ends */
 const BONES = [
   ['hips', null, 0, 1.36, 0.86], ['spine', 'hips', 0, 1.36, 0.1], ['chest', 'spine', 0, 1.34, -0.66], ['neck', 'chest', 0, 1.36, -1.2], ['head', 'neck', 0, 1.36, -1.92], ['jaw', 'head', 0, 1.25, -1.98],
@@ -33,7 +23,7 @@ const BONES = [
   ['hlU', 'hips', 0.44, 1.24, 0.9], ['hlL', 'hlU', 0.46, 0.6, 1.0], ['hrU', 'hips', -0.44, 1.24, 0.9], ['hrL', 'hrU', -0.46, 0.6, 1.0],
 ];
 const SHORT = 0.88, JOINTS = BONES.map(([n, up, x, y, z]) => [n, up, x, y, z * SHORT]);   /* drawn a tenth longer than it stands: a body too long for its depth read as an otter's in a leap */
-/* the two: the eye is old and yellowed, scarred over the nose; the flank is whiter and lighter made */
+/* two of them to look at: one old and yellowed, scarred over the nose; one whiter */
 export const LOOKS = [{ fur: 0xd9cfb6, dark: 0x9a927f, ice: 0xf2f4f6, scar: true }, { fur: 0xe9e9e6, dark: 0xa7b0ba, ice: 0xffffff, scar: false }];
 function* shape(o) {
   const { fur, dark, ice } = o, skin = 0x1a1818, claw = 0x2a2724, tooth = 0xe6dfc6, gum = 0x2c1a1e;
@@ -47,10 +37,10 @@ function* shape(o) {
     { p: [0, 1.26, 1.04], ru: 0.62, rv: 0.58, rvF: 0.54, w: ['hips', 1], c: body(1.3) },
     { p: [0, 1.22, 0.5], ru: 0.66, rv: 0.57, rvF: 0.6, w: ['hips', 0.4, 'spine', 0.6], c: body(1.3) },
     { p: [0, 1.2, -0.06], ru: 0.68, rv: 0.57, rvF: 0.66, w: ['spine', 0.6, 'chest', 0.4], c: body(1.3) },
-    { p: [0, 1.2, -0.56], ru: 0.66, rv: 0.6, rvF: 0.66, w: ['chest', 1], c: body(1.3) },
-    { p: [0, 1.22, -0.92], ru: 0.55, rv: 0.52, rvF: 0.56, w: ['chest', 1], c: body(1.3) },
-    { p: [0, 1.28, -1.2], ru: 0.43, rv: 0.42, w: ['chest', 0.5, 'neck', 0.5], c: body(1.25) },
-    { p: [0, 1.33, -1.5], ru: 0.34, rv: 0.35, w: ['neck', 1], c: body(1.25) },
+    { p: [0, 1.22, -0.56], ru: 0.75, rv: 0.67, rvF: 0.7, w: ['chest', 1], c: body(1.3) },
+    { p: [0, 1.24, -0.92], ru: 0.68, rv: 0.61, rvF: 0.62, w: ['chest', 1], c: body(1.3) },
+    { p: [0, 1.28, -1.2], ru: 0.51, rv: 0.49, w: ['chest', 0.5, 'neck', 0.5], c: body(1.25) },
+    { p: [0, 1.33, -1.5], ru: 0.37, rv: 0.38, w: ['neck', 1], c: body(1.25) },
     { p: [0, 1.35, -1.78], ru: 0.28, rv: 0.28, w: ['neck', 0.6, 'head', 0.4], c: body(1.25) },
     { p: [0, 1.36, -1.94], ru: 0.24, rv: 0.24, w: H, c: body(1.25) },
   ];
@@ -83,9 +73,9 @@ function* shape(o) {
   for (const s of [1, -1]) {
     const fu = s > 0 ? 'flU' : 'frU', fl = s > 0 ? 'flL' : 'frL', hu = s > 0 ? 'hlU' : 'hrU', hl = s > 0 ? 'hlL' : 'hrL', x = 0.5 * s, xh = 0.46 * s;
     const fore = [
-      { p: [0.3 * s, 1.6, -0.72], ru: 0.16, rv: 0.28, w: ['chest', 1], c: body(1.4) }, { p: [0.4 * s, 1.44, -0.76], ru: 0.26, rv: 0.4, w: ['chest', 0.75, fu, 0.25], c: body(1.3) },
-      { p: [0.49 * s, 1.16, -0.8], ru: 0.29, rv: 0.36, w: ['chest', 0.3, fu, 0.7], c: body(1.1) }, { p: [0.5 * s, 0.88, -0.8], ru: 0.25, rv: 0.29, w: [fu, 1], c: body(0.9) },
-      { p: [x, 0.62, -0.8], ru: 0.225, rv: 0.25, w: [fu, 0.5, fl, 0.5], c: body(0.7) }, { p: [x, 0.3, -0.82], ru: 0.21, rv: 0.225, w: [fl, 1], c: body(0.4) },
+      { p: [0.3 * s, 1.6, -0.72], ru: 0.21, rv: 0.34, w: ['chest', 1], c: body(1.4) }, { p: [0.45 * s, 1.44, -0.76], ru: 0.32, rv: 0.47, w: ['chest', 0.75, fu, 0.25], c: body(1.3) },
+      { p: [0.53 * s, 1.16, -0.8], ru: 0.34, rv: 0.42, w: ['chest', 0.3, fu, 0.7], c: body(1.1) }, { p: [0.52 * s, 0.88, -0.8], ru: 0.285, rv: 0.33, w: [fu, 1], c: body(0.9) },
+      { p: [x, 0.62, -0.8], ru: 0.25, rv: 0.28, w: [fu, 0.5, fl, 0.5], c: body(0.7) }, { p: [x, 0.3, -0.82], ru: 0.21, rv: 0.225, w: [fl, 1], c: body(0.4) },
       { p: [x, 0.13, -0.92], ru: 0.275, rv: 0.35, w: [fl, 1], c: body(0.35) }, { p: [x, 0, -0.94], ru: 0.27, rv: 0.35, w: [fl, 1], c: shade(dark, 0.7) } ];
     B.tube(fore, { seg: 10 }); legs.push([fore, 64, [0.18, 0.32]]);
     for (let k = 0; k < 5; k++) { const cx = x + (k - 2) * 0.098, cz = -1.2 + Math.abs(k - 2) * 0.035; B.ellipsoid([cx, 0.08, cz + 0.02], [0.058, 0.07, 0.09], body(0.4), [fl, 1], { ws: 6, hs: 4 }); B.tube([{ p: [cx, 0.09, cz - 0.03], ru: 0.022, rv: 0.026, w: [fl, 1], c: claw }, { p: [cx, 0.07, cz - 0.11], ru: 0.015, rv: 0.018, w: [fl, 1], c: claw }, { p: [cx, 0, cz - 0.18], ru: 0.002, rv: 0.002, w: [fl, 1], c: 0x5a544a }], { u: U, v: V, seg: 5 }); }
@@ -119,7 +109,7 @@ function* shape(o) {
   yield; const geo = B.geometry(), nor = geo.attributes.normal; for (const [at, v] of B.lit) for (let i = 0; i < 3; i++) nor.setXYZ(at + i, v[0], v[1], v[2]); return geo;
 }
 export function buildWhite(i = 0) {
-  const o = LOOKS[i], skel = makeSkeleton(JOINTS), mesh = new THREE.SkinnedMesh(keptShape('whitebear' + i, () => shape(o)), bodyMaterial());
+  const o = LOOKS[i], skel = makeSkeleton(JOINTS), mesh = new THREE.SkinnedMesh(keptShape('whitebear4081:' + i, () => shape(o)), bodyMaterial());
   mesh.add(skel.root); mesh.bind(new THREE.Skeleton(skel.list)); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
   const root = new THREE.Group(); root.add(mesh); root.rotation.order = 'YXZ'; return { root, mesh, bones: skel.bones, list: skel.list };
 }
@@ -127,13 +117,14 @@ export function buildWhite(i = 0) {
 /* how it moves is the bear's (actors/bear.js), and three things of its own laid over it: `low`, belly to the snow, as it comes round; `lie`, all the way
    down with its chin out along the ground; `tall`, up on its hind legs with its arms hung and nothing said */
 class Anim extends BearAnim {
-  constructor(rig, sc, r) { super(rig, sc, r); this.low = 0; this.lie = 0; this.tall = 0; this.to = { low: 0, lie: 0, tall: 0 }; }
+  constructor(rig, sc, r) { super(rig, sc, r); this.nz = this.b.neck.position.z; this.low = 0; this.lie = 0; this.tall = 0; this.to = { low: 0, lie: 0, tall: 0 }; }
   update(dt, s) {
-    super.update(dt, s); if (s.mode === 'dead') return;
+    super.update(dt, s); if (s.mode === 'dead') { this.b.neck.position.z = this.nz; return; } this.b.neck.position.z = this.nz;
     const k = 1 - Math.exp(-3.2 * dt), b = this.b; for (const n of ['low', 'lie', 'tall']) this[n] += ((s.action || s.mode === 'stagger' ? 0 : this.to[n]) - this[n]) * k;
     const A = s.action, d = A && A.def, t = A ? A.t : 0, leap = d && (d.pose === 'swipe' || d.pose === 'bite' ? 1 : d.pose === 'charge' && d.leap !== undefined && t > d.leap - 0.1 && t < d.land + 0.3 ? 1.3 : 0) || 0; this.tuck = (this.tuck || 0) + (leap - (this.tuck || 0)) * (1 - Math.exp(-14 * dt));
     /* its haunches come up under it as it strikes, and never trail right out behind */
     for (const n of ['hl', 'hr']) { const u = b[n + 'U'].rotation, l = b[n + 'L'].rotation; u.x = Math.max(u.x, -0.62) + 0.5 * this.tuck; l.x -= 0.62 * this.tuck; }
+    if (d && (d.pose === 'haul' || d.pose === 'hauling' || d.pose === 'drift')) this.own(d, t);
     const { low, lie, tall } = this, down = Math.max(low * 0.36, lie * 0.72); if (down + tall < 0.01) return;
     b.hips.position.y -= down;
     for (const n of ['fl', 'fr']) { b[n + 'U'].rotation.x += down * 1.7 + lie * 0.35; b[n + 'L'].rotation.x -= down * 2.3 + lie * 0.1; }
@@ -142,111 +133,28 @@ class Anim extends BearAnim {
     if (tall > 0.01) { const r = tall * 1.12; b.hips.rotation.x += r; b.hips.position.y += tall * 0.12; b.hips.position.z -= tall * 0.45; b.neck.rotation.x -= r * 0.62; b.head.rotation.x -= r * 0.42; for (const n of ['hl', 'hr']) b[n + 'U'].rotation.x -= r; for (const [n, q] of [['fl', 1], ['fr', -1]]) { b[n + 'U'].rotation.x -= 0.25 * tall; b[n + 'U'].rotation.z += 0.16 * q * tall; b[n + 'L'].rotation.x -= 0.5 * tall; } }
     this.root.updateMatrixWorld(true);
   }
+  /* the blows that are its own (mark-wild-hunt.js), laid over it as it stands braced */
+  own(d, t) {
+    const b = this.b, up = (a, c) => smooth(a, c, t); this.root.updateMatrixWorld(true);
+    if (d.pose === 'haul') {
+      /* down on its elbows with the neck drawn back into the shoulders and the head turned on its side; out, all of it, along the ground; and back slowly if there was nothing there */
+      const w = up(0.05, 0.5) * (1 - up(0.72, 0.84)), o = up(0.72, 0.86) * (1 - up(1.15, 1.9)); b.hips.position.y -= 0.16 * w + 0.22 * o; b.hips.position.z += 0.34 * w - 0.42 * o; b.chest.rotation.x += -0.12 * w - 0.2 * o;
+      b.neck.rotation.x += 0.42 * w - 0.3 * o; b.neck.position.z = this.nz + 0.14 * w - 0.34 * o; b.head.rotation.x += -0.5 * w + 0.3 * o; b.head.rotation.z += 0.62 * w + 0.9 * o * (1 - up(0.98, 1.2)); b.jaw.rotation.x = -0.72 * (up(0.3, 0.7) * (1 - up(0.9, 0.98)));
+      for (const n of ['fl', 'fr']) { b[n + 'U'].rotation.x += 0.35 * w + 0.7 * o; b[n + 'L'].rotation.x -= 0.6 * w + 0.6 * o; }
+    } else if (d.pose === 'hauling') {
+      const h = 1 - up(d.off + 0.1, d.off + 0.6), th = up(d.back, d.off), sh = Math.sin(t * 17) * 0.13 * (1 - th) * h; b.hips.position.y -= 0.1 * h; b.neck.rotation.x += (0.1 + 0.5 * th) * h; b.neck.rotation.y += sh; b.head.rotation.x += 0.2 * h; b.head.rotation.y += sh * 2; b.head.rotation.z += 0.4 * h; b.chest.rotation.y += 0.5 * th * h; b.jaw.rotation.x = -0.24 * (t < d.off ? 1 : 1 - up(d.off, d.off + 0.3));
+    } else { const w = up(0.04, 0.36) * (1 - up(0.4, 0.55)), g = up(0.4, 0.55) * (1 - up(0.75, 1.1)); b.hips.rotation.x += 0.42 * w; b.hips.position.y -= 0.1 * w; b.neck.rotation.x -= 0.3 * w + 0.35 * g; for (const n of ['hl', 'hr']) b[n + 'U'].rotation.x -= 0.42 * w; for (const n of ['fl', 'fr']) { b[n + 'U'].rotation.x += -0.5 * w + 1.25 * g; b[n + 'L'].rotation.x += -0.4 * w + 0.1 * g; } }
+  }
 }
 
-/* ---------------- the hunt ---------------- */
-export const HUNT = { see: 36, lose: 47, near: 13, warn: 0.85, ring: 11.5, swap: 0.24, most: 14, least: 5, found: 3.2, stand: 2.6, turn: 4.2, first: 3.4, back: 1.15, slow: 0.999 };
-const mateOf = (f) => (f.mate && !f.mate.gone && G.foes.includes(f.mate) ? f.mate : (f.mate = G.foes.find((o) => o.id === f.row.mate) || null));
-/* one object a pair, made by whichever thinks first */
-function huntOf(f) { const m = mateOf(f); if (f.hunt && (!m || m.hunt === f.hunt)) return f.hunt; const h = (m && m.hunt) || f.hunt || { stage: 'rest', t: 0, on: null, onT: 0, took: 0, huff: 0, side: 1, over: 0, glance: 0 }; f.hunt = h; if (m) m.hunt = h; return h; }
-const to = (h, s) => { h.stage = s; h.t = 0; };
-const still = (f, dt) => { f.vel.x = damp(f.vel.x, 0, 7, dt); f.vel.z = damp(f.vel.z, 0, 7, dt); };
-const face = (f, x, z, dt, k = 3) => { f.yaw = dampAngle(f.yaw, Math.atan2(f.pos.x - x, f.pos.z - z), k, dt); };
-function breath(f, dt, k) {
-  if (!G.fx || G.noDraw) return; f.airT2 = (f.airT2 || 1) - dt; if (f.airT2 > 0) return; f.airT2 = (f.ai === 'fight' ? 0.9 : 2.3) * (0.85 + Math.random() * 0.3); f.anim.head(_h); const s = f.fx, c = f.fz;
-  for (let i = 0; i < 6; i++) { const q = 0.5 + i * 0.22; G.fx.soft.emit(_h.x + s * 0.7, _h.y, _h.z + c * 0.7, s * q + (Math.random() - 0.5) * 0.2, 0.18 + Math.random() * 0.2, c * q + (Math.random() - 0.5) * 0.2, 1.2 + Math.random() * 0.8, (0.1 + i * 0.02) * k, 0.92, 0.95, 1, 0.5, 0, 1.2, 0.7); }
-}
-const alive = (f) => !!f && !f.dead && !f.gone;
-/* both turn on you: the one that runs in, and the one that was being looked at */
-function spring(h, by, other, quick) { by.aggro(true); if (alive(other)) { other.aggro(true); other.cool = Math.max(other.cool, 1.4); } h.on = quick ? by : alive(other) ? other : by; h.onT = 0; h.took = 0; h.huff = 0; to(h, 'fight'); }
-
-function think(f, dt, tg, d) {
-  const h = huntOf(f), m = mateOf(f), eye = f.row.eye, A = f.anim, mine = !alive(m) || eye; if (mine) h.t += dt; f.foot(f.pos.x, f.pos.z, f.yaw, f.pos.y, f.grounded); breath(f, dt, 1);
-  f.gaze = null;
-  if (f.ai === 'fight') { if (h.stage !== 'fight' && h.stage !== 'over' && h.stage !== 'alone') { spring(h, f, m, true); } A.to.low = A.to.tall = A.to.lie = 0; return fight(f, h, m, dt, tg, d); }
-  if (f.ai === 'return') { A.to.low = A.to.tall = A.to.lie = 0; if (h.stage !== 'rest') { h.stage = 'rest'; h.t = 0; } if (alive(m) && m.ai === 'fight') { m.ai = 'return'; m.release(); } return false; }
-  if (f.mode !== 'move' || f.act) return false;
-  /* ---- before a blow */
-  const near = tg && !tg.dead ? d : 1e9;
-  if (h.stage === 'fight' || h.stage === 'over' || h.stage === 'alone') to(h, 'rest');
-  if (!alive(m)) { A.to.lie = 0; return false; }   /* one left by itself is a bear as any other */
-  if (h.stage === 'rest') {
-    A.to.tall = 0; A.to.low = 0; A.to.lie = eye ? 0 : 1;
-    if (eye && near < HUNT.see && !(tg.sneak && near > HUNT.near)) { const c = (f.fx * (tg.pos.x - f.pos.x) + f.fz * (tg.pos.z - f.pos.z)) / (d || 1); if (c > -0.2 || near < 16) { h.look = (h.look || 0) + dt; if (h.look > 0.4) { h.look = 0; to(h, 'eye'); f.goal = null; const r = (m.pos.x - tg.pos.x) * -(tg.pos.z - f.pos.z) + (m.pos.z - tg.pos.z) * (tg.pos.x - f.pos.x); /* the side it is on already: never across your eyes */ h.side = r > 0 ? 1 : -1; h.huff = 0; } } else h.look = 0; }
-    if (eye) return false; still(f, dt); f.yaw = dampAngle(f.yaw, f.home.yaw, 2, dt); if (f.distHome() > 1.5) { A.to.lie = 0; f.steer(f.home.x, f.home.z, 1.6, dt); }
-    if (near < 5) { spring(h, f, m, true); }   /* walked on to it where it lay */
-    return true;
-  }
-  /* 'eye': the one stands, the other goes round */
-  if (!tg || near > HUNT.lose || tg.dead) { if (eye) to(h, 'rest'); return true; }
-  if (eye) {
-    still(f, dt); face(f, tg.pos.x, tg.pos.z, dt); A.to.tall = h.t > 0.5 ? 1 : 0; A.to.lie = A.to.low = 0;
-    /* it holds your eye; and every so often its own goes past you */
-    h.glance -= dt; if (h.glance <= -0.9) h.glance = 1.9; f.gaze = h.glance < 0 ? m.headPos(_g) : tg.headPos(_g);
-    if (near < HUNT.near * 0.62) spring(h, f, m, true);
-    return true;
-  }
-  /* the flank: a wide way round, to the side of you that is turned from the first */
-  const bx = tg.pos.x - m.pos.x, bz = tg.pos.z - m.pos.z, bl = Math.hypot(bx, bz) || 1, sx = -bz / bl * h.side, sz = bx / bl * h.side, wx = tg.pos.x + sx * HUNT.near + bx / bl * 4, wz = tg.pos.z + sz * HUNT.near + bz / bl * 4;
-  A.to.lie = 0; A.to.low = 1; const left = Math.hypot(wx - f.pos.x, wz - f.pos.z), seen = (tg.fx * (f.pos.x - tg.pos.x) + tg.fz * (f.pos.z - tg.pos.z)) / (d || 1) > 0.55 && d < 24;
-  if (h.huff > 0) { still(f, dt); face(f, tg.pos.x, tg.pos.z, dt, 9); h.huff -= dt; if (h.huff <= 0) { spring(h, f, m, false); f.cool = 0; if (f.token()) { f.begin(M.CHARGE, tg, d); h.on = f; } } return true; }
-  if (h.t < 0.9) { still(f, dt); face(f, wx, wz, dt); return true; }
-  /* looked straight at, it stops where it is and lies flat: it is found out, and it knows it; look for long and it comes */
-  if (seen && left > 5) { h.found = (h.found || 0) + dt; still(f, dt); face(f, tg.pos.x, tg.pos.z, dt); A.to.lie = 1; if (h.found < HUNT.found) return true; }
-  const ready = left < 2.4 || h.t > HUNT.most || near < 8 || (h.found || 0) >= HUNT.found;
-  if (ready && near < 26 && (h.t > HUNT.least || near < 8)) { h.huff = HUNT.warn; h.found = 0; say('bear_huff', f.pos, 1); return true; }
-  if (!f.stepT || f.stepT < G.t) { f.stepT = G.t + 1.1; say('mw_creep', f.pos, 0.8); }
-  /* never through you: the way round is kept outside `near` */
-  let gx = wx, gz = wz; const px = f.pos.x - tg.pos.x, pz = f.pos.z - tg.pos.z, pl = Math.hypot(px, pz) || 1; if (left > 7) { const a = Math.atan2(pz, px), b = Math.atan2(wz - tg.pos.z, wx - tg.pos.x), q = clamp(angDelta(a, b), -0.5, 0.5), r = Math.max(HUNT.near, pl * 0.93); gx = tg.pos.x + Math.cos(a + q) * r; gz = tg.pos.z + Math.sin(a + q) * r; }
-  f.steer(gx, gz, left > 9 ? 4.6 : 3, dt); return true;
-}
-const _g = new V3();
-/* in the fight: true when it has seen to itself this frame */
-function fight(f, h, m, dt, tg, d) {
-  const both = alive(m); if (!tg) return false;
-  if (!both) {
-    /* the other is down. It goes to it, and stands; that is yours to use. Then it is alone */
-    if (h.stage === 'fight') { to(h, 'over'); if (f.act && f.act.def !== M.MAUL && f.act.def !== M.MAUL2) { f.act = null; } f.release(); say('bear_groan', f.pos, 0.9); }
-    if (h.stage === 'over') {
-      if (f.act || f.mode !== 'move') return false; const dead = m && m.dead ? m : null, l = dead ? f.dist(dead) : 0;
-      if (dead && l > 2.8 && l < 26 && h.t < 3) f.steer(dead.pos.x, dead.pos.z, 5, dt); else still(f, dt); if (dead) f.gaze = dead.pos; f.anim.to.low = 0.55; f.cool = 0.2; if (h.t < HUNT.stand + (dead ? Math.min(1.5, l * 0.1) : 0)) return true;
-      to(h, 'alone'); f.rate = HUNT.back; f.turn = BEAR.turn; f.begin(M.RAGE, tg, d); return true;
-    }
-    return false;
-  }
-  if (f.ai !== 'fight' || m.ai !== 'fight') { if (m.ai === 'idle') m.aggro(true); return false; }
-  if (f.row.eye) h.onT += dt;
-  if (!alive(h.on)) h.on = f;
-  if (h.on === f || f.act || f.mode !== 'move') return false;
-  /* it goes round to your back, and it is not in a hurry; then it says so, and runs */
-  const o = h.on, ax = tg.pos.x - o.pos.x, az = tg.pos.z - o.pos.z, al = Math.hypot(ax, az) || 1, gx = tg.pos.x + ax / al * HUNT.ring, gz = tg.pos.z + az / al * HUNT.ring, px = f.pos.x - tg.pos.x, pz = f.pos.z - tg.pos.z, a = Math.atan2(pz, px), b = Math.atan2(gz - tg.pos.z, gx - tg.pos.x), q = angDelta(a, b);
-  if (h.huff > 0) { still(f, dt); face(f, tg.pos.x, tg.pos.z, dt, 9); h.huff -= dt; if (h.huff <= 0) { if (busy(o) || (tg.down && tg.down.by) || !f.token()) h.huff = 0.12; else { h.on = f; h.onT = 0; h.took = 0; f.begin(d < 5.5 ? M.SWIPE : M.CHARGE, tg, d); o.cool = Math.max(o.cool, 1.2); } } return true; }
-  if (h.onT > HUNT.turn && Math.abs(q) < 0.7 && d > 6.5 && !busy(o) && !tg.down) { h.huff = HUNT.warn; say('bear_huff', f.pos, 1); f.anim.to.low = 1; return true; }
-  if (d < 7 && Math.abs(q) < 1.2) { const l = d || 1; f.vel.x = damp(f.vel.x, px / l * 4, 7, dt); f.vel.z = damp(f.vel.z, pz / l * 4, 7, dt); face(f, tg.pos.x, tg.pos.z, dt); return true; }
-  const st = clamp(q, -0.6, 0.6), r = Math.max(HUNT.ring, Math.min(d * 0.95, 16)); if (Math.abs(q) < 0.12 && Math.abs(d - HUNT.ring) < 1.5) { still(f, dt); face(f, tg.pos.x, tg.pos.z, dt, 5); } else { f.steer(tg.pos.x + Math.cos(a + st) * r, tg.pos.z + Math.sin(a + st) * r, 5.6, dt); } return true;
-}
-const busy = (o) => !!o.act && o.act.def.pose !== 'roar' && o.act.def.pose !== 'rage';
-/* its blows are the bear's own; which, and when, is the pair's. A pair does not roar as it turns on you: one of them has been silent on purpose */
-const MIND = {
-  aggro() {}, after(f, a, tg) { const h = f.hunt; f.beast0.after(f, a, tg); if (h && h.on === f) h.onT = Math.max(h.onT, 0); },
-  tick(f, dt, tg, d) { if (f.ai !== 'fight') { f.anim.to.low = f.anim.to.low || 0; } f.beast0.tick(f, dt, tg, d); if (f.hunt && f.hunt.stage !== 'alone') f.rageDue = false; },
-  pace(f, sp, dir, d) { return f.beast0.pace(f, sp, dir, d); },
-  pick(f, d, tg) {
-    const h = f.hunt, m = mateOf(f); if (!alive(m)) return f.beast0.pick(f, d, tg);
-    if (h.on !== f || tg.down || busy(m) || h.huff > 0) return null; const reach = d - tg.radius;
-    if (d >= M.CHARGE.minRange) { const l = d || 1, flee = (tg.vel.x * (tg.pos.x - f.pos.x) + tg.vel.z * (tg.pos.z - f.pos.z)) / l; if (flee > 4) return reach <= 9 ? M.CHASE : null; return h.onT > 2.5 && reach <= M.CHARGE.range && G.t - (f.chargeT ?? -99) > 7 ? ((f.chargeT = G.t), M.CHARGE) : null; }
-    if (reach > M.SWIPE.range * 0.94) return null; f.stopped = 0; const hit = pressed(f, M.PARKED); answered(f); if (f.last !== M.CRASH && clearingDue(f, M.PARKED)) { cleared(f); return M.CRASH; }
-    return !hit && f.last !== M.SLAM && rng('ai:' + f.id + ':' + f.swingN).chance(0.35) ? M.SLAM : M.SWIPE;
-  },
-};
-G.on('blocked', (tgt, att) => { if (att && att.k && att.k.beast === MIND && att.act && att.act.def.pose === 'swipe') att.stopped = 1; });
-/* one hurt badly while it was the one on you gives way, and the other comes between */
-function hurt(f) { const h = f.hunt, m = mateOf(f); if (!h || h.stage !== 'fight' || h.on !== f || !alive(m)) return; const was = f.hp0 ?? f.hpMax; h.took += Math.max(0, was - f.hp) / f.hpMax; f.hp0 = f.hp; if (h.took >= HUNT.swap && !busy(f)) { h.took = 0; h.on = m; h.onT = 0; h.huff = 0; m.cool = Math.min(m.cool, 0.4); f.release(); say('bear_groan', f.pos, 0.6); } }
-
+/* ---------------- its row ---------------- */
+export const SIZE = 1.3;   /* it was 1.14: a seventh and a little more */
+function breath(dt) { const f = this; if (!G.fx || G.noDraw) return; f.airT2 = (f.airT2 || 1) - dt; if (f.airT2 > 0) return; f.airT2 = (f.ai === 'fight' ? 0.9 : 2.3) * (0.85 + Math.random() * 0.3); f.anim.head(_h); const s = f.fx, c = f.fz; for (let i = 0; i < 7; i++) { const q = 0.5 + i * 0.22; G.fx.soft.emit(_h.x + s * 0.8, _h.y, _h.z + c * 0.8, s * q + (Math.random() - 0.5) * 0.2, 0.18 + Math.random() * 0.2, c * q + (Math.random() - 0.5) * 0.2, 1.2 + Math.random() * 0.8, 0.11 + i * 0.024, 0.92, 0.95, 1, 0.5, 0, 1.2, 0.7); } }
 function attach(f, T) {
-  const i = f.row.eye ? 0 : 1; f.rig = buildWhite(i); f.anim = new Anim(f.rig, f.scale * (i ? 1.05 : 1.14), T); f.beast0 = BEAR.beast; f.heavies = false; f.through = 0.6; f.dmgMod = (o, def) => (def.name === 'bear_bite' ? 0.62 : 1.08); /* (held down by one of two is worse than by one: its teeth are given less) */ f.rate = HUNT.slow; f.foot = walker(0.95, 0.42, 0.62, 0.52);
-  const reset = f.reset.bind(f); f.reset = (...q) => { reset(...q); f.rate = HUNT.slow; f.hp0 = f.hpMax; f.rageDue = false; if (f.hunt) { f.hunt.stage = 'rest'; f.hunt.t = 0; f.hunt.huff = 0; f.hunt.on = null; } };
+  f.rig = buildWhite(f.row.coat || 0); f.anim = new Anim(f.rig, f.scale * SIZE, T); f.heavies = false; f.through = 0.6; f.foot = walker(1.05, 0.48, 0.74, 0.62); f.breath = breath; f.hunt = fresh();
+  const rs = f.reset.bind(f); f.reset = (...q) => { rs(...q); const off = f.hunt.off; Object.assign(f.hunt, fresh(), { off }); f.gripped = null; f.rageDue = false; f.rate = 1; f.chargeT = f.haulT = undefined; };
 }
-const KIND = { ...BEAR, hp: 285, power: 20, armor: 0.12, posture: 130, radius: 1.0, height: 2.0, nose: 2.6, mass: 6, sight: 34, leash: 75, turn: 6.5, keep: 3.6, gap: [0.7, 1.3], beast: MIND, think, hurt, attach, voice: '', gold: [0, 0], loot: [], name: 'White Bear' };
-/* the pair, by the place each keeps: `a` stands in the open, `b` lies off to one side of the way to it */
-export const pair = (id, a, b) => [['a', a, 'b'], ['b', b, 'a']].map(([k, [x, z, yaw], other], i) => ({ kind: 'whitebear', id: `mark:wild:bear:${id}:${k}`, mate: `mark:wild:bear:${id}:${other}`, eye: i === 0, x, z, yaw, zone: 'mark', own: KIND, alone: true, grade: 4, asIs: true }));
+/* until it comes at a walk nothing on the screen tells of it, and nor does anything while it is behind its own snow */
+const hid = (f) => { const h = f.hunt; return !!h && !f.dead && (f.ai === 'fight' ? h.stage === 'gone' && !h.seen : h.stage === 'rest' || h.stage === 'trail'); };
+const KIND = { ...BEAR, hid, hp: 600, power: 30, armor: 0.14, posture: 210, radius: 1.12, height: 2.25, nose: 2.95, mass: 7, walk: 1.5, sight: 85, leash: WALK.leash, turn: 6.2, keep: 3.9, gap: [0.4, 0.95], beast: MIND, think, attach, voice: '', gold: [0, 0], loot: [], idle: 'stand', name: 'White Bear' };
+export const bear = (id, [x, z, yaw], coat = 0) => ({ kind: 'whitebear', id: 'mark:wild:bear:' + id, x, z, yaw, coat, zone: 'mark', own: KIND, alone: true, grade: 4, asIs: true });

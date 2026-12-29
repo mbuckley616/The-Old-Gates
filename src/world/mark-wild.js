@@ -1,4 +1,6 @@
-/* global THREE */
+/* global THREE
+   Since Session 4081 (his notes of 29 Dec 2026) no bear hunts in a pair: there are four, each alone on a moor of its own (`AT.bears.homes`), and how one hunts is mark-wild-hunt.js; the captain's
+   great axe is mark-wild-axe.js */
 /* The Mark, piece 14: the wild (Session 4016). docs/regions/the-mark.md, "In the wild": "White bears that hunt in pairs: one holds your eye while the other
    comes round. Trolls asleep under snow, which look like boulders until you are close. Captains who fight you one to one, inside a ring of shields that
    pushes you back in." Three fights, each where it lives, off the road and in sight of it: the bears on the moor over Port Blackhand
@@ -8,19 +10,22 @@
    None of it is nearer than 45 m to a road; every place and number is a first guess */
 import { Mesher } from './kit.js';
 import { lambert } from '../render/shared.js';
+import { G } from '../game/ctx.js';
 import * as Land from './land.js';
 import { mapMark } from './mapmarks.js';
 import { rng, sat, smooth, TAU } from '../core/util.js';
-import { pair } from './mark-wild-bear.js';
+import { bear } from './mark-wild-bear.js';
+import { afar, trod, blowing } from './mark-wild-hunt.js';
 import { troll, lump } from './mark-wild-troll.js';
 import { captain, makeRing, ring, RING } from './mark-wild-ring.js';
-import { makeTracks, walker, fill } from './mark-wild-tracks.js';
+import { makeTracks, walker, fill, print } from './mark-wild-tracks.js';
 import './mark-wild-sounds.js';
 import { give, equip } from '../game/state.js';
 
 /* where each is. `shelf`: a level piece of the slope under the pass, for a troll to have room on */
 export const AT = {
-  bears: { eye: [512, 500, 1.5], flank: [500, 476, 2.2], fire: [483, 503] },
+  /* one to a moor, and each a long way from a road, a door or anybody's fire: east of the port road, the heath over the farm, the western moor, and behind the loch */
+  bears: { homes: { moor: [648, 562, 1.4], heath: [200, 560, 0.4], west: [-300, 520, 2.2], north: [-290, -312, 0.9] }, fire: [483, 503] },
   shelf: { x: 290, z: -470, r: 24, y: 171 }, trolls: [[290, -477, 2.6], [540, -280, 0.4]], camp: [271, -456], camp2: [521, -262],
   ring: [740, -320], gate: 0.9, ringfire: [727, -299],
 };
@@ -56,11 +61,20 @@ function* build(g, zone) {
   const m = M.mesh('mark:wild:things'); m.castShadow = m.receiveShadow = true; g.add(m);
   return { fires, smokes: fires.map((f) => ({ x: f.x, y: f.y + 0.7, z: f.z, k: 0.6 })) };
 }
+/* the two links: a moor with its bear 80 metres behind you, and the way it went laid in the snow; and the same bear near */
+const FOLLOWED = { at: [560, 528, 1.25], bear: [636, 553], way: [[541, 548], [545, 536], [547, 522], [553, 508], [568, 500], [588, 504], [606, 518], [622, 536], [636, 553]] }, NEAR = { at: [560, 528, -1.89], bear: [592, 538.5] };
+const whiteBear = () => G.foes.find((f) => f.id === 'mark:wild:bear:moor' && !f.dead);
+function followed() {
+  const f = whiteBear(), W = FOLLOWED.way; let left = 0, side = 1; for (let i = 1; i < W.length; i++) { const [ax, az] = W[i - 1], [bx, bz] = W[i], l = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(ax - bx, az - bz); for (let s = left; s < l; s += 1.05) { const u = s / l, x = ax + (bx - ax) * u, z = az + (bz - az) * u; side = -side; print(x + Math.cos(yaw) * 0.48 * side, z - Math.sin(yaw) * 0.48 * side, yaw, 0.74, 0.62); } left = 0; }
+  if (f) { f.pos.set(FOLLOWED.bear[0], Land.heightAt(...FOLLOWED.bear), FOLLOWED.bear[1]); f.yaw = f.yawTo(G.player); Object.assign(f.hunt, { stage: 'trail', t: 0, crossed: true }); }
+}
+/* the bears that are too far off for the game to step them; and one who has been behind a door is lost to all of them */
+let was = 0; function hunts(dt, p) { const gap = G.t - was; was = G.t; for (const f of G.foes) { if (f.type !== 'whitebear' || !f.hunt) continue; if (gap > 5 && f.ai !== 'idle' && !f.dead) f.reset(); else if (gap > 5) f.hunt.stage = 'rest'; afar(f, dt, p); } }
 /* you leave tracks too */
 const foot = walker(0.74, 0.1, 0.34, 0.24);
-function tick(dt, p) { if (!p) return; ring()?.tick(dt, p); fill(); if (!p.dead && p.mode === 'move') foot(p.pos.x, p.pos.z, p.yaw, p.pos.y, p.grounded); }
+function tick(dt, p) { if (!p) return; ring()?.tick(dt, p); fill(); trod(p); blowing(dt, p); hunts(dt, p); if (!p.dead && p.mode === 'move') foot(p.pos.x, p.pos.z, p.yaw, p.pos.y, p.grounded); }
 
-mapMark('mark', 'The White Bears’ Moor', 512, 500, 'wood', { near: 60 });
+mapMark('mark', 'The White Bear’s Moor', 512, 500, 'wood', { near: 60 });
 mapMark('mark', 'The Drifts', SH.x, SH.z, 'wood', { near: 60 });
 mapMark('mark', 'The Ring of Shields', ...AT.ring, 'post', { near: 60 });
 
@@ -70,14 +84,15 @@ export const WILD = {
     { box: [AT.ring[0] - 22, AT.ring[0] + 22, AT.ring[1] - 22, AT.ring[1] + 22], y: (x, z, h) => { const k = smooth(22, 12, Math.hypot(x - AT.ring[0], z - AT.ring[1])); return k > 0 ? h + (90.4 + (h - 90.4) * 0.12 - h) * k : h; } }],
   clear: [{ x: SH.x, z: SH.z, r: 34 }, { x: 540, z: -280, r: 26 }, { x: 740, z: -320, r: 24 }, { x: AT.ringfire[0], z: AT.ringfire[1], r: 6 }, { x: 505, z: 495, r: 38 }],
   paint: (T) => { T.disc(...AT.ring, 9.5, '#700000', 3); },
-  foes: [...pair('moor', AT.bears.eye, AT.bears.flank), troll(0, AT.trolls[0]), troll(1, AT.trolls[1]), captain(CAPTAIN, AT.ring, 0)],
-  names: [[SH.x, SH.z, 40, 'The Drifts'], [...AT.ring, 24, 'The Ring of Shields'], [508, 494, 45, 'The White Bears’ Moor']],
+  foes: [...Object.entries(AT.bears.homes).map(([id, at], i) => bear(id, at, i % 2)), troll(0, AT.trolls[0]), troll(1, AT.trolls[1]), captain(CAPTAIN, AT.ring, 0)],
+  names: [[SH.x, SH.z, 40, 'The Drifts'], [...AT.ring, 24, 'The Ring of Shields'], [508, 494, 45, 'The White Bear’s Moor']],
   views: [{ jump: 'mark-wild-ring', name: 'The Mark, the ring of shields' }],
   jumps: ({ seasoned, S }) => {
     /* one who has come this far north: level 12, in Ironhaven's steel and a wolf's collar */
     const worn = () => { seasoned(); for (const id of ['steel_sword', 'iron_shield', 'studded_coat', 'fur_cloak']) { give(id, 1, true); equip(id); } const c = S.c, k = c.skills; k.blade = [50, 0]; k.guard = [38, 0]; k.acrobatics = [34, 0]; k.athletics = [32, 0]; c.level = 12; Object.assign(c.bonus, { hp: 90, stam: 35, mp: 160 }); c.marks = 0; c.points = 0; }, row = (name, what, at, say, hour = 10.5) => ({ name, what, hour, zone: 'mark', say, at, setup() { worn(); } });
     return {
-      'mark-wild-bears': row('The Mark: two white bears', 'A fire on the moor. One bear stands up and looks at you. The other is coming round', [469, 512, -1.42], 'Watch where the first one looks.'),
+      'mark-wild-bears': { ...row('The Mark: something is following you', 'One white bear, and great tracks across the snow before you that are not yours. It is behind you, a long way off, and it is coming', FOLLOWED.at, 'Those are not your tracks. There is a fire ahead.'), open() { followed(); } },
+      'mark-wild-bear-near': { ...row('The Mark: the white bear, the fight', 'The white bear alone, thirty metres off and already looking at you', NEAR.at, 'Keep it in front of you.'), open() { const f = whiteBear(); if (f) { f.pos.set(NEAR.bear[0], Land.heightAt(...NEAR.bear), NEAR.bear[1]); f.yaw = f.yawTo(G.player); Object.assign(f.hunt, { stage: 'come', t: 0 }); } } },
       'mark-wild-troll': row('The Mark: the drifts', 'A field of boulders with snow on them. One of them is not a boulder', [269, -452, -0.95], 'One of these is breathing.'),
       'mark-wild-ring': row('The Mark: the ring of shields', 'Nine with shields stand in a ring, and a captain waits in the middle. Walk in, and it shuts', [729.5, -300.5, -0.62], 'Walk in at the gap, or walk away.'),
     };
