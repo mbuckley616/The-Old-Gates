@@ -83,7 +83,7 @@ export const GERVASE = {
     hammer: { tell: [['', 'He takes the hammer, feels the weight of it, and hands it back.']], say: [['', 'That’s a smith’s hammer. Whose is it?']], opts: [['He was called Bram.', 'bram']] },
     bram: { say: [['', 'Then he can launch her.']], opts: [['(You go to the post.)', null]] },
     launched: { say: [['', 'She isn’t leaking. I’ve checked twice. So I’ve nothing to do tomorrow.']], opts: [['Come with me.', 'come'], ['Thank you.', 'thanks']] },
-    come: { say: [['', 'No. I’ve been to sea.']], opts: [['Thank you.', 'thanks'], ['(You leave.)', null]] },
+    come: { say: [['', 'No. I’ve been to sea already.']], opts: [['Thank you.', 'thanks'], ['(You leave.)', null]] },
     thanks: { say: [['', 'Bring her back. That’s all the thanks there is in it.']], opts: [['(You leave.)', null]] },
     after: { say: [['', 'How’s she steering? She always pulled a bit to the left. I never wrote it down.']], opts: [['(You leave.)', null]] },
   },

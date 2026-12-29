@@ -27,7 +27,7 @@ export const HODGE = {
       ],
     },
     her: {
-      say: [['', 'That’s Dorcas. I’m Hodge. I ride her with the post. The inn we were at caught fire, so I cut her rope to let her out, and we left by different doors.']],
+      say: [['', 'That’s Dorcas. I’m Hodge. We carry the post. The inn we were at caught fire, so I cut her rope to let her out, and we left by different doors.']],
       opts: [
         ['What’s on the saddle?', 'bag'],
         ['Why wait here?', 'wait'],

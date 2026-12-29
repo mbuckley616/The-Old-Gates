@@ -79,7 +79,7 @@
    "say": [
     {
      "when": "New",
-     "text": "It’s for one of the nine riders who went north. I have all their names. I don’t know what day any of them died."
+     "text": "It’s for one of the nine riders who went north. I have all their names. I need a day to put after each one."
     }
    ],
    "does": [],
@@ -118,7 +118,7 @@
    "say": [
     {
      "when": "New",
-     "text": "If nobody knows the day, then I’m only guessing that they’re dead. It takes me an hour to cut one letter. I won’t do that for a guess."
+     "text": "Without a day, I’m only guessing. It takes me an hour to cut one letter. I won’t do that for a guess."
     }
    ],
    "does": [],
@@ -175,7 +175,7 @@
    "say": [
     {
      "when": "New",
-     "text": "This one’s still blank. I still need to know the day."
+     "text": "This one’s still blank. I still need a day."
     }
    ],
    "does": [],
@@ -200,7 +200,7 @@
    "say": [
     {
      "when": "New",
-     "text": "They’ve sold the horses, so they want the riders’ names cut. I told them nobody knows what day those men died.\n\nI’ve cut one anyway. They’d paid."
+     "text": "They’ve sold the horses, so they want the riders’ names cut. I told them I haven’t got a day for any of them.\n\nI’ve cut one anyway. They’d paid."
     }
    ],
    "does": [],
@@ -306,7 +306,7 @@
    "say": [
     {
      "when": "New",
-     "text": "That was Osmund. He rode out on the third of Haysel, and he lived eleven days. So he died on the fourteenth.\n\nThat’s all I needed."
+     "text": "That was Osmund. He rode out on the third of Haysel, and he lived eleven days. So it was the fourteenth.\n\nThat’s all I needed."
     }
    ],
    "does": [
