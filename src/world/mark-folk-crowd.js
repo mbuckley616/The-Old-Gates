@@ -5,6 +5,7 @@ import { G } from '../game/ctx.js';
 import { Townsfolk } from './ironhaven-folk-crowd.js';
 import { along } from './ironhaven-folk-ways.js';
 import { Patrol } from './patrol.js';
+import { Watch } from './mark-folk-watch.js';
 import { WAYS, PLACES, PEOPLE, INDOORS, ANVILS } from './mark-folk-plan.js';
 import { lookName } from './mark-folk-body.js';
 import { front, level, on } from './mark-plan.js';
@@ -37,9 +38,12 @@ export class Markfolk extends Townsfolk {
     yield* super.raise(B, zone, plan); this.far.mesh.name = 'mark:folk:far';
     /* the small figures of those far off: only the ones before the camera, and none past 260 m */
     const F = this.far, put = F.put; F.put = (x, y, z, ...r) => { const c = G.camera.position; G.camera.getWorldDirection(_d); const dx = x - c.x, dz = z - c.z; if (dx * _d.x + dz * _d.z > -6 && dx * dx + dz * dz < 67600) put.call(F, x, y, z, ...r); };
+    const end = F.end; F.end = () => { if (this.on) Watch.afar(F); end.call(F); };   /* the watch, where they are too far off for a body */
   }
   /* every place here says its height, so who stands in something is asked of those too */
   clear() { for (const id in this.at) { const a = this.at[id]; if (a.hide || a.seat || a.kneel || a.edge !== undefined) continue; if (!a.anvil) a.y = this.zone.groundAt(a.x, a.z, a.y + 0.4); const v = this.out(a); if (v && v.d < 0.6) { a.x = v.x; a.z = v.z; } } }
+  /* (one with their feet in the baths sits on the pool's own rim, which is stone) */
+  stuck() { return super.stuck().filter((q) => !/:pool/.test(q)); }
   /* nobody but those with a lantern sets out before it is light */
   times() { for (const c of this.people) { const L = c.legs; if (!L.length) continue; let was = c.o.lantern ? -9 : 5 + (c.i % 14) * 0.09; for (const g of L) { const t = this.way(c, g).total / c.pace / 100; g.at = Math.max(g.due - t, was); was = g.at + t + (c.o.dwell ?? 0.2); } c.over = was - 24 - L[0].at; } }
   soldiers() {
