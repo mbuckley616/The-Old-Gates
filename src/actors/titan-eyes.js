@@ -15,8 +15,8 @@ import { angDelta, clamp, damp, lerp, rng, sat, smooth, TAU } from '../core/util
 const V3 = THREE.Vector3, W = Walk.W, _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3(), _l = new V3(), _o = new V3(), _s = new V3(), _q = new V3(), UP = new V3(0, 1, 0), DOWN = new V3(0, -1, 0);
 export const TE = {
   x: 3.64, y: 70.5, z: 15.5, half: [2.1, 1.5] /* an eye, in a face's own frame */, stung: [3, 3, 2] /* blows a face takes before his hand comes */, near: 13 /* nearer than this one strikes with all one has */, shuts: { after: 4, secs: 2.6 } /* struck from afar */,
-  scoop: { every: 2, tell: 1.7, slide: 0.5, reach: 17, take: 5.6, lies: 3.2 }, look: 9, first: 15, warn: 1.3, lift: [1.5, 3.2, 21],
-  smack: [{ tell: 1.75, lock: 0.42, fall: 0.2, self: 1, r: 5.4 }, { tell: 1.55, lock: 0.36, fall: 0.18, self: 1.45, r: 4.7, again: 0.95 }, { tell: 2.5, feel: 1.15, lock: 0.42, fall: 0.2, self: 1, r: 5.4 }], self: 265, hang: 7.5, nod: 0.5, idle: 12,
+  scoop: { every: 1, tell: 1.7, slide: 0.5, reach: 17, take: 5.6, lies: 3.2 }, look: 9, first: 15, warn: 1.3, lift: [1.5, 3.2, 21],
+  smack: [{ tell: 1.85, lock: 0.8 /* how long before it falls it stops following: a roll, a leap, or a run along his arm */, fall: 0.2, self: 1, r: 4.8 }, { tell: 1.7, lock: 0.72, fall: 0.18, self: 1.45, r: 4.3, again: 1.15 }, { tell: 2.7, feel: 1.15, lock: 0.8, fall: 0.2, self: 1, r: 4.8 }], self: 265, hang: 7.5, nod: 0.5, idle: 12,
 };
 export function eyes(K) {
   const { HANDS, heads, chest, send, turned, hear, world, place, on, boom, next, wound, shed, browAt, browNear, inHand, floorOf, leanTo, need, wristAt, upright, mark } = K, done = (...a) => K.done(...a);
@@ -30,8 +30,8 @@ export function eyes(K) {
   const looks = (i, out) => { local(i, 0, TE.y, TE.z, _c); local(i, 0, TE.y, TE.z - 8, out); out.subVectors(_c, out).setY(0); return out.normalize(); };
   const UPS = new Set(['caught', 'smack', 'hang']), side = (i, k) => { _s.copy(ARMS[k].sh).applyMatrix4(chest.C); return faced(i, _s, _s).x >= 0 ? 1 : -1; };
   /* where a hand is held for whoever is in it to have a place of his face before them: `h` that place, their feet a metre and a bit under it */
-  const before = (i, k, up, h, off, dur, a) => { looks(i, _o); const s = side(i, k); _a.copy(h).addScaledVector(_o, off); _a.x += _o.z * s * 2; _a.z -= _o.x * s * 2; _a.y -= 2.75; _d.set(-_o.z * s, 0, _o.x * s); const H = HANDS[k]; if (dur) send(k, _a, _d, up > 0 ? UP : DOWN, dur, { curl: up > 0 ? 0.22 : 0.05, arc: a || 0 }); else { H.to.P.copy(_a); turned(_d, up > 0 ? UP : DOWN, H.to.q); } };
-  const own = (k) => { if (W.on) for (const h of W.hands) if (h.k === k) { h.own = true; h.up = false; } }, mine = (k) => { const n = on(G.player); return k >= 0 && (n === 'ha' + ARMS[k].n || n === 'fi' + ARMS[k].n); }, /* on that arm of his at all: his hand, or behind it */ aboard = (k) => k >= 0 && !!on(G.player) && on(G.player).endsWith(ARMS[k].n);
+  const before = (i, k, up, h, off, dur, a) => { looks(i, _o); const s = side(i, k); _a.copy(h).addScaledVector(_o, off); _a.x += _o.z * s; _a.z -= _o.x * s; _a.y -= 2.75; _d.set(-_o.z * s, 0, _o.x * s); const H = HANDS[k]; if (dur) send(k, _a, _d, up > 0 ? UP : DOWN, dur, { curl: up > 0 ? 0.22 : 0.05, arc: a || 0 }); else { H.to.P.copy(_a); turned(_d, up > 0 ? UP : DOWN, H.to.q); } };
+  const own = (k) => { if (W.on) for (const h of W.hands) if (h.k === k) { h.own = true; h.up = false; } }, mine = (k) => { const n = on(G.player); return k >= 0 && (n === 'ha' + ARMS[k].n || n === 'fi' + ARMS[k].n); }, /* on that arm of his at all: his hand, or behind it */ aboard = (k) => { if (k < 0) return false; if (on(G.player)) return on(G.player).endsWith(ARMS[k].n); /* (or in the air over it, in a leap) */ if (G.player.grounded || G.player.gliding) return false; inHand(k, place(G.player, _a), _b); return Math.abs(_b.y) < 7 && Math.abs(_b.x) < 7 && _b.z > -9 && _b.z < 11; };
   /* the hands that can come to a face: its own two, or, once he walks, the two before him */
   const pair = (i) => (W.on ? W.hands.filter((h) => h.front).map((h) => h.k) : [i, i + 3]).filter((k) => !HANDS[k].dead);
 
@@ -40,7 +40,7 @@ export function eyes(K) {
     begin() { Object.assign(this, { glow: null, open: [0, 0, 0], shut: [0, 0, 0], hurt: [0, 0, 0], stung: [0, 0, 0], far: [0, 0, 0], wide: [-99, -99, -99], lifts: 0, since: 0, dark: 0, sinceT: 0, hold: 0 }); this.thin(); this.build(); this.wipe(); },
     end() { this.shade(0); this.glow = null; if (this.mesh) this.mesh.visible = false; if (this.chips) this.chips.visible = false; },
     /* can it be struck now */
-    can: (e, i) => e.awake && !e.over && !e.out[i] && Him.awake[i] && E.shut[i] <= G.t && !(e.act && e.act.face === i && (e.act.name === 'smack' || e.act.name.startsWith('down') || e.act.name.startsWith('dark'))),
+    can: (e, i) => e.awake && !e.over && !e.out[i] && Him.awake[i] && E.shut[i] <= G.t && !(e.act && e.act.face === i && (e.act.name === 'smack' && e.act.t > 0.5 /* (the blow that is already on its way still tells) */ || e.act.name.startsWith('down') || e.act.name.startsWith('dark'))),
     /* the one thing that glows */
     pick(e, P) {
       if (!e.awake || e.over) return this.glow = null; for (let i = 0; i < 3; i++) if (e.brow[i]) return this.glow = { what: 'brow', i }; const i = e.face, ok = this.can(e, i); local(i, 0, TE.y, TE.z, _a); const d = _a.distanceTo(P);
@@ -55,14 +55,14 @@ export function eyes(K) {
     /* what he does next, if it is one of these */
     choose(f, e, P, n) {
       const i = e.face; if (n === 'head' || Grip.on && P.y > 60) { if (this.sinceT > TE.idle) { this.sinceT = 0; return this.smack(e, i, -1); } e.cool = 0.2; return true; } if (n) return false; const c = Walk.W.on ? _a.set(W.x, 0, W.z) : _a.set(0, 0, 0), l = Math.hypot(P.x - c.x, P.z - c.z), most = W.on ? W.two ? 92 : 86 : 100;
-      if (this.lifts && this.since < TE.scoop.every || l > most || l < (W.on ? 24 : 38) || W.two && this.since < 3) { this.since++; return false; } if (W.on && Math.abs(angDelta(W.dir, Math.atan2(P.x - W.x, P.z - W.z))) > 1.1) return false;
+      if (this.lifts && this.since < TE.scoop.every || l > most || l < (W.on ? 24 : 38) || W.two && this.since < 2) { this.since++; return false; } if (W.on && Math.abs(angDelta(W.dir, Math.atan2(P.x - W.x, P.z - W.z))) > 1.1) return false;
       this.since = 0; const S = pair(i).sort((p, q) => HANDS[p].now.P.distanceToSquared(P) - HANDS[q].now.P.distanceToSquared(P)); return next(e, 'scoop', { k: S[0], face: i, first: !this.lifts });
     },
     smack(e, i, held) { this.stung[i] = 0; const S = pair(i).filter((k) => k !== held); if (!S.length) return false; const P = place(G.player, _q); S.sort((p, q) => HANDS[q].now.P.y - HANDS[p].now.P.y); const l = faced(i, P, _l), had = this.at || (this.at = new V3()); had.set(clamp(l.x, -6, 6), clamp(l.y + 1, 64, 78), 0); return next(e, 'smack', { k: S[0], face: i, held }); },
   };
   /* whoever is in his hand is kept in it: all the way up, and, once there, on the sides where a step would be a fall. Along his arm, by a jump or by a roll they may go */
   const _iq = new THREE.Quaternion(), keep = (p, k, up, full, free, i) => { looks(i, _o);
-    if (p.dead || p.down || Grip.on) return; const h = HANDS[k]; inHand(k, place(p, _a), _b); if (!full && (p.gliding || p.mode === 'roll' || p.vel.y > 0.6 || Math.abs(_b.y) > 4.5 || _b.z < -2.4 || _b.z > 9 || Math.abs(_b.x) > 6)) return; let x = clamp(_b.x, -2.9, 2.9), z = clamp(_b.z, full ? -1.2 : -9, 5.2); if (!full) { /* (never off it toward his face; as his other hand comes, off it any other way) */ if (free) z = _b.z; _c.set(-_o.x, 0, -_o.z).applyQuaternion(_iq.copy(h.now.q).invert()); if (free && _b.x * _c.x < 0) x = _b.x; } if (!full && x === _b.x && z === _b.z) return;
+    if (p.dead || p.down || Grip.on) return; const h = HANDS[k]; inHand(k, place(p, _a), _b); if (!full && (p.gliding || p.mode === 'roll' || p.vel.y > 0.6 || Math.abs(_b.y) > 4.5 || _b.z < -2.4 || _b.z > 9 || Math.abs(_b.x) > 6)) return; if (full) _b.set(full.x, 0, full.z); let x = clamp(_b.x, -2.9, 2.9), z = clamp(_b.z, full ? -1.2 : -9, 3.2 /* (short of where its fingers begin) */); if (!full) { /* (never off it toward his face; as his other hand comes, off it any other way) */ if (free) z = _b.z; _c.set(-_o.x, 0, -_o.z).applyQuaternion(_iq.copy(h.now.q).invert()); if (free && _b.x * _c.x < 0) x = _b.x; } if (!full && x === _b.x && z === _b.z) return;
     _b.set(x, up > 0 ? 1.45 : -1.45, z).applyQuaternion(h.now.q).add(h.now.P); world(_b, _b); if (full) { const B = Him.body, g = B.ground(_b.x, _b.z, _b.y + 1.2, -1e9); p.pos.set(_b.x, g > _b.y - 1.4 ? g : _b.y, _b.z); p.vel.set(0, 0, 0); p.grounded = true; p.airT = 0; p.stone = Him.no['ha' + ARMS[k].n]; if (p.gliding) p.gliding = false; } else { p.pos.x = _b.x; p.pos.z = _b.z; }
   };
   E.after = (dt, f, e, p) => {
@@ -89,7 +89,7 @@ export function eyes(K) {
       else before(i, k, up, local(i, 0, TE.y, TE.z, _b), 4.2);
       const T = a.T, end = T + (a.first ? TE.first : TE.look);
       /* taken: drawn into the middle of the palm, and kept there till it stops */
-      if (!a.back && a.t < T) { inHand(k, place(p, _b), _b); _c.set(clamp(_b.x, -1.5, 1.5), up > 0 ? 1.45 : -1.45, clamp(_b.z, 0, 3.4)).applyQuaternion(h.now.q).add(h.now.P); world(_c, _c); const u = smooth(0, 0.5, a.t); if (u < 1) { p.pos.lerpVectors(a.from, _c, u); p.pos.y += Math.sin(Math.PI * u) * 0.8; p.vel.set(0, 0, 0); p.grounded = true; p.airT = 0; } else { a.keep = k; a.full = true; }
+      if (!a.back && a.t < T) { inHand(k, place(p, _b), _b); if (!a.spot) a.spot = new V3(clamp(_b.x, -1.2, 1.2), 0, clamp(_b.z, 0.4, 2)); _c.set(a.spot.x, up > 0 ? 1.45 : -1.45, a.spot.z).applyQuaternion(h.now.q).add(h.now.P); world(_c, _c); const u = smooth(0, 0.5, a.t); if (u < 1) { p.pos.lerpVectors(a.from, _c, u); p.pos.y += Math.sin(Math.PI * u) * 0.8; p.vel.set(0, 0, 0); p.grounded = true; p.airT = 0; } else { a.keep = k; a.full = a.spot; }
         /* (it has hold of you, and turns you to its face) */ if (!p.target) { looks(i, _o); const c = G.cam; c.yaw += angDelta(c.yaw, Math.atan2(_o.x, _o.z)) * (1 - Math.exp(-2.6 * dt)); c.pitch = damp(c.pitch, 0.06, 2, dt); } }
       else { a.keep = k; a.full = false; } if (at(T)) { hear('giant_hum', world(h.now.P, _a), 1.1, 0.42); h.wide = true; }
       if (E.stung[i] >= TE.stung[i]) return E.smack(e, i, aboard(k) ? k : -1);
@@ -107,17 +107,21 @@ export function eyes(K) {
         put(lerp(A.x + s * 11, A.x + s * 6 + 2 * Math.sin(a.t * 6), feel), A.y + lerp(7 + 2 * u, 1.5, feel), lerp(21.5, 18.6, feel), _b); if (!at(0)) { h.to.P.copy(_b); turned(palm(_d), toFace(), h.to.q); h.to.curl = fist ? 1.75 : 0.1 + 0.5 * feel * (0.5 + 0.5 * Math.sin(a.t * 15)); } if (feel > 0.5 && Math.random() < dt * 6) hear('step_stone', world(_b, _b), 0.8, 0.45); }
       E.dark = Math.max(E.dark, smooth(0.15, L, a.t)); if (at(L - T.lock)) { hear('giant_drag', world(h.now.P, _b), 1.2, 0.7); mark(put(A.x, A.y, TE.z, _b), _b.y, 5, T.lock + T.fall); }
       if (at(L)) send(a.k, put(A.x, A.y - (fist ? 1 : 2.5), TE.z + (fist ? 2.6 : 1.7), _b), palm(new V3()), toFace(), T.fall, { hard: true });
-      if (at(L + T.fall)) { const hit = !p.dead && !p.down && Math.hypot(l.x - A.x, l.y - A.y) < T.r && l.z < 23.5 && l.z > 6; put(A.x, A.y, TE.z, _b); boom(_b.clone(), 0.75, 0.8); E.throw_(_b, looks(i, _o), 34); E.crack(i, A.x, A.y); e.shiver = 1.4; E.jolt = 3; if (hit) { a.hit = true; e.swatted = (e.swatted || 0) + 1; shed(f, p, looks(i, _d).clone(), 0.3, true); }
+      if (at(L + T.fall)) { const hit = !p.dead && !p.down && Math.hypot(l.x - A.x, l.y - A.y) < T.r && l.z < TE.z + 4.4 /* (back from his face is away from it too) */ && l.z > 6; put(A.x, A.y, TE.z, _b); boom(_b.clone(), 0.75, 0.8); E.throw_(_b, looks(i, _o), 34); E.crack(i, A.x, A.y); e.shiver = 1.4; E.jolt = 3; if (hit) { a.hit = true; e.swatted = (e.swatted || 0) + 1; shed(f, p, looks(i, _d).clone(), 0.3, true); }
         else { wound(f, i, TE.self * T.self * (fist ? 0.5 : 1), put(A.x, A.y, TE.z, _b)); e.owned = (e.owned || 0) + 1; a.own = true; hear('giant_wake', world(_b, _b), 1.6, 0.36); hear('giant_crack', _b, 1.8, 0.4); } }
       if (a.t > L + T.fall) { e.shiver = damp(e.shiver, 0, 2.4, dt); E.dark = damp(E.dark, 0, 5, dt); }
       if (a.t > L + T.fall + (fist && !a.n ? 0.15 : 0.7)) { E.dark = 0; if (fist && !a.n && !a.hit) { const o = pair(i).find((k) => k !== a.k && k !== a.held); return next(e, 'smack', { ...a, k: o ?? a.k, n: 1, own: a.own }); } if (!a.own) return done(f, e, a.k);
         /* he has struck himself. Whoever is still up there has his brow before them; to whoever has gone down, he comes down */
-        if (!W.two && !(p.airT > 0.6 && !Grip.on) && (aboard(a.held) || on(p) === 'head')) return next(e, 'hang', { k: aboard(a.held) ? a.held : -1, face: i, up: a.up, let: a.k }); return next(e, W.on ? W.two ? 'down3' : 'down2' : 'down', { k: a.k, face: i }); }
+        if (!W.two && !(p.airT > 0.6 && !Grip.on) && (aboard(a.held) || on(p) === 'head')) return next(e, 'hang', { k: aboard(a.held) ? a.held : -1, face: i, up: a.up, let: a.k }); return next(e, W.on ? W.two ? 'down3' : 'down2' : 'down', { k: a.k, face: i, self: true }); }
     },
     /* his head hangs, and what is written over his brow is lit */
-    hang(f, e, a, dt, at) {
+    hang(f, e, a, dt, at, P) {
       const i = a.face, k = a.k; W.still = true; if (at(0)) { K.letGo(a.let); if (W.on) own(a.let); hear('giant_hum', world(browAt(i, 0, _b), _b), 1.2, 0.34); } looks(i, _o); heads.want = a.t < TE.hang ? TE.nod : 0; heads.wantB = Math.atan2(_o.x, _o.z); if (at(0)) heads.nodB = heads.wantB; heads.rate = 2.6; e.brow[i] = a.t < TE.hang ? 1 : 0;
-      if (k >= 0) { a.keep = k; a.full = false; HANDS[k].wide = true; browAt(i, 0, _b); local(i, 0, TE.y, TE.z, _d); _b.lerp(_d, a.t < TE.hang ? 1 - smooth(0.2, 1.1, a.t) : smooth(TE.hang, TE.hang + 0.9, a.t)); before(i, k, a.up, _b.clone(), 4.4); }
+      if (k >= 0) { a.keep = k; HANDS[k].wide = true; if (at(0)) { inHand(k, place(G.player, _a), _b); a.spot = new V3(clamp(_b.x, 1.2, 2.7), 0, clamp(_b.z, -0.5, 2.6)); a.from = G.player.pos.clone(); if (Grip.on) Grip.letGo(G.player); }
+        /* (the hand brings them to it: for a second they are held in the middle of it) */ const p = G.player; a.full = a.t < 1.15 && !p.down ? a.spot : false; if (a.full && a.t < 0.35) { a.keep = -1; _c.set(a.spot.x, a.up > 0 ? 1.45 : -1.45, a.spot.z).applyQuaternion(HANDS[k].now.q).add(HANDS[k].now.P); world(_c, _c); p.pos.lerpVectors(a.from, _c, smooth(0, 0.35, a.t)); p.vel.set(0, 0, 0); p.grounded = true; p.airT = 0; if (p.mode === 'mantle' || p.mode === 'roll') p.mode = 'move'; }
+        browAt(i, 0, _b); local(i, 0, TE.y, TE.z, _d); _b.lerp(_d, a.t < TE.hang ? 1 - smooth(0.2, 1.1, a.t) : smooth(TE.hang, TE.hang + 0.9, a.t)); before(i, k, a.up, _b.clone(), 4.4); }
+      /* (one who has come off him while he hung there finds him come down after them) */
+      if (a.t > 1 && a.t < TE.hang - 2 && !(e.browed > G.t - 1.5) && !on(G.player) && G.player.grounded && P.y < 22) { heads.want = 0; return next(e, W.on ? 'down2' : 'down', { k: k >= 0 ? k : a.let ?? pair(i)[0], face: i, self: true }); }
       if (a.t > TE.hang + 0.9) { heads.want = 0; if (k >= 0 && aboard(k)) return next(e, 'caught', { k, face: i, up: a.up, back: true }); return done(f, e, k); }
     },
   };
