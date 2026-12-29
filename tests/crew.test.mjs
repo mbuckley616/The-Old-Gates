@@ -23,22 +23,23 @@ try {
   const watch = await page.evaluate(() => {
     const M = G.crewmates, w = G.crewAshore.w, out = []; run(2); out.push(use()); G.run(6, 1 / 30); talk('Sera. You’re alive.', 'What are you guarding?', 'When did you last sleep?', 'Let me stand your watch.', 'One night. I’ll wake you at dawn.', '(You take the watch.)');
     const until = (f, n = 40) => { for (let i = 0; i < n && !f(); i++) run(1); return !!f(); }; out.push(until(() => w.step === 'lamp' && !w.lit)); go(597.2, 759.6); out.push(use()); out.push(until(() => w.step === 'renaud')); go(596.6, 769); until(() => M.F.renaud && Math.abs(M.F.renaud.pos.x - 594) < 0.4 && !M.F.renaud.busy()); go(595.1, 767.4); out.push(use());
-    until(() => w.step === 'finn' && M.F.finn && M.F.finn.zone === 'coast' && !M.F.finn.busy() && M.F.finn.pos.x > 597); go(596.6, 766.2); out.push(use()); talk('She is.', 'From here. Quietly.', 'Bed, Finn.', 'Then go and do the window.'); out.push(until(() => St.S.w.flags['crew:watch']), G.sky.hour > 5.9 && G.sky.hour < 6.5); run(2); go(598.2, 767.6); out.push(use()); talk('Nothing.', 'There’s a bunk on my ship, if you want it.', 'No. There’s a stair.', 'You do.', 'Come aboard.'); out.push(G.crew.hers('sera')); return out.join(',');
+    until(() => w.step === 'finn' && M.F.finn && M.F.finn.zone === 'coast' && !M.F.finn.busy() && M.F.finn.pos.x > 597); go(596.6, 766.2); out.push(use()); talk('She is.', 'From here. Quietly.', 'Bed, Finn.', 'Then go back to your window.'); out.push(until(() => St.S.w.flags['crew:watch']), G.sky.hour > 5.9 && G.sky.hour < 6.5); run(2); go(598.2, 767.6); out.push(use()); talk('Nothing.', 'There’s a bunk on my ship, if you want it.', 'No. Only a stair.', 'You are.', 'Come aboard.'); out.push(G.crew.hers('sera')); return out.join(',');
   });
   t.check('Sera’s watch: a lamp, the harbour master and Finn, and then it is morning', watch === 'Talk to Sera,true,Light the lamp again,true,Turn him round,Talk to Finn,true,true,Talk to Sera,true', watch);
 
   await begin('crew-soups');
   const soup = await page.evaluate(async () => {
     const { fire } = await import('/src/world/crew-ashore.js'), out = []; run(2); out.push(use()); G.run(6, 1 / 30); talk('What are you cooking?', 'I’ll try them.', '(You pick up the spoon.)'); const all = () => { for (const x of [-0.8, 0, 0.8]) { go(...fire(x, -0.85)); out.push(use()); run(4); out.push(T.nid); talk('(You put the spoon down.)'); } go(...fire(0, -1.1)); use(); G.run(6, 1 / 30); };
-    all(); talk('The first.', 'Let me try again.'); out.push(G.crew.tasted()); all(); talk('The second.', 'Measured?', 'There’s a stove on my ship.', 'It does.', 'There’s a table.', 'Come aboard.'); out.push(G.crew.hers('idir')); return out.join(',');
+    all(); talk('The first.', 'Let me try again.'); out.push(G.crew.tasted()); all(); talk('The second.', 'Then why did you put salt in?', 'There’s a stove on my ship.', 'Not at all.', 'There’s a table.', 'Come aboard.'); out.push(G.crew.hers('idir')); return out.join(',');
   });
   const three = 'Taste the first soup,one,Taste the second soup,two,Taste the third soup,three'; t.check('Idir’s soups: three to taste, a wrong answer costs tasting them again, and the second is the bad one', soup === `Talk to Idir,${three},false,${three},true`, soup);
 
   await begin('ship-supper');
   const sup = await page.evaluate(() => {
-    const M = G.crewmates, d = G.sail.ship.deck, p = G.player, out = []; run(4); d.world(0.55, -0.78, -3.0, p.pos); p.deck = d; p.vel.set(0, 0, 0); G.run(16, 1 / 30); out.push(use()); run(3); out.push(T.id); for (let i = 0; i < 9 && T.id; i++) { T.pick(0); G.run(4, 1 / 30); } run(1); M.getUp(); G.run(20, 1 / 30); out.push(p.mode, M.prompt() && M.prompt().label, St.S.w.flags['crew:suppers']); return out.join(',');
+    const M = G.crewmates, d = G.sail.ship.deck, p = G.player, out = []; run(4); d.world(0.55, -0.78, -3.0, p.pos); p.deck = d; p.vel.set(0, 0, 0); G.run(16, 1 / 30); p.hp = 20; const st = p.stamMax, back = p.regenK; out.push(use()); run(3); out.push(T.id); for (let i = 0; i < 9 && T.id; i++) { T.pick(0); G.run(4, 1 / 30); } run(1); M.getUp(); G.run(20, 1 / 30); out.push(p.mode, M.prompt() && M.prompt().label, St.S.w.flags['crew:suppers']); const more = () => (p.stamMax / st).toFixed(2) + ' ' + (p.regenK / back).toFixed(2); out.push(p.hp === p.hpMax, more(), document.querySelector('.fed.on') ? 'Well fed' : 'none', St.setFed(3));
+    St.S.w.day++; run(2); out.push(more(), !!document.querySelector('.fed.on')); return out.join(',');
   });
-  t.check('supper: your chair, one talk, and no second that night', sup === 'Sit down to supper,crew_supper,move,Sit at the table,1', sup);
+  t.check('supper: your chair, one talk, no second that night; it mends you, and you are well fed until the next day’s', sup === 'Sit down to supper,crew_supper,move,Sit at the table,1,true,1.16 1.16,Well fed,false,1.00 1.00,false', sup);
   const ride = await page.evaluate(async () => {
     const C = G.crew, M = G.crewmates, d = G.sail.ship.deck, p = G.player, out = [], l = (f) => d.local(f.pos, new THREE.Vector3()), { Nav } = await import('/src/actors/shipmate.js'); const was = l(M.F.sera); G.sail.yaw += 0.6; run(1); out.push(l(M.F.sera).distanceTo(was) < 1e-6);
     /* every place they go to has a way to it from the deck */
