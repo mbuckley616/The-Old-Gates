@@ -9,12 +9,14 @@ import { root } from '../../tools/serve.mjs';
 const arg = (k, d) => { const a = process.argv.find((s) => s.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
 /* eye and mark by the line: [metres in, metres left, height over the sea]; `at` true for plain x, z */
 const VIEWS = {
-  deck: { eye: [-38.3, 3, 7.4], at: [200, 2, 60], fov: 72, hour: 9.2, own: true },
-  sail: { eye: [-112, 22, 12], at: [260, 0, 52], fov: 56, hour: 9.2, own: true },
-  city: { eye: [138, -4, 7], at: [330, 2, 48], fov: 74, hour: 9.6 },
-  loch: { eye: [590, 40, 14], at: [1500, 0, 150], fov: 56, hour: 9.6 },
+  deck: { eye: [58, 8, 7.4], ship: [7.7, 0.4], at: [340, -118, 66], fov: 68, hour: 9.4, own: true },
+  sail: { eye: [-60, 78, 20], at: [330, -170, 74], fov: 44, hour: 9.4, own: true },
+  under: { eye: [310, -34, 9], at: [312, -150, 25], fov: 66, hour: 9.6 },
+  city: { eye: [309, -188.5, 56.3], at: [303, -240, 84], fov: 80, hour: 9.8 },
+  top: { eye: [303, -324, 114], at: [330, -60, 30], fov: 66, hour: 9.8 },
+  loch: { eye: [610, 40, 14], at: [1500, 0, 150], fov: 56, hour: 9.6 },
   gate: { eye: [1240, 60, 20], at: [1500, 0, 106], fov: 66, hour: 9.8 },
-  night: { eye: [-250, 60, 14], at: [330, 0, 90], fov: 52, hour: 21 },
+  night: { eye: [170, 78, 16], at: [320, -200, 70], fov: 62, hour: 20.6 },
   port: { eye: [640, 860, 26], at: [500, 690, 6], fov: 50, hour: 14, plain: true },
   high: { eye: [1200, 1200, 760], at: [100, 0, 0], fov: 56, hour: 12, plain: true },
 };
@@ -38,8 +40,8 @@ try {
     let out = null; const def = { id: 'mark', name: 'The Mark', origin: [40000, 0], ways: [], raw: L.raw, river: null, roads: Object.fromEntries(Object.entries(L.ROADS).map(([k, v]) => [k, U.spline(v, 3)])), fields: [], places: {}, forest: L.forest, holes: [], high: 100, foes: [], tier: () => 4, names: [],
       fair: { keys: Sky.DAY.map((k) => ({ ...k, ...OWN[k.e] })), fog: 0.62, bank: 0.5, sat: -0.1 },
       paint(g, { X, Z, stroke, disc }) { for (const k in L.ROADS) stroke(pts(L.ROADS[k]), 4, '#600000', 1.4); disc(L.MINE.x, L.MINE.z, 26, '#700000', 5); disc(L.PORT.x, L.PORT.z, 80, '#600000', 12); },
-      flora: { town: (x, z) => Math.min(Math.abs(L.waterD(x, z)) + 6, Math.hypot(x - L.PORT.x, z - L.PORT.z) - 110), swept: () => true, scree: () => 0, autumn: () => 0, pines: () => true },
-      build(g) { out = B.buildMark(g, { Mesher: K.Mesher }); window.MARK = { out, L }; return {}; } };
+      flora: { town: (x, z) => Math.min(L.cityD(x, z), Math.abs(L.waterD(x, z)) + 6, Math.hypot(x - L.PORT.x, z - L.PORT.z) - 110), swept: () => true, scree: () => 0, autumn: () => 0, pines: () => true },
+      build(g) { out = B.buildMark(g, { Mesher: K.Mesher }); window.MARK = { out, L, OWN: B.OWN }; return {}; } };
     R.REGIONS.mark = def; Col.landZone('mark'); Lay.TIERS.mark = def.tier; Lay.PACKS.mark = []; const t0 = performance.now(); Pl.showZone('mark');
     return { ms: Math.round(performance.now() - t0), halls: out.halls, hulls: out.hulls };
   }, +arg('q', 2));
@@ -47,8 +49,9 @@ try {
   /* cut straight through and seen from straight on, nothing nearer looking larger: the city across its water, and the gate's inside */
   for (const id of only.filter((k) => /^(section|inside|empty)/.test(k))) {
     const r = await page.evaluate(async (id) => {
-      const S = await import('/src/render/shared.js'), { L, out } = MARK, sec = id === 'section'; G.t = 20; G.sky.hour = sec ? 13 : 12; const c = sec ? L.on(250) : [0, 0]; G.go(c[0], c[1]); G.noDraw = true; G.run(60, 1 / 60); G.noDraw = false; G.step(1e-4); G.noDraw = true;
-      let hw, y0, y1, k, eye, to, far; if (sec) { hw = 128; y0 = -14; y1 = 172; k = 8; const e = L.on(246); eye = [e[0], 0, e[1]]; to = [e[0] + L.DIR[0], 0, e[1] + L.DIR[1]]; far = 330; } else { hw = 100; y0 = 900; y1 = 1050; k = 9; const z = id === 'inside' ? -3000 : -1500; eye = [90, 0, z + 60]; to = [90, 0, z]; far = 140; out.cut[id === 'inside' ? 0 : 1].visible = true; }
+      const S = await import('/src/render/shared.js'), { L, out } = MARK, sec = id === 'section'; G.t = 20; G.sky.hour = sec ? 13 : 12; const c = sec ? L.on(300, -200) : [0, 0]; G.go(c[0], c[1]); G.noDraw = true; G.run(60, 1 / 60); G.noDraw = false; G.step(1e-4); G.noDraw = true;
+      let hw, y0, y1, k, eye, to, far; if (sec) { hw = 270; y0 = -14; y1 = 226; k = 6; const e = L.on(299.5, -178); eye = [e[0], 0, e[1]]; to = [e[0] + L.DIR[0], 0, e[1] + L.DIR[1]]; far = 120; } else { hw = 100; y0 = 900; y1 = 1050; k = 9; const z = id === 'inside' ? -3000 : -1500; eye = [90, 0, z + 60]; to = [90, 0, z]; far = 140; const o = out.cut[id === 'inside' ? 0 : 1]; o.visible = true;
+        if (id === 'inside') { const Gi = await import('/docs/regions/the-mark-giants.mjs'), K = await import('/src/world/kit.js'), b = Gi.carve('woman', { cell: 1.3 }), m = new K.Mesher(7), t = b.userData.hold; m.ink(0x7c7f88, 15, 0.05).box(0, (t + 126) / 2, 6, 42, (126 - t) / 2, 16); const u = new THREE.Group(); u.add(b, m.mesh('mark:keel')); u.position.set(92, 900, z - 24); u.rotation.y = -0.3; o.add(u); G.scene.updateMatrixWorld(true); } }
       const w = hw * 2 * k, h = (y1 - y0) * k, cam = sec ? new THREE.OrthographicCamera(-hw, hw, y1, y0, 0.1, far) : new THREE.PerspectiveCamera(36, w / h, 1, 900); if (sec) { cam.position.set(...eye); cam.lookAt(...to); } else { const z = eye[2] - 60; cam.position.set(60, 1000, z + 292); cam.lookAt(88, 979, z - 20); } cam.updateMatrixWorld(true); cam.updateProjectionMatrix();
       const R = G.renderer, rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 }); S.U.uFogDensity.value = 0; S.U.uAir.value.x = 0; const hid = [];
       G.scene.traverse((o) => { if (o.visible && o !== G.scene && (o === G.sky.dome || o === G.grass.group || o === G.water.mesh || o.isPoints || o.isSprite || o === G.player.rig.root || o.isLight && o.isPointLight)) { o.visible = false; hid.push(o); } });
@@ -63,9 +66,9 @@ try {
   }
   for (const id of only.filter((k) => VIEWS[k])) {
     const v = VIEWS[id]; const r = await page.evaluate((v) => {
-      const { L, out } = MARK, pl = (a) => { const p = v.plain ? [a[0], a[1]] : L.on(a[0], a[1]); return new THREE.Vector3(p[0], v.plain ? Math.max(0, L.raw(p[0], p[1])) * (a[2] < 100 ? 1 : 0) + a[2] : a[2], p[1]); }, eye = pl(v.eye), at = pl(v.at), foot = L.on(v.plain ? 0 : v.eye[0], v.plain ? 0 : v.eye[1]);
-      G.t = 20; G.sky.hour = v.hour; G.go(foot[0], foot[1], Math.atan2(-(at.x - eye.x), -(at.z - eye.z))); G.player.rig.root.visible = false; if (G.player.cape) G.player.cape.mesh.visible = false; out.own.visible = !!v.own;
-      G.cam.frame(eye, at, v.fov, 0.01); G.cam.cutK = 1; G.cam.fov = v.fov; G.cam.trauma = 0; G.noDraw = true; G.run(150, 1 / 60); G.cam.frame(eye, at, v.fov, 0.01); G.run(2, 1 / 60); G.sky.hour = v.hour; G.scene.traverse((o) => { if (o.isPoints) o.visible = false; }); const root = G.player.rig.root; if (v.own) { const p = L.on(-34.6, 5); root.visible = true; const keep = root.updateMatrixWorld; root.updateMatrixWorld = function (f) { this.position.set(p[0], 3.1, p[1]); this.visible = true; keep.call(this, f); }; G.noDraw = false; G.step(1e-4); root.updateMatrixWorld = keep; } else { G.noDraw = false; G.step(1e-4); } G.noDraw = true;
+      const { L, out } = MARK, pl = (a) => { const p = v.plain ? [a[0], a[1]] : L.on(a[0], a[1]); return new THREE.Vector3(p[0], v.plain ? Math.max(0, L.raw(p[0], p[1])) * (a[2] < 100 ? 1 : 0) + a[2] : a[2], p[1]); }, eye = pl(v.eye), at = pl(v.at), own = (a) => { const y = Math.atan2(-L.DIR[0], -L.DIR[1]) + MARK.OWN[2], f = [-Math.sin(y), -Math.cos(y)], o = L.on(MARK.OWN[0], MARK.OWN[1]); return [o[0] + f[0] * a[0] + f[1] * a[1], o[1] + f[1] * a[0] - f[0] * a[1]]; }, foot = L.on(v.plain ? 0 : v.eye[0], v.plain ? 0 : v.eye[1]);
+      if (v.ship) { const q = own(v.ship); eye.set(q[0], v.eye[2], q[1]); } G.t = 20; G.sky.hour = v.hour; G.go(foot[0], foot[1], Math.atan2(-(at.x - eye.x), -(at.z - eye.z))); G.player.rig.root.visible = false; if (G.player.cape) G.player.cape.mesh.visible = false; out.own.visible = !!v.own;
+      G.cam.frame(eye, at, v.fov, 0.01); G.cam.cutK = 1; G.cam.fov = v.fov; G.cam.trauma = 0; G.noDraw = true; G.run(150, 1 / 60); G.cam.frame(eye, at, v.fov, 0.01); G.run(2, 1 / 60); G.sky.hour = v.hour; G.scene.traverse((o) => { if (o.isPoints) o.visible = false; }); const root = G.player.rig.root; if (v.own) { const p = own([11.4, 0.4]); root.visible = true; const keep = root.updateMatrixWorld; root.updateMatrixWorld = function (f) { this.position.set(p[0], 3.1, p[1]); this.visible = true; keep.call(this, f); }; G.noDraw = false; G.step(1e-4); root.updateMatrixWorld = keep; } else { G.noDraw = false; G.step(1e-4); } G.noDraw = true;
       const i = G.renderer.info.render; return { url: G.renderer.domElement.toDataURL('image/jpeg', 0.93), calls: i.calls, tris: i.triangles, errs: G.errs };
     }, v);
     fs.writeFileSync(path.resolve(root, arg('out', 'tests/tmp'), `the-mark-${id}.jpg`), Buffer.from(r.url.split(',')[1], 'base64')); console.log(id, r.calls, 'draws', r.tris.toLocaleString('en'), 'triangles', r.errs.length ? r.errs : '');
