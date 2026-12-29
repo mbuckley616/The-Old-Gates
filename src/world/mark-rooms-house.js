@@ -12,7 +12,7 @@ const runs = (a, b, cuts) => { const out = []; let p = a; for (const [c, d] of [
 
 /* one wall, in its own frame. `cuts` what is left open in it: [u0, u1, y0, y1] */
 export function logs(K, half, y0, y1, cuts = [], { inks = N.tar, seed = 1, round = 0.075 } = {}) {
-  K.shellOf(() => { K.M.ink(0x1c1510, SURF.wood, 0); K.wall(-half, half, y0, y1, 0, 1, cuts, 0.3); });
+  K.shellOf(() => { K.M.ink(0x1c1510, SURF.wood, 0); K.wall(-half, half, y0, y1, 0, 1, cuts.map(([a, b, c, d]) => (c > y0 ? [a - 0.04, b + 0.04, c - 0.04, d + 0.04] : [a, b, c, d + 0.04])) /* (under the frame, not in one plane with it) */, 0.32); });
   const n = Math.max(1, Math.round((y1 - y0) / LOG)), h = (y1 - y0) / n, P = [[0, 0.004], [0.2, round], [0.8, round], [1, 0.004]], nm = [[0, -0.8, 0.8], [0, 0, 1], [0, 0.8, 0.8]];
   for (let j = 0; j < n; j++) { const a = y0 + j * h, c = cuts.filter((q) => q[2] < a + h - 0.03 && q[3] > a + 0.03).map((q) => [q[0] - 0.02, q[1] + 0.02]); let t = roll(j, seed, 3);
     for (const [u0, u1] of runs(-half, half, c)) { const m = Math.max(1, Math.ceil((u1 - u0) / 1.5)); for (let i = 0; i < m; i++) { if (roll(i, j, seed) < 0.22) t = roll(i, j, seed + 7); K.M.ink(inks[(t * inks.length) | 0], SURF.wood, 0.07); const l = u0 + (u1 - u0) * i / m, r = u0 + (u1 - u0) * (i + 1) / m;
@@ -20,7 +20,7 @@ export function logs(K, half, y0, y1, cuts = [], { inks = N.tar, seed = 1, round
   return K;
 }
 export function planked(K, half, y0, y1, cuts = [], { inks = N.tar, seed = 1, wide = 0.24, z = 0.02 } = {}) {
-  K.shellOf(() => { K.M.ink(0x1c1510, SURF.wood, 0); K.wall(-half, half, y0, y1, 0, 1, cuts, 0.3); });
+  K.shellOf(() => { K.M.ink(0x1c1510, SURF.wood, 0); K.wall(-half, half, y0, y1, 0, 1, cuts.map(([a, b, c, d]) => (c > y0 ? [a - 0.04, b + 0.04, c - 0.04, d + 0.04] : [a, b, c, d + 0.04])) /* (under the frame, not in one plane with it) */, 0.32); });
   const n = Math.max(1, Math.round(2 * half / wide)); for (let i = 0; i < n; i++) { const a = -half + 2 * half * i / n + 0.006, b = -half + 2 * half * (i + 1) / n - 0.006, m = (a + b) / 2; K.M.ink(inks[(roll(i, seed, 5) * inks.length) | 0], SURF.wood, 0.08); for (const [p, q] of runs(y0, y1, cuts.filter((c) => c[0] < m + 0.08 && c[1] > m - 0.08).map((c) => [c[2] - 0.02, c[3] + 0.02]))) { const s = Math.max(1, Math.ceil((q - p) / 1.3)); for (let k = 0; k < s; k++) K.Q([a, p + (q - p) * k / s, z + 0.012 * (i % 2)], [b, p + (q - p) * k / s, z + 0.012 * (i % 2)], [b, p + (q - p) * (k + 1) / s, z + 0.012 * (i % 2)], [a, p + (q - p) * (k + 1) / s, z + 0.012 * (i % 2)], [0, 0, 1]); } }
   return K;
 }
