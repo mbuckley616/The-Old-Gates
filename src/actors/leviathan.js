@@ -228,15 +228,15 @@ function keep(f) {
   const o = e.held; if (!o) return; if (!o.down || o.dead) { e.held = null; return; } const p = o.pos, q = e.heldAt; if (under(p.x, p.y, p.z) < p.y - 3) { p.x = q.x; p.z = q.z; if (p.y < q.y) p.y = q.y; } else { q.x = p.x; q.y = Math.min(q.y, p.y); q.z = p.z; }
 }
 /* whom it can reach */
-const marks = (f) => targets(f).filter((o) => !o.dead && o.zone === f.zone);
+const marks = (f) => targets(f).filter((o) => !o.dead && o.zone === f.zone && !(f.lv.bo && o === G.player)) /* (nor one the air has hold of) */;
 const nearest = (f, o, from = 0, till = NODES - 1) => { let b = 1e9, at = 0; for (let j = from; j <= till; j++) { const q = f.lv.body.p[j], d = Math.hypot(q.x - o.pos.x, q.z - o.pos.z) - thick(j * STEP); if (d < b) { b = d; at = j; } } return [b, at]; };
 function burst(f, def, r) { const e = f.lv; G.cam?.shake(0.35); for (const o of marks(f)) { const [d, j] = nearest(f, o, 0, 13), q = e.body.p[j]; if (d < r && Math.abs(q.y - o.pos.y - 1) < 3.2) hits(f, o, def, o.pos.x, o.pos.y + 1, o.pos.z, q.x, q.z, AWAY); } if (G.fx && !G.noDraw) for (let j = 0; j < 14; j += 2) { const q = e.body.p[j]; G.fx.burst(q, [0.5, 0.9, 1.5], 7, 7, 0.08); } }
 
 // ---- the wind: asked by game/play.js each frame, as the wisps' is (actors/wisp.js), for as long as it fights
 const out = { x: 0, z: 0 }; let master = null, was;
 function wind(p, dt) {
-  const f = master, e = f && f.lv; out.x = out.z = 0; if (!e || f.dead || f.ai !== 'fight' || p.dead || p.down) return null;
-  const up = borne(e, p, GROUND, RIM, dt); if (up) { brace(e, p, dt); return up; }
+  const f = master, e = f && f.lv; out.x = out.z = 0; if (!e || f.dead || f.ai !== 'fight' || p.dead) return null;
+  const up = borne(e, p, GROUND, RIM, dt, f); if (p.down) return null; if (up) { brace(e, p, dt); return up; }
   if (e.windT > 0 && onGround(p) && p.grounded) { const v = LV.call.push * sat(e.windT) * (p.block ? 0.5 : 1); out.x += Math.cos(e.windA) * v; out.z += Math.sin(e.windA) * v; }
   /* the hall breathes out of the keeper's ground while it is awake: you are carried back to the apron, not shut out of it */
   if (p.pos.z < -197 && p.pos.z > -262 && Math.abs(p.pos.x) < 14) out.z += 4.6 * sat((-197 - p.pos.z) / 2);

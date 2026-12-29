@@ -6,7 +6,7 @@
 //   THE PUSH   it hangs before you, breathes in (what lies on the stone runs toward it, its sails go back) and blows. THE PULL is that turned over: it breathes
 //              out first, its sails come forward, and then it draws all the air before it in, and you with it, under it and off the stone at its back.
 //   Which      it takes the one that has the nearer edge to put you over (`which`), so where you stand when it comes says which.
-//   The rule   the wind is a lane, `half` metres to each side of its line. In it you are carried as fast as a man runs, and never as fast as YOU sprint: it is
+//   The rule   the wind is a lane, `half` metres to each side of its line. In it you are carried faster than you run, and, while you sprint, never as fast as you do: it is
 //              reckoned from your own pace (`carried`), so one who sprints straight against it always gains a little ground. Sprint across it and you are out in
 //              a second. Stone between you and it stops it. A guard slows it, a roll slips it for as long as the roll lasts, and neither is an answer.
 //   Your feet  you are never thrown down: you lean, your arm goes up, your feet slide (`Brace`).
@@ -16,26 +16,28 @@
 // All of it is worked out from the fight's own clock, and what is drawn (`seen`) is drawn from the same numbers: the front you see come is the front that takes you.
 import { G, say } from '../game/ctx.js';
 import { Zones } from '../world/collide.js';
+import { loose } from './taken.js';
 import { HOLD } from '../world/gatewind.js';
 import { Apron } from '../world/gateapron.js';
 import { Blown, KIND } from '../fx/blown.js';
 import { clamp, damp, lerp, sat, smooth } from '../core/util.js';
 
 export const GALE = {
-  push: 6.85, spare: 0.45 /* metres a second that a sprint has over it, at the least */, sprint: 7.3, tell: 1.5, least: 1.3 /* and never a shorter warning, however often it has fallen */, secs: 3.3, front: 26,
+  push: 6.85, more: 1.35 /* and so much more on one who is on their feet in it and not sprinting: a run against it held its ground, and nobody had to sprint (Session 4003) */, spare: 0.45 /* metres a second that a sprint has over it, at the least */, sprint: 7.3, tell: 1.5, least: 1.3 /* and never a shorter warning, however often it has fallen */, secs: 3.3, front: 26,
   half: [5.2, 7.6], reach: [20, 26], beyond: 10, guard: 0.62, roll: 0.5, glide: 0.9, tip: { after: 0.16, up: 7.7 }, under: 10, cost: 0.18, rise: 18,
 };
 const G0 = { x: 0, z: 0, on: false }, vec = { x: 0, z: 0 };
 const pace = (p) => GALE.sprint * (p.speedK || 1) * (p.chill > G.t && p.chill < G.t + 9 ? 0.55 : 1);
 /* no wind of its is more than this, whatever is blowing at once */
-export const carried = (p) => Math.min(GALE.push, pace(p) - GALE.spare);
+const slack = (p) => (p.grounded && !(G.t - p.sprints < 0.1) ? GALE.more : 1);
+export const carried = (p) => Math.min(GALE.push, pace(p) - GALE.spare) * slack(p);
 
 /* how far it is to where there is nothing underfoot, that way: null if stone stands before it, or it is too far to be carried */
 function drop(x, y, z, dx, dz) {
   const Z = Zones.gate; for (let l = 1; l <= 17; l += 0.75) { const a = x + dx * l, b = z + dz * l; if (Z.groundAt(a, b, y + 1) < y - 6) return l; if (Z.blocked(a, y + 1.5, b, 0.25)) return null; } return null;
 }
 /* the push or the pull: the nearer edge, two times in three. (`r`: a roll of its own stream) */
-export function which(p, dx, dz, r) { const a = drop(p.pos.x, p.pos.y, p.pos.z, dx, dz), b = drop(p.pos.x, p.pos.y, p.pos.z, -dx, -dz); if (a === null && b === null) return r < 0.5 ? 1 : -1; const near = b === null ? 1 : a === null ? -1 : a <= b ? 1 : -1; return r < 0.68 ? near : a !== null && b !== null ? -near : near; }
+export function which(p, dx, dz, r) { const a = drop(p.pos.x, p.pos.y, p.pos.z, dx, dz), b = drop(p.pos.x, p.pos.y, p.pos.z, -dx, -dz); if (a === null && b === null) return r < 0.5 ? 1 : -1; const near = b === null ? 1 : a === null ? -1 : a <= b ? 1 : -1; return r < 0.68 || a === null || b === null || Math.max(a, b) > 14.5 /* (never the far one if it would let you go short of it; Session 4003) */ ? near : -near; }
 
 /* how much of the wind is at a place, 0 to 1, and its way (`w`: { way, x, y, z, dx, dz, t }) */
 export function at(w, k, x, z) {
@@ -50,7 +52,7 @@ export function blows(e, p, dt, also) {
   if (w && e.blow > 0) {
     k = at(w, e.blow, p.pos.x, p.pos.z); if (k > 0 && !Zones.gate.sight(w.x, w.y, w.z, p.pos.x, p.pos.y + 1.1, p.pos.z)) k = 0;
     const face = -(p.fx * w.dx + p.fz * w.dz) * 1; if (p.block && face > 0.2) k *= GALE.guard; if (p.mode === 'roll') k *= GALE.roll; if (p.gliding) k *= GALE.glide;
-    x += w.dx * w.way * k * GALE.push; z += w.dz * w.way * k * GALE.push;
+    const v = k * GALE.push * slack(p); x += w.dx * w.way * v; z += w.dz * w.way * v;
   }
   const l = Math.hypot(x, z); if (l > cap) { x *= cap / l; z *= cap / l; } e.felt = k;
   G0.on = l > 1.4; G0.x = l > 0 ? x / l : 0; G0.z = l > 0 ? z / l : 0; tip(e, p, x, z, dt); vec.x = x; vec.z = z; return x || z ? vec : null;
@@ -61,7 +63,7 @@ const quit = (p) => { if (p.act || p.mode === 'attack') { p.act = null; p.mode =
 /* against a rail with nothing behind it: up, and over */
 function tip(e, p, x, z, dt) {
   const v = Math.hypot(x, z); if (v < 3 || p.dead || p.down || p.mode === 'roll') { e.tip = 0; return; } const ux = x / v, uz = z / v, y = p.pos.y;
-  if (!p.grounded) { if (e.over1 && p.vel.y < 1 && Zones.gate.groundAt(p.pos.x, p.pos.z, y) < y - 5) e.over1 = false; return; }
+  if (!p.grounded) { if (!e.over1 && y < -0.6 && e.gale) { e.over1 = true; G.emit('blownOff', p); return; } if (e.over1 && p.vel.y < 1 && Zones.gate.groundAt(p.pos.x, p.pos.z, y) < y - 5) e.over1 = false; return; }
   const goes = v + p.vel.x * ux + p.vel.z * uz, Z = Zones.gate, own = Math.abs(y) < 1 && Math.abs(p.pos.x) < 17 && p.pos.z < -171 && p.pos.z > -197 /* (the platform's own railing holds while it stands, and is torn off: world/gateapron.js; Session 4003) */;
   /* felt for to each side of the wind's way as well: it seldom blows square at a rail, and one it slid along was held by it for good */
   const rail = !own && goes > 1.2 && TURNS.some((r) => { const a = Math.atan2(uz, ux) + r, c = Math.cos(a), s = Math.sin(a); return Z.blocked(p.pos.x + c * (p.radius + 0.25), y + 0.6, p.pos.z + s * (p.radius + 0.25), 0.1) && !Z.blocked(p.pos.x + c * 0.8, y + 1.7, p.pos.z + s * 0.8, 0.2) && Z.groundAt(p.pos.x + c * 1.5, p.pos.z + s * 1.5, y + 0.5) < y - 5; });
@@ -70,14 +72,15 @@ function tip(e, p, x, z, dt) {
 }
 
 /* the air that stands round the apron, for one who is falling past it and not gliding. True while it has them */
-export function borne(e, p, GROUND, RIM, dt) {
+export function borne(e, p, GROUND, RIM, dt, f) {
   let b = e.bo; const o = p.pos, near = o.x > GROUND.x0 - 15 && o.x < GROUND.x1 + 15 && o.z > GROUND.z0 - 6 && o.z < GROUND.z1 + 15;
   if (!b) {
-    if (p.dead || p.grounded || p.gliding || p.leaping || p.down || p.vel.y > -6 || o.y > -GALE.under || o.y < -40 || !near) return false;
+    if (p.dead || p.grounded || p.gliding || p.leaping || p.vel.y > -6 || o.y > -GALE.under || o.y < -40 || !near) return false;
+    if (p.down) loose(p, f); /* (one struck off their feet as they fell was let fall to the floor, and died of it; Session 4003) */
     let q = RIM[0], d = 1e9; for (const r of RIM) { const l = Math.hypot(r[0] - o.x, r[1] - o.z); if (l < d) { d = l; q = r; } }
     b = e.bo = { t: 0, x: q[0], z: q[1] }; quit(p); p.block = false; p.hp = Math.min(p.hp, Math.max(1, p.hp - p.hpMax * GALE.cost)); p.combatT = G.t; G.emit('playerHurt'); say('hurt', o); say('lv_gust', o, 0.7); G.cam?.shake(0.45); e.nextAir = G.t + 5;
   }
-  b.t += dt; if (p.dead || p.gliding || p.down || b.t > 7 || (b.t > 0.4 && p.grounded)) { e.bo = null; return false; }
+  b.t += dt; if (p.down) loose(p, f); if (p.dead || p.gliding || b.t > 7 || (b.t > 0.4 && p.grounded)) { e.bo = null; return false; }
   p.softFall = true; const top = o.y > 2.6; if (top) b.top = true;
   /* up outside the rail, and then in over it, to the nearest of the open stone, and let down */
   const tx = b.top ? clamp(o.x, GROUND.x0 + 3.5, GROUND.x1 - 3.5) : b.x, tz = b.top ? clamp(o.z, GROUND.z0 + 5, GROUND.z1 - 3.5) : b.z, dx = tx - o.x, dz = tz - o.z, l = Math.hypot(dx, dz);

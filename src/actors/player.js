@@ -416,7 +416,7 @@ export class Player extends Actor {
       this.block = ctl && I.down('block') && this.grounded && !(this.guardOff > G.t);   /* `guardOff`: until when it is held aside by another's hand (actors/faolchu.js; Session 3681) */
       if (ctl && I.pressed('block')) { this.parryT = G.t; this.armed = true; this.combatT = G.t; }
       sprint = ctl && I.down('sprint') && has && !this.block && this.grounded && (this.stam > 1 || !(afloat || this.inCombat()));
-      if (sprint) this.sneak = false;
+      if (sprint) this.sneak = false; this.sprints = sprint ? G.t : -9;   /* (asked by a wind: actors/leviathan-wind.js) */
       let sp = (this.sneak ? CROUCH.pace : this.block ? 2.1 : sprint ? 7.3 : this.walk ? 1.9 : 4.9) * this.speedK; if (this.chill > G.t && this.chill < G.t + 9) sp *= 0.55; /* gone over by a water wisp (actors/gate-wisps.js; Session 3680, its test link alone) */ if (this.mire) sp *= this.mire;   /* ground that holds the feet: a nest's strands (world/nests.js; Session 3449) */
       if (afloat) sp = (this.block ? 1.05 : sprint ? SWIM.fast : SWIM.speed) * this.speedK * (this.swims || 1); else if (this.wet > 0.45) sp *= this.swims ? 0.75 : 0.5; /* (`swims`: the Otterskin Boots, game/treasures.js) */
       /* the wind's run (SWIFT): gathered with the feet down, kept through a jump, paid in magicka for as long as it is run on */

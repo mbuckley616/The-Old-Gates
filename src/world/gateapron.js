@@ -65,8 +65,10 @@ export const Apron = {
     L.filter((l) => l.st < GOING).map((l) => [now ? roll(L.indexOf(l) * 1.7) : Math.hypot(l.x - o.x, l.z - o.z), l]).sort((p, q) => p[0] - q[0]).slice(0, go).forEach(([, l], i) => { if (now) put(l, GONE); else { put(l, GOING, G.t + SHAKE + i * 0.08); l.wx = l.nx; l.wz = l.nz; } });
   },
   step() { for (const l of L) if (l.st === GOING && G.t >= l.at) { l.st = GONE; solid(l, false); dirty = true; say('lv_rail', at_(l), 0.9); G.cam?.shake(0.12); if (!G.noDraw && G.fx) for (let i = 0; i < 16; i++) G.fx.soft.emit(l.x + (l.al ? rnd(l.h) : 0), 0.1 + Math.random(), l.z + (l.al ? 0 : rnd(l.h)), l.wx * (3 + rnd(3)), 0.6 + rnd(1.2), l.wz * (3 + rnd(3)), 0.8, 0.35, 0.62, 0.62, 0.62, 0.35, 0, 1.4, 1.2); } },
+  /* the hall's wind goes out where the railing was: grit and dust along the stone and over the edge, while anybody is near enough to see it */
+  draught(dt) { const p = G.player, F = G.fx; if (!F || !p || Math.abs(p.pos.y) > 12 || p.pos.z > -120) return; for (const l of L) if (l.st === GONE && Math.random() < dt * 5) { const u = rnd(l.h), k = 1 + Math.random() * 2; F.soft.emit(l.x - l.nx * k + (l.al ? u : 0), 0.05 + Math.random() * 0.25, l.z - l.nz * k + (l.al ? 0 : u), l.nx * 4.5 + rnd(0.6), 0.1, l.nz * 4.5 + rnd(0.6), 1.1, 0.12, 0.8, 0.84, 0.9, 0.22, 0, 0.7, 0.3); } },
   /* every frame, from world/gatewind.js */
-  tick() { Apron.step(); if (!G.noDraw && drawn) Apron.fly(); },
+  tick() { Apron.step(); if (!G.noDraw && drawn) { Apron.fly(); Apron.draught(G.dt || 1 / 60); } },
   mend() { for (const l of L) if (l.st) put(l, WHOLE); },
   /* its end: whatever had come loose goes too, and it is written down */
   keep() { let m = 0; L.forEach((l, i) => { if (l.st === LOOSE) put(l, GOING, G.t + 0.6 + i * 0.05); if (l.st >= GOING) m |= 1 << i; }); setFlag(FLAG, m); },
@@ -86,12 +88,14 @@ function raise(group) {
     run(() => l.st === WHOLE || (l.st === GOING && !l.loose), () => { balustrade(M, C, [...l.a, ...l.b, 0, 0], l.from, 7 + (i % 5) * 9); if (l.lamp) lampOf(M, W, l.x, 1.5, l.z); });
     /* what is left of it: its foot, bitten into, and a thin light along the break */
     run(() => l.st === GONE, () => { const n = 7, w = l.h / n; M.ink(PALE, SURF.block, 0.1); for (let j = 0; j < n; j++) { const s = (j + 0.5) / n * 2 - 1, r = roll(i * 13 + j), h = 0.02 + 0.13 * r * r, d = (r - 0.62) * 0.16; M.box(l.al ? l.x + s * l.h : l.x + l.nx * d, h - 0.2, l.al ? l.z + l.nz * d : l.z + s * l.h, l.al ? w * 0.98 : 0.13 + 0.08 * r, 0.2, l.al ? 0.13 + 0.08 * r : w * 0.98, (roll(i + j * 7) - 0.5) * 0.16, 0.8); }
-      C.thread((s, q) => { const u = s / (2 * l.h), o = 0.27 + q * 0.035 + 0.03 * Math.sin(s * 5 + i); return [l.al ? lerp(l.a[0], l.b[0], u) : l.x - l.nx * o, 0.03, l.al ? l.z - l.nz * o : lerp(l.a[1], l.b[1], u)]; }, 0, 2 * l.h, 0.05, 1.5, { step: 0.3 }); });
+      /* the break itself is lit, on the side that is seen from the stone: ragged along its top */
+      W.at(0, 0, 0); for (let j = 0; j < 12; j++) { const s = (j + 0.5) / 12 * 2 - 1, h = 0.05 + 0.1 * roll(i * 5 + j * 3), o = 0.235; W.glow(0.9 + 0.7 * roll(j + i)).box(l.al ? l.x + s * l.h : l.x - l.nx * o, h / 2, l.al ? l.z - l.nz * o : l.z + s * l.h, l.al ? l.h / 12 * 0.8 : 0.012, h / 2, l.al ? 0.012 : l.h / 12 * 0.8); }
+      C.thread((s, q) => { const u = s / (2 * l.h), o = 0.27 + q * 0.06 + 0.03 * Math.sin(s * 5 + i) + 0.06; return [l.al ? lerp(l.a[0], l.b[0], u) : l.x - l.nx * o, 0.03, l.al ? l.z - l.nz * o : lerp(l.a[1], l.b[1], u)]; }, 0, 2 * l.h, 0.06, 2.2, { step: 0.3 }); });
     if (l.lamp) { l.bulb = Z.circle(l.x, l.z, 0.26, 0.9, 2.3); solid(l, l.st !== GONE); }
   });
   POSTS.forEach((p, i) => {
     run(() => p.of.some((k) => L[k].st < GONE), () => post(M, p.x, 0, p.z));
-    run(() => p.of.every((k) => L[k].st === GONE), () => { const h = 0.2 + 0.07 * roll(i); M.ink(BONE, CUT, 0.05).box(p.x, h / 2 - 0.1, p.z, 0.24, h / 2 + 0.1, 0.24, 0, 0.7); for (const [a, b, k] of [[1, 1, 0.12], [-1, 1, 0.03], [1, -1, 0.07], [-1, -1, 0.09]]) M.box(p.x + a * 0.12, h + k / 2, p.z + b * 0.12, 0.11, k / 2 + 0.01, 0.11, roll(i + a + b * 3) * 0.3, 0.85); W.glow(1.1).box(p.x, h + 0.012, p.z, 0.16, 0.012, 0.16); });
+    run(() => p.of.every((k) => L[k].st === GONE), () => { const h = 0.3 + 0.16 * roll(i); M.ink(BONE, CUT, 0.05).box(p.x, h / 2 - 0.1, p.z, 0.24, h / 2 + 0.1, 0.24, 0, 0.7); for (const [a, b, k] of [[1, 1, 0.2], [-1, 1, 0.04], [1, -1, 0.09], [-1, -1, 0.14]]) M.box(p.x + a * 0.12, h + k / 2, p.z + b * 0.12, 0.11, k / 2 + 0.01, 0.11, roll(i + a + b * 3) * 0.3, 0.85); W.at(0, 0, 0); W.glow(1.5).box(p.x, h + 0.02, p.z, 0.2, 0.02, 0.2); W.glow(1.3).box(p.x + 0.02, h + 0.05, p.z - 0.02, 0.05, 0.08, 0.05); });
   });
   const meshes = [M.mesh('gate:apron'), glowMesh(W, 'gate:apron-glow'), C.mesh('gate:apron-code')]; meshes[0].material = windStone(); meshes[0].castShadow = false;
   const ix = meshes.map((m, k) => { m.frustumCulled = false; group.add(m); const g = m.geometry, own = k === 2 ? Uint32Array.from(g.index.array) : null, n = own ? own.length : g.attributes.position.count, a = new THREE.BufferAttribute(new Uint32Array(n), 1); g.setIndex(a); return { g, own, a }; });
