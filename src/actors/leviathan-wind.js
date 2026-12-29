@@ -10,12 +10,14 @@
 //              reckoned from your own pace (`carried`), so one who sprints straight against it always gains a little ground. Sprint across it and you are out in
 //              a second. Stone between you and it stops it. A guard slows it, a roll slips it for as long as the roll lasts, and neither is an answer.
 //   Your feet  you are never thrown down: you lean, your arm goes up, your feet slide (`Brace`).
-//   The edge   carried against a rail you are tipped over it. Then the glide is yours if you have it. If you have not, or do not use it, the air that stands round the
+//   The edge   it tears the platform's railing off the side it blows toward (world/gateapron.js; Session 4003), and what still stands holds you. Anywhere else, carried
+//              against a rail you are tipped over it. Then the glide is yours if you have it. If you have not, or do not use it, the air that stands round the
 //              apron while it is awake catches you `under` metres down and sets you back on the stone, for `cost` of your health: never your last (`borne`).
 // All of it is worked out from the fight's own clock, and what is drawn (`seen`) is drawn from the same numbers: the front you see come is the front that takes you.
 import { G, say } from '../game/ctx.js';
 import { Zones } from '../world/collide.js';
 import { HOLD } from '../world/gatewind.js';
+import { Apron } from '../world/gateapron.js';
 import { Blown, KIND } from '../fx/blown.js';
 import { clamp, damp, lerp, sat, smooth } from '../core/util.js';
 
@@ -53,13 +55,16 @@ export function blows(e, p, dt, also) {
   const l = Math.hypot(x, z); if (l > cap) { x *= cap / l; z *= cap / l; } e.felt = k;
   G0.on = l > 1.4; G0.x = l > 0 ? x / l : 0; G0.z = l > 0 ? z / l : 0; tip(e, p, x, z, dt); vec.x = x; vec.z = z; return x || z ? vec : null;
 }
+const TURNS = [0, 0.6, -0.6, 1.1, -1.1];
 /* whatever they were in the middle of */
 const quit = (p) => { if (p.act || p.mode === 'attack') { p.act = null; p.mode = 'move'; } };
 /* against a rail with nothing behind it: up, and over */
 function tip(e, p, x, z, dt) {
   const v = Math.hypot(x, z); if (v < 3 || p.dead || p.down || p.mode === 'roll') { e.tip = 0; return; } const ux = x / v, uz = z / v, y = p.pos.y;
   if (!p.grounded) { if (e.over1 && p.vel.y < 1 && Zones.gate.groundAt(p.pos.x, p.pos.z, y) < y - 5) e.over1 = false; return; }
-  const goes = v + p.vel.x * ux + p.vel.z * uz, Z = Zones.gate, rail = goes > 1.2 && Z.blocked(p.pos.x + ux * (p.radius + 0.25), y + 0.6, p.pos.z + uz * (p.radius + 0.25), 0.1) && !Z.blocked(p.pos.x + ux * 0.8, y + 1.7, p.pos.z + uz * 0.8, 0.2) && Z.groundAt(p.pos.x + ux * 1.5, p.pos.z + uz * 1.5, y + 0.5) < y - 5;
+  const goes = v + p.vel.x * ux + p.vel.z * uz, Z = Zones.gate, own = Math.abs(y) < 1 && Math.abs(p.pos.x) < 17 && p.pos.z < -171 && p.pos.z > -197 /* (the platform's own railing holds while it stands, and is torn off: world/gateapron.js; Session 4003) */;
+  /* felt for to each side of the wind's way as well: it seldom blows square at a rail, and one it slid along was held by it for good */
+  const rail = !own && goes > 1.2 && TURNS.some((r) => { const a = Math.atan2(uz, ux) + r, c = Math.cos(a), s = Math.sin(a); return Z.blocked(p.pos.x + c * (p.radius + 0.25), y + 0.6, p.pos.z + s * (p.radius + 0.25), 0.1) && !Z.blocked(p.pos.x + c * 0.8, y + 1.7, p.pos.z + s * 0.8, 0.2) && Z.groundAt(p.pos.x + c * 1.5, p.pos.z + s * 1.5, y + 0.5) < y - 5; });
   e.tip = rail ? (e.tip || 0) + dt : 0; if (e.tip < GALE.tip.after) return;
   e.tip = 0; e.over1 = true; p.block = false; quit(p); p.vel.y = GALE.tip.up; p.grounded = false; p.airT = 0; say('jump', p.pos, 0.8); G.cam?.shake(0.25); G.emit('blownOff', p);
 }
