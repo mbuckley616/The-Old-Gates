@@ -37,8 +37,9 @@ export function markman(id, q) {
   const { L, w, h, o } = q, W = { ...w }, m = roll(id, { woman: o.woman, child: o.child, grey: o.grey, old: o.old, h: 1 });
   if (!o.child && !o.guard && m.way < 0.0625) return q;
   const was = L.skin; { L.skin = o.soot ? dim(m.skin, 0.62) : m.skin; if (L.sleeve === was) L.sleeve = m.skin; if (L.bracer === was) L.bracer = m.skin; if (L.trousers === was) L.trousers = m.skin; }
-  L.hair = m.hair; if (L.beard) L.beard = m.hair; L.eyes = m.eyes; if (!o.child) build(L, o.woman, o.old, m.R());
-  const hat = !!(w.hood || w.cap || w.felt || w.coif || w.kerchief || w.iron); locks(L, W, { woman: o.woman, child: o.child, old: o.old, hat, beard: o.beard, coat: w.fur ? 2 : w.shawl || w.ruff || w.hood ? 1 : 0 }, m.R);
+  L.hair = m.hair; if (L.beard) L.beard = m.hair; L.eyes = m.eyes; L.broad = !o.child; if (!o.child) build(L, o.woman, o.old, m.R());
+  if (!o.child && !o.guard && !w.iron && !o.bald && m.R() < (o.old ? 0.3 : 0.62)) { for (const k of ['cap', 'rim', 'coif', 'kerchief', 'felt', 'hood']) delete W[k]; delete L.hood; if (L.hairStyle === 'bald') L.hairStyle = o.hairStyle || (o.woman ? 'bun' : 'short'); }   /* most of them want nothing on their heads, whatever the weather; and from across a terrace it is the fair hair that says who they are */
+  const hat = !!(W.hood || W.cap || W.felt || W.coif || W.kerchief || W.iron); locks(L, W, { woman: o.woman, child: o.child, old: o.old, hat, beard: o.beard, coat: w.fur ? 2 : w.shawl || w.ruff || w.hood ? 1 : 0 }, m.R);
   return { L, w: W, h: o.child ? h * HIGH.child : m.high, o };
 }
 

@@ -1,5 +1,5 @@
 /* global THREE */
-/* The Mark, piece 17: the watch (Session 4044). Raiders who have the turn of it, and no soldiers: the same wool and fur as everybody, an iron cap, a round shield with the paint knocked off it, and a spear.
+/* The Mark, piece 17: the watch (Session 4044). Markmen who have the turn of it, and no soldiers: the same wool and fur as everybody, an iron cap, a round shield with the paint knocked off it, and a spear.
    They have no uniform and no law. They stand where a stranger comes in (the harbour, the gate at the great stair's foot, the captains' own gate, the keep's court and its wall, the port's road, the
    two ends of the top street), look at whoever passes, nod, and are not walked through. No name and no line.
      STANDING: `WATCH`, a row each: a place's id, where, facing, by day, by night ('t': with a torch), and about how high the floor is. A body is made within `SEEN` metres; beyond it they are among the

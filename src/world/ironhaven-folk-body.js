@@ -208,15 +208,16 @@ export class FarFolk {
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aP', new THREE.Float32BufferAttribute(P, 2)); g.setIndex(I);
     this.max = max; this.tris = I.length / 3; const at = (n, s) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * s), s); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a.array; };
     this.a = at('iAt', 4); this.b = at('iGo', 4); this.c = at('iC0', 4); this.d = at('iC1', 4); this.g = g; g.instanceCount = 0;
-    /* iAt: where, and which way it faces. iGo: the stride's phase, how wide the stride, the height, and a sum of flags (1 a skirt, 2 a brim, 4 an apron, 8 seated, 16 a child). iC0, iC1: colours, a whole number each */
+    /* iAt: where, and which way it faces. iGo: the stride's phase, how wide the stride, the height, and a sum of flags (1 a skirt, 2 a brim, 4 an apron, 8 seated, 16 a child, 32 broad in the shoulder). iC0, iC1: colours, a whole number each */
     const mat = lambert({}, { key: 'ironfolk:far', fpars: '#define RIM_K 0.28\nvarying vec3 vFolk;', fcolor: 'diffuseColor.rgb = vFolk;', flight: RIM,
       vpars: `attribute vec2 aP; attribute vec4 iAt; attribute vec4 iGo; attribute vec4 iC0; attribute vec4 iC1; varying vec3 vFolk;
 vec3 folkInk(float n) { vec3 c = vec3(floor(n / 65536.0), mod(floor(n / 256.0), 256.0), mod(n, 256.0)) / 255.0; return pow(c, vec3(2.2)); }`,
       vnormal: 'objectNormal = vec3(objectNormal.x * cos(iAt.w) + objectNormal.z * sin(iAt.w), objectNormal.y, objectNormal.z * cos(iAt.w) - objectNormal.x * sin(iAt.w));',
-      vmain: `{ float f = iGo.w, kid = step(16.0, f); f -= kid * 16.0; float sit = step(8.0, f); f -= sit * 8.0; float apr = step(4.0, f); f -= apr * 4.0; float brim = step(2.0, f); f -= brim * 2.0; float sk = f;
+      vmain: `{ float f = iGo.w, big = step(32.0, f); f -= big * 32.0; float kid = step(16.0, f); f -= kid * 16.0; float sit = step(8.0, f); f -= sit * 8.0; float apr = step(4.0, f); f -= apr * 4.0; float brim = step(2.0, f); f -= brim * 2.0; float sk = f;
   float c = aP.x, q = aP.y; vFolk = folkInk(c < 0.5 ? iC0.x : c < 1.5 ? iC0.y : c < 2.5 ? iC0.z : c < 3.5 ? iC0.w : c < 4.5 ? iC1.x : c < 5.5 ? iC1.y : c < 6.5 ? iC1.z : iC1.w) * (c < 0.5 ? 0.9 : 0.78);   /* (a body's cloth lies partly in its own shade, and this has no folds: Session 3797, so that the two are of one tone where one becomes the other) */
   vec3 p = transformed; float s = sin(iGo.x) * iGo.y;
   if (kid > 0.5) { if (p.y > 1.5) p = vec3(p.x * 1.42, 1.5 + (p.y - 1.5) * 1.38, p.z * 1.36); else if (q < 5.5) p.x *= 0.88; }   /* a child: a large head on narrow shoulders (Session 3707) */
+  if (big > 0.5) p.xz *= vec2(1.0 + 0.17 * smoothstep(0.8, 1.42, p.y) * (1.0 - smoothstep(1.47, 1.5, p.y)), 1.0 + 0.1 * (1.0 - smoothstep(1.47, 1.5, p.y)));   /* a Markman: broad (Session 4063) */
   if (q > 0.5 && q < 2.5) { float a = (q < 1.5 ? s : -s) * 0.55 * smoothstep(0.95, 0.2, p.y); a += sit * 1.35 * smoothstep(0.95, 0.75, p.y); float y = p.y - 0.92; p.z -= sin(a) * -y; p.y = 0.92 + y * cos(a); if (sit > 0.5 && position.y < 0.5) { p.z = -0.5 + position.z; p.y = position.y + 0.72; } }
   else if (q > 2.5 && q < 4.5) { float a = (q < 3.5 ? -s : s) * 0.5 + 0.12 + sit * 0.6, y = p.y - 1.44; p.z -= sin(a) * -y; p.y = 1.44 + y * cos(a); }
   else if (q > 4.5 && q < 5.5) { p *= sk * (1.0 - sit); if (kid > 0.5) p.y = 1.06 - (1.06 - p.y) * 0.77; } else if (q > 5.5 && q < 6.5) { if (brim < 0.5) p = vec3(0.0, 1.72, 0.0); } else if (q > 6.5 && apr < 0.5) p = vec3(0.0, 1.1, 0.0);
@@ -232,7 +233,7 @@ vec3 folkInk(float n) { vec3 c = vec3(floor(n / 65536.0), mod(floor(n / 256.0), 
 export function inks({ L, w, h }, v) {
   /* (`v`, what `newLook` answered: the far figure of one in the new body takes its head-cloth, hair and sleeves; Session 3626) */
   if (v) { const W = v.wf, A = v.also, top = W.cap || W.felt || W.straw || W.coif || W.kerchief || A.hood || W.hood || L.hair, bald = (A.hairStyle || L.hairStyle) === 'bald';
-    return { h, f: (L.skirt === 'long' ? 1 : 0) + (W.felt || W.straw ? 2 : 0) + (w.bib ? 4 : 0) + (L.child ? 16 : 0), c0: [L.skin, bald && top === L.hair ? L.skin : top, L.dress || L.tunic, W.puff || A.sleeve || L.sleeve || L.tunic], c1: [W.breech || L.trousers, L.boots, w.bib || 0, W.sash || L.leather || 0x4a3524] }; }
+    return { h, f: (L.skirt === 'long' ? 1 : 0) + (W.felt || W.straw ? 2 : 0) + (w.bib ? 4 : 0) + (L.child ? 16 : 0) + (L.broad ? 32 : 0), c0: [L.skin, bald && top === L.hair ? L.skin : top, L.dress || L.tunic, W.puff || A.sleeve || L.sleeve || L.tunic], c1: [W.breech || L.trousers, L.boots, w.bib || 0, W.sash || L.leather || 0x4a3524] }; }
   const top = w.cap || w.felt || w.straw || w.coif || w.kerchief || w.hood || L.hair;
-  return { h, f: (L.skirt === 'long' ? 1 : 0) + (w.felt || w.straw ? 2 : 0) + (w.bib ? 4 : 0) + (L.child ? 16 : 0), c0: [L.skin, L.hairStyle === 'bald' && top === L.hair ? L.skin : top, L.dress || L.tunic, L.mantle || L.sleeve || L.tunic], c1: [L.trousers, L.boots, w.bib || 0, w.sash || L.leather || 0x4a3524] };
+  return { h, f: (L.skirt === 'long' ? 1 : 0) + (w.felt || w.straw ? 2 : 0) + (w.bib ? 4 : 0) + (L.child ? 16 : 0) + (L.broad ? 32 : 0), c0: [L.skin, L.hairStyle === 'bald' && top === L.hair ? L.skin : top, L.dress || L.tunic, L.mantle || L.sleeve || L.tunic], c1: [L.trousers, L.boots, w.bib || 0, w.sash || L.leather || 0x4a3524] };
 }
