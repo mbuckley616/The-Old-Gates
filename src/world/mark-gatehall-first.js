@@ -1,67 +1,69 @@
 /* global THREE */
-/* The hall of the gate of stone (Session 4033): the first weight, and its lesson, LOAD IT. It hangs level with the walk one comes round by, and is a little too light for what is at the other end of its chain.
-   Two blocks stand on the walk in grooves that run out on to its roof. Push one out and it settles, a foot, with a groan (no more: from half a metre one was wedged between the walk and the block); push the other and it settles again, and stays. The last thing it wants is
-   you: stand on it, and it goes, thirty-three metres, and takes you with it, and the foot of the mountain goes up a step.
-   Pushing is walking at a block from behind: no key. A block goes one way only, and neither can be got stuck.
+/* The hall of the gate of stone (Session 4033; told by itself since 4091): the first weight, and its lesson, LOAD IT. It hangs level with the walk one comes round by, and is a little too light for what is at the other end of its chain.
+   Two pale blocks stand on worn tracks that run out on to its roof, each to a place of its own size. The one that is met first is half way out along its own, over the gap: a shove, and one sees where it goes. It drops into its place, a light runs
+   from there to the marks on the stone in the middle, one of the two is lit, and the weight sinks a foot (no more: from half a metre one was wedged between the walk and the block) and his hand gives. The second, and it goes: thirty-three metres, with
+   whoever is on it, and the foot of the mountain goes up a step. (Until 4091 it wanted you to stand on it as well. Whoever pushed the second does already; and what has to be told is cut)
+   What a block is and how one goes: mark-gatehall-block.js. Neither can be got stuck, and one can be drawn back until it has dropped into its place.
    Kept: `mark:gatehall:w1`, set as it comes to rest. Until then whoever comes back in finds it as it was */
 import { G } from '../game/ctx.js';
 import { flag, setFlag } from '../game/state.js';
-import { Input } from '../core/input.js';
 import { Deck } from './deck.js';
 import { Hew, Runes, KINDS, hewn } from './mark-loch-stone.js';
-import { HERE as AT, INK } from './mark-gatehall-shell.js';
-import { Lean } from './mark-gatehall-push.js';
+import { HERE as AT } from './mark-gatehall-shell.js';
+import { PUSH, Hands, Light, Tally, stone, lane, track, place, ribbon } from './mark-gatehall-block.js';
 import { ID, UP, MID, WEIGHTS } from './mark-gatehall-plan.js';
 
 export const FLAG = 'mark:gatehall:w1';
-/* metres and seconds: half a block's side; how far it is pushed, from and to; its pace; what one of them settles the weight by; how long you stand on it before it goes; how long it is going */
-export const PUSH = { half: 1.15, high: 1.55 /* (low enough to see over) */, from: 88.4, to: 74.3, off: 0.16 /* it is solid so much out of its back, so that there is room between you and it for two arms */, pace: 1.35, settles: 0.35, waits: 1.1, secs: 10.5 }, LANES = [64, 72];
-const ROW = WEIGHTS[0], EDGE = ROW.x + 9.6, mv = [0, 0], clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+/* metres and seconds: where each block's middle is at first, by its lane, and the furthest back it goes; where its place is; what one of them settles the weight by; how long after the second it goes; how long it is going */
+export const LOADS = { from: [87.4, 82.6], back: 88.4, to: 74.3, settles: 0.26, waits: 0.9, secs: 10.5 }, LANES = [64, 72];
+const ROW = WEIGHTS[0], EDGE = ROW.x + 9.6, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const heard = (n, at, vol, pitch) => G.sound && G.sound.play(n, { at, vol, pitch, carry: [40, 260] });
 export const ease = (k) => { const a = 0.32; return k < a ? k * k / (a * (2 - a)) : (2 * k - a) / (2 - a); };   /* it gathers way, and is stopped by the end of its chain and not by itself */
 
 export class First {
   constructor(weight, load, bars, g) { Object.assign(this, { weight, load, bars, g, stage: 0, t: 0, on: 0, sag: 0, blocks: [] }); }
   build() {
-    const S = new Hew(4133); S.in(AT);
-    /* the grooves: two low rails to a lane, over the walk, and on the weight's roof as far as the hollow each block comes to lie in */
-    S.ink(INK.dark, KINDS.cut); for (const z of LANES) for (const e of [-1, 1]) S.block(80.1, 90.2, UP - 0.1, UP + 0.13, z + e * 1.42 - 0.14, z + e * 1.42 + 0.14, 0.04); this.g.add(S.mesh('mark:gatehall:rails', hewn(true)));
-    const T = new Hew(4134); T.in(AT); T.ink(INK.dark, KINDS.cut); for (const q of LANES) { const z = q - ROW.z, x = PUSH.to - ROW.x; for (const e of [-1, 1]) T.block(x - 1.5, 9.5, -0.1, 0.13, z + e * 1.42 - 0.14, z + e * 1.42 + 0.14, 0.04); T.block(x - 1.62, x - 1.34, -0.1, 0.34, z - 1.56, z + 1.56, 0.05); } this.weight.group.add(T.mesh('mark:gatehall:rails', hewn(true)));
+    const S = new Hew(4133), T = new Hew(4134), W = this.weight.group, x1 = LOADS.to - ROW.x; S.in(AT); T.in(AT); for (const z of LANES) { lane(S, z, 90.4, 80.05, UP); lane(T, z - ROW.z, 9.55, x1 - 1.45); T.ink(0x2a2d35, KINDS.cut); T.block(x1 - 1.62, x1 - 1.34, -0.1, 0.34, z - ROW.z - 1.56, z - ROW.z + 1.56, 0.05); }
+    this.g.add(S.mesh('mark:gatehall:rails', hewn(true))); W.add(T.mesh('mark:gatehall:rails', hewn(true))); this.tally = new Tally(W, 2);
     LANES.forEach((z, i) => {
-      const h = PUSH.half, t = PUSH.high, B = new Hew(4140 + i), R = new Runes(), group = new THREE.Group(); B.in(AT).ink(INK.band, KINDS.cut).block(-h, h, 0.02, t, -h, h, 0.16); group.add(B.mesh('mark:gatehall:block', hewn(true)));
-      for (const f of [(u, w) => [h + 0.02, 0.52 + w * 0.5, u], (u, w) => [-h - 0.02, 0.52 + w * 0.5, u], (u, w) => [u, 0.52 + w * 0.5, h + 0.02], (u, w) => [u, 0.52 + w * 0.5, -h - 0.02]]) R.strip(f, -h + 0.25, h - 0.25, 0.5, 0.9, 1, { level: true }); group.add(R.mesh('mark:gatehall:block:runes')); this.g.add(group);
-      const d = new Deck('mark-gatehall:block:' + i, ID, { out: (x, y) => Math.max(Math.abs(x), Math.abs(y)) - h, reach: 5, low: t }); d.body.box(PUSH.off / 2, 0, h + PUSH.off / 2, h, 0, 0, t - 0.05); d.body.floor(0, 0, h, h, 0, t, true); d.lay(); this.blocks.push({ i, z, x: PUSH.from, y: UP, vy: 0, d, group, home: false, going: 0 });
+      const h = PUSH.half, B = stone(4140 + i), e = Math.sign(z - ROW.z), q = z - ROW.z; this.g.add(B.group);
+      const d = new Deck('mark-gatehall:block:' + i, ID, { out: (x, y) => Math.max(Math.abs(x), Math.abs(y)) - h, reach: 5, low: PUSH.high }); d.body.box(0, 0, h + PUSH.off, h, 0, 0, PUSH.high - 0.05); d.body.floor(0, 0, h, h, 0, PUSH.high, true); d.lay();
+      /* from its place, in to the side of the middle stone, and up it to its mark */
+      const R = new Runes(), long = ribbon(R, [[x1 - 1.5, 0.045, q], [0.51, 0.045, q], [0.51, 0.045, e * 1.33], [0.51, 0.64, e * 1.33]], 0.17, 0.34), b = Light.make({ i, z, x: LOADS.from[i], y: UP, vy: 0, ax: -1, az: 0, d, group: B.group, light: B.light, home: false, going: 0, v: 0 }, long); this.blocks.push(b);
+      W.add(R.mesh('mark:gatehall:lit', b.vein)); W.add(track(q, 9.5, x1 + 1.35, 0, b.run)); W.add(place(x1, q, 0, b.spot)); this.g.add(track(z, 90.2, 80.1, UP, b.run));
     });
     this.reset();
   }
-  reset() { const done = !!flag(FLAG); this.stage = done ? 3 : 0; this.t = this.on = this.sag = 0; this.weight.to(ROW.top[+done], true); this.bars.open(done, true); for (const b of this.blocks) { b.x = done ? PUSH.to : PUSH.from; b.y = done ? ROW.top[1] : UP; b.home = done; b.vy = b.going = 0; this.set(b, true); } }
-  set(b, jump) { b.d.set(b.x, b.y, b.z, 0, 0, 0, jump); b.group.position.set(b.x, b.y, b.z); }
-  /* is somebody behind it and going at it? */
-  pushed(b, p) {
-    if (b.home || this.stage || !(p.grounded || p.airT < 0.5) /* (one steps down after the second, still pushing) */ || p.dead || !G.control || G.paused || p.mode !== 'move' || Math.abs(p.pos.y - b.y) > 0.9) return false; const dx = p.pos.x - b.x - PUSH.half; if (dx < 0 || dx > p.radius + PUSH.off + 0.4 || Math.abs(p.pos.z - b.z) > PUSH.half + 0.1) return false;
-    if (!Input.move(mv)) return false; const y = G.cam.yaw; return -Math.sin(y) * mv[1] + Math.cos(y) * mv[0] < -0.55;
-  }
+  reset() { const done = !!flag(FLAG); this.stage = done ? 3 : 0; this.t = this.on = this.sag = 0; this.weight.to(ROW.top[+done], true); this.bars.open(done, true); this.tally.set(done ? 2 : 0, true); for (const b of this.blocks) { b.x = done ? LOADS.to : LOADS.from[b.i]; b.y = done ? ROW.top[1] : UP; b.vy = b.going = b.v = 0; Light.reset(b, done); this.set(b, true); } }
+  set(b, jump) { b.k = (LOADS.from[b.i] - b.x) / (LOADS.from[b.i] - LOADS.to); b.d.set(b.x, b.y, b.z, 0, 0, 0, jump); b.group.position.set(b.x, b.y, b.z); }
+  /* a number that is another whenever something has been done; and what is to be done next, nearest its end */
+  get done() { return this.blocks.reduce((a, b) => a + b.x, 0) + this.stage * 1000; }
+  get next() { return this.blocks.filter((b) => !b.home).sort((a, b) => a.x - b.x)[0] || null; }
   step(dt, p) {
-    let at = null; const W = this.weight, aboard = p.grounded && !p.dead && p.deck === W.deck && p.pos.y > W.y - 1;
+    const W = this.weight, aboard = p.grounded && !p.dead && p.deck === W.deck && p.pos.y > W.y - 1;
     for (const b of this.blocks) {
-      const go = this.pushed(b, p); if (go) at = b; b.going = clamp(b.going + (go ? dt * 3 : -dt * 5), 0, 1); if (b.going > 0 && !b.home) { b.x = Math.max(PUSH.to, b.x - PUSH.pace * b.going * dt); this.grind = (this.grind || 0) - dt; if (this.grind <= 0) { this.grind = 0.62; heard('giant_drag', { x: b.x, y: b.y, z: b.z }, 0.34, 1.5); } if (G.fx && !G.noDraw && Math.random() < dt * 20) G.fx.dust({ x: b.x + 1, y: b.y + 0.05, z: b.z + (Math.random() - 0.5) * 2 }, 1); }
-      const over = b.x + PUSH.half < EDGE, floor = over ? W.y : UP; if (b.y > floor + 1e-3 && !b.home) { b.vy += 18 * dt; b.y = Math.max(floor, b.y - b.vy * dt); if (b.y === floor) { b.vy = 0; heard('giant_slam', { x: b.x, y: b.y, z: b.z }, 0.5, 1.4); G.cam.shake(0.15); } } else if (over) b.y = W.y;
-      if (!b.home && b.x <= PUSH.to) { b.home = true; heard('giant_slam', { x: b.x, y: b.y, z: b.z }, 0.8, 1.1); G.cam.shake(0.3); }
+      const go = b.home || this.stage ? 0 : Hands.way(b, p, (w) => (w > 0 ? b.x > LOADS.to : b.x < LOADS.back - 1e-3), dt); b.v += clamp(go * PUSH.pace - b.v, -dt * 7, dt * 4.5);
+      if (b.v && !b.home) { b.x = clamp(b.x - b.v * dt, LOADS.to, LOADS.back); if (b.x === LOADS.back) b.v = 0; slide(this, b, dt, b.v); } Hands.carry(b, p, b.v, dt);
+      const over = b.x + PUSH.half < EDGE, floor = over ? W.y : UP; if (b.y > floor + 1e-3 && !b.home) { b.vy += 18 * dt; b.y = Math.max(floor, b.y - b.vy * dt); if (b.y === floor) { b.vy = 0; heard('giant_slam', b, 0.5, 1.4); G.cam.shake(0.15); } } else if (over) b.y = W.y;
+      if (!b.home && b.x <= LOADS.to) { b.home = true; b.v = 0; landed(b); }
+      if (Light.step(b, dt, this.stage < 3 && !this.stage)) { this.tally.set(this.blocks.filter((q) => q.told).length); heard('giant_lift', { x: ROW.x, y: UP, z: ROW.z }, 0.9, 0.7); heard('gate_clank', { x: ROW.x, y: UP + 9, z: ROW.z }, 1, 0.7); G.cam.shake(0.3); this.dust(26); }
     }
-    this.leans = !!at; if (at) Lean.step(dt, p, { x: at.x + PUSH.half, y: at.y, z: at.z, nx: 1, nz: 0, half: PUSH.half, top: at.y + PUSH.high }); if (at) p.vel.x = Math.max(p.vel.x, -PUSH.pace);
     /* it settles under each, and hangs there */
-    const n = this.blocks.filter((b) => b.home).length;
+    const n = this.blocks.filter((b) => b.told).length;
     if (!this.stage) {
-      const want = n * PUSH.settles; if (this.sag < want) { if (this.sag === (n - 1) * PUSH.settles) { heard('giant_lift', { x: ROW.x, y: UP, z: ROW.z }, 0.9, 0.7); this.dust(12); } this.sag = Math.min(want, this.sag + dt * 0.62); W.to(ROW.top[0] - this.sag); }
-      this.on = n === 2 && this.sag >= want && aboard ? this.on + dt : 0; if (this.on > PUSH.waits) { this.stage = 1; this.t = 0; this.from = W.y; heard('giant_slam', { x: ROW.x, y: UP, z: ROW.z }, 1.3, 0.8); G.cam.shake(0.6); this.dust(40); }
+      const want = n * LOADS.settles; if (this.sag < want) { this.sag = Math.min(want, this.sag + dt * 0.62); W.to(ROW.top[0] - this.sag); } this.load.give(0.12 * n, dt);
+      this.on = n === 2 && this.sag >= want ? this.on + dt : 0; if (this.on > LOADS.waits) { this.stage = 1; this.t = 0; this.from = W.y; heard('giant_slam', { x: ROW.x, y: UP, z: ROW.z }, 1.3, 0.8); G.cam.shake(0.6); this.dust(40); W.shut(true); }
     } else if (this.stage === 1) {
-      this.t += dt; const k = ease(Math.min(1, this.t / PUSH.secs)); W.to(this.from + (ROW.top[1] - this.from) * k); this.load.lift(k); this.link = (this.link || 0) - dt; if (this.link <= 0) { this.link = 0.42; heard('gate_clank', { x: ROW.x, y: W.y + 6, z: ROW.z }, 0.9, 0.55); G.cam.shake(0.1); }
-      if (this.t >= PUSH.secs) { this.stage = 2; this.t = 0; heard('giant_slam', { x: ROW.x, y: MID, z: ROW.z }, 1.8, 0.5); G.cam.shake(1); this.dust(60); if (!flag(FLAG)) setFlag(FLAG, true); this.bars.open(true); this.load.done(); }
+      this.t += dt; const k = ease(Math.min(1, this.t / LOADS.secs)); W.to(this.from + (ROW.top[1] - this.from) * k); this.load.lift(k); this.link = (this.link || 0) - dt; if (this.link <= 0) { this.link = 0.42; heard('gate_clank', { x: ROW.x, y: W.y + 6, z: ROW.z }, 0.9, 0.55); G.cam.shake(0.1); }
+      if (this.t >= LOADS.secs) { this.stage = 2; this.t = 0; heard('giant_slam', { x: ROW.x, y: MID, z: ROW.z }, 1.8, 0.5); G.cam.shake(1); this.dust(60); if (!flag(FLAG)) setFlag(FLAG, true); this.bars.open(true); W.shut(false); this.load.done(); }
     } else if (this.stage === 2) this.stage = 3;
-    for (const b of this.blocks) { if (b.home) b.y = W.y; this.set(b); } for (const b of this.blocks) b.d.step(dt); W.deck.step(dt); if (this.stage && aboard && Math.abs(p.pos.y - W.y) < 0.2) p.pos.y = W.y;   /* (feet on the stone as it stops) */
+    this.tally.step(dt); for (const b of this.blocks) { if (b.home) b.y = W.y; this.set(b); } for (const b of this.blocks) b.d.step(dt); W.deck.step(dt); W.lip(dt); if (this.stage && aboard && Math.abs(p.pos.y - W.y) < 0.2) p.pos.y = W.y;   /* (feet on the stone as it stops) */
   }
   dust(n) { if (!G.fx || G.noDraw) return; for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, r = 9 + Math.random(); G.fx.soft.emit(ROW.x + Math.cos(a) * r, this.weight.y - Math.random() * 3, ROW.z + Math.sin(a) * r, Math.cos(a) * 1.4, -1.5, Math.sin(a) * 1.4, 2.5, 0.9, 0.3, 0.3, 0.32, 0.16, 0.4, 1.2, 1); } }
 }
+/* a block as it goes: the stone heard, and the dust from under its foot; and as it drops into its place */
+export function slide(o, b, dt, v) { o.grind = (o.grind || 0) - dt; if (o.grind <= 0) { o.grind = 0.62; heard('giant_drag', { x: b.x, y: b.y, z: b.z }, 0.5, 1.4); G.cam.shake(0.03); } const s = v > 0 ? 1 : -1; if (G.fx && !G.noDraw && Math.random() < dt * 34) G.fx.dust({ x: b.x + b.ax * s * 1.1 + (b.az ? (Math.random() - 0.5) * 2.2 : 0), y: b.y + 0.05, z: b.z + b.az * s * 1.1 + (b.ax ? (Math.random() - 0.5) * 2.2 : 0) }, 1); }
+export function landed(b) { heard('giant_slam', { x: b.x, y: b.y, z: b.z }, 0.9, 1.1); G.cam.shake(0.35); if (G.fx && !G.noDraw) { G.fx.burst({ x: b.x, y: b.y + 0.2, z: b.z }, [1.0, 0.72, 0.36], 26, 3.2, 0.03); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28; G.fx.dust({ x: b.x + Math.cos(a) * 1.5, y: b.y + 0.05, z: b.z + Math.sin(a) * 1.5 }, 1); } } }
 /* the bars at both ends of a stair in the wall, which a weight hauls up as it goes: a grid of iron in a slot, solid until it is up. They were made to keep people from going down: to one who comes to the foot of the stair from
    the hall they open (whoever has glided to the floor before a weight was down could not have got back to the weights at all) */
 export class Bars {

@@ -43,6 +43,6 @@ export const WEIGHTS = [
 ];
 /* the way in: its floor stands `up` over the ledge, and steps go down from it, so that from the door one looks over the ledge's edge */
 export const WAY = { z0: 134, z1: 145, half: 6, high: 13, up: 2.4, steps: 8, z: 130.4 };
-export const FIRES = [[-14.2, 126, UP, 1.1], [14.2, 126, UP, 1.1], [84.2, 82, UP, 0.8], [93.4, 44, MID, 0.8], [93.2, 103, MID, 0.8], [-93.2, 103, MID, 0.8], [-93.4, 48, MID, 0.8], [80, 104, 0, 1.6], [-72, 110, 0, 1.6], [82, -82, 0, 1.6], [-20, -103, 24, 1], [84, 0, 0, 1.4], [-84, -20, 0, 1.4], [0, 118, 0, 1.4], [REST.x, REST.z, 0, 0.62]];
+export const FIRES = [[-14.2, 126, UP, 1.1], [14.2, 126, UP, 1.1], [93.8, 91, UP, 0.8], [93.4, 44, MID, 0.8], [93.2, 103, MID, 0.8], [-93.2, 103, MID, 0.8], [-93.4, 48, MID, 0.8], [80, 104, 0, 1.6], [-72, 110, 0, 1.6], [82, -82, 0, 1.6], [-20, -103, 24, 1], [84, 0, 0, 1.4], [-84, -20, 0, 1.4], [0, 118, 0, 1.4], [REST.x, REST.z, 0, 0.62]];
 /* the world's flag that the third weight is down */
 export const FLAG3 = 'mark:gatehall:w3';

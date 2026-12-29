@@ -134,12 +134,18 @@ export class Runes {
   /* upright on a face that looks at the loch (`d` just before it), or level across it, each between two lines */
   up(u, y0, y1, d, hw, size, str) { this.strip((s, w) => P(u - w * hw, s, d), y0, y1, hw, size, str); for (const e of [-1, 1]) this.strip((s, w) => P(u + e * (hw + 0.5) + w * 0.09, s, d), y0, y1, 0.09, 0, str * 0.8); return this; }
   along(y, u0, u1, d, hw, size, str) { this.strip((s, w) => P(s, y + w * hw, d), u1, u0, hw, size, str, { level: true }); for (const e of [-1, 1]) this.strip((s, w) => P(s, y + e * (hw + 0.5) + w * 0.09, d), u1, u0, 0.09, 0, str * 0.8); return this; }
-  mesh(name) {
+  mesh(name, own = null) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('aR', new THREE.Float32BufferAttribute(this.r, 4)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(this.q, 3)); g.setIndex(this.ix); g.computeBoundingSphere();
-    const m = new THREE.Mesh(g, runed()); m.name = name; m.matrixAutoUpdate = false; m.renderOrder = 6; m.castShadow = m.receiveShadow = false; m.userData.metres = Math.round(this.metres); return m;
+    const m = new THREE.Mesh(g, own ? runedOwn(own) : runed()); m.name = name; m.matrixAutoUpdate = false; m.renderOrder = 6; m.castShadow = m.receiveShadow = false; m.userData.metres = Math.round(this.metres); return m;
   }
 }
 export const RUNE_U = { uK: { value: 1 } };
+/* writing that is lit by itself (Session 4091), for what there is to do in the gate's hall: `own` holds its two uniforms, { uK: how bright, uGo: [lit as far as this along it, how strong a crest runs along it, how far from one crest to the
+   next] }. It is not worn, has no word left out, and stands still but for its crest */
+const OWN = [['float str = vR.w * uK * breath * (0.75 + 0.9 * sweep) * mix(0.2, 1.0, worn) * mix(0.78, 1.0, uNight);', 'float str = vR.w * uK * mix(0.1, 1.0, smoothstep(uGo.x + 0.3, uGo.x - 0.3, vR.x)) * (1.0 + uGo.y * pow(max(fract(vR.x / uGo.z - uTime * 0.32), 0.0), 5.0)) + 0.0 * (breath + worn + sweep);'],
+  ['uniform float uK;', 'uniform float uK; uniform vec3 uGo;'], ['said = step(0.2, hashS(vec2(wd + 40.0, row * 3.0 + lane))) * step(fract(at_ / 6.0), 0.5 + 0.5 * hashS(vec2(wd + 11.0, row + lane * 2.0)) + 0.05)', 'said = 1.0']];
+export const ownLight = (k = 1, crest = 0, span = 30) => ({ uK: { value: k }, uGo: { value: new THREE.Vector3(1e4, crest, span) } });
+function runedOwn(own) { const m = runed(), src = OWN.reduce((t, [a, b]) => t.replace(a, b), m.fragmentShader), q = new THREE.ShaderMaterial({ uniforms: { ...m.uniforms, ...own }, vertexShader: m.vertexShader, fragmentShader: src, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation }); return q; }
 let RUNED = null;
 function runed() {
   const c = GLOW.stone;
