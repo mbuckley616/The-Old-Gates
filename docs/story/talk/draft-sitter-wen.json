@@ -68,7 +68,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Out at sea, minding a stone. She went when I was eight, and said it wouldn’t be long.\n\nMy youngest thinks his grandmother is a lake. I say she’s over the water, and he points."
+     "text": "Out at sea, minding a stone. She went when I was eight, and said it wouldn’t be long.\n\nMy youngest thinks his grandmother is a lake. I say she’s over the water, and he points at the lake."
     }
    ],
    "does": [],
@@ -125,7 +125,7 @@
    "say": [
     {
      "when": "New",
-     "text": "I went every summer. Then I went every other. She gives you soup, and you come home."
+     "text": "I used to go every summer. Then it was every other summer. She gives you soup, and you come home."
     }
    ],
    "does": [],
@@ -143,7 +143,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Bring her home. I’ve kept that room eleven years. There’s a man has asked for it twice, and he’d pay, and I’ve three to feed. I can’t say no to him much longer."
+     "text": "Bring her home. I’ve kept that room eleven years. A man has asked me twice if he can rent it, and I’ve three children to feed. I can’t say no to him much longer."
     }
    ],
    "does": [],
@@ -177,7 +177,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Then come and tell me so. She never does."
+     "text": "Then come back and tell me. She never tells me herself."
     }
    ],
    "does": [],
@@ -260,7 +260,7 @@
    "say": [
     {
      "when": "New",
-     "text": "She said it when I was married. She said it when each of these was born.\n\nThe man’s been again. I told him I’d tell him."
+     "text": "She said it when I was married. She said it when each of these was born.\n\nThe man who wants the room has been again. I told him I’d let him know."
     }
    ],
    "does": [],
@@ -296,7 +296,7 @@
    "say": [
     {
      "when": "New · you have met her",
-     "text": "If it’s about the room, it’s gone.\n\nOh. It’s you. Did my mother say when?"
+     "text": "If it’s about the room, it’s gone.\n\nOh. It’s you. Did my mother say when she’s coming?"
     },
     {
      "when": "New · you have never met her",
@@ -357,7 +357,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Yes.\n\nThe man who has it pays on Hearthday. He’s very quiet. He keeps the shutter closed; he says the light off the water wakes him."
+     "text": "Yes. I thought so.\n\nThe man who has the room now pays on Hearthday. He’s very quiet. He keeps the shutter closed; he says the light off the water wakes him."
     }
    ],
    "does": [],
@@ -430,7 +430,7 @@
    "say": [
     {
      "when": "New",
-     "text": "You’re the one with the dry boots."
+     "text": "So you’re the one with the dry boots."
     }
    ],
    "does": [],
@@ -469,7 +469,7 @@
    "say": [
     {
      "when": "New",
-     "text": "She told me about the boots. I’ve had nothing else."
+     "text": "She told me your boots were dry. She won’t tell me anything else."
     }
    ],
    "does": [],
@@ -508,7 +508,7 @@
    "say": [
     {
      "when": "New",
-     "text": "She’s been all through my kitchen. It seems I’ve never made a soup in my life."
+     "text": "She’s been all through my kitchen. She says I’ve never made a proper soup in my life."
     }
    ],
    "does": [],
@@ -599,7 +599,7 @@
    "say": [
     {
      "when": "New",
-     "text": "She went up to that window the first night, and turned the bed round."
+     "text": "The first night, she turned the bed in her room round, so that it doesn’t face the water."
     }
    ],
    "does": [],

@@ -24,13 +24,13 @@ export const SIGHTS = {
   perch: 'There is a ship up on a rock. Up on it, forty metres over the water, with her sails set. No, I had not been drinking.',
   town: 'A church tower stands out of the sea on the western side, and the water round it lies flat in any wind. We do not anchor there.',
   rings: 'Far to the north are five rings of stone, each on a rock of its own. The gulls go up through them and never beat a wing.',
-  fog: 'There is a fog to the west that has not moved in my lifetime. We heard bells in it once. Nobody aboard would say how many.',
-  ice: 'We passed ice, far up in the north. Blue, and high as a tower. In summer. I had the lead line out all night.',
+  fog: 'There is a fog to the west that has not moved in my lifetime. We heard bells in it once. Nobody aboard likes to talk about it.',
+  ice: 'We passed ice, far up in the north. Blue, and high as a tower. In summer. I sat up all night, listening for more of it.',
 };
 const WHO = {
   aurenne: [
     { hello: 'Be welcome aboard. Mind the wet paint, and mind my cousin, who will try to sell you the rail you are leaning on. What can I do for you?', again: 'Still aboard? Good. What else?', from: 'Four days from', bound: 'and bound for', want: 'They are short of', pay: 'Bring me any of that and I will pay you well for it. They will pay me better.', none: 'Everything out here that I know of, you have seen already. You should be telling me.', mark: 'Give me your chart. There.', bye: 'A fair wind to you.' },
-    { hello: 'You walk my deck as if you had paid for it. I like that. The hold is open. What do you need?', again: 'Yes?', from: 'Out of', bound: 'and we make for', want: 'What sells there is', pay: 'I buy it at sea when I can. No tithe is taken at sea.', none: 'You have been to all of it. I only ever go round.', mark: 'I have drawn it on your chart. The line is a little unsteady. So was I.', bye: 'Go well. Tell them who treated you fairly.' },
+    { hello: 'You walk my deck as if you had paid for it. I like that. The hold is open. What do you need?', again: 'Yes?', from: 'Out of', bound: 'and we make for', want: 'What sells there is', pay: 'I will buy it from you out here and pay well. Nobody takes a tax at sea.', none: 'You have been to every place I know. I only ever sail round them.', mark: 'I have drawn it on your chart. The line is a little unsteady. So was I.', bye: 'Go well. Tell them who treated you fairly.' },
   ],
   gate: [
     { hello: 'Morning, or whatever it is. We don’t get many walk aboard. What are you after?', again: 'What else, then?', from: 'We’re out of', bound: 'and going to', want: 'They’ll want', pay: 'If you’ve any of that, I’ll give you a good price. Saves me hunting for it.', none: 'You’ve seen more of it than I have. I just carry fleeces.', mark: 'Hold your chart still. There, that’s it.', bye: 'Go on, then. Mind how you go.' },

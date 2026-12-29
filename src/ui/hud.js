@@ -121,6 +121,7 @@ export const HUD = {
     this.trackDirty = true; this.hintT = 0; this.pt = 0; this.typed = 0; this.full = ''; this.placeT = 0; this.lastPlace = '';
   },
   note(text, kind) {
+    if (kind === 'said' && G.words && G.words.heard(text)) return;   /* what somebody says has a place of its own (ui/words.js; Session 4096) */
     const e = el('div', 'note ' + (kind || ''), this.notes, text); while (this.notes.children.length > 6) this.notes.firstChild.remove();
     setTimeout(() => e.classList.add('out'), 4200); setTimeout(() => e.remove(), 5200);
   },

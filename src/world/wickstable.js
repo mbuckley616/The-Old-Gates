@@ -1,7 +1,7 @@
 // The Old Gates — the horses of Hearthwick's stable (Session 3503).
 // The inn's stable has nine stalls (`STALLS`, world/hearthwick.js), and since Session 3901 every one is full. Three hold
 // the horses Wat sells. The other six, and three more in the paddock by the brook, were left by riders who took a fresh one
-// north and have not come back: "Six in here, three in the field. All eating." An old grey stands at the further hitching
+// north and have not come back: "There are six in here and three in the field. They all want feeding." An old grey stands at the further hitching
 // rail, his own; a saddled roan at the nearer one is a traveller's. They are `actors/horse.js`'s horses, put in as that
 // file says a stall is filled: nobody's enemy, not ridden, not saved. Told to sell, the nine are gone; told to keep them,
 // the grey is (game/wick.js). After the fire eight of the nine are lent: they stand on a rope and then are gone (world/wickafter.js, which moves them; Session 3929). Which stalls, which coats and whose is whose are this file's lists and nothing else's.

@@ -679,7 +679,7 @@ Bram stands here too (`street`, below).
 
 *his, mended*
 
-> If he sends you to Ironhaven, the small door is beside the road. Go in. Tell me whether the marks are still as I drew them.
+> If Corwin sends you to Ironhaven, the small door is beside the road. Go in. Tell me whether the marks are still as I drew them.
 >
 > There is a keeper before the ring; there always was. I got past it by being twenty-two. You’ll have to manage some other way.
 
@@ -1033,7 +1033,7 @@ Which line opens: You come with Edna’s pages → `hello`; The Crypt is still t
 
 *his*
 
-> You saw them. Broken — I expected that. But the overwrites you describe are recent. Months, not centuries. Someone is down there working.
+> You saw the marks. Broken — I expected that. But the overwrites down there are recent. Months, not centuries. Someone is down there working.
 
 - “Working on what?” → `q4ra` (his)
 - “Who would be down there working?” → `q4rb` (his)
@@ -1623,7 +1623,7 @@ The door was barred and he says he cannot get up. So: he got up once, for you.
 
 *his, mended*
 
-> I’ve been writing about those sigils for eleven years and I have never been so afraid of them as I have been this afternoon. Whatever he did, it wasn’t a binding being strained. It was a binding being edited. That is a different kind of harm. Tell Thurstan I said so. He’ll understand what I mean.
+> I’ve been writing about those sigils for eleven years and I have never been so afraid of them as I have been this afternoon. Whatever was done, it wasn’t a binding being strained. It was a binding being edited. That is a different kind of harm. Tell Thurstan I said so. He’ll understand what I mean.
 
 <sub>was: … Tell Aldwyn I said so. …</sub>
 
@@ -1954,7 +1954,7 @@ His office, the door shut. Nearly all of this is his. Before, only one of two an
 
 *his*
 
-> Royal Mage corps commission. Full ink, full seal. It says you act under Lord Caldric’s authority in matters of anomalous magic across the realm. Dagna will show you her back-room stock when she sees it. The carriage-masters will take you on routes that don’t exist on any public schedule. And — this matters — the academies must let you in. Whether they like it or not.
+> Royal Mage corps commission. Full ink, full seal. It says you act under Lord Caldric’s authority in matters of anomalous magic across the realm. Dagna at War Supplies will show you her back-room stock when she sees it. The carriage-masters will take you on routes that don’t exist on any public schedule. And — this matters — the academies must let you in. Whether they like it or not.
 
 *Then:* You have the Royal Mage Commission. The Rubbing ends.
 
