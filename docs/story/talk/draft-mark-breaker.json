@@ -232,11 +232,11 @@
     },
     {
      "when": "when you have won today",
-     "text": "You’ve beaten [name], so that’s today done."
+     "text": "You’ve beaten [name], so that’s today done.\n\nTomorrow it’s [name], with [their weapon]. [Her hint about them.]"
     },
     {
      "when": "when you have lost today",
-     "text": "Nobody today. You’ve had your fight, and nobody fights twice in a day."
+     "text": "Nobody today. You’ve had your fight, and nobody fights twice in a day.\n\nTomorrow it’s [name], with [their weapon]. [Her hint about them.]"
     },
     {
      "when": "when only one captain is left",

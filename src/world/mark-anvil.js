@@ -59,7 +59,7 @@ export function begin({ kind = 'sword', glass = false, done }) {
   p.anim.hold(heldItem('hammer'), null); if (p.anim.case) p.anim.case.visible = false;
   /* from before your own face, over the left hand: the shard, the chisel and the hammer, and the breaker's apron beyond */
   G.cam.frame(new V3(AT.x + 0.04, 2.02, AT.z - 0.5), new V3(AT.x + 0.01, AT.y + 0.08, AT.z + 0.05), 44, 0.7);
-  const k = (a, b) => `<b>${Input.pad ? b : a}</b>`; line(`${k('A', '◀')} ${k('D', '▶')} Turn the shard until the green crack lies under the chisel. ${k('LMB', 'RT')} Strike when the light reaches the chisel. ${k('E', 'X')} Put it down`);
+  const k = (a, b) => `<b>${Input.pad ? b : a}</b>`; line(`${k('A', '◀')} ${k('D', '▶')} Turn the shard until the bright crack lies under the chisel. ${k('LMB', 'RT')} Strike when the light reaches the chisel. ${k('E', 'X')} Put it down`);
   for (const q of BUTTONS) Input.clear(q); return true;
 }
 function crack() { const s = A.R() < 0.5 ? -1 : 1, i = Anvil.n; A.local = Math.PI / 2 - W.turn.rotation.y + s * (34 + 44 * A.R()) * RAD; Anvil.u = 0; A.runs = 0; A.wait = 0.45; W.cracks.forEach((m, j) => { m.visible = j === i; }); W.line.rotation.y = A.local; }
@@ -90,7 +90,7 @@ export function tick(p, dt) {
   if (a.end) a.away = Math.min(1, (a.away || 0) + dt * (a.t > 0.3 ? 2.2 : 0));
   if (a.end) { if (a.thing) a.thing.rotation.y += dt * 0.35; if (a.t > (a.end === 'made' ? (a.glass ? 1.1 : 2.4) : 1.5)) stop(a.end); return; }
   if (G.paused) return; if (Input.pressed('interact')) { stop('left'); return; }
-  Input.move(_m); const v = -_m[0]; a.spin = damp(a.spin || 0, v * RULE.turn, 14, dt); W.turn.rotation.y += a.spin * dt; Anvil.ang = wrong();
+  Input.move(_m); const v = -_m[0]; a.spin = damp(a.spin || 0, v * RULE.turn, 14, dt); W.turn.rotation.y += a.spin * dt - (Input.lookX || 0) * 0.0022 * (Input.sens || 1); /* (or by the mouse) */ Anvil.ang = wrong();
   /* the light: from your side of the shard to the far one, a breath, and again */
   const T = RULE.run + (RULE.last - RULE.run) * Anvil.n / (RULE.blows - 1); if (a.wait > 0) { a.wait -= dt; Anvil.u = 0; } else { Anvil.u += dt / T; if (Anvil.u >= 1) { Anvil.u = 0; a.wait = RULE.rest; Anvil.runs++; if (a.told && G.t - a.told > 2) { a.told = 0; line(''); } if (Anvil.runs === 4) line(''); } }
   a.late = a.wait > 0 ? (Anvil.u === 0 && a.wait > RULE.rest / 2 ? 9 : -(a.wait + T / 2)) : (Anvil.u - 0.5) * T; const run = a.wait <= 0, d = Math.cos(W.turn.rotation.y + a.local - Math.PI / 2) >= 0 ? 1 : -1, x = (Anvil.u * 2 - 1) * HALF * d;

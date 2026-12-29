@@ -522,6 +522,15 @@ try {
   t.check('every region joins its neighbours: each way has its way back, the land in the strip two regions share is the same land asked of either, a shut way takes nobody through and the wind blows across it; every region loads; and the vale after all of them is the land it was; a neighbour’s land worked out in pieces ahead of time is the same land; and no tree, bush or rock of the wild’s stands on a road',
     joins.ways > 0 && joins.lone === 0 && joins.n > 0 && joins.worst < 1e-6 && joins.taken === 0 && joins.calm === 0 && joins.all && joins.bad.length === 0 && joins.road.length === 0 && joins.vale === joins.was && joins.pieces && joins.errs === 0, JSON.stringify(joins));
 
+  /* the captains of the Mark (Session 4103): a token, its shard broken and bought again, and a day lost, are what they were after the rows are written and read; and one token is one piece, never two */
+  const capt = await page.evaluate(async () => {
+    const C = await import('/src/world/mark-captains.js'), st = await import('/src/game/state.js'), again = () => { st.S.c = JSON.parse(JSON.stringify(st.S.c)); }, o = [];
+    G.quick(); st.S.w.day = 5; o.push(C.stands().id, C.heard()); C.win('osk'); C.win('osk'); again(); o.push(C.tokens().length, C.owed().id, st.count('token_osk')); C.strikeFor('osk'); again(); o.push(C.owed(), C.broke());
+    C.breakIt(); again(); o.push(C.broke(), C.tokens().length); C.mended(); again(); o.push(C.broke()); o.push(C.spend('sword')); again(); o.push(C.spend('axe'), C.tokens().length, st.count('token_osk'));
+    C.lose(); again(); o.push(C.lost()); st.S.w.day = 6; o.push(C.lost(), Object.keys(st.S.c.met).filter((k) => /^captain/.test(k)).length); return o;
+  });
+  t.check('a captain’s token, its shard and a day lost in the ring are kept by name, and a token makes one piece', JSON.stringify(capt) === JSON.stringify(['osk', false, 1, 'osk', 1, null, false, true, 1, false, true, false, 0, 0, true, false, 3]), JSON.stringify(capt));
+
   /* the burned village (Session 3687): one flag puts the ordinary one by, and without it everything of it is back as it was */
   const burned = await page.evaluate((LAND) => {
     const drew = G.noDraw; G.noDraw = true; G.quick('Wanderer', 'old') /* the flag by itself, and none of the first act's people (Session 3898) */; G.run(2, 1 / 30); const V = G.builtOf.vale, Z = G.Zones.vale, U = G.U, all = new Set(); for (const a of Z.grid.values()) for (const it of a) all.add(it); const first = [...all], floors = [...Z.floors], pts = []; for (let x = -160; x < 30; x += 3) for (let z = 90; z < 240; z += 3) pts.push([x, z]);

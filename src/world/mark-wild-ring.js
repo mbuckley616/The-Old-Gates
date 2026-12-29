@@ -166,12 +166,14 @@ export class Ring {
     if (this.flag && d < 60) this.flag.rotation.x = -(0.09 + 0.05 * Math.sin(G.t * 1.3) + 0.02 * Math.sin(G.t * 3.1)); /* (always out from the pole, or the pole stands before its sign) */
   }
   tick(dt, p) {
-    if (!p) return; const d = this.dist(p); if (G.zone === 'mark') this.flies(d); if (G.zone === 'mark') this.muster(d); if (this.fall) this.falling(dt, p); if (!this.id) { this.hide(); return; } const f = this.cap, over = !!f && (f.dead || f.eased); if (d > 130 || G.zone !== 'mark') { this.hide(); this.away = true; if (this.st !== 'wait' && d > 40) this.again(); return; }
+    if (!p) return; const d = this.dist(p); if (G.zone === 'mark') this.flies(d); if (G.zone === 'mark') this.muster(d); if (this.fall) this.falling(dt, p); if (!this.id) { this.hide(); return; } const f = this.cap, over = !!f && (f.dead || f.eased); if (d > 130 || G.zone !== 'mark') { if (this.tells) { this.tells = false; G.hud?.teach(''); } this.hide(); this.away = true; if (this.st !== 'wait' && d > 40) this.again(); return; }
     this.raise(); this.t += dt; if (over && this.st !== 'done') this.to('done');
     if (!f && this.st !== 'done') this.to('done');   /* beaten before: they stand easy */
     if (f && !over && this.st === 'done') this.again();
     const on = this.st === 'shut', half = on && f && f.cp && f.cp.half, at = on && f && f.cp && (half || f.cp.quick) && f.act ? f.act.def : null, room = half && at && at.two; this.r = damp(this.r, half ? RING.close + (room ? RING.room : 0) : RING.r, room ? 5 : 2.2, dt); this.shut = damp(this.shut, on ? 1 : 0, on ? 7 : 2, dt);
     this.place(dt);
+    /* what it costs, on the screen, before the first of them you ever fight: and never again once you have won or lost */
+    { const tell = !!f && !over && !on && d < 17 && !p.dead && !Talk.id && !this.fall && !C.beaten().length && !C.everLost(); if (tell !== !!this.tells) { this.tells = tell; G.hud?.teach(tell ? 'Step into the ring, and it closes behind you. If you lose, you only lose the day: come back tomorrow and try again.' : ''); } }
     if (f && !over) {
       const inside = d < this.r - 1.7 && Math.abs(p.pos.y - this.y) < 4;
       if (this.st === 'wait') { if (inside && !p.dead) { this.to('in'); say('mw_beat', p.pos, 1); } }
