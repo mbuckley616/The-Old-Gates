@@ -67,7 +67,7 @@ const SWEEP_HALF = { name: 'ch_sweep', dmg: 0.8, post: 0, big: true, unblockable
 const SWEEP = { ...TWO, name: 'ch_sweep', keys: slow(K.mow, 0.26, 0.74), dur: 2.5, noHit: true, hit: [1.12, 1.2], tell: 1.12, range: 3.6, r: 3.0, dmg: 1.6, post: 0, big: true, heavy: true, armor: true, unblockable: true, parry: false, stop: 0.14, guard: SWEEP_HALF, reel: 1.1, sfx: 'swing_heavy', voice: 1 };
 export const THROWN = { fling: 8, up: 5, lie: 0.9, rise: 1.25 };
 /* the call: three steps back, the axe over his head and held there, and brought down before him */
-const CALL = { ...TWO, name: 'ch_call', keys: [[0, 0.3, 1.0, -0.24, -0.18, 0.5, -0.85, 0, 0, 0], [0.45, 0.1, 1.84, 0.04, 0, 1, 0.12, 0, -0.1, 0], [1.5, 0.1, 1.84, 0.04, 0, 1, 0.12, 0, -0.1, 0], [1.85, 0.26, 1.02, -0.30, -0.10, 0.80, -0.60, 0, 0, 0.03]], dur: 1.85, hit: NEVER, noHit: true, lunge: [0.04, 0.44, -2.6], slip: true, at: 0.5, voice: 1 };
+const CALL = { ...TWO, name: 'ch_call', keys: [[0, 0.3, 1.0, -0.24, -0.18, 0.5, -0.85, 0, 0, 0], [0.45, 0.1, 1.84, 0.04, 0, 1, 0.12, 0, -0.1, 0], [1.5, 0.1, 1.84, 0.04, 0, 1, 0.12, 0, -0.1, 0], [1.66, 0.16, 1.56, -0.26, -0.03, 0.98, -0.1, 0, -0.06, 0.01] /* (lowered out before him, and not down his own collar; Session 4094) */, [1.85, 0.26, 1.02, -0.30, -0.10, 0.80, -0.60, 0, 0, 0.03]], dur: 1.85, hit: NEVER, noHit: true, lunge: [0.04, 0.44, -2.6], slip: true, at: 0.5, voice: 1 };
 
 /* PARKED ON (actors/clearing.js): within 2.2 m of him with a blow by hand landed in the last 1.6 s, for 1.5 s (it was 2).
    PRESSED (Session 3576, there): on the third quick swing (a greatsword's second: Session 3596) he waits

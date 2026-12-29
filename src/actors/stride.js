@@ -33,22 +33,23 @@ const curve = (a, u) => { let i = 0; while (i < AT.length - 2 && AT[i + 1] < u) 
 export class Stride {
   constructor() { this.k = 0; this.full = 0; this.vx = this.vz = 0; this.df = this.ds = 0; this.stop = 0; this.was = false; this.W = WAYS.driving; this.T = 0.6; this.duty = 0.24; this.land = 0.22; this.foot = [0, 1].map(() => ({ from: new V3(), an: new V3(), left: 0, k: 0, pf: 0 })); }
   step(A, dt, s, v, vf, mode) {
-    const sc = A.scale, W = (this.W = WAYS[RUN.way] || WAYS.driving), on = mode === 'move' && !s.skate && !s.rest && !s.sneak && !A.float && !s.action /* a blow has the whole body, and lands as it was made to */, wind = s.swift || 0;
+    const sc = A.scale, W = (this.W = WAYS[RUN.way] || WAYS.driving), on = mode === 'move' && !s.skate && !s.rest && !s.sneak && !A.float && !s.action /* a blow has the whole body, and lands as it was made to */, wind = s.swift || 0, off = s.action ? 30 : 10;
     if (!this.was) { this.was = true; this.vx = s.vx; this.vz = s.vz; }
     /* what the speed was: followed quickly enough that a start is over in three steps, and a turn in two */
     this.vx = damp(this.vx, s.vx, 5.5, dt); this.vz = damp(this.vz, s.vz, 5.5, dt);
     const sy = Math.sin(s.yaw), cy = Math.cos(s.yaw), dx = (s.vx - this.vx) / sc, dz = (s.vz - this.vz) / sc, lim = 8 + 6 * wind, l = Math.hypot(dx, dz), q = l > lim ? lim / l : 1;
-    this.df = on ? (-dx * sy - dz * cy) * q : damp(this.df, 0, 10, dt); this.ds = on ? (dx * cy - dz * sy) * q : damp(this.ds, 0, 10, dt);
+    this.df = on ? (-dx * sy - dz * cy) * q : damp(this.df, 0, off, dt); this.ds = on ? (dx * cy - dz * sy) * q : damp(this.ds, 0, off, dt);
     /* only forward, or nearly: one who goes sideways or back before an enemy steps as he did */
     const want = on && !s.block ? smooth(FROM[0], FROM[1], v) * smooth(0.45, 0.85, vf / Math.max(v, 0.1)) : 0;
     this.idle = v > 0.3 ? 0 : (this.idle || 0) + dt;   /* (one who turns right about is still for a moment, and has not stopped) */
-    this.k = damp(this.k, this.idle > 0 && this.idle < 0.1 ? this.k : want, 12, dt); if (this.k < 0.001) this.k = 0;
+    this.k = damp(this.k, !s.action && this.idle > 0 && this.idle < 0.1 ? this.k : want, s.action ? 30 : 12, dt); if (this.k < 0.001) this.k = 0;
     this.full = damp(this.full, smooth(FULL[0], FULL[1], v), 9, dt); const F = this.full, go = sat(this.df / 6);
     this.go = go; this.brake = sat(-this.df / 6); this.stop = on && v < 2 ? this.brake : 0;
     /* a stride's time (the first steps are quicker), how much of it a foot is down for, and how far before the hips it comes down */
     this.T = lerp(0.68, 0.52, F) * W.beat * (1 - 0.32 * wind) * (1 - 0.14 * go); this.land = lerp(0.24, 0.21, F) - 0.13 * go + 0.16 * this.brake;
     this.duty = clamp(lerp(0.88, 0.8, F) * (1 + 0.18 * wind) / (Math.max(v, 2.5) * this.T), 0.13, 0.42);
     this.lean = (lerp(0.13, 0.2, F) + 0.1 * wind) * W.lean + 0.052 * this.df * (this.df > 0 ? 1 : 0.75); this.bank = clamp(this.ds * 0.058, -0.42, 0.42);
+    if (s.action && this.k < 0.02 && Math.abs(this.ds) + Math.abs(this.df) < 0.3) return null;   /* what was left of the run is out of him: the blow is struck by the body it was made for */
     return this.k > 0 || Math.abs(this.bank) > 0.002 || Math.abs(this.df) > 0.02 ? this : null;
   }
   /* a foot on the ground: how far it has come up on its toe, `p` of the way through its time there; and its ankle over it (`out`), where it stands at `f.pos` */

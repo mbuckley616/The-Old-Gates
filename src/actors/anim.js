@@ -641,7 +641,8 @@ export class HumanAnim {
       const f = this.feet[i], hw = 0.1 * sc * f.side * (1 + C.spread), hx = s.x + cy * hw, hz = s.z - sy * hw;
       if (soles) { const q = soles[i]; f.pos.set(q.at.x, zone.groundAt(q.at.x, q.at.z, s.y + 0.5) + q.lift, q.at.z); f.yaw = q.yaw; f.pitch = q.pitch; f.lift = q.lift; f.sw = -1; } else if (moving && mode === 'move') {
         const p = (this.phase + i * 0.5) % 1;
-        if ((rk > 0.02 || (RN && f.rn)) && this._runFoot(RN, i, f, p, duty, T, s, zone, v, dt)) { /* (that is all of it) */ } else if (p >= duty) {
+        const ran = (rk > 0.02 || (RN && f.rn)) && this._runFoot(RN, i, f, p, duty, T, s, zone, v, dt); if (!ran && (f.rn || f.ak)) { f.rn = false; f.ak = f.ak < 0.002 ? 0 : damp(f.ak, 0, 14, dt); }   /* (a run cut short, by a blow: the foot goes over to its own step) */
+        if (ran) { /* (that is all of it) */ } else if (p >= duty) {
           const u = (p - duty) / (1 - duty), e = u * u * (3 - 2 * u), ahead = (1 - u) * (1 - duty) * T + duty * T * 0.42;
           if (f.sw < 0) { f.from.copy(f.pos); f.fromYaw = f.yaw; }
           f.sw = u; f.pos.x = lerp(f.from.x, hx + s.vx * ahead, e); f.pos.z = lerp(f.from.z, hz + s.vz * ahead, e);
