@@ -86,7 +86,7 @@
     {
      "label": "Do you buy from Oda’s loft?",
      "to": "loft",
-     "when": "",
+     "when": "Oda has spoken of her loft",
      "does": [],
      "act": false
     },
@@ -288,7 +288,7 @@
    "say": [
     {
      "when": "New",
-     "text": "He bought a coat off me. Never tried to get the price down.\n\nYou would, wouldn’t you? If it was yours?"
+     "text": "One of the riders came back. He bought a coat off me. Never tried to get the price down.\n\nYou would, wouldn’t you? If it was yours to begin with?"
     }
    ],
    "does": [],
@@ -328,7 +328,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Those are free, for anybody coming up from there. I’d be obliged if it wasn’t mentioned."
+     "text": "Those are free, for anybody coming up from Ashenmoor. I’d be obliged if it wasn’t mentioned."
     }
    ],
    "does": [],

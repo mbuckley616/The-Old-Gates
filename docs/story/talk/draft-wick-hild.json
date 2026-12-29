@@ -79,7 +79,7 @@
    "say": [
     {
      "when": "New",
-     "text": "One of nine. I’ve nine names. I need a day."
+     "text": "One of nine riders who went north. I’ve nine names. I need a day."
     }
    ],
    "does": [],
@@ -225,7 +225,7 @@
    "say": [
     {
      "when": "New",
-     "text": "A lantern a head, on the sills. Nine wicks. It’s quicker than stone. You can put it out again."
+     "text": "A lantern for each of the nine riders, on the sills. It’s quicker than stone. You can put it out again."
     }
    ],
    "does": [],
@@ -250,7 +250,7 @@
    "say": [
     {
      "when": "New",
-     "text": "He came up to look at it. He read it right through. He said I’d got the spelling right."
+     "text": "One of them came back. He came up to look at his stone. He read it right through. He said I’d got the spelling right."
     }
    ],
    "does": [],
@@ -275,7 +275,7 @@
    "say": [
     {
      "when": "New",
-     "text": "That’s eight wicks, I thought. I went to put his out.\n\nHe asked me to leave it lit."
+     "text": "One of the nine came back. That’s eight lanterns, I thought. I went to put his out.\n\nHe asked me to leave it lit."
     }
    ],
    "does": [],
