@@ -94,7 +94,7 @@ export function second(K) {
     },
     /* the second face: he comes down on the two hands he has left. (What comes after is titan-third.js) */
     dark2(f, e, a, dt, at) {
-      const i = a.face; if (at(0)) { e.out[i] = true; e.brow[i] = 0; W.lay = null; heads.want = heads.wantR = 0; hear('giant_wake', world(browAt(i, 0, _p), _a), 1.6, 0.4); hear('giant_crack', _a, 1.8, 0.3); G.cam.shake(0.8); for (const h of W.hands) take(h.k); }
+      const i = a.face; if (at(0)) { e.out[i] = true; e.brow[i] = 0; e.glided = true; G.player.softFall = true; W.lay = null; heads.want = heads.wantR = 0; hear('giant_wake', world(browAt(i, 0, _p), _a), 1.6, 0.4); hear('giant_crack', _a, 1.8, 0.3); G.cam.shake(0.8); for (const h of W.hands) take(h.k); }
       e.shiver = a.t < 3 ? 0.7 * (1 - a.t / 3) : 0; LIT.uAlive.value[i] = lerp(1, 0.02, sat(a.t / 2.5)); const down = smooth(1, 2.4, a.t); W.heave = -9 * down; W.tilt = lerp(0.5, 1.05, down);
       if (at(1)) for (const h of W.hands) { const mine = ARMS[h.k].i === i, b = W.dir + h.s * (h.front ? 0.55 : 1.7) * (mine ? 1.35 : 1), q = bounds(new V3(W.x + Math.sin(b) * (h.front ? 56 : 38), 0, W.z + Math.cos(b) * (h.front ? 56 : 38))); q.y = floorY(q) + 2.1; send(h.k, q, way(q, _d), mine ? UP : DOWN, 1.4, { curl: mine ? 0.7 : 0.15, arc: 3, hard: true }); HANDS[h.k].lit = 0; }
       if (at(2.4)) { boom(_p.set(W.x, 2, W.z), 1.3, 1.8); for (const h of W.hands) HANDS[h.k].weight = false; } if (a.t > 3.4) { for (let j = 0; j < 3; j++) e.brow[j] = 0; e.stage = 3; e.shiver = 0; return next(e, 'sink', { face: e.out.indexOf(false) }); }
@@ -109,7 +109,7 @@ export function second(K) {
   /* which front hand, for one who is off to a side by `off` */
   const pick = (off) => W.hands.find((h) => h.front && h.s === (off >= 0 ? 1 : -1)).k;
   function choose(f, e, P, n) {
-    const x = P.x - W.x, z = P.z - W.z, l = Math.hypot(x, z), off = angDelta(W.dir, Math.atan2(x, z)), i = e.face, q = R(e, f, 'which')(); if (n) { if (deadArm(n)) return; if (e.onT > TF.slap.after) { if (!K.Grip.on && e.last !== 'shrug' && q < 0.45) return next(e, 'shrug', { face: i }); const k = pick(off); if (!n.endsWith(ARMS[k].n)) { return next(e, 'slap', { k, face: i }); } return next(e, 'shrug', { face: i }); } e.cool = 0.3; return; }
+    const x = P.x - W.x, z = P.z - W.z, l = Math.hypot(x, z), off = angDelta(W.dir, Math.atan2(x, z)), i = e.face, q = R(e, f, 'which')(); if (K.Eyes.choose(f, e, P, n)) return; if (n) { if (deadArm(n)) return; if (e.onT > TF.slap.after) { if (!K.Grip.on && e.last !== 'shrug' && q < 0.45) return next(e, 'shrug', { face: i }); const k = pick(off); if (!n.endsWith(ARMS[k].n)) { return next(e, 'slap', { k, face: i }); } return next(e, 'shrug', { face: i }); } e.cool = 0.3; return; }
     if (l > T2.near && Math.abs(off) < 0.9 && e.last !== 'cast' && K.out(P) > 7) return next(e, 'cast', { k: pick(off), face: i }); if (l < T2.near && e.last !== 'drop') return next(e, 'drop', { face: i }); if (i === 2 && e.noise < 0.3 && e.last !== 'hark') return next(e, 'hark', { face: 2 }); if ((l > T2.far || q < 0.16 && l > 46) && e.last !== 'charge' && Math.abs(off) < 0.5 && i !== 2 && room(W.dir + off) > 26) return next(e, 'charge', { face: i });
     if (Math.abs(off) > T2.half || l > T2.far) { e.cool = 0.25; return; } if (i === 1) return next(e, 'pound', { k: pick(off), k2: pick(-off || -1), face: 1 }); return next(e, i === 0 && e.last !== 'rake' && q > 0.6 && l > 34 ? 'rake' : 'stamp', { k: pick(off), face: i });
   }
