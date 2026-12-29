@@ -56,6 +56,7 @@ import { saveJumps } from './savejumps.js';   /* the saves' page and the challen
 import { stoneJumps } from '../world/oldstones-jumps.js';   /* the old stones (Session 3826), on a line of its own */
 import { actJumps } from './actjumps.js';   /* the first act joined, end to end (Session 3700), on a line of its own */
 import { anew } from './act-one.js';
+import { titanFightJumps } from '../actors/titan-fight.js';   /* and his fight (Session 4036), on a line of its own */
 import { titanJumps } from '../actors/titan.js';   /* the giant of 130 metres (Session 3981), on a line of its own */
 import { sealJumps } from './sealjumps.js';   /* the seal at the end of a great gate (Session 3913), on a line of its own */
 import { climbLook } from './climblook.js';   /* four things to climb, side by side (Session 3905) */
@@ -862,7 +863,7 @@ export const JUMPS = {
   'minehead-top': { name: 'The old mine head, under the wheel', what: 'On the deck at the top of the frame, eleven metres up, the great wheel beside you and the chest in front of you; the stair of treads you came up is behind you. Glide down: you have the glide here (hold jump in the air).', hour: 10,
     at: facing(...mineAt(-2.3, -1.3), ...mineAt(...MINEHEAD.chest)), setup() { seasoned(); S.c.glide = true; for (let i = 0; i < 3; i++) S.w.dead['mine:' + i] = true; } },
   /* the crannog (Session 3752; world/crannog.js): on the shore at the causeway's foot, looking out along it; and in the round house by the chest */
-  crannog: { name: 'The crannog', what: 'A new place off the south-east shore, in the wood between the barrow and the whale’s bones: an island somebody built in the sea long ago, a palisade of stakes round a round house under a cone of thatch. The causeway of planks on piles that ran out to it has lost most of its planks. The way across: walk out along what is left of the deck, then hop from one standing bent to the next over the water (the third gap wants a run), to the gate. An outlaw with a bow stands in the gate and shoots at whoever is on the causeway; two more are inside. The chest is in the round house. Fall in and you swim.', hour: 10,
+  crannog: { name: 'The crannog', what: 'A new place off the south-east shore, in the wood between the barrow and the whale’s bones: an island somebody built in the sea long ago, a palisade of stakes round a round house under a cone of thatch. The causeway of planks on piles that ran out to it has lost most of its planks. The way across: walk out along what is left of the deck, then jump from one standing bent to the next over the water, seven jumps at a run (a sprint carries you over the next one), to the gate; one bent has only a plank along its south side. An outlaw with a bow stands in the gate and shoots at whoever is on the causeway; two more are inside. The chest is in the round house. Fall in and you swim.', hour: 10,
     at: facing(...crannogAt(...CRANNOG.from), ...crannogAt(0, 0)), setup() { seasoned(); } },
   'crannog-in': { name: 'The crannog, in the round house', what: 'Inside the round house on the island, by its cold hearth, the chest in front of you; light comes in at the door and through a hole in the thatch.', hour: 10,
     at: facing(...crannogAt(CRANNOG.chest[0] - 1.6, CRANNOG.chest[1]), ...crannogAt(...CRANNOG.chest)), y: CRANNOG.isle.top /* on the earth floor, not the thatch over it */, setup() { seasoned(); for (let i = 0; i < 3; i++) S.w.dead['crannog:' + i] = true; } },
@@ -1354,6 +1355,7 @@ export const JUMPS = {
   ...bookJumps({ after, facing }),
   ...stoneJumps({ runner, setFlag, S }),   /* the old stones, asleep, waking and ready to touch (Session 3826) */
   ...actJumps({ before, facing, arrived, seasoned, wake: WAKING, carry, hand, met, grise: GRISE_AT.road, smallGate: RUIN_AT.path }),   /* the first act joined (Session 3700): written in game/actjumps.js */
+  ...titanFightJumps({ kit() { cityward(); S.c.glide = true; S.c.bonus.mp = 60; } }),   /* his fight (Session 4036): actors/titan-fight.js */
   ...titanJumps({ blooded, glide() { S.c.glide = true; S.c.bonus.mp = 60; } }),   /* a giant of 130 metres, a trial (Session 3981): written in actors/titan.js */
   ...sealJumps({ keeperDown }),   /* the great gate's seal (Session 3913): written in game/sealjumps.js */
   ...climbLook({ arrived, carry, hand }),   /* how a body climbs (Session 3905): written in game/climblook.js */
