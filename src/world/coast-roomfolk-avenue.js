@@ -1,11 +1,11 @@
-/* Who is in the five houses on the Avenue, and when (Session 3749): the great inn, the draper's, the baker's, the apothecary's and the
+/* Who is in the houses on the Avenue, and when (Session 3749): the great inn, the draper's, the armourer's, the baker's, the apothecary's and the
    Herald's house. Written in each house's own metres, as its room is (`HOUSES`, coast-rooms-houses.js), and turned into the zone's by
    `at`. How a row is written: ironhaven-roomfolk-cast.js and coast-roomfolk.js. The shops shut their eyes from half past one; the inn never does */
 import { HOUSES, spot } from './coast-rooms-houses.js';
 const N = 0, E = -Math.PI / 2, W = Math.PI / 2, S = Math.PI, seat = (T, o) => ({ h: 0.46, T, ...o });
 const at = (h, P) => Object.fromEntries(Object.entries(P).map(([k, [x, z, yaw, does, e]]) => { const [a, b] = spot(h, x, z); return [k, [+a.toFixed(3), +b.toFixed(3), yaw + h.yaw, does, e]]; }));
 const way = (h, x, z) => { const [a, b] = spot(h, x, z); return { x: a, z: b, yaw: h.yaw, w: 1.5, h: 2.9, y: 0 }; };
-const { hotel, draper, baker, physic, herald } = HOUSES, H1 = hotel.sy[1], H2 = hotel.sy[2], D1 = draper.sy[1], D2 = draper.sy[2], B1 = baker.sy[1], P1 = physic.sy[1], P2 = physic.sy[2], A1 = herald.sy[1], A2 = herald.sy[2];
+const { hotel, draper, baker, physic, herald, arms } = HOUSES, R1 = arms.sy[1], H1 = hotel.sy[1], H2 = hotel.sy[2], D1 = draper.sy[1], D2 = draper.sy[2], B1 = baker.sy[1], P1 = physic.sy[1], P2 = physic.sy[2], A1 = herald.sy[1], A2 = herald.sy[2];
 
 export const AVENUE = {
   'coast-hotel': {
@@ -34,6 +34,23 @@ export const AVENUE = {
     people: [
       ['stall2', [[8, 13.4, ['keeper', 34, 'keeper2', 18, 'bolts', 14]], [16.6, 20, ['keeper', 34, 'keeper2', 18, 'bolts', 14]]]], ['~lady3', [[9.6, 12, 'buyer'], [17.2, 19, 'buyer']]], ['nurse1', [[9.6, 12, 'wait'], [17.2, 19, 'wait']]],
       ['~woman1', [[7.4, 13.3, 'sew'], [16.6, 20.2, 'sew']]], ['girl4', [[7.6, 13.2, 'sew2'], [16.7, 20, 'sew2']]], ['~mother1', [[8.6, 12.8, 'fit'], [17, 19.4, 'fit']]], ['washer3', [[7, 13, ['vat', 24, 'line', 16, 'vat2', 22, 'line', 14]], [16.8, 18.6, ['vat', 24, 'line', 16]]]],
+    ],
+  },
+  /* two who sell, one a floor; the smiths through the wall at their two anvils, and those who have come to buy (Session 4057) */
+  'coast-coeur-armourer': {
+    door: way(arms, -4.46, 2.9),
+    talk: { half: 9, room: 0.25, floors: 1 },
+    places: at(arms, {
+      keeper: [0.15, -4.12, S, 'wipe', { T: 1.02 }], ledger: [-1.5, -4.12, S, 'tally', { T: 1.02 }], buyer: [0.8, -2.62, N, 'stand'], isle: [-1.0, 0.25, N, 'stand'], bows: [-4.55, 0.35, W, 'stand'], window: [-2.0, 1.75, -2.2, 'back'],
+      keeper2: [-4.36, -0.75, E, 'wipe', { y: R1, T: 1.02 }], shelf2: [-4.7, -2.75, W, 'stand', { y: R1 }], fitted: [3.4, 3.5, E, 'stand', { y: R1 + 0.16 }], fitter: [2.05, 3.05, E, 'stand', { y: R1 }], wait: [-1.6, 4.5, 0.54, 'lap', seat(0, { y: R1 })], look: [-0.4, 2.15, N, 'back', { y: R1 }],
+      great: [-10.53, -3.24, N, 'hammer', { T: 1.02, mark: [0.13, 1.0, -0.86], top: 1.0195 }], small: [-11.33, 1.46, N, 'hammer', { T: 1.02, mark: [0.13, 1.0, -0.86], top: 1.0195 }], fire: [-12.95, -3.35, W, 'fire'], fire2: [-12.95, -2.45, W, 'fire'], quench: [-13.72, -0.3, W, 'fire'],
+      stone: [-8.7, -0.12, S, 'grind'], coal: [-13.2, 2.15, W, 'heave', { gives: 1 }], heap: [-13.05, -1.75, W, 'heave', { takes: 1 }], sweep: [-9.6, 2.0, W, 'sweep'],
+    }),
+    people: [
+      ['gent5', [[7.8, 13.4, ['keeper', 36, 'ledger', 20]], [16.6, 20, ['keeper', 36, 'ledger', 20]]]], ['woman3', [[7.9, 13.4, ['keeper2', 38, 'shelf2', 12]], [16.6, 19.9, ['keeper2', 38, 'shelf2', 12]]]],
+      ['~docker1', [[7, 12, ['great', 46, 'fire', 12]], [13.2, 18.6, ['great', 46, 'fire', 12]]], { tool: 'hammer' }], ['~sailor4', [[7.2, 11.9, ['small', 38, 'fire2', 11, 'small', 30, 'quench', 7]], [13.3, 18.5, ['small', 38, 'fire2', 11, 'small', 30, 'quench', 7]]], { tool: 'hammer' }],
+      ['~hand3', [[7.4, 12, 'stone'], [13.4, 18.4, 'stone']]], ['boy3', [[7.2, 11.8, ['coal', 6, 'heap', 6, 'coal', 7, 'heap', 6, 'sweep', 18]], [13.4, 18, ['coal', 6, 'heap', 6, 'sweep', 18]]]],
+      ['~gent1', [[9.2, 11.6, 'buyer'], [17, 18.8, 'buyer']]], ['suitor', [[8.6, 10.4, 'isle'], [10.6, 12.6, 'bows'], [17.2, 19.2, 'isle']]], ['~gent3', [[9.4, 12.4, 'fitted'], [17.1, 19, 'fitted']]], ['footman2', [[9.4, 12.4, 'fitter'], [17.1, 19, 'fitter']]], ['~lady5', [[9.4, 12.4, 'wait'], [17.1, 19, 'wait']]], ['envoy', [[10.2, 13, 'look'], [18, 19.6, 'look']]],
     ],
   },
   /* the oven is lit before anybody else on the Avenue is up */
