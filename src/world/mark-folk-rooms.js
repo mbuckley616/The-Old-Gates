@@ -8,20 +8,23 @@ import { Voices } from '../game/voices.js';
 import { LOOKS } from './ironhaven-folk-body.js';
 import { CAST } from './ironhaven-roomfolk-cast.js';
 import './ironhaven-roomfolk.js';
+import { POSES } from './ironhaven-roomfolk-poses.js';
+import { smooth } from '../core/util.js';
 import { CAPTAINS } from './mark-rooms-captains.js';
 import { ALEHOUSE } from './mark-rooms-alehouse.js';
 import { KEEP_HALL } from './mark-rooms-keep.js';
-import { BATHS } from './mark-rooms-baths.js';
 import { INN } from './mark-rooms-inn.js';
 import { COUSINS } from './mark-rooms-cousins.js';
 import { lookName } from './mark-folk-body.js';
 
 /* the voices tell a woman by the first word of her look's name */
-const named = (k, sat, bath) => { const id = lookName(k, { sat, bath }), o = LOOKS[id], n = (o.woman ? (o.child ? 'girl' : 'woman') : o.child ? 'boy' : 'man') + ':' + id; LOOKS[n] = o; return n; };
+export const named = (k, sat, bath) => { const id = lookName(k, { sat, bath }), o = LOOKS[id], n = (o.woman ? (o.child ? 'girl' : 'woman') : o.child ? 'boy' : 'man') + ':' + id; LOOKS[n] = o; return n; };
+/* sat at a loom that stands before one: the thread put through from hand to hand, and then beaten up with both (Session 4089) */
+POSES.weave = (P, t, c) => { const u = (t / 5.2 + c.ph) % 1, go = smooth(0.05, 0.32, u) * (1 - smooth(0.42, 0.62, u)), beat = smooth(0.64, 0.7, u) * (1 - smooth(0.74, 0.8, u)) + smooth(0.82, 0.87, u) * (1 - smooth(0.91, 0.97, u)); P.rw = P.lw = 1; P.rh.set(0.26 - 0.2 * go, 1.44 + c.dy + 0.1 * beat, -0.56); P.lh.set(-0.24 + 0.05 * go, 1.42 + c.dy + 0.1 * beat, -0.55); P.rd.set(-0.5, 0.1, -1); P.lean = 0.14; P.head = -0.12 + 0.05 * beat; P.twist = 0.06 * go; };
 const _q = { x: 0, z: 0 };
-function doorOf(id) { const [x, z, yaw, y = 0] = G.rooms[id].row.stand, Z = Zones[id], bx = Math.sin(yaw), bz = Math.cos(yaw); let d = 0; for (; d < 4; d += 0.05) { _q.x = x + bx * d; _q.z = z + bz * d; if (Z.resolve(_q, 0.15, y, 1.6)) break; } return { x: x + bx * (d + 0.12), z: z + bz * (d + 0.12), yaw, w: 1.6, h: 2.6, y }; }
+export function doorOf(id) { const [x, z, yaw, y = 0] = G.rooms[id].row.stand, Z = Zones[id], bx = Math.sin(yaw), bz = Math.cos(yaw); let d = 0; for (; d < 4; d += 0.05) { _q.x = x + bx * d; _q.z = z + bz * d; if (Z.resolve(_q, 0.15, y, 1.6)) break; } return { x: x + bx * (d + 0.12), z: z + bz * (d + 0.12), yaw, w: 1.6, h: 2.6, y }; }
 /* how high what they sit or lie on is: the floor laid on it */
-const seatOf = (id, q) => { const h = Zones[id].groundAt(q.x, q.z, q.y + 0.75) - q.y; return h > 0.25 && h < 0.8 ? h : 0.46; };
+export const seatOf = (id, q) => { const h = Zones[id].groundAt(q.x, q.z, q.y + 0.75) - q.y; return h > 0.25 && h < 0.8 ? h : 0.46; };
 const room = (row, does, people, talk) => {
   const id = row.id, by = {}; for (const q of row.keep) by[q.id] = q; for (const k in does) if (!by[k]) throw new Error(`mark rooms: ${id} has no place ${k}`); let places = null, door = null; const sits = (q) => q.does === 'sit' || does[q.id] === 'mend';   /* (who mends has a stool or a bench to do it on: the weavers stood in theirs; Session 4063) */ Voices.PLACE[id] = talk;
   CAST[id] = { talk, get door() { return door || (door = doorOf(id)); },
@@ -44,15 +47,12 @@ room(ALEHOUSE, { host: 'wipe', 'drinker-1': 'drink', 'drinker-2': 'talk', 'card-
   room(KEEP_HALL, { ...Object.fromEntries(cap.map((k, i) => [k, i % 3 === 1 ? 'talk' : 'lap'])), speaker: 'chat', clerk: 'tally', 'door-1': 'stand', 'door-2': 'back', cook: 'stir', 'cook-boy': 'sweep', ...Object.fromEntries(B.map((k, i) => [k, ['talk', 'eat', 'drink', 'talk'][i % 4]])), armourer: 'oil', leech: 'stand', asleep: 'sleep', loft: 'back' },
     [...cap.map((k, i) => [WHO[i], [[13.4 + i * 0.06, 16.4, k], ...(i % 2 ? [[18.4, 22, B[i]]] : [])]]), ['hand3', [[13.8, 16.2, 'speaker']]], ['man1', [[9, 12, 'clerk'], [13.5, 17, 'clerk']]], ['haul2', [[6, 23, 'door-1']]], ['handw1', [[6.4, 23, 'door-2']]], ['wife4', [[7, 21, 'cook']]], ['port4', [[7.4, 20, 'cook-boy']]], ...long(B.filter((_, i) => i % 2 === 0 || i > 6), 11.4, 13.3, 2), ...long(B.filter((_, i) => !(i < 7 && i % 2)), 18, 22.6, 5), ['smith2', [[8, 17, 'armourer']]], ['oldw1', [[8, 18, 'leech']], { old: 1 }], ['handw2', [[14, 16.4, 'loft']]], ['haul4', [[22.8, 10.5, 'asleep']]]],
     { half: 20, room: 0.4, hall: 0.55, vol: 0.9, table: 1, rough: 19.5 }); }
-/* the hot baths: four in the pool in their linen from morning till late, those who have come out by the stove, and whoever keeps it */
-room(BATHS, { 'bather-1': 'lap', 'bather-2': 'lap', 'bather-3': 'doze', 'bench-1': 'talk', 'bench-2': 'talk', talker: 'lap', keeper: 'stand', stove: 'doze' },
-  [['haul1', [[7.5, 14, 'bather-1']], { bath: 1 }], ['handw4', [[15, 22.6, 'bather-1']], { bath: 1 }], ['wife1', [[9, 21, 'bather-2']], { bath: 1 }], ['old2', [[8, 22, 'bather-3']], { bath: 1, old: 1 }], ['handw2', [[16, 22, 'bench-1']]], ['rope2', [[16.2, 22, 'bench-2']]], ['man2', [[10, 20, 'talker']]], ['wife4', [[6.4, 23, 'keeper']]], ['old3', [[9, 21, 'stove']], { old: 1 }]],
-  { half: 12, room: 0.4, hall: 0.5, vol: 0.85, rough: 19 });
+/* the hot baths are mark-folk-bath.js (Session 4089) */
 /* the inn: the host, whoever has the settle and the hearth, and the long table at noon and from dusk */
 room(INN, { host: 'wipe', settle: 'doze', hearth: 'warm', 'table-1': 'eat', 'table-2': 'talk', 'table-3': 'drink', 'table-4': 'talk', alone: 'drink', chart: 'lap', asleep: 'sleep', gallery: 'rail' },
   [['sell3', [[6.5, 1, 'host']]], ['old4', [[9, 21.5, 'settle']], { old: 1 }], ['oldw3', [[10, 21, 'hearth']], { old: 1 }], ...[['hand2', 1], ['handw1', 2], ['haul3', 3], ['port1', 4]].map(([k, i]) => [k, [[11.6 + i * 0.1, 13.6 + i * 0.1, 'table-' + i], [17.4 + i * 0.2, 23.4, 'table-' + i]]]), ['fine2', [[17, 23, 'alone']]], ['man1', [[14, 19, 'chart']]], ['hand5', [[23.2, 9, 'asleep']]], ['handw3', [[18, 22, 'gallery']]]],
   { half: 9, room: 0.35, vol: 0.95, table: 1, rough: 18.6, floors: 1 });
 /* the cousins' hall: three houses' worth of women at the loom and the sail, the oldest in her chair, and the children in and out */
-room(COUSINS, { oldest: 'doze', 'weaver-1': 'mend', 'weaver-2': 'mend', 'girl-at-loom': 'mend', sailmaker: 'mend', cook: 'stir', mother: 'lap', 'child-table-1': 'eat', 'child-table-2': 'eat', 'child-boat': 'stand', uncle: 'drink' },
+room(COUSINS, { oldest: 'doze', 'weaver-1': 'weave', 'weaver-2': 'weave', 'girl-at-loom': 'weave', sailmaker: 'weave', cook: 'stir', mother: 'lap', 'child-table-1': 'eat', 'child-table-2': 'eat', 'child-boat': 'stand', uncle: 'drink' },
   [['oldw1', [[8, 21, 'oldest']], { old: 1 }], ['wife2', [[7.4, 17.5, 'weaver-1']]], ['handw2', [[8, 18, 'weaver-2']]], ['girl3', [[9, 16, 'girl-at-loom']]], ['sail1', [[7.6, 18, 'sailmaker']]], ['wife3', [[6.6, 20.4, 'cook']]], ['fine3', [[9, 21, 'mother']]], ['boy3', [[7.2, 9, 'child-table-1'], [12, 13.2, 'child-table-1'], [18, 19.4, 'child-table-1']]], ['girl1', [[7.4, 9, 'child-table-2'], [12.1, 13.3, 'child-table-2'], [18, 19.5, 'child-table-2']]], ['boy2', [[10, 11.8, 'child-boat'], [14, 17, 'child-boat']]], ['hand4', [[17, 22.6, 'uncle']]]],
   { half: 9, room: 0.35, vol: 0.9, table: 1, rough: 19, floors: 1 });
