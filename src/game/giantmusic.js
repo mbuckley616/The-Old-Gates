@@ -8,13 +8,19 @@ import { G } from './ctx.js';
 import { Battle } from '../core/battle.js';
 
 /* when each blow stops following and when it lands, in seconds of its act. The palm and the fists are read off his own table while he has one */
+const T2 = (k, d) => { const t = G.titanFight && G.titanFight.T2 && G.titanFight.T2[k]; return t ? d(t) : []; };   /* and the second part's, off that part's own */
 const T = (k, d) => { const t = G.titanFight && G.titanFight.TF && G.titanFight.TF[k]; return t ? d(t) : []; };
 export const SIGNS = {
   palm: () => T('palm', (t) => [[t.tell - t.lock, t.tell + t.fall]]),
   fists: () => T('fists', (t) => [[t.first - t.lock, t.first + t.fall], [t.second - t.lock, t.second + t.fall]]),
   slap: () => T('slap', (t) => [[t.tell - t.lock, t.tell + t.fall]]),
   down: () => T('down', (t) => [[t.fall - 0.5, t.fall]]),
-  stamp: () => [[1.9, 2.66]],
+  stamp: (a) => T2('stamp', (t) => { const at = a && a.quick ? t.heard : t.tell; return [[at - t.lock, at + t.fall]]; }),
+  rake: () => T2('rake', (t) => [[t.tell - 0.4, t.tell + t.fall]]),
+  pound: () => T2('pound', (t) => [[t.first - t.lock, t.first + t.fall], [t.second - t.lock, t.second + t.fall]]),
+  drop: () => T2('drop', (t) => [[t.tell - 0.6, t.tell + t.fall]]),
+  charge: () => T2('charge', (t) => [[t.tell - t.lock, t.tell + 0.28]]),
+  down2: () => T2('down', (t) => [[t.fall - 0.5, t.fall]]),
   rise: () => [[3.05, 3.6]],
 };
 export const HOW = { blow: 0.88, after: 0.32, listen: 0.8, tear: 3.6 };
@@ -29,7 +35,7 @@ export const GiantMusic = {
     const tore = a && a.name === 'rise' && was < HOW.tear && a.t >= HOW.tear, n = tore || (a && a.name === 'rise' && a.t >= HOW.tear) ? 2 : a && a.name === 'rise' ? 1 : Math.min(3, Math.max(1, e.stage || 1));
     if (n !== st.part) { Battle.grow(n, st.part > 0 && n > st.part); st.part = n; }
     if (!S || !S.dip || !a) { st.quiet = false; return; }
-    for (const [sign, lands] of SIGNS[a.name] ? SIGNS[a.name]() : []) if (was < sign && a.t >= sign && a.t < lands) { S.dip(HOW.blow, lands - a.t + (a.name === 'rise' ? 0 : HOW.after)); st.given++; }
+    for (const [sign, lands] of SIGNS[a.name] ? SIGNS[a.name](a) : []) if (was < sign && a.t >= sign && a.t < lands) { S.dip(HOW.blow, lands - a.t + (a.name === 'rise' ? 0 : HOW.after)); st.given++; }
     st.quiet = a.name === 'hark' || (a.name === 'feel' && a.t > 0.6); if (st.quiet) S.dip(HOW.listen, 0.25);
   },
   state: () => ({ part: st.part, quiet: st.quiet, given: st.given }),
