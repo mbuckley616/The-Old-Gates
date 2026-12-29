@@ -108,6 +108,9 @@ const HOLD = {
   tuck: { R: [-1.6, 2.3, -7.0], Rd: [1.0, -0.15], Rg: 0.02, L: [-1.4, 1.9, -5.8], Ld: [-0.9, -0.2], Lg: 0.02 },
   wide: { R: [6.6, 7.0, -7.4], Rd: [-0.45, 0.35], Rg: 0.75, L: [-5.2, 5.4, -6.2], Ld: [0.5, 0.35], Lg: 0.8 },
   lame: { R: [3.4, 1.0, -9.6], Rd: [-0.3, -0.1], Rg: 0.4, L: [-3.6, 1.1, -7.0], Ld: [0.35, -0.1], Lg: 0.4 },
+  /* over, its claws lie out along the sand before it, and neither stands between one who is at its mouth or its belly and the leg that is over them (Session 4000) */
+  downL: { R: [0.9, 0.9, -12.3], Rd: [0.05, -0.06], Rg: 0.35, L: [-5.0, 1.1, -7.2], Ld: [0.5, -0.1], Lg: 0.4 },
+  downR: { R: [5.2, 0.9, -9.6], Rd: [-0.5, -0.06], Rg: 0.35, L: [-1.2, 0.9, -9.6], Ld: [0.0, -0.1], Lg: 0.4 },
   low: { R: [1.5, 1.4, -8.6], Rd: [0.45, -0.1], Rg: 0.2, L: [-2.4, 1.2, -6.6], Ld: [-0.5, -0.1], Lg: 0.2 },
 };
 const VEC = ['R', 'Rd', 'L', 'Ld'], NUM = ['Rg', 'Lg'];
@@ -147,7 +150,7 @@ class Stance {
     else if (k === 'buckle') { const w = up(0, 0.28) * (1 - up(d.dur - 0.9, d.dur)); br = -m.side * 0.3 * w; lift -= 1.0 * w; bp = 0.05 * w; body = 11; this.mix('low', w * 0.55); this.shake = Math.max(this.shake, 0.3 * w); }
     else if (k === 'squat') { const w = up(0, 0.6) * (1 - up(d.at - 0.16, d.at)), o = up(d.at - 0.16, d.at) * (1 - up(d.at + 0.95, d.dur)); lift = lerp(lift + 0.75 * w, -0.75, o); this.mix('wide', w * 0.8); this.mix('low', o); body = t > d.at - 0.18 && t < d.at + 0.2 ? 30 : 6; if (w > 0.4) this.shake = Math.max(this.shake, 0.55); }
     else if (k === 'leap') { const c = up(0, d.at * 0.8) * (1 - up(d.at - 0.12, d.at + 0.1)), l = d.at + d.air, o = up(l - 0.05, l + 0.05) * (1 - up(d.stay, d.dur)); lift = lerp(lerp(lift, 0.7, c), 0.9, o); this.mix('tuck', Math.max(c, up(d.at, d.at + 0.2) * (1 - o))); this.mix('low', o); body = 16; if (c > 0.5) this.shake = Math.max(this.shake, 0.3); }
-    else if (k === 'tip' || dead) { const o = up(0.1, 0.8); this.mix('lame', dead ? 1 : o); T.R[0] += dead ? 0 : 0.7 * Math.sin(this.t * 2.1); T.Rg += dead ? 0.1 : 0.25 * Math.sin(this.t * 3.3); T.L[1] += dead ? 0 : 0.8 * Math.max(0, Math.sin(this.t * 3.7)); beat = dead ? 0 : this.flush; if (m && m.heave > 0) this.shake = Math.max(this.shake, m.heave); if (m && m.st && m.st.k === 'kick' && m.st.t > 0.1 && m.st.t < m.st.at) this.shake = Math.max(this.shake, 0.5); inn = dead ? 0.12 : 0.05; }
+    else if (k === 'tip' || dead) { const o = up(0.1, 0.8); this.mix(dead ? 'lame' : e.side > 0 ? 'downR' : 'downL', dead ? 1 : o); T.R[0] += dead ? 0 : 0.7 * Math.sin(this.t * 2.1); T.Rg += dead ? 0.1 : 0.25 * Math.sin(this.t * 3.3); T.L[1] += dead ? 0 : 0.8 * Math.max(0, Math.sin(this.t * 3.7)); beat = dead ? 0 : this.flush; if (m && m.heave > 0) this.shake = Math.max(this.shake, m.heave); if (m && m.st && m.st.k === 'kick' && m.st.t > 0.1 && m.st.t < m.st.at) this.shake = Math.max(this.shake, 0.5); inn = dead ? 0.12 : 0.05; }
     else if (k === 'right') { this.mix('wide', 1 - up(0.8, 1.9)); body = 8; }
     else if (k === 'rend') { const w = up(0, d.at * 0.8) * (1 - up(d.at - 0.1, d.at + 0.15)); this.mix('tuck', w); this.mix('wide', up(d.at, d.at + 0.3) * (1 - up(2.6, d.dur))); lift += -1.1 * w + 1.0 * up(d.at, d.at + 0.25) * (1 - up(2.4, d.dur)); bp = -0.1 * w + 0.22 * up(d.at, d.at + 0.3) * (1 - up(2.5, d.dur)); body = 12; this.shake = Math.max(this.shake, w); }
     else if (k === 'buck') { lift += 0.8 * Math.sin(sat(t / d.dur) * Math.PI * 3) * (1 - up(1, d.dur)); br = 0.16 * Math.sin(t * 13); body = 20; }

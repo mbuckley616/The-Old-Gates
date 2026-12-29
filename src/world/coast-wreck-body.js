@@ -34,7 +34,7 @@ export const LEG = [[1.0, 4.3, 6.1], [1.0, 4.7, 6.7], [1.0, 4.7, 6.8], [1.0, 4.2
 export const HIP = [[2.0, -0.3, -2.7], [2.45, -0.2, -1.6], [2.65, -0.1, -0.5], [2.6, 0.0, 0.5]], SHOULDER = [[1.55, -0.2, -3.5], [-1.5, -0.3, -3.5]];
 /* the tail at rest, before it is bent: how thick it is at each of its joints, 1.2 m apart; and the two small legs behind its others,
    hooked, that hold it in the ship (Session 4000): a thigh and a shin each */
-export const TAIL = { step: 1.2, r: [1.6, 1.72, 1.74, 1.62, 1.42, 1.18, 0.92, 0.66, 0.34] }, HIND = [2.3, 2.7];
+export const TAIL = { step: 1.2, r: [1.15, 1.5, 1.7, 1.62, 1.42, 1.18, 0.92, 0.66, 0.34] }, HIND = [2.3, 2.7];
 
 /* the crab's back, from behind its neck (0) to its brow (1), seven metres: half its width, and its height; it is stood on too (coast-wreck-deck.js) */
 export const BACK = { wide: [[0, 1.9], [0.3, 2.5], [0.62, 2.35], [0.85, 1.75], [1, 0.75]], top: [[0, 1.3], [0.3, 1.75], [0.55, 1.6], [0.8, 1.15], [1, 0.35]] };
