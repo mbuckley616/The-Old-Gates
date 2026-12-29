@@ -60,7 +60,7 @@ export class HareAnim {
     const b = this.b, sc = this.sc, zone = Zones[s.zone || 'vale'], v = Math.abs(s.v || 0) / sc, back = (s.v || 0) < 0, tn = Math.abs(s.turn || 0); this.t += dt; const t = this.t, c = this.c;
     const moving = v > 0.12 || tn > 0.5, act = moving ? 'stand' : POSE[s.act] ? s.act : s.alert ? 'watch' : 'stand', P = POSE[act], q = 1 - Math.exp(-(act === 'flat' || moving ? 9 : 4.5) * dt); for (const k of K) c[k] += (P[k] - c[k]) * q;
     this.act = act; this.go = damp(this.go, moving ? 1 : 0, moving ? 12 : 7, dt); this.r = damp(this.r, smooth(1.5, 13, v), 7, dt);
-    const go = this.go, r = this.r * go, hz = v > 0.12 ? 1.25 + 0.07 * v : 1.5, d = this.duty; d[0] = damp(d[0], lerp(0.55, 0.21, smooth(1, 10, v)), 8, dt); d[1] = damp(d[1], lerp(0.5, 0.17, smooth(1, 10, v)), 8, dt);
+    const swf = smooth(17, 27, v) /* past the pace she was first drawn for she is longer in the air, so that a foot on the ground still stands on it (Session 4004) */, go = this.go, r = this.r * go, hz = v > 0.12 ? 1.25 + 0.07 * v : 1.5, d = this.duty; d[0] = damp(d[0], lerp(0.55, 0.21, smooth(1, 10, v)) - 0.045 * swf, 8, dt); d[1] = damp(d[1], lerp(0.5, 0.17, smooth(1, 10, v)) - 0.035 * swf, 8, dt);
     if (moving) this.phase = (this.phase + dt * hz) % 1; const p = this.phase, w2 = (a) => Math.cos(TAU * (p - a));
     // ---- the ground under her, fore and aft; her lean into a turn
     const fx = -Math.sin(s.yaw), fz = -Math.cos(s.yaw), yf = zone.groundAt(s.x + fx * 0.7 * sc, s.z + fz * 0.7 * sc, s.y + 1), yb = zone.groundAt(s.x - fx * 0.7 * sc, s.z - fz * 0.7 * sc, s.y + 1);
