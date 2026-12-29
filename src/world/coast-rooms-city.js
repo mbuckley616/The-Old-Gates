@@ -1,18 +1,20 @@
 /* The Gilded Coast, piece 20 (Session 3734): the capital's shops, inns and houses inside, a zone each, built when first gone
    into. What a piece is and what its row may hold: the head of world/coast-parts.js, and docs/regions/gilded-coast-pieces.md.
 
-   The low quarter on the canals (piece 7) has four: its inn and three warehouses; the Avenue (piece 2) five; the old town (piece 6)
+   The low quarter on the canals (piece 7) has four: its inn and three warehouses; the Avenue (piece 2) six; the old town (piece 6)
    four, each with a second way out. Each room is a file, `coast-rooms-<what>.js`,
    made with `Port` (coast-rooms-kit.js) to the measures of the house it is in (coast-rooms-houses.js), and exports PLACES: where
    its keeper stands and its guests may sit, for whoever is put there. They sell nothing yet, and nobody is in them */
 import { G } from '../game/ctx.js';
-import { earn } from '../game/state.js';
+import { S, earn } from '../game/state.js';
 import { INN, INN_BEDS } from './coast-rooms-inn.js';
 import { CASK } from './coast-rooms-cask.js';
 import { FISH } from './coast-rooms-fish.js';
 import { ROPE } from './coast-rooms-rope.js';
 import { HOTEL, HOTEL_BEDS } from './coast-rooms-hotel.js';
 import { DRAPER } from './coast-rooms-draper.js';
+import { ARMOURER, armsHeard } from './coast-rooms-armourer.js';
+import { armsSign } from './coast-rooms-armsign.js';
 import { BAKER } from './coast-rooms-baker.js';
 import { PHYSIC } from './coast-rooms-physic.js';
 import { HERALD } from './coast-rooms-herald.js';
@@ -20,19 +22,20 @@ import { SHELLS, SHELLS_BEDS } from './coast-rooms-shells.js';
 import { BIRDS } from './coast-rooms-birds.js';
 import { CLOCKS } from './coast-rooms-clocks.js';
 import { POOR } from './coast-rooms-poor.js';
-import { check, checkAvenue, checkOldtown } from './coast-rooms-houses.js';
+import { check, checkArms, checkAvenue, checkOldtown } from './coast-rooms-houses.js';
 import { DOORS } from './coast-avenue.js';
 import { doors as basins } from './coast-basins.js';
 
 const wrong = (s) => { console.error(s); (G.errs || (G.errs = [])).push(s); };
 export const ROOMS_CITY = {
   id: 'rooms-city', order: 20, replaces: [],
-  rooms: [INN, CASK, FISH, ROPE, HOTEL, DRAPER, BAKER, PHYSIC, HERALD, SHELLS, BIRDS, CLOCKS, POOR],
+  rooms: [INN, CASK, FISH, ROPE, HOTEL, DRAPER, BAKER, PHYSIC, HERALD, SHELLS, BIRDS, CLOCKS, POOR, ARMOURER],
   beds: [...INN_BEDS, ...HOTEL_BEDS, ...SHELLS_BEDS],
-  build(g, zone) { check(basins(), wrong); checkAvenue(DOORS, wrong); checkOldtown(zone, wrong); return null; },
+  build(g, zone) { check(basins(), wrong); checkAvenue(DOORS, wrong); checkOldtown(zone, wrong); checkArms(zone, wrong); return armsSign(g); },
+  tick: armsHeard,
   jumps(kit) {
     /* `in_` metres further in than where one stands on coming through the door: with a wall at your back the view is inside your own head */
-    const at = (r, in_ = 0) => { const [x, z, yaw] = r.stand; return [x - Math.sin(yaw) * in_, z - Math.cos(yaw) * in_, yaw]; }, setup = () => {};
+    const at = (r, in_ = 0) => { const [x, z, yaw] = r.stand; return [x - Math.sin(yaw) * in_, z - Math.cos(yaw) * in_, yaw]; }, setup = () => {}, rich = (level, gold = 6000) => { S.c.level = level; S.c.marks = 0; S.c.points = 0; earn(gold, true); };
     return {
       'coast-inn': { name: 'The Gilded Coast: the sailors’ inn', what: 'inside the inn on the low quays in the late afternoon, the sun coming in stripes through its half shut shutters. There are hammocks up the stair and a good bed over the door, a room to rent by the week at the top, and a way out onto the roof', hour: 15.6, zone: 'coast-inn', say: 'Go up as far as the stairs go.', at: at(INN, 1.8), y: 0, setup },
       'coast-inn-rent': { name: 'The Gilded Coast: a room to rent', what: 'at the locked door of the room to let at the top of the inn on the canals, with 200 gold in your purse. A week costs 60', hour: 10, zone: 'coast-inn', say: 'Rent the room, and put something in its chest.', at: [1.93, -2.75, Math.PI / 2], y: 5.677, setup() { earn(200, true); } },
@@ -40,6 +43,8 @@ export const ROOMS_CITY = {
       'coast-fish': { name: 'The Gilded Coast: the fish store', what: 'inside the fish store on a canal in the morning. Under its floor the canal comes in: go down by the trap, or drop through the hatch, and swim out under the quay', hour: 10.5, zone: 'coast-fish', say: 'Something is moored under the floor.', at: at(FISH, 3), y: 0, setup },
       'coast-rope': { name: 'The Gilded Coast: the rope store', what: 'inside the rope store on a canal, in the morning. Rope is twisted below, everything a ship needs is on the floor above, and the sails are sewn at the top, in stripes of sun', hour: 9, zone: 'coast-rope', say: 'The sails are at the top.', at: at(ROPE, 1.8), y: 0, setup },
       'coast-draper': { name: 'The Gilded Coast: the draper’s', what: 'inside the draper’s on the Avenue in the morning, under lengths of dyed cloth let down through two floors. At the top is the drying floor, hung so close with cloth that you cannot see across it. Push through to what is behind', hour: 10, zone: 'coast-draper', say: 'The drying floor is at the top.', at: at(DRAPER, 1.8), y: 0, setup },
+      'coast-coeur-armourer': { name: 'The Gilded Coast: the armourer’s', what: 'inside the armourer’s on the Avenue in the morning, at level 18 with 6000 gold. Arms are sold down here and armour up the stair on the right. The two finest metals are on show and not for sale. Through the arch on the left the smiths are at work', hour: 10, zone: 'coast-coeur-armourer', say: 'Arms at the counter, armour up the stair, the forge through the arch.', at: at(ARMOURER, 0.4), y: 0, setup() { rich(18); } },
+      'coast-coeur-armourer-street': { name: 'The Gilded Coast: before the armourer’s', what: 'on the Avenue in the morning before the armourer’s, at level 5 with 1500 gold: its sign hangs over the arcade, and you can hear the forge', hour: 10, zone: 'coast', say: 'The armourer’s is ahead on the left, under the sign.', at: [358.6, -399.0, 1.78], setup() { rich(5, 1500); } },
       'coast-baker': { name: 'The Gilded Coast: the baker’s', what: 'inside the baker’s on the Avenue in the morning, the oven alight. The flour is kept over the oven and its door is barred. Go up by the sacks and the oven’s back', hour: 9, zone: 'coast-baker', say: 'The flour loft is barred. Climb the oven.', at: at(BAKER, 1.8), y: 0, setup },
       'coast-physic': { name: 'The Gilded Coast: the apothecary’s', what: 'inside the apothecary’s on the Avenue in the morning: drawers and jars, then the stills, then the bones that hang over the study, then the herbs, and out onto the roof they are grown on', hour: 10, zone: 'coast-physic', say: 'Go up to the garden on the roof.', at: [-3.6, 1.2, -1.3], y: 0, setup },
       'coast-herald': { name: 'The Gilded Coast: the Herald’s house', what: 'inside the Herald’s house on the corner of the Court in the morning. On the floor of charts one of the two red hangings has a way behind it, and from the rolls under the roof a ladder goes up to the lookout', hour: 10, zone: 'coast-herald', say: 'One of the red hangings hides a way through.', at: [-2.4, 1.0, -1.3], y: 0, setup },
