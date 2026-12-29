@@ -57,7 +57,7 @@ function* build(g, zone) {
   for (const [a, b] of FLIGHTS) fl(S + PATH, a, b, bed(a, PATH) - 0.06, bed(b, PATH) - 0.06, 1.5);
   for (const [k, e, z0] of OUT) { const z1 = -front(k) + CITY.deep - 4; fl(S + e * 10.7, z0, z1, bed(z0, e * 10.7) - 0.06, level(k), 1.5); Ravine.landing(V, e, z1 - 0.1, z1 + 3.4, deckOf(k)); }
 
-  D.thing('fire', { s: S + 6.6, w: -314, y: bed(314, 6.6) + 0.05 }); D.thing('bench', { s: S + 8.6, w: -316, y: bed(316, 8.6) + 0.05, face: 'out' });   /* (somebody sits up here under the ice) */
+  D.thing('fire', { s: S + 6.6, w: -314, y: bed(314, 6.6) - 0.3 }); D.thing('bench', { s: S + 8.6, w: -316, y: bed(316, 8.6) + 0.05, face: 'out' });   /* (somebody sits up here under the ice) */
 
   /* ---- by hand, a terrace at a time ---- */
   const at = (k, back) => front(k) - back, y = deckOf;

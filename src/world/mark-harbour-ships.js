@@ -44,7 +44,7 @@ export function jetties(S) {
   const { b, t, K, p, r } = S;
   for (const q of JETTIES) {
     const x0 = q.x - JH, x1 = q.x + JH, z0 = QUAY[0], z1 = q.z, n = Math.round((z1 - z0) / 0.42);
-    for (let i = 0; i < n; i++) { const a = lerp(z0, z1, i / n), o = r() * 0.12; p.ink(TIMBER[i % 3 ? 4 : 1], M.grain, 0.1).box(x0 - o, x1 + 0.12 - o, QY - 0.12, QY, a + 0.02, a + (z1 - z0) / n - 0.02, 63); }
+    for (let i = 0; i < n; i++) { const a = lerp(z0, z1, i / n), o = r() * 0.12; p.ink(TIMBER[i % 3 ? 4 : 1], M.grain, 0.1).box(x0 - o, x1 + 0.12 - o, QY - 0.12, QY, i ? a + 0.02 : a + 0.13 /* (from the quay's edge) */, a + (z1 - z0) / n - 0.02, 63); }
     for (const x of [x0 + 0.25, x1 - 0.25]) b.ink(TIMBER[0], M.grain).box(x - 0.14, x + 0.14, QY - 0.46, QY - 0.13, z0, z1, 63);
     K.hold(x0, x1, z0, z1, QY); K.hard(x0, x1, QY - 0.4, QY - 0.08, z0, z1);
     for (let z = z1 - 0.5, i = 0; z > z0 + 2; z -= 5.2, i++) for (const s of [-1, 1]) { const x = q.x + s * (JH + 0.02), h = i % 2 ? 0.05 : 1.0; b.ink(TIMBER[3], M.grain, 0.05).drum(x, -9, z, 0.24, 0.21, 9 + QY + h, 8).ink(SNOW, M.snow, 0).drum(x, QY + h, z, 0.23, 0.08, 0.14, 7); K.round(x, z, 0.24, -14, QY + h); if (!(i % 2)) t.ink(0x9a8a62, M.grain, 0.05).drum(x, QY + 0.35, z, 0.29, 0.29, 0.26, 8); }
