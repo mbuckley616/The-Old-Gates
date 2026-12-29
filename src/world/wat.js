@@ -69,6 +69,7 @@ export const Wat = sitter('wat', { words: WAT, when: {
   'you said sell': () => said() === 'sell',
 }, does: {
   ask: () => { sit('wat:asked'); if (stage(Q) < 10) setStage(Q, 10); },
+  ifsell: () => sit('wat:ifsell'),
   sell: tell('sell'),
   keep: tell('keep'),
   smoke: () => sit('wat:smoke'),

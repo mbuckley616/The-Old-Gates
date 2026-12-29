@@ -221,7 +221,7 @@
     {
      "label": "It was Wat.",
      "to": "deaf",
-     "when": "",
+     "when": "Wat has told you what the money would do",
      "does": [],
      "act": false
     },
@@ -270,7 +270,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Sixty turns to a loaf. He’s buying oats, I hear. That’s nice for the horses."
+     "text": "Sixty turns to a loaf. Wat’s buying oats, I hear. That’s nice for the horses."
     }
    ],
    "does": [],
@@ -360,7 +360,7 @@
     {
      "label": "They asked me not to tell you.",
      "to": "asked",
-     "when": "",
+     "when": "they asked you not to",
      "does": [],
      "act": false
     },
@@ -420,7 +420,11 @@
    "tell": [
     {
      "when": "",
-     "text": "“You said you’d only take the tag.”"
+     "text": "“You told her, then.”"
+    },
+    {
+     "when": "they asked you not to",
+     "text": "“I asked you not to.”"
     }
    ],
    "say": [

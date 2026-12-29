@@ -185,6 +185,138 @@
    "does": [],
    "opts": [
     {
+     "label": "She has nobody to sail her.",
+     "to": "crew",
+     "when": "You have bunks empty",
+     "does": []
+    },
+    {
+     "label": "(You leave.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "crew": {
+   "say": [
+    {
+     "when": "New",
+     "text": "A ship wants a carpenter, a lookout and a cook. Which haven’t you got?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Who is the carpenter?",
+     "to": "carpenter",
+     "when": "He is not aboard",
+     "does": []
+    },
+    {
+     "label": "Who is the lookout?",
+     "to": "lookout",
+     "when": "She is not aboard",
+     "does": []
+    },
+    {
+     "label": "Who is the cook?",
+     "to": "cook",
+     "when": "The cook is not aboard",
+     "does": []
+    },
+    {
+     "label": "(You leave.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "carpenter": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Gervase. He mended her. He’s on my bench again."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Who is the lookout?",
+     "to": "lookout",
+     "when": "She is not aboard",
+     "does": []
+    },
+    {
+     "label": "Who is the cook?",
+     "to": "cook",
+     "when": "The cook is not aboard",
+     "does": []
+    },
+    {
+     "label": "(You leave.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "lookout": {
+   "say": [
+    {
+     "when": "New",
+     "text": "There’s a guard from Ashenmoor on the quay. She’s looked at the sea for days, and nobody pays her to."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Who is the carpenter?",
+     "to": "carpenter",
+     "when": "He is not aboard",
+     "does": []
+    },
+    {
+     "label": "Who is the cook?",
+     "to": "cook",
+     "when": "The cook is not aboard",
+     "does": []
+    },
+    {
+     "label": "(You leave.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "cook": {
+   "say": [
+    {
+     "when": "New",
+     "text": "End of the harbour arm. A man with three pots. You’ll smell him before you see him."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Who is the carpenter?",
+     "to": "carpenter",
+     "when": "He is not aboard",
+     "does": []
+    },
+    {
+     "label": "Who is the lookout?",
+     "to": "lookout",
+     "when": "She is not aboard",
+     "does": []
+    },
+    {
      "label": "(You leave.)",
      "to": null,
      "when": "",

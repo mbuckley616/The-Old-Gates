@@ -58,7 +58,7 @@ export const SERA = {
     alive: { say: [['', 'The night it burned, I was guarding the road. Nothing came by the road.']], opts: [['How did you get here?', 'wagon'], ['What are you guarding?', 'guard']] },
     wagon: { say: [['', 'Corwin put the children in a wagon and drove them here. I walked behind it. Nobody told me to stop.']], opts: [['Where are they now?', 'kids'], ['What are you guarding?', 'guard']] },
     kids: { say: [['', 'Here, at the school. Finn has told his teacher that he is on leave.']], opts: [['What are you guarding?', 'guard']] },
-    guard: { say: [['', 'The children. They sleep in that house, and anybody who came for them would come by boat, and land here. It’s a quiet town. I tell myself so every night.']], opts: [['When did you last sleep?', 'sleep'], BYE] },
+    guard: { say: [['', 'The children from Ashenmoor. They sleep in that house, and anybody who came for them would come by boat, and land here. It’s a quiet town. I tell myself so every night.']], opts: [['When did you last sleep?', 'sleep'], BYE] },
     sleep: { say: [['', 'I don’t know. I lie down, I think I hear a boat coming, and I get up again.']], opts: [['Let me stand your watch.', 'offer'], BYE] },
     offer: { say: [['', 'You’ll want to sit down. Don’t. Nothing will happen for hours, and that’s the hard part.']], opts: [['One night. I’ll wake you at dawn.', 'go', 'It is dark'], ['I’ll wait here with you till dark.', 'go', 'It is not dark'], ['Another night.', null]] },
     go: { tell: [['', 'She lies down on the sailcloth by the wall with her boots on. She does not close her eyes.']], say: [['', 'If you hear a boat, wake me.']], opts: [['(You take the watch.)', null]] },
