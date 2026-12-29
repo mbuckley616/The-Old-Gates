@@ -23,6 +23,7 @@ const ASKED = [
   [() => import('./core/watersounds.js'), 'waterSounds'],
   [() => import('./core/coldsounds.js'), 'coldSounds'],
   [() => import('./core/hullsounds.js'), 'hullSounds'],
+  [() => import('./core/whirlsounds.js'), 'whirlSounds', true],
   [() => import('./core/raidsounds.js'), 'raidSounds', true],
   [() => import('./actors/wardenwind-sounds.js'), 'wardenWindSounds'],
 ];
