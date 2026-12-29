@@ -64,7 +64,7 @@ export function bearer(which) {
     const q = inHead(x, y, z), far = hypot(q[0], q[1], q[2]) - 1.25; let h; if (far > 0.35) h = far * HK; else { h = head(q[0], q[1], q[2], o); if (lost) h = max(h, MASK(q)); if (!lost) { let k = limb(q[0], q[1], q[2], [0, -0.75, 0.55], [0, -1.62, 0.5], 0.4, 0.16); if (k < 0.2) k += 0.05 * sin(q[0] * 26 + sin(q[1] * 7)) ; h = U(h, max(k, q[1] + 0.62), 0.1); } h *= HK; }
     let r = min(U(b, h, 1), c, m);
     /* what the years and the weight have done: split from the shoulder down, and worn */
-    { const k = abs(x * 0.86 + (y - 40) * 0.24 + 1.1 * sin(y * 0.33) - (lost ? 10 : -11)) - 0.16 - 0.5 * sm(22, 58, y); if (r < 2) r = Cut(r, max(k, 18 - y, abs(r + 0.7) - 1.6), 0.2); }
+    { const k = abs(x * 0.86 + (y - 40) * 0.24 + 1.1 * sin(y * 0.33) - (lost ? 10 : -11)) - 0.55 - 0.45 * sm(30, 58, y); if (r < 2) r = Cut(r, max(k, 41 - y, abs(r + 0.7) - 1.6), 0.2); }
     return r + 0.09 * sin(x * 1.1 + y * 0.4) * sin(y * 0.9 + z * 0.7) * sin(z * 1.3 + x * 0.3);
   };
   /* what is there: 1 the cliff's beds, in the cloak and nowhere else */

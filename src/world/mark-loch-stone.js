@@ -72,10 +72,12 @@ export class Hew {
   }
 }
 
+/* the fires that stand here, for what they light after dark: x, y, z and how far each reaches. (The three lamps the game has go to the three nearest you: from the loch the stair was black) */
+export const FIRE_U = { uFires: { value: [...Array(16)].map(() => new THREE.Vector4(0, -999, 0, 1)) } };
 let HEWN = null;
 export function hewn() {
   return HEWN || (HEWN = lambert({ vertexColors: true, side: THREE.DoubleSide }, {
-    key: 'mark-loch-hewn', vpars: 'attribute vec4 aU; varying vec4 vU; varying vec3 vWN;', vnormal: 'vU = aU; vWN = normalize(mat3(modelMatrix) * normal);', fpars: 'varying vec4 vU; varying vec3 vWN; uniform sampler2D noiseTex;',
+    key: 'mark-loch-hewn', uniforms: FIRE_U, vpars: 'attribute vec4 aU; varying vec4 vU; varying vec3 vWN;', vnormal: 'vU = aU; vWN = normalize(mat3(modelMatrix) * normal);', fpars: 'varying vec4 vU; varying vec3 vWN; uniform sampler2D noiseTex; uniform vec4 uFires[16]; uniform float uNight; vec3 skinC;',
     fcolor: /* glsl */`{
       vec3 nn = normalize(vWN) * (gl_FrontFacing ? 1.0 : -1.0), wp = vWPos; vec2 uv = vU.xy; float kind = floor(vU.z + 0.5), side = wp.x * 0.62 - wp.z * 0.78;
       float n1 = texture2D(noiseTex, uv * 0.021 + wp.y * 0.003).r, n2 = texture2D(noiseTex, uv * 0.13).g, n3 = texture2D(noiseTex, uv * 0.71).b, n4 = texture2D(noiseTex, wp.xz * 0.043 + wp.y * 0.031).a;
@@ -88,10 +90,12 @@ export function hewn() {
       } else if (kind < 1.5) {
         float bed = texture2D(noiseTex, vec2(side * 0.004, (wp.y + n1 * 5.0) * 0.045)).g; c *= (0.6 + 0.75 * bed) * (0.75 + 0.45 * n2) * (0.86 + 0.28 * n3);
       } else { c *= 0.75 + 0.35 * n1 + 0.25 * n3; }
+      c *= mix(vec3(1.0), vec3(0.62, 0.84, 1.5), smoothstep(-0.15, -0.8, nn.y));   /* what is under it is snow and water, not grass */
       /* rime under every edge and in the rough, on the side the wind comes from; and the snow, on whatever faces up */
       float rime = smoothstep(0.56, 0.8, texture2D(noiseTex, vec2(side * 0.031, wp.y * 0.017)).b * 0.65 + n3 * 0.35) * 0.4 * step(abs(nn.y), 0.7) * (kind > 1.5 && kind < 2.5 ? 0.45 : 1.0); c = mix(c, vec3(0.5, 0.57, 0.67), rime);
       float lie = smoothstep(0.42, 0.72, nn.y + (n2 - 0.5) * 0.5 + (n3 - 0.5) * 0.18) * smoothstep(0.0, 0.34, 1.0 - vU.w - (n4 * 0.6 + n2 * 0.4 - 0.42) * (0.35 + vU.w)); c = mix(c, vec3(0.74, 0.8, 0.9) * (0.88 + 0.14 * n1), lie);
-      diffuseColor.rgb = c; }`,
+      diffuseColor.rgb = c; skinC = c; }`,
+    flight: /* glsl */`if (uNight > 0.02 && vWPos.y < 95.0) { vec3 nn = normalize(vWN) * (gl_FrontFacing ? 1.0 : -1.0); float sum = 0.0; for (int i = 0; i < 16; i++) { vec3 v = uFires[i].xyz + vec3(0.0, 0.8, 0.0) - vWPos; float d2 = dot(v, v), w = uFires[i].w; if (d2 < w * w * 9.0) sum += (0.25 + 0.75 * max(dot(nn, v) / sqrt(d2 + 0.01), 0.0)) * w * w / (w * w * 0.12 + d2 * 3.0) * smoothstep(9.0, 2.0, d2 / (w * w)) * (0.9 + 0.1 * sin(uTime * (7.0 + float(i)) + float(i) * 2.0)); } outgoingLight += skinC * vec3(1.0, 0.5, 0.2) * sum * uNight * 0.62; }`,
   }));
 }
 
@@ -144,8 +148,22 @@ void main(){
   } else { float w = fwidth(vR.y) / vR.z; k = min(1.0, 1.3 / (1.0 + w)); a = k * 0.6; k *= 0.7; sweep = smoothstep(0.88, 1.0, fract(vR.x / 60.0 - uTime * 0.05 + lane * 0.618)); }
   /* it is slow. Stone's light does not run or gather: it swells, all of a course together, as a thing breathes that is carrying something */
   float breath = 0.72 + 0.28 * sin(uTime * 0.32 + vW.y * 0.022 + lane * 0.4), worn = smoothstep(0.24, 0.42, texture2D(noiseTex, vW.xz * 0.011 + vW.y * 0.017).r);
-  float str = vR.w * uK * breath * (0.75 + 0.9 * sweep) * mix(0.12, 1.0, worn) * mix(0.42, 1.0, uNight);
+  float str = vR.w * uK * breath * (0.75 + 0.9 * sweep) * mix(0.2, 1.0, worn) * mix(0.78, 1.0, uNight);
   vec3 col = uCol * k * str; col = applyFog(col, vW) - applyFog(vec3(0.0), vW) + applyFog(vec3(0.0), vW) * a; col += vec3(0.3, 0.33, 0.38) * lip * 0.5 * (1.0 - uNight);
   gl_FragColor = vec4(max(col, 0.0), a + lip * 0.3); }`,
   }));
+}
+
+/* the flames themselves, as they are seen from far off: three leaves crossed on each fire, all in one draw. (Near by the sparks of the game's own fires are among them) */
+export function flames(list) {
+  const p = [], q = [], ix = []; list.forEach((f, n) => { const h = 2.9 * f.r + 0.4, w = 1.05 * f.r + 0.15; for (let k = 0; k < 3; k++) { const a = k / 3 * Math.PI + n, c = Math.cos(a) * w, s = Math.sin(a) * w, b = p.length / 3; p.push(f.x - c, f.y - 0.25, f.z - s, f.x + c, f.y - 0.25, f.z + s, f.x + c, f.y + h, f.z + s, f.x - c, f.y + h, f.z - s); q.push(-1, 0, n + k * 0.37, 1, 0, n + k * 0.37, 1, 1, n + k * 0.37, -1, 1, n + k * 0.37); ix.push(b, b + 1, b + 2, b, b + 2, b + 3); } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(q, 3)); g.setIndex(ix); g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...U }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    vertexShader: 'attribute vec3 aQ; varying vec3 vQ; varying vec3 vW; void main(){ vQ = aQ; vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
+    fragmentShader: /* glsl */`${HEAD}\n${FOG}
+uniform sampler2D noiseTex; uniform float uNight; varying vec3 vQ; varying vec3 vW;
+void main(){ float t = uTime * 0.9 + vQ.z * 3.1, y = vQ.y, a = texture2D(noiseTex, vec2(vQ.x * 0.13 + vQ.z * 0.31, y * 0.16 - t * 0.33)).r, b = texture2D(noiseTex, vec2(vQ.x * 0.29 - vQ.z * 0.2, y * 0.34 - t * 0.6)).g;
+  float x = vQ.x + (a - 0.5) * 1.5 * y, wide = 0.78 * pow(max(1.0 - y, 0.0), 0.7) * (0.45 + 1.1 * b), k = smoothstep(wide, wide * 0.35, abs(x)) * smoothstep(0.0, 0.1, y) * smoothstep(1.0, 0.7, y);
+  vec3 c = mix(vec3(1.5, 0.36, 0.05), vec3(2.6, 1.35, 0.4), smoothstep(0.35, 1.0, k * (1.25 - y))) * k * mix(0.8, 1.15, uNight); c = applyFog(c, vW) - applyFog(vec3(0.0), vW); gl_FragColor = vec4(max(c, 0.0), k * 0.55); }` }));
+  m.name = 'mark:loch:flames'; m.matrixAutoUpdate = false; m.renderOrder = 7; return m;
 }
