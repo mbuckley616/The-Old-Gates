@@ -37,7 +37,7 @@ export function eyes(K) {
 
   const E = {
     TE, UPS, local, near, eyeAt, glow: null, open: [0, 0, 0], shut: [0, 0, 0], hurt: [0, 0, 0], stung: [0, 0, 0], far: [0, 0, 0], wide: [0, 0, 0], lifts: 0, since: 0, dark: 0, light: null, sinceT: 0, hold: 0,
-    begin() { Object.assign(this, { glow: null, open: [0, 0, 0], shut: [0, 0, 0], hurt: [0, 0, 0], stung: [0, 0, 0], far: [0, 0, 0], wide: [-99, -99, -99], lifts: 0, since: 0, dark: 0, sinceT: 0, hold: 0 }); this.thin(); this.build(); this.wipe(); },
+    begin() { Object.assign(this, { glow: null, open: [0, 0, 0], shut: [0, 0, 0], hurt: [0, 0, 0], stung: [0, 0, 0], far: [0, 0, 0], wide: [-99, -99, -99], lifts: 0, since: 0, dark: 0, sinceT: 0, hold: 0 }); this.build(); this.wipe(); },
     end() { this.shade(0); this.glow = null; if (G.cam) G.cam.wide = 0; if (this.mesh) this.mesh.visible = false; if (this.chips) this.chips.visible = false; },
     /* can it be struck now */
     can: (e, i) => e.awake && !e.over && !e.out[i] && Him.awake[i] && E.shut[i] <= G.t && !(e.act && e.act.face === i && (e.act.name === 'smack' && e.act.t > 1.05 /* (the blow that is already on its way still tells) */ || e.act.name.startsWith('down') || e.act.name.startsWith('dark'))),
@@ -204,7 +204,5 @@ export function eyes(K) {
     const rib = [[], []]; for (let n = 0; n < 9; n++) { let a = n / 9 * TAU + R() * 0.5, x = x0, y = y0; const N = 5 + Math.floor(R() * 6); let last = null; for (let j = 0; j <= N; j++) { const zz = z(x, y); if (zz < 0) break; const k = 1 - j / (N + 0.5), nx = -Math.sin(a), ny = Math.cos(a), row = [0.3, 0.1].map((w, m) => [-1, 1].map((e) => { const X = x + nx * e * w * k, Y = y + ny * e * w * k, Z = zz + 0.1 + 0.03 * m; return [X * c + Z * s, Y, -X * s + Z * c]; })); if (last) row.forEach((r, m) => rib[m].push(...last[m][0], ...last[m][1], ...r[0], ...r[0], ...last[m][1], ...r[1])); last = row; a += (R() - 0.5) * 1.3; const st = 0.55 + R() * 0.35; x += Math.cos(a) * st; y += Math.sin(a) * st; } }
     mats = mats || [new THREE.MeshBasicMaterial({ color: 0x050506, side: THREE.DoubleSide }), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.2, 0.36), side: THREE.DoubleSide })]; rib.forEach((r, m) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(r, 3)); const q = new THREE.Mesh(g, mats[m]); q.frustumCulled = false; E.mesh.add(q); cracks.push(q); });
   };
-  /* STAND-IN, till titan.js does it itself (Session 4074): near his head there is more of him about one than his solid shape is let hold, and what was left out was his hands. Up there only what is within reach is gathered */
-  E.thin = () => { const B = Him.body; if (!B || B.thin) return; B.thin = true; const all = B.gather.bind(B); B.gather = (at) => { _mm.copy(B.bones[Him.no.head].matrixWorld); if (_s.set(0, 70, 0).applyMatrix4(_mm).distanceTo(at) > 24) return all(at); const S = B.stones, was = S.map((s) => s.chunks), R = 5.5; S.forEach((st, n) => { const m = B.bones[n].matrixWorld.elements; st.chunks = was[n].filter((ch) => { const x = m[0] * ch.x + m[4] * ch.y + m[8] * ch.z + m[12] - at.x, y = m[1] * ch.x + m[5] * ch.y + m[9] * ch.z + m[13] - at.y, z = m[2] * ch.x + m[6] * ch.y + m[10] * ch.z + m[14] - at.z; return x * x + y * y + z * z < (ch.r + R) ** 2; }); }); all(at); S.forEach((s, n) => { s.chunks = was[n]; }); }; };
   return E;
 }
