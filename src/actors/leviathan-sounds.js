@@ -14,7 +14,7 @@ const { def, tone, hiss, trem, filt, j } = KIT, R = Math.random;
    and the air step back for it, and for how long */
 const SENT = {
   lv_song: [0.8, 48, 260, 0.6, 2.6], lv_far: [0.8, 60, 320, 0.35, 2.2], lv_moan: [0.82, 36, 200, 0.45, 1.3], lv_draw: [0.82, 30, 180, 0.5, 0.9], lv_dive: [0.86, 26, 160, 0.55, 0.8], lv_pass: [1, 11, 60, 0.5, 0.6], lv_coil: [1, 24, 120, 0.4, 0.7], lv_lash: [1, 22, 110, 0.4, 0.3],
-  lv_fill: [1, 26, 140, 0.4, 0.9], lv_gust: [1, 26, 140, 0.45, 1.3], lv_web: [1, 22, 110, 0.2, 0.15], lv_tear: [1, 34, 180, 0.5, 0.9], lv_wince: [0.86, 36, 200, 0.5, 0.8], lv_pain: [0.86, 48, 260, 0.75, 2], lv_lurch: [1, 34, 180, 0.5, 0.3],
+  lv_fill: [1, 26, 140, 0.4, 0.9], lv_gust: [1, 26, 140, 0.45, 1.3], lv_empty: [1, 26, 140, 0.4, 0.9], lv_inhale: [1, 26, 140, 0.5, 2.2], lv_web: [1, 22, 110, 0.2, 0.15], lv_tear: [1, 34, 180, 0.5, 0.9], lv_wince: [0.86, 36, 200, 0.5, 0.8], lv_pain: [0.86, 48, 260, 0.75, 2], lv_lurch: [1, 34, 180, 0.5, 0.3],
   lv_crash: [0.92, 40, 240, 0.8, 1.6], lv_slide: [1, 24, 120, 0.2, 0.8], lv_growl: [1.1, 24, 130, 0.5, 0.7], lv_bite: [0.9, 22, 120, 0.4, 0.3], lv_heave: [0.88, 26, 140, 0.4, 0.4], lv_heart: [1, 24, 120, 0.25, 0.2], lv_rise: [0.8, 36, 200, 0.55, 1], lv_end: [0.78, 60, 300, 0.8, 3.8], lv_wrath: [0.86, 60, 320, 0.75, 1.9],
 };
 /* one of them, from a place */
@@ -68,7 +68,10 @@ def('lv_coil', 1.1, 0.3, (v, t, p) => { rattle(v, t, 11, 0.8, 900, 360, 0.36); t
 def('lv_lash', 0.8, 0.15, (v, t, p) => { hiss(v, t, { f: 260 * p, to: 1300 * p, q: 0.9, dur: 0.3, a: 0.09, hump: 1, vol: 0.8 }); shudder(v, t, 0.5, 0.5, 21, 110, 220); thump(v, t + 0.15, 58 * p, 0.42, 0.75); hiss(v, t + 0.16, { ft: 'highpass', f: 1900, q: 0.8, dur: 0.05, a: 0.001, vol: 0.4 }); });
 /* the sails drawn back and filled: a breath the size of a house; and the wind they throw */
 def('lv_fill', 1.3, 0.3, (v, t, p) => { hiss(v, t, { buf: 'pink', f: 640 * p, to: 170 * p, q: 1, dur: 1.15, a: 0.85, vol: 0.75 }); quake(v, t, 1.15, 0.36, { a: 0.95, rate: 18, f: 70 }); throat(v, t, p, [72, 60, 50], 1.1, 0.34, { mouth: [200, 260, 180], rough: 0.9, rate: 21, a: 0.7, air: 0 }); });
-def('lv_gust', 2.2, 0.3, (v, t, p) => { const am = trem(v, t, 2, 7.5 * j(), 0.35, filt(v, 'lowpass', 1000, 0.8)); hiss(v, t, { buf: 'pink', f: 380 * p, to: 210 * p, q: 0.6, dur: 1.95, a: 0.09, vol: 1.1, dest: am }); shudder(v, t, 1.9, 0.75, 11, 150, 90); thump(v, t, 52 * p, 0.6, 0.6); });
+/* the breath let go first, high to low: the other way about from `lv_fill`, so that the two are told apart with the eyes shut. Then the long draw, rising (Session 3968) */
+def('lv_empty', 1.7, 0.3, (v, t, p) => { hiss(v, t, { buf: 'pink', f: 900 * p, to: 300 * p, q: 1, dur: 1.5, a: 0.12, vol: 0.7 }); throat(v, t, p, [92, 70, 54], 1.4, 0.4, { mouth: [420, 260, 160], rough: 0.8, rate: 14, a: 0.1, air: 0 }); });
+def('lv_inhale', 3, 0.3, (v, t, p) => { const am = trem(v, t, 2.8, 9 * j(), 0.4, filt(v, 'lowpass', 1600, 0.8)); hiss(v, t, { buf: 'pink', f: 190 * p, to: 620 * p, q: 0.7, dur: 2.7, a: 0.5, vol: 1.15, dest: am }); shudder(v, t, 2.7, 0.8, 9, 80, 190); });
+def('lv_gust', 3, 0.3, (v, t, p) => { const am = trem(v, t, 2.8, 7.5 * j(), 0.35, filt(v, 'lowpass', 1000, 0.8)); hiss(v, t, { buf: 'pink', f: 380 * p, to: 210 * p, q: 0.6, dur: 2.7, a: 0.09, vol: 1.1, dest: am }); shudder(v, t, 2.7, 0.75, 11, 150, 90); thump(v, t, 52 * p, 0.6, 0.6); });
 /* a sail struck, a sail lost */
 def('lv_web', 0.5, 0.06, (v, t, p) => { hiss(v, t, { f: 1100 * p * j(), to: 460, q: 1, dur: 0.15, a: 0.002, vol: 0.45 }); for (let i = 0; i < 4; i++) hiss(v, t + i * 0.022 + R() * 0.01, { ft: 'highpass', f: 2300 + R() * 1500, q: 1, dur: 0.02, a: 0.001, vol: 0.22 }); thump(v, t, 74 * p, 0.24, 0.5); });
 def('lv_tear', 1.1, 0.15, (v, t, p) => { for (let i = 0; i < 24; i++) hiss(v, t + i * 0.024 + R() * 0.012, { f: 700 + R() * 1900, q: 0.8, dur: 0.045, a: 0.001, vol: 0.55 * (1 - i / 32) }); thump(v, t, 64 * p, 0.5, 0.8); quake(v, t + 0.05, 0.8, 0.3, { a: 0.03, rate: 26 }); });

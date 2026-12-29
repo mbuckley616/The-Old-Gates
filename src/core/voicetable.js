@@ -1,5 +1,10 @@
 // The recorded voices as a table (Session 3935): which there are, how many takes of each moment, how loud each moment is, and where the files are. The game's use of it is
 // core/voicelist.js, whose head is the rule; index.html?voices plays it (src/voicespage.js); tools/voiceset.py makes the files. It imports nothing.
+//
+// THE RULE FOR EVERY VOICE (Michael, 28 Dec 2026: "We're flirting with a high T / low M rating at the moment, those voices sound like high M"; Session 3996): a high T, never more. A person hurt or
+// killed is a breath knocked out or a grunt that falls away: no scream, no gurgle, nothing drawn out. In numbers, for every take of a person's `hurt` and `death`: no longer than 1.5 s; within 10 dB
+// of its loudest for no more than 0.65 s; and that time, multiplied by the share of the sound that lies from 1 to 4 kHz, where a scream does, no more than 0.25 s. The three he turned away held on for
+// 0.9 to 1.5 s, and came to 0.45 to 0.6. tools/voiceset.py prints all three for every cry and says TOO MUCH; the smoke suite holds the files to the first two.
 const DIR = new URL('../../sounds/voices/', import.meta.url).href;
 /* the moments, in everyday words */
 export const MOMENTS = { hurt: 'Hurt', death: 'Killed', light: 'Quick swing', heavy: 'Heavy swing', jump: 'Jump', land: 'Hard landing', shout: 'Sees you', bellow: 'The chief’s call', growl: 'Growl', bark: 'Bite', yelp: 'Yelp', roar: 'Roar', huff: 'Huff', groan: 'Groan', grunt: 'Grunt', squeal: 'Squeal', bleat: 'Bleat', snort: 'Snort', whinny: 'Whinny' };
@@ -27,6 +32,9 @@ export const LOUD = {
    fetched nor played any more, here or on the page of voices, and where nothing is left the game's old sound is back. The last column of sounds/voices/CREDITS.md says what to write for each maker.
    Then delete those files */
 export const LEFT_OUT = [];
+/* what he has not heard yet, named as in LEFT_OUT: marked *new* on the page of voices, with a button that plays only these. Whoever changes a take puts it here, and empties the list of what he has passed */
+export const NEW = ['outlaw-death', 'man-death-1', 'woman-death-1', 'wolf-bark', 'wolf-yelp'];
+export const isNew = (f) => NEW.some((o) => f === o || f.startsWith(o + '-'));
 const out = (f) => LEFT_OUT.some((o) => f === o || f.startsWith(o + '-'));
 export const files = (voice, moments = Object.keys(VOICES[voice].takes)) => moments.flatMap((m) => Array.from({ length: VOICES[voice].takes[m] || 0 }, (_, i) => `${voice}-${m}-${i + 1}`)).filter((f) => !out(f));
 export const has = (voice, moment) => !!VOICES[voice] && files(voice, [moment]).length > 0;

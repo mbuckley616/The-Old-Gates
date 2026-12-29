@@ -12,6 +12,7 @@ export const MUTE = ['stone_near'];
 export const SETS = [
 /* ---- never heard ---- */
 ['Magic, by gate', 3912, 'What a gate gives you to cast', `
+air_blast The blast before the air stops
 air_stop The air stops
 air_go The wind comes back
 spring_rise A spring rises
@@ -206,6 +207,9 @@ hurt You are hurt
 *death You die
 *body_land@0.9 You hit the ground hard
 *tackle You are knocked over`],
+['You', 3986, 'Sliding down', `
+slide_rope Down a rope (goes on)
+slide_pole Down a ladder (goes on)`],
 ['You', 0, 'The great jump and the glide', `
 charge The jump gathers (goes on)
 charged It is full
@@ -422,6 +426,11 @@ lv_coil Its tail draws back
 lv_lash Its tail strikes
 lv_fill Its sails fill
 lv_gust The wind it throws
+lv_empty It breathes out, before it draws you in
+lv_inhale It draws you in
+um_wind It comes apart
+um_iron The Warden’s armour comes apart
+um_water The ice horse comes apart
 lv_web You hit a sail
 lv_tear A sail tears
 lv_wince Hurt
