@@ -77,7 +77,8 @@ export function wayOf(o) {
 
 const _a = new V3(), _b = new V3(), _c = new V3(), _n = new V3(), _p = new V3(), _t = new V3(), _hip = new V3(), _pole = new V3(), _face = new V3(), _x = new V3(), _y = new V3(), _z = new V3(), _s = new V3(), _l = new V3();
 const _q = new QT(), _qa = new QT(), _qb = new QT(), _qr = new QT(), _qh = new QT(), _qc = new QT(), _m = new THREE.Matrix4(), _E = new THREE.Euler();
-const limb = () => ({ at: new V3(), dir: new V3(), pole: new V3(), w: 1 });
+const limb = () => ({ grip: 0, r: 0.026, ax: new V3(0, 1, 0), lay: new V3(0, 0, -1),   /* (`grip`: how far a hand is shut round something: its thickness `r`, the way it runs `ax`, thumb end first, and `lay`, the way the fingers go on to it if the arm has no better) */
+  at: new V3(), dir: new V3(), pole: new V3(), w: 1 });
 const posture = () => ({ x: 0, y: HIPY, z: 0, hx: 0, hy: 0, hz: 0, sx: 0, sy: 0, sz: 0, nx: 0, ny: 0, hand: [limb(), limb()], foot: [limb(), limb()] });
 const NUMS = ['x', 'y', 'z', 'hx', 'hy', 'hz', 'sx', 'sy', 'sz', 'nx', 'ny'];
 const W_ = posture(), L_ = posture();
@@ -101,17 +102,17 @@ function onWay(A, dt, s, w, C, P) {
   C.dir += (clamp(v * 2, -1, 1) - C.dir) * (still ? 0 : 1 - Math.exp(-9 * dt)); C.r = clamp(C.r + (still ? dt : -dt) / CLIMBS.settle, 0, 1);
   /* how far round it is. The first pair's hold falls on a rung as it was laid */
   const f = rope ? 0.3 : CLIMBS.swing, s0 = w.y0 - K.reach * sc - go * f, ph = (py - s0) / go; C.ph = ph;
-  const at = (k, off, sw, up, high, x, out, face, off2) => {
+  const at = (k, off, sw, up, high, x, out, face, off2, side = 0) => {
     const q = ph - off, n = Math.floor(q), u = (q - n) / sw, hold = (j) => rung(w, s0 + go * (off + j + sw) + up, high);
     if (u >= 1) { C.pick[k] = -1; spot(w, hold(n), x, out, face); return 0; }
     /* off its hold: over from the last to the next, out from the face; and one who stops there puts it to the nearer */
     if (C.r <= 0) C.pick[k] = -1; else if (C.pick[k] < 0) C.pick[k] = u > 0.4 ? 1 : 0;
     const e = smooth(0, 1, u), r = C.pick[k] < 0 ? 0 : smooth(0, 1, C.r), g = lerp(e, C.pick[k] < 0 ? 0 : C.pick[k], r), h0 = hold(n - 1), h1 = hold(n), away = Math.sin(Math.PI * u) * (1 - r) * (h1 > h0 ? 1 : 0);
-    spot(w, lerp(h0, h1, g), x, out, face + off2 * away * sc); return away;
+    spot(w, lerp(h0, h1, g), x + side * away * sc, out, face + off2 * away * sc); return away;
   };
-  const hw = rope ? 0.012 : w.wide[0] * sc, fw = rope ? 0.045 : w.wide[1] * sc, j = (k) => (w.kind === 'face' ? [0.03, -0.02, -0.025, 0.02][k] * sc : 0), top = w.edge ? Math.min(w.hi, w.edge[1]) : w.hi, away = [0, 0, 0, 0];
+  const shut = rope ? w.r : w.rails ? w.bar : 0; const hw = rope ? (w.r ? 0 : 0.012) : w.wide[0] * sc, fw = rope ? 0.045 : w.wide[1] * sc, j = (k) => (w.kind === 'face' ? [0.03, -0.02, -0.025, 0.02][k] * sc : 0), top = w.edge ? Math.min(w.hi, w.edge[1]) : w.hi, away = [0, 0, 0, 0];
   /* the left hand and the right foot, then the right hand and the left foot. On a rope one hand, the other, and both feet drawn up to clasp it again */
-  away[1] = at(1, 0, f, K.reach * sc, top, -hw - j(1), P.hand[1].at, 0, CLIMBS.off); away[0] = at(0, rope ? 0.32 : 0.5, f, K.reach * sc, top, hw + j(0), P.hand[0].at, 0, CLIMBS.off);
+  away[1] = at(1, 0, f, K.reach * sc, top, -hw - j(1), P.hand[1].at, 0, rope ? 0.02 : CLIMBS.off, rope ? -0.13 : 0); away[0] = at(0, rope ? 0.32 : 0.5, f, K.reach * sc, top, hw + j(0), P.hand[0].at, 0, rope ? 0.02 : CLIMBS.off, rope ? 0.13 : 0);
   for (let i = 0; i < 2; i++) away[2 + i] = at(2 + i, rope ? 0.63 : (i ? 0.5 : 0) + CLIMBS.late, rope ? 0.35 : f, K.foot * sc, top - 0.9 * sc, (i ? -1 : 1) * (fw + j(2 + i)), P.foot[i].at, 0, rope ? 0.05 : CLIMBS.off * 1.3);
   /* sliding: both hands round it and the feet clasped to it, or on the poles and the insteps to the outsides of them; nothing is let go of and nothing is reached for */
   C.sl = clamp((C.sl || 0) + ((w.slip || 0) > 1.05 ? dt : -dt) / 0.16, 0, 1); const sl = smooth(0, 1, C.sl);
@@ -134,7 +135,9 @@ function onWay(A, dt, s, w, C, P) {
   if (sl > 0) { /* hung back from it, the knees bent, and the face past the right shoulder at what is under */ const q = Math.sin(A.t * 17) * 0.006 * sl; P.x += q; P.y -= (rope ? 0.03 : 0.09) * sl; P.z += (rope ? 0.03 : 0.05) * sl; P.hx += 0.1 * sl; P.sx += 0.05 * sl; P.sy = lerp(P.sy, -0.12, sl); P.nx = lerp(P.nx, -0.7, sl); P.ny = lerp(P.ny, -0.75, sl); }
   for (let i = 0; i < 2; i++) {
     const sd = i ? -1 : 1, H = P.hand[i], F = P.foot[i];
-    H.dir.set(rope ? -0.5 * sd : 0, 0.62, -0.78); H.pole.set(0.42 * sd, -0.85, 0.3); H.w = 1; H.rope = rope; H.air = away[i];
+    /* a rope and a pole are held thumb up, a rung thumb inward; sliding, a hand goes from the rung to the pole */
+    H.grip = shut ? 1 : 0; if (shut) { const k = rope ? 1 : sl, y = w.frame ? w.frame.local(H.at, _c).y : H.at.y; spot(w, y + 0.12, 0, _c); spot(w, y - 0.12, 0, _t); _c.sub(_t).normalize(); H.ax.set(w.out[1] * -sd, 0, w.out[0] * sd); if (w.frame) { w.frame.world(H.ax.x, 0, H.ax.z, H.ax).sub(w.frame.world(0, 0, 0, _t)); } H.ax.multiplyScalar(1 - k).addScaledVector(_c, k).normalize(); H.r = lerp(shut, rope ? shut : w.pole, k); H.lay.set(-0.3 * sd * k, 0.35 * (1 - k), -0.9); H.bar = 1 - k; }
+    H.dir.set(rope ? -0.5 * sd : 0, 0.62, -0.78); H.pole.set(0.42 * sd, -0.85, 0.3); H.w = 1; H.air = away[i];
     F.dir.set(sd * (rope ? 0.5 : 0.16), rope ? -0.45 : 0.12 - 0.35 * away[2 + i], 0); F.pole.set((rope ? 0.5 : 0.62) * sd, 0.42, -0.72); F.w = 1; F.ball = rope ? 0.04 : 0.1;
   }
   return py;
@@ -160,7 +163,7 @@ function onEdge(A, dt, s, w, C, P, u, h) {
   for (let i = 0; i < 2; i++) {
     const sd = i ? -1 : 1, H = P.hand[i]; _t.set(sd * lerp(0.23, 0.2, press), ex + 0.012, ez - 0.05 - 0.04 * press); H.at.copy(_t).applyMatrix4(A.root.matrixWorld);
     /* the fingers over the lip and the wrist under it, then the palm flat on the top and the wrist over it */
-    H.dir.set(-0.12 * sd, lerp(0.5, -0.12, press), -0.86); H.pole.set(lerp(0.6, 0.8, press) * sd, lerp(-0.75, 0.05, press), lerp(0.4, 0.62, press)); H.w = hold; H.rope = false; H.air = 0; H.flat = press;
+    H.dir.set(-0.12 * sd, lerp(0.5, -0.12, press), -0.86); H.pole.set(lerp(0.6, 0.8, press) * sd, lerp(-0.75, 0.05, press), lerp(0.4, 0.62, press)); H.w = hold; H.grip = 0; H.air = 0; H.flat = press;
   }
   /* the right foot against the face, then over the lip and on to the top, where it stays; the left pushes off lower down, trails, and is brought up last */
   const knee = smooth(0.24, 0.42, u), over = smooth(0.38, 0.56, u), late = smooth(0.6, 0.86, u), R = P.foot[0], L = P.foot[1], front = Math.min(ez - 0.2, -0.14);
@@ -176,7 +179,7 @@ function mixed(P, Q, k) {
   for (const n of NUMS) P[n] += (Q[n] - P[n]) * k;
   for (let i = 0; i < 2; i++) {
     /* a hand at a time from the last hold to the edge */
-    const e = smooth(i ? 0.35 : 0, i ? 1 : 0.65, k), H = P.hand[i], T = Q.hand[i], lift = Math.sin(Math.PI * e) * 0.06; H.at.lerp(T.at, e); H.at.y += lift; H.dir.lerp(T.dir, e); H.pole.lerp(T.pole, e); H.w = lerp(H.w, T.w, e); H.flat = (T.flat || 0) * e; if (e > 0.5) H.rope = false;
+    const e = smooth(i ? 0.35 : 0, i ? 1 : 0.65, k), H = P.hand[i], T = Q.hand[i], lift = Math.sin(Math.PI * e) * 0.06; H.at.lerp(T.at, e); H.at.y += lift; H.dir.lerp(T.dir, e); H.pole.lerp(T.pole, e); H.w = lerp(H.w, T.w, e); H.flat = (T.flat || 0) * e; H.grip *= 1 - smooth(0, 0.6, e);
     const g = smooth(i ? 0.2 : 0, i ? 1 : 0.8, k), F = P.foot[i], O = Q.foot[i]; F.at.lerp(O.at, g); F.dir.lerp(O.dir, g); F.pole.lerp(O.pole, g); F.ball = lerp(F.ball, O.ball, g);
   }
 }
@@ -186,6 +189,23 @@ function mixed(P, Q, k) {
 function hinge(qa, qb, from, to, pole, e) {
   _x.subVectors(to, from).cross(_l.copy(pole)).multiplyScalar(-e); if (_x.lengthSq() < 1e-8) return; _x.normalize();
   for (const q of [qa, qb]) { _y.set(0, 1, 0).applyQuaternion(q); _z.crossVectors(_x, _y).normalize(); _l.crossVectors(_y, _z); q.setFromRotationMatrix(_m.makeBasis(_l, _y, _z)); }
+}
+/* A hand shut round something (Session 4007; his note: "Hands while climbing the rope are a bit off"). It was laid beside the rope with its palm down and its wrist bent by up to 75 degrees. What is held goes through
+   the hole the fingers make, which is where they say it is: PALM.on along them from the wrist, and its own half thickness off the palm. The hand is turned round it to lie with the forearm as near as a wrist can: `h` is
+   the way the fingers go on to it, `e` how far they are raised along it, and the forearm's own way is not known until the arm is laid, so it is asked for a few times. `at` and `q`: where the wrist goes, and the hand's turn */
+const PALM = { on: 0.084, off: 0.0085, most: 0.66, least: -0.3 };
+/* how far shut the fingers are on a thing of that half thickness (actors/figure.js) */
+const shutOn = (r) => clamp(0.63 - (r - 0.02) * 14.4, 0.3, 0.75);
+const _gh = new V3(), _gn = new V3(), _gx = new V3(), _gf = new V3(), _gb = new V3(), _gq = new V3(), _ga = new QT(), _gc = new QT(), _gp = new V3(), _gr = new QT();
+function gripOn(H, sd, sc, from, pole, at, q) {
+  const T = H.ax, off = (H.r - PALM.off) * sc * sd, most = lerp(PALM.most, 0.25, H.bar || 0); _gb.copy(H.lay).applyQuaternion(_qr); _gf.subVectors(H.at, from).normalize();
+  for (let n = 0; n < 5; n++) {
+    const a = _gf.dot(T); _gh.copy(_gf).addScaledVector(T, -a); const l = _gh.length(); _gh.addScaledVector(_gb, 0.35).addScaledVector(T, -_gh.dot(T)).normalize();
+    const f = Math.atan2(a, l), e = clamp(f - clamp(f * 0.55, -0.35, 0.6), PALM.least, most), c = Math.cos(e), s = Math.sin(e);
+    _gn.copy(_gh).multiplyScalar(c).addScaledVector(T, s); _gq.copy(T).multiplyScalar(c).addScaledVector(_gh, -s); _gx.crossVectors(_gn, _gq); at.copy(H.at).addScaledVector(_gn, -PALM.on * sc).addScaledVector(_gx, off);
+    ik2(from, at, ARM * sc, FORE * sc, pole, pole, _ga, _gc); _gf.lerp(_gb.set(0, -1, 0).applyQuaternion(_gc), 0.6).normalize(); _gb.copy(H.lay).applyQuaternion(_qr);
+  }
+  q.setFromRotationMatrix(_m.makeBasis(_gx, _gn.negate(), _gq.negate()));
 }
 // ---- the bones laid: the trunk, and then each limb solved to its place in the world
 const list = (b) => [b.hips, b.spine, b.chest, b.neck, b.head, b.armR, b.foreR, b.handR, b.armL, b.foreL, b.handL, b.thighR, b.shinR, b.footR, b.thighL, b.shinL, b.footL];
@@ -209,17 +229,17 @@ function lay(A, s, P, C) {
     if (w < 0.002) continue;
     /* the hand's own −y runs along the fingers and its −z is where the thumb is; the wrist is a palm back from the hold */
     _n.copy(H.dir).normalize().applyQuaternion(_qr); _t.copy(H.at).addScaledVector(_n, -0.075 * sc); _t.addScaledVector(_y.set(0, 0, 1).applyQuaternion(_qr), 0.02 * sc); if (H.flat) _t.y += 0.03 * sc * H.flat;
-    _hip.setFromMatrixPosition(ar.matrixWorld); _pole.copy(H.pole).applyQuaternion(_qr); _face.copy(_pole).negate(); ik2(_hip, _t, ARM * sc, FORE * sc, _pole, _face, _qa, _qb); hinge(_qa, _qb, _hip, _t, _pole, 1); C.miss[i] = w > 0.95 ? Math.max(0, _hip.distanceTo(_t) - (ARM + FORE) * 0.998 * sc) : 0;
+    _hip.setFromMatrixPosition(ar.matrixWorld); _pole.copy(H.pole).applyQuaternion(_qr); const gr = H.grip || 0; if (gr > 0) { gripOn(H, R ? 1 : -1, sc, _hip, _pole, _gp, _gr); _t.lerp(_gp, gr); } _face.copy(_pole).negate(); ik2(_hip, _t, ARM * sc, FORE * sc, _pole, _face, _qa, _qb); hinge(_qa, _qb, _hip, _t, _pole, 1); C.miss[i] = w > 0.95 ? Math.max(0, _hip.distanceTo(_t) - (ARM + FORE) * 0.998 * sc) : 0;
     /* the palm to the wall: its back is out behind, so the thumbs are inward and up */
     _y.copy(_n).negate(); _x.set(0, 0, 1).applyQuaternion(_qr); _x.lerp(_l.set(0, 1, 0), H.flat || 0); _x.multiplyScalar(R ? 1 : -1).addScaledVector(_y, -_x.dot(_y)); if (_x.lengthSq() < 1e-6) _x.set(1, 0, 0); _x.normalize(); _z.crossVectors(_x, _y);
-    _q.setFromRotationMatrix(_m.makeBasis(_x, _y, _z)); _face.set(0, 0, 0);
+    _q.setFromRotationMatrix(_m.makeBasis(_x, _y, _z)); if (gr > 0) _q.slerp(_gr, gr); _face.set(0, 0, 0);
     const G = C.g; G.copy(_qc).invert().multiply(_qa); ar.quaternion.slerp(G, w); G.copy(_qa).invert().multiply(_qb); fo.quaternion.slerp(G, w); G.copy(_qb).invert().multiply(_q); ha.quaternion.slerp(G, w);
   }
   if (mv) { const e = smooth(0, 1, C.k); for (let i = 0; i < B.length; i++) { C.g.copy(B[i].quaternion); B[i].quaternion.copy(C.q[i]).slerp(C.g, e); } b.hips.position.lerpVectors(C.hp, C.v.copy(b.hips.position), e); }
   A.root.updateMatrixWorld(true);
 }
 /* both hands' fingers shut on what they hold (actors/figure.js asks `curl`) */
-function fingers(A, P, on) { const c = A.rig && A.rig.curl; if (!c) return; for (let i = 0; i < 2; i++) { const k = i ? 'Lx' : 'Rx'; if (on) c[k] = P.hand[i].flat ? lerp(0.75, 0.05, P.hand[i].flat) : lerp(0.85, 0.2, P.hand[i].air || 0); else delete c[k]; } }
+function fingers(A, P, on) { const c = A.rig && A.rig.curl; if (!c) return; for (let i = 0; i < 2; i++) { const k = i ? 'Lx' : 'Rx', t = i ? 'tL' : 'tR'; if (on && P.hand[i].grip) c[t] = (1 - (P.hand[i].air || 0)) * P.hand[i].grip; else delete c[t]; if (on) c[k] = P.hand[i].flat ? lerp(0.75, 0.05, P.hand[i].flat) : lerp(lerp(0.85, shutOn(P.hand[i].r), P.hand[i].grip || 0), 0.2, P.hand[i].air || 0); else delete c[k]; } }
 
 /* after a body's own pose (actors/anim.js calls it each frame): lays it on what it climbs, or eases it off what it climbed. False when there is nothing to do */
 export function climbBody(A, dt, s) {

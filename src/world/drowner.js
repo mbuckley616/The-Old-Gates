@@ -17,7 +17,7 @@ import { strike } from '../game/combat.js';
 import { MOVES } from '../game/moves.js';
 import { Under } from '../fx/underwater.js';
 
-export const PULL = { one: 3, under: 3.7, swim: 3.3, find: 6, warn: 0.6, climb: 2.8, veer: 1.3, touch: 0.85, miss: 2.6, need: 6, pace: 4.5, held: 2, idle: 0.6, drain: 1.5, sink: 1.45, deep: 10.5, keep: 7.5, reel: 3.2, up: 5.2, grace: 8, calm: 5 };
+export const PULL = { lead: 1.45, hunt: 5.8, one: 3, under: 3.7, swim: 3.3, find: 6, warn: 0.6, climb: 2.8, veer: 1.3, touch: 0.85, miss: 2.6, need: 6, pace: 4.5, held: 2, idle: 0.6, drain: 1.5, sink: 1.45, deep: 10.5, keep: 7.5, reel: 3.2, up: 5.2, grace: 8, calm: 5 };
 const V3 = THREE.Vector3, _a = new V3();
 /* is this one of them? By its number, so the same one always is; a link may say (`b.pulls`) */
 export const pulls = (b) => b.pulls ?? b.i % PULL.one === 1;
@@ -61,7 +61,8 @@ export function stalks(b, dt, p, shoal, on, q) {
   const F = PULL, W = G.waterfight, flat = Math.hypot(p.pos.x - b.x, p.pos.z - b.z), f = b.foe; q.v = 0; q.tip = q.rear = q.grab = q.lift = 0;
   if (Drag.b === b && b.st !== 'clutch') Drag.free(p);
   if (b.st === 'stalk') {
-    if (!on || !room(p) || G.diving.hold || b.sT > F.find) { shoal.loose(b); return true; } const y = p.pos.y - F.under; q.x = p.pos.x; q.z = p.pos.z; q.y = flat > 3.5 ? Math.min(y, b.y) : y; q.v = F.swim; q.tip = flat > 1.4 ? 0.95 : 0.1; if (Math.random() < dt * 8) trail(b, 1);
+    if (!on || !room(p) || G.diving.hold || b.sT > F.find) { shoal.loose(b); return true; } /* one who swims hard for home it gets ahead of, and comes up on the line they are on: hold it and you are caught, turn aside and it misses (the chase, world/sea-dead-chase.js; Session 3969) */
+    const hard = shoal.haste > 0, L = hard ? F.lead : 0, tx = p.pos.x + p.vel.x * L, tz = p.pos.z + p.vel.z * L, flat = Math.hypot(tx - b.x, tz - b.z), y = p.pos.y - F.under; q.x = tx; q.z = tz; q.y = flat > 3.5 ? Math.min(y, b.y) : y; q.v = hard ? F.hunt : F.swim; q.tip = flat > 1.4 ? 0.95 : 0.1; if (Math.random() < dt * 8) trail(b, 1);
     if (flat < 0.7 && b.y < p.pos.y - 2.4 && G.t > (shoal.told || 0) && !shoal.holder) { b.st = 'rise'; b.sT = 0; b.tried = false; shoal.told = G.t + 0.7; say('drowner_call', p.pos, 1); trail(b, 26, 0.5); if (p.mode !== 'dive' && G.fx) G.fx.ripple(p.pos.x, p.pos.z, 1.5, 22); }
     return true;
   }

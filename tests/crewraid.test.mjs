@@ -1,0 +1,61 @@
+// The raid at the quay and the last bunk (Session 3999; docs/story/the-crew.md, parts 4 to 6): it comes by itself at night and once a night, driven off by dying or leaving it comes
+// again and nothing of it is left behind, their captain cannot be killed, and it ends with one of the two in the bunk and the other gone ashore.
+import { open, suite } from './lib/kit.mjs';
+const t = suite('crewraid'), game = await open({ width: 640, height: 360 }), page = game.page, errs = []; page.on('pageerror', (e) => errs.push(String(e)));
+const begin = async (id) => {
+  errs.push(...await page.evaluate(() => (window.G && G.errs) || []).catch(() => [])); await page.goto(game.url + '?jump=' + id); await page.waitForFunction((id) => window.G && G.jumped === id && G.started && G.control && G.quayraid && G.sail && G.sail.on, id, { timeout: 120000 });
+  await page.evaluate(async () => {
+    G.testing = true; G.noDraw = true; G.hud.drawMini = () => {}; window.T = (await import('/src/game/quests.js')).Talk; window.St = await import('/src/game/state.js'); window.run = (s) => { for (let i = 0; i < s; i++) G.run(30, 1 / 30); }; window.D = G.sail.ship.deck; window.V = () => new THREE.Vector3();
+    window.put = (d, x, y, z) => { const p = G.player; d.world(x, y, z, p.pos); p.vel.set(0, 0, 0); p.deck = d; p.deckK = 1; G.run(70, 1 / 30); }; window.use = () => { const l = G.prompt && G.prompt.label; if (G.prompt && G.prompt.go) G.prompt.go(); else G.tap('interact'); run(1); return l; };
+    window.talk = (...want) => { for (const w of want) { if (!T.id) return 'shut'; const i = T.view.options.indexOf(w); if (i < 0) return 'no ' + w; T.pick(i); G.run(4, 1 / 30); } return T.id ? 'open' : 'done'; };
+    window.left = () => [G.foes.filter((f) => /^raid/.test(f.id)).length, G.crown.length, G.actors.filter((a) => a.id === 'crew:sera:fight').length, G.fx.fires.filter((f) => G.quayraid.B.fires.hers && f === G.quayraid.B.fires.hers.f).length].join(' ');
+  });
+};
+try {
+  await begin('crew-raid');
+  const night = await page.evaluate(() => {
+    const q = G.quayraid, w = St.S.w, p = G.player, out = []; q.end(); delete w.flags['crew:warned']; G.sky.hour = 15; run(9); out.push(!!w.flags['crew:warned'], q.on); G.sky.hour = 22; run(5); out.push(q.on);
+    run(3); p.deck = null; p.deckK = 0; p.pos.set(535, G.Zones.coast.groundAt(535, 690, 8), 690); run(1); out.push(q.on, left()); put(D, 0.4, 2.12, -1.6); q.B.wait = 0; run(4); out.push(q.on); w.day++; G.sky.hour = 22; run(5); out.push(q.on);
+    q.t = 99; run(2); out.push(q.phase); p.dead = true; run(1); p.dead = false; p.hp = p.hpMax; run(1); out.push(q.on, left());
+    /* asleep below, you are woken for it */ w.day++; q.B.wait = 0; q.B.next = 0; G.sky.hour = 20; run(1); G.rest.begin('ship'); run(4); G.rest.passTo(7); for (let i = 0; i < 40 && !q.on; i++) G.run(6, 1 / 30); out.push(q.on, G.sky.hour > 21.4 && G.sky.hour < 23.5); run(3); out.push(G.rest.on, p.mode); return out.join(',');
+  });
+  t.check('Sera warns you, they come that night and not twice in one, wake you if you sleep, and leave nothing behind', night === 'true,false,true,false,0 0 0 0,false,true,lashed,false,0 0 0 0,true,true,false,move', night);
+
+  await begin('crew-beaten');
+  const end = await page.evaluate(() => {
+    const q = G.quayraid, w = St.S.w, out = []; for (let i = 0; i < 30 && q.phase !== 'yield'; i++) G.run(20, 1 / 30); run(2); const c = q.captain(); c.hp = 0; c.onDie(); out.push(c.dead, c.hp > 0, G.boss === c);
+    put(D, 0.5, 2.12, -1.6); out.push(use(), T.nid, talk('Why my ship?', 'Send your crew home.', '(You go and look.)')); while (T.id) { T.pick(T.view.options.length - 1); G.run(4, 1 / 30); }
+    const b = q.q.b.deck; put(b, 0.2, b.body.groundAt(0.2, -2.6, 1.6), -2.6); out.push(use()); for (let i = 0; T.id && i < 6; i++) { T.pick(0); G.run(4, 1 / 30); } run(5); out.push(q.on, left(), !!w.flags['crew:raid'], G.sky.hour > 7 && G.sky.hour < 9, G.player.deck === D, G.crew.staying('mildred') && G.crew.staying('wilf'), St.S.c.quests.last_bunk.s); return out.join(',');
+  });
+  t.check('their captain cannot be killed; she and the man on her boat are heard, and it is morning', end === 'false,true,false,Talk to Mildred,beaten,done,Untie him,false,0 0 0 0,true,true,true,true,40', end);
+
+  await begin('crew-six');
+  const six = await page.evaluate(() => {
+    const M = G.crewmates, out = []; run(5); out.push(['gervase', 'sera', 'idir', 'mildred', 'wilf'].filter((id) => M.F[id] && M.F[id].aboard).length, new Set(['gervase', 'sera', 'idir', 'mildred', 'wilf'].map((id) => { const q = M.F[id].place(); return q.x + ' ' + q.z; })).size); put(D, 0.55, -0.78, -3.0); out.push(use()); run(3); out.push(T.id);
+    for (let i = 0; i < 5; i++) { T.pick(0); G.run(4, 1 / 30); } out.push(talk('Why should it be you, Mildred?', 'Why should it be you, Wilf?', '(You eat.)')); run(1); out.push(!!St.S.w.flags['crew:six'], St.S.c.quests.last_bunk.s); return out.join(',');
+  });
+  t.check('all of you eat at one table, a chair each, and hear them both, before either can be chosen', six === '5,5,Sit down to supper,crew_supper,done,true,50', six);
+
+  const pick = async (id, other) => { await begin('crew-choice'); return page.evaluate(([id, other]) => {
+    const F = G.crewmates.F, out = []; run(3); const l = D.local(F[id].pos, V()); put(D, l.x * 0.35, 2.55, l.z - 0.4); out.push(use()); T.pick(T.view.options.indexOf('The bunk is yours.')); G.run(4, 1 / 30); T.pick(0); G.run(4, 1 / 30); T.close(); run(5);
+    out.push(G.crew.fourth(), G.crew.hands().length, G.crew.staying(other), St.S.c.quests.last_bunk.s, !!(F[other] && F[other].zone === 'coast')); G.sky.hour = 23; run(1); out.push(F[id].place() === G.crewmates.P.bed.fourth); St.S.w.day++; G.sky.hour = 10; run(3); out.push(!!(F.wilf && F.wilf.zone === 'coast' && !F.wilf.aboard)); return out.join(',');
+  }, [id, other]); };
+  const m = await pick('mildred', 'wilf'), w = await pick('wilf', 'mildred');
+  t.check('Mildred has the bunk for good, and Wilf a stall on the quay the next day', m === 'Talk to Mildred,mildred,4,false,100,false,true,true', m); t.check('or Wilf has it, and Mildred is gone', w === 'Talk to Wilf,wilf,4,false,100,false,true,false', w);
+  /* what each of them promises in their talk (Session 3999, the second piece) */
+  const news = await page.evaluate(async () => {
+    const M = G.crewmates, w = St.S.w, out = []; put(D, 0.4, 2.12, 3.2); w.flags['crew:wilf'] = true; w.chart = {}; G.sky.hour = 19; run(5); out.push(M.visit.on, M.F['guest' + M.visit.n].place() === M.P.chair.guest); put(D, 0.55, -0.78, -3.0); out.push(use()); run(3); const id = M.visit.id; for (let i = 0; i < 2; i++) { T.pick(0); G.run(4, 1 / 30); } out.push(talk('Can you show me where?', '(You eat.)')); run(1); out.push(!!w.chart[id], w.chart[id] && w.chart[id][0]); M.getUp(); put(D, 0.4, 2.12, 3.2); w.day++; G.sky.hour = 17; run(1); St.S.c.fed = null; G.sky.hour = 19; run(4); out.push(M.visit.on); return out.join(',');
+  });
+  t.check('a trader comes to Wilf’s supper and marks a place on your chart, and not again the next night', news === 'true,true,Sit down to supper,done,true,1,false', news);
+  await begin('raid-mildred');
+  const hail = await page.evaluate(() => { const said = []; G.on('note', (n) => { if (/Mildred/.test(n)) said.push(G.raid.phase + ' ' + n); }); run(14); return [said.length, /^hunt A raider/.test(said[0]), /^hunt Mildred/.test(said[1])].join(','); });
+  t.check('raiders shout to Mildred before they are in reach, once', hail === '2,true,true', hail);
+  await begin('raid-rematch');
+  const second = await page.evaluate(() => {
+    const R = G.raid; run(9); const c = R.men.find((f) => f.captain), out = [c.name, c.cap.id]; c.hp = 1; c.onDie(G.player, 0, 0); out.push(c.dead, R.phase); run(1); for (let i = 0; i < 12 && !T.id; i++) { const p = G.player; p.pos.set(c.pos.x + 1.4, c.pos.y + 0.05, c.pos.z); p.deck = c.deck; p.vel.set(0, 0, 0); run(1); }
+    out.push(T.id); T.pick(2); G.run(6, 1 / 30); T.pick(0); G.run(6, 1 / 30); run(1); out.push(!!St.flag('crew:rematch')); return out.join(',');
+  });
+  t.check('Mildred comes back at sea if Wilf has the bunk, cannot be killed, and it is settled once', second === 'Mildred,mildred,false,yield,raid:mildred,true', second);
+  const thrown = [...errs, ...await page.evaluate(() => G.errs)]; t.check('nothing was thrown', !thrown.length, thrown.slice(0, 3).join(' | '));
+} catch (e) { t.fail(e); } finally { await game.close(); }
+t.done();

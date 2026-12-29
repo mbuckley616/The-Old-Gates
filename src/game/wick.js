@@ -39,10 +39,15 @@ function next() {
   if (!w.after) return burnt() && (!w.late || w.met) ? 'ready' : null;
   return !w.seen ? null : w.after === 'ready' ? 'come' : w.after === 'come' && w.said === 'keep' ? 'gone' : null;
 }
+/* the four, told to sell: as they came out of the fire, until two of the world's days are gone since they came; then washed, and in clothes the town has lent. Turned only
+   while you are out of sight or behind a dark, and never turned back (Session 3983; world/wickafter.js). In the same row (`came`, `washed`); a row from before there was a `came` is long since washed */
+export const washed = () => { const w = row(); return !!w && w.after === 'come' && (!!w.washed || w.came === undefined); };
+const toWash = () => { const w = row(); return !!w && w.said === 'sell' && w.after === 'come' && !washed() && !!w.seen && S.w.day - w.came >= 2; };
+function wash() { if (!toWash()) return false; row().washed = true; G.emit('save'); return true; }
 export const rider = () => { const w = row(); return (w && w.rider) || null; };
 function nextRider() { const w = row(); if (!w || now !== w.said) return null; return !w.rider ? (week() ? 'come' : null) : w.rider === 'come' && w.met && w.said === 'sell' ? 'gone' : null; }
 /* one step on, by name: the only thing that writes them */
-export function goOn() { const n = next(), r = nextRider(); if (!n && !r) return false; const w = row(); if (r) w.rider = r; if (n) { w.after = n; w.seen = false; } G.emit('wicktown', now); G.emit('save'); return true; }
+export function goOn() { const n = next(), r = nextRider(); if (!n && !r) return false; const w = row(); if (r) w.rider = r; if (n) { w.after = n; w.seen = false; if (n === 'come') w.came = S.w.day; } G.emit('wicktown', now); G.emit('save'); return true; }
 export function tellWat(answer) {
   if ((answer !== 'sell' && answer !== 'keep') || row()) return false;
   S.w.wick = { said: answer, day: S.w.day, hour: +hour().toFixed(2), north: false }; if (burnt()) S.w.wick.late = true; G.emit('wick', answer); G.emit('save'); return true;
@@ -63,9 +68,9 @@ function tick() {
   const h = S.w.day * 24 + hour(), leapt = last !== null && Math.abs(h - last) > 0.2; last = h; if (took !== S.w) { took = S.w; set(); return; }   /* (a save taken up is not an hour gone by: it opens on the visit it was left on; Session 3940) */
   const w = row(); if (w && w.after && !w.seen && G.zone === 'deepwood' && G.player && [YARD, ROPE].some((q) => Math.hypot(G.player.pos.x - q[0], G.player.pos.z - q[1]) < HERE)) { w.seen = true; G.emit('wickseen'); }
   if (w && w.rider === 'come' && !w.met && G.zone === 'deepwood' && G.player && Math.hypot(G.player.pos.x - YARD[0], G.player.pos.z - YARD[1]) < HERE) w.met = true;
-  if (due() === now && !next() && !nextRider()) return;
+  if (due() === now && !next() && !nextRider() && !toWash()) return;
   const p = G.player && G.player.pos, away = G.zone !== 'deepwood' || !p || [YARD, MILL].every((q) => Math.hypot(p.x - q[0], p.z - q[1]) > SEEN);
-  if (away || leapt) { set(); goOn(); }
+  if (away || leapt) { set(); goOn(); if (wash()) G.emit('wicktown', now); }
 }
 /* asked once a frame, among the actors as game/askway.js is: nothing to fight or to draw */
 G.actors.push({ id: 'wick:town', team: 'folk', act: null, dead: true, zone: 'none', pos: { x: 0, y: -999, z: 0 }, hitting: () => false, update: tick });

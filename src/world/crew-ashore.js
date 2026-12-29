@@ -16,7 +16,7 @@ import { FLOATS, POTS, afloat, begin, burned, cameHome, float, hers, moveOn, onD
 import { SAID } from '../game/crew-words.js';
 import { sat } from '../game/sitters.js';
 import { Mesher, SURF } from './kit.js';
-import { smooth } from '../core/util.js';
+import { smooth } from '../core/util.js'; import { addSellers } from '../game/sellers.js';
 
 const V3 = THREE.Vector3, E = -Math.PI / 2, W = Math.PI / 2;
 export const ROUND = [[668, 692], [762, 690], [792, 798], [704, 832]], REACH = 26;
@@ -32,6 +32,7 @@ const taste = (P, t) => { P.rw = 1; const k = smooth(-0.2, 0.6, Math.sin(t * 0.9
 const Z = 'coast', [ix, iz] = fire(0, 0.78);
 const at = {
   post: { zone: Z, ...POST, does: 'back' }, bed: { zone: Z, x: BED.x, z: BED.z, yaw: Math.PI, lie: 0.12, feet: 0, there: true }, sat: { zone: Z, x: BED.x, z: BED.z + 0.1, yaw: W, does: 'stand' },
+  wilf: { zone: Z, x: ix, z: iz, yaw: FIRE.yaw, does: 'back' },
   cook: { zone: Z, x: ix, z: iz, yaw: FIRE.yaw, does: taste, tall: 0.8 }, cookNight: { zone: Z, x: ix, z: iz, yaw: FIRE.yaw, does: 'warm' },
   finnDay: { zone: Z, x: 599.6, z: 760.8, yaw: E + 0.5, does: wave, there: true }, finnNear: { zone: Z, x: 599.6, z: 760.8, yaw: E + 0.5 },
   finnFrom: { zone: Z, x: 588.5, z: 776.4, yaw: E, there: true }, finnCome: { zone: Z, x: 597.9, z: 766.9, yaw: E, pace: 1.5, by: [[594.6, 771.6]] }, finnGo: { zone: Z, x: 581.5, z: 781.4, yaw: W, pace: 2.1, by: [[594.6, 771.6], [588.5, 776.4]] },
@@ -81,9 +82,16 @@ function make() {
     POTX.forEach((x, i) => { m.ink([0x34302c, 0x3a2c26, 0x2e3032][i], 0, 0.06).drum(x, 0.27, 0, 0.17, 0.23, 0.12, 14, false).drum(x, 0.39, 0, 0.23, 0.2, 0.14, 14, false).drum(x, 0.53, 0, 0.21, 0.2, 0.02, 14, false); m.ink([0xb8522c, 0xa8301c, 0xc06a34][i], 0, 0.02).drum(x, 0.48, 0, 0.19, 0.19, 0.004, 14); m.ink(0x9a8a6a, SURF.wood); m.box(x + 0.12, 0.62, 0.02, 0.012, 0.16, 0.012, 0.3); });
     /* what he lives out of, against the parapet: a crate of limes, a sack, a roll of bedding */ m.ink(0x7c5a37, SURF.wood, 0.12).box(-1.05, 0.16, 1.35, 0.3, 0.16, 0.2); m.ink(0x7a9a3a, 0, 0.1); for (let i = 0; i < 14; i++) m.drum(-1.28 + (i % 7) * 0.077, 0.32, 1.28 + (i > 6 ? 0.13 : 0), 0.02, 0.034, 0.035, 8, false).drum(-1.28 + (i % 7) * 0.077, 0.355, 1.28 + (i > 6 ? 0.13 : 0), 0.034, 0.012, 0.03, 8); m.ink(0xa8906a, SURF.cloth, 0.08).drum(0.95, 0, 1.3, 0.2, 0.25, 0.28, 10, false).drum(0.95, 0.28, 1.3, 0.25, 0.08, 0.2, 10); m.ink(0x8a4a2c, SURF.cloth, 0.05).box(0.35, 0.12, 1.4, 0.3, 0.12, 0.12);
     A.stall = lay(m, 'coast:soups'); A.stallAt = C.box(FIRE.x, FIRE.z, 1.28, 0.34, FIRE.yaw, y - 0.2, y + 0.55); A.fires = [-0.8, 0, 0.8].map((x) => { const [a, b] = fire(x, 0); return { x: a, y: y + 0.13, z: b, r: 0.06, bare: true, zone: Z }; }); }
+  { /* and a trestle in the same place, for one who begins again with very little: candles, pots, a roll of cloth, and a bell he has bought back */ const m = new Mesher(39541); m.at(FIRE.x, y, FIRE.z, FIRE.yaw); m.ink(0x7a5836, SURF.wood, 0.1); for (const z of [-0.2, 0, 0.2]) m.box(0, 0.78, z, 1.15, 0.022, 0.095); for (const s of [-1, 1]) for (const e of [-1, 1]) m.box(s * 0.85, 0.38, e * 0.2, 0.03, 0.38, 0.03); for (const s of [-1, 1]) m.box(s * 0.85, 0.3, 0, 0.022, 0.022, 0.2); m.ink(0x7a4a34, SURF.cloth, 0.06).box(0, 0.806, 0, 0.62, 0.006, 0.305).box(0, 0.7, -0.306, 0.62, 0.11, 0.006);
+    m.ink(0xe8dcb8, SURF.plain, 0.04); for (let i = 0; i < 12; i++) m.drum(-0.5 + (i % 6) * 0.055, 0.812, -0.12 + (i > 5 ? 0.1 : 0) + (i % 2) * 0.02, 0.019, 0.017, 0.15 + (i * 7 % 5) * 0.012, 8); [[0.02, 0.05, 0.1], [0.27, -0.1, 0.085], [0.3, 0.14, 0.075]].forEach(([x, z, r]) => { m.ink(0xa8583a, SURF.plain, 0.06).drum(x, 0.812, z, r * 0.7, r, r * 1.1, 14, false).drum(x, 0.812 + r * 1.1, z, r, r * 0.72, r * 0.7, 14, false); m.ink(0x3a5a78, SURF.plain, 0.03).drum(x, 0.812 + r * 1.02, z, r * 1.012, r * 1.012, r * 0.18, 14, false); m.ink(0x2a1a14).drum(x, 0.812 + r * 1.78, z, r * 0.66, r * 0.66, 0.003, 14); });
+    m.ink(0x3a4f74, SURF.cloth, 0.05).box(0.82, 0.85, 0.02, 0.16, 0.045, 0.2, 0.1); m.ink(0x8a3a30, SURF.cloth, 0.05).box(0.84, 0.925, 0.0, 0.14, 0.03, 0.18, -0.1); m.ink(0xb89040, SURF.gilt).drum(-0.86, 0.812, -0.05, 0.05, 0.022, 0.07, 10).drum(-0.86, 0.88, -0.05, 0.008, 0.008, 0.05, 6); m.ink(0x7c5a37, SURF.wood, 0.12).box(-0.5, 0.2, 0.05, 0.3, 0.2, 0.2).box(0.4, 0.17, 0.05, 0.36, 0.17, 0.2);
+    A.trestle = lay(m, 'coast:wilf-stall'); }
   spots(y);
 }
 const lit = (f, on) => { const i = G.fx.fires.indexOf(f); if (on && i < 0) G.fx.fires.push(f); else if (!on && i >= 0) G.fx.fires.splice(i, 1); };
+/* Wilf, if Mildred has the bunk: from the next morning, where Idir's pots stood */
+export const trades = () => afloat() && hers('mildred') && S.w.day > (Number(flag('crew:refused')) || 0) && hour() > 7 && hour() < 19;
+addSellers('crew-quay', [{ id: 'wilf-stall', name: 'Wilf', title: 'Candles, pots and cloth', sells: ['candles', 'clay_pot', 'cloth', 'basket', 'rope'], talked: true }], (add) => { const f = G.crewmates && G.crewmates.F.wilf; if (trades() && f && f.zone === Z) add('wilf-stall', f.pos, 2.6); });
 const stall = () => afloat() && !hers('idir'), mayTaste = () => stall() && !!sat('idir:asked') && !flag('crew:soup');
 let here = false;
 function spots(y) {
@@ -107,6 +115,7 @@ function finn(dt) {
 export const ashore = {
   sera: () => (!afloat() || !burned() ? null : w.step ? at.bed : flag('crew:watch') && !sat('sera:dawn') ? (Talk.id === 'sera_crew' ? at.sat : at.bed) : at.post),
   idir: () => (!afloat() ? null : day() ? at.cook : at.cookNight),
+  wilf: () => (trades() ? at.wilf : null),
   finn: () => (w.step === 'finn' ? (w.busy ? at.finnFrom : at.finnCome) : w.step === 'gone' ? at.finnGo : F.on ? (F.shout && F.t > 6 ? at.finnNear : at.finnDay) : null),
   renaud: () => (w.step === 'renaud' && !w.busy ? (w.turned ? at.renHome : w.t < 0.3 ? at.renFrom : at.renEdge) : null),
 };
@@ -118,7 +127,7 @@ function tick(dt) {
   if (!G.started || !S.w) return; if (doing) doing.tick(dt); if (!afloat() || G.region !== 'coast' || !G.builtOf || !G.builtOf.coast) { if (w.step) stop(); return; }
   if (!A.made) make(); if (onDeck() && !G.player.dead) begin();
   const p = G.player.pos, t = G.t, sera = burned() && !hers('sera'); A.floats.forEach((q, i) => { q.position.y = 0.05 + 0.09 * Math.sin(t * 1.1 + i * 2); q.rotation.set(0.07 * Math.sin(t * 0.8 + i), 0.3 * i + 0.1 * Math.sin(t * 0.3 + i), 0.08 * Math.sin(t * 0.95 + i * 1.7)); q.visible = Math.hypot(p.x - q.position.x, p.z - q.position.z) < 700; });
-  A.bed.visible = sera; A.bedAt.dead = !sera; A.stall.visible = stall(); A.stallAt.dead = !stall(); for (const f of A.fires) lit(f, stall());
+  A.bed.visible = sera; A.bedAt.dead = !sera; A.stall.visible = stall(); A.trestle.visible = trades(); A.stallAt.dead = !stall() && !trades(); for (const f of A.fires) lit(f, stall());
   const h = hour(); lit(A.lampFire, w.step ? w.lit : h > 19 || h < 6); watch(dt); sailing(); finn(dt);
 }
 G.actors.push({ id: 'crew:ashore', team: 'folk', act: null, dead: true, zone: 'none', pos: { x: 0, y: -999, z: 0 }, hitting: () => false, update: tick });
