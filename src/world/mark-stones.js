@@ -5,9 +5,10 @@
    still to come: the pillar, the crack, the boulders. What they share is mark-stones-plan.js. Every word on the screen is a plain draft */
 import { S, setFlag } from '../game/state.js';
 import { earnMove } from '../game/earned.js';
+import { rng } from '../core/util.js';
 import * as Land from './land.js';
 import { Mesher, SURF } from './kit.js';
-import { bar } from './mark-mine-hall.js';
+import { bar, lump } from './mark-mine-hall.js';
 import { cageFrom, stillFalls } from './mark-mine-works.js';
 import { ID, GALLERY, TUN } from './mark-mine-plan.js';
 import { AWAKE } from './mark-stones-plan.js';
@@ -17,10 +18,11 @@ import * as Wedge from './mark-stones-wedge.js';
 let portal = null;
 /* where the tunnel comes out, in the bank over the mine's yard: nothing to see till it has been dug through */
 function door(g, zone) {
-  const M = new Mesher(4170), { x, z, y } = DOOR, H = (a, b) => Land.heightAt(a, b), rock = [0x4a4f59, 0x434852, 0x525863]; for (const s of [-1.05, 1.05]) bar(M, [x + s, y - 0.6, z], [x + s * 0.96, y + 2.5, z - 0.1], 0.17, 0x54402d); bar(M, [x - 1.5, y + 2.55, z], [x + 1.5, y + 2.5, z], 0.2, 0x4a3727); M.ink(0x08090a, SURF.plain, 0); M.quad([x - 1, y - 0.5, z - 0.35], [x + 1, y - 0.5, z - 0.35], [x + 1, y + 2.5, z - 0.35], [x - 1, y + 2.5, z - 0.35]);
-  for (let i = 0; i < 17; i++) { const a = i / 16 * Math.PI, r = 1.75 + 0.3 * ((i * 7) % 5) / 5, px = x + Math.cos(a) * r * 1.12, py = y - 0.1 + Math.sin(a) * r * 1.55; M.at(px, Math.max(py, H(px, z) - 0.2), z - 0.25 + 0.2 * ((i * 3) % 4) / 4, i * 1.3).ink(rock[i % 3], SURF.plaster, 0.1).box(0, 0, 0, 0.52, 0.4, 0.55, 0.3); }
-  for (let i = 0; i < 16; i++) { const px = x + ((i * 37) % 23 - 11) * 0.22, pz = z + 1 + ((i * 17) % 13) * 0.3; if (Math.abs(px - x) < 0.8) continue; M.at(px, H(px, pz) + 0.05, pz, i).ink(rock[i % 3], SURF.plaster, 0.1).box(0, 0, 0, 0.24, 0.15, 0.2, 0.4); } M.at(0, 0, 0);
-  const m = M.mesh('mark:stones:portal'); g.add(m); return { m, box: zone.box(x, z - 0.6, 1.9, 0.5, 0, y - 1, y + 3) };
+  const M = new Mesher(4170), { x, z, y } = DOOR, H = (a, b) => Land.heightAt(a, b), R = rng('mark:stones:portal'); for (const s of [-1.1, 1.1]) bar(M, [x + s, y - 0.8, z], [x + s * 0.94, y + 2.45, z - 0.1], 0.17, 0x54402d); bar(M, [x - 1.55, y + 2.52, z], [x + 1.55, y + 2.44, z], 0.2, 0x4a3727); M.ink(0x08090a, SURF.plain, 0); M.quad([x - 1.1, y - 0.6, z - 0.32], [x + 1.1, y - 0.6, z - 0.32], [x + 1.1, y + 2.5, z - 0.32], [x - 1.1, y + 2.5, z - 0.32]);
+  /* what was broken out and what was always there: an arch of boulders, heaped back against the bank, snow on the upper ones */
+  for (let j = 0; j < 3; j++) for (let i = 0, n = 10; i <= n; i++) { const a = i / n * Math.PI, r = 1.95 + 0.12 * j, px = x + Math.cos(a) * r * (1 + 0.1 * j), py = y + 0.15 + Math.sin(a) * (2.75 - 0.35 * j), pz = z - 0.35 - j * 1.15 + R.range(-0.15, 0.15), k = R.range(0.62, 0.9); lump(M, px, Math.max(py, H(px, pz) - 0.1), pz, k, i * 7 + j * 31, 0.12); if (i > 2 && i < n - 2) { M.at(px, py + k * 0.78, pz, i).ink(0xe3eaf2, SURF.plain, 0.02).box(0, 0, 0, k * 0.6, 0.09, k * 0.5, 0.1); M.at(0, 0, 0); } }
+  for (let i = 0; i < 9; i++) lump(M, x + R.range(-0.9, 0.9), y + 2.9 + R.range(-0.1, 0.3), z - 0.6 - R() * 1.6, R.range(0.5, 0.7), 90 + i, 0.12); for (let i = 0; i < 12; i++) { const px = x + (i % 2 ? 1 : -1) * R.range(1.2, 3.4), pz = z + R.range(0.4, 4); lump(M, px, H(px, pz) + 0.05, pz, R.range(0.14, 0.4), 120 + i, 0.12); }
+  const m = M.mesh('mark:stones:portal'); g.add(m); return { m, box: zone.box(x, z - 1.5, 2.7, 1.35, 0, y - 1, y + 3.4) };
 }
 export const STONES = {
   id: 'stones', order: 20, replaces: [], names: [[DOOR.x, DOOR.z, 12, 'The First Miners’ Tunnel']],
