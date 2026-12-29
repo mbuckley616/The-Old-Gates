@@ -60,6 +60,7 @@ import { titanFightJumps } from '../actors/titan-fight.js';   /* and his fight (
 import { titanJumps } from '../actors/titan.js';   /* the giant of 130 metres (Session 3981), on a line of its own */
 import { sealJumps } from './sealjumps.js';   /* the seal at the end of a great gate (Session 3913), on a line of its own */
 import { climbLook } from './climblook.js';   /* four things to climb, side by side (Session 3905) */
+import { runLook } from './runlook.js';   /* how a body runs, the new way and the old (Session 4094) */
 import { markJumps } from './markjumps.js';   /* the marks in the world (Session 3977), on a line of its own */
 import { aimJumps, headJumps, weakJumps } from './aimjumps.js';   /* a staff and a wand aimed (Session 3896), on a line of its own */
 import { coldJumps } from './coldjumps.js';   /* the cold (Session 3988), on a line of its own */
@@ -1362,6 +1363,7 @@ export const JUMPS = {
   ...titanJumps({ blooded, glide() { S.c.glide = true; S.c.bonus.mp = 60; } }),   /* a giant of 130 metres, a trial (Session 3981): written in actors/titan.js */
   ...sealJumps({ keeperDown }),   /* the great gate's seal (Session 3913): written in game/sealjumps.js */
   ...climbLook({ arrived, carry, hand }),   /* how a body climbs (Session 3905): written in game/climblook.js */
+  ...runLook({ arrived, carry, hand }),
   ...markJumps({ facing, arrived, met }),   /* the marks in the world (Session 3977) */
   ...headJumps({ facing, arrived, carry, hand }),   /* a shot in the head (Session 3956): there too */
   ...weakJumps({ facing, arrived, carry, hand }),   /* the right weapon for each enemy (Session 3928): written there too */
