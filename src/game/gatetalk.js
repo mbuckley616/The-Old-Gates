@@ -8,16 +8,18 @@
 //                 game's own talk, with the view on his face. The words are the gate's own, in a file of words only (varek-gate-words.js for the wind), held to a page Michael can change.
 //   he goes       once he has said his last line: for a second the place is seen as the touch showed it, all of it written but him; and then he is not in it.
 //   gone back to  each way once: one line. After that he does not come.
-//   kept          `S.c.stranger[gate]`: { how, done, ans: ['m1:0', …], back: ['take', …] }. What you answered is for a later talk to read (docs/story/varek-first-meeting.md), and nothing reads it yet.
+//   kept          `S.c.stranger[gate]`: { how, done, ans: ['m1:0', …], back: ['take', …] }. The next gate's words read it (`before`, below); what you answered is also for the later talk of docs/story/varek-first-meeting.md, which nothing reads yet.
 //
-// A gate brings `{ words, at: [x, y, z], yaw, past: (p, him) => bool }` to `stranger(id, …)`; docs/design/the-seal.md has the whole list.
+// A gate brings `{ words, zone, at: [x, y, z], yaw, past: (p, him) => bool, before: [the gates he has met you at] }` to `Stranger.add(id, …)`; docs/design/the-seal.md has the whole list.
 import { G, say } from './ctx.js';
 import { S, count } from './state.js';
 import { Talk } from './quests.js';
 import { sitter } from './sitters.js';
 import { startTalk, addSpot, spotOf } from './play.js';
-import { gateOf } from './sealgates.js';
+import { gateOf, setGate } from './sealgates.js';
 import { VAREK_WIND } from './varek-gate-words.js';
+import { VAREK_WATER } from './varek-water-words.js';
+import { VAREK_STONE } from './varek-stone-words.js';
 import { Varek } from '../actors/varek.js';
 
 const V3 = THREE.Vector3, ramp = (t, a, b) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); }, _a = new V3(), _b = new V3();
@@ -25,6 +27,17 @@ const rec = (id) => (S.c.stranger || {})[id] || null;
 const change = (id, fn) => { const T = S.c.stranger || (S.c.stranger = {}), r = T[id] || (T[id] = { how: gateOf(id), done: false, ans: [], back: [] }); fn(r); };
 /* going, in seconds: the hand up, the place seen, he out of it, and the place itself again */
 const GO = { open: 0.7, out: 2.0, over: 3.1, wide: 6.5 };
+
+/* what he knows of you from the gates before this one (Session 4083): what stands done at each now, whether you went back on it, and whether you have swung at him. `gates` is a row's `before` */
+const before = (gates) => {
+  const all = (how) => gates.length > 0 && gates.every((g) => gateOf(g) === how), turned = (g) => !!rec(g) && rec(g).back.length > 0, wind = (how) => () => gateOf('gaoth') === how && !turned('gaoth');
+  return { 'You mended the gate of wind': wind('mend'), 'You took the light of the gate of wind': wind('take'), 'You changed your mind at the gate of wind': () => turned('gaoth'),
+    'You mended the gates of wind and of water': () => all('mend'), 'You took the light of the gates of wind and of water': () => all('take'), 'You mended one of those gates and took the light of the other': () => gates.every(gateOf) && !all('mend') && !all('take'),
+    'You went for him at a gate before': () => gates.some((g) => !!rec(g) && rec(g).ans.some((a) => a.includes('draw:'))) };
+};
+
+/* for a link that opens at a later gate: the ones before it answered so, and he heard at each */
+export function metBefore(how, ...gates) { for (const g of gates) { setGate(g, how); change(g, (r) => { r.how = how; r.done = true; }); } }
 
 export const Stranger = {
   gates: {}, id: null, him: null, t: -1, at: null, talking: false, said: false, lens: null /* what a touch shows, handed over by the seal: (x, y, z, how wide, how dark about him) or nothing */,
@@ -35,7 +48,7 @@ export const Stranger = {
     const first = () => !(rec(id) && rec(id).done), how = () => gateOf(id), means = {
       'You mended it': () => how() === 'mend' && first(), 'You took its light': () => how() === 'take' && first(),
       'You have given back what you took: once': () => !first() && how() === 'mend', 'You have taken what you had mended: once': () => !first() && how() === 'take',
-      'You let go of it before you took it': () => me.loosed === id, 'Your hands are empty': () => !S.c.equip.weapon,
+      'You let go of it before you took it': () => me.loosed === id, 'Your hands are empty': () => !S.c.equip.weapon, ...before(row.before || []),
     }, used = new Set([...row.words.starts.map((s) => s[0]), ...Object.values(row.words.nodes).flatMap((n) => [...(n.tell || []).map((r) => r[0]), ...n.say.map((r) => r[0]), ...n.opts.map((o) => o[2])])]);
     const T = sitter('stranger-' + id, { words: row.words, when: Object.fromEntries(Object.entries(means).filter(([k]) => used.has(k))), does, picks }), root = T.root; T.root = () => me.at || root();
     this.gates[id] = row;
@@ -83,3 +96,6 @@ G.Stranger = Stranger;
 
 /* the wind's: on the keeper's ground, between the seal and the way out */
 Stranger.add('gaoth', { words: VAREK_WIND, zone: 'gate', at: [0.35, 0.02, -243.6], yaw: 0, past: (p, h) => p.z > h.z + 1.6 && p.z < -190 });
+/* water's and stone's (Session 4083): each where the touch showed him, eleven metres out from the seal, over the floor. Water's is on the platform, clear of the basin, by his own black stone; stone's is well short of the giant, lying or up */
+Stranger.add('uisce', { words: VAREK_WATER, zone: 'iron-heart', at: [0.35, 0.02, -3], yaw: 0, before: ['gaoth'], past: (p, h) => p.z > h.z + 1.6 });
+Stranger.add('cloch', { words: VAREK_STONE, zone: 'mark-gatehall', at: [0.35, 0.02, -81], yaw: 0, before: ['gaoth', 'uisce'], past: (p, h) => p.z > h.z + 1.6 && p.y < 6 });

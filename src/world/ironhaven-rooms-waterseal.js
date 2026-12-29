@@ -6,7 +6,7 @@
      the place   a platform with the seal at its back, a causeway to it from the door, and about both a basin that is dry
      the wheel   mended, it fills, ring by ring from the innermost, each from its foot up both sides, and spills; the basin fills, and stays full. Taken from, it hangs dry and dark
      the bowls   four about the platform, dry. What the gate gives (The Spring, game/gatecast.js) fills whichever it is near, and each sings
-     the slab    he is not here: he has been. A piece of his own black stone stands at the edge of the way, its writing turned to one who is leaving, and says what he made of what you did at the wind's
+     the slab    he has been here, and comes (Session 4083; game/gatetalk.js). A piece of his own black stone stands at the edge of the way, its writing turned to one who is leaving, and says what he made of what you did at the wind's
      the way out into the door's water again. If the seal has been answered the tide takes you home, as it always did here
 
    One origin of its own: the seal at z -14, north, as the wind's is north of whoever comes to it. The floor is 0, the basin's bed `DEEP` under it, with sides that can be walked up anywhere. */
@@ -15,8 +15,10 @@ import { S } from '../game/state.js';
 import { enterZone } from '../game/play.js';
 import { Sealing, views, SPLITS, FRONT } from '../game/sealmoment.js';
 import { GATES, gateOf, setGate } from '../game/sealgates.js';
+import { metBefore } from '../game/gatetalk.js';
 import { U, HEAD, FOG, lambert } from '../render/shared.js';
 import { Zones } from './collide.js';
+import { GLOWS } from './cavedark.js';
 import { GLOW } from './glow.js';
 import { makeSeal } from './gateseal.js';
 import { Cut } from './oldstone.js';
@@ -174,8 +176,11 @@ export const WATER = {
 Sealing.kits[ID] = WATER;
 
 /* ---- the room */
-let going = false, hum = 0;
+const FACE = { zone: ID, x: 0, y: 2.5, z: -5, glow: true, r: 0.5, reach: 7, color: [0.62, 0.95, 0.92], dim: 0 };
+let going = false, hum = 0, face = 0;
 function tick(p, dt) {
+  /* the day in here comes from over the door, behind whoever stands before it: while he talks there is a light of the water's on his face (Session 4083) */
+  face = damp(face, G.Stranger && G.Stranger.talking ? 1 : 0, 2.2, dt); { const on = face > 0.02, i = GLOWS.indexOf(FACE), h = G.Stranger && G.Stranger.him; if (on !== i >= 0) { if (on) GLOWS.push(FACE); else GLOWS.splice(i, 1); } if (on && h) { const w = Math.hypot(p.pos.x - h.pos.x, p.pos.z - h.pos.z) || 1, a = (p.pos.x - h.pos.x) / w, b = (p.pos.z - h.pos.z) / w; FACE.x = h.pos.x + a * 1.5 - b * 1.1; FACE.z = h.pos.z + b * 1.5 + a * 1.1; FACE.y = h.pos.y + 2.5; } FACE.dim = 0.32 * face; }
   if (G.sound && G.sound.hold) { G.sound.hold('gatehum', 0.25 + 0.6 * Now.lit, 0.6); if (W_U.uSpill.value > 0.1) G.sound.hold('fallwater', 0.32 * W_U.uSpill.value, clamp(1 - Math.hypot(p.pos.x, p.pos.z - AT.z) / 34)); }
   if (going) { if (G.zone === ID && G.control && p.pos.z < DOOR - 2) going = false; return; }
   if (p.pos.z > DOOR - 0.5 && G.control && !p.dead && !Sealing.scene) { going = true; say('gate_touch', p.pos, 0.8); enterZone('iron-vault', { x: 41.5, z: T.heart.z, y: D.y, yaw: PI / 2, name: 'The Vault of the Tide', then: () => { going = false; if (gateOf('uisce')) letGo(p); } }); }
@@ -189,11 +194,14 @@ export const WATERSEAL_ROOM = {
   plan: [[-18, -22, 18, 14], [-3.4, 14, 3.4, DOOR]], build, tick,
   jumps({ seasoned }) {
     /* the Vault as it is once its creature is dead: the water out, the last pool gone down, the gate open. What was done at the wind's, for what is written there */
-    const lake = (wind) => () => { seasoned(); S.w.tide = { in: false, at: -1e9 }; S.w.flags.vault_deep = true; S.w.dead['vault:ice'] = true; if (wind) setGate('gaoth', wind); S.c.spell = null; }, begin = (how) => () => { G.sealAsked = { how, w: S.w }; }, HEART = [0, AT.z + 2.2, 0];
+    const lake = (wind) => () => { seasoned(); S.w.tide = { in: false, at: -1e9 }; S.w.flags.vault_deep = true; S.w.dead['vault:ice'] = true; if (wind) setGate('gaoth', wind); S.c.spell = null; }, begin = (how) => () => { G.sealAsked = { how, w: S.w }; }, HEART = [0, AT.z + 2.2, 0], met = (how) => ({ setup() { lake()(); metBefore(how, 'gaoth'); setGate('uisce', how); }, open() { if (G.gateGives) G.gateGives('uisce', how); } }), HIM = [0.25, AT.z + 7.9, PI];
     return {
       'gate-water-seal': { name: 'Water’s great gate: the seal', what: 'A test: the floor of the last pool under the lake, the creature dead and the great gate open. Walk into the water that stands in it and you come out where the gate keeps its seal. As at the Wind gate, E mends it and F tears its light out for yourself; let go early and nothing has happened. Read the black stone by the way out. Then walk back into the water, and the tide takes you home. You mended the Wind gate before this.', say: 'Walk into the water. Then up to the seal.', hour: 12, zone: 'iron-vault', at: [38, T.heart.z, -PI / 2], y: D.y, pitch: -0.05, setup: lake('mend') },
       'gate-water-mend': { name: 'Water’s great gate: the seal mended', what: 'A test: the moment water’s great gate gives you its power, from its first second, after mending its seal. About half a minute, and then you are yourself again.', hour: 12, zone: 'iron-heart', at: HEART, y: 0, setup: lake('mend'), open: begin('mend') },
       'gate-water-take': { name: 'Water’s great gate: the seal’s light taken', what: 'A test: the same moment, after tearing the light out of the seal instead. You took the Wind gate’s light before this, and the black stone by the way out says something else for it.', hour: 12, zone: 'iron-heart', at: HEART, y: 0, setup: lake('take'), open: begin('take') },
+      /* and who comes after it (Session 4083; game/gatetalk.js, `uisce`) */
+      'varek-water-mend': { name: 'Water’s great gate: the stranger, after mending', what: 'A test: straight to the man who is there once you have mended water’s great gate. You mended the Wind gate before it, and he knows. Talk to him, walk past him, or swing at him.', say: 'Talk to the man.', hour: 12, zone: 'iron-heart', at: HIM, y: 0, ...met('mend') },
+      'varek-water-take': { name: 'Water’s great gate: the stranger, after taking', what: 'A test: straight to the man who is there once you have torn the light out of water’s great gate. You took the Wind gate’s light before it, and he knows. Talk to him, walk past him, or swing at him.', say: 'Talk to the man.', hour: 12, zone: 'iron-heart', at: HIM, y: 0, ...met('take') },
     };
   },
 };
