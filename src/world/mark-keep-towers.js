@@ -3,7 +3,7 @@
    over the court, `hat` what is on it, `flag` whose colours it flies (`SEVEN`), on which sides (`on`) */
 import { M } from './mark-kit-mat.js';
 import { SNOW, IRON } from './mark-kit-house.js';
-import { lerp, PI, OUT, ROUND, ALL, TONE, PALE, DARK, TAR, OAK, FRAME, drum, course, cap, stand, side, slit, banner, gable, beast, snowOn } from './mark-keep-kit.js';
+import { lerp, PI, OUT, ROUND, ALL, TONE, PALE, DARK, TAR, OAK, FRAME, drum, course, cap, stand, side, slit, banner, gable, beast, flames } from './mark-keep-kit.js';
 
 export const TOWERS = [
   { id: 'west', x: -15, z: 12, n: 4, a: 5.4, h: 44, hat: 'boards', flag: 0, on: [[0, 40], [3, 37]], tone: 0 },
@@ -49,6 +49,6 @@ const HATS = {
   light(K, T, r) {
     const { b } = K, { a, h, n } = T, q = hung(K, T, h, 3.4, 1.0, r), y = h + 3.4, W = 3.9; b.ink(PALE, M.plain, 0.03); drum(b, n, q, q + 0.7, y - 0.1, y + 0.15, 0.5, 0.6); drum(b, n, q + 0.7, q + 0.7, y + 0.15, y + 0.5); b.ink(SNOW, M.snow, 0.01); drum(b, n, q + 0.7, 0.01, y + 0.5, y + 0.52, 0.95, 1); K.hold(-q, q, -q, q, y + 0.52); stand(K, n, q + 0.4, y - 0.1, y + 0.4);
     b.ink(TONE[1], M.block, 0.03); drum(b, n, W, W, y + 0.5, y + 1.7, 0.9, 1, true); stand(K, n, W, y, y + 1.6); for (let i = 0; i < n; i++) { const e = (i + 0.5) / n * PI * 2, X = Math.sin(e) * (W + 0.15), Z = Math.cos(e) * (W + 0.15); b.ink(PALE, M.plain, 0.03).drum(X, y + 1.5, Z, 0.42, 0.36, 5.4, 6); K.round(X, Z, 0.42, y + 1, y + 7); }
-    b.ink(IRON, M.iron).drum(0, y + 1.7, 0, 1.1, 2.1, 1.3, 12, false); b.ink(0xff6a1c, M.fire, 0.05).drum(0, y + 2.4, 0, 1.6, 1.9, 0.5, 10); for (let i = 0; i < 9; i++) { const e = i * 2.4, d = i ? 0.95 : 0; b.ink(i & 1 ? 0xff8a2a : 0xffc060, M.fire, 0.05).drum(Math.cos(e) * d, y + 2.8, Math.sin(e) * d, 0.75, 0, 2.6 + (i % 3) * 0.6, 6); }
+    b.ink(IRON, M.iron).drum(0, y + 1.7, 0, 1.1, 2.1, 1.3, 12, false); b.ink(0xff6a1c, M.fire, 0.05).drum(0, y + 2.4, 0, 1.6, 1.9, 0.5, 10); flames(b, y + 2.6, 2.3, 5.2, 26); K.lamps.push({ ...K.world(0, y + 4, 0), size: 9 });
     K.fires.push({ ...K.world(0, y + 3.4, 0), r: 1 }); cap(K, n, W + 1.6, y + 6.9, 11.5, r, { cover: 0.7, spike: 3 }); },
 };
