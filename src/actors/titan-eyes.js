@@ -11,6 +11,7 @@ import { G } from '../game/ctx.js';
 import { A3, ARMS, Grip, HERE, Him, LIT } from './titan.js';
 import * as Walk from './titan-walk.js';
 import { angDelta, clamp, damp, lerp, rng, sat, smooth, TAU } from '../core/util.js';
+import { flag, setFlag } from '../game/state.js';
 
 const V3 = THREE.Vector3, W = Walk.W, _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3(), _l = new V3(), _o = new V3(), _s = new V3(), _q = new V3(), UP = new V3(0, 1, 0), DOWN = new V3(0, -1, 0);
 export const TE = {
@@ -49,12 +50,12 @@ export function eyes(K) {
     },
     /* a blow has gone in at an eye */
     struck(f, i, lost, P, far) {
-      const e = f.ti; this.hurt[i] = 1; this.wide[i] = G.t; e.shiver = Math.max(e.shiver, 0.5); this.jolt = 1; hear('giant_hum', P, 1.1, 0.74 + 0.05 * i); hear('giant_crack', P, 0.8, 0.9); this.throw_(P, looks(i, _o), 14);
+      f.ti.slapped = false;       const e = f.ti; this.hurt[i] = 1; this.wide[i] = G.t; e.shiver = Math.max(e.shiver, 0.5); this.jolt = 1; hear('giant_hum', P, 1.1, 0.74 + 0.05 * i); hear('giant_crack', P, 0.8, 0.9); this.throw_(P, looks(i, _o), 14);
       if (far) { if (++this.far[i] >= TE.shuts.after) { this.far[i] = 0; this.shut[i] = G.t + TE.shuts.secs; } } else { if (!(e.act && e.act.name === 'smack')) this.stung[i]++; /* (struck while his hand is on its way: that is the end of a round, not the beginning of the next) */ this.sinceT = 0; } void lost;
     },
     /* what he does next, if it is one of these */
     choose(f, e, P, n) {
-      const i = e.face; if (n === 'head' || Grip.on && P.y > 60) { if (this.sinceT > TE.idle) { this.sinceT = 0; return this.smack(e, i, -1); } e.cool = 0.2; return true; } if (n) return false; const c = Walk.W.on ? _a.set(W.x, 0, W.z) : _a.set(0, 0, 0), l = Math.hypot(P.x - c.x, P.z - c.z), most = W.on ? W.two ? 92 : 86 : 100;
+      const i = e.face; if (n === 'head' || Grip.on && P.y > 60) { if (this.sinceT > TE.idle) { this.sinceT = 0; return e.slapped ? next(e, 'shrug', { face: i }) : this.smack(e, i, -1); } e.cool = 0.2; return true; } if (n) return false; const c = Walk.W.on ? _a.set(W.x, 0, W.z) : _a.set(0, 0, 0), l = Math.hypot(P.x - c.x, P.z - c.z), most = W.on ? W.two ? 92 : 86 : 100;
       if (this.lifts && this.since < TE.scoop.every || l > most || l < (W.on ? 24 : 38) || W.two && this.since < 2) { this.since++; return false; } if (W.on && Math.abs(angDelta(W.dir, Math.atan2(P.x - W.x, P.z - W.z))) > 1.1) return false;
       this.since = 0; const S = pair(i).sort((p, q) => HANDS[p].now.P.distanceToSquared(P) - HANDS[q].now.P.distanceToSquared(P)); return next(e, 'scoop', { k: S[0], face: i, first: !this.lifts });
     },
@@ -107,7 +108,7 @@ export function eyes(K) {
         put(lerp(A.x + s * 8.5, A.x + s * 6 + 2 * Math.sin(a.t * 6), feel), A.y + lerp(5 + u, 1.5, feel), lerp(20 + 1.5 * u, 18.6, feel), _b); if (!at(0)) { h.to.P.copy(_b); turned(palm(_d), toFace(), h.to.q); h.to.curl = fist ? 1.75 : 0.1 + 0.5 * feel * (0.5 + 0.5 * Math.sin(a.t * 15)); } if (feel > 0.5 && Math.random() < dt * 6) hear('step_stone', world(_b, _b), 0.8, 0.45); }
       E.dark = Math.max(E.dark, smooth(0.15, L, a.t) * (i ? 0.3 : 1) /* (two of his faces are away from the light as it is) */); if (at(L - T.lock)) { hear('giant_drag', world(h.now.P, _b), 1.2, 0.7); mark(put(A.x, A.y, TE.z, _b), _b.y, 5, T.lock + T.fall); }
       if (at(L)) send(a.k, put(A.x, A.y - (fist ? 1 : 2.5), TE.z + (fist ? 2.6 : 1.7), _b), palm(new V3()), toFace(), T.fall, { hard: true });
-      if (at(L + T.fall)) { const hit = !p.dead && !p.down && Math.hypot(l.x - A.x, l.y - A.y) < T.r && l.z < TE.z + 4.4 /* (back from his face is away from it too) */ && l.z > 6; put(A.x, A.y, TE.z, _b); boom(_b.clone(), 0.75, 0.8); E.throw_(_b, looks(i, _o), 34); E.crack(i, A.x, A.y); e.shiver = 1.4; E.jolt = 3; if (hit) { a.hit = true; e.swatted = (e.swatted || 0) + 1; shed(f, p, looks(i, _d).clone(), 0.22, true); }
+      if (at(L + T.fall)) { const hit = !p.dead && !p.down && Math.hypot(l.x - A.x, l.y - A.y) < T.r && l.z < TE.z + 4.4 /* (back from his face is away from it too) */ && l.z > 6; put(A.x, A.y, TE.z, _b); boom(_b.clone(), 0.75, 0.8); E.throw_(_b, looks(i, _o), 34); E.crack(i, A.x, A.y); e.shiver = 1.4; E.jolt = 3; if (hit) { a.hit = true; e.slapped = true; if (!flag('giant:slap')) { setFlag('giant:slap'); G.hud.note('Get out from under his hand. He’ll hit himself.'); } e.swatted = (e.swatted || 0) + 1; shed(f, p, looks(i, _d).clone(), 0.22, true); }
         else { wound(f, i, TE.self * T.self * (fist ? 0.5 : 1), put(A.x, A.y, TE.z, _b)); e.owned = (e.owned || 0) + 1; a.own = true; hear('giant_wake', world(_b, _b), 1.6, 0.36); hear('giant_crack', _b, 1.8, 0.4); } }
       if (a.t > L + T.fall) { e.shiver = damp(e.shiver, 0, 2.4, dt); E.dark = damp(E.dark, 0, 5, dt); }
       if (a.t > L + T.fall + (fist && !a.n ? 0.15 : 0.7)) { E.dark = 0; if (fist && !a.n && !a.hit) { const o = pair(i).find((k) => k !== a.k && k !== a.held); return next(e, 'smack', { ...a, k: o ?? a.k, n: 1, own: a.own }); } if (!a.own) return done(f, e, a.k);
