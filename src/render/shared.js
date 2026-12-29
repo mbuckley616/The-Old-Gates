@@ -239,10 +239,18 @@ let keyN = 0;
 //   vpars/vnormal/vmain: vertex declarations; after the normal is begun; after `transformed` is begun
 //   vlast: after the place on the screen is worked out
 //   fpars/fcolor/fnormal/flight/ffinal: fragment declarations; albedo; normal; after lighting (outgoingLight); last
+/* a name a material declares that every material has already: its shader does not compile, and what it is on is not drawn at all. The creature in the ice had a `uFrost` of its own when the
+   Mark's snow became everybody's, and was gone from the game for an hour with every suite green (Session 4029). `TWICE` holds such a one as it is made, and the three `links` suites ask it */
+export const TWICE = []; let taken = null;
+const namesIn = (t) => [...(t || '').matchAll(/\b(?:uniform|varying|attribute)\s+(?:(?:high|medium|low)p\s+)?\w+\s+([^;()]+);/g)].flatMap((m) => m[1].split(',').map((n) => n.replace(/\[.*/, '').trim()));
+function twice(o, near) {
+  if (!taken) taken = { v: new Set([...namesIn(HEAD), 'vWPos']), f: new Set([...namesIn(HEAD + GLOOM_HEAD + LAMP_HEAD + FOG), 'vWPos']), near: new Set(namesIn(NEAR_HEAD)) };
+  for (const [t, had] of [[o.vpars, taken.v], [o.fpars, taken.f]]) for (const n of namesIn(t)) if (had.has(n) || (near && taken.near.has(n))) TWICE.push((o.key || 'a material') + ': ' + n);
+}
 export function patch(mat, o = {}) {
   const both = mat.side === THREE.DoubleSide && mat.shadowSide === THREE.BackSide, key = 'og' + (o.key || keyN++) + (both ? ':2' : '');
   const turned = (t) => (both && t ? t.replace(/normalize\(vWN\)(?! \* \(gl_FrontFacing)/g, '(gl_FrontFacing ? normalize(vWN) : -normalize(vWN))') : t || '');   /* what a surface is drawn by is the side looked at */
-  mat.customProgramCacheKey = () => key; const near = NEAR.has(o.key); if (near) { mat.own = { value: 0 }; mat.sharedKind = SHARED.has(o.key); }
+  mat.customProgramCacheKey = () => key; const near = NEAR.has(o.key); twice(o, near); if (near) { mat.own = { value: 0 }; mat.sharedKind = SHARED.has(o.key); }
   mat.onBeforeCompile = (sh) => {
     for (const k in U) sh.uniforms[k] = U[k];
     for (const k in GLOOM_U) sh.uniforms[k] = GLOOM_U[k];

@@ -79,8 +79,9 @@ try {
   t.check('a part that never arrives: the rest is played, and whoever asks for it is told', none.zone === 'vale' && !none.before && none.after && none.again, JSON.stringify(none));
   await page.unroute('**/ironhaven-all.js'); await page.route('**/src/core/util.js', (q) => q.abort());
   const from = Date.now(); await page.goto(game.url, { waitUntil: 'commit' }); const left = Date.now();   /* (what is waited for is the notice, not the page's `load`) */
-  const dead = await page.waitForSelector('#lost button', { timeout: 60000 }).then(() => true, () => false);
-  t.check('a start that cannot be made says so, with a way to try again', dead, `${((left - from) / 1000).toFixed(1)} s to leave the page before, ${((Date.now() - left) / 1000).toFixed(1)} s to be told`);
+  /* (a wait that is broken off is no answer: it is asked again until its minute is up, and what broke it is printed, which was thrown away; Session 4023) */
+  let dead = false, why = ''; while (!dead && Date.now() - left < 60000) { try { await page.waitForSelector('#lost button', { timeout: Math.max(1000, 60000 - (Date.now() - left)) }); dead = true; } catch (e) { why = String(e.message).split('\n')[0].slice(0, 200); await new Promise((r) => setTimeout(r, 200)); } }
+  t.check('a start that cannot be made says so, with a way to try again', dead, `${((left - from) / 1000).toFixed(1)} s to leave the page before, ${((Date.now() - left) / 1000).toFixed(1)} s to be told${why ? '; the wait was broken off: ' + why : ''}`);
 } catch (e) {
   t.fail(e);
 } finally {
