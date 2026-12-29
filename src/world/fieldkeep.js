@@ -212,7 +212,7 @@ export const BOUTS = {
      actors/clearing.js, `parked`; `firm`, so that quick blows without end do not stop theirs; Session 3925), and the third waits less */
   men: [{ weapon: 'axe' },
     { weapon: 'sword', shield: true, hp: 68, fights: { parked: { within: 2, swung: 1.6, secs: 9, cools: 1, knocks: 2, knock: 1.2, firm: 2, keeps: 0.4, earned: 1, missed: 0.8, steady: 5, trade: 2.4 } } },
-    { weapon: 'sword', shield: true, hp: 160, power: 13, posture: 100, scale: 1.06, fights: { gap: [0.55, 1.2], parked: { within: 2, swung: 1.6, secs: 9, cools: 1, knocks: 2, knock: 1.2, firm: 2, keeps: 0.4, earned: 1, missed: 0.8, steady: 5, trade: 3.8 } } }],
+    { weapon: 'sword', shield: true, hp: 180 /* (160 until a chain's last blow into an opening was worth more; Session 4077) */, power: 13, posture: 100, scale: 1.06, fights: { gap: [0.55, 1.2], parked: { within: 2, swung: 1.6, secs: 9, cools: 1, knocks: 2, knock: 1.2, firm: 2, keeps: 0.4, earned: 1, missed: 0.8, steady: 5, trade: 3.8 } } }],
   beat: 3, pace: 2.4, sight: 12, call: 24, meet: 5, overs: 2.6, over: 45,
 };
 /* `broken`: somebody laid a hand on one who was only looking on. Forgotten when the bodies are made anew */
