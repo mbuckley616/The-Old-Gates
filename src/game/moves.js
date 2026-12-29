@@ -491,6 +491,16 @@ function airBlows(third, moving, held) {
 }
 airBlows('light3', 'thrust', 'heavy'); airBlows('fell', 'hew', 'cleave'); airBlows('heave', 'batter', 'smash'); airBlows('crown', 'drive', 'reap'); airBlows('gut', 'dash', 'pounce');
 for (const k in MOVES) MOVES[k].name = k;
+/* what an enemy with an axe does in place of a blow that is a sword's: the lunge is a chop from over the shoulder, as your axe's running blow is, in the lunge's own time, with its own reach and harm (Session 4034) */
+export const AXED = { f_lunge: { ...MOVES.f_lunge, keys: [
+  [0.00, 0.34, 1.14, 0.10, 0.10, 0.60, 0.50, -0.30, 0.10, 0.08],
+  [0.40, 0.50, 1.56, 0.22, 0.40, 0.60, 0.69, -0.70, 0.00, 0.06],
+  [0.66, 0.50, 1.58, 0.20, 0.44, 0.66, 0.60, -0.70, 0.00, 0.08],
+  [0.73, 0.42, 1.50, -0.30, 0.30, 0.50, -0.81, -0.20, 0.16, 0.12],
+  [0.80, 0.16, 1.24, -0.62, -0.06, 0.10, -0.99, 0.26, 0.28, 0.16],
+  [0.86, 0.00, 1.06, -0.60, -0.34, -0.28, -0.90, 0.46, 0.34, 0.18],
+  [0.95, -0.20, 0.94, -0.44, -0.72, -0.44, -0.54, 0.60, 0.32, 0.16],
+  [1.12, -0.20, 0.94, -0.34, -0.64, -0.40, -0.52, 0.50, 0.24, 0.10], end(1.5)] } };
 
 // What is in the hand decides what the buttons do (docs/design/three-ways-to-fight.md; Michael's A, 8 Dec 2026). A row
 // names the move each button begins: `quick` on a tap of attack, `held` on a hold of it or the heavy button, `moving`
