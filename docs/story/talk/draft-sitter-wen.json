@@ -56,13 +56,6 @@
      "act": false
     },
     {
-     "label": "Orla? Out at sea?",
-     "to": "know",
-     "when": "you have met Orla",
-     "does": [],
-     "act": false
-    },
-    {
      "label": "Farewell.",
      "to": null,
      "when": "",
@@ -80,6 +73,13 @@
    ],
    "does": [],
    "opts": [
+    {
+     "label": "Is she called Orla? I’ve met her.",
+     "to": "know",
+     "when": "you have met Orla",
+     "does": [],
+     "act": false
+    },
     {
      "label": "Have you been to see her?",
      "to": "been",
@@ -296,7 +296,7 @@
    "say": [
     {
      "when": "New · you have met her",
-     "text": "If it’s about the room, it’s gone.\n\nOh. It’s you. Did she say when?"
+     "text": "If it’s about the room, it’s gone.\n\nOh. It’s you. Did my mother say when?"
     },
     {
      "when": "New · you have never met her",
@@ -357,7 +357,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Yes.\n\nHe pays on Hearthday. He’s very quiet. He keeps the shutter closed; he says the light off the water wakes him."
+     "text": "Yes.\n\nThe man who has it pays on Hearthday. He’s very quiet. He keeps the shutter closed; he says the light off the water wakes him."
     }
    ],
    "does": [],
@@ -406,7 +406,7 @@
    "say": [
     {
      "when": "New",
-     "text": "That’s him. He’s no trouble."
+     "text": "That’s the man who has the room. He’s no trouble."
     }
    ],
    "does": [],

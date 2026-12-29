@@ -51,7 +51,8 @@ const W = {   /* kind: [hand, skill, post, what each step does, how much it is w
   sword: [undefined, 'blade', undefined, [15, , , 24, 27, 30], 1], dagger: ['dagger', 'blade', undefined, [15, , , 24, 27, 30], 0.85], greatsword: ['great', 'blade', undefined, [15, , , 24, 27, 30], 1.1],
   axe: ['axe', 'blunt', 1.3, [16, , , 25, 28, 31], 0.95], mace: ['mace', 'blunt', 1.6, [13, , , 22, 25, 28], 0.95], bow: ['bow', 'bow', undefined, [, , , 21, 23, 25], 1],
 };
-const WORTH = [32, , , 460, 700, 950], PRE = ['bronze', , , 'mithril', 'orichalcum', 'adamant'], NAME = { sword: 'Sword', dagger: 'Dagger', greatsword: 'Greatsword', axe: 'Axe', mace: 'Mace', bow: 'Bow', staff: 'Staff', wand: 'Wand', shield: 'Shield' };
+/* (adamant's is the dearest there is, and what a shop gives for one is under what it costs to have made: PRICE, world/mark-mine-folk.js; Session 4053) */
+const WORTH = [32, , , 460, 700, 2000], PRE = ['bronze', , , 'mithril', 'orichalcum', 'adamant'], NAME = { sword: 'Sword', dagger: 'Dagger', greatsword: 'Greatsword', axe: 'Axe', mace: 'Mace', bow: 'Bow', staff: 'Staff', wand: 'Wand', shield: 'Shield' };
 const SAYS = {
   bronze_sword: 'Cast, not forged. It takes an edge quickly and gives it up as quickly.', bronze_dagger: 'Short, broad and yellow. It has been somebody’s kitchen knife since.', bronze_axe: 'A cast head on an ash haft. It bites, and then it wants sharpening.', bronze_mace: 'A bronze head is as heavy as any other when it lands.', bronze_greatsword: 'More bronze than most villages own. It bends before it breaks.', bronze_shield: 'Thin bronze over board. It rings when it is hit.',
   mithril_sword: 'Blue in the grain when you turn it, and half the weight your hand expects.', mithril_dagger: 'It weighs about what a letter does.', mithril_axe: 'The haft is the heavy end.', mithril_mace: 'Light to lift. Not light to be under.', mithril_greatsword: 'As long as the others, and it stops when you ask it to.', mithril_bow: 'Yew, bound at the grip and the tips in blue steel that does not tire.', mithril_staff: 'Walnut, hooped in blue steel. The mark stands clear of it on every side.', mithril_wand: 'A blue cup, a blue hoop, and the old plain mark between them.', mithril_shield: 'One sheet, blue where the light is low. You forget it is on your arm.',
@@ -68,7 +69,7 @@ for (const i of [0, 3, 4, 5]) for (const kind in W) {
 /* a better staff or wand never does more harm (his B on #1111): it does two of the kind things at once, and then both a little more */
 const CASTS = { staff: [, , , { wide: 1.25, cost: 0.8 }, { wide: 1.4, cost: 0.7 }, { wide: 1.5, cost: 0.62 }], wand: [, , , { far: 1.33, gather: 0.66 }, { far: 1.5, gather: 0.55 }, { far: 1.65, gather: 0.48 }] };
 for (const i of [3, 4, 5]) for (const kind of ['staff', 'wand']) put(PRE[i] + '_' + kind, { name: STEPS[i].word + ' ' + NAME[kind], type: 'weapon', rare: 3, mesh: PRE[i] + kind, hand: kind, skill: 'arcana', word: 'solas', dmg: 15, casts: CASTS[kind][i], value: WORTH[i], desc: SAYS[PRE[i] + '_' + kind] });
-for (const [i, guard] of [[0, 0.7], [3, 0.48], [4, 0.42], [5, 0.37]]) put(PRE[i] + '_shield', { name: STEPS[i].word + ' Shield', type: 'shield', rare: STEPS[i].rare, mesh: PRE[i] + 'shield', block: 1, guard, value: [48, , , 450, 680, 920][i], desc: SAYS[PRE[i] + '_shield'] });
+for (const [i, guard] of [[0, 0.7], [3, 0.48], [4, 0.42], [5, 0.37]]) put(PRE[i] + '_shield', { name: STEPS[i].word + ' Shield', type: 'shield', rare: STEPS[i].rare, mesh: PRE[i] + 'shield', block: 1, guard, value: [48, , , 450, 680, 2100][i], desc: SAYS[PRE[i] + '_shield'] });
 
 /* heavy armour. Mithril is the one metal that is not `heavy`: it stops what the Crown's own gear does, and costs a roll nothing. Orichalcum stops
    the most there is, and costs a roll what iron does. [name, slot, armor, value, words] */
@@ -96,9 +97,9 @@ worn('orichalcum', 4, 'helm', 'Orichalcum Helm', 'head', 0.08, 520, helm('oricha
 worn('orichalcum', 4, 'gauntlets', 'Orichalcum Gauntlets', 'hands', 0.07, 480, hand('orichalcum'), 'Red-gold plates that lie over each other like scales, and never catch.');
 worn('orichalcum', 4, 'greaves', 'Orichalcum Greaves', 'legs', 0.08, 500, leg('orichalcum'), 'Whoever wore these last stood still for most of it.');
 /* adamant (Session 4015): `knap` stands splinters of it on whatever wears them (actors/figure-wear.js) */
-worn('adamant', 5, 'plate', 'Adamant Plate', 'body', 0.385, 1100, body('adamant', { cuirass: 'plate', cuirassMark: 0x79b896, under: 0x1c1a18, pauldronK: 1.3, knap: 0x79b896 }), 'Flakes of green stone wired to black hide, each lapping the next. Do not lean on anybody.');
-worn('adamant', 5, 'helm', 'Adamant Helm', 'head', 0.085, 720, helm('adamant', 'great', { helmKnap: 0x79b896 }), 'Knapped from one lump. You can see the light through the brow of it, if you hold it up.');
-worn('adamant', 5, 'gauntlets', 'Adamant Gauntlets', 'hands', 0.075, 660, { ...hand('adamant'), gauntletKnap: 0x79b896 }, 'You learn quickly not to rub your eyes.');
-worn('adamant', 5, 'greaves', 'Adamant Greaves', 'legs', 0.085, 690, { ...leg('adamant'), greavesKnap: 0x79b896 }, 'Heather does not catch on them. Heather gives way.');
+worn('adamant', 5, 'plate', 'Adamant Plate', 'body', 0.385, 3000, body('adamant', { cuirass: 'plate', cuirassMark: 0x79b896, under: 0x1c1a18, pauldronK: 1.3, knap: 0x79b896 }), 'Flakes of green stone wired to black hide, each lapping the next. Do not lean on anybody.');
+worn('adamant', 5, 'helm', 'Adamant Helm', 'head', 0.085, 1750, helm('adamant', 'great', { helmKnap: 0x79b896 }), 'Knapped from one lump. You can see the light through the brow of it, if you hold it up.');
+worn('adamant', 5, 'gauntlets', 'Adamant Gauntlets', 'hands', 0.075, 1350, { ...hand('adamant'), gauntletKnap: 0x79b896 }, 'You learn quickly not to rub your eyes.');
+worn('adamant', 5, 'greaves', 'Adamant Greaves', 'legs', 0.085, 1550, { ...leg('adamant'), greavesKnap: 0x79b896 }, 'Heather does not catch on them. Heather gives way.');
 /* what is broken off the blade under the Mark's iron mine, and what everything of adamant is made from (world/mark-mine-folk.js) */
-METAL_ITEMS.adamant_shard = { name: 'Adamant Shard', type: 'misc', rare: 3, value: 60, desc: 'Green, and much heavier than it looks. Carry it wrapped in something you do not like.' };
+METAL_ITEMS.adamant_shard = { name: 'Adamant Shard', type: 'misc', rare: 3, value: 240, desc: 'Green, and much heavier than it looks. Carry it wrapped in something you do not like.' };

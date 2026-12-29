@@ -87,8 +87,8 @@ export const THIBAULT = {
   nodes: {
     first: { tell: [['', 'He is sitting in the dry under a sail, with a stool, a stove and a cat.']], say: [['', 'Halt. Sorry. I don’t get many. Did you come up the outside?']], opts: [['The stair’s out.', 'stair'], ['That’s a ship’s sail over your head.', 'sail', 'only once Gervase has told you']] },
     stair: { say: [['', 'It is. I’ve written about that.']], opts: [['That’s a ship’s sail over your head.', 'sail', 'only once Gervase has told you'], ['(You leave.)', null]] },
-    sail: { tell: [['', 'He looks up at it.']], say: [['', 'It’s a roof.']], opts: [['Gervase needs it. She’s going out again.', 'give'], ['It’s a very good roof.', 'roof']] },
-    roof: { say: [['', 'It is. I put the gutter in.']], opts: [['Gervase needs it. She’s going out again.', 'give'], ['(You leave.)', null]] },
+    sail: { tell: [['', 'He looks up at it.']], say: [['', 'It’s a roof.']], opts: [['Gervase needs it for his ship. She’s going out again.', 'give'], ['It’s a very good roof.', 'roof']] },
+    roof: { say: [['', 'It is. I put the gutter in.']], opts: [['Gervase needs it for his ship. She’s going out again.', 'give'], ['(You leave.)', null]] },
     give: { tell: [['', 'He is already untying the corner.']], say: [['', 'The Patience? Out? You might tell him I kept it dry.']], opts: [['What will you do when it rains?', 'hat'], ['(You leave.)', null]] },
     hat: { say: [['', 'I’ve a hat. It’s the Crown’s, so it leaks.']], opts: [['(You leave.)', null]] },
     after: { say: [['Before she sails', 'I can see her from here. She looks better from here.'], ['After', 'I’ve written her in the book. “Ships, one.”']], opts: [['(You leave.)', null]] },

@@ -27,6 +27,7 @@ export const Godric = sitter('godric', { words: GODRIC, picks, when: {
   'You said sell, and the quiet rider has come: once': () => town() === 'sell' && !!rider() && !sat('godric:ridersold'),
   'You have seen Ashenmoor burned': () => burnt() && (town() !== 'sell' || !rider() || !!sat('godric:ridersold')) /* (what is said once goes first: the page's section 13) */,
   'you have not asked': () => !sat('godric:boots'),
+  'Oda has spoken of her loft': () => !!sat('oda:horses') || (!!sat('oda:heard') && town() === 'sell'),
 }, does: { first: met, sold: once('sold'), kept: once('kept'), ridersold: once('ridersold'), blankets: met, boots: () => sit('godric:boots') } });
 
 const P = (lx, lz) => [TRADER.x + lx, TRADER.z + lz], STAND = P(1.32, -TRADER.d - 1.0), DOOR = P(-3.0, -TRADER.d - 0.55), BOOTS = P(1.98, -TRADER.d - 0.34), PILE = P(4.2, -TRADER.d - 0.75), FRAME = [342.5, 395.6, 0.12];
