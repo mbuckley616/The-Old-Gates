@@ -826,6 +826,20 @@ hare_wood@0.8 On wood
 hare_land It lands
 hare_jink@0.8 It turns sharply
 hare_thump It thumps the ground`],
+['Towns', 4045, 'The Mark: the snowy city and its ice', `
+mark:snow Wind over snow
+mark:brash Broken ice in the strait
+mark:fall The river falling, under the arches
+mark:lap Small water at the quay
+mark:rig Frozen ropes
+mark:work The iron street’s bellows
+*mark_horn The great horn, near
+*mark_horn_far The great horn, far off
+mark_ice_far@0.8 Ice cracks, a long way off
+mark_ice_crack@0.7 Ice cracks beside you
+mark_ice_groan@0.7 Ice settles
+mark_rope@0.7 A frozen rope knocks
+mark_snowfall@0.8 Snow slides off a roof`],
 ['Animals', 0, 'Birds and small animals', `
 lark A lark
 coast_lark A lark over the Coast
