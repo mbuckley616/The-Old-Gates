@@ -76,7 +76,7 @@ export class Tie {
 
   /* ---- begun, and ended */
   begin(tied = 0) {
-    const s = G.sail; this.clear(); this.w = S.w; this.dead = 0; this.gap = null; this.phase = 'on'; this.t = 0; this.off = false; this.wonT = 0; this.hush = 0; this.lead = null; setFlag('fog:off', undefined); this.called = new Set(); this.wait = TIE.first; this.next = 0; this.shorts = 0; this.fresh = !tied; if (tied) this.t = 5; this.ways(); this.moor();
+    const s = G.sail; this.clear(); this.w = S.w; this.dead = 0; this.gap = null; this.phase = 'on'; this.t = 0; this.off = false; this.wonT = 0; this.hush = 0; this.lead = null; setFlag('fog:off', false); this.called = new Set(); this.wait = TIE.first; this.next = 0; this.shorts = 0; this.fresh = !tied; if (tied) this.t = 5; this.ways(); this.moor();
     for (const l of this.lines) if (l.i < tied) { l.st = 'on'; l.k = 1; } this.next = tied; if (tied) { this.wait = 12; if (this.boards.b) this.board(true); }
     this.told++; if (tied) this.bell(1); else this.gaze.begin([S.w.seed || 0, S.w.day || 0, this.told].join(':')); void s;
   }
@@ -92,11 +92,11 @@ export class Tie {
   alive() { let n = 0; for (const f of this.men) if (!f.dead && !f.gone) n++; return n; }
   clear() { Grip.drop(); this.gaze.end(); this.riseT = undefined; for (const f of this.men) if (!f.gone && G.foes.includes(f)) vanish(f); this.men = []; for (const l of this.lines) { l.st = ''; l.k = 0; l.u = 0; } if (this.cutting) this.drop(); this.board(false); this.thrower = null; this.off = false; G.fogHeld = false; }
   /* nothing of it is going on: you are dead, or gone, and it is not over */
-  reset() { this.clear(); this.phase = ''; this.lead = null; this.hush = this.wonT = 0; if (this.w === S.w) setFlag('fog:off', undefined); /* (never in a save that is only now being taken up) */ this.free(); this.ways(); }
+  reset() { this.clear(); this.phase = ''; this.lead = null; this.hush = this.wonT = 0; if (this.w === S.w) setFlag('fog:off', false); /* (never in a save that is only now being taken up) */ this.free(); this.ways(); }
   free() { const p = G.player; if (this.pose && p.pose === this.pose) p.pose = null; if (this.pose) p.rapt = false; this.pose = null; }
   /* over. Whoever is left of them is not put away: they stand where they are, and look, until you do not see them go (`linger`) */
   won() {
-    const men = this.men; this.men = []; this.clear(); this.men = men.filter((f) => !f.gone); this.phase = ''; setFlag('fog:off', undefined); setFlag('fog:away'); this.ways(); this.bell(1, 40); for (const l of this.lines) l.st = 'end'; this.wonT = 1e-3; this.hush = 1; for (const f of this.men) f.loosed = f.after3 = () => false; G.emit('save');
+    const men = this.men; this.men = []; this.clear(); this.men = men.filter((f) => !f.gone); this.phase = ''; setFlag('fog:off', false); setFlag('fog:away'); this.ways(); this.bell(1, 40); for (const l of this.lines) l.st = 'end'; this.wonT = 1e-3; this.hush = 1; for (const f of this.men) f.loosed = f.after3 = () => false; G.emit('save');
   }
   /* she is loose: no more of them are called. Who is left goes on */
   loose() { if (this.off) return; this.off = true; this.offT = this.freeT = this.gapT = 0; this.tollT = 2.2; if (this.phase === 'on') setFlag('fog:off', 'none'); }
