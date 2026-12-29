@@ -2,7 +2,7 @@
 // How cold is seen on a body (game/cold.js; Session 3982): it goes blue and pale, frost stands up round it from the ground as it grows colder, and one that is ice is
 // shut in it, until it cracks. The blast that Still Air begins with is here too: a wall of air that goes out along the ground. Nothing here decides anything.
 import { G } from '../game/ctx.js';
-import { lambert } from '../render/shared.js';
+import { iceMatter } from './icematter.js';
 import { NOISE } from './schoolbits.js';
 import { Zones } from '../world/collide.js';
 import { damp, lerp, smooth } from '../core/util.js';
@@ -19,9 +19,9 @@ function crust() {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.computeVertexNormals(); return g;
 }
 function make() {
-  geo = crust(); mat = lambert({ color: 0xa6d6ee, transparent: true, opacity: 0.55, emissive: 0x153445, flatShading: true, side: THREE.DoubleSide }, { key: 'cold:ice' });
+  geo = crust(); mat = iceMatter('cold:ice', { opacity: 0.62, side: THREE.DoubleSide });
   for (let i = 0; i < MOST; i++) { const m = new THREE.Mesh(geo, mat); m.visible = false; m.frustumCulled = false; m.renderOrder = 3; G.scene.add(m); free.push(m); }
-  chips = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.14), lambert({ color: 0xc4e8fa, transparent: true, opacity: 0.8, emissive: 0x1d4456, flatShading: true, side: THREE.DoubleSide }, { key: 'cold:chip' }), CHIPS); chips.visible = false; chips.frustumCulled = false; chips.castShadow = false; G.scene.add(chips);
+  chips = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.14), iceMatter('cold:chip', { opacity: 0.85, emissive: 0x123c46, more: 0.7, side: THREE.DoubleSide }), CHIPS); chips.visible = false; chips.frustumCulled = false; chips.castShadow = false; G.scene.add(chips);
   bits = Array.from({ length: CHIPS }, () => ({ t: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), ax: new THREE.Vector3(1, 0, 0), a: 0, w: 0, s: 1, g: 0 }));
 }
 /* the front of the blast: a low wall of driven air, three rows of points round a ring, laid on the ground as it goes */
@@ -45,12 +45,12 @@ export const Frost = {
   freeze(f) { fly(f, 10, 1.6); },
   thaw(f) { fly(f, 16, 2.2); },
   shatter(f) { fly(f, 42, 6.5); },
-  /* `k` how cold, `ice` shut in it, `left` for how long yet */
+  /* `k` how cold, `ice` shut in it, `left`: how much of the ice is still on it, 1 to 0, as it runs off from the head down */
   on(f, k, ice, left, dt) {
     let q = seen.get(f); if (!q) { q = { m: null, show: 0, tint0: null }; seen.set(f, q); } if (!geo && !G.noDraw) make(); if (!q.m && free.length) q.m = free.pop();
     q.show = damp(q.show, ice ? 1.25 : k * 0.75, ice ? 16 : 5, dt); tint(f, q, ice ? 0.95 : k * 0.7); const m = q.m; if (!m) return;
     /* up from the ground, to the knee, to the belt, and at the last over the head */
-    const r = f.radius * 1.9 + 0.35, s = q.show, up = ice ? Math.min(s, 1) * 0.92 : 0.1 + 0.62 * s * s; m.visible = s > 0.04 && f.rig.root.visible; m.position.copy(f.pos); m.rotation.y = f.yaw; m.scale.set(r * (0.62 + 0.35 * Math.min(s, 1)), f.height * up, r * (0.62 + 0.35 * Math.min(s, 1)) * (f.nose ? 1.7 : 1)); if (ice && left < 0.6) m.position.x += Math.sin(left * 70) * 0.02;
+    const r = f.radius * 1.9 + 0.35, s = q.show, up = ice ? Math.min(s, 1) * 0.92 : 0.1 + 0.62 * s * s; m.visible = s > 0.04 && f.rig.root.visible; m.position.copy(f.pos); m.rotation.y = f.yaw; const run = ice ? 1 - left : 0; m.scale.set(r * (0.62 + 0.35 * Math.min(s, 1)), f.height * up * (1 - 0.72 * run), r * (0.62 + 0.35 * Math.min(s, 1)) * (f.nose ? 1.7 : 1)); if (run > 0) { m.position.x += Math.sin(G.t * 60) * 0.014 * run; if (dt > 0 && !G.noDraw) for (let i = 0; i < 2; i++) if (Math.random() < dt * 40) { const a = Math.random() * TAU; G.fx.soft.emit(f.pos.x + Math.cos(a) * f.radius, f.pos.y + f.height * (0.25 + 0.75 * left * Math.random()), f.pos.z + Math.sin(a) * f.radius, Math.cos(a) * 0.3, -0.2, Math.sin(a) * 0.3, 0.6, 0.045, 0.62, 0.85, 0.95, 0.75, 9, 0.2); } }
     if (dt > 0 && !G.noDraw && Math.random() < dt * 22 * k) G.fx.soft.emit(f.pos.x + rnd(f.radius), f.pos.y + Math.random() * f.height, f.pos.z + rnd(f.radius), rnd(0.15), -0.35, rnd(0.15), 0.9, 0.1, 0.55, 0.68, 0.78, 0.3, 0, 0.5, 0.25);
   },
   /* the colour it had before the cold (game/schools.js) */

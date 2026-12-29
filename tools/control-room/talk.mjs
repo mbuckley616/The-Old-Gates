@@ -90,6 +90,9 @@ function words(K) {
     if (/^liftJob\(\) === 'given'$/.test(a)) return 'after you gave the wreck’s rope to the lift, before you take it up';
     if (a === 'inAct') return 'in a new game'; if (a === '!inAct') return 'in a game begun before 28 December';   /* the ring gives another thing on each road (Session 3933) */
     if (a === '!!townHere()') return '';   /* the way is told only in a town, and that is where they are (game/askway.js; Session 3787) */
+    /* the island's mine (world/mark-mine-folk.js; Session 4053), and Edna's errand to Oswin (game/act-one-talk.js; Session 4058) */
+    if (a === 'S.c.level >= LEVEL') return 'at the level adamant asks for, or over'; if (a === 'S.c.level < LEVEL') return 'under the level adamant asks for'; if (a === 'last') return 'once she has made you something'; if (a === 'leave()') return 'when the captains have given you leave to use the weight';
+    if (a === 'sent()') return 'if Edna has asked you to see to him'; if (a === '!sent()') return 'if Edna has not asked you to see to him'; if (a === '!!S.c.met.edna_oswin') return 'once Edna has asked you to see to him';
     unknown.add('when: ' + a); return 'in some cases';
   };
   const when = (src) => src.replace(/(!!?)\(G\.act && G\.act\.on\)/g, (m, n) => (n === '!!' ? 'inAct' : '!inAct')).split('&&').map((a) => atom(a.trim())).filter(Boolean).join(', and ');
@@ -271,6 +274,8 @@ for (const [src, set, first, WHO] of [
   ['src/game/wick-folk-words.js', 'wick', 91, [['SORCHA', 'sorcha', 'Sorcha, the inn’s girl', 'The inn at Hearthwick, by the wall of tags'], ['AOIFE', 'aoife', 'Aoife, the miller', 'The mill at Hearthwick'], ['HILD', 'hild', 'Hild, mason and gravekeeper', 'The graveyard at Hearthwick'], ['GODRIC', 'godric', 'Godric, the trader', 'The counter by the road at Hearthwick'], ['NINTH', 'nine', 'The miller’s child', 'The top of the ruined tower at Greywatch, then home']]],
   ['src/game/ship-words.js', 'ship', 100, [['THURSTAN', 'thurstan', 'Thurstan, who offers you a ship', 'The Herald’s Office in Ironhaven, in the second act'], ['RENAUD', 'renaud', 'Renaud, the harbour master', 'The harbour office at Portclare'], ['GERVASE', 'gervase', 'Gervase, who was her carpenter', 'The bench outside the harbour office at Portclare'], ['THIBAULT', 'thibault', 'Thibault, the garrison', 'The top of the old fort’s tower at Portclare']]],
   ['src/game/varek-gate-words.js', 'varek', 79, [['VAREK_WIND', 'gate', 'Varek, at the Wind gate', 'As the great gate of wind gives its power, whichever way you chose']]],
+  ['src/game/varek-water-words.js', 'varek', 79.1, [['VAREK_WATER', 'gate-water', 'Varek, at water’s gate', 'As water’s great gate gives its power, whichever way you chose']]],
+  ['src/game/varek-stone-words.js', 'varek', 79.2, [['VAREK_STONE', 'gate-stone', 'Varek, at the gate of stone', 'As the gate of stone gives its power, whichever way you chose']]],
 ]) {
   const root = new URL('../../', import.meta.url), words = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(new URL(src, root), 'utf8')));
   let at = 0;

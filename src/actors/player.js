@@ -132,6 +132,9 @@ const JUMP = 7.7, GRAV = 24; /* the jump's speed off the ground and the fall's p
    is still a flight's way to lose */
 export const GLIDE = { speed: 11.5, sink: 1.5, turn: 1.9, bank: 1.25, cost: 4.5, start: 3, aim: 0.5, dead: 0.12, fast: 1.6, aft: 1.4, burn: 2.5, drift: 5.5, push: 13, brake: 9 };
 
+/* how much of an enemy stands before the place on it that a blow is aimed at: its radius, from its middle; and nothing where that place is on its skin already
+   (`onSkin`). The wreck's crab is 3.2 m about, that was taken off a mark on its hide, and no blow at it ever stepped (Session 4067) */
+const girth = (t) => (t.onSkin ? 0 : t.radius);
 export class Player extends Actor {
   constructor(x, z) {
     super({ id: 'player', team: 'player', x, z, hp: 100, posture: 60, power: 12, armor: 0.08 });
@@ -284,11 +287,14 @@ export class Player extends Actor {
     /* a shot goes the camera's way: at the locked foe, or with no lock at whatever the mark is on, tapped or drawn, from a bow, a staff or a wand (his notes, 28 Dec 2026: "bows should
        always aim where you aim, even when just rapid firing"; Sessions 3896 and 3956). Nothing pulls it to an enemy */
     if (def.shot) { a.mark = this.target; a.aim = this.target; a.aimYaw = G.cam.yaw; if (def.drawn) say(def.word ? 'gather' : 'bow_draw', this.pos, 0.7); }
-    if (t && def.lunge) a.lungeK = this.stepK(t, def);
+    if (t && def.lunge) a.lungeK = this.stepK(t, def); a.low = this.lowAt(t);
     return true;
   }
   // how much of a blow's step is taken: as much as brings its bearer to the weapon's distance from the foe, and no nearer
-  stepK(t, def) { return clamp((this.dist(t) - t.radius - (this.hand.near || 1.05)) / def.lunge[2], 0.08, 1); }
+  stepK(t, def) { return clamp((this.dist(t) - girth(t) - (this.hand.near || 1.05)) / def.lunge[2], 0.08, 1); }
+  /* how far a blow is bent down to what it is aimed at, 0 to 1, where that is hide lying low before one: a sword at the breast went over the wreck's crab and a dagger
+     over that again (Session 4067). The body is drawn bending to it (actors/anim.js), and it is the drawn blade that strikes */
+  lowAt(t) { return t && t.onSkin && t.aimAt ? clamp((1.05 - (t.aimAt.y - this.pos.y)) / 0.8, 0, 1) * ((this.hand.near || 1.05) < 0.8 ? 1.7 : 1) /* a short blade is taken lower */ : 0; }
   // draw the weapon and keep it out, or put it away. A named act: it is the hand's, and a host could send it on
   sheath(out) { this.armed = out; this.keepOut = out; if (!out) this.block = false; say('equip', this.pos, 0.6); G.emit('sheath', this, out); }
   /* what a move costs in breath: a shot from the Swallowtail Bow, nothing (`easy`: game/treasures.js; Session 3909) */
@@ -529,8 +535,9 @@ export class Player extends Actor {
            the axe and the mace: "the power attacks not lunging forward") */
         if (d.lunge && !a.stepped && a.t + dt * a.rate >= d.lunge[0] && !(d.hold && !a.released)) {
           a.stepped = true; const t = this.target || (a.aim && !a.aim.dead ? a.aim : this.assist(this.yaw));
-          if (t) { a.lungeK = this.stepK(t, d); if (!a.aim || a.aim.dead) a.aim = t; } else a.lungeK = 1;
+          if (t) { a.low = this.lowAt(t); a.lungeK = this.stepK(t, d); if (!a.aim || a.aim.dead) a.aim = t; } else a.lungeK = 1;
         }
+        if (d.lunge && d.hold && !a.released && G.schools && G.schools.earned && G.schools.way('blow') === 'cloch') a.lungeK = 0;   /* stone's crack goes from where one stands: the feet are set while it is gathered (a sword's step begins at the very moment its blow is held, and was taken for as long as it was: seven metres; Session 4070) */
         /* a blow in the air (AIR): it is held up until the ground is a blade's time off, and comes down as the feet do */
         if (d.air) { if (!a.down && (this.grounded || this.landsIn(d.hit[0] - d.fall))) a.down = true; a.rate = !a.down && a.t >= d.fall ? 0 : 1; /* and the leap's finds its mark as it flies, if it had none when it was begun */ if (d.air === 'leap' && !this.grounded && !(a.aim && !a.aim.dead)) a.aim = this.target || this.assist(this.yaw, AIR.leap.seek); }
         const vx = this.vel.x, vz = this.vel.z, t0 = a.t, alive = this.runMove(dt);
@@ -539,7 +546,7 @@ export class Player extends Actor {
            short at the edge and the blow is struck from there; a walk, a roll and a jump go over an edge as they did */
         if (this.icy && this.grounded && G.schools) G.schools.slide(this, vx, vz, dt, wx, wz); /* on the schools' ice a blow does not stop the feet */ else if (this.grounded && !d.air && this.brink(dt)) { this.vel.x = 0; this.vel.z = 0; }
         /* and neither stops the body in the air: the fall's keeps the way it had, the leap's goes the way it faces */
-        if (d.air && !this.grounded) { if (d.air === 'leap') { /* and no nearer the one it is thrown at than the weapon's own distance */ const t = a.aim && !a.aim.dead ? a.aim : null, c = t && this.dist(t) - t.radius < (h.near || 1.05) ? 0 : a.carry; this.vel.x = this.fx * c; this.vel.z = this.fz * c; } else { this.vel.x = vx; this.vel.z = vz; } }
+        if (d.air && !this.grounded) { if (d.air === 'leap') { /* and no nearer the one it is thrown at than the weapon's own distance */ const t = a.aim && !a.aim.dead ? a.aim : null, c = t && this.dist(t) - girth(t) < (h.near || 1.05) ? 0 : a.carry; this.vel.x = this.fx * c; this.vel.z = this.fz * c; } else { this.vel.x = vx; this.vel.z = vz; } }
         /* a quick blow does not land while the button that threw it is still down and a held blow could follow: it
            waits a hair short of landing until a tap or a hold is told, and no frame carries it past the moment it
            turns. Let go, it lands at once; held, it becomes the held blow next frame. (His note of 10 Dec: with the
