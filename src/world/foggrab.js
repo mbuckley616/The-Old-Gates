@@ -22,7 +22,7 @@ const DIR = [0, 0], V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _c = new V
 /* `wind`: seconds of warning; `lunge`: and of the step after it, at `step` metres a second; `touch`: how near is a hold; `from`: how near he must be to begin; `rest`: seconds he is open after a miss;
    `next`: seconds from one pair of hands to the next; `grace`: after you are loose, and `wet`: in the water; `need`: presses, by how many hold you; `drain`: presses lost a second once `idle` seconds have gone by without one;
    `haul`: metres a second to the rail; `sink`: and down; `reel`: seconds they are out of it once thrown off */
-export const GRAB = { wind: 0.46, lunge: 0.24, step: 4.7, touch: 1.26, from: 2.2, hung: [1.75, -2.4, 1.2] /* one on a net or a ladder: how near along, how far under him, how far over */, rest: 1.05, next: 0.8, grace: 2, wet: 4.5, need: [0, 7, 13, 19], drain: 3, idle: 0.45, haul: [0, 0.9, 1.4, 1.9], sink: [0, 1.45, 2, 2.55], reel: 1.3, most: 3, up: 1.6, fall: 13, out: 2.3 };
+export const GRAB = { wind: 0.46, lunge: 0.24, step: 4.7, touch: 1.26, from: 2.2, hung: [1.75, -2.4, 1.2] /* one on a net or a ladder: how near along, how far under him, how far over */, rest: 1.05, next: 0.8, grace: 2, wet: 4.5, air: 11 /* and loose in the water you may get to the top and breathe before another has you, for so long at most: it is eight seconds up from where they take you, and those taken twice on the way drowned beside their own ship (Session 3991) */, gasp: 2.5, again: 10 /* after you are free of one who took you off a net, how long before another may: the next climb is a real one */, need: [0, 7, 13, 19], drain: 3, idle: 0.45, haul: [0, 0.9, 1.4, 1.9], sink: [0, 1.45, 2, 2.55], reel: 1.3, most: 3, up: 1.6, fall: 13, out: 2.3 };
 
 /* do you hang on something: a net, a ladder, a rope, a ship's side (Session 3991; Michael, 28 Dec 2026: "They should be able to pull you off of netting/ladders if they lunge at you and grab you").
    The way out from it, [x, z], or null */
@@ -78,7 +78,8 @@ export const Grip = {
   /* ---- may this one reach now: nobody else is, and it is time */
   may(f, p) {
     if (this.who && (this.who.dead || this.who.gone || (this.who.hands !== 'reach' && this.who.hands !== 'grope'))) this.who = null; if (this.who && this.who !== f) return false;
-    if (this.off || G.t < this.next || this.men.length >= GRAB.most || p.dead || p.rapt || !G.control || G.t < p.upT + 0.3) return false;
+    if (this.air) { if (p.mode !== 'dive' || G.t > this.air || this.air > G.t + 60) { this.air = 0; this.next = Math.max(this.next, G.t + GRAB.gasp); } else return false; }
+    if (this.off || G.t < this.next || this.men.length >= GRAB.most || p.dead || p.rapt || !G.control || G.t < p.upT + 0.3 || (G.t < (this.hungT || 0) && G.t > this.hungT - 60 && hangs(p))) return false;
     if (this.men.length) return this.at === 'deck' || this.at === 'water'; return !p.down && (p.mode !== 'mantle' || !!hangs(p)) && p.mode !== 'rest' && p.mode !== 'talk' && p.mode !== 'roll';
   },
   begin(f) { this.who = f; f.hands = 'reach'; f.ht = 0; f.hhp = f.hp; f.touched = false; say('fog_reach', f.pos, 1); },
@@ -87,9 +88,9 @@ export const Grip = {
   lay(f, p) {
     this.who = null; if (this.men.length) { if (this.at !== 'deck' && this.at !== 'water') return false; } else {
       if (p.iframe || p.dead || (G.waterfight && G.waterfight.bursting(p)) /* (a kick away in the water, as a roll is on the planks; Session 3920) */) return false; if (p.block && G.t - p.parryT <= PARRY_WINDOW + (p.parryBonus || 0)) { f.hands = ''; f.onParried(p); G.emit('parry', p, f); this.next = G.t + GRAB.next; return false; }
-      const wet = p.mode === 'dive' || p.wet > 0.9, off = hangs(p);
+      const wet = p.mode === 'dive' || p.wet > 0.9, off = hangs(p); if (off && G.t < (this.hungT || 0) && G.t > this.hungT - 60) return false;
       /* off whatever you hung on, and down with him (`over`): into the water, or on to what is under you */
-      if (off) { const dir = [off[0], off[1]], d = take(p, f, 'held'); if (!d) return false; { const R = p.hung && p.hung.rope; if (R && R.free) R.free(p); /* (a rope that hangs: world/ropes.js) */ } p.man = null; p.hung = null; p.boarding = null; p.u = 0; d.grip = this; d.bound = this.bound; d.most = 1e9; p.armed = false; p.pose = FIGHT; this.road = null; this.at = 'over'; this.ot = 0; this.from = p.pos.clone(); this.dir = dir; this.off3 = true; p.grounded = false; this.count.off = (this.count.off || 0) + 1; say('fog_heave', p.pos, 1); }
+      if (off) { const dir = [off[0], off[1]], d = take(p, f, 'held'); if (!d) return false; { const R = p.hung && p.hung.rope; if (R && R.free) R.free(p); /* (a rope that hangs: world/ropes.js) */ } p.man = null; p.hung = null; p.boarding = null; p.u = 0; d.grip = this; d.bound = this.bound; d.most = 1e9; p.armed = false; p.pose = FIGHT; this.road = null; this.at = 'over'; this.ot = 0; this.from = p.pos.clone(); this.dir = dir; this.off3 = this.pulled = true; p.grounded = false; this.count.off = (this.count.off || 0) + 1; say('fog_heave', p.pos, 1); }
       else       if (!wet) { if (p.mode === 'ride' && G.sail && G.sail.helm) G.sail.letGo(); if (!canTake(p)) return false; const d = take(p, f, 'held'); if (!d) return false; d.grip = this; d.bound = this.bound; d.most = 1e9; p.armed = false; p.grounded = true; p.airT = 0; p.pose = FIGHT; this.at = 'deck'; this.road = null; this.gone = 0; this.lift = 'flat'; }
       else { if (!G.diving) return false; if (p.mode !== 'dive') { if (p.gliding || p.down || p.mode !== 'move') return false; G.diving.enter(p, -3); } this.wet(p); }
       this.t = 0; this.got = 0; this.last = G.t; this.bound.v = 0; this.count.taken++; G.cam?.shake(0.3); G.emit('gripped', p, f);
@@ -103,7 +104,7 @@ export const Grip = {
   pull() { this.got++; this.last = G.t; this.bound.last = G.t; this.jerk = 1; this.wise = -this.wise; say('fog_wrench', G.player.pos, 0.5 + 0.3 * this.bound.v); if (this.got >= this.need()) this.shake(); else this.bound.v = this.got / this.need(); return true; },
   /* they are off you, all of them. `far`: you broke the top with the power on, and they are left a good way under */
   shake(far = false) {
-    const p = G.player, men = this.men, at = this.at; this.men = []; this.next = G.t + (at === 'deck' ? GRAB.grace : GRAB.wet); this.count.freed++; if (far) this.count.up++;
+    const p = G.player, men = this.men, at = this.at; this.men = []; this.next = G.t + (at === 'deck' ? GRAB.grace : GRAB.wet); this.air = at === 'water' ? G.t + GRAB.air : 0; this.count.freed++; if (this.pulled) { this.pulled = false; this.hungT = G.t + GRAB.again; } if (far) this.count.up++;
     for (const f of men) { let x = f.pos.x - p.pos.x, z = f.pos.z - p.pos.z; const l = Math.hypot(x, z) || 1; x /= l; z /= l; this.let(f); if (at === 'deck') { f.vel.x = x * 4.2; f.vel.z = z * 4.2; f.onStagger(GRAB.reel); } else { f.hands = 'swim'; f.off3 = (f.off3 || 0) + 1; f.stun = far ? 4 : 1.5; f.vel.set(x * 3.4, far ? -2 : -1.2, z * 3.4); } }
     /* and whoever was reaching to help him: his hands landed a moment after you were loose, and the respite never came (Session 3952) */ const w = this.who; if (w) { if (w.hands === 'grope') { w.hands = 'swim'; w.stun = 1.2; } this.stop(w, 1); }
     this.end(p, at); G.cam?.shake(0.35); say('fog_loose', p.pos, 1); G.emit('ungripped', p);
